@@ -19,9 +19,8 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Lojasiewicz
 Let a compact commutative Lie group `G`, such as a torus, act smoothly on a finite-dimensional
 symplectic manifold `(M, σ)` without boundary, preserving `σ`, with moment map `μ : M → 𝔤*`, and
 let `T : 𝔤* → V` be a linear map into a real inner product space, for instance an isometry for an
-inner product on `𝔤*`. The function `f = ‖T ∘ μ‖²`, which is smooth
-(`TauCeti.SmoothTwoForm.IsMomentMap.contMDiff_norm_apply_sq`), is the norm square of the moment map
-whose negative gradient flow drives Kirwan's stratification. Its critical points are in general
+inner product on `𝔤*`. The function `f = ‖T ∘ μ‖²` is the norm square of the moment map whose
+negative gradient flow drives Kirwan's stratification. Its critical points are in general
 degenerate, so the Morse–Bott form of Łojasiewicz's gradient inequality, with exponent `1 / 2`,
 fails. This file proves that `f` satisfies the inequality with exponent `3 / 4` near every point
 `x₀` of `M`, read in the preferred chart at `x₀`:
@@ -78,28 +77,6 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimens
   {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-omit [I'.Boundaryless] [T2Space M] [I.Boundaryless] [CompactSpace G] in
-/-- **The norm square of a moment map is smooth.** For a moment map `μ : M → 𝔤*` of a smooth
-action and a linear map `T : 𝔤* → V` into a real inner product space, the function
-`x ↦ ‖T (μ x)‖ ^ 2` is smooth. -/
-theorem contMDiff_norm_apply_sq
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
-    (T : Module.Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] V) :
-    ContMDiff I' 𝓘(ℝ) ∞ fun x ↦ ‖T (μ x)‖ ^ 2 := by
-  -- Read `T` as a continuous linear map on the continuous dual `𝔤*`, finite-dimensional because
-  -- `𝔤` is the model space `E`.
-  set T' : StrongDual ℝ E →L[ℝ] V := LinearMap.toContinuousLinearMap
-    { toFun := fun ν ↦ T (ν : E →ₗ[ℝ] ℝ)
-      map_add' := fun a b ↦ map_add T (a : E →ₗ[ℝ] ℝ) b
-      map_smul' := fun c a ↦ map_smul T c (a : E →ₗ[ℝ] ℝ) }
-  have hT' : (fun x ↦ ‖T (μ x)‖ ^ 2) =
-      fun x ↦ ‖T' (LinearMap.toContinuousLinearMap (μ x))‖ ^ 2 := by
-    ext x
-    simp only [T', LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk]
-    exact congr_arg (‖T ·‖ ^ 2) (LinearMap.coe_toContinuousLinearMap (μ x)).symm
-  rw [hT']
-  exact ((contDiff_norm_sq ℝ).comp T'.contDiff).contMDiff.comp h.contMDiff_toContinuousLinearMap
 
 /-- The norm square `‖T ∘ μ‖²` read in the weight chart `ψ` of the stabilizer at `x₀` satisfies
 Łojasiewicz's gradient inequality with exponent `3 / 4` at `0 = ψ x₀`. -/
@@ -170,7 +147,8 @@ theorem exists_mul_abs_sub_rpow_le_norm_fderiv_comp_extChartAt_symm
     exact congr_arg (‖T ·‖) (LinearMap.coe_toContinuousLinearMap (μ y))
   simp only [← hT']
   set fM : M → ℝ := fun y ↦ ‖T' (LinearMap.toContinuousLinearMap (μ y))‖ ^ 2
-  have hfM : ContMDiff I' 𝓘(ℝ) ∞ fM := by simpa only [fM, hT'] using h.contMDiff_norm_apply_sq T
+  have hfM : ContMDiff I' 𝓘(ℝ) ∞ fM :=
+    ((contDiff_norm_sq ℝ).comp T'.contDiff).contMDiff.comp h.contMDiff_toContinuousLinearMap
   obtain ⟨n, ψ, hx₀, hψ0, c, hc, hloj⟩ := exists_chart_mul_abs_sub_rpow_le_norm_fderiv h hσ hG T' x₀
   -- The change of coordinates from `ψ` to the preferred chart is `C¹`, so the differential of `f`
   -- read through `ψ` is at most `K` times that read in the preferred chart.

@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Lojasiewicz
--- Private: a `C¹` metric is continuous, which is used only inside proofs.
+-- Private: a `C¹` metric is continuous, and `‖T ∘ μ‖²` is smooth, which are used only inside
+-- proofs.
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # The negative gradient flow of the norm square of a torus moment map
@@ -139,15 +142,9 @@ theorem exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet {K : Set M} (hK : IsCo
     (hb : ∀ x ∈ K, ‖T (μ x)‖ ^ 2 = b) :
     ∃ c > 0, ∀ᶠ x in 𝓝ˢ K, c * |‖T (μ x)‖ ^ 2 - b| ^ (3 / 4 : ℝ) ≤
       ‖mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2) x‖ := by
-  -- Each point of `K` has a neighbourhood on which every smaller constant works; compactness of
-  -- `K` patches these into one constant on a neighbourhood of `K`.
-  have hloj : ∀ᶠ q : ℝ × M in 𝓝 0 ×ˢ 𝓝ˢ K,
-      q.1 * |‖T (μ q.2)‖ ^ 2 - b| ^ (3 / 4 : ℝ) ≤ ‖mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2) q.2‖ := by
-    refine hK.mem_prod_nhdsSet_of_forall fun x hx ↦ ?_
-    obtain ⟨c, hc, hx₀⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient hσ hG T x
-    filter_upwards [(eventually_lt_nhds hc).prod_mk hx₀] with q hq
-    exact (mul_le_mul_of_nonneg_right hq.1.le (by positivity)).trans (hb x hx ▸ hq.2)
-  exact hloj.curry.exists_gt
+  -- Compactness of `K` patches the constants at its points into one constant.
+  refine hK.exists_pos_eventually_nhdsSet_mul_le (fun _ ↦ by positivity) fun x hx ↦ ?_
+  exact hb x hx ▸ h.exists_mul_abs_sub_rpow_le_norm_mgradient hσ hG T x
 
 end Lojasiewicz
 
@@ -205,9 +202,10 @@ theorem exists_forall_eventually_pathELength_le_and_riemannianEDist_le (b : ℝ)
   have hpc : p ∈ criticalPoints I' f :=
     mem_criticalPoints_of_mapClusterPt_maximalIntegralCurve_neg_mgradient isCompact_univ
       (mapsTo_univ _ _) hf hconv.mapClusterPt
+  have hfp : f p = b := hp
   have hlojp : ∀ᶠ y in 𝓝 p, c * |f y - f p| ^ (3 / 4 : ℝ) ≤ ‖mgradient I' f y‖ := by
-    rw [show f p = b from hp]
-    exact nhds_le_nhdsSet (show p ∈ f ⁻¹' {b} from hp) hloj
+    rw [hfp]
+    exact nhds_le_nhdsSet (Set.mem_preimage.2 (Set.mem_singleton_iff.2 hfp)) hloj
   -- Łojasiewicz's bound `(f (γ t) - b) ^ (1 - 3 / 4) / (c * (1 - 3 / 4))` is the stated one.
   have hbound (e : ℝ) : e ^ (1 - 3 / 4 : ℝ) / (c * (1 - 3 / 4)) = 4 * e ^ (1 / 4 : ℝ) / c := by
     rw [show (1 - 3 / 4 : ℝ) = 1 / 4 by norm_num]
@@ -216,7 +214,7 @@ theorem exists_forall_eventually_pathELength_le_and_riemannianEDist_le (b : ℝ)
     (by norm_num) hc hlojp hconv,
     eventually_riemannianEDist_maximalIntegralCurve_neg_mgradient_le_rpow hf hpc
     (by norm_num) hc hlojp hconv] with t hlen hdist
-  rw [hbound, show f p = b from hp] at hlen hdist
+  rw [hbound, hfp] at hlen hdist
   exact ⟨hlen, hdist⟩
 
 end Flow
