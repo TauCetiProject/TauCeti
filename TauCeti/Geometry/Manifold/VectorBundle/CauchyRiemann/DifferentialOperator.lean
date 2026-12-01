@@ -84,8 +84,8 @@ def smoothSectionLinearMap (hD : IsRealCauchyRiemannOperator F j D)
 /-- In each fibre the smooth section action is the projection of the derivative to its range. -/
 theorem smoothSectionLinearMap_apply (hD : IsRealCauchyRiemannOperator F j D)
     (hDs : ContMDiffCovariantDerivativeOn F ∞ D Set.univ) (σ : Cₛ^∞⟮I; F, V⟯) (x : M) :
-    hD.smoothSectionLinearMap hDs σ x = j.zeroOnePartToRange x (D σ x) :=
-  rfl
+    hD.smoothSectionLinearMap hDs σ x = j.zeroOnePartToRange x (D σ x) := by
+  simp only [smoothSectionLinearMap, LinearMap.coe_mk, AddHom.coe_mk, ContMDiffSection.coeFn_mk]
 
 /-- The bundled action evaluates to the given real Cauchy–Riemann operator. -/
 @[simp]
