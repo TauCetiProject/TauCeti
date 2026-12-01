@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Slope.Edge
+public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Slope.Edge.Basic
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Symmetry
 import TauCeti.Probability.Ergodic.Bernoulli.Block
 import TauCeti.Probability.Ergodic.Bernoulli.TwoSided
@@ -21,9 +21,9 @@ On the edge `t = 0`, for `0 < s < 1`, the Bernoulli measure `Bern(s)^{⊗ℤ}` a
 phase-randomised block measure `β_s` (`TauCeti.phaseBlockBernoulli`) are distinct ergodic
 `σ`-invariant measures on `ℤ → Bool` of density `s`, and the row code bijection
 `TauCeti.slopeEdge_ergodicGibbs_equiv` carries them back to two distinct ergodic invariant lozenge
-Gibbs measures of slope `(s, 0)` (`TauCeti.two_ergodicGibbs_of_slope_mk_zero`). The rotation `ρ`
+Gibbs measures of slope `(s, 0)` (`TauCeti.twoErgodicGibbsOfSlope_mk_zero`). The rotation `ρ`
 preserves `𝒢_inv`, ergodicity and distinctness, and turns the slope `(s, t)` into
-`(1 − s − t, s)` (`TauCeti.two_ergodicGibbs_map_edgePermConfig_rot`), so it carries the edge
+`(1 − s − t, s)` (`TauCeti.TwoErgodicGibbsOfSlope.rot`), so it carries the edge
 `t = 0` to the edge `s + t = 1`, and that one to the edge `s = 0`.
 
 ## References
@@ -57,30 +57,33 @@ theorem twoErgodicGibbsOfSlope_def (p : ℝ × ℝ) :
 
 /-- For `0 < s < 1` there are two distinct ergodic invariant lozenge Gibbs measures of slope
 `(s, 0)`: the preimages under the row code of `Bern(s)^{⊗ℤ}` and of `β_s`. -/
-theorem two_ergodicGibbs_of_slope_mk_zero {s : ℝ} (h0 : 0 < s) (h1 : s < 1) :
+theorem twoErgodicGibbsOfSlope_mk_zero {s : ℝ} (h0 : 0 < s) (h1 : s < 1) :
     TwoErgodicGibbsOfSlope (s, 0) := by
-  set p : I := ⟨s, h0.le, h1.le⟩
-  obtain ⟨hbij, herg⟩ := slopeEdge_ergodicGibbs_equiv s
+  obtain ⟨p, rfl⟩ : ∃ p : I, (p : ℝ) = s := ⟨⟨s, h0.le, h1.le⟩, Subtype.coe_mk _ _⟩
+  obtain ⟨hbij, herg⟩ := slopeEdge_ergodicGibbs_equiv p
   have hB := Measure.ergodic_shift_neg_one_infinitePi_const (A := Bool) Ber(true, false, p)
   have hβ := ergodic_shift_neg_one_phaseBlockBernoulli p
+  -- `hbij.surjOn` takes the target measure as a strict-implicit argument; each `show` names it.
   obtain ⟨μ₁, hμ₁, hν₁⟩ := hbij.surjOn
-    (show (Measure.infinitePi fun _ : ℤ => Ber(true, false, p)) ∈ _ from
-      ⟨inferInstance, hB.toMeasurePreserving,
+    (show (Measure.infinitePi fun _ : ℤ => Ber(true, false, p)) ∈ _ by
+      rw [mem_ofPred_eq]
+      exact ⟨inferInstance, hB.toMeasurePreserving,
         Measure.infinitePi_bernoulli_real_apply_eq_true p 0⟩)
   obtain ⟨μ₂, hμ₂, hν₂⟩ := hbij.surjOn
-    (show phaseBlockBernoulli p ∈ _ from
-      ⟨inferInstance, hβ.toMeasurePreserving, phaseBlockBernoulli_real_apply_eq_true p 0⟩)
+    (show phaseBlockBernoulli p ∈ _ by
+      rw [mem_ofPred_eq]
+      exact ⟨inferInstance, hβ.toMeasurePreserving, phaseBlockBernoulli_real_apply_eq_true p 0⟩)
+  beta_reduce at hν₁ hν₂
   refine ⟨μ₁, hμ₁.1, μ₂, hμ₂.1, fun h => ?_, (herg μ₁ hμ₁.1 hμ₁.2).2 ?_,
     (herg μ₂ hμ₂.1 hμ₂.2).2 ?_, hμ₁.2, hμ₂.2⟩
-  · exact phaseBlockBernoulli_ne_infinitePi_bernoulli p h0.ne' h1.ne
-      (hν₂.symm.trans ((congrArg (fun μ => μ.map rowCode) h).symm.trans hν₁))
-  · rwa [show μ₁.map rowCode = _ from hν₁]
-  · rwa [show μ₂.map rowCode = _ from hν₂]
+  · exact phaseBlockBernoulli_ne_infinitePi_bernoulli p h0.ne' h1.ne (hν₂.symm.trans (h ▸ hν₁))
+  · rwa [hν₁]
+  · rwa [hν₂]
 
 /-- **The rotation carries the slope `(s, t)` to `(1 − s − t, s)`.** If there are two distinct
 ergodic invariant lozenge Gibbs measures of slope `(s, t)`, their images under `ρ` are two of
 slope `(1 − s − t, s)`. -/
-theorem two_ergodicGibbs_map_edgePermConfig_rot {p : ℝ × ℝ} (h : TwoErgodicGibbsOfSlope p) :
+theorem TwoErgodicGibbsOfSlope.rot {p : ℝ × ℝ} (h : TwoErgodicGibbsOfSlope p) :
     TwoErgodicGibbsOfSlope (1 - p.1 - p.2, p.1) := by
   obtain ⟨μ₁, hμ₁, μ₂, hμ₂, hne, he₁, he₂, hs₁, hs₂⟩ := h
   have hslope : ∀ μ ∈ lozengeGibbsInvariant, lozengeSlope μ = p →
@@ -106,14 +109,12 @@ theorem two_ergodicGibbs_of_slopeEdge (s t : ℝ)
       lozengeSlope μ₁ = (s, t) ∧ lozengeSlope μ₂ = (s, t) := by
   rw [← twoErgodicGibbsOfSlope_def]
   rcases h with ⟨h0, h1, rfl⟩ | ⟨rfl, h0, h1⟩ | ⟨h0, h1, hst⟩
-  · exact two_ergodicGibbs_of_slope_mk_zero h0 h1
+  · exact twoErgodicGibbsOfSlope_mk_zero h0 h1
   · -- `(1 − t, 0) ↦ (t, 1 − t) ↦ (0, t)`.
-    have := two_ergodicGibbs_map_edgePermConfig_rot (two_ergodicGibbs_map_edgePermConfig_rot
-      (two_ergodicGibbs_of_slope_mk_zero (s := 1 - t) (by linarith) (by linarith)))
+    have := (twoErgodicGibbsOfSlope_mk_zero (s := 1 - t) (by linarith) (by linarith)).rot.rot
     convert this using 2 <;> simp
   · -- `(t, 0) ↦ (1 − t, t) = (s, t)`.
-    have := two_ergodicGibbs_map_edgePermConfig_rot
-      (two_ergodicGibbs_of_slope_mk_zero (s := t) h1 (by linarith))
+    have := (twoErgodicGibbsOfSlope_mk_zero (s := t) h1 (by linarith)).rot
     convert this using 2
     linarith
 
