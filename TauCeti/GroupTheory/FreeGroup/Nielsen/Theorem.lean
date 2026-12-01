@@ -25,9 +25,6 @@ Consequently four automorphisms generate `Aut(F_{n+2})`: the cyclic shift, the t
 inversion. The theorem transports to any group with a free basis `b`, the generators being the
 transports of the elementary Nielsen automorphisms along `b.repr`.
 
-This implements TauCetiRoadmap AutomorphismsOfFreeGroups §1.4 and the remaining Nielsen's-theorem
-part of MappingClassGroupsAndCanonicalRepresentations §9.6.
-
 ## Main results
 
 * `TauCeti.FreeGroup.elementaryNielsenSubgroup_eq_top`: Nielsen's theorem.
