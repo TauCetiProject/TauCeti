@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Perfectoid.Chart.Ring
 import Mathlib.RingTheory.AdicCompletion.Basic
 import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
 import Mathlib.RingTheory.WittVector.DiscreteValuationRing
+import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
@@ -111,8 +112,8 @@ theorem frobenius_seriesMap
           WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype
             (WittVector.frobenius (constantCoeff G)) +
             c.z ^ p * WittVector.frobenius (c.seriesMap G') := by
-        conv_lhs => rw [hG]
-        simp [← WittVector.map_frobenius, c.z_def, frobenius_teichmuller]
+        rw [c.seriesMap_eq_const_add_z_mul G, map_add, map_mul, ← WittVector.map_frobenius,
+          c.z_def, frobenius_teichmuller]
       have h2 : c.seriesMap (φ G) =
           WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype
             (WittVector.frobenius (constantCoeff G)) +
@@ -121,9 +122,7 @@ theorem frobenius_seriesMap
         simp
       rw [h1, h2, add_sub_add_left_eq_sub, ← mul_sub, pow_succ']
       exact mul_dvd_mul (dvd_pow_self c.z hp.out.ne_zero) (ih G')
-  refine sub_eq_zero.mp (IsHausdorff.haus' (I := span {c.z}) _ fun n ↦ ?_)
-  rw [SModEq.zero, smul_eq_mul, mul_top, span_singleton_pow, mem_span_singleton]
-  exact hdvd n F
+  exact sub_eq_zero.mp (IsHausdorff.eq_zero_of_forall_pow_dvd c.z fun n ↦ hdvd n F)
 
 /-- The Witt-vector Frobenius of `W(A♭)` maps the chart ring `c.S` into itself. -/
 theorem frobenius_mem_S {s : WittVector p (PreTilt A p)} (hs : s ∈ c.S) :
