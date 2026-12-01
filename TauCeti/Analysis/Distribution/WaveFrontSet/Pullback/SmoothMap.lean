@@ -258,6 +258,15 @@ theorem adjoint_fderiv_apply_ne_zero_of_surjective
   (mem_waveFrontSet_iff.1 hη).2.1 <| (ContinuousLinearMap.adjoint_injective_iff_denseRange.2
     (hsurj x hx).denseRange) (h0.trans (map_zero _).symm)
 
+omit [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E'] in
+/-- The hypothesis of `Distribution.pullback` only depends on the map on `Ω`: it passes from `f` to
+any map equal to `f` on the open set `Ω`. -/
+theorem adjoint_fderiv_apply_ne_zero_of_eqOn {g : E → E'} (hfg : EqOn f g Ω) {T : 𝓓'(Ω', ℂ)}
+    (h : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0) :
+    ∀ x ∈ Ω, ∀ η, (g x, η) ∈ T.waveFrontSet → (fderiv ℝ g x).adjoint η ≠ 0 := fun x hx η hη ↦ by
+  rw [← (Filter.eventuallyEq_of_mem (Ω.isOpen.mem_nhds hx) hfg).fderiv_eq]
+  exact h x hx η (by rwa [hfg hx])
+
 /-! ### Linearity -/
 
 /-- **Additivity of the pullback in the distribution.** -/

@@ -19,6 +19,7 @@ Facts about the limits of the Cesàro means `T⁻¹ ∫₀ᵀ φ t dt` of real f
   means tend to `0`;
 * `TauCeti.tendsto_average_add`: Cesàro means of a sum converge to the sum of the limits;
 * `TauCeti.tendsto_average_const_mul`: Cesàro means of `c * ψ` converge to `c` times the limit;
+* `TauCeti.tendsto_average_comp_mul`: rescaling time by `c > 0` preserves Cesàro limits;
 * `TauCeti.tendsto_average_mul_of_tendsto_average_abs_sub`: the Cesàro limit of a product `c₁ c₂`
   when `c₁` is Cesàro close to a constant and `c₂` is bounded;
 * `TauCeti.tendsto_average_abs_iff_tendsto_average_sq`: a bounded function tends to `0` in
@@ -80,6 +81,16 @@ theorem tendsto_average_const_mul {ψ : ℝ → ℝ} {a : ℝ} (c : ℝ)
     (h : Tendsto (fun T : ℝ => T⁻¹ * ∫ t in (0 : ℝ)..T, ψ t) atTop (𝓝 a)) :
     Tendsto (fun T : ℝ => T⁻¹ * ∫ t in (0 : ℝ)..T, c * ψ t) atTop (𝓝 (c * a)) :=
   (h.const_mul c).congr fun T => by rw [intervalIntegral.integral_const_mul, mul_left_comm]
+
+/-- Rescaling time by `c > 0` preserves Cesàro limits: if the Cesàro means of `h` tend to `a`,
+so do those of `t ↦ h (c * t)`. -/
+theorem tendsto_average_comp_mul {h : ℝ → ℝ} {c a : ℝ} (hc : 0 < c)
+    (H : Tendsto (fun T : ℝ => T⁻¹ * ∫ t in (0 : ℝ)..T, h t) atTop (𝓝 a)) :
+    Tendsto (fun T : ℝ => T⁻¹ * ∫ t in (0 : ℝ)..T, h (c * t)) atTop (𝓝 a) := by
+  refine (H.comp (tendsto_id.const_mul_atTop hc)).congr fun T => ?_
+  simp only [Function.comp_apply, id, intervalIntegral.integral_comp_mul_left (f := h) hc.ne',
+    mul_zero, smul_eq_mul, mul_inv]
+  ring
 
 /-- If `c₁` is Cesàro close to `α` in absolute value, `T⁻¹ ∫₀ᵀ |c₁ t - α| dt → 0`, and `c₂` is
 bounded by `C` in absolute value with Cesàro limit `β`, then `c₁ c₂` has Cesàro limit `α β`. -/

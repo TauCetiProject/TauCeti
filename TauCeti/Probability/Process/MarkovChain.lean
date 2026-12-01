@@ -55,7 +55,8 @@ along it, so no canonical sample space is imposed on users.
 
 * `TauCeti.Probability.markovChainLaw_map_eval_zero` — the chain starts from `ν`;
   `TauCeti.Probability.markovChainLaw_dirac_ae_apply_zero` — started at `a₀`, it is almost surely
-  at `a₀` at time zero.
+  at `a₀` at time zero; `TauCeti.Probability.markovChainLaw_dirac_ae_apply_zero_mem_iff` is the
+  same statement read through a measurable set, without measurable singletons.
 * `MeasureTheory.Measure.markovChainLaw_eq_comp` — the path law with initial law `ν` is the path-law
   kernel integrated against `ν`. Consequently the path law is additive in a countable sum of initial
   measures (`MeasureTheory.Measure.markovChainLaw_sum`).
@@ -232,6 +233,18 @@ theorem markovChainLaw_dirac_ae_apply_zero [MeasurableSingletonClass α] (a₀ :
     ∀ᵐ x ∂(markovChainLaw (Measure.dirac a₀) κ), x 0 = a₀ :=
   HasLaw.ae_eq_of_dirac
     ⟨(measurable_pi_apply 0).aemeasurable, markovChainLaw_map_eval_zero _ _⟩
+
+/-- Started at `x`, the chain is at time zero in a measurable set `A` exactly when `x ∈ A`, almost
+surely. -/
+theorem markovChainLaw_dirac_ae_apply_zero_mem_iff {A : Set α} (hA : MeasurableSet A) (x : α) :
+    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, ω 0 ∈ A ↔ x ∈ A := by
+  have hset : MeasurableSet {y : α | y ∈ A ↔ x ∈ A} := by
+    by_cases hx : x ∈ A
+    · simpa only [hx, iff_true, Set.ofPred_mem_eq] using hA
+    · simpa only [hx, iff_false, Set.compl_def] using hA.compl
+  have h : ∀ᵐ y ∂(markovChainLaw (Measure.dirac x) κ).map (fun ω => ω 0), y ∈ A ↔ x ∈ A := by
+    rw [markovChainLaw_map_eval_zero, ae_dirac_iff hset]
+  exact ae_of_ae_map (measurable_pi_apply 0).aemeasurable h
 
 /-- **The Markov property of the chain.** The joint law of the length-`n + 1` prefix
 `(X 0, …, X n)` and of the next state `X (n + 1)` is the prefix law extended by one `κ`-step out of
