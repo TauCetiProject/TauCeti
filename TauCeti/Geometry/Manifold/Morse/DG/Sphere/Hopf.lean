@@ -359,7 +359,7 @@ include hp hq in
 /-- **A cycle of degree `-3` with the attaching cycle acting on a point at the north pole.** There
 is a cycle `g` of the DG Morse complex of total degree `-3` whose coefficient of `p` is `x₀ · x`:
 the product `(x₀ · x) x'` is a cycle of `C_*(F')` of degree `-2`, hence a boundary `d c`, and
-`g = (x₀ · x) ⊗ p - c ⊗ q`. -/
+`g = (x₀ · x) ⊗ p + c ⊗ q`. -/
 theorem exists_twistedDifferential_eq_zero_and_apply_eq_hopfSphere2 :
     ∃ g ∈ T (-3), D g = 0 ∧ g p = α₁ := by
   classical

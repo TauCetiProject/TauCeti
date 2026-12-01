@@ -11,8 +11,7 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.HomotopyInva
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.ReplacementFiber
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Sphere2
 public import TauCeti.Topology.PathSpace.Moore.Replacement.Equiv
-import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Basic
-import TauCeti.AlgebraicTopology.Singular.Sphere
+import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Circle
 
 /-!
 # The cohomology of the DG local system of a Hurewicz fibration
@@ -141,17 +140,6 @@ theorem fibrationLocalSystem_cohomologyGrading_eq_bot_of_isZero (hp : IsHurewicz
     (p := (fibrationLocalSystem R p b).isDGRightModule.cohomologyGrading (-(n : ℤ)))
 
 end Fibration
-
-/-- A space homotopy equivalent to the circle has no normalized cubical homology in degrees
-`k ≥ 2`. -/
-private theorem isZero_normalizedCubicalChainComplex_homology_of_homotopyEquiv_circle
-    (R : Type) [CommRing R] {Y : Type} [TopologicalSpace Y]
-    (e : ContinuousMap.HomotopyEquiv Circle Y) {k : ℕ} (hk : 2 ≤ k) :
-    Limits.IsZero (((normalizedCubicalChainComplex R).obj (TopCat.of Y)).homology k) :=
-  ((isZero_singularHomology_circle_of_two_le (ModuleCat.of R R) hk).of_iso
-    (singularCubicalHomologyIso R (TopCat.of Circle) k).symm).of_iso
-    ((ContinuousMap.HomotopyEquiv.normalizedCubicalChainComplexHomotopyEquiv R e).toHomologyIso
-      k).symm
 
 namespace ComplexProjectiveSpace
 
