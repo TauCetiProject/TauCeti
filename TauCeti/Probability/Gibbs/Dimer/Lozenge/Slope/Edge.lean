@@ -14,7 +14,7 @@ import TauCeti.Dynamics.SymbolicDynamics.Shift
 # Invariant Gibbs measures on the edge `t = 0` of the slope triangle
 
 Let `Φ₂` be the plane tilings with no lozenge of type 2 (`TauCeti.typeTwoFreeTilings`), the row
-tilings `M_ε`, and `rowCode ω = (x ↦ ω ((x, 0), 1))` the row code; the shift is
+tilings `M_ε`, and `rowCode ω = (x ↦ ω ⟨(x, 0), 0⟩)` the row code; the shift is
 `σ ε = (x ↦ ε (x − 1))`, which is `SymbolicDynamics.FullShift.shift (-1)`.
 
 A translation-invariant probability measure `μ` carried by plane tilings has slope `(s, 0)` if and

@@ -16,7 +16,7 @@ import TauCeti.Dynamics.SymbolicDynamics.Shift
 
 `TauCeti.typeTwoFreeTilings` is the set `Φ₂` of plane tilings with no lozenge of type 2, as
 configurations `ω : TriEdge → Bool` with no edge of direction `e₂` (Lean direction `1`). The row
-code `TauCeti.rowCode ω = (x ↦ ω ((x, 0), 1))` reads the edges of direction `e₁` along the row
+code `TauCeti.rowCode ω = (x ↦ ω ⟨(x, 0), 0⟩)` reads the edges of direction `e₁` along the row
 `y = 0`; it is defined on all configurations.
 
 * Every member of `Φ₂` is the row tiling of its row code
@@ -64,7 +64,7 @@ theorem mem_typeTwoFreeTilings {ω : TriEdge → Bool} :
     ω ∈ typeTwoFreeTilings ↔ IsTiling univ {e | ω e = true} ∧ ∀ v, ω ⟨v, 1⟩ = false :=
   Iff.rfl
 
-/-- The row code of a configuration: `x ↦ ω ((x, 0), 1)`, the edges of direction `e₁` along the
+/-- The row code of a configuration: `x ↦ ω ⟨(x, 0), 0⟩`, the edges of direction `e₁` along the
 row `y = 0`. -/
 def rowCode (ω : TriEdge → Bool) (x : ℤ) : Bool :=
   ω ⟨(x, 0), 0⟩
