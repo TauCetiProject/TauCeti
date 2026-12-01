@@ -58,7 +58,7 @@ private theorem integral_integral_swap_triangle_of_le {g : ℝ → ℝ → E} {c
     rw [integral_of_le hcd]
     refine setIntegral_congr_fun measurableSet_Ioc fun w hw ↦ ?_
     have hcut := TauCeti.intervalIntegral.integral_indicator_Ici_eq_integral_max
-      (μ := volume) (f := fun v ↦ g v w) hcd hw.2
+      (μ := volume) (f := fun v ↦ g v w) hcd hw.2 (.inr (measure_singleton _))
     rw [max_eq_right hw.1.le, integral_of_le hcd] at hcut
     simpa only [h_def, indicator_apply, mem_Ici, mem_ofPred_eq, Function.uncurry_apply_pair]
       using hcut.symm

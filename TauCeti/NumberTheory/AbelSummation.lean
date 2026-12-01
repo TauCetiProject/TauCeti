@@ -238,7 +238,7 @@ theorem sum_mul_eq_sub_sub_integral_mul_of_hasDerivAt {𝕜 : Type*} [RCLike �
   have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le (max_le hab hkb)
     (hc.mono hsub) (fun t ht ↦ hg t ⟨(le_max_left ..).trans_lt ht.1, ht.2⟩)
     (hg'.mono_set (by simpa only [uIcc_of_le hab, uIcc_of_le (max_le hab hkb)] using hsub))
-  rw [intervalIntegral.integral_indicator_Ici_eq_integral_max hab hkb,
+  rw [intervalIntegral.integral_indicator_Ici_eq_integral_max hab hkb (.inr (measure_singleton _)),
     intervalIntegral.integral_mul_const, hFTC]
   by_cases hk' : k ≤ ⌊a⌋₊
   · simp only [max_eq_left ((hcut k le_rfl).mpr hk'), hk', not_lt_of_ge hk', ite_false, ite_true]
