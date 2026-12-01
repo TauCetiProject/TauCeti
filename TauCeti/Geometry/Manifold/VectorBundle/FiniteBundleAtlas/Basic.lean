@@ -850,6 +850,14 @@ theorem coord_add (i : Fin A.n) (s t : ∀ x, V x) {y : E} (hy : y ∈ A.image i
   simp only [coord, Pi.add_apply, ← (A.triv i).continuousLinearMapAt_apply_of_mem (R := ℝ) h,
     map_add]
 
+/-- On the image of chart `i`, the reading of `s - t` is the difference of the readings of `s` and
+`t`, because the bundle chart is fibrewise linear. -/
+theorem coord_sub (i : Fin A.n) (s t : ∀ x, V x) {y : E} (hy : y ∈ A.image i) :
+    A.coord i (s - t) y = A.coord i s y - A.coord i t y := by
+  have h := A.dom_subset_baseSet i (A.symm_mem_dom hy)
+  simp only [coord, Pi.sub_apply, ← (A.triv i).continuousLinearMapAt_apply_of_mem (R := ℝ) h,
+    map_sub]
+
 /-- The chart coordinates of `x ↦ φ x • s x` are those of `s` multiplied by `φ` read in the
 chart, because the bundle chart is fibrewise linear. -/
 theorem coord_fun_smul (i : Fin A.n) (φ : M → ℝ) (s : ∀ x, V x) {y : E} (hy : y ∈ A.image i) :
