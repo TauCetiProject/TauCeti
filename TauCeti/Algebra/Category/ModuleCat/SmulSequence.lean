@@ -14,7 +14,8 @@ public import Mathlib.CategoryTheory.Functor.OfSequence
 
 A sequence of scalars gives a diagram of copies of a fixed module. Its transition maps are
 scalar multiplication by products of consecutive terms. These diagrams present module
-localizations as sequential colimits when the scalars are cofinal among denominators.
+localizations as sequential colimits when, at every starting index, each denominator divides
+some finite product of consecutive scalars beginning at that index.
 -/
 
 public section
@@ -28,7 +29,8 @@ namespace ModuleCat
 variable {R : Type*} [CommRing R]
 
 /-- The sequence of copies of `M` with transition `n → n + 1` given by scalar multiplication
-by `a n`. The underlying module of every stage is definitionally `M`. -/
+by `a n`. This specializes Mathlib's `CategoryTheory.Functor.ofSequence`. The underlying module
+of every stage is definitionally `M`. -/
 abbrev smulSequence (M : ModuleCat.{v} R) (a : ℕ → R) : ℕ ⥤ ModuleCat.{v} R :=
   Functor.ofSequence (X := fun _ ↦ M) fun n ↦ ofHom (a n • LinearMap.id)
 
@@ -39,8 +41,9 @@ theorem smulSequence_map_apply (M : ModuleCat.{v} R) (a : ℕ → R) {i j : ℕ}
   induction j, h using Nat.le_induction with
   | base => simp
   | succ j hij ih =>
-    rw [← homOfLE_comp hij (Nat.le_succ j), Functor.map_comp, comp_apply, ih, prod_Ico_succ_top hij]
-    rw [Functor.ofSequence_map_homOfLE_succ, mul_comm (∏ k ∈ Ico i j, a k), mul_smul]
-    rfl
+    rw [← homOfLE_comp hij (Nat.le_succ j)]
+    simpa only [Functor.map_comp, comp_apply, ih, Functor.ofSequence_map_homOfLE_succ,
+      hom_ofHom, LinearMap.smul_apply, LinearMap.id_apply, prod_Ico_succ_top hij, mul_smul]
+      using smul_comm (a j) (∏ k ∈ Ico i j, a k) x
 
 end ModuleCat

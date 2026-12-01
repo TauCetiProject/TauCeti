@@ -19,11 +19,13 @@ factors in a denominator, even when each term of the sequence occurs only once.
 
 public section
 
+namespace TauCeti
+
 open Finset
 
 /-- If every term divides a term arbitrarily far along the sequence, every element of its
 multiplicative closure divides the product along a finite interval starting at any index. -/
-theorem Submonoid.exists_dvd_prod_Ico_of_mem_closure_range {M : Type*} [CommMonoid M]
+theorem exists_dvd_prod_Ico_of_mem_closure_range {M : Type*} [CommMonoid M]
     {a : ℕ → M} (h : ∀ i j, ∃ k ≥ i, a j ∣ a k) {s : M}
     (hs : s ∈ Submonoid.closure (Set.range a)) (i : ℕ) :
     ∃ j ≥ i, s ∣ ∏ k ∈ Ico i j, a k := by
@@ -38,3 +40,5 @@ theorem Submonoid.exists_dvd_prod_Ico_of_mem_closure_range {M : Type*} [CommMono
     obtain ⟨j, hij, hj⟩ := hx i
     obtain ⟨k, hjk, hk⟩ := hy j
     exact ⟨k, hij.trans hjk, prod_Ico_consecutive a hij hjk ▸ mul_dvd_mul hj hk⟩
+
+end TauCeti

@@ -18,15 +18,18 @@ The map at stage `n` divides by the product of the first `n` terms. The cocone i
 if, starting at each stage, every denominator in `S` divides a finite product of subsequent
 terms. In particular, when `M = R`, `ModuleCat.shortExact_telescopeShortComplex` gives a
 length-one free resolution of the localized ring over `R`.
+
+The cocone legs are assembled using Mathlib's `CategoryTheory.NatTrans.ofSequence`.
+The colimit proof applies `TauCeti.ModuleCat.isColimitOfJointlySurjectiveOfMapEqZero`.
 -/
 
 public section
 
-open CategoryTheory Limits Finset
+open CategoryTheory Limits Finset IsLocalizedModule
 
 universe u v
 
-namespace IsLocalizedModule
+namespace LinearMap
 
 variable {R : Type u} [CommRing R] {M N : Type v}
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {S : Submonoid R}
@@ -34,42 +37,55 @@ variable {R : Type u} [CommRing R] {M N : Type v}
 
 /-- The localization cocone on the sequence with transition scalars `a n`.
 Its point is definitionally the chosen localized module `N`. -/
-noncomputable abbrev sequentialCocone :
+noncomputable abbrev localizationSequentialCocone :
     Cocone ((ModuleCat.of R M).smulSequence fun n ↦ (a n : R)) where
   pt := ModuleCat.of R N
   ι := NatTrans.ofSequence (fun n ↦ ModuleCat.ofHom
-    { toFun := fun x ↦ mk' f x (∏ k ∈ range n, a k)
+    { toFun := fun x ↦ mk' f x (∏ k ∈ Finset.range n, a k)
       map_add' := fun x y ↦ mk'_add f x y _
       map_smul' := fun r x ↦ mk'_smul f r x _ }) fun n ↦ by
-    ext x
-    have h := mk'_cancel_right f x (∏ k ∈ range n, a k) (a n)
-    simpa [ModuleCat.hom_comp, prod_range_succ, Submonoid.smul_def] using h
+    refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
+    simp only [Functor.ofSequence_map_homOfLE_succ, Functor.const_obj_map, ModuleCat.hom_comp,
+      ModuleCat.hom_ofHom, LinearMap.comp_apply, LinearMap.smul_apply,
+      LinearMap.id_apply, prod_range_succ]
+    exact mk'_cancel_right f x (∏ k ∈ Finset.range n, a k) (a n)
 
 /-- The map from the `n`-th stage sends `x` to `x` divided by the product of the first `n`
 scalars. -/
-theorem sequentialCocone_ι_app (n : ℕ) (x : M) :
-    (sequentialCocone f a).ι.app n x = mk' f x (∏ k ∈ range n, a k) := (rfl)
+theorem localizationSequentialCocone_ι_app (n : ℕ) (x : M) :
+    (f.localizationSequentialCocone a).ι.app n x = mk' f x (∏ k ∈ Finset.range n, a k) := by
+  simp only [localizationSequentialCocone, NatTrans.ofSequence_app, ModuleCat.hom_ofHom]
+  rfl
+
+/-- The first leg of the sequential localization cocone is the localization map. -/
+@[simp↓]
+theorem localizationSequentialCocone_ι_app_zero :
+    (f.localizationSequentialCocone a).ι.app 0 = ModuleCat.ofHom f := by
+  refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
+  change (f.localizationSequentialCocone a).ι.app 0 x = f x
+  rw [localizationSequentialCocone_ι_app, prod_range_zero, mk'_one]
 
 /-- The localization cocone is colimiting when every denominator divides a finite product of
 terms starting at each index. Divisibility is in the coefficient ring. -/
-noncomputable def sequentialCoconeIsColimit
+noncomputable def localizationSequentialCoconeIsColimit
     (h : ∀ (i : ℕ) (s : S), ∃ j ≥ i, (s : R) ∣ ∏ k ∈ Ico i j, (a k : R)) :
-    IsColimit (sequentialCocone f a) := by
+    IsColimit (f.localizationSequentialCocone a) := by
   refine TauCeti.ModuleCat.isColimitOfJointlySurjectiveOfMapEqZero _ ?_ ?_
   · intro y
-    obtain ⟨⟨x, s⟩, hs : mk' f x s = y⟩ := mk'_surjective S f y
+    obtain ⟨⟨x, s⟩, hs : s • y = f x⟩ := IsLocalizedModule.surj S f y
     obtain ⟨n, -, r, hr⟩ := h 0 s
-    rw [Nat.Ico_zero_eq_range, ← Submonoid.coe_finsetProd] at hr
+    have hprod : (↑(∏ k ∈ Finset.range n, a k) : R) = r * (s : R) := by
+      simpa only [Submonoid.coe_finsetProd, Nat.Ico_zero_eq_range, mul_comm r (s : R)] using hr
     refine ⟨n, r • x, ?_⟩
-    have hsy : f x = (s : R) • y := mk'_eq_iff.mp hs
-    rw [sequentialCocone_ι_app, mk'_eq_iff, Submonoid.smul_def, map_smul, hsy, ← mul_smul,
-      mul_comm r (s : R), ← hr]
+    rw [localizationSequentialCocone_ι_app, mk'_eq_iff]
+    simpa only [map_smul, Submonoid.smul_def, hprod, mul_smul] using congrArg (r • ·) hs.symm
   · intro i x hx
-    rw [sequentialCocone_ι_app, mk'_eq_zero'] at hx
+    rw [localizationSequentialCocone_ι_app, mk'_eq_zero'] at hx
     obtain ⟨s, hs⟩ := hx
     obtain ⟨j, hij, r, hr⟩ := h i s
     refine ⟨j, hij, ?_⟩
-    rw [ModuleCat.smulSequence_map_apply, hr, mul_smul, smul_comm (s : R),
-      ← Submonoid.smul_def, hs, smul_zero]
+    have hprod : (∏ k ∈ Ico i j, (a k : R)) = r * (s : R) := hr.trans (mul_comm _ _)
+    simpa only [ModuleCat.smulSequence_map_apply, hprod, mul_smul, Submonoid.smul_def, smul_zero]
+      using congrArg (r • ·) hs
 
-end IsLocalizedModule
+end LinearMap
