@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Meromorphic.Divisor
 public import Mathlib.NumberTheory.DirichletCharacter.Basic
 import TauCeti.Analysis.Normed.Field.Lipschitz
 import TauCeti.Analysis.Normed.Ring.ProdSubProd
+import TauCeti.Topology.LocallyFinsupp.Compact
 
 /-!
 # Cancellation of a principal pole against an exceptional zero
@@ -105,9 +106,8 @@ theorem norm_ite_inv_pow_add_finsum_sub_single_restrict_le {N : ℕ}
   have hcompact : IsCompact U := isCompact_closedBall z 3
   have hfin (d : Function.locallyFinsuppWithin U ℤ) :
       (fun w ↦ (d w : ℂ) / (z - w) ^ j).HasFiniteSupport :=
-    (d.finiteSupport hcompact).subset (fun w hw ↦ by
-      rw [Function.mem_support] at hw ⊢
-      exact fun h ↦ hw (by simp [h]))
+    d.hasFiniteSupport_comp_of_isCompact hcompact (f := fun w n ↦ (n : ℂ) / (z - w) ^ j)
+      (fun _ ↦ by simp)
   have hsplit : (∑ᶠ w, ((D - e) w : ℂ) / (z - w) ^ j) =
       (∑ᶠ w, (D w : ℂ) / (z - w) ^ j) - ∑ᶠ w, (e w : ℂ) / (z - w) ^ j := by
     rw [← finsum_sub_distrib (hfin D) (hfin e)]

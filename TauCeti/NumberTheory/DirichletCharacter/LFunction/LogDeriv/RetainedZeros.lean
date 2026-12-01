@@ -52,39 +52,59 @@ noncomputable def retainedZeroMultiset (χ ψ : DirichletCharacter ℂ N) (z β 
   (retainedZeroDivisor χ ψ z β).positiveMultiset (isCompact_closedBall z 3)
 
 open Classical in
+private theorem retainedZeroDivisor_apply (χ ψ : DirichletCharacter ℂ N) (z β w : ℂ) :
+    retainedZeroDivisor χ ψ z β w = 𝒟(χ, z) w + 𝒟(χ * ψ, z) w -
+      if (χ = 1 ∨ χ = ψ) ∧ w ∈ closedBall z 3 ∧ w = β then 1 else 0 := by
+  simp only [retainedZeroDivisor, coe_sub, coe_add, Pi.sub_apply, Pi.add_apply]
+  by_cases hχ : χ = 1 ∨ χ = ψ <;> by_cases hw : w ∈ closedBall z 3 <;>
+    simp [hχ, hw, restrict_apply, single_apply]
+
+open Classical in
 /-- The multiplicity in the retained multiset is the combined local order less the one copy
 used for cancellation, truncated at zero. -/
 @[simp] theorem count_retainedZeroMultiset (χ ψ : DirichletCharacter ℂ N) (z β w : ℂ) :
     (χ.retainedZeroMultiset ψ z β).count w =
       (𝒟(χ, z) w + 𝒟(χ * ψ, z) w -
         if (χ = 1 ∨ χ = ψ) ∧ w ∈ closedBall z 3 ∧ w = β then 1 else 0).toNat := by
+  rw [retainedZeroMultiset, count_positiveMultiset, retainedZeroDivisor_apply]
+
+open Classical in
+/-- A point is retained exactly when its combined local order exceeds the deletion term. -/
+theorem mem_retainedZeroMultiset (χ ψ : DirichletCharacter ℂ N) (z β w : ℂ) :
+    w ∈ χ.retainedZeroMultiset ψ z β ↔
+      (if (χ = 1 ∨ χ = ψ) ∧ w ∈ closedBall z 3 ∧ w = β then 1 else 0) <
+        𝒟(χ, z) w + 𝒟(χ * ψ, z) w := by
+  rw [retainedZeroMultiset, mem_positiveMultiset, retainedZeroDivisor_apply, sub_pos]
+
+/-- A retained point lies in the disc and is a zero of at least one of the two pole-cleared
+L-functions. -/
+theorem mem_closedBall_and_entireLFunction_eq_zero_or_of_mem_retainedZeroMultiset
+    (χ ψ : DirichletCharacter ℂ N) {z β w : ℂ} (hw : w ∈ χ.retainedZeroMultiset ψ z β) :
+    w ∈ closedBall z 3 ∧ (χ.entireLFunction w = 0 ∨ (χ * ψ).entireLFunction w = 0) := by
   classical
-  rw [retainedZeroMultiset, count_positiveMultiset]
-  simp only [retainedZeroDivisor, coe_sub, coe_add, Pi.sub_apply, Pi.add_apply]
-  by_cases hχ : χ = 1 ∨ χ = ψ <;> by_cases hw : w ∈ closedBall z 3 <;>
-    simp [hχ, hw, restrict_apply, single_apply]
+  refine ⟨(retainedZeroDivisor χ ψ z β).supportWithinDomain
+    (Function.mem_support.mpr ((mem_positiveMultiset ..).mp hw).ne'), ?_⟩
+  by_contra! h
+  rw [mem_retainedZeroMultiset, (χ.analyticAt_entireLFunction w).divisor_apply_eq_zero h.1,
+    ((χ * ψ).analyticAt_entireLFunction w).divisor_apply_eq_zero h.2, add_zero] at hw
+  split_ifs at hw <;> omega
+
+private theorem divisor_entireLFunction_nonneg (χ : DirichletCharacter ℂ N) (U : Set ℂ) :
+    0 ≤ divisor χ.entireLFunction U :=
+  AnalyticOnNhd.divisor_nonneg fun w _ ↦ χ.analyticAt_entireLFunction w
 
 private theorem retainedZeroDivisor_nonneg (χ ψ : DirichletCharacter ℂ N)
-    (hquad : ψ.IsQuadratic) {z β : ℂ} (hβ : ψ.entireLFunction β = 0) :
-    0 ≤ retainedZeroDivisor χ ψ z β := by
+    {z β : ℂ} (hβ : ψ.entireLFunction β = 0) : 0 ≤ retainedZeroDivisor χ ψ z β := by
   classical
-  have hχ₀ : 0 ≤ 𝒟(χ, z) := AnalyticOnNhd.divisor_nonneg
-    (fun w _ ↦ χ.analyticAt_entireLFunction w)
-  have hχψ₀ : 0 ≤ 𝒟(χ * ψ, z) := AnalyticOnNhd.divisor_nonneg
-    (fun w _ ↦ (χ * ψ).analyticAt_entireLFunction w)
   have hsingle := AnalyticOnNhd.single_restrict_le_divisor (U := closedBall z 3)
     (fun w _ ↦ ψ.analyticAt_entireLFunction w) hβ (ψ.analyticOrderAt_entireLFunction_ne_top β)
   rw [retainedZeroDivisor, sub_nonneg]
   split_ifs with h
-  · rcases h with h | h
-    · subst χ
-      rw [one_mul] at hχψ₀ ⊢
-      exact hsingle.trans (le_add_of_nonneg_left hχ₀)
-    · subst χ
-      rw [← pow_two, hquad.sq_eq_one]
-      exact hsingle.trans (le_add_of_nonneg_right
-        (by simpa [← pow_two, hquad.sq_eq_one] using hχψ₀))
-  · exact add_nonneg hχ₀ hχψ₀
+  · rcases h with rfl | rfl
+    · rw [one_mul]
+      exact hsingle.trans (le_add_of_nonneg_left (divisor_entireLFunction_nonneg _ _))
+    · exact hsingle.trans (le_add_of_nonneg_right (divisor_entireLFunction_nonneg _ _))
+  · exact add_nonneg (divisor_entireLFunction_nonneg _ _) (divisor_entireLFunction_nonneg _ _)
 
 /-- The number of retained copies is at most the sum of the two local zero counts. -/
 theorem card_retainedZeroMultiset_le (χ ψ : DirichletCharacter ℂ N) (z β : ℂ) :
@@ -94,9 +114,8 @@ theorem card_retainedZeroMultiset_le (χ ψ : DirichletCharacter ℂ N) (z β : 
   let hU := isCompact_closedBall z 3
   let D := retainedZeroDivisor χ ψ z β
   let A := 𝒟(χ, z) + 𝒟(χ * ψ, z)
-  have hA : 0 ≤ A := add_nonneg
-    (AnalyticOnNhd.divisor_nonneg (fun w _ ↦ χ.analyticAt_entireLFunction w))
-    (AnalyticOnNhd.divisor_nonneg (fun w _ ↦ (χ * ψ).analyticAt_entireLFunction w))
+  have hA : 0 ≤ A := add_nonneg (divisor_entireLFunction_nonneg _ _)
+    (divisor_entireLFunction_nonneg _ _)
   have hDA : D ≤ A := by
     dsimp only [D, A]
     rw [retainedZeroDivisor, sub_le_self_iff]
@@ -105,34 +124,38 @@ theorem card_retainedZeroMultiset_le (χ ψ : DirichletCharacter ℂ N) (z β : 
         (restrict_mono (Set.subset_univ (closedBall z 3))
           (single_nonneg.mpr (zero_le_one : (0 : ℤ) ≤ 1) : 0 ≤ single β (1 : ℤ)))
     · exact le_rfl
-  have hcard : ((χ.retainedZeroMultiset ψ z β).card : ℤ) = ∑ᶠ w, ((D w).toNat : ℤ) := by
-    simpa only [retainedZeroMultiset, Multiset.map_const', Multiset.sum_replicate, nsmul_eq_mul,
-      mul_one] using D.sum_map_positiveMultiset hU (fun _ ↦ (1 : ℤ))
-  rw [hcard, ← finsum_add_distrib ((𝒟(χ, z)).finiteSupport hU) ((𝒟(χ * ψ, z)).finiteSupport hU)]
-  refine finsum_le_finsum ((D.finiteSupport hU).subset ?_) (A.finiteSupport hU) ?_
-  · intro w hw
-    rw [Function.mem_support] at hw ⊢
-    exact fun h ↦ hw (by simp [h])
-  · intro w
-    by_cases h : 0 ≤ D w
-    · exact (Int.toNat_of_nonneg h).trans_le (hDA w)
-    · simpa only [Int.toNat_of_nonpos (le_of_not_ge h), Int.natCast_zero,
-        coe_zero, Pi.zero_apply, A, coe_add, Pi.add_apply] using hA w
+  have hfin := D.hasFiniteSupport_comp_of_isCompact hU (f := fun _ n ↦ n.toNat)
+    (fun _ ↦ Int.toNat_zero)
+  have hcast : ((∑ᶠ w, (D w).toNat : ℕ) : ℤ) = ∑ᶠ w, ((D w).toNat : ℤ) :=
+    (Nat.castAddMonoidHom ℤ).map_finsum hfin
+  rw [retainedZeroMultiset, card_positiveMultiset]
+  change ((∑ᶠ w, (D w).toNat : ℕ) : ℤ) ≤ _ + _
+  rw [hcast,
+    ← finsum_add_distrib ((𝒟(χ, z)).finiteSupport hU) ((𝒟(χ * ψ, z)).finiteSupport hU)]
+  refine finsum_le_finsum ?_ (A.finiteSupport hU) fun w ↦ ?_
+  · exact D.hasFiniteSupport_comp_of_isCompact hU
+      (f := fun _ n ↦ (n.toNat : ℤ)) (fun _ ↦ rfl)
+  · have h₁ := hDA w
+    have h₂ := hA w
+    change (D w).toNat ≤ A w
+    change D w ≤ A w at h₁
+    change 0 ≤ A w at h₂
+    omega
 
 /-- A zero of the first character in the disc remains unless it is the distinguished zero
 of the distinguished character with multiplicity one. -/
-theorem mem_retainedZeroMultiset (χ ψ : DirichletCharacter ℂ N) {z β ρ : ℂ}
+theorem mem_retainedZeroMultiset_of_analyticOrderNatAt_pos
+    (χ ψ : DirichletCharacter ℂ N) {z β ρ : ℂ}
     (hβ : ψ.entireLFunction β = 0) (hρz : ρ ∈ closedBall z 3)
     (hρ : 0 < analyticOrderNatAt χ.entireLFunction ρ)
     (hother : χ ≠ ψ ∨ ρ ≠ β ∨ 1 < analyticOrderNatAt χ.entireLFunction ρ) :
     ρ ∈ χ.retainedZeroMultiset ψ z β := by
   classical
-  rw [← Multiset.count_pos, count_retainedZeroMultiset]
+  rw [mem_retainedZeroMultiset]
   have hχan : AnalyticOnNhd ℂ χ.entireLFunction (closedBall z 3) :=
     fun w _ ↦ χ.analyticAt_entireLFunction w
   rw [hχan.meromorphicOn.divisor_eq_analyticOrderNatAt (χ.analyticAt_entireLFunction ρ) hρz]
-  have h₂ : 0 ≤ 𝒟(χ * ψ, z) ρ :=
-    (AnalyticOnNhd.divisor_nonneg (fun w _ ↦ (χ * ψ).analyticAt_entireLFunction w)) ρ
+  have h₂ : 0 ≤ 𝒟(χ * ψ, z) ρ := (divisor_entireLFunction_nonneg _ _) ρ
   split_ifs with he
   · rcases he with ⟨hχ | hχ, _, rfl⟩
     · subst χ
@@ -166,14 +189,14 @@ theorem inv_two_sub_re_mem_map_retainedZeroMultiset (χ ψ : DirichletCharacter 
       abs_of_nonneg (by linarith : 0 ≤ 2 - ρ.re)]
     linarith
   have hm := Multiset.mem_map_of_mem (fun w : ℂ ↦ (2 + (ρ.im : ℂ) * I - w)⁻¹)
-    (χ.mem_retainedZeroMultiset ψ hβ hdisc hρ hother)
+    (χ.mem_retainedZeroMultiset_of_analyticOrderNatAt_pos ψ hβ hdisc hρ hother)
   simpa only [hdiff, ofReal_inv] using hm
 
 open Classical in
 /-- The retained reciprocal power sum replaces the sum over both zero divisors and both
 principal-pole terms. The resulting error is bounded by the real-zero gap and the contribution
 of a far-away pole. -/
-theorem norm_poles_sub_zeroSums_add_sum_retainedZeroMultiset_le
+theorem norm_ite_inv_pow_sub_finsum_add_sum_map_retainedZeroMultiset_le
     (χ ψ : DirichletCharacter ℂ N) (hψ : ψ ≠ 1) (hquad : ψ.IsQuadratic)
     {z : ℂ} (hz : 2 ≤ z.re) {β : ℝ} (hβ : β ∈ Set.Icc 0 1)
     (hzero : ψ.entireLFunction β = 0) (j : ℕ) :
@@ -184,19 +207,18 @@ theorem norm_poles_sub_zeroSums_add_sum_retainedZeroMultiset_le
       ((χ.retainedZeroMultiset ψ z β).map (fun w ↦ (z - w)⁻¹ ^ j)).sum‖ ≤
       (j : ℝ) * (1 - β) + (2⁻¹ : ℝ) ^ j := by
   classical
-  let D := retainedZeroDivisor χ ψ z β
-  have hD : 0 ≤ D := χ.retainedZeroDivisor_nonneg ψ hquad hzero
+  have hD := χ.retainedZeroDivisor_nonneg ψ (z := z) hzero
   have hsum : ((χ.retainedZeroMultiset ψ z β).map (fun w ↦ (z - w)⁻¹ ^ j)).sum =
-      ∑ᶠ w, (D w : ℂ) / (z - w) ^ j := by
+      ∑ᶠ w, (retainedZeroDivisor χ ψ z β w : ℂ) / (z - w) ^ j := by
     rw [retainedZeroMultiset, sum_map_positiveMultiset]
     refine congrArg _root_.finsum (funext fun w ↦ ?_)
     rw [nsmul_eq_mul, div_eq_mul_inv, inv_pow, ← Int.cast_natCast, Int.toNat_of_nonneg (hD w)]
   have hfin (E : Function.locallyFinsuppWithin (closedBall z 3) ℤ) :
       (fun w ↦ (E w : ℂ) / (z - w) ^ j).HasFiniteSupport :=
-    (E.finiteSupport (isCompact_closedBall z 3)).subset fun w hw ↦ by
-      rw [Function.mem_support] at hw ⊢
-      exact fun h ↦ hw (by simp [h])
-  rw [hsum, sub_sub, ← finsum_add_distrib (hfin 𝒟(χ, z)) (hfin 𝒟(χ * ψ, z))]
+    E.hasFiniteSupport_comp_of_isCompact (isCompact_closedBall z 3)
+      (f := fun w n ↦ (n : ℂ) / (z - w) ^ j) (fun _ ↦ by simp)
+  rw [hsum, retainedZeroDivisor, sub_sub,
+    ← finsum_add_distrib (hfin 𝒟(χ, z)) (hfin 𝒟(χ * ψ, z))]
   simp_rw [← add_div, ← Int.cast_add, ← Pi.add_apply, ← coe_add]
   refine (χ.norm_ite_inv_pow_add_finsum_sub_single_restrict_le ψ hψ hquad hz hβ j
     (𝒟(χ, z) + 𝒟(χ * ψ, z))).trans ?_

@@ -278,7 +278,7 @@ jobs:
           # Reads the restored snapshot and overwrites it with the new one. The generator loads
           # it fully before writing anything, so naming one path for both is safe.
           python3 scripts/pr_stats_graphs.py \
-            --repo "${{ github.repository }}" \
+            --repo "$GITHUB_REPOSITORY" \
             --roadmap-dir /tmp/roadmap \
             --out-dir web/static_files \
             --since-data "$RUNNER_TEMP/pr-snapshot.json" \
@@ -341,9 +341,10 @@ jobs:
         if: env.REFRESH_SITE_DATA == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          MERGE_POLICY_OUTCOME: ${{ steps.merge-policy.outcome }}
         working-directory: ${{ github.workspace }}
         run: |
-          if [ "${{ steps.merge-policy.outcome }}" != "success" ]; then
+          if [ "$MERGE_POLICY_OUTCOME" != "success" ]; then
             echo "::warning::merge policy unavailable; publishing unverified readiness"
             echo "merge readiness policy" >> "$RUNNER_TEMP/data-failures"
           fi
@@ -386,7 +387,7 @@ jobs:
           fi
           python3 scripts/roadmap_progress.py \
             --roadmap-dir /tmp/roadmap \
-            --repo "${{ github.repository }}" \
+            --repo "$GITHUB_REPOSITORY" \
             "${data_arg[@]}" \
             --out web/static_files/progress.json \
           || {

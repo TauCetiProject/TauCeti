@@ -30,6 +30,8 @@ of the positive powers of a prime are strictly increasing.
 * `TauCeti.Nat.pow_dvd_totient_pow_succ`: `ℓ ^ m ∣ φ(ℓ ^ (m + 1))` for every `ℓ`.
 * `Nat.totient_mul_of_primeFactors_subset`: if `k` introduces no new prime factors into `n`,
   then `φ(nk) = k φ(n)`.
+* `Nat.Coprime.mul_div_totient_mul`: for coprime `m` and `n`,
+  `m n / φ(m n) = (m / φ(m)) (n / φ(n))`.
 -/
 
 public section
@@ -119,5 +121,11 @@ theorem totient_mul_of_primeFactors_subset {n k : ℕ} (h : k.primeFactors ⊆ n
     _ = k * (n * ∏ p ∈ n.primeFactors, (p - 1)) := by ac_rfl
     _ = (k * n.totient) * ∏ p ∈ n.primeFactors, p := by
       rw [mul_assoc k, Nat.totient_mul_prod_primeFactors]
+
+/-- For coprime `m` and `n`, `m n / φ(m n) = (m / φ(m)) (n / φ(n))` in a semifield: the quotient
+`n / φ(n)` is multiplicative on coprime arguments. -/
+theorem Coprime.mul_div_totient_mul {K : Type*} [Semifield K] {m n : ℕ} (h : m.Coprime n) :
+    ((m * n : ℕ) : K) / (m * n).totient = (m : K) / m.totient * ((n : K) / n.totient) := by
+  rw [Nat.totient_mul h, Nat.cast_mul, Nat.cast_mul, _root_.mul_div_mul_comm]
 
 end Nat

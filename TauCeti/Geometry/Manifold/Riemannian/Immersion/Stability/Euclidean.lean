@@ -45,4 +45,31 @@ theorem ambientTestDirichletSubRicci_euclidean :
       Finset.sum_const_zero]
   simp only [ambientTestDirichletSubRicci_def, hRic, zero_mul, integral_zero, sub_zero]
 
+local notation "K" => (fun x : M ↦
+  immersionSecondFundamentalFormNormSq (I := I) cov f x * ζ (f x) ^ 2)
+local notation "W" w => (fun x : M ↦ ((w (f x) : ℝ) ^ 2)⁻¹ * ζ (f x) ^ 2)
+
+/-- When all three energies of a Euclidean ambient test are finite and the weight is positive
+along the immersion, the weighted strict stability inequality is an ordinary real inequality. -/
+theorem ambientTest_strictStability_inequality_iff_integral {w : C(F, ℝ≥0)} (d : ℝ≥0)
+    (hw_pos : ∀ x, 0 < w (f x))
+    (hg : Integrable G μ) (hk : Integrable K μ) (hw : Integrable (W w) μ) :
+    ((ambientTestSecondFundamentalEnergy (I := I) cov f μ ζ +
+        (d : ℝ≥0∞) * ambientTestWeightedEnergy I f μ w ζ : ℝ≥0∞) : EReal) ≤
+      (ambientTestDirichletSubRicci (I := I) cov f μ ζ : EReal) ↔
+    (d : ℝ) * ((∫ x, G x ∂μ) + ∫ x, (W w) x ∂μ) ≤
+      (∫ x, G x ∂μ) - ∫ x, K x ∂μ := by
+  have hk0 : 0 ≤ᵐ[μ] K := .of_forall fun _ ↦
+    mul_nonneg immersionSecondFundamentalFormNormSq_nonneg (sq_nonneg _)
+  have hG0 : 0 ≤ ∫ x, G x ∂μ := integral_nonneg fun _ ↦ sq_nonneg _
+  have hW0 : 0 ≤ ∫ x, (W w) x ∂μ := integral_nonneg fun _ ↦ by positivity
+  have hD0 := mul_nonneg d.coe_nonneg (add_nonneg hG0 hW0)
+  rw [ambientTestDirichletSubRicci_euclidean, ambientTestWeightedEnergy_eq_ofReal_integral_add
+      hw_pos hg hw, ambientTestSecondFundamentalEnergy_def,
+    ← ofReal_integral_eq_lintegral_ofReal hk hk0, ← ENNReal.ofReal_coe_nnreal,
+    ← ENNReal.ofReal_mul d.coe_nonneg, ← ENNReal.ofReal_add (integral_nonneg_of_ae hk0) hD0,
+    EReal.coe_ennreal_ofReal, max_eq_left (add_nonneg (integral_nonneg_of_ae hk0) hD0),
+    EReal.coe_le_coe_iff]
+  exact le_sub_iff_add_le'.symm
+
 end TauCeti
