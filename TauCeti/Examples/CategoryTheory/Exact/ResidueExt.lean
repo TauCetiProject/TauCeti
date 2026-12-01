@@ -46,18 +46,12 @@ noncomputable def zmodResidueExtension (p : ℕ) [Fact p.Prime] :
   residueExtension (ZMod.maximalIdeal_prime_pow_eq_span p 2)
     (natCast_mul_self_eq_zero_and_ne_zero p).1 (natCast_mul_self_eq_zero_and_ne_zero p).2
 
-/-- Reduction modulo `p` identifies the residue field of `ℤ/p²ℤ` with `ℤ/pℤ`. -/
-private noncomputable def zmodResidueFieldEquiv (p : ℕ) [Fact p.Prime] :=
-  (residueFieldAlgEquivOfSurjective
-    (ψ := (ZMod.castHom (dvd_pow_self p two_ne_zero) (ZMod p)).toIntAlgHom)
-    (ZMod.castHom_surjective (dvd_pow_self p two_ne_zero))).symm
-
 /-- For prime `p`, the Yoneda self-extension group of the residue field of `ℤ/p²ℤ` is additively
 isomorphic to `ℤ/pℤ`. -/
 noncomputable def zmodResidueExt1AddEquiv (p : ℕ) [Fact p.Prime] :
     ZMod p ≃+ (ExactStructure.abelian (FGModuleCat (ZMod (p ^ 2)))).Ext1
       (residueFG (ZMod (p ^ 2))) (residueFG (ZMod (p ^ 2))) :=
-  (zmodResidueFieldEquiv p).toAddEquiv.trans
+  (ZMod.residueFieldRingEquiv p 2).symm.toAddEquiv.trans
     (residueExt1Equiv (ZMod.maximalIdeal_prime_pow_eq_span p 2)
       (natCast_mul_self_eq_zero_and_ne_zero p).1
       (natCast_mul_self_eq_zero_and_ne_zero p).2).toAddEquiv
@@ -68,7 +62,7 @@ theorem zmodResidueExt1AddEquiv_one (p : ℕ) [Fact p.Prime] :
     zmodResidueExt1AddEquiv p 1 = Ext1.mk (zmodResidueExtension p) := by
   -- The composite passes through `IsLocalRing.ResidueField`, which is `R ⧸ 𝔪` only by
   -- definition, so `AddEquiv.trans_apply` does not match; apply the two factors directly.
-  exact (congrArg (residueExt1Equiv _ _ _) (map_one (zmodResidueFieldEquiv p))).trans
+  exact (congrArg (residueExt1Equiv _ _ _) (map_one (ZMod.residueFieldRingEquiv p 2).symm)).trans
     (residueExt1Equiv_one _ _ _)
 
 /-- The image of the class of a natural number `n` is `n` times the class of the almost-split
