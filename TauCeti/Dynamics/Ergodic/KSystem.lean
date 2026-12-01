@@ -92,8 +92,9 @@ variable {A : Type*} [mA : MeasurableSpace A]
 
 /-- **Two-sided Bernoulli shifts.** For every probability law `p` on `A`, the future
 `σ(x n : n ≥ 0)` is a K σ-algebra for the two-sided shift `(T x) n = x (n + 1)` on
-`infinitePi p`. -/
-theorem isKSigmaAlgebra_cylinderEvents_Ici (p : Measure A) [IsProbabilityMeasure p] :
+`infinitePi p`. (When `p` is not a probability measure, `infinitePi p` is `0` and the statement
+holds trivially.) -/
+theorem isKSigmaAlgebra_cylinderEvents_Ici (p : Measure A) :
     IsKSigmaAlgebra (shiftEquiv (A := A) (1 : ℤ)).toEquiv (Measure.infinitePi fun _ : ℤ ↦ p)
       (cylinderEvents (Ici 0)) where
   le := cylinderEvents_le_pi
@@ -116,6 +117,11 @@ theorem isKSigmaAlgebra_cylinderEvents_Ici (p : Measure A) [IsProbabilityMeasure
     · simp only [smul_neg, nsmul_one]
       omega
   tail_trivial s hs := by
+    by_cases hp : IsProbabilityMeasure p
+    swap
+    · have hp' : ¬ ∀ _ : ℤ, IsProbabilityMeasure p := fun h ↦ hp (h 0)
+      left
+      rw [Measure.infinitePi, dite_eq_right hp', FunLike.coe_zero, Pi.zero_apply]
     have hle (i : ℕ) : MeasurableSpace.comap (fun x : ℤ → A ↦ x i) mA ≤ MeasurableSpace.pi :=
       (measurable_pi_apply (i : ℤ)).comap_le
     have hind : iIndep (fun i : ℕ ↦ MeasurableSpace.comap (fun x : ℤ → A ↦ x i) mA)
@@ -141,7 +147,7 @@ theorem isKSigmaAlgebra_cylinderEvents_Ici (p : Measure A) [IsProbabilityMeasure
     · exact Or.inr ((prob_compl_eq_zero_iff (limsup_le_iSup.trans (iSup_le hle) s htail)).2 h)
 
 /-- **Two-sided Bernoulli shifts are K-systems** (Sarig2023, Proposition 3.5). -/
-theorem isKSystem_shiftEquiv_infinitePi (p : Measure A) [IsProbabilityMeasure p] :
+theorem isKSystem_shiftEquiv_infinitePi (p : Measure A) :
     IsKSystem (shiftEquiv (A := A) (1 : ℤ)).toEquiv (Measure.infinitePi fun _ : ℤ ↦ p) :=
   ⟨cylinderEvents (Ici 0), isKSigmaAlgebra_cylinderEvents_Ici p⟩
 
