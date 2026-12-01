@@ -475,8 +475,8 @@ theorem IsSectionClassicalElliptic.mem_range_sectionChartSobolevExtension_iff
   refine mem_of_forall_apply_eq_zero_of_denseRange
     (B := sectionChartSobolevPairingₛₗ hμ hφ hχφ hIF (s - m)) (K := LinearMap.ker Q)
     (sectionChartReading he' φ t' χ hχ b' (s - m)).denseRange_toRangeClosure
-    (fun v _ hv ↦ eq_zero_of_sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero hμ
-      hφ hχφ hF (by simpa using hv))
+    (fun v _ hv ↦ (sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero_iff hμ hφ
+      hχφ).1 (by simpa using hv))
     (hPe.isFredholm_sectionChartSobolevExtension hP hψ hρψ hφ hχφ s).isClosed_range
     (fun g hg ↦ ?_) fun v hv ↦ by simpa using hf v hv
   obtain ⟨u, hu⟩ := (hPe.exists_eq_iff_forall_integral_inner_eq_zero hμ hE hF hP hPQ g).2
@@ -517,8 +517,8 @@ theorem IsSectionClassicalElliptic.finrank_quotient_range_sectionChartSobolevExt
   exact finrank_quotient_eq_finrank_of_forall_mem_iff
     (D := toSectionChartSobolevSpace he' φ t' χ hχ b' (s - m))
     (B := sectionChartSobolevPairingₛₗ hμ hφ hχφ hIF (s - m))
-    (fun v _ hv ↦ eq_zero_of_sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero hμ
-      hφ hχφ hF (by simpa using hv))
+    (fun v _ hv ↦ (sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero_iff hμ hφ
+      hχφ).1 (by simpa using hv))
     fun f ↦ by
       simpa using hPe.mem_range_sectionChartSobolevExtension_iff hμ hE hF hP hPQ hψ hρψ hφ hχφ s f
 
