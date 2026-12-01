@@ -73,19 +73,19 @@ indexed by the same type, through `γ ↦ b.map γ`. -/
 def mulAutEquiv (b : FreeGroupBasis ι H) : MulAut H ≃ FreeGroupBasis ι H where
   toFun γ := b.map γ
   invFun c := b.repr.trans c.repr.symm
-  left_inv γ := by ext x; simp [FreeGroupBasis.map]
-  right_inv c := by
-    cases c
-    simp only [FreeGroupBasis.map]
-    congr 1
-    ext x
-    simp
+  left_inv γ := MulEquiv.toMonoidHom_injective <| b.ext_hom _ _ fun i => by
+    rw [MulEquiv.coe_toMonoidHom, MulEquiv.trans_apply, repr_apply_coe,
+      ← (b.map γ).repr_apply_coe i, MulEquiv.symm_apply_apply, map_apply,
+      MulEquiv.coe_toMonoidHom]
+  right_inv c := DFunLike.ext _ _ fun i => by
+    rw [map_apply, MulEquiv.trans_apply, repr_apply_coe, ← c.repr_apply_coe i,
+      MulEquiv.symm_apply_apply]
 
 /-- The basis attached to an automorphism `γ` sends `i` to `γ (b i)`; for the standard basis of a
 free group this is `i ↦ γ (FreeGroup.of i)`. -/
 @[simp]
 theorem mulAutEquiv_apply_apply (b : FreeGroupBasis ι H) (γ : MulAut H) (i : ι) :
-    b.mulAutEquiv γ i = γ (b i) :=
-  (rfl)
+    b.mulAutEquiv γ i = γ (b i) := by
+  rw [mulAutEquiv, Equiv.coe_fn_mk, map_apply]
 
 end FreeGroupBasis

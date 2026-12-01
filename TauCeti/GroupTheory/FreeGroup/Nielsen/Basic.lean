@@ -210,6 +210,18 @@ theorem mulLeft_of_left {a b : α} (hab : a ≠ b) : mulLeft hab (of a) = of b *
 theorem mulLeft_of_ne {a b c : α} (hab : a ≠ b) (hc : c ≠ a) : mulLeft hab (of c) = of c := by
   simp [mulLeft, hc]
 
+/-- The inverse of the left multiplication divides `x_a` on the left by `x_b`. -/
+@[simp]
+theorem mulLeft_symm_of_left {a b : α} (hab : a ≠ b) :
+    (mulLeft hab).symm (of a) = (of b)⁻¹ * of a := by
+  simp [mulLeft]
+
+/-- The inverse of the left multiplication fixes the other basis elements. -/
+@[simp]
+theorem mulLeft_symm_of_ne {a b c : α} (hab : a ≠ b) (hc : c ≠ a) :
+    (mulLeft hab).symm (of c) = of c := by
+  simp [mulLeft, nielsenMul_of_ne a b c hab (-1) hc]
+
 section Invert
 
 variable [DecidableEq α]

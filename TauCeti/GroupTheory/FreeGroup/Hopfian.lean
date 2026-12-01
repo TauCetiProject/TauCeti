@@ -11,6 +11,7 @@ public import Mathlib.GroupTheory.PresentedGroup
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.GroupTheory.FreeGroup.NielsenSchreier
 import Mathlib.SetTheory.Cardinal.NatCard
+import TauCeti.GroupTheory.FreeGroup.Basis
 import TauCeti.GroupTheory.FreeGroup.Rank
 import TauCeti.GroupTheory.FreeGroup.ResiduallyP
 import TauCeti.GroupTheory.ResiduallyFinite
@@ -108,20 +109,23 @@ theorem not_isFreeGroup
 
 end PresentedGroup
 
-namespace FreeGroup
+namespace FreeGroupBasis
 
-variable {α : Type*}
+variable {α H : Type*} [Group H]
 
-/-- **Automorphism criterion.** An endomorphism of the free group on a finite type is bijective
-exactly when the images of the generators generate the group. Injectivity comes for free, since
-free groups of finite rank are Hopfian. -/
-theorem bijective_iff_closure_range_eq_top [Finite α] (φ : FreeGroup α →* FreeGroup α) :
-    Function.Bijective φ ↔ Subgroup.closure (Set.range (φ ∘ FreeGroup.of)) = ⊤ := by
-  have hrange : Subgroup.closure (Set.range (φ ∘ FreeGroup.of)) = φ.range := by
-    rw [Set.range_comp, ← MonoidHom.map_closure, FreeGroup.closure_range_of,
-      ← MonoidHom.range_eq_map]
+/-- **Automorphism criterion.** For a group `H` with a free basis `b` indexed by a finite type, an
+endomorphism of `H` is bijective exactly when the images of the basis elements generate `H`. -/
+theorem bijective_iff_closure_range_eq_top (b : FreeGroupBasis α H) [Finite α] (φ : H →* H) :
+    Function.Bijective φ ↔ Subgroup.closure (Set.range (φ ∘ b)) = ⊤ := by
+  have hrange : Subgroup.closure (Set.range (φ ∘ b)) = φ.range := by
+    rw [Set.range_comp, ← MonoidHom.map_closure, b.closure_range_eq_top, ← MonoidHom.range_eq_map]
   rw [hrange, MonoidHom.range_eq_top]
-  exact ⟨fun h => h.2,
-    fun h => ⟨(FreeGroupBasis.ofFreeGroup α).injective_of_surjective_of_card_le h le_rfl, h⟩⟩
+  refine ⟨fun h => h.2, fun h => ⟨?_, h⟩⟩
+  have hsurj : Function.Surjective (φ.comp (b.repr.symm : FreeGroup α →* H)) :=
+    h.comp b.repr.symm.surjective
+  have hinj := b.injective_of_surjective_of_card_le hsurj le_rfl
+  intro x y hxy
+  have h' := hinj (a₁ := b.repr x) (a₂ := b.repr y) (by simpa using hxy)
+  simpa using h'
 
-end FreeGroup
+end FreeGroupBasis
