@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.EulerCharacteristic
+public import TauCeti.AlgebraicTopology.Singular.Fibration.FiberComponents
 public import TauCeti.AlgebraicTopology.Singular.Fibration.ZeroColumn.LocalCoefficients
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Coinvariants
 
@@ -38,11 +39,25 @@ its transport `τ_γ a` along any path `γ` from `y` to `b` in `C`
 input is the cellular–singular comparison in degree zero on the class of a coefficient
 (`TauCeti.ιTwistedHomology₀_comp_twistedCellularSingularHomologyIso_hom`).
 
+In the row `q = 0` the monodromy is a permutation action. A loop at `b` in `C` sends the class of
+a point `e₀` of the fibre in `H₀(p⁻¹(b); R)` to the class of the end point of a lift of the loop
+starting at `e₀` (`TauCeti.TopCat.monodromyRepresentation_serreFiberLocalSystemOn_zero_apply`), so
+the augmentation is invariant
+(`TauCeti.TopCat.singularHomology₀ε_comp_monodromyRepresentation_serreFiberLocalSystemOn`). When
+every point of the fibre over `b` is joined to a fixed one by a path of `p⁻¹(C)`, the action is
+transitive on the classes of the points, and the augmentation identifies the coinvariants with `R`
+(`TauCeti.TopCat.serreFiberZeroCoinvariantsLinearEquiv`): then `E²_{0,0} ≅ R`
+(`TauCeti.TopCat.serreSpectralSequenceSecondPageXZeroIsoOfJoinedIn`), although `H₀` of the fibre
+can be much larger.
+
 ## Main definitions
 
 * `TauCeti.TopCat.serreZeroChainsToCoinvariants`: the map `Hq(p⁻¹(X⁰); R) ⟶ Hq(p⁻¹(b); R)_{π₁}`.
 * `TauCeti.TopCat.serreSpectralSequenceSecondPageXZeroIsoCoinvariants`: `E²_{0,q}` is the module of
   coinvariants of the monodromy action on the fibre homology over `b`.
+* `TauCeti.TopCat.serreFiberZeroCoinvariantsLinearEquiv`: the coinvariants of `H₀(p⁻¹(b); R)` are
+  `R` when the fibre over `b` lies in one path component of `p⁻¹(C)`.
+* `TauCeti.TopCat.serreSpectralSequenceSecondPageXZeroIsoOfJoinedIn`: in that case `E²_{0,0} ≅ R`.
 
 ## Main results
 
@@ -51,6 +66,10 @@ input is the cellular–singular comparison in degree zero on the class of a coe
   `b`.
 * `TauCeti.TopCat.homologyπ_comp_serreSpectralSequenceSecondPageXZeroIsoCoinvariants_hom`: the
   identification of `E²_{0,q}` with the coinvariants is induced by this map on the first page.
+* `TauCeti.TopCat.monodromyRepresentation_serreFiberLocalSystemOn_zero_apply`: a loop sends the
+  class of a point of the fibre to the class of the end of a lift of the loop.
+* `TauCeti.TopCat.singularHomology₀ε_comp_monodromyRepresentation_serreFiberLocalSystemOn`: the
+  augmentation of `H₀(p⁻¹(b); R)` is invariant under the monodromy.
 
 ## References
 
@@ -182,6 +201,218 @@ lemma homologyπ_comp_serreSpectralSequenceSecondPageXZeroIsoCoinvariants_hom (p
   rw [serreSpectralSequenceSecondPageXZeroIsoCoinvariants, Iso.trans_hom, Iso.trans_hom,
     homologyπ_comp_serreSpectralSequenceSecondPageXZeroIsoTwistedHomology_hom_assoc,
     Iso.symm_hom, serreZeroChainsToCoinvariants]
+
+/-! ### The row `q = 0` -/
+
+section RowZero
+
+variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} (C : Set B) (R : Type u) [CommRing R]
+  (hp : serreFibrations p)
+
+/-- **The monodromy on the classes of the points of the fibre.** Let `δ` be a loop at `b` in
+`C ⊆ B`, and `γ` a path of `E` lifting it, from a point `e₀` to a point `e₁` of the fibre over `b`.
+Then the monodromy action of the class of `δ` on `H₀(p⁻¹(b); R)` sends the class of `e₀` to the
+class of `e₁`. -/
+theorem monodromyRepresentation_serreFiberLocalSystemOn_zero_apply {b : C} (δ : Path b b)
+    {e₀ e₁ : p.fiber b} (γ : Path e₀.val e₁.val) (hγ : ∀ t, p (γ t) = δ t) (r : R) :
+    LocalCoefficientSystem.monodromyRepresentation (serreFiberLocalSystemOn C R hp 0) b
+        (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk δ))
+        ((serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv
+          ((singularHomology₀Section (ModuleCat.of R R) e₀).hom r)) =
+      (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv
+        ((singularHomology₀Section (ModuleCat.of R R) e₁).hom r) := by
+  -- The local system `serreFiberLocalSystemOn` restricts the local system of fibre homology along
+  -- the inclusion of `C`, so the class of `δ` acts by transport along its image in `B`.
+  have h := (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv_hom_id_assoc
+    (fiberHomologyTransport hp (ModuleCat.of R R) 0 (δ.map continuous_subtypeVal) ≫
+      (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv)
+  rw [← serreFiberLocalSystem_map_mk hp (ModuleCat.of R R) 0 (b₀ := .mk (b : B))
+    (b₁ := .mk (b : B))] at h
+  have h' := congrArg (· ≫ (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv)
+    (singularHomology₀Section_comp_fiberHomologyTransport hp (ModuleCat.of R R)
+      (δ.map continuous_subtypeVal) γ hγ e₀.property e₁.property)
+  simp only [Category.assoc, ← h] at h'
+  exact ConcreteCategory.congr_hom h' r
+
+/-- **The monodromy permutes the classes of the points of the fibre.** Every element of
+`π₁(C, b)` sends the class in `H₀(p⁻¹(b); R)` of a point of the fibre to the class of another
+point, the end of a lift of a loop representing it. -/
+theorem exists_monodromyRepresentation_serreFiberLocalSystemOn_zero_apply {b : C}
+    (g : FundamentalGroup (_root_.TopCat.of C) b) (e₀ : p.fiber b) :
+    ∃ e₁ : p.fiber b, ∀ r : R,
+      LocalCoefficientSystem.monodromyRepresentation (serreFiberLocalSystemOn C R hp 0) b g
+        ((serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv
+          ((singularHomology₀Section (ModuleCat.of R R) e₀).hom r)) =
+      (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv
+        ((singularHomology₀Section (ModuleCat.of R R) e₁).hom r) := by
+  obtain ⟨g⟩ := g
+  induction g using Path.Homotopic.Quotient.ind with | mk δ => ?_
+  obtain ⟨Γ, hΓ0, hΓ⟩ := exists_path_lift_of_mem_serreFibrations hp
+    ((δ.map continuous_subtypeVal).cast e₀.property rfl)
+  have hΓ' (t) : p (Γ t) = δ t := congrFun hΓ t
+  exact ⟨⟨Γ 1, (hΓ' 1).trans (by simp)⟩,
+    monodromyRepresentation_serreFiberLocalSystemOn_zero_apply C R hp δ (e₀ := e₀)
+      ⟨Γ, hΓ0, rfl⟩ hΓ'⟩
+
+/-- **The augmentation is invariant under the monodromy.** The augmentation
+`H₀(p⁻¹(b); R) → R` is unchanged by the action of `π₁(C, b)`, which permutes the classes of the
+points of the fibre. -/
+theorem singularHomology₀ε_comp_monodromyRepresentation_serreFiberLocalSystemOn {b : C}
+    (g : FundamentalGroup (_root_.TopCat.of C) b) :
+    ((serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).hom ≫
+        (p.fiber b).singularHomology₀ε (ModuleCat.of R R)).hom ∘ₗ
+        LocalCoefficientSystem.monodromyRepresentation (serreFiberLocalSystemOn C R hp 0) b g =
+      ((serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).hom ≫
+        (p.fiber b).singularHomology₀ε (ModuleCat.of R R)).hom := by
+  -- Both sides are `1` on the class of every point of the fibre.
+  have h : (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv ≫
+      ModuleCat.ofHom (LocalCoefficientSystem.monodromyRepresentation
+        (serreFiberLocalSystemOn C R hp 0) b g) ≫
+      (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).hom ≫
+        (p.fiber b).singularHomology₀ε (ModuleCat.of R R) =
+      (p.fiber b).singularHomology₀ε (ModuleCat.of R R) := by
+    refine singularHomology₀_hom_ext (X := p.fiber b) _ fun e₀ ↦ ?_
+    obtain ⟨e₁, he₁⟩ :=
+      exists_monodromyRepresentation_serreFiberLocalSystemOn_zero_apply C R hp g e₀
+    refine ModuleCat.hom_ext (LinearMap.ext_ring ?_)
+    -- Read the composite elementwise; `ModuleCat.ofHom` of the monodromy is applied by unfolding,
+    -- since its source is the fibre of the local system and not literally `H₀(p⁻¹(b); R)`.
+    change ((serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).hom ≫
+        (p.fiber b).singularHomology₀ε (ModuleCat.of R R)).hom
+        (LocalCoefficientSystem.monodromyRepresentation (serreFiberLocalSystemOn C R hp 0) b g
+          ((serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv
+            ((singularHomology₀Section (ModuleCat.of R R) e₀).hom 1))) =
+      ((p.fiber b).singularHomology₀ε (ModuleCat.of R R)).hom
+        ((singularHomology₀Section (ModuleCat.of R R) e₀).hom 1)
+    refine (congrArg (fun x ↦ ((serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0
+      (.mk (b : B))).hom ≫ (p.fiber b).singularHomology₀ε (ModuleCat.of R R)).hom x)
+        (he₁ 1)).trans ?_
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, Iso.inv_hom_id_apply]
+    rw [singularHomology₀Section_singularHomology₀ε_apply,
+      singularHomology₀Section_singularHomology₀ε_apply]
+  have h' : ModuleCat.ofHom (LocalCoefficientSystem.monodromyRepresentation
+      (serreFiberLocalSystemOn C R hp 0) b g) ≫
+      (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).hom ≫
+        (p.fiber b).singularHomology₀ε (ModuleCat.of R R) =
+      (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).hom ≫
+        (p.fiber b).singularHomology₀ε (ModuleCat.of R R) :=
+    (cancel_epi (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv).1
+      (h.trans (Iso.inv_hom_id_assoc _ _).symm)
+  exact congrArg ModuleCat.Hom.hom h'
+
+variable {C R} in
+/-- Two points of the fibre over `b` joined by a path of `p⁻¹(C)` have the same coinvariant class:
+the path projects to a loop at `b` in `C`, whose class sends one to the other. -/
+private theorem mk_serreFiberLocalSystemObjIso_inv_eq {b : C} {e₀ e₁ : p.fiber b}
+    (h : JoinedIn (p ⁻¹' C) e₀.val e₁.val) (r : R) :
+    Representation.Coinvariants.mk
+        (LocalCoefficientSystem.monodromyRepresentation (serreFiberLocalSystemOn C R hp 0) b)
+        ((serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv
+          ((singularHomology₀Section (ModuleCat.of R R) e₁).hom r)) =
+      Representation.Coinvariants.mk
+        (LocalCoefficientSystem.monodromyRepresentation (serreFiberLocalSystemOn C R hp 0) b)
+        ((serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv
+          ((singularHomology₀Section (ModuleCat.of R R) e₀).hom r)) := by
+  let γ := h.somePath
+  let δ : Path b b :=
+    { toFun t := ⟨p (γ t), h.somePath_mem t⟩
+      continuous_toFun := by fun_prop
+      source' := Subtype.ext ((congrArg p γ.source).trans e₀.property)
+      target' := Subtype.ext ((congrArg p γ.target).trans e₁.property) }
+  rw [← monodromyRepresentation_serreFiberLocalSystemOn_zero_apply C R hp δ γ (fun _ ↦ rfl) r]
+  exact Representation.Coinvariants.mk_self_apply _ _ _
+
+/-- **The coinvariants of the fibre components.** Let `e₀` be a point of the fibre of `p` over a
+point `b` of `C ⊆ B`, joined to every point of this fibre by a path of `p⁻¹(C)`. Then the
+augmentation identifies the module of coinvariants of the monodromy action of `π₁(C, b)` on
+`H₀(p⁻¹(b); R)` with `R`: the monodromy permutes the classes of the points of the fibre, which
+span `H₀(p⁻¹(b); R)`, and it permutes them transitively. This is the classical
+`H₀(C; H₀(F)) ≅ R` for a fibration whose total space is path-connected. -/
+noncomputable def serreFiberZeroCoinvariantsLinearEquiv {b : C} (e₀ : p.fiber b)
+    (h : ∀ e : p.fiber b, JoinedIn (p ⁻¹' C) e₀.val e.val) :
+    (LocalCoefficientSystem.monodromyRepresentation (serreFiberLocalSystemOn C R hp 0)
+      b).Coinvariants ≃ₗ[R] R :=
+  .ofLinearMap
+    (Representation.Coinvariants.lift _
+      ((serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).hom ≫
+        (p.fiber b).singularHomology₀ε (ModuleCat.of R R)).hom
+      (singularHomology₀ε_comp_monodromyRepresentation_serreFiberLocalSystemOn C R hp))
+    (Representation.Coinvariants.mk _ ∘ₗ (singularHomology₀Section (ModuleCat.of R R) e₀ ≫
+      (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv).hom)
+    (LinearMap.ext_ring (by
+      -- `Representation.Coinvariants.lift` evaluates on `Representation.Coinvariants.mk` by
+      -- definition (`Representation.Coinvariants.lift_mk`, which `rw` cannot match here).
+      change ((serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).hom ≫
+        (p.fiber b).singularHomology₀ε (ModuleCat.of R R)).hom
+          ((serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv
+            ((singularHomology₀Section (ModuleCat.of R R) e₀).hom 1)) = 1
+      rw [ModuleCat.hom_comp, LinearMap.comp_apply, Iso.inv_hom_id_apply]
+      exact singularHomology₀Section_singularHomology₀ε_apply R (p.fiber b) (ModuleCat.of R R)
+        e₀ 1))
+    (by
+      refine Representation.Coinvariants.hom_ext ?_
+      -- On the class of a point `e`, both sides give the coinvariant class of `e₀`.
+      have key : (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv ≫
+          ((serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).hom ≫
+            (p.fiber b).singularHomology₀ε (ModuleCat.of R R)) ≫
+          (singularHomology₀Section (ModuleCat.of R R) e₀ ≫
+            (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv) ≫
+            ModuleCat.ofHom (Representation.Coinvariants.mk
+              (LocalCoefficientSystem.monodromyRepresentation
+                (serreFiberLocalSystemOn C R hp 0) b)) =
+          (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv ≫
+            ModuleCat.ofHom (Representation.Coinvariants.mk
+              (LocalCoefficientSystem.monodromyRepresentation
+                (serreFiberLocalSystemOn C R hp 0) b)) := by
+        refine singularHomology₀_hom_ext (X := p.fiber b) _ fun e ↦ ?_
+        simp only [Category.assoc, Iso.inv_hom_id_assoc,
+          singularHomology₀Section_singularHomology₀ε_assoc]
+        exact ModuleCat.hom_ext (LinearMap.ext_ring
+          (mk_serreFiberLocalSystemObjIso_inv_eq hp (h e) 1).symm)
+      exact congrArg ModuleCat.Hom.hom ((cancel_epi
+        (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv).1 key))
+
+/-- `TauCeti.TopCat.serreFiberZeroCoinvariantsLinearEquiv` sends the coinvariant class of a point of
+the fibre on the coefficient `r` to `r`. -/
+theorem serreFiberZeroCoinvariantsLinearEquiv_mk {b : C} (e₀ : p.fiber b)
+    (h : ∀ e : p.fiber b, JoinedIn (p ⁻¹' C) e₀.val e.val) (e : p.fiber b) (r : R) :
+    serreFiberZeroCoinvariantsLinearEquiv C R hp e₀ h (Representation.Coinvariants.mk _
+      ((serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv
+        ((singularHomology₀Section (ModuleCat.of R R) e).hom r))) = r := by
+  -- The equivalence is `Representation.Coinvariants.lift` of the augmentation, which evaluates on
+  -- `Representation.Coinvariants.mk` by definition.
+  change ((serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).hom ≫
+    (p.fiber b).singularHomology₀ε (ModuleCat.of R R)).hom
+      ((serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv
+        ((singularHomology₀Section (ModuleCat.of R R) e).hom r)) = r
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, Iso.inv_hom_id_apply]
+  exact singularHomology₀Section_singularHomology₀ε_apply R (p.fiber b) (ModuleCat.of R R) e r
+
+/-- The inverse of `TauCeti.TopCat.serreFiberZeroCoinvariantsLinearEquiv` sends `r` to the
+coinvariant class of `e₀` on the coefficient `r`. -/
+theorem serreFiberZeroCoinvariantsLinearEquiv_symm_apply {b : C} (e₀ : p.fiber b)
+    (h : ∀ e : p.fiber b, JoinedIn (p ⁻¹' C) e₀.val e.val) (r : R) :
+    (serreFiberZeroCoinvariantsLinearEquiv C R hp e₀ h).symm r =
+      Representation.Coinvariants.mk _
+        ((serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 (.mk (b : B))).inv
+          ((singularHomology₀Section (ModuleCat.of R R) e₀).hom r)) :=
+  (LinearEquiv.symm_apply_eq _).2 (serreFiberZeroCoinvariantsLinearEquiv_mk C R hp e₀ h e₀ r).symm
+
+variable [T2Space B] [CWComplex C] [PathConnectedSpace C]
+
+/-- **The object `E²_{0,0}` of the Serre spectral sequence when the fibre lies in one path
+component.** If a point `e₀` of the fibre over `b ∈ C` is joined to every point of this fibre by a
+path of `p⁻¹(C)`, then `E²_{0,0} ≅ R`: it is the module of monodromy coinvariants
+(`TauCeti.TopCat.serreSpectralSequenceSecondPageXZeroIsoCoinvariants`), which the augmentation
+identifies with `R` (`TauCeti.TopCat.serreFiberZeroCoinvariantsLinearEquiv`). -/
+noncomputable def serreSpectralSequenceSecondPageXZeroIsoOfJoinedIn {b : C} (e₀ : p.fiber b)
+    (h : ∀ e : p.fiber b, JoinedIn (p ⁻¹' C) e₀.val e.val) (pq : ℤ × ℤ) (hb : pq.2 = -1)
+    (ha : pq.1 + pq.2 = 0) :
+    ((serreSpectralSequence C p R).page 3).X pq ≅ ModuleCat.of R R :=
+  serreSpectralSequenceSecondPageXZeroIsoCoinvariants C R hp b 0 pq hb (by simpa using ha) ≪≫
+    (serreFiberZeroCoinvariantsLinearEquiv C R hp e₀ h).toModuleIso
+
+end RowZero
 
 end TopCat
 

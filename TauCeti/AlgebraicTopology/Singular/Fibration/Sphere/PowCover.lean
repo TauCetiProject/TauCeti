@@ -7,8 +7,11 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Sphere.SpectralSequence
+public import TauCeti.AlgebraicTopology.Singular.Fibration.ZeroColumn.Coinvariants
 public import TauCeti.AlgebraicTopology.Singular.Sphere
 public import TauCeti.Topology.Circle.PowerCover
+
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 
 /-!
 # The Serre spectral sequence of the power maps of the circle
@@ -36,9 +39,20 @@ homology of the fibre over the pole, the free module on its `m` points
 `Circle.powCoverSphere m` have `m` points by `Circle.natCard_preimage_powCoverSphere`).
 Classically `E²_{k,q} = H_k(S¹; H_q(F; R))` is the homology of the circle with coefficients in the
 free module on the fibre, on which the generator of `π₁(S¹)` acts by the cyclic permutation of the
-`m` roots, for the double cover by their swap, and `E²_{0,0}` is the module of coinvariants of this
-action. With the trivial action the second page would instead be `H_*(S¹; Rᵐ)`, of rank `m` in both
-columns: the homology of `m` disjoint circles.
+`m` roots. This is computed directly. The loop `TauCeti.TopCat.circlePoleLoop` running once around
+the circle from the pole lifts to the paths `t ↦ e · e^{2πit/m}`, so it sends the class of a point
+`e` of the fibre to the class of `e · e^{2πi/m}`
+(`TauCeti.TopCat.monodromyRepresentation_powCoverSphere_circlePoleLoop`); for the double cover it
+swaps the classes of `e` and `-e`
+(`TauCeti.TopCat.monodromyRepresentation_powCoverSphere_two_circlePoleLoop`). The object
+`E²_{0,0}` is the module of coinvariants of this action
+(`TauCeti.TopCat.powCoverSerreSpectralSequenceSecondPageXIsoCoinvariants`), and since the rotation
+is transitive on the `m` points, the augmentation identifies it with `R`
+(`TauCeti.TopCat.powCoverSphereCoinvariantsLinearEquiv`), as the comparison with the total space
+predicts. For `m ≥ 2` the action is not trivial
+(`TauCeti.TopCat.monodromyRepresentation_powCoverSphere_circlePoleLoop_ne_one`). With the trivial
+action the second page would instead be `H_*(S¹; Rᵐ)`, of rank `m` in both columns: the homology of
+`m` disjoint circles.
 
 In Mathlib's cohomological indexing, used by `TauCeti.filteredSpaceSpectralSequence`, the classical
 `E²` is the page numbered `3` and the classical position `(k, q)` is `(1 - q - 2k, k - 1)`, so
@@ -48,6 +62,10 @@ In Mathlib's cohomological indexing, used by `TauCeti.filteredSpaceSpectralSeque
 
 * `TauCeti.TopCat.powCoverSerreSpectralSequence m R`: the Serre spectral sequence of the power map
   `Circle.powCoverSphere m`.
+* `TauCeti.TopCat.circlePoleLoop`: the loop running once around the circle from its pole.
+* `TauCeti.TopCat.powCoverSerreSpectralSequenceSecondPageXIsoCoinvariants`: `E²_{0,0}` is the module
+  of monodromy coinvariants.
+* `TauCeti.TopCat.powCoverSphereCoinvariantsLinearEquiv`: these coinvariants are `R`.
 
 ## Main results
 
@@ -58,6 +76,12 @@ In Mathlib's cohomological indexing, used by `TauCeti.filteredSpaceSpectralSeque
   of the circle, `E²_{0,0} ≅ R` and `E²_{1,0} ≅ R`.
 * `TauCeti.TopCat.powCoverSerreSpectralSequenceFirstPageXIsoPole`: for the `m`-fold covering,
   `E¹_{0,0}` is the free module on the fibre over the pole, which has `m` points.
+* `TauCeti.TopCat.monodromyRepresentation_powCoverSphere_circlePoleLoop`: the loop around the
+  circle rotates the fibre by `e^{2πi/m}`, and
+  `TauCeti.TopCat.monodromyRepresentation_powCoverSphere_two_circlePoleLoop`: for the double cover
+  it swaps the two points of the fibre.
+* `TauCeti.TopCat.monodromyRepresentation_powCoverSphere_circlePoleLoop_ne_one`: for `m ≥ 2` the
+  monodromy is not trivial.
 
 ## References
 
@@ -72,7 +96,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits Set Metric
+open CategoryTheory Limits Set Metric Real
 
 namespace TauCeti
 
@@ -122,6 +146,176 @@ def powCoverSerreSpectralSequenceFirstPageXIsoPole [NeZero m] :
     (singularHomologyZeroLinearEquivFinsuppOfTotallyDisconnectedSpace R _).toModuleIso
 
 end PowCover
+
+/-! ### The monodromy of the fibre components -/
+
+section Monodromy
+
+/-- The pole of the CW structure of the unit circle of `ℝ²`, the base point of its `1`-cell, as a
+point of the CW complex `univ`. -/
+noncomputable abbrev circlePole : (univ : Set (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1)) :=
+  ⟨spherePolePoint (rfl : Fintype.card (Fin 2) = 1 + 1), mem_univ _⟩
+
+/-- The loop running once around the unit circle of `ℝ²` from its pole, counterclockwise: the
+point `x · e^{2πit}` at time `t`, for the pole `x` read in `Circle`. -/
+noncomputable def circlePoleLoop : Path circlePole circlePole where
+  toFun t := ⟨EuclideanSpace.sphereHomeomorphCircle.symm
+    (EuclideanSpace.sphereHomeomorphCircle
+      (circlePole : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) * Circle.exp (2 * π * t)), mem_univ _⟩
+  continuous_toFun := by fun_prop
+  source' := by simp
+  target' := by simp
+
+/-- The loop `TauCeti.TopCat.circlePoleLoop` at time `t`, read in the unit circle of `ℝ²`. -/
+theorem coe_circlePoleLoop_apply (t : unitInterval) :
+    (circlePoleLoop t : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) =
+      EuclideanSpace.sphereHomeomorphCircle.symm (EuclideanSpace.sphereHomeomorphCircle
+        (circlePole : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) * Circle.exp (2 * π * t)) :=
+  (rfl)
+
+variable (m : ℕ) [NeZero m] (R : Type) [CommRing R]
+
+/-- **The loop around the circle rotates the fibre of the `m`-fold covering.** For the covering
+`z ↦ zᵐ` of the circle, the class of the loop `TauCeti.TopCat.circlePoleLoop` around the circle
+acts on `H₀` of the fibre over the pole by sending the class of a point `e` to the class of
+`e · e^{2πi/m}`: the path `t ↦ e · e^{2πit/m}` lifts the loop. -/
+theorem monodromyRepresentation_powCoverSphere_circlePoleLoop
+    (e : (Circle.powCoverSphere m).fiber circlePole) (r : R) :
+    LocalCoefficientSystem.monodromyRepresentation
+        (serreFiberLocalSystemOn univ R (Circle.mem_serreFibrations_powCoverSphere m) 0) circlePole
+        (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk circlePoleLoop))
+        ((serreFiberLocalSystemObjIso (Circle.mem_serreFibrations_powCoverSphere m)
+          (ModuleCat.of R R) 0 (.mk (circlePole : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1))).inv
+          ((singularHomology₀Section (ModuleCat.of R R) e).hom r)) =
+      (serreFiberLocalSystemObjIso (Circle.mem_serreFibrations_powCoverSphere m)
+        (ModuleCat.of R R) 0 (.mk (circlePole : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1))).inv
+        ((singularHomology₀Section (X := (Circle.powCoverSphere m).fiber circlePole)
+          (ModuleCat.of R R)
+          ⟨e * ZMod.toCircle 1,
+            Circle.mul_toCircle_mem_preimage_powCoverSphere e.property 1⟩).hom r) := by
+  have hm : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne m)
+  have hζ : ZMod.toCircle (1 : ZMod m) = Circle.exp (2 * π / m) := by
+    rw [← Int.cast_one, ZMod.toCircle_intCast_eq_circleExp, Int.cast_one, mul_one]
+  let γ : Path (e : Circle) (e * ZMod.toCircle 1) :=
+    { toFun t := e * Circle.exp (2 * π * t / m)
+      continuous_toFun := by fun_prop
+      source' := by simp
+      target' := by simpa using hζ.symm }
+  have hγ (t : unitInterval) : Circle.powCoverSphere m (γ t) =
+      (circlePoleLoop t : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) := by
+    rw [coe_circlePoleLoop_apply]
+    -- `γ t` is `e · e^{2πit/m}` by definition of `γ`.
+    change Circle.powCoverSphere m ((e : Circle) * Circle.exp (2 * π * t / m)) = _
+    rw [Circle.powCoverSphere_apply, mul_pow, ← Circle.exp_natCast_mul, mul_div_cancel₀ _ hm,
+      Circle.pow_eq_of_mem_preimage_powCoverSphere e.property]
+  exact monodromyRepresentation_serreFiberLocalSystemOn_zero_apply univ R
+    (Circle.mem_serreFibrations_powCoverSphere m) circlePoleLoop
+    (e₀ := e) (e₁ := ⟨_, Circle.mul_toCircle_mem_preimage_powCoverSphere e.property 1⟩) γ hγ r
+
+/-- **The loop around the circle acts nontrivially on the fibre of the `m`-fold covering** for
+`m ≥ 2`, over a nontrivial ring: it moves the class of each point of the fibre over the pole to the
+class of another point. So the local system `b ↦ H₀(p⁻¹(b); R)` is not the constant one, which
+would make the second page `H_*(S¹; R^m)`, the homology of `m` disjoint circles. -/
+theorem monodromyRepresentation_powCoverSphere_circlePoleLoop_ne_one [Nontrivial R] (hm : 1 < m) :
+    LocalCoefficientSystem.monodromyRepresentation
+        (serreFiberLocalSystemOn univ R (Circle.mem_serreFibrations_powCoverSphere m) 0) circlePole
+        (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk circlePoleLoop)) ≠ 1 := by
+  intro h1
+  obtain ⟨⟨e⟩, -⟩ : Nonempty ((Circle.powCoverSphere m).fiber circlePole) ∧
+      Finite ((Circle.powCoverSphere m).fiber circlePole) :=
+    Nat.card_pos_iff.1 ((Circle.natCard_preimage_powCoverSphere _).trans_gt (by omega))
+  -- The loop fixes the class of `e`, which it sends to the class of `e · e^{2πi/m}`.
+  have key := congrArg (serreFiberLocalSystemObjIso (Circle.mem_serreFibrations_powCoverSphere m)
+    (ModuleCat.of R R) 0 (.mk (circlePole : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1))).hom
+    (((LinearMap.congr_fun h1 _).trans (one_apply_eq_self _)).symm.trans
+      (monodromyRepresentation_powCoverSphere_circlePoleLoop m R e 1))
+  simp only [Iso.inv_hom_id_apply] at key
+  -- The classes of two points of the discrete fibre agree only if the points are equal.
+  obtain ⟨γ⟩ := (singularHomology₀Section_apply_eq_iff one_ne_zero).1 key
+  have h01 := (isPreconnected_range γ.continuous).subsingleton (mem_range_self 0)
+    (mem_range_self 1)
+  rw [γ.source, γ.target] at h01
+  have hζ : ZMod.toCircle (1 : ZMod m) = 1 := by
+    simpa using congrArg Subtype.val h01
+  have : Fact (1 < m) := ⟨hm⟩
+  exact one_ne_zero (ZMod.injective_toCircle (hζ.trans (AddChar.map_zero_eq_one _).symm))
+
+/-- **The loop around the circle swaps the two points of the fibre of the double cover.** For the
+double cover `z ↦ z²`, the class of `TauCeti.TopCat.circlePoleLoop` acts on `H₀` of the fibre over
+the pole, the free module on its two points `e` and `-e`, by exchanging their classes. -/
+theorem monodromyRepresentation_powCoverSphere_two_circlePoleLoop
+    (e : (Circle.powCoverSphere 2).fiber circlePole) (r : R) :
+    LocalCoefficientSystem.monodromyRepresentation
+        (serreFiberLocalSystemOn univ R (Circle.mem_serreFibrations_powCoverSphere 2) 0) circlePole
+        (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk circlePoleLoop))
+        ((serreFiberLocalSystemObjIso (Circle.mem_serreFibrations_powCoverSphere 2)
+          (ModuleCat.of R R) 0 (.mk (circlePole : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1))).inv
+          ((singularHomology₀Section (ModuleCat.of R R) e).hom r)) =
+      (serreFiberLocalSystemObjIso (Circle.mem_serreFibrations_powCoverSphere 2)
+        (ModuleCat.of R R) 0 (.mk (circlePole : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1))).inv
+        ((singularHomology₀Section (X := (Circle.powCoverSphere 2).fiber circlePole)
+          (ModuleCat.of R R)
+          ⟨-e, by
+            rw [mem_preimage, mem_singleton_iff, Circle.powCoverSphere_apply, neg_sq,
+              Circle.pow_eq_of_mem_preimage_powCoverSphere e.property,
+              Homeomorph.symm_apply_apply]⟩).hom r) := by
+  have h : ZMod.toCircle (1 : ZMod 2) = -1 :=
+    Subtype.ext (by simpa using ZMod.coe_toCircle_natCast_self 1)
+  rw [monodromyRepresentation_powCoverSphere_circlePoleLoop]
+  simp only [h, mul_neg, mul_one]
+  -- The two points `-e` of the fibre differ only in the proofs that they lie in it.
+  rfl
+
+/-- **The object `E²_{0,0}` of the Serre spectral sequence of the `m`-fold covering is the module of
+monodromy coinvariants** of `π₁(S¹)` acting on `H₀` of the fibre over the pole: the classical
+`E²_{0,0} = H₀(S¹; H₀(F))` with the action by rotation of the fibre
+(`TauCeti.TopCat.monodromyRepresentation_powCoverSphere_circlePoleLoop`). -/
+noncomputable def powCoverSerreSpectralSequenceSecondPageXIsoCoinvariants :
+    ((powCoverSerreSpectralSequence m R).page 3).X (1, -1) ≅
+      ModuleCat.of R (LocalCoefficientSystem.monodromyRepresentation
+        (serreFiberLocalSystemOn univ R (Circle.mem_serreFibrations_powCoverSphere m) 0)
+          circlePole).Coinvariants :=
+  letI := sphereRelCWComplex (rfl : Fintype.card (Fin 2) = 1 + 1)
+  haveI : IsEmpty (complexBasePair (univ : Set (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1))).snd :=
+    isEmpty_coe_sort.2 (skeletonLT_zero_sphereRelCWComplex rfl)
+  haveI : PathConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :=
+    EuclideanSpace.sphereHomeomorphCircle.symm.surjective.pathConnectedSpace
+      EuclideanSpace.sphereHomeomorphCircle.symm.continuous
+  -- The CW structure of the circle is relative to an empty base, which has no homology.
+  serreSpectralSequenceSecondPageXZeroIsoTwistedHomology univ R
+      (Circle.mem_serreFibrations_powCoverSphere m) 0 (1, -1) rfl rfl ≪≫
+    (@asIso _ _ _ _ ((complexBasePair univ).twistedHomologyπ
+      (serreFiberLocalSystemOn univ R (Circle.mem_serreFibrations_powCoverSphere m) 0) 0)
+      (TopPair.isIso_twistedHomologyπ_of_isEmpty _ _ 0)).symm ≪≫
+    LocalCoefficientSystem.twistedHomology₀IsoCoinvariants
+      (serreFiberLocalSystemOn univ R (Circle.mem_serreFibrations_powCoverSphere m) 0) circlePole
+
+/-- **The monodromy coinvariants of the fibre of the `m`-fold covering are `R`**, through the
+augmentation: the rotation of the fibre is transitive, so all the points of the fibre have the same
+coinvariant class. With the trivial action the coinvariants would be `H₀` of the fibre, the free
+module on its `m` points. -/
+noncomputable def powCoverSphereCoinvariantsLinearEquiv :
+    (LocalCoefficientSystem.monodromyRepresentation
+      (serreFiberLocalSystemOn univ R (Circle.mem_serreFibrations_powCoverSphere m) 0)
+        circlePole).Coinvariants ≃ₗ[R] R :=
+  have : Nonempty ((Circle.powCoverSphere m).fiber circlePole) :=
+    (Nat.card_pos_iff.1 ((Circle.natCard_preimage_powCoverSphere _).trans_gt
+      (Nat.pos_of_ne_zero (NeZero.ne m)))).1
+  serreFiberZeroCoinvariantsLinearEquiv univ R _ (Classical.arbitrary _) fun _ ↦ by
+    rw [preimage_univ, joinedIn_univ]
+    exact PathConnectedSpace.joined _ _
+
+/-- `TauCeti.TopCat.powCoverSphereCoinvariantsLinearEquiv` sends the coinvariant class of a point of
+the fibre over the pole on the coefficient `r` to `r`. -/
+theorem powCoverSphereCoinvariantsLinearEquiv_mk (e : (Circle.powCoverSphere m).fiber circlePole)
+    (r : R) :
+    powCoverSphereCoinvariantsLinearEquiv m R (Representation.Coinvariants.mk _
+      ((serreFiberLocalSystemObjIso (Circle.mem_serreFibrations_powCoverSphere m)
+        (ModuleCat.of R R) 0 (.mk (circlePole : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1))).inv
+        ((singularHomology₀Section (ModuleCat.of R R) e).hom r))) = r :=
+  serreFiberZeroCoinvariantsLinearEquiv_mk _ _ _ _ _ e r
+
+end Monodromy
 
 end TopCat
 
