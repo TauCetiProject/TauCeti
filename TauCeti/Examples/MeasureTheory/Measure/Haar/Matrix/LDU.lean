@@ -26,7 +26,7 @@ example (f : Matrix (Fin 0) (Fin 0) ℂ → ℝ≥0∞) :
     rw [volume_eq_prod, ← Set.univ_prod_univ, Measure.prod_prod, volume_pi]
     simp only [Measure.pi_empty_univ, one_mul]
   have h (M : Matrix (Fin 0) (Fin 0) ℂ) : f M = f 0 := congrArg f (Subsingleton.elim _ _)
-  rw [← lintegral_bruhat_coords (Subsingleton.measurable (f := f))]
+  rw [← lintegral_ldu_coords (Subsingleton.measurable (f := f))]
   simp [h, hu, volume_pi]
 
 -- Rank one: there are no strictly upper entries and the diagonal gives a complex scalar.
@@ -43,7 +43,7 @@ example {f : Matrix (Fin 1) (Fin 1) ℂ → ℝ≥0∞} (hf : Measurable f) :
   have hu : volume (Set.univ : Set ((I → ℂ) × (I → ℂ))) = 1 := by
     rw [volume_eq_prod, ← Set.univ_prod_univ, Measure.prod_prod, volume_pi]
     simp only [Measure.pi_empty_univ, one_mul]
-  rw [← lintegral_bruhat_coords hf]
+  rw [← lintegral_ldu_coords hf]
   let e := MeasurableEquiv.funUnique (Fin 1) ℂ
   calc
     _ = ∫⁻ c : Fin 1 → ℂ, f (diagonal c) := by
@@ -71,7 +71,7 @@ example {f : Matrix (Fin 2) (Fin 2) ℂ → ℝ≥0∞} (hf : Measurable f) :
     rfl⟩
   let e := MeasurableEquiv.funUnique I ℂ
   have hpres := (volume_preserving_funUnique I ℂ).symm e
-  rw [← lintegral_bruhat_coords hf]
+  rw [← lintegral_ldu_coords hf]
   refine lintegral_congr fun c ↦ ?_
   have hweight (c : Fin 2 → ℂ) :
       (∏ i : Fin 2, ‖c i‖ₑ ^ (4 * i.rev.val)) = ‖c 0‖ₑ ^ 4 := by
@@ -104,5 +104,5 @@ example (n : ℕ) (r : ℝ) :
     fun_prop
   have hB : MeasurableSet (Metric.ball (0 : Matrix (Fin n) (Fin n) ℂ) r) := by
     simpa only [Metric.ball, dist_zero_right] using measurableSet_lt hNorm measurable_const
-  rw [lintegral_bruhat_coords (measurable_const.indicator hB)]
+  rw [lintegral_ldu_coords (measurable_const.indicator hB)]
   exact lintegral_indicator_one hB

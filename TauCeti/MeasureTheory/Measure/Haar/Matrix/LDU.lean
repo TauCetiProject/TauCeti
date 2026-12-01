@@ -354,9 +354,9 @@ public section
 
 namespace MeasureTheory
 
-/-- Product Lebesgue measure on complex matrices in LDU (Bruhat) coordinates. The two strict
+/-- Product Lebesgue measure on complex matrices in LDU coordinates. The two strict
 upper-entry families are independent, and the diagonal integral includes zero entries. -/
-theorem lintegral_bruhat_coords {n : ℕ} {f : Matrix (Fin n) (Fin n) ℂ → ℝ≥0∞}
+theorem lintegral_ldu_coords {n : ℕ} {f : Matrix (Fin n) (Fin n) ℂ → ℝ≥0∞}
     (hf : Measurable f) :
     (∫⁻ c : Fin n → ℂ, (∏ i : Fin n, ‖c i‖ₑ ^ (4 * i.rev.val)) *
       ∫⁻ q : ({p : Fin n × Fin n // p.1 < p.2} → ℂ) × ({p : Fin n × Fin n // p.1 < p.2} → ℂ),
