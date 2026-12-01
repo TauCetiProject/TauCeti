@@ -7,9 +7,10 @@ module
 
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
-import TauCeti.Algebra.Polynomial.Derivative
+import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Rodrigues
+import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 
 /-!
 # The Jacobi polynomials with parameters `0, 0` are the Legendre polynomials
@@ -17,8 +18,8 @@ import TauCeti.Analysis.SpecialFunctions.Jacobi.Rodrigues
 The Jacobi polynomial `Pₙ^{(0,0)}` is the Legendre polynomial `Pₙ`. Mathlib has the Legendre
 polynomials as the shifted Legendre polynomials `P*ₙ` on `[0, 1]`, with `Pₙ(x) = P*ₙ((1 - x)/2)`.
 This file proves `Pₙ^{(0,0)}(x) = P*ₙ((1 - x)/2)` as an identity of real polynomials, by comparing
-the Rodrigues formula of the Jacobi polynomials (`Polynomial.jacobi_rodrigues`) with that of the
-shifted Legendre polynomials (`Polynomial.factorial_mul_shiftedLegendre_eq`).
+the Rodrigues formula of the Jacobi polynomials (`Polynomial.jacobi_rodrigues`) with Rodrigues'
+formula `(d/dx)ⁿ (x² - 1)ⁿ = 2ⁿ n! Pₙ(x)` (`Polynomial.iterate_derivative_X_sq_sub_one_pow`).
 
 ## Main results
 
@@ -41,37 +42,25 @@ on `[0, 1]`. -/
 theorem jacobi_zero_zero_eq_shiftedLegendre_comp (n : ℕ) :
     jacobi (0 : ℝ) 0 n =
       ((shiftedLegendre n).map (Int.castRingHom ℝ)).comp (C (1 / 2) * (1 - X)) := by
-  have hL : (C (1 / 2) * (1 - X) : ℝ[X]) = C (-(1 / 2)) * X + C (1 / 2) := by
-    rw [map_neg]
-    ring
-  set F : ℝ[X] := X ^ n * (1 - X) ^ n
-  have hF : derivative^[n] F = (n ! : ℝ[X]) * (shiftedLegendre n).map (Int.castRingHom ℝ) := by
-    have h := congrArg (map (Int.castRingHom ℝ)) (factorial_mul_shiftedLegendre_eq n)
-    rw [Polynomial.map_mul, Polynomial.map_natCast, ← iterate_derivative_map, Polynomial.map_mul,
-      Polynomial.map_pow, Polynomial.map_pow, Polynomial.map_sub, map_X, Polynomial.map_one] at h
-    exact h.symm
-  -- `(1 - t)ⁿ (1 + t)ⁿ = 4ⁿ F((1 - t)/2)`, the function differentiated in the Rodrigues formula
+  -- `(1 - t)ⁿ (1 + t)ⁿ = (-1)ⁿ (t² - 1)ⁿ`, the function differentiated in the Rodrigues formula
   have hfun : (fun t : ℝ ↦ (1 - t) ^ ((n : ℝ) + 0) * (1 + t) ^ ((n : ℝ) + 0)) =
-      fun t ↦ (C ((2 : ℝ) ^ n * 2 ^ n) * F.comp (C (-(1 / 2)) * X + C (1 / 2))).eval t := by
+      fun t ↦ (C ((-1 : ℝ) ^ n) * (X ^ 2 - 1) ^ n).eval t := by
     funext t
-    simp only [add_zero, Real.rpow_natCast, eval_mul, eval_C, eval_comp, eval_add, eval_X, F,
-      eval_pow, eval_sub, eval_one]
-    simp only [← mul_pow]
+    simp only [add_zero, Real.rpow_natCast, eval_mul, eval_C, eval_pow, eval_sub, eval_X,
+      eval_one, ← mul_pow]
     congr 1
     ring
+  have h1 : ((-1 : ℝ) ^ n) * (-1) ^ n = 1 := by
+    rw [← mul_pow]
+    norm_num
   refine eq_of_infinite_eval_eq _ _ ((Set.Ioo_infinite (by norm_num : (-1 : ℝ) < 1)).mono
     fun x hx ↦ ?_)
-  rw [Set.mem_ofPred_eq, jacobi_rodrigues 0 0 n hx.1 hx.2, hfun, Polynomial.iteratedDeriv]
-  dsimp only
-  rw [iterate_derivative_C_mul, eval_mul, eval_C, eval_iterate_derivative_comp_C_mul_X_add_C, hF,
-    eval_comp, hL]
-  simp only [neg_zero, Real.rpow_zero, mul_one, eval_mul, eval_natCast, eval_add, eval_C, eval_X]
+  rw [Set.mem_ofPred_eq, jacobi_rodrigues 0 0 n hx.1 hx.2, hfun, Polynomial.iteratedDeriv,
+    iterate_derivative_C_mul, iterate_derivative_X_sq_sub_one_pow, invOf_eq_inv, ← one_div]
+  simp only [neg_zero, Real.rpow_zero, mul_one, eval_mul, eval_C]
   have hn : (n ! : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr n.factorial_ne_zero
-  have h2 : ((-1 : ℝ) ^ n * (-(1 / 2)) ^ n) * 2 ^ n = 1 := by
-    rw [← mul_pow, ← mul_pow]
-    norm_num
-  generalize ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval (-(1 / 2) * x + 1 / 2) = P
+  generalize ((shiftedLegendre n).map (Int.castRingHom ℝ)).comp (C (1 / 2) * (1 - X)) = P
   field_simp
-  linear_combination P * h2
+  linear_combination P.eval x * h1
 
 end Polynomial
