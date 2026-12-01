@@ -30,7 +30,7 @@ variable {α : ℝ}
 /-- Every rotation of `UnitAddCircle` has measure entropy `0`. -/
 theorem measureEntropy_rotation (α : ℝ) :
     measureEntropy (volume : Measure UnitAddCircle) ((α : UnitAddCircle) + ·) = 0 :=
-  (isometry_add_left _).measureEntropy_eq_zero (measurePreserving_add_left volume _)
+  (isometry_add_left _).lipschitzWith.measureEntropy_eq_zero (measurePreserving_add_left volume _)
 
 /-- **Check.** The Pinsker σ-algebra of an irrational rotation is the whole σ-algebra, although
 the rotation is ergodic. -/
@@ -39,6 +39,6 @@ theorem ergodic_and_pinsker_eq_rotation (hα : Irrational α) :
       pinsker ((α : UnitAddCircle) + ·) (volume : Measure UnitAddCircle) =
         (inferInstance : MeasurableSpace UnitAddCircle) :=
   ⟨AddCircle.ergodic_add_left_coe_iff.2 (by rwa [div_one]),
-    (isometry_add_left _).pinsker_eq (measurePreserving_add_left volume _)⟩
+    (isometry_add_left _).lipschitzWith.pinsker_eq (measurePreserving_add_left volume _)⟩
 
 end TauCeti.MeasureEntropyExamples
