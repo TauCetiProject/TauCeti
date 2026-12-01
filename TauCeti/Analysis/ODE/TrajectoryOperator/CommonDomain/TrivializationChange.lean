@@ -142,20 +142,6 @@ theorem holder_endTailL {UL : Lp (H →L[ℝ] H') ∞ μ⊤} (hUL : UL =ᵐ[μ�
 
 end EndTail
 
-omit [Fact (1 ≤ p)] [CompleteSpace H] [CompleteSpace H'] in
-/-- The weighted coefficients `A - w' ι` and `B - w' ι'` are related by the change of trivialization
-`(U, V)` when `A` and `B` are: multiplication by the scalar weight commutes with `V`. -/
-private theorem ae_weighted_comp_add_deriv_comp_eq {VL : Lp (D →L[ℝ] D') ∞ μ⊤}
-    {AL : Lp (D →L[ℝ] H) ∞ μ⊤} {BL : Lp (D' →L[ℝ] H') ∞ μ⊤}
-    (hAL : AL =ᵐ[μ⊤] fun s ↦ A s - deriv w s • ι) (hBL : BL =ᵐ[μ⊤] fun s ↦ B s - deriv w s • ι')
-    (hUV : ∀ᵐ s ∂μ⊤, ι' ∘L VL s = U s ∘L ι)
-    (hAB : ∀ᵐ s ∂μ⊤, B s ∘L VL s + deriv U s ∘L ι = U s ∘L A s) :
-    ∀ᵐ s ∂μ⊤, BL s ∘L VL s + deriv U s ∘L ι = U s ∘L AL s := by
-  filter_upwards [hAL, hBL, hUV, hAB] with s hALs hBLs hUVs hABs
-  rw [hALs, hBLs, ContinuousLinearMap.sub_comp, ContinuousLinearMap.comp_sub,
-    ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul, hUVs, ← hABs]
-  abel
-
 variable {VL : Lp (D →L[ℝ] D') ∞ μ⊤} {UL U'L : Lp (H →L[ℝ] H') ∞ μ⊤}
   {AL : Lp (D →L[ℝ] H) ∞ μ⊤} {BL : Lp (D' →L[ℝ] H') ∞ μ⊤}
 
@@ -182,7 +168,7 @@ theorem coprod_endTailL_comp_prodMap_domainGaugeL
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_prodMap', Prod.map_fst,
     Prod.map_snd, ContinuousLinearMap.coprod_apply, ContinuousLinearMap.holderL_apply_apply,
     map_add, familyDomainTrajectoryOperator_domainGaugeL hU hUL hU'L hUV
-      (ae_weighted_comp_add_deriv_comp_eq hAL hBL hUV hAB),
+      (ae_comp_add_deriv_comp_eq_of_ae_eq_sub_smul hAL hBL hUV hAB),
     holder_endTailL hUL hUV hAB hV hU' hmem hmem']
 
 section Invertible
@@ -221,14 +207,13 @@ theorem coprod_endTailL_eq_holderL_comp_comp_prodCongr_symm :
     hU hUL hU'L hUV hAB hAL hBL hV hU' hmem hmem'
   set G := (domainGaugeEquiv (p := p) hU hUL hU'L hUV hΨL hΨU hUΨ hWV hVW).prodCongr
     (ContinuousLinearEquiv.piCongrRight e)
-  refine ContinuousLinearMap.ext fun x ↦ ?_
-  obtain ⟨y, rfl⟩ := G.surjective x
-  have hy := ContinuousLinearMap.ext_iff.mp hcomp y
-  have hGy : G y = ((domainGaugeL hU hUL hU'L hUV).prodMap
+  have hG : ∀ y, G y = ((domainGaugeL hU hUL hU'L hUV).prodMap
       (ContinuousLinearMap.piMap fun i ↦ (e i : K i →L[ℝ] K' i))) y :=
-    Prod.ext (domainGaugeEquiv_apply hU hUL hU'L hUV hΨL hΨU hUΨ hWV hVW y.1) (by ext i; simp [G])
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    G.symm_apply_apply, hGy, ← ContinuousLinearMap.comp_apply, hy, ContinuousLinearMap.comp_apply]
+    fun y ↦ Prod.ext (domainGaugeEquiv_apply hU hUL hU'L hUV hΨL hΨU hUΨ hWV hVW y.1)
+      (by ext i; simp [G])
+  refine ContinuousLinearMap.ext fun x ↦ ?_
+  conv_lhs => rw [← G.apply_symm_apply x, hG, ← ContinuousLinearMap.comp_apply, hcomp]
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
 
 /-- The extended operator for `B` as the conjugate of the one for `A`, with multiplication by `U`
 written as the isomorphism `MeasureTheory.Lp.pointwiseApplyEquiv`. -/
