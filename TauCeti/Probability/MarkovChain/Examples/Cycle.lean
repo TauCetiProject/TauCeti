@@ -39,6 +39,16 @@ surely (for every initial measure) and in expectation (for every initial probabi
 well as the empirical occupation limits, also transfer to realizations on arbitrary measurable
 sample spaces via `ProbabilityTheory.HasLaw`.
 
+Two independent copies of the cycle, the chain of `cycleKernel n ∥ₖ cycleKernel n`, move in
+lockstep: the product kernel is deterministic, the difference `y - x` of the two coordinates is
+conserved, and `(x, y)` reaches `(x', y')` exactly when `y' - x' = y - x`. So for `n ≥ 2` the
+product of the irreducible cycle with itself is not irreducible; aperiodicity cannot be dropped
+from `ProbabilityTheory.Kernel.IsAperiodic.isIrreducible_parallelComp`. Two copies started apart
+never meet: from any initial measure `ρ`, the probability of not having met by time `m` is the
+mass `ρ {p | p.1 ≠ p.2}` of the off-diagonal, for every `m`. More strongly, any two realizations
+on a common sample space started at distinct states, independent or not, almost surely never
+meet.
+
 ## References
 
 * J. R. Norris, *Markov Chains*, Cambridge University Press, 1997, §§1.5, 1.7–1.8, and 1.10.
@@ -363,6 +373,81 @@ theorem tendsto_integral_visitCount_div_cycleKernel (ν : Measure (Fin n))
   simpa [hprob, cycleKernel_meanReturnTime, ENNReal.toReal_inv] using
     Measure.tendsto_integral_visitCount_div_markovChainLaw ν (cycleKernel n) y
 
+/-! ### Two independent copies of the cycle -/
+
+/-- Two independent copies of the finite cycle move in lockstep: the product kernel
+`cycleKernel n ∥ₖ cycleKernel n` is the deterministic kernel advancing both coordinates by one. -/
+theorem cycleKernel_parallelComp_self :
+    cycleKernel n ∥ₖ cycleKernel n =
+      Kernel.deterministic (Prod.map (· + 1) (· + 1)) (measurable_of_countable _) := by
+  ext1 p
+  simp [Kernel.parallelComp_apply, Kernel.deterministic_apply, Measure.dirac_prod_dirac, Prod.map]
+
+/-- Started at `p = (x, y)`, the path law of two independent copies of the finite cycle is the
+point mass on the trajectory `k ↦ (x + k, y + k)`. -/
+@[simp] theorem markovChainLaw_dirac_cycleKernel_parallelComp_self (p : Fin n × Fin n) :
+    markovChainLaw (Measure.dirac p) (cycleKernel n ∥ₖ cycleKernel n) =
+      Measure.dirac (fun k : ℕ => (p.1 + (k : Fin n), p.2 + (k : Fin n))) := by
+  simp only [cycleKernel_parallelComp_self, markovChainLaw_dirac_deterministic, Prod.map_iterate,
+    add_right_iterate, nsmul_one, Prod.map]
+
+/-- For any initial measure `ρ`, the path law of two independent copies of the finite cycle is the
+pushforward of `ρ` along the trajectory map `(x, y) ↦ (k ↦ (x + k, y + k))`. -/
+theorem markovChainLaw_cycleKernel_parallelComp_self (ρ : Measure (Fin n × Fin n)) :
+    markovChainLaw ρ (cycleKernel n ∥ₖ cycleKernel n) =
+      ρ.map fun (p : Fin n × Fin n) (k : ℕ) => (p.1 + (k : Fin n), p.2 + (k : Fin n)) := by
+  simp only [cycleKernel_parallelComp_self, Measure.markovChainLaw_deterministic, Prod.map_iterate,
+    add_right_iterate, nsmul_one, Prod.map]
+
+/-- In the product of two copies of the finite cycle, `p = (x, y)` reaches `q = (x', y')` exactly
+when the two pairs have the same difference, `y - x = y' - x'`. -/
+@[simp] theorem cycleKernel_parallelComp_self_reaches_iff (p q : Fin n × Fin n) :
+    (cycleKernel n ∥ₖ cycleKernel n).Reaches p q ↔ p.2 - p.1 = q.2 - q.1 := by
+  rw [cycleKernel_parallelComp_self, Kernel.reaches_deterministic]
+  simp only [Prod.map_iterate, add_right_iterate, nsmul_one, Prod.map, Prod.ext_iff]
+  constructor
+  · rintro ⟨k, h₁, h₂⟩
+    grind
+  · intro h
+    -- Advance by the gap `x' - x` between the first coordinates.
+    refine ⟨(q.1 - p.1).val, by simp, ?_⟩
+    simp only [Fin.cast_val_eq_self]
+    grind
+
+/-- The communicating classes of the product of two copies of the finite cycle are the `n`
+diagonals `{q | q.2 - q.1 = d}`, one for each difference `d : Fin n`. -/
+@[simp] theorem cycleKernel_parallelComp_self_communicatingClass (p : Fin n × Fin n) :
+    (cycleKernel n ∥ₖ cycleKernel n).communicatingClass p = {q | q.2 - q.1 = p.2 - p.1} := by
+  ext q
+  simp [Kernel.communicates_def, eq_comm]
+
+/-- The product of two copies of the finite cycle is irreducible only in the one-state case.
+For `n ≥ 2` the cycle is irreducible with period `n`, and the aperiodicity hypothesis of
+`ProbabilityTheory.Kernel.IsAperiodic.isIrreducible_parallelComp` cannot be dropped. -/
+@[simp] theorem isIrreducible_count_cycleKernel_parallelComp_self_iff :
+    Kernel.IsIrreducible Measure.count (cycleKernel n ∥ₖ cycleKernel n) ↔ n = 1 := by
+  rw [Kernel.isIrreducible_count_iff_forall_reaches]
+  constructor
+  · intro h
+    -- The pair `(0, 0)` reaches `(0, 1)` only if `0 = 1` in `Fin n`.
+    simpa using (cycleKernel_parallelComp_self_reaches_iff n (0, 0) (0, 1)).mp (h _ _)
+  · rintro rfl p q
+    simp [Subsingleton.elim (p.2 - p.1) (q.2 - q.1)]
+
+/-- **Two copies of the finite cycle meet only if they start together.** Run the product chain
+`cycleKernel n ∥ₖ cycleKernel n` from any initial measure `ρ`. Whatever `m`, the event that its two
+coordinates have not met by time `m` has the mass `ρ {p | p.1 ≠ p.2}` of the off-diagonal. -/
+theorem markovChainLaw_cycleKernel_parallelComp_self_setOf_forall_ne
+    (ρ : Measure (Fin n × Fin n)) (m : ℕ) :
+    markovChainLaw ρ (cycleKernel n ∥ₖ cycleKernel n) {ω | ∀ k ≤ m, (ω k).1 ≠ (ω k).2} =
+      ρ {p | p.1 ≠ p.2} := by
+  rw [markovChainLaw_cycleKernel_parallelComp_self,
+    Measure.map_apply (measurable_pi_iff.2 fun _ => measurable_of_countable _) (by measurability)]
+  congr 1
+  ext p
+  simp only [Set.mem_preimage, Set.mem_ofPred_eq, ne_eq, add_left_inj]
+  exact ⟨fun h => h 0 m.zero_le, fun h _ _ => h⟩
+
 end TauCeti.Probability
 
 namespace ProbabilityTheory.HasLaw
@@ -380,6 +465,17 @@ theorem ae_forall_eq_add_cycleKernel
   have h := TauCeti.Probability.ae_forall_eq_add_cycleKernel n x
   rw [← hX.map_eq] at h
   exact ae_of_ae_map hX.aemeasurable h
+
+/-- Two realizations of the finite cycle on a common sample space, started at distinct states `x`
+and `y`, almost surely never meet, whatever their joint law. -/
+theorem ae_forall_ne_cycleKernel {Y : Ω → ℕ → Fin n} {y : Fin n}
+    (hX : HasLaw X (markovChainLaw (Measure.dirac x) (cycleKernel n)) P)
+    (hY : HasLaw Y (markovChainLaw (Measure.dirac y) (cycleKernel n)) P) (hxy : x ≠ y) :
+    ∀ᵐ ω ∂P, ∀ k : ℕ, X ω k ≠ Y ω k := by
+  filter_upwards [hX.ae_forall_eq_add_cycleKernel, hY.ae_forall_eq_add_cycleKernel]
+    with ω hXω hYω k
+  rw [hXω, hYω]
+  simpa using hxy
 
 /-- Every realization of the finite cycle started at `x` enters `y` at time `(y - x).val` almost
 surely. -/
