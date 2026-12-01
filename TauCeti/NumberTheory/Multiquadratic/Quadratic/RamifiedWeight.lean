@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Nat.PrimeFin
 public import Mathlib.NumberTheory.NumberField.ClassNumber
+import Mathlib.Tactic.Simproc.Factors
 import TauCeti.NumberTheory.Multiquadratic.Quadratic.GenusDivisibility
 
 /-!
@@ -37,7 +38,8 @@ imaginary quadratic field of odd class number.
 
 ## Main results
 
-* `Nat.ramifiedWeightFactor_eq`: `⌊2√p⌋ = Nat.sqrt (4 p)`, so the factor is computable.
+* `Nat.ramifiedWeightFactor_eq`: `⌊2√p⌋ = Nat.sqrt (4 p)`, which reduces concrete values of the
+  factor to a `Nat.sqrt` computation and `norm_num`.
 * `Nat.one_div_four_le_ramifiedWeightFactor`, `Nat.ramifiedWeightFactor_lt_one`: every factor at a
   prime lies in `[1/4, 1)`.
 * `Nat.one_div_two_le_ramifiedWeightFactor`: the factor is at least `1/2` from `p = 11` on.
@@ -157,18 +159,20 @@ theorem ramifiedWeight_eq_of_primeFactors_eq {d e : ℕ} (h : d.primeFactors = e
     ramifiedWeight d = ramifiedWeight e := by
   rw [ramifiedWeight_def, ramifiedWeight_def, h]
 
+/-- Every factor of the product defining `θ(d)` is at a prime, hence positive. -/
+private theorem ramifiedWeightFactor_pos_of_mem {d p : ℕ}
+    (hp : p ∈ d.primeFactors.erase (d.primeFactors.sup id)) : 0 < ramifiedWeightFactor p :=
+  ramifiedWeightFactor_pos (prime_of_mem_primeFactors (mem_of_mem_erase hp)).one_lt.ne'
+
 /-- `θ(d) > 0`: every factor at a prime is positive. -/
 theorem ramifiedWeight_pos (d : ℕ) : 0 < ramifiedWeight d := by
   rw [ramifiedWeight_def]
-  exact prod_pos fun p hp ↦
-    ramifiedWeightFactor_pos (prime_of_mem_primeFactors (mem_of_mem_erase hp)).one_lt.ne'
-
+  exact prod_pos fun _ hp ↦ ramifiedWeightFactor_pos_of_mem hp
 
 /-- `θ(d) ≤ 1`: every factor at a prime lies in `(0, 1]`. -/
 theorem ramifiedWeight_le_one (d : ℕ) : ramifiedWeight d ≤ 1 := by
   rw [ramifiedWeight_def]
-  exact prod_le_one₀ (fun p hp ↦
-      (ramifiedWeightFactor_pos (prime_of_mem_primeFactors (mem_of_mem_erase hp)).one_lt.ne').le)
+  exact prod_le_one₀ (fun _ hp ↦ (ramifiedWeightFactor_pos_of_mem hp).le)
     fun p _ ↦ ramifiedWeightFactor_le_one p
 
 /-- If `d` has at least two prime factors, then `θ(d) < 1`: the product is over a nonempty set of
@@ -177,12 +181,11 @@ theorem ramifiedWeight_lt_one {d : ℕ} (h : 1 < d.primeFactors.card) : ramified
   have hne : (d.primeFactors.erase (d.primeFactors.sup id)).Nonempty := Finset.card_pos.mp <| by
     have := pred_card_le_card_erase (s := d.primeFactors) (a := d.primeFactors.sup id)
     omega
-  have hP : ∀ p ∈ d.primeFactors.erase (d.primeFactors.sup id), p.Prime :=
-    fun p hp ↦ prime_of_mem_primeFactors (mem_of_mem_erase hp)
   rw [ramifiedWeight_def]
   calc _ < ∏ _p ∈ d.primeFactors.erase (d.primeFactors.sup id), (1 : ℝ) :=
-        prod_lt_prod_of_nonempty₀ (fun p hp ↦ ramifiedWeightFactor_pos (hP p hp).one_lt.ne')
-          (fun p hp ↦ ramifiedWeightFactor_lt_one (hP p hp).ne_zero) hne
+        prod_lt_prod_of_nonempty₀ (fun _ hp ↦ ramifiedWeightFactor_pos_of_mem hp)
+          (fun _ hp ↦ ramifiedWeightFactor_lt_one (pos_of_mem_primeFactors
+            (mem_of_mem_erase hp)).ne') hne
     _ = 1 := prod_const_one
 
 /-- **`θ(d) = 1` exactly when `d` has at most one prime factor.** -/
@@ -253,8 +256,7 @@ example : Nat.ramifiedWeightFactor 7 = 3 / 8 := by
 
 example : Nat.ramifiedWeight 15 = 1 / 4 := by
   have h : (Nat.primeFactors 15).erase ((Nat.primeFactors 15).sup id) = {3} := by
-    rw [show 15 = 3 * 5 from rfl, Nat.primeFactors_mul (by norm_num) (by norm_num),
-      Nat.prime_three.primeFactors, Nat.prime_five.primeFactors]
+    simp only [Nat.primeFactors, Nat.primeFactorsList_ofNat]
     decide
   rw [Nat.ramifiedWeight_def, h, Finset.prod_singleton, Nat.ramifiedWeightFactor_eq,
     (Nat.eq_sqrt.mpr (by norm_num) : 3 = Nat.sqrt (4 * 3)).symm]
@@ -262,8 +264,7 @@ example : Nat.ramifiedWeight 15 = 1 / 4 := by
 
 example : Nat.ramifiedWeight 20 = 1 / 3 := by
   have h : (Nat.primeFactors 20).erase ((Nat.primeFactors 20).sup id) = {2} := by
-    rw [show 20 = 2 ^ 2 * 5 from rfl, Nat.primeFactors_mul (by norm_num) (by norm_num),
-      Nat.primeFactors_prime_pow two_ne_zero Nat.prime_two, Nat.prime_five.primeFactors]
+    simp only [Nat.primeFactors, Nat.primeFactorsList_ofNat]
     decide
   rw [Nat.ramifiedWeight_def, h, Finset.prod_singleton, Nat.ramifiedWeightFactor_eq,
     (Nat.eq_sqrt.mpr (by norm_num) : 2 = Nat.sqrt (4 * 2)).symm]
@@ -271,10 +272,7 @@ example : Nat.ramifiedWeight 20 = 1 / 3 := by
 
 example : Nat.ramifiedWeight 84 = 1 / 12 := by
   have h : (Nat.primeFactors 84).erase ((Nat.primeFactors 84).sup id) = {2, 3} := by
-    rw [show 84 = 2 ^ 2 * (3 * 7) from rfl, Nat.primeFactors_mul (by norm_num) (by norm_num),
-      Nat.primeFactors_prime_pow two_ne_zero Nat.prime_two,
-      Nat.primeFactors_mul (by norm_num) (by norm_num), Nat.prime_three.primeFactors,
-      (by decide : Nat.Prime 7).primeFactors]
+    simp only [Nat.primeFactors, Nat.primeFactorsList_ofNat]
     decide
   rw [Nat.ramifiedWeight_def, h, Finset.prod_pair (by norm_num), Nat.ramifiedWeightFactor_eq,
     Nat.ramifiedWeightFactor_eq, (Nat.eq_sqrt.mpr (by norm_num) : 2 = Nat.sqrt (4 * 2)).symm,
