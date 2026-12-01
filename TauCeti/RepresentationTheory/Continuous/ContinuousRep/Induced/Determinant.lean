@@ -32,7 +32,8 @@ actions of `Γ`; the formula is then `Representation.det_coind_apply`.
 
 ## Main results
 
-* `TauCeti.ContinuousRep.det_ind_apply`: `det (ind H σ)(g) = sgn_{Γ/H}(g) ^ r · det σ (Ver g)`.
+* `TauCeti.ContinuousRep.linearMap_det_ind_apply`: the linear determinant of `ind H σ g` is
+  `sgn_{Γ/H}(g) ^ r · det σ (Ver g)`.
 * `TauCeti.ContinuousRep.det_ind`: the same identity of determinant characters `Γ →* Aˣ`.
 * `TauCeti.ContinuousRep.det_ind_trivial`: the determinant of `ind H 1` is `sgn_{Γ/H}`.
 
@@ -53,9 +54,10 @@ variable {Γ A U : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup �
   [IsTopologicalAddGroup U] [ContinuousSMul A U] [LocallyCompactSpace Γ] {H : Subgroup Γ}
 
 /-- **The determinant of an induced continuous representation.** For `H` open of finite index and
-`U` free of rank `r`, `det (ind H σ)(g) = sgn_{Γ/H}(g) ^ r · det σ (Ver g)`. -/
-theorem det_ind_apply (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ)) [H.FiniteIndex]
-    [Module.Free A U] [Module.Finite A U] (g : Γ) :
+`U` free of rank `r`, the linear determinant of `ind H σ g` is
+`sgn_{Γ/H}(g) ^ r · det σ (Ver g)`. -/
+theorem linearMap_det_ind_apply (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ))
+    [H.FiniteIndex] [Module.Free A U] [Module.Finite A U] (g : Γ) :
     LinearMap.det (ind H σ g : indV H σ →ₗ[A] indV H σ) =
       ((H.quotientSign g : ℤ) : A) ^ finrank A U * (MonoidHom.transfer σ.det g : A) := by
   rw [← LinearMap.det_conj' _ (indVLinearEquivCoindV σ hH),
@@ -71,7 +73,7 @@ theorem det_ind (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ)) [H.FiniteI
         MonoidHom.transfer σ.det := by
   have := free_indV σ hH
   ext g
-  rw [coe_det_apply_eq_linearMap_det, det_ind_apply σ hH]
+  rw [coe_det_apply_eq_linearMap_det, linearMap_det_ind_apply σ hH]
   simp
 
 /-- **The determinant of `ind H 1` is the sign character of `Γ ⧸ H`.** -/
