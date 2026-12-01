@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Bott.Thom.Pair
-import TauCeti.Topology.VectorBundle.Thom.Attachment.Basic
+public import TauCeti.Geometry.Manifold.Morse.Bott.DiscBundle
+public import TauCeti.Geometry.Manifold.Morse.Bott.Thom.CharacteristicMap
+public import TauCeti.Topology.VectorBundle.Thom.Attachment.Basic
 
 /-!
 # The characteristic maps of several Morse–Bott submanifolds on one level

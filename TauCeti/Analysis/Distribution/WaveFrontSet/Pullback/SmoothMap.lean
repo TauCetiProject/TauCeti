@@ -102,8 +102,8 @@ need composition with maps that are not submersions, which is
 * `Distribution.adjoint_fderiv_apply_ne_zero_comp_of_surjective`: for a submersion `k`, the
   hypothesis for `f` gives the hypothesis for `f ∘ k`.
 * `Distribution.restrictCLM_pullback`, `Distribution.pullback_restrictCLM`,
-  `Distribution.pullback_congr`: the pullback is local in the source and in the target, and only
-  depends on `f` on `Ω`.
+  `Distribution.pullback_congr`, `Distribution.pullback_congr_left`: the pullback is local in the
+  source and in the target, and only depends on `f` on `Ω` and on `T`.
 
 ## References
 
@@ -257,6 +257,15 @@ theorem adjoint_fderiv_apply_ne_zero_of_surjective
     ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0 := fun x hx _ hη h0 ↦
   (mem_waveFrontSet_iff.1 hη).2.1 <| (ContinuousLinearMap.adjoint_injective_iff_denseRange.2
     (hsurj x hx).denseRange) (h0.trans (map_zero _).symm)
+
+omit [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E'] in
+/-- The hypothesis of `Distribution.pullback` only depends on the map on `Ω`: it passes from `f` to
+any map equal to `f` on the open set `Ω`. -/
+theorem adjoint_fderiv_apply_ne_zero_of_eqOn {g : E → E'} (hfg : EqOn f g Ω) {T : 𝓓'(Ω', ℂ)}
+    (h : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0) :
+    ∀ x ∈ Ω, ∀ η, (g x, η) ∈ T.waveFrontSet → (fderiv ℝ g x).adjoint η ≠ 0 := fun x hx η hη ↦ by
+  rw [← (Filter.eventuallyEq_of_mem (Ω.isOpen.mem_nhds hx) hfg).fderiv_eq]
+  exact h x hx η (by rwa [hfg hx])
 
 /-! ### Linearity -/
 
@@ -656,6 +665,16 @@ theorem pullback_congr (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω') {
   rw [pullback_eq_compCLMOfSubmersion_pullback hf hfΩ contDiffOn_id (mapsTo_id (Ω : Set E))
     (fun x _ ↦ by simpa using surjective_id) hf₂ hf₂Ω (fun _ hx ↦ (hff₂ hx).symm) h,
     compCLMOfSubmersion_id, restrictCLM_self]
+
+/-- **The pullback only depends on the distribution.** Pullbacks of equal distributions along the
+same map are equal, whichever proofs of the wave front condition they carry. -/
+theorem pullback_congr_left {hf : ContDiffOn ℝ ∞ f Ω} {hfΩ : MapsTo f Ω Ω'} {S T : 𝓓'(Ω', ℂ)}
+    (hST : S = T)
+    {hS : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ S.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0}
+    {hT : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0} :
+    S.pullback f hf hfΩ hS = T.pullback f hf hfΩ hT := by
+  subst hST
+  rfl
 
 /-- **Locality of the pullback in the target.** If `f` maps `Ω` into an open set `Ω'' ≤ Ω'`, the
 pullback of the restriction of `T` to `Ω''` is the pullback of `T`. -/

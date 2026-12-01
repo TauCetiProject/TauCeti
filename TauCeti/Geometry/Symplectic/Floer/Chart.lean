@@ -61,7 +61,8 @@ In the chart at a point `α`, the equation becomes a coordinate Floer equation o
   (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_uncurry_const`,
   `TauCeti.SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const`). A smooth
   structure, as a constant family, is `Cⁿ` in every chart
-  (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_const`), and the Hamiltonian vector field of
+  (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_const`) and does not depend on the parameter
+  there (`TauCeti.Floer.almostComplexInChartAt_const`), and the Hamiltonian vector field of
   the zero Hamiltonian vanishes in every chart
   (`TauCeti.SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt_zero`) and under every
   pushforward (`TauCeti.SmoothTwoForm.norm_mvfderiv_hamiltonianVectorField_zero_le_zero`). The
@@ -204,6 +205,13 @@ theorem almostComplexInChartAt_apply_apply {y : E} (hy : y ∈ (extChartAt I α)
 /-- Reparametrizing a family of structures reparametrizes the family read in the chart. -/
 theorem almostComplexInChartAt_comp {Q : Type*} (f : Q → P) (p : Q × E) :
     almostComplexInChartAt I α (fun z ↦ J (f z)) p = almostComplexInChartAt I α J (f p.1, p.2) :=
+  (rfl)
+
+/-- A constant family of structures read in the chart does not depend on the parameter. -/
+theorem almostComplexInChartAt_const (J : (x : M) → AlmostComplexStructure (TangentSpace I x))
+    (z z' : P) (y : E) :
+    almostComplexInChartAt I α (fun (_ : P) ↦ J) (z, y) =
+      almostComplexInChartAt I α (fun (_ : P) ↦ J) (z', y) :=
   (rfl)
 
 /-- The family read in the chart of the constant family `(r, q) ↦ J q` over a further parameter
