@@ -289,7 +289,7 @@ private theorem exists_forall_exists_inclusionLp_ae_eq_iteratedDeriv_adjoint_add
   have hni : n - i ∈ Finset.Icc 1 n := Finset.mem_Icc.2 ⟨by omega, Nat.sub_le n i⟩
   have hsub {j : ℕ} (hj : j ≤ n) : Finset.Icc 1 j ⊆ Finset.Icc 1 n := Finset.Icc_subset_Icc_right hj
   -- `Z(a_(n-i), ·)† h` in weighted `H^k`, and `π_(n-i) y₀` in weighted `H^(k+1)`.
-  obtain ⟨W, hW, hWn⟩ := hCtb _ (β (n - i)) (M ^ (n - i)) c (hb _ hni) (hβ _ hni) (hβb _ hni) h u hu
+  obtain ⟨W, hW, hWn⟩ := hCtb _ (β (n - i)) (M ^ (n - i)) _ (hb _ hni) (hβ _ hni) (hβb _ hni) h u hu
   obtain ⟨V, hV, hVn⟩ := hKπb x D hx hbound hxb hsol hframe hD hD₀ a t₀ hax
     (ha.of_le (by exact_mod_cast Nat.sub_le n i)) β M (fun j hj ↦ hb j (hsub (Nat.sub_le n i) hj))
     (fun j hj ↦ hβ j (hsub (Nat.sub_le n i) hj)) (fun j hj ↦ hβb j (hsub (Nat.sub_le n i) hj)) y₀

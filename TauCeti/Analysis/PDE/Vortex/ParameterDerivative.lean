@@ -490,6 +490,55 @@ theorem exists_forall_exists_inclusionLp_ae_eq_neg_gaugeFixedZerothOrder (k : �
     exact (pi_norm_le_iff_of_nonneg (norm_nonneg u)).2 fun a ↦
       (norm_inclusion_apply_le hk _).trans (norm_le_pi_norm u a)
 
+/-- **The coordinates of the zeroth-order term.** For every order `k` there is a constant `C`
+with the following property. Let `b` be the `L∞` class of a smooth field `β` whose coordinates have
+derivatives bounded by `M` through order `k`, let `φ` be a real weight, and let
+`u : Fin 4 → H^(k+1)(ℂ)` be coordinates of `φ y` for some `y ∈ L²`. Then `φ Z(b, y)` has
+coordinates `W : Fin 4 → H^k(ℂ)` with `‖W‖ ≤ C M ‖u‖`. -/
+theorem exists_forall_exists_inclusionLp_ae_eq_holderL (k : ℕ) :
+    ∃ C ≥ 0, ∀ (b : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤) (β : ℂ → EuclideanSpace ℝ (Fin 4))
+      (M : ℝ) (φ : ℂ → ℝ), b =ᵐ[μ⊤] β → ContDiff ℝ ∞ β →
+      (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ β z i) z‖ ≤ M) →
+      ∀ (y : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) (u : Fin 4 → H^{(k : ℝ) + 1}(ℂ)),
+      (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume] fun z ↦ ((φ z • y z) i : ℂ)) →
+      ∃ W : Fin 4 → H^{(k : ℝ)}(ℂ),
+        (∀ i, ⇑(inclusionLp (Nat.cast_nonneg k) (W i)) =ᵐ[volume]
+          fun z ↦ ((φ z • gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 b y z) i : ℂ)) ∧
+        ‖W‖ ≤ C * M * ‖u‖ := by
+  obtain ⟨C, hC, hCb⟩ := exists_forall_exists_inclusionLp_ae_eq_neg_gaugeFixedZerothOrder k
+  refine ⟨C, hC, fun b β M φ hb hβ hβb y u hu ↦ ?_⟩
+  -- `φ Z(b, y)` is `Z(β, φ y)`, whose negative has coordinates `W` in `H^k`.
+  obtain ⟨W, hW, hWn⟩ := hCb β hβ M hβb _ u hu
+  refine ⟨-W, fun i ↦ ?_, by rwa [norm_neg]⟩
+  rw [Pi.neg_apply]
+  filter_upwards [coeFn_inclusionLp_neg_ae_eq _ (hW i),
+    (coeFn_holder (r := 2) gaugeFixedZerothOrder b y).filter_mono
+      (ae_mono (Measure.restrict_coe_opens_top _).ge),
+    hb.filter_mono (ae_mono (Measure.restrict_coe_opens_top _).ge)] with z h₁ h₂ h₃
+  rw [h₁, holderL_apply_apply, h₂, h₃, map_smul, PiLp.neg_apply, ofReal_neg, neg_neg]
+
+/-- Coordinates of `φ F` and `φ G` in `H^s(ℂ)`, for a real weight `φ`, give coordinates of
+`φ (F - G)`, for `F, G ∈ L²`. -/
+theorem coeFn_inclusionLp_sub_ae_eq_smul_sub {s : ℝ} {hs : 0 ≤ s} {φ : ℂ → ℝ}
+    {F G : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤} {v₁ v₂ : H^{s}(ℂ)} {i : Fin 4}
+    (h₁ : ⇑(inclusionLp hs v₁) =ᵐ[volume] fun z ↦ ((φ z • F z) i : ℂ))
+    (h₂ : ⇑(inclusionLp hs v₂) =ᵐ[volume] fun z ↦ ((φ z • G z) i : ℂ)) :
+    ⇑(inclusionLp hs (v₁ - v₂)) =ᵐ[volume] fun z ↦ ((φ z • (F - G) z) i : ℂ) := by
+  filter_upwards [coeFn_inclusionLp_sub_ae_eq _ h₁ h₂,
+    (Lp.coeFn_sub F G).filter_mono (ae_mono (Measure.restrict_coe_opens_top _).ge)] with z hz hz'
+  rw [hz, hz', Pi.sub_apply, smul_sub, PiLp.sub_apply, ofReal_sub]
+
+/-- Coordinates of `φ F` and `φ G` in `H^s(ℂ)`, for a real weight `φ`, give coordinates of
+`φ (F + G)`, for `F, G ∈ L²`. -/
+theorem coeFn_inclusionLp_add_ae_eq_smul_add {s : ℝ} {hs : 0 ≤ s} {φ : ℂ → ℝ}
+    {F G : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤} {v₁ v₂ : H^{s}(ℂ)} {i : Fin 4}
+    (h₁ : ⇑(inclusionLp hs v₁) =ᵐ[volume] fun z ↦ ((φ z • F z) i : ℂ))
+    (h₂ : ⇑(inclusionLp hs v₂) =ᵐ[volume] fun z ↦ ((φ z • G z) i : ℂ)) :
+    ⇑(inclusionLp hs (v₁ + v₂)) =ᵐ[volume] fun z ↦ ((φ z • (F + G) z) i : ℂ) := by
+  filter_upwards [coeFn_inclusionLp_add_ae_eq _ h₁ h₂,
+    (Lp.coeFn_add F G).filter_mono (ae_mono (Measure.restrict_coe_opens_top _).ge)] with z hz hz'
+  rw [hz, hz', Pi.add_apply, smul_add, PiLp.add_apply, ofReal_add]
+
 /-- **The weighted Sobolev estimate for a solution of `L_a y = -∑ⱼ Z(bⱼ, eⱼ)`, for any weight.**
 Let `x` be a continuous field with `L∞` class `a`, let `φ` be a real function and `c` a rate, and
 suppose that `x` and the weight `exp(c φ)` satisfy the weighted elliptic estimate with constant
