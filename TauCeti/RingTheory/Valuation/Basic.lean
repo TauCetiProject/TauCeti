@@ -27,9 +27,10 @@ underlying set of Mathlib's additive subgroup `Valuation.leAddSubgroup`.
 * `Valuation.map_eq_one_of_pow_eq_one`: a root of unity of nonzero order has valuation `1`.
 
 The elements `x` with `v (x - 1) < 1`, those congruent to `1` modulo the maximal ideal of the
-valuation, are closed under products, inverses, quotients and powers. A root of unity of order `m`
-with `v m = 1` is congruent to `1` only if it is `1`:
+valuation, have valuation `1` and are closed under products, inverses, quotients and powers. A
+root of unity of order `m` with `v m = 1` is congruent to `1` only if it is `1`:
 
+* `Valuation.map_eq_one_of_sub_one_lt_one`: if `v (x - 1) < 1`, then `v x = 1`.
 * `Valuation.map_mul_sub_one_lt_one`, `Valuation.map_inv_sub_one_lt_one`,
   `Valuation.map_div_sub_one_lt_one`, `Valuation.map_pow_sub_one_lt_one`: closure under products,
   inverses, quotients and powers.
@@ -76,11 +77,15 @@ theorem map_mul_mul_inv_le {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedComm
 theorem map_eq_one_of_pow_eq_one {z : R} {n : ℕ} (hn : n ≠ 0) (hz : z ^ n = 1) : v z = 1 :=
   (pow_eq_one_iff_of_nonneg zero_le hn).mp (by rw [← map_pow, hz, map_one])
 
+/-- An element congruent to `1` modulo the maximal ideal of `v` has valuation `1`. -/
+theorem map_eq_one_of_sub_one_lt_one {x : R} (hx : v (x - 1) < 1) : v x = 1 := by
+  simpa only [add_sub_cancel] using v.map_one_add_of_lt hx
+
 /-- Elements congruent to `1` modulo the maximal ideal of `v` are closed under products. -/
 theorem map_mul_sub_one_lt_one {x y : R} (hx : v (x - 1) < 1) (hy : v (y - 1) < 1) :
     v (x * y - 1) < 1 := by
   have h : x * y - 1 = x * (y - 1) + (x - 1) := by rw [mul_sub, mul_one, sub_add_sub_cancel]
-  have hx1 : v x = 1 := by simpa only [add_sub_cancel] using v.map_one_add_of_lt hx
+  have hx1 : v x = 1 := v.map_eq_one_of_sub_one_lt_one hx
   rw [h]
   refine v.map_add_lt ?_ hx
   rwa [map_mul, hx1, one_mul]
@@ -114,7 +119,7 @@ variable {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedCommGroupWithZero Γ�
 
 /-- Elements congruent to `1` modulo the maximal ideal of `v` are closed under inverses. -/
 theorem map_inv_sub_one_lt_one {x : K} (hx : v (x - 1) < 1) : v (x⁻¹ - 1) < 1 := by
-  have hx1 : v x = 1 := by simpa only [add_sub_cancel] using v.map_one_add_of_lt hx
+  have hx1 : v x = 1 := v.map_eq_one_of_sub_one_lt_one hx
   have hx0 : x ≠ 0 := by rintro rfl; simp at hx1
   have h : x⁻¹ - 1 = -(x⁻¹ * (x - 1)) := by
     rw [mul_sub, inv_mul_cancel₀ hx0, mul_one, neg_sub]
