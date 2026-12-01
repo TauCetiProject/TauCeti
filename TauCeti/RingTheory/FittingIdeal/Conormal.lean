@@ -55,11 +55,9 @@ theorem fittingIdeal_ker_cotangent_of_adjoinRootEquiv :
       Ideal.span {f.derivative.eval (s (e (AdjoinRoot.root f)))} := by
   have : Algebra.FiniteType R A := .of_surjective e.toAlgHom e.surjective
   rw [s.fittingIdeal_ker_cotangent, fittingIdeal_kaehlerDifferential_eq_map_algEquiv e,
-    fittingIdeal_kaehlerDifferential_adjoinRoot, Ideal.map_span, Set.image_singleton,
-    Ideal.map_span, Set.image_singleton]
-  congr 2
-  exact ((Polynomial.aeval_algHom_apply (s.comp e.toAlgHom) _ _).trans
-    (congrArg (s.comp e.toAlgHom) (AdjoinRoot.aeval_eq f.derivative))).symm
+    fittingIdeal_kaehlerDifferential_adjoinRoot]
+  simp only [Ideal.map_span, Set.image_singleton, ← Polynomial.coe_aeval_eq_eval,
+    Polynomial.aeval_algHom_apply s, Polynomial.aeval_algHom_apply e, AdjoinRoot.aeval_eq]
 
 end AlgHom
 
@@ -94,9 +92,8 @@ theorem fittingDegree_ker_cotangent_eq_sum_roots
   have hroot : i x ∈ (f.map i).roots := by
     rw [Polynomial.mem_roots (hf.map i).ne_zero, Polynomial.IsRoot, Polynomial.eval_map_apply,
       hx, i.map_zero]
-  rw [v.fittingDegree_ker_cotangent_of_adjoinRootEquiv hv s e, ← hw,
-    ← Polynomial.eval_map_apply, ← Polynomial.derivative_map,
-    hs.eval_root_derivative (hf.map i) hroot, w.map_multiset_prod, Multiset.map_map]
-  rfl
+  rw [v.fittingDegree_ker_cotangent_of_adjoinRootEquiv hv s e]
+  simpa only [Polynomial.derivative_map, Polynomial.eval_map_apply, hw, w.map_multiset_prod,
+    Multiset.map_map, Function.comp_def] using congrArg w (hs.eval_root_derivative (hf.map i) hroot)
 
 end AddValuation
