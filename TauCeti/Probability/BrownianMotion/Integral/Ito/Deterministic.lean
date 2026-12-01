@@ -47,9 +47,7 @@ theorem ae_eq_wienerIntegral {f : ℝ≥0 → ℝ}
     I T =ᵐ[P] hW.toIsPreBrownianReal.wienerIntegral T (hf.toLp f) := by
   let := (hW.hasLaw_eval 0).isProbabilityMeasure
   refine (hI.ae_eq_l2Integral hW (hf.comp_fst P)).trans ?_
-  rw [← hW.l2Integral_compMeasurePreserving_fst T (hf.toLp f),
-    Lp.toLp_compMeasurePreserving hf (ℱ.measurePreserving_fst_predictableMeasure P T)]
-  rfl
+  rw [hW.l2Integral_uncurry_eq_wienerIntegral T hf]
 
 end TauCeti.Probability.IsItoIntegral
 

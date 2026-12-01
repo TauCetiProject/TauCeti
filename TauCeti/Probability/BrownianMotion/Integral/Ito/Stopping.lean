@@ -265,13 +265,12 @@ theorem ite_Ioc (hW : IsFilteredPreBrownianReal ℱ W P)
       fun (t : ℝ≥0) ω ↦ (if (t : WithTop ℝ≥0) ≤ τ ω then H t ω else 0) -
         if (t : WithTop ℝ≥0) ≤ (σ ⊓ τ) ω then H t ω else 0 := by
     ext t ω
-    have hdiff : Ioc (σ ω) (τ ω) = Iic (τ ω) \ Iic (min (σ ω) (τ ω)) := by
-      rw [← Set.Iic_sdiff_Ioc, Set.sdiff_sdiff_cancel_left Set.Ioc_subset_Iic_self]
-    have hind := congrFun (Set.indicator_sdiff (Set.Iic_subset_Iic.mpr (min_le_right (σ ω) (τ ω)))
-      (fun _ : WithTop ℝ≥0 ↦ H t ω)) (t : WithTop ℝ≥0)
-    rw [← hdiff] at hind
-    simpa only [Set.indicator_apply, Set.mem_Ioc, Set.mem_Iic, Pi.sub_apply, Pi.inf_apply,
-      le_inf_iff, le_min_iff] using hind
+    by_cases hσt : (t : WithTop ℝ≥0) ≤ σ ω
+    · simp only [Pi.inf_apply, hσt.not_gt, false_and, ↓reduceIte, le_min_iff, hσt, true_and,
+        sub_self]
+    · by_cases hτt : (t : WithTop ℝ≥0) ≤ τ ω <;>
+        simp only [Pi.inf_apply, not_le.mp hσt, hτt, and_self, ↓reduceIte, le_min_iff, hσt,
+          false_and, sub_zero, and_false]
   rw [heq]
   exact (hI.stoppedProcess hW hτ).sub (hI.stoppedProcess hW (hσ.min hτ))
 

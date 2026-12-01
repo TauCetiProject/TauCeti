@@ -17,9 +17,10 @@ import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 # Elementary predictable sets and predictability of adapted processes
 
 Initial slices and bounded predictable rectangles form a pi-system generating the predictable
-sigma-algebra when the time index has a bottom element and a countable cofinal sequence, and two
-predictable measures supported on `(⊥, T] × Ω` (at least one finite) agree once they agree on all
-predictable rectangles up to `T` (`MeasureTheory.Filtration.ext_predictable_of_Ioc_prod`).
+sigma-algebra when the time index has a bottom element and a countable cofinal sequence, and
+without any countable-cofinality assumption, two predictable measures supported on `(⊥, T] × Ω`
+(at least one finite) agree once they agree on all predictable rectangles up to `T`
+(`MeasureTheory.Filtration.ext_predictable_of_Ioc_prod`).
 
 Left-continuous adapted processes in nonnegative real time are strongly predictable. The proof uses
 left endpoint step approximations on countable regular partitions, including the initial value
@@ -195,6 +196,55 @@ theorem measure_singleton_bot_prod_eq_zero
     μ ({⊥} ×ˢ A) = 0 :=
   measure_mono_null (prod_mono_right (subset_univ A)) hzero
 
+/-- Two predictable measures supported on `(⊥, T] ×ˢ univ`, at least one of which is finite,
+agree everywhere if they agree on all predictable rectangles `(s, t] ×ˢ A` up to horizon `T`. -/
+theorem ext_predictable_of_Ioc_prod {T : ι}
+    {μ ν : @Measure (ι × Ω) ℱ.predictable} [IsFiniteMeasure μ]
+    (hμ : μ (Ioc ⊥ T ×ˢ (univ : Set Ω))ᶜ = 0)
+    (hν : ν (Ioc ⊥ T ×ˢ (univ : Set Ω))ᶜ = 0)
+    (hIoc : ∀ ⦃s t : ι⦄, s ≤ t → t ≤ T → ∀ ⦃A : Set Ω⦄, MeasurableSet[ℱ s] A →
+      μ (Ioc s t ×ˢ A) = ν (Ioc s t ×ˢ A)) :
+    μ = ν := by
+  let : MeasurableSpace (ι × Ω) := ℱ.predictable
+  let C : Set (Set (ι × Ω)) :=
+    {s | ∃ A, MeasurableSet[ℱ ⊥] A ∧ s = {⊥} ×ˢ A} ∪
+      {s | ∃ i A, MeasurableSet[ℱ i] A ∧ s = Ioi i ×ˢ A}
+  have hpi : IsPiSystem C := by
+    rintro u (⟨A, hA, rfl⟩ | ⟨s, A, hA, rfl⟩)
+      v (⟨B, hB, rfl⟩ | ⟨s', B, hB, rfl⟩) hne
+    · exact Or.inl ⟨A ∩ B, hA.inter hB, by
+        ext p
+        simp only [mem_inter_iff, mem_prod, mem_singleton_iff]
+        tauto⟩
+    · obtain ⟨p, hpA, hpB⟩ := hne
+      exact False.elim (not_lt_of_ge bot_le (hpA.1 ▸ hpB.1))
+    · obtain ⟨p, hpA, hpB⟩ := hne
+      exact False.elim (not_lt_of_ge bot_le (hpB.1 ▸ hpA.1))
+    · refine Or.inr ⟨max s s', A ∩ B,
+        (ℱ.mono (le_max_left _ _) _ hA).inter (ℱ.mono (le_max_right _ _) _ hB), ?_⟩
+      ext p
+      simp only [mem_inter_iff, mem_prod, mem_Ioi, max_lt_iff]
+      tauto
+  refine MeasureTheory.ext_of_generate_finite C rfl hpi ?_ ?_
+  · rintro u (⟨A, _, rfl⟩ | ⟨s, A, hA, rfl⟩)
+    · have hsub : ({⊥} ×ˢ A : Set (ι × Ω)) ⊆ (Ioc ⊥ T ×ˢ (univ : Set Ω))ᶜ := by
+        rintro ⟨r, _⟩ ⟨hr, _⟩ h
+        simp only [mem_singleton_iff, mem_prod, mem_Ioc] at hr h
+        exact h.1.1.ne' hr
+      exact (measure_mono_null hsub hμ).trans (measure_mono_null hsub hν).symm
+    · have hinter : (Ioi s ×ˢ A) ∩ (Ioc ⊥ T ×ˢ (univ : Set Ω)) = Ioc s T ×ˢ A := by
+        rw [prod_inter_prod, inter_univ]
+        ext ⟨r, ω⟩
+        simp only [mem_prod, mem_inter_iff, mem_Ioi, mem_Ioc, and_congr_left_iff]
+        intro _
+        exact ⟨fun h ↦ ⟨h.1, h.2.2⟩, fun h ↦ ⟨h.1, bot_le.trans_lt h.1, h.2⟩⟩
+      rw [← measure_inter_conull (μ := μ) hμ, ← measure_inter_conull (μ := ν) hν, hinter]
+      by_cases hsT : s ≤ T
+      · exact hIoc hsT le_rfl hA
+      · rw [Ioc_eq_empty_of_le (not_le.mp hsT).le, empty_prod, measure_empty, measure_empty]
+  · rw [← measure_inter_conull (μ := μ) hμ, ← measure_inter_conull (μ := ν) hν, univ_inter]
+    exact hIoc bot_le le_rfl MeasurableSet.univ
+
 variable [(atTop : Filter ι).IsCountablyGenerated]
 
 /-- A countable subfamily of the elementary predictable sets covers the whole space. -/
@@ -230,33 +280,6 @@ theorem predictable_eq_generateFrom_elementarySets :
         MeasurableSpace.measurableSet_generateFrom (ℱ.Ioc_prod_mem_elementarySets s (u n) hA)
   · exact MeasurableSpace.generateFrom_le fun _ hu =>
       ℱ.measurableSet_predictable_of_mem_elementarySets hu
-
-/-- Two predictable measures supported on `(⊥, T] ×ˢ univ`, at least one of which is finite,
-agree everywhere if they agree on all predictable rectangles `(s, t] ×ˢ A` up to horizon `T`. -/
-theorem ext_predictable_of_Ioc_prod {T : ι}
-    {μ ν : @Measure (ι × Ω) ℱ.predictable} [IsFiniteMeasure μ]
-    (hμ : μ (Ioc ⊥ T ×ˢ (univ : Set Ω))ᶜ = 0)
-    (hν : ν (Ioc ⊥ T ×ˢ (univ : Set Ω))ᶜ = 0)
-    (hIoc : ∀ ⦃s t : ι⦄, s ≤ t → t ≤ T → ∀ ⦃A : Set Ω⦄, MeasurableSet[ℱ s] A →
-      μ (Ioc s t ×ˢ A) = ν (Ioc s t ×ˢ A)) :
-    μ = ν := by
-  let : MeasurableSpace (ι × Ω) := ℱ.predictable
-  refine MeasureTheory.ext_of_generate_finite ℱ.elementarySets
-    ℱ.predictable_eq_generateFrom_elementarySets ℱ.isPiSystem_elementarySets ?_ ?_
-  · rintro u hu
-    rcases (ℱ.mem_elementarySets_iff).1 hu with ⟨A, _, rfl⟩ | ⟨s, t, A, hA, rfl⟩
-    · have hsub : ({⊥} ×ˢ A : Set (ι × Ω)) ⊆ (Ioc ⊥ T ×ˢ (univ : Set Ω))ᶜ := by
-        rintro ⟨r, _⟩ ⟨hr, _⟩ h
-        simp only [mem_singleton_iff, mem_prod, mem_Ioc] at hr h
-        exact h.1.1.ne' hr
-      exact (measure_mono_null hsub hμ).trans (measure_mono_null hsub hν).symm
-    · rw [← measure_inter_conull (μ := μ) hμ, ← measure_inter_conull (μ := ν) hν,
-        prod_inter_prod, inter_univ, Ioc_inter_Ioc, max_eq_left bot_le]
-      by_cases hst : s ≤ min t T
-      · exact hIoc hst (min_le_right t T) hA
-      · rw [Ioc_eq_empty_of_le (not_le.mp hst).le, empty_prod, measure_empty, measure_empty]
-  · rw [← measure_inter_conull (μ := μ) hμ, ← measure_inter_conull (μ := ν) hν, univ_inter]
-    exact hIoc bot_le le_rfl MeasurableSet.univ
 
 end MeasureTheory.Filtration
 
