@@ -169,20 +169,6 @@ theorem representative_mul_add_I_pow_eq_of_forall_rotation (w : discreteSeriesSp
 
 /-! ### The kernel vector of `i` -/
 
-/-- `K_i` vanishes exactly when its value at `i` does. -/
-private theorem kerI_eq_zero_iff :
-    discreteSeriesKernelI n = 0 ↔
-      WeightedBergmanSpace.representative (discreteSeriesKernelI n) I = 0 := by
-  rw [← inner_self_eq_zero (𝕜 := ℂ), inner_discreteSeriesKernelI]
-
-/-- The matrix coefficients of `K_i` are `⟪K_i, π_n(g) x⟫ = j(g⁻¹, i) ^ (-n) x(g⁻¹ • i)`. -/
-private theorem inner_kerI_holomorphicDiscreteSeries (g : SL(2, ℝ)) (x : discreteSeriesSpace n) :
-    ⟪discreteSeriesKernelI n, holomorphicDiscreteSeries n g x⟫_ℂ =
-      (denom (mapGL ℝ g⁻¹) I ^ n)⁻¹ *
-        WeightedBergmanSpace.representative x (g⁻¹ • UpperHalfPlane.I : UpperHalfPlane) := by
-  rw [inner_discreteSeriesKernelI]
-  exact representative_holomorphicDiscreteSeries g x UpperHalfPlane.I
-
 /-- A vector whose matrix coefficients against `K_i` all vanish is zero, since `SL(2, ℝ)` is
 transitive on the upper half-plane. -/
 theorem eq_zero_of_forall_inner_discreteSeriesKernelI {x : discreteSeriesSpace n}
@@ -192,7 +178,7 @@ theorem eq_zero_of_forall_inner_discreteSeriesKernelI {x : discreteSeriesSpace n
   rw [WeightedBergmanSpace.representative_zero (mem_upperHalfPlaneOpens.2 τ.im_pos)]
   obtain ⟨h, hh⟩ := MulAction.exists_smul_eq SL(2, ℝ) UpperHalfPlane.I τ
   have h0 := hx h⁻¹
-  rw [inner_kerI_holomorphicDiscreteSeries, inv_inv, hh] at h0
+  rw [inner_discreteSeriesKernelI_holomorphicDiscreteSeries, inv_inv, hh] at h0
   have hd : denom (mapGL ℝ h) I ≠ 0 := by
     simpa using denom_ne_zero (mapGL ℝ h) UpperHalfPlane.I
   exact (mul_eq_zero.1 h0).resolve_left (inv_ne_zero (pow_ne_zero n hd))
@@ -211,7 +197,7 @@ theorem holomorphicDiscreteSeries_rotation_discreteSeriesKernelI (θ : ℝ) :
   have hexp : (exp (-(θ * I)) ^ n)⁻¹ = conj (exp (-(n * θ * I))) := by
     rw [← exp_conj, hconj, ← exp_natCast_mul, exp_neg]
   rw [LinearIsometryEquiv.inner_map_eq_flip, hsymm, inner_smul_left (E := discreteSeriesSpace n),
-    inner_kerI_holomorphicDiscreteSeries, inv_inv, UpperHalfPlane.rotation_smul_I,
+    inner_discreteSeriesKernelI_holomorphicDiscreteSeries, inv_inv, UpperHalfPlane.rotation_smul_I,
     denom_rotation_I, inner_discreteSeriesKernelI, hexp, UpperHalfPlane.coe_I]
 
 /-! ### Irreducibility -/
@@ -230,8 +216,8 @@ private theorem starProjection_holomorphicDiscreteSeries (V : Submodule ℂ (dis
 
 /-- If the orthogonal projection `P` onto a closed invariant subspace maps `K_i` to `c K_i`, then
 `P` is the scalar `conj c`. -/
-private theorem starProjection_eq_smul_of_kerI (V : Submodule ℂ (discreteSeriesSpace n))
-    [V.HasOrthogonalProjection]
+private theorem starProjection_eq_smul_of_discreteSeriesKernelI
+    (V : Submodule ℂ (discreteSeriesSpace n)) [V.HasOrthogonalProjection]
     (hinv : ∀ g : SL(2, ℝ), ∀ v ∈ V, holomorphicDiscreteSeries n g v ∈ V) {c : ℂ}
     (hc : V.starProjection (discreteSeriesKernelI n) = c • discreteSeriesKernelI n)
     (u : discreteSeriesSpace n) :
@@ -244,8 +230,8 @@ private theorem starProjection_eq_smul_of_kerI (V : Submodule ℂ (discreteSerie
 
 /-- The orthogonal projection onto a closed invariant subspace maps `K_i` to a multiple of `K_i`,
 by the lowest `K`-type. -/
-private theorem exists_starProjection_kerI_eq_smul (V : Submodule ℂ (discreteSeriesSpace n))
-    [V.HasOrthogonalProjection]
+private theorem exists_starProjection_discreteSeriesKernelI_eq_smul
+    (V : Submodule ℂ (discreteSeriesSpace n)) [V.HasOrthogonalProjection]
     (hinv : ∀ g : SL(2, ℝ), ∀ v ∈ V, holomorphicDiscreteSeries n g v ∈ V)
     (hK : WeightedBergmanSpace.representative (discreteSeriesKernelI n) I ≠ 0) :
     ∃ c : ℂ, V.starProjection (discreteSeriesKernelI n) = c • discreteSeriesKernelI n := by
@@ -279,10 +265,10 @@ theorem eq_bot_or_eq_top_of_holomorphicDiscreteSeries_mem
     left
     refine (Submodule.eq_bot_iff V).2 fun x _ ↦
       eq_zero_of_forall_inner_discreteSeriesKernelI fun g ↦ ?_
-    rw [kerI_eq_zero_iff.2 hK, inner_zero_left]
-  obtain ⟨c, hc⟩ := exists_starProjection_kerI_eq_smul V hinv hK
-  have hP := starProjection_eq_smul_of_kerI V hinv hc
-  have hK0 : discreteSeriesKernelI n ≠ 0 := mt kerI_eq_zero_iff.1 hK
+    rw [discreteSeriesKernelI_eq_zero_iff.2 hK, inner_zero_left]
+  obtain ⟨c, hc⟩ := exists_starProjection_discreteSeriesKernelI_eq_smul V hinv hK
+  have hP := starProjection_eq_smul_of_discreteSeriesKernelI V hinv hc
+  have hK0 : discreteSeriesKernelI n ≠ 0 := mt discreteSeriesKernelI_eq_zero_iff.1 hK
   -- `P` is idempotent, so `conj c ∈ {0, 1}`
   have hidem : conj c * conj c = conj c := by
     have h := V.starProjection_eq_self_iff.2 (V.starProjection_apply_mem (discreteSeriesKernelI n))

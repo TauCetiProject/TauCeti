@@ -127,10 +127,13 @@ theorem norm_discreteSeriesKernelI_sq (hn : 2 ≤ n) :
   have h4 : (4 : ℝ) ^ n = 4 * 4 ^ (n - 1) := by
     rw [← pow_succ', Nat.sub_add_cancel (by omega : 1 ≤ n)]
   have h2 : ((2 : ℝ) ^ n) ^ 2 = 4 ^ n := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
-  rw [mul_pow, h2, h4] at h
-  field_simp at h
-  rw [h]
-  field_simp
+  rw [mul_pow, h2, h4, mul_div_assoc',
+    eq_div_iff (mul_ne_zero (by linarith) (by positivity))] at h
+  -- `h : N ^ 2 ((n - 1) 4 ^ (n - 1)) = (N ^ 2) ^ 2 (4 · 4 ^ (n - 1)) π`; cancel `N ^ 2 4 ^ (n - 1)`
+  rw [eq_div_iff (by positivity)]
+  refine mul_left_cancel₀
+    (mul_ne_zero (pow_ne_zero 2 hN0) (by positivity : (4 : ℝ) ^ (n - 1) ≠ 0)) ?_
+  linear_combination -h
 
 /-- **The value of the reproducing kernel at `(i, i)`**: `K(i, i) = (n - 1) / (4 π)` for
 `n ≥ 2`. -/
