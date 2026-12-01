@@ -42,6 +42,13 @@ variable {V : Type*} [Fintype V] [Nonempty V] {n : ℕ}
 private theorem nonempty_subtype_ne (hn : 1 ≤ n) (a : Fin (n + 1)) : Nonempty {i // i ≠ a} :=
   ⟨⟨a.succAbove ⟨0, hn⟩, a.succAbove_ne _⟩⟩
 
+omit [Nonempty V] in
+/-- Prepending the zero row to a table leaves its sums of values of g unchanged when g 0 = 0. -/
+private theorem sum_sum_cons_zero (m : Fin n → V → ℝ) (g : ℝ → ℝ) (hg : g 0 = 0) :
+    ∑ v, ∑ i, g (Fin.cons (α := fun _ ↦ V → ℝ) 0 m i v) = ∑ i, ∑ v, g (m i v) := by
+  rw [sum_comm, Fin.sum_univ_succ]
+  simp only [Fin.cons_zero, Fin.cons_succ, Pi.zero_apply, hg, sum_const_zero, zero_add]
+
 /-- The common offset subtracts the average omitted logarithmic contribution from the sum
 of the local maxima. -/
 private theorem sum_iSup_sub_centered_le (hn : 2 ≤ n)
@@ -124,7 +131,7 @@ private theorem exists_log_weights_sum_zero (hn : 2 ≤ n)
     exact le_ciSup (Set.finite_range (m₀ · v)).bddAbove i
   let M := ∑ v, m₀ (j v) v
   let γ := M / (n * (Fintype.card V : ℝ))
-  have hm₀ : ∑ v, ∑ i, m₀ i v = 0 := by rw [sum_comm, Fin.sum_univ_succ]; simpa [m₀] using hm
+  have hm₀ : ∑ v, ∑ i, m₀ i v = 0 := (sum_sum_cons_zero m id rfl).trans hm
   have hsplit (v : V) (f : Fin (n + 1) → ℝ) : (∑ i : {i // i ≠ j v}, f i) + f (j v) = ∑ i, f i := by
     rw [← sum_erase_add _ _ (mem_univ (j v))]
     congr 1
@@ -139,8 +146,8 @@ private theorem exists_log_weights_sum_zero (hn : 2 ≤ n)
     simp only [sum_const, card_univ, nsmul_eq_mul, γ]
     field_simp
   have htop (v : V) : 0 ≤ m₀ (j v) v := hmax v 0
-  have hmabs₀ : (∑ v, ∑ i, |m₀ i v|) ≤ 2 * n := by
-    rw [sum_comm, Fin.sum_univ_succ]; simpa [m₀] using hmabs
+  have hmabs₀ : (∑ v, ∑ i, |m₀ i v|) ≤ 2 * n :=
+    (sum_sum_cons_zero m (|·|) abs_zero).trans_le hmabs
   -- Adding the nonnegative offset costs at most the absolute mass of the omitted entries.
   have hγ0 : 0 ≤ γ := div_nonneg (sum_nonneg fun v _ ↦ htop v) (by positivity)
   refine ⟨j, fun v i ↦ m₀ i v + γ, hmax, ?_, ?_, ?_⟩
@@ -259,7 +266,9 @@ theorem exists_local_weights_prod_iSup_le {n : ℕ} (hn : 2 ≤ n)
   have hsum := hbound X Z (absoluteLogHeightAff_nonneg _) hX
     (absoluteLogHeightAff_eq_sum_iSup_log_normAbs S x).symm
     ((absoluteLogHeightAff_eq_sum_iSup_log_normAbs S z).symm.le.trans
-      (hz.trans (perturbation_budget_le hn hh))) (by simpa [Fin.sum_univ_succ, X] using herr)
+      (hz.trans (perturbation_budget_le hn hh))) (by
+        simpa only [Fin.sum_univ_succ, X, Fin.cons_zero, Fin.cons_succ, map_one, log_one,
+          Pi.zero_apply, mul_zero, sub_zero, abs_zero, sum_const_zero, zero_add] using herr)
   have hval (v : S ⊕ InfinitePlace K) (i : {i // i ≠ j v}) :
       exp (X i v + Z i v - h * c v i) =
         normAbs (v.map Subtype.val id)
