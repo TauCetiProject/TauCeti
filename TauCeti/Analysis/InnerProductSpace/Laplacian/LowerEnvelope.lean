@@ -168,12 +168,8 @@ theorem ge_of_laplacian_add_fderiv_nonpos_of_isMinOn [Nontrivial E] {K : Set E} 
     (hbdry : ∀ ⦃x⦄, x ∈ frontier K → ∀ ⦃s⦄, s ∈ S → m ≤ q x s) :
     ∀ ⦃x⦄, x ∈ K → ∀ ⦃s⦄, s ∈ S → m ≤ q x s := by
   intro x hx s hs
-  -- The barrier `w = exp ((β + 1) ⟪u, ·⟫)` is positive and strictly subharmonic for `Δ + b·∇`.
-  obtain ⟨v₀, hv₀⟩ := exists_ne (0 : E)
-  set u : E := ‖v₀‖⁻¹ • v₀
-  have hu : ‖u‖ = 1 := norm_smul_inv_norm hv₀
-  set w : E → ℝ := fun y ↦ Real.exp ((β + 1) * ⟪u, y⟫)
-  have hw : ContDiff ℝ 2 w := (contDiff_exp_inner (β + 1) u).of_le (by norm_cast)
+  -- A positive barrier `w` that is a strict subsolution of `Δ + b·∇` for every `‖b‖ ≤ β`.
+  obtain ⟨w, hw, hwpos, hwsub⟩ := exists_barrier_laplacian_add_fderiv_pos (E := E) β
   obtain ⟨W, hW⟩ := hK.bddAbove_image hw.continuous.continuousOn
   have hwW : ∀ ⦃y⦄, y ∈ K → w y ≤ W := fun y hy ↦ hW (Set.mem_image_of_mem w hy)
   refine le_of_forall_pos_mul_le (C := W) fun ε hε ↦ ?_
@@ -182,7 +178,7 @@ theorem ge_of_laplacian_add_fderiv_nonpos_of_isMinOn [Nontrivial E] {K : Set E} 
     (m := m - ε * W) hK hS
     (hcont.add ((hw.continuous.comp continuous_fst).continuousOn.const_smul (-ε)))
     (fun y hy t ht hmin hlt ↦ ?_) (fun y hy t ht ↦ ?_) hx hs
-  · have := Real.exp_pos ((β + 1) * ⟪u, x⟫)
+  · have := hwpos x
     simp only [smul_eq_mul] at hstrict
     nlinarith
   · have hminq : IsMinOn (q y) S t := fun t' ht' ↦ by
@@ -194,7 +190,7 @@ theorem ge_of_laplacian_add_fderiv_nonpos_of_isMinOn [Nontrivial E] {K : Set E} 
       nlinarith [hwW (interior_subset hy)]
     obtain ⟨γ, hγx, hγ, hcd, b, hb, hle⟩ := hsuper hy ht hminq hlt'
     refine ⟨γ, hγx, hγ, hcd.add (hw.contDiffAt.const_smul (-ε)), b, ?_⟩
-    have hpos := laplacian_add_fderiv_exp_inner_pos_of_norm_le hu hb y
+    have hpos := hwsub hb y
     rw [laplacian_add_fderiv_add_const_smul _ w b (-ε) y hcd hw.contDiffAt]
     nlinarith
   · simp only [smul_eq_mul]
