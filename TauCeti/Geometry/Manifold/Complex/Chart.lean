@@ -46,9 +46,9 @@ holomorphic, and that a homeomorphism from an open subset of a complex curve ont
   `TauCeti.analyticAt_chartAt_comp_comp_chartAt_symm` is the case of the preferred charts.
 * `TauCeti.mfderiv_eq_zero_iff_deriv_chartAt_comp_comp_chartAt_symm_eq_zero`: the derivative of
   a map vanishes exactly when the derivative of its representative in the preferred charts does.
-* `TauCeti.analyticAt_comp_symm` and `TauCeti.analyticAt_comp_chartAt_symm`: a function
-  to a complete complex normed space that is
-  holomorphic near `x` has an analytic representative in the preferred chart at `x`.
+* `TauCeti.analyticAt_comp_symm`: a function to a complete complex normed space that is
+  holomorphic near `x` has an analytic representative in any chart of the maximal atlas at `x`;
+  `TauCeti.analyticAt_comp_chartAt_symm` is the case of the preferred chart.
 * `IsHomeomorph.mdifferentiable_symm` and `Homeomorph.mdifferentiable_symm`: the inverse of a
   holomorphic homeomorphism between complex curves is holomorphic.
 * `TauCeti.mdifferentiableAt_of_continuousAt_of_eventually_nhdsNE`: Riemann's removable singularity

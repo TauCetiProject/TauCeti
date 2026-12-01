@@ -40,11 +40,18 @@ def scalarSectionChartReading (c : OpenPartialHomeomorph X ℂ) (t : Trivializat
   q (t (TotalSpace.mk' F (c.symm z) (σ (c.symm z)))).2
 
 /-- The scalar chart reading evaluates the section over the inverse chart point. -/
-@[simp]
 theorem scalarSectionChartReading_apply (c : OpenPartialHomeomorph X ℂ)
     (t : Trivialization F (π F E)) (q : F ≃L[ℂ] ℂ) (σ : ∀ z, E z) (z : ℂ) :
     scalarSectionChartReading c t q σ z =
       q (t (TotalSpace.mk' F (c.symm z) (σ (c.symm z)))).2 := (rfl)
+
+/-- At the chart coordinate of a point `y` of the chart source, the scalar chart reading is the
+section at `y` read in the trivialization. -/
+@[simp]
+theorem scalarSectionChartReading_apply_chart {c : OpenPartialHomeomorph X ℂ}
+    (t : Trivialization F (π F E)) (q : F ≃L[ℂ] ℂ) (σ : ∀ z, E z) {y : X} (hy : y ∈ c.source) :
+    scalarSectionChartReading c t q σ (c y) = q (t (TotalSpace.mk' F y (σ y))).2 := by
+  rw [scalarSectionChartReading_apply, c.left_inv hy]
 
 variable [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
   [∀ z, AddCommGroup (E z)] [∀ z, Module ℂ (E z)] [∀ z, TopologicalSpace (E z)] [FiberBundle F E]
@@ -80,12 +87,7 @@ theorem scalarSectionChartReading_eventuallyEq_scalarCoordChange_mul {x : X}
         scalarSectionChartReading c t q σ (c (c'.symm z)) := by
   filter_upwards [c'.tendsto_symm hx' (((c.open_source.inter t.open_baseSet).inter
     t'.open_baseSet).mem_nhds ⟨⟨hx, hxt⟩, hxt'⟩)] with z hz
-  have hcz : c.symm (c (c'.symm z)) = c'.symm z := c.left_inv hz.1.1
-  have hread : scalarSectionChartReading c t q σ (c (c'.symm z)) =
-      q (t (TotalSpace.mk' F (c'.symm z) (σ (c'.symm z)))).2 :=
-    (scalarSectionChartReading_apply _ _ _ _ _).trans
-      (congrArg (fun y ↦ q (t (TotalSpace.mk' F y (σ y))).2) hcz)
-  rw [hread]
+  rw [scalarSectionChartReading_apply_chart t q σ hz.1.1]
   simpa only [scalarSectionChartReading_apply,
     Trivialization.continuousLinearMapAt_apply_of_mem ℂ _ hz.1.2,
     Trivialization.continuousLinearMapAt_apply_of_mem ℂ _ hz.2] using
