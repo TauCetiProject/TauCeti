@@ -155,11 +155,12 @@ theorem realChart_add_mul_positiveEndChart_zero (c a : ℂ) (ζ : ℝ × ℝ) :
 
 /-- **Far out, an end read through an affine map avoids a finite set.** For `a ≠ 0` and a finite
 set `P` of points, there is a height `b` such that the part `s > b` of the end of `q`, read through
-`A(w) = c + a w`, avoids `P`: a point `A(φ'_q(ζ))` of `P` has longitudinal coordinate `ζ.1` equal to
-the positive longitudinal coordinate of `A⁻¹` of that point. -/
+`A(w) = c + a w`, avoids `P`. -/
 theorem exists_forall_realChart_add_mul_positiveEndChart_notMem (q : Puncture) {c a : ℂ}
     (ha : a ≠ 0) {P : Set (ℝ × ℝ)} (hP : P.Finite) :
     ∃ b : ℝ, ∀ ζ : ℝ × ℝ, b < ζ.1 → realChart (fun w ↦ c + a * w) (positiveEndChart q ζ) ∉ P := by
+  -- A point `A(φ'_q(ζ))` of `P` has longitudinal coordinate `ζ.1` equal to the positive
+  -- longitudinal coordinate of `A⁻¹` of that point, so a bound on these coordinates works.
   obtain ⟨b, hb⟩ :=
     (hP.image fun p ↦ (positiveEndCoord q (realChart (fun w ↦ (w - c) / a) p)).1).bddAbove
   refine ⟨b, fun ζ hζ hζP ↦ ?_⟩
