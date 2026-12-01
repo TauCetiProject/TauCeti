@@ -126,8 +126,8 @@ private def ofRealKerSubScalar (μ : ℝ) :
         zero_le_two).subScalar (μ : ℂ)).ker where
   toFun f := ⟨(RCLike.ofRealCLM (K := ℂ)).compLp f.val,
     (ofRealCLM_compLp_mem_ker_subScalar_chartSobolevRealization_iff hc ψ hψ μ).2 f.property⟩
-  map_add' f g := Subtype.ext (map_add ((RCLike.ofRealCLM (K := ℂ)).compLpₗ 2 _) f.val g.val)
-  map_smul' r f := Subtype.ext (map_smul ((RCLike.ofRealCLM (K := ℂ)).compLpₗ 2 _) r f.val)
+  map_add' f g := Subtype.ext ((RCLike.ofRealCLM (K := ℂ)).compLp_add f.val g.val)
+  map_smul' r f := Subtype.ext ((RCLike.ofRealCLM (K := ℂ)).compLp_smul r f.val)
 
 @[simp]
 private theorem coe_ofRealKerSubScalar_apply (μ : ℝ)
@@ -158,11 +158,8 @@ private theorem isBaseChange_ofRealKerSubScalar (μ : ℝ) :
   (LinearMap.isBaseChange_complex_iff _).2 fun u ↦
     ⟨(_, _), ofRealKerSubScalar_re_add_I_smul_ofRealKerSubScalar_im hc ψ hψ μ u, fun p hp ↦ by
       subst hp
-      have hadd (L : ℂ →L[ℝ] ℝ) (f g : Lp ℂ 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M)) :
-          L.compLp (f + g) = L.compLp f + L.compLp g :=
-        map_add (L.compLpₗ 2 _) f g
-      exact Prod.ext (Subtype.ext (by simp [hadd, Lp.reCLM_compLp_smul]))
-        (Subtype.ext (by simp [hadd, Lp.imCLM_compLp_smul]))⟩
+      exact Prod.ext (Subtype.ext (by simp [Lp.reCLM_compLp_smul]))
+        (Subtype.ext (by simp [Lp.imCLM_compLp_smul]))⟩
 
 /-- **The eigenspaces of the `H²` realization of the Laplacian are complexifications.** For real
 `μ`, the eigenspace `ker (Δ_{H²} - μ)` of the realization of the complexified operator `-Δ` with
@@ -219,11 +216,8 @@ theorem ker_subScalar_chartSobolevRealization_ne_bot_iff (μ : ℝ) :
   obtain ⟨hre, him⟩ := (mem_ker_subScalar_chartSobolevRealization_iff hc ψ hψ μ).1 hu
   by_contra! h
   refine hu₀ ?_
-  have h₀ : (RCLike.ofRealCLM (K := ℂ)).compLp
-      (0 : Lp ℝ 2 (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M)) = 0 :=
-    ((RCLike.ofRealCLM (K := ℂ)).compLpₗ 2 _).map_zero
-  rw [← Lp.ofRealCLM_compLp_reCLM_add_I_smul_ofRealCLM_compLp_imCLM u, h _ hre, h _ him, h₀,
-    smul_zero, add_zero]
+  rw [← Lp.ofRealCLM_compLp_reCLM_add_I_smul_ofRealCLM_compLp_imCLM u, h _ hre, h _ him,
+    ContinuousLinearMap.compLp_zero, smul_zero, add_zero]
 
 /-- **The `H²` realization of the Laplacian has only real eigenvalues.** -/
 theorem ker_subScalar_chartSobolevRealization_eq_bot_of_im_ne_zero {z : ℂ} (hz : z.im ≠ 0) :
