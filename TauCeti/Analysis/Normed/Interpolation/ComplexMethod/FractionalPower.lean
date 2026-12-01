@@ -11,6 +11,7 @@ import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Fourier.RiemannLebesgue
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Complex interpolation of the domains of the powers of a positive operator
@@ -35,6 +36,11 @@ In the couple, `dom A` is realised as a second copy of `H` embedded by the Green
 `A^{-1}`: an element `x` of the second space stands for `A^{-1} x ∈ dom A`, of norm `‖x‖`.
 
 ## The argument
+
+The proof follows the Euclidean identification of the complex interpolation spaces of Bessel
+potential spaces, `TauCeti.CompatibleCouple.besselPotentialSpaceComplexMethodEquiv`
+(`TauCeti/Analysis/Sobolev/BesselPotential/ComplexMethod.lean`), with the eigenbasis of `A` in
+place of the Fourier transform.
 
 `A` has a Hilbert basis `bₖ` of eigenvectors, `A bₖ = λₖ bₖ` with `λₖ > 0`
 (`IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`), on which
@@ -64,6 +70,8 @@ In the couple, `dom A` is realised as a second copy of `H` embedded by the Green
   `u ∈ [H, dom A]_θ` to the element `u` of `H + dom A`.
 * `LinearPMap.exists_complexMethodSpace_toSum_eq_iff_mem_domain_posPow`:
   `[H, dom A]_θ = dom A^θ` as subspaces of `H + dom A`.
+* `LinearPMap.sumSpaceEmbed_toSum_mem_domain_posPow`: every element of `[H, dom A]_θ` lies in
+  `dom A^θ`.
 * `LinearPMap.posPow_sumSpaceEmbed_toSum`: on `[H, dom A]_θ` the isometry is `A^θ`.
 
 ## References
@@ -114,29 +122,16 @@ section Eigen
 
 variable {κ : Type*} {lam : κ → ℝ}
 
-/-- For `λ > 0` and `0 ≤ x ≤ 1`, `λ ^ x ≤ max 1 λ`. -/
-private theorem rpow_le_max_one {l x : ℝ} (hl : 0 < l) (hx : x ∈ Icc 0 1) :
-    l ^ x ≤ max 1 l :=
-  calc l ^ x ≤ (max 1 l) ^ x := Real.rpow_le_rpow hl.le (le_max_right 1 l) hx.1
-    _ ≤ (max 1 l) ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le (le_max_left 1 l) hx.2
-    _ = max 1 l := Real.rpow_one _
-
 private theorem mem_Icc_coe {θ : ℝ≥0} (hθ : θ ≤ 1) : (θ : ℝ) ∈ Icc 0 1 :=
   ⟨θ.coe_nonneg, by exact_mod_cast hθ⟩
 
-/-- On the closed strip, `|λ ^ z| ≤ max 1 λ`. -/
-private theorem norm_cpow_le {l : ℝ} (hl : 0 < l) {z : ℂ} (hz : z.re ∈ Icc 0 1) :
-    ‖(l : ℂ) ^ z‖ ≤ max 1 l := by
-  rw [norm_cpow_eq_rpow_re_of_pos hl]
-  exact rpow_le_max_one hl hz
-
-/-- On the closed strip, `|λ ^ (-z)| ≤ max 1 λ⁻¹`. -/
-private theorem norm_cpow_neg_le {l : ℝ} (hl : 0 < l) {z : ℂ} (hz : z.re ∈ Icc 0 1) :
-    ‖(l : ℂ) ^ (-z)‖ ≤ max 1 l⁻¹ := by
-  rw [norm_cpow_eq_rpow_re_of_pos hl, neg_re, Real.rpow_neg hl.le, ← Real.inv_rpow hl.le]
-  exact rpow_le_max_one (inv_pos.2 hl) hz
-
 variable (b : HilbertBasis κ ℂ H)
+
+omit [CompleteSpace H] in
+/-- For an orthonormal basis, `‖∑_{k ∈ s} aₖ bₖ‖² = ∑_{k ∈ s} ‖aₖ‖²`. -/
+private theorem norm_sum_smul_sq (s : Finset κ) (a : κ → ℂ) :
+    ‖∑ k ∈ s, a k • b k‖ ^ 2 = ∑ k ∈ s, ‖a k‖ ^ 2 := by
+  simpa using b.orthonormal.orthogonalFamily.norm_sum a s
 
 /-- The finite combination `∑ cₖ λₖ ^ (-z) bₖ` of a finitely supported family of coefficients. -/
 private def powSum (lam : κ → ℝ) (c : κ →₀ ℂ) (z : ℂ) : H :=
@@ -156,16 +151,15 @@ private theorem norm_powSum_le (hlam : ∀ k, 0 < lam k) (c : κ →₀ ℂ) {z 
     ‖powSum b lam c z‖ ≤ ∑ k ∈ c.support, ‖c k‖ * max 1 (lam k)⁻¹ := by
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
   rw [norm_smul, b.orthonormal.norm_eq_one, mul_one, norm_mul]
-  exact mul_le_mul_of_nonneg_left (norm_cpow_neg_le (hlam k) hz) (norm_nonneg _)
+  exact mul_le_mul_of_nonneg_left (norm_ofReal_cpow_neg_le_max_one (hlam k).le hz)
+    (norm_nonneg _)
 
 omit [CompleteSpace H] in
 /-- On the imaginary axis the finite combination has the norm of `∑ cₖ bₖ`. -/
 private theorem norm_powSum_mul_I (hlam : ∀ k, 0 < lam k) (c : κ →₀ ℂ) (t : ℝ) :
     ‖powSum b lam c ((t : ℂ) * I)‖ = ‖Finsupp.linearCombination ℂ b c‖ := by
-  have hns := b.orthonormal.orthogonalFamily.norm_sum
-  simp only [LinearIsometry.toSpanSingleton_apply] at hns
   rw [Finsupp.linearCombination_apply, Finsupp.sum, ← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _),
-    powSum, hns, hns]
+    powSum, norm_sum_smul_sq, norm_sum_smul_sq]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [norm_mul, ← neg_mul, ← ofReal_neg, norm_cpow_mul_I (hlam k), mul_one]
 
@@ -183,6 +177,12 @@ private theorem norm_powTrace_le (hlam : ∀ k, 0 < lam k) (c : κ →₀ ℂ) :
 variable {b}
 variable (hb : ∀ (k : κ) (s : ℝ≥0), A.negPow hA h s (b k) = ((lam k ^ (-(s : ℝ)) : ℝ) : ℂ) • b k)
 include hb
+
+/-- In eigen-coordinates `A^{-s}` multiplies by `λₖ ^ (-s)`. -/
+private theorem inner_negPow (k : κ) (s : ℝ≥0) (x : H) :
+    ⟪b k, A.negPow hA h s x⟫_ℂ = ((lam k ^ (-(s : ℝ)) : ℝ) : ℂ) * ⟪b k, x⟫_ℂ := by
+  rw [← (isSelfAdjoint_negPow s).adjoint_eq, ContinuousLinearMap.adjoint_inner_right, hb,
+    inner_smul_left, conj_ofReal]
 
 /-- The negative power `A^{-s}` maps `∑ cₖ λₖ ^ (-z) bₖ` to `∑ cₖ λₖ ^ (-(z + s)) bₖ`. -/
 private theorem negPow_powSum (hlam : ∀ k, 0 < lam k) (c : κ →₀ ℂ) (s : ℝ≥0) (z : ℂ) :
@@ -230,22 +230,18 @@ variable (θ : ℝ≥0)
 through the admissible function `exp ((z - θ)²) ∑ cₖ λₖ ^ (-z) bₖ`. -/
 private def powSumElt (hlam : ∀ k, 0 < lam k) (c : κ →₀ ℂ) :
     (A.domainCouple hA h hpos hker).ComplexMethodSpace θ :=
-  ComplexMethodSpace.mk θ ⟨_, stripGaussianSMul_mem_stripTraces one_pos θ
-    (isBoundedStripFunction_powSum hA h hpos hker hb hlam c).diffContOnCl
-    (isBoundedStripFunction_powSum hA h hpos hker hb hlam c).isBounded
-    (isBoundedStripFunction_powSum hA h hpos hker hb hlam c).apply_mul_I
-    (isBoundedStripFunction_powSum hA h hpos hker hb hlam c).apply_one_add_mul_I⟩
+  have hF := isBoundedStripFunction_powSum hA h hpos hker hb hlam c
+  ComplexMethodSpace.mk θ ⟨_, stripGaussianSMul_mem_stripTraces one_pos θ hF.diffContOnCl
+    hF.isBounded hF.apply_mul_I hF.apply_one_add_mul_I⟩
 
 private theorem toSum_powSumElt (hθ : θ ≤ 1) (hlam : ∀ k, 0 < lam k) (c : κ →₀ ℂ) :
     ComplexMethodSpace.toSum (powSumElt hA h hpos hker hb θ hlam c) =
       (A.domainCouple hA h hpos hker).fstToSum
         (A.negPow hA h θ (Finsupp.linearCombination ℂ b c)) := by
+  have hF := isBoundedStripFunction_powSum hA h hpos hker hb hlam c
   rw [powSumElt, ComplexMethodSpace.toSum_mk, ← powSum_ofReal hA h hb hlam]
-  exact stripEval_stripGaussianSMul one_pos (mem_Icc_coe hθ)
-    (isBoundedStripFunction_powSum hA h hpos hker hb hlam c).diffContOnCl
-    (isBoundedStripFunction_powSum hA h hpos hker hb hlam c).isBounded
-    (isBoundedStripFunction_powSum hA h hpos hker hb hlam c).apply_mul_I
-    (isBoundedStripFunction_powSum hA h hpos hker hb hlam c).apply_one_add_mul_I
+  exact stripEval_stripGaussianSMul one_pos (mem_Icc_coe hθ) hF.diffContOnCl hF.isBounded
+    hF.apply_mul_I hF.apply_one_add_mul_I
 
 /-- `c ↦ A^{-θ} (∑ cₖ bₖ)` as a linear map into `[H, dom A]_θ`. -/
 private def finsuppToComplexMethod (hθ : θ ≤ 1) (hlam : ∀ k, 0 < lam k) :
@@ -326,9 +322,7 @@ private theorem norm_sum_mul_cpow_mul_inner_le (hlam : ∀ k, 0 < lam k) (s : Fi
     rw [inner_smul_left, map_mul, conj_conj]
   rw [hsum]
   refine (norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right (le_of_eq ?_) (norm_nonneg _))
-  have hns := b.orthonormal.orthogonalFamily.norm_sum
-  simp only [LinearIsometry.toSpanSingleton_apply] at hns
-  rw [← Real.sqrt_sq (norm_nonneg _), hns]
+  rw [← Real.sqrt_sq (norm_nonneg _), norm_sum_smul_sq]
   congr 1
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [norm_mul, RCLike.norm_conj, norm_cpow_mul_I (hlam k), mul_one]
@@ -363,7 +357,8 @@ private theorem bddAbove_stripPairing (s : Finset κ) (v : κ → ℂ)
   rintro _ ⟨z, hz, rfl⟩
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
   rw [norm_mul, norm_mul, RCLike.norm_conj]
-  refine mul_le_mul (mul_le_mul_of_nonneg_left (norm_cpow_le (hlam k) hz) (norm_nonneg _))
+  refine mul_le_mul
+    (mul_le_mul_of_nonneg_left (norm_ofReal_cpow_le_max_one (hlam k).le hz) (norm_nonneg _))
     ((norm_inner_le_norm _ _).trans ?_) (norm_nonneg _) (by positivity)
   rw [b.orthonormal.norm_eq_one, one_mul]
   exact (E.le_opNorm _).trans (mul_le_mul_of_nonneg_left (hK z hz) (norm_nonneg _))
@@ -395,8 +390,7 @@ private theorem norm_stripPairing_le (hθ : θ ≤ 1) (hlam : ∀ k, 0 < lam k) 
       rw [stripPairing, hF.apply_one_add_mul_I, sumSpaceEmbed_sndToSum, domainCouple_embed₁]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       have hl : (lam k : ℂ) ≠ 0 := by exact_mod_cast (hlam k).ne'
-      rw [← (isSelfAdjoint_negPow 1).adjoint_eq, ContinuousLinearMap.adjoint_inner_right, hb,
-        inner_smul_left, conj_ofReal, cpow_add _ _ hl, cpow_one]
+      rw [inner_negPow hA h hb, cpow_add _ _ hl, cpow_one]
       have hinv : ((lam k ^ (-((1 : ℝ≥0) : ℝ)) : ℝ) : ℂ) = (lam k : ℂ)⁻¹ := by
         rw [NNReal.coe_one, Real.rpow_neg_one, ofReal_inv]
       rw [hinv]
@@ -467,12 +461,10 @@ private theorem exists_negPow_eq_and_norm_le (hθ : θ ≤ 1) (hlam : ∀ k, 0 <
   refine ⟨b.repr.symm ⟨v, hv⟩, ?_, ?_⟩
   · refine b.repr.injective (lp.ext (funext fun k ↦ ?_))
     have hvk : (⟨v, hv⟩ : ℓ²(κ, ℂ)) k = (lam k : ℂ) ^ (θ : ℂ) * ⟪b k, a⟫_ℂ := rfl
-    rw [HilbertBasis.repr_apply_apply, HilbertBasis.repr_apply_apply,
-      ← (isSelfAdjoint_negPow θ).adjoint_eq, ContinuousLinearMap.adjoint_inner_right, hb,
-      inner_smul_left, conj_ofReal, ← HilbertBasis.repr_apply_apply,
-      LinearIsometryEquiv.apply_symm_apply, hvk, ← mul_assoc, ofReal_cpow (hlam k).le,
-      ← cpow_add _ _ (by exact_mod_cast (hlam k).ne'), ofReal_neg, neg_add_cancel, cpow_zero,
-      one_mul]
+    rw [HilbertBasis.repr_apply_apply, HilbertBasis.repr_apply_apply, inner_negPow hA h hb,
+      ← HilbertBasis.repr_apply_apply, LinearIsometryEquiv.apply_symm_apply, hvk, ← mul_assoc,
+      ofReal_cpow (hlam k).le, ← cpow_add _ _ (by exact_mod_cast (hlam k).ne')]
+    simp
   · rw [LinearIsometryEquiv.norm_map]
     exact lp.norm_le_of_forall_sum_le hp (norm_nonneg _) hsum'
 
@@ -558,13 +550,19 @@ theorem exists_complexMethodSpace_toSum_eq_iff_mem_domain_posPow (hθ : θ ≤ 1
     rw [sumSpaceEmbed_toSum_domainCoupleComplexMethodEquiv_symm_apply]
     exact hy
 
+/-- Every element of `[H, dom A]_θ`, read in `H`, lies in the domain of `A^θ`. -/
+theorem sumSpaceEmbed_toSum_mem_domain_posPow (hθ : θ ≤ 1)
+    (u : (A.domainCouple hA h hpos hker).ComplexMethodSpace θ) :
+    (A.domainCouple hA h hpos hker).sumSpaceEmbed (ComplexMethodSpace.toSum u) ∈
+      (A.posPow hA h θ).domain :=
+  (exists_complexMethodSpace_toSum_eq_iff_mem_domain_posPow hA h hpos hker θ hθ).1 ⟨u, rfl⟩
+
 /-- On `[H, dom A]_θ`, the isometry `[H, dom A]_θ ≃ H` is `A^θ`. In particular the interpolation
 norm of `u` is `‖A^θ u‖`. -/
 theorem posPow_sumSpaceEmbed_toSum (hθ : θ ≤ 1)
-    (u : (A.domainCouple hA h hpos hker).ComplexMethodSpace θ)
-    (hu : (A.domainCouple hA h hpos hker).sumSpaceEmbed (ComplexMethodSpace.toSum u) ∈
-      (A.posPow hA h θ).domain) :
-    A.posPow hA h θ ⟨_, hu⟩ = A.domainCoupleComplexMethodEquiv hA h hpos hker θ hθ u :=
+    (u : (A.domainCouple hA h hpos hker).ComplexMethodSpace θ) :
+    A.posPow hA h θ ⟨_, A.sumSpaceEmbed_toSum_mem_domain_posPow hA h hpos hker θ hθ u⟩ =
+      A.domainCoupleComplexMethodEquiv hA h hpos hker θ hθ u :=
   (posPow_apply_eq_iff hpos hker θ _ _).2
     (negPow_domainCoupleComplexMethodEquiv_apply hA h hpos hker θ hθ u).symm
 
