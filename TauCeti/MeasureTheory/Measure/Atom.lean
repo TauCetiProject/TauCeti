@@ -58,7 +58,7 @@ atom while vanishing on every singleton.
   space (such as `ℝ` with its Borel σ-algebra) is concentrated on one of its points;
 * `MeasureTheory.Measure.not_isAtom_of_nullSingletonClass` — a σ-finite measure on a countably
   separated space with zero mass on every singleton has no atoms;
-* `MeasureTheory.Measure.exists_countable_subset_biUnion_of_le_generateFrom` — if pairwise disjoint
+* `TauCeti.exists_countable_subset_biUnion_of_le_generateFrom` — if pairwise disjoint
   sets of positive measure, such as atoms, cover the space and generate its σ-algebra, then every
   set of finite measure lies in the union of countably many of them.
 -/
@@ -247,6 +247,14 @@ theorem not_isAtom_of_nullSingletonClass [CountablySeparated X] [SigmaFinite μ]
   exact hs.pos.ne'
     (measure_mono_null (subset_sdiff_union s {x}) (measure_union_null hx (measure_singleton x)))
 
+end MeasureTheory.Measure
+
+namespace TauCeti
+
+open Measure
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
+
 open Function in
 /-- **Atom partitions generating the σ-algebra.** Let pairwise disjoint measurable sets `Aᵢ` of
 positive measure cover `X` and generate its σ-algebra. Then every set of finite measure lies in the
@@ -289,9 +297,11 @@ theorem exists_countable_subset_biUnion_of_le_generateFrom {ι : Type*} {A : ι 
   have hAs : A i ⊆ s := fun y hy ↦ by_contra fun hys ↦ by
     obtain ⟨j, hj, hyj⟩ := mem_iUnion₂.1 (hJs hys)
     exact disjoint_left.1 (hd (by rintro rfl; exact hiJ hj)) hy hyj
-  exact .inr (show 0 < μ (A i ∩ s) by rw [inter_eq_left.2 hAs]; exact pos_iff_ne_zero.2 (hA0 i))
+  refine .inr ?_
+  rw [mem_ofPred_eq, inter_eq_left.2 hAs]
+  exact pos_iff_ne_zero.2 (hA0 i)
 
-end MeasureTheory.Measure
+end TauCeti
 
 namespace MeasureTheory
 
