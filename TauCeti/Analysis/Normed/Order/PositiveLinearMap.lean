@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Order.Module.PositiveLinearMap
 public import Mathlib.Analysis.Normed.Operator.Basic
-public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 public import TauCeti.Analysis.Normed.Order.OrderUnit.Basic
 import TauCeti.Algebra.Order.Ring.Abs
 
@@ -36,14 +35,9 @@ automatic continuity for positive maps between C⋆-algebras.
 
 These are the real-valued cases, with target `ℝ` and order unit `1`, of the bounds
 `TauCeti.IsOrderUnitNorm.norm_map_le` and `TauCeti.IsOrderUnitNorm.opNorm_eq_norm_apply` for
-positive maps into an order-unit space, and are derived from them. For order-unit spaces, positive
-linear maps upgrade to `E →P[ℝ] F` (`TauCeti.IsOrderUnitNorm.toPositiveContinuousLinearMap`), and a
+positive maps into an order-unit space, and are derived from them. On an order-unit space, a
 continuous linear functional is monotone iff `‖φ‖ = φ e`
 (`TauCeti.IsOrderUnitNorm.monotone_iff_opNorm_eq_apply_unit`).
-
-## Main definitions
-
-* `TauCeti.IsOrderUnitNorm.toPositiveContinuousLinearMap`: upgrade `E →ₚ[ℝ] F` to `E →P[ℝ] F`.
 
 ## Main results
 
@@ -148,22 +142,6 @@ end LinearMapClass
 namespace TauCeti.IsOrderUnitNorm
 
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [PartialOrder E] {e : E}
-
-/-- Upgrade a positive linear map `E →ₚ[ℝ] F` between order-unit spaces to a positive continuous
-linear map `E →P[ℝ] F`. -/
-def toPositiveContinuousLinearMap {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F]
-    [PartialOrder F] [IsOrderedAddMonoid F] {f : F} (he : IsOrderUnitNorm e)
-    (hf : IsOrderUnitNorm f) (T : E →ₚ[ℝ] F) : E →P[ℝ] F :=
-  PositiveContinuousLinearMap.mk T
-    (hf.continuous_of_monotone he.le_norm_smul T (OrderHomClass.mono T))
-
-/-- Evaluating `toPositiveContinuousLinearMap` agrees with the underlying positive linear map. -/
-@[simp]
-theorem toPositiveContinuousLinearMap_apply {F : Type*} [SeminormedAddCommGroup F]
-    [NormedSpace ℝ F] [PartialOrder F] [IsOrderedAddMonoid F] {f : F} (he : IsOrderUnitNorm e)
-    (hf : IsOrderUnitNorm f) (T : E →ₚ[ℝ] F) (a : E) :
-    he.toPositiveContinuousLinearMap hf T a = T a :=
-  (rfl)
 
 /-- A continuous real-linear functional on an order-unit space is monotone iff `‖φ‖ = φ e`. -/
 theorem monotone_iff_opNorm_eq_apply_unit [IsOrderedAddMonoid E] (he : IsOrderUnitNorm e)

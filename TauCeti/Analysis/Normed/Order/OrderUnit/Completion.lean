@@ -109,7 +109,7 @@ theorem eq_zero_of_mem_completionPosCone_of_neg_mem
     (hneg : -x ∈ he.completionPosCone) : x = 0 := by
   have h := he.norm_sub_le_norm_add_of_mem_completionPosCone hx hneg
   have hsub : x - -x = (2 : ℝ) • x := by rw [two_smul]; abel
-  simp [hsub, norm_smul] at h
+  have h' : 2 * ‖x‖ ≤ 0 := by simpa [hsub, norm_smul] using h
   exact norm_eq_zero.mp (le_antisymm (by linarith) (norm_nonneg x))
 
 private theorem salient_completionPosCone :
@@ -196,7 +196,8 @@ theorem isOrderUnitNorm_completion :
     have hadd : (x + r • (e : UniformSpace.Completion E)) +
         (r • (e : UniformSpace.Completion E) - x) =
         (2 * r) • (e : UniformSpace.Completion E) := by rw [mul_smul, two_smul]; abel
-    simp [hsub, hadd, norm_smul, abs_of_nonneg hr, he.norm_eq_one] at hbound
+    have hbound' : 2 * ‖x‖ ≤ 2 * r := by
+      simpa [hsub, hadd, norm_smul, abs_of_nonneg hr, he.norm_eq_one] using hbound
     linarith
 
 end Completion

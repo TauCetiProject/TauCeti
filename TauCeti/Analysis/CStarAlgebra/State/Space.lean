@@ -235,6 +235,20 @@ theorem convex_stateSpace : Convex ℝ (stateSpace A) := by
 variable {B F : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
   [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B]
 
+/-- Pulling back a functional along a star homomorphism evaluates as `φ ∘ f`. -/
+theorem pullbackFunctional_ofClass_apply (f : F) (φ : WeakDual ℂ B) (a : A) :
+    (PositiveContinuousLinearMap.ofClass f : A →L[ℂ] B).pullbackFunctional φ a = φ (f a) := by
+  simp
+
+/-- Restricting the weak-* dual functional induced by a positive functional `σ` of `B` along a
+star homomorphism `f` gives the weak-* dual functional induced by `σ ∘ f`. -/
+theorem pullbackFunctional_ofClass_toWeakDual (f : F) (σ : B →P[ℂ] ℂ) :
+    (PositiveContinuousLinearMap.ofClass f : A →L[ℂ] B).pullbackFunctional
+        (StrongDual.toWeakDual (σ : B →L[ℂ] ℂ)) =
+      StrongDual.toWeakDual ((σ.comp (.ofClass f) : A →P[ℂ] ℂ) : A →L[ℂ] ℂ) := by
+  rw [ContinuousLinearMap.pullbackFunctional_toWeakDual,
+    ← PositiveContinuousLinearMap.toContinuousLinearMap_comp]
+
 /-- **Pullback of states along a surjective star homomorphism.** Composing a state of `B` with a
 surjective star homomorphism `A → B` gives a state of `A`. Without surjectivity the norm of the
 composite can drop, for instance to `0`. -/
@@ -248,8 +262,7 @@ theorem mapsTo_pullbackFunctional_stateSpace_of_surjective (f : F) (hf : Functio
     rw [PositiveContinuousLinearMap.toContinuousLinearMap_mk₀, toWeakDual_toStrongDual]
   have hcomp : ((ω.comp (.ofClass f) : A →P[ℂ] ℂ) : A →L[ℂ] ℂ) =
       toStrongDual ((PositiveContinuousLinearMap.ofClass f : A →L[ℂ] B).pullbackFunctional φ) := by
-    rw [← hφω, ContinuousLinearMap.pullbackFunctional_toWeakDual,
-      StrongDual.toStrongDual_toWeakDual, PositiveContinuousLinearMap.toContinuousLinearMap_comp]
+    rw [← hφω, pullbackFunctional_ofClass_toWeakDual, StrongDual.toStrongDual_toWeakDual]
   refine mem_stateSpace_iff.2 ⟨fun a ha => ?_, ?_⟩
   · simpa using map_nonneg_of_mem_stateSpace hφ (map_nonneg f ha)
   · rw [← hcomp, PositiveContinuousLinearMap.opNorm_comp_ofClass_of_surjective ω f hf]
@@ -275,8 +288,7 @@ theorem mem_image_pullbackFunctional_stateSpace_iff (f : F) (hf : Function.Surje
       PositiveContinuousLinearMap.opNorm_liftOfSurjective,
       PositiveContinuousLinearMap.toContinuousLinearMap_mk₀]
     exact norm_toStrongDual_of_mem_stateSpace hψ
-  · rw [ContinuousLinearMap.pullbackFunctional_toWeakDual,
-      ← PositiveContinuousLinearMap.toContinuousLinearMap_comp,
+  · rw [pullbackFunctional_ofClass_toWeakDual,
       PositiveContinuousLinearMap.liftOfSurjective_comp_ofClass,
       PositiveContinuousLinearMap.toContinuousLinearMap_mk₀, toWeakDual_toStrongDual]
 

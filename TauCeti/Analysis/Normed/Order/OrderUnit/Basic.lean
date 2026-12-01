@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Gauge
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.Normed.Order.Lattice
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Ordered
 
@@ -61,6 +62,8 @@ of an order-unit space in `TauCeti.Analysis.Normed.Order.OrderUnit.Completion`.
 * `TauCeti.IsOrderUnitNorm e`: a given norm is the order-unit norm of `e`.
 * `TauCeti.IsOrderUnitNorm.linearIsometryEquivOfMapLEIff`: unital linear order isomorphisms
   as linear isometry equivalences.
+* `TauCeti.IsOrderUnitNorm.toPositiveContinuousLinearMap`: upgrade a positive linear map
+  `E →ₚ[ℝ] F` between order-unit spaces to `E →P[ℝ] F`.
 
 ## Main results
 
@@ -577,6 +580,20 @@ theorem continuous_of_monotone [Preorder E] (hf : IsOrderUnitNorm f)
   (hf.lipschitzWith_of_monotone hu T hT).continuous
 
 end Module
+
+/-- Upgrade a positive linear map `E →ₚ[ℝ] F` between order-unit spaces to a positive continuous
+linear map `E →P[ℝ] F`. -/
+def toPositiveContinuousLinearMap [Module ℝ E] [PartialOrder E] (he : IsOrderUnitNorm e)
+    (hf : IsOrderUnitNorm f) (T : E →ₚ[ℝ] F) : E →P[ℝ] F :=
+  PositiveContinuousLinearMap.mk T
+    (hf.continuous_of_monotone he.le_norm_smul T (OrderHomClass.mono T))
+
+/-- Evaluating `toPositiveContinuousLinearMap` agrees with the underlying positive linear map. -/
+@[simp]
+theorem toPositiveContinuousLinearMap_apply [Module ℝ E] [PartialOrder E] (he : IsOrderUnitNorm e)
+    (hf : IsOrderUnitNorm f) (T : E →ₚ[ℝ] F) (a : E) :
+    he.toPositiveContinuousLinearMap hf T a = T a :=
+  (rfl)
 
 section NormedSpace
 

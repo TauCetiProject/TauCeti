@@ -834,11 +834,8 @@ private theorem pullbackFunctional_mem_image {PA : (A →P[ℂ] ℂ) → Prop}
       (fun τ : A →P[ℂ] ℂ => StrongDual.toWeakDual (τ : A →L[ℂ] ℂ)) ''
         {τ | τ.IsTracialState ∧ PA τ} := by
   obtain ⟨σ, ⟨hσ, hσ'⟩, rfl⟩ := hφ
-  rw [ContinuousLinearMap.pullbackFunctional_toWeakDual,
-    ← PositiveContinuousLinearMap.toContinuousLinearMap_comp,
-    toWeakDual_mem_stateSpace_iff] at hf
-  rw [ContinuousLinearMap.pullbackFunctional_toWeakDual,
-    ← PositiveContinuousLinearMap.toContinuousLinearMap_comp]
+  rw [pullbackFunctional_ofClass_toWeakDual, toWeakDual_mem_stateSpace_iff] at hf
+  rw [pullbackFunctional_ofClass_toWeakDual]
   exact ⟨_, ⟨hσ.comp_of_norm_eq_one f hf, hP σ hσ'⟩, rfl⟩
 
 /-- **Pullback of amenable traces.** If `φ ∈ AT(B)` and its restriction along a star

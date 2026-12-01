@@ -60,9 +60,7 @@ theorem pullbackFunctional_ev₀_apply_algebraMap {χ : WeakDual ℂ (CStarMatri
           CStarMatrix (Fin 2) (Fin 2) ℂ).pullbackFunctional χ
         (algebraMap _ (CStarMatrix (Fin 2) (Fin 2) C(unitInterval, ℂ)) f) =
       f 0 := by
-  rw [ContinuousLinearMap.pullbackFunctional_apply,
-    PositiveContinuousLinearMap.coe_toContinuousLinearMap, PositiveContinuousLinearMap.coe_ofClass,
-    ev₀_algebraMap, map_algebraMap_of_mem_stateSpace hχ]
+  rw [pullbackFunctional_ofClass_apply, ev₀_algebraMap, map_algebraMap_of_mem_stateSpace hχ]
 
 /-- **Pure extensions of `δ₀`.** For a unit vector `ξ`, the state `f ↦ ⟪ξ, f(0) ξ⟫` of
 `M₂(C[0,1])` is pure; it extends `δ₀` by `pullbackFunctional_ev₀_apply_algebraMap`. -/

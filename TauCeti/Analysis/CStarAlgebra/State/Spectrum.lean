@@ -179,8 +179,7 @@ private theorem exists_positiveContinuousLinearMap_of_ne_zero {x : A} (hx : 0 �
     (ω₀.toWeakDual_mem_stateSpace_iff.2 hω₀_norm) hx0
     (by simpa [ω] using congrArg norm h1)
   exact ⟨ω, ω.toWeakDual_mem_stateSpace_iff.1
-    (by simpa only [ContinuousLinearMap.pullbackFunctional_toWeakDual,
-      ← PositiveContinuousLinearMap.toContinuousLinearMap_comp, ω] using hω_mem), h1, h2⟩
+    (by simpa only [TauCeti.pullbackFunctional_ofClass_toWeakDual, ω] using hω_mem), h1, h2⟩
 
 /-- On a nontrivial C⋆-algebra, every nonnegative element `a` admits a positive continuous linear
 functional `ω` of norm `1` satisfying `ω a = ‖a‖` and `ω (a * a) = ‖a‖ ^ 2`. -/

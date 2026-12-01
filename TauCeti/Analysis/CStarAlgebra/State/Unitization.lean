@@ -331,9 +331,7 @@ theorem surjOn_pullbackFunctional_inr_stateSpace :
   · rw [PositiveContinuousLinearMap.toWeakDual_mem_stateSpace_iff,
       PositiveContinuousLinearMap.norm_unitization]
     exact norm_toStrongDual_of_mem_stateSpace hφ
-  · simp only [ContinuousLinearMap.pullbackFunctional_apply,
-      PositiveContinuousLinearMap.coe_toContinuousLinearMap,
-      PositiveContinuousLinearMap.coe_ofClass, Unitization.inrNonUnitalStarAlgHom_apply,
+  · simp only [pullbackFunctional_ofClass_apply, Unitization.inrNonUnitalStarAlgHom_apply,
       StrongDual.toWeakDual_apply]
     exact (τ.unitization_apply_inr a).trans
       (PositiveContinuousLinearMap.mk₀_apply (R := ℂ) _ _ a)

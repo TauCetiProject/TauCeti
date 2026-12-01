@@ -431,7 +431,7 @@ private theorem exists_apply_map_eq_of_norm_eq_one (f : F) (hf : Function.Inject
   refine ⟨ofClass ω, hω1, fun b ↦ ?_⟩
   have h1 := DFunLike.congr_fun hφτ b
   have h2 := DFunLike.congr_fun hωφ (f b)
-  simp only [ContinuousLinearMap.pullbackFunctional_apply,
+  simp only [TauCeti.pullbackFunctional_ofClass_apply,
     PositiveContinuousLinearMap.coe_toContinuousLinearMap,
     PositiveContinuousLinearMap.coe_ofClass, StrongDual.toWeakDual_apply] at h1 h2
   rw [← h2] at h1
