@@ -48,7 +48,7 @@ the degrees `n - •`, naturally in the pair, through the sign `(-1)^(d (q - d))
 shift `B_B[-d]`. The sign is `+1` in degree `q = d`, and there the comparison is the identity of the
 top local homology `H_(m_B)(E_B, E_B ∖ 0; o_(E_B)^∨)` through the identifications of `H^d(T_B)` and
 `H^0(B_B)` with it
-(`TauCeti.ImplicitAtlas.homologyMap_invariantChainsFunctorReindexIso_hom_app_obstructionPair`).
+(`homologyMap_invariantChainsFunctorReindexIso_hom_app_obstructionPair_comp_shiftIso_hom_app`).
 
 All of this holds for the empty set `B = ∅` too, where `E_B = 0`. The canonical identification
 `H^0(B_B) ≅ k` with its generator `[E_B]`, through the ordered pairing of `o_(E_B)` with its dual,
@@ -226,8 +226,9 @@ identity of the top local homology `H_(m_B)(E_B, E_B ∖ 0; o_(E_B)^∨)`, throu
 of both cohomologies with it. For `n = m_B`, the obstruction complex `B_B`
 (`obstructionComplex_def`), the sign is `+1`: the comparison `T_B ≅ B_B[-d]` induces the identity
 of the top local homology from `H^d(T_B)` to `H^0(B_B)`. -/
-theorem homologyMap_invariantChainsFunctorReindexIso_hom_app_obstructionPair (B : Finset A)
-    {n n' : ℤ} (d : ℤ) (h : n + d = n') {q q' : ℤ} (hq : n' - finrank ℝ ((α : B) → E α) = q)
+theorem homologyMap_invariantChainsFunctorReindexIso_hom_app_obstructionPair_comp_shiftIso_hom_app
+    (B : Finset A) {n n' : ℤ} (d : ℤ) (h : n + d = n') {q q' : ℤ}
+    (hq : n' - finrank ℝ ((α : B) → E α) = q)
     (hq' : n - finrank ℝ ((α : B) → E α) = q') (hqq' : -d + q = q') :
     HomologicalComplex.homologyMap
         ((invariantChainsFunctorReindexIso ρ k B d h).hom.app (obstructionPair ρ B)) q ≫
@@ -235,7 +236,7 @@ theorem homologyMap_invariantChainsFunctorReindexIso_hom_app_obstructionPair (B 
         _ =
       (d * q').negOnePow • ((invariantChainsFunctorObstructionPairHomologyIso ρ hΓ B n' hq).hom ≫
         (invariantChainsFunctorObstructionPairHomologyIso ρ hΓ B n hq').inv) := by
-  rw [homologyMap_invariantChainsFunctorReindexIso_hom_app ρ k B d h _
+  rw [homologyMap_invariantChainsFunctorReindexIso_hom_app_comp_shiftIso_hom_app ρ k B d h _
     (i := finrank ℝ ((α : B) → E α)) hq hq' hqq']
   congr 1
   -- Both identifications with the top local homology pass through the same identification of

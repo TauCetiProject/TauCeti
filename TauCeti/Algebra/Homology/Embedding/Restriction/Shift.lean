@@ -28,7 +28,8 @@ extending it along `ComplexShape.embeddingUpIntLE n`, so that `K_i` sits in coch
 without signs, and `CochainComplex.extendFunctorEmbeddingUpIntLEIsoShift` compares the first with
 the native shift `⟦k⟧` of the second through the sign `(-1)^(q * k)` in degree `q`. In cohomology
 the comparison with the shift is the sign `(-1)^(q * k)` times the identifications of both sides
-with the homology of `K` (`CochainComplex.homologyMap_extendFunctorEmbeddingUpIntLEIsoShift`).
+with the homology of `K`
+(`homologyMap_extendFunctorEmbeddingUpIntLEIsoShift_hom_app_comp_shiftIso_hom_app`).
 -/
 
 public section
@@ -145,8 +146,8 @@ of the reading of `K` in the degrees `n' - •` with the shifted reading in the 
 induces on cohomology, followed by the identification of the cohomology of a shift
 (`(homologyFunctor C (up ℤ) 0).shiftIso`), `(-1)^(q * k)` times the composite of the
 identifications of both cohomologies with the homology of `K` in degree `i`. -/
-theorem homologyMap_extendFunctorEmbeddingUpIntLEIsoShift (h : n' + k = n)
-    (K : ChainComplex C ℕ) {i : ℕ} {q q' : ℤ} (hq : (embeddingUpIntLE n').f i = q)
+theorem homologyMap_extendFunctorEmbeddingUpIntLEIsoShift_hom_app_comp_shiftIso_hom_app
+    (h : n' + k = n) (K : ChainComplex C ℕ) {i : ℕ} {q q' : ℤ} (hq : (embeddingUpIntLE n').f i = q)
     (hq' : (embeddingUpIntLE n).f i = q') (hqq' : k + q = q') :
     homologyMap ((extendFunctorEmbeddingUpIntLEIsoShift C k h).hom.app K) q ≫
         ((homologyFunctor C (up ℤ) 0).shiftIso k q q' hqq').hom.app _ =

@@ -65,7 +65,7 @@ This file constructs them, for coefficients in a commutative ring `k`.
   cohomology, in degree `q = n' - i`, it is `(-1)^(d q')`, `q' = n - i`, times the identity of the
   homology of the invariant chains in dimension `i`, through the identifications of both
   cohomologies with it
-  (`TauCeti.ImplicitAtlas.homologyMap_invariantChainsFunctorReindexIso_hom_app`).
+  (`homologyMap_invariantChainsFunctorReindexIso_hom_app_comp_shiftIso_hom_app`).
 * **The interval arrows.** For `I ⊆ I' ⊆ J' ⊆ J ⊆ B`, the comparison map
   `D_(I,J,B) ⟶ D_(I',J',B)` (`TauCeti.ImplicitAtlas.deformationMap`) is an equivariant map of
   pairs, so it induces a map of K-presheaves (`TauCeti.ImplicitAtlas.partialVirtualComplexMap`).
@@ -397,9 +397,9 @@ reindexing of the invariant chains of a pair `P`, followed by the identification
 of the shift (`(homologyFunctor _ (up ℤ) 0).shiftIso`), is `(-1)^(d q')`, `q' = n - i`, times the
 composite of the identifications of both cohomologies with the homology of the invariant chains in
 dimension `i`. -/
-theorem homologyMap_invariantChainsFunctorReindexIso_hom_app (B : Finset A) {n n' : ℤ} (d : ℤ)
-    (h : n + d = n') (P : SingleObj ((α : B) → Γ α) ⥤ TopPair.{u}) {i : ℕ} {q q' : ℤ}
-    (hq : (ComplexShape.embeddingUpIntLE n').f i = q)
+theorem homologyMap_invariantChainsFunctorReindexIso_hom_app_comp_shiftIso_hom_app
+    (B : Finset A) {n n' : ℤ} (d : ℤ) (h : n + d = n') (P : SingleObj ((α : B) → Γ α) ⥤ TopPair.{u})
+    {i : ℕ} {q q' : ℤ} (hq : (ComplexShape.embeddingUpIntLE n').f i = q)
     (hq' : (ComplexShape.embeddingUpIntLE n).f i = q') (hqq' : -d + q = q') :
     HomologicalComplex.homologyMap ((invariantChainsFunctorReindexIso ρ k B d h).hom.app P) q ≫
       ((HomologicalComplex.homologyFunctor _ (ComplexShape.up ℤ) 0).shiftIso (-d) q q' hqq').hom.app
@@ -417,7 +417,8 @@ theorem homologyMap_invariantChainsFunctorReindexIso_hom_app (B : Finset A) {n n
   -- The values of `invariantChainsFunctor` are by definition the extensions of the invariant
   -- chains (`invariantChainsFunctor_obj`).
   exact congrArg _
-    (CochainComplex.homologyMap_extendFunctorEmbeddingUpIntLEIsoShift _ _ _ _ hq hq' hqq')
+    (CochainComplex.homologyMap_extendFunctorEmbeddingUpIntLEIsoShift_hom_app_comp_shiftIso_hom_app
+      _ _ _ _ hq hq' hqq')
 
 end Reindex
 
