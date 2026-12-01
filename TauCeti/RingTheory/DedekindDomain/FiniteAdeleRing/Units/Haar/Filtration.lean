@@ -76,6 +76,7 @@ theorem unitFiltrationBox_def (n : ℕ) :
 variable {v} in
 /-- A finite idele lies in `unitFiltrationBox K v n` exactly when its component at `v` lies in
 `U(K_v,n)` and its component at every other place `w` lies in `𝒪_wˣ`. -/
+@[simp]
 theorem mem_unitFiltrationBox_iff {n : ℕ} {x : 𝔸ᶠ[R, K]ˣ} :
     x ∈ unitFiltrationBox K v n ↔
       unitsContinuousMulEquiv R K x v ∈ unitFiltration (v.adicCompletion K) n ∧
@@ -84,10 +85,11 @@ theorem mem_unitFiltrationBox_iff {n : ℕ} {x : 𝔸ᶠ[R, K]ˣ} :
   rw [unitFiltrationBox_def, Set.mem_preimage, mem_box,
     Function.forall_update_iff (p := fun w (C : Set (w.adicCompletion K)ˣ) ↦
       unitsContinuousMulEquiv R K x w ∈ C)]
-  rfl
+  simp only [SetLike.mem_coe]
 
 /-- In depth zero, `unitFiltrationBox K v 0` is the group `Ôˣ` of everywhere-integral finite
 ideles. -/
+@[simp]
 theorem unitFiltrationBox_zero : unitFiltrationBox K v 0 = integralUnits R K := by
   rw [unitFiltrationBox_def, ← units_adicCompletionIntegers_eq_unitFiltration_zero,
     Function.update_eq_self, preimage_unitsContinuousMulEquiv_box]
