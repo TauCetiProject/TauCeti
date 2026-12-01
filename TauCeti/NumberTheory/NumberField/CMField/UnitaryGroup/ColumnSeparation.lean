@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
+import Mathlib.NumberTheory.NumberField.House
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ModEq
 
 /-!
@@ -47,21 +50,19 @@ private theorem finite_col_translate (V : FramedHermitianSpace E s)
   let X := (MulOpposite.op (l (x, 1)) • Z).frame.2
   let D := fromBlocksGL (V.frame.2 * k.val.2, (1 : GL Unit 𝔸ᶠ[E]))
   let A := GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) γ.val
+  have hframe : Z.frame.2 * (l (k, 1)).val.2 = D := by
+    simp [Z, l, D, ← map_mul]
+  -- The rational embedding conjugates by the original frame. The left translate combines
+  -- with its inverse to give `X⁻¹`; the right translate combines with the frame to give `D`.
   have hgl : g.val = X⁻¹ * A * D := by
-    simp only [g, X, A, D, l, Z, Subgroup.coe_mul, Subgroup.coe_inv,
-      adelicUnitaryGroup.coe_finitePart, coe_rationalEmbedding, frame_smul, Prod.snd_mul,
-      Prod.snd_inv, MulOpposite.unop_op, adelicUnitaryGroup.coe_sumHom, frame_sum, frame_standard,
-      Prod.snd_one, OneMemClass.coe_one, ← map_mul, Prod.mk_mul_mk, mul_one, mul_assoc]
-    rw [← mul_assoc, ← _root_.mul_inv_rev, ← map_mul, Prod.mk_mul_mk, mul_one]
+    simp [g, X, A, ← hframe, _root_.mul_inv_rev, mul_assoc]
   have hD : D.val.col (Sum.inr ()) = Pi.single (Sum.inr ()) 1 := by
     ext i
     cases i <;> simp [D, Matrix.col, coe_fromBlocksGL]
   have hA : A.val.col (Sum.inr ()) = algebraMap E 𝔸ᶠ[E] ∘ γ.val.val.col (Sum.inr ()) := by
     funext i
-    simpa only [A, Matrix.col, transpose_apply, Function.comp_apply] using
-      GeneralLinearGroup.map_apply (algebraMap E 𝔸ᶠ[E]) i (Sum.inr ()) γ.val
-  rw [hgl, Units.val_mul, Units.val_mul, col_mul_eq_mulVec_col, hD, ← mulVec_mulVec,
-    mulVec_single_one, hA]
+    simp [A, Matrix.col_apply]
+  simp [hgl, col_mul_eq_mulVec_col, hD, hA, X]
 
 /-- The last column of a contributing rational point is congruent to the last basis vector
 in the moved finite frame. -/
@@ -89,11 +90,60 @@ private theorem modEq_finite_col_translate (V : FramedHermitianSpace E s)
     simpa only [Matrix.one_apply, hi, ite_true, ite_false, Subalgebra.coe_one, Subalgebra.coe_zero]
       using h
 
+/-- A scaled nonzero lattice vector in the sum with the standard line has length at least
+`R` times the first minimum of the smaller space when `R` bounds the scalar at every place. -/
+private theorem mul_firstMinimum_le_vectorLength_sum_standard (V : FramedHermitianSpace E s)
+    {v : ι ⊕ Unit → E} (hv : v ∈ (V.sum (standard E Unit)).lattice) (hv₀ : v ≠ 0)
+    (a : E) {R : ℝ} (hR : ∀ w : InfinitePlace E, R ≤ w a) :
+    R * V.firstMinimum ≤ (V.sum (standard E Unit)).vectorLength (a • v) := by
+  let Z := V.sum (standard E Unit)
+  by_cases h : 0 ≤ R
+  · obtain ⟨hl, hr⟩ := (V.mem_lattice_sum_iff _).1 hv
+    have hmin : V.firstMinimum ≤ Z.vectorLength v := by
+      by_cases hL : v ∘ Sum.inl = 0
+      · have hvR : v (Sum.inr ()) ≠ 0 := by
+          intro hR₀
+          apply hv₀
+          exact funext fun i ↦ Sum.casesOn i (congrFun hL) fun () ↦ hR₀
+        obtain ⟨z, hz⟩ := mem_lattice_standard_iff.mp hr ()
+        have hz' : (z : E) = v (Sum.inr ()) := hz
+        have hz₀ : z ≠ 0 := fun hzero ↦ hvR (by simpa [hzero] using hz'.symm)
+        obtain ⟨σ, hσ⟩ := NumberField.exists_conjugate_one_le_norm hz₀
+        let w := InfinitePlace.mk σ
+        have hw : 1 ≤ w (v (Sum.inr ())) := hz' ▸ hσ
+        refine V.firstMinimum_le_one.trans (hw.trans ?_)
+        rw [← InfiniteAdeleRing.norm_algebraMap_apply]
+        simpa [Z, ← map_inv, fromBlocks_mulVec] using
+          Z.norm_inv_frame_mulVec_apply_le_vectorLength v (Sum.inr ()) w
+      · refine (V.firstMinimum_le_vectorLength hl hL).trans ?_
+        rw [← sq_le_sq₀ (V.vectorLength_nonneg _) (Z.vectorLength_nonneg _)]
+        -- The left block contributes the same coordinates to the sum of squares.
+        simp [Z, vectorLength_def, EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type,
+          Fintype.sum_sum_type, ← map_inv, fromBlocks_mulVec, Function.comp_assoc,
+          Finset.sum_nonneg]
+    refine (mul_le_mul_of_nonneg_left hmin h).trans ?_
+    rw [vectorLength_def, vectorLength_def, ← norm_smul_of_nonneg h]
+    apply PiLp.norm_mono
+    rintro ⟨i, w⟩
+    have hmap : algebraMap E (InfiniteAdeleRing E) ∘ (a • v) =
+        algebraMap E (InfiniteAdeleRing E) a • (algebraMap E (InfiniteAdeleRing E) ∘ v) := by
+      funext j
+      exact map_mul _ _ _
+    -- Measure both coordinates in the completion, where the diagonal adele has norm `w a`.
+    have hnorm (c : w.Completion) : ‖InfinitePlace.Completion.extensionEmbedding w c‖ = ‖c‖ :=
+      (InfinitePlace.Completion.isometry_extensionEmbedding w).norm_map_of_map_zero (map_zero _) c
+    simp only [PiLp.smul_apply, norm_smul, Real.norm_of_nonneg h, archCoords_apply, hnorm]
+    rw [hmap, Matrix.mulVec_smul, Pi.smul_apply, smul_eq_mul, InfiniteAdeleRing.mul_apply,
+      norm_mul, InfiniteAdeleRing.norm_algebraMap_apply]
+    exact mul_le_mul_of_nonneg_right (hR w) (norm_nonneg _)
+  · exact (mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge h) V.firstMinimum_pos.le).trans
+      (Z.vectorLength_nonneg _)
+
 /-- At a principal level, different rational last columns in the orthogonal sum with the
 standard line are separated in the frame translated by `x ⊕ 1`. The separation is at least
 `R` times the smaller space's truncated first minimum, where `R` bounds the infinite-place
 absolute values of the level generator from below. -/
-theorem le_norm_archCoords_sub_of_principalLevel (V : FramedHermitianSpace E s)
+theorem le_norm_archCoords_sub_of_mem_principalUnitaryLevel (V : FramedHermitianSpace E s)
     (x k k' : adelicUnitaryGroup E s) (a : 𝓞 E) {R : ℝ}
     (hR : ∀ w : InfinitePlace E, R ≤ w (a : E))
     (γ γ' : unitaryGroupOf (V.sum (standard E Unit)).gram) :
@@ -125,24 +175,23 @@ theorem le_norm_archCoords_sub_of_principalLevel (V : FramedHermitianSpace E s)
       intro i
       have hmod := modEq_finite_col_translate V x k a γ hγ i
       have hmod' := modEq_finite_col_translate V x k' a γ' hγ' i
-      have hd := (FiniteAdeleRing.modEq_iff_inv_mul_mem ha).mp (hmod.trans hmod'.symm)
+      let T : Matrix (ι ⊕ Unit) (ι ⊕ Unit) 𝔸ᶠ[E] := ↑Zx.frame.2⁻¹
+      -- Express the column congruence in the same moved frame as the lattice condition.
+      have hd : algebraMap E 𝔸ᶠ[E] (a : E)⁻¹ *
+          ((T *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ y)) i - (T *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ y')) i) ∈
+          FiniteAdeleRing.integralAdeles (𝓞 E) E :=
+        (FiniteAdeleRing.modEq_iff_inv_mul_mem ha).mp (hmod.trans hmod'.symm)
       have hmap : algebraMap E 𝔸ᶠ[E] ∘ v = algebraMap E 𝔸ᶠ[E] (a : E)⁻¹ •
           ((algebraMap E 𝔸ᶠ[E] ∘ y) - (algebraMap E 𝔸ᶠ[E] ∘ y')) := by
         funext q
         simp [v]
-      simpa only [hmap, Matrix.mulVec_smul, Matrix.mulVec_sub, Pi.smul_apply, Pi.sub_apply,
-        smul_eq_mul, Zx, Z, l, y, y'] using hd
-    have hmin : (MulOpposite.op x • V).firstMinimum ≤ Zx.firstMinimum := by
-      dsimp only [Zx, Z, l]
-      rw [V.sum_smul, MulOpposite.op_one, one_smul]
-      simpa only [firstMinimum_standard, min_eq_left (firstMinimum_le_one _)] using
-        (MulOpposite.op x • V).min_firstMinimum_le_firstMinimum_sum (standard E Unit)
-    rw [← archCoords_sub, ← vectorLength_def]
-    calc R * (MulOpposite.op x • V).firstMinimum ≤ R * Zx.vectorLength v := by
-          gcongr
-          exact hmin.trans (Zx.firstMinimum_le_vectorLength hvL hv₀)
-      _ ≤ Zx.vectorLength (a.val • v) := Zx.mul_vectorLength_le_vectorLength_smul _ _ hR
-      _ = Zx.vectorLength (y - y') := congrArg Zx.vectorLength hv
+      rw [hmap, Matrix.mulVec_smul, Matrix.mulVec_sub, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
+      exact hd
+    have hframe : (MulOpposite.op (l (x, 1)) • Z) =
+        (MulOpposite.op x • V).sum (standard E Unit) := by
+      simp [Z, l, V.sum_smul]
+    rw [← archCoords_sub, ← vectorLength_def, ← hv, hframe]
+    exact mul_firstMinimum_le_vectorLength_sum_standard _ (hframe ▸ hvL) hv₀ _ hR
   · exact (mul_nonpos_of_nonpos_of_nonneg (le_of_not_gt h) (firstMinimum_pos _).le).trans
       (norm_nonneg _)
 
