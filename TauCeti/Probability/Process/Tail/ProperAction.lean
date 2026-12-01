@@ -23,10 +23,12 @@ event (`TauCeti.Probability.tailEvents`).
 The general statement, `TauCeti.Probability.exists_measurableSet_tailEvents_ae_eq`, only asks that
 for all finite `F, Λ ⊆ ι` some `g ∈ Γ` moves `F` off `Λ`; for an infinite group acting properly this
 holds because all but finitely many `g` do
-(`TauCeti.Probability.exists_forall_smul_notMem_of_proper`, used in
+(`TauCeti.Probability.eventually_cofinite_forall_smul_notMem_of_proper`,
+`TauCeti.Probability.exists_forall_smul_notMem_of_proper`, used in
 `TauCeti.Probability.exists_measurableSet_tailEvents_ae_eq_of_proper`). Free actions, for instance
-a group acting on itself by left multiplication, are proper
-(`TauCeti.Probability.finite_setOf_exists_smul_mem_of_injective`).
+a group acting on itself by left multiplication or an additive group acting on itself by
+translation, are proper (`TauCeti.Probability.finite_setOf_exists_smul_mem_of_injective`,
+`TauCeti.Probability.finite_setOf_exists_multiplicative_smul_mem`).
 
 This is the ingredient of the face property of invariant Gibbs measures: Georgii, *Gibbs measures
 and phase transitions* (2nd ed., 2011), Theorem 14.15, and Sheffield, *Random surfaces*
@@ -119,14 +121,21 @@ theorem exists_measurableSet_tailEvents_ae_eq [Countable ι]
     simp only [mem_symmDiff, not_or, not_and, not_not] at hn
     tauto
 
+/-- **A proper action moves every finite set off every finite set, cofinitely.** If only finitely
+many `g` move a point of `F` into `F'` for all finite `F, F' ⊆ ι`, then for all finite
+`F, Λ ⊆ ι`, all but finitely many `g` move every point of `F` outside `Λ`. -/
+theorem eventually_cofinite_forall_smul_notMem_of_proper
+    (hproper : ∀ F F' : Finset ι, {g : Γ | ∃ i ∈ F, g • i ∈ F'}.Finite) (F Λ : Finset ι) :
+    ∀ᶠ g : Γ in cofinite, ∀ i ∈ F, g • i ∉ Λ :=
+  eventually_cofinite.2 (by simpa using hproper F Λ)
+
 /-- **An infinite group acting properly moves every finite set off every finite set.** If only
 finitely many `g` move a point of `F` into `F'` for all finite `F, F' ⊆ ι`, then, `Γ` being
 infinite, for all finite `F, Λ ⊆ ι` some `g` moves every point of `F` outside `Λ`. -/
 theorem exists_forall_smul_notMem_of_proper [Infinite Γ]
     (hproper : ∀ F F' : Finset ι, {g : Γ | ∃ i ∈ F, g • i ∈ F'}.Finite) (F Λ : Finset ι) :
     ∃ g : Γ, ∀ i ∈ F, g • i ∉ Λ :=
-  let ⟨g, hg⟩ := (hproper F Λ).infinite_compl.nonempty
-  ⟨g, fun i hi hgi => hg ⟨i, hi, hgi⟩⟩
+  (eventually_cofinite_forall_smul_notMem_of_proper hproper F Λ).exists
 
 /-- **A free action is proper.** If every orbit map `g ↦ g • i` is injective, then for finite
 `F, F' ⊆ ι` only finitely many `g` move a point of `F` into `F'`: for each `i ∈ F` they form the
@@ -137,6 +146,14 @@ theorem finite_setOf_exists_smul_mem_of_injective
   refine (F.finite_toSet.biUnion fun i _ => F'.finite_toSet.preimage (hfree i).injOn).subset ?_
   rintro g ⟨i, hi, hg⟩
   exact mem_biUnion hi hg
+
+/-- **The translation action of an additive group on itself is proper.** For finite
+`F, F' ⊆ Λ`, only finitely many `g : Multiplicative Λ` move a point of `F` into `F'`, since
+`g • i = toAdd g + i` is injective in `g`. -/
+theorem finite_setOf_exists_multiplicative_smul_mem {Λ : Type*} [AddGroup Λ] (F F' : Finset Λ) :
+    {g : Multiplicative Λ | ∃ i ∈ F, g • i ∈ F'}.Finite :=
+  finite_setOf_exists_smul_mem_of_injective
+    (fun i => (add_left_injective i).comp Multiplicative.toAdd.injective) F F'
 
 /-- **An infinite group moves every finite subset of itself off every finite subset** by left
 multiplication. -/

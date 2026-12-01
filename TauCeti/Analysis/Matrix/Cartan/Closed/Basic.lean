@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Star.Unitary
+public import TauCeti.Algebra.Star.Unitary.Basic
 public import TauCeti.Analysis.Matrix.Cartan.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Units
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MaximalCompact
@@ -82,6 +82,10 @@ subgroup of `GL(2, ℝ)` stable under transpose, which contains no other point o
   `(unitarySubgroup (GL n 𝕜)).subgroupOf H` of `H`, is a maximal compact subgroup of `H`; it has the
   same image in `GL n 𝕜` as `Subgroup.unitaryPart H`
   (`Subgroup.map_subtype_unitarySubgroup_subgroupOf`).
+* `Subgroup.subgroupOfCartanHomeomorphOfIsClosed`: the Cartan decomposition `K_H × 𝔭_H ≃ₜ H` with
+  its compact factor `K_H` the subgroup `(unitarySubgroup (GL n 𝕜)).subgroupOf H` of `H`, and
+  `Subgroup.restrictStarInv_mul_subgroupOfCartanHomeomorphOfIsClosed`: the Cartan involution
+  `h ↦ (hᴴ)⁻¹` of `H` sends `k * exp X` to `k * (exp X)⁻¹`.
 
 ## References
 
@@ -412,6 +416,15 @@ theorem mem_hermitianLieSubmodule_iff (hH : IsClosed (H : Set (GL n 𝕜))) {X :
   rw [mem_hermitianLieSubmodule, forall_exists_mem_coe_eq_exp_smul_iff_mem_linearLieSubalgebra hH,
     ← Matrix.isHermitian_iff_isSelfAdjoint]
 
+/-- For a closed subgroup `H` of `GL n 𝕜`, a matrix lies in the Hermitian part `𝔭_H` of the Lie
+algebra of `H` exactly when it is Hermitian and the unit exponentials of its real multiples lie in
+`H`. -/
+theorem mem_hermitianLieSubmodule_iff_forall_expUnit_mem (hH : IsClosed (H : Set (GL n 𝕜)))
+    {X : Matrix n n 𝕜} :
+    X ∈ H.hermitianLieSubmodule ↔ X.IsHermitian ∧ ∀ t : ℝ, TauCeti.expUnit (t • X) ∈ H := by
+  rw [mem_hermitianLieSubmodule, H.mem_linearLieSubalgebra_iff hH, mem_linearLieAlgebra_iff,
+    ← Matrix.isHermitian_iff_isSelfAdjoint]
+
 /-- The Hermitian part of the Lie algebra of the whole group `GL n 𝕜` is the space of all
 Hermitian matrices. -/
 @[simp]
@@ -590,5 +603,72 @@ theorem maximal_isCompact_unitarySubgroup_subgroupOf_of_isClosed
       ((unitarySubgroup (GL n 𝕜)).subgroupOf H) :=
   maximal_isCompact_unitarySubgroup_subgroupOf
     (fun _ hg ↦ toUnits_polarUnitary_mem_of_isClosed hH hstar hfin hg) hH
+
+/-! ### The Cartan decomposition with a subgroup of `H` as compact factor -/
+
+section SubgroupOf
+
+variable (hH : IsClosed (H : Set (GL n 𝕜))) (hstar : ∀ g ∈ H, star g ∈ H)
+  (hfin : Finite (ConnectedComponents H))
+
+variable (H) in
+/-- **The Cartan decomposition of a closed matrix group, with compact factor a subgroup of `H`.**
+For `H` closed, stable under the conjugate transpose and with finitely many connected components,
+`(k, X) ↦ k * exp X` is a homeomorphism from the product of the unitary elements
+`K_H = (unitarySubgroup (GL n 𝕜)).subgroupOf H` of `H` and the Hermitian part `𝔭_H` of the Lie
+algebra of `H` onto `H`. It is `Subgroup.cartanHomeomorphOfIsClosed` with `K_H` viewed in `H`. -/
+def subgroupOfCartanHomeomorphOfIsClosed :
+    (unitarySubgroup (GL n 𝕜)).subgroupOf H × H.hermitianLieSubmodule ≃ₜ H :=
+  (H.unitarySubgroupSubgroupOfContinuousMulEquiv.toHomeomorph.prodCongr (Homeomorph.refl _)).trans
+    (H.cartanHomeomorphOfIsClosed hH hstar hfin)
+
+/-- The Cartan decomposition of `H` sends `(k, X)` to `k * exp X`. -/
+@[simp]
+theorem val_subgroupOfCartanHomeomorphOfIsClosed_apply
+    (p : (unitarySubgroup (GL n 𝕜)).subgroupOf H × H.hermitianLieSubmodule) :
+    ((H.subgroupOfCartanHomeomorphOfIsClosed hH hstar hfin p : GL n 𝕜) : Matrix n n 𝕜) =
+      (((p.1 : H) : GL n 𝕜) : Matrix n n 𝕜) * NormedSpace.exp (p.2 : Matrix n n 𝕜) := by
+  simp [subgroupOfCartanHomeomorphOfIsClosed]
+
+/-- The unitary factor of the Cartan decomposition of `g ∈ H`, with compact factor a subgroup of
+`H`, is the polar unitary factor of `g`. -/
+@[simp]
+theorem val_subgroupOfCartanHomeomorphOfIsClosed_symm_apply_fst (g : H) :
+    ((((H.subgroupOfCartanHomeomorphOfIsClosed hH hstar hfin).symm g).1 : H) : GL n 𝕜) =
+      Unitary.toUnits (g : GL n 𝕜).polarUnitary := by
+  simp [subgroupOfCartanHomeomorphOfIsClosed, ContinuousMulEquiv.toHomeomorph_eq_coe]
+
+/-- The Hermitian factor of the Cartan decomposition of `g ∈ H`, with compact factor a subgroup of
+`H`, is the logarithm of `√(gᴴ g)`. -/
+@[simp]
+theorem coe_subgroupOfCartanHomeomorphOfIsClosed_symm_apply_snd (g : H) :
+    (((H.subgroupOfCartanHomeomorphOfIsClosed hH hstar hfin).symm g).2 : Matrix n n 𝕜) =
+      cfc Real.log (CFC.sqrt (star ((g : GL n 𝕜) : Matrix n n 𝕜) * (g : GL n 𝕜))) := by
+  simp [subgroupOfCartanHomeomorphOfIsClosed]
+
+/-- The Cartan decomposition of `H` is `k` times its value at `(1, X)`. -/
+theorem subgroupOfCartanHomeomorphOfIsClosed_apply_eq_mul
+    (p : (unitarySubgroup (GL n 𝕜)).subgroupOf H × H.hermitianLieSubmodule) :
+    H.subgroupOfCartanHomeomorphOfIsClosed hH hstar hfin p =
+      p.1 * H.subgroupOfCartanHomeomorphOfIsClosed hH hstar hfin (1, p.2) := by
+  refine Subtype.ext (Units.ext ?_)
+  simp
+
+/-- The Cartan involution `h ↦ (hᴴ)⁻¹` of `H` sends `k * exp X` to `k * (exp X)⁻¹`. -/
+theorem restrictStarInv_mul_subgroupOfCartanHomeomorphOfIsClosed
+    (k : (unitarySubgroup (GL n 𝕜)).subgroupOf H) (X : H.hermitianLieSubmodule) :
+    H.restrictStarInv hstar (k * H.subgroupOfCartanHomeomorphOfIsClosed hH hstar hfin (1, X)) =
+      k * (H.subgroupOfCartanHomeomorphOfIsClosed hH hstar hfin (1, X))⁻¹ := by
+  have hk : H.restrictStarInv hstar k = k := (restrictStarInv_eq_self_iff hstar _).2 k.property
+  have he : star ((H.subgroupOfCartanHomeomorphOfIsClosed hH hstar hfin (1, X) : H) : GL n 𝕜) =
+      (H.subgroupOfCartanHomeomorphOfIsClosed hH hstar hfin (1, X) : H) :=
+    Units.ext <| by
+      simpa [Matrix.star_eq_conjTranspose] using
+        (Matrix.IsHermitian.exp (mem_hermitianLieSubmodule.1 X.property).1).eq
+  rw [map_mul, hk]
+  congr 1
+  exact Subtype.ext (by rw [coe_restrictStarInv_apply, he, coe_inv])
+
+end SubgroupOf
 
 end Subgroup
