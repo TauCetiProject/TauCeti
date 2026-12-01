@@ -51,6 +51,8 @@ position `(n, k - n)` is `(a, b) = (1 - k - n, n - 1)`, so `E^∞_{n,k-n}` is th
 
 ## Main results
 
+* `TauCeti.TopCat.toTwistedSerreTopColumnEInfty_fac`: on the top piece of the filtration of the
+  abutment, the projection is the quotient map onto the cokernel identified with `E^∞_{n,k-n}`.
 * `TauCeti.TopCat.toTwistedSerreTopColumnEInfty_eq_zero_iff`: the kernel of the projection is the
   image of the twisted homology of the part of `E` over the `(n - 1)`-skeleton.
 * `LocalCoefficientSystem.livesOverFundamentalClass_iff_toTwistedSerreTopColumnEInfty_ne_zero`: a
@@ -71,7 +73,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Set Topology Topology.RelCWComplex
+open CategoryTheory Limits Set Topology Topology.RelCWComplex
 
 universe u
 
@@ -117,6 +119,20 @@ lemma toTwistedSerreTopColumnEInfty_def (k : ℕ) :
       K.twistedChainFiltrationToTopColumnEInfty (monotone_preimageSkeleton p)
         (preimageSkeleton_natCast_sub_one_add_one_eq_univ p hC) k :=
   (rfl)
+
+/-- **The defining property of the projection onto the top column.** On the top piece
+`F_n Hₖ(E; K)` of the filtration of the abutment, identified with `Hₖ(E; K)`, the projection is the
+quotient map onto the cokernel of `F_{n-1} Hₖ(E; K) ⟶ F_n Hₖ(E; K)`, identified with
+`E^∞_{n,k-n}`. -/
+@[reassoc]
+theorem toTwistedSerreTopColumnEInfty_fac (k : ℕ) :
+    (twistedSerreSpectralObject C p K).abutmentFiltrationι ((n : ℤ) - 1 + 1) (-k) ≫
+        (K.twistedChainFiltrationAbutmentIso (monotone_preimageSkeleton p) k).hom ≫
+          toTwistedSerreTopColumnEInfty p K hC k =
+      cokernel.π ((twistedSerreSpectralObject C p K).abutmentFiltrationMap ((n : ℤ) - 1) (-k)) ≫
+        ((twistedSerreSpectralObject C p K).EInftyIsoCokernel ((n : ℤ) - 1) (-k)).inv :=
+  K.twistedChainFiltrationToTopColumnEInfty_fac _
+    (preimageSkeleton_natCast_sub_one_add_one_eq_univ p hC) k
 
 instance (k : ℕ) : Epi (toTwistedSerreTopColumnEInfty p K hC k) := by
   rw [toTwistedSerreTopColumnEInfty_def]
