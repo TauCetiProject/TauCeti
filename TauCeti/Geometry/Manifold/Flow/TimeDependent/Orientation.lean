@@ -17,7 +17,7 @@ Every time map `φ_{s, t}` preserves every orientation of `M`
 (`TauCeti.isOrientationPreservingAt_timeDependentFlowOf`): the maps `φ_{s, u}`, for `u` running
 over the real line, form a jointly `C¹` family of diffeomorphisms which is the identity at `u = s`,
 and the orientation behaviour of such a family does not change along the connected parameter line
-(`TauCeti.Manifold.Orientation.isOrientationPreservingAt_family_of_id`).
+(`TauCeti.Manifold.Orientation.isOrientationPreservingAt_of_family_eq_id`).
 
 This is the time-dependent counterpart of
 `TauCeti.IsAdaptedPseudoGradient.isOrientationPreservingAt_flow` for the flow of an autonomous
@@ -50,17 +50,18 @@ theorem isOrientationPreservingAt_timeDependentFlowOf
       (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
     (o : Manifold.Orientation I M ι) (s t : ℝ) (x : M) :
     o.IsOrientationPreservingAt o (timeDependentFlowOf X s t) x :=
-  Manifold.Orientation.isOrientationPreservingAt_family_of_id (L := 𝓘(ℝ, ℝ))
-    (F := fun p : ℝ × M ↦ timeDependentFlowOf X s p.1 p.2) o x
-    (fun _ ↦ ((contMDiff_timeDependentFlowOf hcomplete le_rfl hX).comp
-      ((contMDiff_const (c := s)).prodMk contMDiff_fst |>.prodMk contMDiff_snd)).contMDiffAt)
-    (fun u ↦ by
-      have hc : (fun y ↦ timeDependentFlowOf X s u y) =
-          ⇑(timeDependentFlowDiffeomorph hcomplete le_rfl hX s u) :=
-        funext fun y ↦ (timeDependentFlowDiffeomorph_apply hcomplete le_rfl hX s u y).symm
-      rw [hc]
+  Manifold.Orientation.isOrientationPreservingAt_of_family_eq_id (L := 𝓘(ℝ, ℝ)) o
+    (F := fun p : ℝ × M ↦ timeDependentFlowOf X s p.1 p.2)
+    ((contMDiff_timeDependentFlowOf hcomplete le_rfl hX).comp
+      ((contMDiff_const (c := s)).prodMk contMDiff_fst |>.prodMk contMDiff_snd))
+    x (fun u ↦ by
+      have hc : ⇑(timeDependentFlowDiffeomorph hcomplete le_rfl hX s u) =
+          timeDependentFlowOf X s u :=
+        funext (timeDependentFlowDiffeomorph_apply hcomplete le_rfl hX s u)
+      dsimp only
+      rw [← hc]
       exact (timeDependentFlowDiffeomorph hcomplete le_rfl hX s u).isInvertible_mfderiv
         one_ne_zero)
-    (p₀ := s) (Filter.Eventually.of_forall (timeDependentFlowOf_self X s)) t
+    (p₀ := s) (funext (timeDependentFlowOf_self X s)) t
 
 end TauCeti

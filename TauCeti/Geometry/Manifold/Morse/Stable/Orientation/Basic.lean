@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Stable.Frame
 public import TauCeti.Geometry.Manifold.Orientation.Pullback
 public import TauCeti.LinearAlgebra.Orientation.Exact.Basic
-import TauCeti.Geometry.Manifold.Orientation.Flow
+import TauCeti.Geometry.Manifold.Orientation.Family
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.LinearAlgebra.Orientation.Basic
 
@@ -107,13 +107,14 @@ variable (hX : IsAdaptedPseudoGradient f X)
 pseudo-gradient preserves every orientation of `M`, since it is joined to the identity by the
 flow. -/
 theorem isOrientationPreservingAt_flow (o : Manifold.Orientation 𝓘(ℝ, E) M ι) (t : ℝ) (y : M) :
-    o.IsOrientationPreservingAt o (hX.flow t) y := by
-  have hflow : (hX.flow t : M → M) =
-      globalFlow X (hX.contMDiff.of_le (by simp)) hX.isCompleteVectorField t :=
-    funext fun z ↦ by simp [hX.flow_apply]
-  rw [hflow]
-  exact Manifold.Orientation.isOrientationPreservingAt_globalFlow o
-    (hX.contMDiff.of_le (by simp)) hX.isCompleteVectorField t y
+    o.IsOrientationPreservingAt o (hX.flow t) y :=
+  Manifold.Orientation.isOrientationPreservingAt_of_family_eq_id o
+    (hX.contMDiff_flow_uncurry.of_le (by simp)) y
+    (fun s ↦ by
+      have hc : (hX.flowDiffeomorph s : M → M) = fun z ↦ hX.flow s z :=
+        funext (hX.flowDiffeomorph_apply s)
+      exact hc ▸ (hX.flowDiffeomorph s).isInvertible_mfderiv (by simp) (x := y))
+    (funext fun z ↦ hX.flow.map_zero_apply z) t
 
 variable {hX} {φ : MorseChart E f x}
 

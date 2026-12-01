@@ -217,13 +217,12 @@ theorem exists_trajectorySign_projectiveMomentFunction_real_eq_one_and_eq_neg_on
     (hqm : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) q =
       manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) m + 1) :
     ∃ y₁ ∈ hX.morseTrajectorySlice q m, ∃ y₂ ∈ hX.morseTrajectorySlice q m,
-      hX.trajectorySign φq φm oq om hqm y₁ = 1 ∧ hX.trajectorySign φq φm oq om hqm y₂ = -1 := by
-  have hmcrit := (φm.mfderiv_eq_zero_iff φm.mem_source).2 rfl
-  exact (hX.isMorseSmale_projectiveMomentFunction_real hw
+      hX.trajectorySign φq φm oq om hqm y₁ = 1 ∧ hX.trajectorySign φq φm oq om hqm y₂ = -1 :=
+  (hX.isMorseSmale_projectiveMomentFunction_real hw
     ).exists_trajectorySign_eq_one_and_eq_neg_one_of_unique_index_zero
-    (isMorse_projectiveMomentFunction (𝕜 := ℝ) hw) hφq hφm oq om hm0 hqm fun y hy hy0 ↦
+    (isMorse_projectiveMomentFunction (𝕜 := ℝ) hw) hφq hφm oq om hm0 hqm fun _ hy hy0 ↦
     subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real hw 0
-      ⟨hy, hy0⟩ ⟨hmcrit, hm0⟩
+      ⟨hy, hy0⟩ ⟨φm.mfderiv_self, hm0⟩
 
 /-- **The signed trajectory count from the saddle to the minimum on `ℝℙ²` vanishes.** For distinct
 weights and every pseudo-gradient adapted to the moment function on `ℝℙ²`, the signed count of
@@ -244,13 +243,12 @@ theorem signedTrajectoryCount_projectiveMomentFunction_real_eq_zero_of_manifoldM
     (hm0 : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) m = 0)
     (hqm : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) q =
       manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) m + 1) :
-    hX.signedTrajectoryCount φq φm oq om hqm = 0 := by
-  have hmcrit := (φm.mfderiv_eq_zero_iff φm.mem_source).2 rfl
-  exact (hX.isMorseSmale_projectiveMomentFunction_real hw
+    hX.signedTrajectoryCount φq φm oq om hqm = 0 :=
+  (hX.isMorseSmale_projectiveMomentFunction_real hw
     ).signedTrajectoryCount_eq_zero_of_unique_index_zero
-    (isMorse_projectiveMomentFunction (𝕜 := ℝ) hw) hφq oq om hm0 hqm fun y hy hy0 ↦
+    (isMorse_projectiveMomentFunction (𝕜 := ℝ) hw) hφq oq om hm0 hqm fun _ hy hy0 ↦
     subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real hw 0
-      ⟨hy, hy0⟩ ⟨hmcrit, hm0⟩
+      ⟨hy, hy0⟩ ⟨φm.mfderiv_self, hm0⟩
 
 namespace IsMorseSmale
 

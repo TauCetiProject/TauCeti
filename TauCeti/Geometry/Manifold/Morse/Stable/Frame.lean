@@ -75,13 +75,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   stable, respectively unstable, manifold have admissible times.
 * `exists_eventually_mem_linearForwardTimes`, `exists_eventually_mem_linearBackwardTimes`: one
   admissible time serves all nearby points of the stable, respectively unstable, manifold.
-* `zero_mem_linearForwardTimes_toChart_symm`,
-  `zero_mem_linearBackwardTimes_toChart_symm_negativeExtend`,
-  `mem_unstableSet_of_zero_mem_linearBackwardTimes`: local points on the stable and unstable
-  coordinate subspaces lie in `W^s(x)` and `W^u(x)` with admissible time `0`.
-* `stableNormal_apply`, `mfderiv_unstableFrame`,
-  `unstableFrame_eq_of_zero_mem_linearBackwardTimes`: the two maps read at any admissible time,
-  and the velocity along local unstable rays.
+* `stableNormal_apply`, `mfderiv_unstableFrame`: the two maps read at any admissible time.
 * `zero_mem_linearForwardTimes_self`, `zero_mem_linearBackwardTimes_self`,
   `stableNormal_unstableFrame_self`: at the centre of the chart the time `0` is admissible, and the
   normal coordinates invert the unstable frame.
@@ -152,8 +146,7 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
   {f : M → ℝ} {x : M} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
-
-variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
+  [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
 
 namespace IsAdaptedPseudoGradient
 
@@ -255,44 +248,6 @@ theorem mem_linearBackwardTimes_self (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 
   rw [hX.flow_apply_of_mfderiv_eq_zero hx, φ.apply_self, map_zero, φ.linearFlow_zero_right,
     map_zero, ← φ.apply_self]
   exact φ.toChart.map_source φ.mem_source
-
-/-- For a vector `u` in the stable subspace of `φ` whose coordinates lie in a chart ball, `0` is a
-time of linear forward flow of `φ.toChart.symm u`. -/
-theorem zero_mem_linearForwardTimes_toChart_symm {r : ℝ}
-    (hrT : ∀ z, ‖z‖ < r → φ.coord.symm z ∈ φ.toChart.target)
-    {u : E} (hu : u ∈ φ.stableSubspace) (hur : ‖φ.coord u‖ < r) :
-    0 ∈ hX.linearForwardTimes φ (φ.toChart.symm u) := by
-  set c := φ.coord u
-  have hc_symm : φ.coord.symm c = u := φ.coord.symm_apply_apply u
-  have htar : u ∈ φ.toChart.target := hc_symm ▸ hrT c hur
-  have hysrc : φ.toChart.symm u ∈ φ.toChart.source := φ.toChart.map_target htar
-  have hyapp : φ.toChart (φ.toChart.symm u) = u := φ.toChart.right_inv htar
-  rw [mem_linearForwardTimes]
-  refine ⟨by simpa using hysrc, fun t ht ↦ hrT _ ?_⟩
-  rw [Flow.map_zero_apply, hyapp, φ.linearFlow_coord_of_mem_stableSubspace t hu, norm_smul,
-    Real.norm_of_nonneg (Real.exp_pos _).le]
-  exact (mul_le_of_le_one_left (norm_nonneg c)
-    (Real.exp_le_one_iff.2 (neg_nonpos.2 ht))).trans_lt hur
-
-/-- For any negative-weight coordinate vector `v` whose extension lies in a chart ball, `0` is a
-time of linear backward flow of `φ.toChart.symm (φ.negativeExtend v)`. -/
-theorem zero_mem_linearBackwardTimes_toChart_symm_negativeExtend {r : ℝ}
-    (hrT : ∀ z, ‖z‖ < r → φ.coord.symm z ∈ φ.toChart.target)
-    {v : {i // φ.weight i < 0} → ℝ} (hv : ‖φ.coord (φ.negativeExtend v)‖ < r) :
-    0 ∈ hX.linearBackwardTimes φ (φ.toChart.symm (φ.negativeExtend v)) := by
-  set c := φ.coord (φ.negativeExtend v)
-  have hc_symm : φ.coord.symm c = φ.negativeExtend v := φ.coord.symm_apply_apply _
-  have htar : φ.negativeExtend v ∈ φ.toChart.target := hc_symm ▸ hrT c hv
-  have hysrc : φ.toChart.symm (φ.negativeExtend v) ∈ φ.toChart.source := φ.toChart.map_target htar
-  have hyapp : φ.toChart (φ.toChart.symm (φ.negativeExtend v)) = φ.negativeExtend v :=
-    φ.toChart.right_inv htar
-  rw [mem_linearBackwardTimes]
-  refine ⟨by simpa using hysrc, fun t ht ↦ hrT _ ?_⟩
-  have hlin : φ.linearFlow t c = Real.exp t • c :=
-    φ.linearFlow_coord_negativeExtend t v
-  rw [neg_zero, Flow.map_zero_apply, hyapp, hlin, norm_smul,
-    Real.norm_of_nonneg (Real.exp_pos t).le]
-  exact (mul_le_of_le_one_left (norm_nonneg c) (Real.exp_le_one_iff.2 ht)).trans_lt hv
 
 /-- The chain rule for the chart `φ` composed with the time-`s` map of the flow, after the
 time-`t` map. -/
@@ -442,10 +397,22 @@ theorem exists_isOpen_forall_zero_mem_linearForwardTimes :
     (φ.continuous_coord.norm.comp_continuousOn φ.toChart.continuousOn).isOpen_inter_preimage
       φ.toChart.open_source isOpen_Iio, ⟨φ.mem_source, by simp [hε, hr]⟩, fun z hz hzs ↦ ?_⟩
   have hzc : ‖φ.coord (φ.toChart z)‖ < min ε r := hz.2
-  have hu : φ.toChart z ∈ φ.stableSubspace :=
-    φ.mem_stableSubspace.2 ((hloc z hz.1 (hzc.trans_le (min_le_left _ _))).1 hzs)
-  rw [← φ.toChart.left_inv hz.1]
-  exact hX.zero_mem_linearForwardTimes_toChart_symm hrT hu (hzc.trans_le (min_le_right _ _))
+  -- The coordinates of negative weight vanish on the local stable set, so the linear forward
+  -- orbit is the contraction `e^{-t} c`.
+  have hu := (hloc z hz.1 (hzc.trans_le (min_le_left _ _))).1 hzs
+  rw [mem_linearForwardTimes, Flow.map_zero_apply]
+  set c := φ.coord (φ.toChart z)
+  refine ⟨hz.1, fun t ht ↦ hrT _ ?_⟩
+  have hlin : φ.linearFlow t c = Real.exp (-t) • c := by
+    funext i
+    rcases φ.weight_eq_neg_one_or_eq_one i with hi | hi
+    · rw [φ.linearFlow_of_weight_eq_neg_one hi, Pi.smul_apply, hu i (by rw [hi]; norm_num),
+        mul_zero, smul_zero]
+    · rw [φ.linearFlow_of_weight_eq_one hi, Pi.smul_apply, smul_eq_mul]
+  rw [hlin, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
+  calc Real.exp (-t) * ‖c‖ ≤ ‖c‖ :=
+        mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.2 (neg_nonpos.2 ht))
+    _ < r := hzc.trans_le (min_le_right _ _)
 
 /-- Near `x`, the orbit of a point of `W^s(x)` eventually enters the part of the Morse chart where
 the flow stays linear: all large times are times of linear forward flow. -/
@@ -776,47 +743,6 @@ theorem range_unstableFrame (hf : IsMorse 𝓘(ℝ, E) f) {y : M} (hy : y ∈ hX
       Real.exp_zero, one_smul]
     exact φ.negativeExtend_negativeCoord hv
 
-/-- A point with `0 ∈ hX.linearBackwardTimes φ y` whose positive-weight chart coordinates vanish
-belongs to `W^u(x)`. -/
-theorem mem_unstableSet_of_zero_mem_linearBackwardTimes {y : M}
-    (h0 : 0 ∈ hX.linearBackwardTimes φ y)
-    (hy : ∀ i, ¬φ.weight i < 0 → φ.coord (φ.toChart y) i = 0) :
-    y ∈ hX.flow.unstableSet x := by
-  have hysrc : y ∈ φ.toChart.source := by simpa using h0.1
-  set c := φ.coord (φ.toChart y)
-  have hlin (t : ℝ) : φ.linearFlow t c = Real.exp t • c := by
-    simpa only [c, φ.negativeExtend_negativeCoord hy] using
-      φ.linearFlow_coord_negativeExtend t (φ.negativeCoord (φ.toChart y))
-  have htend : Tendsto (fun t ↦ Real.exp t • c) atBot (𝓝 0) := by
-    simpa using Real.tendsto_exp_atBot.smul_const c
-  refine Flow.mem_unstableSet.2 <|
-    (φ.tendsto_toChart_symm_coord_symm_nhds_zero.comp htend).congr' ?_
-  filter_upwards [eventually_le_atBot 0] with t ht
-  have hflow := hX.flow_toChart_symm_of_forall_mem_uIcc φ hφ (z := c) (t := t) fun s hs ↦ by
-    have := h0.2 s (by rw [uIcc_of_ge ht] at hs; exact hs.2)
-    simpa [c] using this
-  rw [comp_apply, ← hlin t, ← hflow, φ.toChart_symm_coord_symm_coord hysrc]
-
-/-- At a point `y` with `0 ∈ hX.linearBackwardTimes φ y` and `φ.toChart y = φ.negativeExtend v`,
-the unstable frame sends `v` to the vector field `X y`. -/
-theorem unstableFrame_eq_of_zero_mem_linearBackwardTimes {y : M}
-    (h0 : 0 ∈ hX.linearBackwardTimes φ y) {v : {i // φ.weight i < 0} → ℝ}
-    (hy : φ.toChart y = φ.negativeExtend v) :
-    hX.unstableFrame φ y v = X y := by
-  have hysrc : y ∈ φ.toChart.source := by simpa using h0.1
-  have hcomp : φ.toChart ∘ hX.flow (-0) = φ.toChart := funext fun z ↦ by simp
-  have hinv := isInvertible_mfderiv_toChart_comp_flow (hX := hX) (φ := φ) (T := -0) h0.1
-  rw [hcomp] at hinv
-  refine hinv.injective ?_
-  have hfr := hX.mfderiv_unstableFrame hφ h0 v
-  rw [hcomp, neg_zero, Real.exp_zero, one_smul] at hfr
-  rw [hfr]
-  refine φ.coord.injective (funext fun i ↦ ?_)
-  rw [congrFun (hφ y hysrc) i, hy]
-  rcases φ.weight_eq_neg_one_or_eq_one i with hi | hi
-  · rw [hi, neg_one_mul, neg_neg]
-  · rw [φ.coord_negativeExtend_of_not_weight_neg _ (by rw [hi]; norm_num), mul_zero, neg_zero]
-
 /-! ### Exactness for the reversed pseudo-gradient -/
 
 /-- **The unstable frame is injective** at every point of the unstable manifold. -/
@@ -1000,6 +926,59 @@ theorem stableNormal_unstableFrame_self (c : {i // φ.weight i < 0} → ℝ) :
   rw [neg_zero, Flow.map_zero, comp_id, Real.exp_zero, one_smul] at h ⊢
   rw [h, φ.negativeCoord_negativeExtend]
 
+/-- A point of the unstable axis whose linear backward orbit stays in the chart lies on the
+unstable manifold: for `t ≤ 0` its flow is the linear flow, which tends to the centre. -/
+private theorem toChart_symm_negativeExtend_mem_unstableSet {c : {i // φ.weight i < 0} → ℝ}
+    (hmem : ∀ t ≤ 0, φ.coord.symm (φ.linearFlow t (φ.coord (φ.negativeExtend c))) ∈
+      φ.toChart.target) :
+    φ.toChart.symm (φ.negativeExtend c) ∈ hX.flow.unstableSet x := by
+  set z := φ.coord (φ.negativeExtend c)
+  rw [Flow.mem_unstableSet]
+  have hflow : ∀ᶠ t in atBot, φ.toChart.symm (φ.coord.symm (Real.exp t • z)) =
+      hX.flow t (φ.toChart.symm (φ.negativeExtend c)) := by
+    filter_upwards [eventually_le_atBot 0] with t ht
+    rw [← LinearEquiv.symm_apply_apply φ.coord (φ.negativeExtend c),
+      flow_toChart_symm_of_forall_mem_uIcc hX φ hφ fun s hs ↦
+        hmem s (by rw [uIcc_of_ge ht] at hs; exact hs.2), φ.linearFlow_coord_negativeExtend]
+  refine Tendsto.congr' hflow ?_
+  have hexp : Tendsto (fun t : ℝ ↦ Real.exp t • z) atBot (𝓝 0) := by
+    simpa using Real.tendsto_exp_atBot.smul_const z
+  exact φ.tendsto_toChart_symm_coord_symm_nhds_zero.comp hexp
+
+/-- At a point of the unstable axis whose linear backward orbit stays in the chart, the unstable
+frame of the coordinates is the velocity: in the chart, the frame is read through
+`mfderiv_unstableFrame` at the time `0`, and the velocity through the linear field, which is the
+identity on the negative directions. -/
+private theorem unstableFrame_toChart_symm_negativeExtend {c : {i // φ.weight i < 0} → ℝ}
+    (hmem : ∀ t ≤ 0, φ.coord.symm (φ.linearFlow t (φ.coord (φ.negativeExtend c))) ∈
+      φ.toChart.target) :
+    hX.unstableFrame φ (φ.toChart.symm (φ.negativeExtend c)) c =
+      X (φ.toChart.symm (φ.negativeExtend c)) := by
+  have htarget : φ.negativeExtend c ∈ φ.toChart.target := by
+    simpa using hmem 0 le_rfl
+  set y := φ.toChart.symm (φ.negativeExtend c)
+  have hy : y ∈ φ.toChart.source := φ.toChart.map_target htarget
+  have hcoord : φ.coord (φ.toChart y) = φ.coord (φ.negativeExtend c) := by
+    rw [φ.toChart.right_inv htarget]
+  have hT : (0 : ℝ) ∈ hX.linearBackwardTimes φ y := by
+    refine (hX.mem_linearBackwardTimes φ).2 ⟨by simpa using hy, fun t ht ↦ ?_⟩
+    simpa [hcoord] using hmem t ht
+  have hF := mfderiv_unstableFrame hφ hT c
+  have hcomp : (φ.toChart ∘ hX.flow (-0) : M → E) = φ.toChart := by
+    funext w
+    simp
+  rw [hcomp, neg_zero, Real.exp_zero, one_smul] at hF
+  have hV : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y) = φ.negativeExtend c := by
+    refine φ.coord.injective (funext fun i ↦ ?_)
+    simp only [hφ y hy, hcoord]
+    rcases φ.weight_eq_neg_one_or_eq_one i with hi | hi
+    · rw [hi]
+      ring
+    · rw [φ.coord_negativeExtend_of_not_weight_neg c (by rw [hi]; norm_num), mul_zero, neg_zero]
+  have hinv := isInvertible_mfderiv_chart
+    (IsManifold.maximalAtlas_subset_of_le (by simp) φ.mem_maximalAtlas) hy
+  exact hinv.injective (hF.trans hV.symm)
+
 /-- **The unstable axis of a Morse chart.** Let `X` be linear in the Morse chart `φ` at `x`. For
 every small `c` in the space of coordinates of negative weight, the point `y` of the chart whose
 coordinates are `c` in the directions of negative weight and `0` elsewhere lies on the unstable
@@ -1016,14 +995,15 @@ theorem eventually_mem_unstableSet_and_unstableFrame_eq :
       (𝓝 0) := by
     simpa using (hcont.tendsto 0).norm
   filter_upwards [h0.eventually (gt_mem_nhds hr)] with c hc
-  have htar : φ.negativeExtend c ∈ φ.toChart.target :=
-    φ.coord.symm_apply_apply (φ.negativeExtend c) ▸ hrT _ hc
-  have h0c := hX.zero_mem_linearBackwardTimes_toChart_symm_negativeExtend hrT hc
-  have hyapp : φ.toChart (φ.toChart.symm (φ.negativeExtend c)) = φ.negativeExtend c :=
-    φ.toChart.right_inv htar
-  exact ⟨htar, hX.mem_unstableSet_of_zero_mem_linearBackwardTimes hφ h0c fun i hi ↦ by
-      rw [hyapp, φ.coord_negativeExtend_of_not_weight_neg _ hi],
-    hX.unstableFrame_eq_of_zero_mem_linearBackwardTimes hφ h0c hyapp⟩
+  -- Along the negative directions the linear flow is the scaling by `e^{t}`, which keeps the
+  -- point in the chart for `t ≤ 0`.
+  have hmem (t : ℝ) (ht : t ≤ 0) :
+      φ.coord.symm (φ.linearFlow t (φ.coord (φ.negativeExtend c))) ∈ φ.toChart.target := by
+    refine hrT _ ?_
+    rw [φ.linearFlow_coord_negativeExtend, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
+    exact (mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.2 ht)).trans_lt hc
+  exact ⟨by simpa using hmem 0 le_rfl, toChart_symm_negativeExtend_mem_unstableSet hφ hmem,
+    unstableFrame_toChart_symm_negativeExtend hφ hmem⟩
 
 /-- **The unstable axis on both sides.** The conclusions of
 `eventually_mem_unstableSet_and_unstableFrame_eq` hold at both `c` and `-c`, for every small `c`. -/

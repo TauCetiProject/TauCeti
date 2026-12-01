@@ -177,14 +177,6 @@ theorem linearFlow_coord_negativeExtend (t : ℝ) (c : {i // φ.weight i < 0} �
   · rw [MorseBottChart.linearFlow_apply,
       φ.coord_negativeExtend_of_not_weight_neg c (by rw [hi]; norm_num), mul_zero, mul_zero]
 
-/-- The linear flow multiplies vectors of the stable subspace by `e^{-t}` at time `t`. -/
-theorem linearFlow_coord_of_mem_stableSubspace (t : ℝ) {u : E} (hu : u ∈ φ.stableSubspace) :
-    φ.linearFlow t (φ.coord u) = Real.exp (-t) • φ.coord u := by
-  funext i
-  rcases φ.weight_eq_neg_one_or_eq_one i with hi | hi
-  · simp [φ.mem_stableSubspace.1 hu i (by rw [hi]; norm_num)]
-  · rw [φ.linearFlow_of_weight_eq_one hi, Pi.smul_apply, smul_eq_mul]
-
 /-- **The rescaled linear flow.** Read in the coordinates of a Morse chart, the linear flow for the
 time `s`, multiplied by `e^{-s}`, keeps the coordinates of negative weight and multiplies those of
 positive weight by `e^{-2s}`: it is the projection `v ↦ φ.negativeExtend (φ.negativeCoord v)`

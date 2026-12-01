@@ -141,8 +141,7 @@ theorem exists_trajectorySign_sphereHeight_eq_one_and_eq_neg_one
     ∃ y₁ ∈ hX.morseTrajectorySlice p q, ∃ y₂ ∈ hX.morseTrajectorySlice p q,
       hX.trajectorySign φp φq op oq hpq y₁ = 1 ∧ hX.trajectorySign φp φq op oq hpq y₂ = -1 := by
   obtain ⟨hpv, hqv, rfl⟩ := eq_poles_of_manifoldMorseIndex_eq_add_one
-    ((φp.mfderiv_eq_zero_iff φp.mem_source).2 rfl)
-    ((φq.mfderiv_eq_zero_iff φq.mem_source).2 rfl) hpq
+    φp.mfderiv_self φq.mfderiv_self hpq
   subst p q
   refine (hX.isMorseSmale_sphereHeight
     ).exists_trajectorySign_eq_one_and_eq_neg_one_of_unique_index_zero
@@ -171,8 +170,7 @@ theorem signedTrajectoryCount_sphereHeight (hX : IsAdaptedPseudoGradient (sphere
       manifoldMorseIndex (𝓡 n) (sphereHeight v) q + 1) :
     hX.signedTrajectoryCount φp φq op oq hpq = 0 := by
   obtain ⟨hpv, hqv, rfl⟩ := eq_poles_of_manifoldMorseIndex_eq_add_one
-    ((φp.mfderiv_eq_zero_iff φp.mem_source).2 rfl)
-    ((φq.mfderiv_eq_zero_iff φq.mem_source).2 rfl) hpq
+    φp.mfderiv_self φq.mfderiv_self hpq
   subst p q
   exact hX.signedTrajectoryCount_eq_zero_of_mem_stableSet (φ := φp) (φq := φq) (op := op)
     (oq := oq) (hpq := hpq) hφp (isMorse_sphereHeight v) (manifoldMorseIndex_sphereHeight_self v)
