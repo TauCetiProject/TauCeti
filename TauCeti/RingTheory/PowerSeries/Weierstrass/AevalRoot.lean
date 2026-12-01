@@ -43,6 +43,8 @@ polynomial, which is distinguished at the maximal ideal of `O`.
   the value of `ψ` at `s`, when that value is again a root of `g`.
 * `Polynomial.IsDistinguishedAt.exists_aevalRoot_eq_aeval`: every value is a polynomial in `s`.
 * `TauCeti.Polynomial.isDistinguishedAt_X_sub_C`: `X - a` is distinguished at `I` when `a ∈ I`.
+* `TauCeti.PowerSeries.quotientSpanXSubCAlgEquiv_mk`: `A⟦X⟧ ⧸ (X - a) ≃ A` is the evaluation
+  `Polynomial.IsDistinguishedAt.aevalRoot` at `a`.
 -/
 
 public section
@@ -157,7 +159,6 @@ noncomputable def PowerSeries.quotientSpanXSubCAlgEquiv (ha : a ∈ I) :
       (_root_.Polynomial.quotientSpanXSubCAlgEquiv a)
 
 /-- The isomorphism `A⟦X⟧ ⧸ (X - a) ≃ A` evaluates a polynomial at `a`. -/
-@[simp]
 theorem PowerSeries.quotientSpanXSubCAlgEquiv_mk_coe (ha : a ∈ I) (q : A[X]) :
     PowerSeries.quotientSpanXSubCAlgEquiv ha (Ideal.Quotient.mk _ (q : A⟦X⟧)) = q.eval a := by
   rw [quotientSpanXSubCAlgEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
@@ -165,10 +166,20 @@ theorem PowerSeries.quotientSpanXSubCAlgEquiv_mk_coe (ha : a ∈ I) (q : A[X]) :
     AlgEquiv.symm_apply_apply, _root_.Polynomial.quotientSpanXSubCAlgEquiv_mk]
 
 /-- The isomorphism `A⟦X⟧ ⧸ (X - a) ≃ A` sends `X` to `a`. -/
-@[simp]
 theorem PowerSeries.quotientSpanXSubCAlgEquiv_mk_X (ha : a ∈ I) :
     PowerSeries.quotientSpanXSubCAlgEquiv ha (Ideal.Quotient.mk _ PowerSeries.X) = a := by
   simpa using PowerSeries.quotientSpanXSubCAlgEquiv_mk_coe ha Polynomial.X
+
+/-- The isomorphism `A⟦X⟧ ⧸ (X - a) ≃ A` evaluates a power series at the root `a` of `X - a`,
+in the sense of `Polynomial.IsDistinguishedAt.aevalRoot`. -/
+@[simp]
+theorem PowerSeries.quotientSpanXSubCAlgEquiv_mk (ha : a ∈ I) (f : A⟦X⟧) :
+    PowerSeries.quotientSpanXSubCAlgEquiv ha (Ideal.Quotient.mk _ f) =
+      (Polynomial.isDistinguishedAt_X_sub_C ha).aevalRoot (s := a) (by simp) f := by
+  have h := (Polynomial.isDistinguishedAt_X_sub_C ha).eq_aevalRoot (s := a) (by simp)
+    (φ := (PowerSeries.quotientSpanXSubCAlgEquiv ha).toAlgHom.comp (Ideal.Quotient.mkₐ A _))
+    (PowerSeries.quotientSpanXSubCAlgEquiv_mk_X ha)
+  exact DFunLike.congr_fun h f
 
 /-- The inverse of `A⟦X⟧ ⧸ (X - a) ≃ A` is the algebra map. -/
 @[simp]
