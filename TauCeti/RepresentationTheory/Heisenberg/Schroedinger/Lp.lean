@@ -60,11 +60,36 @@ attribute [local instance] trivialMulDistribMulAction
 
 namespace LinearMap
 
-variable {R X Y C k : Type*} [CommSemiring R] [AddCommGroup X] [Module R X]
-  [AddCommGroup Y] [Module R Y] [AddCommGroup C] [Module R C] [NormedField k]
-  {B : X →ₗ[R] Y →ₗ[R] C} {ψ : AddChar C k} {V : Type*} [NormedAddCommGroup V]
-  [NormedSpace k V] [MeasurableSpace X] [MeasurableAdd X] {μ : Measure X} [μ.IsAddRightInvariant]
-  {p : ℝ≥0∞}
+variable {R X Y C : Type*} [CommSemiring R] [AddCommGroup X] [Module R X]
+  [AddCommGroup Y] [Module R Y] [AddCommGroup C] [Module R C] {B : X →ₗ[R] Y →ₗ[R] C}
+  [MeasurableSpace X] [MeasurableAdd X]
+
+section CongrAE
+
+variable {k : Type*} [CommSemiring k] {ψ : AddChar C k} {V : Type*} [AddCommMonoid V]
+  [Module k V] {μ : Measure X} [μ.IsAddRightInvariant]
+
+/-- The polarized Schrödinger operators preserve almost everywhere equality. -/
+theorem polarizedSchroedinger_congr_ae (h : B.polarizedForm.bilinearFactorSet.Extension)
+    {φ φ' : X → V} (hφ : φ =ᵐ[μ] φ') :
+    B.polarizedSchroedinger ψ V h φ =ᵐ[μ] B.polarizedSchroedinger ψ V h φ' := by
+  filter_upwards [(measurePreserving_add_right μ h.right.toAdd.1).quasiMeasurePreserving.ae
+    hφ] with u hu
+  simp only [polarizedSchroedinger_apply, hu]
+
+variable [Invertible (2 : R)] in
+/-- The Schrödinger operators preserve almost everywhere equality. -/
+theorem schroedinger_congr_ae
+    (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension)
+    {φ φ' : X → V} (hφ : φ =ᵐ[μ] φ') :
+    B.schroedinger ψ V h φ =ᵐ[μ] B.schroedinger ψ V h φ' := by
+  rw [schroedinger_eq_polarizedSchroedinger]
+  exact polarizedSchroedinger_congr_ae _ hφ
+
+end CongrAE
+
+variable {k : Type*} [NormedField k] {ψ : AddChar C k} {V : Type*} [NormedAddCommGroup V]
+  [NormedSpace k V] {μ : Measure X} [μ.IsAddRightInvariant] {p : ℝ≥0∞}
 
 section Polarized
 
@@ -98,14 +123,6 @@ theorem memLp_polarizedSchroedinger_apply (hψ : ∀ c, ‖ψ c‖ = 1)
     (aestronglyMeasurable_polarizedSchroedinger_apply hm h hφ.aestronglyMeasurable)
     (Filter.Eventually.of_forall fun u ↦
       (norm_polarizedSchroedinger_apply hψ h φ u).le)
-
-/-- The polarized Schrödinger operators preserve almost everywhere equality. -/
-theorem polarizedSchroedinger_congr_ae (h : B.polarizedForm.bilinearFactorSet.Extension)
-    {φ φ' : X → V} (hφ : φ =ᵐ[μ] φ') :
-    B.polarizedSchroedinger ψ V h φ =ᵐ[μ] B.polarizedSchroedinger ψ V h φ' := by
-  filter_upwards [(measurePreserving_add_right μ h.right.toAdd.1).quasiMeasurePreserving.ae
-    hφ] with u hu
-  simp only [polarizedSchroedinger_apply, hu]
 
 /-- The polarized Schrödinger operator of `h` on `Lᵖ`, as a function. -/
 private def polarizedSchroedingerLpAux (hψ : ∀ c, ‖ψ c‖ = 1)
@@ -229,14 +246,6 @@ theorem memLp_schroedinger_apply (hψ : ∀ c, ‖ψ c‖ = 1)
   rw [schroedinger_eq_polarizedSchroedinger]
   exact memLp_polarizedSchroedinger_apply hψ hm _ hφ
 
-/-- The Schrödinger operators preserve almost everywhere equality. -/
-theorem schroedinger_congr_ae
-    (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension)
-    {φ φ' : X → V} (hφ : φ =ᵐ[μ] φ') :
-    B.schroedinger ψ V h φ =ᵐ[μ] B.schroedinger ψ V h φ' := by
-  rw [schroedinger_eq_polarizedSchroedinger]
-  exact polarizedSchroedinger_congr_ae _ hφ
-
 variable (B ψ V μ p) in
 /-- **The Schrödinger representation on `Lᵖ`.** For a unitary character `ψ` with almost
 everywhere strongly measurable modulations `u ↦ ψ (B u y)` and a translation-invariant measure `μ`
@@ -295,9 +304,8 @@ theorem norm_schroedingerLp_apply (hψ : ∀ c, ‖ψ c‖ = 1)
 theorem schroedingerLp_inl (hψ : ∀ c, ‖ψ c‖ = 1)
     (hm : ∀ y, AEStronglyMeasurable (fun u ↦ ψ (B u y)) μ) (t : C) :
     B.schroedingerLp ψ V μ p hψ hm (FactorSet.inl _ (ofAdd t)) = ψ t • LinearMap.id := by
-  rw [schroedingerLp_eq_polarizedSchroedingerLp, ← polarizedSchroedingerLp_inl hψ hm t]
-  congr 1
-  ext <;> simp
+  rw [schroedingerLp_eq_polarizedSchroedingerLp, ← FactorSet.groupExtension_inl,
+    GroupExtension.Equiv.map_inl, FactorSet.groupExtension_inl, polarizedSchroedingerLp_inl]
 
 end HalfForm
 
