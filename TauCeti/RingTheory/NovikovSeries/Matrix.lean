@@ -187,22 +187,22 @@ theorem det_sub_det_mem_periodFiltration_of_weights (A B : Matrix n n (NovikovSe
 
 end Determinant
 
-section Monomial
+end Matrix
 
-variable [AddGroup H] {N : H →+ ℝ} [NonAssocSemiring R] [Fintype n] [DecidableEq n]
+namespace TauCeti.NovikovSeries
+
+variable {R H n : Type*} [AddGroup H] {N : H →+ ℝ} [NonAssocSemiring R] [Fintype n] [DecidableEq n]
 
 /-- The diagonal matrices of the monomials `e^(-t i)` and `e^(t i)` are inverse to each other. -/
 theorem diagonal_single_neg_mul_diagonal_single (t : n → H) :
-    (diagonal fun i ↦ (NovikovSeries.single (-t i) (1 : R) : NovikovSeries R H N)) *
-      diagonal (fun i ↦ NovikovSeries.single (t i) 1) = 1 := by
-  simp [diagonal_mul_diagonal]
+    (Matrix.diagonal fun i ↦ (single (-t i) (1 : R) : NovikovSeries R H N)) *
+      Matrix.diagonal (fun i ↦ single (t i) 1) = 1 := by
+  simp [Matrix.diagonal_mul_diagonal]
 
 /-- The diagonal matrices of the monomials `e^(t i)` and `e^(-t i)` are inverse to each other. -/
 theorem diagonal_single_mul_diagonal_single_neg (t : n → H) :
-    (diagonal fun i ↦ (NovikovSeries.single (t i) (1 : R) : NovikovSeries R H N)) *
-      diagonal (fun i ↦ NovikovSeries.single (-t i) 1) = 1 := by
+    (Matrix.diagonal fun i ↦ (single (t i) (1 : R) : NovikovSeries R H N)) *
+      Matrix.diagonal (fun i ↦ single (-t i) 1) = 1 := by
   simpa only [neg_neg] using diagonal_single_neg_mul_diagonal_single (R := R) (N := N) fun i ↦ -t i
 
-end Monomial
-
-end Matrix
+end TauCeti.NovikovSeries
