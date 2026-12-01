@@ -44,6 +44,10 @@ polarized coordinates (`LinearMap.polarizedSchroedingerLp`).
   the pointwise ones.
 * `LinearMap.norm_schroedingerLp_apply`: they are isometries.
 * `LinearMap.schroedingerLp_inl`: the centre acts by `ψ`.
+* `LinearMap.polarizedSchroedingerLp_translation`,
+  `LinearMap.coeFn_polarizedSchroedingerLp_modulation`,
+  `LinearMap.polarizedSchroedingerLp_eq_smul`: each polarized operator is a scalar times a
+  modulation of a translation.
 
 ## References
 
@@ -231,6 +235,46 @@ theorem polarizedSchroedingerLp_inl (hψ : ∀ c, ‖ψ c‖ = 1)
   filter_upwards [coeFn_polarizedSchroedingerLp hψ hm (FactorSet.inl _ (ofAdd t)) f,
     Lp.coeFn_smul (ψ t) f] with u h1 h2
   simp [h1, h2]
+
+/-- The translation `(0, (x, 0))` acts on `Lᵖ` by translation by `x`. -/
+@[simp]
+theorem polarizedSchroedingerLp_translation (hψ : ∀ c, ‖ψ c‖ = 1)
+    (hm : ∀ y, AEStronglyMeasurable (fun u ↦ ψ (B u y)) μ) (x : X) (g : Lp V p μ) :
+    B.polarizedSchroedingerLp ψ V μ p hψ hm ⟨1, ofAdd (x, 0)⟩ g =
+      Lp.compMeasurePreserving (· + x) (measurePreserving_add_right μ x) g := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_polarizedSchroedingerLp hψ hm ⟨1, ofAdd (x, 0)⟩ g,
+    Lp.coeFn_compMeasurePreserving g (measurePreserving_add_right μ x)] with u h1 h2
+  rw [h1, h2]
+  simp
+
+/-- The modulation `(0, (0, y))` acts on `Lᵖ` by multiplication by `u ↦ ψ (B u y)`. -/
+theorem coeFn_polarizedSchroedingerLp_modulation (hψ : ∀ c, ‖ψ c‖ = 1)
+    (hm : ∀ y, AEStronglyMeasurable (fun u ↦ ψ (B u y)) μ) (y : Y) (g : Lp V p μ) :
+    B.polarizedSchroedingerLp ψ V μ p hψ hm ⟨1, ofAdd (0, y)⟩ g =ᵐ[μ]
+      fun u ↦ ψ (B u y) • g u := by
+  filter_upwards [coeFn_polarizedSchroedingerLp hψ hm ⟨1, ofAdd (0, y)⟩ g] with u hu
+  simp [hu]
+
+/-- The operator of `(t, (x, y))` is `ψ t` times the modulation by `y` of the translate by `x`. -/
+theorem polarizedSchroedingerLp_eq_smul (hψ : ∀ c, ‖ψ c‖ = 1)
+    (hm : ∀ y, AEStronglyMeasurable (fun u ↦ ψ (B u y)) μ)
+    (h : B.polarizedForm.bilinearFactorSet.Extension) (f : Lp V p μ) :
+    B.polarizedSchroedingerLp ψ V μ p hψ hm h f =
+      ψ h.left.toAdd • B.polarizedSchroedingerLp ψ V μ p hψ hm ⟨1, ofAdd (0, h.right.toAdd.2)⟩
+        (Lp.compMeasurePreserving (· + h.right.toAdd.1)
+          (measurePreserving_add_right μ h.right.toAdd.1) f) := by
+  rw [← polarizedSchroedingerLp_translation hψ hm]
+  refine Lp.ext ?_
+  filter_upwards [coeFn_polarizedSchroedingerLp hψ hm h f,
+    Lp.coeFn_smul (ψ h.left.toAdd) (B.polarizedSchroedingerLp ψ V μ p hψ hm
+      ⟨1, ofAdd (0, h.right.toAdd.2)⟩
+      (B.polarizedSchroedingerLp ψ V μ p hψ hm ⟨1, ofAdd (h.right.toAdd.1, 0)⟩ f)),
+    coeFn_polarizedSchroedingerLp_modulation hψ hm h.right.toAdd.2
+      (B.polarizedSchroedingerLp ψ V μ p hψ hm ⟨1, ofAdd (h.right.toAdd.1, 0)⟩ f),
+    coeFn_polarizedSchroedingerLp hψ hm ⟨1, ofAdd (h.right.toAdd.1, 0)⟩ f] with u h1 h2 h3 h4
+  rw [h1, h2, Pi.smul_apply, h3, h4]
+  simp [AddChar.map_add_eq_mul, smul_smul]
 
 end Polarized
 
