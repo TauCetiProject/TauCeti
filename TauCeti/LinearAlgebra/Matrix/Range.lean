@@ -74,6 +74,12 @@ vanishing on the range is a dot product with such a `z`.
 * `Matrix.exists_mul_eq_of_range_le`: construct the right factor from column preimages.
 * `Matrix.exists_mul_map_eq_of_span_le`: if the columns of `C` lie in the `S`-span of those of
   `B`, then `C = B U` with `U` over `S`.
+* `Matrix.exists_mul_map_eq_of_span_col_eq`: for equal column spans, if `B` has a left inverse
+  and `S` embeds into the coefficient ring, the factor `U` has a right inverse over `S`.
+* `Matrix.GeneralLinearGroup.exists_mul_map_eq_of_span_col_eq`: invertible matrices with equal
+  column spans over `S` differ by an invertible change of columns over `S`.
+* `Matrix.mem_span_range_col_one_iff`: the column span of `1` over a subring consists of the
+  vectors with entries in that subring.
 * `Matrix.exists_mul_eq_one_of_linearIndependent_col`,
   `Matrix.exists_mul_map_mul_eq_one_of_linearIndependent_col`: over a field, a matrix with
   independent columns has a left inverse, and so does its product with an invertible matrix over
@@ -150,6 +156,56 @@ theorem exists_mul_map_eq_of_span_le {S A : Type*} [CommSemiring S] [CommSemirin
   simp only [Finset.sum_apply, Pi.smul_apply, col_apply] at this
   simp only [Algebra.smul_def] at this
   simp only [Matrix.mul_apply, map_apply, of_apply, ← this, mul_comm]
+
+/-- If `B` has a left inverse and the columns of `B` and `C` have equal spans over `S`,
+then the change of generators from `B` to `C` has a right inverse over `S`, provided
+`algebraMap S A` is injective. -/
+theorem exists_mul_map_eq_of_span_col_eq {S A : Type*} [CommSemiring S] [CommSemiring A]
+    [Algebra S A] [Fintype m] [DecidableEq ι] {B C : Matrix m ι A} {L : Matrix ι m A}
+    (hL : L * B = 1) (hi : Function.Injective (algebraMap S A))
+    (h : Submodule.span S (Set.range B.col) = Submodule.span S (Set.range C.col)) :
+    ∃ U V : Matrix ι ι S, U * V = 1 ∧ B * U.map (algebraMap S A) = C := by
+  obtain ⟨U, hU⟩ := exists_mul_map_eq_of_span_le h.ge
+  obtain ⟨V, hV⟩ := exists_mul_map_eq_of_span_le h.le
+  refine ⟨U, V, Matrix.map_injective (f := algebraMap S A) hi ?_, hU⟩
+  change (U * V).map (algebraMap S A) = (1 : Matrix ι ι S).map (algebraMap S A)
+  rw [Matrix.map_mul, Matrix.map_one _ (map_zero _) (map_one _)]
+  calc
+    U.map (algebraMap S A) * V.map (algebraMap S A) =
+        L * (B * U.map (algebraMap S A) * V.map (algebraMap S A)) := by
+      rw [Matrix.mul_assoc B, ← Matrix.mul_assoc L, hL, Matrix.one_mul]
+    _ = 1 := by rw [hU, hV, hL]
+
+/-- Invertible matrices with the same column span over a smaller ring differ by an invertible
+change of columns over that ring. -/
+theorem GeneralLinearGroup.exists_mul_map_eq_of_span_col_eq {S A n : Type*} [CommRing S]
+    [CommRing A] [Algebra S A] [Fintype n] [DecidableEq n] (B C : GL n A)
+    (hi : Function.Injective (algebraMap S A))
+    (h : Submodule.span S (Set.range (B : Matrix n n A).col) =
+      Submodule.span S (Set.range (C : Matrix n n A).col)) :
+    ∃ V : GL n S, B * GeneralLinearGroup.map (algebraMap S A) V = C := by
+  obtain ⟨U, V, hUV, hU⟩ := Matrix.exists_mul_map_eq_of_span_col_eq B.inv_mul hi h
+  exact ⟨Units.mkOfMulEqOne U V hUV, Units.ext hU⟩
+
+/-- The column span of the identity over `S` consists exactly of vectors with entries in `S`. -/
+theorem mem_span_range_col_one_iff {A n : Type*} [Ring A] [Finite n] [DecidableEq n]
+    (S : Subring A) (v : n → A) :
+    v ∈ Submodule.span S (Set.range (1 : Matrix n n A).col) ↔ ∀ i, v i ∈ S := by
+  let _ := Fintype.ofFinite n
+  rw [Submodule.mem_span_range_iff_exists_fun]
+  have hsum (c : n → S) (i : n) : (∑ j, c j • (1 : Matrix n n A).col j) i = (c i : A) := by
+    simp only [Finset.sum_apply, Pi.smul_apply, col_apply]
+    rw [Finset.sum_eq_single i]
+    · rw [Matrix.one_apply_eq, Subring.smul_def, smul_eq_mul, mul_one]
+    · intro j _ hj
+      rw [Matrix.one_apply_ne' hj, smul_zero]
+    · simp
+  constructor
+  · rintro ⟨c, rfl⟩ i
+    rw [hsum]
+    exact (c i).property
+  · intro hv
+    exact ⟨fun i ↦ ⟨v i, hv i⟩, funext (hsum _)⟩
 
 section Field
 
