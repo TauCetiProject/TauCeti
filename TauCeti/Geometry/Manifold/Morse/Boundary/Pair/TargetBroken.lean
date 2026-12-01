@@ -232,7 +232,8 @@ theorem basis_orientation_eq_shortExactLeft_ker_iff_of_targetBroken (h₁ : hX�
           φr.finrank_negativeWeight_fun := by
     simp [Orientation.map_trans, Orientation.map_reindex, h₁', Orientation.reindex_units_smul,
       Orientation.map_units_smul, h₂', MorseChart.trajectoryTargetOrientation_def, smul_smul]
-  rw [Orientation.basis_orientation_eq_shortExactLeft_ker_snd_comp_iff _ (fun _ ↦ rfl) _ _ _ _ _
+  rw [Orientation.basis_orientation_eq_shortExactLeft_ker_snd_comp_iff _
+    (fun _ ↦ by simp [LinearEquiv.trans_apply, LinearEquiv.ofBijective_apply]) _ _ _ _ _
     hC, hu₁, hu₂]
   simp
 
