@@ -100,8 +100,8 @@ theorem le_measureReal_markedTile {k u : ℕ} (start : ℕ)
           mul_le_mul_of_nonneg_right
             (mul_le_mul_of_nonneg_right (by exact_mod_cast hcard) q.prop.1) (pow_nonneg hb _)
         rw [Fintype.card_fin] at hS
-        rw [ite_eq_left hj]
-        simpa [hj, S] using hv'.trans hS
+        rw [ite_eq_left hj, ite_eq_left hj]
+        simpa only [S, mem_filter, Finset.mem_univ, true_and] using hv'.trans hS
       · simp only [hj, ite_false, measureReal_def, Measure.pi_singleton, ENNReal.toReal_prod]
         simp only [← measureReal_def]
         calc
