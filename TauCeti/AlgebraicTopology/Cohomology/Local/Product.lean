@@ -44,7 +44,7 @@ The proof compares relative with absolute classes on compact spaces.
   fundamental class (`TauCeti.isFundamentalClass_singularHomologyTopCatSphereGenerator`); in
   dimension `0` the space is a point. Local cohomology is unchanged along open embeddings into
   Hausdorff spaces, by excision for the compact set `{x}`
-  (`TopCat.isIso_singularCohomologyMap_ofSubsetMap_compl_compacts_map`), and the product of the
+  (`TopCat.isIso_singularCohomologyMap_ofSubsetMap_compl_singleton`), and the product of the
   open embeddings `V₁ → M₁` and `V₂ → M₂` carries the product of classes on `M₁ × M₂` to the
   product on `V₁ × V₂`.
 
@@ -252,22 +252,11 @@ theorem span_complZeroPairCross_eq_top
   obtain ⟨M₂, _, _, e₂, he₂, μ₂, hμ₂⟩ :=
     exists_isOpenEmbedding_span_singularHomologyπ_eq_top (K := K) V₂
   -- Pulling back along an open embedding `e` into a Hausdorff space is bijective on local
-  -- cohomology at `e x`, by excision for the compact set `{x}`.
+  -- cohomology at `e x`, by excision for the point `x`.
   have hiso {X Y : Type w} [TopologicalSpace X] [TopologicalSpace Y] [T2Space Y] {e : C(X, Y)}
-      (he : IsOpenEmbedding e) (x : X) (n : ℕ) :
-      IsIso (TopPair.singularCohomologyMap (R := ModuleCat.of K K) (k := K) (M := ModuleCat.of K K)
-        (TopPair.ofSubsetMap (X := TopCat.of X) (Y := TopCat.of Y) (B := {x}ᶜ) (B' := {e x}ᶜ)
-          (TopCat.ofHom e) fun _ hy h ↦ hy (he.injective h)) n) := by
-    -- The image `e '' {x}` of the compact set is `{e x}` only propositionally, so the excision
-    -- theorem is stated for a set `T` equal to `{e x}`, which is then substituted.
-    obtain ⟨T, hT, hTiso⟩ : ∃ T : Set (TopCat.of Y), T = {e x} ∧ ∀ hm,
-        IsIso (TopPair.singularCohomologyMap (R := ModuleCat.of K K) (k := K)
-          (M := ModuleCat.of K K) (TopPair.ofSubsetMap (X := TopCat.of X) (Y := TopCat.of Y)
-            (B := {x}ᶜ) (B' := Tᶜ) (TopCat.ofHom e) hm) n) :=
-      ⟨_, image_singleton, fun _ ↦ TopCat.isIso_singularCohomologyMap_ofSubsetMap_compl_compacts_map
-        (f := TopCat.ofHom e) he {x} n⟩
-    subst hT
-    exact hTiso _
+      (he : IsOpenEmbedding e) (x : X) (n : ℕ) :=
+    TopCat.isIso_singularCohomologyMap_ofSubsetMap_compl_singleton (R := ModuleCat.of K K) (k := K)
+      (M := ModuleCat.of K K) (f := TopCat.ofHom e) he x n
   -- So `gᵢ = eᵢ^* ĝᵢ` for generators `ĝᵢ`.
   let f₁ := (@asIso _ _ _ _ _ (hiso he₁ 0 (finrank ℝ V₁))).toLinearEquiv
   let f₂ := (@asIso _ _ _ _ _ (hiso he₂ 0 (finrank ℝ V₂))).toLinearEquiv

@@ -630,16 +630,11 @@ theorem singularKronecker_singularRelativeCupPullback_fst_snd_singularHomologyCr
           ((TopPair.ofSubset B).singularHomologyπ (𝟙_ (ModuleCat.{w} K)) q y) := by
   -- Evaluating on the image of an absolute class is evaluating the image in absolute cohomology,
   -- where the relative cup product becomes the cup product of the pull-backs along the projections.
-  have hπ {P : TopPair.{w}} {d : ℕ}
-      (c : P.singularCohomology (𝟙_ (ModuleCat.{w} K)) K (𝟙_ (ModuleCat.{w} K)) d) (z) :
-      P.singularKronecker K d c (P.singularHomologyπ (𝟙_ (ModuleCat.{w} K)) d z) =
-        P.fst.singularKronecker K d (P.singularCohomologyπ _ K _ d c) z :=
-    (ConcreteCategory.comp_apply _ _ _).symm.trans
-      (ConcreteCategory.congr_hom (TopPair.singularKronecker_singularCohomologyπ P K d c) z).symm
-  refine (hπ _ _).trans ?_
+  refine (TopPair.singularKronecker_singularCohomologyπ_apply _ K n _ _).symm.trans ?_
   rw [singularCohomologyπ_singularRelativeCupPullback]
   exact (singularKronecker_singularCup_fst_snd_singularHomologyCross X Y h _ _ x y).trans
-    (congrArg₂ (· * ·) (hπ a x).symm (hπ b y).symm)
+    (congrArg₂ (· * ·) (TopPair.singularKronecker_singularCohomologyπ_apply _ K p a x)
+      (TopPair.singularKronecker_singularCohomologyπ_apply _ K q b y))
 
 end Kronecker
 
