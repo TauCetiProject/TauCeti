@@ -51,8 +51,9 @@ Barraud–Damian–Humilière–Oancea on closed characteristics in `T*Q`.
   power of `2`. Both facts are instances of
   `TauCeti.homotopyGroupsDetectDegree_sphereMappingCone_iff`.
 * **Theorem 5.15 is wider than Theorem C.** `π₂(M(ℤ/3, 2)) ≅ ℤ/3` is nontrivial
-  (`TauCeti.Examples.MooreSpace.nontrivial_homotopyGroup_two_mooreSpace`), so Theorem 5.15 applies
-  to `M(ℤ/3, 2)`, and the mod-two kernel of the constant loops is nonzero
+  (`TauCeti.Examples.MooreSpace.nontrivial_homotopyGroup_two_mooreSpace`), so the homotopy-group
+  hypothesis of Theorem 5.15 holds for `M(ℤ/3, 2)`, and the mod-two kernel of the constant loops
+  is nonzero
   (`TauCeti.exists_ne_zero_singularHomology_zmod_two_basedConstContractibleMoorePaths`). But
   squaring is onto every higher homotopy group of `M(ℤ/3, 2)`
   (`TauCeti.Examples.MooreSpace.surjective_sq_homotopyGroup_mooreSpace`), so the hypothesis of
@@ -119,8 +120,8 @@ theorem isUniquelyTwoDivisible_homotopyGroup_mooreSpace (x : mooreSpace) (j : �
 
 /-! ### The hypotheses of Theorems 5.10 and 5.15 -/
 
-/-- **`π₂(M(ℤ/3, 2)) ≅ ℤ/3` is nontrivial**, so Theorem 5.15 of Barraud–Damian–Humilière–Oancea
-applies to `M(ℤ/3, 2)`. -/
+/-- **`π₂(M(ℤ/3, 2)) ≅ ℤ/3` is nontrivial**, so `M(ℤ/3, 2)` satisfies the homotopy-group
+hypothesis `π₂ ≠ 0` of Theorem 5.15 of Barraud–Damian–Humilière–Oancea. -/
 theorem nontrivial_homotopyGroup_two_mooreSpace (x : mooreSpace) :
     Nontrivial (π_ 2 mooreSpace x) :=
   have : Fact (1 < 3) := ⟨by decide⟩

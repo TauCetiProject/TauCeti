@@ -13,8 +13,8 @@ public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.NonTorsionKernel
 
 Barraud, Damian, Humilière and Oancea find closed characteristics on the cotangent bundle of a
 closed manifold `Q` around the image of a map `S → T*Q` of degree `d` when the homotopy groups of
-`Q` *detect* `d` (`TauCeti.HomotopyGroupsDetectDegree`): `π₂(Q)` is nontrivial, or the first
-nontrivial group `π_{k+3}(Q)` above `π₂` has an element `a` with `a ^ d ≠ 1`, or some
+`Q` *detect* `d` (`TauCeti.HomotopyGroupsDetectDegree`): `d ≠ 0` and `π₂(Q)` is nontrivial, or
+the first nontrivial group `π_{k+3}(Q)` above `π₂` has an element `a` with `a ^ d ≠ 1`, or some
 `π_{ℓ+3}(Q)` is annihilated by no power of `d`. This file decides the condition on the Moore
 spaces `X = Sⁿ⁺³ ∪_f Dⁿ⁺⁴`, `f` of degree `m`, whose first nontrivial homotopy group is
 `π_{n+3}(X) ≅ ℤ/m` (`TauCeti.sphereMappingConeHomotopyGroupAddEquiv`):
