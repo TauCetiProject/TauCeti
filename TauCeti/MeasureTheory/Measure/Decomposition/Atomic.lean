@@ -50,8 +50,9 @@ finite atoms and an atomless remainder.
 * `MeasureTheory.Measure.atomicPart_add_diffusePart`: `atomicPart μ + diffusePart μ = μ`.
 * `MeasureTheory.Measure.eq_atomicPart_and_eq_diffusePart_of_eq_add`: the split is unique among
   sums of a countably carried measure and a measure with zero singleton masses.
-* `MeasureTheory.Measure.mutuallySingular_atomicPart`: the atomic part is mutually singular to
-  every measure with zero singleton masses.
+* `MeasureTheory.Measure.MutuallySingular.of_countable`,
+  `MeasureTheory.Measure.mutuallySingular_atomicPart`: a measure carried by a countable set, in
+  particular the atomic part, is mutually singular to every measure with zero singleton masses.
 * `MeasureTheory.Measure.not_isAtom_diffusePart`: on a countably separated space, the diffuse part
   of a σ-finite measure has no atoms.
 * `MeasureTheory.Measure.exists_countable_isAtom_noAtoms_restrict_compl`: an s-finite measure has a
@@ -234,14 +235,18 @@ theorem atomicPart_apply_compl (μ : Measure X) [SFinite μ] :
   rw [atomicPart_apply μ _ (measurableSet_positiveSingletons μ).compl]
   simp
 
+omit [MeasurableSingletonClass X] in
+/-- A measure carried by a countable set is mutually singular to every measure with zero
+singleton masses. -/
+theorem MutuallySingular.of_countable {μ ν : Measure X} {S : Set X} (hS : S.Countable)
+    (hμ : μ Sᶜ = 0) [NullSingletonClass ν] : μ ⟂ₘ ν :=
+  .mk hμ (hS.measure_zero ν) (by simp)
+
 /-- On a space with measurable singletons, the atomic part of an s-finite measure is mutually
 singular to every measure with zero singleton masses. -/
 theorem mutuallySingular_atomicPart (μ ν : Measure X) [SFinite μ] [NullSingletonClass ν] :
     atomicPart μ ⟂ₘ ν :=
-  ⟨(positiveSingletons μ)ᶜ, (measurableSet_positiveSingletons μ).compl,
-    atomicPart_apply_compl μ, by
-      rw [compl_compl]
-      exact (countable_positiveSingletons μ).measure_zero ν⟩
+  .of_countable (countable_positiveSingletons μ) (atomicPart_apply_compl μ)
 
 /-- The point-mass part and the diffuse remainder sum to the original s-finite measure. -/
 theorem atomicPart_add_diffusePart (μ : Measure X) [SFinite μ] :
