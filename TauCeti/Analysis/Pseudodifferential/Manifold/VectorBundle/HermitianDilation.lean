@@ -321,28 +321,10 @@ theorem hasCompactResolvent_hermitianDilation_sectionChartSobolevRealization
       ((sectionChartSobolevToLpSection_injective he ψ t ρ hρ b hμ hψ hρψ hm.le).prodMap
         (sectionChartSobolevToLpSection_injective he' φ t' χ hχ b' hμ hφ hχφ hm.le))
   have hD : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
-      hm.le).hermitianDilation = ι.toLinearMap.domainOperator A.toLinearMap hι := by
-    refine LinearPMap.eq_of_eq_graph (Submodule.ext fun z ↦ ?_)
-    rw [LinearPMap.mem_graph_hermitianDilation_iff,
-      hQe.adjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ
-        hm.le hE hP hQ hPQ,
-      sectionChartSobolevRealization_def, sectionChartSobolevRealization_def,
-      LinearMap.mem_graph_domainOperator_iff, LinearMap.mem_graph_domainOperator_iff,
-      LinearMap.mem_graph_domainOperator_iff]
-    constructor
-    · rintro ⟨⟨x, hx₁, hx₂⟩, ⟨y, hy₁, hy₂⟩⟩
-      refine ⟨(x, y), ?_, ?_⟩ <;> refine WithLp.ofLp_injective 2 (Prod.ext ?_ ?_) <;>
-        simp only [ι, A, L, ContinuousLinearMap.coe_coe, WithLp.ofLp_fst, WithLp.ofLp_snd]
-      exacts [hx₁, hy₁, by simpa using hy₂, by simpa using hx₂]
-    · rintro ⟨⟨x, y⟩, h₁, h₂⟩
-      have h₁' := congrArg WithLp.ofLp h₁
-      have h₂' := congrArg WithLp.ofLp h₂
-      simp only [ι, A, L, ContinuousLinearMap.coe_comp, Function.comp_apply,
-        ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_prodMap', Prod.map_apply,
-        ContinuousLinearEquiv.coe_coe, WithLp.prodContinuousLinearEquiv_symm_apply,
-        ContinuousLinearMap.prod_apply, ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
-        Prod.ext_iff] at h₁' h₂'
-      exact ⟨⟨x, h₁'.1, by simpa using h₂'.2⟩, ⟨y, h₁'.2, by simpa using h₂'.1⟩⟩
+      hm.le).hermitianDilation = ι.toLinearMap.domainOperator A.toLinearMap hι :=
+    LinearPMap.hermitianDilation_eq_domainOperator (sectionChartSobolevRealization_def ..)
+      ((hQe.adjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ
+        hm.le hE hP hQ hPQ).trans (sectionChartSobolevRealization_def ..))
   -- The inclusion `ι` is compact by Rellich's theorem in each summand.
   have hcι : IsCompactOperator ι :=
     ((isCompactOperator_sectionChartSobolevToLpSection he ψ t ρ hρ b hμ hψ hρψ hm).prodMap
