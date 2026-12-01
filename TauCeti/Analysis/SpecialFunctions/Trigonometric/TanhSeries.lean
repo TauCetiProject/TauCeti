@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 
 /-!
 # The partial-fraction expansion of the hyperbolic tangent
