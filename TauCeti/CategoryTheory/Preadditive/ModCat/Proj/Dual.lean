@@ -332,6 +332,11 @@ theorem projDualValueEquiv_map_app {P Q : (proj C).FullSubcategory} (f : P ⟶ Q
       f.hom ≫ projDualValueEquiv Q X a := by
   rw [projDualValueEquiv_map_app_apply, (yoneda C).map_id, Category.comp_id]
 
+-- The component is `dualYonedaValueEquiv` by definition: `rfl` unfolds `projDualYonedaIso`
+-- (`NatIso.ofComponents` of `ObjectProperty.isoMk`), then `dualYonedaObjIso` (a `preimageIso`
+-- along the fully faithful inclusion `fullyFaithfulι`, of `NatIso.ofComponents`), and finally
+-- `AddEquiv.toAddCommGrpIso`. The private `dualYonedaObjIso` has no component simp lemma,
+-- so this lemma records the unfolding once for `projDualYonedaIso_hom_app_apply`.
 private theorem projDualYonedaIso_hom_app_eq (X Y : C)
     (a : ((projDualFunctor C).obj (op ((projYoneda C).obj X))).obj.obj.obj (op (op Y))) :
     ConcreteCategory.hom
@@ -440,19 +445,16 @@ private theorem isIso_tensorEvaluation_projYoneda (X : C) (M : ModCat.{v} C) :
   intro Y a x
   apply (homGroupEquiv P M).injective
   rw [tensorEvaluation_tmul]
-  let q := projDualValueEquiv P Y a
-  let g : X ⟶ Y := yonedaHomEquiv q
-  have hq : (yoneda C).map g = q :=
+  let g : X ⟶ Y := yonedaHomEquiv (projDualValueEquiv P Y a)
+  have hq : (yoneda C).map g = projDualValueEquiv P Y a :=
     yonedaHomEquiv.injective (yonedaHomEquiv_yoneda_map g)
   have hd : d.hom.hom.app (op (op Y)) a = g.op := by
     simp only [d, Functor.mapIso_hom, ObjectProperty.ι_map]
     exact projDualYonedaIso_hom_app_apply X Y a
   -- Evaluate the three isomorphisms on the same pure tensor.
-  change q ≫ yonedaHomEquiv.symm x =
-    homGroupEquiv P M
-      (((tensor.map d.hom).app M ≫ (yonedaTensorObjIso X M).hom ≫ e.hom) (tmul Y a x))
-  simp only [ConcreteCategory.comp_apply, tensor_map_app_tmul, hd]
-  rw [yonedaTensorObjIso_hom_tmul M g.op x]
+  simp only [i, Iso.trans_hom, Functor.mapIso_hom, Functor.flip_obj_map,
+    ConcreteCategory.comp_apply]
+  rw [tensor_map_app_tmul, hd, yonedaTensorObjIso_hom_tmul M g.op x]
   rw [← hq, yonedaHomEquiv_symm_naturality_left]
   exact (AddEquiv.apply_symm_apply (homGroupEquiv P M) _).symm
 
