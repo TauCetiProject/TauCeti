@@ -73,6 +73,7 @@ lemma coefficientSymmetricPart_eq_self_of_isSymm {A : Matrix n n ℝ} (hA : A.Is
 
 /-- The symmetric part has the same quadratic form `ξ ⬝ᵥ (A *ᵥ ξ)` as the original coefficient
 matrix. -/
+@[simp]
 lemma dotProduct_coefficientSymmetricPart_mulVec [Fintype n] (A : Matrix n n ℝ) (ξ : n → ℝ) :
     ξ ⬝ᵥ (coefficientSymmetricPart A *ᵥ ξ) = ξ ⬝ᵥ (A *ᵥ ξ) := by
   rw [coefficientSymmetricPart_def, smul_mulVec, add_mulVec, dotProduct_smul, dotProduct_add,
