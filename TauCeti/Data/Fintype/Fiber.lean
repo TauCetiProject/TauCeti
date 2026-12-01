@@ -34,6 +34,8 @@ covering the range is weighted by its occurrence count.
 * `Function.sum_occCount_eq_card`: the total occurrence count is the cardinality of the index type.
 * `Function.exists_equiv_of_occCount_eq`, `Function.exists_perm_of_occCount_eq`: equal counts on
   finite families give a bijection of their index types.
+* `Function.exists_perm_of_card_filter_eq_neg_one`: two `ℤˣ`-valued families with the same number
+  of `-1` entries differ by a permutation of the index type.
 * `Function.occCount_subtype_ne`, `Function.exists_equiv_subtype_ne_of_occCount_eq`: deleting the
   indices with value `z` keeps the other counts, so equal counts away from `z` match the
   remaining indices.

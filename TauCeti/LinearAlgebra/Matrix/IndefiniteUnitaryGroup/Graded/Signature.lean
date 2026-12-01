@@ -41,7 +41,7 @@ for every sign vector `ε : X ⊕ Fin s → ℤˣ` having exactly `(s + 1) / 2` 
   block and the full graded Gram matrix `TauCeti.gradedGram X s N`, with block/entry lemmas
   `TauCeti.gradedFrame_eq_fromBlocks`, `TauCeti.gradedFrame_inl_inl`, `TauCeti.gradedFrame_inl_inr`,
   `TauCeti.gradedFrame_inr_inl`, and `TauCeti.gradedFrame_inr_inr`.
-* `TauCeti.conjTranspose_gradedStringFrame_mul_mul`,
+* `TauCeti.conjTranspose_gradedStringFrame_mul_toBlocks₂₂_gradedGram_mul`,
   `TauCeti.conjTranspose_gradedFrame_mul_gradedGram_mul`: diagonalization of the string block and
   the graded Gram matrix over any commutative star ring with `2 * t ^ 2 = 1` and `r ^ 2 * N = 1`.
 * `TauCeti.conjTranspose_gradedStringFrame_mul_self`,
@@ -265,7 +265,8 @@ variable {R : Type*} [CommRing R] [StarRing R]
 /-- **Diagonalization of the string Gram block.** Over any commutative star ring `R`, if `t` and
 `r` are self-adjoint with `2 * t ^ 2 = 1` and `r ^ 2 * N = 1`, then `gradedStringFrame s t r`
 conjugates `(gradedGram X s N).toBlocks₂₂` to `diagonal (fun b ↦ (gradedStringSign s b : R))`. -/
-theorem conjTranspose_gradedStringFrame_mul_mul {X : Type*} [DecidableEq X] {s : ℕ} {t r N : R}
+theorem conjTranspose_gradedStringFrame_mul_toBlocks₂₂_gradedGram_mul {X : Type*} [DecidableEq X]
+    {s : ℕ} {t r N : R}
     (ht_star : star t = t) (hr_star : star r = r) (ht : 2 * t ^ 2 = 1) (hr : r ^ 2 * N = 1) :
     (gradedStringFrame s t r)ᴴ * (gradedGram X s N).toBlocks₂₂ * gradedStringFrame s t r =
       diagonal fun b : Fin s ↦ (gradedStringSign s b : R) := by
@@ -311,7 +312,8 @@ theorem conjTranspose_gradedFrame_mul_gradedGram_mul {X : Type*} [Fintype X] [De
   rw [gradedFrame_eq_fromBlocks, gradedGram_eq_fromBlocks, fromBlocks_conjTranspose,
     fromBlocks_multiply, fromBlocks_multiply]
   ext (x | a) (y | b) <;>
-    simp [fromBlocks, conjTranspose_gradedStringFrame_mul_mul (X := X) ht_star hr_star ht hr,
+    simp [fromBlocks,
+      conjTranspose_gradedStringFrame_mul_toBlocks₂₂_gradedGram_mul (X := X) ht_star hr_star ht hr,
       diagonal_apply, Matrix.one_apply]
 
 end AlgebraicFrame
