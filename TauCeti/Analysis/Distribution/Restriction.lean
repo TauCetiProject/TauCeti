@@ -22,6 +22,7 @@ property is `Distribution.existsUnique_gluing`.
 * `Distribution.restrictCLM`: the restriction `T|_{Ω'}`, with `Distribution.restrictCLM_apply`.
 * `Distribution.restrictCLM_self`, `Distribution.restrictCLM_restrictCLM`: restriction to `Ω`
   itself is the identity, and restrictions compose.
+* `Distribution.restrictCLM_smul`: restriction commutes with scalar multiplication.
 * `Distribution.restrictCLM_smulLeftCLM`, `Distribution.restrictCLM_smulLeftCLMOfContDiffOn`,
   `Distribution.mapCLM_restrictCLM`: restriction commutes with multiplication by smooth functions,
   also by functions smooth on `Ω` only, and with continuous linear maps of the values.
@@ -74,6 +75,13 @@ theorem restrictCLM_restrictCLM (h₁ : Ω'' ≤ Ω') (h₂ : Ω' ≤ Ω) (T : �
   congr 1
   ext x
   simp [h₁, h₂, h₁.trans h₂]
+
+/-- Restriction commutes with scalar multiplication. -/
+@[simp]
+theorem restrictCLM_smul {R : Type*} [Semiring R] [Module R F] [SMulCommClass ℝ R F]
+    [ContinuousConstSMul R F] (c : R) (T : 𝓓'^{n}(Ω, F)) :
+    (restrictCLM (c • T) : 𝓓'^{n}(Ω', F)) = c • restrictCLM T :=
+  (rfl)
 
 /-- Restriction commutes with multiplication by a smooth function. -/
 @[simp]
