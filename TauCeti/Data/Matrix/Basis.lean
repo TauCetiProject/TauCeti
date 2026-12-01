@@ -21,11 +21,14 @@ scaled outer product of two coordinate vectors as a matrix unit, and
 and `1 + d Eₖₗ` with `j ≠ k`, whose cross term vanishes. `LinearMap.apply_eq_sum_sum_smul_single`
 expands a linear map on matrices along the matrix units, and
 `Matrix.submodule_eq_top_of_single_one_mem` shows that the matrix units span all matrices.
+`Matrix.mem_of_forall_single_mem` sends a matrix into a subgroup under a sum-to-product map
+when each single-entry part lands in the subgroup.
 
 `Matrix.singleNonUnitalAlgHom` bundles the diagonal corner `x ↦ Matrix.single r r x` as a nonunital
 algebra homomorphism, and `Matrix.singleNonUnitalStarRingHom` bundles the same corner as a
 nonunital star ring homomorphism. They are accompanied by column, row, and entry matrix-unit
-identities valid without associativity.
+identities valid without associativity. `Matrix.mul_single_one_mul_apply` reads off the entries
+of `X * Eⱼᵣ * Y`.
 
 `Matrix.single_mul_apply` and `Matrix.mul_single_apply` give the entries of a product with a
 matrix unit on either side as one formula, combining Mathlib's matching-index and unequal-index
@@ -108,6 +111,19 @@ public theorem Matrix.not_forall_transpose_mul (n R : Type*) [Fintype n] [Nontri
 
 public section
 namespace Matrix
+
+/-- A map from matrices to a group carrying sums to products sends a matrix into a subgroup `H`
+when it sends each single-entry part `single a b (X a b)` of the matrix into `H`. -/
+theorem mem_of_forall_single_mem {α G : Type*} [AddCommMonoid α] [Group G] {H : Subgroup G}
+    {m k : Type*} [Finite m] [DecidableEq m] [Finite k] [DecidableEq k] {φ : Matrix m k α → G}
+    (hadd : ∀ X Y, φ (X + Y) = φ X * φ Y) {X : Matrix m k α}
+    (hX : ∀ a b, φ (single a b (X a b)) ∈ H) : φ X ∈ H := by
+  have h0 : φ 0 = 1 := mul_eq_left.1 (by rw [← hadd 0 0, add_zero])
+  cases nonempty_fintype m
+  cases nonempty_fintype k
+  rw [matrix_eq_sum_single X, ← Fintype.sum_prod_type']
+  exact Finset.sum_induction _ (φ · ∈ H) (fun _ _ hY hZ ↦ hadd _ _ ▸ mul_mem hY hZ)
+    (h0 ▸ one_mem H) fun p _ ↦ hX p.1 p.2
 
 /-- A matrix with off-diagonal blocks `A` and `Aᴴ` and zero diagonal blocks is a sum of
 pairs of conjugate-transposed matrix units. The block `A` may be rectangular. -/
@@ -205,6 +221,13 @@ theorem single_one_mul_mul_single_one [Fintype m] [Fintype n] [DecidableEq l] [D
     [DecidableEq n] [DecidableEq o] (X : Matrix m n A) (j : m) (p₀ : n) (r : l) (s : o) :
     single r j (1 : A) * (X * single p₀ s (1 : A)) = single r s (X j p₀) := by
   rw [mul_mul_single_one, single_mul_mul_single, one_mul, mul_one]
+/-- Entry `(u, v)` of `X * E_{j, r} * Y` is `X u j * Y r v`. -/
+@[simp] theorem mul_single_one_mul_apply [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+    (X : Matrix l m A) (Y : Matrix n o A) (j : m) (r : n) (u : l) (v : o) :
+    (X * single j r (1 : A) * Y) u v = X u j * Y r v := by
+  rw [Matrix.mul_apply, Finset.sum_eq_single r
+    (fun x _ hx ↦ by rw [mul_single_apply_of_ne _ _ _ _ _ hx, zero_mul]) (by simp)]
+  simp
 end NonAssoc
 
 /-- Summing `E_{r, s}(X i u) * E_{s, t}(Y u j)` over `u` places `(X * Y) i j` in `(r, t)`. -/

@@ -12,6 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.SquaredDistance
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.InnerProductSpace.Positive
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.InnerProductSpace.Calculus
@@ -84,6 +85,10 @@ compares `u` with `m + (F / λ) (exp (α d) - exp (α (⟪e, ·⟫ - s)))`, wher
 * `TauCeti.PDE.sum_coefficientSymmetricPart_mul_fderiv_fderiv`: the principal part only sees the
   symmetric part of the coefficient matrix.
 * `TauCeti.PDE.sum_mul_fderiv_fderiv_mul`: the principal part of a product.
+* `TauCeti.PDE.sum_mul_fderiv_fderiv_add_fderiv_comp`: the chain rule for
+  `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v` applied to `F ∘ f` with scalar `F`.
+* `TauCeti.PDE.sum_mul_fderiv_fderiv_add_fderiv_log`: the operator `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v` applied
+  to a logarithm.
 * `TauCeti.PDE.exp_mul_sum_mul_fderiv_fderiv_add_fderiv_add_mul_eq`: conjugation of
   `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_b + c` by a weight `exp ∘ ℓ`, for functions that are `C²` at a point.
 * `TauCeti.PDE.le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier`: **the weak maximum
@@ -107,6 +112,9 @@ compares `u` with `m + (F / λ) (exp (α d) - exp (α (⟪e, ·⟫ - s)))`, wher
 * `TauCeti.PDE.abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_eq_zero_frontier`:
   the same bound for zero boundary values on the closure of a bounded domain `Ω` with
   `interior (closure Ω) = Ω`, for the operator `L u + c u` with `c ≤ 0`.
+* `TauCeti.PDE.abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_tendsto_frontier`:
+  the same bound on an open `Ω` for functions that are `C²` on `Ω` and tend to `0` at `frontier Ω`,
+  with nothing assumed of them outside `Ω`.
 
 ## References
 
@@ -122,7 +130,8 @@ namespace TauCeti
 
 namespace PDE
 
-open Matrix RealInnerProductSpace
+open Filter Matrix RealInnerProductSpace
+open scoped Topology
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -336,6 +345,50 @@ theorem sum_mul_fderiv_fderiv_mul (A : Matrix ι ι ℝ) {η u : EuclideanSpace 
             fderiv ℝ η x (EuclideanSpace.single j 1)) := by
   simp only [fderiv_fderiv_mul_apply hη hu, Finset.mul_sum, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+
+/-- **The chain rule for `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v`.** For a function `f` that is `C²` at `x` and a
+scalar function `F` that is `C²` at `f x`, with `L = ∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v`,
+
+`L (F ∘ f) = F' (f) L f + F'' (f) ∑ᵢⱼ Aᵢⱼ ∂ᵢf ∂ⱼf`
+
+at `x`. For `A = 1` and `v = 0` this is `ContDiffAt.laplacian_comp`. -/
+theorem sum_mul_fderiv_fderiv_add_fderiv_comp (A : Matrix ι ι ℝ) {F : ℝ → ℝ}
+    {f : EuclideanSpace ℝ ι → ℝ} {x : EuclideanSpace ℝ ι} (hF : ContDiffAt ℝ 2 F (f x))
+    (hf : ContDiffAt ℝ 2 f x) (v : EuclideanSpace ℝ ι) :
+    ∑ i, ∑ j, A i j * fderiv ℝ (fderiv ℝ (F ∘ f)) x (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ (F ∘ f) x v =
+      deriv F (f x) * (∑ i, ∑ j, A i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
+          (EuclideanSpace.single j 1) + fderiv ℝ f x v) +
+        deriv (deriv F) (f x) * ∑ i, ∑ j, A i j * (fderiv ℝ f x (EuclideanSpace.single i 1) *
+          fderiv ℝ f x (EuclideanSpace.single j 1)) := by
+  have hD1 : fderiv ℝ (F ∘ f) x v = deriv F (f x) * fderiv ℝ f x v := by
+    rw [fderiv_comp x (hF.differentiableAt two_ne_zero) (hf.differentiableAt two_ne_zero),
+      ContinuousLinearMap.comp_apply, fderiv_eq_smul_deriv, smul_eq_mul, mul_comm]
+  simp only [hD1, fderiv_fderiv_scalar_comp_apply hF hf, iteratedDeriv_succ, iteratedDeriv_zero,
+    smul_eq_mul, Finset.mul_sum, mul_add]
+  rw [add_right_comm, ← Finset.sum_add_distrib]
+  refine congrArg (· + _) <| Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun j _ ↦ by ring
+
+/-- **The operator `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v` applied to a logarithm.** For a function `f` that is `C²`
+at `x` with `f x ≠ 0`, with `L = ∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_v`,
+
+`L (log f) = L f / f - ∑ᵢⱼ Aᵢⱼ ∂ᵢf ∂ⱼf / f²`
+
+at `x`. For `A = 1` and `v = 0` this is `ContDiffAt.laplacian_log`. -/
+theorem sum_mul_fderiv_fderiv_add_fderiv_log (A : Matrix ι ι ℝ) {f : EuclideanSpace ℝ ι → ℝ}
+    {x : EuclideanSpace ℝ ι} (hf : ContDiffAt ℝ 2 f x) (hfx : f x ≠ 0) (v : EuclideanSpace ℝ ι) :
+    ∑ i, ∑ j, A i j * fderiv ℝ (fderiv ℝ fun y ↦ Real.log (f y)) x (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ (fun y ↦ Real.log (f y)) x v =
+      (∑ i, ∑ j, A i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
+          (EuclideanSpace.single j 1) + fderiv ℝ f x v) / f x -
+        (∑ i, ∑ j, A i j * (fderiv ℝ f x (EuclideanSpace.single i 1) *
+          fderiv ℝ f x (EuclideanSpace.single j 1))) / f x ^ 2 := by
+  have h := sum_mul_fderiv_fderiv_add_fderiv_comp A (Real.contDiffAt_log.mpr hfx) hf v
+  rw [Real.deriv_log', deriv_inv, Function.comp_def] at h
+  rw [h]
+  ring
 
 omit [DecidableEq ι] in
 /-- The algebra behind conjugation by a weight `W = exp ℓ`. Writing `A`, `c` for the
@@ -810,6 +863,54 @@ theorem abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_eq_zero
     (fun _ hy ↦ by simpa only [Pi.neg_apply, neg_mul, sub_neg_eq_add] using hL (hint ▸ hy))
     (fun _ hy ↦ by rw [hbdry (frontier_closure_subset hy), abs_zero]) hx
   rwa [zero_add, mul_div_right_comm] at h
+
+/-- **The bound on `sup |u|` for functions tending to zero at the boundary.** Let `Ω` be a bounded
+open subset of `ℝⁿ = EuclideanSpace ℝ ι` that is the interior of its closure, and let `a`, `b`, `c`
+be as in `abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_eq_zero_frontier`. If
+`f` is `C²` on `Ω`, tends to `0` at every frontier point of `Ω` from inside `Ω`, and
+`|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼf + bⁱ ∂ᵢf + c f| ≤ F` on `Ω`, then
+
+`|f| ≤ (exp ((β / λ + 1) diam (closure Ω)) - 1) / λ * F` on `Ω`.
+
+Nothing is assumed of `f` outside `Ω`, and no bound on `f` or its derivatives: the zero boundary
+value bound applies to `f` cut off to zero outside `Ω`, which is continuous on `closure Ω`. -/
+theorem abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_tendsto_frontier
+    {Ω : Set (EuclideanSpace ℝ ι)} (hΩo : IsOpen Ω) (hΩ : Bornology.IsBounded Ω)
+    (hint : interior (closure Ω) = Ω) {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c f : EuclideanSpace ℝ ι → ℝ} {lam β F : ℝ}
+    (hlam : 0 < lam)
+    (ha : ∀ ⦃x⦄, x ∈ Ω → ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ (a x).toQuadraticForm' ξ)
+    (hb : ∀ ⦃x⦄, x ∈ Ω → ‖b x‖ ≤ β) (hc : ∀ ⦃x⦄, x ∈ Ω → c x ≤ 0) (hβ : 0 ≤ β) (hF : 0 ≤ F)
+    (hf : ContDiffOn ℝ 2 f Ω)
+    (hL : ∀ ⦃x⦄, x ∈ Ω →
+      |∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
+        (EuclideanSpace.single j 1) + fderiv ℝ f x (b x) + c x * f x| ≤ F)
+    (hbdry : ∀ ⦃z⦄, z ∈ frontier Ω → Tendsto f (𝓝[Ω] z) (𝓝 0)) :
+    ∀ ⦃x⦄, x ∈ Ω →
+      |f x| ≤ (Real.exp ((β / lam + 1) * Metric.diam (closure Ω)) - 1) / lam * F := by
+  classical
+  intro x hx
+  have hfr : ∀ ⦃z⦄, z ∈ frontier Ω → z ∉ Ω := fun _ hz ↦
+    (disjoint_frontier_iff_isOpen.2 hΩo).notMem_of_mem_left hz
+  -- `f` cut off to zero outside `Ω`, which agrees with `f` near each point of `Ω`.
+  set g := Ω.piecewise f 0
+  have hgf : ∀ ⦃y⦄, y ∈ Ω → g =ᶠ[𝓝 y] f := fun y hy ↦ by
+    filter_upwards [hΩo.mem_nhds hy] with z hz using Set.piecewise_eq_of_mem _ _ _ hz
+  have hg : ContinuousOn g (closure Ω) := by
+    refine ContinuousOn.piecewise' (fun z hz ↦ ?_) (fun z hz ↦ ?_)
+      (hf.continuousOn.mono Set.inter_subset_right) continuousOn_const
+    · rw [Set.inter_eq_right.2 subset_closure, Set.piecewise_eq_of_notMem _ _ _ (hfr hz.2)]
+      exact hbdry hz.2
+    · rw [Set.piecewise_eq_of_notMem _ _ _ (hfr hz.2)]
+      exact tendsto_const_nhds
+  have h := abs_le_mul_of_abs_sum_mul_fderiv_fderiv_add_fderiv_add_mul_le_of_eq_zero_frontier
+    hΩ hint hlam ha hb hc hβ hF hg
+    (fun y hy ↦ (hf.contDiffAt (hΩo.mem_nhds hy)).congr_of_eventuallyEq (hgf hy))
+    (fun y hy ↦ by
+      rw [(hgf hy).fderiv.fderiv_eq, (hgf hy).fderiv_eq, (hgf hy).eq_of_nhds]
+      exact hL hy)
+    (fun _ hy ↦ Set.piecewise_eq_of_notMem _ _ _ (hfr hy)) (subset_closure hx)
+  rwa [(hgf hx).eq_of_nhds] at h
 
 end PDE
 

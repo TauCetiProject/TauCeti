@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import Mathlib.Topology.Algebra.Module.Star
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 
 /-!
@@ -15,9 +16,11 @@ import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 
 Mathlib equips `Lp R p μ` with the pointwise involution `star` when `R` is a normed star group.
 This file records that this involution is additive, isometric and, over a star module,
-conjugate-linear. Thus `Lp R p μ` is a star additive monoid and a star module for every exponent
-`p`, and a normed star group for `1 ≤ p`. Over `ℂ` the involution is pointwise complex
-conjugation of classes of functions; these laws are part of the C⋆-algebra structure of `L∞`.
+conjugate-linear, and that it is composition with the conjugate-linear map `starL`
+(`MeasureTheory.Lp.starL_compLp`). Thus `Lp R p μ` is a star additive monoid and a star module for
+every exponent `p`, and a normed star group for `1 ≤ p`. Over `ℂ` the involution is pointwise
+complex conjugation of classes of functions; these laws are part of the C⋆-algebra structure of
+`L∞`.
 Over any `RCLike` field, a class almost everywhere equal to a real-valued function is fixed by
 `star` (`MeasureTheory.Lp.star_eq_self_of_ae_eq_ofReal`), and for `1 ≤ p` pointwise real part and
 scalar inclusion identify `selfAdjoint (Lp 𝕜 p μ)` `ℝ`-linearly and isometrically with `Lp ℝ p μ`
@@ -60,6 +63,17 @@ instance instStarModule [NormedRing 𝕜] [Star 𝕜] [Module 𝕜 R] [IsBounded
     filter_upwards [coeFn_star (c • f), coeFn_smul c f, coeFn_smul (star c) (star f),
       coeFn_star f] with x h₁ h₂ h₃ h₄
     simp only [h₁, h₂, h₃, h₄, Pi.star_apply, Pi.smul_apply, star_smul]
+
+/-- Applying the conjugate-linear map `starL` to the values of an `Lᵖ` class is the pointwise
+involution `star`. -/
+@[simp]
+theorem starL_compLp [NontriviallyNormedField 𝕜] [StarRing 𝕜]
+    [RingHomIsometric (starRingEnd 𝕜)] [NormedSpace 𝕜 R] [StarModule 𝕜 R] (f : Lp R p μ) :
+    (starL 𝕜 : R ≃L⋆[𝕜] R).toContinuousLinearMap.compLp f = star f := by
+  ext
+  filter_upwards [(starL 𝕜 : R ≃L⋆[𝕜] R).toContinuousLinearMap.coeFn_compLp f, coeFn_star f]
+    with x h₁ h₂
+  simp [h₁, h₂]
 
 /-- A class almost everywhere equal to a real-valued function is real: `star f = f`. -/
 theorem star_eq_self_of_ae_eq_ofReal [RCLike 𝕜] {f : Lp 𝕜 p μ} {u : α → ℝ}

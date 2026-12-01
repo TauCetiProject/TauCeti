@@ -12,25 +12,16 @@ public import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 # Minimal polynomials of Eisenstein roots
 
 An Eisenstein polynomial with unit leading coefficient over an integrally closed domain is
-associated to the minimal polynomial of any of its roots in a torsion-free domain algebra. Over a
-local ring, every polynomial that is Eisenstein at the maximal ideal has unit leading coefficient.
+associated to the minimal polynomial of any of its roots in a torsion-free domain algebra.
 
 ## Main results
 
-* `Polynomial.IsEisensteinAt.isUnit_leadingCoeff`: over a local ring, a polynomial that is
-  Eisenstein at the maximal ideal has unit leading coefficient.
 * `Polynomial.IsEisensteinAt.associated_minpoly` identifies the minimal polynomial up to a unit.
 -/
 
 public section
 
 namespace Polynomial.IsEisensteinAt
-
-/-- Over a local ring, a polynomial that is Eisenstein at the maximal ideal has unit leading
-coefficient. -/
-theorem isUnit_leadingCoeff {R : Type*} [CommSemiring R] [IsLocalRing R] {f : R[X]}
-    (hf : f.IsEisensteinAt (IsLocalRing.maximalIdeal R)) : IsUnit f.leadingCoeff :=
-  IsLocalRing.notMem_maximalIdeal.mp hf.leading
 
 variable {R S : Type*} [CommRing R] [IsDomain R] [IsIntegrallyClosed R]
   [CommRing S] [IsDomain S] [Algebra R S] [Module.IsTorsionFree R S]
