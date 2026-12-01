@@ -563,9 +563,7 @@ private theorem toMatrix_vectorPair_baseVector_left (v : V) :
         (spinPlusAction Q P hline ((even.ι Q).bilin (baseVector P b) v)) =
       baseAfterMatrix (b.repr (creationPart P v)) (fun i ↦ annihilationPart P v (b i)) := by
   refine toMatrix_eq_baseAfterMatrix b (spinPlus_def P) _ _ _ fun s ↦ ?_
-  have hcoe : ((even.ι Q).bilin (baseVector P b) v : CliffordAlgebra Q) =
-      ι Q (baseVector P b) * ι Q v := rfl
-  rw [coe_spinPlusAction_apply, hcoe, map_mul, _root_.mul_apply_eq_comp]
+  rw [coe_spinPlusAction_apply, coe_even_ι_bilin, map_mul, _root_.mul_apply_eq_comp]
   rw [spinAction_ι_eq_fockAction P hline, spinAction_ι_eq_fockAction P hline,
     creationPart_baseVector, annihilationPart_baseVector]
 
@@ -575,9 +573,7 @@ private theorem toMatrix_vectorPair_baseVector_right (v : V) :
         (spinPlusAction Q P hline ((even.ι Q).bilin v (baseVector P b))) =
       baseBeforeMatrix (b.repr (creationPart P v)) (fun i ↦ annihilationPart P v (b i)) := by
   refine toMatrix_eq_baseBeforeMatrix b (spinPlus_def P) _ _ _ fun s ↦ ?_
-  have hcoe : ((even.ι Q).bilin v (baseVector P b) : CliffordAlgebra Q) =
-      ι Q v * ι Q (baseVector P b) := rfl
-  rw [coe_spinPlusAction_apply, hcoe, map_mul, _root_.mul_apply_eq_comp]
+  rw [coe_spinPlusAction_apply, coe_even_ι_bilin, map_mul, _root_.mul_apply_eq_comp]
   rw [spinAction_ι_eq_fockAction P hline, spinAction_ι_eq_fockAction P hline,
     creationPart_baseVector, annihilationPart_baseVector]
 
@@ -679,8 +675,7 @@ private theorem toMatrix_spinTransvection {u w : V} (hQ : Q.Nondegenerate) (hu :
   have heven : spinGroupToEven Q (spinTransvection hQ hu huw) = 1 + (even.ι Q).bilin w u :=
     Subtype.ext (by
       simp only [coe_spinGroupToEven_apply, coe_spinTransvection, Subalgebra.coe_add,
-        Subalgebra.coe_one]
-      rfl)
+        Subalgebra.coe_one, coe_even_ι_bilin])
   rw [heven, map_add, map_one, map_add, LinearMap.toMatrix_one, vectorPair_eq_mul P hline b,
     map_mul, LinearMap.toMatrix_mul, toMatrix_vectorPair_baseVector_right P hline,
     toMatrix_vectorPair_baseVector_left P hline]
