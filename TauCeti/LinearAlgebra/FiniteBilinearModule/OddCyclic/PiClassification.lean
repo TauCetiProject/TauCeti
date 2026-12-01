@@ -82,6 +82,11 @@ variable {p : ℕ}
 
 variable {ι : Type*} [Fintype ι] [Fact p.Prime]
 
+/-- The Legendre symbol of `a` at `p` is nonzero exactly when `a` is coprime to `p`. -/
+theorem _root_.legendreSym.ne_zero_iff_isCoprime (p : ℕ) [Fact p.Prime] (a : ℤ) :
+    legendreSym p a ≠ 0 ↔ IsCoprime (p : ℤ) a := by
+  rw [Ne, legendreSym.eq_zero_iff, ← Ne, ← isUnit_iff_ne_zero, ZMod.isUnit_intCast_iff_isCoprime]
+
 /-- The scaled Gauss sums of an orthogonal sum of odd cyclic generators at `p`. -/
 private theorem scaledGaussSum_pi_oddCyclic (hp : Odd p) (k : ι → ℕ) {θ : ι → ℤ}
     (hθ : ∀ i, IsCoprime (p : ℤ) (θ i)) (j : ℕ) :
@@ -209,8 +214,7 @@ private theorem nonempty_isometry_pi_oddCyclic_of_head_eq_zero_or_legendreSym_eq
     · exact nonempty_isometry_oddCyclic_of_eq_zero hp h0 _ _
     · exact nonempty_isometry_oddCyclic_of_legendreSym_eq hp (k 0) hθ'0 h0
   obtain ⟨g'⟩ := ih fun m hm ↦ Fin.prod_filter_succ_eq_of_prod_filter_eq (k · = m) (h' m hm)
-    (fun hk h ↦ ((ZMod.isUnit_intCast_iff_isCoprime _ p).2
-      (h0.resolve_left (by omega)).1).ne_zero ((legendreSym.eq_zero_iff p _).1 h))
+    (fun hk ↦ (legendreSym.ne_zero_iff_isCoprime p _).2 (h0.resolve_left (by omega)).1)
     fun hk ↦ (h0.resolve_left (by omega)).2
   exact ⟨(QuadraticMap.IsometryEquiv.consPi fun i ↦
       (oddCyclic (p ^ k i) hp.pow (θ' i)).quadratic).symm.trans
@@ -245,13 +249,9 @@ private theorem nonempty_isometry_pi_oddCyclic_of_prod_legendreSym_eq_fin (hp : 
     -- The level `k 0 > 0` product of the `η` symbols is a nonzero `±1`, so `η 0` is coprime to `p`.
     have hη0 : IsCoprime (p : ℤ) (η 0) := by
       have hne : ∏ i with k i = k 0, legendreSym p (θ i) ≠ 0 :=
-        Finset.prod_ne_zero_iff.2 fun i _ h ↦
-          ((ZMod.isUnit_intCast_iff_isCoprime _ p).2 (hθ i)).ne_zero
-            ((legendreSym.eq_zero_iff p _).1 h)
+        Finset.prod_ne_zero_iff.2 fun i _ ↦ (legendreSym.ne_zero_iff_isCoprime p _).2 (hθ i)
       rw [h (k 0) (Nat.pos_of_ne_zero hk0)] at hne
-      have h0ne := Finset.prod_ne_zero_iff.1 hne 0 (by simp)
-      exact (ZMod.isUnit_intCast_iff_isCoprime _ p).1
-        (isUnit_iff_ne_zero.2 fun h ↦ h0ne ((legendreSym.eq_zero_iff p _).2 h))
+      exact (legendreSym.ne_zero_iff_isCoprime p _).1 (Finset.prod_ne_zero_iff.1 hne 0 (by simp))
     obtain ⟨θ', hθ', ⟨g⟩⟩ :=
       exists_isometry_oddCyclic_prod_pi hp (fun i ↦ k i.succ) (fun i ↦ hθ i.succ) (hθ 0) hη0 hk
     have hθ'' : ∀ i, IsCoprime (p : ℤ) ((Fin.cons (η 0) θ' : Fin (n + 1) → ℤ) i) := by
