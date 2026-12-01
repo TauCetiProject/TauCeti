@@ -23,7 +23,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Fiber
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Interior
 import TauCeti.Geometry.Manifold.Submersion.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.AbsolutelyContinuous
 import Mathlib.Analysis.Convex.Measure
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
@@ -164,8 +164,13 @@ private theorem mfderiv_angleMap_inl {U : Set (StrongDual ℝ E)} (hU : IsOpen U
     mfderiv 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, E') (angleMap I G R D s) w
         (Pi.single i 1, 0) =
       fundamentalVectorField (I := I) (G := G) 𝓘(ℝ, E') (R i) (angleMap I G R D s w) := by
-  refine TauCeti.Manifold.mfderiv_apply_eq_of_hasMFDerivAt_line
-    (mdifferentiableAt_angleMap hU hs hw) ?_
+  -- The differential in the direction `(eᵢ, 0)` is the velocity along the line through it.
+  have hw0 : MDifferentiableAt 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, E') (angleMap I G R D s)
+      (w + (0 : ℝ) • ((Pi.single i 1, 0) : (Fin n → ℝ) × (Fin n → ℝ))) := by
+    rw [zero_smul, add_zero]
+    exact mdifferentiableAt_angleMap hU hs hw
+  have hline := hw0.mfderiv_comp_add_smul_apply_one
+  rw [zero_smul, add_zero] at hline
   -- Moving the angle `θᵢ` by `t` acts by `exp (t Rᵢ)`, since `G` is commutative.
   have hcurve : (fun t : ℝ ↦ angleMap I G R D s (w + t • ((Pi.single i 1, 0) :
       (Fin n → ℝ) × (Fin n → ℝ)))) =
@@ -185,8 +190,11 @@ private theorem mfderiv_angleMap_inl {U : Set (StrongDual ℝ E)} (hU : IsOpen U
     beta_reduce at h
     rw [zero_smul, mulInvariantExp_zero, one_smul] at h
     exact h
-  rw [hcurve]
-  exact hflow (R i) _
+  rw [← hline, hcurve]
+  -- `smulRight 1 u` is a map into a tangent space, where `smulRight_apply` does not match; its
+  -- value at `1` is definitionally `1 • u`.
+  have h1 := congrArg (fun L ↦ L (1 : ℝ)) (hflow (R i) (angleMap I G R D s w)).mfderiv
+  exact h1.trans (one_smul ℝ _)
 
 omit [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ M] in
 /-- In the action directions, the angle map is the section followed by the action of the group
@@ -202,37 +210,34 @@ private theorem mfderiv_angleMap_inr {U : Set (StrongDual ℝ E)} (hU : IsOpen U
         (mfderiv 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, E') s (∑ k, w.2 k • D k) (D j)) := by
   set y := ∑ k, w.2 k • D k
   set g := mulInvariantExp (I := I) (G := G) (∑ i, w.1 i • R i : E)
-  refine TauCeti.Manifold.mfderiv_apply_eq_of_hasMFDerivAt_line
-    (mdifferentiableAt_angleMap hU hs hw) ?_
+  -- The differential in the direction `(0, eⱼ)` is the velocity along the line through it.
+  have hw0 : MDifferentiableAt 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ)) 𝓘(ℝ, E') (angleMap I G R D s)
+      (w + (0 : ℝ) • ((0, Pi.single j 1) : (Fin n → ℝ) × (Fin n → ℝ))) := by
+    rw [zero_smul, add_zero]
+    exact mdifferentiableAt_angleMap hU hs hw
+  have hline := hw0.mfderiv_comp_add_smul_apply_one
+  rw [zero_smul, add_zero] at hline
   have hcurve : (fun t : ℝ ↦ angleMap I G R D s (w + t • ((0, Pi.single j 1) :
-      (Fin n → ℝ) × (Fin n → ℝ)))) = (fun x : M ↦ g • x) ∘ s ∘ fun t ↦ y + t • D j := by
+      (Fin n → ℝ) × (Fin n → ℝ)))) = (fun x : M ↦ g • x) ∘ fun t ↦ s (y + t • D j) := by
     funext t
     have hsum : (∑ k, (w.2 + t • Pi.single j 1 : Fin n → ℝ) k • D k) = y + t • D j := by
       simp [y, add_smul, Finset.sum_add_distrib, Pi.single_apply, ite_smul]
     simp only [angleMap, Prod.fst_add, Prod.smul_fst, Prod.snd_add, Prod.smul_snd, smul_zero,
       add_zero, hsum, g, Function.comp_apply]
   have hy0 : y + (0 : ℝ) • D j = y := by simp
-  have hsy : HasMFDerivAt 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, E') s (y + (0 : ℝ) • D j)
-      (mfderiv 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, E') s y) := by
+  have hsy : MDifferentiableAt 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, E') s (y + (0 : ℝ) • D j) := by
     rw [hy0]
-    exact ((hs.contMDiffAt (hU.mem_nhds hw)).mdifferentiableAt (by simp)).hasMFDerivAt
+    exact (hs.contMDiffAt (hU.mem_nhds hw)).mdifferentiableAt (by simp)
   have hg : HasMFDerivAt 𝓘(ℝ, E') 𝓘(ℝ, E') (fun x : M ↦ g • x) (s (y + (0 : ℝ) • D j))
       (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') (fun x : M ↦ g • x) (s y)) := by
     rw [hy0]
     exact ((ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) g).mdifferentiableAt
       (by simp)).hasMFDerivAt
-  rw [hcurve]
-  exact (hg.comp (0 : ℝ) (hsy.comp (0 : ℝ)
-    (TauCeti.Manifold.hasMFDerivAt_line y (D j) 0))).congr_mfderiv
-    (ContinuousLinearMap.ext fun (t : ℝ) ↦ by
-      -- Unfold the composite applied to `t`; `rw` cannot see through the tangent-space types.
-      change mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') (fun x : M ↦ g • x) (s y)
-        (mfderiv 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, E') s y (t • D j)) =
-          t • mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') (fun x : M ↦ g • x) (s y)
-            (mfderiv 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, E') s y (D j))
-      exact (congrArg (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') (fun x : M ↦ g • x) (s y))
-        ((mfderiv 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, E') s y).map_smul t (D j))).trans
-          ((mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') (fun x : M ↦ g • x) (s y)).map_smul t _))
+  rw [← hline, hcurve, (hg.comp (0 : ℝ) hsy.hasMFDerivAt_comp_add_smul).mfderiv]
+  -- Unfold the composite applied to `1`; `rw` cannot see through the tangent-space types.
+  change mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') (fun x : M ↦ g • x) (s y)
+    (mfderiv 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, E') s (y + (0 : ℝ) • D j) ((1 : ℝ) • D j)) = _
+  rw [one_smul, hy0]
 
 /-! ### The symplectic form in the coordinates of the angle map -/
 
