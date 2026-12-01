@@ -74,6 +74,17 @@ namespace TauCeti
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   (b : OrthonormalBasis (Fin 2) ℝ V) {m : ℝ} {U : ℝ → ℝ} {x : V × V}
 
+/-- At a point of a circular orbit, the energy–momentum map is nondegenerate exactly when
+`U_L''(‖q‖) ≠ 0`; here the circular-orbit condition is `U'(‖q‖) = L² / (m ‖q‖³)`. -/
+private theorem isNondegeneratePoint_centralForceEnergyMomentum_iff_of_deriv_eq (hm : m ≠ 0)
+    (hU : ContDiffAt ℝ 2 U ‖x.1‖) (hq : x.1 ≠ 0) (h0 : ⟪x.1, x.2⟫_ℝ = 0)
+    (hU' : deriv U ‖x.1‖ = angularMomentum (b 0) (b 1) x ^ 2 / (m * ‖x.1‖ ^ 3)) :
+    stdSymplecticForm.IsNondegeneratePoint (centralForceEnergyMomentum b m U) x ↔
+      iteratedDeriv 2 (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ ≠ 0 :=
+  isNondegeneratePoint_centralForceEnergyMomentum_iff b hm hq hU h0
+    ((deriv_effectivePotential_eq_zero_iff (hU.differentiableAt two_ne_zero)
+      (norm_ne_zero_iff.2 hq)).2 hU')
+
 /-- At a nondegenerate point of a circular orbit, if the transversal Hessian of the critical
 function `H - Ω L` is a nonzero multiple `ν B` of a quadratic form `B` on the transversal plane,
 then the transversal Hessians span the line of `B`, so the point has the Williamson type of `B`. -/
@@ -91,10 +102,8 @@ private theorem hasWilliamsonTypeAt_centralForceEnergyMomentum_of_forall_eq_mul 
     (hP : ((stdSymplecticForm (V := V)).reduction _).HasWilliamsonType B kₑ kₕ k_f) :
     stdSymplecticForm.HasWilliamsonTypeAt (centralForceEnergyMomentum b m U) x kₑ kₕ k_f := by
   have hUd : HasDerivAt U (deriv U ‖x.1‖) ‖x.1‖ := (hU.differentiableAt two_ne_zero).hasDerivAt
-  have hc : deriv (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ = 0 :=
-    (deriv_effectivePotential_eq_zero_iff (hU.differentiableAt two_ne_zero)
-      (norm_ne_zero_iff.2 hq)).2 hU'
-  have hnd' := (isNondegeneratePoint_centralForceEnergyMomentum_iff b hm hq hU h0 hc).2 hnd
+  have hnd' :=
+    (isNondegeneratePoint_centralForceEnergyMomentum_iff_of_deriv_eq b hm hU hq h0 hU').2 hnd
   -- Each transversal Hessian is the multiple `ℓ(1, 0) ν` of `B 0`.
   have hfam (ℓ : {ℓ : (Fin 2 → ℝ) →L[ℝ] ℝ //
       ℓ.comp (fderiv ℝ (centralForceEnergyMomentum b m U) x) = 0}) (hQ) :
@@ -169,15 +178,14 @@ theorem hasWilliamsonTypeAt_centralForceEnergyMomentum_one_zero_zero_iff (hm : 0
       0 < iteratedDeriv 2 (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖ := by
   refine ⟨fun h ↦ ?_,
     hasWilliamsonTypeAt_centralForceEnergyMomentum_one_zero_zero b hm hU hq h0 hU'⟩
-  -- Otherwise the point is degenerate, or of the hyperbolic type `(0, 1, 0)`.
-  by_contra hle
-  rcases (not_lt.1 hle).lt_or_eq with hmax | hzero
+  -- Otherwise the point is of the hyperbolic type `(0, 1, 0)`, or degenerate.
+  rcases lt_trichotomy (iteratedDeriv 2
+    (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖) 0 with hmax | hzero | hmin
   · exact absurd (h.unique (hasWilliamsonTypeAt_centralForceEnergyMomentum_zero_one_zero b hm hU
       hq h0 hU' hmax)).1 one_ne_zero
-  · have hc := (deriv_effectivePotential_eq_zero_iff (hU.differentiableAt two_ne_zero)
-      (norm_ne_zero_iff.2 hq)).2 hU'
-    exact (isNondegeneratePoint_centralForceEnergyMomentum_iff b hm.ne' hq hU h0 hc).1
-      h.isNondegeneratePoint hzero
+  · exact absurd hzero ((isNondegeneratePoint_centralForceEnergyMomentum_iff_of_deriv_eq b hm.ne'
+      hU hq h0 hU').1 h.isNondegeneratePoint)
+  · exact hmin
 
 /-- **The Williamson type of a circular orbit is hyperbolic exactly at a maximum.** At a point
 `x = (q, p)` of a circular orbit of a planar central force with `m > 0`, the energy–momentum map
@@ -190,13 +198,12 @@ theorem hasWilliamsonTypeAt_centralForceEnergyMomentum_zero_one_zero_iff (hm : 0
   refine ⟨fun h ↦ ?_,
     hasWilliamsonTypeAt_centralForceEnergyMomentum_zero_one_zero b hm hU hq h0 hU'⟩
   -- Otherwise the point is degenerate, or of the elliptic type `(1, 0, 0)`.
-  by_contra hle
-  rcases (not_lt.1 hle).lt_or_eq with hmin | hzero
+  rcases lt_trichotomy (iteratedDeriv 2
+    (effectivePotential m (angularMomentum (b 0) (b 1) x) U) ‖x.1‖) 0 with hmax | hzero | hmin
+  · exact hmax
+  · exact absurd hzero ((isNondegeneratePoint_centralForceEnergyMomentum_iff_of_deriv_eq b hm.ne'
+      hU hq h0 hU').1 h.isNondegeneratePoint)
   · exact absurd (h.unique (hasWilliamsonTypeAt_centralForceEnergyMomentum_one_zero_zero b hm hU
       hq h0 hU' hmin)).1 zero_ne_one
-  · have hc := (deriv_effectivePotential_eq_zero_iff (hU.differentiableAt two_ne_zero)
-      (norm_ne_zero_iff.2 hq)).2 hU'
-    exact (isNondegeneratePoint_centralForceEnergyMomentum_iff b hm.ne' hq hU h0 hc).1
-      h.isNondegeneratePoint hzero.symm
 
 end TauCeti

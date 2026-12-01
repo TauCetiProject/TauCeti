@@ -316,9 +316,8 @@ private theorem exists_isDarbouxBasis_eq_smul_hyperbolic_of_polar_eq_zero (hV : 
   have : FiniteDimensional ℝ V := Module.finite_of_finrank_pos (by omega)
   -- In the coordinates of `(u, w)`, `Q` is the diagonal form `s² Q u + t² Q w`.
   have hQ (s t : ℝ) : Q (s • u + t • w) = s ^ 2 * Q u + t ^ 2 * Q w := by
-    rw [QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul, QuadraticMap.map_smul,
-      QuadraticMap.polar_smul_left, QuadraticMap.polar_smul_right, huw]
-    simp only [smul_eq_mul, mul_zero]
+    simp only [QuadraticMap.map_add, QuadraticMap.map_smul, QuadraticMap.polar_smul_left,
+      QuadraticMap.polar_smul_right, huw, smul_eq_mul]
     ring
   set α := √(-Q u)
   set β := √(Q w)
@@ -369,16 +368,14 @@ theorem exists_isDarbouxBasis_eq_smul_hyperbolic (hV : finrank ℝ V = 2) {Q : Q
   set w := v + c • u
   have hu0 : Q u ≠ 0 := hu.ne
   have huw : QuadraticMap.polar Q u w = 0 := by
-    rw [QuadraticMap.polar_add_right, QuadraticMap.polar_smul_right, QuadraticMap.polar_self,
-      smul_eq_mul, nsmul_eq_mul]
-    simp only [c]
+    simp only [w, c, QuadraticMap.polar_add_right, QuadraticMap.polar_smul_right,
+      QuadraticMap.polar_self, smul_eq_mul, nsmul_eq_mul]
     field_simp
     ring
   have hw : 0 < Q w := by
     have h : Q w = Q v - QuadraticMap.polar Q u v ^ 2 / (4 * Q u) := by
-      rw [QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul, QuadraticMap.polar_smul_right,
-        QuadraticMap.polar_comm, smul_eq_mul, smul_eq_mul]
-      simp only [c]
+      simp only [w, c, QuadraticMap.map_add, QuadraticMap.map_smul,
+        QuadraticMap.polar_smul_right, QuadraticMap.polar_comm Q v u, smul_eq_mul]
       field_simp
       ring
     have : QuadraticMap.polar Q u v ^ 2 / (4 * Q u) ≤ 0 :=
@@ -388,9 +385,9 @@ theorem exists_isDarbouxBasis_eq_smul_hyperbolic (hV : finrank ℝ V = 2) {Q : Q
   have hli : LinearIndependent ℝ ![u, w] := by
     refine LinearIndependent.pair_iff.2 fun s t hst ↦ ?_
     have h := congrArg (QuadraticMap.polar Q u) hst
-    rw [QuadraticMap.polar_add_right, QuadraticMap.polar_smul_right, QuadraticMap.polar_smul_right,
-      QuadraticMap.polar_self, huw, QuadraticMap.polar_zero_right, smul_eq_mul, smul_eq_mul,
-      nsmul_eq_mul, mul_zero, add_zero] at h
+    simp only [QuadraticMap.polar_add_right, QuadraticMap.polar_smul_right,
+      QuadraticMap.polar_self, huw, QuadraticMap.polar_zero_right, smul_eq_mul, nsmul_eq_mul,
+      mul_zero, add_zero] at h
     have hs : s = 0 := by simpa [hu0] using h
     subst hs
     have hw0 : w ≠ 0 := fun h ↦ by simp [h] at hw
