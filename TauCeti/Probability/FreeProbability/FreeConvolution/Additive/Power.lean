@@ -38,19 +38,31 @@ convolution power `MeasureTheory.Measure.freeConvPow`.
   `Finset.fold_freeConv_const`: validity, affine/reflection, formal series, cumulants,
   determinacy, and support bounds for finite `Finset.fold`s of `MeasureTheory.Measure.freeConv`.
 * `TauCeti.IsFreelyIndependentElements.law_sum`, `TauCeti.IsFreelyIndependent.law_sum`:
-  C⋆- and von Neumann finite-sum transport.
-* `MeasureTheory.Measure.freeConvPow_add`,
+  element-family and subalgebra versions of C⋆ finite-sum transport.
+* `TauCeti.FreeLawRealization.law_sum_generator`,
+  `TauCeti.FreeLawRealization.law_sum_vonNeumannGenerator`: canonical C⋆ and von Neumann
+  realizations of finite-sum transport.
+* `MeasureTheory.Measure.dirac_freeConvPow`,
+  `MeasureTheory.Measure.freeConvPow_add`,
   `MeasureTheory.Measure.freeConvPow_mul`,
   `MeasureTheory.Measure.freeConvPow_map_affine`,
   `MeasureTheory.Measure.freeConvPow_map_affine_of_ne_zero`,
+  `MeasureTheory.Measure.freeConvPow_map_add`,
   `MeasureTheory.Measure.freeConvPow_map_mul`,
   `MeasureTheory.Measure.freeConvPow_map_mul_of_ne_zero`,
+  `MeasureTheory.Measure.neg_freeConvPow`,
+  `MeasureTheory.Measure.support_freeConvPow_subset_Icc`,
   `MeasureTheory.Measure.rSeries_freeConvPow`,
   `MeasureTheory.Measure.freeCumulant_freeConvPow`,
   `MeasureTheory.Measure.eq_freeConvPow_iff_rSeries_eq`,
-  `MeasureTheory.Measure.eq_freeConvPow_iff_forall_freeCumulant_eq`: algebraic,
-  affine, support, series, cumulant, determinacy, mean, and variance laws for
+  `MeasureTheory.Measure.eq_freeConvPow_iff_forall_freeCumulant_eq`,
+  `MeasureTheory.Measure.integral_id_freeConvPow`,
+  `MeasureTheory.Measure.variance_id_freeConvPow`: algebraic,
+  affine, reflection, support, series, cumulant, determinacy, mean, and variance laws for
   `freeConvPow`.
+* `TauCeti.IsFreelyIndependentElements.law_sum_eq_freeConvPow`,
+  `TauCeti.IsFreelyIndependent.law_sum_eq_freeConvPow`: element-family and subalgebra
+  finite-sum transport to `freeConvPow`.
 
 ## References
 

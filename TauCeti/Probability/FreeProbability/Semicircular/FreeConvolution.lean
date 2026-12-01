@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Distributions.Semicircle.LocationScale
 public import TauCeti.Probability.FreeProbability.FreeConvolution.Additive.Power
 public import TauCeti.Probability.FreeProbability.Semicircular.Law
-import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # Free additive convolution of Wigner semicircle laws
