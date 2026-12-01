@@ -16,14 +16,11 @@ For a smooth complex bundle of rank `n + 1` over a closed Riemann surface, the s
 splitting produces a line subbundle `L` with the same first Chern class. The index of a smooth
 real Cauchy–Riemann operator on the bundle is the index of an operator on `L` plus `n` times
 the index of `∂bar` on complex functions. The formula holds on arbitrary finite bundle atlases.
-In rank zero the index vanishes.
 
 ## Main results
 
 * `TauCeti.IsRealCauchyRiemannOperator.exists_lineSubbundle_index_sobolevL`: reduction of the
   index and first Chern class to a smooth line subbundle.
-* `TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_zero_of_finrank_eq_zero`: the index in
-  rank zero.
 
 ## References
 
@@ -121,47 +118,6 @@ theorem exists_lineSubbundle_index_sobolevL {n : ℕ} (hn : finrank ℂ F = n + 
     hDₗ.index_sobolevL_eq_of_atlas C (A'.ofBaseSet hA') hDₗs volume hp_top]
 
 end LineReduction
-
-section RankZero
-
-variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M] [T2Space M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
-  [FiniteDimensional ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
-  [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
-  [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [FiberBundle F V] [VectorBundle ℂ F V]
-
-local instance instVectorBundleRealRankZero : VectorBundle ℝ F V :=
-  VectorBundle.restrictScalars ℝ ℂ F V
-
-local instance instFiniteDimensionalComplexRankZero : FiniteDimensional ℂ F :=
-  Module.Finite.of_restrictScalars_finite ℝ ℂ F
-
-variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- A real Cauchy–Riemann operator on a rank zero bundle has index zero. Its Sobolev realization
-has zero domain and codomain for every additive Haar measure and every exponent `1 ≤ p ≤ ∞`. -/
-theorem index_sobolevL_eq_zero_of_finrank_eq_zero (hF : finrank ℂ F = 0)
-    (A : FiniteBundleAtlas ℂ M F V)
-    {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
-    (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
-    (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
-    (μ : Measure ℂ) [μ.IsAddHaarMeasure] :
-    (hD.sobolevL A hDs μ p).index = 0 := by
-  have hFR : finrank ℝ F = 0 := by rw [← Module.finrank_mul_finrank ℝ ℂ F, hF, mul_zero]
-  have : Subsingleton F := (Module.finrank_eq_zero_iff_of_free ℝ F).mp hFR
-  have : Subsingleton (ℂ →L[ℝ] F) :=
-    ⟨fun f g ↦ ContinuousLinearMap.ext fun _ ↦ Subsingleton.elim _ _⟩
-  have : Subsingleton (SobolevSection A μ p 1) :=
-    A.sectionChartData.subsingleton_sobolevSections_of_finrank_eq_zero μ p 1 hFR
-  have : Subsingleton (SobolevSection A.tangentHom μ p 0) :=
-    A.tangentHom.sectionChartData.subsingleton_sobolevSections_of_finrank_eq_zero μ p 0
-      (Module.finrank_eq_zero_of_subsingleton _ _)
-  have : Subsingleton (zeroOneSobolevSections A μ p 0) := inferInstance
-  simp [ContinuousLinearMap.index_eq_finrank_sub, Module.finrank_eq_zero_of_subsingleton]
-
-end RankZero
 
 end IsRealCauchyRiemannOperator
 
