@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Sparsity
 
+import TauCeti.Data.ZMod.Units
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
 import TauCeti.RingTheory.RootsOfUnity.ZMod
@@ -109,18 +110,6 @@ section GaloisOrbit
 
 variable {s}
 
-private theorem zmod_natCast_val_intCast_mul_eq {n m : ℕ} [NeZero n] (hm : m ∣ n)
-    (ε : ℤ) (u : (ZMod n)ˣ) :
-    (((ε * (u : ZMod n)).val : ℕ) : ZMod m) = (ε : ZMod m) * (ZMod.unitsMap hm u : ZMod m) := by
-  rw [← ZMod.cast_eq_val, ← ZMod.castHom_apply (h := hm), map_mul, map_intCast,
-    ZMod.castHom_apply, ← ZMod.unitsMap_val hm]
-
-private theorem zmod_castHom_unitsMap {n k m : ℕ} (hmk : m ∣ k) (hkn : k ∣ n) (hmn : m ∣ n)
-    (u : (ZMod n)ˣ) :
-    ZMod.castHom hmk (ZMod m) (ZMod.unitsMap hkn u : ZMod k) = (ZMod.unitsMap hmn u : ZMod m) := by
-  rw [ZMod.unitsMap_val, ZMod.unitsMap_val, ← ZMod.castHom_apply (h := hkn),
-    ← ZMod.castHom_apply (h := hmn), ← RingHom.comp_apply, ZMod.castHom_comp]
-
 private theorem orbitEmbedding_apply_eq_pow_of_mul_inv_apply {K : Type*} [Field K]
     (ι : ℂ ≃+* K) (e : P.hostField s →+* K) {g g' : K ≃+* K} {x : P.hostField s} {r : ℕ}
     (hpow : (g' * g⁻¹) (e x) = e x ^ r) :
@@ -147,7 +136,8 @@ theorem unitsMap_hostPlaceEquiv_eq_sign_mul_natCast_mul_of_pow_eq {σ σ' : P.ho
   rw [map_pow, map_pow, P.apply_hostRoot_eq_pow s σ, P.apply_hostRoot_eq_pow s σ',
     pow_right_comm _ _ c, pow_right_comm _ _ c, ← pow_mul ((P.hostRoot s : ℂ) ^ c)] at hrel
   have hzmod := (hprimℂ.pow_eq_pow_iff_natCast_eq hm0 _ _).mp hrel
-  rw [Nat.cast_mul, zmod_natCast_val_intCast_mul_eq hm, zmod_natCast_val_intCast_mul_eq hm] at hzmod
+  rw [Nat.cast_mul, ZMod.natCast_val_intCast_mul_eq hm,
+    ZMod.natCast_val_intCast_mul_eq hm] at hzmod
   have hεsq : ((P.hostEmbeddingSign s σ : ℤ) : ZMod m) *
       ((P.hostEmbeddingSign s σ : ℤ) : ZMod m) = 1 := by
     rw [← Int.cast_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one, Int.cast_one]
@@ -321,7 +311,7 @@ theorem hostEmbeddingSign_eq_of_eq_d {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : ℓ = 
       ZMod.castHom hq₀_dvd (ZMod P.q₀)
           (ZMod.unitsMap (Nat.ordCompl_dvd (P.q₁ s) ℓ) x : ZMod (ordCompl[ℓ] (P.q₁ s))) =
         (ZMod.unitsMap (P.q₀_dvd_q₁ s) x : ZMod P.q₀) :=
-    zmod_castHom_unitsMap hq₀_dvd (Nat.ordCompl_dvd (P.q₁ s) ℓ) (P.q₀_dvd_q₁ s) x
+    ZMod.castHom_unitsMap hq₀_dvd (Nat.ordCompl_dvd (P.q₁ s) ℓ) (P.q₀_dvd_q₁ s) x
   simp only [map_mul, map_pow, map_natCast, hsign, Int.cast_neg, Int.cast_one, map_neg, map_one,
     hmap, hplace, hℓ] at hred
   set u := ZMod.unitsMap (P.q₀_dvd_q₁ s)

@@ -62,7 +62,7 @@ def baseRoot : P.baseField := ⟨_, mem_adjoin_simple_self ℚ _⟩
   simp [sq]
 
 /-- The square of the complex image of `P.baseRoot` is `-P.d`. -/
-theorem baseRoot_sq_complex : (P.baseRoot : ℂ) ^ 2 = -(P.d : ℂ) := by
+theorem coe_baseRoot_sq : (P.baseRoot : ℂ) ^ 2 = -(P.d : ℂ) := by
   rw [P.coe_baseRoot, sq, QuadraticAlgebra.sqrtRadicand_mul_self]
   simp
 
@@ -126,12 +126,12 @@ theorem isPrimitiveRoot_hostRoot (s : ℕ) : IsPrimitiveRoot (P.hostRoot s) (P.q
       isPrimitiveRoot_exp (P.q₁ s) (NeZero.ne _)
 
 /-- The complex image of `P.hostRoot s` is a primitive `P.q₁ s`-th root of unity. -/
-theorem isPrimitiveRoot_hostRoot_complex (s : ℕ) : IsPrimitiveRoot (P.hostRoot s : ℂ) (P.q₁ s) :=
+theorem isPrimitiveRoot_coe_hostRoot (s : ℕ) : IsPrimitiveRoot (P.hostRoot s : ℂ) (P.q₁ s) :=
   (P.isPrimitiveRoot_hostRoot s).map_of_injective (algebraMap (P.hostField s) ℂ).injective
 
 /-- Complex conjugation inverts the complex image of `P.hostRoot s`. -/
 theorem conj_hostRoot (s : ℕ) : starRingEnd ℂ (P.hostRoot s : ℂ) = (P.hostRoot s : ℂ)⁻¹ :=
-  (Complex.inv_eq_conj ((P.isPrimitiveRoot_hostRoot_complex s).norm'_eq_one (P.q₁_pos s).ne')).symm
+  (Complex.inv_eq_conj ((P.isPrimitiveRoot_coe_hostRoot s).norm'_eq_one (P.q₁_pos s).ne')).symm
 
 /-- The host is a cyclotomic extension of the quadratic base. -/
 instance instIsCyclotomicExtensionHostField (s : ℕ) :

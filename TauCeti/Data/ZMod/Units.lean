@@ -114,6 +114,8 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
 * `ZMod.mul_inv_eq_iff_eq_mul_of_isUnit`: for a unit `a` of `ZMod d`, `b a⁻¹ = c` exactly
   when `b = c a`. Its consumer is the moment identities of the multiplicative energy in
   `TauCeti/NumberTheory/Burgess/MultiplicativeEnergy.lean`.
+* `ZMod.natCast_val_intCast_mul_eq` and `ZMod.castHom_unitsMap`: reducing `((ε * u).val : ℕ)` and
+  `ZMod.castHom hmk (ZMod m) (ZMod.unitsMap hkn u)` to `ZMod m` along a divisibility `m ∣ n`.
 -/
 
 public section
@@ -429,3 +431,18 @@ theorem ZMod.unitsMap_eq_of_zpow_of_unitsMap_eq {p m n : ℕ} (hp : 1 < p)
   have hkj : k = (p ^ n).totient * j + 1 := by omega
   rw [hra, map_zpow, hkj, zpow_add_one, zpow_mul, zpow_natCast, ZMod.pow_totient, one_zpow,
     one_mul]
+
+/-- Reducing the canonical representative of `ε * u` in `ZMod n` modulo a divisor `m ∣ n` gives
+`(ε : ZMod m) * (ZMod.unitsMap hm u : ZMod m)`. -/
+theorem ZMod.natCast_val_intCast_mul_eq {n m : ℕ} [NeZero n] (hm : m ∣ n)
+    (ε : ℤ) (u : (ZMod n)ˣ) :
+    (((ε * (u : ZMod n)).val : ℕ) : ZMod m) = (ε : ZMod m) * (ZMod.unitsMap hm u : ZMod m) := by
+  rw [← ZMod.cast_eq_val, ← ZMod.castHom_apply (h := hm), map_mul, map_intCast,
+    ZMod.castHom_apply, ← ZMod.unitsMap_val hm]
+
+/-- Applying `ZMod.castHom` after `ZMod.unitsMap` along `m ∣ k ∣ n` agrees with `ZMod.unitsMap`
+directly to `ZMod m`. -/
+theorem ZMod.castHom_unitsMap {n k m : ℕ} (hmk : m ∣ k) (hkn : k ∣ n) (hmn : m ∣ n)
+    (u : (ZMod n)ˣ) :
+    ZMod.castHom hmk (ZMod m) (ZMod.unitsMap hkn u : ZMod k) = (ZMod.unitsMap hmn u : ZMod m) := by
+  rw [ZMod.castHom_apply, ← ZMod.unitsMap_val hmk, ← MonoidHom.comp_apply, ZMod.unitsMap_comp]
