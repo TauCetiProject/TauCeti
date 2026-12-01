@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Coinduced
-import Mathlib.Tactic.Group
 
 /-!
 # Integral coinduced functions at a base point
@@ -26,16 +25,24 @@ public section
 
 namespace Representation
 
-variable {O k G H W : Type*} [CommSemiring O] [Semiring k] [Algebra O k]
+variable {O k G H W : Type*} [Semiring O] [Semiring k] [SMul O k]
   [Monoid G] [Group H] [AddCommMonoid W] [Module k W] [Module O W] [IsScalarTower O k W]
 
-/-- Coinduced functions whose value at each `x` belongs to the coefficient lattice transported
-by `x * a`, where `a` is the base point. The action `σ` measures the lattice at finite points;
-it need not be the action used to impose equivariance under `G`. -/
+/-- Coinduced functions whose value at each `x : H` belongs to the coefficient lattice transported
+by `σ (x * a)`, where `a` is the base point. The action `σ` need not be the action used to impose
+equivariance under `G`. -/
 def coindIntegralAt (σ : Representation k H W) {j : G →* H} {τ : Representation k G W}
     (S : Submodule O W) (a : H) : Submodule O (coindV j τ) :=
-  ⨅ x : H, S.comap (((σ (x * a)⁻¹).comp
-    ((LinearMap.proj x).comp (coindV j τ).subtype)).restrictScalars O)
+  (Submodule.pi Set.univ (fun x : H ↦ S.comap ((σ (x * a)⁻¹).restrictScalars O))).comap
+    ((coindV j τ).subtype.restrictScalars O)
+
+/-- The shifted integral submodule is the pullback of the product of the transported
+coefficient submodules along the inclusion of coinduced functions. -/
+theorem coindIntegralAt_def (σ : Representation k H W) {j : G →* H} {τ : Representation k G W}
+    (S : Submodule O W) (a : H) :
+    σ.coindIntegralAt (j := j) (τ := τ) S a =
+      (Submodule.pi Set.univ (fun x : H ↦ S.comap ((σ (x * a)⁻¹).restrictScalars O))).comap
+        ((coindV j τ).subtype.restrictScalars O) := (rfl)
 
 /-- Membership in the shifted integral submodule is checked by translating each value back
 into the coefficient lattice. -/
@@ -43,7 +50,20 @@ into the coefficient lattice. -/
 theorem mem_coindIntegralAt (σ : Representation k H W) {j : G →* H} {τ : Representation k G W}
     (S : Submodule O W) {a : H} {f : coindV j τ} :
     f ∈ σ.coindIntegralAt S a ↔ ∀ x : H, σ (x * a)⁻¹ (f.val x) ∈ S := by
-  simp [coindIntegralAt]
+  simp [coindIntegralAt_def, Submodule.mem_pi]
+
+/-- Inclusion in the shifted integral submodule holds exactly when every transported evaluation
+of the given submodule lands in the coefficient lattice. -/
+theorem le_coindIntegralAt_iff (σ : Representation k H W) {j : G →* H}
+    {τ : Representation k G W} (S : Submodule O W) (a : H) (T : Submodule O (coindV j τ)) :
+    T ≤ σ.coindIntegralAt S a ↔
+      ∀ x : H, T ≤ S.comap (((σ (x * a)⁻¹).comp
+        ((LinearMap.proj x).comp (coindV j τ).subtype)).restrictScalars O) := by
+  constructor
+  · intro h x f hf
+    exact (σ.mem_coindIntegralAt S).mp (h hf) x
+  · intro h f hf
+    exact (σ.mem_coindIntegralAt S).mpr fun x ↦ h x hf
 
 /-- Right translation by `u` sends functions integral at `a` to functions integral at `b`
 if `b⁻¹ * u * a` preserves the coefficient lattice. -/

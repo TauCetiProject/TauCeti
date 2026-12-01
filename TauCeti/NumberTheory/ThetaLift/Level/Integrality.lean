@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ThetaLift.UpOperator
 public import TauCeti.RepresentationTheory.Coinduced.IntegralAt
-import Mathlib.Tactic.Group
 
 /-!
 # The level operator on shifted integral source forms
@@ -26,19 +25,20 @@ it is separate from preservation of the source level.
 
 public section
 
-open Matrix Matrix.GeneralLinearGroup Representation
+open Matrix Matrix.GeneralLinearGroup
 
-namespace TauCeti.ThetaLift
+namespace Representation
 
-variable {O k A F R m G H W : Type*} [CommSemiring O] [CommRing k] [Algebra O k]
+variable {O k A F R m G H W : Type*} [CommSemiring O] [CommSemiring k] [Algebra O k]
   [CommRing A] [CommRing F] [Algebra A F] [Monoid R] [Fintype R] [DecidableEq R]
-  [Fintype m] [DecidableEq m] [Monoid G] [Group H] [AddCommGroup W]
+  [Fintype m] [DecidableEq m] [Monoid G] [Group H] [AddCommMonoid W]
   [Module k W] [Module O W] [IsScalarTower O k W]
 
 /-- With the action in the direct lattice coordinates, `Up` carries forms integral at `a`
-into forms integral at `b = a * i D`. The residue coefficients must be integral and each
-integral representative must preserve the coefficient lattice. The conclusion concerns the
-whole shifted integral submodule, not only ramified forms or a selected set of generators. -/
+into forms integral at `b = a * i D`. The residue coefficients must be integral, and lattice
+preservation is required only for the representatives in the sum, indexed by `y` with
+`IsUnit (y l)`. The conclusion concerns the whole shifted integral submodule, not only ramified
+forms or a selected set of generators. -/
 theorem map_upOperator_le_coindIntegralAt {j : G →* H} {τ : Representation k G W}
     (σ : Representation k H W) (S : Submodule O W) (i : GL m F →* H)
     {a b : H} (D : GL m F) (hD : a * i D = b) (l : m) (g : (m → R) → GL m A)
@@ -46,16 +46,15 @@ theorem map_upOperator_le_coindIntegralAt {j : G →* H} {τ : Representation k 
     (hg : ∀ y, IsUnit (y l) →
       Set.MapsTo (σ (i (map (algebraMap A F) (g y)))) (S : Set W) S) :
     (σ.coindIntegralAt (j := j) (τ := τ) S a).map
-      ((upOperator ((coind j τ).comp ((MulAut.conj a).toMonoidHom.comp i)) D l g
-        (algebraMap O k ∘ ψ)).restrictScalars O) ≤ σ.coindIntegralAt S b := by
+      ((TauCeti.ThetaLift.upOperator ((coind j τ).comp ((MulAut.conj a).toMonoidHom.comp i))
+        D l g (algebraMap O k ∘ ψ)).restrictScalars O) ≤ σ.coindIntegralAt S b := by
   rw [Submodule.map_le_iff_le_comap]
   intro f hf
-  rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, upOperator_apply]
+  rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, TauCeti.ThetaLift.upOperator_apply]
   simp only [map_sum, map_smul, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     MulAut.conj_apply, ← mul_apply_eq_comp, ← map_mul, Function.comp_apply]
-  refine Submodule.sum_mem _ fun y hy ↦ ?_
-  rw [algebraMap_smul]
-  apply Submodule.smul_mem _ (ψ (y l))
+  simp_rw [algebraMap_smul]
+  refine Submodule.sum_smul_mem _ (fun y : m → R ↦ ψ (y l)) fun y hy ↦ ?_
   apply σ.coind_mem_coindIntegralAt hf
   have heq : b⁻¹ * (a * i D * a⁻¹ * (a * i (map (algebraMap A F) (g y)) * a⁻¹)) * a =
       i (map (algebraMap A F) (g y)) := by
@@ -64,4 +63,4 @@ theorem map_upOperator_le_coindIntegralAt {j : G →* H} {τ : Representation k 
   rw [heq]
   exact hg y (Finset.mem_filter.mp hy).2
 
-end TauCeti.ThetaLift
+end Representation
