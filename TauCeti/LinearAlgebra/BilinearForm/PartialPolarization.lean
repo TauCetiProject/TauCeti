@@ -236,9 +236,7 @@ sends the class of `a ∈ I^⊥` to the vector of `V₀` congruent to `a` modulo
 theorem isometryEquivSymplecticNormal_symm_mk_sub_mem (hP : B.IsPartialPolarization I V₀ I')
     (hB : B.IsRefl) (a : B.orthogonal I) :
     ((hP.isometryEquivSymplecticNormal hB).symm (Submodule.Quotient.mk a) : M) - a ∈ I := by
-  have h : hP.isometryEquivSymplecticNormal hB ((hP.isometryEquivSymplecticNormal hB).symm
-      (Submodule.Quotient.mk a)) = Submodule.Quotient.mk a :=
-    (hP.isometryEquivSymplecticNormal hB).toLinearEquiv.apply_symm_apply _
+  have h := (hP.isometryEquivSymplecticNormal hB).apply_symm_apply (Submodule.Quotient.mk a)
   rw [isometryEquivSymplecticNormal_apply] at h
   exact (Submodule.Quotient.eq (I.comap (I.orthogonalBilin B).subtype)).mp h
 
@@ -445,9 +443,7 @@ theorem isometryEquiv_symm_apply_snd_snd (hP : B.IsPartialPolarization I V₀ I'
     (hnd : B.Nondegenerate) (v : V) (x : I) :
     ((hP.isometryEquiv hB hnd).symm v).2.2 x = B x v := by
   obtain ⟨u, rfl⟩ := EquivLike.surjective (hP.isometryEquiv hB hnd) v
-  have hu : (hP.isometryEquiv hB hnd).symm (hP.isometryEquiv hB hnd u) = u :=
-    (hP.isometryEquiv hB hnd).toLinearEquiv.symm_apply_apply u
-  rw [hu, isometryEquiv_apply]
+  rw [IsometryEquiv.symm_apply_apply, isometryEquiv_apply]
   simp [hP.middle_le_orthogonal u.1.property x x.property,
     hP.le_orthogonal u.2.1.property x x.property]
 
@@ -470,9 +466,7 @@ polarization vanishes. -/
 theorem mem_orthogonal_iff_isometryEquiv_symm_apply_snd_snd_eq_zero
     (hP : B.IsPartialPolarization I V₀ I') (hB : B.IsAlt) (hnd : B.Nondegenerate) (v : V) :
     v ∈ B.orthogonal I ↔ ((hP.isometryEquiv hB hnd).symm v).2.2 = 0 := by
-  have hv : hP.isometryEquiv hB hnd ((hP.isometryEquiv hB hnd).symm v) = v :=
-    (hP.isometryEquiv hB hnd).toLinearEquiv.apply_symm_apply v
-  rw [← hP.isometryEquiv_apply_mem_orthogonal_iff hB hnd, hv]
+  rw [← hP.isometryEquiv_apply_mem_orthogonal_iff hB hnd, IsometryEquiv.apply_symm_apply]
 
 /-- For `v ∈ I^⊥`, the `I`-coordinate of `v` in the coordinates of a partial polarization is `v`
 minus its `V₀`-coordinate. -/
@@ -480,8 +474,7 @@ theorem coe_isometryEquiv_symm_apply_snd_fst_of_mem_orthogonal
     (hP : B.IsPartialPolarization I V₀ I') (hB : B.IsAlt) (hnd : B.Nondegenerate) {v : V}
     (hv : v ∈ B.orthogonal I) :
     (((hP.isometryEquiv hB hnd).symm v).2.1 : V) = v - ((hP.isometryEquiv hB hnd).symm v).1 := by
-  have hu : hP.isometryEquiv hB hnd ((hP.isometryEquiv hB hnd).symm v) = v :=
-    (hP.isometryEquiv hB hnd).toLinearEquiv.apply_symm_apply v
+  have hu := (hP.isometryEquiv hB hnd).apply_symm_apply v
   rw [isometryEquiv_apply,
     (hP.mem_orthogonal_iff_isometryEquiv_symm_apply_snd_snd_eq_zero hB hnd v).mp hv, map_zero,
     ZeroMemClass.coe_zero, add_zero] at hu
@@ -497,13 +490,13 @@ theorem isometryEquiv_symm_apply_fst_of_mem_orthogonal (hP : B.IsPartialPolariza
       (hP.isometryEquivSymplecticNormal hB.isRefl).symm (Submodule.Quotient.mk ⟨v, hv⟩) := by
   set u := (hP.isometryEquiv hB hnd).symm v
   -- The class of `u.1` is the class of `v`, since `u.1 - v = -u.2.1 ∈ I`.
+  have hsub : (u.1 : V) - v = -(u.2.1 : V) := by
+    rw [hP.coe_isometryEquiv_symm_apply_snd_fst_of_mem_orthogonal hB hnd hv]
+    abel
   have h : hP.isometryEquivSymplecticNormal hB.isRefl u.1 = Submodule.Quotient.mk ⟨v, hv⟩ := by
-    rw [isometryEquivSymplecticNormal_apply, Submodule.Quotient.eq, mem_comap, map_sub,
-      subtype_apply, subtype_apply, ← sub_sub_cancel v (u.1 : V),
-      ← hP.coe_isometryEquiv_symm_apply_snd_fst_of_mem_orthogonal hB hnd hv, sub_sub_cancel_left]
-    exact neg_mem u.2.1.property
-  rw [← h]
-  exact ((hP.isometryEquivSymplecticNormal hB.isRefl).toLinearEquiv.symm_apply_apply u.1).symm
+    rw [isometryEquivSymplecticNormal_apply, Submodule.Quotient.eq]
+    simp [hsub]
+  rw [← h, IsometryEquiv.symm_apply_apply]
 
 end IsPartialPolarization
 
