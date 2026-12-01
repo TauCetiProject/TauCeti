@@ -90,6 +90,11 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
 * `Submodule.starProjection_starProjection_apply`: `P_U (P_U x) = P_U x`.
 * `Submodule.orthogonalProjectionOnto_comp_subtypeL`: restricting the orthogonal projection
   onto `U` to `U` itself gives the identity map.
+* `Submodule.orthogonalProjectionOnto_coe_add`,
+  `Submodule.orthogonalProjectionOnto_orthogonal_coe_add`: for `x ∈ U` and `y ∈ Uᗮ`, the
+  projections of `x + y` onto `U` and `Uᗮ` are `x` and `y`.
+* `Submodule.prodEquivOfIsCompl_orthogonal_symm_apply`: the inverse of the splitting
+  `U × Uᗮ ≃ E` is the pair of orthogonal projections onto `U` and `Uᗮ`.
 * `Submodule.preimage_orthogonalProjectionOnto_eq`: the preimage of `s ⊆ U` under the
   orthogonal projection onto `U` is the cylinder `{y + z | y ∈ s, z ∈ Uᗮ}`.
 * `Submodule.preimage_orthogonalProjectionOnto_setOf_inner`: for `u ∈ U` and a predicate `p`,
@@ -507,6 +512,27 @@ theorem orthogonalProjectionOnto_comp_subtypeL :
     U.orthogonalProjectionOnto ∘L U.subtypeL = ContinuousLinearMap.id 𝕜 U := by
   ext u
   exact congrArg Subtype.val (U.orthogonalProjectionOnto_mem_subspace_eq_self u)
+
+/-- The orthogonal projection onto `U` of `x + y`, with `x ∈ U` and `y ∈ Uᗮ`, is `x`. -/
+theorem orthogonalProjectionOnto_coe_add (x : U) (y : Uᗮ) :
+    U.orthogonalProjectionOnto ((x : E) + y) = x := by
+  rw [map_add, U.orthogonalProjectionOnto_mem_subspace_eq_self,
+    U.orthogonalProjectionOnto_apply_of_mem_orthogonal y.property, add_zero]
+
+/-- The orthogonal projection onto `Uᗮ` of `x + y`, with `x ∈ U` and `y ∈ Uᗮ`, is `y`. -/
+theorem orthogonalProjectionOnto_orthogonal_coe_add (x : U) (y : Uᗮ) :
+    Uᗮ.orthogonalProjectionOnto ((x : E) + y) = y := by
+  rw [map_add, U.orthogonalProjectionOnto_orthogonal_apply_eq_zero x.property,
+    Uᗮ.orthogonalProjectionOnto_mem_subspace_eq_self, zero_add]
+
+/-- The inverse of the splitting `U × Uᗮ ≃ E` sends `v` to its orthogonal projections onto `U` and
+onto `Uᗮ`. -/
+theorem prodEquivOfIsCompl_orthogonal_symm_apply (v : E) :
+    (U.prodEquivOfIsCompl Uᗮ U.isCompl_orthogonal).symm v =
+      (U.orthogonalProjectionOnto v, Uᗮ.orthogonalProjectionOnto v) := by
+  obtain ⟨⟨x, y⟩, rfl⟩ := (U.prodEquivOfIsCompl Uᗮ U.isCompl_orthogonal).surjective v
+  rw [LinearEquiv.symm_apply_apply, coe_prodEquivOfIsCompl', orthogonalProjectionOnto_coe_add,
+    orthogonalProjectionOnto_orthogonal_coe_add]
 
 /-- The cylinder over `s ⊆ U` along `Uᗮ`, the set `{y + z | y ∈ s, z ∈ Uᗮ}`, is the preimage of
 `s` under the orthogonal projection onto `U`. -/
