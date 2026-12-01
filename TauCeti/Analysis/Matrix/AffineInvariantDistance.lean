@@ -91,23 +91,6 @@ theorem riemDist_nonneg (A B : Matrix n n 𝕜) : 0 ≤ riemDist A B :=
 theorem riemDist_one_left (B : Matrix n n 𝕜) : riemDist 1 B = ‖cfc Real.log B‖ := by
   rw [riemDist_def, CFC.sqrt_one, inv_one, Matrix.one_mul, Matrix.mul_one]
 
-/-- The inverse square root `(CFC.sqrt A)⁻¹` is Hermitian. -/
-private theorem isHermitian_inv_sqrt (A : Matrix n n 𝕜) : (CFC.sqrt A)⁻¹.IsHermitian :=
-  (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg A)).isHermitian.inv
-
-/-- The congruence `A^(-1/2) B A^(-1/2)` of a Hermitian matrix `B` is Hermitian. -/
-private theorem isHermitian_inv_sqrt_mul_mul_inv_sqrt (A : Matrix n n 𝕜) {B : Matrix n n 𝕜}
-    (hB : B.IsHermitian) : ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹).IsHermitian := by
-  simpa only [(isHermitian_inv_sqrt A).eq] using
-    isHermitian_conjTranspose_mul_mul (CFC.sqrt A)⁻¹ hB
-
-/-- The congruence `A^(-1/2) B A^(-1/2)` has the characteristic polynomial of `A⁻¹ * B`. -/
-private theorem charpoly_inv_sqrt_mul_mul_inv_sqrt {A : Matrix n n 𝕜} (hA : A.PosSemidef)
-    (B : Matrix n n 𝕜) :
-    ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹).charpoly = (A⁻¹ * B).charpoly := by
-  rw [Matrix.mul_assoc, charpoly_mul_comm, Matrix.mul_assoc, hA.inv_sqrt_mul_inv_sqrt,
-    charpoly_mul_comm]
-
 /-- The distance `δ(A, B)` is `‖log Y‖_F` for every Hermitian matrix `Y` with the characteristic
 polynomial of `A⁻¹ * B`. -/
 theorem riemDist_eq_norm_cfc_log_of_charpoly_eq {A B Y : Matrix n n 𝕜} (hA : A.PosSemidef)
@@ -115,7 +98,7 @@ theorem riemDist_eq_norm_cfc_log_of_charpoly_eq {A B Y : Matrix n n 𝕜} (hA : 
     riemDist A B = ‖cfc Real.log Y‖ := by
   rw [riemDist_def]
   exact (isHermitian_inv_sqrt_mul_mul_inv_sqrt A hB).frobenius_norm_cfc_eq_of_charpoly_eq hY
-    ((charpoly_inv_sqrt_mul_mul_inv_sqrt hA B).trans h.symm) Real.log
+    ((hA.charpoly_inv_sqrt_mul_mul_inv_sqrt B).trans h.symm) Real.log
 
 /-- **The eigenvalue formula**: `δ(A, B)² = ∑ᵢ (log λᵢ)²` over the eigenvalues `λᵢ` of `A⁻¹ * B`,
 the roots of its characteristic polynomial counted with multiplicity. -/
@@ -124,7 +107,7 @@ theorem riemDist_sq_eq_sum_roots {A B : Matrix n n 𝕜} (hA : A.PosSemidef) (hB
       ((A⁻¹ * B).charpoly.roots.map fun z ↦ Real.log (RCLike.re z) ^ 2).sum := by
   rw [riemDist_def,
     (isHermitian_inv_sqrt_mul_mul_inv_sqrt A hB).frobenius_norm_cfc_sq_eq_sum_roots,
-    charpoly_inv_sqrt_mul_mul_inv_sqrt hA B]
+    hA.charpoly_inv_sqrt_mul_mul_inv_sqrt B]
 
 /-- The distance from a positive definite matrix to itself is `0`. -/
 theorem riemDist_self {A : Matrix n n 𝕜} (hA : A.PosDef) : riemDist A A = 0 := by
@@ -145,40 +128,23 @@ theorem riemDist_conjTranspose_mul_mul {A B X : Matrix n n 𝕜} (hA : A.PosSemi
     rw [Matrix.mul_inv_rev, Matrix.mul_inv_rev]
     simp only [Matrix.mul_assoc]
     rw [← Matrix.mul_assoc Xᴴ⁻¹, nonsing_inv_mul _ hXh, Matrix.one_mul]
-  rw [charpoly_inv_sqrt_mul_mul_inv_sqrt hA B, hsim]
+  rw [hA.charpoly_inv_sqrt_mul_mul_inv_sqrt B, hsim]
   simpa using (charpoly_units_conj' hX.unit (A⁻¹ * B)).symm
-
-/-- For positive definite `A` and `B`, the congruence `C = A^(-1/2) B A^(-1/2)` is positive
-definite. -/
-private theorem posDef_inv_sqrt_mul_mul_inv_sqrt {A B : Matrix n n 𝕜} (hA : A.PosDef)
-    (hB : B.PosDef) : ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹).PosDef := by
-  have hS : IsUnit (CFC.sqrt A)⁻¹ :=
-    isUnit_nonsing_inv_iff.2 ((isUnit_iff_isUnit_det _).2 hA.isUnit_det_sqrt)
-  simpa only [(isHermitian_inv_sqrt A).eq] using
-    hB.conjTranspose_mul_mul_same (mulVec_injective_iff_isUnit.2 hS)
-
-/-- The inverse of the congruence `A^(-1/2) B A^(-1/2)` has the characteristic polynomial of
-`B⁻¹ * A`. -/
-private theorem charpoly_inv_of_inv_sqrt_mul_mul_inv_sqrt {A : Matrix n n 𝕜} (hA : A.PosDef)
-    (B : Matrix n n 𝕜) :
-    ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹)⁻¹.charpoly = (B⁻¹ * A).charpoly := by
-  rw [Matrix.mul_inv_rev, Matrix.mul_inv_rev, nonsing_inv_nonsing_inv _ hA.isUnit_det_sqrt,
-    charpoly_mul_comm, Matrix.mul_assoc, CFC.sqrt_mul_sqrt_self A hA.posSemidef.nonneg]
 
 /-- `δ(A, B)` is also the Frobenius norm of the logarithm of the inverse of
 `A^(-1/2) B A^(-1/2)`, since `log C⁻¹ = -log C`. -/
 private theorem riemDist_eq_norm_cfc_log_inv {A B : Matrix n n 𝕜} (hA : A.PosDef)
     (hB : B.PosDef) :
     riemDist A B = ‖cfc Real.log ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹)⁻¹‖ := by
-  rw [riemDist_def, (posDef_inv_sqrt_mul_mul_inv_sqrt hA hB).cfc_log_inv, norm_neg]
+  rw [riemDist_def, (hA.inv_sqrt_mul_mul_inv_sqrt hB).cfc_log_inv, norm_neg]
 
 /-- **Inversion invariance**: `δ(A⁻¹, B⁻¹) = δ(A, B)`. -/
 theorem riemDist_inv {A B : Matrix n n 𝕜} (hA : A.PosDef) (hB : B.PosDef) :
     riemDist A⁻¹ B⁻¹ = riemDist A B := by
   rw [riemDist_eq_norm_cfc_log_inv hA hB]
   refine riemDist_eq_norm_cfc_log_of_charpoly_eq hA.inv.posSemidef hB.inv.isHermitian
-    (posDef_inv_sqrt_mul_mul_inv_sqrt hA hB).inv.isHermitian ?_
-  rw [charpoly_inv_of_inv_sqrt_mul_mul_inv_sqrt hA B,
+    (hA.inv_sqrt_mul_mul_inv_sqrt hB).inv.isHermitian ?_
+  rw [hA.charpoly_inv_of_inv_sqrt_mul_mul_inv_sqrt B,
     nonsing_inv_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hA.isUnit), charpoly_mul_comm]
 
 /-- **Symmetry**: `δ(A, B) = δ(B, A)`. -/
@@ -186,8 +152,8 @@ theorem riemDist_comm {A B : Matrix n n 𝕜} (hA : A.PosDef) (hB : B.PosDef) :
     riemDist A B = riemDist B A := by
   rw [riemDist_eq_norm_cfc_log_inv hA hB]
   exact (riemDist_eq_norm_cfc_log_of_charpoly_eq hB.posSemidef hA.isHermitian
-    (posDef_inv_sqrt_mul_mul_inv_sqrt hA hB).inv.isHermitian
-    (charpoly_inv_of_inv_sqrt_mul_mul_inv_sqrt hA B)).symm
+    (hA.inv_sqrt_mul_mul_inv_sqrt hB).inv.isHermitian
+    (hA.charpoly_inv_of_inv_sqrt_mul_mul_inv_sqrt B)).symm
 
 /-- The scalar inequality behind the infinitesimal bound: `e^(-x/2) [x, y; exp] e^(-y/2) ≥ 1` for
 the divided difference `[x, y; exp]`. For `x ≠ y` the left side is `sinh u / u` with
@@ -238,14 +204,12 @@ theorem IsHermitian.norm_le_norm_cfc_mul_deriv_cfc_exp_mul {H K : Matrix n n �
       (hH.hasDerivAt_cfc_add_smul hK fun x _ ↦ Real.differentiableAt_exp).deriv
     rw [hD, hE]
     simp only [Matrix.mul_assoc, ← Matrix.mul_assoc (star U) U, hUU, Matrix.one_mul]
-  have hUstar : star U ∈ unitaryGroup n 𝕜 := Unitary.star_mem hH.eigenvectorUnitary.property
   have hnormK : ‖K'‖ = ‖K‖ := by
-    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)]
-    exact frobenius_norm_sq_conj_unitary U K hH.eigenvectorUnitary.property
+    rw [UnitaryGroup.frobenius_norm_mul_right, ← Unitary.coe_star,
+      UnitaryGroup.frobenius_norm_mul_left]
   have hnormP : ‖U * (E * (L ⊙ K') * E) * star U‖ = ‖E * (L ⊙ K') * E‖ := by
-    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)]
-    simpa only [star_eq_conjTranspose, conjTranspose_conjTranspose] using
-      frobenius_norm_sq_conj_unitary (star U) (E * (L ⊙ K') * E) hUstar
+    rw [← Unitary.coe_star, UnitaryGroup.frobenius_norm_mul_right,
+      UnitaryGroup.frobenius_norm_mul_left]
   rw [hprod, hnormP, ← hnormK, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _),
     frobenius_norm_sq_eq_sum_norm_sq, frobenius_norm_sq_eq_sum_norm_sq]
   -- Entrywise, `E (L ⊙ K') E` multiplies `K'` by the factors `e^(-hᵢ/2) [hᵢ, hⱼ; exp] e^(-hⱼ/2)`.
