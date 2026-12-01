@@ -46,7 +46,7 @@ curves with coefficients in `ω^k` splits as a direct sum of subcomplexes by sca
 weights are nonnegative: the cobar complex has no terms of negative weight
 (`cobarScalingComponent_eq_zero_of_neg`). In degree `0`, a polynomial in the coefficients that is
 weighted homogeneous of weight `k` for the weights `1, 2, 3, 4, 6` has scaling weight `k`
-(`cobarScaling_zero_of_isWeightedHomogeneous`); by
+(`cobarScaling_zero_eq_C_mul_T_of_isWeightedHomogeneous`); by
 `WeierstrassCurve.IsIntegralModularForm.isWeightedHomogeneous`, so has an integral modular form of
 weight `k`.
 
@@ -237,7 +237,7 @@ theorem cobarScaling_zero_apply (f : MvPolynomial Coeff ℤ) :
 
 /-- A polynomial in the coefficients that is weighted homogeneous of weight `k` for the weights
 `coefficientWeight` is homogeneous of weight `k` for the coaction. -/
-theorem cobarScaling_zero_of_isWeightedHomogeneous {f : MvPolynomial Coeff ℤ} {k : ℕ}
+theorem cobarScaling_zero_eq_C_mul_T_of_isWeightedHomogeneous {f : MvPolynomial Coeff ℤ} {k : ℕ}
     (hf : f.IsWeightedHomogeneous coefficientWeight k) : cobarScaling 0 f = C f * T k := by
   have hC : (MvPolynomial.aeval fun i ↦ C (MvPolynomial.X i)).toRingHom =
       (C : MvPolynomial Coeff ℤ →+* _) :=
