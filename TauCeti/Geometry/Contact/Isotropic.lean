@@ -293,8 +293,7 @@ a Legendrian immersion into `U`, for the restriction of the contact structure to
 theorem IsLegendrianImmersion.codRestrict [IsManifold I ∞ M] (hf : IsLegendrianImmersion J D f)
     (U : TopologicalSpace.Opens M) (h : ∀ y, f y ∈ U) :
     IsLegendrianImmersion (I := I) (M := U) J (fun x ↦ D x) (fun y ↦ ⟨f y, h y⟩) := by
-  refine ⟨by simpa only [Submodule.comap_mfderiv_subtype_val] using
-      hf.isContactDistribution.comap_mfderiv_subtypeVal le_rfl U, hf.isImmersion.codRestrict U h,
+  refine ⟨hf.isContactDistribution.comp_subtypeVal le_rfl U, hf.isImmersion.codRestrict U h,
     isHorizontalMap_iff.2 fun y v ↦ ?_, hf.two_mul_finrank_add_one⟩
   -- Following the restriction by the inclusion of `U` gives back `f`.
   rw [← Manifold.mfderiv_subtype_val_comp_apply]

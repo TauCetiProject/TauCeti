@@ -107,6 +107,22 @@ theorem quotientOpensEquiv_symm_mk (x : U) (v : TangentSpace I (x : M)) :
         v :=
   ((quotientOpensEquiv D x).symm_apply_eq).2 (quotientOpensEquiv_mk D x v).symm
 
+/-- If a map `Ψ` between open subsets `U` and `U'` is the restriction of a map `Φ : M → M'`,
+then its differential `dΨ_x v`, as a point of the tangent bundle of `M'`, is `dΦ_x v`: the base
+points `Ψ x` and `Φ x` agree, and so do the differentials on the common model space. -/
+theorem Manifold.totalSpaceMk_mfderiv_of_subtype_val_comp_eq
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
+    {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M'] {U' : Opens M'} {Φ : M → M'}
+    {Ψ : U → U'} (hΨ : Subtype.val ∘ Ψ = Φ ∘ Subtype.val) (x : U) (v : TangentSpace I x) :
+    (⟨(Ψ x : M'), mfderiv I I' Ψ x v⟩ : TotalSpace E' (TangentSpace I' : M' → Type _)) =
+      ⟨Φ x, mfderiv I I' Φ x v⟩ := by
+  rw [Manifold.mfderiv_apply_of_subtype_val_comp_eq hΨ v]
+  -- The base points `Ψ x` and `Φ x` agree by `hΨ`.
+  generalize hy : ((Ψ x : U') : M') = y
+  obtain rfl : y = Φ x := hy.symm.trans (congrFun hΨ x)
+  rfl
+
 /-- **Restricting a map that carries `D` onto `D'`.** If `Φ : M → M'` carries `D` onto `D'` and
 restricts to a map `Ψ` between open subsets `U` and `U'`, then `Ψ` carries the restriction of `D` to
 `U` onto that of `D'` to `U'`, the differentials of `Ψ` and `Φ` agreeing on the common model
@@ -121,12 +137,10 @@ theorem mem_comap_mfderiv_subtypeVal_iff_of_comp_eq
     v ∈ (D x).comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap ↔
       mfderiv I I' Ψ x v ∈
         (D' (Ψ x)).comap (mfderiv I' I' (Subtype.val : U' → M') (Ψ x)).toLinearMap := by
-  rw [Submodule.comap_mfderiv_subtype_val, Submodule.comap_mfderiv_subtype_val,
-    Manifold.mfderiv_apply_of_subtype_val_comp_eq hΨ v]
-  -- The base points `Ψ x` and `Φ x` agree by `hΨ`.
-  generalize hy : ((Ψ x : U') : M') = y
-  obtain rfl : y = Φ x := hy.symm.trans (congrFun hΨ x)
-  exact hΦD x v
+  rw [Submodule.comap_mfderiv_subtype_val, Submodule.comap_mfderiv_subtype_val]
+  exact (hΦD x v).trans (Iff.of_eq (congrArg
+    (fun p : TotalSpace E' (TangentSpace I' : M' → Type _) ↦ p.snd ∈ D' p.proj)
+    (Manifold.totalSpaceMk_mfderiv_of_subtype_val_comp_eq hΨ x v)).symm)
 
 end Fibre
 
@@ -246,6 +260,43 @@ theorem coe_quotientOpensDiffeomorph_apply
       ⟨p.proj, quotientOpensEquiv D p.proj p.snd⟩ :=
   (rfl)
 
+/-- The diffeomorphism `TU ⧸ D|_U ≃ (TM ⧸ D)|_U` covers the inclusion of `U`. -/
+@[simp]
+theorem proj_quotientOpensDiffeomorph
+    (p : TotalSpace (Fin r → 𝕜) fun x : U ↦ TangentSpace I x ⧸
+      (D x).comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap) :
+    letI := ((hD.comap_mfderiv_subtypeVal U).quotientPrebundle hr).totalSpaceTopology
+    letI := ((hD.comap_mfderiv_subtypeVal U).quotientPrebundle hr).toFiberBundle
+    letI := (hD.quotientPrebundle hr).totalSpaceTopology
+    letI := (hD.quotientPrebundle hr).toFiberBundle
+    (hD.quotientOpensDiffeomorph hr U p :
+        TotalSpace (Fin r → 𝕜) fun x : M ↦ TangentSpace I x ⧸ D x).proj = p.proj :=
+  (rfl)
+
+/-- The inverse of `TU ⧸ D|_U ≃ (TM ⧸ D)|_U` is the inverse of `TauCeti.quotientOpensEquiv` on
+each fibre. -/
+theorem quotientOpensDiffeomorph_symm_apply :
+    letI := ((hD.comap_mfderiv_subtypeVal U).quotientPrebundle hr).totalSpaceTopology
+    letI := ((hD.comap_mfderiv_subtypeVal U).quotientPrebundle hr).toFiberBundle
+    letI := (hD.quotientPrebundle hr).totalSpaceTopology
+    letI := (hD.quotientPrebundle hr).toFiberBundle
+    ∀ p : hD.quotientOpens hr U, (hD.quotientOpensDiffeomorph hr U).symm p =
+      ⟨⟨p.val.proj, (hD.mem_quotientOpens hr U).1 p.property⟩,
+        (quotientOpensEquiv D ⟨p.val.proj, (hD.mem_quotientOpens hr U).1 p.property⟩).symm
+          p.val.snd⟩ :=
+  fun _ ↦ rfl
+
+/-- The inverse of `TU ⧸ D|_U ≃ (TM ⧸ D)|_U` covers the inverse of the inclusion of `U`. -/
+theorem proj_quotientOpensDiffeomorph_symm :
+    letI := ((hD.comap_mfderiv_subtypeVal U).quotientPrebundle hr).totalSpaceTopology
+    letI := ((hD.comap_mfderiv_subtypeVal U).quotientPrebundle hr).toFiberBundle
+    letI := (hD.quotientPrebundle hr).totalSpaceTopology
+    letI := (hD.quotientPrebundle hr).toFiberBundle
+    ∀ p : hD.quotientOpens hr U,
+      ((hD.quotientOpensDiffeomorph hr U).symm p).proj =
+        ⟨p.val.proj, (hD.mem_quotientOpens hr U).1 p.property⟩ :=
+  fun _ ↦ rfl
+
 /-- The diffeomorphism `TU ⧸ D|_U ≃ (TM ⧸ D)|_U` sends the class of `v` over `x ∈ U` to the class
 of `v` over `x`. -/
 @[simp]
@@ -309,12 +360,10 @@ theorem coe_quotientOpensDiffeomorph_quotientDiffeomorph (Φ : M ≃ₘ^(n + 1)�
   | H v =>
     rw [quotientDiffeomorph_mk, coe_quotientOpensDiffeomorph_mk, coe_quotientOpensDiffeomorph_mk,
       quotientDiffeomorph_apply]
-    -- The base points agree by `hΨ`, and the differentials of `Ψ` and `Φ` agree as maps of the
-    -- common model space.
-    have hdv := TauCeti.Manifold.mfderiv_apply_of_subtype_val_comp_eq (I := I) (I' := I') hΨ v
-    generalize hy : ((Ψ x : U') : M') = y at hdv ⊢
-    obtain rfl : y = Φ x := hy.symm.trans (congrFun hΨ x)
-    exact congrArg (TotalSpace.mk _) (congrArg Submodule.Quotient.mk hdv)
+    exact congrArg (fun p : TotalSpace E' (TangentSpace I' : M' → Type _) ↦
+        (⟨p.proj, Submodule.Quotient.mk p.snd⟩ :
+          TotalSpace (Fin r' → 𝕜) fun y : M' ↦ TangentSpace I' y ⧸ D' y))
+      (Manifold.totalSpaceMk_mfderiv_of_subtype_val_comp_eq hΨ x v)
 
 end Naturality
 

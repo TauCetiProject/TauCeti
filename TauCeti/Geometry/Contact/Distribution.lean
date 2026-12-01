@@ -53,7 +53,8 @@ pullback along a surjective local diffeomorphism is a contact structure is one i
 builds contact structures on quotients, such as those which are the kernel of no global one-form.
 Applied to the inclusion of an open subset, the first statement shows that the restriction of a
 contact structure to an open subset, its pullback along the inclusion, is a contact structure
-(`TauCeti.IsContactDistribution.comap_mfderiv_subtypeVal`).
+(`TauCeti.IsContactDistribution.comap_mfderiv_subtypeVal`), and so is its pointwise restriction
+`x ↦ D x` (`TauCeti.IsContactDistribution.comp_subtypeVal`).
 
 The Levi form of a contact structure is a nondegenerate alternating form with values in a line, so
 the contact hyperplanes have even dimension and `M` has odd dimension `2 m + 1`
@@ -84,7 +85,8 @@ has no integral hypersurfaces.
   `TauCeti.IsContactDistribution.of_comap_mfderiv_of_isLocalDiffeomorph`,
   `TauCeti.isContactDistribution_comap_mfderiv_iff_of_surjective`: contact structures pull back
   along local diffeomorphisms and descend along surjective ones;
-  `TauCeti.IsContactDistribution.comap_mfderiv_subtypeVal`: the restriction of a contact structure
+  `TauCeti.IsContactDistribution.comap_mfderiv_subtypeVal`,
+  `TauCeti.IsContactDistribution.comp_subtypeVal`: the restriction of a contact structure
   to an open subset, its pullback along the inclusion, is a contact structure.
 * `TauCeti.SmoothForm.isContactForm_iff_isContactDistribution_kerDistribution`: a smooth one-form
   is a contact form exactly when its kernel is a contact structure.
@@ -342,12 +344,23 @@ theorem isContactDistribution_comap_mfderiv_iff_of_surjective (hn : 1 ≤ n)
 /-- **Restriction of a contact structure to an open subset.** For an open subset `U` of `M`, the
 pullback `x ↦ (dι_x)⁻¹ (D x)` of a `C^n` contact structure `D`, with `1 ≤ n`, along the inclusion
 `ι : U → M` is a `C^n` contact structure on `U`. As `dι_x` is the identity of the common tangent
-space (`Submodule.comap_mfderiv_subtype_val`), it is the restriction `x ↦ D x` of `D` to `U`. -/
+space (`Submodule.comap_mfderiv_subtype_val`), it is the restriction `x ↦ D x` of `D` to `U`
+(`TauCeti.IsContactDistribution.comp_subtypeVal`). -/
 theorem IsContactDistribution.comap_mfderiv_subtypeVal (hD : IsContactDistribution I n D)
     (hn : 1 ≤ n) (U : TopologicalSpace.Opens M) :
     IsContactDistribution I n
       (fun x : U ↦ (D x).comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap) :=
   hD.comap_mfderiv_of_isLocalDiffeomorph hn isLocalDiffeomorph_subtype_val le_rfl
+
+/-- **Restriction of a contact structure to an open subset, pointwise form.** For an open subset
+`U` of `M`, the restriction `x ↦ D x` of a `C^n` contact structure `D`, with `1 ≤ n`, is a `C^n`
+contact structure on `U`. It reads `D x` in the tangent space of `U`, which is that of `M` by
+definition of `TangentSpace`; the pullback form
+`TauCeti.IsContactDistribution.comap_mfderiv_subtypeVal` is the one that carries the contact
+line. -/
+theorem IsContactDistribution.comp_subtypeVal (hD : IsContactDistribution I n D) (hn : 1 ≤ n)
+    (U : TopologicalSpace.Opens M) : IsContactDistribution I n (fun x : U ↦ D x) := by
+  simpa only [Submodule.comap_mfderiv_subtype_val] using hD.comap_mfderiv_subtypeVal hn U
 
 end LocalDiffeomorph
 
