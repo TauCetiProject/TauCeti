@@ -14,6 +14,8 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 import TauCeti.Analysis.Matrix.PosDef
 -- Private: `ContinuousLinearMap.dual_finrank_eq` is used only inside proofs.
 import TauCeti.Topology.Algebra.Module.FiniteDimension
+-- Private: `TauCeti.ModuleTopology.t2Space` is used only inside a proof.
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Topology.Algebra.Order.Field
 
 /-!
@@ -74,6 +76,8 @@ use.
 * `TauCeti.isInvertible_toContinuousBilinearMap_iff_separatingLeft`:
   contraction with a bilinear form is invertible exactly when it is left-separating in
   finite dimensions, identifying covectors with vectors for local contraction equations.
+* `LinearMap.SeparatingLeft.isClosedEmbedding`: in finite dimensions, a left-separating form is a
+  closed embedding into the algebraic dual with its module topology.
 * `ContinuousLinearMap.isInvertible_iff_separatingLeft` and
   `ContinuousLinearMap.isInvertible_iff_nondegenerate_toBilinForm`: in finite dimensions, a map
   into the dual is invertible exactly when its bilinear form is left-separating, respectively
@@ -113,6 +117,8 @@ use.
   local metrics that are glued.
 * `LinearMap.continuous_apply_self`: the diagonal `v ↦ B v v` of a bilinear map on a
   finite-dimensional Hausdorff topological vector space over a complete field is continuous.
+* `ContinuousLinearMap.map_nsmul_nsmul`: scaling both arguments of a continuous bilinear map by
+  natural numbers `m` and `n` multiplies its value by `m * n`.
 -/
 
 public section
@@ -247,6 +253,18 @@ theorem isInvertible_toContinuousBilinearMap_iff_separatingLeft
   rw [ContinuousLinearMap.isInvertible_iff_separatingLeft,
     LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap]
 
+/-- **A left-separating form is a closed embedding into the dual.** For a form `B` with trivial
+left radical on a finite-dimensional Hausdorff topological vector space over a complete field, the
+covector map `E → Dual 𝕜 E`, `v ↦ B v`, is a closed embedding for the module topology on the
+algebraic dual: it is an injective linear map out of a finite-dimensional space. Composing with
+the inclusion of a subspace, which is closed, gives the same for the restriction to a subspace. -/
+theorem _root_.LinearMap.SeparatingLeft.isClosedEmbedding [TopologicalSpace (Module.Dual 𝕜 E)]
+    [IsModuleTopology 𝕜 (Module.Dual 𝕜 E)] {B : LinearMap.BilinForm 𝕜 E}
+    (hsep : B.SeparatingLeft) : Topology.IsClosedEmbedding B :=
+  have := IsModuleTopology.isTopologicalAddGroup 𝕜 (Module.Dual 𝕜 E)
+  have := ModuleTopology.t2Space (Module.finBasis 𝕜 (Module.Dual 𝕜 E))
+  LinearMap.isClosedEmbedding_of_injective (LinearMap.separatingLeft_iff_ker_eq_bot.mp hsep)
+
 end FiniteDimensional
 
 /-- Nondegeneracy is open for a family of bilinear forms on a finite free module over a `T₁`
@@ -347,16 +365,12 @@ theorem convex_setOfPred_symm_pos_isVonNBounded :
     rcases eq_or_ne v 0 with rfl | hv
     · simp
     · exact (hg v hv).le
-  rintro g ⟨hgs, hgp, hgb⟩ g' ⟨hgs', hgp', hgb'⟩ a b ha hb hab
+  rw [convex_iff_forall_pos]
+  rintro g ⟨hgs, hgp, hgb⟩ g' ⟨hgs', hgp', -⟩ a b ha hb hab
   have hab' (v : V) : (a • g + b • g') v v = a * g v v + b * g' v v := by simp
-  obtain ⟨hs, hp⟩ := convex_setOfPred_symm_pos ⟨hgs, hgp⟩ ⟨hgs', hgp'⟩ ha hb hab
-  refine ⟨hs, hp, ?_⟩
-  -- One of the two coefficients is at least `1 / 2`, and that term dominates.
-  rcases le_total (1 / 2 : ℝ) a with ha' | hb'
-  · exact isVonNBounded_setOfPred_lt_one_of_le one_half_pos (fun v ↦ by
-      rw [hab']; nlinarith [nonneg hgp v, mul_nonneg hb (nonneg hgp' v)]) hgb
-  · exact isVonNBounded_setOfPred_lt_one_of_le one_half_pos (fun v ↦ by
-      rw [hab']; nlinarith [nonneg hgp' v, mul_nonneg ha (nonneg hgp v)]) hgb'
+  obtain ⟨hs, hp⟩ := convex_setOfPred_symm_pos ⟨hgs, hgp⟩ ⟨hgs', hgp'⟩ ha.le hb.le hab
+  exact ⟨hs, hp, isVonNBounded_setOfPred_lt_one_of_le ha (fun v ↦ by
+    rw [hab']; exact le_add_of_nonneg_right (mul_nonneg hb.le (nonneg hgp' v))) hgb⟩
 
 omit [ContinuousConstSMul ℝ V] in
 /-- A continuous bilinear form that reads as the inner product of a real inner product space
@@ -601,6 +615,17 @@ theorem _root_.LinearMap.continuous_apply_self {𝕜 : Type*} [NontriviallyNorme
   simp only [hB]
   exact continuous_finsetSum _ fun i _ ↦ ((continuous_apply i).comp
     (continuous_equivFun_basis b)).smul (B (b i)).continuous_of_finiteDimensional
+
+/-- Scaling the two arguments of a continuous bilinear map `B : M →L[R] N →L[S] P` by natural
+numbers `m` and `n` multiplies its value by `m * n`. -/
+theorem _root_.ContinuousLinearMap.map_nsmul_nsmul {R S M N P : Type*}
+    [Semiring R] [Semiring S] [AddCommMonoid M] [AddCommMonoid N] [AddCommMonoid P]
+    [Module R M] [Module S N] [Module R P] [Module S P] [SMulCommClass S R P]
+    [TopologicalSpace M] [TopologicalSpace N] [TopologicalSpace P]
+    [ContinuousConstSMul R P] [ContinuousAdd P] [TopologicalSpace (N →L[S] P)]
+    (m n : ℕ) (B : M →L[R] N →L[S] P) (u : M) (v : N) :
+    B (m • u) (n • v) = (m * n) • B u v := by
+  rw [map_nsmul B, _root_.smul_apply, map_nsmul (B u), mul_nsmul']
 
 end TauCeti
 

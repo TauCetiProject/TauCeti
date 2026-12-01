@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.IntermediateField.Lift
 import TauCeti.FieldTheory.KrullTopology
 import TauCeti.GroupTheory.Index.Basic
 
@@ -155,9 +156,7 @@ theorem _root_.IntermediateField.restrictNormalHom_comp_fixingSubgroup_restrict_
   let M' := restrict (le_sup_right : L₂ ≤ S)
   let K' := restrict (le_sup_left : L₁ ≤ S)
   let i : L₁ →ₐ[F] S := inclusion le_sup_left
-  have htop : K' ⊔ M' = ⊤ := by
-    apply lift_injective S
-    simp [K', M', S, lift_sup, lift_restrict, lift_top]
+  have htop : K' ⊔ M' = ⊤ := restrict_sup_restrict_eq_top L₁ L₂
   refine (injective_iff_map_eq_one (i.restrictNormalHom.comp M'.fixingSubgroup.subtype)).2
     fun σ hσ ↦ Subtype.ext ?_
   -- `IntermediateField.restrict` is defined as the field range of `inclusion`.

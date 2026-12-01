@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.AlexanderGrading
 public import TauCeti.LowDimTopology.Heegaard.AlphaComponent
-public import TauCeti.LowDimTopology.Heegaard.Knot.Full
+public import TauCeti.LowDimTopology.Heegaard.Knot.Full.Basic
 
 /-!
 # Integrality and differentials of the Alexander multigrading of a link diagram
@@ -43,7 +43,7 @@ components of `Σ - β` are not formalized here, so the results below that need 
 to vanish take this as a hypothesis.
 
 * A term `∏_b X_b ^ m b · y` of the full multi-pointed differential of `x`
-  (`TauCeti.LowDimTopology.Heegaard.Knot.Full`) has
+  (`TauCeti.LowDimTopology.Heegaard.Knot.Full.Basic`) has
   `A_q(x, y) = ∑_{z ∈ zs q} m z - ∑_{w ∈ ws q} m w`
   (`relativeComponentAlexanderGrading_eq_of_coeff_fullCoefficient_ne_zero`), so grading the
   variable `X_z` of a `z` on `L_q` by `+1` in the `q`-th grading and that of a `w` on `L_q` by
