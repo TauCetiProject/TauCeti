@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.Basic
 import TauCeti.Analysis.PDE.Ellipticity.Contraction
 import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Ball
-import TauCeti.Analysis.PDE.Regularity.Hessian.OscillationDecay
+import TauCeti.Analysis.PDE.Regularity.Hessian.Oscillation.Decay
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
