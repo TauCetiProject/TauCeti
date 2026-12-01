@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Basic
+public import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 public import TauCeti.AlgebraicTopology.UniversalCover.Classification.SubgroupQuotient
 
 /-!
@@ -149,12 +149,13 @@ theorem map_smul (f : C(X, Y)) (hf : f x₀ = y₀) (g : FundamentalGroup X x₀
     map f hf (g • e) = FundamentalGroup.mapOfEq f hf g • map f hf e := by
   subst hf
   rcases e with ⟨x, q⟩
-  rw [smul_mk, smul_mk, map_mk, map_mk, ← map_inv, FundamentalGroup.mapOfEq_rfl]
+  rw [smul_mk, smul_mk, map_mk, map_mk, ← map_inv, FundamentalGroup.mapOfEq_apply]
   generalize g⁻¹ = g
   -- Both sides are classes of `f` applied to the concatenation of a loop and a path.
   rcases g with ⟨p⟩
   induction p using Path.Homotopic.Quotient.ind with | mk p
   induction q using Path.Homotopic.Quotient.ind with | mk q
+  simp only [Path.Homotopic.Quotient.cast_rfl_rfl, ← Path.Homotopic.Quotient.mk_map]
   exact congrArg (mk (f x)) (congrArg Path.Homotopic.Quotient.mk (Path.map_trans p q f.continuous))
 
 /-! ### Quotients by subgroups of the fundamental group -/
