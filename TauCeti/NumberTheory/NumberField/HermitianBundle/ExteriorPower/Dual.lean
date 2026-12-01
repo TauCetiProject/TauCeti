@@ -167,6 +167,9 @@ theorem toLinearEquiv_isometryEquivDetDual (Ē : HermitianBundle.{u, v} K) :
     (h'' := (Ē.metric.exteriorPower Ē.rank).dual) _ _).trans ?_
   rw [HermitianMetric.toLinearEquiv_isometryEquivExteriorPowerOfEq,
     HermitianMetric.toLinearEquiv_isometryEquivExteriorPowerDual]
+  -- The two sides differ only in their `AddCommGroup`/`Module` instance arguments: the left
+  -- uses the instances stored in the bundles `Ē.dual.det` and `Ē.det.dual`, the right the
+  -- exterior-power and `Module.Dual` instances these bundle fields are defined to be.
   rfl
 
 /-- The isometry `det (Ē^∨) ≅ (det Ē)^∨` renumbers the factors by `rank Ē^∨ = rank Ē` and then
@@ -178,7 +181,7 @@ theorem isometryEquivDetDual_apply (Ē : HermitianBundle.{u, v} K)
       exteriorPower.pairingDualEquiv (𝓞 K) Ē Ē.rank
         (LinearEquiv.ofEq _ _ (congrArg (⋀[𝓞 K]^· (Module.Dual (𝓞 K) Ē)) Ē.rank_dual) t) := by
   rw [← HermitianMetric.IsometryEquiv.coe_toLinearEquiv, toLinearEquiv_isometryEquivDetDual]
-  rfl
+  exact LinearEquiv.trans_apply ..
 
 end HermitianBundle
 
