@@ -31,9 +31,10 @@ its limiting point is fixed by the flow.  Time reversal exchanges the two constr
   flows are the products of the stable and unstable sets.
 * `Flow.isInvariant_stableSet` and `Flow.isInvariant_unstableSet`: invariance
   under time translation (and `Flow.isInvariant_unstableSet_inter_stableSet` for their
-  intersection), and `Flow.apply_mem_stableSet_iff` and `Flow.apply_mem_unstableSet_iff`:
-  a point and its images under the flow lie in the same stable and unstable sets
-  (`IsInvariant.flow_apply_mem_iff` for any invariant set).
+  intersection, `Flow.isInvariant_biUnion_unstableSet_inter_biUnion_stableSet` for the
+  points running from one set to another), and `Flow.apply_mem_stableSet_iff` and
+  `Flow.apply_mem_unstableSet_iff`: a point and its images under the flow lie in the same stable
+  and unstable sets (`IsInvariant.flow_apply_mem_iff` for any invariant set).
 * `Flow.fixed_of_mem_stableSet` and `Flow.fixed_of_mem_unstableSet`: a limiting
   point of a trajectory is fixed.
 * `Flow.disjoint_stableSet` and `Flow.disjoint_unstableSet`: stable (respectively unstable) sets
@@ -129,6 +130,16 @@ the flow. -/
 theorem isInvariant_unstableSet_inter_stableSet (φ : _root_.Flow ℝ α) (x y : α) :
     IsInvariant φ (unstableSet φ x ∩ stableSet φ y) := fun t _ hz ↦
   ⟨isInvariant_unstableSet φ x t hz.1, isInvariant_stableSet φ y t hz.2⟩
+
+/-- The set of points on trajectories running from a point of `s` to a point of `s'` is invariant
+under every time map of the flow. -/
+theorem isInvariant_biUnion_unstableSet_inter_biUnion_stableSet (φ : _root_.Flow ℝ α)
+    (s s' : Set α) :
+    IsInvariant φ ((⋃ x ∈ s, unstableSet φ x) ∩ ⋃ y ∈ s', stableSet φ y) := fun t z hz ↦ by
+  obtain ⟨x, hx, hzx⟩ := mem_iUnion₂.1 hz.1
+  obtain ⟨y, hy, hzy⟩ := mem_iUnion₂.1 hz.2
+  exact ⟨mem_iUnion₂.2 ⟨x, hx, isInvariant_unstableSet φ x t hzx⟩,
+    mem_iUnion₂.2 ⟨y, hy, isInvariant_stableSet φ y t hzy⟩⟩
 
 /-- A point lies in a set invariant under a flow exactly when its image under a time map of the
 flow does. -/
