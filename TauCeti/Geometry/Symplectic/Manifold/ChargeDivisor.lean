@@ -56,8 +56,9 @@ do their elementary symmetric functions
 
 **The charge polynomial.** Up to sign, these are the coefficients of the **charge polynomial**
 `P_σ = ∏_z (X - z)^{I_z(σ)}` (`TauCeti.PositiveCohomologyAssignment.chargePolynomial`), the monic
-polynomial whose roots, read in the coordinate of `ℂ`, are the points of positive local charge of
-`σ`, each with its local charge as multiplicity
+polynomial whose roots, read in the coordinate of `ℂ`, are the points of the charge multiset. When
+`σ⁻¹(Z)` is finite, these are the points of positive local charge of `σ`, each with its local
+charge as multiplicity
 (`TauCeti.PositiveCohomologyAssignment.rootMultiplicity_chargePolynomial`). For a `J`-holomorphic
 disc meeting `Z` in a finite set every local charge there is positive, and the roots of `P_σ` in
 the disc are exactly the points where `σ` meets `Z`
