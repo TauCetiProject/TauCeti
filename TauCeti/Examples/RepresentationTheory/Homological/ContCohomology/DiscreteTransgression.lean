@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.ZMod.TrivialAction
+public import TauCeti.Examples.GroupTheory.Complement.CyclicFour
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Transgression.Character
 
 /-!
@@ -15,9 +16,9 @@ Checks of the character criterion
 `TauCeti.ContCohomology.discreteTransgression_eq_zero_iff_exists_extension` for the transgression of
 a discrete group with trivial coefficients `μ = ℤ/2`.
 
-* `G = ℤ/4`, `N = 2ℤ/4`: the nonzero character of `N` is conjugation-invariant but does not
-  extend to `G`, since every homomorphism `ℤ/4 → ℤ/2` kills `2`
-  (`not_exists_extension_charTwoZModFour`). Its transgression is therefore nonzero
+* `G = ℤ/4`, `N = 2ℤ/4` (`TauCeti.Examples.CyclicFour.twoSubgroup`): the nonzero character of
+  `N` is conjugation-invariant but does not extend to `G`, since every homomorphism `ℤ/4 → ℤ/2`
+  kills `2` (`not_exists_extension_charTwoZModFour`). Its transgression is therefore nonzero
   (`discreteTransgression_charTwoZModFour_ne_zero`), and the transgression is injective on
   `H¹(N, ℤ/2)^{G ⧸ N}` (`discreteTransgression_eq_zero_iff_zModFour`).
 * `G = ℤ/2 × ℤ/2`, `N = ℤ/2 × 0`: `N` is a retract of `G`, the nonzero character of `N` extends by
@@ -30,7 +31,7 @@ public section
 
 noncomputable section
 
-open Multiplicative TauCeti.ContCohomology
+open Multiplicative TauCeti.ContCohomology TauCeti.Examples.CyclicFour
 
 namespace TauCeti.Examples.DiscreteTransgression
 
@@ -46,42 +47,20 @@ local instance continuousSMulZModFour : ContinuousSMul (Multiplicative (ZMod 4))
 
 theorem smul_eq_self_zModFour (g : Multiplicative (ZMod 4)) (m : ZMod 2) : g • m = m := rfl
 
-/-- The subgroup `2ℤ/4` of `ℤ/4`. -/
-abbrev twoZModFour : Subgroup (Multiplicative (ZMod 4)) := Subgroup.zpowers (ofAdd 2)
-
-theorem mem_twoZModFour_iff {x : Multiplicative (ZMod 4)} :
-    x ∈ twoZModFour ↔ x = 1 ∨ x = ofAdd 2 := by
-  have h2 : orderOf (ofAdd (2 : ZMod 4)) = 2 :=
-    orderOf_eq_prime (by decide) (by decide)
-  rw [twoZModFour, mem_zpowers_iff_mem_range_orderOf, h2]
-  simp [Finset.range_add_one, or_comm]
-
-theorem ofAdd_two_ne_one : (ofAdd 2 : Multiplicative (ZMod 4)) ≠ 1 := by decide
-
-theorem ofAdd_two_mul_ofAdd_two : (ofAdd 2 * ofAdd 2 : Multiplicative (ZMod 4)) = 1 := by decide
-
-/-- The nonzero character `2ℤ/4 → ℤ/2`. -/
-def charTwoZModFour : twoZModFour →ₜ* Multiplicative (ZMod 2) where
-  toFun n := if (n : Multiplicative (ZMod 4)) = 1 then 1 else ofAdd 1
-  map_one' := by simp
-  map_mul' a b := by
-    obtain ⟨a, ha⟩ := a
-    obtain ⟨b, hb⟩ := b
-    rcases mem_twoZModFour_iff.1 ha with rfl | rfl <;>
-      rcases mem_twoZModFour_iff.1 hb with rfl | rfl <;>
-      simp only [MulMemClass.mk_mul_mk, ofAdd_two_ne_one, ofAdd_two_mul_ofAdd_two, mul_one,
-        one_mul, ite_true, ite_false, show (ofAdd 1 * ofAdd 1 : Multiplicative (ZMod 2)) = 1 by
-          decide]
+/-- The nonzero character `2ℤ/4 → ℤ/2`, the inverse of `twoSubgroupMulEquiv`. -/
+def charTwoZModFour : twoSubgroup →ₜ* Multiplicative (ZMod 2) where
+  toMonoidHom := twoSubgroupMulEquiv.symm.toMonoidHom
   continuous_toFun := continuous_of_discreteTopology
 
-theorem charTwoZModFour_apply_two :
-    charTwoZModFour ⟨ofAdd 2, Subgroup.mem_zpowers _⟩ = ofAdd 1 := by
-  simp only [charTwoZModFour, ContinuousMonoidHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
-  decide
+theorem charTwoZModFour_twoGenerator : charTwoZModFour twoGenerator = ofAdd 1 := by
+  have h : twoSubgroupMulEquiv (ofAdd 1) = twoGenerator :=
+    Subtype.ext <| (coe_twoSubgroupMulEquiv_apply _).trans <|
+      zmodFourExtension_inl_ofAdd_one.trans coe_twoGenerator.symm
+  simp [charTwoZModFour, ← h]
 
 /-- The class of `charTwoZModFour` in `H¹(2ℤ/4, ℤ/2)`, invariant under conjugation by `ℤ/4`. -/
-def classTwoZModFour : H1ConjInvariants (Multiplicative (ZMod 4)) (ZMod 2) twoZModFour :=
-  ⟨(H1EquivOfSmulEqSelf (fun (n : twoZModFour) (m : ZMod 2) ↦ smul_eq_self_zModFour n m)).symm
+def classTwoZModFour : H1ConjInvariants (Multiplicative (ZMod 4)) (ZMod 2) twoSubgroup :=
+  ⟨(H1EquivOfSmulEqSelf (fun (n : twoSubgroup) (m : ZMod 2) ↦ smul_eq_self_zModFour n m)).symm
       (Additive.ofMul charTwoZModFour),
     mem_H1ConjInvariants_of_smul_eq_self_of_le_center smul_eq_self_zModFour
       (le_top.trans_eq CommGroup.center_eq_top.symm) _⟩
@@ -98,36 +77,36 @@ theorem map_ofAdd_two_zModFour (ψ : Multiplicative (ZMod 4) →* Multiplicative
 /-- **The nonzero character of `2ℤ/4` does not extend to `ℤ/4`.** -/
 theorem not_exists_extension_charTwoZModFour :
     ¬ ∃ ψ : Multiplicative (ZMod 4) →* Multiplicative (ZMod 2),
-      ∀ n : twoZModFour, ψ n = charTwoZModFour n := by
+      ∀ n : twoSubgroup, ψ n = charTwoZModFour n := by
   rintro ⟨ψ, hψ⟩
-  have h := hψ ⟨ofAdd 2, Subgroup.mem_zpowers _⟩
-  rw [charTwoZModFour_apply_two] at h
+  have h := hψ twoGenerator
+  rw [charTwoZModFour_twoGenerator, coe_twoGenerator] at h
   exact absurd (h.symm.trans (map_ofAdd_two_zModFour ψ)) (by decide)
 
 /-- **The transgression of the nonzero character of `2ℤ/4` is nonzero** in
 `H²(ℤ/4 ⧸ 2ℤ/4, ℤ/2)`. -/
 theorem discreteTransgression_charTwoZModFour_ne_zero :
-    discreteTransgression (Multiplicative (ZMod 4)) (ZMod 2) twoZModFour classTwoZModFour ≠ 0 := by
+    discreteTransgression (Multiplicative (ZMod 4)) (ZMod 2) twoSubgroup classTwoZModFour ≠ 0 := by
   rw [Ne, discreteTransgression_eq_zero_iff_exists_extension smul_eq_self_zModFour]
   simpa [classTwoZModFour] using not_exists_extension_charTwoZModFour
 
 /-- **The transgression of `2ℤ/4 ⊂ ℤ/4` is injective** with coefficients `ℤ/2`: an invariant class
 of `H¹(2ℤ/4, ℤ/2)` has vanishing transgression only if it is zero. -/
 theorem discreteTransgression_eq_zero_iff_zModFour
-    (y : H1ConjInvariants (Multiplicative (ZMod 4)) (ZMod 2) twoZModFour) :
-    discreteTransgression (Multiplicative (ZMod 4)) (ZMod 2) twoZModFour y = 0 ↔ y = 0 := by
+    (y : H1ConjInvariants (Multiplicative (ZMod 4)) (ZMod 2) twoSubgroup) :
+    discreteTransgression (Multiplicative (ZMod 4)) (ZMod 2) twoSubgroup y = 0 ↔ y = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ map_zero _⟩
   obtain ⟨ψ, hψ⟩ := (discreteTransgression_eq_zero_iff_exists_extension smul_eq_self_zModFour y).1 h
   have hχ : Additive.toMul (H1EquivOfSmulEqSelf
-      (fun (n : twoZModFour) (m : ZMod 2) ↦ smul_eq_self_zModFour n m) (y : H1 _ _)) = 1 := by
-    ext ⟨n, hn⟩
+      (fun (n : twoSubgroup) (m : ZMod 2) ↦ smul_eq_self_zModFour n m) (y : H1 _ _)) = 1 := by
+    ext n
     rw [← hψ]
-    rcases mem_twoZModFour_iff.1 hn with rfl | rfl
+    rcases eq_one_or_eq_twoGenerator n with rfl | rfl
     · simp
     · simpa using map_ofAdd_two_zModFour ψ
   apply Subtype.ext
   apply (H1EquivOfSmulEqSelf
-    (fun (n : twoZModFour) (m : ZMod 2) ↦ smul_eq_self_zModFour n m)).injective
+    (fun (n : twoSubgroup) (m : ZMod 2) ↦ smul_eq_self_zModFour n m)).injective
   simp only [ZeroMemClass.coe_zero, map_zero]
   exact congrArg Additive.ofMul hχ
 
