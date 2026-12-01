@@ -221,6 +221,17 @@ theorem orientation_zero_incident_opposite_eq_not_of_one_or_two
     W.orientation_zero_incident_of_one_or_two (d.1, !d.2) hl']
   split_ifs <;> simp
 
+/-- An interval edge cannot be a loop if the labels at its incident vertex lie in `{1,2}`. -/
+theorem incident_opposite_ne_of_one_or_two (W : LabeledClosedWeb.{u} ℕ) (d : W.End)
+    (hl : ∀ i : Fin 3, W.edgeLabel (W.ends (W.incident d, i)).1 = 1 ∨
+      W.edgeLabel (W.ends (W.incident d, i)).1 = 2) :
+    W.incident (d.1, !d.2) ≠ W.incident d := by
+  intro h
+  have hb := W.orientation_zero_incident_opposite_eq_not_of_one_or_two d hl
+    (by simpa only [h] using hl)
+  rw [h] at hb
+  simp at hb
+
 /-- An edge whose incident labels lie in `{1,2}` joins a split to a merge or a merge to a
 split. Only the labels at its two endpoints are constrained. -/
 theorem isSplit_incident_iff_isMerge_incident_opposite_of_one_or_two

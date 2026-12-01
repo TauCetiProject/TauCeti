@@ -38,6 +38,15 @@ open Function Equiv
 
 variable (W : ClosedWeb)
 
+/-- Enumerating a face through one full period turns face traversal into cyclic successor. -/
+theorem facePerm_iterate_finRotate (d : W.End) {n : ℕ}
+    (hp : minimalPeriod W.facePerm d = n) (i : Fin n) :
+    W.facePerm (W.facePerm^[i.val] d) = W.facePerm^[(finRotate n i).val] d := by
+  subst n
+  have := i.neZero
+  rw [← iterate_succ_apply' W.facePerm, finRotate_apply, Fin.val_add, Fin.val_one',
+    Nat.add_mod_mod, iterate_mod_minimalPeriod_eq]
+
 private theorem incident_opposite_ne_of_four_cycle
     (d₀ d₁ d₂ d₃ : W.End)
     (h₀ : W.facePerm d₀ = d₁) (h₁ : W.facePerm d₁ = d₂)
@@ -85,8 +94,8 @@ theorem incident_injective_of_four_cycle
     (hs : ∀ i, W.facePerm (ds i) = ds (finRotate 4 i)) :
     Injective (W.incident ∘ ds) := by
   have hadj (i : Fin 4) : W.incident (ds (finRotate 4 i)) ≠ W.incident (ds i) := by
-    rw [← hs, facePerm_apply, incident_rotation]
-    exact hloop i
+    rw [← hs]
+    exact W.incident_facePerm_ne _ (hloop i)
   have h02 := W.incident_opposite_ne_of_four_cycle (ds 0) (ds 1) (ds 2) (ds 3)
     (by simpa using hs 0) (by simpa using hs 1) (by simpa using hs 2)
     (by simpa using hs 3) (hd.ne (by decide))
@@ -111,16 +120,12 @@ theorem incident_iterate_facePerm_injective
   have hd : Injective (fun i : Fin n ↦ W.facePerm^[i.val] d) := by
     intro i j h
     exact Fin.ext (iterate_injOn_Iio_minimalPeriod (hp ▸ i.isLt) (hp ▸ j.isLt) h)
-  have hc : W.facePerm^[n] d = d := hp ▸ iterate_minimalPeriod
   rcases hn with rfl | rfl
-  · have hadj : W.incident (W.facePerm d) ≠ W.incident d := by
-      rw [facePerm_apply, incident_rotation]
-      exact hloop d
+  · have hadj := W.incident_facePerm_ne d (hloop d)
     intro i j hij
     fin_cases i <;> fin_cases j <;> simp_all
   · apply W.incident_injective_of_four_cycle _ (fun _ ↦ hloop _) hd
-    intro i
-    fin_cases i <;> simp_all [Function.iterate_succ_apply', finRotate_apply]
+    exact W.facePerm_iterate_finRotate d hp
 
 /-- A face boundary visiting distinct vertices uses distinct interval edges. This applies
 at every length, including to multigraphs with parallel edges. -/
@@ -149,9 +154,28 @@ theorem edge_iterate_facePerm_injective
     Injective (fun i : Fin n ↦ (W.facePerm^[i.val] d).1) := by
   apply W.edge_injective_of_face_cycle (fun i : Fin n ↦ W.facePerm^[i.val] d) _
     (W.incident_iterate_facePerm_injective hloop d hn hp)
-  have hc : W.facePerm^[n] d = d := hp ▸ iterate_minimalPeriod
-  rcases hn with rfl | rfl <;> intro i <;> fin_cases i <;>
-    simp_all [Function.iterate_succ_apply', finRotate_apply]
+  exact W.facePerm_iterate_finRotate d hp
+
+/-- Every compatibly planar bipartite closed web with vertices has a digon or square face
+whose cyclic boundary visits distinct vertices and uses distinct interval edges. -/
+theorem IsCompatiblyPlanar.exists_simple_face (h : W.IsCompatiblyPlanar)
+    (c : W.Vertex → Bool)
+    (hc : ∀ d : W.End, c (W.incident (W.endSwap d)) = !(c (W.incident d)))
+    [Nonempty W.Vertex] :
+    ∃ (n : ℕ) (d : W.End), (n = 2 ∨ n = 4) ∧ minimalPeriod W.facePerm d = n ∧
+      Injective (fun i : Fin n ↦ W.incident (W.facePerm^[i.val] d)) ∧
+      Injective (fun i : Fin n ↦ (W.facePerm^[i.val] d).1) := by
+  obtain ⟨f, hf⟩ := h.exists_faceLength_two_or_four W c hc
+  obtain ⟨d, rfl⟩ := W.faceOfEnd_surjective f
+  rw [faceLength_faceOfEnd] at hf
+  have hloop (d : W.End) : W.incident (W.endSwap d) ≠ W.incident d := by
+    intro heq
+    have hb := hc d
+    rw [heq] at hb
+    simp at hb
+  exact ⟨_, d, hf, rfl,
+    W.incident_iterate_facePerm_injective hloop d hf rfl,
+    W.edge_iterate_facePerm_injective hloop d hf rfl⟩
 
 end TauCeti.ClosedWeb
 
@@ -168,18 +192,12 @@ theorem exists_simple_face_of_one_or_two (W : LabeledClosedWeb ℕ)
     ∃ (n : ℕ) (d : W.End), (n = 2 ∨ n = 4) ∧
       minimalPeriod W.toClosedWeb.facePerm d = n ∧
       Injective (fun i : Fin n ↦ W.incident (W.toClosedWeb.facePerm^[i.val] d)) ∧
-      Injective (fun i : Fin n ↦ (W.toClosedWeb.facePerm^[i.val] d).1) := by
-  obtain ⟨f, hf⟩ := W.exists_faceLength_two_or_four hl hp
-  obtain ⟨d, rfl⟩ := W.toClosedWeb.faceOfEnd_surjective f
-  rw [ClosedWeb.faceLength_faceOfEnd] at hf
-  have hloop (d : W.End) : W.incident (W.toClosedWeb.endSwap d) ≠ W.incident d := by
-    intro h
-    have hb := W.orientation_zero_incident_opposite_eq_not_of_one_or_two d
-      (fun _ ↦ hl _) (fun _ ↦ hl _)
-    rw [← ClosedWeb.endSwap_apply, h] at hb
-    simp at hb
-  exact ⟨_, d, hf, rfl,
-    W.toClosedWeb.incident_iterate_facePerm_injective hloop d hf rfl,
-    W.toClosedWeb.edge_iterate_facePerm_injective hloop d hf rfl⟩
+      Injective (fun i : Fin n ↦ (W.toClosedWeb.facePerm^[i.val] d).1) :=
+  ClosedWeb.IsCompatiblyPlanar.exists_simple_face W.toClosedWeb hp
+    (fun v ↦ (W.ends (v, 0)).2)
+    (fun d ↦ by
+      simpa only [ClosedWeb.endSwap_apply] using
+        W.orientation_zero_incident_opposite_eq_not_of_one_or_two d
+          (fun _ ↦ hl _) (fun _ ↦ hl _))
 
 end TauCeti.LabeledClosedWeb

@@ -175,6 +175,12 @@ theorem facePerm_def : W.facePerm = W.rotation * W.endSwap := (rfl)
 
 theorem facePerm_apply (d : W.End) : W.facePerm d = W.rotation (W.endSwap d) := (rfl)
 
+/-- A face step across a non-loop interval edge changes its incident vertex. -/
+theorem incident_facePerm_ne (d : W.End)
+    (h : W.incident (W.endSwap d) ≠ W.incident d) :
+    W.incident (W.facePerm d) ≠ W.incident d := by
+  simpa only [facePerm_apply, incident_rotation] using h
+
 /-- The number of faces of the compatible surface, fixed points of the face traversal
 included. -/
 noncomputable def faceCount : ℕ :=
