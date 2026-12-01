@@ -97,10 +97,14 @@ private theorem norm_add_two_pi_I_mul_eq {a : ℂ} (ha : a.re ≠ 0) (ω : ℝ) 
   have ha_pos : 0 < |a.re| := abs_pos.mpr ha
   have hsq : ‖a + 2 * Real.pi * Complex.I * ω‖ ^ 2 =
       |a.re| ^ 2 * (1 + ‖(2 * Real.pi / |a.re|) * ω + a.im / |a.re|‖ ^ 2) := by
-    simp only [Complex.sq_norm, Real.norm_eq_abs, sq_abs]
-    simp [Complex.normSq_apply]
+    have hre : a.re * a.re = |a.re| ^ 2 := by rw [← sq, sq_abs]
+    simp only [Complex.sq_norm, Complex.normSq_apply, Real.norm_eq_abs,
+      Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im,
+      Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
+      Complex.re_ofNat, Complex.im_ofNat, mul_zero, mul_one, zero_mul, sub_zero, add_zero,
+      zero_add, hre]
+    rw [sq_abs ((2 * Real.pi / |a.re|) * ω + a.im / |a.re|)]
     field_simp [ha_pos.ne']
-    rw [sq_abs]
     ring
   have hsqrt := congrArg Real.sqrt hsq
   rw [Real.sqrt_sq (norm_nonneg _), Real.sqrt_mul (sq_nonneg _),
