@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
-public import TauCeti.Combinatorics.Young.Sum
 public import TauCeti.LinearAlgebra.Matrix.Module
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
-import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 
 /-!
 # Multiplication of dual Weyl vectors
@@ -32,8 +30,9 @@ dual to the multiplication of semi-invariants. This file proves:
   (`TauCeti.DualWeylModule.mulMatrix_map`);
 * it sends the evaluation vector of a matrix `y` for `ν` to the tensor product of the evaluation
   vectors of `y` for `μ` and `μ'` (`TauCeti.DualWeylModule.mulMatrix_mulVec_evalVector`);
-* it intertwines the Schur matrices, `(S_μ(z) ⊗ S_{μ'}(z)) * C = C * S_ν(z)` for every
-  rectangular matrix `z` (`TauCeti.DualWeylModule.kronecker_schurMatrix_mul_mulMatrix`);
+* it intertwines the Schur matrices, `(S_μ(z) ⊗ S_{μ'}(z)) * C_N = C_{N'} * S_ν(z)` for every
+  `N' × N` matrix `z`, `C_N` and `C_{N'}` the multiplication matrices in `N` and in `N'` letters
+  (`TauCeti.DualWeylModule.schurMatrix_kronecker_schurMatrix_mul_mulMatrix`);
 * it has a left inverse over every commutative ring, in particular over `ℤ`
   (`TauCeti.DualWeylModule.exists_mul_mulMatrix_eq_one`).
 
@@ -57,10 +56,13 @@ standard bideterminant of shape `ν`, a row of a matrix `L` with `L * mulMatrix 
   Invent. Math. **56** (1980), 129-165.
 
 The statements follow grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
-Anthropic PBC), file `src/Lib/GLn/SchurModule/GramMatrix.lean`: `New.GL.comulMatrix`,
+Anthropic PBC), file `grh/src/Lib/GLn/SchurModule/GramMatrix.lean`: `New.GL.comulMatrix`,
 `New.GL.comulMatrix_mulVec_weylEval`, `New.GL.comulMatrix_equivariant` and
 `New.GL.hasLeftInv_comulMatrix`, there for products of general linear groups in a multi-coloured
-model; here in the one-coloured model of the standard bideterminant basis.
+model; here in the one-coloured model of the standard bideterminant basis. The proof of the left
+inverse (`TauCeti.DualWeylModule.exists_mul_mulMatrix_eq_one`), factoring each bideterminant of
+shape `ν` and expanding the two factors in the standard bases, is adapted from the proof of
+`New.GL.hasLeftInv_comulMatrix` in the same file.
 -/
 
 public section
@@ -75,67 +77,7 @@ namespace DualWeylModule
 
 variable {R : Type*} [CommRing R] {N N' n : ℕ} {μ μ' ν : YoungDiagram}
 
-/-! ### Factorisation of bideterminants -/
-
-/-- **Bideterminants of a sum of shapes factor.** If the rows of `ν` are those of `μ` and `μ'`
-added up, the bideterminant of every filling of `ν` is the product of the bideterminant of a
-filling of `μ` and the bideterminant of a filling of `μ'`: these are the columns of the filling
-of `ν`, sorted into those matched with the columns of `μ` and those matched with the columns of
-`μ'`. -/
-theorem exists_bideterminant_eq_mul (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.rowLen i)
-    (hν : ν.colLen 0 ≤ n) (G : ∀ i j : ℕ, (i, j) ∈ ν → Fin N) :
-    ∃ (F : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (F' : ∀ i j : ℕ, (i, j) ∈ μ' → Fin N),
-      bideterminant R ν hν G =
-        bideterminant R μ ((YoungDiagram.colLen_le_of_le
-          (YoungDiagram.le_of_rowLen_eq_add_left h) 0).trans hν) F *
-        bideterminant R μ' ((YoungDiagram.colLen_le_of_le
-          (YoungDiagram.le_of_rowLen_eq_add_right h) 0).trans hν) F' := by
-  obtain ⟨e, he, he'⟩ := YoungDiagram.exists_equiv_colLen_of_rowLen_eq_add h
-  -- a cell `(i, j)` of `μ` lies in the column `j < μ.rowLen 0`, and `(i, e j)` is a cell of `ν`
-  have hlt : ∀ {κ : YoungDiagram} {i j : ℕ}, (i, j) ∈ κ → j < κ.rowLen 0 := fun {κ} _ _ hc =>
-    (YoungDiagram.mem_iff_lt_rowLen.mp hc).trans_le (YoungDiagram.rowLen_anti κ 0 _ (Nat.zero_le _))
-  have hmem : ∀ {i j : ℕ} (hc : (i, j) ∈ μ), (i, (e (.inl ⟨j, hlt hc⟩) : ℕ)) ∈ ν := fun hc => by
-    rw [YoungDiagram.mem_iff_lt_colLen, he]
-    exact YoungDiagram.mem_iff_lt_colLen.mp hc
-  have hmem' : ∀ {i j : ℕ} (hc : (i, j) ∈ μ'), (i, (e (.inr ⟨j, hlt hc⟩) : ℕ)) ∈ ν := fun hc => by
-    rw [YoungDiagram.mem_iff_lt_colLen, he']
-    exact YoungDiagram.mem_iff_lt_colLen.mp hc
-  refine ⟨fun i j hc => G i _ (hmem hc), fun i j hc => G i _ (hmem' hc), ?_⟩
-  -- split the product over the columns of `ν` along `e`
-  rw [bideterminant_eq_prod_range R ν hν G le_rfl, bideterminant_eq_prod_range R μ _ _ le_rfl,
-    bideterminant_eq_prod_range R μ' _ _ le_rfl, ← Fin.prod_univ_eq_prod_range,
-    ← Fin.prod_univ_eq_prod_range, ← Fin.prod_univ_eq_prod_range, ← e.prod_comp,
-    Fintype.prod_sum_type]
-  congr 1
-  · refine Finset.prod_congr rfl fun j _ => ?_
-    rw [columnMinor_def, columnMinor_def]
-    exact (mvPolynomialMinor_castLE_congr (he j).symm (fun _ => rfl) _ _).symm
-  · refine Finset.prod_congr rfl fun j _ => ?_
-    rw [columnMinor_def, columnMinor_def]
-    exact (mvPolynomialMinor_castLE_congr (he' j).symm (fun _ => rfl) _ _).symm
-
-/-- A dual Weyl vector is the combination of the standard bideterminants with its coordinates in
-the standard basis. -/
-private theorem sum_standardBasis_repr_smul (hμ : μ.colLen 0 ≤ n)
-    {f : MvPolynomial (Fin N × Fin n) R} (hf : f ∈ dualWeylModule R N fun s : Fin n => μ.rowLen s) :
-    ∑ q, (standardBasis R N hμ).repr ⟨f, hf⟩ q • bideterminant R μ hμ (ssytFilling q) = f := by
-  simpa only [Submodule.coe_sum, Submodule.coe_smul, coe_standardBasis] using
-    congrArg Subtype.val ((standardBasis R N hμ).sum_repr ⟨f, hf⟩)
-
 /-! ### The multiplication matrix -/
-
-/-- The product of a bideterminant of shape `μ` and a bideterminant of shape `μ'` lies in the dual
-Weyl module of the sum `ν` of the two shapes. -/
-theorem bideterminant_mul_bideterminant_mem_dualWeylModule
-    (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.rowLen i) (hμ : μ.colLen 0 ≤ n)
-    (hμ' : μ'.colLen 0 ≤ n) (F : ∀ i j : ℕ, (i, j) ∈ μ → Fin N)
-    (F' : ∀ i j : ℕ, (i, j) ∈ μ' → Fin N) :
-    bideterminant R μ hμ F * bideterminant R μ' hμ' F' ∈
-      dualWeylModule R N fun s : Fin n => ν.rowLen s := by
-  have hd : ((fun s : Fin n => μ.rowLen s) + fun s : Fin n => μ'.rowLen s) =
-      fun s : Fin n => ν.rowLen s := funext fun s => (h s).symm
-  exact hd ▸ SetLike.mul_mem_graded (bideterminant_mem_dualWeylModule R μ hμ F)
-    (bideterminant_mem_dualWeylModule R μ' hμ' F')
 
 variable (R N) in
 /-- The **multiplication matrix** of the standard bideterminants. If the rows of `ν` are those of
@@ -149,12 +91,24 @@ of variables with `ν.colLen 0` columns; by `TauCeti.DualWeylModule.mulMatrix_eq
 noncomputable def mulMatrix (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.rowLen i) :
     Matrix (BoundedSSYT N μ × BoundedSSYT N μ') (BoundedSSYT N ν) R :=
   ((standardBasis R N (n := ν.colLen 0) le_rfl).toMatrix fun p =>
-    ⟨_, bideterminant_mul_bideterminant_mem_dualWeylModule h
+    ⟨_, bideterminant_mul_bideterminant_mem_dualWeylModule R (fun i => h i)
       (YoungDiagram.colLen_le_of_le (YoungDiagram.le_of_rowLen_eq_add_left h) 0)
       (YoungDiagram.colLen_le_of_le (YoungDiagram.le_of_rowLen_eq_add_right h) 0)
       (ssytFilling p.1) (ssytFilling p.2)⟩)ᵀ
 
 variable (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.rowLen i)
+
+/-- **The entries of the multiplication matrix are coordinates in the standard basis.** The entry
+of the multiplication matrix at a pair `(p, p')` of tableaux of shapes `μ` and `μ'` and at a
+tableau `U` of shape `ν` is the coordinate at `b_U` of the product `b_p * b_{p'}` in the standard
+basis of the dual Weyl module of shape `ν` of the matrix of variables with `ν.colLen 0` columns. -/
+theorem mulMatrix_apply (p : BoundedSSYT N μ × BoundedSSYT N μ') (U : BoundedSSYT N ν) :
+    mulMatrix R N h p U = (standardBasis R N (n := ν.colLen 0) le_rfl).repr
+      ⟨_, bideterminant_mul_bideterminant_mem_dualWeylModule R (fun i => h i)
+        (YoungDiagram.colLen_le_of_le (YoungDiagram.le_of_rowLen_eq_add_left h) 0)
+        (YoungDiagram.colLen_le_of_le (YoungDiagram.le_of_rowLen_eq_add_right h) 0)
+        (ssytFilling p.1) (ssytFilling p.2)⟩ U := by
+  rw [mulMatrix, transpose_apply, Module.Basis.toMatrix_apply]
 
 /-- The expansion that defines the multiplication matrix, in the matrix of variables with
 `ν.colLen 0` columns. -/
@@ -165,6 +119,7 @@ private theorem bideterminant_mul_bideterminant_eq_sum_colLen
       bideterminant R μ' (YoungDiagram.colLen_le_of_le (YoungDiagram.le_of_rowLen_eq_add_right h) 0)
         (ssytFilling p.2) =
       ∑ U, mulMatrix R N h p U • bideterminant R ν (le_refl (ν.colLen 0)) (ssytFilling U) := by
+  simp only [mulMatrix_apply]
   exact (sum_standardBasis_repr_smul le_rfl _).symm
 
 /-- **The multiplication matrix expands products of standard bideterminants.** For semistandard
@@ -181,17 +136,6 @@ theorem bideterminant_mul_bideterminant_eq_sum (hν : ν.colLen 0 ≤ n)
   have hren := congrArg (rename (Prod.map id (Fin.castLE hν)))
     (bideterminant_mul_bideterminant_eq_sum_colLen (R := R) h p)
   simpa only [map_mul, map_sum, map_smul, rename_bideterminant] using hren
-
-/-- Coordinates in the standard bideterminants of shape `ν` are unique: two matrices whose rows
-give the same combinations of the standard bideterminants are equal. -/
-private theorem matrix_eq_of_sum_smul_bideterminant_eq {ι : Type*} (hν : ν.colLen 0 ≤ n)
-    {A B : Matrix ι (BoundedSSYT N ν) R}
-    (hAB : ∀ p, ∑ U, A p U • bideterminant R ν hν (ssytFilling U) =
-      ∑ U, B p U • bideterminant R ν hν (ssytFilling U)) :
-    A = B := by
-  ext p U
-  exact Fintype.linearIndependent_iffₛ.mp (linearIndependent_bideterminant_ssytFilling R N ν hν)
-    _ _ (hAB p) U
 
 /-- **Uniqueness of the multiplication matrix.** For any number `n ≥ ν.colLen 0` of columns of the
 matrix of variables, the multiplication matrix is the only matrix `A` with
@@ -211,6 +155,7 @@ theorem mulMatrix_eq_iff (hν : ν.colLen 0 ≤ n)
 /-- **The entries of the multiplication matrix are integers.** The multiplication matrix commutes
 with every homomorphism of commutative rings `φ : R → S`, applied entrywise; for `R = ℤ` the
 multiplication matrix over `S` is the image of the one over `ℤ`. -/
+@[simp]
 theorem mulMatrix_map {S : Type*} [CommRing S] (φ : R →+* S) :
     (mulMatrix R N h).map φ = mulMatrix S N h := by
   refine ((mulMatrix_eq_iff h le_rfl).mpr fun p => ?_).symm
@@ -236,7 +181,7 @@ theorem mulMatrix_mulVec_evalVector (hν : ν.colLen 0 ≤ n) (y : Matrix (Fin N
 /-- **The multiplication matrix intertwines the Schur matrices.** For every `N' × N` matrix `z`,
 `(S_μ(z) ⊗ S_{μ'}(z)) * C_N = C_{N'} * S_ν(z)`, `C_N` and `C_{N'}` the multiplication matrices in
 `N` and in `N'` letters. -/
-theorem kronecker_schurMatrix_mul_mulMatrix (z : Matrix (Fin N') (Fin N) R) :
+theorem schurMatrix_kronecker_schurMatrix_mul_mulMatrix (z : Matrix (Fin N') (Fin N) R) :
     (schurMatrix μ z ⊗ₖ schurMatrix μ' z) * mulMatrix R N h =
       mulMatrix R N' h * schurMatrix ν z := by
   have hμ := YoungDiagram.colLen_le_of_le (YoungDiagram.le_of_rowLen_eq_add_left h) 0
@@ -269,7 +214,7 @@ theorem exists_mul_mulMatrix_eq_one [DecidableEq (BoundedSSYT N ν)] :
   have hμ' := YoungDiagram.colLen_le_of_le (YoungDiagram.le_of_rowLen_eq_add_right h) 0
   -- factor the standard bideterminant of each tableau `T` of shape `ν` as `b_F * b_F'`
   choose F F' hF using fun T : BoundedSSYT N ν =>
-    exists_bideterminant_eq_mul (R := R) h (le_refl (ν.colLen 0)) (ssytFilling T)
+    exists_bideterminant_eq_mul R h (le_refl (ν.colLen 0)) (ssytFilling T)
   -- the coordinates of the two factors in the standard bases
   let a : BoundedSSYT N ν → BoundedSSYT N μ → R := fun T =>
     (standardBasis R N hμ).repr ⟨_, bideterminant_mem_dualWeylModule R μ hμ (F T)⟩
