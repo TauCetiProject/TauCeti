@@ -203,6 +203,12 @@ noncomputable def formToMvPolynomial (F : Exponent N k n → A) :
     MvPolynomial (Fin k × ZMod N) A :=
   ∑ β, monomial β.val (F β)
 
+/-- The polynomial of the zero form is zero. -/
+@[simp]
+theorem formToMvPolynomial_zero :
+    formToMvPolynomial (0 : Exponent N k n → A) = 0 := by
+  simp [formToMvPolynomial]
+
 /-- The coefficient of the polynomial of a form at an exponent is the entry of the form. -/
 @[simp]
 theorem coeff_formToMvPolynomial (F : Exponent N k n → A) (β : Exponent N k n) :
@@ -224,6 +230,16 @@ theorem coeff_formToMvPolynomial_eq_zero (F : Exponent N k n → A)
     (formToMvPolynomial F).coeff α = 0 :=
   (isWeightedHomogeneous_formToMvPolynomial F).coeff_eq_zero α fun h ↦
     hα fun s ↦ by simpa [weight_letterDegree] using congrFun h s
+
+/-- A supported monomial of a form comes from a per-letter exponent with nonzero coefficient. -/
+theorem exists_of_mem_support_formToMvPolynomial {F : Exponent N k n → A}
+    {α : Fin k × ZMod N →₀ ℕ} (hα : α ∈ (formToMvPolynomial F).support) :
+    ∃ β : Exponent N k n, β.val = α ∧ F β ≠ 0 := by
+  have hne := mem_support_iff.mp hα
+  have hdeg : ∀ s, ∑ b, α (b, s) = n := by
+    by_contra h
+    exact hne (coeff_formToMvPolynomial_eq_zero F h)
+  exact ⟨⟨α, hdeg⟩, rfl, by simpa only [coeff_formToMvPolynomial F ⟨α, hdeg⟩] using hne⟩
 
 /-- A polynomial of degree `n` in the variables of each letter is the polynomial of the form of
 its coefficients at the exponents. -/

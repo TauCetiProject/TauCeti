@@ -24,6 +24,8 @@ arbitrary-action permutation wreath products.
 * `TauCeti.conj_one_smul`, `TauCeti.conj_mul_smul`, `TauCeti.conj_inv_smul_smul`: conjugation is
   an action of `G` on any type on which `MulAut G` acts, for instance on the subgroups of `G`.
 * `TauCeti.mulAutArrow_apply_apply_eq_apply_inv_smul`: `mulAutArrow g f a = f (g⁻¹ • a)`.
+* `TauCeti.arrowAction_smul_eq_comp`, `TauCeti.arrowAction_smul_apply`: under Mathlib's
+  `arrowAction`, `g • x = x ∘ (g⁻¹ • ·)`, that is `(g • x) a = x (g⁻¹ • a)`.
 -/
 
 public section
@@ -49,6 +51,26 @@ theorem conj_inv_smul_smul (s : G) (a : α) : MulAut.conj s⁻¹ • (MulAut.con
   rw [map_inv, inv_smul_smul]
 
 end Conj
+
+section ArrowAction
+
+variable {G A B : Type*} [Group G] [MulAction G A]
+
+/-- Under `arrowAction`, a group acts on `A → B` by reindexing: `g • x = x ∘ (g⁻¹ • ·)`. -/
+-- This is the defining equation of `arrowAction`. Mathlib's simps lemma `arrowAction_smul` is
+-- stated with a bare `SMul.smul` and does not rewrite `g • x`.
+theorem arrowAction_smul_eq_comp (g : G) (x : A → B) :
+    letI := arrowAction (G := G) (A := A) (B := B)
+    g • x = x ∘ (g⁻¹ • ·) :=
+  (rfl)
+
+/-- Under `arrowAction`, `(g • x) a = x (g⁻¹ • a)`. -/
+theorem arrowAction_smul_apply (g : G) (x : A → B) (a : A) :
+    letI := arrowAction (G := G) (A := A) (B := B)
+    (g • x) a = x (g⁻¹ • a) :=
+  (rfl)
+
+end ArrowAction
 
 variable {G M A : Type*} [Group G] [MulAction G A] [Monoid M]
 
