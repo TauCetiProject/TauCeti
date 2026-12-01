@@ -20,7 +20,8 @@ For a commutative ring `T`, a subset `J ⊆ T`, and a natural number `n`, the `n
 envelope `TauCeti.rationalPDEnvelope T J n` is the `(n)`-adic completion of the rational divided
 power pre-envelope `TauCeti.rationalPDPreEnvelope T J`.
 
-`rationalPDEnvelope T J n` is `n`-adically complete, and `n`-torsion-free
+`rationalPDEnvelope T J n` is `n`-adically complete and `ℤ`-torsion-free
+(`TauCeti.rationalPDEnvelope.isTorsionFree_int`), and in particular `n`-torsion-free
 (`IsRegular (n : rationalPDEnvelope T J n)`) when `n ≠ 0`. The image of every `x ∈ J` lies in
 `TauCeti.factorialDvdPowIdeal (rationalPDEnvelope T J n)`, and for any `S`-algebra `T` and any
 `ℤ`-torsion-free `n`-adically complete `S`-algebra `B`, every `S`-algebra homomorphism
@@ -43,6 +44,7 @@ power pre-envelope `TauCeti.rationalPDPreEnvelope T J`.
   `TauCeti.rationalPDEnvelope.of_algebraMap`: action of `ofPreEnvelope` and `AdicCompletion.of` on
   elements of the pre-envelope and on `T`.
 * `TauCeti.rationalPDEnvelope.isAdicComplete`: `rationalPDEnvelope T J n` is `n`-adically complete.
+* `TauCeti.rationalPDEnvelope.isTorsionFree_int`: `rationalPDEnvelope T J n` is `ℤ`-torsion-free.
 * `TauCeti.rationalPDEnvelope.isRegular_natCast`: `n` is a regular element of
   `rationalPDEnvelope T J n` whenever `n ≠ 0`.
 * `TauCeti.rationalPDEnvelope.algebraMap_mem_factorialDvdPowIdeal`: every `x ∈ J` maps into
@@ -81,6 +83,11 @@ instance isAdicComplete (T : Type*) [CommRing T] (J : Set T) (n : ℕ) :
     IsAdicComplete (Ideal.span {(n : rationalPDEnvelope T J n)}) (rationalPDEnvelope T J n) := by
   simpa only [map_natCast] using
     AdicCompletion.isAdicComplete_span_singleton (n : rationalPDPreEnvelope T J)
+
+/-- `rationalPDEnvelope T J n` is `ℤ`-torsion-free. -/
+instance isTorsionFree_int (T : Type*) [CommRing T] (J : Set T) (n : ℕ) :
+    Module.IsTorsionFree ℤ (rationalPDEnvelope T J n) :=
+  AdicCompletion.isTorsionFree_int_span_natCast n
 
 variable {T : Type*} [CommRing T] {J : Set T} {n : ℕ}
 
