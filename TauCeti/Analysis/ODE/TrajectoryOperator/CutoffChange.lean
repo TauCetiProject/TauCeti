@@ -45,6 +45,15 @@ space `TauCeti.weightedAsymptoticSolutions` of initial values and free endpoint 
 solutions whose weighted difference from the free variables is square integrable does not depend
 on the cutoffs.
 
+The shear fixes the weighted paths `(ξ, 0)` and does not change the free variables
+(`TauCeti.WeakDerivStep.cutoffChangeEquiv_comp_inl`,
+`TauCeti.WeakDerivStep.snd_comp_cutoffChangeEquiv`). By
+`ContinuousLinearMap.detLineCoprodCongr_trans_detLineCoprodTensorEquiv` the isomorphism of
+determinant lines it induces is therefore compatible with the identifications
+`det D_extended ≃ det D_{A - w'} ⊗ det (∏ i, K i)` for the two families of cutoffs, so the
+orientation of the extended operator obtained from orientations of the weighted operator and of
+the free variables does not depend on the cutoffs.
+
 ## Main declarations
 
 * `TauCeti.cutoffChangePath`: the path `exp w • ∑ i, (χ i - χ' i) • v i`.
@@ -58,6 +67,9 @@ on the cutoffs.
   `cutoffChangeEquiv_self`, `cutoffChangeEquiv_trans` and `cutoffChangeEquiv_symm`.
 * `TauCeti.WeakDerivStep.coprod_endTailL_comp_cutoffChangeEquiv`: the shear intertwines the
   extended operators of the two families of cutoffs.
+* `TauCeti.WeakDerivStep.cutoffChangeEquiv_comp_inl` and
+  `TauCeti.WeakDerivStep.snd_comp_cutoffChangeEquiv`: the shear fixes the weighted paths and the
+  free variables.
 * `TauCeti.WeakDerivStep.range_coprod_endTailL_eq_of_hasCompactSupport_sub`,
   `TauCeti.WeakDerivStep.map_ker_coprod_endTailL_cutoffChangeEquiv`,
   `TauCeti.WeakDerivStep.index_coprod_endTailL_eq_of_hasCompactSupport_sub` and
@@ -143,22 +155,25 @@ theorem contDiff_cutoffChangePath (hw : ContDiff ℝ 1 w) (hχ : ∀ i, ContDiff
     ContDiff ℝ 1 (cutoffChangePath w χ χ' v) :=
   hw.exp.smul (ContDiff.sum fun i _ ↦ ((hχ i).sub (hχ' i)).smul contDiff_const)
 
-/-- **The derivative of the change-of-cutoff path.** Its image under the trajectory operator of
-`A - w' • id` is the difference of the end tails of `v` for the cutoffs `χ` and `χ'`. -/
-theorem hasDerivAt_cutoffChangePath {A : ℝ → F →L[ℝ] F} {s : ℝ} (hw : HasDerivAt w (w' s) s)
+/-- **The derivative of the change-of-cutoff path.** For an embedding `j : F →L[ℝ] G` and
+coefficients `A s : F →L[ℝ] G`, the image of the change-of-cutoff path under
+`u ↦ (j ∘ u)' + (A - w' • j) u` is the difference of the end tails of `v` for the cutoffs `χ`
+and `χ'`. For `j = id` this is the weighted trajectory operator of `A`. -/
+theorem hasDerivAt_cutoffChangePath {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {j : F →L[ℝ] G} {A : ℝ → F →L[ℝ] G} {s : ℝ} (hw : HasDerivAt w (w' s) s)
     (hχ : ∀ i, DifferentiableAt ℝ (χ i) s) (hχ' : ∀ i, DifferentiableAt ℝ (χ' i) s)
     (v : Π i, K i) :
-    HasDerivAt (cutoffChangePath w χ χ' v)
-      (∑ i, endTail w (χ i) (.id ℝ F) A (v i) s - ∑ i, endTail w (χ' i) (.id ℝ F) A (v i) s -
-        (A s - w' s • ContinuousLinearMap.id ℝ F) (cutoffChangePath w χ χ' v s)) s := by
+    HasDerivAt (fun s ↦ j (cutoffChangePath w χ χ' v s))
+      (∑ i, endTail w (χ i) j A (v i) s - ∑ i, endTail w (χ' i) j A (v i) s -
+        (A s - w' s • j) (cutoffChangePath w χ χ' v s)) s := by
   have hS : HasDerivAt (fun s ↦ ∑ i, (χ i s - χ' i s) • (v i : F))
       (∑ i, (deriv (χ i) s - deriv (χ' i) s) • (v i : F)) s :=
     HasDerivAt.fun_sum fun i _ ↦
       ((hχ i).hasDerivAt.sub (hχ' i).hasDerivAt).smul_const (v i : F)
-  refine (hw.exp.smul hS).congr_deriv ?_
-  simp only [endTail_apply, cutoffChangePath_apply, sub_apply, smul_apply,
-    ContinuousLinearMap.id_apply, map_smul, map_sum, map_sub, sub_smul, Finset.sum_sub_distrib,
-    Finset.smul_sum, smul_add, smul_sub, Finset.sum_add_distrib, mul_smul, smul_comm (w' s)]
+  refine (j.hasFDerivAt.comp_hasDerivAt s (hw.exp.smul hS)).congr_deriv ?_
+  simp only [endTail_apply, cutoffChangePath_apply, sub_apply, smul_apply, map_smul, map_sum,
+    map_sub, map_add, sub_smul, Finset.sum_sub_distrib, Finset.smul_sum, smul_add, smul_sub,
+    Finset.sum_add_distrib, mul_smul, smul_comm (w' s)]
   abel
 
 /-- **The solutions with given initial value and free endpoint variables do not depend on the
@@ -342,6 +357,24 @@ theorem cutoffChangeEquiv_symm_apply
     (cutoffChangeEquiv hw hχ hχ' hsupp).symm x =
       (x.1 - cutoffChangeL hw hχ hχ' hsupp x.2, x.2) := by
   simp [cutoffChangeEquiv, Prod.ext_iff]
+
+/-- The change of cutoffs fixes the weighted paths `(ξ, 0)`. -/
+theorem cutoffChangeEquiv_comp_inl :
+    (cutoffChangeEquiv (p := p) (K := K) hw hχ hχ' hsupp).toContinuousLinearMap.comp
+        (.inl ℝ _ _) =
+      .inl ℝ _ _ :=
+  ContinuousLinearMap.ext fun x ↦ by
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearMap.inl_apply, cutoffChangeEquiv_apply, map_zero, add_zero]
+
+/-- The change of cutoffs does not change the free endpoint variables. -/
+theorem snd_comp_cutoffChangeEquiv :
+    (ContinuousLinearMap.snd ℝ _ _).comp
+        (cutoffChangeEquiv (p := p) (K := K) hw hχ hχ' hsupp).toContinuousLinearMap =
+      .snd ℝ _ _ :=
+  ContinuousLinearMap.ext fun x ↦ by
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, cutoffChangeEquiv_apply,
+      ContinuousLinearMap.coe_snd']
 
 /-- **The extended operator does not depend on the cutoffs.** Let `AL` be the class of
 `A - deriv w • id`, and `χ`, `χ'` two families of `C¹` cutoffs with `χ i - χ' i` compactly
