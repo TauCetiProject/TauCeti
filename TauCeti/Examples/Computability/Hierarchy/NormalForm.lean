@@ -10,7 +10,7 @@ import TauCeti.Computability.Hierarchy.NormalForm.Quantifier
 import TauCeti.Computability.Hierarchy.NormalForm.Substitution
 
 /-!
-# Displayed arithmetical normal-form codes and Boolean code transformations
+# Displayed arithmetical normal-form codes and their effective transformations
 
 These examples exercise only the public API of `QuantifierPrefix` and `NormalFormCode` without
 unfolding module-private bodies: prefix order and contraction, concrete valid oracle-dependent

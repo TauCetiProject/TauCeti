@@ -53,22 +53,8 @@ namespace NormalFormCode
 
 /-! ### The variable-list adapter -/
 
-private theorem exists_expandExistsBase :
-    ∃ c : Code, ∀ (O : ℕ →. ℕ) (p : QuantifierPrefix) (l : List ℕ),
-      Code.eval O c (Nat.pair (encode p) (encode l)) = Part.some (encode (p.expandExists l)) := by
-  have hprim : Primrec fun n : ℕ =>
-      encode (((decode (α := QuantifierPrefix) n.unpair.1).getD .zero).expandExists
-        (ofNat (List ℕ) n.unpair.2)) :=
-    Primrec.encode.comp
-      (QuantifierPrefix.primrec₂_expandExists.comp
-        (Primrec.option_getD.comp (Primrec.decode.comp (Primrec.fst.comp Primrec.unpair))
-          (Primrec.const QuantifierPrefix.zero))
-        ((Primrec.ofNat (List ℕ)).comp (Primrec.snd.comp Primrec.unpair)))
-  obtain ⟨c, hc⟩ := Code.exists_code_of_computable hprim.to_comp
-  exact ⟨c, fun O p l => by simpa [encodek] using hc O (Nat.pair (encode p) (encode l))⟩
-
 private noncomputable def expandExistsBase : Code :=
-  exists_expandExistsBase.choose
+  (Code.exists_code_of_computable₂ QuantifierPrefix.primrec₂_expandExists.to_comp).choose
 
 -- The program sending an encoded variable list `l` to the encoding of `p.expandExists l`.
 private noncomputable def expandExistsCode (p : QuantifierPrefix) : Code :=
@@ -77,7 +63,8 @@ private noncomputable def expandExistsCode (p : QuantifierPrefix) : Code :=
 private theorem eval_expandExistsCode (O : ℕ →. ℕ) (p : QuantifierPrefix) (l : List ℕ) :
     Code.eval O (expandExistsCode p) (encode l) = Part.some (encode (p.expandExists l)) := by
   rw [expandExistsCode, Code.eval_curry]
-  exact exists_expandExistsBase.choose_spec O p l
+  exact (Code.exists_code_of_computable₂ QuantifierPrefix.primrec₂_expandExists.to_comp).choose_spec
+    O p l
 
 private theorem primrec_expandExistsCode : Primrec expandExistsCode :=
   Code.primrec₂_curry.comp (Primrec.const expandExistsBase) Primrec.encode

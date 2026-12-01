@@ -48,48 +48,29 @@ namespace NormalFormCode
 
 /-! ### The substitution program -/
 
-private theorem exists_dropBase :
-    ∃ c : Code, ∀ (O : ℕ →. ℕ) (d : ℕ) (l : List ℕ),
-      Code.eval O c (Nat.pair d (encode l)) = Part.some (encode (l.drop d)) := by
-  have hprim : Primrec fun n : ℕ => encode ((ofNat (List ℕ) n.unpair.2).drop n.unpair.1) :=
-    Primrec.encode.comp (Primrec.list_drop.comp (Primrec.fst.comp Primrec.unpair)
-      ((Primrec.ofNat (List ℕ)).comp (Primrec.snd.comp Primrec.unpair)))
-  obtain ⟨c, hc⟩ := Code.exists_code_of_computable hprim.to_comp
-  exact ⟨c, fun O d l => by simpa using hc O (Nat.pair d (encode l))⟩
-
-private theorem exists_spliceBase :
-    ∃ c : Code, ∀ (O : ℕ →. ℕ) (d : ℕ) (l ys : List ℕ),
-      Code.eval O c (Nat.pair d (Nat.pair (encode l) (encode ys))) =
-        Part.some (encode (l.take d ++ ys)) := by
-  have hprim : Primrec fun n : ℕ => encode
-      ((ofNat (List ℕ) n.unpair.2.unpair.1).take n.unpair.1 ++
-        ofNat (List ℕ) n.unpair.2.unpair.2) :=
-    Primrec.encode.comp (Primrec.list_append.comp
-      (Primrec.list_take.comp (Primrec.fst.comp Primrec.unpair)
-        ((Primrec.ofNat (List ℕ)).comp
-          (Primrec.fst.comp (Primrec.unpair.comp (Primrec.snd.comp Primrec.unpair)))))
-      ((Primrec.ofNat (List ℕ)).comp
-        (Primrec.snd.comp (Primrec.unpair.comp (Primrec.snd.comp Primrec.unpair)))))
-  obtain ⟨c, hc⟩ := Code.exists_code_of_computable hprim.to_comp
-  exact ⟨c, fun O d l ys => by
-    simpa using hc O (Nat.pair d (Nat.pair (encode l) (encode ys)))⟩
+private theorem primrec₂_splice :
+    Primrec₂ fun (d : ℕ) (p : List ℕ × List ℕ) => p.1.take d ++ p.2 :=
+  (Primrec.list_append.comp (Primrec.list_take.comp Primrec.fst (Primrec.fst.comp Primrec.snd))
+    (Primrec.snd.comp Primrec.snd)).to₂
 
 -- `Nat.pair d (encode l) ↦ encode (l.drop d)`.
 private noncomputable def dropBase : Code :=
-  exists_dropBase.choose
+  (Code.exists_code_of_computable₂ (Primrec.list_drop (α := ℕ)).to_comp).choose
 
 -- `Nat.pair d (Nat.pair (encode l) (encode ys)) ↦ encode (l.take d ++ ys)`.
 private noncomputable def spliceBase : Code :=
-  exists_spliceBase.choose
+  (Code.exists_code_of_computable₂ primrec₂_splice.to_comp).choose
 
 private theorem eval_dropBase (O : ℕ →. ℕ) (d : ℕ) (l : List ℕ) :
-    Code.eval O dropBase (Nat.pair d (encode l)) = Part.some (encode (l.drop d)) :=
-  exists_dropBase.choose_spec O d l
+    Code.eval O dropBase (Nat.pair d (encode l)) = Part.some (encode (l.drop d)) := by
+  simpa [dropBase] using
+    (Code.exists_code_of_computable₂ (Primrec.list_drop (α := ℕ)).to_comp).choose_spec O d l
 
 private theorem eval_spliceBase (O : ℕ →. ℕ) (d : ℕ) (l ys : List ℕ) :
     Code.eval O spliceBase (Nat.pair d (Nat.pair (encode l) (encode ys))) =
-      Part.some (encode (l.take d ++ ys)) :=
-  exists_spliceBase.choose_spec O d l ys
+      Part.some (encode (l.take d ++ ys)) := by
+  simpa [spliceBase, encode_prod_val] using
+    (Code.exists_code_of_computable₂ primrec₂_splice.to_comp).choose_spec O d (l, ys)
 
 -- The program running `g` on the free variables `l.drop d` and splicing its output back after the
 -- `d` bound variables `l.take d`.
@@ -134,9 +115,9 @@ theorem arity_preimage (nf : NormalFormCode) (k : ℕ) (g : Code) :
 private theorem matrix_preimage (nf : NormalFormCode) (k : ℕ) (g : Code) :
     (nf.preimage k g).matrix = Code.comp nf.matrix (substCode nf.quantifiers.depth g) := (rfl)
 
-/-- Substitution builds its matrix program from `nf.matrix` precomposed with an oracle-independent
-compiler output, which runs `g` on the free variables and splices its output after the bound
-variables. -/
+/-- Substitution builds its matrix program from `nf.matrix` precomposed with a program that runs
+`g` on the free variables and splices its output after the bound variables, so that its value
+depends on the oracle only through `g`. -/
 theorem exists_matrix_preimage (nf : NormalFormCode) (k : ℕ) (g : Code) :
     ∃ c : Code, (nf.preimage k g).matrix = Code.comp nf.matrix c ∧
       ∀ (O : ℕ →. ℕ) (l ys : List ℕ),
