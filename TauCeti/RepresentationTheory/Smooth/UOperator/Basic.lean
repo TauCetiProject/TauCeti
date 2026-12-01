@@ -279,6 +279,10 @@ section Eigenspace
 open scoped Pointwise
 
 omit [TopologicalSpace G] [SeparatelyContinuousMul G] [IsSmooth ρ] [CompactSpace C] in
+private theorem apply_apply_eq_apply_mul (a b : G) (v : V) : ρ a (ρ b v) = ρ (a * b) v := by
+  rw [← mul_apply_eq_comp, ← map_mul]
+
+omit [TopologicalSpace G] [SeparatelyContinuousMul G] [IsSmooth ρ] [CompactSpace C] in
 private theorem apply_apply_eq_of_mem_invariants {P : Subgroup G} {c : G → A} {y : V}
     (hyC : y ∈ invariants (ρ.comp C.subtype)) (hyP : ∀ k ∈ P, ρ k y = c k • y)
     {u p : G} (hu : u ∈ C) (hp : p ∈ P) :
@@ -294,7 +298,7 @@ private theorem uOperator_apply_mul_of_clear {P : Subgroup G} (hCP : C ≤ P)
   obtain ⟨u, hu, hconj_mem, hc_eq⟩ := hclear (p * g) (P.mul_mem hp hgP)
   have hmove : ρ (u * (p * g)) (ρ t y) = ρ t (ρ (u * (p * g)) y) := by
     have hL : ρ (u * (p * g)) (ρ t y) = ρ t (ρ (t⁻¹ * (u * (p * g)) * t) y) := by
-      rw [← mul_apply_eq_comp, ← map_mul, ← mul_apply_eq_comp, ← map_mul]
+      rw [apply_apply_eq_apply_mul, apply_apply_eq_apply_mul]
       congr 2; group
     rw [hL, hyP _ hconj_mem, hc_eq, ← hyP _ (P.mul_mem (hCP hu) (P.mul_mem hp hgP))]
   have happly := smoothAverage_apply_apply (ρ.comp C.subtype) hC ⟨u, hu⟩ (ρ (p * g) (ρ t y))
@@ -303,7 +307,7 @@ private theorem uOperator_apply_mul_of_clear {P : Subgroup G} (hCP : C ≤ P)
       = smoothAverage (ρ.comp C.subtype) hC (ρ u (ρ (p * g) (ρ t y))) := by
           simpa [map_mul, mul_apply_eq_comp] using happly.symm
     _ = smoothAverage (ρ.comp C.subtype) hC (ρ t (ρ (u * (p * g)) y)) := by
-          congr 1; rw [← mul_apply_eq_comp, ← map_mul, hmove]
+          rw [apply_apply_eq_apply_mul, hmove]
     _ = ρ.uOperator C hC t (ρ p y) := by
           simp [uOperator_apply, map_mul, mul_apply_eq_comp, hgy, hu_fix]
 
@@ -326,13 +330,13 @@ private theorem apply_smoothAverage_stabilizer_eq_uOperator {P : Subgroup G} (hC
           calc ρ (p⁻¹ * u * p) y
               = ρ p⁻¹ (ρ u (ρ p y)) := by simp [map_mul, mul_apply_eq_comp]
             _ = ρ p⁻¹ (ρ p y) := by rw [apply_apply_eq_of_mem_invariants ρ C hyC hyP hu hp]
-            _ = y := by
-              rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]⟩
+            _ = y := inv_self_apply ρ p y⟩
+    have hconj_apply (v : V) : ρ p (ρ (p⁻¹ * u * p) v) = ρ u (ρ p v) := by
+      rw [apply_apply_eq_apply_mul, apply_apply_eq_apply_mul]
+      congr 2; group
     have h1 := apply_smoothAverage_apply (ρ.comp S.subtype) hS_pro ⟨p⁻¹ * u * p, hconj⟩ (ρ t y)
-    have h2 := congrArg (ρ p) h1
-    rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← mul_apply_eq_comp, ← map_mul,
-      show p * (p⁻¹ * u * p) = u * p by group, map_mul, mul_apply_eq_comp] at h2
-    exact h2
+    simpa only [mem_stabilizer, MonoidHom.comp_apply, Subgroup.coe_subtype, hconj_apply] using
+      congrArg (ρ p) h1
   have hconst (g : S) :
       (smoothAverage (ρ.comp C.subtype) hC ∘ₗ ρ p) ((ρ.comp S.subtype) g (ρ t y)) =
         (smoothAverage (ρ.comp C.subtype) hC ∘ₗ ρ p) (ρ t y) := by

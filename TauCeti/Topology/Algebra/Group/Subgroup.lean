@@ -871,10 +871,7 @@ theorem _root_.Subgroup.compactSpace_of_le_of_isOpen_subgroupOf {G : Type*} [Gro
     (hSP : S ≤ P) (hS : IsOpen ((S.subgroupOf P : Subgroup P) : Set P)) :
     CompactSpace S := by
   refine isCompact_iff_compactSpace.mp ?_
-  have himg : (S : Set G) = Subtype.val '' ((S.subgroupOf P : Subgroup P) : Set P) := by
-    ext g
-    exact ⟨fun hg ↦ ⟨⟨g, hSP hg⟩, hg, rfl⟩, by rintro ⟨_, hg, rfl⟩; exact hg⟩
-  rw [himg]
+  rw [← Subgroup.map_subgroupOf_eq_of_le hSP, Subgroup.coe_map]
   exact ((S.subgroupOf P).isClosed_of_isOpen hS).isCompact.image continuous_subtypeVal
 
 end TauCeti
