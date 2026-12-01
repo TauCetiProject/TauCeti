@@ -460,6 +460,15 @@ theorem differential_add_const (h : σ.IsMomentMap a μ) (ν : Module.Dual ℝ �
     (h.add_const ν).differential = h.differential :=
   (h.add_const ν).differential_eq_differential h
 
+/-- **Regular values transfer between moment maps along an inclusion of levels.** Two moment
+maps of the same action have the same differential, so if the level `μ⁻¹(c)` lies in the level
+`μ'⁻¹(c')` and `c'` is a regular value of `μ'`, then `c` is a regular value of `μ`. -/
+theorem forall_differential_surjective_of_forall_eq_imp (h : σ.IsMomentMap a μ)
+    (h' : σ.IsMomentMap a μ') {c c' : Module.Dual ℝ 𝔤} (hlevel : ∀ x, μ x = c → μ' x = c')
+    (hreg' : ∀ x, μ' x = c' → Function.Surjective (h'.differential x)) :
+    ∀ x, μ x = c → Function.Surjective (h.differential x) := fun x hx ↦
+  h'.differential_eq_differential h ▸ hreg' x (hlevel x hx)
+
 /-- The differential of the moment map `x ↦ μ x ∘ f` of an action restricted along a Lie algebra
 homomorphism `f : 𝔥 → 𝔤` is the differential of `μ` composed with `f`. -/
 @[simp]

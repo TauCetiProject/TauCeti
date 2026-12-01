@@ -52,6 +52,8 @@ against `μ`, hence against every restriction of `μ`.
   `TauCeti.castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM_of_ae_compl_eq_zero`: extension by zero to
   the whole space and restriction (`LpToLpRestrictCLM`) undo each other, the second on functions
   vanishing off `s`.
+* `TauCeti.castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM`: in general, restricting to `s` and then
+  extending by zero to the whole space gives the class of `s.indicator f`.
 * `TauCeti.tendsto_sub_castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM`: along a directed monotone
   open cover `U k` of a locally compact space, `f - 1_{U k} f → 0` in `Lᵖ` for `p < ∞`.
 * `MeasureTheory.Lp.norm_le_of_ae_eq_indicator`: a representative of the zero extension from a
@@ -257,19 +259,28 @@ theorem LpToLpRestrictCLM_castLpₗᵢ_extendByZeroLpₗᵢ [Fact (1 ≤ p)] (hs
     ((coeFn_castLpₗᵢ_extendByZeroLpₗᵢ 𝕜 hs f).filter_mono (ae_mono Measure.restrict_le_self)).trans
       (indicator_ae_eq_restrict hs)
 
+/-- **Extending the restriction to `s` by zero cuts a function off to `s`.** For `f ∈ Lᵖ(μ)`, the
+extension by zero of the restriction of `f` to `s` is the class of `s.indicator f`. -/
+theorem castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM [Fact (1 ≤ p)] (hs : NullMeasurableSet s μ)
+    (f : Lp F p μ) :
+    castLpₗᵢ (𝕜 := 𝕜) Measure.restrict_univ
+      (extendByZeroLpₗᵢ 𝕜 μ hs (subset_univ s) (LpToLpRestrictCLM α F 𝕜 μ p s f)) =
+      ((Lp.memLp f).indicator hs).toLp (s.indicator f) :=
+  Lp.ext <| (coeFn_castLpₗᵢ_extendByZeroLpₗᵢ 𝕜 hs _).trans <|
+    ((ae_eq_restrict_iff_indicator_ae_eq₀ hs).1 (LpToLpRestrictCLM_coeFn 𝕜 s f)).trans
+      (MemLp.coeFn_toLp _).symm
+
 /-- **A function vanishing off `s` is the extension by zero of its restriction to `s`.** -/
 theorem castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM_of_ae_compl_eq_zero [Fact (1 ≤ p)]
     (hs : NullMeasurableSet s μ) {f : Lp F p μ} (hf : ∀ᵐ x ∂μ, x ∉ s → f x = 0) :
     castLpₗᵢ (𝕜 := 𝕜) Measure.restrict_univ
       (extendByZeroLpₗᵢ 𝕜 μ hs (subset_univ s) (LpToLpRestrictCLM α F 𝕜 μ p s f)) = f := by
-  refine Lp.ext ?_
-  filter_upwards [coeFn_castLpₗᵢ_extendByZeroLpₗᵢ 𝕜 hs (LpToLpRestrictCLM α F 𝕜 μ p s f),
-    (ae_eq_restrict_iff_indicator_ae_eq₀ hs).1 (LpToLpRestrictCLM_coeFn 𝕜 s f), hf]
-    with x h1 h2 h3
-  rw [h1, h2]
-  by_cases hx : x ∈ s
-  · rw [indicator_of_mem hx]
-  · rw [indicator_of_notMem hx, h3 hx]
+  rw [castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM 𝕜 hs f]
+  refine Lp.ext ((MemLp.coeFn_toLp _).trans ?_)
+  filter_upwards [hf] with x hx
+  by_cases hxs : x ∈ s
+  · rw [indicator_of_mem hxs]
+  · rw [indicator_of_notMem hxs, hx hxs]
 
 /-- **Exhaustion in `Lᵖ`.** Along a monotone family of open sets `U k`, indexed by a directed
 order, that covers a locally compact space, the part `f - 1_{U k} f` of `f ∈ Lᵖ(μ)` outside `U k`
