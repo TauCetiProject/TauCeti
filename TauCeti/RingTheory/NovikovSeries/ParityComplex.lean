@@ -36,7 +36,8 @@ moved to degree `0` by the deck monomial `e^(-(d / ψ g) g)`, and restricted to 
 **parity matrix** of `D` (`TauCeti.NovikovSeries.parityMatrix`) applies it to each entry `D i k`
 in its degree `deg i + 1 - deg k`. Its square vanishes when `D * D = 0`
 (`TauCeti.NovikovSeries.parityMatrix_mul_self_eq_zero`). When every index is even it raises the
-parity of the degrees by one (`TauCeti.NovikovSeries.parityMatrix_degree`), so it is the
+parity of the degrees by one
+(`TauCeti.NovikovSeries.intCast_deg_eq_add_one_of_parityMatrix_ne_zero`), so it is the
 differential of a two-periodic complex of free `Nov(R, K, N|K)`-modules, with even and odd terms
 spanned by the generators of even and odd degree (`TauCeti.NovikovSeries.parityComplex`). This
 finite based parity complex is intended as the input to the Floer–Novikov torsion of a
@@ -66,7 +67,8 @@ The choices behind the parity complex change it as follows.
   (`TauCeti.NovikovSeries.parityMatrix_submatrix`).
 
 When `ψ = 0`, every `g` qualifies and a nonzero entry of the parity matrix raises the integer
-degrees by one (`TauCeti.NovikovSeries.parityMatrix_degree_of_index_eq_zero`): the parity matrix
+degrees by one
+(`TauCeti.NovikovSeries.deg_eq_add_one_of_parityMatrix_ne_zero_of_eq_zero`): the parity matrix
 satisfies the degree condition of an integer-graded differential, whose degrees the parity
 complex reads modulo two.
 
@@ -83,7 +85,8 @@ complex reads modulo two.
 * `TauCeti.NovikovSeries.single_mul_algebraMap_shiftToKer`: a homogeneous series is recovered
   from its image under `shiftToKer`.
 * `TauCeti.NovikovSeries.parityMatrix_mul_self_eq_zero`: the parity matrix squares to zero.
-* `TauCeti.NovikovSeries.parityMatrix_degree`: for even indices it changes the parity of degrees.
+* `TauCeti.NovikovSeries.intCast_deg_eq_add_one_of_parityMatrix_ne_zero`: for even indices the
+  parity matrix changes the parity of degrees.
 * `TauCeti.NovikovSeries.parityMatrix_diagonal_mul_mul_diagonal`,
   `TauCeti.NovikovSeries.parityMatrix_neg_generator`,
   `TauCeti.NovikovSeries.parityMatrix_add_ker`, `TauCeti.NovikovSeries.parityMatrix_submatrix`:
@@ -309,7 +312,7 @@ theorem exists_eq_of_parityMatrix_ne_zero (hD : ∀ i k, D i k ∈ gradeBy R N �
 
 /-- **The parity matrix changes parity.** If every index is even, a nonzero entry of the parity
 matrix joins generators whose degrees have opposite parities. -/
-theorem parityMatrix_degree (hψ : ∀ h, Even (ψ h))
+theorem intCast_deg_eq_add_one_of_parityMatrix_ne_zero (hψ : ∀ h, Even (ψ h))
     (hD : ∀ i k, D i k ∈ gradeBy R N ψ (deg i + 1 - deg k)) (i k : ι)
     (h : parityMatrix ψ g deg D i k ≠ 0) : ((deg k : ℤ) : ZMod 2) = deg i + 1 := by
   obtain ⟨s, hs⟩ := exists_eq_of_parityMatrix_ne_zero hD h
@@ -320,7 +323,7 @@ theorem parityMatrix_degree (hψ : ∀ h, Even (ψ h))
 
 /-- When `ψ = 0`, a nonzero entry of the parity matrix raises the integer degree by one: the
 parity matrix satisfies the degree condition of an integer-graded differential. -/
-theorem parityMatrix_degree_of_index_eq_zero (hψ : ψ = 0)
+theorem deg_eq_add_one_of_parityMatrix_ne_zero_of_eq_zero (hψ : ψ = 0)
     (hD : ∀ i k, D i k ∈ gradeBy R N ψ (deg i + 1 - deg k)) (i k : ι)
     (h : parityMatrix ψ g deg D i k ≠ 0) : deg k = deg i + 1 := by
   obtain ⟨s, hs⟩ := exists_eq_of_parityMatrix_ne_zero hD h
@@ -400,14 +403,15 @@ abbrev parityComplex :
     HomologicalComplex (ModuleCat (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)))
       (ComplexShape.up (ZMod 2)) :=
   gradedMatrixComplex (fun i ↦ (deg i : ZMod 2)) (parityMatrix ψ g deg D)
-    (parityMatrix_degree hψ hD) (parityMatrix_mul_self_eq_zero hg hD hDD)
+    (intCast_deg_eq_add_one_of_parityMatrix_ne_zero hψ hD)
+    (parityMatrix_mul_self_eq_zero hg hD hDD)
 
 variable [DecidableEq ι] (s : ι → H)
 
 omit [Fintype ι] [DecidableEq ι] in
 include hψ in
 /-- Moving the reference lift by `s i` does not change the parity of the degree of `i`. -/
-theorem intCast_add_index_eq_zmod_two (i : ι) : ((deg i + ψ (s i) : ℤ) : ZMod 2) = deg i := by
+theorem intCast_add_eq_intCast_of_even (i : ι) : ((deg i + ψ (s i) : ℤ) : ZMod 2) = deg i := by
   rw [Int.cast_add, (ZMod.intCast_eq_zero_iff_even).2 (hψ (s i)), add_zero]
 
 omit [Fintype ι] in
@@ -419,7 +423,8 @@ private theorem intCast_deg_eq_of_diagonal_ne_zero {α : Type*} [Zero α] {t : �
     ((deg k : ℤ) : ZMod 2) = ((deg i + ψ (s i) : ℤ) : ZMod 2) ∧
       ((deg k + ψ (s k) : ℤ) : ZMod 2) = deg i := by
   obtain rfl : i = k := of_not_not fun hik ↦ h (diagonal_apply_ne _ hik)
-  exact ⟨(intCast_add_index_eq_zmod_two ψ hψ s i).symm, intCast_add_index_eq_zmod_two ψ hψ s i⟩
+  exact ⟨(intCast_add_eq_intCast_of_even ψ hψ s i).symm,
+    intCast_add_eq_intCast_of_even ψ hψ s i⟩
 
 /-- **Change of reference lifts.** Moving the reference lift of each generator `i` by the deck
 transformation `s i` gives an isomorphic parity complex: the isomorphism sends the basis vector
@@ -457,9 +462,9 @@ theorem parityComplexLiftChangeIso_hom_f_basis (a : ZMod 2)
         (gradedMatrixComplexBasis _ _ _ _ a i) =
       (single (ψ.kerRetraction g hg (s i)) 1 : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) •
         gradedMatrixComplexBasis (fun i ↦ (deg i : ZMod 2)) (parityMatrix ψ g deg D) _ _ a
-          ⟨i, (intCast_add_index_eq_zmod_two ψ hψ s i).symm.trans i.property⟩ :=
-  gradedMatrixComplexHom_diagonal_f_basis (fun i ↦ (intCast_add_index_eq_zmod_two ψ hψ s i).symm)
-    a i
+          ⟨i, (intCast_add_eq_intCast_of_even ψ hψ s i).symm.trans i.property⟩ :=
+  gradedMatrixComplexHom_diagonal_f_basis
+    (fun i ↦ (intCast_add_eq_intCast_of_even ψ hψ s i).symm) a i
 
 /-- The inverse of the change-of-lifts isomorphism sends the basis vector of a generator `i` to
 `e^(-ρ (s i))` times the basis vector of `i`. -/
@@ -472,8 +477,8 @@ theorem parityComplexLiftChangeIso_inv_f_basis (a : ZMod 2)
         gradedMatrixComplexBasis (fun i ↦ ((deg i + ψ (s i) : ℤ) : ZMod 2))
           (parityMatrix ψ g (fun i ↦ deg i + ψ (s i))
             (diagonal (fun i ↦ single (s i) (1 : R)) * D * diagonal fun k ↦ single (-s k) 1))
-          _ _ a ⟨i, (intCast_add_index_eq_zmod_two ψ hψ s i).trans i.property⟩ :=
-  gradedMatrixComplexHom_diagonal_f_basis (intCast_add_index_eq_zmod_two ψ hψ s) a i
+          _ _ a ⟨i, (intCast_add_eq_intCast_of_even ψ hψ s i).trans i.property⟩ :=
+  gradedMatrixComplexHom_diagonal_f_basis (intCast_add_eq_intCast_of_even ψ hψ s) a i
 
 end ParityComplex
 
