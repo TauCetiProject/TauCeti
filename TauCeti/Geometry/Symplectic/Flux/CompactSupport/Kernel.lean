@@ -50,7 +50,8 @@ identity outside a compact set `K`.
 * **One smooth Hamiltonian.** The smooth selection of primitives
   (`TauCeti.Diffeotopy.exists_hasHamiltonian_iff`) assembles these into one Hamiltonian `F`, read
   along the motion, smooth on `M × [0, 1]`. At every time `t` the function `F_t ∘ φ_t⁻¹` and `H_t`
-  are Hamiltonians of the same vector field, so they differ by a constant on the connected `M`.
+  are Hamiltonians of the same vector field, so they differ by a constant on the connected `M`
+  (`TauCeti.Diffeotopy.HasHamiltonian.sub_apply_eq_sub_apply_of_isHamiltonianVectorField`).
 * **A common compact support.** The compact set `K` lies in a compact set `L` all of whose
   complementary components have noncompact closure
   (`TauCeti.exists_isCompact_finite_connectedComponents_compl`). On such a component `H_t` is
@@ -85,8 +86,10 @@ namespace TauCeti
 
 open SmoothForm
 
+section
+
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [I.Boundaryless] {M : Type}
+  {I : ModelWithCorners ℝ E H} [I.Boundaryless] {M : Type*}
   [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
 
 /-- **Compactly supported Hamiltonians of the velocity fields.** Let `φ_u`, `u ∈ ℝ`, be a smooth
@@ -150,35 +153,14 @@ private theorem eq_zero_of_isHamiltonianVectorField_of_hasCompactSupport
   refine mvfderiv_eq_zero_iff.1 (ContinuousLinearMap.ext fun v ↦ ?_)
   rw [← SmoothTwoForm.isHamiltonianVectorField_iff.1 hGX y v,
     hX y fun hyK ↦ connectedComponentIn_subset _ _ hy (hKL hyK), SmoothBundleForm.eval₂_zero_left]
-  rfl
+  exact (zero_apply _).symm
 
-variable [PreconnectedSpace M]
+end
 
-omit [I.Boundaryless] [T2Space M] in
-/-- Let `F` be a Hamiltonian of `φ_t`, read along the motion, and `G` a differentiable Hamiltonian
-of its velocity field `X_t` at time `t`, on a connected manifold. Then `F_t - G` takes the same
-value at any two points fixed by `φ_t`: the functions `F_t ∘ φ_t⁻¹` and `G` are Hamiltonians of
-the same vector field, so they differ by a constant. -/
-private theorem sub_apply_eq_sub_apply_of_hasHamiltonian {σ : SmoothTwoForm I M}
-    {Φ : Diffeotopy I ∞ M} {F : M × unitInterval → ℝ} (hF : Φ.HasHamiltonian σ F)
-    {t : unitInterval} {G : M → ℝ} (hG : MDifferentiable I 𝓘(ℝ) G)
-    (hGX : σ.IsHamiltonianVectorField G (Φ.velocity t)) {x y : M} (hx : Φ (t, x) = x)
-    (hy : Φ (t, y) = y) : F (x, t) - G x = F (y, t) - G y := by
-  have hFt : MDifferentiable I 𝓘(ℝ) ((fun z ↦ F (z, t)) ∘ (Φ.timeSlice t).symm) :=
-    ((hF.contMDiff.comp (contMDiff_id.prodMk contMDiff_const)).comp
-      (Φ.timeSlice t).symm.contMDiff).mdifferentiable (by simp)
-  have hdiff := (hF.isHamiltonianVectorField_velocity t).sub hGX hFt hG
-  rw [sub_self, SmoothTwoForm.isHamiltonianVectorField_zero_iff] at hdiff
-  have hconst := (hFt.sub hG).apply_eq_of_mfderiv_eq_zero
-    (fun z ↦ mvfderiv_eq_zero_iff.1 (hdiff z)) x y
-  -- At a point `z` fixed by `φ_t`, also `φ_t⁻¹ z = z`.
-  have hfix (z : M) (hz : Φ (t, z) = z) : (Φ.timeSlice t).symm z = z := by
-    have h : Φ.timeSlice t z = z := by rw [Diffeotopy.timeSlice_apply, hz]
-    conv_lhs => rw [← h]
-    exact (Φ.timeSlice t).symm_apply_apply z
-  simpa only [Pi.sub_apply, Function.comp_apply, hfix x hx, hfix y hy] using hconst
-
-variable [FiniteDimensional ℝ E]
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [I.Boundaryless] {M : Type}
+  [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M] [PreconnectedSpace M]
+  [FiniteDimensional ℝ E]
 
 /-- **`Ham_c(M, σ) = Symp_(c,0)(M, σ)` when `H¹_c(M) = 0`.** On a connected boundaryless
 finite-dimensional manifold `M`, compact or not, with `H¹_c(M) = 0` and a closed two-form `σ`, every
@@ -228,10 +210,10 @@ theorem compactHamiltonianGroup_eq_compactIsotopyStabilizer
       hF.contMDiff.comp (contMDiff_const.prodMk contMDiff_id)
     refine final_mem_compactHamiltonianGroup hK hΦ'K hΦ'σ (hF.sub_comp_snd hc) hL
       fun x hx t ↦ ?_
-    have := sub_apply_eq_sub_apply_of_hasHamiltonian hF ((hG t).mdifferentiable (by simp))
-      (hvel t ▸ hGX t) (hΦ'K t fun h ↦ hx (hKL' h)) (hΦ'K t fun h ↦ hy (hKL' h))
-    rw [hGL t x hx, hGL t y hy, sub_zero, sub_zero] at this
-    exact sub_eq_zero.2 this
+    have := hF.sub_apply_eq_sub_apply_of_isHamiltonianVectorField
+      ((hG t).mdifferentiable (by simp)) (hvel t ▸ hGX t) x y
+    rwa [show Φ' (t, x) = x from hΦ'K t fun h ↦ hx (hKL' h), show Φ' (t, y) = y from
+      hΦ'K t fun h ↦ hy (hKL' h), hGL t x hx, hGL t y hy, sub_zero, sub_zero, ← sub_eq_zero] at this
   · -- Otherwise `L` is the whole compact manifold, and every Hamiltonian vanishes outside it.
     simp only [not_exists, not_not] at hLM
     exact final_mem_compactHamiltonianGroup hK hΦ'K hΦ'σ hF hL fun x hx ↦ absurd (hLM x) hx

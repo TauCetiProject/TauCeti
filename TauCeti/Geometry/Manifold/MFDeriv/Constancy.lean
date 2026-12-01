@@ -116,8 +116,8 @@ theorem eqOn_zero_of_hasCompactSupport {f : M → F}
     by_contra! h
     exact hcl (hc.of_isClosed_subset isClosed_closure (closure_minimal h (isClosed_tsupport f)))
   intro x hx
-  rw [hf.apply_eq_of_mfderiv_eq_zero hs hs' hzero hx hus, image_eq_zero_of_notMem_tsupport hu]
-  rfl
+  rw [hf.apply_eq_of_mfderiv_eq_zero hs hs' hzero hx hus, image_eq_zero_of_notMem_tsupport hu,
+    Pi.zero_apply]
 
 end MDifferentiableOn
 
