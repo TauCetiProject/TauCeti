@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.MeasureTheory.Integral.CircleIntegral
 
 /-!
@@ -46,6 +47,8 @@ import Mathlib.MeasureTheory.Integral.CircleIntegral
 * `TauCeti.hasDerivAt_circleMap_div`: the circle of radius `R` parametrized by arclength,
   `s ↦ c + R e^{i s / R}`, has unit velocity `e^{i s / R} i`.
 * `TauCeti.contDiff_circleMap_zpow`: the integer powers `θ ↦ (R e^{iθ}) ^ k` are smooth.
+* `AnalyticOnNhd.contDiff_comp_circleMap`: a function complex analytic near a circle is smooth along
+  its angle parametrization.
 * `ContinuousOn.continuous_uncurry_circleMap`: a function jointly continuous on a product of two
   circles pulls back along the two angle parametrizations to a continuous function on `ℝ × ℝ`.
 -/
@@ -188,6 +191,21 @@ theorem contDiff_circleMap_zpow (R : ℝ) (k : ℤ) {n : WithTop ℕ∞} :
   exact (contDiff_circleMap 0 (R ^ k)).comp (contDiff_const.mul contDiff_id)
 
 end TauCeti
+
+namespace AnalyticOnNhd
+
+open Metric
+
+/-- A function complex analytic on a neighbourhood of the circle `|z - c| = |R|` is smooth along
+its angle parametrization `θ ↦ c + R e^{iθ}`. -/
+theorem contDiff_comp_circleMap {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] {k : ℂ → E} {c : ℂ} {R : ℝ} (hk : AnalyticOnNhd ℂ k (sphere c |R|))
+    {n : WithTop ℕ∞} : ContDiff ℝ n (k ∘ circleMap c R) :=
+  contDiff_iff_contDiffAt.2 fun θ ↦
+    ((hk _ (circleMap_mem_sphere' c R θ)).contDiffAt.restrict_scalars ℝ).comp θ
+      (contDiff_circleMap c R).contDiffAt
+
+end AnalyticOnNhd
 
 namespace ContinuousOn
 

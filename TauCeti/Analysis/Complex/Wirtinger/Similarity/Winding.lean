@@ -9,16 +9,12 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import TauCeti.Analysis.Analytic.ZeroCount
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import TauCeti.Analysis.Contour.Winding.Number.Basic
-import Mathlib.Analysis.Complex.CauchyIntegral
-import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
-import TauCeti.Analysis.Complex.Pompeiu.Basic
-import TauCeti.Analysis.Complex.Pompeiu.Holder.Basic
-import TauCeti.Analysis.Contour.Argument.PowerSum
-import TauCeti.Analysis.Contour.LogDerivFTC
+import TauCeti.Analysis.Complex.Conformal.ArgumentPrinciple
+import TauCeti.Analysis.Complex.Wirtinger.Potential
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Proximity
 import TauCeti.Analysis.Contour.Winding.Number.Homotopy
-import TauCeti.Analysis.Contour.Winding.Number.Periodic
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 
 /-!
 # Winding numbers of nearly holomorphic sections around their zeros
@@ -50,7 +46,9 @@ bounded at the scale of the zeros of `α`, this is the positivity of the winding
 a normal disc around circles enclosing its zeros, which makes the charge of such a circle
 positive.
 
-The proof has three steps, each a statement of its own.
+The proof has three steps, each a statement of its own. The bounded integrating factor and the
+holomorphic approximation are proved in `TauCeti.Analysis.Complex.Wirtinger.Potential`, and the
+zero count along a circle in `TauCeti.Analysis.Complex.Conformal.ArgumentPrinciple`.
 
 * **A bounded integrating factor.** The Cauchy transform `g = T(ψ a)` of `a` cut off to the disc
   solves `bar∂g = a` on a smaller disc and is bounded by `4 R B`
@@ -65,8 +63,8 @@ The proof has three steps, each a statement of its own.
 * **Counting.** On the circle `‖F - k‖ < ‖F‖`, so `F` and `k` wind equally often
   (`AbsolutelyContinuousOnInterval.windingNumber_eq_of_dist_lt_dist`), and the winding number of
   the holomorphic `k` is its number of zeros in the disc
-  (`TauCeti.windingNumber_comp_circleMap_eq_card_zeroMultiset`). For the positive count `k` is
-  replaced by `k - k(z₀)`, which vanishes at the zero `z₀` of `f`.
+  (`TauCeti.Contour.windingNumber_comp_circleMap_eq_card_zeroMultiset`). For the positive count
+  `k` is replaced by `k - k(z₀)`, which vanishes at the zero `z₀` of `f`.
 
 ## References
 
@@ -85,16 +83,7 @@ open scoped Real ContDiff
 
 namespace TauCeti
 
-variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
-
-/-! ### The winding number of a holomorphic function along a circle -/
-
-/-- A function analytic on a closed disc is `C¹` along its boundary circle. -/
-private lemma contDiff_comp_circleMap {k : ℂ → ℂ} {c : ℂ} {ρ : ℝ} (hρ : 0 ≤ ρ)
-    (hk : AnalyticOnNhd ℂ k (closedBall c ρ)) : ContDiff ℝ 1 (k ∘ circleMap c ρ) :=
-  contDiff_iff_contDiffAt.2 fun θ ↦
-    ((hk _ (circleMap_mem_closedBall c hρ θ)).contDiffAt.restrict_scalars ℝ).comp θ
-      (contDiff_circleMap c ρ).contDiffAt
+/-! ### Winding around the zeros of a nearly holomorphic function -/
 
 /-- A curve along a circle closes up over `[-π, π]`. -/
 private lemma comp_circleMap_neg_pi {X : Type*} (f : ℂ → X) (c : ℂ) (ρ : ℝ) :
@@ -102,190 +91,6 @@ private lemma comp_circleMap_neg_pi {X : Type*} (f : ℂ → X) (c : ℂ) (ρ : 
   have h := periodic_circleMap c ρ (-π)
   rw [show -π + 2 * π = π by ring] at h
   rw [comp_apply, comp_apply, h]
-
-/-- **The winding number of a holomorphic function along a circle counts its zeros.** If `k` is
-analytic on the closed disc `|z - c| ≤ ρ` and does not vanish on its boundary circle, then the
-image of the circle, traversed once from the angle `-π`, winds around the origin as often as `k`
-has zeros in the open disc, counted with multiplicity. -/
-theorem windingNumber_comp_circleMap_eq_card_zeroMultiset {k : ℂ → ℂ} {c : ℂ} {ρ : ℝ}
-    (hρ : 0 ≤ ρ) (hk : AnalyticOnNhd ℂ k (closedBall c ρ))
-    (hsphere : ∀ z ∈ sphere c ρ, k z ≠ 0) :
-    Contour.windingNumber (k ∘ circleMap c ρ) (-π) π 0 =
-      Multiset.card (AnalyticOnNhd.zeroMultiset k (ball c ρ)) := by
-  have hmem (θ : ℝ) : circleMap c ρ θ ∈ closedBall c ρ := circleMap_mem_closedBall c hρ θ
-  have hne (θ : ℝ) : (k ∘ circleMap c ρ) θ ≠ 0 := hsphere _ (circleMap_mem_sphere c hρ θ)
-  have hγ : ContDiff ℝ 1 (k ∘ circleMap c ρ) := contDiff_comp_circleMap hρ hk
-  have hper : Periodic (k ∘ circleMap c ρ) (2 * π) := fun θ ↦ by
-    simp only [comp_apply, periodic_circleMap c ρ θ]
-  -- Shift the parameter interval to `[0, 2π]`, where the integral is a circle integral.
-  have hshift := Contour.windingNumber_add_mul_eq_of_periodic hγ hper hne 1 (-π) 0
-  simp only [Int.cast_one, one_mul, zero_add] at hshift
-  rw [show -π + 2 * π = π by ring] at hshift
-  have hcirc : AbsolutelyContinuousOnInterval (circleMap c ρ) 0 (2 * π) :=
-    (IsPiecewiseC1On.of_contDiffOn
-      (contDiff_circleMap c ρ).contDiffOn).absolutelyContinuousOnInterval
-  rw [hshift, hcirc.windingNumber_comp_eq_integral_logDeriv (fun t _ ↦ hk _ (hmem t))
-    (fun t _ ↦ hne t)]
-  have h := Contour.sum_map_zeroMultiset_eq_circleIntegral hρ hk hsphere
-    (φ := fun _ ↦ (1 : ℂ)) analyticOnNhd_const
-  simp only [Multiset.map_const', Multiset.sum_replicate, nsmul_eq_mul, mul_one, one_mul] at h
-  rw [h, circleIntegral]
-
-/-! ### A bounded integrating factor -/
-
-/-- A cutoff `0 ≤ ψ ≤ 1` supported in `ball c R` times a function bounded by `M ≥ 0` on
-`ball c R` is bounded by `M` everywhere. -/
-private lemma norm_smul_le_of_mem_ball {ψ : ℂ → ℝ} {D : ℂ → W} {c : ℂ} {R M : ℝ} (hM : 0 ≤ M)
-    (hψ₀ : ∀ z, 0 ≤ ψ z) (hψ₁ : ∀ z, ψ z ≤ 1) (hψR : tsupport ψ ⊆ ball c R)
-    (hD : ∀ z ∈ ball c R, ‖D z‖ ≤ M) (z : ℂ) : ‖ψ z • D z‖ ≤ M := by
-  by_cases hz : z ∈ ball c R
-  · rw [norm_smul, Real.norm_of_nonneg (hψ₀ z)]
-    simpa using mul_le_mul (hψ₁ z) (hD z hz) (norm_nonneg _) zero_le_one
-  · simpa [image_eq_zero_of_notMem_tsupport fun h ↦ hz (hψR h)] using hM
-
-/-- **A bounded solution of `bar∂g = a`.** If `a` is `C¹` on the disc `|z - c| < R` and bounded
-there by `B`, then on every smaller closed disc `|z - c| ≤ r` the equation `bar∂g = a` has a
-solution `g`, `C¹` on the whole plane, with `‖g‖ ≤ 4 R B` there. It is the Cauchy transform of `a`
-cut off to the disc. -/
-theorem exists_contDiff_conjWirtingerDeriv_apply_one_eq_and_norm_le [CompleteSpace W]
-    {a : ℂ → W} {c : ℂ} {r R B : ℝ} (hrR : r < R) (ha : ContDiffOn ℝ 1 a (ball c R))
-    (hB : ∀ z ∈ ball c R, ‖a z‖ ≤ B) :
-    ∃ g : ℂ → W, ContDiff ℝ 1 g ∧
-      ∀ z ∈ closedBall c r, conjWirtingerDeriv g z 1 = a z ∧ ‖g z‖ ≤ 4 * R * B := by
-  rcases lt_or_ge r 0 with hr | hr
-  · exact ⟨0, contDiff_const, fun z hz ↦ absurd hz (by simp [closedBall_eq_empty.2 hr])⟩
-  have hB₀ : 0 ≤ B := (norm_nonneg _).trans (hB c (mem_ball_self (hr.trans_lt hrR)))
-  -- A cutoff equal to one beyond `r` and supported inside `ball c R`.
-  let ψ : ContDiffBump c := ⟨(2 * r + R) / 3, (r + 2 * R) / 3, by linarith, by linarith⟩
-  have hψR : tsupport ψ ⊆ ball c R := by
-    rw [ψ.tsupport_eq]
-    exact closedBall_subset_ball (by simp only [ψ]; linarith)
-  set u : ℂ → W := fun z ↦ ψ z • a z with hu_def
-  have hu : ContDiff ℝ 1 u :=
-    ha.contDiff_smul_of_tsupport_subset isOpen_ball ψ.contDiff.contDiffOn hψR
-  have hus : support u ⊆ closedBall c ψ.rOut := fun z hz ↦
-    ball_subset_closedBall (ψ.support_eq ▸ support_smul_subset_left _ _ hz)
-  have huc : HasCompactSupport u :=
-    HasCompactSupport.intro (isCompact_closedBall c ψ.rOut) fun z hz ↦
-      notMem_support.1 fun h ↦ hz (hus h)
-  have huB (z : ℂ) : ‖u z‖ ≤ B := norm_smul_le_of_mem_ball hB₀ ψ.nonneg' (fun _ ↦ ψ.le_one) hψR hB z
-  refine ⟨cauchyTransform u, huc.contDiff_cauchyTransform hu, fun z hz ↦ ⟨?_, ?_⟩⟩
-  · rw [huc.conjWirtingerDeriv_cauchyTransform hu]
-    simp only [hu_def]
-    rw [ψ.one_of_mem_closedBall (closedBall_subset_closedBall (by simp only [ψ]; linarith) hz),
-      one_smul]
-  · rw [cauchyTransform_apply]
-    calc _ ≤ 2 * (ψ.rOut + r) * B :=
-          norm_pi_inv_smul_integral_sub_inv_smul_le ψ.rOut_pos.le hr hus huB hz
-      _ ≤ 4 * R * B := by
-          have : ψ.rOut + r ≤ 2 * R := by simp only [ψ]; linarith
-          nlinarith
-
-/-! ### Holomorphic approximation of nearly holomorphic functions -/
-
-/-- Off the support of a real cutoff `ψ`, the conjugate Wirtinger derivative of `ψ` vanishes. -/
-private lemma conjWirtingerDeriv_ofReal_comp_of_notMem_tsupport {ψ : ℂ → ℝ} {z : ℂ}
-    (hz : z ∉ tsupport ψ) : conjWirtingerDeriv (fun y ↦ (ψ y : ℂ)) z = 0 :=
-  conjWirtingerDeriv_of_notMem_tsupport fun h ↦
-    hz (tsupport_comp_subset (g := ((↑) : ℝ → ℂ)) ofReal_zero ψ h)
-
-/-- **The Leibniz rule for a cutoff.** If `F` is `C¹` on an open set `U` containing the support of
-a real `C¹` cutoff `ψ`, then `bar∂(ψ F) = ψ bar∂F + (bar∂ψ) F` on the whole plane. -/
-private lemma conjWirtingerDeriv_smul_apply_one_of_tsupport_subset {ψ : ℂ → ℝ} {F : ℂ → W}
-    {U : Set ℂ} (hU : IsOpen U) (hψ : ContDiff ℝ 1 ψ) (hψU : tsupport ψ ⊆ U)
-    (hF : ContDiffOn ℝ 1 F U) (z : ℂ) :
-    conjWirtingerDeriv (fun y ↦ ψ y • F y) z 1 =
-      ψ z • conjWirtingerDeriv F z 1 + conjWirtingerDeriv (fun y ↦ (ψ y : ℂ)) z 1 • F z := by
-  by_cases hz : z ∈ U
-  · have hsm : (fun y ↦ ψ y • F y) = fun y ↦ (ψ y : ℂ) • F y := funext fun y ↦ (coe_smul _ _).symm
-    have hψd : DifferentiableAt ℝ (fun y ↦ (ψ y : ℂ)) z :=
-      (ofRealCLM.contDiff.comp hψ).differentiable one_ne_zero z
-    rw [hsm, conjWirtingerDeriv_smul_apply hψd
-      ((hF.differentiableOn one_ne_zero z hz).differentiableAt (hU.mem_nhds hz)), coe_smul]
-  · have hψz : z ∉ tsupport ψ := fun h ↦ hz (hψU h)
-    rw [conjWirtingerDeriv_of_notMem_tsupport fun h ↦ hψz (tsupport_smul_subset_left _ _ h),
-      conjWirtingerDeriv_ofReal_comp_of_notMem_tsupport hψz, image_eq_zero_of_notMem_tsupport hψz]
-    simp
-
-/-- Both terms of `bar∂(ψ F)` in `conjWirtingerDeriv_smul_apply_one_of_tsupport_subset` are
-continuous on the whole plane. -/
-private lemma continuous_smul_conjWirtingerDeriv_and_continuous_conjWirtingerDeriv_smul
-    {ψ : ℂ → ℝ} {F : ℂ → W} {U : Set ℂ} (hU : IsOpen U) (hψ : ContDiff ℝ 1 ψ)
-    (hψU : tsupport ψ ⊆ U) (hF : ContDiffOn ℝ 1 F U) :
-    Continuous (fun z ↦ ψ z • conjWirtingerDeriv F z 1) ∧
-      Continuous (fun z ↦ conjWirtingerDeriv (fun y ↦ (ψ y : ℂ)) z 1 • F z) := by
-  have hcont : ContinuousOn (fun z ↦ conjWirtingerDeriv F z 1) U := fun z hz ↦
-    ((hF.contDiffAt (hU.mem_nhds hz)).conjWirtingerDeriv_apply (m := 0) le_rfl
-      1).continuousAt.continuousWithinAt
-  have hφ : tsupport (fun z ↦ conjWirtingerDeriv (fun y ↦ (ψ y : ℂ)) z 1) ⊆ U := by
-    refine (closure_minimal (fun z hz ↦ ?_) (isClosed_tsupport _)).trans hψU
-    by_contra hz'
-    exact hz (by simp [conjWirtingerDeriv_ofReal_comp_of_notMem_tsupport hz'])
-  exact ⟨((contDiffOn_zero.2 hcont).contDiff_smul_of_tsupport_subset hU
-      (hψ.of_le (by norm_num)).contDiffOn hψU).continuous,
-    ((contDiffOn_zero.2 hF.continuousOn).contDiff_smul_of_tsupport_subset (𝕜 := ℂ) hU
-      (contDiffOn_zero.2 ((ofRealCLM.contDiff.comp hψ).continuous_conjWirtingerDeriv_apply
-        1).continuousOn) hφ).continuous⟩
-
-/-- **Nearly holomorphic functions are close to holomorphic ones.** If `F` is `C¹` on the disc
-`|z - c| < R` with `‖bar∂F‖ ≤ ε` there, then on every smaller closed disc `|z - c| ≤ ρ` it is
-within `4 R ε` of a function `k` analytic on that closed disc. -/
-theorem exists_analyticOnNhd_norm_sub_le_of_norm_conjWirtingerDeriv_apply_one_le [CompleteSpace W]
-    {F : ℂ → W} {c : ℂ} {ρ R ε : ℝ} (hρR : ρ < R) (hF : ContDiffOn ℝ 1 F (ball c R))
-    (hε : ∀ z ∈ ball c R, ‖conjWirtingerDeriv F z 1‖ ≤ ε) :
-    ∃ k : ℂ → W, AnalyticOnNhd ℂ k (closedBall c ρ) ∧
-      ∀ z ∈ closedBall c ρ, ‖F z - k z‖ ≤ 4 * R * ε := by
-  rcases lt_or_ge ρ 0 with hρ | hρ
-  · exact ⟨0, fun z hz ↦ absurd hz (by simp [closedBall_eq_empty.2 hρ]),
-      fun z hz ↦ absurd hz (by simp [closedBall_eq_empty.2 hρ])⟩
-  have hε₀ : 0 ≤ ε := (norm_nonneg _).trans (hε c (mem_ball_self (hρ.trans_lt hρR)))
-  -- A cutoff `ψ` equal to one beyond `ρ` and supported inside `ball c R`, and the two terms
-  -- `D₁ = ψ bar∂F`, small, and `D₂ = (bar∂ψ) F`, vanishing where `ψ = 1`, of `bar∂(ψ F)`.
-  let ψ : ContDiffBump c := ⟨(2 * ρ + R) / 3, (ρ + 2 * R) / 3, by linarith, by linarith⟩
-  have hψR : tsupport ψ ⊆ ball c R := by
-    rw [ψ.tsupport_eq]
-    exact closedBall_subset_ball (by simp only [ψ]; linarith)
-  set D₁ : ℂ → W := fun z ↦ ψ z • conjWirtingerDeriv F z 1
-  set D₂ : ℂ → W := fun z ↦ conjWirtingerDeriv (fun y ↦ (ψ y : ℂ)) z 1 • F z with hD₂_def
-  obtain ⟨hD₁c, hD₂c⟩ := continuous_smul_conjWirtingerDeriv_and_continuous_conjWirtingerDeriv_smul
-    isOpen_ball ψ.contDiff hψR hF
-  have hcpt {D : ℂ → W} (hD : ∀ z ∉ tsupport ψ, D z = 0) : HasCompactSupport D :=
-    HasCompactSupport.intro ψ.hasCompactSupport hD
-  have hψ₀ {z : ℂ} (hz : z ∉ tsupport ψ) : ψ z = 0 := image_eq_zero_of_notMem_tsupport hz
-  have hD₁s : HasCompactSupport D₁ := hcpt fun z hz ↦ by simp [D₁, hψ₀ hz]
-  have hD₂s : HasCompactSupport D₂ := hcpt fun z hz ↦ by
-    simp [hD₂_def, conjWirtingerDeriv_ofReal_comp_of_notMem_tsupport hz]
-  have hu : ContDiff ℝ 1 fun z ↦ ψ z • F z :=
-    hF.contDiff_smul_of_tsupport_subset isOpen_ball ψ.contDiff.contDiffOn hψR
-  have huc : HasCompactSupport fun z ↦ ψ z • F z := hcpt fun z hz ↦ by simp [hψ₀ hz]
-  -- `D₂` vanishes on the disc where `ψ = 1`, so its Cauchy transform is holomorphic there.
-  have hsupp : ball c ψ.rIn ⊆ (tsupport D₂)ᶜ := fun z hz ↦
-    notMem_tsupport_iff_eventuallyEq.2 (by
-      filter_upwards [isOpen_ball.mem_nhds hz] with y hy
-      have hone : (fun y ↦ (ψ y : ℂ)) =ᶠ[𝓝 y] fun _ ↦ 1 := by
-        filter_upwards [isOpen_ball.mem_nhds hy] with x hx
-        rw [ψ.one_of_mem_closedBall (ball_subset_closedBall hx), ofReal_one]
-      simp [hD₂_def, hone.conjWirtingerDeriv_eq])
-  refine ⟨cauchyTransform D₂, (DifferentiableOn.analyticOnNhd
-    ((differentiableOn_cauchyTransform_compl_tsupport
-      (hD₂c.integrable_of_hasCompactSupport hD₂s)).mono hsupp) isOpen_ball).mono
-      (closedBall_subset_ball (by simp only [ψ]; linarith)), fun z hz ↦ ?_⟩
-  -- On the disc `ψ F = F` is the Cauchy transform of `D₁ + D₂`.
-  have hT := huc.cauchyTransform_conjWirtingerDeriv hu z
-  rw [show (fun z ↦ conjWirtingerDeriv (fun z ↦ ψ z • F z) z 1) = D₁ + D₂ from
-      funext (conjWirtingerDeriv_smul_apply_one_of_tsupport_subset isOpen_ball ψ.contDiff hψR hF),
-    cauchyTransform_add hD₁c hD₁s hD₂c hD₂s, Pi.add_apply,
-    ψ.one_of_mem_closedBall (closedBall_subset_closedBall (by simp only [ψ]; linarith) hz),
-    one_smul] at hT
-  rw [← hT, add_sub_cancel_right, cauchyTransform_apply]
-  calc _ ≤ 2 * (ψ.rOut + ρ) * ε := norm_pi_inv_smul_integral_sub_inv_smul_le ψ.rOut_pos.le hρ
-        (fun y hy ↦ ball_subset_closedBall (ψ.support_eq ▸ support_smul_subset_left _ _ hy))
-        (norm_smul_le_of_mem_ball hε₀ ψ.nonneg' (fun _ ↦ ψ.le_one) hψR hε) hz
-    _ ≤ 4 * R * ε := by
-        have : ψ.rOut + ρ ≤ 2 * R := by simp only [ψ]; linarith
-        nlinarith
-
-/-! ### Winding around the zeros of a nearly holomorphic function -/
 
 /-- The conjugate Wirtinger derivative of `exp (-g) f`. -/
 private lemma conjWirtingerDeriv_exp_neg_mul_apply_one {f g : ℂ → ℂ} {z : ℂ}
@@ -372,13 +177,15 @@ private lemma windingNumber_comp_circleMap_eq_card_of_norm_sub_lt {F k : ℂ →
       Multiset.card (AnalyticOnNhd.zeroMultiset k (ball c ρ)) := by
   have hsph : ∀ θ, circleMap c ρ θ ∈ sphere c ρ := circleMap_mem_sphere c hρ
   have hk₀ : ∀ z ∈ sphere c ρ, k z ≠ 0 := fun z hz h ↦ by simpa [h] using hlt z hz
-  rw [← windingNumber_comp_circleMap_eq_card_zeroMultiset hρ hk hk₀]
+  rw [← Contour.windingNumber_comp_circleMap_eq_card_zeroMultiset hρ hk hk₀]
   have hFγ : ContDiff ℝ 1 (F ∘ circleMap c ρ) :=
     hF.comp_contDiff (contDiff_circleMap c ρ) fun θ ↦
       sphere_subset_ball hρR (hsph θ)
+  have hkγ : ContDiff ℝ 1 (k ∘ circleMap c ρ) :=
+    (hk.mono (by rw [abs_of_nonneg hρ]; exact sphere_subset_closedBall)).contDiff_comp_circleMap
   refine ((IsPiecewiseC1On.of_contDiffOn hFγ.contDiffOn).absolutelyContinuousOnInterval
     |>.windingNumber_eq_of_dist_lt_dist (IsPiecewiseC1On.of_contDiffOn
-      (contDiff_comp_circleMap hρ hk).contDiffOn).absolutelyContinuousOnInterval
+      hkγ.contDiffOn).absolutelyContinuousOnInterval
     (comp_circleMap_neg_pi F c ρ) (comp_circleMap_neg_pi k c ρ) fun t _ ↦ ?_).symm
   simpa [dist_eq_norm, norm_sub_rev] using hlt _ (hsph t)
 
