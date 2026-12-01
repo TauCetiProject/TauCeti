@@ -32,6 +32,8 @@ sheaf of functions vanishing there.
 * `TauCeti.Topology.pointValuesPresheaf`: the sheaf of values at a family of points.
 * `TauCeti.Topology.pointValuesPresheaf.lift`: the morphism into it given by value maps on the
   stalks at the points.
+* `TauCeti.Topology.pointValuesPresheaf.homEquiv`: the universal property, every morphism into it
+  is `pointValuesPresheaf.lift` of a unique family of value maps.
 
 ## Main results
 
@@ -136,7 +138,8 @@ theorem pointValuesPresheaf_ext {U : (Opens X)ᵒᵖ} {t t' : (pointValuesPreshe
 /-- **The universal property of the sheaf of values at the points.** A family of value maps
 `φ i : G_{p i} ⟶ T i` on the stalks of a presheaf `G` gives the morphism
 `G ⟶ pointValuesPresheaf p T` sending a section over `U` to the values of its germs at the points
-`p i ∈ U`. -/
+`p i ∈ U`. Every morphism arises this way from a unique family
+(`pointValuesPresheaf.homEquiv`). -/
 def pointValuesPresheaf.lift (G : _root_.TopCat.Presheaf (ModuleCat.{u} R) X)
     (φ : ∀ i, G.stalk (p i) ⟶ T i) : G ⟶ pointValuesPresheaf p T where
   app U := ConcreteCategory.ofHom (C := ModuleCat.{u} R) (X := G.obj U)
@@ -167,6 +170,76 @@ theorem pointValuesPresheaf.hom_ext {G : _root_.TopCat.Presheaf (ModuleCat.{u} R
     g = g' :=
   NatTrans.ext <| funext fun U ↦ ModuleCat.hom_ext <| LinearMap.ext fun s ↦
     pointValuesPresheaf_ext (h U s)
+
+/-- Composing with a morphism of presheaves turns the value maps of `pointValuesPresheaf.lift`
+into their composites with the induced maps on stalks. -/
+@[simp]
+theorem pointValuesPresheaf.comp_lift {G G' : _root_.TopCat.Presheaf (ModuleCat.{u} R) X}
+    (a : G ⟶ G') (φ : ∀ i, G'.stalk (p i) ⟶ T i) :
+    a ≫ pointValuesPresheaf.lift G' φ =
+      pointValuesPresheaf.lift G fun i ↦ (TopCat.Presheaf.stalkFunctor _ (p i)).map a ≫ φ i :=
+  pointValuesPresheaf.hom_ext fun U s i ↦ (congrArg (φ i)
+    (TopCat.Presheaf.stalkFunctor_map_germ_apply U.unop (p i) i.property a s)).symm
+
+/-- The cocone on the sections of `G` near `p i` reading off the value at `p i` of their images
+under `g`; it descends to the value map `G_{p i} ⟶ T i` of `g`. -/
+private def valueCocone {G : _root_.TopCat.Presheaf (ModuleCat.{u} R) X}
+    (g : G ⟶ pointValuesPresheaf p T) (i : ι) : Cocone ((OpenNhds.inclusion (p i)).op ⋙ G) where
+  pt := T i
+  ι :=
+    { app U := g.app ((OpenNhds.inclusion (p i)).op.obj U) ≫ ModuleCat.ofHom
+        (LinearMap.proj (R := R)
+          (φ := fun a : {a // p a ∈ (OpenNhds.inclusion (p i)).obj U.unop} ↦ T a)
+          ⟨i, U.unop.property⟩)
+      naturality U V h := by
+        -- restricting a section does not change its image's value at `p i`
+        ext s
+        exact congrArg
+          (fun t : (pointValuesPresheaf p T).obj ((OpenNhds.inclusion (p i)).op.obj V) ↦
+            (t : (a : {a // p a ∈ (OpenNhds.inclusion (p i)).obj V.unop}) → T a)
+              ⟨i, V.unop.property⟩)
+          (ConcreteCategory.congr_hom (g.naturality ((OpenNhds.inclusion (p i)).op.map h)) s) }
+
+/-- The value map `G_{p i} ⟶ T i` of a morphism into the sheaf of values at the points. -/
+private def valueMap {G : _root_.TopCat.Presheaf (ModuleCat.{u} R) X}
+    (g : G ⟶ pointValuesPresheaf p T) (i : ι) : G.stalk (p i) ⟶ T i :=
+  colimit.desc _ (valueCocone g i)
+
+/-- The value map of `g` at `p i` sends the germ of a section to the value at `p i` of its
+image. -/
+private theorem germ_valueMap {G : _root_.TopCat.Presheaf (ModuleCat.{u} R) X}
+    (g : G ⟶ pointValuesPresheaf p T) (i : ι) {U : Opens X} (hU : p i ∈ U) (s : G.obj (op U)) :
+    valueMap g i (G.germ U (p i) hU s) =
+      (g.app (op U) s : (a : {a // p a ∈ U}) → T a) ⟨i, hU⟩ :=
+  ConcreteCategory.congr_hom (colimit.ι_desc (valueCocone g i) (op ⟨U, hU⟩)) s
+
+/-- **The universal property of the sheaf of values at the points**, as a bijection: morphisms
+`G ⟶ pointValuesPresheaf p T` correspond to families of value maps `G_{p i} ⟶ T i` on the stalks
+at the points. The value map at `p i` of a morphism reads off the value at `p i` of the image of a
+section, and the inverse is `pointValuesPresheaf.lift`. -/
+def pointValuesPresheaf.homEquiv (G : _root_.TopCat.Presheaf (ModuleCat.{u} R) X) :
+    (G ⟶ pointValuesPresheaf p T) ≃ ∀ i, G.stalk (p i) ⟶ T i where
+  toFun := valueMap
+  invFun := pointValuesPresheaf.lift G
+  left_inv g := pointValuesPresheaf.hom_ext fun _ s i ↦ germ_valueMap g i i.property s
+  right_inv _ := funext fun i ↦ G.stalk_hom_ext fun _ _ ↦
+    colimit.ι_desc (valueCocone _ i) _
+
+/-- The inverse of `pointValuesPresheaf.homEquiv` is `pointValuesPresheaf.lift`. -/
+@[simp]
+theorem pointValuesPresheaf.homEquiv_symm_apply (G : _root_.TopCat.Presheaf (ModuleCat.{u} R) X)
+    (φ : ∀ i, G.stalk (p i) ⟶ T i) :
+    (pointValuesPresheaf.homEquiv G).symm φ = pointValuesPresheaf.lift G φ :=
+  (rfl)
+
+/-- The value map at `p i` of a morphism into the sheaf of values at the points sends the germ of
+a section to the value at `p i` of its image. -/
+@[simp]
+theorem pointValuesPresheaf.homEquiv_apply_germ {G : _root_.TopCat.Presheaf (ModuleCat.{u} R) X}
+    (g : G ⟶ pointValuesPresheaf p T) (i : ι) {U : Opens X} (hU : p i ∈ U) (s : G.obj (op U)) :
+    pointValuesPresheaf.homEquiv G g i (G.germ U (p i) hU s) =
+      (g.app (op U) s : (a : {a // p a ∈ U}) → T a) ⟨i, hU⟩ :=
+  germ_valueMap g i hU s
 
 variable (p T)
 
