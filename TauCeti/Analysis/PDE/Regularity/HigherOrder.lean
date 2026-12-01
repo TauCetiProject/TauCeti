@@ -632,7 +632,8 @@ satisfies `‖u‖_{W^{k+2,2}(V)} ≤ C (‖F‖_{W^{k,2}(Ω)} + ‖u‖_{L²(Ω
 `TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_of_wkp_top`.
 
 No regularity of `∂Ω`, sign of `c` or smallness of `b` is assumed. At `k = 0` the principal
-coefficients are Lipschitz and the lower-order coefficients only bounded. -/
+coefficients are in `W^{1,∞}`, so locally Lipschitz, and the lower-order coefficients only
+bounded. -/
 theorem UniformlyEllipticOn.exists_norm_le_of_value_eq_value_restrictL_of_wkp_top [DecidableEq ι]
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
     (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam) (k : ℕ)
