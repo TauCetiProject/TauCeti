@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.MinTensor.Exact.Nuclear
+public import TauCeti.Analysis.CStarAlgebra.MinTensor.CompletelyPositive
+public import TauCeti.Analysis.CStarAlgebra.MinTensor.Exact.Matrix
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Exact.Subalgebra
 public import TauCeti.Analysis.CStarAlgebra.NuclearlyEmbeddable
 
@@ -59,7 +60,7 @@ theorem IsNuclearlyEmbeddable.isExact {A : Type*} [NonUnitalCStarAlgebra A] [Par
   refine isExact_iff.2 fun B _ J _ x hx ↦ mem_range_map_starAlgHom_of_map_mem J hπ ?_
   have hlim : Tendsto (fun i ↦ rTensorCP B ((β i).comp (α i)) x) atTop
       (𝓝 (map π (.id ℂ B) x)) := by
-    rw [← rTensorCP_toCompletelyPositiveLinearMap]
+    rw [← rTensorCP_toCompletelyPositiveLinearMap_apply]
     exact tendsto_rTensorCP_apply (fun i a ↦ by simpa [comp_apply] using (hβ i _).trans (hα i a))
       (by simpa using ht) x
   refine (NonUnitalStarAlgHom.isClosed_setRange _).mem_of_tendsto hlim

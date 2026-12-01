@@ -37,9 +37,8 @@ minimal norm dominates every spatial norm.
 * `TauCeti.MinTensorProduct.map_rTensorCP_apply`: a map on the right commutes with the tensor
   extension of a completely positive map on the left.
 * `TauCeti.MinTensorProduct.tendsto_rTensorCP_apply`: pointwise norm convergence of completely
-  positive contractions is preserved by tensoring with a fixed C*-algebra; in particular so is
-  convergence to the identity (`tendsto_rTensorCP_apply_of_contracting`).
-* `TauCeti.MinTensorProduct.rTensorCP_toCompletelyPositiveLinearMap`: on star homomorphisms,
+  positive contractions is preserved by tensoring with a fixed C*-algebra.
+* `TauCeti.MinTensorProduct.rTensorCP_toCompletelyPositiveLinearMap_apply`: on star homomorphisms,
   `rTensorCP` is the tensor product map `TauCeti.MinTensorProduct.map`.
 
 ## References
@@ -250,17 +249,11 @@ theorem tendsto_rTensorCP_apply {ι : Type*} {l : Filter ι} {φ : ι → A →C
   | add z₁ z₂ h₁ h₂ =>
     simpa only [map_add] using h₁.add h₂
 
-/-- A net of completely positive contractions converging pointwise in norm to the identity
-still converges pointwise in norm after tensoring with a fixed C*-algebra. -/
-theorem tendsto_rTensorCP_apply_of_contracting {ι : Type*} {l : Filter ι}
-    {φ : ι → A →CP A} (hbound : ∀ i a, ‖φ i a‖ ≤ ‖a‖)
-    (hφ : ∀ a, Tendsto (fun i ↦ φ i a) l (𝓝 a)) (x : MinTensorProduct A B) :
-    Tendsto (fun i ↦ rTensorCP B (φ i) x) l (𝓝 x) := by
-  simpa using tendsto_rTensorCP_apply (ψ := CompletelyPositiveMap.id A) hbound (by simpa using hφ) x
-
 /-- On a star homomorphism, viewed as a completely positive map, `rTensorCP` is the minimal
 tensor product map `π ⊗ id`. -/
-theorem rTensorCP_toCompletelyPositiveLinearMap (π : A →⋆ₙₐ[ℂ] A') (x : MinTensorProduct A B) :
+@[simp]
+theorem rTensorCP_toCompletelyPositiveLinearMap_apply (π : A →⋆ₙₐ[ℂ] A')
+    (x : MinTensorProduct A B) :
     rTensorCP B (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap π) x =
       map π (.id ℂ B) x := by
   have h : rTensorCP B (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap π) =
