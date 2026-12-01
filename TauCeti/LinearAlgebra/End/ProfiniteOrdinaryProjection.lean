@@ -37,6 +37,11 @@ power of `p` vanishes.
   `Module.End.FiniteQuotientSystem.commute_ordinaryProjection`,
   `Module.End.FiniteQuotientSystem.le_comap_ordinaryProjection`: `e` is an idempotent commuting
   with `U` and preserving every `J i`.
+* `Module.End.FiniteQuotientSystem.range_ordinaryProjection_mem_invtSubmodule`,
+  `Module.End.FiniteQuotientSystem.ker_ordinaryProjection_mem_invtSubmodule`,
+  `Module.End.FiniteQuotientSystem.isClosed_range_ordinaryProjection`,
+  `Module.End.FiniteQuotientSystem.isClosed_ker_ordinaryProjection`: the ordinary part `range e`
+  and the non-ordinary part `ker e` are `U`-stable and closed in the inverse-limit topology.
 * `Module.End.FiniteQuotientSystem.bijOn_range_ordinaryProjection`,
   `Module.End.FiniteQuotientSystem.apply_mem_submodule_iff_of_mem_range`: `U` is bijective on the
   ordinary part `range e`, with continuous inverse.
@@ -96,8 +101,8 @@ endomorphism of `M ⧸ J i` induced by `U`. -/
 theorem mk_ordinaryProjection (i : ι) (x : M) :
     (Submodule.Quotient.mk (h.ordinaryProjection x) : M ⧸ h.submodule i) =
       (h.mapQ i).ordinaryProjection (Submodule.Quotient.mk x) := by
-  rw [ordinaryProjection, LinearMap.comp_apply, LinearEquiv.coe_coe, mk_limitEquiv_symm_apply]
-  rfl
+  rw [ordinaryProjection, LinearMap.comp_apply, LinearEquiv.coe_coe, mk_limitEquiv_symm_apply,
+    LinearMap.codRestrict_apply, LinearMap.pi_apply, LinearMap.comp_apply, Submodule.mkQ_apply]
 
 /-- The ordinary projector intertwines the quotient map `M → M ⧸ J i` with the ordinary projector
 of the induced endomorphism of `M ⧸ J i`. -/
@@ -153,6 +158,16 @@ theorem commute_ordinaryProjection : Commute U h.ordinaryProjection :=
       mk_ordinaryProjection, ← mapQ_mk]
     exact LinearMap.congr_fun (h.mapQ i).commute_ordinaryProjection.eq _
 
+/-- The ordinary part is `U`-stable. -/
+theorem range_ordinaryProjection_mem_invtSubmodule :
+    range h.ordinaryProjection ∈ U.invtSubmodule :=
+  (h.isIdempotentElem_ordinaryProjection.commute_iff.1 h.commute_ordinaryProjection.symm).1
+
+/-- The non-ordinary part is `U`-stable. -/
+theorem ker_ordinaryProjection_mem_invtSubmodule :
+    ker h.ordinaryProjection ∈ U.invtSubmodule :=
+  (h.isIdempotentElem_ordinaryProjection.commute_iff.1 h.commute_ordinaryProjection.symm).2
+
 /-- The ordinary projector preserves every member of the system. -/
 theorem le_comap_ordinaryProjection (i : ι) :
     h.submodule i ≤ (h.submodule i).comap h.ordinaryProjection := fun x hx ↦ by
@@ -163,6 +178,23 @@ theorem le_comap_ordinaryProjection (i : ι) :
 theorem continuous_ordinaryProjection :
     Continuous[h.topology, h.topology] h.ordinaryProjection :=
   h.continuous_of_forall_exists_le_comap h _ fun i ↦ ⟨i, h.le_comap_ordinaryProjection i⟩
+
+/-- The ordinary part is closed in the inverse-limit topology. -/
+theorem isClosed_range_ordinaryProjection :
+    IsClosed[h.topology] (range h.ordinaryProjection : Set M) := by
+  let _ := h.topology
+  have _ := h.t2Space
+  have hset : (range h.ordinaryProjection : Set M) = {x | h.ordinaryProjection x = x} :=
+    Set.ext fun _ ↦ h.isIdempotentElem_ordinaryProjection.mem_range_iff
+  rw [hset]
+  exact isClosed_eq h.continuous_ordinaryProjection continuous_id
+
+/-- The non-ordinary part is closed in the inverse-limit topology. -/
+theorem isClosed_ker_ordinaryProjection :
+    IsClosed[h.topology] (ker h.ordinaryProjection : Set M) := by
+  let _ := h.topology
+  have _ := h.t2Space
+  exact isClosed_singleton.preimage h.continuous_ordinaryProjection
 
 /-- A vector lies in the ordinary part exactly when each of its residues lies in the ordinary
 part of the corresponding finite quotient. -/
