@@ -24,6 +24,10 @@ permutation tensors give cycles and homology classes alternating in the entries
 after the initial coefficient. In every degree the classes are linear in the initial
 coefficient for the zeroth-factor action (`zerothFactorHomologyAction_antisymmetrizedClass`).
 
+For any `A` with a unit, Connes' boundary `B` sends the antisymmetrization of
+`a₀ ⊗ a₁ ⊗ ⋯ ⊗ aₙ` to that of `1 ⊗ a₀ ⊗ ⋯ ⊗ aₙ` (`B_antisymmetrizedChain`); this is the chain-level
+input to the comparison of `B` with the de Rham differential under the HKR map.
+
 ## References
 
 * V. Ginzburg, *Lectures on noncommutative geometry*, arXiv:math/0506603, §9.2.

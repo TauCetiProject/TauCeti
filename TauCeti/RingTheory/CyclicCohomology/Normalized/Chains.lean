@@ -25,6 +25,9 @@ transposes are exactly the existing normalized cochain operators, so the cochain
 give `b² = B² = bB + Bb = 0` on chains. On a tensor, `B` is the signed sum of cyclic
 rotations with an initial unit. These are the operators used for periodic Chern chains.
 Linear maps of normalized chains commuting with `b` assemble into a chain map, `chainMapOfComm`.
+Since `B` sends cycles to cycles and boundaries to boundaries, it descends to normalized
+Hochschild homology as `homologyB : HH_n(A/R) → HH_{n+1}(A/R)`, computed on representing cycles
+(`homologyB_homologyπ_of_chain`).
 
 This file uses the quotient-by-degeneracies model. Its identification with the tensor product
 having factors `A / R1` is in `Normalized.TensorCoordinates`. Comparison of its homology with

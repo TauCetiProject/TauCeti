@@ -453,27 +453,27 @@ theorem finRotatePowEquiv_apply (n : ℕ) (p : Fin (n + 1) × Perm (Fin n)) :
 
 /-- The permutation `finRotatePowEquiv n (k, σ)` sends `k` to `0`. -/
 @[simp]
-theorem finRotatePowEquiv_apply_fst (n : ℕ) (p : Fin (n + 1) × Perm (Fin n)) :
-    finRotatePowEquiv n p p.1 = 0 := by
+theorem finRotatePowEquiv_apply_self (n : ℕ) (k : Fin (n + 1)) (σ : Perm (Fin n)) :
+    finRotatePowEquiv n (k, σ) k = 0 := by
   rw [finRotatePowEquiv_apply]
-  exact decomposeFin_symm_mul_finRotate_pow_symm_apply_self p.1 p.2
+  exact decomposeFin_symm_mul_finRotate_pow_symm_apply_self k σ
 
 /-- In the inverse decomposition `(finRotatePowEquiv n).symm τ`, the rotation index is `τ.symm 0`,
 the position that `τ` sends to `0`. -/
 @[simp]
-theorem finRotatePowEquiv_symm_apply_fst (n : ℕ) (τ : Perm (Fin (n + 1))) :
+theorem finRotatePowEquiv_symm_fst (n : ℕ) (τ : Perm (Fin (n + 1))) :
     ((finRotatePowEquiv n).symm τ).1 = τ.symm 0 := by
-  obtain ⟨p, rfl⟩ := (finRotatePowEquiv n).surjective τ
-  rw [Equiv.symm_apply_apply, Equiv.eq_symm_apply, finRotatePowEquiv_apply_fst]
+  obtain ⟨⟨k, σ⟩, rfl⟩ := (finRotatePowEquiv n).surjective τ
+  rw [Equiv.symm_apply_apply, Equiv.eq_symm_apply, finRotatePowEquiv_apply_self]
 
 /-- In the inverse decomposition `(finRotatePowEquiv n).symm τ`, the permutation of the remaining
 points is read off from `τ * finRotate (n + 1) ^ k`, which fixes `0`, where `k = τ.symm 0`. -/
 @[simp]
-theorem finRotatePowEquiv_symm_apply_snd (n : ℕ) (τ : Perm (Fin (n + 1))) :
+theorem finRotatePowEquiv_symm_snd (n : ℕ) (τ : Perm (Fin (n + 1))) :
     ((finRotatePowEquiv n).symm τ).2 =
       (decomposeFin (τ * finRotate (n + 1) ^ (τ.symm 0 : ℕ))).2 := by
   obtain ⟨p, rfl⟩ := (finRotatePowEquiv n).surjective τ
-  rw [← finRotatePowEquiv_symm_apply_fst, Equiv.symm_apply_apply, finRotatePowEquiv_apply,
+  rw [← finRotatePowEquiv_symm_fst, Equiv.symm_apply_apply, finRotatePowEquiv_apply,
     mul_assoc, ← Perm.inv_def, inv_mul_cancel, mul_one, Equiv.apply_symm_apply]
 
 /-- The inverse of the `k`-th power of the rotation `finRotate (n + 1)`, a cycle of length
