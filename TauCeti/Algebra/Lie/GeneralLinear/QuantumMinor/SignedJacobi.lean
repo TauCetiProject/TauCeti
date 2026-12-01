@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.Comatrix
-import Mathlib.Algebra.Ring.NegOnePow
 import Mathlib.Data.Fin.Parity
 import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.Jacobi
 import TauCeti.Data.Fin.Tuple.Basic
@@ -42,29 +41,19 @@ private theorem det_sign (s d : Fin (n + 2)) (i : Fin (n + 1)) :
     Units.coe_neg_one, hs, hi, hd]
   norm_num [pow_add, pow_mul, mul_assoc]
 
--- Cancel the orientation signs and use the parity of changing the order of two deletions.
-private theorem correction_sign (s d : Fin (n + 2)) (i j : Fin (n + 1)) :
-    let L := n - (j.predAbove d).val + (n - (i.predAbove s).val) + (n - i.val)
-    let T := (d.succAbove j).val + (s.succAbove i).val + (d.val + s.val)
-    (-1 : ℤ) ^ (T + L + (n + 1 - s.val + (n - i.val) + (n + 1 - d.val))) =
-      (-1) ^ (s.val + d.val + i.val + j.val) := by
-  intro L T
-  have h : (-1 : ℤ) ^ (T + L + (n + 1 - s.val + (n - i.val) + (n + 1 - d.val))) =
-      (-1) ^ ((s.succAbove i).val + (i.predAbove s).val +
-        ((d.succAbove j).val + (j.predAbove d).val)) := by
-    simp only [← Int.coe_negOnePow_natCast]
-    apply congrArg ((↑) : ℤˣ → ℤ)
-    rw [Int.negOnePow_eq_iff]
-    refine ⟨(3 * n + 1 : ℤ) - i.val - (i.predAbove s).val - (j.predAbove d).val, ?_⟩
-    simp only [T, L, Nat.cast_add, Nat.cast_sub (by omega : s.val ≤ n + 1),
-      Nat.cast_sub (by omega : d.val ≤ n + 1), Nat.cast_sub (by omega : i.val ≤ n),
-      Nat.cast_sub (by omega : (i.predAbove s).val ≤ n),
-      Nat.cast_sub (by omega : (j.predAbove d).val ≤ n)]
-    omega
-  rw [h, pow_add, Fin.neg_one_pow_succAbove_add_predAbove,
+-- A power of `-1` depends only on the parity of its exponent.
+private theorem neg_one_pow_eq_of_mod_two {a b : ℕ} (h : a % 2 = b % 2) :
+    (-1 : ℤ) ^ a = (-1) ^ b := by
+  rw [neg_one_pow_eq_pow_mod_two, h, ← neg_one_pow_eq_pow_mod_two]
+
+-- Use the parity of changing the order of two deletions to identify the remaining sign.
+private theorem correction_sign (s d : Fin (n + 2)) (i j : Fin (n + 1)) {e : ℕ}
+    (he : e % 2 = ((s.succAbove i).val + (i.predAbove s).val +
+      ((d.succAbove j).val + (j.predAbove d).val)) % 2) :
+    (-1 : ℤ) ^ e = (-1) ^ (s.val + d.val + i.val + j.val) := by
+  rw [neg_one_pow_eq_of_mod_two he, pow_add, Fin.neg_one_pow_succAbove_add_predAbove,
     Fin.neg_one_pow_succAbove_add_predAbove, neg_mul_neg, ← pow_add]
-  congr 1
-  omega
+  exact neg_one_pow_eq_of_mod_two (by omega)
 
 -- Translate the sign of the reordered quantum determinant back to the original coordinates.
 private theorem quantumMinor_snocFin_pair
@@ -80,31 +69,31 @@ private theorem quantumMinor_snocFin_pair
   rw [← mul_smul] at h
   simpa only [Function.id_comp, Units.smul_def, ρ, γ, det_sign] using h
 
--- The two products have the same orientation sign after regrouping the three factors.
-private theorem normalize_cofactor_difference (s d : Fin (n + 2)) (i j : Fin (n + 1))
-    {x y z : A}
-    (h : (-1 : ℤ) ^ (n - (j.predAbove d).val + (n - (i.predAbove s).val) + (n - i.val)) • x -
-      (-1 : ℤ) ^ (n - (j.predAbove d).val + (n - i.val) + (n - (i.predAbove s).val)) • y =
-      (-1 : ℤ) ^ (n + 1 - s.val + (n - i.val) + (n + 1 - d.val)) • z) :
-    let r := s.succAbove i
-    let c := d.succAbove j
-    (-1 : ℤ) ^ (c.val + r.val + (d.val + s.val)) • x -
-      (-1 : ℤ) ^ (c.val + s.val + (d.val + r.val)) • y =
-      (-1 : ℤ) ^ (s.val + d.val + i.val + j.val) • z := by
-  intro r c
-  let L := n - (j.predAbove d).val + (n - (i.predAbove s).val) + (n - i.val)
-  let T := c.val + r.val + (d.val + s.val)
-  have he₁ : n - (j.predAbove d).val + (n - i.val) + (n - (i.predAbove s).val) = L := by
-    dsimp only [L]; omega
-  have he₂ : c.val + s.val + (d.val + r.val) = T := by dsimp only [T]; omega
-  rw [he₁, ← smul_sub] at h
-  rw [he₂, ← smul_sub]
-  have hL : (-1 : ℤ) ^ (T + L + L) = (-1) ^ T := by
-    rw [add_assoc, ← two_mul, pow_add, pow_mul]; norm_num
-  have hh := congrArg ((-1 : ℤ) ^ (T + L) • ·) h
-  simp only [smul_smul, ← pow_add] at hh
-  rw [hL, correction_sign s d i j] at hh
-  exact hh
+-- Change the signs of an alternating difference of two products. The two products keep the
+-- same relative sign, and the right side changes by the sign `h₃`.
+private theorem neg_one_pow_smul_sub_eq {x y z : A} {e₁ e₂ e₃ f₁ f₂ f₃ : ℕ}
+    (h : (-1 : ℤ) ^ e₁ • x - (-1 : ℤ) ^ e₂ • y = (-1 : ℤ) ^ e₃ • z)
+    (h₂ : (e₁ + f₁ + e₂) % 2 = f₂ % 2) (h₃ : (-1 : ℤ) ^ (e₁ + f₁ + e₃) = (-1) ^ f₃) :
+    (-1 : ℤ) ^ f₁ • x - (-1 : ℤ) ^ f₂ • y = (-1 : ℤ) ^ f₃ • z := by
+  have hh := congrArg ((-1 : ℤ) ^ (e₁ + f₁) • ·) h
+  simp only [smul_sub, smul_smul, ← pow_add] at hh
+  rwa [neg_one_pow_eq_of_mod_two h₂, h₃,
+    neg_one_pow_eq_of_mod_two (show (e₁ + f₁ + e₁) % 2 = f₁ % 2 by omega)] at hh
+
+-- The vanishing of an alternating difference does not depend on the signs, provided the two
+-- products keep the same relative sign.
+private theorem neg_one_pow_smul_sub_eq_zero {x y : A} {e₁ e₂ f₁ f₂ : ℕ}
+    (h : (-1 : ℤ) ^ e₁ • x - (-1 : ℤ) ^ e₂ • y = 0) (he : (e₁ + f₁ + e₂) % 2 = f₂ % 2) :
+    (-1 : ℤ) ^ f₁ • x - (-1 : ℤ) ^ f₂ • y = 0 := by
+  have hh := congrArg ((-1 : ℤ) ^ (e₁ + f₁) • ·) h
+  simp only [smul_sub, smul_smul, ← pow_add, smul_zero] at hh
+  rwa [neg_one_pow_eq_of_mod_two he,
+    neg_one_pow_eq_of_mod_two (show (e₁ + f₁ + e₁) % 2 = f₁ % 2 by omega)] at hh
+
+-- Reading position `i` of the identity tuple with `s` deleted gives `s.succAbove i`.
+private theorem removeNth_id_apply (s : Fin (n + 2)) (i : Fin (n + 1)) :
+    s.removeNth id i = s.succAbove i := by
+  simp only [Fin.removeNth_apply, id_eq]
 
 -- Move the two deleted rows to the final two positions and the deleted column to the last.
 private theorem jacobi_ordering (s d : Fin (n + 2)) (i : Fin (n + 1)) :
@@ -169,15 +158,16 @@ theorem quantumComatrix_jacobi [HasUniqueDiv A]
   have hinit : Fin.init C = d.removeNth id := Fin.init_snoc _ _
   rw [hinit] at h
   have hra : Fin.snoc a r = Fin.snoc (α := fun _ ↦ Fin (n + 2))
-      (i.removeNth (s.removeNth id)) ((s.removeNth id) i) := rfl
+      (i.removeNth (s.removeNth id)) ((s.removeNth id) i) := by
+    rw [removeNth_id_apply]
   have hdet : E.quantumMinor (u + 1) R C = _ :=
     (congrArg₂ (E.quantumMinor (u + 1)) hR hC).trans
       (quantumMinor_snocFin_pair E hE (u + 1) s d i)
   rw [hra, jacobi_snoc_swap s i, hdet] at h
   simp only [quantumMinor_snoc_removeNth_left, quantumMinor_snoc_removeNth_right _ hE,
     smul_mul_assoc, mul_smul_comm, smul_smul, ← pow_add] at h
-  simpa only [quantumComatrix_apply, smul_mul_assoc, mul_smul_comm, smul_smul, ← pow_add] using
-    normalize_cofactor_difference s d i j h
+  simp only [quantumComatrix_apply, smul_mul_assoc, mul_smul_comm, smul_smul, ← pow_add]
+  exact neg_one_pow_smul_sub_eq h (by omega) (correction_sign s d i j (by omega))
 
 /-- If the two comatrix row indices coincide, the alternating product of consecutive
 cofactors is zero. This uses the order of the two spectral parameters even though the
@@ -198,15 +188,12 @@ theorem quantumComatrix_jacobi_same_row [HasUniqueDiv A]
   have h := E.quantumMinor_jacobi_last hE u a r s (ρ⁻¹ * γ)
   simp only [hcomp, Fin.removeNth_last, C, Fin.init_snoc] at h
   have hra : Fin.snoc a r = Fin.snoc (α := fun _ ↦ Fin (n + 2))
-      (i.removeNth (s.removeNth id)) ((s.removeNth id) i) := rfl
+      (i.removeNth (s.removeNth id)) ((s.removeNth id) i) := by
+    rw [removeNth_id_apply]
   rw [hra, jacobi_snoc_swap s i] at h
   simp only [quantumMinor_snoc_removeNth_left, smul_mul_assoc, mul_smul_comm,
     smul_smul, ← pow_add] at h
-  rw [add_comm (n - i.val), ← smul_sub] at h
-  have hz := (smul_eq_zero.mp h).resolve_left (pow_ne_zero _ (by norm_num))
   simp only [quantumComatrix_apply, smul_mul_assoc, mul_smul_comm, smul_smul, ← pow_add]
-  have hswap : (d.val + r.val) + (d.val + s.val) = (d.val + s.val) + (d.val + r.val) :=
-    add_comm _ _
-  rw [hswap, ← smul_sub, hz, smul_zero]
+  exact neg_one_pow_smul_sub_eq_zero h (by omega)
 
 end Matrix
