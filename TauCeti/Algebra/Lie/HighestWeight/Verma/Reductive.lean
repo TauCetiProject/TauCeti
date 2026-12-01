@@ -156,8 +156,8 @@ theorem existsUnique_lieModuleHom_apply_reductiveVermaGenerator (v : N)
     (fun x hx ↦ by rw [LieIdeal.coe_bracket_of_module, hpos x hx])
   -- The centre acts through `ζ` on the whole image of `ψ`, as it does on `ψ` of the generator.
   have hz (z : center K L) : ∀ m, ⁅(z : L), ψ m⁆ = ζ z • ψ m :=
-    WithCentralWeight.lie_center_apply_eq_smul_of_lieSpan_eq_top
-      (lieSpan_cyclicGenerator_eq_top _) ψ z (by rw [hψ]; exact hcenter z)
+    lie_center_apply_eq_smul_of_lieSpan_eq_top (lieSpan_cyclicGenerator_eq_top _) ψ z
+      (by rw [hψ]; exact hcenter z)
   exact ⟨WithCentralWeight.lift ζ ψ hz, by simpa using hψ,
     fun φ hφ ↦ ReductiveVermaModule.hom_ext b ζ lam (by simpa [hψ] using hφ)⟩
 
