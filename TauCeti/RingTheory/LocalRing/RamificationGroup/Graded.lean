@@ -12,7 +12,9 @@ public import TauCeti.RingTheory.LocalRing.RamificationGroup.Basic
 import Mathlib.Algebra.Polynomial.Identities
 import Mathlib.RingTheory.IntegralDomain
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.RingTheory.DiscreteValuationRing.Uniformizer
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.LocalRing.Monogenic
 
 /-!
@@ -59,9 +61,8 @@ prime residue characteristic `p`, the group `G_1` is the unique Sylow `p`-subgro
   `G_{n+1} →* Multiplicative (S → 𝔪^(n+2) / 𝔪^(n+3))`, and
   `TauCeti.IsLocalRing.displacementHomGraded G S n`: its factorization through
   `G_{n+1} / G_{n+2}`.
-* `TauCeti.IsLocalRing.ramificationGroupOneSylowOfNotDvdIndex G S p hidx` and
-  `TauCeti.IsLocalRing.ramificationGroupOneSylow G S R p`: `G_1` as a Sylow `p`-subgroup of
-  `G_0`.
+* `TauCeti.IsLocalRing.ramificationGroupOneSylowOfNotDvdIndex G S p hidx`: `G_1` as a Sylow
+  `p`-subgroup of `G_0`.
 * `TauCeti.IsLocalRing.tameCharacter G S`: the tame character `G_0 →* kˣ`, and
   `TauCeti.IsLocalRing.tameCharacterGraded G S`: its factorization through `G_0 / G_1`.
 * `TauCeti.IsLocalRing.ramificationGroupToResidueField hπ n`: the homomorphism
@@ -116,12 +117,13 @@ prime residue characteristic `p`, the group `G_1` is the unique Sylow `p`-subgro
   residue characteristic (dividing `Nat.card k - 1`, i.e., `#k - 1` when `k` is finite), a finite
   `G_0` is cyclic when `G_1 = ⊥`, and for a faithful action in residue characteristic zero a finite
   `G_0` is cyclic.
-* `TauCeti.IsLocalRing.eq_ramificationGroupOneSylow`,
-  `TauCeti.IsLocalRing.natCard_ramificationGroup_one`, and
+* `TauCeti.IsLocalRing.natCard_ramificationGroup_one`, and
   `TauCeti.IsLocalRing.ramificationGroup_one_eq_bot_iff_not_dvd_card_ramificationGroup_zero`:
   over a discrete valuation ring `S` with a faithful action, a separable residue extension over `R`,
-  prime residue characteristic `p`, and finite inertia `G_0`, `G_1` is the only Sylow `p`-subgroup
-  of `G_0`, of order the `p`-part of `#G_0`, and is trivial exactly when `p ∤ #G_0`.
+  prime residue characteristic `p`, and finite inertia `G_0`, `G_1` has order the `p`-part of `#G_0`
+  and is trivial exactly when `p ∤ #G_0` (using
+  `TauCeti.IsLocalRing.ramificationGroupOneSylowOfNotDvdIndex` with
+  `TauCeti.IsLocalRing.not_dvd_index_ramificationGroup_one`).
 * `ramificationGroup_one_eq_bot_iff_not_dvd_card_ramificationGroup_zero_of_finite_residueField`
   (in `TauCeti.IsLocalRing`): under the same discrete valuation ring, faithful action, separable
   residue extension, and prime residue characteristic hypotheses, the criterion
@@ -404,12 +406,8 @@ theorem displacementHomGraded_mk (G : Type*) [Group G] (S : Type*) [CommRing S] 
 `G_{n+1} / G_{n+2}` embeds into the additive group `S → 𝔪^(n+2) / 𝔪^(n+3)`. -/
 theorem displacementHomGraded_injective (G : Type*) [Group G] (S : Type*) [CommRing S]
     [IsLocalRing S] [MulSemiringAction G S] (n : ℕ) :
-    Function.Injective (displacementHomGraded G S n) := by
-  refine (injective_iff_map_eq_one _).mpr fun g hg ↦ ?_
-  induction g using QuotientGroup.induction_on with
-  | H σ =>
-    rw [displacementHomGraded_mk, ← MonoidHom.mem_ker, ker_displacementHom] at hg
-    rwa [QuotientGroup.eq_one_iff]
+    Function.Injective (displacementHomGraded G S n) :=
+  (QuotientGroup.injective_lift_iff _ _ _).2 (ker_displacementHom G S n).symm
 
 /-- At positive depth `i > 0`, the commutator subgroup `⁅G_i, G_i⁆` lies in `G_{i+1}`. -/
 theorem commutator_ramificationGroup_le (G : Type*) [Group G] (S : Type*) [CommRing S]
@@ -524,26 +522,15 @@ theorem natCard_ramificationGroup_one_of_not_dvd_index (G S : Type*) [Group G] [
   exact Nat.card_congr (Subgroup.subgroupOfEquivOfLe
     (ramificationGroup_antitone G S (by omega : (0 : ℤ) ≤ 1))).toEquiv.symm
 
-/-- For a faithful action on a Noetherian local ring `S` in residue characteristic `p` with finite
-inertia `G_0` and `p ∤ [G_0 : G_1]`, `G_1 = ⊥` if and only if `p ∤ #G_0`. -/
+/-- For a faithful action on a Noetherian local ring `S` in residue characteristic `p` with
+`p ∤ [G_0 : G_1]`, `G_1 = ⊥` if and only if `p ∤ #G_0`. -/
 theorem ramificationGroup_one_eq_bot_iff_not_dvd_card_of_not_dvd_index
     (G S : Type*) [Group G] [CommRing S] [IsLocalRing S] [IsNoetherianRing S]
     [MulSemiringAction G S] (p : ℕ) [CharP (ResidueField S) p] [FaithfulSMul G S]
-    [Finite (ramificationGroup G S 0)]
     (hidx : ¬ p ∣ ((ramificationGroup G S 1).subgroupOf (ramificationGroup G S 0)).index) :
-    ramificationGroup G S 1 = ⊥ ↔ ¬ p ∣ Nat.card (ramificationGroup G S 0) := by
-  rcases CharP.char_is_prime_or_zero (ResidueField S) p with hp | rfl
-  · have : Fact p.Prime := ⟨hp⟩
-    rw [← Subgroup.card_eq_one,
-      natCard_ramificationGroup_one_of_not_dvd_index G S p hidx,
-      pow_eq_one_iff_right hp.ne_one, Nat.factorization_eq_zero_iff]
-    simp only [hp, not_true_eq_false, false_or, Nat.card_pos.ne', or_false]
-  · have : CharZero (ResidueField S) := CharP.charP_to_charZero (ResidueField S)
-    have : Finite (ramificationGroup G S 1) :=
-      finite_ramificationGroup_of_le G S zero_le_one
-    rw [ramificationGroup_eq_bot_of_charZero (G := G) (S := S) one_pos
-        (iInf_ramificationGroup_eq_bot G S), zero_dvd_iff]
-    exact iff_of_true rfl Nat.card_pos.ne'
+    ramificationGroup G S 1 = ⊥ ↔ ¬ p ∣ Nat.card (ramificationGroup G S 0) :=
+  ⟨fun h ↦ by simpa [h] using hidx,
+    fun hp ↦ ramificationGroup_eq_bot_of_not_dvd_card_ramificationGroup_zero G S p one_pos hp⟩
 
 end PositiveExtra
 
@@ -800,12 +787,8 @@ theorem tameCharacterGraded_mk (σ : ramificationGroup G S 0) :
 theorem tameCharacterGraded_injective (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S]
     [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
     [Algebra.IsSeparable (ResidueField R) (ResidueField S)] :
-    Function.Injective (tameCharacterGraded G S) := by
-  refine (injective_iff_map_eq_one _).mpr fun g hg ↦ ?_
-  induction g using QuotientGroup.induction_on with
-  | H σ =>
-    rw [tameCharacterGraded_mk, ← MonoidHom.mem_ker, ker_tameCharacter R] at hg
-    rwa [QuotientGroup.eq_one_iff, zero_add]
+    Function.Injective (tameCharacterGraded G S) :=
+  (QuotientGroup.injective_lift_iff _ _ _).2 (by rw [ker_tameCharacter R, zero_add])
 
 /-- **The tame quotient is cyclic**: a finite `G_0 / G_1` embeds into the multiplicative group of
 the residue field, when the residue extension is separable. -/
@@ -874,15 +857,8 @@ theorem not_dvd_index_ramificationGroup_one (R : Type*) [CommRing R] [IsLocalRin
 multiple of `π ^ (i + 1)`. -/
 theorem pow_dvd_smul_sub_of_mem_ramificationGroup {π : S} (hπ : Irreducible π) {i : ℕ} {σ : G}
     (hσ : σ ∈ ramificationGroup G S (i : ℤ)) (x : S) :
-    π ^ (i + 1) ∣ σ • x - x := by
-  have h := mem_ramificationGroup_natCast_iff.mp hσ x
-  rwa [hπ.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at h
-
-omit [IsDiscreteValuationRing S] in
-/-- The factor `c` with `σ π - π = π ^ (n + 2) c` is unique. -/
-private theorem eq_of_smul_sub_eq_pow_mul {π : S} (hπ : Irreducible π) {n : ℕ} {σ : G} {c c' : S}
-    (hc : σ • π - π = π ^ (n + 2) * c) (hc' : σ • π - π = π ^ (n + 2) * c') : c = c' :=
-  mul_left_cancel₀ (pow_ne_zero _ hπ.ne_zero) (hc.symm.trans hc')
+    π ^ (i + 1) ∣ σ • x - x :=
+  (mem_maximalIdeal_pow_iff_dvd hπ.maximalIdeal_eq).mp (mem_ramificationGroup_natCast_iff.mp hσ x)
 
 /-- The homomorphism `G_{n+1} →* Multiplicative k` in the coordinate of the uniformizer `π`: it
 sends `σ` to the residue of the `c` with `σ π - π = π ^ (n + 2) c`
@@ -891,50 +867,21 @@ sends `σ` to the residue of the `c` with `σ π - π = π ^ (n + 2) c`
 (`TauCeti.IsLocalRing.ker_ramificationGroupToResidueField`). -/
 noncomputable def ramificationGroupToResidueField {π : S} (hπ : Irreducible π) (n : ℕ) :
     ramificationGroup G S ((n : ℤ) + 1) →* Multiplicative (ResidueField S) :=
-  MonoidHom.mk'
-    (fun σ ↦ Multiplicative.ofAdd (residue S
-      (pow_dvd_smul_sub_of_mem_ramificationGroup hπ (by exact_mod_cast σ.property) π).choose))
-    (fun σ τ ↦ by
-      -- `σ τ π - π = σ (π ^ (n + 2) c_τ) + π ^ (n + 2) c_σ`, and `σ - 1` moves
-      -- `π ^ (n + 2) c_τ` into `𝔪 ^ (n + 3)`.
-      have hcσ :=
-        (pow_dvd_smul_sub_of_mem_ramificationGroup hπ (by exact_mod_cast σ.property) π).choose_spec
-      have hcτ :=
-        (pow_dvd_smul_sub_of_mem_ramificationGroup hπ (by exact_mod_cast τ.property) π).choose_spec
-      have hcστ := (pow_dvd_smul_sub_of_mem_ramificationGroup hπ
-        (by exact_mod_cast (σ * τ).property) π).choose_spec
-      set cσ :=
-        (pow_dvd_smul_sub_of_mem_ramificationGroup hπ (by exact_mod_cast σ.property) π).choose
-      set cτ :=
-        (pow_dvd_smul_sub_of_mem_ramificationGroup hπ (by exact_mod_cast τ.property) π).choose
-      have hσ : (σ : G) ∈ ramificationGroup G S (n + 1 : ℕ) := by exact_mod_cast σ.property
-      have hy : π ^ (n + 2) * cτ ∈ maximalIdeal S ^ (n + 1 + 1) := by
-        rw [hπ.maximalIdeal_eq, Ideal.span_singleton_pow]
-        exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
-      obtain ⟨e, he⟩ : π ^ (n + 3) ∣ (σ : G) • (π ^ (n + 2) * cτ) - π ^ (n + 2) * cτ := by
-        rw [← Ideal.mem_span_singleton, ← Ideal.span_singleton_pow, ← hπ.maximalIdeal_eq]
-        exact Ideal.pow_le_pow_right (by omega)
-          (smul_sub_mem_maximalIdeal_pow_of_mem_ramificationGroup hσ hy)
-      have h : ((σ * τ : ramificationGroup G S ((n : ℤ) + 1)) : G) • π - π =
-          π ^ (n + 2) * (cσ + cτ + π * e) := by
-        rw [Subgroup.coe_mul, mul_smul, ← sub_add_cancel ((τ : G) • π) π, hcτ, smul_add,
-          ← sub_add_cancel ((σ : G) • (π ^ (n + 2) * cτ)) (π ^ (n + 2) * cτ), he,
-          ← sub_add_cancel ((σ : G) • π) π, hcσ]
-        ring
-      have hπ0 : residue S π = 0 :=
-        (residue_eq_zero_iff π).mpr ((mem_maximalIdeal π).mpr hπ.not_isUnit)
-      rw [eq_of_smul_sub_eq_pow_mul hπ hcστ h, (residue S).map_add, (residue S).map_add,
-        (residue S).map_mul, hπ0, zero_mul, add_zero, ofAdd_add])
+  ((residueFieldEquivMaximalIdealGradedOfUniformizer π hπ
+    (n + 2)).symm.toAddEquiv.toAddMonoidHom.comp
+    (Pi.evalAddMonoidHom _ π)).toMultiplicative.comp (displacementHom G S n)
 
 /-- The positive-depth homomorphism at an element `σ` with `σ π - π = π ^ (n + 2) c` is the residue
 of `c`. -/
 theorem ramificationGroupToResidueField_apply_of_smul_sub_eq {π : S} (hπ : Irreducible π) {n : ℕ}
     {σ : ramificationGroup G S ((n : ℤ) + 1)} {c : S} (hc : (σ : G) • π - π = π ^ (n + 2) * c) :
     ramificationGroupToResidueField hπ n σ = Multiplicative.ofAdd (residue S c) := by
-  rw [ramificationGroupToResidueField, MonoidHom.mk'_apply,
-    eq_of_smul_sub_eq_pow_mul hπ
-      (pow_dvd_smul_sub_of_mem_ramificationGroup hπ (by exact_mod_cast σ.property) π).choose_spec
-      hc]
+  simp only [ramificationGroupToResidueField, MonoidHom.comp_apply,
+    AddMonoidHom.toMultiplicative_apply_apply, AddMonoidHom.comp_apply,
+    Pi.evalAddMonoidHom_apply, toAdd_displacementHom_apply, AddEquiv.toAddMonoidHom_eq_coe]
+  exact congrArg Multiplicative.ofAdd
+    (residueFieldEquivMaximalIdealGradedOfUniformizer_symm_mk π hπ (n + 2)
+      (by dsimp only; rw [hc, mul_comm]))
 
 /-- The positive-depth homomorphism at `σ` is trivial exactly when `σ π ≡ π` modulo
 `𝔪 ^ (n + 3)`. -/
@@ -1033,13 +980,8 @@ into the additive group of the residue field. -/
 theorem ramificationGroupGradedToResidueField_injective (R : Type*) [CommRing R] [IsLocalRing R]
     [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
     [Algebra.IsSeparable (ResidueField R) (ResidueField S)] {π : S} (hπ : Irreducible π)
-    (n : ℕ) : Function.Injective (ramificationGroupGradedToResidueField (G := G) hπ n) := by
-  refine (injective_iff_map_eq_one _).mpr fun g hg ↦ ?_
-  induction g using QuotientGroup.induction_on with
-  | H σ =>
-    rw [ramificationGroupGradedToResidueField_mk, ← MonoidHom.mem_ker,
-      ker_ramificationGroupToResidueField R hπ n] at hg
-    rwa [QuotientGroup.eq_one_iff]
+    (n : ℕ) : Function.Injective (ramificationGroupGradedToResidueField (G := G) hπ n) :=
+  (QuotientGroup.injective_lift_iff _ _ _).2 (ker_ramificationGroupToResidueField R hπ n).symm
 
 /-! ### Wild inertia as the Sylow subgroup of inertia -/
 
@@ -1066,33 +1008,6 @@ variable [FaithfulSMul G S]
 section
 
 variable [Finite (ramificationGroup G S 0)]
-
-/-- **Wild inertia is a Sylow subgroup of inertia.** For a faithful action with finite `G_0`, a
-separable residue extension and residue characteristic `p`, the first ramification group `G_1`,
-viewed inside `G_0`, is a Sylow `p`-subgroup: it is a `p`-group
-(`TauCeti.IsLocalRing.isPGroup_ramificationGroup`) whose index is prime to `p`
-(`TauCeti.IsLocalRing.not_dvd_index_ramificationGroup_one`). -/
-noncomputable def ramificationGroupOneSylow (p : ℕ) [Fact p.Prime] [CharP (ResidueField S) p] :
-    Sylow p (ramificationGroup G S 0) :=
-  ramificationGroupOneSylowOfNotDvdIndex G S p (not_dvd_index_ramificationGroup_one R p)
-
-@[simp]
-theorem ramificationGroupOneSylow_coe (p : ℕ) [Fact p.Prime] [CharP (ResidueField S) p] :
-    (ramificationGroupOneSylow G S R p : Subgroup (ramificationGroup G S 0)) =
-      (ramificationGroup G S 1).subgroupOf (ramificationGroup G S 0) :=
-  (rfl)
-
-/-- The canonical wild inertia Sylow subgroup is normal in `G_0`. -/
-instance instNormalRamificationGroupOneSylow (p : ℕ) [Fact p.Prime] [CharP (ResidueField S) p] :
-    (ramificationGroupOneSylow G S R p : Subgroup (ramificationGroup G S 0)).Normal := by
-  rw [ramificationGroupOneSylow_coe]
-  infer_instance
-
-/-- **`G_1` is the only Sylow `p`-subgroup of `G_0`**: the Sylow subgroup
-`TauCeti.IsLocalRing.ramificationGroupOneSylow` is normal. -/
-theorem eq_ramificationGroupOneSylow (p : ℕ) [Fact p.Prime] [CharP (ResidueField S) p]
-    (Q : Sylow p (ramificationGroup G S 0)) : Q = ramificationGroupOneSylow G S R p :=
-  eq_ramificationGroupOneSylow_of_not_dvd_index G S p (not_dvd_index_ramificationGroup_one R p) Q
 
 /-- The order of `G_1` is the `p`-part of the order of `G_0`: `#G_1 = p ^ (v_p #G_0)`. -/
 theorem natCard_ramificationGroup_one (p : ℕ) [Fact p.Prime] [CharP (ResidueField S) p] :

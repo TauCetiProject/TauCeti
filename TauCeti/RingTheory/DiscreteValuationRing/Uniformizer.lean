@@ -183,6 +183,16 @@ theorem residueFieldEquivMaximalIdealGradedOfUniformizer_symm_mk (π : R)
   rw [LinearEquiv.apply_symm_apply, residueFieldEquivMaximalIdealGradedOfUniformizer_mk]
   exact congrArg Submodule.Quotient.mk (Subtype.ext hz)
 
+/-- The inverse of `residueFieldEquivMaximalIdealGradedOfUniformizer` sends the class of
+`y * π ^ m` to `residue R y`. -/
+@[simp]
+theorem residueFieldEquivMaximalIdealGradedOfUniformizer_symm_mk_mul_pow (π : R)
+    (hπ : Irreducible π) (m : ℕ) (y : R) (hy : y * π ^ m ∈ (maximalIdeal R ^ m : Ideal R)) :
+    (residueFieldEquivMaximalIdealGradedOfUniformizer π hπ m).symm
+        (Submodule.Quotient.mk ⟨y * π ^ m, hy⟩) =
+      residue R y :=
+  residueFieldEquivMaximalIdealGradedOfUniformizer_symm_mk π hπ m rfl
+
 /-- Replacing `π` by `π' = π * a` in the principal-power equivalence is the same as first
 multiplying the residue coordinate by `a ^ m`. -/
 theorem residueFieldEquivMaximalIdealGradedOfUniformizer_change (π π' : R)
