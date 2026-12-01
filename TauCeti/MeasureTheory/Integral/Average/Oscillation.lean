@@ -29,6 +29,10 @@ inequality `(⨍_s ‖g‖) ^ γ ≤ ⨍_s ‖g‖ ^ γ` is recorded alongside. 
 average is the best constant for the square deviation, with no loss, and this also holds for the
 averaged square deviation: `⨍_s ‖f - f_s‖² ≤ ⨍_s ‖f - c‖²`.
 
+Taking for `c` the average `f'_s` of `f` under a larger measure `ν' ≥ μ`, and enlarging the
+measure on the right, compares the mean oscillations under the two measures:
+`∫⁻_s ‖f - f_s‖ₑ^γ dμ ≤ 2^γ ∫⁻_s ‖f - f'_s‖ₑ^γ dν'`, with no integrability assumption.
+
 In a real inner product space, the square mean oscillation about the average on a subset `t ⊆ s`
 is at most the `L²` mass on `s`: `∫_t ‖f - f_t‖² ≤ ∫_s ‖f‖²`. On balls of a finite-dimensional
 space with an additive Haar measure, the averaged form is
@@ -43,6 +47,8 @@ and in any normed space of values the `γ`-th powers satisfy the same bound up t
 * `TauCeti.setLIntegral_restrict_enorm_sub_setAverage_le_two_mul`: restricting the measure to any
   set `Ω` costs at most a factor `2`, `∫_{s ∩ Ω} ‖f - f_{s ∩ Ω}‖ ≤ 2 ∫_s ‖f - f_s‖`, with no
   integrability or finiteness assumption.
+* `TauCeti.setLIntegral_enorm_sub_setAverage_rpow_le_of_le`: for `1 ≤ p` and measures `ν ≤ ν'`,
+  `∫⁻_s ‖f - f_{s,ν}‖ₑ^p dν ≤ 2^p ∫⁻_s ‖f - f_{s,ν'}‖ₑ^p dν'`, with no integrability assumption.
 * `TauCeti.rpow_setAverage_norm_le_setAverage_norm_rpow`: Jensen's inequality
   `(⨍_s ‖g‖) ^ γ ≤ ⨍_s ‖g‖ ^ γ` for `γ ≥ 1`.
 * `TauCeti.setAverage_norm_sub_setAverage_rpow_le`: `⨍_s ‖f - f_s‖ ^ γ ≤ 2 ^ γ ⨍_s ‖f - c‖ ^ γ`
@@ -154,6 +160,48 @@ theorem setLIntegral_restrict_enorm_sub_setAverage_le_two_mul (Ω : Set X) :
       _ ≤ 2 * ∫⁻ y in s, ‖f y‖ₑ ∂μ := by
           gcongr
           exact Measure.restrict_le_self
+
+/-- **The `p`-th power mean oscillation under a larger measure.** For `p ≥ 1` and measures
+`ν ≤ ν'`, `∫⁻_s ‖f - f_{s,ν}‖ₑ^p dν ≤ 2^p ∫⁻_s ‖f - f_{s,ν'}‖ₑ^p dν'`, where `f_{s,ν}` is the
+average of `f` over `s` with respect to `ν`: the average is within a factor `2^p` of the best
+constant, and the deviation from a fixed constant only grows under the larger measure. No
+measurability of `f` or `s` and no finiteness of the measures is needed. -/
+theorem setLIntegral_enorm_sub_setAverage_rpow_le_of_le {ν ν' : Measure X} (hν : ν ≤ ν') {p : ℝ}
+    (hp : 1 ≤ p) (s : Set X) :
+    ∫⁻ y in s, ‖f y - ⨍ z in s, f z ∂ν‖ₑ ^ p ∂ν ≤
+      2 ^ p * ∫⁻ y in s, ‖f y - ⨍ z in s, f z ∂ν'‖ₑ ^ p ∂ν' := by
+  have hp0 : 0 < p := zero_lt_one.trans_le hp
+  have hmono : ν.restrict s ≤ ν'.restrict s := Measure.restrict_mono subset_rfl hν
+  set c := ⨍ z in s, f z ∂ν'
+  -- The deviation from the constant `c` only grows under the larger measure.
+  refine le_trans ?_ (by gcongr : 2 ^ p * ∫⁻ y in s, ‖f y - c‖ₑ ^ p ∂ν ≤ _)
+  -- If both averages vanish, the factor `2 ^ p ≥ 1` suffices.
+  have hzero (h0 : ⨍ z in s, f z ∂ν = 0) (hc0 : c = 0) :
+      ∫⁻ y in s, ‖f y - ⨍ z in s, f z ∂ν‖ₑ ^ p ∂ν ≤ 2 ^ p * ∫⁻ y in s, ‖f y - c‖ₑ ^ p ∂ν := by
+    rw [h0, hc0]
+    exact le_mul_of_one_le_left' (ENNReal.one_le_rpow one_le_two hp0)
+  by_cases hm : AEStronglyMeasurable f (ν.restrict s)
+  swap
+  · -- `f` is integrable on `s` for neither measure, so both averages vanish.
+    exact hzero (by rw [setAverage_eq, integral_undef fun h ↦ hm h.aestronglyMeasurable,
+        smul_zero])
+      (by simp only [c, setAverage_eq, integral_undef fun h ↦
+        hm (h.aestronglyMeasurable.mono_measure hmono), smul_zero])
+  by_cases hfin : ν s = ⊤
+  · -- Averages over sets of infinite measure vanish.
+    have hfin' : ν' s = ⊤ := top_unique (hfin ▸ Measure.le_iff'.1 hν _)
+    exact hzero (by simp [setAverage_eq, measureReal_def, hfin])
+      (by simp [c, setAverage_eq, measureReal_def, hfin'])
+  -- The `Lᵖ` comparison with the constant `c`, raised to the power `p`.
+  have hpow (g : X → F) (hg : AEStronglyMeasurable g (ν.restrict s)) :
+      eLpNorm g (.ofReal p) (ν.restrict s) ^ p = ∫⁻ y in s, ‖g y‖ₑ ^ p ∂ν := by
+    have h := eLpNorm_nnreal_pow_eq_lintegral (p := p.toNNReal) (by simpa using hp0) hg
+    rwa [Real.coe_toNNReal _ hp0.le] at h
+  rw [← hpow (fun y ↦ f y - ⨍ z in s, f z ∂ν) (hm.sub aestronglyMeasurable_const),
+    ← hpow (fun y ↦ f y - c) (hm.sub aestronglyMeasurable_const),
+    ← ENNReal.mul_rpow_of_nonneg _ _ hp0.le]
+  gcongr
+  exact eLpNorm_sub_setAverage_le hfin (ENNReal.one_le_ofReal.2 hp) c
 
 omit [NormedSpace ℝ F] [CompleteSpace F] in
 /-- **Jensen's inequality for a power of a mean.** For `γ ≥ 1`, if `‖g‖ ^ γ` is integrable on

@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Order.Lattice
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Layercake
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Truncation
 import TauCeti.MeasureTheory.Integral.Average
@@ -51,6 +52,8 @@ The function `log (1 + log⁺ ‖x‖⁻¹)`, which vanishes for `‖x‖ ≥ 1`
   essentially bounded near the origin, nor on the whole space.
 * `TauCeti.ofReal_le_setLAverage_enorm_log_norm_sub_setAverage_ball_zero`,
   `TauCeti.not_memVMO_log_norm`: `log ‖·‖` does not have vanishing mean oscillation.
+* `TauCeti.setLAverage_enorm_log_norm_sub_setAverage_ball_zero_eq`: the mean oscillation of
+  `log ‖·‖` on `B(0, r)` does not depend on `r > 0`.
 * `TauCeti.memBMO_posLog_norm_inv`: `log⁺ ‖·‖⁻¹` has bounded mean oscillation.
 * `TauCeti.memVMO_log_one_add_posLog_norm_inv`,
   `TauCeti.not_memLp_top_log_one_add_posLog_norm_inv`: `log (1 + log⁺ ‖·‖⁻¹)` has vanishing mean
@@ -321,6 +324,29 @@ theorem ofReal_le_setLAverage_enorm_log_norm_sub_setAverage_ball_zero [Nontrivia
   have h := mul_ofReal_div_pow_le_setLAverage_ball (μ := μ) (by positivity : 0 < r / 8) hsub hz
   rwa [← ENNReal.ofReal_mul (by positivity), show r / 8 / r = 8⁻¹ by field_simp, inv_pow,
     ← div_eq_mul_inv, div_div] at h
+
+/-- **The mean oscillation of `log ‖x‖` is dilation invariant.** On a nontrivial
+finite-dimensional real normed space with an additive Haar measure, the mean oscillation of
+`log ‖x‖` on the ball `B(0, r)` does not depend on `r > 0`: the dilation `y ↦ r • y` carries
+`B(0, 1)` onto `B(0, r)`, and `log ‖r • y‖ = log ‖y‖ + log r` differs from `log ‖y‖` by a
+constant. -/
+theorem setLAverage_enorm_log_norm_sub_setAverage_ball_zero_eq [Nontrivial E] {r : ℝ}
+    (hr : 0 < r) :
+    ⨍⁻ y in ball (0 : E) r, ‖Real.log ‖y‖ - ⨍ z in ball (0 : E) r, Real.log ‖z‖ ∂μ‖ₑ ∂μ =
+      ⨍⁻ y in ball (0 : E) 1, ‖Real.log ‖y‖ - ⨍ z in ball (0 : E) 1, Real.log ‖z‖ ∂μ‖ₑ ∂μ := by
+  have hpre : (fun y : E ↦ r • y) ⁻¹' ball 0 r = ball 0 1 := by
+    simpa [abs_of_pos hr] using
+      preimage_smul_ball_smul_norm (0 : E) (c := r) (by simpa using hr.ne') 1
+  have h := setLAverage_enorm_sub_setAverage_comp_preimage_of_map_eq_smul (μ := μ) (ν := μ)
+    (e := MeasurableEquiv.smul₀ r hr.ne') (Measure.map_addHaar_smul μ hr.ne') (by simp [hr.ne'])
+    ENNReal.ofReal_ne_top (fun y : E ↦ Real.log ‖y‖) (ball 0 r)
+  rw [MeasurableEquiv.coe_smul₀, hpre] at h
+  have hae : (fun y : E ↦ Real.log ‖r • y‖) =ᵐ[μ] fun y ↦ Real.log ‖y‖ + Real.log r := by
+    filter_upwards [compl_mem_ae_iff.2 (measure_singleton (μ := μ) (0 : E))] with y hy
+    rw [norm_smul, Real.norm_eq_abs, abs_of_pos hr,
+      Real.log_mul hr.ne' (norm_ne_zero_iff.2 hy), add_comm]
+  rw [← h, setLAverage_enorm_sub_setAverage_congr_ae hae, setLAverage_enorm_add_const_sub]
+  exact (Real.measurable_log.comp measurable_norm).aestronglyMeasurable
 
 /-- **`log ‖x‖` does not have vanishing mean oscillation** on a nontrivial finite-dimensional real
 normed space with an additive Haar measure. -/
