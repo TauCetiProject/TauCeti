@@ -168,8 +168,8 @@ private lemma ae_le_birkhoffSum_div_rem {f : ℕ → Ω → ℝ}
       have h3 : f 1 (T^[n / m * m + r] x) ≤ φ₁ (T^[n / m * m + r] x) := le_max_left _ _
       have h4 : birkhoffSum T φ₁ (r + 1) (T^[m]^[n / m] x) =
           birkhoffSum T φ₁ r (T^[m]^[n / m] x) + φ₁ (T^[n / m * m + r] x) := by
-        rw [birkhoffSum_add_right_apply, birkhoffSum_one_apply, ← iterate_mul,
-          Nat.mul_comm m (n / m), ← iterate_add_apply, Nat.add_comm r]
+        rw [birkhoffSum_add_right_apply, birkhoffSum_one_apply, ← iterate_mul]
+        rw [Nat.mul_comm m (n / m), ← iterate_add_apply, Nat.add_comm r]
       linarith
   have hsum : birkhoffSum T φ₁ (n % m) (T^[m]^[n / m] x) ≤
       birkhoffSum T φ₁ m (T^[m]^[n / m] x) :=
@@ -336,10 +336,10 @@ private lemma integrable_of_bddBetween [IsFiniteMeasure μ]
   filter_upwards [hg_low, hg_top] with x hl ht
   have hbot : g x ≠ ⊥ := (lt_of_lt_of_le (EReal.bot_lt_coe _) hl).ne'
   have htop : g x ≠ ⊤ := (lt_of_le_of_lt ht (EReal.coe_lt_top _)).ne
-  rw [← EReal.coe_neg] at hl
-  have hlo := (EReal.toReal_le_toReal hl (EReal.coe_ne_bot _) htop).trans_eq' (EReal.toReal_coe _)
-  have hhi : (g x).toReal ≤ C x := by
-    simpa using EReal.toReal_le_toReal ht hbot (EReal.coe_ne_top _)
+  have hlo : -(K : ℝ) ≤ (g x).toReal :=
+    EReal.coe_le_coe_iff.mp (hl.trans (EReal.le_coe_toReal htop))
+  have hhi : (g x).toReal ≤ C x :=
+    EReal.coe_le_coe_iff.mp ((EReal.coe_toReal_le hbot).trans ht)
   rw [Real.norm_eq_abs, abs_le]; simp only [Pi.add_apply]
   exact ⟨by linarith [abs_nonneg (C x)],
     by linarith [le_abs_self (C x), (Nat.cast_nonneg K : (0 : ℝ) ≤ K)]⟩
@@ -359,6 +359,12 @@ private lemma ae_coe_le_fLiminf {f : ℕ → Ω → ℝ} {K : ℕ}
       EReal.coe_le_coe_iff.mpr ((le_div_iff₀ (Nat.cast_pos.mpr hn)).mpr hx)).mono fun _ hx ↦
     le_liminf_of_le (by isBoundedDefault) ((eventually_gt_atTop 0).mono hx)
 
+private lemma ae_coe_le_fLimsup {f : ℕ → Ω → ℝ} {K : ℕ}
+    (hK : ∀ n, 0 < n → ∀ᵐ x ∂μ, -(K : ℝ) * n ≤ f n x) :
+    ∀ᵐ x ∂μ, (-(K : ℝ) : EReal) ≤ fLimsup f x :=
+  (ae_coe_le_fLiminf hK).mono fun _ hx ↦
+    hx.trans (liminf_le_limsup (by isBoundedDefault) (by isBoundedDefault))
+
 private lemma ae_fLiminf_ne_bot {f : ℕ → Ω → ℝ} {K : ℕ}
     (hK : ∀ n, 0 < n → ∀ᵐ x ∂μ, -(K : ℝ) * n ≤ f n x) :
     ∀ᵐ x ∂μ, fLiminf f x ≠ ⊥ :=
@@ -370,8 +376,7 @@ private lemma ae_le_toReal_fLiminf [IsFiniteMeasure μ] (hT : MeasurePreserving 
     {K : ℕ} (hK : ∀ n, 0 < n → ∀ᵐ x ∂μ, -(K : ℝ) * n ≤ f n x) :
     ∀ᵐ x ∂μ, -(K : ℝ) ≤ (fLiminf f x).toReal := by
   filter_upwards [ae_coe_le_fLiminf hK, ae_fLiminf_ne_top hT hf hf1] with x hl htop
-  rw [← EReal.coe_neg] at hl
-  exact (EReal.toReal_le_toReal hl (EReal.coe_ne_bot _) htop).trans_eq' (EReal.toReal_coe _)
+  exact EReal.coe_le_coe_iff.mp (hl.trans (EReal.le_coe_toReal htop))
 
 private lemma integrable_fLiminf_toReal [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
     {f : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess μ T f)
@@ -387,9 +392,7 @@ private lemma integrable_fLimsup_toReal [IsFiniteMeasure μ] (hT : MeasurePreser
     (hf1 : Integrable (fun x ↦ max (f 1 x) 0) μ)
     {K : ℕ} (hK : ∀ n, 0 < n → ∀ᵐ x ∂μ, -(K : ℝ) * n ≤ f n x) :
     Integrable (fun x ↦ (fLimsup f x).toReal) μ :=
-  integrable_of_bddBetween (aemeasurable_fLimsup hf)
-    ((ae_coe_le_fLiminf hK).mono fun _ hx ↦
-      hx.trans (liminf_le_limsup (by isBoundedDefault) (by isBoundedDefault)))
+  integrable_of_bddBetween (aemeasurable_fLimsup hf) (ae_coe_le_fLimsup hK)
     (ae_fLimsup_le_condExp hT hf hf1)
 
 private lemma ae_orbit_setup [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
@@ -592,9 +595,8 @@ private lemma ae_liminf_eq_limsup_of_bddBelow [IsFiniteMeasure μ] (hT : Measure
   have hint_sup := integrable_fLimsup_toReal hT hf hφ₁ hK
   have hbot_inf := ae_fLiminf_ne_bot hK
   have htop_inf := ae_fLiminf_ne_top hT hf hφ₁
-  have hbot_sup : ∀ᵐ x ∂μ, fLimsup f x ≠ ⊥ := (ae_coe_le_fLiminf hK).mono fun _ hl ↦
-    (lt_of_lt_of_le (EReal.bot_lt_coe _)
-      (hl.trans (liminf_le_limsup (by isBoundedDefault) (by isBoundedDefault)))).ne'
+  have hbot_sup : ∀ᵐ x ∂μ, fLimsup f x ≠ ⊥ :=
+    (ae_coe_le_fLimsup hK).mono fun _ hl ↦ (lt_of_lt_of_le (EReal.bot_lt_coe _) hl).ne'
   have htop_sup : ∀ᵐ x ∂μ, fLimsup f x ≠ ⊤ := ae_fLimsup_ne_top hT hf hφ₁
   have hle_int : ∫ x, (fLimsup f x).toReal - (fLiminf f x).toReal ∂μ ≤ 0 := by
     have hsup_le : ((∫ x, (fLimsup f x).toReal ∂μ : ℝ) : EReal) ≤ subadditiveRate μ f :=
