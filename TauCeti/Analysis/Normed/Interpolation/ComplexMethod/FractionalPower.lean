@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.Fourier.RiemannLebesgue
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
 
 /-!
@@ -134,11 +135,6 @@ private theorem norm_cpow_neg_le {l : ℝ} (hl : 0 < l) {z : ℂ} (hz : z.re ∈
     ‖(l : ℂ) ^ (-z)‖ ≤ max 1 l⁻¹ := by
   rw [norm_cpow_eq_rpow_re_of_pos hl, neg_re, Real.rpow_neg hl.le, ← Real.inv_rpow hl.le]
   exact rpow_le_max_one (inv_pos.2 hl) hz
-
-/-- On the imaginary axis, `|λ ^ (i t)| = 1`. -/
-private theorem norm_cpow_mul_I {l : ℝ} (hl : 0 < l) (t : ℝ) : ‖(l : ℂ) ^ ((t : ℂ) * I)‖ = 1 := by
-  rw [norm_cpow_eq_rpow_re_of_pos hl]
-  simp
 
 variable (b : HilbertBasis κ ℂ H)
 
