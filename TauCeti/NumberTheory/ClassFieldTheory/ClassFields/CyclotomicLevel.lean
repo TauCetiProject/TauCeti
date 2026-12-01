@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.KroneckerWeber
 
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RaySubgroup
 import TauCeti.NumberTheory.Cyclotomic.OddLevel
+import TauCeti.NumberTheory.NumberField.Cyclotomic.RootDiscr
+import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 
 /-!
 # The least cyclotomic field containing an abelian extension of `ℚ`
@@ -18,7 +20,8 @@ By the Kronecker–Weber theorem every finite abelian extension `E/ℚ` embeds i
 field `ℚ(ζ_n)`, and it does so exactly when the absolute norm `f` of the finite part of the
 conductor `abelianConductor ℚ E` divides `n`
 (`nonempty_algHom_iff_absNorm_abelianConductor_finitePart_dvd`). In particular `f` is the least
-cyclotomic level of `E` (`isLeast_absNorm_abelianConductor_finitePart`).
+cyclotomic level of `E` (`isLeast_absNorm_abelianConductor_finitePart`). Consequently the root
+discriminant of `E` is at most `f` (`rootDiscr_le_absNorm_abelianConductor_finitePart`).
 
 The level `f` is never `2` modulo `4` (`absNorm_abelianConductor_finitePart_mod_four_ne_two`):
 for odd `m` the fields `ℚ(ζ_{2m})` and `ℚ(ζ_m)` coincide, so a level `2m` can always be halved.
@@ -62,6 +65,19 @@ namespace TauCeti.ClassFieldTheory
 open IsDedekindDomain _root_.NumberField TauCeti.GlobalNumberFields
 
 /-! ### The least cyclotomic level -/
+
+/-- The root discriminant of an abelian number field is at most its finite conductor. -/
+theorem rootDiscr_le_absNorm_abelianConductor_finitePart (E : Type) [Field E] [NumberField E]
+    [IsAbelianGalois ℚ E] :
+    rootDiscr E ≤ (Ideal.absNorm (abelianConductor ℚ E).finitePart : ℝ) := by
+  let f := Ideal.absNorm (abelianConductor ℚ E).finitePart
+  let F := CyclotomicField f ℚ
+  have : NeZero f := inferInstanceAs (NeZero (Ideal.absNorm (abelianConductor ℚ E).finitePart))
+  have : IsCyclotomicExtension {f} ℚ F := CyclotomicField.isCyclotomicExtension f ℚ
+  obtain ⟨g⟩ := (nonempty_algHom_cyclotomicField_iff E f).mpr dvd_rfl
+  let : Algebra E F := g.toRingHom.toAlgebra
+  exact (TauCeti.NumberField.rootDiscr_le_of_extension E F).trans
+    (IsCyclotomicExtension.Rat.rootDiscr_le f F)
 
 section LeastLevel
 
