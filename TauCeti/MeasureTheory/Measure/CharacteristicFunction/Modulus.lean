@@ -35,11 +35,7 @@ identically distributed variables.
 For a probability measure, `1 - ‖charFun μ u‖ ^ 2 = ∫ w, (1 - cos (u * w)) ∂ρ`
 (`TauCeti.one_sub_norm_charFun_sq_eq_integral`). The **doubling inequality**
 `1 - ‖charFun μ (2 * t)‖ ^ 2 ≤ 4 * (1 - ‖charFun μ t‖ ^ 2)` holds for every probability measure
-`μ` on `ℝ` (`MeasureTheory.Measure.one_sub_norm_charFun_two_mul_sq_le`), and with `(2 : ℝ) • t`
-for every probability measure on a real inner product space
-(`MeasureTheory.Measure.one_sub_norm_charFun_two_smul_sq_le`). There the characteristic function
-along the line through `t` is that of the law of `⟪x, t⟫`
-(`TauCeti.charFun_smul_eq_charFun_map_inner`).
+`μ` on `ℝ` (`MeasureTheory.Measure.one_sub_norm_charFun_two_mul_sq_le`).
 
 ## References
 
@@ -176,27 +172,5 @@ theorem _root_.MeasureTheory.Measure.one_sub_norm_charFun_two_mul_sq_le (μ : Me
   have h2 : 2 * t * w = 2 * (t * w) := by ring
   simp only [h2, Real.cos_two_mul]
   nlinarith [sq_nonneg (Real.cos (t * w) - 1)]
-
-/-- On a real inner product space, the characteristic function of a measure `μ` along the line
-through `t` is the characteristic function of the law of `⟪x, t⟫` under `μ`:
-`charFun μ (r • t) = charFun (μ.map (⟪·, t⟫)) r`. -/
-theorem charFun_smul_eq_charFun_map_inner {E : Type*} [SeminormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} (r : ℝ)
-    (t : E) : charFun μ (r • t) = charFun (μ.map fun x : E ↦ inner ℝ x t) r := by
-  have hm : Measurable fun x : E ↦ inner ℝ x t := (continuous_id.inner continuous_const).measurable
-  rw [charFun_apply, charFun_apply_real, integral_map hm.aemeasurable (by fun_prop)]
-  congr 1 with x
-  rw [inner_smul_right, ofReal_mul]
-
-/-- **The doubling inequality** on a real inner product space: for a probability measure `μ`,
-`1 - ‖charFun μ ((2 : ℝ) • t)‖ ^ 2 ≤ 4 * (1 - ‖charFun μ t‖ ^ 2)`. It is the inequality on `ℝ`
-for the law of `⟪x, t⟫` under `μ`. -/
-theorem _root_.MeasureTheory.Measure.one_sub_norm_charFun_two_smul_sq_le {E : Type*}
-    [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
-    [OpensMeasurableSpace E] (μ : Measure E) [IsProbabilityMeasure μ] (t : E) :
-    1 - ‖charFun μ ((2 : ℝ) • t)‖ ^ 2 ≤ 4 * (1 - ‖charFun μ t‖ ^ 2) := by
-  have h := (μ.map fun x : E ↦ inner ℝ x t).one_sub_norm_charFun_two_mul_sq_le 1
-  rwa [mul_one, ← charFun_smul_eq_charFun_map_inner, ← charFun_smul_eq_charFun_map_inner,
-    one_smul] at h
 
 end TauCeti
