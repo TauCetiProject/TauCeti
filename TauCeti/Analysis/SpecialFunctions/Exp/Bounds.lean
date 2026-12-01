@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
 # Elementary bounds for the real exponential
@@ -92,6 +93,8 @@ is bounded on `x ≥ 0`.
   profiles `C * (1 + |y|) ^ R * exp (α * |y|)` with signed rates.
 * `TauCeti.exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le`: `exp (c u) ≤ exp (|c| A) exp (c v)`
   for `|u - v| ≤ A`, with its squared form `TauCeti.sq_exp_mul_le_of_abs_sub_le`.
+* `TauCeti.one_add_abs_add_rpow_mul_exp_le`: for `|a| ≤ m`,
+  `(1 + |a + y|) ^ q exp (c |a + y|) ≤ (1 + m) ^ |q| exp (|c| m) (1 + |y|) ^ q exp (c |y|)`.
 * `TauCeti.two_mul_mul_exp_lt_of_le_two_pow`: numerical exponential bound
   `2 * cardI * q * exp (-2 * (η * N)² / N) < 1` when `cardI ≤ 2 ^ m` and `m + q + 1 ≤ 2 η² N`
   (used as a union bound at deviation threshold `|η| * N`).
@@ -627,6 +630,26 @@ theorem exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le {c u v A : ℝ} (h : |u - v
   have := le_abs_self (c * (u - v))
   rw [abs_mul] at this
   nlinarith [abs_nonneg c]
+
+/-- Shifting the argument by `a` with `|a| ≤ m` multiplies the weight
+`(1 + |y|) ^ q * exp (c * |y|)` by at most `(1 + m) ^ |q| * exp (|c| * m)`. -/
+theorem one_add_abs_add_rpow_mul_exp_le {a m : ℝ} (ham : |a| ≤ m) (q c y : ℝ) :
+    (1 + |a + y|) ^ q * Real.exp (c * |a + y|) ≤
+      (1 + m) ^ |q| * Real.exp (|c| * m) * (1 + |y|) ^ q * Real.exp (c * |y|) := by
+  have hm : 0 ≤ m := (abs_nonneg a).trans ham
+  have hrp : (1 + |a + y|) ^ q ≤ (1 + m) ^ |q| * (1 + |y|) ^ q := by
+    have h := one_add_norm_add_rpow_le_mul q a y
+    simp only [Real.norm_eq_abs] at h
+    refine h.trans (mul_le_mul_of_nonneg_right ?_ (by positivity))
+    exact Real.rpow_le_rpow (by positivity) (by linarith) (abs_nonneg q)
+  -- The exponents `|a + y|` and `|y|` differ by at most `|a| ≤ m`.
+  have hexp : Real.exp (c * |a + y|) ≤ Real.exp (|c| * m) * Real.exp (c * |y|) :=
+    exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le
+      ((abs_abs_sub_abs_le_abs_sub _ _).trans (by simpa using ham))
+  calc (1 + |a + y|) ^ q * Real.exp (c * |a + y|)
+      ≤ ((1 + m) ^ |q| * (1 + |y|) ^ q) * (Real.exp (|c| * m) * Real.exp (c * |y|)) :=
+        mul_le_mul hrp hexp (Real.exp_pos _).le (by positivity)
+    _ = (1 + m) ^ |q| * Real.exp (|c| * m) * (1 + |y|) ^ q * Real.exp (c * |y|) := by ring
 
 /-- The squared form of `exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le`, comparing the squared
 weights that enter weighted `L²` norms: `exp (c u)² ≤ exp (|c| A)² exp (c v)²` for
