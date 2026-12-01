@@ -32,26 +32,14 @@ variable {C : Type*} [Category* C] [MonoidalCategory C] [Preadditive C] [HasZero
 
 attribute [local instance] Functor.preservesInitialObject_of_preservesZeroMorphisms
 
-/-- The unit map of `forget` compares the two objects concentrated in degree zero. -/
-theorem forget_ε : Functor.LaxMonoidal.ε (forget C c) = (tensorUnitIso C c).hom :=
-  (rfl)
-
 /-- In degree zero the unit comparison sends the distinguished copy of the ground tensor unit
 in graded objects to the distinguished copy in complexes. -/
 @[reassoc (attr := simp)]
 theorem tensorUnit₀_inv_forget_ε :
     (GradedObject.Monoidal.tensorUnit₀ (I := I) (C := C)).inv ≫
       Functor.LaxMonoidal.ε (forget C c) 0 = (singleObjXSelf c 0 (𝟙_ C)).inv := by
-  rw [forget_ε]
+  change _ ≫ (tensorUnitIso C c).hom 0 = _
   simp [tensorUnitIso, GradedObject.Monoidal.tensorUnit₀, GradedObject.singleObjApplyIso,
     singleObjXSelf]
-
-/-- The tensorator of `forget` takes the inclusion of a graded summand to the corresponding
-summand in the tensor product of complexes. -/
-@[reassoc (attr := simp)]
-theorem ιTensorObj_forget_μ (X Y : HomologicalComplex C c) (p q n : I) (h : p + q = n) :
-    GradedObject.Monoidal.ιTensorObj X.X Y.X p q n h ≫
-      Functor.LaxMonoidal.μ (forget C c) X Y n = ιTensorObj X Y p q n h := by
-  exact Category.comp_id _
 
 end HomologicalComplex

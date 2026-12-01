@@ -13,8 +13,9 @@ public import TauCeti.CategoryTheory.DG.Basic
 
 Forgetting the differentials of the Hom complexes leaves a category enriched in graded modules.
 Mathlib's `CategoryTheory.TransportEnrichment` supplies this enrichment along the monoidal
-forgetful functor. The formulas for composition and identity let calculations in the graded
-enrichment use the existing homogeneous morphisms of the DG category.
+forgetful functor. The degree-`n` Hom module is definitionally the module of degree-`n` DG
+morphisms. The formulas for composition and identity let calculations in the graded enrichment
+use those morphisms directly.
 -/
 
 public section
@@ -44,31 +45,8 @@ noncomputable abbrev underlying (X : DGUnderlyingGradedCategory R C) : C := X
 
 variable [DGCategory R C]
 
-/-- The enriched Hom object is the graded object of the original Hom complex. Its `n`-th
-component is the module of degree-`n` DG morphisms. -/
-theorem hom_eq (X Y : C) :
-    (of R X ⟶[GradedObject ℤ (ModuleCat.{v} R)] of R Y) =
-      (dgHomComplex R X Y).X :=
-  (rfl)
-
-/-- The bidegree component of graded composition is the corresponding component of the DG
-composition, in the same factor order. -/
-@[reassoc]
-theorem ιTensorObj_eComp (X Y Z : C) (p q n : ℤ) (h : p + q = n) :
-    GradedObject.Monoidal.ιTensorObj (dgHomComplex R X Y).X (dgHomComplex R Y Z).X p q n h ≫
-      eComp (GradedObject ℤ (ModuleCat.{v} R)) (of R X) (of R Y) (of R Z) n =
-        dgCompMap R X Y Z p q n h := by
-  have hcomp := TransportEnrichment.eComp_eq
-    (HomologicalComplex.forget (ModuleCat.{v} R) (ComplexShape.up ℤ))
-    (of R X) (of R Y) (of R Z)
-  -- Evaluate the equality of graded maps at degree `n` before rewriting in `ModuleCat`.
-  have hn := (GradedObject.eval n).congr_map hcomp
-  refine (congrArg (_ ≫ ·) hn).trans ?_
-  exact (Category.assoc _ _ _).symm.trans
-    ((congrArg (· ≫ _) (HomologicalComplex.ιTensorObj_forget_μ
-      (dgHomComplex R X Y) (dgHomComplex R Y Z) p q n h)).trans (dgCompMap_def ..).symm)
-
-/-- The graded composition evaluated on two homogeneous morphisms is their DG composition. -/
+/-- Graded composition on the pure tensor of homogeneous DG morphisms `f` and `g` gives
+their DG composite in degree `n = p + q`, with `f` as the first tensor factor. -/
 -- The pure tensor must still be present when one of the inputs is zero.
 @[simp↓]
 theorem eComp_tmul {X Y Z : C} {p q n : ℤ} (h : p + q = n)
@@ -76,8 +54,14 @@ theorem eComp_tmul {X Y Z : C} {p q n : ℤ} (h : p + q = n)
     (eComp (GradedObject ℤ (ModuleCat.{v} R)) (of R X) (of R Y) (of R Z) n).hom
       ((GradedObject.Monoidal.ιTensorObj (dgHomComplex R X Y).X (dgHomComplex R Y Z).X
         p q n h).hom (f ⊗ₜ g)) = dgComp R f g h := by
-  exact (congrArg (fun k ↦ ModuleCat.Hom.hom k (f ⊗ₜ g))
-    (ιTensorObj_eComp R X Y Z p q n h)).trans (dgCompMap_tmul R h f g)
+  let ι := HomologicalComplex.ιTensorObj (dgHomComplex R X Y) (dgHomComplex R Y Z) p q n h
+  have hcomp : ι ≫ eComp (GradedObject ℤ (ModuleCat.{v} R)) (of R X) (of R Y) (of R Z) n =
+      dgCompMap R X Y Z p q n h := by
+    -- The forgetful tensorator is the identity on the graded tensor product.
+    change ι ≫ 𝟙 _ ≫ (eComp (CochainComplex (ModuleCat.{v} R) ℤ) X Y Z).f n = _
+    rw [Category.id_comp]
+    exact (dgCompMap_def R X Y Z p q n h).symm
+  exact (congrArg (fun k ↦ ModuleCat.Hom.hom k (f ⊗ₜ g)) hcomp).trans (dgCompMap_tmul R h f g)
 
 /-- The enriched identity evaluated on the degree-zero unit is the DG identity. -/
 @[simp]
