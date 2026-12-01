@@ -158,13 +158,6 @@ theorem correspondence_shearedTorus_one_zero :
   ext x
   simp [correspondence_apply, bottCorrespondenceExponent_def, bottTrajectoryDim_def]
 
-/-- **The pushforwards of the model strictly lower the level**, `0` for `C₀` and `1` for `C₁`: a
-pushforward from `C` to `D` vanishes unless `D` lies below `C`, as the critical-value filtration
-(`TauCeti.BottChainData.filtration`) requires. -/
-theorem shearedTorus_pushforward_eq_zero_of_le {C D : Fin 2} (h : (C : ℕ) ≤ D) :
-    (shearedTorus boundary hboundary F hF).pushforward C D = 0 := by
-  fin_cases C <;> fin_cases D <;> simp_all
-
 /-- The model has no other trajectory correspondence. -/
 theorem correspondence_shearedTorus_of_ne {C D : Fin 2} (h : ¬(C = 1 ∧ D = 0)) :
     (shearedTorus boundary hboundary F hF).correspondence C D = 0 := by

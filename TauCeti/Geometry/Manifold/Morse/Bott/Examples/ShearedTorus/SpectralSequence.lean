@@ -112,8 +112,9 @@ variable (boundary : N →ₗ[R] N) (hboundary : boundary ∘ₗ boundary = 0) (
 the levels `0` of `C₀` and `1` of `C₁`. -/
 theorem shearedTorus_pushforward_eq_zero_of_intCast_le (C D : Fin 2)
     (h : (((C : ℕ) : ℤ) : ℝ) ≤ (((D : ℕ) : ℤ) : ℝ)) :
-    (shearedTorus boundary hboundary F hF).pushforward C D = 0 :=
-  shearedTorus_pushforward_eq_zero_of_le boundary hboundary F hF (by exact_mod_cast h)
+    (shearedTorus boundary hboundary F hF).pushforward C D = 0 := by
+  fin_cases C <;> fin_cases D <;> simp
+  norm_num at h
 
 /-- **The critical-value spectral sequence of the torus model** with correspondence `F`, for the
 levels `0` of `C₀` and `1` of `C₁` and the cut values `q - 1`. -/
@@ -150,6 +151,7 @@ theorem isZero_shearedTorusSpectralSequence_page_two_X_of_snd_ne (pq : ℤ × �
 
 /-- **The Bott differential of a set of circles of the model, on `C₀`**: it is `∂ x + F y` if the
 set contains both circles, and `∂ x` otherwise. -/
+@[simp high]
 theorem restrict_differential_shearedTorus_apply_zero (p : Fin 2 → Prop) [DecidablePred p]
     (hp : ∀ C E D, p C → p D → ¬p E →
       (shearedTorus boundary hboundary F hF).pushforward E D ∘ₗ
@@ -161,6 +163,7 @@ theorem restrict_differential_shearedTorus_apply_zero (p : Fin 2 → Prop) [Deci
 
 /-- **The Bott differential of a set of circles of the model, on `C₁`**, is the shifted boundary
 `-∂ y`. -/
+@[simp high]
 theorem restrict_differential_shearedTorus_apply_one (p : Fin 2 → Prop) [DecidablePred p]
     (hp : ∀ C E D, p C → p D → ¬p E →
       (shearedTorus boundary hboundary F hF).pushforward E D ∘ₗ
@@ -235,20 +238,11 @@ theorem shearedTorusSpectralSequence_page_two_d_eq_zero (p : ℤ) :
   have hv := shearedTorus_pushforward_eq_zero_of_intCast_le boundary hboundary F hF
   have hbS := shearedTorus_boundary_mem hboundary F hF hboundaryS
   have hpS := shearedTorus_pushforward_mem hboundary hF hFS
-  have hn : p + (0 + 1) = -(-p - 2 + 1) := by ring
-  -- the complexes of the bands of `C₁` and of `C₀`, and the first-page objects at the two ends
+  -- the complexes of the bands of `C₁` and of `C₀`
   set K₁ := B.complexOn _ hv hbS hpS (Ioc (((0 + 1 : ℤ) : ℝ) - 1) (((0 + 1 + 1 : ℤ) : ℝ) - 1))
   set K₀ := B.complexOn _ hv hbS hpS (Ioc (((0 : ℤ) : ℝ) - 1) (((0 + 1 : ℤ) : ℝ) - 1))
-  set e := B.spectralSequenceFirstPageXIso _ hv hbS hpS (monotone_intCast_sub 1) (p, 0 + 1)
-    (-p - 2 + 1) hn
-  set e' := B.spectralSequenceFirstPageXIso _ hv hbS hpS (monotone_intCast_sub 1) (p + 2, 0)
-    (-p - 2) (by dsimp; lia)
-  ext x
-  -- write `x` as the class of a cycle `z` of the band of `C₁`
-  obtain ⟨z, hz⟩ :=
-    (ModuleCat.epi_iff_surjective (K₁.homologyπ (-p - 2 + 1))).1 inferInstance (e.hom.hom x)
-  have hx : x = e.inv.hom ((K₁.homologyπ (-p - 2 + 1)).hom z) := by
-    rw [hz, ← ModuleCat.comp_apply, Iso.hom_inv_id, ModuleCat.id_apply]
+  refine B.spectralSequence_page_two_d_eq_zero _ hv hbS hpS (monotone_intCast_sub 1) p 0 (-p - 2)
+    (by ring) fun z ↦ ?_
   -- the cycle `z` is a chain `(0, y)` on `C₁` with `y` of degree `-p - 2` and `∂ y = 0`
   have hcyc := congrArg Subtype.val (LinearMap.congr_fun (congrArg ModuleCat.Hom.hom
     (K₁.iCycles_d (-p - 2 + 1) (-p - 2))) z)
@@ -261,21 +255,17 @@ theorem shearedTorusSpectralSequence_page_two_d_eq_zero (p : ℤ) :
   -- zero comes from the `ModuleCat` structure, so `hcyc` is used up to this unfolding.
   obtain ⟨hz0, hy, hdy⟩ := shearedTorus_cycle_of_not_zero_of_one boundary hboundary F hF S _ _
     (by norm_num) (by norm_num) zc hcyc
-  -- the chain `P y` on `C₀`, of total degree `-p - 1`, has boundary `F y`
+  -- the chain `w = P y` on `C₀`, of total degree `-p - 1`, has boundary `F y`, the part on `C₀` of
+  -- the Bott differential of `z`, so this part is the boundary of `w` and its class vanishes
   let w : K₀.X (-p - 2 + 1) :=
     ⟨Pi.single 0 (P (zc.val 1)), single_zero_mem_totalDegree_shearedTorus boundary hboundary F hF
       S hPS _ _ (by norm_num) hy⟩
-  have hd := B.spectralSequence_first_page_d_homologyπ _ hv hbS hpS (monotone_intCast_sub 1) p 0
-    (-p - 2) hn z ((K₀.toCycles (-p - 2 + 1) (-p - 2)).hom w) (by
-      rw [← ModuleCat.comp_apply, toCycles_i, chainComplexOn_d_apply, hzc]
-      exact restrict_differential_shearedTorus_single_zero boundary hboundary F hF _ _
-        (by norm_num) (by norm_num) hP _ hz0 hdy)
-  -- the class of the boundary of `w` vanishes
-  rw [← ModuleCat.comp_apply (K₀.toCycles (-p - 2 + 1) (-p - 2)), toCycles_comp_homologyπ] at hd
-  rw [ModuleCat.hom_zero, LinearMap.zero_apply]
-  refine (ModuleCat.mono_iff_injective e'.hom).1 inferInstance ?_
-  rw [map_zero, hx]
-  exact hd
+  refine ⟨(K₀.toCycles (-p - 2 + 1) (-p - 2)).hom w, ?_, ?_⟩
+  · rw [← ModuleCat.comp_apply, toCycles_i, chainComplexOn_d_apply]
+    exact restrict_differential_shearedTorus_single_zero boundary hboundary F hF _ _
+      (by norm_num) (by norm_num) hP _ hz0 hdy
+  · rw [← ModuleCat.comp_apply, toCycles_comp_homologyπ]
+    rfl
 
 include hPS hP in
 /-- **The spectral sequence of the model degenerates at the first page** when `F = ∂ P + P ∂` for a

@@ -137,27 +137,12 @@ theorem isZero_circleMappingTorusSpectralSequence_page_two_X_of_snd_ne (pq : ℤ
 differential on `C₀`; there are no trajectory correspondences, and the internal boundary of `C₀`
 does not see a chain on `C₁`, so that part vanishes. -/
 private theorem circleMappingTorusSpectralSequence_page_two_d_one (p : ℤ) :
-    ((circleMappingTorusSpectralSequence R u).page 2).d (p, 0 + 1) (p + 2, 0) = 0 := by
-  set B := circleMappingTorus R u
-  have hn : p + (0 + 1) = -(-p - 2 + 1) := by ring
-  set e := B.spectralSequenceFirstPageXIso _ (fun C D _ ↦ circleMappingTorus_pushforward u C D)
-    (circleMappingTorus_boundary_mem u) (circleMappingTorus_pushforward_mem u)
-    (monotone_intCast_sub 1) (p, 0 + 1) (-p - 2 + 1) hn
-  set e' := B.spectralSequenceFirstPageXIso _ (fun C D _ ↦ circleMappingTorus_pushforward u C D)
-    (circleMappingTorus_boundary_mem u) (circleMappingTorus_pushforward_mem u)
-    (monotone_intCast_sub 1) (p + 2, 0) (-p - 2) (by dsimp; lia)
-  ext x
-  -- write `x` as the class of a cycle `z` of the band of `C₁`
-  set π := (B.complexOn _ (fun C D _ ↦ circleMappingTorus_pushforward u C D)
-    (circleMappingTorus_boundary_mem u) (circleMappingTorus_pushforward_mem u)
-    (Ioc (((0 + 1 : ℤ) : ℝ) - 1) (((0 + 1 + 1 : ℤ) : ℝ) - 1))).homologyπ (-p - 2 + 1)
-  obtain ⟨z, hz⟩ := (ModuleCat.epi_iff_surjective π).1 inferInstance (e.hom.hom x)
-  have hx : x = e.inv.hom (π.hom z) := by
-    rw [hz, ← ModuleCat.comp_apply, Iso.hom_inv_id, ModuleCat.id_apply]
-  -- the part on `C₀` of the Bott differential of `z` is the zero cycle
-  have hd := B.spectralSequence_first_page_d_homologyπ _
+    ((circleMappingTorusSpectralSequence R u).page 2).d (p, 0 + 1) (p + 2, 0) = 0 :=
+  (circleMappingTorus R u).spectralSequence_page_two_d_eq_zero _
     (fun C D _ ↦ circleMappingTorus_pushforward u C D) (circleMappingTorus_boundary_mem u)
-    (circleMappingTorus_pushforward_mem u) (monotone_intCast_sub 1) p 0 (-p - 2) hn z 0 (by
+    (circleMappingTorus_pushforward_mem u) (monotone_intCast_sub 1) p 0 (-p - 2) (by ring)
+    fun z ↦ ⟨0, by
+      -- the part on `C₀` of the Bott differential of `z` is the zero cycle
       rw [map_zero]
       refine funext fun D ↦ ?_
       rw [restrictProj_apply]
@@ -165,12 +150,7 @@ private theorem circleMappingTorusSpectralSequence_page_two_d_one (p : ℤ) :
       · rw [intCast_mem_Ioc_sub_one_add_one_sub_one_iff] at hD
         obtain rfl : D = 0 := Fin.ext (by simpa using hD)
         exact (differential_circleMappingTorus_apply_zero u _).symm
-      · rfl)
-  rw [map_zero] at hd
-  rw [ModuleCat.hom_zero, LinearMap.zero_apply]
-  refine (ModuleCat.mono_iff_injective e'.hom).1 inferInstance ?_
-  rw [map_zero, hx]
-  exact hd
+      · rfl, map_zero _⟩
 
 /-- **The spectral sequence of the model degenerates at the first page**, for every monodromy `u`:
 every differential of every page vanishes. The first differential vanishes because the part on
