@@ -456,15 +456,9 @@ theorem parityComplexLiftChangeIso_hom_f_basis (a : ZMod 2)
         (gradedMatrixComplexBasis _ _ _ _ a i) =
       (single (ψ.kerRetraction g hg (s i)) 1 : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) •
         gradedMatrixComplexBasis (fun i ↦ (deg i : ZMod 2)) (parityMatrix ψ g deg D) _ _ a
-          ⟨i, (intCast_add_index_eq_zmod_two ψ hψ s i).symm.trans i.property⟩ := by
-  rw [parityComplexLiftChangeIso, gradedMatrixComplexHom_f_basis,
-    Finset.sum_eq_single ⟨i, (intCast_add_index_eq_zmod_two ψ hψ s i).symm.trans i.property⟩]
-  · rw [diagonal_apply_eq]
-  · intro k _ hk
-    rw [diagonal_apply_ne _ fun h ↦ hk (Subtype.ext h.symm)]
-    exact zero_smul (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype))
-      (A := (parityComplex ψ g deg D hg hψ hD hDD).X a) _
-  · simp
+          ⟨i, (intCast_add_index_eq_zmod_two ψ hψ s i).symm.trans i.property⟩ :=
+  gradedMatrixComplexHom_diagonal_f_basis (fun i ↦ (intCast_add_index_eq_zmod_two ψ hψ s i).symm)
+    a i
 
 /-- The inverse of the change-of-lifts isomorphism sends the basis vector of a generator `i` to
 `e^(-ρ (s i))` times the basis vector of `i`. -/
@@ -477,16 +471,8 @@ theorem parityComplexLiftChangeIso_inv_f_basis (a : ZMod 2)
         gradedMatrixComplexBasis (fun i ↦ ((deg i + ψ (s i) : ℤ) : ZMod 2))
           (parityMatrix ψ g (fun i ↦ deg i + ψ (s i))
             (diagonal (fun i ↦ single (s i) (1 : R)) * D * diagonal fun k ↦ single (-s k) 1))
-          _ _ a ⟨i, (intCast_add_index_eq_zmod_two ψ hψ s i).trans i.property⟩ := by
-  rw [parityComplexLiftChangeIso, gradedMatrixComplexHom_f_basis,
-    Finset.sum_eq_single ⟨i, (intCast_add_index_eq_zmod_two ψ hψ s i).trans i.property⟩]
-  · rw [diagonal_apply_eq]
-  · intro k _ hk
-    rw [diagonal_apply_ne _ fun h ↦ hk (Subtype.ext h.symm)]
-    exact zero_smul (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype))
-      (A := (parityComplex ψ g _ _ hg hψ (diagonal_mul_mul_diagonal_mem_gradeBy ψ s hD)
-        (diagonal_mul_mul_diagonal_mul_self_eq_zero s hDD)).X a) _
-  · simp
+          _ _ a ⟨i, (intCast_add_index_eq_zmod_two ψ hψ s i).trans i.property⟩ :=
+  gradedMatrixComplexHom_diagonal_f_basis (intCast_add_index_eq_zmod_two ψ hψ s) a i
 
 end ParityComplex
 
