@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
+public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
-import Mathlib.NumberTheory.NumberField.Ideal.Basic
 import Mathlib.RingTheory.Ideal.Int
+import TauCeti.NumberTheory.NumberField.Ideal.RootsOfUnity
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Frobenius at every prime in a rational cyclotomic field
@@ -36,6 +38,21 @@ primitive characters.
 public section
 
 open NumberField Ideal
+
+/-- At a proper ideal whose norm is prime to the order of a primitive root of unity,
+inertia fixes the root and is contained in the kernel of the cyclotomic character. -/
+theorem IsPrimitiveRoot.inertia_le_ker_autToPow {R E : Type*} [CommRing R] [Field E]
+    [NumberField E] [Algebra R E] {m : ℕ} [NeZero m] {ζ : E} (hζ : IsPrimitiveRoot ζ m)
+    (Q : Ideal (𝓞 E)) (hQ : Q ≠ ⊤) (hm : (absNorm Q).Coprime m) :
+    Q.inertia (E ≃ₐ[R] E) ≤ (hζ.autToPow R).ker := by
+  intro σ hσ
+  rw [MonoidHom.mem_ker, hζ.autToPow_eq_one_iff]
+  have hpow := hζ.toInteger_isPrimitiveRoot.pow_eq_one
+  have hσpow : (σ • hζ.toInteger) ^ m = 1 := by rw [← smul_pow', hpow, smul_one]
+  have hfix := Ideal.eq_of_pow_eq_one_of_mk_eq hQ hm hσpow hpow
+    (Ideal.Quotient.eq.mpr (Ideal.mem_inertia.mp hσ hζ.toInteger))
+  simpa only [algebraMap_smul_eq_apply, IsPrimitiveRoot.coe_toInteger] using
+    congrArg (algebraMap (𝓞 E) E) hfix
 
 namespace IsCyclotomicExtension.Rat
 

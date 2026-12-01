@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.EnergyLocalizer
 public import TauCeti.Probability.BrownianMotion.Integral.Integrable
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 public import Mathlib.Probability.Process.LocalProperty
+import TauCeti.Probability.Process.StochasticInterval
 
 /-!
 # Closed-level energy localization of Brownian integrands
@@ -101,5 +102,34 @@ theorem ae_eventually_ite_le_energyLocalizer_eqOn (hH : LocallyBrownianIntegrabl
   have hle : (t : WithTop ℝ≥0) ≤ nnvolume.energyLocalizer H ((n : ℝ≥0) + 1) ω :=
     (WithTop.coe_le_coe.mpr htime).trans hn.le
   simpa only [ite_eq_left hle] using nnvolume.finiteEnergyCutoff_eqOn (hfinite T) ht
+
+/-- On one sample-full event, the elapsed Bochner square energy
+`t ↦ ∫ s, H s ω ^ 2 ∂TauCeti.Probability.timeMeasure t` has continuous paths. -/
+theorem ae_continuous_integral_sq_timeMeasure (hH : LocallyBrownianIntegrable ℱ P H) :
+    ∀ᵐ ω ∂P, Continuous fun t ↦ ∫ s, H s ω ^ 2 ∂TauCeti.Probability.timeMeasure t := by
+  filter_upwards [hH.ae_accumulatedEnergy_lt_top] with ω hfin
+  have hfun : (fun t ↦ ∫ s, H s ω ^ 2 ∂TauCeti.Probability.timeMeasure t) =
+      fun t ↦ (nnvolume.accumulatedEnergy (nnvolume.finiteEnergyCutoff H) t ω).toReal := by
+    funext t
+    rw [hH.isStronglyPredictable.integral_sq_timeMeasure_eq_toReal_accumulatedEnergy,
+      nnvolume.accumulatedEnergy_finiteEnergyCutoff_of_lt_top (hfin t)]
+  rw [hfun, continuous_iff_continuousAt]
+  intro t
+  have hne : nnvolume.accumulatedEnergy (nnvolume.finiteEnergyCutoff H) t ω ≠ ∞ :=
+    ((nnvolume.accumulatedEnergy_finiteEnergyCutoff_of_lt_top (hfin t)).trans_lt (hfin t)).ne
+  exact ContinuousAt.comp (g := ENNReal.toReal)
+    (f := fun t ↦ nnvolume.accumulatedEnergy (nnvolume.finiteEnergyCutoff H) t ω)
+    (ENNReal.continuousAt_toReal hne)
+    ((nnvolume.continuous_accumulatedEnergy_finiteEnergyCutoff H ω).continuousAt (x := t))
+
+/-- On one sample-full event, the elapsed Bochner square energy
+`t ↦ ∫ s, H s ω ^ 2 ∂TauCeti.Probability.timeMeasure t` is nondecreasing. -/
+theorem ae_monotone_integral_sq_timeMeasure (hH : LocallyBrownianIntegrable ℱ P H) :
+    ∀ᵐ ω ∂P, Monotone fun t ↦ ∫ s, H s ω ^ 2 ∂TauCeti.Probability.timeMeasure t := by
+  filter_upwards [hH.ae_accumulatedEnergy_lt_top] with ω hfin s t hst
+  dsimp only
+  rw [hH.isStronglyPredictable.integral_sq_timeMeasure_eq_toReal_accumulatedEnergy,
+    hH.isStronglyPredictable.integral_sq_timeMeasure_eq_toReal_accumulatedEnergy]
+  exact ENNReal.toReal_mono (hfin t).ne (nnvolume.monotone_accumulatedEnergy H ω hst)
 
 end TauCeti.LocallyBrownianIntegrable

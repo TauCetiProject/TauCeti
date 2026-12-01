@@ -205,9 +205,7 @@ theorem exists_associated_untilt {π : A} (hdvd : π ^ p ∣ (p : A))
   obtain ⟨ϖ, hϖ⟩ := exists_mul_natCast_dvd_sub_untilt hdvd hs π
   have hp_mem : (p : A) ∈ span {π} :=
     mem_span_singleton.mpr ((dvd_pow_self π hp.out.ne_zero).trans hdvd)
-  have hp_jac : (p : A) ∈ (⊥ : Ideal A).jacobson := by
-    rw [Ideal.jacobson_bot]
-    exact IsAdicComplete.le_jacobson (span {π}) hp_mem
+  have hp_jac : (p : A) ∈ Ring.jacobson A := IsAdicComplete.le_jacobson (span {π}) hp_mem
   exact ⟨ϖ, hϖ,
     TauCeti.associated_of_mul_dvd_sub_of_mem_jacobson hp_jac (dvd_sub_comm.mp hϖ)⟩
 

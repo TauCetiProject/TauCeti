@@ -55,6 +55,8 @@ bound. The uniformity in `c` is what lets exponent families that move with `Q` b
 ## Main results
 
 * `TauCeti.NumberField.le_prod_successiveMinimum_approx`: the lower bound on `∏ l, μ l ^ d`.
+* `TauCeti.NumberField.approxLowerConst_mul_rpow_le_last_successiveMinimum_pow_dim`: the lower
+  bound on the last minimum raised to the real dimension.
 * `TauCeti.NumberField.approxLowerConst_mul_rpow_le_last_successiveMinimum_pow`: when every minimum
   but the last is at most `1`, the lower bound holds for the `d`-th power of the last one alone.
 * `TauCeti.NumberField.prod_successiveMinimum_approx_le`: the upper bound on `∏ l, μ l ^ d`.
@@ -194,6 +196,32 @@ theorem le_prod_successiveMinimum_approx {S₀ : Finset (FinitePlace K)}
         simp only [A, N]
         ring
     _ ≤ P := (div_le_iff₀ (mul_pos hconst hQw)).2 hA
+
+/-- For forms independent at the infinite places and at `S₀`, at a positive level `Q`, the
+Minkowski lower constant times `Q ^ (-approxWeight S₀ c)` is bounded by the successive minimum
+at index `card ι - 1` raised to the real dimension `[K : ℚ] * card ι`
+(Bombieri–Gubler, Theorem C.2.11). In positive dimension this index gives the last minimum over
+`K`; in dimension zero the upper bound is `1`. -/
+theorem approxLowerConst_mul_rpow_le_last_successiveMinimum_pow_dim {S₀ : Finset (FinitePlace K)}
+    {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
+    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
+    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val))
+    (c : AbsoluteValue K ℝ → ι → ℝ) {Q : ℝ} (hQ : 0 < Q) :
+    approxLowerConst S₀ L * Q ^ (-approxWeight S₀ c) ≤
+      (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q)
+        (Fintype.card ι - 1) ^ (finrank ℚ K * Fintype.card ι) := by
+  refine (le_prod_successiveMinimum_approx hLinf hLfin c hQ).trans ?_
+  have hmono := monotoneOn_successiveMinimum_approx hLinf hLfin c hQ
+  set μ := (approxModule S₀ L c Q).successiveMinimum (approxBody L c Q)
+  set N := Fintype.card ι
+  have hbound (l : Fin N) : μ l ≤ μ (N - 1) :=
+    hmono l.isLt (by exact Nat.sub_lt (Nat.zero_lt_of_lt l.isLt) Nat.one_pos)
+      (Nat.le_sub_one_of_lt l.isLt)
+  calc
+    (∏ l : Fin N, μ l ^ finrank ℚ K) ≤ ∏ _ : Fin N, μ (N - 1) ^ finrank ℚ K :=
+      Finset.prod_le_prod₀ (fun _ _ ↦ pow_nonneg (Submodule.successiveMinimum_nonneg _ _ _) _)
+        (fun l _ ↦ pow_le_pow_left₀ (Submodule.successiveMinimum_nonneg _ _ _) (hbound l) _)
+    _ = _ := by rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, pow_mul]
 
 /-- **The last minimum of a domain controls its weight.** For a nonempty coordinate type, forms
 independent at the infinite places and at `S₀`, and a positive level `Q`, suppose every successive

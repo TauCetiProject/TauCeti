@@ -12,7 +12,9 @@ public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import Mathlib.LinearAlgebra.Matrix.Reindex
+import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.Logic.Equiv.Basic
 import TauCeti.Order.Preorder.Finite
 
 /-!
@@ -42,12 +44,16 @@ Lie-algebra theory.
   ranking of its indices has the product of its diagonal entries as determinant.
 * `Matrix.BlockTriangular.principalMinor_eq_prod_diag` — a principal minor of a matrix triangular
   for an injective ranking is the product of the chosen diagonal entries.
+* `Matrix.BlockTriangular.det_toSquareBlockProp_le_eq_mul_lt` — for an injective ranking `o`,
+  `(D.toSquareBlockProp (o · ≤ o k)).det = D k k * (D.toSquareBlockProp (o · < o k)).det`.
 * `Matrix.mul_apply_diag_of_isUpperTriangular` — the diagonal of a product of upper-triangular
   matrices is the pointwise product of the diagonals.
 * `Matrix.mul_apply_diag_of_isLowerTriangular` — the corresponding formula for lower-triangular
   matrices.
 * `Matrix.IsLowerTriangular.eq_one_of_mul_transpose_self_eq_one` — a lower-triangular orthogonal
   matrix with nonnegative diagonal is the identity.
+* `Matrix.IsUpperTriangular.submatrix_swap` — permuting rows and columns by an adjacent
+  transposition `a ⋖ b` preserves upper triangularity when the `(a, b)` entry vanishes.
 * `Matrix.IsLowerTriangular.eq_of_mul_transpose_self_eq` — lower-triangular matrices with positive
   diagonal are determined by their product with their transpose.
 * `Matrix.IsLowerTriangular.submatrix_castLE_mul_transpose` — a leading principal submatrix of a
@@ -141,6 +147,19 @@ theorem BlockTriangular.principalMinor_eq_prod_diag {ι S α : Type*} [Decidable
     ← Finset.prod_coe_sort s]
   simp only [submatrix_apply]
 
+/-- For a block-triangular matrix `D` with an injective ranking `o`, the closed initial-segment
+minor at `k` equals `D k k` times the strict initial-segment minor at `k`. -/
+theorem BlockTriangular.det_toSquareBlockProp_le_eq_mul_lt {m α R : Type*} [CommRing R]
+    [Fintype m] [DecidableEq m] [LinearOrder α] {o : m → α} {D : Matrix m m R}
+    (ho : Function.Injective o) (hD : D.BlockTriangular o) (k : m) :
+    (D.toSquareBlockProp fun j ↦ o j ≤ o k).det =
+      D k k * (D.toSquareBlockProp fun j ↦ o j < o k).det := by
+  have hD_le : (D.toSquareBlockProp fun j ↦ o j ≤ o k).det = ∏ j : {j // o j ≤ o k}, D j j :=
+    hD.submatrix.det_eq_prod_diag (ho.comp Subtype.val_injective)
+  have hD_lt : (D.toSquareBlockProp fun j ↦ o j < o k).det = ∏ j : {j // o j < o k}, D j j :=
+    hD.submatrix.det_eq_prod_diag (ho.comp Subtype.val_injective)
+  rw [hD_le, hD_lt, Finset.prod_subtype_le_eq_mul_lt ho (fun j ↦ D j j) k]
+
 /-- A square matrix is upper unitriangular when it is upper triangular and every diagonal entry
 is one. -/
 def IsUpperUnitriangular [LT m] [Zero R] [One R] (M : Matrix m m R) : Prop :=
@@ -185,6 +204,17 @@ theorem IsUpperTriangular.submatrix_of_strictMono {n : Type*} [Preorder m] [Preo
     {M : Matrix m m R} (hM : M.IsUpperTriangular) {f : n → m} (hf : StrictMono f) :
     (M.submatrix f f).IsUpperTriangular :=
   fun _ _ hij ↦ hM (hf hij)
+
+/-- Permuting rows and columns by an adjacent transposition keeps an upper-triangular matrix
+upper triangular when the entry in the swapped position vanishes. -/
+theorem IsUpperTriangular.submatrix_swap [LinearOrder m] [Zero R] {a b : m} (hab : a ⋖ b)
+    {M : Matrix m m R} (hM : M.IsUpperTriangular) (hM0 : M a b = 0) :
+    (M.submatrix (Equiv.swap a b) (Equiv.swap a b)).IsUpperTriangular := by
+  intro i j hji
+  by_cases h : j = a ∧ i = b
+  · obtain ⟨rfl, rfl⟩ := h
+    simpa using hM0
+  · exact hM (Equiv.swap_apply_lt_swap_apply hab hji h)
 
 /-- Selecting the same strictly increasing family of rows and columns preserves upper
 unitriangularity. In particular, this applies to principal submatrices and order-preserving

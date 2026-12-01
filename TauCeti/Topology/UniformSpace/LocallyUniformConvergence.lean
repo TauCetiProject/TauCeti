@@ -18,7 +18,10 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 A complement to Mathlib's `TendstoLocallyUniformlyOn`: if functions `F k` with values in a
 pseudo-metric space converge to `u` locally uniformly on `s`, then for every compact `K ⊆ s` and
 every `ε > 0`, eventually `dist (F k x) (u x) < ε` for all `x ∈ K`. For real-valued functions,
-`Real.dist_eq` turns this into the bound `|F k x - u x| < ε`.
+`Real.dist_eq` turns this into the bound `|F k x - u x| < ε`. For two families with values in
+seminormed groups, for instance maps and their derivatives, the two distances are eventually
+small together on a compact set
+(`TendstoLocallyUniformly.eventually_forall_norm_sub_add_norm_sub_le`).
 
 On a product, locally uniform convergence on `U` gives uniform convergence of the slices
 `t ↦ F k (a, t)` on every compact set `K` with `{a} × K ⊆ U`
@@ -59,7 +62,9 @@ On an open set on which the limit is continuous, locally uniform convergence is 
 continuous convergence at every point of the set
 (`IsOpen.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn`). In a topological additive
 group it therefore survives translations of the domain that converge, to the translated limit on the
-translated set (`TendstoLocallyUniformlyOn.comp_sub_of_tendsto`). Convergence of
+translated set (`TendstoLocallyUniformlyOn.comp_sub_of_tendsto`), and more generally
+reparametrizations `gᵢ` converging jointly in the point to `g` carry it to `Fᵢ ∘ gᵢ → f ∘ g`
+(`TendstoLocallyUniformlyOn.comp_of_tendsto`). Convergence of
 `Fᵢ ∘ g` on an open set `s`, for an open map `g` injective on `s`, is convergence of `Fᵢ` on
 `g '' s` (`TendstoLocallyUniformlyOn.image_of_isOpenMap`). Locally uniform limits on open windows
 `Uᵢ \ Zᵢ` glue to a locally uniform limit on `(⋃ᵢ Uᵢ) \ Z` for every closed set `Z` containing
@@ -123,6 +128,22 @@ theorem IsOpen.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn {ι 
   refine ⟨fun h ↦ hfx.congr_uniformity h, fun h ↦ ?_⟩
   exact (hfx.prodMk_nhds h).mono_right (nhds_le_uniformity (f x))
 
+/-- **Locally uniform convergence along converging reparametrizations.** If `Fᵢ → f` locally
+uniformly on an open set `s`, with `f` continuous on `s`, and maps `gᵢ` converge to `g` jointly in
+the index and the point at every point of an open set `t`, with `g` continuous on `t` and mapping
+`t` into `s`, then `Fᵢ ∘ gᵢ → f ∘ g` locally uniformly on `t`. -/
+theorem TendstoLocallyUniformlyOn.comp_of_tendsto {ι α γ β : Type*} [TopologicalSpace α]
+    [TopologicalSpace γ] [UniformSpace β] {F : ι → α → β} {f : α → β} {l : Filter ι}
+    {s : Set α} (hs : IsOpen s) (hf : ContinuousOn f s) (h : TendstoLocallyUniformlyOn F f l s)
+    {t : Set γ} (ht : IsOpen t) {g : ι → γ → α} {g₀ : γ → α} (hg₀ : ContinuousOn g₀ t)
+    (hgt : MapsTo g₀ t s)
+    (hg : ∀ x ∈ t, Tendsto (fun p : ι × γ ↦ g p.1 p.2) (l ×ˢ 𝓝 x) (𝓝 (g₀ x))) :
+    TendstoLocallyUniformlyOn (fun i y ↦ F i (g i y)) (f ∘ g₀) l t := by
+  rw [ht.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn (hf.comp hg₀ hgt)]
+  rw [hs.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn hf] at h
+  intro x hx
+  exact (h _ (hgt hx)).comp (tendsto_fst.prodMk (hg x hx))
+
 /-- **Locally uniform convergence along converging translations.** If `Fᵢ → f` locally uniformly
 on an open set `s` of a topological additive group, with `f` continuous on `s`, and the
 translations `oᵢ` tend to `o`, then `y ↦ Fᵢ (y - oᵢ)` converges to `y ↦ f (y - o)` locally
@@ -132,18 +153,11 @@ theorem TendstoLocallyUniformlyOn.comp_sub_of_tendsto {ι α β : Type*} [AddGro
     {l : Filter ι} {s : Set α} (hs : IsOpen s) (hf : ContinuousOn f s)
     (h : TendstoLocallyUniformlyOn F f l s) {o : ι → α} {o₀ : α} (ho : Tendsto o l (𝓝 o₀)) :
     TendstoLocallyUniformlyOn (fun i y ↦ F i (y - o i)) (fun y ↦ f (y - o₀)) l
-      ((· + o₀) '' s) := by
-  have hs' : IsOpen ((· + o₀) '' s) := (Homeomorph.addRight o₀).isOpenMap _ hs
-  have hf' : ContinuousOn (fun y ↦ f (y - o₀)) ((· + o₀) '' s) :=
-    hf.comp (continuous_sub_right o₀).continuousOn (by rintro _ ⟨y, hy, rfl⟩; simpa using hy)
-  rw [hs'.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn hf']
-  rw [hs.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn hf] at h
-  rintro _ ⟨x, hx, rfl⟩
-  simp only [add_sub_cancel_right]
-  -- The map `(i, y) ↦ (i, y - oᵢ)` sends `l ×ˢ 𝓝 (x + o)` to `l ×ˢ 𝓝 x`.
-  have hsub : Tendsto (fun p : ι × α ↦ p.2 - o p.1) (l ×ˢ 𝓝 (x + o₀)) (𝓝 x) := by
-    simpa using (tendsto_snd (f := l) (g := 𝓝 (x + o₀))).sub (ho.comp tendsto_fst)
-  exact (h x hx).comp (tendsto_fst.prodMk hsub)
+      ((· + o₀) '' s) :=
+  h.comp_of_tendsto hs hf ((Homeomorph.addRight o₀).isOpenMap _ hs)
+    (continuous_sub_right o₀).continuousOn (by rintro _ ⟨y, hy, rfl⟩; simpa using hy)
+    (g := fun i y ↦ y - o i) (g₀ := fun y ↦ y - o₀) fun _ _ ↦
+      tendsto_snd.sub (ho.comp tendsto_fst)
 
 /-- A locally uniform limit `w` of maps `e ∘ uᵢ`, where the `uᵢ` take values in a set
 `K ⊆ e.source` and `w` takes values in `e '' K`, is read back through the inverse of `e`:
@@ -206,6 +220,24 @@ theorem TendstoLocallyUniformlyOn.eventually_forall_dist_lt
     with k hk x hx
   rw [dist_comm]
   exact hk x hx
+
+/-- If two families `F k` and `G k` converge locally uniformly to `f` and `g`, with values in
+seminormed groups, then for every compact `K` and every `ε > 0`, eventually
+`‖F k x - f x‖ + ‖G k x - g x‖ ≤ ε` for all `x ∈ K`; for instance, with `G k` the derivatives of
+`F k`, this is `C¹` convergence on `K`. -/
+theorem TendstoLocallyUniformly.eventually_forall_norm_sub_add_norm_sub_le {E E' : Type*}
+    [SeminormedAddCommGroup E] [SeminormedAddCommGroup E'] {F : ι → α → E} {f : α → E}
+    {G : ι → α → E'} {g : α → E'} (hF : TendstoLocallyUniformly F f l)
+    (hG : TendstoLocallyUniformly G g l) {K : Set α} (hK : IsCompact K) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ k in l, ∀ x ∈ K, ‖F k x - f x‖ + ‖G k x - g x‖ ≤ ε := by
+  filter_upwards [(tendstoLocallyUniformlyOn_univ.2 hF).eventually_forall_dist_lt hK
+      (subset_univ K) (half_pos hε),
+    (tendstoLocallyUniformlyOn_univ.2 hG).eventually_forall_dist_lt hK (subset_univ K)
+      (half_pos hε)] with k hkF hkG x hx
+  have e₁ := hkF x hx
+  have e₂ := hkG x hx
+  rw [dist_eq_norm] at e₁ e₂
+  linarith
 
 /-- If functions `F k` on a product converge to `u` locally uniformly on `U`, then their slices
 `t ↦ F k (a, t)` converge uniformly on every compact set `K` with `{a} × K ⊆ U`. -/
