@@ -805,6 +805,16 @@ theorem coe_funSMulₗ {k : ℕ} (g : C^∞⟮I, M; ℝ⟯) (φ : SmoothForm I M
     (funSMulₗ g φ : RoughForm I M F k) = fun x ↦ g x • φ.val x :=
   (rfl)
 
+/-- Multiplying twice by the members of a partition by squares, `∑ₐ Jₐ² = 1`, and summing gives
+back the form: `∑ₐ Jₐ (Jₐ φ) = φ`. -/
+theorem sum_funSMulₗ_funSMulₗ {ι : Type*} [Fintype ι] {J : ι → C^∞⟮I, M; ℝ⟯}
+    (hJ : ∀ x, ∑ a, J a x ^ 2 = 1) {k : ℕ} (φ : SmoothForm I M F k) :
+    ∑ a, funSMulₗ (J a) (funSMulₗ (J a) φ) = φ := by
+  apply Subtype.ext
+  funext x
+  simp only [Submodule.coe_sum, Finset.sum_apply, coe_funSMulₗ, smul_smul, ← Finset.sum_smul,
+    ← sq, hJ, one_smul]
+
 /-- Multiplying a smooth section of the bundle of `F`-valued `k`-forms by a smooth function
 multiplies the corresponding smooth form by it. -/
 @[simp]

@@ -32,7 +32,9 @@ that it can be read chart by chart on manifolds.
   function, it can be tested with a single cutoff not vanishing at `x`
   (`Distribution.isLocallyMemLittleBesovAt_iff_exists_ne_zero_memLittleBesov_cutoffTempered`), and
   regularity near every point of the support of `χ` gives `χ T ∈ b^s_{p,∞}`
-  (`Distribution.memLittleBesov_cutoffTempered_of_forall_isLocallyMemLittleBesovAt`).
+  (`Distribution.memLittleBesov_cutoffTempered_of_forall_isLocallyMemLittleBesovAt`). For
+  `1 < p ≤ ∞` every cut-off distribution `χ T` lies in some `b^s_{p,∞}`
+  (`Distribution.exists_memLittleBesov_cutoffTempered`).
 * **Invariance.** Being `b^s_{p,∞}` near a point is an invariant notion of local regularity
   (`Distribution.isInvariantLocalRegularity_isLocallyMemLittleBesovAt`): it is preserved by smooth
   multiples, restriction and pullback along smooth changes of variables
@@ -104,7 +106,7 @@ theorem MemLittleBesov.smulLeftCLM_testFunction {Ω : Opens E} {u : 𝓢'(E, F)}
     (hu : u.MemLittleBesov φ s p) (ψ : 𝓓(Ω, ℂ)) :
     (TemperedDistribution.smulLeftCLM F (ψ : E → ℂ) u).MemLittleBesov φ s p := by
   simpa [TestFunction.coe_toSchwartzMapCLM] using
-    hu.smulLeftCLM (g := TestFunction.toSchwartzMapCLM ℂ ψ) (SchwartzMap.hasTemperateGrowth _)
+    hu.smulLeftCLM (g := TestFunction.toSchwartzMapCLM ℂ ψ)
       fun k _ ↦ ⟨_, SchwartzMap.norm_iteratedFDeriv_le_seminorm ℝ _ k⟩
 
 end TemperedDistribution
@@ -242,6 +244,17 @@ theorem memLittleBesov_cutoffTempered_of_forall_isLocallyMemLittleBesovAt {χ : 
     (T.cutoffTempered χ).MemLittleBesov φ s p :=
   cutoffTempered_induction (fun u : 𝓢'(E, ℂ) ↦ u.MemLittleBesov φ s p) MemLittleBesov.zero
     (fun _ _ ↦ MemLittleBesov.add) fun x hx ↦ (h x hx).imp fun _ hU ↦ ⟨hU.1, hU.2.2⟩
+
+variable (φ) in
+/-- **Finite order on the little Besov scale.** Let `1 < p ≤ ∞`. Every cut-off distribution `χ T`
+lies in the little Besov space `b^s_{p,∞}` for some real order `s`. -/
+theorem exists_memLittleBesov_cutoffTempered (hp : 1 < p) (T : 𝓓'(Ω, ℂ)) (χ : 𝓓(Ω, ℂ)) :
+    ∃ s : ℝ, (T.cutoffTempered χ).MemLittleBesov φ s p := by
+  rcases eq_or_ne p ∞ with rfl | hp_top
+  · obtain ⟨s, hs⟩ := exists_memBesov_cutoffTempered φ (q := 1) ENNReal.one_lt_two one_ne_zero T χ
+    exact ⟨_, hs.memLittleBesov_top ENNReal.ofNat_ne_top ENNReal.one_ne_top⟩
+  · obtain ⟨s, hs⟩ := exists_memBesov_cutoffTempered φ (q := 1) hp one_ne_zero T χ
+    exact ⟨s, hs.memLittleBesov_of_ne_top hp_top ENNReal.one_ne_top⟩
 
 /-! ### Changes of variables -/
 

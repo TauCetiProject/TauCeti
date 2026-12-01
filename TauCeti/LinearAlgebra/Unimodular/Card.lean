@@ -15,14 +15,16 @@ public import TauCeti.LinearAlgebra.Unimodular
 The number of unimodular coordinate vectors `v : ι → R` is invariant under ring isomorphisms, and
 over a product `R × S` it is the product of the numbers over `R` and over `S`, because a vector
 over `R × S` is unimodular exactly when both of its components are
-(`TauCeti.Module.isUnimodular_pi_prod_iff`). Through the Chinese remainder theorem this makes the
-number of unimodular vectors modulo `Q` multiplicative in coprime moduli. Modulo a prime power the
-count is the local-ring count `TauCeti.IsLocalRing.card_isUnimodular`.
+(`TauCeti.Module.isUnimodular_pi_prod_iff`); the same holds over the product of a finite family
+of rings (`TauCeti.Module.isUnimodular_pi_pi_iff`). Through the Chinese remainder theorem this
+makes the number of unimodular vectors modulo `Q` multiplicative in coprime moduli. Modulo a
+prime power the count is the local-ring count `TauCeti.IsLocalRing.card_isUnimodular`.
 
 ## Main results
 
 * `TauCeti.Module.card_isUnimodular_congr`: ring isomorphisms preserve the count.
-* `TauCeti.Module.card_isUnimodular_prod`: the count over `R × S` is the product of the counts.
+* `TauCeti.Module.card_isUnimodular_prod`, `TauCeti.Module.card_isUnimodular_pi`: the count over
+  `R × S`, or over the product of a finite family, is the product of the counts.
 * `TauCeti.Module.card_isUnimodular_zmod_mul`: for coprime `Q₁` and `Q₂`, the count modulo
   `Q₁ Q₂` is the product of the counts modulo `Q₁` and modulo `Q₂`.
 -/
@@ -51,6 +53,16 @@ theorem card_isUnimodular_prod :
   rw [← Nat.card_prod]
   exact Nat.card_congr (((Equiv.arrowProdEquivProdArrow ι (fun _ ↦ R) (fun _ ↦ S)).subtypeEquiv
     fun _ ↦ isUnimodular_pi_prod_iff).trans (Equiv.subtypeProdEquivProd))
+
+variable (ι) in
+/-- The number of unimodular coordinate vectors over the product of a finite family of semirings
+is the product of the numbers over the factors. -/
+theorem card_isUnimodular_pi {J : Type*} [Fintype J] (T : J → Type*) [∀ j, Semiring (T j)] :
+    Nat.card {v : ι → ∀ j, T j // Module.IsUnimodular (∀ j, T j) v} =
+      ∏ j, Nat.card {v : ι → T j // Module.IsUnimodular (T j) v} := by
+  rw [← Nat.card_pi]
+  exact Nat.card_congr (((Equiv.piComm fun (_ : ι) j ↦ T j).subtypeEquiv
+    fun _ ↦ isUnimodular_pi_pi_iff).trans (Equiv.subtypePiEquivPi))
 
 variable (ι) in
 /-- **Chinese remainder theorem for unimodular vectors.** For coprime moduli, the number of

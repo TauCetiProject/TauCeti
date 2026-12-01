@@ -47,8 +47,13 @@ atom while vanishing on every singleton.
 * `MeasureTheory.Measure.nullSingletonClass_map_of_injective` — an injective measurable map
   into a space whose singletons are measurable preserves the property that singletons have
   measure zero;
+* `MeasureTheory.Measure.noAtoms_map_of_comap_eq` — a map along which the σ-algebra of the
+  target pulls back to the whole σ-algebra of the source sends a measure without atoms to a
+  measure without atoms;
 * `MeasureTheory.Measure.IsAtom.measure_ne_top` — an atom on which the measure is σ-finite has
   finite mass;
+* `MeasureTheory.Measure.isAtom_restrict_iff_of_subset`,
+  `MeasureTheory.Measure.IsAtom.inter_of_restrict` — atoms of a restricted measure;
 * `MeasureTheory.Measure.IsAtom.exists_measure_sdiff_singleton_eq_zero_of_measure_ne_top`,
   `MeasureTheory.Measure.IsAtom.exists_measure_sdiff_singleton_eq_zero` — a finite-mass atom, in
   particular an atom on which the measure is σ-finite, of a measure on a countably separated
@@ -166,6 +171,24 @@ theorem _root_.MeasureTheory.Measure.nullSingletonClass_map_of_injective
     exact hInj (ha.trans hb.symm)
   exact hsub.measure_zero μ
 
+/-- A map `f` along which the σ-algebra of the target pulls back to the whole σ-algebra of the
+source sends a measure without atoms to a measure without atoms. An atom `s` of the image would
+pull back to an atom `f ⁻¹' s` of `μ`: each measurable subset of `f ⁻¹' s` is a preimage `f ⁻¹' B`,
+hence the preimage of the measurable subset `B ∩ s` of `s`. -/
+theorem _root_.MeasureTheory.Measure.noAtoms_map_of_comap_eq
+    {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
+    {μ : Measure α} [NoAtoms μ] {f : α → β} (hf : mβ.comap f = mα) :
+    NoAtoms (Measure.map f μ) := by
+  have hfm : Measurable f := Measurable.of_comap_le hf.le
+  refine ⟨fun s hs => NoAtoms.not_isAtom (μ := μ) (f ⁻¹' s)
+    ⟨hfm hs.measurableSet, ?_, fun t hts ht => ?_⟩⟩
+  · rw [← Measure.map_apply hfm hs.measurableSet]
+    exact hs.pos
+  obtain ⟨B, hB, rfl⟩ := MeasurableSpace.measurableSet_comap.mp (hf.symm ▸ ht)
+  rw [← Set.inter_eq_left.mpr hts, ← Set.preimage_inter,
+    ← Measure.map_apply hfm (hB.inter hs.measurableSet), ← Measure.map_apply hfm hs.measurableSet]
+  exact hs.measure_eq_zero_or_eq' _ inter_subset_right (hB.inter hs.measurableSet)
+
 end MeasureTheory
 
 end TauCeti
@@ -184,6 +207,34 @@ theorem IsAtom.measure_ne_top {s : Set X} [SigmaFinite (μ.restrict s)] (hs : μ
     exists_subset_measure_lt_top (μ := μ.restrict s) hsm (by rwa [restrict_apply_self])
   rw [restrict_apply ht, inter_eq_left.2 hts] at ht₀ htop
   exact (hs t hts ht).resolve_left ht₀.ne' ▸ htop.ne
+
+/-- A set contained in `t` is an atom of the restriction `μ.restrict t` exactly when it is an atom
+of `μ`. -/
+theorem isAtom_restrict_iff_of_subset {s t : Set X} (hst : s ⊆ t) :
+    (μ.restrict t).IsAtom s ↔ μ.IsAtom s := by
+  simp only [isAtom_iff]
+  refine and_congr_right fun _ ↦ ?_
+  rw [restrict_eq_self μ hst]
+  refine and_congr_right fun _ ↦ forall₂_congr fun u hus ↦ imp_congr_right fun _ ↦ ?_
+  rw [restrict_eq_self μ (hus.trans hst)]
+
+/-- A measurable subset of positive mass of an atom is an atom. -/
+theorem IsAtom.of_subset {s t : Set X} (hs : μ.IsAtom s) (hts : t ⊆ s) (ht : MeasurableSet t)
+    (ht₀ : μ t ≠ 0) : μ.IsAtom t := by
+  have hμ : μ t = μ s := (hs.measure_eq_zero_or_eq' t hts ht).resolve_left ht₀
+  refine ⟨ht, hμ ▸ hs.pos, fun u hut hu ↦ ?_⟩
+  rw [hμ]
+  exact hs.measure_eq_zero_or_eq' u (hut.trans hts) hu
+
+/-- If `s` is an atom of the restriction of `μ` to a measurable set `t`, then `s ∩ t` is an atom
+of `μ`. -/
+theorem IsAtom.inter_of_restrict {s t : Set X} (hs : (μ.restrict t).IsAtom s)
+    (ht : MeasurableSet t) : μ.IsAtom (s ∩ t) := by
+  refine (isAtom_restrict_iff_of_subset inter_subset_right).1
+    (hs.of_subset inter_subset_left (hs.measurableSet.inter ht) ?_)
+  rw [restrict_apply (hs.measurableSet.inter ht), inter_assoc, inter_self,
+    ← restrict_apply hs.measurableSet]
+  exact hs.measure_ne_zero
 
 /-- **A finite-mass atom does not split a set.** Almost every point of a finite-mass atom `s` lies
 in a given null-measurable set `U`, or almost every point of `s` lies outside `U`. -/
