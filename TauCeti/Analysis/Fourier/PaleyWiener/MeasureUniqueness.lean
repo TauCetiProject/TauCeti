@@ -93,8 +93,7 @@ private theorem memLp_spectralModulation {μ : Measure ℝ} (hμ : IsPoissonFini
 
 private theorem spectralTestKernel_mem :
     spectralTestKernel ∈ paleyWienerSpace 1 zero_le_one :=
-  (mem_paleyWienerSpace_iff zero_le_one).2
-    ⟨_, memLp_paleyWienerKernel_density 1 I, (funext (paleyWienerKernel_def 1 I)).symm⟩
+  paleyWienerKernel_mem_paleyWienerSpace zero_le_one I
 
 private theorem spectralModulation_mem (a : ℝ) (t : ℝ) (ht : 1 + |a| ≤ t) :
     spectralModulation a ∈ paleyWienerSpace t (by linarith [abs_nonneg a]) := by
@@ -144,10 +143,8 @@ private theorem measurable_spectralKernelWeight : Measurable spectralKernelWeigh
   exact (hc.norm.pow 2).measurable.ennreal_ofReal
 
 private theorem finite_weighted_spectral {μ : Measure ℝ} (hμ : IsPoissonFinite μ) :
-    IsFiniteMeasure (μ.withDensity spectralKernelWeight) := by
-  apply isFiniteMeasure_withDensity
-  exact ((hasFiniteIntegral_iff_ofReal (.of_forall fun _ ↦ sq_nonneg _)).mp
-    (sq_norm_kernel_integrable hμ).hasFiniteIntegral).ne
+    IsFiniteMeasure (μ.withDensity spectralKernelWeight) :=
+  isFiniteMeasure_withDensity_ofReal (sq_norm_kernel_integrable hμ).hasFiniteIntegral
 
 private theorem charFun_weighted_spectral {μ : Measure ℝ} (hμ : IsPoissonFinite μ) (a : ℝ) :
     charFun (μ.withDensity spectralKernelWeight) a =
