@@ -64,7 +64,7 @@ full `|du|²`, so `½ |du|²` is half of it. On `ℂ` the energy density is `|�
 
 public section
 
-namespace TauCeti
+namespace TauCeti.Examples.Wirtinger
 
 open Complex MeasureTheory SymplecticForm
 open scoped ComplexConjugate
@@ -289,8 +289,8 @@ theorem stdComplexLineArea_fderiv_conj {X : Type*} [MeasurableSpace X] (μ : Mea
   simp
 
 /-- The positive part of the symplectic area density `u^*ω` of `z ↦ conj z` integrates to zero
-over every measure. Compare `TauCeti.stdComplexLineEnergy_fderiv_conj` and
-`TauCeti.stdComplexLineArea_fderiv_conj`, by which its energy and metric area are the mass of the
+over every measure. Compare `stdComplexLineEnergy_fderiv_conj` and
+`stdComplexLineArea_fderiv_conj`, by which its energy and metric area are the mass of the
 measure. -/
 theorem lintegral_symplecticForm_fderiv_conj {X : Type*} [MeasurableSpace X] (μ : Measure X)
     (x : X → ℝ × ℝ) :
@@ -360,4 +360,4 @@ theorem not_isComplexLinearMap_fderiv_stretch (p : ℝ × ℝ) :
   have := congrArg Complex.im h
   norm_num at this
 
-end TauCeti
+end TauCeti.Examples.Wirtinger
