@@ -76,8 +76,7 @@ theorem four_pow_le_two_mul_sqrt_mul_centralBinom {n : ℕ} (hn : n ≠ 0) :
   have h : ((4 : ℝ) ^ n) ^ 2 ≤ 4 * n * n.centralBinom ^ 2 := by
     exact_mod_cast four_pow_sq_le_four_mul_self_mul_centralBinom_sq hn
   rw [← sq_le_sq₀ (by positivity) (by positivity), mul_pow, mul_pow, Real.sq_sqrt (by positivity)]
-  norm_num
-  linarith
+  exact h.trans_eq (by norm_num)
 
 /-- The largest binomial coefficient in row `k`, times `√(k+1)`, is at most `2^k`. -/
 theorem choose_middle_mul_sqrt_le_two_pow (k : ℕ) :

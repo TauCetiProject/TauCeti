@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Signs
 import Mathlib.Data.Fin.Tuple.Basic
 import TauCeti.Algebra.BigOperators.Ring.Int
-import TauCeti.Algebra.Order.Ring.Int
+import TauCeti.Algebra.Order.Ring.Int.Basic
 import TauCeti.Data.Nat.Choose.Central
 
 /-!
@@ -189,23 +189,21 @@ for `n = 2`. -/
 theorem sqrt_card_div_two_le_expect_abs_sum_units :
     √(Fintype.card ι / 2 : ℝ) ≤ 𝔼 ε : ι → ℤˣ, |∑ i, ((ε i : ℤ) : ℝ)| := by
   refine Real.sqrt_le_iff.2 ⟨expect_nonneg fun _ _ ↦ abs_nonneg _, ?_⟩
+  have key (m : ℕ) (hm : m ≠ 0) : ((4 : ℝ) ^ m) ^ 2 ≤ 4 * m * (m.centralBinom : ℝ) ^ 2 := by
+    exact_mod_cast Nat.four_pow_sq_le_four_mul_self_mul_centralBinom_sq hm
   obtain ⟨m, hm | hm⟩ := (Fintype.card ι).even_or_odd'
   · rw [expect_abs_sum_units_of_card_eq_two_mul hm, hm]
     rcases eq_or_ne m 0 with rfl | hm0
     · simp
-    have h : ((4 : ℝ) ^ m) ^ 2 ≤ 4 * m * (m.centralBinom : ℝ) ^ 2 := by
-      exact_mod_cast Nat.four_pow_sq_le_four_mul_self_mul_centralBinom_sq hm0
     rw [div_pow, le_div_iff₀ (by positivity)]
     push_cast
-    nlinarith [mul_le_mul_of_nonneg_left h (Nat.cast_nonneg (α := ℝ) m)]
+    nlinarith [mul_le_mul_of_nonneg_left (key m hm0) (Nat.cast_nonneg (α := ℝ) m)]
   · rw [expect_abs_sum_units_of_card_eq_two_mul_add_one hm, hm]
     rcases eq_or_ne m 0 with rfl | hm0
     · norm_num
-    have h : ((4 : ℝ) ^ m) ^ 2 ≤ 4 * m * (m.centralBinom : ℝ) ^ 2 := by
-      exact_mod_cast Nat.four_pow_sq_le_four_mul_self_mul_centralBinom_sq hm0
     rw [div_pow, le_div_iff₀ (by positivity)]
     push_cast
-    nlinarith [mul_le_mul_of_nonneg_left h (by positivity : (0 : ℝ) ≤ 2 * m + 1),
+    nlinarith [mul_le_mul_of_nonneg_left (key m hm0) (by positivity : (0 : ℝ) ≤ 2 * m + 1),
       mul_nonneg (Nat.cast_nonneg (α := ℝ) m) (sq_nonneg (m.centralBinom : ℝ))]
 
 end Expect
