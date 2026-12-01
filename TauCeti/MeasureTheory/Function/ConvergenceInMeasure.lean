@@ -869,26 +869,19 @@ theorem tendsto_measure_lintegral_enorm_add_sq {α β ι E : Type*}
     (he₂ : ∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun i ↦ ν {y | ε ≤ ∫⁻ x, ‖g i x y‖ₑ ^ 2 ∂μ}) l (𝓝 0))
     {ε : ℝ≥0∞} (hε : 0 < ε) :
     Tendsto (fun i ↦ ν {y | ε ≤ ∫⁻ x, ‖f i x y + g i x y‖ₑ ^ 2 ∂μ}) l (𝓝 0) := by
-  have hδ : 0 < ε / 4 := ENNReal.div_pos hε.ne' (by norm_num)
-  have hsum : Tendsto (fun i ↦ ν {y | ε / 4 ≤ ∫⁻ x, ‖f i x y‖ₑ ^ 2 ∂μ} +
-      ν {y | ε / 4 ≤ ∫⁻ x, ‖g i x y‖ₑ ^ 2 ∂μ}) l (𝓝 0) := by
-    simpa using (he₁ _ hδ).add (he₂ _ hδ)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum
-    (.of_forall fun _ ↦ zero_le) (hf.mono fun i hi ↦ (measure_mono fun y hy ↦ ?_).trans
-      (measure_union_le _ _))
-  have hbd : (∫⁻ x, ‖f i x y + g i x y‖ₑ ^ 2 ∂μ) ≤
-      2 * ((∫⁻ x, ‖f i x y‖ₑ ^ 2 ∂μ) + ∫⁻ x, ‖g i x y‖ₑ ^ 2 ∂μ) := by
-    simpa only [Pi.zero_apply, sub_zero, sub_neg_eq_add, eNorm_neg] using
-      TauCeti.lintegral_enorm_sub_sq_le_two_mul (f := (f i · y)) (g := fun x ↦ -g i x y)
-        (h := 0) (by simpa only [Pi.zero_apply, sub_zero] using hi y)
-  by_contra hnot
-  simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_le] at hnot
-  have h4 : (2 : ℝ≥0∞) * (ε / 4 + ε / 4) ≤ ε := by
-    calc (2 : ℝ≥0∞) * (ε / 4 + ε / 4) = 4 * (ε / 4) := by ring
-      _ ≤ ε := ENNReal.mul_div_le
-  exact (hy.trans hbd).not_gt <|
-    (ENNReal.mul_lt_mul_right (by norm_num) (by norm_num)
-      (ENNReal.add_lt_add hnot.1 hnot.2)).trans_le h4
+  refine TauCeti.tendsto_measure_le_of_ae_le_add
+    (E₁ := fun i y ↦ 2 * ∫⁻ x, ‖f i x y‖ₑ ^ 2 ∂μ)
+    (E₂ := fun i y ↦ 2 * ∫⁻ x, ‖g i x y‖ₑ ^ 2 ∂μ)
+    (fun _ hδ ↦ TauCeti.tendsto_measure_le_const_mul (by norm_num) he₁ hδ)
+    (fun _ hδ ↦ TauCeti.tendsto_measure_le_const_mul (by norm_num) he₂ hδ)
+    (hf.mono fun i hi ↦ .of_forall fun y ↦ ?_) hε
+  calc
+    ∫⁻ x, ‖f i x y + g i x y‖ₑ ^ 2 ∂μ
+        ≤ 2 * ((∫⁻ x, ‖f i x y‖ₑ ^ 2 ∂μ) + ∫⁻ x, ‖g i x y‖ₑ ^ 2 ∂μ) := by
+      simpa only [Pi.zero_apply, sub_zero, sub_neg_eq_add, eNorm_neg] using
+        TauCeti.lintegral_enorm_sub_sq_le_two_mul (f := (f i · y)) (g := fun x ↦ -g i x y)
+          (h := 0) (by simpa only [Pi.zero_apply, sub_zero] using hi y)
+    _ = 2 * (∫⁻ x, ‖f i x y‖ₑ ^ 2 ∂μ) + 2 * ∫⁻ x, ‖g i x y‖ₑ ^ 2 ∂μ := mul_add _ _ _
 
 /-- **A finite union bound along a filter.** If each of finitely many events `A j i` has measure
 tending to zero along `l` and `B i` is eventually covered by them, then `P i (B i)` tends to zero.

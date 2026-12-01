@@ -35,8 +35,8 @@ and Brownian path regularity and usual conditions on the filtration are not need
 
 Under an almost sure path-continuity hypothesis on `W`,
 `TauCeti.Probability.IsFilteredPreBrownianReal.exists_martingale_simpleGains_eq_on_Iic` shows that
-clipped square-integrable heights realize the gains of any left-measurable simple holding in
-`L²((timeMeasure T).prod P)` on `[0, T]` as an almost surely continuous martingale.
+the gains of any left-measurable simple holding in `L²((timeMeasure T).prod P)` agree on `[0, T]`
+with an almost surely continuous martingale.
 
 ## References
 
@@ -181,8 +181,7 @@ theorem lintegral_enorm_sq_simpleGains (hW : IsFilteredPreBrownianReal ℱ W P)
   simp only [Function.uncurry_def]
 
 /-- The gains of a left-measurable simple holding in `L²((timeMeasure T).prod P)` agree on
-`[0, T]` with an almost surely continuous martingale, realized as the gains of a clipped holding
-whose heights are all square integrable. -/
+`[0, T]` with an almost surely continuous martingale. -/
 theorem exists_martingale_simpleGains_eq_on_Iic
     (hW : IsFilteredPreBrownianReal ℱ W P) (hWc : ∀ᵐ ω ∂P, Continuous fun t ↦ W t ω)
     {T : ℝ≥0} (hτ : MonotoneOn τ (Set.Iic n))

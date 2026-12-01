@@ -148,18 +148,8 @@ theorem IsItoIntegral.tendstoInMeasure_simpleGains (hW : IsFilteredPreBrownianRe
   have henergy : ∀ δ : ℝ≥0∞, 0 < δ → Tendsto (fun p : ι × ℕ ↦ P {ω | δ ≤
       ∫⁻ s, ‖Finance.simpleHolding (ρ p) (N p) (c p) s ω‖ₑ ^ 2 ∂timeMeasure t}) lp (𝓝 0) := by
     simp_rw [hhold]
-    exact fun _ hδ ↦ by
-      simpa only [sub_add_sub_cancel] using
-        MeasureTheory.tendsto_measure_lintegral_enorm_add_sq (l := lp)
-          (f := fun p s ω ↦ Finance.simpleHolding (τ p.1) (n p.1) (a p.1) s ω - H s ω)
-          (g := fun p s ω ↦ H s ω - Finance.simpleHolding (τ₂ p.2) (n₂ p.2) (a₂ p.2) s ω)
-          (.of_forall fun p ω ↦
-            (Finance.isStronglyPredictable_simpleHolding (ha p.1)).aemeasurable_enorm_sub_pow
-              hI.isStronglyPredictable ω 2)
-          (fun _ hε ↦ (hE _ hε).comp tendsto_fst)
-          (fun _ hε ↦ by
-            simpa only [eNorm_sub_rev (H _ _), Function.comp_def] using (hE₂ _ hε).comp tendsto_snd)
-          hδ
+    exact fun _ hδ ↦ tendsto_measure_lintegral_simpleHolding_sub_prod
+      hI.isStronglyPredictable ha hE hE₂ hδ
   have htot : TendstoInMeasure P
       (fun p : ι × ℕ ↦ Finance.simpleGains (τ p.1) (n p.1) (a p.1) W t) lp (I t) := by
     simpa only [sub_add_cancel, zero_add] using

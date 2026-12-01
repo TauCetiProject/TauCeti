@@ -234,7 +234,7 @@ theorem stoppedProcess_bot {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
 
 /-- Stopping a process frozen at a fixed date `s` equals evaluating the stopped process at
 `min s t`. -/
-theorem stoppedProcess_const_min {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
+theorem stoppedProcess_comp_min_left {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι]
     (u : ι → Ω → E) (τ : Ω → WithTop ι) (s : ι) :
     stoppedProcess (fun r ↦ u (min s r)) τ = fun t ↦ stoppedProcess u τ (min s t) := by
   have h : (fun r ↦ u (min s r)) = stoppedProcess u (fun _ ↦ (s : WithTop ι)) := by

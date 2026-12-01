@@ -276,7 +276,7 @@ theorem ite_Ioc_mul (hW : IsFilteredPreBrownianReal ℱ W P)
         MeasureTheory.stoppedProcess I τ (min s t) ω)) := by
   convert (hI.ite_lt_mul hW s hξ).stoppedProcess hW hτ using 1
   · ext t ω; split_ifs <;> simp_all
-  · ext t ω; rw [← congr_fun₂ (MeasureTheory.stoppedProcess_const_min I τ s) t ω]
+  · ext t ω; rw [← congr_fun₂ (MeasureTheory.stoppedProcess_comp_min_left I τ s) t ω]
     simp only [MeasureTheory.stoppedProcess]
 
 /-- **Local congruence of Itô integrals.** Against a filtered pre-Brownian motion and at a stopping
