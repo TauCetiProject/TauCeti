@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.Geometry.Toric.Delzant.Free
 public import TauCeti.Geometry.Toric.Delzant.Labeled
 
-import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.Algebra.AddCircle
 import TauCeti.LinearAlgebra.LinearIndependent.Basic
 
@@ -270,7 +269,8 @@ private theorem natCard_ker_facetTorusHom_nsmul_inf_pi_of_span_eq_top (hi : Func
       Nat.card (N ⧸ Submodule.span ℤ ((fun j ↦ m j • u j) '' s)) := by
   rw [natCard_ker_facetTorusHom_nsmul_inf_pi_eq_relIndex hi hm hs, facetSaturation_eq_top hspan,
     AddSubgroup.relIndex_top_right]
-  exact Submodule.cardQuot_apply _
+  -- `N ⧸ p` for a submodule `p` is by definition the quotient group `N ⧸ p.toAddSubgroup`.
+  rfl
 
 /-- **Isotropy over a simple vertex.** Let `x` be a point of the level of the labelled normals
 `m j • u j`, with moment value over `y`, and suppose that the images of the normals of the facets
@@ -370,7 +370,7 @@ theorem natCard_ker_facetTorusHom_nsmul_inf_stabilizer (hi : IsIntegralLattice i
       Nat.card (N ⧸ labeledActiveLattice i u c m y) := by
   have := hi.finiteDimensional
   exact natCard_ker_facetTorusHom_nsmul_inf_stabilizer_of_span_eq_top hi.injective hm hy
-    (hΔ.linearIndepOn_real_activeSet hi hyv)
+    (hΔ.linearIndepOn_real_activeSet hi hyv.1)
     (mem_extremePoints_facetPolyhedron_iff_span_eq_top.1 hyv).2
 
 /-- **Finite isotropy.** For a rational simple polytope in an integral lattice with positive
@@ -401,7 +401,7 @@ theorem finite_ker_facetTorusHom_nsmul_inf_stabilizer (hi : IsIntegralLattice i)
     have := hΔ.finite_quotient_labeledActiveLattice hi hv fun j _ ↦ hm j
     refine Nat.finite_of_card_ne_zero ?_
     rw [natCard_ker_facetTorusHom_nsmul_inf_pi_of_span_eq_top hi.injective hm
-      (hΔ.linearIndepOn_real_activeSet hi hv)
+      (hΔ.linearIndepOn_real_activeSet hi hv.1)
       (mem_extremePoints_facetPolyhedron_iff_span_eq_top.1 hv).2, ← labeledActiveLattice_def]
     exact Nat.card_pos.ne'
   exact Finite.of_injective _ (AddSubgroup.inclusion_injective hle)
