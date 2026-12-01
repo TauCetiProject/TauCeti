@@ -245,6 +245,12 @@ theorem contactPairing_eq_zero_iff {v : V} :
     a.contactPairing B f v = 0 ↔ (∀ u, B (f u) v = 0) ∧ a v = 0 := by
   simp [Prod.ext_iff, LinearMap.ext_iff]
 
+/-- For an alternating form `B`, a vector `v` with contact pairing zero is also `B`-orthogonal to
+the image of `f` on the left. -/
+theorem apply_eq_zero_of_contactPairing_eq_zero (hB : B.IsAlt) {v : V}
+    (hv : a.contactPairing B f v = 0) (u : U) : B v (f u) = 0 := by
+  rw [← hB.neg_eq, (contactPairing_eq_zero_iff.1 hv).1 u, neg_zero]
+
 /-- The contact pairing of an isotropic map vanishes on its image. -/
 theorem IsIsotropic.contactPairing_apply (hf : a.IsIsotropic B f) (u : U) :
     a.contactPairing B f (f u) = 0 :=
@@ -259,7 +265,7 @@ theorem IsLegendrian.ker_contactPairing (hB : B.IsAlt) (h : a.IsContact B)
   refine le_antisymm (fun v hv ↦ ?_)
     (LinearMap.range_le_ker_iff.2 (LinearMap.ext hf.contactPairing_apply))
   obtain ⟨hvB, hva⟩ := contactPairing_eq_zero_iff.1 (LinearMap.mem_ker.1 hv)
-  have hvB' (u : U) : B v (f u) = 0 := by rw [← hB.neg_eq, hvB, neg_zero]
+  have hvB' := apply_eq_zero_of_contactPairing_eq_zero hB (LinearMap.mem_ker.1 hv)
   set W := LinearMap.range f ⊔ Submodule.span K {v}
   have hWa : W ≤ LinearMap.ker a :=
     sup_le (by rintro _ ⟨u, rfl⟩; exact LinearMap.mem_ker.2 (hf.apply_eq_zero u))
