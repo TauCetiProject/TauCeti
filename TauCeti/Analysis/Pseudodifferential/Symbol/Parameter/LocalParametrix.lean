@@ -16,8 +16,9 @@ import TauCeti.Analysis.Pseudodifferential.Symbol.Differential
 Let `P = ∑ i ∈ s, bᵢ(x) ∂^{vᵢ}` be a differential operator of order `2` on `ℝⁿ` with smooth
 coefficients, of Laplace type on an open set `U` only: at every `x ∈ U` its principal symbol is
 `q(x, ξ) • id` with `q(x, ξ) ≥ μ ‖ξ‖²` and `μ > 0`. This is how an operator of Laplace type on a
-manifold reads in a chart: its coefficients are defined on the chart target, and ellipticity holds
-with a uniform constant only on compact subsets of it. The parameter-dependent calculus needs more:
+manifold reads in a chart, once its coefficients, defined on the chart target, are extended
+smoothly to `ℝⁿ` (for example after multiplying them by a cutoff): ellipticity holds with a uniform
+constant only on compact subsets of the chart target. The parameter-dependent calculus needs more:
 the right parametrix `Bₙ(z)` of `P - z` (`TauCeti.ParameterSymbol.rightParametrix`) is defined for
 a symbol elliptic with parameter at every position, and
 `TauCeti.ParameterSymbol.exists_isElliptic_ofDifferentialSymbol_sub_spectralParameter` gives that
@@ -44,22 +45,23 @@ with every seminorm bounded uniformly in `z ∈ Λ`, such that for every Schwart
 
 `(P - z) (ψ · Op(Bₙ(z)) (φ · u)) = φ · u + Op(T(z)) u`
 
-(`TauCeti.ParameterSymbol.exists_rightParametrix_eq_add_of_laplaceType`), and the operators
-`Op(T(z)) : H^s → H^{s + N}` are bounded uniformly in `z ∈ Λ`
+(`ParameterSymbol.exists_quantizeSchwartzValue_rightParametrix_eq_add_of_laplaceType`), and the
+operators `Op(T(z)) : H^s → H^{s + N}` are bounded uniformly in `z ∈ Λ`
 (`ParameterSymbol.exists_norm_quantizeSobolev_le_and_rightParametrix_eq_add_of_laplaceType`).
-These identities only involve `P` near the support of `ψ`, so they apply to the reading of an
-operator of Laplace type on a manifold in each chart of a finite atlas, with `φ` running over a
-partition of unity subordinate to it. The intended use, not made here, is to sum them over such an
-atlas into a right parametrix of the operator minus `z` with a remainder bounded uniformly in `z`,
-the input to the comparison of the resolvent with the parametrix in Seeley's construction of the
-complex powers.
+These identities only involve `P` near the support of `ψ`: the Laplace-type hypothesis is needed
+only on `U`, while the coefficients must be smooth on all of `ℝⁿ`. So they apply to the reading of
+an operator of Laplace type on a manifold in each chart of a finite atlas, with its coefficients
+extended smoothly to `ℝⁿ` and `φ` running over a partition of unity subordinate to the atlas. The
+intended use, not made here, is to sum them over such an atlas into a right parametrix of the
+operator minus `z` with a remainder bounded uniformly in `z`, the input to the comparison of the
+resolvent with the parametrix in Seeley's construction of the complex powers.
 
 ## Main results
 
 * `TauCeti.ParameterSymbol.exists_isElliptic_eq_sub_spectralParameter_of_laplaceType`: a symbol
   elliptic with parameter which is the symbol of `P - z` near `K`.
-* `TauCeti.ParameterSymbol.exists_rightParametrix_eq_add_of_laplaceType`: the local right
-  parametrix of `P - z` with a cutoff on the input.
+* `ParameterSymbol.exists_quantizeSchwartzValue_rightParametrix_eq_add_of_laplaceType`: the local
+  right parametrix of `P - z` with a cutoff on the input.
 * `ParameterSymbol.exists_norm_quantizeSobolev_le_and_rightParametrix_eq_add_of_laplaceType`:
   its remainder operators are bounded `H^s → H^{s + N}` uniformly in `z`.
 
@@ -100,7 +102,7 @@ private def blendDirection (v : ∀ i, Fin (k i) → CoordinateSpace n) :
 private def blendCoeff (χ : CoordinateSpace n → ℝ) (b : ι → CoordinateSpace n → V →L[ℂ] V) :
     ι ⊕ Fin n → CoordinateSpace n → V →L[ℂ] V :=
   Sum.elim (fun i x => (χ x : ℂ) • b i x)
-    fun _ x => -(((1 - χ x : ℝ) : ℂ) • ContinuousLinearMap.id ℂ V)
+    fun _ x => ((1 - χ x : ℝ) : ℂ) • -ContinuousLinearMap.id ℂ V
 
 /-- The symbol of the blend `χ P - (1 - χ) Δ` is `χ(x) p(x, ξ) + (1 - χ(x)) ‖ξ‖²`. -/
 private theorem differentialSymbol_blend (χ : CoordinateSpace n → ℝ) (s : Finset ι)
@@ -109,21 +111,14 @@ private theorem differentialSymbol_blend (χ : CoordinateSpace n → ℝ) (s : F
     differentialSymbol (s.disjSum univ) (blendDirection v) (blendCoeff χ b) (x, ξ) =
       (χ x : ℂ) • differentialSymbol s v b (x, ξ) +
         (((1 - χ x) * ‖ξ‖ ^ 2 : ℝ) : ℂ) • ContinuousLinearMap.id ℂ V := by
-  rw [differentialSymbol_def, sum_disjSum, differentialSymbol_def, smul_sum,
-    EuclideanSpace.real_norm_sq_eq, mul_sum, Complex.ofReal_sum, sum_smul]
-  congr 1
-  · refine sum_congr rfl fun i _ => ?_
-    simp only [blendDirection, blendCoeff, Sum.elim_inl]
-    exact smul_comm _ _ _
-  · refine sum_congr rfl fun j _ => ?_
-    simp only [blendDirection]
-    rw [prod_const, card_fin]
-    simp only [blendOrder, blendCoeff, Sum.elim_inr, EuclideanSpace.inner_single_right, one_mul,
-      conj_trivial, smul_neg, smul_smul]
-    rw [← neg_smul]
-    congr 1
-    push_cast
-    linear_combination (-(1 - (χ x : ℂ)) * (ξ j : ℂ) ^ 2) * Complex.I_sq
+  -- Unfolding the blend, its two parts are `χ P` and `1 - χ` times the flat Laplacian `-∑ⱼ ∂ⱼ²`.
+  rw [differentialSymbol_disjSum]
+  change differentialSymbol s v (fun i x => (χ x : ℂ) • b i x) (x, ξ) +
+      differentialSymbol (k := fun _ : Fin n => 2) univ (fun j _ => EuclideanSpace.single j 1)
+        (fun _ x => ((1 - χ x : ℝ) : ℂ) • -ContinuousLinearMap.id ℂ V) (x, ξ) = _
+  rw [differentialSymbol_fun_smul, differentialSymbol_fun_smul,
+    ClassicalSymbol.differentialSymbol_negLaplacian, Complex.ofReal_mul, mul_smul,
+    Complex.coe_smul (‖ξ‖ ^ 2)]
 
 /-- The top-order summands of the blend are those of `P` and the flat Laplacian. -/
 private theorem filter_disjSum_blendOrder (s : Finset ι) :
@@ -141,7 +136,7 @@ private theorem contDiff_blendCoeff (hχ : ContDiff ℝ ∞ χ) (hb : ∀ i ∈ 
     ∀ i ∈ s.disjSum (univ : Finset (Fin n)), ContDiff ℝ ∞ (blendCoeff χ b i) := by
   rintro (i | j) hi
   · exact (Complex.ofRealCLM.contDiff.comp hχ).smul (hb i (inl_mem_disjSum.1 hi))
-  · exact ((Complex.ofRealCLM.contDiff.comp (contDiff_const.sub hχ)).smul contDiff_const).neg
+  · exact (Complex.ofRealCLM.contDiff.comp (contDiff_const.sub hχ)).smul contDiff_const
 
 /-- The summands of the blend have order at most `2`. -/
 private theorem blendOrder_le (hk : ∀ i ∈ s, k i ≤ 2) :
@@ -253,8 +248,9 @@ of order `2` which is
 
 The symbol is that of `χ P - (1 - χ) Δ - z` for a cutoff `χ` equal to `1` near `K` and supported in
 `U`. Unlike `TauCeti.ParameterSymbol.exists_isElliptic_ofDifferentialSymbol_sub_spectralParameter`,
-no hypothesis on `P` outside `U` is needed, as for the reading of an operator on a manifold in a
-chart. -/
+the Laplace-type and boundedness hypotheses are needed only on `U`; the coefficients must still be
+smooth on all of `ℝⁿ`, as for the reading of an operator on a manifold in a chart extended by a
+cutoff. -/
 theorem exists_isElliptic_eq_sub_spectralParameter_of_laplaceType [CompleteSpace V]
     (s : Finset ι) (v : ∀ i, Fin (k i) → CoordinateSpace n)
     (b : ι → CoordinateSpace n → V →L[ℂ] V) (hb : ∀ i ∈ s, ContDiff ℝ ∞ (b i))
@@ -300,29 +296,6 @@ theorem exists_isElliptic_eq_sub_spectralParameter_of_laplaceType [CompleteSpace
   filter_upwards [eventually_nhdsSet_iff_forall.2 hχ1] with x hx ξ z hz
   simp [hz, differentialSymbol_blend, hx]
 
-/-- The quantization of a symbol `ψ(x) B(x, ξ, z)` vanishes outside the support of `ψ`. -/
-private theorem quantizeSchwartzValue_toSymbol_ofSpatial_comp_eq_zero {Λ : Opens ℂ} {m : ℝ}
-    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (B : ParameterSymbol n Λ V V m) (z : ℂ)
-    (f : 𝓢(CoordinateSpace n, V)) {x : CoordinateSpace n} (hx : x ∉ tsupport ψ) :
-    quantizeSchwartzValue (((ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ V)
-      (hψ.smul contDiff_const)).comp B).toSymbol z).coefficient f x = 0 := by
-  rw [quantizeSchwartzValue_congr_left (b := 0) (fun ξ => ?_), quantizeSchwartzValue_zero_left]
-  by_cases hz : z ∈ Λ
-  · simp [hz, image_eq_zero_of_notMem_tsupport hx]
-  · rw [Pi.zero_apply, coefficient_toSymbol, coefficient_comp,
-      B.coefficient_of_notMem ((x, ξ), z) hz, ContinuousLinearMap.comp_zero]
-
-/-- The output `ψ · Op(B(z)) f` of a cut-off parametrix is supported in the support of `ψ`. -/
-private theorem tsupport_subset_of_eq_quantizeSchwartzValue_ofSpatial_comp {Λ : Opens ℂ} {m : ℝ}
-    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (B : ParameterSymbol n Λ V V m) (z : ℂ)
-    {f w : 𝓢(CoordinateSpace n, V)}
-    (hw : ⇑w = quantizeSchwartzValue (((ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ V)
-      (hψ.smul contDiff_const)).comp B).toSymbol z).coefficient f) :
-    tsupport w ⊆ tsupport ψ :=
-  closure_minimal (fun x hx => by_contra fun h => hx (by
-    rw [hw, quantizeSchwartzValue_toSymbol_ofSpatial_comp_eq_zero hψ B z f h]))
-    (isClosed_tsupport ψ)
-
 variable [CompleteSpace V]
 
 /-- **The local right parametrix of an operator of Laplace type minus a spectral parameter.** Let
@@ -345,7 +318,7 @@ if `f = φ u` and `w = ψ · Op(Bₙ(z)) f`, then
 This is `TauCeti.ParameterSymbol.exists_quantizeSchwartzValue_rightParametrix_eq_add` for the symbol
 of `TauCeti.ParameterSymbol.exists_isElliptic_eq_sub_spectralParameter_of_laplaceType`, with `P`
 in place of the quantization of that symbol. -/
-theorem exists_rightParametrix_eq_add_of_laplaceType (s : Finset ι)
+theorem exists_quantizeSchwartzValue_rightParametrix_eq_add_of_laplaceType (s : Finset ι)
     (v : ∀ i, Fin (k i) → CoordinateSpace n) (b : ι → CoordinateSpace n → V →L[ℂ] V)
     (hb : ∀ i ∈ s, ContDiff ℝ ∞ (b i)) (hk : ∀ i ∈ s, k i ≤ 2) {U : Set (CoordinateSpace n)}
     (hU : IsOpen U) {μ c : ℝ} (hμ : 0 < μ) (hc : c < 1)
@@ -377,9 +350,10 @@ theorem exists_rightParametrix_eq_add_of_laplaceType (s : Finset ι)
 
 /-- **The local right parametrix of an operator of Laplace type minus a spectral parameter, on
 Sobolev spaces.** In the identity `(P - z) (ψ · Op(Bₙ(z)) (φ · u)) = φ · u + Op(T(z)) u` of
-`TauCeti.ParameterSymbol.exists_rightParametrix_eq_add_of_laplaceType`, the remainder symbols
-`T(z)`, which vanish outside the support of `ψ` and have seminorms bounded uniformly in `z ∈ Λ`,
-also give operators `Op(T(z)) : H^r → H^{r + N}` bounded uniformly in `z ∈ Λ`, for every `r`. -/
+`TauCeti.ParameterSymbol.exists_quantizeSchwartzValue_rightParametrix_eq_add_of_laplaceType`, the
+remainder symbols `T(z)`, which vanish outside the support of `ψ` and have seminorms bounded
+uniformly in `z ∈ Λ`, also give operators `Op(T(z)) : H^r → H^{r + N}` bounded uniformly in
+`z ∈ Λ`, for every `r`. -/
 theorem exists_norm_quantizeSobolev_le_and_rightParametrix_eq_add_of_laplaceType
     {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V] (s : Finset ι)
     (v : ∀ i, Fin (k i) → CoordinateSpace n) (b : ι → CoordinateSpace n → V →L[ℂ] V)
