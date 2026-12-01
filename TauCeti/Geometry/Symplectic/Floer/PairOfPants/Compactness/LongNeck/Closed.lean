@@ -66,10 +66,13 @@ Hamiltonian vector fields of the limit data bounded.
 In the namespace `TauCeti.SmoothTwoForm`:
 
 * `isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift`,
-  `integral_floerEnergyDensity_image_endShift`: the Floer equation and the energy on the cap of a
-  PSS plane piece, read through the translation by the neck length.
-* `isComplexLinearMap_perturbedMFDeriv_pairOfPantsPerturbation_of_mem_truncation`: the Floer
-  equation on the truncation `S_T` of the pair of pants is that of the pair-of-pants perturbation.
+  `integral_floerEnergyDensity_image_endShift`,
+  `integrableOn_floerEnergyDensity_image_endShift_iff`: the Floer equation, the energy and its
+  integrability on the cap of a PSS plane piece, read through the translation by the neck length.
+* `isComplexLinearMap_perturbedMFDeriv_pairOfPantsPerturbation_of_mem_truncation`,
+  `floerEnergyDensity_cappedComparisonPerturbation_of_mem_truncation`: the Floer equation and the
+  energy density on the truncation `S_T` of the pair of pants are those of the pair-of-pants
+  perturbation.
 * `Compatible.contDiffOn_almostComplexInChartAt_cappedAlmostComplex`: the capped structures of a
   fixed neck length are `C²` in the charts of `M`.
 
@@ -196,6 +199,44 @@ theorem integral_floerEnergyDensity_image_endShift (ω : SmoothTwoForm I M)
   · rw [perturbationPullback_cappedComparisonPerturbation_endShift (hH q) hR (hΩ w hw),
       equivRealProdCLM_symm_stdComplexLineImag]
 
+omit [FiniteDimensional ℝ E] in
+/-- **Integrability of the energy on the caps of the PSS plane pieces.** For `R ≥ 2`, let `χ` be
+the translation `TauCeti.ThricePuncturedSphere.Puncture.endShift q (R - 1)` by the neck length along
+the end `q`. On a measurable set `Ω` of points which are the center `c_q` of the end, its pole for
+an input end, or have signed longitudinal coordinate at least `2` on it, the energy density of a map
+`u : ℝ × ℝ → M` for the comparison datum `K_R` is integrable over `χ(Ω)` exactly when the energy
+density of `u ∘ χ` for the datum `TauCeti.Floer.cappedPerturbation 1 0 H` with no neck is
+integrable over `Ω`. This is the integrability counterpart of
+`TauCeti.SmoothTwoForm.integral_floerEnergyDensity_image_endShift`. -/
+theorem integrableOn_floerEnergyDensity_image_endShift_iff (ω : SmoothTwoForm I M)
+    (hH : ∀ r, Periodic (H r) 1)
+    (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r))) {q : Puncture}
+    {R : ℝ} (hR : 2 ≤ R) {Ω : Set (ℝ × ℝ)} (hΩm : MeasurableSet Ω)
+    (hΩ : ∀ w ∈ Ω, equivRealProdCLM.symm w = q.endCenter ∨
+      2 ≤ q.endSign * (q.endCoord (equivRealProdCLM.symm w)).re) {u : ℝ × ℝ → M}
+    (hu : ∀ w ∈ Ω, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (realChart (q.endShift (R - 1)) w)) :
+    IntegrableOn (ω.floerEnergyDensity
+        (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x Complex.I) u)
+        (realChart (q.endShift (R - 1)) '' Ω) ↔
+      IntegrableOn (ω.floerEnergyDensity
+        (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedPerturbation 1 0 H (equivRealProdCLM.symm z) x Complex.I)
+        (u ∘ realChart (q.endShift (R - 1)))) Ω := by
+  have hK := mdifferentiable_cappedComparisonPerturbation_target hH hHs R
+  have hχ (w : ℝ × ℝ) : DifferentiableAt ℝ (realChart (q.endShift (R - 1))) w :=
+    (q.contDiff_realChart_endShift (R - 1) (n := 1)).differentiable one_ne_zero w
+  refine integrableOn_image_iff_of_eq_abs_det_smul hΩm
+    (realChart_injective (q.endShift_injective _)).injOn (fun w _ ↦ hχ w) fun w hw ↦ ?_
+  rw [abs_of_nonneg (det_fderiv_realChart_nonneg (q.hasDerivAt_endShift _ _)), smul_eq_mul,
+    ← ω.floerEnergyDensity_perturbationPullback (hχ w) (hu w hw) ((hK _ 1).mdifferentiableAt)
+      ((hK _ Complex.I).mdifferentiableAt)]
+  refine (ω.floerEnergyDensity_congr_perturbation _ (funext fun x ↦ ?_) (funext fun x ↦ ?_)).symm
+  · rw [perturbationPullback_cappedComparisonPerturbation_endShift (hH q) hR (hΩ w hw),
+      equivRealProdCLM_symm_stdComplexLineReal]
+  · rw [perturbationPullback_cappedComparisonPerturbation_endShift (hH q) hR (hΩ w hw),
+      equivRealProdCLM_symm_stdComplexLineImag]
+
 /-- **The Floer equation on the pair-of-pants piece.** For `R ≥ 2` and `T ≤ R + 1`, at a point `z`
 of the truncation `S_T` of the pair of pants, if `u : ℝ × ℝ → M` solves the Floer equation of the
 comparison family at `z`, then it solves there the Floer equation of the pair-of-pants
@@ -225,6 +266,22 @@ theorem isComplexLinearMap_perturbedMFDeriv_pairOfPantsPerturbation_of_mem_trunc
       (Ks' := fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
       (Kt' := fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
       (by rw [hK]) (by rw [hK])] at h
+
+omit [FiniteDimensional ℝ E] in
+/-- **The energy density on the pair-of-pants piece.** For `R ≥ 2` and `T ≤ R + 1`, at a point `z`
+of the truncation `S_T` of the pair of pants, the energy density of a map `u : ℝ × ℝ → M` for the
+comparison datum `K_R` is its energy density for the pair-of-pants perturbation
+`TauCeti.Floer.pairOfPantsPerturbation H`. -/
+theorem floerEnergyDensity_cappedComparisonPerturbation_of_mem_truncation (ω : SmoothTwoForm I M)
+    {R T : ℝ} (hR : 2 ≤ R) (hRT : T ≤ R + 1) {z : ℝ × ℝ}
+    (hz : equivRealProdCLM.symm z ∈ truncation T) (u : ℝ × ℝ → M) :
+    ω.floerEnergyDensity
+        (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x Complex.I) u z =
+      ω.floerEnergyDensity (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) u z := by
+  have hK := cappedComparisonPerturbation_eq_pairOfPantsPerturbation_of_mem_truncation H hR hRT hz
+  exact ω.floerEnergyDensity_congr_perturbation u (by rw [hK]) (by rw [hK])
 
 /-- **The capped structures are `C²` in the charts of `M`.** The capped structures with cutoff
 parameter `1` and a fixed neck length `L`, read in the chart at every point of `M`, are `C²` on the
