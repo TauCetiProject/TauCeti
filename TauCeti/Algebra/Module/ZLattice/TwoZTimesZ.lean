@@ -57,10 +57,6 @@ theorem twoZTimesZBasis_repr_one (x : E[2]) : twoZTimesZBasis.repr x 1 = x 1 := 
 def twoZTimesZ : Submodule ℤ E[2] :=
   Submodule.span ℤ (range twoZTimesZBasis)
 
-/-- The `ℤ`-span of `twoZTimesZBasis` is the lattice `2ℤ × ℤ`. -/
-theorem span_twoZTimesZBasis : Submodule.span ℤ (range twoZTimesZBasis) = twoZTimesZ := by
-  rw [twoZTimesZ]
-
 instance instDiscreteTopologyTwoZTimesZ : DiscreteTopology twoZTimesZ :=
   inferInstanceAs (DiscreteTopology (Submodule.span ℤ (range twoZTimesZBasis)))
 
@@ -78,7 +74,7 @@ theorem mem_twoZTimesZ_iff {x : E[2]} :
 /-- The lattice `2ℤ × ℤ` has covolume `2`. -/
 @[simp]
 theorem covolume_twoZTimesZ : ZLattice.covolume twoZTimesZ volume = 2 := by
-  rw [← span_twoZTimesZBasis, ZLattice.covolume_eq_measure_fundamentalDomain _ _
+  rw [twoZTimesZ, ZLattice.covolume_eq_measure_fundamentalDomain _ _
     (ZSpan.isAddFundamentalDomain twoZTimesZBasis volume),
     ZSpan.measureReal_fundamentalDomain _ _ (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis,
     OrthonormalBasis.volume_real_fundamentalDomain, twoZTimesZBasis, Basis.det_isUnitSMul]
