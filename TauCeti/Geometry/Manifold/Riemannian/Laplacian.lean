@@ -22,7 +22,7 @@ import TauCeti.Analysis.InnerProductSpace.BilinearForm.End
 import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import Mathlib.Algebra.Order.Chebyshev
-import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.InnerProductSpace.SquaredDistance
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
@@ -1242,15 +1242,11 @@ theorem hessian_norm_sub_sq_model_space
       2 * inner ℝ (NormedSpace.fromTangentSpace x v) (NormedSpace.fromTangentSpace x w) := by
   have hgrad : ∇ (fun y : F ↦ ‖y - c‖ ^ (2 : ℕ)) = fun y ↦ (2 : ℝ) • (y - c) :=
     funext (gradient_norm_sq_sub c)
-  have hd : fderiv ℝ (fun y : F ↦ ‖y - c‖ ^ (2 : ℕ)) = fun y ↦ (2 : ℝ) • innerSL ℝ (y - c) :=
-    funext fun y ↦ by rw [(hasFDerivAt_norm_sq_sub c y).fderiv]; ext; simp
-  have h2 : HasFDerivAt (fun y : F ↦ (2 : ℝ) • innerSL ℝ (y - c)) ((2 : ℝ) • innerSL ℝ) x :=
-    ((innerSL ℝ).hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const c)).const_smul (2 : ℝ)
-  rw [hessian_eq_iteratedFDeriv_model_space (by rw [hgrad]; fun_prop), iteratedFDeriv_two_apply,
-    hd, h2.fderiv]
-  simp only [Matrix.cons_val, smul_apply, smul_eq_mul]
-  -- `simp` does not fire `innerSL_apply_apply` on this goal, so it is rewritten explicitly.
-  rw [innerSL_apply_apply]
+  rw [hessian_eq_iteratedFDeriv_model_space (by rw [hgrad]; fun_prop), iteratedFDeriv_two_apply]
+  have hid : fderiv ℝ (id : F → F) = fun _ ↦ ContinuousLinearMap.id ℝ F :=
+    funext fun _ ↦ fderiv_id
+  simpa [hid] using fderiv_fderiv_norm_sq_sub_comp_apply (i := id) (a := c) (x := x)
+    contDiffAt_id (NormedSpace.fromTangentSpace x v) (NormedSpace.fromTangentSpace x w)
 
 /-- At a point `x` where `∇ f` is differentiable, the Laplace–Beltrami operator of the standard
 Riemannian metric equals Mathlib's flat Laplacian `Δ f`. This fixes the sign convention as
