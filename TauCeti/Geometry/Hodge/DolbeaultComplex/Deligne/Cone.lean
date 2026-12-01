@@ -115,6 +115,18 @@ theorem mem_deligneConePiece {p n : ℤ} {x : A × A × A} :
       x.1 ∈ X.twistPiece p n ∧ x.2.1 ∈ hodgeFiltrationPiece 𝒜 p n ∧ x.2.2 ∈ totalPiece 𝒜 (n - 1) :=
   Iff.rfl
 
+variable {X} in
+/-- Membership in a term of the Deligne cone, componentwise, through the sums of types: `r` is a
+sum of types `(r, s)` with `r + s = n` lying in the real twist `A_ℝ(p)`, `f` a sum of types with
+`r + s = n` and `p ≤ r`, and `ω` a sum of types with `r + s = n - 1`. -/
+theorem mem_deligneConePiece_iff_iSup {p n : ℤ} {x : A × A × A} :
+    x ∈ X.deligneConePiece p n ↔
+      (x.1 ∈ (⨆ i : {i : ℤ × ℤ | i.1 + i.2 = n}, 𝒜 i) ∧ x.1 ∈ X.conj.twist p) ∧
+        x.2.1 ∈ (⨆ i : {i : ℤ × ℤ | i.1 + i.2 = n ∧ p ≤ i.1}, 𝒜 i) ∧
+        x.2.2 ∈ (⨆ i : {i : ℤ × ℤ | i.1 + i.2 = n - 1}, 𝒜 i) := by
+  rw [mem_deligneConePiece, mem_twistPiece, mem_totalPiece, mem_hodgeFiltrationPiece,
+    mem_totalPiece]
+
 /-- The differential `(r, f, ω) ↦ (d r, d f, f - r - d ω)` of the Deligne cone, on the ambient
 space `A × A × A`. -/
 def deligneConeDiff : A × A × A →ₗ[ℂ] A × A × A where
@@ -591,8 +603,7 @@ theorem deligneToConeMap_mem {p n : ℤ} {x : A} (hx : x ∈ X.delignePiece p n)
         {i | i.1 + i.2 = n ∧ p ≤ i.1} := fun i hi ↦ ⟨hi.2, hi.1.1⟩
     have hD : {i : ℤ × ℤ | i.1 + i.2 = n - 1 ∧ i.1 < p ∧ i.2 < p} ⊆ {i | i.1 + i.2 = n - 1} :=
       fun _ hi ↦ hi.1
-    simp only [deligneToConeMap_of_lt h, mem_deligneConePiece, mem_twistPiece,
-      mem_hodgeFiltrationPiece, mem_totalPiece]
+    rw [deligneToConeMap_of_lt h, mem_deligneConePiece_iff_iSup]
     exact ⟨⟨sub_mem (supportedProj_mem_iSup_of_mem hdx) (supportedProj_mem_iSup_of_mem hdx), ht⟩,
       nsmul_mem (mem_iSup_of_subset hF (supportedProj_mem_iSup_inter hdx)) 2,
       mem_iSup_of_subset hD hx.1⟩
@@ -601,15 +612,13 @@ theorem deligneToConeMap_mem {p n : ℤ} {x : A} (hx : x ∈ X.delignePiece p n)
       fun _ hi ↦ hi.1
     have h₂ : {i : ℤ × ℤ | i.1 + i.2 = n ∧ p ≤ i.1 ∧ p ≤ i.2} ⊆ {i | i.1 + i.2 = n ∧ p ≤ i.1} :=
       fun _ hi ↦ ⟨hi.1, hi.2.1⟩
-    simp only [deligneToConeMap_of_le h, mem_deligneConePiece, mem_twistPiece,
-      mem_hodgeFiltrationPiece, mem_totalPiece]
+    rw [deligneToConeMap_of_le h, mem_deligneConePiece_iff_iSup]
     exact ⟨⟨mem_iSup_of_subset h₁ hx.1, hx.2⟩, mem_iSup_of_subset h₂ hx.1, zero_mem _⟩
 
 /-- The projection carries the term `Kⁿ` of the Deligne cone into `Dⁿ(A, p)`. -/
 theorem coneToDeligneMap_mem {p n : ℤ} {x : A × A × A} (hx : x ∈ X.deligneConePiece p n) :
     X.coneToDeligneMap p n x ∈ X.delignePiece p n := by
-  simp only [mem_deligneConePiece, mem_twistPiece, mem_hodgeFiltrationPiece, mem_totalPiece] at hx
-  obtain ⟨⟨hr, hr'⟩, -, hω⟩ := hx
+  obtain ⟨⟨hr, hr'⟩, -, hω⟩ := mem_deligneConePiece_iff_iSup.1 hx
   rcases lt_or_ge n (2 * p) with h | h
   · have hS : ∀ i ∈ {i : ℤ × ℤ | i.1 + i.2 = n - 1 ∧ i.1 < p ∧ i.2 < p},
         i.swap ∈ {i : ℤ × ℤ | i.1 + i.2 = n - 1 ∧ i.1 < p ∧ i.2 < p} := by
@@ -638,8 +647,7 @@ theorem coneToDeligneMap_mem {p n : ℤ} {x : A × A × A} (hx : x ∈ X.deligne
 theorem deligneConeContraction_mem {p n : ℤ} {x : A × A × A}
     (hx : x ∈ X.deligneConePiece p (n + 1)) :
     X.deligneConeContraction p x ∈ X.deligneConePiece p n := by
-  simp only [mem_deligneConePiece, mem_twistPiece, mem_hodgeFiltrationPiece, mem_totalPiece] at hx
-  obtain ⟨-, -, hω⟩ := hx
+  obtain ⟨-, -, hω⟩ := mem_deligneConePiece_iff_iSup.1 hx
   rw [add_sub_cancel_right] at hω
   have hS : ∀ i ∈ {i : ℤ × ℤ | i.1 + i.2 = n}, i.swap ∈ {i : ℤ × ℤ | i.1 + i.2 = n} := by
     region_omega
@@ -647,8 +655,7 @@ theorem deligneConeContraction_mem {p n : ℤ} {x : A × A × A}
     fun _ hi ↦ ⟨hi.2, hi.1⟩
   have hF' : ({i : ℤ × ℤ | p ≤ i.1 ∧ i.2 < p} ∩ {i | i.1 + i.2 = n}) ⊆
       {i | i.1 + i.2 = n ∧ p ≤ i.1} := fun _ hi ↦ ⟨hi.2, hi.1.1⟩
-  rw [deligneConeContraction_eq]
-  simp only [mem_deligneConePiece, mem_twistPiece, mem_hodgeFiltrationPiece, mem_totalPiece]
+  rw [deligneConeContraction_eq, mem_deligneConePiece_iff_iSup]
   refine ⟨⟨?_, ?_⟩, ?_, zero_mem _⟩
   · rw [contractionFst_apply]
     exact add_mem (X.twistProj_mem_iSup hS p (supportedProj_mem_iSup_of_mem hω))
@@ -729,9 +736,7 @@ theorem deligneToConeMap_coneToDeligneMap {p n : ℤ} {x : A × A × A}
     X.deligneToConeMap p n (X.coneToDeligneMap p n x) =
       X.deligneConeContraction p (X.deligneConeDiff x) +
         X.deligneConeDiff (X.deligneConeContraction p x) + x := by
-  obtain ⟨⟨hr, hr'⟩, hf, hω⟩ := by
-    simpa only [mem_deligneConePiece, mem_twistPiece, mem_hodgeFiltrationPiece,
-      mem_totalPiece] using hx
+  obtain ⟨⟨hr, hr'⟩, hf, hω⟩ := mem_deligneConePiece_iff_iSup.1 hx
   have hF : {i : ℤ × ℤ | i.1 + i.2 = n ∧ p ≤ i.1} ⊆ {i | p ≤ i.1} := fun _ hi ↦ hi.2
   rw [contraction_deligneConeDiff_add hF hr' hf]
   have hdq : X.d (supportedProj 𝒜 {i | i.1 < p ∧ p ≤ i.2} x.2.2) ∈

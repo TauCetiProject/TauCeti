@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCocone.Relative
+public import TauCeti.Algebra.Homology.ModuleCat.Biprod
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.Deligne.Cone
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.Filtration
 
@@ -96,52 +97,15 @@ theorem inr_deligneArrow (p : ℤ) :
     biprod.inr ≫ X.deligneArrow p = X.hodgeFiltrationToTotal p :=
   biprod.inr_desc _ _
 
-section Biprod
-
-variable {X}
-
-/-- A vector of `A_ℝ(p) ⊞ FᵖA` is the sum of the images of its two components. -/
-private theorem inl_fst_add_inr_snd (p n : ℤ) (x : (X.deligneArrowSource p).X n) :
-    (biprod.inl : _ ⟶ X.deligneArrowSource p).f n
-        ((biprod.fst : X.deligneArrowSource p ⟶ _).f n x) +
-      (biprod.inr : _ ⟶ X.deligneArrowSource p).f n
-        ((biprod.snd : X.deligneArrowSource p ⟶ _).f n x) = x := by
-  have hx := elementwise_of% biprod_total_f (X.twistComplex p) (X.hodgeFiltrationComplex p) n
-  simp only [ModuleCat.hom_add, LinearMap.add_apply, ConcreteCategory.comp_apply] at hx
-  exact hx x
-
-/-- The first projection of the pair `(r, f)` is `r`. -/
-private theorem fst_inl_add_inr (p n : ℤ) (a : (X.twistComplex p).X n)
-    (b : (X.hodgeFiltrationComplex p).X n) :
-    (biprod.fst : X.deligneArrowSource p ⟶ _).f n
-      ((biprod.inl : _ ⟶ X.deligneArrowSource p).f n a +
-        (biprod.inr : _ ⟶ X.deligneArrowSource p).f n b) = a := by
-  simp only [map_add,
-    elementwise_of% biprod_inl_fst_f (X.twistComplex p) (X.hodgeFiltrationComplex p) n,
-    elementwise_of% biprod_inr_fst_f (X.twistComplex p) (X.hodgeFiltrationComplex p) n,
-    ModuleCat.hom_zero, LinearMap.zero_apply, add_zero]
-
-/-- The second projection of the pair `(r, f)` is `f`. -/
-private theorem snd_inl_add_inr (p n : ℤ) (a : (X.twistComplex p).X n)
-    (b : (X.hodgeFiltrationComplex p).X n) :
-    (biprod.snd : X.deligneArrowSource p ⟶ _).f n
-      ((biprod.inl : _ ⟶ X.deligneArrowSource p).f n a +
-        (biprod.inr : _ ⟶ X.deligneArrowSource p).f n b) = b := by
-  simp only [map_add,
-    elementwise_of% biprod_inl_snd_f (X.twistComplex p) (X.hodgeFiltrationComplex p) n,
-    elementwise_of% biprod_inr_snd_f (X.twistComplex p) (X.hodgeFiltrationComplex p) n,
-    ModuleCat.hom_zero, LinearMap.zero_apply, zero_add]
-
-end Biprod
-
 /-- The Deligne arrow is `(r, f) ↦ f - r`. -/
+@[simp]
 theorem deligneArrow_f_apply (p n : ℤ) (x : (X.deligneArrowSource p).X n) :
     Subtype.val (p := (· ∈ totalPiece 𝒜 n)) ((X.deligneArrow p).f n x) =
       Subtype.val (p := (· ∈ hodgeFiltrationPiece 𝒜 p n))
           ((biprod.snd : X.deligneArrowSource p ⟶ _).f n x) -
         Subtype.val (p := (· ∈ X.twistPiece p n))
           ((biprod.fst : X.deligneArrowSource p ⟶ _).f n x) := by
-  conv_lhs => rw [← inl_fst_add_inr_snd p n x]
+  conv_lhs => rw [← biprod_inl_fst_add_inr_snd_f_apply x]
   simp [deligneArrow, sub_eq_neg_add,
     elementwise_of% biprod_inl_desc_f (-X.twistToTotal p) (X.hodgeFiltrationToTotal p) n,
     elementwise_of% biprod_inr_desc_f (-X.twistToTotal p) (X.hodgeFiltrationToTotal p) n]
@@ -230,7 +194,7 @@ private theorem coe_ofPair (p n q : ℤ) (hq : n - 1 = q)
 
 private theorem ofPair_toPair (p n q : ℤ) (hq : n - 1 = q) (x : (X.deligneCone p).X n) :
     ofPair p n q hq (toPair p n q hq x) = x :=
-  Subtype.ext (by simp [toPair_apply, fst_inl_add_inr, snd_inl_add_inr])
+  Subtype.ext (by simp [toPair_apply])
 
 private theorem toPair_ofPair (p n q : ℤ) (hq : n - 1 = q)
     (y : (X.deligneArrowSource p).X n × (X.totalComplex).X q) :
@@ -239,7 +203,7 @@ private theorem toPair_ofPair (p n q : ℤ) (hq : n - 1 = q)
     Subtype.ext (by simp)
   have h₂ : coneHodge p n (ofPair p n q hq y) = (biprod.snd : X.deligneArrowSource p ⟶ _).f n y.1 :=
     Subtype.ext (by simp)
-  rw [toPair_apply, h₁, h₂, inl_fst_add_inr_snd]
+  rw [toPair_apply, h₁, h₂, biprod_inl_fst_add_inr_snd_f_apply]
   exact Prod.ext rfl (Subtype.ext (by simp))
 
 /-- In pair coordinates the differential of the Deligne cone is the differential
@@ -260,7 +224,10 @@ private theorem toPair_d (p n q : ℤ) (hq : n - 1 = q) (x : (X.deligneCone p).X
   · simp only [map_add, elementwise_of% (biprod.inl : _ ⟶ X.deligneArrowSource p).comm n (n + 1),
       elementwise_of% (biprod.inr : _ ⟶ X.deligneArrowSource p).comm n (n + 1), h₁, h₂]
   · subst hq
-    simp [-map_add, deligneArrow_f_apply, fst_inl_add_inr, snd_inl_add_inr]
+    -- Evaluate the Deligne arrow with `deligneArrow_f_apply` before splitting sums: `map_add`
+    -- would split it over `inl r + inr f` into terms whose coerced zeros simp cannot clear.
+    simp [-map_add]
+    simp
 
 variable (X) in
 /-- The term `Kⁿ` of the Deligne cone is the term in degree `n` of the mapping cocone of the
