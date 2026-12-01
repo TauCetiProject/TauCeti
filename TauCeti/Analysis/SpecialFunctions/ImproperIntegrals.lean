@@ -108,43 +108,29 @@ private theorem one_add_abs_rpow_mul_exp_neg_le {p a c x vx : ℝ}
     have hmul := mul_le_mul_of_nonpos_left hVx (by linarith : -a ≤ 0)
     nlinarith [hmul]
   have hbase : 0 < 1 + |x| := by positivity
-  have hratio_pos : 0 < |x| / (1 + |x|) := div_pos hxabs hbase
-  have hratio_lo : (1 / 2 : ℝ) ≤ |x| / (1 + |x|) := by
-    rw [le_div_iff₀ hbase]
-    linarith
-  have hratio_hi : |x| / (1 + |x|) ≤ 1 := by
-    rw [div_le_one hbase]
-    linarith
-  have hratio :
-      (|x| / (1 + |x|)) ^ (-(a * c)) ≤ 2 ^ max (a * c) 0 := by
+  have hpow : |x| ^ (-(a * c)) ≤
+      2 ^ max (a * c) 0 * (1 + |x|) ^ (-(a * c)) := by
     by_cases hac : 0 ≤ a * c
     · calc
-        _ ≤ (1 / 2 : ℝ) ^ (-(a * c)) :=
-          Real.rpow_le_rpow_of_nonpos (by norm_num) hratio_lo (by linarith)
-        _ = 2 ^ (a * c) := by
-          rw [Real.div_rpow_eq_rpow_neg_mul_rpow (by norm_num : (0 : ℝ) ≤ 1)
+        _ ≤ ((1 + |x|) / 2) ^ (-(a * c)) :=
+          Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) (by linarith)
+        _ = _ := by
+          rw [max_eq_left hac, Real.div_rpow_eq_rpow_neg_mul_rpow hbase.le
             (by norm_num : (0 : ℝ) < 2)]
-          simp only [neg_neg, Real.one_rpow, mul_one]
-        _ = _ := by rw [max_eq_left hac]
+          simp only [neg_neg]
     · calc
-        _ ≤ (1 : ℝ) ^ (-(a * c)) :=
-          Real.rpow_le_rpow hratio_pos.le hratio_hi (by linarith)
+        _ ≤ (1 + |x|) ^ (-(a * c)) :=
+          Real.rpow_le_rpow hxabs.le (by linarith) (by linarith)
         _ = _ := by simp [max_eq_right (le_of_not_ge hac)]
-  have hfactor :
-      (1 + |x|) ^ p * |x| ^ (-(a * c)) =
-        (1 + |x|) ^ (p - a * c) * (|x| / (1 + |x|)) ^ (-(a * c)) := by
-    symm
-    rw [Real.div_rpow_eq_rpow_neg_mul_rpow hxabs.le hbase, neg_neg, ← mul_assoc,
-      ← Real.rpow_add hbase]
-    congr 2
-    ring
   calc
     _ ≤ (1 + |x|) ^ p * |x| ^ (-(a * c)) :=
       mul_le_mul_of_nonneg_left hexp (by positivity)
-    _ = _ := hfactor
-    _ ≤ _ := by
-      simpa only [mul_comm] using
-        mul_le_mul_of_nonneg_left hratio (Real.rpow_nonneg hbase.le _)
+    _ ≤ (1 + |x|) ^ p *
+        (2 ^ max (a * c) 0 * (1 + |x|) ^ (-(a * c))) :=
+      mul_le_mul_of_nonneg_left hpow (Real.rpow_nonneg hbase.le _)
+    _ = _ := by
+      rw [mul_left_comm, ← Real.rpow_add hbase]
+      congr 2
 
 /-- A continuous potential with sufficient logarithmic growth makes the exponentially
 weighted real-power factor integrable, including when the exponential coefficient is zero. -/

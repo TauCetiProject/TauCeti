@@ -48,14 +48,20 @@ def betaGasPairs (n : ℕ) : Finset (Fin n × Fin n) :=
     p ∈ betaGasPairs n ↔ p.1 < p.2 := by
   simp [betaGasPairs]
 
+/-- Reindex a product over ordered particle pairs by its first coordinate. -/
+theorem betaGasPairs_prod {M : Type*} [CommMonoid M] (n : ℕ) (f : Fin n × Fin n → M) :
+    (∏ z ∈ betaGasPairs n, f z) = ∏ i : Fin n, ∏ j ∈ Finset.Ioi i, f (i, j) := by
+  classical
+  exact Finset.prod_finset_product (betaGasPairs n) Finset.univ
+    (fun i => Finset.Ioi i) (by intro z; simp)
+
 /-- Each particle index occurs in exactly `n - 1` factors of the pairwise product. -/
 theorem betaGasPairs_prod_mul {M : Type*} [CommMonoid M] (n : ℕ) (f : Fin n → M) :
     (∏ z ∈ betaGasPairs n, f z.1 * f z.2) = ∏ i : Fin n, f i ^ (n - 1) := by
   classical
   have hfst :
       (∏ z ∈ betaGasPairs n, f z.1) = ∏ i : Fin n, f i ^ (n - 1 - i.val) := by
-    rw [Finset.prod_finset_product (betaGasPairs n) Finset.univ
-      (fun i => Finset.Ioi i) (by intro z; simp)]
+    rw [betaGasPairs_prod]
     simp only [Finset.prod_const, Fin.card_Ioi]
   have hsnd :
       (∏ z ∈ betaGasPairs n, f z.2) = ∏ i : Fin n, f i ^ i.val := by
@@ -124,8 +130,9 @@ theorem betaGasPartitionFunction_def (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
 
 /-- The beta-gas partition function is nonnegative. -/
 theorem betaGasPartitionFunction_nonneg (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
-    0 ≤ betaGasPartitionFunction n β V :=
-  integral_nonneg (betaGasWeight_nonneg n β V)
+    0 ≤ betaGasPartitionFunction n β V := by
+  rw [betaGasPartitionFunction_def]
+  exact integral_nonneg (betaGasWeight_nonneg n β V)
 
 /-- Every integrable beta-gas weight has positive partition function. -/
 theorem betaGasPartitionFunction_pos_of_integrable (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
@@ -175,8 +182,9 @@ theorem continuous_betaGasPDFReal (n : ℕ) {β : ℝ} (hβ : 0 ≤ β) {V : ℝ
 
 /-- The beta-gas density is nonnegative. -/
 theorem betaGasPDFReal_nonneg (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
-    (x : Fin n → ℝ) : 0 ≤ betaGasPDFReal n β V x :=
-  div_nonneg (betaGasWeight_nonneg n β V x) (betaGasPartitionFunction_nonneg n β V)
+    (x : Fin n → ℝ) : 0 ≤ betaGasPDFReal n β V x := by
+  rw [betaGasPDFReal_def]
+  exact div_nonneg (betaGasWeight_nonneg n β V x) (betaGasPartitionFunction_nonneg n β V)
 
 /-- A nonintegrable weight has zero normalized density under the Bochner integral convention. -/
 theorem betaGasPDFReal_eq_zero_of_not_integrable (n : ℕ) (β : ℝ) (V : ℝ → ℝ)

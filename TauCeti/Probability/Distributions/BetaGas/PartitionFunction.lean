@@ -151,12 +151,7 @@ theorem betaGasWeight_quadratic_eq_hermite (n : ℕ) (β : ℝ) (x : Fin n → �
     betaGasWeight n β (fun t => t ^ 2 / 2) x = hermiteBetaWeight β n x := by
   rw [← gaussianBetaGasWeight_eq_betaGasWeight, gaussianBetaGasWeight_eq_exp_mul_prod,
     hermiteBetaWeight_def]
-  have hpairs :
-      (∏ p ∈ betaGasPairs n, |x p.1 - x p.2| ^ β) =
-        ∏ i, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ β := by
-    rw [Finset.prod_finset_product (betaGasPairs n) Finset.univ
-      (fun i => Finset.Ioi i) (by intro z; simp)]
-  rw [hpairs]
+  rw [betaGasPairs_prod]
 
 /-- The quadratic beta-gas and Hermite beta-ensemble partition functions agree. -/
 theorem betaGasPartitionFunction_quadratic_eq_hermite (n : ℕ) (β : ℝ) :

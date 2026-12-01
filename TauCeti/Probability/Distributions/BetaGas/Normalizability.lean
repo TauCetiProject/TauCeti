@@ -114,8 +114,9 @@ theorem integrable_betaGasWeight_of_eventually_le_div_log_of_exponent
   have hmajor : Integrable
       (fun x : Fin n → ℝ =>
         ∏ i, ((1 + |x i|) ^ p * exp (-a * V (x i))))
-      (volume : Measure (Fin n → ℝ)) :=
-    Integrable.fintype_prod fun _ =>
+      (volume : Measure (Fin n → ℝ)) := by
+    rw [volume_pi]
+    exact Integrable.fintype_prod fun _ =>
       integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth
         ha hq hV hGrowth
   apply Integrable.mono' hmajor
