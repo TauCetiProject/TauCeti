@@ -42,6 +42,7 @@ Leibniz expansion of order `k` form a Hölder triple with `p`.
 * `ENNReal.one_lt_conjExponent`, `ENNReal.conjExponent_ne_top`, `ENNReal.inv_toReal_conjExponent`,
   `ENNReal.conjExponent_le_conjExponent`: the conjugate exponent `p'` of a finite `p` exceeds `1`,
   is finite with `1/p' = 1 - 1/p` when `p > 1`, and decreases as `p` increases.
+* `ENNReal.two_le_conjExponent`: the conjugate exponent of `p ≤ 2` is at least `2`.
 * `ENNReal.HolderConjugate.lt_two`: the conjugate of an exponent `p > 2` is less than `2`.
 * `ENNReal.HolderConjugate.le_two`: the conjugate of an exponent `p ≥ 2` is at most `2`.
 * `ENNReal.HolderConjugate.two_lt`: the conjugate of an exponent `p < 2` is greater than `2`.
@@ -156,6 +157,11 @@ theorem inv_toReal_conjExponent (hp1 : 1 < p) (hp : p ≠ ⊤) :
 theorem conjExponent_le_conjExponent (hpq : p ≤ q) : q.conjExponent ≤ p.conjExponent := by
   rw [ENNReal.conjExponent, ENNReal.conjExponent]
   gcongr
+
+/-- The exponent conjugate to `p ≤ 2` is at least `2`. -/
+theorem two_le_conjExponent (hp : p ≤ 2) : 2 ≤ p.conjExponent := by
+  have h := conjExponent_le_conjExponent hp
+  rwa [HolderConjugate.conjExponent_eq (p := 2) (q := 2)] at h
 
 /-- An exponent `p > 2` satisfies the strict Hölder condition `1/p + 1/p < 1` with itself. -/
 theorem inv_add_inv_lt_one_of_two_lt (hp : 2 < p) : p⁻¹ + p⁻¹ < 1 := by
