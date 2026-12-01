@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
 import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
@@ -97,14 +96,10 @@ theorem splitHeckeOperator_adjoint {W' Z : Type*} [AddCommMonoid W'] [Module A W
   let O := (w.adicCompletionIntegers E : ValuationSubring (w.adicCompletion E))
   let K := integralGL O (w.adicCompletion E) (Fin n)
   let η := minusculeDiag π n j
-  have : CompactSpace (Valued.v (R := w.adicCompletion E)).valuationSubring :=
-    inferInstanceAs (CompactSpace (w.adicCompletionIntegers E))
-  have hOpen : IsOpen (K : Set (GL (Fin n) (w.adicCompletion E))) :=
-    Valued.isOpen_range_generalLinearGroup_map_valuationSubring _
-  have hCompact : IsCompact (K : Set (GL (Fin n) (w.adicCompletion E))) :=
-    Valued.isCompact_range_generalLinearGroup_map_valuationSubring _
   have hf := K.isHeckeFunction_indicator_doubleCoset (A := A) η
-    (QuotientGroup.finite_support_indicator_doubleCoset hOpen hCompact η)
+    (QuotientGroup.finite_support_indicator_doubleCoset
+      (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
+      (w.isCompact_integralGL_adicCompletion _) η)
   have hdual : (fun g ↦ σ ((DoubleCoset.doubleCoset η K K).indicator
       (1 : GL (Fin n) (w.adicCompletion E) → A) g⁻¹)) =
       (DoubleCoset.doubleCoset η⁻¹ K K).indicator 1 := by

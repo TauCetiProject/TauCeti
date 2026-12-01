@@ -284,10 +284,7 @@ theorem doubleCosetOperator_apply_eq_finsum_of_isCosetSystem (ρ : Representatio
   let k : K := ⟨x⁻¹ * r i, QuotientGroup.eq.1 (he i)⟩
   have heq : x * (k : G) = r i := mul_inv_cancel_left x (r i)
   have hfix : ρ k v = v := by simpa using mem_weightSpace.1 hv k
-  calc
-    ρ x v = ρ x (ρ k v) := by rw [hfix]
-    _ = ρ (x * (k : G)) v := (congrArg (fun T : Module.End A W ↦ T v) (map_mul ρ x k)).symm
-    _ = ρ (r i) v := by rw [heq]
+  rw [← heq, ρ.map_mul x (k : G), mul_apply_eq_comp, hfix]
 
 /-- On invariant vectors, the double coset operator for a restricted representation equals the
 operator of the image double coset when the kernel is contained in the level subgroup. -/
@@ -301,7 +298,7 @@ theorem doubleCosetOperator_map_apply {G' : Type*} [Group G'] (ρ' : Representat
   rw [doubleCosetOperator_apply_eq_finsum_of_isCosetSystem ρ'
     ((Subgroup.isCosetSystem_out_mul K K g).map f hf) hv,
     doubleCosetOperator_apply_eq_finsum g hvK]
-  rfl
+  simp only [Function.comp_apply, MonoidHom.comp_apply]
 
 /-- For a compact open subgroup `K`, the double coset operator `[K g K]` preserves `W^K`. -/
 theorem doubleCosetOperator_apply_mem_weightSpace [TopologicalSpace G] [IsTopologicalGroup G]
