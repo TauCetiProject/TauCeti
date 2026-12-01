@@ -30,7 +30,11 @@ More generally, an additive Haar measure `μ` on `𝔸_K` is `c • adeleSelfDua
 `c = μ(𝔸_K / K)` the covolume of `K`
 (`eq_measure_adeleFundamentalDomain_smul_adeleSelfDualHaar`), and the transform for `μ` then
 satisfies `𝓕_μ (𝓕_μ f) (x) = c² • f (-x)`. So `adeleSelfDualHaar K` is the only Haar measure for
-which the double transform of some nonzero Schwartz–Bruhat function is `f (-x)`.
+which the double transform of some nonzero Schwartz–Bruhat function is `f (-x)`. These statements
+are proved, for every character `ψ (a ·)` with `a` an idele, in
+`TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.ChangeOfCharacter`
+(`fourierIntegral_fourierIntegral_adeleAddChar`,
+`eq_adeleSelfDualHaar_iff_fourierIntegral_fourierIntegral`).
 
 ## Main definitions
 
@@ -55,12 +59,6 @@ which the double transform of some nonzero Schwartz–Bruhat function is `f (-x)
   `f ↦ f (-·)` and its inverse is `f ↦ 𝓕_sd f (-·)`.
 * `TauCeti.GlobalNumberFields.adeleSchwartzBruhatSelfDualFourier_pow_four`: the self-dual
   transform has order dividing four on `S(𝔸_K)`.
-* `TauCeti.GlobalNumberFields.fourierIntegral_fourierIntegral_adeleAddChar`: for an
-  additive Haar measure `μ`, the double transform is `μ(𝔸_K / K)² • f (-x)`.
-* `TauCeti.GlobalNumberFields.eq_adeleSelfDualHaar_of_fourierIntegral_fourierIntegral`,
-  `TauCeti.GlobalNumberFields.eq_adeleSelfDualHaar_iff_fourierIntegral_fourierIntegral`: the
-  self-dual measure is the only additive Haar measure on `𝔸_K` for which Fourier inversion holds
-  with constant one on `S(𝔸_K)`.
 
 ## References
 
@@ -240,61 +238,5 @@ theorem adeleSchwartzBruhatSelfDualFourier_pow_four :
     have h2 := adeleSelfDualFourier_mem_adeleSchwartzBruhat
       (adeleSelfDualFourier_mem_adeleSchwartzBruhat f.property)
     simp [pow_succ, adeleSelfDualFourier_adeleSelfDualFourier h2])
-
-/-! ### Other Haar measures -/
-
-/-- **Fourier inversion for an arbitrary Haar measure.** For an additive Haar measure `μ` on
-`𝔸_K` and `f ∈ S(𝔸_K)`, the double transform for `μ` is `c² • f (-x)`, where `c = μ(𝔸_K / K)` is
-the mass of the fundamental domain `F × Ô` of `K`. -/
-theorem fourierIntegral_fourierIntegral_adeleAddChar (μ : Measure 𝔸[K])
-    [μ.IsAddHaarMeasure] {f : 𝔸[K] → ℂ} (hf : f ∈ adeleSchwartzBruhat K) (x : 𝔸[K]) :
-    VectorFourier.fourierIntegral (adeleAddChar K) μ (LinearMap.mul 𝔸[K] 𝔸[K])
-        (VectorFourier.fourierIntegral (adeleAddChar K) μ (LinearMap.mul 𝔸[K] 𝔸[K]) f) x =
-      (μ (adeleFundamentalDomain K)).toReal ^ 2 • f (-x) := by
-  set c := (μ (adeleFundamentalDomain K)).toNNReal
-  have hμ : μ = c • adeleSelfDualHaar K :=
-    eq_measure_adeleFundamentalDomain_smul_adeleSelfDualHaar μ
-  have key (g : 𝔸[K] → ℂ) :
-      VectorFourier.fourierIntegral (adeleAddChar K) μ (LinearMap.mul 𝔸[K] 𝔸[K]) g =
-        ((c : ℝ) : ℂ) • adeleSelfDualFourier K g := by
-    rw [hμ, VectorFourier.fourierIntegral_smul_nnreal_measure, Complex.coe_smul,
-      adeleSelfDualFourier_eq_fourierIntegral]
-  rw [key, key, adeleSelfDualFourier_smul, Pi.smul_apply, Pi.smul_apply,
-    adeleSelfDualFourier_adeleSelfDualFourier hf, smul_smul, ← Complex.ofReal_mul, Complex.coe_smul,
-    ← sq, ENNReal.coe_toNNReal_eq_toReal]
-
-/-- **Uniqueness of the self-dual measure.** If an additive Haar measure `μ` on `𝔸_K` satisfies
-Fourier inversion with constant one, `𝓕_μ (𝓕_μ f) (x) = f (-x)` for all `x`, for one nonzero
-`f ∈ S(𝔸_K)`, then `μ` is the self-dual measure. -/
-theorem eq_adeleSelfDualHaar_of_fourierIntegral_fourierIntegral (μ : Measure 𝔸[K])
-    [μ.IsAddHaarMeasure] {f : 𝔸[K] → ℂ} (hf : f ∈ adeleSchwartzBruhat K) (hf0 : f ≠ 0)
-    (h : ∀ x, VectorFourier.fourierIntegral (adeleAddChar K) μ (LinearMap.mul 𝔸[K] 𝔸[K])
-        (VectorFourier.fourierIntegral (adeleAddChar K) μ (LinearMap.mul 𝔸[K] 𝔸[K]) f) x =
-      f (-x)) :
-    μ = adeleSelfDualHaar K := by
-  obtain ⟨x, hx⟩ : ∃ x, f (-x) ≠ 0 := by
-    by_contra! H
-    exact hf0 (funext fun x ↦ by simpa using H (-x))
-  have h1 := h x
-  rw [fourierIntegral_fourierIntegral_adeleAddChar μ hf] at h1
-  have hc : (μ (adeleFundamentalDomain K)).toReal ^ 2 = 1 :=
-    (smul_left_injective ℝ hx).eq_iff.mp (h1.trans (one_smul ℝ (f (-x))).symm)
-  have hc' : (μ (adeleFundamentalDomain K)).toReal = 1 :=
-    (pow_eq_one_iff_of_nonneg ENNReal.toReal_nonneg two_ne_zero).mp hc
-  exact (eq_adeleSelfDualHaar_iff K μ).2 ((ENNReal.toReal_eq_one_iff _).mp hc')
-
-/-- **The self-dual measure is characterized by Fourier inversion**: an additive Haar measure `μ`
-on `𝔸_K` is the self-dual measure exactly when `𝓕_μ (𝓕_μ f) (x) = f (-x)` for every
-`f ∈ S(𝔸_K)` and every `x`. -/
-theorem eq_adeleSelfDualHaar_iff_fourierIntegral_fourierIntegral (μ : Measure 𝔸[K])
-    [μ.IsAddHaarMeasure] :
-    μ = adeleSelfDualHaar K ↔ ∀ f ∈ adeleSchwartzBruhat K, ∀ x,
-      VectorFourier.fourierIntegral (adeleAddChar K) μ (LinearMap.mul 𝔸[K] 𝔸[K])
-        (VectorFourier.fourierIntegral (adeleAddChar K) μ (LinearMap.mul 𝔸[K] 𝔸[K]) f) x =
-      f (-x) := by
-  refine ⟨fun h f hf x ↦ h ▸ adeleSelfDualFourier_adeleSelfDualFourier hf x, fun h ↦ ?_⟩
-  obtain ⟨f, hf, hf0⟩ := exists_mem_adeleSchwartzBruhat_ne_zero K
-  exact eq_adeleSelfDualHaar_of_fourierIntegral_fourierIntegral μ hf
-    (fun h0 ↦ hf0 (congrFun h0 0)) (h f hf)
 
 end TauCeti.GlobalNumberFields

@@ -217,11 +217,10 @@ theorem selfDualMeasure_mulShift_eq_sqrt_smul {N : Type*} [CommMonoid N] {χ : A
   have hq : (Nat.card 𝓀[K] : ℝ≥0) ≠ 0 := by exact_mod_cast natCard_residueField_pos.ne'
   have h : ((NNReal.sqrt (normalizedAbsoluteValue K (b : K)) : ℝ≥0) : ℝ≥0∞) =
       (Nat.card 𝓀[K] : ℝ≥0∞) ^ (-((normalizedValuation K b).toAdd : ℝ) / 2) := by
-    rw [normalizedAbsoluteValue_coe, NNRat.cast_zpow, NNRat.cast_natCast, NNReal.sqrt_eq_rpow,
-      ← NNReal.rpow_intCast, ← NNReal.rpow_mul, ENNReal.coe_rpow_of_ne_zero hq, ENNReal.coe_natCast]
-    congr 1
-    push_cast
-    ring
+    rw [normalizedAbsoluteValue_coe, NNReal.sqrt_eq_rpow, ← ENNReal.coe_natCast,
+      ← ENNReal.coe_rpow_of_ne_zero hq]
+    push_cast [← NNReal.rpow_intCast, ← NNReal.rpow_mul]
+    ring_nf
   rw [selfDualMeasure_mulShift h0 h1, ← h, ENNReal.smul_def]
 
 end Measure
