@@ -38,7 +38,7 @@ fully faithful exactly when its relative diagonal is an equivalence (Stacks, Lem
 
 ## References
 
-* [Stacks Project, Lemma 100.8.4](https://stacks.math.columbia.edu/tag/04XE)
+* [Stacks Project, Lemma 100.8.4, Tag 04ZZ](https://stacks.math.columbia.edu/tag/04ZZ)
 -/
 
 public section
@@ -67,11 +67,9 @@ instance faithful_diag : (diag F).Faithful where
 theorem full_diag_iff : (diag F).Full ↔ F.Faithful := by
   refine ⟨fun _ ↦ ⟨fun {a a'} f g h ↦ ?_⟩, fun _ ↦ ⟨fun {a a'} m ↦ ?_⟩⟩
   · -- Two morphisms with the same image form a morphism between diagonal objects.
-    obtain ⟨p, hp⟩ := (diag F).map_surjective (X := a) (Y := a')
-      ⟨f, g, by rw [Iso.refl_hom, Iso.refl_hom, Category.comp_id, Category.id_comp, h]⟩
+    obtain ⟨p, hp⟩ := (diag F).map_surjective (X := a) (Y := a') ⟨f, g, by simp [h]⟩
     exact (congrArg Hom.fst hp).symm.trans (congrArg Hom.snd hp)
-  · have hw := m.w
-    rw [Iso.refl_hom, Iso.refl_hom, Category.comp_id, Category.id_comp] at hw
+  · have hw : F.map m.fst = F.map m.snd := by simpa using m.w
     exact ⟨m.fst, Hom.ext rfl (F.map_injective hw)⟩
 
 /-- The diagonal is essentially surjective exactly when every isomorphism `F a ≅ F a'` is the
@@ -83,15 +81,11 @@ theorem essSurj_diag_iff :
   · -- An object `(a, a', e)` isomorphic to `(z, z, 𝟙)` gives `a ≅ z ≅ a'` lifting `e`.
     let i := (diag F).objObjPreimageIso (⟨a, a', e⟩ : F ⊡ F)
     refine ⟨⟨i.inv.fst ≫ i.hom.snd, i.inv.snd ≫ i.hom.fst, ?_, ?_⟩, Iso.ext ?_⟩
-    · rw [Category.assoc, ← comp_snd_assoc, i.hom_inv_id, id_snd, Category.id_comp, ← comp_fst,
-        i.inv_hom_id, id_fst]
-    · rw [Category.assoc, ← comp_fst_assoc, i.hom_inv_id, id_fst, Category.id_comp, ← comp_snd,
-        i.inv_hom_id, id_snd]
-    · -- The compatibility of `i.hom` reads `F (i.hom.fst) ≫ e = F (i.hom.snd)`.
-      have hw := i.hom.w
-      rw [Iso.refl_hom, Category.id_comp] at hw
-      rw [Functor.mapIso_hom, Functor.map_comp, ← hw, ← Functor.map_comp_assoc, ← comp_fst,
-        i.inv_hom_id, id_fst, Functor.map_id, Category.id_comp]
+    · simp [← comp_fst, ← comp_snd_assoc]
+    · simp [← comp_snd, ← comp_fst_assoc]
+    · -- The compatibility of `i.hom` gives `hw`, which turns `F` of the lift into `e`.
+      have hw : F.map i.hom.fst ≫ e.hom = F.map i.hom.snd := by simpa using i.hom.w
+      simp [← hw, ← Functor.map_comp_assoc, ← comp_fst]
   · obtain ⟨b, hb⟩ := h x.fst x.snd x.iso
     exact ⟨x.fst, ⟨mkIso (Iso.refl _) b (by rw [← hb]; simp)⟩⟩
 

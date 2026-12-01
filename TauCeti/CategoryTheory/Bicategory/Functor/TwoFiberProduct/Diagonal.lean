@@ -27,7 +27,7 @@ faithful (Stacks, Lemma 100.8.4).
 
 ## References
 
-* [Stacks Project, Lemma 100.8.4](https://stacks.math.columbia.edu/tag/04XE)
+* [Stacks Project, Lemma 100.8.4, Tag 04ZZ](https://stacks.math.columbia.edu/tag/04ZZ)
 -/
 
 public section

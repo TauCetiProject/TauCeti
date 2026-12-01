@@ -47,7 +47,7 @@ morphisms contain the fiberwise equivalences and are stable under composition an
 
 ## References
 
-* [Stacks Project, Lemma 100.8.4](https://stacks.math.columbia.edu/tag/04XE)
+* [Stacks Project, Lemma 100.8.4, Tag 04ZZ](https://stacks.math.columbia.edu/tag/04ZZ)
 -/
 
 public section
@@ -106,10 +106,11 @@ theorem isFiberwiseFullyFaithful_iff_isFiberwiseEquiv_diagonal (f : Hom X Y) :
     (isFiberwiseEquiv_iff (Y := twoFiberProduct f f) _).symm
 
 /-- For a morphism `α` of fppf sheaves, the induced morphism of stacks in setoids is fiberwise
-fully faithful exactly when `α` is a monomorphism: its components are faithful functors between
-discrete categories, which are full exactly when `α` is injective on sections. -/
+fully faithful exactly when `α` is a monomorphism. -/
 theorem isFiberwiseFullyFaithful_ofSheafMap_iff {F G : Sheaf Scheme.fppfTopology.{u} (Type u)}
     (α : F ⟶ G) : (ofSheafMap α).IsFiberwiseFullyFaithful ↔ Mono α := by
+  -- The components are faithful functors between discrete categories, which are full exactly
+  -- when `α` is injective on sections.
   rw [ofSheafMap_def]
   refine ⟨fun h ↦ ?_, fun _ T ↦ ⟨(Pseudofunctor.full_ofPresheafMap_app_iff _ _).2
     (Sheaf.injective_app_of_mono α (op T)), inferInstance⟩⟩
@@ -153,14 +154,14 @@ namespace Hom
 variable {X Y : StackInGroupoids.{u}}
 
 /-- A morphism of stacks in groupoids is fiberwise fully faithful exactly when its base change
-`T ×_Y X ⟶ T` along every morphism `y : h_T ⟶ Y` from the stack of a scheme is. For the converse,
-an object `x` of `X` over `T` is compared with others through the morphism `h_T ⟶ Y` attached to
-`f x` by the 2-Yoneda lemma, whose value at `𝟙 T` is isomorphic to `f x`. -/
+`T ×_Y X ⟶ T` along every morphism `y : h_T ⟶ Y` from the stack of a scheme is. -/
 theorem isFiberwiseFullyFaithful_iff_forall_fst (f : Hom X Y) :
     f.IsFiberwiseFullyFaithful ↔ ∀ ⦃T : Scheme.{u}⦄ (y : Hom (ofScheme T) Y),
       IsFiberwiseFullyFaithful (X := twoFiberProduct y f)
         (Stack.twoFiberProduct.fst.{u + 1, u} y f) := by
   refine ⟨fun hf _ y ↦ twoFiberProduct.isFiberwiseFullyFaithful_fst y f hf, fun h T ↦ ?_⟩
+  -- For the converse, an object `x` of `X` over `T` is compared with others through the morphism
+  -- `h_T ⟶ Y` attached to `f x` by the 2-Yoneda lemma, whose value at `𝟙 T` is isomorphic to `f x`.
   -- The morphism `h_T ⟶ Y` attached to `f x`, and the essential image of its component over `T`.
   let y (x : X.toSchPseudofunctor.obj (.mk (op T))) : Hom (ofScheme T) Y :=
     (yonedaEquiv T Y).inverse.obj ((f.app _).toFunctor.obj x)
