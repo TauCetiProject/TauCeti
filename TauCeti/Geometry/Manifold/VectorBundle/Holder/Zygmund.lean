@@ -13,6 +13,9 @@ import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.LocalRep
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Atlas
 import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalBesov.OfSection
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.Atlas
 
 /-!
 # The Hölder–Zygmund spaces of sections are the Hölder spaces
@@ -36,7 +39,11 @@ the identification `𝒞^{k+α} = C^{k,α}` of the Euclidean Zygmund spaces
 (`TauCeti.BesovSpace.ckHolderSpaceEquiv`), which turns mapping and regularity theorems on the
 Hölder–Zygmund scale of a compact manifold into Schauder statements for sections. The inclusion
 `C^{k,α}(V) ⊆ 𝒞^{k+α}` holds for every `α ≤ 1`
-(`TauCeti.FiniteBundleAtlas.MemHolderSection.memBesov_ofSection`).
+(`TauCeti.FiniteBundleAtlas.MemHolderSection.memBesov_ofSection`). Conversely, for `0 < α < 1`
+every `𝒞^{k+α}` distributional section is the distributional section of a section in
+`C^{k,α}(V)` (`TauCeti.FiniteBundleAtlas.exists_memHolderSection_ofSection_eq`), so the
+Hölder–Zygmund distributional sections are exactly those of the sections in `C^{k,α}(V)`
+(`TauCeti.FiniteBundleAtlas.memBesov_iff_exists_memHolderSection_ofSection_eq`).
 
 Continuity is what makes the converse a statement about `s` itself: the Zygmund regularity of
 `ofSection s` sees `s` only almost everywhere, and a section in `C^{k,α}(V)` is continuous
@@ -54,6 +61,18 @@ the chart of `A` and is defined on the closure of its domain
 of the compact closure of the chart image these local bounds glue into the `C^{k,α}` bound on the
 chart image (`TauCeti.FiniteBundleAtlas.exists_eq_coord_of_forall_mem_closure`). Conversely, a
 `C^{k,α}` reading on the open chart image is such a local bound at each of its points.
+
+To produce a section from a `𝒞^{k+α}` distributional section `T`, reconstruct `T` from its
+localizations `χᵢ Tᵢⱼ` for the square chart partition built from `A` and a partition of unity
+(`TauCeti.FiniteBundleAtlas.dualDensitySquareChartPartition`). They lie in `𝒞^{k+α} ⊆ 𝒞^α`, so
+each is a bounded `α`-Hölder function `gᵢⱼ`
+(`TemperedDistribution.memBesov_iff_exists_holderSpace`).
+The section reading as `χᵢ c⁻¹ ∑ⱼ Re gᵢⱼ eⱼ` in chart `i` and vanishing off its domain is
+continuous, where `eⱼ` is the predual basis of the model fibre and `c` the factor between two Haar
+measures. Computing the distributional section of a section supported in one chart as an integral
+over the chart image (`TauCeti.FiniteBundleAtlas.ofSection_apply_of_forall_notMem_eq_zero`) shows
+that the sum of these sections has distributional section `T`. Being continuous, it lies in
+`C^{k,α}(V)` by the first part.
 
 ## References
 
@@ -149,5 +168,153 @@ theorem memBesov_ofSection_iff_memHolderSection (hα0 : 0 < α) (hα1 : α < 1)
   obtain ⟨r, hr, hrN⟩ := Metric.mem_nhds_iff.1 hN
   exact ⟨Metric.ball _ r, Metric.isOpen_ball, Metric.mem_ball_self hr, hcd.mono hrN, r, hr, L,
     hL.mono hrN⟩
+
+/-! ### Every Hölder–Zygmund distributional section comes from a section -/
+
+section Surjective
+
+open MeasureTheory Module
+open scoped SchwartzMap Distributions BoundedContinuousFunction
+
+variable (ρ : SmoothPartitionOfUnity (Fin A.n) 𝓘(ℝ, E) M univ)
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [T2Space M] [SigmaCompactSpace M] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
+/-- The section `x ↦ ρᵢ(x) • σ(x)`, for the section `σ` reading as `G` in chart `i`, is
+continuous when `G` is and `ρᵢ` is supported in the domain of chart `i`. -/
+private theorem continuous_sqrtNormalized_smul_chartSection (hρ : ρ.IsSubordinate A.dom)
+    (i : Fin A.n) {G : E → F} (hG : Continuous G) :
+    Continuous fun x ↦
+      TotalSpace.mk' F x (ρ.sqrtNormalized i x • A.chartSection i G x) := by
+  refine ContinuousOn.smul_section_of_tsupport (ρ.sqrtNormalized i).contMDiff.continuous
+    (A.isOpen_dom i) (hρ.tsupport_sqrtNormalized_subset i) ?_
+  rw [(A.triv i).continuousOn_section_iff (A.dom_subset_baseSet i)]
+  exact (hG.comp_continuousOn ((A.chart i).continuousOn.mono
+    (A.dom_subset_chart_source i))).congr fun x hx ↦ triv_chartSection G hx
+
+/-- The chart reading `y ↦ c • ∑ⱼ Re (gⱼ y) • eⱼ` assembled from the real parts of complex
+functions `gⱼ`, one for each vector of the fixed basis of `F →L[ℝ] ℝ`, against the predual basis
+`eⱼ` of `F`. -/
+private def chartReading (c : ℝ) (g : Fin (finrank ℝ (F →L[ℝ] ℝ)) → E → ℂ) (y : E) : F :=
+  c • ∑ j, (g j y).re • (finBasis ℝ (F →L[ℝ] ℝ)).predualVector j
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+private theorem continuous_chartReading (c : ℝ) {g : Fin (finrank ℝ (F →L[ℝ] ℝ)) → E → ℂ}
+    (hg : ∀ j, Continuous (g j)) : Continuous (chartReading c g) :=
+  continuous_const.smul (continuous_finsetSum _ fun j _ ↦
+    (Complex.continuous_re.comp (hg j)).smul continuous_const)
+
+variable (hρ : ρ.IsSubordinate A.dom)
+
+local notation "𝒫" => A.dualDensitySquareChartPartition ρ hρ
+
+/-- **Reconstruction in one chart.** Let `c` be the factor between the Haar measure of the fixed
+basis of `E` and `volume`. For bounded continuous functions `gⱼ`, the section supported in chart
+`i` that reads as `ρᵢ • c⁻¹ • ∑ⱼ Re gⱼ • eⱼ` pairs a test `ψ` as the sum over `j` of the real
+parts of the regular distributions of `gⱼ` at the localizations `ψᵢⱼ`. -/
+private theorem ofSection_sqrtNormalized_smul_chartSection_apply (i : Fin A.n)
+    (g : Fin (finrank ℝ (F →L[ℝ] ℝ)) → E →ᵇ ℂ) (ψ : DualDensityTest 𝓘(ℝ, E) M F V) :
+    BundleDistribution.ofSection 𝓘(ℝ, E) F (fun x ↦ ρ.sqrtNormalized i x •
+      A.chartSection i (chartReading
+        (Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E) : ℝ)⁻¹
+        fun j y ↦ g j y) x) ψ =
+      ∑ j, (((BoundedContinuousFunction.toLpTop volume ℂ (g j) : Lp ℂ ∞ volume) : 𝓢'(E, ℂ))
+        ((𝒫).testLocalization i j ψ)).re := by
+  set c := Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E)
+  have hc : c ≠ 0 := (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure
+    (finBasis ℝ E).addHaar volume).ne'
+  have hμ : (finBasis ℝ E).addHaar = c • (volume : Measure E) :=
+    Measure.isAddLeftInvariant_eq_smul _ _
+  have hs := continuous_sqrtNormalized_smul_chartSection ρ hρ i
+    (continuous_chartReading (c : ℝ)⁻¹ fun j ↦ (g j).continuous)
+  have hint (j : Fin (finrank ℝ (F →L[ℝ] ℝ))) :
+      Integrable (fun y ↦ ((𝒫).testLocalization i j ψ y •
+        (BoundedContinuousFunction.toLpTop volume ℂ (g j) : Lp ℂ ∞ volume) y).re) volume :=
+    (Lp.integrable_schwartzMap_smul ((𝒫).testLocalization i j ψ)
+      (BoundedContinuousFunction.toLpTop volume ℂ (g j))).re
+  -- Both sides are integrals over the image of chart `i`.
+  rw [A.ofSection_apply_of_forall_notMem_eq_zero (hs.locallyIntegrableSection _) (fun x hx ↦ by
+      rw [chartSection_eq_zero fun h ↦ absurd h hx, smul_zero]) ψ, hμ, Measure.restrict_smul,
+    integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul, ← integral_const_mul]
+  have hre (j : Fin (finrank ℝ (F →L[ℝ] ℝ))) :
+      (((BoundedContinuousFunction.toLpTop volume ℂ (g j) : Lp ℂ ∞ volume) : 𝓢'(E, ℂ))
+        ((𝒫).testLocalization i j ψ)).re = ∫ y, ((𝒫).testLocalization i j ψ y •
+          (BoundedContinuousFunction.toLpTop volume ℂ (g j) : Lp ℂ ∞ volume) y).re := by
+    rw [Lp.toTemperedDistribution_apply]
+    exact (integral_re (Lp.integrable_schwartzMap_smul ((𝒫).testLocalization i j ψ)
+      (BoundedContinuousFunction.toLpTop volume ℂ (g j)))).symm
+  simp_rw [hre]
+  rw [← integral_finsetSum _ fun j _ ↦ hint j]
+  conv_rhs => rw [← setIntegral_eq_integral_of_forall_compl_eq_zero
+    fun y hy ↦ Finset.sum_eq_zero fun j _ ↦ by
+      rw [(𝒫).testLocalization_apply_eq_zero i j ψ fun hyc ↦
+        A.dualDensitySquareChartPartition_cutoff_symm_eq_zero ρ hρ i hyc hy, zero_smul,
+        Complex.zero_re]]
+  refine setIntegral_congr_ae (A.image i).isOpen.measurableSet ?_
+  filter_upwards [ae_all_iff.2 fun j ↦ BoundedContinuousFunction.coeFn_toLpTop
+    (μ := (volume : Measure E)) (𝕜 := ℂ) (g j)] with y hy hyi
+  have hyc : y ∈ ((𝒫).chartData i).chart.target := by
+    simpa using A.image_subset_dualDensityCenterChart_target i hyi
+  rw [A.coord_fun_smul i _ _ hyi, coord_chartSection _ hyi, chartReading]
+  simp only [map_smul, map_sum, smul_eq_mul, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [(𝒫).testLocalization_apply_of_mem i j ψ hyc, hy j,
+    FiniteBundleAtlas.dualDensitySquareChartPartition_chartData_chart,
+    A.dualDensityCenterChart_symm_apply i (by simpa using hyc)]
+  simp only [Module.Basis.apply_predualVector, Complex.re_ofReal_mul,
+    FiniteBundleAtlas.dualDensitySquareChartPartition_cutoff,
+    FiniteBundleAtlas.dualDensitySquareChartPartition_chartData_trivialization]
+  field_simp
+
+end Surjective
+
+open MeasureTheory Module in
+/-- **Hölder–Zygmund distributional sections come from Hölder sections.** For `0 < α < 1`, a
+distributional section of `V` that is `B^{k+α}_{∞,∞}`, that is in the Hölder–Zygmund space
+`𝒞^{k+α}`, with respect to a square chart partition `B` of the dual-density bundle is the
+distributional section of a section whose readings in the charts of the finite bundle atlas `A` are
+`C^{k,α}`. -/
+theorem exists_memHolderSection_ofSection_eq (hα0 : 0 < α) (hα1 : α < 1)
+    {T : BundleDistribution 𝓘(ℝ, E) M F V} (hT : B.MemBesov φ (k + α) ∞ ∞ T) :
+    ∃ s : ∀ x, V x, A.MemHolderSection k α s ∧ BundleDistribution.ofSection 𝓘(ℝ, E) F s = T := by
+  obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, E) isClosed_univ A.dom
+    A.isOpen_dom fun x _ ↦ A.iUnion_dom.symm ▸ mem_univ x
+  -- The localizations of `T` are `𝒞^α`, so they are bounded `α`-Hölder functions `gᵢⱼ`.
+  have hP : (A.dualDensitySquareChartPartition ρ hρ).MemBesov φ α ∞ ∞ T :=
+    ((B.memBesov_iff_memBesov φ _).1 hT).mono (le_add_of_nonneg_left k.cast_nonneg) le_rfl
+  choose g hg using fun i j ↦
+    (TemperedDistribution.memBesov_iff_exists_holderSpace φ hα0 hα1).1 (hP.localization i j)
+  -- The section `∑ᵢ uᵢ`, where `uᵢ` reads as `ρᵢ • c⁻¹ • ∑ⱼ Re gᵢⱼ • eⱼ` in chart `i`.
+  set c := Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E)
+  let u (i : Fin A.n) : ∀ x, V x := fun x ↦ ρ.sqrtNormalized i x •
+    A.chartSection i (chartReading (c : ℝ)⁻¹ fun j y ↦ (g i j).toBoundedContinuousFunction y) x
+  have hu (i : Fin A.n) : Continuous fun x ↦ TotalSpace.mk' F x (u i x) :=
+    continuous_sqrtNormalized_smul_chartSection ρ hρ i
+      (continuous_chartReading _ fun j ↦ (g i j).toBoundedContinuousFunction.continuous)
+  have hs : Continuous fun x ↦ TotalSpace.mk' F x (∑ i, u i x) :=
+    continuous_iff_continuousAt.2 fun x ↦ ContinuousAt.sum_section ℝ fun i _ ↦ (hu i).continuousAt
+  -- It reconstructs `T` from its localizations.
+  have hsT : BundleDistribution.ofSection 𝓘(ℝ, E) F (fun x ↦ ∑ i, u i x) = T := by
+    ext ψ
+    rw [BundleDistribution.ofSection_sum _ fun i _ ↦ (hu i).locallyIntegrableSection _,
+      ← (A.dualDensitySquareChartPartition ρ hρ).reconstruction_localization T,
+      SquareChartPartition.reconstruction_apply, Fintype.sum_prod_type]
+    simp only [FunLike.coe_sum, Finset.sum_apply]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [ofSection_sqrtNormalized_smul_chartSection_apply ρ hρ i]
+    simp_rw [hg i]
+  exact ⟨_, (memBesov_ofSection_iff_memHolderSection B φ hα0 hα1 hs).1 (hsT ▸ hT), hsT⟩
+
+/-- **The Hölder–Zygmund distributional sections are the Hölder sections.** For `0 < α < 1`, a
+distributional section of `V` is `B^{k+α}_{∞,∞}`, that is in the Hölder–Zygmund space `𝒞^{k+α}`,
+with respect to a square chart partition `B` of the dual-density bundle exactly when it is the
+distributional section of a section whose readings in the charts of the finite bundle atlas `A`
+are `C^{k,α}`. -/
+theorem memBesov_iff_exists_memHolderSection_ofSection_eq (hα0 : 0 < α) (hα1 : α < 1)
+    {T : BundleDistribution 𝓘(ℝ, E) M F V} :
+    B.MemBesov φ (k + α) ∞ ∞ T ↔
+      ∃ s : ∀ x, V x, A.MemHolderSection k α s ∧ BundleDistribution.ofSection 𝓘(ℝ, E) F s = T :=
+  ⟨exists_memHolderSection_ofSection_eq B φ hα0 hα1, fun ⟨_, hs, hsT⟩ ↦
+    hsT ▸ hs.memBesov_ofSection B φ hα1.le⟩
 
 end TauCeti.FiniteBundleAtlas
