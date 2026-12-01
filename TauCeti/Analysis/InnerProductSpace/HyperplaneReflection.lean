@@ -408,11 +408,14 @@ theorem fderiv_hyperplaneReflection (ν : F) (c : ℝ) (x : F) :
     fderiv ℝ (hyperplaneReflection ν c) x = ((ℝ ∙ ν)ᗮ.reflection : F →L[ℝ] F) :=
   (hasFDerivAt_hyperplaneReflection ν c x).fderiv
 
-/-- The derivative of the hyperplane reflection has determinant of absolute value one. -/
-theorem abs_det_fderiv_hyperplaneReflection [FiniteDimensional ℝ F] (ν : F) (c : ℝ) (x : F) :
+/-- The derivative of the hyperplane reflection has determinant of absolute value one. In infinite
+dimension this holds by Mathlib's convention that the determinant is `1` there. -/
+theorem abs_det_fderiv_hyperplaneReflection (ν : F) (c : ℝ) (x : F) :
     |(fderiv ℝ (hyperplaneReflection ν c) x).det| = 1 := by
   rw [fderiv_hyperplaneReflection, ContinuousLinearMap.det]
-  exact (congrArg abs ((ℝ ∙ ν)ᗮ.det_reflection (𝕜 := ℝ))).trans (by simp)
+  by_cases h : FiniteDimensional ℝ F
+  · exact (congrArg abs ((ℝ ∙ ν)ᗮ.det_reflection (𝕜 := ℝ))).trans (by simp)
+  · simp [LinearMap.det_eq_one_of_not_module_finite (R := ℝ) h]
 
 /-- The hyperplane reflection preserves every additive Haar measure: it is a linear reflection,
 of determinant `±1`, followed by a translation. -/
@@ -620,12 +623,13 @@ theorem setIntegral_inner_reflection_comp_hyperplaneReflection (hUm : Measurable
 hyperplane `{x | ⟪x, ν⟫ = c}` and `R` its linear part, and let `V` be a measurable set mapped into
 itself by `ρ`. If a field `G` satisfies `G ∘ ρ = -R ∘ G` almost everywhere on `V`, as the gradient
 of a function odd under `ρ` does, then its average over `V` is a multiple of `ν`. -/
-theorem setAverage_eq_inner_div_smul_of_ae_comp_hyperplaneReflection [CompleteSpace F]
+theorem setAverage_eq_inner_div_smul_of_ae_comp_hyperplaneReflection
     {V : Set F} (hV : Set.MapsTo (hyperplaneReflection ν c) V V) (hVm : MeasurableSet V) {G : F → F}
     (hG : ∀ᵐ x ∂μ.restrict V, G (hyperplaneReflection ν c x) = -(ℝ ∙ ν)ᗮ.reflection (G x)) :
     ⨍ x in V, G x ∂μ = (⟪⨍ x in V, G x ∂μ, ν⟫_ℝ / ‖ν‖ ^ 2) • ν := by
   set m := ⨍ x in V, G x ∂μ
   -- Changing variables by `ρ`, which preserves `μ` on `V`, gives `R m = -m`.
+  have := FiniteDimensional.completeSpace ℝ F
   have hcv := (measurePreserving_restrict_hyperplaneReflection (μ := μ) hV hVm).integral_comp
     (hyperplaneReflection ν c).toHomeomorph.measurableEmbedding G
   have hR := (ℝ ∙ ν)ᗮ.reflection.toLinearIsometry.integral_comp_comm (μ := μ.restrict V) G
