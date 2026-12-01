@@ -817,6 +817,14 @@ theorem continuousOn_floerEnergyDensity (ω : SymplecticForm V) {U : Set (ℝ ×
   simp only [floerEnergyDensity_def, perturbedFDeriv_apply_stdComplexLineReal,
     perturbedFDeriv_apply_stdComplexLineImag, Pi.sub_apply]
 
+/-- For a map and perturbation data that are `C¹` over an open set `U` of the domain, the Floer
+energy density is integrable over every compact subset of `U`. -/
+theorem integrableOn_floerEnergyDensity (ω : SymplecticForm V) {U K : Set (ℝ × ℝ)}
+    (hU : IsOpen U) (hu : ContDiffOn ℝ 1 u U) (hKs : ContDiffOn ℝ 1 (uncurry Ks) (U ×ˢ univ))
+    (hKt : ContDiffOn ℝ 1 (uncurry Kt) (U ×ˢ univ)) (hK : IsCompact K) (hKU : K ⊆ U) :
+    IntegrableOn (ω.floerEnergyDensity Ks Kt u) K :=
+  ((ω.continuousOn_floerEnergyDensity hU hu hKs hKt).mono hKU).integrableOn_compact hK
+
 /-- **The energy-density pairing is continuous.** The Floer energy density is the pairing
 `ω((L - X) e₁, (L - X) e₂)` with `L = du(z)` and `X = X_K(z, u z)`. If `L` and `X` depend on a
 parameter continuously at `y`, then so does this pairing. -/
@@ -1062,8 +1070,8 @@ theorem exists_mem_Icc_mul_setIntegral_floerEnergyDensity_le (ω : SymplecticFor
     ∃ σ ∈ Icc s (s + h), h * ∫ t in Icc (0 : ℝ) 1, ω.floerEnergyDensity Ks Kt u (σ, t) ≤
       ∫ z in Icc s (s + h) ×ˢ Icc 0 1, ω.floerEnergyDensity Ks Kt u z := by
   simpa only [add_sub_cancel_left] using exists_mem_Icc_mul_setIntegral_slice_le_setIntegral_rect
-    (lt_add_of_pos_right s hh) (((ω.continuousOn_floerEnergyDensity hU hu hKs hKt).mono
-      hR).integrableOn_compact (isCompact_Icc.prod isCompact_Icc))
+    (lt_add_of_pos_right s hh)
+    (ω.integrableOn_floerEnergyDensity hU hu hKs hKt (isCompact_Icc.prod isCompact_Icc) hR)
 
 end Integral
 

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Galois.Basic
+public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import Mathlib.RingTheory.Valuation.RamificationGroup
+import TauCeti.FieldTheory.Galois.GaloisClosure
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The action of a decomposition group on its valuation subring
@@ -43,6 +45,16 @@ maximal ideal.
 * `ValuationSubring.map_restrictScalarsHom_inertiaSubgroup`: the inertia group of `A` over an
   intermediate field `E`, read as automorphisms over `K`, is the part of the inertia group over `K`
   that fixes `E` pointwise.
+* `ValuationSubring.mem_map_inertiaSubgroup_iff`: the inertia group, read in `Gal(L/K)`, consists
+  of the elements of the decomposition group moving every element of `A` by a nonunit.
+* `ValuationSubring.restrictNormalHom_mem_decompositionSubgroup` and
+  `ValuationSubring.restrictNormalHom_mem_map_inertiaSubgroup`: restriction to a normal
+  intermediate field `E` carries the decomposition and inertia groups of `A` into those of `A ∩ E`.
+* `ValuationSubring.decompositionSubgroup_eq_iInf_comap_restrictNormalHom` and
+  `ValuationSubring.map_inertiaSubgroup_eq_iInf_comap_restrictNormalHom`: in a normal extension,
+  the decomposition and inertia groups of `A` are determined by the restrictions to the finite
+  Galois intermediate fields `M`, through the valuation subrings `A ∩ M`; this needs a power
+  `x ^ q ^ n` of each element, `q` the exponential characteristic, in some such `M`.
 * `Valuation.mem_decompositionSubgroup_valuationSubring` and
   `Valuation.mem_inertiaSubgroup_valuationSubring_iff`: the same criteria for the valuation subring
   of a valuation `v`, stated through `v`: an automorphism preserving `v` lies in the decomposition
@@ -168,6 +180,110 @@ theorem map_restrictScalarsHom_inertiaSubgroup (A : ValuationSubring L)
     have hZ : τ ∈ A.decompositionSubgroup E :=
       (restrictScalars_mem_decompositionSubgroup_iff A τ).mp (hτg ▸ g.property)
     exact ⟨τ, ⟨⟨τ, hZ⟩, (hiff hτ).mpr hg, rfl⟩, AlgEquiv.ext hτ⟩
+
+/-! ### Decomposition and inertia at normal subextensions -/
+
+/-- **The inertia group, read in the ambient Galois group**: an automorphism of `L` lies in the
+image of the inertia group of `A` exactly when it lies in the decomposition group of `A` and moves
+every element of `A` by a nonunit of `A`. -/
+theorem mem_map_inertiaSubgroup_iff (A : ValuationSubring L) {σ : L ≃ₐ[K] L} :
+    σ ∈ (A.inertiaSubgroup K).map (A.decompositionSubgroup K).subtype ↔
+      σ ∈ A.decompositionSubgroup K ∧ ∀ x ∈ A, σ x - x ∈ A.nonunits := by
+  constructor
+  · rintro ⟨g, hg, rfl⟩
+    refine ⟨g.property, fun x hx ↦ ?_⟩
+    have h := (mem_inertiaSubgroup_iff_sub_mem_maximalIdeal A g).mp hg ⟨x, hx⟩
+    rw [← coe_mem_nonunits_iff] at h
+    simpa using h
+  · rintro ⟨hσ, h⟩
+    refine ⟨⟨σ, hσ⟩, (mem_inertiaSubgroup_iff_sub_mem_maximalIdeal A _).mpr fun x ↦ ?_, rfl⟩
+    rw [← coe_mem_nonunits_iff]
+    simpa using h x x.property
+
+section Normal
+
+variable (A : ValuationSubring L) (E : IntermediateField K L) [Normal K E]
+
+/-- **Restriction preserves decomposition groups**: the restriction of an element of the
+decomposition group of `A` to a normal intermediate field `E` lies in the decomposition group of
+the valuation subring `A ∩ E` of `E`. -/
+theorem restrictNormalHom_mem_decompositionSubgroup {σ : L ≃ₐ[K] L}
+    (hσ : σ ∈ A.decompositionSubgroup K) :
+    AlgEquiv.restrictNormalHom E σ ∈ (A.comap (algebraMap E L)).decompositionSubgroup K := by
+  rw [mem_decompositionSubgroup_iff] at hσ ⊢
+  intro x
+  simpa [AlgEquiv.restrictNormalHom_apply] using hσ x
+
+/-- **Restriction preserves inertia groups**: the restriction of an element of the inertia group
+of `A`, read in `Gal(L/K)`, to a normal intermediate field `E` lies in the inertia group of the
+valuation subring `A ∩ E` of `E`, read in `Gal(E/K)`. -/
+theorem restrictNormalHom_mem_map_inertiaSubgroup {σ : L ≃ₐ[K] L}
+    (hσ : σ ∈ (A.inertiaSubgroup K).map (A.decompositionSubgroup K).subtype) :
+    AlgEquiv.restrictNormalHom E σ ∈ ((A.comap (algebraMap E L)).inertiaSubgroup K).map
+      ((A.comap (algebraMap E L)).decompositionSubgroup K).subtype := by
+  rw [mem_map_inertiaSubgroup_iff] at hσ ⊢
+  refine ⟨restrictNormalHom_mem_decompositionSubgroup A E hσ.1, fun x hx ↦ ?_⟩
+  rw [mem_comap] at hx
+  simpa [AlgEquiv.restrictNormalHom_apply] using hσ.2 _ hx
+
+end Normal
+
+section FiniteGalois
+
+variable [Normal K L] (A : ValuationSubring L)
+
+/-- **The decomposition group is determined at finite Galois levels.** In a normal extension
+`L/K`, an automorphism of `L` lies in the decomposition group of a valuation subring `A` exactly
+when, for every finite Galois intermediate field `M`, its restriction to `M` lies in the
+decomposition group of `A ∩ M`. Every element of `L` has a power `x ^ q ^ n`, `q` the exponential
+characteristic of `K`, in such an `M`, and `A` contains `x` once it contains that power. -/
+theorem decompositionSubgroup_eq_iInf_comap_restrictNormalHom :
+    A.decompositionSubgroup K = ⨅ M : FiniteGaloisIntermediateField K L,
+      ((A.comap (algebraMap M L)).decompositionSubgroup K).comap
+        (AlgEquiv.restrictNormalHom M.toIntermediateField) := by
+  ext σ
+  simp only [Subgroup.mem_iInf, Subgroup.mem_comap]
+  refine ⟨fun hσ M ↦ restrictNormalHom_mem_decompositionSubgroup A M.toIntermediateField hσ,
+    fun h ↦ ?_⟩
+  rw [mem_decompositionSubgroup_iff]
+  intro x
+  obtain ⟨M, n, hx⟩ := FiniteGaloisIntermediateField.exists_pow_ringExpChar_pow_mem (k := K) x
+  have hq : ringExpChar K ^ n ≠ 0 := pow_ne_zero _ (expChar_ne_zero K _)
+  have hM := (mem_decompositionSubgroup_iff _ _).mp (h M) ⟨_, hx⟩
+  simp only [mem_comap, IntermediateField.algebraMap_apply,
+    AlgEquiv.restrictNormalHom_apply, map_pow] at hM
+  rwa [pow_mem_iff A hq, pow_mem_iff A hq] at hM
+
+/-- **The inertia group is determined at finite Galois levels.** In a normal extension `L/K`, an
+automorphism of `L` lies in the inertia group of a valuation subring `A`, read in `Gal(L/K)`,
+exactly when, for every finite Galois intermediate field `M`, its restriction to `M` lies in the
+inertia group of `A ∩ M`, read in `Gal(M/K)`. The `q`-th power map, `q` the exponential
+characteristic of `K`, is additive, so `σ x - x` is a nonunit once `σ (x ^ q ^ n) - x ^ q ^ n` is,
+and that power lies in a finite Galois intermediate field. -/
+theorem map_inertiaSubgroup_eq_iInf_comap_restrictNormalHom :
+    (A.inertiaSubgroup K).map (A.decompositionSubgroup K).subtype =
+      ⨅ M : FiniteGaloisIntermediateField K L,
+        (((A.comap (algebraMap M L)).inertiaSubgroup K).map
+          ((A.comap (algebraMap M L)).decompositionSubgroup K).subtype).comap
+          (AlgEquiv.restrictNormalHom M.toIntermediateField) := by
+  ext σ
+  simp only [Subgroup.mem_iInf, Subgroup.mem_comap]
+  refine ⟨fun hσ M ↦ restrictNormalHom_mem_map_inertiaSubgroup A M.toIntermediateField hσ,
+    fun h ↦ ?_⟩
+  have hD : σ ∈ A.decompositionSubgroup K := by
+    rw [decompositionSubgroup_eq_iInf_comap_restrictNormalHom, Subgroup.mem_iInf]
+    exact fun M ↦ ((mem_map_inertiaSubgroup_iff _).mp (h M)).1
+  refine (mem_map_inertiaSubgroup_iff A).mpr ⟨hD, fun x hx ↦ ?_⟩
+  obtain ⟨M, n, hxM⟩ := FiniteGaloisIntermediateField.exists_pow_ringExpChar_pow_mem (k := K) x
+  have hq : ringExpChar K ^ n ≠ 0 := pow_ne_zero _ (expChar_ne_zero K _)
+  have : ExpChar L (ringExpChar K) := expChar_of_injective_algebraMap (algebraMap K L).injective _
+  have hM := ((mem_map_inertiaSubgroup_iff _).mp (h M)).2 ⟨_, hxM⟩
+    (by rw [mem_comap]; exact _root_.pow_mem hx _)
+  simp only [mem_nonunits_comap, IntermediateField.algebraMap_apply, AddSubgroupClass.coe_sub,
+    AlgEquiv.restrictNormalHom_apply, map_pow] at hM
+  rwa [← sub_pow_expChar_pow, pow_mem_nonunits_iff A hq] at hM
+
+end FiniteGalois
 
 end ValuationSubring
 
