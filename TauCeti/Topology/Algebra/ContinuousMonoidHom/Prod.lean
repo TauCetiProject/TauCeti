@@ -10,12 +10,13 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 /-!
 # Projections of a product of topological monoids
 
-Mathlib defines `ContinuousMonoidHom.fst`, `ContinuousMonoidHom.snd`, and
-`ContinuousMonoidHom.prod`, built from `MonoidHom.fst` and `MonoidHom.snd`. This file records
-that their underlying homomorphisms are those projections (`ContinuousMonoidHom.coe_fst` and
-`ContinuousMonoidHom.coe_snd`) and provides the composition identities recovering the factors from
-`f.prod g` (`ContinuousMonoidHom.fst_comp_prod` and `ContinuousMonoidHom.snd_comp_prod`), together
-with their additive counterparts.
+Mathlib defines the product projections `ContinuousMonoidHom.fst` and `ContinuousMonoidHom.snd`
+from `MonoidHom.fst` and `MonoidHom.snd`, and the pairing `f.prod g` of two continuous
+homomorphisms with a common source from `f.toMonoidHom.prod g.toMonoidHom`. This file records
+that the underlying homomorphisms of the two projections are `MonoidHom.fst` and `MonoidHom.snd`
+(`ContinuousMonoidHom.coe_fst` and `ContinuousMonoidHom.coe_snd`), and provides the composition
+identities recovering the factors from `f.prod g` (`ContinuousMonoidHom.fst_comp_prod` and
+`ContinuousMonoidHom.snd_comp_prod`), together with their additive counterparts.
 -/
 
 public section

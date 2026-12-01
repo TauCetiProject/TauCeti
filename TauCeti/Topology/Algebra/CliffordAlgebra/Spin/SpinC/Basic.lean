@@ -177,6 +177,30 @@ def ofCircleContinuousMonoidHom : Circle →ₜ* spinCGroup Q hQ where
   toMonoidHom := ofCircle Q hQ
   continuous_toFun := continuous_ofCircle Q hQ
 
+/-- The underlying monoid homomorphism of `mkContinuousMonoidHom` is `mk`. -/
+@[simp]
+theorem coe_mkContinuousMonoidHom :
+    (mkContinuousMonoidHom Q hQ : spinGroup Q × Circle →* spinCGroup Q hQ) = mk Q hQ :=
+  (rfl)
+
+/-- The underlying monoid homomorphism of `ofSpinContinuousMonoidHom` is `ofSpin`. -/
+@[simp]
+theorem coe_ofSpinContinuousMonoidHom :
+    (ofSpinContinuousMonoidHom Q hQ : spinGroup Q →* spinCGroup Q hQ) = ofSpin Q hQ :=
+  (rfl)
+
+/-- The underlying monoid homomorphism of `detContinuousMonoidHom` is `det`. -/
+@[simp]
+theorem coe_detContinuousMonoidHom :
+    (detContinuousMonoidHom Q hQ : spinCGroup Q hQ →* Circle) = det Q hQ :=
+  (rfl)
+
+/-- The underlying monoid homomorphism of `ofCircleContinuousMonoidHom` is `ofCircle`. -/
+@[simp]
+theorem coe_ofCircleContinuousMonoidHom :
+    (ofCircleContinuousMonoidHom Q hQ : Circle →* spinCGroup Q hQ) = ofCircle Q hQ :=
+  (rfl)
+
 /-- The bundled quotient homomorphism is the original quotient map. -/
 @[simp]
 theorem mkContinuousMonoidHom_apply (p : spinGroup Q × Circle) :
@@ -214,7 +238,8 @@ theorem mkContinuousMonoidHom_comp_inr :
   ext z
   simp [ofCircle_apply]
 
-/-- The determinant character vanishes identically on the Spin subgroup. -/
+/-- The determinant character restricts to the trivial character (identically `1`) on the Spin
+subgroup. -/
 @[simp]
 theorem detContinuousMonoidHom_comp_ofSpinContinuousMonoidHom :
     (detContinuousMonoidHom Q hQ).comp (ofSpinContinuousMonoidHom Q hQ) = 1 := by

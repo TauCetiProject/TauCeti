@@ -171,6 +171,14 @@ def realSpinCHalfSpinUnitsSmoothHom :
     ContMDiffMonoidMorphism IC 𝓘(ℝ, S →L[ℂ] S) ∞ SpinC (S →L[ℂ] S)ˣ :=
   (realSpinCHalfSpinSmoothHom o hQ b ρ ε).toHomUnits
 
+/-- Coercing the units-valued half-spin representation to continuous endomorphisms recovers
+`realSpinCHalfSpinSmoothHom`. -/
+@[simp]
+theorem coe_realSpinCHalfSpinUnitsSmoothHom_apply (g : SpinC) :
+    ((realSpinCHalfSpinUnitsSmoothHom o hQ b ρ ε g : (S →L[ℂ] S)ˣ) : S →L[ℂ] S) =
+      realSpinCHalfSpinSmoothHom o hQ b ρ ε g :=
+  ContMDiffMonoidMorphism.coe_toHomUnits _ g
+
 /-- On the central determinant lift `realDetLieLift 4 hpos a`, the differentiated half-spin
 representation acts by `(ia/2) Id`, reflecting weight `1` of the spinor action versus weight `2` of
 the determinant character. -/
@@ -188,8 +196,7 @@ theorem unitsLieAlgebraEquiv_lieMap_realSpinCHalfSpinUnitsSmoothHom_realDetLieLi
     simpa only [zero_mul, zero_div, Circle.exp_zero, Circle.coe_one, mul_one] using
       hasDerivAt_realSpinCHalfSpinSmoothHom_lieExp_smul_realDetLieLift o hQ b ρ ε a 0
   exact (realSpinCHalfSpinUnitsSmoothHom o hQ b ρ ε).unitsLieAlgebraEquiv_lieMap_eq_of_hasDerivAt _
-    (by simpa only [realSpinCHalfSpinUnitsSmoothHom, ContMDiffMonoidMorphism.coe_toHomUnits] using
-      hdet)
+    (by simpa only [coe_realSpinCHalfSpinUnitsSmoothHom_apply] using hdet)
 
 /-- Restricting the smooth `Spinᶜ(4)` half-spin units homomorphism to `Spin(4)` along `ofSpin`
 agrees with `realHalfSpinSmoothHom` transported via
@@ -203,8 +210,7 @@ theorem realSpinCHalfSpinUnitsSmoothHom_comp_ofSpin :
   apply DFunLike.coe_injective
   funext s
   apply Units.ext
-  simp [realSpinCHalfSpinUnitsSmoothHom, ContMDiffMonoidMorphism.coe_toHomUnits,
-    realSpinCHalfSpinSmoothHom_ofSpin, realHalfSpinSmoothHom_apply]
+  simp [realSpinCHalfSpinSmoothHom_ofSpin, realHalfSpinSmoothHom_apply]
 
 /-- On the Spin summand `ofSpin_* X`, the differentiated `Spinᶜ(4)` half-spin representation agrees
 with the framed even Clifford action evaluated on the quadratic Clifford coordinate of `X`. -/

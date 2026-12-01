@@ -25,9 +25,10 @@ Under this identification:
   `realSpinProdDetLinearEquiv : Lie(Spin(n)) × ℝ ≃ₗ[ℝ] Lie(Spinᶜ(n))` in which the second factor
   is the normalized determinant parameter `d det(Y)`.
 
-Because the central determinant lift commutes with every element of `Spinᶜ(n)`, this coordinate
-splitting preserves Lie brackets via `⁅(X, a), (X', a')⁆ = (⁅X, X'⁆, 0)`, exponentiates to
-`[exp X, exp(i a / 2)]`, and intertwines the group adjoint action of `[s, z]` with `(Ad(s) X, a)`.
+Because the central determinant lift lies in the Lie-algebra center, is fixed by the `Spinᶜ(n)`
+adjoint action, and exponentiates into the group center, this coordinate splitting preserves Lie
+brackets via `⁅(X, a), (X', a')⁆ = (⁅X, X'⁆, 0)`, exponentiates to `[exp X, exp(i a / 2)]`, and
+intertwines the group adjoint action of `[s, z]` with `(Ad(s) X, a)`.
 
 ## Main definitions
 

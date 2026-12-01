@@ -296,6 +296,21 @@ private noncomputable def realThreeTransportedSpinEquiv :
   realThreeToWeightedSumSquaresOne.spinGroupEquiv.trans
     CliffordAlgebra.spinGroupEquivHamiltonUnitaryWeightedSumSquaresOne
 
+private theorem realThree_evenUnitaryGroupEvenPart_spinGroupToEvenUnitary_spinGroupEquiv
+    (s : spinGroup (realCliffordForm 3 0)) :
+    CliffordAlgebra.evenUnitaryGroupEvenPart _
+        (CliffordAlgebra.spinGroupToEvenUnitary _
+          (realThreeToWeightedSumSquaresOne.spinGroupEquiv s)) =
+      CliffordAlgebra.evenEquivOfIsometry realThreeToWeightedSumSquaresOne
+        (CliffordAlgebra.evenUnitaryGroupEvenPart _
+          (CliffordAlgebra.spinGroupToEvenUnitary _ s)) := by
+  apply Subtype.ext
+  rw [CliffordAlgebra.evenUnitaryGroupEvenPart_spinGroupToEvenUnitary_apply,
+    CliffordAlgebra.evenUnitaryGroupEvenPart_spinGroupToEvenUnitary_apply,
+    CliffordAlgebra.coe_evenEquivOfIsometry_apply, CliffordAlgebra.coe_spinGroupToEven_apply,
+    CliffordAlgebra.coe_spinGroupToEven_apply, QuadraticMap.IsometryEquiv.spinGroupEquiv_apply,
+    QuadraticMap.Isometry.coe_spinGroupMap_apply, CliffordAlgebra.equivOfIsometry_apply]
+
 private theorem realThreeTransportedSpinEquiv_eq :
     realThreeTransportedSpinEquiv = realSpinThreeEquivQuaternionUnitary := by
   apply MulEquiv.ext
@@ -303,28 +318,9 @@ private theorem realThreeTransportedSpinEquiv_eq :
   apply Subtype.ext
   rw [realThreeTransportedSpinEquiv, MulEquiv.trans_apply,
     CliffordAlgebra.coe_spinGroupEquivHamiltonUnitaryWeightedSumSquaresOne_apply,
-    coe_realSpinThreeEquivQuaternionUnitary_apply, ← realThreeTransportedEvenEquiv_eq]
-  rw [show CliffordAlgebra.evenUnitaryGroupEvenPart _
-        (CliffordAlgebra.spinGroupToEvenUnitary _
-          (realThreeToWeightedSumSquaresOne.spinGroupEquiv s)) =
-      CliffordAlgebra.evenEquivOfIsometry realThreeToWeightedSumSquaresOne
-        (CliffordAlgebra.evenUnitaryGroupEvenPart _
-          (CliffordAlgebra.spinGroupToEvenUnitary _ s)) by
-    apply Subtype.ext
-    simp only [CliffordAlgebra.coe_evenUnitaryGroupEvenPart,
-      CliffordAlgebra.coe_spinGroupToEvenUnitary_apply,
-      CliffordAlgebra.coe_evenEquivOfIsometry_apply]
-    -- The coercion lemmas reduce both even-unitary values to Clifford elements; expose the
-    -- remaining bundled Spin-equivalence coercion before applying its named application lemma.
-    change (realThreeToWeightedSumSquaresOne.spinGroupEquiv s : CliffordAlgebra _) =
-      CliffordAlgebra.equivOfIsometry realThreeToWeightedSumSquaresOne
-        (s : CliffordAlgebra _)
-    rw [QuadraticMap.IsometryEquiv.spinGroupEquiv_apply,
-      QuadraticMap.Isometry.coe_spinGroupMap_apply,
-      CliffordAlgebra.equivOfIsometry_apply]]
-  -- `realThreeTransportedEvenEquiv` is `AlgEquiv.trans` of `evenEquivOfIsometry` and
-  -- `evenHamiltonEquivWeightedSumSquaresOne`.
-  rfl
+    coe_realSpinThreeEquivQuaternionUnitary_apply, ← realThreeTransportedEvenEquiv_eq,
+    realThree_evenUnitaryGroupEvenPart_spinGroupToEvenUnitary_spinGroupEquiv,
+    realThreeTransportedEvenEquiv, AlgEquiv.trans_apply]
 
 /-- Under the compact real three-dimensional Spin equivalence and the oriented pure-quaternion
 isometry, the Spin action is conjugation by the corresponding unit quaternion. -/
