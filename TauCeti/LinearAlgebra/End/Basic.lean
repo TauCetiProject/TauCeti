@@ -43,7 +43,8 @@ as `a ^ k` (`Module.End.pow_apply_eq_pow_smul`), so it is `1` once `a ^ k = 1`
 (`Module.End.pow_eq_one_of_apply_eq_smul`).
 
 Iterates of endomorphisms intertwined by a semilinear map are intertwined
-(`Module.End.pow_apply_of_comp_eq`).
+(`Module.End.pow_apply_of_comp_eq`). If `g A = B g` and `A` kills `v`, then `B` kills `g v`
+(`Module.End.apply_eq_zero_of_semiconjBy`).
 
 A submodule fixed pointwise by an endomorphism `f` is invariant under `f`
 (`Submodule.le_comap_of_fixed`). If `f` maps `p` into `p ⊔ q` and leaves `q` invariant, then so
@@ -184,6 +185,11 @@ theorem pow_apply_of_comp_eq {R R₂ M M₂ : Type*} [Semiring R] [Semiring R₂
     {g : Module.End R M} {g₂ : Module.End R₂ M₂} (h : f.comp g = g₂.comp f) (k : ℕ) (m : M) :
     (g₂ ^ k) (f m) = f ((g ^ k) m) :=
   LinearMap.congr_fun (commute_pow_left_of_commute h.symm k) m
+
+/-- If `g A = B g` and `A` kills `v`, then `B` kills `g v`. -/
+theorem apply_eq_zero_of_semiconjBy {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {g A B : Module.End R M} (h : SemiconjBy g A B) {v : M} (hv : A v = 0) : B (g v) = 0 := by
+  rw [← mul_apply_eq_comp, ← h.eq, mul_apply_eq_comp, hv, map_zero]
 
 end Module.End
 
