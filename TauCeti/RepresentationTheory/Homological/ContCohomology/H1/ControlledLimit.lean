@@ -73,23 +73,31 @@ end Limits
 
 section Approximation
 
-variable {G E : Type*} [NormedAddCommGroup E]
-  [Monoid G] [TopologicalSpace G] [DistribMulAction G E] [ContinuousSMul G E]
+variable {G E : Type*} [SeminormedAddCommGroup E]
+  [Mul G] [Nonempty G] [TopologicalSpace G] [DistribSMul G E] [IsScalarTower G G E]
 
 /-- A one-step estimate with primitive bound `C * R` and residual bound `R * q` constructs
 corrections whose norms are bounded by `(C * B) * q^n` and whose partial-sum residuals are
-bounded uniformly by `B * q^n`, for a cocycle initially bounded by `B`. -/
-theorem exists_controlled_corrections {f : G → E} (hf : f ∈ Z1 G E)
-    {q C B : ℝ} (hq : 0 ≤ q) (hB : 0 ≤ B) (hfB : ∀ g, ‖f g‖ ≤ B)
+bounded uniformly by `B * q^n`, for a cocycle initially bounded by `B`.
+Only continuity of each orbit is required, and the coefficients may be seminormed. -/
+theorem exists_controlled_corrections (hcont : ∀ b : E, Continuous (fun g : G ↦ g • b))
+    {f : G → E} (hf : f ∈ Z1 G E) {q C B : ℝ} (hfB : ∀ g, ‖f g‖ ≤ B)
     (happrox : ∀ (c : G → E), c ∈ Z1 G E → ∀ R : ℝ, 0 ≤ R → (∀ g, ‖c g‖ ≤ R) →
       ∃ u : E, ‖u‖ ≤ C * R ∧ ∀ g, ‖c g - d0 G E u g‖ ≤ R * q) :
     ∃ u : ℕ → E, (∀ n, ‖u n‖ ≤ (C * B) * q ^ n) ∧
       ∀ n g, ‖f g - d0 G E (∑ k ∈ Finset.range n, u k) g‖ ≤ B * q ^ n := by
   classical
+  obtain ⟨v, -, hres⟩ := happrox 0 (zero_mem _) 1 zero_le_one (by simp)
+  have hq : 0 ≤ q := by
+    simpa using (norm_nonneg _).trans (hres (Classical.arbitrary G))
+  have hB : 0 ≤ B := (norm_nonneg (f (Classical.arbitrary G))).trans (hfB _)
   let P (n : ℕ) (b : E) := ∀ g, ‖f g - d0 G E b g‖ ≤ B * q ^ n
   have hstep (n : ℕ) (b : E) (hb : P n b) :
       ∃ b', P (n + 1) b' ∧ ‖b' - b‖ ≤ (C * B) * q ^ n := by
-    have hc := (Z1 G E).sub_mem hf (B1_le_Z1 G E (d0_mem_B1 b))
+    have hbZ : d0 G E b ∈ Z1 G E :=
+      mem_Z1_iff.mpr ⟨((hcont b).sub continuous_const).congr (fun g ↦ (d0_apply b g).symm),
+        d1_apply_eq_zero_iff.mp (d1_comp_d0_apply b)⟩
+    have hc := (Z1 G E).sub_mem hf hbZ
     obtain ⟨u, hu, hr⟩ := happrox (f - d0 G E b) hc (B * q ^ n)
       (mul_nonneg hB (pow_nonneg hq n)) hb
     refine ⟨b + u, fun g ↦ ?_, ?_⟩
@@ -116,21 +124,27 @@ theorem exists_controlled_corrections {f : G → E} (hf : f ∈ Z1 G E)
   · rw [hsum]
     exact (s n).property g
 
-variable [IsUltrametricDist E]
+end Approximation
+
+section ExactApproximation
+
+variable {G E : Type*} [NormedAddCommGroup E] [IsUltrametricDist E]
+  [Mul G] [Nonempty G] [TopologicalSpace G] [DistribSMul G E] [IsScalarTower G G E]
 
 /-- A uniform one-step estimate with primitive bound `C * R` and residual bound `R * q`, for
 fixed `q < 1`, gives an exact primitive of norm at most `C * B` for any continuous cocycle
-bounded by `B`. Completeness and the ultrametric inequality preserve the primitive bound. -/
+bounded by `B`. Completeness and the ultrametric inequality preserve the primitive bound.
+The action need only have continuous orbits and continuous scalar maps. -/
 theorem exists_d0_eq_and_norm_le_of_approx_preimage_norm_le [CompleteSpace E]
+    [ContinuousConstSMul G E] (hcont : ∀ b : E, Continuous (fun g : G ↦ g • b))
     {q C : ℝ} (hq : q < 1)
     (happrox : ∀ (c : G → E), c ∈ Z1 G E → ∀ R : ℝ, 0 ≤ R → (∀ g, ‖c g‖ ≤ R) →
       ∃ u : E, ‖u‖ ≤ C * R ∧ ∀ g, ‖c g - d0 G E u g‖ ≤ R * q)
     {f : G → E} (hf : f ∈ Z1 G E) {B : ℝ} (hfB : ∀ g, ‖f g‖ ≤ B) :
     ∃ b : E, d0 G E b = f ∧ ‖b‖ ≤ C * B := by
   obtain ⟨v, -, hres⟩ := happrox 0 (zero_mem _) 1 zero_le_one (by simp)
-  have hq₀ : 0 ≤ q := by simpa using (norm_nonneg _).trans (hres 1)
-  have hB : 0 ≤ B := (norm_nonneg (f 1)).trans (hfB 1)
-  obtain ⟨u, hu, hr⟩ := exists_controlled_corrections hf hq₀ hB hfB happrox
+  have hq₀ : 0 ≤ q := by simpa using (norm_nonneg _).trans (hres (Classical.arbitrary G))
+  obtain ⟨u, hu, hr⟩ := exists_controlled_corrections hcont hf hfB happrox
   have hpow := tendsto_pow_atTop_nhds_zero_of_lt_one hq₀ hq
   have hu₀ : Tendsto u atTop (𝓝 0) :=
     squeeze_zero_norm hu (by simpa using hpow.const_mul (C * B))
@@ -143,6 +157,13 @@ theorem exists_d0_eq_and_norm_le_of_approx_preimage_norm_le [CompleteSpace E]
     simpa using (tendsto_const_nhds (x := f g)).sub hres
   obtain ⟨-, heq, hnorm⟩ := summable_and_d0_tsum_eq_and_norm_le hu₀ hub hf_lim
   exact ⟨∑' n, u n, heq, hnorm⟩
+
+end ExactApproximation
+
+section Vanishing
+
+variable {G E : Type*} [NormedAddCommGroup E] [IsUltrametricDist E]
+  [Monoid G] [TopologicalSpace G] [DistribMulAction G E] [ContinuousSMul G E]
 
 /-- On a compact monoid acting continuously on complete ultrametric coefficients, a uniform
 one-step estimate with primitive bound `C * R` that shrinks residual bounds by a fixed factor
@@ -160,10 +181,11 @@ theorem subsingleton_H1_of_approx_preimage_norm_le [CompleteSpace E] [CompactSpa
     have hfB : ∀ g, ‖f.val g‖ ≤ ‖c‖ := by
       simpa only [c, ContinuousMap.coe_mk] using c.norm_coe_le_norm
     obtain ⟨b, hb, -⟩ :=
-      exists_d0_eq_and_norm_le_of_approx_preimage_norm_le hq happrox f.property hfB
+      exists_d0_eq_and_norm_le_of_approx_preimage_norm_le
+        (fun b ↦ continuous_id.smul continuous_const) hq happrox f.property hfB
     rw [H1pi_eq_zero_iff, ← hb]
     exact d0_mem_B1 b
 
-end Approximation
+end Vanishing
 
 end TauCeti.ContCohomology
