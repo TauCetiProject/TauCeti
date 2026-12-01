@@ -15,7 +15,8 @@ topology, the additive group and the scalar actions of `PiLp p β` are those of 
 `PiLp p β` has continuous addition, negation, subtraction or constant scalar multiplication, and
 is a topological additive group, as soon as every factor does or is. The instances are pulled back
 along `PiLp.homeomorph p β`, or along `PiLp.continuousLinearEquiv p ℤ β`, a continuous additive
-equivalence with `Π i, β i`.
+equivalence with `Π i, β i`. Continuous subtraction is checked coordinatewise instead, since
+Mathlib has no `ContinuousSub` instance on `Π i, β i`.
 
 All these classes are propositions, so for `1 ≤ p` and normed factors these instances form no
 diamond with the ones coming from the normed structure on `PiLp p β`.
@@ -42,14 +43,15 @@ instance instContinuousAdd [∀ i, ContinuousAdd (β i)] : ContinuousAdd (PiLp p
 /-- For every exponent, a product `PiLp p β` of spaces with continuous negation has continuous
 negation. -/
 instance instContinuousNeg [∀ i, ContinuousNeg (β i)] : ContinuousNeg (PiLp p β) :=
-  (PiLp.homeomorph p β).isInducing.continuousNeg fun _ ↦ rfl
+  (PiLp.homeomorph p β).isInducing.continuousNeg fun x ↦ WithLp.ofLp_neg p x
 
 /-- For every exponent, a product `PiLp p β` of spaces with continuous subtraction has continuous
 subtraction. -/
 instance instContinuousSub [∀ i, ContinuousSub (β i)] : ContinuousSub (PiLp p β) where
-  continuous_sub := (PiLp.homeomorph p β).isInducing.continuous_iff.2 <| continuous_pi fun i ↦
-    ((PiLp.continuous_apply p β i).comp continuous_fst).sub
-      ((PiLp.continuous_apply p β i).comp continuous_snd)
+  continuous_sub := continuous_induced_rng.2 <| continuous_pi fun i ↦ by
+    simpa only [Function.comp_apply, WithLp.ofLp_sub, Pi.sub_apply, Pi.sub_def] using
+      ((PiLp.continuous_apply p β i).comp continuous_fst).sub
+        ((PiLp.continuous_apply p β i).comp continuous_snd)
 
 /-- For every exponent, a product `PiLp p β` of topological additive groups is a topological
 additive group. -/
@@ -64,6 +66,6 @@ end AddCommGroup
 space on which `R` acts by continuous maps. -/
 instance instContinuousConstSMul {R : Type*} [∀ i, SMul R (β i)]
     [∀ i, ContinuousConstSMul R (β i)] : ContinuousConstSMul R (PiLp p β) :=
-  (PiLp.homeomorph p β).isInducing.continuousConstSMul id rfl
+  (PiLp.homeomorph p β).isInducing.continuousConstSMul id fun {c x} ↦ WithLp.ofLp_smul p c x
 
 end PiLp
