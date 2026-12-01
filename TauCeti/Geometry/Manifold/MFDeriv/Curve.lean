@@ -106,6 +106,9 @@ curve need not carry a `HasMFDerivWithinAt` witness for it.
   family `f : 𝕜 → 𝕜 → M` are the differential of the uncurried family in the coordinate
   directions, and `TauCeti.Manifold.hasMFDerivAt_apply_fst` gives the corresponding derivative
   of the curve `q ↦ w (q, t)` of a map `w : 𝕜 × 𝕜 → M`.
+* `TauCeti.Manifold.hasMFDerivAt_line`: the line `t ↦ w + t • v` has velocity `v`, and
+  `TauCeti.Manifold.mfderiv_apply_eq_of_hasMFDerivAt_line`: the differential of a map on a normed
+  space in the direction `v` is the velocity of its restriction to the line through `v`.
 * `TauCeti.Manifold.curveVelocity_apply_curve`: the velocity of a curve `u ↦ f u (γ u)` carried by
   a moving family is the velocity of the family plus the image of the velocity of `γ`.
 * `TauCeti.Manifold.mfderiv_comp_snd_apply_one_zero` and
@@ -513,6 +516,28 @@ variable
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {γ : 𝕜 → M} {s : Set 𝕜} {t : 𝕜} {w : TangentSpace I (γ t)}
+
+/-- The line `t ↦ w + t • v` through `w` in a normed space has velocity `v`. -/
+theorem hasMFDerivAt_line (w v : F) (t : 𝕜) :
+    HasMFDerivAt 𝓘(𝕜, 𝕜) 𝓘(𝕜, F) (fun t : 𝕜 ↦ w + t • v) t ((1 : 𝕜 →L[𝕜] 𝕜).smulRight v) := by
+  have h := (((hasDerivAt_id t).smul_const v).const_add w).hasFDerivAt
+  simp only [id_eq, one_smul] at h
+  exact hasMFDerivAt_iff_hasFDerivAt.2 (h.congr_fderiv (by ext; rfl))
+
+/-- **Reading a differential off along a line.** If the curve `t ↦ f (w + t • v)` has velocity
+`u` at `0`, then the differential of `f` at `w` sends `v` to `u`. -/
+theorem mfderiv_apply_eq_of_hasMFDerivAt_line {f : F → M} {w v : F} {u : E}
+    (hf : MDifferentiableAt 𝓘(𝕜, F) I f w)
+    (h : HasMFDerivAt 𝓘(𝕜, 𝕜) I (fun t : 𝕜 ↦ f (w + t • v)) 0
+      ((1 : 𝕜 →L[𝕜] 𝕜).smulRight u)) :
+    mfderiv 𝓘(𝕜, F) I f w v = u := by
+  have hf' : HasMFDerivAt 𝓘(𝕜, F) I f (w + (0 : 𝕜) • v) (mfderiv 𝓘(𝕜, F) I f w) := by
+    rw [zero_smul, add_zero]
+    exact hf.hasMFDerivAt
+  -- Both derivatives of the curve at `0` are determined by their value at `1`.
+  have := congrArg (fun L ↦ L (1 : 𝕜))
+    ((hf'.comp (0 : 𝕜) (hasMFDerivAt_line w v 0)).mfderiv.symm.trans h.mfderiv)
+  exact (congrArg _ (one_smul 𝕜 v).symm).trans (this.trans (one_smul 𝕜 u))
 
 section Surface
 
