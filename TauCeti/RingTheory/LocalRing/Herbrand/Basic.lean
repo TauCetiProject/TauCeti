@@ -336,7 +336,8 @@ theorem herbrandFun_natCast (m : ℕ) :
   rw [herbrandFun_of_mem_Icc G S m le_rfl (by linarith), sub_self, zero_mul, add_zero]
 
 /-- At `j - 1`, the Herbrand function plus one is the sum of the first `j` lower
-ramification group orders divided by the inertia group order. -/
+ramification group orders divided by the inertia group order. This calculation is extracted
+from `TauCeti.LocalFieldsRamification.coe_herbrand_lowerIndex_sub_one`. -/
 theorem herbrandFun_natCast_sub_one (j : ℕ) :
     herbrandFun G S ((j : ℝ) - 1) =
       (∑ k ∈ Finset.range j, (Nat.card (ramificationGroup G S k) : ℝ)) /
@@ -345,9 +346,9 @@ theorem herbrandFun_natCast_sub_one (j : ℕ) :
   | zero =>
     simp [herbrandFun_neg_one]
   | succ m =>
-    rw [(by push_cast; ring : ((m + 1 : ℕ) : ℝ) - 1 = m), herbrandFun_natCast,
-      Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (Nat.add_one_pos m), Nat.cast_zero,
-      zero_add, Finset.Ico_add_one_right_eq_Icc, add_div,
+    rw [show ((m + 1 : ℕ) : ℝ) - 1 = m by push_cast; ring, herbrandFun_natCast,
+      Finset.sum_range_eq_add_Ico _ (Nat.succ_pos m), Nat.cast_zero, Nat.succ_eq_add_one m,
+      Finset.Ico_add_one_right_eq_Icc, add_div,
       div_self (Nat.cast_ne_zero.2 Nat.card_pos.ne')]
     ring
 
@@ -358,8 +359,10 @@ theorem herbrandFun_sub_one_of_card_mul_eq_sum {j : ℕ} {n : ℕ∞} (hn : n �
       ∑ k ∈ Finset.range j, (Nat.card (ramificationGroup G S k) : ℕ∞)) :
     herbrandFun G S ((j : ℝ) - 1) = (n.toNat : ℝ) - 1 := by
   obtain ⟨n, rfl⟩ := ENat.ne_top_iff_exists.1 hn
-  rw [← Nat.cast_mul, ← Nat.cast_sum, Nat.cast_inj] at hsum
-  rw [herbrandFun_natCast_sub_one, ENat.toNat_natCast, ← Nat.cast_sum, ← hsum, Nat.cast_mul,
+  have hsumReal : (Nat.card (ramificationGroup G S 0) : ℝ) * n =
+      ∑ k ∈ Finset.range j, (Nat.card (ramificationGroup G S k) : ℝ) := by
+    exact_mod_cast hsum
+  rw [herbrandFun_natCast_sub_one, ENat.toNat_natCast, ← hsumReal,
     mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 Nat.card_pos.ne')]
 
 /-- The Herbrand function of a finite group is a bijection of `ℝ`: its slope is at least

@@ -29,7 +29,10 @@ of its residue field is assumed. Adapts the coset formula and its counting form 
 ## Main results
 
 * `TauCeti.IsLocalRing.addVal_smul_sub_eq_finsum_lowerIndex_of_adjoin_eq_top`: the valuation
-  of the displacement of a generator of the invariants is the coset sum for any subgroup.
+  of the displacement of a generator of the invariants is the sum over the induced automorphism
+  coset, expressed using representatives in the ambient action.
+* `TauCeti.IsLocalRing.addVal_smul_sub_eq_finsum_of_invariant`: the same formula for an invariant
+  element whose displacement divides every invariant displacement.
 * `TauCeti.IsLocalRing.ramificationIdx_mul_lowerIndex_eq_finsum_of_adjoin_eq_top`: the quotient
   formula `e · i(σ|_C) = ∑_{τ ∈ H} i(σ τ)` for a tower of monogenic discrete valuation rings.
 * `TauCeti.IsLocalRing.ramificationIdx_mul_lowerIndex_mk_eq_finsum` and
@@ -61,7 +64,10 @@ variable {A C B : Type*} [CommSemiring A] [CommRing C] [IsDomain C] [IsDiscreteV
   [Group H] [Finite H] [MulSemiringAction H B] [SMulCommClass H C B]
   [FaithfulSMul H B] [Algebra.IsInvariant C B H]
 
-private theorem addVal_smul_sub_eq_finsum_of_invariant {x y : B}
+/-- If `x` generates `B` over `A` and the displacement `σ • y - y` of an `H`-invariant element
+divides every invariant displacement, its valuation is `∑ᶠ τ : H, lowerIndex B (σ * ι τ)`.
+Here `ι τ` induces the same automorphism of `B` as `τ`. -/
+theorem addVal_smul_sub_eq_finsum_of_invariant {x y : B}
     (hx : Algebra.adjoin A {x} = ⊤) (hy : ∀ τ : H, τ • y = y) (σ : G) {ι : H → G}
     (hι : ∀ (τ : H) (b : B), ι τ • b = τ • b)
     (hdiv : ∀ c : B, (∀ τ : H, τ • c = c) → σ • y - y ∣ σ • c - c) :
@@ -81,10 +87,10 @@ private theorem addVal_smul_sub_eq_finsum_of_invariant {x y : B}
     hι]
 
 omit [IsDomain C] [IsDiscreteValuationRing C] in
-/-- The valuation of the displacement of an integral generator of the `H`-invariants is the
-sum of the lower indices in the coset `σ H`. Here `x` generates `B` over `A`, and `ι` realizes
-on `B` the action of each element of `H` as an element of `G`. The formula applies to arbitrary
-subgroups, including those whose invariants are not preserved by `σ`. -/
+/-- If `x` and `y` generate `B` and `C` over `A`, respectively, the valuation of the displacement
+of `y` in `B` is `∑ᶠ τ : H, lowerIndex B (σ * ι τ)`. This sum ranges over a coset in the group
+of induced automorphisms of `B`, where `ι τ` induces the same automorphism as `τ`. The formula
+also applies when `σ` does not preserve the invariants. -/
 theorem addVal_smul_sub_eq_finsum_lowerIndex_of_adjoin_eq_top [IsScalarTower A C B]
     {x : B} (hx : Algebra.adjoin A {x} = ⊤) {y : C} (hy : Algebra.adjoin A {y} = ⊤) (σ : G)
     {ι : H → G} (hι : ∀ (τ : H) (b : B), ι τ • b = τ • b) :
