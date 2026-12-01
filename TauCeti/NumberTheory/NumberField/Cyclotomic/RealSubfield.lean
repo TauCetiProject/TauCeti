@@ -129,9 +129,10 @@ theorem realCyclotomicSubfield_eq_adjoin_add_inv (h : m ∣ N) {ζ : L}
   rw [realCyclotomicSubfield_eq_map_maximalRealSubfield h F,
     ← hz.toSubfield_adjoin_add_inv_eq_maximalRealSubfield (k := ℚ)]
   have heq : (ℚ⟮z + z⁻¹⟯.toSubfield.toIntermediateField
-      (fun x : ℚ ↦ SubfieldClass.ratCast_mem _ x)) = ℚ⟮z + z⁻¹⟯ := (rfl)
+      (fun x : ℚ ↦ SubfieldClass.ratCast_mem _ x)) = ℚ⟮z + z⁻¹⟯ :=
+    IntermediateField.toSubfield_injective (Subfield.toIntermediateField_toSubfield _ _)
   rw [heq, IntermediateField.adjoin_map, Set.image_singleton, map_add, map_inv₀]
-  rfl
+  simp only [IsScalarTower.coe_toAlgHom', IntermediateField.algebraMap_apply, z]
 
 /-- An automorphism that has odd order on `E` has exponent `±1` modulo the dyadic level of
 any real cyclotomic subfield contained in `E`. -/

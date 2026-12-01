@@ -111,31 +111,31 @@ private theorem exists_map_dyadicHost_pair_eq {N n q d : ℕ} [NeZero N]
   have hreal : (realCyclotomicSubfield h₂).map ι = ℚ⟮ζ + ζ⁻¹⟯ := by
     rw [realCyclotomicSubfield_eq_adjoin_add_inv h₂ hz, IntermediateField.adjoin_map,
       Set.image_singleton, map_add, map_inv₀]
-    rfl
+    simp only [ι, IntermediateField.coe_val, z]
+  let qi : ({q, d} : Finset ℕ) := ⟨q, by simp⟩
+  let di : ({q, d} : Finset ℕ) := ⟨d, by simp⟩
+  -- The index set `{q, d}` has exactly the two elements `qi` and `di`.
+  have hcases (p : ({q, d} : Finset ℕ)) : p = qi ∨ p = di :=
+    ((Finset.mem_insert.1 p.property).imp_right Finset.mem_singleton.1).imp Subtype.ext Subtype.ext
   obtain ⟨r, hr, hE⟩ := exists_dyadicHost_eq_sup_iSup_adjoin (M.comap ι) {q, d} h₂ hqdN
-    (fun p ↦ (Finset.mem_insert.mp p.property).elim (fun h ↦ h.symm ▸ hq)
-      (fun h ↦ (Finset.mem_singleton.mp h).symm ▸ hd))
-    (fun p ↦ (Finset.mem_insert.mp p.property).elim (fun h ↦ h.symm ▸ hq₄)
-      (fun h ↦ (Finset.mem_singleton.mp h).symm ▸ hd₄))
-  let u := ι (r ⟨q, by simp⟩)
-  let v := ι (r ⟨d, by simp⟩)
+    (fun p ↦ by rcases hcases p with rfl | rfl <;> assumption)
+    (fun p ↦ by rcases hcases p with rfl | rfl <;> assumption)
+  let u := ι (r qi)
+  let v := ι (r di)
   have hsquare (p : ({q, d} : Finset ℕ)) : (ι (r p)) ^ 2 = -(p.val : ℂ) := by
     simpa using congrArg ι (hr p)
   have hroots : (⨆ p : ({q, d} : Finset ℕ), ℚ⟮ι (r p)⟯) = ℚ⟮u⟯ ⊔ ℚ⟮v⟯ := by
-    refine le_antisymm (iSup_le fun p ↦ ?_) (sup_le (le_iSup (fun p ↦ ℚ⟮ι (r p)⟯) ⟨q, by simp⟩)
-      (le_iSup (fun p ↦ ℚ⟮ι (r p)⟯) ⟨d, by simp⟩))
-    obtain ⟨p, hp⟩ := p
-    rcases Finset.mem_insert.mp hp with rfl | hp'
-    · exact le_sup_left
-    · obtain rfl := Finset.mem_singleton.mp hp'
-      exact le_sup_right
+    refine le_antisymm (iSup_le fun p ↦ ?_) (sup_le (le_iSup (fun p ↦ ℚ⟮ι (r p)⟯) qi)
+      (le_iSup (fun p ↦ ℚ⟮ι (r p)⟯) di))
+    rcases hcases p with rfl | rfl
+    exacts [le_sup_left, le_sup_right]
   have hmap : (dyadicHost (M.comap ι) {q, d} h₂ hqdN).map ι =
       ℚ⟮ζ + ζ⁻¹⟯ ⊔ M ⊔ ℚ⟮u⟯ ⊔ ℚ⟮v⟯ := by
     rw [hE, IntermediateField.map_sup, IntermediateField.map_sup, hbase, hreal,
       IntermediateField.map_iSup]
     simp only [IntermediateField.adjoin_map, Set.image_singleton, hroots]
     ac_rfl
-  exact ⟨u, v, hsquare ⟨q, by simp⟩, hsquare ⟨d, by simp⟩, hmap⟩
+  exact ⟨u, v, hsquare qi, hsquare di, hmap⟩
 
 /-- The two-prime fixed-field host has real degree twice that of the base-and-layer compositum.
 The ambient cyclotomic level can be any common multiple of the base level, the dyadic level
