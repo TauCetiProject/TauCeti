@@ -44,7 +44,7 @@ coefficients to be measured after a scalar map without requiring that map to pre
   bounded orbit in a normed carrier.
 * `Representation.norm_le_sum_norm_of_norm_apply_eq`: the bound for a representation by isometries.
 * `Representation.norm_map_asAlgebraHom_apply_le`: the pointwise bound for a semilinear observation.
-* `Representation.sum_norm_sq_asAlgebraHom_le`: the weighted squared bound.
+* `Representation.sum_norm_sq_asAlgebraHom_apply_le`: the weighted squared bound.
 * `Representation.sum_norm_sq_card_smul_asAlgebraHom_apply_le`: the weighted bound for a scaled
   operator with coefficient norms at most one.
 
@@ -123,7 +123,7 @@ theorem norm_map_asAlgebraHom_apply_le (ρ : Representation k G V) (a : MonoidAl
 /-- Bounds on the squared norms of all observed translates give a weighted bound for the
 image under the monoid algebra action. The weights must be nonnegative on the sum, and the
 orbit bound can vary with the observation. -/
-theorem sum_norm_sq_asAlgebraHom_le {ι : Type*} (ρ : Representation k G V)
+theorem sum_norm_sq_asAlgebraHom_apply_le {ι : Type*} (ρ : Representation k G V)
     (a : MonoidAlgebra k G) (x : V) (s : Finset ι) (f : ι → V →ₛₗ[σ] E) {w B : ι → ℝ}
     (hw : ∀ i ∈ s, 0 ≤ w i) (hB : ∀ i ∈ s, ∀ g, ‖f i (ρ g x)‖ ^ 2 ≤ B i) :
     ∑ i ∈ s, w i * ‖f i (ρ.asAlgebraHom a x)‖ ^ 2 ≤
@@ -158,7 +158,7 @@ theorem sum_norm_sq_card_smul_asAlgebraHom_apply_le {ι : Type*} [Fintype G]
       _ ≤ ∑ _t ∈ e.coeff.support, (1 : ℝ) := Finset.sum_le_sum fun t _ ↦ he t
       _ = e.coeff.support.card := by simp
       _ ≤ (N : ℝ) := by exact_mod_cast Finset.card_le_univ _
-  have hsum := ρ.sum_norm_sq_asAlgebraHom_le e (ρ g x) s f hw (B := fun _ ↦ B)
+  have hsum := ρ.sum_norm_sq_asAlgebraHom_apply_le e (ρ g x) s f hw (B := fun _ ↦ B)
     (fun i hi t ↦ by simpa only [← mul_apply_eq_comp, ← map_mul] using hB i hi (t * g))
   have hsum₀ : 0 ≤ ∑ i ∈ s, w i * B :=
     Finset.sum_nonneg fun i hi ↦ mul_nonneg (hw i hi) ((sq_nonneg _).trans (hB i hi 1))
