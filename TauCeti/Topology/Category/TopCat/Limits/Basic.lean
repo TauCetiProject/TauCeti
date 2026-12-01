@@ -13,7 +13,9 @@ public import TauCeti.Topology.Coherent
 public import TauCeti.Topology.Homeomorph.Sigma
 
 /-!
-# Basic facts about colimits in `TopCat`
+# Basic facts about limits and colimits in `TopCat`
+
+`IsLimit.continuous_iff_forall_continuous_comp_π` tests continuity into a limit by its projections.
 
 The initial object of `TopCat` is empty, through Mathlib's isomorphism `TopCat.initialIsoPEmpty`.
 As an instance, this makes the separation properties of the empty space, such as being Hausdorff,
@@ -66,6 +68,24 @@ instance initial_isEmpty : IsEmpty (⊥_ TopCat.{u}) :=
   Function.isEmpty initialIsoPEmpty.hom
 
 end TopCat
+
+namespace CategoryTheory.Limits.IsLimit
+
+open scoped Topology
+
+/-- A map into the vertex of a limit cone `c` in `TopCat` is continuous if and only if all its
+composites with the projections are continuous. -/
+theorem continuous_iff_forall_continuous_comp_π
+    {J : Type*} [Category* J] {F : J ⥤ TopCat} {c : Cone F} (hc : IsLimit c)
+    {X : Type*} [TopologicalSpace X] {f : X → c.pt} :
+    Continuous f ↔ ∀ j, Continuous ((c.π.app j) ∘ f) := by
+  have htop : (inferInstance : TopologicalSpace c.pt) =
+      ⨅ j, TopologicalSpace.induced (c.π.app j) inferInstance :=
+    TopCat.induced_of_isLimit _ hc
+  exact (Iff.of_eq (congrArg (fun t ↦ Continuous[_, t] f) htop)).trans
+    (continuous_iInf_rng.trans (forall_congr' fun j ↦ continuous_induced_rng))
+
+end CategoryTheory.Limits.IsLimit
 
 namespace CategoryTheory.Limits.IsColimit
 

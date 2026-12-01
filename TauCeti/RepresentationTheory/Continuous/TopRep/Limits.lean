@@ -7,10 +7,15 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.TopRep.Products
 public import TauCeti.Topology.Category.TopCat.MappingSpace
+public import TauCeti.Topology.Category.TopCat.Limits.Basic
 public import Mathlib.Topology.Category.TopCat.ULift
 
 /-!
-# Limits of coinduced representations
+# Limits of topological representations
+
+`TopRep.forgetToTopCat` forgets the module and action to retain the underlying space.
+Using preservation of limits by this functor, `IsLimit.continuous_action_comp` shows that
+jointly continuous actions pass to limits.
 
 For any topological group, `coind₁Functor` preserves limits of diagrams whose object type is
 small in the source representation's carrier universe, with no restriction on the morphism
@@ -114,3 +119,29 @@ instance (priority := low) coind₁Functor_preservesLimits :
   coind₁Functor_preservesLimitsOfSize.{u, v, max v w, max v w, max v w} R G
 
 end TopRep
+
+/-- The underlying topological space of a representation, forgetting the module and action. -/
+abbrev TopRep.forgetToTopCat (R : Type u) [Ring R] [TopologicalSpace R]
+    (G : Type v) [Monoid G] : TopRep.{w} R G ⥤ TopCat.{w} :=
+  (TopRep.toActionTopModFunc ⋙ Action.forget (TopModuleCat R) G) ⋙
+    forget₂ (TopModuleCat R) TopCat
+
+namespace CategoryTheory.Limits.IsLimit
+
+variable {R : Type u} [Ring R] [TopologicalSpace R]
+  {G : Type v} [Monoid G]
+  {J : Type w} [Category.{t₁} J] {F : J ⥤ TopRep.{w} R G}
+
+/-- A family of actions parametrized by `f : X → G` is jointly continuous on a limit representation
+if it is jointly continuous on every stage. Taking `f := id` proves continuity of the action. -/
+theorem continuous_action_comp {c : Cone F} (hc : IsLimit c)
+    {X : Type*} [TopologicalSpace X] {f : X → G}
+    (hF : ∀ j, Continuous fun p : X × (F.obj j).V ↦ (F.obj j).ρ (f p.1) p.2) :
+    Continuous fun p : X × c.pt.V ↦ c.pt.ρ (f p.1) p.2 := by
+  have ht := isLimitOfPreserves (TopRep.forgetToTopCat R G) hc
+  refine ht.continuous_iff_forall_continuous_comp_π.2 fun j ↦ ?_
+  have hp : Continuous fun p : X × c.pt.V ↦ (p.1, (c.π.app j).hom p.2) :=
+    continuous_fst.prodMk ((c.π.app j).hom.continuous.comp continuous_snd)
+  exact ((hF j).comp hp).congr fun p ↦ (TopRep.hom_comm_apply (c.π.app j) (f p.1) p.2).symm
+
+end CategoryTheory.Limits.IsLimit
