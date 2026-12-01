@@ -10,7 +10,6 @@ import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
@@ -39,8 +38,8 @@ We prove the basic theory:
   differential equation `(sn′)² = (1 - sn²)(1 - k² sn²)`, and `(cn dn)′ = -sn (1 + k² - 2 k² sn²)`;
 * the antiperiods `2K` of `sn` and `cn`, hence their period `4K`, the period `2K` of `dn`, and the
   values at `u = K`;
-* the points where `sn = 1`, and hence that `4K` is the least positive period of `sn`; on the
-  principal interval `(-K, K)`, `|sn| < 1`;
+* the points where `sn = 1`, and hence that `4K` is the least positive period of `sn`; `sn` maps
+  the principal interval `(-K, K)` into `(-1, 1)`;
 * the degeneration at modulus `0`: `am = id`, `sn = sin`, `cn = cos`, `dn = 1`.
 
 Here `K = legendreK k` is the complete integral of the first kind.
@@ -329,7 +328,8 @@ theorem deriv_jacobiSn_sq {k : ℝ} (hk : k ^ 2 < 1) (u : ℝ) :
     ← jacobiSn_sq_add_jacobiCn_sq k u]
   ring
 
-/-- The derivative of `cn dn`, written in `sn` alone: `(cn dn)′ = -sn (1 + k² - 2 k² sn²)`. -/
+/-- The derivative of `cn dn`, written in `sn` alone: for `k ^ 2 < 1`,
+`(cn dn)′ = -sn (1 + k² - 2 k² sn²)`. -/
 theorem hasDerivAt_jacobiCn_mul_jacobiDn {k : ℝ} (hk : k ^ 2 < 1) (u : ℝ) :
     HasDerivAt (fun v ↦ jacobiCn k v * jacobiDn k v)
       (-jacobiSn k u * (1 + k ^ 2 - 2 * k ^ 2 * jacobiSn k u ^ 2)) u := by
@@ -379,17 +379,12 @@ theorem jacobiCn_legendreK {k : ℝ} (hk : k ^ 2 < 1) : jacobiCn k (legendreK k)
 theorem jacobiDn_legendreK {k : ℝ} (hk : k ^ 2 < 1) : jacobiDn k (legendreK k) = √(1 - k ^ 2) := by
   rw [jacobiDn_def, jacobiSn_legendreK hk, one_pow, mul_one]
 
-/-- On the principal interval `(-K, K)`, `sn` takes values in `(-1, 1)`. -/
+/-- For `k ^ 2 < 1`, on the principal interval `(-K, K)`, `sn` takes values in `(-1, 1)`. -/
 theorem mapsTo_jacobiSn_Ioo {k : ℝ} (hk : k ^ 2 < 1) :
     MapsTo (jacobiSn k) (Ioo (-legendreK k) (legendreK k)) (Ioo (-1) 1) := by
   have h := (strictMono_jacobiAm k).mapsTo_Ioo (a := -legendreK k) (b := legendreK k)
   rw [jacobiAm_neg, jacobiAm_legendreK hk] at h
   exact fun u hu ↦ (jacobiSn_def k u).symm ▸ mapsTo_sin_Ioo (h hu)
-
-/-- On the principal interval `(-K, K)`, `|sn| < 1`. -/
-theorem abs_jacobiSn_lt_one {k : ℝ} (hk : k ^ 2 < 1) {u : ℝ}
-    (hu : u ∈ Ioo (-legendreK k) (legendreK k)) : |jacobiSn k u| < 1 :=
-  abs_lt.2 (mapsTo_jacobiSn_Ioo hk hu)
 
 /-- `sn` attains the value `1` exactly at the points `K + 4 n K`, `n ∈ ℤ`. -/
 theorem jacobiSn_eq_one_iff {k : ℝ} (hk : k ^ 2 < 1) {u : ℝ} :
