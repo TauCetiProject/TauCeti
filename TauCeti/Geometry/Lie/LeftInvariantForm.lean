@@ -391,7 +391,7 @@ theorem mextDeriv_leftInvariantForm (α : GroupLieAlgebra I G [⋀^Fin k]→L[�
       rw [Subsingleton.elim (α := Fin 1) i j, mlieBracket_self, Pi.zero_apply],
       LieModule.Cohomology.trivialD_zero]
     simp only [hconst, mvfderiv_const, zero_apply, smul_zero, Finset.sum_const_zero,
-      LinearMap.zero_apply, FunLike.coe_zero, Pi.zero_apply]
+      LinearMap.zero_apply]
   | succ n =>
     -- The bracket terms are values of `α` on brackets in the Lie algebra.
     have hvec (i j : Fin (n + 1)) :

@@ -76,7 +76,7 @@ theorem degree_onePointSphereHomeomorph (A : (Fin k → ℝ) ≃L[ℝ] (Fin k �
   have hj0 : A.onePointSphereHomeomorph s₀ (j 0) = j 0 := by rw [hBj, map_zero]
   have hfib : (A.onePointSphereHomeomorph s₀).toContinuousMap ⁻¹' {j 0} = {j 0} := by
     ext y
-    simp only [mem_preimage, mem_singleton_iff, ContinuousMap.coe_ofClass]
+    simp only [mem_preimage, mem_singleton_iff, Homeomorph.coe_toContinuousMap]
     rw [← hj0, (A.onePointSphereHomeomorph s₀).injective.eq_iff, hj0]
   -- The degree is the local index at `j 0`, which is computed in the chart `j`.
   rw [← o.localDegree_eq_degree o _ finrank_euclideanSpace_fin

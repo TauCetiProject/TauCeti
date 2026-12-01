@@ -354,7 +354,7 @@ theorem range_cotangentToContactElementAnnihilator :
       rw [h₀, ZeroMemClass.coe_zero]
       exact zero_apply _
     exact (cotangentToContactElementAnnihilator_snd_apply z (u, 0)).symm.trans
-      (hu.trans (zero_apply _).symm)
+      (hu.trans rfl)
   · intro hw
     -- The covector `w` at `x`, read on `ℝ² × ℝ`, is the pullback of `P = w(·, 0)` on `ℝ²`.
     let W : (ℝ × ℝ) × ℝ →L[ℝ] ℝ :=

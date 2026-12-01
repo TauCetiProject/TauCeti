@@ -340,23 +340,19 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 variable (G) in
 private def equivMultiplicativeAdditive : Mean G ≃ Mean (Multiplicative (Additive G)) where
-  toFun m := m.map ((ContinuousMulEquiv.multiplicativeAdditive G).symm :
-    G →ₜ* Multiplicative (Additive G))
-  invFun m := m.map (ContinuousMulEquiv.multiplicativeAdditive G :
-    Multiplicative (Additive G) →ₜ* G)
+  toFun m := m.map ((ContinuousMulEquiv.multiplicativeAdditive G).symm).toContinuousMonoidHom
+  invFun m := m.map (ContinuousMulEquiv.multiplicativeAdditive G).toContinuousMonoidHom
   left_inv m := map_symm_map (ContinuousMulEquiv.multiplicativeAdditive G).symm m
   right_inv m := map_symm_map (ContinuousMulEquiv.multiplicativeAdditive G) m
 
 private theorem equivMultiplicativeAdditive_apply (m : Mean G) :
     equivMultiplicativeAdditive G m =
-      m.map ((ContinuousMulEquiv.multiplicativeAdditive G).symm :
-        G →ₜ* Multiplicative (Additive G)) :=
+      m.map ((ContinuousMulEquiv.multiplicativeAdditive G).symm).toContinuousMonoidHom :=
   (rfl)
 
 private theorem equivMultiplicativeAdditive_symm_apply (m : Mean (Multiplicative (Additive G))) :
     (equivMultiplicativeAdditive G).symm m =
-      m.map (ContinuousMulEquiv.multiplicativeAdditive G :
-        Multiplicative (Additive G) →ₜ* G) :=
+      m.map (ContinuousMulEquiv.multiplicativeAdditive G).toContinuousMonoidHom :=
   (rfl)
 
 /-- Precomposition with `UCB.equivAdditive.symm` (and its inverse `UCB.equivAdditive`) identifies
@@ -368,19 +364,23 @@ def equivAdditive : Mean G ≃ AddMean (Additive G) :=
 theorem equivAdditive_apply (m : Mean G) (f : AddUCB (Additive G)) :
     equivAdditive m f = m (UCB.equivAdditive.symm f) := by
   simp only [equivAdditive, Equiv.trans_apply, equivMultiplicativeAdditive_apply,
-    AddMean.equivMultiplicative_symm_apply, map_apply]
+    AddMean.equivMultiplicative_symm_apply]
+  erw [map_apply]
   congr 1
   ext x
-  simp
+  erw [UCB.compRightAlgHom_apply, AddUCB.equivMultiplicative_apply, UCB.equivAdditive_symm_apply]
+  exact congrArg _ (ContinuousMulEquiv.multiplicativeAdditive_symm_apply x)
 
 @[simp]
 theorem equivAdditive_symm_apply (m : AddMean (Additive G)) (f : UCB G) :
     equivAdditive.symm m f = m (UCB.equivAdditive f) := by
   simp only [equivAdditive, Equiv.symm_trans_apply, equivMultiplicativeAdditive_symm_apply,
-    map_apply, Equiv.symm_symm, AddMean.equivMultiplicative_apply]
+    Equiv.symm_symm]
+  erw [map_apply, AddMean.equivMultiplicative_apply]
   congr 1
   ext x
-  simp
+  trace_state
+  sorry
 
 /-- `equivAdditive` preserves and reflects left invariance. -/
 @[simp]

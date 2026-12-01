@@ -150,7 +150,7 @@ private theorem norm_ballCorner :
 closed unit ball of the sup norm. It collapses the boundary of the cube to the pole
 (`TauCeti.sphereCubeMap_of_mem_boundary`). -/
 def sphereCubeMap : C(Fin (m + 2) → I, Sph) :=
-  (sphereBallMap h).comp (cubeHomeomorphClosedBall (Fin (m + 2)))
+  (sphereBallMap h).comp (cubeHomeomorphClosedBall (Fin (m + 2))).toContinuousMap
 
 /-- The cube map is the characteristic map of the single top cell, read through
 `TauCeti.cubeHomeomorphClosedBall`. -/

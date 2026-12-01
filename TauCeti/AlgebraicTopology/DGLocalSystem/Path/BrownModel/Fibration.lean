@@ -163,16 +163,15 @@ private theorem homeomorphPathsFromSingleton_fibrationComparison (M : BrownModel
     {a : B}
     (u : P →₀ cubicalChainModule (Fiber (ContinuousMap.subtypeVal {a}) b) (MooreLoopSpace B b) R) :
     cubicalChainModuleLinearMap R
-        (homeomorphPathsFromSingleton a : C(_, MoorePathFrom B a))
+        (homeomorphPathsFromSingleton a).toContinuousMap
         (M.fibrationComparison (ContinuousMap.subtypeVal {a}) u) =
       M.basepointChangeComparison a (Finsupp.mapRange.linearMap
-        (cubicalChainModuleLinearMap R (Fiber.homeomorphPathsBetween a b :
-          C(_, MoorePathBetween B a b))) u) := by
+        (cubicalChainModuleLinearMap R (Fiber.homeomorphPathsBetween a b).toContinuousMap) u) := by
   have hcomp :
-      (homeomorphPathsFromSingleton a : C(_, MoorePathFrom B a)).comp
+      (homeomorphPathsFromSingleton a).toContinuousMap.comp
         (Fiber.appendFromMap (ContinuousMap.subtypeVal {a}) b) =
       (MoorePathBetween.transFrom a b).comp
-        ((Fiber.homeomorphPathsBetween a b : C(_, MoorePathBetween B a b)).prodMap
+        ((Fiber.homeomorphPathsBetween a b).toContinuousMap.prodMap
           (.id (MoorePathFrom B b))) :=
     ContinuousMap.ext fun q ↦ by
       simp [Fiber.homeomorphPathsFromSingleton_appendFrom, Prod.map_apply']
@@ -211,9 +210,9 @@ theorem exists_coefficientDifferential_eq_and_fibrationComparison_subtypeVal_add
   -- comparison is the change of basepoint, and transport the relative boundary back.
   let e := Fiber.homeomorphPathsBetween a b
   let f : C(MooreReplacement (ContinuousMap.subtypeVal {a}), MoorePathFrom B a) :=
-    homeomorphPathsFromSingleton a
+    (homeomorphPathsFromSingleton a).toContinuousMap
   let g : C(MoorePathFrom B a, MooreReplacement (ContinuousMap.subtypeVal {a})) :=
-    (homeomorphPathsFromSingleton a).symm
+    (homeomorphPathsFromSingleton a).symm.toContinuousMap
   have hgf : g.comp f = .id _ := (homeomorphPathsFromSingleton a).symm_comp_toContinuousMap
   have hφ := M.cocycle.coefficientDifferential_mapRange_cubicalChainModuleLinearMap
     (e : C(Fiber (ContinuousMap.subtypeVal {a}) b, MoorePathBetween B a b))
