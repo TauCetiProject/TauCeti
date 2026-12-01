@@ -199,10 +199,7 @@ private theorem sumSpaceEmbed_sumLiftRetraction
   have h₁ : sumLiftRetraction L hL R hR ((besselPotentialPiLpCouple E H J s₀ s₁).sndToSum y₁) =
       (besselPotentialRangeClosure L hL s₀ s₁).sndToSum (R s₁ y₁) :=
     sumLift_sndToSum (W := (besselPotentialRangeClosure L hL s₀ s₁).SumSpace) _ _ _ _ y₁
-  rw [map_add, h₀, h₁, hY', map_add (R (min s₀ s₁)),
-    map_add ((besselPotentialRangeClosure L hL s₀ s₁).sumSpaceEmbed), sumSpaceEmbed_fstToSum,
-    sumSpaceEmbed_sndToSum, besselPotentialRangeClosure_embed₀_apply,
-    besselPotentialRangeClosure_embed₁_apply, hR, hR]
+  simp [h₀, h₁, hY', sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, hR]
 
 end Retract
 

@@ -114,6 +114,23 @@ section ComplexMethod
 
 variable [T2Space M] {s₀ s₁ θ : ℝ}
 
+/-- The reconstruction `⨁ᵢ H^s(ℝⁿ) → H^s(M)` at chosen cutoffs `χᵢ = 1` on the supports of the
+`ψᵢ`: the retraction onto `H^s(M)` that the complex interpolation is transported along. -/
+private abbrev chartSobolevRetraction (s : ℝ) :=
+  chartSobolevReconstruction he ψ (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose s
+
+private theorem chartSobolevInclusion_chartSobolevRetraction {r s : ℝ} (h : r ≤ s)
+    (w : PiLp 2 fun _ : ι ↦ H^{s}(CoordinateSpace n)) :
+    chartSobolevInclusion he ψ h (chartSobolevRetraction he ψ s w) =
+      chartSobolevRetraction he ψ r (PiLp.piMap 2 (fun _ ↦ BesselPotentialSpace.inclusion h) w) :=
+  chartSobolevInclusion_chartSobolevReconstruction he ψ _ h w
+
+private theorem chartSobolevRetraction_coe
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1) (s : ℝ)
+    (x : chartSobolevSpace he ψ s) : chartSobolevRetraction he ψ s x = x :=
+  chartSobolevReconstruction_coe he ψ _ hψ
+    (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose_spec x
+
 variable (s₀ s₁) in
 /-- **Complex interpolation of the Sobolev spaces of a compact manifold.** For a chart partition
 `ψᵢ`, real orders `s₀`, `s₁` and `0 ≤ θ ≤ 1`, Calderón's complex interpolation space
@@ -127,11 +144,8 @@ def chartSobolevComplexMethodEquiv (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he
       chartSobolevSpace he ψ ((1 - θ) * s₀ + θ * s₁) :=
   besselPotentialRangeClosureComplexMethodEquiv (chartReading he ψ)
     (piMap_inclusion_chartReading he ψ)
-    (chartSobolevReconstruction he ψ (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose)
-    (fun h w ↦ chartSobolevInclusion_chartSobolevReconstruction he ψ
-      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose h w)
-    (fun _ ↦ chartSobolevReconstruction_coe he ψ _ hψ
-      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose_spec) s₀ s₁ hθ
+    (chartSobolevRetraction he ψ) (chartSobolevInclusion_chartSobolevRetraction he ψ)
+    (chartSobolevRetraction_coe he ψ hψ) s₀ s₁ hθ
 
 /-- The inverse of `TauCeti.chartSobolevComplexMethodEquiv` lies over the inclusion
 `H^{s_θ}(M) ⊆ H^{min s₀ s₁}(M)`. -/
@@ -145,11 +159,8 @@ theorem sumSpaceEmbed_toSum_chartSobolevComplexMethodEquiv_symm_apply
         (Convex.min_le_combo s₀ s₁ (sub_nonneg.2 hθ.2) hθ.1 (sub_add_cancel 1 θ)) x :=
   sumSpaceEmbed_toSum_besselPotentialRangeClosureComplexMethodEquiv_symm_apply
     (chartReading he ψ) (piMap_inclusion_chartReading he ψ)
-    (chartSobolevReconstruction he ψ (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose)
-    (fun h w ↦ chartSobolevInclusion_chartSobolevReconstruction he ψ
-      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose h w)
-    (fun _ ↦ chartSobolevReconstruction_coe he ψ _ hψ
-      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose_spec) hθ x
+    (chartSobolevRetraction he ψ) (chartSobolevInclusion_chartSobolevRetraction he ψ)
+    (chartSobolevRetraction_coe he ψ hψ) hθ x
 
 /-- `TauCeti.chartSobolevComplexMethodEquiv` is compatible with the inclusions into
 `H^{min s₀ s₁}(M)`: it does not change the element of `H^{min s₀ s₁}(M)` represented. -/
@@ -162,11 +173,8 @@ theorem chartSobolevInclusion_chartSobolevComplexMethodEquiv
       (chartSobolevCouple he ψ s₀ s₁).sumSpaceEmbed (ComplexMethodSpace.toSum u) :=
   rangeClosureMap_besselPotentialRangeClosureComplexMethodEquiv
     (chartReading he ψ) (piMap_inclusion_chartReading he ψ)
-    (chartSobolevReconstruction he ψ (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose)
-    (fun h w ↦ chartSobolevInclusion_chartSobolevReconstruction he ψ
-      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose h w)
-    (fun _ ↦ chartSobolevReconstruction_coe he ψ _ hψ
-      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose_spec) hθ h u
+    (chartSobolevRetraction he ψ) (chartSobolevInclusion_chartSobolevRetraction he ψ)
+    (chartSobolevRetraction_coe he ψ hψ) hθ h u
 
 /-- **Complex interpolation of the Sobolev spaces of a compact manifold**, membership form: for a
 chart partition and `0 ≤ θ ≤ 1`, an element `w` of `H^{s₀}(M) + H^{s₁}(M)` lies in
@@ -182,11 +190,8 @@ theorem exists_complexMethodSpace_toSum_eq_iff_mem_range_chartSobolevInclusion
           (Convex.min_le_combo s₀ s₁ (sub_nonneg.2 hθ.2) hθ.1 (sub_add_cancel 1 θ))) :=
   exists_complexMethodSpace_toSum_eq_iff_mem_range_rangeClosureMap
     (chartReading he ψ) (piMap_inclusion_chartReading he ψ)
-    (chartSobolevReconstruction he ψ (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose)
-    (fun h w ↦ chartSobolevInclusion_chartSobolevReconstruction he ψ
-      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose h w)
-    (fun _ ↦ chartSobolevReconstruction_coe he ψ _ hψ
-      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose_spec) hθ
+    (chartSobolevRetraction he ψ) (chartSobolevInclusion_chartSobolevRetraction he ψ)
+    (chartSobolevRetraction_coe he ψ hψ) hθ
 
 end ComplexMethod
 

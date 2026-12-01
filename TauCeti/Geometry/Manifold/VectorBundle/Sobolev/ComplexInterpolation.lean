@@ -133,6 +133,27 @@ section ComplexMethod
 
 variable [T2Space M] {s₀ s₁ θ : ℝ}
 
+/-- The reconstruction `⨁ᵢₖ H^s(ℝⁿ) → H^s(M; E)` at chosen cutoffs `χᵢ = 1` on the supports of the
+`ψᵢ`: the retraction onto `H^s(M; E)` that the complex interpolation is transported along. -/
+private abbrev sectionChartSobolevRetraction (s : ℝ) :=
+  sectionChartSobolevReconstruction he ψ t ρ hρ b
+    (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose s
+
+private theorem sectionChartSobolevInclusion_sectionChartSobolevRetraction {r s : ℝ} (h : r ≤ s)
+    (w : PiLp 2 fun _ : ι × κ ↦ H^{s}(CoordinateSpace n)) :
+    sectionChartSobolevInclusion he ψ t ρ hρ b h (sectionChartSobolevRetraction he ψ t ρ hρ b s w) =
+      sectionChartSobolevRetraction he ψ t ρ hρ b r
+        (PiLp.piMap 2 (fun _ ↦ BesselPotentialSpace.inclusion h) w) :=
+  sectionChartSobolevInclusion_sectionChartSobolevReconstruction he ψ t ρ hρ b _ h w
+
+private theorem sectionChartSobolevRetraction_coe
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (s : ℝ)
+    (x : sectionChartSobolevSpace he ψ t ρ hρ b s) :
+    sectionChartSobolevRetraction he ψ t ρ hρ b s x = x :=
+  sectionChartSobolevReconstruction_coe he ψ t ρ hρ b _ hψ hρψ
+    (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose_spec x
+
 variable (s₀ s₁) in
 /-- **Complex interpolation of the Sobolev spaces of a vector bundle.** For sections of `E` read
 through a chart partition `ψᵢ`, trivializations `tᵢ` with cutoffs `ρᵢ = 1` on `eᵢ⁻¹(supp ψᵢ)` and
@@ -148,12 +169,9 @@ def sectionChartSobolevComplexMethodEquiv
       sectionChartSobolevSpace he ψ t ρ hρ b ((1 - θ) * s₀ + θ * s₁) :=
   besselPotentialRangeClosureComplexMethodEquiv
     (sectionChartReading he ψ t ρ hρ b) (piMap_inclusion_sectionChartReading he ψ t ρ hρ b)
-    (sectionChartSobolevReconstruction he ψ t ρ hρ b
-      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose)
-    (fun h w ↦ sectionChartSobolevInclusion_sectionChartSobolevReconstruction he ψ t ρ hρ b
-      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose h w)
-    (fun _ ↦ sectionChartSobolevReconstruction_coe he ψ t ρ hρ b _ hψ hρψ
-      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose_spec) s₀ s₁ hθ
+    (sectionChartSobolevRetraction he ψ t ρ hρ b)
+    (sectionChartSobolevInclusion_sectionChartSobolevRetraction he ψ t ρ hρ b)
+    (sectionChartSobolevRetraction_coe he ψ t ρ hρ b hψ hρψ) s₀ s₁ hθ
 
 /-- The inverse of `TauCeti.sectionChartSobolevComplexMethodEquiv` lies over the inclusion
 `H^{s_θ}(M; E) ⊆ H^{min s₀ s₁}(M; E)`. -/
@@ -169,12 +187,9 @@ theorem sumSpaceEmbed_toSum_sectionChartSobolevComplexMethodEquiv_symm_apply
         (Convex.min_le_combo s₀ s₁ (sub_nonneg.2 hθ.2) hθ.1 (sub_add_cancel 1 θ)) x :=
   sumSpaceEmbed_toSum_besselPotentialRangeClosureComplexMethodEquiv_symm_apply
     (sectionChartReading he ψ t ρ hρ b) (piMap_inclusion_sectionChartReading he ψ t ρ hρ b)
-    (sectionChartSobolevReconstruction he ψ t ρ hρ b
-      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose)
-    (fun h w ↦ sectionChartSobolevInclusion_sectionChartSobolevReconstruction he ψ t ρ hρ b
-      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose h w)
-    (fun _ ↦ sectionChartSobolevReconstruction_coe he ψ t ρ hρ b _ hψ hρψ
-      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose_spec) hθ x
+    (sectionChartSobolevRetraction he ψ t ρ hρ b)
+    (sectionChartSobolevInclusion_sectionChartSobolevRetraction he ψ t ρ hρ b)
+    (sectionChartSobolevRetraction_coe he ψ t ρ hρ b hψ hρψ) hθ x
 
 /-- `TauCeti.sectionChartSobolevComplexMethodEquiv` is compatible with the inclusions into
 `H^{min s₀ s₁}(M; E)`: it does not change the element of `H^{min s₀ s₁}(M; E)` represented. -/
@@ -190,12 +205,9 @@ theorem sectionChartSobolevInclusion_sectionChartSobolevComplexMethodEquiv
         (ComplexMethodSpace.toSum u) :=
   rangeClosureMap_besselPotentialRangeClosureComplexMethodEquiv
     (sectionChartReading he ψ t ρ hρ b) (piMap_inclusion_sectionChartReading he ψ t ρ hρ b)
-    (sectionChartSobolevReconstruction he ψ t ρ hρ b
-      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose)
-    (fun h w ↦ sectionChartSobolevInclusion_sectionChartSobolevReconstruction he ψ t ρ hρ b
-      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose h w)
-    (fun _ ↦ sectionChartSobolevReconstruction_coe he ψ t ρ hρ b _ hψ hρψ
-      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose_spec) hθ h u
+    (sectionChartSobolevRetraction he ψ t ρ hρ b)
+    (sectionChartSobolevInclusion_sectionChartSobolevRetraction he ψ t ρ hρ b)
+    (sectionChartSobolevRetraction_coe he ψ t ρ hρ b hψ hρψ) hθ h u
 
 /-- **Complex interpolation of the Sobolev spaces of a vector bundle**, membership form: for
 sections read through a chart partition, trivializations with cutoffs `ρᵢ = 1` on
@@ -213,12 +225,9 @@ theorem exists_complexMethodSpace_toSum_eq_iff_mem_range_sectionChartSobolevIncl
           (Convex.min_le_combo s₀ s₁ (sub_nonneg.2 hθ.2) hθ.1 (sub_add_cancel 1 θ))) :=
   exists_complexMethodSpace_toSum_eq_iff_mem_range_rangeClosureMap
     (sectionChartReading he ψ t ρ hρ b) (piMap_inclusion_sectionChartReading he ψ t ρ hρ b)
-    (sectionChartSobolevReconstruction he ψ t ρ hρ b
-      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose)
-    (fun h w ↦ sectionChartSobolevInclusion_sectionChartSobolevReconstruction he ψ t ρ hρ b
-      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose h w)
-    (fun _ ↦ sectionChartSobolevReconstruction_coe he ψ t ρ hρ b _ hψ hρψ
-      (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose_spec) hθ
+    (sectionChartSobolevRetraction he ψ t ρ hρ b)
+    (sectionChartSobolevInclusion_sectionChartSobolevRetraction he ψ t ρ hρ b)
+    (sectionChartSobolevRetraction_coe he ψ t ρ hρ b hψ hρψ) hθ
 
 end ComplexMethod
 
