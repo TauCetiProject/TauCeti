@@ -38,7 +38,7 @@ variable (R : Type u) [CommRing R] {ι : Type v} [Finite ι]
 
 /-- A finite coproduct of schemes projective over `Spec R` is projective over `Spec R`, with
 structure morphism the descent of the structure morphisms of its summands. -/
-theorem IsProjectiveOver.sigma [∀ i, (X i).IsProjectiveOver R] :
+instance IsProjectiveOver.sigma [∀ i, (X i).IsProjectiveOver R] :
     (∐ X).IsProjectiveOver R := by
   classical
   -- Reindex into the ring universe so the ambient product stays in that universe.

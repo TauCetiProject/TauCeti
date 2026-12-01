@@ -16,7 +16,7 @@ import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.KrullDimension
 
 /-!
-# The projective spectrum of a finite module
+# The projective spectrum of a symmetric algebra
 
 The coefficient morphism `Proj(Sym M) ⟶ Spec R` is proper when `M` is a finite
 `R`-module, even when `M` is not free or projective. Over a Noetherian coefficient ring,
@@ -34,6 +34,13 @@ standard affine charts, and the standard opens of a spanning family of linear fo
 the projective spectrum; for `M` free of rank one the standard open of the coordinate is
 already everything. Its source is Jacobson whenever `Spec R` is Jacobson. The morphism
 `Proj(Sym M) ⟶ Proj(Sym N)` induced by a graded lift `Sym N → Sym M` lies over `Spec R`.
+
+For an arbitrary family of coordinate modules, projection onto a block `M i` induces the
+closed immersion `projPiι R M i : Proj(Sym (M i)) ⟶ Proj(Sym (Π i, M i))` over `Spec R`.
+The lemma `projPiι_preimage_basicOpen_ι` describes its pullback of a standard open, and
+`pairwise_disjoint_range_projPiι` shows that distinct blocks have disjoint images, without
+any finiteness assumption on the family. These embeddings are used to embed finite scheme
+coproducts of projective schemes in the projective spectrum of a finite coordinate module.
 
 For a nonzero free module `M` over a domain, `Proj(Sym M)` is integral. Over a field `k` it is
 the projective space of lines in `M∨`, of Krull dimension at most `dim M - 1`. These are the
