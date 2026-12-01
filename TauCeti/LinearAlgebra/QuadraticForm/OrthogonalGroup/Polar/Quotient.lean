@@ -33,8 +33,8 @@ the polar radical.
 
 ## Main results
 
-* `QuadraticMap.map_ker_polarBilin_of_mem_orthogonalGroup`: an orthogonal automorphism maps the
-  polar kernel onto itself.
+* `TauCeti.QuadraticMap.map_ker_polarBilin_of_mem_orthogonalGroup`: an orthogonal automorphism
+  maps the polar kernel onto itself.
 * `QuadraticMap.orthogonalGroupToPolarQuotient_apply_mk`: the induced isometry sends the
   class of `x` to the class of `g x`.
 * `QuadraticMap.mem_ker_orthogonalGroupToPolarQuotient_iff`: `g` acts trivially on the
@@ -43,9 +43,9 @@ the polar radical.
 
 public section
 
-namespace QuadraticMap
+namespace TauCeti.QuadraticMap
 
-open TauCeti.QuadraticMap (orthogonalGroup polar_apply_of_mem_orthogonalGroup)
+open _root_.QuadraticMap (polarBilin)
 
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {Q : QuadraticMap R M N}
@@ -55,7 +55,14 @@ theorem map_ker_polarBilin_of_mem_orthogonalGroup {g : M ≃ₗ[R] M} (hg : g �
     (LinearMap.ker (polarBilin Q)).map (g : M →ₗ[R] M) = LinearMap.ker (polarBilin Q) :=
   LinearMap.BilinMap.map_ker_eq_ker g fun x y ↦ by simp [polar_apply_of_mem_orthogonalGroup hg]
 
-variable (Q)
+end TauCeti.QuadraticMap
+
+namespace QuadraticMap
+
+open TauCeti.QuadraticMap (orthogonalGroup polar_apply_of_mem_orthogonalGroup)
+
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  (Q : QuadraticMap R M N)
 
 /-- **The action of the orthogonal group on the quotient by the polar kernel**: an orthogonal
 automorphism `g` of `Q` induces the isometry `x + K ↦ g x + K` of `polarQuotientBilin Q`, where
