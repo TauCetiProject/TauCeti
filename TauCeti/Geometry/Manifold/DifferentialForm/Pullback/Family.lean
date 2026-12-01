@@ -18,7 +18,10 @@ Let `f : N → M → M'` be a family of maps depending jointly `C^n` on the para
 point `y ∈ M`, and let `g : N → M` be `C^m`, with `m + 1 ≤ n`. For a `C^m` form `φ` on `M'`, the
 pullbacks `(f p)^* φ` evaluated at `g p` form a section of the bundle of alternating maps on `TM`
 along `g`, and this section is `C^m` (`ContMDiffAt.mpullback_form_family`). For the constant
-family `f p = f₀` and `g = id` this is `ContMDiffAt.mpullback_form`.
+family `f p = f₀` and `g = id` this is `ContMDiffAt.mpullback_form`. The form may itself vary with
+the parameter: for forms `φ p` whose section `(p, y) ↦ φ p y` is jointly `C^m`, the pullbacks
+`(f p)^* (φ p)` at `g p` again form a `C^m` section along `g`
+(`ContMDiffAt.mpullback_form_family_of_family`).
 
 The main instance is the family of **slices** of a form `α` on a product `N × M`: the forms
 `α_t = ι_t^* α` on `M` pulled back along the inclusions `ι_t : y ↦ (t, y)`. They depend smoothly on
@@ -39,6 +42,7 @@ coordinates of the parameter and the point
 
 * `ContMDiffAt.mpullback_form_family`: pullbacks along a jointly smooth family of maps, evaluated
   along a smooth map, depend smoothly on the parameter.
+* `ContMDiffAt.mpullback_form_family_of_family`: the same for a jointly smooth family of forms.
 * `TauCeti.contMDiff_mpullback_prodMk_form`: the slices `ι_t^* α` of a smooth form on `N × M` are
   jointly smooth in `(t, y)`.
 * `TauCeti.SmoothForm.contMDiff_mpullback_prodMk`: the same for smooth pullback of smooth forms.
@@ -104,24 +108,28 @@ theorem inCoordinates_mpullback_family (φ : RoughForm I' M' F k) (f : N → M �
     ContinuousLinearMap.id_apply, inTangentCoordinates, id_eq, mpullback_apply]
     using congrArg (fun a ↦ a v) h
 
-/-- **Pullback along a smooth family of maps.** Let `f : N → M → M'` be jointly `C^n` at
-`(p₀, g p₀)` and `g : N → M` be `C^m` at `p₀`, with `m + 1 ≤ n`. If the form `φ` is `C^m` at
-`f p₀ (g p₀)`, then the pullbacks `(f p)^* φ` at `g p` form a `C^m` section along `g` at `p₀`. -/
-theorem _root_.ContMDiffAt.mpullback_form_family [IsManifold J 1 N] {φ : RoughForm I' M' F k}
-    {f : N → M → M'} {g : N → M} {p₀ : N}
-    (hφ : ContMDiffAt I' (I'.prod 𝓘(ℝ, E' [⋀^Fin k]→L[ℝ] F)) m
-      (fun y ↦ TotalSpace.mk' (E' [⋀^Fin k]→L[ℝ] F) y (φ y)) (f p₀ (g p₀)))
+/-- **Pullback of a smooth family of forms along a smooth family of maps.** Let `φ : N → M' → ⋯`
+be a family of forms on `M'` whose section `(p, y) ↦ φ p y` along the projection to `M'` is `C^m`
+at `(p₀, f p₀ (g p₀))`, let `f : N → M → M'` be jointly `C^n` at `(p₀, g p₀)` and `g : N → M` be
+`C^m` at `p₀`, with `m + 1 ≤ n`. Then the pullbacks `(f p)^* (φ p)` at `g p` form a `C^m` section
+along `g` at `p₀`. -/
+theorem _root_.ContMDiffAt.mpullback_form_family_of_family [IsManifold J 1 N]
+    {φ : N → RoughForm I' M' F k} {f : N → M → M'} {g : N → M} {p₀ : N}
+    (hφ : ContMDiffAt (J.prod I') (I'.prod 𝓘(ℝ, E' [⋀^Fin k]→L[ℝ] F)) m
+      (fun q : N × M' ↦ TotalSpace.mk' (E' [⋀^Fin k]→L[ℝ] F)
+        (E := fun y : M' ↦ TangentSpace I' y [⋀^Fin k]→L[ℝ] Trivial M' F y) q.2 (φ q.1 q.2))
+      (p₀, f p₀ (g p₀)))
     (hf : ContMDiffAt (J.prod I) I' n (Function.uncurry f) (p₀, g p₀))
     (hg : ContMDiffAt J I m g p₀) (hmn : m + 1 ≤ n) :
     ContMDiffAt J (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) m
       (fun p ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
         (E := fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y) (g p)
-        (mpullback I I' (f p) φ (g p))) p₀ := by
+        (mpullback I I' (f p) (φ p) (g p))) p₀ := by
   have hfg : ContMDiffAt J I' m (fun p ↦ f p (g p)) p₀ :=
     (hf.of_le ((le_add_of_nonneg_right zero_le_one).trans hmn)).comp p₀
       (contMDiffAt_id.prodMk hg)
   have hcoeff := ((contMDiffAt_continuousAlternatingMap_bundle _).mp hφ).2
-  have hc := hcoeff.comp p₀ hfg
+  have hc := hcoeff.comp p₀ (contMDiffAt_id.prodMk hfg)
   have hd := hf.mfderiv f g hg hmn
   have hpre := ContinuousAlternatingMap.contDiff_compContinuousLinearMapCLM
     (𝕜 := ℝ) (E := E) (F := E') (G := F) (ι := Fin k) m
@@ -134,8 +142,24 @@ theorem _root_.ContMDiffAt.mpullback_form_family [IsManifold J 1 N] {φ : RoughF
       ((trivializationAt E' (TangentSpace I') (f p₀ (g p₀))).open_baseSet.mem_nhds
         (FiberBundle.mem_baseSet_trivializationAt' (f p₀ (g p₀))))
   filter_upwards [hmem] with p hp
-  simpa only [Function.comp_apply, ContinuousAlternatingMap.compContinuousLinearMapCLM_apply]
-    using inCoordinates_mpullback_family (I := I) φ f g p₀ p hp
+  simpa only [Function.comp_apply, ContinuousAlternatingMap.compContinuousLinearMapCLM_apply,
+    id_eq] using inCoordinates_mpullback_family (I := I) (φ p) f g p₀ p hp
+
+/-- **Pullback along a smooth family of maps.** Let `f : N → M → M'` be jointly `C^n` at
+`(p₀, g p₀)` and `g : N → M` be `C^m` at `p₀`, with `m + 1 ≤ n`. If the form `φ` is `C^m` at
+`f p₀ (g p₀)`, then the pullbacks `(f p)^* φ` at `g p` form a `C^m` section along `g` at `p₀`. -/
+theorem _root_.ContMDiffAt.mpullback_form_family [IsManifold J 1 N] {φ : RoughForm I' M' F k}
+    {f : N → M → M'} {g : N → M} {p₀ : N}
+    (hφ : ContMDiffAt I' (I'.prod 𝓘(ℝ, E' [⋀^Fin k]→L[ℝ] F)) m
+      (fun y ↦ TotalSpace.mk' (E' [⋀^Fin k]→L[ℝ] F) y (φ y)) (f p₀ (g p₀)))
+    (hf : ContMDiffAt (J.prod I) I' n (Function.uncurry f) (p₀, g p₀))
+    (hg : ContMDiffAt J I m g p₀) (hmn : m + 1 ≤ n) :
+    ContMDiffAt J (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) m
+      (fun p ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+        (E := fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y) (g p)
+        (mpullback I I' (f p) φ (g p))) p₀ :=
+  ContMDiffAt.mpullback_form_family_of_family (φ := fun _ ↦ φ)
+    (hφ.comp (p₀, f p₀ (g p₀)) contMDiffAt_snd) hf hg hmn
 
 /-- **Slices of a form on a product are jointly smooth.** For a `C^m` form `α` on `N × M`, the
 slices `ι_t^* α`, pulled back along the inclusions `ι_t : y ↦ (t, y)`, form a `C^m` section along

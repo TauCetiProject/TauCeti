@@ -25,8 +25,10 @@ The manifold `N` need not be compact if, for `z` near `z₀`, the function `g z`
 one compact measurable set `K` of finite measure, as for a variation with fixed compact support
 of a noncompact submanifold. It then suffices that `(z, a) ↦ g z a` is `C¹` at every point
 `(z₀, a)` with `a ∈ K`: the tube lemma finds a neighbourhood `U × V` of `{z₀} × K` on which it is
-`C¹`, and the integral is the integral over `K`. Taking `K = N` recovers the compact case. For a
-real parameter `t` this gives
+`C¹`, and the integral is the integral over `K`. Taking `K = N` recovers the compact case. The same
+tube argument differentiates the integral over `K` itself, with no vanishing hypothesis
+(`IsCompact.hasFDerivAt_setIntegral_of_contMDiffAt`), for instance the time average `∫₀¹ θ_t dt`
+of a family of forms. For a real parameter `t` this gives
 
 `d/dt ∫ a, f t a ∂μ = ∫ a, ∂_t f t a ∂μ` at `t = t₀`,
 
@@ -42,6 +44,9 @@ manifold `N` may have boundary and corners, and no orientation is involved.
   compact manifold, for an integrand that is `C¹` on `u × N`.
 * `TauCeti.extDeriv_integral_of_contMDiffOn`: the exterior derivative of an integral of flat
   differential forms is the integral of their exterior derivatives.
+* `IsCompact.hasFDerivAt_setIntegral_of_contMDiffAt`,
+  `IsCompact.extDeriv_setIntegral_of_contMDiffAt`: differentiation and exterior differentiation
+  under the integral sign over a compact set of parameters.
 * `IsCompact.hasFDerivAt_integral_of_contMDiffAt`: differentiation under the integral sign for an
   integrand vanishing outside a fixed compact set, for a parameter in a normed space.
 * `IsCompact.hasDerivAt_parametric_integral`, `IsCompact.hasDerivAt_deriv_parametric_integral`:
@@ -139,6 +144,55 @@ section CompactSupport
 
 variable {K : Set N}
 
+/-- **Differentiation under the integral sign over a compact set of parameters.** Let `K` be a
+compact measurable set of finite measure. If `(z, a) ↦ g z a` is `C¹` at every point `(z₀, a)` with
+`a ∈ K`, for a parameter `z` in a normed space, then the derivative of `z ↦ ∫ a in K, g z a ∂μ` at
+`z₀` is the integral over `K` of the derivatives of the functions `z ↦ g z a`. -/
+theorem _root_.IsCompact.hasFDerivAt_setIntegral_of_contMDiffAt {g : E' → N → F} {z₀ : E'}
+    (hK : IsCompact K) (hKm : MeasurableSet K) (hμK : μ K ≠ ⊤)
+    (hg : ∀ a ∈ K, ContMDiffAt (𝓘(ℝ, E').prod J) 𝓘(ℝ, F) 1 (uncurry g) (z₀, a)) :
+    HasFDerivAt (fun z ↦ ∫ a in K, g z a ∂μ) (∫ a in K, fderiv ℝ (fun z ↦ g z a) z₀ ∂μ) z₀ := by
+  -- A tube `U × V` around `{z₀} × K` on which `g` is `C¹`.
+  obtain ⟨U, V, hU, hV, hz₀U, hKV, hgU⟩ := exists_isOpen_prod_contMDiffOn
+    (I' := 𝓘(ℝ, E').prod J) (J := 𝓘(ℝ, F)) (f := uncurry g) hK (by simp) hg
+  have hdiff (a : N) (ha : a ∈ K) : DifferentiableOn ℝ (fun z ↦ g z a) U := by
+    have h : ContMDiffOn 𝓘(ℝ, E') 𝓘(ℝ, F) 1 (fun z ↦ g z a) U :=
+      hgU.comp (contMDiffOn_id.prodMk contMDiffOn_const) fun z hz ↦ ⟨hz, hKV ha⟩
+    exact (contMDiffOn_iff_contDiffOn.1 h).differentiableOn one_ne_zero
+  exact hasFDerivAt_integral_of_continuousOn_fderiv (μ := μ) (𝕜 := ℝ)
+    (hU.mem_nhds hz₀U) hK hKm hμK subset_rfl
+    (hgU.continuousOn.mono (prod_mono subset_rfl hKV)) hdiff
+    ((continuousOn_fderiv_of_contMDiffOn hU hV hgU).mono (prod_mono subset_rfl hKV))
+
+-- Cache the canonical alternating-map instances, as in the section on open sets.
+private noncomputable local instance {k : ℕ} : NormedAddCommGroup (E' [⋀^Fin k]→L[ℝ] F) :=
+  ContinuousAlternatingMap.instNormedAddCommGroup
+private noncomputable local instance {k : ℕ} : NormedSpace ℝ (E' [⋀^Fin k]→L[ℝ] F) :=
+  ContinuousAlternatingMap.instNormedSpace
+
+/-- **Exterior derivative under the integral sign over a compact set of parameters.** For a family
+of flat differential forms `φ · a` on a normed space and a compact measurable set `K` of parameters
+of finite measure, if `(z, a) ↦ φ z a` is `C¹` at every point `(z₀, a)` with `a ∈ K`, the exterior
+derivative of `z ↦ ∫ a in K, φ z a ∂μ` at `z₀` is the integral over `K` of the exterior derivatives
+of the forms `φ · a`. -/
+theorem _root_.IsCompact.extDeriv_setIntegral_of_contMDiffAt [CompleteSpace F] {k : ℕ}
+    {φ : E' → N → E' [⋀^Fin k]→L[ℝ] F} {z₀ : E'} (hK : IsCompact K) (hKm : MeasurableSet K)
+    (hμK : μ K ≠ ⊤)
+    (hφ : ∀ a ∈ K, ContMDiffAt (𝓘(ℝ, E').prod J) 𝓘(ℝ, E' [⋀^Fin k]→L[ℝ] F) 1 (uncurry φ)
+      (z₀, a)) :
+    extDeriv (fun z ↦ ∫ a in K, φ z a ∂μ) z₀ = ∫ a in K, extDeriv (fun z ↦ φ z a) z₀ ∂μ := by
+  -- A tube `U × V` around `{z₀} × K` on which `φ` is `C¹`, for the continuity of the derivatives.
+  obtain ⟨U, V, hU, hV, hz₀U, hKV, hφU⟩ := exists_isOpen_prod_contMDiffOn
+    (I' := 𝓘(ℝ, E').prod J) (J := 𝓘(ℝ, E' [⋀^Fin k]→L[ℝ] F)) (f := uncurry φ) hK (by simp) hφ
+  have hint : IntegrableOn (fun a ↦ fderiv ℝ (fun z ↦ φ z a) z₀) K μ :=
+    (((continuousOn_fderiv_of_contMDiffOn hU hV hφU).comp
+      (continuousOn_const.prodMk continuousOn_id) fun a ha ↦ ⟨hz₀U, ha⟩).mono
+        hKV).integrableOn_of_subset_isCompact hK hKm subset_rfl hμK
+  simp only [extDeriv, (hK.hasFDerivAt_setIntegral_of_contMDiffAt hKm hμK hφ).fderiv,
+    ← ContinuousAlternatingMap.alternatizeUncurryFinCLM_apply]
+  exact (ContinuousLinearMap.integral_comp_comm
+    (ContinuousAlternatingMap.alternatizeUncurryFinCLM ℝ E' F) hint).symm
+
 /-- **Differentiation under the integral sign for an integrand vanishing outside a fixed compact
 set.** Let `K` be a compact measurable set of finite measure such that, for `z` near `z₀`, the
 function `g z` vanishes outside `K`. If `(z, a) ↦ g z a` is `C¹` at every point `(z₀, a)` with
@@ -149,17 +203,7 @@ theorem _root_.IsCompact.hasFDerivAt_integral_of_contMDiffAt {g : E' → N → F
     (hg : ∀ a ∈ K, ContMDiffAt (𝓘(ℝ, E').prod J) 𝓘(ℝ, F) 1 (uncurry g) (z₀, a))
     (hgK : ∀ᶠ z in 𝓝 z₀, ∀ a ∉ K, g z a = 0) :
     HasFDerivAt (fun z ↦ ∫ a, g z a ∂μ) (∫ a, fderiv ℝ (fun z ↦ g z a) z₀ ∂μ) z₀ := by
-  -- A tube `U × V` around `{z₀} × K` on which `g` is `C¹`.
-  obtain ⟨U, V, hU, hV, hz₀U, hKV, hgU⟩ := exists_isOpen_prod_contMDiffOn
-    (I' := 𝓘(ℝ, E').prod J) (J := 𝓘(ℝ, F)) (f := uncurry g) hK (by simp) hg
-  have hdiff (a : N) (ha : a ∈ K) : DifferentiableOn ℝ (fun z ↦ g z a) U := by
-    have h : ContMDiffOn 𝓘(ℝ, E') 𝓘(ℝ, F) 1 (fun z ↦ g z a) U :=
-      hgU.comp (contMDiffOn_id.prodMk contMDiffOn_const) fun z hz ↦ ⟨hz, hKV ha⟩
-    exact (contMDiffOn_iff_contDiffOn.1 h).differentiableOn one_ne_zero
-  have hset := hasFDerivAt_integral_of_continuousOn_fderiv (μ := μ) (𝕜 := ℝ)
-    (hU.mem_nhds hz₀U) hK hKm hμK subset_rfl
-    (hgU.continuousOn.mono (prod_mono subset_rfl hKV)) hdiff
-    ((continuousOn_fderiv_of_contMDiffOn hU hV hgU).mono (prod_mono subset_rfl hKV))
+  have hset := hK.hasFDerivAt_setIntegral_of_contMDiffAt hKm hμK hg
   -- Off `K` the derivative vanishes, since `g z a = 0` for `z` near `z₀`.
   have hzero (a : N) (ha : a ∉ K) : fderiv ℝ (fun z ↦ g z a) z₀ = 0 := by
     have hev : (fun z ↦ g z a) =ᶠ[𝓝 z₀] fun _ ↦ (0 : F) := hgK.mono fun z hz ↦ hz a ha
