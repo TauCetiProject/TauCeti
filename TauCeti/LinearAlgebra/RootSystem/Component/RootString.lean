@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Component.Basic
-public import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
+public import Mathlib.LinearAlgebra.RootSystem.Chain
 
 /-!
 # Root relations inside an irreducible component
@@ -71,48 +71,7 @@ instance {S : Type*} [CommRing S] [Algebra S R] [P.IsValuedIn S] :
 
 section Components
 
-variable {P} [NeZero (2 : R)]
-
-/-- A root on an affine line through a root lies in the component of that root. -/
-theorem componentOf_eq_of_root_eq_add_smul {i j k : ι} {r : R}
-    (h : P.root k = P.root j + r • P.root i) : P.componentOf k = P.componentOf j := by
-  by_cases hij : P.componentOf i = P.componentOf j
-  · apply P.root_mem_componentSpace_iff.mp
-    rw [h]
-    exact add_mem (P.root_mem_componentSpace j)
-      ((P.componentSpace (P.componentOf j)).smul_mem r
-        (P.root_mem_componentSpace_iff.mpr hij))
-  · have hpij := (P.isOrthogonal_of_componentOf_ne hij).1
-    have hkj : P.pairing k j = 2 := by
-      rw [← P.root_coroot'_eq_pairing, h, map_add, map_smul,
-        P.root_coroot'_eq_pairing, P.root_coroot'_eq_pairing,
-        P.pairing_same, hpij, smul_zero, add_zero]
-    exact P.componentOf_eq_of_pairing_ne_zero (hkj ▸ two_ne_zero)
-
-/-- Every root on an integer root string belongs to the component of the root it passes through. -/
-theorem componentOf_eq_of_root_eq_add_zsmul {i j k : ι} {z : ℤ}
-    (h : P.root k = P.root j + z • P.root i) : P.componentOf k = P.componentOf j :=
-  componentOf_eq_of_root_eq_add_smul (i := i) (r := (z : R))
-    (by simpa only [Int.cast_smul_eq_zsmul] using h)
-
-/-- A root sum lies in the component of either summand. -/
-theorem componentOf_eq_left_of_root_eq_add {i j k : ι}
-    (h : P.root k = P.root i + P.root j) : P.componentOf k = P.componentOf i :=
-  componentOf_eq_of_root_eq_add_smul (r := (1 : R)) (by simpa using h)
-
-/-- Both summands of a root sum belong to the same irreducible component. -/
-theorem componentOf_eq_of_root_eq_add {i j k : ι}
-    (h : P.root k = P.root i + P.root j) : P.componentOf i = P.componentOf j :=
-  (componentOf_eq_left_of_root_eq_add h).symm.trans
-    (componentOf_eq_left_of_root_eq_add (h.trans (add_comm _ _)))
-
-/-- Roots in different irreducible components cannot sum to a root. -/
-theorem root_add_notMem_range_of_componentOf_ne {i j : ι}
-    (h : P.componentOf i ≠ P.componentOf j) : P.root i + P.root j ∉ range P.root := by
-  rintro ⟨k, hk⟩
-  exact h (componentOf_eq_of_root_eq_add hk)
-
-variable (P)
+variable [NeZero (2 : R)]
 
 /-- Restricting root indices to a component preserves membership in its integer root strings. -/
 theorem ambientComponentPairing_root_add_zsmul_mem_range_iff

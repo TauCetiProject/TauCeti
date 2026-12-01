@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Lie.Chevalley.Transport
 public import TauCeti.LinearAlgebra.RootSystem.Component.RootString
 
+import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
+
 /-!
 # Assembly of Chevalley constants from irreducible components
 
