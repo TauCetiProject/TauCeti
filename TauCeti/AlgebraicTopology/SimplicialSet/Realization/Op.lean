@@ -137,7 +137,7 @@ lemma toTopOpIso_hom_toTopPoint (x : X.op _⦋0⦌) :
 
 /-- The homeomorphism `|X.op| ≅ |X|` sends the path of the opposite of an edge `e` of `X` to the
 path of `e` traversed backwards. -/
-@[simp]
+-- Not a simp lemma: `SSet.Edge.toTopPath_apply` rewrites the edge path first.
 lemma toTopOpIso_hom_opEquiv_toTopPath {x₀ x₁ : X _⦋0⦌} (e : X.Edge x₀ x₁) (t : unitInterval) :
     (toTopOpIso X).hom ((Edge.opEquiv e).toTopPath t) = e.toTopPath.symm t := by
   rw [Edge.toTopPath_apply, toTopOpIso_hom_toTopObjMk, StdSimplex.map_fin_rev_homeomorphI_symm,
@@ -153,7 +153,7 @@ lemma toTopOpIso_inv_toTopPoint (x : X _⦋0⦌) :
 
 /-- The inverse homeomorphism `|X| ≅ |X.op|` sends the path of an edge `e` of `X` to the path of
 the opposite edge traversed backwards. -/
-@[simp]
+-- Not a simp lemma: `SSet.Edge.toTopPath_apply` rewrites the edge path first.
 lemma toTopOpIso_inv_toTopPath {x₀ x₁ : X _⦋0⦌} (e : X.Edge x₀ x₁) (t : unitInterval) :
     (toTopOpIso X).inv (e.toTopPath t) = (Edge.opEquiv e).toTopPath.symm t := by
   have h := toTopOpIso_hom_opEquiv_toTopPath X e (unitInterval.symm t)
