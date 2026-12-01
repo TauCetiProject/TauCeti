@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.LocalRing.RamificationGroup.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.LowerIndex
 
 /-!
-# The lower index of a quotient of a Galois group
+# Lower indices in a coset of a Galois group
 
 Let `M/K` be a finite Galois extension of nonarchimedean local fields with group `G`, and let
 `L` be an intermediate field, normal over `K`, so that restriction `G → Gal(L/K)` identifies
@@ -28,8 +28,13 @@ where `e(M/L)` is the ramification index of `M/L`. The identity is stated in `�
 holds for every `σ'`: at `σ' = 1` both sides are `⊤`. It is the input from which Herbrand's
 theorem, the compatibility of the upper numbering with quotients, is derived.
 
+For arbitrary intermediate fields, the coset sum measures the displacement of an integral
+generator of `𝒪[L]` in `𝒪[M]` under `σ`.
+
 ## Main results
 
+* `TauCeti.LocalFieldsRamification.addVal_smul_sub_eq_sum_lowerIndex`: the coset sum for an
+  integral generator of an intermediate field, with no normality assumption on `L/K`.
 * `TauCeti.LocalFieldsRamification.ramificationIndex_mul_lowerIndex_restrictNormal_eq_sum`: for
   `σ : Gal(M/K)`, `e(M/L) · i(σ|_L) = ∑_{τ ∈ Gal(M/L)} i(σ τ)`, the sum over the coset `σ H`.
 * `TauCeti.LocalFieldsRamification.ramificationIndex_mul_lowerIndex_eq_sum`: for
@@ -44,7 +49,7 @@ public section
 noncomputable section
 
 open ValuativeRel
-open TauCeti.IsLocalRing (lowerIndex)
+open TauCeti.IsLocalRing (lowerIndex lowerIndex_eq_addVal_of_adjoin_singleton_eq_top)
 
 namespace TauCeti.LocalFieldsRamification
 
@@ -57,6 +62,22 @@ variable {K L M : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [Algebra K M] [ValuativeExtension K M] [Module.Finite K M] [IsGalois K M]
   [IsScalarTower K L M]
 
+omit [Module.Finite K L] [Normal K L] [IsGalois K M] in
+/-- For `σ : Gal(M/K)` and an integral generator `y` of `L/K`, the valuation in `M` of
+`σ y - y` is the sum of the lower indices in the coset `σ Gal(M/L)`. -/
+theorem addVal_smul_sub_eq_sum_lowerIndex [IsGalois L M] {y : 𝒪[L]}
+    (hy : Algebra.adjoin 𝒪[K] {y} = ⊤) (σ : M ≃ₐ[K] M) :
+    IsDiscreteValuationRing.addVal 𝒪[M]
+        (σ • algebraMap 𝒪[L] 𝒪[M] y - algebraMap 𝒪[L] 𝒪[M] y) =
+      ∑ τ : M ≃ₐ[L] M, lowerIndex 𝒪[M] (σ * τ.restrictScalars K) := by
+  have : IsScalarTower 𝒪[K] 𝒪[L] 𝒪[M] :=
+    IsScalarTower.of_algebraMap_eq fun x ↦
+      Subtype.ext (IsScalarTower.algebraMap_apply K L M (x : K))
+  obtain ⟨x, hx⟩ := TauCeti.exists_integerRing_adjoin_eq_top K M
+  rw [← finsum_eq_sum_of_fintype]
+  exact TauCeti.IsLocalRing.addVal_smul_sub_eq_finsum_lowerIndex_of_adjoin_eq_top hx hy σ
+    (AlgEquiv.restrictScalars_smul_integerRing (K := K))
+
 omit [IsGalois K M] in
 /-- **Serre's quotient formula for the lower index**, over a coset. For an intermediate field
 `L` of `M/K` normal over `K` and `σ : Gal(M/K)`,
@@ -65,11 +86,10 @@ theorem ramificationIndex_mul_lowerIndex_restrictNormal_eq_sum [IsGalois L M]
     (σ : M ≃ₐ[K] M) :
     (ramificationIndex L M : ℕ∞) * lowerIndex 𝒪[L] (σ.restrictNormal L) =
       ∑ τ : M ≃ₐ[L] M, lowerIndex 𝒪[M] (σ * τ.restrictScalars K) := by
-  obtain ⟨x, hx⟩ := TauCeti.exists_integerRing_adjoin_eq_top K M
   obtain ⟨y, hy⟩ := TauCeti.exists_integerRing_adjoin_eq_top K L
-  rw [ramificationIndex_eq_ramificationIdx, ← finsum_eq_sum_of_fintype]
-  exact TauCeti.IsLocalRing.ramificationIdx_mul_lowerIndex_eq_finsum_of_adjoin_eq_top hx hy
-    (AlgEquiv.smul_algebraMap_integerRing σ) (AlgEquiv.restrictScalars_smul_integerRing (K := K))
+  rw [lowerIndex_eq_addVal_of_adjoin_singleton_eq_top hy, ← nsmul_eq_mul, ← addVal_algebraMap,
+    map_sub, ← AlgEquiv.smul_algebraMap_integerRing]
+  exact addVal_smul_sub_eq_sum_lowerIndex hy σ
 
 open scoped Classical in
 /-- **Serre's quotient formula for the lower index**. For an intermediate field `L` of `M/K`

@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.Valuation.AddValuation
 import TauCeti.RingTheory.LocalRing.FixedPoints.ResidueField
 
 /-!
-# Serre's lower-index quotient formula on discrete valuation rings
+# Lower-index coset formulas on discrete valuation rings
 
 Let a finite group `G` act faithfully on a discrete valuation ring `B` by `A`-algebra
 automorphisms over a local ring `A` with separable residue extension, and let `H` be a normal
@@ -28,6 +28,8 @@ of its residue field is assumed. Adapts the coset formula and its counting form 
 
 ## Main results
 
+* `TauCeti.IsLocalRing.addVal_smul_sub_eq_finsum_lowerIndex_of_adjoin_eq_top`: the valuation
+  of the displacement of a generator of the invariants is the coset sum for any subgroup.
 * `TauCeti.IsLocalRing.ramificationIdx_mul_lowerIndex_eq_finsum_of_adjoin_eq_top`: the quotient
   formula `e · i(σ|_C) = ∑_{τ ∈ H} i(σ τ)` for a tower of monogenic discrete valuation rings.
 * `TauCeti.IsLocalRing.ramificationIdx_mul_lowerIndex_mk_eq_finsum` and
@@ -50,12 +52,55 @@ namespace IsLocalRing
 
 section Monogenic
 
+open Polynomial
+
 variable {A C B : Type*} [CommSemiring A] [CommRing C] [IsDomain C] [IsDiscreteValuationRing C]
   [CommRing B] [IsDomain B] [IsDiscreteValuationRing B] [Algebra A C] [Algebra A B] [Algebra C B]
   {G G' H : Type*} [Group G] [MulSemiringAction G B] [SMulCommClass G A B]
   [Group G'] [MulSemiringAction G' C] [SMulCommClass G' A C]
   [Group H] [Finite H] [MulSemiringAction H B] [SMulCommClass H C B]
   [FaithfulSMul H B] [Algebra.IsInvariant C B H]
+
+private theorem addVal_smul_sub_eq_finsum_of_invariant {x y : B}
+    (hx : Algebra.adjoin A {x} = ⊤) (hy : ∀ τ : H, τ • y = y) (σ : G) {ι : H → G}
+    (hι : ∀ (τ : H) (b : B), ι τ • b = τ • b)
+    (hdiv : ∀ c : B, (∀ τ : H, τ • c = c) → σ • y - y ∣ σ • c - c) :
+    _root_.IsDiscreteValuationRing.addVal B (σ • y - y) =
+      ∑ᶠ τ : H, lowerIndex B (σ * ι τ) := by
+  have := Fintype.ofFinite H
+  have : SMulCommClass H A B := ⟨fun τ a b ↦ by rw [← hι, smul_comm, hι]⟩
+  -- The displacement and the transformed orbit polynomial evaluated at `x` divide each other.
+  have hassoc : Associated (σ • y - y) ((σ • MulSemiringAction.charpoly H x).eval x) :=
+    associated_of_dvd_dvd (MulSemiringAction.dvd_eval_smul_charpoly hdiv x)
+      (dvd_sub_comm.1 (MulSemiringAction.eval_smul_charpoly_dvd_sub_smul
+        (smul_left_injective_of_adjoin_singleton_eq_top hx) (hx ▸ Algebra.mem_top) hy σ))
+  rw [(_root_.IsDiscreteValuationRing.addVal_eq_iff_associated _ _).2 hassoc,
+    MulSemiringAction.eval_smul_charpoly, AddValuation.map_prod, finsum_eq_sum_of_fintype]
+  refine Finset.sum_congr rfl fun τ _ ↦ ?_
+  rw [lowerIndex_eq_addVal_of_adjoin_singleton_eq_top hx, AddValuation.map_sub_swap, mul_smul,
+    hι]
+
+omit [IsDomain C] [IsDiscreteValuationRing C] in
+/-- The valuation of the displacement of an integral generator of the `H`-invariants is the
+sum of the lower indices in the coset `σ H`. Here `x` generates `B` over `A`, and `ι` realizes
+on `B` the action of each element of `H` as an element of `G`. The formula applies to arbitrary
+subgroups, including those whose invariants are not preserved by `σ`. -/
+theorem addVal_smul_sub_eq_finsum_lowerIndex_of_adjoin_eq_top [IsScalarTower A C B]
+    {x : B} (hx : Algebra.adjoin A {x} = ⊤) {y : C} (hy : Algebra.adjoin A {y} = ⊤) (σ : G)
+    {ι : H → G} (hι : ∀ (τ : H) (b : B), ι τ • b = τ • b) :
+    _root_.IsDiscreteValuationRing.addVal B (σ • algebraMap C B y - algebraMap C B y) =
+      ∑ᶠ τ : H, lowerIndex B (σ * ι τ) := by
+  refine addVal_smul_sub_eq_finsum_of_invariant hx (fun τ ↦ smul_algebraMap τ y) σ hι ?_
+  intro c hc
+  obtain ⟨w, rfl⟩ := Algebra.IsInvariant.isInvariant (A := C) (G := H) c hc
+  obtain ⟨p, hp⟩ : w ∈ (aeval y : A[X] →ₐ[A] C).range := by
+    rw [← Algebra.adjoin_singleton_eq_range_aeval, hy]
+    exact Algebra.mem_top
+  have hmap : aeval (algebraMap C B y) p = algebraMap C B w :=
+    (aeval_algHom_apply (IsScalarTower.toAlgHom A C B) y p).trans
+      (congrArg (algebraMap C B) hp)
+  simpa only [eval_map, ← aeval_def, aeval_smul, hmap] using
+    sub_dvd_eval_sub (σ • algebraMap C B y) (algebraMap C B y) (p.map (algebraMap A B))
 
 /-- **Serre's quotient formula for the lower index, monogenic form.** Let `C → B` be an extension
 of discrete valuation rings, generated over a common base `A` by single elements `y` and `x`, with
@@ -68,31 +113,15 @@ theorem ramificationIdx_mul_lowerIndex_eq_finsum_of_adjoin_eq_top {x : B}
     (hι : ∀ (τ : H) (b : B), ι τ • b = τ • b) :
     ((maximalIdeal B).ramificationIdx C : ℕ∞) * lowerIndex C σ' =
       ∑ᶠ τ : H, lowerIndex B (σ * ι τ) := by
-  have := Fintype.ofFinite H
-  have : SMulCommClass H A B := ⟨fun τ a b ↦ by rw [← hι, smul_comm, hι]⟩
-  -- `B` is integral over `C`, so `C → B` is injective and local.
   have := Algebra.IsInvariant.isIntegral C B H
   have := IsDiscreteValuationRing.faithfulSMul_of_isIntegral (R := C) (S := B)
-  -- `σ y - y` and `(σ f)(x) = ∏_{τ ∈ H} (x - σ τ x)` divide each other in `B`, for `f` the
-  -- characteristic polynomial of `x` under `H`: the `H`-invariants are the image of `C`,
-  -- generated over `A` by `y`.
-  have key : _root_.IsDiscreteValuationRing.addVal B
-      (σ • algebraMap C B y - algebraMap C B y) =
-      _root_.IsDiscreteValuationRing.addVal B ((σ • MulSemiringAction.charpoly H x).eval x) := by
-    refine (_root_.IsDiscreteValuationRing.addVal_eq_iff_associated _ _).2 <|
-      associated_of_dvd_dvd (MulSemiringAction.dvd_eval_smul_charpoly (fun c hc ↦ ?_) x)
-        (dvd_sub_comm.1 (MulSemiringAction.eval_smul_charpoly_dvd_sub_smul
-          (smul_left_injective_of_adjoin_singleton_eq_top hx) (hx ▸ Algebra.mem_top)
-          (fun τ ↦ smul_algebraMap τ y) σ))
-    obtain ⟨w, rfl⟩ := Algebra.IsInvariant.isInvariant (A := C) (G := H) c hc
-    rw [hσ, hσ, ← map_sub, ← map_sub]
-    exact map_dvd _ (smul_sub_dvd_smul_sub_of_adjoin_singleton_eq_top hy σ' w)
-  rw [finsum_eq_sum_of_fintype, lowerIndex_eq_addVal_of_adjoin_singleton_eq_top hy, ← nsmul_eq_mul,
-    ← IsDiscreteValuationRing.addVal_algebraMap, map_sub, ← hσ, key,
-    MulSemiringAction.eval_smul_charpoly, AddValuation.map_prod]
-  refine Finset.sum_congr rfl fun τ _ ↦ ?_
-  rw [lowerIndex_eq_addVal_of_adjoin_singleton_eq_top hx, AddValuation.map_sub_swap, mul_smul,
-    hι]
+  rw [lowerIndex_eq_addVal_of_adjoin_singleton_eq_top hy, ← nsmul_eq_mul,
+    ← IsDiscreteValuationRing.addVal_algebraMap, map_sub, ← hσ]
+  refine addVal_smul_sub_eq_finsum_of_invariant hx (fun τ ↦ smul_algebraMap τ y) σ hι ?_
+  intro c hc
+  obtain ⟨w, rfl⟩ := Algebra.IsInvariant.isInvariant (A := C) (G := H) c hc
+  rw [hσ, hσ, ← map_sub, ← map_sub]
+  exact map_dvd _ (smul_sub_dvd_smul_sub_of_adjoin_singleton_eq_top hy σ' w)
 
 end Monogenic
 
