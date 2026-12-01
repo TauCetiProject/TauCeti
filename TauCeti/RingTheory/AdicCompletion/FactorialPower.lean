@@ -69,9 +69,6 @@ have `p`-power order once `p` is nilpotent.
   `0` (`Ideal.factorialIdempotent_eq_zero_of_forall_exists_pow_mem`).
 * `Ideal.Quotient.mk_factorialIdempotent`: for commutative `S` and a prime ideal `𝔪` containing
   the extension of `I`, the factorial idempotent is `0` modulo `𝔪` if `t ∈ 𝔪`, and `1` otherwise.
-* `IsIdempotentElem.eventually_pow_pow_mul_sub_one_eq`: in any ring, if `x ^ A` is idempotent
-  with `A ≠ 0`, and `p` and `x ^ q - x` are nilpotent with `p ≠ 0` and `q > 1`, then
-  `x ^ (p ^ n * (q - 1)) = x ^ A` for all large `n`.
 * `Ideal.eventually_pow_pow_mul_sub_one_sub_factorialIdempotent_mem`: if `p` and `t ^ q - t` are
   topologically nilpotent, the powers `t ^ (p ^ n * (q - 1))` converge `I`-adically to the
   factorial idempotent of `t`.
@@ -97,72 +94,6 @@ public section
 
 open Filter
 open scoped Nat
-
-namespace IsIdempotentElem
-
-variable {Q : Type*} [Ring Q]
-
-/-- **Exponents `p ^ n * (q - 1)` reach an idempotent power.** Let `x` be an element of a ring
-such that `x ^ A` is idempotent for some `A ≠ 0`, and `x ^ q - x` is nilpotent for some `q > 1`.
-If `p ≠ 0` is a natural number whose image in the ring is nilpotent, then
-`x ^ (p ^ n * (q - 1)) = x ^ A` for all large `n`.
-
-In a finite ring, `x ^ A` is idempotent for `A = |Q|!`
-(`TauCeti.isIdempotentElem_pow_factorial_of_card_le`). -/
-theorem eventually_pow_pow_mul_sub_one_eq {x : Q} {A : ℕ} (hxA : IsIdempotentElem (x ^ A))
-    (hA : A ≠ 0) {p q : ℕ} (hp : p ≠ 0) (hq : 1 < q) (hpQ : IsNilpotent (p : Q))
-    (hx : IsNilpotent (x ^ q - x)) : ∀ᶠ n in atTop, x ^ (p ^ n * (q - 1)) = x ^ A := by
-  obtain rfl | hp1 := eq_or_ne p 1
-  · -- The image of `1` is nilpotent only in the zero ring.
-    obtain ⟨j, hj⟩ := hpQ
-    have : Subsingleton Q := subsingleton_of_zero_eq_one (by simpa using hj.symm)
-    exact .of_forall fun _ ↦ Subsingleton.elim _ _
-  -- On the range of the idempotent `x ^ A`, the element `x ^ (q - 1)` is `1 + w` with `w`
-  -- nilpotent, namely `w = x ^ A * (x ^ (q - 1) - 1) = x ^ (A - 1) * (x ^ q - x)`.
-  obtain ⟨w, hw_def⟩ : ∃ w, w = x ^ A * (x ^ (q - 1) - 1) := ⟨_, rfl⟩
-  have hw : IsNilpotent w := by
-    have hwx : w = x ^ (A - 1) * (x ^ q - x) := by
-      rw [hw_def, mul_sub, mul_sub, mul_one, ← pow_add, ← pow_add, ← pow_succ,
-        show A - 1 + q = A + (q - 1) by omega, Nat.sub_add_cancel (Nat.pos_of_ne_zero hA)]
-    rw [hwx]
-    exact Commute.isNilpotent_mul_left
-      (((Commute.refl x).pow_pow _ _).sub_right ((Commute.refl x).pow_left _)) hx
-  have hxw : Commute (x ^ A) (1 + w) := by
-    rw [hw_def]
-    exact (Commute.one_right _).add_right ((Commute.refl _).mul_right
-      (((Commute.refl x).pow_pow _ _).sub_right (Commute.one_right _)))
-  have hcomm : Commute (x ^ (q - 1)) (x ^ A) := (Commute.refl x).pow_pow _ _
-  have hEw : x ^ (q - 1) * x ^ A = x ^ A * (1 + w) := by
-    rw [hw_def, mul_add, mul_one, ← mul_assoc, hxA.eq, mul_sub, mul_one, hcomm.eq]
-    abel
-  -- Since `p` is nilpotent, `(1 + w) ^ p ^ n = 1` for all large `n`.
-  obtain ⟨a, ha⟩ := hpQ
-  obtain ⟨n₀, hn₀⟩ := TauCeti.exists_one_add_pow_eq_one_of_natCast_eq_zero (p := p ^ a)
-    (by rw [Nat.cast_pow, ha]) hw
-  filter_upwards [eventually_ge_atTop (a * n₀ + A)] with n hn
-  have hle : A ≤ p ^ n * (q - 1) := by
-    have := (Nat.lt_pow_self (n := n) (show 1 < p by omega)).le
-    have := Nat.le_mul_of_pos_right (p ^ n) (show 0 < q - 1 by omega)
-    omega
-  have hpn : p ^ n ≠ 0 := pow_ne_zero _ hp
-  have h1w : (1 + w) ^ p ^ n = 1 := by
-    obtain ⟨r, rfl⟩ : ∃ r, n = a * n₀ + r := ⟨n - a * n₀, by omega⟩
-    rw [pow_add, pow_mul (1 + w), pow_mul p a n₀, hn₀, one_pow]
-  -- On the range of `x ^ A` the power is `(x ^ A * (1 + w)) ^ p ^ n = x ^ A`; off it, it is `0`.
-  have hon : x ^ (p ^ n * (q - 1)) * x ^ A = x ^ A := by
-    calc x ^ (p ^ n * (q - 1)) * x ^ A = (x ^ (q - 1)) ^ p ^ n * (x ^ A) ^ p ^ n := by
-          rw [mul_comm (p ^ n), pow_mul, hxA.pow_eq hpn]
-      _ = x ^ A := by
-          rw [← hcomm.mul_pow, hEw, hxw.mul_pow, hxA.pow_eq hpn, h1w, mul_one]
-  have hoff : x ^ (p ^ n * (q - 1)) * (1 - x ^ A) = 0 := by
-    rw [← Nat.sub_add_cancel hle, pow_add, mul_assoc, mul_sub, mul_one, hxA.eq, sub_self,
-      mul_zero]
-  calc x ^ (p ^ n * (q - 1))
-      = x ^ (p ^ n * (q - 1)) * x ^ A + x ^ (p ^ n * (q - 1)) * (1 - x ^ A) := by
-        rw [mul_sub, mul_one, add_sub_cancel]
-    _ = x ^ A := by rw [hon, hoff, add_zero]
-
-end IsIdempotentElem
 
 namespace Ideal
 
@@ -376,6 +307,17 @@ theorem _root_.AlgHom.map_factorialIdempotent {S' : Type*} [Ring S'] [Algebra R 
   have := Submodule.smul_top_le_comap_smul_top (I ^ k) f.toLinearMap hn
   rwa [Submodule.mem_comap, AlgHom.toLinearMap_apply, map_sub, map_pow] at this
 
+/-- Over an `I`-adically complete noetherian ring with finite `R ⧸ I`, the subalgebra `R[t]` of a
+finite algebra `S` is again finite, and both `S` and `R[t]` are `I`-adically complete. -/
+private theorem finite_adjoin_isAdicComplete [IsNoetherianRing R] [IsAdicComplete I R]
+    [Finite (R ⧸ I)] [Module.Finite R S] (t : S) :
+    (∀ k, Finite (R ⧸ I ^ k)) ∧ Module.Finite R (Algebra.adjoin R {t}) ∧ IsAdicComplete I S ∧
+      IsAdicComplete I (Algebra.adjoin R {t}) := by
+  have (k : ℕ) : Finite (R ⧸ I ^ k) := finite_quotient_pow (IsNoetherian.noetherian I) k
+  have : Module.Finite R (Algebra.adjoin R {t}) :=
+    Module.Finite.of_injective (Algebra.adjoin R {t}).val.toLinearMap Subtype.val_injective
+  exact ⟨‹_›, ‹_›, IsAdicComplete.of_finite I S, IsAdicComplete.of_finite I _⟩
+
 /-- **The factorial idempotent lies in `R[t]`.** For a finite algebra over an `I`-adically
 complete noetherian ring with finite quotient `R ⧸ I`, the factorial idempotent of `t` lies in the
 subalgebra generated by `t`. -/
@@ -384,11 +326,8 @@ theorem factorialIdempotent_mem_adjoin [IsNoetherianRing R] [IsAdicComplete I R]
     I.factorialIdempotent t ∈ Algebra.adjoin R {t} := by
   -- Compute the factorial idempotent inside `R[t]`, which is again finite over `R`, hence
   -- complete, and transport it along the inclusion.
-  have (k : ℕ) : Finite (R ⧸ I ^ k) := finite_quotient_pow (IsNoetherian.noetherian I) k
+  obtain ⟨_, _, _, _⟩ := finite_adjoin_isAdicComplete (I := I) t
   let B := Algebra.adjoin R {t}
-  have : Module.Finite R B := Module.Finite.of_injective B.val.toLinearMap Subtype.val_injective
-  have : IsAdicComplete I S := IsAdicComplete.of_finite I S
-  have : IsAdicComplete I B := IsAdicComplete.of_finite I B
   have h := B.val.map_factorialIdempotent (I := I) ⟨t, Algebra.self_mem_adjoin_singleton R t⟩
   rw [Subalgebra.coe_val] at h
   rw [← h]
@@ -460,6 +399,39 @@ section ResidueField
 
 variable {S : Type*} [CommRing S] [Algebra R S]
 
+/-- A finite residue field `S ⧸ 𝔪` with `p ^ f` elements, `f ∣ m ≠ 0`, has `1 < p`, `p ∈ 𝔪`,
+and its `p ^ m`-th power map is the identity: `t ^ p ^ m - t ∈ 𝔪`. -/
+private theorem one_lt_and_natCast_mem_and_pow_pow_sub_mem {𝔪 : Ideal S} [𝔪.IsMaximal]
+    [Finite (S ⧸ 𝔪)] {p m f : ℕ} (hm : m ≠ 0) (hf : f ∣ m) (hcard : Nat.card (S ⧸ 𝔪) = p ^ f)
+    (t : S) : 1 < p ∧ (p : S) ∈ 𝔪 ∧ t ^ p ^ m - t ∈ 𝔪 := by
+  let := Quotient.field 𝔪
+  have := Fintype.ofFinite (S ⧸ 𝔪)
+  have hf0 : f ≠ 0 := by rintro rfl; exact hm (zero_dvd_iff.mp hf)
+  rw [Nat.card_eq_fintype_card] at hcard
+  refine ⟨(one_lt_pow_iff hf0).mp (hcard ▸ Fintype.one_lt_card),
+    Quotient.eq_zero_iff_mem.mp ?_, Quotient.eq.mp ?_⟩
+  · have h := Nat.cast_card_eq_zero (S ⧸ 𝔪)
+    rw [hcard, Nat.cast_pow] at h
+    rw [map_natCast]
+    exact (pow_eq_zero_iff hf0).mp h
+  · obtain ⟨c, rfl⟩ := hf
+    rw [map_pow, pow_mul, ← hcard, FiniteField.pow_card_pow]
+
+/-- If `S ⧸ I S` is finite, an element of every maximal ideal over `I` is topologically nilpotent:
+every prime ideal over `I` has a finite domain as quotient, so it is maximal. -/
+private theorem exists_pow_mem_of_forall_isMaximal [Finite (S ⧸ I.map (algebraMap R S))] {x : S}
+    (hx : ∀ 𝔪 : Ideal S, 𝔪.IsMaximal → I.map (algebraMap R S) ≤ 𝔪 → x ∈ 𝔪) (k : ℕ) :
+    ∃ j, x ^ j ∈ I ^ k • (⊤ : Submodule R S) := by
+  have hrad : x ∈ (I.map (algebraMap R S)).radical := by
+    rw [radical_eq_sInf, Submodule.mem_sInf]
+    rintro P ⟨hIP, hP⟩
+    have : Finite (S ⧸ P) := Finite.of_surjective _ (Quotient.factor_surjective hIP)
+    exact hx P (Quotient.maximal_of_isField _ (Finite.isField_of_domain (S ⧸ P))) hIP
+  obtain ⟨j, hj⟩ := hrad
+  refine ⟨j * k, ?_⟩
+  rw [pow_mul, ← mem_map_algebraMap_iff, Ideal.map_pow]
+  exact pow_mem_pow hj k
+
 /-- **Skinner and Wiles' exponents give the factorial idempotent.** Let `S` be a commutative
 `I`-adically precomplete algebra with finite quotients `S ⧸ I ^ k • S`, and `m ≠ 0`. Suppose
 every maximal ideal of `S` over `I` has residue field with `p ^ f` elements for some `f ∣ m`; for
@@ -479,37 +451,11 @@ theorem eventually_pow_pow_mul_pow_sub_one_sub_factorialIdempotent_mem
     have h := ‹∀ k, Finite (S ⧸ (I ^ k • ⊤ : Submodule R S))› 1
     rw [pow_one] at h
     infer_instance
-  -- At a maximal ideal over `I`, the residue field has `p ^ f` elements with `f ∣ m`, so `p > 1`
-  -- vanishes there and the `p ^ m`-th power map is the identity.
   have hfield (𝔪 : Ideal S) (h𝔪 : 𝔪.IsMaximal) (hI : I.map (algebraMap R S) ≤ 𝔪) :
       1 < p ∧ (p : S) ∈ 𝔪 ∧ t ^ p ^ m - t ∈ 𝔪 := by
     obtain ⟨f, hf, hcard⟩ := hres 𝔪 h𝔪 hI
-    let := Quotient.field 𝔪
     have : Finite (S ⧸ 𝔪) := Finite.of_surjective _ (Quotient.factor_surjective hI)
-    have := Fintype.ofFinite (S ⧸ 𝔪)
-    have hf0 : f ≠ 0 := by rintro rfl; exact hm (zero_dvd_iff.mp hf)
-    rw [Nat.card_eq_fintype_card] at hcard
-    refine ⟨(one_lt_pow_iff hf0).mp (hcard ▸ Fintype.one_lt_card),
-      Quotient.eq_zero_iff_mem.mp ?_, Quotient.eq.mp ?_⟩
-    · have h := Nat.cast_card_eq_zero (S ⧸ 𝔪)
-      rw [hcard, Nat.cast_pow] at h
-      rw [map_natCast]
-      exact (pow_eq_zero_iff hf0).mp h
-    · obtain ⟨c, rfl⟩ := hf
-      rw [map_pow, pow_mul, ← hcard, FiniteField.pow_card_pow]
-  -- An element of every maximal ideal over `I` is topologically nilpotent: every prime ideal over
-  -- `I` has a finite domain as quotient, so it is maximal.
-  have hnil {x : S} (hx : ∀ 𝔪 : Ideal S, 𝔪.IsMaximal → I.map (algebraMap R S) ≤ 𝔪 → x ∈ 𝔪)
-      (k : ℕ) : ∃ j, x ^ j ∈ I ^ k • (⊤ : Submodule R S) := by
-    have hrad : x ∈ (I.map (algebraMap R S)).radical := by
-      rw [radical_eq_sInf, Submodule.mem_sInf]
-      rintro P ⟨hIP, hP⟩
-      have : Finite (S ⧸ P) := Finite.of_surjective _ (Quotient.factor_surjective hIP)
-      exact hx P (Quotient.maximal_of_isField _ (Finite.isField_of_domain (S ⧸ P))) hIP
-    obtain ⟨j, hj⟩ := hrad
-    refine ⟨j * k, ?_⟩
-    rw [pow_mul, ← mem_map_algebraMap_iff, Ideal.map_pow]
-    exact pow_mem_pow hj k
+    exact one_lt_and_natCast_mem_and_pow_pow_sub_mem hm hf hcard t
   obtain hI | hI := eq_or_ne (I.map (algebraMap R S)) ⊤
   · -- If `I S = S`, then every `I ^ k • S` is the whole algebra.
     refine .of_forall fun _ ↦ ?_
@@ -518,8 +464,9 @@ theorem eventually_pow_pow_mul_pow_sub_one_sub_factorialIdempotent_mem
   obtain ⟨𝔪, h𝔪, hI𝔪⟩ := exists_le_maximal _ hI
   have hp := (hfield 𝔪 h𝔪 hI𝔪).1
   exact eventually_pow_pow_mul_sub_one_sub_factorialIdempotent_mem (by omega)
-    (Nat.one_lt_pow hm hp) (hnil fun 𝔪 h𝔪 hI ↦ (hfield 𝔪 h𝔪 hI).2.1)
-    (hnil fun 𝔪 h𝔪 hI ↦ (hfield 𝔪 h𝔪 hI).2.2) k
+    (Nat.one_lt_pow hm hp)
+    (exists_pow_mem_of_forall_isMaximal fun 𝔪 h𝔪 hI ↦ (hfield 𝔪 h𝔪 hI).2.1)
+    (exists_pow_mem_of_forall_isMaximal fun 𝔪 h𝔪 hI ↦ (hfield 𝔪 h𝔪 hI).2.2) k
 
 end ResidueField
 
@@ -544,11 +491,8 @@ theorem eventually_pow_pow_mul_pow_sub_one_sub_factorialIdempotent_mem_of_adjoin
       t ^ (p ^ n * (p ^ m - 1)) - I.factorialIdempotent t ∈ I ^ k • (⊤ : Submodule R S) := by
   -- Compute inside `R[t]`, which is commutative and finite over `R`, hence complete, and
   -- transport the convergence along the inclusion.
-  have (k : ℕ) : Finite (R ⧸ I ^ k) := finite_quotient_pow (IsNoetherian.noetherian I) k
+  obtain ⟨_, _, _, _⟩ := finite_adjoin_isAdicComplete (I := I) t
   let B := Algebra.adjoin R {t}
-  have : Module.Finite R B := Module.Finite.of_injective B.val.toLinearMap Subtype.val_injective
-  have : IsAdicComplete I S := IsAdicComplete.of_finite I S
-  have : IsAdicComplete I B := IsAdicComplete.of_finite I B
   have h : ∀ᶠ n in atTop, (⟨t, Algebra.self_mem_adjoin_singleton R t⟩ : B) ^ (p ^ n * (p ^ m - 1)) -
       I.factorialIdempotent (⟨t, Algebra.self_mem_adjoin_singleton R t⟩ : B) ∈
         I ^ k • (⊤ : Submodule R B) := by
