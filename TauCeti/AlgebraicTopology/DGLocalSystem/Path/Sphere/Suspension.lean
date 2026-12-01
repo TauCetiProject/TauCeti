@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.CellularComparison
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Sphere.Basic
-public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Suspension
+public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.Suspension
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
 
 /-!
