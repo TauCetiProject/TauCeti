@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 public import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.Analysis.InnerProductSpace.ProdL2
+import TauCeti.Analysis.Calculus.FDeriv.WithLp
 
 /-!
 # Sobolev functions under Lipschitz shears
@@ -115,9 +116,8 @@ def W1p.compShearAlongEquivL (hν : ‖ν‖ ≤ 1) (hγ : LipschitzWith K γ)
     (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hUV : (U : Set E) = shearAlong γ ν ⁻¹' V) :
     W1p μ V p ≃L[ℝ] W1p μ U p :=
   .ofContinuousLinearMap (compShearAlongL μ hν hγ hγν hUV)
-    (compShearAlongL μ hν hγ.neg (neg_apply_add_smul_eq hγν) (by
-      ext x
-      rw [mem_preimage, hUV, mem_preimage, shearAlong_shearAlong_neg hγν, SetLike.mem_coe]))
+    (compShearAlongL μ hν hγ.neg (neg_apply_add_smul_eq hγν)
+      (eq_preimage_shearAlong_neg_of_eq_preimage hγν hUV))
     (ContinuousLinearMap.ext fun u => W1p.compMeasurePreservingL_compMeasurePreservingL _ _ _ _
       _ _ _ _ (fun x _ => shearAlong_neg_shearAlong hγν x) u)
     (ContinuousLinearMap.ext fun v => W1p.compMeasurePreservingL_compMeasurePreservingL _ _ _ _
@@ -173,10 +173,10 @@ theorem W1p.norm_compShearAlongEquivL_le (hν : ‖ν‖ ≤ 1) (hγ : Lipschitz
 /-- The inverse of precomposition with the shear by `γ` is precomposition with the shear by `-γ`.
 -/
 theorem W1p.compShearAlongEquivL_symm (hν : ‖ν‖ ≤ 1) (hγ : LipschitzWith K γ)
-    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hUV : (U : Set E) = shearAlong γ ν ⁻¹' V)
-    (hVU : (V : Set E) = shearAlong (-γ) ν ⁻¹' U) :
+    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hUV : (U : Set E) = shearAlong γ ν ⁻¹' V) :
     (W1p.compShearAlongEquivL (p := p) μ hν hγ hγν hUV).symm =
-      W1p.compShearAlongEquivL μ hν hγ.neg (neg_apply_add_smul_eq hγν) hVU := by
+      W1p.compShearAlongEquivL μ hν hγ.neg (neg_apply_add_smul_eq hγν)
+        (eq_preimage_shearAlong_neg_of_eq_preimage hγν hUV) := by
   ext v
   rw [W1p.compShearAlongEquivL, ContinuousLinearEquiv.symm_ofContinuousLinearMap,
     ContinuousLinearEquiv.coe_ofContinuousLinearMap, compShearAlongEquivL_apply]
@@ -189,16 +189,6 @@ section GraphFlattening
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {γ : E → ℝ} {K : ℝ≥0}
 
-omit [InnerProductSpace ℝ E] in
-/-- The height `x ↦ -γ x.snd` of graph flattening is `K`-Lipschitz when `γ` is. -/
-private theorem lipschitzWith_neg_comp_snd (hγ : LipschitzWith K γ) :
-    LipschitzWith K fun x : WithLp 2 (ℝ × E) => -γ x.snd :=
-  LipschitzWith.of_dist_le_mul fun x y => by
-    rw [dist_neg_neg]
-    refine (hγ.dist_le_mul _ _).trans (mul_le_mul_of_nonneg_left ?_ K.coe_nonneg)
-    rw [dist_eq_norm, dist_eq_norm, ← WithLp.sub_snd]
-    exact WithLp.norm_snd_le (x := x - y)
-
 /-- The height `x ↦ -γ x.snd` of graph flattening is invariant along the normal direction. -/
 private theorem neg_comp_snd_add_smul (x : WithLp 2 (ℝ × E)) (t : ℝ) :
     -γ (x + t • WithLp.toLp 2 ((1 : ℝ), (0 : E))).snd = -γ x.snd := by
@@ -209,34 +199,7 @@ omit [InnerProductSpace ℝ E] in
 private theorem norm_toLp_one_zero : ‖WithLp.toLp 2 ((1 : ℝ), (0 : E))‖ ≤ 1 := by
   rw [WithLp.norm_toLp_fst, norm_one]
 
-variable [FiniteDimensional ℝ E]
-
-/-- The gradient of the height `x ↦ -γ x.snd` of graph flattening is `(0, -∇γ x.snd)`, at every
-point: where `γ` is not differentiable at `x.snd`, neither is the height at `x`, and both gradients
-vanish. -/
-private theorem gradient_neg_comp_snd (x : WithLp 2 (ℝ × E)) :
-    ∇ (fun z : WithLp 2 (ℝ × E) => -γ z.snd) x = WithLp.toLp 2 ((0 : ℝ), -∇ γ x.snd) := by
-  by_cases hγx : DifferentiableAt ℝ γ x.snd
-  · refine HasGradientAt.gradient (hasGradientAt_iff_hasFDerivAt.2 ?_)
-    refine ((hγx.hasFDerivAt.comp x (WithLp.sndL 2 ℝ ℝ E).hasFDerivAt).neg).congr_fderiv ?_
-    ext h
-    simp [WithLp.prod_inner_apply, inner_gradient_left]
-  · have hx : ¬DifferentiableAt ℝ (fun z : WithLp 2 (ℝ × E) => -γ z.snd) x := fun hd => by
-      -- `γ = -(height) ∘ (y ↦ (x.fst, y))` would be differentiable at `x.snd`.
-      refine hγx ?_
-      have hi : HasFDerivAt (fun y : E => WithLp.toLp 2 (x.fst, y))
-          ((WithLp.prodContinuousLinearEquiv 2 ℝ ℝ E).symm.toContinuousLinearMap ∘L
-            ContinuousLinearMap.inr ℝ ℝ E) x.snd := by
-        refine ((WithLp.prodContinuousLinearEquiv 2 ℝ ℝ E).symm.hasFDerivAt.comp x.snd
-          ((hasFDerivAt_const x.fst x.snd).prodMk (hasFDerivAt_id x.snd))).congr_fderiv ?_
-        ext h
-        simp
-      have hd' := (hd.comp x.snd (by simpa using hi.differentiableAt)).neg
-      simpa [Function.comp_def] using hd'
-    rw [gradient_eq_zero_of_not_differentiableAt hx,
-      gradient_eq_zero_of_not_differentiableAt hγx, neg_zero, Prod.mk_zero_zero, WithLp.toLp_zero]
-
-variable [MeasurableSpace E] [BorelSpace E]
+variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   (μ : Measure (WithLp 2 (ℝ × E))) [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {U V : Opens (WithLp 2 (ℝ × E))}
 
@@ -248,7 +211,9 @@ most `1 + K` (`TauCeti.W1p.norm_compGraphFlatteningEquivL_le`). -/
 def W1p.compGraphFlatteningEquivL (hγ : LipschitzWith K γ)
     (hUV : (U : Set (WithLp 2 (ℝ × E))) = graphFlattening γ hγ.continuous ⁻¹' V) :
     W1p μ V p ≃L[ℝ] W1p μ U p :=
-  W1p.compShearAlongEquivL μ norm_toLp_one_zero (lipschitzWith_neg_comp_snd hγ)
+  W1p.compShearAlongEquivL μ norm_toLp_one_zero
+    (γ := fun x : WithLp 2 (ℝ × E) => -γ x.snd)
+    ((hγ.comp (LipschitzWith.of_edist_le WithLp.edist_snd_le)).neg.weaken (mul_one K).le)
     neg_comp_snd_add_smul (by rwa [← coe_graphFlattening_eq_shearAlong γ hγ.continuous])
 
 /-- The value of `u ∘ Φ` is the value of `u` composed with graph flattening `Φ`. -/
@@ -271,9 +236,12 @@ theorem W1p.gradient_compGraphFlatteningEquivL_ae (hγ : LipschitzWith K γ)
         (W1p.gradient u (graphFlattening γ hγ.continuous x)).snd -
           (W1p.gradient u (graphFlattening γ hγ.continuous x)).fst • ∇ γ x.snd) := by
   filter_upwards [W1p.gradient_compShearAlongEquivL_ae μ norm_toLp_one_zero
-    (lipschitzWith_neg_comp_snd hγ) neg_comp_snd_add_smul
+    (γ := fun x : WithLp 2 (ℝ × E) => -γ x.snd)
+    ((hγ.comp (LipschitzWith.of_edist_le WithLp.edist_snd_le)).neg.weaken (mul_one K).le)
+    neg_comp_snd_add_smul
     (by rwa [← coe_graphFlattening_eq_shearAlong γ hγ.continuous]) u] with x hx
-  rw [W1p.compGraphFlatteningEquivL, hx, gradient_neg_comp_snd,
+  rw [W1p.compGraphFlatteningEquivL, hx,
+    show ∇ (fun z : WithLp 2 (ℝ × E) => -γ z.snd) x = _ from gradient_comp_withLp_snd (-γ) x,
     ← coe_graphFlattening_eq_shearAlong γ hγ.continuous]
   apply (WithLp.ext_iff 2).2
   apply Prod.ext <;> simp [WithLp.prod_inner_apply, sub_eq_add_neg]
@@ -289,14 +257,13 @@ theorem W1p.norm_compGraphFlatteningEquivL_le (hγ : LipschitzWith K γ)
 /-- The inverse of precomposition with graph flattening by `γ` is precomposition with graph
 flattening by `-γ`, the inverse homeomorphism `(t, y) ↦ (t + γ y, y)`. -/
 theorem W1p.compGraphFlatteningEquivL_symm (hγ : LipschitzWith K γ)
-    (hUV : (U : Set (WithLp 2 (ℝ × E))) = graphFlattening γ hγ.continuous ⁻¹' V)
-    (hVU : (V : Set (WithLp 2 (ℝ × E))) = graphFlattening (-γ) hγ.neg.continuous ⁻¹' U) :
+    (hUV : (U : Set (WithLp 2 (ℝ × E))) = graphFlattening γ hγ.continuous ⁻¹' V) :
     (W1p.compGraphFlatteningEquivL (p := p) μ hγ hUV).symm =
-      W1p.compGraphFlatteningEquivL μ hγ.neg hVU := by
+      W1p.compGraphFlatteningEquivL μ hγ.neg (by
+        rw [← graphFlattening_symm γ hγ.continuous, hUV, Homeomorph.preimage_symm,
+          Homeomorph.image_preimage]) := by
   -- The shear by `-(-γ (·).snd)` is graph flattening by `-γ`, up to unfolding `Pi.neg`.
-  rw [W1p.compGraphFlatteningEquivL, W1p.compShearAlongEquivL_symm _ _ _ _ _
-    (hVU.trans (congrArg (· ⁻¹' (U : Set (WithLp 2 (ℝ × E))))
-      (coe_graphFlattening_eq_shearAlong (-γ) hγ.neg.continuous)))]
+  rw [W1p.compGraphFlatteningEquivL, W1p.compShearAlongEquivL_symm]
   rfl
 
 end GraphFlattening
