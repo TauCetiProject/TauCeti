@@ -34,7 +34,8 @@ splitting `E = ℝ × ν^⊥` used by `TauCeti.graphFlattening`.
 This file records the calculus of this shear. It is `C^m` when `γ` is
 (`TauCeti.contDiff_shearAlong`), its derivative is `id + Dγ(y) ν`
 (`TauCeti.hasFDerivAt_shearAlong`), of norm at most `1 + ‖Dγ(y)‖` when `‖ν‖ ≤ 1`
-(`TauCeti.norm_fderiv_shearAlong_le`). When `Dγ(y) ν = 0`, for instance when `γ` is invariant
+(`TauCeti.norm_fderiv_shearAlong_le`), and it is `G`-Lipschitz when `Dγ` is
+(`TauCeti.lipschitzWith_fderiv_shearAlong`). When `Dγ(y) ν = 0`, for instance when `γ` is invariant
 along `ν`, this derivative is a transvection, of Jacobian determinant one
 (`TauCeti.det_fderiv_shearAlong`, and `TauCeti.abs_det_fderiv_shearAlong` for `γ` differentiable
 and invariant along `ν`). For `γ` invariant along `ν` the derivative of the inverse shear at
@@ -236,6 +237,16 @@ theorem norm_fderiv_shearAlong_neg_le (hν : ‖ν‖ ≤ 1) {K : ℝ≥0} {y : 
     (hγ : DifferentiableAt ℝ γ y) (hK : ‖fderiv ℝ γ y‖ ≤ K) :
     ‖fderiv ℝ (shearAlong (-γ) ν) y‖ ≤ 1 + K :=
   norm_fderiv_shearAlong_le hν hγ.neg (by rwa [fderiv_neg, norm_neg])
+
+/-- For `‖ν‖ ≤ 1`, the derivative of the shear by a differentiable function with `G`-Lipschitz
+derivative is `G`-Lipschitz: the shear is `C^{1,1}` when `γ` is. -/
+theorem lipschitzWith_fderiv_shearAlong (hν : ‖ν‖ ≤ 1) {G : ℝ≥0} (hγ : Differentiable ℝ γ)
+    (hDγ : LipschitzWith G (fderiv ℝ γ)) : LipschitzWith G (fderiv ℝ (shearAlong γ ν)) := by
+  have h : fderiv ℝ (shearAlong γ ν) =
+      fun y => ContinuousLinearMap.id ℝ E + (fderiv ℝ γ y).smulRight ν :=
+    funext fun y => fderiv_shearAlong (hγ y)
+  rw [h, ← lipschitzOnWith_univ, ← holderOnWith_one]
+  exact holderOnWith_id_add_smulRight hν (hDγ.holderWith.holderOnWith univ)
 
 /-- For `γ` invariant along `ν`, the derivative of the inverse shear `shearAlong (-γ) ν` at
 `shearAlong γ ν y` is a left inverse of the derivative of the shear `shearAlong γ ν` at `y`. -/
