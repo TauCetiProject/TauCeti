@@ -61,6 +61,8 @@ continuous reference inner products on the fibres.
   on a fiber is a symmetric bilinear form.
 * `Bundle.RiemannianMetric.inner_self_nonneg`: the diagonal values `g(v, v)` of a metric are
   nonnegative.
+* `Bundle.RiemannianMetric.toContinuousRiemannianMetric`: a Riemannian metric whose induced fibre
+  inner products vary continuously, as a continuous Riemannian metric.
 * `Bundle.ContinuousRiemannianMetric.continuous_inner`: the pointwise inner product of two
   continuous maps into the fibers is continuous, with versions `continuousWithinAt_inner`,
   `continuousAt_inner` and `continuousOn_inner`.
@@ -360,3 +362,41 @@ theorem continuous_inner_bilinearComp (h : ContinuousRiemannianMetric F E)
 end BilinearComp
 
 end Bundle.ContinuousRiemannianMetric
+
+namespace Bundle.RiemannianMetric
+
+variable {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, TopologicalSpace (E x)]
+  [∀ x, AddCommGroup (E x)] [∀ x, Module ℝ (E x)] [∀ x, IsTopologicalAddGroup (E x)]
+  [∀ x, ContinuousConstSMul ℝ (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
+
+/-- A Riemannian metric whose induced fibre inner products vary continuously, as a continuous
+Riemannian metric. -/
+def toContinuousRiemannianMetric (g : RiemannianMetric E)
+    (hg : letI : RiemannianBundle E := ⟨g⟩; IsContinuousRiemannianBundle F E) :
+    ContinuousRiemannianMetric F E where
+  inner := g.inner
+  symm := g.symm
+  pos := g.pos
+  isVonNBounded := g.isVonNBounded
+  continuous := by
+    obtain ⟨φ, hφc, hφ⟩ := hg.exists_continuous
+    convert hφc using 3 with x
+    ext v w
+    exact hφ x v w
+
+/-- Upgrading a Riemannian metric to a continuous one keeps the same fiber inner product. -/
+@[simp]
+theorem toContinuousRiemannianMetric_inner (g : RiemannianMetric E)
+    (hg : letI : RiemannianBundle E := ⟨g⟩; IsContinuousRiemannianBundle F E) (x : B)
+    (v w : E x) : (g.toContinuousRiemannianMetric hg).inner x v w = g.inner x v w := by
+  rfl
+
+/-- Upgrading a Riemannian metric to a continuous one and forgetting continuity again gives back
+the original metric. -/
+@[simp]
+theorem toRiemannianMetric_toContinuousRiemannianMetric (g : RiemannianMetric E)
+    (hg : letI : RiemannianBundle E := ⟨g⟩; IsContinuousRiemannianBundle F E) :
+    (g.toContinuousRiemannianMetric hg).toRiemannianMetric = g := by
+  rfl
+
+end Bundle.RiemannianMetric
