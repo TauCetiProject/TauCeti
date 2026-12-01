@@ -13,6 +13,7 @@ import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.Nat.Choose.Sum
 import TauCeti.RingTheory.Binomial
 import Mathlib.Tactic.Module
+import Mathlib.Tactic.NormNum
 
 /-!
 # Integer residue products of vertex operators
@@ -145,7 +146,8 @@ theorem nthProduct_neg_natCast_sub_one_idField (F : VertexOperator R V) (k : ℕ
 @[simp]
 theorem nthProduct_neg_two_idField (F : VertexOperator R V) :
     nthProduct (-2) F idField = derivative F := by
-  simpa only [hasseDeriv_one] using nthProduct_neg_natCast_sub_one_idField F 1
+  rw [show (-2 : ℤ) = -((1 : ℕ) : ℤ) - 1 by norm_num,
+    nthProduct_neg_natCast_sub_one_idField, hasseDeriv_one]
 
 namespace IsLocalOfOrder
 
