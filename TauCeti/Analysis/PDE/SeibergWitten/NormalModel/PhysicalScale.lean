@@ -155,10 +155,10 @@ theorem scaledFamilyConnection_apply (h : ℝ) (Φ : ℂ × ℂ → EuclideanSpa
 `h` back along `z ↦ h • z` gives the connection of the family `(w, z) ↦ Φ (h w, z)` at the unit
 scale. -/
 theorem scaledFamilyConnection_blowUp (hh : h ≠ 0) :
-    (fun z ↦ h • scaledFamilyConnection e h Φ (0 + h • z)) =
+    (fun z ↦ h • scaledFamilyConnection e h Φ (h • z)) =
       familyNormalModelConnection e (fun p ↦ Φ (h • p.1, p.2)) 0 := by
   funext z
-  rw [scaledFamilyConnection_def, zero_add, inv_smul_smul₀ hh, smul_inv_smul₀ hh]
+  rw [scaledFamilyConnection_def, inv_smul_smul₀ hh, smul_inv_smul₀ hh]
 
 /-- The slice of the dilated family over the base point of `y / h` is the slice of `Φ` over the
 base point of `y`. -/
@@ -214,17 +214,17 @@ theorem scaledFamilySpinor_apply (hh : h ≠ 0) (u₀ : positiveHalfSpinors o ρ
 /-- **Blowing up the spinor of a moving family at scale `h`.** Pulling the spinor at scale `h`
 back along `z ↦ h • z` gives the spinor of the family `(w, z) ↦ Φ (h w, z)` at the unit scale. -/
 theorem scaledFamilySpinor_blowUp (hh : h ≠ 0) (u₀ : positiveHalfSpinors o ρ) :
-    (fun z ↦ scaledFamilySpinor e u₀ h Φ (0 + h • z)) =
+    (fun z ↦ scaledFamilySpinor e u₀ h Φ (h • z)) =
       familyNormalModelSpinor e u₀ (fun p ↦ Φ (h • p.1, p.2)) 0 := by
   funext z
-  rw [scaledFamilySpinor_def, zero_add, inv_smul_smul₀ hh]
+  rw [scaledFamilySpinor_def, inv_smul_smul₀ hh]
 
 /-- `scaledFamilySpinor_blowUp` for the underlying fields into `W`. -/
 private theorem scaledFamilySpinor_blowUp_coe (hh : h ≠ 0) (u₀ : positiveHalfSpinors o ρ) :
-    (fun z ↦ (scaledFamilySpinor e u₀ h Φ (0 + h • z) : W)) =
+    (fun z ↦ (scaledFamilySpinor e u₀ h Φ (h • z) : W)) =
       fun z ↦ (familyNormalModelSpinor e u₀ (fun p ↦ Φ (h • p.1, p.2)) 0 z : W) := by
   funext z
-  rw [scaledFamilySpinor_def, zero_add, inv_smul_smul₀ hh]
+  rw [scaledFamilySpinor_def, inv_smul_smul₀ hh]
 
 /-- The flat Dirac operator of a moving family at scale `h` is `h⁻¹` times that of the dilated
 family at the unit scale, at `y / h`. -/
@@ -235,7 +235,8 @@ theorem flatDirac_scaledFamily (hh : h ≠ 0) (u₀ : positiveHalfSpinors o ρ) 
           (h⁻¹ • y) := by
   have h₁ := flatDirac_comp_add_smul (ρ := ρ) 0 h (scaledFamilyConnection e h Φ)
     (fun y' ↦ (scaledFamilySpinor e u₀ h Φ y' : W)) (h⁻¹ • y)
-  rw [scaledFamilyConnection_blowUp hh, smul_inv_smul₀ hh, zero_add] at h₁
+  simp only [zero_add] at h₁
+  rw [scaledFamilyConnection_blowUp hh, smul_inv_smul₀ hh] at h₁
   rw [← scaledFamilySpinor_blowUp_coe hh u₀, h₁, inv_smul_smul₀ hh]
 
 variable [FiniteDimensional ℂ W] (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = finrank ℝ V)
@@ -301,7 +302,8 @@ theorem scaledFamilyCurvature_eq (hh : h ≠ 0) (u₀ : positiveHalfSpinors o ρ
   rw [scaledFamilyCurvature_def]
   have h₁ := flatCurvature_comp_add_smul o ρ hkl 0 h (scaledFamilyConnection e h Φ)
     (scaledFamilySpinor e u₀ h Φ) (h⁻¹ • y)
-  rw [scaledFamilyConnection_blowUp hh, scaledFamilySpinor_blowUp hh, zero_add, smul_smul,
+  simp only [zero_add] at h₁
+  rw [scaledFamilyConnection_blowUp hh, scaledFamilySpinor_blowUp hh, smul_smul,
     mul_inv_cancel₀ hh, one_smul] at h₁
   exact h₁.symm
 
@@ -383,7 +385,8 @@ theorem flatDirac_scaledFamily_eq_zero_and_add_hodgeStar_eq_iff_pairedBaseCoupli
   -- Blown up by `h`, the pair at scale `h` is the dilated family at the unit scale.
   have hC := add_hodgeStar_extDeriv_comp_add_smul_eq_iff (o := o) (ρ := ρ) hkl hr J.kahlerForm 0
     (scaledFamilySpinor e u₀ h Φ y) (scaledFamilyConnection e h Φ) 0 (h⁻¹ • y)
-  rw [scaledFamilyConnection_blowUp hh, smul_zero, sub_zero, sub_zero, zero_add, smul_smul,
+  simp only [zero_add] at hC
+  rw [scaledFamilyConnection_blowUp hh, smul_zero, sub_zero, sub_zero, smul_smul,
     mul_inv_cancel₀ hh, one_smul] at hC
   rw [← hC, scaledFamilySpinor_def, ← flatCurvature_eq_iff, flatDirac_scaledFamily hh u₀,
     smul_eq_zero, or_iff_right (inv_ne_zero hh),
