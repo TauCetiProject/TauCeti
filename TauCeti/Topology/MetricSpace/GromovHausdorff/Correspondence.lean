@@ -35,9 +35,9 @@ The surjectivity clauses of a correspondence are needed: the empty relation has 
 
 * `TauCeti.ghDist_le_toReal_distortion_div_two`: a correspondence of distortion `D`
   bounds the Gromov–Hausdorff distance by `D / 2`.
-* `TauCeti.isCorrespondence_and_distortion_le_hausdorffDist`: for isometric images at Hausdorff
-  distance `r`, the pairs at distance at most `r` form a correspondence of distortion at most
-  `2 r`.
+* `TauCeti.isCorrespondence_and_distortion_le_ofReal_two_mul_hausdorffDist`: for isometric
+  images at Hausdorff distance `r`, the pairs at distance at most `r` form a correspondence of
+  distortion at most `2 r`.
 * `TauCeti.ghDist_eq_iInf_distortion`: `d_GH(X, Y) = (inf_C distortion C) / 2`.
 
 ## References
@@ -57,9 +57,9 @@ namespace TauCeti
 variable {X Y : Type*}
 
 /-- A **correspondence** between `X` and `Y`: a relation `C ⊆ X × Y` such that every `x` is
-related to some `y` and every `y` to some `x`. -/
+related to some `y` and every `y` to some `x`, that is, `Relator.BiTotal` for the relation `C`. -/
 def IsCorrespondence (C : Set (X × Y)) : Prop :=
-  (∀ x, ∃ y, (x, y) ∈ C) ∧ ∀ y, ∃ x, (x, y) ∈ C
+  Relator.BiTotal fun x y ↦ (x, y) ∈ C
 
 /-- The defining property of a correspondence. -/
 theorem isCorrespondence_iff {C : Set (X × Y)} :
@@ -67,6 +67,7 @@ theorem isCorrespondence_iff {C : Set (X × Y)} :
   Iff.rfl
 
 /-- The full product `X × Y` is a correspondence between nonempty types. -/
+@[simp]
 theorem isCorrespondence_univ [Nonempty X] [Nonempty Y] :
     IsCorrespondence (univ : Set (X × Y)) :=
   ⟨fun _ ↦ ⟨Classical.arbitrary Y, mem_univ _⟩, fun _ ↦ ⟨Classical.arbitrary X, mem_univ _⟩⟩
@@ -78,10 +79,11 @@ theorem IsCorrespondence.mono {C D : Set (X × Y)} (hC : IsCorrespondence C) (hC
 
 /-- The graph of a surjection, in particular of a bijection, is a correspondence. -/
 theorem isCorrespondence_graph {f : X → Y} (hf : Function.Surjective f) :
-    IsCorrespondence {p : X × Y | f p.1 = p.2} :=
+    IsCorrespondence (Function.graph f) :=
   ⟨fun x ↦ ⟨f x, rfl⟩, fun y ↦ (hf y).imp fun _ h ↦ h⟩
 
 /-- The empty relation is not a correspondence from a nonempty type. -/
+@[simp]
 theorem not_isCorrespondence_empty [Nonempty X] : ¬ IsCorrespondence (∅ : Set (X × Y)) :=
   fun h ↦ by simpa using h.1 (Classical.arbitrary X)
 
@@ -127,10 +129,8 @@ theorem distortion_le_ofReal_max_diam [BoundedSpace X] [BoundedSpace Y] (C : Set
   refine distortion_le_iff.2 fun u _ v _ ↦ ENNReal.ofReal_le_ofReal ?_
   have h₁ := dist_le_diam_of_mem (Bornology.isBounded_univ.2 ‹_›) (mem_univ u.1) (mem_univ v.1)
   have h₂ := dist_le_diam_of_mem (Bornology.isBounded_univ.2 ‹_›) (mem_univ u.2) (mem_univ v.2)
-  rw [abs_le]
-  constructor <;> linarith [le_max_left (diam (univ : Set X)) (diam (univ : Set Y)),
-    le_max_right (diam (univ : Set X)) (diam (univ : Set Y)), dist_nonneg (x := u.1) (y := v.1),
-    dist_nonneg (x := u.2) (y := v.2)]
+  simpa using abs_sub_le_of_le_of_le dist_nonneg (h₁.trans (le_max_left _ _)) dist_nonneg
+    (h₂.trans (le_max_right _ _))
 
 /-- Relations between bounded spaces have finite distortion. -/
 theorem distortion_ne_top [BoundedSpace X] [BoundedSpace Y] (C : Set (X × Y)) :
@@ -146,63 +146,34 @@ theorem distortion_empty : distortion (∅ : Set (X × Y)) = 0 := by
 @[simp]
 theorem distortion_diagonal : distortion (diagonal X) = 0 :=
   le_antisymm (distortion_le_iff.2 fun u hu v hv ↦ by
-    simp [show u.1 = u.2 from hu, show v.1 = v.2 from hv]) zero_le
+    rw [mem_diagonal_iff] at hu hv
+    simp [hu, hv]) zero_le
 
 /-- The graph of a map has distortion `0` exactly when the map is an isometry. -/
+@[simp]
 theorem distortion_graph_eq_zero_iff {f : X → Y} :
-    distortion {p : X × Y | f p.1 = p.2} = 0 ↔ Isometry f := by
+    distortion (Function.graph f) = 0 ↔ Isometry f := by
   refine ⟨fun h ↦ Isometry.of_dist_eq fun x x' ↦ ?_, fun hf ↦ le_antisymm
     (distortion_le_iff.2 fun u hu v hv ↦ by
-      simp [← show f u.1 = u.2 from hu, ← show f v.1 = v.2 from hv, hf.dist_eq]) zero_le⟩
-  have := ofReal_abs_dist_sub_dist_le_distortion (C := {p : X × Y | f p.1 = p.2})
-    (u := (x, f x)) (v := (x', f x')) rfl rfl
+      rw [Function.mem_graph] at hu hv
+      simp [← hu, ← hv, hf.dist_eq]) zero_le⟩
+  have := ofReal_abs_dist_sub_dist_le_distortion (C := Function.graph f)
+    (u := (x, f x)) (v := (x', f x')) (Function.mem_graph.2 rfl) (Function.mem_graph.2 rfl)
   rw [h, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero, abs_nonpos_iff, sub_eq_zero] at this
   exact this.symm
 
 end Distortion
 
-section GromovHausdorff
+section IsometricImages
 
-open GromovHausdorff
-
-variable [MetricSpace X] [CompactSpace X] [Nonempty X] [MetricSpace Y] [CompactSpace Y]
-  [Nonempty Y]
-
-/-- **A correspondence bounds the Gromov–Hausdorff distance.** For compact nonempty metric
-spaces and a correspondence `C`, `d_GH(X, Y) ≤ distortion C / 2` (the distortion is finite,
-by `distortion_ne_top`). -/
-theorem ghDist_le_toReal_distortion_div_two {C : Set (X × Y)} (hC : IsCorrespondence C) :
-    ghDist X Y ≤ (distortion C).toReal / 2 := by
-  refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
-  obtain ⟨x₀⟩ := ‹Nonempty X›
-  obtain ⟨y₀, hy₀⟩ := hC.1 x₀
-  have : Nonempty C := ⟨⟨(x₀, y₀), hy₀⟩⟩
-  set ε := (distortion C).toReal / 2 + δ with hε
-  have hH (p q : C) : |dist p.val.1 q.val.1 - dist p.val.2 q.val.2| ≤ 2 * ε :=
-    (abs_dist_sub_dist_le_toReal_distortion (distortion_ne_top C) p.property q.property).trans
-      (by linarith)
-  -- Glue `X` and `Y` along `C`, putting related points at distance `ε`.
-  let _ : MetricSpace (X ⊕ Y) :=
-    glueMetricApprox (fun p : C ↦ p.val.1) (fun p : C ↦ p.val.2) ε (by positivity) hH
-  have hl : Isometry (Sum.inl : X → X ⊕ Y) := Isometry.of_dist_eq fun _ _ ↦ rfl
-  have hr : Isometry (Sum.inr : Y → X ⊕ Y) := Isometry.of_dist_eq fun _ _ ↦ rfl
-  have hglue (x : X) (y : Y) (h : (x, y) ∈ C) : dist (Sum.inl x : X ⊕ Y) (Sum.inr y) = ε :=
-    glueDist_glued_points (fun p : C ↦ p.val.1) (fun p : C ↦ p.val.2) ε ⟨(x, y), h⟩
-  refine (ghDist_le_hausdorffDist hl hr).trans <| hausdorffDist_le_of_mem_dist (by positivity)
-    ?_ ?_
-  · rintro _ ⟨x, rfl⟩
-    obtain ⟨y, hy⟩ := hC.1 x
-    exact ⟨Sum.inr y, mem_range_self y, (hglue x y hy).le⟩
-  · rintro _ ⟨y, rfl⟩
-    obtain ⟨x, hx⟩ := hC.2 y
-    exact ⟨Sum.inl x, mem_range_self x, (dist_comm (Sum.inr y : X ⊕ Y) _ ▸ hglue x y hx).le⟩
-
-/-- **Isometric images give a correspondence.** If `Φ` and `Ψ` embed compact nonempty metric
-spaces `X` and `Y` isometrically into a metric space, the pairs `(x, y)` with
+/-- **Isometric images give a correspondence.** If `Φ` and `Ψ` embed compact nonempty
+pseudometric spaces `X` and `Y` isometrically into a pseudometric space, the pairs `(x, y)` with
 `d(Φ x, Ψ y) ≤ hausdorffDist (range Φ) (range Ψ)` form a correspondence of distortion at most
 twice that Hausdorff distance. -/
-theorem isCorrespondence_and_distortion_le_hausdorffDist {Z : Type*} [MetricSpace Z]
-    {Φ : X → Z} {Ψ : Y → Z} (hΦ : Isometry Φ) (hΨ : Isometry Ψ) :
+theorem isCorrespondence_and_distortion_le_ofReal_two_mul_hausdorffDist
+    [PseudoMetricSpace X] [CompactSpace X] [Nonempty X] [PseudoMetricSpace Y] [CompactSpace Y]
+    [Nonempty Y] {Z : Type*} [PseudoMetricSpace Z] {Φ : X → Z} {Ψ : Y → Z} (hΦ : Isometry Φ)
+    (hΨ : Isometry Ψ) :
     IsCorrespondence {p : X × Y | dist (Φ p.1) (Ψ p.2) ≤ hausdorffDist (range Φ) (range Ψ)} ∧
       distortion {p : X × Y | dist (Φ p.1) (Ψ p.2) ≤ hausdorffDist (range Φ) (range Ψ)} ≤
         ENNReal.ofReal (2 * hausdorffDist (range Φ) (range Ψ)) := by
@@ -228,6 +199,51 @@ theorem isCorrespondence_and_distortion_le_hausdorffDist {Z : Type*} [MetricSpac
     rw [hΦ.dist_eq, hΨ.dist_eq, Real.dist_eq] at h
     linarith
 
+end IsometricImages
+
+section GromovHausdorff
+
+open GromovHausdorff
+
+variable [MetricSpace X] [CompactSpace X] [Nonempty X] [MetricSpace Y] [CompactSpace Y]
+  [Nonempty Y]
+
+/-- **A correspondence bounds the Gromov–Hausdorff distance.** For compact nonempty metric
+spaces and a correspondence `C`, `d_GH(X, Y) ≤ distortion C / 2` (the distortion is finite,
+by `distortion_ne_top`). The gluing argument follows Mathlib's
+`GromovHausdorff.ghDist_le_of_approx_subsets`: the two projections of the correspondence, as maps
+on `C`, are the gluing maps of `glueMetricApprox`. -/
+theorem ghDist_le_toReal_distortion_div_two {C : Set (X × Y)} (hC : IsCorrespondence C) :
+    ghDist X Y ≤ (distortion C).toReal / 2 := by
+  refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
+  obtain ⟨x₀⟩ := ‹Nonempty X›
+  obtain ⟨y₀, hy₀⟩ := hC.1 x₀
+  have : Nonempty C := ⟨⟨(x₀, y₀), hy₀⟩⟩
+  set ε := (distortion C).toReal / 2 + δ with hε
+  have hH (p q : C) : |dist p.val.1 q.val.1 - dist p.val.2 q.val.2| ≤ 2 * ε :=
+    (abs_dist_sub_dist_le_toReal_distortion (distortion_ne_top C) p.property q.property).trans
+      (by linarith)
+  -- Glue `X` and `Y` along `C`, putting related points at distance `ε`.
+  let _ : MetricSpace (X ⊕ Y) :=
+    glueMetricApprox (fun p : C ↦ p.val.1) (fun p : C ↦ p.val.2) ε (by positivity) hH
+  -- The distance of `glueMetricApprox` is `glueDist`, which is the given distance on each summand.
+  have hl : Isometry (Sum.inl : X → X ⊕ Y) := Isometry.of_dist_eq fun x x' ↦ by
+    change glueDist (fun p : C ↦ p.val.1) (fun p : C ↦ p.val.2) ε (.inl x) (.inl x') = _
+    simp only [glueDist]
+  have hr : Isometry (Sum.inr : Y → X ⊕ Y) := Isometry.of_dist_eq fun y y' ↦ by
+    change glueDist (fun p : C ↦ p.val.1) (fun p : C ↦ p.val.2) ε (.inr y) (.inr y') = _
+    simp only [glueDist]
+  have hglue (x : X) (y : Y) (h : (x, y) ∈ C) : dist (Sum.inl x : X ⊕ Y) (Sum.inr y) = ε :=
+    glueDist_glued_points (fun p : C ↦ p.val.1) (fun p : C ↦ p.val.2) ε ⟨(x, y), h⟩
+  refine (ghDist_le_hausdorffDist hl hr).trans <| hausdorffDist_le_of_mem_dist (by positivity)
+    ?_ ?_
+  · rintro _ ⟨x, rfl⟩
+    obtain ⟨y, hy⟩ := hC.1 x
+    exact ⟨Sum.inr y, mem_range_self y, (hglue x y hy).le⟩
+  · rintro _ ⟨y, rfl⟩
+    obtain ⟨x, hx⟩ := hC.2 y
+    exact ⟨Sum.inl x, mem_range_self x, (dist_comm (Sum.inr y : X ⊕ Y) _ ▸ hglue x y hx).le⟩
+
 variable (X Y) in
 /-- **Correspondences compute the Gromov–Hausdorff distance.** For compact nonempty metric
 spaces, `d_GH(X, Y)` is half the infimum of the distortions of the correspondences between
@@ -242,7 +258,7 @@ theorem ghDist_eq_iInf_distortion :
       ← ENNReal.ofReal_toReal (distortion_ne_top C)]
     exact ENNReal.ofReal_le_ofReal (by linarith [ghDist_le_toReal_distortion_div_two hC])
   · obtain ⟨Φ, Ψ, hΦ, hΨ, h⟩ := ghDist_eq_hausdorffDist X Y
-    obtain ⟨hC, hD⟩ := isCorrespondence_and_distortion_le_hausdorffDist hΦ hΨ
+    obtain ⟨hC, hD⟩ := isCorrespondence_and_distortion_le_ofReal_two_mul_hausdorffDist hΦ hΨ
     refine ENNReal.div_le_of_le_mul ((iInf₂_le _ hC).trans (hD.trans_eq ?_))
     rw [← h, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, mul_comm]
 
