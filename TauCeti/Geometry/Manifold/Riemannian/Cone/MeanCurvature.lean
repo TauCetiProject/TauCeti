@@ -5,17 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Riemannian.Cone.Immersion
 public import TauCeti.Geometry.Manifold.Riemannian.Cone.SphericalCurvature
 public import TauCeti.Geometry.Manifold.Riemannian.Cone.TangentBasis
-public import TauCeti.Geometry.Manifold.Riemannian.Immersion.MeanCurvature
+public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Minimal
 
 /-!
 # Mean curvature of a spherical cone
 
-The radial direction contributes zero to the trace of the second fundamental form of a
-regular cone. The remaining orthonormal directions contribute the spherical link trace
-divided by the radius. The averaged mean curvature of the cone is therefore the included
-mean curvature of the link multiplied by `m / ((m + 1) * r)`, where `m` is the link dimension.
+For any supplied link metric `g`, the radial direction contributes zero to the trace of the
+second fundamental form with respect to `g.cone`. The remaining orthonormal directions
+contribute the trace with respect to `g` divided by the radius. The averaged traces therefore
+differ by the factor `m / ((m + 1) * r)`, where `m` is the link dimension.
+
+These traces are geometric mean curvature vectors when `g` is the pullback of the round
+sphere metric along the link immersion. The final theorem installs this pullback metric,
+verifies that the cone metric is induced by its parametrization, and proves equivalence of
+geometric minimality using `TauCeti.IsMinimalImmersion`. For an arbitrary `g`, vanishing of
+the traces alone does not assert geometric minimality.
 
 Adapted from Yangyang Li's formalization, ported by Riccardo Brasca.
 -/
@@ -23,7 +30,7 @@ Adapted from Yangyang Li's formalization, ported by Riccardo Brasca.
 public noncomputable section
 
 open Bundle CovariantDerivative Metric Module
-open scoped ContDiff Manifold TauCeti
+open scoped ContDiff InnerProductSpace Manifold TauCeti
 
 namespace TauCeti.Manifold.Cone
 
@@ -42,9 +49,9 @@ local notation "Icone" => (ModelWithCorners.prod (𝓘(ℝ)) I)
 local notation "∇E" => leviCivitaConnection 𝓘(ℝ, F) F
 local notation "∇S" => leviCivitaConnection (𝓡 n) (sphere (0 : F) 1)
 
-/-- The averaged mean curvature of the regular cone over `f` is the included mean curvature of
-the spherical link, multiplied by the link dimension over the product of the cone dimension
-and the radius. -/
+/-- The averaged trace with respect to `g.cone` is the included averaged trace with respect
+to `g`, multiplied by the link dimension over the product of the cone dimension and the
+radius. These are geometric mean curvature vectors when `g` is induced by `f`. -/
 theorem immersionMeanCurvatureVector_parametrization_sphere
     (g : ContMDiffRiemannianMetric I k E (fun x : M ↦ TangentSpace I x))
     (p : D) (hf : ContMDiffAt I (𝓡 n) 2 f p.2) :
@@ -80,8 +87,9 @@ theorem immersionMeanCurvatureVector_parametrization_sphere
     field_simp
     ring
 
-/-- The regular cone is minimal at a positive-radius point exactly when the spherical link
-is minimal at the corresponding point. -/
+/-- The averaged trace with respect to `g.cone` vanishes at a positive-radius point exactly
+when the averaged trace with respect to `g` vanishes at the link point. This characterizes
+geometric minimality at these points when `g` is induced by the spherical link immersion. -/
 theorem immersionMeanCurvatureVector_parametrization_sphere_eq_zero_iff
     (g : ContMDiffRiemannianMetric I k E (fun x : M ↦ TangentSpace I x))
     (p : D) (hf : ContMDiffAt I (𝓡 n) 2 f p.2) :
@@ -108,8 +116,8 @@ theorem immersionMeanCurvatureVector_parametrization_sphere_eq_zero_iff
     apply (NormedSpace.fromTangentSpace (C p)).injective
     simpa only [hS, map_zero, smul_zero] using h
 
-/-- A spherical link has vanishing mean curvature everywhere exactly when its regular cone
-has vanishing mean curvature everywhere. -/
+/-- The averaged trace with respect to `g` vanishes everywhere exactly when the averaged
+trace with respect to `g.cone` vanishes everywhere. No induced-metric condition is assumed. -/
 theorem forall_immersionMeanCurvatureVector_parametrization_sphere_eq_zero_iff
     (g : ContMDiffRiemannianMetric I k E (fun x : M ↦ TangentSpace I x))
     (hf : ContMDiff I (𝓡 n) 2 f) :
@@ -126,5 +134,49 @@ theorem forall_immersionMeanCurvatureVector_parametrization_sphere_eq_zero_iff
       (h (r, x))
   · intro h p
     exact (immersionMeanCurvatureVector_parametrization_sphere_eq_zero_iff g p (hf p.2)).2 (h p.2)
+
+/-- With the spherical pullback metric on the link and its cone metric on the positive-radius
+domain, the cone is a minimal immersion exactly when the spherical link is. The cone metric
+is induced by the Euclidean parametrization, including for zero-dimensional links. -/
+theorem isMinimalImmersion_parametrization_sphere_iff
+    (hf : ContMDiff I (𝓡 n) 2 f)
+    (hinj : ∀ x, Function.Injective (mfderiv I (𝓡 n) f x)) :
+    let g := ((sphereRoundMetric (E := F)).ofLE (m := 1) le_top).pullback f
+      (by simpa only [one_add_one_eq_two] using hf) hinj
+    letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+    letI : RiemannianBundle (fun q : D ↦ TangentSpace Icone q) := ⟨g.cone.toRiemannianMetric⟩
+    IsMinimalImmersion Icone ∇E C ↔ IsMinimalImmersion I ∇S f := by
+  let g := ((sphereRoundMetric (E := F)).ofLE (m := 1) le_top).pullback f
+    (by simpa only [one_add_one_eq_two] using hf) hinj
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  let : RiemannianBundle (fun q : D ↦ TangentSpace Icone q) := ⟨g.cone.toRiemannianMetric⟩
+  have hf' : ContMDiff I 𝓘(ℝ, F) 2 (incl ∘ f) := contMDiff_coe_sphere.comp hf
+  have hlink (x : M) (v w : TangentSpace I x) :
+      g.inner x v w = ⟪mvfderiv I (incl ∘ f) x v, mvfderiv I (incl ∘ f) x w⟫_ℝ := by
+    dsimp only [g]
+    rw [ContMDiffRiemannianMetric.pullback_inner, ContMDiffRiemannianMetric.ofLE_inner,
+      sphereRoundMetric_inner, mvfderiv_comp x
+        (contMDiff_coe_sphere.mdifferentiableAt two_ne_zero) (hf.mdifferentiableAt two_ne_zero)]
+    rfl
+  have hcone (p : D) (v w : TangentSpace Icone p) :
+      ⟪mfderiv Icone 𝓘(ℝ, F) C p v, mfderiv Icone 𝓘(ℝ, F) C p w⟫_ℝ = ⟪v, w⟫_ℝ := by
+    rw [g.cone.inner_eq]
+    rw [cone_inner_eq_inner_mvfderiv_parametrization (hf'.mdifferentiableAt two_ne_zero)
+      (Filter.Eventually.of_forall fun x ↦ norm_eq_of_mem_sphere (f x)) (hlink p.2)]
+    rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply]
+    rfl
+  have hzero := forall_immersionMeanCurvatureVector_parametrization_sphere_eq_zero_iff g hf
+  constructor
+  · intro h
+    refine ⟨isLeviCivitaConnection_leviCivitaConnection (𝓡 n), hf, ?_,
+      hzero.mp h.meanCurvatureVector_eq_zero⟩
+    intro x v w
+    rw [g.inner_eq]
+    dsimp only [g]
+    rw [ContMDiffRiemannianMetric.pullback_inner, ContMDiffRiemannianMetric.ofLE_inner]
+    rfl
+  · intro h
+    exact ⟨isLeviCivitaConnection_leviCivitaConnection 𝓘(ℝ, F),
+      contMDiff_parametrization hf', hcone, hzero.mpr h.meanCurvatureVector_eq_zero⟩
 
 end TauCeti.Manifold.Cone
