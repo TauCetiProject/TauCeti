@@ -54,7 +54,6 @@ def generalLinear (N : ℕ) : FiniteCartanMatrixModel (GL (Fin N) ℝ) :=
 variable (N : ℕ)
 
 /-- The covering homomorphism of the model `GL(N, ℝ)` is the identity on matrices. -/
-@[simp]
 theorem val_generalLinear_π (g : GL (Fin N) ℝ) :
     ((generalLinear N).π g : GL (Fin N) ℝ) = g :=
   Subgroup.coe_topContinuousMulEquiv_symm_apply g
@@ -67,7 +66,6 @@ theorem generalLinear_compactSubgroup :
   rw [mem_compactSubgroup_iff, val_generalLinear_π]
 
 /-- **`𝔭_H` for the model `GL(N, ℝ)` is the space of symmetric matrices.** -/
-@[simp]
 theorem generalLinear_hermitianLieSubmodule :
     (generalLinear N).H.hermitianLieSubmodule =
       selfAdjoint.submodule ℝ (Matrix (Fin N) (Fin N) ℝ) :=
