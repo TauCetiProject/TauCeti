@@ -24,7 +24,9 @@ closure inside the source of the preferred manifold chart and the base set of th
 trivialization at a point `center i`. Every compact Hausdorff manifold modelled on a locally
 compact space has one (`TauCeti.FiniteBundleAtlas.nonempty`), even one whose chart domains have
 closures inside any prescribed open neighbourhoods of their centres
-(`TauCeti.FiniteBundleAtlas.exists_closure_dom_subset`), and the chart domains of a finite bundle
+(`TauCeti.FiniteBundleAtlas.exists_closure_dom_subset`), or, for a model space in which closed
+balls are compact, one whose chart images are open balls
+(`TauCeti.FiniteBundleAtlas.exists_image_eq_ball`), and the chart domains of a finite bundle
 atlas of a Hausdorff manifold, or of any subfamily of charts still covering it, have a shrinking
 (`TauCeti.FiniteBundleAtlas.exists_isOpen_closure_subset_dom`). Such atlases are the finite chart
 data from which function spaces of sections, such as Sobolev spaces, are built chartwise.
@@ -737,6 +739,56 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] {M : Type*} [To
   [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V]
 
 namespace FiniteBundleAtlas
+
+omit [NormedSpace ℝ E] in
+/-- **Atlases with round chart images.** A compact Hausdorff manifold modelled on a proper normed
+space, such as a finite-dimensional one, has a finite bundle atlas whose chart images
+`chart i '' dom i` are open balls around the images of the centres, so in particular convex. -/
+theorem exists_image_eq_ball [ProperSpace E] [CompactSpace M] [T2Space M] :
+    ∃ A : FiniteBundleAtlas E M F V,
+      ∀ i, ∃ r, (A.image i : Set E) = Metric.ball (A.chart i (A.center i)) r := by
+  -- Around the image of each point, a closed ball inside the chart target whose preimage lies in
+  -- the base set of the preferred trivialization.
+  have hW (x : M) : ∃ r > 0, Metric.closedBall (chartAt E x x) r ⊆
+      (chartAt E x).target ∩ (chartAt E x).symm ⁻¹' (trivializationAt F V x).baseSet := by
+    refine Metric.nhds_basis_closedBall.mem_iff.1 <| IsOpen.mem_nhds
+      ((chartAt E x).isOpen_inter_preimage_symm (trivializationAt F V x).open_baseSet)
+      ⟨mem_chart_target E x, ?_⟩
+    rw [mem_preimage, (chartAt E x).left_inv (mem_chart_source E x)]
+    exact mem_baseSet_trivializationAt F V x
+  choose r hr hrW using hW
+  let D (x : M) : Set M :=
+    (chartAt E x).source ∩ chartAt E x ⁻¹' Metric.ball (chartAt E x x) (r x)
+  have hDo (x : M) : IsOpen (D x) := (chartAt E x).isOpen_inter_preimage Metric.isOpen_ball
+  have hxD (x : M) : x ∈ D x := ⟨mem_chart_source E x, Metric.mem_ball_self (hr x)⟩
+  have hK (x : M) : IsCompact ((chartAt E x).symm '' Metric.closedBall (chartAt E x x) (r x)) :=
+    (isCompact_closedBall _ _).image_of_continuousOn
+      ((chartAt E x).continuousOn_symm.mono fun _ hy ↦ (hrW x hy).1)
+  have hcl (x : M) :
+      closure (D x) ⊆ (chartAt E x).symm '' Metric.closedBall (chartAt E x x) (r x) :=
+    (hK x).isClosed.closure_subset_iff.2 fun y hy ↦
+      ⟨chartAt E x y, Metric.ball_subset_closedBall hy.2, (chartAt E x).left_inv hy.1⟩
+  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover D hDo fun x _ ↦ mem_iUnion.2 ⟨x, hxD x⟩
+  let c : Fin t.card → M := fun i ↦ (t.equivFin.symm i).val
+  refine ⟨⟨t.card, c, fun i ↦ D (c i), fun i ↦ hDo _,
+    fun i ↦ (hK _).of_isClosed_subset isClosed_closure (hcl _),
+    fun i ↦ (hcl _).trans ?_, fun i ↦ (hcl _).trans ?_, eq_univ_of_forall fun x ↦ ?_⟩,
+    fun i ↦ ⟨r (c i), ?_⟩⟩
+  · rintro _ ⟨y, hy, rfl⟩
+    exact (chartAt E (c i)).map_target (hrW _ hy).1
+  · rintro _ ⟨y, hy, rfl⟩
+    exact (hrW _ hy).2
+  · obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (ht (mem_univ x))
+    exact mem_iUnion.2 ⟨t.equivFin ⟨y, hy⟩, by simpa [c] using hxy⟩
+  · ext y
+    refine ⟨?_, fun hy ↦ ?_⟩
+    · rintro ⟨z, hz, rfl⟩
+      exact hz.2
+    · have hyt := (hrW _ (Metric.ball_subset_closedBall hy)).1
+      refine ⟨(chartAt E (c i)).symm y, ⟨(chartAt E (c i)).map_target hyt, ?_⟩,
+        (chartAt E (c i)).right_inv hyt⟩
+      rw [mem_preimage, (chartAt E (c i)).right_inv hyt]
+      exact hy
 
 variable (A : FiniteBundleAtlas E M F V)
 
