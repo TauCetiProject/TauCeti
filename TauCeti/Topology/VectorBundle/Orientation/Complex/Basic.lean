@@ -50,8 +50,6 @@ one multiplies them by `(-1) ^ n`, `n` the complex rank
 * `TauCeti.VectorBundleOrientation.mapOrientation_reindex_complex_eq_orientation`: for a complex
   line bundle with fibre `ℂ`, a trivialization of the atlas reads the canonical orientation,
   indexed by `Fin 2`, as `Complex.orientation`.
-* `TauCeti.VectorBundleOrientation.complexLine`: the canonical orientation of a complex line
-  bundle with fibre `ℂ`, indexed by `Fin 2`.
 * `TauCeti.VectorBundleOrientation.pullback_complex`: the canonical orientation of a pullback
   bundle is the pullback of the canonical orientation.
 * `TauCeti.VectorBundleOrientation.complex_trivial`: the canonical orientation of the trivial
@@ -310,18 +308,6 @@ theorem mapOrientation_reindex_complex_eq_orientation (h : 2 * finrank ℂ ℂ =
     (e : Trivialization ℂ (π ℂ L)) [MemTrivializationAtlas e] {b : B} (hb : b ∈ e.baseSet) :
     e.mapOrientation (Fin 2) hb (reindex (finCongr h) (complex ℂ L) b) = Complex.orientation :=
   (mapOrientation_reindex_complex ℂ L _ e hb).trans reindex_complexOrientation_complex
-
-variable (L) in
-/-- The canonical orientation of a complex line bundle with model fibre `ℂ`, indexed by `Fin 2`. -/
-@[expose] def complexLine : VectorBundleOrientation ℂ L (Fin 2) :=
-  reindex (finCongr (by rw [finrank_self])) (complex ℂ L)
-
-/-- A trivialization of the atlas reads the canonical orientation `complexLine L` of a complex
-line bundle as the standard orientation `Complex.orientation`. -/
-theorem mapOrientation_complexLine_eq_orientation (e : Trivialization ℂ (π ℂ L))
-    [MemTrivializationAtlas e] {b : B} (hb : b ∈ e.baseSet) :
-    e.mapOrientation (Fin 2) hb (complexLine L b) = Complex.orientation :=
-  mapOrientation_reindex_complex_eq_orientation _ e hb
 
 end Line
 

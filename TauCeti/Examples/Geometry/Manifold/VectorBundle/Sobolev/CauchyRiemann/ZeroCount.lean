@@ -57,14 +57,6 @@ private theorem oneSobolev_toSection (A : FiniteBundleAtlas ℂ Sphere ℂ Line)
   rw [oneSobolev, SobolevSection.toSection_ofContMDiffSection]
   exact ContMDiffSection.trivialConst_apply ..
 
-private theorem oneSobolev_ne_zero (A : FiniteBundleAtlas ℂ Sphere ℂ Line) : oneSobolev A ≠ 0 := by
-  intro h
-  have hrep : SobolevSection.HasContinuousRepresentatives A volume ((3 : ℝ≥0) : ℝ≥0∞) 1 :=
-    .of_two_lt_mul (by norm_num)
-  have hpoint := oneSobolev_toSection A (OnePoint.infty : Sphere)
-  rw [h, SobolevSection.toSection_zero hrep] at hpoint
-  exact zero_ne_one hpoint
-
 /-- The scalar Cauchy–Riemann operator of the sphere is a real Cauchy–Riemann operator. -/
 theorem isRealCauchyRiemannOperator_dbarFunction_sphere :
     IsRealCauchyRiemannOperator ℂ j (j.dbarFunction (F := ℂ)) :=
@@ -113,10 +105,13 @@ theorem evalFundamentalClass_lineFirstChernClass_eq_zero :
       (lineFirstChernClass ℂ Line (finrank_self ℂ))).down = 0 := by
   let A : FiniteBundleAtlas ℂ Sphere ℂ Line := Classical.choice FiniteBundleAtlas.nonempty
   have hD := isRealCauchyRiemannOperator_dbarFunction_sphere
-  obtain ⟨hfinite, m, _, hsum⟩ :=
-    hD.exists_sum_analyticOrderNatAt_eq_evalFundamentalClass_lineFirstChernClass A
+  have hfinite : {x | (oneSobolev A).toSection x = 0}.Finite := by
+    rw [setOf_toSection_oneSobolev_eq_zero_eq_empty A]
+    exact finite_empty
+  obtain ⟨m, _, hsum⟩ :=
+    hD.exists_sum_analyticOrderNatAt_eq_evalFundamentalClass_of_perturbedSobolevL_eq_zero A
       contMDiffCovariantDerivativeOn_dbarFunction_sphere (p := (3 : ℝ≥0)) (q := (3 : ℝ≥0))
-      (by norm_num) (by norm_num) le_rfl 0 (oneSobolev_mem_kernel A) (oneSobolev_ne_zero A)
+      (by norm_num) (by norm_num) le_rfl 0 (oneSobolev_mem_kernel A) hfinite
   have hfinset : hfinite.toFinset = ∅ := by
     rw [Finite.toFinset_eq_empty]
     exact setOf_toSection_oneSobolev_eq_zero_eq_empty A
@@ -133,8 +128,11 @@ theorem toSection_ne_zero_of_perturbedSobolevL_eq_zero (A : FiniteBundleAtlas �
       (q := (3 : ℝ≥0)) (by norm_num) le_rfl α ξ = 0) (hne : ξ ≠ 0) (x : Sphere) :
     ξ.toSection x ≠ 0 := by
   have hD := isRealCauchyRiemannOperator_dbarFunction_sphere
-  exact hD.toSection_ne_zero_of_evalFundamentalClass_complexEulerClass_nonpos A
+  exact hD.toSection_ne_zero_of_evalFundamentalClass_nonpos_of_perturbedSobolevL_eq_zero A
     contMDiffCovariantDerivativeOn_dbarFunction_sphere (by norm_num) (by norm_num) le_rfl α
-    (by rw [complexEulerClass_trivial, map_zero]; rfl) hξ hne x
+    (by rw [lineFirstChernClass_def, complexEulerClass_trivial, map_zero, ULift.zero_down]) hξ
+    (hD.finite_setOf_toSection_eq_zero_of_perturbedSobolevL_eq_zero A
+      contMDiffCovariantDerivativeOn_dbarFunction_sphere (by norm_num) (by norm_num) le_rfl α hξ
+      hne) x
 
 end TauCeti.Examples.WeightedZeroCountSphere
