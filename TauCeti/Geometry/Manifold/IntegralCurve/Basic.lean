@@ -195,6 +195,18 @@ theorem map_of_mfderiv_eq {f : M → M'} {V : (x : M) → TangentSpace I x}
 
 end IsMIntegralCurveAt
 
+/-- **An integral curve along which the field vanishes is constant.** On a Hausdorff boundaryless
+manifold, if `v` vanishes at every point of an integral curve `γ` of `v`, then `γ` is constant: it
+is an integral curve of the zero field, as is the constant curve at `γ 0`, and integral curves of
+the smooth zero field are unique. No regularity of `v` is needed. -/
+theorem IsMIntegralCurve.eq_const_of_forall_apply_eq_zero {M : Type*} [TopologicalSpace M]
+    [ChartedSpace H M] [IsManifold I 1 M] [BoundarylessManifold I M] [T2Space M]
+    {v : (x : M) → TangentSpace I x} {γ : ℝ → M} (hγ : IsMIntegralCurve γ v)
+    (hv : ∀ t, v (γ t) = 0) : γ = fun _ ↦ γ 0 :=
+  isMIntegralCurve_Ioo_eq_of_contMDiff_boundaryless (t₀ := 0)
+    (contMDiff_zeroSection ℝ (TangentSpace I))
+    (fun t ↦ hv t ▸ hγ t) (isMIntegralCurve_const rfl) rfl
+
 namespace TauCeti
 
 /-- **Being an integral curve only depends on the vector field along the curve.** If two vector
