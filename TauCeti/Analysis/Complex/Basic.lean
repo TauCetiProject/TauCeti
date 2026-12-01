@@ -49,7 +49,9 @@ pointwise inequalities behind the triangle inequalities for the pretentious dist
 multiplicative functions.
 
 As a continuous real-linear equivalence, conjugation is its own inverse (`Complex.conjCLE_symm`,
-the counterpart of Mathlib's `Complex.conjLIE_symm`).
+the counterpart of Mathlib's `Complex.conjLIE_symm`). Composing conjugation with negation gives
+the real-linear isometry `Complex.negConjLIE`, the reflection `z ↦ -conj z` across the imaginary
+axis.
 
 If `c * a = conj c * b` for every complex `c`, then `a = b = 0`
 (`Complex.eq_zero_of_forall_mul_eq_conj_mul`).
@@ -435,6 +437,18 @@ theorem re_exp_ofReal_mul_I_pow (θ : ℝ) (j : ℕ) : (exp (θ * I) ^ j).re = R
 @[simp]
 theorem conjCLE_symm : conjCLE.symm = conjCLE := by
   rw [← conjLIE_toCLE, ← LinearIsometryEquiv.toContinuousLinearEquiv_symm, conjLIE_symm]
+
+/-- The real-linear isometry that reflects the complex plane across the imaginary axis. -/
+noncomputable def negConjLIE : ℂ ≃ₗᵢ[ℝ] ℂ :=
+  conjLIE.trans (LinearIsometryEquiv.neg ℝ (E := ℂ))
+
+@[simp]
+theorem negConjLIE_apply (z : ℂ) : negConjLIE z = -starRingEnd ℂ z := by
+  simp [negConjLIE]
+
+@[simp]
+theorem negConjLIE_symm_apply (z : ℂ) : negConjLIE.symm z = -starRingEnd ℂ z := by
+  simp [LinearIsometryEquiv.symm_apply_eq]
 
 /-- If `c * a = conj c * b` for every complex `c`, then `a = 0` and `b = 0`: the cases `c = 1` and
 `c = I` separate the two numbers. -/

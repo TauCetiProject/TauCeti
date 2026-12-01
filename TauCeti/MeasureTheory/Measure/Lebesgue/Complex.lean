@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Analysis.Complex.Coordinates
+public import TauCeti.Analysis.Complex.Basic
 public import TauCeti.Analysis.Complex.Euclidean.Space
 public import Mathlib.Topology.Sets.Opens
 import TauCeti.Analysis.Complex.EquivRealProd
@@ -51,6 +52,8 @@ nonnegative function over the disc is at most its integral over any square `‖z
 (`TauCeti.setIntegral_setOf_norm_equivRealProdCLM_symm_le_le`).
 Multiplication by a complex number of modulus one is a rotation, so it preserves integrals
 (`Complex.integral_comp_mul_left_of_norm_eq_one`).
+Reflection across the imaginary axis transports integrability and integrals along preimages
+(`Complex.integrableOn_comp_negConj_preimage`, `Complex.setIntegral_preimage_negConj`).
 -/
 
 public section
@@ -65,6 +68,23 @@ theorem MeasurableSet.reProdIm {s t : Set ℝ} (hs : MeasurableSet s) (ht : Meas
   exact (Complex.continuous_re.measurable hs).inter (Complex.continuous_im.measurable ht)
 
 namespace Complex
+
+/-- Reflection across the imaginary axis preserves integrability on the preimage of a set. -/
+theorem integrableOn_comp_negConj_preimage {E : Type*} [NormedAddCommGroup E]
+    (g : ℂ → E) (s : Set ℂ) :
+    IntegrableOn (fun z ↦ g (-starRingEnd ℂ z)) ((negConjLIE : ℂ → ℂ) ⁻¹' s) ↔
+      IntegrableOn g s := by
+  simpa only [Function.comp_def, negConjLIE_apply] using
+    negConjLIE.measurePreserving.integrableOn_comp_preimage
+      negConjLIE.toHomeomorph.measurableEmbedding (f := g) (s := s)
+
+/-- A set integral over the reflected preimage of a set equals the original set integral. -/
+theorem setIntegral_preimage_negConj {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (g : ℂ → E) (s : Set ℂ) :
+    ∫ z in (negConjLIE : ℂ → ℂ) ⁻¹' s, g (-starRingEnd ℂ z) = ∫ z in s, g z := by
+  simpa only [Function.comp_def, negConjLIE_apply] using
+    negConjLIE.measurePreserving.setIntegral_preimage_emb
+      negConjLIE.toHomeomorph.measurableEmbedding g s
 
 /-- Mathlib's measurable equivalence `ℂ ≃ᵐ ℝ × ℝ`, along which `volume` is preserved, is the map
 `equivRealProdCLM`. -/

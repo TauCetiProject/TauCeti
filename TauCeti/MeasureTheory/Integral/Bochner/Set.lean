@@ -7,9 +7,11 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.Basic.Real.Sign
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.Normed.Group.Real
+import TauCeti.Basic.Real.Sign
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -44,6 +46,8 @@ their `L¹` distance.
 * `TauCeti.continuous_integral_of_compact_support`: the parametric integral of a jointly
   continuous integrand which vanishes unless `r ∈ K`, for compact `K`, is continuous.
 * `TauCeti.integrable_indicator_Ico_one`: the indicator function of `[a, b)` is integrable.
+* `MeasureTheory.Measure.integral_sign_sub_sub_sign_sub_div_two`: the integral of the half
+  difference of two shifted signs gives the open interval mass with half weight at each endpoint.
 * `TauCeti.setIntegral_abs_eq_sub`: the integral of `|f|` over `s` is the integral of `f` over the
   part of `s` where `f ≥ 0` minus its integral over the rest of `s`.
 * `TauCeti.setIntegral_pos_of_ae_pos`: an integrable function that is almost everywhere positive
@@ -417,6 +421,24 @@ theorem Continuous.eq_zero_of_integral_conj_mul_self_eq_zero {X 𝕜 : Type*} [T
   exact hpos.ne' h0
 
 namespace MeasureTheory
+
+/-- If `a < b` and `μ [a, b]` is finite, the integral of half the difference of the shifted
+signs gives the mass of `(a, b)` plus half the mass of each endpoint. -/
+theorem Measure.integral_sign_sub_sub_sign_sub_div_two (μ : Measure ℝ) {a b : ℝ} (hab : a < b)
+    (hμ : μ (Icc a b) ≠ ∞) :
+    (∫ x, (Real.sign (b - x) - Real.sign (a - x)) / 2 ∂μ) =
+      μ.real (Ioo a b) + (μ.real {a} + μ.real {b}) / 2 := by
+  simp_rw [Real.sign_sub_sub_sign_sub_div_two hab]
+  have hi {s : Set ℝ} (hs : MeasurableSet s) (hsub : s ⊆ Icc a b) :
+      Integrable (s.indicator (1 : ℝ → ℝ)) μ :=
+    (integrableOn_const (measure_ne_top_of_subset hsub hμ)).integrable_indicator hs
+  have ha := hi (measurableSet_singleton a) (singleton_subset_iff.mpr ⟨le_rfl, hab.le⟩)
+  have hb := hi (measurableSet_singleton b) (singleton_subset_iff.mpr ⟨hab.le, le_rfl⟩)
+  rw [integral_add (hi measurableSet_Ioo Ioo_subset_Icc_self) ?_, integral_div,
+    integral_add ha hb, integral_indicator_one measurableSet_Ioo,
+    integral_indicator_one (measurableSet_singleton a),
+    integral_indicator_one (measurableSet_singleton b)]
+  exact (ha.add hb).div_const 2
 
 /-- An integral over `T` splits along finitely many pairwise disjoint measurable sets `A i ⊆ T`
 into the integral over the rest `T \ ⋃ i, A i` plus the sum of the integrals over the `A i`. -/
