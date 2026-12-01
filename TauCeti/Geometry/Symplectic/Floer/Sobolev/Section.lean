@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.QuasilinearSection.Newton
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
@@ -181,13 +182,6 @@ theorem floerSection_zero (ω : SymplecticForm V) (e : X →L[ℝ] (ℝ × ℝ �
     ω.floerSection e J Ks Kt w 0 = 0 :=
   quasilinearSection_zero
 
-/-- The `t`-derivative `∂t w` of any map `w` is measurable, which supplies the measurability of
-the coefficient `b = ∂t w` of the Floer section. -/
-private theorem aestronglyMeasurable_fderiv_apply (w : ℝ × ℝ → V) :
-    AEStronglyMeasurable (fun z ↦ fderiv ℝ w z (0, 1)) μ := by
-  borelize V
-  exact (measurable_fderiv_apply_const ℝ w (0, 1)).aestronglyMeasurable
-
 variable {ω : SymplecticForm V} {e : X →L[ℝ] (ℝ × ℝ →ᵇ V)} {J : ℝ × ℝ → V → V →L[ℝ] V}
   {Ks Kt : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V}
 
@@ -209,8 +203,8 @@ theorem floerSection_apply_ae
         (J z (w z + e x z) (fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p μ) z).2.2) -
           J z (w z) (fderiv ℝ w z (0, 1))) +
         (ω.floerZerothOrder J Ks Kt z (w z + e x z) - ω.floerZerothOrder J Ks Kt z (w z)) :=
-  quasilinearSection_apply_ae he hJc hGc hw (aestronglyMeasurable_fderiv_apply w) hwB hJC hJL
-    hGL x
+  quasilinearSection_apply_ae he hJc hGc hw (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1))
+    hwB hJC hJL hGL x
 
 /-- **The Floer section on jets of sections is the change of the Floer operator.** Let `e` give
 continuous representatives of the values of the elements of `X`, let `w` be differentiable with
@@ -229,7 +223,8 @@ theorem floerSection_ae_eq_of_ae_eq_jet
     ω.floerSection e J Ks Kt w x =ᵐ[μ] fun z ↦
       ω.floerOperator J Ks Kt (w + ξ) z - ω.floerOperator J Ks Kt w z := by
   filter_upwards [quasilinearSection_ae_eq_of_ae_eq_jet he hJc hGc
-    hw.continuous.aestronglyMeasurable (aestronglyMeasurable_fderiv_apply w) hwB hJC hJL hGL hx]
+    hw.continuous.aestronglyMeasurable (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1))
+    hwB hJC hJL hGL hx]
     with z hz
   rw [floerSection_def, hz, floerOperator_eq_add_floerZerothOrder,
     floerOperator_eq_add_floerZerothOrder, fderiv_add (hw z) (hξ z), Pi.add_apply]
@@ -293,7 +288,7 @@ theorem hasStrictFDerivAt_floerSection
       (quasilinearLinearization e J J' G' w (fun z ↦ fderiv ℝ w z (0, 1)) x₀) x₀ := by
   rw [floerSection_def]
   exact hasStrictFDerivAt_quasilinearSection he hJc hGc hJ'c hG'c hw
-    (aestronglyMeasurable_fderiv_apply w) hwB hJC hJ hJ'K hJ'u hG hG'K hG'u x₀
+    (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJ hJ'K hJ'u hG hG'K hG'u x₀
 
 /-- **The Floer section is `C¹`.** Under the hypotheses of
 `TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection`, the Floer section is strictly
@@ -358,7 +353,7 @@ theorem quasilinearLinearization_eq_floerSobolevOperator (hp : 2 < p) (hpt : p �
       hx₀B
   refine ContinuousLinearMap.ext fun h ↦ Lp.ext ?_
   filter_upwards [quasilinearLinearization_apply_ae (e := continuousValue p) hJc hJ'c hG'c hw
-      (aestronglyMeasurable_fderiv_apply w) hwB hJC hJ'K hG'K x₀ h,
+      (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJ'K hG'K x₀ h,
     coeFn_floerSobolevOperator ω hM h, hx₀, fst_ae_eq_continuousValue hp hpt h]
     with z e₁ e₂ e₃ e₄
   rw [e₁, e₂, ω.floerJetCoeff_eq_firstOrderJetCoeff (hJ z) (hG z) (hKs z) (hKt z),
@@ -480,8 +475,8 @@ theorem exists_mem_range_norm_le_add_floerSection_eq_zero (hp : 2 < p) (hpt : p 
   rw [← quasilinearLinearization_zero_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC
     hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt] at hQ
   exact exists_mem_range_norm_le_add_quasilinearSection_eq_zero
-    (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw (aestronglyMeasurable_fderiv_apply w)
-    hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hQ hc
+    (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw
+    (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hQ hc
 
 /-- **Uniqueness of the zeros of the Floer section near an approximate solution.** Under the
 hypotheses of `TauCeti.SymplecticForm.exists_mem_range_norm_le_add_floerSection_eq_zero`, without
@@ -509,8 +504,8 @@ theorem eq_of_add_floerSection_eq_zero (hp : 2 < p) (hpt : p ≠ ∞)
   rw [← quasilinearLinearization_zero_eq_floerSobolevOperator hp hpt hJc hJ'c hG'c hw hwB hJC
     hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt] at hQ
   exact eq_of_add_quasilinearSection_eq_zero (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c
-    hw (aestronglyMeasurable_fderiv_apply w) hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hQ hr hx hy hxQ hxc
-    hyQ hyc
+    hw (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hQ hr
+    hx hy hxQ hxc hyQ hyc
 
 /-- **The derivative of the Floer section is onto near the reference map.** Under the hypotheses
 of `TauCeti.SymplecticForm.exists_mem_range_norm_le_add_floerSection_eq_zero`, let `Q` be a right
@@ -546,7 +541,7 @@ theorem exists_rightInverse_fderiv_floerSection_of_mul_norm_le (hp : 2 < p) (hpt
     hJC hJ hJ'K (LipschitzWith.uniformEquicontinuous J' M hJ'L) hG hG'K
     (LipschitzWith.uniformEquicontinuous G' N hG'L) x).hasFDerivAt.fderiv]
   exact exists_rightInverse_quasilinearLinearization_of_mul_norm_le hJc hJ'c hG'c hw
-    (aestronglyMeasurable_fderiv_apply w) hwB hJC hJL hJ'K hJ'L hG'K hG'L hQ
+    (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJL hJ'K hJ'L hG'K hG'L hQ
     (by rwa [← two_mul])
 
 end Linearization

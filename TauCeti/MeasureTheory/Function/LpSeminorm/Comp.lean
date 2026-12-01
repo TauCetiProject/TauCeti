@@ -63,6 +63,8 @@ pseudometrizable codomain, with no separability assumption (`MeasureTheory.MemLp
   `eLpNorm` by at most its operator norm, with no measurability assumption.
 * `MeasureTheory.MemLp.comp_of_norm_le_mul_one_add`: over a finite measure, postcomposition with a
   strongly measurable map of linear growth preserves `Lᵖ`.
+* `LipschitzWith.comp_memLp_of_isFiniteMeasure`: over a finite measure, postcomposition with a
+  Lipschitz map preserves `Lᵖ`.
 * `MeasureTheory.MeasurePreserving.eLpNorm_clm_comp_restrict_le_of_mapsTo`: for a
   measure-preserving map sending `s` into a measurable set `t` and a continuous semilinear map `L`
   of norm at most `κ`, `‖L ∘ g ∘ f‖_{Lᵖ(s)} ≤ κ ‖g‖_{Lᵖ(t)}`.
@@ -187,6 +189,21 @@ theorem MemLp.comp_of_norm_le_mul_one_add {E F : Type*} [NormedAddCommGroup E] [
     (.of_forall fun a ↦ ?_)
   rw [Real.norm_eq_abs]
   exact (hvC (u a)).trans (le_abs_self _)
+
+/-- **Postcomposition with a Lipschitz map.** Over a finite measure, a `K`-Lipschitz map `g`
+sends `Lᵖ` into `Lᵖ`, whatever its value at `0`: for `u ∈ Lᵖ(μ; E)`, the function `g ∘ u` lies in
+`Lᵖ(μ; F)`. Mathlib's `LipschitzWith.comp_memLp` needs `g 0 = 0` instead of a finite measure. -/
+theorem _root_.LipschitzWith.comp_memLp_of_isFiniteMeasure {E F : Type*}
+    [NormedAddCommGroup E] [NormedAddCommGroup F] [IsFiniteMeasure μ] {p : ℝ≥0∞}
+    {K : ℝ≥0} {g : E → F} (hg : LipschitzWith K g) {u : α → E} (hu : MemLp u p μ) :
+    MemLp (fun x ↦ g (u x)) p μ := by
+  have hm : AEStronglyMeasurable (fun x ↦ g (u x)) μ :=
+    hg.continuous.comp_aestronglyMeasurable hu.aestronglyMeasurable
+  refine ((hu.norm.const_mul K).add (memLp_const ‖g 0‖)).of_le hm (.of_forall fun x ↦ ?_)
+  have h := hg.norm_sub_le (u x) 0
+  rw [sub_zero] at h
+  rw [Pi.add_apply, Real.norm_of_nonneg (by positivity)]
+  linarith [norm_sub_norm_le (g (u x)) (g 0)]
 
 /-- **Weighted measure-preserving change of variables into a set.** If `f` carries `μ` to `ν` and
 maps `s` into a measurable set `t`, and `L` is a continuous semilinear map of norm at most `κ`,

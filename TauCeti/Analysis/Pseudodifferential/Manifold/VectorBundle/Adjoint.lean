@@ -12,6 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.Complex
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complex
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ParsevalFrame
+import TauCeti.Topology.VectorBundle.FiniteDimensional
 
 /-!
 # Formal adjoints of pseudodifferential operators between vector bundles
@@ -107,13 +108,17 @@ so it is a classical pseudodifferential operator of order `m` by the first part 
 * `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint`: a properly
   supported formal adjoint of a classical pseudodifferential operator of order `m` between vector
   bundles is a classical pseudodifferential operator of order `m`.
-* `TauCeti.inner_sectionClassicalPrincipalSymbol_eq_of_isFormalAdjoint`: its principal symbol is
-  the adjoint of the principal symbol of `P`.
+* `TauCeti.inner_sectionClassicalPrincipalSymbol_eq_of_isFormalAdjoint`,
+  `TauCeti.restrictScalars_sectionClassicalPrincipalSymbol_eq_adjoint_of_isFormalAdjoint`: its
+  principal symbol is the adjoint of the principal symbol of `P`.
 * `TauCeti.isSymmetric_sectionClassicalPrincipalSymbol_of_isFormalAdjoint`: a formally
   self-adjoint operator has symmetric principal symbols.
 * `TauCeti.isSectionClassicalEllipticAt_iff_of_isFormalAdjoint`,
   `TauCeti.isSectionClassicalElliptic_iff_of_isFormalAdjoint`: the formal adjoint is elliptic
   exactly where `P` is.
+* `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq`,
+  `TauCeti.isSectionClassicalElliptic_iff_of_forall_integral_inner_eq`: the same on a compact
+  manifold for bundles with Hermitian metrics and a formal adjoint for them.
 * `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint`: on a compact
   manifold of positive dimension, every classical pseudodifferential operator between bundles has a
   formal adjoint, which is a classical pseudodifferential operator of the same order.
@@ -422,6 +427,27 @@ theorem inner_sectionClassicalPrincipalSymbol_eq_of_isFormalAdjoint
   -- The real inner products are the real parts of the complex pairings.
   simpa [extendRCLike_innerₗ_apply] using (congrArg Complex.re h).symm
 
+/-- **The principal symbol of a formal adjoint is the adjoint of the principal symbol**, as an
+equation of real-linear maps between the fibres. Under the hypotheses of
+`TauCeti.inner_sectionClassicalPrincipalSymbol_eq_of_isFormalAdjoint`, at every covector
+`ξ ∈ T*ₓM` the principal symbol `σ_m(Q)(x, ξ) : F_x → E_x` is the adjoint
+`LinearMap.adjoint` of `σ_m(P)(x, ξ) : E_x → F_x` for the inner products of the fibres. -/
+theorem restrictScalars_sectionClassicalPrincipalSymbol_eq_adjoint_of_isFormalAdjoint
+    [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] [MeasurableSpace M] [OpensMeasurableSpace M]
+    {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hE : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hF : ∀ x (v w : F x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hQ : IsSectionProperlySupported Q)
+    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ) (x : M)
+    [FiniteDimensional ℝ (E x)] [FiniteDimensional ℝ (F x)]
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    (sectionClassicalPrincipalSymbol m Q x ξ).restrictScalars ℝ =
+      ((sectionClassicalPrincipalSymbol m P x ξ).restrictScalars ℝ).adjoint :=
+  (LinearMap.eq_adjoint_iff _ _).2 fun w u ↦ by
+    simpa [real_inner_comm] using
+      (inner_sectionClassicalPrincipalSymbol_eq_of_isFormalAdjoint hμ hE hF hP hQ hPQ x ξ u w).symm
+
 /-- **Formally self-adjoint operators have symmetric principal symbols.** If a classical
 pseudodifferential operator `R : Γ(E) → Γ(E)` of order `m` is its own formal adjoint, for fibre
 inner products invariant under multiplication by `i` and a measure `μ` with a smooth positive
@@ -453,10 +479,8 @@ private theorem IsSectionClassicalEllipticAt.of_isFormalAdjoint
     (hPx : IsSectionClassicalEllipticAt m P x) : IsSectionClassicalEllipticAt m Q x := by
   refine isSectionClassicalEllipticAt_iff.2 fun ξ hξ ↦ ?_
   have hA := isSectionClassicalEllipticAt_iff.1 hPx ξ hξ
-  have := ((trivializationAt V E x).continuousLinearEquivAt ℂ x
-    (FiberBundle.mem_baseSet_trivializationAt V E x)).toLinearEquiv.symm.finiteDimensional
-  have := ((trivializationAt W F x).continuousLinearEquivAt ℂ x
-    (FiberBundle.mem_baseSet_trivializationAt W F x)).toLinearEquiv.symm.finiteDimensional
+  have := VectorBundle.finiteDimensional ℂ V E x
+  have := VectorBundle.finiteDimensional ℂ W F x
   -- `σ_m(Q)(x, ξ)` is injective because `σ_m(P)(x, ξ)` is surjective, and the fibres have the
   -- same dimension because `σ_m(P)(x, ξ)` is bijective.
   have hinj : Function.Injective (sectionClassicalPrincipalSymbol m Q x ξ) := by
@@ -636,5 +660,75 @@ theorem IsSectionClassicalElliptic.exists_isSectionClassicalElliptic_isFormalAdj
     (.of_compactSpace Q) hPQ).2 hPe, hPQ⟩
 
 end Adjoint
+
+/-! ### Formal adjoints for Hermitian metrics on a compact manifold -/
+
+section Hermitian
+
+open scoped InnerProductSpace
+
+variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
+  [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+  {G : M → Type*} [TopologicalSpace (TotalSpace V G)] [∀ x, NormedAddCommGroup (G x)]
+  [∀ x, InnerProductSpace ℂ (G x)] [FiberBundle V G] [VectorBundle ℝ V G] [VectorBundle ℂ V G]
+  [ContMDiffVectorBundle ∞ V G 𝓘(ℝ, CoordinateSpace n)]
+  {G' : M → Type*} [TopologicalSpace (TotalSpace W G')] [∀ x, NormedAddCommGroup (G' x)]
+  [∀ x, InnerProductSpace ℂ (G' x)] [FiberBundle W G'] [VectorBundle ℝ W G'] [VectorBundle ℂ W G']
+  [ContMDiffVectorBundle ∞ W G' 𝓘(ℝ, CoordinateSpace n)] {m : ℝ}
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, G'⟯}
+  {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, G'⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, G⟯}
+
+/-- **Formal adjoints for Hermitian metrics.** Let `G` and `G'` be smooth complex vector bundles of
+finite rank over a compact manifold `M` modelled on `ℝⁿ`, whose fibres carry Hermitian inner
+products with smooth real parts `Re ⟪·, ·⟫_ℂ` (`InnerProductSpace.rclikeToReal`), and let `μ` be a
+measure on `M`, finite on compact sets, with a smooth positive density. If
+`P : Γ(G) → Γ(G')` is a classical pseudodifferential operator of order `m` and
+`∫ ⟪P u, v⟫_ℂ dμ = ∫ ⟪u, Q v⟫_ℂ dμ` for all smooth sections `u` and `v`, then `Q` is a classical
+pseudodifferential operator of order `m`. -/
+theorem mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hG : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G)
+    (hG' : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W G')
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ) :
+    Q ∈ sectionClassicalPseudodifferentialOperators m := by
+  have hPQ' := LinearMap.isFormalAdjoint_restrictScalars_of_forall_integral_inner_eq hG hG' hPQ
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G := hG
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W G' := hG'
+  -- Multiplication by `i` preserves the real parts of the Hermitian metrics.
+  exact mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ
+    (fun _ ↦ real_inner_smul_smul_of_norm_eq_one Complex.norm_I)
+    (fun _ ↦ real_inner_smul_smul_of_norm_eq_one Complex.norm_I) hP
+    (IsSectionProperlySupported.of_compactSpace Q) hPQ'
+
+/-- **The formal adjoint for Hermitian metrics of an elliptic operator is elliptic.** Under the
+hypotheses of
+`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq`, `Q` is
+elliptic exactly when `P` is. -/
+theorem isSectionClassicalElliptic_iff_of_forall_integral_inner_eq
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hG : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G)
+    (hG' : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W G')
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ) :
+    IsSectionClassicalElliptic m Q ↔ IsSectionClassicalElliptic m P := by
+  have hPQ' := LinearMap.isFormalAdjoint_restrictScalars_of_forall_integral_inner_eq hG hG' hPQ
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G := hG
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W G' := hG'
+  exact isSectionClassicalElliptic_iff_of_isFormalAdjoint hμ
+    (fun _ ↦ real_inner_smul_smul_of_norm_eq_one Complex.norm_I)
+    (fun _ ↦ real_inner_smul_smul_of_norm_eq_one Complex.norm_I) hP
+    (IsSectionProperlySupported.of_compactSpace Q) hPQ'
+
+end Hermitian
 
 end TauCeti

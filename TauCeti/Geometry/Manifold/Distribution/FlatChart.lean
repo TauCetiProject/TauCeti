@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Distribution.Diffeomorph
 public import TauCeti.Geometry.Manifold.Distribution.Horizontal
 public import TauCeti.Geometry.Manifold.Distribution.Transverse
-public import TauCeti.Geometry.Manifold.IsManifold.InteriorChart
+public import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions

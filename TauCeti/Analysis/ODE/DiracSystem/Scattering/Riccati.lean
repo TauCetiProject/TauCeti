@@ -55,6 +55,13 @@ theorem diracScatteringRiccati_def (q : ℝ → ℂ) (t : ℝ) (z : ℂ) :
       exp (2 * I * (t * z)) * conj (diracScatteringB q t (conj z)) / diracScatteringA q t z :=
   (rfl)
 
+/-- The finite Riccati variable depends only on the almost-everywhere potential. -/
+theorem diracScatteringRiccati_congr_ae {q q' : ℝ → ℂ} {t : ℝ}
+    (h : ∀ᵐ u, u ∈ Ι 0 t → q u = q' u) (z : ℂ) :
+    diracScatteringRiccati q t z = diracScatteringRiccati q' t z := by
+  simp only [diracScatteringRiccati_def, diracScatteringA_congr_ae h z,
+    diracScatteringB_congr_ae h (conj z)]
+
 /-- The reflection coefficient `ρ(t,z) = b(t,z)/a(t,z)` for the Dirac scattering system. -/
 def diracScatteringRho (q : ℝ → ℂ) (t : ℝ) (z : ℂ) : ℂ :=
   diracScatteringB q t z / diracScatteringA q t z
