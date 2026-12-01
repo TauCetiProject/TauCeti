@@ -11,6 +11,7 @@ public import TauCeti.Algebra.DualNumber.Units
 public import TauCeti.Algebra.Ring.Int.Units
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.SpecialLinear
 import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.RingTheory.Polynomial.Truncated.Basic
 
 /-!
 # The cokernel of the Mayer–Vietoris map of algebraic `K₁`
@@ -229,6 +230,7 @@ def quotientMayerVietorisRangeEquivCusp :
         (map (algebraMap k (k[X] ⧸ Ideal.span {(X : k[X]) ^ 2}))).comp
           (MonoidHom.snd _ _)).range ≃*
       Multiplicative k :=
+  haveI : IsLocalRing (k[X] ⧸ Ideal.span {(X : k[X]) ^ 2}) := isLocalRing_adjoinRoot_X_pow 2
   ((quotientMayerVietorisRangeEquiv _ _ (specialAlgebraicK1_eq_bot_of_hasStableRangeLE_one
       (hasStableRangeLE_one_of_isLocalRing _))).trans
     (QuotientGroup.quotientMulEquivOfEq (sup_range_unitsMap_cusp k))).trans
