@@ -80,6 +80,7 @@ that the circle is two closed intervals glued at their endpoints `±1`.
 * `Circle.exp_neg_arg_mul_self`: rotating `x : ℂ` by `exp (-i arg x)` gives `‖x‖`.
 * `Circle.inv_eq_self_iff`: the points of the circle equal to their inverses are `1` and `-1`,
   and `Circle.sq_eq_one_iff`: so are its square roots of unity.
+* `Circle.instInfinite`: the circle is infinite.
 * `Circle.finite_setOf_sq_eq_one_pi`, `Circle.infinite_setOf_sq_eq_one_pi`: a power of the circle
   has finitely many elements of order at most two exactly when the exponent is finite. Hence an
   infinite power of the circle does not embed in a finite one
@@ -543,6 +544,11 @@ theorem sq_mul_inv_ne_one {d e : Circle} (hde : d ≠ e) (hde' : d ≠ -e) : (d 
   rintro (h | h)
   · exact hde (mul_inv_eq_one.1 h)
   · exact hde' (by rw [mul_inv_eq_iff_eq_mul.1 h, neg_one_mul])
+
+/-- The circle is infinite: `AddCircle (2π)` embeds in it by `AddCircle.toCircle`. -/
+instance instInfinite : Infinite Circle :=
+  have : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
+  .of_injective _ (AddCircle.injective_toCircle Real.two_pi_pos.ne')
 
 /-- Every finite subgroup of the circle is cyclic: it is a finite group of units of `ℂ`. -/
 instance isCyclic_of_finite (H : Subgroup Circle) [Finite H] : IsCyclic H :=
