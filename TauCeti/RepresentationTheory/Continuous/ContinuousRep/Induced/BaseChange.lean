@@ -41,15 +41,16 @@ variable {Γ A U : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup �
   [AddCommGroup U] [Module A U] [TopologicalSpace U] [IsTopologicalAddGroup U]
   [ContinuousSMul A U] [IsModuleTopology A U] [Module.Finite A U]
   (B : Type*) [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [Algebra A B]
-  [ContinuousSMul A B] [TopologicalSpace (B ⊗[A] U)] [IsTopologicalAddGroup (B ⊗[A] U)]
-  [ContinuousSMul B (B ⊗[A] U)] [IsModuleTopology B (B ⊗[A] U)]
+  [ContinuousSMul A B] [TopologicalSpace (B ⊗[A] U)] [IsModuleTopology B (B ⊗[A] U)]
   {H : Subgroup Γ} (hH : IsOpen (H : Set Γ)) (σ : ContinuousRep H A U)
 
 /-- The `B`-linear equivalence `B ⊗[A] Ind_H^Γ U ≃ Ind_H^Γ (B ⊗[A] U)`, built in the coordinates
 of a finite right transversal `S`. -/
 private noncomputable def baseChangeIndLinearEquiv {S : Set Γ}
     (hS : Subgroup.IsComplement (H : Set Γ) S) [Finite S] :
+    haveI := IsModuleTopology.isTopologicalAddGroup B (B ⊗[A] U)
     B ⊗[A] indV H σ ≃ₗ[B] indV H (σ.baseChange B) :=
+  haveI := IsModuleTopology.isTopologicalAddGroup B (B ⊗[A] U)
   haveI := Fintype.ofFinite S
   haveI := Classical.decEq S
   AlgebraTensorModule.congr (LinearEquiv.refl B B) (indVEquivPi σ hH hS).toLinearEquiv ≪≫ₗ
@@ -60,6 +61,7 @@ private noncomputable def baseChangeIndLinearEquiv {S : Set Γ}
 does not depend on the transversal. -/
 private theorem baseChangeIndLinearEquiv_tmul_apply {S : Set Γ}
     (hS : Subgroup.IsComplement (H : Set Γ) S) [Finite S] (b : B) (f : indV H σ) (x : Γ) :
+    haveI := IsModuleTopology.isTopologicalAddGroup B (B ⊗[A] U)
     (baseChangeIndLinearEquiv B hH σ hS (b ⊗ₜ f) : C(Γ, B ⊗[A] U)) x =
       b ⊗ₜ (f : C(Γ, U)) x := by
   classical
@@ -77,16 +79,16 @@ variable [H.FiniteIndex]
 `(Ind_H^Γ σ)_B ≅ Ind_H^Γ (σ_B)`, `b ⊗ f ↦ (x ↦ b ⊗ f(x))`. -/
 noncomputable def baseChangeIndIso [LocallyCompactSpace Γ] [TopologicalSpace (B ⊗[A] indV H σ)]
     [IsModuleTopology B (B ⊗[A] indV H σ)] :
-    haveI hT := (default : H.RightTransversal).property
-    haveI := hT.finite_right_iff.2 ‹H.FiniteIndex›
-    haveI := isModuleTopology_indV σ hH hT
-    haveI : Module.Finite A (indV H σ) := .equiv (indVEquivPi σ hH hT).symm.toLinearEquiv
+    haveI := IsModuleTopology.isTopologicalAddGroup B (B ⊗[A] U)
+    haveI := isModuleTopology_indV_of_finiteIndex σ hH
+    haveI := moduleFinite_indV σ hH
     Iso ((ind H σ).baseChange B) (ind H (σ.baseChange B)) :=
+  haveI := IsModuleTopology.isTopologicalAddGroup B (B ⊗[A] U)
+  haveI := isModuleTopology_indV_of_finiteIndex σ hH
+  haveI := moduleFinite_indV σ hH
+  haveI := isModuleTopology_indV_of_finiteIndex (σ.baseChange B) hH
   haveI hT := (default : H.RightTransversal).property
   haveI := hT.finite_right_iff.2 ‹H.FiniteIndex›
-  haveI := isModuleTopology_indV σ hH hT
-  haveI : Module.Finite A (indV H σ) := .equiv (indVEquivPi σ hH hT).symm.toLinearEquiv
-  haveI := isModuleTopology_indV (σ.baseChange B) hH hT
   Iso.ofEquiv (Representation.Equiv.mk (baseChangeIndLinearEquiv B hH σ hT) fun g ↦
     LinearMap.ext fun y ↦ by
       induction y using TensorProduct.inductionOn with
@@ -101,10 +103,12 @@ noncomputable def baseChangeIndIso [LocallyCompactSpace Γ] [TopologicalSpace (B
 @[simp]
 theorem baseChangeIndIso_tmul_apply [LocallyCompactSpace Γ] [TopologicalSpace (B ⊗[A] indV H σ)]
     [IsModuleTopology B (B ⊗[A] indV H σ)] (b : B) (f : indV H σ) (x : Γ) :
+    haveI := IsModuleTopology.isTopologicalAddGroup B (B ⊗[A] U)
     (baseChangeIndIso B hH σ (b ⊗ₜ f) : C(Γ, B ⊗[A] U)) x = b ⊗ₜ (f : C(Γ, U)) x := by
+  have := IsModuleTopology.isTopologicalAddGroup B (B ⊗[A] U)
   have hT := (default : H.RightTransversal).property
   have := hT.finite_right_iff.2 ‹H.FiniteIndex›
-  have := isModuleTopology_indV (σ.baseChange B) hH hT
+  have := isModuleTopology_indV_of_finiteIndex (σ.baseChange B) hH
   rw [baseChangeIndIso, Iso.ofEquiv_apply]
   exact baseChangeIndLinearEquiv_tmul_apply B hH σ hT b f x
 
