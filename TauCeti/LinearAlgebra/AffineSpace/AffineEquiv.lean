@@ -148,14 +148,19 @@ section Translation
 
 variable {V P : Type*} [AddCommGroup V] [Module k V] [AddTorsor V P]
 
+/-- The affine automorphism `AffineEquiv.ofLinearEquiv e a b` with linear part `e` sends the point
+`a` to the point `b`. -/
+theorem ofLinearEquiv_apply_self (e : V ≃ₗ[k] V) (a b : P) : ofLinearEquiv e a b a = b := by
+  rw [ofLinearEquiv_apply, vsub_self, map_zero, zero_vadd]
+
 /-- An affine automorphism `g` of an affine space sends a point `a` to a point `b` if and only if
 it is the affine automorphism with linear part `g.linear` sending `a` to `b`. -/
 @[simp]
 theorem ofLinearEquiv_linear_eq_self_iff {g : P ≃ᵃ[k] P} {a b : P} :
     ofLinearEquiv g.linear a b = g ↔ g a = b := by
   refine ⟨fun h ↦ ?_, fun h ↦ toAffineMap_injective (AffineMap.ext_linear rfl (p := a) ?_)⟩
-  · rw [← h, ofLinearEquiv_apply, vsub_self, map_zero, zero_vadd]
-  · rw [coe_toAffineMap, coe_toAffineMap, ofLinearEquiv_apply, vsub_self, map_zero, zero_vadd, h]
+  · rw [← h, ofLinearEquiv_apply_self]
+  · rw [coe_toAffineMap, coe_toAffineMap, ofLinearEquiv_apply_self, h]
 
 variable (k P)
 
@@ -283,19 +288,15 @@ theorem eq_homothetyUnitsMulHom_of_linear_one_ne_one (f : K ≃ᵃ[K] K) (hf : f
 
 end Field
 
-end AffineEquiv
-
-namespace LinearEquiv
-
 /-- For a module as an affine space over itself, the affine automorphism with linear part `e`
 fixing `0` is `e.toAffineEquiv`. -/
 @[simp]
 theorem ofLinearEquiv_zero_zero {k V : Type*} [Ring k] [AddCommGroup V] [Module k V]
-    (e : V ≃ₗ[k] V) : AffineEquiv.ofLinearEquiv e (0 : V) 0 = e.toAffineEquiv := by
+    (e : V ≃ₗ[k] V) : ofLinearEquiv e (0 : V) 0 = e.toAffineEquiv := by
   ext x
   simp
 
-end LinearEquiv
+end AffineEquiv
 
 namespace TauCeti
 

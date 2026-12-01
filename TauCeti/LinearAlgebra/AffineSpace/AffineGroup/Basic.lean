@@ -90,7 +90,7 @@ linear part `e` fixing `a`. -/
 def affineEquivStabilizerMulEquiv (a : P) : stabilizer (P ≃ᵃ[K] P) a ≃* (V ≃ₗ[K] V) where
   toFun g := (g : P ≃ᵃ[K] P).linear
   invFun e := ⟨ofLinearEquiv e a a, by
-    rw [mem_stabilizer_iff, smul_def, ofLinearEquiv_apply, vsub_self, map_zero, zero_vadd]⟩
+    rw [mem_stabilizer_iff, smul_def, ofLinearEquiv_apply_self]⟩
   left_inv g := Subtype.ext <| ofLinearEquiv_linear_eq_self_iff.mpr <| by
     simpa only [mem_stabilizer_iff, smul_def] using g.property
   right_inv e := linear_ofLinearEquiv e a a
@@ -122,7 +122,7 @@ theorem coe_stabilizer_affineEquiv (a : P) :
   rw [SetLike.mem_coe, mem_stabilizer_iff, smul_def, Set.mem_range]
   refine ⟨fun h ↦ ⟨g.linear, ofLinearEquiv_linear_eq_self_iff.mpr h⟩, ?_⟩
   rintro ⟨e, rfl⟩
-  rw [ofLinearEquiv_apply, vsub_self, map_zero, zero_vadd]
+  rw [ofLinearEquiv_apply_self]
 
 end Torsor
 
@@ -130,6 +130,6 @@ end Torsor
 linear automorphisms of `V`: it is the range of `LinearEquiv.toAffineEquiv`. -/
 theorem coe_stabilizer_affineEquiv_zero (K V : Type*) [Ring K] [AddCommGroup V] [Module K V] :
     (stabilizer (V ≃ᵃ[K] V) (0 : V) : Set (V ≃ᵃ[K] V)) = Set.range LinearEquiv.toAffineEquiv := by
-  simp only [coe_stabilizer_affineEquiv, LinearEquiv.ofLinearEquiv_zero_zero]
+  simp only [coe_stabilizer_affineEquiv, ofLinearEquiv_zero_zero]
 
 end TauCeti
