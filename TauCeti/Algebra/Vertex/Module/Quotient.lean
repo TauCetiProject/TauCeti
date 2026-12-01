@@ -184,7 +184,8 @@ theorem coe_quotientLift (p : Submodule R M) (hB : B.IsStable p) (f : Hom B C)
 theorem quotientLift_mkQ (p : Submodule R M) (hB : B.IsStable p) (f : Hom B C)
     (hf : p ≤ LinearMap.ker f.toLinearMap) (x : M) :
     quotientLift p hB f hf (p.mkQ x) = f x := by
-  simpa only [Submodule.mkQ_apply] using p.liftQ_apply f.toLinearMap (h := hf) x
+  simp only [coe_quotientLift, Submodule.mkQ_apply, Submodule.liftQ_apply,
+    Hom.coe_toLinearMap]
 
 /-- Descending and then composing with the projection recovers the original morphism. -/
 @[simp]
