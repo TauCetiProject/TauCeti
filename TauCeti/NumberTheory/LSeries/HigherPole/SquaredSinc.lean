@@ -91,6 +91,11 @@ theorem squaredSinc_zero_right (ell : ℝ) : squaredSinc ell 0 = ell / π := by
 theorem squaredSinc_zero_left (v : ℝ) : squaredSinc 0 v = 0 := by
   simp [squaredSinc_def]
 
+/-- Reversing the bandwidth negates the squared-sinc kernel. -/
+@[simp]
+theorem squaredSinc_neg_bandwidth (ell v : ℝ) : squaredSinc (-ell) v = -squaredSinc ell v := by
+  simp only [squaredSinc_def, neg_mul, Real.sinc_neg, neg_div]
+
 /-- The kernel is even. -/
 @[simp]
 theorem squaredSinc_neg_right (ell v : ℝ) : squaredSinc ell (-v) = squaredSinc ell v := by
