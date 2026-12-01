@@ -46,6 +46,10 @@ minimal Laplacian, and contained in its adjoint, the maximal Laplacian.
   `TauCeti.Manifold.re_inner_initialNegLaplacian_self_nonneg`: this is nonnegative.
 * `TauCeti.Manifold.initialNegLaplacian_le_adjoint`,
   `TauCeti.Manifold.isClosable_initialNegLaplacian`: `Δ₀ ≤ Δ₀†`, so `Δ₀` is closable.
+* `TauCeti.Manifold.testNegLaplacian_conj`: `Δ(ū) = conj(Δu)` on test functions, and
+  `TauCeti.Manifold.star_mem_domain_initialNegLaplacian`,
+  `TauCeti.Manifold.initialNegLaplacian_star`: the domain of `Δ₀` is closed under `star` and
+  `Δ₀ (star f) = star (Δ₀ f)`.
 
 ## References
 
@@ -97,6 +101,17 @@ local instance instIsContinuousRiemannianBundleTangentSpaceInitial :
     IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
 
+/-- The Laplacian of test functions commutes with complex conjugation: `Δ(ū) = conj(Δu)`. -/
+@[simp]
+theorem testNegLaplacian_conj (u : LieTestFunction I M) :
+    testNegLaplacian I M (LieTestFunction.conj u) =
+      LieTestFunction.conj (testNegLaplacian I M u) :=
+  LieTestFunction.ext fun x ↦ by
+    have hu : ⇑(LieTestFunction.conj u) = fun y ↦ conj (u y) :=
+      funext (LieTestFunction.conj_apply u)
+    rw [LieTestFunction.conj_apply, coe_testNegLaplacian, coe_testNegLaplacian, hu]
+    exact complexNegLaplacian_conj I (u.contMDiff_natCast 2) x
+
 section Definition
 
 variable [LindelofSpace M] [MeasurableSpace M] [BorelSpace M]
@@ -140,6 +155,23 @@ theorem initialNegLaplacian_toL2 (u : LieTestFunction I M)
     initialNegLaplacian I M ⟨LieTestFunction.toL2 (riemannianVolume I M) u, hu⟩ =
       LieTestFunction.toL2 (riemannianVolume I M) (testNegLaplacian I M u) :=
   LinearMap.domainOperator_apply_mk _ _ _ u hu
+
+/-- The domain of the initial Laplacian is closed under complex conjugation. -/
+theorem star_mem_domain_initialNegLaplacian {f : Lp ℂ 2 (riemannianVolume I M)}
+    (hf : f ∈ (initialNegLaplacian I M).domain) :
+    star f ∈ (initialNegLaplacian I M).domain := by
+  obtain ⟨u, rfl⟩ := mem_domain_initialNegLaplacian_iff.1 hf
+  exact mem_domain_initialNegLaplacian_iff.2 ⟨_, LieTestFunction.toL2_conj _ u⟩
+
+/-- **The initial Laplacian commutes with complex conjugation:** `Δ₀ (star f) = star (Δ₀ f)`. -/
+theorem initialNegLaplacian_star (f : (initialNegLaplacian I M).domain) :
+    initialNegLaplacian I M ⟨star (f : Lp ℂ 2 (riemannianVolume I M)),
+        star_mem_domain_initialNegLaplacian f.property⟩ =
+      star (initialNegLaplacian I M f) := by
+  obtain ⟨f, hf⟩ := f
+  obtain ⟨u, rfl⟩ := mem_domain_initialNegLaplacian_iff.1 hf
+  rw [initialNegLaplacian_toL2, initialNegLaplacian_apply (LieTestFunction.toL2_conj _ u),
+    testNegLaplacian_conj, LieTestFunction.toL2_conj]
 
 end Definition
 
