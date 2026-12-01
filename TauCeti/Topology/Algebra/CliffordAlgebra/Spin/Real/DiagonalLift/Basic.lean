@@ -221,9 +221,9 @@ theorem coe_symm_spinToSpecialOrthogonal_matrixSpecialOrthogonalSpinDiagonalLift
   rw [Matrix.toLin'_apply' (LinearMap.toMatrix' _), LinearMap.mulVecLin_toMatrix']
   refine LinearMap.ext fun x ↦ ?_
   rw [← Fin.append_castAdd_natAdd (m := k) (n := k) (f := x), LinearEquiv.coe_toLinearMap]
-  simp [realCliffordSpecialOrthogonalBlockSum_apply_append, LinearMap.funLeft,
-    _root_.Matrix.fromBlocks_mulVec, Fin.append_comp_finSumFinEquiv,
-    Fin.sumElim_comp_finSumFinEquiv_symm]
+  simp [realCliffordSpecialOrthogonalBlockSum_apply_append,
+    _root_.Matrix.submatrix_mulVec_equiv, _root_.Matrix.fromBlocks_mulVec,
+    Fin.append_comp_finSumFinEquiv, Fin.sumElim_comp_finSumFinEquiv_symm]
 
 /-! ### Uniqueness of continuous lifts -/
 

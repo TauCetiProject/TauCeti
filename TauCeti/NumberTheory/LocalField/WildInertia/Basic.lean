@@ -185,8 +185,8 @@ theorem mem_wildInertiaSubgroup_iff_pow_eq {σ : Field.absoluteGaloisGroup K} :
         x ^ m = algebraMap K (AlgebraicClosure K) a →
           DFunLike.coe (F := Gal(AlgebraicClosure K/K)) σ x = x := by
   rw [wildInertiaSubgroup_def, maximalTameExtension_def]
-  refine ((mem_fixingSubgroup_iff _ σ).trans
-    (forall_mem_adjoin_smul_eq_self_iff K (M := Gal(AlgebraicClosure K/K)) σ)).trans ?_
+  refine (mem_fixingSubgroup_iff _ σ).trans ?_
+  refine (forall_mem_adjoin_smul_eq_self_iff K (M := Gal(AlgebraicClosure K/K)) σ).trans ?_
   exact ⟨fun h m hm a x hx ↦ h x ⟨m, hm, a, hx⟩, fun h x ⟨m, hm, a, hx⟩ ↦ h m hm a x hx⟩
 
 /-- **The wild inertia subgroup is closed** in the Krull topology. -/

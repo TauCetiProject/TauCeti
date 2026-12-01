@@ -755,8 +755,8 @@ def map (f : M → M') (hf : ContMDiff I I' ∞ f) (hp : IsProperMap f) :
       simp only [Category.assoc, compactlySupportedDeRhamComplex_d, Iso.inv_hom_id_assoc,
         Iso.inv_hom_id, Category.comp_id, compactlySupportedDeRhamComplex_d_assoc]
       ext φ : 2
-      simpa using compactlySupportedForms.mextDerivₗ_mpullback f hf hp k
-        ((compactlySupportedDeRhamComplexXIso I' k).hom φ)
+      simpa using (compactlySupportedForms.mextDerivₗ_mpullback f hf hp k
+        ((compactlySupportedDeRhamComplexXIso I' k).hom φ)).symm
 
 /-- Under the canonical identifications of the objects, the induced cochain map is pullback of
 compactly supported forms. -/

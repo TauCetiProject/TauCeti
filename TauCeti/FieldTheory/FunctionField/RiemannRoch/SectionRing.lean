@@ -434,6 +434,13 @@ theorem sectionRingAwayEquiv_mk (r : ℕ) (g : sectionRing D)
   rw [sectionRingAwayEquiv, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
     AlgEquiv.ofInjective_apply, awayLift_mk]
 
+/-- The isomorphism `TauCeti.Divisor.sectionRingAwayEquiv` is the identity on constants. -/
+theorem coe_sectionRingAwayEquiv_algebraMap (c : k) :
+    (sectionRingAwayEquiv hF hf hf0 (algebraMap k _ c) : F) = algebraMap k F c := by
+  rw [sectionRingAwayEquiv, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
+    AlgEquiv.ofInjective_apply]
+  exact (awayLift hf hf0).commutes c
+
 /-! ### Sections without a common base point cover `Proj` -/
 
 /-- If the sections `sᵢ ∈ L(D)` have no common base point, then for every nonzero `a` the functions
@@ -628,6 +635,11 @@ theorem sectionRingAwayOneEquiv_mk (hF : IsFunctionField k F) (z : Fˣ) (r : ℕ
       (g : F[X]).coeff r := by
   simp [sectionRingAwayOneEquiv, sectionRingAwayEquiv_mk]
 
+/-- The isomorphism `TauCeti.Divisor.sectionRingAwayOneEquiv` is the identity on constants. -/
+theorem sectionRingAwayOneEquiv_algebraMap (hF : IsFunctionField k F) (z : Fˣ) (c : k) :
+    sectionRingAwayOneEquiv hF z (algebraMap k _ c) = algebraMap k _ c :=
+  Subtype.ext (coe_sectionRingAwayEquiv_algebraMap hF _ _ c)
+
 /-- Localizing the section ring of `(z)_∞` at `z X` gives the holomorphy ring of the places at
 which `z⁻¹` is regular. -/
 noncomputable def sectionRingAwayGeneratorEquiv (hF : IsFunctionField k F) (z : Fˣ) :
@@ -656,6 +668,12 @@ theorem sectionRingAwayGeneratorEquiv_mk (hF : IsFunctionField k F) (z : Fˣ) (r
         (mem_riemannRochSpace_poles hF z)) r g (by simpa using hg)) : F) =
       (g : F[X]).coeff r * ((z : F) ^ r)⁻¹ := by
   simp [sectionRingAwayGeneratorEquiv, sectionRingAwayEquiv_mk]
+
+/-- The isomorphism `TauCeti.Divisor.sectionRingAwayGeneratorEquiv` is the identity on
+constants. -/
+theorem sectionRingAwayGeneratorEquiv_algebraMap (hF : IsFunctionField k F) (z : Fˣ) (c : k) :
+    sectionRingAwayGeneratorEquiv hF z (algebraMap k _ c) = algebraMap k _ c :=
+  Subtype.ext (coe_sectionRingAwayEquiv_algebraMap hF _ _ c)
 
 end Divisor
 

@@ -198,10 +198,10 @@ theorem torusFamilyHomologyMarking_map {Y₀ Y₁ E₀ E₁ : Type}
     exact ⟨α l, (hP l).symm⟩
   let e₀s : C({z : AddAction.orbitRel.Quotient Λ₀ (Y₀ × E₀) | torusFamilyProjection P₀ z = y₀},
       AddAction.orbitRel.Quotient (LinearMap.range (P₀ y₀)) E₀) :=
-    (torusFamilyFiberHomeomorph P₀ y₀ hcont₀).symm
+    (torusFamilyFiberHomeomorph P₀ y₀ hcont₀).symm.toContinuousMap
   let e₁s : C({z : AddAction.orbitRel.Quotient Λ₁ (Y₁ × E₁) | torusFamilyProjection P₁ z = y₁},
       AddAction.orbitRel.Quotient (LinearMap.range (P₁ y₁)) E₁) :=
-    (torusFamilyFiberHomeomorph P₁ y₁ hcont₁).symm
+    (torusFamilyFiberHomeomorph P₁ y₁ hcont₁).symm.toContinuousMap
   have hcomp : e₁s.comp g =
       (ContinuousMap.mk
         ((LinearMap.range (P₀ y₀)).orbitRelQuotientMap (LinearMap.range (P₁ y₁)) φ hφL)
@@ -211,7 +211,7 @@ theorem torusFamilyHomologyMarking_map {Y₀ Y₁ E₀ E₁ : Type}
     obtain ⟨w, rfl⟩ := (torusFamilyFiberHomeomorph P₀ y₀ hcont₀).surjective x
     induction w using Quotient.inductionOn with | h v =>
     simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, e₀s, e₁s,
-      Homeomorph.symm_apply_apply, Submodule.orbitRelQuotientMap_mk]
+      Homeomorph.coe_toContinuousMap, Homeomorph.symm_apply_apply, Submodule.orbitRelQuotientMap_mk]
     refine (Homeomorph.symm_apply_eq (torusFamilyFiberHomeomorph P₁ y₁ hcont₁)).mpr ?_
     apply Subtype.ext
     rw [torusFamilyFiberHomeomorph_mk, coe_torusFamilyFiberHomeomorph, torusFamilyFiberMap_mk]

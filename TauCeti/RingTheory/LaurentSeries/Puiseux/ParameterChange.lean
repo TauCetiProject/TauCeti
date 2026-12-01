@@ -108,7 +108,13 @@ theorem apply_comm_of_apply_algebraMap {τ : K⸨X⸩ ≃ₐ[K] K⸨X⸩}
     simp [hρ]
   let ρ' : puiseuxField K ≃ₐ[K] puiseuxField K :=
     AlgEquiv.ofCommutes (e := e.toRingEquiv.trans (ρ.trans e.symm.toRingEquiv)) fun k ↦ by
-      simpa [IsScalarTower.algebraMap_apply K K⸨X⸩ (puiseuxField K)] using hρ' (algebraMap K _ k)
+      -- `τ` is linear for the coefficientwise `K`-action on `K⸨X⸩`, so it fixes `C k = k • 1`.
+      have hτk : τ (algebraMap K K⸨X⸩ k) = algebraMap K K⸨X⸩ k := by
+        rw [LaurentSeries.algebraMap_apply, ← mul_one (HahnSeries.C k), HahnSeries.C_mul_eq_smul,
+          map_smul, map_one]
+      have h := hρ' (algebraMap K _ k)
+      rw [hτk] at h
+      simpa [IsScalarTower.algebraMap_apply K K⸨X⸩ (puiseuxField K)] using h
   have h := apply_comm_of_apply_algebraMap_puiseuxField hτ (ρ := ρ') hρ' (e.symm.autCongr σ)
     (e.symm x)
   simpa [ρ', AlgEquiv.autCongr_apply] using h
