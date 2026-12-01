@@ -72,7 +72,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I 2 M] {E' H' S P : Type*} [NormedAddCommGroup E']
   [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H']
-  {J : ModelWithCorners ℝ E' H'} [J.Boundaryless] [TopologicalSpace S] [T2Space S]
+  {J : ModelWithCorners ℝ E' H'} [J.Boundaryless] [TopologicalSpace S]
   [ChartedSpace H' S] [IsManifold J 1 S] [NormedAddCommGroup P] [NormedSpace ℝ P]
   [FiniteDimensional ℝ P] {f : M → ℝ} {n k : ℕ∞ω} {i : SmoothEmbedding J I n S M} (hn : n ≠ 0)
 

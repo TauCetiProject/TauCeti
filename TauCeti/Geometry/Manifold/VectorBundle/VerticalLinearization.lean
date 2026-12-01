@@ -9,7 +9,6 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 public import TauCeti.Analysis.Calculus.FDeriv.Rescale
 public import TauCeti.Geometry.Manifold.VectorBundle.Submersion
-public import TauCeti.Topology.FiberBundle.Separation
 public import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
@@ -211,7 +210,7 @@ space of a vector bundle which fixes the zero vector `0_x` and is differentiable
 be a linear trivialization over `x`. If the fibre coordinate of `T` over `x`, read in `e`, has
 derivative `D` at `0`, then the vertical linearization of `T` at `x` is `D` read in `e`: the two are
 limits of the same rescalings. -/
-theorem verticalLinearization_eq_of_mem_baseSet [T2Space (TotalSpace F V)]
+theorem verticalLinearization_eq_of_mem_baseSet
     (e : Trivialization F (π F V)) [e.IsLinear ℝ] {x : B} (hx : x ∈ e.baseSet)
     (hT : MDifferentiableAt (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) T (zeroSection F V x))
     (hT0 : T (zeroSection F V x) = zeroSection F V x) {D : F →L[ℝ] F}
@@ -225,8 +224,12 @@ theorem verticalLinearization_eq_of_mem_baseSet [T2Space (TotalSpace F V)]
   rw [hu] at h
   have h' := tendsto_verticalRescale ⟨x, u⟩ hT hT0
   rw [verticalRescale_zero] at h'
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, e.symmL_apply hx]
-  exact TotalSpace.mk_inj.1 (tendsto_nhds_unique h' h)
+  -- Compare the two limits through the fibre coordinate of `e`, in the model fibre `F`.
+  have hsnd {a : V x} : Tendsto (fun w ↦ (e w).2) (𝓝 ⟨x, a⟩) (𝓝 (e ⟨x, a⟩).2) :=
+    (continuous_snd.continuousAt.comp (e.continuousAt (e.mem_source.2 hx))).tendsto
+  have heq := tendsto_nhds_unique (hsnd.comp h') (hsnd.comp h)
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, e.symmL_apply hx,
+    ← e.symm_apply_apply_mk hx (verticalLinearization T x u), heq, e.symm_apply_apply_mk hx]
 
 section Chart
 
@@ -390,7 +393,7 @@ private theorem formula_zero {b₀ : B} (c : LocalChart T b₀) {x : B}
 omit [IB.Boundaryless] in
 /-- Over every point of `N`, the derivative `D x 0` read in the trivialization at `b₀` is the
 vertical linearization. -/
-private theorem verticalLinearization_eq {b₀ : B} (c : LocalChart T b₀) [T2Space (TotalSpace F V)]
+private theorem verticalLinearization_eq {b₀ : B} (c : LocalChart T b₀)
     (hT : ∀ b, ContMDiffAt (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) 1 T (zeroSection F V b))
     (hT0 : ∀ b, T (zeroSection F V b) = zeroSection F V b) {x : B} (hx : x ∈ c.N) :
     verticalLinearization T x = ((trivializationAt F V b₀).symmL ℝ x).comp
@@ -431,7 +434,6 @@ omit [IB.Boundaryless] in
 /-- On the vectors whose coordinates in the trivialization at `b₀` lie in `N × ball 0 r`, the
 vertical rescaling is jointly continuous in `t ∈ [0, 1]` and the vector. -/
 private theorem continuousOn_verticalRescale {b₀ : B} (c : LocalChart T b₀)
-    [T2Space (TotalSpace F V)]
     (hT : ∀ b, ContMDiffAt (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) 1 T (zeroSection F V b))
     (hT0 : ∀ b, T (zeroSection F V b) = zeroSection F V b) :
     ContinuousOn (uncurry (verticalRescale T)) (Icc 0 1 ×ˢ ((trivializationAt F V b₀).source ∩
@@ -467,7 +469,7 @@ end LocalChart
 omit [IB.Boundaryless] in
 /-- By the tube lemma, a neighbourhood `Y` of `0_{b₀}` whose vectors in the local chart at `b₀` have
 all their rescalings for `t ∈ [0, 1]` in a given open neighbourhood `O` of `0_{b₀}`. -/
-private theorem exists_nhds_mapsTo {b₀ : B} (c : LocalChart T b₀) [T2Space (TotalSpace F V)]
+private theorem exists_nhds_mapsTo {b₀ : B} (c : LocalChart T b₀)
     (hT : ∀ b, ContMDiffAt (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) 1 T (zeroSection F V b))
     (hT0 : ∀ b, T (zeroSection F V b) = zeroSection F V b) {O : Set (TotalSpace F V)}
     (hO : IsOpen O) (hzO : zeroSection F V b₀ ∈ O) :
@@ -502,7 +504,7 @@ private theorem exists_nhds_mapsTo {b₀ : B} (c : LocalChart T b₀) [T2Space (
 /-- Near each point `0_{b₀}` of the zero section, a neighbourhood of `0_{b₀}`, star-shaped in each
 fibre and contained in `O`, on which the vertical rescalings are jointly continuous for
 `t ∈ [0, 1]` and stay in `O`. -/
-private theorem exists_nhds_continuousOn_verticalRescale [T2Space (TotalSpace F V)]
+private theorem exists_nhds_continuousOn_verticalRescale
     (hT : ∀ b, ContMDiffAt (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) 1 T (zeroSection F V b))
     (hT0 : ∀ b, T (zeroSection F V b) = zeroSection F V b) {O : Set (TotalSpace F V)}
     (hO : IsOpen O) (hzO : ∀ b, zeroSection F V b ∈ O) (b₀ : B) :
@@ -542,13 +544,13 @@ private theorem exists_nhds_continuousOn_verticalRescale [T2Space (TotalSpace F 
     exact ⟨hv2.1, (convex_ball 0 _).smul_mem_of_zero_mem (mem_ball_self (lt_min hr c.pos)) hv2.2 ht⟩
 
 /-- **The vertical rescalings are continuous near the zero section.** Let `T` be a map of the
-total space of a vector bundle over a Hausdorff manifold with boundaryless model which fixes the
+total space of a vector bundle over a manifold with boundaryless model which fixes the
 zero section and is `C¹` at each of its points, and let `O` be an open neighbourhood of the zero
 section. Then there is an open neighbourhood `W ⊆ O` of the zero section, star-shaped in each fibre,
 on which the vertical rescalings `(t, v) ↦ t⁻¹ • T (t • v)`, extended at `t = 0` by the vertical
 linearization, are jointly continuous for `t ∈ [0, 1]` and take values in `O`. So `T` and its
 vertical linearization are homotopic through maps `W → O`. -/
-theorem exists_isOpen_continuousOn_verticalRescale [T2Space B]
+theorem exists_isOpen_continuousOn_verticalRescale
     (hT : ∀ b, ContMDiffAt (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) 1 T (zeroSection F V b))
     (hT0 : ∀ b, T (zeroSection F V b) = zeroSection F V b) {O : Set (TotalSpace F V)}
     (hO : IsOpen O) (hzO : ∀ b, zeroSection F V b ∈ O) :
@@ -571,10 +573,10 @@ theorem exists_isOpen_continuousOn_verticalRescale [T2Space B]
     exact hWm b ⟨ht, hb⟩
 
 /-- **The vertical linearization is a continuous bundle endomorphism.** Let `T` be a map of the
-total space of a vector bundle with Hausdorff total space over a manifold with boundaryless model,
+total space of a vector bundle over a manifold with boundaryless model,
 which fixes the zero section and is `C¹` at each of its points. Then
 `v ↦ verticalLinearization T v.proj v.snd` is continuous on the whole total space. -/
-theorem continuous_verticalLinearization [T2Space (TotalSpace F V)]
+theorem continuous_verticalLinearization
     (hT : ∀ b, ContMDiffAt (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) 1 T (zeroSection F V b))
     (hT0 : ∀ b, T (zeroSection F V b) = zeroSection F V b) :
     Continuous fun v : TotalSpace F V ↦
