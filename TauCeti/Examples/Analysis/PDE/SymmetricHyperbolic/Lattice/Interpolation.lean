@@ -1,0 +1,113 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
+import Mathlib.Tactic.Linarith
+
+/-!
+# Checks for multilinear interpolation
+
+* `n = 1`, `v = δ₀`: the interpolant is the hat function `max (0, 1 − |x|/h)`
+  (`interp_δ₀_one`).
+* `n = 2`, `v = δ₀`, `x = (h/2, h/2)`: the interpolant is `1/4` (`interp_δ₀_two_half`);
+  piecewise-linear interpolation on the two triangles of the cell would give `1/2` or `0`.
+-/
+
+public section
+
+open Matrix
+
+namespace TauCeti.SymmetricHyperbolic.LatticeGrid.Examples
+
+/-- The unit state at the origin, with one component. -/
+noncomputable def δ₀ (n : ℕ) : State n 1 := Finsupp.single 0 fun _ ↦ 1
+
+/-- In one dimension the interpolant is `(1 − θ) v(j) + θ v(j + 1)`. -/
+private theorem interp_one (h : ℝ) (v : State 1 1) (x : EuclideanSpace ℝ (Fin 1)) :
+    interp h v x = (1 - interpFrac h x 0) • v (interpIndex h x) +
+      interpFrac h x 0 • v (interpIndex h x + 1) := by
+  have huniv : (Finset.univ : Finset (Fin 1)) = insert 0 ∅ := by decide
+  have hone : latticeIndicator (insert 0 ∅ : Finset (Fin 1)) = 1 := by
+    funext i
+    rw [Subsingleton.elim i 0]
+    simp
+  rw [interp_def, ← Finset.powerset_univ, huniv, Finset.sum_powerset_insert (Finset.notMem_empty 0),
+    Finset.powerset_empty, Finset.sum_singleton, Finset.sum_singleton, hone,
+    latticeIndicator_empty, add_zero]
+  have hc : ({0} : Finset (Fin 1))ᶜ = ∅ := by decide
+  simp [interpWeight_def, ← huniv, hc]
+
+/-- The value of `δ₀` at a one-dimensional lattice point. -/
+private theorem δ₀_one_apply (j : Fin 1 → ℤ) :
+    δ₀ 1 j = if j 0 = 0 then (fun _ ↦ 1 : Fin 1 → ℝ) else 0 := by
+  have hj : j = 0 ↔ j 0 = 0 := ⟨fun h ↦ by simp [h], fun h ↦ funext fun i ↦ by
+    rw [Subsingleton.elim i 0, h, Pi.zero_apply]⟩
+  by_cases h0 : j 0 = 0
+  · simp [δ₀, hj.2 h0]
+  · rw [δ₀, Finsupp.single_apply, ite_eq_right_iff.2 fun h ↦ absurd (hj.1 h.symm) h0,
+      ite_eq_right_iff.2 fun h ↦ absurd h h0]
+
+/-- **Hat function.** In one dimension, the interpolant of `δ₀` is `max (0, 1 − |x|/h)`. -/
+theorem interp_δ₀_one {h : ℝ} (hh : 0 < h) (x : EuclideanSpace ℝ (Fin 1)) :
+    interp h (δ₀ 1) x = fun _ ↦ max 0 (1 - |x 0| / h) := by
+  rw [interp_one, δ₀_one_apply, δ₀_one_apply]
+  set t := x 0 / h with ht
+  have hθ : interpFrac h x 0 = t - ⌊t⌋ := by rw [interpFrac_apply, ht, Int.fract]
+  have hj : interpIndex h x 0 = ⌊t⌋ := by rw [interpIndex_apply, ht]
+  have habs : |x 0| / h = |t| := by rw [ht, abs_div, abs_of_pos hh]
+  have hfl := Int.floor_le t
+  have hlt := Int.lt_floor_add_one t
+  funext c
+  simp only [Pi.add_apply, Pi.one_apply, Pi.smul_apply, hj, hθ, habs]
+  split_ifs with ha hb hb
+  · omega
+  · have ht0 : (⌊t⌋ : ℝ) = 0 := by exact_mod_cast ha
+    rw [ht0] at hfl hlt ⊢
+    simp only [smul_eq_mul, mul_one, Pi.zero_apply, mul_zero, add_zero, sub_zero]
+    rw [abs_of_nonneg hfl, max_eq_right (by linarith)]
+  · have ht1 : (⌊t⌋ : ℝ) = -1 := by exact_mod_cast (by omega : ⌊t⌋ = -1)
+    rw [ht1] at hfl hlt ⊢
+    simp only [smul_eq_mul, mul_one, Pi.zero_apply, mul_zero, zero_add]
+    rw [abs_of_neg (by linarith), max_eq_right (by linarith)]
+    ring
+  · simp only [smul_eq_mul, Pi.zero_apply, mul_zero, add_zero]
+    have hge : 1 ≤ |t| := by
+      rcases lt_or_ge ⌊t⌋ 0 with hneg | hpos
+      · have : (⌊t⌋ : ℝ) + 1 ≤ -1 := by exact_mod_cast (by omega : ⌊t⌋ + 1 ≤ -1)
+        rw [abs_of_neg (by linarith)]
+        linarith
+      · have : (1 : ℝ) ≤ ⌊t⌋ := by exact_mod_cast (by omega : 1 ≤ ⌊t⌋)
+        rw [abs_of_pos (by linarith)]
+        linarith
+    rw [max_eq_left (by linarith)]
+
+/-- **Centre of a cell.** In two dimensions, the interpolant of `δ₀` at `(h/2, h/2)` is `1/4`. -/
+theorem interp_δ₀_two_half {h : ℝ} (hh : h ≠ 0) :
+    interp h (δ₀ 2) (WithLp.toLp 2 fun _ ↦ h / 2) = fun _ ↦ 1 / 4 := by
+  have hidx : interpIndex h (WithLp.toLp 2 fun _ ↦ h / 2 : EuclideanSpace ℝ (Fin 2)) = 0 := by
+    funext i
+    have : h / 2 / h = 1 / 2 := by field_simp
+    simp [this, Int.floor_eq_iff]
+    norm_num
+  have hfrac : interpFrac h (WithLp.toLp 2 fun _ ↦ h / 2 : EuclideanSpace ℝ (Fin 2)) =
+      fun _ ↦ 1 / 2 := by
+    funext i
+    have : h / 2 / h = 1 / 2 := by field_simp
+    simp only [interpFrac_apply, this]
+    rw [Int.fract, Int.floor_eq_zero_iff.2 (by norm_num)]
+    simp
+  rw [interp_def, hidx, hfrac, Finset.sum_eq_single ∅ (fun s _ hs ↦ ?_) (by simp)]
+  · funext c
+    simp [interpWeight_def, δ₀]
+    norm_num
+  · obtain ⟨i, hi⟩ := Finset.ne_empty_iff_nonempty.1 hs
+    have hne : latticeIndicator s ≠ 0 := fun h0 ↦ by
+      simpa [hi] using congrFun h0 i
+    simp [δ₀, Ne.symm hne]
+
+end TauCeti.SymmetricHyperbolic.LatticeGrid.Examples
