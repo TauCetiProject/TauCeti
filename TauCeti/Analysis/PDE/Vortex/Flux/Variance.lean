@@ -165,14 +165,6 @@ private theorem norm_prod_sq_mul_le_sum {D : Multiset ℂ} {m : ℕ} (hm : Multi
           Real.exp (-(1 / 8 * d)) := by ring
     _ ≤ _ := by gcongr
 
-/-- The modulus defect `1 - |α|²` of a vortex with `|α| → 1` at infinity is nonnegative. -/
-private theorem one_sub_normSq_nonneg_of_tendsto {x : ℂ → EuclideanSpace ℝ (Fin 4)}
-    (hp : ContDiff ℝ 2 (fun w ↦ x w 2)) (hq : ContDiff ℝ 2 (fun w ↦ x w 3))
-    (hsol : ∀ z, equation x z = 0)
-    (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) (w : ℂ) :
-    0 ≤ 1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2) :=
-  sub_nonneg.2 (normSq_le_one_of_tendsto hp hq hsol hlim w)
-
 /-- **Domination of the variance integrand.** For every degree `m` and radius `R` there is
 `A ≥ 0` with the following property. Let `x` be a smooth plane vortex with the degree-`m` end
 framing and zero divisor `D`, and let `0 ≤ ε ≤ 1` with `ε |a| ≤ R` for every zero `a`. Then
@@ -195,9 +187,8 @@ private theorem exists_norm_prod_sq_mul_one_sub_normSq_le_sum (m : ℕ) (R : ℝ
     fun x D hx hsol hframe hD ε hε₀ hε₁ hR ↦
       ⟨(integrable_sum_map_exp_neg_mul_norm_sub volume (by norm_num) D).const_mul _, fun w ↦ ?_⟩⟩
   classical
-  have hxi (i : Fin 4) : ContDiff ℝ 2 fun w ↦ x w i := ((contDiff_piLp 2).1 hx i).of_le (by simp)
-  have hu₀ := one_sub_normSq_nonneg_of_tendsto (hxi 2) (hxi 3) hsol
-    (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe) w
+  have hu₀ := sub_nonneg.2
+    (normSq_le_one_of_tendsto_sectionValue_mul_inv_pow (hx.of_le (by simp)) hsol hframe w)
   exact ⟨mul_nonneg (by positivity) hu₀,
     norm_prod_sq_mul_le_sum (hD.card_eq_of_tendsto_mul_inv_pow hframe) hK₀ hε₀ hε₁ hR hu₀
       fun ρ hρ ↦ hK x D hx hsol hframe hD w ρ hρ⟩
@@ -464,7 +455,7 @@ private theorem isFiniteMeasure_dilatedFlux (ε : ℝ) : IsFiniteMeasure (dilate
 integrable. -/
 private theorem integrable_pow_dilatedFlux {ε : ℝ} (hε₀ : 0 ≤ ε) (k : ℕ) :
     Integrable (fun W : ℂ ↦ W ^ k) (dilatedFlux x ε) := by
-  have hu₀ := one_sub_normSq_nonneg_of_tendsto hp hq hsol hlim
+  have hu₀ w := sub_nonneg.2 (normSq_le_one_of_tendsto hp hq hsol hlim w)
   have hφ : Measurable fun w : ℂ ↦ (ε : ℂ) * w := measurable_id.const_mul _
   have hdens := measurable_ofReal_one_sub_normSq_div hp.continuous hq.continuous
   rw [dilatedFlux, integrable_map_measure (continuous_pow k).aestronglyMeasurable hφ.aemeasurable,
@@ -486,7 +477,7 @@ private theorem newtonPolynomial_dilatedFlux {D : Multiset ℂ}
     (hD : IsZeroMultiplicity (sectionValue x) (D.count ·)) (ε : ℝ) :
     newtonPolynomial (fun k ↦ ∫ W, W ^ k ∂dilatedFlux x ε - ∫ W, W ^ k ∂(0 : Measure ℂ))
       (Multiset.card D) = ((D.map ((ε : ℂ) * ·)).map fun t ↦ X - C t).prod := by
-  have hu₀ := one_sub_normSq_nonneg_of_tendsto hp hq hsol hlim
+  have hu₀ w := sub_nonneg.2 (normSq_le_one_of_tendsto hp hq hsol hlim w)
   have hM : (fun k ↦ ∫ W, W ^ k ∂dilatedFlux x ε - ∫ W, W ^ k ∂(0 : Measure ℂ)) =
       fun k ↦ (16 * π : ℂ)⁻¹ * ∫ w, (1 - 4 * (x w 2 ^ 2 + x w 3 ^ 2)) • ((ε : ℂ) * w) ^ k := by
     funext k
@@ -506,7 +497,7 @@ include hb₁ hb₂ in
 private theorem measureReal_univ_dilatedFlux {D : Multiset ℂ}
     (hD : IsZeroMultiplicity (sectionValue x) (D.count ·)) (ε : ℝ) :
     (dilatedFlux x ε).real Set.univ = Multiset.card D := by
-  have hu₀ := one_sub_normSq_nonneg_of_tendsto hp hq hsol hlim
+  have hu₀ w := sub_nonneg.2 (normSq_le_one_of_tendsto hp hq hsol hlim w)
   have := isFiniteMeasure_dilatedFlux hp hq hsol hlim ε
   have h := integral_dilatedFlux hp.continuous hq.continuous hu₀ ε (g := fun _ ↦ (1 : ℝ))
     stronglyMeasurable_const
@@ -553,7 +544,8 @@ private theorem abs_integral_mul_sub_sum_le_of_le {m : ℕ} {R δ η K : ℝ} (h
   have hm : Multiset.card D = m := hD.card_eq_of_tendsto_mul_inv_pow hframe
   have hlim := tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe
   have hxi (i : Fin 4) : ContDiff ℝ 2 fun w ↦ x w i := ((contDiff_piLp _).1 hx i).of_le (by simp)
-  have hu₀ := one_sub_normSq_nonneg_of_tendsto (hxi 2) (hxi 3) hsol hlim
+  have hu₀ w := sub_nonneg.2
+    (normSq_le_one_of_tendsto_sectionValue_mul_inv_pow (hx.of_le (by simp)) hsol hframe w)
   have := isFiniteMeasure_dilatedFlux (hxi 2) (hxi 3) hsol hlim ε
   have htr {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] {g : ℂ → E}
       (hg : StronglyMeasurable g) :=
