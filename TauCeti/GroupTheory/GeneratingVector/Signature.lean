@@ -28,8 +28,9 @@ The **Riemann–Hurwitz quantity** of a signature is the rational number
 so that an action of a group of order `n` with signature `σ` on a surface of genus `g` satisfies
 `2g - 2 = n μ(σ)`, that is `g = 1 + n μ(σ) / 2`. This file defines the signature, `μ`, the genus
 `1 + n μ(σ)/2` as a rational function of the group order, and the hyperbolicity condition
-`0 < μ(σ)`, which is the condition that the genus be at least `2`. It decides hyperbolicity in
-each range of `(h, r)`; for three periods and quotient genus zero, `μ` is minus the orbifold Euler
+`0 < μ(σ)`, which is the condition that the genus exceed `1` (hence be at least `2` when it is
+the genus of an actual action). It decides hyperbolicity in each range of `(h, r)`; for three
+periods and quotient genus zero, `μ` is minus the orbifold Euler
 characteristic `TauCeti.orbifoldEulerChar` of the triangle group, so the spherical, Euclidean and
 hyperbolic trichotomy of triangle signatures is the sign trichotomy of `μ`.
 
@@ -229,7 +230,7 @@ theorem mu_eq_of_periods_eq (hp : σ.periods = l) :
   simp only [one_div]
 
 /-- No period is `1`. This is the hypothesis of the deficit lower bound
-`TauCeti.card_div_two_le_sum_one_sub_one_div`, used in `le_mu`, and of the equality case
+`TauCeti.card_div_two_le_sum_one_sub_one_div` and of the equality case
 `TauCeti.orbifold_deficit_eq_one_div_forty_two_iff` of the `1/42` bound. -/
 theorem one_notMem_periods : 1 ∉ (σ.periods : Multiset ℕ) := fun h1 => by
   have := σ.two_le_of_mem_periods (Multiset.mem_coe.1 h1)
