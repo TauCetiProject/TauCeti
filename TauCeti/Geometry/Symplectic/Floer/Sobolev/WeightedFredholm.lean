@@ -16,9 +16,13 @@ import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Topology.Constructions.SumProd
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.ODE.PeriodicOrbitLimit
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
+import TauCeti.Analysis.Normed.Operator.Prod
 
 /-!
-# The weighted linearized Floer operator is Fredholm for every compatible structure
+# The linearized Floer operator is Fredholm for every compatible structure: weights and `W^{1,p}`
 
 Let `F` be a finite-dimensional complex inner product space with symplectic form
 `ω = Im ⟪·, ·⟫`, and let `D_u - c(s) : W^{1,2}(ℝ × S¹, F) → L²(ℝ × S¹, F)` be the realization
@@ -58,6 +62,22 @@ estimate fails. Instead the operator is read in unitary frames.
 
 The frame is built from `J` along the map, so `J` is taken `C²` and of period one in `t`, as frames
 of the cylinder are.
+
+**On `W^{1,p}`.** For `2 ≤ p < ∞` the unweighted operator
+`D_u : W^{1,p}(ℝ × S¹, F) → Lᵖ(ℝ × S¹, F)` is Fredholm as well
+(`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible_of_periodic`;
+along a Floer trajectory with data `(J_t, 0, H_t)`,
+`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_of_compatible_of_periodic`). The reduction
+to a map stationary near the ends is not available there: it rests on semi-Fredholm estimates on
+`W^{1,2}`. Instead the frames are taken along `u` itself, which is `C²` and of period one in `t`.
+Far out on an end they are `G(J±_t(u))` for the unitary frames `G`, so the operator read in them is
+a continuous function of `t`, of `u` and of its derivatives `∂s u` and `∂t u`. When `u → x±`,
+`∂s u → 0` and `∂t u - X_{H±_t}(u) → 0` uniformly, it therefore converges uniformly to the
+stationary operator of the end read in the loop of frames along `x±`, which is invertible on
+`W^{1,p}` (`TauCeti.Floer.isInvertible_jetOperator_stationaryJetCoeff_comp_subtypeL`), and the
+frames are bounded with their derivatives and inverses. The parametrix of the cylinder only needs
+this convergence, not equality far out. This is the Fredholm setting, `p > 2`, in which the
+nonlinear Floer section is analysed.
 
 ## References
 
@@ -113,9 +133,9 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 jointly `C³` Hamiltonian `H`, let `Φ_t` be a `C²` one-periodic loop of invertible maps of `F`
 carrying `Im ⟪·, ·⟫` to `ω` and `i` to `J_t`, and let `δ` be such that `S_t - δ J_t`,
 `S_t = dX_{H_t}(x(t))`, has a nondegenerate return map. Read in the frame, `S - δ J` becomes a loop
-`T` on the circle, and the stationary cylinder operator `∂s + i (∂t - T_t)` is an isomorphism
-`W^{1,2}(ℝ × S¹, F) ≃ L²(ℝ × S¹, F)`. -/
-private theorem exists_loop_isInvertible_stationarySobolevOperator (ω : SymplecticForm F)
+`T` on the circle, and for `2 ≤ p < ∞` the stationary cylinder operator `∂s + i (∂t - T_t)` is an
+isomorphism `W^{1,p}(ℝ × S¹, F) ≃ Lᵖ(ℝ × S¹, F)`. -/
+private theorem exists_loop_isInvertible_jetOperator_stationaryJetCoeff (ω : SymplecticForm F)
     {H : ℝ → F → ℝ} (hH : ContDiff ℝ 3 (uncurry H)) (hHp : Periodic H 1) {x : ℝ → F}
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxp : Periodic x 1)
     {Je : ℝ → AlmostComplexStructure F} {Φ : ℝ → F →L[ℝ] F} (hΦ : ContDiff ℝ 2 Φ)
@@ -124,12 +144,14 @@ private theorem exists_loop_isInvertible_stationarySobolevOperator (ω : Symplec
     (hΦJ : ∀ t v, Je t (Φ t v) = Φ t (Complex.I • v)) (hJep : Periodic Je 1) {δ : ℝ}
     (hdet : LinearMap.det ((1 - dysonSeriesLeft (fun t ↦
       fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) -
-        δ • (Je t).toLinearMap.toContinuousLinearMap) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) ≠ 0) :
+        δ • (Je t).toLinearMap.toContinuousLinearMap) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) ≠ 0)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p) (hpt : p ≠ ∞) :
     ∃ T : C(AddCircle (1 : ℝ), F →L[ℝ] F), (fun t : ℝ ↦ T t) =
         trivializedCoeff Φ (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) -
           δ • (Je t).toLinearMap.toContinuousLinearMap) ∧
-      (Floer.stationarySobolevOperator (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
-        fun t : ℝ ↦ T t).IsInvertible := by
+      ((jetOperator p stripMeasure (Floer.stationaryJetCoeff
+        (fun _ ↦ AlmostComplexStructure.ofComplexModule F) fun t : ℝ ↦ T t)).comp
+          (W1p F p).subtypeL).IsInvertible := by
   have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
   -- `S_t = dX_{H_t}(x(t))` is a `C¹` one-periodic loop of infinitesimally symplectic maps.
   have hS₁ := ω.contDiff_fderiv_hamiltonianVectorField_comp (n := 1) hH
@@ -163,7 +185,8 @@ private theorem exists_loop_isInvertible_stationarySobolevOperator (ω : Symplec
     linear_combination h₁ - δ * h₂
   obtain ⟨T, hT, hT₁, hTω, hTdet⟩ := ω.exists_loop_eq_trivializedCoeff hΦ hΦp hΦi hΦω
     (hS₁.sub (hJe.const_smul δ)) (hSp.sub (hJep'.smul δ)) hSω hdet
-  exact ⟨T, hT, ⟨Floer.stationarySobolevEquiv hT₁ hTω hTdet, Floer.coe_stationarySobolevEquiv ..⟩⟩
+  exact ⟨T, hT,
+    Floer.isInvertible_jetOperator_stationaryJetCoeff_comp_subtypeL hT₁ hTω hTdet hp hpt⟩
 
 end EndModel
 
@@ -261,56 +284,64 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 
 /-- **Unitary frames in a complex inner product space.** When `ω = Im ⟪·, ·⟫`, every
 `ω`-compatible structure `J` has a frame `G J`, invertible, symplectic from `Im ⟪·, ·⟫` to `ω` and
-carrying `i` to `J`, which depends `C²` on `J` along `C²` families
-(`TauCeti.SymplecticForm.unitaryFrame` for the inner product `Re ⟪·, ·⟫`). -/
+carrying `i` to `J`, which depends `C²` on `J` along `C²` families of structures parametrized by
+the cylinder or by `ℝ × F` (`TauCeti.SymplecticForm.unitaryFrame` for the inner product
+`Re ⟪·, ·⟫`). -/
 private theorem exists_unitaryFrame (ω : SymplecticForm F) (hω : ∀ v w, ω v w = (inner ℂ v w).im) :
     ∃ G : AlmostComplexStructure F → F →L[ℝ] F,
       (∀ {K : ℝ × ℝ → AlmostComplexStructure F},
         (ContDiff ℝ 2 fun z ↦ (K z).toLinearMap.toContinuousLinearMap) →
           (∀ z, ω.Compatible (K z)) → ContDiff ℝ 2 fun z ↦ G (K z)) ∧
+      (∀ {K : ℝ × F → AlmostComplexStructure F},
+        (ContDiff ℝ 2 fun q ↦ (K q).toLinearMap.toContinuousLinearMap) →
+          (∀ q, ω.Compatible (K q)) → ContDiff ℝ 2 fun q ↦ G (K q)) ∧
       ∀ J, ω.Compatible J → (G J).IsInvertible ∧ (∀ v, J (G J v) = G J (Complex.I • v)) ∧
         ∀ v w, ω (G J v) (G J w) = (inner ℂ v w).im := by
   let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   have hg (v w : F) : ω v (AlmostComplexStructure.ofComplexModule F w) = inner ℝ v w :=
     ω.apply_ofComplexModule_eq_inner hω v w
-  refine ⟨ω.unitaryFrame, fun hK hKc ↦ hK.unitaryFrame hKc,
+  refine ⟨ω.unitaryFrame, fun hK hKc ↦ hK.unitaryFrame hKc, fun hK hKc ↦ hK.unitaryFrame hKc,
     fun J hJ ↦ ⟨hJ.isInvertible_unitaryFrame, fun v ↦ ?_, fun v w ↦ ?_⟩⟩
   · rw [hJ.apply_unitaryFrame hg, AlmostComplexStructure.ofComplexModule_apply]
   · rw [hJ.apply_unitaryFrame_unitaryFrame hg, hω]
 
 /-- **Fredholm operators read in a unitary frame.** Let `Φ` be a `C²` frame on the cylinder of
 period one in `t`, bounded with its derivative and its inverses, carrying `i` to the coefficients
-`A(z)` of `∂t` in `∂s + A ∂t + C`. If, read in the frame, the operator is the stationary cylinder
-operator `∂s + i (∂t - T±_t)` for `±s > R`, with invertible models, then `∂s + A ∂t + C` is
-Fredholm: read in the frame, its principal part is `∂s + i ∂t`, that of its models, so the
-parametrix of the cylinder applies. -/
-private theorem isFredholm_jetOperator_firstOrderJetCoeff_of_frame {Φ : ℝ × ℝ → F →L[ℝ] F}
+`A(z)` of `∂t` in `∂s + A ∂t + C`. If, read in the frame, the operator tends on the strip to the
+stationary cylinder operator `∂s + i (∂t - T±_t)` as `s → ±∞`, with models invertible on
+`W^{1,p}`, `1 ≤ p < ∞`, then `∂s + A ∂t + C` is Fredholm on `W^{1,p}`: read in the frame, its
+principal part is `∂s + i ∂t`, that of its models, so the parametrix of the cylinder applies. -/
+private theorem isFredholm_jetOperator_firstOrderJetCoeff_of_frame {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hpt : p ≠ ∞) {Φ : ℝ × ℝ → F →L[ℝ] F}
     (hΦ : ContDiff ℝ 2 Φ) (hΦp : ∀ s t, Φ (s, t + 1) = Φ (s, t)) (hΦi : ∀ z, (Φ z).IsInvertible)
     {B B' D : ℝ} (hB : ∀ z, ‖Φ z‖ ≤ B) (hB' : ∀ z, ‖fderiv ℝ Φ z‖ ≤ B')
     (hD : ∀ z, ‖(Φ z).inverse‖ ≤ D) {A C : ℝ × ℝ → F →L[ℝ] F}
     (hAC : MemLp (fun z ↦ firstOrderJetCoeff (A z) (C z)) ∞ stripMeasure)
     (hAΦ : ∀ z v, A z (Φ z v) = Φ z (Complex.I • v)) {Tm Tp : C(AddCircle (1 : ℝ), F →L[ℝ] F)}
-    (hDm : (Floer.stationarySobolevOperator (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
-      fun t : ℝ ↦ Tm t).IsInvertible)
-    (hDp : (Floer.stationarySobolevOperator (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
-      fun t : ℝ ↦ Tp t).IsInvertible) {R : ℝ}
-    (hm : ∀ z : ℝ × ℝ, z.1 < -R → firstOrderJetCoeff ((Φ z).inverse.comp ((A z).comp (Φ z)))
-      ((Φ z).inverse.comp ((C z).comp (Φ z) + fderiv ℝ Φ z (1, 0) +
-        (A z).comp (fderiv ℝ Φ z (0, 1)))) =
-      Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
-        (fun t : ℝ ↦ Tm t) z)
-    (hp : ∀ z : ℝ × ℝ, R < z.1 → firstOrderJetCoeff ((Φ z).inverse.comp ((A z).comp (Φ z)))
-      ((Φ z).inverse.comp ((C z).comp (Φ z) + fderiv ℝ Φ z (1, 0) +
-        (A z).comp (fderiv ℝ Φ z (0, 1)))) =
-      Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
-        (fun t : ℝ ↦ Tp t) z) :
-    ((jetOperator 2 stripMeasure fun z ↦ firstOrderJetCoeff (A z) (C z)).comp
-      (H1 F).subtypeL).IsFredholm := by
+    (hDm : ((jetOperator p stripMeasure (Floer.stationaryJetCoeff
+      (fun _ ↦ AlmostComplexStructure.ofComplexModule F) fun t : ℝ ↦ Tm t)).comp
+        (W1p F p).subtypeL).IsInvertible)
+    (hDp : ((jetOperator p stripMeasure (Floer.stationaryJetCoeff
+      (fun _ ↦ AlmostComplexStructure.ofComplexModule F) fun t : ℝ ↦ Tp t)).comp
+        (W1p F p).subtypeL).IsInvertible)
+    (hm : ∀ ε > 0, ∃ R, ∀ z : ℝ × ℝ, z.2 ∈ Icc (0 : ℝ) 1 → z.1 < -R →
+      ‖firstOrderJetCoeff ((Φ z).inverse.comp ((A z).comp (Φ z)))
+        ((Φ z).inverse.comp ((C z).comp (Φ z) + fderiv ℝ Φ z (1, 0) +
+          (A z).comp (fderiv ℝ Φ z (0, 1)))) -
+        Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
+          (fun t : ℝ ↦ Tm t) z‖ ≤ ε)
+    (hp : ∀ ε > 0, ∃ R, ∀ z : ℝ × ℝ, z.2 ∈ Icc (0 : ℝ) 1 → R < z.1 →
+      ‖firstOrderJetCoeff ((Φ z).inverse.comp ((A z).comp (Φ z)))
+        ((Φ z).inverse.comp ((C z).comp (Φ z) + fderiv ℝ Φ z (1, 0) +
+          (A z).comp (fderiv ℝ Φ z (0, 1)))) -
+        Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
+          (fun t : ℝ ↦ Tp t) z‖ ≤ ε) :
+    ((jetOperator p stripMeasure fun z ↦ firstOrderJetCoeff (A z) (C z)).comp
+      (W1p F p).subtypeL).IsFredholm := by
   have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
   have hΨ : ContDiff ℝ 2 fun z ↦ (Φ z).inverse := hΦ.clm_inverse hΦi
   rw [← isFredholm_jetOperator_firstOrderJetCoeff_frame_iff hΦ hΦp hB hB' hΨ hD
     (fun z ↦ (hΦi z).inverse_comp_self) (fun z ↦ (hΦi z).self_comp_inverse) hAC]
-  rw [Floer.stationarySobolevOperator_def] at hDm hDp
   -- The operator in the frame has bounded coefficients.
   have hΨL : MemLp (fun z ↦ (Φ z).inverse) ∞ stripMeasure :=
     memLp_top_of_bound hΨ.continuous.aestronglyMeasurable D (ae_of_all _ hD)
@@ -326,12 +357,10 @@ private theorem isFredholm_jetOperator_firstOrderJetCoeff_of_frame {Φ : ℝ × 
         (0, a, b) := by
     simp [Floer.stationaryJetCoeff_apply, hAΦ, AlmostComplexStructure.ofComplexModule_apply,
       (hΦi z).inverse_apply_self]
-  -- Far out on each end it is the model.
-  have hzero {M M' : F × F × F →L[ℝ] F} (h : M = M') {ε : ℝ} (hε : 0 < ε) : ‖M - M'‖ ≤ ε := by
-    rw [h, sub_self]
-    exact ContinuousLinearMap.opNorm_le_bound _ hε.le fun v ↦ by
-      simpa using mul_nonneg hε.le (norm_nonneg v)
-  exact isFredholm_jetOperator_comp_subtypeL_of_isInvertible ENNReal.ofNat_ne_top
+  -- Almost every point of the strip measure lies in the strip `ℝ × [0, 1]`.
+  have hstrip : ∀ᵐ z ∂stripMeasure, z.2 ∈ Icc (0 : ℝ) 1 :=
+    (ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)).mono fun _ hz ↦ hz.2
+  exact isFredholm_jetOperator_comp_subtypeL_of_isInvertible hpt
     (Mneg := Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
       fun t : ℝ ↦ Tm t)
     (Mpos := Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
@@ -341,8 +370,8 @@ private theorem isFredholm_jetOperator_firstOrderJetCoeff_of_frame {Φ : ℝ × 
     (Floer.memLp_stationaryJetCoeff continuous_const ((map_continuous Tp).comp
       (AddCircle.continuous_mk' 1))) hDm hDp (.of_forall fun z a b ↦ hprin z a b)
     (.of_forall fun z a b ↦ hprin z a b)
-    (fun ε hε ↦ ⟨R, ae_of_all _ fun z hz ↦ hzero (hm z hz) hε⟩)
-    (fun ε hε ↦ ⟨R, ae_of_all _ fun z hz ↦ hzero (hp z hz) hε⟩)
+    (fun ε hε ↦ (hm ε hε).imp fun _ hR ↦ hstrip.mono fun z hz ↦ hR z hz)
+    (fun ε hε ↦ (hp ε hε).imp fun _ hR ↦ hstrip.mono fun z hz ↦ hR z hz)
 
 /-- **The weighted operator at a map that is stationary near the ends is Fredholm.** For `C²`
 Floer data `(J, K_s, K_t)` of period one in `t`, cylindrical near the ends, and a `C²` map `u` of
@@ -376,7 +405,7 @@ private theorem isFredholm_floerWeightedSobolevOperator_of_eq_comp_snd (ω : Sym
       c).IsFredholm := by
   have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
   -- The unitary frames `Φ z = G (J(z, u z))` of the structures `J(z, u z)`, with inverses `Ψ z`.
-  obtain ⟨G, hGs, hG⟩ := exists_unitaryFrame ω hω
+  obtain ⟨G, hGs, -, hG⟩ := exists_unitaryFrame ω hω
   set Φ : ℝ × ℝ → F →L[ℝ] F := fun z ↦ G (J z (u z))
   have hΦ : ContDiff ℝ 2 Φ := hGs (hJ.comp (contDiff_id.prodMk hu)) fun z ↦ hJc z (u z)
   have hΦi (z : ℝ × ℝ) : (Φ z).IsInvertible := (hG _ (hJc z (u z))).1
@@ -402,21 +431,27 @@ private theorem isFredholm_floerWeightedSobolevOperator_of_eq_comp_snd (ω : Sym
   have hΦJp (t : ℝ) (v : F) : Jp t (xp t) (Φ (R, t) v) = Φ (R, t) (Complex.I • v) := by
     simpa only [hJp, hup' R le_rfl] using hΦJ (R, t) v
   -- The end models: the stationary operators of the ends, read in the loops of frames at `s = ∓R`.
-  obtain ⟨Tm, hTm, hDm⟩ := exists_loop_isInvertible_stationarySobolevOperator ω hHm hHmper hxm
+  obtain ⟨Tm, hTm, hDm⟩ := exists_loop_isInvertible_jetOperator_stationaryJetCoeff ω hHm hHmper hxm
     hxmper (Je := fun t ↦ Jm t (xm t)) (Φ := fun t ↦ Φ (-R, t))
     (hΦ.comp (contDiff_const.prodMk contDiff_id)) (fun t ↦ hΦp (-R) t) (fun t ↦ hΦi _)
-    (fun t ↦ hΦω _) hΦJm (fun t ↦ by simp only [hJm, hJper, hxmper t]) hdetm
-  obtain ⟨Tp, hTp, hDp⟩ := exists_loop_isInvertible_stationarySobolevOperator ω hHp hHpper hxp
+    (fun t ↦ hΦω _) hΦJm (fun t ↦ by simp only [hJm, hJper, hxmper t]) hdetm le_rfl
+    ENNReal.ofNat_ne_top
+  obtain ⟨Tp, hTp, hDp⟩ := exists_loop_isInvertible_jetOperator_stationaryJetCoeff ω hHp hHpper hxp
     hxpper (Je := fun t ↦ Jp t (xp t)) (Φ := fun t ↦ Φ (R, t))
     (hΦ.comp (contDiff_const.prodMk contDiff_id)) (fun t ↦ hΦp R t) (fun t ↦ hΦi _)
-    (fun t ↦ hΦω _) hΦJp (fun t ↦ by simp only [hJp, hJper, hxpper t]) hdetp
+    (fun t ↦ hΦω _) hΦJp (fun t ↦ by simp only [hJp, hJper, hxpper t]) hdetp le_rfl
+    ENNReal.ofNat_ne_top
   -- Read `D_u - c(s) = ∂s + A ∂t + C` in the frames `Φ`; far out it is the end model.
   have hfo := funext fun z ↦ floerJetCoeff_sub_smul_fst_eq_firstOrderJetCoeff ω
     (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u (c z.1) z
-  rw [floerWeightedSobolevOperator_def]
-  rw [hfo] at hM ⊢
-  refine isFredholm_jetOperator_firstOrderJetCoeff_of_frame hΦ hΦp hΦi hB hB' hD hM hΦJ hDm hDp
-    (R := R) (fun z hz ↦ ?_) (fun z hz ↦ ?_)
+  rw [floerWeightedSobolevOperator_def, hfo]
+  rw [hfo] at hM
+  -- Far out the operator in the frame is the model, so it is within every `ε` of it.
+  have hle {N N' : F × F × F →L[ℝ] F} (h : N = N') {ε : ℝ} (hε : 0 < ε) : ‖N - N'‖ ≤ ε :=
+    h ▸ (sub_self N ▸ norm_zero (E := F × F × F →L[ℝ] F)).trans_le hε.le
+  refine isFredholm_jetOperator_firstOrderJetCoeff_of_frame ENNReal.ofNat_ne_top hΦ hΦp hΦi hB hB'
+    hD hM hΦJ hDm hDp (fun ε hε ↦ ⟨R, fun z _ hz ↦ hle ?_ hε⟩)
+    (fun ε hε ↦ ⟨R, fun z _ hz ↦ hle ?_ hε⟩)
   · rw [firstOrderJetCoeff_frame_eq_stationaryJetCoeff ω hxm (Φe := fun t ↦ Φ (-R, t))
       (fun t ↦ hΦi _) hΦJm (hcyl.almostComplex_eq_of_le_neg z hz.le)
       (hcyl.hamiltonianS_eq_zero z fun h ↦ (lt_irrefl _ (hz.trans h.1)))
@@ -517,5 +552,547 @@ theorem isFredholm_floerWeightedSobolevOperator_of_cylindrical_of_compatible
     hHm hHmper hxm hxmper hu'm hdetm hHp hHpper hxp hxpper hu'p hdetp
 
 end Compatible
+
+section Lp
+
+/-! ### `W^{1,p}` along maps converging in `C¹` -/
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
+
+/-- Along an end, a function on the cylinder which is eventually a continuous function `P` of `t`
+and of a quantity `w (s, t)` converging uniformly on `[0, 1]` converges uniformly on `[0, 1]`. -/
+private theorem tendstoUniformlyOn_of_eventually_eq_comp {E X : Type*} [NormedAddCommGroup E]
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X] {f : ℝ × ℝ → E}
+    {P : ℝ × X → E} (hP : Continuous P) {w : ℝ × ℝ → X} {w₀ : ℝ → X}
+    (hw₀ : ContinuousOn w₀ (Icc 0 1)) {l : Filter ℝ}
+    (hw : TendstoUniformlyOn (fun s t ↦ w (s, t)) w₀ l (Icc 0 1))
+    (hf : ∀ᶠ s in l, ∀ t, f (s, t) = P (t, w (s, t))) :
+    TendstoUniformlyOn (fun s t ↦ f (s, t)) (fun t ↦ P (t, w₀ t)) l (Icc 0 1) :=
+  (isCompact_Icc.tendstoUniformlyOn_comp_prodMk_of_continuous hP hw₀ hw).congr
+    (hf.mono fun _ hs t _ ↦ (hs t).symm)
+
+omit [FiniteDimensional ℂ F] in
+/-- Over an open set `U` of values of `s` on which the almost complex structures are those of an
+end, `J(z, ·) = J_e(t, ·)`, the frame `G(J(z, v z))` along a map `v` differentiable at `z` is
+`κ(t, v z)` for `κ(t, y) = G(J_e(t, y))`, and its derivatives in `s` and in `t` are those of `κ` in
+the directions `(0, ∂s v)` and `(1, ∂t v)`. -/
+private theorem frame_eq_and_fderiv_frame_eq {G : AlmostComplexStructure F → F →L[ℝ] F}
+    {J : ℝ × ℝ → F → AlmostComplexStructure F} {Je : ℝ → F → AlmostComplexStructure F}
+    {U : Set ℝ} (hU : IsOpen U) (hJU : ∀ z : ℝ × ℝ, z.1 ∈ U → J z = Je z.2)
+    (hκ : Differentiable ℝ fun q : ℝ × F ↦ G (Je q.1 q.2)) {v : ℝ × ℝ → F} {z : ℝ × ℝ}
+    (hz : z.1 ∈ U) (hv : DifferentiableAt ℝ v z) :
+    G (J z (v z)) = G (Je z.2 (v z)) ∧
+      fderiv ℝ (fun w ↦ G (J w (v w))) z (1, 0) =
+        fderiv ℝ (fun q : ℝ × F ↦ G (Je q.1 q.2)) (z.2, v z) (0, fderiv ℝ v z (1, 0)) ∧
+      fderiv ℝ (fun w ↦ G (J w (v w))) z (0, 1) =
+        fderiv ℝ (fun q : ℝ × F ↦ G (Je q.1 q.2)) (z.2, v z) (1, fderiv ℝ v z (0, 1)) := by
+  have hev : (fun w ↦ G (J w (v w))) =ᶠ[𝓝 z] fun w ↦ G (Je w.2 (v w)) := by
+    filter_upwards [(hU.preimage continuous_fst).mem_nhds hz] with w hw
+    rw [hJU w hw]
+  have hd : HasFDerivAt (fun w ↦ G (Je w.2 (v w)))
+      ((fderiv ℝ (fun q : ℝ × F ↦ G (Je q.1 q.2)) (z.2, v z)).comp
+        ((snd ℝ ℝ ℝ).prod (fderiv ℝ v z))) z :=
+    (hκ _).hasFDerivAt.comp (f := fun w : ℝ × ℝ ↦ (w.2, v w)) z
+      (hasFDerivAt_snd.prodMk hv.hasFDerivAt)
+  refine ⟨hev.eq_of_nhds, ?_, ?_⟩ <;> rw [hev.fderiv_eq, hd.fderiv] <;> simp
+
+/-- **The linearized operator in unitary frames over an end.** Let `G` be the unitary frames of
+`exists_unitaryFrame`, and let `U` be an open set of values of `s` over which the almost complex
+structures are those `J_e` of an end and the coefficient field of `D_v` is a continuous function
+`g` of the value and the slice velocity at the point `(c, t)`. Then the operator `D_v` read in the
+frames `G(J(z, v z))`, and these frames with their inverses and their derivatives in `s` and `t`,
+are continuous functions of `t`, `v z`, `∂s v z` and `∂t v z`, the same for every map `v`
+differentiable at `z`. -/
+private theorem exists_continuous_frame_eq (ω : SymplecticForm F)
+    {G : AlmostComplexStructure F → F →L[ℝ] F}
+    (hGs : ∀ {K : ℝ × F → AlmostComplexStructure F},
+      (ContDiff ℝ 2 fun q ↦ (K q).toLinearMap.toContinuousLinearMap) →
+        (∀ q, ω.Compatible (K q)) → ContDiff ℝ 2 fun q ↦ G (K q))
+    (hGi : ∀ J, ω.Compatible J → (G J).IsInvertible)
+    {J : ℝ × ℝ → F → AlmostComplexStructure F} {Ks Kt : ℝ × ℝ → F → ℝ}
+    {Je : ℝ → F → AlmostComplexStructure F} {U : Set ℝ} (hU : IsOpen U)
+    (hJU : ∀ z : ℝ × ℝ, z.1 ∈ U → J z = Je z.2)
+    (hJe : ContDiff ℝ 2 fun q : ℝ × F ↦ (Je q.1 q.2).toLinearMap.toContinuousLinearMap)
+    (hJec : ∀ t y, ω.Compatible (Je t y))
+    {g : (ℝ × ℝ) × F × F → F × F × F →L[ℝ] F} (hg : Continuous g) {c : ℝ}
+    (hgU : ∀ (v : ℝ × ℝ → F) (z : ℝ × ℝ), z.1 ∈ U →
+      ω.floerJetCoeff (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt v z =
+        g ((c, z.2), v z, fderiv ℝ v z (0, 1))) :
+    ∃ Ξ : ℝ × F × F × F → F × F × F →L[ℝ] F, Continuous Ξ ∧
+    ∃ P : ℝ × F × F × F → (F →L[ℝ] F) × (F →L[ℝ] F) × (F →L[ℝ] F) × (F →L[ℝ] F), Continuous P ∧
+      ∀ (v : ℝ × ℝ → F) (z : ℝ × ℝ), z.1 ∈ U → DifferentiableAt ℝ v z →
+        ((G (J z (v z))).inverse.comp
+            (ω.floerJetCoeff (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt v z)).comp
+          (frameJetCoeff (fun w ↦ G (J w (v w))) z) =
+          Ξ (z.2, v z, fderiv ℝ v z (1, 0), fderiv ℝ v z (0, 1)) ∧
+        (G (J z (v z)), (G (J z (v z))).inverse, fderiv ℝ (fun w ↦ G (J w (v w))) z (1, 0),
+          fderiv ℝ (fun w ↦ G (J w (v w))) z (0, 1)) =
+          P (z.2, v z, fderiv ℝ v z (1, 0), fderiv ℝ v z (0, 1)) := by
+  have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
+  -- The frames along the end data, `κ (t, y) = G (J_e(t, y))`, their inverses and derivatives.
+  set κ : ℝ × F → F →L[ℝ] F := fun q ↦ G (Je q.1 q.2)
+  have hκ : ContDiff ℝ 2 κ := hGs hJe fun q ↦ hJec q.1 q.2
+  have hκinv : ContDiff ℝ 2 fun q ↦ (κ q).inverse :=
+    hκ.clm_inverse fun q ↦ hGi _ (hJec q.1 q.2)
+  have hdκ : Continuous (fderiv ℝ κ) := hκ.continuous_fderiv (by norm_num)
+  set P₁ : ℝ × F × F × F → F →L[ℝ] F := fun q ↦ fderiv ℝ κ (q.1, q.2.1) (0, q.2.2.1)
+  set P₂ : ℝ × F × F × F → F →L[ℝ] F := fun q ↦ fderiv ℝ κ (q.1, q.2.1) (1, q.2.2.2)
+  have hπ : Continuous fun q : ℝ × F × F × F ↦ (q.1, q.2.1) :=
+    continuous_fst.prodMk continuous_snd.fst
+  have hP₁ : Continuous P₁ :=
+    (hdκ.comp hπ).clm_apply (continuous_const.prodMk continuous_snd.snd.fst)
+  have hP₂ : Continuous P₂ :=
+    (hdκ.comp hπ).clm_apply (continuous_const.prodMk continuous_snd.snd.snd)
+  have hκq := hκ.continuous.comp hπ
+  -- The operator read in the frames: `Ψ ∘ g ∘` the change of frame by `κ`, `P₁` and `P₂`.
+  refine ⟨fun q ↦ ((κ (q.1, q.2.1)).inverse.comp (g ((c, q.1), q.2.1, q.2.2.2))).comp
+      ((κ (q.1, q.2.1)).prodMap ((κ (q.1, q.2.1)).prodMap (κ (q.1, q.2.1))) +
+        (inr ℝ F (F × F)).comp (((P₁ q).prod (P₂ q)).comp (fst ℝ F (F × F)))),
+    ((hκinv.continuous.comp hπ).clm_comp (hg.comp ((continuous_const.prodMk continuous_fst).prodMk
+      (continuous_snd.fst.prodMk continuous_snd.snd.snd)))).clm_comp
+      (((hκq.prod_mapL ℝ) (hκq.prod_mapL ℝ hκq)).add (continuous_const.clm_comp
+        (((ContinuousLinearMap.prodL ℝ).continuous.comp (hP₁.prodMk hP₂)).clm_comp
+          continuous_const))),
+    fun q ↦ (κ (q.1, q.2.1), (κ (q.1, q.2.1)).inverse, P₁ q, P₂ q),
+    hκq.prodMk ((hκinv.continuous.comp hπ).prodMk (hP₁.prodMk hP₂)), fun v z hz hv ↦ ?_⟩
+  obtain ⟨h₀, h₁, h₂⟩ :=
+    frame_eq_and_fderiv_frame_eq hU hJU (hκ.differentiable (by norm_num)) hz hv
+  refine ⟨ContinuousLinearMap.ext fun a ↦ ?_, by simp only [h₀, h₁, h₂, κ, P₁, P₂]⟩
+  simp only [ContinuousLinearMap.comp_apply, StripSobolev.frameJetCoeff_apply, h₀, h₁, h₂,
+    hgU v z hz, add_apply, κ, P₁, P₂]
+  congr 2
+  obtain ⟨a₁, a₂, a₃⟩ := a
+  simp
+
+/-- **The model of an end.** Over an open set `U` of values of `s` on which the Floer data are
+the data `(J_e, 0, H_e)` of an end, the stationary cylinder operator `∂s + i (∂t - T_t)` of a
+nondegenerate orbit `x` of `H_e`, read in the loop of unitary frames `G(J_e(t, x(t)))` along it, is
+invertible on `W^{1,p}`, `2 ≤ p < ∞`, and it is the operator `D_x` of the stationary map `x(t)`
+read in the frames `G(J(z, x(t)))`. -/
+private theorem exists_isInvertible_and_stationaryJetCoeff_eq_frame (ω : SymplecticForm F)
+    {G : AlmostComplexStructure F → F →L[ℝ] F}
+    (hGs : ∀ {K : ℝ × F → AlmostComplexStructure F},
+      (ContDiff ℝ 2 fun q ↦ (K q).toLinearMap.toContinuousLinearMap) →
+        (∀ q, ω.Compatible (K q)) → ContDiff ℝ 2 fun q ↦ G (K q))
+    (hG : ∀ J, ω.Compatible J → (G J).IsInvertible ∧ (∀ v, J (G J v) = G J (Complex.I • v)) ∧
+      ∀ v w, ω (G J v) (G J w) = (inner ℂ v w).im)
+    {J : ℝ × ℝ → F → AlmostComplexStructure F} {Ks Kt : ℝ × ℝ → F → ℝ}
+    {Je : ℝ → F → AlmostComplexStructure F} {He : ℝ → F → ℝ} {U : Set ℝ} (hU : IsOpen U)
+    (hJU : ∀ z : ℝ × ℝ, z.1 ∈ U → J z = Je z.2 ∧ Ks z = 0 ∧ Kt z = He z.2)
+    (hJe : ContDiff ℝ 2 fun q : ℝ × F ↦ (Je q.1 q.2).toLinearMap.toContinuousLinearMap)
+    (hJec : ∀ t y, ω.Compatible (Je t y)) (hJep : Periodic Je 1)
+    (hHe : ContDiff ℝ 3 (uncurry He)) (hHep : Periodic He 1) {x : ℝ → F}
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (He t) (x t)) t) (hxp : Periodic x 1)
+    (hdet : LinearMap.det ((1 - dysonSeriesLeft (fun t ↦
+      fderiv ℝ (ω.hamiltonianVectorField (He t)) (x t) -
+        (0 : ℝ) • (Je t (x t)).toLinearMap.toContinuousLinearMap) 1 : F →L[ℝ] F) :
+          F →ₗ[ℝ] F) ≠ 0)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p) (hpt : p ≠ ∞) :
+    ∃ T : C(AddCircle (1 : ℝ), F →L[ℝ] F),
+      ((jetOperator p stripMeasure (Floer.stationaryJetCoeff
+        (fun _ ↦ AlmostComplexStructure.ofComplexModule F) fun t : ℝ ↦ T t)).comp
+          (W1p F p).subtypeL).IsInvertible ∧
+      ∀ z : ℝ × ℝ, z.1 ∈ U →
+        Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
+          (fun t : ℝ ↦ T t) z =
+        ((G (J z (x z.2))).inverse.comp
+            (ω.floerJetCoeff (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt
+              (fun w ↦ x w.2) z)).comp (frameJetCoeff (fun w ↦ G (J w (x w.2))) z) := by
+  have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
+  set Φe : ℝ → F →L[ℝ] F := fun t ↦ G (Je t (x t))
+  have hx₂ : ContDiff ℝ 2 x :=
+    ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1) (hHe.of_le (by norm_num)) hx
+  have hΦe : ContDiff ℝ 2 Φe :=
+    (hGs hJe fun q ↦ hJec q.1 q.2).comp (f := fun t ↦ (t, x t)) (contDiff_id.prodMk hx₂)
+  obtain ⟨T, hT, hDT⟩ := exists_loop_isInvertible_jetOperator_stationaryJetCoeff ω hHe hHep hx hxp
+    (Je := fun t ↦ Je t (x t)) hΦe (fun t ↦ by simp only [Φe, hxp t, hJep t])
+    (fun t ↦ (hG _ (hJec t (x t))).1) (fun t ↦ (hG _ (hJec t (x t))).2.2)
+    (fun t ↦ (hG _ (hJec t (x t))).2.1) (fun t ↦ by simp only [hJep t, hxp t]) hdet hp hpt
+  refine ⟨T, hDT, fun z hz ↦ ?_⟩
+  obtain ⟨hJz, hKs, hKt⟩ := hJU z hz
+  have hΦev : (fun w ↦ G (J w (x w.2))) =ᶠ[𝓝 z] fun w ↦ Φe w.2 := by
+    filter_upwards [(hU.preimage continuous_fst).mem_nhds hz] with w hw
+    simp only [Φe, (hJU w hw).1]
+  -- The stationary operator is the operator of `x(t)` read in the frames, with weight `0`.
+  have hst := firstOrderJetCoeff_frame_eq_stationaryJetCoeff ω (J := J) (Ks := Ks) (Kt := Kt)
+    (u := fun w ↦ x w.2) (c := fun _ ↦ (0 : ℝ)) (Φ := fun w ↦ G (J w (x w.2))) hx
+    (Φe := Φe) (fun t ↦ (hG _ (hJec t (x t))).1) (fun t ↦ (hG _ (hJec t (x t))).2.1) hJz hKs hKt
+    (Eventually.of_forall fun _ ↦ rfl) rfl hΦev
+  rw [← hT] at hst
+  have hΨΦ : (G (J z (x z.2))).inverse.comp (G (J z (x z.2))) = ContinuousLinearMap.id ℝ F := by
+    rw [hJz]
+    exact (hG _ (hJec _ _)).1.inverse_comp_self
+  have key := StripSobolev.comp_firstOrderJetCoeff_comp_frameJetCoeff
+    (Φ := fun w ↦ G (J w (x w.2))) (Ψ := fun w ↦ (G (J w (x w.2))).inverse)
+    (A := fun w ↦ (J w (x w.2)).toLinearMap.toContinuousLinearMap)
+    (C := fun w ↦ ω.floerLinearizationCoeff
+      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt (fun w ↦ x w.2) w -
+        (0 : ℝ) • ContinuousLinearMap.id ℝ F) (z := z) hΨΦ
+  rw [← hst, ← key, ← floerJetCoeff_sub_smul_fst_eq_firstOrderJetCoeff ω
+    (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt (fun w ↦ x w.2) 0 z, zero_smul,
+    sub_zero]
+
+/-- **The linearized operator in unitary frames near an end.** Let `G` be the unitary frames of
+`exists_unitaryFrame`, and let `U` be an open set of values of `s`, eventually reached along the
+filter `l` of an end, over which the Floer data are the data `(J_e, 0, H_e)` of the end and their
+coefficient field is a continuous function `g` of the value and the slice velocity at the point
+`(c, t)`. Let `u` be a `C¹` map whose loops converge uniformly, along `l`, to a nondegenerate
+one-periodic orbit `x` of `H_e`, with `∂s u → 0` and slice defect `∂t u - X_{H_e}(u) → 0`. Read in
+the unitary frames `Φ(z)` of the structures `J(z, u z)`, the operator `D_u` then converges along
+`l`, uniformly on the strip, to the stationary cylinder operator `∂s + i (∂t - T_t)` of the orbit
+read in the loop of frames along it, which is invertible on `W^{1,p}`, `2 ≤ p < ∞`; and the frames,
+their inverses and their derivatives converge uniformly on the strip. -/
+private theorem tendstoUniformlyOn_frame_and_exists_isInvertible (ω : SymplecticForm F)
+    {G : AlmostComplexStructure F → F →L[ℝ] F}
+    (hGs : ∀ {K : ℝ × F → AlmostComplexStructure F},
+      (ContDiff ℝ 2 fun q ↦ (K q).toLinearMap.toContinuousLinearMap) →
+        (∀ q, ω.Compatible (K q)) → ContDiff ℝ 2 fun q ↦ G (K q))
+    (hG : ∀ J, ω.Compatible J → (G J).IsInvertible ∧ (∀ v, J (G J v) = G J (Complex.I • v)) ∧
+      ∀ v w, ω (G J v) (G J w) = (inner ℂ v w).im)
+    {J : ℝ × ℝ → F → AlmostComplexStructure F} {Ks Kt : ℝ × ℝ → F → ℝ}
+    {Je : ℝ → F → AlmostComplexStructure F} {He : ℝ → F → ℝ} {U : Set ℝ} (hU : IsOpen U)
+    {l : Filter ℝ} (hlU : ∀ᶠ s in l, s ∈ U)
+    (hJU : ∀ z : ℝ × ℝ, z.1 ∈ U → J z = Je z.2 ∧ Ks z = 0 ∧ Kt z = He z.2)
+    (hJe : ContDiff ℝ 2 fun q : ℝ × F ↦ (Je q.1 q.2).toLinearMap.toContinuousLinearMap)
+    (hJec : ∀ t y, ω.Compatible (Je t y)) (hJep : Periodic Je 1)
+    {g : (ℝ × ℝ) × F × F → F × F × F →L[ℝ] F} (hg : Continuous g) {c : ℝ}
+    (hgU : ∀ (v : ℝ × ℝ → F) (z : ℝ × ℝ), z.1 ∈ U →
+      ω.floerJetCoeff (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt v z =
+        g ((c, z.2), v z, fderiv ℝ v z (0, 1)))
+    (hHe : ContDiff ℝ 3 (uncurry He)) (hHep : Periodic He 1) {x : ℝ → F}
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (He t) (x t)) t) (hxp : Periodic x 1)
+    (hdet : LinearMap.det ((1 - dysonSeriesLeft (fun t ↦
+      fderiv ℝ (ω.hamiltonianVectorField (He t)) (x t) -
+        (0 : ℝ) • (Je t (x t)).toLinearMap.toContinuousLinearMap) 1 : F →L[ℝ] F) :
+          F →ₗ[ℝ] F) ≠ 0)
+    {u : ℝ × ℝ → F} (hu : ContDiff ℝ 1 u)
+    (hux : TendstoUniformlyOn (fun s t ↦ u (s, t)) x l (Icc 0 1))
+    (hus : TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t) (1, 0)) 0 l (Icc 0 1))
+    (hδ : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (He t)) u (s, t)) 0 l (Icc 0 1))
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p) (hpt : p ≠ ∞) :
+    (∃ f₀ : ℝ → (F →L[ℝ] F) × (F →L[ℝ] F) × (F →L[ℝ] F) × (F →L[ℝ] F),
+      TendstoUniformlyOn (fun s t ↦ (G (J (s, t) (u (s, t))), (G (J (s, t) (u (s, t)))).inverse,
+        fderiv ℝ (fun z ↦ G (J z (u z))) (s, t) (1, 0),
+        fderiv ℝ (fun z ↦ G (J z (u z))) (s, t) (0, 1))) f₀ l (Icc 0 1)) ∧
+    ∃ T : C(AddCircle (1 : ℝ), F →L[ℝ] F),
+      ((jetOperator p stripMeasure (Floer.stationaryJetCoeff
+        (fun _ ↦ AlmostComplexStructure.ofComplexModule F) fun t : ℝ ↦ T t)).comp
+          (W1p F p).subtypeL).IsInvertible ∧
+      ∀ ε > 0, ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1,
+        ‖((G (J (s, t) (u (s, t)))).inverse.comp
+            (ω.floerJetCoeff (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u
+              (s, t))).comp (frameJetCoeff (fun z ↦ G (J z (u z))) (s, t)) -
+          Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
+            (fun t : ℝ ↦ T t) (s, t)‖ ≤ ε := by
+  obtain ⟨Ξ, hΞ, P, hP, heq⟩ := exists_continuous_frame_eq ω hGs (fun J hJ ↦ (hG J hJ).1) hU
+    (fun z hz ↦ (hJU z hz).1) hJe hJec hg hgU
+  obtain ⟨T, hDT, hmodel⟩ := exists_isInvertible_and_stationaryJetCoeff_eq_frame ω hGs hG hU hJU
+    hJe hJec hJep hHe hHep hx hxp hdet hp hpt
+  -- Along `u` the value and the two derivatives converge to `(x, 0, x')`.
+  have hXc : Continuous (uncurry fun t ↦ ω.hamiltonianVectorField (He t)) :=
+    (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) (hHe.of_le (by norm_num))).continuous
+  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
+  have hw₀ : Continuous fun t ↦ (x t, (0 : F), ω.hamiltonianVectorField (He t) (x t)) :=
+    hxc.prodMk (continuous_const.prodMk (hXc.comp (continuous_id.prodMk hxc)))
+  have hw := hux.prodMk_same (hus.prodMk_same
+      (tendstoUniformlyOn_fderiv_apply_of_sliceDefect hXc hxc hux hδ))
+  have hud (z : ℝ × ℝ) : DifferentiableAt ℝ u z := hu.differentiable one_ne_zero z
+  refine ⟨⟨_, tendstoUniformlyOn_of_eventually_eq_comp hP hw₀.continuousOn hw
+    (f := fun z ↦ (G (J z (u z)), (G (J z (u z))).inverse,
+      fderiv ℝ (fun z ↦ G (J z (u z))) z (1, 0), fderiv ℝ (fun z ↦ G (J z (u z))) z (0, 1)))
+    (w := fun z ↦ (u z, fderiv ℝ u z (1, 0), fderiv ℝ u z (0, 1)))
+    (hlU.mono fun s hs t ↦ (heq u (s, t) hs (hud _)).2)⟩, T, hDT, fun ε hε ↦ ?_⟩
+  -- The model is `Ξ` at the orbit, its zero `s`-derivative and its velocity `x' = X_{H_e}(x)`.
+  have hmodel' (z : ℝ × ℝ) (hz : z.1 ∈ U) :
+      Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
+        (fun t : ℝ ↦ T t) z = Ξ (z.2, x z.2, 0, ω.hamiltonianVectorField (He z.2) (x z.2)) := by
+    have hxd : DifferentiableAt ℝ (fun w : ℝ × ℝ ↦ x w.2) z :=
+      ((hx z.2).differentiableAt).comp z differentiableAt_snd
+    rw [hmodel z hz, (heq _ z hz hxd).1, fderiv_comp_snd_apply_mk_zero x z 1,
+      ← Function.comp_def x Prod.snd, fderiv_comp_snd]
+    simp [(hx z.2).hasFDerivAt.fderiv]
+  have hconv := tendstoUniformlyOn_of_eventually_eq_comp hΞ hw₀.continuousOn hw
+    (w := fun z ↦ (u z, fderiv ℝ u z (1, 0), fderiv ℝ u z (0, 1)))
+    (f := fun z ↦ ((G (J z (u z))).inverse.comp
+      (ω.floerJetCoeff (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u z)).comp
+        (frameJetCoeff (fun z ↦ G (J z (u z))) z))
+    (hlU.mono fun s hs t ↦ (heq u (s, t) hs (hud _)).1)
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 hconv ε hε, hlU] with s hs hsU t ht
+  have h := (hs t ht).le
+  rw [dist_comm, dist_eq_norm] at h
+  rw [hmodel' (s, t) hsU]
+  exact h
+
+/-- `tendstoUniformlyOn_frame_and_exists_isInvertible` at the negative end of Floer data
+cylindrical near the ends, over `s < -|R|`. -/
+private theorem tendstoUniformlyOn_frame_and_exists_isInvertible_atBot (ω : SymplecticForm F)
+    {G : AlmostComplexStructure F → F →L[ℝ] F}
+    (hGs : ∀ {K : ℝ × F → AlmostComplexStructure F},
+      (ContDiff ℝ 2 fun q ↦ (K q).toLinearMap.toContinuousLinearMap) →
+        (∀ q, ω.Compatible (K q)) → ContDiff ℝ 2 fun q ↦ G (K q))
+    (hG : ∀ J, ω.Compatible J → (G J).IsInvertible ∧ (∀ v, J (G J v) = G J (Complex.I • v)) ∧
+      ∀ v w, ω (G J v) (G J w) = (inner ℂ v w).im)
+    {J : ℝ × ℝ → F → AlmostComplexStructure F} {Ks Kt : ℝ × ℝ → F → ℝ} {Hm Hp : ℝ → F → ℝ}
+    {Jm Jp : ℝ → F → AlmostComplexStructure F} {R : ℝ} {u : ℝ × ℝ → F}
+    (hcyl : Floer.IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+    (hJ : ContDiff ℝ 2 fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJper : ∀ s t, J (s, t + 1) = J (s, t)) (hKs : ContDiff ℝ 2 (uncurry Ks))
+    (hKt : ContDiff ℝ 2 (uncurry Kt)) (hJc : ∀ z y, ω.Compatible (J z y))
+    {Km : ℝ≥0} (hXm : LipschitzWith Km (ω.timeDependentHamiltonianSuspension Hm))
+    (hHm : ContDiff ℝ 3 (uncurry Hm)) (hHmper : Periodic Hm 1) {xm : ℝ → F}
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t) (hxmper : Periodic xm 1)
+    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hXm 0 1) (xm 0))
+    (hu : ContDiff ℝ 1 u) (huxm : TendstoUniformlyOn (fun s t ↦ u (s, t)) xm atBot (Icc 0 1))
+    (husm : TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t) (1, 0)) 0 atBot (Icc 0 1))
+    (hδm : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hm t)) u (s, t)) 0 atBot
+        (Icc 0 1))
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p) (hpt : p ≠ ∞) :
+    (∃ f₀ : ℝ → (F →L[ℝ] F) × (F →L[ℝ] F) × (F →L[ℝ] F) × (F →L[ℝ] F),
+      TendstoUniformlyOn (fun s t ↦ (G (J (s, t) (u (s, t))), (G (J (s, t) (u (s, t)))).inverse,
+        fderiv ℝ (fun z ↦ G (J z (u z))) (s, t) (1, 0),
+        fderiv ℝ (fun z ↦ G (J z (u z))) (s, t) (0, 1))) f₀ atBot (Icc 0 1)) ∧
+    ∃ T : C(AddCircle (1 : ℝ), F →L[ℝ] F),
+      ((jetOperator p stripMeasure (Floer.stationaryJetCoeff
+        (fun _ ↦ AlmostComplexStructure.ofComplexModule F) fun t : ℝ ↦ T t)).comp
+          (W1p F p).subtypeL).IsInvertible ∧
+      ∀ ε > 0, ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+        ‖((G (J (s, t) (u (s, t)))).inverse.comp
+            (ω.floerJetCoeff (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u
+              (s, t))).comp (frameJetCoeff (fun z ↦ G (J z (u z))) (s, t)) -
+          Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
+            (fun t : ℝ ↦ T t) (s, t)‖ ≤ ε := by
+  obtain ⟨g, hg, hgeq⟩ := ω.exists_continuous_floerJetCoeff_eq hcyl (hJ.of_le one_le_two) hKs hKt
+  have hJmR (t : ℝ) : J (-R, t) = Jm t := hcyl.almostComplex_eq_of_le_neg (-R, t) le_rfl
+  have hRm (z : ℝ × ℝ) (hz : z ∈ Prod.fst ⁻¹' Iio (-|R|)) : z.1 ≤ -R :=
+    hz.out.le.trans (neg_le_neg (le_abs_self R))
+  exact tendstoUniformlyOn_frame_and_exists_isInvertible ω hGs hG (U := Iio (-|R|)) isOpen_Iio
+    (eventually_lt_atBot _) (fun z hz ↦ ⟨hcyl.almostComplex_eq_of_le_neg z (hRm z hz),
+      hcyl.hamiltonianS_eq_zero z fun h ↦ absurd h.1 (not_lt.2 (hRm z hz)),
+      hcyl.hamiltonianT_eq_of_le_neg z (hRm z hz)⟩)
+    (hcyl.contDiff_endData_neg hJ hKt).1 (fun t y ↦ hJmR t ▸ hJc (-R, t) y)
+    (fun t ↦ by rw [← hJmR, ← hJmR, hJper]) hg (c := -|R|)
+    (fun v z hz ↦ by rw [hgeq, projIcc_of_le_left _ hz.out.le]) hHm hHmper hxm hxmper
+    (ω.det_one_sub_dysonSeriesLeft_sub_zero_smul_ne_zero_of_isNondegenerateFixedPt hXm
+      (hHm.of_le (by norm_num)) hxm hndm _) hu huxm husm hδm hp hpt
+
+/-- `tendstoUniformlyOn_frame_and_exists_isInvertible` at the positive end of Floer data
+cylindrical near the ends, over `s > |R|`. -/
+private theorem tendstoUniformlyOn_frame_and_exists_isInvertible_atTop (ω : SymplecticForm F)
+    {G : AlmostComplexStructure F → F →L[ℝ] F}
+    (hGs : ∀ {K : ℝ × F → AlmostComplexStructure F},
+      (ContDiff ℝ 2 fun q ↦ (K q).toLinearMap.toContinuousLinearMap) →
+        (∀ q, ω.Compatible (K q)) → ContDiff ℝ 2 fun q ↦ G (K q))
+    (hG : ∀ J, ω.Compatible J → (G J).IsInvertible ∧ (∀ v, J (G J v) = G J (Complex.I • v)) ∧
+      ∀ v w, ω (G J v) (G J w) = (inner ℂ v w).im)
+    {J : ℝ × ℝ → F → AlmostComplexStructure F} {Ks Kt : ℝ × ℝ → F → ℝ} {Hm Hp : ℝ → F → ℝ}
+    {Jm Jp : ℝ → F → AlmostComplexStructure F} {R : ℝ} {u : ℝ × ℝ → F}
+    (hcyl : Floer.IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+    (hJ : ContDiff ℝ 2 fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJper : ∀ s t, J (s, t + 1) = J (s, t)) (hKs : ContDiff ℝ 2 (uncurry Ks))
+    (hKt : ContDiff ℝ 2 (uncurry Kt)) (hJc : ∀ z y, ω.Compatible (J z y))
+    {Kp : ℝ≥0} (hXp : LipschitzWith Kp (ω.timeDependentHamiltonianSuspension Hp))
+    (hHp : ContDiff ℝ 3 (uncurry Hp)) (hHpper : Periodic Hp 1) {xp : ℝ → F}
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t) (hxpper : Periodic xp 1)
+    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hXp 0 1) (xp 0))
+    (hu : ContDiff ℝ 1 u) (huxp : TendstoUniformlyOn (fun s t ↦ u (s, t)) xp atTop (Icc 0 1))
+    (husp : TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t) (1, 0)) 0 atTop (Icc 0 1))
+    (hδp : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hp t)) u (s, t)) 0 atTop
+        (Icc 0 1))
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p) (hpt : p ≠ ∞) :
+    (∃ f₀ : ℝ → (F →L[ℝ] F) × (F →L[ℝ] F) × (F →L[ℝ] F) × (F →L[ℝ] F),
+      TendstoUniformlyOn (fun s t ↦ (G (J (s, t) (u (s, t))), (G (J (s, t) (u (s, t)))).inverse,
+        fderiv ℝ (fun z ↦ G (J z (u z))) (s, t) (1, 0),
+        fderiv ℝ (fun z ↦ G (J z (u z))) (s, t) (0, 1))) f₀ atTop (Icc 0 1)) ∧
+    ∃ T : C(AddCircle (1 : ℝ), F →L[ℝ] F),
+      ((jetOperator p stripMeasure (Floer.stationaryJetCoeff
+        (fun _ ↦ AlmostComplexStructure.ofComplexModule F) fun t : ℝ ↦ T t)).comp
+          (W1p F p).subtypeL).IsInvertible ∧
+      ∀ ε > 0, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+        ‖((G (J (s, t) (u (s, t)))).inverse.comp
+            (ω.floerJetCoeff (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u
+              (s, t))).comp (frameJetCoeff (fun z ↦ G (J z (u z))) (s, t)) -
+          Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
+            (fun t : ℝ ↦ T t) (s, t)‖ ≤ ε := by
+  obtain ⟨g, hg, hgeq⟩ := ω.exists_continuous_floerJetCoeff_eq hcyl (hJ.of_le one_le_two) hKs hKt
+  have hJpR (t : ℝ) : J (R, t) = Jp t := hcyl.almostComplex_eq_of_le (R, t) le_rfl
+  have hRp (z : ℝ × ℝ) (hz : z ∈ Prod.fst ⁻¹' Ioi |R|) : R ≤ z.1 :=
+    (le_abs_self R).trans hz.out.le
+  exact tendstoUniformlyOn_frame_and_exists_isInvertible ω hGs hG (U := Ioi |R|) isOpen_Ioi
+    (eventually_gt_atTop _) (fun z hz ↦ ⟨hcyl.almostComplex_eq_of_le z (hRp z hz),
+      hcyl.hamiltonianS_eq_zero z fun h ↦ absurd h.2 (not_lt.2 (hRp z hz)),
+      hcyl.hamiltonianT_eq_of_le z (hRp z hz)⟩)
+    (hcyl.contDiff_endData_pos hJ hKt).1 (fun t y ↦ hJpR t ▸ hJc (R, t) y)
+    (fun t ↦ by rw [← hJpR, ← hJpR, hJper]) hg (c := |R|)
+    (fun v z hz ↦ by rw [hgeq, projIcc_of_right_le _ hz.out.le]) hHp hHpper hxp hxpper
+    (ω.det_one_sub_dysonSeriesLeft_sub_zero_smul_ne_zero_of_isNondegenerateFixedPt hXp
+      (hHp.of_le (by norm_num)) hxp hndp _) hu huxp husp hδp hp hpt
+
+/-- A `C²` frame on the cylinder, of period one in `t`, whose values, inverses and derivatives in
+`s` and `t` converge uniformly on `[0, 1]` at both ends, is bounded together with its derivative
+and its inverses. -/
+private theorem exists_forall_norm_le_of_tendstoUniformlyOn_frame {Φ : ℝ × ℝ → F →L[ℝ] F}
+    (hΦ : ContDiff ℝ 2 Φ) (hΦp : ∀ s t, Φ (s, t + 1) = Φ (s, t)) (hΦi : ∀ z, (Φ z).IsInvertible)
+    {fm fp : ℝ → (F →L[ℝ] F) × (F →L[ℝ] F) × (F →L[ℝ] F) × (F →L[ℝ] F)}
+    (hfm : TendstoUniformlyOn (fun s t ↦ (Φ (s, t), (Φ (s, t)).inverse,
+      fderiv ℝ Φ (s, t) (1, 0), fderiv ℝ Φ (s, t) (0, 1))) fm atBot (Icc 0 1))
+    (hfp : TendstoUniformlyOn (fun s t ↦ (Φ (s, t), (Φ (s, t)).inverse,
+      fderiv ℝ Φ (s, t) (1, 0), fderiv ℝ Φ (s, t) (0, 1))) fp atTop (Icc 0 1)) :
+    ∃ B B' D : ℝ, (∀ z, ‖Φ z‖ ≤ B) ∧ (∀ z, ‖fderiv ℝ Φ z‖ ≤ B') ∧
+      ∀ z, ‖(Φ z).inverse‖ ≤ D := by
+  have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
+  -- The derivative has period one in `t`, as `Φ` has.
+  have hshift : (fun z : ℝ × ℝ ↦ Φ (z + (0, 1))) = Φ := funext fun ⟨s, t⟩ ↦ by
+    simpa using hΦp s t
+  have hdper (s t : ℝ) : fderiv ℝ Φ (s, t + 1) = fderiv ℝ Φ (s, t) :=
+    calc fderiv ℝ Φ (s, t + 1) = fderiv ℝ Φ ((s, t) + (0, 1)) := by simp
+      _ = fderiv ℝ Φ (s, t) := by rw [← fderiv_comp_add_right, hshift]
+  have hdΦ := hΦ.continuous_fderiv (by norm_num)
+  obtain ⟨C, hC⟩ := exists_forall_norm_le_of_periodic_of_tendstoUniformlyOn
+    (f := fun z ↦ (Φ z, (Φ z).inverse, fderiv ℝ Φ z (1, 0), fderiv ℝ Φ z (0, 1)))
+    (hΦ.continuous.prodMk ((hΦ.clm_inverse hΦi).continuous.prodMk
+      ((hdΦ.clm_apply continuous_const).prodMk (hdΦ.clm_apply continuous_const))))
+    (fun s t ↦ by simp only [hΦp, hdper]) hfm hfp
+  refine ⟨C, C + C, C, fun z ↦ (_root_.norm_fst_le _).trans (hC z), fun z ↦ ?_,
+    fun z ↦ ((_root_.norm_fst_le _).trans (_root_.norm_snd_le _)).trans (hC z)⟩
+  exact (fderiv ℝ Φ z).opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one.trans (add_le_add
+    ((((_root_.norm_fst_le _).trans (_root_.norm_snd_le _)).trans
+      (_root_.norm_snd_le _)).trans (hC z))
+    ((((_root_.norm_snd_le _).trans (_root_.norm_snd_le _)).trans
+      (_root_.norm_snd_le _)).trans (hC z)))
+
+/-- **The linearized Floer operator on `W^{1,p}` is Fredholm for every compatible almost complex
+structure.** Let `F` be a finite-dimensional complex inner product space whose symplectic form `ω`
+is `Im ⟪·, ·⟫`, and let the Floer data `(J, K_s, K_t)` be `C²`, with `J` of period one in `t` and
+compatible with `ω`, and cylindrical near the ends: equal to `(J₋_t, 0, H₋_t)` for `s ≤ -R` and to
+`(J₊_t, 0, H₊_t)` for `s ≥ R`. Let `H±` be one-periodic, jointly `C³` time-dependent Hamiltonians
+whose suspended vector fields are globally Lipschitz, and let `x±` be one-periodic orbits of `H±`
+with `x±(0)` a nondegenerate fixed point of the time-one map. If `u` is a `C²` map of period one in
+`t` whose loops converge uniformly to `x₋` at `-∞` and to `x₊` at `+∞`, with `∂s u` and the slice
+defects `∂t u - X_{H±_t}(u)` tending uniformly to zero at the corresponding end, then for every
+`2 ≤ p < ∞` the realization `D_u : W^{1,p}(ℝ × S¹, F) → Lᵖ(ℝ × S¹, F)` of the linearized Floer
+operator is Fredholm. -/
+theorem isFredholm_floerSobolevOperator_of_cylindrical_of_compatible_of_periodic
+    (ω : SymplecticForm F) (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    {J : ℝ × ℝ → F → AlmostComplexStructure F} {Ks Kt : ℝ × ℝ → F → ℝ} {Hm Hp : ℝ → F → ℝ}
+    {Jm Jp : ℝ → F → AlmostComplexStructure F} {R : ℝ} {u : ℝ × ℝ → F}
+    (hcyl : Floer.IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+    (hJ : ContDiff ℝ 2 fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJper : ∀ s t, J (s, t + 1) = J (s, t)) (hKs : ContDiff ℝ 2 (uncurry Ks))
+    (hKt : ContDiff ℝ 2 (uncurry Kt)) (hJc : ∀ z y, ω.Compatible (J z y))
+    (hu : ContDiff ℝ 2 u) (hup : ∀ s t, u (s, t + 1) = u (s, t))
+    {Km : ℝ≥0} (hXm : LipschitzWith Km (ω.timeDependentHamiltonianSuspension Hm))
+    (hHm : ContDiff ℝ 3 (uncurry Hm)) (hHmper : Periodic Hm 1) {xm : ℝ → F}
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t) (hxmper : Periodic xm 1)
+    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hXm 0 1) (xm 0))
+    (huxm : TendstoUniformlyOn (fun s t ↦ u (s, t)) xm atBot (Icc 0 1))
+    (husm : TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t) (1, 0)) 0 atBot (Icc 0 1))
+    (hδm : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hm t)) u (s, t)) 0 atBot
+        (Icc 0 1))
+    {Kp : ℝ≥0} (hXp : LipschitzWith Kp (ω.timeDependentHamiltonianSuspension Hp))
+    (hHp : ContDiff ℝ 3 (uncurry Hp)) (hHpper : Periodic Hp 1) {xp : ℝ → F}
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t) (hxpper : Periodic xp 1)
+    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hXp 0 1) (xp 0))
+    (huxp : TendstoUniformlyOn (fun s t ↦ u (s, t)) xp atTop (Icc 0 1))
+    (husp : TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t) (1, 0)) 0 atTop (Icc 0 1))
+    (hδp : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hp t)) u (s, t)) 0 atTop
+        (Icc 0 1))
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p) (hpt : p ≠ ∞) :
+    (ω.floerSobolevOperator p (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt
+      u).IsFredholm := by
+  have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
+  obtain ⟨G, hGs, hGs', hG⟩ := exists_unitaryFrame ω hω
+  have hJ₁ : ContDiff ℝ 1 fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap :=
+    hJ.of_le one_le_two
+  -- The unitary frames `Φ z = G (J(z, u z))` along `u`.
+  set Φ : ℝ × ℝ → F →L[ℝ] F := fun z ↦ G (J z (u z))
+  have hΦ : ContDiff ℝ 2 Φ := hGs (hJ.comp (contDiff_id.prodMk hu)) fun z ↦ hJc z (u z)
+  have hΦi (z : ℝ × ℝ) : (Φ z).IsInvertible := (hG _ (hJc z (u z))).1
+  have hΦJ (z : ℝ × ℝ) (v : F) : J z (u z) (Φ z v) = Φ z (Complex.I • v) :=
+    (hG _ (hJc z (u z))).2.1 v
+  have hΦp (s t : ℝ) : Φ (s, t + 1) = Φ (s, t) := by simp only [Φ, hJper, hup]
+  -- The coefficient field is a continuous function of the value and the slice velocity.
+  -- Near each end, `D_u` read in the frames tends to an invertible model.
+  obtain ⟨⟨fm, hfm⟩, Tm, hDm, hconvm⟩ := tendstoUniformlyOn_frame_and_exists_isInvertible_atBot ω
+    hGs' hG hcyl hJ hJper hKs hKt hJc hXm hHm hHmper hxm hxmper hndm (hu.of_le one_le_two) huxm
+    husm hδm hp hpt
+  obtain ⟨⟨fp, hfp⟩, Tp, hDp, hconvp⟩ := tendstoUniformlyOn_frame_and_exists_isInvertible_atTop ω
+    hGs' hG hcyl hJ hJper hKs hKt hJc hXp hHp hHpper hxp hxpper hndp (hu.of_le one_le_two) huxp
+    husp hδp hp hpt
+  -- The frames, their inverses and their derivatives are bounded.
+  obtain ⟨B, B', D, hB, hB', hD⟩ :=
+    exists_forall_norm_le_of_tendstoUniformlyOn_frame hΦ hΦp hΦi hfm hfp
+  -- The coefficient field of `D_u` is that of `∂s + J(z, u z) ∂t + A(z)`, and it is bounded.
+  have hM := ω.memLp_floerJetCoeff_of_cylindrical hcyl (hu.of_le one_le_two)
+    (hcyl.contDiff_endData_neg hJ₁ hKt).2 (hcyl.contDiff_endData_neg hJ₁ hKt).1 huxm hδm
+    (hcyl.contDiff_endData_pos hJ₁ hKt).2 (hcyl.contDiff_endData_pos hJ₁ hKt).1 huxp hδp
+  have hfo := funext (floerJetCoeff_def ω (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap)
+    Ks Kt u)
+  -- Read in the frames, the operator near an end is the operator of the convergence above.
+  have hframe (z : ℝ × ℝ) := StripSobolev.comp_firstOrderJetCoeff_comp_frameJetCoeff (Φ := Φ)
+    (Ψ := fun z ↦ (Φ z).inverse)
+    (A := fun z ↦ (J z (u z)).toLinearMap.toContinuousLinearMap)
+    (C := fun z ↦ ω.floerLinearizationCoeff (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap)
+      Ks Kt u z) (z := z) (hΦi z).inverse_comp_self
+  rw [floerSobolevOperator_def]
+  rw [hfo] at hM ⊢
+  refine isFredholm_jetOperator_firstOrderJetCoeff_of_frame hpt hΦ hΦp hΦi hB hB' hD hM hΦJ hDm
+    hDp (fun ε hε ↦ ?_) (fun ε hε ↦ ?_)
+  · obtain ⟨a, ha⟩ := eventually_atBot.1 (hconvm ε hε)
+    refine ⟨-a, fun ⟨s, t⟩ ht hs ↦ ?_⟩
+    rw [← hframe, ← floerJetCoeff_def ω (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt
+      u (s, t)]
+    exact ha s (by simp only at hs; linarith) t ht
+  · obtain ⟨a, ha⟩ := eventually_atTop.1 (hconvp ε hε)
+    refine ⟨a, fun ⟨s, t⟩ ht hs ↦ ?_⟩
+    rw [← hframe, ← floerJetCoeff_def ω (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt
+      u (s, t)]
+    exact ha s hs.le t ht
+
+/-- **The linearized Floer operator along a Floer trajectory is Fredholm on `W^{1,p}` for every
+compatible almost complex structure.** Let `F` be a finite-dimensional complex inner product space
+whose symplectic form `ω` is `Im ⟪·, ·⟫`, let `J_t(y)` be a `C²` family of `ω`-compatible almost
+complex structures of period one in `t`, and let `H` be a one-periodic, jointly `C³` time-dependent
+Hamiltonian whose suspended vector field is globally Lipschitz, with one-periodic orbits `x₋` and
+`x₊` whose initial points are nondegenerate fixed points of the time-one map. For the
+`s`-independent Floer data `(J_t, 0, H_t)` and a `C²` map `u` of period one in `t` whose loops
+converge uniformly to `x₋` at `-∞` and to `x₊` at `+∞`, with `∂s u` and the slice defect
+`∂t u - X_{H_t}(u)` tending uniformly to zero at both ends, the realization
+`D_u : W^{1,p}(ℝ × S¹, F) → Lᵖ(ℝ × S¹, F)` of the linearized Floer operator is Fredholm for every
+`2 ≤ p < ∞`. -/
+theorem isFredholm_floerSobolevOperator_of_compatible_of_periodic (ω : SymplecticForm F)
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im) {J : ℝ → F → AlmostComplexStructure F}
+    (hJ : ContDiff ℝ 2 fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJper : Periodic J 1) (hJc : ∀ t y, ω.Compatible (J t y)) {H : ℝ → F → ℝ} {K : ℝ≥0}
+    (hX : LipschitzWith K (ω.timeDependentHamiltonianSuspension H))
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1) {xm xp : ℝ → F}
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (H t) (xm t)) t) (hxmper : Periodic xm 1)
+    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hX 0 1) (xm 0))
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (H t) (xp t)) t) (hxpper : Periodic xp 1)
+    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hX 0 1) (xp 0))
+    {u : ℝ × ℝ → F} (hu : ContDiff ℝ 2 u) (hup : ∀ s t, u (s, t + 1) = u (s, t))
+    (huxm : TendstoUniformlyOn (fun s t ↦ u (s, t)) xm atBot (Icc 0 1))
+    (husm : TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t) (1, 0)) 0 atBot (Icc 0 1))
+    (hδm : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H t)) u (s, t)) 0 atBot (Icc 0 1))
+    (huxp : TendstoUniformlyOn (fun s t ↦ u (s, t)) xp atTop (Icc 0 1))
+    (husp : TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t) (1, 0)) 0 atTop (Icc 0 1))
+    (hδp : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H t)) u (s, t)) 0 atTop (Icc 0 1))
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p) (hpt : p ≠ ∞) :
+    (ω.floerSobolevOperator p (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun w ↦ H w.2) u).IsFredholm := by
+  have hH₂ : ContDiff ℝ 2 (uncurry H) := hH.of_le (by norm_num)
+  exact ω.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible_of_periodic hω
+    (Floer.isCylindricalNearEnds_comp_snd (hJ.of_le one_le_two) hH₂ (R := 0) u)
+    (hJ.comp (contDiff_fst.snd.prodMk contDiff_snd)) (fun _ t ↦ hJper t) contDiff_const
+    (hH₂.comp (contDiff_fst.snd.prodMk contDiff_snd)) (fun z ↦ hJc z.2) hu hup hX hH hHper hxm
+    hxmper hndm huxm husm hδm hX hH hHper hxp hxpper hndp huxp husp hδp hp hpt
+
+end Lp
 
 end TauCeti.SymplecticForm
