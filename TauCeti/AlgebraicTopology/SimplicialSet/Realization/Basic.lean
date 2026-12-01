@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Convex.ConvexSpace.Barycenter
 public import Mathlib.Topology.Category.TopCat.ULift
 public import TauCeti.AlgebraicTopology.SimplicialObject.GeometricRealization.Skeleton
+public import TauCeti.AlgebraicTopology.SimplicialSet.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.PiZero
 public import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
 public import TauCeti.AlgebraicTopology.SimplicialSet.ULift
@@ -16,7 +17,7 @@ import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 import TauCeti.CategoryTheory.Functor.KanExtension.Dense
 
 /-!
-# Open cells, faithfulness, and universe lift of geometric realization
+# Open cells, faithfulness, universe lift, and opposites of geometric realization
 
 Every point of the geometric realization `|X|` of `X : SSet` has the form `SSet.toTopObjMk x w`
 (`SSet.exists_toTopObjMk`). Comparing `|X|` with the thin geometric realization of
@@ -24,9 +25,11 @@ Every point of the geometric realization `|X|` of `X : SSet` has the form `SSet.
 onto nondegenerate simplices and interior coordinates (`SSet.toTopCellEquiv`).
 Evaluating at any interior point (`SSet.toTopObjMk_injective_of_weights_ne_zero`,
 `SSet.toTopObjMk_barycenter_injective`) shows that `sSetTopAdj.unit.app X` is a monomorphism,
-`SSet.toTop` is faithful, and `SSet.toTopPoint` is injective. We also identify realizations of
-constant maps (`SSet.toTop_map_const`) and universe lifts (`SSet.toTopUliftNatIso`,
-`SSet.toTopUliftIso`, `SSet.toTopUliftHomeomorph`).
+`SSet.toTop` is faithful, `SSet.toTopPoint` is injective, and `1`-simplices are separated
+(`SSet.toTopObjMk_one_injective`). We also identify realizations of constant maps
+(`SSet.toTop_map_const`), universe lifts (`SSet.toTopUliftNatIso`, `SSet.toTopUliftIso`,
+`SSet.toTopUliftHomeomorph`), and simplicial opposites (`SSet.opFunctorCompToTopIso`,
+`SSet.toTopOpHomeomorph`).
 
 ## References
 
@@ -283,6 +286,11 @@ theorem toTopPoint_injective (X : SSet.{u}) : Function.Injective (toTopPoint (X 
 @[simp] lemma toTopPoint_inj {X : SSet.{u}} {x₁ x₂ : X _⦋0⦌} :
     toTopPoint x₁ = toTopPoint x₂ ↔ x₁ = x₂ := (toTopPoint_injective X).eq_iff
 
+/-- Distinct `1`-simplices of `X` determine distinct parametrized simplices in `|X|`. -/
+theorem toTopObjMk_one_injective (X : SSet.{u}) :
+    Function.Injective (fun e : X _⦋1⦌ ↦ toTopObjMk e) :=
+  fun _ _ h ↦ toTopObjMk_barycenter_injective X 1 (congrFun h _)
+
 end Cells
 
 section ULift
@@ -440,5 +448,85 @@ noncomputable def toTopUliftHomeomorph (X : SSet.{u}) :
   obtain ⟨_, _, _, rfl⟩ := exists_toTopObjMk p; simp
 
 end ULift
+
+section Opposite
+
+variable {X Y : SSet.{u}}
+
+private noncomputable def toTopRevHom (e : ∀ n : ℕ, X _⦋n⦌ → Y _⦋n⦌)
+    (he : ∀ (m n : ℕ) (θ : ⦋m⦌ ⟶ ⦋n⦌) (x : X _⦋n⦌),
+      e m (X.map θ.op x) = Y.map (SimplexCategory.rev.map θ).op (e n x)) : |X| ⟶ |Y| :=
+  descToTop (fun n x w ↦ toTopObjMk (e n x) (StdSimplex.map Fin.rev w))
+    (fun n x ↦ (continuous_toTopObjMk (e n x)).comp (StdSimplex.continuous_map ℝ Fin.rev))
+    fun m n θ x w ↦ by
+      rw [he m n, toTopObjMk_map, StdSimplex.map_map, StdSimplex.map_map]
+      exact congrArg (toTopObjMk (e n x)) (congrArg (StdSimplex.map · w) (funext fun i ↦
+        (SimplexCategory.rev_map_apply θ i.rev).trans
+          (congrArg Fin.rev (congrArg θ (Fin.rev_rev i)))))
+
+/-- The geometric realization of the opposite of a simplicial set is naturally isomorphic to its
+geometric realization, acting on each simplex by reversing barycentric coordinates. -/
+noncomputable def opFunctorCompToTopIso : SSet.opFunctor.{u} ⋙ SSet.toTop ≅ SSet.toTop :=
+  NatIso.ofComponents (fun X ↦
+    { hom := toTopRevHom (fun _ y ↦ X.opObjEquiv y) fun _ _ _ _ ↦ by
+        rw [X.op_map, Equiv.apply_symm_apply, Quiver.Hom.unop_op]
+      inv := toTopRevHom (fun _ x ↦ X.opObjEquiv.symm x) fun _ _ _ _ ↦ by
+        rw [X.op_map, Equiv.apply_symm_apply, Quiver.Hom.unop_op, SimplexCategory.rev_map_rev_map]
+      hom_inv_id := toTop_hom_ext fun _ _ _ ↦ by simp [toTopRevHom]
+      inv_hom_id := toTop_hom_ext fun _ _ _ ↦ by simp [toTopRevHom] })
+    fun _ ↦ toTop_hom_ext fun _ _ _ ↦ by simp [toTopRevHom, toTop_map_toTopObjMk, opFunctor_map]
+
+section OpLemmas
+variable (X : SSet.{u})
+
+@[simp] lemma opFunctorCompToTopIso_hom_app_toTopObjMk {n : ℕ} (y : X.op _⦋n⦌)
+    (w : StdSimplex ℝ (Fin (n + 1))) : dsimp% (opFunctorCompToTopIso.hom.app X) (toTopObjMk y w) =
+      toTopObjMk (X.opObjEquiv y) (StdSimplex.map Fin.rev w) := descToTop_toTopObjMk _ _ _ y w
+
+@[simp] lemma opFunctorCompToTopIso_inv_app_toTopObjMk {n : ℕ} (x : X _⦋n⦌)
+    (w : StdSimplex ℝ (Fin (n + 1))) : dsimp% (opFunctorCompToTopIso.inv.app X) (toTopObjMk x w) =
+      toTopObjMk (X.opObjEquiv.symm x) (StdSimplex.map Fin.rev w) := descToTop_toTopObjMk _ _ _ x w
+
+@[simp] lemma opFunctorCompToTopIso_hom_app_toTopPoint (y : X.op _⦋0⦌) :
+    dsimp% (opFunctorCompToTopIso.hom.app X) (toTopPoint y) = toTopPoint (X.opObjEquiv y) := by
+  rw [toTopPoint_eq_toTopObjMk y default, opFunctorCompToTopIso_hom_app_toTopObjMk, toTopObjMk_zero]
+
+@[simp] lemma opFunctorCompToTopIso_inv_app_toTopPoint (x : X _⦋0⦌) :
+    dsimp% (opFunctorCompToTopIso.inv.app X) (toTopPoint x) = toTopPoint (X.opObjEquiv.symm x) := by
+  rw [toTopPoint_eq_toTopObjMk x default, opFunctorCompToTopIso_inv_app_toTopObjMk, toTopObjMk_zero]
+
+/-- Homeomorphism `|X.op| ≃ₜ |X|` reversing barycentric coordinates on each simplex. -/
+noncomputable def toTopOpHomeomorph : |X.op| ≃ₜ |X| :=
+  TopCat.homeoOfIso (opFunctorCompToTopIso.app X)
+
+lemma toTopOpHomeomorph_apply (z : |X.op|) :
+    toTopOpHomeomorph X z = opFunctorCompToTopIso.hom.app X z := (rfl)
+
+@[simp] lemma toTopOpHomeomorph_toTopObjMk {n : ℕ} (y : X.op _⦋n⦌)
+    (w : StdSimplex ℝ (Fin (n + 1))) :
+    toTopOpHomeomorph X (toTopObjMk y w) = toTopObjMk (X.opObjEquiv y) (StdSimplex.map Fin.rev w) :=
+  opFunctorCompToTopIso_hom_app_toTopObjMk X y w
+
+@[simp] lemma toTopOpHomeomorph_symm_toTopObjMk {n : ℕ} (x : X _⦋n⦌)
+    (w : StdSimplex ℝ (Fin (n + 1))) : (toTopOpHomeomorph X).symm (toTopObjMk x w) =
+      toTopObjMk (X.opObjEquiv.symm x) (StdSimplex.map Fin.rev w) :=
+  opFunctorCompToTopIso_inv_app_toTopObjMk X x w
+
+@[simp] lemma toTopOpHomeomorph_toTopPoint (y : X.op _⦋0⦌) :
+    toTopOpHomeomorph X (toTopPoint y) = toTopPoint (X.opObjEquiv y) :=
+  opFunctorCompToTopIso_hom_app_toTopPoint X y
+
+@[simp] lemma toTopOpHomeomorph_symm_toTopPoint (x : X _⦋0⦌) :
+    (toTopOpHomeomorph X).symm (toTopPoint x) = toTopPoint (X.opObjEquiv.symm x) :=
+  opFunctorCompToTopIso_inv_app_toTopPoint X x
+
+end OpLemmas
+
+lemma toTopOpHomeomorph_naturality_apply (f : X ⟶ Y) (z : |X.op|) :
+    toTopOpHomeomorph Y (toTop.map (SSet.opFunctor.map f) z) =
+      toTop.map f (toTopOpHomeomorph X z) :=
+  ConcreteCategory.congr_hom (opFunctorCompToTopIso.hom.naturality f) z
+
+end Opposite
 
 end SSet

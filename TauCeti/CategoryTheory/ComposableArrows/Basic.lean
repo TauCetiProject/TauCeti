@@ -217,7 +217,6 @@ theorem _root_.CategoryTheory.Functor.comp_mapComposableArrows_obj {D E : Type*}
     ((Φ ⋙ Ψ).mapComposableArrows n).obj F =
       (Ψ.mapComposableArrows n).obj ((Φ.mapComposableArrows n).obj F) :=
   ext_of_totalArrow fun _ _ _ ↦ by simp [totalArrow_def]
-
 section Postcomp
 
 open Category

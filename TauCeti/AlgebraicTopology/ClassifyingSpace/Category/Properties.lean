@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Category.Cat
-public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Homotopy
+public import Mathlib.Topology.Homotopy.Contractible
+public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.ULift
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroupoid.Basic
@@ -76,9 +77,11 @@ lemma vertex_eq_toTopObjMk (X : C) (w : StdSimplex ℝ (Fin 1)) :
     vertex X = SSet.toTopObjMk (nerve.objEquiv.symm (nerveEquiv.symm X)) w :=
   (vertex_eq_toTopPoint X).trans (SSet.toTopPoint_eq_toTopObjMk _ w)
 
-@[simp] lemma toTopPoint_objEquiv_symm_nerveEquiv_symm (X : C) :
-    SSet.toTopPoint (nerve.objEquiv.symm (nerveEquiv.symm X)) = vertex X :=
-  (vertex_eq_toTopPoint X).symm
+/-- Every realized `0`-simplex of `nerve C` is the classifying-space vertex of the corresponding
+object `nerveEquiv σ`. -/
+@[simp] lemma toTopPoint_eq_vertex (σ : (nerve C) _⦋0⦌) :
+    SSet.toTopPoint (X := nerve C) σ = vertex (nerveEquiv σ) :=
+  congrArg SSet.toTopPoint (nerveEquiv.symm_apply_apply σ).symm
 
 /-- Distinct objects of `C` give distinct vertices of `classifyingSpace C`. -/
 theorem vertex_injective (C : Type u) [Category.{v} C] :
@@ -176,15 +179,14 @@ continuous map at `vertex Y`. -/
     (Y : D) :
     mapOfFunctor ((Functor.const C).obj Y) =
       ContinuousMap.const (classifyingSpace C) (vertex Y) := by
+  have hconst : AsSmall.down (C := C) ⋙ (Functor.const C).obj Y ⋙ AsSmall.up =
+      (Functor.const (AsSmall.{max u₂ v₂} C)).obj (AsSmall.up.obj Y) :=
+    CategoryTheory.Functor.ext (fun _ ↦ rfl) fun _ _ _ ↦ by dsimp; simp
+  dsimp only [mapOfFunctor]
+  rw [hconst, Functor.classifyingSpaceMap, TauCeti.nerveMap_const, SSet.toTop_map_const,
+    ← vertex_eq_toTopPoint]
   ext p
-  have hconst : (AsSmall.down (C := C) ⋙ (Functor.const C).obj Y ⋙ AsSmall.up :
-      AsSmall.{max u₂ v₂} C ⥤ AsSmall.{max u₁ v₁} D) =
-      (Functor.const _).obj (AsSmall.up.obj Y) :=
-    CategoryTheory.Functor.ext (fun _ ↦ rfl) fun _ _ _ ↦ by
-      simp only [Functor.comp_map, Functor.const_obj_map, eqToHom_refl, Category.id_comp,
-        Category.comp_id]
-      exact CategoryTheory.Functor.map_id _ _
-  simp [mapOfFunctor, hconst]
+  simp
 
 /-- `mapOfFunctor` is injective on functors across arbitrary object and morphism universes. -/
 theorem mapOfFunctor_injective {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D] :
@@ -252,6 +254,18 @@ lemma edge_apply {X Y : C} (f : X ⟶ Y) (t : unitInterval) :
   exact ((nerve.edgeMk f).toTopPath_apply t).trans
     (congrArg (SSet.toTopObjMk · _) (nerve.objEquiv_symm_eq _).symm)
 
+@[simp] lemma mapOfFunctor_edge_apply {C₁ : Type u₁} [Category.{v₁} C₁]
+    {D₁ : Type u₂} [Category.{v₂} D₁] (F : C₁ ⥤ D₁) {x y : C₁} (f : x ⟶ y) (t : unitInterval) :
+    mapOfFunctor F (edge f t) = edge (F.map f) t := by
+  rw [edge_apply, mapOfFunctor_toTopObjMk, Equiv.apply_symm_apply,
+    Functor.mapComposableArrows_obj_mk₁, edge_apply]
+
+lemma mapOfFunctor_edge {C₁ : Type u₁} [Category.{v₁} C₁] {D₁ : Type u₂} [Category.{v₂} D₁]
+    (F : C₁ ⥤ D₁) {x y : C₁} (f : x ⟶ y) :
+    (edge f).map (mapOfFunctor F).continuous =
+      (edge (F.map f)).cast (mapOfFunctor_vertex F x) (mapOfFunctor_vertex F y) :=
+  _root_.Path.ext (funext (mapOfFunctor_edge_apply F f))
+
 /-- Naturality isomorphism comparing `toFundamentalGroupoid` along `F : C ⥤ D` across arbitrary
 universes with `FundamentalGroupoid.map (mapOfFunctor F)`. -/
 noncomputable def toFundamentalGroupoidMapOfFunctorNatIso {C : Type u₁} [Category.{v₁} C]
@@ -263,11 +277,9 @@ noncomputable def toFundamentalGroupoidMapOfFunctorNatIso {C : Type u₁} [Categ
     fun f ↦ by
       dsimp only [Functor.comp_obj, Functor.comp_map]
       rw [toFundamentalGroupoid_map, toFundamentalGroupoid_map]
-      refine _root_.FundamentalGroupoid.fromPath_naturality_eqToHom (φ := mapOfFunctor F)
-        (mapOfFunctor_vertex F _) (mapOfFunctor_vertex F _) (edge f) (edge (F.map f)) ?_
-      ext t
-      rw [edge_apply, Path.cast_coe, Path.map_coe, Function.comp_apply, edge_apply,
-        mapOfFunctor_toTopObjMk, Equiv.apply_symm_apply, Functor.mapComposableArrows_obj_mk₁]
+      exact _root_.FundamentalGroupoid.fromPath_naturality_eqToHom (φ := mapOfFunctor F)
+        (mapOfFunctor_vertex F _) (mapOfFunctor_vertex F _) (edge f) (edge (F.map f))
+        (_root_.Path.ext (funext fun t ↦ congrArg (· t) (mapOfFunctor_edge F f).symm))
 
 @[simp] lemma toFundamentalGroupoidMapOfFunctorNatIso_hom_app {C : Type u₁} [Category.{v₁} C]
     {D : Type u₂} [Category.{v₂} D] (F : C ⥤ D) (X : C) :

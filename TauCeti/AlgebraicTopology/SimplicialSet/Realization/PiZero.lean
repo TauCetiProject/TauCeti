@@ -30,7 +30,8 @@ one simplex in each dimension (`SSet.subsingleton_toTop`).
 
 Consequently a weak equivalence of simplicial sets, a map whose realization is a weak homotopy
 equivalence, induces a bijection on connected components
-(`SSet.bijective_mapπ₀_of_weakEquivalence`). This is what makes a functor of simplicially
+(`SSet.bijective_mapπ₀_of_weakEquivalence`), and `|X|` is path-connected exactly when `X` is
+connected (`SSet.pathConnectedSpace_toTop_iff`). This is what makes a functor of simplicially
 enriched categories that is a weak equivalence on mapping simplicial sets fully faithful on
 homotopy categories. We also identify the realization of a constant simplicial set with the
 discrete topological space (`SSet.toTopConstIso`).
@@ -70,6 +71,17 @@ lemma toTopPoint_eq_toTopObjMk {X : SSet.{u}} (x : X _⦋0⦌)
     (w : Convexity.StdSimplex ℝ (Fin 1)) : toTopPoint x = toTopObjMk x w := by
   rw [Subsingleton.elim w default, toTopPoint, toTopObjMk_def, TopCat.toSSetObj₀Equiv_apply]
 
+/-- Evaluating `descToTop` at a canonical vertex `toTopPoint x` gives the value of the `0`-simplex
+family at `x` and `StdSimplex.single 0`. -/
+@[simp] lemma descToTop_toTopPoint {X : SSet.{u}} {T : TopCat.{u}}
+    (f : ∀ n : ℕ, X _⦋n⦌ → Convexity.StdSimplex ℝ (Fin (n + 1)) → T)
+    (hf_cont : ∀ n (x : X _⦋n⦌), Continuous (f n x))
+    (hf : ∀ (m n : ℕ) (θ : ⦋m⦌ ⟶ ⦋n⦌) (x : X _⦋n⦌) (w : Convexity.StdSimplex ℝ (Fin (m + 1))),
+      f m (X.map θ.op x) w = f n x (Convexity.StdSimplex.map θ w))
+    (x : X _⦋0⦌) :
+    descToTop f hf_cont hf (toTopPoint x) = f 0 x (Convexity.StdSimplex.single 0) := by
+  rw [toTopPoint_eq_toTopObjMk x (Convexity.StdSimplex.single 0), descToTop_toTopObjMk]
+
 /-- The realization of a map sends the point of a vertex to the point of its image. -/
 @[simp]
 lemma toTop_map_toTopPoint {X Y : SSet.{u}} (f : X ⟶ Y) (x : X _⦋0⦌) :
@@ -77,7 +89,6 @@ lemma toTop_map_toTopPoint {X Y : SSet.{u}} (f : X ⟶ Y) (x : X _⦋0⦌) :
   have h := ConcreteCategory.congr_hom (NatTrans.congr_app (sSetTopAdj.unit.naturality f) _) x
   dsimp at h
   rw [toTopPoint, toTopPoint, h, TauCeti.TopCat.toSSetObj₀Equiv_toSSet_map_app]
-
 /-- The singular simplicial set of a weak homotopy equivalence is bijective on connected
 components, these being the path components of the spaces. -/
 lemma bijective_mapπ₀_toSSet_map {T T' : TopCat.{u}} (g : T ⟶ T')
@@ -229,6 +240,17 @@ noncomputable def π₀EquivZerothHomotopy : π₀ X ≃ ZerothHomotopy |X| :=
 lemma π₀EquivZerothHomotopy_mk (x : X _⦋0⦌) :
     X.π₀EquivZerothHomotopy (π₀.mk x) = .mk (toTopPoint x) :=
   (rfl)
+
+/-- The geometric realization `|X|` is path-connected if and only if `X` is connected. -/
+@[simp] theorem pathConnectedSpace_toTop_iff (X : SSet.{u}) :
+    PathConnectedSpace |X| ↔ X.IsConnected := by
+  rw [pathConnectedSpace_iff_zerothHomotopy, and_comm, ← unique_iff_subsingleton_and_nonempty,
+    SSet.isConnected_iff_nonempty_unique]
+  exact ⟨fun ⟨_⟩ ↦ ⟨X.π₀EquivZerothHomotopy.unique⟩,
+    fun ⟨_⟩ ↦ ⟨X.π₀EquivZerothHomotopy.symm.unique⟩⟩
+
+instance [X.IsConnected] : PathConnectedSpace |X| :=
+  (pathConnectedSpace_toTop_iff X).2 inferInstance
 
 section
 

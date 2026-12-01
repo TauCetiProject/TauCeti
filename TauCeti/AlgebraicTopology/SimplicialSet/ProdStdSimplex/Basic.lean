@@ -67,6 +67,16 @@ lemma objEquiv_whiskerRight_app {m n r : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌)
     ⇑(objEquiv ((SSet.stdSimplex.map f ▷ Δ[q]).app _ y)) = Prod.map f id ∘ objEquiv y :=
   funext fun i ↦ Prod.ext (objEquiv_apply_fst _ i) (objEquiv_apply_snd _ i)
 
+/-- Rewrapping the two factors of a simplex of `Δ[p] ⊗ Δ[q]` in another universe leaves its vertex
+coordinates unchanged: both `prodStdSimplex.objEquiv` and `stdSimplex.objEquiv` act definitionally
+as the underlying `Fin (n + 1) → Fin (p + 1) × Fin (q + 1)` map across universes. -/
+lemma objEquiv_ulift.{v} {n : ℕ} (x : (Δ[p] ⊗ Δ[q] : SSet.{v}) _⦋n⦌) :
+    ⇑(objEquiv.{u}
+        (stdSimplex.objEquiv.symm (stdSimplex.objEquiv x.1),
+          stdSimplex.objEquiv.symm (stdSimplex.objEquiv x.2))) =
+      ⇑(objEquiv.{v} x) :=
+  rfl
+
 end prodStdSimplex
 
 end SSet

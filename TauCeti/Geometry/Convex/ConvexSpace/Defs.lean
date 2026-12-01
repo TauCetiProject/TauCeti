@@ -39,10 +39,11 @@ with no weight away from `x` is the vertex `x`. A linear map carrying the standa
 standard simplex preserves coordinate sums.
 
 The prefix sums `TauCeti.prefixSum N x.weights` of the weights of a point `x` of
-`StdSimplex R (Fin n)` lie between `0` and `1`. Scalar pushforward `StdSimplex.mapRange` along an
-additive homomorphism sending `1` to `1` and nonnegative elements to nonnegative elements applies
-the homomorphism to each weight, and over strict ordered semirings on both scalar types it commutes
-with `StdSimplex.map` (`StdSimplex.mapRange_map`).
+`StdSimplex R (Fin n)` lie between `0` and `1`, and reversing the
+vertices of `Fin n` is an involution on `StdSimplex R (Fin n)` (`StdSimplex.map_rev_rev`). Scalar
+pushforward `StdSimplex.mapRange` along an additive homomorphism sending `1` to `1` and nonnegative
+elements to nonnegative elements applies the homomorphism to each weight, and over strict ordered
+semirings on both scalar types it commutes with `StdSimplex.map` (`StdSimplex.mapRange_map`).
 
 Pushing a point forward along `f` maps the support of its weights by `f`
 (`StdSimplex.support_weights_map`), so every point of `StdSimplex R X` on a linear order `X` strips
@@ -214,6 +215,10 @@ theorem comap_map {f : X → Y} (x : StdSimplex R X)
   by_cases ha : f a ∈ (x.map f).weights.support
   · rw [weights_map, Finsupp.mapDomain_apply' _ _ hS hf.injOn ha]
   · rw [Finsupp.notMem_support_iff.mp ha, Finsupp.notMem_support_iff.mp fun h ↦ ha (hS h)]
+
+@[simp] theorem map_rev_rev {n : ℕ} (x : StdSimplex R (Fin n)) :
+    (x.map Fin.rev).map Fin.rev = x := by
+  rw [← map_comp]; convert map_id x; exact funext Fin.rev_rev
 
 /-- A point of a standard simplex lies on the facet opposite `j` exactly when its `j`-th weight
 vanishes. -/
