@@ -34,7 +34,9 @@ conversely a distribution whose pullback along a surjective local diffeomorphism
 `C^m` (`TauCeti.IsContMDiffDistribution.of_comap_mfderiv_of_isLocalDiffeomorph`), as local
 inverses pull the pullback back to it.
 In particular the restriction of a `C^m` distribution to an open subset, its pullback along the
-inclusion, is `C^m` (`TauCeti.IsContMDiffDistribution.comap_mfderiv_subtypeVal`).
+inclusion, is `C^m` (`TauCeti.IsContMDiffDistribution.comap_mfderiv_subtypeVal`), and a map
+carrying `D` onto `D'` restricts to one carrying the restriction of `D` onto that of `D'`
+(`TauCeti.mem_comap_mfderiv_subtypeVal_iff_of_comp_eq`).
 When `D x` is the preimage of `D' (f x)` under the differential of a local diffeomorphism `f` at
 `x`, the differential restricts to a linear equivalence `D x ≃ D' (f x)`
 (`IsLocalDiffeomorphAt.mfderivRestrictEquiv`) and induces one of normal spaces
@@ -216,6 +218,24 @@ theorem IsContMDiffDistribution.comap_mfderiv_subtypeVal {m : ℕ∞ω} {k : ℕ
   exact (Manifold.contMDiffAt_tangentBundle_opens_iff (g := id) (V := fun y : U ↦ X j y)).2
     (((hX.contMDiffOn j).contMDiffAt (hW.mem_nhds hy)).comp y
       contMDiff_subtypeVal.contMDiffAt) |>.contMDiffWithinAt
+
+variable (D) in
+omit [CompleteSpace E] [IsManifold I 1 M] [IsManifold J 1 N] in
+/-- **Restricting a map that carries `D` onto `D'`.** If `Φ : M → N` carries `D` onto `D'` and
+restricts to a map `Ψ` between open subsets `U` and `U'`, then `Ψ` carries the restriction of `D` to
+`U` onto that of `D'` to `U'`, the differentials of `Ψ` and `Φ` agreeing on the common model
+space. -/
+theorem mem_comap_mfderiv_subtypeVal_iff_of_comp_eq {U : TopologicalSpace.Opens M}
+    {U' : TopologicalSpace.Opens N} {Φ : M → N} {Ψ : U → U'}
+    (hΦD : ∀ x v, v ∈ D x ↔ mfderiv I J Φ x v ∈ D' (Φ x))
+    (hΨ : Subtype.val ∘ Ψ = Φ ∘ Subtype.val) (x : U) (v : TangentSpace I x) :
+    v ∈ (D x).comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap ↔
+      mfderiv I J Ψ x v ∈
+        (D' (Ψ x)).comap (mfderiv J J (Subtype.val : U' → N) (Ψ x)).toLinearMap := by
+  rw [Submodule.comap_mfderiv_subtype_val, Submodule.comap_mfderiv_subtype_val]
+  exact (hΦD x v).trans (Iff.of_eq (congrArg
+    (fun p : TotalSpace F (TangentSpace J : N → Type _) ↦ p.snd ∈ D' p.proj)
+    (Manifold.totalSpaceMk_mfderiv_of_subtype_val_comp_eq hΨ x v)).symm)
 
 omit [CompleteSpace E] in
 /-- **Descent of a distribution along a surjective local diffeomorphism.** Let `f` be a surjective

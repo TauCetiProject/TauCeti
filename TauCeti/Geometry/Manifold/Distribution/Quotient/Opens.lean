@@ -107,41 +107,6 @@ theorem quotientOpensEquiv_symm_mk (x : U) (v : TangentSpace I (x : M)) :
         v :=
   ((quotientOpensEquiv D x).symm_apply_eq).2 (quotientOpensEquiv_mk D x v).symm
 
-/-- If a map `Ψ` between open subsets `U` and `U'` is the restriction of a map `Φ : M → M'`,
-then its differential `dΨ_x v`, as a point of the tangent bundle of `M'`, is `dΦ_x v`: the base
-points `Ψ x` and `Φ x` agree, and so do the differentials on the common model space. -/
-theorem Manifold.totalSpaceMk_mfderiv_of_subtype_val_comp_eq
-    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
-    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
-    {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M'] {U' : Opens M'} {Φ : M → M'}
-    {Ψ : U → U'} (hΨ : Subtype.val ∘ Ψ = Φ ∘ Subtype.val) (x : U) (v : TangentSpace I x) :
-    (⟨(Ψ x : M'), mfderiv I I' Ψ x v⟩ : TotalSpace E' (TangentSpace I' : M' → Type _)) =
-      ⟨Φ x, mfderiv I I' Φ x v⟩ := by
-  rw [Manifold.mfderiv_apply_of_subtype_val_comp_eq hΨ v]
-  -- The base points `Ψ x` and `Φ x` agree by `hΨ`.
-  generalize hy : ((Ψ x : U') : M') = y
-  obtain rfl : y = Φ x := hy.symm.trans (congrFun hΨ x)
-  rfl
-
-/-- **Restricting a map that carries `D` onto `D'`.** If `Φ : M → M'` carries `D` onto `D'` and
-restricts to a map `Ψ` between open subsets `U` and `U'`, then `Ψ` carries the restriction of `D` to
-`U` onto that of `D'` to `U'`, the differentials of `Ψ` and `Φ` agreeing on the common model
-space. -/
-theorem mem_comap_mfderiv_subtypeVal_iff_of_comp_eq
-    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
-    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
-    {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
-    {D' : Π y : M', Submodule 𝕜 (TangentSpace I' y)} {U' : Opens M'} {Φ : M → M'} {Ψ : U → U'}
-    (hΦD : ∀ x v, v ∈ D x ↔ mfderiv I I' Φ x v ∈ D' (Φ x))
-    (hΨ : Subtype.val ∘ Ψ = Φ ∘ Subtype.val) (x : U) (v : TangentSpace I x) :
-    v ∈ (D x).comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap ↔
-      mfderiv I I' Ψ x v ∈
-        (D' (Ψ x)).comap (mfderiv I' I' (Subtype.val : U' → M') (Ψ x)).toLinearMap := by
-  rw [Submodule.comap_mfderiv_subtype_val, Submodule.comap_mfderiv_subtype_val]
-  exact (hΦD x v).trans (Iff.of_eq (congrArg
-    (fun p : TotalSpace E' (TangentSpace I' : M' → Type _) ↦ p.snd ∈ D' p.proj)
-    (Manifold.totalSpaceMk_mfderiv_of_subtype_val_comp_eq hΨ x v)).symm)
-
 end Fibre
 
 namespace IsContMDiffDistribution
