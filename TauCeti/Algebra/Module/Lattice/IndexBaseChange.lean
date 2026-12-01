@@ -54,7 +54,7 @@ theorem length_quotient_comap_subtype_baseChange (P Q : Submodule R M) :
     rfl
   let eQ := Quotient.equiv ((Q.comap P.subtype).baseChange S)
     ((Q.baseChange S).comap (P.baseChange S).subtype) e
-    (by rw [baseChange_comap, ← he, comap_comp, map_comap_eq_of_surjective e.surjective])
+    (by rw [baseChange_comap_of_flat, ← he, comap_comp, map_comap_eq_of_surjective e.surjective])
   let eT := AlgebraTensorModule.tensorQuotientEquiv (R := R) S R S (Q.comap P.subtype)
   exact (eT.trans eQ).length_eq.symm.trans
     (IsLocalRing.length_baseChange R S (P ⧸ Q.comap P.subtype))

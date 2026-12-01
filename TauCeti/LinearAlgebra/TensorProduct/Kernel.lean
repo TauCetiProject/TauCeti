@@ -39,8 +39,8 @@ where flatness of the cokernel is its torsion-freeness.
   intersection of `A ⊗ M₁` and `A ⊗ M₂` inside `A ⊗ M`.
 * `Submodule.baseChange_inf_of_flat`: over a flat coefficient algebra, extension of scalars commutes
   with intersections of submodules.
-* `Submodule.baseChange_comap`: over a flat coefficient algebra, extension of scalars commutes
-  with preimages of submodules under linear maps.
+* `Submodule.baseChange_comap_of_flat`: over a flat coefficient algebra, extension of scalars
+  commutes with preimages of submodules under linear maps.
 * `LinearMap.finite_tensorProduct_ker`: over a flat coefficient algebra, the scalar extension of
   the kernel of a surjection is finite if the extended source is finite and the extended target is
   finitely presented.
@@ -134,7 +134,7 @@ theorem baseChange_inf_of_flat [Module.Flat R A] :
 
 /-- Flat base change commutes with the preimage of a submodule under a linear map. -/
 @[simp]
-theorem baseChange_comap {N : Type*} [AddCommGroup N] [Module R N] [Module.Flat R A]
+theorem baseChange_comap_of_flat {N : Type*} [AddCommGroup N] [Module R N] [Module.Flat R A]
     (Q : Submodule R N) (f : M →ₗ[R] N) :
     (Q.comap f).baseChange A = (Q.baseChange A).comap (f.baseChange A) := by
   -- A preimage is the kernel of the composite with the quotient map.
