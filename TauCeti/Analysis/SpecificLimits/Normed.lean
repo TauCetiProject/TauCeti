@@ -23,10 +23,10 @@ zero whenever `‖r‖ < 1`, which absorbs polynomial growth after shifting an i
 hypothesis `‖r‖ < 1`, in any normed ring with summable geometric series, the series
 `∑ (n + c) ^ k * r ^ n` is summable. Summability of `∑ n * f n * r ^ n` and `∑ f n * r ^ n`
 yields summability of `∑ (n + 1) * f n * r ^ (n + 1)`. On the closed unit ball away from `1`, the
-geometric partial sums are bounded by `2 / ‖x - 1‖`, so over a real normed division algebra their
-averages `N⁻¹ ∑_{i < N} xⁱ` tend to zero. **Dirichlet's test** holds for coefficients
-of bounded variation tending to zero: their products with a sequence of bounded partial sums have
-Cauchy partial sums.
+geometric partial sums are bounded by `2 / ‖x - 1‖`, so over a real normed division algebra the
+Cesàro means `N⁻¹ ∑_{i < N} xⁱ` of the geometric sequence tend to zero. **Dirichlet's test**
+holds for coefficients of bounded variation tending to zero: their products with a sequence of
+bounded partial sums have Cauchy partial sums.
 For convergent weighted series, `norm_sub_sum_Icc_smul_le_of_tendsto` uses the finite Abel
 inequality `norm_sum_Ioc_smul_le` to bound the tail after `K` terms by `2 B w (K + 1)`.
 
@@ -182,9 +182,9 @@ theorem norm_geom_sum_le {D : Type*} [NormedDivisionRing D] {x : D} (hx : ‖x�
       · simp
     _ = 2 := one_add_one_eq_two
 
-/-- On the closed unit ball of a real normed division algebra, away from `1`, the averages
-`N⁻¹ ∑_{i < N} xⁱ` of the geometric partial sums tend to `0`: the partial sums stay bounded by
-`norm_geom_sum_le`. -/
+/-- On the closed unit ball of a real normed division algebra, away from `1`, the Cesàro
+means `N⁻¹ ∑_{i < N} xⁱ` of the geometric sequence tend to `0`, since the partial sums stay
+bounded by `norm_geom_sum_le`. -/
 theorem tendsto_inv_natCast_smul_geom_sum {D : Type*} [NormedDivisionRing D] [NormedSpace ℝ D]
     {x : D} (hx : ‖x‖ ≤ 1) (hx1 : x ≠ 1) :
     Filter.Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ • ∑ i ∈ Finset.range N, x ^ i) Filter.atTop
