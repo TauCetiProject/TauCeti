@@ -62,29 +62,6 @@ namespace IsDedekindDomain.FiniteAdeleRing
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
 variable (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
 
-/-- Projection of an integral finite adele to the ring of local integers at `v`. -/
-noncomputable def integralProj (v : HeightOneSpectrum R) :
-    integralAdeles R K →+* v.adicCompletionIntegers K where
-  toFun x := ⟨x.val v, mem_integralAdeles.mp x.property v⟩
-  map_one' := Subtype.ext (one_apply v)
-  map_mul' x y := Subtype.ext (mul_apply x.val y.val v)
-  map_zero' := Subtype.ext (zero_apply v)
-  map_add' x y := Subtype.ext (add_apply x.val y.val v)
-
-/-- The projection to local integers agrees with the projection to the local field. -/
-@[simp] theorem coe_integralProj (v : HeightOneSpectrum R) (x : integralAdeles R K) :
-    (integralProj K v x : v.adicCompletion K) = proj K v x :=
-  (proj_apply v x.val).symm
-
-/-- The local integer coordinate of a diagonal element is its image under the algebra map. -/
-@[simp] theorem integralProj_algebraMap (v : HeightOneSpectrum R) (r : R) :
-    integralProj K v (algebraMap R (integralAdeles R K) r) =
-      algebraMap R (v.adicCompletionIntegers K) r := by
-  apply Subtype.ext
-  rw [coe_integralProj, Subalgebra.coe_algebraMap, proj_apply,
-    IsScalarTower.algebraMap_apply R K (FiniteAdeleRing R K), algebraMap_apply,
-    HeightOneSpectrum.algebraMap_adicCompletionIntegers_apply]
-
 /-- The kernel of reduction at `v` is the completed ideal of the height-one prime `v`. -/
 @[simp] theorem ker_residue_comp_integralProj (v : HeightOneSpectrum R) :
     RingHom.ker ((IsLocalRing.residue (v.adicCompletionIntegers K)).comp (integralProj K v)) =

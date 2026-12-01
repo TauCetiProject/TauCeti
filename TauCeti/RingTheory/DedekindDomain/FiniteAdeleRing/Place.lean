@@ -110,6 +110,17 @@ theorem coe_integralProj_apply (v : HeightOneSpectrum R) (a : integralAdeles R K
   (RingHom.coe_restrict_apply _ _ _ _ a).trans (proj_apply v (a : FiniteAdeleRing R K))
 
 variable (K) in
+/-- The local integer coordinate of a diagonal element is its image under the algebra map. -/
+@[simp]
+theorem integralProj_algebraMap (v : HeightOneSpectrum R) (r : R) :
+    integralProj K v (algebraMap R (integralAdeles R K) r) =
+      algebraMap R (v.adicCompletionIntegers K) r := by
+  apply Subtype.ext
+  rw [coe_integralProj_apply, Subalgebra.coe_algebraMap,
+    IsScalarTower.algebraMap_apply R K (FiniteAdeleRing R K), algebraMap_apply,
+    HeightOneSpectrum.algebraMap_adicCompletionIntegers_apply]
+
+variable (K) in
 /-- The projection of integral finite adeles into the completion at a finite place. -/
 noncomputable def integralCompletionProj (v : HeightOneSpectrum R) :
     integralAdeles R K →+* v.adicCompletion K :=
