@@ -66,9 +66,10 @@ Unless stated otherwise, the declarations named below are in the namespace
   (`orbitFiberProductProj_levelDiffeomorph_eq_iff_exists_smul`), and for an action preserving `σ`
   it pulls a reduced form `η` of `M` at `c`, `π^* η = i^* σ`, back to the restriction of
   `σ ⊞ (-ω_KKS)` to `Ψ⁻¹(0)` (`mpullback_orbitFiberProductProj_comp_levelDiffeomorph`). These are
-  the data of a reduced space at zero which reduction in stages
+  the inputs that reduction in stages
   (`exists_diffeomorph_apply_eq_and_mpullback_eq_of_ker_le_range`) takes for the direct
-  reduction, so it compares reduction of `M × O⁻` in stages with the reduction of `M` at `c`.
+  reduction of `M × O⁻` at zero. Applying it to `Ψ` would compare reduction of `M × O⁻` in stages
+  with the reduction of `M` at `c`; that comparison is not proved here.
 * `Φ` pulls the reduced form of `M` at `c` back to the reduced form of `M × O⁻` at zero
   (`mpullback_shiftingReducedSpaceDiffeomorph`):
   the section `z ↦ (z, G_c)` of `Ψ⁻¹(0)` over `μ⁻¹(c)` satisfies `Φ⁻¹ ∘ π = π₀ ∘ (z ↦ (z, G_c))`,
@@ -114,6 +115,9 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
   Springer, 2001, Section 24.4 (the shifting trick for compact groups).
 * J.-P. Ortega, T. S. Ratiu, *Momentum Maps and Hamiltonian Reduction*, Progress in Mathematics
   222, Birkhäuser, 2004, Section 6.1 (orbit reduction and the shifting theorem).
+* J. E. Marsden, G. Misiołek, J.-P. Ortega, M. Perlmutter, T. S. Ratiu, *Hamiltonian Reduction by
+  Stages*, Lecture Notes in Mathematics 1913, Springer, 2007, Chapter 5 (reduction by stages, for
+  which the shifting construction presents the direct reduction at zero).
 -/
 
 public section
@@ -271,16 +275,10 @@ theorem stabilizer_eq_bot_of_sub_orbitMap_eq_zero
     (hp : μ p.1 - (Lie.coadjointRepresentation ℝ I G).orbitMap c p.2 = 0) :
     MulAction.stabilizer G p = ⊥ := by
   have := h.isCancelSMul_levelSubMulAction_prod_neg_coadjointOrbitForm (c := c)
-  refine (Subgroup.eq_bot_iff_forall _).2 fun k hk ↦ ?_
-  -- `k` fixes `0` under the coadjoint action, so it lies in `G_0`, which acts freely on `Ψ⁻¹(0)`.
-  let k₀ : (Lie.coadjointRepresentation ℝ I G).stabilizer 0 :=
-    ⟨k, Representation.mem_stabilizer.2 (map_zero _)⟩
-  let q : (h.prod_neg_coadjointOrbitForm c).levelSubMulAction 0 :=
-    ⟨p, (h.prod_neg_coadjointOrbitForm c).mem_levelSubMulAction.2 hp⟩
-  have hkq : k₀ • q = q := Subtype.ext (by
-    rw [SubMulAction.val_smul, Subgroup.smul_def]
-    exact MulAction.mem_stabilizer_iff.1 hk)
-  exact congrArg Subtype.val (IsCancelSMul.eq_one_of_smul hkq)
+  -- The stabilizer in `G_0`, which acts freely on `Ψ⁻¹(0)`, is the stabilizer in `G`.
+  exact ((h.prod_neg_coadjointOrbitForm c).stabilizer_levelSubMulAction_eq_bot_iff
+    ⟨p, (h.prod_neg_coadjointOrbitForm c).mem_levelSubMulAction.2 hp⟩).1
+    (IsCancelSMul.stabilizer_eq_bot _)
 
 omit [ProperSMul G M]
   [IsCancelSMul ((Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.levelSubMulAction c)] in
@@ -437,6 +435,10 @@ reduced form of `μ⁻¹(c) ⧸ G_c`, `π^* η = i^* σ`. Then `η` pulls back a
 a presentation of the reduction of `M × O⁻` at zero, with reduced form `η`. Neither closedness nor
 nondegeneracy of `σ` or `η` is needed. -/
 theorem mpullback_orbitFiberProductProj_comp_levelDiffeomorph
+    -- The basis is bound here rather than taken from the section: the unused section variable
+    -- check searches the statement for each section variable without caching, and `κ`, its
+    -- `Fintype` instance and `b` occur only deep in this statement, costing minutes for each.
+    {κ : Type*} [Fintype κ] (b : Basis κ ℝ (GroupLieAlgebra I G))
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
     letI := h.levelSubMulActionChartedSpace c hreg hn
@@ -472,6 +474,8 @@ theorem mpullback_orbitFiberProductProj_comp_levelDiffeomorph
   have := h.isManifold_orbitFiberProduct hreg b
   have := h.isManifold_orbitRelQuotient hreg hn d
   intro η hη
+  have hval := ((h.prod_neg_coadjointOrbitForm c).isSmoothEmbedding_coe_levelSubMulAction
+    (h.forall_differential_surjective_prod_neg_coadjointOrbitForm hreg) hn₀).contMDiff
   -- The identification `j : Ψ⁻¹(0) ≃ W_O` is the identity of points, so it carries `pr_M` and
   -- `pr_O` on the orbit fibre product `W_O` to the two projections on `Ψ⁻¹(0)`.
   have hM : (fun p : OrbitFiberProduct μ c b ↦ p.val.1) ∘
@@ -486,12 +490,8 @@ theorem mpullback_orbitFiberProductProj_comp_levelDiffeomorph
       (h.isSubmersion_orbitFiberProductProj hreg hn d b).contMDiff η,
     (h.mpullback_quotientMk_eq_iff_mpullback_orbitFiberProductProj_eq_sub hreg hn d b hG η).1 hη,
     map_sub, SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback,
-    SmoothForm.mpullback_congr _ (contMDiff_fst.comp ((h.prod_neg_coadjointOrbitForm
-      c).isSmoothEmbedding_coe_levelSubMulAction
-        (h.forall_differential_surjective_prod_neg_coadjointOrbitForm hreg) hn₀).contMDiff) hM,
-    SmoothForm.mpullback_congr _ (contMDiff_snd.comp ((h.prod_neg_coadjointOrbitForm
-      c).isSmoothEmbedding_coe_levelSubMulAction
-        (h.forall_differential_surjective_prod_neg_coadjointOrbitForm hreg) hn₀).contMDiff) hO]
+    SmoothForm.mpullback_congr _ (contMDiff_fst.comp hval) hM,
+    SmoothForm.mpullback_congr _ (contMDiff_snd.comp hval) hO]
   -- The product form is `pr₁^* σ + pr₂^* (-ω_KKS)`; it occurs in the type of the zero level, so it
   -- is unfolded with `simp` rather than `rw`.
   simp only [prod_def, map_add, map_neg, SmoothForm.mpullback_mpullback, sub_eq_add_neg]
