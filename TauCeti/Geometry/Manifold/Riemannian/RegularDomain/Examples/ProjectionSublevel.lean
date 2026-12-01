@@ -136,9 +136,6 @@ theorem mfderiv_boundaryWeingarten_starProjectionSublevel
   have := isManifold_quadricSublevel K.starProjection hc.ne' hn
   let := quadricSublevelRiemannianBundle K.starProjection hc.ne' hn
   have := isContMDiffRiemannianBundle_quadricSublevel K.starProjection hc.ne' hn
-  have hj := isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel
-    K.starProjection.contMDiff_inner_apply_self
-    (K.starProjection.isRegularValue_inner_apply_self hc.ne') hn
   have hU := inner_mfderiv_boundary_quadricSublevel_eq_zero K.starProjection_isSymmetric hc.ne' hn
     q u
   obtain ⟨b, hb⟩ := (exists_mfderiv_boundary_quadricSublevel_eq_iff K.starProjection_isSymmetric
@@ -160,7 +157,7 @@ theorem mfderiv_boundaryWeingarten_starProjectionSublevel
     refine (boundaryInducedForm_nondegenerate q).1 _ fun w ↦ ?_
     rw [LinearMap.map_sub₂, boundaryInducedForm_boundaryWeingarten,
       boundarySecondFundamentalForm_starProjectionSublevel_apply K hc hn q u w,
-      boundaryInducedForm_apply, ← hj.inner_mfderiv]
+      boundaryInducedForm_quadricSublevel_apply K.starProjection hc.ne' hn q _ w]
     -- Stated over `E`, so that it applies to the tangent vectors `dj dι u` and `dj dι w`.
     have aux (X W : E) :
         ⟪K.starProjection X, W⟫ / √c - ⟪(√c)⁻¹ • K.starProjection X, W⟫ = 0 := by

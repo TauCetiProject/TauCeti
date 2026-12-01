@@ -25,9 +25,10 @@ the inclusion `ι : ∂D → D`, so that `h(u, w) = ⟪U, W⟫`
 gradient `2 A x` (`LinearMap.IsSymmetric.hasGradientAt_inner_apply_self`) and Hessian
 `2 ⟪A v, w⟫` (`LinearMap.IsSymmetric.hessian_inner_apply_self_model_space`), and:
 
-* `dj(ν_in) = -A x / |A x|` (`TauCeti.mfderiv_inwardUnitNormal_quadricSublevel`), and the vectors
-  `U` are exactly those orthogonal to `A x`
-  (`TauCeti.inner_mfderiv_boundary_quadricSublevel_eq_zero`,
+* `dj(ν_in) = -A x / |A x|` (`TauCeti.mfderiv_inwardUnitNormal_quadricSublevel`), so a tangent
+  vector `V` of `D` is tangent to the boundary iff `dj V ⊥ A x`
+  (`TauCeti.mem_boundaryTangentSpace_quadricSublevel_iff`), and the vectors `U` are exactly those
+  orthogonal to `A x` (`TauCeti.inner_mfderiv_boundary_quadricSublevel_eq_zero`,
   `TauCeti.exists_mfderiv_boundary_quadricSublevel_eq_iff`);
 * `II_q(u, w) = ⟪A U, W⟫ / |A x|` (`TauCeti.boundarySecondFundamentalForm_quadricSublevel_apply`).
 
@@ -180,6 +181,33 @@ theorem mfderiv_inwardUnitNormal_quadricSublevel
   congr 1
   field_simp
 
+/-- **Tangency to the boundary of the quadric sublevel.** A tangent vector `V` of the quadric
+sublevel at a boundary point `x` is tangent to the boundary exactly when its image `dj V` in `E`
+under the inclusion `j : D → E` is orthogonal to `A x`. -/
+theorem mem_boundaryTangentSpace_quadricSublevel_iff
+    (q : letI := quadricSublevelChartedSpace A hc hn
+      (𝓡∂ (n + 1)).boundary {x : E | ⟪A x, x⟫ ≤ c})
+    (V : letI := quadricSublevelChartedSpace A hc hn
+      TangentSpace (𝓡∂ (n + 1)) (q : {x : E | ⟪A x, x⟫ ≤ c})) :
+    letI := quadricSublevelChartedSpace A hc hn
+    haveI := isManifold_quadricSublevel A hc hn
+    letI := quadricSublevelRiemannianBundle A hc hn
+    V ∈ boundaryTangentSpace q ↔
+      ⟪(mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E) (Subtype.val : {x : E | ⟪A x, x⟫ ≤ c} → E) q V : E),
+        A ((q : {x : E | ⟪A x, x⟫ ≤ c}) : E)⟫ = 0 := by
+  let := quadricSublevelChartedSpace A hc hn
+  have := isManifold_quadricSublevel A hc hn
+  let := quadricSublevelRiemannianBundle A hc hn
+  rw [mem_boundaryTangentSpace_iff_inner_inwardUnitNormal_eq_zero,
+    ← (isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel A.contMDiff_inner_apply_self
+      (A.isRegularValue_inner_apply_self hc) hn).inner_mfderiv,
+    mfderiv_inwardUnitNormal_quadricSublevel hA hc hn q]
+  -- Stated over `E`, so that it applies to the vector `dj V : TangentSpace 𝓘(ℝ, E) x`.
+  have aux (X y : E) (r : ℝ) (hr : r ≠ 0) : ⟪X, -(r • y)⟫ = 0 ↔ ⟪X, y⟫ = 0 := by
+    rw [inner_neg_right, inner_smul_right, neg_eq_zero, mul_eq_zero, or_iff_right hr]
+  exact aux _ _ _
+    (inv_ne_zero (norm_ne_zero_iff.2 (apply_ne_zero_of_mem_boundary_quadricSublevel A hc hn q)))
+
 /-- **Tangent vectors of the boundary of the quadric sublevel** are orthogonal to `A x`: read in
 `E` through the inclusions `ι : ∂D → D` and `j : D → E`, `⟪dj dι u, A x⟫ = 0`. -/
 theorem inner_mfderiv_boundary_quadricSublevel_eq_zero
@@ -193,21 +221,12 @@ theorem inner_mfderiv_boundary_quadricSublevel_eq_zero
           (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
             (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ⟪A x, x⟫ ≤ c} →
               {x : E | ⟪A x, x⟫ ≤ c}) q u) : E),
-        A ((q : {x : E | ⟪A x, x⟫ ≤ c}) : E)⟫ = 0 := by
-  let := quadricSublevelChartedSpace A hc hn
-  have := isManifold_quadricSublevel A hc hn
-  let := quadricSublevelRiemannianBundle A hc hn
-  have hj := isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel
-    A.contMDiff_inner_apply_self (A.isRegularValue_inner_apply_self hc) hn
-  have hmem := mem_boundaryTangentSpace_iff_inner_inwardUnitNormal_eq_zero.1
+        A ((q : {x : E | ⟪A x, x⟫ ≤ c}) : E)⟫ = 0 :=
+  letI := quadricSublevelChartedSpace A hc hn
+  haveI := isManifold_quadricSublevel A hc hn
+  letI := quadricSublevelRiemannianBundle A hc hn
+  (mem_boundaryTangentSpace_quadricSublevel_iff hA hc hn q _).1
     (mfderiv_subtypeVal_mem_boundaryTangentSpace q u)
-  rw [← hj.inner_mfderiv, mfderiv_inwardUnitNormal_quadricSublevel hA hc hn q] at hmem
-  -- Stated over `E`, so that it applies to the vectors `dj V : TangentSpace 𝓘(ℝ, E) x`.
-  have aux (X y : E) (r : ℝ) (h : ⟪X, -(r • y)⟫ = 0) (hr : r ≠ 0) : ⟪X, y⟫ = 0 := by
-    rw [inner_neg_right, inner_smul_right, neg_eq_zero, mul_eq_zero, or_iff_right hr] at h
-    exact h
-  exact aux _ _ _ hmem
-    (inv_ne_zero (norm_ne_zero_iff.2 (apply_ne_zero_of_mem_boundary_quadricSublevel A hc hn q)))
 
 /-- **The tangent space of the boundary of the quadric sublevel.** Read in `E` through the
 inclusions `ι : ∂D → D` and `j : D → E`, the tangent vectors of the boundary at `x` are exactly the
@@ -227,20 +246,14 @@ theorem exists_mfderiv_boundary_quadricSublevel_eq_iff
   let := quadricSublevelChartedSpace A hc hn
   have := isManifold_quadricSublevel A hc hn
   let := quadricSublevelRiemannianBundle A hc hn
-  have hj := isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel
-    A.contMDiff_inner_apply_self (A.isRegularValue_inner_apply_self hc) hn
   constructor
   · rintro ⟨u, rfl⟩
     exact inner_mfderiv_boundary_quadricSublevel_eq_zero hA hc hn q u
   · intro hU
-    obtain ⟨V, rfl⟩ := hj.mfderiv_surjective q U
-    -- Stated over `E`, so that it applies to the vector `dj V : TangentSpace 𝓘(ℝ, E) x`.
-    have aux (X y : E) (r : ℝ) (h : ⟪X, y⟫ = 0) : ⟪X, -(r • y)⟫ = 0 := by
-      rw [inner_neg_right, inner_smul_right, h, mul_zero, neg_zero]
-    have hV : V ∈ boundaryTangentSpace q := by
-      rw [mem_boundaryTangentSpace_iff_inner_inwardUnitNormal_eq_zero, ← hj.inner_mfderiv,
-        mfderiv_inwardUnitNormal_quadricSublevel hA hc hn q]
-      exact aux _ _ _ hU
+    obtain ⟨V, rfl⟩ := (isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel
+      A.contMDiff_inner_apply_self (A.isRegularValue_inner_apply_self hc) hn).mfderiv_surjective
+      q U
+    have hV := (mem_boundaryTangentSpace_quadricSublevel_iff hA hc hn q V).2 hU
     rw [boundaryTangentSpace_def, LinearMap.mem_range] at hV
     obtain ⟨u, hu⟩ := hV
     exact ⟨u, congrArg _ hu⟩
