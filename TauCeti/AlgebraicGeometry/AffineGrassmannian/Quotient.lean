@@ -48,19 +48,19 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 namespace TauCeti.HopfAlgebra
 
-universe u
+universe u v
 
 noncomputable section
 
-variable (k : Type u) [CommRing k] (H : Type u) [Semiring H] [_root_.HopfAlgebra k H]
+variable (k : Type u) [CommRing k] (H : Type v) [Semiring H] [_root_.HopfAlgebra k H]
 
 /-- Loops as a universe-lifted type-valued presheaf on the affine site. -/
-abbrev loopPresheaf : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (u + 1) :=
-  unopUnop (CommAlgCat.{u} k) ⋙ loopGroup k H ⋙ forget GrpCat ⋙ uliftFunctor.{u + 1, u}
+abbrev loopPresheaf : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (max (u + 1) v) :=
+  unopUnop (CommAlgCat.{u} k) ⋙ loopGroup k H ⋙ forget GrpCat ⋙ uliftFunctor.{u + 1, max u v}
 
 /-- The presheaf of left cosets `LG(R)/L⁺G(R)`, before fpqc sheafification. -/
-def loopCosetPresheaf : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (u + 1) where
-  obj A := ULift.{u + 1, u} ((loopGroup k H).obj A.unop.unop ⧸
+def loopCosetPresheaf : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (max (u + 1) v) where
+  obj A := ULift.{u + 1, max u v} ((loopGroup k H).obj A.unop.unop ⧸
     ((positiveLoopToLoop k H).app A.unop.unop).hom.range)
   map {A B} f := ↾fun q ↦ ULift.up <| Quotient.map'
     ((loopGroup k H).map f.unop.unop) (fun x y hxy ↦ by
@@ -122,10 +122,8 @@ theorem loopCosetProjection_app (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
 
 /-- Every coset lifts to a loop over the same value algebra. -/
 theorem loopCosetProjection_surjective (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) :
-    Function.Surjective ((loopCosetProjection k H).app A) := by
-  intro q
-  induction q using loopCoset_induction_on k H with
-  | h g => exact ⟨ULift.up g, rfl⟩
+    Function.Surjective ((loopCosetProjection k H).app A) :=
+  ULift.map_surjective.mpr QuotientGroup.mk_surjective
 
 /-- Right multiplication by a positive loop does not change a coset. -/
 @[simp]
@@ -137,7 +135,7 @@ theorem loopCosetMk_mul_positive (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
   exact congrArg ULift.up (QuotientGroup.mk_mul_of_mem g ⟨n, rfl⟩)
 
 /-- Natural maps invariant under right multiplication by positive loops. -/
-def IsPositiveLoopInvariant {F : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (u + 1)}
+def IsPositiveLoopInvariant {F : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (max (u + 1) v)}
     (f : loopPresheaf k H ⟶ F) : Prop :=
   ∀ (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) (g : (loopGroup k H).obj A.unop.unop)
     (n : (positiveLoopGroup k H).obj A.unop.unop),
@@ -145,7 +143,7 @@ def IsPositiveLoopInvariant {F : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (u + 
       f.app A (ULift.up g)
 
 /-- Invariance means componentwise invariance under right multiplication by positive loops. -/
-theorem isPositiveLoopInvariant_iff {F : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (u + 1)}
+theorem isPositiveLoopInvariant_iff {F : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (max (u + 1) v)}
     (f : loopPresheaf k H ⟶ F) :
     IsPositiveLoopInvariant k H f ↔
       ∀ (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) (g : (loopGroup k H).obj A.unop.unop)
@@ -159,7 +157,7 @@ theorem isPositiveLoopInvariant_loopCosetProjection :
   loopCosetMk_mul_positive k H
 
 /-- Descending an invariant natural map to the coset presheaf. -/
-def loopCosetLift {F : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (u + 1)}
+def loopCosetLift {F : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (max (u + 1) v)}
     (f : loopPresheaf k H ⟶ F) (hf : IsPositiveLoopInvariant k H f) :
     loopCosetPresheaf k H ⟶ F where
   app A := ↾fun q ↦ Quotient.liftOn' q.down (fun g ↦ f.app A (ULift.up g))
@@ -174,21 +172,21 @@ def loopCosetLift {F : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (u + 1)}
 
 /-- The descended map has the prescribed value on a coset representative. -/
 @[simp]
-theorem loopCosetLift_app_mk {F : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (u + 1)}
+theorem loopCosetLift_app_mk {F : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (max (u + 1) v)}
     (f : loopPresheaf k H ⟶ F) (hf : IsPositiveLoopInvariant k H f)
     (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) (g : (loopGroup k H).obj A.unop.unop) :
     (loopCosetLift k H f hf).app A (loopCosetMk k H A g) = f.app A (ULift.up g) := (rfl)
 
 /-- Restricting the descended map along the projection recovers the original map. -/
 @[reassoc (attr := simp)]
-theorem loopCosetProjection_comp_lift {F : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (u + 1)}
+theorem loopCosetProjection_comp_lift {F : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (max (u + 1) v)}
     (f : loopPresheaf k H ⟶ F) (hf : IsPositiveLoopInvariant k H f) :
     loopCosetProjection k H ≫ loopCosetLift k H f hf = f := by
   ext A g
   rfl
 
 /-- Maps out of the coset presheaf are determined on loops. -/
-theorem loopCoset_hom_ext {F : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (u + 1)}
+theorem loopCoset_hom_ext {F : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (max (u + 1) v)}
     {f g : loopCosetPresheaf k H ⟶ F}
     (h : loopCosetProjection k H ≫ f = loopCosetProjection k H ≫ g) : f = g := by
   ext A q
@@ -196,7 +194,7 @@ theorem loopCoset_hom_ext {F : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (u + 1)
     exact congrArg (fun t ↦ t.app A (ULift.up x)) h
 
 /-- Maps out of cosets are exactly invariant natural maps out of loops. -/
-def loopCosetHomEquiv (F : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (u + 1)) :
+def loopCosetHomEquiv (F : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (max (u + 1) v)) :
     (loopCosetPresheaf k H ⟶ F) ≃
       {f : loopPresheaf k H ⟶ F // IsPositiveLoopInvariant k H f} where
   toFun f := ⟨loopCosetProjection k H ≫ f, fun A g n ↦
@@ -205,9 +203,22 @@ def loopCosetHomEquiv (F : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (u + 1)) :
   left_inv _ := loopCoset_hom_ext k H (loopCosetProjection_comp_lift k H _ _)
   right_inv _ := Subtype.ext (loopCosetProjection_comp_lift k H _ _)
 
+/-- The coset universal property restricts a map along the coset projection. -/
+@[simp]
+theorem loopCosetHomEquiv_apply (F : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (max (u + 1) v))
+    (f : loopCosetPresheaf k H ⟶ F) :
+    (loopCosetHomEquiv k H F f).val = loopCosetProjection k H ≫ f := (rfl)
+
+/-- The inverse coset universal property is invariant descent. -/
+@[simp]
+theorem loopCosetHomEquiv_symm_apply
+    (F : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type (max (u + 1) v))
+    (f : loopPresheaf k H ⟶ F) (hf : IsPositiveLoopInvariant k H f) :
+    (loopCosetHomEquiv k H F).symm ⟨f, hf⟩ = loopCosetLift k H f hf := (rfl)
+
 /-- The loop Grassmannian as an fpqc quotient sheaf on all commutative `k`-algebras. -/
-def loopGrassmannian : Sheaf (CommAlgCat.fpqcTopology k) (Type (u + 1)) :=
-  (presheafToSheaf (CommAlgCat.fpqcTopology k) (Type (u + 1))).obj (loopCosetPresheaf k H)
+def loopGrassmannian : Sheaf (CommAlgCat.fpqcTopology k) (Type (max (u + 1) v)) :=
+  (presheafToSheaf (CommAlgCat.fpqcTopology k) (Type (max (u + 1) v))).obj (loopCosetPresheaf k H)
 
 /-- The underlying presheaf of the loop Grassmannian is the sheafification of cosets. -/
 theorem loopGrassmannian_obj :
@@ -249,6 +260,14 @@ theorem equalizerSieve_loopCosetMk_apply {A B : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ
     loopCosetMk_eq_iff k H B ((loopGroup k H).map f.unop.unop g)
       ((loopGroup k H).map f.unop.unop g')
 
+/-- Changing the value algebra maps a representative by the loop-group functor. -/
+@[simp]
+theorem loopGrassmannian_map_mk {A B : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (f : A ⟶ B)
+    (g : (loopGroup k H).obj A.unop.unop) :
+    (loopGrassmannian k H).obj.map f (loopGrassmannianMk k H A g) =
+      loopGrassmannianMk k H B ((loopGroup k H).map f.unop.unop g) :=
+  (congrArg (fun t ↦ t (ULift.up g)) ((loopGrassmannianProjection k H).naturality f)).symm
+
 /-- Two loop classes agree exactly when their cosets agree fpqc locally.
 By `equalizerSieve_loopCosetMk_apply`, this is the covering sieve of restrictions on which
 the right difference of the two loops lies in the image of positive loops. -/
@@ -265,24 +284,9 @@ theorem loopGrassmannianMk_eq_iff (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
     refine (((isSheaf_iff_isSheaf_of_type _ _).mp
       (loopGrassmannian k H).property).isSeparated _ hS).ext ?_
     intro B f hf
-    -- Identify sections with their sheafification-unit values to use the unit's naturality.
-    change (sheafify (CommAlgCat.fpqcTopology k) (loopCosetPresheaf k H)).map f.op
-      ((toSheafify (CommAlgCat.fpqcTopology k) (loopCosetPresheaf k H)).app A
-        (loopCosetMk k H A g)) =
-      (sheafify (CommAlgCat.fpqcTopology k) (loopCosetPresheaf k H)).map f.op
-        ((toSheafify (CommAlgCat.fpqcTopology k) (loopCosetPresheaf k H)).app A
-          (loopCosetMk k H A g'))
-    rw [← NatTrans.naturality_apply, ← NatTrans.naturality_apply]
+    rw [loopGrassmannian_map_mk, loopGrassmannian_map_mk]
     exact congrArg ((toSheafify (CommAlgCat.fpqcTopology k)
       (loopCosetPresheaf k H)).app (op B)) hf
-
-/-- Changing the value algebra maps a representative by the loop-group functor. -/
-@[simp]
-theorem loopGrassmannian_map_mk {A B : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (f : A ⟶ B)
-    (g : (loopGroup k H).obj A.unop.unop) :
-    (loopGrassmannian k H).obj.map f (loopGrassmannianMk k H A g) =
-      loopGrassmannianMk k H B ((loopGroup k H).map f.unop.unop g) :=
-  (congrArg (fun t ↦ t (ULift.up g)) ((loopGrassmannianProjection k H).naturality f)).symm
 
 /-- Right multiplication by a positive loop does not change the quotient point. -/
 @[simp]
@@ -316,30 +320,28 @@ instance loopGrassmannianProjection_isLocallySurjective :
     Presheaf.IsLocallySurjective (CommAlgCat.fpqcTopology k) (loopGrassmannianProjection k H) := by
   have : Presheaf.IsLocallySurjective (CommAlgCat.fpqcTopology k) (loopCosetProjection k H) :=
     Presheaf.isLocallySurjective_of_surjective _ _ (loopCosetProjection_surjective k H)
-  have := Presheaf.isLocallySurjective_toSheafify'
-    (CommAlgCat.fpqcTopology k) (loopCosetPresheaf k H)
   exact Presheaf.isLocallySurjective_comp (CommAlgCat.fpqcTopology k)
     (loopCosetProjection k H)
     (toSheafify (CommAlgCat.fpqcTopology k) (loopCosetPresheaf k H))
 
 /-- Maps from the fpqc quotient to a sheaf are exactly invariant natural maps from loops. -/
-def loopGrassmannianHomEquiv (F : Sheaf (CommAlgCat.fpqcTopology k) (Type (u + 1))) :
+def loopGrassmannianHomEquiv (F : Sheaf (CommAlgCat.fpqcTopology k) (Type (max (u + 1) v))) :
     (loopGrassmannian k H ⟶ F) ≃
       {f : loopPresheaf k H ⟶ F.obj // IsPositiveLoopInvariant k H f} :=
-  ((sheafificationAdjunction (CommAlgCat.fpqcTopology k) (Type (u + 1))).homEquiv
+  ((sheafificationAdjunction (CommAlgCat.fpqcTopology k) (Type (max (u + 1) v))).homEquiv
     (loopCosetPresheaf k H) F).trans (loopCosetHomEquiv k H F.obj)
 
 /-- The universal property restricts a map along the quotient projection. -/
 @[simp]
 theorem loopGrassmannianHomEquiv_apply
-    (F : Sheaf (CommAlgCat.fpqcTopology k) (Type (u + 1))) (f : loopGrassmannian k H ⟶ F) :
+    (F : Sheaf (CommAlgCat.fpqcTopology k) (Type (max (u + 1) v))) (f : loopGrassmannian k H ⟶ F) :
     (loopGrassmannianHomEquiv k H F f).val = loopGrassmannianProjection k H ≫ f.hom := by
   dsimp [loopGrassmannianHomEquiv, loopCosetHomEquiv, loopGrassmannianProjection]
   exact (Category.assoc _ _ _).symm
 
 /-- Maps out of the loop Grassmannian are determined by their values on loop representatives. -/
 theorem loopGrassmannian_hom_ext
-    {F : Sheaf (CommAlgCat.fpqcTopology k) (Type (u + 1))} {f g : loopGrassmannian k H ⟶ F}
+    {F : Sheaf (CommAlgCat.fpqcTopology k) (Type (max (u + 1) v))} {f g : loopGrassmannian k H ⟶ F}
     (h : loopGrassmannianProjection k H ≫ f.hom = loopGrassmannianProjection k H ≫ g.hom) :
     f = g := by
   apply (loopGrassmannianHomEquiv k H F).injective
@@ -349,7 +351,7 @@ theorem loopGrassmannian_hom_ext
 /-- Sheaf morphisms out of the quotient are determined on loop classes. -/
 @[ext]
 theorem loopGrassmannian_hom_ext_mk
-    {F : Sheaf (CommAlgCat.fpqcTopology k) (Type (u + 1))} {f g : loopGrassmannian k H ⟶ F}
+    {F : Sheaf (CommAlgCat.fpqcTopology k) (Type (max (u + 1) v))} {f g : loopGrassmannian k H ⟶ F}
     (h : ∀ (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) (x : (loopGroup k H).obj A.unop.unop),
       f.hom.app A (loopGrassmannianMk k H A x) =
         g.hom.app A (loopGrassmannianMk k H A x)) : f = g := by
@@ -360,7 +362,7 @@ theorem loopGrassmannian_hom_ext_mk
 /-- The inverse universal property recovers the invariant map on representatives. -/
 @[reassoc (attr := simp)]
 theorem loopGrassmannianHomEquiv_symm_apply
-    (F : Sheaf (CommAlgCat.fpqcTopology k) (Type (u + 1)))
+    (F : Sheaf (CommAlgCat.fpqcTopology k) (Type (max (u + 1) v)))
     (f : loopPresheaf k H ⟶ F.obj) (hf : IsPositiveLoopInvariant k H f) :
     loopGrassmannianProjection k H ≫
       ((loopGrassmannianHomEquiv k H F).symm ⟨f, hf⟩).hom = f := by
@@ -370,7 +372,7 @@ theorem loopGrassmannianHomEquiv_symm_apply
 /-- Equality of sheaf sections can be checked after changes of algebra on which a fixed
 quotient section has a loop representative. -/
 theorem eq_of_forall_loopGrassmannian_map_eq_mk
-    (F : Sheaf (CommAlgCat.fpqcTopology k) (Type (u + 1)))
+    (F : Sheaf (CommAlgCat.fpqcTopology k) (Type (max (u + 1) v)))
     {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (z : (loopGrassmannian k H).obj.obj A)
     {x y : F.obj.obj A}
     (h : ∀ (B : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) (f : A ⟶ B)
@@ -482,23 +484,26 @@ namespace CommHopfAlgCat.Hom
 
 open TauCeti HopfAlgebra
 
-universe u
+universe u v
 
 noncomputable section
 
-variable {k : Type u} [CommRing k] {H K L : _root_.CommHopfAlgCat.{u} k}
+variable {k : Type u} [CommRing k] {H K L : _root_.CommHopfAlgCat.{v} k}
 
 private def loopPresheafMap (φ : H ⟶ K) : loopPresheaf k K ⟶ loopPresheaf k H :=
   Functor.whiskerRight
     (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} k))
       ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op))
-    (forget GrpCat ⋙ uliftFunctor.{u + 1, u})
+    (forget GrpCat ⋙ uliftFunctor.{u + 1, max u v})
 
-private theorem loopPresheafMap_app (φ : H ⟶ K) (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
-    (g : (loopGroup k K).obj A.unop.unop) :
-    (loopPresheafMap φ).app A (ULift.up g) = ULift.up
-      (((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op :
-        loopGroup k K ⟶ loopGroup k H).app A.unop.unop g) := (rfl)
+private theorem loopPresheafMap_comp_projection_app (φ : H ⟶ K)
+    (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) (g : (loopGroup k K).obj A.unop.unop) :
+    (loopPresheafMap φ ≫ loopGrassmannianProjection k H).app A (ULift.up g) =
+      loopGrassmannianMk k H A
+        (((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op :
+          loopGroup k K ⟶ loopGroup k H).app A.unop.unop g) := by
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply]
+  exact loopGrassmannianProjection_app k H A _
 
 private theorem loopPresheafMap_invariant (φ : H ⟶ K) :
     IsPositiveLoopInvariant k K (loopPresheafMap φ ≫ loopGrassmannianProjection k H) := by
@@ -511,13 +516,13 @@ private theorem loopPresheafMap_invariant (φ : H ⟶ K) :
     by
       have h := congrArg (fun t ↦ t.app A.unop.unop n)
         ((TauCeti.CommHopfAlgCat.positiveLoopToLoop k).naturality φ.op)
+      rw [NatTrans.comp_app, NatTrans.comp_app] at h
       simp only [TauCeti.CommHopfAlgCat.positiveLoopToLoop_app] at h
-      -- Evaluate the two composites after removing the inclusion's functor wrappers.
-      convert h.symm using 1 <;> rfl
+      exact h.symm
   have heval (x : (loopGroup k K).obj A.unop.unop) :
       (loopPresheafMap φ ≫ loopGrassmannianProjection k H).app A (ULift.up x) =
         loopGrassmannianMk k H A (α.app A.unop.unop x) :=
-    congrArg ((loopGrassmannianProjection k H).app A) (loopPresheafMap_app φ A x)
+    loopPresheafMap_comp_projection_app φ A x
   rw [heval, heval, (α.app A.unop.unop).hom.map_mul, hpos]
   exact loopGrassmannianMk_mul_positive k H A _ _
 
@@ -527,6 +532,17 @@ def loopGrassmannianMap (φ : H ⟶ K) : loopGrassmannian k K ⟶ loopGrassmanni
   (loopGrassmannianHomEquiv k K (loopGrassmannian k H)).symm
     ⟨loopPresheafMap φ ≫ loopGrassmannianProjection k H, loopPresheafMap_invariant φ⟩
 
+/-- The induced quotient map commutes with the loop-group map and quotient projections. -/
+@[reassoc (attr := simp)]
+theorem loopGrassmannianProjection_comp_map (φ : H ⟶ K) :
+    loopGrassmannianProjection k K ≫ φ.loopGrassmannianMap.hom =
+      Functor.whiskerRight
+        (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} k))
+          ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op))
+        (forget GrpCat ⋙ uliftFunctor.{u + 1, max u v}) ≫
+          loopGrassmannianProjection k H :=
+  loopGrassmannianHomEquiv_symm_apply k K (loopGrassmannian k H) _ _
+
 /-- The induced map applies the group homomorphism to a loop representative. -/
 @[simp]
 theorem loopGrassmannianMap_mk (φ : H ⟶ K) (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
@@ -535,11 +551,15 @@ theorem loopGrassmannianMap_mk (φ : H ⟶ K) (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒ
       loopGrassmannianMk k H A
         (((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op :
           loopGroup k K ⟶ loopGroup k H).app A.unop.unop g) := by
-  exact (congrArg (fun t ↦ t.app A (ULift.up g))
-    (loopGrassmannianHomEquiv_symm_apply k K (loopGrassmannian k H)
-      (loopPresheafMap φ ≫ loopGrassmannianProjection k H)
-      (loopPresheafMap_invariant φ))).trans
-    (congrArg ((loopGrassmannianProjection k H).app A) (loopPresheafMap_app φ A g))
+  have h := congrArg (fun t ↦ t.app A (ULift.up g))
+    (loopGrassmannianProjection_comp_map φ)
+  have h' : (loopGrassmannianProjection k K ≫ φ.loopGrassmannianMap.hom).app A
+      (ULift.up g) =
+      (loopPresheafMap φ ≫ loopGrassmannianProjection k H).app A (ULift.up g) := h
+  rw [loopPresheafMap_comp_projection_app] at h'
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply] at h'
+  exact (congrArg (φ.loopGrassmannianMap.hom.app A)
+    (loopGrassmannianProjection_app k K A g)).symm.trans h'
 
 /-- Group homomorphisms intertwine the left actions on loop Grassmannians. -/
 @[simp]
@@ -559,14 +579,15 @@ theorem loopGrassmannianMap_smul (φ : H ⟶ K) (A : ((CommAlgCat.{u} k)ᵒᵖ)�
     fun B f g hg ↦ ?_
   have hnat := congrArg (fun t ↦ t x) (α.naturality f.unop.unop)
   simp only [ConcreteCategory.comp_apply] at hnat
-  rw [loopGrassmannian_map_smul k H f (α.app A.unop.unop x)]
-  rw [← NatTrans.naturality_apply, loopGrassmannian_map_smul k K f x, hg,
-    smul_loopGrassmannianMk, loopGrassmannianMap_mk]
-  rw [← NatTrans.naturality_apply, hg, loopGrassmannianMap_mk]
-  exact (congrArg (loopGrassmannianMk k H B)
+  have hsmul := NatTrans.naturality_apply φ.loopGrassmannianMap.hom f (x • z)
+  have hz := NatTrans.naturality_apply φ.loopGrassmannianMap.hom f z
+  rw [loopGrassmannian_map_smul k H f (α.app A.unop.unop x), ← hsmul,
+    loopGrassmannian_map_smul k K f x, ← hz, hg]
+  have hmul := congrArg (loopGrassmannianMk k H B)
     (((α.app B.unop.unop).hom.map_mul _ _).trans
-      (congrArg (fun y ↦ y * α.app B.unop.unop g) hnat))).trans
-    (smul_loopGrassmannianMk k H B _ _).symm
+      (congrArg (fun y ↦ y * α.app B.unop.unop g) hnat))
+  rw [smul_loopGrassmannianMk k K B, loopGrassmannianMap_mk, loopGrassmannianMap_mk]
+  exact hmul.trans (smul_loopGrassmannianMk k H B _ _).symm
 
 /-- Group homomorphisms preserve the base point of the loop Grassmannian. -/
 @[simp]
@@ -598,8 +619,12 @@ theorem loopGrassmannianMap_comp (φ : H ⟶ K) (ψ : K ⟶ L) :
     _ = φ.loopGrassmannianMap.hom.app A
         (loopGrassmannianMk k K A (α.app A.unop.unop g)) :=
       (loopGrassmannianMap_mk φ A _).symm
-    _ = _ := congrArg (φ.loopGrassmannianMap.hom.app A)
-      (loopGrassmannianMap_mk ψ A g).symm
+    _ = (ψ.loopGrassmannianMap ≫ φ.loopGrassmannianMap).hom.app A
+        (loopGrassmannianMk k L A g) := by
+      rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+        ConcreteCategory.comp_apply]
+      exact congrArg (φ.loopGrassmannianMap.hom.app A)
+        (loopGrassmannianMap_mk ψ A g).symm
 
 end
 
@@ -609,11 +634,11 @@ namespace CommHopfAlgCat
 
 open TauCeti HopfAlgebra
 
-universe u
+universe u v
 
 /-- The map induced by the identity homomorphism is the identity. -/
 @[simp]
-theorem loopGrassmannianMap_id {k : Type u} [CommRing k] (H : CommHopfAlgCat.{u} k) :
+theorem loopGrassmannianMap_id {k : Type u} [CommRing k] (H : CommHopfAlgCat.{v} k) :
     Hom.loopGrassmannianMap (𝟙 H) = 𝟙 (loopGrassmannian k H) := by
   apply loopGrassmannian_hom_ext_mk
   intro A g

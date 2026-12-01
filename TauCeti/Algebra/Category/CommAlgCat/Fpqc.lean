@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
-public import Mathlib.CategoryTheory.Sites.InducedTopology
+public import Mathlib.CategoryTheory.Sites.Equivalence
 public import Mathlib.CategoryTheory.Sites.Subcanonical
 public import Mathlib.CategoryTheory.Sites.SubcanonicalOver
 import TauCeti.Algebra.Category.CommAlgCat.Fppf
@@ -33,13 +33,19 @@ open CategoryTheory AlgebraicGeometry
 
 namespace TauCeti.CommAlgCat
 
-universe u
+universe u v
 
 /-- The fpqc topology on affine schemes over `Spec R`, presented on opposite `R`-algebras. -/
 noncomputable def fpqcTopology (R : Type u) [CommRing R] :
     GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ :=
   (algSpec (CommRingCat.of R)).inducedTopology
     (Scheme.fpqcTopology.over (Spec (CommRingCat.of R)))
+
+/-- Sheafification on the affine fpqc site detects local bijectivity in larger universes. -/
+instance fpqcTopology_wEqualsLocallyBijective (R : Type u) [CommRing R] :
+    (fpqcTopology R).WEqualsLocallyBijective (Type (max (u + 1) v)) := by
+  let _ := essentiallySmallSelf.{v} ((CommAlgCat.{u} R)ᵒᵖ)
+  exact GrothendieckTopology.WEqualsLocallyBijective.ofEssentiallySmall (fpqcTopology R)
 
 /-- The affine fpqc topology is induced from the big fpqc topology over the base scheme. -/
 theorem fpqcTopology_def (R : Type u) [CommRing R] :
@@ -73,6 +79,15 @@ instance isCoverDense_algSpec_fpqc (R : Type u) [CommRing R] :
       (Functor.is_cover_of_isCoverDense (algSpec (CommRingCat.of R))
         (Scheme.fppfTopology.over (Spec (CommRingCat.of R))) U)
 
+/-- Relative spectrum presents the affine fpqc site as a dense subsite. -/
+instance isDenseSubsite_algSpec_fpqc (R : Type u) [CommRing R] :
+    (algSpec (CommRingCat.of R)).IsDenseSubsite (fpqcTopology R)
+      (Scheme.fpqcTopology.over (Spec (CommRingCat.of R))) := by
+  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).full
+  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
+  rw [fpqcTopology_def]
+  infer_instance
+
 /-- An affine sieve covers exactly when its image under relative spectrum covers. -/
 theorem mem_fpqcTopology_iff (R : Type u) [CommRing R]
     {A : (CommAlgCat.{u} R)ᵒᵖ} (S : Sieve A) :
@@ -90,8 +105,10 @@ theorem _root_.CommAlgCat.Hom.generate_singleton_op_mem_fpqcTopology {R : Type u
   have hψ : Flat ψ ∧ Surjective ψ := (flat_and_surjective_SpecMap_iff _).2 hflat
   have : Flat ψ := hψ.1
   have : Surjective ψ := hψ.2
-  have : QuasiCompact ψ :=
-    inferInstanceAs (QuasiCompact (Spec.map (CommRingCat.ofHom φ.hom.toRingHom)))
+  have : QuasiCompact ψ := by
+    dsimp only [ψ]
+    rw [algSpec_map_left]
+    exact inferInstanceAs (QuasiCompact (Spec.map (CommRingCat.ofHom φ.hom.toRingHom)))
   rw [mem_fpqcTopology_iff, ← Presieve.ofArrows_pUnit.{0}]
   -- The generated presieve is the ofArrows sieve used by the pushforward API.
   change Sieve.functorPushforward _ (Sieve.ofArrows _ _) ∈ _
