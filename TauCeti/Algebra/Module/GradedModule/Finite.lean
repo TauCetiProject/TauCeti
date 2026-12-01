@@ -110,9 +110,10 @@ theorem exists_eq_sum_filter_decompose_smul {B M σB σM : Type*} [Semiring B] [
     (fun i b hb ↦ hgraded i _ b hb _ (hGmem p.val p.property)) (Finset.mem_filter.mp hp).2 (c p)
 
 /-- **Vanishing in sufficiently negative degrees.** A finitely generated `ℤ`-graded module over an
-`ℕ`-graded semiring vanishes in all degrees below some integer `d₀`. -/
-theorem exists_forall_lt_piece_eq_bot {A B M : Type*} [Semiring A] [Semiring B] [Module A B]
-    (ℬ : ℕ → Submodule A B) [DirectSum.Decomposition ℬ]
+`ℕ`-graded semiring vanishes in all degrees below some integer `d₀`. The grading of the semiring
+may be by arbitrary additive subobjects. -/
+theorem exists_forall_lt_piece_eq_bot {A B M σB : Type*} [Semiring A] [Semiring B] [SetLike σB B]
+    [AddSubmonoidClass σB B] (ℬ : ℕ → σB) [DirectSum.Decomposition ℬ]
     [AddCommMonoid M] [Module A M] [Module B M] [Module.Finite B M]
     (ℳ : ℤ → Submodule A M) [DirectSum.Decomposition ℳ]
     (hgraded : ∀ (i : ℕ) (j : ℤ) (b : B), b ∈ ℬ i → ∀ m ∈ ℳ j, b • m ∈ ℳ (j + i)) :
