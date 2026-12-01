@@ -91,21 +91,12 @@ theorem prod_pow_apply_qInteger [CommSemiring R] {φ : R →+* R} {q : R} {p : �
 theorem qInteger_mul_sub_one [Ring R] (q : R) (n : ℕ) : qInteger q n * (q - 1) = q ^ n - 1 :=
   geom_sum_mul q n
 
-/-- `[n]_q` divides `[n]_{q ^ n} - n`: modulo `[n]_q` every power of `q ^ n` is `1`, as
-`q ^ n - 1 = [n]_q (q - 1)`. -/
-theorem qInteger_dvd_qInteger_pow_sub [CommRing R] (q : R) (n : ℕ) :
-    qInteger q n ∣ qInteger (q ^ n) n - n := by
-  have h : qInteger (q ^ n) n - n = ∑ i ∈ range n, ((q ^ n) ^ i - 1) := by
-    simp [qInteger_eq_sum, sum_sub_distrib]
-  rw [h]
-  refine dvd_sum fun i _ ↦ dvd_trans ⟨q - 1, (qInteger_mul_sub_one q n).symm⟩ ?_
-  simpa using sub_dvd_pow_sub_pow (q ^ n) 1 i
-
 /-- `n ∈ ([n]_q, [n]_{q ^ n})` in every commutative ring. For `n = p` and `φ(q) = q ^ p` this is
 the condition `p ∈ I + φ(I) A` for the ideal `I = ([p]_q)` of the `q`-de Rham prism. -/
 theorem natCast_mem_span_qInteger_qInteger_pow [CommRing R] (q : R) (n : ℕ) :
     (n : R) ∈ Ideal.span {qInteger q n, qInteger (q ^ n) n} := by
-  obtain ⟨c, hc⟩ := qInteger_dvd_qInteger_pow_sub q n
+  obtain ⟨c, hc⟩ := geom_sum_dvd_geom_sum_pow_sub q n n
+  simp only [← qInteger_eq_sum] at hc
   exact Ideal.mem_span_pair.mpr ⟨-c, 1, by linear_combination hc⟩
 
 end QCrys
