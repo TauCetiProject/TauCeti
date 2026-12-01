@@ -12,15 +12,16 @@ import TauCeti.Topology.VectorBundle.Section
 /-!
 # Continuous linear group actions on vector bundles
 
-Let a topological group `G` act on a space `M`, and on a vector bundle `E → M` by linear
+Let a group `G` with a topology act on a space `M`, and on a vector bundle `E → M` by linear
 isomorphisms of the fibres covering this action: an element `g` maps the fibre over `x` linearly
 and isomorphically onto the fibre over `g • x`. Such an action (`TauCeti.LinearBundleAction`) is
 recorded, as for `TauCeti.IsometricBundleAction`, through the maps
 `Φ g y : E (g⁻¹ • y) ≃L[𝕜] E y` from the fibre over `g⁻¹ • y` to the fibre over `y`, so that `g`
 moves a section `s` to `y ↦ Φ g y (s (g⁻¹ • y))`. Unlike an isometric action, the fibre maps need
-not preserve any metric. The action is asked to be continuous as a map `G × E → E` of total spaces;
-since inversion is a homeomorphism of `G`, this is the continuity of
-`(g, v) ↦ g⁻¹ • v`, which sends a vector `v` over `y` to `(Φ g y)⁻¹ v` over `g⁻¹ • y`.
+not preserve any metric. The action is asked to be continuous on total spaces in the form: the map
+`(g, v) ↦ g⁻¹ • v` on `G × E`, which sends a vector `v` over `y` to `(Φ g y)⁻¹ v` over `g⁻¹ • y`, is
+continuous. When `G` is a topological group, inversion is a homeomorphism of `G`, so this is the
+continuity of the action `G × E → E`.
 
 This is the notion of a `G`-vector bundle in equivariant K-theory. Averaging a metric over a
 compact group acting in this way produces an invariant metric, for which the action becomes
@@ -28,8 +29,8 @@ isometric (`TauCeti.Topology.VectorBundle.Riemannian.HaarAverage`).
 
 ## Main definitions
 
-* `TauCeti.LinearBundleAction`: a continuous action of a topological group on a vector bundle by
-  fibrewise linear isomorphisms covering an action on the base.
+* `TauCeti.LinearBundleAction`: an action of a group on a vector bundle by fibrewise linear
+  isomorphisms covering an action on the base, with `(g, v) ↦ g⁻¹ • v` continuous.
 
 ## Main results
 
@@ -37,7 +38,8 @@ isometric (`TauCeti.Topology.VectorBundle.Riemannian.HaarAverage`).
   followed by those of `h`, as points of the total space.
 * `TauCeti.LinearBundleAction.mk_apply`: the fibre map of `g` is the inverse fibre map of `g⁻¹`, as
   points of the total space.
-* `TauCeti.LinearBundleAction.continuous_inv_smul`: the action on the base is continuous.
+* `TauCeti.LinearBundleAction.continuous_inv_smul`: the map `(g, y) ↦ g⁻¹ • y` on the base is
+  continuous.
 * `TauCeti.LinearBundleAction.isContinuousBundleMap`: the fibre maps of each element are continuous
   in charts.
 
@@ -60,14 +62,14 @@ variable {𝕜 M F : Type*} [NontriviallyNormedField 𝕜]
   {G : Type*} [Group G] [TopologicalSpace G] [MulAction G M]
 
 variable (𝕜 F E G) in
-/-- A continuous action of a topological group `G` on a vector bundle `E → M` by linear
+/-- An action of a group `G` with a topology on a vector bundle `E → M` by linear
 isomorphisms of the fibres, covering an action of `G` on `M`. It is recorded through the maps
 `toFun g y : E (g⁻¹ • y) ≃L[𝕜] E y` from the fibre over `g⁻¹ • y` to the fibre over `y`, so that
 `g` moves a section `s` to `y ↦ toFun g y (s (g⁻¹ • y))`. The identity and composition laws are
 stated for the moved sections, which avoids identifying the fibres over the equal points `1⁻¹ • y`
-and `y`, or `(g * h)⁻¹ • y` and `h⁻¹ • g⁻¹ • y`. The action is continuous on the total space: the
-map `(g, v) ↦ g⁻¹ • v`, sending a vector `v` over `y` to `(toFun g y)⁻¹ v` over `g⁻¹ • y`, is
-continuous on `G × E`. -/
+and `y`, or `(g * h)⁻¹ • y` and `h⁻¹ • g⁻¹ • y`. Continuity is asked of the map
+`(g, v) ↦ g⁻¹ • v` on `G × E`, sending a vector `v` over `y` to `(toFun g y)⁻¹ v` over
+`g⁻¹ • y`. -/
 structure LinearBundleAction where
   /-- The action of `g` from the fibre over `g⁻¹ • y` to the fibre over `y`. -/
   toFun (g : G) (y : M) : E (g⁻¹ • y) ≃L[𝕜] E y
@@ -150,7 +152,7 @@ variable [TopologicalSpace M] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [Fiber
   [VectorBundle 𝕜 F E]
 
 include Φ in
-/-- The action on the base, `(g, y) ↦ g⁻¹ • y`, is continuous. -/
+/-- The map `(g, y) ↦ g⁻¹ • y` on the base is continuous. -/
 theorem continuous_inv_smul : Continuous fun q : G × M ↦ q.1⁻¹ • q.2 :=
   (FiberBundle.continuous_proj F E).comp <| Φ.continuous_symm.comp <|
     continuous_fst.prodMk

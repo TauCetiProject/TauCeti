@@ -189,16 +189,6 @@ theorem averageMetric_inner_apply (y : M) (u v : E y) :
       ∫ g, h.inner (g⁻¹ • y) ((Φ g y).symm u) ((Φ g y).symm v) ∂μ :=
   averageForm_apply Φ μ h y u v
 
-omit [FiniteDimensional ℝ F] in
-/-- Two pairs of equal points of the total space have equal inner products for a metric. -/
-private theorem inner_eq_of_mk_eq {x x' : M} {u v : E x} {u' v' : E x'}
-    (hu : TotalSpace.mk' F x u = TotalSpace.mk' F x' u')
-    (hv : TotalSpace.mk' F x v = TotalSpace.mk' F x' v') :
-    h.inner x u v = h.inner x' u' v' := by
-  cases hu
-  cases hv
-  rfl
-
 /-- **The averaged metric is invariant.** For a left-invariant measure `μ`, every element `k` of
 the group acts isometrically for the averaged metric. -/
 theorem inner_averageMetric_apply_apply [MeasurableMul G] [μ.IsMulLeftInvariant] (k : G) (y : M)
@@ -211,7 +201,10 @@ theorem inner_averageMetric_apply_apply [MeasurableMul G] [μ.IsMulLeftInvariant
   have hu := Φ.mk_symm_mul k g y (Φ k y u)
   have hv := Φ.mk_symm_mul k g y (Φ k y v)
   rw [ContinuousLinearEquiv.symm_apply_apply] at hu hv
-  exact inner_eq_of_mk_eq h hu hv
+  -- Read the metric `h` as the inner product of the copy of `E` carrying it.
+  have huv := inner_eq_of_totalSpaceMk_eq (𝕜 := ℝ) (V := WithFiberMetric h) hu hv
+  exact (WithFiberMetric.inner_eq h _ _ _).symm.trans
+    (huv.trans (WithFiberMetric.inner_eq h _ _ _))
 
 /-- **Averaging fixes invariant metrics.** If the action is isometric for `h`, then averaging `h`
 with a probability measure gives back `h`. -/
@@ -248,9 +241,9 @@ private def averageIsometry (g : G) (y : M) :
 private theorem averageIsometry_apply (g : G) (y : M)
     (u : WithFiberMetric (Φ.averageMetric μ h) (g⁻¹ • y)) :
     averageIsometry Φ μ h g y u = Φ g y u := by
-  simp [averageIsometry, WithFiberMetric.toWithFiberMetric_apply,
-    WithFiberMetric.toWithFiberMetric_symm_apply]
-  rfl
+  simp only [averageIsometry, LinearMap.coe_isometryOfInner, LinearMap.coe_comp,
+    Function.comp_apply, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv]
+  rw [WithFiberMetric.toWithFiberMetric_symm_apply, WithFiberMetric.toWithFiberMetric_apply]
 
 /-- **The action is isometric for the averaged metric.** For a left-invariant measure `μ`, the
 action `Φ` read on the fibres of `E` carrying the averaged metric
@@ -269,6 +262,9 @@ def toIsometricBundleAction :
     have key := isContinuousBundleMap_iff.1 (Φ.isContinuousBundleMap g)
     refine isContinuousBundleMap_iff.2 fun e he e' he' v ↦ (@key e he e' he' v).congr fun y _ ↦ ?_
     simp only [LinearIsometry.coe_toContinuousLinearMap, averageIsometry_apply]
+    -- The copy `WithFiberMetric` takes its `FiberBundle` and `VectorBundle` instances from `E`
+    -- by `inferInstanceAs`, so `e` and `e'` are trivializations of `E`, with the same
+    -- `continuousLinearMapAt` and `symmL`.
     rfl
 
 /-- The isometric action applies the fibre maps of `Φ`. -/
