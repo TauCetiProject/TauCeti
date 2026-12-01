@@ -18,6 +18,8 @@ integral over `R` is again integral over `R`. Mathlib's `IsConjRoot.isIntegral` 
 integrality over the base ring of the conjugacy relation itself. Since `minpoly K x` is the image of
 `minpoly R x`, the conjugates over `K` of such an element `x` are also the roots of
 `minpoly R x`, which has no root in `K` other than `x` and no repeated roots when `K` is perfect.
+As `minpoly R x` divides every monic polynomial over `R` vanishing at `x`, these roots are among
+the roots of any such polynomial.
 
 ## Main results
 
@@ -32,6 +34,8 @@ integrality over the base ring of the conjugacy relation itself. Since `minpoly 
   only element of `K` that is a root of its minimal polynomial over `R`.
 * `TauCeti.nodup_aroots_minpoly_of_isIntegrallyClosed`: over a perfect fraction field, the
   minimal polynomial over `R` of an integral element has no repeated roots.
+* `TauCeti.aroots_minpoly_le_of_aeval_eq_zero`: the roots of the minimal polynomial over `R` are
+  among the roots of any monic polynomial over `R` vanishing at the element.
 -/
 
 public section
@@ -101,5 +105,20 @@ theorem nodup_aroots_minpoly_of_isIntegrallyClosed [PerfectField K] {T : Type*} 
   rw [← aroots_map T K, ← minpoly.isIntegrallyClosed_eq_field_fractions' K hx]
   exact nodup_roots
     (PerfectField.separable_of_irreducible (minpoly.irreducible hx.tower_top)).map
+
+section Monic
+
+variable {R S : Type*} [CommRing R] [IsDomain R] [IsIntegrallyClosed R] [CommRing S] [IsDomain S]
+  [Algebra R S] [Module.IsTorsionFree R S]
+
+/-- Over an integrally closed domain `R`, the roots in any domain `T` of the minimal polynomial of
+`x` are among the roots of any monic polynomial over `R` vanishing at `x`. -/
+theorem aroots_minpoly_le_of_aeval_eq_zero (T : Type*) [CommRing T] [IsDomain T] [Algebra R T]
+    {x : S} {P : R[X]} (hP : P.Monic) (hx : aeval x P = 0) :
+    (minpoly R x).aroots T ≤ P.aroots T :=
+  roots.le_of_dvd (hP.map _).ne_zero <|
+    map_dvd _ (minpoly.isIntegrallyClosed_dvd ⟨P, hP, by rwa [← aeval_def]⟩ hx)
+
+end Monic
 
 end TauCeti
