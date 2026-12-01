@@ -397,8 +397,8 @@ private theorem setIntegral_norm_floerLinearization_comp_realChart_sq_le (ω : S
 /-- **Structures cylindrical on the end are smooth there.** If from `ε s > r` on the structures
 of a PSS plane read in end coordinates are a `Cⁿ` family `J_e(t)`, then `J` is `Cⁿ` jointly in the
 domain point and the target point on the part `‖w‖ > exp (2π r)` of the plane. -/
-private theorem contDiffAt_of_comp_realChart_cylindricalEndLift_eq (p : PSSPlane)
-    {n : WithTop ℕ∞} {J : ℝ × ℝ → V → AlmostComplexStructure V}
+theorem _root_.TauCeti.Floer.PSSPlane.contDiffAt_of_comp_realChart_cylindricalEndLift_eq
+    (p : PSSPlane) {n : WithTop ℕ∞} {J : ℝ × ℝ → V → AlmostComplexStructure V}
     {Je : ℝ → V → AlmostComplexStructure V}
     (hJe : ContDiff ℝ n fun q : ℝ × V ↦ (Je q.1 q.2).toLinearMap.toContinuousLinearMap) {r : ℝ}
     (hJeq : ∀ ζ : ℝ × ℝ, r < p.endSign * ζ.1 → J (realChart p.cylindricalEndLift ζ) = Je ζ.2)
@@ -571,8 +571,8 @@ private theorem tendstoUniformlyOn_sliceDefect_of_le_exp (ω : SymplecticForm V)
 
 /-- A function with compact support in the part `‖w‖ > exp (2π R)` of the positive PSS plane
 vanishes in end coordinates outside a band `(R, b) × ℝ`. -/
-private theorem exists_forall_notMem_Ioo_realChart_cylindricalEndLift_eq_zero {F : Type*} [Zero F]
-    {f : ℝ × ℝ → F} (hf : HasCompactSupport f) {R : ℝ}
+theorem _root_.TauCeti.Floer.PSSPlane.exists_forall_notMem_Ioo_realChart_cylindricalEndLift_eq_zero
+    {F : Type*} [Zero F] {f : ℝ × ℝ → F} (hf : HasCompactSupport f) {R : ℝ}
     (hfR : tsupport f ⊆ {z | Real.exp (2 * π * R) < ‖Complex.equivRealProdCLM.symm z‖}) :
     ∃ b, ∀ s t, s ∉ Ioo R b → f (realChart positive.cylindricalEndLift (s, t)) = 0 := by
   obtain ⟨_, b, -, -, -, hb, hout⟩ := positive.exists_band_of_tsupport_subset hf hfR
