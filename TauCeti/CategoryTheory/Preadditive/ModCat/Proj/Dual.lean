@@ -41,25 +41,6 @@ namespace TauCeti.ModCat
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
-/-- Maps out of a finitely generated module form a type small in the value universe. -/
-theorem small_hom_of_isFinitelyGeneratedFunctor {P : ModCat.{v} C}
-    (hP : IsFinitelyGeneratedFunctor P.obj) (M : ModCat.{v} C) : Small.{v} (P ⟶ M) := by
-  obtain ⟨F, hF, r, hr⟩ := isFinitelyGeneratedFunctor_iff_exists_epi_finiteFree.mp hP
-  obtain ⟨n, X, ⟨e⟩⟩ := isFiniteFree_def.mp hF
-  let p := e.inv ≫ r
-  have : Epi p := inferInstance
-  refine small_of_injective (f := fun f : P ⟶ M ↦
-    fun i : Fin n ↦ yonedaHomEquiv (Sigma.ι ((yoneda C).obj ∘ X) i ≫ p ≫ f)) ?_
-  intro f g h
-  apply (cancel_epi p).mp
-  apply Sigma.hom_ext
-  intro i
-  exact yonedaHomEquiv.injective (congrFun h i)
-
-/-- The maps out of a finitely generated projective fit in the module-value universe. -/
-instance (P : (proj C).FullSubcategory) (M : ModCat.{v} C) : Small.{v} (P.obj ⟶ M) :=
-  small_hom_of_isFinitelyGeneratedFunctor (isFinitelyGeneratedFunctor_of_proj P) M
-
 private def homGroup (P : (proj C).FullSubcategory) (M : ModCat.{v} C) : AddCommGrpCat.{v} :=
   AddCommGrpCat.of (Shrink.{v} (P.obj ⟶ M))
 
@@ -101,6 +82,15 @@ private theorem homGroupMap_comp {P Q S : (proj C).FullSubcategory} (f : Q ⟶ P
   intro a
   simp only [ConcreteCategory.comp_apply, homGroupMap_apply,
     ObjectProperty.FullSubcategory.comp_hom, Category.assoc]
+
+private theorem homGroupMap_add_left {P Q : (proj C).FullSubcategory} (f g : Q ⟶ P)
+    {M N : ModCat.{v} C} (h : M ⟶ N) :
+    homGroupMap (f + g) h = homGroupMap f h + homGroupMap g h := by
+  apply homGroup_hom_ext
+  intro a
+  simp only [AddCommGrpCat.hom_add_apply, map_add, homGroupMap_apply]
+  rw [← ObjectProperty.ι_map (f := f + g), (proj C).ι.map_add]
+  simp only [ObjectProperty.ι_map, Preadditive.add_comp]
 
 private abbrev dualValue (P : (proj C).FullSubcategory) (X : C) :=
   homGroup P ((yoneda C).obj X)
@@ -152,16 +142,10 @@ private instance : (rightDual (C := C)).Additive where
     apply ObjectProperty.hom_ext
     apply NatTrans.ext
     funext X
-    apply homGroup_hom_ext
-    intro a
-    -- Reduce the induced-category sums to sums of the component maps.
-    change dualValueEquiv Q.unop X.unop.unop (dualValueMap (f + g).unop (𝟙 X.unop.unop) a) =
-      dualValueEquiv Q.unop X.unop.unop
-        ((dualValueMap f.unop (𝟙 X.unop.unop) + dualValueMap g.unop (𝟙 X.unop.unop)) a)
-    simp only [AddCommGrpCat.hom_add_apply, homGroupMap_apply, unop_add,
-      (yoneda C).map_id, Category.comp_id, map_add]
-    exact Preadditive.add_comp Q.unop.obj P.unop.obj _ f.unop.hom g.unop.hom
-      (dualValueEquiv P.unop X.unop.unop a)
+    rw [← ObjectProperty.ι_map (f := rightDual.map f + rightDual.map g),
+      (additiveFunctor (Cᵒᵖ)ᵒᵖ AddCommGrpCat.{v}).ι.map_add, NatTrans.app_add]
+    simpa only [ObjectProperty.homMk_hom, ObjectProperty.ι_map, dualValueMap, unop_add] using
+      homGroupMap_add_left f.unop g.unop ((yoneda C).map (𝟙 ((unopUnop C).obj X)))
 
 private def dualYonedaValueEquiv (X : Cᵒᵖ) (Y : Cᵒᵖᵒᵖ) :
     dualValue ((projYoneda C).obj X.unop) Y.unop.unop ≃+ (Y.unop ⟶ X) :=
@@ -262,8 +246,6 @@ private def karoubiMatOpEquivProjOp (C : Type u) [Category.{v} C] [Preadditive C
     Karoubi (Mat_ Cᵒᵖ) ≌ (proj C).FullSubcategoryᵒᵖ := by
   let H := (projYoneda C).op
   let F := H.liftToBiproducts
-  letI : IsIdempotentComplete (proj C).FullSubcategoryᵒᵖ :=
-    isIdempotentComplete_iff_opposite.mpr inferInstance
   let G := (functorExtension (Mat_ Cᵒᵖ) (proj C).FullSubcategoryᵒᵖ).obj F
   let hF : F.FullyFaithful := (Functor.FullyFaithful.ofFullyFaithful H).liftToBiproducts
   let hG : G.FullyFaithful := hF.functorExtension
@@ -279,23 +261,8 @@ private def karoubiMatOpEquivProjOp (C : Type u) [Category.{v} C] [Preadditive C
 
 private def toKaroubiCompKaroubiMatOpEquivProjOpIso :
     toKaroubi (Mat_ Cᵒᵖ) ⋙ (karoubiMatOpEquivProjOp C).functor ≅
-      (projYoneda C).op.liftToBiproducts := by
-  letI : IsIdempotentComplete (proj C).FullSubcategoryᵒᵖ :=
-    isIdempotentComplete_iff_opposite.mpr inferInstance
-  exact ((projYoneda C).op.liftToBiproducts).toKaroubiCompFunctorExtensionIso
-
-private def karoubiMatEquivProjLiftIso (C : Type u) [Category.{v} C] [Preadditive C] :
-    toKaroubi (Mat_ C) ⋙ (karoubiMatEquivProj C).functor ≅
-      (projYoneda C).liftToBiproducts := by
-  let F := (projYoneda C).liftToBiproducts
-  let ι := (proj C).ι
-  have h : (yoneda C) ≅ projYoneda C ⋙ ι :=
-    ((proj C).liftCompιIso _ _).symm
-  let e := (yoneda C).liftToBiproductsUnique (F ⋙ ι)
-    ((Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight ((projYoneda C).embeddingLiftToBiproductsIso) ι ≪≫ h.symm)
-  exact ((proj C).fullyFaithfulι.whiskeringRight _).preimageIso
-    ((karoubiMatEquivProjRestrictIso C) ≪≫ e.symm)
+      (projYoneda C).op.liftToBiproducts :=
+  ((projYoneda C).op.liftToBiproducts).toKaroubiCompFunctorExtensionIso
 
 private def karoubiMatCompProjDualIso :
     (karoubiMatOpEquivProjOp C).functor ⋙ projDualFunctor C ≅
@@ -421,15 +388,8 @@ private abbrev projHomFunctor (M : ModCat.{v} C) :
       homGroupMap_comp f.unop g.unop (𝟙 M) (𝟙 M)
 
 private instance (M : ModCat.{v} C) : (projHomFunctor M).Additive where
-  map_add {P Q} f g :=
-    homGroup_hom_ext fun a ↦ by
-      -- Reduce functor maps to the precomposition maps on the shrunken groups.
-      change homGroupEquiv Q.unop M (projHomMap (f + g).unop M a) =
-        homGroupEquiv Q.unop M
-          ((projHomMap f.unop M + projHomMap g.unop M) a)
-      simp only [homGroupMap_apply, Category.comp_id, AddCommGrpCat.hom_add_apply,
-        map_add, unop_add]
-      exact Preadditive.add_comp Q.unop.obj P.unop.obj M _ _ _
+  map_add {_ _} f g := by
+    simpa only [projHomMap, unop_add] using homGroupMap_add_left f.unop g.unop (𝟙 M)
 
 private abbrev dualTensorFunctor (M : ModCat.{v} C) :
     (proj C).FullSubcategoryᵒᵖ ⥤ AddCommGrpCat.{v} :=
@@ -514,6 +474,7 @@ theorem tensorObjProjDualAddEquiv_tmul (P : (proj C).FullSubcategory)
   tensorEvaluation_tmul P M X a x
 
 /-- The tensor–Hom equivalence intertwines dualizing a projective map with precomposition. -/
+@[simp]
 theorem tensorObjProjDualAddEquiv_naturality_left {P Q : (proj C).FullSubcategory}
     (f : P ⟶ Q) (M : ModCat.{v} C)
     (z : tensorObj ((projDualFunctor C).obj (op Q)).obj M) :
@@ -529,6 +490,7 @@ theorem tensorObjProjDualAddEquiv_naturality_left {P Q : (proj C).FullSubcategor
   rw [Quiver.Hom.unop_op, homGroupMap_apply, Category.comp_id]
 
 /-- The tensor–Hom equivalence intertwines maps of left modules with postcomposition. -/
+@[simp]
 theorem tensorObjProjDualAddEquiv_naturality_right (P : (proj C).FullSubcategory)
     {M N : ModCat.{v} C} (f : M ⟶ N) (z : tensorObj ((projDualFunctor C).obj (op P)).obj M) :
     tensorObjProjDualAddEquiv P N ((tensor.obj ((projDualFunctor C).obj (op P)).obj).map f z) =

@@ -121,6 +121,7 @@ theorem yonedaHomEquiv_comp {X : C} {M N : ModCat.{v} C} (f : (yoneda C).obj X �
   preadditiveYonedaHomEquiv_comp f.hom g.hom
 
 /-- Evaluating the Yoneda image of an arrow recovers that arrow. -/
+@[simp↓] -- Evaluate before simplifying the lifted Yoneda map.
 theorem yonedaHomEquiv_yoneda_map {X Y : C} (f : X ⟶ Y) :
     yonedaHomEquiv ((yoneda C).map f) = f :=
   preadditiveYonedaHomEquiv_yoneda_map f
