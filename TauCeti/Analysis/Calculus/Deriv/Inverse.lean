@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.Calculus.Deriv.Inverse
+import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Topology.Order.MonotoneContinuity
 import TauCeti.Order.Monotone.InvFunOn
 import TauCeti.Topology.Order.IntermediateValue
@@ -21,7 +22,10 @@ derivative `f'` at `x`. Then `f '' s` is a neighbourhood of `f x`
 (`StrictMonoOn.hasDerivAt_invFunOn`).
 
 Conversely, a function with a left inverse near the point, differentiable at its value, has
-nonzero derivative, by the chain rule (`HasDerivAt.ne_zero_of_leftInverse`).
+nonzero derivative, by the chain rule (`HasDerivAt.ne_zero_of_leftInverse`). A differentiable
+real function with a differentiable left inverse that is the identity to the left of some point
+is strictly increasing, so its derivative is positive everywhere
+(`Differentiable.deriv_pos_of_leftInverse`).
 -/
 
 public section
@@ -54,3 +58,18 @@ theorem HasDerivAt.ne_zero_of_leftInverse {𝕜 : Type*} [NontriviallyNormedFiel
   have h := (hg.hasDerivAt.comp x hf).congr_of_eventuallyEq hgf.symm
   rw [h0, mul_zero] at h
   exact zero_ne_one (h.unique (hasDerivAt_id x))
+
+/-- A differentiable function `F : ℝ → ℝ` with a differentiable left inverse `G`, equal to the
+identity to the left of some point `a`, has positive derivative everywhere: it is a continuous
+injection that increases far to the left, hence strictly increasing, so its derivative is
+nonnegative, and the derivative never vanishes by `HasDerivAt.ne_zero_of_leftInverse`. -/
+theorem Differentiable.deriv_pos_of_leftInverse {F G : ℝ → ℝ} {a : ℝ} (hF : Differentiable ℝ F)
+    (hG : Differentiable ℝ G) (hGF : LeftInverse G F) (hfix : ∀ x < a, F x = x) (x : ℝ) :
+    0 < deriv F x := by
+  have hmono : StrictMono F := by
+    refine (hF.continuous.strictMono_of_inj hGF.injective).resolve_right fun hanti ↦ ?_
+    have h := hanti (show a - 2 < a - 1 by linarith)
+    rw [hfix _ (by linarith), hfix _ (by linarith)] at h
+    linarith
+  exact hmono.monotone.deriv_nonneg.lt_of_ne
+    ((hF x).hasDerivAt.ne_zero_of_leftInverse (hG _) (.of_forall hGF)).symm

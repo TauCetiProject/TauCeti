@@ -132,8 +132,8 @@ private theorem exists_displacementIcc {f : Icc a b ≃ₘ^n⟮𝓡∂ 1, 𝓡�
       rw [displacementIcc, IccExtend])
 
 /-- The extended map `x ↦ x + d x` of a diffeomorphism equal to the identity near the endpoints
-has positive derivative: its inverse is the extended map of the inverse diffeomorphism, so its
-derivative never vanishes, and the derivative is `1` far out. -/
+has positive derivative: it is inverted by the extended map of the inverse diffeomorphism and is
+the identity to the left of `[a, b]`. -/
 private theorem one_add_deriv_displacementIcc_pos (hn : n ≠ 0)
     {f : Icc a b ≃ₘ^n⟮𝓡∂ 1, 𝓡∂ 1⟯ Icc a b}
     (hf : f ∈ Diffeomorph.nhdsFixingSubgroup ((𝓡∂ 1).boundary (Icc a b))) (x : ℝ) :
@@ -160,22 +160,11 @@ private theorem one_add_deriv_displacementIcc_pos (hn : n ≠ 0)
     (hasDerivAt_id y).add ((hd.differentiable hn y).hasDerivAt)
   have hdiff' (y : ℝ) : HasDerivAt (fun y ↦ y + d' y) (1 + deriv d' y) y :=
     (hasDerivAt_id y).add ((hd'.differentiable hn y).hasDerivAt)
-  -- So `y ↦ y + d y` has a differentiable left inverse, and its derivative never vanishes.
-  have hne (y : ℝ) : 1 + deriv d y ≠ 0 :=
-    (hdiff y).ne_zero_of_leftInverse (hdiff' _).differentiableAt (.of_forall hinv)
-  -- It is `1` to the left of `[a, b]`, hence positive everywhere by the intermediate value theorem.
-  have hone : 1 + deriv d (a - 1) = 1 := by
-    have ha : a - 1 < a + ε := by linarith
-    have : d =ᶠ[𝓝 (a - 1)] fun _ ↦ 0 := by
-      filter_upwards [Iio_mem_nhds ha] with y hy
-      exact hzero y (Or.inl hy)
-    rw [this.deriv_eq, deriv_const, add_zero]
-  have hcont : Continuous fun y ↦ 1 + deriv d y :=
-    continuous_const.add (hd.continuous_deriv (ENat.one_le_iff_ne_zero_withTop.mpr hn))
-  by_contra hx
-  obtain ⟨y, hy⟩ := intermediate_value_univ x (a - 1) hcont
-    ⟨not_lt.mp hx, by rw [hone]; exact zero_le_one⟩
-  exact hne y hy
+  -- `y ↦ y + d y` has a differentiable left inverse and is the identity to the left of `[a, b]`.
+  rw [← (hdiff x).deriv]
+  exact Differentiable.deriv_pos_of_leftInverse (fun y ↦ (hdiff y).differentiableAt)
+    (fun y ↦ (hdiff' y).differentiableAt) hinv (a := a)
+    (fun y hy ↦ by rw [hzero y (Or.inl (by linarith)), add_zero]) x
 
 /-- The real straight-line map `x ↦ x + (1 - t) d x`, from the extended map of `f` at `t = 0` to the
 identity at `t = 1`. -/

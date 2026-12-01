@@ -206,8 +206,8 @@ private theorem hasDerivAt_add_comp_prodMk (hn : n ≠ 0) {D : ℝ × ℝ → �
     ((hD.comp (contDiff_id.prodMk contDiff_const)).differentiable hn x).hasDerivAt
 
 /-- Along each horizontal line, the extended map `x ↦ x + δ (x, y)` of `f` has positive
-derivative: it is a continuous injection, the identity far out, hence strictly increasing, and its
-derivative does not vanish since it has a differentiable inverse. -/
+derivative: it is inverted by the extended map of `f⁻¹` and is the identity to the left of
+`[a, b]`. -/
 private theorem one_add_deriv_rectDisplacement_pos (hn : n ≠ 0)
     (hf : f ∈ rectangleRowSubgroup a b c d n) (x y : ℝ) :
     0 < 1 + deriv (fun x ↦ rectDisplacement f (x, y)) x := by
@@ -215,25 +215,14 @@ private theorem one_add_deriv_rectDisplacement_pos (hn : n ≠ 0)
   have hinv : Function.LeftInverse (fun x ↦ x + rectDisplacement ⇑f⁻¹ (x, y))
       fun x ↦ x + rectDisplacement f (x, y) :=
     fun x ↦ rectDisplacement_inv_add hf (x, y)
-  have hderiv := hasDerivAt_add_comp_prodMk hn hd y x
-  -- The map has a differentiable left inverse, so its derivative does not vanish.
-  have hne : 1 + deriv (fun x ↦ rectDisplacement f (x, y)) x ≠ 0 :=
-    hderiv.ne_zero_of_leftInverse
-      (hasDerivAt_add_comp_prodMk hn (contDiff_rectDisplacement (inv_mem hf)) y _).differentiableAt
-      (.of_forall hinv)
-  have hcont : Continuous fun x ↦ x + rectDisplacement f (x, y) :=
-    continuous_id.add (hd.continuous.comp (continuous_id.prodMk continuous_const))
-  have hfix (x : ℝ) (hx : x < a) : x + rectDisplacement f (x, y) = x := by
-    rw [rectDisplacement_eq_zero hf (z := (x, y)) (Or.inl fun h ↦ (h.1.trans hx).false), add_zero]
-  have hmono : StrictMono fun x ↦ x + rectDisplacement f (x, y) := by
-    refine (hcont.strictMono_of_inj hinv.injective).resolve_right fun hanti ↦ ?_
-    have h : a - 1 + rectDisplacement f (a - 1, y) < a - 2 + rectDisplacement f (a - 2, y) :=
-      hanti (show a - 2 < a - 1 by linarith)
-    rw [hfix _ (by linarith), hfix _ (by linarith)] at h
-    linarith
-  have hge := hmono.monotone.deriv_nonneg (x := x)
-  rw [hderiv.deriv] at hge
-  exact lt_of_le_of_ne hge (Ne.symm hne)
+  rw [← (hasDerivAt_add_comp_prodMk hn hd y x).deriv]
+  exact Differentiable.deriv_pos_of_leftInverse
+    (fun x ↦ (hasDerivAt_add_comp_prodMk hn hd y x).differentiableAt)
+    (fun x ↦ (hasDerivAt_add_comp_prodMk hn (contDiff_rectDisplacement (inv_mem hf)) y
+      x).differentiableAt) hinv (a := a)
+    (fun x hx ↦ by
+      rw [rectDisplacement_eq_zero hf (z := (x, y)) (Or.inl fun h ↦ (h.1.trans hx).false),
+        add_zero]) x
 
 /-- The straight-line deformation `(x, y) ↦ (x + s δ (x, y), y)` of the extended map of `f`. -/
 private def rectStraighten (f : Icc a b × Icc c d → Icc a b × Icc c d) (s : ℝ) (z : ℝ × ℝ) :
