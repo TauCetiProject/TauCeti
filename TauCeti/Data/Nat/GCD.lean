@@ -28,6 +28,9 @@ take `a = gcd n (p ^ n)`.
 If a nonzero `m` does not divide some `b`, then `m ≠ 1`, so `2 ≤ m`. Conversely, if `b` is prime to
 `m ≥ 2`, then `m ∤ b`, since a divisor of `b` prime to `b` is `1`.
 
+A pair `p : Fin 2 → ℕ` of coprime naturals is not zero, since `0` and `0` are not coprime
+(`Nat.Coprime.ne_zero`, the analogue of `IsCoprime.ne_zero`).
+
 If the products of two finite families of naturals are coprime and one entry of the first family is
 zero, the second family is constantly `1`: a zero entry makes the first product `0`, and `0` is
 coprime only to `1`.
@@ -39,6 +42,7 @@ coprime only to `1`.
 * `Nat.neZero_lcm`: `NeZero (lcm m n)` for nonzero `m` and `n`.
 * `Nat.div_gcd_mul_div_lcm`: `d / gcd (m, d) * (n / lcm (m, d)) = n / m` for divisors `m` and
   `d` of `n`.
+* `Nat.Coprime.ne_zero`: a coprime pair `p : Fin 2 → ℕ` is not zero.
 * `Nat.Coprime.eq_one_of_exists_eq_zero`: coprime products and a zero entry in one family force the
   other family to be `1`.
 * `Nat.gcd_mul_right_div_gcd`: `m.gcd (n * k) = m.gcd n * (m / m.gcd n).gcd k`.
@@ -75,6 +79,12 @@ theorem coprime_add_self_add_right {m n k : ℕ} : Coprime m (n + m + k) ↔ Cop
 theorem coprime_pow_sub_one {q N : ℕ} (hq : q ≠ 0) (hN : N ≠ 0) : q.Coprime (q ^ N - 1) :=
   .of_dvd_left (dvd_pow_self q hN) <|
     (coprime_self_sub_right (one_le_pow N q (Nat.pos_of_ne_zero hq))).2 (coprime_one_right _)
+
+/-- If `p : Fin 2 → ℕ` satisfies `(p 0).Coprime (p 1)`, then `p ≠ 0`; compare
+`IsCoprime.ne_zero`. -/
+theorem Coprime.ne_zero {p : Fin 2 → ℕ} (h : (p 0).Coprime (p 1)) : p ≠ 0 := by
+  rintro rfl
+  exact not_coprime_zero_zero h
 
 /-- If the products of two finite families of naturals are coprime and some entry of the first
 family is zero, then the second family is constantly `1`: a zero entry makes the first product
