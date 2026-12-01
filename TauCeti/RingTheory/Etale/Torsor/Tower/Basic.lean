@@ -50,7 +50,9 @@ transition maps are injective and faithfully flat.
 
 * `TauCeti.FiniteEtaleTorsorTower A`: a finite étale torsor tower over `A`.
 * `TauCeti.FiniteEtaleTorsorTower.colim`: its colimit `A_∞ = colim_i A_i`, with the canonical
-  ring maps `TauCeti.FiniteEtaleTorsorTower.toColim` from the levels.
+  ring maps `TauCeti.FiniteEtaleTorsorTower.toColim` from the levels. It is an `A`-algebra
+  through any level (`TauCeti.FiniteEtaleTorsorTower.algebraMap_colim_apply`), and the maps from
+  the levels are `A`-algebra maps `TauCeti.FiniteEtaleTorsorTower.toColimAlgHom`.
 
 ## Main results
 
@@ -58,7 +60,9 @@ transition maps are injective and faithfully flat.
   tower.
 * `TauCeti.FiniteEtaleTorsorTower.transition_isFiniteEtaleTorsor`: for `i ≤ j`, `A_j` is a finite
   étale torsor over `A_i` under the kernel of `G_j → G_i`.
-* `TauCeti.FiniteEtaleTorsorTower.transition_injective`: the transition maps are injective.
+* `TauCeti.FiniteEtaleTorsorTower.transition_injective`,
+  `TauCeti.FiniteEtaleTorsorTower.toColim_injective`: the transition maps and the maps to the
+  colimit are injective.
 * `TauCeti.FiniteEtaleTorsorTower.π_π`, `TauCeti.FiniteEtaleTorsorTower.transition_transition`
   and their identity and `comp` forms: the functoriality of `π` and `transition`.
 
@@ -210,6 +214,33 @@ theorem toColim_transition (h : i ≤ j) (a : T.level i) :
     T.toColim j (T.transition h a) = T.toColim i a :=
   Ring.DirectLimit.of_f h a
 
+/-- Every element of the colimit comes from some level. -/
+theorem exists_toColim (x : T.colim) : ∃ i a, T.toColim i a = x := by
+  obtain ⟨i, a, rfl⟩ := Ring.DirectLimit.exists_of x
+  exact ⟨i, a, by rw [toColim_def]⟩
+
+/-- The colimit of a finite étale torsor tower is an `A`-algebra through any of its levels
+(`algebraMap_colim_apply`). -/
+noncomputable instance algebraColim : _root_.Algebra A T.colim :=
+  ((T.toColim (Classical.arbitrary T.ι)).comp (algebraMap A (T.level _))).toAlgebra
+
+/-- The structure map `A → A_∞` factors through every level. -/
+theorem algebraMap_colim_apply (i : T.ι) (a : A) :
+    algebraMap A T.colim a = T.toColim i (algebraMap A (T.level i) a) := by
+  obtain ⟨k, hk₀, hk⟩ := exists_ge_ge (Classical.arbitrary T.ι) i
+  rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, ← T.toColim_transition hk₀,
+    ← T.toColim_transition hk, AlgHom.commutes, AlgHom.commutes]
+
+/-- The canonical map from level `i` to the colimit, as an `A`-algebra map. -/
+noncomputable def toColimAlgHom (i : T.ι) : T.level i →ₐ[A] T.colim where
+  toRingHom := T.toColim i
+  commutes' a := (T.algebraMap_colim_apply i a).symm
+
+/-- The `A`-algebra map from level `i` to the colimit is the canonical ring map `toColim i`. -/
+@[simp]
+theorem toColimAlgHom_apply (i : T.ι) (a : T.level i) : T.toColimAlgHom i a = T.toColim i a :=
+  (rfl)
+
 end Colimit
 
 section Transition
@@ -244,6 +275,12 @@ theorem transition_injective : Function.Injective (T.transition h) := by
   have hinj := FaithfulSMul.algebraMap_injective (T.level i) (T.level j)
   rw [RingHom.algebraMap_toAlgebra] at hinj
   exact hinj
+
+/-- The maps from the levels of a finite étale torsor tower to its colimit are injective. -/
+theorem toColim_injective (i : T.ι) : Function.Injective (T.toColim i) := by
+  rw [toColim_def]
+  exact Ring.DirectLimit.of_injective (G := T.level) (fun _ _ h ↦ (T.transition h).toRingHom)
+    (fun _ _ h ↦ T.transition_injective h) i
 
 end Transition
 
