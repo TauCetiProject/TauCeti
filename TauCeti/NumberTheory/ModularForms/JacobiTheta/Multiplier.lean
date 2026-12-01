@@ -390,7 +390,7 @@ private theorem thetaAutomorphy_eq_of_mem_Gamma0_of_nonneg {γ : SL(2, ℤ)} (h�
     div_self (ModularForm.etaQuotient_ne_zero 4 thetaEtaExp z.im_pos), mul_one]
 
 /-- **Shimura's theta multiplier formula on `Γ₀(4)`** (Shimura (1973), (1.9)–(1.10); Iwaniec
-(1987), (2.1)): for every `γ = (a b; c d) ∈ Γ₀(4)` and `z ∈ ℍ`,
+(1987), §2, p. 388): for every `γ = (a b; c d) ∈ Γ₀(4)` and `z ∈ ℍ`,
 `j(γ, z) = θ(γ • z) / θ(z) = ε_d⁻¹ (c / d) √(c z + d)`, with the principal square root
 and the Kronecker symbol `TauCeti.kroneckerSym`. Holds for every sign of `c` and `d`. -/
 theorem thetaAutomorphy_eq_of_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 4) (z : ℍ) :

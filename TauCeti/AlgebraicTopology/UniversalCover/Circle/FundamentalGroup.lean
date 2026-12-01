@@ -555,6 +555,10 @@ theorem fundamentalGroupMulEquiv_expLoop :
 instance (x : Circle) : IsMulTorsionFree (FundamentalGroup Circle x) :=
   (fundamentalGroupMulEquiv x).injective.isMulTorsionFree (fundamentalGroupMulEquiv x).toMonoidHom
 
+/-- The fundamental group of the circle is commutative, being isomorphic to `ℤ`. -/
+instance (x : Circle) : IsMulCommutative (FundamentalGroup Circle x) :=
+  (fundamentalGroupMulEquiv x).isMulCommutative.2 inferInstance
+
 /-- **A loop generates `π₁(S¹)` iff its degree is `±1`.** -/
 theorem zpowers_fromPath_eq_top_iff {x : Circle} (γ : Path x x) :
     Subgroup.zpowers (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ)) = ⊤ ↔

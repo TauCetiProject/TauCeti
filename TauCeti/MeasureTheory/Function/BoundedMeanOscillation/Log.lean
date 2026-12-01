@@ -27,7 +27,8 @@ oscillation:
 
 * it has bounded mean oscillation, with `‖log ‖·‖‖_{BMO} ≤ 2 · 3ⁿ`
   (`TauCeti.bmoSeminorm_log_norm_le`, `TauCeti.memBMO_log_norm`);
-* it is not essentially bounded (`TauCeti.not_memLp_top_log_norm`), so the inclusion
+* it is not essentially bounded, not even on a neighbourhood of the origin
+  (`TauCeti.not_memLp_top_log_norm_restrict`, `TauCeti.not_memLp_top_log_norm`), so the inclusion
   `L^∞ ⊆ BMO` of `MeasureTheory.MemLp.memBMO` is strict;
 * its mean oscillation on every ball centred at the origin is at least `log 2 / (2 · 8ⁿ)`, however
   small the ball (`TauCeti.ofReal_le_setLAverage_enorm_log_norm_sub_setAverage_ball_zero`), so it
@@ -46,7 +47,8 @@ The function `log (1 + log⁺ ‖x‖⁻¹)`, which vanishes for `‖x‖ ≥ 1`
 * `TauCeti.setLIntegral_enorm_log_norm_sub_log_le`: `∫_{B(0, R)} |log ‖y‖ - log R| ≤ μ(B(0, R))`.
 * `TauCeti.bmoSeminorm_log_norm_le`, `TauCeti.memBMO_log_norm`: `log ‖·‖` has bounded mean
   oscillation.
-* `TauCeti.not_memLp_top_log_norm`: `log ‖·‖` is not essentially bounded.
+* `TauCeti.not_memLp_top_log_norm_restrict`, `TauCeti.not_memLp_top_log_norm`: `log ‖·‖` is not
+  essentially bounded near the origin, nor on the whole space.
 * `TauCeti.ofReal_le_setLAverage_enorm_log_norm_sub_setAverage_ball_zero`,
   `TauCeti.not_memVMO_log_norm`: `log ‖·‖` does not have vanishing mean oscillation.
 * `TauCeti.memBMO_posLog_norm_inv`: `log⁺ ‖·‖⁻¹` has bounded mean oscillation.
@@ -98,34 +100,51 @@ open scoped ENNReal NNReal
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   {μ : Measure E}
 
-/-- **`log ‖x‖` is not essentially bounded** on a nontrivial real normed space, for any measure that
-is positive on nonempty open sets. With `TauCeti.memBMO_log_norm`, this shows that the inclusion
-`L^∞ ⊆ BMO` is strict. -/
-theorem not_memLp_top_log_norm [Nontrivial E] [μ.IsOpenPosMeasure] :
-    ¬ MemLp (fun x : E => Real.log ‖x‖) ∞ μ := by
+/-- **`log ‖x‖` is not essentially bounded near the origin**: on a nontrivial real normed space,
+for any measure that is positive on nonempty open sets, `log ‖x‖` is not essentially bounded for the
+restriction of the measure to any neighbourhood of `0`, since it tends to `-∞` there. -/
+theorem not_memLp_top_log_norm_restrict [Nontrivial E] [μ.IsOpenPosMeasure] {Ω : Set E}
+    (hΩ : Ω ∈ 𝓝 0) : ¬ MemLp (fun x : E => Real.log ‖x‖) ∞ (μ.restrict Ω) := by
   intro h
-  set M := eLpNormEssSup (fun x : E => Real.log ‖x‖) μ
+  set M := eLpNormEssSup (fun x : E => Real.log ‖x‖) (μ.restrict Ω)
   have hM : M ≠ ∞ := by
     have h' := h.eLpNorm_lt_top
     rw [eLpNorm_exponent_top] at h'
     · exact h'.ne
     · exact h.aestronglyMeasurable
-  -- The points of norm greater than `e^M` form a nonempty open set, hence one of positive
-  -- measure, on which `|log ‖·‖|` exceeds its essential supremum.
-  set U : Set E := {x | Real.exp M.toReal < ‖x‖}
-  have hU : IsOpen U := isOpen_lt continuous_const continuous_norm
-  obtain ⟨x, hx⟩ := exists_norm_eq E (Real.exp_pos (M.toReal + 1)).le
-  have hUne : U.Nonempty :=
-    ⟨x, by simp only [U, mem_ofPred_eq, hx, Real.exp_lt_exp]; linarith⟩
+  obtain ⟨ε, hε, hεΩ⟩ := Metric.mem_nhds_iff.1 hΩ
+  -- The nonzero points of norm less than `δ = min ε e^{-M - 1}` form a nonempty open subset of `Ω`,
+  -- hence one of positive measure, on which `|log ‖·‖|` exceeds its essential supremum.
+  set δ := min ε (Real.exp (-(M.toReal + 1)))
+  have hδ : 0 < δ := lt_min hε (Real.exp_pos _)
+  set U : Set E := {x | 0 < ‖x‖} ∩ {x | ‖x‖ < δ}
+  have hU : IsOpen U :=
+    (isOpen_lt continuous_const continuous_norm).inter (isOpen_lt continuous_norm continuous_const)
+  obtain ⟨x, hx⟩ := exists_norm_eq E (half_pos hδ).le
+  have hUne : U.Nonempty := ⟨x, by simp only [U, mem_inter_iff, mem_ofPred_eq, hx]; constructor <;>
+    linarith⟩
+  have hUΩ : U ⊆ Ω := fun y hy ↦ hεΩ (mem_ball_zero_iff.2 (hy.2.trans_le (min_le_left _ _)))
   have hUsub : U ⊆ {x | ¬ ‖Real.log ‖x‖‖ₑ ≤ M} := by
     intro y hy
-    simp only [U, mem_ofPred_eq] at hy ⊢
-    have hlog : M.toReal < Real.log ‖y‖ := by
-      rwa [Real.lt_log_iff_exp_lt ((Real.exp_pos _).trans hy)]
+    simp only [mem_ofPred_eq]
+    have hlog : Real.log ‖y‖ < -(M.toReal + 1) := by
+      rw [Real.log_lt_iff_lt_exp hy.1]
+      exact hy.2.trans_le (min_le_right _ _)
     rw [not_le, Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_toReal hM]
     exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg ENNReal.toReal_nonneg).2
-      (hlog.trans_le (le_abs_self _))
-  exact (hU.measure_pos μ hUne).ne' (measure_mono_null hUsub ae_le_eLpNormEssSup)
+      (by rw [abs_of_neg (by linarith [ENNReal.toReal_nonneg (a := M)])]; linarith)
+  have hpos : 0 < μ.restrict Ω U := by
+    have h := Measure.le_restrict_apply (μ := μ) Ω U
+    rw [inter_eq_left.2 hUΩ] at h
+    exact (hU.measure_pos μ hUne).trans_le h
+  exact hpos.ne' (measure_mono_null hUsub ae_le_eLpNormEssSup)
+
+/-- **`log ‖x‖` is not essentially bounded** on a nontrivial real normed space, for any measure that
+is positive on nonempty open sets. With `TauCeti.memBMO_log_norm`, this shows that the inclusion
+`L^∞ ⊆ BMO` is strict. -/
+theorem not_memLp_top_log_norm [Nontrivial E] [μ.IsOpenPosMeasure] :
+    ¬ MemLp (fun x : E => Real.log ‖x‖) ∞ μ := by
+  simpa using not_memLp_top_log_norm_restrict (μ := μ) univ_mem
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure]
 
