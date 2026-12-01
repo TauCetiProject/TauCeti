@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CanonicalSpinor
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 
 /-!
 # Smoothness of the canonical spinor
@@ -24,31 +25,26 @@ bundle `W⁺`, which are those of the principal bundle of `𝔰`; no smoothness 
 bundle itself is used. When the unitary frames form a smooth principal bundle, these charts form
 the smooth vector bundle structure of `W⁺`.
 
-**The charts of `u₀`.** The principal bundle of `𝔰` is the extension `P ×_σ Spinᶜ(4)` of the
-unitary frames `P` along the lift `σ`, and its preferred chart at `x₀` reads the point `[p, 1]`
-over the frame `p` as `σ` of the coordinate of `p` in the preferred chart of `P` at `x₀`
-(`TauCeti.PrincipalBundle.Extend.trivializationAt_inl`). Over each point `y` of the base set of
-that chart, choose the frame `p` with coordinate `1`. Since `u₀(y) = [[p, 1], u]` for every unitary
-frame (`TauCeti.OrthonormalFrameBundle.canonicalSpinor_eq_mk`), the coordinate of `u₀(y)` in the
-preferred chart of `W⁺` at `x₀` is `σ(1) • u = u`
+**The charts of `u₀`.** In the preferred chart of `W⁺` at `x₀`, the canonical spinor has the
+constant coordinate `u` on the base set
 (`TauCeti.OrthonormalFrameBundle.trivializationAt_canonicalSpinor_snd`). So `u₀` is constant in
 every preferred chart, hence a `C^n` section for every `n`
 (`TauCeti.OrthonormalFrameBundle.contMDiff_canonicalSpinor`).
 
-**The components of a smooth spinor.** The preferred charts of `W⁺` preserve the Hermitian inner
-product (`TauCeti.AssociatedBundle.inner_trivializationAt`). For a `C^n` section `ψ` of `W⁺`, the
-coefficient `α = ⟪u₀, ψ⟫` therefore reads `⟪u, c⟫` in the chart at `x₀`, where `c` is the
-coordinate of `ψ`, so it is a `C^n` function (`ContMDiff.inner_canonicalSpinor`), and the
-component `β = ψ - ⟪u₀, ψ⟫ u₀` along the complement of the canonical line is a `C^n` section
-(`ContMDiff.sub_inner_canonicalSpinor_smul`). For a unit model spinor, when the model Kähler form
-is self-dual and the positive half-spinors have complex rank two, these are Taubes's `α` and
-`β = P_β ψ` (`TauCeti.OrthonormalFrameBundle.cliffordProjection_neg_kahlerForm_apply`), the
-components in which the large-parameter Seiberg–Witten equations are projected.
+**The components of a smooth spinor.** Hermitian pairings of smooth sections of an associated
+bundle are smooth (`ContMDiff.inner_associatedBundle`), so for a `C^n` section `ψ` of `W⁺` the
+coefficient `α = ⟪u₀, ψ⟫` is a `C^n` function (`ContMDiff.inner_canonicalSpinor`). The preferred
+charts of `W⁺` are complex linear and preserve the Hermitian inner product
+(`TauCeti.AssociatedBundle.inner_trivializationAt`), so the component `β = ψ - ⟪u₀, ψ⟫ u₀` along
+the complement of the canonical line reads `c - ⟪u, c⟫ u` in the chart at `x₀`, where `c` is the
+coordinate of `ψ`; it is a `C^n` section (`ContMDiff.sub_inner_canonicalSpinor_smul`). For a unit
+model spinor, when the model Kähler form is self-dual and the positive half-spinors have complex
+rank two, these are Taubes's `α` and `β = P_β ψ`
+(`TauCeti.OrthonormalFrameBundle.cliffordProjection_neg_kahlerForm_apply`), the components in which
+the large-parameter Seiberg–Witten equations are projected.
 
 ## Main results
 
-* `TauCeti.OrthonormalFrameBundle.trivializationAt_canonicalSpinor_snd`: in the preferred chart of
-  `W⁺` at `x₀`, the canonical spinor has the constant coordinate `u` on the base set.
 * `TauCeti.OrthonormalFrameBundle.contMDiff_canonicalSpinor`: the canonical spinor is a `C^n`
   section of `W⁺`.
 * `ContMDiff.inner_canonicalSpinor`: the coefficient `⟪u₀, ψ⟫` of a `C^n` section `ψ` is a `C^n`
@@ -113,40 +109,7 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] {HB : Type*} 
 
 namespace TauCeti.OrthonormalFrameBundle
 
-/-! ### The canonical spinor in the preferred charts -/
-
-include hJV hu in
-/-- **The canonical spinor in a preferred chart.** In the preferred chart of the positive
-half-spinor bundle at `x₀`, the canonical spinor `u₀` over every point `y` of the base set of the
-chart has coordinate `u`, when `u` lies on the canonical line of the model. -/
-theorem trivializationAt_canonicalSpinor_snd {x₀ y : X}
-    (hy : y ∈ (trivializationAt SpinC (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P
-      x₀).baseSet) :
-    (trivializationAt (o.HalfSpinModel hQ b ρ hρ 1)
-        ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorBundle o hQ b ρ hρ 1) x₀
-        ⟨y, canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u y⟩).2 = u := by
-  -- `Trivialization.symm` takes a `Zero` instance on the fibres for its value off the base set;
-  -- the unitary frames have none, and the value off the base set is never used below.
-  let : ∀ y, Zero ((unitaryFrameLift hJ hJ₂ hJ₀ hF).P y) := fun _ ↦ ⟨Classical.arbitrary _⟩
-  set t := trivializationAt (Subgroup.centralizer {J₀}) (unitaryFrameLift hJ hJ₂ hJ₀ hF).P x₀
-  -- The principal bundle of the canonical `Spinᶜ` structure is the extension of the unitary
-  -- frames along `σ`, with the charts of `TauCeti.PrincipalBundle.Extend`.
-  have hyU : y ∈ t.baseSet :=
-    (PrincipalBundle.Extend.baseSet_trivializationAt (P := (unitaryFrameLift hJ hJ₂ hJ₀ hF).P)
-      (unitarySpinCLift hJ₀ e h₀ h₂) (continuous_unitarySpinCLift hJ₀ e h₀ h₂) x₀).le hy
-  have hinl := PrincipalBundle.Extend.trivializationAt_inl (unitarySpinCLift hJ₀ e h₀ h₂)
-    (continuous_unitarySpinCLift hJ₀ e h₀ h₂) hyU (t.symm y 1)
-  rw [t.apply_mk_symm hyU, map_one] at hinl
-  rw [canonicalSpinor_eq_mk hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu (t.symm y 1),
-    AssociatedBundle.trivializationAt_mk_snd hy, canonicalSpinCStructureInl]
-  exact (congrArg (fun q ↦ q.2 • u) hinl).trans (one_smul _ u)
-
-/-- Near `x₀`, every point lies in the base set of the preferred chart at `x₀` of the principal
-bundle of the canonical `Spinᶜ` structure. -/
-private theorem eventually_mem_baseSet_trivializationAt_canonicalSpinCStructure (x₀ : X) :
-    ∀ᶠ y in 𝓝 x₀,
-      y ∈ (trivializationAt SpinC (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P x₀).baseSet :=
-  (trivializationAt SpinC _ x₀).open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ x₀)
+/-! ### The canonical spinor is smooth -/
 
 include hJV hu in
 /-- **The canonical spinor is a smooth section**: `u₀` is a `C^n` section of the positive
@@ -159,8 +122,8 @@ theorem contMDiff_canonicalSpinor :
   intro x₀
   rw [contMDiffAt_section_iff]
   refine (contMDiffAt_const (c := u)).congr_of_eventuallyEq ?_
-  filter_upwards [eventually_mem_baseSet_trivializationAt_canonicalSpinCStructure hJ hJ₂ hJ₀ hF e
-    h₀ h₂ x₀] with y hy
+  filter_upwards [FiberBundle.eventually_mem_baseSet_trivializationAt SpinC
+    (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P x₀] with y hy
   exact trivializationAt_canonicalSpinor_snd hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hy
 
 end TauCeti.OrthonormalFrameBundle
@@ -181,16 +144,9 @@ theorem ContMDiffAt.inner_canonicalSpinor
     (hψ : ContMDiffAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) n
       (fun x ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) x (ψ x)) x₀) :
     ContMDiffAt IB 𝓘(ℝ, ℂ) n
-      (fun x ↦ ⟪canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x, ψ x⟫_ℂ) x₀ := by
-  rw [contMDiffAt_section_iff] at hψ
-  refine (((contDiff_const (c := u)).inner ℂ contDiff_id).comp_contMDiffAt
-    hψ).congr_of_eventuallyEq ?_
-  filter_upwards [eventually_mem_baseSet_trivializationAt_canonicalSpinCStructure hJ hJ₂ hJ₀ hF e
-    h₀ h₂ x₀] with y hy
-  -- The preferred charts preserve the inner product, and `u₀` has coordinate `u` in them.
-  exact (AssociatedBundle.inner_trivializationAt hy _ _).symm.trans
-    (congrArg (⟪·, _⟫_ℂ) (trivializationAt_canonicalSpinor_snd hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ
-      hJV hu hy))
+      (fun x ↦ ⟪canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x, ψ x⟫_ℂ) x₀ :=
+  ContMDiffAt.inner_associatedBundle
+    (contMDiff_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu x₀) hψ
 
 include hJV hu in
 /-- **The coefficient of a smooth spinor along the canonical spinor is smooth**: for a `C^n`
@@ -219,13 +175,13 @@ theorem ContMDiffAt.sub_inner_canonicalSpinor_smul
   rw [contMDiffAt_section_iff] at hψ ⊢
   refine ((contDiff_id.sub (((contDiff_const (c := u)).inner ℂ contDiff_id).smul
     (contDiff_const (c := u)))).comp_contMDiffAt hψ).congr_of_eventuallyEq ?_
-  filter_upwards [eventually_mem_baseSet_trivializationAt_canonicalSpinCStructure hJ hJ₂ hJ₀ hF e
-    h₀ h₂ x₀] with y hy
+  filter_upwards [FiberBundle.eventually_mem_baseSet_trivializationAt SpinC
+    (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P x₀] with y hy
   -- The coordinates in the preferred chart are complex linear on the fibre, preserve the inner
   -- product, and give `u₀` the coordinate `u`.
   set t := trivializationAt (o.HalfSpinModel hQ b ρ hρ 1)
     ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorBundle o hQ b ρ hρ 1) x₀
-  have hy' : y ∈ t.baseSet := by simpa [t] using hy
+  have hy' : y ∈ t.baseSet := (AssociatedBundle.baseSet_trivializationAt x₀).ge hy
   have hu₀ := trivializationAt_canonicalSpinor_snd hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hy
   have hα := (AssociatedBundle.inner_trivializationAt hy _ (ψ y)).symm.trans
     (congrArg (⟪·, _⟫_ℂ) hu₀)
