@@ -20,7 +20,8 @@ import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
 
 Reduction from the integral closure of `ℤ_p` in the chosen cyclotomic level to `ZMod p` sends
 the chosen root to one. The root minus one generates both the kernel of reduction and the
-canonical maximal ideal, so it is a uniformizer of the discrete valuation ring.
+canonical maximal ideal, so it is a uniformizer of the discrete valuation ring; its
+`p ^ n * (p - 1)`-th power is `p` times a unit.
 The explicit reduction identifies the residue field and detects units in polynomial coordinates.
 Every unit has a polynomial representative of degree below the cyclotomic degree with unit
 constant coefficient. These results hold for every prime, including `p = 2`.
@@ -149,6 +150,14 @@ theorem irreducible_integralRoot_sub_one (n : ℕ) :
     ((isPrimitiveRoot_integralRoot p Ω n).sub_one_ne_zero
       (one_lt_pow₀ (Fact.out : p.Prime).one_lt (by omega)))
     (maximalIdeal_eq_span_integralRoot_sub_one p Ω n)
+
+/-- The `p ^ n * (p - 1)`-th power of the uniformizer `ζ n - 1` is associated to `p`: it is `p`
+times a unit. -/
+theorem associated_integralRoot_sub_one_pow (n : ℕ) :
+    Associated ((integralRoot p Ω n - 1) ^ (p ^ n * (p - 1)))
+      (p : integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) := by
+  simpa [Nat.totient_prime_pow_succ (Fact.out : p.Prime)] using
+    (isPrimitiveRoot_integralRoot p Ω n).associated_sub_one_pow_totient_prime_pow
 
 /-- The canonical residue field is the specified copy of `ZMod p`. -/
 noncomputable def residueFieldEquiv (n : ℕ) :

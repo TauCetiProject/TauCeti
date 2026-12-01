@@ -322,7 +322,7 @@ theorem exists_semiclassicalSobolevNorm_mul_le {k : ℕ} (hk : finrank ℝ E < 2
       (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i (f * g)) 2) ∧
         semiclassicalSobolevNorm k h (f * g) ≤
           C * semiclassicalSobolevNorm k h f * semiclassicalSobolevNorm k h g := by
-  obtain ⟨C, hC⟩ := exists_sum_lpNorm_iteratedFDeriv_mul_le (E := E) ENNReal.one_lt_two
+  obtain ⟨C, hC⟩ := exists_sum_lpNorm_iteratedFDeriv_mul_le (E := E) (p := 2)
     (by rw [ENNReal.toReal_ofNat, mul_comm]; exact_mod_cast hk)
   refine ⟨max C 0, le_max_right C 0, fun h hh f g hf hg hfm hgm ↦ ?_⟩
   obtain ⟨hf', hfm'⟩ := contDiff_comp_smul_and_memLp hf hfm hh.ne'
@@ -474,7 +474,9 @@ private theorem sq_pow_mul_lpNorm_iteratedFDeriv {g : E → F} {i : ℕ}
     (hm : MemLp (iteratedFDeriv ℝ i g) 2) (h : ℝ) :
     (h ^ i * lpNorm (iteratedFDeriv ℝ i g) 2 volume) ^ 2 =
       ∫ y, (h ^ i * ‖iteratedFDeriv ℝ i g y‖) ^ 2 := by
-  rw [mul_pow, lpNorm_two_sq_eq_integral_norm_sq hm.aestronglyMeasurable, ← integral_const_mul]
+  have h2 := lpNorm_natCast_pow_eq_integral_norm_pow hm.aestronglyMeasurable two_ne_zero
+  rw [Nat.cast_ofNat] at h2
+  rw [mul_pow, h2, ← integral_const_mul]
   simp only [mul_pow]
 
 /-- The weighted pointwise norm of a square-integrable derivative is square integrable. -/

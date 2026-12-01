@@ -79,6 +79,19 @@ theorem eq_mk_single_of_mulSingle_neg_one_smul_eq {ι K : Type*} [DecidableEq ι
   rw [mk_eq_mk_iff']
   exact ⟨v k, hv'.symm⟩
 
+/-- **The hyperplane `v k = 0` is fixed by the reflection negating the `k`-th coordinate.** A point
+outside the affine open at `k` is fixed by `Pi.mulSingle k (-1)`. Together with
+`TauCeti.eq_mk_single_of_mulSingle_neg_one_smul_eq`, the fixed points of this reflection are the
+points of the hyperplane and `[eₖ]`. -/
+theorem mulSingle_neg_one_smul_eq_of_notMem_affineOpen {ι K : Type*} [DecidableEq ι]
+    [DivisionRing K] {k : ι} {x : ℙ K (ι → K)} (hx : x ∉ affineOpen k) :
+    (Pi.mulSingle k (-1) : ι → ℤˣ) • x = x := by
+  induction x using ind with | h v hv =>
+  rw [mk_mem_affineOpen_iff, not_not] at hx
+  rw [smul_mk, mk_eq_mk_iff']
+  refine ⟨1, funext fun i ↦ ?_⟩
+  rcases eq_or_ne i k with rfl | hi <;> simp [Pi.mulSingle_eq_of_ne, *]
+
 variable {n : ℕ}
 
 /-- The signs by which a sign change `ε` acts on the affine coordinates of the chart at `k`:

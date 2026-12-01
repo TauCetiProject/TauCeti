@@ -5,69 +5,78 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Index.Pi
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
+public import Mathlib.GroupTheory.Index
+public import Mathlib.LinearAlgebra.Matrix.Action
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.GroupTheory.GroupAction.Transitive
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 
 /-!
-# Indices of nonzero-vector stabilizers
+# Indices of simultaneous nonzero-vector stabilizers
 
-Over a finite field of size `q` the point stabilizer of a nonzero vector in `GLᵣ` has
-index `q^r - 1`. Under a surjective simultaneous reduction these indices multiply,
-even when the residue fields differ. The index supplies the factor relating the Haar
-volumes of a compact group of integral isometries and its open subgroup imposing the
-vector conditions at split places.
+If simultaneous reduction can carry a specified tuple of nonzero vectors to every such tuple,
+the index of its stabilizer is the product of the nonzero-vector counts at the individual places.
+For finite residue fields the index gives the ratio of the Haar volumes of a compact group and
+its open subgroup cut out by the point stabilizer conditions at split places.
 
-The split-place index calculation is `New.Filling.index_comap_vectorFixer` in
-`grh/src/New/Spanning/Frames/FixedLines.lean` of <https://github.com/lsernau/grh-lean>
-(revision `72fead1`).
+## Provenance
+
+The index formula and the power bound are adapted from `New.Filling.index_comap_vectorFixer`
+and the `h_pow_le` argument in `New.Filling.IsFillingData.massIntegral_mul_le_of_relIndex_eq`,
+respectively, in
+[FixedLines.lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/Frames/FixedLines.lean)
+of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
 
 open Matrix MulAction
 
-namespace Matrix.GeneralLinearGroup
-
-/-- The index of a nonzero-vector stabilizer is the number of nonzero vectors. For an infinite
-orbit both sides are zero by the convention for `Subgroup.index` and `Nat.card`. -/
-theorem index_stabilizer_of_ne_zero {n D : Type*} [Fintype n] [DecidableEq n] [DivisionRing D]
-    {v : n → D} (hv : v ≠ 0) :
-    (stabilizer (GL n D) v).index = Nat.card D ^ Nat.card n - 1 := by
-  let v' : TauCeti.nonzeroVectors n D := ⟨v, TauCeti.mem_nonzeroVectors.mpr hv⟩
-  have heq : stabilizer (GL n D) v = stabilizer (GL n D) v' := by
-    ext g
-    simp only [mem_stabilizer_iff]
-    rw [← Subtype.coe_inj, SubMulAction.val_smul]
-  rw [heq, index_stabilizer_of_transitive, TauCeti.natCard_nonzeroVectors]
-
-end Matrix.GeneralLinearGroup
-
 namespace MonoidHom
 
-/-- Under surjective simultaneous reduction, the subgroup fixing a specified nonzero vector in
-each coordinate has index the product of the numbers of nonzero vectors. The stabilizers are
-point stabilizers, not stabilizers of lines. -/
-theorem index_comap_pi_stabilizer_generalLinearGroup {G ι : Type*} [Group G] [Fintype ι]
-    {n D : ι → Type*} [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)] [∀ i, DivisionRing (D i)]
-    (ρ : G →* (∀ i, GL (n i) (D i))) (hρ : Function.Surjective ρ)
-    {v : ∀ i, n i → D i} (hv : ∀ i, v i ≠ 0) :
-    ((Subgroup.pi Set.univ fun i ↦ stabilizer (GL (n i) (D i)) (v i)).comap ρ).index =
-      ∏ i, (Nat.card (D i) ^ Nat.card (n i) - 1) := by
-  rw [Subgroup.index_comap_of_surjective _ hρ, Subgroup.index_pi_univ]
-  exact Finset.prod_congr rfl fun i _ ↦ Matrix.GeneralLinearGroup.index_stabilizer_of_ne_zero (hv i)
+variable {G ι : Type*} [Group G] [Fintype ι] {n R : ι → Type*}
+  [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)] [∀ i, Semiring (R i)]
 
-/-- If each prescribed exponent is strictly smaller than the corresponding matrix rank, the
-product of the corresponding powers of the residue sizes is a lower bound on the index. -/
-theorem prod_pow_le_index_comap_pi_stabilizer_generalLinearGroup {G ι : Type*}
-    [Group G] [Fintype ι] {n D : ι → Type*} [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)]
-    [∀ i, DivisionRing (D i)] [∀ i, Finite (D i)]
-    (ρ : G →* (∀ i, GL (n i) (D i))) (hρ : Function.Surjective ρ)
-    {v : ∀ i, n i → D i} (hv : ∀ i, v i ≠ 0)
+/-- Suppose the orbit of a specified tuple of nonzero vectors under `ρ` contains every such tuple.
+The subgroup fixing the vectors (not just their lines) has index the product of the `Nat.card`s
+of the nonzero-vector types. The index is zero if any of these types is infinite. Over division
+rings, surjectivity of `ρ` is sufficient by transitivity in each coordinate. -/
+theorem index_comap_pi_stabilizer_generalLinearGroup
+    (ρ : G →* (∀ i, GL (n i) (R i))) {v : ∀ i, n i → R i} (hv : ∀ i, v i ≠ 0)
+    (horbit : ∀ w : (∀ i, n i → R i), (∀ i, w i ≠ 0) → ∃ g : G, ∀ i, ρ g i • v i = w i) :
+    ((Subgroup.pi Set.univ fun i ↦ stabilizer (GL (n i) (R i)) (v i)).comap ρ).index =
+      ∏ i, (Nat.card (R i) ^ Nat.card (n i) - 1) := by
+  let W := ∀ i, TauCeti.nonzeroVectors (n i) (R i)
+  let : MulAction G W := MulAction.compHom W ρ
+  let x : W := fun i ↦ ⟨v i, TauCeti.mem_nonzeroVectors.mpr (hv i)⟩
+  have hstab : stabilizer G x =
+      (Subgroup.pi Set.univ fun i ↦ stabilizer (GL (n i) (R i)) (v i)).comap ρ := by
+    ext g
+    simp only [mem_stabilizer_iff, Subgroup.mem_comap, Subgroup.mem_pi, Set.mem_univ, true_implies]
+    exact ⟨fun h i ↦ congrArg Subtype.val (congrFun h i),
+      fun h ↦ funext fun i ↦ Subtype.ext (h i)⟩
+  have : IsPretransitive G W := (isPretransitive_iff_orbit_eq_univ (G := G) x).2 <|
+    Set.eq_univ_of_forall fun w ↦ by
+      obtain ⟨g, hg⟩ := horbit (fun i ↦ w i)
+        (fun i ↦ TauCeti.mem_nonzeroVectors.mp (w i).property)
+      exact mem_orbit_iff.mpr ⟨g, funext fun i ↦ Subtype.ext (hg i)⟩
+  rw [← hstab, index_stabilizer_of_transitive, Nat.card_pi]
+  exact Finset.prod_congr rfl fun i _ ↦ TauCeti.natCard_nonzeroVectors
+
+/-- Over finite semirings, for a tuple of nonzero vectors whose orbit under `ρ` contains all such
+tuples, the simultaneous point stabilizer index is at least the product of the residue sizes
+raised to the prescribed exponents, provided each exponent is strictly below its matrix rank. -/
+theorem prod_pow_le_index_comap_pi_stabilizer_generalLinearGroup [∀ i, Finite (R i)]
+    (ρ : G →* (∀ i, GL (n i) (R i))) {v : ∀ i, n i → R i} (hv : ∀ i, v i ≠ 0)
+    (horbit : ∀ w : (∀ i, n i → R i), (∀ i, w i ≠ 0) → ∃ g : G, ∀ i, ρ g i • v i = w i)
     {e : ι → ℕ} (he : ∀ i, e i < Nat.card (n i)) :
-    (∏ i, Nat.card (D i) ^ e i) ≤
-      ((Subgroup.pi Set.univ fun i ↦ stabilizer (GL (n i) (D i)) (v i)).comap ρ).index := by
-  rw [ρ.index_comap_pi_stabilizer_generalLinearGroup hρ hv]
-  exact Finset.prod_le_prod fun i _ ↦ Nat.le_sub_one_of_lt
-    (pow_lt_pow_right₀ (Finite.one_lt_card (α := D i)) (he i))
+    (∏ i, Nat.card (R i) ^ e i) ≤
+      ((Subgroup.pi Set.univ fun i ↦ stabilizer (GL (n i) (R i)) (v i)).comap ρ).index := by
+  rw [ρ.index_comap_pi_stabilizer_generalLinearGroup hv horbit]
+  refine Finset.prod_le_prod fun i _ ↦ Nat.le_sub_one_of_lt ?_
+  have : Nontrivial (R i) := not_subsingleton_iff_nontrivial.mp fun h ↦
+    hv i (funext fun j ↦ h.elim (v i j) 0)
+  exact pow_lt_pow_right₀ (Finite.one_lt_card (α := R i)) (he i)
 
 end MonoidHom

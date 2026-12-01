@@ -27,6 +27,8 @@ entries of a diagonalisation are the characteristic roots of the matrix.
 * `Matrix.charpoly_eq_prod_of_mul_eq_mul_diagonal`, `Matrix.roots_charpoly_of_mul_eq_mul_diagonal`,
   `Matrix.mem_roots_charpoly_of_mul_eq_mul_diagonal` — the diagonal entries of a diagonalisation
   `M * P = P * diagonal d` are the characteristic roots of `M`, with multiplicity.
+* `Matrix.det_eq_prod_of_mul_eq_mul_diagonal` — the determinant of a diagonalisable matrix is the
+  product of the diagonal entries.
 * `Matrix.diagonalCharpolyFiber` — the diagonals with the same characteristic polynomial as a
   given diagonal.
 * `Matrix.permEquivDiagonalCharpolyFiber` — permutations parametrize that fiber when the given
@@ -58,6 +60,11 @@ theorem charpoly_eq_prod_of_mul_eq_mul_diagonal {M : Matrix ι ι R} {P : GL ι 
   have hM : M = (P : Matrix ι ι R) * diagonal d * (P : Matrix ι ι R)⁻¹ := by
     simpa only [coe_units_inv] using (Units.eq_mul_inv_iff_mul_eq (c := P)).2 hP
   rw [hM, charpoly_units_conj, charpoly_diagonal]
+
+/-- A matrix conjugate to `diagonal d` by `P` has determinant `∏ i, d i`. -/
+theorem det_eq_prod_of_mul_eq_mul_diagonal {M : Matrix ι ι R} {P : GL ι R} {d : ι → R}
+    (hP : M * P = P * diagonal d) : M.det = ∏ i, d i := by
+  rw [(Units.eq_mul_inv_iff_mul_eq (c := P)).2 hP, det_units_conj, det_diagonal]
 
 variable [IsDomain R]
 

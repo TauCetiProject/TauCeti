@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Mean oscillation about the average
@@ -28,13 +30,19 @@ average is the best constant for the square deviation, with no loss, and this al
 averaged square deviation: `⨍_s ‖f - f_s‖² ≤ ⨍_s ‖f - c‖²`.
 
 In a real inner product space, the square mean oscillation about the average on a subset `t ⊆ s`
-is at most the `L²` mass on `s`: `∫_t ‖f - f_t‖² ≤ ∫_s ‖f‖²`.
+is at most the `L²` mass on `s`: `∫_t ‖f - f_t‖² ≤ ∫_s ‖f‖²`. On balls of a finite-dimensional
+space with an additive Haar measure, the averaged form is
+`⨍_{B(c, t)} ‖g - g_{B(c, t)}‖² ≤ (R / t)^d ⨍_{B(c, R)} ‖g‖²` for `t ≤ R`, with `d` the dimension,
+and in any normed space of values the `γ`-th powers satisfy the same bound up to the factor `2^γ`.
 
 ## Main results
 
 * `TauCeti.setIntegral_norm_sub_setAverage_le_two_mul`: `∫_s ‖f - f_s‖ ≤ 2 ∫_s ‖f - c‖`.
 * `TauCeti.setIntegral_norm_sub_setAverage_rpow_le_two_rpow_mul`:
   `∫_s ‖f - f_s‖^γ ≤ 2^γ ∫_s ‖f - c‖^γ` for `1 ≤ γ`.
+* `TauCeti.setLIntegral_restrict_enorm_sub_setAverage_le_two_mul`: restricting the measure to any
+  set `Ω` costs at most a factor `2`, `∫_{s ∩ Ω} ‖f - f_{s ∩ Ω}‖ ≤ 2 ∫_s ‖f - f_s‖`, with no
+  integrability or finiteness assumption.
 * `TauCeti.rpow_setAverage_norm_le_setAverage_norm_rpow`: Jensen's inequality
   `(⨍_s ‖g‖) ^ γ ≤ ⨍_s ‖g‖ ^ γ` for `γ ≥ 1`.
 * `TauCeti.setAverage_norm_sub_setAverage_rpow_le`: `⨍_s ‖f - f_s‖ ^ γ ≤ 2 ^ γ ⨍_s ‖f - c‖ ^ γ`
@@ -43,6 +51,10 @@ is at most the `L²` mass on `s`: `∫_t ‖f - f_t‖² ≤ ∫_s ‖f‖²`.
   `⨍_s ‖f - f_s‖² ≤ ⨍_s ‖f - c‖²` in a real inner product space.
 * `TauCeti.setIntegral_norm_sub_setAverage_sq_le_setIntegral_norm_sq_of_subset`:
   `∫_t ‖f - f_t‖² ≤ ∫_s ‖f‖²` for `t ⊆ s`.
+* `TauCeti.setAverage_norm_sub_setAverage_sq_le_mul`:
+  `⨍_{B(c, t)} ‖g - g_{B(c, t)}‖² ≤ (R / t)^d ⨍_{B(c, R)} ‖g‖²` for `g ∈ Lᵖ`, `2 ≤ p`, `t ≤ R`.
+* `TauCeti.setAverage_norm_sub_setAverage_rpow_le_mul`: for `1 ≤ γ ≤ p`,
+  `⨍_{B(c, t)} ‖g - g_{B(c, t)}‖^γ ≤ 2^γ (R / t)^d ⨍_{B(c, R)} ‖g‖^γ`.
 -/
 
 public section
@@ -95,6 +107,53 @@ theorem setIntegral_norm_sub_setAverage_le_two_mul (hs : μ s ≠ ⊤) (hf : Int
     (c : F) : ∫ x in s, ‖f x - ⨍ y in s, f y ∂μ‖ ∂μ ≤ 2 * ∫ x in s, ‖f x - c‖ ∂μ := by
   simpa using setIntegral_norm_sub_setAverage_rpow_le_two_rpow_mul hs le_rfl hf.aestronglyMeasurable
     c (by simp_rw [Real.rpow_one]; exact (hf.sub (integrableOn_const hs)).norm)
+
+omit [CompleteSpace F] in
+/-- **Restricting the measure costs at most a factor `2` in the mean oscillation.** For any set
+`Ω`, the oscillation of `f` on `s` for `μ.restrict Ω`, about its average for `μ.restrict Ω`, is at
+most twice its oscillation on `s` for `μ`, about its average for `μ`:
+`∫_{s ∩ Ω} ‖f - f_{s ∩ Ω}‖ ≤ 2 ∫_s ‖f - f_s‖`. -/
+theorem setLIntegral_restrict_enorm_sub_setAverage_le_two_mul (Ω : Set X) :
+    ∫⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ.restrict Ω‖ₑ ∂μ.restrict Ω ≤
+      2 * ∫⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ‖ₑ ∂μ := by
+  by_cases hint : IntegrableOn f s μ ∧ CompleteSpace F ∧ μ.restrict Ω s ≠ ⊤
+  · -- The average over `s` for `μ.restrict Ω` is at least as good a constant as the one for `μ`.
+    obtain ⟨hint, _, hfin⟩ := hint
+    have hle : (μ.restrict Ω).restrict s ≤ μ.restrict s :=
+      Measure.restrict_mono subset_rfl Measure.restrict_le_self
+    have hm : AEStronglyMeasurable f ((μ.restrict Ω).restrict s) :=
+      hint.restrict.aestronglyMeasurable
+    have h := eLpNorm_sub_setAverage_le (f := f) hfin le_rfl (⨍ z in s, f z ∂μ)
+    rw [eLpNorm_one_eq_lintegral_eNorm (f := fun y ↦ f y - _) (hm.sub aestronglyMeasurable_const),
+      eLpNorm_one_eq_lintegral_eNorm (f := fun y ↦ f y - _)
+        (hm.sub aestronglyMeasurable_const)] at h
+    exact h.trans (by gcongr)
+  · -- Otherwise the average over `s` for `μ` vanishes, and the one for `μ.restrict Ω` is at most
+    -- the mean of `‖f‖` there.
+    have hc : ⨍ z in s, f z ∂μ = 0 := by
+      rcases not_and_or.1 hint with h | h
+      · rw [setAverage_eq, integral_undef h, smul_zero]
+      rcases not_and_or.1 h with h | h
+      · rw [average, integral_of_not_completeSpace h]
+      · have hs : μ s = ⊤ :=
+          top_unique ((not_ne_iff.1 h).symm.trans_le (Measure.restrict_apply_le _ _))
+        simp [setAverage_eq, measureReal_def, hs]
+    rw [hc]
+    simp only [sub_zero]
+    calc ∫⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ.restrict Ω‖ₑ ∂μ.restrict Ω
+        ≤ ∫⁻ y in s, (‖f y‖ₑ + ‖⨍ z in s, f z ∂μ.restrict Ω‖ₑ) ∂μ.restrict Ω :=
+          lintegral_mono fun _ ↦ eNorm_sub_le
+      _ = ∫⁻ y in s, ‖f y‖ₑ ∂μ.restrict Ω +
+            ‖⨍ z in s, f z ∂μ.restrict Ω‖ₑ * μ.restrict Ω s := by
+          rw [lintegral_add_right _ measurable_const, setLIntegral_const]
+      _ ≤ ∫⁻ y in s, ‖f y‖ₑ ∂μ.restrict Ω + ∫⁻ y in s, ‖f y‖ₑ ∂μ.restrict Ω := by
+          rw [mul_comm]
+          gcongr
+          exact measure_mul_enorm_setAverage_le _ _ _
+      _ = 2 * ∫⁻ y in s, ‖f y‖ₑ ∂μ.restrict Ω := (two_mul _).symm
+      _ ≤ 2 * ∫⁻ y in s, ‖f y‖ₑ ∂μ := by
+          gcongr
+          exact Measure.restrict_le_self
 
 omit [NormedSpace ℝ F] [CompleteSpace F] in
 /-- **Jensen's inequality for a power of a mean.** For `γ ≥ 1`, if `‖g‖ ^ γ` is integrable on
@@ -149,5 +208,51 @@ theorem setIntegral_norm_sub_setAverage_sq_le_setIntegral_norm_sq_of_subset {E :
   simp only [sub_zero] at h
   exact h.trans (setIntegral_mono_set (hg.integrable_norm_pow two_ne_zero)
     (ae_of_all _ fun _ => sq_nonneg _) (Filter.Eventually.of_forall hts))
+
+open Metric Module in
+/-- **The trivial bound for the mean oscillation on a smaller ball.** In a finite-dimensional real
+normed space with an additive Haar measure `μ`, the square mean oscillation of `g ∈ Lᵖ(μ)`,
+`2 ≤ p`, with values in a real inner product space, on `B(c, t)` is at most `(R / t)^d` times the
+average of `‖g‖²` over `B(c, R)`, for `0 < t ≤ R` and `d` the dimension. -/
+theorem setAverage_norm_sub_setAverage_sq_le_mul {Y E : Type*} [NormedAddCommGroup Y]
+    [NormedSpace ℝ Y] [FiniteDimensional ℝ Y] [MeasurableSpace Y] [BorelSpace Y] {μ : Measure Y}
+    [μ.IsAddHaarMeasure] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+    {g : Y → E} {p : ENNReal} (hg : MemLp g p μ) (h2p : 2 ≤ p) {c : Y} {t R : ℝ} (ht : 0 < t)
+    (htR : t ≤ R) :
+    ⨍ x in ball c t, ‖g x - ⨍ y in ball c t, g y ∂μ‖ ^ 2 ∂μ ≤
+      (R / t) ^ finrank ℝ Y * ⨍ x in ball c R, ‖g x‖ ^ 2 ∂μ := by
+  refine (setAverage_norm_sub_setAverage_sq_le_setAverage_norm_sub_sq measure_ball_lt_top.ne
+    ((hg.restrict (ball c t)).integrableOn_of_subset (one_le_two.trans h2p) subset_rfl
+      measure_ball_lt_top.ne)
+    ((hg.restrict (ball c t)).integrableOn_norm_sub_sq_of_two_le h2p subset_rfl
+      measure_ball_lt_top.ne 0)).trans ?_
+  simp only [sub_zero]
+  exact μ.setAverage_ball_le_div_pow_mul_setAverage_ball (fun x => by positivity) ht
+    (ball_subset_ball htR)
+    (by simpa using ((hg.restrict (ball c R)).integrableOn_norm_sub_sq_of_two_le h2p subset_rfl
+      measure_ball_lt_top.ne 0))
+
+open Metric Module in
+/-- **The trivial bound for the `L^γ` mean oscillation on a smaller ball.** In a finite-dimensional
+real normed space with an additive Haar measure `μ`, for `1 ≤ γ` and `g ∈ Lᵖ(μ)` with `γ ≤ p`, the
+`L^γ` mean oscillation of `g` on `B(c, t)` is at most `2^γ (R / t)^d` times the average of `‖g‖^γ`
+over `B(c, R)`, for `0 < t ≤ R` and `d` the dimension. -/
+theorem setAverage_norm_sub_setAverage_rpow_le_mul {Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace ℝ Y] [FiniteDimensional ℝ Y] [MeasurableSpace Y] [BorelSpace Y] {μ : Measure Y}
+    [μ.IsAddHaarMeasure] {g : Y → F} {p : ENNReal} (hg : MemLp g p μ) {γ : ℝ} (hγ : 1 ≤ γ)
+    (hγp : ENNReal.ofReal γ ≤ p) {c : Y} {t R : ℝ} (ht : 0 < t) (htR : t ≤ R) :
+    ⨍ x in ball c t, ‖g x - ⨍ y in ball c t, g y ∂μ‖ ^ γ ∂μ ≤
+      2 ^ γ * (R / t) ^ finrank ℝ Y * ⨍ x in ball c R, ‖g x‖ ^ γ ∂μ := by
+  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
+  have hrpow (r : ℝ) : IntegrableOn (fun x ↦ ‖g x‖ ^ γ) (ball c r) μ :=
+    (hg.restrict (ball c r)).integrableOn_norm_rpow_of_subset hγ0 hγp subset_rfl
+      measure_ball_lt_top.ne
+  refine (setAverage_norm_sub_setAverage_rpow_le
+    ((hg.restrict (ball c t)).integrableOn_of_subset ((ENNReal.one_le_ofReal.2 hγ).trans hγp)
+      subset_rfl measure_ball_lt_top.ne) hγ (c := 0) (by simpa using hrpow t)).trans ?_
+  simp only [sub_zero, mul_assoc]
+  gcongr
+  exact μ.setAverage_ball_le_div_pow_mul_setAverage_ball (fun x ↦ by positivity) ht
+    (ball_subset_ball htR) (hrpow R)
 
 end TauCeti
