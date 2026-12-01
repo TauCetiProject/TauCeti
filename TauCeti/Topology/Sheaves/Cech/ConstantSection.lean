@@ -50,8 +50,10 @@ at every tuple `k`, repeated indices and empty intersections included
 (`TauCeti.Topology.cechComplexFunctor_obj_d_cechConstantCochain`). A coordinate function gives
 the zero cochain exactly when it vanishes on the tuples with nonempty intersection
 (`TauCeti.Topology.cechConstantCochain_eq_zero_iff`), since the constant section over an empty
-intersection lands in the zero module. When every tuple intersection is preconnected, as for a good
-cover (`TauCeti.SmoothGoodCover.isPreconnected_pi_openSet`), every cochain has coordinates
+intersection lands in the zero module; so two coordinate functions give the same cochain exactly
+when they agree there (`TauCeti.Topology.cechConstantCochain_eq_iff`). When every tuple
+intersection is preconnected, as for a good cover
+(`TauCeti.SmoothGoodCover.isPreconnected_pi_openSet`), every cochain has coordinates
 (`TauCeti.Topology.cechConstantCochain_surjective`). So the Čech cochains of degree `n` are exactly
 the `A`-valued functions on ordered tuples vanishing on the tuples with empty intersection
 (`TauCeti.Topology.cechCoordinateCochains`, `TauCeti.Topology.cechConstantCochainEquiv`), and in
@@ -74,9 +76,9 @@ suffice.
   prescribed coordinates.
 * `TauCeti.Topology.cechComplexFunctor_obj_d_cechConstantCochain`: the Čech differential in these
   coordinates is the alternating sum over the faces of a tuple.
-* `TauCeti.Topology.cechConstantCochain_eq_zero_iff`,
-  `TauCeti.Topology.cechConstantCochain_surjective`: the kernel, and surjectivity for preconnected
-  tuple intersections.
+* `TauCeti.Topology.cechConstantCochain_eq_zero_iff`, `TauCeti.Topology.cechConstantCochain_eq_iff`,
+  `TauCeti.Topology.cechConstantCochain_surjective`: the kernel, equality of coordinate cochains,
+  and surjectivity for preconnected tuple intersections.
 * `TauCeti.Topology.cechConstantCochainEquiv`: for preconnected tuple intersections, the Čech
   cochains are the coordinate functions vanishing on the tuples with empty intersection
   (`TauCeti.Topology.cechCoordinateCochains`).
@@ -215,6 +217,7 @@ theorem cechXIso_hom_π_cechConstantCochain {n : ℕ} (c : (Fin (n + 1) → ι) 
 /-- The Čech differential of the constant sheaf in coordinates is the alternating sum
 `(δ c) k = ∑ m, (-1) ^ m • c (k ∘ m.succAbove)`, at every tuple `k`, repeated indices and empty
 intersections included. -/
+@[simp]
 theorem cechComplexFunctor_obj_d_cechConstantCochain {n : ℕ} (c : (Fin (n + 1) → ι) → A) :
     (((cechComplexFunctor U).obj
         ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj).d n
@@ -240,27 +243,16 @@ theorem cechComplexFunctor_obj_d_cechConstantCochain {n : ℕ} (c : (Fin (n + 1)
   refine hc.trans (congrArg _ (funext fun k ↦ ?_))
   simp [δ]
 
-/-- Elements of a term of the Čech complex of the constant sheaf are determined by their product
-coordinates. -/
-private lemma ext_cechXIso_hom_π {n : ℕ}
-    {x y : ((cechComplexFunctor U).obj
-      ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj).X n}
-    (h : ∀ a : Fin (n + 1) → ι,
-      ModuleCat.Hom.hom (Pi.π (C := ModuleCat.{u} R) _ a) ((cechXIso U
-        ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj
-          n).hom.hom x) =
-        ModuleCat.Hom.hom (Pi.π (C := ModuleCat.{u} R) _ a) ((cechXIso U
-          ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj
-            n).hom.hom y)) :
-    x = y :=
-  (cechXIso U
-    ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj
-      n).toLinearEquiv.injective <|
-    (Concrete.productEquiv fun a : Fin (n + 1) → ι ↦
-      ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj.obj
-        (op (∏ᶜ fun j ↦ U (a j)))).injective <| funext fun a ↦ by
-      rw [Concrete.productEquiv_apply_apply, Concrete.productEquiv_apply_apply]
-      exact h a
+/-- Over a tuple with empty intersection, any two sections of the constant sheaf agree: they lie in
+the zero module. -/
+private lemma eq_of_eq_empty {n : ℕ} {a : Fin (n + 1) → ι}
+    (ha : ((∏ᶜ fun j ↦ U (a j) : Opens X) : Set X) = ∅)
+    (s t : ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj.obj
+      (op (∏ᶜ fun j ↦ U (a j)))) :
+    s = t :=
+  have := TopCat.Sheaf.subsingleton_obj_of_eq_empty
+    ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A) ha
+  Subsingleton.elim s t
 
 /-- A coordinate cochain gives the zero Čech cochain exactly when it vanishes at every tuple with
 nonempty intersection. -/
@@ -271,13 +263,19 @@ theorem cechConstantCochain_eq_zero_iff {n : ℕ} {c : (Fin (n + 1) → ι) → 
   · have := cechXIso_hom_π_cechConstantCochain U A c a
     rw [h, map_zero, map_zero, cechTupleConstantSection_eq] at this
     rw [← this, map_zero]
-  · refine ext_cechXIso_hom_π U A fun a ↦ ?_
+  · refine cechComplexFunctor_obj_X_ext U _ fun a ↦ ?_
     rw [cechXIso_hom_π_cechConstantCochain, map_zero, map_zero]
     rcases ((∏ᶜ fun j ↦ U (a j) : Opens X) : Set X).eq_empty_or_nonempty with ha | ha
-    · have := TopCat.Sheaf.subsingleton_obj_of_eq_empty
-        ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A) ha
-      exact Subsingleton.elim _ _
+    · exact eq_of_eq_empty U A ha _ _
     · rw [h a ha, map_zero]
+
+/-- Two coordinate functions give the same Čech cochain exactly when they agree at every tuple with
+nonempty intersection. -/
+theorem cechConstantCochain_eq_iff {n : ℕ} {c d : (Fin (n + 1) → ι) → A} :
+    cechConstantCochain U A n c = cechConstantCochain U A n d ↔
+      ∀ a : Fin (n + 1) → ι, ((∏ᶜ fun j ↦ U (a j) : Opens X) : Set X).Nonempty → c a = d a := by
+  rw [← sub_eq_zero, ← map_sub, cechConstantCochain_eq_zero_iff]
+  simp only [Pi.sub_apply, sub_eq_zero]
 
 /-- When every tuple intersection of the family is preconnected, as for a good cover, every Čech
 cochain of the constant sheaf in degree `n` comes from coordinates. -/
@@ -292,13 +290,11 @@ theorem cechConstantCochain_surjective {n : ℕ}
             n).hom.hom x) := by
     intro a
     rcases ((∏ᶜ fun j ↦ U (a j) : Opens X) : Set X).eq_empty_or_nonempty with ha | ha
-    · have := TopCat.Sheaf.subsingleton_obj_of_eq_empty
-        ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A) ha
-      exact ⟨0, Subsingleton.elim _ _⟩
+    · exact ⟨0, eq_of_eq_empty U A ha _ _⟩
     · rw [cechTupleConstantSection_eq]
       exact (bijective_toSheafify_app_const A ha (hU a)).2 _
   choose c hc using key
-  exact ⟨c, ext_cechXIso_hom_π U A fun a ↦
+  exact ⟨c, cechComplexFunctor_obj_X_ext U _ fun a ↦
     (cechXIso_hom_π_cechConstantCochain U A c a).trans (hc a)⟩
 
 /-- The `A`-valued functions on ordered `(n + 1)`-tuples of indices that vanish on every tuple whose
@@ -327,23 +323,16 @@ def cechConstantCochainEquiv {n : ℕ}
       ((cechComplexFunctor U).obj
         ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj).X n :=
   LinearEquiv.ofBijective ((cechConstantCochain U A n).domRestrict _)
-    ⟨fun c d hcd ↦ by
-      refine Subtype.ext (funext fun a ↦ ?_)
-      rw [← sub_eq_zero, ← Pi.sub_apply]
+    ⟨fun c d hcd ↦ Subtype.ext <| funext fun a ↦ by
       rcases ((∏ᶜ fun j ↦ U (a j) : Opens X) : Set X).eq_empty_or_nonempty with ha | ha
-      · rw [Pi.sub_apply, c.property a ha, d.property a ha, sub_zero]
-      · refine (cechConstantCochain_eq_zero_iff U A).1 ?_ a ha
-        rw [map_sub]
-        exact sub_eq_zero.2 hcd,
+      · rw [c.property a ha, d.property a ha]
+      · exact (cechConstantCochain_eq_iff U A).1 hcd a ha,
     fun x ↦ by
       classical
       obtain ⟨c, rfl⟩ := cechConstantCochain_surjective U A hU x
       refine ⟨⟨fun a ↦ if ((∏ᶜ fun j ↦ U (a j) : Opens X) : Set X).Nonempty then c a else 0,
         fun a ha ↦ by simp [ha]⟩, ?_⟩
-      rw [LinearMap.domRestrict_apply, ← sub_eq_zero, ← map_sub,
-        cechConstantCochain_eq_zero_iff]
-      intro a ha
-      simp [ha]⟩
+      exact (cechConstantCochain_eq_iff U A).2 fun a ha ↦ by simp [ha]⟩
 
 /-- `cechConstantCochainEquiv` sends coordinates to the Čech cochain with these coordinates. -/
 @[simp]
@@ -368,6 +357,18 @@ theorem cechTupleConstantSection_cechConstantCochainEquiv_symm_apply {n : ℕ}
   conv_rhs => rw [← (cechConstantCochainEquiv U A hU).apply_symm_apply x]
   rw [cechConstantCochainEquiv_apply, cechXIso_hom_π_cechConstantCochain]
 
+/-- The coordinates that `cechConstantCochainEquiv` gives to the Čech cochain with coordinates `c`
+agree with `c` at every tuple with nonempty intersection. -/
+theorem cechConstantCochainEquiv_symm_cechConstantCochain_apply {n : ℕ}
+    (hU : ∀ a : Fin (n + 1) → ι, IsPreconnected ((∏ᶜ fun j ↦ U (a j) : Opens X) : Set X))
+    (c : (Fin (n + 1) → ι) → A) {k : Fin (n + 1) → ι}
+    (hk : ((∏ᶜ fun j ↦ U (k j) : Opens X) : Set X).Nonempty) :
+    ((cechConstantCochainEquiv U A hU).symm (cechConstantCochain U A n c) :
+      (Fin (n + 1) → ι) → A) k = c k := by
+  have h := (cechConstantCochainEquiv U A hU).apply_symm_apply (cechConstantCochain U A n c)
+  rw [cechConstantCochainEquiv_apply] at h
+  exact (cechConstantCochain_eq_iff U A).1 h k hk
+
 /-- Through the coordinates of `cechConstantCochainEquiv`, the native Čech differential of the
 constant sheaf is the alternating sum `(δ c) k = ∑ m, (-1) ^ m • c (k ∘ m.succAbove)` at every tuple
 `k` with nonempty intersection, repeated indices included; at the other tuples the coordinates
@@ -383,16 +384,8 @@ theorem cechConstantCochainEquiv_symm_d_apply {n : ℕ}
             n (n + 1)).hom
           (cechConstantCochainEquiv U A hU c)) : (Fin (n + 2) → ι) → A) k =
       ∑ m : Fin (n + 2), (-1 : ℤ) ^ (m : ℕ) • (c : (Fin (n + 1) → ι) → A) (k ∘ m.succAbove) := by
-  have h := (cechConstantCochain_eq_zero_iff U A (c := ((cechConstantCochainEquiv U A hU').symm
-      ((((cechComplexFunctor U).obj
-        ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)).obj A).obj).d
-          n (n + 1)).hom
-        (cechConstantCochainEquiv U A hU c)) : (Fin (n + 2) → ι) → A) -
-      fun k ↦ ∑ m : Fin (n + 2), (-1 : ℤ) ^ (m : ℕ) •
-        (c : (Fin (n + 1) → ι) → A) (k ∘ m.succAbove))).1 ?_ k hk
-  · rwa [Pi.sub_apply, sub_eq_zero] at h
-  rw [map_sub, ← cechConstantCochainEquiv_apply U A hU', LinearEquiv.apply_symm_apply,
-    cechConstantCochainEquiv_apply, cechComplexFunctor_obj_d_cechConstantCochain, sub_self]
+  rw [cechConstantCochainEquiv_apply, cechComplexFunctor_obj_d_cechConstantCochain]
+  exact cechConstantCochainEquiv_symm_cechConstantCochain_apply U A hU' _ hk
 
 end Coordinates
 
