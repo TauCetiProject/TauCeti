@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Norm.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
+public import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # The reflex norm on finite ideles
@@ -15,16 +16,14 @@ Let `Φ` be a CM type on a number field `E` and `k ⊆ ℂ` a number field conta
 field. The reflex norm on `R`-points `N_{k,Φ} : (k ⊗_ℚ R)ˣ → (E ⊗_ℚ R)ˣ`
 (`TauCeti.CMType.reflexNormUnits`) with `R = 𝔸_{ℚ,f}` the finite adeles of `ℚ` gives the reflex
 norm on finite ideles `𝔸_{k,f}ˣ → 𝔸_{E,f}ˣ`, through the base change of finite adeles
-`𝔸_{ℚ,f} ⊗_ℚ L ≃ 𝔸_{L,f}` (`TauCeti.GlobalNumberFields.finiteAdeleBaseChangeAlgEquiv`) for
-`L = k` and `L = E`. This is the form of the reflex norm in the reciprocity laws of roadmap
-ShimuraVarieties (§5.1, with Milne, *Complex Multiplication*, p.16, as cited there). On the
-principal finite ideles `kˣ ⊆ 𝔸_{k,f}ˣ` it is the reflex norm `N_{k,Φ} : k → E` on rational
-points.
+`𝔸_{ℚ,f} ⊗_ℚ L ≃ 𝔸_{L,f}` (`TauCeti.GlobalNumberFields.finiteAdeleBaseChangeAlgEquiv`),
+with its tensor factors swapped by `AlgEquiv.ofCommRight`, for `L = k` and `L = E`. This is the
+form of the reflex norm in the reciprocity laws of roadmap ShimuraVarieties (§5.1, with Milne,
+*Complex Multiplication*, p.16, as cited there). On the principal finite ideles
+`kˣ ⊆ 𝔸_{k,f}ˣ` it is the reflex norm `N_{k,Φ} : k → E` on rational points.
 
 ## Main definitions
 
-* `TauCeti.GlobalNumberFields.finiteAdeleTensorRingEquiv L`: the ring isomorphism
-  `L ⊗_ℚ 𝔸_{ℚ,f} ≃ 𝔸_{L,f}`.
 * `TauCeti.CMType.finiteIdelicReflexNorm Φ hk`: the reflex norm `𝔸_{k,f}ˣ →* 𝔸_{E,f}ˣ`.
 
 ## Main results
@@ -44,36 +43,6 @@ open scoped TensorProduct FiniteAdeleExtension
 
 namespace TauCeti
 
-namespace GlobalNumberFields
-
-variable (L : Type*) [Field L] [NumberField L]
-
-/-- **The finite adeles of `L` as the `𝔸_{ℚ,f}`-points of `L`.** The ring isomorphism
-`L ⊗_ℚ 𝔸_{ℚ,f} ≃ 𝔸_{L,f}`: the base change of finite adeles `𝔸_{ℚ,f} ⊗_ℚ L ≃ 𝔸_{L,f}` after
-swapping the factors. -/
-def finiteAdeleTensorRingEquiv : L ⊗[ℚ] FiniteAdeleRing (𝓞 ℚ) ℚ ≃+* FiniteAdeleRing (𝓞 L) L :=
-  (Algebra.TensorProduct.comm ℚ L (FiniteAdeleRing (𝓞 ℚ) ℚ)).toRingEquiv.trans
-    (finiteAdeleBaseChangeAlgEquiv ℚ L).toRingEquiv
-
-theorem finiteAdeleTensorRingEquiv_apply (t : L ⊗[ℚ] FiniteAdeleRing (𝓞 ℚ) ℚ) :
-    finiteAdeleTensorRingEquiv L t = finiteAdeleBaseChangeAlgEquiv ℚ L
-      (Algebra.TensorProduct.comm ℚ L (FiniteAdeleRing (𝓞 ℚ) ℚ) t) :=
-  (rfl)
-
-/-- `L ⊗_ℚ 𝔸_{ℚ,f} ≃ 𝔸_{L,f}` sends `x ⊗ 1` to the principal finite adele `x`. -/
-@[simp]
-theorem finiteAdeleTensorRingEquiv_tmul_one (x : L) :
-    finiteAdeleTensorRingEquiv L (x ⊗ₜ 1) = algebraMap L (FiniteAdeleRing (𝓞 L) L) x := by
-  simp [finiteAdeleTensorRingEquiv]
-
-/-- The inverse of `L ⊗_ℚ 𝔸_{ℚ,f} ≃ 𝔸_{L,f}` sends the principal finite adele `x` to `x ⊗ 1`. -/
-@[simp]
-theorem finiteAdeleTensorRingEquiv_symm_algebraMap (x : L) :
-    (finiteAdeleTensorRingEquiv L).symm (algebraMap L (FiniteAdeleRing (𝓞 L) L) x) = x ⊗ₜ 1 :=
-  (RingEquiv.symm_apply_eq _).2 (finiteAdeleTensorRingEquiv_tmul_one L x).symm
-
-end GlobalNumberFields
-
 namespace CMType
 
 open GlobalNumberFields
@@ -88,17 +57,21 @@ number field `k ⊆ ℂ` containing the reflex field: the reflex norm `N_{k,Φ}`
 `𝔸_{ℚ,f}`-points, transported by `k ⊗_ℚ 𝔸_{ℚ,f} ≃ 𝔸_{k,f}` and `E ⊗_ℚ 𝔸_{ℚ,f} ≃ 𝔸_{E,f}`. -/
 def finiteIdelicReflexNorm (Φ : CMType E) (hk : Φ.reflexField ≤ k) :
     (FiniteAdeleRing (𝓞 k) k)ˣ →* (FiniteAdeleRing (𝓞 E) E)ˣ :=
-  (Units.mapEquiv (finiteAdeleTensorRingEquiv E).toMulEquiv).toMonoidHom.comp
+  (Units.mapEquiv ((finiteAdeleBaseChangeAlgEquiv ℚ E).ofCommRight
+      (finiteAdeleBaseChangeAlgEquiv_one_tmul ℚ E)).toMulEquiv).toMonoidHom.comp
     ((Φ.reflexNormUnits hk (FiniteAdeleRing (𝓞 ℚ) ℚ)).comp
-      (Units.mapEquiv (finiteAdeleTensorRingEquiv k).symm.toMulEquiv).toMonoidHom)
+      (Units.mapEquiv ((finiteAdeleBaseChangeAlgEquiv ℚ k).ofCommRight
+        (finiteAdeleBaseChangeAlgEquiv_one_tmul ℚ k)).symm.toMulEquiv).toMonoidHom)
 
 /-- The reflex norm on finite ideles is the reflex norm on `𝔸_{ℚ,f}`-points, transported by the
 base change of finite adeles. -/
 theorem coe_finiteIdelicReflexNorm (Φ : CMType E) (hk : Φ.reflexField ≤ k)
     (a : (FiniteAdeleRing (𝓞 k) k)ˣ) :
     (Φ.finiteIdelicReflexNorm hk a : FiniteAdeleRing (𝓞 E) E) =
-      finiteAdeleTensorRingEquiv E (Φ.reflexNormBaseChange hk (FiniteAdeleRing (𝓞 ℚ) ℚ)
-        ((finiteAdeleTensorRingEquiv k).symm a)) := by
+      (finiteAdeleBaseChangeAlgEquiv ℚ E).ofCommRight (finiteAdeleBaseChangeAlgEquiv_one_tmul ℚ E)
+        (Φ.reflexNormBaseChange hk (FiniteAdeleRing (𝓞 ℚ) ℚ)
+          (((finiteAdeleBaseChangeAlgEquiv ℚ k).ofCommRight
+            (finiteAdeleBaseChangeAlgEquiv_one_tmul ℚ k)).symm a)) := by
   simp only [finiteIdelicReflexNorm, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     Units.coe_mapEquiv, coe_reflexNormUnits_apply]
   rfl
@@ -111,8 +84,10 @@ theorem finiteIdelicReflexNorm_algebraMap (Φ : CMType E) (hk : Φ.reflexField �
         FiniteAdeleRing (𝓞 E) E) =
       algebraMap E (FiniteAdeleRing (𝓞 E) E) (Φ.reflexNorm hk a) := by
   rw [coe_finiteIdelicReflexNorm, Units.coe_map, RingHom.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass, finiteAdeleTensorRingEquiv_symm_algebraMap,
-    reflexNormBaseChange_tmul_one, finiteAdeleTensorRingEquiv_tmul_one]
+    MonoidHom.coe_ofClass, AlgEquiv.commutes, Algebra.TensorProduct.algebraMap_apply,
+    Algebra.algebraMap_self, RingHom.id_apply, reflexNormBaseChange_tmul_one,
+    AlgEquiv.ofCommRight_apply, Algebra.TensorProduct.comm_tmul,
+    finiteAdeleBaseChangeAlgEquiv_one_tmul]
 
 end CMType
 
