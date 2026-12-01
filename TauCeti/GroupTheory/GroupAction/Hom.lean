@@ -20,6 +20,8 @@ Two elementary equivariant maps which `Mathlib/GroupTheory/GroupAction/Hom.lean`
 unrecorded: the unique equivariant map to the one-point space `PUnit`, and the constant equivariant
 map whose value is a fixed point. The range of an equivariant map is an invariant subset of the
 target. Equivariant maps along equal maps of scalars are equivalent (`MulActionHom.ofEqEquiv`).
+For a group action, translation by `g` is equivariant along conjugation by `g`
+(`MulActionHom.conjSMul`).
 
 For group actions, the stabilizer of the preimage of a set of values of an equivariant map is the
 stabilizer of the set; in particular the stabilizer of the image of a point is the stabilizer of
@@ -41,6 +43,7 @@ the case where `Z` is the point.
 * `MulActionHom.constOfMemFixedPoints`: the constant equivariant map at a fixed point.
 * `MulActionHom.range`: the range of an equivariant map, as an invariant subset.
 * `MulActionHom.ofEqEquiv`: equivariant maps along equal maps of scalars, as an equivalence.
+* `MulActionHom.conjSMul`: translation by `g`, equivariant along conjugation by `g`.
 * `TauCeti.MulAction.stabilizer_preimage_of_subset_range`: the stabilizer of the preimage of a set
   of values is the stabilizer of the set.
 * `TauCeti.MulAction.stabilizer_eq_of_injective`,
@@ -131,6 +134,22 @@ theorem ofEqEquiv_apply (h : φ = φ') (f : X →ₑ[φ] Y) (x : X) : ofEqEquiv 
 theorem ofEqEquiv_symm_apply (h : φ = φ') (f : X →ₑ[φ'] Y) (x : X) :
     (ofEqEquiv h).symm f x = f x :=
   (rfl)
+
+section Conj
+
+variable {G X : Type*} [Group G] [MulAction G X]
+
+/-- Translation by `g` is equivariant along conjugation by `g`:
+`g • (h • x) = (g * h * g⁻¹) • (g • x)`. -/
+def conjSMul (g : G) : X →ₑ[(MulAut.conj g).toMonoidHom] X where
+  toFun x := g • x
+  map_smul' h x := by simp [mul_smul]
+
+@[simp]
+theorem conjSMul_apply (g : G) (x : X) : conjSMul g x = g • x :=
+  (rfl)
+
+end Conj
 
 end MulActionHom
 
