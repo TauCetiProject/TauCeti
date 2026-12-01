@@ -45,14 +45,12 @@ selected minor as input.
 
 ## Main results
 
-* `TauCeti.map_aeval_universalJetMatrix`, `TauCeti.aeval_selectedMinor`: evaluating the coordinates
-  at a configuration gives its first-jet matrix and its selected minor.
+* `TauCeti.universalJetMatrix_map_aeval`, `TauCeti.aeval_selectedMinor`: evaluating the
+  coordinates at a configuration gives its first-jet matrix and its selected minor.
+* `TauCeti.selectedMinor_comp_swap`: swapping two selected columns changes the sign of the selected
+  minor.
 * `TauCeti.totalDegree_det_submatrix_universalJetMatrix_le`, `TauCeti.totalDegree_selectedMinor_le`:
   the degree bound for minors of the universal first-jet matrix.
-* `TauCeti.injective_of_det_submatrix_firstJetMatrix_ne_zero`,
-  `TauCeti.wellPoised_of_isUnit_det_submatrix_firstJetMatrix`: a configuration at which a maximal
-  minor of the first-jet matrix does not vanish consists of distinct points, and it is well poised
-  when that minor is a unit, for instance a nonzero element of a field.
 * `TauCeti.exists_bounded_wellPoised_of_aeval_selectedMinor_ne_zero`: a polynomial parametrization
   on which a selected minor does not vanish identically has a well-poised specialization at natural
   parameter values bounded by its partial degrees.
@@ -80,7 +78,7 @@ variable (R ι σ) in
 /-- The universal first-jet matrix in degree `d`: the first-jet matrix `TauCeti.firstJetMatrix` of
 the points `i ↦ (X (i, j))ⱼ` whose coordinates are the indeterminates of `R[X_{i j}]`. Evaluating
 the indeterminates at a configuration `P` gives the first-jet matrix of `P`
-(`TauCeti.map_aeval_universalJetMatrix`). -/
+(`TauCeti.universalJetMatrix_map_aeval`). -/
 noncomputable def universalJetMatrix (d : ℕ) :
     Matrix (ι × Option σ) {s : σ →₀ ℕ // s.degree ≤ d} (MvPolynomial (ι × σ) R) :=
   firstJetMatrix (fun i j ↦ X (i, j)) d
@@ -106,7 +104,7 @@ theorem universalJetMatrix_apply_some (d : ℕ) (i : ι) (j : σ)
 /-- Evaluating the indeterminate coordinates of the universal first-jet matrix at a configuration
 `P` gives the first-jet matrix of `P`. -/
 @[simp]
-theorem map_aeval_universalJetMatrix {S : Type*} [CommSemiring S] [Algebra R S]
+theorem universalJetMatrix_map_aeval {S : Type*} [CommSemiring S] [Algebra R S]
     (P : ι → σ → S) (d : ℕ) :
     (universalJetMatrix R ι σ d).map (aeval fun z : ι × σ ↦ P z.1 z.2) = firstJetMatrix P d := by
   rw [universalJetMatrix_def, ← AlgHom.coe_toRingHom, firstJetMatrix_map]
@@ -115,7 +113,7 @@ theorem map_aeval_universalJetMatrix {S : Type*} [CommSemiring S] [Algebra R S]
 /-- Changing the coefficient ring of the universal first-jet matrix gives the universal first-jet
 matrix over the new ring. -/
 @[simp]
-theorem map_map_universalJetMatrix {S : Type*} [CommSemiring S] (f : R →+* S) (d : ℕ) :
+theorem universalJetMatrix_map {S : Type*} [CommSemiring S] (f : R →+* S) (d : ℕ) :
     (universalJetMatrix R ι σ d).map (MvPolynomial.map f) = universalJetMatrix S ι σ d := by
   rw [universalJetMatrix_def, firstJetMatrix_map, universalJetMatrix_def]
   simp
@@ -151,34 +149,6 @@ theorem totalDegree_det_submatrix_universalJetMatrix_le {κ : Type*} [Fintype κ
     ((universalJetMatrix R ι σ d).submatrix r c).det.totalDegree ≤ Fintype.card κ * d :=
   totalDegree_det_le fun _ _ ↦ totalDegree_universalJetMatrix_apply_le _ _ _
 
-/-- If a maximal minor, with all the jet rows, of the first-jet matrix of a configuration does not
-vanish, the points of the configuration are distinct: two equal points give two equal value rows. -/
-theorem injective_of_det_submatrix_firstJetMatrix_ne_zero [Fintype ι] [DecidableEq ι]
-    [Fintype σ] [DecidableEq σ] {P : ι → σ → R} {d : ℕ}
-    {cols : ι × Option σ → {s : σ →₀ ℕ // s.degree ≤ d}}
-    (h : ((firstJetMatrix P d).submatrix id cols).det ≠ 0) : Function.Injective P := by
-  intro i i' hii'
-  by_contra hne
-  refine h (Matrix.det_zero_of_row_eq (i := (i, none)) (j := (i', none)) (by simpa using hne) ?_)
-  funext s
-  simp [hii']
-
-/-- A configuration at which some maximal minor, with all the jet rows, of the first-jet matrix is
-a unit is well poised. Over a field, this means that the minor does not vanish. -/
-theorem wellPoised_of_isUnit_det_submatrix_firstJetMatrix [Fintype ι] [DecidableEq ι] [Fintype σ]
-    [DecidableEq σ] {P : ι → σ → R} {d : ℕ} {cols : ι × Option σ → {s : σ →₀ ℕ // s.degree ≤ d}}
-    (h : IsUnit ((firstJetMatrix P d).submatrix id cols).det) : WellPoised P d := by
-  -- The column submatrix is the product of the first-jet matrix with a column selection matrix.
-  have hM : (firstJetMatrix P d).submatrix id cols =
-      firstJetMatrix P d * (1 : Matrix _ _ R).submatrix (Equiv.refl _) cols := by
-    rw [Matrix.mul_submatrix_one]
-    simp
-  rw [wellPoised_iff, firstJetMap_surjective_iff_mulVec_surjective]
-  rw [← Matrix.isUnit_iff_isUnit_det, ← Matrix.mulVec_surjective_iff_isUnit, hM] at h
-  intro v
-  obtain ⟨x, rfl⟩ := h v
-  exact ⟨_, Matrix.mulVec_mulVec _ _ _⟩
-
 variable [Fintype ι] [DecidableEq ι] [Fintype σ] [DecidableEq σ]
 
 variable (R) in
@@ -201,7 +171,7 @@ theorem aeval_selectedMinor {S : Type*} [CommRing S] [Algebra R S] (P : ι → �
     aeval (fun z : ι × σ ↦ P z.1 z.2) (selectedMinor R d cols) =
       ((firstJetMatrix P d).submatrix id cols).det := by
   rw [selectedMinor_def, AlgHom.map_det, AlgHom.mapMatrix_apply, ← Matrix.submatrix_map,
-    map_aeval_universalJetMatrix]
+    universalJetMatrix_map_aeval]
 
 /-- Evaluating a selected minor at a configuration `P` with coordinates in the coefficient ring
 gives the corresponding maximal minor of the first-jet matrix of `P`. -/
@@ -219,7 +189,14 @@ theorem map_selectedMinor {S : Type*} [CommRing S] (f : R →+* S) (d : ℕ)
     (cols : ι × Option σ → {s : σ →₀ ℕ // s.degree ≤ d}) :
     MvPolynomial.map f (selectedMinor R d cols) = selectedMinor S d cols := by
   rw [selectedMinor_def, RingHom.map_det, RingHom.mapMatrix_apply, ← Matrix.submatrix_map,
-    map_map_universalJetMatrix, selectedMinor_def]
+    universalJetMatrix_map, selectedMinor_def]
+
+/-- Swapping two distinct selected columns changes the sign of the selected minor. -/
+theorem selectedMinor_comp_swap (d : ℕ) (cols : ι × Option σ → {s : σ →₀ ℕ // s.degree ≤ d})
+    {a b : ι × Option σ} (hab : a ≠ b) :
+    selectedMinor R d (cols ∘ Equiv.swap a b) = -selectedMinor R d cols := by
+  simpa [selectedMinor_def, Equiv.Perm.sign_swap hab] using
+    Matrix.det_permute' (Equiv.swap a b) ((universalJetMatrix R ι σ d).submatrix id cols)
 
 /-- A selected minor in degree `d` has total degree at most `|ι| (|σ| + 1) d`. -/
 theorem totalDegree_selectedMinor_le (d : ℕ)
