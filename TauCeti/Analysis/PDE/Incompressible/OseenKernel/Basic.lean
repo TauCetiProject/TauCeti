@@ -34,9 +34,12 @@ solutions of the Navier–Stokes equations.
   `ℙ = 0`, the kernel vanishes.
 * `TauCeti.oseenKernel_eq_smul_oseenKernel_one`: parabolic scaling,
   `O_t(x) = t^(-(d+1)/2) O_1(x/√t)`.
+* `TauCeti.continuous_oseenKernel`, `TauCeti.continuousAt_oseenKernel_time`: continuity in the
+  space variable and in time.
 * `TauCeti.exists_norm_oseenKernel_le`: `‖O_t(x)‖ ≤ C (‖x‖ + √t)^(-(d + 1))`.
 * `TauCeti.exists_eLpNorm_oseenKernel_le`: `‖O_t‖_r ≤ C t^(-1/2 - (d/2)(1 - 1/r))` for
-  `1 ≤ r ≤ ∞`; at `r = 1` this is the integrability `‖O_t‖₁ ≤ C t^(-1/2)`.
+  `1 ≤ r ≤ ∞`; at `r = 1` this is the integrability `‖O_t‖₁ ≤ C t^(-1/2)`. In particular
+  `O_t ∈ Lʳ` (`TauCeti.memLp_oseenKernel`).
 * `TauCeti.exists_eLpNorm_oseenKernel_convolution_le`: the `Lᵖ`–`L^q` estimate
   `‖O_t ⋆ F‖_q ≤ C t^(-1/2 - (d/2)(1/p - 1/q)) ‖F‖_p`.
 
@@ -164,6 +167,17 @@ theorem continuous_oseenKernel {t : ℝ} (ht : 0 < t) :
   have h3 := continuous_integral_heatKernel_div_pow (E := E) ht (by norm_num : 2 ≤ 3)
   have hK := (contDiff_heatKernel (E := E) (k := 0) t).continuous
   fun_prop
+
+/-- The Oseen kernel is continuous in time at every positive time. -/
+theorem continuousAt_oseenKernel_time {t : ℝ} (ht : 0 < t) (x : E) :
+    ContinuousAt (fun s ↦ oseenKernel s x) t := by
+  have hsqrt : ContinuousAt (fun s : ℝ ↦ (√s)⁻¹) t :=
+    continuous_sqrt.continuousAt.inv₀ (sqrt_pos.2 ht).ne'
+  refine ContinuousAt.congr (f := fun s ↦ (√s)⁻¹ ^ (Module.finrank ℝ E + 1) •
+    oseenKernel 1 ((√s)⁻¹ • x)) ?_
+    ((lt_mem_nhds ht).mono fun s hs ↦ (oseenKernel_eq_smul_oseenKernel_one hs x).symm)
+  exact (hsqrt.pow _).smul
+    ((continuous_oseenKernel one_pos).continuousAt.comp (hsqrt.smul continuousAt_const))
 
 /-- The operator bound on `O_t(x) A` by the time integrals, given a bound `|tr A| ≤ T ‖A‖`:
 the heat term is absorbed using `K_t(x)/(2t) ≤ (d + 2)/4 ∫_t^∞ K_s(x)/s² ds`. -/
@@ -298,6 +312,12 @@ theorem exists_eLpNorm_oseenKernel_le :
           ENNReal.ofReal_mul hC₀, ← hexp]
         gcongr
         exact hMb (sqrt_pos.2 ht) hr
+
+/-- At every positive time the Oseen kernel lies in `Lʳ` for every `1 ≤ r ≤ ∞`. -/
+theorem memLp_oseenKernel {t : ℝ} (ht : 0 < t) {r : ℝ≥0∞} (hr : 1 ≤ r) :
+    MemLp (oseenKernel t : E → (E →L[ℝ] E) →L[ℝ] E) r volume := by
+  obtain ⟨C, -, hC⟩ := exists_eLpNorm_oseenKernel_le (E := E)
+  exact (hC ht hr).trans_lt ENNReal.ofReal_lt_top
 
 /-- **The `Lᵖ`–`L^q` estimate for `e^{tΔ} ℙ div`.** There is a constant `C`, independent of `t`,
 `p`, `q` and `F`, such that, for all `t > 0`, all `1 ≤ p ≤ q ≤ ∞` and every matrix field `F`,
