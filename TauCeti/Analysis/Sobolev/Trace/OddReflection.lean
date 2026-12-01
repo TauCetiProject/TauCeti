@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.LinearIsometry
 import Mathlib.Analysis.InnerProductSpace.Dual
-import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 
@@ -38,9 +37,10 @@ The same holds for a half-space `{x | c < ⟪x, ν⟫}`, `ν ≠ 0`, of any fini
 product space, with `ρ` the reflection in its boundary hyperplane (`TauCeti.hyperplaneReflection`)
 and `R = (ℝ ∙ ν)ᗮ.reflection` its linear part
 (`TauCeti.Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection`): linear isometric coordinates
-`x ↦ (⟪x, ν / ‖ν‖⟫, x - ⟪x, ν / ‖ν‖⟫ ν / ‖ν‖)` (`TauCeti.orthogonalLineIsometry`, with the
-factors swapped) carry the half-space and its reflection to the model ones, and `W^{2,p}` is
-transported along them (`TauCeti.Wkp.compLinearIsometryEquiv`).
+`x ↦ (⟪x, ν / ‖ν‖⟫, x - ⟪x, ν / ‖ν‖⟫ ν / ‖ν‖)` (`TauCeti.lineOrthogonalIsometry`) carry the
+half-space and its reflection to the model ones
+(`TauCeti.lineOrthogonalIsometry_symm_hyperplaneReflection`), and `W^{2,p}` is transported along
+them (`TauCeti.Wkp.compLinearIsometryEquiv`).
 
 ## The argument
 
@@ -545,51 +545,6 @@ section Hyperplane
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
 
-omit [FiniteDimensional ℝ F] in
-/-- Linear isometric coordinates `x ↦ (⟪x, ν⟫, x - ⟪x, ν⟫ ν)` adapted to a unit vector `ν`: the
-orthogonal line coordinates `TauCeti.orthogonalLineIsometry` with the factors swapped. -/
-private theorem exists_linearIsometryEquiv_symm_apply_and_fst_apply (ν : F) (hν : ‖ν‖ = 1) :
-    ∃ e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × (ℝ ∙ ν)ᗮ),
-      (∀ z, e.symm z = z.fst • ν + (z.snd : F)) ∧ ∀ x, (e x).fst = ⟪x, ν⟫_ℝ := by
-  refine ⟨(orthogonalLineIsometry ν hν).symm.trans (LinearIsometryEquiv.withLpProdComm 2 ℝ _ _),
-    fun z => ?_, fun x => ?_⟩
-  · obtain ⟨⟨t, y⟩⟩ := z
-    simp [add_comm]
-  · rw [real_inner_comm, ← orthogonalLineEquiv_symm_snd ν hν x]
-    simp [orthogonalLineEquiv_def]
-
-/-- Linear isometric coordinates `e` adapted to a unit vector `ν`, with `e⁻¹ (t, y) = t ν + y`
-and first coordinate `⟪x, ν⟫`, conjugate the reflection in `{x | ⟪x, k ν⟫ = c}` to the reflection
-in `{c / k} × (ℝ ∙ ν)ᗮ`. -/
-private theorem apply_hyperplaneReflection_eq_normalReflection {ν : F} (hν : ‖ν‖ = 1)
-    {e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × (ℝ ∙ ν)ᗮ)} (he : ∀ z, e.symm z = z.fst • ν + (z.snd : F))
-    (hfst : ∀ x, (e x).fst = ⟪x, ν⟫_ℝ) {k : ℝ} (hk : k ≠ 0) (c : ℝ) (x : F) :
-    e (hyperplaneReflection (k • ν) c x) = normalReflection (ℝ ∙ ν)ᗮ (c / k) (e x) := by
-  rw [eq_comm, ← e.symm_apply_eq, he, normalReflection_apply]
-  simp only [WithLp.toLp_fst, WithLp.toLp_snd]
-  have hx : x = (e x).fst • ν + ((e x).snd : F) := by rw [← he, e.symm_apply_apply]
-  have hf : ⟪x, k • ν⟫_ℝ = k * (e x).fst := by rw [hfst, real_inner_smul_right]
-  have hn : ‖k • ν‖ ^ 2 = k ^ 2 := by rw [norm_smul, hν, mul_one, Real.norm_eq_abs, sq_abs]
-  rw [hyperplaneReflection_apply, hf, hn]
-  generalize (e x).fst = f at hx ⊢
-  generalize ((e x).snd : F) = y at hx ⊢
-  have hc : 2 * (c / k) - f = f - 2 * ((k * f - c) / k ^ 2) * k := by
-    field_simp
-    ring
-  rw [hc, hx]
-  module
-
-/-- Such adapted coordinates conjugate the linear reflection in `(ℝ ∙ k ν)ᗮ` to the linear normal
-reflection. -/
-private theorem apply_reflection_eq_normalLinearReflection {ν : F} (hν : ‖ν‖ = 1)
-    {e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × (ℝ ∙ ν)ᗮ)} (he : ∀ z, e.symm z = z.fst • ν + (z.snd : F))
-    (hfst : ∀ x, (e x).fst = ⟪x, ν⟫_ℝ) {k : ℝ} (hk : k ≠ 0) (x : F) :
-    e ((ℝ ∙ (k • ν))ᗮ.reflection x) = normalLinearReflection (ℝ ∙ ν)ᗮ (e x) := by
-  have h1 := apply_hyperplaneReflection_eq_normalReflection hν he hfst hk 0 x
-  rw [hyperplaneReflection_eq_reflection_add, zero_div, mul_zero, zero_smul, add_zero] at h1
-  rw [h1, normalReflection_eq_add, zero_div, mul_zero]
-  simp
-
 variable [MeasurableSpace F] [BorelSpace F] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- The transport `u' = u ∘ e⁻¹` of `u ∈ W^{2,p}(H)` along a linear isometry `e` carrying `H` to
@@ -650,7 +605,10 @@ theorem Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection {ν : F} (hν : ν 
   have hνk : ν = k • ν₁ := by rw [smul_inv_smul₀ hk]
   clear_value k ν₁
   subst hνk
-  obtain ⟨e, heS, hfst⟩ := exists_linearIsometryEquiv_symm_apply_and_fst_apply ν₁ hν₁
+  -- The adapted coordinates `e`, with first coordinate `⟪x, ν₁⟫`.
+  set e := (lineOrthogonalIsometry ν₁ hν₁).symm
+  have hfst (x : F) : (e x).fst = ⟪x, ν₁⟫_ℝ := by
+    rw [lineOrthogonalIsometry_symm_fst, real_inner_comm]
   set W := normalHalfSpace (E := (ℝ ∙ ν₁)ᗮ) (c / k)
   have hHW : (H : Set F) = e ⁻¹' W := by
     ext x
@@ -670,7 +628,7 @@ theorem Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection {ν : F} (hν : ν 
   have hae : ae (volume.restrict ((⊤ : Opens F) : Set F)) = ae (volume : Measure F) := by
     rw [Opens.coe_top, Measure.restrict_univ]
   have hρe : ∀ x, e (hyperplaneReflection (k • ν₁) c x) = normalReflection _ (c / k) (e x) :=
-    apply_hyperplaneReflection_eq_normalReflection hν₁ heS hfst hk c
+    lineOrthogonalIsometry_symm_hyperplaneReflection hν₁ hk c
   obtain ⟨hval', hD'⟩ := ae_indicator_compLinearIsometryEquiv he he' hHW hWH u
   refine ⟨Wkp.compLinearIsometryEquiv he htop 2 w', ?_, ?_⟩
   · have h1 := Wkp.value_compLinearIsometryEquiv_ae he htop 2 w'
@@ -685,7 +643,7 @@ theorem Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection {ν : F} (hν : ν 
     rw [h1, LinearIsometryEquiv.iteratedGradientCongr_symm_succ_apply,
       LinearIsometryEquiv.iteratedGradientCongr_zero, h2, ← hρe, h3, h4]
     have hR : ∀ y, normalLinearReflection (ℝ ∙ ν₁)ᗮ (e y) = e ((ℝ ∙ (k • ν₁))ᗮ.reflection y) :=
-      fun y => (apply_reflection_eq_normalLinearReflection hν₁ heS hfst hk y).symm
+      fun y => (lineOrthogonalIsometry_symm_reflection hν₁ hk y).symm
     ext v
     simp only [sub_apply, ContinuousLinearMap.comp_apply,
       ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv, hR,

@@ -109,9 +109,9 @@ namespace PDE
 
 variable {ι : Type*} [Fintype ι]
 
-/-! ### Half-balls and `L^γ` fields -/
+/-! ### Half-balls -/
 
-section Integrability
+section HalfBall
 
 /-- A ball meets the half-space `H = {x | c₀ < ⟪x, ν⟫}` in `{y | c₀ < ⟪y, ν⟫} ∩ B(x, ρ)`. -/
 private theorem ball_inter_eq_setOf_lt_inner_inter_ball {ν : EuclideanSpace ℝ ι} {c₀ : ℝ}
@@ -119,19 +119,7 @@ private theorem ball_inter_eq_setOf_lt_inner_inter_ball {ν : EuclideanSpace ℝ
     (ρ : ℝ) : ball x ρ ∩ (H : Set (EuclideanSpace ℝ ι)) = {y | c₀ < ⟪y, ν⟫_ℝ} ∩ ball x ρ := by
   ext y; simp [hH, and_comm]
 
-variable {μ : Measure (EuclideanSpace ℝ ι)} {γ : ℝ}
-  {D : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι}
-
-/-- For a field `D` in `L^γ`, `γ > 0`, of a finite measure, the `γ`-th power of the distance of a
-column `D τ` from a constant is integrable. -/
-private theorem integrable_norm_apply_sub_rpow [IsFiniteMeasure μ] (hγ : 0 < γ)
-    (hD : MemLp D (ENNReal.ofReal γ) μ) (τ c : EuclideanSpace ℝ ι) :
-    Integrable (fun x => ‖D x τ - c‖ ^ γ) μ := by
-  have h := ((ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ ι) τ).comp_memLp' hD).sub
-    (memLp_const c)
-  exact (memLp_ofReal_iff_integrable_norm_rpow hγ h.aestronglyMeasurable).1 h
-
-end Integrability
+end HalfBall
 
 /-! ### The odd reflection of a Hessian field -/
 
@@ -247,34 +235,23 @@ private theorem ae_sum_mul_inner_reflField_eq_zero {B : Matrix ι ι ℝ}
     simp
 
 omit [DecidableEq ι] in
-/-- **The reflected field is integrable.** If `‖D‖^γ` is integrable on the half-ball
-`B(z, r) ∩ H`, then the `γ`-th power of the norm of the odd reflection of `D` is integrable on the
-whole ball. -/
-private theorem integrableOn_norm_reflField_rpow (hν : ν ≠ 0)
-    (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) (hz : ⟪z, ν⟫_ℝ = c₀)
-    {D : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι} {γ : ℝ} (hγ : 0 < γ)
-    (hint : IntegrableOn (fun x => ‖D x‖ ^ γ) (ball z R ∩ H)) :
-    IntegrableOn (fun x => ‖reflField ν c₀ H D x‖ ^ γ) (ball z R) := by
-  set ρ := hyperplaneReflection ν c₀
-  have hHm : MeasurableSet (H : Set (EuclideanSpace ℝ ι)) := H.isOpen.measurableSet
-  have h1 : IntegrableOn (fun x => ‖reflField ν c₀ H D x‖ ^ γ) (ball z R ∩ H) :=
-    hint.congr_fun (fun x hx => by simp only [reflField_of_mem hν hH D hx.2])
-      (measurableSet_ball.inter hHm)
-  have h2 : IntegrableOn (fun x => ‖reflField ν c₀ H D x‖ ^ γ) (ρ ⁻¹' (ball z R ∩ H)) := by
-    have h := ((measurePreserving_hyperplaneReflection volume ν c₀).integrableOn_comp_preimage
-      (hyperplaneReflection ν c₀).toHomeomorph.measurableEmbedding).2 h1
-    simpa only [Function.comp_def, ρ, norm_reflField_hyperplaneReflection] using h
-  have h3 : IntegrableOn (fun x => ‖reflField ν c₀ H D x‖ ^ γ)
-      ((H : Set (EuclideanSpace ℝ ι))ᶜ ∩ ρ ⁻¹' (H : Set (EuclideanSpace ℝ ι))ᶜ) :=
-    integrableOn_zero.congr_fun (fun x hx => by
-      simp only [reflField_eq_zero_of_notMem D hx.1 hx.2, norm_zero, Real.zero_rpow hγ.ne'])
-      (hHm.compl.inter (hHm.compl.preimage (hyperplaneReflection ν c₀).continuous.measurable))
-  refine (h1.union (h2.union h3)).mono_set fun x hx => ?_
-  by_cases hxH : x ∈ (H : Set (EuclideanSpace ℝ ι))
-  · exact Or.inl ⟨hx, hxH⟩
-  by_cases hρx : ρ x ∈ (H : Set (EuclideanSpace ℝ ι))
-  · exact Or.inr (Or.inl ⟨mapsTo_hyperplaneReflection_ball hz R hx, hρx⟩)
-  · exact Or.inr (Or.inr ⟨hxH, hρx⟩)
+/-- **The reflected field is in `L^q`.** If `D` lies in `L^q` on the half-ball `B(z, r) ∩ H`
+centred on the hyperplane, then the odd reflection of `D` lies in `L^q` on the whole ball. -/
+private theorem memLp_reflField (hz : ⟪z, ν⟫_ℝ = c₀)
+    {D : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι} {q : ℝ≥0∞}
+    (hD : MemLp D q (volume.restrict (ball z R ∩ H))) :
+    MemLp (reflField ν c₀ H D) q (volume.restrict (ball z R)) := by
+  set RC := ((ℝ ∙ ν)ᗮ.reflection : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι)
+  -- Conjugation `A ↦ R ∘ A ∘ R` by the linear part `R` of the reflection.
+  set Φ := (ContinuousLinearMap.compL ℝ _ _ _ RC).comp
+    ((ContinuousLinearMap.compL ℝ _ _ (EuclideanSpace ℝ ι)).flip RC)
+  have hind (y : EuclideanSpace ℝ ι) : (H : Set (EuclideanSpace ℝ ι)).indicator
+      (fun x => Φ (D x)) y = RC ∘L (H : Set (EuclideanSpace ℝ ι)).indicator D y ∘L RC := by
+    by_cases hy : y ∈ (H : Set (EuclideanSpace ℝ ι)) <;> simp [Φ, hy]
+  rw [reflField_eq]
+  simpa only [Function.comp_def, hind] using memLp_indicator_sub_indicator_comp_hyperplaneReflection
+    H.isOpen.measurableSet measurableSet_ball (mapsTo_hyperplaneReflection_ball hz R) hD
+    (Φ.comp_memLp' hD)
 
 end Reflected
 
@@ -320,10 +297,10 @@ private theorem exists_setAverage_ball_inter_norm_apply_sub_smul_rpow_le (hν : 
   rw [← hP]
   -- The `L^γ` integrability of the column and of the oscillation of `G` on `B(z, s)`.
   have hcol : IntegrableOn (fun y => ‖G y τ - P‖ ^ γ) (ball z s) :=
-    integrable_norm_apply_sub_rpow hγ0 hGγ τ P
-  have hosc : IntegrableOn (fun y => ‖τ‖ ^ γ * ‖G y - ⨍ y in ball z s, G y‖ ^ γ) (ball z s) := by
-    have h := hGγ.sub (memLp_const (⨍ y in ball z s, G y))
-    exact ((memLp_ofReal_iff_integrable_norm_rpow hγ0 h.aestronglyMeasurable).1 h).const_mul _
+    ((ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ ι) τ).comp_memLp'
+      hGγ).integrable_norm_sub_const_rpow hγ0 P
+  have hosc : IntegrableOn (fun y => ‖τ‖ ^ γ * ‖G y - ⨍ y in ball z s, G y‖ ^ γ) (ball z s) :=
+    (hGγ.integrable_norm_sub_const_rpow hγ0 _).const_mul _
   -- The half-ball average of the column is its ball average, by the symmetry of `G`.
   rw [setAverage_congr_fun (measurableSet_ball.inter H.isOpen.measurableSet)
     (ae_of_all _ fun x hx => by rw [← hmemH x hx.2]), ball_inter_eq_setOf_lt_inner_inter_ball hH]
@@ -374,7 +351,12 @@ private theorem exists_setAverage_ball_inter_le_of_reflection {B : Matrix ι ι 
   -- `hVG` says that the Hessian of the reflection `V` is the reflected field `G`.
   replace hVG : (Wkp.iteratedGradient 1 V : EuclideanSpace ℝ ι → _) =ᵐ[volume]
       reflField ν c₀ H (Wkp.iteratedGradient 1 w) := by rwa [reflField_eq]
-  have hGint := integrableOn_norm_reflField_rpow hν hH hz hγ0 hint
+  -- The reflected field lies in `L^γ` on the ball, as the Hessian of `w` does on the half-ball.
+  have hGγR := memLp_reflField (H := H) hz ((memLp_ofReal_iff_integrable_norm_rpow hγ0
+    ((Lp.aestronglyMeasurable (Wkp.iteratedGradient 1 w)).mono_measure
+      (Measure.restrict_mono inter_subset_right le_rfl))).2 hint)
+  have hGint : IntegrableOn (fun x => ‖reflField ν c₀ H (Wkp.iteratedGradient 1 w) x‖ ^ γ)
+      (ball z R) := (memLp_ofReal_iff_integrable_norm_rpow hγ0 hGγR.aestronglyMeasurable).1 hGγR
   have heqV : ∀ᵐ x ∂volume.restrict (ball z R), ∑ i, ∑ j, B i j *
       ⟪Wkp.iteratedGradient 1 V x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
         0 := by
@@ -395,13 +377,8 @@ private theorem exists_setAverage_ball_inter_le_of_reflection {B : Matrix ι ι 
   have hmemH : ∀ x ∈ (H : Set (EuclideanSpace ℝ ι)),
       reflField ν c₀ H (Wkp.iteratedGradient 1 w) x = Wkp.iteratedGradient 1 w x :=
     fun x hx => reflField_of_mem hν hH _ hx
-  generalize reflField ν c₀ H (Wkp.iteratedGradient 1 w) = G at hVG hGint hfield hnorm hmemH
-  -- `G` lies in `L^γ` on `B(z, s)`, as `‖G‖^γ` is integrable there.
-  have hGγ : MemLp G (ENNReal.ofReal γ) (volume.restrict (ball z s)) := by
-    have hmeas := ((Lp.aestronglyMeasurable (Wkp.iteratedGradient 1 V)).mono_measure
-      (Measure.restrict_mono (subset_univ (ball z s)) le_rfl)).congr (ae_restrict_of_ae hVG)
-    exact (memLp_ofReal_iff_integrable_norm_rpow hγ0 hmeas).2
-      (hGint.mono_set (ball_subset_ball hsR))
+  generalize reflField ν c₀ H (Wkp.iteratedGradient 1 w) = G at hVG hGγR hGint hfield hnorm hmemH
+  have hGγ := hGγR.mono_measure (Measure.restrict_mono (ball_subset_ball hsR) le_rfl)
   obtain ⟨t, ht⟩ := exists_setAverage_ball_inter_norm_apply_sub_smul_rpow_le hν hH hz hτ hγ
     hfield hmemH hGγ
   refine ⟨t, ht.trans ?_⟩
@@ -716,8 +693,8 @@ private theorem rpow_mul_le_rpow {κ γ C₀ a T X : ℝ} (n : ℕ) (hκ : 1 ≤
     _ ≤ (κ ^ (2 * n)) ^ γ * (κ ^ 5 * C₀ * a) ^ γ * T * X := by rw [h1]; gcongr
     _ = _ := by
         rw [← Real.mul_rpow (by positivity) (by positivity)]
-        congr 2
-        ring_nf
+        congr 3
+        ring
 
 /-- **The pulled-back matrix.** For `S` symmetric and uniformly elliptic with constants `λ, Λ`
 and the shear `L x = x + ⟪ν, x⟫ s` along its conormal shear vector `s`, with `L` and its inverse of
@@ -797,9 +774,10 @@ private theorem setAverage_ball_inter_le_of_transvectionL {s z' : EuclideanSpace
     have : IsFiniteMeasure (volume.restrict (ball z' (r / κ) ∩ (H : Set (EuclideanSpace ℝ ι)))) :=
       isFiniteMeasure_restrict.2 (measure_inter_lt_top_of_left_ne_top measure_ball_lt_top.ne).ne
     have hγ0' : 0 < γ := zero_lt_one.trans_le hγ
-    exact IntegrableOn.mono_set (integrable_norm_apply_sub_rpow hγ0'
-      ((memLp_ofReal_iff_integrable_norm_rpow hγ0'
-        (hDw.mono_measure (Measure.restrict_mono inter_subset_right le_rfl))).2 hintw) τ (t • ν))
+    have hDγ := (memLp_ofReal_iff_integrable_norm_rpow hγ0'
+      (hDw.mono_measure (Measure.restrict_mono inter_subset_right le_rfl))).2 hintw
+    exact IntegrableOn.mono_set (((ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ ι) τ).comp_memLp'
+      hDγ).integrable_norm_sub_const_rpow hγ0' (t • ν))
       (inter_subset_inter_left _ (ball_subset_ball hκρ))
   have hLHS := setIntegral_ball_inter_norm_apply_sub_rpow_le hs hH hκ hLi hM
     ((real_inner_comm τ ν).trans hτ) hD hγ0 hgi
