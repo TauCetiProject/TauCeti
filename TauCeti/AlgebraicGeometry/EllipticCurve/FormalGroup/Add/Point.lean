@@ -17,16 +17,21 @@ import TauCeti.RingTheory.MvPowerSeries.NonZeroDivisors
 
 This file establishes the binary comparison between the affine group law of
 `WeierstrassCurve.fracCurve W σ KK` (over a field `KK` on which `MvPowerSeries σ O` acts
-faithfully) and the formal addition series `WeierstrassCurve.formalAdd W`: whenever a substitution
-separates two parameters `q₁` and `q₂`, their parametrized points satisfy
+faithfully) and the formal addition series `WeierstrassCurve.formalAdd W`: whenever two nonzero
+parameters `q₁` and `q₂` satisfy `q₁ ≠ q₂` and `q₁ ≠ ι(q₂)` — and in particular whenever a
+substitution separates `q₁` from `q₂` — their parametrized points satisfy
 `θ(q₁) + θ(q₂) = θ(F(q₁, q₂))`.
 
 Separating this comparison from `FormalGroup/Add/Assoc.lean` allows downstream consumers such as
 `FormalGroup/InvariantDifferential.lean` and `Scheme/Addition/FormalPoint.lean` to use
-`thetaPoint_add_of_subst_separates` without importing the universal associativity proof.
+`thetaPoint_add_of_ne` and `thetaPoint_add_of_subst_separates` without importing the universal
+associativity proof.
 
 ## Main statements
 
+* `WeierstrassCurve.thetaPoint_add_of_ne`: the chord addition of parametrized points,
+  `θ(q₁) + θ(q₂) = θ(F(q₁, q₂))` on `WeierstrassCurve.fracCurve W σ KK`, whenever `q₁ ≠ q₂` and
+  `q₁ ≠ ι(q₂)`.
 * `WeierstrassCurve.thetaPoint_add_of_subst_separates`: the chord addition of parametrized points,
   `θ(q₁) + θ(q₂) = θ(F(q₁, q₂))` on `WeierstrassCurve.fracCurve W σ KK`, whenever a substitution
   separates `q₁` from `q₂`.
@@ -49,22 +54,11 @@ rewrite `subst_pair_formalIntercept_mul_sub` where the source combines its two i
 by hand; and Stoll's `hA` step inside `thetaPoint_add` argues through the constant coefficient,
 whereas `subst_pair_thirdRootDenom_mul` already exhibits an explicit inverse.
 
-The source's `wSeries` and `vSeries` are `formalW` and `formalU` here, continuing the renaming
-this repository applies to that development.
-
 The source's `interceptSeries_ne_zero` and `X_pair_intercept_ne_zero` have no counterpart. The
 source needs them only because it supplies the nonvanishing intercept two different ways, an
 elementary one at a pair of distinct variables and `pair_intercept_ne_zero_of_ne` elsewhere; here
 `pair_intercept_ne_zero_of_ne` covers the variable pairs too, so `thetaPoint_add_of_ne` serves
 all chord additions.
-
-The statement is adapted rather than transcribed, because this repository states the `w`-equation
-differently. Stoll carries a second copy of the equation as a private `def mvWStepAt` and phrases
-the fixed-point property as `subst_wSeries_fix`; here `wEquationRHS` is already stated over an
-arbitrary algebra, so reading it in `KK` *is* that definition, and `subst_formalW_wEquation`
-supplies the fixed-point property. Stoll's proof is `congrArg` followed by unfolding `mvWStepAt`;
-the corresponding step here has to move the coefficients across the base change instead, which is
-what `fracCurve` in the statement records.
 -/
 
 public section
@@ -260,11 +254,11 @@ variable [DecidableEq KK] in
 /-- **The chord addition of parametrized points, from distinctness alone**: `θ(q₁) + θ(q₂) =
 θ(F(q₁, q₂))` as soon as `q₁` is neither `q₂` nor its formal inverse.
 
-This is the form the associativity argument uses. Both nondegeneracy hypotheses of
+`thetaPoint_add_of_subst_separates` reduces to this form. Both nondegeneracy hypotheses of
 `thetaPoint_add` come out of those two: the intercept is nonzero by
 `pair_intercept_ne_zero_of_ne`, and the cross combination is then nonzero too, since
 `subst_pair_formalIntercept_mul_sub` factors it as `ν(q₁, q₂) (q₁ - q₂)`. -/
-private theorem thetaPoint_add_of_ne (hΔ : (fracCurve W σ KK).Δ ≠ 0)
+theorem thetaPoint_add_of_ne (hΔ : (fracCurve W σ KK).Δ ≠ 0)
     {q₁ q₂ : MvPowerSeries σ O} (h₁ : constantCoeff q₁ = 0) (h₂ : constantCoeff q₂ = 0)
     (hq₁0 : q₁ ≠ 0) (hq₂0 : q₂ ≠ 0) (hne₁ : q₁ ≠ q₂)
     (hne₂ : q₁ ≠ PowerSeries.subst q₂ (formalInverse W))
