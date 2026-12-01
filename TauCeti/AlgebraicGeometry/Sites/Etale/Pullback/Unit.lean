@@ -23,9 +23,6 @@ As a consequence, the comparison `smallEtalePullbackSquareIso` of the identity s
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackCongr_trans`,
-  `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackCongr_symm`: `smallEtalePullbackCongr`
-  respects transitivity and symmetry of equalities.
 * `AlgebraicGeometry.Scheme.Hom.sheafPullbackComp'_smallEtaleBaseChangeComp`: along an arbitrary
   factorization `fg = f ≫ g`, the sheaf pullback comparison of `smallEtaleBaseChangeComp` is
   `smallEtalePullbackComp` followed by `smallEtalePullbackCongr`.
@@ -44,22 +41,6 @@ open CategoryTheory Functor
 namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y Z : Scheme.{u}} (A : Type*) [Category* A]
-
-/-- `smallEtalePullbackCongr` sends a composite of equalities to the composite isomorphism. -/
-theorem smallEtalePullbackCongr_trans {f f' f'' : X ⟶ Y} (h : f = f') (h' : f' = f'')
-    [(f.smallEtalePushforward A).IsRightAdjoint] [(f'.smallEtalePushforward A).IsRightAdjoint]
-    [(f''.smallEtalePushforward A).IsRightAdjoint] :
-    smallEtalePullbackCongr h A ≪≫ smallEtalePullbackCongr h' A =
-      smallEtalePullbackCongr (h.trans h') A := by
-  subst h h'
-  simp
-
-/-- `smallEtalePullbackCongr` sends the reversed equality to the inverse isomorphism. -/
-theorem smallEtalePullbackCongr_symm {f f' : X ⟶ Y} (h : f = f')
-    [(f.smallEtalePushforward A).IsRightAdjoint] [(f'.smallEtalePushforward A).IsRightAdjoint] :
-    (smallEtalePullbackCongr h A).symm = smallEtalePullbackCongr h.symm A := by
-  subst h
-  simp
 
 /-- Along an arbitrary factorization `fg = f ≫ g`, the sheaf pullback comparison induced by
 `smallEtaleBaseChangeComp f g fg hfg` is `smallEtalePullbackComp f g` followed by
@@ -120,12 +101,11 @@ theorem smallEtalePullbackSquareIso_id (p : Y ⟶ X) [(p.smallEtalePushforward A
   have hc : (smallEtalePullbackCongr (Category.id_comp p).symm A).hom ≫
       (smallEtalePullbackCongr w A).hom ≫
         (smallEtalePullbackCongr (Category.comp_id p).symm A).inv = 𝟙 _ := by
-    rw [← Iso.symm_hom, smallEtalePullbackCongr_symm, ← Iso.trans_hom, ← Iso.trans_hom,
-      smallEtalePullbackCongr_trans, smallEtalePullbackCongr_trans, smallEtalePullbackCongr_refl,
-      Iso.refl_hom]
+    rw [← Iso.symm_hom, ← Iso.trans_hom, ← Iso.trans_hom]
+    simp
   rw [smallEtalePullbackSquareIso_def, smallEtalePullbackComp_id_left, h₂]
   refine Iso.ext ?_
-  simp only [Iso.trans_hom, Iso.symm_hom, Iso.trans_inv, Category.assoc, reassoc_of% hc]
-  rfl
+  simp only [Iso.trans_hom, Iso.symm_hom, Iso.trans_inv, Category.assoc, reassoc_of% hc,
+    ← isoWhiskerRight_symm]
 
 end AlgebraicGeometry.Scheme.Hom

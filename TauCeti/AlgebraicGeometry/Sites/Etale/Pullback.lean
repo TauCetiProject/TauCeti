@@ -341,6 +341,24 @@ lemma smallEtalePullbackCongr_refl (f : X ⟶ Y) (A : Type*) [Category* A]
       ((pullback.congrHom_hom rfl rfl).trans pullback.map_id)
   rw [smallEtalePullbackCongr, h, Functor.sheafPullbackIso_refl]
 
+/-- `smallEtalePullbackCongr` sends a composite of equalities to the composite isomorphism. -/
+@[simp]
+theorem smallEtalePullbackCongr_trans {f f' f'' : X ⟶ Y} (h : f = f') (h' : f' = f'')
+    (A : Type*) [Category* A] [(f.smallEtalePushforward A).IsRightAdjoint]
+    [(f'.smallEtalePushforward A).IsRightAdjoint] [(f''.smallEtalePushforward A).IsRightAdjoint] :
+    smallEtalePullbackCongr h A ≪≫ smallEtalePullbackCongr h' A =
+      smallEtalePullbackCongr (h.trans h') A := by
+  subst h h'
+  simp
+
+/-- `smallEtalePullbackCongr` sends the reversed equality to the inverse isomorphism. -/
+@[simp]
+theorem smallEtalePullbackCongr_symm {f f' : X ⟶ Y} (h : f = f') (A : Type*) [Category* A]
+    [(f.smallEtalePushforward A).IsRightAdjoint] [(f'.smallEtalePushforward A).IsRightAdjoint] :
+    (smallEtalePullbackCongr h A).symm = smallEtalePullbackCongr h.symm A := by
+  subst h
+  simp
+
 section CommSq
 
 variable {X' Y' : Scheme.{u}}
