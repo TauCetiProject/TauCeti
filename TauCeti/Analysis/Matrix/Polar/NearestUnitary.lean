@@ -20,16 +20,17 @@ nearest to `M`, and if `Uᴴ M` is positive definite it is the only one. The rea
 
 for every unitary `V`. For an invertible matrix `A = P U` with `P = √(A Aᴴ)` (Tau Ceti's
 `Units.polarUnitary`), `Uᴴ A = Uᴴ P U` is positive definite, so the unitary polar factor is the
-unique unitary matrix nearest to `A` (`Matrix.GeneralLinearGroup.eq_polarUnitary_of_norm_sub_le`).
+unique unitary matrix nearest to `A`
+(`Matrix.GeneralLinearGroup.eq_polarUnitary_of_frobenius_norm_sub_le`).
 
 ## Main results
 
 * `Matrix.frobenius_norm_sub_sq_eq_add`: the identity above.
 * `Matrix.frobenius_norm_sub_le_of_posSemidef`, `Matrix.eq_of_frobenius_norm_sub_le_of_posDef`:
   `U` is nearest to `M`, uniquely when `Uᴴ M` is positive definite.
-* `Matrix.GeneralLinearGroup.norm_sub_polarUnitary_le`,
-  `Matrix.GeneralLinearGroup.eq_polarUnitary_of_norm_sub_le`: the unitary polar factor of an
-  invertible matrix is its unique nearest unitary matrix.
+* `Matrix.GeneralLinearGroup.frobenius_norm_sub_polarUnitary_le`,
+  `Matrix.GeneralLinearGroup.eq_polarUnitary_of_frobenius_norm_sub_le`: the unitary polar factor of
+  an invertible matrix is its unique nearest unitary matrix.
 
 ## References
 
@@ -123,7 +124,8 @@ theorem posDef_conjTranspose_polarUnitary_mul (A : GL n 𝕜) :
 
 /-- The unitary polar factor of an invertible matrix is a unitary matrix nearest to it for the
 Frobenius norm. -/
-theorem norm_sub_polarUnitary_le (A : GL n 𝕜) {V : Matrix n n 𝕜} (hV : V ∈ unitaryGroup n 𝕜) :
+theorem frobenius_norm_sub_polarUnitary_le (A : GL n 𝕜) {V : Matrix n n 𝕜}
+    (hV : V ∈ unitaryGroup n 𝕜) :
     ‖(A : Matrix n n 𝕜) - (Units.polarUnitary A : unitaryGroup n 𝕜)‖ ≤
       ‖(A : Matrix n n 𝕜) - V‖ :=
   frobenius_norm_sub_le_of_posSemidef (Units.polarUnitary A).property hV
@@ -131,7 +133,7 @@ theorem norm_sub_polarUnitary_le (A : GL n 𝕜) {V : Matrix n n 𝕜} (hV : V �
 
 /-- The unitary polar factor of an invertible matrix is the only unitary matrix nearest to it for
 the Frobenius norm. -/
-theorem eq_polarUnitary_of_norm_sub_le (A : GL n 𝕜) {V : Matrix n n 𝕜}
+theorem eq_polarUnitary_of_frobenius_norm_sub_le (A : GL n 𝕜) {V : Matrix n n 𝕜}
     (hV : V ∈ unitaryGroup n 𝕜)
     (h : ‖(A : Matrix n n 𝕜) - V‖ ≤
       ‖(A : Matrix n n 𝕜) - (Units.polarUnitary A : unitaryGroup n 𝕜)‖) :

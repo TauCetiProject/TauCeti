@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.NearestPoint.Polar
+import TauCeti.Analysis.Matrix.Polar.FinTwo
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -26,62 +27,39 @@ namespace TauCeti.Examples.MatrixNearestPointPolar
 /-- The shear `M_t = !![1, t; 0, 1]`. -/
 def shear (t : ℝ) : Matrix (Fin 2) (Fin 2) ℂ := !![1, (t : ℂ); 0, 1]
 
-/-- The unitary matrix `(4 + t²)^{-1/2} !![2, t; -t, 2]`. -/
+/-- The matrix `(4 + t²)^{-1/2} !![2, t; -t, 2]`, which is unitary. -/
 noncomputable def shearPolar (t : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
   (√(4 + t ^ 2))⁻¹ • !![(2 : ℂ), t; -t, 2]
-
-private theorem sqrt_four_add_sq_pos (t : ℝ) : 0 < √(4 + t ^ 2) :=
-  Real.sqrt_pos.2 (by positivity)
 
 private theorem sq_sqrt_four_add_sq (t : ℝ) : √(4 + t ^ 2) ^ 2 = 4 + t ^ 2 :=
   Real.sq_sqrt (by positivity)
 
-/-- `(4 + t²)^{-1/2} !![2, t; -t, 2]` is unitary. -/
-theorem shearPolar_mem_unitaryGroup (t : ℝ) : shearPolar t ∈ Matrix.unitaryGroup (Fin 2) ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff']
-  have hs2 := sq_sqrt_four_add_sq t
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [shearPolar, Matrix.mul_apply, Fin.sum_univ_two, Complex.ext_iff] <;>
-    field_simp <;> nlinarith [hs2]
+/-- The shear `M_t` as an element of `SL(2, ℂ)`. -/
+private def shearSL (t : ℝ) : Matrix.SpecialLinearGroup (Fin 2) ℂ :=
+  ⟨shear t, by simp [shear, Matrix.det_fin_two]⟩
 
-/-- `!![2, t; t, t² + 2]` is positive definite for every real `t`. -/
-private theorem posDef_two_t (t : ℝ) : (!![(2 : ℂ), t; t, t ^ 2 + 2]).PosDef := by
-  -- It is `Bᴴ B` for the injective matrix `B = !![1, t; 1, 0; 0, √2]`.
-  set B : Matrix (Fin 3) (Fin 2) ℂ := !![1, (t : ℂ); 1, 0; 0, (√2 : ℝ)]
-  have hB : !![(2 : ℂ), t; t, t ^ 2 + 2] = Bᴴ * B := by
-    have h2 : ((√2 : ℝ) : ℂ) * ((√2 : ℝ) : ℂ) = 2 := by
-      rw [← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]; norm_num
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [B, Matrix.mul_apply, Fin.sum_univ_succ, h2] <;> ring
-  rw [hB]
-  refine Matrix.PosDef.conjTranspose_mul_self B fun x y hxy ↦ ?_
-  have hx0 : x 0 = y 0 := by
-    simpa [B, Matrix.mulVec, dotProduct, Fin.sum_univ_two] using congrFun hxy 1
-  have hx1 : x 1 = y 1 := by
-    simpa [B, Matrix.mulVec, dotProduct, Fin.sum_univ_two] using congrFun hxy 2
-  ext i
-  fin_cases i
-  · exact hx0
-  · exact hx1
-
-/-- `(π_G(M_t))ᴴ M_t = (4 + t²)^{-1/2} !![2, t; t, t² + 2]` is positive definite. -/
-theorem posDef_conjTranspose_shearPolar_mul_shear (t : ℝ) :
-    ((shearPolar t)ᴴ * shear t).PosDef := by
-  have h : (shearPolar t)ᴴ * shear t = (√(4 + t ^ 2))⁻¹ • !![(2 : ℂ), t; t, t ^ 2 + 2] := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [shearPolar, shear, Matrix.mul_apply, Fin.sum_univ_two, map_ofNat] <;> ring
-  rw [h]
-  exact (posDef_two_t t).smul (inv_pos.2 (sqrt_four_add_sq_pos t))
+private theorem coe_shearSL (t : ℝ) : (shearSL t : Matrix (Fin 2) (Fin 2) ℂ) = shear t :=
+  rfl
 
 /-- **The nearest unitary matrix to a shear.** For `G = U(2)`,
 `π_G(M_t) = (4 + t²)^{-1/2} !![2, t; -t, 2]`. -/
 theorem matrixNearestPoint_shear (G : ClosedSubgroup (Matrix.unitaryGroup (Fin 2) ℂ))
-    (hG : ∀ g, g ∈ G) (t : ℝ) : G.matrixNearestPoint (shear t) = shearPolar t :=
-  G.matrixNearestPoint_eq_of_posDef hG (shearPolar_mem_unitaryGroup t)
-    (posDef_conjTranspose_shearPolar_mul_shear t)
+    (hG : ∀ g, g ∈ G) (t : ℝ) : G.matrixNearestPoint (shear t) = shearPolar t := by
+  -- `π_G(M_t)` is the polar factor of `M_t ∈ SL(2)`, namely
+  -- `(M_t + (M_t⁻¹)ᴴ) / √(tr (M_t M_tᴴ) + 2)`.
+  have h := G.matrixNearestPoint_eq_polarUnitary (Matrix.SpecialLinearGroup.toGL (shearSL t)) (hG _)
+  rw [Matrix.SpecialLinearGroup.coe_GL_coe_matrix, coe_shearSL,
+    ← Matrix.SpecialLinearGroup.coe_polarRetraction_apply,
+    Matrix.SpecialLinearGroup.coe_polarRetraction_fin_two, Matrix.SpecialLinearGroup.coe_inv,
+    coe_shearSL] at h
+  have htr : RCLike.re (shear t * star (shear t)).trace + 2 = 4 + t ^ 2 := by
+    rw [shear, Matrix.trace_fin_two, Matrix.mul_apply, Matrix.mul_apply]
+    simp [Fin.sum_univ_two]
+    ring
+  rw [h, htr, shearPolar, shear, Matrix.adjugate_fin_two_of]
+  congr 1
+  ext i j
+  fin_cases i <;> fin_cases j <;> norm_num
 
 /-- The squared distance from `M_t` to `U(2)` is `4 + t² - 2√(4 + t²)`. -/
 theorem norm_shear_sub_shearPolar_sq (t : ℝ) :
