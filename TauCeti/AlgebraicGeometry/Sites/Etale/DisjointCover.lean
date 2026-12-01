@@ -216,26 +216,29 @@ variable {ι : Type*} [Small.{u} ι] (V : ι → X.Etale)
 
 /-- The coproduct of a small family of objects of the small étale site: the disjoint union of
 the underlying schemes, étale over `X`. -/
-@[expose] def sigma : X.Etale :=
+def sigma : X.Etale :=
   Etale.mk (Sigma.desc fun i ↦ (V i).hom)
 
-/-- The underlying scheme of the disjoint union is the coproduct of the underlying schemes. -/
-@[simp]
-theorem sigma_left : (sigma V).left = ∐ fun i ↦ (V i).left :=
-  (rfl)
+/-- The underlying scheme of the disjoint union is isomorphic to the coproduct of the underlying
+schemes. -/
+def sigmaLeftIso : (sigma V).left ≅ ∐ fun i ↦ (V i).left :=
+  Iso.refl _
 
-/-- The structure map of the disjoint union is induced by the structure maps of the pieces. -/
+/-- Under `sigmaLeftIso`, the structure map of the disjoint union is induced by the structure maps
+of the pieces. -/
 @[simp]
-theorem sigma_hom : (sigma V).hom = Sigma.desc fun i ↦ (V i).hom :=
+theorem sigma_hom : (sigma V).hom = (sigmaLeftIso V).hom ≫ Sigma.desc fun i ↦ (V i).hom :=
   (rfl)
 
 /-- The inclusion of a piece into the disjoint union in the small étale site. -/
 def sigmaι (i : ι) : V i ⟶ sigma V :=
   MorphismProperty.Over.homMk (Sigma.ι (fun j ↦ (V j).left) i) (Sigma.ι_comp_desc _ i)
 
-/-- The underlying scheme map of a disjoint-union inclusion is the coproduct inclusion. -/
+/-- Under `sigmaLeftIso`, the underlying scheme map of a disjoint-union inclusion is the coproduct
+inclusion. -/
 @[simp]
-theorem sigmaι_left (i : ι) : (sigmaι V i).left = Sigma.ι (fun j ↦ (V j).left) i :=
+theorem sigmaι_left (i : ι) :
+    (sigmaι V i).left = Sigma.ι (fun j ↦ (V j).left) i ≫ (sigmaLeftIso V).inv :=
   (rfl)
 
 /-- The morphism out of the disjoint union induced by morphisms out of its pieces. -/
@@ -244,10 +247,11 @@ def sigmaDesc {U : X.Etale} (f : ∀ i, V i ⟶ U) : sigma V ⟶ U :=
     (Sigma.hom_ext _ _ fun i ↦ (Sigma.ι_comp_desc_assoc _ i U.hom).trans
       ((MorphismProperty.Over.w (f i)).trans (Sigma.ι_comp_desc (fun j ↦ (V j).hom) i).symm))
 
-/-- The underlying scheme map of `sigmaDesc` is the induced map out of the coproduct. -/
+/-- Under `sigmaLeftIso`, the underlying scheme map of `sigmaDesc` is the induced map out of the
+coproduct. -/
 @[simp]
 theorem sigmaDesc_left {U : X.Etale} (f : ∀ i, V i ⟶ U) :
-    (sigmaDesc V f).left = Sigma.desc fun i ↦ (f i).left :=
+    (sigmaDesc V f).left = (sigmaLeftIso V).hom ≫ Sigma.desc fun i ↦ (f i).left :=
   (rfl)
 
 /-- The induced map out of the disjoint union restricts to the given map on each piece. -/
@@ -272,9 +276,8 @@ def isColimitSigma : IsColimit (Cofan.mk (sigma V) (sigmaι V)) :=
 
 /-- A finite disjoint union of affine étale `X`-schemes is affine. -/
 instance isAffine_sigma_left [Finite ι] [∀ i, IsAffine (V i).left] :
-    IsAffine (sigma V).left := by
-  rw [sigma_left]
-  infer_instance
+    IsAffine (sigma V).left :=
+  IsAffine.of_isIso (sigmaLeftIso V).hom
 
 /-- The induced map out of the disjoint union is surjective when the pieces cover the target. -/
 theorem surjective_sigmaDesc_left {U : X.Etale} (f : ∀ i, V i ⟶ U)
@@ -286,19 +289,25 @@ of a sheaf as the product of its sections on the pieces. -/
 def isLimitSectionsSigma (G : Sheaf (smallEtaleTopology X) A) :
     IsLimit (Fan.mk (G.obj.obj (op (sigma V))) fun i ↦ G.obj.map (sigmaι V i).op) := by
   let W (i : ι) := (V i).left
-  have (i : ι) : Mono (sigmaι V i).left :=
-    (sigmaι_left V i).symm ▸ inferInstanceAs (Mono (Sigma.ι W i))
+  let e := sigmaLeftIso V
+  have hrange (i : ι) : Set.range (sigmaι V i).left = e.inv '' Set.range (Sigma.ι W i) := by
+    rw [sigmaι_left, ← Set.range_comp]
+    exact congrArg Set.range (funext fun x ↦ Scheme.Hom.comp_apply _ _ x)
+  have (i : ι) : Mono (sigmaι V i).left := by
+    rw [sigmaι_left]
+    infer_instance
   apply isLimitSectionsDisjointCover
   · ext z
     rw [Set.mem_iUnion]
-    exact iff_true_intro ((sigmaOpenCover W).exists_eq z)
+    obtain ⟨i, y, hy⟩ := (sigmaOpenCover W).exists_eq (e.hom z)
+    exact iff_true_intro
+      ⟨i, (hrange i).symm.subset ⟨e.hom z, ⟨y, hy⟩, Scheme.hom_inv_apply e z⟩⟩
   · intro i j hij
-    rw [sigmaι_left, sigmaι_left]
-    have hd : Disjoint (Set.range (Sigma.ι W i)) (Set.range (Sigma.ι W j)) := by
-      simpa only [Scheme.Hom.coe_opensRange] using
-        (TopologicalSpace.Opens.coe_disjoint).mpr
-          (AlgebraicGeometry.disjoint_opensRange_sigmaι W i j hij)
-    exact hd
+    rw [hrange, hrange]
+    apply Set.disjoint_image_of_injective (Function.LeftInverse.injective (Scheme.inv_hom_apply e))
+    simpa only [Scheme.Hom.coe_opensRange] using
+      (TopologicalSpace.Opens.coe_disjoint).mpr
+        (AlgebraicGeometry.disjoint_opensRange_sigmaι W i j hij)
 
 end EtaleCoproduct
 
