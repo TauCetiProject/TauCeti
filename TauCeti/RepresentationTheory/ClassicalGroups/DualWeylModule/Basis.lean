@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Young.Interlacing
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.LeadingTerm
 import TauCeti.Combinatorics.Young.Diagram
 import TauCeti.Combinatorics.Young.OfRowLens
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 import TauCeti.RingTheory.MvPolynomial.MonomialOrder
 import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous
@@ -556,8 +557,8 @@ bideterminants with its coordinates in the standard basis. -/
 theorem sum_standardBasis_repr_smul {f : MvPolynomial (Fin N × Fin n) R}
     (hf : f ∈ dualWeylModule R N fun s : Fin n => μ.rowLen s) :
     ∑ T, (standardBasis R N hμ).repr ⟨f, hf⟩ T • bideterminant R μ hμ (ssytFilling T) = f := by
-  simpa only [Submodule.coe_sum, Submodule.coe_smul, coe_standardBasis] using
-    congrArg Subtype.val ((standardBasis R N hμ).sum_repr ⟨f, hf⟩)
+  simpa only [coe_standardBasis] using
+    ((standardBasis R N hμ).eq_sum_repr_smul_of_mem hf).symm
 
 variable {R N} in
 /-- **Uniqueness of coordinates in the standard bideterminants.** Two matrices whose rows give the

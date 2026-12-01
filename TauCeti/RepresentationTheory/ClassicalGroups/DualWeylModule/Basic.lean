@@ -518,31 +518,30 @@ theorem exists_bideterminant_eq_mul {μ μ' ν : YoungDiagram}
     (G : ∀ i j : ℕ, (i, j) ∈ ν → Fin N) :
     ∃ (F : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (F' : ∀ i j : ℕ, (i, j) ∈ μ' → Fin N),
       bideterminant R ν hν G =
-        bideterminant R μ ((YoungDiagram.colLen_le_of_le
-          (YoungDiagram.le_of_rowLen_eq_add_left h) 0).trans hν) F *
-        bideterminant R μ' ((YoungDiagram.colLen_le_of_le
-          (YoungDiagram.le_of_rowLen_eq_add_right h) 0).trans hν) F' := by
+        bideterminant R μ ((YoungDiagram.colLen_le_of_rowLen_eq_add_left h 0).trans hν) F *
+        bideterminant R μ' ((YoungDiagram.colLen_le_of_rowLen_eq_add_right h 0).trans hν) F' := by
   obtain ⟨e, he, he'⟩ := YoungDiagram.exists_equiv_colLen_of_rowLen_eq_add h
   -- a cell `(i, j)` of `μ` lies in the column `j < μ.rowLen 0`, and `(i, e j)` is a cell of `ν`
   have hlt : ∀ {κ : YoungDiagram} {i j : ℕ}, (i, j) ∈ κ → j < κ.rowLen 0 := fun {κ} _ _ hc =>
     (YoungDiagram.mem_iff_lt_rowLen.mp hc).trans_le (YoungDiagram.rowLen_anti κ 0 _ (Nat.zero_le _))
-  have hmem : ∀ {i j : ℕ} (hc : (i, j) ∈ μ), (i, (e (.inl ⟨j, hlt hc⟩) : ℕ)) ∈ ν := fun hc => by
-    rw [YoungDiagram.mem_iff_lt_colLen, he]
+  have hmem : ∀ {κ : YoungDiagram} {c : Fin (κ.rowLen 0) → Fin (ν.rowLen 0)}
+      (_ : ∀ j, ν.colLen (c j) = κ.colLen j) {i j : ℕ} (hc : (i, j) ∈ κ),
+      (i, (c ⟨j, hlt hc⟩ : ℕ)) ∈ ν := fun hcol _ _ hc => by
+    rw [YoungDiagram.mem_iff_lt_colLen, hcol]
     exact YoungDiagram.mem_iff_lt_colLen.mp hc
-  have hmem' : ∀ {i j : ℕ} (hc : (i, j) ∈ μ'), (i, (e (.inr ⟨j, hlt hc⟩) : ℕ)) ∈ ν := fun hc => by
-    rw [YoungDiagram.mem_iff_lt_colLen, he']
-    exact YoungDiagram.mem_iff_lt_colLen.mp hc
-  refine ⟨fun i j hc => G i _ (hmem hc), fun i j hc => G i _ (hmem' hc), ?_⟩
+  -- the column `c j` of the filling of `ν` is the column `j` of the filling of `κ`
+  have hminor : ∀ {κ : YoungDiagram} (hκ : κ.colLen 0 ≤ n) {c : Fin (κ.rowLen 0) → Fin (ν.rowLen 0)}
+      (hcol : ∀ j, ν.colLen (c j) = κ.colLen j) (j : Fin (κ.rowLen 0)),
+      columnMinor R ν hν G (c j) = columnMinor R κ hκ (fun i _ hc => G i _ (hmem hcol hc)) j := by
+    intro κ hκ c hcol j
+    rw [columnMinor_def, columnMinor_def]
+    exact (Matrix.mvPolynomialMinor_castLE_congr (hcol j).symm (fun _ => rfl) _ _).symm
+  refine ⟨fun i j hc => G i _ (hmem he hc), fun i j hc => G i _ (hmem he' hc), ?_⟩
   -- split the product over the columns of `ν` along `e`
   rw [bideterminant_eq_prod_univ, bideterminant_eq_prod_univ, bideterminant_eq_prod_univ,
     ← e.prod_comp, Fintype.prod_sum_type]
-  congr 1
-  · refine Finset.prod_congr rfl fun j _ => ?_
-    rw [columnMinor_def, columnMinor_def]
-    exact (Matrix.mvPolynomialMinor_castLE_congr (he j).symm (fun _ => rfl) _ _).symm
-  · refine Finset.prod_congr rfl fun j _ => ?_
-    rw [columnMinor_def, columnMinor_def]
-    exact (Matrix.mvPolynomialMinor_castLE_congr (he' j).symm (fun _ => rfl) _ _).symm
+  exact congrArg₂ (· * ·) (Finset.prod_congr rfl fun j _ => hminor _ he j)
+    (Finset.prod_congr rfl fun j _ => hminor _ he' j)
 
 /-- Bideterminants commute with a change of coefficients. -/
 @[simp]

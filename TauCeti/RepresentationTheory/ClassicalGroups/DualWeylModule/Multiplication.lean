@@ -92,8 +92,8 @@ noncomputable def mulMatrix (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.rowLen i
     Matrix (BoundedSSYT N μ × BoundedSSYT N μ') (BoundedSSYT N ν) R :=
   ((standardBasis R N (n := ν.colLen 0) le_rfl).toMatrix fun p =>
     ⟨_, bideterminant_mul_bideterminant_mem_dualWeylModule R (fun i => h i)
-      (YoungDiagram.colLen_le_of_le (YoungDiagram.le_of_rowLen_eq_add_left h) 0)
-      (YoungDiagram.colLen_le_of_le (YoungDiagram.le_of_rowLen_eq_add_right h) 0)
+      (YoungDiagram.colLen_le_of_rowLen_eq_add_left h 0)
+      (YoungDiagram.colLen_le_of_rowLen_eq_add_right h 0)
       (ssytFilling p.1) (ssytFilling p.2)⟩)ᵀ
 
 variable (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.rowLen i)
@@ -105,8 +105,8 @@ basis of the dual Weyl module of shape `ν` of the matrix of variables with `ν.
 theorem mulMatrix_apply (p : BoundedSSYT N μ × BoundedSSYT N μ') (U : BoundedSSYT N ν) :
     mulMatrix R N h p U = (standardBasis R N (n := ν.colLen 0) le_rfl).repr
       ⟨_, bideterminant_mul_bideterminant_mem_dualWeylModule R (fun i => h i)
-        (YoungDiagram.colLen_le_of_le (YoungDiagram.le_of_rowLen_eq_add_left h) 0)
-        (YoungDiagram.colLen_le_of_le (YoungDiagram.le_of_rowLen_eq_add_right h) 0)
+        (YoungDiagram.colLen_le_of_rowLen_eq_add_left h 0)
+        (YoungDiagram.colLen_le_of_rowLen_eq_add_right h 0)
         (ssytFilling p.1) (ssytFilling p.2)⟩ U := by
   rw [mulMatrix, transpose_apply, Module.Basis.toMatrix_apply]
 
@@ -114,10 +114,8 @@ theorem mulMatrix_apply (p : BoundedSSYT N μ × BoundedSSYT N μ') (U : Bounded
 `ν.colLen 0` columns. -/
 private theorem bideterminant_mul_bideterminant_eq_sum_colLen
     (p : BoundedSSYT N μ × BoundedSSYT N μ') :
-    bideterminant R μ (YoungDiagram.colLen_le_of_le (YoungDiagram.le_of_rowLen_eq_add_left h) 0)
-        (ssytFilling p.1) *
-      bideterminant R μ' (YoungDiagram.colLen_le_of_le (YoungDiagram.le_of_rowLen_eq_add_right h) 0)
-        (ssytFilling p.2) =
+    bideterminant R μ (YoungDiagram.colLen_le_of_rowLen_eq_add_left h 0) (ssytFilling p.1) *
+      bideterminant R μ' (YoungDiagram.colLen_le_of_rowLen_eq_add_right h 0) (ssytFilling p.2) =
       ∑ U, mulMatrix R N h p U • bideterminant R ν (le_refl (ν.colLen 0)) (ssytFilling U) := by
   simp only [mulMatrix_apply]
   exact (sum_standardBasis_repr_smul le_rfl _).symm
@@ -128,10 +126,10 @@ tableaux `p` and `p'` of shapes `μ` and `μ'` in `N` letters and the `N × n` m
 tableaux of shape `ν` in `N` letters. -/
 theorem bideterminant_mul_bideterminant_eq_sum (hν : ν.colLen 0 ≤ n)
     (p : BoundedSSYT N μ × BoundedSSYT N μ') :
-    bideterminant R μ ((YoungDiagram.colLen_le_of_le
-        (YoungDiagram.le_of_rowLen_eq_add_left h) 0).trans hν) (ssytFilling p.1) *
-      bideterminant R μ' ((YoungDiagram.colLen_le_of_le
-        (YoungDiagram.le_of_rowLen_eq_add_right h) 0).trans hν) (ssytFilling p.2) =
+    bideterminant R μ ((YoungDiagram.colLen_le_of_rowLen_eq_add_left h 0).trans hν)
+        (ssytFilling p.1) *
+      bideterminant R μ' ((YoungDiagram.colLen_le_of_rowLen_eq_add_right h 0).trans hν)
+        (ssytFilling p.2) =
       ∑ U, mulMatrix R N h p U • bideterminant R ν hν (ssytFilling U) := by
   have hren := congrArg (rename (Prod.map id (Fin.castLE hν)))
     (bideterminant_mul_bideterminant_eq_sum_colLen (R := R) h p)
@@ -143,10 +141,10 @@ matrix of variables, the multiplication matrix is the only matrix `A` with
 theorem mulMatrix_eq_iff (hν : ν.colLen 0 ≤ n)
     {A : Matrix (BoundedSSYT N μ × BoundedSSYT N μ') (BoundedSSYT N ν) R} :
     mulMatrix R N h = A ↔ ∀ p,
-      bideterminant R μ ((YoungDiagram.colLen_le_of_le
-          (YoungDiagram.le_of_rowLen_eq_add_left h) 0).trans hν) (ssytFilling p.1) *
-        bideterminant R μ' ((YoungDiagram.colLen_le_of_le
-          (YoungDiagram.le_of_rowLen_eq_add_right h) 0).trans hν) (ssytFilling p.2) =
+      bideterminant R μ ((YoungDiagram.colLen_le_of_rowLen_eq_add_left h 0).trans hν)
+          (ssytFilling p.1) *
+        bideterminant R μ' ((YoungDiagram.colLen_le_of_rowLen_eq_add_right h 0).trans hν)
+          (ssytFilling p.2) =
         ∑ U, A p U • bideterminant R ν hν (ssytFilling U) := by
   refine ⟨fun hA p => hA ▸ bideterminant_mul_bideterminant_eq_sum h hν p, fun hA => ?_⟩
   exact matrix_eq_of_sum_smul_bideterminant_eq hν fun p =>
@@ -170,10 +168,8 @@ product of the evaluation vectors of `y` for `μ` and `μ'`:
 `(C *ᵥ ev_y) (p, p') = ev_y p * ev_y p'`. -/
 theorem mulMatrix_mulVec_evalVector (hν : ν.colLen 0 ≤ n) (y : Matrix (Fin N) (Fin n) R) :
     mulMatrix R N h *ᵥ evalVector ν hν y = fun p =>
-      evalVector μ ((YoungDiagram.colLen_le_of_le
-          (YoungDiagram.le_of_rowLen_eq_add_left h) 0).trans hν) y p.1 *
-        evalVector μ' ((YoungDiagram.colLen_le_of_le
-          (YoungDiagram.le_of_rowLen_eq_add_right h) 0).trans hν) y p.2 := by
+      evalVector μ ((YoungDiagram.colLen_le_of_rowLen_eq_add_left h 0).trans hν) y p.1 *
+        evalVector μ' ((YoungDiagram.colLen_le_of_rowLen_eq_add_right h 0).trans hν) y p.2 := by
   ext p
   simp only [evalVector_apply, ← map_mul, bideterminant_mul_bideterminant_eq_sum h hν p, map_sum,
     smul_eval, mulVec, dotProduct]
@@ -184,8 +180,8 @@ theorem mulMatrix_mulVec_evalVector (hν : ν.colLen 0 ≤ n) (y : Matrix (Fin N
 theorem schurMatrix_kronecker_schurMatrix_mul_mulMatrix (z : Matrix (Fin N') (Fin N) R) :
     (schurMatrix μ z ⊗ₖ schurMatrix μ' z) * mulMatrix R N h =
       mulMatrix R N' h * schurMatrix ν z := by
-  have hμ := YoungDiagram.colLen_le_of_le (YoungDiagram.le_of_rowLen_eq_add_left h) 0
-  have hμ' := YoungDiagram.colLen_le_of_le (YoungDiagram.le_of_rowLen_eq_add_right h) 0
+  have hμ := YoungDiagram.colLen_le_of_rowLen_eq_add_left h 0
+  have hμ' := YoungDiagram.colLen_le_of_rowLen_eq_add_right h 0
   refine matrix_eq_of_sum_smul_bideterminant_eq (le_refl (ν.colLen 0)) fun p => ?_
   -- both sides expand `b_p(z * y) * b_{p'}(z * y)` in the standard bideterminants `b_V(y)`
   calc _ = ∑ q : BoundedSSYT N μ × BoundedSSYT N μ', (schurMatrix μ z ⊗ₖ schurMatrix μ' z) p q •
@@ -210,8 +206,8 @@ left inverse has integer entries, so the multiplication matrix embeds the Weyl l
 theorem exists_mul_mulMatrix_eq_one [DecidableEq (BoundedSSYT N ν)] :
     ∃ L : Matrix (BoundedSSYT N ν) (BoundedSSYT N μ × BoundedSSYT N μ') R,
       L * mulMatrix R N h = 1 := by
-  have hμ := YoungDiagram.colLen_le_of_le (YoungDiagram.le_of_rowLen_eq_add_left h) 0
-  have hμ' := YoungDiagram.colLen_le_of_le (YoungDiagram.le_of_rowLen_eq_add_right h) 0
+  have hμ := YoungDiagram.colLen_le_of_rowLen_eq_add_left h 0
+  have hμ' := YoungDiagram.colLen_le_of_rowLen_eq_add_right h 0
   -- factor the standard bideterminant of each tableau `T` of shape `ν` as `b_F * b_F'`
   choose F F' hF using fun T : BoundedSSYT N ν =>
     exists_bideterminant_eq_mul R h (le_refl (ν.colLen 0)) (ssytFilling T)

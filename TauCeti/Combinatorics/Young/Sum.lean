@@ -27,6 +27,8 @@ height `m + 1` (`YoungDiagram.card_filter_colLen_eq_rowLen_sub`), namely the col
 
 * `YoungDiagram.le_of_rowLen_eq_add_left`, `YoungDiagram.le_of_rowLen_eq_add_right`: both summands
   are contained in the sum.
+* `YoungDiagram.colLen_le_of_rowLen_eq_add_left`, `YoungDiagram.colLen_le_of_rowLen_eq_add_right`:
+  the columns of both summands are at most as high as those of the sum.
 * `YoungDiagram.exists_equiv_colLen_of_rowLen_eq_add`: the columns of the sum are the columns of
   the summands.
 -/
@@ -46,6 +48,18 @@ theorem le_of_rowLen_eq_add_left (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.row
 /-- If the rows of `ν` are those of `μ` and `μ'` added up, `μ'` is contained in `ν`. -/
 theorem le_of_rowLen_eq_add_right (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.rowLen i) : μ' ≤ ν :=
   le_of_forall_rowLen_le fun i => (h i).symm ▸ Nat.le_add_left _ _
+
+/-- If the rows of `ν` are those of `μ` and `μ'` added up, every column of `μ` is at most as high
+as the same column of `ν`. -/
+theorem colLen_le_of_rowLen_eq_add_left (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.rowLen i)
+    (j : ℕ) : μ.colLen j ≤ ν.colLen j :=
+  colLen_le_of_le (le_of_rowLen_eq_add_left h) j
+
+/-- If the rows of `ν` are those of `μ` and `μ'` added up, every column of `μ'` is at most as high
+as the same column of `ν`. -/
+theorem colLen_le_of_rowLen_eq_add_right (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.rowLen i)
+    (j : ℕ) : μ'.colLen j ≤ ν.colLen j :=
+  colLen_le_of_le (le_of_rowLen_eq_add_right h) j
 
 /-- **The columns of a sum of Young diagrams.** If the rows of `ν` are those of `μ` and `μ'` added
 up, there is a bijection from the columns of `μ` and the columns of `μ'` to the columns of `ν`
