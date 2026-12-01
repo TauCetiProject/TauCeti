@@ -193,6 +193,20 @@ theorem apply_ne_top_of_mem_moreauYosidaResolvent (hy : y ∈ moreauYosidaResolv
     (EReal.coe_ennreal_ne_bot _)] at hx
   exact hx rfl
 
+/-- A resolvent step `y ∈ J_τ x` with time step `τ > 0` has finite energy `φ y ≠ ⊤` whenever some
+point `v` at finite distance from `x` has `φ v ≠ ⊤`. -/
+theorem apply_ne_top_of_mem_moreauYosidaResolvent_of_ne_top (hτ : 0 < τ)
+    (hy : y ∈ moreauYosidaResolvent φ τ x) {v : X} (hxv : edist x v ≠ ⊤) (hv : φ v ≠ ⊤) :
+    φ y ≠ ⊤ :=
+  apply_ne_top_of_mem_moreauYosidaResolvent hy (moreauYosida_ne_top_of_ne_top hτ hxv hv)
+
+/-- Converts `φ y` to `((φ y).toReal : EReal)` for a resolvent step `y ∈ J_τ x` with time step
+`τ > 0` when `φ y ≠ ⊥` and some point `v` at finite distance from `x` has `φ v ≠ ⊤`. -/
+theorem apply_eq_toReal_of_mem_moreauYosidaResolvent (hτ : 0 < τ) (hy_bot : φ y ≠ ⊥)
+    (hy : y ∈ moreauYosidaResolvent φ τ x) {v : X} (hxv : edist x v ≠ ⊤) (hv : φ v ≠ ⊤) :
+    φ y = ((φ y).toReal : EReal) :=
+  (EReal.coe_toReal (apply_ne_top_of_mem_moreauYosidaResolvent_of_ne_top hτ hy hxv hv) hy_bot).symm
+
 /-- **Resolvent steps stay in the finite-distance component.** A resolvent step `y ∈ J_τ x` has
 finite length. -/
 theorem edist_ne_top_of_mem_moreauYosidaResolvent (hy : y ∈ moreauYosidaResolvent φ τ x) :
@@ -390,6 +404,48 @@ theorem apply_add_le_apply_add_of_mem_moreauYosidaResolvent (hτ : 0 < τ)
       φ z + ((dist x z ^ 2 / (2 * τ) : ℝ) : EReal) := by
   rw [mem_moreauYosidaResolvent_iff_isMinOn, isMinOn_univ_iff] at hy
   simpa only [coe_edist_sq_div_eq_coe_dist_sq_div hτ] using hy z
+
+/-- One-step energy comparison in real numbers for a resolvent step `y ∈ J_τ x` (`τ > 0`)
+against any point `v` with finite real energy (`φ v ≠ ⊥` and `φ v ≠ ⊤`). -/
+theorem toReal_apply_add_le_of_mem_moreauYosidaResolvent (hτ : 0 < τ) (hy_bot : φ y ≠ ⊥)
+    {v : X} (hv_bot : φ v ≠ ⊥) (hy : y ∈ moreauYosidaResolvent φ τ x) (hv : φ v ≠ ⊤) :
+    (φ y).toReal + dist x y ^ 2 / (2 * τ) ≤ (φ v).toReal + dist x v ^ 2 / (2 * τ) := by
+  simpa only [dist_edist] using add_toReal_sq_div_le_of_mem_moreauYosidaResolvent hτ hy
+    (edist_ne_top x v) (apply_eq_toReal_of_mem_moreauYosidaResolvent hτ hy_bot hy
+      (edist_ne_top x v) hv) (EReal.coe_toReal hv hv_bot).symm
+
+/-- One-step distance comparison for a resolvent step `y ∈ J_τ x` (`τ > 0`) against any point `v`
+with `φ v ≠ ⊤`, under a coercive reference step `φ_{τ₀}(x₁) = A₀` with `4 * τ ≤ τ₀`. -/
+theorem dist_sq_le_of_mem_moreauYosidaResolvent {τ₀ : ℝ≥0} (hτ : 0 < τ) (h4 : 4 * τ ≤ τ₀)
+    {x₁ : X} {A₀ : ℝ} (hA₀ : moreauYosida φ τ₀ x₁ = A₀) {v : X}
+    (hy : y ∈ moreauYosidaResolvent φ τ x) (hv : φ v ≠ ⊤) :
+    dist x y ^ 2 ≤ 4 * τ * ((φ v).toReal - A₀ + dist x₁ x ^ 2 / τ₀) + 2 * dist x v ^ 2 := by
+  have hτ₀ : 0 < τ₀ := (mul_pos four_pos hτ).trans_le h4
+  have hbot : ∀ z, φ z ≠ ⊥ := fun z ↦
+    apply_ne_bot_of_moreauYosida_ne_bot (edist_ne_top x₁ z) (hA₀ ▸ EReal.coe_ne_bot A₀)
+  have hy_eq := apply_eq_toReal_of_mem_moreauYosidaResolvent hτ (hbot y) hy (edist_ne_top x v) hv
+  have hmin := toReal_apply_add_le_of_mem_moreauYosidaResolvent hτ (hbot y) (hbot v) hy hv
+  have hlow := (moreauYosida_le φ τ₀ (edist_ne_top x₁ y)).trans_eq
+    (congr_arg (φ y + ·) (coe_edist_sq_div_eq_coe_dist_sq_div hτ₀ x₁ y))
+  rw [hA₀, hy_eq] at hlow; norm_cast at hlow; push_cast at hlow
+  have htri : dist x₁ y ^ 2 ≤ 2 * dist x₁ x ^ 2 + 2 * dist x y ^ 2 := by
+    nlinarith [dist_triangle x₁ x y, dist_nonneg (x := x₁) (y := y),
+      sq_nonneg (dist x₁ x - dist x y)]
+  have hsplit : (2 * dist x₁ x ^ 2 + 2 * dist x y ^ 2) / (2 * (τ₀ : ℝ)) =
+      dist x₁ x ^ 2 / τ₀ + dist x y ^ 2 / τ₀ := by ring
+  have hlow' : A₀ - dist x₁ x ^ 2 / τ₀ ≤ (φ y).toReal + dist x y ^ 2 / τ₀ := by
+    linarith [div_le_div_of_nonneg_right htri (by positivity : (0 : ℝ) ≤ 2 * τ₀)]
+  have hinv_eq : (2 * (τ : ℝ))⁻¹ = 2 * (4 * (τ : ℝ))⁻¹ := by ring
+  have hinv : (4 * (τ : ℝ))⁻¹ ≤ (2 * (τ : ℝ))⁻¹ - (τ₀ : ℝ)⁻¹ := by
+    linarith [inv_anti₀ (by positivity : (0 : ℝ) < 4 * τ) (by exact_mod_cast h4 : (4 : ℝ) * τ ≤ τ₀)]
+  have hres : dist x y ^ 2 / (4 * τ) ≤
+      (φ v).toReal - A₀ + dist x₁ x ^ 2 / τ₀ + dist x v ^ 2 / (2 * τ) := by
+    have := mul_le_mul_of_nonneg_left hinv (sq_nonneg (dist x y))
+    rw [← div_eq_mul_inv, mul_sub, ← div_eq_mul_inv, ← div_eq_mul_inv] at this; linarith
+  rw [div_le_iff₀ (by positivity : (0 : ℝ) < 4 * τ)] at hres
+  have hne : (τ : ℝ) ≠ 0 := (NNReal.coe_pos.2 hτ).ne'
+  have hmul_eq : dist x v ^ 2 / (2 * (τ : ℝ)) * (4 * τ) = 2 * dist x v ^ 2 := by field_simp; ring
+  linarith
 
 end PseudoMetricSpace
 
