@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.Convergence
 public import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Invariant
+public import TauCeti.Topology.UnitInterval.Half
 import TauCeti.Probability.Kernel.Invariance
 
 /-!
@@ -15,7 +16,7 @@ import TauCeti.Probability.Kernel.Invariance
 `lazyIntegerWalk` stays at its current state with probability `1 / 2` and moves to each of the
 two neighbouring integers with probability `1 / 4`. Equivalently, it holds with probability
 `1 / 2` and otherwise takes a step of the symmetric nearest-neighbour walk
-`integerWalk p`, `p = 1 / 2` (`TauCeti.Probability.lazyIntegerWalk_apply_eq_add`).
+`integerWalk unitInterval.half` (`TauCeti.Probability.lazyIntegerWalk_apply_eq_add`).
 
 One step adds `B - 1` for a binomial variable `B` with two fair trials, so `n` steps add `B - n`
 for a binomial variable `B` with `2 * n` fair trials
@@ -88,53 +89,39 @@ theorem lazyIntegerWalk_apply_singleton_eq_zero {x y : ℤ} (hl : y ≠ x - 1) (
 
 /-- The lazy walk holds with probability `1 / 2` and otherwise takes a step of the symmetric
 nearest-neighbour walk. -/
-theorem lazyIntegerWalk_apply_eq_add {p : unitInterval} (hp : (p : ℝ) = 1 / 2) (x : ℤ) :
-    lazyIntegerWalk x = (2 : ℝ≥0∞)⁻¹ • Measure.dirac x + (2 : ℝ≥0∞)⁻¹ • integerWalk p x := by
-  have hp' : unitInterval.toNNReal p = 2⁻¹ := by
-    ext
-    simp [hp]
-  have hσ : unitInterval.toNNReal (unitInterval.symm p) = 2⁻¹ := by
-    ext
-    simp [hp]
-    norm_num
+theorem lazyIntegerWalk_apply_eq_add (x : ℤ) :
+    lazyIntegerWalk x =
+      (2 : ℝ≥0∞)⁻¹ • Measure.dirac x + (2 : ℝ≥0∞)⁻¹ • integerWalk unitInterval.half x := by
   have h4 : (2 : ℝ≥0∞)⁻¹ * ((2⁻¹ : NNReal) : ℝ≥0∞) = 4⁻¹ := by
     rw [ENNReal.coe_inv two_ne_zero, ENNReal.coe_ofNat, ← ENNReal.mul_inv (by simp) (by simp)]
     norm_num
-  simp only [lazyIntegerWalk_apply, integerWalk_apply, bernoulliMeasure_def, hp', hσ,
-    ENNReal.smul_def, smul_add, smul_smul, h4]
+  simp only [lazyIntegerWalk_apply, integerWalk_apply, bernoulliMeasure_def,
+    unitInterval.symm_half, unitInterval.toNNReal_half, ENNReal.smul_def, smul_add, smul_smul, h4]
   abel
-
-/-- The fair coin, the parameter of the symmetric nearest-neighbour walk. -/
-private def fairCoin : unitInterval := ⟨1 / 2, by norm_num, by norm_num⟩
-
-private theorem coe_fairCoin : (fairCoin : ℝ) = 1 / 2 := rfl
 
 instance : IsMarkovKernel lazyIntegerWalk := by
   refine ⟨fun x => ⟨?_⟩⟩
-  simp [lazyIntegerWalk_apply_eq_add coe_fairCoin, ENNReal.inv_two_add_inv_two]
+  simp [lazyIntegerWalk_apply_eq_add, ENNReal.inv_two_add_inv_two]
 
 /-- One step of the lazy walk adds `B - 1` for a binomial variable `B` with two fair trials. -/
-private theorem lazyIntegerWalk_apply_eq_map_binomial {p : unitInterval} (hp : (p : ℝ) = 1 / 2)
-    (x : ℤ) : lazyIntegerWalk x = (binomial 2 p).map (fun k : ℕ => x + k - 1) := by
+private theorem lazyIntegerWalk_apply_eq_map_binomial (x : ℤ) :
+    lazyIntegerWalk x = (binomial 2 unitInterval.half).map (fun k : ℕ => x + k - 1) := by
   apply Measure.ext_of_lintegral
   intro f hf
   rw [lintegral_map hf Measurable.of_discrete, binomial_eq_sum_dirac,
     lintegral_finsetSum_measure]
   have hIic : Finset.Iic 2 = {0, 1, 2} := by decide
   simp only [lazyIntegerWalk_apply, lintegral_add_measure, lintegral_smul_measure,
-    lintegral_dirac, hp, hIic]
-  have h4 : ENNReal.ofReal (1 / 4) = 4⁻¹ := by
-    rw [one_div, ENNReal.ofReal_inv_of_pos (by norm_num), ENNReal.ofReal_ofNat]
-  have h2 : ENNReal.ofReal (1 / 2) = 2⁻¹ := by
-    rw [one_div, ENNReal.ofReal_inv_of_pos (by norm_num), ENNReal.ofReal_ofNat]
+    lintegral_dirac, unitInterval.coe_half, hIic]
   rw [Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_singleton]
   have hx : x + 2 - 1 = x + 1 := by ring
-  norm_num [h4, h2, hx, add_assoc]
+  norm_num [ENNReal.ofReal_div_of_pos, hx, add_assoc]
 
 /-- After `n` steps from `x`, the lazy walk is at `x + B - n`, where `B` has the binomial law
 with `2 * n` fair trials. -/
-theorem lazyIntegerWalk_pow_apply {p : unitInterval} (hp : (p : ℝ) = 1 / 2) (n : ℕ) (x : ℤ) :
-    (lazyIntegerWalk ^ n) x = (binomial (2 * n) p).map (fun k : ℕ => x + k - n) := by
+theorem lazyIntegerWalk_pow_apply (n : ℕ) (x : ℤ) :
+    (lazyIntegerWalk ^ n) x =
+      (binomial (2 * n) unitInterval.half).map (fun k : ℕ => x + k - n) := by
   induction n generalizing x with
   | zero => simp [Kernel.one_def, Kernel.id_apply, binomial_zero]
   | succ n ih =>
@@ -144,11 +131,11 @@ theorem lazyIntegerWalk_pow_apply {p : unitInterval} (hp : (p : ℝ) = 1 / 2) (n
     intro f hf
     rw [Measure.lintegral_bind lazyIntegerWalk.aemeasurable hf.aemeasurable,
       lintegral_map Measurable.of_discrete Measurable.of_discrete,
-      mul_add_one 2 n, ← binomial_conv_binomial (2 * n) 2 p,
+      mul_add_one 2 n, ← binomial_conv_binomial (2 * n) 2 unitInterval.half,
       lintegral_map hf Measurable.of_discrete,
       Measure.lintegral_conv Measurable.of_discrete]
     refine lintegral_congr fun k => ?_
-    rw [lazyIntegerWalk_apply_eq_map_binomial hp, lintegral_map hf Measurable.of_discrete]
+    rw [lazyIntegerWalk_apply_eq_map_binomial, lintegral_map hf Measurable.of_discrete]
     refine lintegral_congr fun j => ?_
     congr 1
     push_cast
@@ -158,22 +145,21 @@ theorem lazyIntegerWalk_pow_apply {p : unitInterval} (hp : (p : ℝ) = 1 / 2) (n
 `(2n choose k) / 4 ^ n`. This also covers `k > 2 * n`, when the binomial coefficient vanishes. -/
 theorem lazyIntegerWalk_pow_apply_singleton (n k : ℕ) (x : ℤ) :
     (lazyIntegerWalk ^ n) x {x + k - n} = ((2 * n).choose k : ℝ≥0∞) / 4 ^ n := by
-  rw [lazyIntegerWalk_pow_apply coe_fairCoin, Measure.map_apply Measurable.of_discrete
+  rw [lazyIntegerWalk_pow_apply, Measure.map_apply Measurable.of_discrete
     (measurableSet_singleton _)]
   have hpre : (fun j : ℕ => x + (j : ℤ) - n) ⁻¹' {x + (k : ℤ) - n} = {k} := by
     ext j
     simp only [Set.mem_preimage, Set.mem_singleton_iff]
     omega
-  rw [hpre, binomial_singleton, coe_fairCoin]
+  rw [hpre, binomial_singleton, unitInterval.coe_half]
   rcases le_or_gt k (2 * n) with hk | hk
   · -- The `2 * n` fair trials contribute `2⁻¹ ^ (2 * n) = (4 ^ n)⁻¹` whatever `k` is.
     have hpow : (1 / 2 : ℝ) ^ k * (1 - 1 / 2) ^ (2 * n - k) = (4 ^ n)⁻¹ := by
       have hq : (1 - 1 / 2 : ℝ) = 1 / 2 := by norm_num
-      rw [hq, ← pow_add, Nat.add_sub_cancel' hk, pow_mul, one_div, inv_pow, inv_pow]
-      norm_num
-    rw [mul_assoc, hpow, ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast,
-      ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num),
-      ENNReal.ofReal_ofNat, div_eq_mul_inv]
+      rw [hq, ← pow_add, Nat.add_sub_cancel' hk, pow_mul]
+      norm_num [div_pow]
+    rw [mul_assoc, hpow]
+    simp [ENNReal.ofReal_mul, ENNReal.ofReal_inv_of_pos, ENNReal.ofReal_pow, div_eq_mul_inv]
   · simp [Nat.choose_eq_zero_of_lt hk]
 
 /-- A state not of the form `x + k - n`, with `0 ≤ k ≤ 2 * n`, has zero mass after `n` steps
@@ -181,13 +167,13 @@ from `x`. -/
 theorem lazyIntegerWalk_pow_apply_singleton_eq_zero (n : ℕ) (x y : ℤ)
     (hy : ¬ ∃ k : ℕ, k ≤ 2 * n ∧ y = x + k - n) :
     (lazyIntegerWalk ^ n) x {y} = 0 := by
-  rw [lazyIntegerWalk_pow_apply coe_fairCoin, Measure.map_apply Measurable.of_discrete
+  rw [lazyIntegerWalk_pow_apply, Measure.map_apply Measurable.of_discrete
     (measurableSet_singleton y)]
   apply measure_mono_null (t := {k : ℕ | 2 * n < k})
   · intro k hk
     simp only [Set.mem_preimage, Set.mem_singleton_iff] at hk
     exact lt_of_not_ge fun hkn => hy ⟨k, hkn, hk.symm⟩
-  · have h := ae_le_of_hasLaw_binomial (HasLaw.id (μ := binomial (2 * n) fairCoin))
+  · have h := ae_le_of_hasLaw_binomial (HasLaw.id (μ := binomial (2 * n) unitInterval.half))
     simpa only [ae_iff, Set.compl_ofPred, id_eq, not_le] using h
 
 /-- Every integer reaches every integer under the lazy walk. -/
@@ -221,7 +207,7 @@ theorem eq_zero_of_lazyIntegerWalk {μ : Measure ℤ} [IsFiniteMeasure μ]
   -- Half of the mass holds and half moves by the symmetric walk, so a finite `μ` is also
   -- invariant for the symmetric walk.
   eq_zero_of_integerWalk <| (Kernel.invariant_iff_of_apply_eq_smul_dirac_add_smul
-    ENNReal.inv_two_add_inv_two (by simp) (lazyIntegerWalk_apply_eq_add coe_fairCoin)).mp hμ
+    ENNReal.inv_two_add_inv_two (by simp) lazyIntegerWalk_apply_eq_add).mp hμ
 
 end ProbabilityTheory.Kernel.Invariant
 
