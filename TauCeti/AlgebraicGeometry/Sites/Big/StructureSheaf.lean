@@ -245,6 +245,12 @@ noncomputable def powHom (n : ℕ) : Gm S ⟶ Gm S where
 lemma powHom_app_apply (n : ℕ) (T : Over S) (u : Additive Γ(T.left, ⊤)ˣ) :
     (powHom S n).hom.app (op T) u = Additive.ofMul (u.toMul ^ n) := (rfl)
 
+/-- The first power map of `𝔾_m` is the identity. -/
+@[simp]
+lemma powHom_one : powHom S 1 = 𝟙 (Gm S) := by
+  ext T u
+  exact (powHom_app_apply S 1 T.unop u).trans (congrArg Additive.ofMul (pow_one _))
+
 /-- On an affine test scheme `Spec R`, the `n`-th power map of `𝔾_m` is `u ↦ uⁿ` on `Rˣ`,
 which is multiplication by `n` in additive notation. -/
 lemma gmObjSpecEquiv_powHom_app (n : ℕ) (R : CommRingCat.{u}) (h : Spec R ⟶ S)
