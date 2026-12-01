@@ -730,10 +730,8 @@ private theorem exists_isCubicalRepresentative_cast_ofCube_skeletonCellCube :
   rintro n rfl
   have hrep := isCubicalRepresentative_ofCube_skeletonCellCube (univ : Set Sph) k (m + 1) default
   rw [NormalizedCubicalChain.cast_rfl]
-  refine ⟨_, hrep, fun r hr ↦ ?_⟩
-  have h1 := congrArg (fun v ↦ (cellCubeBasis (univ : Set Sph) k (m + 1)).repr v default) hr
-  simpa only [map_smul, Module.Basis.repr_self, Finsupp.smul_apply, Finsupp.single_eq_same,
-    smul_eq_mul, mul_one, map_zero, Finsupp.coe_zero, Pi.zero_apply] using h1
+  exact ⟨_, hrep, fun r hr ↦ (cellCubeBasis (univ : Set Sph) k (m + 1)).linearIndependent
+    |>.smul_left_injective default (hr.trans (zero_smul k _).symm)⟩
 
 /-- The end point does not see the loops: it sends `a · σ`, for a `0`-chain `a` of the loops and
 the path cube `σ`, to `ε(a)` times the characteristic cube of the top cell. -/
