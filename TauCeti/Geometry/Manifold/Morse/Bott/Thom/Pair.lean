@@ -202,6 +202,19 @@ theorem negativeDiscThomPairMap_fst_apply (hε : 0 < ε) (x : h.negativeDiscBund
       ⟨x.val.proj, ⟨x.val.snd, mem_negativeNormalSpace_of_mem_negativeDiscBundle hn x.property⟩⟩ :=
   (rfl)
 
+/-- The inclusion `(D_ε, S_ε) ⟶ (ν⁻, ν⁻₀)` sends a vector of `D_ε` written as a negative normal
+vector `w` over `p` to `w` in the total space of `ν⁻`. -/
+theorem negativeDiscThomPairMap_fst_apply_of_eq (hε : 0 < ε)
+    (x : h.negativeDiscBundle hn P g ε) {p : S} {w : h.negativeNormalSpace hn g p}
+    (hx : x.val = TotalSpace.mk' P p (w : i.isImmersion.NormalSpace p hn)) :
+    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g)
+    TopPair.Hom.fst (h.negativeDiscThomPairMap hn P g r hε) x =
+      TotalSpace.mk' (Fin r → ℝ) (E := fun s ↦ h.negativeNormalSpace hn g s) p w := by
+  obtain ⟨⟨p', w'⟩, hx'⟩ := x
+  obtain ⟨rfl, hw⟩ := TotalSpace.mk.inj hx
+  obtain rfl := eq_of_heq hw
+  exact h.negativeDiscThomPairMap_fst_apply hn P g r hε _
+
 @[simp]
 theorem negativeDiscThomPairMap_snd_apply (hε : 0 < ε)
     (x : ↥(h.negativeDiscBundle hn P g ε ∩
