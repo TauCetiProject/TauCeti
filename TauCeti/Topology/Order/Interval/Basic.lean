@@ -86,7 +86,7 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   a closed interval contained in `Ioo a b`.
 * `IsOpen.exists_Ioo_subset_of_uIcc_subset` — an open set containing `[[a, b]]` contains an open
   interval around it.
-* `Set.OrdConnected.eq_Ici_or_eq_Iic_or_eq_univ` — classification of nonempty closed unbounded
+* `Set.OrdConnected.eq_Ici_or_eq_Iic_or_eq_univ` — classification of closed unbounded
   order-connected sets.
 * `ContinuousOn.apply_ne_apply_of_injOn_Ico` — a continuous function injective on `[a, b)` takes
   different values at `a` and `b`.
@@ -257,28 +257,31 @@ theorem _root_.Set.OrdConnected.exists_Icc_mem_nhdsWithin {α : Type*} [LinearOr
 /-- A function into a topological space that is continuous on `[a, b]` for every `b ≥ a` is
 continuous on `[a, ∞)`. -/
 theorem continuousOn_Ici_of_forall_Icc {α X : Type*} [LinearOrder α] [TopologicalSpace α]
-    [OrderClosedTopology α] [NoMaxOrder α] [TopologicalSpace X] {f : α → X} {a : α}
+    [OrderClosedTopology α] [TopologicalSpace X] {f : α → X} {a : α}
     (h : ∀ b ≥ a, ContinuousOn f (Icc a b)) : ContinuousOn f (Ici a) :=
-  continuousOn_of_locally_continuousOn fun t ht ↦
-    let ⟨b, htb⟩ := exists_gt t
-    ⟨Iio b, isOpen_Iio, htb,
-      (h b (mem_Ici.1 ht |>.trans htb.le)).mono fun _ hr ↦ ⟨hr.1, hr.2.le⟩⟩
+  continuousOn_of_locally_continuousOn fun t ht ↦ by
+    by_cases hb : ∃ b, t < b
+    · obtain ⟨b, htb⟩ := hb
+      exact ⟨Iio b, isOpen_Iio, htb,
+        (h b (mem_Ici.1 ht |>.trans htb.le)).mono fun _ hr ↦ ⟨hr.1, hr.2.le⟩⟩
+    · simp only [not_exists, not_lt] at hb
+      exact ⟨univ, isOpen_univ, trivial, (h t (mem_Ici.1 ht)).mono fun _ hr ↦ ⟨hr.1, hb _⟩⟩
 
 /-- Around any point `t` of the open interval between `a` and `b` outside a closed set `s` there
 is a closed subinterval of `[[a, b]]` whose interior contains `t` and is disjoint from `s`. -/
 theorem exists_Icc_subset_uIcc_disjoint {α : Type*} [LinearOrder α] [TopologicalSpace α]
-    [OrderTopology α] [DenselyOrdered α] {a b t : α} {s : Set α}
+    [OrderTopology α] {a b t : α} {s : Set α}
     (hs : IsClosed s) (ht : t ∈ Ioo (min a b) (max a b)) (hts : t ∉ s) :
     ∃ c d : α, t ∈ Ioo c d ∧ Icc c d ⊆ uIcc a b ∧ Disjoint s (Ioo c d) := by
   have hmem : Ioo (min a b) (max a b) \ s ∈ 𝓝 t := (isOpen_Ioo.sdiff hs).mem_nhds ⟨ht, hts⟩
   obtain ⟨l, u, ⟨hlt, htu⟩, hsub⟩ :=
     (mem_nhds_iff_exists_Ioo_subset' ⟨_, ht.1⟩ ⟨_, ht.2⟩).mp hmem
-  obtain ⟨c, hlc, hct⟩ := exists_between hlt
-  obtain ⟨d, htd, hdu⟩ := exists_between htu
-  have hcd : Icc c d ⊆ Ioo (min a b) (max a b) \ s :=
-    fun x hx => hsub ⟨hlc.trans_le hx.1, hx.2.trans_lt hdu⟩
-  refine ⟨c, d, ⟨hct, htd⟩, fun x hx => Icc_min_max.subset (Ioo_subset_Icc_self (hcd hx).1),
-    disjoint_right.mpr fun x hx => (hcd (Ioo_subset_Icc_self hx)).2⟩
+  have hl : min a b ≤ l := le_of_not_gt fun h ↦
+    lt_irrefl _ (hsub ⟨h, ht.1.trans htu⟩).1.1
+  have hu : u ≤ max a b := le_of_not_gt fun h ↦
+    lt_irrefl _ (hsub ⟨hlt.trans ht.2, h⟩).1.2
+  exact ⟨l, u, ⟨hlt, htu⟩, fun x hx ↦ ⟨hl.trans hx.1, hx.2.trans hu⟩,
+    disjoint_right.mpr fun x hx ↦ (hsub hx).2⟩
 
 /-- Around any point `x₀` outside a closed set `s` in a linearly ordered space with order topology
 and no endpoints, there is an open interval `Ioo a b` containing `x₀` and disjoint from `s` on
@@ -359,13 +362,17 @@ theorem _root_.IsOpen.exists_Ioo_subset_of_uIcc_subset {α : Type*} [LinearOrder
   · exact hds ⟨hu₂, hu.2⟩
   exact h ⟨hu₁.le, hu₂.le⟩
 
-/-- A nonempty closed order-connected set which is not bounded on both sides is a right
-half-line, a left half-line, or the whole space. -/
+/-- A closed order-connected set which is not bounded on both sides is a right half-line, a left
+half-line, or the whole space. -/
 theorem _root_.Set.OrdConnected.eq_Ici_or_eq_Iic_or_eq_univ
     {α : Type*} [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α]
-    {s : Set α} (hs : s.OrdConnected) (hne : s.Nonempty) (hclosed : IsClosed s)
+    {s : Set α} (hs : s.OrdConnected) (hclosed : IsClosed s)
     (hunbounded : ¬(BddBelow s ∧ BddAbove s)) :
     (∃ a, s = Ici a) ∨ (∃ b, s = Iic b) ∨ s = univ := by
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · rcases isEmpty_or_nonempty α with _ | _
+    · exact Or.inr (Or.inr (eq_univ_of_forall fun x ↦ (IsEmpty.false x).elim))
+    · exact (hunbounded ⟨bddBelow_empty, bddAbove_empty⟩).elim
   by_cases hbelow : BddBelow s
   · have habove : ¬BddAbove s := fun h ↦ hunbounded ⟨hbelow, h⟩
     refine Or.inl ⟨sInf s, ?_⟩
