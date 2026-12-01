@@ -101,9 +101,16 @@ noncomputable def completionEquivLaurentSeries : P.Completion ≃ₐ[k] LaurentS
     (P.completionIntegersEquivPowerSeries hP ht)
   { e with
     map_smul' r x := by
-      change e (r • x) = r • e x
-      rw [← HahnSeries.C_mul_eq_smul, ← LaurentSeries.algebraMap_apply, ← Algebra.smul_def]
-      exact map_smul e r x }
+      rw [← HahnSeries.C_mul_eq_smul, ← LaurentSeries.algebraMap_apply, Algebra.smul_def]
+      exact (map_mul e _ _).trans (congrArg (· * e x) (e.commutes r)) }
+
+/-- Laurent-series expansion fixes the constants. -/
+@[simp]
+theorem completionEquivLaurentSeries_algebraMap (r : k) :
+    P.completionEquivLaurentSeries hP ht (algebraMap k P.Completion r) =
+      algebraMap k (LaurentSeries k) r :=
+  (IsFractionRing.algEquivOfAlgEquiv (K := P.Completion) (L := LaurentSeries k)
+    (P.completionIntegersEquivPowerSeries hP ht)).commutes r
 
 /-- Laurent-series expansion restricts to power-series expansion on the completed valuation
 ring. -/
@@ -172,16 +179,13 @@ theorem ord_completionEquivLaurentSeries (x : P.Completion) :
 /-- The `n`-th Laurent coefficient on the completed local field, with respect to the uniformizer
 `t`. -/
 noncomputable def completionLaurentCoeff (n : ℤ) : P.Completion →ₗ[k] k :=
-  -- `toLinearMap` targets `Algebra.toModule`, but `coeff.linearMap` expects
-  -- `HahnSeries.instModule`; these are not definitionally equal. This scalar bridge
-  -- supplies the coefficientwise module structure without changing the public maps.
+  -- `coeff.linearMap` expects the coefficientwise module structure `HahnSeries.instModule`, for
+  -- which `completionEquivLaurentSeries` is linear.
   (HahnSeries.coeff.linearMap n).comp
-    ({ toFun := (P.completionEquivLaurentSeries hP ht).toAlgHom
-       map_add' := (P.completionEquivLaurentSeries hP ht).toAlgHom.map_add
-       map_smul' := fun c z => by
-         rw [Algebra.smul_def, map_mul, AlgHom.commutes, HahnSeries.algebraMap_apply',
-           PowerSeries.algebraMap_eq, HahnSeries.ofPowerSeries_C, HahnSeries.C_mul_eq_smul,
-           RingHom.id_apply] } : P.Completion →ₗ[k] LaurentSeries k)
+    ({ toFun := P.completionEquivLaurentSeries hP ht
+       map_add' := map_add (P.completionEquivLaurentSeries hP ht)
+       map_smul' := (P.completionEquivLaurentSeries hP ht).map_smul' } :
+      P.Completion →ₗ[k] LaurentSeries k)
 
 /-- The completed Laurent coefficient is the corresponding coefficient of the Laurent-series
 expansion. -/
