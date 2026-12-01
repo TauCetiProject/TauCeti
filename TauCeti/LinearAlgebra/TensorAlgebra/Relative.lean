@@ -93,14 +93,23 @@ theorem ι_apply (x : V) : ι k S V x = tensorAlgebraι X (ULift.up x) := (rfl)
 /-- The left base action on generators becomes left multiplication by the base image. -/
 @[simp]
 theorem ι_smul (a : S) (x : V) : ι k S V (a • x) = base k S V a * ι k S V x := by
-  exact (map_smul_left (tensorAlgebraι X) (ULift.up a) (ULift.up x)).trans
-    (monObjBaseHom_mul_eq_smul T (ULift.up a) _).symm
+  simp only [ι_apply, base_apply]
+  rw [monObjBaseHom_mul_eq_smul, ← map_smul_left]
+  apply congrArg (tensorAlgebraι X)
+  apply ULift.ext
+  rw [ULift.smul_def, ULift.smul_down]
 
 /-- The right base action on generators becomes right multiplication by the base image. -/
 @[simp]
 theorem ι_op_smul (a : S) (x : V) : ι k S V (op a • x) = ι k S V x * base k S V a := by
-  exact (map_smul (tensorAlgebraι X) (op (ULift.up a)) (ULift.up x)).trans
-    (mul_monObjBaseHom_eq_op_smul T _ (ULift.up a)).symm
+  simp only [ι_apply, base_apply]
+  rw [mul_monObjBaseHom_eq_op_smul, ← map_smul]
+  apply congrArg (tensorAlgebraι X)
+  apply ULift.ext
+  -- The right action is pulled back along the opposite of the lifted ring equivalence.
+  rw [MulAction.compHom_smul_def (ULift.ringEquiv (R := S)).toRingHom.op.toMonoidHom,
+    ULift.smul_down]
+  simp [ULift.ringEquiv]
 
 /-- The ordinary carrier of words of tensor length `n`. -/
 abbrev Length (n : ℕ) := (tensorPow X n).carrier
@@ -120,12 +129,16 @@ def lengthOne : V →ₗ[k] Length k S V 1 :=
 /-- Including a word of length zero gives the structural base map. -/
 theorem ιLength_lengthZero (s : S) : ιLength k S V 0 (lengthZero k S V s) = base k S V s := by
   rw [base_apply, monObjBaseHom_apply, tensorAlgebra_one]
-  rfl
+  simp only [ιLength, lengthZero, LinearMap.restrictScalars_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_coe, ULift.moduleEquiv_symm_apply, DGRightModuleHom.coe_toLinearMap,
+    DGBimoduleHom.coe_val]
 
 /-- Including a word of length one gives the ordinary generator inclusion. -/
 theorem ιLength_lengthOne (x : V) : ιLength k S V 1 (lengthOne k S V x) = ι k S V x := by
   rw [ι_apply, tensorAlgebraι_eq, DGBimoduleCat.comp_apply]
-  rfl
+  simp only [ιLength, lengthOne, LinearMap.restrictScalars_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_coe, ULift.moduleEquiv_symm_apply, DGRightModuleHom.coe_toLinearMap,
+    DGBimoduleHom.coe_val]
 
 /-- Concatenate two words, with the left word first. The index follows the right-nested
 tensor-power convention. -/
@@ -145,7 +158,7 @@ theorem ιLength_concat {m n : ℕ} (x : Length k S V m) (y : Length k S V n) :
 def ι₂ : BalancedTensorProduct k S V V →ₗ[k] RelativeTensorAlgebra k S V :=
   BalancedTensorProduct.lift ((LinearMap.mul k _).compl₁₂ (ι k S V) (ι k S V))
     (fun s x y ↦ by
-      change ι k S V (op s • x) * ι k S V y = ι k S V x * ι k S V (s • y)
+      simp only [LinearMap.compl₁₂_apply, LinearMap.mul_apply']
       rw [ι_op_smul, ι_smul, mul_assoc])
 
 /-- The ordinary balanced square includes as concatenation of its two length-one words. -/
@@ -153,8 +166,7 @@ theorem ι₂_tmul (x y : V) :
     ι₂ k S V (BalancedTensorProduct.tmul k S x y) =
       ιLength k S V (1 + 1) (concat k S V (lengthOne k S V x) (lengthOne k S V y)) := by
   rw [ιLength_concat k S V (m := 1) (n := 1), ιLength_lengthOne, ιLength_lengthOne,
-    ι₂, BalancedTensorProduct.lift_tmul]
-  rfl
+    ι₂, BalancedTensorProduct.lift_tmul, LinearMap.compl₁₂_apply, LinearMap.mul_apply']
 
 private theorem tensorPow_concentrated (n : ℕ) :
     (tensorPow X n).toDGRightModuleCat.IsConcentratedInDegreeZero := by
@@ -226,8 +238,8 @@ private theorem liftSmall_ι_apply (x : V) : liftSmall j f hl hr (ι k S V x) = 
 
 private theorem liftSmall_base (s : S) : liftSmall j f hl hr (base k S V s) = j s := by
   rw [liftSmall_apply_val, base_apply, apply_monObjBaseHom, DGAlgHom.algebraBimodule_base_apply_val,
-    AlgHom.toTriviallyGradedDGAlgHom_apply]
-  rfl
+    AlgHom.toTriviallyGradedDGAlgHom_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+    ULift.algEquiv_apply]
 
 private theorem hom_ext_small {g g' : RelativeTensorAlgebra k S V →ₐ[k] A}
     (hb : ∀ s, g (base k S V s) = g' (base k S V s))
