@@ -65,9 +65,8 @@ def pairHom : unitaryGroup ε × unitaryGroup ε' →* unitaryGroup (pairSigns �
 @[simp]
 theorem pairHom_val (p : unitaryGroup ε × unitaryGroup ε') :
     ((pairHom ε ε' p : GL (R × C) ℂ) : Matrix (R × C) (R × C) ℂ) =
-      ((p.1 : GL R ℂ) : Matrix R R ℂ) ⊗ₖ ((p.2⁻¹ : GL C ℂ) : Matrix C C ℂ)ᵀ :=
-  Matrix.unitaryGroupOf.coe_val_dualPairHom (T := signMatrix ε)
-    (signMatrix_mul_signMatrix (ε := ε')) (p.2, p.1)
+      ((p.1 : GL R ℂ) : Matrix R R ℂ) ⊗ₖ ((p.2⁻¹ : GL C ℂ) : Matrix C C ℂ)ᵀ := by
+  simp [pairHom]
 
 /-- Entry formula for the action of a unitary pair. -/
 @[simp]
