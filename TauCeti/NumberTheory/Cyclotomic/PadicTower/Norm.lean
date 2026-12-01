@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.LinearTopology
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import Mathlib.Topology.Algebra.Algebra
 import Mathlib.NumberTheory.Padics.ProperSpace
+import Mathlib.Topology.Algebra.Module.Compact
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.Algebra.Polynomial.Eval.Nonarchimedean
 import TauCeti.Analysis.Normed.Ring.UnitBall
@@ -26,14 +27,13 @@ the degree.
 
 This file computes the basic metric structure of `O n`, for every prime `p`:
 
-* the scalar map `ℤ_p → O n` preserves norms, so it is an isometry;
-* every element of `O n` has norm at most one; the units are the elements of norm one, and the
-  maximal ideal is the open unit ball;
+* the scalar map `ℤ_p → O n` preserves norms, so it is an isometry, and every element of `O n`
+  has norm at most one; both hold for the integers of any intermediate field `ℚ_p ⊆ K ⊆ Ω`;
+* the units of `O n` are the elements of norm one, and the maximal ideal is the open unit ball;
 * an element of `K n` is integral over `ℤ_p` exactly when its norm is at most one;
 * the uniformizer `ϖ n = ζ n - 1` satisfies `‖ϖ n‖ ^ (p ^ n * (p - 1)) = p⁻¹`, which follows from
   `ϖ n ^ (p ^ n * (p - 1)) = p u` for a unit `u`; in particular `‖ϖ n‖ < 1`;
-* `O n` is compact, being the continuous image of `ℤ_p ^ (p ^ n * (p - 1))` under the coordinates
-  of the integral power basis;
+* `O n` is compact, being a finite module over the compact ring `ℤ_p`;
 * the norm topology of `O n` is linear: the open balls about zero are ideals.
 
 Compactness, completeness and linearity of the topology, together with `‖ϖ n‖ < 1`, are what
@@ -41,8 +41,10 @@ convergent evaluation of power series in `ℤ_p⟦T⟧` at `ϖ n` requires.
 
 ## Main results
 
-* `TauCeti.padicCyclotomicField.norm_algebraMap`: `‖(a : O n)‖ = ‖a‖` for `a : ℤ_p`.
-* `TauCeti.padicCyclotomicField.norm_le_one`: `‖x‖ ≤ 1` for `x : O n`.
+* `TauCeti.padicCyclotomicField.norm_algebraMap`: `‖(a : O n)‖ = ‖a‖` for `a : ℤ_p`, and more
+  generally for the integers of any intermediate field `ℚ_p ⊆ K ⊆ Ω`.
+* `TauCeti.padicCyclotomicField.norm_le_one`: `‖x‖ ≤ 1` for `x : O n`, and more generally for
+  the integers of any intermediate field `ℚ_p ⊆ K ⊆ Ω`.
 * `TauCeti.padicCyclotomicField.isUnit_iff_norm_eq_one`: `x : O n` is a unit if and only if
   `‖x‖ = 1`.
 * `TauCeti.padicCyclotomicField.mem_maximalIdeal_iff_norm_lt_one`: `x : O n` lies in the maximal
@@ -67,40 +69,44 @@ namespace TauCeti.padicCyclotomicField
 variable (p : ℕ) [Fact p.Prime] (Ω : Type*) [NormedField Ω] [NormedAlgebra ℚ_[p] Ω]
   [Algebra ℤ_[p] Ω] [IsScalarTower ℤ_[p] ℚ_[p] Ω]
 
-/-- The norm of a `p`-adic integer in the integers of a cyclotomic level is its `p`-adic norm. -/
-theorem norm_algebraMap (n : ℕ) (a : ℤ_[p]) :
-    ‖algebraMap ℤ_[p] (integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) a‖ = ‖a‖ := by
-  have h : ((algebraMap ℤ_[p] (integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) a :
-      padicCyclotomicField p Ω n) : Ω) = algebraMap ℤ_[p] Ω a := by
-    simp [IsScalarTower.algebraMap_apply ℤ_[p] (padicCyclotomicField p Ω n) Ω]
-  rw [AddSubgroupClass.coe_norm, AddSubgroupClass.coe_norm, h,
-    IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] Ω, norm_algebraMap', PadicInt.algebraMap_apply,
+/-- The norm of a `p`-adic integer in `Ω` is its `p`-adic norm. -/
+private theorem norm_algebraMap_padicInt (a : ℤ_[p]) : ‖algebraMap ℤ_[p] Ω a‖ = ‖a‖ := by
+  rw [IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] Ω, norm_algebraMap', PadicInt.algebraMap_apply,
     PadicInt.norm_def]
 
-/-- The scalar map `ℤ_p → O n` into the integers of a cyclotomic level is an isometry. -/
-theorem isometry_algebraMap (n : ℕ) :
-    Isometry (algebraMap ℤ_[p] (integralClosure ℤ_[p] (padicCyclotomicField p Ω n))) :=
-  AddMonoidHomClass.isometry_of_norm _ (norm_algebraMap p Ω n)
+/-- The norm of a `p`-adic integer in the integers of an intermediate field `ℚ_p ⊆ K ⊆ Ω`, such
+as a cyclotomic level, is its `p`-adic norm. -/
+theorem norm_algebraMap (K : IntermediateField ℚ_[p] Ω) (a : ℤ_[p]) :
+    ‖algebraMap ℤ_[p] (integralClosure ℤ_[p] K) a‖ = ‖a‖ := by
+  have h : ((algebraMap ℤ_[p] (integralClosure ℤ_[p] K) a : K) : Ω) = algebraMap ℤ_[p] Ω a := by
+    simp [IsScalarTower.algebraMap_apply ℤ_[p] K Ω]
+  rw [AddSubgroupClass.coe_norm, AddSubgroupClass.coe_norm, h, norm_algebraMap_padicInt]
 
-/-- The integers of a cyclotomic level are a topological `ℤ_p`-module. -/
-instance continuousSMul (n : ℕ) :
-    ContinuousSMul ℤ_[p] (integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) :=
-  continuousSMul_of_algebraMap _ _ (isometry_algebraMap p Ω n).continuous
+/-- The scalar map `ℤ_p → integralClosure ℤ_p K` into the integers of an intermediate field
+`ℚ_p ⊆ K ⊆ Ω`, such as a cyclotomic level, is an isometry. -/
+theorem isometry_algebraMap (K : IntermediateField ℚ_[p] Ω) :
+    Isometry (algebraMap ℤ_[p] (integralClosure ℤ_[p] K)) :=
+  AddMonoidHomClass.isometry_of_norm _ (norm_algebraMap p Ω K)
 
-/-- Every element of the integers of a cyclotomic level has norm at most one. -/
-theorem norm_le_one {n : ℕ} (x : integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) :
-    ‖x‖ ≤ 1 := by
+/-- The integers of an intermediate field `ℚ_p ⊆ K ⊆ Ω`, such as a cyclotomic level, are a
+topological `ℤ_p`-module. -/
+instance continuousSMul (K : IntermediateField ℚ_[p] Ω) :
+    ContinuousSMul ℤ_[p] (integralClosure ℤ_[p] K) :=
+  continuousSMul_of_algebraMap _ _ (isometry_algebraMap p Ω K).continuous
+
+/-- Every element of the integers of an intermediate field `ℚ_p ⊆ K ⊆ Ω`, such as a cyclotomic
+level, has norm at most one. -/
+theorem norm_le_one {K : IntermediateField ℚ_[p] Ω} (x : integralClosure ℤ_[p] K) : ‖x‖ ≤ 1 := by
   have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := Ω)
   have hx : IsIntegral ℤ_[p] (x : Ω) := x.property.algebraMap
   rw [AddSubgroupClass.coe_norm, AddSubgroupClass.coe_norm]
-  refine IsUltrametricDist.isNonarchimedean_norm.apply_le_one_of_isIntegral_of_isPowMul
-    norm_nonneg norm_mul_le (fun x n _ ↦ norm_pow x n) (fun a ↦ ?_) hx
-  rw [IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] Ω, norm_algebraMap', PadicInt.algebraMap_apply,
-    ← PadicInt.norm_def]
-  exact PadicInt.norm_le_one a
+  exact IsUltrametricDist.isNonarchimedean_norm.apply_le_one_of_isIntegral_of_isPowMul
+    norm_nonneg norm_mul_le (fun x n _ ↦ norm_pow x n)
+    (fun a ↦ (norm_algebraMap_padicInt p Ω a).trans_le (PadicInt.norm_le_one a)) hx
 
-/-- Every unit of the integers of a cyclotomic level has norm one. -/
-theorem norm_eq_one_of_isUnit {n : ℕ} {x : integralClosure ℤ_[p] (padicCyclotomicField p Ω n)}
+/-- Every unit of the integers of an intermediate field `ℚ_p ⊆ K ⊆ Ω`, such as a cyclotomic level,
+has norm one. -/
+theorem norm_eq_one_of_isUnit {K : IntermediateField ℚ_[p] Ω} {x : integralClosure ℤ_[p] K}
     (hx : IsUnit x) : ‖x‖ = 1 :=
   TauCeti.norm_map_eq_one_of_isUnit (φ := (integralClosure ℤ_[p] _).val.toRingHom)
     (norm_le_one p Ω) hx
@@ -182,39 +188,17 @@ theorem isIntegral_iff_norm_le_one {n : ℕ} {x : padicCyclotomicField p Ω n} :
   rw [hxu, Subalgebra.algebraMap_apply]
   exact (↑u⁻¹ : integralClosure ℤ_[p] (padicCyclotomicField p Ω n)).property
 
-/-- The integers of a cyclotomic level are compact: they are the continuous image of
-`ℤ_p ^ (p ^ n * (p - 1))` under the coordinates of the integral power basis. -/
+/-- The integers of a cyclotomic level are compact, being a finite module over `ℤ_p`. -/
 instance compactSpace (n : ℕ) :
-    CompactSpace (integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) := by
-  set b := (integralPowerBasis p Ω n).basis
-  have hc : Continuous fun c : Fin (integralPowerBasis p Ω n).dim → ℤ_[p] ↦ ∑ i, c i • b i :=
-    continuous_finsetSum _ fun i _ ↦ (continuous_apply i).smul continuous_const
-  have hs : Set.range (fun c : Fin (integralPowerBasis p Ω n).dim → ℤ_[p] ↦ ∑ i, c i • b i) =
-      Set.univ :=
-    Set.eq_univ_of_forall fun x ↦ ⟨b.repr x, b.sum_repr x⟩
-  exact ⟨hs ▸ isCompact_range hc⟩
+    CompactSpace (integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) :=
+  Module.Finite.compactSpace ℤ_[p] _
 
 /-- The norm topology on the integers of a cyclotomic level is linear: the open balls about zero
 are ideals, since every element has norm at most one. -/
 instance isLinearTopology (n : ℕ) :
     IsLinearTopology (integralClosure ℤ_[p] (padicCyclotomicField p Ω n))
-      (integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) := by
+      (integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) :=
   have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := Ω)
-  let I : {ε : ℝ // 0 < ε} → Ideal (integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) :=
-    fun ε ↦
-    { carrier := Metric.ball 0 ε
-      add_mem' := fun {x y} hx hy ↦ by
-        simp only [Metric.mem_ball, dist_zero_right] at hx hy ⊢
-        rw [AddSubgroupClass.coe_norm, AddSubgroupClass.coe_norm] at hx hy ⊢
-        push_cast
-        exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hx hy)
-      zero_mem' := Metric.mem_ball_self ε.property
-      smul_mem' := fun c x hx ↦ by
-        simp only [Metric.mem_ball, dist_zero_right, smul_eq_mul] at hx ⊢
-        rw [norm_mul]
-        exact (mul_le_of_le_one_left (norm_nonneg _) (norm_le_one p Ω c)).trans_lt hx }
-  exact IsLinearTopology.mk_of_hasBasis _ (s := I)
-    (p := fun _ ↦ True) (Metric.nhds_basis_ball.to_hasBasis
-      (fun ε hε ↦ ⟨⟨ε, hε⟩, trivial, le_rfl⟩) fun ε _ ↦ ⟨ε, ε.property, le_rfl⟩)
+  isLinearTopology_of_norm_le_one (norm_le_one p Ω)
 
 end TauCeti.padicCyclotomicField

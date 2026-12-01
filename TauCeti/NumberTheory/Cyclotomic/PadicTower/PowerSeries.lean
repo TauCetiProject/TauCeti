@@ -57,22 +57,6 @@ namespace TauCeti.padicCyclotomicField
 
 variable (p : ℕ) [Fact p.Prime]
 
-section Lift
-
-variable (Ω : Type*) [Field Ω] [Algebra ℚ_[p] Ω] [IsAlgClosed Ω] [Algebra ℤ_[p] Ω]
-  [IsScalarTower ℤ_[p] ℚ_[p] Ω]
-
-/-- Every integral cyclotomic unit has a bounded polynomial representative whose image as a
-formal power series is a unit. The displayed evaluation is finite polynomial evaluation. -/
-theorem exists_polynomial_lift_powerSeries_unit (n : ℕ)
-    (u : (integralClosure ℤ_[p] (padicCyclotomicField p Ω n))ˣ) :
-    ∃ f : ℤ_[p][X], f.natDegree < p ^ n * (p - 1) ∧
-      aeval (integralRoot p Ω n - 1) f = u ∧ IsUnit (f : PowerSeries ℤ_[p]) := by
-  simpa only [PowerSeries.isUnit_iff_constantCoeff, Polynomial.constantCoeff_coe] using
-    exists_polynomial_lift_isUnit_coeff_zero p Ω n u
-
-end Lift
-
 section Evaluation
 
 variable (Ω : Type*) [NormedField Ω] [NormedAlgebra ℚ_[p] Ω] [IsAlgClosed Ω] [Algebra ℤ_[p] Ω]
@@ -139,8 +123,9 @@ theorem exists_polynomial_lift_powerSeriesEval
     (u : (integralClosure ℤ_[p] (padicCyclotomicField p Ω n))ˣ) :
     ∃ f : ℤ_[p][X], f.natDegree < p ^ n * (p - 1) ∧ IsUnit (f : PowerSeries ℤ_[p]) ∧
       powerSeriesEval p Ω n f = u := by
-  obtain ⟨f, hdeg, hf, hunit⟩ := exists_polynomial_lift_powerSeries_unit p Ω n u
-  exact ⟨f, hdeg, hunit, by rw [powerSeriesEval_coe, hf]⟩
+  obtain ⟨f, hdeg, hf, hunit⟩ := exists_polynomial_lift_isUnit_coeff_zero p Ω n u
+  refine ⟨f, hdeg, ?_, by rw [powerSeriesEval_coe, hf]⟩
+  rwa [PowerSeries.isUnit_iff_constantCoeff, Polynomial.constantCoeff_coe]
 
 end Evaluation
 
