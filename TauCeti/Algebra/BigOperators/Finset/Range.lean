@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Algebra.Defs
 import Mathlib.Algebra.Algebra.Basic
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 
@@ -30,6 +31,8 @@ as those of noncrossing partitions, into sums over `Finset.range`.
 ## Main results
 
 * `Finset.sum_range_sq_sub_eq`: the telescoping-square identity for successive differences.
+* `sum_range_succ_bounds_of_interleaving`, `sum_range_add_bounds_of_interleaving`:
+  endpoint bounds for sums of interleaving sequences.
 * `TauCeti.map_prod_iterate_div`, `TauCeti.map_sum_iterate_sub`: telescope the product or sum
   of the first `n` iterates of an endomorphism.
 * `Finset.prod_range_ite_even`, `Finset.sum_range_ite_even`: keeping only the even-indexed factors
@@ -425,6 +428,34 @@ end Finset
 namespace TauCeti
 
 open Finset
+
+/-- If `a (i + 1) ≤ b i ≤ a i` for `i < n`, the longer sum of `a` is bounded below by the
+shorter sum of `b` plus the last entry of `a`, and above by that sum plus the first entry. -/
+theorem sum_range_succ_bounds_of_interleaving {M : Type*} [AddCommMonoid M] [Preorder M]
+    [AddLeftMono M] {n : ℕ} {a b : ℕ → M}
+    (hle : ∀ i < n, b i ≤ a i) (hge : ∀ i < n, a (i + 1) ≤ b i) :
+    (∑ i ∈ range n, b i) + a n ≤ (∑ i ∈ range (n + 1), a i) ∧
+      (∑ i ∈ range (n + 1), a i) ≤ (∑ i ∈ range n, b i) + a 0 := by
+  constructor
+  · rw [sum_range_succ]
+    exact add_le_add_left (sum_le_sum fun i hi ↦ hle i (mem_range.mp hi)) _
+  · rw [sum_range_succ']
+    exact add_le_add_left (sum_le_sum fun i hi ↦ hge i (mem_range.mp hi)) _
+
+/-- For a monotone weight on a descending staircase `a (i + 1) ≤ b i ≤ a i`, the sum on
+`b` is no greater than the sum on `a`. After adding the weights at `hi` and `lo`, respectively,
+the inequality goes the other way, provided `lo ≤ a n` and `a 0 ≤ hi`. -/
+theorem sum_range_add_bounds_of_interleaving {α M : Type*} [Preorder α]
+    [AddCommMonoid M] [Preorder M] [AddLeftMono M] {f : α → M} (hf : Monotone f)
+    {n : ℕ} {a b : ℕ → α} {lo hi : α} (hle : ∀ i < n, b i ≤ a i)
+    (hge : ∀ i < n, a (i + 1) ≤ b i) (hlo : lo ≤ a n) (hhi : a 0 ≤ hi) :
+    (∑ i ∈ range n, f (a i)) + f lo ≤ (∑ i ∈ range n, f (b i)) + f hi ∧
+      (∑ i ∈ range n, f (b i)) ≤ ∑ i ∈ range n, f (a i) := by
+  have hd := (sum_range_succ_bounds_of_interleaving (a := f ∘ a) (b := f ∘ b)
+    (fun i hi ↦ hf (hle i hi)) (fun i hi ↦ hf (hge i hi))).2
+  simp only [sum_range_succ, Function.comp_apply] at hd
+  exact ⟨(add_le_add_right (hf hlo) _).trans (hd.trans (add_le_add_right (hf hhi) _)),
+    sum_le_sum fun i hi ↦ hf (hle i (mem_range.mp hi))⟩
 
 /-- The quotient of the image of the product of the first `n` iterates by that product
 is the quotient of the last iterate by the initial value. -/

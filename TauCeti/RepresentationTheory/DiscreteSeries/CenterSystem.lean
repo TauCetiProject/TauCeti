@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Data.Finset.Union
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Tactic.Linarith
@@ -218,22 +219,45 @@ theorem IsSeparated.odd_add_card_of_mem_entries (hK : K.IsSeparated h) {B : Fins
     rw [Int.odd_iff]
     omega
 
+/-- If the stem and the other selected blocks stay at least a block's length away from its
+doubled center, the stem and the selected blocks are pairwise disjoint. -/
+theorem entries_disjoint_of_le_abs_sub (K : CenterSystem C) (B : Finset C)
+    (hstem : ∀ c ∈ B, ∀ y ∈ K.stem, (K.length c : ℤ) ≤ |y - 2 * K.center c|)
+    (hblock : ∀ c ∈ B, ∀ c' ∈ B, c ≠ c' → ∀ y ∈ centeredBlock (K.center c') (K.length c'),
+      (K.length c : ℤ) ≤ |y - 2 * K.center c|) :
+    Disjoint K.stem (B.biUnion fun c ↦ centeredBlock (K.center c) (K.length c)) ∧
+      (B : Set C).PairwiseDisjoint (fun c ↦ centeredBlock (K.center c) (K.length c)) := by
+  have hnot {c : C} {y : ℤ} (hy : (K.length c : ℤ) ≤ |y - 2 * K.center c|) :
+      y ∉ centeredBlock (K.center c) (K.length c) := fun hmem ↦
+    hy.not_gt (mem_doubledBlock.1 (mem_centeredBlock.1 hmem)).1
+  constructor
+  · refine disjoint_left.2 fun y hy hy' ↦ ?_
+    obtain ⟨c, hc, hy'⟩ := mem_biUnion.1 hy'
+    exact hnot (hstem c hc y hy) hy'
+  · intro c hc c' hc' hne
+    exact disjoint_left.2 fun y hy hy' ↦ hnot (hblock c hc c' hc' hne y hy') hy
+
+/-- A sum over the entries splits into a sum over the stem and a sum over the selected blocks
+when the blocks are mutually disjoint and their union is disjoint from the stem. -/
+theorem sum_entries {M : Type*} [AddCommMonoid M] (K : CenterSystem C) (B : Finset C)
+    (hstem : Disjoint K.stem (B.biUnion fun c ↦ centeredBlock (K.center c) (K.length c)))
+    (hblock : (B : Set C).PairwiseDisjoint (fun c ↦ centeredBlock (K.center c) (K.length c)))
+    (f : ℤ → M) :
+    ∑ y ∈ K.entries B, f y = (∑ y ∈ K.stem, f y) +
+      ∑ c ∈ B, ∑ y ∈ centeredBlock (K.center c) (K.length c), f y := by
+  rw [entries, sum_union hstem, sum_biUnion hblock]
+
 /-- In a separated system, the stem and the blocks of the centers of `B` are pairwise disjoint,
 so `λ⁺_B` has as many entries as its rank. -/
 theorem IsSeparated.card_entries (hK : K.IsSeparated h) (B : Finset C) :
     #(K.entries B) = K.rank B := by
-  -- An integer at distance at least `h + l_c` from `2e_c` is not in the block of `c`.
-  have hnot {c : C} {y : ℤ} (hy : (h + K.length c : ℤ) ≤ |y - 2 * K.center c|) :
-      y ∉ centeredBlock (K.center c) (K.length c) := fun hmem ↦ by
-    linarith [(mem_doubledBlock.1 (mem_centeredBlock.1 hmem)).1, Nat.cast_nonneg (α := ℤ) h]
-  rw [entries, card_union_of_disjoint, card_biUnion, rank]
-  · simp only [card_centeredBlock]
-  · intro c _ c' _ hne
-    exact disjoint_left.2 fun y hy hy' ↦
-      hnot (hK.le_abs_sub_of_mem_centeredBlock c c' hne y hy') hy
-  · refine disjoint_left.2 fun y hy hy' ↦ ?_
-    obtain ⟨c, -, hc⟩ := mem_biUnion.1 hy'
-    exact hnot (hK.le_abs_sub_of_mem_stem c y hy) hc
+  obtain ⟨hstem, hblock⟩ := K.entries_disjoint_of_le_abs_sub B
+    (fun c _ y hy ↦ (by omega : (K.length c : ℤ) ≤ ↑h + ↑(K.length c)).trans
+      (hK.le_abs_sub_of_mem_stem c y hy))
+    (fun c _ c' _ hne y hy ↦ (by omega : (K.length c : ℤ) ≤ ↑h + ↑(K.length c)).trans
+      (hK.le_abs_sub_of_mem_centeredBlock c c' hne y hy))
+  rw [entries, card_union_of_disjoint hstem, card_biUnion hblock, rank]
+  simp only [card_centeredBlock]
 
 section Sign
 

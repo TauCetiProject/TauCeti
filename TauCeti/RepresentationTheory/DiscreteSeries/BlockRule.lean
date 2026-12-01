@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Int.Order.Units
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Data.Finset.Card
 
@@ -123,6 +125,38 @@ theorem shiftedEntry_def {ι : Type*} (γ : ℤ) (m : ℕ) (l : ι → ℤ) (i :
     (centeredBlock e d).image Neg.neg = centeredBlock (-e) d := by
   rw [centeredBlock_def, Finset.image_comm (f' := Neg.neg) (g' := fun x ↦ 2 * (-e) + x)
     (fun x ↦ by omega), image_neg_doubledBlock, centeredBlock_def]
+
+/-- Enumerate the entries of a centered block from largest to smallest in a finite sum. -/
+theorem sum_centeredBlock_eq_sum_range {M : Type*} [AddCommMonoid M]
+    (f : ℤ → M) (c : ℤ) (n : ℕ) :
+    ∑ y ∈ centeredBlock c n, f y = ∑ i ∈ range n, f (2 * c + ((n : ℤ) - 1 - 2 * i)) := by
+  rw [centeredBlock_def, sum_image (fun _ _ _ _ h ↦ add_left_cancel h), doubledBlock_def,
+    sum_image (by intro a _ b _ h; simp only at h; omega)]
+
+/-- For a monotone weight, the sum on a centered block of length `n + 1` is bounded below
+and above by the sum on the block of length `n` plus the weights at the lower and upper
+endpoints of the longer block, respectively. -/
+theorem sum_centeredBlock_succ_bounds {M : Type*} [AddCommMonoid M] [Preorder M]
+    [AddLeftMono M] {f : ℤ → M} (hf : Monotone f) (c : ℤ) (n : ℕ) :
+    (∑ y ∈ centeredBlock c n, f y) + f (2 * c - n) ≤ (∑ y ∈ centeredBlock c (n + 1), f y) ∧
+      (∑ y ∈ centeredBlock c (n + 1), f y) ≤ (∑ y ∈ centeredBlock c n, f y) + f (2 * c + n) := by
+  simp only [sum_centeredBlock_eq_sum_range, Nat.cast_succ, add_sub_cancel_right]
+  have h := sum_range_succ_bounds_of_interleaving (n := n)
+    (a := fun i ↦ f (2 * c + ((n : ℤ) - 2 * i)))
+    (b := fun i ↦ f (2 * c + ((n : ℤ) - 1 - 2 * i)))
+    (fun i _ ↦ hf (by omega)) (fun i _ ↦ hf (by omega))
+  have he : 2 * c + ((n : ℤ) - 2 * n) = 2 * c - n := by omega
+  simpa only [he, Nat.cast_zero, mul_zero, sub_zero] using h
+
+/-- For a monotone weight, the sum over the longer centered block minus the sum over the
+shorter block lies between the weights at the endpoints of the longer block. -/
+theorem sum_centeredBlock_succ_sub_sum_centeredBlock_mem_Icc {G : Type*} [AddCommGroup G]
+    [Preorder G] [AddLeftMono G] {f : ℤ → G} (hf : Monotone f) (c : ℤ) (n : ℕ) :
+    (∑ y ∈ centeredBlock c (n + 1), f y) - ∑ y ∈ centeredBlock c n, f y ∈
+      Set.Icc (f (2 * c - n)) (f (2 * c + n)) := by
+  obtain ⟨hl, hu⟩ := sum_centeredBlock_succ_bounds hf c n
+  exact ⟨le_sub_iff_add_le.mpr (by simpa only [add_comm] using hl),
+    sub_le_iff_le_add.mpr (by simpa only [add_comm] using hu)⟩
 
 /-- Negating `l` and replacing `γ` by `m - γ` negates `shiftedEntry`. -/
 @[simp] theorem shiftedEntry_neg {ι : Type*} (γ : ℤ) (m : ℕ) (l : ι → ℤ) :
