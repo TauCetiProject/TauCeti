@@ -74,37 +74,25 @@ theorem schattenGauge_top_diagonalCLM_ofAntitone_of_not_tendsto (hc : Antitone c
   schattenGauge_top_of_not_isCompactOperator
     (mt (isCompactOperator_diagonalCLM_ofAntitone_iff hc).1 h)
 
-/-- The harmonic coefficients `1/(n+1)` are decreasing. -/
-theorem antitone_inv_natCast_add_one : Antitone fun n : ℕ ↦ ((n : ℝ≥0) + 1)⁻¹ := by
-  intro m n hmn
-  dsimp only
-  gcongr
-
 variable (𝕜) in
 /-- The diagonal operator `diag(1/(n+1))` on `ℓ²(ℕ)`. -/
 def harmonicDiagonal : ℓ^2(ℕ, 𝕜) →L[𝕜] ℓ^2(ℕ, 𝕜) :=
-  lp.diagonalCLM (lp.ofAntitone 𝕜 antitone_inv_natCast_add_one)
+  lp.diagonalCLM (lp.ofAntitone 𝕜 antitone_one_div_add_one)
 
 /-- The approximation numbers of `diag(1/(n+1))` are `1/(n+1)`. -/
 @[simp]
 theorem singularValue_harmonicDiagonal (n : ℕ) :
     (harmonicDiagonal 𝕜).singularValue n = ((n : ℝ≥0) + 1)⁻¹ :=
-  lp.singularValue_diagonalCLM_ofAntitone antitone_inv_natCast_add_one n
-
-/-- The coefficients `1/(n+1)` tend to zero. -/
-theorem tendsto_inv_natCast_add_one_nnreal :
-    Tendsto (fun n : ℕ ↦ ((n : ℝ≥0) + 1)⁻¹) atTop (𝓝 0) := by
-  rw [← NNReal.tendsto_coe, NNReal.coe_zero]
-  exact tendsto_one_div_add_atTop_nhds_zero_nat.congr fun n ↦ by simp [one_div]
+  (lp.singularValue_diagonalCLM_ofAntitone antitone_one_div_add_one n).trans (one_div _)
 
 /-- `diag(1/(n+1))` is a compact operator. -/
 theorem isCompactOperator_harmonicDiagonal : IsCompactOperator (harmonicDiagonal 𝕜) :=
-  (isCompactOperator_diagonalCLM_ofAntitone_iff _).2 tendsto_inv_natCast_add_one_nnreal
+  (isCompactOperator_diagonalCLM_ofAntitone_iff _).2 tendsto_one_div_add_atTop_nhds_zero_nat
 
 /-- `diag(1/(n+1))` has extended Schatten `∞`-gauge `1`: it is compact with operator norm `1`. -/
 theorem schattenGauge_top_harmonicDiagonal : schattenGauge ∞ (harmonicDiagonal 𝕜) = 1 := by
   rw [harmonicDiagonal, schattenGauge_top_diagonalCLM_ofAntitone_of_tendsto _
-    tendsto_inv_natCast_add_one_nnreal]
+    tendsto_one_div_add_atTop_nhds_zero_nat]
   simp
 
 /-- `diag(1/(n+1))` has extended Schatten `2`-gauge with square `Σ (n+1)^(−2) = π²/6`. -/
