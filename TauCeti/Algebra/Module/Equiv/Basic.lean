@@ -23,7 +23,8 @@ evaluation lemma, in the `simp`-normal form that rewrites an application of
 automorphism, viewed as a permutation of the module through `MulAction.toPermHom`, moves the set
 underlying a submodule.
 Postcomposition with an isomorphism of targets also transports hom spaces over auxiliary
-scalars, even when the ring defining the linear maps is noncommutative.
+scalars, even when the ring defining the linear maps is noncommutative. Mathlib's precomposition
+equivalence `LinearEquiv.congrLeft` gets evaluation lemmas in both directions.
 For coordinate transport, forgetting linearity gives the corresponding additive word
 equivalence, with the same direction on coordinates. A commutative square of linear maps with
 isomorphisms on its vertical sides transports the ranges of precomposition on hom spaces.
@@ -39,6 +40,8 @@ under `e` through `g`.
   of arrows, over a semiring and with any compatible hom-space scalars and target.
 * `LinearEquiv.homCongrRight`: an isomorphism of targets induces an equivalence of hom spaces
   over the auxiliary scalar semiring.
+* `LinearEquiv.congrLeft_apply_apply` and `LinearEquiv.congrLeft_symm_apply_apply`:
+  `LinearEquiv.congrLeft M S e` and its inverse precompose with `e.symm` and with `e`.
 
 * `LinearEquiv.map_ker_of_intertwine` and `LinearEquiv.map_range_of_intertwine`: transport of
   kernels and ranges across an intertwining semilinear equivalence.
@@ -143,6 +146,23 @@ theorem homCongrRight_symm_apply (e : N ≃ₗ[A] P) (f : S →ₗ[A] P) (s : S)
   (rfl)
 
 end HomCongrRight
+
+section CongrLeft
+
+variable {R S M M₂ M₃ : Type*} [Semiring R] [Semiring S] [AddCommMonoid M] [AddCommMonoid M₂]
+  [AddCommMonoid M₃] [Module R M] [Module S M] [SMulCommClass R S M] [Module R M₂] [Module R M₃]
+
+/-- Mathlib's `LinearEquiv.congrLeft M S e` precomposes a linear map with `e.symm`. -/
+theorem congrLeft_apply_apply (e : M₂ ≃ₗ[R] M₃) (f : M₂ →ₗ[R] M) (y : M₃) :
+    congrLeft M S e f y = f (e.symm y) :=
+  (rfl)
+
+/-- The inverse of Mathlib's `LinearEquiv.congrLeft M S e` precomposes a linear map with `e`. -/
+theorem congrLeft_symm_apply_apply (e : M₂ ≃ₗ[R] M₃) (f : M₃ →ₗ[R] M) (y : M₂) :
+    (congrLeft M S e).symm f y = f (e y) :=
+  (rfl)
+
+end CongrLeft
 
 section Precomposition
 
