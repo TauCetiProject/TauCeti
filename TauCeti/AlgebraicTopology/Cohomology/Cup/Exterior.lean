@@ -26,9 +26,8 @@ factor can be moved next to its twin, where it squares to zero. It then induces 
 `⋀ⁿ H¹(X) → Hⁿ(X)` (`TopCat.singularCupExteriorPower`), sending `a₀ ∧ ⋯ ∧ aₙ₋₁` to the iterated
 cup product. Graded commutativity alone only shows that the square of a class of degree one has
 order two, and over `ℤ / 2` the square of the generator of `H¹(ℝP²)` is nonzero, so the
-vanishing of the squares is a hypothesis. It holds on a torus, where these maps are isomorphisms:
-the cohomology of a torus is the exterior algebra on its first cohomology
-(`AddCircle.bijective_singularCupExteriorPower_pi`).
+vanishing of the squares is a hypothesis. It holds on a torus with integer coefficients, where
+each map `⋀ⁿ H¹ → Hⁿ` is bijective (`AddCircle.bijective_singularCupExteriorPower_pi`).
 
 ## Main definitions
 
@@ -181,9 +180,7 @@ private lemma singularCup_singularCupMultilinear_eq_zero (n : ℕ)
       -- `a ⌣ (c ⌣ b) = -(c ⌣ (a ⌣ b))`, and `a ⌣ b = 0` as `a` occurs in `b`
       rw [X.singularCup_left_comm_tensorUnit k (μ := (λ_ _).hom) (IsCommMonObj.mul_comm _)
         (MonObj.mul_assoc _) (add_comm 1 n) (add_comm 1 (n + 1)) (add_comm 1 n)
-        (add_comm 1 (n + 1))]
-      exact (congrArg _ ((congrArg _ (ih (Fin.tail w) j)).trans (map_zero _))).trans
-        (smul_zero _)
+        (add_comm 1 (n + 1)), show w j.succ = Fin.tail w j from rfl, ih, map_zero, smul_zero]
 
 /-- If the squares of the classes of degree one vanish, an iterated cup product of classes of
 degree one with a repeated factor vanishes. -/
@@ -257,19 +254,6 @@ section Integral
 attribute [local instance 1100] ModuleCat.instLinear
 
 variable (X : TopCat.{0})
-
-/-- In unit coefficients, the unit class of integral cohomology is the unit class: both are units
-for the cup product, which `TopCat.integralCohomologyEquiv` preserves. -/
-theorem integralCohomologyEquiv_integralCohomologyOne :
-    X.integralCohomologyEquiv 0 X.integralCohomologyOne = X.singularCohomologyZeroOne := by
-  obtain ⟨b, hb⟩ := (X.integralCohomologyEquiv 0).surjective X.singularCohomologyZeroOne
-  calc X.integralCohomologyEquiv 0 X.integralCohomologyOne
-      = X.singularCup ℤ (λ_ _).inv (λ_ _).hom 0 0 0 rfl
-          (X.integralCohomologyEquiv 0 X.integralCohomologyOne) X.singularCohomologyZeroOne :=
-        (X.singularCup_singularCohomologyZeroOne_right _ _).symm
-    _ = X.integralCohomologyEquiv 0 (X.integralCup 0 0 0 rfl X.integralCohomologyOne b) := by
-        rw [integralCohomologyEquiv_integralCup, hb]
-    _ = X.singularCohomologyZeroOne := by rw [integralCup_integralCohomologyOne, hb]
 
 /-- In unit coefficients, the iterated integral cup product `TopCat.integralCupProd` of classes of
 degree one is the iterated cup product `TopCat.singularCupMultilinear`. -/
