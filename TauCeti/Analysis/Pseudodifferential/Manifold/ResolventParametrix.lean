@@ -31,8 +31,8 @@ support of `φ` and `θ = 1` on that of `ψ`. In the chart, `D` reads as the qua
 symbol `p` of its chart compression by `θ` (`TauCeti.ClassicalSymbol.ofDifferentialOperator`), a
 polynomial of degree `2` in the frequency. Its principal part is positive definite near the
 support of `ψ`, uniformly by compactness, so for every `c < 1` and `N ≥ 1` there is `R` such that
-on every set `Λ` of spectral parameters with `Re z ≤ c ‖z‖` and `R ≤ ‖z‖` there are a symbol `a`
-elliptic with parameter, equal to `p - z` near the support of `ψ`, and symbols `T(z)` of order
+on every open set `Λ` of spectral parameters with `Re z ≤ c ‖z‖` and `R ≤ ‖z‖` there are a symbol
+`a` elliptic with parameter, equal to `p - z` near the support of `ψ`, and symbols `T(z)` of order
 `-N` vanishing outside the support of `ψ`, with seminorms bounded uniformly in `z ∈ Λ`, such that
 for every smooth `u` on `M`
 
