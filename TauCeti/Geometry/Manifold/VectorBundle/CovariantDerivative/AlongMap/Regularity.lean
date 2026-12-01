@@ -217,7 +217,8 @@ theorem alongMap_apply_of_mem_baseSet
     simp only [c, X, Function.comp_apply, LinearMap.coe_toContinuousLinearMap']
   rw [cov.alongMap_eq_sum_localFrame (g := f) b hf hV ha v, hread, map_add, ← hsum, hΓ,
     ← Finset.sum_add_distrib]
-  rfl
+  simp only [c, X, w, e, g, Function.comp_def, LinearMap.coe_toContinuousLinearMap',
+    Module.Basis.coord_apply]
 
 /-- Near `x`, the covariant derivative along `f` of a `C¹` tangent field `V` in the direction of a
 vector field `Y`, read in the chart of `N` at `f x`, is `dw(Y) + Γ(w, dφ(Y))`. Here `w` and `φ` are

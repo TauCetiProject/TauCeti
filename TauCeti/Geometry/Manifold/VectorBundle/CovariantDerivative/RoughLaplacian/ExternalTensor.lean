@@ -58,31 +58,43 @@ noncomputable section
 
 namespace CovariantDerivative
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
-  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N] [T2Space N]
-  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
-  [IsContMDiffRiemannianBundle J 1 E' (fun y : N ↦ TangentSpace J y)]
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
   [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
   [∀ x, ContinuousSMul ℝ (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  [FiberBundle F V] [VectorBundle ℝ F V]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
   {W : N → Type*} [TopologicalSpace (TotalSpace G W)]
   [∀ y, AddCommGroup (W y)] [∀ y, Module ℝ (W y)]
   [∀ y, TopologicalSpace (W y)] [∀ y, IsTopologicalAddGroup (W y)]
   [∀ y, ContinuousSMul ℝ (W y)]
-  [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W J]
+  [FiberBundle G W] [VectorBundle ℝ G W]
+  {s : Π x : M, V x} {t : Π y : N, W y}
+
+/-- The section `q ↦ s q.1 ⊗ t q.2` of `V ⊠ W` is smooth, as a map into the total space. -/
+private theorem contMDiff_totalSpace_externalTensor_tmul (hs : CMDiff ∞ (T% s))
+    (ht : CMDiff ∞ (T% t)) :
+    ContMDiff (I.prod J) ((I.prod J).prod 𝓘(ℝ, ProjectiveTensor ℝ F G)) ∞
+      (fun q ↦ TotalSpace.mk' (ProjectiveTensor ℝ F G) (E := ExternalTensor ℝ V W) q
+        (s q.1 ⊗ₜ[ℝ] t q.2)) := by
+  simpa using (ContMDiffSection.externalTensor ⟨s, hs⟩ ⟨t, ht⟩).contMDiff
+
+variable [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+  [FiniteDimensional ℝ E'] [IsManifold J ∞ N] [T2Space N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+  [IsContMDiffRiemannianBundle J 1 E' (fun y : N ↦ TangentSpace J y)]
+  [ContMDiffVectorBundle ∞ F V I] [ContMDiffVectorBundle ∞ G W J]
   (cov₁ : CovariantDerivative I F V) (cov₂ : CovariantDerivative J G W)
   [ContMDiffCovariantDerivative cov₁ ∞] [ContMDiffCovariantDerivative cov₂ ∞]
-  {s : Π x : M, V x} {t : Π y : N, W y}
 
 /-- **The second covariant derivative of `s ⊗ t` along the first factor**, for the external tensor
 product connection and the Levi-Civita connection of the product metric:
@@ -96,10 +108,7 @@ theorem secondCovariantDerivative_externalTensor_tmul_mk_zero (hs : CMDiff ∞ (
         ((w, 0) : TangentSpace I p.1 × TangentSpace J p.2) =
       (cov₁.secondCovariantDerivative (leviCivitaConnection I M) s p.1 v w ⊗ₜ[ℝ] t p.2 :
         ExternalTensor ℝ V W p) := by
-  have hσ : ContMDiff (I.prod J) ((I.prod J).prod 𝓘(ℝ, ProjectiveTensor ℝ F G)) ∞
-      (fun q ↦ TotalSpace.mk' (ProjectiveTensor ℝ F G) (E := ExternalTensor ℝ V W) q
-        (s q.1 ⊗ₜ[ℝ] t q.2)) := by
-    simpa using (ContMDiffSection.externalTensor ⟨s, hs⟩ ⟨t, ht⟩).contMDiff
+  have hσ := contMDiff_totalSpace_externalTensor_tmul hs ht
   -- Extend `w` to a smooth field `Y` on `M`, and `(w, 0)` to the product field `(Y, 0)`.
   obtain ⟨Y, hY, rfl⟩ := exists_contMDiff_section_eq I E ∞ w
   let Z : Π y : N, TangentSpace J y := fun _ ↦ 0
@@ -116,15 +125,24 @@ theorem secondCovariantDerivative_externalTensor_tmul_mk_zero (hs : CMDiff ∞ (
     funext fun q ↦ (congrArg (cov₁.externalTensor cov₂ _ q) (hYZ q)).trans
       (cov₁.externalTensor_tmul_apply_mk_zero cov₂ (hs.mdifferentiableAt (by simp))
         (ht.mdifferentiableAt (by simp)) _)
-  rw [← hYZ p,
-    secondCovariantDerivative_apply _ _ hσ p (contMDiff_prodVectorField hY hZ)
-      ((v, 0) : TangentSpace I p.1 × TangentSpace J p.2), hYZσ,
-    leviCivitaConnection_prodVectorField_mk_zero (hY.mdifferentiableAt (by simp))
-      (hZ.mdifferentiableAt (by simp)),
-    cov₁.externalTensor_tmul_apply_mk_zero cov₂ (hs₁.mdifferentiableAt (by simp))
-      (ht.mdifferentiableAt (by simp)),
-    cov₁.externalTensor_tmul_apply_mk_zero cov₂ (hs.mdifferentiableAt (by simp))
-      (ht.mdifferentiableAt (by simp)),
+  -- The first term: `∇_(v, 0) ∇_(Y, 0) (s ⊗ t) = ∇_v ∇_Y s ⊗ t`.
+  have h₁ : cov₁.externalTensor cov₂ (fun q ↦ cov₁.externalTensor cov₂
+      (fun q ↦ (s q.1 ⊗ₜ[ℝ] t q.2 : ExternalTensor ℝ V W q)) q (prodVectorField Y Z q)) p
+        ((v, 0) : TangentSpace I p.1 × TangentSpace J p.2) =
+      (cov₁ (fun x ↦ cov₁ s x (Y x)) p.1 v ⊗ₜ[ℝ] t p.2 : ExternalTensor ℝ V W p) := by
+    rw [hYZσ, cov₁.externalTensor_tmul_apply_mk_zero cov₂ (hs₁.mdifferentiableAt (by simp))
+      (ht.mdifferentiableAt (by simp))]
+  -- The correction term: `∇_{∇_(v, 0) (Y, 0)} (s ⊗ t) = ∇_{∇_v Y} s ⊗ t`.
+  have h₂ : cov₁.externalTensor cov₂ (fun q ↦ (s q.1 ⊗ₜ[ℝ] t q.2 : ExternalTensor ℝ V W q)) p
+        (leviCivitaConnection (I.prod J) (M × N) (prodVectorField Y Z) p
+          ((v, 0) : TangentSpace I p.1 × TangentSpace J p.2)) =
+      (cov₁ s p.1 (leviCivitaConnection I M Y p.1 v) ⊗ₜ[ℝ] t p.2 : ExternalTensor ℝ V W p) := by
+    rw [leviCivitaConnection_prodVectorField_mk_zero (hY.mdifferentiableAt (by simp))
+        (hZ.mdifferentiableAt (by simp)),
+      cov₁.externalTensor_tmul_apply_mk_zero cov₂ (hs.mdifferentiableAt (by simp))
+        (ht.mdifferentiableAt (by simp))]
+  rw [← hYZ p, secondCovariantDerivative_apply _ _ hσ p (contMDiff_prodVectorField hY hZ)
+      (((v, 0) : TangentSpace I p.1 × TangentSpace J p.2)), h₁, h₂,
     secondCovariantDerivative_apply cov₁ _ hs p.1 hY v, ExternalTensor.sub_tmul]
 
 /-- **The second covariant derivative of `s ⊗ t` along the second factor**, for the external tensor
@@ -139,10 +157,7 @@ theorem secondCovariantDerivative_externalTensor_tmul_zero_mk (hs : CMDiff ∞ (
         ((0, w) : TangentSpace I p.1 × TangentSpace J p.2) =
       (s p.1 ⊗ₜ[ℝ] cov₂.secondCovariantDerivative (leviCivitaConnection J N) t p.2 v w :
         ExternalTensor ℝ V W p) := by
-  have hσ : ContMDiff (I.prod J) ((I.prod J).prod 𝓘(ℝ, ProjectiveTensor ℝ F G)) ∞
-      (fun q ↦ TotalSpace.mk' (ProjectiveTensor ℝ F G) (E := ExternalTensor ℝ V W) q
-        (s q.1 ⊗ₜ[ℝ] t q.2)) := by
-    simpa using (ContMDiffSection.externalTensor ⟨s, hs⟩ ⟨t, ht⟩).contMDiff
+  have hσ := contMDiff_totalSpace_externalTensor_tmul hs ht
   -- Extend `w` to a smooth field `Y` on `N`, and `(0, w)` to the product field `(0, Y)`.
   obtain ⟨Y, hY, rfl⟩ := exists_contMDiff_section_eq J E' ∞ w
   let Z : Π x : M, TangentSpace I x := fun _ ↦ 0
@@ -159,15 +174,24 @@ theorem secondCovariantDerivative_externalTensor_tmul_zero_mk (hs : CMDiff ∞ (
     funext fun q ↦ (congrArg (cov₁.externalTensor cov₂ _ q) (hZY q)).trans
       (cov₁.externalTensor_tmul_apply_zero_mk cov₂ (hs.mdifferentiableAt (by simp))
         (ht.mdifferentiableAt (by simp)) _)
-  rw [← hZY p,
-    secondCovariantDerivative_apply _ _ hσ p (contMDiff_prodVectorField hZ hY)
-      ((0, v) : TangentSpace I p.1 × TangentSpace J p.2), hZYσ,
-    leviCivitaConnection_prodVectorField_zero_mk (hZ.mdifferentiableAt (by simp))
-      (hY.mdifferentiableAt (by simp)),
-    cov₁.externalTensor_tmul_apply_zero_mk cov₂ (hs.mdifferentiableAt (by simp))
-      (ht₁.mdifferentiableAt (by simp)),
-    cov₁.externalTensor_tmul_apply_zero_mk cov₂ (hs.mdifferentiableAt (by simp))
-      (ht.mdifferentiableAt (by simp)),
+  -- The first term: `∇_(0, v) ∇_(0, Y) (s ⊗ t) = s ⊗ ∇_v ∇_Y t`.
+  have h₁ : cov₁.externalTensor cov₂ (fun q ↦ cov₁.externalTensor cov₂
+      (fun q ↦ (s q.1 ⊗ₜ[ℝ] t q.2 : ExternalTensor ℝ V W q)) q (prodVectorField Z Y q)) p
+        ((0, v) : TangentSpace I p.1 × TangentSpace J p.2) =
+      (s p.1 ⊗ₜ[ℝ] cov₂ (fun y ↦ cov₂ t y (Y y)) p.2 v : ExternalTensor ℝ V W p) := by
+    rw [hZYσ, cov₁.externalTensor_tmul_apply_zero_mk cov₂ (hs.mdifferentiableAt (by simp))
+      (ht₁.mdifferentiableAt (by simp))]
+  -- The correction term: `∇_{∇_(0, v) (0, Y)} (s ⊗ t) = s ⊗ ∇_{∇_v Y} t`.
+  have h₂ : cov₁.externalTensor cov₂ (fun q ↦ (s q.1 ⊗ₜ[ℝ] t q.2 : ExternalTensor ℝ V W q)) p
+        (leviCivitaConnection (I.prod J) (M × N) (prodVectorField Z Y) p
+          ((0, v) : TangentSpace I p.1 × TangentSpace J p.2)) =
+      (s p.1 ⊗ₜ[ℝ] cov₂ t p.2 (leviCivitaConnection J N Y p.2 v) : ExternalTensor ℝ V W p) := by
+    rw [leviCivitaConnection_prodVectorField_zero_mk (hZ.mdifferentiableAt (by simp))
+        (hY.mdifferentiableAt (by simp)),
+      cov₁.externalTensor_tmul_apply_zero_mk cov₂ (hs.mdifferentiableAt (by simp))
+        (ht.mdifferentiableAt (by simp))]
+  rw [← hZY p, secondCovariantDerivative_apply _ _ hσ p (contMDiff_prodVectorField hZ hY)
+      (((0, v) : TangentSpace I p.1 × TangentSpace J p.2)), h₁, h₂,
     secondCovariantDerivative_apply cov₂ _ ht p.2 hY v, ExternalTensor.tmul_sub]
 
 /-- **The rough Laplacian of an external tensor product** is the sum of the rough Laplacians of the

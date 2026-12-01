@@ -94,11 +94,13 @@ fibres. -/
 variable {𝕜 V W} {p : M × N}
 
 /-- `v ⊗ 0 = 0` in a fibre of `V ⊠ W`, for `v ∈ V x`. -/
+@[simp]
 theorem ExternalTensor.tmul_zero (v : V p.1) :
     (v ⊗ₜ[𝕜] (0 : W p.2) : ExternalTensor 𝕜 V W p) = 0 :=
   TensorProduct.tmul_zero _ _
 
 /-- `0 ⊗ w = 0` in a fibre of `V ⊠ W`, for `w ∈ W y`. -/
+@[simp]
 theorem ExternalTensor.zero_tmul (w : W p.2) :
     ((0 : V p.1) ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) = 0 :=
   TensorProduct.zero_tmul _ _
@@ -143,6 +145,7 @@ theorem ExternalTensor.smul_tmul' (a : 𝕜) (v : V p.1) (w : W p.2) :
   TensorProduct.smul_tmul' _ _ _
 
 /-- `v ⊗ (a • w) = a • (v ⊗ w)` in a fibre of `V ⊠ W`, for `v ∈ V x` and `w ∈ W y`. -/
+@[simp]
 theorem ExternalTensor.tmul_smul (a : 𝕜) (v : V p.1) (w : W p.2) :
     (v ⊗ₜ[𝕜] (a • w) : ExternalTensor 𝕜 V W p) = a • (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) :=
   map_smul (TensorProduct.mk 𝕜 (((ContinuousMap.fst : C(M × N, M)) *ᵖ V) p)
