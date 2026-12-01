@@ -15,12 +15,12 @@ import TauCeti.Probability.Process.Tail.InfinitePi
 /-!
 # Two-sided Bernoulli shifts are K-systems
 
-* `TauCeti.isKSigmaAlgebra_cylinderEvents_Ici`: for the two-sided Bernoulli shift
-  `(T x) n = x (n + 1)` on `ℤ → A`, the future `σ(x n : n ≥ 0)` (Mathlib's
-  `cylinderEvents (Ici 0)`) is a K σ-algebra (`TauCeti.IsKSigmaAlgebra`), its tail being trivial
-  by Kolmogorov's zero-one law. Hence two-sided Bernoulli shifts are K-systems
-  (`TauCeti.isKSystem_shiftEquiv_infinitePi`).
-* `TauCeti.not_comap_shiftEquiv_cylinderEvents_Iic_le`: on an alphabet with measurable
+* `TauCeti.isKSigmaAlgebra_shiftEquiv_one_infinitePi_const_cylinderEvents_Ici`: for the
+  two-sided Bernoulli shift `(T x) n = x (n + 1)` on `ℤ → A`, the future `σ(x n : n ≥ 0)`
+  (Mathlib's `cylinderEvents (Ici 0)`) is a K σ-algebra (`TauCeti.IsKSigmaAlgebra`), its tail
+  being trivial by Kolmogorov's zero-one law. Hence two-sided Bernoulli shifts are K-systems
+  (`TauCeti.isKSystem_shiftEquiv_one_infinitePi_const`).
+* `TauCeti.not_comap_shiftEquiv_one_cylinderEvents_Iic_le`: on an alphabet with measurable
   singletons and two distinct points, the past `σ(x n : n ≤ 0)` is not mapped into itself by
   the shift.
 
@@ -41,7 +41,7 @@ variable {A : Type*} [mA : MeasurableSpace A]
 `σ(x n : n ≥ 0)` is a K σ-algebra for the two-sided shift `(T x) n = x (n + 1)` on
 `infinitePi p`. (When `p` is not a probability measure, `infinitePi p` is `0` and the statement
 holds trivially.) -/
-theorem isKSigmaAlgebra_cylinderEvents_Ici (p : Measure A) :
+theorem isKSigmaAlgebra_shiftEquiv_one_infinitePi_const_cylinderEvents_Ici (p : Measure A) :
     IsKSigmaAlgebra (shiftEquiv (A := A) (1 : ℤ)).toEquiv (Measure.infinitePi fun _ : ℤ ↦ p)
       (cylinderEvents (Ici 0)) where
   le := cylinderEvents_le_pi
@@ -84,14 +84,15 @@ theorem isKSigmaAlgebra_cylinderEvents_Ici (p : Measure A) :
     · exact Or.inr ((prob_compl_eq_zero_iff (Probability.tailEvents_le_pi s ht)).2 h)
 
 /-- **Two-sided Bernoulli shifts are K-systems** (Sarig2023, Proposition 3.5). -/
-theorem isKSystem_shiftEquiv_infinitePi (p : Measure A) :
+theorem isKSystem_shiftEquiv_one_infinitePi_const (p : Measure A) :
     IsKSystem (shiftEquiv (A := A) (1 : ℤ)).toEquiv (Measure.infinitePi fun _ : ℤ ↦ p) :=
-  isKSystem_iff.2 ⟨cylinderEvents (Ici 0), isKSigmaAlgebra_cylinderEvents_Ici p⟩
+  isKSystem_iff.2 ⟨cylinderEvents (Ici 0),
+    isKSigmaAlgebra_shiftEquiv_one_infinitePi_const_cylinderEvents_Ici p⟩
 
 /-- On an alphabet with measurable singletons and two distinct points, the past
 `σ(x n : n ≤ 0)` is not mapped into itself by pulling back along the two-sided shift
 `(T x) n = x (n + 1)`. -/
-theorem not_comap_shiftEquiv_cylinderEvents_Iic_le [MeasurableSingletonClass A] {a b : A}
+theorem not_comap_shiftEquiv_one_cylinderEvents_Iic_le [MeasurableSingletonClass A] {a b : A}
     (hab : a ≠ b) :
     ¬ MeasurableSpace.comap (shiftEquiv (A := A) (1 : ℤ)).toEquiv (cylinderEvents (Iic 0)) ≤
       cylinderEvents (Iic 0) := by
