@@ -54,6 +54,9 @@ where `dν/dμ` vanishes is `ν`-null and hence invisible to the vector measure.
 * `ContinuousLinearEquiv.hasRNPWith_iff`: invariance under continuous linear equivalences.
 * `TauCeti.HasRNPWith.submodule`: inheritance by closed subspaces.
 * `TauCeti.HasRNPWith.restrict`: passage to the restriction to a measurable set.
+* `TauCeti.HasRNPWith.exists_density_of_restrict`: conversely, the property with respect to
+  `μ.restrict s` gives `μ`-integrable densities to vector measures whose variation is absolutely
+  continuous with respect to `μ.restrict s`.
 * `TauCeti.hasRNPWith_iff_forall_restrict`: locality along a countable measurable cover.
 * `TauCeti.hasRNPWith_zero`: every space has the property with respect to the zero measure.
 * `TauCeti.HasRNPWith.of_measurePreserving_of_ae_eq_preimage`: transport along a
@@ -224,6 +227,20 @@ theorem HasRNPWith.restrict (h : HasRNPWith X μ) {A : Set S} (hA : MeasurableSe
   rw [← VectorMeasure.apply_sdiff_of_variation_eq_zero hB hA.compl hvar,
     withDensityᵥ_apply hf (hB.diff hA.compl), withDensityᵥ_apply hf.restrict hB,
     Measure.restrict_restrict hB, sdiff_compl]
+
+/-- A vector measure of finite variation whose variation is absolutely continuous with respect to
+the restriction of `μ` to a measurable set `s` has a `μ`-integrable density as soon as `X` has the
+Radon–Nikodým property with respect to `μ.restrict s`. -/
+theorem HasRNPWith.exists_density_of_restrict {s : Set S} (hs : MeasurableSet s)
+    (h : HasRNPWith X (μ.restrict s)) (m : VectorMeasure S X) [IsFiniteMeasure m.variation]
+    (hac : m.variation ≪ μ.restrict s) :
+    ∃ f : S → X, Integrable f μ ∧ m = μ.withDensityᵥ f := by
+  obtain ⟨f, hf, rfl⟩ := h.exists_density m hac
+  have hfs : Integrable (s.indicator f) μ := (integrable_indicator_iff hs).2 hf
+  refine ⟨s.indicator f, hfs, ?_⟩
+  ext A hA
+  rw [withDensityᵥ_apply hf hA, withDensityᵥ_apply hfs hA, setIntegral_indicator hs,
+    Measure.restrict_restrict hA]
 
 /-- Every normed space has the Radon–Nikodým property with respect to the zero measure: the only
 vector measure whose variation vanishes is the zero measure. -/

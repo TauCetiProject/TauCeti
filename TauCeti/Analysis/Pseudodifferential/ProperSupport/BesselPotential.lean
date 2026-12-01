@@ -134,32 +134,17 @@ regularity of `T` away from `x` is assumed: `Op(a)` is pseudolocal
 theorem Symbol.isLocallyMemSobolevAt_quantizeDistribution {a : Symbol n ℂ ℂ m}
     (ha : a.HasNearDiagonalKernel R) (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
     (h : T.IsLocallyMemSobolevAt s p x) :
-    (quantizeDistribution ha T).IsLocallyMemSobolevAt (s - m) p x := by
-  obtain ⟨χ, V, hV, hxV, hV1, hχs⟩ := TestFunction.exists_eqOn_one_tsupport_subset (n := ⊤)
-    (𝕜 := ℂ) (Ω := ⊤) ((Distribution.isOpen_setOf_isLocallyMemSobolevAt s p T).mem_nhds h)
-    trivial
-  set D := toDistribution ⊤ (T.cutoffTempered χ)
-  -- The cut-off `χ T` lies in `H^{s,p}`, so `Op(a) (χ T)` is `H^{s - m,p}` near `x`.
-  have hD : MemSobolev s p (T.cutoffTempered χ) :=
-    Distribution.memSobolev_cutoffTempered_of_forall_isLocallyMemSobolevAt fun _ hz ↦ hχs hz
-  obtain ⟨ψ, hψ1, -⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤)
-    (Ω := (⊤ : Opens (CoordinateSpace n))) (isCompact_singleton (x := x)) isOpen_univ
-    (subset_univ _) (by simp)
-  rw [nhdsSet_singleton] at hψ1
-  have hOpD : (quantizeDistribution ha D).IsLocallyMemSobolevAt (s - m) p x :=
-    (Distribution.isLocallyMemSobolevAt_iff_exists_memSobolev_cutoffTempered hp hp_top).2
-      ⟨ψ, by simp [hψ1.self_of_nhds],
+    (quantizeDistribution ha T).IsLocallyMemSobolevAt (s - m) p x :=
+  quantizeDistribution_of_forall_cutoffTempered ha (fun _ _ ↦ .add)
+    (fun _ ↦ Distribution.isLocallyMemSobolevAt_of_notMem_singularSupport trivial)
+    (Distribution.isOpen_setOf_isLocallyMemSobolevAt s p T) h fun χ hχ ↦
+      -- The cut-off `χ T` lies in `H^{s,p}`, so `Op(a) (χ T)` is `H^{s - m,p}` everywhere.
+      Distribution.isLocallyMemSobolevAt_iff.2 ⟨univ, Filter.univ_mem, fun _ _ ↦ trivial, fun _ _ ↦
         Distribution.memSobolev_cutoffTempered_quantizeDistribution_of_forall_isLocallyMemSobolevAt
           ha hp hp_top fun _ _ ↦ by
             rw [sub_add_cancel]
-            exact hD.isLocallyMemSobolevAt_toDistribution hp hp_top trivial⟩
-  -- `T - χ T` vanishes near `x`, so `Op(a) (T - χ T)` is smooth near `x`.
-  have hxs : x ∉ (quantizeDistribution ha (T - D)).singularSupport := fun hx ↦
-    ((T.isVanishingOn_sub_toDistribution_cutoffTempered fun y hy ↦ hV1 hy).disjoint_dsupport
-      hV).ne_of_mem hxV ((T - D).singularSupport_subset_dsupport
-        (singularSupport_quantizeDistribution_subset ha _ hx)) rfl
-  rw [← add_sub_cancel D T, map_add]
-  exact hOpD.add (Distribution.isLocallyMemSobolevAt_of_notMem_singularSupport trivial hxs)
+            exact (Distribution.memSobolev_cutoffTempered_of_forall_isLocallyMemSobolevAt
+              fun _ hz ↦ hχ hz).isLocallyMemSobolevAt_toDistribution hp hp_top trivial⟩
 
 /-- **The transpose of a properly supported operator shifts local `H^{s,p}` regularity.** Let `T`
 be a distribution on `ℝⁿ` and `a` a scalar symbol of order `m` whose quantization has kernel
@@ -174,12 +159,12 @@ theorem Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isLocallyMe
         (quantizeTestFunctionCLM ha (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ)))) ∧
       ∀ (s : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)], 1 < p → p ≠ (∞ : ℝ≥0∞) → ∀ x : CoordinateSpace n,
         T.IsLocallyMemSobolevAt s p x → D.IsLocallyMemSobolevAt (s - m) p x :=
-  -- `D` is the average of the quantization of the adjoint symbol applied to `T` and of its
-  -- conjugate applied to the conjugate of `T`.
-  ⟨_, smul_add_apply_eq_re_quantizeTestFunctionCLM ha T, fun _ _ _ hp hp_top _ h ↦
-    ((isLocallyMemSobolevAt_quantizeDistribution _ hp hp_top h).add
-      (Distribution.isLocallyMemSobolevAt_conj_iff.2 (isLocallyMemSobolevAt_quantizeDistribution _
-        hp hp_top (Distribution.isLocallyMemSobolevAt_conj_iff.2 h)))).smul _⟩
+  let ⟨D, hD, h⟩ := exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_imp ha T
+  ⟨D, hD, fun s p _ hp hp_top x hT ↦ h (P := (·.IsLocallyMemSobolevAt s p x))
+    (Q := (·.IsLocallyMemSobolevAt (s - m) p x))
+    (isLocallyMemSobolevAt_quantizeDistribution · hp hp_top)
+    Distribution.isLocallyMemSobolevAt_conj_iff.2 Distribution.isLocallyMemSobolevAt_conj_iff.2
+    .add (fun c _ h ↦ h.smul c) hT⟩
 
 /-- **Local `H^{s,p}` regularity for symbols elliptic above a radius.** If `a` is elliptic above
 some radius, `Op(a)` has kernel supported within distance `R` of the diagonal and `1 < p < ∞`, then
