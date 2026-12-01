@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 public import TauCeti.Analysis.Complex.SlitPlane
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Analytic.Binomial
+import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.SpecialFunctions.Integrability.Cpow
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
@@ -48,8 +49,8 @@ value can vanish when a Gamma factor has a pole.
 ## Main results
 
 * `Complex.eulerIntegral` — Euler's normalized integral representation.
-* `Complex.analyticOnNhd_eulerIntegral` — joint holomorphy in `(a, z)` on
-  `{p | 1 - p.2 ∈ slitPlane}` when `0 < b.re < c.re`.
+* `Complex.analyticOnNhd_eulerIntegral`, `Complex.analyticOnNhd_eulerIntegral_z` —
+  holomorphy in `(a, z)` and in `z` on `{p | 1 - p.2 ∈ slitPlane}` when `0 < b.re < c.re`.
 * `Complex.eulerIntegral_neg_natCast` — Euler-integral representation of the regularized
   terminating polynomial `regularizedGaussHGFun (-n) b c z` (regularized form of DLMF 15.2.4) at
   every complex `z` when `0 < b.re < c.re`.
@@ -57,6 +58,9 @@ value can vanish when a Gamma factor has a pole.
   series in `z t` against the normalized Beta weight; shared with Kummer's integral.
 * `Complex.regularizedGaussHGFun_eq_eulerIntegral` — `𝐅(a, b; c; z) = eulerIntegral a b c z` on
   `‖z‖ < 1` when `0 < b.re < c.re` (DLMF 15.6.1).
+* `Complex.eulerIntegral_eq_sub_mul_add_mul`,
+  `Complex.eulerIntegral_eq_eulerIntegral_sub_mul_mul` — contiguous parameter relations
+  (DLMF 15.5.15, 15.5.16_5) for `eulerIntegral` on the cut plane.
 * `Complex.eulerIntegral_one` — `eulerIntegral a b c 1 = Γ(c - a - b) / (Γ(c - a) Γ(c - b))` when
   `0 < b.re` and `(a + b).re < c.re`.
 * `Complex.continuousOn_eulerIntegral_closedBall` — continuity of `eulerIntegral a b c` on
@@ -68,7 +72,7 @@ value can vanish when a Gamma factor has a pole.
 ## References
 
 * NIST Digital Library of Mathematical Functions, §15.2 (equation 15.2.4), §15.4 (equation 15.4.20),
-  and §15.6 (equation 15.6.1).
+  §15.5 (equations 15.5.15, 15.5.16_5), and §15.6 (equation 15.6.1).
 -/
 
 public section
@@ -170,6 +174,14 @@ theorem analyticOnNhd_eulerIntegral {b c : ℂ} (hb : 0 < b.re)
     AnalyticOnNhd ℂ (fun p : ℂ × ℂ => eulerIntegral p.1 b c p.2)
       {p | 1 - p.2 ∈ slitPlane} := by
   exact analyticOnNhd_const.mul (analyticOnNhd_integral_eulerIntegrand hb hbc)
+
+/-- For fixed `a` and `0 < b.re < c.re`, `z ↦ eulerIntegral a b c z` is holomorphic on the
+principal cut plane `{z | 1 - z ∈ slitPlane}`. -/
+theorem analyticOnNhd_eulerIntegral_z (a : ℂ) {b c : ℂ} (hb : 0 < b.re)
+    (hbc : b.re < c.re) :
+    AnalyticOnNhd ℂ (eulerIntegral a b c) {z | 1 - z ∈ slitPlane} :=
+  (analyticOnNhd_eulerIntegral hb hbc).comp (analyticOnNhd_const.prod analyticOnNhd_id)
+    fun _ h => h
 
 /-- With first parameter zero the normalized Euler integral is constant, even when
 its argument lies on the cut. This statement does not identify a continued function there. -/
@@ -303,6 +315,50 @@ theorem regularizedGaussHGFun_eq_eulerIntegral (a : ℂ) {b c z : ℂ}
   rw [coeff_regularizedGaussHGFunSeries,
     TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer]
   ring
+
+/-- **Contiguous relation in `c`** (DLMF 15.5.15) for Euler's integral on the cut plane:
+when `0 < b.re < c.re` and `1 - z ∈ slitPlane`,
+`eulerIntegral a b c z =`
+`(c - a) * eulerIntegral a b (c + 1) z + a * eulerIntegral (a + 1) b (c + 1) z`. -/
+theorem eulerIntegral_eq_sub_mul_add_mul (a : ℂ) {b c z : ℂ}
+    (hb : 0 < b.re) (hbc : b.re < c.re) (hz : 1 - z ∈ slitPlane) :
+    eulerIntegral a b c z =
+      (c - a) * eulerIntegral a b (c + 1) z + a * eulerIntegral (a + 1) b (c + 1) z := by
+  have hbc1 : b.re < (c + 1).re := by simp only [add_re, one_re]; linarith
+  have hL : AnalyticOnNhd ℂ (fun ζ => eulerIntegral a b c ζ) {ζ | 1 - ζ ∈ slitPlane} :=
+    analyticOnNhd_eulerIntegral_z a hb hbc
+  have hR : AnalyticOnNhd ℂ (fun ζ => (c - a) * eulerIntegral a b (c + 1) ζ +
+      a * eulerIntegral (a + 1) b (c + 1) ζ) {ζ | 1 - ζ ∈ slitPlane} :=
+    (analyticOnNhd_const.mul (analyticOnNhd_eulerIntegral_z a hb hbc1)).add
+      (analyticOnNhd_const.mul (analyticOnNhd_eulerIntegral_z (a + 1) hb hbc1))
+  refine hL.eqOn_one_sub_slitPlane_of_eqOn_ball hR (fun ζ hζ => ?_) hz
+  rw [← regularizedGaussHGFun_eq_eulerIntegral a hb hbc hζ,
+    ← regularizedGaussHGFun_eq_eulerIntegral a hb hbc1 hζ,
+    ← regularizedGaussHGFun_eq_eulerIntegral (a + 1) hb hbc1 hζ,
+    regularizedGaussHGFun_eq_sub_mul_add_mul a b c hζ]
+
+/-- **Contiguous relation in `b`** (DLMF 15.5.16_5) for Euler's integral on the cut plane:
+when `0 < b.re`, `(b + 1).re < c.re`, and `1 - z ∈ slitPlane`, `eulerIntegral a b c z =`
+`eulerIntegral a (b + 1) c z - a * z * eulerIntegral (a + 1) (b + 1) (c + 1) z`. -/
+theorem eulerIntegral_eq_eulerIntegral_sub_mul_mul (a : ℂ) {b c z : ℂ}
+    (hb : 0 < b.re) (hbc : (b + 1).re < c.re) (hz : 1 - z ∈ slitPlane) :
+    eulerIntegral a b c z =
+      eulerIntegral a (b + 1) c z - a * z * eulerIntegral (a + 1) (b + 1) (c + 1) z := by
+  have hb1 : 0 < (b + 1).re := by simp only [add_re, one_re]; linarith
+  have hbc0 : b.re < c.re := by simp only [add_re, one_re] at hbc; linarith
+  have hbc1 : (b + 1).re < (c + 1).re := by simp only [add_re, one_re] at hbc ⊢; linarith
+  have hL : AnalyticOnNhd ℂ (fun ζ => eulerIntegral a b c ζ) {ζ | 1 - ζ ∈ slitPlane} :=
+    analyticOnNhd_eulerIntegral_z a hb hbc0
+  have hR : AnalyticOnNhd ℂ (fun ζ => eulerIntegral a (b + 1) c ζ -
+      a * ζ * eulerIntegral (a + 1) (b + 1) (c + 1) ζ) {ζ | 1 - ζ ∈ slitPlane} :=
+    (analyticOnNhd_eulerIntegral_z a hb1 hbc).sub
+      ((analyticOnNhd_const.mul analyticOnNhd_id).mul
+        (analyticOnNhd_eulerIntegral_z (a + 1) hb1 hbc1))
+  refine hL.eqOn_one_sub_slitPlane_of_eqOn_ball hR (fun ζ hζ => ?_) hz
+  rw [← regularizedGaussHGFun_eq_eulerIntegral a hb hbc0 hζ,
+    ← regularizedGaussHGFun_eq_eulerIntegral a hb1 hbc hζ,
+    ← regularizedGaussHGFun_eq_eulerIntegral (a + 1) hb1 hbc1 hζ,
+    regularizedGaussHGFun_eq_regularizedGaussHGFun_sub_mul_mul a b c hζ]
 
 /-- At `z = 1`, Euler's normalized integral reduces to Euler's Beta integral when `0 < b.re` and
 `(a + b).re < c.re`. -/

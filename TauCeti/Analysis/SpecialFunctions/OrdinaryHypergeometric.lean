@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.Analysis.Analytic.OfScalars
 public import TauCeti.RingTheory.Binomial
 import Mathlib.Analysis.Analytic.ChangeOrigin
+import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -48,8 +50,10 @@ is equivalent to the recurrence `(n + 1) (c + n) cₙ₊₁ = (a + n) (b + n) c�
   `TauCeti.one_add_sq_mul_le_ordinaryHypergeometric`, `TauCeti.exists_ordinaryHypergeometric_le`:
   `₂F₁(a, a; 1; x) = 1 + a² x + O(x²)`, with the explicit tail on the open unit disc and two-sided
   bounds for real `0 ≤ x ≤ r < 1`.
-* `TauCeti.ordinaryHypergeometric_neg_nat_eq_sum`: a terminating `₂F₁(−n, b; c; z)` is the sum of
-  its first `n + 1` terms.
+* `TauCeti.ordinaryHypergeometric_neg_nat_eq_sum`,
+  `TauCeti.ordinaryHypergeometric_neg_natCast_left`: a terminating `₂F₁(−n, b; c; z)` is the sum of
+  its first `n + 1` terms, with explicit binomial coefficients; it is continuous in `c` off
+  `{0, …, −(n − 1)}` (`TauCeti.continuousAt_ordinaryHypergeometric_neg_natCast_left`).
 * `TauCeti.ordinaryHypergeometricCoefficient_eq_div`: the coefficient as `(a)ₙ (b)ₙ / ((c)ₙ n!)`.
 * `TauCeti.ordinaryHypergeometricCoefficient_add_one`: the coefficient recurrence.
 * `TauCeti.iteratedDeriv_ordinaryHypergeometric_zero`: the iterated derivatives at `0`; in
@@ -241,6 +245,36 @@ theorem ordinaryHypergeometric_neg_nat_eq_sum (n : ℕ) (b c : 𝕂) (z : 𝔸) 
   refine tsum_eq_sum fun k hk => ?_
   rw [ascPochhammer_eval_neg_natCast_of_lt (by simpa using hk)]
   simp
+
+/-- **Terminating ordinary hypergeometric polynomial** (DLMF 15.2.4): `₂F₁(-m, b; c; z)` equals
+the explicit terminating binomial sum `∑_{k ≤ m} (-1)^k C(m, k) (b)_k / (c)_k z^k`. -/
+theorem ordinaryHypergeometric_neg_natCast_left [CharZero 𝕂] (m : ℕ) (b c : 𝕂) (z : 𝔸) :
+    ₂F₁ (-m : 𝕂) b c z =
+      ∑ k ∈ Finset.range (m + 1),
+        ((-1 : 𝕂) ^ k * (m.choose k : 𝕂) * (ascPochhammer 𝕂 k).eval b /
+          (ascPochhammer 𝕂 k).eval c) • z ^ k := by
+  rw [ordinaryHypergeometric_neg_nat_eq_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  have hfac : (k ! : 𝕂) ≠ 0 := Nat.cast_ne_zero.mpr k.factorial_ne_zero
+  rw [TauCeti.ascPochhammer_eval_neg_natCast]
+  congr 1
+  field_simp [hfac]
+
+/-- Continuity in the lower parameter `c` of the terminating hypergeometric polynomial
+`₂F₁(-m, b; c; z)` at every `c₀ ∉ {0, -1, ..., -(m - 1)}`. -/
+theorem continuousAt_ordinaryHypergeometric_neg_natCast_left [TopologicalSpace 𝕂]
+    [IsTopologicalDivisionRing 𝕂] [ContinuousSMul 𝕂 𝔸] (m : ℕ) (b : 𝕂) {c₀ : 𝕂}
+    (hc₀ : ∀ j < m, c₀ ≠ -(j : 𝕂)) (z : 𝔸) :
+    ContinuousAt (fun c : 𝕂 => ₂F₁ (-m : 𝕂) b c z) c₀ := by
+  simp_rw [ordinaryHypergeometric_neg_nat_eq_sum]
+  refine tendsto_finsetSum _ fun k hk => ?_
+  have hk_le : k ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+  have hne : (ascPochhammer 𝕂 k).eval c₀ ≠ 0 := by
+    rw [Ne, ascPochhammer_eval_eq_zero_iff]
+    rintro ⟨j, hj, hzero⟩
+    exact hc₀ j (hj.trans_le hk_le) (by rw [hzero, neg_neg])
+  exact ((continuousAt_const.mul ((ascPochhammer 𝕂 k).continuous.continuousAt.inv₀ hne)).smul
+    continuousAt_const)
 
 end Terminating
 
