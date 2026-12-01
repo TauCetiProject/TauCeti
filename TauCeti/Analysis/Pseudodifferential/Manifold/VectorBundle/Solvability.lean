@@ -148,8 +148,6 @@ private theorem
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
-    (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
     (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) (hQe : IsSectionClassicalElliptic m Q)
     (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ)
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
@@ -160,12 +158,9 @@ private theorem
     ∃ v, Q v = 0 ∧ ContMDiffSection.toLp 2 μ v = f := by
   set b := Module.finBasis ℂ V
   set b' := Module.finBasis ℂ W
-  -- Put the real fibre metrics `Re ⟪·, ·⟫_ℂ` in scope so that `hE` and `hF` can be used as
-  -- instances.
+  -- Put the real fibre metric `Re ⟪·, ·⟫_ℂ` in scope so that `hE` can be used as an instance.
   let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
   have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E := hE
-  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F := hF
   set J₀' := sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' χ hχ b' hμ hφ hχφ
   -- The extension `Q f ∈ H^{-m}(M; E)` pairs with every smooth `w` as `f` pairs with `P w`.
   have hQf : sectionChartSobolevExtension he' φ t' χ hχ b' he ψ t ρ hρ b Q 0 (0 - m)
@@ -185,16 +180,15 @@ private theorem
     hφ hχφ, hvf, ContinuousLinearEquiv.apply_symm_apply]
 
 /-- **Weak solutions of the adjoint equation are smooth.** On a compact manifold with a finite
-measure `μ` with a smooth positive density, let `E`, `F` be bundles with smooth Hermitian metrics,
-`Q : Γ(F) → Γ(E)` an elliptic classical pseudodifferential operator of order `m` and `P` a formal
-adjoint of `Q`. A section `f ∈ L²(F, μ)` orthogonal to `P u` for every smooth `u`, that is a weak
-solution of `Q f = 0`, is the class of a smooth section `v` with `Q v = 0`. -/
+measure `μ` with a smooth positive density, let `E` be a bundle with a smooth Hermitian metric, `F`
+a bundle with a continuous Hermitian metric, `Q : Γ(F) → Γ(E)` an elliptic classical
+pseudodifferential operator of order `m` and `P` a formal adjoint of `Q`. A section
+`f ∈ L²(F, μ)` orthogonal to `P u` for every smooth `u`, that is a weak solution of `Q f = 0`, is
+the class of a smooth section `v` with `Q v = 0`. -/
 theorem IsSectionClassicalElliptic.exists_eq_toLp_of_forall_inner_eq_zero
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
-    (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
     (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) (hQe : IsSectionClassicalElliptic m Q)
     (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ)
     {f : LpSection ℂ W F 2 μ} (hf : ∀ u, ⟪ContMDiffSection.toLp 2 μ (P u), f⟫_ℂ = 0) :
@@ -207,7 +201,7 @@ theorem IsSectionClassicalElliptic.exists_eq_toLp_of_forall_inner_eq_zero
     exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (M := M)
       (F := W) (V := F)
   exact hQe.exists_eq_toLp_of_forall_inner_eq_zero_of_sum_eq_one (hρ := hρ)
-    (hχ := hχ) hμ hE hF hQ hPQ hψ hρψ hφ hχφ hf
+    (hχ := hχ) hμ hE hQ hPQ hψ hρψ hφ hχφ hf
 
 /-- **The smooth case, in `H^{m - m}(M; F)`.** A smooth section `f` of `F` that is `L²`-orthogonal
 to every smooth solution of `Q v = 0` is, read in `H^{m - m}(M; F)`, in the range of the extension
@@ -241,7 +235,7 @@ private theorem
     refine (Submodule.mem_orthogonal _ _).2 fun g hg ↦ ?_
     obtain ⟨v, hv, rfl⟩ :=
       hQe.exists_eq_toLp_of_forall_inner_eq_zero_of_sum_eq_one (hρ := hρ) (hχ := hχ)
-        hμ hE hF hQ hPQ hψ hρψ hφ hχφ fun u ↦
+        hμ hE hQ hPQ hψ hρψ hφ hχφ fun u ↦
           (Submodule.mem_orthogonal _ _).1 hg _ ⟨u, rfl⟩
     rw [ContMDiffSection.inner_toLp, hf v hv]
   rw [Submodule.orthogonal_orthogonal_eq_closure] at hfV
