@@ -30,6 +30,8 @@ approximation passes down to smaller levels.
 
 ## Main definitions
 
+* `FirstOrder.Language.IsApproximatedOn pos neg H`: the members of `pos` hold and those of `neg`
+  fail on the increasing tuples of a set `H` in a linearly ordered structure.
 * `FirstOrder.Language.IsApproximatedAt σ pos neg κ`: some model of `σ`, linearly ordered, has a
   set of cardinality at least `κ` on whose increasing tuples the members of `pos` hold and those of
   `neg` fail.
@@ -41,10 +43,11 @@ approximation passes down to smaller levels.
 * `FirstOrder.Language.isCofinallyApproximated_iff_forall_exists_le`: cofinal approximation is
   approximation at unboundedly many levels below `ω₁`.
 * `FirstOrder.Language.isCofinallyApproximated_start`: if `σ ∧ ψ` has models of cardinality at
-  least `ℶ_ α` for every `α < ω₁`, then the sentence `ψ` and the formula `x₀ ≠ x₁` are cofinally
-  approximated in models of `σ`.
-* `FirstOrder.Language.IsCofinallyApproximated.decide`: a cofinally approximated condition stays
-  cofinally approximated when some formula is added to `pos` or to `neg`.
+  least `ℶ_ α` for every `α < ω₁`, then the Morley seed of `ψ` (the sentence `ψ` and the formula
+  `x₀ ≠ x₁`) is cofinally approximated in models of `σ`.
+* `FirstOrder.Language.IsCofinallyApproximated.decide`: for every formula, adding it to `pos` or
+  adding it to `neg` (at least one of the two) keeps a cofinally approximated condition cofinally
+  approximated.
 * `FirstOrder.Language.IsCofinallyApproximated.exists_iSup_witness`: if a countable disjunction is
   in `pos`, one of its disjuncts can be added to `pos`.
 * `FirstOrder.Language.IsCofinallyApproximated.exists_iInf_witness`: if a countable conjunction is
@@ -73,6 +76,51 @@ namespace Language
 variable {L : Language.{u, v}} {σ : L.Sentenceω}
   {pos neg pos' neg' : Set (Σ n, L.BoundedFormulaω Empty n)} {κ κ' : Cardinal.{w}}
 
+section IsApproximatedOn
+
+variable {N : Type*} [L.Structure N] [LinearOrder N] {H H' : Set N}
+
+/-- A set `H` in a linearly ordered `L`-structure *approximates* the condition `(pos, neg)` when
+every member of `pos` holds, and every member of `neg` fails, at every increasing tuple from `H`. -/
+def IsApproximatedOn (pos neg : Set (Σ n, L.BoundedFormulaω Empty n)) (H : Set N) : Prop :=
+  ∀ (q : Σ n, L.BoundedFormulaω Empty n) (t : Fin q.1 ↪o N), (∀ i, t i ∈ H) →
+    (q ∈ pos → q.2.Realize (Empty.elim : Empty → N) t) ∧
+    (q ∈ neg → ¬q.2.Realize (Empty.elim : Empty → N) t)
+
+theorem isApproximatedOn_iff :
+    IsApproximatedOn pos neg H ↔
+      ∀ (q : Σ n, L.BoundedFormulaω Empty n) (t : Fin q.1 ↪o N), (∀ i, t i ∈ H) →
+        (q ∈ pos → q.2.Realize (Empty.elim : Empty → N) t) ∧
+        (q ∈ neg → ¬q.2.Realize (Empty.elim : Empty → N) t) :=
+  Iff.rfl
+
+/-- Approximation by a set passes to smaller conditions and smaller sets. -/
+theorem IsApproximatedOn.mono (h : IsApproximatedOn pos neg H) (hpos : pos' ⊆ pos)
+    (hneg : neg' ⊆ neg) (hH : H' ⊆ H) : IsApproximatedOn pos' neg' H' := fun q t ht ↦
+  ⟨fun hq ↦ (h q t fun i ↦ hH (ht i)).1 (hpos hq), fun hq ↦ (h q t fun i ↦ hH (ht i)).2 (hneg hq)⟩
+
+/-- A formula that holds at every increasing tuple from `H` can be added to the true formulas. -/
+theorem IsApproximatedOn.insert_pos (h : IsApproximatedOn pos neg H) {n : ℕ}
+    {ψ : L.BoundedFormulaω Empty n}
+    (hψ : ∀ t : Fin n ↪o N, (∀ i, t i ∈ H) → ψ.Realize (Empty.elim : Empty → N) t) :
+    IsApproximatedOn (insert ⟨n, ψ⟩ pos) neg H := by
+  refine fun q t ht ↦ ⟨?_, (h q t ht).2⟩
+  rintro (rfl | hq)
+  · exact hψ t ht
+  · exact (h q t ht).1 hq
+
+/-- A formula that fails at every increasing tuple from `H` can be added to the false formulas. -/
+theorem IsApproximatedOn.insert_neg (h : IsApproximatedOn pos neg H) {n : ℕ}
+    {ψ : L.BoundedFormulaω Empty n}
+    (hψ : ∀ t : Fin n ↪o N, (∀ i, t i ∈ H) → ¬ψ.Realize (Empty.elim : Empty → N) t) :
+    IsApproximatedOn pos (insert ⟨n, ψ⟩ neg) H := by
+  refine fun q t ht ↦ ⟨(h q t ht).1, ?_⟩
+  rintro (rfl | hq)
+  · exact hψ t ht
+  · exact (h q t ht).2 hq
+
+end IsApproximatedOn
+
 /-- A condition `(pos, neg)` is *approximated at `κ`* in models of `σ` when some model `N` of `σ`,
 with a linear order on its carrier, has a set `H` of cardinality at least `κ` such that every
 member of `pos` holds, and every member of `neg` fails, at every increasing tuple from `H`. The
@@ -80,26 +128,19 @@ linear order is extra data, not a symbol of `L`. -/
 def IsApproximatedAt (σ : L.Sentenceω) (pos neg : Set (Σ n, L.BoundedFormulaω Empty n))
     (κ : Cardinal.{w}) : Prop :=
   ∃ (N : Type w) (_ : L.Structure N) (_ : LinearOrder N) (H : Set N),
-    SentenceInf.Realize σ N ∧ κ ≤ #H ∧
-    ∀ (q : Σ n, L.BoundedFormulaω Empty n) (t : Fin q.1 ↪o N), (∀ i, t i ∈ H) →
-      (q ∈ pos → q.2.Realize (Empty.elim : Empty → N) t) ∧
-      (q ∈ neg → ¬q.2.Realize (Empty.elim : Empty → N) t)
+    SentenceInf.Realize σ N ∧ κ ≤ #H ∧ IsApproximatedOn pos neg H
 
 theorem isApproximatedAt_iff :
     IsApproximatedAt σ pos neg κ ↔
       ∃ (N : Type w) (_ : L.Structure N) (_ : LinearOrder N) (H : Set N),
-        SentenceInf.Realize σ N ∧ κ ≤ #H ∧
-        ∀ (q : Σ n, L.BoundedFormulaω Empty n) (t : Fin q.1 ↪o N), (∀ i, t i ∈ H) →
-          (q ∈ pos → q.2.Realize (Empty.elim : Empty → N) t) ∧
-          (q ∈ neg → ¬q.2.Realize (Empty.elim : Empty → N) t) :=
+        SentenceInf.Realize σ N ∧ κ ≤ #H ∧ IsApproximatedOn pos neg H :=
   Iff.rfl
 
 /-- Approximation passes to smaller conditions and smaller cardinals. -/
 theorem IsApproximatedAt.mono (h : IsApproximatedAt σ pos neg κ) (hpos : pos' ⊆ pos)
     (hneg : neg' ⊆ neg) (hκ : κ' ≤ κ) : IsApproximatedAt σ pos' neg' κ' := by
   obtain ⟨N, _, _, H, hσ, hH, hpn⟩ := h
-  exact ⟨N, _, _, H, hσ, hκ.trans hH, fun q t ht ↦
-    ⟨fun hq ↦ (hpn q t ht).1 (hpos hq), fun hq ↦ (hpn q t ht).2 (hneg hq)⟩⟩
+  exact ⟨N, _, _, H, hσ, hκ.trans hH, hpn.mono hpos hneg subset_rfl⟩
 
 /-- The empty condition is approximated at `κ` exactly when `σ` has a model of cardinality at
 least `κ`. -/
@@ -138,16 +179,18 @@ theorem isCofinallyApproximated_iff_forall_exists_le :
   exact hα.mono subset_rfl subset_rfl (beth_le_beth.2 hβα)
 
 /-- **The start condition.** If, for every `α < ω₁`, some model of `σ` that also satisfies `ψ` has
-cardinality at least `ℶ_ α`, then the sentence `ψ` and the formula `x₀ ≠ x₁` are cofinally
-approximated in models of `σ`: take the whole model, with any linear order. -/
+cardinality at least `ℶ_ α`, then the Morley seed of `ψ`, made of the sentence `ψ` and the formula
+`x₀ ≠ x₁`, is cofinally approximated in models of `σ`: take the whole model, with any linear
+order. -/
 theorem isCofinallyApproximated_start {ψ : L.Sentenceω}
     (h : ∀ α : Ordinal.{w}, α < ω₁ → ∃ (N : Type w) (_ : L.Structure N),
       SentenceInf.Realize σ N ∧ SentenceInf.Realize ψ N ∧ ℶ_ α ≤ #N) :
-    IsCofinallyApproximated.{u, v, w} σ {⟨0, ψ⟩, ⟨2, L.disEq⟩} ∅ := by
+    IsCofinallyApproximated.{u, v, w} σ (morleySeed ψ) ∅ := by
   intro α hα
   obtain ⟨N, _, hσ, hψ, hN⟩ := h α hα
   obtain ⟨_, -⟩ := exists_wellFoundedLT N
   refine ⟨N, _, inferInstance, Set.univ, hσ, by rwa [mk_univ], fun q t _ ↦ ⟨?_, False.elim⟩⟩
+  rw [mem_morleySeed_iff]
   rintro (rfl | rfl)
   · rw [Subsingleton.elim (⇑t) default]
     simpa [SentenceInf.realize_def, FormulaInf.realize_def] using hψ
@@ -163,25 +206,20 @@ private theorem IsCofinallyApproximated.exists_colour
     ∃ d : D, ∀ β : Ordinal.{w}, β < ω₁ →
       ∃ (N : Type w) (_ : L.Structure N) (_ : LinearOrder N) (H : Set N),
         SentenceInf.Realize σ N ∧ ℶ_ β ≤ #H ∧
-        (∀ (q : Σ n, L.BoundedFormulaω Empty n) (t : Fin q.1 ↪o N), (∀ i, t i ∈ H) →
-          (q ∈ pos → q.2.Realize (Empty.elim : Empty → N) t) ∧
-          (q ∈ neg → ¬q.2.Realize (Empty.elim : Empty → N) t)) ∧
+        IsApproximatedOn pos neg H ∧
         ∀ t : Fin n ↪o N, (∀ i, t i ∈ H) → c N t = d := by
   -- At each level `α`, approximate at `ℶ_ (α + n)` and pass to a homogeneous subset.
   have key (α : Iio (ω₁ : Ordinal.{w})) : ∃ d : D,
       ∃ (N : Type w) (_ : L.Structure N) (_ : LinearOrder N) (H : Set N),
         SentenceInf.Realize σ N ∧ ℶ_ α.val ≤ #H ∧
-        (∀ (q : Σ n, L.BoundedFormulaω Empty n) (t : Fin q.1 ↪o N), (∀ i, t i ∈ H) →
-          (q ∈ pos → q.2.Realize (Empty.elim : Empty → N) t) ∧
-          (q ∈ neg → ¬q.2.Realize (Empty.elim : Empty → N) t)) ∧
+        IsApproximatedOn pos neg H ∧
         ∀ t : Fin n ↪o N, (∀ i, t i ∈ H) → c N t = d := by
     obtain ⟨N, _, _, H, hσ, hH, hpn⟩ := h _ ((isSuccLimit_omega 1).add_natCast_lt α.property n)
     have hD : lift.{w} #D ≤ lift (ℶ_ α.val) :=
       (lift_le_aleph0.2 mk_le_aleph0).trans (aleph0_le_lift.2 (aleph0_le_beth _))
     obtain ⟨H', hH'H, hH', hc⟩ :=
       (partitionRel_beth_add α.val n).exists_subset_isHomogeneousOn hH hD fun t ↦ c N t
-    have hpn' (q : Σ n, L.BoundedFormulaω Empty n) (t : Fin q.1 ↪o N) (ht : ∀ i, t i ∈ H') :=
-      hpn q t fun i ↦ hH'H (ht i)
+    have hpn' := hpn.mono subset_rfl subset_rfl hH'H
     by_cases ht : ∃ t : Fin n ↪o N, ∀ i, t i ∈ H'
     · obtain ⟨t₀, ht₀⟩ := ht
       exact ⟨c N t₀, N, _, _, H', hσ, hH', hpn', fun t ht ↦ isHomogeneousOn_def.1 hc t t₀ ht ht₀⟩
@@ -195,8 +233,8 @@ private theorem IsCofinallyApproximated.exists_colour
   exact ⟨N, _, _, H, hσ, (beth_le_beth.2 hβα).trans hH, hpn, fun t ht ↦ (hc t ht).trans hα⟩
 
 /-- **Deciding a formula.** If a condition is cofinally approximated, then for every formula `ψ`
-in bound positions, adding `ψ` to the true formulas or adding it to the false formulas keeps the
-condition cofinally approximated. -/
+in bound positions, at least one of the two (adding `ψ` to the true formulas, or adding it to the
+false formulas) keeps the condition cofinally approximated; which one is not determined. -/
 theorem IsCofinallyApproximated.decide (h : IsCofinallyApproximated.{u, v, w} σ pos neg)
     (ψ : Σ n, L.BoundedFormulaω Empty n) :
     IsCofinallyApproximated.{u, v, w} σ (insert ψ pos) neg ∨
@@ -209,17 +247,11 @@ theorem IsCofinallyApproximated.decide (h : IsCofinallyApproximated.{u, v, w} σ
   | false =>
     refine .inr fun β hβ ↦ ?_
     obtain ⟨N, _, _, H, hσ, hH, hpn, hc⟩ := hd β hβ
-    refine ⟨N, _, _, H, hσ, hH, fun q t ht ↦ ⟨(hpn q t ht).1, ?_⟩⟩
-    rintro (rfl | hq)
-    · simpa using hc t ht
-    · exact (hpn q t ht).2 hq
+    exact ⟨N, _, _, H, hσ, hH, hpn.insert_neg fun t ht ↦ by simpa using hc t ht⟩
   | true =>
     refine .inl fun β hβ ↦ ?_
     obtain ⟨N, _, _, H, hσ, hH, hpn, hc⟩ := hd β hβ
-    refine ⟨N, _, _, H, hσ, hH, fun q t ht ↦ ⟨?_, (hpn q t ht).2⟩⟩
-    rintro (rfl | hq)
-    · simpa using hc t ht
-    · exact (hpn q t ht).1 hq
+    exact ⟨N, _, _, H, hσ, hH, hpn.insert_pos fun t ht ↦ by simpa using hc t ht⟩
 
 /-- **Witnesses for disjunctions.** If a cofinally approximated condition declares a countable
 disjunction `iSup ψs` true, then adding one of its disjuncts `ψs i` to the true formulas keeps the
@@ -234,12 +266,10 @@ theorem IsCofinallyApproximated.exists_iSup_witness
     Classical.epsilon fun i ↦ (ψs i).Realize (Empty.elim : Empty → N) xs
   refine ⟨i, fun β hβ ↦ ?_⟩
   obtain ⟨N, _, _, H, hσ, hH, hpn, hc⟩ := hi β hβ
-  refine ⟨N, _, _, H, hσ, hH, fun q t ht ↦ ⟨?_, (hpn q t ht).2⟩⟩
-  rintro (rfl | hq)
-  · have hx : ∃ i, (ψs i).Realize (Empty.elim : Empty → N) t := by
-      simpa using (hpn ⟨n, .iSup ψs⟩ t ht).1 hψ
-    exact hc t ht ▸ Classical.epsilon_spec hx
-  · exact (hpn q t ht).1 hq
+  refine ⟨N, _, _, H, hσ, hH, hpn.insert_pos fun t ht ↦ ?_⟩
+  have hx : ∃ i, (ψs i).Realize (Empty.elim : Empty → N) t := by
+    simpa using (hpn ⟨n, .iSup ψs⟩ t ht).1 hψ
+  exact hc t ht ▸ Classical.epsilon_spec hx
 
 /-- **Witnesses for conjunctions.** If a cofinally approximated condition declares a countable
 conjunction `iInf ψs` false, then adding one of its conjuncts `ψs i` to the false formulas keeps the
@@ -254,12 +284,10 @@ theorem IsCofinallyApproximated.exists_iInf_witness
     Classical.epsilon fun i ↦ ¬(ψs i).Realize (Empty.elim : Empty → N) xs
   refine ⟨i, fun β hβ ↦ ?_⟩
   obtain ⟨N, _, _, H, hσ, hH, hpn, hc⟩ := hi β hβ
-  refine ⟨N, _, _, H, hσ, hH, fun q t ht ↦ ⟨(hpn q t ht).1, ?_⟩⟩
-  rintro (rfl | hq)
-  · have hx : ∃ i, ¬(ψs i).Realize (Empty.elim : Empty → N) t := by
-      simpa using (hpn ⟨n, .iInf ψs⟩ t ht).2 hψ
-    exact hc t ht ▸ Classical.epsilon_spec hx
-  · exact (hpn q t ht).2 hq
+  refine ⟨N, _, _, H, hσ, hH, hpn.insert_neg fun t ht ↦ ?_⟩
+  have hx : ∃ i, ¬(ψs i).Realize (Empty.elim : Empty → N) t := by
+    simpa using (hpn ⟨n, .iInf ψs⟩ t ht).2 hψ
+  exact hc t ht ▸ Classical.epsilon_spec hx
 
 end Language
 
