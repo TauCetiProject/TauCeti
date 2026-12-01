@@ -428,12 +428,10 @@ theorem negativeDiscCharacteristicMap_comapNormalBundlePartialDiffeomorph_comp_s
       hdim hdim' σ hm hm2 hσi h' hg Θ F'' hε hΘc hΘf v).trans <|
     congrArg (fun w ↦ (TopPair.Hom.fst (h'.negativeDiscCharacteristicMap hn' g' F'' hε hΘc hΘf)
       w).val) (Subtype.ext ?_)
-  -- The unifier cannot recover the family `φ` from its values at `v`, so it is given.
-  exact (coe_gaugeDiscSpherePairMapOfFiberwise_fst_apply (F := F'')
-    (E := fun s ↦ h'.negativeNormalSpace hn' g' s) (E' := fun s ↦ h.negativeNormalSpace hn g s)
-    (g := ContinuousMap.id S) (φ := fun s ↦ (h.negativeNormalSpaceEquivOfComp hn hn' hσi h' g g'
-      ((σ.contMDiff.of_le hm2).contMDiffAt) (isRegularPoint_iff.2 (σ.isInvertible_mfderiv
-        (ne_bot_of_le_ne_bot (by simp) hm2)).surjective)).toContinuousLinearEquiv)
-    _ _ v).symm
+  -- Evaluate the map of disc-sphere pairs, then strip the identity base map and the
+  -- `toContinuousLinearEquiv` wrapper of `negativeNormalSpaceEquivOfComp`.
+  refine Eq.trans ?_ (Eq.symm (coe_gaugeDiscSpherePairMapOfFiberwise_fst_apply _ _ v))
+  simp only [ContinuousMap.id_apply]
+  exact congrArg (TotalSpace.mk _) (congrFun (LinearEquiv.coe_toContinuousLinearEquiv' _).symm _)
 
 end TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold
