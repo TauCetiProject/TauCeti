@@ -20,7 +20,9 @@ in `Z` can be kept separate
 (`TestFunction.exists_add_sum_eq_of_tsupport_subset_biUnion_union`). Consequently, an additive
 map on test functions which vanishes locally vanishes globally; continuity of the additive map is
 not required. If `E` is finite-dimensional, every compact
-subset of the domain also has a cutoff test function equal to one on a neighbourhood of it, every
+subset of the domain also has a cutoff test function equal to one on a neighbourhood of it (and a
+family of test functions `ψᵢ` on open sets `Ωᵢ` has cutoffs on `Ωᵢ` equal to one on the supports of
+the `ψᵢ`, `TestFunction.exists_forall_eq_one_of_mem_tsupport`), every
 point of the domain has a test function with a prescribed value there, supported in a given
 neighbourhood of the point, and every point of the domain has a test function equal to one near it
 and supported in a given neighbourhood of it (`TestFunction.exists_eqOn_one_tsupport_subset`); in
@@ -216,6 +218,15 @@ theorem exists_eventually_eq_one_nhdsSet_tsupport_union (φ ψ : 𝓓^{n}(Ω, F)
     ∃ χ : 𝓓^{n}(Ω, ℝ), ∀ᶠ x in 𝓝ˢ (tsupport φ ∪ tsupport ψ), χ x = 1 :=
   (exists_eventually_eq_one (φ.hasCompactSupport.isCompact.union ψ.hasCompactSupport.isCompact)
     (union_subset φ.tsupport_subset ψ.tsupport_subset)).imp fun _ h ↦ h.1
+
+/-- A family of test functions `ψᵢ` on open sets `Ωᵢ` has cutoff test functions `χᵢ` on `Ωᵢ` equal
+to one on the supports of the `ψᵢ`. -/
+theorem exists_forall_eq_one_of_mem_tsupport {ι : Type*} {Ω : ι → Opens E} {m : ℕ∞}
+    (ψ : ∀ i, 𝓓^{m}(Ω i, F)) :
+    ∃ χ : ∀ i, 𝓓^{n}(Ω i, ℝ), ∀ i, ∀ y ∈ tsupport (ψ i), χ i y = 1 := by
+  choose χ hχ using fun i ↦
+    exists_eventually_eq_one (n := n) (ψ i).hasCompactSupport.isCompact (ψ i).tsupport_subset
+  exact ⟨χ, fun i y hy ↦ (hχ i).1.self_of_nhdsSet y hy⟩
 
 /-- Every point of the domain has a test function taking a prescribed value at it and supported
 in a given neighbourhood of it. -/

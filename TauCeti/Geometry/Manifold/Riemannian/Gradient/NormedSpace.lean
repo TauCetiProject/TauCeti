@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Analysis.InnerProductSpace.Calculus
 public import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -19,10 +20,10 @@ import TauCeti.Topology.Algebra.Module.BilinearForm
 
 On a flat inner product space with its standard Riemannian metric, the manifold gradient agrees
 with Mathlib's `gradient`; the squared norm therefore has the expected radial gradient `2x`, of
-length `2 ‖x‖`, and the negated squared norm has gradient `-2x`. For an arbitrary Riemannian
-metric on a normed space, the gradient is read in linear coordinates through its pairing with
-constant vectors, and its squared length is `|dφ|² = dφ(g⁻¹ dφ)` for the metric coefficient field
-`g`.
+length `2 ‖x‖`, the negated squared norm has gradient `-2x`, and the squared norm of an orthogonal
+projection `P` has gradient `2 P x`. For an arbitrary Riemannian metric on a normed space, the
+gradient is read in linear coordinates through its pairing with constant vectors, and its squared
+length is `|dφ|² = dφ(g⁻¹ dφ)` for the metric coefficient field `g`.
 
 Every nonzero continuous linear functional has nonzero gradient for any positive Riemannian
 metric. In particular, the first-coordinate function has nonzero gradient, whose normalization
@@ -92,6 +93,17 @@ theorem norm_mgradient_eq_norm_gradient_of_eq {F : Type*} [NormedAddCommGroup F]
   subst hg
   exact norm_tangentSpace_vectorSpace
 
+/-- In the standard flat metric, the gradient of `x ↦ ‖P x‖²` for the orthogonal projection `P`
+onto `K`, read in `F`, is `2 P x`. -/
+theorem _root_.Submodule.fromTangentSpace_mgradient_norm_sq_starProjection {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (K : Submodule ℝ F)
+    (x : F) :
+    NormedSpace.fromTangentSpace x
+        (mgradient 𝓘(ℝ, F) (fun y : F ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) x) =
+      (2 : ℝ) • K.starProjection x := by
+  rw [mgradient_eq_gradient_of_eq rfl, (K.hasGradientAt_norm_sq_starProjection x).gradient]
+  exact NormedSpace.fromTangentSpace_apply _ _
+
 /-- The gradient of the squared norm in the standard flat metric is the radial vector field: read
 in `F` through `NormedSpace.fromTangentSpace`, it is `2 • x`.
 
@@ -103,15 +115,8 @@ theorem fromTangentSpace_mgradient_norm_sq_model_space {F : Type*} [NormedAddCom
     let _ : RiemannianBundle (fun x : F ↦ TangentSpace 𝓘(ℝ, F) x) :=
       ⟨(riemannianMetricVectorSpace F).toRiemannianMetric⟩
     NormedSpace.fromTangentSpace x (mgradient 𝓘(ℝ, F) (fun y : F ↦ ‖y‖ ^ 2) x) = (2 : ℝ) • x := by
-  dsimp only
-  have hx : (InnerProductSpace.toDual ℝ F).symm ((innerSL ℝ) x) = x := by
-    have hdual : (innerSL ℝ) x = (InnerProductSpace.toDual ℝ F) x := by
-      ext y
-      rw [InnerProductSpace.toDual_apply_apply, innerSL_apply_apply]
-    rw [hdual]
-    exact (InnerProductSpace.toDual ℝ F).symm_apply_apply x
-  rw [NormedSpace.fromTangentSpace_apply, mgradient_eq_gradient]
-  simp [gradient, fderiv_norm_sq_apply, hx, two_smul]
+  simpa [Submodule.starProjection_top] using
+    (⊤ : Submodule ℝ F).fromTangentSpace_mgradient_norm_sq_starProjection x
 
 /-- In the standard flat metric, the gradient of the squared norm has length `2 ‖x‖`. -/
 theorem norm_mgradient_norm_sq_model_space {F : Type*} [NormedAddCommGroup F]

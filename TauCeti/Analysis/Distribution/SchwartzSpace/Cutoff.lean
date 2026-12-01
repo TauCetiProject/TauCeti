@@ -62,6 +62,9 @@ derivatives are bounded independently of `R`, so its `(k, n)` seminorm is `O(R�
   `𝓢(E, F)` for finite-dimensional `E`.
 * `IsCompact.exists_schwartzMap_cutoff`: a compact subset `K` of an open set `U` has a compactly
   supported Schwartz cutoff `χ : 𝓢(E, ℂ)` with support in `U` and equal to `1` near `K`.
+* `IsCompact.exists_schwartzMap_support_subset_ball_and_eq_one`: for compact sets `K` and `L`
+  there is a Schwartz function supported in a ball about `0` and equal to `1` on the differences
+  `K - L`.
 * `SchwartzMap.hasSum_smulLeftCLM_latticeBump_sub`: the partition of unity `∑ⱼ χ(· - j) = 1` by the
   integer translates of `TauCeti.latticeBump n` cuts a Schwartz function on `ℝⁿ` into pieces whose
   series converges to it in `𝓢(ℝⁿ, F)`. The partial sums are `f` times `∑_{j ∈ s} χ(· - j)`, which
@@ -401,3 +404,15 @@ theorem IsCompact.exists_schwartzMap_cutoff [FiniteDimensional ℝ E] {K U : Set
   rw [Set.mem_preimage, Set.mem_singleton_iff] at hx
   rw [hχ]
   simp [hx]
+
+/-- **Cutoffs for differences of compact sets.** For compact sets `K` and `L` of a
+finite-dimensional space there is a Schwartz function `χ` supported in a ball about `0` and equal
+to `1` at all differences `x - y` of points `x ∈ K` and `y ∈ L`. -/
+theorem IsCompact.exists_schwartzMap_support_subset_ball_and_eq_one [FiniteDimensional ℝ E]
+    {K L : Set E} (hK : IsCompact K) (hL : IsCompact L) :
+    ∃ (χ : 𝓢(E, ℂ)) (R : ℝ), Function.support χ ⊆ ball 0 R ∧ ∀ x ∈ K, ∀ y ∈ L, χ (x - y) = 1 := by
+  obtain ⟨χ, hχc, -, hχ1⟩ := ((hK.prod hL).image continuous_sub).exists_schwartzMap_cutoff
+    isOpen_univ (subset_univ _)
+  obtain ⟨R, hR⟩ := hχc.isCompact.isBounded.subset_ball 0
+  exact ⟨χ, R, (subset_tsupport _).trans hR,
+    fun x hx y hy ↦ hχ1.self_of_nhdsSet _ ⟨(x, y), ⟨hx, hy⟩, rfl⟩⟩
