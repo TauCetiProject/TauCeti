@@ -134,7 +134,7 @@ theorem fillingSlope_eq_of_homotopic (h : IsSolidTorusNeighborhood f Φ)
     h.fillingSlope g = h.fillingSlope g' := by
   refine Slope.mk_eq_mk _ _ (Or.inl ?_)
   have hH :=
-    (ContinuousMap.Homotopic.refl (ContinuousMap.ofClass h.exteriorFrontierHomeomorph)).comp hgg'
+    (ContinuousMap.Homotopic.refl h.exteriorFrontierHomeomorph.toContinuousMap).comp hgg'
   rw [FramedBoundaryTorus.torusCurveClass_eq_singularHomologyMap,
     FramedBoundaryTorus.torusCurveClass_eq_singularHomologyMap, Homeomorph.toContinuousMap_trans,
     Homeomorph.toContinuousMap_trans,
