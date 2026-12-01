@@ -23,8 +23,8 @@ does not preserve `(D_ε, S_ε)` in general, since it changes the normal Hessian
 instead that `ρ` is a self-map of `(D_ε, S_ε)` that sends each `v ∈ D_ε` to `c v • A v` in the same
 fibre, with `c v > 0` for `v ∈ S_ε`: for instance the radial normalization of `A` onto the level
 sets of the normal Hessian. Then `ι ∘ ρ` and `A ∘ ι` are joined by the fibrewise straight-line
-homotopy in `(ν⁻, ν⁻₀)` (`TauCeti.singularHomologyMap_eq_of_forall_pos_smul`), so `ρ` acts on the
-homology of `(D_ε, S_ε)` as `A` acts on the homology of the Thom pair:
+homotopy in `(ν⁻, ν⁻₀)` (`TauCeti.thomPairSmulHomotopy`), so `ρ` acts on the homology of
+`(D_ε, S_ε)` as `A` acts on the homology of the Thom pair:
 `ρ_* ≫ ι_* = ι_* ≫ A_*`
 (`IsCriticalSubmanifold.singularHomologyMap_comp_negativeDiscThomPairMap_of_pos_smul`), and so
 `ρ_* = ι_* ≫ A_* ≫ ι_*⁻¹` (`IsCriticalSubmanifold.singularHomologyMap_eq_of_pos_smul`), in the
@@ -59,25 +59,47 @@ variable {E : Type u} {H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {E' H' : Type*} {S : Type u} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S]
-  {f : M → ℝ} {n : ℕ∞ω} {i : SmoothEmbedding J I n S M} (hn : n ≠ 0)
-  [I.Boundaryless] [IsManifold I 2 M] (h : i.IsCriticalSubmanifold f) {P : Type*}
-  (g : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn) {ε : ℝ} (r : ℕ)
-
-/-- The inclusion `(D_ε, S_ε) ⟶ (ν⁻, ν⁻₀)` sends a vector of `D_ε` written as a negative normal
-vector `w` over `p` to `w` in the total space of `ν⁻`. -/
-private theorem negativeDiscThomPairMap_fst_apply_of_eq (hε : 0 < ε)
-    (x : h.negativeDiscBundle hn P g ε) {p : S} {w : h.negativeNormalSpace hn g p}
-    (hx : x.val = TotalSpace.mk' P p (w : i.isImmersion.NormalSpace p hn)) :
-    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g)
-    TopPair.Hom.fst (h.negativeDiscThomPairMap hn P g r hε) x =
-      TotalSpace.mk' (Fin r → ℝ) (E := fun s ↦ h.negativeNormalSpace hn g s) p w := by
-  obtain ⟨⟨p', w'⟩, hx'⟩ := x
-  obtain ⟨rfl, hw⟩ := TotalSpace.mk.inj hx
-  obtain rfl := eq_of_heq hw
-  exact h.negativeDiscThomPairMap_fst_apply hn P g r hε _
-
-variable {hn h g r} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+  {f : M → ℝ} {n : ℕ∞ω} {i : SmoothEmbedding J I n S M} {hn : n ≠ 0}
+  [I.Boundaryless] [IsManifold I 2 M] {h : i.IsCriticalSubmanifold f} {P : Type*}
+  {g : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn} {ε : ℝ} {r : ℕ}
+  [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [IsManifold J 1 S]
+
+/-- The fibrewise straight-line homotopy in `(ν⁻, ν⁻₀)` from `A ∘ ι` to `ι ∘ ρ`: at `v ∈ D_ε` these
+are `A v` and `c v • A v`, in the fibre of `v`. -/
+private def rescaleHomotopy
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
+    (hV : letI := i.normalSpaceFiberBundle hn hdim
+      HasLocalSubbundleFrames P (Fin r) (h.negativeNormalSpace hn g))
+    (hε : 0 < ε) {A : ∀ s, h.negativeNormalSpace hn g s ≃L[ℝ] h.negativeNormalSpace hn g s}
+    (hA : letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g)
+      Continuous fun v : TotalSpace (Fin r → ℝ) (fun s ↦ h.negativeNormalSpace hn g s) ↦
+        TotalSpace.mk' (Fin r → ℝ) (E := fun s ↦ h.negativeNormalSpace hn g s) v.proj
+          (A v.proj v.snd))
+    {ρ : h.negativeDiscSpherePair hn P g ε ⟶ h.negativeDiscSpherePair hn P g ε}
+    {c : h.negativeDiscBundle hn P g ε → ℝ}
+    (hρ : ∀ x, (TopPair.Hom.fst ρ x).val = TotalSpace.mk' P x.val.proj
+      ((c x • A x.val.proj ⟨x.val.snd, mem_negativeNormalSpace_of_mem_negativeDiscBundle hn
+        x.property⟩ : h.negativeNormalSpace hn g x.val.proj) : i.isImmersion.NormalSpace _ hn))
+    (hc : ∀ x : (h.negativeDiscSpherePair hn P g ε).snd,
+      0 < c ((h.negativeDiscSpherePair hn P g ε).map x))
+    :
+    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g)
+    TopPair.Homotopy (h.negativeDiscThomPairMap hn P g r hε ≫
+        thomPairMapOfFiberwise (g := ContinuousMap.id S) hA)
+      (ρ ≫ h.negativeDiscThomPairMap hn P g r hε) :=
+  letI := i.normalSpaceFiberBundle hn hdim
+  haveI := i.normalSpaceVectorBundle hn hdim
+  letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g)
+  letI := hV.fiberBundle
+  haveI := hV.vectorBundle
+  thomPairSmulHomotopy (b := fun x : h.negativeDiscBundle hn P g ε ↦ x.val.proj)
+    (s := fun x : h.negativeDiscBundle hn P g ε ↦ A x.val.proj
+      ⟨x.val.snd, mem_negativeNormalSpace_of_mem_negativeDiscBundle hn x.property⟩)
+    (fun x ↦ (congrArg (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id S) hA))
+      (h.negativeDiscThomPairMap_fst_apply hn P g r hε x)).trans
+        (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id S) hA _))
+    (fun x ↦ h.negativeDiscThomPairMap_fst_apply_of_eq hn P g r hε _ (hρ x)) hc
 
 /-- **A self-map of the negative disc-sphere pair rescaling a fibrewise automorphism acts on
 homology as the automorphism.** Let `i` be a critical submanifold of `f`, `g` a fibre metric on its
@@ -110,24 +132,8 @@ theorem singularHomologyMap_comp_negativeDiscThomPairMap_of_pos_smul
         TopPair.singularHomologyMap (h.negativeDiscThomPairMap hn P g r hε) R k =
       TopPair.singularHomologyMap (h.negativeDiscThomPairMap hn P g r hε) R k ≫
         TopPair.singularHomologyMap (thomPairMapOfFiberwise (g := ContinuousMap.id S) hA) R k := by
-  let := i.normalSpaceFiberBundle hn hdim
-  have := i.normalSpaceVectorBundle hn hdim
-  let := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g)
-  let := hV.fiberBundle
-  have := hV.vectorBundle
   rw [← TopPair.singularHomologyMap_comp, ← TopPair.singularHomologyMap_comp]
-  -- At `v ∈ D_ε`, `A ∘ ι` is `A v` and `ι ∘ ρ` is `c v • A v`, in the fibre of `v`.
-  refine (singularHomologyMap_eq_of_forall_pos_smul
-    (b := fun x : h.negativeDiscBundle hn P g ε ↦ x.val.proj)
-    (s := fun x : h.negativeDiscBundle hn P g ε ↦ A x.val.proj
-      ⟨x.val.snd, mem_negativeNormalSpace_of_mem_negativeDiscBundle hn x.property⟩)
-    (fun x ↦ ?_) (fun x ↦ ?_) hc R k).symm
-  · rw [TopPair.Hom.fst_comp, CategoryTheory.comp_apply]
-    exact (congrArg (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id S) hA))
-      (h.negativeDiscThomPairMap_fst_apply hn P g r hε x)).trans
-        (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id S) hA _)
-  · rw [TopPair.Hom.fst_comp, CategoryTheory.comp_apply]
-    exact h.negativeDiscThomPairMap_fst_apply_of_eq hn g r hε _ (hρ x)
+  exact ((rescaleHomotopy hdim hV hε hA hρ hc).congr_singularHomologyMap R k).symm
 
 /-- **A self-map of the negative disc-sphere pair rescaling a fibrewise automorphism acts on
 cohomology as the automorphism.** Under the hypotheses of
@@ -157,24 +163,8 @@ theorem singularCohomologyMap_negativeDiscThomPairMap_comp_of_pos_smul
         (h.negativeDiscThomPairMap hn P g r hε) k ≫ TopPair.singularCohomologyMap ρ k =
       TopPair.singularCohomologyMap (thomPairMapOfFiberwise (g := ContinuousMap.id S) hA) k ≫
         TopPair.singularCohomologyMap (h.negativeDiscThomPairMap hn P g r hε) k := by
-  let := i.normalSpaceFiberBundle hn hdim
-  have := i.normalSpaceVectorBundle hn hdim
-  let := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g)
-  let := hV.fiberBundle
-  have := hV.vectorBundle
   rw [← TopPair.singularCohomologyMap_comp, ← TopPair.singularCohomologyMap_comp]
-  -- At `v ∈ D_ε`, `A ∘ ι` is `A v` and `ι ∘ ρ` is `c v • A v`, in the fibre of `v`.
-  refine (singularCohomologyMap_eq_of_forall_pos_smul
-    (b := fun x : h.negativeDiscBundle hn P g ε ↦ x.val.proj)
-    (s := fun x : h.negativeDiscBundle hn P g ε ↦ A x.val.proj
-      ⟨x.val.snd, mem_negativeNormalSpace_of_mem_negativeDiscBundle hn x.property⟩)
-    (fun x ↦ ?_) (fun x ↦ ?_) hc R K N k).symm
-  · rw [TopPair.Hom.fst_comp, CategoryTheory.comp_apply]
-    exact (congrArg (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id S) hA))
-      (h.negativeDiscThomPairMap_fst_apply hn P g r hε x)).trans
-        (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id S) hA _)
-  · rw [TopPair.Hom.fst_comp, CategoryTheory.comp_apply]
-    exact h.negativeDiscThomPairMap_fst_apply_of_eq hn g r hε _ (hρ x)
+  exact ((rescaleHomotopy hdim hV hε hA hρ hc).congr_singularCohomologyMap R K N k).symm
 
 /-- **The action on homology of a self-map of the negative disc-sphere pair rescaling a fibrewise
 automorphism.** Under the hypotheses of

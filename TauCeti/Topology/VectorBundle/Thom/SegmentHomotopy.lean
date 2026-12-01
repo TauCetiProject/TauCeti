@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Segment
 public import TauCeti.Topology.VectorBundle.EulerClass
 public import TauCeti.Topology.VectorBundle.Section
 public import TauCeti.Topology.VectorBundle.Smul
+import TauCeti.Analysis.Convex.Segment
 
 /-!
 # Straight-line homotopies of maps into a Thom pair
@@ -20,14 +21,16 @@ over `b x`. The fibrewise segment `(1 - τ) • s x + τ • t x` between them i
 If for every `x ∈ A` the segment from `s x` to `t x` avoids `0`, it keeps `A` inside `E₀`, so it is
 a homotopy of maps of pairs from `φ` to `ψ` (`TauCeti.thomPairSegmentHomotopy`). In particular `φ`
 and `ψ` induce the same maps on relative singular homology and cohomology
-(`TauCeti.singularHomologyMap_eq_of_forall_zero_notMem_segment`,
-`TauCeti.singularCohomologyMap_eq_of_forall_zero_notMem_segment`).
+(`TauCeti.thomPair_singularHomologyMap_eq_of_forall_zero_notMem_segment`,
+`TauCeti.thomPair_singularCohomologyMap_eq_of_forall_zero_notMem_segment`).
 
 The segment avoids `0` when `t x` is a positive multiple of the nonzero vector `s x`. So if `ψ`
-rescales `φ` fibrewise by a positive factor at the points of `A`, both maps induce the same maps on
+rescales `φ` fibrewise by a positive factor at the points of `A`, the segment is a homotopy of maps
+of pairs from `φ` to `ψ` (`TauCeti.thomPairSmulHomotopy`), and both maps induce the same maps on
 relative singular homology and cohomology
-(`TauCeti.singularHomologyMap_eq_of_forall_pos_smul`,
-`TauCeti.singularCohomologyMap_eq_of_forall_pos_smul`). No continuity of the factor is needed.
+(`TauCeti.thomPair_singularHomologyMap_eq_of_forall_pos_smul`,
+`TauCeti.thomPair_singularCohomologyMap_eq_of_forall_pos_smul`). No continuity of the factor is
+needed.
 This is how a map of pairs into a Thom pair that is fibrewise a positive multiple of a fibrewise
 linear map, such as a radial normalization onto a disc-sphere pair, is compared with that linear
 map.
@@ -120,7 +123,7 @@ theorem thomPairSegmentHomotopy_fst_apply
 point `x` of the ambient space of `P` by vectors `s x` and `t x` of the same fibre. If for every
 point of the subspace of `P` the segment from `s x` to `t x` avoids `0`, then `φ` and `ψ` induce
 the same maps on relative singular homology. -/
-theorem singularHomologyMap_eq_of_forall_zero_notMem_segment
+theorem thomPair_singularHomologyMap_eq_of_forall_zero_notMem_segment
     (hφ : ∀ x, TopPair.Hom.fst φ x = TotalSpace.mk' F (b x) (s x))
     (hψ : ∀ x, TopPair.Hom.fst ψ x = TotalSpace.mk' F (b x) (t x))
     (h : ∀ x : P.snd, (0 : E (b (P.map x))) ∉ segment ℝ (s (P.map x)) (t (P.map x)))
@@ -130,9 +133,9 @@ theorem singularHomologyMap_eq_of_forall_zero_notMem_segment
   (thomPairSegmentHomotopy hφ hψ h).congr_singularHomologyMap R n
 
 /-- **Maps into a Thom pair joined by fibrewise segments avoiding `0` agree on cohomology.** Under
-the hypotheses of `TauCeti.singularHomologyMap_eq_of_forall_zero_notMem_segment`, `φ` and `ψ`
-induce the same maps on relative singular cohomology. -/
-theorem singularCohomologyMap_eq_of_forall_zero_notMem_segment
+the hypotheses of `TauCeti.thomPair_singularHomologyMap_eq_of_forall_zero_notMem_segment`, `φ`
+and `ψ` induce the same maps on relative singular cohomology. -/
+theorem thomPair_singularCohomologyMap_eq_of_forall_zero_notMem_segment
     (hφ : ∀ x, TopPair.Hom.fst φ x = TotalSpace.mk' F (b x) (s x))
     (hψ : ∀ x, TopPair.Hom.fst ψ x = TotalSpace.mk' F (b x) (t x))
     (h : ∀ x : P.snd, (0 : E (b (P.map x))) ∉ segment ℝ (s (P.map x)) (t (P.map x)))
@@ -141,17 +144,6 @@ theorem singularCohomologyMap_eq_of_forall_zero_notMem_segment
     TopPair.singularCohomologyMap (R := R) (k := k) (M := M) φ n =
       TopPair.singularCohomologyMap ψ n :=
   (thomPairSegmentHomotopy hφ hψ h).congr_singularCohomologyMap R k M n
-
-/-- The segment from a nonzero vector `v` to a positive multiple `c • v` avoids `0`. -/
-private theorem zero_notMem_segment_smul {V : Type*} [AddCommMonoid V] [Module ℝ V] {v : V}
-    (hv : v ≠ 0) {c : ℝ} (hc : 0 < c) : (0 : V) ∉ segment ℝ v (c • v) := by
-  rintro ⟨a, d, ha, hd, had, h0⟩
-  rw [smul_smul, ← add_smul] at h0
-  have hpos : 0 < a + d * c := by
-    rcases hd.eq_or_lt with rfl | hd
-    · linarith
-    · nlinarith [mul_pos hd hc]
-  exact (smul_eq_zero.1 h0).elim hpos.ne' hv
 
 omit [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F] [∀ b, Module ℝ (E b)]
   [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E] in
@@ -164,25 +156,35 @@ private theorem ne_zero_of_hom_fst_eq
     (TopPair.Hom.w_apply φ x).trans (hφ _)
   rwa [e] at h
 
+/-- **The straight-line homotopy from a map into a Thom pair to a positive fibrewise rescaling.**
+Let `φ ψ : P ⟶ (E, E₀)` be maps of pairs into the Thom pair of a real vector bundle, given at every
+point `x` of the ambient space of `P` by vectors `s x` and `c x • s x` of the same fibre. If `c` is
+positive on the subspace of `P`, then `TauCeti.thomPairSegmentHomotopy` is a homotopy of maps of
+pairs from `φ` to `ψ`. No continuity of `c` is assumed. -/
+def thomPairSmulHomotopy {c : P.fst → ℝ}
+    (hφ : ∀ x, TopPair.Hom.fst φ x = TotalSpace.mk' F (b x) (s x))
+    (hψ : ∀ x, TopPair.Hom.fst ψ x = TotalSpace.mk' F (b x) (c x • s x))
+    (hc : ∀ x : P.snd, 0 < c (P.map x)) : TopPair.Homotopy φ ψ :=
+  thomPairSegmentHomotopy hφ hψ fun x ↦ zero_notMem_segment_smul (ne_zero_of_hom_fst_eq hφ x) (hc x)
+
 /-- **A positive fibrewise rescaling of a map into a Thom pair does not change it on homology.**
 Let `φ ψ : P ⟶ (E, E₀)` be maps of pairs into the Thom pair of a real vector bundle, given at every
 point `x` of the ambient space of `P` by vectors `s x` and `c x • s x` of the same fibre. If `c` is
 positive on the subspace of `P`, then `φ` and `ψ` induce the same maps on relative singular
 homology. No continuity of `c` is assumed. -/
-theorem singularHomologyMap_eq_of_forall_pos_smul {c : P.fst → ℝ}
+theorem thomPair_singularHomologyMap_eq_of_forall_pos_smul {c : P.fst → ℝ}
     (hφ : ∀ x, TopPair.Hom.fst φ x = TotalSpace.mk' F (b x) (s x))
     (hψ : ∀ x, TopPair.Hom.fst ψ x = TotalSpace.mk' F (b x) (c x • s x))
     (hc : ∀ x : P.snd, 0 < c (P.map x))
     {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C] [CategoryWithHomology C]
     (R : C) (n : ℕ) :
     P.singularHomologyMap φ R n = P.singularHomologyMap ψ R n :=
-  singularHomologyMap_eq_of_forall_zero_notMem_segment hφ hψ
-    (fun x ↦ zero_notMem_segment_smul (ne_zero_of_hom_fst_eq hφ x) (hc x)) R n
+  (thomPairSmulHomotopy hφ hψ hc).congr_singularHomologyMap R n
 
 /-- **A positive fibrewise rescaling of a map into a Thom pair does not change it on cohomology.**
-Under the hypotheses of `TauCeti.singularHomologyMap_eq_of_forall_pos_smul`, `φ` and `ψ` induce the
-same maps on relative singular cohomology. -/
-theorem singularCohomologyMap_eq_of_forall_pos_smul {c : P.fst → ℝ}
+Under the hypotheses of `TauCeti.thomPair_singularHomologyMap_eq_of_forall_pos_smul`, `φ` and `ψ`
+induce the same maps on relative singular cohomology. -/
+theorem thomPair_singularCohomologyMap_eq_of_forall_pos_smul {c : P.fst → ℝ}
     (hφ : ∀ x, TopPair.Hom.fst φ x = TotalSpace.mk' F (b x) (s x))
     (hψ : ∀ x, TopPair.Hom.fst ψ x = TotalSpace.mk' F (b x) (c x • s x))
     (hc : ∀ x : P.snd, 0 < c (P.map x))
@@ -190,7 +192,6 @@ theorem singularCohomologyMap_eq_of_forall_pos_smul {c : P.fst → ℝ}
     [Linear k C] (M : C) (n : ℕ) :
     TopPair.singularCohomologyMap (R := R) (k := k) (M := M) φ n =
       TopPair.singularCohomologyMap ψ n :=
-  singularCohomologyMap_eq_of_forall_zero_notMem_segment hφ hψ
-    (fun x ↦ zero_notMem_segment_smul (ne_zero_of_hom_fst_eq hφ x) (hc x)) R k M n
+  (thomPairSmulHomotopy hφ hψ hc).congr_singularCohomologyMap R k M n
 
 end TauCeti
