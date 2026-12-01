@@ -46,6 +46,13 @@ instance ambientIsotopicToIdSubgroup.normal : (ambientIsotopicToIdSubgroup X).No
     obtain ⟨Φ, rfl⟩ := mem_ambientIsotopicToIdSubgroup.1 hf
     exact mem_ambientIsotopicToIdSubgroup.2 ⟨Φ.conj g, Φ.finalHomeomorph_conj g⟩
 
+/-- The final homeomorphism of an ambient isotopy is isotopic to the identity. -/
+theorem ambientIsotopicToIdSubgroup_le_isotopicToIdSubgroup :
+    ambientIsotopicToIdSubgroup X ≤ isotopicToIdSubgroup X := by
+  intro f hf
+  obtain ⟨Φ, rfl⟩ := mem_ambientIsotopicToIdSubgroup.1 hf
+  exact finalHomeomorph_mem_isotopicToIdSubgroup Φ
+
 /-- The self-homeomorphisms of a space modulo ambient isotopy. -/
 abbrev AmbientMappingClassGroup (X : Type*) [TopologicalSpace X] :=
   (X ≃ₜ X) ⧸ ambientIsotopicToIdSubgroup X
@@ -65,6 +72,12 @@ noncomputable def toMappingClassGroupFull (X : Type*) [TopologicalSpace X] :
 theorem toMappingClassGroupFull_mk (f : X ≃ₜ X) :
     toMappingClassGroupFull X (QuotientGroup.mk f) = MappingClassGroupFull.mk X f := by
   rw [toMappingClassGroupFull, QuotientGroup.lift_mk']
+
+/-- Every topological mapping class is the class of an ambient mapping class. -/
+theorem toMappingClassGroupFull_surjective : Function.Surjective (toMappingClassGroupFull X) :=
+  fun c ↦ by
+    obtain ⟨f, rfl⟩ := MappingClassGroupFull.mk_surjective c
+    exact ⟨QuotientGroup.mk f, toMappingClassGroupFull_mk f⟩
 
 end AmbientMappingClassGroup
 
