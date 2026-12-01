@@ -37,10 +37,11 @@ distance at least `(k + 1)⁻¹` from the faces (`TauCeti.faceFlatCompact`), whi
 own neighbourhoods of the faces and together reach every compact subset of `U ∩ K`. Every weighted
 extended norm of a testing element is finite. The weighted synthesis of
 `TauCeti.Analysis.LocallyConvex.WeightedSynthesis`, with bounds dominating both the defining
-seminorms of `𝓓^{n}_{K}(E, F)` and all the weighted extended norms `f.weightedENorm (W i) j`, gives
-the separable Banach space `TauCeti.FaceFlatCarrier E F n K U W` with a continuous injective linear
-map into `𝓓^{n}_{K}(E, F)` (`TauCeti.faceFlatCarrierMap_injective`). Lower semicontinuity carries
-the bounds on the testing elements to the carrier:
+seminorms of `𝓓^{n}_{K}(E, F)` and the weighted extended norms `f.weightedENorm (W i) j` of the
+weights `W i` bounded on the compact subsets of `U` (an infinite weighted extended norm contributes
+`0`), gives the separable Banach space `TauCeti.FaceFlatCarrier E F n K U W` with a continuous
+injective linear map into `𝓓^{n}_{K}(E, F)` (`TauCeti.faceFlatCarrierMap_injective`). Lower
+semicontinuity carries the bounds on the testing elements to the carrier:
 
 * every weighted extended norm `f.weightedENorm (W i) j` is bounded on the carrier by a multiple of
   its norm (`TauCeti.exists_weightedENorm_faceFlatCarrierMap_le`), as is every defining seminorm
@@ -58,8 +59,8 @@ be included alongside the face-distance weights.
 
 ## Main definitions
 
-* `TauCeti.FaceFlatCarrier E F n K U W`: the separable Banach carrier of face-flat `C^n`
-  functions.
+* `TauCeti.FaceFlatCarrier E F n K U W`: the separable Banach carrier of `C^n` functions, flat on
+  the faces for the weights `W i` bounded on the compact subsets of `U`.
 * `TauCeti.faceFlatCarrierMap E F n K U W`: its continuous injective linear map into
   `𝓓^{n}_{K}(E, F)`.
 
@@ -196,8 +197,10 @@ variable (E F : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddComm
 /-- **The face-flat carrier.** The separable Banach space of `C^n` functions supported in `K`
 obtained by weighted synthesis (`TauCeti.SynthesisCarrier`) from the testing elements
 `TauCeti.faceFlatTest`, dense sequences of the functions supported at a positive distance from
-the faces `Uᶜ`, with bounds dominating the defining seminorms of `𝓓^{n}_{K}(E, F)` and the weighted
-suprema `f.weightedENorm (W i) j` of all weights `W i` and orders `j`. -/
+the faces `Uᶜ`, with bounds dominating the defining seminorms of `𝓓^{n}_{K}(E, F)` and, for each
+weight `W i` bounded on the compact subsets of `U` and each order `j`, the weighted suprema
+`f.weightedENorm (W i) j` (`TauCeti.weightedENorm_faceFlatTest_le`); an infinite weighted extended
+norm of a testing element contributes `0` to the bounds. -/
 def FaceFlatCarrier : Type :=
   SynthesisCarrier (ContDiffMapSupportedIn.withSeminorms ℝ E F n K)
     (seminorm_faceFlatTest_le E F n K U W)
