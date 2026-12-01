@@ -780,8 +780,11 @@ theorem exists_pos_eventually_exists_rightInverse_eq_of_floerOperator_eq_zero_pr
           0 := by
     filter_upwards [ae_floer_add_of_floerOperator_eq_zero ω hp hpt hw hu' hwp hp' hF hξ] with z hz
     simpa only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] using hz
+  -- The injectivity estimate bounds `‖ξ₁ - ξ₂‖` by `2 * ‖k - k‖ = 0`.
   have h : ξ₁ = ξ₂ := by
-    simpa [hk, sub_eq_zero] using hinj ξ₁ ξ₂ hr₁ hr₂ (hweak hu₁ hp₁ hF₁ hξ₁) (hweak hu₂ hp₂ hF₂ hξ₂)
+    have hle := hinj ξ₁ ξ₂ hr₁ hr₂ (hweak hu₁ hp₁ hF₁ hξ₁) (hweak hu₂ hp₂ hF₂ hξ₂)
+    simp only [hk, sub_self, norm_zero, mul_zero] at hle
+    exact sub_eq_zero.1 (norm_le_zero_iff.1 hle)
   -- Equal elements of `W^{1,p}` have equal continuous representatives `u_i - w_R`.
   have hcv {u' : ℝ × ℝ → V} {ξ : CylinderSobolev.W1p V p} (hu' : Differentiable ℝ u')
       (hp' : ∀ s t, u' (s, t + 1) = u' (s, t))
