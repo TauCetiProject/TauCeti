@@ -11,9 +11,10 @@ public import Mathlib.Topology.FiberBundle.Constructions
 # The fibrewise product as a closed relation
 
 The total space of a fibrewise product has the topology induced from the product of total
-spaces, so each of its two components depends continuously on a vector. Its image consists
-exactly of pairs with equal base points. Over a Hausdorff base this gives a closed embedding,
-useful for properness of bundle actions.
+spaces, so a map into it is continuous exactly when its two components are
+(`FiberBundle.Prod.continuous_iff`), and each component depends continuously on a vector. Its
+image consists exactly of pairs with equal base points. Over a Hausdorff base this gives a closed
+embedding, useful for properness of bundle actions.
 -/
 
 public section
@@ -57,6 +58,14 @@ theorem isEmbedding_diag :
   simp only [Prod.mk.injEq, TotalSpace.mk_inj] at h
   rcases h with ⟨rfl, rfl⟩
   rfl
+
+/-- **Continuity into a fibrewise product**: a map into the total space of `E₁ ×ᵇ E₂` is continuous
+exactly when its two components, read in the total spaces of `E₁` and `E₂`, are. -/
+theorem continuous_iff {Z : Type*} [TopologicalSpace Z]
+    {f : Z → TotalSpace (F₁ × F₂) (E₁ ×ᵇ E₂)} :
+    Continuous f ↔ Continuous (fun z ↦ (⟨(f z).proj, (f z).snd.1⟩ : TotalSpace F₁ E₁)) ∧
+      Continuous (fun z ↦ (⟨(f z).proj, (f z).snd.2⟩ : TotalSpace F₂ E₂)) :=
+  (isInducing_diag F₁ E₁ F₂ E₂).continuous_iff.trans continuous_prodMk
 
 /-- The first component of a vector of a fibrewise product, as a point of the first bundle,
 depends continuously on the vector. -/
