@@ -61,8 +61,10 @@ Consequently:
   (`TauCeti.IsSectionClassicalElliptic.finiteDimensional_cohomology`),
   and represented by the harmonic sections `ker d₁ ∩ ker d₀†`
   (`LinearPMap.harmonicSpaceEquivCohomology`);
-* the ranges of `d₀` and `d₁` are closed, and `L²(F, μ)` is the orthogonal sum of the range of
-  `d₀`, the harmonic sections and the range of `d₁†`, the **Hodge decomposition**
+* the ranges of `d₀` and `d₁` are closed (`LinearPMap.CompactProperty.isClosed_range_left` and
+  `LinearPMap.CompactProperty.isClosed_range_right` applied to the compactness property), so
+  `L²(F, μ)` is the orthogonal sum of the range of `d₀`, the harmonic sections and the range of
+  `d₁†`, the **Hodge decomposition**
   (`TauCeti.IsSectionClassicalElliptic.range_sup_harmonicSpace_sup_range_adjoint`);
 * the Laplacian `d₀ d₀† + d₁† d₁` of the complex is self-adjoint with compact resolvent
   (`TauCeti.IsSectionClassicalElliptic.hasCompactResolvent_hodgeLaplacian`),
@@ -611,10 +613,13 @@ theorem IsSectionClassicalElliptic.finiteDimensional_cohomology
     hP' hQ hQ' hPP' hQQ' hm).finiteDimensional_cohomology hc₀ hd₀ hc₁ hcomplex
 
 /-- **The Hodge decomposition of an elliptic complex.** Under the hypotheses of
-`TauCeti.IsSectionClassicalElliptic.finiteDimensional_cohomology`, the ranges of the weak
-realizations `d₀ = (P')†` of `P` and `d₁ = (Q')†` of `Q` are closed, and `L²(F, μ)` is the sum of
-the range of `d₀`, the harmonic sections `ker d₁ ∩ ker d₀†` and the range of `d₁†`. The three
-summands are pairwise orthogonal (`LinearPMap.isOrtho_topologicalClosure_range_harmonicSpace`,
+`TauCeti.IsSectionClassicalElliptic.finiteDimensional_cohomology`, `L²(F, μ)` is the sum of the
+range of the weak realization `d₀ = (P')†` of `P`, the harmonic sections `ker d₁ ∩ ker d₀†` and the
+range of `d₁†`, where `d₁ = (Q')†` is the weak realization of `Q`. The proof uses that the ranges of
+`d₀` and `d₁` are closed, which `LinearPMap.CompactProperty.isClosed_range_left` and
+`LinearPMap.CompactProperty.isClosed_range_right` derive from the compactness property
+`TauCeti.IsSectionClassicalElliptic.compactProperty_adjoint_sectionChartSobolevRealization`. The
+three summands are pairwise orthogonal (`LinearPMap.isOrtho_topologicalClosure_range_harmonicSpace`,
 `LinearPMap.isOrtho_harmonicSpace_topologicalClosure_range_adjoint`,
 `LinearPMap.isOrtho_topologicalClosure_range_topologicalClosure_range_adjoint`). -/
 theorem IsSectionClassicalElliptic.range_sup_harmonicSpace_sup_range_adjoint

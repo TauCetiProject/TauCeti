@@ -259,22 +259,6 @@ theorem dense_domain_sectionChartSobolevRealization :
 
 variable {P}
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
-  [SecondCountableTopology M] [BorelSpace M] [IsFiniteMeasure μ] [FiniteDimensional ℂ V]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V E]
-  [FiniteDimensional ℂ W] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
-  [ContinuousFiberNorm W F] in
-/-- **Symmetry of the formal adjoint of sections.** If `Q : Γ(F) → Γ(E)` is a formal adjoint of
-`P : Γ(E) → Γ(F)` for `μ` and the Hermitian metrics, `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ`, then `P` is a
-formal adjoint of `Q`: conjugating the identity swaps the two factors of each inner product. This
-is the bundle counterpart of `TauCeti.integral_inner_symm_of_forall_integral_inner_eq`. -/
-theorem _root_.ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq
-    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-    (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ) (v u) :
-    ∫ x, ⟪Q v x, u x⟫_ℂ ∂μ = ∫ x, ⟪v x, P u x⟫_ℂ ∂μ := by
-  -- The fibres `E x` and `F x` vary with `x`, so conjugate under the integral pointwise.
-  simpa only [← integral_conj, inner_conj_symm] using congr_arg (starRingEnd ℂ) (hPQ u v).symm
-
 /-- **The adjoint of the realization is tested against smooth sections.** For a classical
 pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m ≥ 0` and `f` in the domain of the adjoint
 of its realization, `⟪f, P v⟫ = ⟪(P)† f, v⟫` in `L²` for every smooth section `v` of `E`. -/
