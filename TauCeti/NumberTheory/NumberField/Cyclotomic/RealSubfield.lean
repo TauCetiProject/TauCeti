@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.MaximalRealSubfield
 import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.Algebra.GroupWithZero.Divisibility
 import TauCeti.Data.ZMod.Units
 import TauCeti.FieldTheory.Galois.Restriction
 
@@ -121,7 +122,7 @@ theorem realCyclotomicSubfield_eq_map_maximalRealSubfield (h : m ∣ N)
 `m`-th root `ζ` in the ambient field. -/
 theorem realCyclotomicSubfield_eq_adjoin_add_inv (h : m ∣ N) {ζ : L}
     (hζ : IsPrimitiveRoot ζ m) : realCyclotomicSubfield h = ℚ⟮ζ + ζ⁻¹⟯ := by
-  have : NeZero m := ⟨fun hm ↦ NeZero.ne N (Nat.eq_zero_of_zero_dvd (hm ▸ h))⟩
+  have : NeZero m := NeZero.of_dvd h
   let F := ℚ⟮ζ⟯
   have := hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
   let z : F := ⟨ζ, mem_adjoin_simple_self ℚ ζ⟩

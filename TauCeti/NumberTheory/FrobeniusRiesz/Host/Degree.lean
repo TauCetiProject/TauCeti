@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.Quadratic.Degree
 public import TauCeti.NumberTheory.FrobeniusRiesz.Host.Basic
+import TauCeti.Algebra.GroupWithZero.Divisibility
 import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Basic
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 
@@ -148,7 +149,7 @@ theorem finrank_maximalRealSubfield_dyadicHost_pair {N n f q d : ℕ} [NeZero N]
     let ζ := complexRoot (2 ^ (n + 2))
     let E := dyadicHost (M.comap (complexField N).val) {q, d} h₂ hqdN
     finrank ℚ (maximalRealSubfield E) = 2 * finrank ℚ ↥(ℚ⟮ζ + ζ⁻¹⟯ ⊔ M) := by
-  have : NeZero f := ⟨fun h ↦ NeZero.ne N (Nat.eq_zero_of_zero_dvd (h ▸ hf))⟩
+  have : NeZero f := NeZero.of_dvd hf
   obtain ⟨u, v, hu, hv, hmap⟩ := exists_map_dyadicHost_pair_eq
     (hM.trans (IntermediateField.isCyclotomicExtension_le_of_dvd ℚ ℂ _ _ _ _ hf))
     h₂ hqdN hq hd hq₄ hd₄
