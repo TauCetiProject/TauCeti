@@ -52,8 +52,8 @@ for all `a ≤ s ≤ t ≤ c`.
   `TauCeti.hasGrowthBound_exp_integral_smul_one`: the scalar linear family
   `(t, s) ↦ exp (∫ r in s..t, a r) • 1` and its growth bound `(ω, 1)` when `a ≤ ω`.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.isEvolutionFamily`,
-  `TauCeti.Semigroups.StronglyContinuousSemigroup.HasGrowthBound.toEvolutionFamily`, and
-  `TauCeti.Semigroups.IsMildSolution.isMildSolutionOn`: strongly continuous semigroups induce
+  `TauCeti.Semigroups.StronglyContinuousSemigroup.HasGrowthBound.hasGrowthBound_realOperator_sub`,
+  and `TauCeti.Semigroups.IsMildSolution.isMildSolutionOn`: strongly continuous semigroups induce
   evolution families, and every Tau Ceti homogeneous mild solution satisfies `IsMildSolutionOn`
   with `F = 0` on any `[a, c]` with `0 ≤ a`.
 
@@ -433,9 +433,9 @@ theorem _root_.TauCeti.Semigroups.StronglyContinuousSemigroup.isEvolutionFamily 
 
 /-- A semigroup growth bound `S.HasGrowthBound ω M` gives the evolution-family growth bound
 `HasGrowthBound (fun t s ↦ S.realOperator (t - s)) ω M`. -/
-theorem _root_.TauCeti.Semigroups.StronglyContinuousSemigroup.HasGrowthBound.toEvolutionFamily
+theorem Semigroups.StronglyContinuousSemigroup.HasGrowthBound.hasGrowthBound_realOperator_sub
     {S : StronglyContinuousSemigroup X} {ω M : ℝ} (hb : S.HasGrowthBound ω M) :
-    HasGrowthBound (fun t s ↦ S.realOperator (t - s)) ω M :=
+    TauCeti.HasGrowthBound (fun t s ↦ S.realOperator (t - s)) ω M :=
   fun s t hst ↦ hb.bound (t - s) (sub_nonneg.mpr hst)
 
 /-- **Semigroup mild solutions are mild solutions for `F = 0`.** Every Tau Ceti homogeneous mild
