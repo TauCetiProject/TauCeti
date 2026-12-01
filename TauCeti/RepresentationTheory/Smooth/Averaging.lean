@@ -277,7 +277,8 @@ theorem smoothAverage_subgroup_comp_smoothAverage (H : Subgroup K) [CompactSpace
 
 /-- A linear map that is constant on the orbit of `v` takes the same value at `v` and at its
 average. -/
-theorem map_smoothAverage_of_forall_apply_eq (φ : V →ₗ[A] W) {v : V} (hφ : ∀ k, φ (σ k v) = φ v) :
+theorem map_smoothAverage_of_forall_apply_eq {W' : Type*} [AddCommMonoid W'] [Module A W']
+    (φ : V →ₗ[A] W') {v : V} (hφ : ∀ k, φ (σ k v) = φ v) :
     φ (σ.smoothAverage hK v) = φ v := by
   -- average over the cosets of the stabilizer `H` of `v`: each of the `[K : H]` terms is `φ v`
   have hH := IsSmooth.isOpen_stabilizer (ρ := σ) v

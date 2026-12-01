@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
+import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
 import TauCeti.Algebra.Module.ZLattice.BaseChange
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Op
 import TauCeti.LinearAlgebra.Basis.RestrictScalars
 
 /-!
@@ -53,14 +55,15 @@ For a finite index type `d`, the integer vectors `d → ℤ` are the standard la
   tiled by the lattice translates of a bounded convex cell of arbitrarily large measure.
 * `Module.Basis.mem_span_basisFun_iff`: a point of `ℝ^ι` lies in the standard lattice `ℤ^ι`
   exactly when it is the coordinate vector of an element of `Λ` in a `ℤ`-basis of `Λ`.
-* `Module.Basis.ofZLatticeBasis_restrictScalars_piBasisFun`: the real basis of the standard
-  lattice `ℤ^ι` given by its standard `ℤ`-basis is the standard basis of `ι → ℝ`.
+* `Module.Basis.ofZLatticeBasis_restrictScalars`: the real basis of the lattice `span ℤ (range b)`
+  given by its `ℤ`-basis `b.restrictScalars ℤ` is `b`.
 * `TauCeti.summable_pi_int_iff_summable_span`: for a finite index type `d`, summability over
   the integer vectors `d → ℤ` is summability over the standard lattice `ℤ^d ⊆ ℝ^d`.
 * `ZLattice.exists_basis_span_eq`: a full lattice is the `ℤ`-span of a basis of the ambient space.
 * `ZLattice.module_free_and_finite_of_injective`: the source of an injective linear map whose
   range is a full lattice is a free `ℤ`-module of finite rank.
 * `ZLattice.mem_comap`: `x ∈ ZLattice.comap K L e` if and only if `e x ∈ L`.
+* `ZLattice.comap_restrictScalars`: the pull-back along `e` does not depend on the field of scalars.
 * `ZLattice.instDiscreteTopologyComapSubtype`: the restriction `L ∩ V` of a discrete subgroup `L`
   to a subspace `V` is discrete.
 * `ZLattice.instIsZLatticeComapSpanSubtype`: a discrete subgroup is a full lattice in its span.
@@ -72,6 +75,8 @@ For a finite index type `d`, the integer vectors `d → ℤ` are the standard la
   range.
 * `ZLattice.finiteDimensional_of_isZLattice`: a finitely generated full lattice in a normed
   space over a normed field forces the space to be finite-dimensional.
+* `ZLattice.det_eq_intCast_det_restrict`: if a real linear map `f` maps a full lattice `L` into
+  itself, `det f` is the integer determinant of its restriction to `L`.
 * `ZLattice.discreteTopology_of_norm_sq_mem_int_mul`: a lattice whose squared norms are all
   multiples of a positive constant `c` by integers is discrete.
 * `IsZLattice.of_le`: a discrete subgroup containing a full lattice is a full lattice.
@@ -207,12 +212,13 @@ theorem _root_.Module.Basis.mem_span_basisFun_iff [Finite ι] {Λ : Type*} [AddC
   · rintro ⟨l, rfl⟩ i
     simp
 
-/-- The real basis of the standard lattice `ℤ^ι` determined by its standard `ℤ`-basis is the
-standard basis of `ι → ℝ`. -/
+/-- The real basis of the lattice `span ℤ (range b)` determined by its `ℤ`-basis
+`b.restrictScalars ℤ` is `b`; for `b = Pi.basisFun ℝ ι`, the real basis of the standard lattice
+`ℤ^ι` given by its standard `ℤ`-basis is the standard basis of `ι → ℝ`. -/
 @[simp]
-theorem _root_.Module.Basis.ofZLatticeBasis_restrictScalars_piBasisFun [Fintype ι] :
-    ((Pi.basisFun ℝ ι).restrictScalars ℤ).ofZLatticeBasis ℝ
-        (Submodule.span ℤ (range (Pi.basisFun ℝ ι))) = Pi.basisFun ℝ ι :=
+theorem _root_.Module.Basis.ofZLatticeBasis_restrictScalars [Finite ι] [FiniteDimensional ℝ E]
+    (b : Basis ι ℝ E) :
+    (b.restrictScalars ℤ).ofZLatticeBasis ℝ (Submodule.span ℤ (range b)) = b :=
   Basis.eq_of_apply_eq fun i ↦ by
     rw [Basis.ofZLatticeBasis_apply, Basis.restrictScalars_apply]
 
@@ -246,6 +252,17 @@ theorem mem_comap (K : Type*) [NormedField K] {E F : Type*} [NormedAddCommGroup 
     [NormedSpace K E] [NormedAddCommGroup F] [NormedSpace K F] (L : Submodule ℤ E)
     (e : F →ₗ[K] E) {x : F} : x ∈ ZLattice.comap K L e ↔ e x ∈ L :=
   Iff.rfl
+
+/-- The pull-back of a lattice along a linear map does not depend on the field of scalars: for a
+`K'`-linear map `e` and a field `K` acting compatibly on `K'`, `E` and `F` (for instance
+`ℝ ⊆ ℂ`), pulling back along `e` viewed as a `K`-linear map gives the same subgroup. -/
+@[simp]
+theorem comap_restrictScalars (K : Type*) {K' : Type*} [NormedField K] [NormedField K']
+    [SMul K K'] {E F : Type*} [NormedAddCommGroup E] [NormedSpace K' E] [NormedSpace K E]
+    [IsScalarTower K K' E] [NormedAddCommGroup F] [NormedSpace K' F] [NormedSpace K F]
+    [IsScalarTower K K' F] (L : Submodule ℤ E) (e : F →ₗ[K'] E) :
+    ZLattice.comap K L (e.restrictScalars K) = ZLattice.comap K' L e := by
+  simp only [ZLattice.comap, LinearMap.restrictScalars_trans]
 
 /-- The restriction `L ∩ V` of a discrete subgroup `L` to a subspace `V`, viewed as a subgroup of
 `V`, is discrete. -/
@@ -308,6 +325,28 @@ theorem finiteDimensional_of_isZLattice {K : Type*} [NormedField K] {E : Type*}
     [IsZLattice K L] [Module.Finite ℤ L] : FiniteDimensional K E :=
   Module.finite_def.2 <| by
     simpa [IsZLattice.span_top] using (Module.Finite.iff_fg.1 ‹Module.Finite ℤ L›).span (A := K)
+
+/-- **The determinant of a lattice-preserving map is an integer.** If `f L ⊆ L` for a full lattice
+`L`, then `det f` is the determinant of the `ℤ`-linear restriction of `f` to `L`: `f` is the base
+change of that restriction (`ZLattice.isBaseChange_subtype`). In infinite dimension both sides are
+`1` by convention. -/
+theorem det_eq_intCast_det_restrict {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L] {f : E →ₗ[ℝ] E}
+    (hf : ∀ l ∈ L, f l ∈ L) :
+    LinearMap.det f = ((LinearMap.det ((f.restrictScalars ℤ).restrict hf) : ℤ) : ℝ) := by
+  by_cases hE : FiniteDimensional ℝ E
+  swap
+  · -- A finitely generated full lattice would make `E` finite-dimensional.
+    have hL : ¬Module.Finite ℤ L := fun hL ↦ hE (finiteDimensional_of_isZLattice L)
+    rw [LinearMap.det_eq_one_of_not_module_finite hE,
+      LinearMap.det_eq_one_of_not_module_finite hL, Int.cast_one]
+  have := ZLattice.module_free ℝ L
+  have j := isBaseChange_subtype ℝ L
+  -- `f` is the base change of its restriction: both agree on `L`.
+  have hg : j.endHom ((f.restrictScalars ℤ).restrict hf) = f :=
+    j.algHom_ext _ _ fun x ↦ IsBaseChange.endHom_comp_apply j _ x
+  conv_lhs => rw [← hg]
+  rw [IsBaseChange.det_endHom, eq_intCast]
 
 /-- A lattice whose squared norms are all multiples `c m` (`m : ℤ`) of a constant `c > 0` is
 discrete: a nonzero vector has squared norm at least `c`, hence norm at least `√c`. -/
@@ -418,10 +457,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 theorem ZLattice.isAddFundamentalDomain_op {ι : Type*} [Finite ι] [MeasurableSpace E]
     [OpensMeasurableSpace E] (b : Module.Basis ι ℤ L) (μ : Measure E) :
     IsAddFundamentalDomain L.toAddSubgroup.op
-      (ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ)) μ := by
-  have hF : IsAddFundamentalDomain L.toAddSubgroup
-      (ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ)) μ := ZLattice.isAddFundamentalDomain b μ
-  exact hF.preimage_of_equiv (MeasurePreserving.id μ).quasiMeasurePreserving
-    L.toAddSubgroup.equivOp.bijective fun g x ↦ add_comm x (g : E)
+      (ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ)) μ :=
+  isAddFundamentalDomain_op_iff.2 (ZLattice.isAddFundamentalDomain b μ)
 
 end

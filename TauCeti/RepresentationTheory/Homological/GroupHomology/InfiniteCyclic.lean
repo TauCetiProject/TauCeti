@@ -108,12 +108,11 @@ theorem injective_applyAsHom_sub (hg : ¬IsOfFinOrder g) :
 theorem range_applyAsHom_sub_eq_ker_augmentation (hg : ∀ x, x ∈ Subgroup.zpowers g) :
     LinearMap.range (applyAsHom (leftRegular k G) g - 𝟙 _).hom.toLinearMap =
       LinearMap.ker (augmentation k G).hom.toLinearMap := by
-  have hgen : Subgroup.closure {g} = ⊤ :=
-    (Subgroup.zpowers_eq_closure g).symm.trans ((Subgroup.eq_top_iff' _).2 hg)
   ext x
   rw [LinearMap.mem_ker, Representation.IntertwiningMap.toLinearMap_apply,
     augmentation_hom_apply, ← RingHom.mem_ker,
-    TauCeti.MonoidAlgebra.ker_augmentation_eq_span_of_closure_eq_top k hgen, Set.image_singleton,
+    TauCeti.MonoidAlgebra.ker_augmentation_eq_span_single_sub_one k
+      ((Subgroup.eq_top_iff' _).2 hg),
     Ideal.mem_span_singleton']
   refine exists_congr fun y ↦ ?_
   rw [Representation.IntertwiningMap.toLinearMap_apply, applyAsHom_sub_hom_apply, mul_comm]

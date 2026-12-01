@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import TauCeti.Data.Fin.Basic
 
@@ -18,7 +19,8 @@ that an adjacent vertex is the successor or predecessor, and shows that there ar
 neighbours `v + 1` and `v - 1`; when `m ≥ 3`, they are distinct and really are neighbours. For
 arguments about positions along a cycle it restates adjacency through the values of the
 vertices in `ℕ`, with the wrap-around from `m - 1` to `0` made explicit. It also exhibits the
-rotations and reflections of `Fin m` as automorphisms of the cycle graph.
+rotations and reflections of `Fin m` as automorphisms of the cycle graph, and that a cycle graph on
+at least four vertices has no triangle.
 
 ## Main results
 
@@ -30,6 +32,7 @@ rotations and reflections of `Fin m` as automorphisms of the cycle graph.
 * `TauCeti.cycleGraph_adj_iff_val`: adjacency in terms of the values of the vertices in `ℕ`.
 * `TauCeti.cycleGraphAddRightIso`, `TauCeti.cycleGraphSubLeftIso`: the rotations `v ↦ v + k` and
   the reflections `v ↦ k - v` are automorphisms of the cycle graph.
+* `TauCeti.cliqueFree_three_cycleGraph`: a cycle graph on at least four vertices has no triangle.
 -/
 
 public section
@@ -96,6 +99,17 @@ theorem cycleGraph_adj_iff_val (hm : m ≠ 1) {i j : Fin m} :
     omega
   · rw [Fin.sub_val_of_le h.le, Fin.coe_sub_iff_lt.2 h]
     omega
+
+omit [NeZero m] in
+/-- **A cycle graph on at least four vertices has no triangle.** -/
+theorem cliqueFree_three_cycleGraph (hm : 4 ≤ m) : (cycleGraph m).CliqueFree 3 := by
+  intro s hs
+  obtain ⟨a, b, c, hab, hac, hbc, -⟩ := is3Clique_iff.1 hs
+  rw [cycleGraph_adj_iff_val (by omega)] at hab hac hbc
+  have := a.isLt
+  have := b.isLt
+  have := c.isLt
+  omega
 
 /-! ## Rotations and reflections of a cycle graph -/
 

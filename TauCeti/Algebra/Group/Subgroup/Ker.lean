@@ -12,11 +12,11 @@ public import Mathlib.Algebra.Group.Subgroup.Basic
 
 This file supplies the characteristic membership equation for the subgroup equality locus, the
 invariance of the range of a group homomorphism under precomposition with a surjection, the
-compatibility of ranges and kernels with a commutative square, the range and kernel of the
-pointwise inverse of a homomorphism into a commutative group, the kernel of a pointwise product of
-homomorphisms, the kernel of a homomorphism into a product, and the homomorphism between the ranges
-of two homomorphisms out of the same group when the first kernel lies in the second, an isomorphism
-when the kernels are equal.
+commutativity of the range as pairwise commutation of values, the compatibility of ranges and
+kernels with a commutative square, the range and kernel of the pointwise inverse of a homomorphism
+into a commutative group, the kernel of a pointwise product of homomorphisms, the kernel of a
+homomorphism into a product, and the homomorphism between the ranges of two homomorphisms out of the
+same group when the first kernel lies in the second, an isomorphism when the kernels are equal.
 
 ## Main results
 
@@ -26,6 +26,8 @@ when the kernels are equal.
   carried into the range of the opposite side.
 * `MonoidHom.ker_le_comap_ker_of_comp_eq`: in a commutative square, the kernel of one side is
   carried into the kernel of the opposite side.
+* `MonoidHom.forall_commute_iff_isMulCommutative_range`: the values of a homomorphism commute
+  pairwise exactly when its range is commutative.
 * `MonoidHom.range_inv`, `MonoidHom.ker_inv`: the pointwise inverse `f⁻¹` has the same range and
   kernel as `f`.
 * `MonoidHom.ker_compl₂_compr₂_of_injective`, `AddMonoidHom.ker_compl₂_compr₂_of_injective`:
@@ -85,6 +87,18 @@ theorem ker_le_comap_ker_of_comp_eq {H G' H' : Type*} [MulOneClass H] [Group G']
     {d : G →* H} {d' : G' →* H'} {f₀ : G →* G'} {f₁ : H →* H'} (h : f₁.comp d = d'.comp f₀) :
     d.ker ≤ d'.ker.comap f₀ := fun a ha => by
   rw [Subgroup.mem_comap, mem_ker, ← comp_apply, ← h, comp_apply, mem_ker.mp ha, map_one]
+
+/-- The values of a group homomorphism commute pairwise exactly when its range is commutative. -/
+@[to_additive /-- The values of an additive group homomorphism commute pairwise exactly when its
+range is commutative. -/]
+theorem forall_commute_iff_isMulCommutative_range {H : Type*} [Group H] (f : G →* H) :
+    (∀ a b : G, Commute (f a) (f b)) ↔ IsMulCommutative f.range := by
+  rw [isMulCommutative_iff_of_setLike]
+  constructor
+  · rintro h _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
+    exact h a b
+  · intro h a b
+    exact h _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
 
 /-- The pointwise inverse of a homomorphism into a commutative group has the same range. -/
 @[to_additive (attr := simp) /-- The pointwise negation of a homomorphism into a commutative
