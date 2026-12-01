@@ -16,14 +16,17 @@ any `OpensMeasurableSpace`. Consequently `f =ᵐ[μ.restrict sᶜ] 0` without an
 assumption on `s` or `f`.
 
 The file also records that almost every point under `μ.restrict s` belongs to `closure s` whether
-or not `s` is measurable, the total mass of a rescaled restriction, and that normalized
-restrictions to sets of positive mass, scaled by the smallest mass over their number, sum to at
-most the measure.
+or not `s` is measurable, that two sets agree almost everywhere when the indicators of an almost
+everywhere nonzero function on them do, the total mass of a rescaled restriction, and that
+normalized restrictions to sets of positive mass, scaled by the smallest mass over their number,
+sum to at most the measure.
 
 ## Main results
 
 * `MeasureTheory.ae_restrict_mem_closure`: almost every point under `μ.restrict s` lies in
   `closure s`.
+* `MeasureTheory.ae_eq_set_of_indicator_ae_eq`: if `f ≠ 0` almost everywhere and
+  `s.indicator f =ᵐ[μ] t.indicator f`, then `s =ᵐ[μ] t`.
 * `MeasureTheory.Measure.smul_restrict_univ`: `(s • μ.restrict A) univ = s * μ A`.
 * `MeasureTheory.Measure.smul_sum_inv_smul_restrict_le`: the normalized restrictions of a measure
   to finitely many sets, scaled by the smallest mass over their number, sum to at most the
@@ -54,6 +57,25 @@ theorem ae_restrict_compl_eq_zero_of_tsupport_subset {α β : Type*} [Measurable
   ae_restrict_of_ae_restrict_of_subset (compl_subset_compl.2 hf) <|
     ae_restrict_of_forall_mem (isClosed_tsupport f).isOpen_compl.measurableSet fun _ hx ↦
       image_eq_zero_of_notMem_tsupport hx
+
+/-- Two sets agree almost everywhere when the indicators on them of an almost everywhere nonzero
+function agree almost everywhere. This is the converse of Mathlib's
+`MeasureTheory.indicator_ae_eq_of_ae_eq_set`. -/
+theorem ae_eq_set_of_indicator_ae_eq {α β : Type*} [MeasurableSpace α] [Zero β]
+    {μ : Measure α} {s t : Set α} {f : α → β} (hf : ∀ᵐ x ∂μ, f x ≠ 0)
+    (h : s.indicator f =ᵐ[μ] t.indicator f) : s =ᵐ[μ] t := by
+  refine Filter.eventuallyEqSet_iff.mpr ?_
+  filter_upwards [hf, h] with x hfx hx
+  -- Where `f x ≠ 0`, each indicator is nonzero exactly on its set.
+  constructor
+  · intro hs
+    by_contra ht
+    rw [indicator_of_mem hs, indicator_of_notMem ht] at hx
+    exact hfx hx
+  · intro ht
+    by_contra hs
+    rw [indicator_of_mem ht, indicator_of_notMem hs] at hx
+    exact hfx hx.symm
 
 namespace Measure
 
