@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Nilpotent.Exp
+public import TauCeti.RingTheory.Nilpotent.Exp.Basic
 
 /-!
 # Monodromy transport
@@ -105,14 +105,15 @@ theorem monodromyTransport_mul (a c : K) (N : A) :
 the transports along `c` and `d`. -/
 theorem monodromyTransport_add {N : A} (hN : IsNilpotent N) (c d : K) :
     monodromyTransport (c + d) N = monodromyTransport c N * monodromyTransport d N := by
-  simp only [monodromyTransport_def, add_smul, neg_add]
-  exact exp_add_of_commute ((Commute.refl N).smul_left c |>.smul_right d).neg_left.neg_right
-    (hN.smul c).neg (hN.smul d).neg
+  simpa only [monodromyTransport_def, ← smul_neg, Units.val_mul, coe_expSMulHom, toAdd_mul,
+    toAdd_ofAdd] using
+    congrArg Units.val ((expSMulHom K hN.neg).map_mul (.ofAdd c) (.ofAdd d))
 
 /-- For nilpotent monodromy, the transport is a unit. -/
 theorem isUnit_monodromyTransport {N : A} (hN : IsNilpotent N) (c : K) :
-    IsUnit (monodromyTransport c N) :=
-  isUnit_exp (hN.smul c).neg
+    IsUnit (monodromyTransport c N) := by
+  simpa only [monodromyTransport_def, coe_expSMulHom, toAdd_ofAdd, smul_neg] using
+    (expSMulHom K hN.neg (.ofAdd c)).isUnit
 
 /-- If `N ^ 2 = 0`, the transport along `c` is `1 - c • N`. -/
 theorem monodromyTransport_eq_one_sub_smul {N : A} (hN : N ^ 2 = 0) (c : K) :
