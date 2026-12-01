@@ -63,7 +63,7 @@ private theorem add_le_norm_comp_indicatorMultiplication_union (hp : p ≠ ∞)
   set u := Ms (((σ : 𝕜) * c₁) • x) + Mt (((τ : 𝕜) * c₂) • y)
   have hu : ‖u‖ ≤ 1 := by
     have hpow : ‖u‖ ^ p.toReal ≤ 1 := by
-      rw [Lp.norm_indicatorMultiplication_add_rpow_of_disjoint hp hs ht hst]
+      rw [Lp.norm_indicatorMultiplication_add_rpow_of_aedisjoint hp hs ht hst.aedisjoint]
       have h₁ : ‖Ms (((σ : 𝕜) * c₁) • x)‖ ≤ σ := by
         refine (Lp.norm_indicatorMultiplication_apply_le hs _).trans ?_
         rw [norm_smul, norm_mul, hc₁, mul_one, RCLike.norm_ofReal, abs_of_nonneg hσ]

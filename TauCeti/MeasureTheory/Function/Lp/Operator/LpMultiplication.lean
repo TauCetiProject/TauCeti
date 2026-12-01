@@ -46,8 +46,8 @@ intersection (`indicatorMultiplication_comp_indicatorMultiplication`), it splits
 it is a contraction (`norm_indicatorMultiplication_le`), so restricting an operator to a smaller
 set does not increase its norm (`norm_comp_indicatorMultiplication_le_of_subset`), the `Lʳ`
 seminorm of `1_s f` is that of `f` on `s` (`eLpNorm_indicatorMultiplication`), the `p`-th
-powers of the `Lᵖ` norms add over disjoint sets for `p < ∞`
-(`norm_indicatorMultiplication_add_rpow_of_disjoint`), and it is self-adjoint on `L²`
+powers of the `Lᵖ` norms add over almost disjoint sets for `p < ∞`
+(`norm_indicatorMultiplication_add_rpow_of_aedisjoint`), and it is self-adjoint on `L²`
 (`inner_indicatorMultiplication_left`, `adjoint_indicatorMultiplication`).
 
 Compare `MeasureTheory.Lp.multiplicationOperator` and `BoundedContinuousFunction.mulLp`.
@@ -318,11 +318,11 @@ theorem norm_comp_indicatorMultiplication_le_of_subset {F : Type*} [SeminormedAd
   rw [eLpNorm_congr_ae (indicatorMultiplication_ae hs f),
     eLpNorm_indicator_eq_eLpNorm_restrict hs.nullMeasurableSet]
 
-/-- For `p < ∞` and disjoint measurable sets `s` and `t`, the `p`-th power of the `Lᵖ` norm of
-`1_s f + 1_t g` is the sum of those of `1_s f` and `1_t g`: `Lᵖ(s ∪ t)` is the `ℓᵖ` sum of `Lᵖ(s)`
-and `Lᵖ(t)`. -/
-theorem norm_indicatorMultiplication_add_rpow_of_disjoint (hp : p ≠ ∞) {t : Set α}
-    (hs : MeasurableSet s) (ht : MeasurableSet t) (hst : Disjoint s t) (f g : Lp E p μ) :
+/-- For `p < ∞` and measurable sets `s` and `t` that are disjoint up to a null set, the `p`-th power
+of the `Lᵖ` norm of `1_s f + 1_t g` is the sum of those of `1_s f` and `1_t g`: `Lᵖ(s ∪ t)` is the
+`ℓᵖ` sum of `Lᵖ(s)` and `Lᵖ(t)`. -/
+theorem norm_indicatorMultiplication_add_rpow_of_aedisjoint (hp : p ≠ ∞) {t : Set α}
+    (hs : MeasurableSet s) (ht : MeasurableSet t) (hst : AEDisjoint μ s t) (f g : Lp E p μ) :
     ‖indicatorMultiplication 𝕜 p hs f + indicatorMultiplication 𝕜 p ht g‖ ^ p.toReal =
       ‖indicatorMultiplication 𝕜 p hs f‖ ^ p.toReal +
         ‖indicatorMultiplication 𝕜 p ht g‖ ^ p.toReal := by
@@ -337,7 +337,7 @@ theorem norm_indicatorMultiplication_add_rpow_of_disjoint (hp : p ≠ ∞) {t : 
     eLpNorm_congr_ae (indicatorMultiplication_ae (𝕜 := 𝕜) hs f),
     eLpNorm_congr_ae (indicatorMultiplication_ae (𝕜 := 𝕜) ht g),
     AEDisjoint.eLpNorm_add_rpow
-      (hst.mono Set.support_indicator_subset Set.support_indicator_subset).aedisjoint
+      (hst.mono Set.support_indicator_subset Set.support_indicator_subset)
       (zero_lt_one.trans_le Fact.out).ne' hp ((Lp.aestronglyMeasurable f).indicator hs)
       ((Lp.aestronglyMeasurable g).indicator ht)]
   exact ENNReal.toReal_add
