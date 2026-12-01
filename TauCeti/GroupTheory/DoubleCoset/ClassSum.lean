@@ -211,48 +211,31 @@ end ClassSum
 
 section OrbitClassSum
 
-private theorem mackeySubgroup_equiv_of_mk_eq {Γ K : Subgroup G} {g h : G}
-    (heq : DoubleCoset.mk Γ K g = DoubleCoset.mk Γ K h) :
-    Nonempty (mackeySubgroup g K Γ ≃* mackeySubgroup h K Γ) := by
-  rcases DoubleCoset.rel_iff.mp (Quotient.exact' heq.symm) with ⟨a, ha, k, hk, rfl⟩
-  exact ⟨(mackeySubgroupCongr ha hk h).symm⟩
-
 open Classical in
 private theorem exists_transporter_finset (Γ K : Subgroup G) (g h : G)
     [Finite (mackeySubgroup h K Γ)] :
     ∃ s : Finset G, (∀ γ : G, γ ∈ s ↔ γ ∈ Γ ∧ g⁻¹ * γ * h ∈ K) ∧
       s.card = if DoubleCoset.mk Γ K g = DoubleCoset.mk Γ K h then
         Nat.card (mackeySubgroup g K Γ) else 0 := by
-  by_cases heq : DoubleCoset.mk Γ K g = DoubleCoset.mk Γ K h
-  · rcases DoubleCoset.rel_iff.mp (Quotient.exact' heq.symm) with ⟨a, ha, k, hk, rfl⟩
-    let _ : Fintype (mackeySubgroup h K Γ) := Fintype.ofFinite _
-    refine ⟨(Finset.univ : Finset (mackeySubgroup h K Γ)).map
-        ⟨fun x : mackeySubgroup h K Γ ↦ a * x.val,
-          (mul_right_injective a).comp Subtype.val_injective⟩, ?_, ?_⟩
-    · intro γ
-      simp only [Finset.mem_map, Finset.mem_univ, Function.Embedding.coeFn_mk, true_and]
-      constructor
-      · rintro ⟨x, rfl⟩
-        obtain ⟨hxΓ, hxK⟩ := mem_mackeySubgroup_iff.mp x.property
-        refine ⟨Γ.mul_mem ha hxΓ, ?_⟩
-        have hcalc : (a * h * k)⁻¹ * (a * x.val) * h = k⁻¹ * (h⁻¹ * x.val * h) := by group
-        rw [hcalc]
-        exact K.mul_mem (K.inv_mem hk) hxK
-      · rintro ⟨hγΓ, hγK⟩
-        have hmem_m : a⁻¹ * γ ∈ mackeySubgroup h K Γ := by
-          rw [mem_mackeySubgroup_iff]
-          refine ⟨Γ.mul_mem (Γ.inv_mem ha) hγΓ, ?_⟩
-          have hcalc : h⁻¹ * (a⁻¹ * γ) * h = k * ((a * h * k)⁻¹ * γ * h) := by group
-          rw [hcalc]
-          exact K.mul_mem hk hγK
-        exact ⟨⟨a⁻¹ * γ, hmem_m⟩, by group⟩
-    · simp only [heq, ↓reduceIte, Finset.card_map, Finset.card_univ, ← Nat.card_eq_fintype_card]
-      exact Nat.card_congr (mackeySubgroupCongr ha hk h).toEquiv
-  · refine ⟨∅, fun γ ↦ ?_, by simp [heq]⟩
-    simp only [Finset.notMem_empty, false_iff, not_and]
-    intro hγΓ hγK
-    apply heq
-    exact Quotient.sound' (DoubleCoset.rel_iff.mpr ⟨γ⁻¹, Γ.inv_mem hγΓ, g⁻¹ * γ * h, hγK, by group⟩)
+  have hfin : Finite {γ : Γ // g⁻¹ * γ * h ∈ K} := by
+    by_cases heq : DoubleCoset.mk Γ K g = DoubleCoset.mk Γ K h
+    · obtain ⟨e⟩ := nonempty_mulEquiv_mackeySubgroup_of_mk_eq heq
+      have : Finite (mackeySubgroup g K Γ) := Finite.of_equiv _ e.symm.toEquiv
+      exact finite_inv_mul_mul_mem (s := g) (H := K) (K := Γ) h
+    · have := DoubleCoset.isEmpty_inv_mul_mul_mem_of_mk_ne (Ne.symm heq)
+      infer_instance
+  let _ : Fintype {γ : Γ // g⁻¹ * γ * h ∈ K} := Fintype.ofFinite _
+  refine ⟨(Finset.univ : Finset {γ : Γ // g⁻¹ * γ * h ∈ K}).map
+      ⟨fun x ↦ x.val.val, Subtype.val_injective.comp Subtype.val_injective⟩, ?_, ?_⟩
+  · intro γ
+    simp only [Finset.mem_map, Finset.mem_univ, Function.Embedding.coeFn_mk, true_and,
+      Subtype.exists]
+    exact ⟨by rintro ⟨γ', hγ', hK, rfl⟩; exact ⟨hγ', hK⟩, fun ⟨hγ, hK⟩ ↦ ⟨γ, hγ, hK, rfl⟩⟩
+  · rw [Finset.card_map, Finset.card_univ, ← Nat.card_eq_fintype_card]
+    split_ifs with heq
+    · exact natCard_inv_mul_mul_mem heq
+    · have := DoubleCoset.isEmpty_inv_mul_mul_mem_of_mk_ne (Ne.symm heq)
+      exact Nat.card_of_isEmpty
 
 /-- The class sum of the function equal to `#(Γ ∩ g K g⁻¹)` on the double coset `Γ g₀ K` and `0`
 elsewhere is `1`, provided `Γ ∩ g₀ K g₀⁻¹` is finite. -/
@@ -267,7 +250,7 @@ theorem doubleCosetClassSum_ite_natCard_mackeySubgroup (Γ K : Subgroup G) (g₀
       simp [DoubleCoset.out_eq', hq])]
   set q₀ : DoubleCoset.Quotient (Γ : Set G) K := DoubleCoset.mk Γ K g₀
   have hfin : Finite (mackeySubgroup q₀.out K Γ) := by
-    obtain ⟨e⟩ := mackeySubgroup_equiv_of_mk_eq (DoubleCoset.out_eq' q₀).symm
+    obtain ⟨e⟩ := nonempty_mulEquiv_mackeySubgroup_of_mk_eq (DoubleCoset.out_eq' q₀).symm
     exact Finite.of_equiv _ e.toEquiv
   simp only [DoubleCoset.out_eq', ↓reduceIte, smul_eq_mul]
   exact inv_mul_cancel₀ (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
@@ -342,7 +325,8 @@ private theorem sum_transporter_ite_eq {H X : Type*} [Group H] [MulAction G X]
       rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul,
         card_filter_smul_eq hι he ha hk hh (mem_T d), DoubleCoset.out_eq']
       split_ifs with hd
-      · obtain ⟨e'⟩ := mackeySubgroup_equiv_of_mk_eq (hd.trans (DoubleCoset.out_eq' d).symm)
+      · obtain ⟨e'⟩ :=
+          nonempty_mulEquiv_mackeySubgroup_of_mk_eq (hd.trans (DoubleCoset.out_eq' d).symm)
         rw [Nat.card_congr e'.toEquiv, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr Nat.card_pos.ne')]
       · simp
     simp only [Subgroup.smul_def, hinner, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
