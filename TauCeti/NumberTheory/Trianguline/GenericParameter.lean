@@ -113,6 +113,22 @@ section Basic
 
 variable {δ : ι → Kˣ →* Eˣ}
 
+/-- Unfolds `IsGenericParameter`: for all `i ≠ j` neither `δ_i / δ_j` nor `ε δ_j / δ_i` is an
+algebraic character. -/
+theorem isGenericParameter_iff :
+    IsGenericParameter p δ ↔ ∀ ⦃i j : ι⦄, i ≠ j → δ i / δ j ∉ algebraicCharacters ℚ_[p] K E ∧
+      normUnitPartCharacter p K E * δ j / δ i ∉ algebraicCharacters ℚ_[p] K E :=
+  Iff.rfl
+
+/-- Unfolds `IsRegularParameter`: for all `i ≠ j` and all nonnegative integers `a_σ` the ratio
+`δ_i / δ_j` is neither `∏_σ x_σ ^ (-a_σ)` nor `ε ∏_σ x_σ ^ a_σ`. -/
+theorem isRegularParameter_iff :
+    IsRegularParameter p δ ↔ ∀ ⦃i j : ι⦄, i ≠ j → ∀ a : (K →ₐ[ℚ_[p]] E) → ℕ,
+      δ i / δ j ≠ algebraicCharacter ℚ_[p] K E (fun σ ↦ -(a σ : ℤ)) ∧
+        δ i / δ j ≠
+          normUnitPartCharacter p K E * algebraicCharacter ℚ_[p] K E (fun σ ↦ (a σ : ℤ)) :=
+  Iff.rfl
+
 /-- `x / y = ε χ` gives `ε y / x = ε / (x / y) = χ⁻¹`. The group lemmas are applied explicitly
 because `rw` cannot use them on `Kˣ →* Eˣ` (see the implementation notes). -/
 private theorem mul_div_eq_inv_of_div_eq_mul {ε x y χ : Kˣ →* Eˣ} (h : x / y = ε * χ) :
