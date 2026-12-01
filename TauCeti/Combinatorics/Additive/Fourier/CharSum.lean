@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
-import TauCeti.Analysis.Fourier.FiniteAbelian.UniformDistance
 
 /-!
 # Character sums of finite subsets of a finite abelian group
@@ -100,10 +99,9 @@ theorem norm_charSum_sq_eq_sum {G : Type*} [AddGroup G] [Finite G] (A : Finset G
 theorem sum_sum_addChar_eq_card_mul_card_filter {G ι : Type*} [AddCommGroup G] [Fintype G]
     [DecidableEq G] (s : Finset ι) (f : ι → G) :
     ∑ ψ : AddChar G ℂ, ∑ t ∈ s, ψ (f t) = (Fintype.card G : ℂ) * #{t ∈ s | f t = 0} := by
-  refine Eq.trans ?_ (TauCeti.card_mul_eq_sum_addChar (fun g : G ↦ (#{t ∈ s | f t = g} : ℂ)) 0).symm
-  refine sum_congr rfl fun ψ _ ↦ ?_
-  simp_rw [neg_zero, AddChar.map_zero_eq_one, mul_one, ← nsmul_eq_mul, ← sum_const]
-  exact (sum_fiberwise' s f fun g ↦ ψ g).symm
+  rw [sum_comm]
+  simp_rw [AddChar.sum_apply_eq_ite]
+  rw [← sum_filter, sum_const, nsmul_eq_mul, mul_comm]
 
 /-- **Parseval's identity for a finite set**: for every finite subset `A` of a finite abelian
 group `G`, `∑ ψ : AddChar G ℂ, ‖charSum A ψ‖ ^ 2 = |G| · |A|`. -/
