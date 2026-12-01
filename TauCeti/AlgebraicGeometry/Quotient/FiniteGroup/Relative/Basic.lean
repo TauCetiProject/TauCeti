@@ -250,10 +250,9 @@ theorem isLocalization_invariantSections_basicOpen [Finite G] [A.X.IsQuasicohere
       ∀ g, (sectionsAlgHom (ρ g).asIso.hom V).toRingHom x = x := by
     rw [Subalgebra.setRange_algebraMap]
     exact mem_invariantSections
-  have : IsLocalization (Algebra.algebraMapSubmonoid Γ(A.X, U)
-      (.powers (algebraMap Γ(X, U) (invariantSections ρ U) r))) Γ(A.X, X.basicOpen r) := by
-    rw [Algebra.algebraMapSubmonoid_powers]
-    exact A.isLocalization_basicOpen hU r
+  have : IsLocalization.Away (algebraMap (invariantSections ρ U) Γ(A.X, U)
+      (algebraMap Γ(X, U) (invariantSections ρ U) r)) Γ(A.X, X.basicOpen r) :=
+    A.isLocalization_basicOpen hU r
   exact TauCeti.FixedPoints.isLocalization_of_mem_range_iff
     (fun g ↦ (sectionsAlgHom (ρ g).asIso.hom U).toRingHom)
     (fun g ↦ (sectionsAlgHom (ρ g).asIso.hom (X.basicOpen r)).toRingHom)
