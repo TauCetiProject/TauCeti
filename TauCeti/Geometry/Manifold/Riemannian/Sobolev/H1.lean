@@ -344,7 +344,8 @@ theorem toLp_ofSmooth_ae_eq (u : C^∞⟮I, M; ℝ⟯) :
 have the same class in `L²(M)`, hence agree, since the Riemannian volume charges every nonempty open
 set. -/
 theorem ofSmooth_injective : Function.Injective (ofSmooth (I := I) (M := M)) := fun u v huv ↦ by
-  have h : (ContinuousMap.ofClass u) = v := ContinuousMap.toLp_injective (p := 2) (𝕜 := ℝ)
+  have h : ContinuousMap.ofClass u = ContinuousMap.ofClass v := ContinuousMap.toLp_injective (p :=
+      2) (𝕜 := ℝ)
     (riemannianVolume I M) (by simpa only [toLp_ofSmooth] using congrArg toLp huv)
   exact ContMDiffMap.ext fun x ↦ DFunLike.congr_fun h x
 
@@ -478,7 +479,8 @@ private theorem inner_ofSmooth_right_eq_inner (w : SobolevH1 I M) (φ : C^∞⟮
   have hφ := φ.contMDiff.of_le (n := ∞) (m := 2) (by simp)
   have hΔ := continuous_laplaceBeltrami hφ
   rw [inner_ofSmooth, toLp_ofSmooth, ContinuousMap.inner_toLp]
-  simp only [subLaplaceBeltrami, ContinuousMap.coe_mk, conj_trivial, sub_mul]
+  simp only [subLaplaceBeltrami, ContinuousMap.coe_mk, ContinuousMap.coe_ofClass, conj_trivial,
+      sub_mul]
   rw [integral_sub (f := fun x ↦ φ x * u x) (g := fun x ↦ laplaceBeltrami I φ x * u x)
       ((map_continuous φ).mul (map_continuous u)).integrable_of_compactSpace
       (hΔ.mul (map_continuous u)).integrable_of_compactSpace]

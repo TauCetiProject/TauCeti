@@ -201,8 +201,9 @@ private theorem chartMetricDerivative_eq (k : ℕ∞)
   have hT : IsOpen ((extChartTargetOpens I x₀ : Set E)) := (extChartTargetOpens I x₀).isOpen
   have hz : (z : E) ∈ (extChartTargetOpens I x₀ : Set E) := mem_extChartTargetOpens.mpr z.property
   refine (chartMetricDerivative_apply g x₀ m z).trans ?_
-  simp only [ContinuousMap.comp_apply, ContinuousMap.coe_ofClass, coe_chartTargetHomeomorph_apply,
-    ContMDiffMap.openIteratedFDerivContinuousMap_apply, symInclusion_apply]
+  simp only [ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap,
+    coe_chartTargetHomeomorph_apply, ContMDiffMap.openIteratedFDerivContinuousMap_apply,
+    symInclusion_apply]
   rw [← ContinuousLinearMap.iteratedFDerivWithin_comp_left _
     ((ContMDiffMap.contMDiffOn_extend _ _ _).contDiffOn.contDiffWithinAt hz) hT.uniqueDiffOn hz
     (by exact_mod_cast hm), ← iteratedFDerivWithin_of_isOpen m hT hz]

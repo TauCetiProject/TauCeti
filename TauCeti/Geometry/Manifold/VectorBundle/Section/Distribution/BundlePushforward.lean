@@ -98,18 +98,19 @@ private def cutoffCompLinearMap (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSup
       smul_function_mem_compactlySupported_of_hasCompactSupport χ hχ _⟩
   map_add' s t := by
     ext x
-    simp only [ContinuousMap.coe_mk, map_add, Submodule.coe_add, pullback_add,
+    simp only [map_add, Submodule.coe_add, pullback_add,
       LinearEquiv.symm_apply_apply, ContMDiffSection.smul_apply, coe_add, Pi.add_apply,
       pullback_apply, AddMemClass.mk_add_mk]
     -- The fibre of `f*V` at `x` is `V (f x)`.
-    exact smul_add (χ x) (s (f x)) (t (f x))
+    exact smul_add (χ x) ((((ofCompactlySupported J F V).symm s).val.pullback f) x)
+      ((((ofCompactlySupported J F V).symm t).val.pullback f) x)
   map_smul' a s := by
     ext x
-    simp only [ContinuousMap.coe_mk, map_smul, SetLike.val_smul, pullback_smul,
+    simp only [map_smul, SetLike.val_smul, pullback_smul,
       LinearEquiv.symm_apply_apply, ContMDiffSection.smul_apply, coe_smul, Pi.smul_apply,
       pullback_apply, RingHom.id_apply, SetLike.mk_smul_mk]
     -- The fibre of `f*V` at `x` is `V (f x)`.
-    exact smul_comm (χ x) a (s (f x))
+    exact smul_comm (χ x) a ((((ofCompactlySupported J F V).symm s).val.pullback f) x)
 
 /-- The **pullback of tests along a smooth map `f : X → Y`, cut off by `χ`**: a test `s` of a
 vector bundle `V` over `Y` is sent to the test `x ↦ χ x • s (f x)` of the pullback bundle `f*V`
@@ -155,7 +156,7 @@ def cutoffCompCLM (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ) (f : 
         mem_supportedIn.2 ((tsupport_smul_function_subset _ _).trans inter_subset_left))).congr
       fun s ↦ ?_
     ext x
-    simp only [ContinuousMap.coe_mk, comp_apply, LinearEquiv.symm_apply_apply,
+    simp only [comp_apply, LinearEquiv.symm_apply_apply,
       ofSupportedIn_apply, ContMDiffSection.smul_apply, pullback_apply, cutoffCompLinearMap,
       LinearMap.coe_mk, AddHom.coe_mk]
 
@@ -163,8 +164,8 @@ def cutoffCompCLM (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ) (f : 
 @[simp]
 theorem cutoffCompCLM_apply (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ) (f : C^∞⟮I, X; J, Y⟯)
     (s : BundleTest J F V) (x : X) :
-    dsimp% only [ContinuousMap.coe_mk] (cutoffCompCLM χ hχ f s x = χ x • s (f x)) := by
-  simp only [ContinuousMap.coe_mk, cutoffCompCLM, cutoffCompLinearMap,
+    dsimp% only [ContinuousMap.coe_ofClass] (cutoffCompCLM χ hχ f s x = χ x • s (f x)) := by
+  simp only [cutoffCompCLM, cutoffCompLinearMap,
     ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, LinearEquiv.symm_apply_apply,
     ContMDiffSection.smul_apply, pullback_apply]
   -- The fibre of `f*V` at `x` is `V (f x)`.
@@ -193,7 +194,7 @@ theorem closure_cutoffCompCLM_ne_zero_subset (χ : C^∞⟮I, X; ℝ⟯) (hχ : 
   closure_minimal (fun x hx ↦ by
       -- The fibre of `f*V` at `x` is `V (f x)`.
       have hx' : χ x • s (f x) ≠ 0 := by
-        simp only [ContinuousMap.coe_mk, mem_ofPred_eq, cutoffCompCLM_apply] at hx
+        simp only [mem_ofPred_eq, cutoffCompCLM_apply] at hx
         exact hx
       rw [smul_ne_zero_iff] at hx'
       exact ⟨subset_tsupport _ hx'.1, subset_closure hx'.2⟩)
@@ -208,7 +209,7 @@ theorem closure_cutoffCompCLM_sub_ne_zero_subset {χ χ' : C^∞⟮I, X; ℝ⟯}
   closure_mono fun x hx ↦ by
     -- The fibre of `f*V` at `x` is `V (f x)`.
     have hx' : χ x • s (f x) - χ' x • s (f x) ≠ 0 := by
-      simp only [ContinuousMap.coe_mk, mem_ofPred_eq, sub_apply, cutoffCompCLM_apply] at hx
+      simp only [mem_ofPred_eq, sub_apply, cutoffCompCLM_apply] at hx
       exact hx
     rw [← sub_smul, smul_ne_zero_iff] at hx'
     exact sub_ne_zero.1 hx'.1
@@ -227,7 +228,7 @@ theorem smulLeftCLM_cutoffCompCLM (ψ : C^∞⟮I, X; ℝ⟯) (χ : C^∞⟮I, X
     (f : C^∞⟮I, X; J, Y⟯) (s : BundleTest J F V) :
     smulLeftCLM ψ (cutoffCompCLM χ hχ f s) = cutoffCompCLM (ψ * χ) hχ.mul_left f s := by
   ext x
-  simp only [ContinuousMap.coe_mk, smulLeftCLM_apply, cutoffCompCLM_apply, ContMDiffMap.coe_mul,
+  simp only [smulLeftCLM_apply, cutoffCompCLM_apply, ContMDiffMap.coe_mul,
     Pi.mul_apply]
   exact smul_smul (ψ x) (χ x) (s (f x))
 
@@ -237,7 +238,7 @@ theorem cutoffCompCLM_smulLeftCLM (g : C^∞⟮J, Y; ℝ⟯) (χ : C^∞⟮I, X;
     (f : C^∞⟮I, X; J, Y⟯) (s : BundleTest J F V) :
     cutoffCompCLM χ hχ f (smulLeftCLM g s) = cutoffCompCLM (χ * g.comp f) hχ.mul_right f s := by
   ext x
-  simp only [ContinuousMap.coe_mk, cutoffCompCLM_apply, smulLeftCLM_apply, ContMDiffMap.coe_mul,
+  simp only [cutoffCompCLM_apply, smulLeftCLM_apply, ContMDiffMap.coe_mul,
     Pi.mul_apply,
     ContMDiffMap.comp_apply, mul_smul]
   -- The fibre of `f*V` at `x` is `V (f x)`.
@@ -267,7 +268,7 @@ def cutoffPushforwardCLM (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ
 theorem cutoffPushforwardCLM_apply (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ)
     (f : C^∞⟮I, X; J, Y⟯) (T : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V) →L_c[ℝ] W)
     (s : BundleTest J F V) :
-    dsimp% only [ContinuousMap.coe_mk]
+    dsimp% only [ContinuousMap.coe_ofClass]
       (cutoffPushforwardCLM χ hχ f T s = T (cutoffCompCLM χ hχ f s)) :=
   (rfl)
 
@@ -326,7 +327,7 @@ theorem smulLeftDualCLM_cutoffPushforwardCLM (g : C^∞⟮J, Y; ℝ⟯) (χ : C^
 @[simp]
 theorem cutoffPushforwardCLM_delta (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ)
     (f : C^∞⟮I, X; J, Y⟯) (x : X) (ℓ : V (f x) →L[ℝ] W) :
-    dsimp% only [ContinuousMap.coe_mk]
+    dsimp% only [ContinuousMap.coe_ofClass]
       (cutoffPushforwardCLM χ hχ f (delta (I := I) (F := F) (V := (ContinuousMap.ofClass f) *ᵖ V) x
           ℓ) =
         χ x • delta (I := J) (F := F) (V := V) (f x) ℓ) := by

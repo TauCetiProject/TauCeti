@@ -113,10 +113,11 @@ private theorem isPseudoholomorphic_comp (i : ι) :
 /-- The sphere `(u ∘ ι_i) ∘ e i` is the component `x ↦ u ⟨i, e i x⟩` of `u` read on the Riemann
 sphere, the form in which the results on families of holomorphic spheres take it. -/
 private theorem comp_sigmaMk_comp_toHomeomorph (i : ι) :
-    (u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩).comp ((e i).toHomeomorph : C(OnePoint ℂ, C i)) =
+    (u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩).comp (e i).toHomeomorph.toContinuousMap =
       ⟨fun x ↦ u ⟨i, e i x⟩, (contMDiff_comp e hu i).continuous⟩ :=
   ContinuousMap.ext fun _ ↦ by
-    simp only [ContinuousMap.comp_apply, Diffeomorph.coe_toHomeomorph, ContinuousMap.coe_mk]
+    simp only [ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap,
+      Diffeomorph.coe_toHomeomorph, ContinuousMap.coe_mk]
 
 end Components
 

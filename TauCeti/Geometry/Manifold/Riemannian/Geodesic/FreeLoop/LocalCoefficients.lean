@@ -206,7 +206,7 @@ private theorem vertexTimeMap_arcPoint_zero (j : Fin (m + 2)) :
 
 /-- The broken path of the segments through the vertices of the vertex time map is itself. -/
 private theorem brokenPath_vertexTimeMap :
-    brokenPath (fun p : ℝ × ℝ ↦ (ContinuousMap.ofClass (Path.segment p.1 p.2))) (m + 1)
+    brokenPath (fun p : ℝ × ℝ ↦ ((Path.segment p.1 p.2).toContinuousMap)) (m + 1)
       (vertexTimeMap hr hδ q) = vertexTimeMap hr hδ q := by
   have hA : vertexTimePath hr hδ q ∈ MoorePath.arcsWithin univ (m + 1) :=
     MoorePath.mem_arcsWithin.2 fun _ _ _ ↦ trivial
@@ -236,8 +236,8 @@ private theorem vertexTimeMap_arcPoint (i : Fin (m + 1)) (a : unitInterval) :
   rw [Fin.val_castSucc] at h₀
   rw [Fin.val_succ] at h₁
   rw [h₀, h₁, vertexTime_succ]
-  simp only [coe_nnDist, ContinuousMap.coe_mk, Path.segment_apply, AffineMap.lineMap_apply_module,
-    smul_eq_mul]
+  simp only [coe_nnDist, Path.coe_toContinuousMap, Path.segment_apply,
+    AffineMap.lineMap_apply_module, smul_eq_mul]
   ring
 
 /-- **The arcs of the vertex time map are carried to radial geodesics.** Along the closed broken
@@ -251,9 +251,9 @@ private theorem geodesicInterpolation_extend_vertexTimeMap {i : ℕ} (hi : i < m
         (cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath.extend
           ((vertexTimeMap hr hδ q : C(unitInterval, ℝ)) (unitInterval.arcPoint (m + 1) i a))) =
       (cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath.extend.comp
-        (ContinuousMap.ofClass (Path.segment ((vertexTimeMap hr hδ q : C(unitInterval,
+        ((Path.segment ((vertexTimeMap hr hδ q : C(unitInterval,
             ℝ)) (unitInterval.arcPoint (m + 1) i 0)) ((vertexTimeMap hr hδ q : C(unitInterval,
-                ℝ)) (unitInterval.arcPoint (m + 1) i a)))) := by
+                ℝ)) (unitInterval.arcPoint (m + 1) i a))).toContinuousMap) := by
   set i' : Fin (m + 1) := ⟨i, hi⟩ with hi'
   set P := Fin.partialSum (fun k ↦ nnDist (q.val k) (q.val (k + 1))) i'.castSucc with hP
   set d := nnDist (q.val i') (q.val (i' + 1))
@@ -272,10 +272,10 @@ private theorem geodesicInterpolation_extend_vertexTimeMap {i : ℕ} (hi : i < m
   ext u
   rw [geodesicInterpolation_brokenGeodesicLoop_apply hr m q.val _ i' a u,
     ContinuousMap.comp_apply, ← cyclicDistanceCutBrokenGeodesic_apply hr hδ q]
-  have hu : (ContinuousMap.ofClass (Path.segment ((P : ℝ≥0) : ℝ) ((P + d * unitInterval.toNNReal a
-      : ℝ≥0) : ℝ))) u = ((P + d * unitInterval.toNNReal (u * a) : ℝ≥0) : ℝ) := by
+  have hu : ((Path.segment ((P : ℝ≥0) : ℝ) ((P + d * unitInterval.toNNReal a
+      : ℝ≥0) : ℝ)).toContinuousMap) u = ((P + d * unitInterval.toNNReal (u * a) : ℝ≥0) : ℝ) := by
     rw [← hval, ← hval, Set.Icc.coe_mul]
-    simp only [ContinuousMap.coe_mk, Path.segment_apply, AffineMap.lineMap_apply_module,
+    simp only [Path.coe_toContinuousMap, Path.segment_apply, AffineMap.lineMap_apply_module,
       smul_eq_mul]
     ring
   rw [hu, MoorePath.extend_coe, cyclicDistanceCutBrokenGeodesic_apply]
@@ -313,7 +313,7 @@ private theorem closedSample_reparam_vertexTimeMap (j : Fin (m + 2)) :
 
 /-- The straightening homotopy of the vertex time map, jointly in the time and the parameter. -/
 private def straightenVertexTimeMap : C(unitInterval × unitInterval, ℝ) :=
-  ⟨fun p ↦ straightenArcs (fun p : ℝ × ℝ ↦ (ContinuousMap.ofClass (Path.segment p.1 p.2))) (m + 1)
+  ⟨fun p ↦ straightenArcs (fun p : ℝ × ℝ ↦ ((Path.segment p.1 p.2).toContinuousMap)) (m + 1)
     (vertexTimeMap hr hδ q) p.1 p.2,
     (continuous_straightenArcs (Y := Unit) isPathInterpolation_segment m.succ_pos continuous_const
       fun _ _ _ _ ↦ trivial).comp (by fun_prop : Continuous fun p : unitInterval × unitInterval ↦
@@ -330,7 +330,7 @@ private def straightenedTimeMap (t : unitInterval) :
 
 private theorem coe_straightenedTimeMap_apply (t s : unitInterval) :
     (straightenedTimeMap hr hδ q t : C(unitInterval, ℝ)) s =
-      straightenArcs (fun p : ℝ × ℝ ↦ (ContinuousMap.ofClass (Path.segment p.1 p.2))) (m + 1)
+      straightenArcs (fun p : ℝ × ℝ ↦ ((Path.segment p.1 p.2).toContinuousMap)) (m + 1)
         (vertexTimeMap hr hδ q) t s :=
   (rfl)
 
@@ -367,7 +367,7 @@ private theorem arcStraighteningMap_reparam_vertexTimeMap
   ext s
   rw [MoorePath.toUnitPath_arcStraighteningMap, MooreFreeLoopSpace.coe_toArcsWithin,
     MooreFreeLoopSpace.toUnitPath_reparam, ContinuousMap.comp_apply,
-    straightenArcs_comp (ρ := fun p : ℝ × ℝ ↦ (ContinuousMap.ofClass (Path.segment p.1 p.2))) _
+    straightenArcs_comp (ρ := fun p : ℝ × ℝ ↦ ((Path.segment p.1 p.2).toContinuousMap)) _
       m.succ_pos fun i hi a ↦ geodesicInterpolation_extend_vertexTimeMap hr hδ q hi a,
     coe_straightenedTimeMap_apply]
 
@@ -484,7 +484,7 @@ private theorem brokenPathDurationHomotopy_reparam_vertexTimeMap
         ((cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath.extend (vertexTime q i.castSucc),
           (cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath.extend (vertexTime q i.succ)) =
         (cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath.extend.comp
-          (ContinuousMap.ofClass (Path.segment (vertexTime q i.castSucc) (vertexTime q i.succ))) :=
+          ((Path.segment (vertexTime q i.castSucc) (vertexTime q i.succ)).toContinuousMap) :=
     fun i ↦ by
       have h₀ : (vertexTimeMap hr hδ q : C(unitInterval, ℝ)) (unitInterval.arcPoint (m + 1) i 0) =
           vertexTime q i.castSucc := vertexTimeMap_arcPoint_zero hr hδ q i.castSucc
