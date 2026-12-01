@@ -94,13 +94,25 @@ theorem prod_map_ι_mem_even_of_even_length {l : List M} (hlen : Even l.length) 
   rw [← Subalgebra.mem_toSubmodule, even_toSubmodule]
   exact prod_map_ι_mem_evenOdd_zero_of_even_length hlen
 
+/-- The ordered Clifford product of an even-length list, as an element of `even Q`. -/
+def _root_.QuadraticForm.evenVectorProduct (Q : QuadraticForm R M) (l : List M)
+    (hl : Even l.length) : even Q :=
+  ⟨(l.map (ι Q)).prod, prod_map_ι_mem_even_of_even_length hl⟩
+
+/-- Coercing `QuadraticForm.evenVectorProduct` gives the ordered product of the generators. -/
+@[simp]
+theorem _root_.QuadraticForm.coe_evenVectorProduct (Q : QuadraticForm R M) (l : List M)
+    (hl : Even l.length) :
+    (Q.evenVectorProduct l hl : CliffordAlgebra Q) = (l.map (ι Q)).prod := by
+  exact rfl
+
 /-- **The volume element of even length is central in the even Clifford algebra.** The ordered
 product of a pairwise orthogonal spanning list of even length anticommutes with every vector
 (`CliffordAlgebra.prod_map_ι_mul_ι_of_even_length`), hence commutes with every product of two
 vectors, and these generate the even Clifford algebra. -/
 theorem prod_map_ι_mem_center_even_of_even_length {l : List M} (hl : l.Pairwise Q.IsOrtho)
     (hlen : Even l.length) (hspan : Submodule.span R {x : M | x ∈ l} = ⊤) :
-    (⟨(l.map (ι Q)).prod, prod_map_ι_mem_even_of_even_length hlen⟩ : even Q) ∈
+    Q.evenVectorProduct l hlen ∈
       Subalgebra.center R (even Q) := by
   set ω := (l.map (ι Q)).prod
   have key (m : M) : ω * ι Q m = -(ι Q m * ω) :=
@@ -200,7 +212,7 @@ theorem mem_center_even_iff_exists_eq_add_smul_volume [NeZero (2 : K)] {l : List
       ∃ a b : K, (x : CliffordAlgebra Q) =
         algebraMap K (CliffordAlgebra Q) a + b • (l.map (ι Q)).prod := by
   let _ : Invertible (2 : K) := invertibleOfNonzero (NeZero.ne (2 : K))
-  let ωE : even Q := ⟨(l.map (ι Q)).prod, prod_map_ι_mem_even_of_even_length hlen⟩
+  let ωE := Q.evenVectorProduct l hlen
   have hωE : ωE ∈ Subalgebra.center K (even Q) :=
     prod_map_ι_mem_center_even_of_even_length hl hlen hspan
   constructor
@@ -246,7 +258,8 @@ theorem mem_center_even_iff_exists_eq_add_smul_volume [NeZero (2 : K)] {l : List
       · field_simp
         ring
       · field_simp
-    rw [hx', Subalgebra.coe_add, Subalgebra.coe_algebraMap, Subalgebra.coe_smul]
+    simp only [hx', Subalgebra.coe_add, Subalgebra.coe_algebraMap, Subalgebra.coe_smul,
+      ωE, QuadraticForm.coe_evenVectorProduct]
   · rintro ⟨a, b, hx⟩
     have hx' : x = algebraMap K (even Q) a + b • ωE := Subtype.ext hx
     rw [hx']

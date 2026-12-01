@@ -517,11 +517,6 @@ private def vectorPair (u v : V) : even Q :=
 private theorem coe_vectorPair (u v : V) :
     (vectorPair Q u v : CliffordAlgebra Q) = ι Q u * ι Q v := (rfl)
 
-variable (Q) in
-/-- A product of an even number of vectors, as an even Clifford element. -/
-private def evenVectorProduct (l : List V) (hl : Even l.length) : even Q :=
-  ⟨(l.map (ι Q)).prod, prod_map_ι_mem_even_of_even_length hl⟩
-
 /-- The vector `v₀ = e₀ + f₀`, of norm one. -/
 private noncomputable def baseVector : V := (b 0 : V) + (P.dualVector b 0 : V)
 
@@ -612,22 +607,24 @@ private theorem det_spinPlusAction_vectorPair (u v : V) :
 
 private theorem det_spinPlusAction_evenVectorProduct (n : ℕ) :
     ∀ (l : List V) (hl : l.length = 2 * n),
-      LinearMap.det (spinPlusAction Q P hline (evenVectorProduct Q l ⟨n, by omega⟩)) =
+      LinearMap.det (spinPlusAction Q P hline (Q.evenVectorProduct l (hl.symm ▸ even_two_mul n))) =
         (l.map Q).prod ^ 2 := by
   induction n with
   | zero =>
     intro l hl
     obtain rfl : l = [] := List.length_eq_zero_iff.mp (by omega)
-    have h1 : evenVectorProduct Q [] ⟨0, rfl⟩ = 1 := Subtype.ext (by simp [evenVectorProduct])
+    have h1 : Q.evenVectorProduct [] (even_two_mul 0) = 1 :=
+      Subtype.ext (Q.coe_evenVectorProduct [] (even_two_mul 0))
     simp [h1]
   | succ n ih =>
     intro l hl
     match l, hl with
     | a :: c :: l', hl =>
       have h' : l'.length = 2 * n := by simp at hl; omega
-      have heq : evenVectorProduct Q (a :: c :: l') ⟨n + 1, by omega⟩ =
-          vectorPair Q a c * evenVectorProduct Q l' ⟨n, by omega⟩ :=
-        Subtype.ext (by simp [evenVectorProduct, coe_vectorPair, mul_assoc])
+      have heq : Q.evenVectorProduct (a :: c :: l') (hl.symm ▸ even_two_mul (n + 1)) =
+          vectorPair Q a c * Q.evenVectorProduct l' (h'.symm ▸ even_two_mul n) :=
+        Subtype.ext (by simp only [Subalgebra.coe_mul, QuadraticForm.coe_evenVectorProduct,
+          coe_vectorPair, List.map_cons, List.prod_cons, mul_assoc])
       rw [heq, map_mul, map_mul LinearMap.det, det_spinPlusAction_vectorPair P hline b,
         ih l' h']
       simp only [List.map_cons, List.prod_cons]
@@ -656,9 +653,10 @@ private theorem det_spinPlusAction_spinGroupToEven_of_basis (s : spinGroup Q) :
       simpa using (evenOdd_isCompl Q).disjoint.le_bot ⟨hseven, hsodd⟩
     rw [hzero, mul_zero] at hstar
     simp at hstar
+  have heq : spinGroupToEven Q s = Q.evenVectorProduct l hlen :=
+    Subtype.ext ((coe_spinGroupToEven_apply Q s).trans
+      (hl.trans (Q.coe_evenVectorProduct l hlen).symm))
   obtain ⟨n, hn⟩ := hlen
-  have heq : spinGroupToEven Q s = evenVectorProduct Q l ⟨n, hn⟩ :=
-    Subtype.ext (by simp [evenVectorProduct, hl])
   -- Its reverse norm is the product of the norms of the vectors, and Spin elements have norm one.
   have hnorm : (l.map Q).prod = 1 := by
     rw [star_mul_self_eq_reverse_mul_self_of_mem_even hseven, hl,
