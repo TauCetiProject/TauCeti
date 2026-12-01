@@ -61,8 +61,10 @@ theorem commute_heckeAlgebraAwayFromLevel_residue_asAlgebraHom
   obtain ⟨g, hg, rfl⟩ := exists_mem_supportedOn_residuePi_eq hw hconj s
   have hpres : ∀ v ∈ invariants ((ρ j).comp (residueLevel E I w ⊥).subtype),
       ρ j (g : finiteAdelicUnitaryGroup E I) v ∈
-        invariants ((ρ j).comp (residueLevel E I w ⊥).subtype) := fun v hv ↦
-    hτ g hg ⟨v, hv⟩ ▸ (τ (residuePi E I w g) ⟨v, hv⟩).property
+        invariants ((ρ j).comp (residueLevel E I w ⊥).subtype) := by
+    intro v hv
+    rw [← hτ g hg ⟨v, hv⟩]
+    exact (τ (residuePi E I w g) ⟨v, hv⟩).property
   have hact : (ρ j (g : finiteAdelicUnitaryGroup E I)).restrict hpres = τ (residuePi E I w g) :=
     LinearMap.ext fun v ↦ Subtype.ext (hτ g hg v).symm
   rw [← hact]
@@ -89,9 +91,9 @@ noncomputable def heckeAlgebraAwayFromLevelOnResidueImage
     (LinearMap.range (τ.asAlgebraHom e)) fun T _ hx ↦ by
       obtain ⟨v, rfl⟩ := hx
       have h := commute_heckeAlgebraAwayFromLevel_residue_asAlgebraHom ρ τ hτ hw hconj T e
-      simpa only [AlgHom.comp_apply, Pi.evalAlgHom_apply, Subalgebra.val_apply] using
-        (LinearMap.mem_range.mpr ⟨T.val j v, LinearMap.congr_fun h.eq.symm v⟩ :
-          T.val j (τ.asAlgebraHom e v) ∈ LinearMap.range (τ.asAlgebraHom e))
+      simp only [AlgHom.comp_apply, Pi.evalAlgHom_apply, Subalgebra.val_apply]
+      rw [← mul_apply_eq_comp, h.eq, mul_apply_eq_comp]
+      exact LinearMap.mem_range_self _ _
 
 /-- The Hecke action on the image agrees with the action on the ambient level space. -/
 @[simp] theorem coe_heckeAlgebraAwayFromLevelOnResidueImage_apply
