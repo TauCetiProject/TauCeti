@@ -73,6 +73,48 @@ def sdRealizationHomeomorph (n : ℕ) :
         (realizationTopHomeomorphStdSimplex.trans
           (Equiv.ulift : ULift.{u} (Fin (n + 1)) ≃ Fin (n + 1)).stdSimplexHomeomorph)))
 
+private lemma nerveFaceIso_obj {n d : ℕ}
+    (s : Fin (d + 1) ⥤ NonemptyFiniteChains (ULift.{u} (Fin (n + 1))))
+    (i : Fin (d + 1)) :
+    (((nerveFaceIso n).hom.app (op ⦋d⦌) s).obj i) = faceOrderIso n (s.obj i) := rfl
+
+private lemma realizationIso_chain {n d : ℕ}
+    (s : Fin (d + 1) ⥤ NonemptyFiniteChains (ULift.{u} (Fin (n + 1))))
+    (w : StdSimplex ℝ (Fin (d + 1))) :
+    TopCat.homeoOfIso (toTop.mapIso (stdSimplex.sdIso.app ⦋n⦌ ≪≫ nerveFaceIso n))
+      (toTopObjMk ((stdSimplex.sdIso.inv.app ⦋n⦌).app (op ⦋d⦌) s) w) =
+        toTopObjMk ((nerveFaceIso n).hom.app (op ⦋d⦌) s) w := by
+  simp only [TopCat.homeoOfIso_apply, Functor.mapIso_hom, Iso.trans_hom,
+    Functor.map_comp, TopCat.comp_app, toTop_map_toTopObjMk]
+  exact congrArg (fun t => toTopObjMk ((nerveFaceIso n).hom.app (op ⦋d⦌) t) w)
+    (Iso.inv_hom_id_app_apply (stdSimplex.sdIso.app ⦋n⦌) (op ⦋d⦌) s)
+
+private lemma orderComplex_chain_weights {n d : ℕ}
+    (s : Fin (d + 1) ⥤ NonemptyFiniteChains (ULift.{u} (Fin (n + 1))))
+    (w : StdSimplex ℝ (Fin (d + 1))) :
+    (orderComplexRealizationHomeomorph
+      (Face (⊤ : AbstractSimplicialComplex (ULift.{u} (Fin (n + 1)))))
+        (toTopObjMk ((nerveFaceIso n).hom.app (op ⦋d⦌) s) w)).val =
+      w.weights.mapDomain (fun i => faceOrderIso n (s.obj i)) := by
+  rw [orderComplexRealizationHomeomorph_apply]
+  exact (orderComplexRealizationMap_toTopObjMk _ w).trans (by
+    rw [StdSimplex.weights_map]
+    exact congrArg (fun v => Finsupp.mapDomain v w.weights) (funext (nerveFaceIso_obj s)))
+
+private lemma subdivision_weights {n : ℕ}
+    (x : Realization (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
+      (⊤ : AbstractSimplicialComplex (ULift.{u} (Fin (n + 1)))).toPreAbstractSimplicialComplex)) :
+    (realizationTopHomeomorphStdSimplex
+      (barycentricSubdivisionRealizationHomeomorph
+        (⊤ : AbstractSimplicialComplex (ULift.{u} (Fin (n + 1)))) x)).weights =
+      Finsupp.linearCombination ℝ
+        (faceBarycenter (⊤ : AbstractSimplicialComplex (ULift.{u} (Fin (n + 1))))) x.val := by
+  ext a
+  simp only [realizationTopHomeomorphStdSimplex_apply,
+    barycentricSubdivisionRealizationHomeomorph_apply,
+    barycentricSubdivisionRealizationMap_val,
+    barycentricSubdivisionLinearMap_eq_linearCombination]
+
 private lemma sdRealizationHomeomorph_weights {n d : ℕ}
     (s : Fin (d + 1) ⥤ NonemptyFiniteChains (ULift.{u} (Fin (n + 1))))
     (w : StdSimplex ℝ (Fin (d + 1))) :
@@ -82,21 +124,14 @@ private lemma sdRealizationHomeomorph_weights {n d : ℕ}
           (Finsupp.linearCombination ℝ
             (faceBarycenter (⊤ : AbstractSimplicialComplex (ULift.{u} (Fin (n + 1)))))
               (w.weights.mapDomain (fun i => faceOrderIso n (s.obj i)))) := by
-  simp only [sdRealizationHomeomorph, Homeomorph.trans_apply, TopCat.homeoOfIso_apply,
-    Functor.mapIso_hom, Iso.trans_hom, Functor.map_comp, TopCat.comp_app,
-    toTop_map_toTopObjMk]
-  erw [Iso.inv_hom_id_app_apply, Homeomorph.trans_apply, Homeomorph.trans_apply,
-    Homeomorph.trans_apply, orderComplexRealizationHomeomorph_apply,
-    Equiv.coe_stdSimplexHomeomorph, StdSimplex.weights_map]
-  congr 1
-  ext a
-  erw [realizationTopHomeomorphStdSimplex_apply,
-    barycentricSubdivisionRealizationHomeomorph_apply,
-    barycentricSubdivisionRealizationMap_val,
-    barycentricSubdivisionLinearMap_eq_linearCombination,
-    orderComplexRealizationMap_toTopObjMk, StdSimplex.weights_map]
-  -- The nerve map applies the face-poset isomorphism to each vertex.
-  rfl
+  rw [sdRealizationHomeomorph]
+  -- The middle composition identifies subdivision with the order complex of faces.
+  -- Extended rewriting matches their definitionally equal realization topologies.
+  erw [Homeomorph.trans_apply, Homeomorph.trans_apply, Homeomorph.trans_apply,
+    Homeomorph.trans_apply]
+  rw [realizationIso_chain, Equiv.coe_stdSimplexHomeomorph, StdSimplex.weights_map]
+  erw [subdivision_weights, orderComplex_chain_weights]
+  rw [Equiv.ulift_apply]
 
 /-- On a chain of faces, the comparison is the affine simplex whose vertices are
 the face barycentres. Repeated faces and zero weights are permitted. -/
@@ -105,7 +140,7 @@ theorem sdRealizationHomeomorph_toTopObjMk {n d : ℕ}
     (s : Fin (d + 1) ⥤ NonemptyFiniteChains (ULift.{u} (Fin (n + 1))))
     (w : StdSimplex ℝ (Fin (d + 1))) :
     (dsimp% only [Functor.comp_obj] sdRealizationHomeomorph n
-      (toTopObjMk ((stdSimplex.sdIso.inv.app ⦋n⦌).app _ s) w)) =
+      (toTopObjMk ((stdSimplex.sdIso.inv.app ⦋n⦌).app (op ⦋d⦌) s) w)) =
         StdSimplex.affineMapMk (fun i =>
           (StdSimplex.subBarycenter (s.obj i).finset (s.obj i).nonempty).map ULift.down) w := by
   classical
@@ -129,6 +164,8 @@ theorem sdRealizationHomeomorph_sdVertex {n : ℕ}
     sdRealizationHomeomorph n (toTopObjMk (sdVertex n s) (StdSimplex.single 0)) =
       (StdSimplex.subBarycenter s.finset s.nonempty).map ULift.down := by
   rw [s.sdVertex_def]
+  -- The zero-simplex is the constant chain `ComposableArrows.mk₀ s`;
+  -- its unique object is s. Extended rewriting crosses the implicit nerve wrappers.
   erw [sdRealizationHomeomorph_toTopObjMk, StdSimplex.affineMapMk_single]
   rfl
 
@@ -141,13 +178,15 @@ private lemma barycenter_map {n m : ℕ} (f : ⦋n⦌ ⟶ ⦋m⦌) (hf : Functio
   have hf' : Function.Injective (SimplexCategory.toPartOrd.map f).hom := by
     intro a b h
     exact ULift.ext (hf (congrArg ULift.down h))
-  -- The chain functor uses the finite image under the lifted simplex operator.
-  change (StdSimplex.subBarycenter
-    (t.finset.image (SimplexCategory.toPartOrd.map f).hom) _).map ULift.down = _
+  have hfin : (t.map (SimplexCategory.toPartOrd.map f).hom).finset =
+      t.finset.image (SimplexCategory.toPartOrd.map f).hom := rfl
+  simp only [hfin]
+  -- Extended rewriting identifies the categorical vertex types `toPartOrd.obj`
+  -- with their concrete lifted finite types.
   erw [← StdSimplex.map_subBarycenter_of_injOn hf'.injOn t.nonempty,
     ← StdSimplex.map_comp, ← StdSimplex.map_comp]
-  -- Both vertex functions apply f to the underlying, unlifted vertex.
-  rfl
+  exact congrArg (fun g => (StdSimplex.subBarycenter t.finset t.nonempty).map g)
+    (funext fun i => congrArg ULift.down (SimplexCategory.toPartOrd_map_apply f i.down))
 
 private lemma naturality_chain {n m d : ℕ} (f : ⦋n⦌ ⟶ ⦋m⦌)
     (hf : Function.Injective f)
@@ -162,17 +201,20 @@ private lemma naturality_chain {n m d : ℕ} (f : ⦋n⦌ ⟶ ⦋m⦌)
         (stdSimplex.sdIso.inv.app ⦋m⦌).app (op ⦋d⦌)
           ((SimplexCategory.sd.map f).app (op ⦋d⦌) s) :=
     (congrArg (fun g => g.app (op ⦋d⦌) s) (stdSimplex.sdIso.inv.naturality f)).symm
-  erw [toTop_map_toTopObjMk, h, sdRealizationHomeomorph_toTopObjMk,
-    sdRealizationHomeomorph_toTopObjMk]
+  -- Work with the concrete simplex objects, rather than composite-functor wrappers.
+  dsimp only [Functor.comp_obj]
+  rw [toTop_map_toTopObjMk, h]
+  rw [sdRealizationHomeomorph_toTopObjMk
+    ((SimplexCategory.sd.map f).app (op ⦋d⦌) s) w,
+    sdRealizationHomeomorph_toTopObjMk s w]
   have ha : (StdSimplex.affineMap (R := ℝ) f).comp (StdSimplex.affineMapMk (fun i =>
       (StdSimplex.subBarycenter (s.obj i).finset (s.obj i).nonempty).map ULift.down)) =
       StdSimplex.affineMapMk (fun i =>
         (StdSimplex.subBarycenter (((SimplexCategory.sd.map f).app (op ⦋d⦌) s).obj i).finset
           (((SimplexCategory.sd.map f).app (op ⦋d⦌) s).obj i).nonempty).map ULift.down) := by
-    apply StdSimplex.affineMap_ext
-    intro i
-    erw [ConvexSpace.AffineMap.comp_apply, Function.comp_apply,
-      StdSimplex.affineMapMk_single, StdSimplex.affineMapMk_single]
+    rw [StdSimplex.comp_affineMapMk]
+    congr 1
+    funext i
     exact (barycenter_map f hf (s.obj i)).symm
   exact (congrArg (fun g => g w) ha).symm
 
@@ -203,15 +245,17 @@ theorem sdRealizationHomeomorph_face {n : ℕ} (i : Fin (n + 2))
         (sdRealizationHomeomorph n x).map i.succAbove :=
   sdRealizationHomeomorph_naturality (SimplexCategory.δ i) i.succAbove_right_injective x
 
-/-- The vertex for the full edge of the subdivided interval is its midpoint. -/
-theorem sdRealizationHomeomorph_edge_midpoint :
-    sdRealizationHomeomorph.{u} 1 (toTopObjMk
-      (sdVertex 1 ⟨Finset.univ, Finset.univ_nonempty, fun i j => le_total i j⟩)
-      (StdSimplex.single 0)) = (StdSimplex.barycenter : StdSimplex ℝ (Fin 2)) := by
+/-- The vertex for the full face of a subdivided simplex maps to its barycentre. -/
+theorem sdRealizationHomeomorph_sdVertex_univ {n : ℕ} :
+    sdRealizationHomeomorph.{u} n (toTopObjMk
+      (sdVertex n ⟨Finset.univ, Finset.univ_nonempty, fun i j => le_total i j⟩)
+      (StdSimplex.single 0)) = (StdSimplex.barycenter : StdSimplex ℝ (Fin (n + 1))) := by
   rw [sdRealizationHomeomorph_sdVertex]
-  have hi : Function.Injective (ULift.down : ULift.{u} (Fin 2) → Fin 2) :=
-    Equiv.ulift.injective
-  erw [StdSimplex.map_subBarycenter_of_injOn hi.injOn]
-  congr 1
+  simpa only [StdSimplex.barycenter,
+    Finset.image_univ_of_surjective (f := ULift.down)
+      (Equiv.ulift : ULift.{u} (Fin (n + 1)) ≃ Fin (n + 1)).surjective] using
+    (StdSimplex.map_subBarycenter_of_injOn (K := ℝ)
+      (f := (ULift.down : ULift.{u} (Fin (n + 1)) → Fin (n + 1)))
+      Equiv.ulift.injective.injOn Finset.univ_nonempty)
 
 end TauCeti.SSet.stdSimplex
