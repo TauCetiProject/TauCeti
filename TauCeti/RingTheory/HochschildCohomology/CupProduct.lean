@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Multilinear.TensorProduct
 public import TauCeti.Algebra.Homology.ModuleCat.Bilinear
 public import TauCeti.RingTheory.HochschildCohomology.Bimodule
 import Mathlib.Tactic.Module
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # The cup product on Hochschild cohomology
@@ -149,58 +150,6 @@ section Leibniz
 
 variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
 
-/-- Contracting an entry among the first `p + 1` entries of a tuple of length `p + q + 1` and then
-keeping the first `p` entries is contracting the corresponding entry of its first `p + 1`
-entries. -/
-private theorem contractNth_castAdd_castAdd {p q : ℕ} (a : Fin (p + q + 1) → A) (i : Fin p)
-    (h : p + 1 + q = p + q + 1) :
-    (fun k : Fin p ↦ (Fin.castAdd q i).castSucc.contractNth (· * ·) a (Fin.castAdd q k)) =
-      i.castSucc.contractNth (· * ·) fun k : Fin (p + 1) ↦ a (Fin.cast h (Fin.castAdd q k)) := by
-  funext k
-  simp only [Fin.contractNth, Fin.val_castSucc, Fin.val_castAdd]
-  split_ifs <;> first
-    | omega
-    | exact congrArg a (Fin.ext (by grind))
-    | exact congrArg₂ (· * ·) (congrArg a (Fin.ext (by grind))) (congrArg a (Fin.ext (by grind)))
-
-/-- Contracting an entry among the first `p + 1` entries of a tuple of length `p + q + 1` leaves
-its last `q` entries unchanged. -/
-private theorem contractNth_castAdd_natAdd {p q : ℕ} (a : Fin (p + q + 1) → A) (i : Fin p)
-    (h : p + 1 + q = p + q + 1) :
-    (fun j : Fin q ↦ (Fin.castAdd q i).castSucc.contractNth (· * ·) a (Fin.natAdd p j)) =
-      fun j ↦ a (Fin.cast h (Fin.natAdd (p + 1) j)) := by
-  funext j
-  simp only [Fin.contractNth, Fin.val_castSucc, Fin.val_castAdd, Fin.val_natAdd]
-  split_ifs <;> first
-    | omega
-    | exact congrArg a (Fin.ext (by grind))
-
-/-- Contracting an entry among the last `q + 1` entries of a tuple of length `p + q + 1` leaves
-its first `p` entries unchanged. -/
-private theorem contractNth_natAdd_castAdd {p q : ℕ} (a : Fin (p + q + 1) → A) (j : Fin q)
-    (h : p + (q + 1) = p + q + 1) :
-    (fun k : Fin p ↦ (Fin.natAdd p j).castSucc.contractNth (· * ·) a (Fin.castAdd q k)) =
-      fun k ↦ a (Fin.cast h (Fin.castAdd (q + 1) k)) := by
-  funext k
-  simp only [Fin.contractNth, Fin.val_castSucc, Fin.val_castAdd, Fin.val_natAdd]
-  split_ifs <;> first
-    | omega
-    | exact congrArg a (Fin.ext (by grind))
-
-/-- Contracting an entry among the last `q + 1` entries of a tuple of length `p + q + 1` and then
-keeping the last `q` entries is contracting the corresponding entry of its last `q + 1`
-entries. -/
-private theorem contractNth_natAdd_natAdd {p q : ℕ} (a : Fin (p + q + 1) → A) (j : Fin q)
-    (h : p + (q + 1) = p + q + 1) :
-    (fun l : Fin q ↦ (Fin.natAdd p j).castSucc.contractNth (· * ·) a (Fin.natAdd p l)) =
-      j.castSucc.contractNth (· * ·) fun l : Fin (q + 1) ↦ a (Fin.cast h (Fin.natAdd p l)) := by
-  funext l
-  simp only [Fin.contractNth, Fin.val_castSucc, Fin.val_natAdd]
-  split_ifs <;> first
-    | omega
-    | exact congrArg a (Fin.ext (by grind))
-    | exact congrArg₂ (· * ·) (congrArg a (Fin.ext (by grind))) (congrArg a (Fin.ext (by grind)))
-
 /-- **The Leibniz rule** for the cup product: `δ(f ∪ g) = δf ∪ g + (-1)ᵖ f ∪ δg` for a
 `p`-cochain `f`. -/
 theorem hochschildBimoduleCoboundary_hochschildCupProduct {p q n : ℕ} (h : p + q = n)
@@ -215,10 +164,10 @@ theorem hochschildBimoduleCoboundary_hochschildCupProduct {p q n : ℕ} (h : p +
   rw [hochschildBimoduleCoboundary_apply_eq_add_sum_add, Fin.sum_univ_add]
   simp only [add_apply, smul_apply, hochschildCupProduct_apply, Fin.cast_refl, id,
     hochschildBimoduleCoboundary_apply_eq_add_sum_add,
-    contractNth_castAdd_castAdd _ _ (Nat.add_right_comm p 1 q),
-    contractNth_castAdd_natAdd _ _ (Nat.add_right_comm p 1 q),
-    contractNth_natAdd_castAdd _ _ (Nat.add_assoc p q 1).symm,
-    contractNth_natAdd_natAdd _ _ (Nat.add_assoc p q 1).symm]
+    Fin.contractNth_castSucc_castAdd_apply_castAdd _ _ _ _ (Nat.add_right_comm p 1 q),
+    Fin.contractNth_castSucc_castAdd_apply_natAdd _ _ _ _ (Nat.add_right_comm p 1 q),
+    Fin.contractNth_castSucc_natAdd_apply_castAdd _ _ _ _ (Nat.add_assoc p q 1).symm,
+    Fin.contractNth_castSucc_natAdd_apply_natAdd _ _ _ _ (Nat.add_assoc p q 1).symm]
   -- Identify the remaining restrictions of `a` to the two blocks of entries.
   have hX₀ : a (Fin.cast (Nat.add_right_comm p 1 q) (Fin.castAdd q 0)) = a 0 :=
     congrArg a (Fin.ext (by simp))
@@ -303,8 +252,8 @@ theorem hochschildCupProduct_mem_hochschildBimoduleCoboundaries_of_right {p q n 
     refine mem_hochschildBimoduleCoboundaries_succ_iff.2
       ⟨(-1 : ℤ) ^ p • hochschildCupProduct R A p q m (by omega) f ψ, ?_⟩
     rw [map_zsmul, hochschildBimoduleCoboundary_hochschildCupProduct, hf, map_zero,
-      LinearMap.zero_apply, zero_add, smul_smul, ← pow_add, ← two_mul, pow_mul, neg_one_sq,
-      one_pow, one_smul]
+      LinearMap.zero_apply, zero_add]
+    simp [smul_smul, ← mul_pow]
 
 end Leibniz
 
@@ -389,8 +338,7 @@ theorem cup_mk_mk {p q n : ℕ} (h : p + q = n) (f : hochschildBimoduleCocycles 
       (q + 1) (by simp) (hd g)) (by simp),
     mk_eq_homologyπ R A A _ ((hochschildBimoduleCochainComplex R A A).moduleCatCyclesMk _
       (n + 1) (by simp) hfg) (by rw [iCycles_moduleCatCyclesMk, cupComplex_apply]; simp)]
-  exact TauCeti.CochainComplex.moduleCatHomologyMap₂_homologyπ_moduleCatCyclesMk _ _ h _ _ _ _ _
-    _ _ _
+  exact TauCeti.CochainComplex.moduleCatHomologyMap₂_homologyπ_moduleCatCyclesMk (h := h) ..
 
 /-- **Associativity** of the cup product on Hochschild cohomology. -/
 theorem cup_assoc {p q r m l n : ℕ} (h₁ : p + q = m) (h₂ : m + r = n) (h₃ : q + r = l)

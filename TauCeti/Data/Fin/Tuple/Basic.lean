@@ -87,6 +87,10 @@ set of the earlier ones.
   contracting the two overwrites entry `j` by the contraction.
 * `Fin.contractNth_castSucc_window_apply`: contracting two adjacent entries inside a window of
   consecutive entries is contracting them in the whole tuple.
+* `Fin.contractNth_castSucc_castAdd_apply_castAdd`, `Fin.contractNth_castSucc_castAdd_apply_natAdd`,
+  `Fin.contractNth_castSucc_natAdd_apply_castAdd`, `Fin.contractNth_castSucc_natAdd_apply_natAdd`:
+  contracting inside one of the two blocks of a tuple of length `p + q + 1` contracts inside that
+  block and leaves the other block unchanged.
 * `Fin.insertNth_apply_zero_of_ne_zero`, `Fin.insertNth_apply_last_of_ne_last`: inserting away
   from the first (last) position keeps the first (last) entry.
 * `Fin.insertNth_apply_of_ne_fin_two`: in a pair, inserting at one position puts the single entry
@@ -476,6 +480,42 @@ theorem contractNth_castSucc_window_apply {m c : ℕ} (a : Fin (m + 1) → α) {
   · rw [contractNth_apply_of_gt _ _ _ _ (by simpa using hl),
       contractNth_apply_of_gt _ _ _ _ (by simp; omega)]
     exact congrArg a (Fin.ext (by simp; omega))
+
+/-- Contracting two adjacent entries among the first `p + 1` entries of a tuple of length
+`p + q + 1` and reading off one of the first `p` entries is contracting them in the first
+`p + 1` entries. -/
+theorem contractNth_castSucc_castAdd_apply_castAdd {p q : ℕ} (a : Fin (p + q + 1) → α)
+    (i k : Fin p) (h : p + 1 + q = p + q + 1) :
+    contractNth (castAdd q i).castSucc op a (castAdd q k) =
+      contractNth i.castSucc op (fun k : Fin (p + 1) ↦ a (Fin.cast h (castAdd q k))) k := by
+  have := contractNth_castSucc_window_apply op a (x := 0) (c := p) (by omega) i k
+  simp only [Nat.zero_add] at this
+  exact this.symm
+
+/-- Contracting two adjacent entries among the first `p + 1` entries of a tuple of length
+`p + q + 1` leaves its last `q` entries unchanged. -/
+theorem contractNth_castSucc_castAdd_apply_natAdd {p q : ℕ} (a : Fin (p + q + 1) → α)
+    (i : Fin p) (j : Fin q) (h : p + 1 + q = p + q + 1) :
+    contractNth (castAdd q i).castSucc op a (natAdd p j) = a (Fin.cast h (natAdd (p + 1) j)) := by
+  rw [contractNth_apply_of_gt _ _ _ _ (by simp; omega)]
+  exact congrArg a (Fin.ext (by simp; omega))
+
+/-- Contracting two adjacent entries among the last `q + 1` entries of a tuple of length
+`p + q + 1` leaves its first `p` entries unchanged. -/
+theorem contractNth_castSucc_natAdd_apply_castAdd {p q : ℕ} (a : Fin (p + q + 1) → α)
+    (j : Fin q) (k : Fin p) (h : p + (q + 1) = p + q + 1) :
+    contractNth (natAdd p j).castSucc op a (castAdd q k) = a (Fin.cast h (castAdd (q + 1) k)) := by
+  rw [contractNth_apply_of_lt _ _ _ _ (by simp; omega)]
+  exact congrArg a (Fin.ext (by simp))
+
+/-- Contracting two adjacent entries among the last `q + 1` entries of a tuple of length
+`p + q + 1` and reading off one of the last `q` entries is contracting them in the last
+`q + 1` entries. -/
+theorem contractNth_castSucc_natAdd_apply_natAdd {p q : ℕ} (a : Fin (p + q + 1) → α)
+    (j l : Fin q) (h : p + (q + 1) = p + q + 1) :
+    contractNth (natAdd p j).castSucc op a (natAdd p l) =
+      contractNth j.castSucc op (fun l : Fin (q + 1) ↦ a (Fin.cast h (natAdd p l))) l :=
+  (contractNth_castSucc_window_apply op a (x := p) le_rfl j l).symm
 
 end ContractNth
 
