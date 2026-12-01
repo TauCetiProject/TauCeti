@@ -41,7 +41,7 @@ sections over the preimage of the affine open `D(z) ⊆ U`, which is finite éta
   above.
 * `TauCeti.Algebra.finite_of_isWeaklyRegular_of_isLocalization`: its form for localizations: if
   `R_x` is finite étale over `A_x` and `R_y` is finite over `A_y`, then `R` is finite over `A`.
-  The hypotheses are supplied by `TauCeti.exists_isIntegral_pow_smul_of_isLocalization`
+  The hypotheses are supplied by `TauCeti.exists_isIntegral_smul_of_isLocalization`
   and `TauCeti.Algebra.etale_tensorProduct_of_isLocalization`.
 
 ## References
@@ -123,8 +123,6 @@ theorem etale_tensorProduct_of_isLocalization [Algebra.Etale Ax Rx] (hx : x ≠ 
   let : Algebra Ax K := (IsLocalization.Away.lift x hxK).toAlgebra
   have : IsScalarTower A Ax K := .of_algebraMap_eq fun a ↦
     (IsLocalization.Away.lift_eq x hxK a).symm
-  have : IsLocalization (Algebra.algebraMapSubmonoid R (.powers x)) Rx := by
-    rwa [Algebra.algebraMapSubmonoid_powers]
   have : Algebra.IsPushout A Ax R Rx :=
     (Algebra.isPushout_of_isLocalization (.powers x) Ax R Rx).symm
   -- `K ⊗[A] R ≃ K ⊗[A_x] (A_x ⊗[A] R) ≃ K ⊗[A_x] R_x`.
@@ -147,9 +145,12 @@ theorem finite_of_isWeaklyRegular_of_isLocalization [IsNoetherianRing A] [IsInte
     (((RingTheory.Sequence.isWeaklyRegular_cons_iff A x [y]).1 hxy).1 (by simp [h] :
       x • (1 : A) = x • 0))
   have := etale_tensorProduct_of_isLocalization (R := R) (FractionRing A) Ax Rx hx0
-  refine finite_of_isWeaklyRegular_of_isIntegral_pow_smul (FractionRing A) hxy
-    (TauCeti.exists_isIntegral_pow_smul_of_isLocalization Ax Rx)
-    (TauCeti.exists_isIntegral_pow_smul_of_isLocalization Ay Ry)
+  refine finite_of_isWeaklyRegular_of_isIntegral_pow_smul (FractionRing A) hxy (fun r ↦ ?_)
+    (fun r ↦ ?_)
+  · obtain ⟨_, ⟨n, rfl⟩, h⟩ := TauCeti.exists_isIntegral_smul_of_isLocalization (.powers x) Ax Rx r
+    exact ⟨n, h⟩
+  · obtain ⟨_, ⟨n, rfl⟩, h⟩ := TauCeti.exists_isIntegral_smul_of_isLocalization (.powers y) Ay Ry r
+    exact ⟨n, h⟩
 
 end Localization
 

@@ -9,11 +9,11 @@ public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.CategoryTheory.Whiskering
 
 /-!
-# The group operations on sections of a functor to groups
+# Limits of groups and additive groups
 
 Mathlib's `GrpCat.sectionsGroup` makes the sections of a functor `F : J ⥤ GrpCat` a group, with
-the pointwise operations. This file records the values of the identity, products, inverses and
-quotients of sections at each object, and their additive analogues. A natural transformation
+the pointwise operations. This file records these operations and their additive analogues.
+A natural transformation
 also induces `GrpCat.sectionsMap`, bundling Mathlib’s `Functor.sectionsFunctor` with the
 pointwise group laws.
 

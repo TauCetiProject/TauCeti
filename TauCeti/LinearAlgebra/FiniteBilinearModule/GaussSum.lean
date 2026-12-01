@@ -487,11 +487,6 @@ theorem IsNondegenerate.gaussSum_pow_eight (hA : A.IsNondegenerate) :
 private theorem sqrt_natCard_ne_zero : (√(Nat.card A) : ℂ) ≠ 0 :=
   ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (Nat.cast_pos.2 Nat.card_pos))
 
-/-- The generator of `ℤ/8` corresponds to `1/8` in `ℚ/ℤ`. -/
-private theorem toRatAddCircle_eight_one :
-    ZMod.toRatAddCircle 8 1 = ((1 / 8 : ℚ) : AddCircle (1 : ℚ)) := by
-  simpa using ZMod.toRatAddCircle_natCast 8 1
-
 variable {A} in
 /-- The normalized Gauss sum of a nondegenerate module is a power of `e^{2πi/8}`. -/
 private theorem IsNondegenerate.exists_gaussSum_eq (hA : A.IsNondegenerate) :
@@ -503,7 +498,7 @@ private theorem IsNondegenerate.exists_gaussSum_eq (hA : A.IsNondegenerate) :
   obtain ⟨i, -, hi⟩ := (isPrimitiveRoot_expCircle 8 (by norm_num)).eq_pow_of_pow_eq_one hpow
   refine ⟨i, ?_⟩
   rw [← nsmul_one (i : ℕ) (A := ZMod 8), map_nsmul, AddChar.map_nsmul_eq_pow,
-    toRatAddCircle_eight_one, ← Nat.cast_ofNat (R := ℚ) (n := 8), hi,
+    ZMod.toRatAddCircle_one, hi,
     mul_div_cancel₀ _ (sqrt_natCard_ne_zero A)]
 
 open Classical in
@@ -634,7 +629,8 @@ invariant `1`, since `1 + i = √2 · e^{2πi/8}`. -/
 @[simp]
 theorem gaussSign_zmodStandard_two : (zmodStandard 2 even_two).gaussSign = 1 := by
   refine gaussSign_eq_of_gaussSum_eq _ ?_
-  rw [gaussSum_zmodStandard_two, toRatAddCircle_eight_one, expCircle_coe, Nat.card_zmod]
+  rw [gaussSum_zmodStandard_two, ZMod.toRatAddCircle_one, Nat.cast_ofNat, expCircle_coe,
+    Nat.card_zmod]
   have h : 2 * (π : ℂ) * I * ((1 / 8 : ℚ) : ℂ) = (π / 4 : ℝ) * I := by
     push_cast
     ring

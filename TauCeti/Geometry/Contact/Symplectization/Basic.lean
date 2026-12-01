@@ -11,11 +11,11 @@ public import TauCeti.Geometry.Manifold.ContMDiff.Log
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.MFDeriv.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
-public import TauCeti.Geometry.Manifold.VectorField.ModelChart
+public import TauCeti.Geometry.Manifold.VectorField.Constant
 public import TauCeti.Geometry.Manifold.VectorField.Prod
-public import TauCeti.Geometry.Symplectic.Liouville.VectorField
+public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
-import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.LinearAlgebra.BilinearForm.Basic
@@ -67,6 +67,8 @@ cooriented contact structure. In terms of the annihilator line `(ker α)⁰ ⊂ 
 
 ## Main results
 
+* `TauCeti.SmoothForm.mpullback_prodMk_symplectization`: the slice `{c} × M` pulls `eᵗ α` back to
+  `e^c α`.
 * `TauCeti.SmoothForm.mextDeriv_symplectization_apply`: `d(eᵗ α) = eᵗ (dt ∧ α + dα)`.
 * `TauCeti.SmoothForm.isSymplectic_mextDerivₗ_symplectization_iff`: `d(eᵗ α)` is symplectic exactly
   when `α` is a contact form.
@@ -129,6 +131,22 @@ theorem symplectization_apply (α : SmoothForm I M ℝ 1) (p : ℝ × M)
       Real.exp p.1 * α.val p.2 ![(Manifold.tangentSpaceProdEquiv p v).2] := by
   simp only [coe_symplectization, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
     mpullback_snd_apply, Matrix.vec_single_eq_const]
+
+/-- The slice `x ↦ (c, x)` of the symplectization at height `c` pulls the symplectization form
+`eᵗ α` back to `e^c α`. -/
+@[simp]
+theorem mpullback_prodMk_symplectization (α : SmoothForm I M ℝ 1) (c : ℝ) :
+    mpullback (fun x ↦ (c, x)) ((contMDiff_const (I' := 𝓘(ℝ))).prodMk contMDiff_id)
+        α.symplectization = Real.exp c • α := by
+  -- The slice followed by the projection to `M` is the identity.
+  have h := mpullback_mpullback (fun x : M ↦ (c, x)) Prod.snd
+    ((contMDiff_const (I' := 𝓘(ℝ))).prodMk contMDiff_id) contMDiff_snd α
+  rw [mpullback_congr _ contMDiff_id (show (Prod.snd ∘ fun x : M ↦ (c, x)) = id from rfl),
+    mpullback_id, LinearMap.id_apply] at h
+  ext x v
+  have hx := congrArg (fun φ : SmoothForm I M ℝ 1 ↦ φ.val x v) h
+  simp only [mpullback_apply] at hx
+  simpa [coe_symplectization] using hx
 
 variable (I) in
 /-- The exterior derivative of the symplectization form `eᵗ α` is `eᵗ (dt ∧ α + dα)`: it takes the

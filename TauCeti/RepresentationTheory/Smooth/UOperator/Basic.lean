@@ -48,8 +48,9 @@ Iwahori factorisation of `I₁` into upper and lower triangular factors gives su
 
 * `Representation.uOperator_uOperator_apply`: `U_t (U_{t'} v) = U_{t t'} v` for `v ∈ V^C`, when
   `C` splits along `t` and `t'`.
-* `Representation.uOperator_mul_mul_apply_of_mem`, `Representation.uOperator_apply_of_forall_mem`:
-  on `V^C`, `U_t` depends only on `C t C`, and `U_t v = ρ(t) v` when `t⁻¹ C t ⊆ C`.
+* `Representation.uOperator_mul_mul_apply_of_mem`, `Representation.uOperator_apply_of_forall_mem`,
+  `Representation.uOperator_smoothAverage_apply`: on `V^C`, `U_t` depends only on `C t C`,
+  `U_t v = ρ(t) v` when `t⁻¹ C t ⊆ C`, and `U_t (e_C v) = U_t v` when `t C t⁻¹ ⊆ C`.
 * `Representation.uOperator_apply_eq_inverse_relIndex_smul_finsum`: for `C ∩ t C t⁻¹` open in
   `C`, `U_t` on `V^C` as the average of the translates `ρ(q t)`, `q ∈ C ⧸ (C ∩ t C t⁻¹)`.
 * `Representation.doubleCosetOperator_apply_eq_relIndex_smul_uOperator`: for `C ∩ t C t⁻¹` open
@@ -129,6 +130,16 @@ theorem uOperator_apply_of_forall_mem {t : G} (ht : ∀ c ∈ C, t⁻¹ * c * t 
     rw [← ρ.map_invariants_comp_subtype t C]
     exact Submodule.mem_map_of_mem hv
   exact smoothAverage_apply_of_mem_invariants _ hC (invariants_comp_subtype_antitone hle hmem)
+
+/-- If `t C t⁻¹ ⊆ C` (for instance if `t` normalizes `C`), then `U_t (e_C v) = U_t v` for every
+`v : V`. -/
+theorem uOperator_smoothAverage_apply {t : G} (ht : ∀ c ∈ C, t * c * t⁻¹ ∈ C) (v : V) :
+    ρ.uOperator C hC t (smoothAverage (σ := ρ.comp C.subtype) hC v) = ρ.uOperator C hC t v := by
+  refine map_smoothAverage_of_forall_apply_eq (ρ.comp C.subtype) hC (ρ.uOperator C hC t) fun c ↦ ?_
+  have h : ρ t ((ρ.comp C.subtype) c v) =
+      (ρ.comp C.subtype) ⟨t * c.val * t⁻¹, ht c.val c.prop⟩ (ρ t v) := by
+    simp [← mul_apply_eq_comp, ← map_mul]
+  rw [uOperator_apply, uOperator_apply, h, smoothAverage_apply_apply]
 
 /-- On `V^C`, `U_c` is the identity for every `c ∈ C`. -/
 theorem uOperator_apply_of_mem {c : G} (hc : c ∈ C) {v : V}
@@ -243,5 +254,15 @@ theorem doubleCosetOperator_apply_eq_relIndex_smul_uOperator {t : G}
     doubleCosetOperator_apply_eq_finsum t (by rwa [weightSpace_one])]
 
 end DoubleCoset
+
+/-- Every `U`-operator `ρ.uOperator C hC t` preserves every subrepresentation `W`.
+Adapted from grh-lean (`src/Lib/LocalGL/Iwahori/ParahoricStructure.lean`,
+`New.compactMean_mem_cyclicSpan`, Apache 2.0, Copyright 2026 Anthropic PBC). -/
+theorem uOperator_apply_mem_subrepresentation (W : Subrepresentation ρ) (t : G) {v : V}
+    (hv : v ∈ W) :
+    ρ.uOperator C hC t v ∈ W := by
+  rw [uOperator_apply]
+  exact smoothAverage_apply_mem (ρ.comp C.subtype) hC (W.res C.subtype)
+    (W.apply_mem_toSubmodule t hv)
 
 end Representation
