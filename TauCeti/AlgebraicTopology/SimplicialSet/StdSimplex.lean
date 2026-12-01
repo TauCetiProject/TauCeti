@@ -372,51 +372,6 @@ lemma objEquiv_objMk₁_last (m : ℕ) :
   ext i : 3
   exact (objMk₁_apply_eq_zero_iff.{u} (Fin.last (m + 1)) i).2 (Fin.castSucc_lt_last i)
 
-open SimplexCategory in
-/-- The join collapse of a cut simplex is unchanged by restriction to its uncollapsed segment. -/
-lemma joinVertexCollapse_comp_joinVertex_map_minRetraction {n : ℕ} (j : Fin (n + 1)) :
-    joinVertexCollapse (stdSimplex.objEquiv (stdSimplex.objMk₁.{u} j.succ)) ≫
-        joinVertex.map (minRetraction j) =
-      joinVertexCollapse (stdSimplex.objEquiv (stdSimplex.objMk₁.{u} j.succ)) := by
-  refine hom_ext_castSucc_last (m := ⦋n⦌) (fun i ↦ ?_) ?_
-  · -- Normalize the join object to the finite ordinal expected by the vertex extensionality
-    -- lemma; rewriting `comp_toOrderHom` alone cannot match these dependent source types.
-    change (joinVertex.map (minRetraction j)).toOrderHom ((joinVertexCollapse _).toOrderHom
-      i.castSucc) =
-      (joinVertexCollapse _).toOrderHom i.castSucc
-    rw [joinVertexCollapse_castSucc]
-    simp only [stdSimplex.objEquiv_toOrderHom_apply (stdSimplex.objMk₁.{u} j.succ) i]
-    by_cases h : stdSimplex.objMk₁.{u} j.succ i = 0
-    · simp only [h, ↓reduceIte]
-      refine (joinVertex_map_castSucc _ i).trans
-        (congrArg Fin.castSucc ((minRetraction_apply j i).trans (min_eq_left ?_)))
-      rwa [stdSimplex.objMk₁_apply_eq_zero_iff, Fin.castSucc_lt_succ_iff] at h
-    · simp only [h, ↓reduceIte]
-      exact joinVertex_map_last _
-  · -- Normalize the join object to the finite ordinal expected by the vertex extensionality
-    -- lemma; rewriting `comp_toOrderHom` alone cannot match these dependent source types.
-    change (joinVertex.map (minRetraction j)).toOrderHom ((joinVertexCollapse _).toOrderHom
-      (Fin.last (n + 1))) =
-      (joinVertexCollapse _).toOrderHom (Fin.last (n + 1))
-    rw [joinVertexCollapse_last]
-    exact joinVertex_map_last _
-
-open SimplexCategory in
-/-- The join collapse of a cut simplex is unchanged by restriction to its uncollapsed segment. -/
-lemma vertexJoinCollapse_comp_vertexJoin_map_maxRetraction {n : ℕ} (j : Fin (n + 1)) :
-    vertexJoinCollapse (stdSimplex.objEquiv (stdSimplex.objMk₁.{u} j.castSucc)) ≫
-        vertexJoin.map (maxRetraction j) =
-      vertexJoinCollapse (stdSimplex.objEquiv (stdSimplex.objMk₁.{u} j.castSucc)) := by
-  have h := congrArg (fun f ↦ rev.map f)
-    (joinVertexCollapse_comp_joinVertex_map_minRetraction.{u} j.rev)
-  -- Normalize the shifted ordinal so reversal can rewrite the composite.
-  change rev.map (joinVertexCollapse (objEquiv (objMk₁.{u} j.rev.succ)) ≫
-      joinVertex.map (minRetraction j.rev)) =
-    rev.map (joinVertexCollapse (objEquiv (objMk₁.{u} j.rev.succ))) at h
-  simpa only [Functor.map_comp, vertexJoinCollapse_def, vertexJoin, Functor.comp_map,
-    rev_map_objEquiv_objMk₁, Fin.rev_castSucc, Fin.rev_rev, maxRetraction_def,
-    rev_map_rev_map] using h
-
 /-- The standard simplex functor `SimplexCategory ⥤ SSet` is dense. -/
 instance isDense : stdSimplex.{u}.IsDense := inferInstanceAs uliftYoneda.{u}.IsDense
 
