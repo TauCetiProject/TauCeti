@@ -76,10 +76,17 @@ theorem HasRNP.hasRNPWith (h : HasRNP X) {S : Type*} [MeasurableSpace S] (μ : M
 /-- The Radon–Nikodým property with respect to Lebesgue measure on the unit interval, lifted to an
 arbitrary universe, is the Radon–Nikodým property. -/
 private theorem hasRNP_of_hasRNPWith_ulift
-    (h : HasRNPWith X ((volume : Measure unitInterval).map ULift.up.{u})) : HasRNP X :=
-  hasRNP_iff_volume_unitInterval.2 <| h.of_measurePreserving_of_comap_eq
-    (measurable_up.measurePreserving _)
-    (MeasurableEquiv.ulift.{0, u} (α := unitInterval)).symm.measurableEmbedding.comap_eq
+    (h : HasRNPWith X ((volume : Measure unitInterval).map ULift.up.{u})) : HasRNP X := by
+  -- `ULift.up` is the forward map of the measurable equivalence `MeasurableEquiv.ulift.symm`,
+  -- so the σ-algebra of the lift pulls back along it to that of the unit interval.
+  have hup : ⇑(MeasurableEquiv.ulift : ULift.{u} unitInterval ≃ᵐ unitInterval).symm =
+      ULift.up := rfl
+  have hc : MeasurableSpace.comap ULift.up.{u} ULift.instMeasurableSpace =
+      (inferInstance : MeasurableSpace unitInterval) := by
+    rw [← hup]
+    exact MeasurableEquiv.ulift.symm.measurableEmbedding.comap_eq
+  exact hasRNP_iff_volume_unitInterval.2 <|
+    h.of_measurePreserving_of_comap_eq (measurable_up.measurePreserving _) hc
 
 /-- **Universality of the unit interval for finite measures.** A real normed space has the
 Radon–Nikodým property exactly when it has the Radon–Nikodým property with respect to every finite
