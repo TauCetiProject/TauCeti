@@ -64,9 +64,9 @@ omit [HasExt.{w} (Sheaf (smallEtaleTopology Y) AddCommGrpCat.{u})]
 followed by the identification `(𝟙 X)⁻¹ ≅ 𝟭` of `smallEtalePullbackId`, is the comparison
 `smallEtalePullbackOverIso p a ha : p⁻¹ ⋙ a⁻¹ ≅ p⁻¹` of `a^♮`. -/
 theorem smallEtalePullbackSquareIso_trans_isoWhiskerRight_smallEtalePullbackId (a : Y ⟶ Y)
-    (ha : a ≫ p = p) (w : a ≫ p = p ≫ 𝟙 X) (A : Type*) [Category* A]
+    (ha : a ≫ p = p) (A : Type*) [Category* A]
     [(p.smallEtalePushforward A).IsRightAdjoint] [(a.smallEtalePushforward A).IsRightAdjoint] :
-    smallEtalePullbackSquareIso (𝟙 X) p a p A w ≪≫
+    smallEtalePullbackSquareIso (𝟙 X) p a p A (ha.trans (Category.comp_id p).symm) ≪≫
         Functor.isoWhiskerRight (smallEtalePullbackId X A) (p.smallEtalePullback A) =
       p.smallEtalePullbackOverIso a ha A ≪≫
         (Functor.leftUnitor (p.smallEtalePullback A)).symm := by
@@ -77,7 +77,7 @@ theorem smallEtalePullbackSquareIso_trans_isoWhiskerRight_smallEtalePullbackId (
   rw [smallEtalePullbackSquareIso_def, h₂, smallEtalePullbackOverIso_eq_sheafPullbackComp',
     sheafPullbackComp'_smallEtaleBaseChangeComp]
   refine Iso.ext ?_
-  have hc : (smallEtalePullbackCongr w A).hom ≫
+  have hc : (smallEtalePullbackCongr (ha.trans (Category.comp_id p).symm) A).hom ≫
       (smallEtalePullbackCongr (Category.comp_id p).symm A).inv =
         (smallEtalePullbackCongr ha A).hom := by
     simp
@@ -146,10 +146,9 @@ map `a^♯ : Hⁿ(Y, p⁻¹ F) →+ Hⁿ(Y, p⁻¹ (𝟙 X)⁻¹ F)` of the squa
 `a^♮ : Hⁿ(Y, p⁻¹ F) →+ Hⁿ(Y, p⁻¹ F)` followed by the identification `F ≅ (𝟙 X)⁻¹ F` of
 `smallEtalePullbackId` on coefficients. -/
 theorem smallEtaleCoverMap_eq_map_smallEtaleCoverAction (a : Y ⟶ Y) (ha : a ≫ p = p)
-    (w : a ≫ p = p ≫ 𝟙 X)
     (F : Sheaf (smallEtaleTopology X) AddCommGrpCat.{u}) {n : ℕ}
     (x : Sheaf.H ((p.smallEtalePullback AddCommGrpCat.{u}).obj F) n) :
-    smallEtaleCoverMap p p (𝟙 X) a w F n x =
+    smallEtaleCoverMap p p (𝟙 X) a (ha.trans (Category.comp_id p).symm) F n x =
       Sheaf.H.map ((p.smallEtalePullback AddCommGrpCat.{u}).map
         ((smallEtalePullbackId X AddCommGrpCat.{u}).inv.app F)) n
         (p.smallEtaleCoverAction a ha F n x) := by
@@ -165,8 +164,9 @@ theorem smallEtaleCoverMap_eq_map_smallEtaleCoverAction (a : Y ⟶ Y) (ha : a �
     (smallEtalePullback (𝟙 X) AddCommGrpCat.{u})
     (smallEtalePullbackConstantSheafIso (𝟙 X) AddCommGrpCat.{u} M).symm
     (a.smallEtalePullback AddCommGrpCat.{u})
-    (smallEtalePullbackSquareIso (𝟙 X) p a p AddCommGrpCat.{u} w) ψ F x
-  rw [hεG, smallEtalePullbackSquareIso_trans_isoWhiskerRight_smallEtalePullbackId p a ha w _,
+    (smallEtalePullbackSquareIso (𝟙 X) p a p AddCommGrpCat.{u}
+      (ha.trans (Category.comp_id p).symm)) ψ F x
+  rw [hεG, smallEtalePullbackSquareIso_trans_isoWhiskerRight_smallEtalePullbackId p a ha _,
     ← Sheaf.H.coverAction_eq_coverMap, ← smallEtaleCoverAction_eq_coverAction] at key
   rw [key, smallEtaleCoverMap_eq_coverMap, ← Sheaf.H.map_comp_apply, ← Functor.map_comp,
     Iso.hom_inv_id_app, CategoryTheory.Functor.map_id, Sheaf.H.map_id_apply]
@@ -180,7 +180,7 @@ theorem smallEtaleCoverMap_id (w : 𝟙 Y ≫ p = p ≫ 𝟙 X)
     smallEtaleCoverMap p p (𝟙 X) (𝟙 Y) w F n x =
       Sheaf.H.map ((p.smallEtalePullback AddCommGrpCat.{u}).map
         ((smallEtalePullbackId X AddCommGrpCat.{u}).inv.app F)) n x := by
-  rw [smallEtaleCoverMap_eq_map_smallEtaleCoverAction p (𝟙 Y) (Category.id_comp p) w,
+  rw [smallEtaleCoverMap_eq_map_smallEtaleCoverAction p (𝟙 Y) (Category.id_comp p),
     smallEtaleCoverAction_id, AddMonoidHom.id_apply]
 
 end
