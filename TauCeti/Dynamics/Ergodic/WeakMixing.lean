@@ -157,20 +157,19 @@ theorem weakMixing_iff_weakMixingSMul_iterateMulAct [IsZeroOrProbabilityMeasure 
   have hact : ∀ (n : IterateMulAct T) (p : X × X), n • p = (Prod.map T T)^[n.val] p := by
     rintro ⟨n⟩ p
     ext <;> simp [Prod.map_iterate, IterateMulAct.mk_smul]
+  have hmap : ∀ n : IterateMulAct T, (n • · : X × X → X × X) = (Prod.map T T)^[n.val] :=
+    fun n ↦ funext (hact n)
   constructor
   · intro h
     rw [weakMixingSMul_iff]
     have : SMulInvariantMeasure (IterateMulAct T) (X × X) (μ.prod μ) :=
       ⟨fun n s hs ↦ by
-        have hmap : (n • · : X × X → X × X) = (Prod.map T T)^[n.val] := funext (hact n)
-        rw [hmap]
+        rw [hmap n]
         exact (h.ergodic_prodMap.toMeasurePreserving.iterate n.val).measure_preimage
           hs.nullMeasurableSet⟩
     refine ⟨fun {s} hs hinv ↦ ?_⟩
     have h1 := hinv (.mk 1)
-    have hmap1 : ((IterateMulAct.mk (f := T) 1 • ·) : X × X → X × X) = Prod.map T T :=
-      funext fun p ↦ by simpa using hact (.mk 1) p
-    rw [hmap1] at h1
+    rw [hmap (.mk 1), Function.iterate_one] at h1
     exact h.ergodic_prodMap.aeconst_set hs.nullMeasurableSet h1
   · intro h
     have hsmul : ErgodicSMul (IterateMulAct T) (X × X) (μ.prod μ) := by
@@ -184,8 +183,7 @@ theorem weakMixing_iff_weakMixingSMul_iterateMulAct [IsZeroOrProbabilityMeasure 
     refine ⟨hmpT, ⟨hmpT.prod hmpT, PreErgodic.of_preimage_eq_of_measurable (hTm.prodMap hTm)
       (hmpT.prod hmpT).quasiMeasurePreserving fun s hs hinv ↦ ?_⟩⟩
     refine ErgodicSMul.aeconst_of_forall_preimage_smul_ae_eq (G := IterateMulAct T) hs fun n ↦ ?_
-    have hmap : (n • · : X × X → X × X) = (Prod.map T T)^[n.val] := funext (hact n)
-    rw [hmap]
+    rw [hmap n]
     exact (Function.IsFixedPt.preimage_iterate hinv n.val).eventuallyEqSet
 
 /-- **Strong mixing (action form) implies weak mixing.** If `T` preserves a probability measure
@@ -330,23 +328,22 @@ theorem WeakMixing.tendsto_cesaro_norm_inner_sq {𝕜 : Type*} [RCLike 𝕜] (hT
         (∫ x, f x ∂μ) * conj (∫ x, g x ∂μ)‖ ^ 2 : ℝ) : 𝕜)) atTop (𝓝 0) := by
     refine hinner_tendsto.congr fun N ↦ ?_
     rw [TauCeti.Probability.inner_birkhoffAverage_compMeasurePreserving hTT (Lp.prodMul g (star g))
-      (Lp.prodMul f₀ (star f₀)) N, RCLike.ofReal_mul, RCLike.ofReal_inv, RCLike.ofReal_natCast,
-      RCLike.ofReal_sum]
-    congr 1
-    refine Finset.sum_congr rfl fun n _ ↦ ?_
-    have hcongr :
-        Lp.compMeasurePreserving (Prod.map (T^[n]) (T^[n]))
-            ((hT.toMeasurePreserving.iterate n).prod (hT.toMeasurePreserving.iterate n))
-            (Lp.prodMul f₀ (star f₀)) =
+      (Lp.prodMul f₀ (star f₀)) N]
+    have hterm (n : ℕ) :
+        ⟪Lp.prodMul g (star g),
           Lp.compMeasurePreserving ((Prod.map T T)^[n]) (hTT.iterate n)
-            (Lp.prodMul f₀ (star f₀)) :=
-      DFunLike.congr_fun
-        (Lp.compMeasurePreserving_congr
-          ((hT.toMeasurePreserving.iterate n).prod (hT.toMeasurePreserving.iterate n))
-          (hTT.iterate n) (Filter.Eventually.of_forall fun p ↦ by simp [Prod.map_iterate]))
-        _
-    rw [← hcorr n, ← Lp.inner_prodMul_self_star, Lp.star_compMeasurePreserving,
-      Lp.prodMul_compMeasurePreserving, hcongr]
+            (Lp.prodMul f₀ (star f₀))⟫_𝕜 =
+          ((‖⟪g, Lp.compMeasurePreserving (T^[n]) (hT.toMeasurePreserving.iterate n) f⟫_𝕜 -
+            (∫ x, f x ∂μ) * conj (∫ x, g x ∂μ)‖ ^ 2 : ℝ) : 𝕜) := by
+      symm
+      rw [← hcorr n, ← Lp.inner_prodMul_self_star, Lp.star_compMeasurePreserving,
+        Lp.prodMul_compMeasurePreserving]
+      congr 1
+      exact DFunLike.congr_fun (Lp.compMeasurePreserving_congr _ (hTT.iterate n)
+        (.of_forall fun p ↦ by simp [Prod.map_iterate])) _
+    simp_rw [hterm]
+    push_cast
+    rfl
   simpa only [Function.comp_def, RCLike.ofReal_re, RCLike.zero_re] using
     (RCLike.continuous_re.tendsto (0 : 𝕜)).comp hscalar
 

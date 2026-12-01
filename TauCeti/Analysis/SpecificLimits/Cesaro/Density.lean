@@ -55,8 +55,7 @@ private theorem hasNaturalDensity_superlevel_zero {a : ℕ → ℝ} (ha0 : ∀ n
     have hpos : (0 : ℝ) < (k : ℝ) + 1 := by positivity
     calc
       ((1 : ℕ) : ℝ) = ((k : ℝ) + 1) * (1 / ((k : ℝ) + 1)) := by
-        norm_num
-        field_simp [hpos.ne']
+        rw [Nat.cast_one, mul_one_div_cancel hpos.ne']
       _ ≤ ((k : ℝ) + 1) * a n := mul_le_mul_of_nonneg_left hn hpos.le
   · simp only [Nat.cast_zero]
     exact mul_nonneg (by positivity) (ha0 n)
