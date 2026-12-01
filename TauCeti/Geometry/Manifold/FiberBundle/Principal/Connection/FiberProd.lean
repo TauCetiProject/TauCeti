@@ -16,8 +16,8 @@ Let `P` be a smooth principal `G`-bundle and `Q` a smooth principal `H`-bundle o
 `B`. Their fibre product `P ×_B Q` (`TauCeti.PrincipalBundle.FiberProd P Q`) is a smooth principal
 `(G × H)`-bundle, whose total space projects onto those of `P` and `Q`
 (`TauCeti.PrincipalBundle.FiberProd.totalSpaceFst`,
-`TauCeti.PrincipalBundle.FiberProd.totalSpaceSnd`).
-These projections are smooth and equivariant along the projections `G × H → G` and `G × H → H`.
+`TauCeti.PrincipalBundle.FiberProd.totalSpaceSnd`), smoothly and equivariantly along the
+projections `G × H → G` and `G × H → H`.
 
 The Lie algebra of `G × H` is `𝔤 × 𝔥`. For connection forms `A` on `P` and `A'` on `Q`, the
 **product connection form** (`TauCeti.PrincipalBundle.FiberProd.connectionForm A A'`) is
@@ -47,19 +47,13 @@ of the Levi-Civita connection and a unitary connection on `L` lifts to the `Spin
 (`TauCeti.PrincipalBundle.IsConnectionForm.mapCoeff_symm_mpullback`): this lift induces the `Spinᶜ`
 connection on the spinor bundle compatible with both connections.
 
-## Main definitions
+## Main definition
 
-* `TauCeti.PrincipalBundle.FiberProd.totalSpaceFst`,
-  `TauCeti.PrincipalBundle.FiberProd.totalSpaceSnd`: the projections of the total space of the
-  fibre product onto those of the factors.
 * `TauCeti.PrincipalBundle.FiberProd.connectionForm`: the product `(pr₁^* A, pr₂^* A')` of two
   one-forms.
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.FiberProd.contMDiff_totalSpaceFst`,
-  `TauCeti.PrincipalBundle.FiberProd.totalSpaceFst_op_smul`: the first projection is smooth and
-  equivariant along `G × H → G`; similarly for the second.
 * `TauCeti.PrincipalBundle.IsConnectionForm.fiberProd`: the product of two connection forms is a
   connection form.
 * `TauCeti.PrincipalBundle.FiberProd.eq_connectionForm_iff`: a one-form on the fibre product is the
@@ -101,82 +95,6 @@ variable {B G H : Type*}
   [FiberBundle H Q]
 
 namespace FiberProd
-
-/-! ### The projections onto the factors -/
-
-variable (G H P Q) in
-/-- The projection of the total space of the fibre product `P ×_B Q` onto the total space of
-`P`, `(b, (p, q)) ↦ (b, p)`. -/
-def totalSpaceFst (z : ManifoldTotalSpace (G × H) (FiberProd P Q)) : ManifoldTotalSpace G P :=
-  ManifoldTotalSpace.homeomorph G P
-    ⟨((ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q)).symm z).proj,
-      ((ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q)).symm z).snd.fst⟩
-
-variable (G H P Q) in
-/-- The projection of the total space of the fibre product `P ×_B Q` onto the total space of
-`Q`, `(b, (p, q)) ↦ (b, q)`. -/
-def totalSpaceSnd (z : ManifoldTotalSpace (G × H) (FiberProd P Q)) : ManifoldTotalSpace H Q :=
-  ManifoldTotalSpace.homeomorph H Q
-    ⟨((ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q)).symm z).proj,
-      ((ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q)).symm z).snd.snd⟩
-
-omit [TopologicalSpace B] [Group G] [TopologicalSpace G] [Group H] [TopologicalSpace H]
-  [∀ b, TopologicalSpace (P b)] [FiberBundle G P] [∀ b, TopologicalSpace (Q b)] [FiberBundle H Q] in
-/-- The first projection sends the point `(b, (p, q))` of the fibre product to `(b, p)`. -/
-@[simp]
-theorem totalSpaceFst_homeomorph (z : TotalSpace (G × H) (FiberProd P Q)) :
-    totalSpaceFst G H P Q (ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q) z) =
-      ManifoldTotalSpace.homeomorph G P ⟨z.proj, z.snd.fst⟩ := by
-  rw [totalSpaceFst, Homeomorph.symm_apply_apply]
-
-omit [TopologicalSpace B] [Group G] [TopologicalSpace G] [Group H] [TopologicalSpace H]
-  [∀ b, TopologicalSpace (P b)] [FiberBundle G P] [∀ b, TopologicalSpace (Q b)] [FiberBundle H Q] in
-/-- The second projection sends the point `(b, (p, q))` of the fibre product to `(b, q)`. -/
-@[simp]
-theorem totalSpaceSnd_homeomorph (z : TotalSpace (G × H) (FiberProd P Q)) :
-    totalSpaceSnd G H P Q (ManifoldTotalSpace.homeomorph (G × H) (FiberProd P Q) z) =
-      ManifoldTotalSpace.homeomorph H Q ⟨z.proj, z.snd.snd⟩ := by
-  rw [totalSpaceSnd, Homeomorph.symm_apply_apply]
-
-/-- The projection of the fibre product onto the total space of `P` is smooth. -/
-theorem contMDiff_totalSpaceFst :
-    ContMDiff (IB.prod (IG.prod IH)) (IB.prod IG) ∞ (totalSpaceFst G H P Q) :=
-  letI : ∀ b, Zero (P b) := zeroFromOne (G := G)
-  letI : ∀ b, Zero (Q b) := zeroFromOne (G := H)
-  Bundle.Prod.contMDiff_totalSpaceMk_fst (P := P) (Q := Q)
-
-/-- The projection of the fibre product onto the total space of `Q` is smooth. -/
-theorem contMDiff_totalSpaceSnd :
-    ContMDiff (IB.prod (IG.prod IH)) (IB.prod IH) ∞ (totalSpaceSnd G H P Q) :=
-  letI : ∀ b, Zero (P b) := zeroFromOne (G := G)
-  letI : ∀ b, Zero (Q b) := zeroFromOne (G := H)
-  Bundle.Prod.contMDiff_totalSpaceMk_snd (P := P) (Q := Q)
-
-section Action
-
-variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [∀ b, MulAction Hᵐᵒᵖ (Q b)]
-
-omit [TopologicalSpace B] [TopologicalSpace G] [TopologicalSpace H] [∀ b, TopologicalSpace (P b)]
-  [FiberBundle G P] [∀ b, TopologicalSpace (Q b)] [FiberBundle H Q] in
-/-- The first projection is equivariant along the projection `G × H → G`. -/
-@[simp]
-theorem totalSpaceFst_op_smul (g : G × H) (z : ManifoldTotalSpace (G × H) (FiberProd P Q)) :
-    totalSpaceFst G H P Q (op g • z) = op g.1 • totalSpaceFst G H P Q z := by
-  rw [totalSpaceFst, totalSpaceFst, ManifoldTotalSpace.smul_homeomorph,
-    ManifoldTotalSpace.homeomorph_symm_smul]
-  simp only [fst_smul, unop_op]
-
-omit [TopologicalSpace B] [TopologicalSpace G] [TopologicalSpace H] [∀ b, TopologicalSpace (P b)]
-  [FiberBundle G P] [∀ b, TopologicalSpace (Q b)] [FiberBundle H Q] in
-/-- The second projection is equivariant along the projection `G × H → H`. -/
-@[simp]
-theorem totalSpaceSnd_op_smul (g : G × H) (z : ManifoldTotalSpace (G × H) (FiberProd P Q)) :
-    totalSpaceSnd G H P Q (op g • z) = op g.2 • totalSpaceSnd G H P Q z := by
-  rw [totalSpaceSnd, totalSpaceSnd, ManifoldTotalSpace.smul_homeomorph,
-    ManifoldTotalSpace.homeomorph_symm_smul]
-  simp only [snd_smul, unop_op]
-
-end Action
 
 /-! ### The product connection form -/
 

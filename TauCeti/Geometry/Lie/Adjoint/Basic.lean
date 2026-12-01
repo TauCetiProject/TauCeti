@@ -260,6 +260,7 @@ theorem _root_.MonoidHom.adjointContinuousLinearMap_eq_id_of_mem_ker
 /-- **The adjoint action of a product of Lie groups** is the product of the adjoint actions of the
 factors, `Ad_{(g, k)} (ξ, η) = (Ad_g ξ, Ad_k η)`. The two projections of `G × K` are homomorphisms,
 and their differentials at the identity, the linear projections, intertwine the adjoint actions. -/
+@[simp]
 theorem adjointContinuousLinearMap_prod
     {F HK : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace HK]
     {J : ModelWithCorners 𝕜 F HK} {K : Type*} [TopologicalSpace K] [ChartedSpace HK K] [Group K]
