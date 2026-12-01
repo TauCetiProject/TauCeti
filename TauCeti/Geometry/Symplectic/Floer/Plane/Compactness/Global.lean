@@ -13,6 +13,7 @@ import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.MeasureTheory.Measure.BubblingSet
+import TauCeti.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Compact
 
@@ -36,9 +37,9 @@ statement on the whole plane,
 the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`: there is a threshold `δ > 0` such that every
 sequence of solutions whose capped end actions `aₖ` satisfy `ε aₖ ≤ A` has a subsequence converging
 off a finite set `Z` of the plane with `#Z * δ ≤ A + B`, every disc about a point of `Z` eventually
-carrying energy at least `δ`. The solutions converge locally uniformly off `Z` after applying an
-injective `C¹` map `e : M → F` into a normed space, such as the Whitney embedding, and pointwise in
-`M`.
+carrying energy at least `δ`, and the energy densities eventually bounded near every point off `Z`.
+The solutions converge locally uniformly off `Z` after applying an injective `C¹` map `e : M → F`
+into a normed space, such as the Whitney embedding, and pointwise in `M`.
 
 The plane is covered by countably many windows: the disc `‖w‖ < exp (2π (T + 2))`, where
 `T = max T₀ 2` and the structures are cylindrical beyond `T₀`, and the images under
@@ -48,10 +49,13 @@ end lift of the positive plane. Since `φ` is an open map, injective on bands of
 locally uniform convergence of the translated ends on a window is locally uniform convergence of the
 solutions on its image, and the energy of a translated end over part of a window is the energy of
 the solution over its image
-(`TauCeti.SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_realChart_positive_add_eq`). On each
-end window the threshold is that of one of two fixed windows, so the thresholds are bounded below,
-and the diagonal argument of `TauCeti.exists_tendstoLocallyUniformlyOn_subseq_off_finset_iUnion`
-applies with the energy measures of the solutions.
+(`TauCeti.SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_realChart_positive_add_eq`), while
+its energy density is that of the solution times the Jacobian of the end lift
+(`TauCeti.SmoothTwoForm.floerEnergyDensity_comp_realChart_positive`), so bounds on the energy
+densities of the translated ends are bounds near the image. On each end window the threshold is
+that of one of two fixed windows, so the thresholds are bounded below, and the diagonal argument of
+`TauCeti.exists_tendstoLocallyUniformlyOn_subseq_off_finset_iUnion_of_le` applies with the energy
+measures and the energy densities of the solutions.
 
 The constants that the window theorems take are derived here. One constant `c > 0` with
 `c ‖d e v‖² ≤ ω(v, J v)` serves the closed disc `‖w‖ ≤ exp (2π (T + 2))` and the end, since beyond
@@ -67,8 +71,8 @@ whole-domain theorem for pairs of pants in
 of pants replaced by the end lift of the positive plane.
 
 Energy that escapes along the end is not seen by the limit: this is the breaking of Floer
-cylinders off the end, which is not treated here, nor are the regularity of the limit and the
-bubbles at the points of `Z`.
+cylinders off the end, which is not treated here, nor are the bubbles at the points of `Z`. The
+regularity of the limit is in `TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Regularity`.
 
 ## References
 
@@ -206,6 +210,50 @@ private theorem eventually_ofReal_le_withDensity_image_realChart_positive_add (p
   exact (ENNReal.ofReal_le_ofReal hn).trans
     TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
+/-- **Bounds on the energy densities on a window of the end, read on the plane.** Let
+`g(y) = φ(y + (m, 0))` be the translated end lift of the positive plane, and let `Ω` be an open
+window whose translate by `(m, 0)` lies beyond `T ≥ 2` in a band of angular width one. If along `φ`
+the energy densities of the translated ends `uₖ ∘ g`, for the cylindrical datum `ε H(ε t) dt`, are
+uniformly bounded on every compact subset of `Ω \ Z`, then the energy densities of the `uₖ` are
+uniformly bounded near every point of `g(Ω) \ g(Z)`, since the energy density of `uₖ ∘ g` is that of
+`uₖ` times the Jacobian of `g`. -/
+private theorem exists_mem_nhds_forall_floerEnergyDensity_le_image_realChart_positive_add
+    (p : PSSPlane) (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H))
+    {u : ℕ → ℝ × ℝ → M} (hu : ∀ k, MDifferentiable 𝓘(ℝ, ℝ × ℝ) I (u k)) {m : ℕ} {T t₀ : ℝ}
+    (hT : 2 ≤ T) {Ω : Set (ℝ × ℝ)} (hΩ : IsOpen Ω)
+    (hΩT : ∀ z ∈ Ω, z + ((m : ℝ), 0) ∈ Ioi T ×ˢ Ioo t₀ (t₀ + 1)) {φ : ℕ → ℕ}
+    {Z : Finset (ℝ × ℝ)}
+    (hbd : ∀ C, IsCompact C → C ⊆ Ω \ ↑Z → ∃ A, ∀ n, ∀ y ∈ C, ω.floerEnergyDensity
+      (fun _ _ ↦ 0) (fun w x ↦ p.endSign * H (p.endSign * w.2) x)
+      (fun z ↦ u (φ n) (realChart positive.cylindricalEndLift (z + ((m : ℝ), 0)))) y ≤ A) :
+    ∀ y ∈ (fun y ↦ realChart positive.cylindricalEndLift (y + ((m : ℝ), 0))) '' Ω \
+        (fun y ↦ realChart positive.cylindricalEndLift (y + ((m : ℝ), 0))) '' ↑Z,
+      ∃ N ∈ 𝓝 y, ∃ A, ∀ᶠ n in atTop, ∀ x ∈ N, ω.floerEnergyDensity
+        (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) x ≤ A := by
+  rintro _ ⟨⟨ζ, hζ, rfl⟩, hζZ⟩
+  -- The Jacobian of the translated end lift is a continuous positive weight.
+  have hdet : Continuous fun y : ℝ × ℝ ↦
+      (fderiv ℝ (realChart positive.cylindricalEndLift) (y + ((m : ℝ), 0))).det :=
+    ContinuousLinearMap.continuous_det.comp
+      (((contDiff_realChart positive.contDiff_cylindricalEndLift (n := 1)).continuous_fderiv
+        one_ne_zero).comp (continuous_id.add continuous_const))
+  refine forall_mem_image_exists_mem_nhds_eventually_forall_le_of_isCompact_mul
+    (hΩ.sdiff Z.finite_toSet.isClosed) (isOpenMap_realChart_positive_add m) hdet.continuousOn
+    (fun y _ ↦ positive.det_fderiv_realChart_cylindricalEndLift_pos _) (fun C hC hCΩ ↦ ?_) _
+    ⟨ζ, ⟨hζ, fun h ↦ hζZ ⟨ζ, h, rfl⟩⟩, rfl⟩
+  obtain ⟨A, hA⟩ := hbd C hC hCΩ
+  refine ⟨A, .of_forall fun n y hy ↦ ?_⟩
+  -- The energy density of the end reading is the Jacobian times that of `u`.
+  have h := (ω.floerEnergyDensity_cylindrical_comp_add_right
+    (fun t x ↦ p.endSign * H (p.endSign * t) x) (u (φ n) ∘ realChart positive.cylindricalEndLift)
+    m y).trans (floerEnergyDensity_comp_realChart_positive ω (p.periodic_endSign_mul hH)
+      (contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs)
+      (hT.trans (hΩT y (hCΩ hy).1).1.le) (hu (φ n) _))
+  rw [← perturbation_eq_positive] at h
+  exact h ▸ hA n y hy
+
 /-! ### The constants and thresholds of the windows -/
 
 omit [I.Boundaryless] [CompactSpace M] in
@@ -304,7 +352,8 @@ private theorem exists_pos_window_data (hω : ω.IsNondegenerate) (p : PSSPlane)
 /-- **The windows of the plane, with one threshold.** Under the hypotheses of the main theorem
 below, there is a threshold `δ > 0` such that on every window, every subsequence of a sequence of
 solutions has a further subsequence along which the solutions read through `e` converge off a set
-at each point of which the energy measure of every neighbourhood is eventually at least `δ`. -/
+at each point of which the energy measure of every neighbourhood is eventually at least `δ`, and
+near every other point of the window the energy densities are eventually bounded. -/
 private theorem exists_pos_forall_window (hω : ω.IsNondegenerate) (p : PSSPlane)
     (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H)) {B : ℝ}
     (hB : ∀ t x, |H t x| ≤ B)
@@ -329,6 +378,10 @@ private theorem exists_pos_forall_window (hω : ω.IsNondegenerate) (p : PSSPlan
             (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
             (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I)
             (u (ψ (φ n))) y)) N) ∧
+        (∀ y ∈ window (max T₀ 2) i \ Z, ∃ N ∈ 𝓝 y, ∃ A', ∀ᶠ n in atTop, ∀ x ∈ N,
+          ω.floerEnergyDensity (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I)
+            (u (ψ (φ n))) x ≤ A') ∧
         ∃ v : ℝ × ℝ → F, TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (ψ (φ n))) v atTop
           (window (max T₀ 2) i \ Z) := by
   set T := max T₀ 2
@@ -354,26 +407,32 @@ private theorem exists_pos_forall_window (hω : ω.IsNondegenerate) (p : PSSPlan
   refine ⟨min δc (min (δe false) (δe true)), lt_min hδc (lt_min (hδe false) (hδe true)),
     fun u a A hu hfl ha hA i ψ _ ↦ ?_⟩
   rcases i with _ | ⟨m, b⟩
-  · obtain ⟨φ, hφ, Z, -, -, hcz, -, v, -, hv, -⟩ := hconvc (u := u ∘ ψ) (a := a ∘ ψ)
+  · obtain ⟨φ, hφ, Z, -, -, hcz, hbd, v, -, hv, -⟩ := hconvc (u := u ∘ ψ) (a := a ∘ ψ)
       (isOpen_window T none) (window_none_subset T) (fun k ↦ hu _) (fun k ↦ hfl _)
       (fun k ↦ ha _) (fun k ↦ hA _)
-    exact ⟨φ, hφ, ↑Z, fun z hz ↦
+    refine ⟨φ, hφ, ↑Z, fun z hz ↦
       eventually_ofReal_le_withDensity_of_forall_eventually_le_setIntegral_ball
         (isOpen_window T none).measurableSet (subset_univ _)
-        fun ε hε ↦ (hcz z hz ε hε).mono fun n hn ↦ (min_le_left _ _).trans hn, e ∘ v, hv⟩
+        fun ε hε ↦ (hcz z hz ε hε).mono fun n hn ↦ (min_le_left _ _).trans hn,
+      fun y hy ↦ ?_, e ∘ v, hv⟩
+    exact forall_exists_mem_nhds_eventually_forall_le_of_isCompact
+      ((isOpen_window T none).sdiff Z.finite_toSet.isClosed)
+      (fun L hLc hLΩ ↦ (hbd L hLc hLΩ).imp fun _ hA' ↦ .of_forall hA') y hy
   · have hEb (k : ℕ) := nonneg_and_lintegral_floerEnergyDensity_le hω p hH hHs₁ hB hJt
       ((hu k).of_le (by norm_num)) (hfl k) (ha k) (hA k)
     have hΩT (y : ℝ × ℝ) (hy : y ∈ endWindow T b) :=
       endWindow_add_mem_Ioi_prod_Ioo le_rfl (Nat.cast_nonneg m) hy
     have hδb : min δc (min (δe false) (δe true)) ≤ δe b :=
       (min_le_right _ _).trans (by cases b; exacts [min_le_left _ _, min_le_right _ _])
-    obtain ⟨φ, hφ, Z, hZΩ, -, hcz, -, v, -, hv, -⟩ := hconve b (Ω := endWindow T b)
+    obtain ⟨φ, hφ, Z, hZΩ, -, hcz, hbd, v, -, hv, -⟩ := hconve b (Ω := endWindow T b)
       (u := u ∘ ψ) (R := fun _ ↦ (m : ℝ)) (isOpen_endWindow T b)
       (endWindow_subset_Icc_prod_Icc T b) (fun _ ↦ Nat.cast_nonneg m)
       (fun k ↦ hu _) (fun k ↦ hfl _) (hEb 0).1 fun k ↦ (hEb _).2
     exact ⟨φ, hφ, _, eventually_ofReal_le_withDensity_image_realChart_positive_add p hH hHs₁
       (fun k ↦ (hu (ψ k)).mdifferentiable (by norm_num)) hT (isOpen_endWindow T b) hΩT
       (fun z hz ε hε ↦ (hcz z hz ε hε).mono fun n hn ↦ hδb.trans hn),
+      exists_mem_nhds_forall_floerEnergyDensity_le_image_realChart_positive_add p hH hHs₁
+        (fun k ↦ (hu (ψ k)).mdifferentiable (by norm_num)) hT (isOpen_endWindow T b) hΩT hbd,
       exists_tendstoLocallyUniformlyOn_image_realChart_positive_add (isOpen_endWindow T b)
         hΩT hZΩ (f := fun n ↦ e ∘ u (ψ (φ n))) hv⟩
 
@@ -392,8 +451,8 @@ end loops along the circles `‖w‖ = exp (2πR)`, each capped by the disc `u�
 plane that it bounds, have capped actions converging to `aₖ` as `R → ∞`, with `ε aₖ ≤ A`. Then
 there are a subsequence `φ`, a finite set `Z` of the plane with `#Z * δ ≤ A + B` and a map `v`,
 continuous off `Z`, such that along `φ` every disc about a point of `Z` eventually carries energy at
-least `δ`, and the solutions converge to `v` off `Z`, locally uniformly after applying `e` and
-pointwise in `M`. -/
+least `δ`, the energy densities are eventually bounded near every point off `Z`, and the solutions
+converge to `v` off `Z`, locally uniformly after applying `e` and pointwise in `M`. -/
 theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPlanePerturbation_univ
     (hω : ω.IsNondegenerate) (p : PSSPlane) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H)) {B : ℝ}
@@ -418,6 +477,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPl
         (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε, ω.floerEnergyDensity
           (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) y) ∧
+        (∀ y ∈ (↑Z : Set (ℝ × ℝ))ᶜ, ∃ N ∈ 𝓝 y, ∃ A', ∀ᶠ n in atTop, ∀ x ∈ N,
+          ω.floerEnergyDensity (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) x ≤ A') ∧
         ContinuousOn v (↑Z)ᶜ ∧
         TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop (↑Z)ᶜ ∧
         ∀ z ∈ (↑Z : Set (ℝ × ℝ))ᶜ, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
@@ -426,10 +488,14 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPl
   have hHs₁ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H) := hHs.of_le (by norm_num)
   have hEb (k : ℕ) := nonneg_and_lintegral_floerEnergyDensity_le hω p hH hHs₁ hB hJt
     ((hu k).of_le (by norm_num)) (hfl k) (ha k) (hA k)
-  -- Assemble the windows by the diagonal argument, for the energy measures of the `uₖ`.
-  obtain ⟨φ, Z, g, hφ, -, hcard, hconc, hconv⟩ :=
-    exists_tendstoLocallyUniformlyOn_subseq_off_finset_iUnion (isOpen_window (max T₀ 2))
-      (F := fun k ↦ e ∘ u k) (μ := fun k ↦ (volume.restrict univ).withDensity fun y ↦
+  -- Assemble the windows by the diagonal argument, for the energy measures and the energy
+  -- densities of the `uₖ`.
+  obtain ⟨φ, Z, g, hφ, -, hcard, hconc, hbd, hconv⟩ :=
+    exists_tendstoLocallyUniformlyOn_subseq_off_finset_iUnion_of_le (isOpen_window (max T₀ 2))
+      (F := fun k ↦ e ∘ u k) (G := fun k ↦ ω.floerEnergyDensity
+        (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) (u k))
+      (μ := fun k ↦ (volume.restrict univ).withDensity fun y ↦
         ENNReal.ofReal (ω.floerEnergyDensity
           (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) (u k) y))
@@ -438,12 +504,12 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPl
         rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ, Measure.restrict_univ]
         exact (hEb k).2))
       (hwin hu hfl ha hA)
-  rw [iUnion_window, ← compl_eq_univ_sdiff] at hconv
+  rw [iUnion_window, ← compl_eq_univ_sdiff] at hconv hbd
   -- The limit is continuous, and it is read back in `M` through the embedding `e`.
   obtain ⟨v, hv, hev, hpt⟩ := hconv.exists_tendsto_of_comp he.continuous he_inj
     (.of_forall fun n ↦ (he.continuous.comp (hu (φ n)).continuous).continuousOn)
   refine ⟨φ, Z, v, hφ, (ENNReal.natCast_mul_ofReal_le_ofReal_iff (hEb 0).1).1 hcard,
-    fun z hz ε hε ↦ ?_, hv, hev, hpt⟩
+    fun z hz ε hε ↦ ?_, hbd, hv, hev, hpt⟩
   -- The energy measure of a disc is the energy over the disc.
   have hX (w : ℂ) : ContinuousOn (fun q : (ℝ × ℝ) × M ↦ (⟨q.2, ω.hamiltonianVectorField
       (fun y ↦ p.perturbation H (equivRealProdCLM.symm q.1) y w) q.2⟩ : TangentBundle I M))

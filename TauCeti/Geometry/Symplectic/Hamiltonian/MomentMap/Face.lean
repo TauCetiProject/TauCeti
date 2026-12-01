@@ -8,10 +8,15 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Interior
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Stabilizer
 public import TauCeti.Geometry.Toric.Delzant.NormalFan
+import TauCeti.Analysis.Convex.FeasibleDirection
+import TauCeti.Analysis.Convex.Star
 import TauCeti.Geometry.Lie.FundamentalVectorField.Isotropy
+import TauCeti.Geometry.Manifold.GroupAction.IdentityPrinciple
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.FixedPoints
 
 /-!
-# Isotropy subtori over the faces of the moment polytope
+# Isotropy algebras and subtori over the faces of the moment polytope
 
 Let a compact commutative Lie group `G` with Lie algebra `𝔤`, such as a torus, act smoothly and
 effectively on a compact connected symplectic manifold `(M, σ)` without boundary, preserving `σ`,
@@ -39,11 +44,9 @@ a vertex (`#s = dim G`) the point is fixed.
 * **Active normals lie in `𝔤_x`.** If the facet `j` passes through `μ(x)`, the component
   `μ^{i (u j)}` attains its minimum `c j` at `x`, so `x` is a critical point of it, and
   `i (u j) ∈ 𝔤_x` (`TauCeti.SmoothTwoForm.IsMomentMap.mem_criticalPoints_iff_mem_isotropy`).
-* **The linearized isotropy action is faithful.** If `ξ ∈ 𝔤_x` acts trivially on `T_x M`, the
-  Hessians of `μ^ξ` and `μ^{-ξ}` at `x` vanish, so `x` is a minimum of both
-  (`TauCeti.SmoothTwoForm.IsMomentMap.isMinOn_of_forall_criticalHessian_nonneg`) and `μ^ξ` is
-  constant. Then `ξ_M` vanishes everywhere, every `exp (t ξ)` acts trivially, and effectiveness
-  forces `ξ = 0` (`TauCeti.SmoothTwoForm.IsMomentMap.isotropyLinearization_injective`).
+* **The linearized isotropy action is faithful.** If `ξ ∈ 𝔤_x` acts trivially on `T_x M`, every
+  `exp (t ξ)` fixes `x` with derivative the identity, so by the identity principle it acts
+  trivially, and effectiveness forces `ξ = 0` (`TauCeti.injective_isotropyLinearization`).
 * **`𝔤_x` is spanned by minimized directions.** Since the linearized action is faithful, the
   `ξ ∈ 𝔤_x` with a positive semidefinite Hessian of `μ^ξ` at `x` span `𝔤_x`
   (`TauCeti.SmoothTwoForm.IsMomentMap.span_setOf_forall_criticalHessian_nonneg`), and for each of
@@ -51,12 +54,50 @@ a vertex (`#s = dim G`) the point is fixed.
   hence over `Δ`, and `ξ` is a linear combination of the normals of the facets through `μ(x)`
   (`TauCeti.Toric.mem_span_image_activeSet_of_forall_le`).
 
+**Two-sided directions.** When `G` is moreover connected, the image `μ(M)` is itself the convex
+polytope `Δ` (`TauCeti.SmoothTwoForm.IsMomentMap.range_eq_convexHull_image_fixedPoints`), and the
+isotropy algebras can also be read off `Δ` without choosing an inequality presentation.
+At a point `x ∈ M`, call `v ∈ 𝔤*` a *two-sided direction* of `Δ` at `μ(x)` when
+`μ(x) + ε v` and `μ(x) - ε v` both lie in `Δ` for some `ε > 0`. For a convex polytope these
+directions form the direction of the face of `Δ` containing `μ(x)` in its relative interior, a
+fact of polytope geometry that the statements below do not use. This file proves that they are
+exactly the annihilator `𝔤_x⁰` of the isotropy algebra `𝔤_x = {ξ | ξ_M(x) = 0}`
+(`TauCeti.SmoothTwoForm.IsMomentMap.mem_dualAnnihilator_isotropy_iff`). Dually, `𝔤_x` consists
+of the `ξ` killed by every two-sided direction at `μ(x)`
+(`TauCeti.SmoothTwoForm.IsMomentMap.mem_isotropy_iff_forall`). Together with `G_x = exp(𝔤_x)`
+(`TauCeti.SmoothTwoForm.IsMomentMap.coe_stabilizer_eq_image_mulInvariantExp`), this makes the
+stabilizer of every point the subtorus of `G` whose Lie algebra annihilates the two-sided
+directions of `Δ` at the image of that point
+(`TauCeti.SmoothTwoForm.IsMomentMap.coe_stabilizer_eq_image_mulInvariantExp_setOf_forall`).
+
+The two inclusions use different hypotheses.
+
+* **Every direction in `𝔤_x⁰` is two-sided.** Here neither effectiveness nor the dimension bound
+  is needed, only that `G` is connected, so that `Δ = conv μ(M^G)` is the convex hull of a finite
+  set. By the characterization of feasible directions of a polytope
+  (`Set.Finite.exists_pos_add_smul_mem_convexHull_iff`), `v` is feasible at `μ(x)` as soon as
+  `v(ξ) ≥ 0` for every `ξ` such that `ν ↦ ν(ξ)` is minimized over `Δ` at `μ(x)`. Such a `ξ` makes
+  `x` a minimum, hence a critical point, of the component `μ^ξ = ⟨μ, ξ⟩`, so `ξ ∈ 𝔤_x`, and
+  `v(ξ) = 0` for `v ∈ 𝔤_x⁰`
+  (`TauCeti.SmoothTwoForm.IsMomentMap.exists_pos_add_smul_mem_range_of_mem_dualAnnihilator`).
+* **Every two-sided direction lies in `𝔤_x⁰`.** If `μ(x) ± v ∈ Δ` and `μ^ξ` is minimized at `x`,
+  then `±v(ξ) ≥ 0`, so `v(ξ) = 0`. For an effective action with `dim M ≤ 2 dim G` the `ξ` with
+  `μ^ξ` minimized at `x` span `𝔤_x`
+  (`TauCeti.SmoothTwoForm.IsMomentMap.span_setOf_isMinOn_eq_isotropy`), so `v` kills `𝔤_x`
+  (`TauCeti.SmoothTwoForm.IsMomentMap.mem_dualAnnihilator_of_add_mem_range_of_sub_mem_range`).
+
+Both hypotheses of the second inclusion are needed. Let the circle rotate both factors of
+`S² × S²`, with moment map the sum of the two heights and image `[-2, 2]`. The point
+`x = (north, south)` is fixed, so `𝔤_x⁰ = 0`, but it maps to the midpoint `0` of the segment, at
+which every direction along the segment is two-sided. This action is effective, with
+`dim M = 4 > 2 dim G`. Letting `G = S¹ × S¹` act through its first factor instead satisfies the
+dimension bound, but is not effective, and has the same fixed point over the midpoint of the
+segment `[-2, 2] × {0}`.
+
 ## Main results
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
-* `isotropyLinearization_injective`: for an effective action, the isotropy algebra acts faithfully
-  on the tangent space.
 * `toSubmodule_isotropy_eq_span_image_activeSet`: the isotropy algebra of `x` is spanned by the
   normals of the facets through `μ(x)`.
 * `coe_stabilizer_eq_image_mulInvariantExp_span_image_activeSet`: the stabilizer of `x` is the
@@ -67,6 +108,14 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
   `coe_stabilizer_eq_image_mulInvariantExp_span_image_of_mem_intrinsicInterior_facetFace`: for a
   Delzant presentation, all points over the relative interior of the face `F_s` have isotropy
   algebra `span {i (u j) | j ∈ s}` and stabilizer its exponential.
+* `exists_pos_add_smul_mem_range_of_mem_dualAnnihilator`: every `v ∈ 𝔤_x⁰` points into `Δ` from
+  `μ(x)`.
+* `mem_dualAnnihilator_of_add_mem_range_of_sub_mem_range`: if `μ(x) + v` and `μ(x) - v` lie in
+  `Δ`, then `v ∈ 𝔤_x⁰`.
+* `mem_dualAnnihilator_isotropy_iff`: the two-sided directions of `Δ` at `μ(x)` are `𝔤_x⁰`.
+* `mem_isotropy_iff_forall`: `𝔤_x` is the annihilator of the two-sided directions of `Δ` at `μ(x)`.
+* `coe_stabilizer_eq_image_mulInvariantExp_setOf_forall`: `G_x` is the image under the exponential
+  map of the annihilator of the two-sided directions of `Δ` at `μ(x)`.
 
 ## References
 
@@ -99,46 +148,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [CompactSpace M] [PreconnectedSpace M] [MulAction G M] [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M]
   {σ : SmoothTwoForm 𝓘(ℝ, E') M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
   {ι N : Type*} [AddCommGroup N] {i : N →+ E} {u : ι → N} {c : ι → ℝ}
-
-/-- **The isotropy algebra acts faithfully on the tangent space.** Let a compact commutative Lie
-group `G` act smoothly and effectively on a compact connected symplectic manifold `(M, σ)` without
-boundary, preserving `σ`, with moment map `μ`. The linearized action
-`ξ ↦ A_ξ = d/dt|₀ d(exp (t ξ))_x` of the isotropy algebra `𝔤_x` on `T_x M` is injective. -/
-theorem isotropyLinearization_injective [FaithfulSMul G M]
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
-    (hσ : σ.IsSymplectic)
-    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) (x : M) :
-    Function.Injective (isotropyLinearization (I := I) (G := G) 𝓘(ℝ, E') x) := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
-  refine (injective_iff_map_eq_zero _).2 fun ξ hξ ↦ ?_
-  -- The Hessians of `μ^ξ` and `μ^(-ξ)` at `x` vanish, so `x` is a minimum of both.
-  have hH (η : (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x)
-      (hη : isotropyLinearization 𝓘(ℝ, E') x η = 0) (v : TangentSpace 𝓘(ℝ, E') x) :
-      0 ≤ criticalHessian 𝓘(ℝ, E') (fun y ↦ μ y η) x v v := by
-    rw [h.criticalHessian_apply_eq_eval₂_isotropyLinearization hσ.isNondegenerate, hη]
-    exact (SmoothBundleForm.eval₂_zero_left σ x v).ge
-  have hmin := h.isMinOn_of_forall_criticalHessian_nonneg hσ hG ξ.property (hH ξ hξ)
-  have hmax := h.isMinOn_of_forall_criticalHessian_nonneg hσ hG (-ξ).property
-    (hH (-ξ) (by rw [map_neg, hξ, neg_zero]))
-  -- So `μ^ξ` is constant: every point minimizes it, and `ξ_M` vanishes everywhere.
-  have hiso (y : M) :
-      (ξ : GroupLieAlgebra I G) ∈ (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy y := by
-    refine (h.mem_criticalPoints_iff_mem_isotropy
-      (hσ.isNondegenerate.nondegenerate_bilinFormAt y) _).1 ?_
-    refine IsMinOn.mem_criticalPoints (s := univ) (fun z _ ↦ ?_)
-      BoundarylessManifold.isInteriorPoint
-    have h₁ := isMinOn_univ_iff.1 hmin z
-    have h₂ := isMinOn_univ_iff.1 hmax y
-    simp only [NegMemClass.coe_neg, map_neg, neg_le_neg_iff] at h₂
-    exact h₂.trans h₁
-  -- Hence `ξ` lies in the kernel of `ξ ↦ ξ_M`, which is trivial by effectiveness.
-  have hker : (ξ : GroupLieAlgebra I G) ∈
-      LinearMap.ker (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).toLinearMap :=
-    LinearMap.mem_ker.2 (funext fun y ↦ (InfinitesimalAction.mem_isotropy_iff _ y).1 (hiso y))
-  rw [InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot] at hker
-  exact Subtype.ext hker
 
 /-- **Isotropy algebras over the faces of the moment polytope.** Let a compact commutative Lie group
 `G` act smoothly and effectively on a compact connected symplectic manifold `(M, σ)` without
@@ -183,7 +192,7 @@ theorem toSubmodule_isotropy_eq_span_image_activeSet [FaithfulSMul G M] [Finite 
         Submodule.span ℝ {η : (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x |
           ∀ v, 0 ≤ criticalHessian 𝓘(ℝ, E') (fun y ↦ μ y η) x v v} := by
       rw [h.span_setOf_forall_criticalHessian_nonneg hσ hG hdim
-        (h.isotropyLinearization_injective hσ hG x)]
+        (injective_isotropyLinearization 𝓘(ℝ, E') I x)]
       exact Submodule.mem_top
     exact Submodule.span_induction
       (p := fun (η : (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x) _ ↦
@@ -298,5 +307,132 @@ theorem coe_stabilizer_eq_image_mulInvariantExp_span_image_of_mem_intrinsicInter
       hx]
   -- As above, the two carriers of `𝔤_x` agree as sets.
   rfl
+
+omit [IsTopologicalGroup G] in
+/-- **Directions annihilating the isotropy algebra point into the moment polytope.** Let a compact
+connected commutative Lie group `G` act smoothly on a compact connected symplectic manifold
+`(M, σ)` without boundary, preserving `σ`, with moment map `μ`. If `v ∈ 𝔤*` vanishes on the
+isotropy algebra `𝔤_x`, then `μ(x) + ε v ∈ μ(M)` for some `ε > 0`. -/
+theorem exists_pos_add_smul_mem_range_of_mem_dualAnnihilator [I.Boundaryless] [PreconnectedSpace G]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) {x : M}
+    {v : Module.Dual ℝ (GroupLieAlgebra I G)}
+    (hv : v ∈ Submodule.dualAnnihilator
+      ((InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x).toSubmodule) :
+    ∃ ε : ℝ, 0 < ε ∧ μ x + ε • v ∈ range μ := by
+  have : ConnectedSpace M := { toNonempty := ⟨x⟩ }
+  have hrange := h.range_eq_convexHull_image_fixedPoints hσ hG
+  rw [hrange]
+  refine (h.finite_image_fixedPoints.exists_pos_add_smul_mem_convexHull_iff
+    (hrange ▸ mem_range_self x)).2 fun f hf ↦ ?_
+  -- A functional on `𝔤*` is evaluation at some `ξ ∈ 𝔤`.
+  obtain ⟨ξ, rfl⟩ := (Module.evalEquiv ℝ (GroupLieAlgebra I G)).surjective f
+  simp only [Module.evalEquiv_apply, Module.Dual.eval_apply] at hf ⊢
+  -- The component `μ^ξ` is minimized at `x`, so `ξ ∈ 𝔤_x` and `v ξ = 0`.
+  have hmin : IsMinOn (fun y ↦ μ y ξ) univ x := isMinOn_iff.2 fun y _ ↦ by
+    have hy : μ y ∈ convexHull ℝ (μ '' MulAction.fixedPoints G M) := hrange ▸ mem_range_self y
+    exact convexHull_min (fun ν hν ↦ hf ν hν)
+      (convex_halfSpace_ge (Module.Dual.eval ℝ _ ξ).isLinear (μ x ξ)) hy
+  have hξ : ξ ∈ (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x :=
+    h.mem_isotropy_of_isLocalMin (hσ.isNondegenerate.nondegenerate_bilinFormAt x)
+      (hmin.isLocalMin Filter.univ_mem) BoundarylessManifold.isInteriorPoint
+  exact ((Submodule.mem_dualAnnihilator v).1 hv ξ hξ).ge
+
+/-- **Two-sided directions of the moment polytope annihilate the isotropy algebra.** Let a compact
+commutative Lie group `G` act smoothly and effectively on a compact connected symplectic manifold
+`(M, σ)` without boundary, preserving `σ`, with moment map `μ`, and with `dim M ≤ 2 dim G`. If
+`μ(x) + v` and `μ(x) - v` both lie in `μ(M)`, then `v ∈ 𝔤*` vanishes on the isotropy algebra
+`𝔤_x`. -/
+theorem mem_dualAnnihilator_of_add_mem_range_of_sub_mem_range [FaithfulSMul G M]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hdim : finrank ℝ E' ≤ 2 * finrank ℝ E) {x : M} {v : Module.Dual ℝ (GroupLieAlgebra I G)}
+    (hadd : μ x + v ∈ range μ) (hsub : μ x - v ∈ range μ) :
+    v ∈ Submodule.dualAnnihilator
+      ((InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x).toSubmodule := by
+  obtain ⟨y, hy⟩ := hadd
+  obtain ⟨z, hz⟩ := hsub
+  -- `v` kills every `ξ` whose component `μ^ξ` is minimized at `x`, and these span `𝔤_x`.
+  refine (Submodule.mem_dualAnnihilator v).2 fun ξ hξ ↦ ?_
+  rw [← h.span_setOf_isMinOn_eq_isotropy hσ hG hdim x] at hξ
+  refine Submodule.span_le (p := LinearMap.ker v).2 (fun η hη ↦ ?_) hξ
+  have hη' : IsMinOn (fun y ↦ μ y η) univ x := hη
+  have hy' := isMinOn_iff.1 hη' y (mem_univ y)
+  have hz' := isMinOn_iff.1 hη' z (mem_univ z)
+  simp only [hy, hz, LinearMap.add_apply, LinearMap.sub_apply] at hy' hz'
+  exact le_antisymm (by linarith) (by linarith)
+
+/-- **The two-sided directions of a moment polytope.** Let a compact connected commutative Lie
+group `G`, a torus, act smoothly and effectively on a compact connected symplectic manifold
+`(M, σ)` without boundary, preserving `σ`, with moment map `μ`, and with `dim M ≤ 2 dim G`. Then
+`v ∈ 𝔤*` vanishes on the isotropy algebra `𝔤_x` exactly when `μ(x) + ε v` and `μ(x) - ε v` both
+lie in `μ(M)` for some `ε > 0`. -/
+theorem mem_dualAnnihilator_isotropy_iff [I.Boundaryless] [PreconnectedSpace G] [FaithfulSMul G M]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hdim : finrank ℝ E' ≤ 2 * finrank ℝ E) {x : M} {v : Module.Dual ℝ (GroupLieAlgebra I G)} :
+    v ∈ Submodule.dualAnnihilator
+      ((InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x).toSubmodule ↔
+      ∃ ε : ℝ, 0 < ε ∧ μ x + ε • v ∈ range μ ∧ μ x - ε • v ∈ range μ := by
+  refine ⟨fun hv ↦ ?_, fun ⟨ε, hε, hadd, hsub⟩ ↦ ?_⟩
+  · obtain ⟨ε₁, hε₁, h₁⟩ := h.exists_pos_add_smul_mem_range_of_mem_dualAnnihilator hσ hG hv
+    obtain ⟨ε₂, hε₂, h₂⟩ :=
+      h.exists_pos_add_smul_mem_range_of_mem_dualAnnihilator hσ hG (neg_mem hv)
+    -- Shrink both steps to the smaller one, inside the convex image.
+    have : ConnectedSpace M := { toNonempty := ⟨x⟩ }
+    have hstar := (h.convex_range hσ hG).starConvex (mem_range_self x)
+    have hm := (lt_min hε₁ hε₂).le
+    refine ⟨min ε₁ ε₂, lt_min hε₁ hε₂,
+      hstar.add_smul_mem_of_le h₁ hm (min_le_left _ _), ?_⟩
+    simpa [sub_eq_add_neg] using
+      hstar.add_smul_mem_of_le h₂ hm (min_le_right _ _)
+  · have h := h.mem_dualAnnihilator_of_add_mem_range_of_sub_mem_range hσ hG hdim hadd hsub
+    exact (Submodule.smul_mem_iff _ hε.ne').1 h
+
+/-- **The isotropy algebra is the annihilator of the two-sided directions of the moment
+polytope.** Let a compact connected commutative Lie group `G`, a torus, act smoothly and
+effectively on a compact connected symplectic manifold `(M, σ)` without boundary, preserving `σ`,
+with moment map `μ`, and with `dim M ≤ 2 dim G`. Then `ξ ∈ 𝔤` lies in the isotropy algebra `𝔤_x`
+exactly when `v(ξ) = 0` for every `v ∈ 𝔤*` such that `μ(x) + ε v` and `μ(x) - ε v` both lie in
+`μ(M)` for some `ε > 0`. -/
+theorem mem_isotropy_iff_forall [I.Boundaryless] [PreconnectedSpace G] [FaithfulSMul G M]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hdim : finrank ℝ E' ≤ 2 * finrank ℝ E) {x : M} {ξ : GroupLieAlgebra I G} :
+    ξ ∈ (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x ↔
+      ∀ v : Module.Dual ℝ (GroupLieAlgebra I G),
+        (∃ ε : ℝ, 0 < ε ∧ μ x + ε • v ∈ range μ ∧ μ x - ε • v ∈ range μ) → v ξ = 0 := by
+  simp_rw [← h.mem_dualAnnihilator_isotropy_iff hσ hG hdim]
+  rw [← LieSubalgebra.mem_toSubmodule]
+  exact (SetLike.ext_iff.1 Subspace.dualAnnihilator_dualCoannihilator_eq ξ).symm.trans
+    (Submodule.mem_dualCoannihilator ξ)
+
+/-- **Isotropy subtori over the moment polytope.** Let a compact connected commutative Lie group
+`G`, a torus, act smoothly and effectively on a compact connected symplectic manifold `(M, σ)`
+without boundary, preserving `σ`, with moment map `μ`, and with `dim M ≤ 2 dim G`. The stabilizer
+of `x` is the image under the exponential map of the `ξ ∈ 𝔤` killed by every `v ∈ 𝔤*` such that
+`μ(x) + ε v` and `μ(x) - ε v` both lie in `μ(M)` for some `ε > 0`. -/
+theorem coe_stabilizer_eq_image_mulInvariantExp_setOf_forall [I.Boundaryless]
+    [PreconnectedSpace G] [FaithfulSMul G M]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hdim : finrank ℝ E' ≤ 2 * finrank ℝ E) (x : M) :
+    (MulAction.stabilizer G x : Set G) =
+      mulInvariantExp '' {ξ : GroupLieAlgebra I G | ∀ v : Module.Dual ℝ (GroupLieAlgebra I G),
+        (∃ ε : ℝ, 0 < ε ∧ μ x + ε • v ∈ range μ ∧ μ x - ε • v ∈ range μ) → v ξ = 0} := by
+  rw [h.coe_stabilizer_eq_image_mulInvariantExp hσ hG hdim x]
+  congr 1
+  ext ξ
+  exact h.mem_isotropy_iff_forall hσ hG hdim
 
 end TauCeti.SmoothTwoForm.IsMomentMap

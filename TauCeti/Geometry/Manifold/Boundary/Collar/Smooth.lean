@@ -47,6 +47,8 @@ real interval `[0, 1)` (`TauCeti.SmoothCollar.isCollar`).
 * `TauCeti.SmoothCollar.contMDiff_subtypeVal_boundary`: the boundary inclusion is `C^k`
   from the given collar, without a global ambient-manifold regularity assumption.
 * `TauCeti.SmoothCollar.boundary_subset_range`: its image contains the boundary.
+* `TauCeti.SmoothCollar.apply_mem_of_isClopen`: a smooth collar keeps the depth segment over a
+  boundary point inside every clopen set containing that point.
 * `TauCeti.SmoothCollar.isCollar`: a smooth collar is a topological collar of the boundary
   inclusion.
 
@@ -207,6 +209,14 @@ theorem apply_mem_boundary_iff (p : ↥((𝓡∂ (n + 1)).boundary M) × normalI
   · obtain ⟨x, t⟩ := p
     obtain rfl : t = normalIioOpensZero one_pos := h
     simp
+
+/-- A smooth collar sends the depth segment over a boundary point into every clopen set
+containing that point: the segment is connected and starts at the point. -/
+theorem apply_mem_of_isClopen {S : Set M} (hS : IsClopen S) {x : ↥((𝓡∂ (n + 1)).boundary M)}
+    (hx : (x : M) ∈ S) (t : normalIioOpens 1) : c (x, t) ∈ S := by
+  have hpre : IsClopen ((fun s ↦ c (x, s)) ⁻¹' S) :=
+    hS.preimage (c.continuous.comp (Continuous.prodMk_right x))
+  exact eq_univ_iff_forall.1 (hpre.eq_univ ⟨normalIioOpensZero one_pos, by simpa using hx⟩) t
 
 /-- **A smooth collar is a topological collar** of the boundary inclusion, once its depth
 parameter is read as the real interval `[0, 1)` through `homeomorphNormalIioOpens`. -/
