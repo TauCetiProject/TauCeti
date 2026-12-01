@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
+import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Data.Fin.Rev
 import TauCeti.Data.Fintype.Fiber
 
@@ -111,19 +112,6 @@ theorem gradedStringSign_rev_eq_neg {s : ℕ} {b : Fin s} (hb : b ≠ b.rev) :
   rcases Int.units_eq_one_or (gradedStringSign s b) with h1 | h1 <;>
     rcases Int.units_eq_one_or (gradedStringSign s b.rev) with h2 | h2 <;>
     simp [h1, h2] at h ⊢
-
-/-- Casting `gradedStringSign s b` into any ring `R` squares to `1`. -/
-@[simp]
-theorem gradedStringSign_cast_mul_self {R : Type*} [Ring R] (s : ℕ) (b : Fin s) :
-    (gradedStringSign s b : R) * (gradedStringSign s b : R) = 1 := by
-  rw [← Int.cast_mul, ← Units.val_mul, ← sq, Int.units_sq]
-  simp
-
-/-- In any ring `R`, `(gradedStringSign s b : R) * x * ((gradedStringSign s b : R) * y) = x * y`.
--/
-theorem gradedStringSign_cast_mul_mul_cast {R : Type*} [Ring R] (s : ℕ) (b : Fin s) (x y : R) :
-    (gradedStringSign s b : R) * x * ((gradedStringSign s b : R) * y) = x * y := by
-  rcases Int.units_eq_one_or (gradedStringSign s b) with h | h <;> simp [h]
 
 /-- Exactly `⌊(s + 1) / 2⌋` indices of `Fin s` have `gradedStringSign s b = -1`. -/
 theorem card_filter_gradedStringSign_eq_neg_one (s : ℕ) :
@@ -233,7 +221,7 @@ theorem conjTranspose_gradedStringFrame_mul_self [StarRing R] {s : ℕ} {t r : R
   simp only [transpose_apply, sum_gradedStringFrame_mul]
   have htt : t * t = t ^ 2 := (sq t).symm
   have hsq : (gradedStringSign s a : R) * t * ((gradedStringSign s a : R) * t) = t ^ 2 := by
-    rw [gradedStringSign_cast_mul_mul_cast, sq]
+    rw [Int.cast_units_mul_mul_cast, sq]
   by_cases ha : a = a.rev
   · simp only [eq_true ha, ↓reduceIte]
     by_cases hb : b = b.rev
@@ -307,7 +295,7 @@ theorem conjTranspose_gradedStringFrame_mul_mul {X : Type*} [DecidableEq X] {s :
     · rw [gradedStringFrame_apply_of_ne_rev hb, gradedStringFrame_apply_of_ne_rev hb]
       have hmul : (gradedStringSign s b.rev : R) * (gradedStringSign s b : R) = -1 := by
         rw [gradedStringSign_rev_eq_neg hb]
-        simp
+        simp [Int.cast_units_mul_self]
       grind [Fin.rev_rev]
 
 /-- **Diagonalization of the graded Gram matrix.** Over any commutative star ring `R` with
