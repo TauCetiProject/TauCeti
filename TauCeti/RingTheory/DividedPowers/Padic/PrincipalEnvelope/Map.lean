@@ -201,7 +201,7 @@ end RingHom
 namespace TauCeti.periodPDEnvelope
 
 /-- The inclusion for a multiple of the generator is induced by the identity on the base ring. -/
-theorem inclusion_toRingHom (p : ℕ) [Fact p.Prime] (A : Type*) [CommRing A]
+theorem toRingHom_inclusion_eq_mapPeriodPDEnvelope (p : ℕ) [Fact p.Prime] (A : Type*) [CommRing A]
     [Algebra ℤ_[p] A] {ξ : A} (a : A) :
     (Subalgebra.inclusion (periodPDEnvelope_mul_left_le p A a)).toRingHom =
       (RingHom.id A).mapPeriodPDEnvelope (p := p) (ξ := a * ξ) (dvd_mul_left ξ a) := by
@@ -213,8 +213,8 @@ end TauCeti.periodPDEnvelope
 
 namespace RingEquiv
 
-variable {p : ℕ} [Fact p.Prime] {A B : Type*} [CommRing A] [CommRing B]
-  [Algebra ℤ_[p] A] [Algebra ℤ_[p] B] {ξ : A} {η : B}
+variable {p : ℕ} [Fact p.Prime] {A B C : Type*} [CommRing A] [CommRing B] [CommRing C]
+  [Algebra ℤ_[p] A] [Algebra ℤ_[p] B] [Algebra ℤ_[p] C] {ξ : A} {η : B} {ζ : C}
 
 /-- A ring equivalence identifying the principal ideals of `ξ` and `η` induces an equivalence
 of their Fontaine envelopes. -/
@@ -233,16 +233,9 @@ def mapPeriodPDEnvelope (e : A ≃+* B) (h : η ∣ e ξ) (h' : ξ ∣ e.symm η
 
 /-- The forward homomorphism of the induced equivalence is the induced envelope map. -/
 @[simp]
-theorem mapPeriodPDEnvelope_toRingHom (e : A ≃+* B) (h : η ∣ e ξ) (h' : ξ ∣ e.symm η) :
+theorem toRingHom_mapPeriodPDEnvelope (e : A ≃+* B) (h : η ∣ e ξ) (h' : ξ ∣ e.symm η) :
     (e.mapPeriodPDEnvelope (p := p) h h' : periodPDEnvelope p A ξ →+* periodPDEnvelope p B η) =
       e.toRingHom.mapPeriodPDEnvelope h :=
-  (rfl)
-
-/-- The inverse equivalence acts by the envelope map of the inverse ring equivalence. -/
-@[simp]
-theorem mapPeriodPDEnvelope_symm_apply (e : A ≃+* B) (h : η ∣ e ξ) (h' : ξ ∣ e.symm η)
-    (y : periodPDEnvelope p B η) :
-    (e.mapPeriodPDEnvelope h h').symm y = e.symm.toRingHom.mapPeriodPDEnvelope h' y :=
   (rfl)
 
 /-- The induced equivalence acts by the induced envelope homomorphism. -/
@@ -252,6 +245,32 @@ theorem mapPeriodPDEnvelope_apply (e : A ≃+* B) (h : η ∣ e ξ) (h' : ξ ∣
     e.mapPeriodPDEnvelope h h' x = e.toRingHom.mapPeriodPDEnvelope h x :=
   (rfl)
 
+/-- The identity equivalence induces the identity equivalence of principal envelopes. -/
+@[simp]
+theorem mapPeriodPDEnvelope_refl :
+    (RingEquiv.refl A).mapPeriodPDEnvelope (p := p) (ξ := ξ) (η := ξ) (by simp) (by simp) =
+      RingEquiv.refl (periodPDEnvelope p A ξ) := by
+  apply RingEquiv.toRingHom_injective
+  simp
+
+/-- Equivalences of principal Fontaine envelopes respect composition. -/
+theorem mapPeriodPDEnvelope_trans (e : A ≃+* B) (f : B ≃+* C)
+    (he : η ∣ e ξ) (he' : ξ ∣ e.symm η) (hf : ζ ∣ f η) (hf' : η ∣ f.symm ζ) :
+    (e.trans f).mapPeriodPDEnvelope (p := p)
+        (hf.trans (map_dvd f he)) (he'.trans (map_dvd e.symm hf')) =
+      (e.mapPeriodPDEnvelope he he').trans (f.mapPeriodPDEnvelope hf hf') := by
+  apply RingEquiv.toRingHom_injective
+  apply periodPDEnvelope.ringHom_ext p A ξ (periodPDEnvelope.isSMulRegular_factorial p C ζ)
+  intro a
+  simp
+
+/-- Inverting an induced envelope equivalence agrees with inducing the inverse equivalence. -/
+@[simp]
+theorem mapPeriodPDEnvelope_symm (e : A ≃+* B) (h : η ∣ e ξ) (h' : ξ ∣ e.symm η) :
+    (e.mapPeriodPDEnvelope (p := p) h h').symm =
+      e.symm.mapPeriodPDEnvelope h' (by simpa using h) :=
+  (rfl)
+
 /-- The equivalence of envelopes identifies the principal divided power ideals. -/
 theorem map_mapPeriodPDEnvelope_xiIdeal (e : A ≃+* B) (h : η ∣ e ξ) (h' : ξ ∣ e.symm η) :
     (periodPDEnvelope.xiIdeal p A ξ).map (e.mapPeriodPDEnvelope h h').toRingHom =
@@ -259,7 +278,7 @@ theorem map_mapPeriodPDEnvelope_xiIdeal (e : A ≃+* B) (h : η ∣ e ξ) (h' : 
   refine le_antisymm (e.toRingHom.map_mapPeriodPDEnvelope_xiIdeal_le h) fun y hy ↦ ?_
   apply (Ideal.mem_map_of_equiv (e.mapPeriodPDEnvelope h h') y).mpr
   refine ⟨(e.mapPeriodPDEnvelope h h').symm y, ?_, (e.mapPeriodPDEnvelope h h').apply_symm_apply y⟩
-  simpa only [mapPeriodPDEnvelope_symm_apply, Ideal.mem_comap] using
+  simpa only [mapPeriodPDEnvelope_symm, mapPeriodPDEnvelope_apply, Ideal.mem_comap] using
     (Ideal.map_le_iff_le_comap.mp (e.symm.toRingHom.map_mapPeriodPDEnvelope_xiIdeal_le h')) hy
 
 /-- The equivalence of envelopes identifies the base-compatible divided power ideals. -/
