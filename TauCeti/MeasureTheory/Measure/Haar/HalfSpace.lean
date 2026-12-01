@@ -279,6 +279,19 @@ theorem _root_.MeasureTheory.Measure.addHaar_real_setOf_lt_inner_inter_ball_eq_d
     μ.addHaar_real_closedBall x hr.le, div_pow]
   field_simp
 
+/-- The upper half-space `{y | c < ⟪y, ν⟫}` contains at least half of every open ball centred in
+its closure `{c ≤ ⟪·, ν⟫}`, for any additive Haar measure, in real measure. -/
+theorem
+    _root_.MeasureTheory.Measure.addHaar_real_ball_le_two_mul_addHaar_real_ball_inter_setOf_lt_inner
+    (μ : Measure E) [μ.IsAddHaarMeasure] {ν x : E} {c r : ℝ} (hν : ν ≠ 0) (hx : c ≤ ⟪x, ν⟫) :
+    μ.real (ball x r) ≤ 2 * μ.real (ball x r ∩ {y | c < ⟪y, ν⟫}) := by
+  have hsub : {y | ⟪x, ν⟫ < ⟪y, ν⟫} ∩ ball x r ⊆ ball x r ∩ {y | c < ⟪y, ν⟫} :=
+    fun y hy => ⟨hy.2, hx.trans_lt hy.1⟩
+  have h := measureReal_mono hsub ((measure_mono inter_subset_left).trans_lt
+    (measure_ball_lt_top (μ := μ))).ne
+  rw [μ.addHaar_real_setOf_lt_inner_inter_ball hν rfl] at h
+  linarith
+
 /-- Averages over balls are carried by the reflection `ρ` in the hyperplane `{y | ⟪y, ν⟫ = c}`:
 for any additive Haar measure, the average of `f ∘ ρ` over `B(ρ x, r)` is the average of `f` over
 `B(x, r)`. -/
@@ -346,18 +359,7 @@ theorem setAverage_ball_inter_setOf_lt_inner_le_two_mul (hν : ν ≠ 0) {c : �
     (hx : c ≤ ⟪x, ν⟫) {r : ℝ} {f : E → ℝ} (hf0 : ∀ᵐ y ∂μ.restrict (Metric.ball x r), 0 ≤ f y)
     (hfi : IntegrableOn f (Metric.ball x r) μ) :
     ⨍ y in Metric.ball x r ∩ {y | c < ⟪y, ν⟫}, f y ∂μ ≤ 2 * ⨍ y in Metric.ball x r, f y ∂μ := by
-  have : Nontrivial E := ⟨⟨ν, 0, hν⟩⟩
-  set S := Metric.ball x r ∩ {y | c < ⟪y, ν⟫}
-  -- The half-ball contains the upper half of the ball cut by the parallel hyperplane through `x`.
-  have hhalf : μ (Metric.ball x r) / 2 ≤ μ S :=
-    calc μ (Metric.ball x r) / 2 = μ ({y | ⟪x, ν⟫ < ⟪y, ν⟫} ∩ Metric.ball x r) :=
-          (μ.addHaar_setOf_lt_inner_inter_ball hν rfl).symm
-      _ ≤ μ S := measure_mono fun y hy => ⟨hy.2, hx.trans_lt hy.1⟩
-  have hBS : μ.real (Metric.ball x r) ≤ 2 * μ.real S := by
-    have h := ENNReal.toReal_mono
-      ((measure_mono inter_subset_left).trans_lt measure_ball_lt_top).ne hhalf
-    rw [ENNReal.toReal_div, ENNReal.toReal_ofNat, ← measureReal_def, ← measureReal_def] at h
-    linarith
+  have hBS := μ.addHaar_real_ball_le_two_mul_addHaar_real_ball_inter_setOf_lt_inner hν hx (r := r)
   exact (setAverage_le_div_mul_setAverage_of_subset inter_subset_left measure_ball_lt_top.ne hfi
     hf0).trans (mul_le_mul_of_nonneg_right
       (div_le_of_le_mul₀ measureReal_nonneg zero_le_two hBS) (average_nonneg_of_ae hf0))
