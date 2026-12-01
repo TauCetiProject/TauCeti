@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Bott.Thom.Pair
 public import TauCeti.Topology.VectorBundle.Thom.FiberwiseEquiv
-import TauCeti.Geometry.Manifold.Morse.Bott.NegativeBlock
 import TauCeti.Geometry.Manifold.Morse.Bott.NegativeDisc
-import TauCeti.Topology.VectorBundle.Thom.SegmentHomotopy
 
 /-!
 # A Morse–Bott normal form composed with a fibrewise linear map, across a level
@@ -30,7 +28,8 @@ continuous fibrewise linear map `L` of `ν` which does not raise the normal Hess
 the linearization of `Θ₀⁻¹ ∘ Θ₁` along the fibres. This file computes the map that `Θ₀ ∘ L`
 induces on homology across the level. Let `A` be a fibrewise continuous linear automorphism of
 `ν⁻`, continuous on the total space, with `A v = P⁻ (L v)` on `ν⁻`; the negative block of `L` is
-one (`exists_continuousLinearEquiv_negativeBlock`). Unqualified names here are in the namespace
+one (`exists_continuousLinearEquiv_negativeBlock`, in
+`TauCeti.Geometry.Manifold.Morse.Bott.NegativeBlock`). Unqualified names here are in the namespace
 `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`. For all small `ε > 0`, every map of
 pairs `ψ : (D_ε, S_ε) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})` given by `v ↦ Θ (L v)` induces
 
@@ -50,16 +49,13 @@ contracted and its negative component rescaled to the normal Hessian of `v`
 (`exists_homotopy_comp_negativeComponentRescale`), which deforms `ψ` to `χ` precomposed with the
 self-map `σ` of `(D_ε, S_ε)` sending `v` to the rescaled negative component
 `√(Hessₛ (v, v) / Hessₛ (A v, A v)) • A v` (`negativeComponentRescale`). In the Thom pair
-`(ν⁻, ν⁻₀)`, the vectors `A v` and `σ v` are joined by the fibrewise segment between them, which
-avoids `0` over `S_ε` since one is a positive multiple of the other
-(`TauCeti.thomPairSmulHomotopy`), so `ι ∘ σ` is homotopic to `A ∘ ι`.
+`(ν⁻, ν⁻₀)`, `σ v` is a positive multiple of `A v` over `S_ε`, so `σ` acts on homology as `A`
+acts on the Thom pair (`TauCeti.gaugeDiscSpherePair_singularHomologyMap_eq_of_pos_smul`).
 
 ## Main results
 
 In the namespace `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`:
 
-* `exists_continuousLinearEquiv_negativeBlock`: `v ↦ P⁻ (L v)` is a fibrewise continuous linear
-  automorphism of `ν⁻`, continuous on the total space.
 * `exists_singularHomologyMap_eq_comp_negativeDiscCharacteristicMap`: `Θ ∘ L` induces
   `ι_* ≫ A_* ≫ ι_*⁻¹ ≫ χ_*` on relative singular homology across the level.
 * `exists_singularCohomologyMap_eq_comp_negativeDiscCharacteristicMap`: `Θ ∘ L` induces
@@ -90,59 +86,6 @@ variable {E M S : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S] [IsManifold J ∞ S]
   [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P] {f : M → ℝ}
   {i : SmoothEmbedding J I ∞ S M} (hn : (∞ : ℕ∞ω) ≠ 0)
-
-/-- **The negative block of a fibrewise linear map is a continuous automorphism of the negative
-normal bundle.** Let `L` be a fibrewise continuous linear map of the normal bundle of a Morse–Bott
-submanifold, continuous on the total space, with `Hessₛ (L v, L v) ≤ Hessₛ (v, v)` on the negative
-normal spaces `ν⁻`. Then `v ↦ P⁻ (L v)` is a fibrewise continuous linear automorphism `A` of `ν⁻`
-(`IsNondegenerateCriticalSubmanifold.negativeBlockEquiv`), continuous on the total space of `ν⁻`
-with the topology of a subspace of the normal bundle. -/
-theorem exists_continuousLinearEquiv_negativeBlock (h : i.IsNondegenerateCriticalSubmanifold f)
-    (hfs : ContMDiff I 𝓘(ℝ) ∞ f) (hdim : finrank ℝ P = finrank ℝ E - finrank ℝ E')
-    (g : letI := i.normalSpaceFiberBundle hn hdim
-      letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn)
-    (F' : Type*) (L : ∀ s, i.isImmersion.NormalSpace s hn →L[ℝ] i.isImmersion.NormalSpace s hn)
-    (hL : letI := i.normalSpaceFiberBundle hn hdim
-      Continuous fun v : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
-        TotalSpace.mk' P (E := fun s ↦ i.isImmersion.NormalSpace s hn) v.proj (L v.proj v.snd))
-    (hLQ : letI := i.normalSpaceFiberBundle hn hdim
-      letI := i.normalSpaceVectorBundle hn hdim
-      ∀ s, ∀ v ∈ h.negativeNormalSpace hn g.toRiemannianMetric s,
-        h.normalHessian hn s (L s v) (L s v) ≤ h.normalHessian hn s v v) :
-    letI := i.normalSpaceFiberBundle hn hdim
-    letI := i.normalSpaceVectorBundle hn hdim
-    letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g.toRiemannianMetric)
-    ∃ A : ∀ s, h.negativeNormalSpace hn g.toRiemannianMetric s ≃L[ℝ]
-        h.negativeNormalSpace hn g.toRiemannianMetric s,
-      (Continuous fun v : TotalSpace F' (fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) ↦
-        TotalSpace.mk' F' (E := fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s)
-          v.proj (A v.proj v.snd)) ∧
-      ∀ s v, (A s v : i.isImmersion.NormalSpace s hn) =
-        h.negativeNormalProjection hn g.toRiemannianMetric s (L s v) := by
-  let := i.normalSpaceFiberBundle hn hdim
-  let := i.normalSpaceVectorBundle hn hdim
-  let := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g.toRiemannianMetric)
-  have : IsManifold I (∞ + 2) M := .of_le (n := ∞) (by simp)
-  have : IsManifold J (∞ + 1) S := by simpa using (inferInstance : IsManifold J ∞ S)
-  -- `L` keeps the normal Hessian negative on the nonzero vectors of `ν⁻`.
-  have hneg (s) (v) (hv : v ∈ h.negativeNormalSpace hn g.toRiemannianMetric s) (hv0 : v ≠ 0) :
-      h.normalHessian hn s (L s v) (L s v) < 0 :=
-    (hLQ s v hv).trans_lt
-      (h.normalHessian_apply_self_neg_of_mem_negativeNormalSpace hn g.toRiemannianMetric hv hv0)
-  have hA (s) (v) : ((h.negativeBlockEquiv hn g.toRiemannianMetric
-      (L := (L s : i.isImmersion.NormalSpace s hn →ₗ[ℝ] _)) (hneg s)).toContinuousLinearEquiv v :
-        i.isImmersion.NormalSpace s hn) =
-      h.negativeNormalProjection hn g.toRiemannianMetric s (L s v) := by
-    simp
-  refine ⟨fun s ↦ (h.negativeBlockEquiv hn g.toRiemannianMetric
-    (L := (L s : i.isImmersion.NormalSpace s hn →ₗ[ℝ] _)) (hneg s)).toContinuousLinearEquiv,
-    (isEmbedding_totalSpace_subbundle P F' _).continuous_iff.2 ?_, hA⟩
-  -- Read in the normal bundle, the map is `P⁻ ∘ L` on the negative normal vectors.
-  refine (((contMDiff_negativeNormalProjection hn h (k := ∞) (by simp)
-    (fun s ↦ (hfs (i s)).of_le (by simp)) hdim g).continuous.comp hL).comp
-      (isEmbedding_totalSpace_subbundle P F' _).continuous).congr fun v ↦ ?_
-  simp only [Function.comp_apply, TotalSpace.mk', hA]
 
 /-- The self-map of the disc-sphere pair of the gauge of size `ε` of the negative normal bundle
 which sends `v` to the rescaled negative component of `L v`,
@@ -224,6 +167,8 @@ private theorem negativeRescalePairMap_fst_apply (h : i.IsNondegenerateCriticalS
           TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) =
         h.negativeComponentRescale hn g.toRiemannianMetric
           (fun w ↦ TotalSpace.mk' P w.proj (L w.proj w.snd)) ⟨v.val.proj, v.val.snd⟩ :=
+  -- The `rfl` unfolds the `let`s in the body of `negativeRescalePairMap` and uses eta for
+  -- `TotalSpace` and for the subtype of the negative normal space.
   fun _ ↦ by rw [negativeRescalePairMap, TopPair.ofInclusionMap_fst_apply]; rfl
 
 omit [FiniteDimensional ℝ E'] [IsManifold J ∞ S] [NormedAddCommGroup P] [NormedSpace ℝ P]
@@ -262,19 +207,16 @@ private theorem nonempty_homotopy_of_le_normalHessian (h : i.IsCriticalSubmanifo
       ((IsCriticalSubmanifold.mem_gaugeSphereBundle_negativeNormalGauge (P := P) hn hε).1 hx)).2
     exact (hHf τ x).trans (by linarith)
   -- `φ₀` and `φ₁` are the ends of the homotopy `F`.
-  have h₀ : φ₀ = TopPair.ofInclusionMap (X := TopCat.of (TotalSpace F' _)) (Y := TopCat.of M)
-      (gaugeSphereBundle_subset_gaugeDiscBundle ρ) (sublevel_mono f (by linarith : c - ε ≤ c + ε))
-      (G.comp ⟨fun v ↦ (0, v), by fun_prop⟩) fun x hx ↦ hF 0 x hx := by
+  have hend (t : unitInterval) {φ : gaugeDiscSpherePair ρ ⟶
+      sublevelPair f (a := c - ε) (b := c + ε) (by linarith)}
+      (hφ : ∀ v, (TopPair.Hom.fst φ v).val = H (t, v)) :
+      φ = TopPair.ofInclusionMap (X := TopCat.of (TotalSpace F' _)) (Y := TopCat.of M)
+        (gaugeSphereBundle_subset_gaugeDiscBundle ρ) (sublevel_mono f (by linarith : c - ε ≤ c + ε))
+        (G.comp ⟨fun v ↦ (t, v), by fun_prop⟩) fun x hx ↦ hF t x hx := by
     refine TopPair.hom_ext_of_fst _ ?_
     rw [TopPair.ofInclusionMap_fst]
-    exact TopCat.ext fun v ↦ Subtype.ext (hH₀ v)
-  have h₁ : φ₁ = TopPair.ofInclusionMap (X := TopCat.of (TotalSpace F' _)) (Y := TopCat.of M)
-      (gaugeSphereBundle_subset_gaugeDiscBundle ρ) (sublevel_mono f (by linarith : c - ε ≤ c + ε))
-      (G.comp ⟨fun v ↦ (1, v), by fun_prop⟩) fun x hx ↦ hF 1 x hx := by
-    refine TopPair.hom_ext_of_fst _ ?_
-    rw [TopPair.ofInclusionMap_fst]
-    exact TopCat.ext fun v ↦ Subtype.ext (hH₁ v)
-  rw [h₀, h₁]
+    exact TopCat.ext fun v ↦ Subtype.ext (hφ v)
+  rw [hend 0 hH₀, hend 1 hH₁]
   exact ⟨TopPair.ofInclusionHomotopy F hF⟩
 
 /-- **Deforming `Θ ∘ L` to the characteristic map of `Θ` after a self-map of the disc-sphere
@@ -340,20 +282,17 @@ private theorem exists_homotopy_negativeRescalePairMap [T2Space S] [CompactSpace
     (congrArg Θ (negativeRescalePairMap_fst_apply hn h hfs hdim g F' L hL hLQ hε v))).trans
       (hH₁ (e v)).symm
 
-/-- **`negativeRescalePairMap` read in the Thom pair.** In the Thom pair `(ν⁻, ν⁻₀)`, the self-map
-`negativeRescalePairMap` followed by the inclusion `ι` of the disc-sphere pair is homotopic to `ι`
-followed by the map of Thom pairs of a fibrewise automorphism `A` of `ν⁻` with `A v = P⁻ (L v)`:
-the two values at `v` are `√(Hessₛ (v, v) / Hessₛ (A v, A v)) • A v` and `A v`, positive
-multiples of each other on the sphere bundle. -/
-private def negativeRescaleThomPairHomotopy (h : i.IsNondegenerateCriticalSubmanifold f)
+/-- **`negativeRescalePairMap` is a positive multiple of the negative block.** For a fibrewise
+automorphism `A` of `ν⁻` with `A v = P⁻ (L v)`, the self-map `negativeRescalePairMap` sends `v` to
+`√(Hessₛ (v, v) / Hessₛ (A v, A v)) • A v`, and this factor is positive on the sphere bundle, where
+`Hessₛ (v, v) = -2ε < 0`. -/
+private theorem exists_negativeRescalePairMap_fst_eq_smul
+    (h : i.IsNondegenerateCriticalSubmanifold f)
     (hfs : ContMDiff I 𝓘(ℝ) ∞ f) (hdim : finrank ℝ P = finrank ℝ E - finrank ℝ E')
     (g : letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) {r : ℕ}
-    (hV : letI := i.normalSpaceFiberBundle hn hdim
-      letI := i.normalSpaceVectorBundle hn hdim
-      HasLocalSubbundleFrames P (Fin r) (h.negativeNormalSpace hn g.toRiemannianMetric))
-    (L : ∀ s, i.isImmersion.NormalSpace s hn →L[ℝ] i.isImmersion.NormalSpace s hn)
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn)
+    (F' : Type*) (L : ∀ s, i.isImmersion.NormalSpace s hn →L[ℝ] i.isImmersion.NormalSpace s hn)
     (hL : letI := i.normalSpaceFiberBundle hn hdim
       Continuous fun v : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
         TotalSpace.mk' P (E := fun s ↦ i.isImmersion.NormalSpace s hn) v.proj (L v.proj v.snd))
@@ -365,13 +304,6 @@ private def negativeRescaleThomPairHomotopy (h : i.IsNondegenerateCriticalSubman
       letI := i.normalSpaceVectorBundle hn hdim
       ∀ s, h.negativeNormalSpace hn g.toRiemannianMetric s ≃L[ℝ]
         h.negativeNormalSpace hn g.toRiemannianMetric s}
-    (hA : letI := i.normalSpaceFiberBundle hn hdim
-      letI := i.normalSpaceVectorBundle hn hdim
-      letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
-      Continuous fun v : TotalSpace (Fin r → ℝ)
-          (fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) ↦
-        TotalSpace.mk' (Fin r → ℝ) (E := fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s)
-          v.proj (A v.proj v.snd))
     (hAL : letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
       ∀ s v, (A s v : i.isImmersion.NormalSpace s hn) =
@@ -379,56 +311,39 @@ private def negativeRescaleThomPairHomotopy (h : i.IsNondegenerateCriticalSubman
     {ε : ℝ} (hε : 0 < ε) :
     letI := i.normalSpaceFiberBundle hn hdim
     letI := i.normalSpaceVectorBundle hn hdim
-    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
-    TopPair.Homotopy
-      (gaugeDiscSpherePairMap (IsCriticalSubmanifold.isFiberGauge_negativeNormalGauge hn
-          h.toIsCriticalSubmanifold g.toRiemannianMetric (F' := Fin r → ℝ) (by simp)
-          (fun s ↦ (hfs (i s)).of_le (by simp)) hdim hε) ≫
-        thomPairMapOfFiberwise (g := ContinuousMap.id S) hA)
-      (negativeRescalePairMap hn h hfs hdim g (Fin r → ℝ) L hL hLQ hε ≫
-        gaugeDiscSpherePairMap (IsCriticalSubmanifold.isFiberGauge_negativeNormalGauge hn
-          h.toIsCriticalSubmanifold g.toRiemannianMetric (F' := Fin r → ℝ) (by simp)
-          (fun s ↦ (hfs (i s)).of_le (by simp)) hdim hε)) :=
-  letI := i.normalSpaceFiberBundle hn hdim
-  letI := i.normalSpaceVectorBundle hn hdim
-  letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
-  letI := hV.fiberBundle
-  haveI := hV.vectorBundle
-  thomPairSmulHomotopy (b := fun x : gaugeDiscBundle
-      (h.negativeNormalGauge hn g.toRiemannianMetric (Fin r → ℝ) ε) ↦ x.val.proj)
-    (s := fun x ↦ A x.val.proj x.val.snd)
-    (c := fun x ↦ √(h.normalHessian hn x.val.proj x.val.snd x.val.snd /
+    letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g.toRiemannianMetric)
+    ∃ c : gaugeDiscBundle (h.negativeNormalGauge hn g.toRiemannianMetric F' ε) → ℝ,
+      (∀ v, (TopPair.Hom.fst (negativeRescalePairMap hn h hfs hdim g F' L hL hLQ hε) v).val =
+        TotalSpace.mk' F' v.val.proj (c v • A v.val.proj v.val.snd)) ∧
+      ∀ v : (gaugeDiscSpherePair (h.negativeNormalGauge hn g.toRiemannianMetric F' ε)).snd,
+        0 < c ((gaugeDiscSpherePair
+          (h.negativeNormalGauge hn g.toRiemannianMetric F' ε)).map v) := by
+  let := i.normalSpaceFiberBundle hn hdim
+  let := i.normalSpaceVectorBundle hn hdim
+  let := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g.toRiemannianMetric)
+  refine ⟨fun x ↦ √(h.normalHessian hn x.val.proj x.val.snd x.val.snd /
       h.normalHessian hn x.val.proj
         (h.negativeNormalProjection hn g.toRiemannianMetric x.val.proj (L x.val.proj x.val.snd))
-        (h.negativeNormalProjection hn g.toRiemannianMetric x.val.proj (L x.val.proj x.val.snd))))
-    (fun x ↦ by
-      rw [TopPair.Hom.fst_comp, TopCat.comp_app]
-      exact (congrArg (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id S) hA))
-        (gaugeDiscSpherePairMap_fst_apply _ x)).trans
-          (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id S) hA _))
-    (fun x ↦ by
-      rw [TopPair.Hom.fst_comp, TopCat.comp_app]
-      refine (gaugeDiscSpherePairMap_fst_apply _ _).trans
-        (injective_totalSpace_subbundle P (Fin r → ℝ) _ ?_)
-      refine (negativeRescalePairMap_fst_apply hn h hfs hdim g _ L hL hLQ hε x).trans ?_
-      rw [negativeComponentRescale_def]
-      simp [hAL])
-    (fun x ↦ by
-      -- On the sphere bundle `Hessₛ (w, w) = -2ε < 0`, so `w ≠ 0`, and then `A w ≠ 0`.
-      set w := ((gaugeDiscSpherePair
-        (h.negativeNormalGauge hn g.toRiemannianMetric (Fin r → ℝ) ε)).map x).val
-      have hw : -(2⁻¹ * h.normalHessian hn w.proj w.snd w.snd) = ε :=
-        ((IsCriticalSubmanifold.mem_negativeSphereBundle hn).1
-          ((IsCriticalSubmanifold.mem_gaugeSphereBundle_negativeNormalGauge (P := P) hn hε).1
-            x.property)).2
-      have hw0 : h.normalHessian hn w.proj w.snd w.snd < 0 := by linarith
-      have hA0 : (A w.proj w.snd : i.isImmersion.NormalSpace w.proj hn) ≠ 0 := by
-        refine (Submodule.coe_eq_zero.not).2 ((A w.proj).map_ne_zero_iff.2 fun h0 ↦ ?_)
-        simp [h0] at hw0
-      refine Real.sqrt_pos.2 (div_pos_of_neg_of_neg hw0 ?_)
-      rw [← hAL]
-      exact h.normalHessian_apply_self_neg_of_mem_negativeNormalSpace hn g.toRiemannianMetric
-        (A w.proj w.snd).property hA0)
+        (h.negativeNormalProjection hn g.toRiemannianMetric x.val.proj (L x.val.proj x.val.snd))),
+    fun x ↦ injective_totalSpace_subbundle P F' _ ?_, fun x ↦ ?_⟩
+  · refine (negativeRescalePairMap_fst_apply hn h hfs hdim g F' L hL hLQ hε x).trans ?_
+    rw [negativeComponentRescale_def]
+    simp [hAL]
+  -- On the sphere bundle `Hessₛ (w, w) = -2ε < 0`, so `w ≠ 0`, and then `A w ≠ 0`.
+  set w := ((gaugeDiscSpherePair
+    (h.negativeNormalGauge hn g.toRiemannianMetric F' ε)).map x).val
+  have hw : -(2⁻¹ * h.normalHessian hn w.proj w.snd w.snd) = ε :=
+    ((IsCriticalSubmanifold.mem_negativeSphereBundle hn).1
+      ((IsCriticalSubmanifold.mem_gaugeSphereBundle_negativeNormalGauge (P := P) hn hε).1
+        x.property)).2
+  have hw0 : h.normalHessian hn w.proj w.snd w.snd < 0 := by linarith
+  have hA0 : (A w.proj w.snd : i.isImmersion.NormalSpace w.proj hn) ≠ 0 := by
+    refine (Submodule.coe_eq_zero.not).2 ((A w.proj).map_ne_zero_iff.2 fun h0 ↦ ?_)
+    simp [h0] at hw0
+  refine Real.sqrt_pos.2 (div_pos_of_neg_of_neg hw0 ?_)
+  rw [← hAL]
+  exact h.normalHessian_apply_self_neg_of_mem_negativeNormalSpace hn g.toRiemannianMetric
+    (A w.proj w.snd).property hA0
 
 /-- **A normal form composed with a fibrewise linear map, on homology across a Morse–Bott
 level.** Let `i : S → M` be a nondegenerate critical submanifold of a smooth function `f` on a
@@ -534,11 +449,14 @@ theorem exists_singularHomologyMap_eq_comp_negativeDiscCharacteristicMap
   refine ⟨δ, hδ, hδO, fun ε hε hεδ ψ hψ C _ _ _ R k ↦ ?_⟩
   obtain ⟨G⟩ := hmain ε hε hεδ ψ hψ
   -- `ψ` is homotopic to `σ ≫ χ`, and in the Thom pair `σ` acts as `A`.
-  have hσ := (negativeRescaleThomPairHomotopy hn h hfs hdim g hV L hL hLQ hA hAL
-    hε).congr_singularHomologyMap R k
-  rw [TopPair.singularHomologyMap_comp, TopPair.singularHomologyMap_comp] at hσ
-  rw [G.congr_singularHomologyMap R k, TopPair.singularHomologyMap_comp, reassoc_of% hσ,
-    IsIso.hom_inv_id_assoc]
+  obtain ⟨c, hσ, hc⟩ :=
+    exists_negativeRescalePairMap_fst_eq_smul hn h hfs hdim g (Fin r → ℝ) L hL hLQ hAL hε
+  rw [G.congr_singularHomologyMap R k, TopPair.singularHomologyMap_comp,
+    gaugeDiscSpherePair_singularHomologyMap_eq_of_pos_smul
+      (IsCriticalSubmanifold.isFiberGauge_negativeNormalGauge hn h.toIsCriticalSubmanifold
+        g.toRiemannianMetric (F' := Fin r → ℝ) (by simp) (fun s ↦ (hfs (i s)).of_le (by simp))
+        hdim hε) hA hσ hc R k]
+  simp only [Category.assoc]
 
 /-- **A normal form composed with a fibrewise linear map, on cohomology across a Morse–Bott
 level.** Under the hypotheses of
@@ -633,10 +551,12 @@ theorem exists_singularCohomologyMap_eq_comp_negativeDiscCharacteristicMap
   refine ⟨δ, hδ, hδO, fun ε hε hεδ ψ hψ C _ _ _ R K _ _ N k ↦ ?_⟩
   obtain ⟨G⟩ := hmain ε hε hεδ ψ hψ
   -- `ψ` is homotopic to `σ ≫ χ`, and in the Thom pair `σ` acts as `A`.
-  have hσ := (negativeRescaleThomPairHomotopy hn h hfs hdim g hV L hL hLQ hA hAL
-    hε).congr_singularCohomologyMap R K N k
-  rw [TopPair.singularCohomologyMap_comp, TopPair.singularCohomologyMap_comp] at hσ
-  rw [G.congr_singularCohomologyMap R K N k, TopPair.singularCohomologyMap_comp, hσ,
-    IsIso.inv_hom_id_assoc]
+  obtain ⟨c, hσ, hc⟩ :=
+    exists_negativeRescalePairMap_fst_eq_smul hn h hfs hdim g (Fin r → ℝ) L hL hLQ hAL hε
+  rw [G.congr_singularCohomologyMap R K N k, TopPair.singularCohomologyMap_comp,
+    gaugeDiscSpherePair_singularCohomologyMap_eq_of_pos_smul
+      (IsCriticalSubmanifold.isFiberGauge_negativeNormalGauge hn h.toIsCriticalSubmanifold
+        g.toRiemannianMetric (F' := Fin r → ℝ) (by simp) (fun s ↦ (hfs (i s)).of_le (by simp))
+        hdim hε) hA hσ hc R K N k]
 
 end TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold

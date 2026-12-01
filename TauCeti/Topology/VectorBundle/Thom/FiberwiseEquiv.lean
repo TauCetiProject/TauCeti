@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.EulerClass
 public import TauCeti.Topology.VectorBundle.SphereBundle.Basic
+import TauCeti.Topology.VectorBundle.Thom.SegmentHomotopy
 
 /-!
 # Thom pairs and Euler classes under fibrewise isomorphisms
@@ -33,6 +34,14 @@ disc-sphere pair `(D_{ρ'}(E'), S_{ρ'}(E'))` into `(D_ρ(E), S_ρ(E))`
 (`TauCeti.gaugeDiscSpherePairMapOfFiberwise`). For fibre gauges `ρ` and `ρ'`, followed by the
 inclusion of `(D_ρ(E), S_ρ(E))` into the Thom pair, this is the inclusion for `E'` followed by the
 map of Thom pairs (`TauCeti.gaugeDiscSpherePairMapOfFiberwise_comp_gaugeDiscSpherePairMap`).
+A fibrewise automorphism `A` of `E` over the identity need not preserve a fibre gauge `ρ`. If
+instead a self-map `σ` of `(D_ρ(E), S_ρ(E))` sends `v` to `c v • A v` in the fibre of `v`, with
+`c v > 0` on `S_ρ(E)`, then `σ` acts on homology as `A` acts on the Thom pair: the inclusion
+`ι : (D_ρ(E), S_ρ(E)) ⟶ (E, E₀)` gives `σ_* ≫ ι_* = ι_* ≫ A_*`
+(`TauCeti.singularHomologyMap_comp_gaugeDiscSpherePairMap_of_pos_smul`), so
+`σ_* = ι_* ≫ A_* ≫ ι_*⁻¹` (`TauCeti.gaugeDiscSpherePair_singularHomologyMap_eq_of_pos_smul`),
+and dually `σ^* = (ι^*)⁻¹ ≫ A^* ≫ ι^*`
+(`TauCeti.gaugeDiscSpherePair_singularCohomologyMap_eq_of_pos_smul`).
 
 Hence it pulls Thom classes of `E` back to Thom classes of `E'`
 (`TauCeti.IsThomClass.thomPairMapOfFiberwise`), and it intertwines the Euler class maps
@@ -252,6 +261,88 @@ theorem gaugeDiscSpherePairMapOfFiberwise_comp_gaugeDiscSpherePairMap (hρE : Is
         (congrArg _ (gaugeDiscSpherePairMap_fst_apply hρE' v).symm))
 
 end DiscSpherePair
+
+section PosSmul
+
+variable {B : Type w} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : B → Type w} [∀ b, AddCommGroup (E b)] [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)]
+  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
+  {ρ : TotalSpace F E → ℝ} (hρ : IsFiberGauge ρ) {A : ∀ b, E b ≃L[ℝ] E b}
+  (hA : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F v.proj (A v.proj v.snd))
+  {σ : gaugeDiscSpherePair ρ ⟶ gaugeDiscSpherePair ρ} {c : gaugeDiscBundle ρ → ℝ}
+  (hσ : ∀ v, (TopPair.Hom.fst σ v).val =
+    TotalSpace.mk' F v.val.proj (c v • A v.val.proj v.val.snd))
+  (hc : ∀ v : (gaugeDiscSpherePair ρ).snd, 0 < c ((gaugeDiscSpherePair ρ).map v))
+include hσ hc
+
+/-- The fibrewise straight-line homotopy in `(E, E₀)` from `A ∘ ι` to `ι ∘ σ`: at `v ∈ D_ρ(E)`
+these are `A v` and `c v • A v`, in the fibre of `v`. -/
+private def gaugeDiscSpherePairSmulHomotopy :
+    TopPair.Homotopy
+      (gaugeDiscSpherePairMap hρ ≫ thomPairMapOfFiberwise (g := ContinuousMap.id B) hA)
+      (σ ≫ gaugeDiscSpherePairMap hρ) :=
+  thomPairSmulHomotopy (b := fun v : gaugeDiscBundle ρ ↦ v.val.proj)
+    (s := fun v ↦ A v.val.proj v.val.snd)
+    (fun v ↦ by
+      rw [TopPair.Hom.fst_comp, TopCat.comp_app]
+      exact (congrArg (TopPair.Hom.fst (thomPairMapOfFiberwise (g := ContinuousMap.id B) hA))
+        (gaugeDiscSpherePairMap_fst_apply hρ v)).trans
+          (thomPairMapOfFiberwise_fst_apply (g := ContinuousMap.id B) hA _))
+    (fun v ↦ by
+      rw [TopPair.Hom.fst_comp, TopCat.comp_app]
+      exact (gaugeDiscSpherePairMap_fst_apply hρ _).trans (hσ v)) hc
+
+/-- **A self-map of a gauge disc-sphere pair rescaling a fibrewise automorphism acts on homology
+as the automorphism.** Let `ρ` be a fibre gauge on a real vector bundle `E`, `A` a fibrewise
+continuous linear automorphism of `E`, continuous on the total space, and `σ` a self-map of the
+disc-sphere pair `(D_ρ(E), S_ρ(E))` with `σ v = c v • A v` in the fibre of `v`, where `c v > 0` for
+`v ∈ S_ρ(E)`. Then the inclusion `ι : (D_ρ(E), S_ρ(E)) ⟶ (E, E₀)` intertwines `σ` with the map of
+Thom pairs of `A` on relative singular homology: `σ_* ≫ ι_* = ι_* ≫ A_*`. No continuity of `c` is
+needed. -/
+theorem singularHomologyMap_comp_gaugeDiscSpherePairMap_of_pos_smul
+    {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C] [CategoryWithHomology C]
+    (R : C) (n : ℕ) :
+    TopPair.singularHomologyMap σ R n ≫
+        TopPair.singularHomologyMap (gaugeDiscSpherePairMap hρ) R n =
+      TopPair.singularHomologyMap (gaugeDiscSpherePairMap hρ) R n ≫
+        TopPair.singularHomologyMap (thomPairMapOfFiberwise (g := ContinuousMap.id B) hA) R n := by
+  rw [← TopPair.singularHomologyMap_comp, ← TopPair.singularHomologyMap_comp]
+  exact ((gaugeDiscSpherePairSmulHomotopy hρ hA hσ hc).congr_singularHomologyMap R n).symm
+
+/-- **The action on homology of a self-map of a gauge disc-sphere pair rescaling a fibrewise
+automorphism.** Under the hypotheses of
+`TauCeti.singularHomologyMap_comp_gaugeDiscSpherePairMap_of_pos_smul`, the map induced by `σ` on
+`Hₙ(D_ρ(E), S_ρ(E))` is the map of Thom pairs of `A` on `Hₙ(E, E₀)`, conjugated by the isomorphism
+`ι_*` induced by the inclusion: `σ_* = ι_* ≫ A_* ≫ ι_*⁻¹`. -/
+theorem gaugeDiscSpherePair_singularHomologyMap_eq_of_pos_smul
+    {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C) (n : ℕ) :
+    haveI := isIso_singularHomologyMap_gaugeDiscSpherePairMap hρ R n
+    TopPair.singularHomologyMap σ R n =
+      TopPair.singularHomologyMap (gaugeDiscSpherePairMap hρ) R n ≫
+        TopPair.singularHomologyMap (thomPairMapOfFiberwise (g := ContinuousMap.id B) hA) R n ≫
+          inv (TopPair.singularHomologyMap (gaugeDiscSpherePairMap hρ) R n) := by
+  rw [← Category.assoc, ← singularHomologyMap_comp_gaugeDiscSpherePairMap_of_pos_smul hρ hA hσ hc,
+    Category.assoc, IsIso.hom_inv_id, Category.comp_id]
+
+/-- **The action on cohomology of a self-map of a gauge disc-sphere pair rescaling a fibrewise
+automorphism.** Under the hypotheses of
+`TauCeti.singularHomologyMap_comp_gaugeDiscSpherePairMap_of_pos_smul`, the map induced by `σ` on
+`Hⁿ(D_ρ(E), S_ρ(E))` is the map of Thom pairs of `A` on `Hⁿ(E, E₀)`, conjugated by the
+isomorphism `ι^*` induced by the inclusion: `σ^* = (ι^*)⁻¹ ≫ A^* ≫ ι^*`. -/
+theorem gaugeDiscSpherePair_singularCohomologyMap_eq_of_pos_smul
+    {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C) (k : Type*) [Ring k]
+    [Linear k C] (M : C) (n : ℕ) :
+    haveI := isIso_singularCohomologyMap_gaugeDiscSpherePairMap hρ R k M n
+    TopPair.singularCohomologyMap (R := R) (k := k) (M := M) σ n =
+      inv (TopPair.singularCohomologyMap (R := R) (k := k) (M := M)
+          (gaugeDiscSpherePairMap hρ) n) ≫
+        TopPair.singularCohomologyMap (thomPairMapOfFiberwise (g := ContinuousMap.id B) hA) n ≫
+          TopPair.singularCohomologyMap (gaugeDiscSpherePairMap hρ) n := by
+  have h := (gaugeDiscSpherePairSmulHomotopy hρ hA hσ hc).congr_singularCohomologyMap R k M n
+  rw [TopPair.singularCohomologyMap_comp, TopPair.singularCohomologyMap_comp] at h
+  rw [h, IsIso.inv_hom_id_assoc]
+
+end PosSmul
 
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] {R : C}
   {k : Type*} [Ring k] [Linear k C] {M : C}
