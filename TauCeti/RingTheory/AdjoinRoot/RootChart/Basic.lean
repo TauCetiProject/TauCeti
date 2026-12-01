@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.RingTheory.AdjoinRoot.Basic
+import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.Basis.Diagonal
 
@@ -36,6 +37,12 @@ commutative ring `A`, for arbitrary `f`, and with `n` possibly divisible by a re
 characteristic. In the monomial bases `δ(tⁱ) = hⁱ ⊗ tⁱ`, so the coefficient of `tⁱ` in `b` is read
 off at the coordinate `(i, i)` of `δ(b)` and at `(0, i)` of `1 ⊗ b`.
 
+Finally, for `n ∣ N` there is a divisibility transition `A[t]/(tⁿ - f) → A[t]/(t^N - f)`,
+`tₙ ↦ t_N ^ (N / n)` (`TauCeti.rootChartTransition`), the chart map of the transition from `N`th
+roots of `f` to `n`th roots, which raises a root to its `(N / n)`th power. These transitions
+compose, are the identity for `n = N ≠ 0`, and are injective for `N ≠ 0`: in the monomial bases
+they send `tⁱ` to the basis vector `t_N ^ (i (N / n))`.
+
 ## Main definitions
 
 * `TauCeti.rootChart`: the affine root chart `A[t]/(tⁿ - f)`.
@@ -43,6 +50,8 @@ off at the coordinate `(i, i)` of `δ(b)` and at `(0, i)` of `1 ⊗ b`.
 * `TauCeti.rootChartComparison`: the action comparison `Θ : B ⊗[A] B → H ⊗[A] B`.
 * `TauCeti.rootChartInvariantEquiv`: for `n ≠ 0`, the isomorphism of `A` with the invariant
   subalgebra, the equalizer of `δ` and `b ↦ 1 ⊗ b`.
+* `TauCeti.rootChartTransition`: for `n ∣ N`, the transition `A[t]/(tⁿ - f) → A[t]/(t^N - f)`,
+  `tₙ ↦ t_N ^ (N / n)`.
 
 ## Main results
 
@@ -64,12 +73,17 @@ off at the coordinate `(i, i)` of `δ(b)` and at `(0, i)` of `1 ⊗ b`.
   is a constant from `A`.
 * `TauCeti.equalizer_rootChartCoaction_includeRight`: for `n ≠ 0`, the invariant subalgebra is
   `⊥`.
+* `TauCeti.rootChartTransition_comp_rootChartTransition`, `TauCeti.rootChartTransition_self`:
+  the transitions form a directed system.
+* `TauCeti.rootChartTransition_injective`: for `N ≠ 0`, the transition `A[t]/(tⁿ - f) →
+  A[t]/(t^N - f)` is injective.
 
 ## References
 
 * M. Talpo, A. Vistoli, *Infinite root stacks and quasi-coherent sheaves on logarithmic
   schemes*, Proc. Lond. Math. Soc. (3) 116 (2018), arXiv:1410.1164, §3.1: the character grading
-  of the root chart, whose degree-zero part is the coefficient ring.
+  of the root chart, whose degree-zero part is the coefficient ring, and the divisibility
+  transitions of the root charts.
 * The Stacks Project, Lemma 59.28.3 (Tag 040N): the finite free cover `A[t]/(tⁿ - f)` of
   `Spec A` for a unit `f` and its `μ_n`-action.
 -/
@@ -343,5 +357,96 @@ theorem rootChartInvariantEquiv_symm_eq_iff
   rw [AlgEquiv.symm_apply_eq, ← coe_rootChartInvariantEquiv_apply, Subtype.ext_iff, eq_comm]
 
 end Invariants
+
+section Transition
+
+/-! ### Divisibility transitions -/
+
+/-- For `n ∣ N`, the divisibility transition `A[t]/(tⁿ - f) → A[t]/(t^N - f)` is the `A`-algebra
+map sending the root `tₙ` to `t_N ^ (N / n)`. It is the chart map of the transition from `N`th
+roots of `f` to `n`th roots, taking a root to its `(N / n)`th power. -/
+noncomputable def rootChartTransition {n N : ℕ} (h : n ∣ N) :
+    rootChart A f n →ₐ[A] rootChart A f N :=
+  (AdjoinRoot.algHomEquiv _ _).symm ⟨AdjoinRoot.root _ ^ (N / n), by
+    simp [← pow_mul, Nat.div_mul_cancel h]⟩
+
+variable {A f}
+
+/-- The divisibility transition sends the root `tₙ` to `t_N ^ (N / n)`. -/
+@[simp]
+theorem rootChartTransition_root {n N : ℕ} (h : n ∣ N) :
+    rootChartTransition A f h (AdjoinRoot.root _) = AdjoinRoot.root _ ^ (N / n) :=
+  AdjoinRoot.algHomEquiv_symm_apply_root _
+
+/-- The divisibility transition fixes constants. -/
+@[simp]
+theorem rootChartTransition_of {n N : ℕ} (h : n ∣ N) (a : A) :
+    rootChartTransition A f h (AdjoinRoot.of _ a) = AdjoinRoot.of _ a :=
+  -- `AdjoinRoot.of` is `algebraMap` by definition (`AdjoinRoot.algebraMap_eq`).
+  (rootChartTransition A f h).commutes a
+
+/-- An `A`-algebra map `A[t]/(tⁿ - f) → A[t]/(t^N - f)` sending `tₙ` to `t_N ^ (N / n)` is the
+divisibility transition. -/
+theorem eq_rootChartTransition_of_root {n N : ℕ} (h : n ∣ N)
+    {ψ : rootChart A f n →ₐ[A] rootChart A f N}
+    (hψ : ψ (AdjoinRoot.root _) = AdjoinRoot.root _ ^ (N / n)) :
+    ψ = rootChartTransition A f h :=
+  AdjoinRoot.algHom_ext (by rw [hψ, rootChartTransition_root])
+
+/-- For `n ≠ 0`, the transition from `A[t]/(tⁿ - f)` to itself is the identity. (For `n = 0` it
+sends the root to `1`.) -/
+theorem rootChartTransition_self {n : ℕ} [NeZero n] (h : n ∣ n) :
+    rootChartTransition A f h = AlgHom.id A _ :=
+  (eq_rootChartTransition_of_root h (by
+    rw [AlgHom.id_apply, Nat.div_self (NeZero.pos n), pow_one])).symm
+
+/-- The divisibility transitions compose: for `n ∣ N ∣ K`, the composite
+`A[t]/(tⁿ - f) → A[t]/(t^N - f) → A[t]/(t^K - f)` is the transition for `n ∣ K`. -/
+theorem rootChartTransition_comp_rootChartTransition {n N K : ℕ} (hnN : n ∣ N) (hNK : N ∣ K) :
+    (rootChartTransition A f hNK).comp (rootChartTransition A f hnN) =
+      rootChartTransition A f (hnN.trans hNK) :=
+  eq_rootChartTransition_of_root _ (by
+    rw [AlgHom.comp_apply, rootChartTransition_root, map_pow, rootChartTransition_root, ← pow_mul,
+      Nat.div_mul_div hNK hnN])
+
+/-- The divisibility transitions compose, elementwise. -/
+@[simp]
+theorem rootChartTransition_rootChartTransition {n N K : ℕ} (hnN : n ∣ N) (hNK : N ∣ K)
+    (x : rootChart A f n) :
+    rootChartTransition A f hNK (rootChartTransition A f hnN x) =
+      rootChartTransition A f (hnN.trans hNK) x := by
+  rw [← rootChartTransition_comp_rootChartTransition hnN hNK, AlgHom.comp_apply]
+
+/-- For `N ≠ 0` and `n ∣ N`, the divisibility transition `A[t]/(tⁿ - f) → A[t]/(t^N - f)` is
+injective, over every commutative ring `A` and for every `f`: it sends the monomial basis vector
+`tⁱ` (`i < n`) to the monomial basis vector `t_N ^ (i (N / n))`, and these are distinct. (For
+`N = 0` the target is `A[t]/(1 - f)`, which is zero when `f = 0`.) -/
+theorem rootChartTransition_injective {n N : ℕ} [NeZero N] (h : n ∣ N) :
+    Function.Injective (rootChartTransition A f h) := by
+  cases subsingleton_or_nontrivial A with
+  | inl _ =>
+    have := Module.subsingleton A (rootChart A f n)
+    exact Function.injective_of_subsingleton _
+  | inr _ =>
+    obtain ⟨m, rfl⟩ := h
+    have hm : m ≠ 0 := right_ne_zero_of_mul (NeZero.ne (n * m))
+    have : NeZero n := ⟨left_ne_zero_of_mul (NeZero.ne (n * m))⟩
+    -- The transition sends the `i`th basis vector to the `(i * m)`th one.
+    let e : Fin n → Fin (n * m) := fun i => ⟨i * m, Nat.mul_lt_mul_of_pos_right i.isLt
+      (Nat.pos_of_ne_zero hm)⟩
+    have he : Function.Injective e := fun i j hij =>
+      Fin.ext (Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hm) (Fin.val_eq_of_eq hij))
+    have hb : (rootChartTransition A f ⟨m, rfl⟩).toLinearMap ∘ AdjoinRoot.basisXPowSubC n f =
+        AdjoinRoot.basisXPowSubC (n * m) f ∘ e := by
+      funext i
+      simp [e, Nat.mul_div_cancel_left m (Nat.pos_of_ne_zero (NeZero.ne n)), ← pow_mul,
+        mul_comm]
+    refine LinearMap.injective_of_linearIndependent
+      (f := (rootChartTransition A f ⟨m, rfl⟩).toLinearMap)
+      (AdjoinRoot.basisXPowSubC n f).span_eq ?_
+    rw [hb]
+    exact (AdjoinRoot.basisXPowSubC (n * m) f).linearIndependent.comp e he
+
+end Transition
 
 end TauCeti
