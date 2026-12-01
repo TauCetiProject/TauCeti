@@ -90,30 +90,15 @@ def hostEmbeddingSign (σ : P.hostField s →+* ℂ) : ℤˣ :=
   if σ (algebraMap P.baseField (P.hostField s) P.baseRoot) = (P.baseRoot : ℂ) then 1 else -1
 
 private theorem baseRoot_sq_complex : (P.baseRoot : ℂ) ^ 2 = -(P.d : ℂ) := by
-  have h := congrArg (algebraMap P.baseField ℂ) P.baseRoot_sq
-  rw [map_pow, map_neg, map_natCast] at h
-  exact h
+  rw [P.coe_baseRoot, sq, QuadraticAlgebra.sqrtRadicand_mul_self]
+  simp
 
 private theorem baseRoot_ne_zero : (P.baseRoot : ℂ) ≠ 0 := by
-  intro h
-  have hsq := P.baseRoot_sq_complex
-  rw [h, zero_pow two_ne_zero] at hsq
-  exact (Nat.cast_ne_zero.mpr P.prime_d.ne_zero) (neg_eq_zero.mp hsq.symm)
+  rw [P.coe_baseRoot, ne_eq, QuadraticAlgebra.sqrtRadicand_eq_zero_iff]
+  exact neg_ne_zero.mpr (Nat.cast_ne_zero.mpr P.prime_d.ne_zero)
 
 private theorem conj_baseRoot : starRingEnd ℂ (P.baseRoot : ℂ) = -(P.baseRoot : ℂ) := by
-  have hsq : starRingEnd ℂ (P.baseRoot : ℂ) ^ 2 = (P.baseRoot : ℂ) ^ 2 := by
-    rw [← map_pow, P.baseRoot_sq_complex, map_neg, map_natCast]
-  rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsq with h | h
-  · exfalso
-    have him : (P.baseRoot : ℂ).im = 0 := Complex.conj_eq_iff_im.mp h
-    have hre : ((P.baseRoot : ℂ) ^ 2).re = (P.baseRoot : ℂ).re ^ 2 := by
-      rw [sq, Complex.mul_re, him, mul_zero, sub_zero, sq]
-    have hneg : ((P.baseRoot : ℂ) ^ 2).re = -(P.d : ℝ) := by
-      rw [P.baseRoot_sq_complex]
-      simp
-    have hd : (0 : ℝ) < P.d := Nat.cast_pos.mpr P.prime_d.pos
-    nlinarith [sq_nonneg (P.baseRoot : ℂ).re]
-  · exact h
+  rw [P.coe_baseRoot, QuadraticAlgebra.conj_sqrtRadicand (neg_nonpos.mpr (Nat.cast_nonneg _))]
 
 /-- Every complex embedding of `P.hostField s` scales `P.baseRoot` by its CM sign. -/
 theorem hostEmbeddingSign_apply_baseRoot (σ : P.hostField s →+* ℂ) :
@@ -181,19 +166,17 @@ private theorem eq_hostEmbedding_of_sign_eq_one (σ : P.hostField s →+* ℂ)
     rw [P.hostEmbeddingSign_conjugate, P.hostEmbeddingSign_hostEmbedding, hσ] at hsign
     exact (by decide : (1 : ℤˣ) ≠ -1) hsign.symm
 
-private theorem conj_hostRoot :
-    starRingEnd ℂ (P.hostRoot s : ℂ) = (P.hostRoot s : ℂ)⁻¹ := by
-  rw [coe_hostRoot, ← Complex.exp_conj, ← Complex.exp_neg]
-  congr 1
-  simp [neg_div, mul_comm, map_ofNat]
-
 private theorem isPrimitiveRoot_hostRoot_complex :
     IsPrimitiveRoot (P.hostRoot s : ℂ) (P.q₁ s) :=
   (P.isPrimitiveRoot_hostRoot s).map_of_injective (algebraMap (P.hostField s) ℂ).injective
 
-private theorem isPrimitiveRoot_q₀Root_complex :
-    IsPrimitiveRoot ((P.hostRoot s ^ towerDeg s : P.hostField s) : ℂ) P.q₀ := by
-  simpa using (P.isPrimitiveRoot_hostRoot_complex s).pow (P.q₁_pos s) (by rw [P.q₁_def, mul_comm])
+private theorem conj_hostRoot :
+    starRingEnd ℂ (P.hostRoot s : ℂ) = (P.hostRoot s : ℂ)⁻¹ :=
+  (Complex.inv_eq_conj ((P.isPrimitiveRoot_hostRoot_complex s).norm'_eq_one (P.q₁_pos s).ne')).symm
+
+private theorem isPrimitiveRoot_q₀Root :
+    IsPrimitiveRoot (P.hostRoot s ^ towerDeg s) P.q₀ :=
+  (P.isPrimitiveRoot_hostRoot s).pow (P.q₁_pos s) (by rw [P.q₁_def, mul_comm])
 
 /-- Evaluating a complex embedding `σ : P.hostField s →+* ℂ` on `P.hostRoot s` raises
 `(P.hostRoot s : ℂ)` to the power `ε(σ) · u(σ)` in `ZMod (P.q₁ s)`, where `ε(σ)` is the CM sign
@@ -275,7 +258,7 @@ private theorem hostPlaceEquiv_eq_sign_mul_pow_of_pow_eq {σ σ' : P.hostField s
     hunit.mul_right_cancel (by linear_combination hred)
   have hεsq : ((P.hostEmbeddingSign s σ : ℤ) : ZMod (ordCompl[ℓ] (P.q₁ s))) *
       ((P.hostEmbeddingSign s σ : ℤ) : ZMod (ordCompl[ℓ] (P.q₁ s))) = 1 := by
-    rcases Int.units_eq_one_or (P.hostEmbeddingSign s σ) with h | h <;> simp [h]
+    rw [← Int.cast_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one, Int.cast_one]
   have hfin := congrArg (fun x ↦ ((P.hostEmbeddingSign s σ : ℤ) : ZMod (ordCompl[ℓ] (P.q₁ s))) * x)
     hcancel
   simp only [← mul_assoc, hεsq, one_mul, Units.val_mul, Int.cast_mul, ZMod.unitsMap_val,
@@ -329,10 +312,6 @@ theorem notMem_of_isSparse_of_pow_eq {K : Type*} [Field K] {L : ℕ}
   have h2 := P.hostPlaceEquiv_eq_sign_mul_pow ι e hℓ hpow
   exact (isSparse_iff.mp hS) hℓ hℓL hi hin hn _ hg' _ hg₁ _ hg ⟨_, _, h1, h2⟩
 
-private theorem units_int_eq_neg_of_ne {a b : ℤˣ} (h : a ≠ b) : a = -b := by
-  rcases Int.units_eq_one_or a with rfl | rfl <;>
-    rcases Int.units_eq_one_or b with rfl | rfl <;> simp_all
-
 private theorem aut_baseRoot_eq_neg_of_sign_ne {ℓ : ℕ} [Fact ℓ.Prime]
     (ι : ℂ ≃+* AlgebraicClosure ℚ_[ℓ]) (e : P.hostField s →+* AlgebraicClosure ℚ_[ℓ])
     (g g' : AlgebraicClosure ℚ_[ℓ] ≃ₐ[ℚ_[ℓ]] AlgebraicClosure ℚ_[ℓ])
@@ -340,7 +319,7 @@ private theorem aut_baseRoot_eq_neg_of_sign_ne {ℓ : ℕ} [Fact ℓ.Prime]
       P.hostEmbeddingSign s ((ι.symm.toRingHom.comp g'.symm.toRingHom).comp e)) :
     (g * g'⁻¹) (e (algebraMap P.baseField (P.hostField s) P.baseRoot)) =
       -e (algebraMap P.baseField (P.hostField s) P.baseRoot) := by
-  have hsign := units_int_eq_neg_of_ne hne
+  have hsign := Int.units_ne_iff_eq_neg.mp hne
   let σ := (ι.symm.toRingHom.comp g.symm.toRingHom).comp e
   let σ' := (ι.symm.toRingHom.comp g'.symm.toRingHom).comp e
   have h1 := P.hostEmbeddingSign_apply_baseRoot s σ
@@ -374,20 +353,8 @@ private theorem norm_half_one_add_baseRoot_mul_conj_lt_one {ℓ : ℕ} [Fact ℓ
         (P.d : AlgebraicClosure ℚ_[ℓ]) + 1 := by exact_mod_cast Nat.mul_div_cancel' h4dvd
     field_simp [(two_ne_zero : (2 : AlgebraicClosure ℚ_[ℓ]) ≠ 0)]
     linear_combination -hsq - h4C
-  obtain ⟨m, hm⟩ := P.dvd_d_add_one_div_four (Fact.out : ℓ.Prime) hℓ
-  rw [hprod, hm, Nat.cast_mul, norm_mul]
-  have hnorm_nat (k : ℕ) : ‖(k : AlgebraicClosure ℚ_[ℓ])‖ = ‖(k : ℚ_[ℓ])‖ := by
-    have hk : (k : AlgebraicClosure ℚ_[ℓ]) = (k : ℚ_[ℓ]) • (1 : AlgebraicClosure ℚ_[ℓ]) := by
-      rw [Algebra.smul_def, map_natCast, mul_one]
-    rw [hk, norm_smul, norm_one, mul_one]
-  have hℓ_lt : ‖(ℓ : AlgebraicClosure ℚ_[ℓ])‖ < 1 := by
-    rw [hnorm_nat, Padic.norm_p]
-    exact inv_lt_one_of_one_lt₀ (by exact_mod_cast (Fact.out : ℓ.Prime).one_lt)
-  have hm_le : ‖(m : AlgebraicClosure ℚ_[ℓ])‖ ≤ 1 := by
-    rw [hnorm_nat]; exact IsUltrametricDist.norm_natCast_le_one (R := ℚ_[ℓ]) m
-  calc ‖(ℓ : AlgebraicClosure ℚ_[ℓ])‖ * ‖(m : AlgebraicClosure ℚ_[ℓ])‖
-      ≤ ‖(ℓ : AlgebraicClosure ℚ_[ℓ])‖ * 1 := mul_le_mul_of_nonneg_left hm_le (norm_nonneg _)
-    _ < 1 := by simpa using hℓ_lt
+  rw [hprod, ← map_natCast (algebraMap ℚ_[ℓ] (AlgebraicClosure ℚ_[ℓ])), norm_algebraMap']
+  exact Padic.norm_natCast_lt_one_iff.mpr (P.dvd_d_add_one_div_four (Fact.out : ℓ.Prime) hℓ)
 
 /-- **Equal CM signs when `ℓ ∣ P.q₁ s`.** Since `4 * ℓ ∣ P.d + 1`, the algebraic integer
 `(1 + √-d) / 2` and its conjugate have product `(P.d + 1) / 4` of `ℓ`-adic norm `< 1` and sum `1`,
@@ -421,7 +388,8 @@ private theorem apply_q₀Root_eq_pow_neg_sign (τ : P.hostField s →+* ℂ)
     τ (P.hostRoot s ^ towerDeg s) =
       ((P.hostRoot s ^ towerDeg s : P.hostField s) : ℂ) ^
         ((-P.hostEmbeddingSign s τ : ℤˣ) : ZMod P.q₀).val := by
-  have hζ₀_prim := P.isPrimitiveRoot_q₀Root_complex s
+  have hζ₀_prim :=
+    (P.isPrimitiveRoot_q₀Root s).map_of_injective (algebraMap (P.hostField s) ℂ).injective
   rw [map_pow, P.apply_hostRoot_eq_pow s τ, pow_right_comm]
   have hζ₀_coe : (P.hostRoot s : ℂ) ^ towerDeg s =
       ((P.hostRoot s ^ towerDeg s : P.hostField s) : ℂ) := by simp
@@ -446,7 +414,7 @@ theorem hostEmbeddingSign_eq_of_eq_d {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : ℓ = 
     P.hostEmbeddingSign s ((ι.symm.toRingHom.comp g.symm.toRingHom).comp e) =
       P.hostEmbeddingSign s ((ι.symm.toRingHom.comp g'.symm.toRingHom).comp e) := by
   by_contra hne
-  have hsign := units_int_eq_neg_of_ne hne
+  have hsign := Int.units_ne_iff_eq_neg.mp hne
   let σ := (ι.symm.toRingHom.comp g.symm.toRingHom).comp e
   let σ' := (ι.symm.toRingHom.comp g'.symm.toRingHom).comp e
   have hcop : (Nat.card 𝓀[ℚ_[ℓ]]).Coprime P.q₀ := by
@@ -455,10 +423,10 @@ theorem hostEmbeddingSign_eq_of_eq_d {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : ℓ = 
   obtain ⟨k, hk⟩ := TauCeti.exists_forall_apply_eq_pow_natCard_pow_of_pow_eq_one hcop (g' * g⁻¹)
   rw [Padic.natCard_residueField] at hk
   let ζ₀ : P.hostField s := P.hostRoot s ^ towerDeg s
-  have hζ₀_prim := P.isPrimitiveRoot_q₀Root_complex s
-  have hpow : (g' * g⁻¹) (e ζ₀) = e ζ₀ ^ ℓ ^ k := hk (e ζ₀) <| by
-    rw [← map_pow, ← pow_mul, mul_comm, ← P.q₁_def, (P.isPrimitiveRoot_hostRoot s).pow_eq_one,
-      map_one]
+  have hζ₀_prim :=
+    (P.isPrimitiveRoot_q₀Root s).map_of_injective (algebraMap (P.hostField s) ℂ).injective
+  have hpow : (g' * g⁻¹) (e ζ₀) = e ζ₀ ^ ℓ ^ k :=
+    hk (e ζ₀) ((P.isPrimitiveRoot_q₀Root s).map_of_injective e.injective).pow_eq_one
   have hrel : σ ζ₀ = σ' ζ₀ ^ ℓ ^ k := by
     have h1 := congrArg (fun x ↦ ι.symm (g'.symm x)) hpow
     rw [AlgEquiv.mul_apply, g'.symm_apply_apply] at h1
@@ -473,12 +441,12 @@ theorem hostEmbeddingSign_eq_of_eq_d {ℓ : ℕ} [Fact ℓ.Prime] (hℓ : ℓ = 
       (ZMod.natCast_eq_natCast_iff _ _ P.q₀).mpr hmod
   rw [hsign, neg_neg] at hzmod
   have hd : (P.d : ZMod P.q₀) ^ k = -1 := by
-    rcases Int.units_eq_one_or (P.hostEmbeddingSign s σ') with h | h <;> rw [h] at hzmod
-    · simp only [Units.val_one, Int.cast_one, Units.val_neg, Int.cast_neg, neg_one_mul] at hzmod
-      exact neg_eq_iff_eq_neg.mp hzmod.symm
-    · simp only [Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one, neg_neg,
-        one_mul] at hzmod
-      exact hzmod.symm
+    have hu : IsUnit (((-P.hostEmbeddingSign s σ' : ℤˣ) : ℤ) : ZMod P.q₀) :=
+      (Units.map (Int.castRingHom (ZMod P.q₀)).toMonoidHom (-P.hostEmbeddingSign s σ')).isUnit
+    have hzmod' : (((-P.hostEmbeddingSign s σ' : ℤˣ) : ℤ) : ZMod P.q₀) * (-1) =
+        (((-P.hostEmbeddingSign s σ' : ℤˣ) : ℤ) : ZMod P.q₀) * (P.d : ZMod P.q₀) ^ k := by
+      simpa [σ', Units.val_neg, Int.cast_neg] using hzmod
+    exact (hu.mul_left_cancel hzmod').symm
   exact P.d_pow_ne_neg_one k hd
 
 /-- **Equal CM signs for `b`-places above `ℓ ∣ P.q₁ s * P.d`.** -/
