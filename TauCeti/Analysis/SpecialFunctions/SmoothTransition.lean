@@ -1358,6 +1358,12 @@ def cutMap (T : ℝ) (u : ℝ × ℝ → V) (xm xp : ℝ → V) (z : ℝ × ℝ)
   u z + Real.smoothTransition (-z.1 - T) • (xm z.2 - u z) +
     Real.smoothTransition (z.1 - T) • (xp z.2 - u z)
 
+/-- Unfolding lemma for `TauCeti.cutMap`. -/
+theorem cutMap_def (T : ℝ) (u : ℝ × ℝ → V) (xm xp : ℝ → V) (z : ℝ × ℝ) :
+    cutMap T u xm xp z = u z + Real.smoothTransition (-z.1 - T) • (xm z.2 - u z) +
+      Real.smoothTransition (z.1 - T) • (xp z.2 - u z) :=
+  (rfl)
+
 /-- The cut-off map of `C^n` maps is `C^n`. -/
 theorem contDiff_cutMap {n : ℕ∞} {u : ℝ × ℝ → V} {xm xp : ℝ → V} (hu : ContDiff ℝ n u)
     (hxm : ContDiff ℝ n xm) (hxp : ContDiff ℝ n xp) (T : ℝ) :

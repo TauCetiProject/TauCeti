@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Fredholm
 import TauCeti.Analysis.Sobolev.Cylinder.Frame
 import TauCeti.Analysis.Sobolev.Cylinder.Parametrix
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.FrameModel
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.UnitaryFrame
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Topology.Constructions.SumProd
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
