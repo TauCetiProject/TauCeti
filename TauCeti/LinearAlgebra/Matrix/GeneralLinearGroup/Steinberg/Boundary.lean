@@ -56,6 +56,8 @@ lies in `K₂(R ⧸ I)` with boundary the given class.
   kernel of `St(f)` onto `E_∞(R, ker f)`.
 * `TauCeti.AlgebraicK2.boundary_mk`: the boundary of `St(f)(y) ∈ K₂(S)` is the class of the image
   of `y` in `GL_∞(R)`, whatever the lift `y`.
+* `TauCeti.AlgebraicK2.exists_eq_mk_of_surjective`: for surjective `f`, every element of `K₂(S)`
+  has the form `St(f)(y)`, so `boundary_mk` applies to it.
 * `TauCeti.AlgebraicK2.mulExact_map_boundary`: exactness of `K₂(R) → K₂(S) → K₁(R, ker f)` at
   `K₂(S)`.
 * `TauCeti.AlgebraicK2.mulExact_boundary_toAlgebraicK1`: exactness of
@@ -185,8 +187,9 @@ theorem boundary_mk (y : SteinbergGroup R)
   rw [hx, boundary, MonoidHom.liftOfRightInverse_comp_apply, liftClass_apply]
 
 include hf in
-/-- Every element of `K₂(S)` is `St(f)(y)` for some `y ∈ St(R)`. -/
-private theorem exists_eq_mk (x : AlgebraicK2 S) :
+/-- For surjective `f`, every element of `K₂(S)` is `St(f)(y)` for some `y ∈ St(R)`. Together
+with `TauCeti.AlgebraicK2.boundary_mk` this computes the boundary of an arbitrary element. -/
+theorem exists_eq_mk_of_surjective (x : AlgebraicK2 S) :
     ∃ (y : SteinbergGroup R) (hy : IndexedSteinbergGroup.map f y ∈ (toStableGL S).ker),
       x = ⟨IndexedSteinbergGroup.map f y, hy⟩ := by
   obtain ⟨⟨y, hy⟩, rfl⟩ := (IndexedSteinbergGroup.map f).subgroupComap_surjective _
@@ -197,7 +200,7 @@ private theorem exists_eq_mk (x : AlgebraicK2 S) :
 `f`: an element of `K₂(S)` has trivial boundary exactly when it comes from `K₂(R)`. -/
 theorem mulExact_map_boundary : Function.MulExact (map f) (boundary hf) := by
   intro x
-  obtain ⟨y, hy, rfl⟩ := exists_eq_mk hf x
+  obtain ⟨y, hy, rfl⟩ := exists_eq_mk_of_surjective hf x
   rw [boundary_mk, idealAlgebraicK1.mk_eq_one_iff, ← map_toStableGL_ker_map hf]
   constructor
   · -- Correct the lift `y` by an element `k` of the kernel of `St(f)` with the same image.
@@ -225,7 +228,7 @@ theorem mulExact_boundary_toAlgebraicK1 :
       rwa [MonoidHom.mem_ker, toStableGL_map, ← MonoidHom.mem_ker, ker_map]
     exact ⟨⟨_, hy⟩, boundary_mk hf y hy⟩
   · rintro ⟨x, hx⟩
-    obtain ⟨y, hy, rfl⟩ := exists_eq_mk hf x
+    obtain ⟨y, hy, rfl⟩ := exists_eq_mk_of_surjective hf x
     rw [boundary_mk, idealAlgebraicK1.mk_eq_mk_iff] at hx
     have he := relativeElementarySubgroup_le_elementarySubgroup hx
     rw [← range_toStableGL] at he
