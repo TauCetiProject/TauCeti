@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 public import Mathlib.Data.EReal.Basic
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 
@@ -55,15 +56,6 @@ private theorem mul_mem_Ioo_pi_div_two {x : ℝ} (hx : x ∈ Ioo (-1) 1) :
     Real.pi / 2 * x ∈ Ioo (-(Real.pi / 2)) (Real.pi / 2) :=
   image_mul_Ioo_neg_one_one ▸ mem_image_of_mem _ hx
 
-/-- Mathlib's `Real.tanPartialHomeomorph` has no projection lemma for its source. -/
-private theorem tanPartialHomeomorph_source :
-    Real.tanPartialHomeomorph.source = Ioo (-(Real.pi / 2)) (Real.pi / 2) :=
-  rfl
-
-/-- Mathlib's `Real.tanPartialHomeomorph` has no projection lemma for its target. -/
-private theorem tanPartialHomeomorph_target : Real.tanPartialHomeomorph.target = univ :=
-  rfl
-
 /-- `x ↦ tan (π / 2 * x)` as a partial diffeomorphism from `Ioo (-1) 1` onto `ℝ`. -/
 def tanPartialDiffeomorph (n : WithTop ℕ∞) : PartialDiffeomorph 𝓘(ℝ) 𝓘(ℝ) ℝ ℝ n :=
   PartialDiffeomorph.ofOpenPartialHomeomorph
@@ -71,7 +63,8 @@ def tanPartialDiffeomorph (n : WithTop ℕ∞) : PartialDiffeomorph 𝓘(ℝ) �
       (Ioo (-1) 1) isOpen_Ioo (Ioo (-(Real.pi / 2)) (Real.pi / 2))
         (by rw [Homeomorph.coe_mulLeft₀]; exact image_mul_Ioo_neg_one_one)).trans'
         Real.tanPartialHomeomorph
-          (by rw [Homeomorph.toOpenPartialHomeomorphOfImageEq_target, tanPartialHomeomorph_source]))
+          (by rw [Homeomorph.toOpenPartialHomeomorphOfImageEq_target,
+            Real.tanPartialHomeomorph_source]))
     (by
       refine ContDiffOn.congr (f := fun x ↦ Real.tan (Real.pi / 2 * x)) (fun x hx ↦ ?_)
         fun x _ ↦ by simp
@@ -89,7 +82,7 @@ def tanPartialDiffeomorph (n : WithTop ℕ∞) : PartialDiffeomorph 𝓘(ℝ) �
 
 /-- The target of `tanPartialDiffeomorph` is `ℝ`. -/
 @[simp] theorem tanPartialDiffeomorph_target : (tanPartialDiffeomorph n).target = univ := by
-  simp [tanPartialDiffeomorph, tanPartialHomeomorph_target]
+  simp [tanPartialDiffeomorph]
 
 /-- `tanPartialDiffeomorph n x = tan (π / 2 * x)`. -/
 @[simp] theorem tanPartialDiffeomorph_apply (x : ℝ) :
@@ -219,25 +212,19 @@ theorem strictMono_subExpNegPartialDiffeomorph (b : ℝ) :
 
 /-! ### Bounded intervals -/
 
-private theorem image_affine_Ioo_neg_one_one {a b : ℝ} (hab : a < b) :
-    ((b - a) / 2 * · + (a + b) / 2) '' Ioo (-1) 1 = Ioo a b := by
-  rw [image_affine_Ioo (half_pos (sub_pos.2 hab))]
-  congr 1 <;> ring
-
 /-- The increasing affine map from `Ioo (-1) 1` onto `Ioo a b`, as a partial diffeomorphism. -/
 def affinePartialDiffeomorph (n : WithTop ℕ∞) {a b : ℝ} (hab : a < b) :
     PartialDiffeomorph 𝓘(ℝ) 𝓘(ℝ) ℝ ℝ n :=
   PartialDiffeomorph.ofOpenPartialHomeomorph
-    (((Homeomorph.mulLeft₀ ((b - a) / 2) (half_pos (sub_pos.2 hab)).ne').trans
-      (Homeomorph.addRight ((a + b) / 2))).toOpenPartialHomeomorphOfImageEq
+    ((affineHomeomorph ((b - a) / 2) ((a + b) / 2)
+      (half_pos (sub_pos.2 hab)).ne').toOpenPartialHomeomorphOfImageEq
         (Ioo (-1) 1) isOpen_Ioo (Ioo a b) (by
-          convert image_affine_Ioo_neg_one_one hab using 2
-          simp))
+          rw [affineHomeomorph_image_Ioo _ _ _ _ (half_pos (sub_pos.2 hab))]
+          congr 1 <;> ring))
     ((((contDiff_const (c := (b - a) / 2)).mul contDiff_id).add
       (contDiff_const (c := (a + b) / 2))).contDiffOn.congr fun x _ ↦ by simp)
-    (((contDiff_const (c := ((b - a) / 2)⁻¹)).mul
-      (contDiff_id.add (contDiff_const (c := -((a + b) / 2))))).contDiffOn.congr
-        fun y _ ↦ by simp [Homeomorph.addRight_symm])
+    (((contDiff_id.sub (contDiff_const (c := (a + b) / 2))).div_const
+      ((b - a) / 2)).contDiffOn.congr fun y _ ↦ by simp)
 
 /-- The source of `affinePartialDiffeomorph` is `Ioo (-1) 1`. -/
 @[simp] theorem affinePartialDiffeomorph_source {a b : ℝ} (hab : a < b) :
@@ -259,12 +246,7 @@ def affinePartialDiffeomorph (n : WithTop ℕ∞) {a b : ℝ} (hab : a < b) :
     (y : ℝ) :
     (affinePartialDiffeomorph n hab).toPartialEquiv.symm y = (2 * y - a - b) / (b - a) := by
   have hba : b - a ≠ 0 := (sub_pos.2 hab).ne'
-  simp only [affinePartialDiffeomorph, PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv,
-    Homeomorph.toOpenPartialHomeomorphOfImageEq_toPartialHomeomorph,
-    Homeomorph.toPartialHomeomorphOfImageEq_toPartialEquiv,
-    Equiv.toPartialEquivOfImageEq_symm_apply, Homeomorph.coe_symm_toEquiv,
-    Homeomorph.symm_trans_apply, Homeomorph.addRight_symm, Homeomorph.coe_addRight,
-    Homeomorph.mulLeft₀_symm_apply, inv_div]
+  simp [affinePartialDiffeomorph]
   field_simp
   ring
 
