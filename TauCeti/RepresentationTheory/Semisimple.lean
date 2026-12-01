@@ -56,6 +56,10 @@ dimension.
 * `Representation.nonempty_equiv_of_finrank_intertwiningMap_eq`: over any field, two
   finite-dimensional semisimple representations are equivalent when every irreducible
   subrepresentation of either has intertwiner spaces of the same dimension into both.
+* `Representation.isSemisimpleRepresentation_of_isTrivial`: every trivial representation over a
+  field is semisimple.
+* `Representation.Equiv.isSemisimpleRepresentation_iff`: equivalent representations are
+  simultaneously semisimple.
 
 ## References
 
@@ -179,5 +183,24 @@ theorem nonempty_equiv_of_finrank_intertwiningMap_eq [FiniteDimensional k V]
         Module.finrank k (IntertwiningMap τ'.toRepresentation ρ) =
           Module.finrank k (IntertwiningMap τ'.toRepresentation σ)› τ
         (Subrepresentation.isSimpleModule_asSubmodule_iff.mp ‹_›)
+
+/-- **Every trivial representation over a field is semisimple.** Any vector-space complement of a
+subrepresentation is automatically `G`-invariant. -/
+theorem isSemisimpleRepresentation_of_isTrivial (ρ : Representation k G V) [ρ.IsTrivial] :
+    ρ.IsSemisimpleRepresentation := by
+  refine ⟨fun S ↦ ?_⟩
+  obtain ⟨C, hC⟩ := exists_isCompl S.toSubmodule
+  refine ⟨⟨C, fun g v hv ↦ by simpa [ρ.isTrivial_apply g v] using hv⟩, ?_⟩
+  rw [← Subrepresentation.isCompl_toSubmodule]
+  exact hC
+
+/-- Equivalent representations are simultaneously semisimple. -/
+theorem Equiv.isSemisimpleRepresentation_iff {ρ : Representation k G V}
+    {σ : Representation k G W} (e : ρ.Equiv σ) :
+    ρ.IsSemisimpleRepresentation ↔ σ.IsSemisimpleRepresentation := by
+  rw [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule,
+    isSemisimpleRepresentation_iff_isSemisimpleModule_asModule]
+  let f := TauCeti.Representation.asModuleLinearEquivOfEquiv e
+  exact ⟨fun _ ↦ IsSemisimpleModule.congr f.symm, fun _ ↦ IsSemisimpleModule.congr f⟩
 
 end Representation
