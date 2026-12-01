@@ -97,6 +97,7 @@ are the subject of `TauCeti.LowDimTopology.Bordered.TypeDA.Equivalence`.
   for a null-homotopy `K` of `φ`.
 * `TauCeti.TypeDAHom.boxMorphism_id`: `id ⊠ N` is the identity morphism of `P ⊠ N`.
 * `TauCeti.TypeDAHom.boxMorphism_add`: `(f + g) ⊠ N = f ⊠ N + g ⊠ N`.
+* `TauCeti.TypeDAHom.boxTensorMorphism_add`: `(f + g) ⊠_I N = f ⊠_I N + g ⊠_I N`.
 * `TauCeti.TypeDAHom.morphismDifferential_boxTensorMorphism_eq_zero` and
   `TauCeti.TypeDAHom.Homotopy.morphismDifferential_boxTensorMorphism_eq_add`: compatible
   homomorphisms and homotopies induce homomorphisms and homotopies over the idempotents.
@@ -900,6 +901,22 @@ theorem boxTensorMorphism_apply (f : TypeDAHom P P') (p : {p : Y × X // idemA p
     (q : {q : Y' × X // idemA' q.1 = N.idem q.2}) :
     f.boxTensorMorphism N idemA idemA' p q = f.boxMorphism N p q :=
   (rfl)
+
+/-- **`– ⊠_I N` is additive**: `(f + g) ⊠_I N = f ⊠_I N + g ⊠_I N`, when `N` is bounded or the
+coefficients of `f` and `g` vanish from some arity on. -/
+theorem boxTensorMorphism_add (f g : TypeDAHom P P')
+    (hf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0)
+    (hg : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → g.coeff k = 0) :
+    (f + g).boxTensorMorphism N idemA idemA' =
+      f.boxTensorMorphism N idemA idemA' + g.boxTensorMorphism N idemA idemA' := by
+  rw [boxTensorMorphism_eq_submatrix, boxMorphism_add N f g hf hg, Matrix.submatrix_add]
+  rfl
+
+/-- `0 ⊠_I N = 0`. -/
+@[simp]
+theorem boxTensorMorphism_zero : (0 : TypeDAHom P P').boxTensorMorphism N idemA idemA' = 0 := by
+  rw [boxTensorMorphism_eq_submatrix, boxMorphism_zero, Matrix.submatrix_zero]
+  rfl
 
 /-- **`f ⊠ N` does not lead to generators with mismatched idempotents.** If the coefficients of
 `f` are compatible with right idempotents `idemA` and `idemA'` and the idempotents of `A` are
