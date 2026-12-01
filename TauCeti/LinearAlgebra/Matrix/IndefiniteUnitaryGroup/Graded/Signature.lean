@@ -139,12 +139,14 @@ def gradedStringFrame (s : ℕ) (t r : R) : Matrix (Fin s) (Fin s) R :=
     if b = b.rev then (if a = b then r else 0)
     else (if a = b then (gradedStringSign s b : R) * t else 0) + if a = b.rev then t else 0
 
-/-- Entry formula for `gradedStringFrame` at the middle column `b = b.rev`. -/
-theorem gradedStringFrame_apply_of_eq_rev {s : ℕ} {t r : R} {a b : Fin s} (hb : b = b.rev) :
+/-- Entry formula for `gradedStringFrame` at the middle column `b.rev = b`. -/
+@[simp]
+theorem gradedStringFrame_apply_of_eq_rev {s : ℕ} {t r : R} {a b : Fin s} (hb : b.rev = b) :
     gradedStringFrame s t r a b = if a = b then r else 0 := by
-  simp only [gradedStringFrame, of_apply, eq_true hb, ↓reduceIte]
+  simp only [gradedStringFrame, of_apply, eq_true hb.symm, ↓reduceIte]
 
 /-- Entry formula for `gradedStringFrame` at a non-middle column `b ≠ b.rev`. -/
+@[simp]
 theorem gradedStringFrame_apply_of_ne_rev {s : ℕ} {t r : R} {a b : Fin s} (hb : b ≠ b.rev) :
     gradedStringFrame s t r a b =
       (if a = b then (gradedStringSign s b : R) * t else 0) + if a = b.rev then t else 0 := by
@@ -156,7 +158,7 @@ theorem sum_gradedStringFrame_mul {s : ℕ} (t r : R) (a : Fin s) (v : Fin s →
       if a = a.rev then r * v a
       else (gradedStringSign s a : R) * t * v a + t * v a.rev := by
   split_ifs with ha
-  · simp [gradedStringFrame_apply_of_eq_rev ha]
+  · simp [gradedStringFrame_apply_of_eq_rev ha.symm]
   · simp [gradedStringFrame_apply_of_ne_rev ha, add_mul, Finset.sum_add_distrib]
 
 /-- Explicit block-diagonal frame on `X ⊕ Fin s`: the identity on `X` and `gradedStringFrame s t r`
@@ -226,13 +228,13 @@ theorem conjTranspose_gradedStringFrame_mul_self [StarRing R] {s : ℕ} {t r : R
   · simp only [eq_true ha, ↓reduceIte]
     by_cases hb : b = b.rev
     · obtain rfl := Fin.eq_of_eq_rev_of_eq_rev ha hb
-      rw [gradedStringFrame_apply_of_eq_rev ha]
+      rw [gradedStringFrame_apply_of_eq_rev ha.symm]
       simpa [sq] using hr
     · rw [gradedStringFrame_apply_of_ne_rev hb]
       grind [Fin.rev_rev]
   · simp only [eq_false ha, ↓reduceIte]
     by_cases hb : b = b.rev
-    · rw [gradedStringFrame_apply_of_eq_rev hb, gradedStringFrame_apply_of_eq_rev hb]
+    · rw [gradedStringFrame_apply_of_eq_rev hb.symm, gradedStringFrame_apply_of_eq_rev hb.symm]
       grind [Fin.rev_rev]
     · rw [gradedStringFrame_apply_of_ne_rev hb, gradedStringFrame_apply_of_ne_rev hb]
       have hcross : (gradedStringSign s b.rev : R) * t * t + t * ((gradedStringSign s b : R) * t) =
@@ -282,7 +284,7 @@ theorem conjTranspose_gradedStringFrame_mul_mul {X : Type*} [DecidableEq X] {s :
   · simp only [eq_true ha, ↓reduceIte]
     by_cases hb : b = b.rev
     · obtain rfl := Fin.eq_of_eq_rev_of_eq_rev ha hb
-      rw [← ha, gradedStringFrame_apply_of_eq_rev ha, gradedStringSign_eq_neg_one_of_eq_rev ha]
+      rw [← ha, gradedStringFrame_apply_of_eq_rev ha.symm, gradedStringSign_eq_neg_one_of_eq_rev ha]
       simp only [↓reduceIte, Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one]
       calc r * (-N * r) = -(r ^ 2 * N) := by ring
         _ = -1 := by rw [hr]
@@ -290,7 +292,7 @@ theorem conjTranspose_gradedStringFrame_mul_mul {X : Type*} [DecidableEq X] {s :
       grind [Fin.rev_rev]
   · simp only [eq_false ha, ↓reduceIte, Fin.rev_rev]
     by_cases hb : b = b.rev
-    · rw [gradedStringFrame_apply_of_eq_rev hb, gradedStringFrame_apply_of_eq_rev hb]
+    · rw [gradedStringFrame_apply_of_eq_rev hb.symm, gradedStringFrame_apply_of_eq_rev hb.symm]
       grind [Fin.rev_rev]
     · rw [gradedStringFrame_apply_of_ne_rev hb, gradedStringFrame_apply_of_ne_rev hb]
       have hmul : (gradedStringSign s b.rev : R) * (gradedStringSign s b : R) = -1 := by
