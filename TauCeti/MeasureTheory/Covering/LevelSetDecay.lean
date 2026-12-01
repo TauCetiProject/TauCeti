@@ -83,12 +83,6 @@ namespace TauCeti
 open Filter MeasureTheory Metric Module Set
 open scoped ENNReal Topology
 
-/-- A quantity below `ε μ(B(x, R))` forces `R > 0`, since the ball is empty otherwise. -/
-private theorem pos_of_lt_mul_measure_ball {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
-    {μ : Measure X} {a ε : ℝ≥0∞} {x : X} {R : ℝ} (h : a < ε * μ (ball x R)) : 0 < R := by
-  by_contra! hR
-  simp [ball_eq_empty.2 hR] at h
-
 /-! ### The covering lemma -/
 
 section Covering
@@ -154,7 +148,7 @@ theorem mul_measure_le_mul_measure_of_forall_ball {C D S : Set E} {R : ℝ} {c �
     (hS : ∀ x ∈ C, ∀ r ∈ Ioc 0 R, c * μ (ball x r) ≤ μ (ball x r ∩ S))
     (hD : ∀ x ∈ C, ∀ r ∈ Ioc 0 R, ε * μ (ball x r) ≤ μ (C ∩ ball x r) → ball x r ∩ S ⊆ D) :
     c * μ C ≤ 4 ^ finrank ℝ E * ε * μ D := by
-  have hR : 0 < R := pos_of_lt_mul_measure_ball hC
+  have hR : 0 < R := μ.pos_of_lt_mul_measure_ball hC
   -- `C'` is the set of points of `C` where `C` has density one; it carries all of `μ C`.
   set C' := {x | x ∈ C ∧
     Tendsto (fun r => μ (C ∩ closedBall x r) / μ (closedBall x r)) (𝓝[>] 0) (𝓝 1)}
@@ -265,7 +259,7 @@ theorem setLIntegral_rpow_le_of_forall_ball {S : Set E} {R : ℝ} {c ε N : ℝ�
   rcases S.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
   · simp
   -- The density constant lies in `(0, 1]`, so `ε ≤ θ < 1`.
-  have hR : 0 < R := pos_of_lt_mul_measure_ball hsmall
+  have hR : 0 < R := μ.pos_of_lt_mul_measure_ball hsmall
   have hε0 : ε ≠ 0 := by
     rintro rfl
     simp at hsmall

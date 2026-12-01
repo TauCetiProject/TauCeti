@@ -54,6 +54,8 @@ set whose closure contains the point, for any measure positive on nonempty open 
   have positive finite measure.
 * `MeasureTheory.Measure.restrict_closedBall_ne_zero_of_mul_le`: a closed ball of positive radius
   in which a set has positive density charges the restriction of the measure to that set.
+* `MeasureTheory.Measure.pos_of_lt_mul_measure_ball`: a quantity below `ε μ(ball x R)` forces
+  `R > 0`, since the ball is empty otherwise.
 * `MeasureTheory.Measure.le_one_of_mul_measure_ball_le`: in a proper space, a lower density
   bound `c μ(ball x R) ≤ μ(ball x R ∩ S)` at a positive radius forces `c ≤ 1`.
 * `Continuous.ae_le_iff_le`: continuous functions satisfy `f ≤ᵐ[μ] g` if and only if `f ≤ g`.
@@ -218,6 +220,13 @@ theorem _root_.MeasureTheory.Measure.restrict_closedBall_ne_zero_of_mul_le
   rw [Measure.restrict_apply Metric.isClosed_closedBall.measurableSet]
   exact ((ENNReal.mul_pos (by exact_mod_cast hc.ne')
     (Metric.measure_closedBall_pos μ y hε).ne').trans_le hd).ne'
+
+/-- A quantity below `ε μ(ball x R)` forces `R > 0`, since the ball is empty otherwise. -/
+theorem _root_.MeasureTheory.Measure.pos_of_lt_mul_measure_ball {X : Type*} [PseudoMetricSpace X]
+    [MeasurableSpace X] (μ : Measure X) {a ε : ℝ≥0∞} {x : X} {R : ℝ}
+    (h : a < ε * μ (Metric.ball x R)) : 0 < R := by
+  by_contra! hR
+  simp [Metric.ball_eq_empty.2 hR] at h
 
 /-- A density constant is at most `1`: if `c μ(ball x R) ≤ μ(ball x R ∩ S)` at a positive radius,
 for a measure positive on nonempty open sets and finite on compact sets of a proper space, then
