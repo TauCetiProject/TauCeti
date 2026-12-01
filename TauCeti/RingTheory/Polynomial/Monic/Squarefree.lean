@@ -82,6 +82,10 @@ theorem finite_monicSquarefreePolysOfDegree [Finite R] (n : ℕ) :
     (monicSquarefreePolysOfDegree R n).Finite :=
   (finite_setOf_monic_natDegree_eq R n).subset fun _ hg => ⟨hg.1, hg.2.2⟩
 
+/-- `Polynomial.finite_monicSquarefreePolysOfDegree` as a `Finite` instance on the subtype. -/
+instance [Finite R] (n : ℕ) : Finite (monicSquarefreePolysOfDegree R n) :=
+  (finite_monicSquarefreePolysOfDegree R n).to_subtype
+
 /-- The only monic squarefree polynomial of degree zero is `1`. -/
 @[simp]
 theorem monicSquarefreePolysOfDegree_zero : monicSquarefreePolysOfDegree R 0 = {1} := by
@@ -193,8 +197,6 @@ the number of monic squarefree polynomials of degree `m`,
 theorem sum_pow_mul_ncard_monicSquarefreePolysOfDegree (n : ℕ) :
     ∑ j ∈ Finset.range (n / 2 + 1),
         Nat.card K ^ j * (monicSquarefreePolysOfDegree K (n - 2 * j)).ncard = Nat.card K ^ n := by
-  have : ∀ m, Finite (monicSquarefreePolysOfDegree K m) := fun m =>
-    (finite_monicSquarefreePolysOfDegree K m).to_subtype
   have := Nat.card_congr (sqMulSquarefreeEquiv (R := K) n)
   rw [Nat.card_sigma, ← Set.coe_ofPred, Nat.card_coe_set_eq,
     ncard_setOf_monic_natDegree_eq] at this

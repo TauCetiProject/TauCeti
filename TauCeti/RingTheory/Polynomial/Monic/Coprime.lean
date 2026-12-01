@@ -153,6 +153,10 @@ theorem finite_monicCoprimePairs (j m : ℕ) : (monicCoprimePairs K j m).Finite 
     (Set.finite_coe_iff.mp (inferInstanceAs (Finite (degreeLT K m))))).subset
     fun _ hx => ⟨hx.1, hx.2.1⟩
 
+/-- `TauCeti.Polynomial.finite_monicCoprimePairs` as a `Finite` instance on the subtype. -/
+instance (j m : ℕ) : Finite (monicCoprimePairs K j m) :=
+  (finite_monicCoprimePairs K j m).to_subtype
+
 /-- **The gcd count.** Over a finite field `K` with `q` elements, with `c(j, m)` the number of
 coprime pairs `(e, s)` with `e` monic of degree `j` and `s` of degree `< m`,
 `∑_{0 ≤ k ≤ j} q ^ k * c(j - k, m - k) = q ^ (j + m)` whenever `j ≤ m`: each of the `q ^ (j + m)`
@@ -160,8 +164,6 @@ pairs is uniquely `(g * e', g * s')` with `g` monic of some degree `k` and `(e',
 theorem sum_pow_mul_ncard_monicCoprimePairs {j m : ℕ} (hjm : j ≤ m) :
     ∑ k ∈ Finset.range (j + 1),
         Nat.card K ^ k * (monicCoprimePairs K (j - k) (m - k)).ncard = Nat.card K ^ (j + m) := by
-  have : ∀ j m, Finite (monicCoprimePairs K j m) := fun j m =>
-    (finite_monicCoprimePairs K j m).to_subtype
   have hcard := Nat.card_congr ((gcdMulEquiv K hjm).trans
     (Equiv.subtypeProdEquivProd (p := fun e : K[X] => e.Monic ∧ e.natDegree = j)
       (q := (· ∈ degreeLT K m))))

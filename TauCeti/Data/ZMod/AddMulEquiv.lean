@@ -26,6 +26,8 @@ reduction modulo `p`, for instance in local density computations for polynomials
 ## Main results
 
 * `TauCeti.val_zmodAddMulEquiv`: the representative of `a + p * b` is `a.val + p * b.val`.
+* `TauCeti.zmodAddMulEquiv_symm_apply`: the inverse sends `x` to the base-`p` digits
+  `(x.val % p, x.val / p)` of its representative.
 -/
 
 public section
@@ -66,5 +68,16 @@ noncomputable def zmodAddMulEquiv : ZMod p × ZMod p ≃ ZMod (p ^ 2) :=
 theorem val_zmodAddMulEquiv (x : ZMod p × ZMod p) :
     (zmodAddMulEquiv p x).val = x.1.val + p * x.2.val :=
   val_natCast_val_add_mul_val x.1 x.2
+
+/-- The inverse of `TauCeti.zmodAddMulEquiv p` reads off the base-`p` digits of the canonical
+representative: `x ↦ (x.val % p, x.val / p)`. -/
+@[simp]
+theorem zmodAddMulEquiv_symm_apply (x : ZMod (p ^ 2)) :
+    (zmodAddMulEquiv p).symm x = (((x.val % p : ℕ) : ZMod p), ((x.val / p : ℕ) : ZMod p)) := by
+  have hdiv : x.val / p < p := Nat.div_lt_of_lt_mul (by simpa [sq] using x.val_lt)
+  rw [Equiv.symm_apply_eq]
+  refine ZMod.val_injective _ ?_
+  rw [val_zmodAddMulEquiv, ZMod.val_natCast, ZMod.val_natCast, Nat.mod_mod,
+    Nat.mod_eq_of_lt hdiv, Nat.mod_add_div]
 
 end TauCeti

@@ -350,8 +350,6 @@ private theorem natCard_isPMaximal (n : ℕ) :
         Polynomial.IsPMaximal p (Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ))} =
       ∑ j ∈ Finset.range (n / 2 + 1), (Polynomial.monicCoprimePairs (ZMod p) j n).ncard *
         (monicSquarefreePolysOfDegree (ZMod p) (n - 2 * j)).ncard := by
-  have : ∀ k, Finite (monicSquarefreePolysOfDegree (ZMod p) k) := fun k =>
-    (finite_monicSquarefreePolysOfDegree (ZMod p) k).to_subtype
   -- The residues modulo `p ^ 2` are the pairs of residues modulo `p`.
   let Ψ : (Fin n → ZMod p) × (Fin n → ZMod p) ≃ (Fin n → ZMod (p ^ 2)) :=
     (Equiv.arrowProdEquivProdArrow _ _ _).symm.trans (Equiv.piCongrRight fun _ => zmodAddMulEquiv p)
