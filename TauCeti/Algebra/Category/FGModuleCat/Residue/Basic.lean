@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.RingTheory.SimpleModule.Basic
+public import TauCeti.Algebra.Category.FGModuleCat.Basic
 public import TauCeti.CategoryTheory.Exact.Abelian
+public import TauCeti.CategoryTheory.Preadditive.Indecomposable
 public import TauCeti.CategoryTheory.Exact.YonedaExt.Basic
 public import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.Algebra.Category.FGModuleCat.End
@@ -33,6 +35,7 @@ This file packages it as a short complex and as a Yoneda extension.
 
 ## Main results
 
+* `TauCeti.indecomposable_residueFG`: the residue field is indecomposable in `mod R`.
 * `TauCeti.exists_eq_smul_residueSequence_f`: when `ε ≠ 0`, every morphism `R/𝔪 ⟶ R` is a
   multiple of multiplication by `ε`.
 * `TauCeti.residueSequence_f_comp_eq_zero`: every morphism `R ⟶ R/𝔪` kills multiplication by `ε`.
@@ -69,6 +72,12 @@ instance : IsLocalRing (End (residueFG R)) := by
     isSimpleModule_iff_isCoatom.mpr Ideal.IsMaximal.out
   -- The endomorphisms of the simple module form a division ring, hence a local ring.
   exact FGModuleCat.isLocalRing_end_iff.mpr inferInstance
+
+variable (R) in
+/-- The residue field of a local ring is indecomposable in `mod R`: its endomorphism ring is
+local. -/
+theorem indecomposable_residueFG : Indecomposable (residueFG R) :=
+  indecomposable_of_isLocalRing_end
 
 /-- The short complex `R/𝔪 ⟶ R ⟶ R/𝔪` of finitely generated modules, whose first map is
 multiplication by a generator `ε` of the maximal ideal with `ε * ε = 0` and whose second map is the
