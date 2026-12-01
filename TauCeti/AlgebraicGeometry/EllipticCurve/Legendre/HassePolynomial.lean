@@ -118,8 +118,9 @@ section CommRing
 
 variable {R : Type*} [CommRing R]
 
-/-- The middle coefficient of the power of the Legendre cubic is the Hasse polynomial,
-with the sign dictated by the equation `y² = x(x - 1)(x - t)`. -/
+/-- The coefficient of `X^(2*m)` in `(X * (X - 1) * (X - C t))^m` is `(-1)^m` times
+the Hasse polynomial evaluated at `t`. For an odd prime `p` and `m = (p - 1) / 2`,
+this is the coefficient of `X^(p - 1)` used in the Hasse criterion. -/
 theorem coeff_legendre_cubic_pow (m : ℕ) (t : R) :
     ((X * (X - 1) * (X - C t) : R[X]) ^ m).coeff (2 * m) =
       (-1 : R) ^ m * (legendreHassePolynomial R m).eval t := by
