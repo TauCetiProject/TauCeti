@@ -20,6 +20,10 @@ import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 De la Vallée Poussin proved that `ζ(s)` has no zeros in a region of the form
 `Re s ≥ 1 - c / log (|Im s| + 3)` away from its simple pole at `s = 1`.
 
+`completedRiemannZeta_ne_zero_of_re_eq_one` transfers right-edge nonvanishing from
+`riemannZeta_ne_zero_of_one_le_re` using `riemannZeta_def_of_ne_zero` and
+`Complex.Gammaℝ_ne_zero_of_re_pos`.
+
 For `|Im s| ≥ 1`, `TauCeti.exists_neg_re_logDeriv_riemannZeta_add_sub_inv_le` (proved in
 `TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Bounds`) combines Landau's local
 logarithmic-derivative lemma on the disc of radius `1 / 2` centred at `9 / 8 + i t`—retaining the
@@ -52,6 +56,7 @@ public section
 open Complex DirichletCharacter Metric Set
 
 namespace TauCeti.LFunctions
+
 
 private theorem exists_riemannZeta_ne_zero_of_one_le_abs_im :
     ∃ c : ℝ, 0 < c ∧ ∀ s : ℂ, 1 ≤ |s.im| → 1 - c / Real.log (|s.im| + 3) ≤ s.re →
