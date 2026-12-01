@@ -57,10 +57,14 @@ theorem eComp_tmul {X Y Z : C} {p q n : ℤ} (h : p + q = n)
   let ι := HomologicalComplex.ιTensorObj (dgHomComplex R X Y) (dgHomComplex R Y Z) p q n h
   have hcomp : ι ≫ eComp (GradedObject ℤ (ModuleCat.{v} R)) (of R X) (of R Y) (of R Z) n =
       dgCompMap R X Y Z p q n h := by
-    -- The forgetful tensorator is the identity on the graded tensor product.
-    change ι ≫ 𝟙 _ ≫ (eComp (CochainComplex (ModuleCat.{v} R) ℤ) X Y Z).f n = _
-    rw [Category.id_comp]
-    exact (dgCompMap_def R X Y Z p q n h).symm
+    let F := HomologicalComplex.forget (ModuleCat.{v} R) (ComplexShape.up ℤ)
+    -- `Monoidal.inducingFunctorData` takes the identity as the tensor comparison.
+    have hμ : Functor.LaxMonoidal.μ F (dgHomComplex R X Y) (dgHomComplex R Y Z) = 𝟙 _ := rfl
+    have hgraded := TransportEnrichment.eComp_eq F (of R X) (of R Y) (of R Z)
+    rw [hμ, Category.id_comp] at hgraded
+    have hn := (GradedObject.eval n).congr_map hgraded
+    simp only [GradedObject.eval_map, F, HomologicalComplex.forget_map] at hn
+    exact (congrArg (ι ≫ ·) hn).trans (dgCompMap_def R X Y Z p q n h).symm
   exact (congrArg (fun k ↦ ModuleCat.Hom.hom k (f ⊗ₜ g)) hcomp).trans (dgCompMap_tmul R h f g)
 
 /-- The enriched identity evaluated on the degree-zero unit is the DG identity. -/
