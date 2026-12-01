@@ -74,6 +74,9 @@ All declarations are in the namespace `TauCeti.Rotation`.
   distinct.
 * `orbitFract_card_orbitFract`, `card_orbitFract_card_orbitFract`: the first `N` points are the
   points of index below `#(orbitFract α N)`, and these are distinct.
+* `gaps_card_orbitFract`, `etaPos_card_orbitFract`, `etaNeg_card_orbitFract`,
+  `returnPos_card_orbitFract`, `returnNeg_card_orbitFract`: simp lemmas reducing `N` to the
+  number `#(orbitFract α N)` of distinct points.
 * `card_gaps`: there are as many gaps as points.
 * `sum_gaps`: for `0 < N` the gaps sum to `1`.
 * `mem_gaps_iff_exists`: the gaps in terms of the points.
@@ -133,7 +136,10 @@ All declarations are in the namespace `TauCeti.Rotation`.
 
 `mem_gaps_iff_exists` describes the gaps through the points alone: the gap from a point
 `y` is `z - y` for the least point `z` above `y`, and `1 - y` when `y` is the largest point.
-`gaps_eq_coe` and `mem_gaps_iff` unfold `gaps` to the list it is
+`orbitFract_def`, `gaps_eq_coe`, `etaPos_def`, `etaNeg_def`, `returnPos_def` and
+`returnNeg_def` are the defining equations. The gap description rests on the general
+`Finset.coe_zipWith_sub_sort_tail_append_singleton_eq_map`, stated for any finite set in a
+linear order with subtraction. `gaps_eq_coe` and `mem_gaps_iff` unfold `gaps` to the list it is
 built from. The statements about lists of consecutive differences that the proofs use are
 `List.sum_zipWith_sub_append_singleton_cons` and
 `List.pos_of_mem_zipWith_sub_tail_append_singleton` (in
@@ -163,6 +169,36 @@ public section
 
 open Finset
 
+namespace Finset
+
+variable {β : Type*} [LinearOrder β] [Sub β]
+
+/-- The differences of consecutive entries of the sorted list of a finite set `s`, closed up by
+`c`, form the multiset image of `s` under any function `F` such that `F y` is the distance from
+`y` to the next element of `s` above it, and `c - y` when `y` is the largest element of `s`. -/
+theorem coe_zipWith_sub_sort_tail_append_singleton_eq_map (s : Finset β) (c : β) {F : β → β}
+    (hF : ∀ y ∈ s, (∀ z, IsLeast ((s : Set β) ∩ Set.Ioi y) z → F y = z - y) ∧
+      (IsGreatest (s : Set β) y → F y = c - y)) :
+    ((List.zipWith (· - ·) ((s.sort (· ≤ ·)).tail ++ [c]) (s.sort (· ≤ ·)) : List β) :
+      Multiset β) = s.val.map F := by
+  set l := s.sort (· ≤ ·) with hl
+  have hset : (s : Set β) = {x | x ∈ l} := by ext; simp [hl]
+  have key : List.zipWith (· - ·) (l.tail ++ [c]) l = l.map F := by
+    refine List.ext_getElem (by simp; omega) fun i _ h₂ => ?_
+    have hi : i < l.length := by simpa using h₂
+    have hmem : l[i] ∈ s := (mem_sort _).1 (List.getElem_mem hi)
+    rw [List.getElem_zipWith_sub_tail_append_singleton, List.getElem_map]
+    by_cases h' : i + 1 < l.length
+    · have h1 := (sortedLT_sort s).isLeast_inter_Ioi_getElem_succ h'
+      rw [← hset] at h1
+      rw [dite_eq_left h', (hF _ hmem).1 _ h1]
+    · have h1 := (sortedLT_sort s).sortedLE.isGreatest_getElem_of_not_succ_lt hi h'
+      rw [← hset] at h1
+      rw [dite_eq_right h', (hF _ hmem).2 h1]
+  rw [key, ← Multiset.map_coe, hl, sort_eq]
+
+end Finset
+
 namespace TauCeti
 
 namespace Rotation
@@ -175,6 +211,9 @@ variable {α : ℝ} {M N : ℕ}
 points of the orbit of `0` under the rotation by `α`, as real numbers in `[0, 1)`. -/
 noncomputable def orbitFract (α : ℝ) (N : ℕ) : Finset ℝ :=
   (range N).image fun n : ℕ => Int.fract (n * α)
+
+theorem orbitFract_def (α : ℝ) (N : ℕ) :
+    orbitFract α N = (range N).image fun n : ℕ => Int.fract (n * α) := (rfl)
 
 @[simp]
 theorem mem_orbitFract {x : ℝ} : x ∈ orbitFract α N ↔ ∃ n < N, Int.fract (n * α) = x := by
@@ -240,6 +279,7 @@ theorem card_orbitFract_ratCast (q : ℚ) (N : ℕ) : #(orbitFract (q : ℝ) N) 
 /-- The first `N` points are already the points of index below `#(orbitFract α N)`. Either the
 points of index below `N` are distinct, or two of them agree and `α` is rational, and then the
 orbit repeats after its first `#(orbitFract α N)` points. -/
+@[simp]
 theorem orbitFract_card_orbitFract (α : ℝ) (N : ℕ) :
     orbitFract α #(orbitFract α N) = orbitFract α N := by
   by_cases h : #(orbitFract α N) = N
@@ -306,40 +346,14 @@ theorem gaps_one (α : ℝ) : gaps α 1 = {1} := by
   simp [gaps_eq_coe]
 
 /-- The gaps of the first `N` points are those of the points of index below `#(orbitFract α N)`. -/
-private theorem gaps_card_orbitFract (α : ℝ) (N : ℕ) : gaps α #(orbitFract α N) = gaps α N := by
+@[simp]
+theorem gaps_card_orbitFract (α : ℝ) (N : ℕ) : gaps α #(orbitFract α N) = gaps α N := by
   rw [gaps_eq_coe, gaps_eq_coe, orbitFract_card_orbitFract]
 
 /-- For `0 < N`, the gaps sum to `1`, the length of the circle. -/
 theorem sum_gaps (α : ℝ) (hN : 0 < N) : (gaps α N).sum = 1 := by
   rw [gaps_eq_coe, Multiset.sum_coe, sort_orbitFract α hN, List.tail_cons,
     List.sum_zipWith_sub_append_singleton_cons, sub_zero]
-
-/-- The multiset of gaps is the image of the points under any function `F` such that `F y` is
-the gap from the point `y`: the distance to the next point above `y`, and `1 - y` when `y` is the
-largest point. -/
-private theorem gaps_eq_map_val {F : ℝ → ℝ}
-    (hF : ∀ y ∈ orbitFract α N,
-      (∀ z, IsLeast ((orbitFract α N : Set ℝ) ∩ Set.Ioi y) z → F y = z - y) ∧
-        (IsGreatest (orbitFract α N : Set ℝ) y → F y = 1 - y)) :
-    gaps α N = (orbitFract α N).val.map F := by
-  set l := (orbitFract α N).sort (· ≤ ·) with hl
-  have hs : l.SortedLT := sortedLT_sort _
-  have hset : (orbitFract α N : Set ℝ) = {x | x ∈ l} := by ext; simp [hl]
-  have key : List.zipWith (· - ·) (l.tail ++ [1]) l = l.map F := by
-    refine List.ext_getElem (by simp; omega) fun i _ h₂ => ?_
-    have hi : i < l.length := by simpa using h₂
-    have hmem : l[i] ∈ orbitFract α N := (mem_sort _).1 (List.getElem_mem hi)
-    rw [List.getElem_zipWith_sub_tail_append_singleton, List.getElem_map]
-    by_cases h' : i + 1 < l.length
-    · have h1 := hs.isLeast_inter_Ioi_getElem_succ h'
-      rw [← hset] at h1
-      rw [dite_eq_left h', (hF _ hmem).1 _ h1]
-    · have h1 := hs.sortedLE.isGreatest_getElem_of_not_succ_lt hi h'
-      rw [← hset] at h1
-      rw [dite_eq_right h', (hF _ hmem).2 h1]
-  -- Transport `key` to multisets, then read the sorted list of the points as a multiset.
-  calc gaps α N = ((l.map F : List ℝ) : Multiset ℝ) := by rw [gaps_eq_coe, ← hl, key]
-    _ = (orbitFract α N).val.map F := by rw [← Multiset.map_coe, hl, sort_eq]
 
 /-- The gaps in terms of the points: a real number `g` is a gap exactly when, for some point `y`,
 either `g = z - y` for the least point `z` above `y`, or `y` is the largest point and
@@ -365,7 +379,7 @@ theorem mem_gaps_iff_exists {g : ℝ} :
       rw [dite_eq_left h, (ht y h).unique hz]
     · exact dite_eq_right fun ⟨x, hx⟩ =>
         not_lt.2 (hy.2 (mem_coe.2 (mem_filter.1 hx).1)) (mem_filter.1 hx).2
-  rw [gaps_eq_map_val hF, Multiset.mem_map]
+  rw [gaps_eq_coe, coe_zipWith_sub_sort_tail_append_singleton_eq_map _ _ hF, Multiset.mem_map]
   refine exists_congr fun y => and_congr_right fun (hy : y ∈ orbitFract α N) => ⟨?_, ?_⟩
   · rintro rfl
     by_cases h : (t y).Nonempty
@@ -398,11 +412,17 @@ theorem etaPos_def (α : ℝ) (N : ℕ) :
 theorem etaNeg_def (α : ℝ) (N : ℕ) :
     etaNeg α N = 1 - sSup ((orbitFract α N : Finset ℝ) : Set ℝ) := (rfl)
 
-private theorem etaPos_card_orbitFract (α : ℝ) (N : ℕ) :
+/-- The value `etaPos α N` only depends on the distinct points of index below
+`#(orbitFract α N)`. -/
+@[simp]
+theorem etaPos_card_orbitFract (α : ℝ) (N : ℕ) :
     etaPos α #(orbitFract α N) = etaPos α N := by
   rw [etaPos_def, etaPos_def, orbitFract_card_orbitFract]
 
-private theorem etaNeg_card_orbitFract (α : ℝ) (N : ℕ) :
+/-- The value `etaNeg α N` only depends on the distinct points of index below
+`#(orbitFract α N)`. -/
+@[simp]
+theorem etaNeg_card_orbitFract (α : ℝ) (N : ℕ) :
     etaNeg α #(orbitFract α N) = etaNeg α N := by
   rw [etaNeg_def, etaNeg_def, orbitFract_card_orbitFract]
 
@@ -518,11 +538,23 @@ noncomputable def returnPos (α : ℝ) (N : ℕ) : ℕ :=
 noncomputable def returnNeg (α : ℝ) (N : ℕ) : ℕ :=
   sInf {n : ℕ | Int.fract (n * α) = 1 - etaNeg α N}
 
-private theorem returnPos_card_orbitFract (α : ℝ) (N : ℕ) :
+theorem returnPos_def (α : ℝ) (N : ℕ) :
+    returnPos α N = sInf {n : ℕ | Int.fract (n * α) = etaPos α N} := (rfl)
+
+theorem returnNeg_def (α : ℝ) (N : ℕ) :
+    returnNeg α N = sInf {n : ℕ | Int.fract (n * α) = 1 - etaNeg α N} := (rfl)
+
+/-- The value `returnPos α N` only depends on the distinct points of index below
+`#(orbitFract α N)`. -/
+@[simp]
+theorem returnPos_card_orbitFract (α : ℝ) (N : ℕ) :
     returnPos α #(orbitFract α N) = returnPos α N := by
   rw [returnPos, returnPos, etaPos_card_orbitFract]
 
-private theorem returnNeg_card_orbitFract (α : ℝ) (N : ℕ) :
+/-- The value `returnNeg α N` only depends on the distinct points of index below
+`#(orbitFract α N)`. -/
+@[simp]
+theorem returnNeg_card_orbitFract (α : ℝ) (N : ℕ) :
     returnNeg α #(orbitFract α N) = returnNeg α N := by
   rw [returnNeg, returnNeg, etaNeg_card_orbitFract]
 
@@ -963,7 +995,8 @@ private theorem gaps_eq_map_range_of_card_eq (hN : 2 ≤ N) (h : #(orbitFract α
   let F : ℝ → ℝ := fun y => c (Function.invFunOn (fun n : ℕ => Int.fract (n * α)) (Set.Iio N) y)
   have hF : ∀ n < N, F (Int.fract (n * α)) = c n := fun n hn =>
     congrArg c (hinj.leftInvOn_invFunOn (Set.mem_Iio.2 hn))
-  refine (gaps_eq_map_val (F := F) fun y hy => ?_).trans ?_
+  refine (gaps_eq_coe α N |>.trans (coe_zipWith_sub_sort_tail_append_singleton_eq_map _ _
+    (F := F) fun y hy => ?_)).trans ?_
   · obtain ⟨n, hn, rfl⟩ := mem_orbitFract.1 hy
     rw [hF n hn]
     refine ⟨fun z hz => (sub_eq_ite_of_isLeast hn hz).symm, fun hmax => ?_⟩
