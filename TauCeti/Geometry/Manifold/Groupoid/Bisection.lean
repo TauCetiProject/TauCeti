@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Groupoid.Examples
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
 # Local bisections of Lie groupoids
@@ -26,7 +27,7 @@ Local bisections are the local symmetries of a Lie groupoid. They form a pseudog
   `σ(ψ(x)) τ(x)`, is a local bisection where defined (`TauCeti.IsLocalBisection.comp`);
 * the inverse arrows `inv (σ x) : φ x ⟶ x`, indexed by their source `φ x`, form a local bisection
   `TauCeti.bisectionInv σ U` over `φ '' U` (`TauCeti.IsLocalBisection.inv`), with object map the
-  inverse of `φ` (`TauCeti.bisectionInvMap_apply`, `TauCeti.mk_bisectionInv`).
+  inverse of `φ` (`Set.InjOn.leftInvOn_bisectionInvMap`, `TauCeti.mk_bisectionInv`).
 
 A local bisection acts on arrows by left translation `g ↦ g ≫ σ (t g)`, the geometric product
 `σ(t(g)) g` (`TauCeti.bisectionLeftMul`). Left translation preserves sources, intertwines targets
@@ -136,6 +137,7 @@ theorem bisectionLeftMul_id (g : Quiver.Total C) :
 
 /-- Left translation along the pointwise product of two families of arrows is the composite of the
 two left translations. -/
+@[simp]
 theorem bisectionLeftMul_comp {φ ψ : C → C} (σ : ∀ x, x ⟶ φ x) (τ : ∀ x, x ⟶ ψ x)
     (g : Quiver.Total C) :
     bisectionLeftMul (fun x ↦ τ x ≫ σ (ψ x)) g = bisectionLeftMul σ (bisectionLeftMul τ g) := by
@@ -156,9 +158,15 @@ def bisectionInvMap (φ : C → C) (U : Set C) (y : C) : C :=
   haveI : Nonempty C := ⟨y⟩
   if y ∈ φ '' U then invFunOn φ U y else y
 
-private theorem bisectionInvMap_of_mem [Nonempty C] {φ : C → C} {U : Set C} {y : C}
+/-- On `φ '' U` the inverse object map is the inverse `invFunOn φ U` of `φ` on `U`. -/
+theorem bisectionInvMap_of_mem [Nonempty C] {φ : C → C} {U : Set C} {y : C}
     (hy : y ∈ φ '' U) : bisectionInvMap φ U y = invFunOn φ U y := by
   rw [bisectionInvMap, ite_eq_left hy]
+
+/-- Off `φ '' U` the inverse object map is the identity. -/
+theorem bisectionInvMap_of_notMem {φ : C → C} {U : Set C} {y : C} (hy : y ∉ φ '' U) :
+    bisectionInvMap φ U y = y := by
+  rw [bisectionInvMap, ite_eq_right hy]
 
 /-- The inverse object map sends `φ '' U` into `U`. -/
 theorem bisectionInvMap_mem {φ : C → C} {U : Set C} {y : C} (hy : y ∈ φ '' U) :
@@ -175,8 +183,8 @@ theorem apply_bisectionInvMap {φ : C → C} {U : Set C} {y : C} (hy : y ∈ φ 
   exact invFunOn_eq hy
 
 /-- If `φ` is injective on `U`, the inverse object map is a left inverse of `φ` on `U`. -/
-theorem bisectionInvMap_apply {φ : C → C} {U : Set C} (hφ : InjOn φ U) {x : C} (hx : x ∈ U) :
-    bisectionInvMap φ U (φ x) = x := by
+theorem _root_.Set.InjOn.leftInvOn_bisectionInvMap {φ : C → C} {U : Set C} (hφ : InjOn φ U) :
+    LeftInvOn (bisectionInvMap φ U) φ U := fun x hx ↦ by
   have : Nonempty C := ⟨x⟩
   rw [bisectionInvMap_of_mem (mem_image_of_mem φ hx)]
   exact hφ.leftInvOn_invFunOn hx
@@ -207,13 +215,21 @@ theorem mk_bisectionInv_of_mem {φ : C → C} (σ : ∀ x, x ⟶ φ x) {U : Set 
     (⟨φ (invFunOn φ U y), invFunOn φ U y, inv (σ (invFunOn φ U y))⟩ : Quiver.Total C) _ _).trans ?_
   rw [bisectionInvMap_of_mem hy]
 
+/-- Off `φ '' U` the arrow of the inverse of `σ` is the identity arrow. -/
+theorem mk_bisectionInv_of_notMem {φ : C → C} (σ : ∀ x, x ⟶ φ x) {U : Set C} {y : C}
+    (hy : y ∉ φ '' U) :
+    (⟨y, bisectionInvMap φ U y, bisectionInv σ U y⟩ : Quiver.Total C) = ⟨y, y, 𝟙 y⟩ := by
+  have : Nonempty C := ⟨y⟩
+  rw [bisectionInv, dite_eq_right hy]
+  exact Quiver.Total.mk_homOfEq (⟨y, y, 𝟙 y⟩ : Quiver.Total C) _ _
+
 /-- At `φ x`, for `x ∈ U` and `φ` injective on `U`, the inverse of `σ` is the inverse arrow
 `inv (σ x) : φ x ⟶ x`. -/
 theorem mk_bisectionInv {φ : C → C} (σ : ∀ x, x ⟶ φ x) {U : Set C} (hφ : InjOn φ U) {x : C}
     (hx : x ∈ U) :
     (⟨φ x, bisectionInvMap φ U (φ x), bisectionInv σ U (φ x)⟩ : Quiver.Total C) =
       ⟨φ x, x, inv (σ x)⟩ := by
-  rw [mk_bisectionInv_of_mem σ (mem_image_of_mem φ hx), bisectionInvMap_apply hφ hx]
+  rw [mk_bisectionInv_of_mem σ (mem_image_of_mem φ hx), hφ.leftInvOn_bisectionInvMap hx]
 
 /-- Left translation along the inverse of `σ` undoes left translation along `σ` on arrows with
 target in `U`, when `φ` is injective on `U`. -/
@@ -339,22 +355,12 @@ theorem inv (h : IsLocalBisection I J σ U) : IsLocalBisection I J (bisectionInv
     rfl
   isLocalDiffeomorphOn y := by
     have : Nonempty C := ⟨y⟩
-    -- The target map `bisectionInvMap φ U` is a partial diffeomorphism from `φ '' U` onto `U`.
-    let Φ : PartialDiffeomorph I I C C ∞ :=
-      { toFun := bisectionInvMap φ U
-        invFun := φ
-        source := φ '' U
-        target := U
-        map_source' _ hz := bisectionInvMap_mem hz
-        map_target' _ hx := mem_image_of_mem φ hx
-        left_inv' _ hz := apply_bisectionInvMap hz
-        right_inv' _ hx := bisectionInvMap_apply h.injOn hx
-        open_source := h.isOpen_image
-        open_target := h.isOpen
-        contMDiffOn_toFun := (h.isLocalDiffeomorphOn.contMDiffOn_invFunOn h.isOpen h.injOn).congr
-          fun _ hz ↦ bisectionInvMap_of_mem hz
-        contMDiffOn_invFun := h.isLocalDiffeomorphOn.contMDiffOn }
-    exact Φ.isLocalDiffeomorphAt _ _ _ y.property
+    -- On `φ '' U` the target map is the inverse of `φ` as a partial diffeomorphism.
+    let Φ := h.isLocalDiffeomorphOn.partialDiffeomorphOfInjOn h.isOpen h.injOn
+    exact (Φ.symm.isLocalDiffeomorphAt _ _ _ (by simp [Φ])).congr_of_eventuallyEq
+      (Filter.eventually_of_mem (h.isOpen_image.mem_nhds y.property)
+        fun _ hz ↦ (bisectionInvMap_of_mem hz).trans
+          (IsLocalDiffeomorphOn.partialDiffeomorphOfInjOn_symm_apply ..).symm)
   injOn y hy := by
     have : Nonempty C := ⟨y⟩
     exact (Function.invFunOn_injOn_image φ U).congr (fun z hz ↦ (bisectionInvMap_of_mem hz).symm)
