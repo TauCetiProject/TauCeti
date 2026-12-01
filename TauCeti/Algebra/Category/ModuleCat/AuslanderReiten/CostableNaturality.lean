@@ -159,7 +159,7 @@ noncomputable def ext1EquivDualCostableHom
 
 /-- The first Auslander–Reiten formula evaluates the stable pairing on any costable morphism. -/
 @[simp]
-theorem ext1EquivDualCostableHom_apply_eq_pairing
+theorem ext1EquivDualCostableHom_apply_apply
     (X : FinitelyPresentedStableModule.{u, max u v} A) {N : ModuleCat.{max u v} A}
     (h : IsFiniteLength R ((S).Ext1 X.obj.as N)) (ξ : (S).Ext1 X.obj.as N)
     (a : (S).injectiveStableFunctor.obj N ⟶ (stableTranslate R A E).obj X) :
@@ -179,7 +179,7 @@ theorem ext1EquivDualCostableHom_map_comp_inv
       ((S).injectiveStableFunctor.map a ≫
         (stableTranslateObjIsoMatlisDualTranspose (R := R) (E := E) X).inv) =
       ModuleCat.auslanderReitenForm R E X.presentation (ξ.pushout a) := by
-  rw [ext1EquivDualCostableHom_apply_eq_pairing, stableAuslanderReitenFormula_map_comp_inv]
+  rw [ext1EquivDualCostableHom_apply_apply, stableAuslanderReitenFormula_map_comp_inv]
 
 /-- Pullback along `t` corresponds to the dual of postcomposition with the translate of its
 stable class. -/
@@ -192,7 +192,7 @@ theorem ext1EquivDualCostableHom_pullback
       ext1EquivDualCostableHom hE X' N h' ξ
         (a ≫ (stableTranslate R A E).map
           (ObjectProperty.homMk ((S).projectiveStableFunctor.map t))) := by
-  simpa only [ext1EquivDualCostableHom_apply_eq_pairing] using
+  simpa only [ext1EquivDualCostableHom_apply_apply] using
     stableAuslanderReitenFormula_pullback (R := R) (E := E) t ξ a
 
 /-- Pushout in the coefficient module corresponds to the dual of precomposition with its
@@ -204,7 +204,7 @@ theorem ext1EquivDualCostableHom_pushout
     (a : (S).injectiveStableFunctor.obj N' ⟶ (stableTranslate R A E).obj X) :
     ext1EquivDualCostableHom hE X N' h' (ξ.pushout f) a =
       ext1EquivDualCostableHom hE X N h ξ ((S).injectiveStableFunctor.map f ≫ a) := by
-  simpa only [ext1EquivDualCostableHom_apply_eq_pairing] using
+  simpa only [ext1EquivDualCostableHom_apply_apply] using
     stableAuslanderReitenFormula_pushout (R := R) (E := E) X f ξ a
 
 variable [IsArtinianRing R] [Module.Finite R A]
@@ -229,7 +229,7 @@ theorem ext1EquivDualCostableHomOfArtinAlgebra_apply
     ext1EquivDualCostableHomOfArtinAlgebra hE X N ξ a =
       stableAuslanderReitenFormula (R := R) (E := E) X N a ξ :=
   have : Module.FinitePresentation A X.obj.as := X.property
-  ext1EquivDualCostableHom_apply_eq_pairing hE X (ModuleCat.isFiniteLength_ext1 R X.obj.as N) ξ a
+  ext1EquivDualCostableHom_apply_apply hE X (ModuleCat.isFiniteLength_ext1 R X.obj.as N) ξ a
 
 /-- Pullback in the first Auslander–Reiten formula over an Artin algebra corresponds to the dual
 of postcomposition with the translate of the stable class. -/
