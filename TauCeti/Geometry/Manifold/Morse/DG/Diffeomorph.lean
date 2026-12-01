@@ -19,9 +19,10 @@ on `M'` with an adapted pseudo-gradient `X'`, and `X` a pseudo-gradient adapted 
 `S'` on the trajectory spaces of `X'` and a map `θ : M' → Y` sending every critical point to `y₀`,
 through which trajectories are evaluated into Moore loops. This file transports it to `M`.
 
-`σ` matches the critical points of `f' ∘ σ` with those of `f'`, preserving the Morse indices
-(`TauCeti.criticalPointsEquivOfComp`), and carries the trajectory spaces of `X` homeomorphically
-onto those of `X'`, compatibly with the composition maps
+`σ` matches the critical points of `f' ∘ σ` with those of `f'`
+(`TauCeti.criticalPointsEquivOfComp`), preserving the Morse indices
+(`TauCeti.IsAdaptedPseudoGradient.manifoldMorseIndex_criticalPointsEquivOfComp`), and carries the
+trajectory spaces of `X` homeomorphically onto those of `X'`, compatibly with the composition maps
 (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph`).
 So `S'`, reindexed along the bijection of critical points and pushed forward along the inverse
 homeomorphisms, is a twisting chain system on the trajectory spaces of `X`, the **pullback** of

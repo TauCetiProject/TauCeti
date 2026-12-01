@@ -12,17 +12,23 @@ import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Existence
 
 /-!
-# Morse charts under diffeomorphisms
+# Critical points and Morse charts under diffeomorphisms
 
 Let `σ : M → M'` be a diffeomorphism between boundaryless manifolds and `f'` a function on `M'`,
 and put `f = f' ∘ σ`. Then `σ` matches the critical points of `f` with those of `f'`, preserving
-the Morse indices, and a Morse chart `φ` for `f'` at `σ x` pulls back to the Morse chart `φ ∘ σ`
-for `f` at `x`, with the same coordinates and weights. If a vector field `X'` on `M'` is the linear
-field `z ↦ (-wᵢ zᵢ)ᵢ` in `φ` and `σ` carries `X` to `X'`, then `X` is the same linear field in
-`φ ∘ σ`.
+the Morse indices, so `f` and `f'` have the same critical values. Hence the hypotheses on the levels
+and on the evaluation map `θ` used to build Morse complexes transfer from `f'` to `f`: values
+avoiding the critical values of `f'`, or dense between any two of them, do the same for `f`, and a
+map constant on the critical points of `f'`, composed with `σ`, is constant on those of `f`.
 
-These are the chart-level facts used to transport the Morse complex along `σ`
-(`TauCeti/Geometry/Manifold/Morse/Boundary/Diffeomorph.lean`).
+A Morse chart `φ` for `f'` at `σ x` pulls back to the Morse chart `φ ∘ σ` for `f` at `x`, with the
+same coordinates and weights. If a vector field `X'` on `M'` is the linear field
+`z ↦ (-wᵢ zᵢ)ᵢ` in `φ` and `σ` carries `X` to `X'`, then `X` is the same linear field in `φ ∘ σ`.
+
+These facts are used to transport the Morse complex along `σ`
+(`TauCeti/Geometry/Manifold/Morse/Boundary/Diffeomorph.lean`), the broken trajectory spaces
+(`TauCeti/Geometry/Manifold/Morse/Stable/Broken/Diffeomorph.lean`) and the DG Morse complex
+(`TauCeti/Geometry/Manifold/Morse/DG/Diffeomorph.lean`).
 
 ## Main definitions
 
