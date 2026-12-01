@@ -254,12 +254,21 @@ def tmul (M : Bimod.{w} D C) (N : Bimod.{w} C E) (d : D) (c : C) (e : E)
     (x : M.eval d c) (y : N.eval c e) : ((tensor.obj M).obj N).eval d e :=
   tmulLinear M N d c e x y
 
+/-- A pure tensor is the transported coend pure tensor of the right and left slices. -/
+theorem tmul_eq (M : Bimod.{w} D C) (N : Bimod.{w} C E) (d : D) (c : C) (e : E)
+    (x : M.eval d c) (y : N.eval c e) :
+    tmul M N d c e x y =
+      eqToHom (tensor_eval M N d e).symm
+        (ModCat.tmul (G := M.sliceRight d) (F := N.sliceLeft e) c x y) :=
+  (rfl)
+
 @[simp]
 theorem tensor_eval_tmul (M : Bimod.{w} D C) (N : Bimod.{w} C E) (d : D) (c : C) (e : E)
     (x : M.eval d c) (y : N.eval c e) :
     eqToHom (tensor_eval M N d e) (tmul M N d c e x y) =
-      ModCat.tmul (G := M.sliceRight d) (F := N.sliceLeft e) c x y :=
-  ConcreteCategory.congr_hom (eqToIso (tensor_eval M N d e).symm).hom_inv_id _
+      ModCat.tmul (G := M.sliceRight d) (F := N.sliceLeft e) c x y := by
+  rw [tmul_eq]
+  exact ConcreteCategory.congr_hom (eqToIso (tensor_eval M N d e).symm).hom_inv_id _
 
 /-- Extend balanced bilinear maps to a homomorphism from the tensor evaluated at `(d, e)`. -/
 def tensorEvalDesc {M : Bimod.{w} D C} {N : Bimod.{w} C E} {d : D} {e : E}
@@ -347,9 +356,9 @@ theorem sub_tmul (M : Bimod.{w} D C) (N : Bimod.{w} C E) (d : D) (c : C) (e : E)
 theorem tmul_balance (M : Bimod.{w} D C) (N : Bimod.{w} C E) (d : D)
     {c c' : C} (f : c ⟶ c') (e : E) (x : M.eval d c) (y : N.eval c' e) :
     tmul M N d c' e (M.obj.map (LinearTensor.tmul (𝟙 d) f.op).op x) y =
-      tmul M N d c e x (N.obj.map (LinearTensor.tmul f (𝟙 (op e))).op y) :=
-  congrArg (eqToHom (tensor_eval M N d e).symm)
-    (ModCat.tmul_balance (G := M.sliceRight d) (F := N.sliceLeft e) f x y)
+      tmul M N d c e x (N.obj.map (LinearTensor.tmul f (𝟙 (op e))).op y) := by
+  rw [tmul_eq, tmul_eq]
+  exact congrArg _ (ModCat.tmul_balance (G := M.sliceRight d) (F := N.sliceLeft e) f x y)
 
 @[simp]
 theorem tensor_obj_map_tmul (M : Bimod.{w} D C) {N N' : Bimod.{w} C E} (n : N ⟶ N')
@@ -358,7 +367,8 @@ theorem tensor_obj_map_tmul (M : Bimod.{w} D C) {N N' : Bimod.{w} C E} (n : N �
       tmul M N' d c e x (n.hom.app (op ⟨c, op e⟩) y) := by
   rw [tensor_obj_map_hom_app]
   simp only [ConcreteCategory.comp_apply, tensor_eval_tmul]
-  exact congrArg (eqToHom (tensor_eval M N' d e).symm)
+  rw [tmul_eq]
+  exact congrArg _
     (ModCat.tensor_obj_map_tmul (M.sliceRight d) ((LinearBimod.sliceLeftFunctor e).map n) c x y)
 
 @[simp]
@@ -368,7 +378,8 @@ theorem tensor_map_app_tmul {M M' : Bimod.{w} D C} (m : M ⟶ M') (N : Bimod.{w}
       tmul M' N d c e (m.hom.app (op ⟨d, op c⟩) x) y := by
   rw [tensor_map_app_hom_app]
   simp only [ConcreteCategory.comp_apply, tensor_eval_tmul]
-  exact congrArg (eqToHom (tensor_eval M' N d e).symm)
+  rw [tmul_eq]
+  exact congrArg _
     (ModCat.tensor_map_app_tmul ((LinearBimod.sliceRightFunctor d).map m) (N.sliceLeft e) c x y)
 
 private theorem tensor_obj_obj_map_tmul_eq (M : Bimod.{w} D C) (N : Bimod.{w} C E)
@@ -400,9 +411,9 @@ theorem tensor_obj_obj_map_tmul (M : Bimod.{w} D C) (N : Bimod.{w} C E)
   let β := (leftSlices N).map g.op.op
   have h₁ := ModCat.tensor_obj_map_tmul (M.sliceRight d') β c x y
   have h₂ := ModCat.tensor_map_app_tmul α (N.sliceLeft e') c x (β.hom.app (op c) y)
+  rw [tmul_eq]
   exact (congrArg ((ModCat.tensor.map α).app (N.sliceLeft e') ≫
-    eqToHom (tensor_eval M N d e').symm) h₁).trans
-    (congrArg (eqToHom (tensor_eval M N d e').symm) h₂)
+    eqToHom (tensor_eval M N d e').symm) h₁).trans (congrArg _ h₂)
 
 /-- Homomorphisms from an evaluated tensor product are determined by pure tensors. -/
 @[ext]
@@ -515,6 +526,8 @@ theorem tensorLeftYonedaIso_hom_hom_app [EssentiallySmall.{v₂} C] (M : Bimod.{
     (tensorLeftYonedaIso M c).hom.hom.app d =
       eqToHom (tensorLeft_obj_obj_obj M ((yoneda C).obj c) d) ≫
         (tensorObjYonedaIso (M.sliceRight d.unop) c).hom :=
+  -- The endpoint cast is definitionally the identity, since `tensorLeft` evaluates to the
+  -- coend tensor of the right slice on the nose.
   (congrArg Iso.hom (tensorYonedaIso_app c (M.sliceRight d.unop))).trans (Category.id_comp _).symm
 
 @[simp]
@@ -523,6 +536,7 @@ theorem tensorLeftYonedaIso_inv_hom_app [EssentiallySmall.{v₂} C] (M : Bimod.{
     (tensorLeftYonedaIso M c).inv.hom.app d =
       (tensorObjYonedaIso (M.sliceRight d.unop) c).inv ≫
         eqToHom (tensorLeft_obj_obj_obj M ((yoneda C).obj c) d).symm :=
+  -- As above, the endpoint cast is definitionally the identity.
   (congrArg Iso.inv (tensorYonedaIso_app c (M.sliceRight d.unop))).trans (Category.comp_id _).symm
 
 end TauCeti.ModCat.Bimod
