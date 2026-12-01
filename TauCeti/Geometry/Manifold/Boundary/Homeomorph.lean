@@ -48,9 +48,9 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E H E' H' : Type*} [Norm
 charted spaces modelled with corners on finite-dimensional normed spaces preserves boundary
 points. -/
 theorem isBoundaryPoint_iff (e : M ≃ₜ N) (x : M) :
-    I.IsBoundaryPoint x ↔ I'.IsBoundaryPoint (e x) := by
-  rw [I.isBoundaryPoint_iff_not_isInteriorPoint, I'.isBoundaryPoint_iff_not_isInteriorPoint]
-  exact not_congr (e.isInteriorPoint_iff I I' x).symm
+    I'.IsBoundaryPoint (e x) ↔ I.IsBoundaryPoint x := by
+  rw [I'.isBoundaryPoint_iff_not_isInteriorPoint, I.isBoundaryPoint_iff_not_isInteriorPoint]
+  exact not_congr (e.isInteriorPoint_iff I I' x)
 
 /-- The preimage of the manifold interior under a homeomorphism is the manifold interior of the
 domain. -/
@@ -70,7 +70,7 @@ domain. -/
 theorem preimage_boundary (e : M ≃ₜ N) :
     e ⁻¹' I'.boundary N = I.boundary M := by
   ext x
-  exact (e.isBoundaryPoint_iff I I' x).symm
+  exact e.isBoundaryPoint_iff I I' x
 
 /-- The image of the manifold boundary under a homeomorphism is the manifold boundary of the
 codomain. -/
@@ -107,7 +107,7 @@ theorem boundarylessManifold_iff (e : M ≃ₜ N) :
 /-- The restriction of a homeomorphism to the manifold boundaries of its domain and codomain. -/
 def boundaryHomeomorph (e : M ≃ₜ N) :
     I.boundary M ≃ₜ I'.boundary N :=
-  e.subtype (e.isBoundaryPoint_iff I I')
+  e.subtype fun x => (e.isBoundaryPoint_iff I I' x).symm
 
 /-- The underlying map of `Homeomorph.boundaryHomeomorph` agrees with `e`. -/
 @[simp]

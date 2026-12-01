@@ -219,7 +219,7 @@ private theorem isBoundaryPoint_ball_lt_one {m : ℕ} {K : AbstractSimplicialCom
       (𝓡∂ (m + 1)).IsBoundaryPoint (eBall (rLink.symm y)) := by
     rw [TauCeti.isBoundaryPoint_closedBall_iff (n := m + 1)]
     simp [eBall]
-  rw [hbd_equiv, ← eBall.isBoundaryPoint_iff (𝓡∂ (m + 1)) (𝓡∂ (m + 1)) _,
+  rw [hbd_equiv, eBall.isBoundaryPoint_iff (𝓡∂ (m + 1)) (𝓡∂ (m + 1)) _,
     ih hLman (rLink.symm y),
     ← link_restrictToVerticesRealizationHomeomorph_support_mem_manifoldBoundary_iff v,
     Homeomorph.apply_symm_apply]

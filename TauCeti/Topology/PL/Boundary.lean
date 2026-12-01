@@ -87,7 +87,7 @@ theorem isBoundaryPoint_iff (x : M) :
   have : Nonempty M := ⟨x⟩
   have : FiniteDimensional ℝ E := s.finiteDimensional_of_nonempty I
   let := s.isCombinatorialManifold.realizationChartedSpace
-  rw [s.e.symm.isBoundaryPoint_iff I (𝓡∂ (n + 1)) x]
+  rw [← s.e.symm.isBoundaryPoint_iff I (𝓡∂ (n + 1)) x]
   exact s.isCombinatorialManifold.isBoundaryPoint_realizationChartedSpace_iff (s.e.symm x)
 
 /-- For any `(n + 1)`-dimensional PL structure on a charted space `M`, a point lies in the
