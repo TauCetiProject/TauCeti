@@ -40,7 +40,7 @@ sections of `E`.
   non-integer `m` it is not a classical operator of order `m` in general. In particular the
   eigenvectors of `A` are the classes of smooth eigensections
   (`TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_of_sectionChartSobolevRealization_eq_smul`).
-* **The kernel is smooth.** For an elliptic `P : Γ(E) → Γ(F)` of order `m ≥ 0` between two
+* **The kernel is smooth.** For an elliptic `Q : Γ(E) → Γ(F)` of order `m ≥ 0` between two
   bundles, the kernel of its realization lies in every `H^s(M; E)`
   (`ker_sectionChartSobolevRealization_subset_range_sectionChartSobolevToLpSection`, in the
   namespace `TauCeti.IsSectionClassicalElliptic`), so it consists of smooth sections
@@ -145,8 +145,7 @@ theorem exists_toSectionChartSobolevSpace_eq_of_sectionChartSobolevExtension_eq_
         (t' := t) (hχ := hρ) (b' := b) hP hψ hρψ le_rfl hr hr le_rfl) x
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
       sectionChartSobolevInclusion_self, one_apply_eq_self, hx] at h
-    rw [← h, map_smul, ← ContinuousLinearMap.comp_apply,
-      sectionChartSobolevInclusion_comp_sectionChartSobolevInclusion]
+    rw [← h, map_smul, sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply]
   -- `x` lies in every `H^{s + k m}(M; E)`.
   have hxk (k : ℕ) : ∃ y : sectionChartSobolevSpace he ψ t ρ hρ b (s + k * m),
       sectionChartSobolevInclusion he ψ t ρ hρ b
@@ -154,9 +153,7 @@ theorem exists_toSectionChartSobolevSpace_eq_of_sectionChartSobolevExtension_eq_
     induction k with
     | zero =>
       refine ⟨sectionChartSobolevInclusion he ψ t ρ hρ b (by simp) x, ?_⟩
-      rw [← ContinuousLinearMap.comp_apply,
-        sectionChartSobolevInclusion_comp_sectionChartSobolevInclusion,
-        sectionChartSobolevInclusion_self, one_apply_eq_self]
+      simp
     | succ k ih =>
       -- If `x ∈ H^{s + k m}(M; E)`, then `P x = z x ∈ H^{s + k m}(M; E)`, so
       -- `x ∈ H^{s + (k + 1) m}(M; E)`.
@@ -164,18 +161,15 @@ theorem exists_toSectionChartSobolevSpace_eq_of_sectionChartSobolevExtension_eq_
       have hk : s + (k + 1 : ℕ) * m - m ≤ s + k * m := by push_cast; linarith
       refine hPe.exists_sectionChartSobolevInclusion_eq hP hψ hρψ hψ hρψ _
         (y := sectionChartSobolevInclusion he ψ t ρ hρ b hk (z • y)) ?_
-      rw [hx, ← hy, map_smul, map_smul, ← ContinuousLinearMap.comp_apply,
-        ← ContinuousLinearMap.comp_apply,
-        sectionChartSobolevInclusion_comp_sectionChartSobolevInclusion,
-        sectionChartSobolevInclusion_comp_sectionChartSobolevInclusion]
+      rw [hx, ← hy]
+      simp
   -- So `x` lies in every Sobolev space, hence is smooth.
   obtain ⟨u, rfl⟩ := (mem_range_toSectionChartSobolevSpace_iff hψ hρψ x).2 fun a hsa ↦ by
     obtain ⟨k, hk⟩ := exists_nat_ge ((a - s) / m)
     have hka : a ≤ s + k * m := by rw [div_le_iff₀ hm] at hk; linarith
     obtain ⟨y, rfl⟩ := hxk k
-    exact ⟨sectionChartSobolevInclusion he ψ t ρ hρ b hka y, by
-      rw [← ContinuousLinearMap.comp_apply,
-        sectionChartSobolevInclusion_comp_sectionChartSobolevInclusion]⟩
+    exact ⟨sectionChartSobolevInclusion he ψ t ρ hρ b hka y,
+      sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply ..⟩
   refine ⟨u, toSectionChartSobolevSpace_injective he ψ t ρ hρ b hψ hρψ (s - m) ?_, rfl⟩
   rw [← sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (t := t) (hρ := hρ) (b := b)
     (he' := he) (φ := ψ) (t' := t) (hχ := hρ) (b' := b) hP hψ hρψ le_rfl, hx, map_smul]
@@ -223,7 +217,7 @@ variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimension
   (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1)
 
 /-- **The kernel of the realization consists of smooth sections.** On a compact manifold, let
-`P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m ≥ 0`. Every
+`Q : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m ≥ 0`. Every
 element of the kernel of its realization from `L²(E, μ)` to `L²(F, μ)` is the class of a smooth
 section of `E`. -/
 theorem IsSectionClassicalElliptic.exists_toLp_eq_of_mem_ker_sectionChartSobolevRealization
@@ -244,7 +238,8 @@ end Kernel
 
 /-- **The eigenvalues of orthonormal eigensections are discrete.** If the realization in
 `L²(E, μ)` of a classical pseudodifferential operator `P : Γ(E) → Γ(E)` of order `m ≥ 0` has
-compact resolvent, for instance if `P` is formally self-adjoint and elliptic of positive order
+compact resolvent, for instance if the Hermitian metric of `E` is smooth and `P` is formally
+self-adjoint and elliptic of positive order
 (`TauCeti.IsSectionClassicalElliptic.hasCompactResolvent_sectionChartSobolevRealization`), then for
 any smooth sections `uₖ` orthonormal in `L²(E, μ)` with `P uₖ = λₖ uₖ`, only finitely many of the
 `λₖ` lie in any bounded set. -/
