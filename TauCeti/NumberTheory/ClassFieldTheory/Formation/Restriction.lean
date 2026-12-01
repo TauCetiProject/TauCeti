@@ -46,7 +46,7 @@ degree is multiplicative, the homomorphisms of Galois groups compose, and restri
 cohomology is functorial. Inside the finite quotient system the same tower structure is indexed by
 an inclusion `K ≤ H` of subgroups of `Γ`. The Galois group homomorphism from the layer of `K`
 to the original layer factors through the Galois group of the layer of `H`
-(`NormalLayer.galHom_subgroupRestriction_trans`). A subgroup of the Galois group of the layer of
+(`LayerRestriction.galHom_trans`). A subgroup of the Galois group of the layer of
 `H` gives back a layer of the system (`NormalLayer.subgroupLayer_subgroupLayer`), so a statement
 quantified over all subgroups of `Γ` can be applied inside the layer of any one of them — which is
 how Tate's theorem is used downstream.
@@ -648,13 +648,6 @@ theorem subgroupLayerRestriction (h : K ≤ H) :
     LayerRestriction (L.subgroupLayer K) (L.subgroupLayer H) :=
   ⟨rfl, OpenSubgroup.toSubgroup_le.1 (L.subgroupGround_mono h)⟩
 
-/-- For `K ≤ H`, the Galois group homomorphism from the layer of `K` to `L` factors
-through the Galois group of the layer of `H`. -/
-theorem galHom_subgroupRestriction_trans (h : K ≤ H) :
-    (L.subgroupRestriction K).galHom =
-      (L.subgroupRestriction H).galHom.comp (L.subgroupLayerRestriction h).galHom :=
-  (L.subgroupLayerRestriction h).galHom_trans (L.subgroupRestriction H)
-
 /-- **The homomorphism of Galois groups of a tower inside the finite quotient system is the
 inclusion of subgroups**, read through `subgroupGalEquiv`. -/
 theorem subgroupGalEquiv_galHom_subgroupLayerRestriction_apply (h : K ≤ H)
@@ -663,7 +656,8 @@ theorem subgroupGalEquiv_galHom_subgroupLayerRestriction_apply (h : K ≤ H)
       Subgroup.inclusion h (L.subgroupGalEquiv K γ) := by
   refine Subtype.ext ?_
   rw [subgroupGalEquiv_apply_coe, Subgroup.coe_inclusion, subgroupGalEquiv_apply_coe,
-    ← MonoidHom.comp_apply, ← L.galHom_subgroupRestriction_trans h]
+    ← MonoidHom.comp_apply,
+    ← LayerRestriction.galHom_trans (L.subgroupLayerRestriction h) (L.subgroupRestriction H)]
 
 /-- **The relative degree of a tower inside the finite quotient system is the relative index of
 the two subgroups.** -/
