@@ -62,7 +62,8 @@ applied to the operator-valued field `D²u`. Taking `γ` close to `1` is what re
   With Hölder's inequality for the coefficient term this bounds the `L^γ` mean oscillation of `D²u`
   on `B_ρ` by `κ^(-γ) ⨍_{B_r} ‖D²u‖^γ + κ^(n + 1) (⨍_{B_r} |f|^γ +
   δ^(1/q') (⨍_{B_r} ‖D²u‖^(γq))^(1/q))`, up to constants, for Hölder conjugate exponents `q, q'`.
-  Before the coefficients are frozen, this is the constant-coefficient estimate
+  With the coefficients frozen at `A`, and before the datum `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu` is bounded by `f` and
+  `δ`, this is the constant-coefficient estimate
   `TauCeti.PDE.exists_setAverage_ball_norm_iteratedGradient_sub_setAverage_rpow_le`.
 * **Sharp function and absorption.** These bounds on all balls give the estimate: the
   Fefferman–Stein inequality and the maximal inequality bound `∫ ‖D²u‖^p` by
@@ -315,7 +316,7 @@ theorem exists_eLpNorm_iteratedGradient_le_of_sum_mul_inner_eq_of_setAverage_le 
   -- Freeze the coefficients on `B_{κρ}` and apply the mean oscillation estimate on one ball.
   obtain ⟨A, hA, hδA⟩ := hosc c (κ * ρ) (mul_pos (zero_lt_one.trans_le hκ) hρ)
   exact (setAverage_norm_iteratedGradient_sub_rpow_le hK0 hγ ha hbd hu hgp hfp hq hqp hρ hκ hA hδA
-    (hK u hγs hρ hκ hA)).trans_eq (by ring)
+    (hK u hγs hρ hκ (fun _ _ => trivial) hA)).trans_eq (by ring)
 
 end PDE
 

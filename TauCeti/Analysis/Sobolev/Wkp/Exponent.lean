@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 public import TauCeti.MeasureTheory.Function.Lp.Exponent
 import TauCeti.Analysis.MeanInequalities
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
 # Lowering the integrability exponent of Sobolev functions
@@ -59,7 +60,7 @@ noncomputable section
 
 namespace TauCeti
 
-open MeasureTheory TopologicalSpace
+open _root_.MeasureTheory TopologicalSpace
 open scoped ENNReal
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -313,8 +314,7 @@ theorem memLp_iteratedGradient_restrict (k : ℕ) (u : Wkp mu Omega p (k + 1)) (
     {s : Set E} (hsΩ : s ⊆ Omega) (hs : mu s ≠ ⊤) :
     MemLp (iteratedGradient k u : E → IteratedGradient E k) q (mu.restrict s) := by
   have : IsFiniteMeasure (mu.restrict s) := isFiniteMeasure_restrict.2 hs
-  exact ((Lp.memLp (iteratedGradient k u)).mono_measure
-    (Measure.restrict_mono hsΩ le_rfl)).mono_exponent hqp
+  exact ((Lp.memLp (iteratedGradient k u)).restrict_of_subset hsΩ).mono_exponent hqp
 
 end Wkp
 

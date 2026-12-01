@@ -360,8 +360,8 @@ private theorem exists_setAverage_ball_inter_norm_apply_sub_smul_rpow_le (hν : 
 omit [DecidableEq ι] [Fact (1 ≤ p)] in
 /-- The ball average of `‖G‖^γ` for a field `G` whose norm is invariant under the reflection, and
 which agrees with `D` on `H`, is the half-ball average of `‖D‖^γ`. -/
-private theorem setAverage_ball_norm_rpow_eq (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ)
-    (hz : ⟪z, ν⟫_ℝ = c₀) {G D : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι}
+private theorem setAverage_ball_norm_rpow_eq {F : Type*} [NormedAddCommGroup F] (hν : ν ≠ 0)
+    (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) (hz : ⟪z, ν⟫_ℝ = c₀) {G D : EuclideanSpace ℝ ι → F}
     (hnorm : ∀ x, ‖G (hyperplaneReflection ν c₀ x)‖ = ‖G x‖)
     (hmemH : ∀ x ∈ (H : Set (EuclideanSpace ℝ ι)), G x = D x)
     (hGint : IntegrableOn (fun x => ‖G x‖ ^ γ) (ball z R)) :
@@ -1098,30 +1098,6 @@ section RightHandSide
 
 variable {n : ℕ}
 
-/-- The ball average of `|∑ᵢⱼ Bᵢⱼ ⟪G eᵢ, eⱼ⟫|^γ` for a field `G` odd under the reflection, with `B`
-compatible with the reflection, and which agrees with `D` on `H`, is the half-ball average of
-`|∑ᵢⱼ Bᵢⱼ ⟪D eᵢ, eⱼ⟫|^γ`. -/
-private theorem setAverage_ball_norm_contraction_rpow_eq {ν z : EuclideanSpace ℝ (Fin (n + 1))}
-    {c₀ R γ : ℝ} {H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-    {B : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (hBR : ∀ ξ η : EuclideanSpace ℝ (Fin (n + 1)), matrixBilinearForm B
-      ((ℝ ∙ ν)ᗮ.reflection ξ) ((ℝ ∙ ν)ᗮ.reflection η) = matrixBilinearForm B ξ η)
-    (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) (hz : ⟪z, ν⟫_ℝ = c₀)
-    {G D : EuclideanSpace ℝ (Fin (n + 1)) →
-      EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))}
-    (hfield : ∀ x v, G (hyperplaneReflection ν c₀ x) v =
-      -(ℝ ∙ ν)ᗮ.reflection (G x ((ℝ ∙ ν)ᗮ.reflection v)))
-    (hmemH : ∀ x ∈ (H : Set (EuclideanSpace ℝ (Fin (n + 1)))), G x = D x)
-    (hint : IntegrableOn (fun x => ‖Matrix.contraction B (G x)‖ ^ γ) (ball z R)) :
-    ⨍ x in ball z R, ‖Matrix.contraction B (G x)‖ ^ γ =
-      ⨍ x in ball z R ∩ H, ‖Matrix.contraction B (D x)‖ ^ γ := by
-  rw [setAverage_ball_eq_setAverage_setOf_lt_inner_inter_ball hν hz (fun y => by
-    rw [Matrix.contraction_apply, Matrix.contraction_apply,
-      sum_mul_inner_apply_hyperplaneReflection hBR hfield, norm_neg]) hint,
-    ← ball_inter_eq_setOf_lt_inner_inter_ball hH]
-  exact setAverage_congr_fun (measurableSet_ball.inter H.isOpen.measurableSet)
-    (ae_of_all _ fun x hx => by rw [hmemH x hx.2])
-
 /-- **The estimate with a right-hand side for a matrix compatible with the reflection.** Let
 `1 < γ` and `0 < λ`. There is `K ≥ 0` with the following property. If the form of a constant
 matrix `B`, uniformly elliptic with constants `λ, Λ`, is invariant under the reflection in `ν⊥`,
@@ -1157,7 +1133,7 @@ private theorem exists_setAverage_ball_inter_le_add_of_reflection {lB : ℝ} (hl
   obtain ⟨V, hVG, hosc, havg⟩ := exists_iteratedGradient_ae_eq_reflField hν hH hz hτ hw0
   have hsub : ∀ R : ℝ, ball z R ⊆ ((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) :
       Set (EuclideanSpace ℝ (Fin (n + 1)))) := fun _ _ _ => trivial
-  have hosc' := hK V hγp hρ hκ (hBe.const_of_mem (mem_univ z) (ball z (κ * ρ)))
+  have hosc' := hK V hγp hρ hκ (hsub _) (hBe.const_of_mem (mem_univ z) (ball z (κ * ρ)))
   -- The contraction with `B` of the reflected field is odd, since `B` is compatible with `R`.
   have hae := ae_restrict_of_ae (s := ball z (κ * ρ)) hVG
   have hcint : IntegrableOn (fun x => ‖Matrix.contraction B
@@ -1167,8 +1143,12 @@ private theorem exists_setAverage_ball_inter_le_add_of_reflection {lB : ℝ} (hl
       (hae.mono fun x hx => by simp only [Function.comp_apply, hx])
   have h5 : ⨍ x in ball z (κ * ρ), ‖Matrix.contraction B (Wkp.iteratedGradient 1 V x)‖ ^ γ =
       ⨍ x in ball z (κ * ρ) ∩ H, ‖Matrix.contraction B (Wkp.iteratedGradient 1 w x)‖ ^ γ := by
-    rw [← setAverage_ball_norm_contraction_rpow_eq hBR hν hH hz (reflField_hyperplaneReflection _)
-      (fun x hx => reflField_of_mem hν hH _ hx) hcint]
+    rw [← setAverage_ball_norm_rpow_eq hν hH hz
+      (D := fun x => Matrix.contraction B (Wkp.iteratedGradient 1 w x)) (fun x => by
+        rw [Matrix.contraction_apply, Matrix.contraction_apply,
+          sum_mul_inner_apply_hyperplaneReflection hBR (reflField_hyperplaneReflection _),
+          norm_neg])
+      (fun x hx => by rw [reflField_of_mem hν hH _ hx]) hcint]
     exact average_congr (hae.mono fun x hx => by dsimp only; rw [hx])
   rw [havg ((Lp.memLp (Wkp.iteratedGradient 1 V)).integrableOn_norm_rpow_of_subset hγ0 hγp
     (hsub _) measure_ball_lt_top.ne), h5] at hosc'
