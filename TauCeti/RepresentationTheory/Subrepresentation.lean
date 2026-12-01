@@ -105,6 +105,7 @@ algebra keeps the invariant submodules too
 * `Representation.cyclicSubrepresentation_le_iff`
 * `Representation.toSubmodule_cyclicSubrepresentation`
 * `Representation.mem_cyclicSubrepresentation_iff`
+* `Representation.mem_of_mem_cyclicSubrepresentation`
 * `Subrepresentation.mem_toSubmodule`
 * `Subrepresentation.toSubmodule_bot`
 * `Subrepresentation.toSubmodule_top`
@@ -691,6 +692,12 @@ theorem toSubmodule_cyclicSubrepresentation (v : W) :
 theorem mem_cyclicSubrepresentation_iff {v w : W} :
     w ∈ cyclicSubrepresentation ρ v ↔ w ∈ Submodule.span A (Set.range fun g ↦ ρ g v) := by
   rw [← Subrepresentation.mem_toSubmodule, toSubmodule_cyclicSubrepresentation]
+
+/-- Any submodule containing every translate `ρ g v` contains every vector of
+`cyclicSubrepresentation ρ v`. -/
+theorem mem_of_mem_cyclicSubrepresentation {p : Submodule A W} {v w : W}
+    (h : ∀ g, ρ g v ∈ p) (hw : w ∈ cyclicSubrepresentation ρ v) : w ∈ p :=
+  Submodule.span_le.mpr (Set.range_subset_iff.mpr h) (mem_cyclicSubrepresentation_iff.mp hw)
 
 end Cyclic
 

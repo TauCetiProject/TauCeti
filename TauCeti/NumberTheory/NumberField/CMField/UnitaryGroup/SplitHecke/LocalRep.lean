@@ -113,16 +113,10 @@ theorem HasSplitHeckePolynomialAt.of_mem_cyclicSubrepresentation_atSplitPlace
         ⟨add_mem hx.left hy.left, fun j ↦ by rw [map_add, hx.right j, hy.right j, smul_add]⟩
       smul_mem' := fun a x hx ↦
         ⟨Submodule.smul_mem _ a hx.left, fun j ↦ by rw [map_smul, hx.right j, smul_comm]⟩ }
-  have hyS : y ∈ S := by
-    rw [mem_cyclicSubrepresentation_iff] at hy
-    refine Submodule.span_induction (p := fun x _ ↦ x ∈ S) ?_ (zero_mem S)
-      (fun _ _ _ _ hx hy ↦ add_mem hx hy) (fun a _ _ hx ↦ S.smul_mem a hx) hy
-    rintro _ ⟨g, rfl⟩
+  have hyS : y ∈ S := mem_of_mem_cyclicSubrepresentation (fun g ↦ by
     have hsupp := ofSplitPlace_mem_supportedOn_compl_pair (ι := Fin n) hw huw huwc g
     refine ⟨(hv.apply_of_mem_supportedOn hsupp).mem_splitSphericalVectors, fun j ↦ ?_⟩
-    dsimp only
-    rw [atSplitPlace_apply, ← map_splitHeckeOperator_apply hu _
-      (apply_ofSplitPlace_comm hu hsupp) j v, ht j, map_smul]
+    rw [atSplitPlace_apply, ← splitHeckeOperator_apply_comm hu hsupp j v, ht j, map_smul]) hy
   rw [hasSplitHeckePolynomialAt_iff]
   exact ⟨hyS.left, t, rfl, hyS.right⟩
 
@@ -155,13 +149,10 @@ theorem IsSphericalOff.of_mem_cyclicSubrepresentation_atSplitPlace
   refine ⟨hy_ne, fun g hg ↦ ?_, fun u hu huS hucS ↦ ?_⟩
   · have hg' : g ∈ supportedOn E (Fin n) ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ :=
       supportedOn_mono (Set.compl_subset_compl.mpr (Set.pair_subset hwS hwcS)) hg.right
-    rw [mem_cyclicSubrepresentation_iff] at hy
-    refine Submodule.span_induction (p := fun x _ ↦ ρ g x = x) ?_ (map_zero _)
-      (fun _ _ _ _ hx hy ↦ by rw [map_add, hx, hy])
-      (fun a _ _ hx ↦ by rw [map_smul, hx]) hy
-    rintro _ ⟨h, rfl⟩
-    dsimp only
-    rw [atSplitPlace_apply, apply_ofSplitPlace_comm hw hg' h v, hv.apply_eq hg]
+    exact mem_of_mem_cyclicSubrepresentation (p := LinearMap.eqLocus (ρ g) LinearMap.id)
+      (fun h ↦ by
+        simp only [LinearMap.mem_eqLocus, LinearMap.id_apply, atSplitPlace_apply]
+        rw [apply_ofSplitPlace_comm hw hg' h v, hv.apply_eq hg]) hy
   · exact (hv.hasSplitHeckePolynomialAt hu huS hucS).of_mem_cyclicSubrepresentation_atSplitPlace
       hw hu (fun h ↦ huS (h ▸ hwS)) (fun h ↦ huS (h ▸ hwcS)) hy
 
