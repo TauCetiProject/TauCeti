@@ -671,19 +671,22 @@ theorem singularCap_pontryaginThomCollapse_ne [CompactSpace S] [Nonempty S]
         ((singularHomologyFunctor (ModuleCat.{w} k) q).obj L).map
           (TopCat.ofHom ⟨f, h.continuous⟩) y := by
   have : T2Space S := h.isEmbedding.t2Space
-  -- The cap product is `-⟨u, o⟩ • f_* y`, so equality would give `(2 ⟨u, o⟩) • f_* y = 0`.
+  -- Pushing forward along `f` is injective, since `g` is a left inverse of `f`.
+  have hgf : TopCat.ofHom ⟨f, h.continuous⟩ ≫ TopCat.ofHom g = 𝟙 (TopCat.of S) := by
+    ext s
+    exact hg s
+  have hinj : Function.Injective (((singularHomologyFunctor (ModuleCat.{w} k) q).obj L).map
+      (TopCat.ofHom ⟨f, h.continuous⟩)) :=
+    Function.LeftInverse.injective
+      (g := ((singularHomologyFunctor (ModuleCat.{w} k) q).obj L).map (TopCat.ofHom g))
+      fun y ↦ by simp [← ConcreteCategory.comp_apply, ← Functor.map_comp, hgf]
+  -- The cap product is `-⟨u, o⟩ • f_* y`, so equality would give `f_* ((2 ⟨u, o⟩) • y) = 0`,
+  -- which the fundamental class `y` forbids.
   rw [h.singularCap_pontryaginThomCollapse_of_singularHomologyToLocalHomology_eq L hr hS ho u hy,
-    hpq.neg_one_pow, neg_one_mul, neg_smul, ne_eq, neg_eq_iff_add_eq_zero, ← two_smul k,
-    smul_smul, ← map_smul]
-  intro h0
-  -- Pushing forward along the left inverse `g` of `f` gives `(2 ⟨u, o⟩) • y = 0`, which the
-  -- fundamental class `y` forbids.
-  have hgf := congrArg (((singularHomologyFunctor (ModuleCat.{w} k) q).obj L).map
-    (TopCat.ofHom g)).hom h0
-  rw [map_zero, ← ConcreteCategory.comp_apply, ← Functor.map_comp, ← TopCat.ofHom_comp,
-    show g.comp ⟨f, h.continuous⟩ = ContinuousMap.id S from ContinuousMap.ext hg,
-    TopCat.ofHom_id, CategoryTheory.Functor.map_id, ConcreteCategory.id_apply] at hgf
-  exact hu ((hyμ.smul_eq_zero_iff hS).1 hgf)
+    hpq.neg_one_pow]
+  refine fun h0 ↦ hu ((hyμ.smul_eq_zero_iff hS).1
+    (hinj ((map_smul _ _ _).trans (Eq.trans ?_ (map_zero _).symm))))
+  simpa [two_mul, add_smul, neg_eq_iff_add_eq_zero] using h0
 
 /-- **A fundamental class of the core in the convention "core followed by fibre".** Let
 `τ : S × V → M` be a framed tube around `f`, with `S` compact, `M` Hausdorff and `V` of dimension

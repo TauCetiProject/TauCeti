@@ -45,7 +45,7 @@ instance chartedSpaceSphere (n : ℕ) :
     Homeomorph.ulift.symm.chartedSpace
   ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := EuclideanSpace ℝ (Fin n)) _ (by simp)
 
-/-- **The sphere minus a point is a copy of `ℝⁿ`**: the inverse of a stereographic projection,
+/-- **An open embedding of `ℝⁿ` into the sphere**: the inverse of a stereographic projection,
 followed by the lift, is an open embedding `ℝⁿ → TopCat.sphere n`. -/
 theorem exists_isOpenEmbedding_sphere (n : ℕ) :
     ∃ e : EuclideanSpace ℝ (Fin n) → TopCat.sphere.{u} n, Topology.IsOpenEmbedding e := by

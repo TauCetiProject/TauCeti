@@ -262,8 +262,8 @@ theorem isIso_singularCohomologyMap_onePointThomPairIncl {C : Type*} [Category.{
 
 /-- **A Thom class dual to a generator of the fibre.** Let `V` be a real normed space of finite
 dimension `d` and `o` a generator of `H_d(V, V ∖ 0; k)`. There is a class `u ∈ Hᵈ(V⁺, V⁺ ∖ 0; k)`
-whose restriction to `(V, V ∖ 0)` has Kronecker pairing `1` with `o`, such as the class `u_k` of
-`Sᵏ = (ℝᵏ)⁺` taking the value `1` on its fundamental class. -/
+whose restriction to `(V, V ∖ 0)` has Kronecker pairing `1` with `o`, such as the class of
+`Sᵈ = V⁺` taking the value `1` on its fundamental class. -/
 theorem exists_singularKronecker_onePointThomPairIncl_eq_one {V : Type w} [NormedAddCommGroup V]
     [NormedSpace ℝ V] [FiniteDimensional ℝ V] {k : Type w} [CommRing k] {d : ℕ}
     (hd : Module.finrank ℝ V = d)
