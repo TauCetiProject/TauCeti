@@ -25,7 +25,6 @@ theorem iterate_finRotate {α : Type*} (f : α → α) (x : α) {n : ℕ}
     f (f^[i.val] x) = f^[(finRotate n i).val] x := by
   subst n
   have := i.neZero
-  rw [← iterate_succ_apply' f, finRotate_apply, Fin.val_add, Fin.val_one',
-    Nat.add_mod_mod, iterate_mod_minimalPeriod_eq]
+  simp [finRotate_apply, Fin.val_add, iterate_mod_minimalPeriod_eq, ← iterate_succ_apply']
 
 end Function

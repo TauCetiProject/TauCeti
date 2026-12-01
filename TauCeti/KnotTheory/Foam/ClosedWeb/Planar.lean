@@ -190,6 +190,14 @@ theorem incident_facePerm_ne (d : W.End)
     W.incident (W.facePerm d) ≠ W.incident d := by
   simpa only [facePerm_apply, incident_rotation] using h
 
+/-- Consecutive vertices of a face cycle differ when its boundary has no loops. -/
+theorem incident_finRotate_ne_of_face_cycle {n : ℕ} (ds : Fin n → W.End)
+    (hs : ∀ i, W.facePerm (ds i) = ds (finRotate n i))
+    (hloop : ∀ i, W.incident (W.endSwap (ds i)) ≠ W.incident (ds i))
+    (i : Fin n) : W.incident (ds (finRotate n i)) ≠ W.incident (ds i) := by
+  rw [← hs]
+  exact W.incident_facePerm_ne _ (hloop i)
+
 /-- A face boundary visiting distinct vertices uses distinct interval edges. This applies
 at every length, including to multigraphs with parallel edges. -/
 theorem edge_injective_of_face_cycle {n : ℕ} (ds : Fin n → W.End)

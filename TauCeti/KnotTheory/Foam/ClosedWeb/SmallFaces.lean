@@ -46,15 +46,11 @@ private theorem incident_opposite_ne_of_four_cycle
     (h₂ : W.facePerm d₂ = d₃) (h₃ : W.facePerm d₃ = d₀)
     (hne : d₀ ≠ d₂) : W.incident d₀ ≠ W.incident d₂ := by
   intro hv
-  have hrot (d : W.End) : W.rotation (W.endSwap d) ≠ W.endSwap d :=
-    W.rotation_ne_self _
+  have hstep (d : W.End) : W.facePerm d ≠ W.endSwap d := by
+    simpa only [facePerm_apply] using W.rotation_ne_self (W.endSwap d)
   have h₁₃ : d₁ ≠ d₃ := by
     intro h
     exact hne (W.facePerm.injective (h₀.trans (h.trans h₂.symm)))
-  have hb₀ : d₁ ≠ W.endSwap d₀ := by rw [← h₀, facePerm_apply]; exact hrot _
-  have hb₁ : d₂ ≠ W.endSwap d₁ := by rw [← h₁, facePerm_apply]; exact hrot _
-  have hb₂ : d₃ ≠ W.endSwap d₂ := by rw [← h₂, facePerm_apply]; exact hrot _
-  have hb₃ : d₀ ≠ W.endSwap d₃ := by rw [← h₃, facePerm_apply]; exact hrot _
   let ds : Fin 4 → W.End := ![d₀, d₂, W.endSwap d₁, W.endSwap d₃]
   have ht₁ := W.endSwap_involutive d₁
   have ht₃ := W.endSwap_involutive d₃
@@ -65,6 +61,7 @@ private theorem incident_opposite_ne_of_four_cycle
       grind [W.endSwap.injective]
   have hi : ∀ i, W.incident (ds i) = W.incident d₀ := by
     intro i
+    -- The first entry is d₀, so dsimp closes case 0 by reflexivity.
     fin_cases i <;> simp only [ds] <;> dsimp
     · exact hv.symm
     · have h := congrArg W.incident h₁
@@ -86,9 +83,7 @@ theorem incident_injective_of_four_cycle
     (hd : Injective ds)
     (hs : ∀ i, W.facePerm (ds i) = ds (finRotate 4 i)) :
     Injective (W.incident ∘ ds) := by
-  have hadj (i : Fin 4) : W.incident (ds (finRotate 4 i)) ≠ W.incident (ds i) := by
-    rw [← hs]
-    exact W.incident_facePerm_ne _ (hloop i)
+  have hadj := W.incident_finRotate_ne_of_face_cycle ds hs hloop
   have h02 := W.incident_opposite_ne_of_four_cycle (ds 0) (ds 1) (ds 2) (ds 3)
     (by simpa using hs 0) (by simpa using hs 1) (by simpa using hs 2)
     (by simpa using hs 3) (hd.ne (by decide))
@@ -119,14 +114,10 @@ theorem incident_iterate_facePerm_injective
   interval_cases n
   · exact fun i ↦ Fin.elim0 i
   · exact fun _ _ _ ↦ Subsingleton.elim _ _
-  · have hadj := W.incident_facePerm_ne d (hloop 0)
+  · have hadj := W.incident_finRotate_ne_of_face_cycle _ hs hloop 0
     intro i j hij
     fin_cases i <;> fin_cases j <;> simp_all
-  · have hadj (i : Fin 3) :
-        W.incident (W.facePerm^[(finRotate 3 i).val] d) ≠
-          W.incident (W.facePerm^[i.val] d) := by
-      rw [← hs]
-      exact W.incident_facePerm_ne _ (hloop i)
+  · have hadj := W.incident_finRotate_ne_of_face_cycle _ hs hloop
     have h01 := hadj 0
     have h12 := hadj 1
     have h20 := hadj 2
