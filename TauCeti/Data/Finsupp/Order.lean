@@ -109,7 +109,7 @@ theorem sum_eq_apply_iff_of_nonneg {ι M : Type*} [AddCommMonoid M] [IsLeftCance
 
 /-- Subadditivity of `Finsupp.sum` under `f + g` for an index-dependent map `h : α → M → N`
 vanishing at `0` and subadditive in its second argument. -/
-theorem sum_add_index_le {α M N : Type*} [AddCommMonoid M] [AddCommMonoid N] [PartialOrder N]
+theorem sum_add_index_le {α M N : Type*} [AddCommMonoid M] [AddCommMonoid N] [Preorder N]
     [IsOrderedAddMonoid N] {f g : α →₀ M} {h : α → M → N} (h_zero : ∀ a, h a 0 = 0)
     (h_add : ∀ a x y, h a (x + y) ≤ h a x + h a y) :
     (f + g).sum h ≤ f.sum h + g.sum h := by
@@ -125,7 +125,7 @@ theorem sum_add_index_le {α M N : Type*} [AddCommMonoid M] [AddCommMonoid N] [P
 /-- Subadditivity of `Finsupp.sum` under a finite sum `∑ j ∈ s, f j` for an index-dependent map
 `h : α → M → N` vanishing at `0` and subadditive in its second argument. -/
 theorem sum_finset_sum_index_le {α β M N : Type*} [AddCommMonoid M] [AddCommMonoid N]
-    [PartialOrder N] [IsOrderedAddMonoid N] {s : Finset β} {f : β → α →₀ M} {h : α → M → N}
+    [Preorder N] [IsOrderedAddMonoid N] {s : Finset β} {f : β → α →₀ M} {h : α → M → N}
     (h_zero : ∀ a, h a 0 = 0) (h_add : ∀ a x y, h a (x + y) ≤ h a x + h a y) :
     (∑ j ∈ s, f j).sum h ≤ ∑ j ∈ s, (f j).sum h :=
   Finset.le_sum_of_subadditive (fun g : α →₀ M ↦ g.sum h) (by simp)
@@ -134,7 +134,7 @@ theorem sum_finset_sum_index_le {α β M N : Type*} [AddCommMonoid M] [AddCommMo
 /-- Scaling estimate for `Finsupp.sum` under `c • f`: if `h a 0 = 0` and
 `h a (c • x) ≤ d * h a x`, then `(c • f).sum h ≤ d * f.sum h`. -/
 theorem sum_smul_index_le {α R M N : Type*} [AddCommMonoid M] [SMulZeroClass R M]
-    [NonUnitalNonAssocSemiring N] [PartialOrder N] [IsOrderedAddMonoid N]
+    [NonUnitalNonAssocSemiring N] [Preorder N] [IsOrderedAddMonoid N]
     {c : R} {f : α →₀ M} {h : α → M → N} {d : N}
     (h_zero : ∀ a, h a 0 = 0) (h_smul : ∀ a x, h a (c • x) ≤ d * h a x) :
     (c • f).sum h ≤ d * f.sum h := by
