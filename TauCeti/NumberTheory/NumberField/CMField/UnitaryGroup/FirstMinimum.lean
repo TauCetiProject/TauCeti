@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.NumberTheory.NumberField.House
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
@@ -18,8 +19,9 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 The archimedean coordinates of a rational vector in a framed hermitian space give its
 Euclidean length. There are finitely many lattice vectors of bounded length. Consequently
 the first minimum, truncated at one, is positive and is attained whenever it is less than
-one. Its reciprocal on moved spaces defines the height used to measure growth on adelic
-unitary groups.
+one. The standard space has first minimum one; the minimum of the two first minima bounds
+that of an orthogonal sum from below. The reciprocal of the first minimum on moved spaces
+defines the height used to measure growth on adelic unitary groups.
 
 For a compact set `S ⊆ G(s)` there is a constant `C` with `λ(V) ≤ C·λ(V·h)` for every `h ∈ S` and
 every space `V` (`exists_firstMinimum_le_mul_firstMinimum_smul`), so `ht_V(gh) ≤ C·ht_V(g)` for
@@ -104,6 +106,24 @@ theorem archCoords_neg (y : ι → E) : V.archCoords (-y) = -V.archCoords y := b
   apply eq_neg_of_add_eq_zero_left
   rw [← archCoords_add, neg_add_cancel, archCoords_zero]
 
+/-- Subtraction of rational vectors becomes subtraction in the inverse frame. -/
+@[simp]
+theorem archCoords_sub (y z : ι → E) : V.archCoords (y - z) = V.archCoords y - V.archCoords z := by
+  simp only [sub_eq_add_neg, archCoords_add, archCoords_neg]
+
+/-- Scaling a rational vector acts at each archimedean coordinate by the corresponding
+complex embedding of the scalar. -/
+theorem archCoords_smul_apply (a : E) (y : ι → E) (i : ι) (w : InfinitePlace E) :
+    V.archCoords (a • y) (i, w) = w.embedding a * V.archCoords y (i, w) := by
+  have h : algebraMap E (InfiniteAdeleRing E) ∘ (a • y) =
+      algebraMap E (InfiniteAdeleRing E) a • (algebraMap E (InfiniteAdeleRing E) ∘ y) := by
+    funext j
+    exact map_mul _ _ _
+  simp only [archCoords_apply, h, Matrix.mulVec_smul, Pi.smul_apply, smul_eq_mul,
+    InfiniteAdeleRing.mul_apply, map_mul, InfiniteAdeleRing.algebraMap_apply,
+    InfinitePlace.Completion.extensionEmbedding_coe]
+  rfl
+
 /-- The archimedean coordinates determine the rational vector. -/
 theorem archCoords_injective : Function.Injective V.archCoords := by
   intro y z h
@@ -165,6 +185,21 @@ theorem norm_inv_frame_mulVec_apply_le_vectorLength (y : ι → E) (i : ι) (w :
       (algebraMap E (InfiniteAdeleRing E) ∘ y)) i w)
   rw [← hnorm, vectorLength_def, ← archCoords_apply]
   exact PiLp.norm_apply_le (V.archCoords y) (i, w)
+
+/-- A lower bound on the absolute values of a scalar at all infinite places gives the same
+lower bound on its stretch factor in the Euclidean length. -/
+theorem mul_vectorLength_le_vectorLength_smul (a : E) (y : ι → E) {R : ℝ}
+    (hR : ∀ w : InfinitePlace E, R ≤ w a) :
+    R * V.vectorLength y ≤ V.vectorLength (a • y) := by
+  by_cases h : 0 ≤ R
+  · rw [vectorLength_def, vectorLength_def, ← norm_smul_of_nonneg h]
+    apply PiLp.norm_mono
+    rintro ⟨i, w⟩
+    rw [PiLp.smul_apply, norm_smul, Real.norm_of_nonneg h, archCoords_smul_apply, norm_mul,
+      InfinitePlace.norm_embedding_eq]
+    exact mul_le_mul_of_nonneg_right (hR w) (norm_nonneg _)
+  · exact (mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge h) (V.vectorLength_nonneg _)).trans
+      (V.vectorLength_nonneg _)
 
 /-- A rational lattice has only finitely many vectors of length at most a given bound. -/
 theorem finite_setOf_mem_lattice_vectorLength_le (R : ℝ) :
@@ -286,6 +321,56 @@ theorem firstMinimum_eq_one_iff : V.firstMinimum = 1 ↔
     ∀ y ∈ V.lattice, y ≠ 0 → 1 ≤ V.vectorLength y := by
   rw [le_antisymm_iff, and_iff_right V.firstMinimum_le_one, V.le_firstMinimum_iff,
     and_iff_right le_rfl]
+
+/-- The standard integral lattice has truncated first minimum one: a nonzero coordinate is a
+nonzero algebraic integer, hence has a conjugate of absolute value at least one. -/
+@[simp]
+theorem firstMinimum_standard : (standard E ι).firstMinimum = 1 := by
+  apply (firstMinimum_eq_one_iff _).2
+  intro y hy hy₀
+  obtain ⟨i, hi⟩ : ∃ i, y i ≠ 0 := by
+    by_contra! h
+    exact hy₀ (funext h)
+  obtain ⟨z, hz⟩ := (mem_lattice_standard_iff.mp hy) i
+  have hz₀ : z ≠ 0 := fun h ↦ hi (by simpa [h] using hz.symm)
+  obtain ⟨σ, hσ⟩ := NumberField.exists_conjugate_one_le_norm hz₀
+  let w := InfinitePlace.mk σ
+  have hw : 1 ≤ w (y i) := hz ▸ hσ
+  refine hw.trans ?_
+  simpa only [frame_standard, Prod.fst_one, inv_one, Units.val_one, one_mulVec, Function.comp_apply,
+    InfiniteAdeleRing.norm_algebraMap_apply] using
+    (standard E ι).norm_inv_frame_mulVec_apply_le_vectorLength y i w
+
+/-- Squared Euclidean lengths add under orthogonal sum of framed spaces. -/
+theorem vectorLength_sum_sq {κ : Type*} [Fintype κ] [DecidableEq κ] {t : κ → ℤˣ}
+    (W : FramedHermitianSpace E t) (y : ι ⊕ κ → E) :
+    (V.sum W).vectorLength y ^ 2 = V.vectorLength (y ∘ Sum.inl) ^ 2 +
+      W.vectorLength (y ∘ Sum.inr) ^ 2 := by
+  simp only [vectorLength_def, EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type,
+    Fintype.sum_sum_type, archCoords_apply, frame_sum, ← map_inv,
+    Prod.inv_mk, coe_fromBlocksGL, fromBlocks_mulVec, zero_mulVec, add_zero, zero_add,
+    Sum.elim_inl, Sum.elim_inr, Function.comp_assoc]
+
+/-- The truncated first minimum of an orthogonal sum is at least the smaller of those of
+its summands. -/
+theorem min_firstMinimum_le_firstMinimum_sum {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {t : κ → ℤˣ} (W : FramedHermitianSpace E t) :
+    min V.firstMinimum W.firstMinimum ≤ (V.sum W).firstMinimum := by
+  refine ((V.sum W).le_firstMinimum_iff).2
+    ⟨(min_le_left _ _).trans V.firstMinimum_le_one, fun y hy hy₀ ↦ ?_⟩
+  obtain ⟨hl, hr⟩ := (V.mem_lattice_sum_iff W).mp hy
+  have hsq := V.vectorLength_sum_sq W y
+  by_cases h : y ∘ Sum.inl = 0
+  · have h' : y ∘ Sum.inr ≠ 0 := by
+      intro h'
+      apply hy₀
+      exact funext fun i ↦ Sum.casesOn i (congrFun h) (congrFun h')
+    refine (min_le_right _ _).trans ((W.firstMinimum_le_vectorLength hr h').trans ?_)
+    rw [← sq_le_sq₀ (W.vectorLength_nonneg _) ((V.sum W).vectorLength_nonneg _), hsq]
+    exact le_add_of_nonneg_left (sq_nonneg _)
+  · refine (min_le_left _ _).trans ((V.firstMinimum_le_vectorLength hl h).trans ?_)
+    rw [← sq_le_sq₀ (V.vectorLength_nonneg _) ((V.sum W).vectorLength_nonneg _), hsq]
+    exact le_add_of_nonneg_right (sq_nonneg _)
 
 /-- A lattice vector shorter than the first minimum must be zero; zero is always shorter. -/
 @[simp]
