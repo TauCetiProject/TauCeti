@@ -42,7 +42,7 @@ Conversely, a classical solution `u'` of period one in `t` is a weak solution of
 any differentiable reference map `w` of period one in `t`, as soon as `u' - w` defines an element
 of `W^{1,p}`: if `x ∈ W^{1,p}` has the jet of `u' - w` almost everywhere on the strip, its
 continuous representative is `u' - w` and `w + x` solves the Floer equation weakly
-(`TauCeti.SymplecticForm.ae_floer_add_of_floerOperator_eq_zero`). For `C²` maps with
+(`TauCeti.SymplecticForm.ae_floer_add_of_floerOperator_eq_zero`). If `u' - w` is `C²` with
 `‖jet (u' - w) (s, t)‖ ≤ g s` and `g ∈ Lᵖ(ℝ)`, such an `x` exists, of norm at most `‖g‖_{Lᵖ}`
 (`TauCeti.SymplecticForm.exists_norm_le_ae_floer_add_of_floerOperator_eq_zero`). This is how
 classical Floer cylinders that are pointwise close to a reference map, such as a pre-glued map,
@@ -190,9 +190,8 @@ theorem ae_floer_add_of_floerOperator_eq_zero (ω : SymplecticForm V) (hp : 2 < 
             ω.hamiltonianVectorField (Kt z) (w z + continuousValue p ξ z)) = 0 := by
   -- The continuous representative of `ξ` is `u' - w`.
   have hcv : ⇑(continuousValue p ξ) = u' - w :=
-    coe_continuousValue_eq_of_ae_eq hp hpt (hu'.continuous.sub hw.continuous)
-      (fun s t ↦ by simp only [Pi.sub_apply, hup, hwp]) ξ
-      (by filter_upwards [hξ] with z hz; rw [hz, jet_apply])
+    coe_continuousValue_eq_of_ae_eq_jet hp hpt (hu'.continuous.sub hw.continuous)
+      (fun s t ↦ by simp only [Pi.sub_apply, hup, hwp]) ξ hξ
   filter_upwards [hξ, ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz hzS
   have h := hF z hzS
   rw [floerOperator_def, stdComplexLineReal_eq, stdComplexLineImag_eq] at h
@@ -200,15 +199,15 @@ theorem ae_floer_add_of_floerOperator_eq_zero (ω : SymplecticForm V) (hp : 2 < 
   simpa only [Pi.sub_apply, sub_apply, add_sub_cancel] using h
 
 /-- **Classical Floer cylinders within a pointwise bound are weak solutions in a `W^{1,p}` ball.**
-Let `2 < p < ∞`, let `w` and `u'` be `C²` maps of period one in `t`, and let `u'` solve the Floer
-equation on the strip. If the jet of `u' - w` is bounded by `‖jet (u' - w) (s, t)‖ ≤ g s` for
-`t ∈ [0, 1]`, with `g ∈ Lᵖ(ℝ)`, then `u' = w + ξ` for some `ξ ∈ W^{1,p}(ℝ × S¹, V)` of norm at
-most `‖g‖_{Lᵖ}`, whose continuous representative is `u' - w`, and `w + ξ` solves the Floer equation
-weakly. -/
+Let `2 < p < ∞`, let `w` and `u'` be maps of period one in `t`, with `w` differentiable and
+`u' - w` of class `C²`, and let `u'` solve the Floer equation on the strip. If the jet of `u' - w`
+is bounded by `‖jet (u' - w) (s, t)‖ ≤ g s` for `t ∈ [0, 1]`, with `g ∈ Lᵖ(ℝ)`, then `u' = w + ξ`
+for some `ξ ∈ W^{1,p}(ℝ × S¹, V)` of norm at most `‖g‖_{Lᵖ}`, whose continuous representative is
+`u' - w`, and `w + ξ` solves the Floer equation weakly. -/
 theorem exists_norm_le_ae_floer_add_of_floerOperator_eq_zero (ω : SymplecticForm V) (hp : 2 < p)
     (hpt : p ≠ ∞) {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {w u' : ℝ × ℝ → V}
-    (hw : ContDiff ℝ 2 w) (hu' : ContDiff ℝ 2 u') (hwp : ∀ s t, w (s, t + 1) = w (s, t))
-    (hup : ∀ s t, u' (s, t + 1) = u' (s, t))
+    (hw : Differentiable ℝ w) (hd : ContDiff ℝ 2 (u' - w))
+    (hwp : ∀ s t, w (s, t + 1) = w (s, t)) (hup : ∀ s t, u' (s, t + 1) = u' (s, t))
     (hF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1, ω.floerOperator J Ks Kt u' z = 0) {g : ℝ → ℝ}
     (hg : MemLp g p volume) (hug : ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, ‖jet (u' - w) (s, t)‖ ≤ g s) :
     ∃ ξ : CylinderSobolev.W1p V p, ‖ξ‖ ≤ (eLpNorm g p volume).toReal ∧
@@ -221,13 +220,12 @@ theorem exists_norm_le_ae_floer_add_of_floerOperator_eq_zero (ω : SymplecticFor
               ω.hamiltonianVectorField (Kt z) (w z + continuousValue p ξ z)) = 0 := by
   have hper (s t : ℝ) : (u' - w) (s, t + 1) = (u' - w) (s, t) := by
     simp only [Pi.sub_apply, hup, hwp]
-  obtain ⟨hj, hmem, hnorm⟩ := exists_mem_W1p_norm_le hpt (hu'.sub hw) hper hg hug
+  obtain ⟨hj, hmem, hnorm⟩ := exists_mem_W1p_norm_le hpt hd hper hg hug
   have hξ : ((⟨_, hmem⟩ : CylinderSobolev.W1p V p) : Lp (V × V × V) p stripMeasure) =ᵐ[stripMeasure]
       jet (u' - w) := hj.coeFn_toLp
-  have hd : Differentiable ℝ w := hw.differentiable two_ne_zero
-  have hd' : Differentiable ℝ u' := hu'.differentiable two_ne_zero
-  refine ⟨⟨_, hmem⟩, hnorm, ?_, ae_floer_add_of_floerOperator_eq_zero ω hp hpt hd hd' hwp hup hF hξ⟩
-  exact coe_continuousValue_eq_of_ae_eq hp hpt (hd'.continuous.sub hd.continuous) hper _
-    (by filter_upwards [hξ] with z hz; rw [hz, jet_apply])
+  have hu' : Differentiable ℝ u' := by
+    simpa only [sub_add_cancel] using (hd.differentiable two_ne_zero).add hw
+  exact ⟨⟨_, hmem⟩, hnorm, coe_continuousValue_eq_of_ae_eq_jet hp hpt hd.continuous hper _ hξ,
+    ae_floer_add_of_floerOperator_eq_zero ω hp hpt hw hu' hwp hup hF hξ⟩
 
 end TauCeti.SymplecticForm

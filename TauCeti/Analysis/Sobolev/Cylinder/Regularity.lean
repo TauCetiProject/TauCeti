@@ -304,4 +304,14 @@ theorem coe_continuousValue_eq_of_ae_eq [CompleteSpace V] {p : ℝ≥0∞} [Fact
   exact sub_eq_zero.1 (eq_zero_of_ae_eq_zero ((continuousValue p x).continuous.sub hξ)
     (fun s t ↦ by simp only [Pi.sub_apply, continuousValue_add_one hp hpt, hper]) hae)
 
+/-- **The continuous representative of the jet of a section.** For `2 < p < ∞`, if an element `x`
+of `W^{1,p}(ℝ × S¹, V)` agrees almost everywhere on the strip with the jet of a continuous section
+`ξ` of period one in `t`, then the Sobolev embedding sends `x` to `ξ`. -/
+theorem coe_continuousValue_eq_of_ae_eq_jet [CompleteSpace V] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : 2 < p) (hpt : p ≠ ∞) (hξ : Continuous ξ) (hper : ∀ s t, ξ (s, t + 1) = ξ (s, t))
+    (x : W1p V p) (hx : (x : Lp (V × V × V) p stripMeasure) =ᵐ[stripMeasure] jet ξ) :
+    ⇑(continuousValue p x) = ξ :=
+  coe_continuousValue_eq_of_ae_eq hp hpt hξ hper x
+    (by filter_upwards [hx] with z hz; rw [hz, jet_apply])
+
 end TauCeti.CylinderSobolev

@@ -78,12 +78,13 @@ The main results are:
   `TauCeti.SymplecticForm.exists_norm_sub_le_ae_floer_add_and_sub_apply_eq` applied to `w_R`.
 * `TauCeti.SymplecticForm.`
   `exists_pos_eventually_exists_rightInverse_eq_of_floerOperator_eq_zero_preglue`: the same for
-  classical Floer cylinders. With `u` and `v` of period one in `t`, two `C¹` Floer cylinders `u₁`,
-  `u₂` of period one in `t` whose differences `u_i - w_R` have jets `ξ_i ∈ W^{1,p}` of norm at most
-  `r`, with equal kernel components, are equal. Such cylinders are weak solutions `w_R + ξ_i`
-  (`TauCeti.SymplecticForm.ae_floer_add_of_floerOperator_eq_zero`), and pointwise bounds on the
-  jets of `u_i - w_R` bound `‖ξ_i‖`
-  (`TauCeti.SymplecticForm.exists_norm_le_ae_floer_add_of_floerOperator_eq_zero`).
+  classical Floer cylinders. With `u` and `v` of period one in `t`, two differentiable Floer
+  cylinders `u₁`, `u₂` of period one in `t` whose differences `u_i - w_R` have jets
+  `ξ_i ∈ W^{1,p}` of norm at most `r`, with equal kernel components, are equal. Such cylinders are
+  weak solutions `w_R + ξ_i` (`TauCeti.SymplecticForm.ae_floer_add_of_floerOperator_eq_zero`).
+  When `u_i - w_R` is `C²`, for instance when `x`, `u`, `v` and `u_i` are `C²`
+  (`TauCeti.Floer.contDiff_preglue`), pointwise bounds on the jets of `u_i - w_R`
+  bound `‖ξ_i‖` (`TauCeti.SymplecticForm.exists_norm_le_ae_floer_add_of_floerOperator_eq_zero`).
 
 The bounds on `J`, its derivative and the derivative of `-J X_H` are global in the target point,
 since the Newton iteration evaluates the coefficients at every value of `w_R + ξ`; they hold, for
@@ -113,7 +114,7 @@ open scoped ENNReal NNReal Topology
 namespace TauCeti.SymplecticForm
 
 open Floer CylinderSobolev
-open StripSobolev (stripMeasure jet jet_apply)
+open StripSobolev (stripMeasure jet)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
@@ -691,12 +692,13 @@ Under the hypotheses of `TauCeti.SymplecticForm.`
 `exists_pos_eventually_exists_rightInverse_ae_floer_preglue_add_sub_apply_eq`, with `u` and `v` of
 period one in `t`, there is `r > 0` such that for every large gluing parameter `R` the linearized
 operator `D_{w_R}` along the pre-glued map `w_R` has a right inverse `Q` of norm at most
-`8 (‖Q_u‖ + ‖Q_v‖)` with the following property. Let `u₁` and `u₂` be `C¹` cylinders of period one
-in `t` solving the Floer equation of the datum `K = H_t dt` on the strip, and let
+`8 (‖Q_u‖ + ‖Q_v‖)` with the following property. Let `u₁` and `u₂` be differentiable cylinders of
+period one in `t` solving the Floer equation of the datum `K = H_t dt` on the strip, and let
 `ξ₁, ξ₂ ∈ W^{1,p}(ℝ × S¹, V)` have the jets of `u₁ - w_R` and `u₂ - w_R` almost everywhere, with
 `‖ξ₁‖, ‖ξ₂‖ ≤ r`. If the kernel components `ξ_i - Q (D_{w_R} ξ_i) ∈ ker D_{w_R}` agree, then
-`u₁ = u₂`. The radius `r` does not depend on `R`; the elements `ξ_i` exist, with norms controlled
-by pointwise bounds on the jets of `u_i - w_R`, by
+`u₁ = u₂`. The radius `r` does not depend on `R`. When `u_i - w_R` is `C²`, for instance when `x`,
+`u`, `v` and `u_i` are `C²` (`TauCeti.Floer.contDiff_preglue`), the elements `ξ_i`
+exist, with norms controlled by pointwise bounds on the jets of `u_i - w_R`, by
 `TauCeti.SymplecticForm.exists_norm_le_ae_floer_add_of_floerOperator_eq_zero`. -/
 theorem exists_pos_eventually_exists_rightInverse_eq_of_floerOperator_eq_zero_preglue
     (ω : SymplecticForm V) (hp : 2 < p) (hpt : p ≠ ∞) {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ}
@@ -735,8 +737,8 @@ theorem exists_pos_eventually_exists_rightInverse_eq_of_floerOperator_eq_zero_pr
       (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
           (preglue x u v R)).comp Q = ContinuousLinearMap.id ℝ _ ∧
       ‖Q‖ ≤ 8 * (‖Qu‖ + ‖Qv‖) ∧
-      ∀ ⦃u₁ u₂ : ℝ × ℝ → V⦄ ⦃ξ₁ ξ₂ : CylinderSobolev.W1p V p⦄, ContDiff ℝ 1 u₁ →
-        ContDiff ℝ 1 u₂ → (∀ s t, u₁ (s, t + 1) = u₁ (s, t)) →
+      ∀ ⦃u₁ u₂ : ℝ × ℝ → V⦄ ⦃ξ₁ ξ₂ : CylinderSobolev.W1p V p⦄, Differentiable ℝ u₁ →
+        Differentiable ℝ u₂ → (∀ s t, u₁ (s, t + 1) = u₁ (s, t)) →
         (∀ s t, u₂ (s, t + 1) = u₂ (s, t)) →
         (∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1,
           ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u₁ z = 0) →
@@ -765,7 +767,7 @@ theorem exists_pos_eventually_exists_rightInverse_eq_of_floerOperator_eq_zero_pr
   have hwp (s t : ℝ) : preglue x u v R (s, t + 1) = preglue x u v R (s, t) :=
     periodic_preglue hxp hup hvp s t
   -- Both are weak solutions `w_R + ξ_i`, in the form of the gluing theorem.
-  have hweak {u' : ℝ × ℝ → V} {ξ : CylinderSobolev.W1p V p} (hu' : ContDiff ℝ 1 u')
+  have hweak {u' : ℝ × ℝ → V} {ξ : CylinderSobolev.W1p V p} (hu' : Differentiable ℝ u')
       (hp' : ∀ s t, u' (s, t + 1) = u' (s, t))
       (hF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1,
         ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u' z = 0)
@@ -776,19 +778,17 @@ theorem exists_pos_eventually_exists_rightInverse_eq_of_floerOperator_eq_zero_pr
             (fderiv ℝ (preglue x u v R) z (0, 1) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.2 -
               ω.hamiltonianVectorField (H z.2) (preglue x u v R z + continuousValue p ξ z)) =
           0 := by
-    filter_upwards [ae_floer_add_of_floerOperator_eq_zero ω hp hpt hw
-      (hu'.differentiable one_ne_zero) hwp hp' hF hξ] with z hz
+    filter_upwards [ae_floer_add_of_floerOperator_eq_zero ω hp hpt hw hu' hwp hp' hF hξ] with z hz
     simpa only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] using hz
-  have h := hinj ξ₁ ξ₂ hr₁ hr₂ (hweak hu₁ hp₁ hF₁ hξ₁) (hweak hu₂ hp₂ hF₂ hξ₂)
-  rw [hk, sub_self, norm_zero, mul_zero, norm_le_zero_iff, sub_eq_zero] at h
+  have h : ξ₁ = ξ₂ := by
+    simpa [hk, sub_eq_zero] using hinj ξ₁ ξ₂ hr₁ hr₂ (hweak hu₁ hp₁ hF₁ hξ₁) (hweak hu₂ hp₂ hF₂ hξ₂)
   -- Equal elements of `W^{1,p}` have equal continuous representatives `u_i - w_R`.
-  have hcv {u' : ℝ × ℝ → V} {ξ : CylinderSobolev.W1p V p} (hu' : ContDiff ℝ 1 u')
+  have hcv {u' : ℝ × ℝ → V} {ξ : CylinderSobolev.W1p V p} (hu' : Differentiable ℝ u')
       (hp' : ∀ s t, u' (s, t + 1) = u' (s, t))
       (hξ : (ξ : Lp (V × V × V) p stripMeasure) =ᵐ[stripMeasure] jet (u' - preglue x u v R)) :
       ⇑(continuousValue p ξ) = u' - preglue x u v R :=
-    coe_continuousValue_eq_of_ae_eq hp hpt (hu'.continuous.sub hw.continuous)
-      (fun s t ↦ by simp only [Pi.sub_apply, hp', hwp]) ξ
-      (by filter_upwards [hξ] with z hz; rw [hz, jet_apply])
+    coe_continuousValue_eq_of_ae_eq_jet hp hpt (hu'.continuous.sub hw.continuous)
+      (fun s t ↦ by simp only [Pi.sub_apply, hp', hwp]) ξ hξ
   have := (hcv hu₁ hp₁ hξ₁).symm.trans (h ▸ hcv hu₂ hp₂ hξ₂)
   exact sub_left_injective this
 
