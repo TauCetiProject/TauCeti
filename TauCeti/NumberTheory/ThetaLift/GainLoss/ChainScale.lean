@@ -37,7 +37,7 @@ private theorem thetaChainDepthCosts_le {x b k Y : ℝ} (hx : 1 ≤ x) (hb : 0 �
   have hx₀ : 0 < x := zero_lt_one.trans_le hx
   have hk₀ := hx₀.trans_le hk
   have hY₀ := hx₀.trans_le hY
-  have hlog := (log_le_sub_one_of_pos hx₀).trans (sub_le_self x zero_le_one)
+  have hlog := log_le_self hx₀.le
   have hnum : log x * (x * b) ≤ b * x ^ 2 := by
     calc
       _ ≤ x * (x * b) := mul_le_mul_of_nonneg_right hlog (by positivity)
@@ -100,20 +100,14 @@ open scoped Topology in
 private theorem eventually_thetaChainLoss_cutoff_bounds {ε : ℝ} (hε : 0 < ε) (A : ℝ) :
     ∀ᶠ x : ℝ in atTop, 2 ≤ x ∧ log x ≤ x ^ (1 / 4 : ℝ) ∧
       x ^ (A + 2) ≤ exp (x ^ (ε / 3)) ∧ exp (x ^ (ε / 3)) ≤ √(exp (x ^ ε)) := by
-  have hε₃ : 0 < ε / 3 := by positivity
-  have hlog := (isLittleO_log_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 4)).bound one_pos
-  have hpoly := ((isLittleO_log_rpow_atTop hε₃).const_mul_left (A + 2)).bound one_pos
-  filter_upwards [eventually_ge_atTop (2 : ℝ), hlog, hpoly,
+  filter_upwards [eventually_ge_atTop (2 : ℝ),
+    eventually_mul_log_pow_le_rpow 1 1 (by norm_num : (0 : ℝ) < 1 / 4),
+    eventually_rpow_le_exp_rpow (A + 2) (by positivity : 0 < ε / 3),
     eventually_const_mul_rpow_le_rpow (by linarith : ε / 3 < ε) 2] with x hx hlog hpoly hgap
-  have hx₀ : 0 < x := by linarith
-  refine ⟨hx, ?_, ?_, ?_⟩
-  · simpa only [Real.norm_eq_abs, abs_of_nonneg (log_nonneg (by linarith : 1 ≤ x)), one_mul,
-      abs_of_nonneg (rpow_nonneg hx₀.le _)] using hlog
-  · rw [rpow_def_of_pos hx₀, mul_comm (log x)]
-    exact exp_le_exp.mpr ((le_abs_self _).trans (by
-      simpa only [Real.norm_eq_abs, one_mul, abs_of_nonneg (rpow_nonneg hx₀.le _)] using hpoly))
-  · rw [← exp_half, exp_le_exp]
-    linarith
+  rw [one_mul, pow_one] at hlog
+  refine ⟨hx, hlog, hpoly, ?_⟩
+  rw [← exp_half, exp_le_exp]
+  linarith
 
 -- The small-prime contribution from the orbit parameter uses the polynomial budget for `P * r`.
 private theorem thetaChainSmallCost_le {x b X P r A : ℝ} (hx : 1 ≤ x) (hb : 0 ≤ b)
@@ -121,7 +115,7 @@ private theorem thetaChainSmallCost_le {x b X P r A : ℝ} (hx : 1 ≤ x) (hb : 
     P * (r * (x * b / X) * log x) ≤ b := by
   have hx₀ : 0 < x := zero_lt_one.trans_le hx
   have hlog₀ := log_nonneg hx
-  have hlog := (log_le_sub_one_of_pos hx₀).trans (sub_le_self x zero_le_one)
+  have hlog := log_le_self hx₀.le
   calc
     _ = (P * r) * (x * log x) * b / X := by ring
     _ ≤ x ^ A * (x * x) * b / X := by gcongr
@@ -164,7 +158,7 @@ theorem eventually_sum_log_mul_thetaChainSmallMediumLoss_le {ε : ℝ} (hε : 0 
       let b' := a / X
       ∀ (s : Finset ℕ) (k Y f : ℝ) (r Sc θ t L : ℝ≥0),
         s ⊆ Nat.primesLE ⌊X⌋₊ → x ^ 2 ≤ k → x ≤ Y → x ^ 2 ≤ f →
-        k ^ 2 * Y * (r : ℝ) ≤ x ^ A → (Sc : ℝ) ≤ x ^ A → (t : ℝ) ≤ x ^ A →
+        k ^ 2 * Y * (r : ℝ) ≤ x ^ A → X * (Sc : ℝ) ≤ b → (t : ℝ) ≤ x ^ A →
         X * (θ : ℝ) ≤ b → (L : ℝ) ≤ x ^ (2 * ε) →
         let W := b / (X * f) + (t : ℝ)
         (∑ p ∈ s, log p * ((C : ℝ) * (log x * (L : ℝ) * a / k) / p +
@@ -183,11 +177,6 @@ theorem eventually_sum_log_mul_thetaChainSmallMediumLoss_le {ε : ℝ} (hε : 0 
     (mul_self_sqrt hb.le)
   have hXX : X * X ≤ b := (mul_le_mul_of_nonneg_left hXb (by positivity)).trans hsqrt
   have hsmall := thetaChainSmallCost_le hx hb.le (exp_pos _) hr hpoly
-  have hSc' : X * (Sc : ℝ) ≤ b := calc
-    _ ≤ X * X := by
-      exact mul_le_mul_of_nonneg_left (hSc.trans
-        ((rpow_le_rpow_of_exponent_le hx (by linarith : A ≤ A + 2)).trans hpoly)) (by positivity)
-    _ ≤ _ := hXX
   have hk' : x ≤ k := (by nlinarith : x ≤ x ^ 2).trans hk
   have hk₀ := hx₀.trans_le hk'
   have hY₀ := hx₀.trans_le hY
@@ -195,7 +184,7 @@ theorem eventually_sum_log_mul_thetaChainSmallMediumLoss_le {ε : ℝ} (hε : 0 
   have hW : X * W ≤ b / x := thetaChainWidthCost_le hx₂ (by positivity) hb.le hf ht hpoly hXX
   obtain ⟨hd₁, hd₂⟩ := thetaChainDepthCosts_le hx hb.le hk' hY
   have hB := thetaChainReciprocalCost_le hx hb.le hε.le hε' hk hL hlog'
-  have hM := thetaChainMediumCost_le hx (by positivity : 0 < X) hb.le hε' hlog' hθ hSc' hW
+  have hM := thetaChainMediumCost_le hx (by positivity : 0 < X) hb.le hε' hlog' hθ hSc hW
   have hsum := sum_log_mul_thetaChainSmallMediumLoss_le (P := k ^ 2 * Y) (D := k ^ 2 * Y ^ 3)
     (H := C * (log x * a)) (B := C * (log x * L * a / k)) (S := C * (r * b' * log x))
     (M := C * (b' / x + θ + Sc + W * log x * x ^ (ε / 8)) + √b)
