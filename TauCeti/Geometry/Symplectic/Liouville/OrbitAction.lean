@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.RadialHamiltonian
 import TauCeti.Geometry.Manifold.Flow.ShortPeriod
+import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Convex.Deriv
 
@@ -313,13 +314,11 @@ theorem exists_pos_forall_eq_const_or_neg_pathIntegral_sub_integral_gt
       exact hφm.derivWithin_nonneg
     rcases hd.eq_or_lt with hd | hd
     · -- If `φ'(c) = 0`, the field `X_F = φ'(c) X_r` vanishes along the orbit.
-      have hγc : γ = fun _ ↦ γ 0 := hγ.eq_const_of_forall_apply_eq_zero fun t ↦ by
+      have hγc : γ = fun _ ↦ γ 0 := funext fun t ↦ hγ.apply_eq_of_forall_eq_zero (fun t ↦ by
         have hlevel := h.liouvilleRadialCoordinate_eq_of_isMIntegralCurve hZ hR hF hφ hγ ht₀ t
         have hRt : R < liouvilleRadialCoordinate Z W (γ t) := hlevel ▸ ht₀
-        rw [h.hamiltonianVectorField_eq_smul_of_eventuallyEq hZ
-          ((h.one_lt_liouvilleRadialCoordinate_iff hZ).1 (hR.trans_lt hRt))
-          (h.eventuallyEq_comp_liouvilleRadialCoordinate_of_lt hZ hF hRt)
-          (hφ.differentiableAt (Ioi_mem_nhds hRt)), hlevel, ← hd, zero_smul]
+        rw [h.hamiltonianVectorField_eq_smul_of_lt hZ hR hF hRt
+          (hφ.differentiableAt (Ioi_mem_nhds hRt)), hlevel, ← hd, zero_smul]) 0 t
       exact Or.inl ⟨hγc, hconstAction hγc⟩
     · exact Or.inr (h.lt_neg_pathIntegral_sub_integral_of_deriv_pos hZ hR hF hφ hφc hc' hper hγ
         hγ1 ht₀ hd)
