@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 import TauCeti.Probability.Martingale.Convergence
 
@@ -42,7 +41,7 @@ The densities stabilize in `L¹(μ; X)`. If they did not, there would be `ε > 0
 sequence `m₀ ≤ m₁ ≤ ⋯` of countably generated sub-σ-algebras with `‖G mₙ₊₁ - G mₙ‖₁ > ε`. The
 σ-algebra `m∞ = ⨆ₙ mₙ` is countably generated too, and `G mₙ = μ[G m∞ | mₙ]` converges to `G m∞`
 in `L¹` by Lévy's upward theorem for Banach-valued functions
-(`MeasureTheory.tendsto_eLpNorm_one_condExp_of_tendsto`), a contradiction. Taking the supremum
+(`MeasureTheory.MemLp.tendsto_eLpNorm_condExp`), a contradiction. Taking the supremum
 `M` of countably many σ-algebras beyond which the densities move by less than `1 / k`, the density
 `G m` agrees with `G M` almost everywhere for every countably generated `m ≥ M`. For a measurable
 set `A`, the σ-algebra `M ⊔ σ(A)` is countably generated and contains `A`, so
@@ -118,9 +117,9 @@ private theorem tendsto_eLpNorm_sub_of_isTrimDensity {T : ℕ → MeasurableSpac
     (hG : ∀ n, IsTrimDensity μ v (T n) (G n)) (hG' : IsTrimDensity μ v (⨆ n, T n) G') :
     Tendsto (fun n => eLpNorm (G n - G') 1 μ) atTop (𝓝 0) := by
   have hsup : (⨆ n, T n) ≤ m0 := iSup_le hT0
-  let ℱ : Filtration ℕ m0 := ⟨T, hT, hT0⟩
-  have hlim := tendsto_eLpNorm_one_condExp_of_tendsto (μ := μ) (𝔽 := T) (m := ⨆ n, T n)
-    (fun g => tendsto_eLpNorm_condExp (ℱ := ℱ) g) G'
+  have hlim : Tendsto (fun n => eLpNorm (μ[G' | T n] - μ[G' | ⨆ n, T n]) 1 μ) atTop (𝓝 0) :=
+    (memLp_one_iff_integrable.2 hG'.2.1).tendsto_eLpNorm_condExp (ℱ := ⟨T, hT, hT0⟩)
+      ENNReal.one_ne_top
   rw [condExp_of_stronglyMeasurable hsup hG'.1 hG'.2.1] at hlim
   refine hlim.congr fun n => eLpNorm_congr_ae ?_
   filter_upwards [(hG n).ae_eq_condExp (le_iSup T n) hsup hG'] with x hx
@@ -148,8 +147,7 @@ private theorem exists_forall_eLpNorm_sub_le {D : MeasurableSpace S → S → X}
   have hTsucc (n : ℕ) : T (n + 1) = next (T n) := Function.iterate_succ_apply' next n ⊥
   have hT (n : ℕ) : T n ≤ m0 ∧ @CountablyGenerated S (T n) := by
     induction n with
-    | zero => exact ⟨bot_le,
-        @CountablyGenerated.mk S ⊥ ⟨∅, countable_empty, generateFrom_empty.symm⟩⟩
+    | zero => exact ⟨bot_le, CountablyGenerated.bot⟩
     | succ n ih =>
       rw [hTsucc]
       exact ⟨(hnext _ ih).2.1, (hnext _ ih).2.2.1⟩
@@ -214,16 +212,14 @@ theorem hasRNPWith_of_forall_countablyGenerated_trim [IsFiniteMeasure μ]
   have hσ (m : MeasurableSpace S) (hm : m ≤ m0) (hmcg : @CountablyGenerated S m) {A : Set S}
       (hA : MeasurableSet[m0] A) : (m ⊔ generateFrom {A}) ≤ m0 ∧
         @CountablyGenerated S (m ⊔ generateFrom {A}) ∧ MeasurableSet[m ⊔ generateFrom {A}] A :=
-    ⟨sup_le hm (generateFrom_le fun _ hs => hs ▸ hA),
-      hmcg.sup (@CountablyGenerated.mk S (generateFrom {A}) ⟨{A}, countable_singleton A, rfl⟩),
+    ⟨sup_le hm (generateFrom_singleton_le hA),
+      hmcg.sup (countable_singleton A).countablyGenerated_generateFrom,
       (le_sup_right : generateFrom {A} ≤ _) A (measurableSet_generateFrom rfl)⟩
-  have hbot : @CountablyGenerated S ⊥ :=
-    @CountablyGenerated.mk S ⊥ ⟨∅, countable_empty, generateFrom_empty.symm⟩
   by_cases hX : CompleteSpace X
   swap
   · -- Every Bochner integral in an incomplete space vanishes, and so does `v`.
     refine ⟨0, integrable_zero _ _ _, VectorMeasure.ext fun A hA => ?_⟩
-    obtain ⟨h0, hcg, hAm⟩ := hσ ⊥ bot_le hbot hA
+    obtain ⟨h0, hcg, hAm⟩ := hσ ⊥ bot_le CountablyGenerated.bot hA
     rw [withDensityᵥ_zero, zero_apply, ← (hD _ ⟨h0, hcg⟩).2.2 A hAm,
       integral_of_not_completeSpace hX]
   obtain ⟨M, hM0, hMcg, hM⟩ := exists_forall_ae_eq (μ := μ) (v := v)
