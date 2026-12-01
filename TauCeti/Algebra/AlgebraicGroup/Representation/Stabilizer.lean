@@ -52,16 +52,14 @@ schemes over any field.
   rational points carrying `W` onto itself.
 * `Submodule.stabilizerHopfIdeal_le_iff`: its universal property among Hopf ideals.
 * `Submodule.stabilizerHopfIdeal_eq_bot_iff`: it vanishes exactly when `W` is a subcomodule.
-* `Submodule.stabilizerHopfIdeal_map_of_injective`: an injective morphism of representations
-  does not change stabilizers.
 * `Submodule.mem_lieSubalgebra_stabilizerHopfIdeal_iff`: its Lie algebra is the stabilizer of
   `W` under the differentiated representation.
 * `Submodule.stabilizerHopfIdeal_map_le`: mapping a subspace along a comodule morphism gives
   a smaller stabilizer Hopf ideal.
 * `Submodule.stabilizerHopfIdeal_map_of_ker_le`: a comodule morphism whose kernel lies in the
   subspace preserves its stabilizer Hopf ideal.
-* `Submodule.stabilizerHopfIdeal_map_of_injective`: an injective comodule morphism preserves
-  stabilizer Hopf ideals.
+* `Submodule.stabilizerHopfIdeal_map_of_injective`: an injective morphism of representations
+  does not change stabilizers.
 * `Submodule.stabilizerHopfIdeal_prod_bot`: embedding a subspace in the first summand preserves
   its stabilizer.
 
@@ -76,7 +74,7 @@ public section
 open scoped TensorProduct
 open TauCeti
 
-universe u v w x
+universe u v w
 
 noncomputable section
 
@@ -359,29 +357,6 @@ section Map
 variable {V W : Type*} [AddCommGroup V] [Module k V] [Comodule k H V] [AddCommGroup W]
   [Module k W] [Comodule k H W]
 
-/-- **Stabilizers along an injective morphism.** An injective morphism `f : V → W` of
-representations does not change stabilizers: `f(L)` and `L` have the same stabilizer Hopf ideal. -/
-theorem stabilizerHopfIdeal_map_of_injective (f : Comodule.Hom k H V W)
-    (hf : Function.Injective f) (L : Submodule k V) :
-    (L.map f.toLinearMap).stabilizerHopfIdeal H = L.stabilizerHopfIdeal H := by
-  refine eq_of_forall_ge_iff fun J ↦ ?_
-  -- Test both stabilizers against the quotient point `H → H ⧸ J`, whose kernel is `J`.
-  let g := WithConv.toConv (Ideal.Quotient.mkₐ k J.toIdeal)
-  have hJ : RingHom.ker g.ofConv = J.toIdeal := Ideal.Quotient.mkₐ_ker k _
-  rw [← HopfIdeal.toIdeal_le_toIdeal, ← HopfIdeal.toIdeal_le_toIdeal, ← hJ,
-    stabilizerHopfIdeal_le_ker_iff, stabilizerHopfIdeal_le_ker_iff]
-  exact Comodule.Hom.map_endOfPoint_baseChange_eq_iff f hf L _
-
-end Map
-
-end Hopf
-
-section Map
-
-variable {k : Type u} [Field k] {H : Type v} [CommRing H] [HopfAlgebra k H]
-  {M : Type w} {V : Type x} [AddCommGroup M] [Module k M] [Comodule k H M]
-  [AddCommGroup V] [Module k V] [Comodule k H V]
-
 /-- Mapping a subspace along a comodule morphism gives a smaller stabilizer Hopf ideal. -/
 theorem stabilizerHopfIdeal_map_le (W : Submodule k M) (f : Comodule.Hom k H M V) :
     (W.map f.toLinearMap).stabilizerHopfIdeal H ≤ W.stabilizerHopfIdeal H := by
@@ -412,20 +387,12 @@ theorem stabilizerHopfIdeal_map_of_ker_le (W : Submodule k M)
   rw [← hφ]
   simpa only [LinearMap.dualMap_apply', LinearMap.comp_assoc, q, mapQ_mkQ] using h
 
-/-- An injective comodule morphism preserves the stabilizer Hopf ideal of a subspace, since
-its kernel is zero. -/
-theorem stabilizerHopfIdeal_map_of_injective (W : Submodule k M)
-    (f : Comodule.Hom k H M V) (hf : Function.Injective f) :
-    (W.map f.toLinearMap).stabilizerHopfIdeal H = W.stabilizerHopfIdeal H :=
-  W.stabilizerHopfIdeal_map_of_ker_le f ((LinearMap.ker_eq_bot.mpr hf).le.trans bot_le)
-
-end Map
-
-section Product
-
-variable {k : Type u} [Field k] {H : Type v} [CommRing H] [HopfAlgebra k H]
-  {M : Type w} {V : Type x} [AddCommGroup M] [Module k M] [Comodule k H M]
-  [AddCommGroup V] [Module k V] [Comodule k H V]
+/-- **Stabilizers along an injective morphism.** An injective morphism `f : V → W` of
+representations does not change stabilizers: `f(L)` and `L` have the same stabilizer Hopf ideal. -/
+theorem stabilizerHopfIdeal_map_of_injective (f : Comodule.Hom k H V W)
+    (hf : Function.Injective f) (L : Submodule k V) :
+    (L.map f.toLinearMap).stabilizerHopfIdeal H = L.stabilizerHopfIdeal H :=
+  L.stabilizerHopfIdeal_map_of_ker_le f ((LinearMap.ker_eq_bot.mpr hf).le.trans bot_le)
 
 attribute [local instance] Comodule.Prod
 
@@ -434,9 +401,11 @@ attribute [local instance] Comodule.Prod
 theorem stabilizerHopfIdeal_prod_bot (W : Submodule k M) :
     (W.prod (⊥ : Submodule k V)).stabilizerHopfIdeal H = W.stabilizerHopfIdeal H := by
   simpa only [Comodule.prodInl_toLinearMap, map_inl] using
-    W.stabilizerHopfIdeal_map_of_injective (Comodule.prodInl (N := V))
-      (LinearMap.inl_injective (R := k) (M := M) (M₂ := V))
+    stabilizerHopfIdeal_map_of_injective (Comodule.prodInl (N := V))
+      (LinearMap.inl_injective (R := k) (M := M) (M₂ := V)) W
 
-end Product
+end Map
+
+end Hopf
 
 end Submodule
