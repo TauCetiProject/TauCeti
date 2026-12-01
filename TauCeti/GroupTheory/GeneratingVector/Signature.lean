@@ -185,6 +185,8 @@ theorem eq_ofList_iff : σ = ofList h l hl ↔ σ.h = h ∧ σ.periods.Perm l :=
     exact List.Perm.eq_of_sortedLE σ.sortedLE_periods List.sortedLE_mergeSort
       (hp.trans (List.mergeSort_perm l _).symm)
 
+/-- Two signatures built by `ofList` are equal exactly when their quotient genera agree and their
+lists of orders are permutations of each other. -/
 theorem ofList_eq_ofList_iff {h' : ℕ} {l' : List ℕ} {hl' : ∀ x ∈ l', 2 ≤ x} :
     ofList h l hl = ofList h' l' hl' ↔ h = h' ∧ l.Perm l' := by
   rw [eq_ofList_iff, h_ofList, periods_ofList]
@@ -226,7 +228,9 @@ theorem mu_eq_of_periods_eq (hp : σ.periods = l) :
   rw [mu_eq_sum_periods, hp, Multiset.map_coe, Multiset.sum_coe]
   simp only [one_div]
 
-/-- No period is `1`, the hypothesis under which the orbifold deficit estimates are sharp. -/
+/-- No period is `1`. This is the hypothesis of the deficit lower bound
+`TauCeti.card_div_two_le_sum_one_sub_one_div`, used in `le_mu`, and of the equality case
+`TauCeti.orbifold_deficit_eq_one_div_forty_two_iff` of the `1/42` bound. -/
 theorem one_notMem_periods : 1 ∉ (σ.periods : Multiset ℕ) := fun h1 => by
   have := σ.two_le_of_mem_periods (Multiset.mem_coe.1 h1)
   omega
@@ -245,6 +249,8 @@ theorem mu_le : σ.mu ≤ 2 * (σ.h : ℚ) - 2 + σ.r := by
   rw [mu_eq_sum_periods]
   linarith
 
+/-- The Riemann–Hurwitz quantity is at least `-2`, the value attained by the signature `(0; ∅)`
+of the sphere. -/
 theorem neg_two_le_mu : -2 ≤ σ.mu := by
   have := σ.le_mu
   have : (0 : ℚ) ≤ σ.h := by positivity
@@ -404,6 +410,7 @@ theorem two_mul_genusOfOrder_sub_two (n : ℕ) : 2 * σ.genusOfOrder n - 2 = n *
 theorem genusOfOrder_zero : σ.genusOfOrder 0 = 1 := by
   simp [genusOfOrder_def]
 
+/-- The rational genus `genusOfOrder σ n` is at least `2` exactly when `2 ≤ n μ(σ)`. -/
 theorem two_le_genusOfOrder_iff (n : ℕ) : 2 ≤ σ.genusOfOrder n ↔ 2 ≤ n * σ.mu := by
   rw [genusOfOrder_def]
   constructor <;> intro h <;> linarith
