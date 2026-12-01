@@ -41,6 +41,10 @@ coordinates of any `x` in the frame `u, v` (`TauCeti.im_mul_conj_mul`).
 `src/Lib/CM/Sigma/Basic.lean`) in grh-lean (https://github.com/lsernau/grh-lean, commit `72fead1`,
 Apache 2.0, Copyright 2026 Anthropic, PBC). There it is stated for the Riemann form of a period
 pair; here it is the underlying identity for arbitrary `u, v, x ∈ ℂ`.
+
+`TauCeti.linearIndependent_pair_iff_im_conj_mul_ne_zero` specialises Mathlib's basis-determinant
+criterion `Module.Basis.is_basis_iff_det` to `Complex.basisOneI`, identifying that determinant with
+Mathlib's oriented area `Complex.areaForm`.
 -/
 
 public section
@@ -106,13 +110,12 @@ open Complex ComplexConjugate
 attribute [local instance] Complex.finrank_real_complex_fact
 
 /-- Two complex numbers `ω₁`, `ω₂` are linearly independent over `ℝ` exactly when the oriented
-area `Im (conj ω₁ ω₂)` of the parallelogram they span is nonzero.
-
-This is Mathlib's basis-determinant criterion `Module.Basis.is_basis_iff_det` for the basis
-`Complex.basisOneI`, whose determinant is the oriented area by `Complex.areaForm`; spanning follows
-from independence by `LinearIndependent.span_eq_top_of_card_eq_finrank`. -/
+area `Im (conj ω₁ ω₂)` of the parallelogram they span is nonzero. -/
 theorem linearIndependent_pair_iff_im_conj_mul_ne_zero {ω₁ ω₂ : ℂ} :
     LinearIndependent ℝ ![ω₁, ω₂] ↔ (conj ω₁ * ω₂).im ≠ 0 := by
+  -- The basis-determinant criterion `Module.Basis.is_basis_iff_det` for `Complex.basisOneI`,
+  -- whose determinant is the oriented area by `Complex.areaForm`; spanning follows from
+  -- independence by `LinearIndependent.span_eq_top_of_card_eq_finrank`.
   have hD : basisOneI.det ![ω₁, ω₂] = (conj ω₁ * ω₂).im := by
     rw [← Complex.areaForm, Complex.orientation.areaForm_to_volumeForm,
       Complex.orientation.volumeForm_robust orthonormalBasisOneI rfl, toBasis_orthonormalBasisOneI]
