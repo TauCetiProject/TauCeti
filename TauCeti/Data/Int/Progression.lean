@@ -151,10 +151,14 @@ theorem exists_dvd_progressionTerm_iff_modEq (n : ℤ) {d : ℤ} {r : ℕ} (hr :
   have : NeZero r := ⟨hr.ne'⟩
   obtain ⟨u, hu⟩ := isUnit_intCast_iff_gcd_eq_one.mpr hd
   refine ⟨(-(n : ZMod r) * ↑u⁻¹).val, ZMod.val_lt _, fun i ↦ ?_⟩
-  rw [← ZMod.natCast_eq_natCast_iff, ZMod.natCast_zmod_val, Units.eq_mul_inv_iff_mul_eq, hu,
-    ← ZMod.intCast_zmod_eq_zero_iff_dvd, progressionTerm_def]
-  push_cast
-  rw [add_eq_zero_iff_eq_neg']
+  -- `r` divides the term exactly when it vanishes in `ZMod r`
+  have hdvd : (r : ℤ) ∣ n.progressionTerm d i ↔ (n : ZMod r) + i * d = 0 := by
+    simp [← ZMod.intCast_zmod_eq_zero_iff_dvd, progressionTerm_def]
+  -- solve `n + i * d = 0` for `i` using the unit `u = d`
+  have hsolve : (n : ZMod r) + i * d = 0 ↔ (i : ZMod r) = -n * ↑u⁻¹ := by
+    rw [Units.eq_mul_inv_iff_mul_eq, hu, add_eq_zero_iff_eq_neg']
+  -- an equality of residues in `ZMod r` is a congruence modulo `r`
+  rw [hdvd, hsolve, ← ZMod.natCast_eq_natCast_iff, ZMod.natCast_zmod_val]
 
 /-- The indices `i < k` at which `r` divides the term `n + i * d` of the progression with initial
 term `n` and difference `d`. -/
@@ -246,8 +250,8 @@ theorem abs_card_progressionDvdIndices_sub_div_lt {K : Type*} [Field K] [LinearO
   obtain ⟨v, -, hcard⟩ := exists_card_progressionDvdIndices_eq (n := n) (k := k) hr hd
   have hr' : (0 : K) < r := by exact_mod_cast hr
   have hk : (k : K) / r = (k / r : ℕ) + (k % r : ℕ) / r := by
-    rw [eq_comm, add_div' _ _ _ hr'.ne', div_left_inj₀ hr'.ne']
-    exact_mod_cast Nat.div_add_mod' k r
+    field_simp
+    exact_mod_cast (Nat.div_add_mod k r).symm
   have hlt : ((k % r : ℕ) : K) / r < 1 := (div_lt_one hr').mpr (by exact_mod_cast k.mod_lt hr)
   have hnn : 0 ≤ ((k % r : ℕ) : K) / r := by positivity
   rw [hcard, hk, abs_sub_lt_iff]
