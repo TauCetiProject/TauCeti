@@ -603,7 +603,8 @@ theorem exists_continuousLinearEquiv_complexMethodSpace_eq_negPow
     rw [S.sumSpaceEmbed_fstToSum, S.sumSpaceEmbed_sndToSum, h₀, h₁, hx]
   have hD' : ∀ x : (A.domainCouple hA h hpos hker).inter,
       S.fstToSum.comp (e₀ : H →L[ℂ] X₀) ((A.domainCouple hA h hpos hker).interFst x) =
-        S.sndToSum.comp (e₁ : H →L[ℂ] X₁) ((A.domainCouple hA h hpos hker).interSnd x) := hD
+        S.sndToSum.comp (e₁ : H →L[ℂ] X₁) ((A.domainCouple hA h hpos hker).interSnd x) :=
+    fun x ↦ by simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe] using hD x
   have hDsymm : ∀ y : S.inter,
       (A.domainCouple hA h hpos hker).fstToSum (e₀.symm (S.interFst y)) =
         (A.domainCouple hA h hpos hker).sndToSum (e₁.symm (S.interSnd y)) := fun y ↦ by
@@ -617,16 +618,14 @@ theorem exists_continuousLinearEquiv_complexMethodSpace_eq_negPow
         (S.fstToSum.comp (e₀ : H →L[ℂ] X₀)) (S.sndToSum.comp (e₁ : H →L[ℂ] X₁)) hD' w)) =
         (A.domainCouple hA h hpos hker).sumSpaceEmbed w := by
     obtain ⟨a, b, rfl⟩ := (A.domainCouple hA h hpos hker).exists_fstToSum_add_sndToSum_eq w
-    -- The additions of the sum spaces carry the instances of `sumLift`, so `map_add` is
-    -- instantiated with each map given explicitly.
+    -- These additions carry the instances of the couples, which the generic `map_add` does not
+    -- unify with, so `map_add` is instantiated with each map given explicitly.
     rw [ContinuousLinearMap.map_add ((A.domainCouple hA h hpos hker).sumLift
         (S.fstToSum.comp (e₀ : H →L[ℂ] X₀)) (S.sndToSum.comp (e₁ : H →L[ℂ] X₁)) hD'),
-      sumLift_fstToSum, sumLift_sndToSum, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.comp_apply, S.sumSpaceEmbed.map_add,
-      (A.domainCouple hA h hpos hker).sumSpaceEmbed.map_add, j.map_add, sumSpaceEmbed_fstToSum,
-      sumSpaceEmbed_sndToSum, sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum,
-      ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe, h₀, h₁, domainCouple_embed₀,
-      domainCouple_embed₁, ContinuousLinearMap.id_apply]
+      S.sumSpaceEmbed.map_add, (A.domainCouple hA h hpos hker).sumSpaceEmbed.map_add, j.map_add]
+    simp only [sumLift_fstToSum, sumLift_sndToSum, ContinuousLinearMap.comp_apply,
+      sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, ContinuousLinearEquiv.coe_coe, h₀, h₁,
+      domainCouple_embed₀, domainCouple_embed₁, ContinuousLinearMap.id_apply]
   have hmap (u : (A.domainCouple hA h hpos hker).ComplexMethodSpace θ) :
       j (S.sumSpaceEmbed (ComplexMethodSpace.toSum
         (ComplexMethodSpace.mapEquiv θ e₀ e₁ hD hDsymm u))) =

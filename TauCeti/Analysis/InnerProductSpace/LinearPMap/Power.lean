@@ -262,7 +262,8 @@ theorem range_negPow_eq_of_le_one {Y : ℝ≥0 → Submodule ℂ H}
     -- `x = A^{-k} g` with `g ∈ Y θ`, the range of `A^{-θ}`.
     obtain ⟨g, rfl⟩ := LinearMap.mem_range.1 (hle k θ hθ hx)
     obtain ⟨g', hg'⟩ := LinearMap.mem_range.1 ((hY θ hθ).symm ▸ (hmem k θ hθ g).1 hx)
-    exact ⟨g', by rw [← hg']; rfl⟩
+    simp only [ContinuousLinearMap.coe_coe] at hg'
+    exact ⟨g', by rw [hg', ContinuousLinearMap.coe_coe]⟩
 
 /-- **Isomorphisms carried by `A^{-σ}`.** If `A^{-τ}` and `A^{-(σ + τ)}`, read in `H` through maps
 `ιX : X → H` and `ιY : Y → H`, are isomorphisms `L : H ≃ X` and `L' : H ≃ Y`, then `A^{-σ}`, read
