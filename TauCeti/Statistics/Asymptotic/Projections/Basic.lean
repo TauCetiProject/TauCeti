@@ -67,10 +67,8 @@ theorem variance_eq_variance_sub_add_variance_of_isProjection (hT : MemLp T 2 μ
     (hS : MemLp S 2 μ) (horth : ∫ ω, (T ω - S ω) * S ω ∂μ = 0)
     (hconst : ∫ ω, (T ω - S ω) ∂μ = 0) :
     Var[T; μ] = Var[T - S; μ] + Var[S; μ] := by
-  have h := variance_add (hT.sub hS) hS
-  rw [covariance_sub_left hT hS hS, covariance_eq_variance_of_isProjection hT hS horth hconst,
-    covariance_self hS.aemeasurable, sub_add_cancel] at h
-  linarith
+  rw [variance_sub hT hS, covariance_eq_variance_of_isProjection hT hS horth hconst]
+  ring
 
 /-- **The standardized distance to a projection.** If the residual `T - S` of a square-integrable
 `T` is orthogonal to `S` and to the constants, and `S` has nonzero variance, then
@@ -93,6 +91,7 @@ theorem integral_sq_standardized_sub_of_isProjection (hT : MemLp T 2 μ)
   have ha : 0 < Real.sqrt Var[T; μ] := hb.trans_le (Real.sqrt_le_sqrt hle)
   have hA := Real.sq_sqrt (variance_nonneg T μ)
   have hB := Real.sq_sqrt (variance_nonneg S μ)
+  rw [Real.sqrt_div (variance_nonneg S μ)]
   generalize Real.sqrt Var[T; μ] = a at ha hA ⊢
   generalize Real.sqrt Var[S; μ] = b at hb hB ⊢
   -- The integrand is the squared centred value of `Z = T a⁻¹ - S b⁻¹`.
@@ -106,7 +105,6 @@ theorem integral_sq_standardized_sub_of_isProjection (hT : MemLp T 2 μ)
     variance_mul_const, variance_mul_const] at hvar
   simp only [Pi.sub_apply] at hvar
   rw [hmean] at hvar
-  rw [← hA, ← hB, ← div_pow, Real.sqrt_sq (div_nonneg hb.le ha.le)]
   calc ∫ ω, ((T ω - ∫ ω', T ω' ∂μ) / a - (S ω - ∫ ω', S ω' ∂μ) / b) ^ 2 ∂μ
       = ∫ ω, (T ω * a⁻¹ - S ω * b⁻¹ - ((∫ ω', T ω' ∂μ) * a⁻¹ - (∫ ω', S ω' ∂μ) * b⁻¹)) ^ 2 ∂μ := by
         congr with ω

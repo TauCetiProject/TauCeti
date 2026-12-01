@@ -153,7 +153,8 @@ theorem integral_integral_update_pi {E : Type*} [NormedAddCommGroup E] [NormedSp
 finite coordinate is integrable: the refresh pushes `Measure.pi P ⊗ P i` forward to a finite
 multiple of `Measure.pi P` (`TauCeti.map_update_prod_pi`). -/
 theorem integrable_comp_update_prod (P : ∀ i, Measure (α i)) [∀ i, SigmaFinite (P i)] (i : ι)
-    [IsFiniteMeasure (P i)] {E : Type*} [NormedAddCommGroup E] {T : (∀ i, α i) → E}
+    [IsFiniteMeasure (P i)] {ε : Type*} [TopologicalSpace ε] [ESeminormedAddMonoid ε]
+    {T : (∀ i, α i) → ε}
     (hT : Integrable T (Measure.pi P)) :
     Integrable (fun q : (∀ j, α j) × α i ↦ T (update q.1 i q.2)) ((Measure.pi P).prod (P i)) := by
   refine Integrable.comp_measurable ?_ measurable_update'
@@ -213,33 +214,35 @@ theorem integral_mul_comp_eval_eq {𝕜 : Type*} [RCLike 𝕜] (P : ∀ i, Measu
   rw [← integral_integral_update_pi_swap P i hTh]
   simp only [update_self, integral_mul_const]
 
-omit [DecidableEq ι] in
 /-- **Factorization over two distinct coordinates.** For `j ≠ i` and a product of σ-finite
-measures in which every factor other than the `j`-th and the `i`-th is a probability measure, the
-Bochner integral of `x ↦ u (xⱼ) * v (xᵢ)` is the product of the Bochner integrals of `u` under
-`P j` and of `v` under `P i`. No measurability is assumed: as in `MeasureTheory.integral_prod_mul`,
-both sides are `0` when `u` or `v` is not integrable. For square-integrable `u` and `v` under
-probability measures, it says that `u (Xⱼ)` and `v (Xᵢ)` are uncorrelated. -/
+measures in which the factors other than the `j`-th and the `i`-th have masses with product `1`
+(for instance probability measures), the Bochner integral of `x ↦ u (xⱼ) * v (xᵢ)` is the product
+of the Bochner integrals of `u` under `P j` and of `v` under `P i`. No measurability is assumed:
+as in `MeasureTheory.integral_fintype_prod_eq_prod`, both sides are `0` when `u` or `v` is not
+integrable. For square-integrable `u` and `v` under probability measures, it says that `u (Xⱼ)`
+and `v (Xᵢ)` are uncorrelated. -/
 theorem integral_comp_eval_mul_comp_eval {𝕜 : Type*} [RCLike 𝕜] (P : ∀ i, Measure (α i))
     [∀ i, SigmaFinite (P i)] {i j : ι} (hji : j ≠ i)
-    (hP : ∀ k, k ≠ j → k ≠ i → IsProbabilityMeasure (P k)) (u : α j → 𝕜) (v : α i → 𝕜) :
+    (hP : ∏ k ∈ ({j, i} : Finset ι)ᶜ, (P k).real Set.univ = 1) (u : α j → 𝕜) (v : α i → 𝕜) :
     ∫ x, u (x j) * v (x i) ∂(Measure.pi P) = (∫ a, u a ∂(P j)) * ∫ b, v b ∂(P i) := by
-  classical
-  -- Split off the `j`-th coordinate, then the `i`-th one from the rest.
-  let i' : {k // k ≠ j} := ⟨i, hji.symm⟩
-  have hj := (measurePreserving_piSplitAt P j).integral_comp'
-    (fun z ↦ u z.1 * v (z.2 i'))
-  simp only [MeasurableEquiv.piSplitAt_apply] at hj
-  rw [hj]
-  refine (integral_prod_mul (μ := P j) (ν := Measure.pi fun k : {k // k ≠ j} ↦ P k) u
-    fun r ↦ v (r i')).trans ?_
-  congr 1
-  have : ∀ k : {k' : {k // k ≠ j} // k' ≠ i'}, IsProbabilityMeasure (P k) := fun k ↦
-    hP _ k.val.property fun h ↦ k.property (Subtype.ext h)
-  have hi := (measurePreserving_piSplitAt (fun k : {k // k ≠ j} ↦ P k) i').integral_comp'
-    (fun z ↦ v z.1)
-  simp only [MeasurableEquiv.piSplitAt_apply] at hi
-  rw [hi, integral_fun_fst, probReal_univ, one_smul]
+  -- The integrand is the product over all coordinates of `u` at `j`, `v` at `i` and `1` else.
+  let f : ∀ k, α k → 𝕜 := update (update (fun _ _ ↦ 1) j u) i v
+  have hfj : f j = u := by simp [f, update_of_ne hji]
+  have hfi : f i = v := by simp [f]
+  have hfk (k : ι) (hk : k ∈ ({j, i} : Finset ι)ᶜ) : f k = fun _ ↦ 1 := by
+    simp only [Finset.mem_compl, Finset.mem_insert, Finset.mem_singleton, not_or] at hk
+    simp [f, update_of_ne hk.1, update_of_ne hk.2]
+  calc ∫ x, u (x j) * v (x i) ∂(Measure.pi P) = ∫ x, ∏ k, f k (x k) ∂(Measure.pi P) := by
+        refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+        dsimp only
+        rw [← Finset.prod_mul_prod_compl {j, i}, Finset.prod_pair hji, hfj, hfi,
+          Finset.prod_eq_one fun k hk ↦ by rw [hfk k hk], mul_one]
+    _ = ∏ k, ∫ y, f k y ∂(P k) := integral_fintype_prod_eq_prod f
+    _ = (∫ a, u a ∂(P j)) * ∫ b, v b ∂(P i) := by
+        rw [← Finset.prod_mul_prod_compl {j, i}, Finset.prod_pair hji, hfj, hfi,
+          Finset.prod_congr rfl fun k hk ↦ (show ∫ y, f k y ∂(P k) = ((P k).real Set.univ : 𝕜) by
+            simp [hfk k hk, RCLike.real_smul_eq_coe_mul]), ← RCLike.ofReal_prod, hP,
+          RCLike.ofReal_one, mul_one]
 
 /-- The product formula for a `Fin n`-indexed product measure, by induction on `n`. -/
 private theorem lintegral_fin_nat_prod_eq_prod {n : ℕ} {α : Fin n → Type*}

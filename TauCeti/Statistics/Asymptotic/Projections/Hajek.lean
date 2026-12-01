@@ -53,6 +53,7 @@ projection statement needs a nonempty index type; the orthogonality holds in all
 public section
 
 open MeasureTheory ProbabilityTheory Function
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -181,15 +182,16 @@ theorem hajekProjection_sum_comp_eval (P : ∀ i, Measure (α i))
     integral_comp_eval (hf _).aestronglyMeasurable]
   simp [Finset.sum_sub_distrib]
 
-/-- The Hájek projection of a square-integrable statistic of independent coordinates is
-square-integrable. -/
+/-- For `1 ≤ p`, the Hájek projection of a statistic in `Lᵖ` of a product of finite measures is
+in `Lᵖ`; for `p = 2`, the projection of a square-integrable statistic is square-integrable. -/
 theorem memLp_hajekProjection (P : ∀ i, Measure (α i)) [∀ i, IsFiniteMeasure (P i)]
-    {T : (∀ i, α i) → ℝ} (hT : MemLp T 2 (Measure.pi P)) :
-    MemLp (hajekProjection P T) 2 (Measure.pi P) := by
+    {p : ℝ≥0∞} (hp : 1 ≤ p) {T : (∀ i, α i) → ℝ} (hT : MemLp T p (Measure.pi P)) :
+    MemLp (hajekProjection P T) p (Measure.pi P) := by
   have hc : ∀ j, MemLp (fun x : ∀ i, α i ↦ ∫ y, T (update y j (x j)) ∂(Measure.pi P) -
-      ∫ y, T y ∂(Measure.pi P)) 2 (Measure.pi P) := fun j ↦
-    memLp_comp_eval P (f := fun a ↦ ∫ y, T (update y j a) ∂(Measure.pi P) -
-      ∫ y, T y ∂(Measure.pi P)) ((memLp_integral_update P hT j).sub (memLp_const _))
+      ∫ y, T y ∂(Measure.pi P)) p (Measure.pi P) := fun j ↦
+    memLp_comp_eval P (fun _ _ ↦ inferInstance)
+      (f := fun a ↦ ∫ y, T (update y j a) ∂(Measure.pi P) - ∫ y, T y ∂(Measure.pi P))
+      ((memLp_integral_update P hp hT j).sub (memLp_const _))
   have h := (memLp_const (∫ y, T y ∂(Measure.pi P))).add (memLp_finsetSum' Finset.univ
     fun j _ ↦ hc j)
   convert h using 1
@@ -237,7 +239,8 @@ theorem integral_hajekProjection_mul_comp_eval (P : ∀ i, Measure (α i))
         integral_mul_comp_eval_eq P i hTg, ← integral_const_mul,
         ← integral_sub hcg (hg.const_mul m)]
       simp [hd, sub_mul]
-    · rw [integral_comp_eval_mul_comp_eval P hji (fun _ _ _ ↦ inferInstance), hdmean, zero_mul]
+    · rw [integral_comp_eval_mul_comp_eval P hji (Finset.prod_eq_one fun _ _ ↦ probReal_univ),
+        hdmean, zero_mul]
   calc ∫ x, hajekProjection P T x * g (x i) ∂μ
       = ∫ x, (m * g (x i) + ∑ j, d j (x j) * g (x i)) ∂μ := by
         refine integral_congr_ae (.of_forall fun x ↦ ?_)
@@ -260,13 +263,14 @@ theorem integral_sub_hajekProjection_mul_eq_zero (P : ∀ i, Measure (α i))
   have hgx : ∀ i, MemLp (fun x : ∀ i, α i ↦ g i (x i)) 2 (Measure.pi P) := fun i ↦
     (hg i).comp_measurePreserving (measurePreserving_eval P i)
   have hres : ∀ i, Integrable (fun x ↦ (T x - hajekProjection P T x) * g i (x i))
-      (Measure.pi P) := fun i ↦ (hT.sub (memLp_hajekProjection P hT)).integrable_mul (hgx i)
+      (Measure.pi P) := fun i ↦
+    (hT.sub (memLp_hajekProjection P one_le_two hT)).integrable_mul (hgx i)
   simp_rw [Finset.mul_sum]
   rw [integral_finsetSum _ fun i _ ↦ hres i]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   have hTg : Integrable (fun x ↦ T x * g i (x i)) (Measure.pi P) := hT.integrable_mul (hgx i)
   have hHg : Integrable (fun x ↦ hajekProjection P T x * g i (x i)) (Measure.pi P) :=
-    (memLp_hajekProjection P hT).integrable_mul (hgx i)
+    (memLp_hajekProjection P one_le_two hT).integrable_mul (hgx i)
   simp_rw [sub_mul]
   rw [integral_sub hTg hHg, integral_hajekProjection_mul_comp_eval P (hT.integrable one_le_two) i
     ((hg i).integrable one_le_two) hTg, sub_self]
