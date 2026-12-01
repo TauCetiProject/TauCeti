@@ -8,8 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Geometry.Symplectic.Complex.Line
 public import TauCeti.Geometry.Symplectic.Prod.Basic
+import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.RestrictScalars
-import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
 # Graphs of holomorphic functions are symplectic curves
@@ -34,9 +35,6 @@ images of `(1, I)` as `|c₁|² + |c₂|²`.
   `HasDerivAt.prod_stdComplexSymplecticForm_fderiv_one_I_pos`: more generally, a map `u : ℂ → ℂ²`
   with complex derivative `c` pulls `ω ⊕ ω` back to `|c₁|² + |c₂|²` times the area form, which is
   positive when `c ≠ 0`.
-* `TauCeti.SymplecticForm.injective_of_apply_one_I_ne_zero`: a real-linear map from `ℂ` on whose
-  frame `(1, I)` a symplectic form does not vanish is injective, so a map on whose tangent frames
-  the form is positive is an immersion.
 
 ## References
 
@@ -59,49 +57,9 @@ theorem prod_stdComplexSymplecticForm_one_I (a b : ℂ) :
     stdComplexSymplecticForm_eq_im_conj_mul]
   simp
 
-/-- **Positivity on a frame forces injectivity.** If a symplectic form `ω` does not vanish on the
-images `L 1` and `L I` of the frame `(1, I)` under a real-linear map `L : ℂ → V`, then `L` is
-injective: these images are linearly independent, since `ω` is alternating, and `(1, I)` spans
-`ℂ`. -/
-theorem SymplecticForm.injective_of_apply_one_I_ne_zero {V : Type*} [AddCommGroup V] [Module ℝ V]
-    (ω : SymplecticForm V) {L : ℂ →ₗ[ℝ] V} (h : ω (L 1) (L Complex.I) ≠ 0) :
-    Function.Injective L := by
-  refine LinearMap.injective_of_linearIndependent (v := ![1, Complex.I]) ?_ ?_
-  · rw [← Complex.coe_basisOneI]
-    exact Complex.basisOneI.span_eq
-  · convert ω.isAlt.linearIndependent_pair_of_mem_nonZeroDivisors
-      (mem_nonZeroDivisors_of_ne_zero h) using 1
-    ext i
-    fin_cases i <;> rfl
-
 end TauCeti
 
 open TauCeti
-
-/-- **The graph of a holomorphic function is a symplectic curve, quantitatively.** If `g : ℂ → ℂ`
-has complex derivative `c` at `z`, the standard symplectic form `ω ⊕ ω` of `ℂ²` evaluates on the
-images `(1, Dg 1)` and `(I, Dg I)` of the oriented frame `(1, I)` under the derivative of the graph
-`z ↦ (z, g z)` as `1 + |c|²`. -/
-theorem HasDerivAt.prod_stdComplexSymplecticForm_fderiv {g : ℂ → ℂ} {c z : ℂ}
-    (h : HasDerivAt g c z) :
-    stdComplexSymplecticForm.prod stdComplexSymplecticForm
-        (1, fderiv ℝ g z 1) (Complex.I, fderiv ℝ g z Complex.I) =
-      1 + Complex.normSq c := by
-  rw [(h.hasFDerivAt.restrictScalars ℝ).fderiv, prod_stdComplexSymplecticForm_one_I]
-  simp only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.toSpanSingleton_apply,
-    smul_eq_mul, one_mul, mul_left_comm (conj c), ← Complex.normSq_eq_conj_mul_self]
-  simp
-
-/-- **The graph of a holomorphic function is a symplectic curve.** If `g : ℂ → ℂ` is
-complex-differentiable at `z`, the standard symplectic form `ω ⊕ ω` of `ℂ²` is positive on the
-images `(1, Dg 1)` and `(I, Dg I)` of the oriented frame `(1, I)` under the derivative of the graph
-`z ↦ (z, g z)`. -/
-theorem DifferentiableAt.prod_stdComplexSymplecticForm_fderiv_pos {g : ℂ → ℂ} {z : ℂ}
-    (h : DifferentiableAt ℂ g z) :
-    0 < stdComplexSymplecticForm.prod stdComplexSymplecticForm
-      (1, fderiv ℝ g z 1) (Complex.I, fderiv ℝ g z Complex.I) := by
-  rw [h.hasDerivAt.prod_stdComplexSymplecticForm_fderiv]
-  linarith [Complex.normSq_nonneg (deriv g z)]
 
 /-- **A holomorphic map to `ℂ²` pulls `ω ⊕ ω` back to its energy density.** If `u : ℂ → ℂ × ℂ` has
 complex derivative `c` at `z`, the standard symplectic form `ω ⊕ ω` of `ℂ²` evaluates on the images
@@ -130,3 +88,27 @@ theorem HasDerivAt.prod_stdComplexSymplecticForm_fderiv_one_I_pos {u : ℂ → �
   · linarith [Complex.normSq_pos.2 h₁, Complex.normSq_nonneg c.2]
   · have h₂ : c.2 ≠ 0 := fun h₂ ↦ hc (Prod.ext h₁ h₂)
     linarith [Complex.normSq_pos.2 h₂, Complex.normSq_nonneg c.1]
+
+/-- **The graph of a holomorphic function is a symplectic curve, quantitatively.** If `g : ℂ → ℂ`
+has complex derivative `c` at `z`, the standard symplectic form `ω ⊕ ω` of `ℂ²` evaluates on the
+images `(1, Dg 1)` and `(I, Dg I)` of the oriented frame `(1, I)` under the derivative of the graph
+`z ↦ (z, g z)` as `1 + |c|²`. -/
+theorem HasDerivAt.prod_stdComplexSymplecticForm_fderiv {g : ℂ → ℂ} {c z : ℂ}
+    (h : HasDerivAt g c z) :
+    stdComplexSymplecticForm.prod stdComplexSymplecticForm
+        (1, fderiv ℝ g z 1) (Complex.I, fderiv ℝ g z Complex.I) =
+      1 + Complex.normSq c := by
+  have hu := ((hasDerivAt_id z).prodMk h).prod_stdComplexSymplecticForm_fderiv_one_I
+  rwa [DifferentiableAt.fderiv_prodMk differentiableAt_id
+    (h.differentiableAt.restrictScalars ℝ), fderiv_id, Complex.normSq_one] at hu
+
+/-- **The graph of a holomorphic function is a symplectic curve.** If `g : ℂ → ℂ` is
+complex-differentiable at `z`, the standard symplectic form `ω ⊕ ω` of `ℂ²` is positive on the
+images `(1, Dg 1)` and `(I, Dg I)` of the oriented frame `(1, I)` under the derivative of the graph
+`z ↦ (z, g z)`. -/
+theorem DifferentiableAt.prod_stdComplexSymplecticForm_fderiv_pos {g : ℂ → ℂ} {z : ℂ}
+    (h : DifferentiableAt ℂ g z) :
+    0 < stdComplexSymplecticForm.prod stdComplexSymplecticForm
+      (1, fderiv ℝ g z 1) (Complex.I, fderiv ℝ g z Complex.I) := by
+  rw [h.hasDerivAt.prod_stdComplexSymplecticForm_fderiv]
+  linarith [Complex.normSq_nonneg (deriv g z)]
