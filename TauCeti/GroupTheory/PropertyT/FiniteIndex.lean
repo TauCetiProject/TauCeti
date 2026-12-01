@@ -210,7 +210,7 @@ theorem HasUniformPosSemidefApprox.subgroupOf {Λ : Subgroup Γ}
   -- to `1` on `F`, hence on `Λ`.
   let ψ : Γ → ℂ := TauCeti.inducedFun s φ
   have hψF : ∀ g ∈ F, ‖ψ g - 1‖ < δ :=
-    TauCeti.norm_inducedFun_sub_one_lt_of_mem_samples hs hφF
+    TauCeti.norm_inducedFun_sub_one_lt_of_mem_lWordSamples hs hφF
   have hψh : ‖ψ (h : Γ) - 1‖ < ε ^ 2 / (2 * N) :=
     hFδ ψ (TauCeti.posSemidef_inducedFun s hφ)
       ((TauCeti.inducedFun_one s φ).trans h1) hψF (h : Γ) (Subgroup.mem_subgroupOf.mp hh)

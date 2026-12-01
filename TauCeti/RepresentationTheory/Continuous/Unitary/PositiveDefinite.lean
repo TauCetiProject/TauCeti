@@ -254,8 +254,8 @@ theorem tendsto_inner_gnsRepresentation_of_tendsto_mul {ι : Type*} {l : Filter 
         (f := fun i ↦ innerSLFlip 𝕜 (hφ.gnsRepresentation (s i) (hφ.gnsVector b)))
         (C := ‖hφ.gnsVector b‖)
         (Eventually.of_forall fun i ↦
-          (TauCeti.norm_innerSLFlip_apply_le
-            (hφ.gnsRepresentation (s i) (hφ.gnsVector b))).trans_eq
+          (innerSLFlip_apply_norm 𝕜
+            (hφ.gnsRepresentation (s i) (hφ.gnsVector b))).le.trans_eq
             (hπ.norm_map (s i) (hφ.gnsVector b)))
         (fun a ↦ by
           simpa only [innerSLFlip_apply_apply, gnsRepresentation_gnsVector, inner_gnsVector,

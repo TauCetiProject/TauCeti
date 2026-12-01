@@ -102,6 +102,7 @@ theorem apply_inr_apply_inl {R N K V : Type*} [Ring R] [Group N] [Group K] [AddC
 
 /-- Restricting a continuous representation successively along two monoid homomorphisms equals
 restricting along their composition. -/
+@[simp]
 theorem restrict_restrict {R G H K V : Type*} [Ring R] [Monoid G] [Monoid H] [Monoid K]
     [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V] [Module R V]
     (π : ContRepresentation R G V) (f : H →* G) (g : K →* H) :

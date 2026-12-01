@@ -31,7 +31,7 @@ definite.
 * `TauCeti.inducedFun_one`: agreement with `φ` at the identity.
 * `TauCeti.posSemidef_inducedFun`: induction preserves positive definiteness.
 * `TauCeti.tendsto_inducedFun_cofinite`: induction preserves vanishing at infinity.
-* `TauCeti.norm_inducedFun_sub_one_lt` and `TauCeti.norm_inducedFun_sub_one_lt_of_mem_samples`:
+* `TauCeti.norm_inducedFun_sub_one_lt` and `TauCeti.norm_inducedFun_sub_one_lt_of_mem_lWordSamples`:
   uniform closeness to `1` from closeness on `TauCeti.lWordSamples`.
 * `TauCeti.card_mul_one_sub_re_inducedFun` and
   `TauCeti.one_sub_re_le_card_mul_one_sub_re_inducedFun`: coset-average real-part identity and
@@ -145,7 +145,7 @@ theorem norm_inducedFun_sub_one_lt {s : G ⧸ H → G} (hs : ∀ x, (s x : G ⧸
 
 /-- If `φ` is within `ε` of `1` on `lWordSamples hs F`, then `inducedFun s φ` is within `ε` of `1`
 on `F`. -/
-theorem norm_inducedFun_sub_one_lt_of_mem_samples [DecidableEq H] {s : G ⧸ H → G}
+theorem norm_inducedFun_sub_one_lt_of_mem_lWordSamples [DecidableEq H] {s : G ⧸ H → G}
     (hs : ∀ x, (s x : G ⧸ H) = x) {φ : H → 𝕜} {F : Finset G} {ε : ℝ}
     (hφ : ∀ k ∈ lWordSamples hs F, ‖φ k - 1‖ < ε) :
     ∀ g ∈ F, ‖inducedFun s φ g - 1‖ < ε :=

@@ -52,7 +52,7 @@ theorem HasHaagerupProperty.of_finiteIndex {H : Subgroup G} [H.FiniteIndex]
   obtain ⟨φ, hpd, h1, hlim, hF'⟩ :=
     hasHaagerupProperty_iff.mp hH (lWordSamples hs F) ε hε
   exact ⟨inducedFun s φ, posSemidef_inducedFun s hpd, by rw [inducedFun_one, h1],
-    tendsto_inducedFun_cofinite s hlim, norm_inducedFun_sub_one_lt_of_mem_samples hs hF'⟩
+    tendsto_inducedFun_cofinite s hlim, norm_inducedFun_sub_one_lt_of_mem_lWordSamples hs hF'⟩
 
 /-- A group has the Haagerup property if and only if a given subgroup of finite index has it. -/
 theorem hasHaagerupProperty_iff_of_finiteIndex (H : Subgroup G) [H.FiniteIndex] :

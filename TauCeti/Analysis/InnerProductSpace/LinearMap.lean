@@ -22,7 +22,7 @@ An operator `T` whose matrix coefficients satisfy `‖⟪η, T ξ⟫‖ ≤ C �
 `⟪D f, g⟫ = ⟪H (T f), T g⟫ + ⟪w, S f g⟫` has norm at most `‖T‖² ‖H‖ + ‖S‖ ‖w‖`
 (`ContinuousLinearMap.opNorm_le_of_forall_inner_eq`); this is the pointwise bound for the Hessian
 of a composition `u ∘ Φ`, with `T = DΦ` and `S = D²Φ`. For the flipped inner product,
-`TauCeti.norm_innerSLFlip_apply_le` bounds `‖innerSLFlip 𝕜 z‖ ≤ ‖z‖`.
+`innerSLFlip_apply_norm` computes `‖innerSLFlip 𝕜 x‖ = ‖x‖`.
 -/
 
 public section
@@ -85,18 +85,15 @@ theorem opNorm_le_of_forall_inner_eq {E F G : Type*} [NormedAddCommGroup E]
 
 end ContinuousLinearMap
 
-namespace TauCeti
-
-/-- For any `z : E`, the continuous conjugate-linear functional `innerSLFlip 𝕜 z = ⟪·, z⟫` has
-operator norm at most `‖z‖`. -/
-theorem norm_innerSLFlip_apply_le {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
-    [InnerProductSpace 𝕜 E] (z : E) : ‖innerSLFlip 𝕜 z‖ ≤ ‖z‖ := by
-  have hflip : ‖innerSLFlip 𝕜 (E := E)‖ ≤ 1 := by
-    rw [innerSLFlip, LinearIsometryEquiv.norm_map]
-    exact norm_innerSL_le 𝕜
-  calc ‖innerSLFlip 𝕜 z‖
-      ≤ ‖innerSLFlip 𝕜 (E := E)‖ * ‖z‖ := ContinuousLinearMap.le_opNorm _ _
-    _ ≤ 1 * ‖z‖ := mul_le_mul_of_nonneg_right hflip (norm_nonneg _)
-    _ = ‖z‖ := one_mul _
-
-end TauCeti
+/-- For any `x : E`, the continuous conjugate-linear functional `innerSLFlip 𝕜 x = ⟪·, x⟫` has
+operator norm `‖x‖`. -/
+@[simp]
+theorem innerSLFlip_apply_norm (𝕜 : Type*) {E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] (x : E) : ‖innerSLFlip 𝕜 x‖ = ‖x‖ := by
+  refine le_antisymm
+    ((innerSLFlip 𝕜 x).opNorm_le_bound (norm_nonneg _) fun y ↦ by
+      simpa only [innerSLFlip_apply_apply, mul_comm] using norm_inner_le_norm y x) ?_
+  rw [← innerSL_apply_norm 𝕜 x]
+  refine (innerSL 𝕜 x).opNorm_le_bound (norm_nonneg _) fun y ↦ ?_
+  rw [innerSL_apply_apply, ← inner_conj_symm, RCLike.norm_conj]
+  exact (innerSLFlip 𝕜 x).le_opNorm y
