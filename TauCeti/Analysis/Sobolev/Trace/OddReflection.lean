@@ -654,6 +654,20 @@ theorem Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection {ν : F} (hν : ν 
       ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv, hR,
       LinearIsometryEquiv.symm_apply_apply, ← map_sub]
 
+omit [Fact (1 ≤ p)] in
+/-- An `Lᵖ` class on the whole space, represented by `f'`, whose `eLpNorm` is at most twice that of
+an `Lᵖ` class `g` on `H` has at most twice the norm of `g`. -/
+private theorem norm_le_two_mul_of_eLpNorm_le {G : Type*} [NormedAddCommGroup G] {H : Opens F}
+    {f : Lp G p (volume.restrict ((⊤ : Opens F) : Set F))}
+    {g : Lp G p (volume.restrict (H : Set F))}
+    {f' : F → G} (hf : f =ᵐ[volume] f')
+    (h : eLpNorm f' p volume ≤ 2 * eLpNorm g p (volume.restrict (H : Set F))) :
+    ‖f‖ ≤ 2 * ‖g‖ := by
+  rw [Lp.norm_def, Lp.norm_def, eLpNorm_restrict_coe_opens_top, eLpNorm_congr_ae hf]
+  refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofNat_ne_top
+    (Lp.eLpNorm_ne_top _)) h).trans_eq ?_
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofNat]
+
 /-- If the weak Hessian of `w` is the odd reflection `1_H D²u - R ∘ (1_H D²u) ∘ ρ ∘ R` of that of
 `u`, its `Lᵖ` norm is at most twice that of `D²u` on `H`. -/
 private theorem norm_iteratedGradient_le_of_ae_eq_sub_comp_hyperplaneReflection {ν : F} {c : ℝ}
@@ -667,14 +681,6 @@ private theorem norm_iteratedGradient_le_of_ae_eq_sub_comp_hyperplaneReflection 
     ‖Wkp.iteratedGradient 1 w‖ ≤ 2 * ‖Wkp.iteratedGradient 1 u‖ := by
   have hHm : MeasurableSet (H : Set F) := H.isOpen.measurableSet
   set R : F →L[ℝ] F := ((ℝ ∙ ν)ᗮ.reflection : F →L[ℝ] F)
-  -- The reflection `R` has operator norm at most one, so `‖R ∘ M ∘ R‖ ≤ ‖M‖`.
-  have hR : ‖R‖ ≤ 1 := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v => by simp [R]
-  have hconj (M : F →L[ℝ] F) : ‖R ∘L M ∘L R‖ ≤ ‖M‖ := by
-    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-    refine (mul_le_mul hR (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _)
-      zero_le_one).trans ?_
-    rw [one_mul]
-    exact (mul_le_mul_of_nonneg_left hR (norm_nonneg M)).trans_eq (mul_one _)
   -- The Hessian of `w` is the odd reflection of `D²u` conjugated by `R`.
   have hwD' : (Wkp.iteratedGradient 1 w : F → F →L[ℝ] F) =ᵐ[volume] fun x =>
       (H : Set F).indicator (Wkp.iteratedGradient 1 u) x -
@@ -696,12 +702,10 @@ private theorem norm_iteratedGradient_le_of_ae_eq_sub_comp_hyperplaneReflection 
     eLpNorm_mono ((show Continuous fun M : F →L[ℝ] F => R ∘L M ∘L R from
       continuous_const.clm_comp (continuous_id.clm_comp continuous_const)
         ).comp_aestronglyMeasurable (Lp.aestronglyMeasurable (Wkp.iteratedGradient 1 u)))
-      fun y => hconj _
-  rw [Lp.norm_def, Lp.norm_def, eLpNorm_restrict_coe_opens_top, eLpNorm_congr_ae hwD']
-  refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofNat_ne_top
-    (Lp.eLpNorm_ne_top _)) ((h.trans (add_le_add_right hRD _)).trans_eq
-      (two_mul _).symm)).trans_eq ?_
-  rw [ENNReal.toReal_mul, ENNReal.toReal_ofNat]
+      fun y => ((ContinuousLinearMap.opNorm_linearIsometryEquiv_comp _ _).trans
+        (ContinuousLinearMap.opNorm_comp_linearIsometryEquiv _ _)).le
+  exact norm_le_two_mul_of_eLpNorm_le hwD'
+    ((h.trans (add_le_add_right hRD _)).trans_eq (two_mul _).symm)
 
 /-- **The odd reflection and its norms.** Let `H = {x | c < ⟪x, ν⟫}` with `ν ≠ 0`. Every
 `u ∈ W^{2,p}(H)` whose first-order part lies in `W^{1,p}_0(H)` is the restriction to `H` of some
@@ -725,10 +729,7 @@ theorem Wkp.exists_restrictL_eq_and_norm_value_le_and_norm_iteratedGradient_le {
       (f := Wkp.value 2 u) (g := Wkp.value 2 u) (p := p) (ν := ν) (c := c) Fact.out hHm
       MeasurableSet.univ (mapsTo_univ _ _)
     rw [Measure.restrict_univ, univ_inter, ← two_mul] at h
-    rw [Lp.norm_def, Lp.norm_def, eLpNorm_restrict_coe_opens_top, eLpNorm_congr_ae hwv]
-    refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofNat_ne_top
-      (Lp.eLpNorm_ne_top _)) h).trans_eq ?_
-    rw [ENNReal.toReal_mul, ENNReal.toReal_ofNat]
+    exact norm_le_two_mul_of_eLpNorm_le hwv h
   · exact norm_iteratedGradient_le_of_ae_eq_sub_comp_hyperplaneReflection u hwD
 
 end Hyperplane

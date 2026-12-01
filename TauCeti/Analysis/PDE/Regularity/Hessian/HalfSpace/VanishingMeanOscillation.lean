@@ -829,9 +829,8 @@ private theorem eLpNorm_indicator_norm_le_of_lpNorm_inter_ball_le {p : ℝ≥0�
   have hHm : MeasurableSet (H : Set E) := H.isOpen.measurableSet
   set G := Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)
   set U := Wkp.value 2 u
-  rw [show 2 * (r₀ / 2) = r₀ by ring, eLpNorm_indicator_eq_eLpNorm_restrict hHm.nullMeasurableSet,
-    eLpNorm_indicator_eq_eLpNorm_restrict hHm.nullMeasurableSet,
-    eLpNorm_indicator_eq_eLpNorm_restrict hHm.nullMeasurableSet, Measure.restrict_restrict hHm,
+  rw [show 2 * (r₀ / 2) = r₀ by ring]
+  simp only [eLpNorm_indicator_eq_eLpNorm_restrict hHm.nullMeasurableSet,
     Measure.restrict_restrict hHm]
   set μB := volume.restrict ((H : Set E) ∩ ball y r₀)
   have hsub : μB ≤ volume.restrict (H : Set E) := Measure.restrict_mono inter_subset_left le_rfl
@@ -842,28 +841,26 @@ private theorem eLpNorm_indicator_norm_le_of_lpNorm_inter_ball_le {p : ℝ≥0�
   have hDm : MemLp (Wkp.iteratedGradient 1 u) p (volume.restrict ((H : Set E) ∩ ball y (r₀ / 2))) :=
     (Lp.memLp _).mono_measure (Measure.restrict_mono inter_subset_left le_rfl)
   -- Each lower-order term is at most the `Lᵖ` norm of `h`.
-  have hGh : r₀⁻¹ * lpNorm G p μB ≤ lpNorm (fun x => r₀⁻¹ * ‖G x‖ + (r₀ ^ 2)⁻¹ * ‖U x‖) p μB := by
-    rw [← lpNorm_const_smul_of_nonneg (inv_nonneg.2 hr₀.le)]
+  have hle {c : ℝ} (hc : 0 ≤ c) {K : Type} [NormedAddCommGroup K] [NormedSpace ℝ K] {g : E → K}
+      (hg : ∀ x, c * ‖g x‖ ≤ r₀⁻¹ * ‖G x‖ + (r₀ ^ 2)⁻¹ * ‖U x‖) :
+      c * lpNorm g p μB ≤ lpNorm (fun x => r₀⁻¹ * ‖G x‖ + (r₀ ^ 2)⁻¹ * ‖U x‖) p μB := by
+    rw [← lpNorm_const_smul_of_nonneg hc]
     exact lpNorm_mono_real hh fun x => by
-      rw [Pi.smul_apply, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hr₀.le)]
-      exact le_add_of_nonneg_right (by positivity)
-  have hUh : (r₀ ^ 2)⁻¹ * lpNorm U p μB ≤
-      lpNorm (fun x => r₀⁻¹ * ‖G x‖ + (r₀ ^ 2)⁻¹ * ‖U x‖) p μB := by
-    rw [← lpNorm_const_smul_of_nonneg (by positivity)]
-    exact lpNorm_mono_real hh fun x => by
-      rw [Pi.smul_apply, norm_smul, Real.norm_of_nonneg (by positivity)]
-      exact le_add_of_nonneg_left (by positivity)
+      rw [Pi.smul_apply, norm_smul, Real.norm_of_nonneg hc]
+      exact hg x
+  have hGh := hle (K := IteratedGradient E 0) (g := G) (inv_nonneg.2 hr₀.le) fun x =>
+    le_add_of_nonneg_right (by positivity)
+  have hUh := hle (K := ℝ) (g := U) (by positivity) fun x => le_add_of_nonneg_left (by positivity)
   have key : lpNorm (Wkp.iteratedGradient 1 u) p
       (volume.restrict ((H : Set E) ∩ ball y (r₀ / 2))) ≤ C₁ * lpNorm f p μB +
         2 * C₁ * lpNorm (fun x => r₀⁻¹ * ‖G x‖ + (r₀ ^ 2)⁻¹ * ‖U x‖) p μB := by
     refine hloc.trans ?_
     nlinarith [C₁.coe_nonneg]
-  rw [eLpNorm_norm _ hDm.aestronglyMeasurable, ← ofReal_lpNorm hDm,
-    ← ofReal_lpNorm ((Lp.memLp f).mono_measure hsub), ← ofReal_lpNorm hh,
-    ← ENNReal.ofReal_mul C₁.coe_nonneg, ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_add (mul_nonneg C₁.coe_nonneg lpNorm_nonneg)
-      (mul_nonneg (by positivity) lpNorm_nonneg)]
-  exact ENNReal.ofReal_le_ofReal key
+  simpa (disch := first | positivity | exact mul_nonneg (by positivity) lpNorm_nonneg) only
+    [eLpNorm_norm _ hDm.aestronglyMeasurable, ofReal_lpNorm hDm,
+      ofReal_lpNorm ((Lp.memLp f).mono_measure hsub), ofReal_lpNorm hh, ENNReal.ofReal_add,
+      ENNReal.ofReal_mul C₁.coe_nonneg, ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ 2 * C₁)]
+    using ENNReal.ofReal_le_ofReal key
 
 /-- **From the estimate on balls to the global estimate.** Let `H ⊆ ℝ^{n+1}` be open and
 `u ∈ W^{2,p}(H)`, `1 ≤ p < ∞`. If, on every ball `B(y, r₀)`,
@@ -905,19 +902,17 @@ private theorem norm_iteratedGradient_le_of_lpNorm_inter_ball_le {p : ℝ≥0∞
   have hf' : eLpNorm f p (volume.restrict (H : Set E)) ≠ ⊤ := Lp.eLpNorm_ne_top f
   have hh' : eLpNorm h p (volume.restrict (H : Set E)) ≠ ⊤ := hh.eLpNorm_ne_top
   have hcov' := ENNReal.toReal_mono (by finiteness) hcov
-  rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_add (by finiteness) (by finiteness),
-    ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofReal zero_le_two,
-    ENNReal.toReal_ofReal C₁.coe_nonneg, ENNReal.toReal_ofReal (by positivity),
-    ENNReal.toReal_ofNat] at hcov'
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_add (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hf')
+      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hh'),
+    ENNReal.toReal_pow, ENNReal.toReal_ofReal zero_le_two, ENNReal.toReal_ofReal C₁.coe_nonneg,
+    ENNReal.toReal_ofReal (by positivity : (0 : ℝ) ≤ 2 * C₁), ENNReal.toReal_ofNat] at hcov'
   -- The `Lᵖ` norm of `h` on `H` is at most `r₀⁻¹ ‖∇u‖ + r₀⁻² ‖u‖`.
   have hhn : lpNorm h p (volume.restrict (H : Set E)) ≤ r₀⁻¹ * ‖G‖ + (r₀ ^ 2)⁻¹ * ‖U‖ := by
     refine (lpNorm_add_le ((Lp.memLp G).norm.const_mul _) Fact.out).trans ?_
     rw [Lp.norm_eq_lpNorm_of_ae_eq .rfl, Lp.norm_eq_lpNorm_of_ae_eq .rfl]
-    gcongr
-    · exact lpNorm_le_mul_lpNorm_of_ae_le_mul ((Lp.aestronglyMeasurable G).norm.const_mul _)
-        (Lp.memLp G) (ae_of_all _ fun x => by rw [Real.norm_of_nonneg (by positivity)])
-    · exact lpNorm_le_mul_lpNorm_of_ae_le_mul ((Lp.aestronglyMeasurable U).norm.const_mul _)
-        (Lp.memLp U) (ae_of_all _ fun x => by rw [Real.norm_of_nonneg (by positivity)])
+    gcongr <;>
+      exact lpNorm_le_mul_lpNorm_of_ae_le_mul ((Lp.aestronglyMeasurable _).norm.const_mul _)
+        (Lp.memLp _) (ae_of_all _ fun x => by rw [Real.norm_of_nonneg (by positivity)])
   rw [Lp.norm_eq_lpNorm_of_ae_eq .rfl, Lp.norm_eq_lpNorm_of_ae_eq .rfl]
   refine (toReal_eLpNorm.symm.trans_le hcov').trans ?_
   rw [toReal_eLpNorm, toReal_eLpNorm]

@@ -482,11 +482,9 @@ theorem Wkp.norm_iteratedGradient_lowerOrder_le_of_inner_lt (hp : p ≠ ∞) {ν
     rw [← hres, Wkp.lowerOrder_restrictL]
     exact Wkp.iteratedGradient_restrictL_ae _ 0 (Wkp.lowerOrder 1 w)
   have h₁ : ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ ≤
-      ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 w)‖ := by
-    rw [Lp.norm_def, Lp.norm_def, eLpNorm_restrict_coe_opens_top, eLpNorm_congr_ae hg]
-    refine ENNReal.toReal_mono ?_ (eLpNorm_mono_measure _ Measure.restrict_le_self)
-    rw [← eLpNorm_restrict_coe_opens_top]
-    exact Lp.eLpNorm_ne_top _
+      ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 w)‖ :=
+    (Lp.norm_eq_lpNorm_of_ae_eq hg).trans_le
+      (lpNorm_le_norm_of_ae_eq_of_le (Measure.restrict_mono (le_top : H ≤ ⊤) le_rfl) .rfl)
   -- The whole-space inequality for `w`, with the step `ε / 2`.
   have hw := Wkp.norm_iteratedGradient_lowerOrder_le hp w (half_pos hε)
   calc ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖
