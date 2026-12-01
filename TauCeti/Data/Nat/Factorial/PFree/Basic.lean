@@ -35,6 +35,8 @@ from `⌊N / p⌋!`. For example `f_2(6) = 15`, while `6! = 2 ^ 4 * 45`.
   `Nat.pFreeFactorial_succ_of_dvd` and `Nat.pFreeFactorial_succ_of_not_dvd`.
 * `Nat.factorial_eq_pow_mul_factorial_mul_pFreeFactorial`:
   `N ! = p ^ (N / p) * (N / p)! * pFreeFactorial p N`.
+* `Nat.factorial_mul_eq_pow_mul_factorial_mul_pFreeFactorial`: for `p ≠ 0`,
+  `(k * p)! = p ^ k * k ! * pFreeFactorial p (k * p)`.
 * `Nat.Prime.coprime_pFreeFactorial`: for a prime `p`, `p` is coprime to `pFreeFactorial p N`.
 * `Nat.pFreeFactorial_self`: `pFreeFactorial p p = (p - 1)!`.
 * `ZMod.natCast_pFreeFactorial_self`: for a prime `p`, `pFreeFactorial p p = -1` in `ZMod p`.
@@ -135,6 +137,12 @@ theorem factorial_eq_pow_mul_factorial_mul_pFreeFactorial (p N : ℕ) :
       ring
     · rw [Nat.succ_div_of_not_dvd h]
       ring
+
+/-- For `p ≠ 0`, `(k p)! = p ^ k * k! * f_p(k p)`. -/
+theorem factorial_mul_eq_pow_mul_factorial_mul_pFreeFactorial (hp : p ≠ 0) (k : ℕ) :
+    (k * p)! = p ^ k * k ! * pFreeFactorial p (k * p) := by
+  have h := factorial_eq_pow_mul_factorial_mul_pFreeFactorial p (k * p)
+  rwa [Nat.mul_div_cancel _ (Nat.pos_of_ne_zero hp)] at h
 
 /-- The `p`-free factorial of `N` divides `N!`. -/
 theorem pFreeFactorial_dvd_factorial (p N : ℕ) : pFreeFactorial p N ∣ N ! :=
