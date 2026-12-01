@@ -32,7 +32,7 @@ The results below hold for the affine automorphisms `K ≃ᵃ[K] K` of any divis
 
 * **Stability of the stabilized domain.** The automorphisms of the sphere fixing `∞` and every
   point of `P`, and mapping a finite set `C` onto itself, form the subgroup
-  `TauCeti.markingStabilizer P C` of `AffineEquiv.fixingSubgroup K P`
+  `TauCeti.markingStabilizer P C` of the pointwise fixer `fixingSubgroup (K ≃ᵃ[K] K) P`
   (`TauCeti.markingStabilizer_le_fixingSubgroup`). Each of them permutes `C`
   (`TauCeti.markingPerm`), and when `P ∪ C` contains two distinct points this permutation
   determines it (`TauCeti.markingPerm_injective`), because an affine automorphism fixing two
@@ -87,13 +87,12 @@ the unordered marking `C` onto itself: the affine automorphisms `f` of `K` with 
 `p ∈ P` and `f '' C = C`. -/
 def markingStabilizer (P C : Set K) : Subgroup (K ≃ᵃ[K] K) where
   carrier := {f | (∀ p ∈ P, f p = p) ∧ f '' C = C}
-  mul_mem' {f g} hf hg := ⟨AffineEquiv.mem_fixingSubgroup_iff.1 <|
-    mul_mem (AffineEquiv.mem_fixingSubgroup_iff.2 hf.1)
-      (AffineEquiv.mem_fixingSubgroup_iff.2 hg.1), by
+  mul_mem' {f g} hf hg := ⟨fun p hp ↦ by
+    rw [AffineEquiv.coe_mul, Function.comp_apply, hg.1 p hp, hf.1 p hp], by
     rw [AffineEquiv.coe_mul, Set.image_comp, hg.2, hf.2]⟩
-  one_mem' := ⟨AffineEquiv.mem_fixingSubgroup_iff.1 (one_mem _), by simp⟩
-  inv_mem' {f} hf := ⟨AffineEquiv.mem_fixingSubgroup_iff.1 <|
-    inv_mem (AffineEquiv.mem_fixingSubgroup_iff.2 hf.1),
+  one_mem' := ⟨fun _ _ ↦ by rw [AffineEquiv.coe_one, id_eq], by simp⟩
+  inv_mem' {f} hf := ⟨fun p hp ↦ by
+    rw [AffineEquiv.inv_def, AffineEquiv.symm_apply_eq, hf.1 p hp],
     by
       calc (f⁻¹ : K ≃ᵃ[K] K) '' C = f.symm '' (f '' C) := by rw [hf.2, AffineEquiv.inv_def]
         _ = C := by simp [Set.image_image]⟩
@@ -105,8 +104,8 @@ theorem mem_markingStabilizer_iff :
 
 /-- The stabilizer of a marking fixes each point of `P`. -/
 theorem markingStabilizer_le_fixingSubgroup :
-    markingStabilizer P C ≤ AffineEquiv.fixingSubgroup K P :=
-  fun _ hf ↦ AffineEquiv.mem_fixingSubgroup_iff.2 hf.1
+    markingStabilizer P C ≤ fixingSubgroup (K ≃ᵃ[K] K) P :=
+  fun _ hf ↦ (mem_fixingSubgroup_iff _).2 fun p hp ↦ by rw [AffineEquiv.smul_def, hf.1 p hp]
 
 /-- An element of the stabilizer of a marking maps marked points, and only those, to marked
 points. -/
@@ -172,13 +171,12 @@ marked points `P`: the affine automorphisms `f` of `K` fixing each point of `P` 
 `u ∘ f = u`. -/
 def markedIsotropy (u : K → X) (P : Set K) : Subgroup (K ≃ᵃ[K] K) where
   carrier := {f | (∀ p ∈ P, f p = p) ∧ u ∘ f = u}
-  mul_mem' {f g} hf hg := ⟨AffineEquiv.mem_fixingSubgroup_iff.1 <|
-    mul_mem (AffineEquiv.mem_fixingSubgroup_iff.2 hf.1)
-      (AffineEquiv.mem_fixingSubgroup_iff.2 hg.1), by
+  mul_mem' {f g} hf hg := ⟨fun p hp ↦ by
+    rw [AffineEquiv.coe_mul, Function.comp_apply, hg.1 p hp, hf.1 p hp], by
     rw [AffineEquiv.coe_mul, ← Function.comp_assoc, hf.2, hg.2]⟩
-  one_mem' := ⟨AffineEquiv.mem_fixingSubgroup_iff.1 (one_mem _), rfl⟩
-  inv_mem' {f} hf := ⟨AffineEquiv.mem_fixingSubgroup_iff.1 <|
-    inv_mem (AffineEquiv.mem_fixingSubgroup_iff.2 hf.1),
+  one_mem' := ⟨fun _ _ ↦ by rw [AffineEquiv.coe_one, id_eq], rfl⟩
+  inv_mem' {f} hf := ⟨fun p hp ↦ by
+    rw [AffineEquiv.inv_def, AffineEquiv.symm_apply_eq, hf.1 p hp],
     by
       funext z
       simpa [AffineEquiv.inv_def] using congrFun hf.2 (f.symm z) |>.symm⟩
@@ -188,8 +186,9 @@ theorem mem_markedIsotropy_iff : f ∈ markedIsotropy u P ↔ (∀ p ∈ P, f p 
   Iff.rfl
 
 /-- The isotropy of `u` with the marked points `P` fixes each point of `P`. -/
-theorem markedIsotropy_le_fixingSubgroup : markedIsotropy u P ≤ AffineEquiv.fixingSubgroup K P :=
-  fun _ hf ↦ AffineEquiv.mem_fixingSubgroup_iff.2 hf.1
+theorem markedIsotropy_le_fixingSubgroup :
+    markedIsotropy u P ≤ fixingSubgroup (K ≃ᵃ[K] K) P :=
+  fun _ hf ↦ (mem_fixingSubgroup_iff _).2 fun p hp ↦ by rw [AffineEquiv.smul_def, hf.1 p hp]
 
 /-- Without marked points besides `∞`, the isotropy is the set of affine automorphisms `f` with
 `u ∘ f = u`. -/

@@ -19,13 +19,21 @@ This file records computations with affine equivalences. In particular, identify
 commutator of two homotheties as a translation supports affine representations that detect
 infinite-order elements, such as those used for Euclidean triangle groups.
 
+The group `P ≃ᵃ[k] P` of affine automorphisms of an affine space `P` over a `k`-module `V` acts on
+`P` by evaluation, as `Equiv.Perm.applyMulAction` and `Homeomorph.applyMulAction` do for
+permutations and homeomorphisms. The translations `AffineEquiv.constVAdd k P v` form a copy of
+`V` in it, the kernel of the linear part `AffineEquiv.linearHom`. The corresponding statements for
+integral affine maps of a lattice are `IntegralAffineEquiv.constVAddHom_injective` and
+`IntegralAffineEquiv.ker_latticeEquivHom`.
+
 ## Main definitions
 
 * `AffineEquiv.semidirectSubgroup`: for a group `W` of linear automorphisms of a module `V` and a
   `W`-stable additive subgroup `L`, the affine automorphisms with linear part in `W` and
   translation part in `L`, a copy of the semidirect product `L ⋊ W` in the affine group.
-* `AffineEquiv.fixingSubgroup`: the affine automorphisms of an affine space fixing each point of
-  a set.
+* `AffineEquiv.applyMulAction`: the action of the group `P ≃ᵃ[k] P` of affine automorphisms of an
+  affine space `P` on `P` by evaluation, with `AffineEquiv.smul_def`. It is faithful
+  (`AffineEquiv.applyFaithfulSMul`) and transitive.
 * `AffineEquiv.toGL`: the embedding of the affine group of a commutative ring `R` into
   `GL (Fin 2) R` sending `x ↦ a * x + b` to the matrix `!![a, b; 0, 1]`.
 
@@ -33,6 +41,15 @@ infinite-order elements, such as those used for Euclidean triangle groups.
 
 * `AffineEquiv.apply_eq_linear_add`: an affine equivalence between modules is its linear part
   followed by the translation by the image of `0`.
+* `AffineEquiv.toAffineEquiv_linear_eq_self_iff`: an affine equivalence `g` between modules is
+  `g.linear.toAffineEquiv` if and only if `g 0 = 0`.
+* `AffineEquiv.ofLinearEquiv_linear_eq_self_iff`: an affine automorphism `g` sends `a` to `b` if
+  and only if `g = AffineEquiv.ofLinearEquiv g.linear a b`.
+* `AffineEquiv.constVAddHom_injective`, `AffineEquiv.ker_linearHom`: the translations form a copy
+  of `V`, which is the kernel of the linear part; it is a normal subgroup.
+* `AffineEquiv.linearHom_surjective`: every linear automorphism is a linear part.
+* `AffineEquiv.mul_constVAdd_mul_inv`: conjugation by `g` carries the translation by `v` to the
+  translation by `g.linear v`.
 * `AffineEquiv.apply_eq_linear_one_mul_add`: an affine self-equivalence of a commutative ring is
   `x ↦ a * x + b`.
 * `AffineEquiv.linear_mul_apply_one`: the linear coefficients `a` of affine self-equivalences of a
@@ -88,26 +105,108 @@ theorem mem_semidirectSubgroup_iff {W : Subgroup (V₁ ≃ₗ[k] V₁)} {L : Add
     f ∈ semidirectSubgroup W L hL ↔ f.linear ∈ W ∧ f 0 ∈ L :=
   Iff.rfl
 
-section FixingSubgroup
+/-- An affine equivalence `g` between modules is the affine map of its linear part if and only if
+it sends `0` to `0`. -/
+@[simp]
+theorem toAffineEquiv_linear_eq_self_iff {g : V₁ ≃ᵃ[k] V₂} :
+    g.linear.toAffineEquiv = g ↔ g 0 = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ AffineEquiv.ext fun x ↦ ?_⟩
+  · rw [← h, LinearEquiv.coe_toAffineEquiv, map_zero]
+  · rw [LinearEquiv.coe_toAffineEquiv, g.apply_eq_linear_add x, h, add_zero]
+
+section Action
 
 variable {V P : Type*} [AddCommGroup V] [Module k V] [AddTorsor V P]
 
-variable (k) in
-/-- The subgroup of affine automorphisms of `P` fixing each point of `s`. It is the pointwise
-fixer `_root_.fixingSubgroup` of `s` under the action of `P ≃ᵃ[k] P` on `P` by evaluation: see
-`AffineEquiv.fixingSubgroup_eq`. -/
-def fixingSubgroup (s : Set P) : Subgroup (P ≃ᵃ[k] P) where
-  carrier := {f | ∀ p ∈ s, f p = p}
-  mul_mem' {f g} hf hg p hp := by simp [hg p hp, hf p hp]
-  one_mem' _ _ := rfl
-  inv_mem' {f} hf p hp := by rw [inv_def, symm_apply_eq, hf p hp]
+/-- An affine automorphism `g` of an affine space `P` acts on a point `x` by evaluation. -/
+instance applySMul : SMul (P ≃ᵃ[k] P) P where
+  smul g x := g x
 
+/-- An affine automorphism `g` of `P` acts on a point `x` by `g • x = g x`. -/
 @[simp]
-theorem mem_fixingSubgroup_iff {s : Set P} {f : P ≃ᵃ[k] P} :
-    f ∈ fixingSubgroup k s ↔ ∀ p ∈ s, f p = p :=
-  Iff.rfl
+theorem smul_def (g : P ≃ᵃ[k] P) (x : P) : g • x = g x := (rfl)
 
-end FixingSubgroup
+/-- The group `P ≃ᵃ[k] P` of affine automorphisms of an affine space `P` acts on `P` by
+evaluation. This is the analogue of `Equiv.Perm.applyMulAction` and
+`Homeomorph.applyMulAction`. -/
+instance applyMulAction : MulAction (P ≃ᵃ[k] P) P where
+  one_smul x := by rw [smul_def, coe_one, id_eq]
+  mul_smul g h x := by rw [smul_def, smul_def, smul_def, coe_mul, Function.comp_apply]
+
+/-- `AffineEquiv.applyMulAction` is faithful. -/
+instance applyFaithfulSMul : FaithfulSMul (P ≃ᵃ[k] P) P where
+  eq_of_smul_eq_smul h := AffineEquiv.ext fun x ↦ by simpa only [smul_def] using h x
+
+/-- The group of affine automorphisms of an affine space acts transitively on it: the
+translations already do. -/
+instance : MulAction.IsPretransitive (P ≃ᵃ[k] P) P where
+  exists_smul_eq x y := ⟨constVAdd k P (y -ᵥ x), by rw [smul_def, constVAdd_apply, vsub_vadd]⟩
+
+end Action
+
+section Translation
+
+variable {V P : Type*} [AddCommGroup V] [Module k V] [AddTorsor V P]
+
+/-- An affine automorphism `g` of an affine space sends a point `a` to a point `b` if and only if
+it is the affine automorphism with linear part `g.linear` sending `a` to `b`. -/
+@[simp]
+theorem ofLinearEquiv_linear_eq_self_iff {g : P ≃ᵃ[k] P} {a b : P} :
+    ofLinearEquiv g.linear a b = g ↔ g a = b := by
+  refine ⟨fun h ↦ ?_, fun h ↦ toAffineMap_injective (AffineMap.ext_linear rfl (p := a) ?_)⟩
+  · rw [← h, ofLinearEquiv_apply, vsub_self, map_zero, zero_vadd]
+  · rw [coe_toAffineMap, coe_toAffineMap, ofLinearEquiv_apply, vsub_self, map_zero, zero_vadd, h]
+
+variable (k P)
+
+/-- The homomorphism `AffineEquiv.constVAddHom k P` sending a vector `v` to the translation of
+the affine space `P` by `v` is injective. -/
+theorem constVAddHom_injective : Function.Injective (constVAddHom k P) := by
+  intro v w h
+  obtain ⟨x⟩ := AddTorsor.nonempty (G := V) (P := P)
+  have hx : v.toAdd +ᵥ x = w.toAdd +ᵥ x := by
+    simpa only [constVAddHom_apply, constVAdd_apply] using DFunLike.congr_fun h x
+  exact Multiplicative.toAdd.injective (vadd_right_cancel x hx)
+
+/-- The kernel of the linear part `AffineEquiv.linearHom` on the affine automorphisms of an
+affine space `P` is the group of translations, the range of `AffineEquiv.constVAddHom k P`. -/
+theorem ker_linearHom :
+    (linearHom : (P ≃ᵃ[k] P) →* V ≃ₗ[k] V).ker = (constVAddHom k P).range := by
+  ext g
+  rw [MonoidHom.mem_ker, MonoidHom.mem_range, linearHom_apply]
+  refine ⟨fun hg ↦ ?_, ?_⟩
+  · obtain ⟨a⟩ := AddTorsor.nonempty (G := V) (P := P)
+    refine ⟨Multiplicative.ofAdd (g a -ᵥ a),
+      toAffineMap_injective (AffineMap.ext_linear ?_ (p := a) ?_)⟩
+    · rw [constVAddHom_apply, linear_toAffineMap, linear_toAffineMap, linear_constVAdd, hg,
+        LinearEquiv.one_eq_refl]
+    · rw [constVAddHom_apply, coe_toAffineMap, coe_toAffineMap, constVAdd_apply, toAdd_ofAdd,
+        vsub_vadd]
+  · rintro ⟨v, rfl⟩
+    rw [constVAddHom_apply, linear_constVAdd, LinearEquiv.one_eq_refl]
+
+/-- The translations form a normal subgroup of the group of affine automorphisms of an affine
+space. -/
+instance : (constVAddHom k P).range.Normal :=
+  ker_linearHom k P ▸ MonoidHom.normal_ker _
+
+/-- Every linear automorphism of `V` is the linear part of an affine automorphism of an affine
+space `P` over `V`. -/
+theorem linearHom_surjective :
+    Function.Surjective (linearHom : (P ≃ᵃ[k] P) →* V ≃ₗ[k] V) := fun e ↦ by
+  obtain ⟨a⟩ := AddTorsor.nonempty (G := V) (P := P)
+  exact ⟨ofLinearEquiv e a a, by rw [linearHom_apply, linear_ofLinearEquiv]⟩
+
+variable {k P}
+
+/-- Conjugating the translation by `v` by an affine automorphism `g` of an affine space gives the
+translation by `g.linear v`. -/
+theorem mul_constVAdd_mul_inv (g : P ≃ᵃ[k] P) (v : V) :
+    g * constVAdd k P v * g⁻¹ = constVAdd k P (g.linear v) := by
+  ext x
+  simp [inv_def]
+
+end Translation
 
 section Ring
 
@@ -185,6 +284,18 @@ theorem eq_homothetyUnitsMulHom_of_linear_one_ne_one (f : K ≃ᵃ[K] K) (hf : f
 end Field
 
 end AffineEquiv
+
+namespace LinearEquiv
+
+/-- For a module as an affine space over itself, the affine automorphism with linear part `e`
+fixing `0` is `e.toAffineEquiv`. -/
+@[simp]
+theorem ofLinearEquiv_zero_zero {k V : Type*} [Ring k] [AddCommGroup V] [Module k V]
+    (e : V ≃ₗ[k] V) : AffineEquiv.ofLinearEquiv e (0 : V) 0 = e.toAffineEquiv := by
+  ext x
+  simp
+
+end LinearEquiv
 
 namespace TauCeti
 
