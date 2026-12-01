@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.LeftCapping
+import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Complex.Line
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Normalization.Continuation
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
@@ -239,7 +241,7 @@ theorem setIntegral_hamiltonianCurvature_cappedCylinderComponent_const (ω : Sym
     simp
   -- The energy identity for the constant map `0` leaves only the curvature and the end terms.
   have h := ω.integral_floerEnergyDensity_cappedCylinderComponent
-    (Hb := fun r t (_ : V) ↦ d r t) (periodic_const_target hd)
+    (Hb := fun r t (_ : V) ↦ d r t) (fun q ↦ (hd q).const_target)
     (contDiff_uncurry_const_target hds) hL isOpen_univ (u := fun _ ↦ (0 : V)) contDiffOn_const ha
     hb (subset_univ _) fun _ _ ↦ rfl
   rw [hE] at h
@@ -265,7 +267,7 @@ private theorem integrableOn_hamiltonianCurvature_cappedCylinderComponent_const
       (univ ×ˢ Icc 0 1) := by
   obtain ⟨B, hB⟩ := exists_forall_abs_le_const_target (M := V) hd one_ne_zero
     fun r ↦ (hds r).continuous
-  have hd' := periodic_const_target (M := V) hd
+  have hd' := fun q ↦ (hd q).const_target (M := V)
   have hds' := contDiff_uncurry_const_target (V := V) hds
   -- Along the constant map `0`, the curvature is a continuous function of the cylinder point.
   have hk (v : ℂ) : ContDiff ℝ 1
@@ -402,8 +404,8 @@ theorem hamiltonianCurvature_cappedCylinderComponent_add_const (ω : SmoothTwoFo
           (cappedCylinderComponent Hb L Complex.I) z x +
         ω.hamiltonianCurvature (cappedCylinderComponent (fun r t (_ : M) ↦ d r t) L 1)
           (cappedCylinderComponent (fun r t (_ : M) ↦ d r t) L Complex.I) z x := by
-  have hd' := periodic_const_target (M := M) hd
-  have hds' := contMDiff_uncurry_const_target (I := I) (M := M) hds
+  have hd' := fun q ↦ (hd q).const_target (M := M)
+  have hds' := fun q ↦ (hds q).contMDiff_uncurry_const_target (M := M) (I' := I)
   rw [cappedCylinderComponent_add_const_fun Hb d L 1 x,
     cappedCylinderComponent_add_const_fun Hb d L Complex.I x,
     hamiltonianCurvature_add_const ω (differentiableAt_cappedCylinderComponent hHb hHbs hL 1 z x)
@@ -619,8 +621,8 @@ theorem hamiltonianCurvature_cappedExchangePerturbation_add_const (ω : SmoothTw
             (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedExchangePerturbation (fun q t (_ : M) ↦ d q t) L c
             (Complex.equivRealProdCLM.symm z) x Complex.I) z x := by
-  have hd' := periodic_const_target (M := M) hd
-  have hds' := contMDiff_uncurry_const_target (I := I) (M := M) hds
+  have hd' := fun q ↦ (hd q).const_target (M := M)
+  have hds' := fun q ↦ (hds q).contMDiff_uncurry_const_target (M := M) (I' := I)
   rw [cappedExchangePerturbation_add_const_fun H d L c 1 x,
     cappedExchangePerturbation_add_const_fun H d L c Complex.I x,
     hamiltonianCurvature_add_const ω
@@ -692,7 +694,7 @@ theorem setIntegral_hamiltonianCurvature_cappedExchangePerturbation_const (ω : 
   -- The energy identity for the constant map `0` leaves only the curvature and the end terms.
   have h := (SymplecticForm.isNondegenerate_constSmooth stdComplexSymplecticForm
     ).integral_floerEnergyDensity_cappedExchangePerturbation (H := fun q t (_ : ℂ) ↦ d q t)
-    (periodic_const_target hd) (contMDiff_uncurry_const_target hds)
+    (fun q ↦ (hd q).const_target) (fun q ↦ (hds q).contMDiff_uncurry_const_target)
     (B := B) hB hL hc₀ hc₁ (u := fun _ ↦ (0 : ℂ))
     contMDiffOn_const
     (x₁ := fun _ ↦ 0) (xinf := fun _ ↦ 0) (fun _ ↦ tendsto_const_nhds)
@@ -739,7 +741,7 @@ theorem setIntegral_hamiltonianCurvature_cappedExchangePerturbation_add_const
       fun q ↦ (hds q).continuous
     exact ((SymplecticForm.isNondegenerate_constSmooth stdComplexSymplecticForm
       ).integrable_hamiltonianCurvature_cappedExchangePerturbation (H := fun q t (_ : ℂ) ↦ d q t)
-      (periodic_const_target hd) (contMDiff_uncurry_const_target hds)
+      (fun q ↦ (hd q).const_target) (fun q ↦ (hds q).contMDiff_uncurry_const_target)
       (B := B) hB hL hc₀ hc₁ (u := fun _ ↦ (0 : ℂ))
       continuousOn_const).integrableOn
   rw [← ω.setIntegral_hamiltonianCurvature_cappedExchangePerturbation_const hd hds hL hc₀ hc₁ u,
