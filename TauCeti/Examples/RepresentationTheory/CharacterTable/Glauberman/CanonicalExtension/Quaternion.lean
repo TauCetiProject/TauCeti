@@ -189,11 +189,9 @@ example {χ : quaternionCycleGroup →* ℂˣ} {ω : ℂ} (hω : IsPrimitiveRoot
   · -- `ω = w` for the integer `w = -z`, with `w³ = 1`, so `w = 1` and `ω = 1`, of order `1`.
     have hωz : ω = ((-z : ℤ) : ℂ) := by push_cast; linear_combination -hz
     have h3 : ((-z) ^ 3 : ℤ) = 1 := by exact_mod_cast hωz ▸ hω.pow_eq_one
-    have hfac : (-z - 1) * ((-z) ^ 2 + -z + 1) = 0 := by linear_combination h3
-    have hz1 : -z = 1 := by
-      rcases mul_eq_zero.1 hfac with h | h
-      · linarith
-      · nlinarith [sq_nonneg (2 * z - 1)]
+    have hz1 : -z = 1 :=
+      ((pow_eq_one_iff_of_ne_zero three_ne_zero).1 h3).resolve_right
+        fun h ↦ absurd h.2 (by decide)
     exact hω.ne_one (by norm_num) (by rw [hωz, hz1, Int.cast_one])
 
 end TauCeti.Examples.RepresentationTheory.CanonicalExtensionQuaternion
