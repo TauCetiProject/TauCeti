@@ -27,9 +27,9 @@ vertices that a walk of length at most `d` joins to `x` number at most the Moore
 ## Main definitions
 
 * `TauCeti.mooreBound k d`: the Moore number `1 + k ∑_(i < d) (k - 1) ^ i`, with natural-number
-  subtraction, so that `mooreBound 0 d = 1`. The lemmas `TauCeti.mooreBound_succ`,
-  `TauCeti.mooreBound_two`, `TauCeti.mooreBound_one_left` and `TauCeti.mooreBound_two_left`
-  compute it.
+  subtraction in `k - 1`. For `k = 0` the factor `k` gives `mooreBound 0 d = 1`. The lemmas
+  `TauCeti.mooreBound_succ`, `TauCeti.mooreBound_two`, `TauCeti.mooreBound_one_left` and
+  `TauCeti.mooreBound_two_left` compute it.
 
 ## Main results
 
@@ -56,10 +56,10 @@ open Finset
 
 namespace TauCeti
 
-/-- The Moore number `1 + k ∑_(i < d) (k - 1) ^ i`, with natural-number subtraction, so that
-`mooreBound 0 d = 1`. For `d ≥ 1` it is `1 + k + k (k - 1) + ⋯ + k (k - 1) ^ (d - 1)`, and
-`mooreBound k 0 = 1`. It bounds the number of vertices of a connected graph of diameter `d` whose
-degrees are at most `k`. -/
+/-- The Moore number `1 + k ∑_(i < d) (k - 1) ^ i`, with natural-number subtraction in `k - 1`.
+For `k = 0` the factor `k` gives `mooreBound 0 d = 1`. For `d ≥ 1` it is
+`1 + k + k (k - 1) + ⋯ + k (k - 1) ^ (d - 1)`, and `mooreBound k 0 = 1`. It bounds the number of
+vertices of a connected graph of diameter `d` whose degrees are at most `k`. -/
 def mooreBound (k d : ℕ) : ℕ :=
   1 + k * ∑ i ∈ range d, (k - 1) ^ i
 
