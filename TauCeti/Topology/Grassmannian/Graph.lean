@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.Module.Equiv.Fin
+public import TauCeti.LinearAlgebra.Pi
 public import TauCeti.Topology.Grassmannian.Basic
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.OpenPartialHomeomorph.Basic

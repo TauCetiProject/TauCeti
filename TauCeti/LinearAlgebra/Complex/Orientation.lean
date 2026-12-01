@@ -57,8 +57,6 @@ The real module structure of `E` is an ambient one compatible with the complex s
 * `Module.Basis.complexToReal`: the real basis `(b i, I • b i)` underlying a complex basis `b`.
 * `TauCeti.complexOrientation`: the canonical real orientation of a complex vector space, indexed
   by `Fin (2 * finrank ℂ E)`.
-* `TauCeti.complexToRealFamily v`: the real family `(v₀, I • v₀, v₁, I • v₁, …)` underlying a
-  family `v` of vectors of a complex vector space, which for a complex basis is its real basis.
 
 ## Main results
 

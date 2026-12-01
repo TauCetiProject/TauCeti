@@ -9,6 +9,7 @@ public import TauCeti.Topology.Grassmannian.Graph
 public import TauCeti.Topology.Grassmannian.Realification.Basic
 public import TauCeti.Topology.Grassmannian.Map
 import TauCeti.LinearAlgebra.LinearMap.RestrictScalars
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # Coordinate graph charts under Grassmannian realification
@@ -37,12 +38,11 @@ accounts for the row-vector convention of the Grassmannian chart. -/
   apply Submodule.map_injective_of_injective t.injective
   simp only [t, ← Submodule.map_comp, piFinAppend_comp_complexPiEquivRealPi]
   rw [Submodule.map_comp, ← Submodule.restrictScalars_map]
-  rw [map_piFinAppend_graph, map_piFinAppend_graph, ← LinearMap.restrictScalars_graph,
-    LinearEquiv.coe_prodCongr, LinearMap.map_graph]
-  congr 1
+  rw [map_piFinAppend_graph, map_piFinAppend_graph, ← LinearMap.graph_restrictScalars,
+    LinearEquiv.coe_prodCongr]
+  apply LinearMap.map_prodMap_graph (complexPiEquivRealPi r).surjective
   apply LinearMap.ext
-  intro w
-  obtain ⟨z, rfl⟩ := (complexPiEquivRealPi r).surjective w
+  intro z
   simpa [Matrix.toLin'_apply, -Matrix.toLin'_submatrix] using
     complexPiEquivRealPi_mulVec A.transpose z
 

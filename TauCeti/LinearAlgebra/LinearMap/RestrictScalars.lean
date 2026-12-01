@@ -13,11 +13,7 @@ import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
-# Graphs, kernels and cokernels under restriction of scalars
-
-`LinearMap.map_graph` transports a graph along a domain equivalence and a codomain map.
-`LinearMap.restrictScalars_graph` identifies the graph of the underlying map with the
-scalar restriction of the original graph.
+# Kernels and cokernels under restriction of scalars
 
 For a tower of scalars `R → S` and an `S`-linear map `f`, the kernel and cokernel of `f`, with
 their `R`-module structures, are those of the underlying `R`-linear map
@@ -50,23 +46,6 @@ noncomputable section
 
 namespace LinearMap
 
-section Graph
-
-variable {R M N M' N' : Type*} [Semiring R]
-  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
-  [AddCommMonoid M'] [Module R M'] [AddCommMonoid N'] [Module R N']
-
-/-- Transporting a graph by a domain equivalence and a codomain map gives the graph of the
-transported linear map. -/
-theorem map_graph (f : M →ₗ[R] N) (e : M ≃ₗ[R] M') (d : N →ₗ[R] N') :
-    f.graph.map (e.toLinearMap.prodMap d) =
-      (d.comp (f.comp e.symm.toLinearMap)).graph := by
-  simp only [graph_eq_range_prod]
-  apply map_range_eq_range_of_comp_eq _ e.surjective
-  ext x <;> simp
-
-end Graph
-
 section GraphRestrictScalars
 
 variable (R : Type*) {S M N : Type*} [Semiring R] [Semiring S] [SMul R S]
@@ -75,7 +54,7 @@ variable (R : Type*) {S M N : Type*} [Semiring R] [Semiring S] [SMul R S]
 
 /-- The graph of the underlying `R`-linear map is the original graph with scalars restricted. -/
 @[simp]
-theorem restrictScalars_graph (f : M →ₗ[S] N) :
+theorem graph_restrictScalars (f : M →ₗ[S] N) :
     (f.restrictScalars R).graph = f.graph.restrictScalars R := by
   ext p
   simp only [Submodule.restrictScalars_mem, mem_graph_iff, restrictScalars_apply]
