@@ -79,7 +79,7 @@ theorem isWeakHomotopyEquivalence_iff_forall_fiberMap {E : Type u} {E' : Type u'
         eqFib.toContinuousMap.comp ((fiberMap f hf b).comp epFib.toContinuousMap) := by
       ext x : 1; apply Subtype.ext
       refine (sq.fiberMap_apply_coe (ULift.up b) x).trans ?_
-      simp only [fu, _root_.TopCat.hom_ofHom, ContinuousMap.comp_apply, ContinuousMap.coe_ofClass]
+      simp only [fu, _root_.TopCat.hom_ofHom, ContinuousMap.comp_apply]
       exact (congrArg (fun y ↦ eE'.symm (f y))
           (Homeomorph.subtype_apply_coe (h := eE) _ x).symm).trans <|
         (congrArg eE'.symm (coe_fiberMap f hf b (epFib x)).symm).trans
@@ -101,10 +101,11 @@ theorem isWeakHomotopyEquivalence_ofFiber {E : Type u} {B : Type v}
     (MappingPathSpace.endpoint_comp_incl p)).mp
       (MappingPathSpace.isWeakHomotopyEquivalence_incl p) b
   have hcomp :
-      (MappingPathFiber.endpointHomeomorph p b).toContinuousMap.comp (MappingPathFiber.ofFiber p b) =
+      (MappingPathFiber.endpointHomeomorph p b).toContinuousMap.comp (MappingPathFiber.ofFiber p
+          b) =
         fiberMap (MappingPathSpace.incl p) (MappingPathSpace.endpoint_comp_incl p) b := by
     ext x : 1; apply Subtype.ext
-    rw [ContinuousMap.comp_apply, ContinuousMap.coe_apply]
+    rw [ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap]
     exact (MappingPathFiber.endpointHomeomorph_ofFiber_val p b x).trans
       (coe_fiberMap (MappingPathSpace.incl p) (MappingPathSpace.endpoint_comp_incl p) b x).symm
   exact (MappingPathFiber.endpointHomeomorph p b).isWeakHomotopyEquivalence.of_postcomp

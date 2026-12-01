@@ -436,7 +436,7 @@ theorem exists_ambientIsotopy_final_eq_of_apply_mk_one_eq (h : Circle × Circle 
   refine ⟨Φ, ContinuousMap.ext fun w ↦ ?_, fun t a ↦ ⟨hfix (.inr rfl) t, hfix (.inl rfl) t⟩⟩
   obtain ⟨x, rfl⟩ := exists_mem_closedBall_cover_eq w
   rw [AmbientIsotopy.final_apply, hΦ, ← AmbientIsotopy.final_apply,
-    alexanderIsotopyClosedBall_final, hfh, ContinuousMap.coe_ofClass]
+    alexanderIsotopyClosedBall_final, hfh, Homeomorph.coe_toContinuousMap]
 
 /-- **Homeomorphisms of the torus agreeing on the two coordinate circles are isotopic.** -/
 theorem isotopic_of_apply_mk_one_eq (g k : Circle × Circle ≃ₜ Circle × Circle)

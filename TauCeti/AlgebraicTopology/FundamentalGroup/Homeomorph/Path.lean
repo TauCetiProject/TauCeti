@@ -78,7 +78,8 @@ theorem _root_.Homeomorph.homeomorphMulAutOfPath_mul (f g : X ≃ₜ X)
         (map (f.toContinuousMap.comp g.toContinuousMap) x a) :=
       Homeomorph.homeomorphMulAutOfPath_apply (x := x) (f * g) (δ.trans (ε.map f.continuous)) a
     _ = (fundamentalGroupMulEquivOfPath δ).symm
-        (map f.toContinuousMap x ((fundamentalGroupMulEquivOfPath ε).symm (map g.toContinuousMap x a))) :=
+        (map f.toContinuousMap x
+            ((fundamentalGroupMulEquivOfPath ε).symm (map g.toContinuousMap x a))) :=
       ContinuousMap.map_comp_transport_symm f.toContinuousMap g.toContinuousMap δ ε a
     _ = Homeomorph.homeomorphMulAutOfPath f δ (Homeomorph.homeomorphMulAutOfPath g ε a) := by
       rw [Homeomorph.homeomorphMulAutOfPath_apply g ε, Homeomorph.homeomorphMulAutOfPath_apply f δ]

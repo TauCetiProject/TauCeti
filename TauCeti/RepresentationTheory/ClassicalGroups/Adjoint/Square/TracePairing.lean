@@ -72,7 +72,8 @@ noncomputable def squareTraceEquiv : Representation.Equiv σ (Representation.dua
 
 /-- The equivariant square trace identification evaluates by the square trace pairing. -/
 @[simp] theorem squareTraceEquiv_apply (a b : T) : squareTraceEquiv a b = squareTrace a b := by
-  rw [squareTraceEquiv, TauCeti.Representation.IsInvariantForm.equivDual_apply, LinearEquiv.coe_toLinearMap]
+  rw [squareTraceEquiv, TauCeti.Representation.IsInvariantForm.equivDual_apply,
+      LinearEquiv.coe_toLinearMap]
 
 /-- Swapping the factors on one side of the tensor pairing swaps them on the other side. -/
 theorem squareTrace_comm (a b : T) :

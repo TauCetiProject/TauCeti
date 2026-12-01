@@ -149,7 +149,8 @@ theorem det_fderiv_logisticNormalChart_coords (r : ι) (y : {i // i ≠ r} → �
   have hsum := sum_logisticNormalChart r (WithLp.toLp 2 y)
   rw [Fintype.sum_eq_add_sum_subtype_ne _ r] at hsum
   rw [(hasFDerivAt_logisticNormalChart_coords r y).fderiv, LinearMap.det_toContinuousLinearMap,
-    Matrix.det_mulVecLin, hfac, Matrix.det_mul, Matrix.det_diagonal, TauCeti.det_one_sub_vecMulVec,
+    Matrix.toLin'_apply', Matrix.det_mulVecLin, hfac, Matrix.det_mul, Matrix.det_diagonal,
+        TauCeti.det_one_sub_vecMulVec,
     Fintype.prod_eq_mul_prod_subtype_ne _ r, mul_comm]
   congr 1
   simp only [dotProduct, Pi.one_apply, mul_one, p]
