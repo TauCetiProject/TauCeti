@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.LocalField.AddChar.WeilIndex.Norm
 import TauCeti.MeasureTheory.Group.CosetAverage
 import TauCeti.NumberTheory.LocalField.Topology
-import TauCeti.Topology.Algebra.Group.CharacterAnnihilator
 import TauCeti.Topology.Algebra.QuadraticForm.Continuity
 
 /-!

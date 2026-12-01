@@ -525,15 +525,12 @@ variable {K : Subgroup G}
 representatives of `q : H ⧸ K.addSubgroupOf H`, cover `H`. -/]
 theorem iUnion_out_smul_subgroupOf_eq (hKH : K ≤ H) :
     ⋃ q : H ⧸ K.subgroupOf H, ((q.out : H) : G) • (K : Set G) = H := by
-  ext x
-  simp only [Set.mem_iUnion, SetLike.mem_coe]
-  refine ⟨?_, fun hx ↦ ?_⟩
-  · rintro ⟨q, k, hk, rfl⟩
-    exact H.mul_mem (q.out : H).property (hKH hk)
-  obtain ⟨h, hh⟩ := mk_out_eq_mul (K.subgroupOf H) ⟨x, hx⟩
-  refine ⟨QuotientGroup.mk (s := K.subgroupOf H) ⟨x, hx⟩, ((h : H) : G)⁻¹,
-    K.inv_mem (Subgroup.mem_subgroupOf.mp h.property), ?_⟩
-  simp [hh]
+  refine (iUnion_out_smul_eq (G := H) (V := (K : Set G))
+    fun h hh ↦ smul_coe_set (Subgroup.mem_subgroupOf.mp hh)).trans ?_
+  refine Set.Subset.antisymm (Set.iUnion_subset fun h ↦ ?_) fun x hx ↦
+    Set.mem_iUnion.mpr ⟨⟨x, hx⟩, 1, K.one_mem, mul_one x⟩
+  rintro _ ⟨k, hk, rfl⟩
+  exact H.mul_mem h.property (hKH hk)
 
 /-- For subgroups `K ≤ H`, the left cosets `q.out • K` of `K` for distinct
 `q : H ⧸ K.subgroupOf H` are disjoint. -/
@@ -542,15 +539,11 @@ theorem iUnion_out_smul_subgroupOf_eq (hKH : K ≤ H) :
 theorem pairwise_disjoint_out_smul_subgroupOf :
     Pairwise (Function.onFun Disjoint
       fun q : H ⧸ K.subgroupOf H ↦ ((q.out : H) : G) • (K : Set G)) := by
-  intro q q' hqq'
-  refine Set.disjoint_left.mpr ?_
-  rintro _ ⟨k, hk, rfl⟩ ⟨k', hk', hkk'⟩
-  refine hqq' (QuotientGroup.out_eq' q ▸ QuotientGroup.out_eq' q' ▸ ?_)
-  refine (QuotientGroup.eq (s := K.subgroupOf H)).2 (Subgroup.mem_subgroupOf.mpr ?_)
-  have : ((q.out : H) : G)⁻¹ * (q'.out : H) = k * k'⁻¹ := by
-    simp only [smul_eq_mul] at hkk'
-    rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq, hkk']
-  simpa [this] using K.mul_mem hk (K.inv_mem hk')
+  refine pairwise_disjoint_out_smul (G := H) (V := (K : Set G)) fun h hh ↦
+    Set.disjoint_left.mpr ?_
+  rintro _ ⟨k, hk, rfl⟩ hk'
+  refine hh (Subgroup.mem_subgroupOf.mpr ?_)
+  simpa [Subgroup.smul_def] using K.mul_mem hk' (K.inv_mem hk)
 
 end Action
 

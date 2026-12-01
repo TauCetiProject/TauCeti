@@ -74,8 +74,7 @@ theorem char_apply_add_of_mem_characterAnnihilator (hQL : ∀ l ∈ L, ψ (Q l) 
     ψ (Q (x + l)) = ψ (Q x) := by
   have hlx := AddSubgroup.mem_characterAnnihilator.mp hx l hl
   rw [polarBilin_apply_apply, polar_comm] at hlx
-  rw [QuadraticMap.map_add Q x l, AddChar.map_add_eq_mul, AddChar.map_add_eq_mul, hQL l hl, hlx,
-    mul_one, mul_one]
+  simp [QuadraticMap.map_add, AddChar.map_add_eq_mul, hQL l hl, hlx]
 
 end CommGroup
 
