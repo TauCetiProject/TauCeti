@@ -56,6 +56,15 @@ pseudo-gradients this orients the limits of the tangent lines of the one-dimensi
 `W^u_{X₀}(a) ∩ W^s_{X₁}(r)`, by the product of their signs
 (`TauCeti.IsAdaptedPseudoGradient.basis_orientation_eq_shortExactLeft_ker_iff_of_sourceBroken`).
 
+**Configurations broken at the target of a pair.** For an isomorphism `C : P ≃ K × Q`, the map
+`G = snd ∘ C : P → Q` has the line `C⁻¹ (K × 0)` as kernel. If `C` carries the orientation of `P`
+to `u [K][Q]`, the orientation of `ker G` induced from `P` and `Q` is positive on `v` exactly when
+`u (C v).1 > 0` (`Orientation.basis_orientation_eq_shortExactLeft_ker_snd_comp_iff`). For a pair
+of pseudo-gradients this orients the limits of the tangent lines of the one-dimensional
+intersections `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` at a point of `W^u_{X₀}(p) ∩ W^s_{X₁}(b)` followed by a
+trajectory of `X₁` from `b` to `r`, by the product of their signs
+(`TauCeti.IsAdaptedPseudoGradient.basis_orientation_eq_shortExactLeft_ker_iff_of_targetBroken`).
+
 ## Main results
 
 * `Orientation.prod_shortExact_eq_shortExact_ker_prodMap`: `[L][N][Q]` is `(-1) ^ (dim L · dim N)`
@@ -69,6 +78,8 @@ pseudo-gradients this orients the limits of the tangent lines of the one-dimensi
   trajectories are defined.
 * `Orientation.basis_orientation_eq_shortExactLeft_ker_comp_snd_iff`: the orientation of the
   kernel of `β ∘ snd ∘ A` for isomorphisms `A` and `β`.
+* `Orientation.basis_orientation_eq_shortExactLeft_ker_snd_comp_iff`: the orientation of the
+  kernel of `snd ∘ C` for an isomorphism `C : P ≃ K × Q`.
 
 ## References
 
@@ -389,5 +400,59 @@ theorem basis_orientation_eq_shortExactLeft_ker_comp_snd_iff (A : P ≃ₗ[K] K 
   simp [heU]
 
 end SourceBroken
+
+/-! ### Breaking at the target of a pair -/
+
+section TargetBroken
+
+variable {G : P →ₗ[K] Q} {c : ℕ}
+
+/-- **The orientation at a configuration broken at the target.** Let `C : P ≃ K × Q` be a linear
+equivalence and `G = snd ∘ C`, whose kernel is the line `C⁻¹ (K × 0)`. Suppose that `C` carries
+`op` to `u` times the orientation `[K][oq]` of `K × Q`. Then a vector `v` spanning `ker G` is a
+positive basis of the orientation induced on `ker G` by `op` and `oq`, subspace first, exactly when
+`u (C v).1 > 0`.
+
+For a pair of pseudo-gradients `(X₀, X₁)`, `C` is the comparison map of a point of
+`W^u_{X₀}(p) ∩ W^s_{X₁}(b)` followed by the comparison map of a trajectory of `X₁` from `b` to `r`,
+read as the derivative of `f₁` and the normal coordinates of `W^s_{X₁}(r)`; when both are
+isomorphisms, `u` is the product of their signs. The map `G` is then the limit of the comparison
+maps of the points of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` close to the configuration they form, broken at
+the target. -/
+theorem basis_orientation_eq_shortExactLeft_ker_snd_comp_iff (C : P ≃ₗ[K] K × Q)
+    (hGC : ∀ v, G v = (C v).2) (hG : Function.Surjective G) (hk : finrank K (ker G) = 1)
+    (hc : finrank K Q = c) (op : Orientation K P (Fin (1 + c))) (oq : Orientation K Q (Fin c))
+    {u : Kˣ}
+    (h : map (Fin (1 + c)) C op =
+      u • (Basis.singleton (Fin 1) K).orientation.prod oq (finrank_self K) hc)
+    (b : Basis (Fin 1) K (ker G)) :
+    b.orientation = shortExactLeft (Submodule.injective_subtype _) (exact_subtype_ker_map G) hG
+        hk hc op oq ↔
+      0 < (u : K) * (C (b 0)).1 := by
+  -- The vectors of `ker G` have vanishing second coordinate under `C`, so `v ↦ (C v).1`
+  -- identifies `ker G` with `K`.
+  have hker (v : ker G) : (C v).2 = 0 := by rw [← hGC]; exact v.property
+  have hC (v : ker G) : C v = ((C v).1, 0) := Prod.ext rfl (hker v)
+  let eU : ker G ≃ₗ[K] K := LinearEquiv.ofBijective (fst K K Q ∘ₗ C.toLinearMap ∘ₗ (ker G).subtype)
+    ⟨fun v w hvw ↦ Subtype.ext (C.injective (by rw [hC v, hC w]; exact Prod.ext hvw rfl)),
+      fun t ↦ ⟨⟨C.symm (t, 0), by simp [mem_ker, hGC]⟩, by simp⟩⟩
+  have heU (v : ker G) : eU v = (C v).1 := (LinearEquiv.ofBijective_apply _ v).trans (by simp)
+  -- Transport `0 → ker G → P → Q → 0` along `C` to the split sequence `0 → K → K × Q → Q → 0`.
+  have T := map_shortExact (Submodule.injective_subtype _) (exact_subtype_ker_map G) hG hk hc
+    inl_injective Function.Exact.inl_snd snd_surjective eU C (LinearEquiv.refl K Q)
+    (by ext v <;> simp [heU, hker]) (by ext v; simp [hGC]) b.orientation oq
+  simp only [map_refl, Equiv.refl_apply, shortExact_inl_snd] at T
+  -- Both orientations of `P` are compared after transport to `K × Q`.
+  have key : shortExact (Submodule.injective_subtype _) (exact_subtype_ker_map G) hG b.orientation
+      oq hk hc = op ↔
+      prod (map (Fin 1) eU b.orientation) oq (finrank_self K) hc =
+        prod (u • (Basis.singleton (Fin 1) K).orientation) oq (finrank_self K) hc := by
+    rw [← (map (Fin (1 + c)) C).injective.eq_iff, T, h, prod_units_smul_left]
+  -- The product orientation determines its first factor, which is read off the vector of `b`.
+  rw [eq_comm, shortExactLeft_eq_iff, key, prod_inj_left, ← Basis.orientation_map,
+    Basis.orientation_eq_units_smul_singleton_iff]
+  simp [heU]
+
+end TargetBroken
 
 end Orientation
