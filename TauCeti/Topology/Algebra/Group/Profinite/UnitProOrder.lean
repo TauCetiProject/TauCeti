@@ -210,10 +210,7 @@ theorem _root_.Subgroup.hasUnitProOrder_subgroupOf_iff {H K : Subgroup U} (hHK :
 /-- The top subgroup of `U` has invertible pro-order if and only if `U` does. -/
 @[simp]
 theorem hasUnitProOrder_top_iff : HasUnitProOrder A (⊤ : Subgroup U) ↔ HasUnitProOrder A U :=
-  hasUnitProOrder_congr
-    { toMulEquiv := Subgroup.topEquiv
-      continuous_toFun := continuous_subtypeVal
-      continuous_invFun := continuous_id.subtype_mk _ }
+  hasUnitProOrder_congr Subgroup.topContinuousMulEquiv
 
 /-- On a discrete group `U` (finite or infinite), `HasUnitProOrder A U` holds if and only if
 `Nat.card U` casts to a unit in `A`. When `U` is infinite, `Nat.card U = 0`, and both sides hold

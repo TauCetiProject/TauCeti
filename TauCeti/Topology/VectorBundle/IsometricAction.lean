@@ -89,6 +89,18 @@ theorem map_mul (g h : G) (s : ∀ x, E x) (y : M) :
     Φ (g * h) y (s ((g * h)⁻¹ • y)) = Φ g y (Φ h (g⁻¹ • y) (s (h⁻¹ • g⁻¹ • y))) :=
   Φ.map_mul' g h s y
 
+/-- Moving a section by `g⁻¹` and then by `g` gives it back. The fibre over `y` is reached through
+the fibre over `g⁻¹ • y`, from the fibre over `g⁻¹⁻¹ • g⁻¹ • y`, which is the fibre over `y` only
+up to the equality of base points; so the identity is stated for a section. -/
+theorem apply_inv_apply (g : G) (s : ∀ x, E x) (y : M) :
+    Φ g y (Φ g⁻¹ (g⁻¹ • y) (s (g⁻¹⁻¹ • g⁻¹ • y))) = s y := by
+  rw [← Φ.map_mul g g⁻¹ s y]
+  -- `g * g⁻¹` equals `1` only propositionally, so generalize it before using `map_one`.
+  have key : ∀ k : G, k = 1 → Φ k y (s (k⁻¹ • y)) = s y := by
+    rintro k rfl
+    exact Φ.map_one s y
+  exact key _ (mul_inv_cancel g)
+
 /-- The fibre maps of every element are continuous in charts. -/
 theorem isContinuousBundleMap (g : G) :
     IsContinuousBundleMap 𝕜 F F (g⁻¹ • ·) fun y ↦ (Φ g y).toContinuousLinearMap :=

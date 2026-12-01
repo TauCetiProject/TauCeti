@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback.Unit
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cover.Map
 
 /-!
@@ -26,7 +26,10 @@ sheaves identified through `smallEtalePullbackConstantSheafIso`. No fibre produc
 
 The map is natural in `F` (`AlgebraicGeometry.Scheme.Hom.smallEtaleCoverMap_naturality`) and
 commutes with the connecting homomorphisms of short exact sequences of sheaves on `X`
-(`AlgebraicGeometry.Scheme.Hom.smallEtaleCoverMap_δ`).
+(`AlgebraicGeometry.Scheme.Hom.smallEtaleCoverMap_δ`). The identity square acts by the
+identification `(𝟙 X)⁻¹ F ≅ F` on coefficients
+(`AlgebraicGeometry.Scheme.Hom.smallEtaleCoverMap_id`), so `id^♯ = id` once `(𝟙 X)⁻¹` is
+identified with the identity functor.
 
 ## References
 
@@ -105,6 +108,43 @@ theorem smallEtaleCoverMap_δ
           p'.smallEtalePullback AddCommGrpCat.{u})) n₀ n₁ hn
         (smallEtaleCoverMap p p' g h w S.X₃ n₀ x) :=
   Sheaf.H.coverMap_δ _ _ _ _ _ _ _ _ _ _ n₀ n₁ hn x
+
+/-- **The identity square acts by the identity**, up to the identification `(𝟙 X)⁻¹ F ≅ F` of
+`smallEtalePullbackId`: for `g = 𝟙 X`, `h = 𝟙 Y` and `p' = p`, the map
+`Hⁿ(Y, p⁻¹ F) →+ Hⁿ(Y, p⁻¹ (𝟙 X)⁻¹ F)` is induced by `F ≅ (𝟙 X)⁻¹ F` on coefficients. -/
+theorem smallEtaleCoverMap_id (w : 𝟙 Y ≫ p = p ≫ 𝟙 X)
+    (F : Sheaf (smallEtaleTopology X) AddCommGrpCat.{u}) {n : ℕ}
+    (x : Sheaf.H ((p.smallEtalePullback AddCommGrpCat.{u}).obj F) n) :
+    smallEtaleCoverMap p p (𝟙 X) (𝟙 Y) w F n x =
+      Sheaf.H.map ((p.smallEtalePullback AddCommGrpCat.{u}).map
+        ((smallEtalePullbackId X AddCommGrpCat.{u}).inv.app F)) n x := by
+  let P := p.smallEtalePullback AddCommGrpCat.{u}
+  let ψ := smallEtalePullbackId X AddCommGrpCat.{u}
+  let M := AddCommGrpCat.of (ULift.{u} ℤ)
+  let e₂ : P ⋙ 𝟭 _ ≅ smallEtalePullback (𝟙 X) AddCommGrpCat.{u} ⋙ P :=
+    P.rightUnitor ≪≫ P.leftUnitor.symm ≪≫ Functor.isoWhiskerRight ψ.symm P
+  have hεG : (smallEtalePullbackConstantSheafIso (𝟙 X) AddCommGrpCat.{u} M).symm ≪≫
+      ψ.app ((constantSheaf (smallEtaleTopology X) AddCommGrpCat.{u}).obj M) = Iso.refl _ := by
+    rw [smallEtalePullbackConstantSheafIso_id, Iso.symm_self_id]
+  have he₂ : e₂ ≪≫ Functor.isoWhiskerRight ψ P = P.rightUnitor ≪≫ P.leftUnitor.symm := by
+    refine Iso.ext (NatTrans.ext (funext fun G ↦ ?_))
+    simp [e₂, ← Functor.map_comp]
+  have key := Sheaf.H.coverMap_congr_base P
+    (p.smallEtalePullbackConstantSheafIso AddCommGrpCat.{u} M).symm P
+    (p.smallEtalePullbackConstantSheafIso AddCommGrpCat.{u} M).symm
+    (smallEtalePullback (𝟙 X) AddCommGrpCat.{u})
+    (smallEtalePullbackConstantSheafIso (𝟙 X) AddCommGrpCat.{u} M).symm (𝟭 _) e₂ ψ F x
+  rw [hεG, he₂, Sheaf.H.coverMap_id, AddMonoidHom.id_apply] at key
+  rw [smallEtaleCoverMap_eq_coverMap, smallEtalePullbackSquareIso_id]
+  refine (DFunLike.congr_fun (Sheaf.H.coverMap_congr P
+    (p.smallEtalePullbackConstantSheafIso AddCommGrpCat.{u} M).symm P
+    (p.smallEtalePullbackConstantSheafIso AddCommGrpCat.{u} M).symm
+    (smallEtalePullback (𝟙 X) AddCommGrpCat.{u})
+    (smallEtalePullbackConstantSheafIso (𝟙 X) AddCommGrpCat.{u} M).symm
+    (smallEtalePullback (𝟙 Y) AddCommGrpCat.{u}) (smallEtalePullbackId Y AddCommGrpCat.{u}) e₂
+    F n) x).trans ?_
+  conv_rhs => rw [key, ← Sheaf.H.map_comp_apply, ← Functor.map_comp, Iso.hom_inv_id_app,
+    CategoryTheory.Functor.map_id, Sheaf.H.map_id_apply]
 
 end
 
