@@ -57,7 +57,7 @@ variable {c : ℝ}
 /-! ### The ends of the capped surface -/
 
 /-- The capped surface `ℂ ∖ {1}`, in real coordinates. -/
-@[expose] def cappedDomain : Set (ℝ × ℝ) := {z | Complex.equivRealProdCLM.symm z ≠ 1}
+def cappedDomain : Set (ℝ × ℝ) := {z | Complex.equivRealProdCLM.symm z ≠ 1}
 
 @[simp]
 theorem mem_cappedDomain {z : ℝ × ℝ} :
@@ -77,7 +77,7 @@ noncomputable def cappedEndCoord (c : ℝ) : Bool → ℝ × ℝ → ℝ
 
 /-- The chart of the end `e` of the capped surface: the positive end chart `φ'_1` on the input
 end, and `c + φ'_∞` on the output end. -/
-@[expose] noncomputable def cappedEndChart (c : ℝ) : Bool → ℝ × ℝ → ℝ × ℝ
+noncomputable def cappedEndChart (c : ℝ) : Bool → ℝ × ℝ → ℝ × ℝ
   | true => positiveEndChart one
   | false => fun ζ ↦ positiveEndChart inf ζ + (c, 0)
 
@@ -207,7 +207,7 @@ theorem contDiffAt_cappedEndCoord_false {z : ℝ × ℝ}
 
 /-- The core `Σ_T` of the capped surface: the annulus `exp (-2πT) / 2 ≤ |w - 1|`,
 `|w - c| ≤ 2 exp (2πT)` bounded by the circles `s = T` of the two ends. -/
-@[expose] def cappedCore (c T : ℝ) : Set (ℝ × ℝ) :=
+def cappedCore (c T : ℝ) : Set (ℝ × ℝ) :=
   {z | Real.exp (-(2 * π * T)) / 2 ≤ ‖Complex.equivRealProdCLM.symm z - 1‖ ∧
     ‖Complex.equivRealProdCLM.symm z - c‖ ≤ 2 * Real.exp (2 * π * T)}
 
@@ -216,6 +216,13 @@ theorem mem_cappedCore {T : ℝ} {z : ℝ × ℝ} :
     z ∈ cappedCore c T ↔ Real.exp (-(2 * π * T)) / 2 ≤ ‖Complex.equivRealProdCLM.symm z - 1‖ ∧
       ‖Complex.equivRealProdCLM.symm z - c‖ ≤ 2 * Real.exp (2 * π * T) :=
   Iff.rfl
+
+/-- The core `Σ_T` of the capped surface as a set: the annulus `exp (-2πT) / 2 ≤ |w - 1|`,
+`|w - c| ≤ 2 exp (2πT)`. -/
+theorem cappedCore_eq_setOf (c T : ℝ) :
+    cappedCore c T = {z | Real.exp (-(2 * π * T)) / 2 ≤ ‖Complex.equivRealProdCLM.symm z - 1‖ ∧
+      ‖Complex.equivRealProdCLM.symm z - c‖ ≤ 2 * Real.exp (2 * π * T)} :=
+  Set.ext fun _ ↦ mem_cappedCore
 
 /-- The core `Σ_T` of the capped surface is compact. -/
 theorem isCompact_cappedCore (c T : ℝ) : IsCompact (cappedCore c T) := by

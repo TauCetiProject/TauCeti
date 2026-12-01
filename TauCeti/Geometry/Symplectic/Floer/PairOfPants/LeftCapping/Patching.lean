@@ -476,8 +476,7 @@ theorem
             ‖Complex.equivRealProdCLM.symm z - c‖ ≤ 2 * Real.exp (2 * π * (T + 1))},
             ‖η z‖ ^ 2) := by
   -- Index the ends by `Bool`, with `true` the input end at `1`. Membership in `cappedDomain` is
-  -- by definition `Complex.equivRealProdCLM.symm z ≠ 1` (`mem_cappedDomain`), so the hypotheses
-  -- on the capped surface apply as stated.
+  -- `Complex.equivRealProdCLM.symm z ≠ 1` (`mem_cappedDomain`), which converts the hypotheses.
   let Ce : Bool → ℝ := fun e ↦ if e then Cin else Cout
   let Re : Bool → ℝ := fun e ↦ if e then Rin else Rout
   have hend (e : Bool) ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄ (hη : ContDiff ℝ 2 η)
@@ -498,9 +497,13 @@ theorem
     (S := cappedDomain) (R := Re)
     (G := fun e η ↦ covectorPullback (cappedEndChart c e)
       (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u η) fun _ hR₀ hR ↦
-      ω.exists_forall_sum_setIntegral_add_setIntegral_le_of_capped_aux hc₀ hc₁ hJ hKs hKt hu hc
-        hw hwc hwS hend hR₀ hR
+      ω.exists_forall_sum_setIntegral_add_setIntegral_le_of_capped_aux hc₀ hc₁
+        (fun z hz ↦ hJ z (mem_cappedDomain.1 hz)) (fun z hz ↦ hKs z (mem_cappedDomain.1 hz))
+        (fun z hz ↦ hKt z (mem_cappedDomain.1 hz)) (fun z hz ↦ hu z (mem_cappedDomain.1 hz))
+        (fun z hz ↦ hc z (mem_cappedDomain.1 hz)) hw (hwc.mono fun _ ↦ mem_cappedDomain.1)
+        (fun z hz ↦ hwS z (mem_cappedDomain.1 hz)) hend hR₀ hR
   refine ⟨C', hC', T, hT, fun η hη hηc hηU ↦ ?_⟩
-  simpa only [Fintype.sum_bool, cappedEndChart, cappedCore] using hest hη hηc hηU
+  simpa only [Fintype.sum_bool, cappedEndChart_true, cappedEndChart_false, cappedCore_eq_setOf]
+    using hest hη hηc fun _ hz ↦ mem_cappedDomain.2 (hηU hz)
 
 end TauCeti.SymplecticForm

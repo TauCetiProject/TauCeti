@@ -378,11 +378,6 @@ private theorem exists_setIntegral_norm_sq_le_of_floerLinearizationAdjoint_eq_ze
       {z | Complex.equivRealProdCLM.symm z ≠ 1} := by
     simp only [forall_const]
   rw [hU] at hM
-  -- The adjoint estimate is stated on the cores `Σ_T`, written out as sets.
-  have hcore (T : ℝ) : {z : ℝ × ℝ | Real.exp (-(2 * π * T)) / 2 ≤
-      ‖Complex.equivRealProdCLM.symm z - 1‖ ∧
-        ‖Complex.equivRealProdCLM.symm z - c‖ ≤ 2 * Real.exp (2 * π * T)} = cappedCore c T :=
-    Set.ext fun _ ↦ mem_cappedCore.symm
   refine ⟨max 1 ((1 + B) ^ 2) * max C 0 * max 1 1, T + 1, fun η hη hD hηi ↦
     setIntegral_norm_sq_le_of_floerLinearizationAdjoint_eq_zero_of_cutoff ω
       isWeight_cappedCylindricalWeight.isOpen isWeight_cappedCylindricalWeight.pos hJ hu hB
@@ -396,7 +391,8 @@ private theorem exists_setIntegral_norm_sq_le_of_floerLinearizationAdjoint_eq_ze
   have hL2 := setIntegral_norm_sq_le_of_capped hc₀ hc₁ hJ hu hB (hg.of_le one_le_two) hgc hgU
     (T := T) (by linarith)
   have hest' := hest hg hgc hgU
-  rw [hcore, hcore] at hest'
+  -- The adjoint estimate is stated on the cores `Σ_T`, written out as sets.
+  rw [← cappedCore_eq_setOf, ← cappedCore_eq_setOf] at hest'
   have hIoi : MeasurableSet (Ioi T ×ˢ Icc (0 : ℝ) 1) := measurableSet_Ioi.prod measurableSet_Icc
   refine le_max_mul_max_mul_max_mul_add_of_le (C := C) hL2
     (add_nonneg (setIntegral_nonneg hIoi fun ζ _ ↦ sobolevDensity_nonneg _ ζ)
