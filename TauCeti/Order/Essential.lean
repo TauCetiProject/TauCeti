@@ -17,6 +17,8 @@ the lattice results generalize the essential submodule API, and are order-dual t
 
 ## Main results
 
+* `TauCeti.isEssential_iff` and `TauCeti.isEssential_def`: essentiality, in the form
+  `a ⊓ b = ⊥ → b = ⊥` and in the nonzero-meet form `b ≠ ⊥ → a ⊓ b ≠ ⊥`.
 * `TauCeti.isEssential_top`, `TauCeti.IsEssential.mono`, `TauCeti.isEssential_inf_iff`: the
   essential elements are closed upwards and under binary meets, and contain `⊤`.
 * `TauCeti.isEssential_bot_iff`: `⊥` is essential exactly in a subsingleton order.
@@ -40,6 +42,11 @@ def IsEssential (a : α) : Prop :=
 so this is the interface through which essentiality is both proved and used. -/
 theorem isEssential_iff {a : α} : IsEssential a ↔ ∀ b : α, a ⊓ b = ⊥ → b = ⊥ :=
   (Iff.rfl)
+
+/-- Essentiality as a nonzero-meet condition: an element is essential exactly when its meet with
+every nonzero element is nonzero. -/
+theorem isEssential_def {a : α} : IsEssential a ↔ ∀ b : α, b ≠ ⊥ → a ⊓ b ≠ ⊥ :=
+  isEssential_iff.trans <| forall_congr' fun _ => not_imp_not.symm
 
 /-- An element disjoint from an essential element is the bottom. -/
 theorem IsEssential.eq_bot_of_disjoint {a b : α} (ha : IsEssential a) (h : Disjoint a b) :

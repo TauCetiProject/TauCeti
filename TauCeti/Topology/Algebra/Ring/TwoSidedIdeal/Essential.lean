@@ -52,7 +52,7 @@ theorem isClosedEssential_iff {I : TwoSidedIdeal A} :
 /-- An essential two-sided ideal is essential among closed two-sided ideals. -/
 theorem _root_.TauCeti.IsEssential.isClosedEssential {I : TwoSidedIdeal A}
     (hI : IsEssential I) : I.IsClosedEssential :=
-  isClosedEssential_iff.mpr fun J _ => isEssential_iff.mp hI J
+  isClosedEssential_def.mpr fun J _ => isEssential_def.mp hI J
 
 @[simp]
 theorem isClosedEssential_top : (⊤ : TwoSidedIdeal A).IsClosedEssential :=
