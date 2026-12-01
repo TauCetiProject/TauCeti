@@ -30,7 +30,8 @@ of projective limits. `HasIndepIncrements.shift` preserves independent increment
 `HasIndepIncrements.identDistrib_shift` gives the path law of a centered deterministic shift
 under fixed-shift stationarity of increment laws. `HasIndepIncrements.identDistrib_nat`
 gives full path-law uniqueness for nondecreasing natural-valued count processes, and
-`HasIndepIncrements.const_mul` multiplies such a process by a constant.
+`HasIndepIncrements.const_mul` multiplies any natural-valued process by a constant, with no
+monotonicity hypothesis.
 -/
 
 public section
