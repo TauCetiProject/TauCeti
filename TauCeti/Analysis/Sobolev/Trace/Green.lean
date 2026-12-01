@@ -13,7 +13,15 @@ import TauCeti.MeasureTheory.Function.Holder
 
 The directional product rule for two Sobolev factors at finite Hölder-conjugate exponents
 has boundary flux given by the product of the two traces and the outward normal component.
-The proof extends the test-function formula by continuity of the bulk and boundary pairings.
+The proof extends the test-function formula
+`TauCeti.W1p.setIntegral_fderiv_mul_value_add_mul_inner_gradient` (in
+`TauCeti.Analysis.Sobolev.Trace.IntegrationByParts`) by continuity of the bulk and boundary
+pairings.
+
+## References
+
+* L. C. Evans, *Partial Differential Equations*, 2nd ed., §5.5 (traces) and Appendix C.2 (the
+  Gauss–Green theorem).
 -/
 
 public noncomputable section

@@ -117,7 +117,7 @@ private theorem halfPlaneCauchyRiemannGreenIntegrand_eq (a : ℝ)
   ring
 
 /-- The Green pairing is integrable at Hölder-conjugate exponents. -/
-theorem integrable_halfPlaneCauchyRiemannGreenIntegrand (a : ℝ) [p.HolderConjugate q]
+theorem integrableOn_halfPlaneCauchyRiemannGreenIntegrand (a : ℝ) [p.HolderConjugate q]
     (ur ui : 𝓦[a] p)
     (wr wi : 𝓦[a] q) :
     IntegrableOn (halfPlaneCauchyRiemannGreenIntegrand a ur ui wr wi) (𝓗 a) := by
@@ -189,6 +189,6 @@ theorem setIntegral_sum_halfPlaneCauchyRiemannGreenIntegrand_eq_zero (a : ℝ)
   rw [integral_finsetSum]
   · exact Finset.sum_eq_zero fun j _ ↦
       setIntegral_halfPlaneCauchyRiemannGreenIntegrand_eq_zero a hp hq _ _ _ _ (hu j) (hw j)
-  · exact fun j _ ↦ integrable_halfPlaneCauchyRiemannGreenIntegrand a _ _ _ _
+  · exact fun j _ ↦ integrableOn_halfPlaneCauchyRiemannGreenIntegrand a _ _ _ _
 
 end TauCeti.W1p
