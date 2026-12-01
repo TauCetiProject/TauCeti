@@ -177,11 +177,7 @@ theorem twistedHomologyComplRestriction_def {S T : Set E} (h : S ⊆ T) (k : ℕ
 theorem twistedHomologyComplRestriction_refl (S : Set E) (k : ℕ) :
     K.twistedHomologyComplRestriction (subset_refl S) k = 𝟙 _ := by
   have hσ : MapsTo (𝟙 E : E ⟶ E) Sᶜ Sᶜ := fun _ hx ↦ hx
-  have hK : (pullbackIdIso E).inv.app K = eqToHom (pullback_obj_id E K).symm := by
-    ext x : 2
-    simp only [pullbackIdIso_inv_app_app, eqToHom_app]
-    rfl
-  rw [twistedHomologyComplRestriction_def K _ k, hK]
+  rw [twistedHomologyComplRestriction_def K _ k, pullbackIdIso_inv_app_eq_eqToHom]
   have hg : (TopPair.ofHom (𝟙 E) (TopCat.ofHom ⟨hσ.restrict,
       (𝟙 E : E ⟶ E).hom.continuous.restrict hσ⟩) : TopPair.ofSubset Sᶜ ⟶ TopPair.ofSubset Sᶜ) =
       𝟙 _ := by
@@ -201,13 +197,10 @@ theorem twistedHomologyComplRestriction_comp {S T W : Set E} (h₁ : S ⊆ T) (h
   have hσ₁ : MapsTo (𝟙 E : E ⟶ E) Tᶜ Sᶜ := fun _ hx hxS ↦ hx (h₁ hxS)
   have hσ₂ : MapsTo (𝟙 E : E ⟶ E) Wᶜ Tᶜ := fun _ hx hxS ↦ hx (h₂ hxS)
   have hσ : MapsTo (𝟙 E : E ⟶ E) Wᶜ Sᶜ := fun _ hx hxS ↦ hx (h₂ (h₁ hxS))
-  have hK : (pullbackIdIso E).inv.app K = eqToHom (pullback_obj_id E K).symm := by
-    ext x : 2
-    simp only [pullbackIdIso_inv_app_app, eqToHom_app]
-    rfl
   rw [twistedHomologyComplRestriction_def K h₂ k,
     twistedHomologyComplRestriction_def K h₁ k,
-    twistedHomologyComplRestriction_def K (h₁.trans h₂) k, hK]
+    twistedHomologyComplRestriction_def K (h₁.trans h₂) k,
+    pullbackIdIso_inv_app_eq_eqToHom]
   have hw : (TopPair.ofHom (𝟙 E) (TopCat.ofHom ⟨hσ.restrict,
       (𝟙 E : E ⟶ E).hom.continuous.restrict hσ⟩) : TopPair.ofSubset Wᶜ ⟶ TopPair.ofSubset Sᶜ) =
       (TopPair.ofHom (𝟙 E) (TopCat.ofHom ⟨hσ₂.restrict,
