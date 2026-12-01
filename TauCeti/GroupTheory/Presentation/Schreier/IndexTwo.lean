@@ -222,9 +222,10 @@ theorem mk_mk_schreierWord_singleton (x : α) (s : Bool) :
 /-! ## Conjugation by the transversal element -/
 
 /-- **Inverting every generator on a rewritten word** flips the representative it is read from:
-the endomorphism of `PresentedGroup R` that inverts every generator sends the class of the rewrite
-of `L` from representative `b` to the class of the rewrite of `L` from `!b`, for any set `R` of
-relators. -/
+the homomorphism `FreeGroup β →* PresentedGroup R` sending each generator to the inverse of its
+class sends the rewrite of `L` from representative `b` to the class of the rewrite of `L` from
+`!b`, for any set `R` of relators. That this homomorphism descends to an endomorphism of
+`PresentedGroup R` is not claimed here; it is proved for `schreierInvHom`. -/
 private theorem lift_inv_mk_schreierWord {R : Set (FreeGroup β)} (b : Bool)
     (L : PresentationWord α) :
     FreeGroup.lift (fun y => (PresentedGroup.of y : PresentedGroup R)⁻¹)
