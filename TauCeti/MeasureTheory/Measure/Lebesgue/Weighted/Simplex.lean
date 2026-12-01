@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Weighted.Orthant
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
@@ -25,7 +26,7 @@ marginals, the pushforwards by the weighted sum and by a coordinate.
   the law of the weighted sum on the whole orthant (`TauCeti.map_volume_restrict_pi_Ici_sum_mul`).
 * **A coordinate.** The coordinate `x ↦ x k` sends Lebesgue measure on `Δ` to the measure on
   `[0, c / a k]` with density `s ↦ (c - a k * s)^(n-1) / ((n-1)! ∏ i ≠ k, a i)`
-  (`TauCeti.map_volume_restrict_setOf_sum_mul_le_apply`). Splitting off the coordinate `k`
+  (`TauCeti.map_volume_restrict_setOf_sum_mul_le_eval`). Splitting off the coordinate `k`
   identifies Lebesgue measure on `ℝ^ι` with the product of Lebesgue measures on `ℝ` and on
   `ℝ^(ι ∖ {k})`, and the section of `Δ` over `x k = s` is the weighted simplex of size
   `c - a k * s` in the remaining coordinates, of volume
@@ -129,7 +130,7 @@ private theorem volume_preimage_prodMk_setOf_sum_mul_le [DecidableEq ι] {a : ι
 elements, the coordinate `x ↦ x k` sends Lebesgue measure on the weighted simplex
 `{x ∈ [0, ∞)^ι | ∑ i, a i * x i ≤ c}` to the measure on `[0, c / a k]` with density
 `(c - a k * s)^(n-1) / ((n-1)! ∏ i ≠ k, a i) = a k (c - a k * s)^(n-1) / ((n-1)! ∏ i, a i)`. -/
-theorem map_volume_restrict_setOf_sum_mul_le_apply {a : ι → ℝ} (ha : ∀ i, 0 < a i) (c : ℝ)
+theorem map_volume_restrict_setOf_sum_mul_le_eval {a : ι → ℝ} (ha : ∀ i, 0 < a i) (c : ℝ)
     (k : ι) :
     (volume.restrict {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ ∑ i, a i * x i ≤ c}).map (fun x ↦ x k) =
       (volume.restrict (Icc 0 (c / a k))).withDensity fun s ↦ ENNReal.ofReal
@@ -137,21 +138,9 @@ theorem map_volume_restrict_setOf_sum_mul_le_apply {a : ι → ℝ} (ha : ∀ i,
           ((Fintype.card ι - 1).factorial * ∏ i, a i)) := by
   classical
   -- Split `ℝ^ι` as `ℝ × ℝ^(ι ∖ {k})`, the first factor being the coordinate `k`.
-  have h₁ : MeasurePreserving (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι ↦ ℝ) (· ≠ k))
-      volume ((volume : Measure ({i // i ≠ k} → ℝ)).prod
-        (volume : Measure ({i // ¬i ≠ k} → ℝ))) :=
-    volume_preserving_piEquivPiSubtypeProd (fun _ : ι ↦ ℝ) (· ≠ k)
-  -- The factor indexed by the single coordinate `k` is a copy of `ℝ`.
-  have h₂ : MeasurePreserving (fun f : {i // ¬i ≠ k} → ℝ ↦ f ⟨k, not_not.2 rfl⟩) volume volume := by
-    refine ⟨measurable_pi_apply _, ?_⟩
-    have hk : Finset.univ.erase (⟨k, not_not.2 rfl⟩ : {i // ¬i ≠ k}) = ∅ :=
-      Finset.eq_empty_of_forall_notMem fun j hj ↦
-        (Finset.mem_erase.1 hj).1 (Subtype.ext (not_not.1 j.property))
-    rw [volume_pi, Measure.pi_map_eval, hk, Finset.prod_empty, one_smul]
-  -- Unfolding the splitting equivalence, the composite is `x ↦ (x k, (x i)_(i ≠ k))`.
-  have hΦ : MeasurePreserving (fun x : ι → ℝ ↦ (x k, fun i : {i // i ≠ k} ↦ x i)) volume
+  have hΦ : MeasurePreserving (MeasurableEquiv.piSplitAt k fun _ : ι ↦ ℝ) volume
       (volume.prod volume) :=
-    Measure.measurePreserving_swap.comp (((MeasurePreserving.id _).prod h₂).comp h₁)
+    measurePreserving_piSplitAt (fun _ : ι ↦ (volume : Measure ℝ)) k
   set T := {p : ℝ × ({i // i ≠ k} → ℝ) |
     0 ≤ p.1 ∧ (∀ i, 0 ≤ p.2 i) ∧ a k * p.1 + ∑ i : {i // i ≠ k}, a i * p.2 i ≤ c}
   have hT : MeasurableSet T := by
@@ -164,9 +153,10 @@ theorem map_volume_restrict_setOf_sum_mul_le_apply {a : ι → ℝ} (ha : ∀ i,
           (measurableSet_le hsum measurable_const))
   -- In these coordinates the simplex is `T`.
   have hpre : {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ ∑ i, a i * x i ≤ c} =
-      (fun x : ι → ℝ ↦ (x k, fun i : {i // i ≠ k} ↦ x i)) ⁻¹' T := by
+      MeasurableEquiv.piSplitAt k (fun _ : ι ↦ ℝ) ⁻¹' T := by
     ext x
-    simp only [mem_ofPred_eq, mem_preimage, T, Fintype.sum_eq_add_sum_subtype_ne _ k]
+    simp only [mem_ofPred_eq, mem_preimage, MeasurableEquiv.piSplitAt_apply, T,
+      Fintype.sum_eq_add_sum_subtype_ne _ k]
     constructor
     · rintro ⟨hx, hsum⟩
       exact ⟨hx k, fun i ↦ hx i, hsum⟩
@@ -175,8 +165,9 @@ theorem map_volume_restrict_setOf_sum_mul_le_apply {a : ι → ℝ} (ha : ∀ i,
       obtain rfl | hi := eq_or_ne i k
       · exact hk
       · exact hx ⟨i, hi⟩
-  have hfst : (fun x : ι → ℝ ↦ x k) =
-      Prod.fst ∘ fun x : ι → ℝ ↦ (x k, fun i : {i // i ≠ k} ↦ x i) := rfl
+  have hfst : (fun x : ι → ℝ ↦ x k) = Prod.fst ∘ MeasurableEquiv.piSplitAt k (fun _ : ι ↦ ℝ) := by
+    funext x
+    simp [MeasurableEquiv.piSplitAt_apply]
   rw [hpre, hfst, ← Measure.map_map measurable_fst hΦ.measurable,
     (hΦ.restrict_preimage hT).map_eq, Measure.map_fst_restrict_prod_eq_withDensity _ _ hT,
     ← withDensity_indicator measurableSet_Icc]
