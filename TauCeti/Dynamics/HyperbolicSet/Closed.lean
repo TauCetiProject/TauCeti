@@ -79,6 +79,13 @@ theorem stableBundle_symm (hf : MapsTo f.symm Λ Λ) :
   ext
   rfl
 
+/-- The stable bundle of `f` is the unstable bundle of the splitting of `f⁻¹`. -/
+@[simp]
+theorem unstableBundle_symm (hf : MapsTo f.symm Λ Λ) :
+    (S.symm hf).unstableBundle = S.stableBundle := by
+  ext
+  rfl
+
 /-- The stable bundle is the set of tangent vectors over `Λ` satisfying the hyperbolicity
 estimates `|D(fⁿ) v| ≤ Cλⁿ|v|` for every `n`. -/
 theorem stableBundle_eq :
