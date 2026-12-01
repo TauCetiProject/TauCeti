@@ -20,6 +20,9 @@ Reindexing one half gives the equivalent formula `liCoeff_eq_tsum` with summand
 
 ## References
 
+* E. Bombieri, [*Remarks on Weil's quadratic functional in the theory of prime
+  numbers, I*](https://www.bdim.eu/item?id=RLIN_2000_9_11_3_183_0),
+  Rend. Mat. Acc. Lincei (9) 11 (2000), 183–233, equation (3.3), p. 191.
 * E. Bombieri and J. C. Lagarias, *Complements to Li's criterion for the Riemann hypothesis*,
   J. Number Theory 77 (1999), Lemma 1 and Corollary 1.
 * J. C. Lagarias, *Li coefficients for automorphic L-functions*, arXiv:math/0404394v4, §1.
@@ -85,8 +88,9 @@ theorem summable_zetaZeroMult_mul_re_one_sub_div_sub_one_pow (n : ℕ) :
     (Equiv.subLeft (1 : ℂ)).summable_iff.2
       (summable_zetaZeroMult_mul_re_one_sub_one_sub_one_div_pow n)
 
-/-- The `n`-th Li coefficient of the Riemann zeta function, as the average of the real-part
-sum over the zeros and its reflection by `ρ ↦ 1 - ρ`. -/
+/-- The `n`-th Li coefficient of the Riemann zeta function. Its definition averages the real-part
+sum over the zeros and its reflection by `ρ ↦ 1 - ρ`, using the symmetric summand in
+Bombieri (2000), equation (3.3), p. 191. -/
 noncomputable def liCoeff (n : ℕ) : ℝ :=
   (1 / 2 : ℝ) * ∑' ρ : ℂ, (zetaZeroMult ρ : ℝ) *
     ((1 - (1 - 1 / ρ) ^ n) + (1 - (1 - 1 / (1 - ρ)) ^ n)).re
