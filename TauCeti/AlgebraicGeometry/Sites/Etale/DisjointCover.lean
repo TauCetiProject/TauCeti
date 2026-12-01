@@ -256,13 +256,19 @@ theorem sigmaι_sigmaDesc {U : X.Etale} (f : ∀ i, V i ⟶ U) (i : ι) :
     sigmaι V i ≫ sigmaDesc V f = f i :=
   MorphismProperty.Over.Hom.ext (Sigma.ι_comp_desc _ i)
 
+/-- Two maps out of the disjoint union agree if they agree on every piece. -/
+@[ext]
+theorem sigma_hom_ext {U : X.Etale} {g h : sigma V ⟶ U}
+    (H : ∀ i, sigmaι V i ≫ g = sigmaι V i ≫ h) : g = h :=
+  MorphismProperty.Over.Hom.ext <| Sigma.hom_ext _ _ fun i ↦
+    -- The underlying map of `sigmaι V i` is `Sigma.ι` by `sigmaι_left`.
+    (MorphismProperty.Comma.comp_left (sigmaι V i) g).symm.trans <|
+      (congrArg (fun φ ↦ φ.left) (H i)).trans (MorphismProperty.Comma.comp_left (sigmaι V i) h)
+
 /-- The disjoint union with its inclusions is a coproduct in the small étale site. -/
 def isColimitSigma : IsColimit (Cofan.mk (sigma V) (sigmaι V)) :=
   Cofan.IsColimit.mk _ (fun s ↦ sigmaDesc V s.inj) (fun s i ↦ sigmaι_sigmaDesc V s.inj i)
-    fun s m hm ↦ MorphismProperty.Over.Hom.ext <| Sigma.hom_ext _ _ fun i ↦ by
-      rw [sigmaDesc_left, Sigma.ι_comp_desc, ← hm i, cofan_mk_inj]
-      -- The underlying map of `sigmaι V i` is `Sigma.ι` by `sigmaι_left`.
-      exact (MorphismProperty.Comma.comp_left (sigmaι V i) m).symm
+    fun s m hm ↦ sigma_hom_ext V fun i ↦ by rw [sigmaι_sigmaDesc, ← hm i, cofan_mk_inj]
 
 /-- A finite disjoint union of affine étale `X`-schemes is affine. -/
 instance isAffine_sigma_left [Finite ι] [∀ i, IsAffine (V i).left] :
