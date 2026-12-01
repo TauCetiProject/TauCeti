@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BesselPotential
-import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Normed.Operator.Compact.Ehrling
-import TauCeti.Analysis.Normed.Operator.Compact.Pi
-import TauCeti.Analysis.Sobolev.BesselPotential.Rellich
+import TauCeti.Analysis.Sobolev.BesselPotential.Rellich.Basic
 
 /-!
 # The Rellich theorem for the Sobolev spaces of a square chart partition
@@ -32,7 +30,7 @@ inclusion is the operator `u ↦ φ u` from `H^s(E, ℂ)` to `H^r(E, ℂ)`, whic
 Rellich theorem for a common compact support
 (`BesselPotentialSpace.isCompactOperator_inclusion_comp_smulLeftCLM`). A map into the finite
 Hilbert sum `⨁ᵢⱼ H^r(E, ℂ)` with compact components is compact, and so is its corestriction to
-the closed subspace `H^r`.
+the closed subspace `H^r` (`BesselPotentialSpace.isCompactOperator_piLp_of_smulLeftCLM_eq`).
 
 With Ehrling's lemma this gives **Ehrling's inequality**: for `t ≤ r < s` and every `ε > 0` there
 is `C` with `‖u‖_{H^r} ≤ ε ‖u‖_{H^s} + C ‖u‖_{H^t}` for all `u ∈ H^s`
@@ -86,37 +84,19 @@ theorem smulLeftCLM_apply_of_eqOn_one {s : ℝ} {φ : 𝓢(E, ℂ)} {i : ι}
     (hφ : EqOn φ 1 (A.chartSupport i)) (u : A.sobolevSpace s) (j : Fin (Module.finrank ℝ F)) :
     BesselPotentialSpace.smulLeftCLM s φ (u.val (i, j)) = u.val (i, j) :=
   BesselPotentialSpace.ext <| by
-    rw [BesselPotentialSpace.toDistr_smulLeftCLM, ← A.localization_toDistribution s u (i, j),
-      localization_apply]
-    exact Distribution.smulLeftCLM_cutoffTempered_of_eqOn_one _ _ φ.hasTemperateGrowth
-      (hφ.mono (A.tsupport_chartCutoff_subset i))
+    rw [BesselPotentialSpace.toDistr_smulLeftCLM, ← A.localization_toDistribution s u (i, j)]
+    exact A.smulLeftCLM_localization_of_eqOn_one φ.hasTemperateGrowth hφ j _
 
 /-- **The Rellich theorem.** For real orders `r < s`, the inclusion `H^s ⊆ H^r` of the Sobolev
 spaces of a square chart partition is a compact operator. -/
 theorem isCompactOperator_inclusion {r s : ℝ} (h : r < s) :
     IsCompactOperator (A.inclusion h.le) := by
   -- A Schwartz function `φ` equal to `1` on the finitely many compact chart supports.
-  obtain ⟨φ, -, -, hφ1⟩ :=
-    (isCompact_iUnion fun i ↦ (A.chartSupport i).isCompact).exists_schwartzMap_cutoff isOpen_univ
-      (subset_univ _)
-  have hφ (i : ι) : EqOn φ 1 (A.chartSupport i) := fun y hy ↦
-    hφ1.self_of_nhdsSet y (mem_iUnion_of_mem i hy)
-  -- In every component, the inclusion is `u ↦ φ u`, which is compact from `H^s` to `H^r`.
-  let g (v : PiLp 2 fun _ : ι × Fin (Module.finrank ℝ F) ↦ H^{s}(E, ℂ)) :
-      PiLp 2 fun _ : ι × Fin (Module.finrank ℝ F) ↦ H^{r}(E, ℂ) :=
-    WithLp.toLp 2 (fun k ↦ (BesselPotentialSpace.inclusion h.le ∘L
-      BesselPotentialSpace.smulLeftCLM s φ) (v k))
-  have hg : IsCompactOperator g :=
-    (IsCompactOperator.pi fun k ↦
-      (BesselPotentialSpace.isCompactOperator_inclusion_comp_smulLeftCLM φ h).comp_clm
-        (PiLp.proj (𝕜 := ℂ) 2 (fun _ ↦ H^{s}(E, ℂ)) k)).continuous_comp (PiLp.continuous_toLp 2 _)
-  have hgA (u : A.sobolevSpace s) : g u = A.inclusion h.le u := PiLp.ext fun k ↦ by
-    simp [g, A.smulLeftCLM_apply_of_eqOn_one (hφ k.1)]
-  have hcod := (hg.comp_clm (A.sobolevSpace s).subtypeL).codRestrict
-    (fun u ↦ by simp [hgA]) (A.isClosed_sobolevSpace r)
-  convert hcod using 1
-  ext u : 2
-  exact (hgA u).symm
+  obtain ⟨φ, hφ⟩ := A.exists_schwartzMap_eqOn_one_chartSupport
+  exact BesselPotentialSpace.isCompactOperator_piLp_of_smulLeftCLM_eq φ h
+    (i := Subtype.val) continuous_subtypeVal rfl
+    (A.isClosed_sobolevSpace r).isClosedEmbedding_subtypeVal
+    (fun u k ↦ A.smulLeftCLM_apply_of_eqOn_one (hφ k.1) u k.2) (A.inclusion_apply h.le)
 
 /-- **Ehrling's inequality.** For real orders `t ≤ r < s` and `ε > 0` there is `C ≥ 0` with
 `‖u‖_{H^r} ≤ ε ‖u‖_{H^s} + C ‖u‖_{H^t}` for every `u` in the Sobolev space `H^s` of a square chart

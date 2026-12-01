@@ -150,17 +150,6 @@ variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasZeroObject C]
 
 include h
 
-/-- Every differential of the two-term complex `X₀ ⟶ X₁` into degree `i₀` vanishes. -/
-theorem double_d_to₀_eq_zero (k : ι) : (double g hi₀₁).d k i₀ = 0 := by
-  by_cases hk : k = i₀
-  · subst hk
-    exact double_d_eq_zero₁ g hi₀₁ _ _ h
-  · exact double_d_eq_zero₀ g hi₀₁ _ _ hk
-
-/-- Every differential of the two-term complex `X₀ ⟶ X₁` out of degree `i₁` vanishes. -/
-theorem double_d_from₁_eq_zero (k : ι) : (double g hi₀₁).d i₁ k = 0 :=
-  double_d_eq_zero₀ g hi₀₁ _ _ h.symm
-
 /-- The cycles of the two-term complex `X₀ ⟶ X₁` in degree `i₀`, with their inclusion into `X₀`,
 are a kernel of `g`. -/
 noncomputable def doubleCyclesIsKernel [(double g hi₀₁).HasHomology i₀] :
@@ -197,13 +186,13 @@ variable {g hi₀₁}
 /-- The homology in degree `i₀` of the two-term complex `X₀ ⟶ X₁` is the kernel of `g`. -/
 noncomputable def doubleHomologyIso₀ [(double g hi₀₁).HasHomology i₀] (h : i₀ ≠ i₁)
     {kf : KernelFork g} (hkf : IsLimit kf) : (double g hi₀₁).homology i₀ ≅ kf.pt :=
-  ((double g hi₀₁).isoHomologyπ (c.prev i₀) i₀ rfl (double_d_to₀_eq_zero g hi₀₁ h _)).symm ≪≫
+  ((double g hi₀₁).isoHomologyπ (c.prev i₀) i₀ rfl (double_d_eq_zero₁ g hi₀₁ _ _ h)).symm ≪≫
     IsLimit.conePointUniqueUpToIso (doubleCyclesIsKernel g hi₀₁ h) hkf
 
 /-- The homology in degree `i₁` of the two-term complex `X₀ ⟶ X₁` is the cokernel of `g`. -/
 noncomputable def doubleHomologyIso₁ [(double g hi₀₁).HasHomology i₁] (h : i₀ ≠ i₁)
     {cc : CokernelCofork g} (hcc : IsColimit cc) : (double g hi₀₁).homology i₁ ≅ cc.pt :=
-  (double g hi₀₁).isoHomologyι i₁ (c.next i₁) rfl (double_d_from₁_eq_zero g hi₀₁ h _) ≪≫
+  (double g hi₀₁).isoHomologyι i₁ (c.next i₁) rfl (double_d_eq_zero₀ g hi₀₁ _ _ h.symm) ≪≫
     IsColimit.coconePointUniqueUpToIso (doubleOpcyclesIsCokernel g hi₀₁ h) hcc
 
 /-- Under `doubleHomologyIso₀`, the inclusion of the kernel of `g` into `X₀` is the inclusion of

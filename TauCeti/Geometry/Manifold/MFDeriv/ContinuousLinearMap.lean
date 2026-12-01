@@ -29,7 +29,8 @@ For differentiable maps `A : M → F →L[𝕜] F'` and `p : M → F`, `mvfderiv
 the product rule `d(A p) = (dA) p + A (dp)`, the manifold counterpart of Mathlib's
 `fderiv_clm_apply`. Its constant-vector case is `mvfderiv_clm_apply_const`, and
 `TauCeti.mvfderiv_clm_apply_const₂` evaluates a differentiable family of bilinear maps at two
-fixed vectors.
+fixed vectors. For a family `Γ` of bilinear maps on another manifold, composed with a map `f`,
+`TauCeti.mvfderiv_comp_clm_apply_apply` differentiates `y ↦ Γ (f y) (w y) (ψ y)`.
 
 For maps on a normed space, it also records how `mvfderiv` acts on vectors given in the
 model space through `NormedSpace.fromTangentSpace`: there it is the Fréchet derivative.
@@ -134,6 +135,23 @@ theorem mvfderiv_clm_apply_const₂ {F'' : Type*} [NormedAddCommGroup F''] [Norm
     mvfderiv I (fun z ↦ c z v w) x u = mvfderiv I c x u v w := by
   rw [mvfderiv_clm_apply_const (hc.clm_apply mdifferentiableAt_const),
     mvfderiv_clm_apply_const hc]
+
+/-- The **product and chain rules** for `y ↦ Γ (f y) (w y) (ψ y)`: a differentiable family `Γ` of
+continuous bilinear maps on a manifold `N`, composed with a map `f : M → N` and applied to two
+vector-valued maps on `M`. -/
+theorem mvfderiv_comp_clm_apply_apply {E' H' N F'' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] [NormedAddCommGroup F''] [NormedSpace 𝕜 F'']
+    {Γ : N → F →L[𝕜] F' →L[𝕜] F''} {f : M → N} {w : M → F} {ψ : M → F'}
+    (hΓ : MDifferentiableAt J 𝓘(𝕜, F →L[𝕜] F' →L[𝕜] F'') Γ (f x))
+    (hf : MDifferentiableAt I J f x) (hw : MDiffAt w x) (hψ : MDiffAt ψ x)
+    (v : TangentSpace I x) :
+    mvfderiv I (fun y ↦ Γ (f y) (w y) (ψ y)) x v =
+      mvfderiv J Γ (f x) (mfderiv I J f x v) (w x) (ψ x) + Γ (f x) (mvfderiv I w x v) (ψ x) +
+        Γ (f x) (w x) (mvfderiv I ψ x v) := by
+  have hΓf : MDiffAt (fun y ↦ Γ (f y)) x := hΓ.comp x hf
+  rw [mvfderiv_clm_apply (hΓf.clm_apply hw) hψ, mvfderiv_clm_apply hΓf hw,
+    ← Function.comp_def Γ f, mvfderiv_comp_apply x hΓ hf, add_apply]
 
 /-- On a normed space, the vector-valued manifold derivative applied to model-space vectors
 `L v`, viewed as tangent vectors via `NormedSpace.fromTangentSpace`, is the Fréchet derivative

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Sinc
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.SpecialFunctions.Integrals.SincSq
@@ -35,13 +36,16 @@ only.
 
 ## Main results
 
-* `squaredSinc_nonneg`, `squaredSinc_le`, `squaredSinc_neg_right`, `continuous_squaredSinc`,
-  `integrable_squaredSinc`: positivity, the bound `K_λ ≤ λ / π`, evenness, continuity and
-  integrability.
+* `squaredSinc_nonneg`, `squaredSinc_le`, `abs_squaredSinc_le`, `squaredSinc_neg_right`,
+  `continuous_squaredSinc`, `integrable_squaredSinc`: positivity, the bounds `K_λ ≤ λ / π` and
+  `|K_λ| ≤ |λ| / π`, evenness, continuity and integrability.
 * `squaredSinc_intCast_mul_pi_div`, `squaredSinc_pi_div`: `K_λ` vanishes at the nonzero multiples
   of `π / λ`.
 * `squaredSinc_mass`: `∫ v, K_λ v = 1` for `λ > 0`.
 * `squaredSinc_fourier`: the triangle formula above, for `λ ≥ 0` and every `v`.
+* `fourierIntegral_probChar_triangle`: the same formula as the `VectorFourier.fourierIntegral`
+  of the triangle for `Real.probChar` and the multiplication pairing, which is `2π K_λ`.
+* `abs_one_sub_abs_div_le_one`: the triangle `1 - |y| / (2λ)` is bounded by `1` on `|y| ≤ 2λ`.
 * `tendsto_intervalIntegral_squaredSinc`, `tendsto_integral_squaredSinc_tail`: for `h > 0`, the
   mass of `[-h, h]` tends to `1` and the mass of `{v | h ≤ |v|}` tends to `0` as `λ → ∞`.
 
@@ -102,6 +106,13 @@ theorem squaredSinc_le (hell : 0 ≤ ell) (v : ℝ) : squaredSinc ell v ≤ ell 
   rw [squaredSinc_def]
   exact mul_le_of_le_one_right (by positivity)
     ((sq_le_one_iff_abs_le_one _).2 (abs_sinc_le_one _))
+
+/-- The kernel is bounded in absolute value by `|λ| / π` for every bandwidth. -/
+theorem abs_squaredSinc_le (ell v : ℝ) : |squaredSinc ell v| ≤ |ell| / π := by
+  have h : |squaredSinc ell v| = squaredSinc |ell| v := by
+    rcases abs_choice ell with h | h <;>
+      simp [h, squaredSinc_def, abs_mul, abs_div, abs_of_pos pi_pos, neg_mul, sinc_neg]
+  exact h ▸ squaredSinc_le (abs_nonneg ell) v
 
 /-- The kernel vanishes at every nonzero integer multiple of `π / λ`. -/
 theorem squaredSinc_intCast_mul_pi_div (ell : ℝ) {n : ℤ} (hn : n ≠ 0) :
@@ -178,6 +189,15 @@ theorem tendsto_integral_squaredSinc_tail (hh : 0 < h) :
 
 /-! ### The triangle formula -/
 
+/-- The triangle `1 - |y| / (2λ)` of `squaredSinc_fourier` has absolute value at most `1` on its
+support `|y| ≤ 2λ`. -/
+theorem abs_one_sub_abs_div_le_one {ell y : ℝ} (hy : |y| ≤ 2 * ell) :
+    |1 - |y| / (2 * ell)| ≤ 1 := by
+  have hell : 0 ≤ 2 * ell := (abs_nonneg y).trans hy
+  have h0 : 0 ≤ |y| / (2 * ell) := div_nonneg (abs_nonneg y) hell
+  rw [abs_of_nonneg (by linarith [div_le_one_of_le₀ hy hell])]
+  linarith
+
 /-- **The kernel is the inverse Fourier transform of the triangle.** For `λ ≥ 0` and every `v`,
 `K_λ(v) = (1 / 2π) ∫_{-2λ}^{2λ} (1 - |y| / (2λ)) e^{i y v} dy`, the inverse Fourier transform, in
 angular frequency, of the triangle `1 - |y| / (2λ)` supported on `[-2λ, 2λ]`. -/
@@ -214,6 +234,26 @@ theorem squaredSinc_fourier (hell : 0 ≤ ell) (v : ℝ) :
   rw [hsplit, heven, integral_one_sub_div_mul_cos_mul, squaredSinc_def, hLdef]
   have harg : 2 * ell * v / 2 = ell * v := by ring
   rw [harg]
+  push_cast
+  ring
+
+
+/-- **The Fourier transform of the triangle.** For `λ ≥ 0`, the angular-frequency Fourier
+transform `t ↦ ∫ y in (-2λ, 2λ], e^(-i y t) (1 - |y| / (2λ)) dy` of the triangle, written with
+Mathlib's `VectorFourier.fourierIntegral` for `Real.probChar` and the multiplication pairing, is
+`2π K_λ(t)`. This is `squaredSinc_fourier` together with the evenness of `K_λ`. -/
+theorem fourierIntegral_probChar_triangle (hell : 0 ≤ ell) (t : ℝ) :
+    VectorFourier.fourierIntegral Real.probChar (volume.restrict (Ioc (-(2 * ell)) (2 * ell)))
+      (LinearMap.mul ℝ ℝ) (fun y : ℝ ↦ ((1 - |y| / (2 * ell) : ℝ) : ℂ)) t =
+      2 * π * squaredSinc ell t := by
+  rw [← squaredSinc_neg_right, squaredSinc_fourier hell,
+    intervalIntegral.integral_of_le (by linarith), ← mul_assoc,
+    mul_one_div_cancel (by exact_mod_cast Real.two_pi_pos.ne'), one_mul,
+    VectorFourier.fourierIntegral_probChar]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  simp only [LinearMap.mul_apply', smul_eq_mul]
+  rw [mul_comm]
+  congr 2
   push_cast
   ring
 

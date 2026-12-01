@@ -10,7 +10,8 @@ public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 import TauCeti.Analysis.Sobolev.CompactSupport
 import TauCeti.Analysis.Sobolev.W1p.Extension
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.W1p.Localization
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 import Mathlib.Analysis.Normed.Operator.Extend
 
 /-!
@@ -37,7 +38,10 @@ closed set `K` with `V ∩ K ⊆ Ω`, then its extension by zero lies in `W^{k,p
 extension by zero of that of `u` (`TauCeti.Wkp.iteratedGradient_ae_eq_indicator_of_isClosed`).
 Here `Ω` need not lie in `V`, and `K`
 may meet `∂Ω` outside `V`. This is how a function on a domain, cut off near a boundary point,
-becomes a function on the model half-space of a boundary chart.
+becomes a function on the model half-space of a boundary chart. When `Ω ∩ U = V ∩ U` for an open
+`U ⊇ K` and the first-order part of `u ∈ W^{2,p}(Ω)` has zero boundary values, the first-order part
+of the extension has zero boundary values on `V` too
+(`TauCeti.Wkp.exists_value_ae_eq_indicator_of_inter_eq_of_isCompact`).
 
 ## References
 
@@ -324,5 +328,28 @@ theorem Wkp.iteratedGradient_ae_eq_indicator_of_isClosed {V : Opens E} {K : Set 
   by_cases hxΩ : x ∈ (Omega : Set E)
   · rw [Set.indicator_of_mem hxΩ, h₁ (Opens.mem_inf.2 ⟨hxV, hxΩ⟩)]
   · rw [Set.indicator_of_notMem hxΩ, h₂ fun hxK => hxΩ (hKV ⟨hxV, hxK⟩)]
+
+
+/-- **Extension by zero near a common boundary portion.** Let `Ω ∩ U = V ∩ U` for open sets `Ω`,
+`V` and `U`, and let `w ∈ W^{2,p}(Ω)`, with first-order part in `W^{1,p}_0(Ω)`, vanish almost
+everywhere off a compact set `K ⊆ U`. Then some `W ∈ W^{2,p}(V)`, with first-order part in
+`W^{1,p}_0(V)`, has value `1_Ω w` and weak Hessian `1_Ω D²w` almost everywhere on `V`. In a
+boundary chart, `V` is the model half-space and `U` a neighbourhood of a flat boundary portion. -/
+theorem Wkp.exists_value_ae_eq_indicator_of_inter_eq_of_isCompact {V U : Opens E}
+    (hΩU : (Omega : Set E) ∩ U = (V : Set E) ∩ U) {K : Set E} (hK : IsCompact K) (hKU : K ⊆ U)
+    {w : Wkp mu Omega p 2} (hw0 : Wkp.firstOrder 1 w ∈ w1p0Submodule mu Omega p)
+    (hwK : ∀ᵐ x ∂mu.restrict Omega, x ∉ K → Wkp.value 2 w x = 0) :
+    ∃ W : Wkp mu V p 2, Wkp.firstOrder 1 W ∈ w1p0Submodule mu V p ∧
+      Wkp.value 2 W =ᵐ[mu.restrict V] (Omega : Set E).indicator (Wkp.value 2 w) ∧
+      Wkp.iteratedGradient 1 W =ᵐ[mu.restrict V]
+        (Omega : Set E).indicator (Wkp.iteratedGradient 1 w) := by
+  -- Inside `U`, which contains `K`, the domain `Ω` agrees with `V`.
+  have hVK : (V : Set E) ∩ K ⊆ Omega :=
+    fun x hx => ((hΩU.symm ▸ ⟨hx.1, hKU hx.2⟩ : x ∈ (Omega : Set E) ∩ U)).1
+  obtain ⟨W, hW⟩ := Wkp.exists_value_ae_eq_indicator_of_isClosed hK.isClosed hVK 2 w hwK
+  exact ⟨W, W1p.mem_w1p0Submodule_of_inter_eq_of_isCompact hΩU hK hKU hw0
+    (by simpa only [Wkp.value_firstOrder] using hwK)
+    (by simpa only [Wkp.value_firstOrder] using hW), hW,
+    Wkp.iteratedGradient_ae_eq_indicator_of_isClosed hK.isClosed hVK 1 hwK hW⟩
 
 end TauCeti

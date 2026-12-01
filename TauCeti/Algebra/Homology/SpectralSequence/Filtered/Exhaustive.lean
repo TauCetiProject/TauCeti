@@ -76,11 +76,7 @@ lemma isZero_homology_cokernel_ofLE_of_isZero {b m : ℤ}
     (j : ℤ) (hj : b ≤ j) :
     IsZero ((cokernel (Subobject.ofLE (F b) (F j) (hF hj))).homology m) := by
   induction j using Int.inductionOn' (b := b) with
-  | zero =>
-    have : IsIso (Subobject.ofLE (F b) (F b) (hF hj)) := by
-      rw [Subobject.ofLE_refl]
-      infer_instance
-    exact (HomologicalComplex.acyclic_of_isZero _ (isZero_cokernel_of_epi _) m).isZero_homology
+  | zero => exact Subobject.isZero_homology_cokernel_ofLE_of_eq rfl m
   | succ i hi ih =>
     -- The short exact sequence `F_i/F_b ⟶ F_{i+1}/F_b ⟶ F_{i+1}/F_i`.
     have hS := TauCeti.cokernelCompSequence_shortExact
@@ -256,18 +252,24 @@ theorem isIso_homologyMap_of_isIso_spectralSequence_page_of_exhaustive
     (h : ∀ pq, IsIso (((spectralSequenceMap coreE₂Cohomological
       (spectralObjectMap α)).hom r hr).f pq)) :
     IsIso (HomologicalComplex.homologyMap (α.app ⊤) n) :=
-  isIso_homologyMap_app_top_of_isIso_abutment α n <|
-    isIso_hom_app_abutment_of_isIso_page (spectralObjectMap α) n
-    (fun m i hm₀ hm₁ hi => isZero_spectralObject_H_bot F hF i m
-      (hFa m hm₀ hm₁ i hi))
-    (fun m i hm₀ hm₁ hi => isZero_spectralObject_H_bot G hG i m
-      (hGa m hm₀ hm₁ i hi))
-    (fun m i hm₀ hm₁ hi => isZero_spectralObject_H_top F hF i m
+  have hbot (m : ℤ) (hm₀ : n ≤ m) (hm₁ : m ≤ n + 1) (i : ℤ) (hi : i ≤ a) :=
+    isZero_spectralObject_H_bot F hF i m (hFa m hm₀ hm₁ i hi)
+  have hbot' (m : ℤ) (hm₀ : n ≤ m) (hm₁ : m ≤ n + 1) (i : ℤ) (hi : i ≤ a) :=
+    isZero_spectralObject_H_bot G hG i m (hGa m hm₀ hm₁ i hi)
+  have htop (m : ℤ) (hm₀ : n - 1 ≤ m) (hm₁ : m ≤ n) (i : ℤ) (hi : b ≤ i) :=
+    isZero_spectralObject_H_top F hF i m
       (isZero_homology_cokernel_arrow_of_exhaustive F hF (hFex m hm₀ hm₁)
-        fun j hj ↦ hFb m hm₀ hm₁ j (hi.trans hj)))
-    (fun m i hm₀ hm₁ hi => isZero_spectralObject_H_top G hG i m
+        fun j hj ↦ hFb m hm₀ hm₁ j (hi.trans hj))
+  have htop' (m : ℤ) (hm₀ : n - 1 ≤ m) (hm₁ : m ≤ n) (i : ℤ) (hi : b ≤ i) :=
+    isZero_spectralObject_H_top G hG i m
       (isZero_homology_cokernel_arrow_of_exhaustive G hG (hGex m hm₀ hm₁)
-        fun j hj ↦ hGb m hm₀ hm₁ j (hi.trans hj))) r hr h
+        fun j hj ↦ hGb m hm₀ hm₁ j (hi.trans hj))
+  isIso_homologyMap_app_top_of_isIso_abutment α n <|
+    isIso_hom_app_abutment_of_isIso_page (spectralObjectMap α)
+      (.of_isZero (hbot n le_rfl (by lia)) (hbot (n + 1) (by lia) le_rfl)
+        (htop (n - 1) le_rfl (by lia)) (htop n (by lia) le_rfl))
+      (.of_isZero (hbot' n le_rfl (by lia)) (hbot' (n + 1) (by lia) le_rfl)
+        (htop' (n - 1) le_rfl (by lia)) (htop' n (by lia) le_rfl)) r hr h
 
 end ModuleCat
 

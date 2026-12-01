@@ -864,16 +864,15 @@ theorem IsMorseSmale.mem_closure_of_mem_unstableSet_inter_stableSet
   have := Manifold.metrizableSpace 𝓘(ℝ, E) M
   have hfa₁ := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpq ha₁
   have hfa₂ := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hqr ha₂
-  have hpr : p ≠ r := by rintro rfl; linarith [hfa₁.1, hfa₁.2, hfa₂.1, hfa₂.2]
   -- Unbroken trajectories `u n` passing through the `n`-th neighbourhoods of countable bases at
   -- `a₁` and `a₂`, and their points on the two levels.
   obtain ⟨B₁, hB₁⟩ := (𝓝 a₁).exists_antitone_basis
   obtain ⟨B₂, hB₂⟩ := (𝓝 a₂).exists_antitone_basis
   choose u hu s₁ s₂ hs₁ hs₂ using fun n ↦
     h.exists_mem_unstableSet_inter_stableSet_flow_mem hf hpq ha₁ ha₂ (hB₁.mem n) (hB₂.mem n)
-  choose τ₁ hτ₁ using fun n ↦ (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hpr
+  choose τ₁ hτ₁ using fun n ↦ (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet
     (hu n) (by linarith [hfa₁.1, hfa₂.1, hfa₂.2]) hfa₁.2).exists
-  choose τ₂ hτ₂ using fun n ↦ (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hpr
+  choose τ₂ hτ₂ using fun n ↦ (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet
     (hu n) hfa₂.1 (by linarith [hfa₁.1, hfa₁.2, hfa₂.2])).exists
   -- On each level, the points converge to the point of the component crossing it.
   have hlim₁ := hX.tendsto_flow_of_tendsto_flow_of_mem_unstableSet_inter_stableSet hpq ha₁

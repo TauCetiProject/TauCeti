@@ -15,8 +15,9 @@ import all Mathlib.Geometry.Manifold.LocalDiffeomorph
 # Differentials of diffeomorphisms
 
 The differentials of a diffeomorphism and its inverse undo each other, so the differential is
-nonzero wherever the tangent space is nontrivial, and the differential of a diffeomorphism undoes
-the pullback of vector fields along it.
+nonzero wherever the tangent space is nontrivial, pulls back only the zero covector to zero
+(`Diffeomorph.comp_mfderiv_eq_zero_iff`), and undoes the pullback of vector fields along the
+diffeomorphism.
 Differentiability at a point is also preserved by precomposition and postcomposition with a
 diffeomorphism, so the chain rule for such compositions holds without differentiability
 assumptions, including for maps conjugated by a diffeomorphism near a point, injectivity of the
@@ -30,7 +31,9 @@ partial coordinates, and pulling back a `C^m` maximal-atlas chart along a `C^n` 
 (`m ≤ n`) preserves membership in the maximal `C^m` atlas (`Diffeomorph.trans_mem_maximalAtlas`,
 `Diffeomorph.trans_mem_maximalAtlas_iff`).
 The linear map underlying the differential of a diffeomorphism viewed as a linear equivalence
-(`Diffeomorph.mfderivToContinuousLinearEquiv_toLinearMap`) is the differential.
+(`Diffeomorph.mfderivToContinuousLinearEquiv_toLinearMap`) is the differential. A diffeomorphism
+that is the `k`-th iterate of `f` has the `k`-th iterate of `f⁻¹` as its inverse
+(`Diffeomorph.coe_symm_eq_iterate`).
 -/
 
 public section
@@ -53,6 +56,14 @@ namespace Diffeomorph
 @[simp]
 theorem symm_symm (h : M ≃ₘ^n⟮I, J⟯ N) : h.symm.symm = h :=
   Diffeomorph.ext fun _ ↦ rfl
+
+/-- If a diffeomorphism `g` is the `k`-th iterate of `f`, its inverse is the `k`-th iterate of
+`f⁻¹`. -/
+theorem coe_symm_eq_iterate {f g : M ≃ₘ^n⟮I, I⟯ M} {k : ℕ} (hg : ⇑g = (⇑f)^[k]) :
+    ⇑g.symm = (⇑f.symm)^[k] := by
+  funext x
+  rw [← g.symm_apply_apply ((⇑f.symm)^[k] x), hg,
+    Function.RightInverse.iterate (fun y ↦ f.apply_symm_apply y) k x]
 
 /-- The partial equivalence underlying a diffeomorphism viewed as a partial diffeomorphism
 is its everywhere-defined equivalence. -/
@@ -119,6 +130,20 @@ theorem mfderiv_ne_zero (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) {x : M}
   have hv' := h.mfderiv_apply_mfderiv_symm_apply hn x v
   rw [h0] at hv'
   exact hv (hv'.symm.trans (zero_apply _))
+
+/-- Pulling a covector back along the differential of a diffeomorphism gives zero only for the
+zero covector. -/
+@[simp]
+theorem comp_mfderiv_eq_zero_iff {G : Type*} [TopologicalSpace G] [AddCommMonoid G]
+    [Module 𝕜 G] (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) (x : M)
+    {ξ : TangentSpace J (h x) →L[𝕜] G} : ξ.comp (mfderiv I J h x) = 0 ↔ ξ = 0 := by
+  refine ⟨fun hξ ↦ ContinuousLinearMap.ext fun v ↦ ?_, fun hξ ↦ by
+    rw [hξ, ContinuousLinearMap.zero_comp]⟩
+  -- Evaluate `ξ ∘ dh_x = 0` at `dh⁻¹ v`, and use `dh_x (dh⁻¹ v) = v`. The vector `dh⁻¹ v` lies in
+  -- the tangent space at `h⁻¹ (h x)`, equal to the one at `x` only definitionally, so `h'` is
+  -- read through `ContinuousLinearMap.comp_apply` by unfolding rather than by rewriting.
+  have h' := DFunLike.congr_fun hξ (mfderiv J I h.symm (h x) v)
+  exact (congrArg ξ (h.mfderiv_apply_mfderiv_symm_apply hn x v)).symm.trans h'
 
 /-- The differential of a diffeomorphism maps the pullback of a vector field at `x` to the value
 of the field at `h x`. -/

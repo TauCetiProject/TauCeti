@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.Ball.Radial.Equiv
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Local
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # A radial collar of the closed unit ball
@@ -37,8 +38,7 @@ half-line model `EuclideanHalfSpace 1`: the point at normal coordinate `s ≥ 0`
 `exp (-s) • u`. -/
 noncomputable def ballCollar (q : sphere (0 : V) 1 × EuclideanHalfSpace 1) : closedBall (0 : V) 1 :=
   ⟨Real.exp (-q.2.val 0) • (q.1 : V), by
-    rw [mem_closedBall_zero_iff, norm_smul, norm_eq_of_mem_sphere q.1, mul_one, Real.norm_eq_abs,
-      abs_of_pos (Real.exp_pos _)]
+    rw [mem_closedBall_zero_iff, norm_smul_of_mem_sphere (Real.exp_pos _).le q.1]
     exact Real.exp_le_one_iff.2 (neg_nonpos.2 q.2.property)⟩
 
 /-- The value of the radial collar in the ambient space. -/

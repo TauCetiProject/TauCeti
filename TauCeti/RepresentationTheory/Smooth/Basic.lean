@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.RepresentationTheory.Stabilizer
 public import TauCeti.RepresentationTheory.Subrepresentation
+public import TauCeti.RepresentationTheory.TorsionBy
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import Mathlib.RepresentationTheory.Rep.Basic
 import TauCeti.RepresentationTheory.Intertwining
@@ -36,6 +38,8 @@ case.
 
 * `Representation.IsSmooth ρ`: every vector of `V` has an open stabilizer.
 * `Representation.smoothVectors ρ`: the subrepresentation of vectors with open stabilizer.
+* `Representation.orbitLocallyConstant ρ v`: the orbit map `g ↦ ρ g v` of a vector of a smooth
+  representation, as a locally constant function (`Representation.isLocallyConstant_orbit`).
 * `Representation.IntertwiningMap.liftSmoothVectors`: unique lift of an intertwining map from a
   smooth representation into `smoothVectors`.
 * `Representation.IntertwiningMap.restrictSmoothVectors`: restriction of an intertwining map to
@@ -144,6 +148,25 @@ instance [IsSmooth ρ] (W : Submodule A V) (le_comap : ∀ g, W ≤ W.comap (ρ 
     IsSmooth (ρ.subrepresentation W le_comap) :=
   IsSmooth.of_injective (σ := ρ) ⟨W.subtype, fun _ ↦ rfl⟩ W.injective_subtype
 
+section IdealTorsion
+
+variable {A V : Type*} [CommRing A] [AddCommGroup V] [Module A V]
+  (ρ : Representation A G V) (I : Ideal A)
+
+omit [TopologicalSpace G] in
+/-- Passing to ideal torsion preserves each vector's stabilizer. -/
+@[simp]
+theorem stabilizer_torsionByIdeal (v : Submodule.torsionBySet A V I) :
+    (ρ.torsionByIdeal I).stabilizer v = ρ.stabilizer (v : V) := by
+  ext
+  simp [Subtype.ext_iff]
+
+/-- Ideal torsion of a smooth representation is smooth over the quotient ring. -/
+instance [IsSmooth ρ] : IsSmooth (ρ.torsionByIdeal I) :=
+  ⟨fun v ↦ ρ.stabilizer_torsionByIdeal I v ▸ IsSmooth.isOpen_stabilizer (v : V)⟩
+
+end IdealTorsion
+
 /-- The restriction of a smooth representation along a continuous homomorphism is smooth. -/
 theorem IsSmooth.comp [IsSmooth ρ] {H : Type*} [Group H] [TopologicalSpace H] {φ : H →* G}
     (hφ : Continuous φ) : IsSmooth (ρ.comp φ) :=
@@ -233,6 +256,32 @@ theorem continuous_iff_isSmooth [ContinuousConstSMul Gᵐᵒᵖ G]
       simp [Representation.mem_stabilizer, ← hm, ← mul_apply_eq_comp, ← map_mul]
     rw [hset]
     exact (h w).preimage (continuous_const_smul (MulOpposite.op m⁻¹))
+
+section Orbit
+
+variable [ContinuousConstSMul G G] (ρ) [IsSmooth ρ]
+
+/-- The orbit map `g ↦ ρ g v` of a vector of a smooth representation is locally constant: on the
+open coset `x · Stab(v)` it is constant, equal to `ρ x v`. -/
+theorem isLocallyConstant_orbit (v : V) : IsLocallyConstant fun g : G => ρ g v := by
+  rw [IsLocallyConstant.iff_exists_open]
+  intro x
+  refine ⟨(x⁻¹ • ·) ⁻¹' (ρ.stabilizer v : Set G),
+    (IsSmooth.isOpen_stabilizer v).preimage (continuous_const_smul x⁻¹), by simp,
+    fun y hy => ?_⟩
+  rw [Set.mem_preimage, SetLike.mem_coe, smul_eq_mul, mem_stabilizer] at hy
+  rw [← mul_inv_cancel_left x y, map_mul, mul_apply_eq_comp, hy]
+
+/-- The orbit map `g ↦ ρ g v` of a vector of a smooth representation, as a locally constant
+function. -/
+def orbitLocallyConstant (v : V) : LocallyConstant G V :=
+  ⟨fun g => ρ g v, ρ.isLocallyConstant_orbit v⟩
+
+@[simp]
+theorem orbitLocallyConstant_apply (v : V) (g : G) : ρ.orbitLocallyConstant v g = ρ g v :=
+  (rfl)
+
+end Orbit
 
 end IsSmooth
 

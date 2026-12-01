@@ -97,6 +97,18 @@ theorem specialLinearRestrictedRoot_self (k : Fin (r + 1)) :
     specialLinearRestrictedRoot r A k k = 0 :=
   LinearMap.ext fun H ↦ by rw [specialLinearRestrictedRoot_apply, sub_self, LinearMap.zero_apply]
 
+/-- `-(e_i - e_j) = e_j - e_i`. -/
+@[simp]
+theorem neg_specialLinearRestrictedRoot (i j : Fin (r + 1)) :
+    -specialLinearRestrictedRoot r A i j = specialLinearRestrictedRoot r A j i :=
+  LinearMap.ext fun H ↦ by simp
+
+/-- `(e_i - e_k) - (e_j - e_k) = e_i - e_j`. -/
+theorem specialLinearRestrictedRoot_sub_specialLinearRestrictedRoot (i j k : Fin (r + 1)) :
+    specialLinearRestrictedRoot r A i k - specialLinearRestrictedRoot r A j k =
+      specialLinearRestrictedRoot r A i j :=
+  LinearMap.ext fun H ↦ by simp
+
 /-- The functionals `e_k - e_l` and `e_i - e_j` with `i ≠ j` coincide exactly when
 `(k, l) = (i, j)`. -/
 @[simp]
@@ -153,11 +165,11 @@ theorem specialLinearDiagonal_le_cartanP :
 /-- **The trace-zero diagonal matrices are a maximal abelian subspace of `𝔭`.** -/
 theorem isMaximalAbelianInP_specialLinearDiagonal :
     (specialLinearNegTranspose r).IsMaximalAbelianInP (specialLinearDiagonal r ℝ) := by
-  refine LieEquiv.isMaximalAbelianInP_iff.mpr ⟨⟨specialLinearDiagonal_le_cartanP, ?_⟩,
-    fun 𝔟 h𝔟 hle Y hY ↦ ?_⟩
+  refine LieEquiv.isMaximalAbelianInP_iff_isMaximalAbelianIn.mpr <|
+    .mk specialLinearDiagonal_le_cartanP ?_ fun 𝔟 _ h𝔟ab hle Y hY ↦ ?_
   · exact fun _ hX _ hY ↦ lie_eq_zero_of_mem_specialLinearDiagonal hX hY
   · rw [← restrictedRootSpace_zero_specialLinearDiagonal, mem_restrictedRootSpace_zero]
-    exact fun H ↦ h𝔟.2 _ (hle H.property) Y hY
+    exact fun H ↦ h𝔟ab _ (hle H.property) Y hY
 
 /-- **`𝔪 = 0`**: no nonzero element of the fixed subalgebra `𝔨` (the skew-symmetric matrices)
 centralizes `𝔞`. -/

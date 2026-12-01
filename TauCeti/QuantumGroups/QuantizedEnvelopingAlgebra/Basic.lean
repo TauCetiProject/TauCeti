@@ -40,6 +40,7 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
   universal property and generator induction.
 * `TauCeti.QuantizedEnvelopingAlgebra.rescale`, `chevalleyInvolution`, `map`: diagonal rescaling,
   Chevalley involution, and functoriality along `CartanDatum.Hom`.
+* `TauCeti.cartanBraiding`: the symmetric bicharacter `χ i j = qᵢ^(aᵢⱼ)` on the simple roots.
 
 ## References
 
@@ -87,6 +88,13 @@ theorem serreSum_def {A : Type*} [Semiring A] [Algebra K A]
     (D : CartanDatum ι X Y) (q : K) (x : ι → A) (i j : ι) :
     φ (serreSum D q x i j) = serreSum D q (fun l => φ (x l)) i j := by
   simp [serreSum_def]
+
+/-- The quantum Serre combination of a family `x` is the image of the free-algebra Serre element
+under `FreeAlgebra.lift`. -/
+theorem lift_serreSum_ι {A : Type*} [Semiring A] [Algebra K A]
+    (D : CartanDatum ι X Y) (q : K) (x : ι → A) (i j : ι) :
+    FreeAlgebra.lift K x (serreSum D q (FreeAlgebra.ι K) i j) = serreSum D q x i j := by
+  simp [map_serreSum]
 
 /-- Scaling the family `x` by `c` scales `serreSum D q x i j` by `cᵢ^(1 - aᵢⱼ) * cⱼ`. -/
 theorem serreSum_smul {A : Type*} [Semiring A] [Algebra K A]
@@ -315,8 +323,15 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
 
 noncomputable instance : Ring (QuantizedEnvelopingAlgebra D q) :=
   inferInstanceAs (Ring (RingQuot (Rel D q)))
-noncomputable instance : Algebra K (QuantizedEnvelopingAlgebra D q) :=
-  inferInstanceAs (Algebra K (RingQuot (Rel D q)))
+/-- `QuantizedEnvelopingAlgebra D q` is an algebra over every commutative semiring `R` acting on
+`K`, for instance over `ℤ[v, v⁻¹]` when `K` is a field of fractions of it; for `R = K` this is the
+`K`-algebra structure of the quotient. -/
+noncomputable instance {R : Type*} [CommSemiring R] [Algebra R K] :
+    Algebra R (QuantizedEnvelopingAlgebra D q) :=
+  inferInstanceAs (Algebra R (RingQuot (Rel D q)))
+instance {R : Type*} [CommSemiring R] [Algebra R K] :
+    IsScalarTower R K (QuantizedEnvelopingAlgebra D q) :=
+  inferInstanceAs (IsScalarTower R K (RingQuot (Rel D q)))
 noncomputable instance : Inhabited (QuantizedEnvelopingAlgebra D q) := ⟨0⟩
 
 /-- The quotient algebra map from the free algebra onto `QuantizedEnvelopingAlgebra D q`. -/
@@ -404,6 +419,9 @@ theorem isUnit_k (y : Y) : IsUnit (k D q y) := ⟨kUnitsHom D q (.ofAdd y), rfl�
 @[simp] theorem k_pow (y : Y) (n : ℕ) : k D q y ^ n = k D q (n • y) := by
   have h := congrArg Units.val ((kUnitsHom D q).map_pow (.ofAdd y) n)
   simpa only [Units.val_pow_eq_pow_val, val_kUnitsHom, ← ofAdd_nsmul] using h.symm
+theorem kUnitsHom_zpow (y : Y) (n : ℤ) :
+    kUnitsHom D q (.ofAdd y) ^ n = kUnitsHom D q (.ofAdd (n • y)) := by
+  rw [← map_zpow, ofAdd_zsmul]
 theorem simpleK_pow (i : ι) (n : ℕ) : simpleK D q i ^ n = k D q (n • D.simpleTorus i) := by
   rw [simpleK_def, k_pow]
 theorem simpleKInv_pow (i : ι) (n : ℕ) :
@@ -448,7 +466,8 @@ theorem zpow_symmetrizer_cartan_comm (i j : ι) :
     (q ^ D.symmetrizer i) ^ D.cartan i j = (q ^ D.symmetrizer j) ^ D.cartan j i := by
   simp only [← zpow_natCast, ← zpow_mul, D.symmetrizer_mul_cartan]
 
-private theorem zpow_pairing_simpleTorus (i j : ι) :
+/-- The toral direction `Kᵢ = K_(dᵢhᵢ)` scales `Eⱼ` by `q^⟨αⱼ, dᵢhᵢ⟩ = qᵢ^(aᵢⱼ)`. -/
+theorem zpow_pairing_simpleTorus (i j : ι) :
     q ^ D.pairing (D.root j) (D.simpleTorus i) = (q ^ D.symmetrizer i) ^ D.cartan i j := by
   rw [D.pairing_root_simpleTorus, ← D.symmetrizer_mul_cartan, ← zpow_natCast, ← zpow_mul]
 private theorem zpow_neg_pairing_simpleTorus (i j : ι) :
@@ -852,5 +871,33 @@ theorem map_comp (ψ : CartanDatum.Hom D' D'') (φ : CartanDatum.Hom D D') (q : 
 end Functoriality
 
 end QuantizedEnvelopingAlgebra
+
+/-! ### The bicharacter of a Cartan datum -/
+
+section CartanBraiding
+
+variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
+
+/-- The bicharacter `χ(αᵢ, αⱼ) = qᵢ^(aᵢⱼ) = q^(dᵢ aᵢⱼ)` on the simple roots of a Cartan datum.
+It is symmetric by symmetrizability (`TauCeti.cartanBraiding_symm`), and the positive part of the
+quantized enveloping algebra is the free algebra modulo the radical of Lusztig's form for it. -/
+def cartanBraiding (D : CartanDatum ι X Y) (q : K) (i j : ι) : K :=
+  (q ^ D.symmetrizer i) ^ D.cartan i j
+
+@[simp]
+theorem cartanBraiding_apply (D : CartanDatum ι X Y) (q : K) (i j : ι) :
+    cartanBraiding D q i j = (q ^ D.symmetrizer i) ^ D.cartan i j := (rfl)
+
+/-- The bicharacter of a Cartan datum is symmetric: `qᵢ^(aᵢⱼ) = qⱼ^(aⱼᵢ)`. -/
+theorem cartanBraiding_symm (D : CartanDatum ι X Y) (q : K) (i j : ι) :
+    cartanBraiding D q i j = cartanBraiding D q j i :=
+  QuantizedEnvelopingAlgebra.zpow_symmetrizer_cartan_comm D q i j
+
+/-- On the diagonal, the bicharacter of a Cartan datum is `qᵢ²`. -/
+theorem cartanBraiding_self (D : CartanDatum ι X Y) (q : K) (i : ι) :
+    cartanBraiding D q i i = (q ^ D.symmetrizer i) ^ 2 := by
+  simp
+
+end CartanBraiding
 
 end TauCeti

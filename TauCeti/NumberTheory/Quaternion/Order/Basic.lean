@@ -51,6 +51,10 @@ coordinates.
 * `TauCeti.QuaternionAlgebra.toSubmodule_standardOrder`: `R⟨i, j⟩` is the `R`-span of
   `1, i, j, k`.
 * `TauCeti.QuaternionAlgebra.isOrder_standardOrder`: `R⟨i, j⟩` is an order.
+* `TauCeti.QuaternionAlgebra.mem_standardOrder_int_iff`: a quaternion lies in the Lipschitz order
+  `ℤ⟨i, j⟩` of `ℍ[ℚ,-1,-1]` exactly when its four coordinates are integers.
+* `TauCeti.QuaternionAlgebra.omega_notMem_standardOrder`: `(1 + i + j + k) / 2` does not lie in the
+  Lipschitz order.
 
 ## References
 
@@ -70,14 +74,18 @@ variable {R F : Type*} [CommRing R] [Field F] [Algebra R F] {c₁ c₂ c₃ : F}
 
 section IsOrder
 
-variable [IsFractionRing R F] [IsIntegrallyClosed R] {Λ : Subalgebra R ℍ[F,c₁,c₂,c₃]}
+variable [IsFractionRing R F] [IsIntegrallyClosed R]
 
 /-- **Orders are stable under conjugation.** Let `R` be integrally closed with fraction field `F`.
-If `x` lies in an `R`-subalgebra `Λ` of `ℍ[F,c₁,c₂,c₃]` and is integral over `R`, then so does
-`star x = trd(x) - x`, as the reduced trace of `x` lies in `R`. In particular every `R`-order is
-stable under conjugation, since its elements are integral
+For an `R`-algebra structure compatible with `F`, if `x` lies in an `R`-subalgebra `Λ` of
+`ℍ[F,c₁,c₂,c₃]` and is integral over `R`, then so does `star x = trd(x) - x`, as the reduced
+trace of `x` lies in `R`. In particular every `R`-order is stable under conjugation, since its
+elements are integral
 (`TauCeti.IntegralOrder.IsOrder.star_mem`). -/
-theorem star_mem_of_isIntegral {x : ℍ[F,c₁,c₂,c₃]} (hint : IsIntegral R x) (hx : x ∈ Λ) :
+theorem star_mem_of_isIntegral [alg : Algebra R ℍ[F,c₁,c₂,c₃]]
+    [tower : @IsScalarTower R F ℍ[F,c₁,c₂,c₃] _ _ alg.toSMul]
+    {Λ : Subalgebra R ℍ[F,c₁,c₂,c₃]} {x : ℍ[F,c₁,c₂,c₃]}
+    (hint : IsIntegral R x) (hx : x ∈ Λ) :
     star x ∈ Λ := by
   obtain ⟨⟨t, ht⟩, -⟩ := isIntegral_iff_mem_range.1 hint
   have hstar : star x = algebraMap R ℍ[F,c₁,c₂,c₃] t - x := by
@@ -93,12 +101,17 @@ end TauCeti.QuaternionAlgebra
 namespace TauCeti.IntegralOrder.IsOrder
 
 variable {R F : Type*} [CommRing R] [Field F] [Algebra R F] {c₁ c₂ c₃ : F}
-  [IsFractionRing R F] [IsIntegrallyClosed R] {Λ : Subalgebra R ℍ[F,c₁,c₂,c₃]}
+  [IsFractionRing R F] [IsIntegrallyClosed R]
 
 /-- **Orders are stable under conjugation.** If `R` is integrally closed with fraction field `F`,
 every `R`-order in `ℍ[F,c₁,c₂,c₃]` contains the conjugates of its elements. -/
-theorem star_mem (h : IsOrder F Λ) {x : ℍ[F,c₁,c₂,c₃]} (hx : x ∈ Λ) : star x ∈ Λ :=
-  TauCeti.QuaternionAlgebra.star_mem_of_isIntegral (h.isIntegral hx) hx
+theorem star_mem [alg : Algebra R ℍ[F,c₁,c₂,c₃]]
+    [tower : @IsScalarTower R F ℍ[F,c₁,c₂,c₃] _ _ alg.toSMul]
+    {Λ : Subalgebra R ℍ[F,c₁,c₂,c₃]} (h : IsOrder F Λ) {x : ℍ[F,c₁,c₂,c₃]}
+    (hx : x ∈ Λ) : star x ∈ Λ :=
+  TauCeti.QuaternionAlgebra.star_mem_of_isIntegral (tower := tower) (h.isIntegral hx) hx
+
+variable {Λ : Subalgebra R ℍ[F,c₁,c₂,c₃]}
 
 /-- If `R` is integrally closed with fraction field `F`, every element of an `R`-order in
 `ℍ[F,c₁,c₂,c₃]` has reduced trace `2 x.re + c₂ x.imI` in `R`. -/
@@ -240,6 +253,25 @@ end StandardOrder
 
 section Lipschitz
 
+/-- A quaternion lies in the Lipschitz order `ℤ⟨i, j⟩` of `ℍ[ℚ,-1,-1]` exactly when its four
+coordinates are integers. -/
+theorem mem_standardOrder_int_iff {x : ℍ[ℚ,-1,-1]} :
+    x ∈ standardOrder ℤ (-1 : ℚ) 0 (-1) ↔ ∃ a b c d : ℤ, x = ⟨a, b, c, d⟩ := by
+  rw [mem_standardOrder_iff ⟨-1, by simp⟩ ⟨0, by simp⟩ ⟨-1, by simp⟩]
+  constructor
+  · rintro ⟨⟨a, ha⟩, ⟨b, hb⟩, ⟨c, hc⟩, ⟨d, hd⟩⟩
+    exact ⟨a, b, c, d, by ext <;> simp [← ha, ← hb, ← hc, ← hd]⟩
+  · rintro ⟨a, b, c, d, rfl⟩
+    exact ⟨⟨a, by simp⟩, ⟨b, by simp⟩, ⟨c, by simp⟩, ⟨d, by simp⟩⟩
+
+/-- The Hurwitz quaternion `ω = (1 + i + j + k) / 2` does not lie in the Lipschitz order. -/
+theorem omega_notMem_standardOrder :
+    (⟨1 / 2, 1 / 2, 1 / 2, 1 / 2⟩ : ℍ[ℚ,-1,-1]) ∉ standardOrder ℤ (-1 : ℚ) 0 (-1) := by
+  rintro h
+  obtain ⟨a, _, _, _, heq⟩ := mem_standardOrder_int_iff.1 h
+  have hden := congrArg (fun x : ℍ[ℚ,-1,-1] => x.re.den) heq
+  simp at hden
+
 /-- The Lipschitz order `ℤ⟨i, j⟩` of `ℍ[ℚ,-1,-1]` is a `ℤ`-order. -/
 example : IsOrder ℚ (standardOrder ℤ (-1 : ℚ) 0 (-1)) :=
   isOrder_standardOrder ⟨-1, by simp⟩ ⟨0, by simp⟩ ⟨-1, by simp⟩
@@ -253,12 +285,9 @@ example {x : ℍ[ℚ,-1,-1]} (hx : x ∈ standardOrder ℤ (-1 : ℚ) 0 (-1)) :
 is integral over `ℤ`, although it does not lie in the Lipschitz order. -/
 example : IsIntegral ℤ (⟨1 / 2, 1 / 2, 1 / 2, 1 / 2⟩ : ℍ[ℚ,-1,-1]) ∧
     (⟨1 / 2, 1 / 2, 1 / 2, 1 / 2⟩ : ℍ[ℚ,-1,-1]) ∉ standardOrder ℤ (-1 : ℚ) 0 (-1) := by
-  refine ⟨isIntegral_iff_mem_range.2 ⟨⟨1, by norm_num⟩, ⟨1, ?_⟩⟩, fun h => ?_⟩
-  · rw [normForm_apply_coordinates]
-    norm_num
-  · obtain ⟨⟨n, hn⟩, -⟩ := (mem_standardOrder_iff ⟨-1, by simp⟩ ⟨0, by simp⟩ ⟨-1, by simp⟩).1 h
-    have hden := congrArg Rat.den hn
-    simp at hden
+  refine ⟨isIntegral_iff_mem_range.2 ⟨⟨1, by norm_num⟩, ⟨1, ?_⟩⟩, omega_notMem_standardOrder⟩
+  rw [normForm_apply_coordinates]
+  norm_num
 
 end Lipschitz
 

@@ -26,6 +26,9 @@ Over a domain `R`, a finite product of nonzero ideals has rank the number of fac
 (`Module.rank_pi_ideal`): it sits between `Rⁿ` and a copy of `Rⁿ` scaled into it. Hence so does
 any module isomorphic to such a product (`Module.finrank_eq_card_of_linearEquiv_pi`); in particular
 a nonzero ideal has rank one (`Ideal.finrank_eq_one_of_ne_bot`).
+
+Over a semiring with the strong rank condition, `ι → R` has `finrank` equal to `Nat.card ι` for
+every index type `ι` (`Module.finrank_fun_eq_nat_card`), both sides being `0` for infinite `ι`.
 -/
 
 public section
@@ -67,6 +70,18 @@ theorem finrank_pi_eq_card_of_finrank_eq_one (h₁ : ∀ j, p j → finrank R (M
   simp [hdim, Nat.card_eq_fintype_card, Fintype.card_subtype]
 
 end TauCeti
+
+/-- Over a semiring with the strong rank condition, `ι → R` has `finrank` equal to `Nat.card ι`,
+for any index type `ι`: for infinite `ι` both sides take the value `0` of their conventions. This
+is Mathlib's `Module.finrank_fintype_fun_eq_card` without the `Fintype ι` assumption. -/
+theorem Module.finrank_fun_eq_nat_card (R ι : Type*) [Semiring R] [StrongRankCondition R] :
+    Module.finrank R (ι → R) = Nat.card ι := by
+  classical
+  rcases finite_or_infinite ι with _ | _
+  · have := Fintype.ofFinite ι
+    rw [Module.finrank_fintype_fun_eq_card, Nat.card_eq_fintype_card]
+  · rw [(Pi.linearIndependent_single_one ι R).finrank_eq_zero_of_infinite,
+      Nat.card_eq_zero_of_infinite]
 
 section Rank
 

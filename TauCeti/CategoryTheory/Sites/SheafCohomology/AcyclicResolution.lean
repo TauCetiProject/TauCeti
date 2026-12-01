@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Category.Grp.Zero
+import TauCeti.CategoryTheory.Sites.Homology
+public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Abelian.Injective.Resolution
 public import TauCeti.Algebra.Homology.Ext.AcyclicResolution
 public import TauCeti.Algebra.Homology.HomologicalComplex.FunctorCategory
@@ -514,6 +517,30 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
 /-- The cochain complex of presheaves underlying an injective resolution of an abelian sheaf. -/
 abbrev presheafComplex (R : InjectiveResolution F) : CochainComplex (Cᵒᵖ ⥤ AddCommGrpCat.{v}) ℕ :=
   ((sheafToPresheaf J AddCommGrpCat.{v}).mapHomologicalComplex _).obj R.cocomplex
+
+/-- Every positive-degree cohomology class restricts to zero on a covering sieve.
+The objectwise cohomology presheaf becomes zero after sheafification, since the
+injective resolution is exact as a complex of sheaves. See Stacks Project, Lemma 21.7.3
+(tag 01FW). -/
+theorem cohomologyPresheaf_equalizerSieve_zero_mem
+    [HasExt.{v} (Sheaf J AddCommGrpCat.{v})] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
+    (R : InjectiveResolution F) (n : ℕ)
+    {U : Cᵒᵖ} (x : (F.cohomologyPresheaf (n + 1)).obj U) :
+    Presheaf.equalizerSieve x 0 ∈ J U.unop := by
+  let A := AddCommGrpCat.{v}
+  let P := F.cohomologyPresheaf (n + 1)
+  let e := Sheaf.H'.homologyIsoCohomologyPresheaf (R.ι.f 0)
+    R.ι_f_zero_comp_complex_d R.exact₀ R.cocomplex_exactAt_succ
+    (fun _ j k ↦ Abelian.Ext.subsingleton_of_injective _ (R.cocomplex.X j) k) (n + 1)
+  have h : IsZero ((presheafToSheaf J A).obj P) :=
+    ((HomologicalComplex.exactAt_iff_isZero_homology _ _).mp
+      (R.cocomplex_exactAt_succ n)).of_iso
+        (((J.homologyFunctorIsoSheafify A (ComplexShape.up ℕ) (n + 1)).app
+          R.cocomplex ≪≫ (presheafToSheaf J A).mapIso e).symm)
+  have hU := (evaluation Cᵒᵖ A).obj U |>.map_isZero ((sheafToPresheaf J A).map_isZero h)
+  have hsub := (AddCommGrpCat.isZero_iff_subsingleton : IsZero _ ↔ Subsingleton _).mp hU
+  exact Presheaf.equalizerSieve_mem J (toSheafify J P) x 0
+    (@Subsingleton.elim _ hsub _ _)
 
 end InjectiveResolution
 

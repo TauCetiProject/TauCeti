@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Harmonic.ZetaAsymp
 public import TauCeti.Analysis.Complex.ClosedHalfPlane
+import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 
 /-!
 # Boundary continuation with a pole of integer order
@@ -426,15 +427,12 @@ theorem poleBoundary_riemannZeta_pow (n : ℕ) :
 `‖exp ((1 - s) * log 2)‖ < 1`. -/
 private theorem one_sub_cexp_log_two_ne_zero {s : ℂ} (hs : 1 < s.re) :
     1 - cexp ((1 - s) * Real.log 2) ≠ 0 := by
-  intro h
-  have heq : cexp ((1 - s) * Real.log 2) = 1 := (sub_eq_zero.1 h).symm
-  have hnorm : ‖cexp ((1 - s) * Real.log 2)‖ = 1 := by rw [heq, norm_one]
-  rw [norm_exp] at hnorm
-  have hre : ((1 - s) * Real.log 2).re < 0 := by
-    rw [mul_comm, re_ofReal_mul, sub_re, one_re]
-    exact mul_neg_of_pos_of_neg (Real.log_pos one_lt_two) (sub_neg.2 hs)
-  have hlt : Real.exp (((1 - s) * Real.log 2).re) < 1 := Real.exp_lt_one_iff.2 hre
-  linarith
+  have hratio : ‖cexp ((1 - s) * Real.log 2)‖ < 1 := by
+    simpa only [neg_mul_comm, neg_sub, mul_comm (Real.log 2 : ℂ) (1 - s)] using
+      norm_cexp_neg_mul_lt_one (Real.log_pos one_lt_two) (z := s - 1)
+        (by simpa using sub_pos.mpr hs)
+  refine sub_ne_zero.mpr fun heq ↦ hratio.ne ?_
+  rw [← heq, norm_one]
 
 /-- The dyadic sum `s ↦ (1 - exp ((1 - s) * log 2))⁻¹` is holomorphic on `Re s > 1`, so it
 satisfies the `interior` clause of `PoleBoundary` at abscissa `1`. -/
@@ -532,11 +530,10 @@ theorem not_poleBoundary_inv_one_sub_cexp_log_two (k : ℕ) (A : ℝ) :
   have hev_one : (fun ε : ℝ ↦ (1 - Real.exp (-ε * Real.log 2) : ℂ) * g (z₀ + ε)) =ᶠ[𝓝[>] 0]
       fun _ ↦ (1 : ℂ) := by
     filter_upwards [Ioo_mem_nhdsGT hr] with ε ⟨hε0, hεr⟩
-    have hFε := hF (z₀ + ε) (by simp [z₀, dist_eq_norm, abs_of_pos hε0, hεr]) (by simp [z₀, hε0])
-    rw [cexp_one_sub_two_pi_div_log_two ε] at hFε
-    have hd_ne : (1 - (Real.exp (-ε * Real.log 2) : ℂ)) ≠ 0 := by
-      have hlt : Real.exp (-ε * Real.log 2) < 1 := Real.exp_lt_one_iff.2 (by nlinarith)
-      exact sub_ne_zero.2 (by exact_mod_cast hlt.ne')
+    have hre : 1 < (z₀ + (ε : ℂ)).re := by simp [z₀, hε0]
+    have hFε := hF (z₀ + ε) (by simp [z₀, dist_eq_norm, abs_of_pos hε0, hεr]) hre
+    have hd_ne := one_sub_cexp_log_two_ne_zero hre
+    rw [cexp_one_sub_two_pi_div_log_two ε] at hFε hd_ne
     rw [← hFε, mul_inv_cancel₀ hd_ne]
   exact one_ne_zero (tendsto_nhds_unique (tendsto_const_nhds.congr' hev_one.symm) hprod0)
 

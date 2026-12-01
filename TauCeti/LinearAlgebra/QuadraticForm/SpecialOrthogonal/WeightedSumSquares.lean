@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Standard
 public import Mathlib.Basic.Real.Star
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.Orbit
+import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.CoordinateRotation
 
 /-!
 # Special orthogonal group of the standard sum-of-squares form
@@ -27,6 +28,8 @@ form with the matrix special orthogonal group in the same coordinates.
   characterizes the resulting subgroup of the general linear group in matrix coordinates.
 * `Matrix.exists_mem_specialOrthogonalGroup_mulVec_eq`: in dimension at least two, a special
   orthogonal matrix carries any vector to any other vector of the same length.
+* `TauCeti.Matrix.exists_specialOrthogonalGroup_mul_self_eq_one_and_mulVec_eq_neg`: in dimension
+  at least two, every vector is reversed by a special orthogonal involution.
 -/
 
 public section
@@ -148,3 +151,37 @@ theorem Matrix.exists_mem_specialOrthogonalGroup_mulVec_eq {ι : Type*} [Fintype
   rw [← Matrix.toLin'_apply,
     ← TauCeti.QuadraticMap.matrixSpecialOrthogonalEquivWeightedSumSquaresOne_apply,
     MulEquiv.apply_symm_apply, hg]
+
+/-- **Every vector is reversed by a special orthogonal involution**: in dimension at least two, for
+every real vector `x` there is a special orthogonal matrix `g` with `g² = 1` and `g x = -x`. The
+proof takes for `g` a conjugate of the coordinate half-turn reversing two coordinate axes
+(`TauCeti.Matrix.SpecialOrthogonalGroup.coordinateHalfTurn`); in dimension three this witness is
+the rotation by `π` about an axis orthogonal to `x`, but the statement does not record it. -/
+theorem TauCeti.Matrix.exists_specialOrthogonalGroup_mul_self_eq_one_and_mulVec_eq_neg
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (hι : 2 ≤ Fintype.card ι) (x : ι → ℝ) :
+    ∃ g : Matrix.specialOrthogonalGroup ι ℝ, g * g = 1 ∧ (g : Matrix ι ι ℝ) *ᵥ x = -x := by
+  obtain ⟨i, j, hij⟩ := Fintype.exists_pair_of_one_lt_card (α := ι) (by omega)
+  -- The coordinate half-turn `d` reverses the coordinate axes `i` and `j`.
+  let d : Matrix.specialOrthogonalGroup ι ℝ :=
+    TauCeti.Matrix.SpecialOrthogonalGroup.coordinateHalfTurn i j hij
+  have hdd : d * d = 1 := TauCeti.Matrix.SpecialOrthogonalGroup.coordinateHalfTurn_mul_self i j hij
+  -- Some `a ∈ SO(ι)` carries the axis `i`, scaled to the length of `x`, to `x`; then
+  -- `a d a⁻¹` is the required half-turn.
+  let y : ι → ℝ := Pi.single i √(x ⬝ᵥ x)
+  have hy : y ⬝ᵥ y = x ⬝ᵥ x := by
+    have hx : 0 ≤ x ⬝ᵥ x := Finset.sum_nonneg fun k _ ↦ mul_self_nonneg (x k)
+    simp [y, Real.mul_self_sqrt hx]
+  obtain ⟨A, hA, hAy⟩ := exists_mem_specialOrthogonalGroup_mulVec_eq hι hy
+  let a : Matrix.specialOrthogonalGroup ι ℝ := ⟨A, hA⟩
+  have hay : (a : Matrix ι ι ℝ) *ᵥ y = x := hAy
+  refine ⟨a * d * a⁻¹, ?_, ?_⟩
+  · calc a * d * a⁻¹ * (a * d * a⁻¹) = a * (d * d) * a⁻¹ := by group
+      _ = 1 := by rw [hdd, mul_one, mul_inv_cancel]
+  have hdy : (d : Matrix ι ι ℝ) *ᵥ y = -y := funext fun l ↦ by
+    simp only [d, TauCeti.Matrix.SpecialOrthogonalGroup.coordinateHalfTurn_mulVec, y]
+    grind [Pi.neg_apply]
+  have hainv : ((a⁻¹ : Matrix.specialOrthogonalGroup ι ℝ) : Matrix ι ι ℝ) *ᵥ x = y := by
+    rw [← hay, mulVec_mulVec, ← Submonoid.coe_mul, inv_mul_cancel, Submonoid.coe_one,
+      one_mulVec]
+  rw [Submonoid.coe_mul, Submonoid.coe_mul, ← mulVec_mulVec, hainv, ← mulVec_mulVec, hdy,
+    mulVec_neg, hay]

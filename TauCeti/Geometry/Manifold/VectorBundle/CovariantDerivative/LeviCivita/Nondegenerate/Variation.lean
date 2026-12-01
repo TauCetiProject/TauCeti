@@ -163,9 +163,9 @@ private theorem differentiableAt_covariantDerivative_apply_of_contMDiffAt
     -- `G s` is `g s x` with the tangent space at `x` read as the model space.
     rfl
   have hinv := (DifferentiableAt.clm_inverse_of_completeSpace hG
-    ((g t).isInvertible x)).clm_apply hφ
+    ((g t).isStrong.isInvertible x)).clm_apply hφ
   refine hinv.congr_of_eventuallyEq (Eventually.of_forall fun s ↦ ?_)
-  exact (((g s).isInvertible x).inverse_apply_self _).symm
+  exact (((g s).isStrong.isInvertible x).inverse_apply_self _).symm
 
 /-- The first variation of the Levi-Civita connection, for vector fields `C²` at `x`. -/
 private theorem two_mul_apply_deriv_eq_of_contMDiffAt
@@ -493,7 +493,7 @@ theorem contMDiff_deriv_difference_of_isLeviCivitaConnection [IsManifold IP 1 P]
         contMDiffOn_apply_deriv_difference g hc hcov hs (hframe j) (hframe k) (hframe l) y hy
     refine ((g.metric (c t)).contMDiffOn_sharp le_rfl hflat).congr fun y _ ↦ ?_
     simp only [← metric_apply, ← ContMDiffNondegenerateMetric.inverse_apply,
-      ((g.metric (c t)).isInvertible y).inverse_apply_self]
+      ((g.metric (c t)).isStrong.isInvertible y).inverse_apply_self]
   have hhom (j : Fin (finrank ℝ E)) : ContMDiffOn I (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
       (fun y ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y) y

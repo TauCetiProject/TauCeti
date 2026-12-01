@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Logic.Equiv.PartialEquiv
 public import Mathlib.Topology.ContinuousOn
+public import Mathlib.Topology.Sets.Opens
 
 /-!
-# Reading neighbourhoods and limits through an inducing restriction
+# Reading neighbourhoods, limits and inverses through an inducing restriction
 
 If the restriction of a map `f` to a set `K` is inducing, then at every point `x ∈ K` the
 within-neighbourhood filter `𝓝[K] x` is the pullback `comap f (𝓝 (f x)) ⊓ 𝓟 K`
@@ -27,13 +29,24 @@ on `Ω`, and the `x i` converge to `y` pointwise on `Ω`
 values in it automatically. This is how a limit in a manifold without
 a metric is constructed from a limit measured through an embedding into a normed space.
 
+If `s.domRestrict f` is inducing, then `Function.invFunOn f s`, a right inverse of `f` on `f '' s`
+that selects a preimage in `s`, is continuous on `f '' s`
+(`Topology.IsInducing.continuousOn_invFunOn`). If moreover `f` is injective on `s`, then the inverse
+of the partial equivalence `Set.InjOn.toPartialEquiv f s` is continuous on its target `f '' s`
+(`Topology.IsInducing.continuousOn_toPartialEquiv_symm`), so `f` maps `s` homeomorphically onto
+`f '' s`.
+
 A continuous injection on a compact set with values in a Hausdorff space restricts to a closed
 embedding, so all of this applies to it; see `TauCeti.Topology.Compactness.Compact`.
+
+An inducing map `f : X → Y` with closed range extends an open `V` of `X` to the open
+`f V ∪ (range f)ᶜ` of `Y` (`Topology.IsInducing.extendOpens`), whose preimage under `f` is `V`
+(`Topology.IsInducing.preimage_extendOpens`).
 -/
 
 public section
 
-open Filter Set Topology
+open Filter Function Set Topology
 
 namespace Topology.IsInducing
 
@@ -123,5 +136,63 @@ theorem exists_tendsto_of_tendsto_comp {Y : Type*} [TopologicalSpace Y] {K : Set
     exact tendsto_nhdsWithin_congr (fun t' ht' ↦ (hy t' ht').2.symm) (hg t ht)
   · rw [(hy t ht).2]
     exact hlim t ht
+
+/-- If the restriction of `f` to `s` is inducing, then `invFunOn f s`, a right inverse of `f` on
+`f '' s` that selects a preimage in `s`, is continuous on `f '' s`. Injectivity of `f` on `s` is not
+needed: `f (invFunOn f s y) = y` for `y ∈ f '' s`, and a map into `s` is continuous as soon as its
+composite with `s.domRestrict f` is. -/
+theorem continuousOn_invFunOn {Y : Type*} [TopologicalSpace Y] [Nonempty X] {f : X → Y}
+    {s : Set X} (hf : IsInducing (s.domRestrict f)) : ContinuousOn (invFunOn f s) (f '' s) := by
+  let g : f '' s → s := fun y ↦ ⟨invFunOn f s y, invFunOn_mem y.property⟩
+  have hg : Continuous g :=
+    hf.continuous_iff.2 (continuous_subtypeVal.congr fun y ↦ (invFunOn_eq y.property).symm)
+  exact continuousOn_iff_continuous_domRestrict.2 (continuous_subtypeVal.comp hg)
+
+/-- If the restriction of `f` to `s` is inducing and `f` is injective on `s`, then the inverse of
+the partial equivalence `hinj.toPartialEquiv f s` is continuous on its target `f '' s`. -/
+theorem continuousOn_toPartialEquiv_symm {Y : Type*} [TopologicalSpace Y] [Nonempty X]
+    {f : X → Y} {s : Set X} (hf : IsInducing (s.domRestrict f)) (hinj : InjOn f s) :
+    ContinuousOn (hinj.toPartialEquiv f s).symm (hinj.toPartialEquiv f s).target := by
+  rw [InjOn.toPartialEquiv, BijOn.toPartialEquiv_symm_apply, BijOn.toPartialEquiv_target]
+  exact hf.continuousOn_invFunOn
+
+section ExtendOpens
+
+open TopologicalSpace
+
+variable {Y : Type*} [TopologicalSpace Y] {f : X → Y}
+
+/-- For an inducing map `f` with closed range, the open `f V ∪ (range f)ᶜ` of `Y` extending an
+open `V` of `X`. Its preimage under `f` is `V` (`Topology.IsInducing.preimage_extendOpens`). -/
+def extendOpens (hf : IsInducing f) (hr : IsClosed (Set.range f))
+    (V : Opens X) : Opens Y :=
+  ⟨f '' V ∪ (Set.range f)ᶜ, by
+    obtain ⟨O, hO, hOV⟩ := hf.isOpen_iff.1 V.isOpen
+    -- `f (f⁻¹ O) ∪ (range f)ᶜ = (O ∩ range f) ∪ (range f)ᶜ = O ∪ (range f)ᶜ`
+    rw [← hOV, Set.image_preimage_eq_inter_range, Set.inter_union_distrib_right,
+      Set.union_compl_self, Set.inter_univ]
+    exact hO.union hr.isOpen_compl⟩
+
+/-- The extension of `V` is the set `f V ∪ (range f)ᶜ`. -/
+theorem coe_extendOpens (hf : IsInducing f)
+    (hr : IsClosed (Set.range f)) (V : Opens X) :
+    (hf.extendOpens hr V : Set Y) = f '' V ∪ (Set.range f)ᶜ := (rfl)
+
+/-- A point lies in the extension of `V` exactly when it is the image of a point of `V` or lies
+outside the range of `f`. -/
+@[simp]
+theorem mem_extendOpens (hf : IsInducing f)
+    (hr : IsClosed (Set.range f)) {V : Opens X} {y : Y} :
+    y ∈ hf.extendOpens hr V ↔ y ∈ f '' V ∨ y ∉ Set.range f := Iff.rfl
+
+/-- The preimage of the extension of an open `V` is `V`. -/
+@[simp]
+theorem preimage_extendOpens (hf : IsInducing f)
+    (hr : IsClosed (Set.range f)) (V : Opens X) : f ⁻¹' hf.extendOpens hr V = V := by
+  obtain ⟨O, -, hOV⟩ := hf.isOpen_iff.1 V.isOpen
+  rw [hf.coe_extendOpens hr, ← hOV]
+  simp [Set.preimage_image_preimage]
+
+end ExtendOpens
 
 end Topology.IsInducing

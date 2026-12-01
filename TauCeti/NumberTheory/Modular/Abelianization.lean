@@ -38,12 +38,22 @@ has class `1`, a product of `n` conjugates of `T` equal to `1` forces `12 ∣ n`
 
 * `TauCeti.ModularGroup.abelianizationMulEquiv`: the abelianization of `PSL(2, ℤ)` is
   `Multiplicative (ZMod 6)`, with the class of `T` sent to `1`.
+* `TauCeti.ModularGroup.psl2zAbelianizationAddEquiv`: the additive abelianization
+  `Additive (Group.Abelianization PSL(2, ℤ)) ≃+ ZMod 6`.
 * `TauCeti.ModularGroup.abelianizationMulEquiv_of_coe_S`, `_of_coe_T`, `_of_coe_U`,
   `_of_coe_R`: the images `3`, `1`, `2` and `4` of `S`, `T`, `U` and `R = S T`.
+* `TauCeti.ModularGroup.psl2zAbelianizationAddEquiv_symm_one`,
+  `TauCeti.ModularGroup.psl2zAbelianizationAddEquiv_symm_intCast`: values of
+  `psl2zAbelianizationAddEquiv.symm`.
+* `TauCeti.ModularGroup.natCard_abelianization`, `TauCeti.ModularGroup.index_commutator`:
+  `Nat.card (Group.Abelianization PSL(2, ℤ)) = 6` and `(commutator PSL(2, ℤ)).index = 6`.
 * `TauCeti.ModularGroup.sl2zAbelianizationMulEquiv`: the abelianization of `SL(2, ℤ)` is
   `Multiplicative (ZMod 12)`, with the class of `T` sent to `1`.
 * `TauCeti.ModularGroup.sl2zAbelianizationMulEquiv_of_S`, `_of_T`, `_of_neg_one`: the images
   `9`, `1` and `6` of `S`, `T` and `-1`.
+* `TauCeti.ModularGroup.sl2zAbelianization_pow_twelve_eq_one`, `apply_pow_twelve_eq_one`: every
+  element of the abelianization of `SL(2, ℤ)`, and so every value of a homomorphism from
+  `SL(2, ℤ)` to a commutative group, has order dividing `12`.
 * `TauCeti.ModularGroup.sl2zAbelianizationMulEquiv_of_of_isConj`,
   `sl2zAbelianizationMulEquiv_of_prod`: every conjugate of `T` goes to `1`, so a product of `n`
   conjugates of `T` goes to `n`.
@@ -156,6 +166,52 @@ theorem abelianizationMulEquiv_of_coe_R :
     abelianizationMulEquiv_of_coe_T, ← ofAdd_add]
   decide
 
+/-- **The additive abelianization of the modular group**, identifying
+`Additive (Group.Abelianization PSL(2, ℤ))` with `ZMod 6`, sending `T ↦ 1`, `U ↦ 2`, `S ↦ 3`,
+and `R ↦ 4`. -/
+noncomputable def psl2zAbelianizationAddEquiv :
+    Additive (Group.Abelianization PSL(2, ℤ)) ≃+ ZMod 6 :=
+  abelianizationMulEquiv.toAdditiveLeft
+
+/-- `psl2zAbelianizationAddEquiv` acts on `Additive.ofMul x` via `abelianizationMulEquiv x`. -/
+@[simp]
+theorem psl2zAbelianizationAddEquiv_ofMul (x : Group.Abelianization PSL(2, ℤ)) :
+    psl2zAbelianizationAddEquiv (Additive.ofMul x) = (abelianizationMulEquiv x).toAdd := by
+  simp [psl2zAbelianizationAddEquiv]
+
+/-- The inverse of `psl2zAbelianizationAddEquiv` acts via `abelianizationMulEquiv.symm`. -/
+@[simp]
+theorem psl2zAbelianizationAddEquiv_symm_apply (a : ZMod 6) :
+    psl2zAbelianizationAddEquiv.symm a =
+      Additive.ofMul (abelianizationMulEquiv.symm (.ofAdd a)) := by
+  simp [psl2zAbelianizationAddEquiv]
+
+/-- `psl2zAbelianizationAddEquiv.symm` sends `1 : ZMod 6` to the class of `T`. -/
+@[simp high]
+theorem psl2zAbelianizationAddEquiv_symm_one :
+    psl2zAbelianizationAddEquiv.symm 1 = .ofMul (Group.Abelianization.of (T : PSL(2, ℤ))) :=
+  psl2zAbelianizationAddEquiv.symm_apply_eq.mpr (by simp)
+
+/-- `psl2zAbelianizationAddEquiv.symm` sends `(k : ZMod 6)` to the class of `T ^ k`. -/
+@[simp high]
+theorem psl2zAbelianizationAddEquiv_symm_intCast (k : ℤ) :
+    psl2zAbelianizationAddEquiv.symm (k : ZMod 6) =
+      .ofMul (Group.Abelianization.of ((T : PSL(2, ℤ)) ^ k)) := by
+  rw [← zsmul_one k, map_zsmul, psl2zAbelianizationAddEquiv_symm_one, map_zpow, ofMul_zpow]
+
+/-- The abelianization of `PSL(2, ℤ)` has order `6`. -/
+@[simp]
+theorem natCard_abelianization : Nat.card (Group.Abelianization PSL(2, ℤ)) = 6 := by
+  rw [Nat.card_congr psl2zAbelianizationAddEquiv.toMultiplicativeRight.toEquiv,
+    Nat.card_congr Multiplicative.toAdd, Nat.card_zmod]
+
+/-- The commutator subgroup `[PSL(2, ℤ), PSL(2, ℤ)]` has index `6` in `PSL(2, ℤ)`. -/
+@[simp]
+theorem index_commutator : (commutator PSL(2, ℤ)).index = 6 := by
+  rw [← Group.Abelianization.ker_of PSL(2, ℤ), Subgroup.index_ker,
+    MonoidHom.range_eq_top_of_surjective _ (Group.Abelianization.surjective_of PSL(2, ℤ)),
+    Subgroup.card_top, natCard_abelianization]
+
 /-! ### The abelianization of `SL(2, ℤ)` -/
 
 /-- The character of `SL(2, ℤ)` with values in `ℤ/12` sending `S` and `-U` to `9` and `2`, read
@@ -239,6 +295,22 @@ theorem sl2zAbelianizationMulEquiv_of_neg_one :
   rw [← S_sq, map_pow, map_pow, sl2zAbelianizationMulEquiv_of_S,
     ← ofAdd_nsmul]
   decide
+
+/-- Every element of the abelianization of `SL(2, ℤ)` has order dividing `12`. -/
+theorem sl2zAbelianization_pow_twelve_eq_one (x : Group.Abelianization SL(2, ℤ)) :
+    x ^ 12 = 1 := by
+  refine sl2zAbelianizationMulEquiv.injective ?_
+  rw [map_pow, map_one]
+  generalize sl2zAbelianizationMulEquiv x = y
+  revert y
+  decide
+
+/-- Every homomorphism from `SL(2, ℤ)` to a commutative group takes values of order dividing
+`12`, since it factors through the abelianization `ℤ/12`. -/
+theorem apply_pow_twelve_eq_one {G : Type*} [CommGroup G] (f : SL(2, ℤ) →* G) (g : SL(2, ℤ)) :
+    f g ^ 12 = 1 := by
+  rw [← Group.Abelianization.lift_apply_of f, ← map_pow, sl2zAbelianization_pow_twelve_eq_one,
+    map_one]
 
 /-- Under the abelianization of `SL(2, ℤ)`, every conjugate of `T` goes to `1`. -/
 theorem sl2zAbelianizationMulEquiv_of_of_isConj {g : SL(2, ℤ)} (hg : IsConj T g) :

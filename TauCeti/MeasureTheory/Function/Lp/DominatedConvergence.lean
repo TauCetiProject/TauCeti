@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+import TauCeti.Topology.Compactness.SigmaCompact
 
 /-!
 # Dominated convergence in `Lᵖ`
@@ -120,9 +121,6 @@ tends to zero as `t` tends to infinity in either direction. -/
 theorem tendsto_eLpNorm_restrict_Ioo {F : Type*} [NormedAddCommGroup F] {μ : Measure ℝ}
     {q : ℝ≥0∞} (hq : q ≠ ∞) {g : ℝ → F} (hg : MemLp g q μ) :
     Tendsto (fun t ↦ eLpNorm g q (μ.restrict (Set.Ioo t (t + 1)))) (cocompact ℝ) (𝓝 0) := by
-  have : (cocompact ℝ).IsCountablyGenerated := by
-    rw [cocompact_eq_atBot_atTop]
-    infer_instance
   -- Every point `x` leaves `(t, t + 1)` once `t ∉ [x - 1, x]`.
   have hout (x : ℝ) : ∀ᶠ t in cocompact ℝ, x ∉ Set.Ioo t (t + 1) :=
     Filter.mem_of_superset (isCompact_Icc (a := x - 1) (b := x)).compl_mem_cocompact

@@ -71,11 +71,22 @@ restricts to the flow of `Fᵢ` on the `i`-th coordinate axis, preserves `σ` an
 is itself a Hamiltonian flow: `t ↦ (t • v) • x` is the flow line through `x` of the combination
 `v ⬝ᵥ F = ∑ i, vᵢ Fᵢ`
 (`TauCeti.SmoothTwoForm.IsSymplectic.flowOf_hamiltonianVectorField_dotProduct`), so `v` acts by
-the time-one map of that flow. On an open subset `V` where the restrictions of the `Fᵢ` still
+the time-one map of that flow. In particular every combination `v ⬝ᵥ F` has a complete
+Hamiltonian vector field, and any two combinations Poisson-commute
+(`TauCeti.SmoothTwoForm.IsSymplectic.isCompleteVectorField_hamiltonianVectorField_dotProduct`,
+`TauCeti.SmoothTwoForm.poissonBracket_dotProduct_eq_zero`). So the flow action only
+depends on the functions through their linear combinations: if a second such family `G` satisfies
+`w ⬝ᵥ G = v ⬝ᵥ F`, then `w` acts through `G` as `v` acts through `F`, and for a linear
+recombination `G = A F` by a matrix `A` the vector `w` acts through `G` as `w A` acts through `F`
+(`TauCeti.SmoothTwoForm.IsSymplectic.hamiltonianFlowAction_apply_of_eq_mulVec`). On an open
+subset `V` where the restrictions of the `Fᵢ` still
 have complete Hamiltonian vector fields, the flow action of the restricted family is the
 restriction of the flow action of `F`
-(`TauCeti.SmoothTwoForm.IsSymplectic.coe_hamiltonianFlowAction_mpullback_subtype_val_apply`). More
-generally, for maps
+(`TauCeti.SmoothTwoForm.IsSymplectic.coe_hamiltonianFlowAction_mpullback_subtype_val_apply`). This
+needs no completeness on `M`: there `t • v` moves the points of `V` along the maximal flow of
+`v ⬝ᵥ F`
+(`IsSymplectic.flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val`).
+More generally, for maps
 `h : N → (ι → ℝ)` and `g : N → M` the map `n ↦ h n • g n` pulls `σ` back to
 `g^* σ + ∑ᵢ dhᵢ ∧ d(Fᵢ ∘ g)`
 (`TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_hamiltonianFlowAction_comp`), since each `h n`
@@ -124,9 +135,15 @@ connected regular fibre with a torus.
 * `TauCeti.SmoothTwoForm.IsSymplectic.isMIntegralCurve_hamiltonianFlowAction_smul` and
   `TauCeti.SmoothTwoForm.IsSymplectic.flowOf_hamiltonianVectorField_dotProduct`: the action of
   `t • v` is the time-`t` map of the Hamiltonian flow of `v ⬝ᵥ F`.
+* `TauCeti.SmoothTwoForm.IsSymplectic.hamiltonianFlowAction_apply_eq_of_dotProduct_eq` and
+  `TauCeti.SmoothTwoForm.IsSymplectic.hamiltonianFlowAction_apply_of_eq_mulVec`: two families with
+  a common linear combination act alike, so `w` acts through `A F` as `w A` acts through `F`.
 * `TauCeti.SmoothTwoForm.IsSymplectic.coe_hamiltonianFlowAction_mpullback_subtype_val_apply`: on
   an open subset where the restricted flows are complete, the flow action of the restricted family
   is the restriction of the flow action.
+* `IsSymplectic.flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val`: on such
+  an open subset, with no completeness on `M`, the restricted action of `t • v` is the maximal
+  flow of `v ⬝ᵥ F` for time `t`.
 * `TauCeti.SmoothTwoForm.IsSymplectic.mfderiv_hamiltonianFlowAction_comp` and
   `TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_hamiltonianFlowAction_comp`: the derivative of
   a map `n ↦ h n • g n`, and its pullback `(h • g)^* σ = g^* σ + ∑ᵢ dhᵢ ∧ d(Fᵢ ∘ g)`.
@@ -404,10 +421,11 @@ time `s`. Then `ψ` through `φₛ x` is defined at time `t`, and `ψₜ (φₛ 
 completeness is assumed.
 
 The hypothesis on the whole segment of times cannot be weakened to the existence of the two
-composites. Remove from `T*ℝ²` the cotangent fibre over the origin and pass to a twofold cover:
-the lifts of the momenta `p₁` and `p₂` Poisson-commute and their flows translate `q₁` and `q₂`,
-but the two composites move a point along opposite sides of a square around the removed fibre and
-end on different sheets. -/
+composites. On the cotangent bundle of the universal cover `ζ ↦ exp ζ` of `ℝ² ∖ {0}`, the lifts
+of the momenta `p₁` and `p₂` Poisson-commute and their flows cover the translations in `q₁` and
+`q₂`, but the two composites move a point along opposite sides of a square around the puncture and
+end at different lifts of the same corner. This counterexample is formalised as
+`TauCeti.Examples.CommutingFlow.not_forall_flowOf_flowOf_comm`. -/
 theorem flowOf_flowOf_comm (hf : ContMDiff I 𝓘(ℝ) 3 f) (hg : ContMDiff I 𝓘(ℝ) 2 g)
     (hfg : σ.IsFirstIntegral f g) {s t : ℝ} {x : M}
     (h : ∀ u ∈ Set.uIcc 0 t, (u, x) ∈ flowDomain (σ.hamiltonianVectorField g) ∧
@@ -763,7 +781,77 @@ theorem flowOf_hamiltonianVectorField_dotProduct (v : ι → ℝ) (t : ℝ) (x :
     (hσ.isMIntegralCurve_hamiltonianFlowAction_smul hF hcomm hc v x) t
   rwa [zero_smul, hσ.hamiltonianFlowAction_zero_apply] at h
 
+/-! ### Linear recombinations of the functions -/
+
+include hF hcomm hc in
+/-- **Linear combinations of the functions have complete Hamiltonian vector fields.** The
+Hamiltonian flow of `v ⬝ᵥ F` is the action of the line through `v`, defined at all times. -/
+theorem isCompleteVectorField_hamiltonianVectorField_dotProduct (v : ι → ℝ) :
+    IsCompleteVectorField (σ.hamiltonianVectorField fun y ↦ v ⬝ᵥ F y) :=
+  isCompleteVectorField_of_forall_exists_isMIntegralCurve fun x ↦
+    ⟨_, by rw [zero_smul, hσ.hamiltonianFlowAction_zero_apply],
+      hσ.isMIntegralCurve_hamiltonianFlowAction_smul hF hcomm hc v x⟩
+
+variable {κ : Type*} [Fintype κ] {G : M → κ → ℝ} (hG : ContMDiff I 𝓘(ℝ, κ → ℝ) ∞ G)
+  (hcommG : ∀ i j x, σ.poissonBracket (G · i) (G · j) x = 0)
+  (hcG : ∀ i, IsCompleteVectorField (σ.hamiltonianVectorField (G · i)))
+
+/-- **Two families with a common linear combination.** Let `G : M → (κ → ℝ)` be a second smooth
+family of pairwise Poisson-commuting functions with complete Hamiltonian vector fields. If
+`w ⬝ᵥ G = v ⬝ᵥ F`, then `w` acts through `G` as `v` acts through `F`: both act by the time-one map
+of the Hamiltonian flow of this common function. -/
+theorem hamiltonianFlowAction_apply_eq_of_dotProduct_eq {v : ι → ℝ} {w : κ → ℝ}
+    (h : ∀ y, w ⬝ᵥ G y = v ⬝ᵥ F y) (x : M) :
+    (hσ.hamiltonianFlowAction hG hcommG hcG w).toMul x =
+      (hσ.hamiltonianFlowAction hF hcomm hc v).toMul x := by
+  have h₁ := hσ.flowOf_hamiltonianVectorField_dotProduct hG hcommG hcG w 1 x
+  simp only [h, hσ.flowOf_hamiltonianVectorField_dotProduct hF hcomm hc v 1 x, one_smul] at h₁
+  exact h₁.symm
+
+/-- **The flow action of a linear recombination of the functions.** If `G = A F` for a matrix
+`A`, that is `Gₖ = ∑ᵢ Aₖᵢ Fᵢ`, then `w` acts through `G` as `w A`, the vector `Aᵀ w`, acts through
+`F`. -/
+theorem hamiltonianFlowAction_apply_of_eq_mulVec (A : Matrix κ ι ℝ) (hGF : ∀ y, G y = A *ᵥ F y)
+    (w : κ → ℝ) (x : M) :
+    (hσ.hamiltonianFlowAction hG hcommG hcG w).toMul x =
+      (hσ.hamiltonianFlowAction hF hcomm hc (w ᵥ* A)).toMul x :=
+  hσ.hamiltonianFlowAction_apply_eq_of_dotProduct_eq hF hcomm hc hG hcommG hcG
+    (fun y ↦ by rw [hGF, Matrix.dotProduct_mulVec]) x
+
 /-! ### Restriction to open subsets -/
+
+include hF in
+/-- **The flow action on an open subset is a Hamiltonian flow of `M`.** Let `V` be an open subset
+of `M` on which the restrictions of the `Fᵢ` have complete Hamiltonian vector fields for the
+restriction of `σ`. The Hamiltonian vector fields of the `Fᵢ` need not be complete on `M`, but for
+`v : ι → ℝ` the maximal flow of the Hamiltonian vector field of `v ⬝ᵥ F` moves each point `y` of
+`V` in time `t` to `(t • v) • y`, for the flow action of the restricted family on `V`. -/
+theorem flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val
+    {V : TopologicalSpace.Opens M}
+    (hF' : ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ (F ∘ Subtype.val : V → ι → ℝ))
+    (hcomm' : ∀ i j x, poissonBracket (SmoothForm.mpullback (Subtype.val : V → M)
+      contMDiff_subtypeVal σ) ((F ∘ Subtype.val) · i) ((F ∘ Subtype.val) · j) x = 0)
+    (hc' : ∀ i, IsCompleteVectorField (hamiltonianVectorField (SmoothForm.mpullback
+      (Subtype.val : V → M) contMDiff_subtypeVal σ) ((F ∘ Subtype.val) · i)))
+    (v : ι → ℝ) (t : ℝ) (y : V) :
+    flowOf (σ.hamiltonianVectorField fun z ↦ v ⬝ᵥ F z) t y =
+      (((hσ.mpullback_subtype_val V).hamiltonianFlowAction hF' hcomm' hc' (t • v)).toMul y :
+        M) := by
+  -- The orbit `s ↦ (s • v) • y` in `V`, read in `M`, is an integral curve of `X_(v ⬝ᵥ F)`, since
+  -- the inclusion of `V` carries Hamiltonian vector fields of restrictions to those on `M`.
+  have hγ : IsMIntegralCurve (fun s : ℝ ↦ (((hσ.mpullback_subtype_val V).hamiltonianFlowAction
+      hF' hcomm' hc' (s • v)).toMul y : M)) (σ.hamiltonianVectorField fun z ↦ v ⬝ᵥ F z) :=
+    -- The combination `v ⬝ᵥ (F ∘ val)` is the restriction of `v ⬝ᵥ F` to `V`.
+    isMIntegralCurve_iff_isMIntegralCurveOn.2 <|
+      (((hσ.mpullback_subtype_val V).isMIntegralCurve_hamiltonianFlowAction_smul hF' hcomm' hc' v
+        y).isMIntegralCurveOn Set.univ).coe_of_hamiltonianVectorField_mpullback_subtype_val
+          (f := fun z ↦ v ⬝ᵥ F z)
+  have hX : ContMDiff I I.tangent 1
+      (fun z ↦ (⟨z, σ.hamiltonianVectorField (fun z ↦ v ⬝ᵥ F z) z⟩ : TangentBundle I M)) :=
+    hσ.isNondegenerate.contMDiff_hamiltonianVectorField (n := 1) (by simp)
+      (contMDiff_const.dotProduct (hF.of_le (by simp)))
+  have h := flowOf_eq_of_isMIntegralCurve hX hγ t
+  rwa [zero_smul, hamiltonianFlowAction_zero_apply] at h
 
 /-- **The Hamiltonian flow action restricts to open subsets.** Let `V` be an open subset of `M`
 on which the restrictions of the `Fᵢ` have complete Hamiltonian vector fields for the restriction
@@ -779,25 +867,11 @@ theorem coe_hamiltonianFlowAction_mpullback_subtype_val_apply {V : TopologicalSp
     (v : ι → ℝ) (y : V) :
     (((hσ.mpullback_subtype_val V).hamiltonianFlowAction hF' hcomm' hc' v).toMul y : M) =
       (hσ.hamiltonianFlowAction hF hcomm hc v).toMul y := by
-  -- The orbit `t ↦ (t • v) • y` in `V`, read in `M`, is an integral curve of `X_(v ⬝ᵥ F)`, since
-  -- the inclusion of `V` carries Hamiltonian vector fields of restrictions to those on `M`.
-  have hγ : IsMIntegralCurve (fun t : ℝ ↦ (((hσ.mpullback_subtype_val V).hamiltonianFlowAction
-      hF' hcomm' hc' (t • v)).toMul y : M)) (σ.hamiltonianVectorField fun z ↦ v ⬝ᵥ F z) :=
-    isMIntegralCurve_iff_isMIntegralCurveOn.2 <|
-      (((hσ.mpullback_subtype_val V).isMIntegralCurve_hamiltonianFlowAction_smul hF' hcomm' hc' v
-        y).isMIntegralCurveOn Set.univ).map_of_mfderiv_eq
-        (fun _ _ ↦ contMDiff_subtypeVal.mdifferentiableAt one_ne_zero) fun _ _ ↦ by
-          -- The combination `v ⬝ᵥ (F ∘ val)` is the restriction of `v ⬝ᵥ F` to `V`.
-          rw [Manifold.mfderiv_subtype_val_apply, show (fun y : V ↦ v ⬝ᵥ (F ∘ Subtype.val) y) =
-            (fun z ↦ v ⬝ᵥ F z) ∘ Subtype.val from rfl, hamiltonianVectorField_comp_subtype_val,
-            Manifold.tangentSpaceOpenEquiv_symm_apply]
-  have hX : ContMDiff I I.tangent 1
-      (fun z ↦ (⟨z, σ.hamiltonianVectorField (fun z ↦ v ⬝ᵥ F z) z⟩ : TangentBundle I M)) :=
-    hσ.isNondegenerate.contMDiff_hamiltonianVectorField (n := 1) (by simp)
-      (contMDiff_const.dotProduct (hF.of_le (by simp)))
-  have h₁ := flowOf_eq_of_isMIntegralCurve hX hγ 1
-  rw [zero_smul, hamiltonianFlowAction_zero_apply, one_smul] at h₁
-  rw [← h₁, hσ.flowOf_hamiltonianVectorField_dotProduct hF hcomm hc, one_smul]
+  -- Both are the time-one map of the maximal flow of `X_(v ⬝ᵥ F)` on `M`.
+  have h := hσ.flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val hF hF'
+    hcomm' hc' v 1 y
+  rw [one_smul] at h
+  rw [← h, hσ.flowOf_hamiltonianVectorField_dotProduct hF hcomm hc, one_smul]
 
 /-! ### Moving a map by the Hamiltonian flow action -/
 

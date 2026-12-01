@@ -245,9 +245,8 @@ private theorem exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWi
 
 /-- The exponent conditions `0 < β ≤ 1 - (n + 1) / q` of the `C^{1,β}` estimates force
 `q > n + 1`: the datum `f ∈ L^q` costs `(n + 1) / q < 1` of a derivative. -/
-theorem natCast_add_one_lt_of_le_one_sub_div {β : ℝ≥0} (hβ : 0 < β) {q : ℝ≥0∞} (hq : q ≠ 0)
-    (hβq : (β : ℝ) ≤ 1 - ((n : ℝ) + 1) / q.toReal) : (n : ℝ≥0∞) + 1 < q := by
-  have hβ' : (0 : ℝ) < β := hβ
+theorem natCast_add_one_lt_of_le_one_sub_div {β : ℝ} (hβ : 0 < β) {q : ℝ≥0∞} (hq : q ≠ 0)
+    (hβq : β ≤ 1 - ((n : ℝ) + 1) / q.toReal) : (n : ℝ≥0∞) + 1 < q := by
   rcases eq_or_ne q ⊤ with rfl | hqt
   · simp
   · have hq0 : 0 < q.toReal := ENNReal.toReal_pos hq hqt
@@ -289,7 +288,8 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_of_forall_energyFormH
     (hR : 0 < R) (hRS : thickening R S ⊆ Omega) :
     ∃ C : ℝ≥0, HolderOnWith C β (preciseRepresentative volume (W1p.gradient u)) S := by
   have hα : 0 < α := hβ.trans_le hβα
-  have hqn := natCast_add_one_lt_of_le_one_sub_div hβ (zero_lt_two.trans_le hq2).ne' hβq
+  have hqn := natCast_add_one_lt_of_le_one_sub_div (NNReal.coe_pos.2 hβ)
+    (zero_lt_two.trans_le hq2).ne' hβq
   -- De Giorgi: `ū` is `γ₀`-Hölder on `S_{R/2}`.
   obtain ⟨γ₀, C₀, hγ₀, h₀⟩ :=
     exists_holderOnWith_preciseRepresentative_value hα hq2 hqn hA hAx hAs hG hf hu hS hR hRS
@@ -437,11 +437,11 @@ theorem
           exact ⟨ball p r, ball_mem_nhds p hr, C, hC i j⟩) hg₁ hdg₁H le_rfl le_rfl hx
     obtain ⟨r, hr, hrT⟩ := nhds_basis_ball.mem_iff.1
       (Filter.iInter_mem.2 fun i => Filter.iInter_mem.2 fun j => hT i j)
-    refine ⟨r, hr, ∑ i, ∑ j, C i j, fun i j => ((hC i j).mono
-      (hrT.trans ((iInter_subset _ i).trans (iInter_subset _ j)))).mono_const ?_⟩
-    exact (Finset.single_le_sum (fun _ _ => zero_le) (Finset.mem_univ j)).trans
-      (Finset.single_le_sum (f := fun i => ∑ j, C i j) (fun _ _ => zero_le)
-        (Finset.mem_univ i))
+    obtain ⟨C', hC'⟩ := exists_forall_holderOnWith_of_finite
+      (f := fun p : Fin (n + 1) × Fin (n + 1) => fderiv ℝ fun y => A y (g₁ y) p.1 p.2)
+      fun p => ⟨_, (hC p.1 p.2).mono
+        (hrT.trans ((iInter_subset _ p.1).trans (iInter_subset _ p.2)))⟩
+    exact ⟨r, hr, C', fun i j => hC' (i, j)⟩
   -- `u` solves the linear equation with this coefficient, and the linear theorem applies.
   refine exists_contDiffOn_two_ae_eq_and_holderOnWith_iteratedFDeriv_two_of_contDiffOn hα hα1
     (UniformlyEllipticOn.apply_of_forall hA g₁) ha hda hf hfH fun v => ?_

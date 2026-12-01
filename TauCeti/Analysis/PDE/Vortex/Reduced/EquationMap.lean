@@ -10,7 +10,7 @@ public import TauCeti.Analysis.PDE.Vortex.Reduced.Regularity
 public import TauCeti.Analysis.Sobolev.BesselPotential.Exp
 public import TauCeti.Analysis.Sobolev.BesselPotential.Operator
 public import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
-public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 import TauCeti.Analysis.Polynomial.AtInfinity
 import TauCeti.Analysis.Polynomial.Monic.OfCoeff
 import TauCeti.Analysis.Polynomial.NormSq
@@ -625,7 +625,8 @@ private theorem exists_local_repr (c₀ : Fin m → ℂ) :
       backgroundDefect P₀ * Ring.inverse (ρ c) := by
     filter_upwards [hunit] with c hc
     ext z
-    rw [mul_apply, ringInverse_apply hc, hρz, backgroundDefect_apply, backgroundDefect_apply]
+    rw [mul_apply, ringInverse_apply hc, Ring.inverse_eq_inv, hρz, backgroundDefect_apply,
+      backgroundDefect_apply]
     have := one_add_norm_sq_ne_zero (monicOfCoeff c) z
     have := one_add_norm_sq_ne_zero P₀ z
     push_cast

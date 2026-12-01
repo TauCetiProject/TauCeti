@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Measure
+public import Mathlib.Dynamics.Ergodic.Action.Basic
 
 /-!
 # Measure theory on the multiplicative type tag
@@ -40,13 +41,21 @@ omitted until something asks for them.
   is left invariant for the multiplication of `Multiplicative α`.
 * `TauCeti.instIsHaarMeasureMultiplicative`: an additive Haar measure on `α` is a Haar measure on
   `Multiplicative α`.
+* `TauCeti.instMeasurableSMul₂Multiplicative`: a jointly measurable additive action of `α` is a
+  jointly measurable action of `Multiplicative α`.
+* `TauCeti.instMeasurableConstSMulMultiplicative`: an additive action of `α` by measurable maps is
+  an action of `Multiplicative α` by measurable maps.
 * `TauCeti.measurePreserving_multiplicative_smul`: `Multiplicative α`, acting on `β` through the
   additive action of `α`, preserves every measure invariant under that additive action; for
   instance translations of `ℝ`, as the action of `Multiplicative ℝ`, preserve Lebesgue measure.
+* `TauCeti.vaddInvariantMeasure_iff_smulInvariantMeasure_multiplicative`,
+  `TauCeti.ergodicVAdd_iff_ergodicSMul_multiplicative`: a measure is invariant, respectively
+  ergodic, under the additive action of `α` exactly when it is under the action of
+  `Multiplicative α`.
 
 ## Tags
 
-multiplicative, type tag, Haar measure, measurable space
+multiplicative, type tag, Haar measure, measurable space, ergodic
 -/
 
 public section
@@ -95,6 +104,18 @@ found from its fields by typeclass search. -/
 instance instIsHaarMeasureMultiplicative [TopologicalSpace α] [AddGroup α] [MeasurableSpace α]
     (μ : Measure α) [μ.IsAddHaarMeasure] : Measure.IsHaarMeasure (G := Multiplicative α) μ where
 
+/-- A jointly measurable additive action of `α` on `β` is a jointly measurable action of
+`Multiplicative α`: `ofAdd a • x = a +ᵥ x`. -/
+instance instMeasurableSMul₂Multiplicative {β : Type*} [VAdd α β] [MeasurableSpace α]
+    [MeasurableSpace β] [h : MeasurableVAdd₂ α β] : MeasurableSMul₂ (Multiplicative α) β :=
+  ⟨h.measurable_vadd⟩
+
+/-- An additive action of `α` on `β` by measurable maps is an action of `Multiplicative α` by
+measurable maps: `ofAdd a • x = a +ᵥ x`. -/
+instance instMeasurableConstSMulMultiplicative {β : Type*} [VAdd α β] [MeasurableSpace β]
+    [h : MeasurableConstVAdd α β] : MeasurableConstSMul (Multiplicative α) β :=
+  ⟨fun g => h.measurable_const_vadd g.toAdd⟩
+
 /-- The action of `Multiplicative α` on `β`, `ofAdd a • x = a +ᵥ x`, preserves every measure
 invariant under the additive action of `α`. With `β = α` this says that translations of an
 additive group, read as the action of `Multiplicative α`, preserve a left-invariant measure. -/
@@ -102,5 +123,22 @@ theorem measurePreserving_multiplicative_smul {β : Type*} [VAdd α β] [Measura
     [MeasurableConstVAdd α β] (μ : Measure β) [VAddInvariantMeasure α β μ]
     (g : Multiplicative α) : MeasurePreserving (g • · : β → β) μ μ :=
   measurePreserving_vadd g.toAdd μ
+
+/-- A measure is invariant under the additive action of `α` exactly when it is invariant under the
+action of `Multiplicative α`, `ofAdd a • x = a +ᵥ x`. -/
+theorem vaddInvariantMeasure_iff_smulInvariantMeasure_multiplicative {β : Type*} [VAdd α β]
+    [MeasurableSpace β] {μ : Measure β} :
+    VAddInvariantMeasure α β μ ↔ SMulInvariantMeasure (Multiplicative α) β μ :=
+  ⟨fun h => ⟨fun c _ hs => h.measure_preimage_vadd c.toAdd hs⟩,
+    fun h => ⟨fun c _ hs => h.measure_preimage_smul (.ofAdd c) hs⟩⟩
+
+/-- A measure is ergodic under the additive action of `α` exactly when it is ergodic under the
+action of `Multiplicative α`, `ofAdd a • x = a +ᵥ x`. -/
+theorem ergodicVAdd_iff_ergodicSMul_multiplicative {β : Type*} [VAdd α β] [MeasurableSpace β]
+    {μ : Measure β} : ErgodicVAdd α β μ ↔ ErgodicSMul (Multiplicative α) β μ := by
+  rw [ergodicVAdd_iff, ergodicSMul_iff,
+    vaddInvariantMeasure_iff_smulInvariantMeasure_multiplicative]
+  exact and_congr_right fun _ => ⟨fun h _ hs hinv => h hs fun c => hinv (.ofAdd c),
+    fun h _ hs hinv => h hs fun c => hinv c.toAdd⟩
 
 end TauCeti
