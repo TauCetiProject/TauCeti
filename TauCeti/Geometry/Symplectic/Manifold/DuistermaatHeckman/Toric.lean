@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Measure
 import TauCeti.Geometry.Lie.Exponential.Smoothness
 import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Symplectic.Manifold.Volume
 import TauCeti.LinearAlgebra.Basis.Fin
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
@@ -111,13 +112,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-! ### The angle map of a section -/
 
-/-- The exponential of a commutative Lie group is additive on the model space of its Lie
-algebra. -/
-private theorem mulInvariantExp_add' (v w : E) :
-    mulInvariantExp (I := I) (G := G) (v + w : E) =
-      mulInvariantExp (I := I) (G := G) v * mulInvariantExp (I := I) (G := G) w :=
-  GroupLieAlgebra.mulInvariantExp_add v w
-
 variable {n : ℕ} (R : Fin n → E) (D : Fin n → StrongDual ℝ E) (s : StrongDual ℝ E → M)
 
 variable (I G) in
@@ -194,7 +188,8 @@ private theorem mfderiv_angleMap_inl {U : Set (StrongDual ℝ E)} (hU : IsOpen U
       simp [add_smul, Finset.sum_add_distrib, Pi.single_apply, ite_smul]
     simp only [angleMap, Prod.fst_add, Prod.smul_fst, Prod.snd_add, Prod.smul_snd, smul_zero,
       add_zero, hsum]
-    rw [mulInvariantExp_add', mul_comm, mul_smul]
+    rw [← mul_smul, mul_comm]
+    exact congrArg (· • _) (GroupLieAlgebra.mulInvariantExp_add _ _)
   have hflow (ξ : GroupLieAlgebra I G) (z : M) : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, E')
       (fun t : ℝ ↦ mulInvariantExp (I := I) (G := G) (t • ξ) • z) 0
       ((1 : ℝ →L[ℝ] ℝ).smulRight (fundamentalVectorField 𝓘(ℝ, E') ξ z)) := by
@@ -341,13 +336,6 @@ private theorem volumeForm_angleMap (h : σ.HamiltonianTorusData μ) {U : Set (S
 
 /-! ### The angle map over a fundamental box -/
 
-variable (I G) in
-/-- The exponential of a commutative Lie group, as an additive homomorphism from the model space
-of its Lie algebra. -/
-private def expHom : E →+ Additive G :=
-  AddMonoidHom.mk' (fun v ↦ Additive.ofMul (mulInvariantExp (I := I) (G := G) v))
-    fun v w ↦ by rw [mulInvariantExp_add']; rfl
-
 /-- **The angle map is injective on a fundamental box.** Over a set `U` on which the section `s`
 lands in free orbits, two points `(θ, a)` and `(θ', a')` with angles in `(0, 2π)ⁿ` have the same
 image only if they agree: the moment map recovers `a`, and the angles differ by a period of the
@@ -374,9 +362,10 @@ private theorem injOn_angleMap (h : σ.HamiltonianTorusData μ) {U : Set (Strong
     have hmem : mulInvariantExp (I := I) (G := G) (A - A' : E) ∈
         MulAction.stabilizer G (s (∑ j, a j • D j)) := by
       rw [MulAction.mem_stabilizer_iff]
-      refine smul_left_cancel (mulInvariantExp (I := I) (G := G) A') ?_
-      rw [← mul_smul, mul_comm, ← mulInvariantExp_add', sub_add_cancel]
-      exact heq
+      refine smul_left_cancel (mulInvariantExp (I := I) (G := G) A') (Eq.trans ?_ heq)
+      rw [← mul_smul, mul_comm]
+      exact congrArg (· • _) ((GroupLieAlgebra.mulInvariantExp_add _ _).symm.trans
+        (congrArg mulInvariantExp (sub_add_cancel A A')))
     rwa [hfree _ ha, Subgroup.mem_bot] at hmem
   refine Prod.ext (funext fun i ↦ ?_) rfl
   obtain ⟨k, hk⟩ := hlat ((2 * Real.pi)⁻¹ • (A - A')) (by
@@ -403,14 +392,11 @@ private theorem mulInvariantExp_sum_zsmul_eq_one
     (hper : ∀ i, mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • R i : E) = 1)
     (k : Fin n → ℤ) :
     mulInvariantExp (I := I) (G := G) (∑ i, k i • ((2 * Real.pi) • R i) : E) = 1 := by
-  have : expHom I G (∑ i, k i • ((2 * Real.pi) • R i)) = 0 := by
+  have : mulInvariantExpAddMonoidHom I G (∑ i, k i • ((2 * Real.pi) • R i)) = 0 := by
     rw [map_sum]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
-    rw [map_zsmul]
-    -- `expHom` is the exponential, read in `Additive G`.
-    change k i • Additive.ofMul (mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • R i : E)) = 0
-    rw [hper i, ofMul_one, smul_zero]
-  exact this
+    rw [map_zsmul, mulInvariantExpAddMonoidHom_apply, hper i, ofMul_one, smul_zero]
+  rwa [mulInvariantExpAddMonoidHom_apply, ofMul_eq_zero] at this
 
 omit [TopologicalSpace M] in
 /-- **The angle map covers the preimage of `U`.** If every point over `U` lies in the orbit of
@@ -442,7 +428,8 @@ private theorem preimage_subset_image_angleMap {U : Set (StrongDual ℝ E)}
   have hexpξ : mulInvariantExp (I := I) (G := G) ξ =
       mulInvariantExp (I := I) (G := G) (∑ i, toIcoMod hp 0 (D i ξ) • R i : E) := by
     conv_lhs => rw [hξ]
-    rw [mulInvariantExp_add', mulInvariantExp_sum_zsmul_eq_one hper, mul_one]
+    exact (GroupLieAlgebra.mulInvariantExp_add _ _).trans
+      (by rw [mulInvariantExp_sum_zsmul_eq_one hper, mul_one])
   refine ⟨(fun i ↦ toIcoMod hp 0 (D i ξ), fun j ↦ y (R j)),
     ⟨fun i _ ↦ toIcoMod_mem_Ico' hp _, by
       -- Membership in the set-builder set is membership of the sum in `U`.
@@ -787,8 +774,9 @@ private theorem exists_restrict_duistermaatHeckmanMeasure_interior (h : σ.Hamil
     (b i)) h hσ hdim (hL.dualBasis b) (fun g ↦ ?_) (fun i j ↦ hL.dualBasis_apply_apply b j i)
     (fun i ↦ (mulInvariantExp_two_pi_smul_eq_one_iff I G _).2 ⟨b i, rfl⟩) (fun v hv j ↦ ?_)
     (hL.sum_dualBasis_apply_smul b) (fun y ↦ ?_) hy₀
-  · obtain ⟨X, hX⟩ := lieExp_surjective_of_preconnectedSpace (I := I) g
-    exact ⟨_, (lieExp_eq_mulInvariantExp X).symm.trans hX⟩
+  · obtain ⟨ξ, hξ⟩ := mulInvariantExpAddMonoidHom_surjective (I := I) (G := G) (Additive.ofMul g)
+    rw [mulInvariantExpAddMonoidHom_apply, Additive.ofMul.injective.eq_iff] at hξ
+    exact ⟨ξ, hξ⟩
   · obtain ⟨m, rfl⟩ := (mulInvariantExp_two_pi_smul_eq_one_iff I G v).1 hv
     exact ⟨b.repr m j, hL.dualBasis_apply_apply_eq_repr b j m⟩
   · conv_rhs => rw [← (hL.dualBasis b).sum_repr y]
