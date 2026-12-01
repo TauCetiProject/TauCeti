@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Finiteness.Projective
 public import Mathlib.Algebra.Module.Equiv.Opposite
 public import TauCeti.Algebra.Ring.Opposite
 public import TauCeti.LinearAlgebra.Dual.FiniteProjective
+public import Mathlib.RingTheory.Noetherian.Basic
+import Mathlib.LinearAlgebra.BilinearMap
 
 /-!
 # Evaluation into the opposite double dual
@@ -26,8 +28,9 @@ evaluation with constructions that use the opposite ring itself as the second du
 
 `unopDualEvalEquiv` gives the right-module version with both duals taking values in `A`,
 so that its scalars stay in `Aᵐᵒᵖ` rather than passing to a triple opposite.
-The instances `unopDual_finite` and `unopDual_projective` transport finiteness and
-projectivity to this `A`-valued right dual over every semiring.
+The instances `unopDual_finite` and `unopDual_projective` transport finiteness and projectivity to
+this `A`-valued right dual over every semiring. Over a left Noetherian ring, finiteness holds for
+every finitely generated right module (`unopDual_finite_of_isNoetherianRing`).
 
 This is the reflexivity used when dualizing a projective presentation twice in the
 Auslander--Bridger transpose construction. Unlike `Module.evalEquiv`, the evaluation here
@@ -238,6 +241,17 @@ theorem unopDualEvalEquiv_naturality (f : N →ₗ[Aᵐᵒᵖ] N') (x : N) :
   simp
 
 end RightEvaluation
+
+section Noetherian
+
+/-- Over a left Noetherian ring, the `A`-valued right dual of a finitely generated right module
+is finitely generated: it embeds into the dual of a finite free module. -/
+instance unopDual_finite_of_isNoetherianRing (A N : Type*) [Ring A] [IsNoetherianRing A]
+    [AddCommGroup N] [Module Aᵐᵒᵖ N] [Module.Finite Aᵐᵒᵖ N] : Module.Finite A (N →ₗ[Aᵐᵒᵖ] A) := by
+  obtain ⟨r, p, hp⟩ := Module.Finite.exists_fin' Aᵐᵒᵖ N
+  exact Module.Finite.of_injective (p.lcomp A A) (p.lcomp_injective_of_surjective hp)
+
+end Noetherian
 
 end TauCeti
 
