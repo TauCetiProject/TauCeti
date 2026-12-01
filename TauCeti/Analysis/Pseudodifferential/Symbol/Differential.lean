@@ -71,7 +71,9 @@ For the differential symbol of order `m`:
   operator `D` of order at most `m` on the smooth real functions on `ℝⁿ` in Grothendieck's sense
   (`TauCeti.differentialOperators`, defined by iterated commutators with multiplication operators,
   with no continuity assumed), through its coordinate expression `D = ∑_{|α| ≤ m} c_α ∂^α`
-  (`Module.Basis.eq_coordinateOperator_coordinateCoeff`). Its full symbol is
+  (`Module.Basis.eq_coordinateOperator_coordinateCoeff`), as the symbol `ofDifferentialSymbol` of
+  that coordinate expression
+  (`TauCeti.ClassicalSymbol.ofDifferentialOperator_eq_ofDifferentialSymbol`). Its full symbol is
   `∑_{|α| ≤ m} c_α(x) (i ξ)^α`
   (`TauCeti.ClassicalSymbol.coefficient_toSymbol_ofDifferentialOperator`), and on Schwartz input
   its quantization is `D` itself, acting on `V`-valued functions componentwise
@@ -587,6 +589,26 @@ variable {m : ℕ}
   (D : differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
     C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
     C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ m)
+
+variable (V) in
+/-- **The coordinate expression of a differential operator.** `ofDifferentialOperator V D` is the
+classical symbol `TauCeti.ClassicalSymbol.ofDifferentialSymbol` of the differential operator
+`∑_{|α| ≤ m} c_α ∂^α`, with coefficients `c_α • id` from the coordinate coefficients
+`c_α = coordinateCoeff` of `D`, where `∂^α` differentiates `α i` times along the `i`-th vector of
+the standard basis of `ℝⁿ` (`multiIndexWord`). So the results on differential symbols, such as the
+parametrices of operators of Laplace type, apply to the symbol of `D`. -/
+theorem ofDifferentialOperator_eq_ofDifferentialSymbol :
+    ofDifferentialOperator V D = ofDifferentialSymbol (k := fun α ↦ ∑ i, α i) m
+      ((range (m + 1)).biUnion (piAntidiag univ))
+      (fun α j ↦ (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (multiIndexWord α j))
+      (fun α x ↦ (coordinateCoeff (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.smoothCoord
+        D.val α x : ℂ) • ContinuousLinearMap.id ℂ V)
+      (fun α _ ↦ (Complex.ofRealCLM.contDiff.comp
+        (coordinateCoeff _ D.val α).contMDiff.contDiff).smul contDiff_const)
+      fun α hα ↦ by
+        obtain ⟨k, hk, hαk⟩ := mem_biUnion.1 hα
+        exact (mem_piAntidiag.1 hαk).1.trans_le (Nat.lt_succ_iff.1 (mem_range.1 hk)) :=
+  (rfl)
 
 /-- The differential symbol of the coordinate expression `∑_{α ∈ t} c_α ∂^α` with smooth real
 coefficients `c_α` is `∑_{α ∈ t} c_α(x) (i ξ)^α`. -/
