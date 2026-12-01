@@ -49,6 +49,7 @@ Passing from `γ` to `-γ` extends the formula from `c ≥ 0` to negative `c`.
 * `TauCeti.thetaAutomorphy_eq_of_mem_Gamma0`, `TauCeti.jacobiTheta_two_mul_smul_of_mem_Gamma0`:
   Shimura's formula for `j(γ, z)` and `θ(γ • z)` on `Γ₀(4)`.
 * `TauCeti.thetaAutomorphy_sq_of_mem_Gamma0`: the square law `j(γ, z)² = χ₄(d) (c z + d)`.
+* `TauCeti.thetaAutomorphy_sq_of_mem_Gamma1`: on `Γ₁(4)` the square law is `j(γ, z)² = c z + d`.
 
 ## References
 
@@ -453,5 +454,12 @@ theorem thetaAutomorphy_sq_eq_kroneckerSym_mul {γ : SL(2, ℤ)} (hγ : γ ∈ G
       (kroneckerSym (-1) (γ 1 1) : ℂ) * ((γ 1 0 : ℂ) * z + γ 1 1) := by
   rw [thetaAutomorphy_sq_of_mem_Gamma0 hγ z, ← kroneckerSym_neg_one_left_of_odd
     (CongruenceSubgroup.odd_apply_one_one_of_mem_Gamma0 (by decide) hγ)]
+
+/-- **The theta multiplier square law on `Γ₁(4)`**: `j(γ, z)² = c z + d` for every
+`γ = (a b; c d) ∈ Γ₁(4)`, since then `d ≡ 1 (mod 4)` and `χ₄(d) = 1`. -/
+theorem thetaAutomorphy_sq_of_mem_Gamma1 {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma1 4) (z : ℍ) :
+    thetaAutomorphy γ z ^ 2 = (γ 1 0 : ℂ) * z + γ 1 1 := by
+  rw [thetaAutomorphy_sq_of_mem_Gamma0 (Gamma1_le_Gamma0 4 hγ) z, ((Gamma1_mem 4 γ).mp hγ).2.1,
+    map_one, Int.cast_one, one_mul]
 
 end TauCeti
