@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.ODE.ExistUnique
+import TauCeti.Analysis.ODE.UniformTime
 
 /-!
 # Extending solutions of nonautonomous ODEs past a finite endpoint
@@ -18,7 +19,9 @@ slice `{x | (r, x) ∈ s}` for every time `r`. No regularity in time beyond cont
 This is the setting of horizontal lifts `y' = A (γ t, y) γ' t` along a `C¹` path `γ`, whose
 velocity is merely continuous. The Picard–Lindelöf theorem on a fixed box around `(t₀, x₀)` then
 gives solutions through all nearby initial states at all nearby initial times on one common time
-interval, staying in any prescribed neighbourhood of `(t₀, x₀)`.
+interval, staying in any prescribed neighbourhood of `(t₀, x₀)`
+(`TauCeti.exists_forall_mem_Ioo_forall_mem_closedBall_exists_eq_forall_mem_Ioo_hasDerivAt_and_mem`
+in `TauCeti.Analysis.ODE.UniformTime`).
 
 Consequently a solution `γ` of `γ' t = V (t, γ t)` on `Ioo a b`, with `b` finite, extends to a
 solution on a strictly longer interval `Ioo a c` as soon as it accumulates as `t → b⁻` at a state
@@ -34,11 +37,6 @@ The same holds at a finite left endpoint `a`, by reversing time.
 
 ## Main results
 
-* `IsPicardLindelof.exists_eq_forall_mem_Icc_hasDerivWithinAt_and_mem`: the Picard–Lindelöf
-  solution through a point of the inner ball stays in the outer ball.
-* `TauCeti.exists_forall_mem_Ioo_forall_mem_closedBall_exists_eq_forall_mem_Ioo_hasDerivAt_and_mem`:
-  near a point `(t₀, x₀)`, solutions through all nearby initial states at all nearby initial
-  times exist on one common interval around `t₀` and stay in a prescribed neighbourhood.
 * `TauCeti.ode_exists_gt_of_mapClusterPt`: the extension criterion at a finite right endpoint,
   and `TauCeti.ode_exists_lt_of_mapClusterPt` at a finite left endpoint.
 * `TauCeti.ode_exists_gt_of_frequently_mem` and `TauCeti.ode_exists_lt_of_frequently_mem`:
@@ -59,93 +57,28 @@ open scoped NNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-namespace IsPicardLindelof
-
-/-- **Picard–Lindelöf (Cauchy–Lipschitz) theorem**, differential form, with the solution kept in
-the ball. Under the hypotheses `IsPicardLindelof f t₀ x₀ a r L K`, every initial state `x` within
-`r` of `x₀` carries a solution of `α' t = f t (α t)` on `Icc tmin tmax` with `α t₀ = x` whose
-values stay within `a` of `x₀`. -/
-theorem exists_eq_forall_mem_Icc_hasDerivWithinAt_and_mem {f : ℝ → E → E}
-    {tmin tmax : ℝ} {t₀ : Icc tmin tmax} {x₀ x : E} {a r L K : ℝ≥0}
-    (hf : IsPicardLindelof f t₀ x₀ a r L K) (hx : x ∈ closedBall x₀ r) :
-    ∃ α : ℝ → E, α t₀ = x ∧ ∀ t ∈ Icc tmin tmax,
-      HasDerivWithinAt α (f t (α t)) (Icc tmin tmax) t ∧ α t ∈ closedBall x₀ a := by
-  -- As in Mathlib's `IsPicardLindelof.exists_eq_forall_mem_Icc_hasDerivWithinAt`, the solution is
-  -- a fixed point of the Picard operator on a space of curves with values in `closedBall x₀ a`.
-  obtain ⟨α, hα⟩ := FunSpace.exists_isFixedPt_next hf hx
-  have hαa (t : ℝ) : α.compProj t ∈ closedBall x₀ a := α.compProj_mem_closedBall hf.mul_max_le
-  refine ⟨α.compProj, by rw [FunSpace.compProj_val, ← hα, FunSpace.next_apply₀],
-    fun t ht ↦ ⟨?_, hαa t⟩⟩
-  refine hasDerivWithinAt_picard_Icc t₀.property hf.continuousOn_uncurry
-    α.continuous_compProj.continuousOn (fun _ _ ↦ hαa _) x ht |>.congr_of_mem (fun t' ht' ↦ ?_) ht
-  nth_rw 1 [← hα]
-  rw [FunSpace.compProj_of_mem ht', FunSpace.next_apply]
-
-end IsPicardLindelof
-
 namespace TauCeti
 
 variable {V : ℝ × E → E} {U : Set (ℝ × E)} {γ : ℝ → E} {a b : ℝ}
 
-/-- **A uniform time of existence for nonautonomous ODEs.** If `V` is continuous near `(t₀, x₀)`
-and Lipschitz in the state, uniformly in time, near `(t₀, x₀)`, then for every neighbourhood `W`
-of `(t₀, x₀)` there are `r > 0` and `τ > 0` such that through every state `x` within `r` of `x₀`,
-at every initial time `t₁` within `τ` of `t₀`, a solution of `z' t = V (t, z t)` exists on the
-whole interval `Ioo (t₀ - τ) (t₀ + τ)` with graph in `W`. No differentiability in time is
-assumed. -/
-theorem exists_forall_mem_Ioo_forall_mem_closedBall_exists_eq_forall_mem_Ioo_hasDerivAt_and_mem
-    {t₀ : ℝ} {x₀ : E} (hVc : ∀ᶠ p in 𝓝 (t₀, x₀), ContinuousAt V p)
-    (hVL : ∃ (K : ℝ≥0) (s : Set (ℝ × E)), s ∈ 𝓝 (t₀, x₀) ∧
-      ∀ r, LipschitzOnWith K (fun x ↦ V (r, x)) {x | (r, x) ∈ s})
-    {W : Set (ℝ × E)} (hW : W ∈ 𝓝 (t₀, x₀)) :
-    ∃ r > (0 : ℝ), ∃ τ > (0 : ℝ), ∀ t₁ ∈ Ioo (t₀ - τ) (t₀ + τ), ∀ x ∈ closedBall x₀ r,
-      ∃ z : ℝ → E, z t₁ = x ∧
-        ∀ t ∈ Ioo (t₀ - τ) (t₀ + τ), HasDerivAt z (V (t, z t)) t ∧ (t, z t) ∈ W := by
-  -- A closed box of radius `ε` around `(t₀, x₀)` inside `W`, on which `V` is continuous,
-  -- Lipschitz in the state with constant `K` and bounded by `M`.
-  obtain ⟨K, s, hs, hK⟩ := hVL
-  set M : ℝ≥0 := ‖V (t₀, x₀)‖₊ + 1 with hM
-  have hM1 : (1 : ℝ) ≤ M := by simp [hM]
-  have hbox : ∀ᶠ p in 𝓝 (t₀, x₀), p ∈ W ∧ ContinuousAt V p ∧ p ∈ s ∧ ‖V p‖ ≤ M := by
-    refine Eventually.and hW (hVc.and (Eventually.and hs ?_))
-    filter_upwards [hVc.self_of_nhds.norm.eventually
-      (gt_mem_nhds (lt_add_one ‖V (t₀, x₀)‖))] with p hp
-    simpa [hM] using hp.le
-  obtain ⟨ε, hε, hεbox⟩ := nhds_basis_closedBall.eventually_iff.1 hbox
-  lift ε to ℝ≥0 using hε.le
-  -- The time radius `τ` is small enough that solutions starting within `ε / 2` of `x₀` at a time
-  -- of `[t₀ - τ, t₀ + τ]` stay within `ε` of `x₀` throughout that interval.
-  set τ : ℝ := ε / (4 * M) with hτ
-  have hτε : τ ≤ ε := by
-    rw [hτ, div_le_iff₀ (by positivity)]
-    nlinarith [ε.coe_nonneg]
-  have hMτ : (M : ℝ) * (2 * τ) = ε / 2 := by
-    rw [hτ]
-    field_simp
-    ring
-  have hmemBox {t : ℝ} {x : E} (ht : t ∈ Icc (t₀ - τ) (t₀ + τ)) (hx : x ∈ closedBall x₀ ε) :
-      (t, x) ∈ closedBall (t₀, x₀) ε := by
-    rw [mem_closedBall, Prod.dist_eq, max_le_iff, Real.dist_eq, abs_sub_le_iff]
-    exact ⟨⟨by linarith [ht.2], by linarith [ht.1]⟩, hx⟩
-  refine ⟨ε / 2, half_pos hε, τ, by positivity, fun t₁ ht₁ x hx ↦ ?_⟩
-  have ht₁' : t₁ ∈ Icc (t₀ - τ) (t₀ + τ) := Ioo_subset_Icc_self ht₁
-  -- The Picard–Lindelöf solution through `x` at time `t₁` on `[t₀ - τ, t₀ + τ]`.
-  have hPL : IsPicardLindelof (fun t x ↦ V (t, x)) (⟨t₁, ht₁'⟩ : Icc (t₀ - τ) (t₀ + τ))
-      x₀ ε (ε / 2) M K :=
-    { lipschitzOnWith := fun t ht ↦ (hK t).mono fun x hx ↦ (hεbox (hmemBox ht hx)).2.2.1
-      continuousOn := fun y hy t ht ↦ (ContinuousAt.comp (f := fun u ↦ (u, y)) (x := t)
-        (hεbox (hmemBox ht hy)).2.1 (Continuous.prodMk_left y).continuousAt).continuousWithinAt
-      norm_le := fun t ht x hx ↦ (hεbox (hmemBox ht hx)).2.2.2
-      mul_max_le := by
-        have h : max (t₀ + τ - t₁) (t₁ - (t₀ - τ)) ≤ 2 * τ :=
-          max_le (by linarith [ht₁.1]) (by linarith [ht₁.2])
-        rw [NNReal.coe_div, NNReal.coe_ofNat]
-        linarith [mul_le_mul_of_nonneg_left h M.coe_nonneg] }
-  obtain ⟨z, hz₁, hz⟩ := hPL.exists_eq_forall_mem_Icc_hasDerivWithinAt_and_mem
-    (by rwa [NNReal.coe_div, NNReal.coe_ofNat])
-  refine ⟨z, hz₁, fun t ht ↦ ⟨?_, (hεbox (hmemBox (Ioo_subset_Icc_self ht)
-    (hz t (Ioo_subset_Icc_self ht)).2)).1⟩⟩
-  exact (hz t (Ioo_subset_Icc_self ht)).1.hasDerivAt (Icc_mem_nhds ht.1 ht.2)
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+/-- A field continuous on an open set `U` is continuous at every point near a point of `U`. -/
+private theorem eventually_continuousAt_of_mem (hU : IsOpen U) (hVc : ContinuousOn V U)
+    {p : ℝ × E} (hp : p ∈ U) : ∀ᶠ q in 𝓝 p, ContinuousAt V q :=
+  (hU.eventually_mem hp).mono fun _ hq ↦ hVc.continuousAt (hU.mem_nhds hq)
+
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+/-- If the graph `t ↦ (t, γ t)` frequently meets a compact set `C` along a filter `l ≤ 𝓝 b`, then
+`C` contains a point `(b, y)` at which `γ` accumulates along `l`. -/
+private theorem exists_mem_mapClusterPt_of_frequently_prodMk_mem {l : Filter ℝ} (hl : l ≤ 𝓝 b)
+    {C : Set (ℝ × E)} (hC : IsCompact C) (h : ∃ᶠ t in l, (t, γ t) ∈ C) :
+    ∃ y, (b, y) ∈ C ∧ MapClusterPt y l γ := by
+  obtain ⟨p, hpC, hp⟩ := hC.exists_mapClusterPt_of_frequently h
+  -- The cluster point lies over `b`, since the time coordinate tends to `b`.
+  have hb : ClusterPt p.1 (𝓝 b) :=
+    (hp.continuousAt_comp continuous_fst.continuousAt).clusterPt.mono (tendsto_id.mono_left hl)
+  have hp1 : p.1 = b := by_contra fun hne ↦ hb.ne (disjoint_nhds_nhds.2 hne).eq_bot
+  exact ⟨p.2, hp1 ▸ hpC, hp.continuousAt_comp (f := Prod.snd) continuous_snd.continuousAt⟩
 
 /-- **The finite-endpoint extension criterion for nonautonomous ODEs.** Let `γ` solve
 `γ' t = V (t, γ t)` on `Ioo a b` and accumulate at `y` as `t → b⁻`. If `V` is continuous near
@@ -250,8 +183,8 @@ theorem ode_exists_gt_of_frequently_mem (hU : IsOpen U) (hVc : ContinuousOn V U)
     ∃ c > b, ∃ δ : ℝ → E, (∀ t ∈ Ioo a c, HasDerivAt δ (V (t, δ t)) t) ∧
       EqOn δ γ (Ioo a b) :=
   let ⟨y, hyK, hy⟩ := hK.exists_mapClusterPt_of_frequently hγK
-  ode_exists_gt_of_mapClusterPt ((hU.eventually_mem (hKU y hyK)).mono fun _ hp ↦
-    hVc.continuousAt (hU.mem_nhds hp)) (hVL _ (hKU y hyK)) hγ hy
+  ode_exists_gt_of_mapClusterPt (eventually_continuousAt_of_mem hU hVc (hKU y hyK))
+    (hVL _ (hKU y hyK)) hγ hy
 
 /-- **Compact containment forces extension at the left endpoint.** Let `V` be continuous on an
 open set `U` and Lipschitz in the state, locally uniformly in time, on `U`. A solution of
@@ -266,8 +199,8 @@ theorem ode_exists_lt_of_frequently_mem (hU : IsOpen U) (hVc : ContinuousOn V U)
     ∃ c < a, ∃ δ : ℝ → E, (∀ t ∈ Ioo c b, HasDerivAt δ (V (t, δ t)) t) ∧
       EqOn δ γ (Ioo a b) :=
   let ⟨y, hyK, hy⟩ := hK.exists_mapClusterPt_of_frequently hγK
-  ode_exists_lt_of_mapClusterPt ((hU.eventually_mem (hKU y hyK)).mono fun _ hp ↦
-    hVc.continuousAt (hU.mem_nhds hp)) (hVL _ (hKU y hyK)) hγ hy
+  ode_exists_lt_of_mapClusterPt (eventually_continuousAt_of_mem hU hVc (hKU y hyK))
+    (hVL _ (hKU y hyK)) hγ hy
 
 /-- **The escape lemma for nonautonomous ODEs.** Let `V` be continuous on an open set `U` and
 Lipschitz in the state, locally uniformly in time, on `U`. The graph `t ↦ (t, γ t)` of a solution
@@ -281,21 +214,10 @@ theorem ode_eventually_prodMk_notMem_nhdsLT (hU : IsOpen U) (hVc : ContinuousOn 
       ¬EqOn δ γ (Ioo a b))
     {C : Set (ℝ × E)} (hC : IsCompact C) (hCU : C ⊆ U) :
     ∀ᶠ t in 𝓝[<] b, (t, γ t) ∉ C := by
-  by_contra h
-  obtain ⟨p, hpC, hp⟩ := hC.exists_mapClusterPt_of_frequently (not_eventually.1 h |>.mono
-    fun _ ↦ not_not.1)
-  -- The cluster point lies over `b`, since the time coordinate tends to `b`.
-  have hb : ClusterPt p.1 (𝓝 b) :=
-    (hp.continuousAt_comp continuous_fst.continuousAt).clusterPt.mono
-      (tendsto_id.mono_left nhdsWithin_le_nhds)
-  have hp1 : p.1 = b := by_contra fun hne ↦ hb.ne (disjoint_nhds_nhds.2 hne).eq_bot
-  have hbU : (b, p.2) ∈ U := by
-    rw [← hp1]
-    exact hCU hpC
-  have hy : MapClusterPt p.2 (𝓝[<] b) γ :=
-    hp.continuousAt_comp (f := Prod.snd) continuous_snd.continuousAt
-  obtain ⟨c, hc, δ, hδ, hδγ⟩ := ode_exists_gt_of_mapClusterPt ((hU.eventually_mem hbU).mono
-    fun _ hq ↦ hVc.continuousAt (hU.mem_nhds hq)) (hVL _ hbU) hγ hy
+  refine not_frequently.1 fun h ↦ ?_
+  obtain ⟨y, hyC, hy⟩ := exists_mem_mapClusterPt_of_frequently_prodMk_mem nhdsWithin_le_nhds hC h
+  obtain ⟨c, hc, δ, hδ, hδγ⟩ := ode_exists_gt_of_mapClusterPt
+    (eventually_continuousAt_of_mem hU hVc (hCU hyC)) (hVL _ (hCU hyC)) hγ hy
   exact hmax c hc δ hδ hδγ
 
 /-- **The escape lemma at the left endpoint.** Let `V` be continuous on an open set `U` and
@@ -310,21 +232,10 @@ theorem ode_eventually_prodMk_notMem_nhdsGT (hU : IsOpen U) (hVc : ContinuousOn 
       ¬EqOn δ γ (Ioo a b))
     {C : Set (ℝ × E)} (hC : IsCompact C) (hCU : C ⊆ U) :
     ∀ᶠ t in 𝓝[>] a, (t, γ t) ∉ C := by
-  by_contra h
-  obtain ⟨p, hpC, hp⟩ := hC.exists_mapClusterPt_of_frequently (not_eventually.1 h |>.mono
-    fun _ ↦ not_not.1)
-  -- The cluster point lies over `a`, since the time coordinate tends to `a`.
-  have ha : ClusterPt p.1 (𝓝 a) :=
-    (hp.continuousAt_comp continuous_fst.continuousAt).clusterPt.mono
-      (tendsto_id.mono_left nhdsWithin_le_nhds)
-  have hp1 : p.1 = a := by_contra fun hne ↦ ha.ne (disjoint_nhds_nhds.2 hne).eq_bot
-  have haU : (a, p.2) ∈ U := by
-    rw [← hp1]
-    exact hCU hpC
-  have hy : MapClusterPt p.2 (𝓝[>] a) γ :=
-    hp.continuousAt_comp (f := Prod.snd) continuous_snd.continuousAt
-  obtain ⟨c, hc, δ, hδ, hδγ⟩ := ode_exists_lt_of_mapClusterPt ((hU.eventually_mem haU).mono
-    fun _ hq ↦ hVc.continuousAt (hU.mem_nhds hq)) (hVL _ haU) hγ hy
+  refine not_frequently.1 fun h ↦ ?_
+  obtain ⟨y, hyC, hy⟩ := exists_mem_mapClusterPt_of_frequently_prodMk_mem nhdsWithin_le_nhds hC h
+  obtain ⟨c, hc, δ, hδ, hδγ⟩ := ode_exists_lt_of_mapClusterPt
+    (eventually_continuousAt_of_mem hU hVc (hCU hyC)) (hVL _ (hCU hyC)) hγ hy
   exact hmax c hc δ hδ hδγ
 
 end TauCeti
