@@ -324,7 +324,8 @@ theorem apply_eq_zero_of_notMem_support_image [DecidableEq C] (a : CategoryAlgeb
     (h : Y ∉ a.support.image Prod.snd) : a (X, Y) = 0 :=
   notMem_support_iff.mp fun hp ↦ h (Finset.mem_image.mpr ⟨(X, Y), hp, rfl⟩)
 
-/-- A matrix is the sum of its nonzero entries. -/
+/-- A matrix is the sum of the single-entry matrices obtained by inserting each supported
+entry at its own position. -/
 theorem sum_single_support (a : CategoryAlgebra C) : ∑ p ∈ a.support, single p (a p) = a := by
   classical
   exact DFinsupp.sum_single (f := a)
@@ -343,7 +344,7 @@ theorem mul_apply_eq_sum_of_notMem (a b : CategoryAlgebra C) (X Z : C) (s : Fins
     (a * b) (X, Z) = ∑ Y ∈ s, a (X, Y) ≫ b (Y, Z) := by
   classical
   conv_lhs => rw [← sum_single_support a]
-  rw [Finset.sum_mul, ← evalAddHom_apply, map_sum]
+  rw [Finset.sum_mul, sum_apply]
   have hrow : (∑ p ∈ s.map (Function.Embedding.sectR X C), a (X, p.2) ≫ b (p.2, Z)) =
       ∑ Y ∈ s, a (X, Y) ≫ b (Y, Z) := by
     rw [Finset.sum_map]
@@ -353,16 +354,16 @@ theorem mul_apply_eq_sum_of_notMem (a b : CategoryAlgebra C) (X Z : C) (s : Fins
   · rintro ⟨U, Y⟩ _ hout
     by_cases h : X = U
     · subst U
-      rw [evalAddHom_apply, single_mul_apply_same]
+      rw [single_mul_apply_same]
       exact hs Y (fun hy ↦ hout (Finset.mem_map.mpr ⟨Y, hy, Function.Embedding.sectR_apply ..⟩))
-    · rw [evalAddHom_apply, single_mul_apply_of_ne h]
+    · rw [single_mul_apply_of_ne h]
   · rintro p hp hout
     obtain ⟨Y, _, rfl⟩ := Finset.mem_map.mp hp
     rw [Function.Embedding.sectR_apply] at hout ⊢
     rw [notMem_support_iff.mp hout, zero_comp]
   · rintro p _ hp
     obtain ⟨Y, _, rfl⟩ := Finset.mem_map.mp hp
-    rw [Function.Embedding.sectR_apply, evalAddHom_apply, single_mul_apply_same]
+    rw [Function.Embedding.sectR_apply, single_mul_apply_same]
 
 open scoped Classical in
 /-- A product entry is the sum over the targets of the supported entries of the left factor. -/
@@ -429,7 +430,7 @@ private theorem diagonalIdentity_eq_sum [Fintype C] :
 private theorem diagonalIdentity_apply_diag (X : C) :
     (diagonalIdentity : CategoryAlgebra C) (X, X) = 𝟙 X := by
   let := Fintype.ofFinite C
-  rw [diagonalIdentity_eq_sum, ← evalAddHom_apply, map_sum, Finset.sum_eq_single X]
+  rw [diagonalIdentity_eq_sum, sum_apply, Finset.sum_eq_single X]
   · exact single_apply_same _ _
   · intro Y _ h
     exact single_apply_of_ne (fun e ↦ h (congrArg Prod.fst e).symm) _
@@ -438,7 +439,7 @@ private theorem diagonalIdentity_apply_diag (X : C) :
 private theorem diagonalIdentity_apply_of_ne {X Y : C} (h : X ≠ Y) :
     (diagonalIdentity : CategoryAlgebra C) (X, Y) = 0 := by
   let := Fintype.ofFinite C
-  rw [diagonalIdentity_eq_sum, ← evalAddHom_apply, map_sum]
+  rw [diagonalIdentity_eq_sum, sum_apply]
   exact Finset.sum_eq_zero fun Z _ ↦ single_apply_of_ne
     (fun e ↦ h ((congrArg Prod.fst e).trans (congrArg Prod.snd e).symm)) _
 
@@ -476,7 +477,7 @@ noncomputable instance : Ring (CategoryAlgebra C) where
   intCast_ofNat := fun n ↦ natCast_zsmul _ n
   intCast_negSucc := fun n ↦ negSucc_zsmul _ n
 
-/-- The unit is the sum of the diagonal identities. -/
+/-- The unit is the sum of the single-entry matrices with `𝟙 X` at `(X, X)`. -/
 theorem one_eq_sum_single [Fintype C] : (1 : CategoryAlgebra C) = ∑ X : C, single (X, X) (𝟙 X) :=
   diagonalIdentity_eq_sum
 
@@ -493,28 +494,24 @@ theorem one_apply_of_ne {X Y : C} (h : X ≠ Y) : (1 : CategoryAlgebra C) (X, Y)
 /-- A natural-number cast has the corresponding multiple of the identity on the diagonal. -/
 @[simp]
 theorem natCast_apply_eq (n : ℕ) (X : C) : (n : CategoryAlgebra C) (X, X) = n • 𝟙 X := by
-  rw [← nsmul_one, ← evalAddHom_apply]
-  simp only [map_nsmul, evalAddHom_apply, one_apply_eq]
+  rw [← nsmul_one, nsmul_apply, one_apply_eq]
 
 /-- A natural-number cast vanishes off the diagonal. -/
 @[simp]
 theorem natCast_apply_of_ne (n : ℕ) {X Y : C} (h : X ≠ Y) :
     (n : CategoryAlgebra C) (X, Y) = 0 := by
-  rw [← nsmul_one, ← evalAddHom_apply]
-  simp only [map_nsmul, evalAddHom_apply, one_apply_of_ne h, smul_zero]
+  rw [← nsmul_one, nsmul_apply, one_apply_of_ne h, smul_zero]
 
 /-- An integer cast has the corresponding multiple of the identity on the diagonal. -/
 @[simp]
 theorem intCast_apply_eq (n : ℤ) (X : C) : (n : CategoryAlgebra C) (X, X) = n • 𝟙 X := by
-  rw [← zsmul_one, ← evalAddHom_apply]
-  simp only [map_zsmul, evalAddHom_apply, one_apply_eq]
+  rw [← zsmul_one, zsmul_apply, one_apply_eq]
 
 /-- An integer cast vanishes off the diagonal. -/
 @[simp]
 theorem intCast_apply_of_ne (n : ℤ) {X Y : C} (h : X ≠ Y) :
     (n : CategoryAlgebra C) (X, Y) = 0 := by
-  rw [← zsmul_one, ← evalAddHom_apply]
-  simp only [map_zsmul, evalAddHom_apply, one_apply_of_ne h, smul_zero]
+  rw [← zsmul_one, zsmul_apply, one_apply_of_ne h, smul_zero]
 
 end Finite
 
@@ -580,17 +577,13 @@ private theorem smul_mul_aux (r : R) (a b : CategoryAlgebra C) : r • a * b = r
   rw [mul_apply_eq_sum_of_notMem (r • a) b X Z (a.support.image Prod.snd)
       (fun _ hY ↦ by
         rw [smul_apply, apply_eq_zero_of_notMem_support_image a hY, smul_zero, zero_comp]),
-    smul_apply, mul_apply_eq_sum_of_notMem a b X Z (a.support.image Prod.snd)
-      (fun _ hY ↦ by rw [apply_eq_zero_of_notMem_support_image a hY, zero_comp]), Finset.smul_sum]
+    smul_apply, mul_apply_eq_sum_support_image, Finset.smul_sum]
   simp only [smul_apply, Linear.smul_comp]
 
 private theorem mul_smul_aux (r : R) (a b : CategoryAlgebra C) : a * r • b = r • (a * b) := by
   classical
   ext ⟨X, Z⟩
-  rw [mul_apply_eq_sum_of_notMem a (r • b) X Z (a.support.image Prod.snd)
-      (fun _ hY ↦ by rw [apply_eq_zero_of_notMem_support_image a hY, zero_comp]),
-    smul_apply, mul_apply_eq_sum_of_notMem a b X Z (a.support.image Prod.snd)
-      (fun _ hY ↦ by rw [apply_eq_zero_of_notMem_support_image a hY, zero_comp]), Finset.smul_sum]
+  rw [mul_apply_eq_sum_support_image, smul_apply, mul_apply_eq_sum_support_image, Finset.smul_sum]
   simp only [smul_apply, Linear.comp_smul]
 
 /-- Scalars pull out of a left factor, giving `smul_mul_assoc` for any object type. -/
