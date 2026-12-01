@@ -197,7 +197,7 @@ theorem mem_unstable_sup_span_iff_exists_bound (h : IsFlowHyperbolicSet I g Λ) 
       ∃ B : ℝ, ∀ t : ℝ, 0 ≤ t → ‖mfderiv I I (g (-t)) x v‖ ≤ B := by
   have := S.reverse.mem_stable_sup_span_iff_exists_bound h.reverse hx v
   rwa [reverse_stable, Flow.generator_reverse, ← Set.neg_singleton, Submodule.span_neg,
-    show ⇑g.reverse = fun t ↦ g (-t) from funext g.coe_reverse_apply] at this
+    Flow.coe_reverse] at this
 
 /-- **Characterisation of `E^u`.** A tangent vector at `x ∈ Λ` is unstable exactly when
 `|Dg^(−t) v| → 0` as `t → ∞`. -/
@@ -205,7 +205,7 @@ theorem mem_unstable_iff_tendsto_norm_mfderiv (h : IsFlowHyperbolicSet I g Λ) {
     (hx : x ∈ Λ) (v : TangentSpace I x) :
     v ∈ S.unstable x ↔ Tendsto (fun t : ℝ ↦ ‖mfderiv I I (g (-t)) x v‖) atTop (𝓝 0) := by
   rw [← reverse_stable, S.reverse.mem_stable_iff_tendsto_norm_mfderiv h.reverse hx v,
-    show ⇑g.reverse = fun t ↦ g (-t) from funext g.coe_reverse_apply]
+    Flow.coe_reverse]
 
 /-- **Uniqueness of the unstable subspaces.** Two hyperbolic splittings of a flow have the same
 unstable subspace at a point of both hyperbolic sets. -/
