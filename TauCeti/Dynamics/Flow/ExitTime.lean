@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Semicontinuity.Defs
 public import TauCeti.Dynamics.Flow.Basic
+public import Mathlib.Topology.IsLocalHomeomorph
 import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Dynamics.Flow.OmegaLimit
 import TauCeti.Topology.Instances.ENNReal
@@ -69,6 +70,14 @@ forward invariant set `S⁺` (`Flow.isForwardInvariant_setOf_exitTime_eq_top`), 
 with `t ≥ 0` is homotopic to the identity (`Flow.homotopic_id_restrict` in
 `TauCeti/Dynamics/Flow/Basic.lean`).
 
+Exit times are natural under semiconjugacies. If a map `π : β → α` carries the trajectories of a
+flow `ψ` on `β` to those of `ϕ`, then the exit time of `x` from `π⁻¹(P)` under `ψ` is the exit time
+of `π x` from `P` under `ϕ` (`Flow.exitTime_preimage`). When `π` is a surjective local
+homeomorphism, such as the projection of a space onto its quotient by a discrete group, continuity
+of the exit time therefore descends from `π⁻¹(P)` to `P`
+(`Flow.continuousOn_exitTime_of_isLocalHomeomorph`); this is how exit times of a flow on a
+quotient are computed from a lifted flow.
+
 ## Main definitions
 
 * `Flow.exitTime`: the exit time from a set, with values in `[0, ∞]`.
@@ -92,6 +101,8 @@ with `t ≥ 0` is homotopic to the identity (`Flow.homotopic_id_restrict` in
   the points of exit time zero.
 * `Flow.mapsTo_stopAtExit_setOf_exitTime_le`: the stopped flow at time `t` sends the points
   leaving by time `t` to points of exit time zero.
+* `Flow.exitTime_preimage`, `Flow.continuousOn_exitTime_of_isLocalHomeomorph`: exit times along a
+  semiconjugacy, and continuity of the exit time descending along a local homeomorphism.
 * `Flow.eventually_mapsTo_setOf_exitTime_eq_top`: for compact `P`, the points whose forward orbit
   stays in `P` eventually enter every open neighbourhood of the maximal invariant subset of `P`.
 
@@ -462,5 +473,43 @@ theorem eventually_mapsTo_setOf_exitTime_eq_top [T2Space α] (hP : IsCompact P) 
     (eventually_ge_atTop 0 |>.mono fun _ ht _ hx ↦ exitTime_eq_top_iff.1 hx _ ht) hU hPU
 
 end Limit
+
+/-! ### Semiconjugate flows -/
+
+section Semiconj
+
+variable {β : Type*} [TopologicalSpace β] {ϕ : Flow ℝ α} {ψ : Flow ℝ β} {π : β → α} {P : Set α}
+
+/-- **Exit times along a semiconjugacy.** If `π` carries the trajectories of `ψ` to those of `ϕ`,
+`π (ψ t x) = ϕ t (π x)`, then the exit time of `x` from `π⁻¹(P)` under `ψ` is the exit time of
+`π x` from `P` under `ϕ`. -/
+theorem exitTime_preimage (h : ∀ t x, π (ψ t x) = ϕ t (π x)) (x : β) :
+    ψ.exitTime (π ⁻¹' P) x = ϕ.exitTime P (π x) := by
+  simp only [exitTime, mem_preimage, h]
+
+/-- **Continuity of the exit time descends along a local homeomorphism.** Let a local
+homeomorphism `π` carry the trajectories of `ψ` to those of `ϕ`, and let `P` lie in the range of
+`π`. If the exit time from `π⁻¹(P)` under `ψ` is continuous on `π⁻¹(P)`, then the exit time from
+`P` under `ϕ` is continuous on `P`: near each point of `P` it is the lifted exit time composed with
+a local inverse of `π`. -/
+theorem continuousOn_exitTime_of_isLocalHomeomorph (hπ : IsLocalHomeomorph π)
+    (h : ∀ t x, π (ψ t x) = ϕ t (π x)) (hP : P ⊆ range π)
+    (hc : ContinuousOn (ψ.exitTime (π ⁻¹' P)) (π ⁻¹' P)) : ContinuousOn (ϕ.exitTime P) P := by
+  rintro _ hy
+  obtain ⟨x, rfl⟩ := hP hy
+  obtain ⟨e, hxe, rfl⟩ := hπ x
+  have hx : e.symm (e x) = x := e.left_inv hxe
+  have hs : ContinuousWithinAt e.symm (P ∩ e.target) (e x) :=
+    (e.continuousAt_symm (e.map_source hxe)).continuousWithinAt
+  have hcomp : ContinuousWithinAt (ψ.exitTime (e ⁻¹' P) ∘ e.symm) (P ∩ e.target) (e x) :=
+    (hx ▸ hc x hy).comp hs fun y hy' ↦ by
+      rw [mem_preimage, e.right_inv hy'.2]
+      exact hy'.1
+  rw [← continuousWithinAt_inter (e.open_target.mem_nhds (e.map_source hxe))]
+  refine hcomp.congr (fun y hy' ↦ ?_) ?_
+  · rw [Function.comp_apply, exitTime_preimage h, e.right_inv hy'.2]
+  · rw [Function.comp_apply, exitTime_preimage h, hx]
+
+end Semiconj
 
 end Flow

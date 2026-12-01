@@ -22,6 +22,10 @@ time, not just locally or at points where their totalized values happen to be de
 The statements use the standard model `𝓘(ℝ, E)`, identifying its tangent fibers with `E`.
 No completeness or finite-dimensionality assumption is needed for translation and dilation.
 
+More generally, every bounded `C¹` vector field on a finite-dimensional real normed space is
+complete (`TauCeti.isCompleteVectorField_of_norm_le`): an integral curve moves at speed at most the
+bound, so on a bounded time interval it stays in a closed ball, which is compact.
+
 ## References
 
 * John M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Chapter 9 (integral curves and flows).
@@ -150,5 +154,39 @@ theorem flowOf_planarRotation_pi_div_two :
     sub_zero, add_zero] using flowOf_planarRotation 1 (Real.pi / 2) (1, 0)
 
 end Rotation
+
+section Bounded
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- **Bounded vector fields are complete.** A `C¹` vector field `v` on a finite-dimensional real
+normed space with `‖v x‖ ≤ C` everywhere is complete: by the mean value inequality its integral
+curve through `x` stays in the closed ball of radius `C |T|` about `x` up to time `T`, and closed
+balls are compact. -/
+theorem isCompleteVectorField_of_norm_le {v : E → E}
+    (hv : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle 𝓘(ℝ, E) E)))
+    {C : ℝ} (hC : ∀ x, ‖v x‖ ≤ C) :
+    IsCompleteVectorField (I := 𝓘(ℝ, E)) v := by
+  refine isCompleteVectorField_iff_maximalIntegralCurveInterval.2 fun x ↦ ?_
+  set J := maximalIntegralCurveInterval (I := 𝓘(ℝ, E)) v x
+  set γ := maximalIntegralCurve (I := 𝓘(ℝ, E)) v x
+  have hγ : ∀ t ∈ J, HasDerivWithinAt γ (v (γ t)) J t := fun t ht ↦ by
+    have h' : HasFDerivWithinAt γ ((1 : ℝ →L[ℝ] ℝ).smulRight (v (γ t))) J t :=
+      hasMFDerivWithinAt_iff_hasFDerivWithinAt.1
+        ((isMIntegralCurveOn_maximalIntegralCurve (x := x) hv) t ht)
+    simpa using h'.hasDerivWithinAt
+  refine maximalIntegralCurveInterval_eq_univ_of_forall_isCompact_mapsTo hv fun T ↦
+    ⟨Metric.closedBall x (C * |T|), isCompact_closedBall x _, fun t ⟨ht, htT⟩ ↦ ?_⟩
+  have h0 : (0 : ℝ) ∈ J := zero_mem_maximalIntegralCurveInterval hv.contMDiffAt
+  have h := ordConnected_maximalIntegralCurveInterval.convex
+    |>.norm_image_sub_le_of_norm_hasDerivWithin_le hγ (fun s _ ↦ hC (γ s)) h0 ht
+  have hx : γ 0 = x := maximalIntegralCurve_zero
+  rw [hx, sub_zero, Real.norm_eq_abs] at h
+  rw [Metric.mem_closedBall, dist_eq_norm]
+  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC x)
+  exact h.trans (mul_le_mul_of_nonneg_left (abs_le.2 ⟨by linarith [htT.1, le_abs_self T],
+    htT.2.trans (le_abs_self T)⟩) hC0)
+
+end Bounded
 
 end TauCeti
