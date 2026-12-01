@@ -22,9 +22,10 @@ product of Morse–Bott charts at `x` and at `y` (`TauCeti.MorseBottChart.prod`)
 critical points the separated sum strictly decreases along it, because neither summand increases
 and one of them strictly decreases.
 
-The zero field is adapted to every constant function (`TauCeti.IsBottAdaptedPseudoGradient.zero`):
-every point is critical, and the zero field is linear, with all weights `0`, in the translated
-preferred charts (`TauCeti.MorseBottChart.const`). So if `X` is adapted to `f` on `M`, then
+The zero field is adapted to every constant function (`TauCeti.IsBottAdaptedPseudoGradient.zero`,
+in `TauCeti.Geometry.Manifold.Morse.Bott.PseudoGradient`): every point is critical, and the zero
+field is linear, with all weights `0`, in the translated preferred charts
+(`TauCeti.MorseBottChart.const`). So if `X` is adapted to `f` on `M`, then
 `(X, 0)` is adapted to the pulled-back function `f ∘ Prod.fst` on `M × N`
 (`TauCeti.IsBottAdaptedPseudoGradient.comp_fst`). For a Morse function `f`, this is the
 pulled-back gradient of a trivial bundle `M × N → M`: the critical submanifolds of `f ∘ Prod.fst`
@@ -35,12 +36,12 @@ particular every Morse function on a compact manifold `M` pulls back to a Morse�
 (`TauCeti.IsMorse.exists_isBottAdaptedPseudoGradient_comp_fst`).
 
 On compact Hausdorff manifolds the flow of `(X, Y)` is the product of the two flows, and its stable
-and unstable sets are the products of those of `X` and `Y`. For `(X, 0)` the flow moves only the
-first component, so the stable set of `(p, q)` is `W^s(p) × {q}` and the forward endpoint of
-`(y, z)` is `(ω(y), z)`: the trajectories from `{p} × N` to `{p'} × N` are the products of the
-trajectories from `p` to `p'` with the points of `N`, and both endpoint maps to `N` are the second
-projection. This is the trajectory description behind the Bott complex of a Morse function times a
-manifold (`TauCeti.BottChainData.morseProd`).
+and unstable sets and its endpoint maps are the products of those of `X` and `Y`. For `(X, 0)` the
+flow moves only the first component, so the stable set of `(p, q)` is `W^s(p) × {q}` and the
+forward endpoint of `(y, z)` is `(ω(y), z)`: the trajectories from `{p} × N` to `{p'} × N` are
+the products of the trajectories from `p` to `p'` with the points of `N`, and both endpoint maps to
+`N` are the second projection. This is the trajectory description behind the Bott complex of a
+Morse function times a manifold (`TauCeti.BottChainData.morseProd`).
 
 Morse–Bott charts for the model `𝓘(ℝ, E × E')` are read in the product charts of `M × N` with
 values in the normed space `E × E'` (`TauCeti.chartedSpaceProd`, a local instance).
@@ -48,20 +49,19 @@ values in the normed space `E × E'` (`TauCeti.chartedSpaceProd`, a local instan
 ## Main declarations
 
 * `TauCeti.IsBottAdaptedPseudoGradient.prod`: the product field is adapted to the separated sum.
-* `TauCeti.IsBottAdaptedPseudoGradient.zero`: the zero field is adapted to a constant function.
 * `TauCeti.IsBottAdaptedPseudoGradient.comp_fst` and
   `TauCeti.IsBottAdaptedPseudoGradient.comp_snd`: `(X, 0)` is adapted to `f ∘ Prod.fst`, and
   `(0, Y)` to `g ∘ Prod.snd`.
 * `TauCeti.IsMorse.exists_isBottAdaptedPseudoGradient_comp_fst`: a Morse function on a compact
   manifold, pulled back to `M × N`, has a Morse–Bott adapted pseudo-gradient.
 * `TauCeti.IsBottAdaptedPseudoGradient.flow_prod`,
-  `TauCeti.IsBottAdaptedPseudoGradient.stableSet_prod` and
-  `TauCeti.IsBottAdaptedPseudoGradient.unstableSet_prod`: the flow, stable and unstable sets of a
-  product field are products.
+  `TauCeti.IsBottAdaptedPseudoGradient.stableSet_prod`,
+  `TauCeti.IsBottAdaptedPseudoGradient.stableEndpoint_prod` and their unstable counterparts: the
+  flow, stable and unstable sets and endpoint maps of a product field are products.
 * `TauCeti.IsBottAdaptedPseudoGradient.flow_comp_fst_apply`,
   `TauCeti.IsBottAdaptedPseudoGradient.stableSet_comp_fst`,
   `TauCeti.IsBottAdaptedPseudoGradient.stableEndpoint_comp_fst` and their unstable counterparts:
-  the flow of `(X, 0)` and its endpoint maps.
+  the flow of `(X, 0)` and its endpoint maps; the `comp_snd` versions describe `(0, Y)`.
 
 ## References
 
@@ -115,18 +115,6 @@ theorem prod (hX : IsBottAdaptedPseudoGradient f X) (hY : IsBottAdaptedPseudoGra
     obtain ⟨ψ, hψ⟩ := hY.exists_morseBottChart p₂ h₂
     exact ⟨φ.prod ψ, φ.forall_coord_mfderiv_prod ψ hφ hψ⟩
 
-omit [IsManifold 𝓘(ℝ, E') ∞ N] in
-variable (E M) in
-/-- **The zero field is adapted to a constant function** in the Morse–Bott sense: every point is a
-critical point, and the zero field is linear, with all weights `0`, in the Morse–Bott chart
-`TauCeti.MorseBottChart.const` of the constant function. -/
-theorem zero [FiniteDimensional ℝ E] (c : ℝ) :
-    IsBottAdaptedPseudoGradient (fun _ : M ↦ c) (0 : (z : M) → TangentSpace 𝓘(ℝ, E) z) where
-  contMDiff := (Bundle.contMDiff_zeroSection ℝ (TangentSpace 𝓘(ℝ, E) : M → Type _)).of_le le_top
-  mvfderiv_apply_lt_zero _ hx := absurd (mfderiv_const ..) hx
-  exists_morseBottChart x _ :=
-    ⟨MorseBottChart.const E c x, fun _ _ ↦ MorseBottChart.coord_mfderiv_const_zero c x⟩
-
 /-- **The pulled-back pseudo-gradient on a product.** If `X` is adapted to `f` on `M` in the
 Morse–Bott sense, then `(X, 0)` is adapted to `f ∘ Prod.fst` on `M × N`. Its critical submanifolds
 are the products `C × N` of the critical submanifolds `C` of `f` with `N`. -/
@@ -157,12 +145,6 @@ section Flow
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [CompactSpace M] [T2Space M]
   [CompactSpace N] [T2Space N] (hX : IsBottAdaptedPseudoGradient f X)
   (hY : IsBottAdaptedPseudoGradient g Y)
-
-/-- The flow of a field adapted to `f` in the Morse–Bott sense depends only on the field: two
-proofs of adaptedness of the same field, to possibly different functions, have the same flow. -/
-private theorem flow_eq_flow {f' : M → ℝ} (hX' : IsBottAdaptedPseudoGradient f' X) :
-    hX.flow = hX'.flow :=
-  Flow.ext fun t y ↦ by rw [hX.flow_apply, hX'.flow_apply]
 
 /-- **The flow of a product of Morse–Bott pseudo-gradients is the product of the flows.** This is
 not a `simp` lemma: `TauCeti.IsBottAdaptedPseudoGradient.flow_prod_apply`, `stableSet_prod` and
@@ -200,48 +182,45 @@ theorem unstableSet_prod (a : M × N) :
     (hX.prod hY).flow.unstableSet a = hX.flow.unstableSet a.1 ×ˢ hY.flow.unstableSet a.2 := by
   rw [hX.flow_prod hY, Flow.unstableSet_prod]
 
-omit [FiniteDimensional ℝ E'] [CompactSpace N] [T2Space N] in
-/-- The flow of the zero field is the identity. -/
+/-- **The forward endpoint map of a product of Morse–Bott pseudo-gradients** is the product of the
+forward endpoint maps. -/
 @[simp]
-theorem flow_zero_apply (c : ℝ) (t : ℝ) (y : M) : (zero E M c).flow t y = y :=
-  (zero E M c).flow_apply_of_mfderiv_eq_zero (mfderiv_const ..) t
+theorem stableEndpoint_prod (p : M × N) :
+    (hX.prod hY).stableEndpoint p = (hX.stableEndpoint p.1, hY.stableEndpoint p.2) := by
+  refine (hX.prod hY).stableEndpoint_eq_iff_mem_stableSet.2 ?_
+  rw [stableSet_prod hX hY]
+  exact ⟨hX.stableEndpoint_eq_iff_mem_stableSet.1 rfl, hY.stableEndpoint_eq_iff_mem_stableSet.1 rfl⟩
 
-omit [FiniteDimensional ℝ E'] [CompactSpace N] [T2Space N] in
-/-- The stable set of a point for the zero field is the point itself. -/
+/-- **The backward endpoint map of a product of Morse–Bott pseudo-gradients** is the product of the
+backward endpoint maps. -/
 @[simp]
-theorem stableSet_zero (c : ℝ) (y : M) : (zero E M c).flow.stableSet y = {y} := by
-  ext z
-  rw [Flow.mem_stableSet, mem_singleton_iff]
-  simp only [flow_zero_apply, tendsto_const_nhds_iff]
-
-omit [FiniteDimensional ℝ E'] [CompactSpace N] [T2Space N] in
-/-- The unstable set of a point for the zero field is the point itself. -/
-@[simp]
-theorem unstableSet_zero (c : ℝ) (y : M) : (zero E M c).flow.unstableSet y = {y} := by
-  ext z
-  rw [Flow.mem_unstableSet, mem_singleton_iff]
-  simp only [flow_zero_apply, tendsto_const_nhds_iff]
+theorem unstableEndpoint_prod (p : M × N) :
+    (hX.prod hY).unstableEndpoint p = (hX.unstableEndpoint p.1, hY.unstableEndpoint p.2) := by
+  refine (hX.prod hY).unstableEndpoint_eq_iff_mem_unstableSet.2 ?_
+  rw [unstableSet_prod hX hY]
+  exact ⟨hX.unstableEndpoint_eq_iff_mem_unstableSet.1 rfl,
+    hY.unstableEndpoint_eq_iff_mem_unstableSet.1 rfl⟩
 
 /-- **The flow of the pulled-back pseudo-gradient** `(X, 0)` moves only the first component, by
 the flow of `X`. -/
 @[simp]
 theorem flow_comp_fst_apply (t : ℝ) (p : M × N) :
     (hX.comp_fst (E' := E') (N := N)).flow t p = (hX.flow t p.1, p.2) := by
-  rw [flow_eq_flow _ (hX.prod (zero E' N 0)), flow_prod_apply hX (zero E' N 0), flow_zero_apply]
+  rw [flow_congr _ (hX.prod (zero E' N 0)), flow_prod_apply hX (zero E' N 0), flow_zero_apply]
 
 /-- **The stable sets of the pulled-back pseudo-gradient** `(X, 0)`: the stable set of `(p, q)` is
 `W^s(p) × {q}`. -/
 @[simp]
 theorem stableSet_comp_fst (a : M × N) :
     (hX.comp_fst (E' := E') (N := N)).flow.stableSet a = hX.flow.stableSet a.1 ×ˢ {a.2} := by
-  rw [flow_eq_flow _ (hX.prod (zero E' N 0)), stableSet_prod hX (zero E' N 0), stableSet_zero]
+  rw [flow_congr _ (hX.prod (zero E' N 0)), stableSet_prod hX (zero E' N 0), stableSet_zero]
 
 /-- **The unstable sets of the pulled-back pseudo-gradient** `(X, 0)`: the unstable set of `(p, q)`
 is `W^u(p) × {q}`. -/
 @[simp]
 theorem unstableSet_comp_fst (a : M × N) :
     (hX.comp_fst (E' := E') (N := N)).flow.unstableSet a = hX.flow.unstableSet a.1 ×ˢ {a.2} := by
-  rw [flow_eq_flow _ (hX.prod (zero E' N 0)), unstableSet_prod hX (zero E' N 0), unstableSet_zero]
+  rw [flow_congr _ (hX.prod (zero E' N 0)), unstableSet_prod hX (zero E' N 0), unstableSet_zero]
 
 /-- **The forward endpoint map of the pulled-back pseudo-gradient** `(X, 0)` is the forward
 endpoint map of `X` on the first component and the identity on the second. -/
@@ -249,8 +228,9 @@ endpoint map of `X` on the first component and the identity on the second. -/
 theorem stableEndpoint_comp_fst (p : M × N) :
     (hX.comp_fst (E' := E') (N := N)).stableEndpoint p = (hX.stableEndpoint p.1, p.2) := by
   refine (hX.comp_fst (E' := E') (N := N)).stableEndpoint_eq_iff_mem_stableSet.2 ?_
-  rw [stableSet_comp_fst hX]
-  exact ⟨(hX.stableEndpoint_eq_iff_mem_stableSet).1 rfl, rfl⟩
+  rw [flow_congr _ (hX.prod (zero E' N 0)),
+    ← (hX.prod (zero E' N 0)).stableEndpoint_eq_iff_mem_stableSet,
+    stableEndpoint_prod hX (zero E' N 0), stableEndpoint_zero]
 
 /-- **The backward endpoint map of the pulled-back pseudo-gradient** `(X, 0)` is the backward
 endpoint map of `X` on the first component and the identity on the second. -/
@@ -258,8 +238,50 @@ endpoint map of `X` on the first component and the identity on the second. -/
 theorem unstableEndpoint_comp_fst (p : M × N) :
     (hX.comp_fst (E' := E') (N := N)).unstableEndpoint p = (hX.unstableEndpoint p.1, p.2) := by
   refine (hX.comp_fst (E' := E') (N := N)).unstableEndpoint_eq_iff_mem_unstableSet.2 ?_
-  rw [unstableSet_comp_fst hX]
-  exact ⟨(hX.unstableEndpoint_eq_iff_mem_unstableSet).1 rfl, rfl⟩
+  rw [flow_congr _ (hX.prod (zero E' N 0)),
+    ← (hX.prod (zero E' N 0)).unstableEndpoint_eq_iff_mem_unstableSet,
+    unstableEndpoint_prod hX (zero E' N 0), unstableEndpoint_zero]
+
+/-- **The flow of the pulled-back pseudo-gradient** `(0, Y)` moves only the second component, by
+the flow of `Y`. -/
+@[simp]
+theorem flow_comp_snd_apply (t : ℝ) (p : M × N) :
+    (hY.comp_snd (E := E) (M := M)).flow t p = (p.1, hY.flow t p.2) := by
+  rw [flow_congr _ ((zero E M 0).prod hY), flow_prod_apply (zero E M 0) hY, flow_zero_apply]
+
+/-- **The stable sets of the pulled-back pseudo-gradient** `(0, Y)`: the stable set of `(p, q)` is
+`{p} × W^s(q)`. -/
+@[simp]
+theorem stableSet_comp_snd (a : M × N) :
+    (hY.comp_snd (E := E) (M := M)).flow.stableSet a = {a.1} ×ˢ hY.flow.stableSet a.2 := by
+  rw [flow_congr _ ((zero E M 0).prod hY), stableSet_prod (zero E M 0) hY, stableSet_zero]
+
+/-- **The unstable sets of the pulled-back pseudo-gradient** `(0, Y)`: the unstable set of `(p, q)`
+is `{p} × W^u(q)`. -/
+@[simp]
+theorem unstableSet_comp_snd (a : M × N) :
+    (hY.comp_snd (E := E) (M := M)).flow.unstableSet a = {a.1} ×ˢ hY.flow.unstableSet a.2 := by
+  rw [flow_congr _ ((zero E M 0).prod hY), unstableSet_prod (zero E M 0) hY, unstableSet_zero]
+
+/-- **The forward endpoint map of the pulled-back pseudo-gradient** `(0, Y)` is the identity on
+the first component and the forward endpoint map of `Y` on the second. -/
+@[simp]
+theorem stableEndpoint_comp_snd (p : M × N) :
+    (hY.comp_snd (E := E) (M := M)).stableEndpoint p = (p.1, hY.stableEndpoint p.2) := by
+  refine (hY.comp_snd (E := E) (M := M)).stableEndpoint_eq_iff_mem_stableSet.2 ?_
+  rw [flow_congr _ ((zero E M 0).prod hY),
+    ← ((zero E M 0).prod hY).stableEndpoint_eq_iff_mem_stableSet,
+    stableEndpoint_prod (zero E M 0) hY, stableEndpoint_zero]
+
+/-- **The backward endpoint map of the pulled-back pseudo-gradient** `(0, Y)` is the identity on
+the first component and the backward endpoint map of `Y` on the second. -/
+@[simp]
+theorem unstableEndpoint_comp_snd (p : M × N) :
+    (hY.comp_snd (E := E) (M := M)).unstableEndpoint p = (p.1, hY.unstableEndpoint p.2) := by
+  refine (hY.comp_snd (E := E) (M := M)).unstableEndpoint_eq_iff_mem_unstableSet.2 ?_
+  rw [flow_congr _ ((zero E M 0).prod hY),
+    ← ((zero E M 0).prod hY).unstableEndpoint_eq_iff_mem_unstableSet,
+    unstableEndpoint_prod (zero E M 0) hY, unstableEndpoint_zero]
 
 end Flow
 

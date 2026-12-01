@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.Chart.Basic
 public import TauCeti.Geometry.Manifold.VectorField.Prod
 
 /-!
-# Products of Morse–Bott charts and the charts of a constant function
+# Products of Morse–Bott charts
 
 Let `φ` be a Morse–Bott chart (`TauCeti.MorseBottChart`) for `f` at `x ∈ M` and `ψ` one for `g`
 at `y ∈ N`. The product chart `φ × ψ` of `M × N`, with the coordinates and weights of `φ` followed
@@ -20,12 +20,10 @@ by those of `ψ`, is a Morse–Bott chart for the separated sum `f ∘ Prod.fst 
 the linear field `z ↦ (-wᵢ zᵢ)ᵢ` in `φ` and `Y` is the linear field in `ψ`, then the product field
 `(X, Y)` is the linear field in `φ × ψ` (`TauCeti.MorseBottChart.coord_mfderiv_prod`).
 
-A constant function `c` has a Morse–Bott chart at every point, with all weights `0`
-(`TauCeti.MorseBottChart.const`): every point is critical, and the whole space is the critical
-submanifold. Its chart is the preferred chart translated to send the point to `0`. The zero field
-is the linear field of this chart. Taking the product of a Morse–Bott chart of `f` with such a
-chart of a constant function on `N` gives the Morse–Bott charts of `f ∘ Prod.fst` on `M × N` along
-the critical submanifolds `C × N`, whose coordinates along `N` all have weight `0`.
+Taking the product of a Morse–Bott chart of `f` with a Morse–Bott chart of a constant function on
+`N` (`TauCeti.MorseBottChart.const`, all of whose weights are `0`) gives the Morse–Bott charts of
+`f ∘ Prod.fst` on `M × N` along the critical submanifolds `C × N`, whose coordinates along `N` all
+have weight `0`.
 
 Products of Morse charts (`TauCeti.MorseChart.prod`) are the products of their underlying
 Morse–Bott charts.
@@ -42,8 +40,6 @@ values in the normed space `E × E'` (`TauCeti.chartedSpaceProd`, a local instan
 * `TauCeti.MorseBottChart.coord_mfderiv_prod` and
   `TauCeti.MorseBottChart.forall_coord_mfderiv_prod`: the product of linear fields is linear in the
   product chart.
-* `TauCeti.MorseBottChart.const`: the Morse–Bott chart of a constant function at a point, with
-  `TauCeti.MorseBottChart.coord_mfderiv_const_zero`: the zero field is linear in it.
 
 ## References
 
@@ -232,66 +228,6 @@ theorem forall_coord_mfderiv_prod {X : (z : M) → TangentSpace 𝓘(ℝ, E) z}
   exact φ.coord_mfderiv_prod ψ hp (hφ p.1 hp'.1) (hψ p.2 hp'.2)
 
 end Prod
-
-/-! ### The charts of a constant function -/
-
-section Const
-
-variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M]
-
-variable (E) in
-/-- **The Morse–Bott chart of a constant function.** At every point `x`, the preferred chart
-translated to send `x` to `0` is a Morse–Bott chart for the constant function `c`, with all
-weights `0`: the whole manifold is its critical submanifold. -/
-noncomputable def const (c : ℝ) (x : M) : MorseBottChart E (fun _ : M ↦ c) x :=
-  let Φ := (Homeomorph.subRight (chartAt E x x)).toOpenPartialHomeomorph
-  { toChart := (chartAt E x).trans Φ
-    mem_maximalAtlas := trans_mem_maximalAtlas_of_contDiffAt (IsManifold.chart_mem_maximalAtlas x)
-      (fun _ _ ↦ (contDiff_id.sub contDiff_const).contDiffAt)
-      (fun _ _ ↦ (contDiff_id.add contDiff_const).contDiffAt)
-    mem_source := by simp [Φ]
-    apply_self := by simp [Φ]
-    coord := (Module.finBasis ℝ E).equivFun
-    weight _ := 0
-    weight_eq_neg_one_or_eq_zero_or_eq_one _ := .inr (.inl rfl)
-    eq_quadratic _ _ := by simp }
-
-variable (c : ℝ) (x : M)
-
-/-- The chart of a constant function at `x` is the preferred chart followed by the translation by
-`-chartAt E x x`. -/
-@[simp]
-theorem const_toChart :
-    (const E c x).toChart =
-      (chartAt E x).trans (Homeomorph.subRight (chartAt E x x)).toOpenPartialHomeomorph := by
-  rw [const]
-
-/-- The chart of a constant function at `x` sends `y` to `chartAt E x y - chartAt E x x`. -/
-theorem const_toChart_apply (y : M) :
-    (const E c x).toChart y = chartAt E x y - chartAt E x x := by
-  simp
-
-/-- The source of the chart of a constant function at `x` is that of the preferred chart. -/
-theorem const_source : (const E c x).toChart.source = (chartAt E x).source := by
-  simp
-
-/-- All the weights of the chart of a constant function are `0`. -/
-@[simp]
-theorem const_weight : (const E c x).weight = 0 := by
-  rw [const]
-  rfl
-
-/-- **The zero field is linear in the chart of a constant function**: it reads `z ↦ (-wᵢ zᵢ)ᵢ`,
-since all the weights vanish. -/
-theorem coord_mfderiv_const_zero {y : M} :
-    (const E c x).coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (const E c x).toChart y
-      ((0 : (z : M) → TangentSpace 𝓘(ℝ, E) z) y)) =
-      fun i ↦ -((const E c x).weight i * (const E c x).coord ((const E c x).toChart y) i) := by
-  ext i
-  simp only [Pi.zero_apply, map_zero, const_weight, zero_mul, neg_zero]
-  exact congrFun ((const E c x).coord.map_zero) i
-
-end Const
 
 end MorseBottChart
 

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Prod
 public import TauCeti.Geometry.Manifold.Morse.Stable.Transversality
 public import TauCeti.Geometry.Manifold.VectorField.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.Morse.Bott.PseudoGradient.Prod
 import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Existence
 import TauCeti.Geometry.Manifold.TangentCone.Prod
 
@@ -107,16 +108,9 @@ and `Y` one adapted to `g` on `N`, then the product field `(X, Y)` is a pseudo-g
 the separated sum `f ∘ Prod.fst + g ∘ Prod.snd` on `M × N`. -/
 theorem prod (hX : IsAdaptedPseudoGradient f X) (hY : IsAdaptedPseudoGradient g Y) :
     IsAdaptedPseudoGradient (f ∘ Prod.fst + g ∘ Prod.snd) (Manifold.prodVectorField X Y) where
-  contMDiff := Manifold.contMDiff_prodVectorField_chartedSpaceProd hX.contMDiff hY.contMDiff
-  mvfderiv_apply_lt_zero p hp := by
-    have hfp := hX.mdifferentiable p.1
-    have hgp := hY.mdifferentiable p.2
-    rw [Ne, mfderiv_comp_fst_add_comp_snd_eq_zero_iff_chartedSpaceProd hfp hgp, not_and_or] at hp
-    rw [modelWithCornersSelf_prod, mvfderiv_comp_fst_add_comp_snd_apply hfp hgp,
-      Manifold.prodVectorField_fst, Manifold.prodVectorField_snd]
-    rcases hp with hp | hp
-    · exact add_neg_of_neg_of_nonpos (hX.mvfderiv_apply_lt_zero _ hp) (hY.mvfderiv_apply_nonpos _)
-    · exact add_neg_of_nonpos_of_neg (hX.mvfderiv_apply_nonpos _) (hY.mvfderiv_apply_lt_zero _ hp)
+  contMDiff := (hX.isBottAdaptedPseudoGradient.prod hY.isBottAdaptedPseudoGradient).contMDiff
+  mvfderiv_apply_lt_zero :=
+    (hX.isBottAdaptedPseudoGradient.prod hY.isBottAdaptedPseudoGradient).mvfderiv_apply_lt_zero
   exists_morseChart p hp := by
     obtain ⟨p₁, p₂⟩ := p
     obtain ⟨h₁, h₂⟩ := (mfderiv_comp_fst_add_comp_snd_eq_zero_iff_chartedSpaceProd
@@ -158,16 +152,9 @@ variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [CompactSpace M] [
 lemma: `TauCeti.IsAdaptedPseudoGradient.flow_prod_apply`, `stableSet_prod` and `unstableSet_prod`
 are the `simp` forms of its consequences. -/
 theorem flow_prod : (hX.prod hY).flow = hX.flow.prod hY.flow := by
-  refine Flow.ext fun t p ↦ ?_
-  have hγ : IsMIntegralCurve (fun s ↦ (hX.flow s p.1, hY.flow s p.2))
-      (Manifold.prodVectorField X Y) := by
-    have h := (hX.isMIntegralCurve_flow p.1).prodMk (hY.isMIntegralCurve_flow p.2)
-    rwa [← modelWithCornersSelf_prod] at h
-  have h := globalFlow_eq_of_isMIntegralCurve ((hX.prod hY).contMDiff.of_le (by simp))
-    (hX.prod hY).isCompleteVectorField hγ t
-  simp only [Flow.map_zero_apply] at h
-  rw [Flow.prod_apply, ← h, (hX.prod hY).flow_apply]
-  exact (globalFlow_apply ..).symm
+  rw [← (hX.prod hY).isBottAdaptedPseudoGradient_flow, ← hX.isBottAdaptedPseudoGradient_flow,
+    ← hY.isBottAdaptedPseudoGradient_flow]
+  exact hX.isBottAdaptedPseudoGradient.flow_prod hY.isBottAdaptedPseudoGradient
 
 /-- The flow of a product of pseudo-gradients acts on each component by the flow of the
 corresponding factor. -/
