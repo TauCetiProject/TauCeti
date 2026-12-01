@@ -31,7 +31,20 @@ namespace Matrix
 
 variable {ι K A : Type*} [DecidableEq ι] [CommRing K] [Ring A] [Algebra K A] {n : ℕ}
 
-private theorem quantumMinor_snoc_removeNth (E : Matrix ι ι A)
+/-- Moving row `i` to the end of the tuple multiplies the minor by `(-1)^(n - i)`. -/
+theorem quantumMinor_snoc_removeNth_left (E : Matrix ι ι A)
+    (u : K) (a b : Fin (n + 1) → ι) (i : Fin (n + 1)) :
+    E.quantumMinor u (Fin.snoc (i.removeNth a) (a i)) b =
+      (-1 : ℤ) ^ (n - i.val) • E.quantumMinor u a b := by
+  have ha := E.quantumMinor_insertNth_left u (i.removeNth a) b i (a i)
+  have hl := E.quantumMinor_insertNth_left u (i.removeNth a) b (Fin.last n) (a i)
+  rw [Fin.insertNth_removeNth, Function.update_eq_self] at ha
+  rw [Fin.insertNth_last', Fin.val_last] at hl
+  rw [ha, smul_smul, ← pow_add, Nat.sub_add_cancel (Nat.le_of_lt_succ i.isLt)]
+  exact hl
+
+/-- Moving column `i` to the end of the tuple multiplies the minor by `(-1)^(n - i)`. -/
+theorem quantumMinor_snoc_removeNth_right (E : Matrix ι ι A)
     (hE : E.HasMatrixUnitLieRelations) (u : K) (a b : Fin (n + 1) → ι) (i : Fin (n + 1)) :
     E.quantumMinor u a (Fin.snoc (i.removeNth b) (b i)) =
       (-1 : ℤ) ^ (n - i.val) • E.quantumMinor u a b := by
@@ -70,7 +83,7 @@ theorem quantumMinor_comatrix (E : Matrix ι ι A) (hE : E.HasMatrixUnitLieRelat
   simp only [b', Fin.init_snoc, Fin.snoc_last] at hexpand
   rw [← hexpand]
   split_ifs with h
-  · rw [← h, quantumMinor_snoc_removeNth E hE, smul_smul, ← pow_add]
+  · rw [← h, quantumMinor_snoc_removeNth_right E hE, smul_smul, ← pow_add]
     simp [← two_mul, pow_mul]
   · obtain ⟨k, hk⟩ := Fin.exists_succAbove_eq (show l ≠ i from fun hli ↦ h (by rw [hli]))
     have hrepeat : ¬ Function.Injective b' := by
