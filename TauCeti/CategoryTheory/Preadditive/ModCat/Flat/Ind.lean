@@ -36,10 +36,6 @@ noncomputable section
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
-private def yonedaCompToPresheafIso {J : Type*} [Category* J] (D : J ⥤ C) :
-    (D ⋙ yoneda C) ⋙ toPresheaf C ≅ D ⋙ CategoryTheory.yoneda :=
-  Functor.associator _ _ _ ≪≫ isoWhiskerLeft D (eqToIso (whiskering_preadditiveYoneda (C := C)))
-
 private instance {A : Cᵒᵖ ⥤ Type v} (p : IndObjectPresentation A) :
     Flat (colimit (p.F ⋙ yoneda C)) := by
   have (j : p.I) : Flat ((p.F ⋙ yoneda C).obj j) := flat_yoneda_obj _
@@ -48,7 +44,9 @@ private instance {A : Cᵒᵖ ⥤ Type v} (p : IndObjectPresentation A) :
 private def indPresentationColimitIso {A : Cᵒᵖ ⥤ Type v} (p : IndObjectPresentation A) :
     (toPresheaf C).obj (colimit (p.F ⋙ yoneda C)) ≅ A :=
   IsColimit.coconePointsIsoOfNatIso (isColimitOfPreserves (toPresheaf C) (colimit.isColimit _))
-    p.coconeIsColimit (yonedaCompToPresheafIso p.F)
+    p.coconeIsColimit
+    (Functor.associator _ _ _ ≪≫
+      isoWhiskerLeft p.F (eqToIso (whiskering_preadditiveYoneda (C := C))))
 
 private def indPresentationModuleIso {M : ModCat.{v} C}
     (p : IndObjectPresentation ((toPresheaf C).obj M)) : colimit (p.F ⋙ yoneda C) ≅ M := by
@@ -88,9 +86,8 @@ private def flatToIndPresheaf :
   ObjectProperty.lift (IsIndObject (C := C)) ((flat C).ι ⋙ toPresheaf C) fun M ↦
     (flat_iff_isIndObject M.obj).mp M.property
 
-private instance : (flatToIndPresheaf C).Faithful := by
-  unfold flatToIndPresheaf
-  infer_instance
+private instance : (flatToIndPresheaf C).Faithful :=
+  inferInstanceAs (ObjectProperty.lift _ ((flat C).ι ⋙ toPresheaf C) _).Faithful
 
 private instance : (flatToIndPresheaf C).Full where
   map_surjective {M N} f := by
@@ -117,7 +114,9 @@ def flatEquivInd : (flat.{v} C).FullSubcategory ≌ Ind C :=
 /-- The ind-object associated to a flat module has its underlying presheaf. -/
 def flatEquivIndCompInclusion :
     (flatEquivInd C).functor ⋙ Ind.inclusion C ≅ (flat.{v} C).ι ⋙ toPresheaf C := by
-  unfold flatEquivInd Ind.inclusion
+  unfold flatEquivInd
+  -- The functor of asEquivalence is the original functor. The inclusion of ind-objects
+  -- is defined as the functor of Ind.equivalence followed by the full subcategory inclusion.
   exact Functor.associator _ _ _ ≪≫
     isoWhiskerLeft (flatToIndPresheaf C)
       (Iso.inverseCompIso (G := Ind.equivalence C) (Iso.refl (Ind.inclusion C)))

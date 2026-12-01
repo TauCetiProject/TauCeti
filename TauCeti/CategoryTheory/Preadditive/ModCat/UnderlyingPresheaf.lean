@@ -28,7 +28,9 @@ namespace TauCeti.ModCat
 
 variable (C : Type u) [Category.{v} C] [Preadditive C]
 
-/-- Forget the additive group structure at each object of a module. -/
+/-- Forget the additive group structure at each object of a module.
+The equality `yoneda C ⋙ toPresheaf C = CategoryTheory.yoneda` is
+`CategoryTheory.whiskering_preadditiveYoneda`. -/
 abbrev toPresheaf : ModCat.{w} C ⥤ Cᵒᵖ ⥤ Type w :=
   (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι ⋙
     (Functor.whiskeringRight Cᵒᵖ AddCommGrpCat.{w} (Type w)).obj (forget AddCommGrpCat.{w})
@@ -38,14 +40,26 @@ instance : PreservesFilteredColimitsOfSize.{w, w} (toPresheaf.{w} C) where
 
 variable {C}
 
+/-- The underlying presheaf of a module is obtained by postcomposing with the forgetful functor. -/
+@[simp]
+theorem toPresheaf_obj (M : ModCat.{w} C) :
+    (toPresheaf C).obj M = M.obj ⋙ forget AddCommGrpCat.{w} := (rfl)
+
+/-- The underlying presheaf map of a module morphism forgets the group structure componentwise. -/
+@[simp]
+theorem toPresheaf_map {M N : ModCat.{w} C} (f : M ⟶ N) :
+    (toPresheaf C).map f = Functor.whiskerRight f.hom (forget AddCommGrpCat.{w}) := (rfl)
+
 /-- Every map of underlying presheaves out of a representable lifts to a module morphism. -/
 theorem toPresheaf_map_surjective_yoneda (X : C) (M : ModCat.{v} C) :
     Function.Surjective ((toPresheaf C).map :
       ((yoneda C).obj X ⟶ M) → _) := by
   intro f
   have h (g : (yoneda C).obj X ⟶ M) :
-      yonedaEquiv ((toPresheaf C).map g) = yonedaHomEquiv g :=
-    (yonedaEquiv_apply (X := X) ((toPresheaf C).map g)).trans (yonedaHomEquiv_apply g).symm
+      yonedaEquiv ((toPresheaf C).map g) = yonedaHomEquiv g := by
+    refine (yonedaEquiv_apply (X := X) ((toPresheaf C).map g)).trans ?_
+    simp only [yonedaHomEquiv_apply, toPresheaf_map, Functor.whiskerRight_app]
+    exact TypeCat.ofHom_apply (g.hom.app (op X)) (𝟙 X)
   exact ⟨_, yonedaEquiv.injective ((h _).trans (yonedaHomEquiv.apply_symm_apply (yonedaEquiv f)))⟩
 
 /-- Every presheaf map out of the underlying presheaf of a small filtered colimit of
