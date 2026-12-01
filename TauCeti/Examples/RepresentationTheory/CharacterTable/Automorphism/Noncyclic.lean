@@ -71,7 +71,7 @@ example : Nat.card (FixedPoints.subgroup A Γ) = 2 := by
 /-- The sign `ZMod 2 → ℤˣ`, `x ↦ (-1)^x`, as a homomorphism. -/
 def sign : Multiplicative (ZMod 2) →* ℤˣ where
   toFun x := if x.toAdd = 0 then 1 else -1
-  map_one' := rfl
+  map_one' := by decide
   map_mul' := by decide
 
 /-- The pairing `v ↦ w ⬝ v` with `w`, as a homomorphism `Γ →* Multiplicative (ZMod 2)`. -/
@@ -84,11 +84,16 @@ def pairing (w : Fin 3 → ZMod 2) : Γ →* Multiplicative (ZMod 2) where
 noncomputable def χ (w : Fin 3 → ZMod 2) : Γ →* ℂˣ :=
   (Units.map (Int.castRingHom ℂ).toMonoidHom).comp (sign.comp (pairing w))
 
+/-- `χ_w x` is the sign `(-1)^(w ⬝ x)` mapped into `ℂˣ`. -/
+private theorem χ_apply (w : Fin 3 → ZMod 2) (x : Γ) :
+    χ w x = Units.map (Int.castRingHom ℂ).toMonoidHom (sign (pairing w x)) := by
+  simp [χ]
+
 /-- Values of `χ_w` agree in `ℂ` exactly when the signs agree in `ℤˣ`. -/
 private theorem coe_χ_eq_coe_χ_iff {w w' : Fin 3 → ZMod 2} {x y : Γ} :
-    ((χ w x : ℂˣ) : ℂ) = χ w' y ↔ sign (pairing w x) = sign (pairing w' y) :=
-  Units.val_inj.trans
-    (Units.map_injective (f := (Int.castRingHom ℂ).toMonoidHom) Int.cast_injective).eq_iff
+    ((χ w x : ℂˣ) : ℂ) = χ w' y ↔ sign (pairing w x) = sign (pairing w' y) := by
+  rw [χ_apply, χ_apply, Units.val_inj,
+    (Units.map_injective (f := (Int.castRingHom ℂ).toMonoidHom) Int.cast_injective).eq_iff]
 
 /-- The characters `χ_w` are distinct. -/
 theorem χ_injective : Function.Injective χ := by
