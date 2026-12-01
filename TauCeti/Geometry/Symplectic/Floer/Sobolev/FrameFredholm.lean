@@ -730,33 +730,6 @@ private theorem exists_loop_tendstoUniformlyOn_frame_floerJetCoeff (ω : Symplec
     ((hs t).mono fun w hw ↦ hw.2.2.2) (hG.differentiable (by norm_num) _)
     (hu.differentiable one_ne_zero _)).symm
 
-/-- Along maps whose loops and derivatives converge uniformly to an orbit `x` of `H` and to the
-derivative of the stationary cylinder over it, the slice defects `∂t u - X_{H_t}(u)` tend uniformly
-to zero. -/
-private theorem tendstoUniformlyOn_sliceDefect_of_fderiv (ω : SymplecticForm F) {H : ℝ → F → ℝ}
-    (hH : ContDiff ℝ 2 (uncurry H)) {x : ℝ → F}
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) {u : ℝ × ℝ → F}
-    {l : Filter ℝ} (hux : TendstoUniformlyOn (fun s t ↦ u (s, t)) x l (Icc 0 1))
-    (hdux : TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t))
-      (fun t ↦ (fderiv ℝ x t).comp (ContinuousLinearMap.snd ℝ ℝ ℝ)) l (Icc 0 1)) :
-    TendstoUniformlyOn
-      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H t)) u (s, t)) 0 l (Icc 0 1) := by
-  have hX := (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) (K := H) hH).continuous
-  have hx₁ : ContDiff ℝ 1 x := ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 0)
-    (by simpa using hH.of_le one_le_two) hx
-  have h := isCompact_Icc.tendstoUniformlyOn_comp_prodMk_of_continuous
-    (P := fun q : ℝ × F × (ℝ × ℝ →L[ℝ] F) ↦ q.2.2 (0, 1) - ω.hamiltonianVectorField (H q.1) q.2.1)
-    ((continuous_snd.snd.clm_apply continuous_const).sub
-      (hX.comp (continuous_fst.prodMk continuous_snd.fst)))
-    (hx₁.continuous.prodMk ((hx₁.continuous_fderiv one_ne_zero).clm_comp
-      continuous_const)).continuousOn (hux.prodMk_same hdux)
-  -- At the stationary cylinder over the orbit the slice defect vanishes.
-  have hzero (t : ℝ) : (fderiv ℝ x t).comp (ContinuousLinearMap.snd ℝ ℝ ℝ) (0, 1) -
-      ω.hamiltonianVectorField (H t) (x t) = 0 := by
-    simp [(hx t).deriv]
-  simp only [hzero] at h
-  exact h.congr (.of_forall fun s t _ ↦ by simp [sliceDefect_def])
-
 /-- Uniform convergence on `[0, 1]` to a stationary cylinder coefficient field gives the
 asymptotics on the strip that the parametrix of the cylinder needs. -/
 private theorem eventually_norm_sub_stationaryJetCoeff_le {l : Filter ℝ}
@@ -867,9 +840,11 @@ theorem isFredholm_floerSobolevOperator_of_tendstoUniformlyOn_fderiv
       ∞ stripMeasure :=
     hfo ▸ ω.memLp_floerJetCoeff_of_cylindrical hcyl hu₁
       (hHm.of_le (by norm_num)) (hJm₂.of_le one_le_two) huxm
-      (tendstoUniformlyOn_sliceDefect_of_fderiv ω (hHm.of_le (by norm_num)) hxm huxm hduxm)
+      (tendstoUniformlyOn_sliceDefect_of_fderiv (ω.contDiff_hamiltonianVectorField_uncurry (n := 1)
+        (K := Hm) (hHm.of_le (by norm_num))).continuous hxm huxm hduxm)
       (hHp.of_le (by norm_num)) (hJp₂.of_le one_le_two) huxp
-      (tendstoUniformlyOn_sliceDefect_of_fderiv ω (hHp.of_le (by norm_num)) hxp huxp hduxp)
+      (tendstoUniformlyOn_sliceDefect_of_fderiv (ω.contDiff_hamiltonianVectorField_uncurry (n := 1)
+        (K := Hp) (hHp.of_le (by norm_num))).continuous hxp huxp hduxp)
   rw [floerSobolevOperator_def, hfo]
   refine isFredholm_jetOperator_firstOrderJetCoeff_of_frame hΦ hΦp hΦi hB hB' hD hAC hΦJ hpt
     (hDm p hp hpt) (hDp p hp hpt) (fun ε hε ↦ ?_) (fun ε hε ↦ ?_)
