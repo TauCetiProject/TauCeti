@@ -132,8 +132,8 @@ theorem _root_.MeasureTheory.Measure.measure_absRank_eq_perm (P : Measure ℝ)
   have : NullSingletonClass (P.map fun t ↦ |t|) :=
     Measure.nullSingletonClass_map_of_countable_preimage habs.aemeasurable fun t ↦
       ((toFinite {t, -t}).subset fun s hs ↦ by
-        simpa only [mem_insert_iff, mem_singleton_iff] using
-          eq_or_eq_neg_of_abs_eq (show |s| = t from hs)).countable
+        simp only [mem_preimage, mem_singleton_iff] at hs
+        simpa only [mem_insert_iff, mem_singleton_iff] using eq_or_eq_neg_of_abs_eq hs).countable
   have : IsProbabilityMeasure (P.map fun t ↦ |t|) :=
     (Measure.isProbabilityMeasure_map_iff habs.aemeasurable).2 inferInstance
   have hmp := measurePreserving_pi (fun _ : Fin n ↦ P) (fun _ ↦ P.map fun t ↦ |t|)
