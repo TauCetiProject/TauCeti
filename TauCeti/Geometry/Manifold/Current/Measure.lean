@@ -166,6 +166,12 @@ theorem massMeasure_add_le (h : T.HasLocallyFiniteMass ∨ S.HasLocallyFiniteMas
     T.massMeasure_apply_of_isOpen hT hU, S.massMeasure_apply_of_isOpen hS hU]
   exact localMass_add_le
 
+/-- The zero current has zero mass measure. -/
+@[simp] theorem massMeasure_zero : (0 : Current I M k).massMeasure = 0 := by
+  refine Measure.OuterRegular.ext_isOpen fun U hU ↦ ?_
+  rw [(0 : Current I M k).massMeasure_apply_of_isOpen hasLocallyFiniteMass_zero hU,
+    localMass_zero, zero_apply]
+
 /-- Real scalar multiplication scales the mass measure by the absolute value of the scalar. -/
 @[simp] theorem massMeasure_smul (a : ℝ) (T : Current I M k) :
     (a • T).massMeasure = ‖a‖ₑ • T.massMeasure := by
@@ -176,8 +182,7 @@ theorem massMeasure_add_le (h : T.HasLocallyFiniteMass ∨ S.HasLocallyFiniteMas
       T.massMeasure_apply_of_isOpen hT hU, localMass_smul]
   · rw [massMeasure_of_not_hasLocallyFiniteMass hT, smul_zero]
     rcases eq_or_ne a 0 with rfl | ha
-    · rw [zero_smul, (0 : Current I M k).massMeasure_apply_of_isOpen hasLocallyFiniteMass_zero hU,
-        localMass_zero, zero_apply]
+    · rw [zero_smul, massMeasure_zero]
     · have hnot : ¬ (a • T).HasLocallyFiniteMass := fun h =>
         hT (by simpa only [smul_smul, inv_mul_cancel₀ ha, one_smul] using h.smul a⁻¹)
       rw [massMeasure_of_not_hasLocallyFiniteMass hnot]
