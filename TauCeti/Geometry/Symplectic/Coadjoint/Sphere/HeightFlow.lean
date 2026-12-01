@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.Morse.MinCriticalCount
 public import TauCeti.Geometry.Manifold.Morse.Sphere.Hessian
 public import TauCeti.Geometry.Symplectic.Coadjoint.Sphere
 public import TauCeti.LinearAlgebra.CrossProduct.Rodrigues
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Geometry.Manifold.IntegralCurve.Sphere
 import TauCeti.LinearAlgebra.CrossProduct
@@ -144,20 +146,34 @@ private theorem codRestrict_rotationCurve_zero (a : ℝ) (v x : S²) :
   Subtype.ext <| ofLp_injective 2 <| by
     rw [val_codRestrict_apply, ofLp_rotationCurve, mul_zero, rodriguesRotation_zero]
 
+/-- The rotation curve is smooth. -/
+private theorem contDiff_rotationCurve (a : ℝ) (v x : S²) : ContDiff ℝ 1 (rotationCurve a v x) := by
+  unfold rotationCurve
+  simp only [rodriguesRotation_def]
+  fun_prop
+
+/-- The rotation curve solves `c' = (a v) × c` in `ℝ³`. -/
+private theorem hasDerivAt_rotationCurve (a : ℝ) (v x : S²) (t : ℝ) :
+    HasDerivAt (rotationCurve a v x)
+      (toLp 2 ((a • ofLp (v : ℝ³)) ⨯₃ ofLp (rotationCurve a v x t))) t := by
+  have h := (PiLp.hasFDerivAt_toLp (𝕜 := ℝ) 2 _).comp_hasDerivAt t
+    (hasDerivAt_rodriguesRotation
+      (EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere v.property) (ofLp (x : ℝ³)) a t)
+  rw [ContinuousLinearEquiv.coe_coe, PiLp.continuousLinearEquiv_symm_apply, comp_def] at h
+  rw [ofLp_rotationCurve]
+  unfold rotationCurve
+  exact h
+
 /-- The rotation of `x` about `v` at angular speed `a` is an integral curve of the Hamiltonian
 vector field of `a h_v`: in `ℝ³` it solves `c' = (a v) × c`, which is the Hamiltonian vector field
 read through the inclusion of the sphere. -/
 private theorem isMIntegralCurve_rotationCurve (a : ℝ) (v x : S²) :
     IsMIntegralCurve (codRestrict (rotationCurve a v x) S² (rotationCurve_mem_sphere a v x))
       (sphereAreaForm.hamiltonianVectorField fun y : S² ↦ a * sphereHeight v y) := by
-  refine isMIntegralCurve_codRestrict_sphere
-    ((PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin 3 ↦ ℝ).symm.contDiff.comp
-      (by simp only [rodriguesRotation_def]; fun_prop))
+  refine isMIntegralCurve_codRestrict_sphere (contDiff_rotationCurve a v x)
     (rotationCurve_mem_sphere a v x) fun t ↦ ?_
-  rw [mul_sphereHeight_eq, mvfderiv_hamiltonianVectorField_sphereAreaForm]
-  exact (PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin 3 ↦ ℝ).symm.hasFDerivAt.comp_hasDerivAt t
-    (hasDerivAt_rodriguesRotation
-      (EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere v.property) (ofLp (x : ℝ³)) a t)
+  rw [mul_sphereHeight_eq, mvfderiv_hamiltonianVectorField_sphereAreaForm, Subtype.coe_mk]
+  exact hasDerivAt_rotationCurve a v x t
 
 /-- **The Hamiltonian flow of a height of `S²` is a rotation.** For the area form of `S²`, the
 time-`t` map of the Hamiltonian flow of `a h_v`, `h_v(y) = ⟪y, v⟫`, is the rotation of angle `a t`
