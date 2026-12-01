@@ -100,7 +100,7 @@ theorem apply_baseRoot_eq_sign_mul (σ : P.hostField s →+* ℂ) :
   · have hne : σ (algebraMap P.baseField (P.hostField s) P.baseRoot) ≠ (P.baseRoot : ℂ) := by
       rw [h]
       intro heq
-      exact P.baseRoot_ne_zero (neg_eq_self.mp heq)
+      exact P.coe_baseRoot_ne_zero (neg_eq_self.mp heq)
     simp only [hostEmbeddingSign_def, hne, ite_false]
     simp [h]
 
@@ -115,7 +115,7 @@ theorem hostEmbeddingSign_eq_neg_one_iff (σ : P.hostField s →+* ℂ) :
   · intro h
     have hmul := (P.apply_baseRoot_eq_sign_mul s σ).symm.trans h
     have hcast : ((P.hostEmbeddingSign s σ : ℤ) : ℂ) = (-1 : ℤ) :=
-      mul_right_cancel₀ P.baseRoot_ne_zero (by simpa using hmul)
+      mul_right_cancel₀ P.coe_baseRoot_ne_zero (by simpa using hmul)
     exact Units.ext (Int.cast_injective hcast)
 
 /-- The reference embeddings `P.hostEmbedding s u` all have CM sign `1`. -/
@@ -132,7 +132,7 @@ theorem hostEmbeddingSign_eq_neg_one_iff (σ : P.hostField s →+* ℂ) :
       ((-P.hostEmbeddingSign s σ : ℤˣ) : ℤ) * (P.baseRoot : ℂ) := by
     simpa [ComplexEmbedding.conjugate_coe_eq, mul_neg, neg_mul] using h1
   have h3 := (P.apply_baseRoot_eq_sign_mul s (ComplexEmbedding.conjugate σ)).symm.trans h2
-  exact Units.ext (Int.cast_injective (mul_right_cancel₀ P.baseRoot_ne_zero h3))
+  exact Units.ext (Int.cast_injective (mul_right_cancel₀ P.coe_baseRoot_ne_zero h3))
 
 /-- A complex embedding `σ` of `P.hostField s` with CM sign `1` equals `P.hostEmbedding s u` for
 its place label `u = P.hostPlaceEquiv s (InfinitePlace.mk σ)`. -/

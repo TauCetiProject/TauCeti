@@ -67,7 +67,7 @@ theorem baseRoot_sq_complex : (P.baseRoot : ℂ) ^ 2 = -(P.d : ℂ) := by
   simp
 
 /-- The complex image of `P.baseRoot` is nonzero. -/
-theorem baseRoot_ne_zero : (P.baseRoot : ℂ) ≠ 0 := by
+theorem coe_baseRoot_ne_zero : (P.baseRoot : ℂ) ≠ 0 := by
   rw [P.coe_baseRoot, ne_eq, QuadraticAlgebra.sqrtRadicand_eq_zero_iff]
   exact neg_ne_zero.mpr (Nat.cast_ne_zero.mpr P.prime_d.ne_zero)
 
