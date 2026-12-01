@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NormOne
 
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Topology.Instances.NNReal
 
 /-!
@@ -66,25 +66,20 @@ open GlobalNumberFields
 
 variable (K H : Type*) [Field K] [NumberField K] [Semiring H] [HopfAlgebra K H]
 
-/-- The logarithm of a product of units of `ℝ≥0` is the sum of the logarithms. -/
-private theorem log_units_mul (u v : ℝ≥0ˣ) :
-    Real.log ((u * v : ℝ≥0ˣ) : ℝ≥0) = Real.log (u : ℝ≥0) + Real.log (v : ℝ≥0) := by
-  rw [Units.val_mul, NNReal.coe_mul, Real.log_mul (by simp) (by simp)]
-
 /-- The **Harish-Chandra map** `H_G : G(𝔸_K) → a_G` of `G = Spec H`, defined by
 `⟨H_G(x), χ⟩ = log ‖χ(x)‖` for every rational character `χ`, where `‖·‖` is the idele norm. As
 `a_G` is written additively, it is a homomorphism to `Multiplicative a_G`. -/
 def harishChandra : AdelicPoints (𝓞 K) K H →* Multiplicative (RealCharacterSpace K H) where
   toFun x := .ofAdd <| RealCharacterSpace.mk
     (fun χ ↦ Real.log (ideleNorm (χ.characterValue (AdeleRing (𝓞 K) K) x) : ℝ≥0)) fun χ ψ ↦ by
-      rw [GroupLike.characterValue_mul, map_mul, log_units_mul]
+      rw [GroupLike.characterValue_mul, map_mul, NNReal.log_units_mul]
   map_one' := by
     refine congrArg Multiplicative.ofAdd (RealCharacterSpace.ext fun χ ↦ ?_)
     simp
   map_mul' x y := by
     refine congrArg Multiplicative.ofAdd (RealCharacterSpace.ext fun χ ↦ ?_)
     simp only [RealCharacterSpace.mk_apply, toAdd_ofAdd,
-      RealCharacterSpace.add_apply, map_mul, log_units_mul]
+      RealCharacterSpace.add_apply, map_mul, NNReal.log_units_mul]
 
 variable {K H}
 
