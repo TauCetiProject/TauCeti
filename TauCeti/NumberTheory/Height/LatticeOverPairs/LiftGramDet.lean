@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.NormDet
 public import TauCeti.NumberTheory.Height.LatticeOverPairs.Basic
-import TauCeti.Analysis.InnerProductSpace.Gram.NormDet
 
 /-!
 # Gram determinants of twisted lifts
@@ -15,9 +14,16 @@ import TauCeti.Analysis.InnerProductSpace.Gram.NormDet
 The Gram determinant of the image of an orthonormal basis under a lift measures the
 squared volume of that lift. For any common basis, the Gram determinants of two lifts
 have the same change-of-basis factor. Their ratio therefore compares the lifts without
-requiring an orthonormal basis adapted to the arithmetic of the lattice.
+requiring an orthonormal basis adapted to the arithmetic of the lattice. To use the
+arbitrary-basis formulas, rewrite `liftGramDet` via `liftGramDet_eq_normDet_sq` and apply
+`LinearMap.det_gram_comp_eq_normDet_sq_mul` or `LinearMap.det_gram_comp_div_det_gram_comp`
+from `TauCeti.Analysis.InnerProductSpace.Gram.NormDet`, using the basis's cardinality and,
+for the ratio, its linear independence.
 
-The normalization is that of `New.TwistedLattice.volume` in
+The normalization, nonvanishing criterion, and adjoint formula follow
+`New.TwistedLattice.volume`, `New.TwistedLattice.volume_ne_zero`, and
+`New.TwistedLattice.volume_eq_det_adjoint_comp`, respectively. The common-basis comparison
+follows the Gram factorization in `New.TwistedLattice.covolume_add_index_nonneg`. These are in
 `grh/src/New/Reduction/Lattices/TwistedLattice.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207).
 -/
@@ -48,37 +54,37 @@ theorem liftGramDet_eq_det_gram {ι : Type*} [Fintype ι] [DecidableEq ι]
     L.liftGramDet t = (Matrix.gram ℂ (L.lift t ∘ b)).det :=
   (L.liftGramDet_eq_normDet_sq t).trans ((L.lift t).normDet_sq_eq_det_gram b)
 
-/-- On an arbitrary basis, the lifted determinant includes the source Gram determinant. -/
-theorem det_gram_lift_basis {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (t : T) (b : Module.Basis ι ℂ V) :
-    (Matrix.gram ℂ (L.lift t ∘ b)).det = L.liftGramDet t * (Matrix.gram ℂ b).det := by
-  rw [L.liftGramDet_eq_normDet_sq]
-  simpa only [RCLike.ofReal_eq_complex_ofReal] using
-    (L.lift t).det_gram_comp_basis_eq_normDet_sq_mul b
-
-/-- Comparing two lifts on the same basis cancels the source Gram determinant. -/
-theorem det_gram_lift_basis_div {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (t u : T) (b : Module.Basis ι ℂ V) :
-    (Matrix.gram ℂ (L.lift t ∘ b)).det / (Matrix.gram ℂ (L.lift u ∘ b)).det =
-      L.liftGramDet t / L.liftGramDet u := by
-  simp only [L.liftGramDet_eq_normDet_sq]
-  simpa only [RCLike.ofReal_eq_complex_ofReal] using
-    (L.lift t).det_gram_comp_basis_div_det_gram_comp_basis (L.lift u) b
-
 /-- The lifted Gram determinant is nonnegative. -/
 theorem liftGramDet_nonneg (t : T) : 0 ≤ L.liftGramDet t := by
   rw [L.liftGramDet_eq_normDet_sq]
   exact Complex.zero_le_real.mpr (sq_nonneg _)
 
+/-- The lifted Gram determinant is nonzero exactly for an injective lift. -/
+@[simp] theorem liftGramDet_ne_zero_iff (t : T) :
+    L.liftGramDet t ≠ 0 ↔ Function.Injective (L.lift t) := by
+  rw [L.liftGramDet_eq_normDet_sq, Complex.ofReal_ne_zero, pow_ne_zero_iff two_ne_zero]
+  exact (L.lift t).normDet_eq_zero_iff_ker_ne_bot.not_left.trans LinearMap.ker_eq_bot
+
 /-- The lifted Gram determinant is positive exactly for an injective lift. -/
-theorem liftGramDet_pos_iff (t : T) : 0 < L.liftGramDet t ↔ Function.Injective (L.lift t) := by
-  rw [L.liftGramDet_eq_normDet_sq, Complex.zero_lt_real, sq_pos_iff]
-  exact (L.lift t).normDet_ne_zero_tfae.out 1 5
+@[simp] theorem liftGramDet_pos_iff (t : T) :
+    0 < L.liftGramDet t ↔ Function.Injective (L.lift t) :=
+  (L.liftGramDet_nonneg t).lt_iff_ne'.trans (L.liftGramDet_ne_zero_iff t)
+
+/-- For a complete target, the lifted Gram determinant is the determinant of the continuous
+adjoint composed with the lift. -/
+theorem liftGramDet_eq_det_continuous_adjoint_comp (t : T) [CompleteSpace (S t)] :
+    haveI : CompleteSpace V := FiniteDimensional.completeSpace ℂ V
+    let f := (L.lift t).toContinuousLinearMap
+    L.liftGramDet t = (f.adjoint ∘L f).det :=
+  (L.liftGramDet_eq_normDet_sq t).trans (L.lift t).toContinuousLinearMap.normDet_sq
 
 /-- When the target of the lift is finite-dimensional, the lifted Gram determinant is the
 ordinary determinant of the adjoint composed with the lift. -/
 theorem liftGramDet_eq_det_adjoint_comp (t : T) [FiniteDimensional ℂ (S t)] :
-    L.liftGramDet t = ((L.lift t).adjoint ∘ₗ L.lift t).det :=
-  (L.liftGramDet_eq_normDet_sq t).trans (L.lift t).normDet_sq
+    L.liftGramDet t = ((L.lift t).adjoint ∘ₗ L.lift t).det := by
+  have : CompleteSpace (S t) := FiniteDimensional.completeSpace ℂ (S t)
+  simpa only [ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_comp,
+    ← LinearMap.adjoint_eq_toCLM_adjoint, LinearMap.coe_toContinuousLinearMap] using
+    L.liftGramDet_eq_det_continuous_adjoint_comp t
 
 end TauCeti.TwistedLattice
