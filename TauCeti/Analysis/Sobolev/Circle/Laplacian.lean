@@ -41,7 +41,8 @@ lower-order term in the elliptic estimate.
 * *The invertible operator `1 + Δ = 1 - ∂²`.* For `T ≠ 0`, it multiplies the `n`-th coefficient
   by `1 + λₙ ≥ 1`, so it is an isomorphism `H^(s + 2) ≃ H^s` for every `s`, whose inverse has
   symbol `(1 + λₙ)⁻¹` on every mode, including `n = 0`
-  (`CircleSobolev.laplacianAddInclusionEquiv`).
+  (`CircleSobolev.laplacianAddInclusionEquiv`). Its real powers `(1 + λₙ) ^ r` are elliptic
+  symbols of order `2 r` (`CircleSobolev.isTheta_one_add_laplacianSymbol_rpow`).
 * *Fredholm property.* For finite-dimensional `E` and `T ≠ 0`, `Δ : H^(s + 2) → H^s` is a
   Fredholm operator as an elliptic Fourier multiplier (`CircleSobolev.isFredholm_laplacian`). For
   `T ≠ 0`, its kernel (the constants) and cokernel (detected by the mean) are both copies of `E`,
@@ -344,12 +345,13 @@ theorem laplacian_ne_single_zero (T : ℝ) (h : s + 2 ≤ t) (a : CircleSobolev 
 
 /-! ### The isomorphism `1 + Δ` -/
 
-private theorem one_add_laplacianSymbol (T : ℝ) (n : ℤ) :
+/-- The symbol `1 + (2πn/T)²` of `1 + Δ` is real. -/
+theorem one_add_laplacianSymbol (T : ℝ) (n : ℤ) :
     1 + laplacianSymbol T n = ((1 + (2 * π * n / T) ^ 2 : ℝ) : ℂ) := by
   rw [laplacianSymbol_def, ofReal_add, ofReal_one]
 
 /-- For `T ≠ 0`, the symbol `1 + (2πn/T)²` of `1 + Δ` is elliptic of order `2`. -/
-private theorem isTheta_one_add_laplacianSymbol (hT : T ≠ 0) :
+theorem isTheta_one_add_laplacianSymbol (hT : T ≠ 0) :
     (fun n ↦ 1 + laplacianSymbol T n) =Θ[cofinite] weight 2 := by
   have h1 : (fun _ : ℤ ↦ (1 : ℂ)) =O[cofinite] weight 2 :=
     IsBigO.of_bound 1 (Eventually.of_forall fun n ↦ by
@@ -363,8 +365,21 @@ private theorem isTheta_one_add_laplacianSymbol (hT : T ≠ 0) :
     (isTheta_laplacianSymbol hT).2.trans
       (IsBigO.of_bound 1 (Eventually.of_forall fun n ↦ by simpa using hle n))⟩
 
+/-- For `T ≠ 0`, the symbol `(1 + (2πn/T)²) ^ r` of `(1 - ∂²) ^ r` is elliptic of order `2 r`. -/
+theorem isTheta_one_add_laplacianSymbol_rpow (hT : T ≠ 0) (r : ℝ) :
+    (fun n : ℤ ↦ (((1 + (2 * π * n / T) ^ 2) ^ r : ℝ) : ℂ)) =Θ[cofinite] weight (2 * r) := by
+  have h2 : (fun n : ℤ ↦ 1 + (2 * π * n / T) ^ 2) =Θ[cofinite] weight 2 :=
+    (IsTheta.of_norm_eventuallyEq_norm (Eventually.of_forall fun n ↦ by
+      simp only [one_add_laplacianSymbol, norm_real])).trans (isTheta_one_add_laplacianSymbol hT)
+  refine (IsTheta.of_norm_eventuallyEq_norm (Eventually.of_forall fun n ↦ norm_real _)).trans
+    ((h2.rpow (r := r) (Eventually.of_forall fun n ↦ by positivity)
+      (Eventually.of_forall fun n ↦ weight_nonneg 2 n)).trans_eventuallyEq
+      (Eventually.of_forall fun n ↦ ?_))
+  dsimp only
+  rw [weight_def, weight_def, Real.rpow_mul (by positivity)]
+
 /-- The symbol `1 + (2πn/T)²` of `1 + Δ` never vanishes. -/
-private theorem one_add_laplacianSymbol_ne_zero (T : ℝ) (n : ℤ) :
+theorem one_add_laplacianSymbol_ne_zero (T : ℝ) (n : ℤ) :
     1 + laplacianSymbol T n ≠ 0 := by
   rw [one_add_laplacianSymbol]
   exact_mod_cast (by positivity : (0 : ℝ) < 1 + (2 * π * n / T) ^ 2).ne'
