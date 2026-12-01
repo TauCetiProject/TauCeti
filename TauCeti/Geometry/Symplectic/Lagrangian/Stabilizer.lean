@@ -25,8 +25,9 @@ Such a `U` acts on the quotient `(F × F) ⧸ (0 × F) ≅ F` by `P a = (U (a, 0
 coordinate of `U x` is `P x.1` (`LinearMap.fst_apply_eq_fst_apply_inl_of_fst_apply_inr`).
 Symplecticity pairs `P` with
 the action of `U` on `0 × F`: `⟪P a, (U (0, d)).2⟫ = ⟪a, d⟫`
-(`TauCeti.inner_fst_apply_inl_snd_apply_inr`). So `P` is injective, with nonzero determinant
-(`TauCeti.det_fst_comp_comp_inl_ne_zero`), and `U` carries `0 × F` onto itself
+(`TauCeti.inner_fst_apply_inl_snd_apply_inr_of_stdSymplecticForm`). So `P` is injective, with
+nonzero determinant (`TauCeti.det_fst_comp_comp_inl_ne_zero_of_stdSymplecticForm`), and `U` carries
+`0 × F` onto itself
 (`TauCeti.map_prod_bot_top_eq_of_stdSymplecticForm`).
 
 The determinant of `P` is the only obstruction to joining `U` to the identity inside this
@@ -46,10 +47,11 @@ frames with prescribed monodromy are built
 
 ## Main results
 
-* `TauCeti.inner_fst_apply_inl_snd_apply_inr`: the pairing of the two diagonal blocks of a linear
-  symplectomorphism preserving `0 × F`.
+* `TauCeti.inner_fst_apply_inl_snd_apply_inr_of_stdSymplecticForm`: the pairing of the two
+  diagonal blocks of a linear symplectomorphism preserving `0 × F`.
 * `TauCeti.map_prod_bot_top_eq_of_stdSymplecticForm`: it carries `0 × F` onto itself.
-* `TauCeti.det_fst_comp_comp_inl_ne_zero`: its action on the quotient is invertible.
+* `TauCeti.det_fst_comp_comp_inl_ne_zero_of_stdSymplecticForm`: its action on the quotient is
+  invertible.
 * `TauCeti.exists_path_stdSymplecticForm_of_det_pos`: when its action on the quotient has positive
   determinant, it is joined to the identity by a path of linear symplectomorphisms preserving
   `0 × F`.
@@ -82,10 +84,16 @@ private theorem fst_apply_eq_fst_apply_inl (hUL : ∀ b, (U (0, b)).1 = 0) (x : 
   simpa using LinearMap.fst_apply_eq_fst_apply_inl_of_fst_apply_inr (U : F × F →ₗ[ℝ] F × F)
     (by simpa using hUL) x
 
+/-- The inverse of a linear symplectomorphism of `(F × F, ω₀)` is a linear symplectomorphism. -/
+theorem stdSymplecticForm_symm_apply
+    (hU : ∀ v w, stdSymplecticForm (U v) (U w) = stdSymplecticForm v w) (v w : F × F) :
+    stdSymplecticForm (U.symm v) (U.symm w) = stdSymplecticForm v w := by
+  rw [← hU, U.apply_symm_apply, U.apply_symm_apply]
+
 /-- **The pairing of the two blocks.** If a linear symplectomorphism `U` of `(F × F, ω₀)` maps
 `0 × F` into `0 × F`, its action `a ↦ (U (a, 0)).1` on the quotient and its action
 `d ↦ (U (0, d)).2` on `0 × F` are adjoint inverses: `⟪(U (a, 0)).1, (U (0, d)).2⟫ = ⟪a, d⟫`. -/
-theorem inner_fst_apply_inl_snd_apply_inr
+theorem inner_fst_apply_inl_snd_apply_inr_of_stdSymplecticForm
     (hU : ∀ v w, stdSymplecticForm (U v) (U w) = stdSymplecticForm v w)
     (hUL : ∀ b, (U (0, b)).1 = 0) (a d : F) :
     ⟪(U (a, 0)).1, (U (0, d)).2⟫_ℝ = ⟪a, d⟫_ℝ := by
@@ -93,12 +101,12 @@ theorem inner_fst_apply_inl_snd_apply_inr
 
 /-- A linear symplectomorphism of `(F × F, ω₀)` mapping `0 × F` into `0 × F` maps no vector
 outside `0 × F` into it. -/
-theorem fst_eq_zero_of_fst_apply_eq_zero
+theorem fst_eq_zero_of_fst_apply_eq_zero_of_stdSymplecticForm
     (hU : ∀ v w, stdSymplecticForm (U v) (U w) = stdSymplecticForm v w)
     (hUL : ∀ b, (U (0, b)).1 = 0) {x : F × F} (hx : (U x).1 = 0) : x.1 = 0 := by
   rw [fst_apply_eq_fst_apply_inl hUL] at hx
-  rw [← inner_self_eq_zero (𝕜 := ℝ), ← inner_fst_apply_inl_snd_apply_inr hU hUL, hx,
-    inner_zero_left]
+  rw [← inner_self_eq_zero (𝕜 := ℝ),
+    ← inner_fst_apply_inl_snd_apply_inr_of_stdSymplecticForm hU hUL, hx, inner_zero_left]
 
 /-- **A linear symplectomorphism mapping `0 × F` into itself carries it onto itself.** -/
 theorem map_prod_bot_top_eq_of_stdSymplecticForm
@@ -108,8 +116,8 @@ theorem map_prod_bot_top_eq_of_stdSymplecticForm
   ext y
   simp only [Submodule.mem_map, Submodule.mem_prod, Submodule.mem_bot, Submodule.mem_top,
     and_true]
-  refine ⟨?_, fun hy ↦ ⟨U.symm y, fst_eq_zero_of_fst_apply_eq_zero hU hUL (by simpa using hy),
-    by simp⟩⟩
+  refine ⟨?_, fun hy ↦ ⟨U.symm y,
+    fst_eq_zero_of_fst_apply_eq_zero_of_stdSymplecticForm hU hUL (by simpa using hy), by simp⟩⟩
   rintro ⟨x, hx, rfl⟩
   rw [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
     fst_apply_eq_fst_apply_inl hUL, hx]
@@ -118,7 +126,7 @@ theorem map_prod_bot_top_eq_of_stdSymplecticForm
 /-- **The action on the quotient is invertible.** A linear symplectomorphism `U` of `(F × F, ω₀)`
 mapping `0 × F` into itself acts on the quotient `(F × F) ⧸ (0 × F) ≅ F`, by
 `a ↦ (U (a, 0)).1`, with nonzero determinant. -/
-theorem det_fst_comp_comp_inl_ne_zero [FiniteDimensional ℝ F]
+theorem det_fst_comp_comp_inl_ne_zero_of_stdSymplecticForm [FiniteDimensional ℝ F]
     (hU : ∀ v w, stdSymplecticForm (U v) (U w) = stdSymplecticForm v w)
     (hUL : ∀ b, (U (0, b)).1 = 0) :
     ((ContinuousLinearMap.fst ℝ F F).comp
@@ -128,7 +136,7 @@ theorem det_fst_comp_comp_inl_ne_zero [FiniteDimensional ℝ F]
   have h0 : (U (a - a', 0)).1 = 0 := by
     have h' : (U (a, 0)).1 = (U (a', 0)).1 := by simpa using h
     rw [show ((a - a', 0) : F × F) = (a, 0) - (a', 0) by simp, map_sub, Prod.fst_sub, h', sub_self]
-  exact sub_eq_zero.1 (fst_eq_zero_of_fst_apply_eq_zero hU hUL h0)
+  exact sub_eq_zero.1 (fst_eq_zero_of_fst_apply_eq_zero_of_stdSymplecticForm hU hUL h0)
 
 end Stabilizer
 
@@ -153,7 +161,7 @@ private theorem exists_shear_eq_of_fst_apply_eq {N : (F × F) ≃L[ℝ] (F × F)
   -- `N` is the identity on `0 × F`, since it pairs with the identity on the quotient.
   have hNsnd (b : F) : (N (0, b)).2 = b := ext_inner_left ℝ fun a ↦
     (congrArg (⟪·, (N (0, b)).2⟫_ℝ) (hNfst (a, 0))).symm.trans
-      (inner_fst_apply_inl_snd_apply_inr hN hNL a b)
+      (inner_fst_apply_inl_snd_apply_inr_of_stdSymplecticForm hN hNL a b)
   let κ : F →L[ℝ] F :=
     (ContinuousLinearMap.snd ℝ F F).comp
       ((N : F × F →L[ℝ] F × F).comp (ContinuousLinearMap.inl ℝ F F))
@@ -187,12 +195,6 @@ private theorem stdSymplecticForm_symplecticLift (Q : F ≃L[ℝ] F) (v w : F ×
     stdSymplecticForm (symplecticLift Q v) (symplecticLift Q w) = stdSymplecticForm v w := by
   simp [symplecticLift_apply, ContinuousLinearMap.adjoint_inner_right,
     ContinuousLinearMap.adjoint_inner_left]
-
-private theorem stdSymplecticForm_symplecticLift_symm (Q : F ≃L[ℝ] F) (v w : F × F) :
-    stdSymplecticForm ((symplecticLift Q).symm v) ((symplecticLift Q).symm w) =
-      stdSymplecticForm v w := by
-  conv_rhs => rw [← (symplecticLift Q).apply_symm_apply v, ← (symplecticLift Q).apply_symm_apply w]
-  rw [stdSymplecticForm_symplecticLift]
 
 /-- The lift of an automorphism equal to the identity is the identity. -/
 private theorem symplecticLift_apply_of_forall_eq (Q : F ≃L[ℝ] F) (hQ : ∀ a, Q a = a)
@@ -238,7 +240,8 @@ theorem exists_path_stdSymplecticForm_of_det_pos {U : (F × F) ≃L[ℝ] (F × F
   -- `N = Λ(P)⁻¹ ∘ U` fixes the first coordinate, so it is a shear by a self-adjoint `κ`.
   let N := U.trans (symplecticLift (Q 1)).symm
   have hNω (v w : F × F) : stdSymplecticForm (N v) (N w) = stdSymplecticForm v w := by
-    simp only [N, ContinuousLinearEquiv.trans_apply, stdSymplecticForm_symplecticLift_symm, hU]
+    simp only [N, ContinuousLinearEquiv.trans_apply,
+      stdSymplecticForm_symm_apply (stdSymplecticForm_symplecticLift (Q 1)), hU]
   have hNfst (x : F × F) : (N x).1 = x.1 := by
     simp only [N, ContinuousLinearEquiv.trans_apply, fst_symplecticLift_symm_apply]
     rw [ContinuousLinearEquiv.symm_apply_eq, hQ, hδ₁, fst_apply_eq_fst_apply_inl hUL]
