@@ -193,6 +193,19 @@ theorem surjective_algebraMap_quotient_of_span_sup_comap_eq_top {B A : Type*} [C
       Quotient.eq_zero_iff_mem.mpr (mem_comap.mp hr), zero_mul]
     exact zero_mem _
 
+/-- Let `A` be a `B`-algebra, `𝔞` a two-sided ideal of `A` and `r ∈ B`. If some power of `r`
+carries each element of `A` into the image of `B`, then some power of `r` carries each element of
+`A ⧸ 𝔞` into the image of `B`. This turns power clearing in `A`, such as Zariski's main theorem
+supplies, into the hypothesis of `Ideal.surjective_algebraMap_quotient_of_span_sup_comap_eq_top`. -/
+theorem exists_pow_smul_mem_range_algebraMap_quotient {B A : Type*} [CommSemiring B] [Ring A]
+    [Algebra B A] (𝔞 : Ideal A) [𝔞.IsTwoSided] {r : B}
+    (hr : ∀ x : A, ∃ m : ℕ, r ^ m • x ∈ Set.range (algebraMap B A)) (y : A ⧸ 𝔞) :
+    ∃ m : ℕ, r ^ m • y ∈ Set.range (algebraMap B (A ⧸ 𝔞)) := by
+  obtain ⟨x, rfl⟩ := Quotient.mk_surjective y
+  obtain ⟨m, b, hb⟩ := hr x
+  refine ⟨m, b, ?_⟩
+  rw [← Quotient.mkₐ_eq_mk B, ← map_smul, ← hb, AlgHom.commutes]
+
 /-- If `I ≤ J` are ideals with `I` finitely generated, then `J.spanFinrank` is at most the sum
 of the `spanFinrank`s of its image in `R ⧸ I` and `I`. For finitely generated `J`, this bounds
 its number of generators; for non-finitely-generated `J`, `J.spanFinrank` is defined to be `0`.
