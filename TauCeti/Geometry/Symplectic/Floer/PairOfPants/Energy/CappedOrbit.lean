@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedAction
 
 /-!
@@ -70,7 +69,7 @@ the half-infinite cylinder of `u` along the end, and the Hamiltonian term is tak
   (`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_of_eq_smul_endAngularForm`)
   and the area through the caps.
 * **The action bound and the energy cutoff.** Let `u` solve the Floer equation with almost complex
-  structures tamed by `ω`, with `|∫_S R_K(u)| ≤ C`. Its energy density is nonnegative, and so
+  structures tamed by `ω`, with `∫_S R_K(u) ≥ -C`. Its energy density is nonnegative, and so
   integrable by the energy identity; no integrability of the energy needs to be assumed, and:
   - the combination of asymptotic capped actions is at least `-C`
     (`neg_le_asymptoticCappedAction_of_isComplexLinearMap_of_eq_smul_endAngularForm`): the action
@@ -85,12 +84,9 @@ the half-infinite cylinder of `u` along the end, and the Hamiltonian term is tak
   For the pair-of-pants perturbation with `|H_q| ≤ B_q` the curvature term is at most
   `B₀ + B₁ + B_∞` in absolute value
   (`neg_sum_le_asymptoticCappedAction_of_isComplexLinearMap`,
-  `integral_floerEnergyDensity_pairOfPantsPerturbation_le_asymptoticCappedAction_add`), and for
-  the pair of pants with continuation necks from `G_q` to `H_q`, with `|G_q|, |H_q| ≤ B_q` and
-  `|H_q - G_q| ≤ D_q`, it is at most `∑ q, (B_q + D_q)`, whatever the neck positions
-  (`neg_sum_le_asymptoticCappedAction_of_pairOfPantsContinuationPerturbation`,
-  `integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le_asymptoticCappedAction_add`).
-  The theorems for these two data are in `TauCeti.SmoothTwoForm.IsNondegenerate`.
+  `integral_floerEnergyDensity_pairOfPantsPerturbation_le_asymptoticCappedAction_add`, in
+  `TauCeti.SmoothTwoForm.IsNondegenerate`). The same bounds for the pair of pants with
+  continuation necks are in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Continuation`.
 
 The caps of the asymptotic orbits here are half-infinite: the cap classes of the orbits that they
 determine are not constructed in this file.
@@ -190,10 +186,7 @@ theorem tendsto_cappedLoopAction_asymptoticCappedAction {ω : RoughForm I M ℝ 
       (𝓝 (asymptoticCappedAction ω H u q D x)) := by
   simp only [cappedLoopAction_def, asymptoticCappedAction_def]
   refine (tendsto_rectangleIntegral_rectangleTrans_comp_endAnnulusChart hω hu hA q hD h).add ?_
-  -- The end loops in the global coordinate `z = s + i t` of `ℂ`.
-  simpa only [endChart_apply, Complex.equivRealProdCLM_symm_apply] using
-    tendsto_intervalIntegral_endLoop (H := fun _ ↦ H) (fun _ ↦ hHc) (fun _ ↦ hB) hu.continuousOn
-      (q := q) (by simpa only [endChart_apply, Complex.equivRealProdCLM_symm_apply] using hx)
+  exact tendsto_intervalIntegral_endChart (H := fun _ ↦ H) hHc hB hu.continuousOn hx
 
 
 /-- **The area of a pair of pants through caps carried out along its ends.** Let `u` be a map of
@@ -247,20 +240,6 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ}
 
 /-! ### Data which are cylindrical on the ends -/
-
-omit [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] in
-/-- The integrals of bounded continuous Hamiltonians along the end loops of `u` converge to their
-integrals along the asymptotic orbits. -/
-private theorem tendsto_intervalIntegral_endChart {H : Puncture → ℝ → M → ℝ}
-    (hHc : ∀ q, Continuous (uncurry (H q))) {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q)
-    {u : ℝ × ℝ → M} (hu : ContinuousOn u thricePuncturedSphereReal) {x : Puncture → ℝ → M}
-    (hx : ∀ q t, Tendsto (fun R : ℝ ↦ u (endChart q (q.endSign * R, t))) atTop (𝓝 (x q t)))
-    (q : Puncture) :
-    Tendsto (fun σ ↦ ∫ t in (0 : ℝ)..1, H q t (u (endChart q (q.endSign * σ, t)))) atTop
-      (𝓝 (∫ t in (0 : ℝ)..1, H q t (x q t))) := by
-  simpa only [endChart_apply, Complex.equivRealProdCLM_symm_apply] using
-    tendsto_intervalIntegral_endLoop hHc hB hu (q := q)
-      (by simpa only [endChart_apply, Complex.equivRealProdCLM_symm_apply] using hx q)
 
 /-- **The energy identity at the capped asymptotic orbits, for data cylindrical on the ends.** Let
 `ω` be a nondegenerate two-form on a finite-dimensional manifold `M`, and let `K` be a perturbation
@@ -322,7 +301,7 @@ theorem integral_floerEnergyDensity_eq_asymptoticCappedAction_of_eq_smul_endAngu
   -- The energy is the area plus the Hamiltonian terms at the asymptotic orbits minus the
   -- curvature, and the area is that of the caps carried out along the ends.
   rw [hS, hω.integral_floerEnergyDensity_of_eq_smul_endAngularForm hK hKH hH hu hE hA hR
-    (tendsto_intervalIntegral_endChart hHc hB hu.continuousOn hx)]
+    (fun q ↦ tendsto_intervalIntegral_endChart (hHc q) (hB q) hu.continuousOn (hx q))]
   simp only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag]
   rw [harea]
   simp only [asymptoticCappedAction_def, Puncture.sum_univ, Puncture.endSign_zero,
@@ -363,14 +342,14 @@ private theorem integrableOn_floerEnergyDensity_of_isComplexLinearMap (hω : ω.
       at hA)
     (by rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal]
       at hR)
-    (tendsto_intervalIntegral_endChart hHc hB hu.continuousOn hx)).integrableOn
+    (fun q ↦ tendsto_intervalIntegral_endChart (hHc q) (hB q) hu.continuousOn (hx q))).integrableOn
 
 /-- **The capped asymptotic actions of a Floer pair of pants are bounded below, for data
 cylindrical on the ends.** Under the hypotheses of
 `IsNondegenerate.integral_floerEnergyDensity_eq_asymptoticCappedAction_of_eq_smul_endAngularForm`,
 without integrability of the energy density, let `u` solve the Floer equation
 `(du - X_K)^{0,1} = 0` on `S` for almost complex structures `J z` on the tangent spaces
-`T_{u(z)} M` tamed by the two-form, with integrated curvature at most `C` in absolute value. Then
+`T_{u(z)} M` tamed by the two-form, with integrated curvature at least `-C`. Then
 the asymptotic capped actions of the inputs minus that of the output, capped by the disc glued
 from the input caps along `u`, is at least `-C`. -/
 theorem neg_le_asymptoticCappedAction_of_isComplexLinearMap_of_eq_smul_endAngularForm
@@ -394,9 +373,9 @@ theorem neg_le_asymptoticCappedAction_of_isComplexLinearMap_of_eq_smul_endAngula
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z))
       thricePuncturedSphereReal)
-    {C : ℝ} (hC : |∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+    {C : ℝ} (hC : -C ≤ ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)| ≤ C)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z))
     {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
     (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z))
     (hfloer : ∀ z ∈ thricePuncturedSphereReal,
@@ -415,7 +394,7 @@ theorem neg_le_asymptoticCappedAction_of_isComplexLinearMap_of_eq_smul_endAngula
     hH hHc hB hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hx
     (integrableOn_floerEnergyDensity_of_isComplexLinearMap hω hK hKH hH hHc hB hu hx hA hR hJ
       hfloer) hA hR] at hpos
-  linarith [(abs_le.1 hC).1]
+  linarith
 
 /-- **The energy cutoff of a Floer pair of pants, for data cylindrical on the ends.** Under the
 hypotheses of
@@ -444,9 +423,9 @@ theorem integral_floerEnergyDensity_le_asymptoticCappedAction_add_of_eq_smul_end
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z))
       thricePuncturedSphereReal)
-    {C : ℝ} (hC : |∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+    {C : ℝ} (hC : -C ≤ ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)| ≤ C)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z))
     {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
     (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z))
     (hfloer : ∀ z ∈ thricePuncturedSphereReal,
@@ -465,7 +444,7 @@ theorem integral_floerEnergyDensity_le_asymptoticCappedAction_add_of_eq_smul_end
     hH hHc hB hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hx
     (integrableOn_floerEnergyDensity_of_isComplexLinearMap hω hK hKH hH hHc hB hu hx hA hR hJ
       hfloer) hA hR]
-  linarith [(abs_le.1 hC).1]
+  linarith
 
 /-! ### The pair-of-pants perturbation -/
 
@@ -555,7 +534,8 @@ theorem neg_sum_le_asymptoticCappedAction_of_isComplexLinearMap
     (fun _ _ x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw x) hH
     (fun q ↦ (hHs q).continuous) hB hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hx hA
     (integrableOn_hamiltonianCurvature_pairOfPantsPerturbation ω hH hHs hu.continuousOn)
-    (abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le ω hH hHs hB u _) hJ hfloer
+    (abs_le.1 (abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le ω hH hHs hB u _)).1
+    hJ hfloer
 
 /-- **The energy cutoff of a Floer pair of pants.** Under the hypotheses of
 `IsNondegenerate.neg_sum_le_asymptoticCappedAction_of_isComplexLinearMap`, the energy of the Floer
@@ -595,108 +575,8 @@ theorem integral_floerEnergyDensity_pairOfPantsPerturbation_le_asymptoticCappedA
     (fun _ _ x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw x) hH
     (fun q ↦ (hHs q).continuous) hB hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hx hA
     (integrableOn_hamiltonianCurvature_pairOfPantsPerturbation ω hH hHs hu.continuousOn)
-    (abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le ω hH hHs hB u _) hJ hfloer
-
-/-! ### The pair-of-pants perturbation with continuation necks -/
-
-/-- **The capped asymptotic actions of a Floer pair of pants with continuation necks are bounded
-below.** Let `K` be the pair-of-pants perturbation with continuation necks at the positions `L_q`
-from period-one `C¹` Hamiltonians `G_q` to `H_q` on a finite-dimensional manifold with a
-nondegenerate two-form `ω`, with `|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ D_q`. Let `u` be a map of
-the pair of pants which is `C¹` on `S`, with integrable symplectic area density over `S`, whose
-loops along the circles of the end `q` converge pointwise to loops `x_q`, and which solves the
-Floer equation `(du - X_K)^{0,1} = 0` on `S` for almost complex structures tamed by the two-form.
-Let `D₀` and `D₁` be `C¹` maps of the plane which end at `s = 1` at the loops of `u` along the
-input ends `0` and `1` at height `0` and share their seam. Then the asymptotic capped actions of
-the outer Hamiltonians at the inputs minus that at the output, capped by the disc glued from the
-input caps along `u`, is at least `-∑ q, (B_q + D_q)`, whatever the neck positions. -/
-theorem neg_sum_le_asymptoticCappedAction_of_pairOfPantsContinuationPerturbation
-    (hω : ω.IsNondegenerate) {G : Puncture → ℝ → M → ℝ} (hG : ∀ q, Periodic (G q) 1)
-    (hH : ∀ q, Periodic (H q) 1)
-    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
-    {B D : Puncture → ℝ} (hGB : ∀ q t x, |G q t x| ≤ B q) (hHB : ∀ q t x, |H q t x| ≤ B q)
-    (hD : ∀ q t x, |H q t x - G q t x| ≤ D q) (L : Puncture → ℝ) {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {D₀ D₁ : ℝ × ℝ → M}
-    (hD₀ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D₀) (hD₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D₁)
-    (h₀₁ : ∀ s, D₀ (s, 1) = D₁ (s, 0)) (h₁₀ : ∀ s, D₁ (s, 1) = D₀ (s, 0))
-    (h₀ : ∀ t, D₀ (1, t) = u (endChart Puncture.zero (0, t)))
-    (h₁ : ∀ t, D₁ (1, t) = u (endChart Puncture.one (0, t))) {x : Puncture → ℝ → M}
-    (hx : ∀ q t, Tendsto (fun R : ℝ ↦ u (endChart q (q.endSign * R, t))) atTop (𝓝 (x q t)))
-    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
-    {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
-    (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z))
-    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
-        (ω.perturbedMFDeriv
-          (fun z x ↦
-            pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x
-            Complex.I) u z).toLinearMap) :
-    -∑ q, (B q + D q) ≤
-      asymptoticCappedAction ω.val (H Puncture.zero) u Puncture.zero D₀ (x Puncture.zero) +
-        asymptoticCappedAction ω.val (H Puncture.one) u Puncture.one D₁ (x Puncture.one) -
-        asymptoticCappedAction ω.val (H Puncture.inf) u Puncture.inf
-          (pairOfPantsGluedDisc D₀ D₁ u) (x Puncture.inf) :=
-  hω.neg_le_asymptoticCappedAction_of_isComplexLinearMap_of_eq_smul_endAngularForm
-    (fun w x ↦ contMDiffAt_pairOfPantsContinuationPerturbation_prod hG hH hGs hHs L w x)
-    (fun _ _ x hw ↦ pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le hw x) hH
-    (fun q ↦ (hHs q).continuous) hHB hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hx hA
-    (ω.integrableOn_hamiltonianCurvature_pairOfPantsContinuationPerturbation hG hH hGs hHs L
-      hu.continuousOn)
-    (ω.abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_le hG hH hGs hHs
-      hGB hHB hD L u _) hJ hfloer
-
-/-- **The energy cutoff of a Floer pair of pants with continuation necks.** Under the hypotheses
-of `IsNondegenerate.neg_sum_le_asymptoticCappedAction_of_pairOfPantsContinuationPerturbation`, the
-energy of the Floer solution `u` is at most the asymptotic capped actions of the outer
-Hamiltonians at the inputs minus that at the output, capped by the disc glued from the input caps
-along `u`, plus `∑ q, (B_q + D_q)`, whatever the neck positions. -/
-theorem
-    integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le_asymptoticCappedAction_add
-    (hω : ω.IsNondegenerate) {G : Puncture → ℝ → M → ℝ} (hG : ∀ q, Periodic (G q) 1)
-    (hH : ∀ q, Periodic (H q) 1)
-    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
-    {B D : Puncture → ℝ} (hGB : ∀ q t x, |G q t x| ≤ B q) (hHB : ∀ q t x, |H q t x| ≤ B q)
-    (hD : ∀ q t x, |H q t x - G q t x| ≤ D q) (L : Puncture → ℝ) {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {D₀ D₁ : ℝ × ℝ → M}
-    (hD₀ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D₀) (hD₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 D₁)
-    (h₀₁ : ∀ s, D₀ (s, 1) = D₁ (s, 0)) (h₁₀ : ∀ s, D₁ (s, 1) = D₀ (s, 0))
-    (h₀ : ∀ t, D₀ (1, t) = u (endChart Puncture.zero (0, t)))
-    (h₁ : ∀ t, D₁ (1, t) = u (endChart Puncture.one (0, t))) {x : Puncture → ℝ → M}
-    (hx : ∀ q t, Tendsto (fun R : ℝ ↦ u (endChart q (q.endSign * R, t))) atTop (𝓝 (x q t)))
-    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
-    {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
-    (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z))
-    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
-        (ω.perturbedMFDeriv
-          (fun z x ↦
-            pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x
-            Complex.I) u z).toLinearMap) :
-    ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦
-          pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x Complex.I)
-        u z ≤
-      asymptoticCappedAction ω.val (H Puncture.zero) u Puncture.zero D₀ (x Puncture.zero) +
-        asymptoticCappedAction ω.val (H Puncture.one) u Puncture.one D₁ (x Puncture.one) -
-        asymptoticCappedAction ω.val (H Puncture.inf) u Puncture.inf
-          (pairOfPantsGluedDisc D₀ D₁ u) (x Puncture.inf) + ∑ q, (B q + D q) :=
-  hω.integral_floerEnergyDensity_le_asymptoticCappedAction_add_of_eq_smul_endAngularForm
-    (fun w x ↦ contMDiffAt_pairOfPantsContinuationPerturbation_prod hG hH hGs hHs L w x)
-    (fun _ _ x hw ↦ pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le hw x) hH
-    (fun q ↦ (hHs q).continuous) hHB hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hx hA
-    (ω.integrableOn_hamiltonianCurvature_pairOfPantsContinuationPerturbation hG hH hGs hHs L
-      hu.continuousOn)
-    (ω.abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_le hG hH hGs hHs
-      hGB hHB hD L u _) hJ hfloer
+    (abs_le.1 (abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le ω hH hHs hB u _)).1
+    hJ hfloer
 
 end SmoothTwoForm.IsNondegenerate
 
