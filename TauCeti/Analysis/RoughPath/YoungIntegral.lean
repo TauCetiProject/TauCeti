@@ -172,18 +172,11 @@ theorem norm_dyadicSum_sub_intervalIntegral_le {X X' : ℝ → E} {Y : ℝ → E
     ‖dyadicSum (fun u v ↦ Y u (X v - X u)) s t n - ∫ r in s..t, Y r (X' r)‖ ≤
       ε * M * (t - s) := by
   set h := (t - s) / 2 ^ n with hh
-  set p : ℕ → ℝ := fun k ↦ s + k * (t - s) / 2 ^ n with hp
-  have hh0 : 0 ≤ h := div_nonneg (sub_nonneg.2 hst) (by positivity)
-  have hpk : ∀ k, p (k + 1) = p k + h := fun k ↦ by simp only [hp, hh]; push_cast; ring
-  have hsub : ∀ k < 2 ^ n, Icc (p k) (p (k + 1)) ⊆ Icc s t := fun k hk ↦ by
-    have hk' : ((k + 1 : ℕ) : ℝ) ≤ 2 ^ n := by exact_mod_cast hk
-    refine Icc_subset_Icc ?_ ?_ <;> simp only [hp]
-    · have := sub_nonneg.2 hst
-      have : 0 ≤ (k : ℝ) * (t - s) / 2 ^ n := by positivity
-      linarith
-    · rw [add_div' _ _ _ (by positivity), div_le_iff₀ (by positivity)]
-      nlinarith [sub_nonneg.2 hst]
-  have hle : ∀ k, p k ≤ p (k + 1) := fun k ↦ by rw [hpk]; linarith
+  set p : ℕ → ℝ := dyadicPoint s t n
+  have hpk : ∀ k, p (k + 1) = p k + h := dyadicPoint_succ s t n
+  have hsub : ∀ k < 2 ^ n, Icc (p k) (p (k + 1)) ⊆ Icc s t := fun k hk ↦
+    Icc_subset_Icc (dyadicPoint_mem_Icc hst hk.le).1 (dyadicPoint_mem_Icc hst hk).2
+  have hle : ∀ k, p k ≤ p (k + 1) := fun k ↦ monotone_dyadicPoint hst n k.le_succ
   -- Each piece `[p k, p (k + 1)]` lies in `[s, t]`, so the integrability hypotheses restrict.
   have hsub' : ∀ k < 2 ^ n, uIcc (p k) (p (k + 1)) ⊆ uIcc s t := fun k hk ↦ by
     rw [uIcc_of_le (hle k), uIcc_of_le hst]; exact hsub k hk
@@ -199,13 +192,9 @@ theorem norm_dyadicSum_sub_intervalIntegral_le {X X' : ℝ → E} {Y : ℝ → E
     simpa only [hpk, add_sub_cancel_left] using this
   have hsum := intervalIntegral.sum_integral_adjacent_intervals (μ := MeasureTheory.volume)
     fun k hk ↦ hYX'.mono_set (hsub' k hk)
-  have hp0 : p 0 = s := by simp [hp]
-  have hpn : p (2 ^ n) = t := by simp only [hp]; push_cast; field_simp; ring
-  rw [hp0, hpn] at hsum
-  have hdy : dyadicSum (fun u v ↦ Y u (X v - X u)) s t n =
-      ∑ k ∈ range (2 ^ n), Y (p k) (X (p (k + 1)) - X (p k)) := by
-    simp only [dyadicSum_def, hp, Nat.cast_add, Nat.cast_one]
-  rw [hdy, ← hsum, ← sum_sub_distrib]
+  rw [show p 0 = s from dyadicPoint_zero s t n, show p (2 ^ n) = t from dyadicPoint_two_pow s t n]
+    at hsum
+  rw [dyadicSum_eq_sum_dyadicPoint, ← hsum, ← sum_sub_distrib]
   calc ‖∑ k ∈ range (2 ^ n), (Y (p k) (X (p (k + 1)) - X (p k)) -
         ∫ r in p k..p (k + 1), Y r (X' r))‖
       ≤ ∑ _k ∈ range (2 ^ n), ε * M * h :=
