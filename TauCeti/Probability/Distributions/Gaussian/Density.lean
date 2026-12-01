@@ -65,6 +65,8 @@ form into the one of `S⁻¹`.
 * `TauCeti.Probability.multivariateGaussian_absolutelyContinuous` — absolute continuity with
   respect to Lebesgue measure, and `TauCeti.Probability.multivariateGaussian_absolutelyContinuous'`
   for the converse;
+* `TauCeti.Probability.multivariateGaussian_absolutelyContinuous_multivariateGaussian` — hence
+  two such laws with a common covariance are absolutely continuous with respect to each other;
 * `TauCeti.Probability.ae_ne_zero_multivariateGaussian` — hence, in positive dimension, the law is
   almost surely nonzero;
 * `TauCeti.Probability.mutuallySingular_multivariateGaussian_volume` — singularity at every
@@ -402,6 +404,13 @@ theorem multivariateGaussian_absolutelyContinuous' (hS : S.PosDef) (m : Euclidea
   rw [multivariateGaussian_eq_withDensity hS]
   exact withDensity_absolutelyContinuous' (measurable_multivariateGaussianPDF m S).aemeasurable
     (.of_forall fun x ↦ (multivariateGaussianPDF_pos hS.det_pos m x).ne')
+
+/-- Two nondegenerate multivariate Gaussian laws with a common covariance are absolutely
+continuous with respect to each other. -/
+theorem multivariateGaussian_absolutelyContinuous_multivariateGaussian (hS : S.PosDef)
+    (m m' : EuclideanSpace ℝ ι) : multivariateGaussian m S ≪ multivariateGaussian m' S :=
+  (multivariateGaussian_absolutelyContinuous hS m).trans
+    (multivariateGaussian_absolutelyContinuous' hS m')
 
 /-- In positive dimension, a multivariate Gaussian vector with positive-definite covariance is
 almost surely nonzero. -/

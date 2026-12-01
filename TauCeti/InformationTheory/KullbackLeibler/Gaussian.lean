@@ -221,11 +221,12 @@ theorem llr_multivariateGaussian_ae_eq {ι : Type*} [Fintype ι] [DecidableEq ι
     simp only [Probability.multivariateGaussianPDFReal_smul, inv_one, Matrix.det_one, mul_one]
     rw [log_mul (by positivity) (exp_pos _).ne', log_mul (by positivity) (exp_pos _).ne', log_exp,
       log_exp]
-    simp
+    simp only [Matrix.toLpLin_one, LinearMap.id_coe, id_eq, real_inner_self_eq_norm_sq]
     field_simp
     ring
-  have hba := hb.trans (Probability.multivariateGaussian_absolutelyContinuous' hS a)
-  filter_upwards [llr_add_llr hba hb, hb.ae_le (hdens a), hb.ae_le (hdens b)] with x hx hxa hxb
+  filter_upwards [llr_add_llr
+      (Probability.multivariateGaussian_absolutelyContinuous_multivariateGaussian hS b a) hb,
+    hb.ae_le (hdens a), hb.ae_le (hdens b)] with x hx hxa hxb
   rw [Pi.add_apply, hxa, hxb] at hx
   linarith [hlog x]
 
@@ -241,13 +242,11 @@ theorem klDiv_multivariateGaussian_eq_add {ι : Type*} [Fintype ι] [DecidableEq
         ENNReal.ofReal (‖a - ∫ y, y ∂ν‖ ^ 2 / (2 * v)) := by
   set b := ∫ y, y ∂ν
   have hS : (v • (1 : Matrix ι ι ℝ)).PosDef := Matrix.PosDef.one.smul hv
-  have hac (m m' : EuclideanSpace ℝ ι) :
-      multivariateGaussian m (v • 1) ≪ multivariateGaussian m' (v • 1) :=
-    (Probability.multivariateGaussian_absolutelyContinuous hS m).trans
-      (Probability.multivariateGaussian_absolutelyContinuous' hS m')
+  have hac := Probability.multivariateGaussian_absolutelyContinuous_multivariateGaussian hS
   by_cases hνb : ν ≪ multivariateGaussian b (v • 1)
   swap
-  · -- Otherwise `ν` is singular with respect to both references and both sides are infinite.
+  · -- Otherwise `ν` is not absolutely continuous with respect to either (mutually absolutely
+    -- continuous) reference, so both sides are infinite.
     rw [klDiv_of_not_ac hνb, klDiv_of_not_ac fun h ↦ hνb (h.trans (hac a b)), top_add]
   -- The log-likelihood ratio `x ↦ (‖x - a‖² - ‖x - b‖²) / (2 v)` is affine,
   -- `⟪x - b, b - a⟫ / v + ‖a - b‖² / (2 v)`, so against every law `ρ` with a first moment and
