@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 
 /-!
@@ -69,24 +70,6 @@ open scoped ENNReal Real Topology
 namespace TauCeti
 
 variable {q : ℝ → ℂ}
-
-/-- Cauchy–Schwarz for the Riccati primitive over a part `s` of the positive half-line. -/
-private theorem norm_setIntegral_mul_diracScatteringRiccati_le
-    (hq : MemLp q 2 (volume.restrict (Ici 0))) {s : Set ℝ} (hs : s ⊆ Ici 0) {z : ℂ}
-    (hz : 0 < z.im) :
-    ‖∫ u in s, q u * diracScatteringRiccati q u z‖ ≤
-      lpNorm q 2 (volume.restrict s) * (lpNorm q 2 (volume.restrict (Ici 0)) / z.im) := by
-  have hle : volume.restrict s ≤ volume.restrict (Ici 0) := Measure.restrict_mono hs le_rfl
-  have hr := memLp_diracScatteringRiccati hq hz
-  calc ‖∫ u in s, q u * diracScatteringRiccati q u z‖
-      ≤ ∫ u in s, ‖q u‖ * ‖diracScatteringRiccati q u z‖ := by
-        simpa only [norm_mul] using
-          norm_integral_le_integral_norm (fun u ↦ q u * diracScatteringRiccati q u z)
-    _ ≤ lpNorm q 2 (volume.restrict s) *
-          lpNorm (fun u ↦ diracScatteringRiccati q u z) 2 (volume.restrict s) :=
-        (hq.mono_measure hle).integral_norm_mul_norm_le_lpNorm_mul_lpNorm (hr.mono_measure hle)
-    _ ≤ _ := mul_le_mul_of_nonneg_left
-        ((lpNorm_mono_measure hr hle).trans (lpNorm_diracScatteringRiccati_le hq hz)) lpNorm_nonneg
 
 /-- On a finite interval, `y ∫₀ᵀ q(s) r(s, iy) ds = y log a(T, iy)` tends to
 `(1/2) ∫₀ᵀ |q|²`. -/
@@ -234,12 +217,10 @@ theorem exists_log_norm_diracScatteringALimit_eq_upperHalfPlanePoissonIntegral
 modulus `log |a(∞, ·)|` of the infinite transmission coefficient is Lebesgue integrable. -/
 theorem integrable_log_norm_diracScatteringABoundary (hq : MemLp q 2 (volume.restrict (Ici 0))) :
     Integrable (fun x ↦ Real.log ‖diracScatteringABoundary q x‖) := by
-  obtain ⟨ν, hν, hmass, -, hae⟩ :=
+  obtain ⟨ν, -, hmass, -, hae⟩ :=
     exists_log_norm_diracScatteringALimit_eq_upperHalfPlanePoissonIntegral hq
-  have := hν.isFiniteMeasureOnCompacts
-  refine (integrable_toReal_of_lintegral_ne_top (Measure.measurable_rnDeriv ν volume).aemeasurable
-    ?_).congr (hae.mono fun x hx ↦ hx.symm)
-  exact ne_top_of_le_ne_top (hmass ▸ ENNReal.ofReal_ne_top) Measure.lintegral_rnDeriv_le
+  have : IsFiniteMeasure ν := ⟨hmass ▸ ENNReal.ofReal_lt_top⟩
+  exact (Measure.integrable_toReal_rnDeriv (μ := ν)).congr (hae.mono fun x hx ↦ hx.symm)
 
 /-- **The non-linear Plancherel inequality.** For a potential square-integrable on the positive
 half-line, `∫_ℝ log |a(∞, x)| dx ≤ (π/2) ∫₀^∞ |q|²`. -/
