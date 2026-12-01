@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.Order.ProjIcc
+import TauCeti.Analysis.ODE.ScalarLinear
 
 /-!
 # Grönwall's inequality with a time-dependent forcing term
@@ -22,16 +23,18 @@ forcing term to vary in time: if `‖f' t‖ ≤ K ‖f t‖ + δ t` on `[a, b)`
   `‖f t‖ ≤ ‖f a‖ exp (K (t - a)) + ∫ s in a..t, exp (K (t - s)) δ s`,
 
 which is the solution of the comparison equation `B' = K B + δ` with `B a = ‖f a‖`
-(`TauCeti.norm_le_mul_exp_add_integral_of_norm_deriv_right_le`).
+(`TauCeti.norm_le_mul_exp_add_integral_of_norm_deriv_right_le`). That this function solves the
+comparison equation is `TauCeti.hasDerivAt_mul_exp_add_integral_exp_mul`.
 
 Applied to the difference of an integral curve `γ₁` of a field `u` and an integral curve `γ₂` of a
 spatially `K`-Lipschitz field `w`, it bounds their distance on `[a, b]` by
 `dist (γ₁ a) (γ₂ a) exp (K (t - a)) + ∫ s in a..t, exp (K (t - s)) δ s` whenever the defect
 `dist (u s (γ₁ s)) (w s (γ₁ s))` of `w` along `γ₁` is at most `δ s`
-(`IsIntegralCurveOn.dist_le_mul_exp_add_integral`). No Lipschitz condition is placed on `u`, and
-the defect is measured along `γ₁` only. This is the form of Grönwall's inequality behind error
-bounds for perturbed differential equations, such as the comparison of the flows of an exact and
-an approximate vector field.
+(`IsIntegralCurveOn.dist_le_mul_exp_add_integral`). It suffices that `w` be `K`-Lipschitz on
+sets containing both curves (`IsIntegralCurveOn.dist_le_mul_exp_add_integral_of_mem`). No
+Lipschitz condition is placed on `u`, and the defect is measured along `γ₁` only. This is the form
+of Grönwall's inequality behind error bounds for perturbed differential equations, such as the
+comparison of the flows of an exact and an approximate vector field.
 
 ## References
 
@@ -49,24 +52,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace TauCeti
 
-/-- The solution `t ↦ c exp (K (t - a)) + exp (K t) ∫ₐᵗ exp (-K s) g s` of the scalar linear
-equation `B' = K B + g` with `B a = c`, for a continuous forcing `g` on the whole line. -/
-private theorem hasDerivAt_mul_exp_add_exp_mul_integral {g : ℝ → ℝ} (hg : Continuous g)
-    (a c K t : ℝ) :
-    HasDerivAt (fun r ↦ c * Real.exp (K * (r - a)) +
-        Real.exp (K * r) * ∫ s in a..r, Real.exp (-K * s) * g s)
-      (K * (c * Real.exp (K * (t - a)) +
-        Real.exp (K * t) * ∫ s in a..t, Real.exp (-K * s) * g s) + g t) t := by
-  have hc : Continuous fun s ↦ Real.exp (-K * s) * g s := by fun_prop
-  have hF := (hc.integral_hasStrictDerivAt a t).hasDerivAt
-  have h₁ := (((hasDerivAt_id t).sub_const a).const_mul K).exp.const_mul c
-  have h₂ := ((hasDerivAt_id t).const_mul K).exp.mul hF
-  refine (h₁.add h₂).congr_deriv ?_
-  have hcancel : Real.exp (K * t) * Real.exp (-K * t) = 1 := by
-    rw [← Real.exp_add, neg_mul, add_neg_cancel, Real.exp_zero]
-  simp only [id_eq]
-  linear_combination g t * hcancel
-
 /-- **Grönwall's inequality with a time-dependent forcing term.** If `f` is continuous on
 `[a, b]`, has right derivative `f' t` at every `t ∈ [a, b)`, and `‖f' t‖ ≤ K ‖f t‖ + δ t` there
 with `δ` continuous on `[a, b]`, then `‖f t‖` is bounded on `[a, b]` by the solution
@@ -83,11 +68,11 @@ theorem norm_le_mul_exp_add_integral_of_norm_deriv_right_le {f f' : ℝ → E} {
     fun s ↦ (projIcc a b hab s).property
   have hgδ : EqOn g δ (Icc a b) := fun s hs ↦ by simp only [g, projIcc_of_mem hab hs]
   set B : ℝ → ℝ := fun r ↦ ‖f a‖ * Real.exp (K * (r - a)) +
-    Real.exp (K * r) * ∫ s in a..r, Real.exp (-K * s) * g s
+    ∫ s in a..r, Real.exp (K * (r - s)) * g s
   -- the perturbed barriers `B + ε exp ((K + 1) (r - a))` with `ε > 0` dominate `‖f‖`
   have hε (ε : ℝ) (hε : 0 < ε) : ‖f t‖ ≤ B t + ε * Real.exp ((K + 1) * (t - a)) := by
     refine image_norm_le_of_norm_deriv_right_lt_deriv_boundary hf hf' ?_
-      (fun r ↦ (hasDerivAt_mul_exp_add_exp_mul_integral hg a ‖f a‖ K r).add
+      (fun r ↦ (hasDerivAt_mul_exp_add_integral_exp_mul hg a ‖f a‖ K r).add
         ((((hasDerivAt_id r).sub_const a).const_mul (K + 1)).exp.const_mul ε)) ?_ ht
     · simp [hε.le]
     · intro r hr hfr
@@ -100,12 +85,9 @@ theorem norm_le_mul_exp_add_integral_of_norm_deriv_right_le {f f' : ℝ → E} {
       linarith
   have hBt : B t = ‖f a‖ * Real.exp (K * (t - a)) +
       ∫ s in a..t, Real.exp (K * (t - s)) * δ s := by
-    simp only [B, ← intervalIntegral.integral_const_mul]
-    congr 1
-    refine intervalIntegral.integral_congr fun s hs ↦ ?_
+    refine congrArg _ (intervalIntegral.integral_congr fun s hs ↦ ?_)
     rw [uIcc_of_le ht.1] at hs
-    simp only [hgδ ⟨hs.1, hs.2.trans ht.2⟩, ← mul_assoc, ← Real.exp_add]
-    ring_nf
+    simp only [hgδ ⟨hs.1, hs.2.trans ht.2⟩]
   refine hBt ▸ le_iff_forall_pos_le_add.mpr fun η hη ↦ ?_
   have hexp := Real.exp_pos ((K + 1) * (t - a))
   simpa [div_mul_cancel₀ η hexp.ne'] using hε (η / Real.exp ((K + 1) * (t - a))) (by positivity)
@@ -113,15 +95,16 @@ theorem norm_le_mul_exp_add_integral_of_norm_deriv_right_le {f f' : ℝ → E} {
 end TauCeti
 
 /-- **Distance between an integral curve and an approximate one.** Let `γ₁` be an integral curve
-of `u` and `γ₂` an integral curve of `w` on `[a, b]`, where `w s` is `K`-Lipschitz for
-`s ∈ [a, b)`. If the defect `dist (u s (γ₁ s)) (w s (γ₁ s))` of `w` along `γ₁` is at most `δ s`
-on `[a, b)`, with `δ` continuous on `[a, b]`, then on `[a, b]`
+of `u` and `γ₂` an integral curve of `w` on `[a, b]`, where `w s` is `K`-Lipschitz on a set `S s`
+containing `γ₁ s` and `γ₂ s` for `s ∈ [a, b)`. If the defect `dist (u s (γ₁ s)) (w s (γ₁ s))` of
+`w` along `γ₁` is at most `δ s` on `[a, b)`, with `δ` continuous on `[a, b]`, then on `[a, b]`
 `dist (γ₁ t) (γ₂ t) ≤ dist (γ₁ a) (γ₂ a) exp (K (t - a)) + ∫ s in a..t, exp (K (t - s)) δ s`. -/
-theorem IsIntegralCurveOn.dist_le_mul_exp_add_integral {u w : ℝ → E → E} {γ₁ γ₂ : ℝ → E}
-    {δ : ℝ → ℝ} {a b : ℝ} {K : ℝ≥0} (h₁ : IsIntegralCurveOn γ₁ u (Icc a b))
-    (h₂ : IsIntegralCurveOn γ₂ w (Icc a b)) (hLip : ∀ s ∈ Ico a b, LipschitzWith K (w s))
-    (hδ : ContinuousOn δ (Icc a b)) (hdefect : ∀ s ∈ Ico a b, dist (u s (γ₁ s)) (w s (γ₁ s)) ≤ δ s)
-    {t : ℝ} (ht : t ∈ Icc a b) :
+theorem IsIntegralCurveOn.dist_le_mul_exp_add_integral_of_mem {u w : ℝ → E → E}
+    {γ₁ γ₂ : ℝ → E} {S : ℝ → Set E} {δ : ℝ → ℝ} {a b : ℝ} {K : ℝ≥0}
+    (h₁ : IsIntegralCurveOn γ₁ u (Icc a b)) (h₂ : IsIntegralCurveOn γ₂ w (Icc a b))
+    (hLip : ∀ s ∈ Ico a b, LipschitzOnWith K (w s) (S s)) (h₁S : ∀ s ∈ Ico a b, γ₁ s ∈ S s)
+    (h₂S : ∀ s ∈ Ico a b, γ₂ s ∈ S s) (hδ : ContinuousOn δ (Icc a b))
+    (hdefect : ∀ s ∈ Ico a b, dist (u s (γ₁ s)) (w s (γ₁ s)) ≤ δ s) {t : ℝ} (ht : t ∈ Icc a b) :
     dist (γ₁ t) (γ₂ t) ≤ dist (γ₁ a) (γ₂ a) * Real.exp (K * (t - a)) +
       ∫ s in a..t, Real.exp (K * (t - s)) * δ s := by
   simp only [dist_eq_norm] at hdefect ⊢
@@ -136,4 +119,20 @@ theorem IsIntegralCurveOn.dist_le_mul_exp_add_integral {u w : ℝ → E → E} {
           rw [add_comm]
           exact norm_sub_le_norm_sub_add_norm_sub _ _ _
       _ ≤ K * ‖γ₁ s - γ₂ s‖ + δ s :=
-          add_le_add ((hLip s hs).norm_sub_le _ _) (hdefect s hs)
+          add_le_add ((hLip s hs).norm_sub_le (h₁S s hs) (h₂S s hs)) (hdefect s hs)
+
+/-- **Distance between an integral curve and an approximate one.** Let `γ₁` be an integral curve
+of `u` and `γ₂` an integral curve of `w` on `[a, b]`, where `w s` is `K`-Lipschitz for
+`s ∈ [a, b)`. If the defect `dist (u s (γ₁ s)) (w s (γ₁ s))` of `w` along `γ₁` is at most `δ s`
+on `[a, b)`, with `δ` continuous on `[a, b]`, then on `[a, b]`
+`dist (γ₁ t) (γ₂ t) ≤ dist (γ₁ a) (γ₂ a) exp (K (t - a)) + ∫ s in a..t, exp (K (t - s)) δ s`. -/
+theorem IsIntegralCurveOn.dist_le_mul_exp_add_integral {u w : ℝ → E → E} {γ₁ γ₂ : ℝ → E}
+    {δ : ℝ → ℝ} {a b : ℝ} {K : ℝ≥0} (h₁ : IsIntegralCurveOn γ₁ u (Icc a b))
+    (h₂ : IsIntegralCurveOn γ₂ w (Icc a b)) (hLip : ∀ s ∈ Ico a b, LipschitzWith K (w s))
+    (hδ : ContinuousOn δ (Icc a b)) (hdefect : ∀ s ∈ Ico a b, dist (u s (γ₁ s)) (w s (γ₁ s)) ≤ δ s)
+    {t : ℝ} (ht : t ∈ Icc a b) :
+    dist (γ₁ t) (γ₂ t) ≤ dist (γ₁ a) (γ₂ a) * Real.exp (K * (t - a)) +
+      ∫ s in a..t, Real.exp (K * (t - s)) * δ s :=
+  h₁.dist_le_mul_exp_add_integral_of_mem (S := fun _ ↦ univ) h₂
+    (fun s hs ↦ (hLip s hs).lipschitzOnWith) (fun _ _ ↦ mem_univ _) (fun _ _ ↦ mem_univ _) hδ
+    hdefect ht

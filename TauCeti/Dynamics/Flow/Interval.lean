@@ -22,7 +22,8 @@ also continuous in time, the speed of each trajectory grows at most affinely in 
 point.
 
 The flows of two fields drift apart at a rate controlled by their difference: if `w` is
-continuous in time and `K`-Lipschitz in space, the distance between the flows of `u` and `w`
+continuous in time and `K`-Lipschitz in space, and `s ↦ u s (φ s x)` is continuous on `[a, b]`
+(for instance when `u` is jointly continuous), the distance between the flows of `u` and `w`
 at time `t` is at most `∫ s in a..t, exp (K (t - s)) ‖u s (φ s x) - w s (φ s x)‖`, the difference
 of the fields being measured along the trajectory of the flow `φ` of `u`
 (`TauCeti.IsFlowOn.dist_le_integral`). This is the pathwise sampling error of replacing an exact
