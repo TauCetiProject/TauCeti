@@ -17,12 +17,12 @@ at most one step crosses `c` (`Monotone.eq_of_castSucc_le_and_lt_succ`). So such
 a decreasing step or crosses `c` in exactly one step
 (`Fin.exists_succ_lt_castSucc_or_existsUnique_castSucc_le_and_lt_succ`).
 
-For a tuple in any type, a path whose values at two steps `i ≤ j` differ changes value at some
-step between them (`Fin.exists_le_castSucc_and_succ_le_and_ne`).
-
 A nondecreasing path `0 = x₀ ≤ x₁ ≤ ⋯ ≤ xₖ = n` cuts a tuple `a₁, …, aₙ` into the consecutive,
 possibly empty, blocks between the `xⱼ`; these two statements say that each input lies in
 exactly one block.
+
+For a tuple in any type, a path whose values at two steps `i ≤ j` differ changes value at some
+step between them (`Fin.exists_le_castSucc_and_succ_le_and_ne`).
 -/
 
 public section

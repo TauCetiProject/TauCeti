@@ -525,7 +525,7 @@ private theorem coeff_blockMatrix_update_last_mul (hQ : Q.IsRightIdemCompatible 
   · refine congrFun (congrFun (congrArg _ (funext fun t => ?_)) y) y'
     rcases eq_or_ne t l with rfl | ht
     · rw [hxl', ← hidem]
-      exact Q.blockMatrix_update_last_mul_apply hQ c (by simpa using hl.1) _ _
+      exact Q.blockMatrix_update_last_mul_apply hQ c _ _ _
     · rw [hother t ht]
   -- Some empty block after `l` changes the right idempotent, and both terms vanish there.
   obtain ⟨t, hlt, -, ht⟩ := Fin.exists_le_castSucc_and_succ_le_and_ne (idemC ∘ w)
@@ -541,11 +541,8 @@ private theorem coeff_blockMatrix_update_last_mul (hQ : Q.IsRightIdemCompatible 
 
 variable {Q} in
 /-- **`P ⊠ Q` is compatible with the right idempotents of `Q`.** If `Q` is compatible with right
-idempotents `idemC`, so is `P ⊠ Q`, with the right idempotent `idemC z` at the generator `(y, z)`.
-The operation `δ¹₁` of `P ⊠ Q` feeds to `P` only empty blocks, coefficients of `δ¹₁` of `Q` along a
-path of generators, which preserve `idemC`. The last input of `δ¹_{n+2}` lies in a block that the
-empty blocks after it connect to the target, so the last input only enters through its summand at
-the right idempotent of the target. -/
+idempotents `idemC`, so is `P ⊠ Q`, with the right idempotent `idemC z` at the generator
+`(y, z)`. -/
 theorem IsRightIdemCompatible.boxTypeDA (hQ : Q.IsRightIdemCompatible ιC idemC)
     (hdB : IsUngradedDGAlgebra dB) (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
     (P.boxTypeDA Q hdB hP).IsRightIdemCompatible ιC fun p => idemC p.2 where

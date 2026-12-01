@@ -182,14 +182,18 @@ theorem blockMatrix_self_apply_eq_zero {T : Type*} {ιA : T → A} {idemA : Y �
 
 /-- **The last block only sees the right idempotent summand of the last input.** If `P` is
 compatible with right idempotents `idemA`, the entry to `y'` of the block of the block matrix of
-`a₁, …, aₙ₊₁` from `x ≤ n` to `n + 1` does not change when `aₙ₊₁` is replaced by
+`a₁, …, aₙ₊₁` from `x` to `n + 1` does not change when `aₙ₊₁` is replaced by
 `aₙ₊₁ * ιA (idemA y')`. -/
 theorem blockMatrix_update_last_mul_apply {T : Type*} {ιA : T → A} {idemA : Y → T}
-    (hP : P.IsRightIdemCompatible ιA idemA) {n : ℕ} (a : Fin (n + 1) → A) {x : Fin (n + 2)}
-    (hx : (x : ℕ) ≤ n) (y y' : Y) :
+    (hP : P.IsRightIdemCompatible ιA idemA) {n : ℕ} (a : Fin (n + 1) → A) (x : Fin (n + 2))
+    (y y' : Y) :
     P.blockMatrix (Function.update a (Fin.last n) (a (Fin.last n) * ιA (idemA y'))) x
         (Fin.last (n + 1)) y y' =
       P.blockMatrix a x (Fin.last (n + 1)) y y' := by
+  -- The empty block at `n + 1` does not contain the changed input.
+  by_cases hx : (x : ℕ) ≤ n
+  swap
+  · rw [P.blockMatrix_update_of_not_le_lt a _ (by simp only [Fin.val_last]; omega)]
   have hlen : ((Fin.last (n + 1) : ℕ) - x) = n - x + 1 := by simp only [Fin.val_last]; omega
   have hle : (x : ℕ) ≤ Fin.last (n + 1) := by simp only [Fin.val_last]; omega
   -- The block is `a_{x+1}, …, a_{n+1}`, of length `(n - x) + 1`, ending at the changed input.
