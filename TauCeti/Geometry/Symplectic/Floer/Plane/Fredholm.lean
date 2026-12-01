@@ -207,7 +207,7 @@ private theorem integral_norm_sq_le_mul_integral_floerLinearizationAdjoint_add
   have hgi : Integrable fun z ↦ ‖g z‖ ^ 2 :=
     Continuous.integrable_of_hasCompactSupport (f := fun z ↦ ‖g z‖ ^ 2)
       (hg.continuous.norm.pow 2) (hgc.comp_left (g := fun v : V →L[ℝ] ℝ ↦ ‖v‖ ^ 2) (by simp))
-  have hDisc := setIntegral_norm_sq_le_setIntegral_sobolevDensity hD₀ hgi.integrableOn
+  have hDisc := setIntegral_norm_sq_le_setIntegral_sobolevDensity hD₀
     (hg.of_le one_le_two) fun _ _ ↦ rfl
   have hEnd := setIntegral_norm_sq_le_mul_setIntegral_sobolevDensity_covectorPullback hJ hu hB
     (hg.of_le one_le_two) hgc R

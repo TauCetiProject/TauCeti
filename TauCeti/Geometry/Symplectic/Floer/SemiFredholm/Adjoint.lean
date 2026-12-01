@@ -1205,7 +1205,8 @@ theorem exists_forall_setIntegral_sobolevDensity_le_mul_integral_floerLinearizat
     nlinarith [mul_nonneg (mul_nonneg (inv_pos.2 hm).le hC₁) hX, mul_nonneg (inv_pos.2 hm).le hY]
   calc _ ≤ ∫ z in K, sobolevDensity η₀ z :=
         setIntegral_sobolevDensity_le_of_eventuallyEq_one
-          (isCompact_setOf_norm_equivRealProdCLM_symm_le a).measurableSet hK
+          (s := {z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤ a})
+          hK
           (ofPred_subset_ofPred.2 fun _ hz ↦ hz.trans hab.le) hβ1 (hη₀.of_le one_le_two)
     _ ≤ C₀ * (m⁻¹ * (∫ z, w z * ‖ω.floerLinearizationAdjoint J' Ks Kt u η₀ z‖ ^ 2) +
           ∫ z in K, ‖η₀ z‖ ^ 2) :=
@@ -1304,7 +1305,8 @@ theorem
     ((hDc hη).norm.pow 2).add (hη.continuous.norm.pow 2).continuousOn
   calc _ ≤ _ :=
         setIntegral_sobolevDensity_le_of_eventuallyEq_one
-          (isCompact_setOf_norm_equivRealProdCLM_symm_le a).measurableSet hK
+          (s := {z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤ a})
+          hK
           (ofPred_subset_ofPred.2 fun _ hz ↦ hz.trans hab.le) hβ1 (hη₀.of_le one_le_two)
     _ ≤ C₀ * ∫ z in K, (‖ω.floerLinearizationAdjoint J' Ks Kt u η₀ z‖ ^ 2 + ‖η₀ z‖ ^ 2) :=
         hint hη₀ hη₀K
