@@ -17,6 +17,7 @@ public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Closed
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Family
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 
@@ -67,6 +68,8 @@ cooriented contact structure. In terms of the annihilator line `(ker α)⁰ ⊂ 
 
 ## Main results
 
+* `TauCeti.SmoothForm.mpullback_prodMk_symplectization`: the slice at height `t` pulls `eᵗ α` back
+  to `eᵗ α`.
 * `TauCeti.SmoothForm.mextDeriv_symplectization_apply`: `d(eᵗ α) = eᵗ (dt ∧ α + dα)`.
 * `TauCeti.SmoothForm.isSymplectic_mextDerivₗ_symplectization_iff`: `d(eᵗ α)` is symplectic exactly
   when `α` is a contact form.
@@ -129,6 +132,18 @@ theorem symplectization_apply (α : SmoothForm I M ℝ 1) (p : ℝ × M)
       Real.exp p.1 * α.val p.2 ![(Manifold.tangentSpaceProdEquiv p v).2] := by
   simp only [coe_symplectization, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
     mpullback_snd_apply, Matrix.vec_single_eq_const]
+
+/-- The slice `x ↦ (t, x)` at height `t` pulls the symplectization form `eᵗ α` back to `eᵗ α`. In
+particular the slice at height `0` recovers `α`. -/
+@[simp]
+theorem mpullback_prodMk_symplectization (α : SmoothForm I M ℝ 1) (t : ℝ) :
+    mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α.symplectization =
+      Real.exp t • α := by
+  apply Subtype.ext
+  rw [coe_mpullback, coe_symplectization, TauCeti.mpullback_fun_smul,
+    ← coe_mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id),
+    mpullback_prodMk_mpullback_snd]
+  simp [Pi.smul_def]
 
 variable (I) in
 /-- The exterior derivative of the symplectization form `eᵗ α` is `eᵗ (dt ∧ α + dα)`: it takes the
