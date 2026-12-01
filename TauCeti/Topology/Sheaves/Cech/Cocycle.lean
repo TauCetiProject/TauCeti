@@ -339,7 +339,7 @@ theorem exists_d₀₁_eq_of_d₀₁_eq_cochainsMap₁ (F : TopCat.Sheaf (Module
   let s (i : ι) (k : κ) : F.obj.obj (op (V k ⊓ U i)) :=
     F.obj.map (homOfLE inf_le_left).op (b k) + F.obj.map (homOfLE (hle i k)).op (c (φ.f k) i)
   have hcover (W : Opens X) : W ≤ ⨆ k, V k ⊓ W := fun z hz ↦ by
-    obtain ⟨k, hk⟩ := Opens.mem_iSup.mp (hV.symm ▸ Set.mem_univ z : z ∈ ⨆ k, V k)
+    obtain ⟨k, hk⟩ := hV.exists_mem z
     exact Opens.mem_iSup.mpr ⟨k, hk, hz⟩
   have hcompat (i : ι) : TopCat.Presheaf.IsCompatible F.obj (fun k ↦ V k ⊓ U i) (s i) := by
     intro k l

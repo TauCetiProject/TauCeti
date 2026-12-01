@@ -122,8 +122,7 @@ theorem isZero_cechCohomology_one_pushforward (F : TopCat.Sheaf (ModuleCat.{u} R
   refine (IsZero.iff_id_eq_zero _).2 (cechCohomology_obj_hom_ext fun U ↦ ?_)
   -- a cocycle of `f_* F` for `U` is a cocycle of `F` for the cover of `X` by the preimages
   -- `f⁻¹(U y)`, hence a coboundary there, which is a coboundary of `f_* F` for `U`
-  have hU : IsOpenCover fun y ↦ (Opens.map f).obj (U.opens y) :=
-    top_unique fun x _ ↦ Opens.mem_iSup.mpr ⟨f x, U.mem_opens (f x)⟩
+  have hU : IsOpenCover fun y ↦ (Opens.map f).obj (U.opens y) := U.isOpenCover.comap f.hom
   -- the sections and restriction maps of `f_* F` are by definition those of `F` on preimages, so
   -- the cocycle identities and coboundaries for `f_* F` and `U` are those for `F` and `f⁻¹(U y)`
   have : Subsingleton (((cechComplexFunctor U.opens).obj (f _* F.obj)).homology 1) := by
