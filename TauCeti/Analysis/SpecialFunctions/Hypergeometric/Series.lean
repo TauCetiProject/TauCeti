@@ -59,14 +59,10 @@ theorem tendsto_add_mul_gaussHypergeometric_neg_natCast (a b z : ℂ) (n : ℕ) 
     Tendsto (fun c => (c + n) * gaussHypergeometric a b c z) (𝓝[≠] (-(n : ℂ)))
       (𝓝 ((-1 : ℂ) ^ n / (n ! : ℂ) *
         regularizedGaussHypergeometric a b (-n) z)) := by
-  by_cases hz : 1 - z ∈ slitPlane
-  · have hlimF : Tendsto (fun c => regularizedGaussHypergeometric a b c z)
-        (𝓝[≠] (-(n : ℂ))) (𝓝 (regularizedGaussHypergeometric a b (-n) z)) :=
-      (isEulerContinuation_regularizedGaussHypergeometric.differentiable_c
-        a b hz).continuous.continuousAt.mono_left nhdsWithin_le_nhds
-    refine ((tendsto_add_natCast_mul_Gamma n).mul hlimF).congr fun c => ?_
-    rw [gaussHypergeometric_def, mul_assoc]
-  · simp [hz]
+  refine ((tendsto_add_natCast_mul_Gamma n).mul
+    ((continuous_regularizedGaussHypergeometric_c a b z).continuousAt.mono_left
+      nhdsWithin_le_nhds)).congr fun c => ?_
+  rw [gaussHypergeometric_def, mul_assoc]
 
 /-! ### Agreement with the hypergeometric series and polynomial cases -/
 
@@ -142,9 +138,8 @@ private theorem regularizedGaussHGFun_neg_natCast_lower_ball (a b : ℂ) (n : �
   have hzero : ∑ k ∈ Finset.range (n + 1),
       (regularizedGaussHGFunSeries a b (-n)).coeff k * ζ ^ k = 0 := by
     refine Finset.sum_eq_zero fun k hk => ?_
-    have hk_le : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-    have hshift : -(n : ℂ) + (k : ℂ) = -((n - k : ℕ) : ℂ) := by rw [Nat.cast_sub hk_le]; ring
-    rw [coeff_regularizedGaussHGFunSeries, hshift, Gamma_neg_nat_eq_zero]
+    rw [coeff_regularizedGaussHGFunSeries,
+      Gamma_neg_natCast_add_natCast_eq_zero_of_le (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk))]
     simp
   have hshiftSum : HasSum (fun m : ℕ =>
       (regularizedGaussHGFunSeries a b (-n)).coeff (m + (n + 1)) * ζ ^ (m + (n + 1)))
@@ -191,15 +186,10 @@ theorem regularizedGaussHypergeometric_neg_nat (a b : ℂ) (n : ℕ) (z : ℂ) :
 theorem tendsto_gaussHypergeometric_div_Gamma_neg_natCast (a b z : ℂ) (n : ℕ) :
     Tendsto (fun c => gaussHypergeometric a b c z / Gamma c) (𝓝[≠] (-(n : ℂ)))
       (𝓝 (regularizedGaussHypergeometric a b (-n) z)) := by
-  by_cases hz : 1 - z ∈ slitPlane
-  · have hlim : Tendsto (fun c => regularizedGaussHypergeometric a b c z)
-        (𝓝[≠] (-(n : ℂ))) (𝓝 (regularizedGaussHypergeometric a b (-n) z)) :=
-      (isEulerContinuation_regularizedGaussHypergeometric.differentiable_c
-        a b hz).continuous.continuousAt.mono_left nhdsWithin_le_nhds
-    refine hlim.congr' ?_
-    filter_upwards [eventually_ne_neg_natCast_nhdsWithin_neg_natCast n] with c hc
-    exact regularizedGaussHypergeometric_eq_gaussHypergeometric_div_Gamma a b hc z
-  · simp [hz]
+  refine ((continuous_regularizedGaussHypergeometric_c a b z).continuousAt.mono_left
+    nhdsWithin_le_nhds).congr' ?_
+  filter_upwards [eventually_ne_neg_natCast_nhdsWithin_neg_natCast n] with c hc
+  exact regularizedGaussHypergeometric_eq_gaussHypergeometric_div_Gamma a b hc z
 
 /-- **Terminating regularized Gauss polynomial** (regularized form of DLMF 15.2.4): for
 `m : ℕ` and `1 - z ∈ slitPlane`, `𝐅(-m, b; c; z)` equals its terminating binomial polynomial. -/
@@ -250,10 +240,8 @@ private theorem regularizedGaussHypergeometric_sub_natCast_eq_zero (m ℓ : ℕ)
   have hcast : -(m : ℂ) - (ℓ : ℂ) = -((m + ℓ : ℕ) : ℂ) := by push_cast; ring
   rw [hcast, regularizedGaussHypergeometric_neg_natCast_left m b _ hz]
   refine Finset.sum_eq_zero fun k hk => ?_
-  have hk_le : k ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-  have hpole : -((m + ℓ : ℕ) : ℂ) + (k : ℂ) = -((m + ℓ - k : ℕ) : ℂ) := by
-    rw [Nat.cast_sub (hk_le.trans (Nat.le_add_right m ℓ))]; push_cast; ring
-  rw [hpole, Gamma_neg_nat_eq_zero]
+  rw [Gamma_neg_natCast_add_natCast_eq_zero_of_le
+    ((Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)).trans (Nat.le_add_right m ℓ))]
   simp
 
 /-- **Limit-existence step toward DLMF 15.2.6**: for `m, ℓ : ℕ`, `b, z : ℂ`,

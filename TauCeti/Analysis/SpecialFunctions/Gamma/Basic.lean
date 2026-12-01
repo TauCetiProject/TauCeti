@@ -73,6 +73,7 @@ valid for every `s`, is the form from which the growth of hypergeometric coeffic
   `Complex.Gamma_ne_zero_of_im_ne_zero` — parameters with positive real part, within distance `1`
   of `-n` (other than `-n`), or with nonzero imaginary part avoid `−ℕ`, so `Complex.Gamma` does not
   vanish there.
+* `Complex.Gamma_neg_natCast_add_natCast_eq_zero_of_le` — `Γ(-N + k) = 0` for `k ≤ N`.
 * `Complex.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add` and
   `Real.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add` — the pole-free reciprocal identity
   `(Γ s)⁻¹ = s (s + 1) ⋯ (s + n - 1) (Γ(s + n))⁻¹`, valid at every `s`.
@@ -348,6 +349,14 @@ theorem eventually_ne_neg_natCast_nhdsWithin_neg_natCast (n : ℕ) :
 /-- `Complex.Gamma` does not vanish off the real axis. -/
 theorem Gamma_ne_zero_of_im_ne_zero {z : ℂ} (hz : z.im ≠ 0) : Gamma z ≠ 0 :=
   Gamma_ne_zero fun n hn ↦ hz (by simp [hn])
+
+/-- `Γ(-N + k) = 0` whenever `k ≤ N`, since `-N + k = -(N - k)` is a nonpositive integer. -/
+theorem Gamma_neg_natCast_add_natCast_eq_zero_of_le {k N : ℕ} (h : k ≤ N) :
+    Gamma (-(N : ℂ) + k) = 0 := by
+  have hcast : -(N : ℂ) + k = -((N - k : ℕ) : ℂ) := by
+    rw [Nat.cast_sub h]
+    ring
+  rw [hcast, Gamma_neg_nat_eq_zero]
 
 /-- The reciprocal Gamma function satisfies `(Γ s)⁻¹ = s (s + 1) ⋯ (s + n - 1) (Γ(s + n))⁻¹`
 for every complex `s`, including at the nonpositive integer poles where `(Γ s)⁻¹ = 0`. -/

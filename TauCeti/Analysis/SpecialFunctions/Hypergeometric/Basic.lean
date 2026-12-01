@@ -590,6 +590,14 @@ theorem differentiableOn_regularizedGaussHypergeometric_z (a b c : ℂ) :
     DifferentiableOn ℂ (regularizedGaussHypergeometric a b c) {z | 1 - z ∈ slitPlane} :=
   (analyticOnNhd_regularizedGaussHypergeometric_z a b c).differentiableOn
 
+/-- For fixed `a`, `b`, `z`, `c ↦ 𝐅(a, b; c; z)` is continuous on `ℂ` (identically `0` off the
+cut plane). -/
+theorem continuous_regularizedGaussHypergeometric_c (a b z : ℂ) :
+    Continuous fun c => regularizedGaussHypergeometric a b c z := by
+  by_cases hz : 1 - z ∈ slitPlane
+  · exact (isEulerContinuation_regularizedGaussHypergeometric.differentiable_c a b hz).continuous
+  · simp [hz, continuous_const]
+
 /-- **Joint holomorphy of `F`** in `(a, b, c, z)` away from the poles `c ∈ {0, -1, -2, …}` and
 the branch cut `[1, ∞)`. -/
 theorem analyticOnNhd_gaussHypergeometric :
