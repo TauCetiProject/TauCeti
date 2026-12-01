@@ -31,8 +31,9 @@ pairwise distinct weights `w` it is a Morse function
 `TauCeti.ComplexProjectiveSpace.totalCriticalCount_momentFunction`). Its Morse index at a critical
 point is that of the moment function of the projectivization at the corresponding line
 (`TauCeti.ComplexProjectiveSpace.manifoldMorseIndex_momentFunction`), twice the number of weights
-below `w k` at `[eₖ]`. These indices are all even, so the function is a perfect Morse function for
-every division ring of coefficients
+below `w k` at `[eₖ]`
+(`TauCeti.ComplexProjectiveSpace.manifoldMorseIndex_momentFunction_mk_single`). These indices are
+all even, so the function is a perfect Morse function for every division ring of coefficients
 (`TauCeti.ComplexProjectiveSpace.isPerfectMorse_momentFunction`), and the Betti numbers of `CPⁿ`
 with coefficients in any division ring add up to its number `n + 1` of critical points
 (`TauCeti.ComplexProjectiveSpace.sum_bettiNumber`).
@@ -137,6 +138,19 @@ theorem manifoldMorseIndex_momentFunction {x : ComplexProjectiveSpace n}
   rw [criticalPoints_momentFunction_eq_preimage] at hx
   exact (isLocalDiffeomorph_homeomorphProjectivization n ∞ x).manifoldMorseIndex_comp (by simp)
     (contMDiff_projectiveMomentFunction w).contMDiffAt hx
+
+/-- **The Morse index of the moment function on `CPⁿ` at `[eₖ]`** is twice the number of weights
+below `w k`. -/
+theorem manifoldMorseIndex_momentFunction_mk_single (w : Fin (n + 1) → ℝ) (k : Fin (n + 1)) :
+    manifoldMorseIndex 𝓘(ℝ, Fin n → ℂ) (momentFunction w)
+      (mk n ⟨EuclideanSpace.single k 1, by simp⟩) = 2 * {i | w i < w k}.ncard := by
+  have h : homeomorphProjectivization n (mk n ⟨EuclideanSpace.single k 1, by simp⟩) =
+      Projectivization.mk ℂ (Pi.single k 1) (by simp) := by
+    simp [homeomorphProjectivization_mk]
+  rw [manifoldMorseIndex_momentFunction (by
+      rw [criticalPoints_momentFunction_eq_preimage, mem_preimage, h]
+      exact mk_single_mem_criticalPoints_projectiveMomentFunction w k), h,
+    manifoldMorseIndex_projectiveMomentFunction, Complex.finrank_real_complex]
 
 /-- **The moment function on `CPⁿ` is perfect.** For pairwise distinct weights, the moment function
 on `CPⁿ` is a perfect Morse function for every division ring of coefficients: its Morse indices are

@@ -19,8 +19,9 @@ and let `f = TauCeti.ComplexProjectiveSpace.momentFunction w` be its moment func
 function with the `n + 1` critical points `[eₖ]`, the classes of the unit coordinate vectors, and
 the Betti numbers of `CPⁿ` with coefficients in any division ring add up to `n + 1`
 (`TauCeti.ComplexProjectiveSpace.sum_bettiNumber`). It is the component along `i diag(w)` of the
-moment map of `U(n + 1)` acting on `CPⁿ`
-(`TauCeti.ComplexProjectiveSpace.momentFunction_eq_unitaryMomentMap`).
+moment map `TauCeti.ComplexProjectiveSpace.unitaryMomentMap` of `U(n + 1)` acting on `CPⁿ`
+(`TauCeti.ComplexProjectiveSpace.momentFunction_eq_unitaryMomentMap`), which is a moment map for
+the rescaled form `-2π ω_FS`, not for `ω_FS` itself.
 
 For `ε > 0` small, the time-one map `φ_ε` of the autonomous Hamiltonian `ε f` fixes exactly the
 points `[eₖ]` (`TauCeti.ComplexProjectiveSpace.exists_pos_forall_fixedPoints_eq_range_mk_single`),
@@ -71,17 +72,12 @@ variable {n : ℕ} {w : Fin (n + 1) → ℝ}
 /-- **The moment function is a component of the unitary moment map.** The moment function with
 weights `w` on `CPⁿ` is the component of the moment map
 `TauCeti.ComplexProjectiveSpace.unitaryMomentMap` of `U(n + 1)` along the element `i diag(w)` of the
-Lie algebra of the diagonal torus. -/
+Lie algebra of the diagonal torus. That map is a moment map for the rescaled form `-2π ω_FS`, not
+for the Fubini–Study form `ω_FS` used in the fixed-point theorems below. -/
 theorem momentFunction_eq_unitaryMomentMap (w : Fin (n + 1) → ℝ) (x : ComplexProjectiveSpace n) :
     momentFunction w x = unitaryMomentMap n x (unitaryTorusLieMap (Fin (n + 1)) w) := by
   obtain ⟨y, rfl⟩ := mk_surjective n x
-  have h (k : Fin (n + 1)) := congrFun (unitaryTorusRestriction_unitaryMomentMap_mk y) k
-  simp only [unitaryTorusRestriction_apply] at h
-  have hw : w = ∑ k, w k • Pi.single k (1 : ℝ) := by
-    ext j
-    simp [Finset.sum_apply, Pi.single_apply]
-  conv_rhs => rw [hw]
-  simp only [map_sum, map_smul, smul_eq_mul, h, momentFunction_mk]
+  rw [apply_unitaryTorusLieMap, unitaryTorusRestriction_unitaryMomentMap_mk, momentFunction_mk]
 
 /-- **Small multiples of the moment function on `CPⁿ` fix the coordinate points.** For pairwise
 distinct weights `w` there is `ε₀ > 0` such that for `0 < ε ≤ ε₀` the time-one map of the
