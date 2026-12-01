@@ -72,17 +72,7 @@ private theorem exists_norm_sub_lt_sqrt_half_finrank (L : Submodule ℤ E)
   borelize E
   let r := √((finrank ℝ E : ℝ) / 2)
   have hr : 0 < r := sqrt_pos.2 (by positivity)
-  -- Otherwise the dual contains arbitrarily short vectors from the orthogonal complement.
-  have : IsZLattice ℝ L := ⟨by
-    let K := span ℝ (L : Set E)
-    by_contra hK
-    have : Nontrivial Kᗮ := Submodule.nontrivial_iff_ne_bot.mpr
-      (fun h ↦ hK (Submodule.orthogonal_eq_bot_iff.mp h))
-    obtain ⟨x, hx⟩ := exists_norm_eq Kᗮ (half_pos hr).le
-    have hx₀ : (x : E) ≠ 0 := norm_ne_zero_iff.mp
-      (show ‖x‖ ≠ 0 from ne_of_eq_of_ne hx (half_pos hr).ne')
-    have h : r ≤ ‖x‖ := hshort x (mem_dual_of_mem_orthogonal_span x.property) hx₀
-    linarith⟩
+  have : IsZLattice ℝ L := ⟨span_eq_top_of_forall_mem_dual_le_norm hr hshort⟩
   let f (x : dual L) := exp (-(π * ‖(x : E)‖ ^ 2))
   let R := ∑' x : {x : dual L // x ≠ 0}, f x.val
   have hmass : gaussianSum (dual L) 1 0 = 1 + R := by
@@ -90,16 +80,19 @@ private theorem exists_norm_sub_lt_sqrt_half_finrank (L : Submodule ℤ E)
       gaussianSum_zero_eq_one_add_tsum_ne_zero (dual L) one_ne_zero
   have hR : R ≤ (8 / 27) * (1 + R) := by
     rw [← hmass]
-    let e : {x : dual L // r ≤ ‖(0 : E) + (x : E)‖} ≃ {x : dual L // x ≠ 0} :=
-      Equiv.subtypeEquivRight fun x ↦ by
-        simp only [zero_add]
-        refine ⟨?_, fun hx ↦ hshort x x.property (Subtype.coe_ne_coe.mpr hx)⟩
-        rintro hx rfl
-        exact hr.not_ge (by simpa using hx)
-    have ht := tsum_gaussian_outside_sqrt_half_finrank_le (dual L) hn (0 : E)
-    dsimp only [R]
-    rw [← e.tsum_eq (fun x ↦ f x.val)]
-    simpa [f, e, neg_mul] using ht
+    have hindex (x : dual L) : r ≤ ‖(0 : E) + (x : E)‖ ↔ x ≠ 0 := by
+      simp only [zero_add]
+      refine ⟨?_, fun hx ↦ hshort x x.property (Subtype.coe_ne_coe.mpr hx)⟩
+      rintro hx rfl
+      exact hr.not_ge (by simpa only [Submodule.coe_zero, norm_zero] using hx)
+    calc
+      R = ∑' x : {x : dual L // r ≤ ‖(0 : E) + (x : E)‖}, exp (-π * ‖0 + (x.val : E)‖ ^ 2) := by
+        refine ((Equiv.subtypeEquivRight hindex).tsum_eq (fun x ↦ f x.val)).symm.trans ?_
+        refine tsum_congr fun x ↦ ?_
+        rw [Equiv.subtypeEquivRight_apply, Subtype.coe_mk]
+        dsimp only [f]
+        rw [zero_add, neg_mul]
+      _ ≤ _ := tsum_gaussian_outside_sqrt_half_finrank_le (dual L) hn (0 : E)
   have hvol : 0 < covolume (dual L) := covolume_pos (dual L)
   have hdev := abs_tsum_gaussian_dual_sub_covolume_le (dual L) u
   rw [dual_dual] at hdev
