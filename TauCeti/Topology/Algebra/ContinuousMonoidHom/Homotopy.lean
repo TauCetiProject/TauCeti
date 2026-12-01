@@ -121,6 +121,12 @@ instance : MulAction G' H.Cylinder where
 @[simp]
 theorem smul_mk (g x : G') (s : I) : g • (⟨x, s⟩ : H.Cylinder) = ⟨g * x, s⟩ := (rfl)
 
+@[simp]
+theorem fst_smul (g : G') (p : H.Cylinder) : (g • p).fst = g * p.fst := (rfl)
+
+@[simp]
+theorem snd_smul (g : G') (p : H.Cylinder) : (g • p).snd = p.snd := (rfl)
+
 /-- `G` acts on the right through the slice of `H` at the second coordinate. -/
 instance : MulAction Gᵐᵒᵖ H.Cylinder where
   smul g p := ⟨p.fst * H (p.snd, g.unop), p.snd⟩
@@ -131,6 +137,12 @@ instance : MulAction Gᵐᵒᵖ H.Cylinder where
 @[simp]
 theorem op_smul_mk (g : G) (x : G') (s : I) :
     op g • (⟨x, s⟩ : H.Cylinder) = ⟨x * H (s, g), s⟩ := (rfl)
+
+@[simp]
+theorem fst_op_smul (g : G) (p : H.Cylinder) : (op g • p).fst = p.fst * H (p.snd, g) := (rfl)
+
+@[simp]
+theorem snd_op_smul (g : G) (p : H.Cylinder) : (op g • p).snd = p.snd := (rfl)
 
 instance : SMulCommClass G' Gᵐᵒᵖ H.Cylinder where
   smul_comm _ _ _ := Cylinder.ext (mul_assoc _ _ _).symm rfl

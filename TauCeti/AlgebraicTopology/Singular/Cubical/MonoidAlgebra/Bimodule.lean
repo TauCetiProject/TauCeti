@@ -569,6 +569,15 @@ theorem cubicalChainModuleToAlgebra_lof (φ : C(Y, G)) {n : ℕ}
       cubicalChainLof G R n (NormalizedCubicalChain.map R φ n c) := by
   simp [cubicalChainModuleToAlgebra, cubicalChainSumMap_lof]
 
+/-- `cubicalChainModuleToAlgebra` preserves cohomological degree. -/
+theorem cubicalChainModuleToAlgebra_mem (φ : C(Y, G)) {i : ℤ} {x : cubicalChainModule Y H R}
+    (hx : x ∈ cubicalChainModuleGrading Y H R i) :
+    cubicalChainModuleToAlgebra R φ x ∈ cubicalChainGrading G R i := by
+  rcases mem_cubicalChainModuleGrading_iff.1 hx with rfl | ⟨n, c, hn, rfl⟩
+  · simp only [map_zero, Submodule.zero_mem]
+  · rw [cubicalChainModuleToAlgebra_lof]
+    exact (mem_cubicalChainGrading_iff _ _).2 (Or.inr ⟨n, _, hn, rfl⟩)
+
 /-- `cubicalChainModuleToAlgebra` commutes with the differentials. -/
 theorem cubicalChainModuleToAlgebra_differential (φ : C(Y, G)) (x : cubicalChainModule Y H R) :
     cubicalChainModuleToAlgebra R φ (cubicalChainModuleDifferential Y H R x) =

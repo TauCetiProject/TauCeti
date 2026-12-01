@@ -141,11 +141,8 @@ theorem pathChainToLoopChain_smul (δ : MoorePathBetween B a b) (α : loopChainA
 theorem pathChainToLoopChain_mem (δ : MoorePathBetween B a b) {i : ℤ}
     {x : cubicalChainModule (MoorePathBetween B a b) (MooreLoopSpace B b) R}
     (hx : x ∈ cubicalChainModuleGrading (MoorePathBetween B a b) (MooreLoopSpace B b) R i) :
-    pathChainToLoopChain R δ x ∈ cubicalChainGrading (MooreLoopSpace B a) R i := by
-  rcases mem_cubicalChainModuleGrading_iff.1 hx with rfl | ⟨n, c, hn, rfl⟩
-  · simp only [map_zero, Submodule.zero_mem]
-  · rw [pathChainToLoopChain_lof]
-    exact (mem_cubicalChainGrading_iff _ _).2 (Or.inr ⟨n, _, hn, rfl⟩)
+    pathChainToLoopChain R δ x ∈ cubicalChainGrading (MooreLoopSpace B a) R i :=
+  cubicalChainModuleToAlgebra_mem _ hx
 
 /-- `pathChainToLoopChain` commutes with the differentials. -/
 theorem pathChainToLoopChain_differential (δ : MoorePathBetween B a b)
