@@ -448,7 +448,7 @@ theorem house_pow_mul_auxiliaryValue_le {K : Type*} [Field K] [NumberField K] {�
       G ^ ((Fintype.card ι + 1) * L * l))) fun t _ ↦ ?_).trans_eq ?_
   · rw [mul_left_comm]
     exact house_mul_le_of_le (hP t) (house_pow_mul_auxiliaryCoeff_le hδ hα hβ hβ₀ m₀ m hl t)
-  · rw [sum_const, card_univ, Fintype.card_prod, Fintype.card_fun, Fintype.card_fin,
+  · simp only [sum_const, card_univ, Fintype.card_prod, Fintype.card_fun, Fintype.card_fin,
       Fintype.card_option, nsmul_eq_mul]
     push_cast
     have hpowL : ((L : ℝ) + 1) * ((L : ℝ) + 1) ^ (Fintype.card ι + 1) =

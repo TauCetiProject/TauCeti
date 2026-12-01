@@ -163,8 +163,8 @@ theorem eval_expDerivFactor_X_pow (c x : R) (m d : ℕ) :
         (m.choose j : R) * (d.descFactorial j : R) * c ^ (m - j) * x ^ (d - j) := by
   rw [expDerivFactor_eq_sum, ← coe_evalRingHom, map_sum]
   refine sum_congr rfl fun j _ ↦ ?_
-  rw [coe_evalRingHom, eval_mul, eval_C, iterate_derivative_X_pow_eq_smul, smul_eq_C_mul,
-    eval_mul, eval_C, eval_pow, eval_X]
+  rw [iterate_derivative_X_pow_eq_smul, smul_eq_C_mul]
+  simp only [coe_evalRingHom, eval_mul, eval_C, eval_pow, eval_X]
   ring
 
 /-- **The degree does not grow** under `(D + c) ^ m`. -/
