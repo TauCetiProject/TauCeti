@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.LinearAlgebra.CrossProduct
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 import TauCeti.LinearAlgebra.CrossProduct
@@ -22,9 +24,9 @@ about the axis `u` is given by Rodrigues' formula
 `x + sin θ (u × x) + (1 - cos θ) (u × (u × x))`
 
 (`TauCeti.rodriguesRotation`). This file records the facts about it used to recognise rotations as
-flows: it is the identity at angle `0`, it preserves the dot product of a vector with itself, at
-angular speed `a` it solves the linear equation `x' = (a u) × x`, and a vector is fixed by it
-exactly when `cos θ = 1` or the vector lies on the axis.
+flows: it is the identity at angle `0`, it is smooth, it preserves the dot product of a vector
+with itself, at angular speed `a` it solves the linear equation `x' = (a u) × x`, and a vector is
+fixed by it exactly when `cos θ = 1` or the vector lies on the axis.
 
 ## Main definitions
 
@@ -33,6 +35,8 @@ exactly when `cos θ = 1` or the vector lies on the axis.
 
 ## Main results
 
+* `TauCeti.contDiff_rodriguesRotation`: the rotation is smooth jointly in the angle and the
+  vector.
 * `TauCeti.rodriguesRotation_dotProduct_self`: the rotation preserves `x ⬝ᵥ x`.
 * `TauCeti.hasDerivAt_rodriguesRotation`: the rotation at angular speed `a` solves
   `x' = (a u) × x`.
@@ -69,6 +73,14 @@ theorem rodriguesRotation_def (u : Fin 3 → ℝ) (θ : ℝ) (x : Fin 3 → ℝ)
 @[simp]
 theorem rodriguesRotation_zero (u x : Fin 3 → ℝ) : rodriguesRotation u 0 x = x := by
   simp [rodriguesRotation_def]
+
+/-- The rotation about `u` is smooth jointly in the angle and the rotated vector. -/
+@[fun_prop]
+theorem contDiff_rodriguesRotation (u : Fin 3 → ℝ) {n : WithTop ℕ∞} :
+    ContDiff ℝ n fun p : ℝ × (Fin 3 → ℝ) ↦ rodriguesRotation u p.1 p.2 := by
+  have hu : ContDiff ℝ n (u ⨯₃ ·) := (LinearMap.toContinuousLinearMap (crossProduct u)).contDiff
+  simp only [rodriguesRotation_def]
+  fun_prop
 
 /-- Crossing the rotated vector with the axis. -/
 theorem cross_rodriguesRotation (hu : u ⬝ᵥ u = 1) (θ : ℝ) (x : Fin 3 → ℝ) :

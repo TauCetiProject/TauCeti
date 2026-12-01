@@ -149,7 +149,6 @@ private theorem codRestrict_rotationCurve_zero (a : ℝ) (v x : S²) :
 /-- The rotation curve is smooth. -/
 private theorem contDiff_rotationCurve (a : ℝ) (v x : S²) : ContDiff ℝ 1 (rotationCurve a v x) := by
   unfold rotationCurve
-  simp only [rodriguesRotation_def]
   fun_prop
 
 /-- The rotation curve solves `c' = (a v) × c` in `ℝ³`. -/

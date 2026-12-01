@@ -23,12 +23,14 @@ the flows of vector fields: the differential of the inclusion is injective
 
 * `TauCeti.isMIntegralCurve_codRestrict_sphere`: a `C¹` curve of `E` on the unit sphere whose
   velocity is the ambient image of `X` is an integral curve of `X`.
+
 ## Implementation notes
 
-The argument is the integral-curve half of
-`TauCeti.SymplecticForm.isMIntegralCurve_reebVectorField_sphereContactForm_iff` in
-`TauCeti/Geometry/Contact/Sphere.lean`, stated for an arbitrary vector field so that it serves
-every explicit flow on the sphere; that theorem now uses it.
+The lemma is stated for an arbitrary vector field on the sphere, so that it recognises every
+explicit flow given by a formula in `E`: for instance the Reeb orbits of the unit sphere
+(`TauCeti.SymplecticForm.isMIntegralCurve_reebVectorField_sphereContactForm_iff`) and the
+rotations of `S²` that are the Hamiltonian flows of its heights
+(`TauCeti.ofLp_coe_flowOf_hamiltonianVectorField_mul_sphereHeight`).
 -/
 
 public section
