@@ -18,9 +18,7 @@ differential the identity (`AddSubgroup.mfderiv_quotientMk`). So a vector field 
 lifts to the vector field `z ↦ V (π z)` on `E`, which is invariant under translation by `N`. This
 file compares the two.
 
-* The lift of a `C^n` field is `C^n` (`AddSubgroup.contMDiff_vectorField_quotientMk`), and the
-  projection of an integral curve of the lift is an integral curve of `V`
-  (`IsMIntegralCurve.quotientMk`).
+* The lift of a `C^n` field is `C^n` (`AddSubgroup.contMDiff_vectorField_quotientMk`).
 * The lift of a complete field is complete (`AddSubgroup.isCompleteVectorField_quotientMk`), since
   `π` is a covering map, although the lift is not compactly supported.
 * For complete fields, the projection carries the global flow of the lift to the global flow of
@@ -54,14 +52,6 @@ theorem contMDiff_vectorField_quotientMk {n : ℕ∞ω}
   exact contMDiff_vectorSpace_iff_contDiff.2 (contMDiff_iff_contDiff.1
     (h.comp (N.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, E)) (n := n)).contMDiff))
 
-/-- **Integral curves of the lift project to integral curves.** If `γ` is an integral curve of the
-lift `z ↦ V (π z)` on `E`, then `π ∘ γ` is an integral curve of `V`, since the differential of the
-projection is the identity. -/
-theorem _root_.IsMIntegralCurve.quotientMk {γ : ℝ → E}
-    (hγ : IsMIntegralCurve (I := 𝓘(ℝ, E)) γ (fun z : E ↦ (V z : E))) :
-    IsMIntegralCurve (fun t ↦ (γ t : E ⧸ N)) V := fun t ↦
-  (N.hasMFDerivAt_quotientMk (𝕜 := ℝ) (γ t)).comp t (hγ t)
-
 /-- **The lift of a complete field is complete.** The projection `π : E → E ⧸ N` is a covering
 map and a local diffeomorphism whose differential is the identity, so it relates the lift
 `z ↦ V (π z)` to `V`, and completeness ascends along it
@@ -81,18 +71,19 @@ variable [CompleteSpace E]
 /-- **The projection carries the lifted flow to the flow.** For a complete `C¹` vector field `V` on
 `E ⧸ N`, whose lift `z ↦ V (π z)` is then complete (`AddSubgroup.isCompleteVectorField_quotientMk`),
 the projection `π` semiconjugates the global flow of the lift to that of `V`:
-`π (ψ t z) = ϕ t (π z)`. -/
+`π (ψ t z) = ϕ t (π z)`. This is `MDifferentiable.apply_flowOf` for the projection, which relates
+the lift to `V`. -/
 theorem quotientMk_globalFlow
     (hV : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
       (fun y ↦ (⟨y, V y⟩ : TangentBundle 𝓘(ℝ, E) (E ⧸ N))))
     (hVc : TauCeti.IsCompleteVectorField V) (t : ℝ) (z : E) :
     (TauCeti.globalFlow (fun z : E ↦ (V z : E)) (contMDiff_vectorField_quotientMk hV)
       (isCompleteVectorField_quotientMk hVc) t z : E ⧸ N) = TauCeti.globalFlow V hV hVc t z := by
-  have h := TauCeti.globalFlow_eq_of_isMIntegralCurve hV hVc (IsMIntegralCurve.quotientMk
-    (TauCeti.isMIntegralCurve_globalFlow (contMDiff_vectorField_quotientMk hV)
-      (isCompleteVectorField_quotientMk hVc) z)) t
-  rw [Flow.map_zero_apply] at h
-  exact h.symm
+  have h := (N.isLocalDiffeomorph_quotientMk (n := 1)).mdifferentiable one_ne_zero
+    |>.apply_flowOf hV (fun z ↦ by rw [N.mfderiv_quotientMk]; rfl)
+    ((isCompleteVectorField_quotientMk hVc).mem_flowDomain t z)
+  rwa [TauCeti.flowOf_eq_globalFlow hV hVc, TauCeti.flowOf_eq_globalFlow
+    (contMDiff_vectorField_quotientMk hV) (isCompleteVectorField_quotientMk hVc)] at h
 
 end GlobalFlow
 
