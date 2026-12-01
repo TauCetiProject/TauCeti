@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.Sobolev
 public import Mathlib.Analysis.Distribution.Support
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
 public import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
+public import TauCeti.Analysis.Distribution.TemperedDistribution.ChangeOfVariables
 import TauCeti.Analysis.Convolution.Commutator
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
@@ -16,6 +17,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Distribution.TemperedDistribution.Translation
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
@@ -127,6 +129,8 @@ blocks `Δⱼ u`.
   `TemperedDistribution.littlewoodPaleyBlock_postcomp`,
   `TemperedDistribution.littlewoodPaleyBlock_postcomp_eq_compLp`: the blocks commute with the
   Bessel potentials and with post-composition by continuous linear maps on the fiber.
+* `TemperedDistribution.littlewoodPaleyBlock_compCLM_addRight`: the blocks commute with
+  translations.
 * `TemperedDistribution.littlewoodPaleyBlock_apply_apply`: the blocks are symmetric for the
   pairing with Schwartz functions, `(Δⱼ u) f = u (Δⱼ f)`.
 * `TemperedDistribution.littlewoodPaleyBlock_toTemperedDistributionCLM_eq_ite`: a Schwartz function
@@ -940,6 +944,15 @@ theorem littlewoodPaleyBlock_fourierMultiplierCLM_comm {g : E → ℂ} (hg : g.H
       (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j),
     fourierMultiplierCLM_fourierMultiplierCLM_apply
       (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j) hg, mul_comm]
+
+/-- **The Littlewood–Paley blocks commute with translations**: `Δⱼ (T (· + a)) = (Δⱼ T) (· + a)`. -/
+theorem littlewoodPaleyBlock_compCLM_addRight (j : ℕ) (a : E)
+    (hφ : (Equiv.addRight a : E → E).HasTemperateGrowth)
+    (hψ : ((Equiv.addRight a).symm : E → E).HasTemperateGrowth) (T : 𝓢'(E, F)) :
+    littlewoodPaleyBlock F φ j (compCLM F (Equiv.addRight a) hφ hψ T) =
+      compCLM F (Equiv.addRight a) hφ hψ (littlewoodPaleyBlock F φ j T) := by
+  rw [littlewoodPaleyBlock_eq_fourierMultiplierCLM]
+  exact fourierMultiplierCLM_compCLM_addRight _ a hφ hψ T
 
 /-- The Littlewood–Paley blocks commute with each other. -/
 theorem littlewoodPaleyBlock_comm (j k : ℕ) (u : 𝓢'(E, F)) :
