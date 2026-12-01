@@ -47,7 +47,7 @@ variable {E F H G M N : Type*}
   {h : M ≃ₘ^1⟮I, J⟯ N} {Λ : Set M}
 
 /-- Pushing a tangent subspace through the conjugacy commutes with mapping it by the dynamics. -/
-private theorem map_mfderiv_map_mfderiv_of_semiconj {f : M → M} {g : N → N}
+theorem map_mfderiv_map_mfderiv_of_semiconj {f : M → M} {g : N → N}
     (hc : Semiconj h f g) (x : M) (V : Submodule ℝ (TangentSpace I x)) :
     (V.map (mfderiv I J h x).toLinearMap).map (mfderiv J J g (h x)).toLinearMap =
       (V.map (mfderiv I I f x).toLinearMap).map (mfderiv I J h (f x)).toLinearMap := by
@@ -122,7 +122,7 @@ variable [RiemannianBundle (TangentSpace I : M → Type _)]
   [RiemannianBundle (TangentSpace J : N → Type _)]
 
 /-- An estimate for one step through a conjugacy, using bounds for both conjugacy derivatives. -/
-private theorem norm_mfderiv_apply_le_of_semiconj {f : M → M} {g : N → N}
+theorem norm_mfderiv_apply_le_of_semiconj {f : M → M} {g : N → N}
     (hc : Semiconj h f g) {x : M} {v : TangentSpace I x} {A B C : ℝ}
     (hforward : ‖mfderiv I J h (f x)‖ ≤ A)
     (hbackward : ‖mfderiv J I h.symm (h x)‖ ≤ B)
