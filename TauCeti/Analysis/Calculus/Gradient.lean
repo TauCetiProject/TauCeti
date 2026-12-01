@@ -240,6 +240,11 @@ does. -/
 theorem gradient_of_notMem_tsupport (h : x ∉ tsupport f) : ∇ f x = 0 := by
   rw [gradient, fderiv_of_notMem_tsupport 𝕜 h, map_zero]
 
+/-- A function vanishes, together with its gradient, off its topological support. -/
+theorem eq_zero_and_gradient_eq_zero_of_notMem_tsupport (h : x ∉ tsupport f) :
+    f x = 0 ∧ ∇ f x = 0 :=
+  ⟨image_eq_zero_of_notMem_tsupport h, gradient_of_notMem_tsupport h⟩
+
 /-- The gradient vanishes exactly where the Fréchet derivative does: `toDual` is injective. -/
 theorem gradient_eq_zero_iff : ∇ f x = 0 ↔ fderiv 𝕜 f x = 0 := by
   rw [gradient, map_eq_zero_iff _ (toDual 𝕜 F).symm.injective]
