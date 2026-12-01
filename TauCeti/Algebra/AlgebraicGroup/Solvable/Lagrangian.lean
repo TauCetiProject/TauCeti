@@ -60,11 +60,7 @@ private theorem exists_isotropic_extension {B : BilinForm k M} (hB : B.IsAlt)
   -- Lie--Kolchin on `Nᗮ / N` gives a vector moved to a multiple of itself modulo `N`.
   obtain ⟨v, hvO, hvN, c, -, hv⟩ :=
     Comodule.exists_weightVector_mod_of_isSolvable N O (hO ▸ lt_of_le_of_ne hN heq)
-  refine ⟨Subcomodule.ofBasePointsStable _
-    (Comodule.basePointsRepresentation_mem_sup_span_singleton N hv), ?_, ?_⟩ <;>
-    rw [Subcomodule.ofBasePointsStable_toSubmodule]
-  · exact Submodule.lt_sup_iff_notMem.mpr hvN
-  · exact hB.sup_span_singleton_le_orthogonal hN (hO ▸ hvO)
+  exact hB.isRefl.exists_subcomodule_gt_le_orthogonal N hN (hO ▸ hvO) hvN (hB v) hv
 
 /-- An invariant alternating form on a representation of a connected solvable affine group
 admits a subrepresentation equal to its orthogonal complement. The form may be degenerate. -/

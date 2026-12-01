@@ -35,7 +35,9 @@ isotropic fixed vector modulo `N`. Either way `N` was not maximal.
 Invariant subspaces are recognized through the action of rational points
 (`TauCeti.Subcomodule.ofBasePointsStable`), which suffices for reduced groups of finite type.
 Lie--Kolchin modulo a subrepresentation is
-`TauCeti.Comodule.exists_weightVector_mod_of_isSolvable`, shared with the alternating case.
+`TauCeti.Comodule.exists_weightVector_mod_of_isSolvable`, and adjoining an isotropic weight vector
+is `LinearMap.BilinForm.IsRefl.exists_subcomodule_gt_le_orthogonal`; both are shared with the
+alternating case.
 
 ## Main declarations
 
@@ -101,23 +103,6 @@ private theorem forall_sub_mem_of_apply_self_ne_zero {B : BilinForm k M} (hB : B
   have hc1 : c = 1 := hc.eq_one_of_pow_eq_one two_ne_zero hc2
   simpa only [hc1, map_one, one_smul] using hv g
 
-omit [ConnectedSpace (PrimeSpectrum H)] [Group.IsSolvable (WithConv (H →ₐ[k] k))]
-  [FiniteDimensional k M] in
-/-- An isotropic `w ⊥ N`, not in `N` and moved to a multiple of itself modulo `N` by every rational
-point, enlarges `N` to a larger isotropic subrepresentation `N + k w`. -/
-private theorem exists_lt_of_weight_vector {B : BilinForm k M} (hB : B.IsSymm)
-    (N : Subcomodule k H M) (hN : N.toSubmodule ≤ B.orthogonal N.toSubmodule) {w : M}
-    (hwN : w ∈ B.orthogonal N.toSubmodule) (hw : w ∉ N) (hww : B w w = 0)
-    {χ : WithConv (H →ₐ[k] k) → k}
-    (hχ : ∀ g, Comodule.basePointsRepresentation (H := H) M g w - χ g • w ∈ N) :
-    ∃ U : Subcomodule k H M, N.toSubmodule < U.toSubmodule ∧
-      U.toSubmodule ≤ B.orthogonal U.toSubmodule := by
-  refine ⟨Subcomodule.ofBasePointsStable _
-    (Comodule.basePointsRepresentation_mem_sup_span_singleton N hχ), ?_, ?_⟩ <;>
-    rw [Subcomodule.ofBasePointsStable_toSubmodule]
-  · exact Submodule.lt_sup_iff_notMem.mpr hw
-  · exact hB.isRefl.sup_span_singleton_le_orthogonal hN hwN hww
-
 omit [Algebra.FiniteType k H] [IsReduced H] [ConnectedSpace (PrimeSpectrum H)]
   [Group.IsSolvable (WithConv (H →ₐ[k] k))] [FiniteDimensional k M] in
 /-- Two orthogonal non-isotropic vectors `v, v' ⊥ N`, both fixed by every rational point modulo `N`,
@@ -167,7 +152,7 @@ private theorem exists_isotropic_extension {B : BilinForm k M} (hB : B.IsSymm)
   obtain ⟨v, hvO, hvN, c, hc, hv⟩ := Comodule.exists_weightVector_mod_of_isSolvable N O hNO
   have hvO' : v ∈ B.orthogonal N.toSubmodule := by rw [← hO]; exact hvO
   by_cases hvv : B v v = 0
-  · exact exists_lt_of_weight_vector hB N hN hvO' hvN hvv hv
+  · exact hB.isRefl.exists_subcomodule_gt_le_orthogonal N hN hvO' hvN hvv hv
   have hv1 := forall_sub_mem_of_apply_self_ne_zero hB hinv N hN hvO' hvv hc hv
   -- Pass to `(N + k v)ᗮ`, which still properly contains `N`.
   let U₁ := Subcomodule.ofBasePointsStable _
@@ -184,12 +169,12 @@ private theorem exists_isotropic_extension {B : BilinForm k M} (hB : B.IsSymm)
   have hv'O'' : v' ∈ B.orthogonal (N.toSubmodule ⊔ k ∙ v) := by rw [← hO']; exact hv'O
   have hv'O' : v' ∈ B.orthogonal N.toSubmodule := B.orthogonal_le le_sup_left hv'O''
   by_cases hv'v' : B v' v' = 0
-  · exact exists_lt_of_weight_vector hB N hN hv'O' hv'N hv'v' hv'
+  · exact hB.isRefl.exists_subcomodule_gt_le_orthogonal N hN hv'O' hv'N hv'v' hv'
   have hv'1 := forall_sub_mem_of_apply_self_ne_zero hB hinv N hN hv'O' hv'v' hc' hv'
   -- An isotropic combination of the two fixed vectors.
   obtain ⟨w, hwO, hwN, hww, hw⟩ := exists_isotropic_fixed hB N hvO' hv'O' hvv hv'v'
     (hv'O'' v (Submodule.mem_sup_right (Submodule.mem_span_singleton_self v))) hv1 hv'1
-  exact exists_lt_of_weight_vector hB N hN hwO hwN hww hw
+  exact hB.isRefl.exists_subcomodule_gt_le_orthogonal N hN hwO hwN hww hw
 
 /-- **Connected solvable groups preserve an isotropic subspace of corank at most one in its
 orthogonal.** A symmetric bilinear form, possibly degenerate, invariant under a reduced connected

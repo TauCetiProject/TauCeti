@@ -7,14 +7,15 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic
 
 /-!
 # Enlarging totally isotropic subspaces of a reflexive form
 
 A submodule `W` is totally isotropic for a bilinear form `B` when `W ≤ B.orthogonal W`. This file
 records how such a `W` interacts with a single vector `v ⊥ W`. For a reflexive form, if `v` is
-itself isotropic then `W + R v` is again totally isotropic; for an alternating form this is
-`LinearMap.BilinForm.IsAlt.sup_span_singleton_le_orthogonal`. If instead `B v v ≠ 0`, over a
+itself isotropic then `W + R v` is again totally isotropic, the case of scalar values of
+`LinearMap.IsRefl.sup_span_singleton_le_orthogonalBilin`. If instead `B v v ≠ 0`, over a
 field, the line `K v` splits off the orthogonal complement:
 `(W + K v)ᗮ + K v = Wᗮ`. In particular, when `dim Wᗮ ≥ dim W + 2`, the totally isotropic `W` is a
 proper subspace of `(W + K v)ᗮ`, which is the room needed to look for a second vector there.
@@ -47,10 +48,7 @@ isotropic, for a reflexive form. No nondegeneracy or characteristic assumption i
 theorem IsRefl.sup_span_singleton_le_orthogonal (hB : B.IsRefl) {W : Submodule R M}
     (hW : W ≤ B.orthogonal W) {v : M} (hv : v ∈ B.orthogonal W) (hvv : B v v = 0) :
     W ⊔ R ∙ v ≤ B.orthogonal (W ⊔ R ∙ v) := by
-  have hspan : R ∙ v ≤ B.orthogonal W := span_le.mpr (by simpa using hv)
-  rw [orthogonal, orthogonalBilin_sup, orthogonalBilin_span_singleton]
-  refine sup_le (le_inf hW fun w hw ↦ hB _ _ (hv w hw)) (le_inf hspan ?_)
-  exact span_le.mpr (by simpa using hvv)
+  simpa only [orthogonal] using LinearMap.IsRefl.sup_span_singleton_le_orthogonalBilin hB hW hv hvv
 
 end CommRing
 

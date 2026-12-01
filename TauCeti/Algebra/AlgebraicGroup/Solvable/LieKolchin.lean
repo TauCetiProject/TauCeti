@@ -493,11 +493,8 @@ theorem exists_weightVector_mod_of_isSolvable
   have : Module.Finite k O := O.finite
   let K := N.comap O.subtype
   have hK : K.toSubmodule ≠ ⊤ := by
-    intro h
-    obtain ⟨x, hxO, hxN⟩ := IsConcreteLE.exists_of_lt hNO
-    have hx : (⟨x, hxO⟩ : O) ∈ K.toSubmodule := h ▸ Submodule.mem_top
-    exact hxN (by simpa only [K, Subcomodule.mem_toSubmodule, Subcomodule.mem_comap,
-      Subcomodule.subtype_apply] using hx)
+    rw [Subcomodule.comap_toSubmodule, Subcomodule.subtype_toLinearMap]
+    exact fun h ↦ hNO.not_ge (Submodule.comap_subtype_eq_top.1 h)
   have : Nontrivial (O ⧸ K.toSubmodule) := Submodule.Quotient.nontrivial_iff.mpr hK
   obtain ⟨q, c, hq, hc, hcoact⟩ :=
     (hasNonzeroWeightVector_iff (k := k) (C := H)).mp
