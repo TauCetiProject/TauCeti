@@ -429,11 +429,12 @@ section RelIndex
 index in `K`, `[K : H] · μ(H) = μ(K)` for every additively left-invariant measure `μ`. -/]
 theorem Subgroup.relIndex_mul_measure_of_le {G : Type*} [Group G] [MeasurableSpace G]
     [MeasurableMul G] {H K : Subgroup G} (hHK : H ≤ K) (hK : MeasurableSet (K : Set G))
-    (hH : MeasurableSet (H : Set G)) [(H.subgroupOf K).FiniteIndex]
+    (hH : MeasurableSet (H : Set G)) [H.IsFiniteRelIndex K]
     (μ : Measure G) [μ.IsMulLeftInvariant] :
-    (H.subgroupOf K).index * μ H = μ K := by
+    H.relIndex K * μ H = μ K := by
   have h_emb : MeasurableEmbedding K.subtype := .subtypeVal hK
   have : (μ.comap K.subtype).IsMulLeftInvariant := .comap _ h_emb
+  have : (H.subgroupOf K).FiniteIndex := ⟨Subgroup.relIndex_ne_zero⟩
   have h_index := (H.subgroupOf K).index_mul_measure (h_emb.measurable hH) (μ.comap K.subtype)
   have h_image : K.subtype '' (H.subgroupOf K) = (H : Set G) := by
     rw [← Subgroup.coe_map, Subgroup.subgroupOf_map_subtype, inf_eq_left.mpr hHK]
@@ -448,16 +449,13 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [T2Sp
 theorem Subgroup.relIndex_mul_measure_inf (hK : IsCompact (K : Set G)) (hH : IsOpen (H : Set G))
     (μ : Measure G) [μ.IsMulLeftInvariant] :
     H.relIndex K * μ (H ⊓ K : Subgroup G) = μ K := by
-  -- Pull `μ` back to `K`, where `H ⊓ K` is a measurable subgroup of finite index.
-  have h_emb : MeasurableEmbedding K.subtype := .subtypeVal hK.isClosed.measurableSet
-  have : (H.subgroupOf K).FiniteIndex := ⟨Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hH hK⟩
-  have : (μ.comap K.subtype).IsMulLeftInvariant := .comap _ h_emb
-  have h_index := (H.subgroupOf K).index_mul_measure
-    (h_emb.measurable hH.measurableSet) (μ.comap K.subtype)
-  have h_image : K.subtype '' (H.subgroupOf K) = (H ⊓ K : Subgroup G) := by
-    rw [← Subgroup.coe_map, Subgroup.subgroupOf_map_subtype]
-  rwa [h_emb.comap_apply, h_emb.comap_apply, h_image, Set.image_univ, Subgroup.coe_subtype,
-    Subtype.range_coe] at h_index
+  have hrel : (H ⊓ K).relIndex K = H.relIndex K :=
+    congrArg Subgroup.index (by ext x; simp)
+  have : (H ⊓ K).IsFiniteRelIndex K :=
+    ⟨hrel ▸ Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hH hK⟩
+  rw [← hrel]
+  exact Subgroup.relIndex_mul_measure_of_le inf_le_right hK.isClosed.measurableSet
+    (hH.measurableSet.inter hK.isClosed.measurableSet) μ
 
 /-- For `K` compact with `μ(K) = 1`, `H` open and `μ` left invariant, `μ(H ∩ K) = [K : H ∩ K]⁻¹`. -/
 theorem Subgroup.measure_inf_eq_inv_relIndex (hK : IsCompact (K : Set G))

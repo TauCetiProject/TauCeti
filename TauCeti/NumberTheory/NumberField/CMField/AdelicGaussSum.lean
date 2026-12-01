@@ -339,10 +339,9 @@ private theorem norm_adelicGaussSumOne_sq_le_mul (μ : Measure 𝔸ᶠ[E])
     Subtype.val '' (finiteAdeleConductor E (b : 𝔸ᶠ[E]) : Set (integralAdeles (𝓞 E) E))
   have hμO : μ O ≠ ⊤ := isCompact_integralAdeles.measure_lt_top.ne
   have hmeas_O : MeasurableSet O := isCompact_integralAdeles.isClosed.measurableSet
-  have hS_sub : S ⊆ O := fun _ ⟨v, _, hv⟩ ↦ hv ▸ v.property
+  have hS_sub : S ⊆ O := Subtype.coe_image_subset _ _
   have hS_meas : MeasurableSet S :=
-    (MeasurableEmbedding.subtypeVal hmeas_O).measurableSet_image.mpr
-      (isOpen_finiteAdeleConductor (b : 𝔸ᶠ[E])).measurableSet
+    measurableSet_image_ideal (isOpen_finiteAdeleConductor (b : 𝔸ᶠ[E]))
   have hbound : ∀ d ∈ O,
       ‖adelicGaussPhase b d *
         (∫ x in O, (finiteAdeleAddChar E ((b : 𝔸ᶠ[E]) * (star d * x)) : ℂ) ∂μ)‖ ≤
@@ -372,24 +371,30 @@ private theorem cardQuot_mul_norm_adelicGaussSumOne_sq_le (μ : Measure 𝔸ᶠ[
     (b : selfAdjoint 𝔸ᶠ[E]) :
     ((finiteAdeleConductor E (b : 𝔸ᶠ[E])).cardQuot : ℝ) * ‖adelicGaussSumOne μ b‖ ^ 2 ≤
       (μ (integralAdeles (𝓞 E) E)).toReal ^ 2 := by
-  set O : Set 𝔸ᶠ[E] := (integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E])
-  set S : Set 𝔸ᶠ[E] :=
-    Subtype.val '' (finiteAdeleConductor E (b : 𝔸ᶠ[E]) : Set (integralAdeles (𝓞 E) E))
-  have hμO : μ O ≠ ⊤ := isCompact_integralAdeles.measure_lt_top.ne
-  have hS_ne : μ S ≠ ⊤ :=
-    ((measure_mono (fun _ ⟨v, _, hv⟩ ↦ hv ▸ v.property : S ⊆ O)).trans_lt hμO.lt_top).ne
-  have hidx_real : ((finiteAdeleConductor E (b : 𝔸ᶠ[E])).cardQuot : ℝ) * (μ S).toReal =
-      (μ O).toReal := by
+  have hμO : μ (integralAdeles (𝓞 E) E) ≠ ⊤ := isCompact_integralAdeles.measure_lt_top.ne
+  have hS_ne : μ (Subtype.val '' (finiteAdeleConductor E (b : 𝔸ᶠ[E]) :
+      Set (integralAdeles (𝓞 E) E))) ≠ ⊤ :=
+    ((measure_mono (Subtype.coe_image_subset _ _)).trans_lt hμO.lt_top).ne
+  have hidx_real : ((finiteAdeleConductor E (b : 𝔸ᶠ[E])).cardQuot : ℝ) *
+      (μ (Subtype.val '' (finiteAdeleConductor E (b : 𝔸ᶠ[E]) :
+        Set (integralAdeles (𝓞 E) E)))).toReal =
+      (μ (integralAdeles (𝓞 E) E)).toReal := by
     simpa [ENNReal.toReal_mul, ENNReal.toReal_natCast, hS_ne, hμO] using
       congrArg ENNReal.toReal (cardQuot_mul_measure_image_ideal μ
         (isOpen_finiteAdeleConductor (b : 𝔸ᶠ[E]))
         (cardQuot_finiteAdeleConductor_ne_zero (b : 𝔸ᶠ[E])))
   calc ((finiteAdeleConductor E (b : 𝔸ᶠ[E])).cardQuot : ℝ) * ‖adelicGaussSumOne μ b‖ ^ 2
-      ≤ ((finiteAdeleConductor E (b : 𝔸ᶠ[E])).cardQuot : ℝ) * ((μ S).toReal * (μ O).toReal) := by
+      ≤ ((finiteAdeleConductor E (b : 𝔸ᶠ[E])).cardQuot : ℝ) *
+          ((μ (Subtype.val '' (finiteAdeleConductor E (b : 𝔸ᶠ[E]) :
+            Set (integralAdeles (𝓞 E) E)))).toReal *
+            (μ (integralAdeles (𝓞 E) E)).toReal) := by
         gcongr; exact norm_adelicGaussSumOne_sq_le_mul μ b
-    _ = (((finiteAdeleConductor E (b : 𝔸ᶠ[E])).cardQuot : ℝ) * (μ S).toReal) * (μ O).toReal := by
+    _ = (((finiteAdeleConductor E (b : 𝔸ᶠ[E])).cardQuot : ℝ) *
+          (μ (Subtype.val '' (finiteAdeleConductor E (b : 𝔸ᶠ[E]) :
+            Set (integralAdeles (𝓞 E) E)))).toReal) *
+          (μ (integralAdeles (𝓞 E) E)).toReal := by
         ring
-    _ = (μ O).toReal ^ 2 := by rw [hidx_real, sq]
+    _ = (μ (integralAdeles (𝓞 E) E)).toReal ^ 2 := by rw [hidx_real, sq]
 
 /-- **Weyl differencing bound for adelic Gauss sums**:
 `[Ô : I(b)]^|ι| · ‖G(b)‖² ≤ μ(Ô)^{2|ι|}` for every self-adjoint finite adele `b`, shift `Γ`,
@@ -488,17 +493,17 @@ private theorem selfAdjointFiniteAdeleHaar_freqSubgroup_le
   have hker : φ.ker = (selfAdjointFiniteAdeleDual E).addSubgroupOf (freqSubgroup E I) :=
     freqSubgroupHom_ker I
   have : φ.ker.FiniteIndex := AddSubgroup.finiteIndex_ker φ
-  have hcard_le : ((selfAdjointFiniteAdeleDual E).addSubgroupOf (freqSubgroup E I)).index ≤
+  have hcard_le : (selfAdjointFiniteAdeleDual E).relIndex (freqSubgroup E I) ≤
       I.cardQuot := by
-    rw [← hker, AddSubgroup.index_ker]
+    rw [AddSubgroup.relIndex, ← hker, AddSubgroup.index_ker]
     have hle := Nat.card_le_card_of_injective _ (AddSubgroup.subtype_injective φ.range)
     have hcard_cod : Nat.card (AddChar (integralAdeles (𝓞 E) E ⧸ I.toAddSubgroup) ℂ) =
         I.cardQuot := by
       rw [Nat.card_eq_fintype_card, AddChar.card_eq, ← Nat.card_eq_fintype_card,
         ← AddSubgroup.index, ← I.cardQuot_eq_index]
     exact hle.trans_eq hcard_cod
-  have : ((selfAdjointFiniteAdeleDual E).addSubgroupOf (freqSubgroup E I)).FiniteIndex :=
-    hker ▸ ‹φ.ker.FiniteIndex›
+  have : (selfAdjointFiniteAdeleDual E).IsFiniteRelIndex (freqSubgroup E I) :=
+    ⟨by rw [AddSubgroup.relIndex, ← hker]; exact AddSubgroup.FiniteIndex.index_ne_zero⟩
   have hopen_F : IsOpen (freqSubgroup E I : Set (selfAdjoint 𝔸ᶠ[E])) :=
     AddSubgroup.isOpen_mono hdual_le (isOpen_selfAdjointFiniteAdeleDual E)
   have hidx := AddSubgroup.relIndex_mul_measure_of_le hdual_le hopen_F.measurableSet

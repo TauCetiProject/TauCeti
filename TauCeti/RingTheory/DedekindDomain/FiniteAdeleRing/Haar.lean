@@ -352,6 +352,15 @@ section CompletedIdeal
 
 variable {R K}
 
+/-- The image of an open ideal of `Ô = integralAdeles R K` in `FiniteAdeleRing R K` is
+measurable. -/
+theorem measurableSet_image_ideal {I : Ideal (integralAdeles R K)}
+    (hopen : IsOpen (I : Set (integralAdeles R K))) :
+    MeasurableSet (((↑) : integralAdeles R K → FiniteAdeleRing R K) ''
+      (I : Set (integralAdeles R K))) :=
+  (MeasurableEmbedding.subtypeVal
+    (isOpen_integralAdeles R K).measurableSet).measurableSet_image.mpr hopen.measurableSet
+
 /-- **The measure of an open finite-index ideal in `Ô`.** Any open ideal `I` of `integralAdeles R K`
 with finite index (`I.cardQuot ≠ 0`) satisfies `I.cardQuot * μ (↑ '' I) = μ Ô` for every additively
 left-invariant measure `μ` on the finite adele ring. -/
@@ -362,18 +371,15 @@ theorem cardQuot_mul_measure_image_ideal (μ : Measure (FiniteAdeleRing R K))
       (I : Set (integralAdeles R K))) = μ (integralAdeles R K) := by
   let O : AddSubgroup (FiniteAdeleRing R K) := (integralAdeles R K).toSubring.toAddSubgroup
   let H : AddSubgroup (FiniteAdeleRing R K) := I.toAddSubgroup.map O.subtype
-  have hHO : H ≤ O := fun _ ⟨v, _, hv⟩ ↦ hv ▸ v.property
+  have hHO : H ≤ O := Subtype.coe_image_subset _ _
   have hsub : H.addSubgroupOf O = I.toAddSubgroup :=
     AddSubgroup.comap_map_eq_self_of_injective O.subtype_injective I.toAddSubgroup
-  have hemb : MeasurableEmbedding ((↑) : integralAdeles R K → FiniteAdeleRing R K) :=
-    MeasurableEmbedding.subtypeVal (isOpen_integralAdeles R K).measurableSet
-  have hH_meas : MeasurableSet (H : Set (FiniteAdeleRing R K)) :=
-    hemb.measurableSet_image.mpr hopen.measurableSet
-  have : (H.addSubgroupOf O).FiniteIndex := ⟨by rw [hsub, ← I.cardQuot_eq_index]; exact hI⟩
+  have hrel : H.relIndex O = I.cardQuot := by
+    rw [AddSubgroup.relIndex, hsub, ← I.cardQuot_eq_index]
+  have : H.IsFiniteRelIndex O := ⟨hrel.symm ▸ hI⟩
   have h := AddSubgroup.relIndex_mul_measure_of_le hHO (isOpen_integralAdeles R K).measurableSet
-    hH_meas μ
-  rw [hsub, ← I.cardQuot_eq_index] at h
-  exact h
+    (measurableSet_image_ideal hopen) μ
+  rwa [hrel] at h
 
 /-- **The measure of a completed ideal.** For a nonzero ideal `N` of `R` with `R ⧸ N` finite, the
 completion `NÔ` of `N` in the integral finite adeles has `#(R ⧸ N)` times smaller measure than `Ô`
