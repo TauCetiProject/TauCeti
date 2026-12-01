@@ -56,8 +56,8 @@ continuous in the operator-norm topology.
 * `Matrix.SpecialOrthogonalGroup.centralizerContinuousMulEquiv`,
   `Matrix.SpecialOrthogonalGroup.not_isPreconnected_centralizer`: the centralizer of
   `diag(1, -1, …, -1)` in `SO(m + 1)` is `O(m)` as a topological group, so it is not connected
-  for `m ≥ 1`; for `m = 2` this is the centralizer of `diag(1, -1, -1)` in the connected group
-  `SO(3)`.
+  for even `m ≥ 2`, which is exactly when `diag(1, -1, …, -1)` is special orthogonal; for
+  `m = 2` this is the centralizer of `diag(1, -1, -1)` in the connected group `SO(3)`.
 * `TauCeti.Matrix.joined_orthogonalGroup_iff_det_eq`: two real orthogonal matrices are joined by
   a path of orthogonal matrices exactly when they have the same determinant.
 * `TauCeti.Matrix.continuousOn_reflectionMatrix`: the reflection in a nonzero vector depends
@@ -202,7 +202,8 @@ theorem coe_centralizerContinuousMulEquiv_symm_apply (h2 : IsRegular (2 : R))
       detBlockSucc R m B :=
   coe_centralizerMulEquiv_symm_apply h2 hu B
 
-/-- **The centralizer of `diag(1, -1, …, -1)` in `SO(m + 1)` is disconnected** for `m ≥ 1`, over
+/-- **The centralizer of `diag(1, -1, …, -1)` in `SO(m + 1)` is disconnected** for even `m ≥ 2`
+(the hypothesis that `u = diag(1, -1, …, -1)` is special orthogonal fails for odd `m`), over
 a `T₁` topological commutative ring without zero divisors in which `2 ≠ 0`, such as `ℝ`: it is
 homeomorphic to the orthogonal group `O(m)`
 (`Matrix.SpecialOrthogonalGroup.centralizerContinuousMulEquiv`), which is not connected. For

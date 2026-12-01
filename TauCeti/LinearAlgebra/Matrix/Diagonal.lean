@@ -24,8 +24,8 @@ Neither statement needs a unit or an associative multiplication in the entries: 
 over a `NonUnitalNonAssocSemiring`, and the second adds commutativity and cancellation by nonzero
 elements, which is what forces the off-diagonal entries to vanish. Its converse, that a matrix
 vanishing wherever the diagonal matrix separates two coordinates commutes with it, needs only
-commutativity. Over a commutative ring in which two is a non-zero-divisor, this describes the
-matrices commuting with `diag(1, -1, …, -1)` explicitly.
+commutativity. Over any ring in which two is a non-zero-divisor, the matrices commuting with
+`diag(1, -1, …, -1)` are described explicitly as well.
 
 For linear maps between based modules, the coordinate matrix is diagonal exactly when each source
 basis vector maps to the corresponding scalar multiple of the target basis vector.
@@ -54,7 +54,7 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   `TauCeti.commute_diagonal_iff` combines the two directions.
 * `TauCeti.isDiag_of_commute_diagonal`: a matrix commuting with a diagonal matrix of pairwise
   distinct entries is itself diagonal.
-* `Matrix.commute_diagonal_cons_one_neg_one_iff`: when two is a non-zero-divisor, the matrices
+* `TauCeti.commute_diagonal_cons_one_neg_one_iff`: when two is a non-zero-divisor, the matrices
   commuting with `diag(1, -1, …, -1)` are those whose row and column `0` vanish off the corner.
 * `Module.Basis.toMatrix_eq_diagonal_iff`: a linear map has a specified diagonal matrix in two
   bases exactly when it scales the corresponding basis vectors by the diagonal entries.
@@ -180,11 +180,9 @@ theorem commute_diagonal_iff {t : ι → k} {g : Matrix ι ι k} :
 
 end Commute
 
-end TauCeti
+section CommuteSigns
 
-namespace Matrix
-
-variable {R : Type*} [CommRing R] {m : ℕ}
+variable {R : Type*} [Ring R] {m : ℕ}
 
 /-- **The matrices commuting with `diag(1, -1, …, -1)`.** When two is a non-zero-divisor, a square
 matrix `A` of size `m + 1` commutes with the diagonal matrix `D` with entries `1, -1, …, -1`
@@ -207,7 +205,9 @@ theorem commute_diagonal_cons_one_neg_one_iff (h2 : IsRegular (2 : R))
     true_and, hneg, hneg', implies_true, and_true]
   exact and_comm
 
-end Matrix
+end CommuteSigns
+
+end TauCeti
 
 namespace Module.Basis
 

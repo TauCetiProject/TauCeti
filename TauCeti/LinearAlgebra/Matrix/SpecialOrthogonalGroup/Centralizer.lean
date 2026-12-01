@@ -23,7 +23,7 @@ Its image consists of the special orthogonal matrices whose column `0` vanishes 
 (`Matrix.SpecialOrthogonalGroup.mem_range_detBlockSucc_iff`): such a matrix is `diag(c, B)` with
 `B` orthogonal, and `c det B = 1` together with `(det B)² = 1` forces `c = det B`. When two is a
 non-zero-divisor, these are exactly the matrices commuting with
-`D = diag(1, -1, …, -1)` (`Matrix.commute_diagonal_cons_one_neg_one_iff`): an entry `A i j`
+`D = diag(1, -1, …, -1)` (`TauCeti.commute_diagonal_cons_one_neg_one_iff`): an entry `A i j`
 commutes past `D` exactly when `D i i = D j j` or `A i j = 0`. So whenever `D` is special
 orthogonal, as for `m` even, its centralizer in `SO(m + 1)` is a copy of `O(m)`
 (`Matrix.SpecialOrthogonalGroup.range_detBlockSucc_eq_centralizer`,
@@ -172,7 +172,7 @@ theorem range_detBlockSucc_eq_centralizer (h2 : IsRegular (2 : R))
     (detBlockSucc R m).range = Subgroup.centralizer {u} := by
   ext g
   rw [Subgroup.mem_centralizer_singleton_iff, mem_range_detBlockSucc_iff]
-  rw [← Submonoid.commute_coe_coe, hu, commute_diagonal_cons_one_neg_one_iff h2]
+  rw [← Submonoid.commute_coe_coe, hu, TauCeti.commute_diagonal_cons_one_neg_one_iff h2]
   refine ⟨fun hg ↦ ⟨hg, ?_⟩, And.left⟩
   obtain ⟨B, rfl⟩ := mem_range_detBlockSucc_iff.2 hg
   exact detBlockSucc_apply_zero_succ B
