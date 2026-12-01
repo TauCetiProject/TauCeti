@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Predecessor
 public import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Bernoulli
+public import TauCeti.Probability.Process.Tail.Basic
 import TauCeti.InformationTheory.CondExpPartitionEntropy.Kernel
 import TauCeti.Probability.Independence.InfinitePi
 
@@ -28,12 +29,10 @@ of its entropies under the fibre laws `K y`
   `δ_(false, false)` and `K false = δ_false`. Every kernel `η` with `η false = δ_false`
   reconstructs the graph law, whatever `η true` is: the fibre over `true` is empty and `true` is
   a null point of `μ.map T`, so concentration on fibres can only hold almost everywhere.
-* **The one-sided fair shift.** The predecessors of `y` are `prependBit (false, y)` and
-  `prependBit (true, y)`, each of weight `1/2` (`predecessorKernel`). The map is not invertible.
-  The first-symbol label is a fair bit under every fibre law, so it has entropy `log 2` given
-  `shift⁻¹𝔅`, equal to its entropy rate.
-
-These are the fibre-disintegration Checks of ArithmeticDynamics §2.7.
+* **The one-sided fair shift.** The predecessors of `y` are `Stream'.cons false y` and
+  `Stream'.cons true y`, each of weight `1/2` (`fairBernoulliPredecessorKernel`). The map is not
+  invertible. The first-symbol label is a fair bit under every fibre law, so it has entropy
+  `log 2` given `shift⁻¹𝔅`, equal to its entropy rate.
 -/
 
 public section
@@ -46,7 +45,7 @@ namespace TauCeti.MeasureEntropyExamples
 /-! ### The identity on two equiprobable points -/
 
 /-- For the identity on two equiprobable points, the conditional law of a point given its image
-is the Dirac mass at the image. -/
+is almost everywhere the Dirac mass at the image. -/
 theorem condDistrib_id_fairBit :
     condDistrib id (id : Bool → Bool) fairBit =ᵐ[fairBit] Kernel.id := by
   simpa using condDistrib_self (μ := fairBit) (Y := (id : Bool → Bool)) aemeasurable_id
@@ -120,54 +119,26 @@ theorem exists_ne_compProd_eq_map_const_false :
 
 /-! ### The one-sided fair shift -/
 
-/-- Prepend a bit to a one-sided path: `prependBit (b, y) = (b, y 0, y 1, …)`. -/
-def prependBit (p : Bool × (ℕ → Bool)) : ℕ → Bool
-  | 0 => p.1
-  | k + 1 => p.2 k
-
-/-- The first bit of `prependBit (b, y)` is `b`. -/
-@[simp]
-theorem prependBit_zero (p : Bool × (ℕ → Bool)) : prependBit p 0 = p.1 :=
-  (rfl)
-
-/-- Shifting `prependBit (b, y)` returns `y`. -/
-@[simp]
-theorem shift_prependBit (p : Bool × (ℕ → Bool)) : shift Bool (prependBit p) = p.2 :=
-  (rfl)
-
-/-- Prepending a bit is measurable. -/
-theorem measurable_prependBit : Measurable prependBit := by
-  refine measurable_pi_iff.2 fun n ↦ ?_
-  cases n with
-  | zero => exact measurable_fst
-  | succ k => exact (measurable_pi_apply k).comp measurable_snd
-
-/-- Prepending a bit to a fixed path is measurable in the bit. -/
-theorem measurable_prependBit_left (y : ℕ → Bool) : Measurable fun b ↦ prependBit (b, y) :=
-  measurable_prependBit.comp (measurable_id.prodMk measurable_const)
-
-/-- Every one-sided path is its first bit prepended to its shift. -/
-theorem prependBit_coordZero_shift (x : ℕ → Bool) : prependBit (x 0, shift Bool x) = x := by
-  funext n
-  cases n <;> rfl
-
 /-- The conditional law of the predecessors of a path `y` under the one-sided fair shift: the two
-paths `prependBit (false, y)` and `prependBit (true, y)`, each with weight `1/2`. -/
-noncomputable def predecessorKernel : Kernel (ℕ → Bool) (ℕ → Bool) :=
-  (Kernel.const (ℕ → Bool) fairBit ×ₖ Kernel.id).map prependBit
+paths `Stream'.cons false y` and `Stream'.cons true y`, each with weight `1/2`. -/
+noncomputable def fairBernoulliPredecessorKernel : Kernel (ℕ → Bool) (ℕ → Bool) :=
+  (Kernel.const (ℕ → Bool) fairBit ×ₖ Kernel.id).map (processCons Prod.fst Prod.snd)
 
-/-- The predecessor law of `y` is the image of the fair bit under `b ↦ prependBit (b, y)`. -/
-theorem predecessorKernel_apply (y : ℕ → Bool) :
-    predecessorKernel y = fairBit.map fun b ↦ prependBit (b, y) := by
-  rw [predecessorKernel, Kernel.map_apply _ measurable_prependBit, Kernel.prod_apply,
+/-- The predecessor law of `y` under the one-sided fair shift is the image of the fair bit under
+`b ↦ Stream'.cons b y`, written as `processCons Prod.fst Prod.snd (b, y)`. -/
+theorem fairBernoulliPredecessorKernel_apply (y : ℕ → Bool) :
+    fairBernoulliPredecessorKernel y =
+      fairBit.map fun b ↦ processCons Prod.fst Prod.snd (b, y) := by
+  rw [fairBernoulliPredecessorKernel, Kernel.map_apply _ (by fun_prop), Kernel.prod_apply,
     Kernel.const_apply, Kernel.id_apply, Measure.prod_dirac,
-    Measure.map_map measurable_prependBit (by fun_prop)]
+    Measure.map_map (by fun_prop) (by fun_prop)]
   rfl
 
-/-- The predecessor kernel is a Markov kernel. -/
-instance instIsMarkovKernelPredecessorKernel : IsMarkovKernel predecessorKernel := by
-  rw [predecessorKernel]
-  exact Kernel.IsMarkovKernel.map _ measurable_prependBit
+/-- The predecessor kernel of the one-sided fair shift is a Markov kernel. -/
+instance instIsMarkovKernelFairBernoulliPredecessorKernel :
+    IsMarkovKernel fairBernoulliPredecessorKernel := by
+  rw [fairBernoulliPredecessorKernel]
+  exact Kernel.IsMarkovKernel.map _ (by fun_prop)
 
 /-- Under the fair Bernoulli law, the first bit and the shifted path are independent, with laws
 `fairBit` and `fairBernoulli`. -/
@@ -179,8 +150,12 @@ theorem map_coordZero_shift_fairBernoulli :
       rintro _ ⟨_, rfl⟩ ⟨k, hk⟩
       exact Nat.succ_ne_zero k hk)
   have h₁ : (fun x : ℕ → Bool ↦ (x 0, shift Bool x)) =
-      Prod.map (fun f : Unit → Bool ↦ f ()) id ∘ fun x ↦ (fun _ : Unit ↦ x 0, fun b ↦ x b.succ) :=
-    rfl
+      Prod.map (fun f : Unit → Bool ↦ f ()) id ∘
+        fun x ↦ (fun _ : Unit ↦ x 0, fun b ↦ x b.succ) := by
+    funext x
+    simp only [Function.comp_apply, Prod.map_apply, id_eq, Prod.mk.injEq, true_and]
+    funext n
+    simp
   have h₂ : ((Measure.infinitePi fun _ : ℕ ↦ fairBit).map
       (fun x _ ↦ x 0 : (ℕ → Bool) → Unit → Bool)).map (fun f ↦ f ()) = fairBit := by
     rw [Measure.map_map (by fun_prop) (by fun_prop)]
@@ -189,20 +164,23 @@ theorem map_coordZero_shift_fairBernoulli :
     ← Measure.map_prod_map _ _ (by fun_prop) measurable_id, Measure.map_id, h₂]
 
 /-- The graph law of the one-sided fair shift disintegrates over the shift through
-`predecessorKernel`. -/
-theorem map_shift_prod_fairBernoulli :
-    fairBernoulli.map (fun x ↦ (shift Bool x, x)) = fairBernoulli ⊗ₘ predecessorKernel := by
+`fairBernoulliPredecessorKernel`. -/
+theorem map_shift_id_fairBernoulli_eq_compProd :
+    fairBernoulli.map (fun x ↦ (shift Bool x, x)) =
+      fairBernoulli ⊗ₘ fairBernoulliPredecessorKernel := by
   have hm : Measurable fun x : ℕ → Bool ↦ (x 0, shift Bool x) :=
     (measurable_pi_apply 0).prodMk measurable_shift
-  have hg : Measurable fun p : Bool × (ℕ → Bool) ↦ (p.2, prependBit p) :=
-    measurable_snd.prodMk measurable_prependBit
+  have hg : Measurable fun p : Bool × (ℕ → Bool) ↦ (p.2, processCons Prod.fst Prod.snd p) := by
+    fun_prop
   calc fairBernoulli.map (fun x ↦ (shift Bool x, x))
-      = (fairBernoulli.map fun x ↦ (x 0, shift Bool x)).map fun p ↦ (p.2, prependBit p) := by
+      = (fairBernoulli.map fun x ↦ (x 0, shift Bool x)).map
+          fun p ↦ (p.2, processCons Prod.fst Prod.snd p) := by
         rw [Measure.map_map hg hm]
         congr 1
         funext x
-        simp [prependBit_coordZero_shift]
-    _ = fairBernoulli ⊗ₘ predecessorKernel := by
+        refine Prod.ext rfl (funext fun n ↦ ?_)
+        cases n <;> simp
+    _ = fairBernoulli ⊗ₘ fairBernoulliPredecessorKernel := by
         rw [map_coordZero_shift_fairBernoulli]
         refine Measure.ext_prod fun {A B} hA hB ↦ ?_
         rw [Measure.map_apply hg (hA.prod hB), Measure.compProd_apply_prod hA hB,
@@ -210,35 +188,38 @@ theorem map_shift_prod_fairBernoulli :
         rw [← lintegral_indicator hA]
         refine lintegral_congr fun y ↦ ?_
         by_cases hy : y ∈ A
-        · rw [Set.indicator_of_mem hy, predecessorKernel_apply,
-            Measure.map_apply (measurable_prependBit_left y) hB]
+        · rw [Set.indicator_of_mem hy, fairBernoulliPredecessorKernel_apply,
+            Measure.map_apply (by fun_prop) hB]
           congr 1
           ext b
           simp [hy]
         · rw [Set.indicator_of_notMem hy]
           have h : (fun b : Bool ↦ (b, y)) ⁻¹'
-              ((fun p : Bool × (ℕ → Bool) ↦ (p.2, prependBit p)) ⁻¹' A ×ˢ B) = ∅ :=
+              ((fun p : Bool × (ℕ → Bool) ↦ (p.2, processCons Prod.fst Prod.snd p)) ⁻¹' A ×ˢ B) =
+                ∅ :=
             Set.eq_empty_of_forall_notMem fun b hb ↦ hy (Set.mem_prod.1 hb).1
           rw [h, measure_empty]
 
-/-- For the one-sided fair shift, the conditional law of a path given its shift is
-`predecessorKernel`: the two predecessors of `y` have weight `1/2` each. -/
+/-- For the one-sided fair shift, the conditional law of a path given its shift is almost everywhere
+`fairBernoulliPredecessorKernel`: the two predecessors of `y` have weight `1/2` each. -/
 theorem condDistrib_shift_fairBernoulli :
-    condDistrib id (shift Bool) fairBernoulli =ᵐ[fairBernoulli] predecessorKernel := by
+    condDistrib id (shift Bool) fairBernoulli =ᵐ[fairBernoulli]
+      fairBernoulliPredecessorKernel := by
   have h := condDistrib_ae_eq_of_measure_eq_compProd (μ := fairBernoulli) (Y := id)
-    (κ := predecessorKernel) measurable_shift.aemeasurable aemeasurable_id (by
+    (κ := fairBernoulliPredecessorKernel) measurable_shift.aemeasurable aemeasurable_id (by
       rw [measurePreserving_shift_fairBernoulli.map_eq]
-      exact map_shift_prod_fairBernoulli)
+      exact map_shift_id_fairBernoulli_eq_compProd)
   rwa [measurePreserving_shift_fairBernoulli.map_eq] at h
 
 /-- Under each predecessor law, the first-symbol label is a fair bit, of entropy `log 2`. -/
-theorem countablePartitionEntropy_predecessorKernel_coordZero (y : ℕ → Bool) :
-    countablePartitionEntropy (predecessorKernel y) coordZero = ENNReal.ofReal (log 2) := by
-  have hmp : MeasurePreserving coordZero (predecessorKernel y) fairBit := by
+theorem countablePartitionEntropy_fairBernoulliPredecessorKernel_coordZero (y : ℕ → Bool) :
+    countablePartitionEntropy (fairBernoulliPredecessorKernel y) coordZero =
+      ENNReal.ofReal (log 2) := by
+  have hmp : MeasurePreserving coordZero (fairBernoulliPredecessorKernel y) fairBit := by
     refine ⟨measurable_coordZero, ?_⟩
-    rw [predecessorKernel_apply,
-      Measure.map_map measurable_coordZero (measurable_prependBit_left y)]
-    have h : coordZero ∘ (fun b ↦ prependBit (b, y)) = id := by
+    rw [fairBernoulliPredecessorKernel_apply,
+      Measure.map_map measurable_coordZero (by fun_prop)]
+    have h : coordZero ∘ (fun b ↦ processCons Prod.fst Prod.snd (b, y)) = id := by
       funext b
       simp
     rw [h, Measure.map_id]
@@ -253,7 +234,7 @@ theorem condExpCountablePartitionEntropy_comap_shift_fairBernoulli :
   rw [condExpCountablePartitionEntropy_comap_eq_lintegral_condDistrib measurable_shift
       measurable_coordZero, measurePreserving_shift_fairBernoulli.map_eq,
     lintegral_congr_ae (condDistrib_shift_fairBernoulli.mono fun y hy ↦ by
-      rw [hy, countablePartitionEntropy_predecessorKernel_coordZero]),
+      rw [hy, countablePartitionEntropy_fairBernoulliPredecessorKernel_coordZero]),
     lintegral_const, measure_univ, mul_one]
 
 /-- For the one-sided fair shift, the entropy of the first-symbol label given the predecessor
