@@ -60,6 +60,59 @@ theorem natCast_pow_two_pow_eq_one_iff {a t k : ℕ} (ha : Odd a) (hk : 0 < k) :
   rw [hvpow] at hval
   omega
 
+/-- If the `2^k`-th power of an integer is a sign modulo `2^(t+k)`, the integer is itself
+a sign modulo `2^t`. For `k > 0` and `t ≥ 2`, the power must be `1` at the larger level. -/
+theorem natCast_eq_one_or_eq_neg_one_of_pow_two_pow_eq_one_or_eq_neg_one {a t k : ℕ}
+    (h : (a : ZMod (2 ^ (t + k))) ^ (2 ^ k) = 1 ∨
+      (a : ZMod (2 ^ (t + k))) ^ (2 ^ k) = -1) :
+    (a : ZMod (2 ^ t)) = 1 ∨ (a : ZMod (2 ^ t)) = -1 := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · simpa using h
+  have hu : IsUnit ((a : ZMod (2 ^ (t + k))) ^ (2 ^ k)) := by
+    rcases h with hp | hn
+    · rw [hp]; exact isUnit_one
+    · rw [hn, IsUnit.neg_iff]; exact isUnit_one
+  have hcop := (isUnit_iff_coprime _ _).mp ((isUnit_pow_iff (by positivity)).mp hu)
+  have ha : Odd a := Nat.coprime_two_right.mp
+    (hcop.coprime_dvd_right (pow_dvd_pow 2 (by omega : 1 ≤ t + k)))
+  have ha₂ := Nat.odd_iff.mp ha
+  by_cases ht : 2 ≤ t
+  swap
+  · left
+    have ht' : t = 0 ∨ t = 1 := by omega
+    rcases ht' with rfl | rfl
+    · rw [pow_zero]
+      exact Subsingleton.elim _ _
+    · simpa only [Nat.cast_one] using (natCast_eq_natCast_iff a 1 2).mpr
+        (by simpa [Nat.ModEq] using ha₂)
+  have hpos : (a : ZMod (2 ^ (t + k))) ^ (2 ^ k) = 1 := by
+    rcases h with hp | hn
+    · exact hp
+    let f := castHom (pow_dvd_pow 2 (by omega : 2 ≤ t + k)) (ZMod (2 ^ 2))
+    have he : (a : ZMod 4) ^ (2 ^ k) = -1 := by
+      simpa only [map_pow, map_neg, map_one, map_natCast] using congrArg f hn
+    have ha₄ : a % 4 = 1 ∨ a % 4 = 3 := by omega
+    have hcast : (a : ZMod 4) = 1 ∨ (a : ZMod 4) = -1 := by
+      rcases ha₄ with h₁ | h₃
+      · left
+        simpa only [Nat.cast_one] using (natCast_eq_natCast_iff a 1 4).mpr
+          (by simpa [Nat.ModEq] using h₁)
+      · right
+        exact ((natCast_eq_natCast_iff a 3 4).mpr (by simpa [Nat.ModEq] using h₃)).trans
+          (by decide)
+    have he' : (a : ZMod 4) ^ (2 ^ k) = 1 := by
+      rcases hcast with h₁ | h₁
+      · rw [h₁, one_pow]
+      · rw [h₁, (even_two.pow_of_ne_zero hk.ne').neg_pow, one_pow]
+    exact ((by decide : (1 : ZMod 4) ≠ -1) (he'.symm.trans he)).elim
+  rcases (natCast_pow_two_pow_eq_one_iff ha hk).mp hpos with h₁ | h₁
+  · left
+    simpa only [Nat.cast_one] using (natCast_eq_natCast_iff a 1 _).mpr
+      ((Nat.modEq_iff_dvd' ha.pos).mpr h₁).symm
+  · right
+    have hzero := (natCast_eq_zero_iff (a + 1) (2 ^ t)).mpr h₁
+    simpa [Nat.cast_succ, add_eq_zero_iff_eq_neg] using hzero
+
 /-- At a modulus divisible by `2^(t+k)`, the order of the negative of a residue is divisible
 by `2^(k+1)` if the residue is neither `1` nor `-1` modulo `2^t`. For an even input the
 order is zero, since the residue is not a unit. -/

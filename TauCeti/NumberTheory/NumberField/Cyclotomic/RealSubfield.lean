@@ -7,16 +7,19 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.MaximalRealSubfield
 import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.Data.ZMod.DyadicOrder
 import TauCeti.Data.ZMod.Units
 import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
-# Real cyclotomic subfields and odd-order Frobenius
+# Real cyclotomic subfields and signed Frobenius
 
 Inside a cyclotomic field of level `N`, the real subfield of level `m ∣ N` is fixed by the
 units reducing to `±1` modulo `m`. At a dyadic level `m`, the corresponding quotient of units
 is a `2`-group. Thus if an intermediate field contains this real subfield, an odd-order signed
-Frobenius in the intermediate field forces the prime to be `±1` modulo `m`.
+Frobenius in the intermediate field forces the prime to be `±1` modulo `m`. A bound on the
+order gives the analogous congruence at a smaller dyadic level.
 
 The construction uses Mathlib's `IsCyclotomicExtension.Rat.galEquivZMod_restrictNormal_apply`
 and the description of the maximal real subfield by `ζ ↦ ζ⁻¹` in
@@ -153,5 +156,58 @@ theorem natCast_eq_one_or_neg_one_of_odd_orderOf_restrictNormal {n p : ℕ} (h :
     Units.ext_iff] at hs
   simpa only [Units.val_neg, ZMod.coe_unitOfCoprime, Units.val_one, neg_eq_iff_eq_neg, neg_neg,
     or_comm] using hs
+
+/-- Suppose `E` contains the real cyclotomic subfield of level `2^(t+k)` and `σ` has
+cyclotomic exponent `-p` at that level. If the restriction to `E` has order below `2^(k+1)`
+or has odd order, then `p` is congruent to `±1` modulo `2^t`. Only the dyadic exponent of
+`σ` is specified; no coprimality with the odd part of the ambient level is required. -/
+theorem natCast_eq_one_or_neg_one_of_orderOf_restrictNormal_lt_or_odd {t k p : ℕ}
+    (h : 2 ^ (t + k) ∣ N) (E : IntermediateField ℚ L) [Normal ℚ E]
+    (hE : realCyclotomicSubfield h ≤ E) (σ : Gal(L/ℚ))
+    (hp : (ZMod.unitsMap h (galEquivZMod N L σ) : ZMod (2 ^ (t + k))) = -(p : ZMod _))
+    (hr : orderOf (σ.restrictNormal E) < 2 ^ (k + 1) ∨ Odd (orderOf (σ.restrictNormal E))) :
+    (p : ZMod (2 ^ t)) = 1 ∨ (p : ZMod (2 ^ t)) = -1 := by
+  by_cases ht : t + k = 0
+  · have ht₀ : t = 0 := by omega
+    subst t
+    rw [pow_zero]
+    exact Or.inl (Subsingleton.elim _ _)
+  let r := orderOf (σ.restrictNormal E)
+  let U := (ZMod (2 ^ (t + k)))ˣ
+  let H := Subgroup.zpowers (-1 : U)
+  let f := (ZMod.unitsMap h).comp (galEquivZMod N L).toMonoidHom
+  let u := f σ
+  have hvr : orderOf (u : U ⧸ H) ∣ r := by
+    apply (QuotientGroup.orderOf_mk_dvd_iff_pow_mem H u r).mpr
+    have hfix : σ ^ r ∈ E.fixingSubgroup := by
+      rw [← restrictNormalHom_ker, MonoidHom.mem_ker, map_pow]
+      exact pow_orderOf_eq_one (σ.restrictNormal E)
+    have hs := (realCyclotomicSubfield_le_iff h E).mp hE _ hfix
+    simpa only [H, Subgroup.mem_zpowers_neg_one_iff, u, f, MonoidHom.comp_apply,
+      MulEquiv.coe_toMonoidHom, map_pow] using hs
+  have hvt : orderOf (u : U ⧸ H) ∣ 2 ^ (t + k - 1) := by
+    refine (orderOf_map_dvd (QuotientGroup.mk' H) u).trans ?_
+    have hcard : Fintype.card U = 2 ^ (t + k - 1) := by
+      dsimp only [U]
+      rw [ZMod.card_units_eq_totient, Nat.totient_prime_pow Nat.prime_two (Nat.pos_of_ne_zero ht)]
+      simp
+    exact hcard ▸ orderOf_dvd_card (x := u)
+  obtain ⟨j, _, hj⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hvt
+  have hjr : 2 ^ j ∣ r := hj ▸ hvr
+  have hjk : j ≤ k := by
+    rcases hr with hlt | hodd
+    · have hlt' := (Nat.le_of_dvd (orderOf_pos _) hjr).trans_lt hlt
+      exact Nat.lt_succ_iff.mp ((Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp hlt')
+    · by_contra! hlt
+      exact hodd.not_two_dvd_nat ((pow_dvd_pow 2 (by omega : 1 ≤ j)).trans hjr)
+  have hu : u ^ (2 ^ k) ∈ H :=
+    (QuotientGroup.orderOf_mk_dvd_iff_pow_mem H u _).mp (hj ▸ pow_dvd_pow 2 hjk)
+  have hu₀ : (u : ZMod (2 ^ (t + k))) = -(p : ZMod _) := hp
+  have he := Subgroup.mem_zpowers_neg_one_iff.mp hu
+  apply ZMod.natCast_eq_one_or_eq_neg_one_of_pow_two_pow_eq_one_or_eq_neg_one (k := k)
+  simp only [Units.ext_iff, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one, hu₀] at he
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · simpa only [pow_zero, pow_one, neg_eq_iff_eq_neg, neg_neg, or_comm] using he
+  · simpa only [(even_two.pow_of_ne_zero hk.ne').neg_pow] using he
 
 end TauCeti.IsCyclotomicExtension.Rat
