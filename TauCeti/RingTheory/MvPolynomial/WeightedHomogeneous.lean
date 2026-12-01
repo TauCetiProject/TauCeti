@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.RingTheory.MvPolynomial.Rescale
 import Mathlib.Algebra.MonoidAlgebra.Grading
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import Mathlib.RingTheory.GradedAlgebra.RingHom
 import TauCeti.Data.Finsupp.Weight
 
 /-!
@@ -205,6 +206,21 @@ theorem IsWeightedHomogeneous.comp_weight {M N : Type*} [AddCommMonoid M] [AddCo
     φ.IsWeightedHomogeneous (r ∘ w) (r m) := fun d hd ↦ by
   simp only [← hφ hd, Finsupp.weight_apply, map_finsuppSum, map_nsmul, Function.comp_apply]
 
+/-- **Evaluation at homogeneous elements is graded.** If `g i ∈ 𝒜 (w i)` for a graded ring `𝒜`,
+then evaluating at `g` the weighted homogeneous component of weight `m` of a polynomial `φ`, for
+the weights `w`, gives the component of degree `m` of the evaluation of `φ`. -/
+theorem aeval_weightedHomogeneousComponent {M A S : Type*} [AddCommMonoid M] [DecidableEq M]
+    [CommSemiring A] [Algebra R A] [SetLike S A] [AddSubmonoidClass S A] [SMulMemClass S R A]
+    (𝒜 : M → S) [GradedRing 𝒜] {w : σ → M} {g : σ → A} (hg : ∀ i, g i ∈ 𝒜 (w i))
+    (φ : MvPolynomial σ R) (m : M) :
+    aeval g (weightedHomogeneousComponent w m φ) = DirectSum.decompose 𝒜 (aeval g φ) m := by
+  -- Evaluation is a homomorphism of graded rings for the weighted grading.
+  let := weightedGradedAlgebra R w
+  let F : weightedHomogeneousSubmodule R w →+*ᵍ 𝒜 :=
+    ⟨(aeval g).toRingHom, fun hφ ↦ (mem_weightedHomogeneousSubmodule ..).1 hφ |>.aeval_mem hg⟩
+  rw [← weightedDecomposition.decompose'_apply]
+  exact F.map_directSumDecompose (weightedHomogeneousSubmodule R w) 𝒜
+
 /-- Substituting, for each variable `i`, a polynomial that is weighted homogeneous of weight
 `w i` for the weights `v` commutes with taking weighted homogeneous components: the component of
 weight `m` of the substitution is the substitution of the component of weight `m`. -/
@@ -214,32 +230,9 @@ theorem weightedHomogeneousComponent_aeval {M : Type*} [AddCommMonoid M] {w : σ
     weightedHomogeneousComponent v m (MvPolynomial.aeval g φ) =
       MvPolynomial.aeval g (weightedHomogeneousComponent w m φ) := by
   classical
-  induction φ using MvPolynomial.induction_on' with
-  | monomial d r =>
-    have hd := isWeightedHomogeneous_monomial w d r rfl
-    rw [weightedHomogeneousComponent_of_mem (hd.aeval hg), weightedHomogeneousComponent_of_mem hd]
-    split_ifs <;> simp
-  | add p q hp hq => simp only [map_add, hp, hq]
-
-/-- **Evaluation at homogeneous elements is graded.** If `g i ∈ 𝒜 (w i)` for a graded ring `𝒜`,
-then evaluating at `g` the weighted homogeneous component of weight `m` of a polynomial `φ`, for
-the weights `w`, gives the component of degree `m` of the evaluation of `φ`. -/
-theorem aeval_weightedHomogeneousComponent {M A S : Type*} [AddCommMonoid M] [DecidableEq M]
-    [CommSemiring A] [Algebra R A] [SetLike S A] [AddSubmonoidClass S A] [SMulMemClass S R A]
-    (𝒜 : M → S) [GradedRing 𝒜] {w : σ → M} {g : σ → A} (hg : ∀ i, g i ∈ 𝒜 (w i))
-    (φ : MvPolynomial σ R) (m : M) :
-    aeval g (weightedHomogeneousComponent w m φ) = DirectSum.decompose 𝒜 (aeval g φ) m := by
-  classical
-  induction φ using MvPolynomial.induction_on' with
-  | monomial d r =>
-    have hd := isWeightedHomogeneous_monomial w d r rfl
-    have hmem := hd.aeval_mem (𝒜 := 𝒜) hg
-    rw [weightedHomogeneousComponent_of_mem hd]
-    split_ifs with h
-    · rw [DirectSum.decompose_of_mem_same 𝒜 (h ▸ hmem)]
-    · rw [map_zero, DirectSum.decompose_of_mem_ne 𝒜 hmem (Ne.symm h)]
-  | add p q hp hq =>
-    simp only [map_add, hp, hq, DirectSum.decompose_add, DirectSum.add_apply, AddMemClass.coe_add]
+  let := weightedGradedAlgebra R v
+  rw [aeval_weightedHomogeneousComponent (weightedHomogeneousSubmodule R v) hg]
+  exact (weightedDecomposition.decompose'_apply R v _ m).symm
 
 /-- **Weighted homogeneous components as coefficients.** For weights `w` in an additive
 commutative monoid `M`, substituting the monomial `x i * T ^ w i` of the monoid algebra `A[M]` for
