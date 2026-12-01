@@ -93,15 +93,6 @@ namespace InfinityOperad
 
 variable (F : E ⥤ FinPointed.{u})
 
-/-- The lifts `y ⟶ cᵢ` of inert projections in the nerve are morphisms of `E` over the inert
-projections. -/
-private lemma isHomLift_homEquiv_edge {y : (nerve E) _⦋0⦌}
-    (L : InertProjectionLifts.{u} (nerveMap F) (F.obj (nerveEquiv y)) y)
-    (i : Fin (F.obj (nerveEquiv y)).len) :
-    F.IsHomLift (FinPointed.ρ i) (nerve.homEquiv (L.edge i)) := by
-  refine isHomLift_iff_arrow_mk_eq.2 (ComposableArrows.mk₁_eq_mk₁_iff.1 ?_)
-  rw [← nerve.edge_map_nerveMap, L.map_edge i, nerve.edgeMk_edge]
-
 /-- On vertices, the Segal map of the nerve of `F` is postcomposition of morphisms of `E` with the
 lifts of the inert projections, so it is bijective when that postcomposition is. -/
 private lemma bijective_segalMap_app_zero {x y : (nerve E) _⦋0⦌}
@@ -143,7 +134,7 @@ private lemma bijective_segalMap_app_zero {x y : (nerve E) _⦋0⦌}
   obtain ⟨Φ, hΦ⟩ := segal
   let Ψ := ((Equiv.subtypeEquivRight fun g ↦ isHomLift_iff_map_eq.symm).trans Φ).trans
     (Equiv.piCongrRight fun i ↦ Equiv.subtypeEquivRight fun h ↦
-      isHomLift_comp_iff_map_eq (isHomLift_homEquiv_edge F L i))
+      isHomLift_comp_iff_map_eq ((F.isHomLift_homEquiv_iff _ _).2 (L.map_edge i)))
   have hΨ : ⇑Ψ = fun g i ↦ ⟨g.val ≫ φ i,
       (F.map_comp _ _).trans (congrArg (· ≫ F.map (φ i)) g.property)⟩ :=
     funext fun g ↦ funext fun i ↦ Subtype.ext (hΦ _ i)
@@ -207,7 +198,7 @@ theorem of_nerveMap
     have := isIso_of_bijective_app_zero (L.segalMap x e) (hdisc _ _)
       (surjective_piObj_map_const _ fun _ ↦ hdisc _ _)
       (bijective_segalMap_app_zero F L e (segal _ (fun i ↦ by
-        have := isHomLift_homEquiv_edge F L i
+        have := (F.isHomLift_homEquiv_iff _ _).2 (L.map_edge i)
         exact nerve.isStronglyCocartesian_of_isCoCartesian_edgeMk F _ _
           ((L.isCoCartesian i).of_edge_eq (by
             exact congrArg Edge.edge (nerve.homEquiv.symm_apply_apply (L.edge i)).symm))) _))

@@ -62,6 +62,7 @@ lemma obj₀EquivNerve_symm_apply_coe (F : E ⥤ B) {x y : (nerve E) _⦋0⦌}
   (rfl)
 
 /-- Postcomposition with an edge `g` of the nerve composes the corresponding morphisms. -/
+@[simp high]
 lemma obj₀EquivNerve_postcomp (F : E ⥤ B) {x y z : (nerve E) _⦋0⦌} (g : Edge y z)
     {e : Edge ((nerveMap F).app _ x) ((nerveMap F).app _ y)}
     {e' : Edge ((nerveMap F).app _ x) ((nerveMap F).app _ z)}

@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
 public import Mathlib.CategoryTheory.Discrete.Basic
 public import TauCeti.CategoryTheory.ComposableArrows.Basic
+public import TauCeti.CategoryTheory.FiberedCategory.HomLift
 
 /-!
 # Arrows and faces of simplices of the nerve, and the images of its degeneracies
@@ -470,5 +471,13 @@ lemma nerve.edge_map_nerveMap {C D : Type u} [Category.{v} C] [Category.{v} D] (
     (e.map (nerveMap F)).edge = ComposableArrows.mk₁ (F.map (nerve.homEquiv e)) := by
   rw [← nerve.homEquiv_map_nerveMap]
   exact ((nerve.mk₁_homEquiv_apply _).trans (ComposableArrows.mk₁_hom _)).symm
+
+/-- The morphism represented by an edge of a nerve lifts a base morphism exactly when its image
+edge is the `1`-simplex of that morphism, allowing arbitrary endpoints in the base. -/
+lemma Functor.isHomLift_homEquiv_iff {C D : Type u} [Category.{v} C] [Category.{v} D]
+    (F : C ⥤ D) {R S : D} (f : R ⟶ S) {x y : (nerve C) _⦋0⦌} (e : (nerve C).Edge x y) :
+    F.IsHomLift f (nerve.homEquiv e) ↔ (e.map (nerveMap F)).edge = ComposableArrows.mk₁ f := by
+  rw [isHomLift_iff_arrow_mk_eq, nerve.edge_map_nerveMap]
+  exact ComposableArrows.mk₁_eq_mk₁_iff.symm
 
 end CategoryTheory

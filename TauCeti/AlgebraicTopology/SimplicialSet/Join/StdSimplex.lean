@@ -1037,7 +1037,7 @@ noncomputable def unionJoinBoundaryHornOneOneIso :
 variable (n) in
 /-- Read in `Δ[n] ⋆ Δ[1]` and `Δ[n + 2]`, `SSet.join.unionJoinBoundaryHornOneOneIso` is
 `SSet.join.stdSimplexIso`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma unionJoinBoundaryHornOneOneIso_hom_ι :
     (unionJoinBoundaryHornOneOneIso.{u} n).hom ≫ Λ[n + 2, Fin.last (n + 2)].ι =
       (Subcomplex.unionJoin ∂Δ[n] Λ[1, 1]).ι ≫ (stdSimplexIso n 1).hom :=
@@ -1046,7 +1046,7 @@ lemma unionJoinBoundaryHornOneOneIso_hom_ι :
 variable (n) in
 /-- Read in `Δ[n + 2]` and `Δ[n] ⋆ Δ[1]`, the inverse of
 `SSet.join.unionJoinBoundaryHornOneOneIso` is the inverse of `SSet.join.stdSimplexIso`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma unionJoinBoundaryHornOneOneIso_inv_ι :
     (unionJoinBoundaryHornOneOneIso.{u} n).inv ≫ (Subcomplex.unionJoin ∂Δ[n] Λ[1, 1]).ι =
       Λ[n + 2, Fin.last (n + 2)].ι ≫ (stdSimplexIso n 1).inv :=
