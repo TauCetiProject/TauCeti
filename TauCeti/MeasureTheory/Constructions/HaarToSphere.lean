@@ -60,7 +60,7 @@ Public formalization references:
   integral over an annulus.
 * `TauCeti.quasiMeasurePreserving_norm`: the norm maps `μ` to a measure absolutely continuous with
   respect to Lebesgue measure on `ℝ`, so almost-everywhere properties of radii hold at almost every
-  point.
+  point; `TauCeti.ae_restrict_preimage_norm` is the restricted form.
 * `TauCeti.integral_norm_rpow_neg_finrank_mul_fderiv_apply_self`: the radial fundamental theorem
   of calculus.
 * `ContinuousOn.integral_toSphere_smul`: the sphere integrals `r ↦ ∫ u ∈ S, f (r • u)` depend
@@ -231,6 +231,15 @@ theorem quasiMeasurePreserving_norm : QuasiMeasurePreserving (fun x : E ↦ ‖x
     (lintegral_congr_ae ((ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.1 hs0)).mono
       fun r hr ↦ by simp [Set.indicator_of_notMem hr])).trans lintegral_zero
   rw [h0, mul_zero]
+
+/-- **Almost-everywhere properties of radii lift through the norm.** If `P r` holds for almost
+every `r ∈ S`, then `P ‖x‖` holds for `μ`-almost every `x` with `‖x‖ ∈ S`. This is the restricted
+form of `TauCeti.quasiMeasurePreserving_norm`. -/
+theorem ae_restrict_preimage_norm {S : Set ℝ} (hS : MeasurableSet S) {P : ℝ → Prop}
+    (hP : ∀ᵐ r ∂volume.restrict S, P r) :
+    ∀ᵐ x ∂μ.restrict ((fun x : E ↦ ‖x‖) ⁻¹' S), P ‖x‖ :=
+  (ae_restrict_iff' (measurable_norm hS)).2
+    (quasiMeasurePreserving_norm.ae ((ae_restrict_iff' hS).1 hP))
 
 /-- The polar-coordinate identification of `μ` with the product of `μ.toSphere` and the radial
 measure, for an integrable function: the transported integrand is integrable for the product

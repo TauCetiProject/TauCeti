@@ -259,8 +259,9 @@ private theorem hasWeakFDerivOn_const_add_intervalIntegral_comp_norm {a b : ℝ}
     HasWeakFDerivOn volume ⟨(fun x : E ↦ ‖x‖) ⁻¹' Ioo a b, isOpen_Ioo.preimage continuous_norm⟩
       (fun x ↦ c + ∫ s in a..‖x‖, g s) (fun x ↦ innerSL ℝ (g ‖x‖ • ‖x‖⁻¹ • x)) := by
   set A : Opens E := ⟨(fun x : E ↦ ‖x‖) ⁻¹' Ioo a b, isOpen_Ioo.preimage continuous_norm⟩
+  have hmem (x : E) : x ∈ A ↔ ‖x‖ ∈ Ioo a b := Opens.mem_mk.trans mem_preimage
   have hAfin : volume (A : Set E) ≠ (∞ : ℝ≥0∞) :=
-    ((measure_mono (fun x hx ↦ mem_ball_zero_iff.2 (show ‖x‖ ∈ Ioo a b from hx).2 :
+    ((measure_mono (fun x hx ↦ mem_ball_zero_iff.2 ((hmem x).1 hx).2 :
       (A : Set E) ⊆ ball 0 b)).trans_lt measure_ball_lt_top).ne
   have hC : (finrank ℝ E * volume (ball (0 : E) 1) * ENNReal.ofReal (b ^ (finrank ℝ E - 1)) :
       ℝ≥0∞) ≠ (∞ : ℝ≥0∞) := by simp [ENNReal.mul_eq_top, measure_ball_lt_top.ne]
@@ -281,13 +282,13 @@ private theorem hasWeakFDerivOn_const_add_intervalIntegral_comp_norm {a b : ℝ}
         A.isOpen.measurableSet
   · exact (integrableOn_innerSL_smul_comp_norm hgm hg v).locallyIntegrableOn
   · exact (hasWeakFDerivOn_const_add_intervalIntegral_comp_norm_of_continuous a c (hg'c k)).mono
-      fun x (hx : ‖x‖ ∈ Ioo a b) ↦ norm_ne_zero_iff.1 (ha.trans_lt hx.1).ne'
+      fun x hx ↦ norm_ne_zero_iff.1 (ha.trans_lt ((hmem x).1 hx).1).ne'
   · -- On the annulus the primitives differ by at most `‖f - g' k‖_{L¹} ≤ k⁻¹`.
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (by simpa using ENNReal.Tendsto.mul_const ENNReal.tendsto_inv_nat_nhds_zero (Or.inr hAfin))
       (fun _ ↦ bot_le) fun k ↦ (setLIntegral_mono' A.isOpen.measurableSet fun x hx ↦ ?_).trans
         (setLIntegral_const _ _).le
-    have hx : ‖x‖ ∈ Ioo a b := hx
+    replace hx := (hmem x).1 hx
     rw [add_sub_add_left_eq_sub, ← intervalIntegral.integral_sub ((hg'c k).intervalIntegrable _ _)
       ((intervalIntegrable_iff_integrableOn_Ioc_of_le hx.1.le).2
         (hg.mono_set fun s hs ↦ ⟨hs.1, hs.2.trans_lt hx.2⟩)),
@@ -296,15 +297,14 @@ private theorem hasWeakFDerivOn_const_add_intervalIntegral_comp_norm {a b : ℝ}
       ((setLIntegral_le_lintegral (Ioc a ‖x‖) _).trans (hg'le k)))
     exact setLIntegral_congr_fun measurableSet_Ioc fun s hs ↦ by
       rw [indicator_of_mem (show s ∈ Ioo a b from ⟨hs.1, hs.2.trans_lt hx.2⟩), eNorm_sub_rev]
-  · -- On the annulus the gradients differ by at most `|f - g' k| ∘ ‖·‖`; integrate in polar
-    -- coordinates.
+  · -- On the annulus the gradients differ by `|f - g' k| ∘ ‖·‖`; integrate in polar coordinates.
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (by simpa using ENNReal.Tendsto.const_mul ENNReal.tendsto_inv_nat_nhds_zero (Or.inr hC))
       (fun _ ↦ bot_le) fun k ↦ (setLIntegral_mono' A.isOpen.measurableSet fun x hx ↦ ?_).trans
         ((setLIntegral_preimage_norm_Ioo_le (f := fun r ↦ ‖f r - g' k r‖ₑ)
           ((hgm.indicator measurableSet_Ioo).sub (hg'c k).measurable).eNorm).trans
           (mul_le_mul' le_rfl ((setLIntegral_le_lintegral _ _).trans (hg'le k))))
-    rw [← map_sub, ← sub_smul, show f ‖x‖ = g ‖x‖ from indicator_of_mem (s := Ioo a b) hx g,
+    rw [← map_sub, ← sub_smul, show f ‖x‖ = g ‖x‖ from indicator_of_mem ((hmem x).1 hx) g,
       ← ofReal_norm, ← ofReal_norm, innerSL_apply_norm, norm_smul, norm_sub_rev]
     exact ENNReal.ofReal_le_ofReal
       (mul_le_of_le_one_right (norm_nonneg _) (norm_inv_norm_smul_le_one x))
@@ -319,12 +319,6 @@ theorem HasWeakLineDerivOn.hasWeakFDerivOn_comp_norm {V V' : ℝ → ℝ}
     (h : HasWeakLineDerivOn volume ⟨Ioi 0, isOpen_Ioi⟩ V V' 1) :
     HasWeakFDerivOn volume ⟨{0}ᶜ, isOpen_compl_singleton⟩ (fun x : E ↦ V ‖x‖)
       (fun x ↦ innerSL ℝ (V' ‖x‖ • ‖x‖⁻¹ • x)) := by
-  -- Almost-everywhere statements about radii lift to `E` through the norm.
-  have hlift {S : Set ℝ} (hS : MeasurableSet S) {P : ℝ → Prop}
-      (hP : ∀ᵐ r ∂volume.restrict S, P r) :
-      ∀ᵐ x ∂(volume : Measure E).restrict ((fun x : E ↦ ‖x‖) ⁻¹' S), P ‖x‖ :=
-    (ae_restrict_iff' (measurable_norm hS)).2
-      (quasiMeasurePreserving_norm.ae ((ae_restrict_iff' hS).1 hP))
   -- Replace `V'` by a Borel measurable representative `W`.
   have hm := h.locallyIntegrableOn_deriv.aestronglyMeasurable
   have hW : HasWeakLineDerivOn volume ⟨Ioi 0, isOpen_Ioi⟩ V (hm.mk V') 1 :=
@@ -344,11 +338,12 @@ theorem HasWeakLineDerivOn.hasWeakFDerivOn_comp_norm {V V' : ℝ → ℝ}
     obtain ⟨c, hc⟩ := (hW.mono (Ω' := ⟨Ioo (‖x₀‖ / 2) (2 * ‖x₀‖), isOpen_Ioo⟩)
       (Ioo_subset_Icc_self.trans hIcc)).exists_ae_eq_add_intervalIntegral_left hint
     refine ⟨⟨(fun x : E ↦ ‖x‖) ⁻¹' Ioo (‖x₀‖ / 2) (2 * ‖x₀‖),
-      isOpen_Ioo.preimage continuous_norm⟩, ⟨half_lt_self hr₀, by linarith⟩, ?_⟩
+      isOpen_Ioo.preimage continuous_norm⟩,
+      Opens.mem_mk.2 (mem_preimage.2 ⟨half_lt_self hr₀, by linarith⟩), ?_⟩
     exact (hasWeakFDerivOn_const_add_intervalIntegral_comp_norm c ha.le (by linarith)
       hm.stronglyMeasurable_mk.measurable hint).congr_ae
-      ((hlift measurableSet_Ioo hc).mono fun x hx ↦ hx.symm)
-  · have := hlift measurableSet_Ioi hm.ae_eq_mk
+      ((ae_restrict_preimage_norm measurableSet_Ioo hc).mono fun x hx ↦ hx.symm)
+  · have := ae_restrict_preimage_norm (μ := (volume : Measure E)) measurableSet_Ioi hm.ae_eq_mk
     rw [hcompl] at this
     exact this.mono fun x hx ↦ by simp only [hx]
 
