@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.PopulationSampling.Map
 public import TauCeti.Probability.PopulationSampling.OnePair
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.Probability.PopulationSampling.Discrepancy
 
 /-!
@@ -25,10 +26,13 @@ If `x a = x b` for distinct `a b : κ`, both sampling laws of `x` are pushforwar
 one-pair population `Function.update id b a`, whose exact excess is `1 - p - t * min p (1 - p)`.
 Hence the excess of a non-injective population is at most `1 - p - t * min p (1 - p)` in either
 direction, for every value space `α` and every sample size (when `m > n`, sampling without
-replacement is the zero measure and the bound reads `1`). For `2 ≤ m` this is strictly below
+replacement is the zero measure and the bound reads `1`). For `2 ≤ m ≤ n` this is strictly below
 `1 - p`, so for `2 ≤ m ≤ n` and a measurable all-distinct event exactly the injective populations
 attain the collision probability. For `m ≤ 1` the two sampling laws coincide for every population
 (`sampleWithoutReplacement_eq_sampleWithReplacement_of_subsingleton`).
+
+With measurable singletons, if dropping one index leaves distinct labels and the dropped label
+occurs elsewhere, the one-pair formula holds with equality for the original labels.
 
 ## Main statements
 
@@ -77,6 +81,39 @@ namespace TauCeti.Probability
 
 variable {ι κ α : Type*} [Fintype ι] [Fintype κ] [MeasurableSpace κ] [MeasurableSingletonClass κ]
   [MeasurableSpace α] {x : κ → α}
+
+/-- If precisely one pair of indices shares a label, the two sampling laws have the same
+extended total variation distance as for the canonical one-pair population. Deleting the
+second index leaves a population of distinct labels. -/
+theorem etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_eq_of_one_pair
+    [MeasurableSingletonClass α] {a b : κ} (hab : a ≠ b) (hxab : x a = x b)
+    (hx : Set.InjOn x {b}ᶜ)
+    (hmn : Fintype.card ι ≤ Fintype.card κ) :
+    etvDist (sampleWithoutReplacement (ι := ι) (Measure.dirac x))
+        (sampleWithReplacement (ι := ι) (Measure.dirac x)) =
+      2 * ENNReal.ofReal
+        (let p : ℝ := (Fintype.card κ).descFactorial (Fintype.card ι) /
+            (Fintype.card κ : ℝ) ^ Fintype.card ι
+         let t : ℝ := (Fintype.card ι).descFactorial 2 / (Fintype.card κ).descFactorial 2
+         1 - p - t * min p (1 - p)) := by
+  classical
+  let q (i : κ) : {j : κ // j ≠ b} := if hi : i = b then ⟨a, hab⟩ else ⟨i, hi⟩
+  let g (j : {j : κ // j ≠ b}) := x j
+  have hg : MeasurableEmbedding g := MeasurableEmbedding.of_injective_of_countable
+    (measurable_of_countable _) (fun i j h ↦ Subtype.ext (hx i.property j.property h))
+  have hv : MeasurableEmbedding (Subtype.val : {j : κ // j ≠ b} → κ) :=
+    MeasurableEmbedding.of_injective_of_countable measurable_subtypeVal Subtype.val_injective
+  have hxq : g ∘ q = x := by
+    funext i
+    by_cases h : i = b <;> simp [g, q, h, hxab]
+  have hvq : Subtype.val ∘ q = update id b a := by
+    funext i
+    by_cases h : i = b <;> simp [q, h, Function.update_of_ne]
+  rw [← etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_update_id_eq hab hmn,
+    sampleWithoutReplacement_def, sampleWithReplacement_def,
+    sampleWithoutReplacement_def, sampleWithReplacement_def, ← hxq, ← hvq,
+    etvDist_samplePopulation_dirac_comp_eq _ _ q hg,
+    etvDist_samplePopulation_dirac_comp_eq _ _ q hv]
 
 section Bound
 

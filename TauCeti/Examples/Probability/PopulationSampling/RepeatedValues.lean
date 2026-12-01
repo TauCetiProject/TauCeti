@@ -181,6 +181,21 @@ theorem etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_update_id_f
   norm_num [Nat.descFactorial, ENNReal.ofReal_div_of_pos]
   rw [← mul_div_assoc, ENNReal.div_eq_div_iff] <;> norm_num
 
+/-- For the binary population `(false, false, true)`, two draws have event excess `2/9`,
+so their extended total variation distance is `4/9`. -/
+theorem etvDist_two_draws_one_true_fin_three :
+    let x := fun i : Fin 3 ↦ decide (i = 2)
+    etvDist (sampleWithoutReplacement (ι := Fin 2) (Measure.dirac x))
+      (sampleWithReplacement (ι := Fin 2) (Measure.dirac x)) = 4 / 9 := by
+  intro x
+  have hx : Set.InjOn x {1}ᶜ := by
+    intro i hi j hj hij
+    fin_cases i <;> fin_cases j <;> simp_all [x]
+  rw [etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_eq_of_one_pair
+    (a := 0) (b := 1) (by decide) (by decide) hx (by decide)]
+  norm_num [Nat.descFactorial, ENNReal.ofReal_div_of_pos]
+  rw [← mul_div_assoc, ENNReal.div_eq_div_iff] <;> norm_num
+
 /-- **The one-pair excess for `n = m = 4`.** Here `p = 24/256 = 3/32`, `t = 1`, and the largest
 event excess of sampling the one-pair population `update id 1 0` without replacement over sampling
 it with replacement is `1 - 3/32 - 3/32 = 13/16`. -/
