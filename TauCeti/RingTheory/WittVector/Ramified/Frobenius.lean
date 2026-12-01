@@ -98,7 +98,7 @@ private theorem existsUnique_ramifiedFrobeniusPoly (hπ : maximalIdeal O = Ideal
     exact dvd_mul_of_dvd_left (dvd_mul_right _ _) _
   obtain ⟨s, hs⟩ := (exists_ramifiedGhost_eq_iff
     (by simpa using map_dvd C (dvd_natCard_residueField hπ.le))
-    (expand q) (C_dvd_expand_sub_pow hπ) y).2 hy
+    (expand q) (C_dvd_expand_sub_pow hπ.le) y).2 hy
   exact ⟨s, hs, fun t ht ↦ ramifiedGhost_injective (C_mem_nonZeroDivisors hreg)
     (funext fun n ↦ (ht n).trans (hs n).symm)⟩
 
@@ -332,7 +332,7 @@ private theorem dvd_ghost_succ_sub_pow (n : ℕ) :
     exact dvd_mul_right _ _
   have h2 : C π ∣ expand q (ramifiedGhost π q n (X : ℕ → MvPolynomial ℕ O)) -
       ramifiedGhost π q n (X : ℕ → MvPolynomial ℕ O) ^ q :=
-    C_dvd_expand_sub_pow Fact.out _
+    C_dvd_expand_sub_pow (Fact.out : maximalIdeal O = Ideal.span {π}).le _
   simpa only [sub_add_sub_cancel] using dvd_add h1 h2
 
 private theorem exists_ghost_eq_frobeniusDiff :
@@ -375,7 +375,7 @@ private theorem exists_ghost_eq_frobeniusDiff :
     rw [pow_succ'] at hmul
     exact (dvd_cancel_left_mem_nonZeroDivisors hregC).1 hmul
   obtain ⟨u₀, hu₀⟩ := (exists_ramifiedGhost_eq_iff hq (expand q)
-    (C_dvd_expand_sub_pow Fact.out) z).2 hz_dwork
+    (C_dvd_expand_sub_pow (Fact.out : maximalIdeal O = Ideal.span {π}).le) z).2 hz_dwork
   exact ⟨u₀, fun n ↦ by rw [hu₀ n, hz n]⟩
 
 private theorem dvd_frobenius_sub_pow_aux :
@@ -416,7 +416,10 @@ theorem coeff_frobenius_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0) (x :
 theorem frobenius_eq_map (hπ : algebraMap O A π = 0) :
     (frobenius : W A →ₐ[O] W A) =
       map (TauCeti.IsLocalRing.frobeniusAlgHom
-        (Fact.out : maximalIdeal O = Ideal.span {π}).le hπ) := by
+        (fun r hr ↦ by
+          rcases Ideal.mem_span_singleton.1
+            ((Fact.out : maximalIdeal O = Ideal.span {π}).le hr) with ⟨c, rfl⟩
+          simp [hπ])) := by
   ext x n
   simp [hπ]
 
@@ -548,12 +551,15 @@ theorem coeff_frobeniusEquiv_symm (hπ : algebraMap O A π = 0)
     (hq : Function.Bijective (fun a : A ↦ a ^ q)) (x : W A) (n : ℕ) :
     ((frobeniusEquiv hπ hq).symm x).coeff n =
       (TauCeti.IsLocalRing.frobeniusAlgEquiv
-        (Fact.out : maximalIdeal O = Ideal.span {π}).le hπ hq).symm (x.coeff n) := by
+        (fun r hr ↦ by
+          rcases Ideal.mem_span_singleton.1
+            ((Fact.out : maximalIdeal O = Ideal.span {π}).le hr) with ⟨c, rfl⟩
+          simp [hπ]) hq).symm (x.coeff n) := by
   apply hq.1
   have h := congrArg (fun z : W A ↦ z.coeff n) ((frobeniusEquiv hπ hq).apply_symm_apply x)
   rw [frobeniusEquiv_apply, coeff_frobenius_of_algebraMap_eq_zero hπ] at h
   exact h.trans
-    (TauCeti.IsLocalRing.pow_frobeniusAlgEquiv_symm_apply _ hπ hq (x.coeff n)).symm
+    (TauCeti.IsLocalRing.pow_frobeniusAlgEquiv_symm_apply _ hq (x.coeff n)).symm
 
 /-- When `π` maps to `0` in `A` and `a ↦ a ^ q` is bijective on `A`, Verschiebung is
 `π • F⁻¹ x`. -/

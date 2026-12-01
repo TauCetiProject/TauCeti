@@ -76,7 +76,7 @@ theorem existsUnique_ramifiedGhost_eq_aeval (hπ : maximalIdeal O = Ideal.span {
     ∃! s : ℕ → MvPolynomial (ι × ℕ) O, ∀ n, ramifiedGhost π q n s =
       aeval (fun i ↦ ramifiedGhost π q n (fun k ↦ X (i, k))) Φ :=
   existsUnique_ramifiedGhost_eq_aeval_of_frobeniusLift hreg
-    (dvd_natCard_residueField hπ.le) (expand q) (C_dvd_expand_sub_pow hπ) Φ
+    (dvd_natCard_residueField hπ.le) (expand q) (C_dvd_expand_sub_pow hπ.le) Φ
 
 /-- The `n`-th ramified Witt structure polynomial of `Φ`. Its variables `X (i, k)` represent
 coordinate `k` of input `i`. -/
