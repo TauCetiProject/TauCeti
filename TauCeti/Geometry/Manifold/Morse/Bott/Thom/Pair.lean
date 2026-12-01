@@ -68,8 +68,11 @@ The function `ρ_ε (v) = √(-½ Hessₛ (v, v) / ε)` on `ν⁻`
 (`IsCriticalSubmanifold.isFiberGauge_negativeNormalGauge`) whose disc and sphere bundles are carried
 onto `D_ε` and `S_ε` by the inclusion of `ν⁻` into `ν`
 (`IsCriticalSubmanifold.mem_gaugeDiscBundle_negativeNormalGauge`,
-`IsCriticalSubmanifold.mem_gaugeSphereBundle_negativeNormalGauge`). With it, `Θ` restricted to `ν⁻`
-is a map of pairs `(D_{ρ_ε}(ν⁻), S_{ρ_ε}(ν⁻)) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})`, the
+`IsCriticalSubmanifold.mem_gaugeSphereBundle_negativeNormalGauge`). A map `Θ` which is continuous
+and injective on `D_ε` and puts `f` in the Morse–Bott normal form there embeds `D_{ρ_ε}(ν⁻)` as a
+closed subset with image `Θ (D_ε)`, meeting `{f ≤ c - ε}` exactly along `S_{ρ_ε}(ν⁻)`
+(`IsNondegenerateCriticalSubmanifold.attach_negativeNormalGauge_of_normalForm`). With it, `Θ`
+restricted to `ν⁻` is a map of pairs `(D_{ρ_ε}(ν⁻), S_{ρ_ε}(ν⁻)) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})`, the
 characteristic map of `Θ` (`IsCriticalSubmanifold.negativeDiscCharacteristicMap`). For every such
 normal form `Θ` there is an `ε₀ > 0` such that for `0 < ε < ε₀` with the band `f⁻¹[c - ε, c + ε]`
 compact and all its critical points on `i`, it is an isomorphism on relative singular homology and
@@ -660,6 +663,69 @@ variable {E M S : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace IsNondegenerateCriticalSubmanifold
 
+/-- **A Morse–Bott normal form attaches the negative disc bundle along its sphere bundle.** Let `i`
+be a compact nondegenerate critical submanifold of a smooth function `f`, let `ε > 0`, and let `Θ`
+be continuous and injective on the negative disc bundle `D_ε` and put `f` in the Morse–Bott normal
+form `f (Θ v) = c + ½ Hessₛ (v, v)` there. Then the gauge `ρ` of size `ε` on the negative normal
+bundle `ν⁻` is a fibre gauge, and `v ↦ Θ v` embeds its disc bundle `D_ρ(ν⁻)` into `M` as a closed
+subset with image `Θ (D_ε)`, carrying a vector into the sublevel `{f ≤ c - ε}` exactly when it lies
+in the sphere bundle `S_ρ(ν⁻)`. -/
+theorem attach_negativeNormalGauge_of_normalForm [T2Space M] [CompactSpace S]
+    (h : i.IsNondegenerateCriticalSubmanifold f) (hfs : ContMDiff I 𝓘(ℝ) ∞ f) {c ε : ℝ}
+    (hε : 0 < ε) (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
+    (g : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) (r : ℕ)
+    {Θ : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) → M}
+    (hΘc : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ContinuousOn Θ (h.negativeDiscBundle hn P g.toRiemannianMetric ε))
+    (hΘi : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      InjOn Θ (h.negativeDiscBundle hn P g.toRiemannianMetric ε))
+    (hΘf : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ∀ x ∈ h.negativeDiscBundle hn P g.toRiemannianMetric ε,
+        f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd) :
+    letI := i.normalSpaceFiberBundle hn hdim
+    letI := i.normalSpaceVectorBundle hn hdim
+    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+    IsFiberGauge (h.negativeNormalGauge hn g.toRiemannianMetric (Fin r → ℝ) ε) ∧
+      IsClosedEmbedding ((gaugeDiscBundle (h.negativeNormalGauge hn g.toRiemannianMetric
+        (Fin r → ℝ) ε)).domRestrict fun v ↦ Θ ⟨v.proj, v.snd⟩) ∧
+      (fun v ↦ Θ ⟨v.proj, v.snd⟩) ''
+          gaugeDiscBundle (h.negativeNormalGauge hn g.toRiemannianMetric (Fin r → ℝ) ε) =
+        Θ '' h.negativeDiscBundle hn P g.toRiemannianMetric ε ∧
+      ∀ v ∈ gaugeDiscBundle (h.negativeNormalGauge hn g.toRiemannianMetric (Fin r → ℝ) ε),
+        Θ ⟨v.proj, v.snd⟩ ∈ {y | f y ≤ c - ε} ↔
+          v ∈ gaugeSphereBundle (h.negativeNormalGauge hn g.toRiemannianMetric (Fin r → ℝ) ε) := by
+  let := i.normalSpaceFiberBundle hn hdim
+  let := i.normalSpaceVectorBundle hn hdim
+  let := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+  have : T2Space S := i.isEmbedding.t2Space
+  set D := h.negativeDiscBundle hn P g.toRiemannianMetric ε
+  set ρ := h.negativeNormalGauge hn g.toRiemannianMetric (Fin r → ℝ) ε
+  -- The inclusion `ι` of the negative normal bundle into the normal bundle carries `D_ρ` onto `D`.
+  set ι := fun v : TotalSpace (Fin r → ℝ)
+      (fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) ↦
+    (⟨v.proj, v.snd⟩ : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn)
+  have hι : IsEmbedding ι := isEmbedding_totalSpace_subbundle P _ _
+  have hdisc : ι '' gaugeDiscBundle ρ = D :=
+    IsCriticalSubmanifold.image_gaugeDiscBundle_negativeNormalGauge hn _ _ hε
+  have hmaps : MapsTo ι (gaugeDiscBundle ρ) D := hdisc ▸ mapsTo_image ι _
+  -- `Θ ∘ ι` is continuous and injective on the compact set `D_ρ`, so it embeds it as a closed set.
+  have : CompactSpace (gaugeDiscBundle ρ) := isCompact_iff_compactSpace.1 <|
+    hι.isCompact_iff.2 (hdisc ▸ h.isCompact_negativeDiscBundle hn hfs hdim g ε)
+  refine ⟨IsCriticalSubmanifold.isFiberGauge_negativeNormalGauge hn h.toIsCriticalSubmanifold
+    g.toRiemannianMetric (by simp) (fun s ↦ (hfs (i s)).of_le (by simp)) hdim hε,
+    Continuous.isClosedEmbedding (hΘc.comp_continuous (hι.continuous.comp continuous_subtypeVal)
+      fun v ↦ hmaps v.property) fun v w hvw ↦ Subtype.ext (hι.injective
+        (hΘi (hmaps v.property) (hmaps w.property) hvw)),
+    by rw [← hdisc, image_image], fun v hv ↦ ?_⟩
+  -- A point of `D_ρ` is carried into `{f ≤ c - ε}` exactly when it lies in `S_ρ`.
+  rw [IsCriticalSubmanifold.mem_gaugeSphereBundle_negativeNormalGauge hn hε (P := P)]
+  exact (IsCriticalSubmanifold.mem_negativeSphereBundle_iff_apply_le hΘf (hmaps hv)).symm
+
 /-- Crossing the level of a compact Morse–Bott submanifold, every Morse–Bott normal form attaches
 the disc bundle of its negative normal bundle, through a map of pairs which is an isomorphism on
 relative singular homology and on relative singular cohomology. -/
@@ -705,41 +771,17 @@ private theorem exists_isIso_negativeNormalGauge [T2Space M] [CompactSpace S]
   refine ⟨ε₀, hε₀, fun ε hε hεε₀ hcompact hcrit ↦ ?_⟩
   set D := h.negativeDiscBundle hn P g.toRiemannianMetric ε
   obtain ⟨hDΘ, ret, -, ⟨G⟩⟩ := hmain ε ⟨hε, hεε₀⟩ hcompact hcrit
-  set ρ := h.negativeNormalGauge hn g.toRiemannianMetric (Fin r → ℝ) ε
-  -- The inclusion `ι` of the negative normal bundle into the normal bundle carries `D_ρ` onto `D`.
-  set ι := fun v : TotalSpace (Fin r → ℝ)
-      (fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) ↦
-    (⟨v.proj, v.snd⟩ : TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn)
-  have hι : IsEmbedding ι := isEmbedding_totalSpace_subbundle P _ _
-  have hdisc : ι '' gaugeDiscBundle ρ = D :=
-    IsCriticalSubmanifold.image_gaugeDiscBundle_negativeNormalGauge hn _ _ hε
   have hΘD (x) (hx : x ∈ D) : f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd :=
     hΘf x (hDΘ hx)
-  -- `Θ ∘ ι` is continuous and injective on the compact set `D_ρ`, so it embeds it as a closed set.
-  have : T2Space S := i.isEmbedding.t2Space
-  have : CompactSpace (gaugeDiscBundle ρ) := isCompact_iff_compactSpace.1 <|
-    hι.isCompact_iff.2 (hdisc ▸ h.isCompact_negativeDiscBundle hn hfs hdim g ε)
-  have hmaps : MapsTo ι (gaugeDiscBundle ρ) D := hdisc ▸ mapsTo_image ι _
-  have hg : IsClosedEmbedding ((gaugeDiscBundle ρ).domRestrict (Θ ∘ ι)) :=
-    Continuous.isClosedEmbedding ((Θ.contMDiffOn.continuousOn.mono hDΘ).comp_continuous
-      (hι.continuous.comp continuous_subtypeVal) fun v ↦ hmaps v.property)
-      fun v w hvw ↦ Subtype.ext (hι.injective
-        (Θ.injOn (hDΘ (hmaps v.property)) (hDΘ (hmaps w.property)) hvw))
-  have hρ := IsCriticalSubmanifold.isFiberGauge_negativeNormalGauge hn h.toIsCriticalSubmanifold
-    g.toRiemannianMetric (F' := Fin r → ℝ) (by simp) (fun s ↦ (hfs (i s)).of_le (by simp)) hdim hε
+  obtain ⟨hρ, hg, hgD, hgA⟩ := h.attach_negativeNormalGauge_of_normalForm hn hfs hε hdim g r
+    (Θ.contMDiffOn.continuousOn.mono hDΘ) (Θ.injOn.mono hDΘ) hΘD
   -- On `D` the normal form gives `f ∘ Θ ≤ c`.
   have hDT : Θ '' D ⊆ {y | f y ≤ c + ε} := by
     rintro _ ⟨x, hx, rfl⟩
     exact (IsCriticalSubmanifold.apply_le_of_mem_negativeDiscBundle hΘD hx).trans (by linarith)
-  -- A point of `D_ρ` is carried into `{f ≤ c - ε}` exactly when it lies in `S_ρ`.
-  have hgA (v) (hv : v ∈ gaugeDiscBundle ρ) :
-      (Θ ∘ ι) v ∈ {y | f y ≤ c - ε} ↔ v ∈ gaugeSphereBundle ρ := by
-    rw [IsCriticalSubmanifold.mem_gaugeSphereBundle_negativeNormalGauge hn hε (P := P)]
-    exact (IsCriticalSubmanifold.mem_negativeSphereBundle_iff_apply_le hΘD
-      ((IsCriticalSubmanifold.mem_gaugeDiscBundle_negativeNormalGauge hn hε).1 hv)).symm
   obtain ⟨ψ, hψ, hhom, hcohom⟩ := exists_isIso_of_homotopyRel_attach_discBundle hρ
-    (sublevel_mono f (by linarith)) (isClosed_le hfs.continuous continuous_const) hg
-    (by rw [image_comp, hdisc]) hDT hgA ret G
+    (sublevel_mono f (by linarith)) (isClosed_le hfs.continuous continuous_const) hg hgD hDT hgA
+    ret G
   -- `ψ` is `Θ` on the disc bundle, so it is the characteristic map of `Θ`.
   obtain rfl := h.eq_negativeDiscCharacteristicMap hn _ _ hε (Θ.contMDiffOn.continuousOn.mono hDΘ)
     (fun x hx ↦ hΘf x (hDΘ hx)) ψ hψ
