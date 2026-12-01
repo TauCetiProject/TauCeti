@@ -6,27 +6,29 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Projection
-public import Mathlib.Analysis.InnerProductSpace.l2Space
+public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
 public import Mathlib.Order.LiminfLimsup
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
+import Mathlib.Order.Interval.Set.Fin
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 
 /-!
 # Coordinate projections and the compact endpoint
 
 For a Hilbert basis `(bⱼ)_{j ∈ ℕ}` of `E`, for instance the standard basis of `ℓ²(ℕ)`, the
-orthogonal projections `P_k` onto the spans of the first `k` basis vectors
-(`TauCeti.hilbertBasisProj`) are finite-rank orthogonal projections increasing strongly to
-the identity (`TauCeti.tendsto_hilbertBasisProj_apply`). Their extended Schatten gauges are
+coordinate projections `P_k = b.projection (Set.Iio k)` onto the first `k` basis vectors are
+finite-rank orthogonal projections increasing strongly to the identity
+(`HilbertBasis.tendsto_finiteProjection`). Their extended Schatten gauges are
 `‖P_k‖_p = k^(1/p)` for `p < ∞`, which tends to `∞ = ‖1‖_p`
-(`TauCeti.schattenGauge_hilbertBasisProj_of_ne_top`,
-`TauCeti.tendsto_schattenGauge_hilbertBasisProj`), and `‖P_k‖_∞ = 1` for `k ≥ 1`
-(`TauCeti.schattenGauge_top_hilbertBasisProj`), while the identity, which is not compact,
+(`HilbertBasis.schattenGauge_projection_Iio_of_ne_top`,
+`HilbertBasis.tendsto_schattenGauge_projection_Iio`), and `‖P_k‖_∞ = 1` for `k ≥ 1`
+(`HilbertBasis.schattenGauge_top_projection_Iio`), while the identity, which is not compact,
 has `‖1‖_∞ = ∞`.
 
 So the compression bound `‖X‖_p ≤ liminf ‖P_k X P_k‖_p` stops at `p < ∞`: on an
 infinite-dimensional space it fails at `p = ∞` for `X = 1` and every family of finite-rank
 orthogonal projections (`TauCeti.not_schattenGauge_top_id_le_liminf`), in particular for the
-coordinate projections (`TauCeti.not_schattenGauge_top_id_le_liminf_hilbertBasisProj`).
+coordinate projections (`HilbertBasis.not_schattenGauge_top_id_le_liminf_projection_Iio`).
 -/
 
 public section
@@ -71,92 +73,64 @@ theorem not_schattenGauge_top_id_le_liminf (hE : ¬FiniteDimensional 𝕜 E) {ι
   rw [h] at hle
   exact ENNReal.top_ne_one (le_antisymm hle le_top)
 
-variable (b : HilbertBasis ℕ 𝕜 E)
+end TauCeti
 
-/-- The span of the first `k` vectors of a Hilbert basis indexed by `ℕ`. -/
-def hilbertBasisSpan (k : ℕ) : Submodule 𝕜 E :=
-  Submodule.span 𝕜 (Set.range fun j : Fin k ↦ b j)
+namespace HilbertBasis
 
-instance (k : ℕ) : FiniteDimensional 𝕜 (hilbertBasisSpan b k) :=
-  FiniteDimensional.span_of_finite 𝕜 (Set.finite_range _)
+open TauCeti
 
-omit [CompleteSpace E] in
-/-- The span of the first `k` vectors of a Hilbert basis has dimension `k`. -/
-@[simp]
-theorem finrank_hilbertBasisSpan (k : ℕ) : finrank 𝕜 (hilbertBasisSpan b k) = k :=
-  (finrank_span_eq_card (b.orthonormal.linearIndependent.comp _ Fin.val_injective)).trans
-    (Fintype.card_fin k)
+variable {𝕜 : Type*} [RCLike 𝕜] {E : Type*}
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E] (b : HilbertBasis ℕ 𝕜 E)
 
 omit [CompleteSpace E] in
-/-- The spans of initial segments of a Hilbert basis increase. -/
-theorem monotone_hilbertBasisSpan : Monotone (hilbertBasisSpan b) := by
-  intro k m hkm
-  refine Submodule.span_mono ?_
-  rintro _ ⟨j, rfl⟩
-  exact ⟨Fin.castLE hkm j, rfl⟩
+private theorem finrank_span_image_Iio (k : ℕ) :
+    finrank 𝕜 (Submodule.span 𝕜 (b '' Set.Iio k)) = k := by
+  rw [← Fin.range_val, ← Set.range_comp,
+    finrank_span_eq_card (b.orthonormal.linearIndependent.comp _ Fin.val_injective),
+    Fintype.card_fin]
 
-omit [CompleteSpace E] in
-/-- The spans of initial segments of a Hilbert basis have dense union. -/
-theorem top_le_topologicalClosure_iSup_hilbertBasisSpan :
-    ⊤ ≤ (⨆ k, hilbertBasisSpan b k).topologicalClosure := by
-  rw [← b.dense_span]
-  refine Submodule.topologicalClosure_mono (Submodule.span_le.2 ?_)
-  rintro _ ⟨j, rfl⟩
-  exact Submodule.mem_iSup_of_mem (j + 1)
-    (Submodule.subset_span ⟨⟨j, Nat.lt_succ_self j⟩, rfl⟩)
+private instance (k : ℕ) : FiniteDimensional 𝕜 (Submodule.span 𝕜 (b '' Set.Iio k)) :=
+  FiniteDimensional.span_of_finite 𝕜 ((Set.finite_Iio k).image b)
 
-/-- The orthogonal projection onto the span of the first `k` vectors of a Hilbert basis. -/
-def hilbertBasisProj (k : ℕ) : E →L[𝕜] E :=
-  (hilbertBasisSpan b k).starProjection
+private theorem projection_Iio_eq_starProjection (k : ℕ) :
+    b.projection (Set.Iio k) = (Submodule.span 𝕜 (b '' Set.Iio k)).starProjection := by
+  rw [b.projection_eq_starProjection]
+  congr 1
+  exact (Submodule.span 𝕜 (b '' Set.Iio k)).isClosed_of_finiteDimensional
+    |>.submodule_topologicalClosure_eq
 
-omit [CompleteSpace E] in
-/-- The coordinate projections increase strongly to the identity. -/
-theorem tendsto_hilbertBasisProj_apply (x : E) :
-    Tendsto (fun k ↦ hilbertBasisProj b k x) atTop (𝓝 x) :=
-  Submodule.starProjection_tendsto_self (hilbertBasisSpan b) (monotone_hilbertBasisSpan b) x
-    (top_le_topologicalClosure_iSup_hilbertBasisSpan b)
-
-omit [CompleteSpace E] in
-/-- The coordinate projections are contractions. -/
-theorem norm_hilbertBasisProj_le (k : ℕ) : ‖hilbertBasisProj b k‖ ≤ 1 :=
-  Submodule.starProjection_norm_le _
-
-/-- For `p < ∞`, the `k`-th coordinate projection has extended Schatten `p`-gauge `k^(1/p)`. -/
-theorem schattenGauge_hilbertBasisProj_of_ne_top (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp' : p ≠ ∞)
-    (k : ℕ) : schattenGauge p (hilbertBasisProj b k) = (k : ℝ≥0∞) ^ (1 / p.toReal) := by
-  rw [hilbertBasisProj, schattenGauge_starProjection, finrank_hilbertBasisSpan]
+/-- For `p < ∞`, the coordinate projection onto the first `k` vectors of a Hilbert basis has
+extended Schatten `p`-gauge `k^(1/p)`. -/
+theorem schattenGauge_projection_Iio_of_ne_top (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp' : p ≠ ∞)
+    (k : ℕ) : schattenGauge p (b.projection (Set.Iio k)) = (k : ℝ≥0∞) ^ (1 / p.toReal) := by
+  rw [projection_Iio_eq_starProjection, schattenGauge_starProjection, finrank_span_image_Iio]
   simp only [hp', ↓reduceIte]
 
-/-- For `k ≥ 1`, the `k`-th coordinate projection has extended Schatten `∞`-gauge `1`. -/
-theorem schattenGauge_top_hilbertBasisProj {k : ℕ} (hk : 0 < k) :
-    schattenGauge ∞ (hilbertBasisProj b k) = 1 := by
-  rw [hilbertBasisProj, schattenGauge_starProjection, finrank_hilbertBasisSpan]
+/-- For `k ≥ 1`, the coordinate projection onto the first `k` vectors of a Hilbert basis has
+extended Schatten `∞`-gauge `1`. -/
+theorem schattenGauge_top_projection_Iio {k : ℕ} (hk : 0 < k) :
+    schattenGauge ∞ (b.projection (Set.Iio k)) = 1 := by
+  rw [projection_Iio_eq_starProjection, schattenGauge_starProjection, finrank_span_image_Iio]
   simp only [↓reduceIte, hk]
 
-/-- For `p < ∞`, the extended Schatten `p`-gauges `k^(1/p)` of the coordinate projections tend to
-`∞`, the gauge of the identity. -/
-theorem tendsto_schattenGauge_hilbertBasisProj (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp' : p ≠ ∞) :
-    Tendsto (fun k ↦ schattenGauge p (hilbertBasisProj b k)) atTop (𝓝 ∞) := by
+/-- For `p < ∞`, the extended Schatten `p`-gauges `k^(1/p)` of the coordinate projections onto
+the first `k` basis vectors tend to `∞`, the gauge of the identity. -/
+theorem tendsto_schattenGauge_projection_Iio (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp' : p ≠ ∞) :
+    Tendsto (fun k ↦ schattenGauge p (b.projection (Set.Iio k))) atTop (𝓝 ∞) := by
   have hq : 0 < 1 / p.toReal :=
     one_div_pos.2 (ENNReal.toReal_pos (one_pos.trans_le Fact.out).ne' hp')
-  simp only [schattenGauge_hilbertBasisProj_of_ne_top b p hp']
+  simp only [b.schattenGauge_projection_Iio_of_ne_top p hp']
   exact (ENNReal.tendsto_rpow_at_top hq).comp (ENNReal.tendsto_nat_nhds_top)
 
-omit [CompleteSpace E] in
-/-- A Hilbert space with a Hilbert basis indexed by an infinite type is infinite-dimensional. -/
-theorem not_finiteDimensional_of_hilbertBasis {ι : Type*} [Infinite ι] (c : HilbertBasis ι 𝕜 E) :
-    ¬FiniteDimensional 𝕜 E := fun _ ↦
-  Module.Finite.not_linearIndependent_of_infinite _ c.orthonormal.linearIndependent
-
 /-- **The compression bound fails at `p = ∞` for the coordinate projections.** The coordinate
-projections `P_k` increase strongly to the identity
-(`TauCeti.tendsto_hilbertBasisProj_apply`), but `‖1‖_∞ = ∞` while `‖P_k 1 P_k‖_∞ ≤ 1`. -/
-theorem not_schattenGauge_top_id_le_liminf_hilbertBasisProj :
+projections `P_k` onto the first `k` basis vectors increase strongly to the identity
+(`HilbertBasis.tendsto_finiteProjection`), but `‖1‖_∞ = ∞` while `‖P_k 1 P_k‖_∞ ≤ 1`. -/
+theorem not_schattenGauge_top_id_le_liminf_projection_Iio :
     ¬schattenGauge ∞ (ContinuousLinearMap.id 𝕜 E) ≤
-      liminf (fun k ↦ schattenGauge ∞
-        ((hilbertBasisProj b k).comp ((ContinuousLinearMap.id 𝕜 E).comp (hilbertBasisProj b k))))
-        atTop :=
-  not_schattenGauge_top_id_le_liminf (not_finiteDimensional_of_hilbertBasis b)
-    (hilbertBasisSpan b)
+      liminf (fun k ↦ schattenGauge ∞ ((b.projection (Set.Iio k)).comp
+        ((ContinuousLinearMap.id 𝕜 E).comp (b.projection (Set.Iio k))))) atTop := by
+  simp only [projection_Iio_eq_starProjection]
+  exact not_schattenGauge_top_id_le_liminf (b.infinite_iff_not_finiteDimensional.1 inferInstance)
+    (fun k ↦ Submodule.span 𝕜 (b '' Set.Iio k))
 
-end TauCeti
+end HilbertBasis
