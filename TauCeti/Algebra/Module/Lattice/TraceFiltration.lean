@@ -223,9 +223,7 @@ theorem finrank_traceFiltration (i : ℤ) :
   rw [h, hD, Set.image_eq_range]
   refine (finrank_span_eq_card ((b.linearIndependent_mk_smul_top _).comp _
     Subtype.val_injective)).trans ?_
-  rw [Multiset.filter_map, Multiset.card_map, ← Finset.filter_val, Finset.card_val,
-    Fintype.card_subtype]
-  simp only [Set.mem_ofPred_eq, Function.comp_def]
+  simp [Multiset.filter_map, ← Finset.filter_val, Fintype.card_subtype, -Fin.univ_val_map]
 
 /-- The trace filtration is everything at indices `i` with every elementary divisor at most
 `-i`. -/
@@ -233,13 +231,7 @@ theorem traceFiltration_eq_top_of_forall_le {i : ℤ}
     (h : ∀ a ∈ L.latticeElementaryDivisors K M, a ≤ -i) : L.traceFiltration K M i = ⊤ := by
   obtain ⟨a, b, -, ha, hspan⟩ := exists_basis_traceFiltration_eq_span K L M
   have huniv : {j | a j ≤ -i} = Set.univ := Set.eq_univ_of_forall fun j ↦ h _ (ha j)
-  rw [hspan, huniv, Set.image_univ,
-    ← restrictScalars_inj R, restrictScalars_span R _ Ideal.Quotient.mk_surjective,
-    restrictScalars_top]
-  have hrange : (Set.range fun j ↦ Submodule.Quotient.mk (p := maximalIdeal R • ⊤) (b j)) =
-      (maximalIdeal R • (⊤ : Submodule R L)).mkQ '' Set.range b :=
-    Set.range_comp _ _
-  rw [hrange, ← map_span, b.span_eq, map_top, range_mkQ]
+  rw [hspan, huniv, Set.image_univ, b.span_mk_smul_top]
 
 /-- The trace filtration vanishes at indices `i` with every elementary divisor greater than
 `-i`. -/

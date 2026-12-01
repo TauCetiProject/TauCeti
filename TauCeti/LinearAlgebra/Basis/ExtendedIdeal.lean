@@ -54,6 +54,8 @@ determinant of an `A`-valued matrix coordinatewise.
 * `Module.Basis.linearIndependent_mk_smul_top`: for a module `M` with a basis, not necessarily
   an algebra, the classes of the basis vectors are linearly independent over `R ⧸ J` in
   `M ⧸ J M`.
+* `Module.Basis.span_mk_smul_top`: the classes of the basis vectors span `M ⧸ J M` over
+  `R ⧸ J`.
 * `LinearMap.toMatrix_quotient`: the coefficient matrix of a reduction of `φ` is the entrywise
   reduction of the coefficient matrix of `φ`.
 
@@ -191,6 +193,19 @@ theorem linearIndependent_mk_smul_top (b : Basis ι R M) (J : Ideal R) [J.IsTwoS
     Finset.sum_apply', Finsupp.single_apply, Finset.sum_ite_eq', hi, ite_true] at hi'
   rw [← hr i]
   exact Ideal.Quotient.eq_zero_iff_mem.2 hi'
+
+/-- The classes of a basis of a module `M` over `R` span `M ⧸ J M` over `R ⧸ J`, for every
+two-sided ideal `J` of `R`. -/
+theorem span_mk_smul_top (b : Basis ι R M) (J : Ideal R) [J.IsTwoSided] :
+    Submodule.span (R ⧸ J)
+      (Set.range fun i ↦ Submodule.Quotient.mk (p := J • (⊤ : Submodule R M)) (b i)) = ⊤ := by
+  refine eq_top_iff.2 fun x _ ↦ Submodule.span_le_restrictScalars R (R ⧸ J) _ ?_
+  -- Over `R`, the classes span the image of the span of `b`, which is everything.
+  have hrange : (Set.range fun i ↦ Submodule.Quotient.mk (p := J • (⊤ : Submodule R M)) (b i)) =
+      (J • ⊤ : Submodule R M).mkQ '' Set.range b :=
+    Set.range_comp _ _
+  rw [hrange, ← Submodule.map_span, b.span_eq, Submodule.map_top, Submodule.range_mkQ]
+  trivial
 
 end QuotientSMulTop
 
