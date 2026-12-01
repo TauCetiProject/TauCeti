@@ -106,6 +106,8 @@ near a compact set, `s` is a finite sum of cut-off frame sections with smooth co
 * `TauCeti.exists_quantizeSchwartzValue_eq_apply_chartCutoffSection`: in a chart over which both
   bundles are trivial, the compression of an operator of order `m` is the quantization of a
   classical symbol of order `m` with values in `V →L[ℂ] W`.
+* `TauCeti.exists_hasNearDiagonalKernel_of_quantizeSchwartzValue_eq_apply_chartCutoffSection`:
+  the symbol of such a chart compression has kernel supported near the diagonal.
 * `TauCeti.comp_mem_sectionClassicalPseudodifferentialOperators`: the composition of operators of
   orders `m'` and `m` between bundles, through a middle bundle with finite-dimensional fibre, has
   order `m' + m`.
@@ -633,6 +635,40 @@ theorem exists_quantizeSchwartzValue_eq_apply_chartCutoffSection [FiniteDimensio
   conv_rhs => rw [← bW.sum_repr (t'.continuousLinearMapAt ℂ (e.symm y) _), Finset.smul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   simp [hρy, ← smul_assoc, Complex.real_smul]
+
+omit [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- **The symbol of a chart compression between bundles has kernel near the diagonal.** The chart
+compression `u ↦ φ · t' (P (t⁻¹ ((ψ u) ∘ e))) ∘ e⁻¹` of an operator `P : Γ(E) → Γ(F)` only sees
+its input on the compact support of `ψ` and is supported in the compact support of `φ`, so the
+kernel of its symbol is supported within a bounded distance of the diagonal. -/
+theorem exists_hasNearDiagonalKernel_of_quantizeSchwartzValue_eq_apply_chartCutoffSection
+    {m : ℝ} {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
+    {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    {a : ClassicalSymbol n V W m}
+    (ha : ∀ (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n),
+      quantizeSchwartzValue a.toSymbol.coefficient u y =
+        φ y • t'.continuousLinearMapAt ℂ (e.symm y)
+          (P (t.chartCutoffSection he hE ψ u) (e.symm y))) :
+    ∃ R, a.toSymbol.HasNearDiagonalKernel R := by
+  obtain ⟨C, hC⟩ := Metric.isBounded_iff.1
+    (φ.hasCompactSupport.isCompact.union ψ.hasCompactSupport.isCompact).isBounded
+  refine ⟨C + 1, Symbol.hasNearDiagonalKernel_iff.2 fun u y hu ↦ ?_⟩
+  rw [ha]
+  by_cases hy : y ∈ tsupport φ
+  · -- The input `u` vanishes on the support of `ψ`, which lies within distance `C` of `y`.
+    have h0 : t.chartCutoffSection he hE ψ u = 0 := by
+      ext p
+      by_cases hp : p ∈ e.source
+      · rw [t.chartCutoffSection_apply_of_mem he hE _ _ hp]
+        by_cases hψ : e p ∈ tsupport ψ
+        · simp [hu _ (Metric.mem_ball.2 ((dist_comm _ _).trans_le (hC (Or.inl hy) (Or.inr hψ))
+            |>.trans_lt (lt_add_one C))), ← t.symmL_apply (R := ℂ) (hE hp)]
+        · simp [image_eq_zero_of_notMem_tsupport hψ, ← t.symmL_apply (R := ℂ) (hE hp)]
+      · exact t.chartCutoffSection_apply_of_notMem he hE _ _ hp
+    rw [h0, map_zero]
+    simp
+  · rw [image_eq_zero_of_notMem_tsupport hy, zero_smul]
 
 end Chart
 
