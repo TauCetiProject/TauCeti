@@ -25,8 +25,10 @@ the inclusion `ι : ∂D → D`, so that `h(u, w) = ⟪U, W⟫`
 gradient `2 A x` (`LinearMap.IsSymmetric.hasGradientAt_inner_apply_self`) and Hessian
 `2 ⟪A v, w⟫` (`LinearMap.IsSymmetric.hessian_inner_apply_self_model_space`), and:
 
-* `dj(ν_in) = -A x / |A x|` (`TauCeti.mfderiv_inwardUnitNormal_quadricSublevel`), and `U ⊥ A x`
-  (`TauCeti.inner_mfderiv_boundary_quadricSublevel_eq_zero`);
+* `dj(ν_in) = -A x / |A x|` (`TauCeti.mfderiv_inwardUnitNormal_quadricSublevel`), and the vectors
+  `U` are exactly those orthogonal to `A x`
+  (`TauCeti.inner_mfderiv_boundary_quadricSublevel_eq_zero`,
+  `TauCeti.exists_mfderiv_boundary_quadricSublevel_eq_iff`);
 * `II_q(u, w) = ⟪A U, W⟫ / |A x|` (`TauCeti.boundarySecondFundamentalForm_quadricSublevel_apply`).
 
 **The ellipse**: for `a, b > 0` the solid ellipse `{x₀²/a² + x₁²/b² ≤ 1} ⊆ ℝ²`
@@ -207,6 +209,42 @@ theorem inner_mfderiv_boundary_quadricSublevel_eq_zero
   exact aux _ _ _ hmem
     (inv_ne_zero (norm_ne_zero_iff.2 (apply_ne_zero_of_mem_boundary_quadricSublevel A hc hn q)))
 
+/-- **The tangent space of the boundary of the quadric sublevel.** Read in `E` through the
+inclusions `ι : ∂D → D` and `j : D → E`, the tangent vectors of the boundary at `x` are exactly the
+vectors orthogonal to `A x`. -/
+theorem exists_mfderiv_boundary_quadricSublevel_eq_iff
+    (q : letI := quadricSublevelChartedSpace A hc hn
+      (𝓡∂ (n + 1)).boundary {x : E | ⟪A x, x⟫ ≤ c}) (U : E) :
+    letI := quadricSublevelChartedSpace A hc hn
+    haveI := isManifold_quadricSublevel A hc hn
+    letI := quadricSublevelRiemannianBundle A hc hn
+    (∃ u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q,
+        (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E) (Subtype.val : {x : E | ⟪A x, x⟫ ≤ c} → E) q
+            (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
+              (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | ⟪A x, x⟫ ≤ c} →
+                {x : E | ⟪A x, x⟫ ≤ c}) q u) : E) = U) ↔
+      ⟪U, A ((q : {x : E | ⟪A x, x⟫ ≤ c}) : E)⟫ = 0 := by
+  let := quadricSublevelChartedSpace A hc hn
+  have := isManifold_quadricSublevel A hc hn
+  let := quadricSublevelRiemannianBundle A hc hn
+  have hj := isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel
+    A.contMDiff_inner_apply_self (A.isRegularValue_inner_apply_self hc) hn
+  constructor
+  · rintro ⟨u, rfl⟩
+    exact inner_mfderiv_boundary_quadricSublevel_eq_zero hA hc hn q u
+  · intro hU
+    obtain ⟨V, rfl⟩ := hj.mfderiv_surjective q U
+    -- Stated over `E`, so that it applies to the vector `dj V : TangentSpace 𝓘(ℝ, E) x`.
+    have aux (X y : E) (r : ℝ) (h : ⟪X, y⟫ = 0) : ⟪X, -(r • y)⟫ = 0 := by
+      rw [inner_neg_right, inner_smul_right, h, mul_zero, neg_zero]
+    have hV : V ∈ boundaryTangentSpace q := by
+      rw [mem_boundaryTangentSpace_iff_inner_inwardUnitNormal_eq_zero, ← hj.inner_mfderiv,
+        mfderiv_inwardUnitNormal_quadricSublevel hA hc hn q]
+      exact aux _ _ _ hU
+    rw [boundaryTangentSpace_def, LinearMap.mem_range] at hV
+    obtain ⟨u, hu⟩ := hV
+    exact ⟨u, congrArg _ hu⟩
+
 /-- **The second fundamental form of the quadric.** At a boundary point `x` of the quadric
 sublevel, `II_q(u, w) = ⟪A U, W⟫ / ‖A x‖`, where `U = dj dι u`, `W = dj dι w` for the inclusions
 `j : D → E` and `ι : ∂D → D`. -/
@@ -360,10 +398,11 @@ theorem boundarySecondFundamentalForm_solidEllipse_vertex (ha : 0 < a)
   have := isContMDiffRiemannianBundle_quadricSublevel (ellipseOperator a b) one_ne_zero hn
   have hAq : ellipseOperator a b ((q : solidEllipse a b) :
       EuclideanSpace ℝ (Fin 2)) = !₂[a⁻¹, 0] := by
-    rw [hq, ellipseOperator_apply]
-    congr 1
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, mul_zero]
-    field_simp
+    rw [hq]
+    ext i
+    fin_cases i
+    · simp [sq, ha.ne']
+    · simp
   have hnorm : ‖ellipseOperator a b ((q : solidEllipse a b) :
       EuclideanSpace ℝ (Fin 2))‖ = a⁻¹ := by
     rw [hAq]
