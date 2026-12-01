@@ -15,6 +15,10 @@ In an ordered additive group with one and `0 ≤ 1`, the integer cast is monoton
 (`Int.cast_mono`) and additive, so it bundles as an order-preserving additive monoid
 homomorphism `Int.castOrderAddMonoidHom R : ℤ →+o R`. This lets APIs that change coefficients
 along a map `K →+o L` read integer data in `R`, for example in `ℚ` or `ℝ`.
+
+In an ordered ring, the shifted natural casts `j ↦ m - j` decrease
+(`TauCeti.antitone_sub_natCast`), as do the orders `m - j` of the terms of an asymptotic expansion
+`∑ⱼ a_{m-j}`.
 -/
 
 public section
@@ -33,3 +37,13 @@ theorem coe_castOrderAddMonoidHom : ⇑(castOrderAddMonoidHom R) = Int.cast :=
   (rfl)
 
 end Int
+
+namespace TauCeti
+
+/-- In an ordered ring, the shifted natural casts `j ↦ m - j` decrease, for instance the orders
+`m - j` of the terms of an expansion such as `∑ⱼ a_{m-j}`. -/
+theorem antitone_sub_natCast {α : Type*} [Ring α] [PartialOrder α] [IsOrderedRing α] (m : α) :
+    Antitone fun j : ℕ ↦ m - j :=
+  fun _ _ h ↦ sub_le_sub_left (Nat.mono_cast h) m
+
+end TauCeti

@@ -12,6 +12,7 @@ public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import TauCeti.Algebra.Order.Ring.Cast
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.HomogeneousAbove
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.AsymptoticSum
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Homogeneous
@@ -838,7 +839,8 @@ def classicalBalakrishnanIntegral (b : WeakParameterSymbol n R V W d m)
       (balakrishnanIntegral hR hσ0 hσ1
         (hb.hasParameterDecay_term (antitone_sub_natCast m j.le_succ))))
       ((hbs j).imp fun _ hρ ↦
-        (hρ.isHomogeneousAbove_balakrishnanIntegral hR hσ0 hσ1 _).inclusion_of_eq _ (by ring)))
+        ((hρ.isHomogeneousAbove_balakrishnanIntegral hR hσ0 hσ1 _).congr_degree (by ring)).inclusion
+          _))
     (Symbol.isAsymptoticSum_iff.2 fun N ↦ by
       obtain ⟨c, hc⟩ := Symbol.isAsymptoticSum_iff.1
         (hb.isAsymptoticSum_balakrishnanIntegral hR hσ0 hσ1 (antitone_sub_natCast m)) N
@@ -852,35 +854,39 @@ variable (hbs : ∀ j, ∃ ρ, (bs j).IsQuasiHomogeneousAbove (m - j) ρ)
 /-- The full symbol of the classical Balakrishnan integral of an expansion `b ∼ ∑ⱼ bⱼ` is the
 Balakrishnan integral of `b`. -/
 @[simp]
-theorem toSymbol_classicalBalakrishnanIntegral (ha : b.HasParameterDecay) :
+theorem toSymbol_classicalBalakrishnanIntegral :
     (classicalBalakrishnanIntegral hR hσ0 hσ1 b bs hbs hb).toSymbol =
-      balakrishnanIntegral hR hσ0 hσ1 ha :=
+      balakrishnanIntegral hR hσ0 hσ1
+        (hb.hasParameterDecay.of_coefficient_eq (a := b) (by simp) (by simp)) :=
   Symbol.ext <| funext fun p ↦ by
     simp [classicalBalakrishnanIntegral, ClassicalSymbol.toSymbol_ofIsAsymptoticSum]
 
 /-- The homogeneous term of degree `m - d σ - j` of the Balakrishnan integral of an expansion
 `b ∼ ∑ⱼ bⱼ` is the Balakrishnan integral of `bⱼ` at every nonzero frequency of norm at least a
 radius above which `bⱼ` is quasi-homogeneous. -/
-theorem coefficient_term_classicalBalakrishnanIntegral (j : ℕ) (hj : (bs j).HasParameterDecay)
-    {ρ : ℝ} (hρ : (bs j).IsQuasiHomogeneousAbove (m - j) ρ) {x ξ : CoordinateSpace n}
-    (hξ : ρ ≤ ‖ξ‖) (hξ0 : ξ ≠ 0) :
+theorem coefficient_term_classicalBalakrishnanIntegral (j : ℕ) {ρ : ℝ}
+    (hρ : (bs j).IsQuasiHomogeneousAbove (m - j) ρ) {x ξ : CoordinateSpace n} (hξ : ρ ≤ ‖ξ‖)
+    (hξ0 : ξ ≠ 0) :
     ((classicalBalakrishnanIntegral hR hσ0 hσ1 b bs hbs hb).term j).coefficient (x, ξ) =
-      (balakrishnanIntegral hR hσ0 hσ1 hj).coefficient (x, ξ) := by
+      (balakrishnanIntegral hR hσ0 hσ1
+        (hb.hasParameterDecay_term (antitone_sub_natCast m j.le_succ))).coefficient (x, ξ) := by
   rw [classicalBalakrishnanIntegral,
     ClassicalSymbol.coefficient_term_ofIsAsymptoticSum_ofIsHomogeneousAbove _ _ j
-      ((hρ.isHomogeneousAbove_balakrishnanIntegral hR hσ0 hσ1 hj).inclusion_of_eq _ (by ring)) hξ
-      hξ0, Symbol.coefficient_inclusion]
+      (((hρ.isHomogeneousAbove_balakrishnanIntegral hR hσ0 hσ1 _).congr_degree
+        (by ring)).inclusion _) hξ hξ0, Symbol.coefficient_inclusion]
 
 /-- The principal symbol of the Balakrishnan integral of an expansion `b ∼ ∑ⱼ bⱼ` is the
 Balakrishnan integral of the leading term `b₀` at every nonzero frequency of norm at least a radius
 above which `b₀` is quasi-homogeneous. -/
-theorem coefficient_principal_classicalBalakrishnanIntegral (h₀ : (bs 0).HasParameterDecay)
-    {ρ : ℝ} (hρ : (bs 0).IsQuasiHomogeneousAbove (m - (0 : ℕ)) ρ) {x ξ : CoordinateSpace n}
+theorem coefficient_principal_classicalBalakrishnanIntegral {ρ : ℝ}
+    (hρ : (bs 0).IsQuasiHomogeneousAbove (m - (0 : ℕ)) ρ) {x ξ : CoordinateSpace n}
     (hξ : ρ ≤ ‖ξ‖) (hξ0 : ξ ≠ 0) :
     (classicalBalakrishnanIntegral hR hσ0 hσ1 b bs hbs hb).principal.coefficient (x, ξ) =
-      (balakrishnanIntegral hR hσ0 hσ1 h₀).coefficient (x, ξ) := by
+      (balakrishnanIntegral hR hσ0 hσ1
+        (hb.hasParameterDecay_term (antitone_sub_natCast m (Nat.le_succ 0)))).coefficient
+        (x, ξ) := by
   rw [ClassicalSymbol.coefficient_principal]
-  exact coefficient_term_classicalBalakrishnanIntegral hR hσ0 hσ1 hbs hb 0 h₀ hρ hξ hξ0
+  exact coefficient_term_classicalBalakrishnanIntegral hR hσ0 hσ1 hbs hb 0 hρ hξ hξ0
 
 end Classical
 
@@ -907,9 +913,8 @@ theorem coefficient_principal_classicalBalakrishnanIntegral_eq_rpow
     (hbA : ∀ t : ℝ, 0 < t → (bs 0).coefficient (x, ξ) (-(t : ℂ)⁻¹) * (A + t • 1) = t • 1) :
     (classicalBalakrishnanIntegral hR hσ0 hσ1 b bs hbs hb).principal.coefficient (x, ξ) =
       A ^ (-σ) := by
-  have h₀ := hb.hasParameterDecay_term (antitone_sub_natCast m (Nat.le_succ 0))
-  rw [coefficient_principal_classicalBalakrishnanIntegral hR hσ0 hσ1 hbs hb h₀ hρ hξ hξ0]
-  exact coefficient_balakrishnanIntegral_eq_rpow hR hσ0 hσ1 h₀ hA hbA
+  rw [coefficient_principal_classicalBalakrishnanIntegral hR hσ0 hσ1 hbs hb hρ hξ hξ0]
+  exact coefficient_balakrishnanIntegral_eq_rpow hR hσ0 hσ1 _ hA hbA
 
 /-- **The Balakrishnan integral of the normalized resolvent of a symbol homogeneous at large
 frequencies is classical.** Let `p` be a
@@ -940,11 +945,9 @@ theorem exists_classicalSymbol_balakrishnanIntegral_normalizedResolvent {p : Sym
     rintro (_ | j)
     · exact ⟨ρ, hρ⟩
     · exact ⟨0, by simp [bs]⟩
-  have h₀ := hb.hasParameterDecay_term (antitone_sub_natCast 0 (Nat.le_succ 0))
   refine ⟨classicalBalakrishnanIntegral hR hσ0 hσ1 q bs hbs hb,
-    toSymbol_classicalBalakrishnanIntegral hR hσ0 hσ1 hbs hb hq,
-    fun x ξ hξ hξ0 hpos ↦ ?_⟩
-  rw [coefficient_principal_classicalBalakrishnanIntegral hR hσ0 hσ1 hbs hb h₀ hρ hξ hξ0,
+    toSymbol_classicalBalakrishnanIntegral hR hσ0 hσ1 hbs hb, fun x ξ hξ hξ0 hpos ↦ ?_⟩
+  rw [coefficient_principal_classicalBalakrishnanIntegral hR hσ0 hσ1 hbs hb hρ hξ hξ0,
     ← coefficient_balakrishnanIntegral_normalizedResolvent hR hσ0 hσ1 hp hpos]
   simp [coefficient_balakrishnanIntegral, bs, b₀, q]
 

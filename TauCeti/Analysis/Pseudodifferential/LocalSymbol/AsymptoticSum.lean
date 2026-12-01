@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.AsymptoticSum
 public import TauCeti.Analysis.Pseudodifferential.LocalSymbol.Classical
+import TauCeti.Algebra.Order.Ring.Cast
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 
 /-!

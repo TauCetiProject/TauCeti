@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Parametrix
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Algebra.Order.Ring.Cast
 import TauCeti.Analysis.Pseudodifferential.Frequency.Cutoff
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
@@ -625,7 +626,7 @@ have an asymptotic sum `b` of order `μ`. -/
 theorem exists_asymptoticSum_sub_natCast {μ : ℝ} (a : ∀ j : ℕ, ParameterSymbol n Λ V W (μ - j)) :
     ∃ b : ParameterSymbol n Λ V W μ,
       IsAsymptoticSum (m := fun j : ℕ => μ - j) (inclusion (by simp) b) a := by
-  obtain ⟨b, hb⟩ := exists_asymptoticSum (fun _ _ hij => sub_le_sub_left (Nat.cast_le.2 hij) μ)
+  obtain ⟨b, hb⟩ := exists_asymptoticSum (antitone_sub_natCast μ)
     (tendsto_atBot_add_const_left atTop μ <|
       tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop) a
   exact ⟨inclusion (by simp) b, fun N => by simpa using hb N⟩

@@ -493,7 +493,7 @@ def classicalBalakrishnanIntegral (b : ParameterSymbol n Λ V W m)
     (fun j ↦ ClassicalSymbol.ofIsHomogeneousAbove (Symbol.inclusion (le_of_eq (by ring))
       ((bs j).balakrishnanIntegral hΛ hσ (sub_natCast_sub_two_mul_add_two_neg hm j)))
       ((hbs j).imp fun _ hR ↦
-        (hR.isHomogeneousAbove_balakrishnanIntegral hΛ hσ _).inclusion_of_eq _ (by ring)))
+        ((hR.isHomogeneousAbove_balakrishnanIntegral hΛ hσ _).congr_degree (by ring)).inclusion _))
     (by simpa only [ClassicalSymbol.toSymbol_ofIsHomogeneousAbove] using
       hb.balakrishnanIntegral hΛ hσ hm)
 
@@ -518,7 +518,8 @@ theorem coefficient_term_classicalBalakrishnanIntegral (j : ℕ)
         (by linarith [Nat.cast_nonneg (α := ℝ) j])).coefficient (x, ξ) := by
   rw [classicalBalakrishnanIntegral,
     ClassicalSymbol.coefficient_term_ofIsAsymptoticSum_ofIsHomogeneousAbove _ _ j
-      ((hR.isHomogeneousAbove_balakrishnanIntegral hΛ hσ _).inclusion_of_eq _ (by ring)) hξ hξ0,
+      (((hR.isHomogeneousAbove_balakrishnanIntegral hΛ hσ _).congr_degree (by ring)).inclusion _)
+      hξ hξ0,
     Symbol.coefficient_inclusion]
 
 /-- The principal symbol of the Balakrishnan integral of an expansion `b ∼ ∑ⱼ bⱼ` is the

@@ -16,6 +16,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Set.Finite.List
+import TauCeti.Algebra.Order.Ring.Cast
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -139,11 +140,6 @@ open TopologicalSpace (Compacts)
 open scoped ContDiff Topology
 
 namespace TauCeti
-
-/-- The orders `m - j` of the terms of an expansion such as `∑ⱼ a_{m-j}` decrease. -/
-theorem antitone_sub_natCast {α : Type*} [Ring α] [PartialOrder α] [IsOrderedRing α] (m : α) :
-    Antitone fun j : ℕ ↦ m - j :=
-  fun _ _ h ↦ sub_le_sub_left (Nat.mono_cast h) m
 
 variable {n : ℕ} {A V W : Type*} [NormedAddCommGroup A] [NormedSpace ℝ A]
   [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W]
