@@ -19,10 +19,10 @@ import TauCeti.Topology.VectorBundle.Trivialization
 /-!
 # Continuity of complementary bundle subspaces
 
-In a finite-dimensional real normed vector bundle, the projections onto one family of fibre
-subspaces along a complementary family are continuous in every linear trivialization as soon as
-both families have closed carriers in the total space. The rank of the first subspace is then
-locally constant on the indexing subset.
+In a finite-dimensional real vector bundle, the projections onto one family of fibre subspaces
+along a complementary family are continuous in every linear trivialization as soon as both
+families have carriers that are closed in the part of the total space over the indexing subset.
+The rank of the first subspace is then locally constant on the indexing subset.
 
 The proof first shows that the coordinate projections are locally bounded. If their norms were
 unbounded near a point, the normalized projections would accumulate, by compactness of the unit
@@ -40,7 +40,8 @@ namespace TauCeti.BundleSubspace
 
 variable {B : Type*} [TopologicalSpace B]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {E : B → Type*} [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace ℝ (E x)]
+  {E : B → Type*} [∀ x, AddCommGroup (E x)] [∀ x, Module ℝ (E x)] [∀ x, TopologicalSpace (E x)]
+  [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℝ (E x)]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
   {Λ : Set B} (V W : ∀ x : Λ, Submodule ℝ (E (x : B)))
   (hcompl : ∀ x, IsCompl (V x) (W x))
@@ -48,6 +49,7 @@ variable {B : Type*} [TopologicalSpace B]
 /-- The projection onto a fibre subspace along its complement. -/
 noncomputable def projection (x : Λ) : E (x : B) →L[ℝ] E (x : B) := by
   letI := VectorBundle.finiteDimensional ℝ F E (x : B)
+  letI := (VectorBundle.continuousLinearEquivAt ℝ F E (x : B)).toHomeomorph.symm.t2Space
   exact LinearMap.toContinuousLinearMap ((V x).projection (W x) (hcompl x))
 
 /-- This projection agrees with the algebraic projection onto the first summand. -/
@@ -55,16 +57,16 @@ noncomputable def projection (x : Λ) : E (x : B) →L[ℝ] E (x : B) := by
 theorem projection_apply (x : Λ) (v : E (x : B)) :
     projection (F := F) V W hcompl x v = (V x).projection (W x) (hcompl x) v := by
   let := VectorBundle.finiteDimensional ℝ F E (x : B)
+  let := (VectorBundle.continuousLinearEquivAt ℝ F E (x : B)).toHomeomorph.symm.t2Space
   unfold projection
   rw [LinearMap.coe_toContinuousLinearMap']
 
 /-- The range of the projection is the first subspace. -/
 @[simp]
 theorem range_projection (x : Λ) : (projection (F := F) V W hcompl x).range = V x := by
-  ext v
-  simp only [LinearMap.mem_range, ContinuousLinearMap.coe_coe, projection_apply]
-  exact ⟨fun ⟨w, hw⟩ ↦ hw ▸ Submodule.projection_apply_mem _ _,
-    fun hv ↦ ⟨v, Submodule.projection_apply_of_mem_left _ hv⟩⟩
+  rw [← Submodule.range_projection (hcompl x)]
+  -- `projection` is `LinearMap.toContinuousLinearMap`, whose underlying linear map is its input.
+  rfl
 
 /-- The projection written in a linear trivialization of the bundle. -/
 noncomputable def projectionInCoordinates
@@ -133,10 +135,11 @@ private theorem projectionInCoordinates_eq_iff
 section Closed
 
 variable
-  (hV : IsClosed {v : TotalSpace F E | ∃ hx : v.proj ∈ Λ, v.snd ∈ V ⟨v.proj, hx⟩})
-  (hW : IsClosed {v : TotalSpace F E | ∃ hx : v.proj ∈ Λ, v.snd ∈ W ⟨v.proj, hx⟩})
+  (hV : IsClosed {v : {v : TotalSpace F E // v.proj ∈ Λ} | v.val.snd ∈ V ⟨v.val.proj, v.property⟩})
+  (hW : IsClosed {v : {v : TotalSpace F E // v.proj ∈ Λ} | v.val.snd ∈ W ⟨v.val.proj, v.property⟩})
 
-omit [FiniteDimensional ℝ F] [VectorBundle ℝ F E] in
+omit [FiniteDimensional ℝ F] [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℝ (E x)]
+  [VectorBundle ℝ F E] in
 include hV hW in
 /-- Over the base set of a linear trivialization, the triples `(x, t, A)` for which every `A v`
 lies in the first subspace and every `t • v - A v` in the second form a closed set. -/
@@ -150,17 +153,16 @@ private theorem isClosed_setOf_mem_mem
     continuous_subtypeVal.comp (continuous_subtypeVal.comp continuous_fst)
   have hA : Continuous fun z : {x : Λ | (x : B) ∈ e.baseSet} × ℝ × (F →L[ℝ] F) ↦ z.2.2 :=
     continuous_snd.comp continuous_snd
-  have hL (v : F) := e.continuous_mk_symmL (𝕜 := ℝ) hb
-    (v := fun z ↦ z.2.2 v) (hA.clm_apply continuous_const) fun z ↦ z.1.property
-  have hN (v : F) := e.continuous_mk_symmL (𝕜 := ℝ) hb (v := fun z ↦ z.2.1 • v - z.2.2 v)
+  have hL (v : F) := (e.continuous_mk_symmL (𝕜 := ℝ) hb
+    (v := fun z ↦ z.2.2 v) (hA.clm_apply continuous_const) fun z ↦ z.1.property).subtype_mk
+      (p := (·.proj ∈ Λ)) fun z ↦ (z.1 : Λ).property
+  have hN (v : F) := (e.continuous_mk_symmL (𝕜 := ℝ) hb (v := fun z ↦ z.2.1 • v - z.2.2 v)
     (((continuous_fst.comp continuous_snd).smul continuous_const).sub
-      (hA.clm_apply continuous_const)) fun z ↦ z.1.property
+      (hA.clm_apply continuous_const)) fun z ↦ z.1.property).subtype_mk
+      (p := (·.proj ∈ Λ)) fun z ↦ (z.1 : Λ).property
   convert isClosed_iInter fun v ↦ (hV.preimage (hL v)).inter (hW.preimage (hN v)) using 1
   ext z
   simp only [mem_ofPred_eq, mem_iInter, mem_inter_iff, mem_preimage]
-  exact forall_congr' fun v ↦ and_congr
-    ⟨fun h ↦ ⟨(z.1 : Λ).property, h⟩, fun ⟨_, h⟩ ↦ h⟩
-    ⟨fun h ↦ ⟨(z.1 : Λ).property, h⟩, fun ⟨_, h⟩ ↦ h⟩
 
 include hV hW in
 /-- Coordinate projections are locally bounded near every point of the base set. -/
@@ -260,8 +262,8 @@ theorem continuousOn_projectionInCoordinates
   fun _ hx ↦ (continuousAt_projectionInCoordinates V W hcompl hV hW e hx).continuousWithinAt
 
 include hcompl hV hW in
-/-- If both complementary families have closed carriers, the first subspace has locally constant
-rank on the indexing subset. -/
+/-- If both complementary families have closed carriers over the indexing subset, the first
+subspace has locally constant rank on the indexing subset. -/
 theorem isLocallyConstant_finrank :
     IsLocallyConstant fun x : Λ ↦ Module.finrank ℝ (V x) := by
   rw [IsLocallyConstant.iff_eventually_eq]
