@@ -76,6 +76,8 @@ slope grows its degree leaves every bounded window, which is why `SH_*(D²ⁿ) =
   with derivative `TauCeti.fderiv_timeDependentHamiltonianFlow_mul_norm_sq`.
 * `TauCeti.isFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_iff`: the fixed points of the
   evolution.
+* `TauCeti.isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero`: the origin is
+  nondegenerate when `a (t - s) ∉ π ℤ`, on every space, including the zero space.
 * `TauCeti.isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero_iff`: the origin
   is nondegenerate exactly when `a (t - s) ∉ π ℤ`.
 * `TauCeti.orbitConleyZehnderIndex_mul_norm_sq`: the Conley–Zehnder index of the origin is
@@ -243,6 +245,43 @@ theorem fixedPoints_timeDependentHamiltonianFlow_mul_norm_sq_eq_univ {a : ℝ} {
   Set.eq_univ_of_forall fun _ ↦
     (isFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_iff a hX s t).2 (.inr h)
 
+/-- A vector is fixed by the derivative of the evolution of `a ‖z‖²` at the origin exactly when
+it is fixed by the evolution, which is linear. -/
+private theorem isFixedPt_mfderiv_timeDependentHamiltonianFlow_mul_norm_sq_iff (a : ℝ)
+    {K : ℝ≥0}
+    (hX : LipschitzWith K
+      ((imInnerSymplecticForm G).timeDependentHamiltonianSuspension fun _ y ↦ a * ‖y‖ ^ 2))
+    (s t : ℝ) (v : G) :
+    mfderiv 𝓘(ℝ, G) 𝓘(ℝ, G)
+        ((imInnerSymplecticForm G).timeDependentHamiltonianFlow (fun _ y ↦ a * ‖y‖ ^ 2) hX s t)
+        0 v = v ↔
+      v = 0 ∨ ∃ k : ℤ, a * (t - s) = k * Real.pi := by
+  have hD := ((imInnerSymplecticForm G).differentiable_timeDependentHamiltonianFlow hX
+    (contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)) s t 0).hasFDerivAt
+  have hfix := isFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_iff a hX s t (z := v)
+  rw [timeDependentHamiltonianFlow_mul_norm_sq_eq_lsmul] at hfix
+  rw [hD.hasMFDerivAt.mfderiv, fderiv_timeDependentHamiltonianFlow_mul_norm_sq]
+  exact hfix
+
+/-- **The origin is nondegenerate off the resonances.** If `a (t - s)` is not a multiple of `π`,
+the origin is a nondegenerate fixed point of the evolution of `a ‖z‖²` from time `s` to time `t`:
+the evolution is multiplication by `e^{-2 i a (t - s)} ≠ 1`, which fixes no nonzero vector. No
+`Nontrivial` assumption is needed, so this also applies on the zero space. -/
+theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (a : ℝ) {K : ℝ≥0}
+    (hX : LipschitzWith K
+      ((imInnerSymplecticForm G).timeDependentHamiltonianSuspension fun _ y ↦ a * ‖y‖ ^ 2))
+    {s t : ℝ} (h : ∀ k : ℤ, a * (t - s) ≠ k * Real.pi) :
+    IsNondegenerateFixedPt 𝓘(ℝ, G)
+      ((imInnerSymplecticForm G).timeDependentHamiltonianFlow (fun _ y ↦ a * ‖y‖ ^ 2) hX s t)
+      0 :=
+  isNondegenerateFixedPt_iff.2
+  ⟨(isFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_iff a hX s t).2 (.inl rfl),
+    ((imInnerSymplecticForm G).differentiable_timeDependentHamiltonianFlow hX
+      (contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)) s t
+        0).hasFDerivAt.hasMFDerivAt.mdifferentiableAt,
+    fun v hv ↦ ((isFixedPt_mfderiv_timeDependentHamiltonianFlow_mul_norm_sq_iff a hX s t v).1
+      hv).resolve_right fun ⟨k, hk⟩ ↦ h k hk⟩
+
 /-- **Nondegeneracy of the origin.** On a nonzero complex inner product space, the origin is a
 nondegenerate fixed point of the evolution of `a ‖z‖²` from time `s` to time `t` exactly when
 `a (t - s)` is not a multiple of `π`: the evolution is multiplication by `e^{-2 i a (t - s)}`, which
@@ -256,19 +295,11 @@ theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero_iff
         ((imInnerSymplecticForm G).timeDependentHamiltonianFlow (fun _ y ↦ a * ‖y‖ ^ 2) hX s t)
         0 ↔
       ∀ k : ℤ, a * (t - s) ≠ k * Real.pi := by
-  have hD := ((imInnerSymplecticForm G).differentiable_timeDependentHamiltonianFlow hX
-    (contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)) s t 0).hasFDerivAt
-  rw [isNondegenerateFixedPt_iff, hD.hasMFDerivAt.mfderiv,
-    fderiv_timeDependentHamiltonianFlow_mul_norm_sq]
-  -- A vector is fixed by the derivative exactly when it is fixed by the evolution, which is linear.
-  have hfix (v : G) :=
-    isFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_iff a hX s t (z := v)
-  rw [timeDependentHamiltonianFlow_mul_norm_sq_eq_lsmul] at hfix
-  refine ⟨fun h k hk ↦ ?_, fun h ↦ ⟨?_, hD.hasMFDerivAt.mdifferentiableAt, fun v hv ↦ ?_⟩⟩
-  · obtain ⟨v, hv⟩ := exists_ne (0 : G)
-    exact hv (h.2.2 v ((hfix v).2 (.inr ⟨k, hk⟩)))
-  · exact (isFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_iff a hX s t).2 (.inl rfl)
-  · exact ((hfix v).1 hv).resolve_right fun ⟨k, hk⟩ ↦ h k hk
+  refine ⟨fun h k hk ↦ ?_,
+    isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero a hX⟩
+  obtain ⟨v, hv⟩ := exists_ne (0 : G)
+  exact hv ((isNondegenerateFixedPt_iff.1 h).2.2 v
+    ((isFixedPt_mfderiv_timeDependentHamiltonianFlow_mul_norm_sq_iff a hX s t v).2 (.inr ⟨k, hk⟩)))
 
 /-! ### The Conley–Zehnder index of the origin -/
 

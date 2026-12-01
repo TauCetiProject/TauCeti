@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NewtonPolygon.Convergence
 public import TauCeti.NumberTheory.Padics.Complex.Valuation
 public import TauCeti.NumberTheory.Padics.LogGauge
+import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.Complex.Basic
 
 /-!
@@ -46,9 +47,6 @@ open Filter LinearGrowth _root_.PowerSeries TauCeti
 open scoped NNReal ENNReal
 
 namespace TauCeti.NewtonPolygonConvergenceExample
-
-private theorem one_lt_p {p : ℕ} [Fact p.Prime] : (1 : ℝ) < p :=
-  Nat.one_lt_cast.mpr (Fact.out : p.Prime).one_lt
 
 private theorem p_pos {p : ℕ} [Fact p.Prime] : (0 : ℝ) < p :=
   Nat.cast_pos.mpr (Fact.out : p.Prime).pos
@@ -150,7 +148,7 @@ theorem linearGrowthInf_halfSlopeSeries :
 /-- The intrinsic coefficient radius of `∑_{n ≥ 0} p ^ ⌈n / 2⌉ X ^ n` is `√p`. -/
 theorem radius_halfSlopeSeries :
     (halfSlopeSeries p).radius = ENNReal.ofReal (Real.sqrt p) := by
-  rw [(halfSlopeSeries p).radius_eq_ofReal_rpow (padicRealValuation p) one_lt_p
+  rw [(halfSlopeSeries p).radius_eq_ofReal_rpow (padicRealValuation p) one_lt_natCast_p
     (fun _ hx ↦ norm_eq_rpow_neg_padicRealValuation hx) linearGrowthInf_halfSlopeSeries,
     Real.sqrt_eq_rpow]
 
@@ -165,15 +163,16 @@ theorem convergenceRadius_padic_halfSlopeSeries :
     norm_num
   have hatt : ∃ x : ℚ_[p], ‖x‖ = (p : ℝ) ^ ⌊(1 / 2 : ℝ)⌋ := ⟨1, by rw [hfl0, zpow_zero, norm_one]⟩
   have heq := (halfSlopeSeries p).convergenceRadius_eq_ofReal_zpow_floor
-    (padicRealValuation p) one_lt_p (fun _ hx ↦ norm_eq_rpow_neg_padicRealValuation hx) ℚ_[p]
-    hdisc linearGrowthInf_halfSlopeSeries hfloor hatt
+    (padicRealValuation p) one_lt_natCast_p (fun _ hx ↦ norm_eq_rpow_neg_padicRealValuation hx)
+    ℚ_[p] hdisc linearGrowthInf_halfSlopeSeries hfloor hatt
   rwa [hfl0, zpow_zero, ENNReal.ofReal_one] at heq
 
 /-- Over `ℚ_[p]`, the pointwise convergence radius of `∑_{n ≥ 0} p ^ ⌈n / 2⌉ X ^ n` is strictly
 smaller than its intrinsic radius `√p`. -/
 theorem convergenceRadius_padic_lt_radius_halfSlopeSeries :
     (halfSlopeSeries p).convergenceRadius ℚ_[p] < (halfSlopeSeries p).radius := by
-  have hsqrt : (1 : ℝ) < Real.sqrt p := by rw [Real.lt_sqrt zero_le_one, one_pow]; exact one_lt_p
+  have hsqrt : (1 : ℝ) < Real.sqrt p := by
+    rw [Real.lt_sqrt zero_le_one, one_pow]; exact one_lt_natCast_p
   rw [convergenceRadius_padic_halfSlopeSeries, radius_halfSlopeSeries, ← ENNReal.ofReal_one]
   exact ENNReal.ofReal_lt_ofReal_iff (zero_lt_one.trans hsqrt) |>.mpr hsqrt
 
@@ -198,7 +197,7 @@ failing `IsRestricted √p`. -/
 theorem hasSum_evalAt_halfSlopeSeries_of_norm_le_sqrt {x : ℚ_[p]} (hx : ‖x‖ ≤ Real.sqrt p) :
     HasSum (fun n ↦ PowerSeries.coeff n (halfSlopeSeries p) • x ^ n)
       ((halfSlopeSeries p).evalAt x) := by
-  have hsqrt : Real.sqrt p < p := Real.sqrt_lt_self_iff.mpr one_lt_p
+  have hsqrt : Real.sqrt p < p := Real.sqrt_lt_self_iff.mpr one_lt_natCast_p
   have hx1 : ‖x‖ ≤ 1 := by
     simpa using
       (Padic.norm_le_pow_iff_norm_lt_pow_add_one x 0).mpr (by simpa using hx.trans_lt hsqrt)
@@ -252,9 +251,9 @@ theorem exists_one_lt_norm_and_summable_halfSlopeSeries :
   obtain ⟨x, hx⟩ := PadicComplex.exists_norm_eq_rpow (p := p) (1 / 3 : ℚ)
   refine ⟨x, ?_, summable_halfSlopeSeries_padicComplex_iff.mpr ?_⟩
   · rw [hx]
-    exact Real.one_lt_rpow one_lt_p (by norm_num)
+    exact Real.one_lt_rpow one_lt_natCast_p (by norm_num)
   · rw [hx, Real.sqrt_eq_rpow]
-    exact Real.rpow_lt_rpow_left_iff one_lt_p |>.mpr (by norm_num)
+    exact Real.rpow_lt_rpow_left_iff one_lt_natCast_p |>.mpr (by norm_num)
 
 end HalfSlopeSeries
 

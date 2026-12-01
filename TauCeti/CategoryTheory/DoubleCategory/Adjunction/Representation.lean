@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Right
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Right.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Representation
-public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.CellEquiv
 
 /-!
@@ -50,7 +50,9 @@ variable (B : Type u) [CategoryTheory.Bicategory.{w, v} B]
 namespace leftAdjointDoubleCategory
 
 /-- Represent horizontal paths by their composites and vertical paths by their full
-specified composite adjunctions, including units and counits. -/
+specified composite adjunctions, including units and counits. The body is exposed so the
+horizontal and vertical generator bicategories compute in dependent cell types. -/
+@[expose]
 def representation : (leftAdjointDoubleCategory B).Representation where
   horizontal := horizontalRepresentation B
   vertical := verticalRepresentation B
@@ -91,7 +93,9 @@ def verticalRepresentation : (rightAdjointDoubleCategory B).transpose.Horizontal
   mulIso {a _ c} f g := ((matesDoubleIso B).hom.verticalGlobularFunctor a c).mapIso
     ((leftAdjointDoubleCategory.verticalRepresentation B).mulIso f g)
 
-/-- Right-adjoint path squares carry both horizontal and vertical representations. -/
+/-- Right-adjoint path squares carry both horizontal and vertical representations. The body
+is exposed so the generator bicategories compute in dependent cell types. -/
+@[expose]
 def representation : (rightAdjointDoubleCategory B).Representation where
   horizontal := horizontalRepresentation B
   vertical := verticalRepresentation B
