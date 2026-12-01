@@ -65,7 +65,8 @@ changes of cutoff in the same way
 * `ContinuousLinearMap.detLineCoprodTensorEquiv`: the isomorphism
   `det (D₁.coprod D₂) ≃ det D₁ ⊗ det Λ`.
 * `ContinuousLinearMap.detLineCoprodCongr`: the isomorphism of determinant lines induced by a
-  change of extension data.
+  change of extension data, which is `LinearMap.detLineCongr`
+  (`ContinuousLinearMap.detLineCoprodCongr_eq_detLineCongr`).
 * `ContinuousLinearMap.detLineCoprodPiTensorEquiv`: for a product of free directions and an
   enumeration of its factors, the isomorphism `det (D₁.coprod D₃) ≃ det D₁ ⊗ ⨂ i, det (U i)`.
 
@@ -292,6 +293,18 @@ noncomputable def detLineCoprodCongr {D₂' : Λ →L[𝕜] F} (e : (E × Λ) �
     rw [LinearEquiv.refl_toLinearMap, LinearMap.id_comp]
     exact congrArg ContinuousLinearMap.toLinearMap hD)
 
+omit [FiniteDimensional 𝕜 (D₁ : E →ₗ[𝕜] F).ker] [FiniteDimensional 𝕜 (F ⧸ (D₁ : E →ₗ[𝕜] F).range)]
+  [FiniteDimensional 𝕜 Λ] in
+/-- `ContinuousLinearMap.detLineCoprodCongr` is the isomorphism `LinearMap.detLineCongr` of
+determinant lines induced by `e` on the domains and the identity on the codomains. -/
+theorem detLineCoprodCongr_eq_detLineCongr {D₂' : Λ →L[𝕜] F} (e : (E × Λ) ≃L[𝕜] E × Λ)
+    (hD : (D₁.coprod D₂').comp (e : E × Λ →L[𝕜] E × Λ) = D₁.coprod D₂)
+    (h : ((D₁.coprod D₂' : E × Λ →L[𝕜] F) : E × Λ →ₗ[𝕜] F) ∘ₗ e.toLinearEquiv.toLinearMap =
+      (LinearEquiv.refl 𝕜 F).toLinearMap ∘ₗ ((D₁.coprod D₂ : E × Λ →L[𝕜] F) : E × Λ →ₗ[𝕜] F)) :
+    detLineCoprodCongr D₁ e hD =
+      LinearMap.detLineCongr _ e.toLinearEquiv (LinearEquiv.refl 𝕜 F) h := by
+  rw [detLineCoprodCongr]
+
 /-- **Independence of extension data fixing the free directions.** If `e : E × Λ ≃ E × Λ` fixes
 `E × 0` pointwise, does not change the second component and satisfies
 `(D₁.coprod D₂') ∘ e = D₁.coprod D₂`, then the isomorphism of determinant lines it induces carries
@@ -306,8 +319,8 @@ theorem detLineCoprodCongr_trans_detLineCoprodTensorEquiv {D₂' : Λ →L[𝕜]
   refine LinearEquiv.ext fun t ↦ ?_
   rw [LinearEquiv.trans_apply, detLineCoprodCongr,
     detLineCoprodTensorEquiv_detLineCongr e.toLinearEquiv (LinearEquiv.refl 𝕜 Λ)
-      (fun x ↦ congr($heE x)) (fun p ↦ congr($heΛ p)),
-    LinearEquiv.detLineCongr_refl, TensorProduct.congr_refl_refl, LinearEquiv.refl_apply]
+      (fun x ↦ congr($heE x)) (fun p ↦ congr($heΛ p))]
+  simp
 
 end Naturality
 
@@ -347,8 +360,8 @@ theorem congr_detLineCoprodPiTensorEquiv (e : Fin n ≃ κ)
         (detLineCoprodPiTensorEquiv D₁ D₃ e t) =
       detLineCoprodTensorEquiv D₁ D₃ t := by
   rw [detLineCoprodPiTensorEquiv, LinearEquiv.trans_apply, ← LinearEquiv.trans_apply,
-    ← TensorProduct.congr_trans, LinearEquiv.refl_trans, LinearEquiv.symm_trans_self,
-    TensorProduct.congr_refl_refl, LinearEquiv.refl_apply]
+    ← TensorProduct.congr_trans]
+  simp
 
 /-- **The permutation law of the ordered free directions.** Listing the factors in the order
 `e (σ 0), …, e (σ (n - 1))` instead of `e 0, …, e (n - 1)` multiplies the identification
