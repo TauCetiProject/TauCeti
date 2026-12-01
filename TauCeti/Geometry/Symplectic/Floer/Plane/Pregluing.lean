@@ -127,6 +127,13 @@ theorem preglueEnd_def (x : ℝ → V) (u v : ℝ × ℝ → V) (R : ℝ) (z : �
       else u z := by
   rw [preglueEnd, preglueEndChart_def]
 
+/-- The pre-glued plane is the pre-glued map of the end lift of the positive plane. -/
+theorem preglueEnd_eq_preglueEndChart (x : ℝ → V) (u v : ℝ × ℝ → V) (R : ℝ) :
+    preglueEnd x u v R = preglueEndChart (realChart positive.cylindricalEndLift)
+      (fun z ↦ ((positive.endCoord (Complex.equivRealProdCLM.symm z)).re,
+        (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)) x u v R :=
+  funext fun z ↦ by rw [preglueEnd_def, preglueEndChart_def]
+
 variable {x : ℝ → V} {u v : ℝ × ℝ → V} {R : ℝ} {z : ℝ × ℝ}
 
 /-- **Away from the neck the pre-glued plane is `u`.** At a point of height at most `R - 1` in the
