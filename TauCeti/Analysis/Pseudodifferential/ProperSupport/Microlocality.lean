@@ -124,10 +124,16 @@ and every `H^s` wave front set are preserved up to the shift by `m`.
   `WF(Op(a) T) ⊆ WF(T)` for every distribution `T`.
 * `TauCeti.Symbol.singularSupport_quantizeDistribution_subset`: **pseudolocality**,
   `singsupp (Op(a) T) ⊆ singsupp T`.
+* `TauCeti.Symbol.quantizeDistribution_of_forall_cutoffTempered`: a local property, additive and
+  true at smooth points, holds for `Op(a) T` near `x` once it holds for every `Op(a) (χ T)` with
+  `χ` supported near `x`.
 * `TauCeti.Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isMicrolocallySmoothAt`:
   for a distribution `T`, the transpose `φ ↦ T (Re (Op(a) φ))` is a distribution which is
   microlocally smooth wherever `T` is. This is how operators between bundles act on the components
   of a distribution in a chart and a frame.
+* `TauCeti.Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_imp`: that transpose
+  inherits every regularity property which the quantizations of order `m` map and complex
+  conjugation preserves.
 * `TauCeti.Symbol.waveFrontSet_eq_empty_of_forall_apply_eq_re_quantizeTestFunctionCLM`: for a
   smoothing symbol `a`, that transpose has empty wave front set.
 * `TauCeti.Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isMicrolocallySobolevAt`:
@@ -419,6 +425,31 @@ theorem singularSupport_quantizeDistribution_subset (ha : a.HasNearDiagonalKerne
   rw [← fst_image_waveFrontSet, ← fst_image_waveFrontSet]
   exact image_mono (waveFrontSet_quantizeDistribution_subset ha T)
 
+/-- **Pseudolocality transfers local regularity from cut-offs.** Let `P` be a property of
+distributions on `ℝⁿ` which is preserved by sums and holds for every distribution smooth near `x`.
+If `P (Op(a) (χ T))` for every test function `χ` supported in an open set `G ∋ x`, then
+`P (Op(a) T)`. Indeed, for `χ` equal to one near `x`, `Op(a) (T - χ T)` is smooth near `x`, since
+`T - χ T` vanishes there and `Op(a)` is pseudolocal. -/
+theorem quantizeDistribution_of_forall_cutoffTempered (ha : a.HasNearDiagonalKernel R)
+    {P : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ) → Prop} {x : CoordinateSpace n}
+    (add : ∀ S S', P S → P S' → P (S + S'))
+    (of_notMem_singularSupport : ∀ S, x ∉ S.singularSupport → P S)
+    {T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)} {G : Set (CoordinateSpace n)} (hG : IsOpen G)
+    (hx : x ∈ G)
+    (h : ∀ χ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ), tsupport χ ⊆ G →
+      P (quantizeDistribution ha (toDistribution ⊤ (T.cutoffTempered χ)))) :
+    P (quantizeDistribution ha T) := by
+  obtain ⟨χ, V, hV, hxV, hV1, hχG⟩ := TestFunction.exists_eqOn_one_tsupport_subset (n := ⊤)
+    (𝕜 := ℂ) (Ω := ⊤) (hG.mem_nhds hx) trivial
+  set D := toDistribution ⊤ (T.cutoffTempered χ)
+  -- `T - χ T` vanishes near `x`, so `Op(a) (T - χ T)` is smooth near `x`.
+  have hxs : x ∉ (quantizeDistribution ha (T - D)).singularSupport := fun hx ↦
+    ((T.isVanishingOn_sub_toDistribution_cutoffTempered fun y hy ↦ hV1 hy).disjoint_dsupport
+      hV).ne_of_mem hxV ((T - D).singularSupport_subset_dsupport
+        (singularSupport_quantizeDistribution_subset ha _ hx)) rfl
+  rw [← add_sub_cancel D T, map_add]
+  exact add _ _ (h χ hχG) (of_notMem_singularSupport _ hxs)
+
 /-! ### The transpose action on real distributions -/
 
 /-- **The transpose of the real part of `Op(a)` in terms of `Op(a*)`.** The distribution
@@ -458,6 +489,28 @@ theorem smul_add_apply_eq_re_quantizeTestFunctionCLM (ha : a.HasNearDiagonalKern
     ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply, hQ, map_sub, map_mul,
     Complex.conj_conj, Complex.conj_I, smul_eq_mul]
   ring
+
+/-- **The transpose of a properly supported operator maps local regularity like `Op(a)`.** Let `P`
+and `Q` be properties of distributions on `ℝⁿ`, both preserved by complex conjugation, with `Q`
+preserved by sums and complex multiples, such that `Op(b)` maps `P` into `Q` for every symbol `b`
+of order `m` whose quantization has kernel supported near the diagonal. For a distribution `T`,
+the transpose `φ ↦ T (Re (Op(a) φ))` of the real part of `Op(a)` is a distribution `D` with `Q D`
+whenever `P T`. Indeed `D` is the average of the quantization on distributions of the adjoint
+symbol, of order `m`, applied to `T` and of the conjugate of the same quantization applied to the
+conjugate of `T` (`TauCeti.Symbol.smul_add_apply_eq_re_quantizeTestFunctionCLM`). -/
+theorem exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_imp
+    (ha : a.HasNearDiagonalKernel R) (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) :
+    ∃ D : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ),
+      (∀ φ, D φ = T (TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM
+        (quantizeTestFunctionCLM ha (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ)))) ∧
+      ∀ {P Q : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ) → Prop},
+        (∀ {R' : ℝ} {b : Symbol n ℂ ℂ m} (hb : b.HasNearDiagonalKernel R') {S}, P S →
+          Q (quantizeDistribution hb S)) →
+        (∀ {S}, P S → P (mapCLM Complex.conjCLE.toContinuousLinearMap S)) →
+        (∀ {S}, Q S → Q (mapCLM Complex.conjCLE.toContinuousLinearMap S)) →
+        (∀ {S S'}, Q S → Q S' → Q (S + S')) → (∀ (c : ℂ) {S}, Q S → Q (c • S)) → P T → Q D :=
+  ⟨_, smul_add_apply_eq_re_quantizeTestFunctionCLM ha T, fun hPQ hP hQ add smul h ↦
+    smul _ (add (hPQ _ h) (hQ (hPQ _ (hP h))))⟩
 
 /-- **The transpose of a properly supported operator does not enlarge wave front sets.** Let `T` be
 a distribution on `ℝⁿ` and `a` a scalar symbol whose quantization has kernel supported within
