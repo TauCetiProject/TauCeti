@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Basic.ENNReal.Operations
 public import Mathlib.RingTheory.MvPolynomial.Ideal
+public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.RingTheory.MvPolynomial.Rescale
+import Mathlib.Algebra.MonoidAlgebra.Grading
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import Mathlib.RingTheory.GradedAlgebra.RingHom
 import TauCeti.Data.Finsupp.Weight
 
 /-!
@@ -34,8 +37,11 @@ More generally, evaluating a weighted homogeneous polynomial of weight `m` at el
 graded pieces of weights `w i` of any graded algebra lands in its graded piece of weight `m`.
 Conversely, the weighted homogeneous components of a polynomial over `R` are read off from the
 substitution `X i ↦ X i * T ^ w i` into polynomials in an auxiliary variable `T`: the coefficient
-of `T ^ n` is the component of weight `n`. This detects homogeneity of an ideal from its stability
-under such substitutions, as for the ideal of relations of the Lazard ring. Specialising `T` to an
+of `T ^ n` is the component of weight `n`. This detects homogeneity of an ideal from its
+stability under such substitutions, as for the ideal of relations of the Lazard ring. More
+generally, for weights in any additive commutative monoid `M`, substituting `x i * T ^ w i` into
+the monoid algebra `A[M]` gives as the coefficient of `T ^ n` the value at `x` of the component of
+weight `n`; integer weights give Laurent polynomials. Specialising `T` to an
 element `t` with pairwise distinct powers multiplies the coefficient of each monomial by `t` to the
 power of its weight, so a polynomial that this substitution multiplies by `t ^ n` is weighted
 homogeneous of weight `n`. Conversely, scaling the coordinates `x i` of a point by `c ^ w i`
@@ -90,6 +96,8 @@ degree-zero part `R`.
   homogeneous of the weights of the variables preserves weighted homogeneity.
 * `MvPolynomial.weightedHomogeneousComponent_aeval`: such a substitution commutes with taking
   weighted homogeneous components.
+* `MvPolynomial.aeval_weightedHomogeneousComponent`: evaluation at elements of graded pieces of
+  the weights of the variables carries weighted homogeneous components to graded components.
 * `MvPolynomial.isWeightedHomogeneous_of_isHomogeneous_aeval`: the converse of the homogeneous
   case, for an injective substitution.
 * `MvPolynomial.isWeightedHomogeneous_of_aeval_C_pow_mul_X_eq`: a polynomial that the
@@ -97,6 +105,9 @@ degree-zero part `R`.
   when the powers of `t` are pairwise distinct.
 * `MvPolynomial.IsWeightedHomogeneous.aeval_pow_mul`: multiplying each coordinate `x i` by
   `c ^ w i` multiplies the value of a polynomial of weight `m` by `c ^ m`.
+* `MvPolynomial.coeff_aeval_single`: for weights in an additive commutative monoid `M`, the
+  coefficient of `T ^ n` in the substitution `X i ↦ x i * T ^ w i` into `A[M]` is the value at `x`
+  of the weighted homogeneous component of weight `n`.
 * `MvPolynomial.coeff_aeval_C_X_mul_X_pow`: the coefficient of `T ^ n` in the substitution
   `X i ↦ X i * T ^ w i` is the weighted homogeneous component of weight `n`.
 * `MvPolynomial.IsWeightedHomogeneous.comp_weight`: an additive map of the weights preserves
@@ -195,6 +206,23 @@ theorem IsWeightedHomogeneous.comp_weight {M N : Type*} [AddCommMonoid M] [AddCo
     φ.IsWeightedHomogeneous (r ∘ w) (r m) := fun d hd ↦ by
   simp only [← hφ hd, Finsupp.weight_apply, map_finsuppSum, map_nsmul, Function.comp_apply]
 
+/-- **Evaluation at homogeneous elements is graded.** If `g i ∈ 𝒜 (w i)` for a graded ring `𝒜`,
+then evaluating at `g` the weighted homogeneous component of weight `m` of a polynomial `φ`, for
+the weights `w`, gives the component of degree `m` of the evaluation of `φ`. -/
+theorem aeval_weightedHomogeneousComponent {M A S : Type*} [AddCommMonoid M] [DecidableEq M]
+    [CommSemiring A] [Algebra R A] [SetLike S A] [AddSubmonoidClass S A] [SMulMemClass S R A]
+    (𝒜 : M → S) [GradedRing 𝒜] {w : σ → M} {g : σ → A} (hg : ∀ i, g i ∈ 𝒜 (w i))
+    (φ : MvPolynomial σ R) (m : M) :
+    aeval g (weightedHomogeneousComponent w m φ) = DirectSum.decompose 𝒜 (aeval g φ) m := by
+  -- Evaluation is a homomorphism of graded rings for the weighted grading.
+  let := weightedGradedAlgebra R w
+  let F : weightedHomogeneousSubmodule R w →+*ᵍ 𝒜 :=
+    ⟨(aeval g).toRingHom, fun hφ ↦ (mem_weightedHomogeneousSubmodule ..).1 hφ |>.aeval_mem hg⟩
+  rw [← weightedDecomposition.decompose'_apply]
+  -- `DirectSum.decompose` unfolds to the `decompose'` field of `weightedDecomposition`, and
+  -- `F φ` unfolds to `aeval g φ`.
+  exact F.map_directSumDecompose (weightedHomogeneousSubmodule R w) 𝒜
+
 /-- Substituting, for each variable `i`, a polynomial that is weighted homogeneous of weight
 `w i` for the weights `v` commutes with taking weighted homogeneous components: the component of
 weight `m` of the substitution is the substitution of the component of weight `m`. -/
@@ -204,33 +232,60 @@ theorem weightedHomogeneousComponent_aeval {M : Type*} [AddCommMonoid M] {w : σ
     weightedHomogeneousComponent v m (MvPolynomial.aeval g φ) =
       MvPolynomial.aeval g (weightedHomogeneousComponent w m φ) := by
   classical
-  induction φ using MvPolynomial.induction_on' with
-  | monomial d r =>
-    have hd := isWeightedHomogeneous_monomial w d r rfl
-    rw [weightedHomogeneousComponent_of_mem (hd.aeval hg), weightedHomogeneousComponent_of_mem hd]
-    split_ifs <;> simp
-  | add p q hp hq => simp only [map_add, hp, hq]
+  let := weightedGradedAlgebra R v
+  rw [aeval_weightedHomogeneousComponent (weightedHomogeneousSubmodule R v) hg]
+  -- `DirectSum.decompose` unfolds to the `decompose'` field of `weightedDecomposition`.
+  exact (weightedDecomposition.decompose'_apply R v _ m).symm
+
+/-- **Weighted homogeneous components as coefficients.** For weights `w` in an additive
+commutative monoid `M`, substituting the monomial `x i * T ^ w i` of the monoid algebra `A[M]` for
+each variable `X i` turns a polynomial `φ` into an element of `A[M]` whose coefficient of `Tⁿ` is
+the value at `x` of the weighted homogeneous component of `φ` of weight `n`. -/
+@[simp]
+theorem coeff_aeval_single {M : Type*} [AddCommMonoid M] {A : Type*} [CommSemiring A]
+    [Algebra R A] (w : σ → M) (x : σ → A) (φ : MvPolynomial σ R) (n : M) :
+    (aeval (fun i ↦ AddMonoidAlgebra.single (w i) (x i) : σ → AddMonoidAlgebra A M) φ).coeff n =
+      aeval x (weightedHomogeneousComponent w n φ) := by
+  classical
+  -- Evaluating at `x i * T ^ w i` is graded for `AddMonoidAlgebra.grade`; the augmentation
+  -- `T ↦ 1` then recovers the evaluation at `x`.
+  have := SMulMemClass.ofIsScalarTower (Submodule A (AddMonoidAlgebra A M)) R A
+    (AddMonoidAlgebra A M)
+  have h := congrArg ((AddMonoidAlgebra.lift A A M 1).restrictScalars R) <|
+    aeval_weightedHomogeneousComponent (AddMonoidAlgebra.grade A)
+      (fun i ↦ AddMonoidAlgebra.single_mem_grade (w i) (x i)) φ n
+  rw [← AlgHom.comp_apply, comp_aeval, AddMonoidAlgebra.grade.decompose_apply] at h
+  simpa only [AlgHom.coe_restrictScalars', AddMonoidAlgebra.lift_single, MonoidHom.one_apply,
+    smul_eq_mul, mul_one] using h.symm
+
+/-- For weights `w` in an additive commutative monoid `M`, the substitution
+`X i ↦ x i * T ^ w i` into the monoid algebra `A[M]` vanishes exactly when every weighted
+homogeneous component of `φ` vanishes at `x`. -/
+theorem aeval_single_eq_zero_iff {M : Type*} [AddCommMonoid M] {A : Type*} [CommSemiring A]
+    [Algebra R A] (w : σ → M) (x : σ → A) (φ : MvPolynomial σ R) :
+    aeval (fun i ↦ AddMonoidAlgebra.single (w i) (x i) : σ → AddMonoidAlgebra A M) φ = 0 ↔
+      ∀ n, aeval x (weightedHomogeneousComponent w n φ) = 0 := by
+  simp only [← AddMonoidAlgebra.coeff_inj, Finsupp.ext_iff, coeff_aeval_single,
+    AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
 
 /-- **Weighted homogeneous components as coefficients.** Substituting `X i * T ^ w i` for each
 variable `X i` turns a polynomial into a polynomial in `T` whose coefficient of `Tⁿ` is its
 weighted homogeneous component of weight `n`. -/
+@[simp]
 theorem coeff_aeval_C_X_mul_X_pow (w : σ → ℕ) (φ : MvPolynomial σ R) (n : ℕ) :
     (MvPolynomial.aeval (fun i ↦ Polynomial.C (X i) * Polynomial.X ^ w i) φ).coeff n =
       weightedHomogeneousComponent w n φ := by
-  classical
-  induction φ using MvPolynomial.induction_on' with
-  | monomial d r =>
-    -- Each factor `(X i * T ^ w i) ^ d i` contributes `T ^ (d i * w i)`.
-    have h : MvPolynomial.aeval (fun i ↦ Polynomial.C (X i) * Polynomial.X ^ w i) (monomial d r) =
-        Polynomial.C (monomial d r) * Polynomial.X ^ Finsupp.weight w d := by
-      rw [aeval_monomial, monomial_eq]
-      simp only [Finsupp.prod, Finsupp.weight_apply, Finsupp.sum, mul_pow, Finset.prod_mul_distrib,
-        ← pow_mul', Finset.prod_pow_eq_pow_sum, map_mul, map_prod, map_pow,
-        Polynomial.algebraMap_apply, algebraMap_eq, smul_eq_mul]
-      ring
-    rw [h, Polynomial.coeff_C_mul_X_pow, weightedHomogeneousComponent_of_mem
-      (isWeightedHomogeneous_monomial w d r rfl)]
-  | add p q hp hq => simp [hp, hq]
+  simpa only [Polynomial.C_mul_X_pow_eq_monomial, ← Polynomial.single_eq_monomial,
+    aeval_X_left_apply] using coeff_aeval_single w (X : σ → MvPolynomial σ R) φ n
+
+/-- For integer weights `w`, the substitution `X i ↦ x i * T ^ w i` vanishes exactly when every
+weighted homogeneous component of `φ` vanishes at `x`. -/
+theorem aeval_C_mul_T_eq_zero_iff {A : Type*} [CommSemiring A] [Algebra R A] (w : σ → ℤ)
+    (x : σ → A) (φ : MvPolynomial σ R) :
+    aeval (fun i ↦
+      (LaurentPolynomial.C (x i) * LaurentPolynomial.T (w i) : LaurentPolynomial A)) φ = 0 ↔
+      ∀ n, aeval x (weightedHomogeneousComponent w n φ) = 0 := by
+  simpa only [← LaurentPolynomial.single_eq_C_mul_T] using aeval_single_eq_zero_iff w x φ
 
 /-- Substituting `t ^ w i • X i` for each variable `X i` multiplies the coefficient of every
 monomial by `t` to the power of its weight. -/

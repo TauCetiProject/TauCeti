@@ -118,8 +118,9 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   push-forward of `μ` is at most a finite multiple of `ν` preserves local integrability.
 * `MeasureTheory.LocallyIntegrableOn.exists_integrable_eqOn_add_of_isCompact`: localization to
   a compact set and its small translates by a globally integrable function.
-* `MeasureTheory.LocallyIntegrableOn.integrableOn_Ioc_of_Ici`: local integrability on `[a, ∞)`
-  gives integrability on every `(a, b]`, and
+* `MeasureTheory.LocallyIntegrableOn.integrableOn_Icc_of_Ici`: local integrability on `[a, ∞)`
+  gives integrability on every `[a, b]`, hence
+  `MeasureTheory.LocallyIntegrableOn.integrableOn_Ioc_of_Ici` on every `(a, b]`, and
   `MeasureTheory.LocallyIntegrableOn.integrableOn_uIcc_of_Ici` on every `uIcc a b` with `a ≤ b`.
 * `MeasureTheory.locallyIntegrableOn_iff_forall_isCompact_closure`: characterization by
   relatively compact open subdomains.
@@ -414,6 +415,13 @@ theorem LocallyIntegrableOn.restrict_of_inter [OpensMeasurableSpace X] {F : Type
       compl_inter_self, Measure.restrict_empty]
     exact integrable_zero_measure
 
+/-- An integrable function on a null-measurable set has locally integrable zero extension
+on any set. -/
+theorem IntegrableOn.locallyIntegrableOn_indicator {F : Type*} [TopologicalSpace F]
+    [ESeminormedAddMonoid F] {f : X → F} {s t : Set X} (hf : IntegrableOn f s μ)
+    (hs : NullMeasurableSet s μ) : LocallyIntegrableOn (s.indicator f) t μ :=
+  (hf.integrable_indicator₀ hs).locallyIntegrable.locallyIntegrableOn t
+
 /-- For a locally finite measure, the indicator of a constant on a set `t` that is null-measurable
 for the restriction of the measure to `s` is locally integrable on `s`. -/
 theorem locallyIntegrableOn_indicator_const {F : Type*} [NormedAddCommGroup F]
@@ -488,10 +496,15 @@ variable {X ε : Type*} [MeasurableSpace X] [TopologicalSpace X] [Preorder X] [C
   [TopologicalSpace ε] [ContinuousENorm ε] [PseudoMetrizableSpace ε] {μ : Measure X} {f : X → ε}
   {a : X}
 
+/-- A function locally integrable on `[a, ∞)` is integrable on every interval `[a, b]`. -/
+theorem integrableOn_Icc_of_Ici (hf : LocallyIntegrableOn f (Ici a) μ) (b : X) :
+    IntegrableOn f (Icc a b) μ :=
+  hf.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
+
 /-- A function locally integrable on `[a, ∞)` is integrable on every interval `(a, b]`. -/
 theorem integrableOn_Ioc_of_Ici (hf : LocallyIntegrableOn f (Ici a) μ) (b : X) :
     IntegrableOn f (Ioc a b) μ :=
-  (hf.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).mono_set Ioc_subset_Icc_self
+  (hf.integrableOn_Icc_of_Ici b).mono_set Ioc_subset_Icc_self
 
 end OrderIntervals
 
@@ -503,9 +516,8 @@ variable {X ε : Type*} [MeasurableSpace X] [TopologicalSpace X] [Lattice X] [Co
 
 /-- A function locally integrable on `[a, ∞)` is integrable on `uIcc a b` for every `b ≥ a`. -/
 theorem integrableOn_uIcc_of_Ici (hf : LocallyIntegrableOn f (Ici a) μ) (hab : a ≤ b) :
-    IntegrableOn f (uIcc a b) μ := by
-  rw [uIcc_of_le hab]
-  exact hf.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
+    IntegrableOn f (uIcc a b) μ :=
+  uIcc_of_le hab ▸ hf.integrableOn_Icc_of_Ici b
 
 end LatticeIntervals
 

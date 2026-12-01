@@ -54,6 +54,7 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
   group into a commutative monoid to `Nat.card G` yields the trivial homomorphism.
 * `SemiconjBy.orderOf_eq_of_isRegular`, and its additive counterpart: semiconjugacy by a regular
   (left- and right-cancellative) element preserves multiplicative order in any monoid.
+* `Nat.Prime.pow_succ_dvd_orderOf_of_pow_ne_one`: a lower bound on prime-power orders.
 * `IsOfFinOrder.dvd_orderOf_pow_iff`, and its additive counterpart: divisibility of the order of
   a power as non-divisibility of its exponent by a prime power at each prime of `f`.
 * `IsConj.orderOf_eq`, and its additive counterpart: conjugate elements of a monoid have the same
@@ -132,6 +133,16 @@ theorem orderOf_eq_of_isRegular {M : Type*} [Monoid M] {a x y : M}
   · exact ha.left (by simpa [hy] using (h.pow_right k).eq)
 
 end SemiconjBy
+
+/-- If the order of `x` divides a power of a prime `p`, and `x ^ (p ^ k) ≠ 1`, then
+`p ^ (k + 1)` divides the order of `x`. -/
+theorem Nat.Prime.pow_succ_dvd_orderOf_of_pow_ne_one {M : Type*} [Monoid M] {p n k : ℕ}
+    (hp : p.Prime) {x : M} (horder : orderOf x ∣ p ^ n) (hne : x ^ (p ^ k) ≠ 1) :
+    p ^ (k + 1) ∣ orderOf x := by
+  obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow hp).mp horder
+  rw [ne_eq, ← orderOf_dvd_iff_pow_eq_one, hj, Nat.pow_dvd_pow_iff_le_right hp.one_lt] at hne
+  rw [hj]
+  exact pow_dvd_pow p (by omega)
 
 namespace IsOfFinOrder
 

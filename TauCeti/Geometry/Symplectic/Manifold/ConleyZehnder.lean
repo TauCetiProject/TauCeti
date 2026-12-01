@@ -82,6 +82,11 @@ index of the capped orbit, which grades the generators of the capped Floer compl
   of a family from the identity whose endpoint fixes no nonzero vector is an integer.
 * `TauCeti.SmoothTwoForm.exists_int_frameConleyZehnderIndex_eq_and_negOnePow_eq`: its parity,
   `(-1) ^ (n - k) = sign det (1 - P)` for the end value `P` of the family.
+* `TauCeti.SmoothTwoForm.exists_int_frameConleyZehnderIndex_eq_of_seam`,
+  `TauCeti.SmoothTwoForm.exists_int_frameConleyZehnderIndex_eq_and_negOnePow_eq_of_seam`: the same
+  for a frame along a path carried from its start to its end by a map `D`, `χ 1 = D ∘ χ 0`, as a
+  frame along a path seamed by a map `f` is by the differential of `f`, with the endpoint compared
+  with `D` and the end value `D ∘ P` of the family.
 
 ## References
 
@@ -300,16 +305,19 @@ theorem frameConleyZehnderIndex_trans [FiniteDimensional ℝ W] [FiniteDimension
     simp
 
 /-- **The index of a nondegenerate return map is an integer.** Let `χ` be a symplectic frame along
-`γ` taking the same values at the two ends, for instance a periodic frame along a loop, and let `Φ`
-be a family of linear maps along `γ` preserving `σ` which starts at the identity and whose endpoint
-`Φ(1)` fixes no nonzero vector, as the linearized flow along a nondegenerate periodic orbit does.
-Then the Conley–Zehnder index of `Φ` read in `χ` is an integer. -/
-theorem exists_int_frameConleyZehnderIndex_eq [FiniteDimensional ℝ W]
-    (hχ : IsSymplecticFrame σ ω₀ γ χ) (hχ₁ : ∀ v, χ 0 v = χ 1 v)
+`γ` carried from its value at the start to its value at the end by a map
+`D : T_(γ 0) M → T_(γ 1) M`, `χ 1 = D ∘ χ 0`, as a frame along a path seamed by a map `f` is by
+the differential of `f`, and let `Φ` be a family of linear maps along `γ` preserving `σ` which
+starts at the identity and whose endpoint `Φ(1)` agrees with `D` on no nonzero vector, as the
+linearized flow along a nondegenerate seamed orbit does. Then the Conley–Zehnder index of `Φ`
+read in `χ` is an integer. -/
+theorem exists_int_frameConleyZehnderIndex_eq_of_seam [FiniteDimensional ℝ W]
+    (hχ : IsSymplecticFrame σ ω₀ γ χ) {D : TangentSpace I (γ 0) → TangentSpace I (γ 1)}
+    (hχ₁ : ∀ v, χ 1 v = D (χ 0 v))
     (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
       (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
     (hΦσ : ∀ t u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v) (hΦ₀ : ∀ v, Φ 0 v = v)
-    (hΦ₁ : ∀ v, Φ 1 v = v → v = 0) :
+    (hΦ₁ : ∀ v, Φ 1 v = D v → v = 0) :
     ∃ k : ℤ, frameConleyZehnderIndex ω₀ hχ hΦ hΦσ = k := by
   -- Read in `χ`, the path starts at the identity of the model.
   have hA : (1 : W →L[ℝ] W) = (((χ 0).trans (Φ 0)).trans (χ 0).symm : W ≃L[ℝ] W) := by
@@ -325,11 +333,72 @@ theorem exists_int_frameConleyZehnderIndex_eq [FiniteDimensional ℝ W]
     rw [End.mem_eigenspace_iff, one_smul] at hv
     -- The same unfolding of the composite, applied to `v`.
     have hv' : (χ 1).symm (Φ 1 (χ 0 v)) = v := hv
-    exact (χ 0).map_eq_zero_iff.1 (hΦ₁ _ (((χ 1).symm_apply_eq.1 hv').trans (hχ₁ v).symm))
+    exact (χ 0).map_eq_zero_iff.1 (hΦ₁ _ (((χ 1).symm_apply_eq.1 hv').trans (hχ₁ v)))
   obtain ⟨k, hk, -⟩ := ω₀.exists_int_conleyZehnderIndex_eq_of_one
     ((framePath hχ.continuous hΦ).cast hA rfl) (apply_framePath_apply hχ hΦ hΦσ) hB
   exact ⟨k, (ω₀.conleyZehnderIndex_congr (framePath hχ.continuous hΦ)
     ((framePath hχ.continuous hΦ).cast hA rfl) _ fun _ ↦ rfl).trans hk⟩
+
+/-- **The index of a nondegenerate return map is an integer.** Let `χ` be a symplectic frame along
+`γ` taking the same values at the two ends, for instance a periodic frame along a loop, and let `Φ`
+be a family of linear maps along `γ` preserving `σ` which starts at the identity and whose endpoint
+`Φ(1)` fixes no nonzero vector, as the linearized flow along a nondegenerate periodic orbit does.
+Then the Conley–Zehnder index of `Φ` read in `χ` is an integer. -/
+theorem exists_int_frameConleyZehnderIndex_eq [FiniteDimensional ℝ W]
+    (hχ : IsSymplecticFrame σ ω₀ γ χ) (hχ₁ : ∀ v, χ 0 v = χ 1 v)
+    (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
+      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+    (hΦσ : ∀ t u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v) (hΦ₀ : ∀ v, Φ 0 v = v)
+    (hΦ₁ : ∀ v, Φ 1 v = v → v = 0) :
+    ∃ k : ℤ, frameConleyZehnderIndex ω₀ hχ hΦ hΦσ = k :=
+  exists_int_frameConleyZehnderIndex_eq_of_seam hχ (D := fun v ↦ v) (fun v ↦ (hχ₁ v).symm) hΦ hΦσ
+    hΦ₀ hΦ₁
+
+/-- **The parity of the index in a seamed frame.** Let `χ` be a symplectic frame along a path `γ`
+in a manifold of dimension `2 n`, carried from its value at the start to its value at the end by
+a map `D : T_(γ 0) M → T_(γ 1) M`, `χ 1 = D ∘ χ 0`, and let `Φ` be a continuous family of linear
+maps along `γ` preserving `σ`, starting at the identity, whose end value is `D ∘ P` for an
+endomorphism `P` of `T_(γ 0) M` without the eigenvalue `1`, such as the linearized flow along a
+nondegenerate seamed orbit, where `P` is its return map. Then the Conley–Zehnder index of `Φ`
+read in `χ` is an integer `k` with `(-1) ^ (n - k) = sign det (1 - P)`. -/
+theorem exists_int_frameConleyZehnderIndex_eq_and_negOnePow_eq_of_seam [FiniteDimensional ℝ W]
+    (hχ : IsSymplecticFrame σ ω₀ γ χ) {D : TangentSpace I (γ 0) → TangentSpace I (γ 1)}
+    (hχ₁ : ∀ v, χ 1 v = D (χ 0 v))
+    (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
+      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+    (hΦσ : ∀ t u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v) (hΦ₀ : ∀ v, Φ 0 v = v)
+    {P : TangentSpace I (γ 0) →ₗ[ℝ] TangentSpace I (γ 0)} (hP : ∀ v, Φ 1 v = D (P v))
+    (hPdet : LinearMap.det (1 - P) ≠ 0) :
+    ∃ k : ℤ, frameConleyZehnderIndex ω₀ hχ hΦ hΦσ = k ∧
+      ((((finrank ℝ E / 2 : ℕ) : ℤ) - k).negOnePow : ℤ) =
+        SignType.sign (LinearMap.det (1 - P)) := by
+  -- Read in `χ`, the path starts at the identity of the model.
+  have hA : (1 : W →L[ℝ] W) = (((χ 0).trans (Φ 0)).trans (χ 0).symm : W ≃L[ℝ] W) := by
+    refine ContinuousLinearMap.ext fun v ↦ ?_
+    change v = (χ 0).symm (Φ 0 (χ 0 v))
+    rw [hΦ₀, ContinuousLinearEquiv.symm_apply_apply]
+  -- Its end value is the conjugate of `P` by `χ 0`, as `χ 1 = D ∘ χ 0`.
+  have hsymm (w : TangentSpace I (γ 0)) : (χ 1).symm (D w) = (χ 0).symm w :=
+    (χ 1).symm_apply_eq.2 (by rw [hχ₁, ContinuousLinearEquiv.apply_symm_apply])
+  have hdet : LinearMap.det (1 - (((((χ 0).trans (Φ 1)).trans (χ 1).symm : W ≃L[ℝ] W) :
+      W →L[ℝ] W) : W →ₗ[ℝ] W)) = LinearMap.det (1 - P) := by
+    rw [← LinearMap.det_conj _ (χ 0).symm.toLinearEquiv]
+    congr 1
+    refine LinearMap.ext fun v ↦ ?_
+    change v - (χ 1).symm (Φ 1 (χ 0 v)) = (χ 0).symm (χ 0 v - P (χ 0 v))
+    rw [hP, map_sub, ContinuousLinearEquiv.symm_apply_apply, hsymm]
+  have hB : End.eigenspace (((((χ 0).trans (Φ 1)).trans (χ 1).symm : W ≃L[ℝ] W) : W →L[ℝ] W) :
+      W →ₗ[ℝ] W) 1 = ⊥ := by
+    rw [← End.det_smul_one_sub_ne_zero_iff, one_smul, hdet]
+    exact hPdet
+  have hW : finrank ℝ W = finrank ℝ E := (χ 0).toLinearEquiv.finrank_eq
+  obtain ⟨k, hk, hpar⟩ := ω₀.exists_int_conleyZehnderIndex_eq_of_one
+    ((framePath hχ.continuous hΦ).cast hA rfl) (apply_framePath_apply hχ hΦ hΦσ) hB
+  refine ⟨k, ?_, ?_⟩
+  · exact (ω₀.conleyZehnderIndex_congr (framePath hχ.continuous hΦ)
+      ((framePath hχ.continuous hΦ).cast hA rfl) _ fun _ ↦ rfl).trans hk
+  · rw [← hW, ← hdet]
+    exact hpar
 
 /-- **The parity of the index in a periodic frame.** Let `χ` be a symplectic frame along a loop
 `γ` in a manifold of dimension `2 n` that takes the same values at the two ends of the loop, and
@@ -346,36 +415,23 @@ theorem exists_int_frameConleyZehnderIndex_eq_and_negOnePow_eq [FiniteDimensiona
     (hPdet : LinearMap.det (1 - P) ≠ 0) :
     ∃ k : ℤ, frameConleyZehnderIndex ω₀ hχ hΦ hΦσ = k ∧
       ((((finrank ℝ E / 2 : ℕ) : ℤ) - k).negOnePow : ℤ) =
-        SignType.sign (LinearMap.det (1 - P)) := by
-  -- Read in `χ`, the path starts at the identity of the model.
-  have hA : (1 : W →L[ℝ] W) = (((χ 0).trans (Φ 0)).trans (χ 0).symm : W ≃L[ℝ] W) := by
-    refine ContinuousLinearMap.ext fun v ↦ ?_
-    change v = (χ 0).symm (Φ 0 (χ 0 v))
-    rw [hΦ₀, ContinuousLinearEquiv.symm_apply_apply]
-  -- Its end value is the conjugate of `P` by `χ 0`, as `χ 1 = χ 0`.
-  have hsymm (w : E) : (χ 1).symm w = (χ 0).symm w := by
-    apply (χ 1).injective
-    exact ((χ 1).apply_symm_apply w).trans (((hχ₁ _).symm).trans ((χ 0).apply_symm_apply w)).symm
-  have hdet : LinearMap.det (1 - (((((χ 0).trans (Φ 1)).trans (χ 1).symm : W ≃L[ℝ] W) :
-      W →L[ℝ] W) : W →ₗ[ℝ] W)) = LinearMap.det (1 - P) := by
-    rw [← LinearMap.det_conj _ (χ 0).symm.toLinearEquiv]
-    congr 1
-    refine LinearMap.ext fun v ↦ ?_
-    change v - (χ 1).symm (Φ 1 (χ 0 v)) = (χ 0).symm (χ 0 v - P (χ 0 v))
-    rw [hP, map_sub, ContinuousLinearEquiv.symm_apply_apply]
-    exact congrArg (v - ·) (hsymm _)
-  have hB : End.eigenspace (((((χ 0).trans (Φ 1)).trans (χ 1).symm : W ≃L[ℝ] W) : W →L[ℝ] W) :
-      W →ₗ[ℝ] W) 1 = ⊥ := by
-    rw [← End.det_smul_one_sub_ne_zero_iff, one_smul, hdet]
-    exact hPdet
-  have hW : finrank ℝ W = finrank ℝ E := (χ 0).toLinearEquiv.finrank_eq
-  obtain ⟨k, hk, hpar⟩ := ω₀.exists_int_conleyZehnderIndex_eq_of_one
-    ((framePath hχ.continuous hΦ).cast hA rfl) (apply_framePath_apply hχ hΦ hΦσ) hB
-  refine ⟨k, ?_, ?_⟩
-  · exact (ω₀.conleyZehnderIndex_congr (framePath hχ.continuous hΦ)
-      ((framePath hχ.continuous hΦ).cast hA rfl) _ fun _ ↦ rfl).trans hk
-  · rw [← hW, ← hdet]
-    exact hpar
+        SignType.sign (LinearMap.det (1 - P)) :=
+  exists_int_frameConleyZehnderIndex_eq_and_negOnePow_eq_of_seam hχ (D := fun v ↦ v)
+    (fun v ↦ (hχ₁ v).symm) hΦ hΦσ hΦ₀ hP hPdet
+
+omit [IsManifold I ∞ M] [FiniteDimensional ℝ E] in
+/-- The change of frame `t ↦ χ(t)⁻¹ ∘ χ'(t)` between two frames along `γ`, possibly with different
+models, takes the same value at the two ends when both frames are carried from their values at the
+start to their values at the end by the same map `D : T_(γ 0) M → T_(γ 1) M`, `χ 1 = D ∘ χ 0` and
+`χ' 1 = D ∘ χ' 0`, as frames along a path seamed by a map `f` are by the differential of `f`: this
+is the loop condition of `TauCeti.SmoothTwoForm.transitionLoop`. -/
+theorem trans_symm_zero_eq_trans_symm_one_of_seam {χ' : ∀ t, W' ≃L[ℝ] TangentSpace I (γ t)}
+    {D : TangentSpace I (γ 0) → TangentSpace I (γ 1)} (h : ∀ v, χ 1 v = D (χ 0 v))
+    (h' : ∀ v, χ' 1 v = D (χ' 0 v)) :
+    (χ' 0).trans (χ 0).symm = (χ' 1).trans (χ 1).symm := by
+  ext v
+  rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply, h', eq_comm,
+    ContinuousLinearEquiv.symm_apply_eq, h, ContinuousLinearEquiv.apply_symm_apply]
 
 omit [IsManifold I ∞ M] [FiniteDimensional ℝ E] in
 /-- The change of frame `t ↦ χ(t)⁻¹ ∘ χ'(t)` between two frames along `γ`, possibly with different
@@ -383,13 +439,9 @@ models, takes the same value at the two ends when both frames do: this is the lo
 `TauCeti.SmoothTwoForm.transitionLoop`. -/
 theorem trans_symm_zero_eq_trans_symm_one {χ' : ∀ t, W' ≃L[ℝ] TangentSpace I (γ t)}
     (h : ∀ v, χ 0 v = χ 1 v) (h' : ∀ v, χ' 0 v = χ' 1 v) :
-    (χ' 0).trans (χ 0).symm = (χ' 1).trans (χ 1).symm := by
-  ext v
-  rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply, h']
-  apply (χ 0).injective
-  -- `χ 0` and `χ 1` take values in the tangent spaces at `γ 0` and `γ 1`, equal only
-  -- definitionally, so the inverses are cancelled by explicit terms rather than `rw`.
-  exact ((χ 0).apply_symm_apply _).trans ((h _).trans ((χ 1).apply_symm_apply _)).symm
+    (χ' 0).trans (χ 0).symm = (χ' 1).trans (χ 1).symm :=
+  trans_symm_zero_eq_trans_symm_one_of_seam (D := fun v ↦ v) (fun v ↦ (h v).symm)
+    fun v ↦ (h' v).symm
 
 /-- The change of frame from `χ` to `χ'` along `γ`, the path `t ↦ χ(t)⁻¹ ∘ χ'(t)` of linear
 automorphisms of the model, as a loop when it is one (`hper`). -/
