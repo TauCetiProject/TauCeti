@@ -23,13 +23,13 @@ Morse function (`TauCeti.isPerfectMorse_torusCos`).
 
 For `ε > 0` small, the time-one map `φ_ε` of the autonomous Hamiltonian `ε f` has exactly these
 `2 ^ (2 |ι|)` fixed points, and each of them is nondegenerate
-(`TauCeti.exists_pos_forall_encard_fixedPoints_eq_and_isNondegenerateFixedPt_torusCos`). Indeed,
-in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, the fixed points of `φ_ε` are the
-critical points of `f` (`exists_pos_forall_fixedPoints_timeDependentFlowOf_smul_eq_criticalPoints`),
-and those are nondegenerate fixed points because `f` is Morse
-(`exists_pos_forall_isNondegenerateFixedPt_timeDependentFlowOf_smul`). So the lower bound by the
-total Betti number in the Arnold conjecture for nondegenerate Hamiltonian diffeomorphisms is
-attained on every even-dimensional torus.
+(`TauCeti.exists_pos_forall_encard_fixedPoints_eq_and_isNondegenerateFixedPt_torusCos`). This is
+the case of `f` of the statement for every Morse function on a closed manifold, in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`
+(`exists_pos_forall_encard_fixedPoints_eq_and_isNondegenerateFixedPt_timeDependentFlowOf_smul`):
+the fixed points of `φ_ε` are the critical points of `f`, and those are nondegenerate fixed points
+because `f` is Morse. So the lower bound by the total Betti number in the Arnold conjecture for
+nondegenerate Hamiltonian diffeomorphisms is attained on every even-dimensional torus.
 
 On the two-torus the degenerate lower bound is smaller. Every smooth function on `T²` has at least
 `c(T²) = 3` critical points (`TauCeti.minCriticalCount_torus_of_card_eq_two`), and the critical
@@ -84,19 +84,9 @@ theorem exists_pos_forall_encard_fixedPoints_eq_and_isNondegenerateFixedPt_torus
             (timeDependentFlowOf
               (fun _ ↦ (torusSymplecticForm p).hamiltonianVectorField (ε • torusCos p)) 0 1) x := by
   have h := (isSymplectic_torusSymplecticForm p).isNondegenerate
-  have hf := isMorse_torusCos p
-  obtain ⟨ε₁, hε₁, hfix⟩ :=
-    h.exists_pos_forall_fixedPoints_timeDependentFlowOf_smul_eq_criticalPoints
-      (hf.contMDiff.of_le (by simp))
-  obtain ⟨ε₂, hε₂, hnd⟩ := h.exists_pos_forall_isNondegenerateFixedPt_timeDependentFlowOf_smul hf
-  refine ⟨min ε₁ ε₂, lt_min hε₁ hε₂, fun ε hε hεle ↦ ?_⟩
-  rw [hfix ε hε (hεle.trans (min_le_left _ _)), ← totalCriticalCount_def,
-    totalCriticalCount_torusCos]
-  refine ⟨rfl, fun x hx ↦ ?_⟩
-  -- The constant curve at a critical point is a `1`-periodic orbit of `ε • torusCos p`.
-  exact hnd ε hε (hεle.trans (min_le_right _ _)) (fun _ ↦ x)
-    (mem_periodicSolutions_const_iff.2
-      ⟨(h.isMIntegralCurve_const_hamiltonianVectorField_smul_iff hε.ne').2 hx, fun _ ↦ rfl⟩)
+  simpa only [totalCriticalCount_torusCos] using
+    h.exists_pos_forall_encard_fixedPoints_eq_and_isNondegenerateFixedPt_timeDependentFlowOf_smul
+      (isMorse_torusCos p)
 
 /-- **The degenerate Arnold bound on the two-torus is not attained by the cosine function.** On the
 standard symplectic two-torus `T² = ∀ i : ι ⊕ ι, AddCircle (p i)`, with `ι` a single index, for

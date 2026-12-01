@@ -19,6 +19,7 @@ import TauCeti.Topology.Homotopy.LusternikSchnirelmann.RealProjective
 import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.FundamentalGroup.Basic
 import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Projectivization
 import TauCeti.Geometry.Manifold.Morse.Generic.Basic
+import TauCeti.Geometry.Manifold.Morse.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Morse.TwoCriticalPoints
 
 /-!
@@ -223,12 +224,11 @@ private theorem minCriticalCount_le_of_diffeomorph {E' H' M' : Type*} [NormedAdd
     [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
     [ChartedSpace H' M'] (Φ : M ≃ₘ⟮I, I'⟯ M') : minCriticalCount I M ≤ minCriticalCount I' M' := by
   refine le_minCriticalCount_iff.2 fun g hg ↦ ?_
-  have hcrit : criticalPoints I (g ∘ Φ) = Φ ⁻¹' criticalPoints I' g :=
-    ext fun x ↦ (Φ.isLocalDiffeomorph x).mem_criticalPoints_comp_iff (by simp)
   calc minCriticalCount I M ≤ totalCriticalCount I (g ∘ Φ) :=
         minCriticalCount_le (hg.comp Φ.contMDiff)
     _ = totalCriticalCount I' g := by
-      rw [totalCriticalCount_def, totalCriticalCount_def, hcrit]
+      rw [totalCriticalCount_def, totalCriticalCount_def,
+        Φ.isLocalDiffeomorph.criticalPoints_comp (by simp)]
       exact encard_preimage_of_bijective Φ.toEquiv.bijective _
 
 /-- **`c(M)` is a diffeomorphism invariant.** Diffeomorphic manifolds, possibly modelled on
