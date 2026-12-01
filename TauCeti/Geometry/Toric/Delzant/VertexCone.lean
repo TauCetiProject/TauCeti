@@ -43,7 +43,12 @@ The proof has three steps.
   point satisfying the inequalities at `v` is reached from `v` by a short segment inside `Δ`. So
   `Δ` lies in the polyhedron `P` cut out by all these inequalities, and if some `x ∈ P` were not in
   `Δ`, a functional separating `x` from `Δ` would attain its minimum on `Δ` at a vertex `v`, from
-  which the segment towards `x` enters `Δ` and decreases the functional. Hence `P = Δ`.
+  which the segment towards `x` enters `Δ` and decreases the functional. Hence `P = Δ`. This
+  step uses neither smoothness of the corners nor any lattice basis: a compact convex set is cut
+  out by valid inequalities at its vertices as soon as every direction satisfying those at a
+  vertex `v` enters the set from `v` (`TauCeti.Toric.facetPolyhedron_eq_of_extremePoints`), and
+  with finitely many vertices and finitely many lattice normals at each, it is the facet
+  polyhedron of a finite set of pairs (`TauCeti.Toric.exists_finite_facetPolyhedron_eq`).
 * An inequality `⟨v', n⟩ ≤ ⟨y, n⟩` coming from a vertex `v'` and active at another vertex `v` has
   `n ∈ s_v`. Write `n` in the real basis `s_v`, with coefficients `t_m ≥ 0`, the values of `n` on
   the edge directions at `v`. The face of `n` contains `v'` and the points `v' + ε e'_l` along the
@@ -56,6 +61,10 @@ The proof has three steps.
 
 ## Main results
 
+* `TauCeti.Toric.facetPolyhedron_eq_of_extremePoints`,
+  `TauCeti.Toric.exists_finite_facetPolyhedron_eq`: a nonempty compact convex set with valid
+  inequalities at its vertices which describe the directions entering it there is cut out by
+  them.
 * `TauCeti.Toric.existsUnique_isDelzant_facetPolyhedron_eq`: a nonempty compact convex set with
   finitely many extreme points and a smooth corner at each of them is a Delzant polytope, with a
   unique facet set.
@@ -174,6 +183,68 @@ private theorem apply_eq_of_dualBasis_apply_pos {p : StrongDual ℝ V} (hp : p �
 
 end Corner
 
+/-! ### Polytopes cut out by their vertex inequalities -/
+
+section VertexInequalities
+
+variable {s : StrongDual ℝ V → Set N}
+
+/-- **A compact convex set is cut out by valid inequalities at its vertices.** Let `Δ ⊆ V*` be
+nonempty, compact and convex. Suppose that at each extreme point `v` of `Δ` a set `s v ⊆ N` of
+lattice vectors gives valid inequalities `⟨v, n⟩ ≤ ⟨y, n⟩` on all of `Δ`, and that these cut out
+the directions of `Δ` at `v`: every direction `w` nonnegative on `s v` enters `Δ` from `v`. Then
+`Δ` is the polyhedron cut out by all these inequalities, listed by any family `(u j, c j)`.
+
+If some `x` satisfying the inequalities were not in `Δ`, a functional separating `x` from `Δ` would
+attain its minimum on `Δ` at a vertex `v`; the segment from `v` towards `x` enters `Δ` and decreases
+the functional. -/
+theorem facetPolyhedron_eq_of_extremePoints (hΔ : Convex ℝ Δ) (hne : Δ.Nonempty)
+    (hc : IsCompact Δ) (hle : ∀ v ∈ Δ.extremePoints ℝ, ∀ n ∈ s v, ∀ y ∈ Δ, v (i n) ≤ y (i n))
+    (hray : ∀ v ∈ Δ.extremePoints ℝ, ∀ w : StrongDual ℝ V, (∀ n ∈ s v, 0 ≤ w (i n)) →
+      ∃ t : ℝ, 0 < t ∧ v + t • w ∈ Δ)
+    {ι : Type*} {u : ι → N} {c : ι → ℝ}
+    (hu : ∀ j, ∃ v ∈ Δ.extremePoints ℝ, u j ∈ s v ∧ c j = v (i (u j)))
+    (hsurj : ∀ v ∈ Δ.extremePoints ℝ, ∀ n ∈ s v, ∃ j, u j = n ∧ c j = v (i n)) :
+    facetPolyhedron i u c = Δ := by
+  refine Subset.antisymm (fun x hx ↦ ?_) fun y hy ↦ mem_facetPolyhedron.2 fun j ↦ ?_
+  · by_contra hxΔ
+    obtain ⟨f, r, hfx, hfΔ⟩ := geometric_hahn_banach_point_closed hΔ hc.isClosed hxΔ
+    obtain ⟨v, hv, hmin⟩ := hc.exists_mem_extremePoints_isMinOn hne f
+    obtain ⟨t, ht0, htΔ⟩ := hray v hv (x - v) fun n hn ↦ by
+      obtain ⟨j, rfl, hcj⟩ := hsurj v hv n hn
+      rw [sub_apply, sub_nonneg, ← hcj]
+      exact mem_facetPolyhedron.1 hx j
+    have h := isMinOn_iff.1 hmin _ htΔ
+    have hfv := hfΔ v (extremePoints_subset hv)
+    simp only [map_add, map_smul, map_sub, smul_eq_mul] at h
+    nlinarith
+  · obtain ⟨v, hv, hn, hcj⟩ := hu j
+    rw [hcj]
+    exact hle v hv _ hn y hy
+
+/-- **Polytopes with finitely many vertex inequalities are facet polyhedra.** Let `Δ ⊆ V*` be a
+nonempty compact convex set with finitely many extreme points. Suppose that at each extreme point
+`v` a finite set `s v ⊆ N` of lattice vectors gives valid inequalities `⟨v, n⟩ ≤ ⟨y, n⟩` on `Δ`,
+and that every direction `w` nonnegative on `s v` enters `Δ` from `v`. Then `Δ` is cut out by
+finitely many inequalities with inward normals in the lattice: it is the facet polyhedron of a
+finite set `F` of pairs (inward normal, support constant). The support constants are arbitrary
+real numbers. -/
+theorem exists_finite_facetPolyhedron_eq (hΔ : Convex ℝ Δ) (hne : Δ.Nonempty) (hc : IsCompact Δ)
+    (hfin : (Δ.extremePoints ℝ).Finite) (hs : ∀ v ∈ Δ.extremePoints ℝ, (s v).Finite)
+    (hle : ∀ v ∈ Δ.extremePoints ℝ, ∀ n ∈ s v, ∀ y ∈ Δ, v (i n) ≤ y (i n))
+    (hray : ∀ v ∈ Δ.extremePoints ℝ, ∀ w : StrongDual ℝ V, (∀ n ∈ s v, 0 ≤ w (i n)) →
+      ∃ t : ℝ, 0 < t ∧ v + t • w ∈ Δ) :
+    ∃ F : Set (N × ℝ), F.Finite ∧
+      facetPolyhedron i (fun j : F ↦ (j : N × ℝ).1) (fun j : F ↦ (j : N × ℝ).2) = Δ := by
+  set F : Set (N × ℝ) := ⋃ v ∈ Δ.extremePoints ℝ, (fun n ↦ (n, v (i n))) '' s v
+  refine ⟨F, hfin.biUnion fun v hv ↦ (hs v hv).image _,
+    facetPolyhedron_eq_of_extremePoints hΔ hne hc hle hray (fun j ↦ ?_) fun v hv n hn ↦
+      ⟨⟨(n, v (i n)), mem_biUnion hv ⟨n, hn, rfl⟩⟩, rfl, rfl⟩⟩
+  obtain ⟨v, hv, n, hn, hj⟩ := mem_iUnion₂.1 j.property
+  exact ⟨v, hv, by rw [← hj]; exact hn, by rw [← hj]⟩
+
+end VertexInequalities
+
 /-! ### The facets of a convex set with smooth corners -/
 
 section Facets
@@ -237,33 +308,14 @@ variable {ι : Type*} {u : ι → N} {c : ι → ℝ}
   (hsurj : ∀ v ∈ Δ.extremePoints ℝ, ∀ n ∈ s v, ∃ j, u j = n ∧ c j = v (i n))
 include hu
 
-omit hi hsurj in
-/-- Every point of `Δ` satisfies the corner inequalities. -/
-private theorem le_apply_of_mem (j : ι) {y : StrongDual ℝ V} (hy : y ∈ Δ) : c j ≤ y (i (u j)) := by
-  obtain ⟨v, hv, hn, hcj⟩ := hu j
-  rw [hcj]
-  exact apply_le_apply_of_corner hΔ (extremePoints_subset hv) (hs v hv).2.2 hy hn
-
 omit hi in
 include hsurj in
-/-- **The corner inequalities cut out `Δ`.** If some `x` satisfying them were not in `Δ`, a
-functional separating `x` from `Δ` would attain its minimum on `Δ` at a vertex `v`; the segment
-from `v` towards `x` enters `Δ` and decreases the functional. -/
+/-- **The corner inequalities cut out `Δ`.** -/
 private theorem facetPolyhedron_eq (hne : Δ.Nonempty) (hc : IsCompact Δ) :
-    facetPolyhedron i u c = Δ := by
-  refine Subset.antisymm (fun x hx ↦ ?_) fun y hy ↦
-    mem_facetPolyhedron.2 fun j ↦ le_apply_of_mem hΔ hs hu j hy
-  by_contra hxΔ
-  obtain ⟨f, r, hfx, hfΔ⟩ := geometric_hahn_banach_point_closed hΔ hc.isClosed hxΔ
-  obtain ⟨v, hv, hmin⟩ := hc.exists_mem_extremePoints_isMinOn hne f
-  obtain ⟨t, ht0, htΔ⟩ := exists_pos_add_smul_mem (hs v hv).2.2 (w := x - v) fun n hn ↦ by
-    obtain ⟨j, rfl, hcj⟩ := hsurj v hv n hn
-    rw [sub_apply, sub_nonneg, ← hcj]
-    exact mem_facetPolyhedron.1 hx j
-  have h := isMinOn_iff.1 hmin _ htΔ
-  have hfv := hfΔ v (extremePoints_subset hv)
-  simp only [map_add, map_smul, map_sub, smul_eq_mul] at h
-  nlinarith
+    facetPolyhedron i u c = Δ :=
+  facetPolyhedron_eq_of_extremePoints hΔ hne hc
+    (fun v hv _ hn _ hy ↦ apply_le_apply_of_corner hΔ (extremePoints_subset hv) (hs v hv).2.2 hy hn)
+    (fun v hv _ hw ↦ exists_pos_add_smul_mem (hs v hv).2.2 hw) hu hsurj
 
 omit hsurj in
 /-- The inequalities active at a vertex `v` are those of the corner at `v`. -/
