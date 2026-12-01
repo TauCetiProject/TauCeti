@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection
 public import TauCeti.Geometry.Manifold.Submersion.EhresmannConnection.Hom
+import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Kernel
 import TauCeti.Geometry.Manifold.FiberBundle.Submersion
-import TauCeti.Geometry.Manifold.VectorBundle.ConstantRank
 import TauCeti.Geometry.Manifold.VectorBundle.FrameTrivialization
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 
@@ -34,8 +34,9 @@ This file proves that the two descriptions correspond to each other.
 (`TauCeti.PrincipalBundle.horizontalDistribution`) of a connection form is a complement of the
 vertical spaces: the vertical spaces are the spaces of fundamental vectors, `A(ξ♯) = ξ` vanishes
 only for `ξ = 0`, and `v = (v - A(v)♯) + A(v)♯`. It is smooth of rank `dim B`, as the kernel of
-the smooth bundle map `A` onto the trivial bundle with fibre `𝔤`, which is surjective; so it is an
-Ehresmann connection (`TauCeti.PrincipalBundle.IsConnectionForm.isEhresmannConnection`).
+a one-form onto `𝔤` at every point
+(`TauCeti.SmoothForm.isContMDiffDistribution_ker_degreeOneEquiv`); so it is an Ehresmann connection
+(`TauCeti.PrincipalBundle.IsConnectionForm.isEhresmannConnection`).
 Equivariance of `A` makes it invariant under the right action. A connection form is determined by
 its horizontal distribution, since it takes the value `ξ` on `v` exactly when `v - ξ♯` is
 horizontal.
@@ -147,31 +148,20 @@ theorem isCompl_horizontalDistribution [PrincipalBundle G P] (hA : IsConnectionF
       LinearMap.mem_ker.2 (mfderiv_proj_rightFundamentalVectorField x ξ), sub_add_cancel _ _⟩
 
 /-- A connection form maps every tangent space onto the Lie algebra: `A(ξ♯) = ξ`. -/
-theorem surjective_degreeOneEquiv (hA : IsConnectionForm A) (x : ManifoldTotalSpace G P) :
+theorem degreeOneEquiv_surjective (hA : IsConnectionForm A) (x : ManifoldTotalSpace G P) :
     Surjective (SmoothForm.degreeOneEquiv A x) := fun ξ ↦
   ⟨rightFundamentalVectorField (I := IG) (G := G) (IB.prod IG) ξ x,
     (SmoothForm.degreeOneEquiv_apply_apply_vec A x _).trans
       (hA.apply_rightFundamentalVectorField x ξ)⟩
 
 /-- **The horizontal distribution of a connection form is smooth**, of the rank `dim B` of the
-base: it is the kernel of the smooth bundle map `A` from the tangent bundle onto the trivial bundle
-with fibre `𝔤`. -/
+base: it is the kernel of the one-form `A`, which maps every tangent space onto `𝔤`. -/
 theorem isContMDiffDistribution_horizontalDistribution [FiniteDimensional ℝ EB]
     [FiniteDimensional ℝ EG] (hA : IsConnectionForm A) :
     IsContMDiffDistribution (IB.prod IG) ∞ (finrank ℝ EB) (horizontalDistribution A) := by
-  let : ContMDiffVectorBundle ∞ (EB × EG)
-      (TangentSpace (IB.prod IG) : ManifoldTotalSpace G P → Type _) (IB.prod IG) :=
-    TangentBundle.contMDiffVectorBundle
-  have hrank : finrank ℝ (EB × EG) - finrank ℝ EG = finrank ℝ EB := by
-    rw [Module.finrank_prod, Nat.add_sub_cancel]
-  refine isContMDiffDistribution_iff.2 fun x₀ ↦ ?_
-  have h := exists_isSubbundleFrameOn_ker_of_surjective (I := IB.prod IG)
-    (E₂ := Trivial (ManifoldTotalSpace G P) EG) isOpen_univ
-    (SmoothForm.degreeOneEquiv A).contMDiff.contMDiffOn
-    (fun x _ ↦ hA.surjective_degreeOneEquiv x) (mem_univ x₀)
-  rw [hrank] at h
-  obtain ⟨U, -, hU, hx₀U, X, hX, hXs⟩ := h
-  exact ⟨U, hU, hx₀U, X, ⟨hXs, hX.linearIndependent, hX.span_eq⟩⟩
+  have h := SmoothForm.isContMDiffDistribution_ker_degreeOneEquiv (n := ∞)
+    hA.degreeOneEquiv_surjective
+  rwa [Module.finrank_prod, Nat.add_sub_cancel] at h
 
 /-- **A connection form defines an Ehresmann connection**: its horizontal distribution is a smooth
 complement of the vertical tangent spaces of the bundle projection. -/
@@ -196,7 +186,7 @@ theorem mfderiv_op_smul_mem_horizontalDistribution (hA : IsConnectionForm A) (g 
   rw [hA.apply_mfderiv_op_smul, hv]
   exact map_zero _
 
-/-- **Right translations are automorphisms of the horizontal distribution of a connection form**:
+/-- **Right translations preserve the horizontal distribution of a connection form**:
 for every `g`, right translation by `g` over the identity of the base is a morphism of Ehresmann
 connections from `ker A` to itself. -/
 theorem isEhresmannConnectionHom_op_smul [PrincipalBundle G P] (hA : IsConnectionForm A) (g : G) :
@@ -369,10 +359,12 @@ private theorem contMDiff_connectionFormAt :
   have heq (y) (hy : y ∈ U ∩ e.baseSet) :
       connectionFormAt hD y (σ y) = ∑ k, hY'.coeff (Sum.inr k) y (σ y) • c k := by
     conv_lhs => rw [hY'.coeff_sum_eq σ hy]
-    simp [map_sum, map_smul, Fintype.sum_sum_type, connectionFormAt_eq_zero hD (hXD _ _ hy.1),
-      connectionFormAt_rightFundamentalVectorField]
-    -- Both sides are the same sum, with scalar multiplication read in `𝔤` or in `EG`.
-    rfl
+    simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, map_add, map_sum, map_smul,
+      connectionFormAt_eq_zero hD (hXD _ _ hy.1), smul_zero, Finset.sum_const_zero,
+      connectionFormAt_rightFundamentalVectorField, zero_add]
+    -- Both sides are the same sum, termwise: `c k` is `bG k` read in the model space `EG`, and
+    -- scalar multiplication on `𝔤` is that of `EG`.
+    exact Finset.sum_congr rfl fun _ _ ↦ rfl
   have hsmooth : ContMDiffOn (IB.prod IG) 𝓘(ℝ, EG) ∞
       (fun y ↦ ∑ k, hY'.coeff (Sum.inr k) y (σ y) • c k) (U ∩ e.baseSet) :=
     contMDiffOn_finsetSum fun k _ ↦
@@ -430,9 +422,10 @@ theorem horizontalDistribution_connectionForm : horizontalDistribution hD.connec
   rw [rightFundamentalVectorField_zero, Pi.zero_apply, sub_zero] at h
   exact h
 
-/-- **Invariant Ehresmann connections define connection forms.** If every right translation is an
-automorphism of `D`, that is, its derivative maps `D` into itself, the connection form of `D` is a
-connection form: it reproduces the generators of fundamental vector fields and is equivariant. -/
+/-- **Invariant Ehresmann connections define connection forms.** If every right translation is a
+morphism of Ehresmann connections from `D` to itself, that is, its derivative maps `D` into itself,
+the connection form of `D` is a connection form: it reproduces the generators of fundamental vector
+fields and is equivariant. -/
 theorem isConnectionForm_connectionForm
     (hinv : ∀ g : G, IsEhresmannConnectionHom (IB.prod IG) IB (IB.prod IG) IB (proj G P) D
       (proj G P) D (fun y ↦ op g • y) id) :
