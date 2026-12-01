@@ -19,13 +19,13 @@ import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
 Evaluation preserves filtered colimits, so representables are finitely presentable.
 Finite colimits then give finite presentability for modules presented by finite sums of
 representables. For an essentially small source, a small family of representables is a strong
-generator, so the module category is locally finitely presentable, and every finitely
-presentable module has a finite presentation. The argument specializes the construction in
-Tau Ceti PR [#47257](https://github.com/TauCetiProject/TauCeti/pull/47257) to finite
-presentability. It uses Mathlib's
-`IsCardinalLocallyPresentable.iff_exists_isStrongGenerator` for local presentability
-(Adámek and Rosický, Theorem 1.20) and
-`IsStrongGenerator.colimitsCardinalClosure_eq_isCardinalPresentable` for the converse.
+generator, so the module category is locally finitely presentable. This uses Mathlib's
+`IsCardinalLocallyPresentable.iff_exists_isStrongGenerator` (Adámek and Rosický, Theorem 1.20).
+The converse, that every finitely presentable module has a finite presentation, is the case
+`κ = ℵ₀` of the presentability criterion in
+`TauCeti.CategoryTheory.Preadditive.ModCat.Presentability`. The argument specializes the
+construction in Tau Ceti PR [#47257](https://github.com/TauCetiProject/TauCeti/pull/47257) to
+finite presentability.
 
 ## References
 
@@ -81,7 +81,7 @@ theorem isCardinalPresentable_yoneda_obj (X : C) (κ : Cardinal.{v}) [Fact κ.Is
 
 /-- Modules isomorphic to representables are `κ`-presentable for every regular cardinal `κ` in
 the hom universe of the source category. -/
-theorem le_isCardinalPresentable_yoneda {κ : Cardinal.{v}} [Fact κ.IsRegular] :
+theorem essImage_yoneda_le_isCardinalPresentable {κ : Cardinal.{v}} [Fact κ.IsRegular] :
     (yoneda C).essImage ≤ isCardinalPresentable (ModCat.{v} C) κ := by
   rintro F ⟨X, ⟨e⟩⟩
   have := isCardinalPresentable_yoneda_obj X κ
@@ -93,47 +93,6 @@ instance isLocallyFinitelyPresentable [EssentiallySmall.{v} C] :
     IsLocallyFinitelyPresentable.{v} (ModCat.{v} C) := by
   obtain ⟨P, hP, hgen, hY⟩ := exists_small_strongGenerator_yoneda (C := C)
   exact (IsCardinalLocallyPresentable.iff_exists_isStrongGenerator _ _).2
-    ⟨P, hP, hgen, hY.trans le_isCardinalPresentable_yoneda⟩
-
-/-- Over an essentially small preadditive category, finite presentability is equivalent to
-admitting a presentation by finite sums of representables. -/
-theorem isFinitelyPresentable_iff_isFinitelyPresentedFunctor [EssentiallySmall.{v} C]
-    (F : ModCat.{v} C) : IsFinitelyPresentable.{v} F ↔ IsFinitelyPresentedFunctor F.obj := by
-  refine ⟨fun hF ↦ ?_, isFinitelyPresentable_of_isFinitelyPresentedFunctor⟩
-  obtain ⟨P, hP, hgen, hY⟩ := exists_small_strongGenerator_yoneda (C := C)
-  let ι := (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι
-  set Q := (isFinitelyPresentedFunctor C).inverseImage ι with hQ
-  have hclosed (J : Type v) [SmallCategory J]
-      (hJ : HasCardinalLT (Arrow J) Cardinal.aleph0.{v}) :
-      Q.IsClosedUnderColimitsOfShape J := by
-    rw [hQ]
-    obtain ⟨_⟩ := (Arrow.finite_iff J).1 ((hasCardinalLT_aleph0_iff _).1 hJ)
-    have : (isFinitelyPresentedFunctor C).IsClosedUnderColimitsOfShape J :=
-      ObjectProperty.IsClosedUnderColimitsOfShape.of_equivalence (FinCategory.equivAsType J)
-    infer_instance
-  have hPQ : P ≤ Q := by
-    intro M hM
-    obtain ⟨X, ⟨e⟩⟩ := hY M hM
-    rw [hQ, ObjectProperty.prop_inverseImage_iff]
-    exact (isFinitelyPresentedFunctor C).prop_of_iso (ι.mapIso e)
-      (isFinitelyPresentedFunctor_of_isFiniteFree (isFiniteFree_yoneda_obj X))
-  have he := IsStrongGenerator.colimitsCardinalClosure_eq_isCardinalPresentable hgen
-    (hY.trans (le_isCardinalPresentable_yoneda (κ := Cardinal.aleph0.{v})))
-  have hF' := (isCardinalPresentable_iff (κ := Cardinal.aleph0.{v}) F).2 hF
-  rw [he] at hF'
-  have hQF := P.colimitsCardinalClosure_le _ hclosed hPQ F hF'
-  simpa only [hQ, ObjectProperty.prop_inverseImage_iff, ι, ObjectProperty.ι_obj] using hQF
-
-/-- When the source is essentially small in its morphism universe, cokernel presentations by
-finitely generated projectives, presentations by finite sums of representables, and finite
-presentability in the module category characterize the same modules. -/
-theorem isFinitelyPresentedFunctor_tfae [EssentiallySmall.{v} C] (F : ModCat.{v} C) :
-    List.TFAE
-      [(proj C).presented F,
-        IsFinitelyPresentedFunctor F.obj,
-        IsFinitelyPresentable.{v} F] := by
-  tfae_have 1 ↔ 2 := (isFinitelyPresentedFunctor_iff_presented_proj F).symm
-  tfae_have 2 ↔ 3 := (isFinitelyPresentable_iff_isFinitelyPresentedFunctor F).symm
-  tfae_finish
+    ⟨P, hP, hgen, hY.trans essImage_yoneda_le_isCardinalPresentable⟩
 
 end TauCeti.ModCat

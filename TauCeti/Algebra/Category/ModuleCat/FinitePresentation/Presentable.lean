@@ -12,7 +12,7 @@ public import Mathlib.CategoryTheory.Presentable.Finite
 import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 import Mathlib.Algebra.Ring.Shrink
 import TauCeti.Algebra.Module.FinitePresentation
-import TauCeti.CategoryTheory.Preadditive.ModCat.Presentable
+import TauCeti.CategoryTheory.Preadditive.ModCat.Presentability
 import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 
 /-!

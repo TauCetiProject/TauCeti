@@ -13,7 +13,7 @@ import Mathlib.Basic.Countable.Small
 import Mathlib.CategoryTheory.Limits.Constructions.LimitsOfProductsAndEqualizers
 import Mathlib.CategoryTheory.Limits.MonoCoprod
 import Mathlib.CategoryTheory.Presentable.StrongGenerator
-import TauCeti.CategoryTheory.Limits.Shapes.CokernelOfLift
+import TauCeti.CategoryTheory.Limits.Shapes.Kernels
 import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
 import TauCeti.CategoryTheory.Preadditive.Projective.Basic
@@ -21,9 +21,11 @@ import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 /-!
 # Presentability of modules over a preadditive category
 
-For an essentially small source category, a module is `κ`-presentable precisely when
-it is a cokernel of a morphism between coproducts of fewer than `κ` representables.
-In particular `ℵ₁`-presentability amounts to having countably many generators and relations.
+For an essentially small source category and a regular cardinal `κ`, a module is
+`κ`-presentable precisely when it is a cokernel of a morphism between coproducts of fewer than `κ`
+representables. For `κ = ℵ₀` this says that finitely presentable modules are those with finitely
+many generators and relations, and `ℵ₁`-presentability amounts to having countably many generators
+and relations.
 
 The presentability arguments use Adámek and Rosický, *Locally Presentable and Accessible
 Categories*, Proposition 1.16 and Theorem 1.20, in their Mathlib strong-generator form.
@@ -202,7 +204,8 @@ theorem isCardinalPresentable_iff_yonedaCoproducts_presented [EssentiallySmall.{
       (yonedaCoproducts C (fun I : Type v ↦ HasCardinalLT I κ)).presented F := by
   obtain ⟨P, hsmall, hgen, hY⟩ := exists_small_strongGenerator_yoneda (C := C)
   have hκ := Cardinal.IsRegular.aleph0_le (Fact.out : κ.IsRegular)
-  have hP : P ≤ isCardinalPresentable (ModCat.{v} C) κ := hY.trans le_isCardinalPresentable_yoneda
+  have hP : P ≤ isCardinalPresentable (ModCat.{v} C) κ :=
+    hY.trans essImage_yoneda_le_isCardinalPresentable
   constructor
   · intro h
     have h' : isCardinalPresentable (ModCat.{v} C) κ F := h
@@ -221,6 +224,32 @@ theorem isCardinalPresentable_iff_yonedaCoproducts_presented [EssentiallySmall.{
       isCardinalPresentable_of_isColimit' _ (cokernelIsCokernel d) κ
         (hasCardinalLT_of_finite (Arrow WalkingParallelPair) κ hκ)
     exact isCardinalPresentable_of_iso e' κ
+
+/-- Over an essentially small preadditive category, finite presentability is equivalent to
+admitting a presentation by finite sums of representables. This is the case `κ = ℵ₀` of
+`isCardinalPresentable_iff_yonedaCoproducts_presented`. -/
+theorem isFinitelyPresentable_iff_isFinitelyPresentedFunctor [EssentiallySmall.{v} C]
+    (F : ModCat.{v} C) : IsFinitelyPresentable.{v} F ↔ IsFinitelyPresentedFunctor F.obj := by
+  refine ⟨fun hF ↦ ?_, isFinitelyPresentable_of_isFinitelyPresentedFunctor⟩
+  obtain ⟨I, J, hI, hJ, X, Y, d, ⟨e⟩⟩ := yonedaCoproducts_presented_iff.{v, v, u}.1
+    ((isCardinalPresentable_iff_yonedaCoproducts_presented ℵ₀ F).1 hF)
+  have := (hasCardinalLT_aleph0_iff I).1 hI
+  have := (hasCardinalLT_aleph0_iff J).1 hJ
+  exact isFinitelyPresentedFunctor_iff_exists_finiteFree_presentation.2
+    ⟨_, _, isFiniteFree_coproduct_yoneda X, isFiniteFree_coproduct_yoneda Y, d, _, _,
+      ⟨cokernel.cokernelIso d _ e rfl⟩⟩
+
+/-- When the source is essentially small in its morphism universe, cokernel presentations by
+finitely generated projectives, presentations by finite sums of representables, and finite
+presentability in the module category characterize the same modules. -/
+theorem isFinitelyPresentedFunctor_tfae [EssentiallySmall.{v} C] (F : ModCat.{v} C) :
+    List.TFAE
+      [(proj C).presented F,
+        IsFinitelyPresentedFunctor F.obj,
+        IsFinitelyPresentable.{v} F] := by
+  tfae_have 1 ↔ 2 := (isFinitelyPresentedFunctor_iff_presented_proj F).symm
+  tfae_have 2 ↔ 3 := (isFinitelyPresentable_iff_isFinitelyPresentedFunctor F).symm
+  tfae_finish
 
 attribute [local instance] fact_isRegular_aleph_one
 
