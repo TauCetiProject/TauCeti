@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import TauCeti.Analysis.Distribution.TestFunction.SynthesisCarrier
+public import TauCeti.Analysis.Distribution.TestFunction.WeightedENorm
 public import TauCeti.Analysis.Normed.Module.Exhaustion
+public import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Face-flat separable Banach carriers of smooth functions
@@ -19,27 +20,18 @@ of such perturbations, in the manner of Floer's space `C_ε`, for `C^n` function
 compact set `K` of a normed space `E`, with the free interior an open set `U` whose complement
 contains the faces.
 
-**Weighted extended norms.** For a weight `W : E → ℝ≥0∞` and an order `j`, the weighted extended
-norm of `f ∈ 𝓓^{n}_{K}(E, F)` is
-
-`f.weightedENorm W j = ⨆ x, W x * ‖∇ʲ f x‖ₑ`
-
-(`ContDiffMapSupportedIn.weightedENorm`), read through Mathlib's structure maps, so that it is `0`
-when `j > n`. Weights may take the value `∞`: in `ℝ≥0∞`, `∞ * 0 = 0`. Typical weights are the
-collar weights `G x * x₁⁻ᵐ ⋯ xₖ⁻ᵐ` of a product collar, with `G ≥ 1` locally bounded, and the
-face-distance weights `x ↦ (infEDist x Uᶜ)⁻¹ ^ m`, infinite on the faces. A weighted extended norm
-is a lower semicontinuous (`ContDiffMapSupportedIn.lowerSemicontinuous_weightedENorm`),
-subadditive and absolutely homogeneous function of `f`, possibly infinite, as a supremum of
-continuous functions. Unlike the best-constant seminorm `Seminorm.weightedSup`, which takes the junk
-value `⊥` on unbounded families, it keeps the value `∞`, as lower semicontinuous controls of a
-weighted synthesis must. Finiteness of the weighted extended norm for a weight infinite at `x`
-forces the `j`-th derivative to vanish at `x`
-(`ContDiffMapSupportedIn.iteratedFDeriv_eq_zero_of_weightedENorm_ne_top`), and finiteness for the
-weight `ρ⁻ᵐ` makes it `O(ρᵐ)`
-(`ContDiffMapSupportedIn.eNorm_iteratedFDeriv_le_of_weightedENorm_inv_pow_le`).
+**Weighted extended norms.** The carrier is controlled by the weighted extended norms
+`f.weightedENorm W j = ⨆ x, W x * ‖∇ʲ f x‖ₑ` of
+`TauCeti.Analysis.Distribution.TestFunction.WeightedENorm`, for weights `W : E → ℝ≥0∞` that may
+take the value `∞`. Typical weights are the collar weights `G x * x₁⁻ᵐ ⋯ xₖ⁻ᵐ` of a product collar,
+with `G ≥ 1` locally bounded, and the face-distance weights `x ↦ (infEDist x Uᶜ)⁻¹ ^ m`, infinite on
+the faces. For `j ≤ n`, finiteness of the weighted extended norm for a weight infinite at `x`
+forces the `j`-th derivative to vanish at `x`, and finiteness for the weight `ρ⁻ᵐ` makes it
+`O(ρᵐ)`.
 
 **The carrier.** Fix a sequence of weights `W i`, each bounded on every compact subset of `U`; the
-face-distance weights qualify (`IsCompact.exists_forall_inv_infEDist_compl_pow_le`). The testing
+face-distance weights qualify, by `IsCompact.exists_forall_inv_infEDist_le` and
+`pow_le_pow_left₀`. The testing
 elements (`TauCeti.faceFlatTest`) are dense sequences of the spaces `𝓓^{n}_{K_k}(E, F)` of
 functions supported in the compact sets `K_k = K ∩ TauCeti.filledExhaustion U k` of points at
 distance at least `(k + 1)⁻¹` from the faces (`TauCeti.faceFlatCompact`), which vanish on their
@@ -55,9 +47,9 @@ the bounds on the testing elements to the carrier:
   its norm (`TauCeti.exists_weightedENorm_faceFlatCarrierMap_le`), as is every defining seminorm
   (`TauCeti.exists_seminorm_faceFlatCarrierMap_le`);
 * so the elements of the carrier are flat on the faces: their derivatives of every order `j ≤ n`
-  vanish off `U` as soon as one of the weights is infinite there
+  vanish wherever one of the weights is infinite, as the face-distance weights are on the faces
   (`TauCeti.iteratedFDeriv_faceFlatCarrierMap_eq_zero`), and are `O(ρᵐ)` when one of the weights
-  dominates `ρ⁻ᵐ` (`TauCeti.eNorm_iteratedFDeriv_faceFlatCarrierMap_le`);
+  dominates `ρ⁻ᵐ` (`TauCeti.exists_eNorm_iteratedFDeriv_faceFlatCarrierMap_le`);
 * every function of `𝓓^{n}_{K}(E, F)` supported in `U` is a limit of elements of the carrier
   (`TauCeti.mem_closure_range_faceFlatCarrierMap`).
 
@@ -67,7 +59,6 @@ be included alongside the face-distance weights.
 
 ## Main definitions
 
-* `ContDiffMapSupportedIn.weightedENorm`: the weighted extended norm `⨆ x, W x * ‖∇ʲ f x‖ₑ`.
 * `TauCeti.FaceFlatCarrier E F n K U W`: the separable Banach carrier of face-flat `C^n`
   functions.
 * `TauCeti.faceFlatCarrierMap E F n K U W`: its continuous injective linear map into
@@ -75,12 +66,10 @@ be included alongside the face-distance weights.
 
 ## Main results
 
-* `ContDiffMapSupportedIn.lowerSemicontinuous_weightedENorm`: weighted extended norms are lower
-  semicontinuous.
 * `TauCeti.exists_weightedENorm_faceFlatCarrierMap_le`: the weighted extended norms are bounded on
   the carrier.
 * `TauCeti.iteratedFDeriv_faceFlatCarrierMap_eq_zero`,
-  `TauCeti.eNorm_iteratedFDeriv_faceFlatCarrierMap_le`: face flatness of the carrier.
+  `TauCeti.exists_eNorm_iteratedFDeriv_faceFlatCarrierMap_le`: face flatness of the carrier.
 * `TauCeti.mem_closure_range_faceFlatCarrierMap`: the carrier approximates every function
   supported in the free interior.
 
@@ -96,150 +85,6 @@ public section
 
 open Metric Set TopologicalSpace
 open scoped Distributions NNReal ENNReal
-
-namespace ContDiffMapSupportedIn
-
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F] {n : ℕ∞} {K : Compacts E} {f g : 𝓓^{n}_{K}(E, F)} {W W' : E → ℝ≥0∞} {j : ℕ}
-
-/-- The **weighted extended norm** `⨆ x, W x * ‖∇ʲ f x‖ₑ` of the `j`-th derivative of
-`f ∈ 𝓓^{n}_{K}(E, F)` for a weight `W : E → ℝ≥0∞`. The derivative is read through Mathlib's
-structure map `ContDiffMapSupportedIn.structureMapCLM`, so that it is the iterated derivative when
-`j ≤ n` (`ContDiffMapSupportedIn.weightedENorm_eq_iSup`) and `0` otherwise. The weight may be
-infinite, where it forces the derivative to vanish. -/
-noncomputable def weightedENorm (f : 𝓓^{n}_{K}(E, F)) (W : E → ℝ≥0∞) (j : ℕ) : ℝ≥0∞ :=
-  ⨆ x, W x * ‖structureMapCLM ℝ n j f x‖ₑ
-
-theorem weightedENorm_def (f : 𝓓^{n}_{K}(E, F)) (W : E → ℝ≥0∞) (j : ℕ) :
-    f.weightedENorm W j = ⨆ x, W x * ‖structureMapCLM ℝ n j f x‖ₑ := (rfl)
-
-/-- Up to the order `n`, the weighted extended norm is the weighted supremum of the iterated
-derivative. -/
-theorem weightedENorm_eq_iSup (hj : j ≤ n) (f : 𝓓^{n}_{K}(E, F)) (W : E → ℝ≥0∞) :
-    f.weightedENorm W j = ⨆ x, W x * ‖iteratedFDeriv ℝ j f x‖ₑ := by
-  simp [weightedENorm_def, hj]
-
-/-- Above the order `n`, every weighted extended norm vanishes. -/
-theorem weightedENorm_of_lt (hj : n < j) (f : 𝓓^{n}_{K}(E, F)) (W : E → ℝ≥0∞) :
-    f.weightedENorm W j = 0 := by
-  simp [weightedENorm_def, not_le.2 hj, eNorm_zero (E := E [×j]→L[ℝ] F)]
-
-/-- The weighted extended norm bounds the weighted `j`-th derivative at every point. -/
-theorem mul_eNorm_iteratedFDeriv_le_weightedENorm (hj : j ≤ n) (f : 𝓓^{n}_{K}(E, F))
-    (W : E → ℝ≥0∞) (x : E) : W x * ‖iteratedFDeriv ℝ j f x‖ₑ ≤ f.weightedENorm W j := by
-  rw [weightedENorm_eq_iSup hj]
-  exact le_iSup (fun x ↦ W x * ‖iteratedFDeriv ℝ j f x‖ₑ) x
-
-/-- The weighted extended norm is the least bound of the weighted `j`-th derivative. -/
-theorem weightedENorm_le_iff (hj : j ≤ n) {c : ℝ≥0∞} :
-    f.weightedENorm W j ≤ c ↔ ∀ x, W x * ‖iteratedFDeriv ℝ j f x‖ₑ ≤ c := by
-  rw [weightedENorm_eq_iSup hj, iSup_le_iff]
-
-/-- The weighted extended norm is monotone in the weight. -/
-theorem weightedENorm_mono (hW : W ≤ W') (f : 𝓓^{n}_{K}(E, F)) (j : ℕ) :
-    f.weightedENorm W j ≤ f.weightedENorm W' j :=
-  iSup_mono fun x ↦ by gcongr; exact hW x
-
-@[simp]
-theorem weightedENorm_zero (W : E → ℝ≥0∞) (j : ℕ) :
-    (0 : 𝓓^{n}_{K}(E, F)).weightedENorm W j = 0 := by
-  simp [weightedENorm_def, eNorm_zero (E := E [×j]→L[ℝ] F)]
-
-/-- The weighted extended norm is subadditive. -/
-theorem weightedENorm_add_le (f g : 𝓓^{n}_{K}(E, F)) (W : E → ℝ≥0∞) (j : ℕ) :
-    (f + g).weightedENorm W j ≤ f.weightedENorm W j + g.weightedENorm W j := by
-  refine iSup_le fun x ↦ ?_
-  calc W x * ‖structureMapCLM ℝ n j (f + g) x‖ₑ
-      ≤ W x * ‖structureMapCLM ℝ n j f x‖ₑ + W x * ‖structureMapCLM ℝ n j g x‖ₑ := by
-        rw [map_add, FunLike.coe_add, Pi.add_apply, ← mul_add]
-        gcongr
-        exact eNorm_add_le (E := E [×j]→L[ℝ] F) _ _
-    _ ≤ f.weightedENorm W j + g.weightedENorm W j :=
-        add_le_add (le_iSup (fun x ↦ W x * ‖structureMapCLM ℝ n j f x‖ₑ) x)
-          (le_iSup (fun x ↦ W x * ‖structureMapCLM ℝ n j g x‖ₑ) x)
-
-/-- The weighted extended norm is absolutely homogeneous. -/
-@[simp]
-theorem weightedENorm_smul (r : ℝ) (f : 𝓓^{n}_{K}(E, F)) (W : E → ℝ≥0∞) (j : ℕ) :
-    (r • f).weightedENorm W j = ‖r‖ₑ * f.weightedENorm W j := by
-  simp_rw [weightedENorm_def, ENNReal.mul_iSup, map_smul, FunLike.coe_smul,
-    Pi.smul_apply, eNorm_smul, mul_left_comm]
-
-/-- **Weighted extended norms are lower semicontinuous** on `𝓓^{n}_{K}(E, F)`: each is the
-supremum over the points `x` and the natural numbers `N` of the continuous functions
-`f ↦ min (W x) N * ‖∇ʲ f x‖ₑ`. -/
-theorem lowerSemicontinuous_weightedENorm (W : E → ℝ≥0∞) (j : ℕ) :
-    LowerSemicontinuous fun f : 𝓓^{n}_{K}(E, F) ↦ f.weightedENorm W j := by
-  have h (x : E) (t : ℝ≥0∞) : W x * t = ⨆ N : ℕ, min (W x) N * t := by
-    rw [← ENNReal.iSup_mul, ← inf_iSup_eq, ENNReal.iSup_natCast, inf_top_eq]
-  simp_rw [weightedENorm_def, h]
-  refine lowerSemicontinuous_iSup fun x ↦ lowerSemicontinuous_iSup fun N ↦ ?_
-  refine Continuous.lowerSemicontinuous ?_
-  exact (ENNReal.continuous_const_mul (min_lt_of_right_lt (ENNReal.natCast_lt_top N)).ne).comp
-    (continuous_eNorm.comp ((continuous_eval_const x).comp (structureMapCLM ℝ n j).continuous))
-
-/-- A function supported in a set `L` on which the weight is at most `C` has weighted extended norm
-at most `C` times its `j`-th defining seminorm. -/
-theorem weightedENorm_le_of_tsupport_subset {L : Set E} (hf : tsupport f ⊆ L) {C : ℝ≥0}
-    (hW : ∀ x ∈ L, W x ≤ C) (j : ℕ) :
-    f.weightedENorm W j ≤ C * ENNReal.ofReal (ContDiffMapSupportedIn.seminorm ℝ E F n K j f) := by
-  refine iSup_le fun x ↦ ?_
-  by_cases hx : x ∈ L
-  · rw [ContDiffMapSupportedIn.seminorm_apply, ← ofReal_norm]
-    gcongr
-    · exact hW x hx
-    · exact BoundedContinuousFunction.norm_coe_le_norm _ x
-  · have hzero : structureMapCLM ℝ n j f x = 0 := by
-      by_cases hj : j ≤ n
-      · simp only [structureMapCLM_apply, hj, ↓reduceIte]
-        exact Function.notMem_support.1 fun h ↦ hx (hf (support_iteratedFDeriv_subset j h))
-      · simp [structureMapCLM_apply, hj]
-    simp [hzero, eNorm_zero (E := E [×j]→L[ℝ] F)]
-
-/-- If the weighted extended norm is finite, the `j`-th derivative vanishes wherever the weight is
-infinite. -/
-theorem iteratedFDeriv_eq_zero_of_weightedENorm_ne_top (hj : j ≤ n) (h : f.weightedENorm W j ≠ ∞)
-    {x : E} (hx : W x = ∞) : iteratedFDeriv ℝ j f x = 0 := by
-  have hle := mul_eNorm_iteratedFDeriv_le_weightedENorm hj f W x
-  rw [hx] at hle
-  by_contra hne
-  have hne' : ‖iteratedFDeriv ℝ j f x‖ₑ ≠ 0 := by
-    rw [eNorm_eq_nnNorm]
-    exact ENNReal.coe_ne_zero.2 (nnNorm_ne_zero_iff.2 hne)
-  rw [ENNReal.top_mul hne', top_le_iff] at hle
-  exact h hle
-
-/-- A bound `B < ∞` on the weighted extended norm for the weight `ρ⁻ᵐ` makes the `j`-th derivative
-`O(ρᵐ)`: `‖∇ʲ f x‖ₑ ≤ B * ρ x ^ m` wherever `ρ x < ∞`. -/
-theorem eNorm_iteratedFDeriv_le_of_weightedENorm_inv_pow_le (hj : j ≤ n) {ρ : E → ℝ≥0∞} {m : ℕ}
-    {B : ℝ≥0∞} (h : f.weightedENorm (fun y ↦ (ρ y)⁻¹ ^ m) j ≤ B) (hB : B ≠ ∞) {x : E}
-    (hx : ρ x ≠ ∞) : ‖iteratedFDeriv ℝ j f x‖ₑ ≤ B * ρ x ^ m := by
-  have hle := mul_eNorm_iteratedFDeriv_le_weightedENorm hj f (fun y ↦ (ρ y)⁻¹ ^ m) x
-  rcases eq_or_ne (ρ x ^ m) 0 with h0 | h0
-  · -- At a zero of `ρ ^ m` the weight is infinite, so the derivative vanishes.
-    have hinf : (ρ x)⁻¹ ^ m = ∞ := by rw [← ENNReal.inv_pow, h0, ENNReal.inv_zero]
-    rw [iteratedFDeriv_eq_zero_of_weightedENorm_ne_top hj (ne_top_of_le_ne_top hB h) hinf,
-      eNorm_zero (E := E [×j]→L[ℝ] F)]
-    exact zero_le
-  · have hfin : ρ x ^ m ≠ ∞ := ENNReal.pow_ne_top hx
-    calc ‖iteratedFDeriv ℝ j f x‖ₑ
-        = (ρ x)⁻¹ ^ m * ‖iteratedFDeriv ℝ j f x‖ₑ * ρ x ^ m := by
-          rw [mul_comm, ← mul_assoc, ← ENNReal.inv_pow, ENNReal.mul_inv_cancel h0 hfin, one_mul]
-      _ ≤ B * ρ x ^ m := by gcongr; exact hle.trans h
-
-end ContDiffMapSupportedIn
-
-/-- The face-distance weights are bounded on compact subsets of the free interior: on a compact
-set `L` inside an open set `U`, the weight `(infEDist x Uᶜ)⁻¹ ^ m` is bounded. -/
-theorem IsCompact.exists_forall_inv_infEDist_compl_pow_le {E : Type*} [PseudoEMetricSpace E]
-    {L U : Set E} (hL : IsCompact L) (hU : IsOpen U) (hLU : L ⊆ U) (m : ℕ) :
-    ∃ C : ℝ≥0, ∀ x ∈ L, (infEDist x Uᶜ)⁻¹ ^ m ≤ C := by
-  obtain ⟨r, hr, hrL⟩ :=
-    exists_pos_forall_lt_edist hL hU.isClosed_compl (disjoint_compl_right.mono_left hLU)
-  refine ⟨r⁻¹ ^ m, fun x hx ↦ ?_⟩
-  have hle : (r : ℝ≥0∞) ≤ infEDist x Uᶜ := le_infEDist.2 fun y hy ↦ (hrL x hx y hy).le
-  rw [ENNReal.coe_pow, ENNReal.coe_inv hr.ne']
-  exact pow_le_pow_left₀ zero_le (ENNReal.inv_le_inv.2 hle) m
 
 namespace TauCeti
 
@@ -306,6 +151,10 @@ variable {E F n K U W}
 theorem faceFlatTest_pair (k μ : ℕ) :
     faceFlatTest E F n K U (Nat.pair k μ) =
       ContDiffMapSupportedIn.monoCLM ℝ (denseSeq 𝓓^{n}_{faceFlatCompact K U k}(E, F) μ) := by
+  -- `rw [Nat.unpair_pair]` cannot be used: `(Nat.pair k μ).unpair.1` also occurs in the type
+  -- `𝓓^{n}_{faceFlatCompact K U _}(E, F)` of the dense sequence, so the rewrite motive is not
+  -- type correct. Instead, generalise the pair and substitute it.
+  unfold faceFlatTest
   have key : ∀ p : ℕ × ℕ, p = (k, μ) →
       (ContDiffMapSupportedIn.monoCLM ℝ (denseSeq 𝓓^{n}_{faceFlatCompact K U p.1}(E, F) p.2) :
         𝓓^{n}_{K}(E, F)) =
@@ -413,24 +262,24 @@ theorem exists_weightedENorm_faceFlatCarrierMap_le {i : ℕ}
     (fun r f ↦ (ContDiffMapSupportedIn.weightedENorm_smul r f (W i) j).le)
     (weightedENorm_faceFlatTest_le hW j) x
 
-/-- **Elements of the face-flat carrier vanish to all orders on the faces.** If one of the weights,
-`W i`, is bounded on the compact subsets of `U` and infinite off `U`, as the face-distance weight
-`(infEDist x Uᶜ)⁻¹ ^ m` is for `m ≥ 1`, then every derivative of order `j ≤ n` of every element of
-the carrier vanishes off `U`. -/
+/-- **Elements of the face-flat carrier vanish to every order `j ≤ n` on the faces.** If one of
+the weights, `W i`, is bounded on the compact subsets of `U` and infinite at `y`, as the
+face-distance weight `(infEDist x Uᶜ)⁻¹ ^ m` is at every point off `U` for `m ≥ 1`, then every
+derivative of order `j ≤ n` of every element of the carrier vanishes at `y`. -/
 theorem iteratedFDeriv_faceFlatCarrierMap_eq_zero {i j : ℕ}
     (hW : ∀ L, IsCompact L → L ⊆ U → ∃ C : ℝ≥0, ∀ x ∈ L, W i x ≤ C) (hj : j ≤ n)
-    (hWi : ∀ y ∉ U, W i y = ∞) (x : FaceFlatCarrier E F n K U W) {y : E} (hy : y ∉ U) :
+    (x : FaceFlatCarrier E F n K U W) {y : E} (hy : W i y = ∞) :
     iteratedFDeriv ℝ j (faceFlatCarrierMap E F n K U W x) y = 0 := by
   obtain ⟨C, hC⟩ := exists_weightedENorm_faceFlatCarrierMap_le (F := F) (n := n) (K := K) hW j
   exact ContDiffMapSupportedIn.iteratedFDeriv_eq_zero_of_weightedENorm_ne_top hj
-    (ne_top_of_le_ne_top (by simp [ENNReal.mul_eq_top]) (hC x)) (hWi y hy)
+    (ne_top_of_le_ne_top (by simp [ENNReal.mul_eq_top]) (hC x)) hy
 
 /-- **Elements of the face-flat carrier are flat to order `m` at the faces.** If one of the
 weights, `W i`, is bounded on the compact subsets of `U` and dominates `ρ⁻ᵐ`, for instance with `ρ`
 the distance `infEDist · Uᶜ` to the faces or a product of collar coordinates, then the derivatives
 of order `j ≤ n` of the elements `x` of the carrier are bounded by a constant times
 `‖x‖ₑ * ρ ^ m`. -/
-theorem eNorm_iteratedFDeriv_faceFlatCarrierMap_le {i j : ℕ}
+theorem exists_eNorm_iteratedFDeriv_faceFlatCarrierMap_le {i j : ℕ}
     (hW : ∀ L, IsCompact L → L ⊆ U → ∃ C : ℝ≥0, ∀ x ∈ L, W i x ≤ C) (hj : j ≤ n)
     {ρ : E → ℝ≥0∞} {m : ℕ} (hWi : ∀ y, (ρ y)⁻¹ ^ m ≤ W i y) :
     ∃ C : ℝ≥0, ∀ (x : FaceFlatCarrier E F n K U W) (y : E), ρ y ≠ ∞ →
