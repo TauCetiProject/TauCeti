@@ -32,8 +32,7 @@ namespace TauCeti.Examples.RepresentationTheory.InvariantQuaternionLinear
 
 open Automorphism
 
-/-- Two monoid homomorphisms from `Q₈` agreeing at `i = a 1` and `j = xa 0` are equal. A local
-stand-in for the library `QuaternionGroup.monoidHom_ext` of fj#8766, not yet on `main`. -/
+/-- Two monoid homomorphisms from `Q₈` agreeing at `i = a 1` and `j = xa 0` are equal. -/
 private theorem monoidHom_ext {M : Type*} [Monoid M] {f g : QuaternionGroup 2 →* M}
     (h₁ : f (a 1) = g (a 1)) (h₂ : f (xa 0) = g (xa 0)) : f = g := by
   ext x
@@ -115,21 +114,27 @@ theorem quaternionLinearChar_ne_one (t : ZMod 3) : quaternionLinearChar t ≠ 1 
   rcases key t with h' | h' <;> exact h' (by rw [h, MonoidHom.one_apply])
 
 /-- The complex linear character attached to a `ℤˣ`-valued one. -/
-abbrev toComplex (χ : QuaternionGroup 2 →* ℤˣ) : QuaternionGroup 2 →* ℂˣ :=
+def toComplex (χ : QuaternionGroup 2 →* ℤˣ) : QuaternionGroup 2 →* ℂˣ :=
   (Units.map (Int.castRingHom ℂ).toMonoidHom).comp χ
 
 /-- The values of `toComplex χ` are the integer values of `χ`, cast to `ℂ`. -/
+@[simp]
 theorem toComplex_apply (χ : QuaternionGroup 2 →* ℤˣ) (g : QuaternionGroup 2) :
     (toComplex χ g : ℂ) = ((χ g : ℤ) : ℂ) :=
   (rfl)
 
-/-- Distinct `ℤˣ`-valued characters give distinct complex characters. -/
-theorem toComplex_injective : Function.Injective toComplex := fun χ ψ h ↦
-  MonoidHom.ext fun g ↦ Units.ext <| Int.cast_injective (α := ℂ) <| by
-    rw [← toComplex_apply, ← toComplex_apply, h]
+/-- `toComplex` commutes with precomposition. -/
+theorem toComplex_comp (χ : QuaternionGroup 2 →* ℤˣ) (f : QuaternionGroup 2 →* QuaternionGroup 2) :
+    toComplex (χ.comp f) = (toComplex χ).comp f :=
+  (rfl)
 
-/-- **Every linear character of `Q₈` over `ℂ` is trivial or one of `quaternionLinearChar t`**, so
-`Q₈` has exactly four linear characters over `ℂ`. -/
+/-- Distinct `ℤˣ`-valued characters give distinct complex characters. -/
+theorem toComplex_injective : Function.Injective toComplex := fun _ _ h ↦
+  (MonoidHom.cancel_left (Units.map_injective (Int.cast_injective (α := ℂ)))).1 h
+
+/-- **Every linear character of `Q₈` over `ℂ` is trivial or one of `quaternionLinearChar t`**.
+Together with `quaternionLinearChar_injective`, `quaternionLinearChar_ne_one` and
+`toComplex_injective`, `Q₈` has exactly four linear characters over `ℂ`. -/
 theorem eq_one_or_exists_eq_quaternionLinearChar (χ : QuaternionGroup 2 →* ℂˣ) :
     χ = 1 ∨ ∃ t, χ = toComplex (quaternionLinearChar t) := by
   -- The values `x = χ(i)` and `y = χ(j)` satisfy `x² = y² = χ(-1) = 1`, as `-1` is the
@@ -138,10 +143,9 @@ theorem eq_one_or_exists_eq_quaternionLinearChar (χ : QuaternionGroup 2 →* �
     have h2 : χ (a 2) = 1 := by
       rw [show (a 2 : QuaternionGroup 2) = a 1 * xa 0 * (a 1)⁻¹ * (xa 0)⁻¹ by decide]
       simp only [map_mul, map_inv, mul_inv_cancel_comm, mul_inv_cancel]
-    have h' : (χ g : ℂ) * χ g = 1 := by rw [← Units.val_mul, ← map_mul, ← sq, hg, h2, Units.val_one]
-    rcases mul_self_eq_one_iff.1 h' with h | h
-    · exact Or.inl (Units.ext h)
-    · exact Or.inr (Units.ext (by rw [h, Units.val_neg, Units.val_one]))
+    have h' : χ g ^ 2 = 1 := by rw [← map_pow, hg, h2]
+    rcases mul_self_eq_one_iff.1 (by simpa [sq, Units.ext_iff] using h') with h | h <;>
+      [left; right] <;> simpa using h
   have hext (t : ZMod 3) (h₁ : χ (a 1) = if t = 0 then 1 else -1)
       (h₂ : χ (xa 0) = if t = 2 then 1 else -1) : χ = toComplex (quaternionLinearChar t) :=
     monoidHom_ext (Units.ext <| by
@@ -160,7 +164,7 @@ example (χ : QuaternionGroup 2 →* ℂˣ) : χ.comp quaternionCycle.toMonoidHo
   rcases eq_one_or_exists_eq_quaternionLinearChar χ with h1 | ⟨t, rfl⟩
   · exact h1
   · have : toComplex (quaternionLinearChar (t + 1)) = toComplex (quaternionLinearChar t) := by
-      rw [← quaternionLinearChar_comp_quaternionCycle, ← h, MonoidHom.comp_assoc]
+      rw [← quaternionLinearChar_comp_quaternionCycle, toComplex_comp, h]
     have key : ∀ t : ZMod 3, t + 1 ≠ t := by decide
     exact absurd (quaternionLinearChar_injective (toComplex_injective this)) (key t)
 
