@@ -21,7 +21,7 @@ force rate `log 2`).
 
 public section
 
-open MeasureTheory ProbabilityTheory Real TauCeti
+open MeasureTheory ProbabilityTheory Real TauCeti TauCeti.Examples
 open scoped ENNReal
 
 namespace TauCeti.MeasureEntropyExamples

@@ -36,7 +36,7 @@ entropy `0` (`TauCeti.measureEntropy_id`, illustrated on the fair bit in
 
 public section
 
-open MeasureTheory Real TauCeti TauCeti.Probability
+open MeasureTheory Real TauCeti TauCeti.Examples TauCeti.Probability
 open scoped ENNReal
 
 namespace TauCeti.MeasureEntropyExamples

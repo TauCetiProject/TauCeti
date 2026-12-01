@@ -30,7 +30,8 @@ measure-preserving map `π : X → Y` intertwining the two systems almost everyw
 * `TauCeti.IsFactorMap.toUnit` — the constant map to a point is a factor map onto the trivial
   system.
 * `TauCeti.IsFactorMap.fst`, `TauCeti.IsFactorMap.snd` — the coordinate projections of a product of
-  probability systems are factor maps.
+  probability systems are factor maps; `TauCeti.IsFactorMap.prodMap` — the product of two factor
+  maps is a factor map of the product systems.
 * `TauCeti.IsFactorMap.measurePreserving_target` — if `T` preserves `μ` and `S` is measurable,
   then `S` preserves `ν`.
 * `TauCeti.IsFactorMap.comp_iterate_ae_eq` — a factor map intertwines all iterates almost
@@ -103,6 +104,16 @@ on a probability space, to the second. -/
 protected theorem snd [IsProbabilityMeasure μ] [SFinite ν] (T : X → X) (S : Y → Y) :
     IsFactorMap Prod.snd (Prod.map T S) S (μ.prod ν) ν :=
   of_semiconj (measurePreserving_snd) fun _ ↦ rfl
+
+/-- The product of two factor maps is a factor map for the product systems. -/
+theorem prodMap {X' Y' : Type*} [MeasurableSpace X'] [MeasurableSpace Y']
+    {μ' : Measure X'} {ν' : Measure Y'} {T' : X' → X'} {S' : Y' → Y'} {π' : X' → Y'}
+    [SFinite μ] [SFinite μ'] (h : IsFactorMap π T S μ ν) (h' : IsFactorMap π' T' S' μ' ν') :
+    IsFactorMap (Prod.map π π') (Prod.map T T') (Prod.map S S') (μ.prod μ') (ν.prod ν') := by
+  refine ⟨h.measurePreserving.prod h'.measurePreserving, ?_⟩
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae_eq_comp h.comp_ae_eq,
+    Measure.quasiMeasurePreserving_snd.ae_eq_comp h'.comp_ae_eq] with p h₁ h₂
+  exact Prod.ext h₁ h₂
 
 /-- If `π` is a factor map from `T` to `S`, `T` preserves `μ` and `S` is measurable, then `S`
 preserves `ν`. -/

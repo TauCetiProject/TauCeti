@@ -9,7 +9,9 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.MeasureTheory.Function.Lp.Product
+public import TauCeti.MeasureTheory.Function.Lp.Star
 public import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.Analysis.InnerProductSpace.L2.Star
 
 /-!
 # Pointwise products of `L²` functions on a product measure
@@ -47,7 +49,8 @@ complex `L²` spaces.
 ## Main statements
 
 * `MeasureTheory.Lp.inner_prodMul` — the inner product of two tensors factors as a product of inner
-  products.
+  products; `MeasureTheory.Lp.inner_prodMul_self_star` specializes it to
+  `⟪F ⊗ star F, G ⊗ star G⟫ = ‖⟪F, G⟫‖²`.
 * `Orthonormal.prodMul` — products of orthonormal families are orthonormal.
 * `HilbertBasis.orthogonal_span_range_prodMul_eq_bot` — the basis tensors have trivial orthogonal
   complement.
@@ -91,6 +94,14 @@ theorem inner_prodMul [SFinite μ] [SFinite ν] (F₁ F₂ : Lp 𝕜 2 μ) (G₁
           integral_prod_mul (fun x => inner 𝕜 (F₁ x) (F₂ x))
             (fun y => inner 𝕜 (G₁ y) (G₂ y))
     _ = inner 𝕜 F₁ F₂ * inner 𝕜 G₁ G₂ := by rw [← L2.inner_def, ← L2.inner_def]
+
+/-- The tensor inner product of `prodMul F (star F)` and `prodMul G (star G)` equals
+`‖⟪F, G⟫‖ ^ 2`. -/
+theorem inner_prodMul_self_star [SFinite μ] (F G : Lp 𝕜 2 μ) :
+    inner 𝕜 (prodMul F (star F)) (prodMul G (star G)) = ((‖inner 𝕜 F G‖ ^ 2 : ℝ) : 𝕜) := by
+  rw [inner_prodMul, inner_star_star]
+  conv_lhs => rw [← inner_conj_symm G F, RCLike.mul_conj]
+  exact (RCLike.ofReal_pow _ 2).symm
 
 end MeasureTheory.Lp
 

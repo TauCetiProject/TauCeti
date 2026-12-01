@@ -23,7 +23,12 @@ s-finite `ν`.
 `MeasureTheory.eLpNorm_op_fst_snd_le` bounds the seminorm for a.e.-strongly-measurable functions,
 and `MeasureTheory.MemLp.op_fst_snd` gives membership; `MeasureTheory.eLpNorm_mul_prod_le` and
 `MeasureTheory.MemLp.mul_prod` are the multiplicative cases. `MeasureTheory.Lp.prodMul` packages the
-product as an `Lp` vector with its almost-everywhere representative and additive and scalar laws.
+product as an `Lp` vector with its almost-everywhere representative and additive and scalar laws,
+and commutes with precomposition by measure-preserving maps
+(`MeasureTheory.Lp.prodMul_compMeasurePreserving`). It maps pairs of constant classes to the
+constant class of their product (`MeasureTheory.Lp.prodMul_const`), and over an `RCLike` field
+its integral on s-finite factors equals the product of the factor integrals
+(`MeasureTheory.Lp.integral_prodMul`).
 The norm is at most the product of the factor norms. For `1 ≤ p` and a nonunital normed ring that
 is a normed space over a nontrivially normed field `𝕜` whose scalars associate and commute with the
 multiplication (`IsScalarTower 𝕜 A A` and `SMulCommClass 𝕜 A A`; no unit and no `NormedAlgebra`
@@ -192,6 +197,36 @@ theorem prodMul_zero_right (F : Lp A p μ) :
       (Lp.coeFn_zero A p ν)] with q h hz hg
   simp only [h, hz, hg, Pi.zero_apply, mul_zero]
 
+/-- `prodMul` commutes with precomposition by measure-preserving maps. -/
+theorem prodMul_compMeasurePreserving {α' β' : Type*} [MeasurableSpace α'] [MeasurableSpace β']
+    {μ' : Measure α'} {ν' : Measure β'} [SFinite μ] [SFinite ν]
+    {T : α → α'} {S : β → β'} (hT : MeasurePreserving T μ μ') (hS : MeasurePreserving S ν ν')
+    (f : Lp A p μ') (g : Lp A p ν') :
+    prodMul (compMeasurePreserving T hT f) (compMeasurePreserving S hS g) =
+      compMeasurePreserving (Prod.map T S) (hT.prod hS) (prodMul f g) := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_prodMul (compMeasurePreserving T hT f) (compMeasurePreserving S hS g),
+    Measure.quasiMeasurePreserving_fst.ae_eq_comp (coeFn_compMeasurePreserving f hT),
+    Measure.quasiMeasurePreserving_snd.ae_eq_comp (coeFn_compMeasurePreserving g hS),
+    coeFn_compMeasurePreserving (prodMul f g) (hT.prod hS),
+    (hT.prod hS).quasiMeasurePreserving.ae_eq_comp (coeFn_prodMul f g)]
+    with q h₁ h₂ h₃ h₄ h₅
+  simp only [Function.comp_apply] at h₁ h₂ h₃ h₄ h₅
+  rw [h₁, h₂, h₃, h₄, h₅, Prod.map_apply]
+
+/-- The pointwise product of two constant `Lᵖ` classes is the constant class of their product. -/
+@[simp]
+theorem prodMul_const [IsFiniteMeasure μ] [IsFiniteMeasure ν] (c₁ c₂ : A) :
+    prodMul (Lp.const p μ c₁) (Lp.const p ν c₂) = Lp.const p (μ.prod ν) (c₁ * c₂) := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_prodMul (Lp.const p μ c₁) (Lp.const p ν c₂),
+    Lp.coeFn_const p (μ.prod ν) (c₁ * c₂),
+    (Measure.quasiMeasurePreserving_fst (β := β) (ν := ν)).tendsto_ae.eventually
+      (Lp.coeFn_const p μ c₁),
+    (Measure.quasiMeasurePreserving_snd (α := α) (μ := μ)).tendsto_ae.eventually
+      (Lp.coeFn_const p ν c₂)] with q h₁ h₂ h₃ h₄
+  simp only [h₁, h₃, h₄, h₂, Function.const_apply]
+
 section SMul
 
 variable {R : Type*} [NormedRing R] [Module R A] [IsBoundedSMul R A]
@@ -269,5 +304,19 @@ theorem integrable_mul_comp_swap (K₁ : Lp A p (μ.prod ν)) (K₂ : Lp A q (ν
 end Swap
 
 end NonUnitalNormedRing
+
+section Integral
+
+variable {𝕜 : Type*} [RCLike 𝕜] [SFinite μ] [SFinite ν]
+
+/-- The integral of a pointwise-product vector `prodMul F G` over `μ.prod ν` factors as the
+product of the integrals of `F` and `G`. -/
+@[simp]
+theorem integral_prodMul (F : Lp 𝕜 p μ) (G : Lp 𝕜 p ν) :
+    ∫ x, prodMul F G x ∂(μ.prod ν) = (∫ x, F x ∂μ) * ∫ y, G y ∂ν := by
+  rw [integral_congr_ae (coeFn_prodMul F G)]
+  exact integral_prod_mul F G
+
+end Integral
 
 end MeasureTheory.Lp
