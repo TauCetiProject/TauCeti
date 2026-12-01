@@ -47,6 +47,8 @@ the whole space.
 
 * `MeasureTheory.Measure.eLpNorm_fderiv_comp_inv_smul`:
   `‖D(u (r⁻¹ • ·))‖_p = |r| ^ (n / p - 1) * ‖Du‖_p`.
+* `MeasureTheory.Measure.eLpNorm_fderiv_apply_comp_inv_smul`: the same law for a directional
+  derivative `∂ᵥu x = Du x v`.
 * `MeasureTheory.Measure.eLpNorm_iteratedFDeriv_comp_inv_smul`:
   `‖Dᵏ(u (r⁻¹ • ·))‖_p = |r| ^ (n / p - k) * ‖Dᵏ u‖_p` for `u` of class `Cᵏ`.
 * `MeasureTheory.Measure.eLpNorm_iteratedFDeriv_comp_smul`: with the dilation written as
@@ -80,6 +82,24 @@ theorem eLpNorm_fderiv_comp_inv_smul (u : E → F) {r : ℝ} (hr : r ≠ 0) (p :
     funext fun x => fderiv_comp_smul (f := u) (x := x) r⁻¹
   rw [hfderiv, eLpNorm_const_smul r⁻¹ (fun x => fderiv ℝ u (r⁻¹ • x)) p μ,
     eLpNorm_comp_inv_smul μ (fderiv ℝ u) hr p, ← mul_assoc]
+  congr 1
+  rw [Real.eNorm_eq_ofReal_abs, abs_inv, ← ENNReal.ofReal_mul (by positivity),
+    Real.rpow_sub (abs_pos.2 hr), Real.rpow_one, ← div_eq_inv_mul]
+
+/-- **Dilation scaling of the `Lᵖ` seminorm of a directional derivative:**
+`‖∂ᵥ(u (r⁻¹ • ·))‖_p = |r| ^ (n / p - 1) * ‖∂ᵥu‖_p` for `r ≠ 0` and every direction `v`, where
+`∂ᵥu x = Du x v`. This is the directional form of
+`MeasureTheory.Measure.eLpNorm_fderiv_comp_inv_smul`. -/
+theorem eLpNorm_fderiv_apply_comp_inv_smul (u : E → F) {r : ℝ} (hr : r ≠ 0) (v : E)
+    (p : ℝ≥0∞) :
+    eLpNorm (fun x => fderiv ℝ (fun y => u (r⁻¹ • y)) x v) p μ =
+      ENNReal.ofReal (|r| ^ ((finrank ℝ E : ℝ) / p.toReal - 1)) *
+        eLpNorm (fun x => fderiv ℝ u x v) p μ := by
+  have hfderiv : (fun x => fderiv ℝ (fun y => u (r⁻¹ • y)) x v) =
+      r⁻¹ • fun x => fderiv ℝ u (r⁻¹ • x) v :=
+    funext fun x => by simp [fderiv_comp_smul (f := u) (x := x) r⁻¹]
+  rw [hfderiv, eLpNorm_const_smul r⁻¹ (fun x => fderiv ℝ u (r⁻¹ • x) v) p μ,
+    eLpNorm_comp_inv_smul μ (fun y => fderiv ℝ u y v) hr p, ← mul_assoc]
   congr 1
   rw [Real.eNorm_eq_ofReal_abs, abs_inv, ← ENNReal.ofReal_mul (by positivity),
     Real.rpow_sub (abs_pos.2 hr), Real.rpow_one, ← div_eq_inv_mul]
