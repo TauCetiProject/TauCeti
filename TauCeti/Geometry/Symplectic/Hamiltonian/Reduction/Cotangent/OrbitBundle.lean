@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Cotangent.Sternberg
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace
+public import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Manifold.GroupAction.Orbit
@@ -142,16 +143,6 @@ theorem lift_pullbackFibrationReductionMap (hσ : ∀ q, σ (ρc q) = ρ q) (z :
       magneticReductionMap I IB ρ α z :=
   CotangentBundle.ext (by simp [pullbackFibrationReductionMap, hσ]) fun _ ↦ rfl
 
-/-- A point of the pullback `σ^* T*B` is determined by its base point and its image in `T*B`. -/
-private theorem eq_of_pullbackLift_eq_of_proj_eq
-    {w w' : TotalSpace (EB →L[ℝ] ℝ) ((σ : Bc → B) *ᵖ fun x : B ↦ TangentSpace IB x →L[ℝ] ℝ)}
-    (hlift : Pullback.lift σ w = Pullback.lift σ w') (hproj : w.proj = w'.proj) : w = w' := by
-  obtain ⟨b, v⟩ := w
-  obtain ⟨b', v'⟩ := w'
-  obtain rfl : b = b' := hproj
-  obtain rfl : v = v' := (TotalSpace.mk_inj (b := σ b)).1 hlift
-  rfl
-
 /-- If `σ ∘ ρ_c = ρ`, two covectors have the same image under the fibration reduction map into
 `σ^* T*B` exactly when they have the same image under the fibration reduction map into the
 product `T*B × B_c`. -/
@@ -164,7 +155,7 @@ theorem pullbackFibrationReductionMap_eq_pullbackFibrationReductionMap_iff
     snd_fibrationReductionMap, snd_fibrationReductionMap, ← lift_pullbackFibrationReductionMap hσ,
     ← lift_pullbackFibrationReductionMap hσ]
   exact ⟨fun h ↦ ⟨congrArg _ h, congrArg TotalSpace.proj h⟩,
-    fun h ↦ eq_of_pullbackLift_eq_of_proj_eq h.1 h.2⟩
+    fun h ↦ Pullback.totalSpace_ext h.2 h.1⟩
 
 end Map
 
@@ -198,9 +189,10 @@ theorem contMDiff_pullbackFibrationReductionMap_comp (hρ : IsSubmersion I IB �
 /-- **The reduced form in the pullback picture.** Let `ρ` be a smooth submersion with boundaryless
 source, `ρ_c` and `σ` smooth maps with `σ ∘ ρ_c = ρ`, and `β_c` a two-form on `B_c` with
 `ρ_c^* β_c = dα`. On `σ^* T*B`, the fibre product `T*B ×_B B_c`, take the restriction of
-`pr₁^* ω_B + pr₂^* β_c`, its pullback along `w ↦ (w, π w)`. Along a smooth family `f` of covectors
-`p` at `q` such that `p + α_q` vanishes on the vertical tangent vectors of `ρ`, the fibration
-reduction map into `σ^* T*B` pulls this form back to the canonical symplectic form of `T*Q`. -/
+`pr₁^* ω_B + pr₂^* β_c`, its pullback along `w ↦ (Bundle.Pullback.lift σ w, π w)`. Along a smooth
+family `f` of covectors `p` at `q` such that `p + α_q` vanishes on the vertical tangent vectors of
+`ρ`, the fibration reduction map into `σ^* T*B` pulls this form back to the canonical symplectic
+form of `T*Q`. -/
 theorem mpullback_pullbackFibrationReductionMap_comp_prod_symplecticForm [IsManifold IBc ∞ Bc]
     [IsManifold IX ∞ X]
     [ContMDiffVectorBundle ∞ (EB →L[ℝ] ℝ) ((σ : Bc → B) *ᵖ fun x : B ↦ TangentSpace IB x →L[ℝ] ℝ)
@@ -252,11 +244,11 @@ theorem image_pullbackFibrationReductionMap_preimage_momentMap
     rw [image_fibrationReductionMap_preimage_momentMap hker hρ hα hρc hσ]
     exact Pullback.lift_proj σ w
   obtain ⟨z, hz, hzw⟩ := hw
-  refine ⟨z, hz, eq_of_pullbackLift_eq_of_proj_eq ?_ ?_⟩
-  · rw [lift_pullbackFibrationReductionMap hσ, ← fst_fibrationReductionMap (ρc := ρc), hzw]
+  refine ⟨z, hz, Pullback.totalSpace_ext ?_ ?_⟩
   · rw [proj_pullbackFibrationReductionMap]
     exact (snd_fibrationReductionMap (IB := IB) (ρ := ρ) (α := α) z).symm.trans
       (congrArg Prod.snd hzw)
+  · rw [lift_pullbackFibrationReductionMap hσ, ← fst_fibrationReductionMap (ρc := ρc), hzw]
 
 end MomentMap
 
@@ -286,12 +278,6 @@ variable {EG HG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDim
 variable (hreg : ∀ z, momentMap IG G z = c → Surjective (h.differential z))
   (hn : finrank ℝ (E × (E →L[ℝ] ℝ)) - finrank ℝ (GroupLieAlgebra IG G) = n)
   (d : Lie.EmbeddedLieSubgroupData IG ((Lie.coadjointRepresentation ℝ IG G).stabilizer c) F)
-
-/-- Arithmetic of the dimension count
-`2 dim Q - dim G - dim G_c = (dim Q - dim G_c) + (dim Q - dim G)` for `dim G_c ≤ dim G ≤ dim Q`. -/
-private theorem sub_eq_add_sub_of_le {a b k f m : ℕ} (hab : b ≤ a) (hkb : k ≤ b)
-    (hm : m = a + a - b) (hf : f = k) : m - f = (a - k) + (a - b) := by
-  omega
 
 omit [IG.Boundaryless] in
 include hn d in
@@ -328,8 +314,8 @@ private theorem finrank_quotientModelSpace_level_eq (hle : finrank ℝ EG ≤ fi
         (finrank ℝ E - finrank ℝ EG) := by
     rw [finrank_prod, ContinuousLinearMap.dual_finrank_eq, ProperSMul.finrank_quotientModelSpace,
       ProperSMul.finrank_quotientModelSpace]
-  exact hlev.trans ((sub_eq_add_sub_of_le hle (hcle.trans_eq hG)
-    (hn.symm.trans (congrArg₂ (· - ·) hEdual hG0)) hF).trans hN.symm)
+  rw [hlev, hN]
+  omega
 
 omit [IG.Boundaryless] in
 include hα in
@@ -427,8 +413,10 @@ private theorem exists_diffeomorph_quotientMk_eq_pullbackFibrationReductionMap :
   let := ProperSMul.orbitRelQuotientChartedSpace IG G I Q
   let := Subgroup.orbitRelQuotientChartedSpaceOfIsClosed IG I Q hc
   have := Subgroup.isManifold_orbitRelQuotientOfIsClosed (I := IG) (I' := I) (M := Q) hc
-  have hσ' := Subgroup.contMDiff_orbitRelQuotientContinuousMap (I := IG) (I' := I) (M := Q)
-    (K := (Lie.coadjointRepresentation ℝ IG G).stabilizer c)
+  have hσ' : ContMDiff _ _ ∞
+      (((Lie.coadjointRepresentation ℝ IG G).stabilizer c).orbitRelQuotientContinuousMap Q) :=
+    (Subgroup.isSubmersion_orbitRelQuotientMap (I := IG) (I' := I) (M := Q)
+      (K := (Lie.coadjointRepresentation ℝ IG G).stabilizer c)).contMDiff
   have hρc := (Subgroup.isSubmersion_orbitRelQuotientMkOfIsClosed (I := IG) (I' := I) (M := Q)
     hc).contMDiff
   have hi := (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff
@@ -521,14 +509,18 @@ theorem fibrationReducedSpaceDiffeomorph_mk (z : h.levelSubMulAction c) :
     hn d).choose_spec z
 
 /-- **Cotangent bundle reduction at an arbitrary value: the symplectic forms.** Let `β_c` be a
-two-form on the orbit bundle `Q ⧸ G_c` with `ρ_c^* β_c = dα`, which exists and is closed
-(`Subgroup.existsUnique_mpullback_orbitRelQuotientMk_eq_mextDerivₗ`); along the fibres of
-`Q ⧸ G_c → Q ⧸ G` it is minus the Kirillov–Kostant–Souriau form
+two-form on the orbit bundle `Q ⧸ G_c` with `ρ_c^* β_c = dα`, which exists
+(`Subgroup.existsUnique_mpullback_orbitRelQuotientMk_eq_mextDerivₗ`) and is closed, since its
+pullback `dα` along the surjective submersion `ρ_c` is
+(`Manifold.IsSubmersion.isClosed_mpullback_iff`, as in
+`ProperSMul.exists_isClosed_and_mpullback_fibrationReductionMap_comp_prod_symplecticForm`); along
+the fibres of `Q ⧸ G_c → Q ⧸ G` it is minus the Kirillov–Kostant–Souriau form
 (`Subgroup.eval₂_mfderiv_orbitRelQuotientMk_fundamentalVectorField`). The orbit-bundle
 diffeomorphism `μ⁻¹(c) / G_c ≅ σ^* T*(Q ⧸ G)` pulls the Sternberg form, the restriction of
-`pr₁^* ω + pr₂^* β_c` along `w ↦ (w, π w)` from `T*(Q ⧸ G) × Q ⧸ G_c`, back to the reduced
-symplectic form `η` of the Marsden–Weinstein–Meyer theorem, the form on the reduced space with
-`π^* η = i^* ω` for the orbit projection `π` and the inclusion `i` of the level into `T*Q`. -/
+`pr₁^* ω + pr₂^* β_c` along `w ↦ (Bundle.Pullback.lift σ w, π w)` from `T*(Q ⧸ G) × Q ⧸ G_c`, back
+to the reduced symplectic form `η` of the Marsden–Weinstein–Meyer theorem, the form on the reduced
+space with `π^* η = i^* ω` for the orbit projection `π` and the inclusion `i` of the level into
+`T*Q`. -/
 theorem mpullback_fibrationReducedSpaceDiffeomorph_prod_symplecticForm :
     haveI := properSMul (IG := IG) (G := G) (I := I) (M := Q)
     letI : T2Space G := IG.t2Space_of_lieGroup ∞
@@ -546,8 +538,9 @@ theorem mpullback_fibrationReducedSpaceDiffeomorph_prod_symplecticForm :
       (F := ProperSMul.QuotientModelSpace EG E →L[ℝ] ℝ)
       (E := fun x : MulAction.orbitRel.Quotient G Q ↦
         TangentSpace 𝓘(ℝ, ProperSMul.QuotientModelSpace EG E) x →L[ℝ] ℝ) (n := ∞)
-      (Subgroup.contMDiff_orbitRelQuotientContinuousMap (I := IG) (I' := I) (M := Q)
-        (K := (Lie.coadjointRepresentation ℝ IG G).stabilizer c))
+      (f := ((Lie.coadjointRepresentation ℝ IG G).stabilizer c).orbitRelQuotientContinuousMap Q)
+      (Subgroup.isSubmersion_orbitRelQuotientMap (I := IG) (I' := I) (M := Q)
+        (K := (Lie.coadjointRepresentation ℝ IG G).stabilizer c)).contMDiff
     ∀ {β : SmoothTwoForm 𝓘(ℝ, ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup (I := IG)
           ((Lie.coadjointRepresentation ℝ IG G).stabilizer c)).toSubmodule E)
         (MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ IG G).stabilizer c) Q)},
@@ -567,9 +560,11 @@ theorem mpullback_fibrationReducedSpaceDiffeomorph_prod_symplecticForm :
               (SmoothForm.mpullback (fun w ↦
                 (Pullback.lift (((Lie.coadjointRepresentation ℝ IG G).stabilizer
                   c).orbitRelQuotientContinuousMap Q) w, w.proj))
-                ((Bundle.Pullback.contMDiff_lift _
-                  (Subgroup.contMDiff_orbitRelQuotientContinuousMap (I := IG) (I' := I) (M := Q)
-                    (K := (Lie.coadjointRepresentation ℝ IG G).stabilizer c))).prodMk
+                ((Bundle.Pullback.contMDiff_lift
+                  (((Lie.coadjointRepresentation ℝ IG G).stabilizer c).orbitRelQuotientContinuousMap
+                    Q)
+                  (Subgroup.isSubmersion_orbitRelQuotientMap (I := IG) (I' := I) (M := Q)
+                    (K := (Lie.coadjointRepresentation ℝ IG G).stabilizer c)).contMDiff).prodMk
                   (contMDiff_proj _))
                 (SmoothTwoForm.prod (symplecticForm 𝓘(ℝ, ProperSMul.QuotientModelSpace EG E)
                   (MulAction.orbitRel.Quotient G Q)) β)) = η := by
@@ -583,8 +578,10 @@ theorem mpullback_fibrationReducedSpaceDiffeomorph_prod_symplecticForm :
   let := ProperSMul.orbitRelQuotientChartedSpace IG G I Q
   let := Subgroup.orbitRelQuotientChartedSpaceOfIsClosed IG I Q hc
   have := Subgroup.isManifold_orbitRelQuotientOfIsClosed (I := IG) (I' := I) (M := Q) hc
-  have hσ' := Subgroup.contMDiff_orbitRelQuotientContinuousMap (I := IG) (I' := I) (M := Q)
-    (K := (Lie.coadjointRepresentation ℝ IG G).stabilizer c)
+  have hσ' : ContMDiff _ _ ∞
+      (((Lie.coadjointRepresentation ℝ IG G).stabilizer c).orbitRelQuotientContinuousMap Q) :=
+    (Subgroup.isSubmersion_orbitRelQuotientMap (I := IG) (I' := I) (M := Q)
+      (K := (Lie.coadjointRepresentation ℝ IG G).stabilizer c)).contMDiff
   have := Bundle.Pullback.contMDiffVectorBundle
     (F := ProperSMul.QuotientModelSpace EG E →L[ℝ] ℝ)
     (E := fun x : MulAction.orbitRel.Quotient G Q ↦

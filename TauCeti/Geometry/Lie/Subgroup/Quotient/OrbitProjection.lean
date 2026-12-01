@@ -46,8 +46,6 @@ over `Q ⧸ G` by copies of the coadjoint orbit of `c`.
 
 ## Main results
 
-* `Subgroup.orbitRelQuotientContinuousMap`: the projection `M ⧸ K → M ⧸ G` as a continuous map,
-  the base map for pulling bundles back from `M ⧸ G` to `M ⧸ K`.
 * `Subgroup.isSubmersion_orbitRelQuotientMap`, `Subgroup.ker_mfderiv_orbitRelQuotientMap`: the
   projection `M ⧸ K → M ⧸ G` is a submersion whose vertical vectors are the images of the orbit
   directions of `G`.
@@ -70,38 +68,6 @@ open Function Manifold TauCeti
 open scoped ContDiff Manifold
 
 namespace Subgroup
-
-/-! ### The projection `M ⧸ K → M ⧸ G` as a continuous map -/
-
-section ContinuousMap
-
-variable {G M : Type*} [Group G] [TopologicalSpace M] [MulAction G M]
-
-variable (M) in
-/-- The projection `M ⧸ K → M ⧸ G`, `[x] ↦ [x]`, of orbit spaces for a subgroup `K` of `G`, as a
-continuous map: the map `MulActionHom.orbitRelQuotientMap` induced by the identity of `M`. As a
-continuous map it is the base map along which bundles over `M ⧸ G` pull back to `M ⧸ K`. -/
-def orbitRelQuotientContinuousMap (K : Subgroup G) :
-    C(MulAction.orbitRel.Quotient K M, MulAction.orbitRel.Quotient G M) :=
-  ⟨MulActionHom.orbitRelQuotientMap (σ := K.subtype) (X := M) (Y := M) ⟨id, fun _ _ ↦ rfl⟩, by
-    refine isQuotientMap_quotient_mk'.continuous_iff.2 ?_
-    exact MulActionHom.orbitRelQuotientMap_comp_mk (⟨id, fun _ _ ↦ rfl⟩ : M →ₑ[K.subtype] M) ▸
-      continuous_quotient_mk'⟩
-
-/-- The projection `M ⧸ K → M ⧸ G` sends the `K`-orbit of `x` to its `G`-orbit. -/
-@[simp]
-theorem orbitRelQuotientContinuousMap_mk (K : Subgroup G) (x : M) :
-    K.orbitRelQuotientContinuousMap M (Quotient.mk _ x) = Quotient.mk _ x :=
-  MulActionHom.orbitRelQuotientMap_mk _ x
-
-/-- As a function, the continuous projection `M ⧸ K → M ⧸ G` is the map of orbit spaces induced
-by the identity of `M`. -/
-theorem coe_orbitRelQuotientContinuousMap (K : Subgroup G) :
-    ⇑(K.orbitRelQuotientContinuousMap M) =
-      MulActionHom.orbitRelQuotientMap (σ := K.subtype) (X := M) (Y := M) ⟨id, fun _ _ ↦ rfl⟩ :=
-  (rfl)
-
-end ContinuousMap
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
@@ -140,19 +106,6 @@ theorem isSubmersion_orbitRelQuotientMap :
     exact ProperSMul.isSubmersion_quotientMk
   exact IsSubmersion.of_comp hρ hρK.contMDiff Quotient.mk_surjective
     ((hρK.contMDiff_comp_iff Quotient.mk_surjective le_rfl).1 hρ.contMDiff) (by simp)
-
-/-- The continuous projection `M ⧸ K → M ⧸ G` is smooth. -/
-theorem contMDiff_orbitRelQuotientContinuousMap :
-    letI : T2Space G := I.t2Space_of_lieGroup ∞
-    letI := ProperSMul.orbitRelQuotientChartedSpace I G I' M
-    letI := orbitRelQuotientChartedSpaceOfIsClosed I I' M hK
-    ContMDiff
-      𝓘(ℝ, ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule E')
-      𝓘(ℝ, ProperSMul.QuotientModelSpace E E') ∞ (K.orbitRelQuotientContinuousMap M) := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let _ := ProperSMul.orbitRelQuotientChartedSpace I G I' M
-  let _ := orbitRelQuotientChartedSpaceOfIsClosed I I' M hK
-  exact (isSubmersion_orbitRelQuotientMap (I := I) (I' := I') (M := M) (K := K)).contMDiff
 
 /-- **The vertical vectors of `M ⧸ K → M ⧸ G` are the images of the orbit directions.** At
 `ρ_K x`, the kernel of the differential of the projection is the image under `dρ_K` of the orbit
