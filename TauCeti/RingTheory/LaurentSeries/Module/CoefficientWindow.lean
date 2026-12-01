@@ -102,9 +102,8 @@ theorem latticeQuotientEquiv_inclusion (h : a' ≤ a) (q : latticeQuotient R V a
 theorem latticeQuotientProjection_comp (h : b ≤ b') (h' : b' ≤ c) :
     (latticeQuotientProjection R V a h).comp (latticeQuotientProjection R V a h') =
       latticeQuotientProjection R V a (h.trans h') := by
-  apply Submodule.quot_hom_ext
-  intro f
-  simp only [LinearMap.comp_apply, latticeQuotientProjection_mk]
+  unfold latticeQuotientProjection
+  exact Submodule.factor_comp _ _
 
 /-- Successive lower extensions compose to the direct lower extension. -/
 @[simp]
@@ -130,9 +129,8 @@ theorem latticeQuotientProjection_comp_inclusion (ha : a' ≤ a) (hb : b ≤ b')
 @[simp]
 theorem latticeQuotientProjection_refl :
     latticeQuotientProjection R V a (le_refl b) = LinearMap.id := by
-  apply Submodule.quot_hom_ext
-  intro f
-  simp only [latticeQuotientProjection_mk, LinearMap.id_apply]
+  unfold latticeQuotientProjection Submodule.factor
+  exact Submodule.mapQ_id _ _
 
 /-- Extending to the existing lower bound is the identity. -/
 @[simp]
