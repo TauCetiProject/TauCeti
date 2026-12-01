@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.Comp
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ChartFamily
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
-import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
@@ -203,26 +202,6 @@ section Admissible
 
 variable [T2Space Y] {f : C^∞⟮I, X; J, Y⟯}
 
-omit [T2Space Y] in
-/-- Every vector `η` of the model is the reading, in the preferred chart `c_β`, of a covector at
-a point of its source. -/
-private theorem exists_toDual_symm_comp_mfderiv_scalarDensityChart_symm {β y : Y}
-    (hy : y ∈ (scalarDensityChart J β).source) (η : E') :
-    ∃ ξ : TangentSpace J y →L[ℝ] ℝ, (toDual ℝ E').symm (ξ ∘L
-      mfderiv 𝓘(ℝ, E') J (scalarDensityChart J β).symm (scalarDensityChart J β y)) = η := by
-  set c := scalarDensityChart J β
-  have hcy : MDifferentiableAt J 𝓘(ℝ, E') c (c.symm (c y)) := by
-    rw [c.left_inv hy]
-    exact mdifferentiableAt_baseSetChart _ β hy
-  have hcsy : MDifferentiableAt 𝓘(ℝ, E') J c.symm (c y) :=
-    mdifferentiableAt_baseSetChart_symm _ β (c.map_source hy)
-  -- `ξ = ⟪η, ·⟫ ∘ D c(y)`, where `D c(y)` inverts `D c⁻¹(c y)`.
-  refine ⟨toDual ℝ E' η ∘L mfderiv J 𝓘(ℝ, E') c (c.symm (c y)), ?_⟩
-  apply (toDual ℝ E').injective
-  rw [LinearIsometryEquiv.apply_symm_apply]
-  ext w
-  exact congrArg (toDual ℝ E' η) (c.mfderiv_apply_mfderiv_symm_apply (c.map_source hy) hcy hcsy w)
-
 variable (f) in
 /-- **The wave front condition in charts.** If no covector `η` at `f x` in the wave front set of a
 scalar distribution `T` on `Y` satisfies `η ∘ D f(x) = 0`, then the reading of `T` in the preferred
@@ -243,7 +222,9 @@ theorem adjoint_fderiv_chartReadingMap_ne_zero {T : BundleDistribution J Y ℝ (
   have hcx : c (c.symm z) = z := c.right_inv hz.1
   have hfx : f (c.symm z) ∈ c'.source := hz.2
   -- The covector `ξ` at `f x` read in `c'` as `η`, for `x = c⁻¹ z`.
-  obtain ⟨ξ, hread⟩ := exists_toDual_symm_comp_mfderiv_scalarDensityChart_symm hfx η
+  obtain ⟨ξ, hread⟩ := c'.toDual_symm_comp_mfderiv_symm_surjective hfx
+    (mdifferentiableAt_baseSetChart _ β hfx)
+    (mdifferentiableAt_baseSetChart_symm _ β (c'.map_source hfx)) η
   -- The transpose of the derivative of the reading of `f` sends `η` to `ξ ∘ D f(x)` read in `c`.
   rw [← hcx, ← hread, f.adjoint_fderiv_chartReadingMap_toDual_symm hx hfx ξ] at h0
   have hξf : ξ ∘L mfderiv I J f (c.symm z) = 0 :=
@@ -322,12 +303,10 @@ private theorem mem_sources_of_mem_chartReadingDomain {α β : X} {y : E}
     (scalarDensityChart I β).symm y ∈ (scalarDensityChart I α).source ∧
       f ((scalarDensityChart I β).symm y) ∈ (scalarDensityChart J (f β)).source ∧
       f ((scalarDensityChart I β).symm y) ∈ (scalarDensityChart J (f α)).source := by
-  have hyc : (scalarDensityChart I β).symm y ∈ (scalarDensityChart I α).source := hy.2
-  refine ⟨hyc, hyβ.2, ?_⟩
-  have h : f ((scalarDensityChart I α).symm ((scalarDensityChart I β).symm.trans
-      (scalarDensityChart I α) y)) ∈ (scalarDensityChart J (f α)).source := hyα.2
-  rwa [OpenPartialHomeomorph.coe_trans, Function.comp_apply,
-    (scalarDensityChart I α).left_inv hyc] at h
+  rw [OpenPartialHomeomorph.trans_source, mem_inter_iff, mem_preimage] at hy
+  rw [OpenPartialHomeomorph.trans_apply, ContMDiffMap.mem_chartReadingDomain,
+    (scalarDensityChart I α).left_inv hy.2] at hyα
+  exact ⟨hy.2, hyβ.2, hyα.2⟩
 
 omit [T2Space X] in
 /-- The chart distributions of the pullback form a compatible family: on the overlap of two
@@ -353,9 +332,11 @@ private theorem isCompatibleChartFamily_pullbackReading
   -- The open set of the target of `dβ` read by `κ'` in the target of `dα`.
   let Ω'' : Opens E' := ⟨κ'.source, κ'.open_source⟩
   have hΩ'' : Ω'' ≤ ⟨dβ.target, dβ.open_target⟩ := fun _ hz ↦ hz.1
-  have hΦB : MapsTo (f.chartReadingMap β (f β)) B Ω'' := fun y hy ↦
-    (⟨dβ.map_source (hpt y hy).2.1, by simpa [dβ.left_inv (hpt y hy).2.1] using (hpt y hy).2.2⟩ :
-      dβ (f (cβ.symm y)) ∈ κ'.source)
+  have hΦB : MapsTo (f.chartReadingMap β (f β)) B Ω'' := fun y hy ↦ by
+    rw [Opens.coe_mk, OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source,
+      mem_inter_iff, mem_preimage, ContMDiffMap.chartReadingMap_apply,
+      dβ.left_inv (hpt y hy).2.1]
+    exact ⟨dβ.map_source (hpt y hy).2.1, (hpt y hy).2.2⟩
   have hBα' : (B : Set E) ≤ f.chartReadingDomain β (f α) := fun y hy ↦
     ⟨(hBβ hy).1, (hpt y hy).2.2⟩
   have hR : (Distribution.restrictCLM (T.chartReading (f β)) : 𝓓'(Ω'', ℂ)) =
@@ -367,9 +348,13 @@ private theorem isCompatibleChartFamily_pullbackReading
   -- On `B`, the reading of `f` at `β` and `f α` is the reading at `β` and `f β` followed by `κ'`,
   -- and the reading at `α` and `f α` preceded by `κ`.
   have hκ'Φ : EqOn (f.chartReadingMap β (f α)) (κ' ∘ f.chartReadingMap β (f β)) B :=
-    fun y hy ↦ (congrArg dα (dβ.left_inv (hpt y hy).2.1)).symm
+    fun y hy ↦ by
+      rw [comp_apply, OpenPartialHomeomorph.trans_apply, ContMDiffMap.chartReadingMap_apply,
+        ContMDiffMap.chartReadingMap_apply, dβ.left_inv (hpt y hy).2.1]
   have hΦκ : EqOn (f.chartReadingMap β (f α)) (f.chartReadingMap α (f α) ∘ κ) B :=
-    fun y hy ↦ (congrArg (fun x ↦ dα (f x)) (cα.left_inv (hpt y hy).1)).symm
+    fun y hy ↦ by
+      rw [comp_apply, OpenPartialHomeomorph.trans_apply, ContMDiffMap.chartReadingMap_apply,
+        ContMDiffMap.chartReadingMap_apply, cα.left_inv (hpt y hy).1]
   have hh (y : E) (hy : y ∈ B) :=
     f.adjoint_fderiv_chartReadingMap_ne_zero hT β (f α) y (hBα' hy)
   simp only [pullbackReading, map_smul]
@@ -577,17 +562,16 @@ theorem isMicrolocallySmoothAt_pullback
   refine IsMicrolocallySmoothAt.real_smul (Distribution.isMicrolocallySmoothAt_pullback _ _ _ hcx
     (mt (c.toDual_symm_comp_mfderiv_symm_eq_zero_iff hc hcs hx).1 hξ) fun η hη ↦ ?_) _
   -- The covector `ζ` at `f x` read in `d` as `η` satisfies `ζ ∘ D f(x) = ξ`.
-  obtain ⟨ζ, hread⟩ := ContMDiffMap.exists_toDual_symm_comp_mfderiv_scalarDensityChart_symm hfx η
+  obtain ⟨ζ, hread⟩ := d.toDual_symm_comp_mfderiv_symm_surjective hfx
+    (mdifferentiableAt_baseSetChart _ (f x) hfx)
+    (mdifferentiableAt_baseSetChart_symm _ (f x) (d.map_source hfx)) η
+  beta_reduce at hread
   have hadj := f.adjoint_fderiv_chartReadingMap_toDual_symm hx hfx ζ
   rw [hread, hη] at hadj
-  -- `ζ ∘ D f(x)` and `ξ` agree after `D c⁻¹(c x)`, which `D c(x)` inverts.
-  have hinj := (toDual ℝ E).symm.injective hadj
-  have hζ : ζ ∘L mfderiv I J f x = ξ := by
-    ext v
-    have hD := c.mfderiv_symm_apply_mfderiv_apply hx (mdifferentiableAt_baseSetChart _ x hx)
-      (mdifferentiableAt_baseSetChart_symm _ x (c.map_source hx)) v
-    exact ((congrArg ξ hD).symm.trans ((DFunLike.congr_fun hinj _).trans
-      (congrArg (ζ ∘L mfderiv I J f x) hD))).symm
+  -- `ζ ∘ D f(x)` and `ξ` have the same reading in `c`.
+  have hζ : ζ ∘L mfderiv I J f x = ξ :=
+    c.toDual_symm_comp_mfderiv_symm_injective hx (mdifferentiableAt_baseSetChart _ x hx)
+      (mdifferentiableAt_baseSetChart_symm _ x (c.map_source hx)) hadj.symm
   have hs := isMicrolocallySmoothAt_chartReading hfx (h ζ hζ)
   rw [hread] at hs
   rwa [ContMDiffMap.chartReadingMap_apply, c.left_inv hx]
