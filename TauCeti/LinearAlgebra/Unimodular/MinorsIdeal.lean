@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Unimodular
 public import TauCeti.RingTheory.FittingIdeal.Basic
 
 import Mathlib.GroupTheory.Index
+import TauCeti.Algebra.Group.Subgroup.Pi
 import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.RingTheory.FittingIdeal.Matrix
 
@@ -168,7 +169,7 @@ theorem card_mem_dotProduct_eq_zero_and_eq_zero_mul {u : ι → R} (hu : IsUnimo
   set J := (Submodule.span R {u, w}).minorsIdeal 2
   obtain ⟨c, hc⟩ := (hu.minorsIdeal_span_pair_le_iff w).mp le_rfl
   -- The map `a ↦ (a ⬝ᵥ u, a ⬝ᵥ w)` on `Kᶥ`, as an additive homomorphism.
-  let P := Submodule.pi Set.univ fun _ : ι ↦ K
+  let P := AddSubgroup.pi Set.univ fun _ : ι ↦ K.toAddSubgroup
   let f : P →+ R × R :=
     { toFun a := ((a : ι → R) ⬝ᵥ u, (a : ι → R) ⬝ᵥ w)
       map_zero' := by simp
@@ -198,8 +199,9 @@ theorem card_mem_dotProduct_eq_zero_and_eq_zero_mul {u : ι → R} (hu : IsUnimo
       ⟨st.1.property, by rw [add_sub_cancel_left]; exact st.2.property⟩
     exact ⟨⟨a, fun i _ ↦ ha i⟩, by simp [f, h₁, h₂]⟩
   have hP : Nat.card P = Nat.card K ^ Fintype.card ι := by
-    rw [← Nat.card_eq_fintype_card, ← Nat.card_fun]
-    exact Nat.card_congr (Equiv.Set.univPi fun _ : ι ↦ (K : Set R))
+    rw [AddSubgroup.card_pi, Finset.prod_const, Finset.card_univ]
+    -- `K.toAddSubgroup` has the same carrier as `K`.
+    rfl
   rw [← hker, ← hrange, AddSubgroup.card_ker_mul_card_range f, hP]
 
 /-- **Two linear congruences without a coordinate condition.** For a unimodular vector `u` and any
