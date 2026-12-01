@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 public import TauCeti.MeasureTheory.Function.Campanato
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
+import TauCeti.MeasureTheory.Measure.Haar.Average
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -27,7 +28,11 @@ of bounded mean oscillation (`TauCeti.bmoSeminorm`):
   `[f]_{1,n} = μ(B(0, 1)) ‖f‖_{BMO}`
   (`TauCeti.MeasureTheory.campanatoSeminormPow_univ_one_finrank_eq_mul_bmoSeminorm`), so a
   locally integrable function lies in `𝓛^{1,n}(E)` exactly when it has bounded mean oscillation
-  (`TauCeti.MeasureTheory.memBMO_iff_campanatoSeminormPow_univ_one_finrank_ne_top`);
+  (`TauCeti.MeasureTheory.memBMO_iff_campanatoSeminormPow_univ_one_finrank_ne_top`). On a single
+  closed ball `closedBall x r` with `r > 0`, the normalization `r^(-n)` turns
+  `∫_{closedBall x r} ‖f - f_{x,r}‖` into `μ(B(0, 1))` times the mean oscillation of `f` on the
+  ball
+  (`TauCeti.MeasureTheory.ofReal_rpow_neg_mul_setLIntegral_closedBall_eq_mul_setLAverage_ball`);
 * on every set `Ω`, `[f]_{1,n} ≤ 2 μ(B(0, 1)) ‖f‖_{BMO}`
   (`TauCeti.MeasureTheory.campanatoSeminormPow_one_finrank_le_mul_bmoSeminorm`), so a function
   of bounded mean oscillation on `E` lies in `𝓛^{1,n}(Ω)`
@@ -61,24 +66,19 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F}
 
-/-- For `r > 0`, the quantity whose supremum is the Campanato seminorm `[f]_{1,n}` on the whole
-space, at the ball `B(x, r)`, is `μ(B(0, 1))` times the mean oscillation of `f` on the open ball
-`B(x, r)`. -/
-private lemma ofReal_rpow_neg_finrank_mul_setLIntegral_closedBall_eq {x : E} {r : ℝ}
-    (hr : 0 < r) :
-    ENNReal.ofReal (r ^ (-(finrank ℝ E : ℝ))) * ∫⁻ y in closedBall x r,
-        ‖f y - ⨍ z in closedBall x r, f z ∂μ‖ₑ ^ (1 : ℝ) ∂μ =
+/-- On a closed ball of radius `r > 0`, the quantity `r^(-n) ∫_{closedBall x r} ‖f - f_{x,r}‖` of
+the Campanato seminorm with exponents `p = 1` and `λ = n` is `μ(B(0, 1))` times the mean
+oscillation of `f` on the open ball `B(x, r)`. -/
+theorem ofReal_rpow_neg_mul_setLIntegral_closedBall_eq_mul_setLAverage_ball (f : E → F) (x : E)
+    {r : ℝ} (hr : 0 < r) :
+    ENNReal.ofReal (r ^ (-(finrank ℝ E : ℝ))) *
+        ∫⁻ y in closedBall x r, ‖f y - ⨍ z in closedBall x r, f z ∂μ‖ₑ ∂μ =
       μ (ball 0 1) * ⨍⁻ y in ball x r, ‖f y - ⨍ z in ball x r, f z ∂μ‖ₑ ∂μ := by
-  rw [Measure.restrict_congr_set (μ.addHaar_closedBall_ae_eq_ball_of_ne_zero x r hr.ne'),
-    ← measure_mul_setLAverage _ measure_ball_lt_top.ne, Measure.addHaar_ball_of_pos μ x hr]
-  -- The only fact used is the cancellation `r^(-n) * r^n = 1`.
-  have hcancel :
-      ENNReal.ofReal (r ^ (-(finrank ℝ E : ℝ))) * ENNReal.ofReal (r ^ finrank ℝ E) = 1 := by
-    rw [← ENNReal.ofReal_mul (by positivity), ← Real.rpow_natCast, ← Real.rpow_add hr]
-    simp
-  simp only [ENNReal.rpow_one]
-  conv_rhs => rw [← one_mul (μ _ * _), ← hcancel]
-  ring
+  have hae := μ.addHaar_closedBall_ae_eq_ball_of_ne_zero x r hr.ne'
+  rw [setAverage_congr hae, setLIntegral_congr hae,
+    ← measure_mul_setLAverage _ measure_ball_lt_top.ne, ← measure_congr hae, ← mul_assoc,
+    ofReal_rpow_neg_finrank_mul_addHaar_closedBall x hr,
+    measure_congr (μ.addHaar_closedBall_ae_eq_ball_of_ne_zero 0 1 one_ne_zero)]
 
 /-- **The Campanato space `𝓛^{1,n}` on the whole space is BMO.** For an additive Haar measure on a
 space of dimension `n`, the Campanato seminorm `[f]_{1,n}` on the whole space is
@@ -89,7 +89,8 @@ theorem campanatoSeminormPow_univ_one_finrank_eq_mul_bmoSeminorm (f : E → F) :
   have h0 : μ (ball (0 : E) 1) ≠ 0 := (measure_ball_pos μ 0 one_pos).ne'
   have htop : μ (ball (0 : E) 1) ≠ ⊤ := measure_ball_lt_top.ne
   refine le_antisymm (campanatoSeminormPow_le_iff.2 fun x _ r hr ↦ ?_) ?_
-  · rw [Measure.restrict_univ, ofReal_rpow_neg_finrank_mul_setLIntegral_closedBall_eq hr]
+  · simp only [Measure.restrict_univ, ENNReal.rpow_one]
+    rw [ofReal_rpow_neg_mul_setLIntegral_closedBall_eq_mul_setLAverage_ball f x hr]
     gcongr
     exact setLAverage_enorm_sub_setAverage_le_bmoSeminorm f μ x r
   rw [mul_comm, ← ENNReal.le_div_iff_mul_le (Or.inl h0) (Or.inl htop)]
@@ -97,7 +98,8 @@ theorem campanatoSeminormPow_univ_one_finrank_eq_mul_bmoSeminorm (f : E → F) :
   rcases le_or_gt r 0 with hr | hr
   · simp [ball_eq_empty.2 hr]
   have h := le_campanatoSeminormPow (μ := μ) (f := f) (p := 1) (lam := finrank ℝ E) (mem_univ x) hr
-  rw [Measure.restrict_univ, ofReal_rpow_neg_finrank_mul_setLIntegral_closedBall_eq hr] at h
+  simp only [Measure.restrict_univ, ENNReal.rpow_one] at h
+  rw [ofReal_rpow_neg_mul_setLIntegral_closedBall_eq_mul_setLAverage_ball f x hr] at h
   rwa [ENNReal.le_div_iff_mul_le (Or.inl h0) (Or.inl htop), mul_comm]
 
 /-- On the whole space, the Campanato seminorm `[f]_{1,n}` is finite exactly when the BMO seminorm
@@ -124,12 +126,12 @@ theorem campanatoSeminormPow_one_finrank_le_mul_bmoSeminorm (Ω : Set E) (f : E 
   calc ENNReal.ofReal (r ^ (-(finrank ℝ E : ℝ))) * ∫⁻ y in closedBall x r,
         ‖f y - ⨍ z in closedBall x r, f z ∂μ.restrict Ω‖ₑ ∂μ.restrict Ω
       ≤ ENNReal.ofReal (r ^ (-(finrank ℝ E : ℝ))) *
-          (2 * ∫⁻ y in closedBall x r, ‖f y - ⨍ z in closedBall x r, f z ∂μ‖ₑ ^ (1 : ℝ) ∂μ) := by
+          (2 * ∫⁻ y in closedBall x r, ‖f y - ⨍ z in closedBall x r, f z ∂μ‖ₑ ∂μ) := by
         gcongr
-        simp only [ENNReal.rpow_one]
         exact setLIntegral_restrict_enorm_sub_setAverage_le_two_mul Ω
     _ = 2 * (μ (ball 0 1) * ⨍⁻ y in ball x r, ‖f y - ⨍ z in ball x r, f z ∂μ‖ₑ ∂μ) := by
-        rw [← ofReal_rpow_neg_finrank_mul_setLIntegral_closedBall_eq hr, mul_left_comm]
+        rw [← ofReal_rpow_neg_mul_setLIntegral_closedBall_eq_mul_setLAverage_ball f x hr,
+          mul_left_comm]
     _ ≤ 2 * μ (ball 0 1) * bmoSeminorm f μ := by
         rw [mul_assoc]
         gcongr
