@@ -51,9 +51,10 @@ commutes with the actions: the action of `G` maps smooth sections of `E` to smoo
   (`TauCeti.repRingCharacter_sectionChartSobolevEquivariantIndex_one`).
 
 Every equivariant bounded operator from the graph space of the realization to `L²(F, μ)` is an
-intertwining map between the same two representations, so the homotopy invariance of the
-equivariant index of intertwining maps (`ContinuousOn.equivariantIndex_eq`) applies to
-norm-continuous families of such operators through the realization of `P`.
+intertwining map between the same two representations. When `G` is compact and both of these
+representations are unitary, the homotopy invariance of the equivariant index of intertwining maps
+(`ContinuousOn.equivariantIndex_eq`) therefore applies to norm-continuous families of such
+operators through the realization of `P`.
 
 ## Main definitions
 

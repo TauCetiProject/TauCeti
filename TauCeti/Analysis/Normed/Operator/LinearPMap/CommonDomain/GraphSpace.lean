@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.GraphSpace
 import Mathlib.Analysis.Normed.Operator.Banach
+import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
 # Cores and the graph space of the operator of a common domain
@@ -60,19 +61,12 @@ theorem hasCore_domainOperator_map
     (hcl : (ι.toLinearMap.domainOperator A.toLinearMap hι).IsClosed) {S : Submodule R D}
     (hS : Dense (S : Set D)) :
     (ι.toLinearMap.domainOperator A.toLinearMap hι).HasCore (S.map ι.toLinearMap) := by
-  have hle : (ι.toLinearMap.domainOperator A.toLinearMap hι).domRestrict (S.map ι.toLinearMap) ≤
-      ι.toLinearMap.domainOperator A.toLinearMap hι :=
-    LinearPMap.domRestrict_le
-  refine ⟨(LinearMap.domain_domainOperator ι.toLinearMap A.toLinearMap hι).symm ▸
-    LinearMap.map_le_range,
-    LinearPMap.eq_of_eq_graph ?_⟩
-  rw [← (hcl.isClosable.leIsClosable hle).graph_closure_eq_closure_graph]
-  refine le_antisymm
-    (Submodule.topologicalClosure_minimal _ (LinearPMap.le_graph_of_le hle) hcl) ?_
+  refine (hcl.hasCore_iff_graph_subset_closure
+    ((LinearMap.domain_domainOperator ι.toLinearMap A.toLinearMap hι).symm ▸
+      LinearMap.map_le_range)).2 ?_
   rintro ⟨_, _⟩ hp
   obtain ⟨x, rfl, rfl⟩ := (LinearMap.mem_graph_domainOperator_iff _ _ _).1 hp
   -- `(ι x, A x)` is a limit of the points `(ι y, A y)`, `y ∈ S`, of the graph of the restriction.
-  rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe]
   have hx : (ι.prod A) x ∈ closure ((ι.prod A) '' S) :=
     mem_closure_image (ι.prod A).continuous.continuousAt (by rw [hS.closure_eq]; trivial)
   rw [prod_apply] at hx
@@ -125,7 +119,8 @@ variable [CompleteSpace D] [CompleteSpace H] [CompleteSpace K]
 
 /-- **The graph norm of a closed operator on a common domain.** If `D`, `H` and `K` are Banach
 spaces and `LinearMap.domainOperator ι A hι` is closed, then `x ↦ (ι x, A x)` is an isomorphism
-from `D` onto its graph space: the graph norm `‖ι x‖ + ‖A x‖` is equivalent to the norm of `D`. -/
+from `D` onto its graph space: the graph norm `(‖ι x‖² + ‖A x‖²)^(1/2)` is equivalent to the norm
+of `D`. -/
 def domainOperatorGraphSpaceEquiv
     (hcl : (ι.toLinearMap.domainOperator A.toLinearMap hι).IsClosed) :
     D ≃L[𝕜] (ι.toLinearMap.domainOperator A.toLinearMap hι).graphSpace :=
