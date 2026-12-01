@@ -19,7 +19,8 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 An integer matrix `A : Matrix ι ι ℤ` acts on the unit torus `UnitAddTorus ι = (ℝ / ℤ)^ι` by the
 continuous additive map `TauCeti.toralEndomorphism A = Matrix.smulVecHom A UnitAddCircle`, the map
-induced by the linear map `A : ℝ^ι → ℝ^ι` (`TauCeti.toralEndomorphism_coe_pi`). It is functorial in
+induced by the linear map `A : ℝ^ι → ℝ^ι` (`TauCeti.toralEndomorphism_coe_pi`, and
+`TauCeti.toralEndomorphism_iterate_coe_pi` for its iterates). It is functorial in
 the matrix (`TauCeti.toralEndomorphism_one`, `TauCeti.toralEndomorphism_mul`).
 
 When `det A ≠ 0` the map is surjective (`TauCeti.toralEndomorphism_surjective`, from
@@ -87,6 +88,16 @@ theorem toralEndomorphism_mul (A B : Matrix ι ι ℤ) :
   Matrix.smulVecHom_mul B _ A
 
 variable [DecidableEq ι]
+
+/-- The toral endomorphism of `A` intertwines the real matrix action with the quotient map, for
+all iterates. -/
+theorem toralEndomorphism_iterate_coe_pi (A : Matrix ι ι ℤ) (n : ℕ) (t : ι → ℝ) :
+    (toralEndomorphism A)^[n] (fun i ↦ (t i : UnitAddCircle)) =
+      fun k ↦ ((((A.map ((↑) : ℤ → ℝ)).toLin' ^ n) t k : ℝ) : UnitAddCircle) := by
+  have hsemi : Function.Semiconj (fun t : ι → ℝ ↦ fun i ↦ (t i : UnitAddCircle))
+      (A.map ((↑) : ℤ → ℝ)).toLin' (toralEndomorphism A) := fun t ↦ by
+    rw [toLin'_apply, toralEndomorphism_coe_pi]
+  rw [← hsemi.iterate_right n t, FunLike.coe_pow_eq_iterate]
 
 /-- The identity matrix induces the identity of the torus. -/
 @[simp]
