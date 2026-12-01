@@ -338,17 +338,6 @@ theorem isSplitEpi_iff_exists_map_eq_zero_and_app_ne_zero_of_hom_simpleRep_src
       field_simp
 
 omit [Unique A] in
-/-- Two morphisms of modules out of the line `(Sᵢ)ᵢ` of a vertex simple agree as soon as they agree
-on the generator. -/
-private theorem simpleRep_obj_hom_ext_generator {Q : Type*} [Quiver Q] {i : Q} {M : ModuleCat.{u} k}
-    {f g : (simpleRep k Q i).obj ((Paths.of Q).obj i) ⟶ M}
-    (h : f (simpleRepGenerator k i) = g (simpleRepGenerator k i)) : f = g := by
-  refine ModuleCat.hom_ext (LinearMap.ext fun y ↦ ?_)
-  obtain ⟨c, rfl⟩ := exists_eq_smul_simpleRepGenerator k y
-  simp only [map_smul]
-  exact congrArg (c • ·) h
-
-omit [Unique A] in
 /-- A split monomorphism out of the vertex simple `S₂` of the Kronecker quiver sends the generator
 outside the sum of the images of the arrows. -/
 private theorem notMem_iSup_range_of_isSplitMono_of_hom_simpleRep_tgt
