@@ -6,7 +6,6 @@ Authors: Fedor K. Popov, jcguu95
 module
 
 public import TauCeti.Algebra.Vertex.Module.Basic
-public import TauCeti.Algebra.Vertex.IdentityFieldProduct
 public import TauCeti.RingTheory.Binomial
 
 /-!
@@ -16,7 +15,8 @@ The full module Jacobi identity gives the commutator and iterate formulas. The i
 formula identifies the action of a state product with the corresponding field product;
 its vacuum specialization proves translation covariance without an extra module axiom.
 
-The proofs adapt `VOA/Modules/Translation.lean` and
+The proofs adapt `VOA/Modules/Translation.lean`,
+`VOA/Modules/ZhuRecursionProof.lean` (the commutator formula), and
 `VOA/Modules/ZeroModeMult.lean` in Fedor K. Popov and Leonardo Rastelli's Lean_VOA project,
 revision faedf8eb9e3fe275d3ac09e645aac694e496e965. The coefficient convention is
 `a[[n]] = a₍ₙ₎`, the coefficient of `z^(-n-1)`.
@@ -32,8 +32,8 @@ open scoped VertexOperator
 variable {R V M : Type*} [CommRing R] [AddCommGroup V] [Module R V]
   [AddCommGroup M] [Module R M] {A : TauCeti.FormalVertexAxioms R V}
 
-/-- The full module Jacobi identity supplies the commutator, without characteristic hypotheses. -/
-theorem commutator (B : A.WeakModule M) (a b : V) (x : M) (m n : ℤ) :
+/-- The difference of two mode compositions is the binomial sum of state-product modes. -/
+theorem ncoeff_field_comp_sub_eq_finsum (B : A.WeakModule M) (a b : V) (x : M) (m n : ℤ) :
     ((B.field a)[[m]]) (((B.field b)[[n]]) x) -
       ((B.field b)[[n]]) (((B.field a)[[m]]) x) =
       ∑ᶠ i : ℕ, Ring.choose m i •
@@ -52,8 +52,9 @@ theorem commutator (B : A.WeakModule M) (a b : V) (x : M) (m n : ℤ) :
   rw [hc] at h
   exact h.symm
 
-/-- The other Jacobi boundary supplies the complete iterate formula. -/
-theorem iterate (B : A.WeakModule M) (a b : V) (x : M) (n r : ℤ) :
+/-- A state-product mode is the alternating binomial sum of module-mode compositions. -/
+theorem ncoeff_field_ncoeff_apply_eq_finsum (B : A.WeakModule M)
+    (a b : V) (x : M) (n r : ℤ) :
     ((B.field (((A.field a)[[n]]) b))[[r]]) x =
       ∑ᶠ i : ℕ, ((-1 : ℤ) ^ i * Ring.choose n i) •
         (((B.field a)[[n - i]]) (((B.field b)[[r + i]]) x) -
@@ -71,26 +72,29 @@ theorem field_ncoeff_apply (B : A.WeakModule M) (a b : V) (n : ℤ) :
   apply LinearMap.ext
   intro x
   rw [VertexOperator.ncoeff_nthProduct_apply_eq_finsum]
-  exact iterate B a b x n r
+  exact ncoeff_field_ncoeff_apply_eq_finsum B a b x n r
 
-/-- Translation on every weak module follows from full Jacobi and the vacuum. -/
+/-- The module field of a translated state is the formal derivative of its field. -/
+@[simp]
 theorem field_translation (B : A.WeakModule M) (a : V) :
     B.field (A.translation a) = VertexOperator.derivative (B.field a) := by
   rw [A.translation_apply, field_ncoeff_apply, B.field_vacuum,
     VertexOperator.nthProduct_neg_two_idField]
 
-/-- Coefficient form of the actual derived module translation identity. -/
+/-- Translated-state modes satisfy `(T a)_(n) = -n • a_(n-1)` on the module. -/
+@[simp]
 theorem ncoeff_field_translation (B : A.WeakModule M) (a : V) (n : ℤ) :
     (B.field (A.translation a))[[n]] = (-n) • (B.field a)[[n - 1]] := by
   rw [field_translation, VertexOperator.ncoeff_derivative]
 
 /-- At m=1 the general module commutator has exactly two terms. -/
-theorem commutator_one (B : A.WeakModule M) (a b : V) (x : M) (n : ℤ) :
+theorem ncoeff_field_one_comp_sub_eq_add (B : A.WeakModule M)
+    (a b : V) (x : M) (n : ℤ) :
     ((B.field a)[[1]]) (((B.field b)[[n]]) x) -
       ((B.field b)[[n]]) (((B.field a)[[1]]) x) =
       ((B.field (((A.field a)[[0]]) b))[[1 + n]]) x +
         ((B.field (((A.field a)[[1]]) b))[[n]]) x := by
-  rw [commutator B a b x 1 n,
+  rw [ncoeff_field_comp_sub_eq_finsum B a b x 1 n,
     finsum_eq_sum_of_support_subset _ (s := ({0, 1} : Finset ℕ)) (by
       intro i hi
       have hi' : i = 0 ∨ i = 1 := by
