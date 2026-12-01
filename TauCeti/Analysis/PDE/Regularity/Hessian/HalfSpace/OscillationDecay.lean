@@ -14,6 +14,7 @@ import TauCeti.Analysis.PDE.Regularity.Hessian.OscillationDecay
 import TauCeti.Analysis.Sobolev.Trace.OddReflection
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Linear
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
@@ -1120,6 +1121,18 @@ private theorem setAverage_ball_norm_contraction_rpow_eq {ν z : EuclideanSpace 
   exact setAverage_congr_fun (measurableSet_ball.inter H.isOpen.measurableSet)
     (ae_of_all _ fun x hx => by rw [hmemH x hx.2])
 
+/-- The Hessian of `u ∈ W^{2,p}(H)` lies in `L^γ` on every subset of `H` of finite measure, for
+`γ ≤ p`. -/
+private theorem memLp_iteratedGradient_restrict {H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (u : Wkp volume H p 2) {γ : ℝ} (hγp : ENNReal.ofReal γ ≤ p)
+    {s : Set (EuclideanSpace ℝ (Fin (n + 1)))} (hsH : s ⊆ H) (hs : volume s ≠ ⊤) :
+    MemLp (Wkp.iteratedGradient 1 u : EuclideanSpace ℝ (Fin (n + 1)) →
+      EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1)))
+      (ENNReal.ofReal γ) (volume.restrict s) := by
+  have : IsFiniteMeasure (volume.restrict s) := isFiniteMeasure_restrict.2 hs
+  exact ((Lp.memLp (Wkp.iteratedGradient 1 u)).mono_measure
+    (Measure.restrict_mono hsH le_rfl)).mono_exponent hγp
+
 /-- **The estimate with a right-hand side for a matrix compatible with the reflection.** Let
 `1 < γ` and `0 < λ`. There is `K ≥ 0` with the following property. If the form of a constant
 matrix `B`, uniformly elliptic with constants `λ, Λ`, is invariant under the reflection in `ν⊥`,
@@ -1153,46 +1166,26 @@ private theorem exists_setAverage_ball_inter_le_add_of_reflection {lB : ℝ} (hl
   refine ⟨K, hK0, fun {B ν z τ c₀ H p _ w ρ κ} hBe hBR hν hH hz hτ hγp hw0 hρ hκ => ?_⟩
   have hγ0 : 0 < γ := zero_lt_one.trans hγ
   obtain ⟨V, hVG, hosc, havg⟩ := exists_iteratedGradient_ae_eq_reflField hν hH hz hτ hw0
-  -- The Hessian of `V` lies in `L^γ` on every ball.
-  have hVp : MemLp (Wkp.iteratedGradient 1 V : EuclideanSpace ℝ (Fin (n + 1)) →
-      EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) p volume := by
-    simpa using Lp.memLp (Wkp.iteratedGradient 1 V)
-  have hVγ : ∀ R : ℝ, MemLp (Wkp.iteratedGradient 1 V : EuclideanSpace ℝ (Fin (n + 1)) →
-      EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) (ENNReal.ofReal γ)
-      (volume.restrict (ball z R)) := fun R => by
-    have : IsFiniteMeasure (volume.restrict (ball z R)) :=
-      isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-    exact (hVp.restrict _).mono_exponent hγp
+  have hsub : ∀ R : ℝ, ball z R ⊆ ((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) :
+      Set (EuclideanSpace ℝ (Fin (n + 1)))) := fun _ _ _ => trivial
   have hosc' := hK V hγp hρ hκ (hBe.const_of_mem (mem_univ z) (ball z (κ * ρ)))
   -- The contraction with `B` of the reflected field is odd, since `B` is compatible with `R`.
   have hae := ae_restrict_of_ae (s := ball z (κ * ρ)) hVG
-  have hcγ := (Matrix.contraction B).comp_memLp' (hVγ (κ * ρ))
   have hcint : IntegrableOn (fun x => ‖Matrix.contraction B
       (reflField ν c₀ H (Wkp.iteratedGradient 1 w) x)‖ ^ γ) (ball z (κ * ρ)) :=
-    Integrable.congr ((memLp_ofReal_iff_integrable_norm_rpow hγ0 hcγ.aestronglyMeasurable).1 hcγ)
+    Integrable.congr (((Matrix.contraction B).comp_memLp' (Lp.memLp (Wkp.iteratedGradient 1 V)))
+      |>.integrableOn_norm_rpow_of_subset hγ0 hγp (hsub _) measure_ball_lt_top.ne)
       (hae.mono fun x hx => by simp only [Function.comp_apply, hx])
   have h5 : ⨍ x in ball z (κ * ρ), ‖Matrix.contraction B (Wkp.iteratedGradient 1 V x)‖ ^ γ =
       ⨍ x in ball z (κ * ρ) ∩ H, ‖Matrix.contraction B (Wkp.iteratedGradient 1 w x)‖ ^ γ := by
     rw [← setAverage_ball_norm_contraction_rpow_eq hBR hν hH hz (reflField_hyperplaneReflection _)
       (fun x hx => reflField_of_mem hν hH _ hx) hcint]
     exact average_congr (hae.mono fun x hx => by dsimp only; rw [hx])
-  rw [havg ((memLp_ofReal_iff_integrable_norm_rpow hγ0 (hVγ _).aestronglyMeasurable).1 (hVγ _)),
-    h5] at hosc'
-  obtain ⟨t, ht⟩ := hosc hγ.le (hVγ ρ)
+  rw [havg ((Lp.memLp (Wkp.iteratedGradient 1 V)).integrableOn_norm_rpow_of_subset hγ0 hγp
+    (hsub _) measure_ball_lt_top.ne), h5] at hosc'
+  obtain ⟨t, ht⟩ := hosc hγ.le (memLp_iteratedGradient_restrict V hγp (hsub ρ)
+    measure_ball_lt_top.ne)
   exact ⟨t, ht.trans (mul_le_mul_of_nonneg_left hosc' (by positivity))⟩
-
-/-- The Hessian of `u ∈ W^{2,p}(H)` lies in `L^γ` on every half-ball, for `γ ≤ p`. -/
-private theorem memLp_iteratedGradient_ball_inter {H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (u : Wkp volume H p 2) {γ : ℝ} (hγp : ENNReal.ofReal γ ≤ p)
-    (c : EuclideanSpace ℝ (Fin (n + 1))) (R : ℝ) :
-    MemLp (Wkp.iteratedGradient 1 u : EuclideanSpace ℝ (Fin (n + 1)) →
-      EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1)))
-      (ENNReal.ofReal γ) (volume.restrict (ball c R ∩ H)) := by
-  have : IsFiniteMeasure
-      (volume.restrict (ball c R ∩ (H : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :=
-    isFiniteMeasure_restrict.2 (measure_inter_lt_top_of_left_ne_top measure_ball_lt_top.ne).ne
-  exact ((Lp.memLp (Wkp.iteratedGradient 1 u)).mono_measure
-    (Measure.restrict_mono inter_subset_right le_rfl)).mono_exponent hγp
 
 /-- **The right-hand side, back from the sheared coordinates.** If `Dw y = L† ∘ Du (L y) ∘ L` on
 `H` for the shear `L x = x + ⟪ν, x⟫ s` with `‖L‖ ≤ κ`, and `z = L z'`, then the mean of
@@ -1321,21 +1314,24 @@ private theorem exists_setAverage_ball_inter_le_add_of_le {lam Lam γ : ℝ} (hl
   have hA1 := setAverage_ball_inter_norm_apply_sub_rpow_le_of_transvectionL hν hH hz hz' hτ hs hκ
     hLi hM hzz hD hγ0.le hρ
       (((ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ (Fin (n + 1))) τ).comp_memLp'
-        (memLp_iteratedGradient_ball_inter w hγp z' (κ * ρ))).integrable_norm_sub_const_rpow hγ0
-          (t • ν))
+        (memLp_iteratedGradient_restrict w hγp inter_subset_right
+          (measure_inter_lt_top_of_left_ne_top measure_ball_lt_top.ne).ne))
+      |>.integrable_norm_sub_const_rpow hγ0 (t • ν))
   -- The Hessian and the right-hand side on the right side.
-  have hint := memLp_iteratedGradient_ball_inter u hγp z r
+  have hfin' : volume (ball z r ∩ (H : Set _)) ≠ ⊤ :=
+    (measure_inter_lt_top_of_left_ne_top measure_ball_lt_top.ne).ne
   obtain ⟨-, hRHS⟩ := integrableOn_and_setIntegral_ball_inter_norm_rpow_le hs hH hκ hL hLt hD
     (Lp.aestronglyMeasurable _) hγ0.le (by
       rw [hzz]
-      exact (memLp_ofReal_iff_integrable_norm_rpow hγ0 hint.aestronglyMeasurable).1 hint)
+      exact (Lp.memLp (Wkp.iteratedGradient 1 u)).integrableOn_norm_rpow_of_subset hγ0 hγp
+        inter_subset_right hfin')
   rw [hzz] at hRHS
   have hA2 := setAverage_le_mul_mul_setAverage_of_setIntegral_le
     (measureReal_ball_inter_pos hν hH hz' (div_pos hr hκ)) (pow_pos hκ _)
     (measureReal_ball_inter_eq_pow_mul hν hH hz hz' hκ hr) hRHS
-  have hcγ := (Matrix.contraction S).comp_memLp' hint
   have hA3 := setAverage_ball_inter_norm_contraction_rpow_le_of_transvectionL hν hH hz hz' hs hκ hL
-    hzz hD hr ((memLp_ofReal_iff_integrable_norm_rpow hγ0 hcγ.aestronglyMeasurable).1 hcγ)
+    hzz hD hr (((Matrix.contraction S).comp_memLp' (Lp.memLp (Wkp.iteratedGradient 1 u)))
+      |>.integrableOn_norm_rpow_of_subset hγ0 hγp inter_subset_right hfin')
   simp only [Fintype.card_fin] at hA1 hA2
   exact le_add_of_le_of_transvectionL hκ hρ hr hK₀ (by positivity)
     (average_nonneg fun _ => by positivity) (average_nonneg fun _ => by positivity) hA1 ht hA2 hA3
@@ -1407,9 +1403,9 @@ theorem exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_l
     gcongr
   · refine ⟨0, ?_⟩
     simp only [zero_smul, sub_zero]
-    have hγLp := memLp_iteratedGradient_ball_inter u hγp z r
     have hint : IntegrableOn (fun x => ‖Wkp.iteratedGradient 1 u x‖ ^ γ) (ball z r ∩ H) :=
-      (memLp_ofReal_iff_integrable_norm_rpow hγ0 hγLp.aestronglyMeasurable).1 hγLp
+      (Lp.memLp (Wkp.iteratedGradient 1 u)).integrableOn_norm_rpow_of_subset hγ0 hγp
+        inter_subset_right (measure_inter_lt_top_of_left_ne_top measure_ball_lt_top.ne).ne
     have h := setAverage_ball_inter_norm_apply_rpow_le_of_lt (τ := τ) hν hH hz hκ1 hγ.le hρ hρr
       (by rwa [div_lt_iff₀ (by positivity), mul_comm])
       ((Lp.aestronglyMeasurable _).mono_measure

@@ -650,11 +650,9 @@ private theorem setAverage_norm_iteratedGradient_sub_rpow_le_of_contraction
   -- `D²u ∈ L^γ(B_r)`, as `D²u ∈ Lˢ` and `B_r` has finite measure.
   have hHγ : MemLp (Wkp.iteratedGradient 1 u : EuclideanSpace ℝ (Fin (n + 1)) →
       EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1)))
-      (ENNReal.ofReal γ) (volume.restrict (ball c r)) := by
-    have hs : MemLp (Wkp.iteratedGradient 1 u : EuclideanSpace ℝ (Fin (n + 1)) →
-        EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) s volume := by
-      simpa using Lp.memLp (Wkp.iteratedGradient 1 u)
-    exact (hs.restrict _).mono_exponent hγs
+      (ENNReal.ofReal γ) (volume.restrict (ball c r)) :=
+    ((Lp.memLp (Wkp.iteratedGradient 1 u)).mono_measure
+      (Measure.restrict_mono (fun _ _ => trivial) le_rfl)).mono_exponent hγs
   obtain ⟨hT1, hT2⟩ := setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add hγ.le hρ
     (le_mul_of_one_le_left hρ.le hκ) hHγ (Lp.memLp _) (Lp.memLp _) hsplit
   rw [show r / ρ = κ by rw [hr_def]; field_simp] at hT1
