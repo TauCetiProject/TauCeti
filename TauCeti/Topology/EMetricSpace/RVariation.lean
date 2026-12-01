@@ -24,11 +24,12 @@ exponent `r : ℝ≥0∞`, the `r`-variation `rEVariationOn r f s` of `f` on a s
   which the value of `f` changes; for a general `EDist` a point can have nonzero distance to
   itself, so even a constant function can have infinite `0`-variation.
 
-It takes values in `ℝ≥0∞`, so that it is defined for every function. At `r = 1` it is Mathlib's
-total variation `eVariationOn`. The definition generalizes the `p`-variation of rough path
+It takes values in `ℝ≥0∞`, so that it is defined for every function. When `E` carries Mathlib's
+`[TopologicalSpace E] [WeakPseudoEMetricSpace E]`, which `eVariationOn` requires, the `1`-variation
+is the total variation `eVariationOn`. The definition generalizes the `p`-variation of rough path
 theory (Lyons–Caruana–Lévy, *Differential Equations Driven by Rough Paths*, Definition 1.5, p. 4),
-which is given there for `1 ≤ p < ∞` and paths on an interval, to every exponent `r : ℝ≥0∞`,
-every linear order `α` and every `EDist` on `E`.
+which is given there for `1 ≤ p < ∞` and paths on an interval, to every exponent `r : ℝ≥0∞`, every
+linear order `α` and every `EDist` on `E`.
 
 ## Main definitions and results
 
@@ -40,18 +41,22 @@ every linear order `α` and every `EDist` on `E`.
   monotone sequence `u` in `s` is bounded by the `r`-variation; `TauCeti.rEVariationOn_le_iff`
   is the converse bound.
 * `TauCeti.rEVariationOn.mono`: the `r`-variation is monotone in the set.
-* `TauCeti.rEVariationOn_one`: the `1`-variation is `eVariationOn`.
+* `TauCeti.rEVariationOn_one`: for `[TopologicalSpace E] [WeakPseudoEMetricSpace E]`, the
+  `1`-variation is `eVariationOn`.
 * `TauCeti.rEVariationOn_anti`: the `r`-variation is antitone in `r ∈ (0, ∞)`; this
   generalizes Lyons–Caruana–Lévy, Lemma 1.6(2), pp. 4–5, stated there for `1 ≤ r` and paths on
   an interval.
-* `TauCeti.rEVariationOn_le_eVariationOn`: for every `1 ≤ r`, including the oscillation case
-  `r = ∞`, the `r`-variation is at most the total variation.
+* `TauCeti.rEVariationOn_le_eVariationOn`: for `[TopologicalSpace E] [WeakPseudoEMetricSpace E]`
+  and every `1 ≤ r`, including the oscillation case `r = ∞`, the `r`-variation is at most the
+  total variation.
 
 ## Implementation notes
 
-The definition and the results up to `rEVariationOn_anti` need only an extended distance
-`[EDist E]` on `E`; the comparison with `eVariationOn` takes Mathlib's
-`[WeakPseudoEMetricSpace E]`.
+The definition, `rEVariationOn_zero`, `rEVariationOn_top`, `rEVariationOn_of_ne_zero_of_ne_top`,
+`rEVariationOn.sum_le`, `rEVariationOn_le_iff`, `rEVariationOn.mono` and `rEVariationOn_anti` need
+only an extended distance `[EDist E]` on `E`. The two comparisons with `eVariationOn`,
+`rEVariationOn_one` and `rEVariationOn_le_eVariationOn`, take
+`[TopologicalSpace E] [WeakPseudoEMetricSpace E]`, the instances of `eVariationOn`.
 -/
 
 public section
