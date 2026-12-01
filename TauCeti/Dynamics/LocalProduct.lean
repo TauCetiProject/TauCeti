@@ -205,6 +205,7 @@ theorem symm_apply_mem_localStableSet (hy : y ∈ localStableSet f x δ)
 
 /-- The local unstable sets of a power `f ^ k` are the local stable sets of the iterate
 `f.symm^[k]` of the inverse. -/
+@[simp]
 theorem localUnstableSet_pow (k : ℕ) :
     (f ^ k).localUnstableSet x δ = localStableSet f.symm^[k] x δ := by
   rw [localUnstableSet, coe_pow_symm]
