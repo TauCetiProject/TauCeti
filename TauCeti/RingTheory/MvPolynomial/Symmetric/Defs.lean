@@ -8,14 +8,17 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 
 /-!
-# Coefficients of symmetric polynomials in two variables
+# Values and coefficients of symmetric polynomials
 
-A polynomial `f(X, Y)` is symmetric when it is fixed by every permutation of its variables
-(`MvPolynomial.IsSymmetric`). For two variables this says `f(X, Y) = f(Y, X)`, which this file
+A polynomial `f` is symmetric when it is fixed by every permutation of its variables
+(`MvPolynomial.IsSymmetric`). Its values are then invariant under permuting the coordinates of
+the point of evaluation. For two variables symmetry says `f(X, Y) = f(Y, X)`, which this file
 records coefficientwise.
 
 ## Main results
 
+* `MvPolynomial.IsSymmetric.eval_comp_perm`: a symmetric polynomial takes the same value at `x`
+  and at `x ∘ e` for every permutation `e` of the variables.
 * `MvPolynomial.IsSymmetric.coeff_single_add_single`: the coefficients of a symmetric
   two-variable polynomial are symmetric.
 -/
@@ -25,6 +28,12 @@ public section
 namespace MvPolynomial
 
 variable {R : Type*} [CommSemiring R]
+
+/-- A symmetric polynomial is invariant under permutations of the coordinates of the point of
+evaluation: `f(x ∘ e) = f(x)`. -/
+theorem IsSymmetric.eval_comp_perm {ι : Type*} {f : MvPolynomial ι R} (hf : f.IsSymmetric)
+    (e : Equiv.Perm ι) (x : ι → R) : eval (x ∘ e) f = eval x f := by
+  rw [← eval_rename, hf e]
 
 /-- The coefficients of a symmetric two-variable polynomial are symmetric: the coefficient of
 `XⁱYʲ` equals that of `XʲYⁱ`. -/

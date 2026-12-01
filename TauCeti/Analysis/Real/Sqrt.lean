@@ -70,6 +70,8 @@ dividing by a natural number `k`: `⌊√(x / k)⌋₊ = Nat.sqrt (⌊x⌋₊ / 
 * `Real.sqrt_div_mul_mul_sqrt_div`: `√(u / t) * t * √(u / t) = u` for `0 ≤ u / t` and `t ≠ 0`.
 * `Real.sqrt_le_sqrt_two_mul`: `√x ≤ √(2 * x)`.
 * `Real.inv_sqrt_le_of_inv_sq_le`: `(√ρ)⁻¹ ≤ d` when `0 < d` and `(d ^ 2)⁻¹ ≤ ρ`.
+* `Real.sqrt_div_le_sqrt_div_add_sqrt_div`: dividing by `p ≥ 0` preserves a square-root triangle
+  inequality `√x ≤ √a + √b`.
 * `Real.inv_sqrt_pow_mul_pow`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `0 < a` and `2p ≤ n`.
 * `Real.sqrt_natCast_pow_self_pos`: `0 < √n ^ n` for every natural number `n`.
 * `Real.one_sub_sq_two_mul_sqrt_div_one_add`: the complementary square of `2√k / (1 + k)`.
@@ -98,6 +100,7 @@ dividing by a natural number `k`: `⌊√(x / k)⌋₊ = Nat.sqrt (⌊x⌋₊ / 
   `1 / √(1 + t²)`.
 * `Real.sqrt_one_add_sq_sub_one_le_abs`: for every real `t`, `√(1 + t²) - 1 ≤ |t|`.
 * `Real.sqrt_one_add_sq_sub_one_le_sq_div_two`: for every real `t`, `√(1 + t²) - 1 ≤ t² / 2`.
+* `Real.sqrt_sq_add_sq_sub_mem_Icc`: for `t, ε ≥ 0`, `0 ≤ √(t² + ε²) - ε ≤ t`.
 * `Real.abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le`: for all reals `a` and `b`,
   `|√(1 + a²) - √(1 + b²)| ≤ |a - b| (|a| + |b|)`.
 * `Real.abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le_abs_sub`: `t ↦ √(1 + t²)` is `1`-Lipschitz.
@@ -238,6 +241,13 @@ theorem sqrt_le_sqrt_two_mul (x : ℝ) : √x ≤ √(2 * x) := by
   · exact sqrt_le_sqrt (by linarith)
   · rw [sqrt_eq_zero_of_nonpos h]
     positivity
+
+/-- Dividing by `p ≥ 0` preserves a square-root triangle inequality: if `√x ≤ √a + √b`, then
+`√(x / p) ≤ √(a / p) + √(b / p)`. -/
+theorem sqrt_div_le_sqrt_div_add_sqrt_div {x a b p : ℝ} (h : √x ≤ √a + √b) (hp : 0 ≤ p) :
+    √(x / p) ≤ √(a / p) + √(b / p) := by
+  rw [sqrt_div' _ hp, sqrt_div' _ hp, sqrt_div' _ hp, ← add_div]
+  exact div_le_div_of_nonneg_right h (sqrt_nonneg p)
 
 /-- Powers of `(√a)⁻¹` absorb powers of `a`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for
 `0 < a` and `2p ≤ n`. -/
@@ -439,6 +449,12 @@ theorem sqrt_one_add_sq_sub_one_le_abs (t : ℝ) : √(1 + t ^ 2) - 1 ≤ |t| :=
   rw [sub_le_iff_le_add']
   have h := sqrt_add_le_add_sqrt 1 (t ^ 2)
   rwa [sqrt_one, sqrt_sq_eq_abs] at h
+
+/-- For `t, ε ≥ 0`, the regularized modulus `√(t² + ε²) - ε` lies between `0` and `t`. -/
+theorem sqrt_sq_add_sq_sub_mem_Icc {t ε : ℝ} (ht : 0 ≤ t) (hε : 0 ≤ ε) :
+    √(t ^ 2 + ε ^ 2) - ε ∈ Set.Icc 0 t :=
+  ⟨sub_nonneg.2 (le_sqrt_of_sq_le (by nlinarith [sq_nonneg t])),
+    sub_le_iff_le_add.2 (sqrt_le_iff.2 ⟨by positivity, by nlinarith [mul_nonneg ht hε]⟩)⟩
 
 /-- The modular `√(1 + t²) - 1` is at most quadratic: `√(1 + t²) - 1 ≤ t² / 2`. -/
 theorem sqrt_one_add_sq_sub_one_le_sq_div_two (t : ℝ) : √(1 + t ^ 2) - 1 ≤ t ^ 2 / 2 := by
