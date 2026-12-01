@@ -164,10 +164,10 @@ theorem hochschildBimoduleCoboundary_hochschildCupProduct {p q n : ℕ} (h : p +
   rw [hochschildBimoduleCoboundary_apply_eq_add_sum_add, Fin.sum_univ_add]
   simp only [add_apply, smul_apply, hochschildCupProduct_apply, Fin.cast_refl, id,
     hochschildBimoduleCoboundary_apply_eq_add_sum_add,
-    Fin.contractNth_castSucc_castAdd_apply_castAdd _ _ _ _ (Nat.add_right_comm p 1 q),
-    Fin.contractNth_castSucc_castAdd_apply_natAdd _ _ _ _ (Nat.add_right_comm p 1 q),
-    Fin.contractNth_castSucc_natAdd_apply_castAdd _ _ _ _ (Nat.add_assoc p q 1).symm,
-    Fin.contractNth_castSucc_natAdd_apply_natAdd _ _ _ _ (Nat.add_assoc p q 1).symm]
+    Fin.contractNth_castSucc_castAdd_apply_castAdd,
+    Fin.contractNth_castSucc_castAdd_apply_natAdd,
+    Fin.contractNth_castSucc_natAdd_apply_castAdd,
+    Fin.contractNth_castSucc_natAdd_apply_natAdd]
   -- Identify the remaining restrictions of `a` to the two blocks of entries.
   have hX₀ : a (Fin.cast (Nat.add_right_comm p 1 q) (Fin.castAdd q 0)) = a 0 :=
     congrArg a (Fin.ext (by simp))
@@ -304,6 +304,40 @@ private theorem d_cupComplex (p q n : ℕ) (h : p + q = n)
     cupComplex_apply, cupComplex_apply, hd, hd]
   exact hochschildBimoduleCoboundary_hochschildCupProduct h _ _
 
+private theorem cupComplex_assoc {p q r m l n : ℕ} (h₁ : p + q = m) (h₂ : m + r = n)
+    (h₃ : q + r = l) (h₄ : p + l = n)
+    (x : (hochschildBimoduleCochainComplex R A A).X p)
+    (y : (hochschildBimoduleCochainComplex R A A).X q)
+    (z : (hochschildBimoduleCochainComplex R A A).X r) :
+    cupComplex R A m r n h₂ (cupComplex R A p q m h₁ x y) z =
+      cupComplex R A p l n h₄ x (cupComplex R A q r l h₃ y z) := by
+  rw [hochschildBimoduleCochainComplex_X_ext_iff, cupComplex_apply, cupComplex_apply,
+    cupComplex_apply, cupComplex_apply]
+  exact hochschildCupProduct_assoc h₁ h₂ h₃ h₄ _ _ _
+
+private def oneComplex : (hochschildBimoduleCochainComplex R A A).X 0 :=
+  (hochschildBimoduleCochainComplexXIso R A A 0).inv
+    (MultilinearMap.constOfIsEmpty (RingHom.id R) (fun _ : Fin 0 ↦ A) 1)
+
+private theorem d_oneComplex :
+    ((hochschildBimoduleCochainComplex R A A).d 0 1).hom (oneComplex (R := R) (A := A)) = 0 := by
+  rw [hochschildBimoduleCochainComplex_d_eq_zero_iff]
+  simpa only [oneComplex, Iso.inv_hom_id_apply] using
+    (mem_hochschildBimoduleCocycles_zero_iff
+      (MultilinearMap.constOfIsEmpty (RingHom.id R) (fun _ : Fin 0 ↦ A) 1)).2 (fun x ↦ by simp)
+
+private theorem oneComplex_cupComplex {q : ℕ}
+    (y : (hochschildBimoduleCochainComplex R A A).X q) :
+    cupComplex R A 0 q q (zero_add q) oneComplex y = y := by
+  rw [hochschildBimoduleCochainComplex_X_ext_iff, cupComplex_apply]
+  simp [oneComplex]
+
+private theorem cupComplex_oneComplex {p : ℕ}
+    (x : (hochschildBimoduleCochainComplex R A A).X p) :
+    cupComplex R A p 0 p (add_zero p) x oneComplex = x := by
+  rw [hochschildBimoduleCochainComplex_X_ext_iff, cupComplex_apply]
+  simp [oneComplex]
+
 namespace hochschildBimoduleCohomology
 
 variable (R A) in
@@ -344,44 +378,37 @@ theorem cup_mk_mk {p q n : ℕ} (h : p + q = n) (f : hochschildBimoduleCocycles 
 theorem cup_assoc {p q r m l n : ℕ} (h₁ : p + q = m) (h₂ : m + r = n) (h₃ : q + r = l)
     (h₄ : p + l = n) (α : hochschildBimoduleCohomology R A A p)
     (β : hochschildBimoduleCohomology R A A q) (γ : hochschildBimoduleCohomology R A A r) :
-    cup R A m r n h₂ (cup R A p q m h₁ α β) γ = cup R A p l n h₄ α (cup R A q r l h₃ β γ) := by
-  obtain ⟨f, rfl⟩ := mk_surjective R A A p α
-  obtain ⟨g, rfl⟩ := mk_surjective R A A q β
-  obtain ⟨k, rfl⟩ := mk_surjective R A A r γ
-  simp only [cup_mk_mk, hochschildCupProduct_assoc h₁ h₂ h₃ h₄]
+    cup R A m r n h₂ (cup R A p q m h₁ α β) γ = cup R A p l n h₄ α (cup R A q r l h₃ β γ) :=
+  TauCeti.CochainComplex.moduleCatHomologyMap₂_assoc _ _ _ _ _ _ _ _ h₁ h₂ h₃ h₄
+    (cupComplex_assoc h₁ h₂ h₃ h₄) α β γ
 
 variable (R A) in
 /-- The **unit class** of Hochschild cohomology: the class in `HH⁰(A, A)` of the degree-zero
 cocycle `1`, which is central. -/
 def one : hochschildBimoduleCohomology R A A 0 :=
-  mk R A A 0 ⟨MultilinearMap.constOfIsEmpty (RingHom.id R) (fun _ : Fin 0 ↦ A) 1,
-    (mem_hochschildBimoduleCocycles_zero_iff _).2 fun x ↦ by simp⟩
+  ((hochschildBimoduleCochainComplex R A A).homologyπ 0).hom
+    ((hochschildBimoduleCochainComplex R A A).moduleCatCyclesMk oneComplex 1 (by simp) d_oneComplex)
 
 variable (R A) in
 /-- The unit class is the class of the cocycle `1`. -/
 theorem one_def : one R A = mk R A A 0 ⟨MultilinearMap.constOfIsEmpty (RingHom.id R)
-    (fun _ : Fin 0 ↦ A) 1, (mem_hochschildBimoduleCocycles_zero_iff _).2 fun x ↦ by simp⟩ :=
-  (rfl)
+    (fun _ : Fin 0 ↦ A) 1, (mem_hochschildBimoduleCocycles_zero_iff _).2 fun x ↦ by simp⟩ := by
+  symm
+  exact mk_eq_homologyπ R A A _ _ (by simp [oneComplex])
 
 /-- The unit class is a left unit for the cup product on Hochschild cohomology. -/
 @[simp]
 theorem one_cup {q : ℕ} (β : hochschildBimoduleCohomology R A A q) :
-    cup R A 0 q q (zero_add q) (one R A) β = β := by
-  obtain ⟨g, rfl⟩ := mk_surjective R A A q β
-  rw [one_def, cup_mk_mk]
-  congr 1
-  ext1
-  exact (hochschildCupProduct_constOfIsEmpty_left 1 g.val).trans (one_smul A _)
+    cup R A 0 q q (zero_add q) (one R A) β = β :=
+  TauCeti.CochainComplex.moduleCatHomologyMap₂_unit_left _ _ _ d_oneComplex
+    oneComplex_cupComplex β
 
 /-- The unit class is a right unit for the cup product on Hochschild cohomology. -/
 @[simp]
 theorem cup_one {p : ℕ} (α : hochschildBimoduleCohomology R A A p) :
-    cup R A p 0 p (add_zero p) α (one R A) = α := by
-  obtain ⟨f, rfl⟩ := mk_surjective R A A p α
-  rw [one_def, cup_mk_mk]
-  congr 1
-  ext1
-  exact (hochschildCupProduct_constOfIsEmpty_right _ 1).trans (by rw [op_one, one_smul])
+    cup R A p 0 p (add_zero p) α (one R A) = α :=
+  TauCeti.CochainComplex.moduleCatHomologyMap₂_unit_right _ _ _ d_oneComplex
+    cupComplex_oneComplex α
 
 end hochschildBimoduleCohomology
 
