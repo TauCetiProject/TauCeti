@@ -70,7 +70,8 @@ theorem ker_constantCoeff [Semiring R] :
   exact exists_congr fun g ↦ by rw [X_mul, eq_comm]
 
 /-- The ideal `(X)` of `R⟦X⟧` is two-sided, being the kernel of the constant coefficient. -/
-instance isTwoSided_span_X [Semiring R] : (Ideal.span {(X : R⟦X⟧)}).IsTwoSided := by
+instance _root_.TauCeti.PowerSeries.isTwoSided_span_X [Semiring R] :
+    (Ideal.span {(X : R⟦X⟧)}).IsTwoSided := by
   rw [← ker_constantCoeff]
   infer_instance
 
@@ -84,7 +85,7 @@ noncomputable def quotientSpanXAlgEquiv (A S : Type*) [CommSemiring A] [Ring S] 
     (S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)}) ≃ₐ[A] S :=
   (Ideal.quotientEquivAlgOfEq A ker_constantCoeffAlgHom.symm).trans
     (Ideal.quotientKerAlgEquivOfSurjective (f := (constantCoeffAlgHom A : S⟦X⟧ →ₐ[A] S))
-      fun s ↦ ⟨C s, by simp⟩)
+      fun s ↦ (constantCoeff_surj s).imp fun f ↦ (constantCoeffAlgHom_apply f).trans)
 
 section Ring
 
