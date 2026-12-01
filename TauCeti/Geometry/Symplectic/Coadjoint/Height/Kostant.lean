@@ -12,16 +12,19 @@ public import TauCeti.Geometry.Symplectic.Coadjoint.Height.Weyl
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Geometry.Lie.Subgroup.Torus.Root.Plane
 import TauCeti.Topology.Algebra.Module.Baire
+-- Proof-only: convexity of projections of moment images, to planes and to the duals of tori.
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RankTwo
 
 /-!
-# Projected coadjoint orbits lie in the convex hull of a projected Weyl orbit
+# Projected coadjoint orbits and the convex hull of a projected Weyl orbit
 
 Let `T` be a maximal torus of a compact Lie group `G`, with Lie algebra `𝔱` and Weyl group
 `W = N(T) / T` acting on `𝔱` by `Subgroup.weylAdjointRepresentation`. Let `B` be an `Ad`-invariant
 inner product on `𝔤 = GroupLieAlgebra I G`, let `e : LeftInvariantDerivation I G ≃ 𝔤` be
 evaluation at the identity, and let `t = e(𝔱) ⊆ 𝔤`. For `μ ∈ 𝔱` the covector `ν = B (e μ)` is
 fixed by `T`, and restricting covectors to `t` is the projection `pr : 𝔤* → t*`. This file proves
-one half of **Kostant's convexity theorem**,
+**Kostant's convexity theorem**. Its first half is the inclusion
 
 `pr (G · ν) ⊆ conv (pr (W · ν))`,
 
@@ -29,11 +32,32 @@ that is, for every `g ∈ G` the restriction of `Ad*_g ν` to `t` is a convex co
 restrictions of the covectors `B (e (w μ))`, `w ∈ W`
 (`TauCeti.Lie.domRestrict_coadjointRepresentation_mem_convexHull`). Since `W · ν ⊆ G · ν`, the
 two sets have the same convex hull
-(`TauCeti.Lie.convexHull_range_domRestrict_coadjointRepresentation`). Kostant's convexity theorem
-says moreover that for connected `G` the projection `pr (G · ν)` is itself convex, hence equal to
-`conv (pr (W · ν))`; that reverse inclusion is not proved here.
+(`TauCeti.Lie.convexHull_range_domRestrict_coadjointRepresentation`). For connected `G` the
+projection `pr (G · ν)` is itself convex, hence equal to that convex hull:
 
-The argument is the one for torus moment maps
+`pr (G · ν) = conv (pr (W · ν))`
+
+for compact connected `G` and a maximal torus of any dimension
+(`TauCeti.Lie.range_domRestrict_coadjointRepresentation_eq_convexHull`), and, restricting further,
+`pr_s (G · ν) = conv (pr_s (W · ν))` for every subspace `s ⊆ t`
+(`TauCeti.Lie.range_domRestrict_coadjointRepresentation_eq_convexHull_of_le`).
+
+Convexity of `pr (G · ν)` comes from the convexity theorem of Atiyah and Guillemin–Sternberg for
+torus actions. The orbit map `[g] ↦ Ad*_g ν` is a moment map of the Kirillov–Kostant–Souriau form
+on the orbit `G ⧸ G_ν` (`Module.Dual.isEquivariantMomentMap_coadjointOrbitForm`), which is compact
+and connected when `G` is. Restricted to the torus `T`, which acts on the orbit preserving this
+form, its moment map is `[g] ↦ pr (Ad*_g ν)`, so the projection is the image of a torus moment map
+on a compact connected symplectic manifold, and is convex
+(`TauCeti.SmoothTwoForm.IsMomentMap.convex_range_domRestrict_of_isCompact`,
+`Module.Dual.convex_range_domRestrict_coadjointRepresentation_of_isClosed`). This holds for every
+closed commutative subgroup of `G`. For a plane `s ⊆ 𝔤`, not necessarily contained in the Lie
+algebra of a torus, the projection `pr_s (G · ν)` is convex by Atiyah's argument
+(`Module.Dual.convex_range_domRestrict_coadjointRepresentation`,
+`TauCeti.SmoothTwoForm.IsMomentMap.convex_range_domRestrict_of_finrank_le_two`): the levels of each
+height `f_X` on the orbit are connected, and in a plane `s*` every line is a level set of one of
+these heights, so `pr_s (G · ν)` meets every line in an interval.
+
+The inclusion `pr (G · ν) ⊆ conv (pr (W · ν))` is proved as for torus moment maps
 (`TauCeti.SmoothTwoForm.IsMomentMap.range_subset_convexHull_image_fixedPoints`), on the coadjoint
 orbit `O = G ⧸ G_ν`. The Lie algebra `t` is a maximal abelian subspace of `𝔤`, so it carries a
 root-plane decomposition `𝔤 = t + Σ F_i` with roots `α_i ∈ t*`, and an element of `t` at which no
@@ -49,9 +73,9 @@ directions into membership in the convex hull. In turn, every height `f_X` with 
 or not, attains its maximum at a Weyl group point
 (`TauCeti.Lie.exists_forall_coadjointRepresentation_apply_le`).
 
-No connectedness of `G` is used. For `G = O(2)` and its rotation torus, the orbit of a nonzero `ν`
-is `{ν, -ν} = W · ν`, whose projection is not convex: the inclusion above holds, while the convexity
-theorem needs connectedness.
+No connectedness of `G` is used for the inclusion. For `G = O(2)` and its rotation torus, the
+orbit of a nonzero `ν` is `{ν, -ν} = W · ν`, whose projection is not convex: the inclusion above
+holds, while the convexity theorem needs connectedness.
 
 ## Main results
 
@@ -64,12 +88,23 @@ theorem needs connectedness.
   projected Weyl orbit have the same convex hull.
 * `TauCeti.Lie.exists_forall_coadjointRepresentation_apply_le`: every height `f_X`, `X ∈ t`,
   attains its maximum over the orbit at a Weyl group point.
+* `Module.Dual.convex_range_domRestrict_coadjointRepresentation`: for compact connected `G`, the
+  projection of a coadjoint orbit to a plane `s*` is convex.
+* `Module.Dual.convex_range_domRestrict_coadjointRepresentation_of_isClosed`: for compact connected
+  `G`, the projection of a coadjoint orbit to the dual of the Lie algebra of a closed commutative
+  subgroup is convex.
+* `TauCeti.Lie.range_domRestrict_coadjointRepresentation_eq_convexHull`: **Kostant's convexity
+  theorem** `pr (G · ν) = conv (pr (W · ν))`.
+* `TauCeti.Lie.range_domRestrict_coadjointRepresentation_eq_convexHull_of_le`: the same for the
+  projections to subspaces `s ⊆ t`, `pr_s (G · ν) = conv (pr_s (W · ν))`.
 
 ## References
 
 * B. Kostant, *On convexity, the Weyl group and the Iwasawa decomposition*, Ann. Sci. École Norm.
   Sup. (4) 6 (1973), 413–455.
 * M. F. Atiyah, *Convexity and commuting Hamiltonians*, Bull. London Math. Soc. 14 (1982), 1–15.
+* V. Guillemin and S. Sternberg, *Convexity properties of the moment mapping*, Invent. Math. 67
+  (1982), 491–513.
 * A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
   Springer, 2001, Lecture 27.
 -/
@@ -129,6 +164,60 @@ theorem exists_forall_orbitMap_coadjointRepresentation_apply_le [CompactSpace G]
   exact hy₀ (mem_univ y)
 
 end TauCeti.IsRootPlaneDecomposition
+
+/-! ### Projections of coadjoint orbits to planes and to the duals of tori are convex -/
+
+namespace Module.Dual
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space G] in
+/-- Convexity of a projection of the coadjoint orbit of `ν` may be checked on the orbit
+`G ⧸ G_ν`, which is connected when `G` is: the orbit map sends the coset of `g` to `Ad*_g ν`, so
+both maps have the same range. -/
+private theorem convex_range_domRestrict_coadjointRepresentation_of_orbitMap [ConnectedSpace G]
+    (ν : Dual ℝ (GroupLieAlgebra I G)) {s : Submodule ℝ (GroupLieAlgebra I G)}
+    (h : IsTopologicalGroup G →
+      ConnectedSpace (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) →
+      Convex ℝ (range fun x ↦ ((coadjointRepresentation ℝ I G).orbitMap ν x).domRestrict s)) :
+    Convex ℝ (range fun g : G ↦ (coadjointRepresentation ℝ I G g ν).domRestrict s) := by
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have : ConnectedSpace (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) :=
+    QuotientGroup.mk_surjective.connectedSpace continuous_quot_mk
+  have h := h ‹_› ‹_›
+  rw [← QuotientGroup.mk_surjective.range_comp] at h
+  simpa only [comp_def, Representation.orbitMap_mk] using h
+
+/-- **Planar projections of a coadjoint orbit are convex.** For a compact connected Lie group `G`,
+`ν ∈ 𝔤*` and a subspace `s ⊆ 𝔤` of dimension at most two, the restrictions to `s` of the
+covectors `Ad*_g ν`, `g ∈ G`, form a convex subset of `s*`. -/
+theorem convex_range_domRestrict_coadjointRepresentation [CompactSpace G] [ConnectedSpace G]
+    (ν : Dual ℝ (GroupLieAlgebra I G)) {s : Submodule ℝ (GroupLieAlgebra I G)}
+    (hs : finrank ℝ s ≤ 2) :
+    Convex ℝ (range fun g : G ↦ (coadjointRepresentation ℝ I G g ν).domRestrict s) :=
+  -- The orbit map is a moment map of the KKS form on the compact connected orbit `G ⧸ G_ν`.
+  convex_range_domRestrict_coadjointRepresentation_of_orbitMap ν fun _ _ ↦
+    (ν.isEquivariantMomentMap_coadjointOrbitForm.toIsMomentMap
+      |>.convex_range_domRestrict_of_finrank_le_two
+        ν.isSymplectic_coadjointOrbitForm.isNondegenerate
+        (fun g ↦ (ν.isSymplecticMap_smul_coadjointOrbitForm g).apply) hs)
+
+/-- **Projections of a coadjoint orbit to the dual of a torus are convex.** Let `T` be a closed
+commutative subgroup of a compact connected Lie group `G`, for instance a maximal torus, and let
+`t ⊆ 𝔤` be the image of its Lie algebra. For `ν ∈ 𝔤*`, the restrictions to `t` of the covectors
+`Ad*_g ν`, `g ∈ G`, form a convex subset of `t*`. -/
+theorem convex_range_domRestrict_coadjointRepresentation_of_isClosed [CompactSpace G]
+    [ConnectedSpace G] (ν : Dual ℝ (GroupLieAlgebra I G)) (hT : IsClosed (T : Set G))
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap) :
+    Convex ℝ (range fun g : G ↦ (coadjointRepresentation ℝ I G g ν).domRestrict t) :=
+  -- The orbit map is a moment map of the KKS form on the compact connected orbit `G ⧸ G_ν`, so
+  -- its restriction to the Lie algebra of the compact commutative subgroup `T` has convex image.
+  convex_range_domRestrict_coadjointRepresentation_of_orbitMap ν fun _ _ ↦
+    (ν.isEquivariantMomentMap_coadjointOrbitForm.toIsMomentMap
+      |>.convex_range_domRestrict_of_isCompact ν.isSymplectic_coadjointOrbitForm
+        hT.isCompact (fun g _ ↦ ν.mpullback_smul_coadjointOrbitForm g _) ht)
+
+end Module.Dual
 
 /-! ### The projected orbit lies in the convex hull of the projected Weyl orbit -/
 
@@ -256,5 +345,71 @@ theorem exists_forall_coadjointRepresentation_apply_le [CompactSpace G]
     ((Module.Dual.eval ℝ t X).convexOn convex_univ).exists_ge_of_mem_convexHull (subset_univ _)
       (domRestrict_coadjointRepresentation_mem_convexHull hT hB hBs hpos ht μ g)
   exact hle.trans (hw₀ w)
+
+/-- **Kostant's convexity theorem on subspaces of `t*`.** Let `T` be a maximal torus of a compact
+connected Lie group `G`, `B` an `Ad`-invariant inner product on `𝔤`, and `t` the image of the Lie
+algebra `𝔱` of `T`. For `μ ∈ 𝔱`, `ν = B (e μ)` and every subspace `s ⊆ t`, the restrictions to `s`
+of the covectors of the coadjoint orbit of `ν` form exactly the convex hull of the restrictions to
+`s` of the covectors `B (e (w μ))`, `w` in the Weyl group:
+`pr_s (G · ν) = conv (pr_s (W · ν))`. -/
+theorem range_domRestrict_coadjointRepresentation_eq_convexHull_of_le
+    [CompactSpace G] [ConnectedSpace G] (hT : IsMaximalTorus T)
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hBs : B.IsSymm) (hpos : ∀ a, a ≠ 0 → 0 < B a a)
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+    (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) {s : Submodule ℝ (GroupLieAlgebra I G)}
+    (hst : s ≤ t) :
+    range (fun g : G ↦ (coadjointRepresentation ℝ I G g
+        (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint μ))).domRestrict s) =
+      convexHull ℝ (range fun w : T.normalizerQuotient ↦
+        (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint
+            (T.weylAdjointRepresentation (I := I) w μ))).domRestrict s) := by
+  -- Restriction from `t` to `s` is the linear map dual to the inclusion `s → t`.
+  have hR (φ : Dual ℝ (GroupLieAlgebra I G)) :
+      (Submodule.inclusion hst).dualMap (φ.domRestrict t) = φ.domRestrict s := by
+    ext
+    simp
+  -- So the projection to `s*` of the orbit is a linear image of its convex projection to `t*`.
+  have hconv := (Module.Dual.convex_range_domRestrict_coadjointRepresentation_of_isClosed
+    (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+      BoundarylessManifold.isInteriorPoint μ)) hT.isTorus.isCompact.isClosed ht).linear_image
+    (Submodule.inclusion hst).dualMap
+  rw [← range_comp] at hconv
+  simp only [comp_def, hR] at hconv
+  refine subset_antisymm ?_ (convexHull_min ?_ hconv)
+  · -- The inclusion `pr_t (G · ν) ⊆ conv (pr_t (W · ν))` restricts to `s`.
+    rintro _ ⟨g, rfl⟩
+    have hmem := mem_image_of_mem (Submodule.inclusion hst).dualMap
+      (domRestrict_coadjointRepresentation_mem_convexHull hT hB hBs hpos ht μ g)
+    rw [LinearMap.image_convexHull, ← range_comp] at hmem
+    simpa only [comp_def, hR] using hmem
+  · rintro _ ⟨w, rfl⟩
+    obtain ⟨g, hg⟩ := exists_coadjointRepresentation_eq_bilinForm_weylAdjointRepresentation hB μ w
+    exact ⟨g, congrArg (LinearMap.domRestrict · s) hg⟩
+
+/-- **Kostant's convexity theorem.** Let `T` be a maximal torus of a compact connected Lie group
+`G`, `B` an `Ad`-invariant inner product on `𝔤`, and `t` the image of the Lie algebra `𝔱` of `T`.
+For `μ ∈ 𝔱` and `ν = B (e μ)`, the projection of the coadjoint orbit of `ν` to `t*` is the convex
+hull of the projected Weyl orbit: `pr_t (G · ν) = conv (pr_t (W · ν))`. -/
+theorem range_domRestrict_coadjointRepresentation_eq_convexHull
+    [CompactSpace G] [ConnectedSpace G] (hT : IsMaximalTorus T)
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hBs : B.IsSymm) (hpos : ∀ a, a ≠ 0 → 0 < B a a)
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+    (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) :
+    range (fun g : G ↦ (coadjointRepresentation ℝ I G g
+        (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint μ))).domRestrict t) =
+      convexHull ℝ (range fun w : T.normalizerQuotient ↦
+        (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint
+            (T.weylAdjointRepresentation (I := I) w μ))).domRestrict t) :=
+  range_domRestrict_coadjointRepresentation_eq_convexHull_of_le hT hB hBs hpos ht μ le_rfl
 
 end TauCeti.Lie

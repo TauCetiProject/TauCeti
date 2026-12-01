@@ -121,6 +121,22 @@ theorem coe_unitaryLieAlgebra_apply_swap (X : unitaryLieAlgebra ι) (a b : ι) :
   rw [conjTranspose_apply, Matrix.neg_apply] at h
   rw [← map_neg, ← h, star_def, conj_conj]
 
+/-- The diagonal entries of a skew-Hermitian matrix are imaginary. -/
+@[simp]
+theorem re_coe_unitaryLieAlgebra_apply_self (X : unitaryLieAlgebra ι) (a : ι) :
+    ((X : Matrix ι ι ℂ) a a).re = 0 := by
+  have h := congrArg re (coe_unitaryLieAlgebra_apply_swap X a a)
+  rw [neg_re, conj_re] at h
+  linarith
+
+/-- The trace of a skew-Hermitian matrix is imaginary. -/
+@[simp]
+theorem re_trace_coe_unitaryLieAlgebra (X : unitaryLieAlgebra ι) :
+    (X : Matrix ι ι ℂ).trace.re = 0 := by
+  have h := congrArg (fun A : Matrix ι ι ℂ ↦ A.trace.re) (conjTranspose_coe_unitaryLieAlgebra X)
+  simp only [trace_conjTranspose, star_def, conj_re, trace_neg, neg_re] at h
+  linarith
+
 variable (ι) in
 /-- **`𝔲(n)` is `-i` times the Hermitian matrices**: `X ↦ -i X` is a real linear equivalence from
 the skew-Hermitian onto the Hermitian matrices, with inverse `K ↦ i K`. -/

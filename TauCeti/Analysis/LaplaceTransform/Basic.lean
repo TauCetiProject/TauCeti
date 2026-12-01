@@ -32,10 +32,10 @@ the integral to `z`.
 * `TauCeti.HasLaplace`: `HasLaplace f s z μ` asserts that `t ↦ exp (-s * t) • f t` is integrable
   with respect to `μ` and has integral `z`.
 * Congruence, uniqueness, and linearity: `HasLaplace.unique`, `HasLaplace.congr_ae`,
-  `hasLaplace_congr_Ioi`, `hasLaplace_restrict_Ici_iff`, `hasLaplace_zero`, `HasLaplace.add`,
-  `HasLaplace.neg`, `HasLaplace.sub`, `hasLaplace_sum`, `HasLaplace.const_smul`,
-  `ContinuousLinearMap.hasLaplace`, `HasLaplace.conj` (complex conjugation), and
-  `HasLaplace.ofReal_re_of_conj` (real-part averaging).
+  `hasLaplace_congr_Ioi`, `hasLaplace_restrict_Ici_iff`, `hasLaplace_zero`, `hasLaplace_zero_iff`,
+  `hasLaplace_fun_zero_iff`, `HasLaplace.add`, `HasLaplace.neg`, `HasLaplace.sub`, `hasLaplace_sum`,
+  `HasLaplace.const_smul`, `ContinuousLinearMap.hasLaplace`, `HasLaplace.conj`
+  (complex conjugation), and `HasLaplace.ofReal_re_of_conj` (real-part averaging).
 * Scaling, shifts, and half-plane convergence: `hasLaplace_cexp_mul_smul_iff` (frequency shift),
   `HasLaplace.comp_mul_left` and `hasLaplace_comp_mul_left_iff` (positive time dilation),
   `HasLaplace.indicator_Ici_comp_sub_right` (right-shift on `[a, ∞)` for `0 ≤ a`),
@@ -43,7 +43,8 @@ the integral to `z`.
   `exists_hasLaplace_neg_smul_and_hasDerivAt`, `hasDerivAt_of_hasLaplace`,
   `differentiableOn_of_hasLaplace`, and `differentiableOn_of_hasLaplace_re_gt` (holomorphic
   differentiation under the integral sign with respect to `s`, producing the transform of
-  `t ↦ -(t : ℂ) • f t`).
+  `t ↦ -(t : ℂ) • f t`); `hasLaplace_neg_smul_deriv` and `hasLaplace_neg_smul_deriv_of_re_gt`
+  state that `F'(s)` is that transform.
 * Higher derivatives: `hasLaplace_neg_pow_smul_iteratedDeriv` (the `n`-th derivative is the
   transform of `t ↦ (-t) ^ n • f t`) and `hasLaplace_pow_div_factorial_smul_iteratedDeriv` (the
   normalised coefficient `(-1) ^ n / n ! • F⁽ⁿ⁾` is the transform of `t ↦ (t ^ n / n !) • f t`).
@@ -184,18 +185,35 @@ end Basic
 section Algebra
 
 /-- The zero function has Laplace transform `0` at every complex parameter and for every measure. -/
-@[simp, grind .]
+@[grind .]
 theorem hasLaplace_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [SMulZeroClass ℂ E]
     (s : ℂ) (μ : Measure ℝ := volume.restrict (Ioi 0)) :
     HasLaplace (0 : ℝ → E) s 0 μ := by
   simp [HasLaplace]
 
 /-- Functional form of `hasLaplace_zero`: the constant zero function has Laplace transform `0`. -/
-@[simp, grind .]
+@[grind .]
 theorem hasLaplace_fun_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [SMulZeroClass ℂ E]
     (s : ℂ) (μ : Measure ℝ := volume.restrict (Ioi 0)) :
-    HasLaplace (fun _ : ℝ ↦ (0 : E)) s 0 μ :=
-  hasLaplace_zero s μ
+    HasLaplace (fun _ : ℝ ↦ (0 : E)) s 0 μ := by
+  rw [← Pi.zero_def]
+  exact hasLaplace_zero s μ
+
+/-- The zero function has Laplace transform `z` if and only if `z = 0`. -/
+@[simp, grind =]
+theorem hasLaplace_zero_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [SMulZeroClass ℂ E] {s : ℂ} {z : E} {μ : Measure ℝ} :
+    HasLaplace (0 : ℝ → E) s z μ ↔ z = 0 :=
+  ⟨fun h ↦ h.unique (hasLaplace_zero s μ), fun hz ↦ hz ▸ hasLaplace_zero s μ⟩
+
+/-- Functional form of `hasLaplace_zero_iff`: the constant zero function has Laplace transform `z`
+if and only if `z = 0`. -/
+@[simp, grind =]
+theorem hasLaplace_fun_zero_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [SMulZeroClass ℂ E] {s : ℂ} {z : E} {μ : Measure ℝ} :
+    HasLaplace (fun _ : ℝ ↦ (0 : E)) s z μ ↔ z = 0 := by
+  rw [← Pi.zero_def]
+  exact hasLaplace_zero_iff
 
 section DistribSMul
 
@@ -532,6 +550,23 @@ theorem hasLaplace_neg_pow_smul_iteratedDeriv {E : Type*} [NormedAddCommGroup E]
       (hF.eventually_nhds.mono fun w hw ↦ ih hw)
     rw [iteratedDeriv_succ, hder.deriv]
     simpa only [pow_succ', mul_smul] using hz'
+
+/-- **The derivative of a Laplace transform.** If `F` is the one-sided Laplace transform of `f`
+near `s`, then `F'(s)` is the Laplace transform of `t ↦ -(t : ℂ) • f t` at `s`. -/
+theorem hasLaplace_neg_smul_deriv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℝ → E} {F : ℂ → E} {s : ℂ} (hF : ∀ᶠ w in 𝓝 s, HasLaplace f w (F w)) :
+    HasLaplace (fun t : ℝ ↦ -(t : ℂ) • f t) s (deriv F s) := by
+  simpa only [pow_one, iteratedDeriv_one] using hasLaplace_neg_pow_smul_iteratedDeriv hF 1
+
+/-- **The derivative of a Laplace transform on a half-plane.** If `F` is the one-sided Laplace
+transform of `f` on the open half-plane `Re s > a`, then at every point of that half-plane `F'(s)`
+is the Laplace transform of `t ↦ -(t : ℂ) • f t`. -/
+theorem hasLaplace_neg_smul_deriv_of_re_gt {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℝ → E} {F : ℂ → E} {a : ℝ} (hF : ∀ s : ℂ, a < s.re → HasLaplace f s (F s)) {s : ℂ}
+    (hs : a < s.re) :
+    HasLaplace (fun t : ℝ ↦ -(t : ℂ) • f t) s (deriv F s) :=
+  hasLaplace_neg_smul_deriv
+    (((isOpen_lt continuous_const Complex.continuous_re).eventually_mem hs).mono hF)
 
 open scoped Nat in
 /-- **Taylor coefficients of a Laplace transform.** If `F` is the one-sided Laplace transform of

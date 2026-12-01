@@ -47,11 +47,17 @@ pair, then coding at the swapped base point and swapping the output has the same
 
 It also records that almost every section of an almost-everywhere measurable function on a
 product `μ.prod ν` is almost-everywhere measurable (`AEMeasurable.prodMk_left`), the counterpart of
-Mathlib's `MeasureTheory.AEStronglyMeasurable.prodMk_left`.
+Mathlib's `MeasureTheory.AEStronglyMeasurable.prodMk_left`. An almost-everywhere property on a
+product holds in almost every section in either coordinate order
+(`MeasureTheory.Measure.ae_ae_snd_of_ae_prod`).
 For a countable first factor with measurable singletons, the converse is characterized by
 `MeasureTheory.Measure.aemeasurable_uncurry_prod_iff`. Mapping an indexed family over a product
 then gives a measure bind (`MeasureTheory.Measure.map_uncurry_prod_eq_bind_map`), with evaluation
 specializations for function-valued and product laws.
+
+`MeasureTheory.MeasurePreserving.prodMap_of_sfinite_imp` combines measure-preserving maps
+on both factors when s-finiteness of the right measure is reflected, using Mathlib’s
+`MeasureTheory.Measure.map_prod_map`.
 
 Finally, for a measurable map `f` into an additive group, the law of `f z.1 - f z.2` under
 `μ.prod μ` is symmetric (`MeasureTheory.Measure.map_neg_map_sub_prod_self`): swapping the two
@@ -75,7 +81,35 @@ public section
 
 open scoped ENNReal
 
+namespace MeasureTheory.MeasurePreserving
+
+/-- Measure-preserving maps on both factors preserve the product if s-finiteness of the target
+right measure implies s-finiteness of the source right measure. In particular, this condition
+holds for a self-map preserving the right measure. -/
+theorem prodMap_of_sfinite_imp {α β γ δ : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [MeasurableSpace γ] [MeasurableSpace δ] {μ : Measure α} {μ' : Measure β}
+    {ν : Measure γ} {ν' : Measure δ} {f : α → β} {g : γ → δ}
+    (hf : MeasurePreserving f μ μ') (hg : MeasurePreserving g ν ν')
+    (hν : SFinite ν' → SFinite ν) :
+    MeasurePreserving (Prod.map f g) (μ.prod ν) (μ'.prod ν') := by
+  refine ⟨hf.measurable.prodMap hg.measurable, ?_⟩
+  by_cases hs : SFinite ν
+  · rw [← Measure.map_prod_map _ _ hf.measurable hg.measurable, hf.map_eq, hg.map_eq]
+  · have hs' : ¬ SFinite ν' := fun h ↦ hs (hν h)
+    simp only [Measure.prod_eq_zero_of_not_sfinite hs, Measure.prod_eq_zero_of_not_sfinite hs',
+      Measure.map_zero]
+
+end MeasureTheory.MeasurePreserving
+
 namespace MeasureTheory.Measure
+
+/-- An almost-everywhere property on a product holds in almost every section, with the second
+coordinate chosen first. -/
+theorem ae_ae_snd_of_ae_prod {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (μ : Measure α) (ν : Measure β) [SFinite μ] [SFinite ν]
+    {P : α × β → Prop} (h : ∀ᵐ p ∂μ.prod ν, P p) :
+    ∀ᵐ y ∂ν, ∀ᵐ x ∂μ, P (x, y) :=
+  ae_ae_of_ae_prod (measurePreserving_swap.quasiMeasurePreserving.ae h)
 
 /-- Partitioning a measure on `X × ι` (for a countable discrete space `ι`) into vertical singleton
 slices `univ ×ˢ {i}` and projecting onto `X` recovers `μ.map Prod.fst` for every measure `μ`. -/

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Function
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.PositiveHarmonic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.VagueLimit
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Vague
@@ -64,11 +65,6 @@ private theorem mul_I_mem_upperHalfPlaneSet {y : ℝ} (hy : 0 < y) :
     (y : ℂ) * I ∈ upperHalfPlaneSet := by
   simpa using hy
 
-/-- A point `x + y i` with `y > 0` lies in the upper half-plane. -/
-private theorem add_mul_I_mem_upperHalfPlaneSet (x : ℝ) {y : ℝ} (hy : 0 < y) :
-    (x : ℂ) + y * I ∈ upperHalfPlaneSet := by
-  simpa using hy
-
 /-- If `v = c Im + P[ν]` is bounded on `ℂ₊`, the linear coefficient `c` vanishes. -/
 private theorem coeff_eq_zero_of_le
     (hrep : ∀ z ∈ upperHalfPlaneSet, v z = c * z.im + upperHalfPlanePoissonIntegral ν z)
@@ -93,7 +89,7 @@ private theorem measure_le_of_isCompact (hu : HarmonicOnNhd v upperHalfPlaneSet)
   -- The measures `v(x + iy) dx`.
   set σ : ℝ → Measure ℝ := fun y ↦ volume.withDensity fun x ↦ ENNReal.ofReal (v (x + y * I))
   have hcont {y : ℝ} (hy : 0 < y) : Continuous fun x : ℝ ↦ v (x + y * I) :=
-    hu.continuousOn.comp_continuous (by fun_prop) fun x ↦ add_mul_I_mem_upperHalfPlaneSet x hy
+    hu.continuousOn.comp_ofReal_add_mul_I_upperHalfPlane hy
   have hlim (f : C_c(ℝ, ℝ)) :
       Tendsto (fun y ↦ ∫ x, f x ∂σ y) (𝓝[>] 0) (𝓝 (∫ x, f x ∂ν)) := by
     refine (tendsto_integral_mul_of_eq_mul_im_add_upperHalfPlanePoissonIntegral hν hrep
@@ -176,10 +172,11 @@ theorem exists_eq_integral_upperHalfPlanePoissonKernel_mul_of_abs_le {u : ℂ �
 
 /-- **Bounded holomorphic functions are Poisson integrals.** If `F` is holomorphic on the upper
 half-plane with `‖F‖ ≤ S` there, then `F = P[w]` on `ℂ₊` for a measurable `w : ℝ → ℂ` whose real
-and imaginary parts are bounded by `S`. -/
+and imaginary parts are bounded by `S`; in particular `w` is integrable for the Poisson measure. -/
 theorem exists_eq_upperHalfPlanePoissonIntegralFun_of_norm_le {F : ℂ → ℂ} {S : ℝ}
     (hF : DifferentiableOn ℂ F upperHalfPlaneSet) (hS : ∀ z ∈ upperHalfPlaneSet, ‖F z‖ ≤ S) :
     ∃ w : ℝ → ℂ, Measurable w ∧ (∀ x, |(w x).re| ≤ S ∧ |(w x).im| ≤ S) ∧
+      Integrable w upperHalfPlanePoissonMeasure ∧
       ∀ z ∈ upperHalfPlaneSet, F z = upperHalfPlanePoissonIntegralFun w z := by
   have hFa : AnalyticOnNhd ℂ F upperHalfPlaneSet :=
     hF.analyticOnNhd UpperHalfPlane.isOpen_upperHalfPlaneSet
@@ -191,11 +188,11 @@ theorem exists_eq_upperHalfPlanePoissonIntegralFun_of_norm_le {F : ℂ → ℂ} 
   have hwm : Measurable w := by fun_prop
   have hwre (x : ℝ) : (w x).re = a x := by simp [w]
   have hwim (x : ℝ) : (w x).im = b x := by simp [w]
-  refine ⟨w, hwm, fun x ↦ by rw [hwre, hwim]; exact ⟨haS x, hbS x⟩, fun z hz ↦ ?_⟩
   have hw : Integrable w upperHalfPlanePoissonMeasure := by
     refine Integrable.of_bound hwm.aestronglyMeasurable (S + S) (.of_forall fun x ↦ ?_)
     calc ‖w x‖ ≤ |(w x).re| + |(w x).im| := norm_le_abs_re_add_abs_im _
       _ ≤ S + S := by rw [hwre, hwim]; exact add_le_add (haS x) (hbS x)
+  refine ⟨w, hwm, fun x ↦ by rw [hwre, hwim]; exact ⟨haS x, hbS x⟩, hw, fun z hz ↦ ?_⟩
   refine Complex.ext ?_ ?_
   · rw [re_upperHalfPlanePoissonIntegralFun hw, hre z hz]
     simp only [hwre]

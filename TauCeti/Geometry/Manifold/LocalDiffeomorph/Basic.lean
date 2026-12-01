@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
-import TauCeti.Geometry.Manifold.IsManifold.InteriorChart
+import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
@@ -233,6 +233,17 @@ theorem _root_.IsLocalDiffeomorphAt.range_mfderiv_comp
   · have hgφ : ¬MDifferentiableAt I K (g ∘ φ) x := (hφ.mdifferentiableAt_comp_iff hn).not.mpr hg
     rw [mfderiv_zero_of_not_mdifferentiableAt hg, mfderiv_zero_of_not_mdifferentiableAt hgφ]
     simp
+
+/-- The coordinate expression of a `C^n` local diffeomorphism at `x`, `n ≠ 0`, in the preferred
+extended charts has invertible derivative at the chart image of `x`, when the source model is
+boundaryless: this is `isInvertible_fderivWithin_writtenInExtChartAt`, read on the whole model
+space. -/
+theorem _root_.IsLocalDiffeomorphAt.isInvertible_fderiv_writtenInExtChartAt
+    {I : ModelWithCorners 𝕂 E H} [I.Boundaryless] {J : ModelWithCorners 𝕂 F G} {n : WithTop ℕ∞}
+    {f : M → N} {x : M} (hf : IsLocalDiffeomorphAt I J n f x) (hn : n ≠ 0) :
+    (fderiv 𝕂 (writtenInExtChartAt I J x f) (extChartAt I x x)).IsInvertible := by
+  have h := isInvertible_fderivWithin_writtenInExtChartAt (hf.isInvertible_mfderiv hn)
+  rwa [I.range_eq_univ, fderivWithin_univ] at h
 
 section Charts
 

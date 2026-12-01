@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Local.Norm
 import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
@@ -31,8 +32,10 @@ Let `g : F → G` be `C¹` on an open set `W`. For a continuous map `u : ℂ →
 
 The uniform convergence hypothesis is not implied by `W^{1,p}(K)` convergence on an arbitrary
 compact set `K`, nor for `p ≤ 2`. For `p > 2` and continuous maps on an open planar domain,
-Morrey's embedding turns `W^{1,p}_loc` convergence into locally uniform convergence; that
-consequence is not proved here.
+Morrey's embedding turns `W^{1,p}_loc` convergence into locally uniform convergence
+(`TauCeti.tendstoLocallyUniformlyOn_of_tendsto_eLpNormWkp_of_two_lt_mul`), and
+`TauCeti.MemWkpLoc.tendsto_eLpNormWkp_succ_comp_sub_of_continuousOn` states the continuity
+without the hypothesis.
 
 ## Main declarations
 
@@ -184,14 +187,10 @@ theorem tendsto_eLpNormWkp_one_comp_sub {ι : Type*} {l : Filter ι} {u : ι →
   have hu₀c : ContinuousOn u₀ K := hunif.continuousOn huc.frequently
   have hKm := hK.measurableSet
   have hDgc : ContinuousOn (fderiv ℝ g) W := hg.continuousOn_fderiv_of_isOpen hW le_rfl
-  have hcpt : IsCompact (u₀ '' K) := hK.image_of_continuousOn hu₀c
-  have hu₀KW : u₀ '' K ⊆ W := image_subset_iff.2 hu₀W
-  have hmaps := hunif.eventually_mapsTo (mapsTo_image u₀ K) hcpt (hW.mem_nhdsSet.2 hu₀KW)
+  have hmaps := hunif.eventually_mapsTo_of_isOpen hK hu₀c hW hu₀W
   -- `g ∘ u n` and `Dg ∘ u n` converge uniformly on `K`.
-  have hgu := hcpt.comp_tendstoUniformlyOn
-    (fun y hy => hg.continuousOn.continuousAt (hW.mem_nhds (hu₀KW hy))) hunif
-  have hDgu := hcpt.comp_tendstoUniformlyOn
-    (fun y hy => hDgc.continuousAt (hW.mem_nhds (hu₀KW hy))) hunif
+  have hgu := hK.comp_tendstoUniformlyOn_of_continuousOn hu₀c hW hg.continuousOn hu₀W hunif
+  have hDgu := hK.comp_tendstoUniformlyOn_of_continuousOn hu₀c hW hDgc hu₀W hunif
   -- `Dg ∘ u n` is eventually bounded on `K`.
   obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn (hDgc.comp hu₀c hu₀W)
   have hbound : ∀ᶠ n in l, ∀ z ∈ K, ‖fderiv ℝ g (u n z)‖₊ ≤ M.toNNReal + 1 := by
@@ -225,20 +224,23 @@ theorem tendsto_eLpNormWkp_one_comp_sub {ι : Type*} {l : Filter ι} {u : ι →
     rw [eNorm_le_coe, ← NNReal.coe_le_coe, coe_nnNorm, Pi.sub_apply, Function.comp_apply,
       Function.comp_apply, ← dist_eq_norm, dist_comm]
     exact (hn z hz).le
+  -- By Hölder, `‖(Dg(u n) - Dg(u₀)) ∘ Du‖_p ≤ ‖Dg(u n) - Dg(u₀)‖_∞ ‖Du‖_p`, and uniform
+  -- convergence on `K` is convergence in `L^∞(K)`.
   have h2 : Tendsto (fun n => eLpNorm (fun z => (fderiv ℝ g (u n z) - fderiv ℝ g (u₀ z)).comp
       (Du z)) p (volume.restrict K)) l (𝓝 0) := by
-    refine tendsto_eLpNorm_zero_of_eventually_le_mul hDup ?_ fun ε hε => ?_
-    · filter_upwards [huc, hmaps] with n hnc hnW
-      exact (ContinuousLinearMap.compL ℝ ℂ F G).aestronglyMeasurable_comp₂
-        (((hDgc.comp hnc hnW).sub (hDgc.comp hu₀c hu₀W)).aestronglyMeasurable hKm)
-        (aestronglyMeasurable_of_eLpNorm_ne_top hDup)
-    filter_upwards [Metric.tendstoUniformlyOn_iff.1 hDgu ε hε] with n hn
-    filter_upwards [ae_restrict_mem hKm] with z hz
-    rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe]
-    refine (ContinuousLinearMap.opNNNorm_comp_le _ _).trans ?_
-    gcongr
-    rw [← NNReal.coe_le_coe, coe_nnNorm, ← dist_eq_norm, dist_comm]
-    exact (hn z hz).le
+    have hDgum : ∀ᶠ n in l,
+        AEStronglyMeasurable (fun z => fderiv ℝ g (u n z)) (volume.restrict K) := by
+      filter_upwards [huc, hmaps] with n hnc hnW
+      exact (hDgc.comp hnc hnW).aestronglyMeasurable hKm
+    have hDgu₀m : AEStronglyMeasurable (fun z => fderiv ℝ g (u₀ z)) (volume.restrict K) :=
+      (hDgc.comp hu₀c hu₀W).aestronglyMeasurable hKm
+    have hlim₂ := ENNReal.Tendsto.mul_const
+      (tendsto_eLpNorm_top_sub_of_tendstoUniformlyOn hKm hDgum hDgu₀m hDgu) (Or.inr hDup)
+    rw [zero_mul] at hlim₂
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim₂
+      (.of_forall fun _ => zero_le) ?_
+    filter_upwards [hDgum] with n hn
+    exact eLpNorm_clm_comp_le_eLpNorm_top_mul_eLpNorm (hn.sub hDgu₀m)
   have hA := (ENNReal.LpAddConst_lt_top p).ne
   have hsum := (h1.add (ENNReal.Tendsto.const_mul h2 (Or.inr hA))).add
     (ENNReal.Tendsto.const_mul (a := ENNReal.LpAddConst p * (M.toNNReal + 1 : ℝ≥0)) hlim

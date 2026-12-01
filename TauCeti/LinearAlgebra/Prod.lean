@@ -27,6 +27,8 @@ quadratic forms with the subgroup preserving both summands.
 
 ## Main results
 
+* `LinearEquiv.prodAssoc_symm_apply`: the inverse of the reassociation of a triple product
+  regroups `(x, y, z)` as `((x, y), z)`.
 * `LinearEquiv.prodCongr_inj`: products of linear equivalences are equal exactly when their
   factors are.
 * `LinearEquiv.exists_prodCongr_eq_iff`: an automorphism of `M₁ × M₂` is `e₁.prodCongr e₂` for
@@ -99,11 +101,31 @@ quadratic forms with the subgroup preserving both summands.
   of one factor, the inclusion of the smaller fibre product in the fibre product of `α` and `β`.
 * `LinearMap.kerEquivKerIdProdMap`: the kernel of `g` is the kernel of `id × g`, embedded in the
   second factor.
+* `LinearMap.snd_snd_apply_eq_mul`: a linear map `E × F × R → E' × F' × R` carrying the
+  hyperplane `z = 0` into itself multiplies the `z` coordinate by that of the image of `(0, 0, 1)`.
+* `LinearMap.apply_eq_smul_add_smul_add_smul`: a linear map out of `R × R × R` sends
+  `(x, y, z)` to `x • L (1, 0, 0) + y • L (0, 1, 0) + z • L (0, 0, 1)`.
 * `LinearMap.axes_of_commute_neg_snd`: a linear endomorphism of `R × R × R` preserving the third
   coordinate and commuting with `(x, y, z) ↦ (x, -y, 0)` preserves the first two coordinate axes
   and fixes the third basis vector.
 * `TauCeti.LinearMap.lsmul_restrictScalars_prodMap`: multiplication by a scalar on a product of
   modules, read over the base of a scalar tower, is the product map of the two multiplications.
+* `Module.End.blockTriangular a b x`: the block upper triangular endomorphism
+  `(v, w) ↦ (a v + x w, b w)` of `V × W`.
+* `LinearMap.shear s`: the linear automorphism `(v, w) ↦ (v + s w, w)` of `V × W`, and
+  `LinearMap.shear_blockTriangular`: the shear by `s` conjugates the block map with upper right
+  block `a ∘ s - s ∘ b + y` to the one with upper right block `y`.
+* `LinearMap.range_comp_eq_top_and_disjoint_ker`: eliminating the first coordinate of an onto
+  map `A : K × E → C` along a linear form normalizing `A (1, 0)`, then projecting away the line of
+  `A (1, 0)`, leaves an onto map `E → C'` whose kernel meets any `W₀` on whose product with `K`
+  the map `A` is injective only in `0`.
+
+## References
+
+* `Module.End.blockTriangular` is adapted from `New.blockTriangularEnd` of
+  `src/Lib/LocalGL/Green/HallAlgebra.lean` in grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC), with the
+  invariant block first.
 -/
 
 public section
@@ -299,6 +321,13 @@ theorem exists_skewProd_eq_iff {M₂ : Type*} [AddCommGroup M₂] [Module R M₂
   refine ⟨ofBijective _ hb₁, ofBijective _ hb₂,
     LinearMap.snd R M₁ M₂ ∘ₗ g.toLinearMap ∘ₗ LinearMap.inl R M₁ M₂, ?_⟩
   ext x <;> simp [hg x, skewProd_apply]
+
+/-- The inverse of the reassociation `(M₁ × M₂) × M₃ ≃ M₁ × (M₂ × M₃)` regroups `(x, y, z)` as
+`((x, y), z)`. -/
+@[simp]
+theorem prodAssoc_symm_apply {M₃ : Type*} [AddCommMonoid M₃] [Module R M₃] (x : M₁ × M₂ × M₃) :
+    (prodAssoc R M₁ M₂ M₃).symm x = ((x.1, x.2.1), x.2.2) :=
+  rfl
 
 end Semiring
 
@@ -969,6 +998,39 @@ end Module.Basis
 
 namespace LinearMap
 
+section TripleProduct
+
+section CommSemiring
+
+variable {R E F E' F' : Type*} [CommSemiring R] [AddCommMonoid E] [Module R E] [AddCommMonoid F]
+  [Module R F] [AddCommMonoid E'] [Module R E'] [AddCommMonoid F'] [Module R F']
+
+/-- A linear map `E × F × R → E' × F' × R` carrying the hyperplane `z = 0` into `z = 0`
+multiplies the `z` coordinate by the `z` coordinate of the image of `(0, 0, 1)`. -/
+theorem snd_snd_apply_eq_mul (S : E × F × R →ₗ[R] E' × F' × R)
+    (hS : ∀ y : E × F × R, y.2.2 = 0 → (S y).2.2 = 0) (y : E × F × R) :
+    (S y).2.2 = (S (0, 0, 1)).2.2 * y.2.2 := by
+  have hy : y = (y.1, y.2.1, 0) + y.2.2 • ((0, 0, 1) : E × F × R) := by
+    ext <;> simp
+  rw [hy, map_add, map_smul, Prod.snd_add, Prod.snd_add, hS _ rfl]
+  simp [mul_comm]
+
+end CommSemiring
+
+variable {R E : Type*} [Semiring R] [AddCommMonoid E] [Module R E]
+
+/-- **A linear map on `R × R × R` in the standard basis.** A linear map `L` out of `R × R × R`
+sends `v = (x, y, z)` to `x • L (1, 0, 0) + y • L (0, 1, 0) + z • L (0, 0, 1)`. -/
+theorem apply_eq_smul_add_smul_add_smul (L : R × R × R →ₗ[R] E) (v : R × R × R) :
+    L v = v.1 • L (1, 0, 0) + v.2.1 • L (0, 1, 0) + v.2.2 • L (0, 0, 1) := by
+  have hv : v = v.1 • ((1, 0, 0) : R × R × R) + v.2.1 • ((0, 1, 0) : R × R × R) +
+      v.2.2 • ((0, 0, 1) : R × R × R) := by
+    ext <;> simp
+  conv_lhs => rw [hv]
+  simp only [map_add, map_smul]
+
+end TripleProduct
+
 variable {R : Type*} [Ring R] [HasUniqueDiv R]
 
 /-- A linear endomorphism of `R × R × R` that preserves the third coordinate and intertwines the
@@ -1020,3 +1082,102 @@ theorem lsmul_restrictScalars_prodMap (c : S) :
 end LinearMap
 
 end TauCeti
+
+/-! ### Block upper triangular endomorphisms and shears -/
+
+namespace Module.End
+
+section BlockTriangular
+
+variable {R V W : Type*} [Semiring R] [AddCommMonoid V] [Module R V] [AddCommMonoid W]
+  [Module R W]
+
+/-- The block upper triangular endomorphism `(v, w) ↦ (a v + x w, b w)` of `V × W`, with diagonal
+blocks `a` and `b` and upper right block `x`. -/
+def blockTriangular (a : Module.End R V) (b : Module.End R W) (x : W →ₗ[R] V) :
+    Module.End R (V × W) :=
+  (a.coprod x).prod (b ∘ₗ LinearMap.snd R V W)
+
+/-- The block map sends `(v, w)` to `(a v + x w, b w)`. -/
+@[simp]
+theorem blockTriangular_apply (a : Module.End R V) (b : Module.End R W) (x : W →ₗ[R] V)
+    (p : V × W) : a.blockTriangular b x p = (a p.1 + x p.2, b p.2) := by
+  simp [blockTriangular]
+
+end BlockTriangular
+
+end Module.End
+
+namespace LinearMap
+
+section Shear
+
+variable {R V W : Type*} [Semiring R] [AddCommGroup V] [Module R V] [AddCommMonoid W]
+  [Module R W]
+
+/-- The shear `(v, w) ↦ (v + s w, w)` of `V × W`, with inverse the shear by `-s`. It is Mathlib's
+`LinearEquiv.skewProd` of the identities and `s`, with the factors swapped. -/
+def shear (s : W →ₗ[R] V) : (V × W) ≃ₗ[R] (V × W) :=
+  LinearEquiv.prodComm R V W ≪≫ₗ (LinearEquiv.refl R W).skewProd (LinearEquiv.refl R V) s ≪≫ₗ
+    LinearEquiv.prodComm R W V
+
+/-- The shear by `s` sends `(v, w)` to `(v + s w, w)`. -/
+@[simp]
+theorem shear_apply (s : W →ₗ[R] V) (p : V × W) : s.shear p = (p.1 + s p.2, p.2) :=
+  (rfl)
+
+/-- The inverse of the shear by `s` sends `(v, w)` to `(v - s w, w)`. -/
+@[simp]
+theorem shear_symm_apply (s : W →ₗ[R] V) (p : V × W) : s.shear.symm p = (p.1 - s p.2, p.2) :=
+  (rfl)
+
+/-- The shear by `s` intertwines the block map with upper right block `a ∘ s - s ∘ b + y` with the
+block map with upper right block `y`. -/
+theorem shear_blockTriangular (a : Module.End R V) (b : Module.End R W) (s y : W →ₗ[R] V)
+    (p : V × W) :
+    s.shear (a.blockTriangular b (a ∘ₗ s - s ∘ₗ b + y) p) = a.blockTriangular b y (s.shear p) := by
+  ext <;> simp; abel
+
+end Shear
+
+/-- **Eliminating the first coordinate.** Let `A : K × E → C` be onto and injective on `K × W₀`,
+`ℓ` a linear form with `ℓ (A (1, 0)) = 1`, and `Q` a surjection whose kernel is the line of
+`A (1, 0)`. Then `B v = A (-ℓ (A (0, v)), v)`, the point of the image of `A` over `v` killed by
+`ℓ`, composed with `Q` is onto, and its kernel meets `W₀` only in `0`. -/
+theorem range_comp_eq_top_and_disjoint_ker {K E C C' : Type*} [Ring K] [AddCommGroup E]
+    [Module K E] [AddCommGroup C] [Module K C] [AddCommGroup C'] [Module K C']
+    (A : K × E →ₗ[K] C) (hA : Function.Surjective A) {W₀ : Submodule K E}
+    (hinj : ∀ v ∈ (⊤ : Submodule K K).prod W₀, A v = 0 → v = 0)
+    (ℓ : C →ₗ[K] K) (hℓ : ℓ (A (1, 0)) = 1) (Q : C →ₗ[K] C') (hQ : Function.Surjective Q)
+    (hQker : ker Q = K ∙ A (1, 0)) (B : E →ₗ[K] C)
+    (hB : ∀ v, B v = A (-ℓ (A (0, v)), v)) :
+    range (Q ∘ₗ B) = ⊤ ∧ Disjoint (ker (Q ∘ₗ B)) W₀ := by
+  -- `B v = A (D v, v)` with `D v = -ℓ (A (0, v))`, which lies in the kernel of `ℓ`.
+  have hAσ (v : E) : B v = (-ℓ (A (0, v))) • A (1, 0) + A (0, v) := by
+    rw [hB, ← map_smul, ← map_add]
+    simp
+  have hℓB (v : E) : ℓ (B v) = 0 := by
+    simp [hAσ, hℓ]
+  have hQ0 : Q (A (1, 0)) = 0 := by
+    rw [← mem_ker, hQker]
+    exact Submodule.mem_span_singleton_self _
+  refine ⟨range_eq_top.2 fun c' ↦ ?_, ?_⟩
+  · obtain ⟨c, rfl⟩ := hQ c'
+    obtain ⟨w, rfl⟩ := hA c
+    -- `A w = B w.2 + (w.1 + ℓ (A (0, w.2))) • A (1, 0)`, and `Q` kills `A (1, 0)`.
+    have hw : A w = B w.2 + (w.1 + ℓ (A (0, w.2))) • A (1, 0) := by
+      rw [hB, ← map_smul, ← map_add]
+      congr 1
+      ext <;> simp
+    exact ⟨w.2, by simp [hw, hQ0]⟩
+  · rw [Submodule.disjoint_def]
+    intro v hv hvW
+    -- `Q (B v) = 0` puts `B v` on the line of `A (1, 0)`, and `ℓ (B v) = 0` makes it `0`.
+    obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.1
+      (hQker ▸ mem_ker.2 (mem_ker.1 hv) : B v ∈ K ∙ A (1, 0))
+    have ht0 : t = 0 := by simpa [← ht, hℓ] using hℓB v
+    have h0 := hinj _ (Submodule.mem_prod.2 ⟨trivial, hvW⟩)
+      ((hB v).symm.trans (by simp [← ht, ht0]))
+    exact congrArg Prod.snd h0
+
+end LinearMap

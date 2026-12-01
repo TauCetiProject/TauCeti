@@ -39,6 +39,8 @@ representation, and its irreducibility is what the Mackey criterion decides.
 ## Main results
 
 * `Representation.ofLinearCharacter_apply`: the action is multiplication by the character value.
+* `Representation.asAlgebraHom_ofLinearCharacter_apply`: the group algebra acts on the line by the
+  scalars of the algebra map `k[G] → k` extending the character.
 * `Representation.ofLinearCharacter_comp`: restriction of the representation is precomposition of
   the character.
 * `Representation.ofLinearCharacter_unitsMap_intCastRingHom`: the sign character of `ℤˣ` gives
@@ -59,6 +61,8 @@ representation, and its irreducibility is what the Mackey criterion decides.
 * `Representation.stabilizer_ofLinearCharacter_one` and
   `Representation.ker_le_stabilizer_ofLinearCharacter`: the stabilizer of `1` is the kernel of
   `χ`, which fixes every vector.
+* `Representation.mem_invariants_ofLinearCharacter`: a subgroup in the kernel of `χ` fixes every
+  vector of the line.
 * `FDRep.ofLinearCharacter_def`: the bundled representation is the unbundled one, bundled.
 * `FDRep.finrank_ofLinearCharacter`: it is a line.
 * `FDRep.simple_ofLinearCharacter`: it is a simple object of `FDRep k G`, being a line.
@@ -99,6 +103,18 @@ def ofLinearCharacter [CommSemiring k] [Monoid G] (χ : G →* kˣ) : Representa
 theorem ofLinearCharacter_apply [CommSemiring k] [Monoid G] (χ : G →* kˣ) (g : G) (x : k) :
     ofLinearCharacter χ g x = (χ g : k) * x :=
   (rfl)
+
+/-- **The group algebra acts on the line of `χ` by scalars.** An element `x` of `k[G]` acts on
+the line `k` by multiplication by its image under the algebra map `k[G] → k` extending `χ`. -/
+@[simp]
+theorem asAlgebraHom_ofLinearCharacter_apply [CommSemiring k] [Monoid G] (χ : G →* kˣ)
+    (x : MonoidAlgebra k G) (a : k) :
+    (ofLinearCharacter χ).asAlgebraHom x a =
+      MonoidAlgebra.lift k k G ((Units.coeHom k).comp χ) x * a := by
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy, add_mul]
+  | single g r => simp [mul_assoc]
 
 /-- **Restricting a one-dimensional representation is precomposition of its character.** -/
 @[simp]
@@ -230,6 +246,12 @@ theorem stabilizer_ofLinearCharacter_one (χ : G →* kˣ) :
 theorem ker_le_stabilizer_ofLinearCharacter (χ : G →* kˣ) (x : k) :
     χ.ker ≤ (ofLinearCharacter χ).stabilizer x := by
   simpa using (ofLinearCharacter χ).le_stabilizer_smul x 1
+
+/-- A subgroup in the kernel of a linear character `χ` fixes every vector of its line. -/
+theorem mem_invariants_ofLinearCharacter {k : Type u} [CommRing k] (χ : G →* kˣ)
+    {U : Subgroup G} (hU : U ≤ χ.ker) (x : k) :
+    x ∈ invariants ((ofLinearCharacter χ).comp U.subtype) := fun u ↦
+  mem_stabilizer.1 (ker_le_stabilizer_ofLinearCharacter χ x (hU u.property))
 
 end Stabilizer
 

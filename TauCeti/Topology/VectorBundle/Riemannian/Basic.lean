@@ -35,6 +35,8 @@ continuous reference inner products on the fibres.
 
 ## Main results
 
+* `TauCeti.inner_eq_of_totalSpaceMk_eq`: equal points in a bundle total space with fibrewise inner
+  products have equal fibre inner products.
 * `Continuous.norm_bundle`: the fiber norm of a continuous map into the fibers of a continuous
   Riemannian bundle is continuous, with `TauCeti.continuous_norm_bundle` its tautological case.
 * `Bundle.Trivialization.continuousAt_norm_symmL`: in a continuous Riemannian bundle, the fiber
@@ -53,6 +55,8 @@ continuous reference inner products on the fibres.
   products agree.
 * `Bundle.RiemannianMetric.inner_riemannianBundle`: the inner product induced by
   `[RiemannianBundle]` is `RiemannianBundle.g.inner`.
+* `Bundle.RiemannianMetric.norm_eq_sqrt_inner`: the induced fiber norm equals the
+  square root of the diagonal inner product.
 * `Bundle.RiemannianMetric.isSymm_toBilinForm_inner`: the inner product of a Riemannian metric
   on a fiber is a symmetric bilinear form.
 * `Bundle.RiemannianMetric.inner_self_nonneg`: the diagonal values `g(v, v)` of a metric are
@@ -68,6 +72,21 @@ public section
 
 open Bundle Filter Set
 open scoped Topology
+
+namespace TauCeti
+
+/-- Equal points of the total space of a bundle with fibrewise inner products have equal inner
+products of their fibre components. -/
+theorem inner_eq_of_totalSpaceMk_eq {𝕜 B F : Type*} {V : B → Type*} [∀ x, Inner 𝕜 (V x)]
+    {x y : B} {u v : V x} {u' v' : V y}
+    (hu : TotalSpace.mk' F x u = TotalSpace.mk' F y u')
+    (hv : TotalSpace.mk' F x v = TotalSpace.mk' F y v') :
+    inner 𝕜 u v = inner 𝕜 u' v' := by
+  cases hu
+  cases hv
+  rfl
+
+end TauCeti
 
 variable
   {B : Type*} [TopologicalSpace B]
@@ -232,6 +251,16 @@ theorem inner_riemannianBundle [RiemannianBundle E]
     Inner.inner ℝ v w = (RiemannianBundle.g (E := E)).inner b v w :=
   rfl
 
+/-- The fiber norm induced by a Riemannian metric is the square root of its diagonal
+inner product. -/
+theorem norm_eq_sqrt_inner
+    [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)]
+    (g : RiemannianMetric E) (b : B) (v : E b) :
+    (letI : RiemannianBundle E := ⟨g⟩; ‖v‖) = Real.sqrt (g.inner b v v) := by
+  let _ : RiemannianBundle E := ⟨g⟩
+  rw [norm_eq_sqrt_real_inner, inner_riemannianBundle]
+  rfl
+
 /-- The inner product of a Riemannian metric on a fiber is a symmetric bilinear form. -/
 theorem isSymm_toBilinForm_inner (g : RiemannianMetric E) (b : B) :
     (g.inner b).toBilinForm.IsSymm :=
@@ -257,6 +286,12 @@ variable {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, Topologic
 theorem inner_self_nonneg (g : ContinuousRiemannianMetric F E) (b : B) (v : E b) :
     0 ≤ g.inner b v v :=
   g.toRiemannianMetric.inner_self_nonneg b v
+
+/-- Forgetting continuity keeps the same fiber inner product. -/
+@[simp]
+theorem toRiemannianMetric_inner (g : ContinuousRiemannianMetric F E) (x : B)
+    (v w : E x) : g.toRiemannianMetric.inner x v w = g.inner x v w := by
+  rfl
 
 /-- Sections have compactly supported scalar pairing if either factor is compactly supported. -/
 theorem hasCompactSupport_inner (h : ContinuousRiemannianMetric F E) {ξ η : ∀ x, E x}

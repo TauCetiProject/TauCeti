@@ -18,26 +18,26 @@ import TauCeti.Analysis.Sobolev.Wkp.LinearIsometry
 /-!
 # Solvability of the `W^{2,p}` Dirichlet problem
 
-Let `Ω ⊆ ℝ × E` be a bounded open set with `C²` boundary, let `1 < p < ∞`, and let
+Let `Ω ⊆ ℝ × E` be a bounded open set with `C^{1,1}` boundary, whose height functions are
+differentiable with locally Lipschitz derivative, let `1 < p < ∞`, and let
 
-`L u = tr (A ∘ D²u) + c u`
+`L u = tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u`
 
-with `A` continuous up to the boundary and elliptic there, and `c` bounded, measurable and
-`c ≤ 0`. This file proves that the Dirichlet problem `L u = f` in `Ω`, `u = 0` on `∂Ω`, is
-uniquely solvable in `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` for every `f ∈ Lᵖ(Ω)`
-(`TauCeti.existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_iteratedGradient_add_mul_eq`).
-This is Gilbarg–Trudinger's Theorem 9.15 for zero boundary values and without drift, the drift
-being absent from the uniqueness theorem for strong solutions behind the a priori estimate.
-The solution is a strong solution: `u` has weak second derivatives in `Lᵖ(Ω)` and the equation
-holds almost everywhere.
+with `A` continuous up to the boundary and elliptic there, `b` bounded and measurable, and `c`
+bounded, measurable and `c ≤ 0`. This file proves that the Dirichlet problem `L u = f` in `Ω`,
+`u = 0` on `∂Ω`, is uniquely solvable in `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` for every `f ∈ Lᵖ(Ω)`
+(`TauCeti.existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq`).
+This is Gilbarg–Trudinger's Theorem 9.15 for zero boundary values. The solution is a strong
+solution: `u` has weak second derivatives in `Lᵖ(Ω)` and the equation holds almost everywhere.
 
 ## The argument
 
 * **The Laplacian in `W^{2,2}`.** An isometric copy of `Ω` in a Euclidean space carries the weak
   solution `u ∈ H¹₀` of `-Δu = -f` given by the Poincaré inequality and Lax–Milgram
   (`TauCeti.PDE.existsUnique_isWeakSolutionDirichlet_laplacian_of_subset_ball`). It lies in `H²` up
-  to the `C²` boundary (`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph`),
-  and Green's identity turns the weak equation into `tr D²u = f` almost everywhere
+  to the `C^{1,1}` boundary
+  (`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph`), and
+  Green's identity turns the weak equation into `tr D²u = f` almost everywhere
   (`TauCeti.Wkp.forall_integral_laplacian_smul_value_eq_iff`). The trace of the Hessian is
   invariant under the isometry back to `Ω`.
 * **The Laplacian in `W^{2,p}`.** For `p ≥ 2` the solution gains integrability by Lemma 9.16
@@ -46,8 +46,8 @@ holds almost everywhere.
   For every `p`, Lemma 9.17 bounds `Δ` below on `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`, so its range is
   closed; it contains the simple functions, which lie in `L^{max p 2}(Ω)`, and these are dense.
 * **The method of continuity.** Along the segment `L_t = (1 - t) Δ + t L`, `t ∈ [0, 1]`, the
-  coefficients `(1 - t) I + t A` and `t c` satisfy the same hypotheses, so Lemma 9.17 bounds each
-  `L_t` below. Compactness of `[0, 1]` makes the bound uniform
+  coefficients `(1 - t) I + t A`, `t b` and `t c` satisfy the same hypotheses, so Lemma 9.17
+  bounds each `L_t` below. Compactness of `[0, 1]` makes the bound uniform
   (`IsCompact.exists_forall_norm_le_mul_norm_apply`), and the method of continuity
   (`IsPreconnected.surjective_iff_of_forall_norm_le`) carries the surjectivity of `Δ` to `L`. The
   bound for `L` itself gives uniqueness.
@@ -76,31 +76,33 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {Omega : Opens (WithLp 2 (ℝ × E))}
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The `C²` boundary charts of `Ω ⊆ ℝ × E`, composed with a linear isometry `g`, are `C²` boundary
-charts of the isometric copy `g Ω = g⁻¹⁻¹(Ω)`. -/
+/-- The `C^{1,1}` boundary charts of `Ω ⊆ ℝ × E`, composed with a linear isometry `g`, are
+`C^{1,1}` boundary charts of the isometric copy `g Ω = g⁻¹⁻¹(Ω)`. -/
 private theorem exists_affineIsometryEquiv_of_mem_frontier_preimage {F : Type*}
     [NormedAddCommGroup F] [InnerProductSpace ℝ F] (g : WithLp 2 (ℝ × E) ≃ₗᵢ[ℝ] F)
     (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
       ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ ContDiff ℝ 2 φ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+          LocallyLipschitz (fderiv ℝ φ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
     {y : F} (hy : y ∈ frontier (g.symm ⁻¹' (Omega : Set (WithLp 2 (ℝ × E))))) :
     ∃ (e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
-      e y = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ ContDiff ℝ 2 γ ∧
+      e y = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ Differentiable ℝ γ ∧
+        LocallyLipschitz (fderiv ℝ γ) ∧
         ∀ z ∈ normalCylinder h₀ r₀, (g.symm (e.symm z) ∈ Omega ↔ γ z.snd < z.fst) := by
   have hy' : g.symm y ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))) := by
     have h := g.symm.toHomeomorph.preimage_frontier (Omega : Set (WithLp 2 (ℝ × E)))
     rw [LinearIsometryEquiv.coe_toHomeomorph] at h
     rw [← mem_preimage, h]
     exact hy
-  obtain ⟨e, γ, h₀, r₀, hey, hh₀, hr₀, hγ0, hγ, hgraph⟩ := hbdry _ hy'
-  refine ⟨g.symm.toAffineIsometryEquiv.trans e, γ, h₀, r₀, hey, hh₀, hr₀, hγ0, hγ,
+  obtain ⟨e, γ, h₀, r₀, hey, hh₀, hr₀, hγ0, hγ, hDγ, hgraph⟩ := hbdry _ hy'
+  refine ⟨g.symm.toAffineIsometryEquiv.trans e, γ, h₀, r₀, hey, hh₀, hr₀, hγ0, hγ, hDγ,
     fun z hz => ?_⟩
   rw [← hgraph z hz]
   exact iff_of_eq (congrArg (· ∈ Omega) (g.symm.toAffineIsometryEquiv.apply_symm_apply _))
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- On a bounded open set `Ω' ⊆ ℝⁿ⁺¹` with `C²` boundary, the Dirichlet problem `Δu = f`,
+/-- On a bounded open set `Ω' ⊆ ℝⁿ⁺¹` with `C^{1,1}` boundary, the Dirichlet problem `Δu = f`,
 `u = 0` on `∂Ω'`, is solvable in `W^{2,2}(Ω') ∩ W^{1,2}_0(Ω')` for every `f ∈ L²(Ω')`: the weak
 solution in `H¹₀(Ω')` lies in `H²(Ω')`, and Green's identity makes it a strong solution. -/
 private theorem exists_lowerOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_euclidean
@@ -108,7 +110,8 @@ private theorem exists_lowerOrder_mem_w1p0Submodule_and_trace_iteratedGradient_a
     (hΩ' : Bornology.IsBounded (Ω' : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hbdry : ∀ y ∈ frontier (Ω' : Set (EuclideanSpace ℝ (Fin (n + 1)))),
       ∃ (e : EuclideanSpace ℝ (Fin (n + 1)) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (γ : E → ℝ) (h₀ r₀ : ℝ),
-        e y = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ ContDiff ℝ 2 γ ∧
+        e y = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ γ 0 = 0 ∧ Differentiable ℝ γ ∧
+          LocallyLipschitz (fderiv ℝ γ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Ω' ↔ γ z.snd < z.fst))
     (f : Lp ℝ 2 ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Ω')) :
     ∃ w : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Ω' 2 2,
@@ -118,8 +121,8 @@ private theorem exists_lowerOrder_mem_w1p0Submodule_and_trace_iteratedGradient_a
   -- The weak solution `u ∈ H¹₀(Ω')` of `-Δu = -f`, which lies in `H²(Ω')`.
   obtain ⟨R, hR⟩ := hΩ'.subset_ball 0
   obtain ⟨u, hu, -⟩ := PDE.existsUnique_isWeakSolutionDirichlet_laplacian_of_subset_ball hR (-f)
-  obtain ⟨w, hw⟩ := PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph hΩ' hbdry
-    (PDE.uniformlyEllipticOn_const_one_one _)
+  obtain ⟨w, hw⟩ := PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph
+    hΩ' hbdry (PDE.uniformlyEllipticOn_const_one_one _)
     (LipschitzWith.const (PDE.matrixBilinearForm
       (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ))).lipschitzOnWith MemLp.zero MemLp.zero
     u.property ((PDE.isWeakSolutionDirichlet_iff _ _).1 hu)
@@ -151,13 +154,14 @@ private theorem exists_lowerOrder_mem_w1p0Submodule_and_trace_iteratedGradient_a
   linarith
 
 /-- The Dirichlet problem `Δu = f`, `u = 0` on `∂Ω`, is solvable in `W^{2,2}(Ω) ∩ W^{1,2}_0(Ω)`
-for every `f ∈ L²(Ω)` on a bounded open set `Ω ⊆ ℝ × E` with `C²` boundary, by transport from an
-isometric copy of `Ω` in Euclidean space. -/
+for every `f ∈ L²(Ω)` on a bounded open set `Ω ⊆ ℝ × E` with `C^{1,1}` boundary, by transport from
+an isometric copy of `Ω` in Euclidean space. -/
 private theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_two
     (hΩ : Bornology.IsBounded (Omega : Set (WithLp 2 (ℝ × E))))
     (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
       ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ ContDiff ℝ 2 φ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+          LocallyLipschitz (fderiv ℝ φ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
     (f : Lp ℝ 2 ((volume : Measure (WithLp 2 (ℝ × E))).restrict Omega)) :
     ∃ u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega 2 2,
@@ -188,10 +192,8 @@ private theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_a
       (fun y hy => exists_affineIsometryEquiv_of_mem_frontier_preimage g hbdry hy)
       (Lp.compMeasurePreserving g.symm hg' f)
   -- Transport `w` back to `Ω` along `g`.
-  refine ⟨compLinearIsometryEquiv hg hΩΩ' 2 w, ?_, ?_⟩
-  · have h := compLinearIsometryEquiv_mem_wkp0Submodule hg hΩΩ' 1
-      (show lowerOrder 1 w ∈ wkp0Submodule volume Ω' 2 1 by rwa [wkp0Submodule_one])
-    rwa [wkp0Submodule_one, ← lowerOrder_compLinearIsometryEquiv, ← firstOrder_one] at h
+  refine ⟨compLinearIsometryEquiv hg hΩΩ' 2 w,
+    firstOrder_compLinearIsometryEquiv_mem_w1p0Submodule hg hΩΩ' (by rwa [firstOrder_one]), ?_⟩
   have hgr : MeasurePreserving g (volume.restrict (Omega : Set (WithLp 2 (ℝ × E))))
       (volume.restrict (Ω' : Set (EuclideanSpace ℝ (Fin (finrank ℝ E + 1))))) := by
     rw [hΩΩ']
@@ -209,7 +211,8 @@ private theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_a
     (hp_top : p ≠ ⊤) (hΩ : Bornology.IsBounded (Omega : Set (WithLp 2 (ℝ × E))))
     (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
       ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ ContDiff ℝ 2 φ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+          LocallyLipschitz (fderiv ℝ φ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
     (f : Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict Omega)) :
     ∃ u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2,
@@ -223,7 +226,8 @@ private theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_a
     hΩ hbdry ((Lp.memLp f).mono_exponent hp |>.toLp f)
   obtain ⟨v, hv0, -, hv⟩ :=
     exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq
-      ENNReal.one_lt_two ENNReal.ofNat_ne_top hΩ hbdry (A := fun _ => ContinuousLinearMap.id ℝ _)
+      ENNReal.one_lt_two ENNReal.ofNat_ne_top hΩ hbdry
+      (A := fun _ => ContinuousLinearMap.id ℝ _)
       (fun _ _ => continuousWithinAt_const)
       (fun _ _ => ⟨1, one_pos, fun ξ => by simp⟩)
       (b := 0) (β := 0) aestronglyMeasurable_const (ae_of_all _ fun _ => by simp)
@@ -235,20 +239,25 @@ private theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_a
   filter_upwards [hv, hu, MemLp.coeFn_toLp ((Lp.memLp f).mono_exponent hp)] with x hx hux hfx
   rw [hx, hux, hfx]
 
-/-- The a priori estimate along the segment from the Laplacian to `L u = tr (A ∘ D²u) + c u`: if
-`T₀` and `T₁` realize the two operators on `W^{2,p}(Ω)`, then for each `t ∈ [0, 1]` the operator
-`(1 - t) T₀ + t T₁`, which is the operator of the same form with coefficients
-`(1 - t) I + t A` and `t c`, is bounded below on `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` by Lemma 9.17. -/
+/-- The a priori estimate along the segment from the Laplacian to
+`L u = tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u`: if `T₀` and `T₁` realize the two operators on `W^{2,p}(Ω)`,
+then for each `t ∈ [0, 1]` the operator `(1 - t) T₀ + t T₁`, which is the operator of the same
+form with coefficients `(1 - t) I + t A`, `t b` and `t c`, is bounded below on
+`W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` by Lemma 9.17. -/
 private theorem exists_norm_le_mul_norm_lineMap_apply (hp : 1 < p) (hp_top : p ≠ ⊤)
     (hΩ : Bornology.IsBounded (Omega : Set (WithLp 2 (ℝ × E))))
     (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
       ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ ContDiff ℝ 2 φ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+          LocallyLipschitz (fderiv ℝ φ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
     {A : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)}
     (hcont : ∀ x ∈ closure (Omega : Set (WithLp 2 (ℝ × E))), ContinuousWithinAt A Omega x)
     (hell : ∀ x ∈ closure (Omega : Set (WithLp 2 (ℝ × E))),
       ∃ lam : ℝ, 0 < lam ∧ ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    {b : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E)} {β : ℝ}
+    (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
+    (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))), ‖b x‖ ≤ β)
     {c : WithLp 2 (ℝ × E) → ℝ} {γ : ℝ}
     (hc : AEStronglyMeasurable c (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
     (hcγ : ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))), |c x| ≤ γ)
@@ -258,12 +267,13 @@ private theorem exists_norm_le_mul_norm_lineMap_apply (hp : 1 < p) (hp_top : p �
     (hT₀ : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))),
       T₀ u x = LinearMap.trace ℝ (WithLp 2 (ℝ × E)) (iteratedGradient 1 u x))
     (hT₁ : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))),
-      T₁ u x = traceCLM ℝ (WithLp 2 (ℝ × E)) (A x ∘L iteratedGradient 1 u x) + c x * value 2 u x)
+      T₁ u x = traceCLM ℝ (WithLp 2 (ℝ × E)) (A x ∘L iteratedGradient 1 u x) +
+        ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c x * value 2 u x)
     {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     ∃ C : ℝ, ∀ u, firstOrder 1 u ∈ w1p0Submodule volume Omega p →
       ‖u‖ ≤ C * ‖AffineMap.lineMap T₀ T₁ t u‖ := by
-  obtain ⟨C, hC⟩ := exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq hp hp_top hΩ
-    hbdry (A := fun x => (1 - t) • ContinuousLinearMap.id ℝ _ + t • A x)
+  obtain ⟨C, hC⟩ := exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq hp
+    hp_top hΩ hbdry (A := fun x => (1 - t) • ContinuousLinearMap.id ℝ _ + t • A x)
     (fun x hx => continuousWithinAt_const.add ((hcont x hx).const_smul t))
     (fun x hx => by
       obtain ⟨lam, hlam, h⟩ := hell x hx
@@ -276,6 +286,10 @@ private theorem exists_norm_le_mul_norm_lineMap_apply (hp : 1 < p) (hp_top : p �
         real_inner_smul_left, real_inner_self_eq_norm_sq]
       nlinarith [mul_le_mul_of_nonneg_left hm₁ (sub_nonneg.2 ht.2),
         mul_le_mul_of_nonneg_left hm₂ ht.1])
+    (b := fun x => t • b x) (β := β) (hb.const_smul t)
+    (hbβ.mono fun x hx => by
+      rw [norm_smul, Real.norm_of_nonneg ht.1]
+      nlinarith [norm_nonneg (b x), ht.2])
     (c := fun x => t * c x) (γ := γ) (hc.const_mul t)
     (hcγ.mono fun x hx => by
       rw [abs_mul, abs_of_nonneg ht.1]
@@ -287,7 +301,7 @@ private theorem exists_norm_le_mul_norm_lineMap_apply (hp : 1 < p) (hp_top : p �
     Lp.coeFn_smul (1 - t) (T₀ u), Lp.coeFn_smul t (T₁ u)] with x h₀ h₁ hadd hs₀ hs₁
   simp only [add_apply, smul_apply, hadd, Pi.add_apply, hs₀, hs₁, Pi.smul_apply, h₀, h₁,
     ContinuousLinearMap.add_comp, ContinuousLinearMap.smul_comp, ContinuousLinearMap.id_comp,
-    map_add, map_smul, traceCLM_apply, smul_eq_mul]
+    map_add, map_smul, traceCLM_apply, smul_eq_mul, real_inner_smul_left]
   ring
 
 /-- The Laplacian is onto `Lᵖ(Ω)` from `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` once it is bounded below there.
@@ -298,7 +312,8 @@ private theorem surjective_comp_subtypeL_of_forall_norm_le (hp_top : p ≠ ⊤)
     (hΩ : Bornology.IsBounded (Omega : Set (WithLp 2 (ℝ × E))))
     (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
       ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ ContDiff ℝ 2 φ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+          LocallyLipschitz (fderiv ℝ φ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
     {T₀ : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2 →L[ℝ]
       Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict Omega)}
@@ -341,21 +356,28 @@ private theorem surjective_comp_subtypeL_of_forall_norm_le (hp_top : p ≠ ⊤)
   exact fun g => closure_mono hsimple (hdense ▸ mem_univ g)
 
 /-- **The Dirichlet problem in `W^{2,p}`** (Gilbarg–Trudinger, Theorem 9.15). Let
-`Ω ⊆ ℝ × E` be a bounded open set with `C²` boundary, and let `1 < p < ∞`. Let `A` be continuous
-within `Ω` and elliptic at every point of `closure Ω`, and let `c` be measurable, bounded and
-`c ≤ 0` almost everywhere. Then for every `f ∈ Lᵖ(Ω)` there is exactly one
-`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` with `tr (A ∘ D²u) + c u = f` almost everywhere on `Ω`. -/
-theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_iteratedGradient_add_mul_eq
+`Ω ⊆ ℝ × E` be a bounded open set with `C^{1,1}` boundary: near each boundary point, in rigid
+coordinates, `Ω` lies above the graph of a differentiable function with locally Lipschitz
+derivative. Let `1 < p < ∞`. Let `A` be continuous within `Ω` and elliptic at every point of
+`closure Ω`, let `b` be measurable and bounded, and let `c` be measurable, bounded and `c ≤ 0`
+almost everywhere. Then for every `f ∈ Lᵖ(Ω)` there is
+exactly one `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` with `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` almost
+everywhere on `Ω`. -/
+theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq
     (hp : 1 < p) (hp_top : p ≠ ⊤)
     (hΩ : Bornology.IsBounded (Omega : Set (WithLp 2 (ℝ × E))))
     (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
       ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ ContDiff ℝ 2 φ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+          LocallyLipschitz (fderiv ℝ φ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
     {A : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)}
     (hcont : ∀ x ∈ closure (Omega : Set (WithLp 2 (ℝ × E))), ContinuousWithinAt A Omega x)
     (hell : ∀ x ∈ closure (Omega : Set (WithLp 2 (ℝ × E))),
       ∃ lam : ℝ, 0 < lam ∧ ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    {b : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E)} {β : ℝ}
+    (hb : AEStronglyMeasurable b (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
+    (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))), ‖b x‖ ≤ β)
     {c : WithLp 2 (ℝ × E) → ℝ} {γ : ℝ}
     (hc : AEStronglyMeasurable c (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))))
     (hcγ : ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))), |c x| ≤ γ)
@@ -364,16 +386,18 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_iteratedGrad
     ∃! u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2,
       firstOrder 1 u ∈ w1p0Submodule volume Omega p ∧
       ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))),
-        traceCLM ℝ (WithLp 2 (ℝ × E)) (A x ∘L iteratedGradient 1 u x) + c x * value 2 u x =
-          f x := by
+        traceCLM ℝ (WithLp 2 (ℝ × E)) (A x ∘L iteratedGradient 1 u x) +
+          ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c x * value 2 u x = f x := by
   -- The operators `T₀ = Δ` and `T₁ = L` on `W^{2,p}(Ω)`.
   obtain ⟨T₀, hT₀⟩ :=
-    exists_continuousLinearMap_traceCLM_comp_add_mul_of_continuousWithinAt (p := p) hΩ
+    exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul_of_continuousWithinAt (p := p) hΩ
       (A := fun _ => ContinuousLinearMap.id ℝ (WithLp 2 (ℝ × E)))
-      (fun _ _ => continuousWithinAt_const) (c := 0) (γ := 0) aestronglyMeasurable_const
+      (fun _ _ => continuousWithinAt_const) (b := 0) (β := 0) aestronglyMeasurable_const
+      (ae_of_all _ fun _ => by simp) (c := 0) (γ := 0) aestronglyMeasurable_const
       (ae_of_all _ fun _ => by simp)
   obtain ⟨T₁, hT₁⟩ :=
-    exists_continuousLinearMap_traceCLM_comp_add_mul_of_continuousWithinAt (p := p) hΩ hcont hc hcγ
+    exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul_of_continuousWithinAt (p := p) hΩ
+      hcont hb hbβ hc hcγ
   have hT₀' : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))),
       T₀ u x = LinearMap.trace ℝ (WithLp 2 (ℝ × E)) (iteratedGradient 1 u x) :=
     fun u => (hT₀ u).mono fun x hx => by simpa using hx
@@ -391,7 +415,7 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_iteratedGrad
   obtain ⟨C, hC⟩ := isCompact_Icc.exists_forall_norm_le_mul_norm_apply hTc.continuousOn
     fun t ht => by
       obtain ⟨C, hC⟩ := exists_norm_le_mul_norm_lineMap_apply hp hp_top hΩ hbdry hcont hell
-        hc hcγ hc0 hT₀' hT₁ ht
+        hb hbβ hc hcγ hc0 hT₀' hT₁ ht
       exact ⟨C, fun u => hC u ((hM u).1 u.property)⟩
   -- The Laplacian is onto, and by the method of continuity so is `L`.
   have hsurj₀ : Function.Surjective (T 0) := by
@@ -401,12 +425,9 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_iteratedGrad
     (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)).1 hsurj₀ f
   have hTu : T₁ u = f := by simpa [T] using hu
   refine ⟨u, ⟨(hM u).1 u.property, ?_⟩, fun v ⟨hv0, hv⟩ => ?_⟩
-  · filter_upwards [hT₁ u] with x hx
-    rw [← hx, hTu]
+  · exact (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT₁ u f).1 hTu
   -- Uniqueness: `v - u ∈ M` and `T₁ (v - u) = 0`.
-  have hTv : T₁ v = f := Lp.ext <| by
-    filter_upwards [hT₁ v, hv] with x h₁ h₂
-    rw [h₁, h₂]
+  have hTv : T₁ v = f := (eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq hT₁ v f).2 hv
   have h := hC 1 (right_mem_Icc.2 zero_le_one) ⟨v - u, M.sub_mem ((hM v).2 hv0) u.property⟩
   simp only [T, AffineMap.lineMap_apply_one, ContinuousLinearMap.comp_apply,
     Submodule.subtypeL_apply, map_sub, hTv, hTu, sub_self, norm_zero, mul_zero] at h

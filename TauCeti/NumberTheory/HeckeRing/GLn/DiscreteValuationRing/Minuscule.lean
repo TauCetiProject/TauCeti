@@ -43,6 +43,8 @@ is the number of `(n - j)`-dimensional subspaces of `kⁿ`, namely `[n, n - j]_q
 ## Main definitions
 
 * `HeckeRing.GLn.minusculeDiag π n j`: the diagonal matrix `diag(π^{(j)}, 1^{(n - j)})`.
+* `HeckeRing.GLn.minusculeDiagLift ϖ n j` and `HeckeRing.GLn.minusculeDiagLiftCompl ϖ n j`:
+  integral representatives of `η_j` and `π η_j⁻¹`, whose product is `ϖ • 1`.
 * `HeckeRing.GLn.zeroPrefixSubspace k n j`: the subspace of `kⁿ` of vectors whose first `j`
   coordinates vanish.
 
@@ -53,6 +55,8 @@ is the number of `(n - j)`-dimensional subspaces of `kⁿ`, namely `[n, n - j]_q
 * `HeckeRing.GLn.map_mem_conjAct_minusculeDiag_iff`: the integral points of `η_j GL_n(R) η_j⁻¹`.
 * `HeckeRing.GLn.relIndex_conjAct_minusculeDiag`: `[K : K ∩ η_j K η_j⁻¹]` is the index of the
   stabilizer of `S_j` in `GL_n(k)`.
+* `HeckeRing.GLn.doubleCoset_minusculeDiag_eq`: `K η_j K` does not depend on the choice of the
+  uniformizer.
 * `HeckeRing.GLn.degree_minusculeCoset`: for `j ≤ n`, `K η_j K` is the union of `[n, j]_q` left
   cosets, and `HeckeRing.GLn.degree_minusculeCoset_eq_natCard` identifies the number of left
   cosets with the number of `(n - j)`-dimensional subspaces of `kⁿ` (for `j ≤ n`, the subspaces
@@ -197,6 +201,55 @@ theorem minusculeDiag_zero (π : Kˣ) (n : ℕ) : minusculeDiag π n 0 = 1 := by
 
 end Minuscule
 
+section IntegralLift
+
+variable {R : Type*} [CommRing R] {K : Type*} [Field K] [Algebra R K] {ϖ : R} {π : Kˣ}
+
+/-- The integral matrix `diag(ϖ^{(j)}, 1^{(n - j)})` with image `η_j` in `GL_n(K)`. -/
+def minusculeDiagLift (ϖ : R) (n j : ℕ) : Matrix (Fin n) (Fin n) R :=
+  diagonal fun i ↦ if (i : ℕ) < j then ϖ else 1
+
+/-- The defining equation of `minusculeDiagLift`. -/
+theorem minusculeDiagLift_def (ϖ : R) (n j : ℕ) :
+    minusculeDiagLift ϖ n j = diagonal (fun i : Fin n ↦ if (i : ℕ) < j then ϖ else 1) :=
+  (rfl)
+
+/-- The integral matrix `diag(1^{(j)}, ϖ^{(n - j)})` with image `π η_j⁻¹`. -/
+def minusculeDiagLiftCompl (ϖ : R) (n j : ℕ) : Matrix (Fin n) (Fin n) R :=
+  diagonal fun i ↦ if (i : ℕ) < j then 1 else ϖ
+
+/-- The defining equation of `minusculeDiagLiftCompl`. -/
+theorem minusculeDiagLiftCompl_def (ϖ : R) (n j : ℕ) :
+    minusculeDiagLiftCompl ϖ n j = diagonal (fun i : Fin n ↦ if (i : ℕ) < j then 1 else ϖ) :=
+  (rfl)
+
+/-- The integral minuscule diagonal and its complementary diagonal multiply to `ϖ • 1`. -/
+@[simp]
+theorem minusculeDiagLift_mul_minusculeDiagLiftCompl (ϖ : R) (n j : ℕ) :
+    minusculeDiagLift ϖ n j * minusculeDiagLiftCompl ϖ n j = ϖ • 1 := by
+  ext a b
+  by_cases hab : a = b
+  · subst hab
+    by_cases ha : (a : ℕ) < j <;> simp [minusculeDiagLift_def, minusculeDiagLiftCompl_def, ha]
+  · simp [minusculeDiagLift_def, minusculeDiagLiftCompl_def, hab]
+
+/-- The determinant of the integral minuscule diagonal with `j ≤ n` is `ϖ ^ j`. -/
+@[simp]
+theorem det_minusculeDiagLift (ϖ : R) {n j : ℕ} (hj : j ≤ n) :
+    (minusculeDiagLift ϖ n j).det = ϖ ^ j := by
+  simp [minusculeDiagLift_def, Finset.prod_ite, Fin.card_filter_val_lt, hj]
+
+/-- Mapping the integral minuscule diagonal to `K` gives `minusculeDiag π n j`. -/
+theorem map_minusculeDiagLift (hπ : algebraMap R K ϖ = π) (n j : ℕ) :
+    (minusculeDiagLift ϖ n j).map (algebraMap R K) =
+      (minusculeDiag π n j : Matrix (Fin n) (Fin n) K) := by
+  rw [minusculeDiagLift_def, minusculeDiag_def, diagGL_coe, diagonal_map (map_zero _)]
+  congr 1
+  funext i
+  split_ifs <;> simp [hπ]
+
+end IntegralLift
+
 section Cosets
 
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
@@ -283,6 +336,30 @@ theorem relIndex_conjAct_minusculeDiag (hϖ : Irreducible ϖ) (hπ : algebraMap 
   rw [← Subgroup.inf_relIndex_right, integralGL, hmap, MonoidHom.range_eq_map,
     Subgroup.relIndex_map_map_of_injective _ _ hφ,
     Subgroup.relIndex_top_right, hcomap, Subgroup.index_comap_of_surjective _ hρ]
+
+/-- **`K η_j K` does not depend on the uniformizer.** For uniformizers `ϖ, ϖ'` of `R` with images
+`π, π'` in `K`, the double cosets of `η_j = diag(π^{(j)}, 1^{(n - j)})` and of
+`diag(π'^{(j)}, 1^{(n - j)})` under `GL_n(R)` agree. -/
+theorem doubleCoset_minusculeDiag_eq {ϖ' : R} {π' : Kˣ} (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) (hϖ' : Irreducible ϖ') (hπ' : algebraMap R K ϖ' = π') (j : ℕ) :
+    DoubleCoset.doubleCoset (minusculeDiag π' n j) (integralGL R K (Fin n))
+        (integralGL R K (Fin n)) =
+      DoubleCoset.doubleCoset (minusculeDiag π n j) (integralGL R K (Fin n))
+        (integralGL R K (Fin n)) := by
+  obtain ⟨u, hu⟩ := IsDiscreteValuationRing.associated_of_irreducible R hϖ hϖ'
+  -- the integral diagonal `diag(u^{(j)}, 1^{(n - j)})` carries `η_j` to the diagonal of `π'`
+  set t : Fin n → Rˣ := fun i ↦ if (i : ℕ) < j then u else 1
+  have hmul : minusculeDiag π' n j =
+      minusculeDiag π n j * GeneralLinearGroup.map (algebraMap R K) (diagGL t) := by
+    rw [minusculeDiag_def, minusculeDiag_def, TauCeti.map_diagGL, ← map_mul]
+    congr 1
+    funext i
+    apply Units.ext
+    by_cases hi : (i : ℕ) < j <;>
+      simp [t, hi, ← hπ, ← hπ', ← hu]
+  refine DoubleCoset.doubleCoset_eq_of_mem (DoubleCoset.mem_doubleCoset.2
+    ⟨1, one_mem _, _, ⟨diagGL t, rfl⟩, ?_⟩)
+  rw [one_mul, hmul]
 
 variable (R) in
 /-- The double coset `GL_n(R) η_j GL_n(R)` of `η_j = diag(π^{(j)}, 1^{(n - j)})`, as a double
