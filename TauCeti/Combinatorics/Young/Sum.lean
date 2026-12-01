@@ -62,22 +62,24 @@ the columns from `μ.rowLen (m + 1)` to `μ.rowLen m`, so there are
 `μ.rowLen m - μ.rowLen (m + 1)` of them. -/
 theorem card_filter_colLen_eq_add_one (μ : YoungDiagram) (m : ℕ) :
     #{j : Fin (μ.rowLen 0) | μ.colLen j = m + 1} = μ.rowLen m - μ.rowLen (m + 1) := by
-  -- the row `k` of `μ` meets the column `j` exactly when `k` is below the height of `j`
-  have hmem : ∀ (k : ℕ) (j : Fin (μ.rowLen 0)), k < μ.colLen j ↔ (j : ℕ) < μ.rowLen k :=
-    fun k j => by rw [← mem_iff_lt_colLen, mem_iff_lt_rowLen]
-  have hcount : ∀ k, #{j : Fin (μ.rowLen 0) | k < μ.colLen j} = μ.rowLen k := fun k => by
-    simp only [hmem, Fin.card_filter_val_lt]
-    exact min_eq_right (μ.rowLen_anti 0 k (Nat.zero_le k))
-  have hsplit := card_filter_add_card_filter_not (s := {j : Fin (μ.rowLen 0) | m < μ.colLen j})
-    (fun j => m + 1 < μ.colLen j)
-  rw [filter_filter, filter_filter, hcount] at hsplit
-  have h1 : #{j : Fin (μ.rowLen 0) | m < μ.colLen j ∧ m + 1 < μ.colLen j} = μ.rowLen (m + 1) := by
-    rw [← hcount (m + 1)]
-    exact congrArg card (filter_congr fun j _ => by omega)
-  have h2 : #{j : Fin (μ.rowLen 0) | m < μ.colLen j ∧ ¬m + 1 < μ.colLen j} =
-      #{j : Fin (μ.rowLen 0) | μ.colLen j = m + 1} :=
-    congrArg card (filter_congr fun j _ => by omega)
-  omega
+  -- the columns of height `m + 1` are the columns from `μ.rowLen (m + 1)` to `μ.rowLen m`
+  rw [← card_map Fin.valEmbedding, ← Nat.card_Ico]
+  congr 1
+  ext c
+  simp only [mem_map, mem_filter, mem_univ, true_and, Fin.valEmbedding_apply, mem_Ico]
+  constructor
+  · rintro ⟨j, hj, rfl⟩
+    have h1 : (m, (j : ℕ)) ∈ μ := mem_iff_lt_colLen.mpr (by omega)
+    have h2 : (m + 1, (j : ℕ)) ∉ μ := fun h => by rw [mem_iff_lt_colLen] at h; omega
+    rw [mem_iff_lt_rowLen] at h1 h2
+    exact ⟨not_lt.mp h2, h1⟩
+  · rintro ⟨h1, h2⟩
+    refine ⟨⟨c, h2.trans_le (μ.rowLen_anti 0 m (Nat.zero_le m))⟩, ?_, rfl⟩
+    have h1' : (m + 1, c) ∉ μ := fun h => by rw [mem_iff_lt_rowLen] at h; omega
+    have h2' : (m, c) ∈ μ := mem_iff_lt_rowLen.mpr h2
+    rw [mem_iff_lt_colLen] at h1' h2'
+    change μ.colLen c = m + 1
+    omega
 
 /-- **The columns of a sum of Young diagrams.** If the rows of `ν` are those of `μ` and `μ'` added
 up, there is a bijection from the columns of `μ` and the columns of `μ'` to the columns of `ν`

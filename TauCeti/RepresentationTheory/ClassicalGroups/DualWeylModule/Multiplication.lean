@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.Combinatorics.Young.Sum
+public import TauCeti.LinearAlgebra.Matrix.Module
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
+import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 
 /-!
 # Multiplication of dual Weyl vectors
@@ -75,22 +77,6 @@ variable {R : Type*} [CommRing R] {N N' n : ℕ} {μ μ' ν : YoungDiagram}
 
 /-! ### Factorisation of bideterminants -/
 
-/-- The minor of a filling of `μ` at its column `j` is the minor of a filling of `ν` at a column
-`c` of the same height carrying the same rows. -/
-private theorem columnMinor_eq_of_colLen_eq (hμ : μ.colLen 0 ≤ n) (hν : ν.colLen 0 ≤ n)
-    {F : ∀ i j : ℕ, (i, j) ∈ μ → Fin N} {G : ∀ i j : ℕ, (i, j) ∈ ν → Fin N} {j c : ℕ}
-    (hjc : μ.colLen j = ν.colLen c)
-    (hFG : ∀ i (hi : (i, j) ∈ μ) (hi' : (i, c) ∈ ν), F i j hi = G i c hi') :
-    columnMinor R μ hμ F j = columnMinor R ν hν G c := by
-  rw [columnMinor_def, columnMinor_def, mvPolynomialMinor_eq_det_submatrix,
-    mvPolynomialMinor_eq_det_submatrix, ← det_reindex_self (finCongr hjc)]
-  congr 1
-  refine Matrix.ext fun a b => ?_
-  simp only [reindex_apply, submatrix_apply, finCongr_symm, finCongr_apply, mvPolynomialX_apply]
-  refine congrArg (X (R := R) : Fin N × Fin n → MvPolynomial (Fin N × Fin n) R) (Prod.ext ?_ ?_)
-  · exact hFG _ _ _
-  · exact Fin.ext rfl
-
 /-- **Bideterminants of a sum of shapes factor.** If the rows of `ν` are those of `μ` and `μ'`
 added up, the bideterminant of every filling of `ν` is the product of the bideterminant of a
 filling of `μ` and the bideterminant of a filling of `μ'`: these are the columns of the filling
@@ -121,12 +107,12 @@ theorem exists_bideterminant_eq_mul (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.
     ← Fin.prod_univ_eq_prod_range, ← Fin.prod_univ_eq_prod_range, ← e.prod_comp,
     Fintype.prod_sum_type]
   congr 1
-  · refine Finset.prod_congr rfl fun j _ => (columnMinor_eq_of_colLen_eq _ _ (he j).symm ?_).symm
-    intro i _ _
-    rfl
-  · refine Finset.prod_congr rfl fun j _ => (columnMinor_eq_of_colLen_eq _ _ (he' j).symm ?_).symm
-    intro i _ _
-    rfl
+  · refine Finset.prod_congr rfl fun j _ => ?_
+    rw [columnMinor_def, columnMinor_def]
+    exact (mvPolynomialMinor_castLE_congr (he j).symm (fun _ => rfl) _ _).symm
+  · refine Finset.prod_congr rfl fun j _ => ?_
+    rw [columnMinor_def, columnMinor_def]
+    exact (mvPolynomialMinor_castLE_congr (he' j).symm (fun _ => rfl) _ _).symm
 
 /-- A dual Weyl vector is the combination of the standard bideterminants with its coordinates in
 the standard basis. -/
@@ -162,11 +148,11 @@ of variables with `ν.colLen 0` columns; by `TauCeti.DualWeylModule.mulMatrix_eq
 `n ≥ ν.colLen 0` of columns gives the same matrix. -/
 noncomputable def mulMatrix (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.rowLen i) :
     Matrix (BoundedSSYT N μ × BoundedSSYT N μ') (BoundedSSYT N ν) R :=
-  Matrix.of fun p U => (standardBasis R N (n := ν.colLen 0) le_rfl).repr
+  ((standardBasis R N (n := ν.colLen 0) le_rfl).toMatrix fun p =>
     ⟨_, bideterminant_mul_bideterminant_mem_dualWeylModule h
       (YoungDiagram.colLen_le_of_le (YoungDiagram.le_of_rowLen_eq_add_left h) 0)
       (YoungDiagram.colLen_le_of_le (YoungDiagram.le_of_rowLen_eq_add_right h) 0)
-      (ssytFilling p.1) (ssytFilling p.2)⟩ U
+      (ssytFilling p.1) (ssytFilling p.2)⟩)ᵀ
 
 variable (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.rowLen i)
 
@@ -247,14 +233,6 @@ theorem mulMatrix_mulVec_evalVector (hν : ν.colLen 0 ≤ n) (y : Matrix (Fin N
   simp only [evalVector_apply, ← map_mul, bideterminant_mul_bideterminant_eq_sum h hν p, map_sum,
     smul_eval, mulVec, dotProduct]
 
-omit [CommRing R] in
-/-- The combination of a family of vectors with the coefficients of a row of a matrix product. -/
-private theorem sum_mul_apply_smul [CommSemiring R] {ι κ υ M : Type*} [Fintype κ] [Fintype υ]
-    [AddCommMonoid M] [Module R M] (A : Matrix ι κ R) (B : Matrix κ υ R) (v : υ → M) (p : ι) :
-    ∑ U, (A * B) p U • v U = ∑ k, A p k • ∑ U, B k U • v U := by
-  simp only [Matrix.mul_apply, Finset.sum_smul, Finset.smul_sum, smul_smul]
-  exact Finset.sum_comm
-
 /-- **The multiplication matrix intertwines the Schur matrices.** For every `N' × N` matrix `z`,
 `(S_μ(z) ⊗ S_{μ'}(z)) * C_N = C_{N'} * S_ν(z)`, `C_N` and `C_{N'}` the multiplication matrices in
 `N` and in `N'` letters. -/
@@ -267,7 +245,7 @@ theorem kronecker_schurMatrix_mul_mulMatrix (z : Matrix (Fin N') (Fin N) R) :
   -- both sides expand `b_p(z * y) * b_{p'}(z * y)` in the standard bideterminants `b_V(y)`
   calc _ = ∑ q : BoundedSSYT N μ × BoundedSSYT N μ', (schurMatrix μ z ⊗ₖ schurMatrix μ' z) p q •
           (bideterminant R μ hμ (ssytFilling q.1) * bideterminant R μ' hμ' (ssytFilling q.2)) := by
-        rw [sum_mul_apply_smul]
+        rw [Matrix.sum_mul_apply_smul]
         simp only [bideterminant_mul_bideterminant_eq_sum (R := R) h le_rfl]
     _ = mvPolynomialMulLeft z (bideterminant R μ hμ (ssytFilling p.1)) *
           mvPolynomialMulLeft z (bideterminant R μ' hμ' (ssytFilling p.2)) := by
@@ -278,7 +256,7 @@ theorem kronecker_schurMatrix_mul_mulMatrix (z : Matrix (Fin N') (Fin N) R) :
           bideterminant R ν le_rfl (ssytFilling V)) := by
         rw [← map_mul, bideterminant_mul_bideterminant_eq_sum (R := R) h le_rfl]
     _ = _ := by
-        rw [sum_mul_apply_smul]
+        rw [Matrix.sum_mul_apply_smul]
         simp only [map_sum, map_smul, mvPolynomialMulLeft_bideterminant ν le_rfl]
 
 /-- **The multiplication matrix has a left inverse** over every commutative ring. Over `ℤ` the
@@ -304,7 +282,7 @@ theorem exists_mul_mulMatrix_eq_one [DecidableEq (BoundedSSYT N ν)] :
   obtain ⟨L, hL⟩ : ∃ L : Matrix (BoundedSSYT N ν) (BoundedSSYT N μ × BoundedSSYT N μ') R,
       ∀ T q, L T q = a T q.1 * a' T q.2 := ⟨Matrix.of fun T q => a T q.1 * a' T q.2, fun _ _ => rfl⟩
   refine ⟨L, matrix_eq_of_sum_smul_bideterminant_eq (le_refl (ν.colLen 0)) fun T => ?_⟩
-  rw [sum_mul_apply_smul]
+  rw [Matrix.sum_mul_apply_smul]
   calc _ = ∑ q : BoundedSSYT N μ × BoundedSSYT N μ', L T q •
           (bideterminant R μ hμ (ssytFilling q.1) * bideterminant R μ' hμ' (ssytFilling q.2)) := by
         simp only [bideterminant_mul_bideterminant_eq_sum (R := R) h le_rfl]
