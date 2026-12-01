@@ -12,6 +12,7 @@ public import Mathlib.Data.Set.Card
 
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Order.Floor.Abs
 import TauCeti.Data.Int.Interval
 
@@ -32,12 +33,17 @@ the line into the closed intervals `[δ m, δ (m + 1)]` with `m ∈ ℤ`. Every 
 interval indexed by `⌊x / δ⌋`, and an interval meeting `[-R, R]` has its index between
 `⌈-R / δ⌉ - 1` and `⌊R / δ⌋`. Two points with no multiple of `δ` between them lie in the same
 interval, and an open interval of length `L` contains at most `⌈L / δ⌉₊` multiples of `δ`.
-Rounding up to the multiples of `δ` moves a point by less than `δ`. For inputs in `[-R, R]`,
+A point `x` that is not a multiple of `δ` lies strictly inside its interval, `x / δ` is then not
+an integer, so `⌈x / δ⌉ = ⌊x / δ⌋ + 1`, and shifting `x` by `δ d` with `d : ℤ` keeps it off the
+multiples of `δ` and moves its index by `d`. Rounding up to the multiples of `δ` moves a point by
+less than `δ`. For inputs in `[-R, R]`,
 the grid uses only multiples indexed by the integers in `[-⌈R / δ⌉₊, ⌈R / δ⌉₊]`, an
 interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`.
 
 ## Main results
 
+* `TauCeti.add_mul_intCast_ne`: if `c ∉ p ℤ`, then the shift `c + p d` with `d : ℤ` is again
+  off the multiples of `p`.
 * `TauCeti.exists_eq_natCast_add_of_mem_Ico`: a point of `[0, n)` is an index in `Fin n` plus
   a remainder in `[0, 1)`.
 * `Function.Periodic.apply_fract`: a `1`-periodic function takes the same value at `t` and at
@@ -59,6 +65,9 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
   `[a, b]` with `N q` an integer form a finite set.
 * `TauCeti.fract_inv_two`: `{1/2} = 1/2`.
 * `TauCeti.mem_Icc_mul_floor_div`: `x ∈ [δ ⌊x / δ⌋, δ (⌊x / δ⌋ + 1)]`.
+* `TauCeti.mem_Ioo_mul_floor_div`: for `x ∉ δ ℤ`, `x ∈ (δ ⌊x / δ⌋, δ (⌊x / δ⌋ + 1))`.
+* `TauCeti.ceil_div_eq_floor_div_add_one`: for `x ∉ δ ℤ`, `⌈x / δ⌉ = ⌊x / δ⌋ + 1`.
+* `TauCeti.floor_add_mul_intCast_div`: `⌊(x + δ d) / δ⌋ = ⌊x / δ⌋ + d` for `δ ≠ 0` and `d : ℤ`.
 * `TauCeti.mem_Icc_ceil_floor_of_mem_Icc`: if `x ∈ [δ m, δ (m + 1)]` and `|x| ≤ R`, then
   `m ∈ [⌈-R / δ⌉ - 1, ⌊R / δ⌋]`.
 * `TauCeti.exists_finset_forall_exists_le_lt_add`: at most `(2 * ⌈R / δ⌉₊ + 1) ^ Nat.card κ`
@@ -77,6 +86,12 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
 public section
 
 namespace TauCeti
+
+/-- Shifting an element `c` that is not an integer multiple of `p` by `p d`, with `d : ℤ`, gives
+again an element that is not an integer multiple of `p`. -/
+theorem add_mul_intCast_ne {R : Type*} [CommRing R] {c p : R} (hc : ∀ k : ℤ, c ≠ p * k) (d : ℤ) :
+    ∀ k : ℤ, c + p * d ≠ p * k :=
+  fun k h ↦ hc (k - d) (by push_cast; linear_combination h)
 
 /-- A point of `[0, n)` is an index in `Fin n` plus a remainder in `[0, 1)`. -/
 theorem exists_eq_natCast_add_of_mem_Ico {R : Type*} [Ring R] [LinearOrder R]
@@ -243,6 +258,27 @@ theorem mem_Icc_mul_floor_div (hδ : 0 < δ) (x : K) :
     exact Int.floor_le _
   · rw [mul_comm, ← div_le_iff₀ hδ]
     exact (Int.lt_floor_add_one _).le
+
+/-- For a step `δ > 0`, a point `x` that is not an integer multiple of `δ` lies strictly between
+`δ ⌊x / δ⌋` and `δ (⌊x / δ⌋ + 1)`. -/
+theorem mem_Ioo_mul_floor_div (hδ : 0 < δ) {x : K} (hx : ∀ k : ℤ, x ≠ δ * k) :
+    x ∈ Set.Ioo (δ * ⌊x / δ⌋) (δ * (⌊x / δ⌋ + 1)) := by
+  have h := mem_Icc_mul_floor_div hδ x
+  exact ⟨h.1.lt_of_ne (hx _).symm, h.2.lt_of_ne (by exact_mod_cast hx (⌊x / δ⌋ + 1))⟩
+
+omit [IsStrictOrderedRing K] in
+/-- For a point `x` that is not an integer multiple of `δ`, `x / δ` is not an integer, so its
+ceiling is its floor plus one. -/
+theorem ceil_div_eq_floor_div_add_one (hδ : δ ≠ 0) {x : K} (hx : ∀ k : ℤ, x ≠ δ * k) :
+    ⌈x / δ⌉ = ⌊x / δ⌋ + 1 := by
+  rw [Int.ceil_eq_floor_add_one_iff_notMem]
+  rintro ⟨k, hk⟩
+  exact hx k (by rw [hk, mul_div_cancel₀ _ hδ])
+
+/-- Shifting `x` by `δ d`, with `δ ≠ 0` and `d : ℤ`, shifts the index `⌊x / δ⌋` by `d`. -/
+theorem floor_add_mul_intCast_div (hδ : δ ≠ 0) (x : K) (d : ℤ) :
+    ⌊(x + δ * d) / δ⌋ = ⌊x / δ⌋ + d := by
+  rw [add_div, mul_div_cancel_left₀ _ hδ, Int.floor_add_intCast]
 
 /-- For a step `δ > 0`, an interval `[δ m, δ (m + 1)]` that meets `[-R, R]` has its index `m`
 in the finite range `[⌈-R / δ⌉ - 1, ⌊R / δ⌋]`. -/

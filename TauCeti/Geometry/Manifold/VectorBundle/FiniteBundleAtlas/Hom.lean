@@ -375,6 +375,16 @@ theorem coord_tangentHom_apply (i : Fin A.n) (ω : ∀ x, TangentSpace I x →L[
   (A.tangent I).coord_hom_apply A.closure_dom_subset_baseSet i ω v
     ((A.tangent I).mem_image.2 (A.mem_image.1 hy))
 
+/-- For a `𝕜'`-vector bundle `V`, the reading of the one-form `c • θ` in chart `i` is `c` times
+the reading of `θ`, for every scalar `c : 𝕜'`. -/
+theorem coord_tangentHom_smul {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [NormedSpace 𝕜' F]
+    [SMulCommClass 𝕜 𝕜' F] [∀ x, Module 𝕜' (V x)] [∀ x, SMulCommClass 𝕜 𝕜' (V x)]
+    [∀ x, ContinuousConstSMul 𝕜' (V x)] [VectorBundle 𝕜' F V] (i : Fin A.n) (c : 𝕜')
+    (θ : ∀ x, TangentSpace I x →L[𝕜] V x) (y : H) :
+    (A.tangentHom I).coord i (c • θ) y = c • (A.tangentHom I).coord i θ y := by
+  rw [coord_tangentHom, coord_tangentHom]
+  exact ContinuousLinearMap.inCoordinates_smul _ _
+
 variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] {V' : M → Type*}
   [TopologicalSpace (TotalSpace F' V')] [∀ x, AddCommGroup (V' x)] [∀ x, Module 𝕜 (V' x)]
   [∀ x, TopologicalSpace (V' x)] [FiberBundle F' V'] [VectorBundle 𝕜 F' V']
