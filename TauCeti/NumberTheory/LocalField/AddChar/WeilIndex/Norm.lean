@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.AddChar.WeilIndex
-import TauCeti.MeasureTheory.Group.CosetAverage
+import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
 import TauCeti.NumberTheory.LocalField.AddChar.Conductor
 import TauCeti.NumberTheory.LocalField.AddChar.SelfDualMeasure
 import TauCeti.NumberTheory.LocalField.Haar.Module
@@ -59,24 +59,6 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 variable [MeasurableSpace K] [BorelSpace K] {ψ : AddChar K Circle} [Fintype ι]
   {Q : QuadraticForm K (ι → K)}
 
-omit [MeasurableSpace K] [BorelSpace K] in
-/-- **The annihilator of a coordinate box.** For a continuous nontrivial `ψ` and a bilinear form
-`B` on `K^ι`, the annihilator of `(P ^ m)^ι` for the character pairing `ψ (B (u, w))` is the
-preimage of `(P ^ (-ν(ψ) - m))^ι` under the Gram matrix of `B`. -/
-theorem coe_characterAnnihilator_valuationBox [DecidableEq ι] (hψ : Continuous ψ) (h1 : ψ ≠ 1)
-    {B : LinearMap.BilinForm K (ι → K)} (m : ℤ) :
-    ((valuationBox K ι m).characterAnnihilator ψ B : Set (ι → K)) =
-      Matrix.toLin' (LinearMap.BilinForm.toMatrix' B) ⁻¹'
-        (valuationBox K ι (-ψ.conductorExponent - m) : Set (ι → K)) := by
-  classical
-  set A := LinearMap.BilinForm.toMatrix' B
-  have hB : ∀ u w, B u w = u ⬝ᵥ A *ᵥ w := fun u w ↦ by
-    rw [← Matrix.toBilin'_apply', Matrix.toBilin'_toMatrix']
-  ext w
-  simp only [SetLike.mem_coe, AddSubgroup.mem_characterAnnihilator, mem_preimage,
-    Matrix.toLin'_apply, mem_valuationBox, hB]
-  exact forall_dotProduct_eq_one_iff_forall_valuation_le (setOf_eq_one_mem_nhds_zero hψ) h1 m _
-
 /-- **The squared Gauss integral as a double integral.** For a subgroup `L` of finite measure,
 `|∫_L ψ (Q x) dx|² = ∫_L ψ (Q z) ∫_L ψ (B_Q (z, y)) dy dz`. -/
 private theorem normSq_setIntegral_char_eq_setIntegral (hψ : Continuous ψ)
@@ -108,7 +90,8 @@ private theorem normSq_setIntegral_char_eq_setIntegral (hψ : Continuous ψ)
     _ = (∫ y in S, ∫ z in S, f z * ψ (QuadraticMap.polar Q z y) ∂μ ∂μ).re := by
         congr 1
         refine setIntegral_congr_fun hL fun y hy ↦ ?_
-        rw [show G = _ from (setIntegral_add_left_of_mem hL f hy).symm, ← integral_const_mul]
+        rw [show G = _ from (setIntegral_add_left_eq_self_of_mem (μ := μ) f hy).symm,
+          ← integral_const_mul]
         congr 1 with z
         have hy1 : conj (f y) * f y = 1 := by
           rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]

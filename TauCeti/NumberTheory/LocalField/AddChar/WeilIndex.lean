@@ -56,6 +56,8 @@ This file treats nonarchimedean `K` only. The distributional characterization ab
 
 ## Main results
 
+* `AddChar.coe_characterAnnihilator_valuationBox`: the annihilator of the box `(P ^ m)^ι` for the
+  pairing `ψ (B (u, w))` is the preimage of `(P ^ (-ν(ψ) - m))^ι` under the Gram matrix of `B`.
 * `AddChar.exists_quadraticGaussIntegral_eq`: the Gauss integrals are eventually constant.
 * `AddChar.exists_setIntegral_eq_quadraticGaussIntegral`: the integral of `ψ ∘ Q` over a large
   compact subgroup is the stable Gauss integral.
@@ -83,6 +85,22 @@ namespace AddChar
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] {ι : Type*}
+
+/-- **The annihilator of a coordinate box.** For a continuous nontrivial `ψ` and a bilinear form
+`B` on `K^ι`, the annihilator of `(P ^ m)^ι` for the character pairing `ψ (B (u, w))` is the
+preimage of `(P ^ (-ν(ψ) - m))^ι` under the Gram matrix of `B`. -/
+theorem coe_characterAnnihilator_valuationBox [Fintype ι] [DecidableEq ι] {ψ : AddChar K Circle}
+    (hψ : Continuous ψ) (h1 : ψ ≠ 1) {B : LinearMap.BilinForm K (ι → K)} (m : ℤ) :
+    ((valuationBox K ι m).characterAnnihilator ψ B : Set (ι → K)) =
+      Matrix.toLin' (LinearMap.BilinForm.toMatrix' B) ⁻¹'
+        (valuationBox K ι (-ψ.conductorExponent - m) : Set (ι → K)) := by
+  set A := LinearMap.BilinForm.toMatrix' B
+  have hB : ∀ u w, B u w = u ⬝ᵥ A *ᵥ w := fun u w ↦ by
+    rw [← Matrix.toBilin'_apply', Matrix.toBilin'_toMatrix']
+  ext w
+  simp only [SetLike.mem_coe, AddSubgroup.mem_characterAnnihilator, mem_preimage,
+    Matrix.toLin'_apply, mem_valuationBox, hB]
+  exact forall_dotProduct_eq_one_iff_forall_valuation_le (setOf_eq_one_mem_nhds_zero hψ) h1 m _
 
 variable [MeasurableSpace K] [BorelSpace K] (ψ : AddChar K Circle) [Fintype ι]
   (Q : QuadraticForm K (ι → K))
@@ -123,17 +141,10 @@ theorem exists_setIntegral_eq_quadraticGaussIntegral (hψ : Continuous ψ) (h1 :
   set A := LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)
   have hA : IsUnit A.det :=
     isUnit_iff_ne_zero.mpr (LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero.mp hQ)
-  have hpolar : ∀ u w, QuadraticMap.polarBilin Q u w = u ⬝ᵥ A *ᵥ w := fun u w ↦ by
-    rw [← Matrix.toBilin'_apply', Matrix.toBilin'_toMatrix']
   have hann : ((valuationBox K ι k).characterAnnihilator ψ (QuadraticMap.polarBilin Q) :
-      Set (ι → K)) ⊆ (fun y ↦ A⁻¹ *ᵥ y) '' (valuationBox K ι (-ψ.conductorExponent - k)) := by
-    intro w hw
-    refine ⟨A *ᵥ w, ?_, by simp [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hA]⟩
-    have hw' := AddSubgroup.mem_characterAnnihilator.mp hw
-    simp only [SetLike.mem_coe, mem_valuationBox]
-    refine (forall_dotProduct_eq_one_iff_forall_valuation_le h0 h1 k (A *ᵥ w)).mp fun u hu ↦ ?_
-    rw [← hpolar]
-    exact hw' u (mem_valuationBox.mpr hu)
+      Set (ι → K)) ⊆ (fun y ↦ A⁻¹ *ᵥ y) '' (valuationBox K ι (-ψ.conductorExponent - k)) :=
+    fun w hw ↦ ⟨A *ᵥ w, (coe_characterAnnihilator_valuationBox hψ h1 k).subset hw,
+      by simp [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hA]⟩
   obtain ⟨n, hn⟩ := ((isCompact_valuationBox (K := K) (ι := ι) _).image
     ((continuous_const (y := A⁻¹)).matrix_mulVec continuous_id)).exists_subset_valuationBox
   refine ⟨min k n, fun L hL hLc ↦ ?_⟩
