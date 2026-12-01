@@ -134,7 +134,7 @@ theorem shearDiffeomorph_mk (a : ℝ) (v : Fin 3 → ℝ) (hv : v ≠ 0) :
       mk ℝ (shearFinThree a v) ((shearFinThree a).map_ne_zero_iff.2 hv) := by
   unfold shearDiffeomorph
   rw [coe_mapDiffeomorph, map_mk]
-  rfl
+  simp only [LinearEquiv.coe_coe]
 
 /-- The inverse of the projective shear sends `[u]` to `[σₐ⁻¹ u]`. -/
 @[simp]
@@ -143,7 +143,7 @@ theorem shearDiffeomorph_symm_mk (a : ℝ) (u : Fin 3 → ℝ) (hu : u ≠ 0) :
       mk ℝ ((shearFinThree a).symm u) ((shearFinThree a).symm.map_ne_zero_iff.2 hu) := by
   unfold shearDiffeomorph
   rw [mapDiffeomorph_symm, coe_mapDiffeomorph, map_mk]
-  rfl
+  simp only [LinearEquiv.coe_coe]
 
 /-- The shears fix `[e₀]`. -/
 private theorem shearDiffeomorph_mk_single_zero (a : ℝ) :
@@ -218,10 +218,6 @@ private theorem shearDiffeomorph_mk_single_two_ne {a : ℝ} (ha : a ≠ 0) :
   have h1 := congrFun hc 1
   simp at h1
   exact ha h1.symm
-
-/-- Every index of `Fin 3` is `0`, `1` or `2`: the case split over the three coordinate points. -/
-private theorem eq_zero_or_eq_one_or_eq_two_fin_three (l : Fin 3) : l = 0 ∨ l = 1 ∨ l = 2 := by
-  revert l; decide
 
 variable {w : Fin 3 → ℝ}
 
@@ -332,7 +328,7 @@ private theorem span_mtangentConeAt_unstableSet_sup_stableSet_mpullback (hw : St
     obtain ⟨c, hc, hzc⟩ := hX.exists_mem_unstableSet z
     obtain ⟨l, rfl⟩ :=
       exists_eq_mk_single_of_mfderiv_projectiveMomentFunction_eq_zero hw.injective hc
-    rcases eq_zero_or_eq_one_or_eq_two_fin_three l with rfl | rfl | rfl
+    obtain rfl | rfl | rfl : l = (0 : Fin 3) ∨ l = 1 ∨ l = 2 := by grind
     · -- From the minimum only the minimum comes, and `σₐ` fixes it.
       rw [hX.unstableSet_eq_singleton_of_manifoldMorseIndex_eq_zero hf
         (mfderiv_projectiveMomentFunction_mk_single_eq_zero 0) (by simpa using hind 0)] at hzc
@@ -440,7 +436,7 @@ private theorem shearDiffeomorph_mk_single_two_mem_stableSet (hw : StrictMono w)
     (shearDiffeomorph a (Projectivization.mk ℝ (Pi.single 2 1 : Fin 3 → ℝ) (by simp)))
   obtain ⟨l, rfl⟩ :=
     exists_eq_mk_single_of_mfderiv_projectiveMomentFunction_eq_zero hw.injective hc
-  rcases eq_zero_or_eq_one_or_eq_two_fin_three l with rfl | rfl | rfl
+  obtain rfl | rfl | rfl : l = (0 : Fin 3) ∨ l = 1 ∨ l = 2 := by grind
   · rw [hX.stableSet_mk_single_projectiveMomentFunction_real hXε hw.injective
       (fun _ hl ↦ lt_apply_zero_of_ne hw hl)] at hzc
     exact absurd hzc (shearDiffeomorph_mk_single_two_notMem_affineOpen_zero a)
@@ -479,7 +475,7 @@ private theorem eq_one_of_mk_single_two_mem_stableSet_mpullback (hw : StrictMono
     (hlb : shearDiffeomorph a b = Projectivization.mk ℝ (Pi.single l 1 : Fin 3 → ℝ) (by simp))
     (hb : (Projectivization.mk ℝ (Pi.single 2 1 : Fin 3 → ℝ) (by simp)) ∈
       (hX.mpullback (shearDiffeomorph a)).flow.stableSet b) : l = 1 := by
-  rcases eq_zero_or_eq_one_or_eq_two_fin_three l with rfl | rfl | rfl
+  obtain rfl | rfl | rfl : l = (0 : Fin 3) ∨ l = 1 ∨ l = 2 := by grind
   · exact absurd rfl hl
   · rfl
   obtain rfl := eq_of_mem_stableSet_mpullback hX hw a hlb hb
@@ -582,7 +578,7 @@ theorem isMorseSmaleTriple_mpullback_shearDiffeomorph (hw : StrictMono w) :
     hw.injective ((hX.mpullback (shearDiffeomorph 1)).mfderiv_eq_zero_of_mem_stableSet hyb)
   obtain ⟨lc, hlc⟩ := exists_apply_eq_mk_single_of_mfderiv_projectiveMomentFunction_comp_eq_zero _
     hw.injective ((hX.mpullback (shearDiffeomorph (-1))).mfderiv_eq_zero_of_mem_stableSet hyc)
-  rcases eq_zero_or_eq_one_or_eq_two_fin_three lp with rfl | rfl | rfl
+  obtain rfl | rfl | rfl : lp = (0 : Fin 3) ∨ lp = 1 ∨ lp = 2 := by grind
   · -- The root starts at the minimum `[e₀]`, fixed by the shears: both leaves end at minima,
     -- whose stable manifolds are open.
     rw [hX.unstableSet_eq_singleton_of_manifoldMorseIndex_eq_zero hf

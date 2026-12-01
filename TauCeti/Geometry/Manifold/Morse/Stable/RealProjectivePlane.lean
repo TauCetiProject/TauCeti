@@ -77,17 +77,6 @@ namespace IsAdaptedPseudoGradient
 
 /-! ### The stable manifold of the minimum -/
 
-/-- Over `Fin 3`, a sum is the sum of its values at three distinct points. -/
-private theorem sum_fin_three_eq_add_add {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
-    (F : Fin 3 → ℝ) : ∑ l, F l = F i + F j + F k := by
-  fin_cases i <;> fin_cases j <;> fin_cases k <;> simp_all [Fin.sum_univ_three] <;> ring
-
-/-- Every element of `Fin 3` is one of three distinct elements. -/
-private theorem eq_or_eq_or_eq_of_ne {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
-    (l : Fin 3) : l = i ∨ l = j ∨ l = k := by
-  revert i j k l
-  decide
-
 variable {w : Fin 3 → ℝ} {X : (x : ℙ ℝ (Fin 3 → ℝ)) → TangentSpace 𝓘(ℝ, Fin 2 → ℝ) x}
   (hX : IsAdaptedPseudoGradient (projectiveMomentFunction ℝ w) X)
   (hXε : ∀ (ε : Fin 3 → ℤˣ) x,
@@ -116,20 +105,23 @@ private theorem linePoint_injective {j k : Fin 3} (hjk : j ≠ k) {s s' : ℝ}
   exact hk.symm
 
 /-- The value of the moment function at `linePoint j k s`. -/
-private theorem projectiveMomentFunction_linePoint {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k)
-    (hjk : j ≠ k) (s : ℝ) :
+private theorem projectiveMomentFunction_linePoint {j k : Fin 3} (hjk : j ≠ k) (s : ℝ) :
     projectiveMomentFunction ℝ w (linePoint j k hjk s) = (w j + w k * s ^ 2) / (1 + s ^ 2) := by
-  rw [linePoint, projectiveMomentFunction_mk, sum_fin_three_eq_add_add hij hik hjk,
-    sum_fin_three_eq_add_add hij hik hjk]
-  simp [Pi.single_eq_of_ne hij, Pi.single_eq_of_ne hik, Pi.single_eq_of_ne hjk,
-    Pi.single_eq_of_ne hjk.symm]
+  -- Only the coordinates `j` and `k` of the point are nonzero.
+  have h (x : Fin 3) (hx : x ≠ j ∧ x ≠ k) :
+      (Pi.single j 1 + Pi.single k s : Fin 3 → ℝ) x = 0 := by
+    simp [Pi.single_eq_of_ne hx.1, Pi.single_eq_of_ne hx.2]
+  rw [linePoint, projectiveMomentFunction_mk,
+    Fintype.sum_eq_add j k hjk fun x hx ↦ by simp [h x hx],
+    Fintype.sum_eq_add j k hjk fun x hx ↦ by simp [h x hx]]
+  simp [Pi.single_eq_of_ne hjk, Pi.single_eq_of_ne hjk.symm]
 
 /-- The value of the moment function at the points `linePoint j k (±s)` of the line through `[eⱼ]`
 and `[eₖ]` with `s ^ 2 = (c - w j) / (w k - c)` is `c`, for `w j < c < w k`. -/
-private theorem projectiveMomentFunction_linePoint_eq {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k)
-    (hjk : j ≠ k) {c σ : ℝ} (hc : c ∈ Ioo (w j) (w k)) (hσ : σ ^ 2 = (c - w j) / (w k - c)) :
+private theorem projectiveMomentFunction_linePoint_eq {j k : Fin 3} (hjk : j ≠ k) {c σ : ℝ}
+    (hc : c ∈ Ioo (w j) (w k)) (hσ : σ ^ 2 = (c - w j) / (w k - c)) :
     projectiveMomentFunction ℝ w (linePoint j k hjk σ) = c := by
-  rw [projectiveMomentFunction_linePoint hij hik hjk, hσ]
+  rw [projectiveMomentFunction_linePoint hjk, hσ]
   have hkc : w k - c ≠ 0 := by linarith [hc.2]
   have hden : 1 + (c - w j) / (w k - c) ≠ 0 :=
     (add_pos one_pos (div_pos (by linarith [hc.1]) (by linarith [hc.2]))).ne'
@@ -160,7 +152,7 @@ private theorem linePoint_mem_unstableSet_inter_stableSet (hw : Injective w) {i 
     obtain ⟨b, rfl⟩ := exists_eq_mk_single_of_mfderiv_projectiveMomentFunction_eq_zero hw
       (mfderiv_neg_eq_zero_iff.1 hb)
     rw [hX.unstableSet_eq_stableSet_neg hf]
-    rcases eq_or_eq_or_eq_of_ne hli.symm hmi.symm hlm b with rfl | rfl | rfl
+    obtain rfl | rfl | rfl : b = i ∨ b = l ∨ b = m := by omega
     · exact absurd ((mk_single_mem_affineOpen_iff b b).2 rfl) hbi
     · have hle' := Flow.le_of_mem_stableSet_of_antitone hzb
         hXn.mdifferentiable.continuous.continuousAt (hXn.antitone_flow _)
@@ -172,7 +164,7 @@ private theorem linePoint_mem_unstableSet_inter_stableSet (hw : Injective w) {i 
     have hbi := hX.notMem_affineOpen_of_notMem_affineOpen_of_mem_stableSet
       (mfderiv_projectiveMomentFunction_mk_single_eq_zero i) (hXε _) hout hzb
     obtain ⟨b, rfl⟩ := exists_eq_mk_single_of_mfderiv_projectiveMomentFunction_eq_zero hw hb
-    rcases eq_or_eq_or_eq_of_ne hli.symm hmi.symm hlm b with rfl | rfl | rfl
+    obtain rfl | rfl | rfl : b = i ∨ b = l ∨ b = m := by omega
     · exact absurd ((mk_single_mem_affineOpen_iff b b).2 rfl) hbi
     · exact hzb
     · have hle' := Flow.le_of_mem_stableSet_of_antitone hzb
@@ -273,7 +265,7 @@ theorem notMem_affineOpen_of_mem_stableSet_projectiveMomentFunction_real (hw : I
       hX.flow.unstableSet (Projectivization.mk ℝ (Pi.single m 1 : Fin 3 → ℝ) (by simp)) ∩
         hX.flow.stableSet (Projectivization.mk ℝ (Pi.single l 1 : Fin 3 → ℝ) (by simp)) ∩
         {z | projectiveMomentFunction ℝ w z = c} := by
-    have hval := projectiveMomentFunction_linePoint_eq hli.symm hmi.symm hlm hIoo (hσ.trans hs2)
+    have hval := projectiveMomentFunction_linePoint_eq hlm hIoo (hσ.trans hs2)
     exact ⟨linePoint_mem_unstableSet_inter_stableSet hX hXε hw hli hmi hlm
       (hval ▸ hIoo.1) (hval ▸ hIoo.2), hval⟩
   -- So `y`, a third point of this level, is one of them, and lies on the line.

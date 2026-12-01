@@ -16,7 +16,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Data.Set.Card
-import TauCeti.Geometry.Manifold.Morse.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.Morse.Diffeomorph
 
 /-!
 # Moment functions on projective space
@@ -782,8 +782,8 @@ theorem exists_apply_eq_mk_single_of_mfderiv_projectiveMomentFunction_comp_eq_ze
     ∃ k, σ z = mk 𝕜 (Pi.single k 1 : Fin (n + 1) → 𝕜) (by simp) :=
   exists_eq_mk_single_of_mfderiv_projectiveMomentFunction_eq_zero hw
     (mem_criticalPoints_iff_mfderiv_eq_zero.1
-      (((σ.isLocalDiffeomorph z).mem_criticalPoints_comp_iff (by simp)).1
-        (mem_criticalPoints_iff_mfderiv_eq_zero.2 hz)))
+      (criticalPointsEquivOfComp (f' := projectiveMomentFunction 𝕜 w) (σ := σ) rfl
+        ⟨z, mem_criticalPoints_iff_mfderiv_eq_zero.2 hz⟩).property)
 
 /-- For a diffeomorphism `σ` of `ℙ 𝕜 (𝕜ⁿ⁺¹)`, the Morse index of `f ∘ σ` at a point sent by `σ` to
 the coordinate point `[eₖ]` is the Morse index of `f` at `[eₖ]`. -/
@@ -793,20 +793,20 @@ theorem manifoldMorseIndex_projectiveMomentFunction_comp_of_apply_eq_mk_single
     manifoldMorseIndex 𝓘(ℝ, Fin n → 𝕜) (projectiveMomentFunction 𝕜 w ∘ σ) z =
       manifoldMorseIndex 𝓘(ℝ, Fin n → 𝕜) (projectiveMomentFunction 𝕜 w)
         (mk 𝕜 (Pi.single k 1 : Fin (n + 1) → 𝕜) (by simp)) := by
-  rw [(σ.isLocalDiffeomorph z).manifoldMorseIndex_comp (by simp)
-    ((contMDiff_projectiveMomentFunction w).contMDiffAt)
-    (hz ▸ mk_single_mem_criticalPoints_projectiveMomentFunction w k), hz]
+  rw [← σ.symm_apply_apply z, hz]
+  exact manifoldMorseIndex_symm_apply_eq_of_comp rfl
+    (contMDiff_projectiveMomentFunction w).contMDiffAt
+    (mk_single_mem_criticalPoints_projectiveMomentFunction w k)
 
 /-- For a diffeomorphism `σ` of `ℙ 𝕜 (𝕜ⁿ⁺¹)`, the preimage `σ⁻¹ [eₖ]` of a coordinate point is a
 critical point of `f ∘ σ`. -/
 theorem mfderiv_projectiveMomentFunction_comp_symm_mk_single_eq_zero {w : Fin (n + 1) → ℝ}
     (k : Fin (n + 1)) :
     mfderiv 𝓘(ℝ, Fin n → 𝕜) 𝓘(ℝ) (projectiveMomentFunction 𝕜 w ∘ σ)
-      (σ.symm (mk 𝕜 (Pi.single k 1 : Fin (n + 1) → 𝕜) (by simp))) = 0 := by
-  refine mem_criticalPoints_iff_mfderiv_eq_zero.1
-    (((σ.isLocalDiffeomorph _).mem_criticalPoints_comp_iff (by simp)).2 ?_)
-  rw [σ.apply_symm_apply]
-  exact mk_single_mem_criticalPoints_projectiveMomentFunction w k
+      (σ.symm (mk 𝕜 (Pi.single k 1 : Fin (n + 1) → 𝕜) (by simp))) = 0 :=
+  mem_criticalPoints_iff_mfderiv_eq_zero.1
+    ((criticalPointsEquivOfComp (f' := projectiveMomentFunction 𝕜 w) (σ := σ) rfl).symm
+      ⟨_, mk_single_mem_criticalPoints_projectiveMomentFunction w k⟩).property
 
 end Diffeomorph
 
