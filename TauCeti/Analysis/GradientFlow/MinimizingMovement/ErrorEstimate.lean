@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.UniformSpace.UniformConvergence
+public import TauCeti.Analysis.GradientFlow.MinimizingMovement.Basic
 public import TauCeti.Analysis.GradientFlow.MoreauYosida.Convex
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Algebra.Order.Floor.Semifield
-import TauCeti.Analysis.Calculus.GridInterpolation
-import TauCeti.Analysis.GradientFlow.MinimizingMovement.Basic
+import TauCeti.Analysis.Calculus.Deriv.GridInterpolation
 import TauCeti.Topology.ContinuousOn.GridInterpolation
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
@@ -39,11 +41,15 @@ to step `⌊t / η⌋₊ + 1`.
 ## Main definitions
 * `TauCeti.twoStepRate`, `TauCeti.twoStepErrorBound`: exponential growth rate and scalar upper
   bound for the discrete two-step comparison estimate.
+* `TauCeti.cauchyConst`: uniform Cauchy constant for minimizing movements starting at a point.
 
 ## Main results
 * `TauCeti.exp_twoStepRate_mul_le`: uniform exponential growth bound for `twoStepRate`.
 * `TauCeti.dist_ceil_sq_le_of_penalizedConvex`: quantitative two-step error bound between two
   minimizing movement sequences under penalized convexity.
+* `TauCeti.dist_ceil_sq_le_of_same_init` and `TauCeti.uniformCauchySeqOn_of_same_init`: quantitative
+  Cauchy bound and uniform Cauchy property on `[0, T]` for minimizing movements from the same
+  initial point.
 
 ## References
 * L. Ambrosio, N. Gigli, G. Savaré, *Gradient Flows in Metric Spaces and in the Space of
@@ -54,7 +60,7 @@ public section
 
 noncomputable section
 
-open Set Topology Real
+open Filter Set Topology Real
 open scoped NNReal
 
 namespace TauCeti
@@ -402,6 +408,71 @@ theorem dist_ceil_sq_le_of_penalizedConvex {X : Type*} [PseudoMetricSpace X]
   have hb := two_mul_bilinInterp_le_of_penalizedConvex hτc hηc hτ hη hmτ hmη hU hV heU heV ht
   rw [twoStepErrorBound_def]
   linarith [hΔU, hΔV, hb, hbilin]
+
+/-- Uniform Cauchy constant for minimizing movements starting at a common initial point. -/
+def cauchyConst (lam τ' A E T : ℝ) : ℝ :=
+  (2 * Real.exp ((2 * |lam| + lam ^ 2 * τ') * T) + 8) *
+    ((E - A) * energyDropFactor τ' T)
+
+/-- Defining equation of `TauCeti.cauchyConst`. -/
+theorem cauchyConst_def (lam τ' A E T : ℝ) :
+    cauchyConst lam τ' A E T =
+      (2 * Real.exp ((2 * |lam| + lam ^ 2 * τ') * T) + 8) *
+        ((E - A) * energyDropFactor τ' T) := (rfl)
+
+/-- Quantitative Cauchy bound for two minimizing movement sequences from the same finite-energy
+initial point `x₀`, derived from `TauCeti.dist_ceil_sq_le_of_penalizedConvex` and
+`TauCeti.exists_toReal_apply_and_sub_le`. -/
+theorem dist_ceil_sq_le_of_same_init {X : Type*} [PseudoMetricSpace X] {lam : ℝ} {φ : X → EReal}
+    {τ' τ σ : ℝ≥0} {x₀ : X} {T A E : ℝ}
+    (hτc : PenalizedConvex lam τ φ) (hσc : PenalizedConvex lam σ φ)
+    (hτ : 0 < τ) (hσ : 0 < σ) (hττ' : 4 * τ ≤ τ') (hστ' : 4 * σ ≤ τ')
+    (hmτ : (-lam) * τ ≤ 1 / 2) (hmσ : (-lam) * σ ≤ 1 / 2)
+    (hA : moreauYosida φ τ' x₀ = A) (hE : φ x₀ = E)
+    {U V : ℕ → X} (hU0 : U 0 = x₀) (hV0 : V 0 = x₀)
+    (hU : ∀ n, U (n + 1) ∈ moreauYosidaResolvent φ τ (U n))
+    (hV : ∀ k, V (k + 1) ∈ moreauYosidaResolvent φ σ (V k))
+    {t : ℝ} (ht : t ∈ Icc 0 T) :
+    dist (U ⌈t / (τ : ℝ)⌉₊) (V ⌈t / (σ : ℝ)⌉₊) ^ 2 ≤
+      cauchyConst lam τ' A E T * ((τ : ℝ) + σ) := by
+  obtain ⟨eU, heU, hU0', hdropU⟩ :=
+    exists_toReal_apply_and_sub_le hτ hττ' hU (hU0 ▸ hA.ge) (hU0 ▸ hE.le) (ht.1.trans ht.2) ht.2
+  obtain ⟨eV, heV, -, hdropV⟩ :=
+    exists_toReal_apply_and_sub_le hσ hστ' hV (hV0 ▸ hA.ge) (hV0 ▸ hE.le) (ht.1.trans ht.2) ht.2
+  have hbd := TauCeti.dist_ceil_sq_le_of_penalizedConvex hτc hσc hτ hσ hmτ hmσ hU hV heU heV ht.1
+  rw [hU0, hV0, dist_self] at hbd
+  have h4τ : (4 : ℝ) * τ ≤ τ' := by exact_mod_cast hττ'
+  have h4σ : (4 : ℝ) * σ ≤ τ' := by exact_mod_cast hστ'
+  have hexp := exp_twoStepRate_mul_le (B := lam ^ 2 * (τ' : ℝ)) ht.1 ht.2
+    (NNReal.coe_nonneg τ) (NNReal.coe_nonneg σ) (by nlinarith [h4τ, h4σ, sq_nonneg lam])
+  refine hbd.trans <| (twoStepErrorBound_mono (NNReal.coe_nonneg _) (NNReal.coe_nonneg _)
+    hdropU hdropV).trans <| (twoStepErrorBound_le_of_exp_le (NNReal.coe_nonneg _)
+      (NNReal.coe_nonneg _) (hU0'.trans hdropU) hexp).trans_eq ?_
+  simp [cauchyConst, mul_assoc]
+
+/-- Uniform Cauchy property on `[0, T]` for minimizing movement interpolants starting at `x₀`. -/
+theorem uniformCauchySeqOn_of_same_init {X : Type*} [PseudoMetricSpace X] {lam : ℝ} {φ : X → EReal}
+    {τ' τ₁ : ℝ≥0} {x₀ : X} {A E : ℝ}
+    (hconv : ∀ τ : ℝ≥0, 0 < τ → τ < τ₁ → PenalizedConvex lam τ φ) (hτ'τ₁ : τ' < τ₁)
+    (hA : moreauYosida φ τ' x₀ = A) (hE : φ x₀ = E)
+    {τc : ℕ → ℝ≥0} (hτc : ∀ j, 0 < τc j) (hτcτ' : ∀ j, 4 * τc j ≤ τ')
+    (hlam_neg : ∀ j, (-lam) * (τc j : ℝ) ≤ 1 / 2) (hτc0 : Tendsto τc atTop (𝓝 0))
+    {Jc : ℕ → ℕ → X} (hJc0 : ∀ j, Jc j 0 = x₀)
+    (hJc : ∀ j k, Jc j (k + 1) ∈ moreauYosidaResolvent φ (τc j) (Jc j k)) (T : ℝ) :
+    UniformCauchySeqOn (fun j t ↦ Jc j ⌈t / (τc j : ℝ)⌉₊) atTop (Icc 0 T) := by
+  have herr : Tendsto (fun p : ℕ × ℕ ↦
+      Real.sqrt (cauchyConst lam τ' A E T * ((τc p.1 : ℝ) + τc p.2))) (atTop ×ˢ atTop) (𝓝 0) :=
+    (Real.continuous_sqrt.tendsto' 0 0 Real.sqrt_zero).comp <| by
+      simpa using (((NNReal.tendsto_coe.2 hτc0).comp tendsto_fst).add
+        ((NNReal.tendsto_coe.2 hτc0).comp tendsto_snd)).const_mul (cauchyConst lam τ' A E T)
+  have hle {a b : ℝ≥0} (h : 4 * a ≤ b) : a ≤ b :=
+    (le_mul_of_one_le_left zero_le (by norm_num : (1 : ℝ≥0) ≤ 4)).trans h
+  exact uniformCauchySeqOn_of_dist_le herr <| .of_forall fun p t ht ↦ Real.le_sqrt_of_sq_le <|
+    dist_ceil_sq_le_of_same_init
+      (hconv (τc p.1) (hτc p.1) ((hle (hτcτ' p.1)).trans_lt hτ'τ₁))
+      (hconv (τc p.2) (hτc p.2) ((hle (hτcτ' p.2)).trans_lt hτ'τ₁))
+      (hτc p.1) (hτc p.2) (hτcτ' p.1) (hτcτ' p.2) (hlam_neg p.1) (hlam_neg p.2)
+      hA hE (hJc0 p.1) (hJc0 p.2) (hJc p.1) (hJc p.2) ht
 
 end TwoStepBound
 

@@ -14,7 +14,6 @@ import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.GradientFlow.MinimizingMovement.ErrorEstimate
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecificLimits.DiscreteGronwall
-import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import TauCeti.Topology.Order.Interval.Basic
 import TauCeti.Topology.UniformSpace.UniformConvergence.Complete
 
@@ -257,114 +256,8 @@ private lemma isEVISolution_of_tendsto_ceil
     (.of_forall fun j ↦ hconv (τc j) (hτc j) (hτcτ₁ j)) hJc hu_lim hu_cont ⟨x₀, hx₀⟩
     fun t _ ↦ hbot (u t)
 
-/-- Uniform energy-drop factor appearing in the discrete-to-continuous coercivity estimate. -/
-private def energyDropFactor (τ' T : ℝ) : ℝ := 1 + Real.exp (8 * (T + 1 + τ') / τ')
-
-/-- Extracts real energy values and bounds the energy drop `e 0 - e (⌊t / δ⌋₊ + 1)` along a
-minimizing movement sequence satisfying a priori Moreau–Yosida lower and energy upper bounds. -/
-private theorem exists_toReal_apply_and_sub_le {X : Type*} [PseudoMetricSpace X] {φ : X → EReal}
-    {τ' δ : ℝ≥0} (hδ : 0 < δ) (h4 : 4 * δ ≤ τ') {W : ℕ → X}
-    (hW : ∀ n, W (n + 1) ∈ moreauYosidaResolvent φ δ (W n)) {A E t T : ℝ}
-    (hA : (A : EReal) ≤ moreauYosida φ τ' (W 0)) (hE : φ (W 0) ≤ E)
-    (ht0 : 0 ≤ t) (htT : t ≤ T) :
-    ∃ e : ℕ → ℝ, (∀ n, φ (W n) = e n) ∧
-      0 ≤ e 0 - e (⌊t / δ⌋₊ + 1) ∧
-      e 0 - e (⌊t / δ⌋₊ + 1) ≤ (E - A) * energyDropFactor τ' T := by
-  have hδ_lt : δ < τ' := (lt_mul_left hδ (by norm_num)).trans_le h4
-  have hA_bot : moreauYosida φ τ' (W 0) ≠ ⊥ := ne_bot_of_le_ne_bot (EReal.coe_ne_bot A) hA
-  have hT0 : 0 < T + 1 := by linarith
-  have hL := (le_apply_and_edist_le_of_forall_mem_moreauYosidaResolvent hW hδ h4 hA hE (T := T + 1)
-    hT0.le (floor_div_add_one_le_ceil_div (NNReal.coe_pos.2 hδ) (by linarith) hT0)).1
-  have he (n : ℕ) : φ (W n) = ((φ (W n)).toReal : EReal) := (EReal.coe_toReal
-    (ne_top_of_le_ne_top (EReal.coe_ne_top E)
-      ((antitone_comp_of_forall_mem_moreauYosidaResolvent hW (Nat.zero_le n)).trans hE))
-    (ne_bot_of_le_ne_bot (moreauYosida_ne_bot_of_lt hδ_lt (edist_ne_top (W n) (W 0)) hA_bot)
-      (moreauYosida_le_self φ δ (W n)))).symm
-  have hanti := antitone_of_forall_mem_moreauYosidaResolvent hW he
-  have ha0 : 0 ≤ (φ (W 0)).toReal - (φ (W (⌊t / δ⌋₊ + 1))).toReal :=
-    sub_nonneg.2 (hanti (Nat.zero_le _))
-  have hLt : A - (E - A) * Real.exp (8 * (T + 1 + τ') / τ') ≤ (φ (W (⌊t / δ⌋₊ + 1))).toReal :=
-    (EReal.coe_le_coe_iff.1 (he _ ▸ hL)).trans <| hanti <| Nat.add_le_add_right
-      (Nat.floor_mono (div_le_div_of_nonneg_right htT (NNReal.coe_nonneg δ))) 1
-  have hsub : (φ (W 0)).toReal - (φ (W (⌊t / δ⌋₊ + 1))).toReal ≤
-      (E - A) * energyDropFactor τ' T := by
-    calc (φ (W 0)).toReal - (φ (W (⌊t / δ⌋₊ + 1))).toReal
-        ≤ E - (A - (E - A) * Real.exp (8 * (T + 1 + τ') / τ')) :=
-          sub_le_sub (EReal.coe_le_coe_iff.1 (he 0 ▸ hE)) hLt
-      _ = (E - A) * energyDropFactor τ' T := by rw [energyDropFactor]; ring
-  exact ⟨fun n ↦ (φ (W n)).toReal, he, ha0, hsub⟩
-
 private lemma le_of_four_mul_le {a b : ℝ≥0} (h : 4 * a ≤ b) : a ≤ b :=
   (le_mul_of_one_le_left zero_le (by norm_num : (1 : ℝ≥0) ≤ 4)).trans h
-
-private lemma eventually_four_mul_le {ι : Type*} {l : Filter ι} {τ : ι → ℝ≥0}
-    (hτ0 : Tendsto τ l (𝓝 0)) {τ' : ℝ≥0} (hτ' : 0 < τ') : ∀ᶠ j in l, 4 * τ j ≤ τ' :=
-  (hτ0.eventually (ge_mem_nhds (by positivity : (0 : ℝ≥0) < τ' / 4))).mono
-    fun _ hj ↦ (mul_le_mul_of_nonneg_left hj zero_le).trans_eq (mul_div_cancel₀ _ (by norm_num))
-
-private lemma moreauYosida_and_apply_eq_toReal {X : Type*} [PseudoMetricSpace X] {φ : X → EReal}
-    {τ₀ τ' : ℝ≥0} (hτ'τ₀ : τ' < τ₀) {x₁ x₀ : X} (h₀ : moreauYosida φ τ₀ x₁ ≠ ⊥)
-    (hx₀ : φ x₀ ≠ ⊤) :
-    moreauYosida φ τ' x₀ = ((moreauYosida φ τ' x₀).toReal : EReal) ∧
-      φ x₀ = ((φ x₀).toReal : EReal) :=
-  ⟨(EReal.coe_toReal (ne_top_of_le_ne_top hx₀ (moreauYosida_le_self φ τ' x₀))
-      (moreauYosida_ne_bot_of_lt hτ'τ₀ (edist_ne_top x₀ x₁) h₀)).symm,
-    (EReal.coe_toReal hx₀ (apply_ne_bot_of_moreauYosida_ne_bot (edist_ne_top x₁ x₀) h₀)).symm⟩
-
-/-- Uniform Cauchy constant for minimizing movements starting at `x₀`. -/
-private def cauchyConst (lam τ' A E T : ℝ) : ℝ :=
-  (2 * Real.exp ((2 * |lam| + lam ^ 2 * τ') * T) + 8) *
-    ((E - A) * energyDropFactor τ' T)
-
-/-- Quantitative Cauchy bound for two minimizing movement sequences from the same finite-energy
-initial point `x₀`, derived from `TauCeti.dist_ceil_sq_le_of_penalizedConvex` and
-`TauCeti.le_apply_and_edist_le_of_forall_mem_moreauYosidaResolvent`. -/
-private lemma dist_ceil_sq_le_of_same_init {τ' τ σ : ℝ≥0} {x₀ : X} {T A E : ℝ}
-    (hτc : PenalizedConvex lam τ φ) (hσc : PenalizedConvex lam σ φ)
-    (hτ : 0 < τ) (hσ : 0 < σ) (hττ' : 4 * τ ≤ τ') (hστ' : 4 * σ ≤ τ')
-    (hmτ : (-lam) * τ ≤ 1 / 2) (hmσ : (-lam) * σ ≤ 1 / 2)
-    (hA : moreauYosida φ τ' x₀ = A) (hE : φ x₀ = E)
-    {U V : ℕ → X} (hU0 : U 0 = x₀) (hV0 : V 0 = x₀)
-    (hU : ∀ n, U (n + 1) ∈ moreauYosidaResolvent φ τ (U n))
-    (hV : ∀ k, V (k + 1) ∈ moreauYosidaResolvent φ σ (V k))
-    {t : ℝ} (ht : t ∈ Icc 0 T) :
-    dist (U ⌈t / (τ : ℝ)⌉₊) (V ⌈t / (σ : ℝ)⌉₊) ^ 2 ≤
-      cauchyConst lam τ' A E T * ((τ : ℝ) + σ) := by
-  obtain ⟨eU, heU, hU0', hdropU⟩ :=
-    exists_toReal_apply_and_sub_le hτ hττ' hU (hU0 ▸ hA.ge) (hU0 ▸ hE.le) ht.1 ht.2
-  obtain ⟨eV, heV, -, hdropV⟩ :=
-    exists_toReal_apply_and_sub_le hσ hστ' hV (hV0 ▸ hA.ge) (hV0 ▸ hE.le) ht.1 ht.2
-  have hbd := TauCeti.dist_ceil_sq_le_of_penalizedConvex hτc hσc hτ hσ hmτ hmσ hU hV heU heV ht.1
-  rw [hU0, hV0, dist_self] at hbd
-  have h4τ : (4 : ℝ) * τ ≤ τ' := by exact_mod_cast hττ'
-  have h4σ : (4 : ℝ) * σ ≤ τ' := by exact_mod_cast hστ'
-  have hexp := exp_twoStepRate_mul_le (B := lam ^ 2 * (τ' : ℝ)) ht.1 ht.2
-    (NNReal.coe_nonneg τ) (NNReal.coe_nonneg σ) (by nlinarith [h4τ, h4σ, sq_nonneg lam])
-  refine hbd.trans <| (twoStepErrorBound_mono (NNReal.coe_nonneg _) (NNReal.coe_nonneg _)
-    hdropU hdropV).trans <| (twoStepErrorBound_le_of_exp_le (NNReal.coe_nonneg _)
-      (NNReal.coe_nonneg _) (hU0'.trans hdropU) hexp).trans_eq ?_
-  simp [cauchyConst, mul_assoc]
-
-/-- Uniform Cauchy property on `[0, T]` for minimizing movement interpolants from `x₀`. -/
-private lemma uniformCauchySeqOn_of_same_init {τ' τ₁ : ℝ≥0} {x₀ : X} {A E : ℝ}
-    (hconv : ∀ τ : ℝ≥0, 0 < τ → τ < τ₁ → PenalizedConvex lam τ φ) (hτ'τ₁ : τ' < τ₁)
-    (hA : moreauYosida φ τ' x₀ = A) (hE : φ x₀ = E)
-    {τc : ℕ → ℝ≥0} (hτc : ∀ j, 0 < τc j) (hτcτ' : ∀ j, 4 * τc j ≤ τ')
-    (hlam_neg : ∀ j, (-lam) * (τc j : ℝ) ≤ 1 / 2) (hτc0 : Tendsto τc atTop (𝓝 0))
-    {Jc : ℕ → ℕ → X} (hJc0 : ∀ j, Jc j 0 = x₀)
-    (hJc : ∀ j k, Jc j (k + 1) ∈ moreauYosidaResolvent φ (τc j) (Jc j k)) (T : ℝ) :
-    UniformCauchySeqOn (fun j t ↦ Jc j ⌈t / (τc j : ℝ)⌉₊) atTop (Icc 0 T) := by
-  have herr : Tendsto (fun p : ℕ × ℕ ↦
-      Real.sqrt (cauchyConst lam τ' A E T * ((τc p.1 : ℝ) + τc p.2))) (atTop ×ˢ atTop) (𝓝 0) :=
-    (Real.continuous_sqrt.tendsto' 0 0 Real.sqrt_zero).comp <| by
-      simpa using (((NNReal.tendsto_coe.2 hτc0).comp tendsto_fst).add
-        ((NNReal.tendsto_coe.2 hτc0).comp tendsto_snd)).const_mul (cauchyConst lam τ' A E T)
-  exact uniformCauchySeqOn_of_dist_le herr <| .of_forall fun p t ht ↦ Real.le_sqrt_of_sq_le <|
-    dist_ceil_sq_le_of_same_init
-      (hconv (τc p.1) (hτc p.1) ((le_of_four_mul_le (hτcτ' p.1)).trans_lt hτ'τ₁))
-      (hconv (τc p.2) (hτc p.2) ((le_of_four_mul_le (hτcτ' p.2)).trans_lt hτ'τ₁))
-      (hτc p.1) (hτc p.2) (hτcτ' p.1) (hτcτ' p.2) (hlam_neg p.1) (hlam_neg p.2)
-      hA hE (hJc0 p.1) (hJc0 p.2) (hJc p.1) (hJc p.2) ht
 
 /-- Constructs a reference scale `τ'` and minimizing movement family `(τc, Jc)` from `x₀` and
 passes to its uniform limit `u`, which is an `EVI_lam` solution with `u 0 = x₀`. -/
@@ -389,7 +282,7 @@ private lemma exists_limit_const_of_penalizedConvex [CompleteSpace X]
   have hτ'min' : τ' < min τ₀ τ₁ := NNReal.coe_lt_coe.1 (by rw [hτ'eq]; exact hτ'min)
   have hτ'τ₀ : τ' < τ₀ := hτ'min'.trans_le (min_le_left _ _)
   have hτ'τ₁ : τ' < τ₁ := hτ'min'.trans_le (min_le_right _ _)
-  obtain ⟨hA, hE⟩ := moreauYosida_and_apply_eq_toReal hτ'τ₀ h₀ hx₀
+  obtain ⟨hA, hE⟩ := moreauYosida_and_apply_eq_toReal hτ'τ₀ (edist_ne_top x₀ x₁) h₀ hx₀
   set τc : ℕ → ℝ≥0 := fun j ↦ τ' / 4 / ↑(j + 1)
   have hτc (j) : 0 < τc j := div_pos (div_pos hτ' four_pos) (Nat.cast_pos.2 j.succ_pos)
   have hτcτ' (j) : 4 * τc j ≤ τ' := (mul_le_mul_of_nonneg_left
@@ -452,7 +345,7 @@ private theorem dist_ceil_sq_le_of_isEVISolution_of_apply_ne_top {X : Type*}
   have hlim : Tendsto (fun j ↦ Jc j ⌈t / (τc j : ℝ)⌉₊) atTop (𝓝 (v t)) :=
     (hunif t ht).tendsto_at ⟨ht, le_rfl⟩
   -- Pass `τc j → 0` in `TauCeti.dist_ceil_sq_le_of_penalizedConvex` between `U` and `Jc j`.
-  obtain ⟨hA, hE⟩ := moreauYosida_and_apply_eq_toReal hτ'τ₀ h₀ hu0
+  obtain ⟨hA, hE⟩ := moreauYosida_and_apply_eq_toReal hτ'τ₀ (edist_ne_top (u 0) x₁) h₀ hu0
   set A : ℝ := (moreauYosida φ τ' (u 0)).toReal; set E : ℝ := (φ (u 0)).toReal
   have hev : ∀ j, dist (U ⌈t / τ⌉₊) (Jc j ⌈t / (τc j : ℝ)⌉₊) ^ 2 ≤
       twoStepErrorBound lam τ (τc j) t (dist (U 0) (u 0))
@@ -555,7 +448,7 @@ private lemma dist_shifted_ceil_sq_le {X : Type*} [PseudoMetricSpace X] [Complet
   have hV0_eq : φ (V 0) = ((φ (V 0)).toReal : EReal) :=
     (EReal.coe_toReal htopj (apply_ne_bot_of_moreauYosida_ne_bot (edist_ne_top x₁ _) h₀)).symm
   obtain ⟨eV, heV, hdrop0, hdropB⟩ :=
-    exists_toReal_apply_and_sub_le hτ hj4 hV hAj hV0_eq.le hs.1 hs.2
+    exists_toReal_apply_and_sub_le hτ hj4 hV hAj hV0_eq.le (hs.1.trans hs.2) hs.2
   rw [mul_comm ((φ (V 0)).toReal - A)] at hdropB
   have hbd :=
     isEVISolution_dist_ceil_sq_le_twoStepErrorBound hu hφ hτ₀ h₀ hconv hτc hτ hmτ hV heV hs.1
@@ -592,9 +485,11 @@ private lemma tendstoUniformlyOn_of_penalizedConvex_nonneg {X : Type*}
   have hτr := NNReal.tendsto_coe.2 hτ0
   have hlam_ev : ∀ᶠ j in l, (-lam) * (τ j : ℝ) ≤ 1 / 2 :=
     (mul_zero (-lam) ▸ hτr.const_mul (-lam)).eventually (ge_mem_nhds (by norm_num))
+  have h4_ev : ∀ᶠ j in l, 4 * τ j ≤ τ₀ / 2 :=
+    (hτ0.const_mul 4).eventually (ge_mem_nhds ((mul_zero (4 : ℝ≥0)).symm ▸ half_pos hτ₀))
   filter_upwards [hτ, hU, (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hτ0
       hτ).eventually hconv, hlam_ev, hτr.eventually (ge_mem_nhds one_pos),
-    eventually_four_mul_le hτ0 (half_pos hτ₀), hτr.eventually (gt_mem_nhds hδ), hA_ev,
+    h4_ev, hτr.eventually (gt_mem_nhds hδ), hA_ev,
     hU0.eventually (Metric.ball_mem_nhds (u 0) hε),
     hU1.eventually (Metric.ball_mem_nhds (u 0) (by positivity : 0 < ε / 2)),
     hE0.eventually (gt_mem_nhds (sq_pos_of_pos (by positivity : 0 < ε / 2)))] with

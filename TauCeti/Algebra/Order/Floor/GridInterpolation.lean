@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Algebra.Order.Floor.Semifield
 public import Mathlib.Algebra.Order.Module.Defs
-public import Mathlib.Order.Interval.Set.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Module
@@ -28,7 +26,7 @@ Using `TauCeti.stepWeight τ n t = ((n + 1) τ - t) / τ`, we define `TauCeti.gr
 reproduction, and monotonicity/order bounds.
 
 Continuity results live in `TauCeti.Topology.ContinuousOn.GridInterpolation`, and right-hand
-derivatives live in `TauCeti.Analysis.Calculus.GridInterpolation`.
+derivatives live in `TauCeti.Analysis.Calculus.Deriv.GridInterpolation`.
 
 ## Main definitions
 * `TauCeti.gridPiecewise`, `TauCeti.stepWeight`, `TauCeti.stepWeightDiffPrimitive`,

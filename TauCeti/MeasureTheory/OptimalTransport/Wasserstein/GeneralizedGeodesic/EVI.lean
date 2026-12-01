@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.GradientFlow.EVI.MinimizingMovement
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.GeneralizedGeodesic.Convex
-import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Complete
 
 /-!
@@ -68,20 +67,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E] [SecondCountableTopology E] [CompleteSpace E]
   {lam : ℝ} {φ : WassersteinSpace 2 E → EReal}
-
-private lemma exists_moreauYosida_ne_bot_and_penalizedConvex
-    (hφ : LowerSemicontinuous φ) (hconv : ∀ ν, GeneralizedGeodesicallyConvex lam φ ν)
-    {μ₀ : WassersteinSpace 2 E} (hμ₀ : φ μ₀ ≠ ⊤) (hμ₀bot : φ μ₀ ≠ ⊥) :
-    ∃ τ₀ : ℝ≥0, 0 < τ₀ ∧ moreauYosida φ τ₀ μ₀ ≠ ⊥ ∧
-      ∀ τ : ℝ≥0, 0 < τ → τ < τ₀ → PenalizedConvex lam τ φ := by
-  obtain ⟨τ₀, hτ₀, hm⟩ := exists_pos_forall_one_add_mul_pos lam
-  let t₀ : ℝ≥0 := τ₀.toNNReal
-  have ht₀ : (t₀ : ℝ) = τ₀ := Real.coe_toNNReal τ₀ hτ₀.le
-  exact ⟨t₀, Real.toNNReal_pos.2 hτ₀,
-    (hconv μ₀).moreauYosida_ne_bot (hφ.lowerSemicontinuousAt μ₀) hμ₀ hμ₀bot
-      (by rw [ht₀]; exact hm hτ₀.le le_rfl) μ₀,
-    fun τ hτ hττ₀ ↦ penalizedConvex_of_generalizedGeodesicallyConvex hconv hτ
-      (hm (NNReal.coe_nonneg τ) ((NNReal.coe_le_coe.2 hττ₀.le).trans_eq ht₀)).le⟩
 
 /-- **Existence of Wasserstein `EVI_λ` flows and uniform convergence of JKO schemes**
 (Ambrosio–Gigli–Savaré, Theorems 4.0.4 and 11.2.1; Ambrosio–Gigli, Theorem 3.25). Let

@@ -46,9 +46,11 @@ limit of a subsequence is a resolvent step.
 
 * `TauCeti.moreauYosida_le_moreauYosida_add`: the bound
   `φ_{τ₀}(x₀) ≤ φ_τ(x) + d(x, x₀)² / (2 (τ₀ - τ))` for `τ < τ₀` and `d(x, x₀) < ∞`, and
-  `TauCeti.moreauYosida_ne_bot_of_lt`,
-  `TauCeti.moreauYosida_ne_bot_of_forall_one_add_mul_pos`: propagation of coercivity to smaller
-  time steps and across `1 + m τ > 0` to points at finite extended distance from `x₀`.
+* `TauCeti.moreauYosida_ne_bot_of_lt`,
+  `TauCeti.moreauYosida_ne_bot_of_forall_one_add_mul_pos`, and
+  `TauCeti.moreauYosida_and_apply_eq_toReal`: propagation of coercivity to smaller
+  time steps, across `1 + m τ > 0`, and finiteness of `φ_{τ'}(x)` and `φ x` at points at finite
+  distance from `x₀`.
 * `TauCeti.le_liminf_apply_add_edist_sq_div`: the penalized energy `φ + d(x, ·)² / (2τ)` is
   lower semicontinuous along any convergence for which `φ` and `d(x, ·)` are.
 * `TauCeti.moreauYosidaResolvent_nonempty`: under the hypotheses above, the resolvent `J_τ x` is
@@ -59,9 +61,12 @@ limit of a subsequence is a resolvent step.
 * `TauCeti.exists_forall_mem_moreauYosidaResolvent`: under the same hypotheses, every point at
   finite distance from `x₀` starts a minimizing movement sequence, in which each term is a
   resolvent step from the previous one.
-* `TauCeti.tendsto_moreauYosidaResolvent_and_mul_apply_of_mem_closure`: when base points converge
-  to `x₀ ∈ closure {x | φ x ≠ ⊤}` and `τ j → 0`, resolvent steps converge to `x₀`, enjoy a
-  uniform coercivity bound on `φ_{τ₀ / 2}`, and satisfy `τ j * ((φ (y j)).toReal - A) → 0`.
+* `TauCeti.tendsto_moreauYosidaResolvent_and_mul_apply_of_mem_closure`: when `φ_{τ₀}(x₁) ≠ ⊥` for
+  a positive reference step `τ₀ > 0`, base points converge to `x₀ ∈ closure {x | φ x ≠ ⊤}`,
+  approximating steps `τ j` are eventually positive with `τ j → 0`, and eventually
+  `y j ∈ J_{τ j} (x j)`, the resolvent steps `y j` converge to `x₀`, enjoy a uniform lower bound
+  `(A : EReal) ≤ φ_{τ₀ / 2}(y j)` (and `φ (y j) ≠ ⊤`) eventually along the filter, and satisfy
+  `τ j * ((φ (y j)).toReal - A) → 0`.
 
 ## Implementation notes
 
@@ -211,6 +216,16 @@ theorem moreauYosida_ne_bot_of_lt (hττ₀ : τ < τ₀) (hx : edist x x₀ ≠
   have := moreauYosida_le_moreauYosida_add (φ := φ) hττ₀ hx
   rw [h, EReal.bot_add, le_bot_iff] at this
   exact h₀ this
+
+/-- For `τ' < τ₀`, if `φ_{τ₀}(x₀) ≠ ⊥`, `φ x ≠ ⊤`, and `d(x, x₀) < ∞`, then both `φ_{τ'}(x)` and
+`φ x` are real numbers. -/
+theorem moreauYosida_and_apply_eq_toReal (hτ'τ₀ : τ' < τ₀) (hx : edist x x₀ ≠ ⊤)
+    (h₀ : moreauYosida φ τ₀ x₀ ≠ ⊥) (hxtop : φ x ≠ ⊤) :
+    moreauYosida φ τ' x = ((moreauYosida φ τ' x).toReal : EReal) ∧
+      φ x = ((φ x).toReal : EReal) :=
+  ⟨(EReal.coe_toReal (ne_top_of_le_ne_top hxtop (moreauYosida_le_self φ τ' x))
+      (moreauYosida_ne_bot_of_lt hτ'τ₀ hx h₀)).symm,
+    (EReal.coe_toReal hxtop (apply_ne_bot_of_moreauYosida_ne_bot (edist_comm x x₀ ▸ hx) h₀)).symm⟩
 
 /-- **Propagation of coercivity across `1 + m τ > 0`.** If `φ_σ(x₀) ≠ ⊥` holds for every time step
 `σ > 0` satisfying `1 + m σ > 0`, then `φ_τ(x) ≠ ⊥` holds for every time step `τ ≥ 0` with
@@ -438,8 +453,7 @@ private lemma tendsto_moreauYosidaResolvent_of_mem_closure (hτ₀ : 0 < τ₀)
       (((tendsto_const_nhds.dist hx).pow 2).div_const _))).eventually <| by
         simpa using gt_mem_nhds (sq_pos_of_pos (by positivity : 0 < ε / 6))
   have h4_ev : ∀ᶠ j in l, 4 * τ j ≤ τ₀ :=
-    (hτ0.eventually (ge_mem_nhds (by positivity : (0 : ℝ≥0) < τ₀ / 4))).mono
-      fun _ hj ↦ (mul_le_mul_of_nonneg_left hj zero_le).trans_eq (mul_div_cancel₀ _ (by norm_num))
+    (hτ0.const_mul 4).eventually (ge_mem_nhds ((mul_zero (4 : ℝ≥0)).symm ▸ hτ₀))
   filter_upwards [hτ, hy, h4_ev,
     hx.eventually (Metric.ball_mem_nhds x₀ (by positivity : 0 < ε / 6)), hτ_ev] with
     j hjτ hj1 hj4 hj0 hjτ_ev
@@ -490,9 +504,11 @@ private lemma tendsto_mul_apply_sub_of_mem_closure (hx₀ : x₀ ∈ closure {x 
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (mul_nonneg (NNReal.coe_nonneg _) (sub_nonneg.2 h0))]
   linarith
 
-/-- When base points `x j → x₀ ∈ closure {z | φ z ≠ ⊤}`, time steps `τ j → 0`, and
-`y j ∈ J_{τ j} (x j)`, the resolvent steps `y j` converge to `x₀`, enjoy a uniform coercivity lower
-bound on `φ_{τ₀ / 2}`, and satisfy `τ j * ((φ (y j)).toReal - A) → 0`. -/
+/-- When `φ_{τ₀}(x₁) ≠ ⊥` for a positive reference step `τ₀ > 0`, base points
+`x j → x₀ ∈ closure {z | φ z ≠ ⊤}`, time steps `τ j` are eventually positive with `τ j → 0`,
+and eventually `y j ∈ J_{τ j} (x j)`, the resolvent steps `y j` converge to `x₀`, satisfy an
+eventual uniform coercivity lower bound `(A : EReal) ≤ φ_{τ₀ / 2}(y j)` together with
+`φ (y j) ≠ ⊤` eventually along `l`, and satisfy `τ j * ((φ (y j)).toReal - A) → 0`. -/
 theorem tendsto_moreauYosidaResolvent_and_mul_apply_of_mem_closure (hτ₀ : 0 < τ₀)
     (h₀ : moreauYosida φ τ₀ x₁ ≠ ⊥) (hx₀ : x₀ ∈ closure {x | φ x ≠ ⊤}) {ι : Type*}
     {l : Filter ι} {τ : ι → ℝ≥0} {x y : ι → X} (hτ : ∀ᶠ j in l, 0 < τ j)

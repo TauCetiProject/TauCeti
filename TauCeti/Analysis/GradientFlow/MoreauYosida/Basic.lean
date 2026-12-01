@@ -415,8 +415,8 @@ theorem apply_add_le_apply_add_of_mem_moreauYosidaResolvent (hτ : 0 < τ)
   rw [mem_moreauYosidaResolvent_iff_isMinOn, isMinOn_univ_iff] at hy
   simpa only [coe_edist_sq_div_eq_coe_dist_sq_div hτ] using hy z
 
-/-- One-step energy comparison in real numbers for a resolvent step `y ∈ J_τ x` (`τ > 0`)
-against any point `v` with finite real energy (`φ v ≠ ⊥` and `φ v ≠ ⊤`). -/
+/-- One-step energy comparison in real numbers for a resolvent step `y ∈ J_τ x` (`τ > 0`) with
+`φ y ≠ ⊥` against any point `v` with finite real energy (`φ v ≠ ⊥` and `φ v ≠ ⊤`). -/
 theorem toReal_apply_add_le_of_mem_moreauYosidaResolvent (hτ : 0 < τ) (hy_bot : φ y ≠ ⊥)
     {v : X} (hv_bot : φ v ≠ ⊥) (hy : y ∈ moreauYosidaResolvent φ τ x) (hv : φ v ≠ ⊤) :
     (φ y).toReal + dist x y ^ 2 / (2 * τ) ≤ (φ v).toReal + dist x v ^ 2 / (2 * τ) := by
