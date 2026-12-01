@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.MeasureTheory.Integral.RieszThorin
+import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
 /-!
@@ -41,9 +43,10 @@ stated for linear maps on simple functions. For Hausdorff's inequality the map s
 function on the circle to its Fourier coefficients; the Haar measure is finite, so simple functions
 are integrable and the coefficients are linear on them. A function `f ∈ Lᵖ` is the limit of simple
 functions `gₙ` both in `L¹` and in `Lᵖ`; the `L¹` convergence makes `ĝₙ → f̂` at every frequency,
-by the `ℓ^∞` bound, and Fatou's lemma for the `ℓ^{p'}` norms passes the inequality to the limit.
-This is the argument for the Fourier integral on a Euclidean space
-(`MeasureTheory.Integrable.eLpNorm_fourier_le`), with the counting measure on the frequency side.
+by the `ℓ^∞` bound, and Fatou's lemma for the `ℓ^{p'}` norms passes the inequality to the limit
+(`MeasureTheory.Integrable.eLpNorm_le_of_forall_simpleFunc`). This is the argument for the
+Fourier integral on a Euclidean space (`MeasureTheory.Integrable.eLpNorm_fourier_le`), with the
+counting measure on the frequency side.
 
 For Young's inequality the map sends a simple sequence `c` to the trigonometric polynomial
 `∑_{n ∈ s} c n e_n` over a fixed finite set `s`; its Fourier coefficients are those of `c` on `s`
@@ -68,32 +71,13 @@ public section
 open MeasureTheory Filter Topology Set AddCircle
 open scoped ENNReal NNReal
 
-variable {T : ℝ} [hT : Fact (0 < T)]
+variable {T : ℝ} [Fact (0 < T)]
 
 namespace TauCeti
 
 section Normed
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-/-- The Fourier coefficients of a function that is not integrable on the circle all vanish. -/
-theorem fourierCoeff_eq_zero_of_not_integrable {f : AddCircle T → E}
-    (hf : ¬Integrable f haarAddCircle) : fourierCoeff f = 0 := by
-  ext n
-  refine integral_undef fun h ↦ hf ?_
-  refine (h.fourier_smul n).congr (ae_of_all _ fun t ↦ ?_)
-  dsimp only
-  rw [smul_smul, ← fourier_add, add_neg_cancel, fourier_zero, one_smul]
-
-/-- Every Fourier coefficient of a function on the circle is bounded by its `L¹` norm. -/
-theorem eNorm_fourierCoeff_le_eLpNorm_one (f : AddCircle T → E) (n : ℤ) :
-    ‖fourierCoeff f n‖ₑ ≤ eLpNorm f 1 haarAddCircle := by
-  by_cases hf : Integrable f haarAddCircle
-  swap
-  · simp [fourierCoeff_eq_zero_of_not_integrable hf]
-  rw [eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable]
-  refine (eNorm_integral_le_lintegral_eNorm _).trans_eq (lintegral_congr fun t ↦ ?_)
-  rw [eNorm_smul, fourier_apply, Circle.eNorm_coe, one_mul]
 
 /-- **The `ℓ^∞` bound for Fourier coefficients**: `‖f̂‖_{ℓ^∞} ≤ ‖f‖_{L¹}` on the circle. -/
 theorem eLpNorm_fourierCoeff_top_le (f : AddCircle T → E) :
@@ -104,21 +88,6 @@ theorem eLpNorm_fourierCoeff_top_le (f : AddCircle T → E) :
 end Normed
 
 end TauCeti
-
-namespace MeasureTheory.MemLp
-
-/-- **Parseval's identity** for the `L²` seminorms: the Fourier coefficients of a square
-integrable function on the circle have `‖f̂‖_{ℓ²(ℤ)} = ‖f‖_{L²}`. -/
-theorem eLpNorm_fourierCoeff_two_eq {f : AddCircle T → ℂ}
-    (hf : MemLp f 2 AddCircle.haarAddCircle) :
-    eLpNorm (fourierCoeff f) 2 Measure.count = eLpNorm f 2 AddCircle.haarAddCircle := by
-  have : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨one_le_two⟩
-  rw [← fourierCoeff_congr_ae hf.coeFn_toLp, ← eLpNorm_congr_ae hf.coeFn_toLp]
-  have hrepr : ⇑(fourierBasis.repr (hf.toLp f)) = fourierCoeff (hf.toLp f) :=
-    funext (fourierBasis_repr _)
-  rw [← hrepr, lp.eLpNorm_count, LinearIsometryEquiv.eNorm_map, Lp.eNorm_def]
-
-end MeasureTheory.MemLp
 
 namespace TauCeti.HausdorffYoung
 
@@ -142,11 +111,6 @@ private theorem eLpNorm_fourierCoeffSimpleFunc (g : SimpleFunc (AddCircle T) ℂ
     eLpNorm (fourierCoeffSimpleFunc g) q Measure.count = eLpNorm (fourierCoeff g) q Measure.count :=
   eLpNorm_congr_ae (AEEqFun.coeFn_mk _ _)
 
-/-- The conjugate exponent of `p ≤ 2` is at least `2`. -/
-private theorem two_le_conjExponent {p : ℝ≥0∞} (hp₂ : p ≤ 2) : 2 ≤ p.conjExponent := by
-  have h := ENNReal.conjExponent_le_conjExponent hp₂
-  rwa [ENNReal.HolderConjugate.conjExponent_eq (p := 2) (q := 2)] at h
-
 /-- The Hausdorff–Young inequality for simple functions on the circle. -/
 private theorem eLpNorm_fourierCoeff_simpleFunc_le (g : SimpleFunc (AddCircle T) ℂ) {p : ℝ≥0∞}
     (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) :
@@ -155,7 +119,7 @@ private theorem eLpNorm_fourierCoeff_simpleFunc_le (g : SimpleFunc (AddCircle T)
   have key := eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_two_le (μ := haarAddCircle)
     (p := p) (q := p.conjExponent) (T := fourierCoeffSimpleFunc) (M₀ := 1) (M₁ := 1)
     (fun g' ↦ ?_) (fun g' ↦ ?_)
-    (two_le_conjExponent hp₂) g
+    (ENNReal.two_le_conjExponent hp₂) g
   · simpa [eLpNorm_fourierCoeffSimpleFunc] using key
   · rw [eLpNorm_fourierCoeffSimpleFunc, ENNReal.coe_one, one_mul]
     exact eLpNorm_fourierCoeff_top_le _
@@ -176,51 +140,20 @@ theorem eLpNorm_fourierCoeff_le (f : AddCircle T → ℂ) {p : ℝ≥0∞} (hp�
   swap
   · rw [fourierCoeff_eq_zero_of_not_integrable hf, eLpNorm_zero]
     exact bot_le
-  -- Pass to a strongly measurable representative `f'`, which has the same Fourier coefficients.
-  have hfm := hf.aestronglyMeasurable
-  set f' := hfm.mk f
-  have hff' : f =ᵐ[haarAddCircle] f' := hfm.ae_eq_mk
-  have hf'i : Integrable f' haarAddCircle := hf.congr hff'
-  have hf'm : StronglyMeasurable f' := hfm.stronglyMeasurable_mk
-  rw [fourierCoeff_congr_ae hff', eLpNorm_congr_ae hff']
-  rcases eq_or_ne (eLpNorm f' p haarAddCircle) ∞ with h | h
+  rcases eq_or_ne (eLpNorm f p haarAddCircle) ∞ with h | h
   · rw [h]
     exact le_top
-  have hp_top : p ≠ ∞ := (hp₂.trans_lt ENNReal.ofNat_lt_top).ne
-  -- Simple functions `gₙ` converging to `f'` in `L¹` and in `Lᵖ`.
-  set g : ℕ → SimpleFunc (AddCircle T) ℂ := fun n ↦
-    SimpleFunc.approxOn f' hf'm.measurable (range f' ∪ {0}) 0 (by simp) n
-  have hcl : ∀ᵐ x ∂haarAddCircle, f' x ∈ closure (range f' ∪ {0}) :=
-    ae_of_all _ fun x ↦ subset_closure (Or.inl (mem_range_self x))
-  have hg₁ : Tendsto (fun n ↦ eLpNorm (⇑(g n) - f') 1 haarAddCircle) atTop (𝓝 0) :=
-    SimpleFunc.tendsto_approxOn_Lp_eLpNorm hf'm.measurable _ ENNReal.one_ne_top hcl
-      (by simpa using (memLp_one_iff_integrable.2 hf'i).eLpNorm_lt_top)
-  have hgp : Tendsto (fun n ↦ eLpNorm (⇑(g n) - f') p haarAddCircle) atTop (𝓝 0) :=
-    SimpleFunc.tendsto_approxOn_Lp_eLpNorm hf'm.measurable _ hp_top hcl (by simpa using h.lt_top)
-  -- The `L¹` convergence makes the Fourier coefficients converge at every frequency.
-  have hlim (k : ℤ) : Tendsto (fun n ↦ fourierCoeff (g n) k) atTop (𝓝 (fourierCoeff f' k)) := by
-    rw [tendsto_iff_edist_tendsto_0]
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hg₁ (fun _ ↦ bot_le)
-      fun n ↦ ?_
-    have hsub : fourierCoeff (g n) k - fourierCoeff f' k = fourierCoeff (⇑(g n) - f') k := by
-      have h := fourierCoeff.add hf'i ((SimpleFunc.integrable_of_isFiniteMeasure (g n)).sub hf'i)
-      rw [add_sub_cancel] at h
-      rw [h, Pi.add_apply, add_sub_cancel_left]
-    rw [eDist_eq_eNorm_sub, hsub]
-    exact eNorm_fourierCoeff_le_eLpNorm_one _ k
-  -- Fatou's lemma and the inequality for the simple functions `gₙ`.
-  calc eLpNorm (fourierCoeff f') p.conjExponent Measure.count
-      ≤ atTop.liminf fun n ↦ eLpNorm (fourierCoeff (g n)) p.conjExponent Measure.count :=
-        Lp.eLpNorm_lim_le_liminf_eLpNorm (fun _ ↦ .of_discrete) _ .of_discrete
-          (ae_of_all _ hlim)
-    _ ≤ atTop.liminf fun n ↦
-          eLpNorm f' p haarAddCircle + eLpNorm (⇑(g n) - f') p haarAddCircle := by
-        refine liminf_le_liminf (Eventually.of_forall fun n ↦ ?_)
-        refine (eLpNorm_fourierCoeff_simpleFunc_le (g n) hp₁ hp₂).trans ?_
-        calc eLpNorm (g n) p haarAddCircle = eLpNorm (f' + (⇑(g n) - f')) p haarAddCircle := by
-              rw [add_sub_cancel]
-          _ ≤ _ := eLpNorm_add_le hp₁
-    _ = eLpNorm f' p haarAddCircle := by simpa using (tendsto_const_nhds.add hgp).liminf_eq
+  -- Approximate `f` by simple functions; the `L¹` convergence makes the Fourier coefficients
+  -- converge at every frequency, by the `ℓ^∞` bound.
+  simpa using hf.eLpNorm_le_of_forall_simpleFunc (memLp_iff.2 h.lt_top)
+    hp₁ (hp₂.trans_lt ENNReal.ofNat_lt_top).ne (C := 1) (fun _ _ ↦ .of_discrete)
+    (fun g _ ↦ by simpa using eLpNorm_fourierCoeff_simpleFunc_le g hp₁ hp₂)
+    fun g hg hg₁ ↦ ae_of_all _ fun k ↦ by
+      rw [tendsto_iff_edist_tendsto_0]
+      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hg₁ (fun _ ↦ bot_le)
+        fun n ↦ ?_
+      rw [eDist_eq_eNorm_sub, ← fourierCoeff_sub (hg n) hf]
+      exact eNorm_fourierCoeff_le_eLpNorm_one _ k
 
 end TauCeti
 
@@ -242,24 +175,6 @@ end MeasureTheory.MemLp
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-omit hT in
-/-- A trigonometric polynomial is continuous. -/
-theorem continuous_sum_fourier_smul (s : Finset ℤ) (c : ℤ → E) :
-    Continuous fun x : AddCircle T ↦ ∑ n ∈ s, fourier n x • c n := by
-  fun_prop
-
-/-- The Fourier coefficients of the trigonometric polynomial `∑_{n ∈ s} c n e_n` are `c n` for
-`n ∈ s` and `0` elsewhere. -/
-theorem fourierCoeff_sum_fourier_smul [CompleteSpace E] (s : Finset ℤ) (c : ℤ → E) :
-    fourierCoeff (fun x : AddCircle T ↦ ∑ n ∈ s, fourier n x • c n) = (s : Set ℤ).indicator c := by
-  have hsum : Summable fun n ↦ ‖(s : Set ℤ).indicator c n‖ :=
-    summable_of_ne_finset_zero (s := s) fun n hn ↦ by simp [hn]
-  rw [← fourierCoeff_tsum_fourier_smul (T := T) hsum]
-  congr 1
-  ext x
-  rw [tsum_eq_sum (s := s) fun n hn ↦ by simp [hn]]
-  exact Finset.sum_congr rfl fun n hn ↦ by simp [hn]
 
 /-- A trigonometric polynomial is bounded by the `ℓ¹` norm of its coefficients:
 `‖∑_{n ∈ s} c n e_n‖_{L^∞} ≤ ‖c‖_{ℓ¹}`. -/
@@ -331,7 +246,7 @@ theorem eLpNorm_sum_fourier_smul_le (s : Finset ℤ) (c : ℤ → ℂ) {p : ℝ�
   have key := eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_two_le (μ := Measure.count)
     (p := p) (q := p.conjExponent) (T := fourierSumSimpleFunc (T := T) s) (M₀ := 1) (M₁ := 1)
     (fun d ↦ ?_) (fun d ↦ ?_)
-    (two_le_conjExponent hp₂) (indicatorSimpleFunc s c)
+    (ENNReal.two_le_conjExponent hp₂) (indicatorSimpleFunc s c)
   · -- The polynomial with coefficients `c` on `s` and `0` elsewhere is the same polynomial.
     have hsum : (fun x : AddCircle T ↦ ∑ n ∈ s, fourier n x • (s : Set ℤ).indicator c n) =
         fun x ↦ ∑ n ∈ s, fourier n x • c n :=
