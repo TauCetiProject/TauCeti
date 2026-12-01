@@ -92,20 +92,20 @@ injective is faithfully flat. Over a perfect field, reducedness of `H` suffices.
 theorem faithfullyFlat_of_injective_of_isGeometricallyReduced
     [Algebra.IsGeometricallyReduced k H] (f : H ⟶ K) (hf : Function.Injective f.hom) :
     f.hom.toAlgHom.toRingHom.FaithfullyFlat :=
-  faithfullyFlat_of_forall_finiteType f fun _ _ _ _ i j g hi _ hg ↦
+  faithfullyFlat_of_forall_finiteType f fun _ _ _ _ i _ g hi _ hg ↦
     have := Algebra.IsGeometricallyReduced.of_injective i.hom.toAlgHom hi
     (faithfullyFlat_iff_injective_of_isGeometricallyReduced g).mpr
-      (Function.Injective.of_comp (f := j.hom) (hg ▸ hf.comp hi : Function.Injective (g ≫ j).hom))
+      (injective_hom_of_comp_eq hg hf hi)
 
 /-- **Over a field of characteristic zero, every injective morphism of commutative Hopf algebras
 is faithfully flat.** Neither algebra needs to be of finite type. -/
 theorem faithfullyFlat_of_injective_of_charZero [CharZero k] (f : H ⟶ K)
     (hf : Function.Injective f.hom) : f.hom.toAlgHom.toRingHom.FaithfullyFlat :=
-  faithfullyFlat_of_forall_finiteType f fun P _ _ _ _ j g hi _ hg ↦
+  faithfullyFlat_of_forall_finiteType f fun P _ _ _ _ _ g hi _ hg ↦
     -- Each finite-type approximation has smooth, hence geometrically reduced, source (Cartier).
     have : Algebra.Smooth k P :=
       (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k P)
     (faithfullyFlat_iff_injective_of_isGeometricallyReduced g).mpr
-      (Function.Injective.of_comp (f := j.hom) (hg ▸ hf.comp hi : Function.Injective (g ≫ j).hom))
+      (injective_hom_of_comp_eq hg hf hi)
 
 end TauCeti.CommHopfAlgCat
