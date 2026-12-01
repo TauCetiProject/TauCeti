@@ -63,6 +63,8 @@ extended by its inverse on the orbit of `b` when the orbits differ, and by the i
   stabilizer of `X` is contained in a stabilizer of `Y`.
 * `Equiv.Perm.viaEmbedding_smul`: an equivariant permutation, extended along an equivariant
   embedding, is equivariant.
+* `TauCeti.MulAction.orbitEquivOfStabilizerEq`: for points `a` and `b` with the same stabilizer,
+  the equivariant bijection `g • a ↦ g • b` between their orbits.
 * `TauCeti.MulAction.exists_perm_map_smul_apply_eq_iff`: an equivariant permutation carries `a` to
   `b` exactly when `a` and `b` have the same stabilizer.
 -/
@@ -302,13 +304,16 @@ section EquivariantPerm
 variable {a b : X}
 
 /-- For points `a` and `b` with the same stabilizer, the bijection `g • a ↦ g • b` between their
-orbits. -/
-private noncomputable def orbitEquivOfStabilizerEq (h : stabilizer G a = stabilizer G b) :
+orbits. Without the hypothesis the assignment is not well defined. The bijection is equivariant,
+by `orbitEquivOfStabilizerEq_smul`. -/
+noncomputable def MulAction.orbitEquivOfStabilizerEq (h : stabilizer G a = stabilizer G b) :
     orbit G a ≃ orbit G b :=
   (orbitEquivQuotientStabilizer G a).trans
     ((Subgroup.quotientEquivOfEq h).trans (orbitEquivQuotientStabilizer G b).symm)
 
-private theorem orbitEquivOfStabilizerEq_mk (h : stabilizer G a = stabilizer G b) (g : G) :
+/-- `orbitEquivOfStabilizerEq` sends `g • a` to `g • b`. -/
+@[simp]
+theorem MulAction.orbitEquivOfStabilizerEq_mk (h : stabilizer G a = stabilizer G b) (g : G) :
     orbitEquivOfStabilizerEq h ⟨g • a, mem_orbit a g⟩ = ⟨g • b, mem_orbit b g⟩ := by
   have hg : orbitEquivQuotientStabilizer G a ⟨g • a, mem_orbit a g⟩ = (g : G ⧸ stabilizer G a) :=
     (Equiv.eq_symm_apply _).mp (Subtype.ext (orbitEquivQuotientStabilizer_symm_apply G a g).symm)
@@ -316,7 +321,9 @@ private theorem orbitEquivOfStabilizerEq_mk (h : stabilizer G a = stabilizer G b
     Subgroup.quotientEquivOfEq_mk]
   exact Subtype.ext (orbitEquivQuotientStabilizer_symm_apply G b g)
 
-private theorem orbitEquivOfStabilizerEq_smul (h : stabilizer G a = stabilizer G b) (g : G)
+/-- `orbitEquivOfStabilizerEq` is equivariant. -/
+@[simp]
+theorem MulAction.orbitEquivOfStabilizerEq_smul (h : stabilizer G a = stabilizer G b) (g : G)
     (x : orbit G a) :
     orbitEquivOfStabilizerEq h (g • x) = g • orbitEquivOfStabilizerEq h x := by
   obtain ⟨x, hx⟩ := x
@@ -324,6 +331,14 @@ private theorem orbitEquivOfStabilizerEq_smul (h : stabilizer G a = stabilizer G
   have hk (c : X) : g • (⟨k • c, mem_orbit c k⟩ : orbit G c) =
       ⟨(g * k) • c, mem_orbit c (g * k)⟩ := Subtype.ext (mul_smul g k c).symm
   rw [hk a, orbitEquivOfStabilizerEq_mk, orbitEquivOfStabilizerEq_mk, hk b]
+
+/-- The inverse of `orbitEquivOfStabilizerEq` is the bijection `g • b ↦ g • a`. -/
+@[simp]
+theorem MulAction.orbitEquivOfStabilizerEq_symm (h : stabilizer G a = stabilizer G b) :
+    (orbitEquivOfStabilizerEq h).symm = orbitEquivOfStabilizerEq h.symm := by
+  refine Equiv.ext fun ⟨x, hx⟩ ↦ ?_
+  obtain ⟨k, rfl⟩ := mem_orbit_iff.mp hx
+  rw [Equiv.symm_apply_eq, orbitEquivOfStabilizerEq_mk, orbitEquivOfStabilizerEq_mk]
 
 /-- An equivariant permutation carries `a` to `b` exactly when `a` and `b` have the same
 stabilizer. The two points need not lie in one orbit. -/

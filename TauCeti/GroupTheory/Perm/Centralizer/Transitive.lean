@@ -75,13 +75,6 @@ section Pretransitive
 
 variable [IsPretransitive G Ω]
 
-/-- The permutation representation on the cosets of a point stabilizer of a transitive action,
-read on `Ω` through `TauCeti.quotientStabilizerEquiv`, is the action itself. -/
-private theorem permutationRepresentation_quotientStabilizerEquiv (a : Ω) :
-    (quotientStabilizerEquiv G a).permutationRepresentation = toPermHom G Ω :=
-  (quotientStabilizerEquiv G a).permutationRepresentation_eq_of_map_smul
-    fun g q ↦ quotientStabilizerEquiv_smul G a g q
-
 /-- For a transitive action of `G` and a point `a`, the isomorphism from the quotient
 `N_G(G_a) / G_a` of the normalizer of the stabilizer of `a` onto the centralizer of the image of
 `G` in the permutations. The class of `n` goes to the permutation `g • a ↦ (g * n⁻¹) • a`; see
