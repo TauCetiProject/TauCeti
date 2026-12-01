@@ -32,11 +32,12 @@ same namespace): along a further subsequence, the solutions rescaled at points `
 `∫ ω(∂ₛw, ∂ₜw)` lies between a quantum `κ z > 0`, fixed with the data before the sequence, and the
 mass `m z`.
 
-The quanta and the bubbles come from the bubble at an energy concentration point
-(`exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_of_concentration`), applied on
-a closed disc about each point of `S`. The pair of pants is not compact, but each such disc is, so
-the structures are uniformly tame and the Hamiltonian vector fields bounded there; the quantum of
-the disc about `z` depends only on the frozen structure `J(z, ·)`. The upper bound by the mass is
+The quanta and the bubbles come from the bubble at an energy concentration point, applied on a
+closed disc about each point of the open domain `S`
+(`exists_forall_closedBall_subset_forall_exists_rescale_of_concentration`, in the same namespace).
+The pair of pants is not compact, but each such disc is, so the structures are uniformly tame and
+the Hamiltonian vector fields bounded there; the quantum of the disc about `z` depends only on the
+frozen structure `J(z, ·)`. The upper bound by the mass is
 `TauCeti.le_ofReal_of_tendsto_setIntegral_ball`.
 
 The bubbles are planes. Extending them to spheres of `M` needs the removal of their singularity
@@ -65,95 +66,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
-
-/-- The quanta of the frozen structures on the pair of pants `S`. Every point `z ∈ S` is the centre
-of a closed disc of radius `r z` in `S`, and there is a quantum `κ z > 0` such that energy at least
-`δ > 0` concentrating at `z` along smooth Floer solutions on the open disc of radius `r z` produces
-a bubble at `z`: a smooth plane, holomorphic for the frozen structure `J(z, ·)`, whose area is at
-least `κ z` and at most the lower limit of the energies of the discs about `z`. This is the bubble
-at an energy concentration point on the compact disc. -/
-private theorem exists_forall_pos_forall_exists_rescale_of_concentration_thricePuncturedSphereReal
-    (hω : ω.IsNondegenerate) {K : ℂ → M → ℂ →L[ℝ] ℝ}
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJ : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α J)
-      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
-    (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
-      (fun z x ↦ K (equivRealProdCLM.symm z) x 1))
-      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
-    (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
-      (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I))
-      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
-    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
-    (hJ₀ : ∀ z ∈ thricePuncturedSphereReal,
-      ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J z x v = J₀ x v)
-    (hJc : ∀ D, IsCompact D → D ⊆ thricePuncturedSphereReal → ∃ c > 0, ∀ z ∈ D, ∀ x v,
-      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v))
-    (hB : ∀ D, IsCompact D → D ⊆ thricePuncturedSphereReal → ∃ B, ∀ z ∈ D, ∀ x,
-      ‖mvfderiv I e x (ω.hamiltonianVectorField
-        (fun y ↦ K (equivRealProdCLM.symm z) y 1) x)‖ ≤ B ∧
-      ‖mvfderiv I e x (ω.hamiltonianVectorField
-        (fun y ↦ K (equivRealProdCLM.symm z) y Complex.I) x)‖ ≤ B)
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) :
-    ∃ r κ : ℝ × ℝ → ℝ, ∀ z ∈ thricePuncturedSphereReal, 0 < r z ∧
-      closedBall z (r z) ⊆ thricePuncturedSphereReal ∧ 0 < κ z ∧
-      ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃δ : ℝ⦄, 0 < δ →
-      (∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) (ball z (r z))) →
-      (∀ n, ∀ y ∈ ball z (r z),
-        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (u n y))
-          (ω.perturbedMFDeriv (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-            (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) (u n) y).toLinearMap) →
-      (∀ ρ > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ρ ∩ ball z (r z),
-        ω.floerEnergyDensity (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) (u n) y) →
-      ∃ (φ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (w : ℝ × ℝ → M), StrictMono φ ∧
-        (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
-        TendstoLocallyUniformly (fun n y ↦ e (u (φ n) (c' n + ε n • y))) (e ∘ w) atTop ∧
-        ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) w ∧
-        (∀ y, mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag =
-          J z (w y) (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)) ∧
-        ENNReal.ofReal (κ z) ≤ ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ∧
-        ∀ ρ > 0, ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤
-          liminf (fun n ↦ ∫⁻ y in ball z ρ, ENNReal.ofReal (ω.floerEnergyDensity
-            (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-            (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) y)) atTop := by
-  set S := thricePuncturedSphereReal
-  have hS : IsOpen S := isOpen_thricePuncturedSphereReal
-  have : T2Space M := .of_injective_continuous he_inj he.continuous
-  have hr : ∀ z ∈ S, ∃ r > 0, closedBall z r ⊆ S := fun z hz ↦
-    nhds_basis_closedBall.mem_iff.1 (hS.mem_nhds hz)
-  choose! r hr0 hrS using hr
-  -- On the compact disc about `z`, the structures are uniformly tame and the Hamiltonian vector
-  -- fields bounded, so the bubble theorem at an energy concentration point applies there.
-  have hbub (z : ℝ × ℝ) (hz : z ∈ S) :=
-    have hc := hJc _ (isCompact_closedBall z (r z)) (hrS z hz)
-    have hBz := hB _ (isCompact_closedBall z (r z)) (hrS z hz)
-    have hsub (x : M) : closedBall z (r z) ×ˢ (extChartAt I x).target ⊆
-        S ×ˢ (extChartAt I x).target :=
-      prod_mono (hrS z hz) subset_rfl
-    hω.exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_of_concentration
-      (U := closedBall z (r z)) isCompact_univ (fun x _ ↦ he.mdifferentiable one_ne_zero x)
-      he_inj.injOn (fun x _ ↦ ((hJ x).of_le one_le_two).mono (hsub x))
-      (fun x _ ↦ ((hXs x).of_le one_le_two).mono (hsub x))
-      (fun x _ ↦ ((hXt x).of_le one_le_two).mono (hsub x)) (fun y hy ↦ hJt y (hrS z hz hy))
-      hc.choose_spec.1 (fun y hy x _ v ↦ hc.choose_spec.2 y hy x v)
-      (fun y hy x _ ↦ (hBz.choose_spec y hy x).1) (fun y hy x _ ↦ (hBz.choose_spec y hy x).2)
-      (fun y hy ↦ hJ₀ y (hrS z hz hy))
-  choose! κ hκ hκbub using hbub
-  refine ⟨r, fun z ↦ κ z z, fun z hz ↦ ⟨hr0 z hz, hrS z hz, hκ z hz z,
-    fun u δ hδ hu hfl hconc ↦ ?_⟩⟩
-  have hballS : ball z (r z) ⊆ S := ball_subset_closedBall.trans (hrS z hz)
-  obtain ⟨φ, c', ε, w, hφ, hε, hc', hε0, hconv, hw, -, hhol, hκw, hle⟩ :=
-    hκbub z hz isOpen_ball ball_subset_closedBall (mem_ball_self (hr0 z hz)) hδ hu
-      (fun _ ↦ mapsTo_univ _ _)
-      (fun n ↦ ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt isOpen_ball
-        ((hu n).of_le (by simp))
-        (fun α ↦ (hXs α).continuousOn.mono (prod_mono hballS subset_rfl))
-        (fun α ↦ (hXt α).continuousOn.mono (prod_mono hballS subset_rfl))) hfl hconc
-  exact ⟨φ, c', ε, w, hφ, hε, hc', hε0, hconv, hw, hhol, hκw, hle⟩
 
 /-- **Gromov–Floer compactness for Floer pairs of pants in a closed manifold, with a bubble at
 every bubbling point.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, and let `K`
@@ -284,9 +196,11 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_
       (fun _ _ ↦ hJt) (fun D hD hDS ↦ (hJc D hD hDS).imp fun _ h ↦ ⟨h.1, fun _ _ ↦ h.2⟩)
       (fun D hD hDS ↦ (hB D hD hDS).imp fun _ h _ _ ↦ h) (fun _ _ ↦ hKH) hH hHs
       (fun _ _ ↦ hJe) he he_inj
-  obtain ⟨r, κ, hrκ⟩ :=
-    exists_forall_pos_forall_exists_rescale_of_concentration_thricePuncturedSphereReal hω hJ hXs
-      hXt hJt hJ₀ hJc hB he he_inj
+  -- The quanta and the bubbles on closed discs about the points of `S`.
+  have : T2Space M := .of_injective_continuous he_inj he.continuous
+  obtain ⟨r, κ, hrκ⟩ := hω.exists_forall_closedBall_subset_forall_exists_rescale_of_concentration hS
+    (fun α ↦ (hJ α).of_le one_le_two) (fun α ↦ (hXs α).of_le one_le_two)
+    (fun α ↦ (hXt α).of_le one_le_two) hJt hJ₀ hJc hB he he_inj
   refine ⟨δ, hδ, κ, fun z hz ↦ (hrκ z hz).2.2.1, fun u E hu hfl hint hE ↦ ?_⟩
   obtain ⟨φ, hφ, -, -, -, Z, v, m, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl, hint_v,
     hδm, hm, hmE⟩ := hacc (p := fun _ ↦ 0) (fun _ ↦ rfl) hu hfl hint hE

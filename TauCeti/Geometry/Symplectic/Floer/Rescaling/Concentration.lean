@@ -35,6 +35,13 @@ the two: every bubbling point carries a bubble, whose area is at most the mass l
   set on which it is defined, from energy quantization for the frozen structure `J(z₀, ·)` on the
   compact set `K` containing the solutions
   (`TauCeti.SmoothTwoForm.Tames.exists_pos_forall_ofReal_le_lintegral_eval₂_of_ne`).
+* **Quanta and bubbles on closed discs of an open domain** (in the namespace
+  `TauCeti.SmoothTwoForm.IsNondegenerate`,
+  `exists_forall_closedBall_subset_forall_exists_rescale_of_concentration`).
+  In a closed manifold, with the structures uniformly tame and the Hamiltonian vector fields
+  bounded only over compact subsets of an open domain `U`, every `z ∈ U` is the centre of a
+  closed disc in `U` on which the previous result applies, giving a quantum `κ z` and bubbles for
+  energy concentrating at `z`.
 * **Compactness with bubbles** (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
   `exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_of_mapsTo`).
   In the compactness theorem with masses, every bubbling point `z ∈ Z` carries a bubble, along a
@@ -176,6 +183,87 @@ theorem exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_of_c
     (hhol w).trans (hJ₀z _ _).symm
   exact ⟨φ₁ ∘ φ₂, c', ε, v, hφ₁.comp hφ₂, hε, hc', hε0, hconv, hv, hvK, hhol',
     hκq z₀ (hΩU hz₀) (hv.of_le (by simp)) hvK hhol' hne, harea⟩
+
+/-- **Quanta and bubbles on closed discs of an open domain, in a closed manifold.** Let `U` be an
+open subset of the domain, and let the structures `J(z, x)` and the Hamiltonian vector fields of
+`K_s` and `K_t`, read in the chart at every point of the compact manifold `M`, be `C¹` on
+`U × (extChartAt I x).target`, with each frozen structure `J(z, ·)`, `z ∈ U`, a smooth almost
+complex structure tamed by `ω`. Let `e : M → F` be an injective `C¹` map for which the structures
+are uniformly tame and the pushforwards of the Hamiltonian vector fields bounded over every compact
+subset of `U`. Then every point `z ∈ U` is the centre of a closed disc of radius `r z > 0` in `U`,
+and there is a quantum `κ z > 0` such that energy at least `δ > 0` concentrating at `z` along
+smooth Floer solutions on the open disc of radius `r z` produces a bubble at `z`: a smooth plane,
+holomorphic for the frozen structure `J(z, ·)`, whose area is at least `κ z` and at most the lower
+limit of the energies of the discs about `z`. This is the bubble at an energy concentration point
+(`exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_of_concentration`), applied on
+the compact disc about `z`, where the structures are uniformly tame and the vector fields bounded;
+it serves domains, such as the pair of pants, that are open but not compact. -/
+theorem exists_forall_closedBall_subset_forall_exists_rescale_of_concentration [CompactSpace M]
+    (hω : ω.IsNondegenerate) (hU : IsOpen U)
+    (hJ : ∀ x, ContDiffOn ℝ 1 (Floer.almostComplexInChartAt I x J) (U ×ˢ (extChartAt I x).target))
+    (hXs : ∀ x,
+      ContDiffOn ℝ 1 (ω.hamiltonianVectorFieldInChartAt x Ks) (U ×ˢ (extChartAt I x).target))
+    (hXt : ∀ x,
+      ContDiffOn ℝ 1 (ω.hamiltonianVectorFieldInChartAt x Kt) (U ×ˢ (extChartAt I x).target))
+    (hJt : ∀ z ∈ U, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
+    (hJ₀ : ∀ z ∈ U, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J z x v = J₀ x v)
+    (hJc : ∀ D, IsCompact D → D ⊆ U → ∃ c > 0, ∀ z ∈ D, ∀ x v,
+      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v))
+    (hB : ∀ D, IsCompact D → D ⊆ U → ∃ B, ∀ z ∈ D, ∀ x,
+      ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B ∧
+      ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) :
+    ∃ r κ : ℝ × ℝ → ℝ, ∀ z ∈ U, 0 < r z ∧ closedBall z (r z) ⊆ U ∧ 0 < κ z ∧
+      ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃δ : ℝ⦄, 0 < δ →
+      (∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) (ball z (r z))) →
+      (∀ n, ∀ y ∈ ball z (r z), IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J y (u n y)) (ω.perturbedMFDeriv Ks Kt (u n) y).toLinearMap) →
+      (∀ ρ > 0, ∀ᶠ n in atTop,
+        δ ≤ ∫ y in ball z ρ ∩ ball z (r z), ω.floerEnergyDensity Ks Kt (u n) y) →
+      ∃ (φ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (w : ℝ × ℝ → M), StrictMono φ ∧
+        (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
+        TendstoLocallyUniformly (fun n y ↦ e (u (φ n) (c' n + ε n • y))) (e ∘ w) atTop ∧
+        ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) w ∧
+        (∀ y, mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag =
+          J z (w y) (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)) ∧
+        ENNReal.ofReal (κ z) ≤ ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ∧
+        ∀ ρ > 0, ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤
+          liminf (fun n ↦ ∫⁻ y in ball z ρ,
+            ENNReal.ofReal (ω.floerEnergyDensity Ks Kt (u (φ n)) y)) atTop := by
+  have hr : ∀ z ∈ U, ∃ r > 0, closedBall z r ⊆ U := fun z hz ↦
+    nhds_basis_closedBall.mem_iff.1 (hU.mem_nhds hz)
+  choose! r hr0 hrU using hr
+  -- On the compact disc about `z`, the structures are uniformly tame and the Hamiltonian vector
+  -- fields bounded, so the bubble theorem at an energy concentration point applies there.
+  have hbub (z : ℝ × ℝ) (hz : z ∈ U) :=
+    have hc := hJc _ (isCompact_closedBall z (r z)) (hrU z hz)
+    have hBz := hB _ (isCompact_closedBall z (r z)) (hrU z hz)
+    have hsub (x : M) : closedBall z (r z) ×ˢ (extChartAt I x).target ⊆
+        U ×ˢ (extChartAt I x).target :=
+      prod_mono (hrU z hz) subset_rfl
+    hω.exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_of_concentration
+      (U := closedBall z (r z)) isCompact_univ (fun x _ ↦ he.mdifferentiable one_ne_zero x)
+      he_inj.injOn (fun x _ ↦ (hJ x).mono (hsub x)) (fun x _ ↦ (hXs x).mono (hsub x))
+      (fun x _ ↦ (hXt x).mono (hsub x)) (fun y hy ↦ hJt y (hrU z hz hy))
+      hc.choose_spec.1 (fun y hy x _ v ↦ hc.choose_spec.2 y hy x v)
+      (fun y hy x _ ↦ (hBz.choose_spec y hy x).1) (fun y hy x _ ↦ (hBz.choose_spec y hy x).2)
+      (fun y hy ↦ hJ₀ y (hrU z hz hy))
+  choose! κ hκ hκbub using hbub
+  refine ⟨r, fun z ↦ κ z z, fun z hz ↦ ⟨hr0 z hz, hrU z hz, hκ z hz z,
+    fun u δ hδ hu hfl hconc ↦ ?_⟩⟩
+  have hballU : ball z (r z) ⊆ U := ball_subset_closedBall.trans (hrU z hz)
+  obtain ⟨φ, c', ε, w, hφ, hε, hc', hε0, hconv, hw, -, hhol, hκw, hle⟩ :=
+    hκbub z hz isOpen_ball ball_subset_closedBall (mem_ball_self (hr0 z hz)) hδ hu
+      (fun _ ↦ mapsTo_univ _ _)
+      (fun n ↦ ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt isOpen_ball
+        ((hu n).of_le (by simp))
+        (fun α ↦ (hXs α).continuousOn.mono (prod_mono hballU subset_rfl))
+        (fun α ↦ (hXt α).continuousOn.mono (prod_mono hballU subset_rfl))) hfl hconc
+  exact ⟨φ, c', ε, w, hφ, hε, hc', hε0, hconv, hw, hhol, hκw, hle⟩
 
 /-- **Gromov–Floer compactness in a manifold with a bubble at every bubbling point.** In the
 setting of the compactness theorem with masses (in the namespace
