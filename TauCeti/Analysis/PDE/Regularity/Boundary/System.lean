@@ -139,9 +139,9 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_contDiff_graph_of_
     exact W1p.restrictL_restrictL _ _ _
 
 /-- **`H²` regularity up to a `C²` boundary for weakly coupled systems.** Let `Ω` be a bounded
-open set with `C²` boundary, described as in
-`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph`,
-let `a` be uniformly elliptic and Lipschitz on `Ω`, let `b_{αβ}, c_{αβ} ∈ L∞(Ω)` and
+open set such that at every `x ∈ ∂Ω`, rigid coordinates `e` with `e x = 0` identify `Ω` inside a
+normal cylinder with the region above the graph of a `C²` function `γ` with `γ 0 = 0`.
+Let `a` be uniformly elliptic and Lipschitz on `Ω`, let `b_{αβ}, c_{αβ} ∈ L∞(Ω)` and
 `f_β ∈ L²(Ω)`, and let
 `u_β ∈ H¹₀(Ω)` solve the Dirichlet problem
 
@@ -174,9 +174,10 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph_of_system
     (exists_forcing_energyFormH1_principal_eq_of_system hb hc hu β).choose_spec.1
 
 /-- With a single component and no coupling,
-`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph_of_system` is the scalar
-theorem `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph`
-with `b = c = 0`. -/
+`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph_of_system` recovers the
+`C²` case of the scalar theorem
+`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph` with
+`b = c = 0`; that scalar theorem assumes only a `C¹,¹` boundary. -/
 example {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
     (hbdry : ∀ x ∈ frontier (Omega : Set (EuclideanSpace ℝ ι)),
@@ -248,10 +249,10 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_contDiff_graph_o
       nlinarith [norm_nonneg (f β)]
 
 /-- **The global `H²` estimate up to a `C²` boundary for weakly coupled systems** (Evans, §6.3.2,
-Theorem 4, for systems coupled in lower order). Let `Ω` be a bounded open set with `C²` boundary,
-described as in
-`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph`,
-let `a` be uniformly elliptic and Lipschitz on `Ω`, and let `b_{αβ}, c_{αβ} ∈ L∞(Ω)`. There is a
+Theorem 4, for systems coupled in lower order). Let `Ω` be a bounded open set such that at every
+`x ∈ ∂Ω`, rigid coordinates `e` with `e x = 0` identify `Ω` inside a normal cylinder with the
+region above the graph of a `C²` function `γ` with `γ 0 = 0`.
+Let `a` be uniformly elliptic and Lipschitz on `Ω`, and let `b_{αβ}, c_{αβ} ∈ L∞(Ω)`. There is a
 constant `C`, depending only on `Ω` and the coefficients, such that for every family
 `f_β ∈ L²(Ω)` and every weak solution `u_β ∈ H¹₀(Ω)` of the Dirichlet problem
 
