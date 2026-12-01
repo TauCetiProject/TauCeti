@@ -27,8 +27,8 @@ measure, they preserve the integrated quantities.
 * `SmoothTwoForm.lintegral_floerEnergyDensity_comp_add_right`: translations of the domain preserve
   the energy along a map, over corresponding sets.
 * `SmoothTwoForm.floerEnergyDensity_add_one_of_isOpen`: for a Hamiltonian of period one in time,
-  the energy density has period one in `t` on an open band `S × ℝ` on which the map has, such as a
-  half-cylinder.
+  the energy density has period one in `t` on every open band `S × ℝ` on which the map has period
+  one in `t`, such as a half-cylinder `(a, ∞) × ℝ`.
 * `SmoothTwoForm.floerEnergyDensity_add_one`: the energy density of a cylinder of period one in
   `t`, for a Hamiltonian of period one in time, has period one in `t`.
 

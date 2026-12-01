@@ -98,14 +98,14 @@ private theorem positiveEndChart_halfCylinder_of_cylindrical (q : Puncture)
     ne_top_of_le_ne_top hE (setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_isOpen q
       hKH hH hHd isOpen_thricePuncturedSphereReal (hu.mdifferentiableOn (by norm_num))
       (le_max_left T₀ 0) hS)⟩
-  -- Beyond `T₀` the structure at `φ'_q(s, t) = φ_q(±s, ±t)` is the end structure `J_q(±t)`.
-  have hJz : J (positiveEndChart q z) = Jq (q.endSign * z.2) := funext fun x ↦ by
-    rw [positiveEndChart_mk]
-    exact hJe z.1 _ x ((le_max_left T₀ 0).trans hz.1.le)
   have h := isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart hKH hH hHd
     ((le_max_left T₀ 0).trans hz.1.le)
     ((hu.contMDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds (hS z hz.1))).mdifferentiableAt
       (by norm_num)) (hfloer _ (hS z hz.1))
+  -- Beyond `T₀` the structure at `φ'_q(s, t) = φ_q(±s, ±t)` is the end structure `J_q(±t)`.
+  have hJz : J (positiveEndChart q z) = Jq (q.endSign * z.2) :=
+    eq_comp_positiveEndChart (u := u) (Jq := fun t _ ↦ Jq t)
+      (fun s t hs ↦ funext fun x ↦ hJe s t x hs) ((le_max_left T₀ 0).trans hz.1.le)
   rwa [hJz] at h
 
 /-- **Convergence of an end of a Floer pair of pants in a closed manifold to a nondegenerate orbit,
@@ -173,9 +173,10 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of
   refine hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer q hKH hH
     (hHs.of_le (by norm_num)) he he_inj hde (hu.of_le (by norm_num)) (fun z ↦ J z (u z)) hfloer hE
     (b := max T₀ 0 + 1) (fun z hz ↦ hC z (mem_Ioi.1 hz.1).le) hc (fun z hz v ↦ ?_) hnd
-  have hJz : J (positiveEndChart q z) = Jq (q.endSign * z.2) := funext fun x ↦ by
-    rw [positiveEndChart_mk]
-    exact hJe z.1 _ x ((le_max_left T₀ 0).trans (by linarith [hz.1.out] : max T₀ 0 ≤ z.1))
+  have hJz : J (positiveEndChart q z) = Jq (q.endSign * z.2) :=
+    eq_comp_positiveEndChart (u := u) (Jq := fun t _ ↦ Jq t)
+      (fun s t hs ↦ funext fun x ↦ hJe s t x hs)
+      ((le_max_left T₀ 0).trans (by linarith [hz.1.out] : max T₀ 0 ≤ z.1))
   rw [hJz]
   exact hJc _ _ v
 
