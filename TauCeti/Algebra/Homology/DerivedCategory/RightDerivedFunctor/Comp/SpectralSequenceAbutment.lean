@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Comp
-public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.CompSpectralSequence
+public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Comp.Basic
+public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Comp.SpectralSequence
 
 /-!
 # The abutment of the spectral sequence of a composite of right derived functors
@@ -17,9 +17,10 @@ K-injective replacements. The spectral sequence of the composite,
 (`CategoryTheory.Functor.rightDerivedCompSpectralSequence`), abuts to the right derived functors
 of the composite when `F` sends K-injective complexes to K-injective complexes:
 the abutment in degree `n` is `Rⁿ(F ⋙ G)(X)`, naturally in `X`
-(`CategoryTheory.Functor.rightDerivedCompSpectralObjectAbutmentIso`). This combines the
-identification of the abutment of a truncation spectral object with `Hⁿ(RG(RF(X[0])))` and the
-composite isomorphism `R(F ⋙ G) ≅ RF ⋙ RG` (`CategoryTheory.Functor.rightDerivedCompHomologyIso`).
+(`CategoryTheory.Functor.rightDerivedCompSpectralObjectAbutmentIso`). This is the abutment
+identification `CategoryTheory.Functor.rightDerivedSpectralObjectAbutmentIso` of the truncation
+spectral object for `H = H⁰ ∘ RG`, applied to the composite isomorphism
+`Rⁿ(F ⋙ G)(X) ≅ Hⁿ(RG(RF(X[0])))` (`CategoryTheory.Functor.rightDerivedCompHomologyIso`).
 
 The hypothesis holds when `F` is right adjoint to a functor preserving finite limits
 (`CategoryTheory.Functor.rightDerivedCompSpectralObjectAbutmentIsoOfAdjunction`). For the direct
@@ -55,23 +56,17 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasInjectiveResolutions C]
   {E : Type u''} [Category.{v''} E] [Abelian E] [HasDerivedCategory.{w''} E]
   (F : C ⥤ D) [F.Additive] (G : D ⥤ E) [G.Additive]
 
-/-- The `n`th shift of `H⁰ ∘ RG` for the composite shift sequence is `Hⁿ ∘ RG`. -/
-noncomputable def rightDerivedFunctorCompHomologyFunctorShiftIso (n : ℤ) :
-    (G.rightDerivedFunctor ⋙ homologyFunctor E 0).shift n ≅
-      G.rightDerivedFunctor ⋙ homologyFunctor E n :=
-  Iso.refl _
-
 /-- If `F` sends K-injective complexes to K-injective complexes, the abutment in degree `n` of
-the spectral sequence `RᵖG(RᵠF(X)) ⇒ H^{p+q}(RG(RF(X[0])))` of a composite is `Rⁿ(F ⋙ G)(X)`. -/
+the spectral sequence `RᵖG(RᵠF(X)) ⇒ H^{p+q}(RG(RF(X[0])))` of a composite is `Rⁿ(F ⋙ G)(X)`.
+The `n`th shift of `H⁰ ∘ RG` (for the composite shift sequence) is `RG ⋙ homologyFunctor E n`
+by definition, so the inverse of `rightDerivedCompHomologyIso` identifies it with `Rⁿ(F ⋙ G)` on
+`RF(X[0])`. -/
 noncomputable def rightDerivedCompSpectralObjectAbutmentIso
     (hF : ∀ (I : CochainComplex C ℤ), I.IsKInjective →
       CochainComplex.IsKInjective ((F.mapHomologicalComplex (.up ℤ)).obj I)) (X : C) (n : ℕ) :
     (rightDerivedCompSpectralObject F G X).abutment n ≅ ((F ⋙ G).rightDerived n).obj X :=
-  TStructure.t.abutmentMapHomologicalFunctorSpectralObjectIso
-      (G.rightDerivedFunctor ⋙ homologyFunctor E 0)
-      (F.rightDerivedFunctor.obj ((singleFunctor C 0).obj X)) n ≪≫
-    (G.rightDerivedFunctorCompHomologyFunctorShiftIso n).app _ ≪≫
-    (F.rightDerivedCompHomologyIso G hF n).symm.app X
+  F.rightDerivedSpectralObjectAbutmentIso (H := G.rightDerivedFunctor ⋙ homologyFunctor E 0) X n
+    (F.rightDerivedCompHomologyIso G hF n).symm
 
 /-- The identification of the abutment with `Rⁿ(F ⋙ G)(X)` is the identification of the
 abutment of the truncation spectral object with `(H⁰ ∘ RG).shift n (RF(X[0]))`, which is
@@ -83,9 +78,8 @@ lemma rightDerivedCompSpectralObjectAbutmentIso_hom
       (TStructure.t.abutmentMapHomologicalFunctorSpectralObjectIso
           (G.rightDerivedFunctor ⋙ homologyFunctor E 0)
           (F.rightDerivedFunctor.obj ((singleFunctor C 0).obj X)) n).hom ≫
-        (G.rightDerivedFunctorCompHomologyFunctorShiftIso n).hom.app _ ≫
-        (F.rightDerivedCompHomologyIso G hF n).inv.app X := by
-  rfl
+        (F.rightDerivedCompHomologyIso G hF n).inv.app X :=
+  F.rightDerivedSpectralObjectAbutmentIso_hom X n _
 
 /-- The identification of the abutment with `Rⁿ(F ⋙ G)(X)` is natural in `X`. -/
 @[reassoc]
@@ -97,26 +91,28 @@ lemma rightDerivedCompSpectralObjectAbutmentIso_hom_naturality
         (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
       (F.rightDerivedCompSpectralObjectAbutmentIso G hF Y n).hom =
     (F.rightDerivedCompSpectralObjectAbutmentIso G hF X n).hom ≫
-      ((F ⋙ G).rightDerived n).map f := by
-  have h₁ := TStructure.t.abutmentMapHomologicalFunctorSpectralObjectIso_hom_naturality
-    (G.rightDerivedFunctor ⋙ homologyFunctor E 0)
-    (F.rightDerivedFunctor.map ((singleFunctor C 0).map f)) (n : ℤ)
-  have h₂ := (G.rightDerivedFunctorCompHomologyFunctorShiftIso n).hom.naturality
-    (F.rightDerivedFunctor.map ((singleFunctor C 0).map f))
-  have h₃ := (F.rightDerivedCompHomologyIso G hF n).inv.naturality f
-  simp only [Functor.comp_map] at h₂ h₃
-  simp only [rightDerivedCompSpectralObjectAbutmentIso_hom, rightDerivedCompSpectralObjectFunctor,
-    rightDerivedSpectralObjectFunctor, Functor.comp_map, Category.assoc]
-  rw [reassoc_of% h₁, reassoc_of% h₂, h₃]
+      ((F ⋙ G).rightDerived n).map f :=
+  F.rightDerivedSpectralObjectAbutmentIso_hom_naturality
+    (H := G.rightDerivedFunctor ⋙ homologyFunctor E 0) f n
+    (F.rightDerivedCompHomologyIso G hF n).symm
 
 /-- If `F` is right adjoint to a functor preserving finite limits, the abutment in degree `n` of
 the spectral sequence `RᵖG(RᵠF(X)) ⇒ H^{p+q}(RG(RF(X[0])))` of a composite is `Rⁿ(F ⋙ G)(X)`.
 For direct images of sheaves this is the abutment `R^{p+q}(g ∘ f)_* F` of the relative Leray
 spectral sequence. -/
-noncomputable abbrev rightDerivedCompSpectralObjectAbutmentIsoOfAdjunction {L : D ⥤ C}
+noncomputable def rightDerivedCompSpectralObjectAbutmentIsoOfAdjunction {L : D ⥤ C}
     (adj : L ⊣ F) [PreservesFiniteLimits L] (X : C) (n : ℕ) :
     (rightDerivedCompSpectralObject F G X).abutment n ≅ ((F ⋙ G).rightDerived n).obj X :=
   F.rightDerivedCompSpectralObjectAbutmentIso G
     (fun I _ ↦ CochainComplex.isKInjective_map_of_adjunction adj I) X n
+
+/-- The abutment identification for a right adjoint `F` is
+`rightDerivedCompSpectralObjectAbutmentIso`, so its `_hom` and naturality lemmas apply to it. -/
+lemma rightDerivedCompSpectralObjectAbutmentIsoOfAdjunction_eq {L : D ⥤ C} (adj : L ⊣ F)
+    [PreservesFiniteLimits L] (X : C) (n : ℕ) :
+    F.rightDerivedCompSpectralObjectAbutmentIsoOfAdjunction G adj X n =
+      F.rightDerivedCompSpectralObjectAbutmentIso G
+        (fun I _ ↦ CochainComplex.isKInjective_map_of_adjunction adj I) X n :=
+  (rfl)
 
 end CategoryTheory.Functor
