@@ -133,8 +133,7 @@ private lemma stopSq_isMartingaleDiffArray (hX : IsMartingaleDiffArray μ ℱ k 
     measurable_const
 
 private lemma abs_stopSq_le (c : ℝ) (n j : ℕ) (ω : Ω) : |stopSq X c n j ω| ≤ |X n j ω| := by
-  unfold stopSq Set.indicator
-  split_ifs <;> simp
+  simpa only [stopSq, Real.norm_eq_abs] using norm_indicator_le_norm_self (X n j) ω
 
 private lemma stopSq_eq {c : ℝ} {n : ℕ} {ω : Ω} (hω : ∑ j ∈ range (k n), X n j ω ^ 2 ≤ c) {j : ℕ}
     (hj : j < k n) : stopSq X c n j ω = X n j ω :=
@@ -172,7 +171,7 @@ private lemma integral_charProd [IsProbabilityMeasure μ] (hX : IsMartingaleDiff
   | zero => intro _; simp [charProd]
   | succ i ih =>
     intro hi
-    have hi' : i < k n := hi
+    have hi' : i < k n := Nat.lt_of_succ_le hi
     have hzero : ∫ ω, X n i ω • charProd X t n i ω ∂μ = 0 := by
       rw [← integral_condExp ((ℱ n).le i)]
       refine integral_eq_zero_of_ae ?_
@@ -216,18 +215,27 @@ private lemma sq_norm_charProd_stopSq_le {c : ℝ} (hc : 0 ≤ c) (t : ℝ) {n i
     simp_rw [mul_pow, ← mul_sum]
     exact mul_le_mul_of_nonneg_left (sum_range_stopSq_sq_le h') (sq_nonneg t)
 
+private lemma aestronglyMeasurable_charProd_stopSq (hX : IsMartingaleDiffArray μ ℱ k X) (c t : ℝ)
+    {n i : ℕ} (hi : i ≤ k n) : AEStronglyMeasurable (charProd (stopSq X c) t n i) μ :=
+  ((measurable_charProd (stopSq_isMartingaleDiffArray hX c) t hi).mono
+    ((ℱ n).le i)).aestronglyMeasurable
+
+private lemma integrable_sq_norm_charProd_stopSq [IsFiniteMeasure μ]
+    (hX : IsMartingaleDiffArray μ ℱ k X) {c : ℝ} (hc : 0 ≤ c) (t : ℝ) {n i : ℕ} (hi : i ≤ k n)
+    (hM : Integrable (fun ω ↦ rowMax k X n ω ^ 2) μ) :
+    Integrable (fun ω ↦ ‖charProd (stopSq X c) t n i ω‖ ^ 2) μ := by
+  refine Integrable.mono' (((integrable_const 1).add (hM.const_mul (t ^ 2))).const_mul
+    (Real.exp (t ^ 2 * c))) ((aestronglyMeasurable_charProd_stopSq hX c t hi).norm.pow 2)
+    (ae_of_all _ fun ω ↦ ?_)
+  rw [Real.norm_of_nonneg (sq_nonneg _)]
+  exact sq_norm_charProd_stopSq_le hc t hi ω
+
 private lemma integrable_charProd_stopSq [IsFiniteMeasure μ] (hX : IsMartingaleDiffArray μ ℱ k X)
     {c : ℝ} (hc : 0 ≤ c) (t : ℝ) {n i : ℕ} (hi : i ≤ k n)
     (hM : Integrable (fun ω ↦ rowMax k X n ω ^ 2) μ) :
-    Integrable (charProd (stopSq X c) t n i) μ := by
-  have hm : AEStronglyMeasurable (charProd (stopSq X c) t n i) μ :=
-    ((measurable_charProd (stopSq_isMartingaleDiffArray hX c) t hi).mono
-      ((ℱ n).le i)).aestronglyMeasurable
-  refine ((memLp_two_iff_integrable_sq_norm hm).2 ?_).integrable one_le_two
-  refine Integrable.mono' (((integrable_const 1).add (hM.const_mul (t ^ 2))).const_mul
-    (Real.exp (t ^ 2 * c))) (hm.norm.pow 2) (ae_of_all _ fun ω ↦ ?_)
-  rw [Real.norm_of_nonneg (sq_nonneg _)]
-  exact sq_norm_charProd_stopSq_le hc t hi ω
+    Integrable (charProd (stopSq X c) t n i) μ :=
+  ((memLp_two_iff_integrable_sq_norm (aestronglyMeasurable_charProd_stopSq hX c t hi)).2
+    (integrable_sq_norm_charProd_stopSq hX hc t hi hM)).integrable one_le_two
 
 private lemma integrable_smul_charProd_stopSq
     (hX : IsMartingaleDiffArray μ ℱ k X) (c t : ℝ) {n i : ℕ} (hi : i < k n) :
@@ -235,7 +243,7 @@ private lemma integrable_smul_charProd_stopSq
   have hY := stopSq_isMartingaleDiffArray hX c
   refine Integrable.mono' ((hY.integrable hi).norm.mul_const √(Real.exp (t ^ 2 * c)))
     ((hY.integrable hi).aestronglyMeasurable.smul
-      ((measurable_charProd hY t hi.le).mono ((ℱ n).le i)).aestronglyMeasurable)
+      (aestronglyMeasurable_charProd_stopSq hX c t hi.le))
     (ae_of_all _ fun ω ↦ ?_)
   rw [norm_smul]
   by_cases h : stopSq X c n i ω = 0
@@ -327,19 +335,15 @@ section Limit
 
 variable [IsProbabilityMeasure μ]
 
-private lemma integrable_sq_norm_charProd_stopSq (hX : IsMartingaleDiffArray μ ℱ k X) {c : ℝ}
+private lemma integral_sq_norm_charProd_stopSq_le (hX : IsMartingaleDiffArray μ ℱ k X) {c : ℝ}
     (hc : 0 ≤ c) (t : ℝ) {n : ℕ} (hM : Integrable (fun ω ↦ rowMax k X n ω ^ 2) μ) {C₀ : ℝ}
     (hC₀ : ∫ ω, rowMax k X n ω ^ 2 ∂μ ≤ C₀) :
-    Integrable (fun ω ↦ ‖charProd (stopSq X c) t n (k n) ω‖ ^ 2) μ ∧
-      ∫ ω, ‖charProd (stopSq X c) t n (k n) ω‖ ^ 2 ∂μ ≤
-        Real.exp (t ^ 2 * c) * (1 + t ^ 2 * C₀) := by
+    ∫ ω, ‖charProd (stopSq X c) t n (k n) ω‖ ^ 2 ∂μ ≤
+      Real.exp (t ^ 2 * c) * (1 + t ^ 2 * C₀) := by
   have hb : Integrable (fun ω ↦ Real.exp (t ^ 2 * c) * (1 + t ^ 2 * rowMax k X n ω ^ 2)) μ :=
     ((integrable_const 1).add (hM.const_mul (t ^ 2))).const_mul _
-  have hle := sq_norm_charProd_stopSq_le (X := X) hc t (le_refl (k n))
-  have hint : Integrable (fun ω ↦ ‖charProd (stopSq X c) t n (k n) ω‖ ^ 2) μ :=
-    hb.mono' ((integrable_charProd_stopSq hX hc t le_rfl hM).aestronglyMeasurable.norm.pow 2)
-      (ae_of_all _ fun ω ↦ by rw [Real.norm_of_nonneg (sq_nonneg _)]; exact hle ω)
-  refine ⟨hint, (integral_mono hint hb hle).trans ?_⟩
+  refine (integral_mono (integrable_sq_norm_charProd_stopSq hX hc t le_rfl hM) hb
+    (sq_norm_charProd_stopSq_le hc t le_rfl)).trans ?_
   rw [integral_const_mul, integral_add (integrable_const 1) (hM.const_mul _), integral_const_mul]
   simp only [integral_const, probReal_univ, smul_eq_mul, one_mul]
   gcongr
@@ -350,10 +354,10 @@ private lemma measureReal_norm_charProd_stopSq_le (hX : IsMartingaleDiffArray μ
     (hC₀ : ∫ ω, rowMax k X n ω ^ 2 ∂μ ≤ C₀) {L : ℝ} (hL : 0 < L) :
     μ.real {ω | L ≤ ‖charProd (stopSq X c) t n (k n) ω‖} ≤
       Real.exp (t ^ 2 * c) * (1 + t ^ 2 * C₀) / L ^ 2 := by
-  obtain ⟨hint, hK⟩ := integrable_sq_norm_charProd_stopSq hX hc t hM hC₀
   rw [le_div_iff₀ (by positivity), mul_comm]
   refine le_trans ?_ ((mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _)
-    hint (L ^ 2)).trans hK)
+    (integrable_sq_norm_charProd_stopSq hX hc t le_rfl hM) (L ^ 2)).trans
+    (integral_sq_norm_charProd_stopSq_le hX hc t hM hC₀))
   exact mul_le_mul_of_nonneg_left (measureReal_mono fun ω hω ↦
     pow_le_pow_left₀ hL.le hω 2) (sq_nonneg L)
 
@@ -454,10 +458,10 @@ private lemma tendsto_integral_exp_stopSq (hX : IsMartingaleDiffArray μ ℱ k X
   -- The integrands are bounded in `L²` by `2 + 2 ‖Tₙ‖²`.
   have hbd (n : ℕ) (ω : Ω) := sq_norm_exp_ofReal_mul_I_sub_mul_le
     (∑ j ∈ range (k n), t * stopSq X (σ2 + 1) n j ω) (charProd (stopSq X (σ2 + 1)) t n (k n) ω) hc₀
-  have hT2 (n : ℕ) := integrable_sq_norm_charProd_stopSq hX hc t (hM n) (hC₀ n)
+  have hT2 (n : ℕ) := integrable_sq_norm_charProd_stopSq hX hc t (le_refl (k n)) (hM n)
   have hbi (n : ℕ) : Integrable
       (fun ω ↦ 2 + 2 * ‖charProd (stopSq X (σ2 + 1)) t n (k n) ω‖ ^ 2) μ :=
-    (integrable_const 2).add ((hT2 n).1.const_mul 2)
+    (integrable_const 2).add ((hT2 n).const_mul 2)
   have hmem (n : ℕ) : MemLp (fun ω ↦
       exp ((∑ j ∈ range (k n), t * stopSq X (σ2 + 1) n j ω : ℝ) * I) -
         charProd (stopSq X (σ2 + 1)) t n (k n) ω * c₀) 2 μ := by
@@ -470,9 +474,9 @@ private lemma tendsto_integral_exp_stopSq (hX : IsMartingaleDiffArray μ ℱ k X
     (B := 2 + 2 * (Real.exp (t ^ 2 * (σ2 + 1)) * (1 + t ^ 2 * C₀)))
     (Eventually.of_forall fun n ↦ (integral_mono ((hmem n).integrable_norm_pow two_ne_zero)
       (hbi n) (hbd n)).trans (by
-        rw [integral_add (integrable_const 2) ((hT2 n).1.const_mul 2), integral_const_mul]
+        rw [integral_add (integrable_const 2) ((hT2 n).const_mul 2), integral_const_mul]
         simp only [integral_const, probReal_univ, smul_eq_mul, one_mul]
-        linarith [(hT2 n).2]))
+        linarith [integral_sq_norm_charProd_stopSq_le hX hc t (hM n) (hC₀ n)]))
     (tendstoInMeasure_exp_sub_charProd_mul hX hM hC₀ hmax0 σ2 hsq t)
   simp only [hint, Pi.zero_apply, integral_zero] at hlim
   simpa using hlim.add_const c₀
