@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.Riemannian.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
-import TauCeti.Topology.ContinuousOn.Extension
 import TauCeti.Topology.Covering.Convex
 
 /-!
@@ -73,13 +72,8 @@ private theorem exists_mk_eq_edist_le_pathELength {γ : ℝ → FlatTorus n} {x 
     ∃ z : ℝ^n, mk z = γ 1 ∧ edist x z ≤ pathELength 𝓘(ℝ, ℝ^n) γ 0 1 := by
   have h0s : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := left_mem_Icc.2 zero_le_one
   have h1s : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := right_mem_Icc.2 zero_le_one
-  obtain ⟨L, ⟨hL0, hL⟩, -⟩ := isCoveringMap_mk.existsUnique_continuousMap_lifts_of_convex
-    (convex_Icc 0 1) ⟨(Icc (0 : ℝ) 1).domRestrict γ, hγ.continuousOn.domRestrict⟩ ⟨0, h0s⟩ x h0.symm
-  obtain ⟨Γ, hΓc, hΓL⟩ := L.continuous.exists_continuousOn_eq (A := Icc (0 : ℝ) 1)
-  have hΓγ : EqOn (mk ∘ Γ) γ (Icc 0 1) := fun t ht ↦ by
-    simpa only [Function.comp_apply, hΓL ⟨t, ht⟩, ContinuousMap.coe_mk, Set.domRestrict] using
-      congrFun hL ⟨t, ht⟩
-  have hΓ0 : Γ 0 = x := (hΓL ⟨0, h0s⟩).trans hL0
+  obtain ⟨Γ, hΓc, hΓ0, hΓγ⟩ := isCoveringMap_mk.exists_continuousOn_lift_of_convex
+    (convex_Icc 0 1) hγ.continuousOn h0s h0.symm
   -- The lift is `C¹`, since the projection is a local diffeomorphism.
   have hΓ : ContDiffOn ℝ 1 Γ (Icc 0 1) := contMDiffOn_iff_contDiffOn.1
     (ContMDiffOn.of_comp_isLocalDiffeomorph isLocalDiffeomorph_mk hΓc (hγ.congr hΓγ))
