@@ -47,23 +47,39 @@ variable {F L k n : Type*} [Field F] [NumberField F] [Field L] [Algebra F L]
   [Field k] [Fintype n] [DecidableEq n]
 
 /-- At a prime `v` away from the coefficient characteristic, a finite Galois representation is
-strongly generic if every inertia group above `v` acts trivially and every arithmetic Frobenius
-above `v` satisfies the strong eigenvalue condition at the residue cardinality of `v`. -/
-def IsStrongGenericAt (r : Gal(L/F) →* GL n k) (v : HeightOneSpectrum (𝓞 F)) : Prop :=
+strongly generic if every inertia group above `v` acts trivially and the chosen arithmetic
+Frobenius at each prime above `v` satisfies the strong eigenvalue condition at the residue
+cardinality of `v`. By `isStrongGenericAt_iff`, the condition holds for every choice of lift. -/
+def IsStrongGenericAt [NumberField L] [IsGalois F L]
+    (r : Gal(L/F) →* GL n k) (v : HeightOneSpectrum (𝓞 F)) : Prop :=
   (ringChar k : 𝓞 F) ∉ v.asIdeal ∧
-    ∀ (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver v.asIdeal] (σ : Gal(L/F)),
-      IsArithFrobAt (𝓞 F) σ Q →
-        r.IsStronglyGenericAt (Q.inertia Gal(L/F)) σ (absNorm v.asIdeal)
+    ∀ (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver v.asIdeal],
+      letI : Finite (𝓞 L ⧸ Q) :=
+        Ring.HasFiniteQuotients.finiteQuotient (ne_bot_of_liesOver_of_ne_bot v.ne_bot Q)
+      r.IsStronglyGenericAt (Q.inertia Gal(L/F)) (arithFrobAt (𝓞 F) Gal(L/F) Q) (absNorm v.asIdeal)
 
-variable {r : Gal(L/F) →* GL n k} {v : HeightOneSpectrum (𝓞 F)}
+variable [NumberField L] [IsGalois F L]
+  {r : Gal(L/F) →* GL n k} {v : HeightOneSpectrum (𝓞 F)}
 
-/-- The defining conditions of strong genericity at a number field prime. -/
+/-- Strong genericity at a number field prime holds for every arithmetic Frobenius lift. -/
 theorem isStrongGenericAt_iff :
     r.IsStrongGenericAt v ↔ (ringChar k : 𝓞 F) ∉ v.asIdeal ∧
       ∀ (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver v.asIdeal] (σ : Gal(L/F)),
         IsArithFrobAt (𝓞 F) σ Q →
-          r.IsStronglyGenericAt (Q.inertia Gal(L/F)) σ (absNorm v.asIdeal) :=
-  Iff.rfl
+          r.IsStronglyGenericAt (Q.inertia Gal(L/F)) σ (absNorm v.asIdeal) := by
+  unfold IsStrongGenericAt
+  refine and_congr_right fun _ ↦ forall_congr' fun Q ↦ ?_
+  refine forall_congr' fun hQ ↦ forall_congr' fun hQv ↦ ?_
+  let : Finite (𝓞 L ⧸ Q) :=
+    Ring.HasFiniteQuotients.finiteQuotient (ne_bot_of_liesOver_of_ne_bot v.ne_bot Q)
+  have hFrob := IsArithFrobAt.arithFrobAt (𝓞 F) Gal(L/F) Q
+  refine ⟨?_, fun h ↦ h _ hFrob⟩
+  · intro h σ hσ
+    have hinertia : ((arithFrobAt (𝓞 F) Gal(L/F) Q)⁻¹)⁻¹ * σ⁻¹ ∈ Q.inertia Gal(L/F) := by
+      simpa only [inv_inv] using hFrob.mul_inv_mem_inertia hσ
+    rw [← isStronglyGenericAt_inv_iff (frob := σ)]
+    exact (isStronglyGenericAt_iff_of_inv_mul_mem hinertia).mp
+      (isStronglyGenericAt_inv_iff.mpr h)
 
 /-- Extending the coefficient field preserves and reflects strong genericity at a prime. -/
 @[simp]
@@ -73,8 +89,6 @@ theorem isStrongGenericAt_map_iff {K : Type*} [Field K] [Algebra k K] :
   have hcast : (absNorm v.asIdeal : K) = algebraMap k K (absNorm v.asIdeal : k) :=
     (map_natCast (algebraMap k K) _).symm
   simp only [isStrongGenericAt_iff, ← Algebra.ringChar_eq k K, hcast, isStronglyGenericAt_map_iff]
-
-variable [NumberField L] [IsGalois F L]
 
 /-- Strong genericity at a prime can be checked at one prime above it and one arithmetic Frobenius
 there. The inertia condition gives independence of the lift, and conjugation gives independence
