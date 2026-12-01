@@ -456,7 +456,7 @@ private theorem exists_cutoffs_shift [NormedSpace ℝ E] {L V : ℕ → Set E} {
     exact (hLmono (by omega)).trans (heta_one (m + k))
 
 /-- A point in the interior of the preimage of `{1}` is mapped to `1`. -/
-private theorem eq_one_of_mem_interior {f : E → ℝ} {y : E}
+private theorem eq_one_of_mem_interior {X : Type*} [TopologicalSpace X] {f : X → ℝ} {y : X}
     (h : y ∈ interior (f ⁻¹' {1})) : f y = 1 := by
   simpa only [mem_preimage, mem_singleton_iff] using interior_subset h
 
