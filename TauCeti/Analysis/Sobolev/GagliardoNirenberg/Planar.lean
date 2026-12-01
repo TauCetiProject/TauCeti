@@ -343,6 +343,7 @@ theorem W1p0.coeFn_planarLpEmbeddingL (hE : finrank ℝ E = 2) {q : ℝ≥0} (hq
     W1p0.planarLpEmbeddingL hE hq u =ᵐ[volume.restrict Ω]
       (W1p.value (u : W1p volume Ω 2) : E → ℝ) := by
   let _ := Fact.mk (one_le_coe_of_two_le hq)
+  rw [W1p0.planarLpEmbeddingL]
   exact W1p0.coeFn_toLpL _ u
 
 /-- The embedding `TauCeti.W1p0.planarLpEmbeddingL` is bounded by
@@ -351,6 +352,7 @@ theorem W1p0.norm_planarLpEmbeddingL_le (hE : finrank ℝ E = 2) {q : ℝ≥0} (
     {Ω : Opens E} (u : W1p0 (volume : Measure E) Ω 2) :
     ‖W1p0.planarLpEmbeddingL hE hq u‖ ≤ planarGagliardoNirenbergConst q * ‖u‖ := by
   let _ := Fact.mk (one_le_coe_of_two_le hq)
+  rw [W1p0.planarLpEmbeddingL]
   exact ContinuousLinearMap.le_of_opNorm_le _ (W1p0.norm_toLpL_le _) u
 
 /-! ### Parabolic interpolation -/

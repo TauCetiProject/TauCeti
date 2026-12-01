@@ -622,8 +622,9 @@ theorem W1p0.norm_toLpL_le {r : ℝ≥0∞} [Fact (1 ≤ r)] {C : ℝ≥0}
     (h : ∀ u : W1p0 mu Omega p,
       eLpNorm (W1p.value (u : W1p mu Omega p) : E → ℝ) r (mu.restrict Omega) ≤
         C * ‖(u : W1p mu Omega p)‖ₑ) :
-    ‖W1p0.toLpL h‖ ≤ C :=
-  LinearMap.mkContinuous_norm_le _ C.coe_nonneg _
+    ‖W1p0.toLpL h‖ ≤ C := by
+  rw [W1p0.toLpL]
+  exact LinearMap.mkContinuous_norm_le _ C.coe_nonneg _
 
 /-- The **Sobolev embedding** `W^{1,p}_0(Ω) → L^{p⋆}(Ω)` as a linear map, before recording its
 boundedness.  It sends a Sobolev function to its own `L^{p⋆}` class, so the underlying function is
@@ -770,6 +771,7 @@ theorem W1p0.coeFn_lpEmbeddingL (hpstar : pstar ≠ ∞)
     W1p0.lpEmbeddingL hpstar hexp hq u =ᵐ[volume.restrict Omega]
       (W1p.value (u : W1p volume Omega p) : E → ℝ) := by
   let _ := Fact.mk ((Fact.out : (1 : ℝ≥0∞) ≤ p).trans hq.1)
+  rw [W1p0.lpEmbeddingL]
   exact W1p0.coeFn_toLpL _ u
 
 /-- The image of `u` under `TauCeti.W1p0.lpEmbeddingL` is bounded in `L^q(Ω)` by
