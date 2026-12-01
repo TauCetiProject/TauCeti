@@ -18,6 +18,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.SpecialFunctions.PolarCoord
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
@@ -102,15 +103,6 @@ theorem eulerMeasure_def :
 private theorem measurable_ennreal_ofReal_sin_snd_fst :
     Measurable fun p : ℝ × ℝ × ℝ ↦ ENNReal.ofReal (Real.sin p.2.1) := by
   fun_prop
-
-private theorem setLIntegral_Ioo_ofReal_eq_ofReal_intervalIntegral
-    {f : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b) (hf : IntervalIntegrable f volume a b)
-    (hf_nonneg : ∀ x ∈ Ioo a b, 0 ≤ f x) :
-    ∫⁻ x in Ioo a b, ENNReal.ofReal (f x) = ENNReal.ofReal (∫ x in a..b, f x) := by
-  rw [← ofReal_integral_eq_lintegral_ofReal
-    ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab).mp hf)
-    (ae_restrict_of_forall_mem measurableSet_Ioo hf_nonneg),
-    setIntegral_congr_set Ioo_ae_eq_Ioc, ← intervalIntegral.integral_of_le hab]
 
 /-- The integral of `sin β` over `eulerBox` equals `16π²`. -/
 private theorem setLIntegral_sin_eulerBox :
