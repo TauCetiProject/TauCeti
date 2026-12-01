@@ -366,15 +366,44 @@ theorem pullback_smul (a : ℝ)
       hT p (mem_of_subset_of_mem (BundleTest.waveFrontSet_smul_subset a T) hp)) =
       a • T.pullback f hT := by
   refine ((eq_pullback_iff (T := a • T) _).2 fun x ↦ ?_).symm
-  have hres (R : 𝓓'(⟨(scalarDensityChart I x).target, (scalarDensityChart I x).open_target⟩, ℂ)) :
-      (Distribution.restrictCLM ((a : ℂ) • R) :
-        𝓓'(f.chartPreimage (scalarDensityChart I x) (scalarDensityChart J (f x)), ℂ)) =
-        (a : ℂ) • Distribution.restrictCLM R := by
-    ext φ
-    simp [Distribution.restrictCLM_apply]
-  rw [chartReading_smul, hres, restrictCLM_chartReading_pullback, ← Distribution.pullback_smul]
+  rw [chartReading_smul, Distribution.restrictCLM_smul, restrictCLM_chartReading_pullback,
+    ← Distribution.pullback_smul]
   congr 1
   exact (chartReading_smul a T (f x)).symm
+
+/-- The pullback of the zero distribution is zero. -/
+@[simp]
+theorem pullback_zero :
+    (0 : BundleDistribution J Y ℝ (Trivial Y ℝ)).pullback f
+      (fun p hp ↦ absurd (BundleTest.waveFrontSet_zero.subset hp) (notMem_empty p)) = 0 := by
+  refine ((eq_pullback_iff _).2 fun x ↦ ?_).symm
+  simp only [chartReading_zero, map_zero, Distribution.pullback_zero]
+
+/-- The pullback commutes with negation. -/
+@[simp]
+theorem pullback_neg
+    (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
+    (-T).pullback f (fun p hp ↦ hT p ((BundleTest.waveFrontSet_neg T).subset hp)) =
+      -T.pullback f hT := by
+  refine ((eq_pullback_iff (T := -T) _).2 fun x ↦ ?_).symm
+  rw [chartReading_neg, map_neg, restrictCLM_chartReading_pullback,
+    ← Distribution.pullback_neg (h := fun z hz η hm ↦ adjoint_fderiv_apply_ne_zero_chartReading hT
+      x (f x) z hz η ((Distribution.waveFrontSet_neg _).subset hm))]
+  congr 1
+  exact (chartReading_neg T (f x)).symm
+
+/-- The pullback commutes with subtraction. -/
+theorem pullback_sub {S : BundleDistribution J Y ℝ (Trivial Y ℝ)}
+    (hS : ∀ p ∈ BundleTest.waveFrontSet J S, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0)
+    (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
+    (S - T).pullback f (fun p hp ↦
+      (mem_of_subset_of_mem (BundleTest.waveFrontSet_sub_subset S T) hp).elim (hS p) (hT p)) =
+      S.pullback f hS - T.pullback f hT := by
+  refine ((eq_pullback_iff (T := S - T) _).2 fun x ↦ ?_).symm
+  rw [chartReading_sub, map_sub, restrictCLM_chartReading_pullback,
+    restrictCLM_chartReading_pullback, ← Distribution.pullback_sub]
+  congr 1
+  exact (chartReading_sub S T (f x)).symm
 
 end Linear
 

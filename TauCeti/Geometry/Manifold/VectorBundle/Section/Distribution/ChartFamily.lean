@@ -65,7 +65,9 @@ where the cutoffs are `1`.
 * `TauCeti.BundleDistribution.chartReading`: the reading of a scalar distribution in the preferred
   chart at a point, a component of its local representative
   (`TauCeti.BundleDistribution.chartReading_eq_chartComponent`) and linear in the distribution
-  (`TauCeti.BundleDistribution.chartReading_add`, `TauCeti.BundleDistribution.chartReading_smul`).
+  (`TauCeti.BundleDistribution.chartReading_add`, `TauCeti.BundleDistribution.chartReading_smul`,
+  `TauCeti.BundleDistribution.chartReading_zero`, `TauCeti.BundleDistribution.chartReading_neg`,
+  `TauCeti.BundleDistribution.chartReading_sub`).
 * `TauCeti.BundleDistribution.restrictCLM_chartReading_eq_compCLMOfOpenPartialHomeomorph`: the
   readings transform by pullback along the chart transitions, so they form a compatible family
   (`TauCeti.BundleDistribution.IsCompatibleChartFamily`).
@@ -394,6 +396,27 @@ theorem chartReading_eq_chartComponent (T : BundleDistribution I M ℝ (Trivial 
 @[simp]
 theorem chartReading_add (S T : BundleDistribution I M ℝ (Trivial M ℝ)) (α : M) :
     (S + T).chartReading α = S.chartReading α + T.chartReading α := by
+  ext φ
+  simp
+
+/-- The reading of the zero distribution is zero. -/
+@[simp]
+theorem chartReading_zero (α : M) :
+    (0 : BundleDistribution I M ℝ (Trivial M ℝ)).chartReading α = 0 := by
+  ext φ
+  simp
+
+/-- The reading of `-T` is the negative of the reading of `T`. -/
+@[simp]
+theorem chartReading_neg (T : BundleDistribution I M ℝ (Trivial M ℝ)) (α : M) :
+    (-T).chartReading α = -T.chartReading α := by
+  ext φ
+  simp
+
+/-- The reading of a difference is the difference of the readings. -/
+@[simp]
+theorem chartReading_sub (S T : BundleDistribution I M ℝ (Trivial M ℝ)) (α : M) :
+    (S - T).chartReading α = S.chartReading α - T.chartReading α := by
   ext φ
   simp
 
