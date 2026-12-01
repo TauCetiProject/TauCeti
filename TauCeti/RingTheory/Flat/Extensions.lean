@@ -96,9 +96,8 @@ theorem Module.Flat.of_surjective_of_ker_inf_smul_top_le [Module.Flat R M] (f : 
     (LinearMap.exact_subtype_ker_map f) hf
   intro I hI
   let K := LinearMap.ker f
-  let q := (I • (⊤ : Submodule R K)).mapQ (I • (⊤ : Submodule R M)) K.subtype (by
-    rw [← Submodule.map_le_iff_le_comap, Submodule.map_smul'', Submodule.map_subtype_top]
-    exact Submodule.smul_mono le_rfl le_top)
+  let q := (I • (⊤ : Submodule R K)).mapQ (I • (⊤ : Submodule R M)) K.subtype
+    (Submodule.smul_top_le_comap_smul_top I K.subtype)
   have hq : Function.Injective q := by
     rw [← LinearMap.ker_eq_bot, Submodule.ker_mapQ]
     apply le_antisymm _ bot_le

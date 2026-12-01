@@ -39,9 +39,9 @@ coefficient ring `R`, for arbitrary `R`, including nonreduced and non-Noetherian
 The second statement is applied with `Λ₀ = X ^ N R⟦X⟧ⁿ ⊆ F = X ^ (-N) R⟦X⟧ⁿ`, where `F ⧸ Λ₀` is
 free of finite rank over `R`; together with finite presentation it gives projectivity of `Q`.
 
-Finally an `R`-submodule of a module killed by `X ^ k` that is stable under `X` is stable under
-all of `R⟦X⟧` (`PowerSeries.smul_mem_of_forall_X_smul_mem`), so it is an `R⟦X⟧`-submodule
-(`PowerSeries.submoduleOfXSMulMem`).
+Finally an `R`-submodule whose elements are killed by powers of `X` and that is stable under `X`
+is stable under all of `R⟦X⟧` (`PowerSeries.smul_mem_of_forall_X_smul_mem`), so it is an
+`R⟦X⟧`-submodule (`PowerSeries.submoduleOfXSMulMem`).
 
 ## References
 
@@ -83,13 +83,10 @@ theorem mem_smul_of_mem_of_mem_smul_top {F : Type*} [AddCommGroup F] [Module R�
     [Module R F] [IsScalarTower R R⟦X⟧ F] {Λ : Submodule R⟦X⟧ F} [Module.Flat R⟦X⟧ Λ] {k : ℕ}
     (hk : ∀ f : F, (X ^ k : R⟦X⟧) • f ∈ Λ) {I : Ideal R} {m : F} (hm : m ∈ Λ)
     (hmI : m ∈ I • (⊤ : Submodule R F)) : m ∈ I • Λ.restrictScalars R := by
-  have hsmul : (X ^ k : R⟦X⟧) • m ∈ I • Λ.restrictScalars R := by
-    refine Submodule.smul_induction_on (p := fun x ↦ (X ^ k : R⟦X⟧) • x ∈ I • Λ.restrictScalars R)
-      hmI (fun r hr f _ ↦ ?_) (fun x y hx hy ↦ ?_)
-    · rw [smul_comm]
-      exact Submodule.smul_mem_smul hr (hk f)
-    · rw [smul_add]
-      exact add_mem hx hy
+  let f := (Algebra.lsmul R R F (X ^ k : R⟦X⟧)).codRestrict (Λ.restrictScalars R) hk
+  have hsmul : (X ^ k : R⟦X⟧) • m ∈ I • Λ.restrictScalars R :=
+    (Submodule.mem_smul_top_iff I (Λ.restrictScalars R) (f m)).mp
+      (Submodule.smul_top_le_comap_smul_top I f hmI)
   rw [← Ideal.smul_restrictScalars, Submodule.restrictScalars_mem, algebraMap_eq] at hsmul ⊢
   have hX : (X ^ k : R⟦X⟧) • (⟨m, hm⟩ : Λ) ∈ I.map C • (⊤ : Submodule R⟦X⟧ Λ) :=
     (Submodule.mem_smul_top_iff _ Λ _).mpr hsmul
@@ -126,44 +123,52 @@ variable {R : Type*} [CommSemiring R]
   {M : Type*} [AddCommMonoid M] [Module R⟦X⟧ M] [Module R M] [IsScalarTower R R⟦X⟧ M]
   {k : ℕ}
 
-/-- In a module killed by `X ^ k`, an `R`-submodule stable under `X` is stable under every power
-series. -/
-theorem smul_mem_of_forall_X_smul_mem (hk : ∀ m : M, (X ^ k : R⟦X⟧) • m = 0)
-    {W : Submodule R M} (hW : ∀ w ∈ W, (X : R⟦X⟧) • w ∈ W) (a : R⟦X⟧) {w : M} (hw : w ∈ W) :
+/-- An `R`-submodule stable under `X` contains every power-series multiple of each of its
+`X`-power-torsion elements. -/
+theorem smul_mem_of_forall_X_smul_mem {w : M} (hk : (X ^ k : R⟦X⟧) • w = 0)
+    {W : Submodule R M} (hW : ∀ w ∈ W, (X : R⟦X⟧) • w ∈ W) (a : R⟦X⟧) (hw : w ∈ W) :
     a • w ∈ W := by
   rw [eq_shift_mul_X_pow_add_trunc k a, add_smul, mul_smul, hk, smul_zero, zero_add,
     ← Polynomial.eval₂_C_X_eq_coe, ← algebraMap_eq, ← Polynomial.aeval_def]
   exact Polynomial.aeval_apply_smul_mem_of_le_comap' hw _ X hW
 
-/-- An `R`-submodule stable under `X` of a module killed by `X ^ k`, as an `R⟦X⟧`-submodule. -/
-def submoduleOfXSMulMem (hk : ∀ m : M, (X ^ k : R⟦X⟧) • m = 0) (W : Submodule R M)
+/-- An `R`-submodule stable under `X` whose elements are killed by powers of `X`, as an
+`R⟦X⟧`-submodule. -/
+def submoduleOfXSMulMem {W : Submodule R M}
+    (hk : ∀ w ∈ W, ∃ k : ℕ, (X ^ k : R⟦X⟧) • w = 0)
     (hW : ∀ w ∈ W, (X : R⟦X⟧) • w ∈ W) : Submodule R⟦X⟧ M where
   toAddSubmonoid := W.toAddSubmonoid
-  smul_mem' a _ hw := smul_mem_of_forall_X_smul_mem hk hW a hw
+  smul_mem' a w hw := by
+    obtain ⟨k, hkw⟩ := hk w hw
+    exact smul_mem_of_forall_X_smul_mem hkw hW a hw
 
 @[simp]
-theorem mem_submoduleOfXSMulMem {hk : ∀ m : M, (X ^ k : R⟦X⟧) • m = 0} {W : Submodule R M}
-    {hW : ∀ w ∈ W, (X : R⟦X⟧) • w ∈ W} {m : M} : m ∈ submoduleOfXSMulMem hk W hW ↔ m ∈ W :=
+theorem mem_submoduleOfXSMulMem {W : Submodule R M}
+    {hk : ∀ w ∈ W, ∃ k : ℕ, (X ^ k : R⟦X⟧) • w = 0}
+    {hW : ∀ w ∈ W, (X : R⟦X⟧) • w ∈ W} {m : M} : m ∈ submoduleOfXSMulMem hk hW ↔ m ∈ W :=
   Iff.rfl
 
 @[simp]
-theorem restrictScalars_submoduleOfXSMulMem (hk : ∀ m : M, (X ^ k : R⟦X⟧) • m = 0)
-    (W : Submodule R M) (hW : ∀ w ∈ W, (X : R⟦X⟧) • w ∈ W) :
-    (submoduleOfXSMulMem hk W hW).restrictScalars R = W :=
+theorem restrictScalars_submoduleOfXSMulMem {W : Submodule R M}
+    (hk : ∀ w ∈ W, ∃ k : ℕ, (X ^ k : R⟦X⟧) • w = 0)
+    (hW : ∀ w ∈ W, (X : R⟦X⟧) • w ∈ W) :
+    (submoduleOfXSMulMem hk hW).restrictScalars R = W :=
   Submodule.ext fun _ ↦ Iff.rfl
 
-/-- In a module killed by `X ^ k`, the `R⟦X⟧`-submodule made from an `R⟦X⟧`-submodule is that
-submodule. -/
+/-- An `R⟦X⟧`-submodule whose elements are killed by powers of `X` is recovered by restricting
+scalars and applying `submoduleOfXSMulMem`. -/
 @[simp]
-theorem submoduleOfXSMulMem_restrictScalars (hk : ∀ m : M, (X ^ k : R⟦X⟧) • m = 0)
-    (W : Submodule R⟦X⟧ M) (hW : ∀ w ∈ W.restrictScalars R, (X : R⟦X⟧) • w ∈ W.restrictScalars R) :
-    submoduleOfXSMulMem hk (W.restrictScalars R) hW = W :=
+theorem submoduleOfXSMulMem_restrictScalars {W : Submodule R⟦X⟧ M}
+    (hk : ∀ w ∈ W, ∃ k : ℕ, (X ^ k : R⟦X⟧) • w = 0)
+    (hW : ∀ w ∈ W.restrictScalars R, (X : R⟦X⟧) • w ∈ W.restrictScalars R) :
+    submoduleOfXSMulMem (W := W.restrictScalars R) hk hW = W :=
   Submodule.ext fun _ ↦ Iff.rfl
 
-/-- In a module killed by `X ^ k`, a finitely generated `R⟦X⟧`-submodule is finitely generated
-over `R`: it is spanned by the `X ^ i • x` for `i < k` and `x` among its generators. -/
-theorem fg_restrictScalars_of_fg (hk : ∀ m : M, (X ^ k : R⟦X⟧) • m = 0)
-    {W : Submodule R⟦X⟧ M} (hW : W.FG) : (W.restrictScalars R).FG := by
+/-- A finitely generated `R⟦X⟧`-submodule whose elements are killed by powers of `X` is finitely
+generated over `R`: it is spanned by the `X ^ i • x` with `x` among its generators and `i` below
+an exponent killing `x`. -/
+theorem fg_restrictScalars_of_fg {W : Submodule R⟦X⟧ M}
+    (hk : ∀ w ∈ W, ∃ k : ℕ, (X ^ k : R⟦X⟧) • w = 0) (hW : W.FG) : (W.restrictScalars R).FG := by
   let : Module R[X] M := Module.compHom M (algebraMap R[X] R⟦X⟧)
   have : IsScalarTower R[X] R⟦X⟧ M := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
   have : IsScalarTower R R[X] M := IsScalarTower.of_algebraMap_smul fun r m ↦ by
@@ -186,15 +191,23 @@ theorem fg_restrictScalars_of_fg (hk : ∀ m : M, (X ^ k : R⟦X⟧) • m = 0)
         -- The polynomial action is restriction along the power-series algebra map.
         change (algebraMap R[X] R⟦X⟧ Polynomial.X) • w ∈ P at h
         simpa [algebraMap_apply'] using h
-      have hspan : W ≤ submoduleOfXSMulMem hk (P.restrictScalars R) hP := by
+      have hPW : P ≤ W' := Submodule.span_le.mpr fun x hx ↦ by
+        -- Restriction of scalars retains the carrier of the power-series submodule.
+        change x ∈ W
+        rw [← hs]
+        exact Submodule.subset_span hx
+      have hspan : W ≤ submoduleOfXSMulMem (W := P.restrictScalars R)
+          (fun w hw ↦ hk w (hPW hw)) hP := by
         rw [← hs]
         exact Submodule.span_le.mpr fun x hx ↦ Submodule.subset_span hx
       exact hspan
   exact TauCeti.Algebra.fg_restrictScalars_of_forall_pow_smul_eq_zero
-    (Polynomial.adjoin_X (R := R)) hW' (fun y _ ↦ ⟨k, by
+    (Polynomial.adjoin_X (R := R)) hW' (fun y hy ↦ by
+      obtain ⟨k, hky⟩ := hk y hy
+      refine ⟨k, ?_⟩
       -- Compute the restricted polynomial action through the defining algebra map.
       change (algebraMap R[X] R⟦X⟧ (Polynomial.X ^ k)) • y = 0
-      simpa [algebraMap_apply'] using hk y⟩)
+      simpa [algebraMap_apply'] using hky)
 
 end XStable
 
@@ -241,18 +254,22 @@ theorem range_koszulDiff {k : ℕ} (hk : ∀ q : Q, (X ^ k : R⟦X⟧) • q = 0
   have hX {a : R⟦X⟧} (ha : a ∈ T) : X * a ∈ T := fun q ↦ by
     have := add_mem (S.smul_mem X (ha q)) (LinearMap.mem_range_self (koszulDiff R Q) (1 ⊗ₜ (a • q)))
     simpa [smul_tmul', mul_smul, smul_sub] using this
-  have hpow (n : ℕ) : (X ^ n : R⟦X⟧) ∈ T := by
-    induction n with
-    | zero => intro q; simp
-    | succ n ih => rw [pow_succ']; exact hX ih
+  have hone : (1 : R⟦X⟧) ∈ T := fun q ↦ by simp
+  have hXT : T ≤ T.comap (Algebra.lsmul R R R⟦X⟧ (X : R⟦X⟧)) := fun _ ha ↦ hX ha
+  have hpoly (p : R[X]) : Polynomial.aeval (X : R⟦X⟧) p ∈ T := by
+    simpa only [smul_eq_mul, mul_one] using
+      Polynomial.aeval_apply_smul_mem_of_le_comap' (R := R) (A := R⟦X⟧) (M := R⟦X⟧)
+        (q := T) hone p (X : R⟦X⟧) hXT
   have hT (a : R⟦X⟧) : a ∈ T := by
-    rw [eq_shift_mul_X_pow_add_trunc k a, ← Polynomial.eval₂_C_X_eq_coe, eval₂_trunc_eq_sum_range]
-    refine add_mem (fun q ↦ ?_) (sum_mem fun n _ ↦ ?_)
-    · have h := S.smul_mem (mk fun i ↦ coeff (i + k) a) (hpow k q)
+    rw [eq_shift_mul_X_pow_add_trunc k a]
+    refine add_mem (fun q ↦ ?_) ?_
+    · have hpow : (X ^ k : R⟦X⟧) ∈ T := by
+        simpa only [map_pow, Polynomial.aeval_X] using hpoly (Polynomial.X ^ k)
+      have h := S.smul_mem (mk fun i ↦ coeff (i + k) a) (hpow q)
       rw [hk, tmul_zero, sub_zero, smul_tmul', smul_eq_mul] at h
       rwa [mul_smul, hk, smul_zero, tmul_zero, sub_zero]
-    · rw [← algebraMap_eq, ← Algebra.smul_def]
-      exact T.smul_mem _ (hpow n)
+    · simpa only [Polynomial.aeval_def, algebraMap_eq, Polynomial.eval₂_C_X_eq_coe] using
+        hpoly (trunc k a)
   have hsub (x : R⟦X⟧ ⊗[R] Q) :
       x - 1 ⊗ₜ ((LinearMap.id : Q →ₗ[R] Q).liftBaseChange R⟦X⟧ x) ∈ S := by
     induction x with

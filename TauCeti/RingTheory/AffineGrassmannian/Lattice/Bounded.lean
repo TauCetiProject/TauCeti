@@ -435,7 +435,8 @@ theorem fg_and_projective_iff_projective_quotient
         (boundedLatticeQuotient R ι N ⧸ W.restrictScalars R) :=
       Module.finitePresentation_of_free_of_surjective _ (W.restrictScalars R).mkQ_surjective
         (by rw [Submodule.ker_mkQ]
-            exact PowerSeries.fg_restrictScalars_of_fg (X_pow_smul_boundedLatticeQuotient N) hW')
+            exact PowerSeries.fg_restrictScalars_of_fg
+              (fun w _ ↦ ⟨2 * N, X_pow_smul_boundedLatticeQuotient N w⟩) hW')
     have : Module.Flat R (boundedLatticeQuotient R ι N ⧸ W.restrictScalars R) :=
       Module.Flat.of_linearEquiv e
     exact Module.Flat.projective_of_finitePresentation
@@ -491,12 +492,14 @@ private noncomputable def ofJet
         Module.Projective R (boundedLatticeQuotient R ι N ⧸ W)}) :
     ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X⸩) :=
   have key := (fg_and_projective_iff_projective_quotient (le_jetPreimage
-    (PowerSeries.submoduleOfXSMulMem (X_pow_smul_boundedLatticeQuotient N) W.val W.property.1))
+    (PowerSeries.submoduleOfXSMulMem (W := W.val)
+      (fun w _ ↦ ⟨2 * N, X_pow_smul_boundedLatticeQuotient N w⟩) W.property.1))
     (jetPreimage_le _)).mpr (by
       rw [jetSubmodule_jetPreimage, PowerSeries.restrictScalars_submoduleOfXSMulMem]
       exact W.property.2)
   { toSubmodule :=
-      jetPreimage N (PowerSeries.submoduleOfXSMulMem (X_pow_smul_boundedLatticeQuotient N) W.val
+      jetPreimage N (PowerSeries.submoduleOfXSMulMem (W := W.val)
+        (fun w _ ↦ ⟨2 * N, X_pow_smul_boundedLatticeQuotient N w⟩)
         W.property.1)
     fg := key.1
     projective := key.2
@@ -520,8 +523,12 @@ noncomputable def boundedEquiv :
       ⟨Λ.val.fg, Λ.val.projective⟩⟩
   invFun W := ⟨ofJet W, le_jetPreimage _, jetPreimage_le _⟩
   left_inv Λ := Subtype.ext <| toSubmodule_injective <| by
-    simp only [ofJet, PowerSeries.submoduleOfXSMulMem_restrictScalars]
-    exact jetPreimage_jetSubmodule Λ.property.1 Λ.property.2
+    have h := PowerSeries.submoduleOfXSMulMem_restrictScalars
+      (W := jetSubmodule N Λ.val.toSubmodule)
+      (fun w _ ↦ ⟨2 * N, X_pow_smul_boundedLatticeQuotient N w⟩)
+      (fun _ hw ↦ (jetSubmodule N Λ.val.toSubmodule).smul_mem _ hw)
+    exact (congrArg (jetPreimage N) h).trans
+      (jetPreimage_jetSubmodule Λ.property.1 Λ.property.2)
   right_inv W := Subtype.ext <| by
     simp only [ofJet, jetSubmodule_jetPreimage, PowerSeries.restrictScalars_submoduleOfXSMulMem]
 
@@ -546,7 +553,8 @@ theorem toSubmodule_boundedEquiv_symm_apply
       (∀ w ∈ W, (PowerSeries.X : R⟦X⟧) • w ∈ W) ∧
         Module.Projective R (boundedLatticeQuotient R ι N ⧸ W)}) :
     ((boundedEquiv R ι N).symm W).val.toSubmodule =
-      jetPreimage N (PowerSeries.submoduleOfXSMulMem (X_pow_smul_boundedLatticeQuotient N) W.val
+      jetPreimage N (PowerSeries.submoduleOfXSMulMem (W := W.val)
+        (fun w _ ↦ ⟨2 * N, X_pow_smul_boundedLatticeQuotient N w⟩)
         W.property.1) :=
   (rfl)
 
