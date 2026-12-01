@@ -6,50 +6,51 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Exp
+public import TauCeti.Algebra.Module.LinearMap.SumKernelChain
+import Mathlib.Tactic.Ring
 
 /-!
 # Norm bounds for finite chains of kernels
 
-A kernel sends a family of input vectors to a family of output vectors by summing one
-linear map application per input index. In a chain, the index types and coefficient spaces
-may vary at each step. An exponential bound for the final norm adds the logarithmic
-costs of the kernels and the costs of counting the intermediate indices.
+A pointwise norm bound for each kernel gives a product bound for the chain. Each step
+charges the cardinality of its input index type. For exponential bounds, these costs add
+in the exponent.
 -/
 
 public section
 
 open Finset Real
 
-namespace LinearMap
+namespace TauCeti
 
 variable {𝕜 : Type*} {I V : ℕ → Type*} [∀ j, Fintype (I j)]
 
-section
+/-- If the inputs have norm at most `M` and the kernel maps at step `j` multiply norms
+by at most `q j`, each output is bounded by `M` times the product of those factors and
+the corresponding input cardinalities. Zero factors are allowed. -/
+theorem norm_sumKernelChain_le_mul_prod [Semiring 𝕜] [∀ j, SeminormedAddCommGroup (V j)]
+    [∀ j, Module 𝕜 (V j)] (K : ∀ j, I j → I (j + 1) → V j →ₗ[𝕜] V (j + 1))
+    {v : I 0 → V 0} {n : ℕ} {M : ℝ} {q : ℕ → ℝ}
+    (hv : ∀ a, ‖v a‖ ≤ M) (hq : ∀ j < n, 0 ≤ q j)
+    (hK : ∀ j < n, ∀ a b u, ‖K j a b u‖ ≤ q j * ‖u‖) (b : I n) :
+    ‖sumKernelChain K v n b‖ ≤ M * ∏ j ∈ range n, ((Fintype.card (I j) : ℝ) * q j) := by
+  induction n with
+  | zero => simpa using hv b
+  | succ n ih =>
+    rw [sumKernelChain_succ_apply, prod_range_succ]
+    have hn := Nat.lt_succ_self n
+    have hprev := ih (fun j hj ↦ hq j (hj.trans hn)) (fun j hj ↦ hK j (hj.trans hn))
+    calc
+      _ ≤ ∑ _a : I n, q n * (M * ∏ j ∈ range n, ((Fintype.card (I j) : ℝ) * q j)) :=
+        norm_sum_le_of_le _ fun a _ ↦
+          (hK n hn a b _).trans (mul_le_mul_of_nonneg_left (hprev a) (hq n hn))
+      _ = _ := by
+        simp only [sum_const, card_univ, nsmul_eq_mul]
+        ring
 
-variable [Semiring 𝕜] [∀ j, AddCommMonoid (V j)] [∀ j, Module 𝕜 (V j)]
-
-/-- Apply the first `n` finite kernels, summing over the input indices at each step. -/
-def sumKernelChain (K : ∀ j, I j → I (j + 1) → V j →ₗ[𝕜] V (j + 1)) (v : I 0 → V 0) :
-    (n : ℕ) → I n → V n
-  | 0 => v
-  | n + 1 => fun b ↦ ∑ a, K n a b (sumKernelChain K v n a)
-
-/-- A chain of length zero leaves the input family unchanged. -/
-@[simp]
-theorem sumKernelChain_zero (K : ∀ j, I j → I (j + 1) → V j →ₗ[𝕜] V (j + 1))
-    (v : I 0 → V 0) : sumKernelChain K v 0 = v := (rfl)
-
-/-- Extending the chain by one step sums the next kernel against the previous output. -/
-@[simp]
-theorem sumKernelChain_succ_apply (K : ∀ j, I j → I (j + 1) → V j →ₗ[𝕜] V (j + 1))
-    (v : I 0 → V 0) (n : ℕ) (b : I (n + 1)) :
-    sumKernelChain K v (n + 1) b = ∑ a, K n a b (sumKernelChain K v n a) := (rfl)
-
-end
-
-/-- A pointwise norm estimate for the kernels gives a bound on each output of the chain;
-only the cardinalities of the summation indices are charged. -/
+/-- In the exponential form of the chain bound, add the logarithmic cardinality cost `c j`
+and the logarithmic kernel cost `r j` for each step `j < n`. -/
 theorem norm_sumKernelChain_le_exp [Semiring 𝕜] [∀ j, SeminormedAddCommGroup (V j)]
     [∀ j, Module 𝕜 (V j)] (K : ∀ j, I j → I (j + 1) → V j →ₗ[𝕜] V (j + 1))
     {v : I 0 → V 0} {n : ℕ} {B : ℝ} {c r : ℕ → ℝ}
@@ -57,22 +58,14 @@ theorem norm_sumKernelChain_le_exp [Semiring 𝕜] [∀ j, SeminormedAddCommGrou
     (hc : ∀ j < n, (Fintype.card (I j) : ℝ) ≤ exp (c j))
     (hK : ∀ j < n, ∀ a b u, ‖K j a b u‖ ≤ exp (r j) * ‖u‖) (b : I n) :
     ‖sumKernelChain K v n b‖ ≤ exp (B + ∑ j ∈ Finset.range n, (c j + r j)) := by
-  induction n with
-  | zero => simpa using hv b
-  | succ n ih =>
-    rw [sumKernelChain_succ_apply, sum_range_succ]
-    have hprev := ih (fun j hj ↦ hc j (hj.trans (Nat.lt_succ_self n)))
-      (fun j hj ↦ hK j (hj.trans (Nat.lt_succ_self n)))
-    calc
-      ‖∑ a, K n a b (sumKernelChain K v n a)‖ ≤
-          ∑ a, ‖K n a b (sumKernelChain K v n a)‖ := norm_sum_le _ _
-      _ ≤ ∑ _a : I n, exp (r n) * exp (B + ∑ j ∈ Finset.range n, (c j + r j)) :=
-        sum_le_sum fun a _ ↦ (hK n (Nat.lt_succ_self n) a b _).trans
-          (mul_le_mul_of_nonneg_left (hprev a) (exp_nonneg _))
-      _ ≤ exp (c n) * (exp (r n) * exp (B + ∑ j ∈ Finset.range n, (c j + r j))) := by
-        rw [sum_const, card_univ, nsmul_eq_mul]
-        exact mul_le_mul_of_nonneg_right (hc n (Nat.lt_succ_self n)) (by positivity)
-      _ = exp (B + ((∑ j ∈ Finset.range n, (c j + r j)) + (c n + r n))) := by
-        rw [← mul_assoc, ← exp_add, ← exp_add, add_comm (c n + r n), add_assoc]
+  calc
+    _ ≤ exp B * ∏ j ∈ range n, ((Fintype.card (I j) : ℝ) * exp (r j)) :=
+      norm_sumKernelChain_le_mul_prod K hv (fun j _ ↦ exp_nonneg (r j)) hK b
+    _ ≤ exp B * ∏ j ∈ range n, exp (c j + r j) := by
+      refine mul_le_mul_of_nonneg_left (prod_le_prod₀ (fun j _ ↦ by positivity) ?_) (exp_nonneg B)
+      intro j hj
+      rw [exp_add]
+      exact mul_le_mul_of_nonneg_right (hc j (mem_range.mp hj)) (exp_nonneg (r j))
+    _ = _ := by rw [exp_add, exp_sum]
 
-end LinearMap
+end TauCeti
