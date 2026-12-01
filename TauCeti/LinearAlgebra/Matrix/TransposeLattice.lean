@@ -134,7 +134,6 @@ theorem exists_generalLinearGroup_mulVec_eq_of_transposeLattice_eq [DecidableEq 
 
 /-- **Changing the basis by `GL(κ, ℤ)` preserves the transpose lattice.** For an invertible integer
 matrix `M`, the maps `M L` and `L` have the same transpose lattice. -/
-@[simp]
 theorem transposeLattice_toLin'_comp [DecidableEq κ] (M : GL κ ℤ) (L : (ι → ℝ) →L[ℝ] (κ → ℝ)) :
     ((Matrix.toLin' ((M : Matrix κ κ ℤ).map (↑))).toContinuousLinearMap.comp L).transposeLattice =
       L.transposeLattice := by
@@ -148,6 +147,15 @@ theorem transposeLattice_toLin'_comp [DecidableEq κ] (M : GL κ ℤ) (L : (ι �
       Matrix.mulVecLin_apply, mulVec_mulVec,
     ← hmap, ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.map_one _ Int.cast_zero
     Int.cast_one, one_mulVec]
+
+/-- **Changing the basis by `GL(κ, ℤ)` preserves the transpose lattice**, stated with
+`Matrix.mulVecLin`, the simp normal form of `Matrix.toLin'`. -/
+@[simp]
+theorem transposeLattice_mulVecLin_comp [DecidableEq κ] (M : GL κ ℤ)
+    (L : (ι → ℝ) →L[ℝ] (κ → ℝ)) :
+    (((M : Matrix κ κ ℤ).map (↑)).mulVecLin.toContinuousLinearMap.comp L).transposeLattice =
+      L.transposeLattice :=
+  transposeLattice_toLin'_comp M L
 
 /-- **Transpose lattices under a linear change of coordinates.** For mutually inverse square
 matrices `A` and `B`, the transpose lattice of `L B` is the preimage of that of `L` under

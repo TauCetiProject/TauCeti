@@ -160,7 +160,8 @@ def cutoffCompCLM (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ) (f : 
       ofSupportedIn_apply, ContMDiffSection.smul_apply, cutoffCompLinearMap,
       LinearMap.coe_mk, AddHom.coe_mk]
 
-@[simp]
+-- Not `@[simp]`: `ContinuousMap.coe_ofClass` rewrites the pullback bundle `ofClass f *ᵖ V` in
+-- the type of the left-hand side, so tagging this theorem is a `simpNF` violation.
 theorem cutoffCompCLM_apply (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ) (f : C^∞⟮I, X; J, Y⟯)
     (s : BundleTest J F V) (x : X) :
     cutoffCompCLM χ hχ f s x = χ x • s (f x) := by
@@ -263,7 +264,8 @@ def cutoffPushforwardCLM (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ
     (BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V) →L_c[ℝ] W) →L[ℝ] BundleTest J F V →L_c[ℝ] W :=
   (cutoffCompCLM χ hχ f).precompCompactConvergenceCLM W
 
-@[simp]
+-- Not `@[simp]`: `ContinuousMap.coe_ofClass` rewrites the pullback bundle `ofClass f *ᵖ V` in
+-- the type of the left-hand side, so tagging this theorem is a `simpNF` violation.
 theorem cutoffPushforwardCLM_apply (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ)
     (f : C^∞⟮I, X; J, Y⟯) (T : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V) →L_c[ℝ] W)
     (s : BundleTest J F V) :

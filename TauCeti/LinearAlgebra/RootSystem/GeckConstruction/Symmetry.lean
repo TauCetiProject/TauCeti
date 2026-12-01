@@ -362,7 +362,6 @@ variable [Fintype ι] [Fintype ι₂]
 
 /-- The coordinate permutation carries the action of the Cartan generator `h i` to the
 action of the one numbered by `τ i`. -/
-@[simp]
 theorem geckModuleEquiv_mulVec_h (hτ : ∀ i : b.support, (τ i : ι₂) = g.indexEquiv i)
     (i : b.support) (v : (b.support ⊕ ι) → R) :
     geckModuleEquiv g τ (GeckConstruction.h (b := b) (R := R) i *ᵥ v) =
@@ -377,7 +376,6 @@ variable [IsDomain R] [CharZero R]
 /-- The coordinate permutation carries the action of the raising matrix numbered by `i` to the
 action of the one numbered by `τ i`. This is the intertwining relation that a numbered symmetry of
 the Kostant data is built from. -/
-@[simp]
 theorem geckModuleEquiv_mulVec_e (hτ : ∀ i : b.support, (τ i : ι₂) = g.indexEquiv i)
     (i : b.support) (v : (b.support ⊕ ι) → R) :
     geckModuleEquiv g τ (GeckConstruction.e (b := b) (R := R) i *ᵥ v) =
@@ -387,7 +385,6 @@ theorem geckModuleEquiv_mulVec_e (hτ : ∀ i : b.support, (τ i : ι₂) = g.in
 
 /-- The coordinate permutation carries the action of the lowering matrix numbered by `i` to the
 action of the one numbered by `τ i`. -/
-@[simp]
 theorem geckModuleEquiv_mulVec_f (hτ : ∀ i : b.support, (τ i : ι₂) = g.indexEquiv i)
     (i : b.support) (v : (b.support ⊕ ι) → R) :
     geckModuleEquiv g τ (GeckConstruction.f (b := b) (R := R) i *ᵥ v) =

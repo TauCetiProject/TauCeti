@@ -68,13 +68,13 @@ section Commute
 protected theorem Commute.cfcSqrt {A : Type*} [PartialOrder A] [NonUnitalRing A]
     [TopologicalSpace A] [StarRing A] [Module ℝ A] [SMulCommClass ℝ A A] [IsScalarTower ℝ A A]
     [StarOrderedRing A] [NonUnitalContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
-    [NonnegSpectrumClass ℝ A] [IsTopologicalRing A] [T2Space A] {x b : A} (h : Commute x b) :
+    [IsTopologicalRing A] [T2Space A] {x b : A} (h : Commute x b) :
     Commute (CFC.sqrt x) b :=
   h.cfcₙ_nnreal NNReal.sqrt
 
 variable {A : Type*} [PartialOrder A] [Ring A] [StarRing A] [TopologicalSpace A]
   [StarOrderedRing A] [Algebra ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
-  [NonnegSpectrumClass ℝ A] [IsTopologicalRing A] [T2Space A]
+  [IsTopologicalRing A] [T2Space A]
 
 /-- The square root `√(1 - x)` commutes with every element that commutes with `x`. -/
 theorem Commute.cfcSqrt_one_sub {x b : A} (h : Commute x b) : Commute (CFC.sqrt (1 - x)) b :=

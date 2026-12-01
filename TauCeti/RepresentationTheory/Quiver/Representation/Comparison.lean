@@ -107,7 +107,7 @@ noncomputable def indecProjRepToSimpleRep (i : Q) : indecProjRep k Q i ⟶ simpl
 the generator. -/
 @[simp]
 theorem indecProjRepToSimpleRep_app_basis {i j : Q} (p : Quiver.Path i j) :
-    (indecProjRepToSimpleRep k i).app ((Paths.of Q).obj j) (indecProjRepBasis k i j p)
+    (indecProjRepToSimpleRep k i).app j (indecProjRepBasis k i j p)
       = (simpleRep k Q i).map p (simpleRepGenerator k i) :=
   indecProjRepHom_app_basis i (simpleRep k Q i) (simpleRepGenerator k i) j p
 
@@ -137,7 +137,7 @@ theorem indecProjRepHomEquiv_indecProjRepToSimpleRep (i : Q) :
 path goes to zero, and so, by linearity, does everything in the span of those basis vectors. -/
 theorem indecProjRepToSimpleRep_app_basis_eq_zero_of_length_ne_zero {i j : Q} (p : Quiver.Path i j)
     (hp : p.length ≠ 0) :
-    (indecProjRepToSimpleRep k i).app ((Paths.of Q).obj j) (indecProjRepBasis k i j p) = 0 := by
+    (indecProjRepToSimpleRep k i).app j (indecProjRepBasis k i j p) = 0 := by
   rw [indecProjRepToSimpleRep_app_basis, simpleRep_map_eq_zero_of_length_ne_zero i p hp]
   rfl
 
@@ -147,7 +147,7 @@ an element of `(Pᵢ)ᵢ` goes to that coefficient times the generator of `(Sᵢ
 @[simp]
 theorem indecProjRepToSimpleRep_app_self_apply (i : Q)
     (x : (indecProjRep k Q i).obj ((Paths.of Q).obj i)) :
-    (indecProjRepToSimpleRep k i).app ((Paths.of Q).obj i) x
+    (indecProjRepToSimpleRep k i).app i x
       = (indecProjRepBasis k i i).repr x Quiver.Path.nil • simpleRepGenerator k i := by
   have key : ((indecProjRepToSimpleRep k i).app ((Paths.of Q).obj i)).hom
       = LinearMap.smulRight (Finsupp.lapply Quiver.Path.nil ∘ₗ
@@ -216,7 +216,7 @@ noncomputable def simpleRepToIndecInjRep (i : Q) : simpleRep k Q i ⟶ indecInjR
 @[simp]
 theorem simpleRepToIndecInjRep_app_apply {i j : Q}
     (x : (simpleRep k Q i).obj ((Paths.of Q).obj j)) (q : Quiver.Path j i) :
-    (simpleRepToIndecInjRep k i).app ((Paths.of Q).obj j) x q
+    (simpleRepToIndecInjRep k i).app j x q
       = simpleRepSelfEquiv k i ((simpleRep k Q i).map q x) :=
   indecInjRepHom_app_apply i (simpleRep k Q i) (simpleRepSelfEquiv k i).toLinearMap j x q
 

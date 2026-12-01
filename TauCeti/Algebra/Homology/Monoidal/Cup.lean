@@ -182,8 +182,9 @@ def cupCycles (p q n : ℕ) (h : p + q = n) :
       (E.linearYonedaObj k P).cycles n :=
   TauCeti.CochainComplex.moduleCatCyclesMap₂ (cupCochainHom k D μ) (d_cupCochainHom D μ) p q n h
 
+-- Not `@[simp]`: `ChainComplex.linearYonedaObj_X` rewrites a type appearing in the coercion on
+-- the left-hand side, so tagging this theorem is a `simpNF` violation.
 /-- On underlying cochains, the cup product of cocycles is the cup product of cochains. -/
-@[simp]
 lemma iCycles_cupCycles (p q n : ℕ) (h : p + q = n) (a : (A.linearYonedaObj k M).cycles p)
     (b : (B.linearYonedaObj k N).cycles q) :
     (E.linearYonedaObj k P).iCycles n (cupCycles k D μ p q n h a b) =

@@ -313,7 +313,6 @@ public theorem BlockTriangular.toSquareBlock_mul [Fintype m] [LinearOrder α]
   · rw [hB (j.property.symm ▸ hk : b j < b k), mul_zero]
 
 /-- The diagonal blocks of the identity matrix are identity matrices. -/
-@[simp]
 public theorem toSquareBlock_one [DecidableEq m] [Zero R] [One R] (b : m → α) (a : α) :
     (1 : Matrix m m R).toSquareBlock b a = 1 :=
   toBlock_one_self _

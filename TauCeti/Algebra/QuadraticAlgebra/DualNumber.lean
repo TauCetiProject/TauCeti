@@ -37,16 +37,13 @@ namespace QuadraticAlgebra
 
 variable {R : Type*} [CommRing R]
 
-@[simp]
 theorem algEquivDualNumber_omega : algEquivDualNumber R (ω : QuadraticAlgebra R 0 0) = ε := by
   simp [algEquivDualNumber]
 
-@[simp]
 theorem fst_algEquivDualNumber (z : QuadraticAlgebra R 0 0) :
     (algEquivDualNumber R z).fst = z.re := by
   simp [algEquivDualNumber]
 
-@[simp]
 theorem snd_algEquivDualNumber (z : QuadraticAlgebra R 0 0) :
     (algEquivDualNumber R z).snd = z.im := by
   simp [algEquivDualNumber]

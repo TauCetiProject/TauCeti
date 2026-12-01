@@ -132,11 +132,16 @@ theorem ofEnd_eq_mk_toMatrix {n : ℕ} (b : Basis (Fin n) k V) (g : Module.End k
     simp
 
 /-- The class of the endomorphism `toLin' M` of `Fin n → k` is the conjugacy class of `M`. -/
-@[simp]
 theorem ofEnd_toLin' {n : ℕ} (M : Matrix (Fin n) (Fin n) k) :
     ofEnd (Matrix.toLin' M) = ⟨n, .mk M⟩ := by
   rw [ofEnd_eq_mk_toMatrix (Pi.basisFun k (Fin n)), LinearMap.toMatrix_eq_toMatrix',
     Matrix.toLin'_apply', Matrix.toMatrix'_mulVecLin]
+
+/-- The class of the endomorphism `M.mulVecLin` of `Fin n → k` is the conjugacy class of `M`. -/
+@[simp]
+theorem ofEnd_mulVecLin {n : ℕ} (M : Matrix (Fin n) (Fin n) k) :
+    ofEnd M.mulVecLin = ⟨n, .mk M⟩ :=
+  ofEnd_toLin' M
 
 /-- Endomorphisms intertwined by a linear isomorphism have the same class. -/
 theorem ofEnd_eq_of_apply_eq {g : Module.End k V} {g' : Module.End k V'} (e : V ≃ₗ[k] V')

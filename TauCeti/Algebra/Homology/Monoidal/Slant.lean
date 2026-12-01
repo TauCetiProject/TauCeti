@@ -279,9 +279,10 @@ def slantCycles (p q n : ℕ) (h : p + q = n) :
     rw [LinearMap.smul_apply, map_smul, iCycles_slantCyclesLeft, iCycles_slantCyclesLeft]
     simp
 
+-- Not `@[simp]`: `ChainComplex.linearYonedaObj_X` rewrites a type appearing in the coercion on
+-- the left-hand side, so tagging this theorem is a `simpNF` violation.
 /-- On underlying chains and cochains, the slant product of a cycle and a cocycle is the slant
 product of the chain and the cochain. -/
-@[simp]
 lemma iCycles_slantCycles (p q n : ℕ) (h : p + q = n) (z : K.cycles p)
     (φ : (T.linearYonedaObj k P).cycles n) :
     (L.linearYonedaObj k P).iCycles q (slantCycles k D p q n h z φ) =

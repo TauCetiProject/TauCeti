@@ -162,7 +162,8 @@ def cokernelEquiv : ((Fin P.size → R) ⧸ LinearMap.range (Matrix.toLin' P.rel
     (P.gen.quotKerEquivOfSurjective P.gen_surjective)
 
 /-- The identification of the cokernel of `P.rel` with `N` sends the class of `v` to `P.gen v`. -/
-@[simp]
+-- Not `@[simp]`: `Matrix.toLin'_apply'` rewrites the quotient by `range (toLin' P.rel)`
+-- in the type of `P.cokernelEquiv`, so tagging this theorem is a `simpNF` violation.
 theorem cokernelEquiv_mk (v : Fin P.size → R) :
     P.cokernelEquiv (Submodule.Quotient.mk v) = P.gen v :=
   (rfl)

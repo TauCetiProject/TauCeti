@@ -300,7 +300,7 @@ theorem sqrt_unitary_mul_mul_unitary (v w : unitary A) :
 of `a` to the unitary factor of the image of `a`. -/
 theorem coe_polarUnitary_map {B : Type*} [PartialOrder B] [Ring B] [StarRing B]
     [StarOrderedRing B] [TopologicalSpace B] [Algebra ℝ B]
-    [ContinuousFunctionalCalculus ℝ B IsSelfAdjoint] [NonnegSpectrumClass ℝ B]
+    [ContinuousFunctionalCalculus ℝ B IsSelfAdjoint]
     [IsSemitopologicalRing B] [T2Space B] {F : Type*} [FunLike F A B] [RingHomClass F A B]
     [StarHomClass F A B] (φ : F) :
     ((Units.map (φ : A →* B) a).polarUnitary : B) = φ (a.polarUnitary : A) :=
