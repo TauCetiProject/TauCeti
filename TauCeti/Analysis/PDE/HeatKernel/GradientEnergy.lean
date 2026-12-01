@@ -35,7 +35,7 @@ complexification of `f`. With `F = E` they apply to velocity fields.
 
 * `TauCeti.exists_hasWeakFDerivOn_heatSemigroup`: the weak gradient of `e^{tΔ} f`, in `Lᵖ`.
 * `TauCeti.eLpNorm_hilbertSchmidtNorm_le_of_hasWeakFDerivOn_heatSemigroup`: the smoothing estimate.
-* `TauCeti.lintegral_eLpNorm_hilbertSchmidtNorm_sq_of_hasWeakFDerivOn_heatSemigroup`: the energy
+* `TauCeti.lintegral_eLpNorm_hilbertSchmidtNorm_sq_eq_of_hasWeakFDerivOn_heatSemigroup`: the energy
   identity.
 
 ## References
@@ -115,7 +115,7 @@ theorem eLpNorm_hilbertSchmidtNorm_le_of_hasWeakFDerivOn_heatSemigroup {t : ℝ�
 real Hilbert space and `E` of dimension at least one. If `D t` is a weak derivative of `e^{νtΔ} f`
 for every `t > 0`, then `∫₀^∞ ‖D t‖₂² dt = ‖f‖₂² / (2ν)`, with the pointwise Hilbert–Schmidt
 norm. -/
-theorem lintegral_eLpNorm_hilbertSchmidtNorm_sq_of_hasWeakFDerivOn_heatSemigroup [Nontrivial E]
+theorem lintegral_eLpNorm_hilbertSchmidtNorm_sq_eq_of_hasWeakFDerivOn_heatSemigroup [Nontrivial E]
     {ν : ℝ} (hν : 0 < ν) {f : Lp F 2 (volume : Measure E)} {D : ℝ → E → E →L[ℝ] F}
     (hD : ∀ t, 0 < t → HasWeakFDerivOn volume ⊤
       (heatSemigroup (p := 2) ENNReal.ofNat_ne_top (ν * t).toNNReal f) (D t)) :

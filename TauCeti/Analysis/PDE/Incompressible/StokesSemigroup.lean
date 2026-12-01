@@ -59,8 +59,8 @@ the pointwise Hilbert–Schmidt norm of a weak derivative of `u`. A weak derivat
 * `TauCeti.isSelfAdjoint_stokesSemigroup`: self-adjointness on `L²_σ(E)`.
 * `TauCeti.eLpNorm_hilbertSchmidtNorm_le_of_hasWeakFDerivOn_stokesSemigroup`: the gradient
   estimate.
-* `TauCeti.lintegral_eLpNorm_hilbertSchmidtNorm_sq_of_hasWeakFDerivOn_stokesSemigroup`: the energy
-  identity.
+* `TauCeti.lintegral_eLpNorm_hilbertSchmidtNorm_sq_eq_of_hasWeakFDerivOn_stokesSemigroup`: the
+  energy identity.
 
 ## References
 
@@ -226,7 +226,7 @@ theorem eLpNorm_hilbertSchmidtNorm_le_of_hasWeakFDerivOn_stokesSemigroup {ν t :
 /-- **The energy identity of the Stokes semigroup.** Let `ν > 0` and `u₀ ∈ L²_σ(E)`, in dimension
 at least one. If `D t` is a weak derivative of `S_ν(t)u₀` for every `t > 0`, then
 `∫₀^∞ ‖D t‖₂² dt = ‖u₀‖₂² / (2ν)`, with the pointwise Hilbert–Schmidt norm. -/
-theorem lintegral_eLpNorm_hilbertSchmidtNorm_sq_of_hasWeakFDerivOn_stokesSemigroup [Nontrivial E]
+theorem lintegral_eLpNorm_hilbertSchmidtNorm_sq_eq_of_hasWeakFDerivOn_stokesSemigroup [Nontrivial E]
     {ν : ℝ≥0} (hν : ν ≠ 0) {u₀ : (solenoidalLp E 2 (volume : Measure E)).toSubmodule}
     {D : ℝ → E → E →L[ℝ] E}
     (hD : ∀ t, 0 < t → HasWeakFDerivOn volume ⊤
@@ -234,7 +234,7 @@ theorem lintegral_eLpNorm_hilbertSchmidtNorm_sq_of_hasWeakFDerivOn_stokesSemigro
         Lp E 2 (volume : Measure E)) (D t)) :
     ∫⁻ t in Ioi 0, eLpNorm (fun x ↦ (D t x).hilbertSchmidtNorm) 2 volume ^ 2 =
       ENNReal.ofReal (2 * ν)⁻¹ * ‖u₀‖ₑ ^ 2 := by
-  refine lintegral_eLpNorm_hilbertSchmidtNorm_sq_of_hasWeakFDerivOn_heatSemigroup
+  refine lintegral_eLpNorm_hilbertSchmidtNorm_sq_eq_of_hasWeakFDerivOn_heatSemigroup
     (f := (u₀ : Lp E 2 (volume : Measure E))) (by positivity) fun t ht ↦ ?_
   have h := hD t ht
   rwa [coe_realOperator_stokesSemigroup_apply, StronglyContinuousSemigroup.realOperator_def,
