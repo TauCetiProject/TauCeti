@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Basic
+public import Mathlib.GroupTheory.OrderOfElement
 
 /-!
 # Basic Galois theory extensions and quadratic extensions
@@ -82,6 +83,10 @@ theorem algEquiv_mul_self (σ : L ≃ₐ[K] L) : σ * σ = 1 := by
   rcases eq_or_ne σ 1 with rfl | hσ
   · exact one_mul 1
   · exact (algEquiv_eq_one_or_eq K L hσ (σ * σ)).resolve_right (by simpa using hσ)
+
+/-- The nontrivial automorphism of a quadratic extension has order `2`. -/
+theorem orderOf_algEquiv_eq_two {σ : L ≃ₐ[K] L} (hσ : σ ≠ 1) : orderOf σ = 2 :=
+  orderOf_eq_prime (by rw [sq, algEquiv_mul_self]) hσ
 
 /-- A quadratic extension with a nontrivial automorphism is Galois: `Gal(L/K)` then has order
 `2 = [L : K]`. This is how the results below avoid assuming separability. -/

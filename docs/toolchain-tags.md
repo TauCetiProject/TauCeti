@@ -26,6 +26,10 @@ the protected [security audit cursor](security-audit.md). The tool reads fresh r
 refs and repeats the coverage check immediately before publishing. This is a bounded
 source inspection, with the scope and bootstrap limits described in that policy.
 Tag creation is admin-only, and published `v*` tags cannot be changed or deleted.
+Older tags are not security-audited: `v4.33.0-rc1` to `v4.35.0-rc3` name grandfathered commits
+at or before the audit's bootstrap snapshot, which were not individually audited
+([security-audit.md](security-audit.md)), and `v4.33.0` and the maintenance release
+`v4.35.0+patch1` are not on `main`'s history.
 
 ## Which commits to pin
 
@@ -33,12 +37,32 @@ A project that depends on Tau Ceti should pin one of two kinds of tagged commit,
 accepts no other TauCeti pin:
 
 - a toolchain tag `vX`, when the project wants a Lean release;
-- a nightly snapshot tag `main-YYYY-MM-DD`, when it wants something newer. The nightly
-  verification pushes one each day it builds `main` from source cleanly
-  ([cache-infrastructure.md](cache-infrastructure.md#trusted-channel)).
+- a nightly snapshot tag `main-YYYY-MM-DD`, when it wants something newer.
+
+`main` itself is not audited; never depend on an untagged commit. A `main-YYYY-MM-DD` tag names
+a commit that meets both conditions:
+
+- **Nightly-verified.** A run of `nightly-verify-schedule.yml` on `main` (the scheduled nightly,
+  or a manual dispatch without `tag`) created on that UTC date built the commit, then `main`'s
+  head, from source with no cached TauCeti output, passed
+  its build audits, and published that build to the trusted channel
+  ([cache-infrastructure.md](cache-infrastructure.md#trusted-channel)). Its
+  `snapshot-candidate` job records this; a failed nightly makes no candidate.
+- **Security-audited.** The commit lies on `main`'s first-parent history at or behind the
+  [security audit cursor](security-audit.md) `refs/heads/security-audit`.
+
+The security-audit pool in TauCetiWorker pushes the tag, as the security-audit GitHub App,
+when it sees the candidate and again after each cursor advance, re-reading the cursor and `main`
+just before the push. If the audit lags, the tag arrives late but keeps the nightly's date; a nightly the audit has not reached within 30 days is never tagged. If one UTC date has several candidates, the tag names the newest-created one that the audit
+covers and that is new. A candidate is new unless it is already tagged or is not after the commit
+of an earlier date's tag, so a day with no new verified commit gets no tag. Tags are annotated;
+the message names the nightly run and the cursor commit it was checked against. A tag is never
+moved or deleted, and each date gets at most one. Repository rulesets enforce this: only the
+security-audit App may create a `main-*` tag, and nobody may update or delete one. No `main-*`
+tag existed before this rule, so every one is covered by it.
 
 A tag gets an exact map in the trusted Lake cache channel once its clean build has run and
-published. Every `main-YYYY-MM-DD` tag has one, since the tag is pushed only after publication.
+published. Every `main-YYYY-MM-DD` tag has one, since only a published nightly is a candidate.
 A toolchain tag has one only if its clean build ran (automatic for new tags, by hand for older
 ones) and passed; otherwise it is still a valid pin but builds from source. The newest snapshot is the last
 line of `git ls-remote --tags https://github.com/TauCetiProject/TauCeti 'main-*'`; put its commit
