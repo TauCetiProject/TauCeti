@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Weak
+public import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Weak.Basic
 public import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Complex.Wirtinger.HalfPlaneAdjoint.Basic

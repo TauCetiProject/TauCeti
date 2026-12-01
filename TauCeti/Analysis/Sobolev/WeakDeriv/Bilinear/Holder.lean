@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import Mathlib.MeasureTheory.Function.Holder
-import TauCeti.Analysis.Sobolev.Mollification.Basic
+import TauCeti.Analysis.Sobolev.Mollification.Interior
+import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Classical
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
@@ -15,7 +16,10 @@ import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Analysis.Calculus.LineDeriv.Bilinear
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
-import Mathlib.Analysis.Calculus.BumpFunction.Normed
+import TauCeti.Analysis.Calculus.BumpFunction.Normed
+import TauCeti.Analysis.Distribution.TestFunction.Integral.Convergence
+import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.Topology.Sets.Opens
 
 /-!
 # Weak bilinear product rules at Hölder exponents
@@ -28,6 +32,14 @@ both factors, applies the classical rule, and passes to the limit on relatively 
 subdomains. This follows the local mollification proof of the symmetric energy identity in
 `TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Basic`, using the existing general approximation
 and weak-limit APIs. No boundary regularity or boundedness of the original domain is required.
+
+At the endpoint where the left factor is continuous on `Ω` with `f' ∈ Lᵖ_loc(Ω)` and
+`g ∈ L^q_loc(Ω)` with `p⁻¹ + q⁻¹ ≤ 1` (allowing `p = ∞` or `q = ∞`, and without assuming
+`g' ∈ L^q_loc(Ω)`), `TauCeti.HasWeakLineDerivOn.bilin_of_continuousOn` (and its Fréchet
+counterpart `TauCeti.HasWeakFDerivOn.bilin_of_continuousOn`) obtains the weak Leibniz rule by
+mollifying `f` and reducing to the classically differentiable case
+(`TauCeti.HasWeakLineDerivOn.bilin_of_hasLineDerivAt_left` in
+`TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Classical`).
 
 ## References
 
@@ -214,5 +226,128 @@ theorem HasWeakFDerivOn.bilin_of_memLp (B : F →L[ℝ] G →L[ℝ] H)
         (ContinuousLinearMap.apply ℝ F v))
       hgq (fun K hK hKΩ => (hDgq K hK hKΩ).continuousLinearMap_comp
         (ContinuousLinearMap.apply ℝ G v))
+
+section Endpoint
+
+open scoped Distributions LineDeriv
+
+/-- **Endpoint directional weak Leibniz rule for a continuous left factor.** If `f` is continuous
+on `Ω` with weak directional derivative `f'` along `v` that is locally `Lᵖ` on `Ω`, and `g` is
+locally `L^q` on `Ω` with weak directional derivative `g'` along `v` (without assuming `g'` is
+locally `L^q`), where `p⁻¹ + q⁻¹ ≤ 1` (allowing `p = ∞` or `q = ∞`), then `B(f, g)` has weak
+directional derivative `B(f', g) + B(f, g')` along `v`. -/
+theorem HasWeakLineDerivOn.bilin_of_continuousOn (B : F →L[ℝ] G →L[ℝ] H)
+    {p q : ℝ≥0∞} (hpq : p⁻¹ + q⁻¹ ≤ 1) {f f' : E → F} {g g' : E → G}
+    (hf : HasWeakLineDerivOn μ Ω f f' v) (hfc : ContinuousOn f Ω)
+    (hf'p : ∀ K, IsCompact K → K ⊆ Ω → MemLp f' p (μ.restrict K))
+    (hg : HasWeakLineDerivOn μ Ω g g' v)
+    (hgq : ∀ K, IsCompact K → K ⊆ Ω → MemLp g q (μ.restrict K)) :
+    HasWeakLineDerivOn μ Ω (fun x => B (f x) (g x))
+      (fun x => B (f' x) (g x) + B (f x) (g' x)) v := by
+  have : CompleteSpace F := hf.completeSpace
+  have : CompleteSpace G := hg.completeSpace
+  have hloc := Ω.isOpen.isLocallyClosed
+  have hBf : ContinuousOn (fun x => B (f x)) Ω := B.continuous.comp_continuousOn hfc
+  have hBfg : LocallyIntegrableOn (fun x => B (f x) (g x)) Ω μ :=
+    hg.locallyIntegrableOn.continuousOn_clm_apply hloc hBf
+  have hBf'g : LocallyIntegrableOn (fun x => B (f' x) (g x)) Ω μ := by
+    let _ := ENNReal.HolderTriple.of p q
+    have h1 : 1 ≤ (p⁻¹ + q⁻¹)⁻¹ := ENNReal.one_le_inv.2 hpq
+    rw [locallyIntegrableOn_iff hloc]
+    intro K hKΩ hK
+    have : IsFiniteMeasure (μ.restrict K) := isFiniteMeasure_restrict.2 hK.measure_lt_top.ne
+    exact (B.memLp_of_bilin (p⁻¹ + q⁻¹)⁻¹ (hf'p K hK hKΩ) (hgq K hK hKΩ)).integrable h1
+  have hBfg' : LocallyIntegrableOn (fun x => B (f x) (g' x)) Ω μ :=
+    hg.locallyIntegrableOn_deriv.continuousOn_clm_apply hloc hBf
+  refine hasWeakLineDerivOn_iff_testFunction.2 ⟨inferInstance, hBfg, hBf'g.add hBfg', fun φ => ?_⟩
+  -- Two-stage mollify-and-pass-to-limit on nested relatively compact neighborhoods `W₀ ⋐ W ⋐ Ω`
+  -- around `tsupport φ`.
+  obtain ⟨W, hφW, hWΩ, hWc⟩ :=
+    Opens.exists_between_and_isCompact_closure φ.hasCompactSupport φ.tsupport_subset
+  obtain ⟨W₀, hφW₀, hW₀W, hW₀c⟩ :=
+    Opens.exists_between_and_isCompact_closure φ.hasCompactSupport hφW
+  obtain ⟨ρ, hρ0, -, -, hfn_cont, hf'n_cont, hfn_deriv⟩ :=
+    hf.exists_seq_normed_convolution_indicator hW₀c hW₀W hWc hWΩ
+  have hWm : NullMeasurableSet (W : Set E) μ := W.isOpen.measurableSet.nullMeasurableSet
+  have hf'W : MemLp f' p (μ.restrict W) :=
+    (hf'p _ hWc hWΩ).mono_measure (Measure.restrict_mono subset_closure le_rfl)
+  have hgW : MemLp g q (μ.restrict W) :=
+    (hgq _ hWc hWΩ).mono_measure (Measure.restrict_mono subset_closure le_rfl)
+  let f_n (n : ℕ) :=
+    (ρ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] (W : Set E).indicator f
+  let f'_n (n : ℕ) :=
+    (ρ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] (W : Set E).indicator f'
+  have hW₀Ω : (W₀ : Set E) ⊆ Ω := subset_closure.trans (hW₀W.trans (subset_closure.trans hWΩ))
+  -- Stage 1: mollify `g` and pass `m → ∞` in `L¹(W₀)` to get the weak Leibniz rule for `(f_n, g)`.
+  have hweak_n (n : ℕ) : HasWeakLineDerivOn μ W₀ (fun x => B (f_n n x) (g x))
+      (fun x => B (f'_n n x) (g x) + B (f_n n x) (g' x)) v :=
+    (hg.mono hW₀Ω).bilin_of_hasLineDerivAt_left B (hfn_cont n).continuousOn
+      (hf'n_cont n).continuousOn (hfn_deriv n)
+  -- Stage 2: test against `φ` and pass `n → ∞` using `f_n → f` uniformly on `tsupport φ` (`ht1`,
+  -- `ht3`) and `f'_n → f'` weakly in `Lᵖ(W)` against `φ • g ∈ L^{p'}` (`ht2`).
+  let φ₀ : 𝓓(W₀, ℝ) := ⟨φ, φ.contDiff, φ.hasCompactSupport, hφW₀⟩
+  have hid (n : ℕ) : (∫ x, (∂_{v} φ) x • B (f_n n x) (g x) ∂μ) =
+      -((∫ x, (φ : E → ℝ) x • B (f'_n n x) (g x) ∂μ) +
+        ∫ x, (φ : E → ℝ) x • B (f_n n x) (g' x) ∂μ) := by
+    have h := (hweak_n n).integral_lineDeriv_smul_eq_neg_integral_smul φ₀
+    have hi1 : Integrable (fun x => (φ : E → ℝ) x • B (f'_n n x) (g x)) μ :=
+      φ₀.integrable_smul ((hg.locallyIntegrableOn.mono_set hW₀Ω).continuousOn_clm_apply
+        W₀.isOpen.isLocallyClosed (B.continuous.comp_continuousOn (hf'n_cont n).continuousOn))
+    have hi2 : Integrable (fun x => (φ : E → ℝ) x • B (f_n n x) (g' x)) μ :=
+      φ₀.integrable_smul ((hg.locallyIntegrableOn_deriv.mono_set hW₀Ω).continuousOn_clm_apply
+        W₀.isOpen.isLocallyClosed (B.continuous.comp_continuousOn (hfn_cont n).continuousOn))
+    simp only [φ₀, TestFunction.coe_mk, smul_add, ← TestFunction.lineDerivOp_apply] at h
+    rwa [integral_add hi1 hi2] at h
+  have hunif : TendstoUniformlyOn f_n f atTop (tsupport (φ : E → ℝ)) :=
+    ContDiffBump.tendstoUniformlyOn_normed_convolution_indicator (μ := μ) hρ0 W.isOpen
+      φ.hasCompactSupport hφW (hfc.mono (subset_closure.trans hWΩ))
+  let P : ℝ →L[ℝ] H →L[ℝ] H := ContinuousLinearMap.lsmul ℝ ℝ
+  have hlim {ψ : 𝓓(Ω, ℝ)} (hψ : tsupport (ψ : E → ℝ) ⊆ tsupport (φ : E → ℝ))
+      {u : E → G} (hu : LocallyIntegrableOn u Ω μ) :
+      Tendsto (fun n => ∫ x, (ψ : E → ℝ) x • B (f_n n x) (u x) ∂μ)
+        atTop (𝓝 (∫ x, (ψ : E → ℝ) x • B (f x) (u x) ∂μ)) := by
+    simpa only [P, ContinuousLinearMap.lsmul_apply, Function.comp_apply] using
+      ψ.tendsto_integral_bilin_clm_of_tendstoUniformlyOn P hu
+        (.of_forall fun n => B.continuous.comp_continuousOn (hfn_cont n).continuousOn)
+        (B.uniformContinuous.comp_tendstoUniformlyOn (hunif.mono hψ))
+  have ht1 := hlim (φ.tsupport_lineDerivOp_subset v) hg.locallyIntegrableOn
+  have ht3 := hlim subset_rfl hg.locallyIntegrableOn_deriv
+  have ht2 : Tendsto (fun n => ∫ x, (φ : E → ℝ) x • B (f'_n n x) (g x) ∂μ)
+      atTop (𝓝 (∫ x, (φ : E → ℝ) x • B (f' x) (g x) ∂μ)) := by
+    simpa only [P, f'_n, ContinuousLinearMap.lsmul_apply] using
+      φ.tendsto_integral_bilin_normed_convolution P B hpq hWm hφW hf'W hgW hρ0
+  have hrhs := (ht2.add ht3).neg
+  have heq : (fun x => (φ : E → ℝ) x • (B (f' x) (g x) + B (f x) (g' x))) =
+      fun x => (φ : E → ℝ) x • B (f' x) (g x) + (φ : E → ℝ) x • B (f x) (g' x) :=
+    funext fun x => smul_add _ _ _
+  rw [heq, integral_add (φ.integrable_smul hBf'g) (φ.integrable_smul hBfg')]
+  simp_rw [← TestFunction.lineDerivOp_apply]
+  exact tendsto_nhds_unique (ht1.congr fun n => hid n) hrhs
+
+/-- **Endpoint Fréchet weak Leibniz rule for a continuous left factor.** If `f` is continuous on
+`Ω` with weak derivative `Df` that is locally `Lᵖ` on `Ω`, and `g` is locally `L^q` on `Ω` with
+weak derivative `Dg` (without assuming `Dg` is locally `L^q`), where `p⁻¹ + q⁻¹ ≤ 1` (allowing
+`p = ∞` or `q = ∞`), then `B(f, g)` has weak Fréchet derivative `B(Df ·, g) + B(f, Dg ·)` on
+`Ω`. -/
+theorem HasWeakFDerivOn.bilin_of_continuousOn (B : F →L[ℝ] G →L[ℝ] H)
+    {p q : ℝ≥0∞} (hpq : p⁻¹ + q⁻¹ ≤ 1) {f : E → F} {Df : E → E →L[ℝ] F}
+    {g : E → G} {Dg : E → E →L[ℝ] G}
+    (hf : HasWeakFDerivOn μ Ω f Df) (hfc : ContinuousOn f Ω)
+    (hDfp : ∀ K, IsCompact K → K ⊆ Ω → MemLp Df p (μ.restrict K))
+    (hg : HasWeakFDerivOn μ Ω g Dg)
+    (hgq : ∀ K, IsCompact K → K ⊆ Ω → MemLp g q (μ.restrict K)) :
+    HasWeakFDerivOn μ Ω (fun x => B (f x) (g x))
+      (fun x => B.precompL E (Df x) (g x) + B.precompR E (f x) (Dg x)) := by
+  rw [hasWeakFDerivOn_iff]
+  intro v
+  simpa only [add_apply, ContinuousLinearMap.precompL_apply,
+    ContinuousLinearMap.precompR_apply, ContinuousLinearMap.compL_apply,
+    ContinuousLinearMap.comp_apply] using
+    (hf.hasWeakLineDerivOn v).bilin_of_continuousOn B hpq hfc
+      (fun K hK hKΩ => (hDfp K hK hKΩ).continuousLinearMap_comp
+        (ContinuousLinearMap.apply ℝ F v))
+      (hg.hasWeakLineDerivOn v) hgq
+
+end Endpoint
 
 end TauCeti
