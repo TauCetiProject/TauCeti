@@ -7,9 +7,9 @@ module
 
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.MvPowerSeries.Expand
+public import TauCeti.RingTheory.MvPowerSeries.Basic
 public import TauCeti.RingTheory.RingHom.Free
 
-import Mathlib.Algebra.CharP.Algebra
 import TauCeti.RingTheory.MvPowerSeries.Expand
 
 /-!
@@ -27,8 +27,6 @@ input to Hochster's Frobenius criterion for splittings.
 
 ## Main results
 
-* `MvPowerSeries.instCharP`, `MvPowerSeries.instExpChar`: `R⟦X_σ⟧` has the characteristic and
-  the exponential characteristic of `R`.
 * `MvPowerSeries.free_expand`: in finitely many variables, the expansion `f(X) ↦ f(X ^ p)` is
   free.
 * `MvPowerSeries.free_frobenius`: over a perfect ring, the Frobenius of `R⟦X_σ⟧` is free.
@@ -44,16 +42,6 @@ public section
 namespace MvPowerSeries
 
 variable {σ R : Type*} [CommRing R]
-
-/-- Power series over a ring of characteristic `p` have characteristic `p`, since the constants
-embed. -/
-instance instCharP (p : ℕ) [CharP R p] : CharP (MvPowerSeries σ R) p :=
-  charP_of_injective_ringHom C_injective p
-
-/-- Power series over a ring of exponential characteristic `p` have exponential characteristic
-`p`, since the constants embed. -/
-instance instExpChar (p : ℕ) [ExpChar R p] : ExpChar (MvPowerSeries σ R) p :=
-  expChar_of_injective_ringHom C_injective p
 
 variable (p : ℕ)
 

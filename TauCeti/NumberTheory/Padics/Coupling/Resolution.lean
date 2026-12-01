@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Coupling.NormalForm
-import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Frobenius
 import Mathlib.RingTheory.Ideal.Quotient.Basic
+import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.Dvd
-import TauCeti.RingTheory.MvPowerSeries.Frobenius
 
 /-!
 # Couplings from a resolution of the identity

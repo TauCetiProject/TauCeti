@@ -11,9 +11,9 @@ public import TauCeti.RingTheory.MvPowerSeries.Frobenius
 public import TauCeti.RingTheory.Splinter.Basic
 
 import Mathlib.Algebra.Algebra.ZMod
-import Mathlib.RingTheory.KrullDimension.NonZeroDivisors
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.LinearAlgebra.Dual.DoubleDual
+import TauCeti.RingTheory.KrullDimension.Basic
 import TauCeti.RingTheory.LocalRing.CoefficientField
 import TauCeti.RingTheory.LocalRing.Frobenius
 import TauCeti.RingTheory.RegularLocalRing.Basic
@@ -112,18 +112,10 @@ theorem Splinter.of_isAdicComplete_of_perfectRing [IsRegularLocalRing R]
   have : CharP (ResidueField R) p := charP_of_ringHom_of_prime (residue R) p
   -- The Cohen presentation `φ` is injective: a nonzero kernel would make the dimension of `R`
   -- smaller than that of the power series ring, which is at most `spanFinrank 𝔪 = dim R`.
-  have hinj : Function.Injective φ := by
-    rw [injective_iff_map_eq_zero]
-    intro x hx
-    by_contra hx0
-    have hlt := ringKrullDim_succ_le_of_surjective φ hφ (mem_nonZeroDivisors_of_ne_zero hx0) hx
-    have hle := MvPowerSeries.ringKrullDim_le_natCard (ResidueField R)
-      (Fin (maximalIdeal R).spanFinrank)
-    rw [← IsRegularLocalRing.spanFinrank_maximalIdeal] at hlt
-    rw [Nat.card_fin] at hle
-    have := hlt.trans hle
-    norm_cast at this
-    omega
+  have hinj : Function.Injective φ :=
+    (RingHom.injective_iff_ringKrullDim_le_of_surjective φ hφ).2
+      ((MvPowerSeries.ringKrullDim_le_natCard _ _).trans
+        (by simp [IsRegularLocalRing.spanFinrank_maximalIdeal]))
   exact (MvPowerSeries.splinter p _ _).of_ringEquiv (RingEquiv.ofBijective φ ⟨hinj, hφ⟩)
 
 end TauCeti
