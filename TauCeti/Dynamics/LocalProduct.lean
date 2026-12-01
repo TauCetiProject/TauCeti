@@ -10,6 +10,8 @@ public import Mathlib.Topology.MetricSpace.Lipschitz
 public import TauCeti.Dynamics.Expansive
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.MetricSpace.Pseudo.Pi
+import TauCeti.Algebra.Order.Archimedean.Basic
+import TauCeti.Analysis.Normed.Field.ProdMap
 import TauCeti.Topology.Homeomorph.Semiconj
 
 /-!
@@ -38,12 +40,13 @@ alone. The first of these consequences, expansivity, is proved here.
 ## Main results
 
 * `Homeomorph.HasHyperbolicLocalProductStructure.exists_isExpansive`: a homeomorphism with
-  hyperbolic local product structure is expansive, with the contraction scale as constant.
+  hyperbolic local product structure is expansive.
 * `existsUnique_mem_localStableSet_inter_localUnstableSet`, in the namespace
   `Homeomorph.HasHyperbolicLocalProductStructure`: at small scales `δ`, the intersection
   `W^s_δ(x) ∩ W^u_δ(z)` of close points is a single point, the bracket `[x, z]`;
   `TauCeti.IsExpansive.apply_eq_of_mem_localStableSet_inter_localUnstableSet` states that
-  `f [x, z] = [f x, f z]` whenever both brackets are defined.
+  `f [x, z] = [f x, f z]` at scales `δ` with `4 δ` at most an expansivity constant, whenever
+  `f x` and `f z` are `δ`-close and both brackets are defined.
 * `Homeomorph.HasHyperbolicLocalProductStructure.symm` and `.pow`: the structure passes to `f⁻¹`,
   with the roles of the stable and unstable sets exchanged, and to the powers `f ^ k`, `k ≥ 1`, of
   a homeomorphism that is uniformly continuous in both directions.
@@ -198,13 +201,19 @@ theorem symm_apply_mem_localStableSet (hy : y ∈ localStableSet f x δ)
     (h : dist (f.symm x) (f.symm y) ≤ δ) : f.symm y ∈ localStableSet f (f.symm x) δ := by
   simpa using f.symm.apply_mem_localUnstableSet (by simpa using hy) h
 
+/-- The local unstable sets of a power `f ^ k` are the local stable sets of the iterate
+`f.symm^[k]` of the inverse. -/
+theorem localUnstableSet_pow (k : ℕ) :
+    (f ^ k).localUnstableSet x δ = localStableSet f.symm^[k] x δ := by
+  rw [localUnstableSet, coe_pow_symm]
+
 /-- A point lies in both the local stable and the local unstable set of `x` of radius `δ` exactly
 when its orbit stays within `δ` of that of `x` at every integer time. -/
 theorem mem_localStableSet_inter_localUnstableSet_iff :
     y ∈ localStableSet f x δ ∩ f.localUnstableSet x δ ↔
       ∀ n : ℤ, dist ((f ^ n) x) ((f ^ n) y) ≤ δ := by
   have hneg (n : ℕ) : ⇑(f ^ (-(n : ℤ))) = f.symm^[n] := by
-    rw [zpow_neg, zpow_natCast, ← inv_pow, inv_def, coe_pow]
+    rw [zpow_neg, zpow_natCast, inv_def, coe_pow_symm]
   refine ⟨fun ⟨hs, hu⟩ n ↦ ?_, fun h ↦ ⟨fun n ↦ ?_, fun n ↦ ?_⟩⟩
   · obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
     · simpa only [zpow_natCast, coe_pow] using hs n
@@ -254,15 +263,11 @@ stable sets of `f ^ k` at a small scale lie in those of `f`, so they contract at
 protected theorem pow (hf : f.HasHyperbolicLocalProductStructure) (hu : UniformContinuous f)
     (hu' : UniformContinuous f.symm) {k : ℕ} (hk : 0 < k) :
     (f ^ k).HasHyperbolicLocalProductStructure := by
-  have hsymm : ⇑(f ^ k).symm = f.symm^[k] := by
-    rw [← inv_def, ← inv_pow, inv_def, coe_pow]
-  have hW (x : X) (δ : ℝ) : (f ^ k).localUnstableSet x δ = localStableSet f.symm^[k] x δ := by
-    rw [localUnstableSet, hsymm]
   refine ⟨fun δ hδ ↦ ?_, ?_⟩
   · obtain ⟨e, he, h⟩ := hf.inter_nonempty δ hδ
     refine ⟨e, he, fun x z hxz ↦ ?_⟩
     obtain ⟨w, hws, hwu⟩ := h hxz
-    rw [coe_pow, hW]
+    rw [coe_pow, localUnstableSet_pow]
     exact ⟨w, localStableSet_subset_iterate k hws, localStableSet_subset_iterate k hwu⟩
   · obtain ⟨δ, hδ, ρ, ⟨hρ₀, hρ₁⟩, c, hc, hs, hun⟩ := hf.contraction
     obtain ⟨δ₁, hδ₁, h₁⟩ := exists_localStableSet_iterate_subset hu hk hδ
@@ -272,25 +277,22 @@ protected theorem pow (hf : f.HasHyperbolicLocalProductStructure) (hu : UniformC
     · rw [coe_pow] at hy ⊢
       rw [← iterate_mul, ← pow_mul]
       exact hs (h₁ x (localStableSet_mono (min_le_left _ _) hy)) (k * n)
-    · rw [hW] at hy
-      rw [hsymm, ← iterate_mul, ← pow_mul]
+    · rw [localUnstableSet_pow] at hy
+      rw [coe_pow_symm, ← iterate_mul, ← pow_mul]
       exact hun (h₂ x (localStableSet_mono (min_le_right _ _) hy)) (k * n)
 
 /-- The forward contraction estimate on local stable sets passes along a bi-Lipschitz
 conjugacy `φ`, with inverse `ψ`, at a smaller scale and with a larger constant. -/
 private theorem contraction_of_semiconj {f : X → X} {g : Y → Y} {φ : X → Y} {ψ : Y → X}
     (hφ : Semiconj φ f g) (hψ : Semiconj ψ g f) (hφψ : LeftInverse φ ψ) {K K' : ℝ≥0}
-    (hK : LipschitzWith K φ) (hK' : LipschitzWith K' ψ) {δ ρ c : ℝ} (hρ : 0 ≤ ρ) (hc : 0 ≤ c)
+    (hK : LipschitzWith K φ) (hK' : LipschitzWith K' ψ) (hK'₀ : (0 : ℝ) < K') {δ ρ c : ℝ}
+    (hρ : 0 ≤ ρ) (hc : 0 ≤ c)
     (hcon : ∀ ⦃x y : X⦄, y ∈ localStableSet f x δ →
       ∀ n : ℕ, dist (f^[n] x) (f^[n] y) ≤ c * ρ ^ n * dist x y)
-    ⦃x y : Y⦄ (hy : y ∈ localStableSet g x (δ / (K' + 1))) (n : ℕ) :
+    ⦃x y : Y⦄ (hy : y ∈ localStableSet g x (δ / K')) (n : ℕ) :
     dist (g^[n] x) (g^[n] y) ≤ K * c * K' * ρ ^ n * dist x y := by
-  have hδ : 0 ≤ δ / (K' + 1) := dist_nonneg.trans (hy 0)
-  have hK'δ : (K' : ℝ) * (δ / (K' + 1)) ≤ δ := by
-    calc (K' : ℝ) * (δ / (K' + 1)) ≤ (K' + 1) * (δ / (K' + 1)) := by gcongr; linarith
-      _ = δ := mul_div_cancel₀ _ (by positivity)
-  have hy' : ψ y ∈ localStableSet f (ψ x) δ :=
-    localStableSet_mono hK'δ (hψ.mapsTo_localStableSet hK' x _ hy)
+  have hy' : ψ y ∈ localStableSet f (ψ x) δ := by
+    simpa only [mul_div_cancel₀ δ hK'₀.ne'] using hψ.mapsTo_localStableSet hK' x _ hy
   calc dist (g^[n] x) (g^[n] y) = dist (φ (f^[n] (ψ x))) (φ (f^[n] (ψ y))) := by
         rw [(hφ.iterate_right n).eq, (hφ.iterate_right n).eq, hφψ x, hφψ y]
     _ ≤ K * dist (f^[n] (ψ x)) (f^[n] (ψ y)) := hK.dist_le_mul _ _
@@ -312,28 +314,29 @@ theorem of_conjugacy (hf : f.HasHyperbolicLocalProductStructure) {g : Y ≃ₜ Y
   have hgf' : Semiconj h.symm g.symm f.symm :=
     hfg'.inverse_left h.symm_apply_apply h.apply_symm_apply
   have hinv : LeftInverse h h.symm := h.apply_symm_apply
+  -- enlarge the Lipschitz constants to positive ones, so that the scales can be divided by them
+  obtain ⟨L, hL, hLh⟩ : ∃ L : ℝ≥0, (0 : ℝ) < L ∧ LipschitzWith L h :=
+    ⟨K + 1, by positivity, hK.weaken le_self_add⟩
+  obtain ⟨L', hL', hLh'⟩ : ∃ L' : ℝ≥0, (0 : ℝ) < L' ∧ LipschitzWith L' h.symm :=
+    ⟨K' + 1, by positivity, hK'.weaken le_self_add⟩
   refine ⟨fun δ hδ ↦ ?_, ?_⟩
-  · obtain ⟨e, he, hprod⟩ := hf.inter_nonempty (δ / (K + 1)) (by positivity)
-    refine ⟨e / (K' + 1), by positivity, fun x z hxz ↦ ?_⟩
-    have hdist : dist (h.symm x) (h.symm z) < e := by
-      calc dist (h.symm x) (h.symm z) ≤ K' * dist x z := hK'.dist_le_mul x z
-        _ ≤ (K' + 1) * dist x z := by gcongr; linarith
-        _ < (K' + 1) * (e / (K' + 1)) := by gcongr
-        _ = e := mul_div_cancel₀ _ (by positivity)
-    obtain ⟨w, hws, hwu⟩ := hprod hdist
-    have hKδ : (K : ℝ) * (δ / (K + 1)) ≤ δ := by
-      calc (K : ℝ) * (δ / (K + 1)) ≤ (K + 1) * (δ / (K + 1)) := by gcongr; linarith
-        _ = δ := mul_div_cancel₀ _ (by positivity)
-    refine ⟨h w, localStableSet_mono hKδ ?_, localStableSet_mono hKδ ?_⟩
-    · simpa only [hinv x] using hfg.mapsTo_localStableSet hK (h.symm x) _ hws
-    · simpa only [hinv z] using hfg'.mapsTo_localStableSet hK (h.symm z) _ hwu
+  · obtain ⟨e, he, hprod⟩ := hf.inter_nonempty (δ / L) (div_pos hδ hL)
+    refine ⟨e / L', div_pos he hL', fun x z hxz ↦ ?_⟩
+    obtain ⟨w, hws, hwu⟩ :=
+      hprod ((hLh'.dist_le_mul x z).trans_lt ((lt_div_iff₀' hL').1 hxz))
+    have hLδ : (L : ℝ) * (δ / L) = δ := mul_div_cancel₀ δ hL.ne'
+    refine ⟨h w, ?_, ?_⟩
+    · simpa only [hinv x, hLδ] using hfg.mapsTo_localStableSet hLh (h.symm x) _ hws
+    · simpa only [hinv z, hLδ, localStableSet_symm] using
+        hfg'.mapsTo_localStableSet hLh (h.symm z) _ hwu
   · obtain ⟨δ, hδ, ρ, ⟨hρ₀, hρ₁⟩, c, hc, hs, hun⟩ := hf.contraction
-    have hc' : K * c * K' ≤ max 1 (K * c * K') := le_max_right _ _
-    refine ⟨δ / (K' + 1), by positivity, ρ, ⟨hρ₀, hρ₁⟩, max 1 (K * c * K'), le_max_left _ _,
+    have hc₀ : 0 ≤ c := by linarith
+    have hc' : L * c * L' ≤ max 1 (L * c * L') := le_max_right _ _
+    refine ⟨δ / L', div_pos hδ hL', ρ, ⟨hρ₀, hρ₁⟩, max 1 (L * c * L'), le_max_left _ _,
       fun x y hy n ↦ ?_, fun x y hy n ↦ ?_⟩
-    · exact (contraction_of_semiconj hfg hgf hinv hK hK' hρ₀.le (by linarith) hs hy n).trans
+    · exact (contraction_of_semiconj hfg hgf hinv hLh hLh' hL' hρ₀.le hc₀ hs hy n).trans
         (by gcongr)
-    · exact (contraction_of_semiconj hfg' hgf' hinv hK hK' hρ₀.le (by linarith) hun hy n).trans
+    · exact (contraction_of_semiconj hfg' hgf' hinv hLh hLh' hL' hρ₀.le hc₀ hun hy n).trans
         (by gcongr)
 
 end HasHyperbolicLocalProductStructure
@@ -414,9 +417,8 @@ private theorem eq_of_mem_localStableSet_inter_localUnstableSet {δ ρ c : ℝ} 
     simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one hρ₀ hρ₁).const_mul c).mul_const δ
   exact dist_le_zero.1 (ge_of_tendsto' hlim hle)
 
-/-- A homeomorphism with hyperbolic local product structure is expansive, with the scale of the
-contraction axiom (A3) as expansivity constant: two points whose orbits stay `δ*`-close at all
-integer times coincide. -/
+/-- A homeomorphism with hyperbolic local product structure is expansive: for some `δ > 0`, two
+points whose orbits stay `δ`-close at all integer times coincide. -/
 theorem exists_isExpansive (hf : f.HasHyperbolicLocalProductStructure) :
     ∃ δ > 0, IsExpansive f.toEquiv δ := by
   obtain ⟨δ, hδ, ρ, ⟨hρ₀, hρ₁⟩, c, hc, -, hu⟩ := hf.contraction
@@ -458,34 +460,21 @@ namespace Homeomorph
 
 open TauCeti
 
-/-- A number whose multiples by the powers of a number `α` with `1 < |α|` stay bounded is `0`. -/
-private theorem eq_zero_of_forall_abs_pow_mul_le {α u δ : ℝ} (hα : 1 < |α|)
-    (h : ∀ n : ℕ, |α| ^ n * |u| ≤ δ) : u = 0 := by
-  by_contra hu
-  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (δ / |u|) hα
-  linarith [h n, (div_lt_iff₀ (abs_pos.2 hu)).1 hn]
-
-/-- The distance between the iterates of two points under the diagonal linear map
-`(u, v) ↦ (α u, β v)` of `ℝ × ℝ`, for the maximum distance. -/
-private theorem dist_iterate_map_mul_left (α β : ℝ) (n : ℕ) (p q : ℝ × ℝ) :
-    dist ((Prod.map (α * ·) (β * ·))^[n] p) ((Prod.map (α * ·) (β * ·))^[n] q) =
-      max (|α| ^ n * |p.1 - q.1|) (|β| ^ n * |p.2 - q.2|) := by
-  simp only [Prod.map_iterate, mul_left_iterate, Prod.dist_eq, Prod.map_fst, Prod.map_snd,
-    Real.dist_eq, ← mul_sub, abs_mul, abs_pow]
-
 /-- On the local stable sets of `(u, v) ↦ (α u, β v)` with `1 < |α|`, the first coordinate is
 constant. -/
 private theorem fst_eq_of_mem_localStableSet_map_mul_left {α β δ : ℝ} (hα : 1 < |α|)
-    {p q : ℝ × ℝ} (hq : q ∈ localStableSet (Prod.map (α * ·) (β * ·)) p δ) : p.1 - q.1 = 0 :=
-  eq_zero_of_forall_abs_pow_mul_le hα fun n ↦
-    (le_max_left _ _).trans ((dist_iterate_map_mul_left α β n p q).symm.trans_le (hq n))
+    {p q : ℝ × ℝ} (hq : q ∈ localStableSet (Prod.map (α * ·) (β * ·)) p δ) :
+    dist p.1 q.1 = 0 :=
+  eq_zero_of_forall_pow_mul_le (Real.norm_eq_abs α ▸ hα) dist_nonneg fun n ↦
+    (le_max_left _ _).trans ((dist_iterate_prodMap_mul_left α β n p q).symm.trans_le (hq n))
 
 /-- On the local stable sets of `(u, v) ↦ (α u, β v)` with `1 < |β|`, the second coordinate is
 constant. -/
 private theorem snd_eq_of_mem_localStableSet_map_mul_left {α β δ : ℝ} (hβ : 1 < |β|)
-    {p q : ℝ × ℝ} (hq : q ∈ localStableSet (Prod.map (α * ·) (β * ·)) p δ) : p.2 - q.2 = 0 :=
-  eq_zero_of_forall_abs_pow_mul_le hβ fun n ↦
-    (le_max_right _ _).trans ((dist_iterate_map_mul_left α β n p q).symm.trans_le (hq n))
+    {p q : ℝ × ℝ} (hq : q ∈ localStableSet (Prod.map (α * ·) (β * ·)) p δ) :
+    dist p.2 q.2 = 0 :=
+  eq_zero_of_forall_pow_mul_le (Real.norm_eq_abs β ▸ hβ) dist_nonneg fun n ↦
+    (le_max_right _ _).trans ((dist_iterate_prodMap_mul_left α β n p q).symm.trans_le (hq n))
 
 /-- The linear saddle `(u, v) ↦ (a u, b v)` of `ℝ × ℝ`, with `|b| < 1 < |a|`, has hyperbolic
 local product structure for the maximum distance: its local stable sets are vertical segments, its
@@ -513,33 +502,31 @@ theorem hasHyperbolicLocalProductStructure_prodCongr_mulLeft₀ {a b : ℝ} (ha 
     rw [abs_inv]
     exact one_lt_inv_iff₀.2 ⟨abs_pos.2 hb₀, hb⟩
   have hρ₀ : 0 < max |b| |a⁻¹| := lt_max_of_lt_right (abs_pos.2 (inv_ne_zero ha₀))
-  have hpz (p z : ℝ × ℝ) : |p.1 - z.1| ≤ dist p z ∧ |p.2 - z.2| ≤ dist p z := by
-    rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq]
+  have hpz (p z : ℝ × ℝ) : dist p.1 z.1 ≤ dist p z ∧ dist p.2 z.2 ≤ dist p z := by
+    rw [Prod.dist_eq]
     exact ⟨le_max_left _ _, le_max_right _ _⟩
   refine ⟨fun δ hδ ↦ ⟨δ, hδ, fun p z hpz' ↦ ⟨(p.1, z.2), ?_, ?_⟩⟩, ⟨1, one_pos, max |b| |a⁻¹|,
     ⟨hρ₀, max_lt hb ha'⟩, 1, le_rfl, fun p q hq n ↦ ?_, fun p q hq n ↦ ?_⟩⟩
   · rw [hs]
     refine mem_localStableSet_iff.2 fun n ↦ ?_
-    rw [dist_iterate_map_mul_left, sub_self, abs_zero, mul_zero]
-    exact max_le hδ.le ((mul_le_of_le_one_left (abs_nonneg _) (pow_le_one₀ (abs_nonneg _)
+    rw [dist_iterate_prodMap_mul_left, dist_self, mul_zero, Real.norm_eq_abs]
+    exact max_le hδ.le ((mul_le_of_le_one_left dist_nonneg (pow_le_one₀ (abs_nonneg _)
       hb.le)).trans ((hpz p z).2.trans hpz'.le))
   · rw [hu]
     refine mem_localStableSet_iff.2 fun n ↦ ?_
-    rw [dist_iterate_map_mul_left, sub_self, abs_zero, mul_zero, abs_sub_comm]
-    exact max_le ((mul_le_of_le_one_left (abs_nonneg _) (pow_le_one₀ (abs_nonneg _)
+    rw [dist_iterate_prodMap_mul_left, dist_self, mul_zero, dist_comm, Real.norm_eq_abs]
+    exact max_le ((mul_le_of_le_one_left dist_nonneg (pow_le_one₀ (abs_nonneg _)
       ha'.le)).trans ((hpz p z).1.trans hpz'.le)) hδ.le
   · rw [hs] at hq
-    have h1 := fst_eq_of_mem_localStableSet_map_mul_left ha hq
-    rw [hF, dist_iterate_map_mul_left, h1, abs_zero, mul_zero, one_mul,
-      max_eq_right (by positivity)]
-    calc |b| ^ n * |p.2 - q.2| ≤ max |b| |a⁻¹| ^ n * |p.2 - q.2| := by
+    rw [hF, dist_iterate_prodMap_mul_left, fst_eq_of_mem_localStableSet_map_mul_left ha hq,
+      mul_zero, one_mul, max_eq_right (by positivity), Real.norm_eq_abs]
+    calc |b| ^ n * dist p.2 q.2 ≤ max |b| |a⁻¹| ^ n * dist p.2 q.2 := by
           gcongr; exact le_max_left _ _
       _ ≤ max |b| |a⁻¹| ^ n * dist p q := by gcongr; exact (hpz p q).2
   · rw [hu] at hq
-    have h2 := snd_eq_of_mem_localStableSet_map_mul_left hb' hq
-    rw [hFs, dist_iterate_map_mul_left, h2, abs_zero, mul_zero, one_mul,
-      max_eq_left (by positivity)]
-    calc |a⁻¹| ^ n * |p.1 - q.1| ≤ max |b| |a⁻¹| ^ n * |p.1 - q.1| := by
+    rw [hFs, dist_iterate_prodMap_mul_left, snd_eq_of_mem_localStableSet_map_mul_left hb' hq,
+      mul_zero, one_mul, max_eq_left (by positivity), Real.norm_eq_abs]
+    calc |a⁻¹| ^ n * dist p.1 q.1 ≤ max |b| |a⁻¹| ^ n * dist p.1 q.1 := by
           gcongr; exact le_max_right _ _
       _ ≤ max |b| |a⁻¹| ^ n * dist p q := by gcongr; exact (hpz p q).1
 
