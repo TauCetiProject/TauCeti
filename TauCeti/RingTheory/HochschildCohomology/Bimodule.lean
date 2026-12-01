@@ -555,6 +555,12 @@ theorem zeroEquiv_apply (ψ : hochschildBimoduleCocycles R A M 0) :
     zeroEquiv R A M ψ = mk R A M 0 ψ :=
   (rfl)
 
+/-- The inverse of `zeroEquiv` recovers a degree-zero cocycle from its class. -/
+@[simp]
+theorem zeroEquiv_symm_mk (ψ : hochschildBimoduleCocycles R A M 0) :
+    (zeroEquiv R A M).symm (mk R A M 0 ψ) = ψ :=
+  (zeroEquiv R A M).symm_apply_apply ψ
+
 end hochschildBimoduleCohomology
 
 end TauCeti

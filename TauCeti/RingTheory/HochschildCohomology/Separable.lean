@@ -42,8 +42,9 @@ The ground ring `R` (with `e = 1 ⊗ 1`) and the matrix algebras `Matrix ι ι R
 * `TauCeti.IsSeparabilityIdempotent.finrank_hochschildBimoduleCocycles_one_add_finrank_zero`:
   over a field, `dim Der(A, M) + dim Z(M) = dim M`.
 * `TauCeti.finrank_hochschildBimoduleCocycles_one_matrix`,
-  `TauCeti.finrank_hochschildBimoduleCocycles_zero_matrix`: over a field `K`, the derivations of
-  `Matrix ι ι K` have dimension `card ι ^ 2 - 1` and its centre has dimension `1`.
+  `TauCeti.finrank_hochschildBimoduleCocycles_zero_matrix`: over a nontrivial commutative ring
+  `K`, the derivations of `Matrix ι ι K` have dimension `card ι ^ 2 - 1`; over a field its centre
+  has dimension `1`.
 * `TauCeti.hochschildBimoduleCocycles_one_self_eq_bot`: a commutative ring `R` has no nonzero
   `R`-linear derivations `R → R`.
 
@@ -219,7 +220,11 @@ section Matrix
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-variable (K ι : Type*) [Field K] [Fintype ι] [DecidableEq ι]
+variable (K ι : Type*) [Fintype ι] [DecidableEq ι]
+
+section CommRing
+
+variable [CommRing K] [Nontrivial K]
 
 /-- **The derivations of `Matrix ι ι K` have dimension `card ι ^ 2 - 1`.** They are the
 degree-one Hochschild cocycles; they are all inner, and `m ↦ (a ↦ a m - m a)` identifies them
@@ -247,6 +252,10 @@ theorem finrank_hochschildBimoduleCocycles_one_matrix :
       ← LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range c), hc, LinearMap.range_comp,
       LinearMap.range_neg, φ.finrank_map_eq]
     exact Matrix.finrank_adRange K ι
+
+end CommRing
+
+variable [Field K]
 
 /-- The centre of `Matrix ι ι K` for nonempty `ι`, as the degree-zero Hochschild cocycles, is
 one-dimensional. -/
