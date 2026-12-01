@@ -155,6 +155,23 @@ theorem limitPagePresentation_B : (E.limitPagePresentation pq).B = E.infiniteBou
 theorem limitPagePresentation_Z : (E.limitPagePresentation pq).Z = E.infiniteCycles pq := by
   rw [limitPagePresentation, SubquotientPresentation.quotient_Z]
 
+/-- The limit-page presentation projection composed with `eqToHom (E.limitPage_def pq)` is the
+canonical cokernel projection out of `Z_∞(pq)` precomposed with the inclusion from
+`(E.limitPagePresentation pq).Z` to `E.infiniteCycles pq`. -/
+@[reassoc (attr := simp)]
+theorem π_limitPagePresentation :
+    (E.limitPagePresentation pq).π ≫ eqToHom (E.limitPage_def pq) =
+      Subobject.ofLE _ _ (E.limitPagePresentation_Z pq).le ≫
+        cokernel.π (Subobject.ofLE (E.infiniteBoundaries pq) (E.infiniteCycles pq)
+          (E.infiniteBoundaries_le_infiniteCycles pq)) := by
+  have h1 : (E.limitPagePresentation pq).π ≫ eqToHom (E.limitPage_def pq) =
+      cokernel.π (Subobject.ofLE (E.infiniteBoundaries pq) (E.infiniteCycles pq)
+        (E.infiniteBoundaries_le_infiniteCycles pq)) :=
+    (congrArg ((E.limitPagePresentation pq).π ≫ ·)
+      (eqToHom_refl _ (E.limitPage_def pq))).trans
+      ((Category.comp_id _).trans (SubquotientPresentation.π_quotient _ _ _))
+  exact h1.trans (Subobject.ofLE_self_comp _ _).symm
+
 /-- The limit page `E_∞(pq)` vanishes if and only if `B_∞(pq) = Z_∞(pq)`. -/
 theorem isZero_limitPage_iff_infiniteBoundaries_eq_infiniteCycles :
     IsZero (E.limitPage pq) ↔ E.infiniteBoundaries pq = E.infiniteCycles pq := by
