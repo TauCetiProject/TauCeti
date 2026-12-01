@@ -16,21 +16,29 @@ import TauCeti.MeasureTheory.Function.Jacobian
 # The Jacobian of a nonautonomous flow
 
 Let `v : ℝ → E → E` be a time-dependent vector field which is continuous in time and, in space,
-Lipschitz uniformly in time and differentiable with a jointly continuous derivative. **Liouville's
-formula** expresses the Jacobian determinant of its flow by the divergence `div v = trace Dv`
-along the trajectories: for the solution `X(t, s, x)` at time `t` with value `x` at time `s`,
+Lipschitz uniformly in time and differentiable with a jointly continuous derivative. If `E` is
+finite-dimensional, **Liouville's formula** expresses the Jacobian determinant of its flow by the
+divergence `div v = trace Dv` along the trajectories: for the solution `X(t, s, x)` at time `t`
+with value `x` at time `s`,
 
 `det DₓX(t, s, x) = exp (∫ τ in s..t, (div v_τ)(X(τ, s, x)))`.
 
-In particular, the flow of a divergence-free field has Jacobian determinant `1`, and its time maps
-preserve every additive Haar measure, such as Lebesgue measure. Both statements are proved for
+As for `TauCeti.det_propagator`, the determinant identities do not assume that `E` is
+finite-dimensional. Over an infinite-dimensional space they say nothing about a Jacobian or a
+divergence: Mathlib's conventions `det = 1` and `trace = 0` make both sides `1`. The statements
+about volume assume that `E` is finite-dimensional.
+
+In particular, in finite dimension the flow of a divergence-free field has Jacobian determinant
+`1`, and its time maps preserve every additive Haar measure, such as Lebesgue measure. Liouville's
+formula and the preservation of volume are proved for
 `ODE.nonautonomousSolution`, for which the field is defined at all times, and for a flow
 `TauCeti.IsFlowOn` on a closed interval `[a, b]`, for which the hypotheses on the field are
 needed on `[a, b]` only.
 
 ## Main results
 
-* `ODE.det_fderiv_nonautonomousSolution` and `TauCeti.IsFlowOn.det_fderiv`: Liouville's formula.
+* `ODE.det_fderiv_nonautonomousSolution` and `TauCeti.IsFlowOn.det_fderiv`: Liouville's formula
+  in finite dimension, and the identity `1 = 1` in infinite dimension.
 * `ODE.measurePreserving_nonautonomousSolution` and `TauCeti.IsFlowOn.measurePreserving`: the flow
   of a divergence-free field preserves volume.
 
@@ -54,9 +62,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 
 include hd hdc
 
-/-- **Liouville's formula for a nonautonomous flow.** The Jacobian determinant of the solution of
-`y' = v_t(y)` in its initial point is the exponential of the integral of the divergence of the
-field along the solution. -/
+/-- **Liouville's formula for a nonautonomous flow.** If `E` is finite-dimensional, the Jacobian
+determinant of the solution of `y' = v_t(y)` in its initial point is the exponential of the
+integral of the divergence of the field along the solution. If `E` is infinite-dimensional, this
+is only a formal identity: both sides are `1`, by the conventions `det = 1` and `trace = 0`. -/
 theorem det_fderiv_nonautonomousSolution (s : ℝ) (x : E) (t : ℝ) :
     (fderiv ℝ (fun y ↦ nonautonomousSolution v hvc hv s y t) x).det =
       Real.exp (∫ τ in s..t,
@@ -95,9 +104,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 include hφ hcont hLip hd hdc
 
-/-- **Liouville's formula for a flow on an interval.** The Jacobian determinant of `φ t` at `x` is
-the exponential of the integral over `[a, t]` of the divergence of the field along the trajectory
-of `x`. -/
+/-- **Liouville's formula for a flow on an interval.** If `E` is finite-dimensional, the Jacobian
+determinant of `φ t` at `x` is the exponential of the integral over `[a, t]` of the divergence of
+the field along the trajectory of `x`. If `E` is infinite-dimensional, this is only a formal
+identity: both sides are `1`, by the conventions `det = 1` and `trace = 0`. -/
 theorem det_fderiv [CompleteSpace E] (ht : t ∈ Icc a b) (x : E) :
     (fderiv ℝ (φ t) x).det =
       Real.exp (∫ s in a..t, LinearMap.trace ℝ E (fderiv ℝ (v s) (φ s x))) := by
@@ -110,7 +120,9 @@ theorem det_fderiv [CompleteSpace E] (ht : t ∈ Icc a b) (x : E) :
   have hs' : s ∈ Icc a b := ⟨hs.1, hs.2.trans ht.2⟩
   simp only [hwv hs', hφw s hs']
 
-/-- The flow of a divergence-free field has Jacobian determinant `1`. -/
+/-- If `E` is finite-dimensional, the flow of a divergence-free field has Jacobian determinant `1`.
+If `E` is infinite-dimensional, this is only a formal identity: the hypothesis on the trace and
+the conclusion both hold by the conventions `trace = 0` and `det = 1`. -/
 theorem det_fderiv_eq_one [CompleteSpace E]
     (hdiv : ∀ s ∈ Icc a b, ∀ y, LinearMap.trace ℝ E (fderiv ℝ (v s) y : E →ₗ[ℝ] E) = 0)
     (ht : t ∈ Icc a b) (x : E) : (fderiv ℝ (φ t) x).det = 1 := by
