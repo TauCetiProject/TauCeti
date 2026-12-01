@@ -736,21 +736,20 @@ private theorem setAverage_ball_inter_norm_apply_rpow_le (hν : ν ≠ 0)
           (ae_of_all _ fun _ => by positivity)
 
 omit [DecidableEq ι] in
-/-- **The decay estimate at large radii.** For `r / κ² < ρ ≤ r` and `K ≥ 0`, the tangential column
-of `Du` on `B(z, ρ) ∩ H` is bounded by `(κ^(2n + 5) (K + 1) ρ / r)^γ ‖τ‖^γ` times the mean of
-`‖Du‖^γ` on `B(z, r) ∩ H`. -/
+/-- **The decay estimate at large radii.** For `r / κ² < ρ ≤ r`, the tangential column of `Du` on
+`B(z, ρ) ∩ H` is bounded by `(κ^(2n + 2) ρ / r)^γ ‖τ‖^γ` times the mean of `‖Du‖^γ` on
+`B(z, r) ∩ H`. -/
 private theorem setAverage_ball_inter_norm_apply_rpow_le_of_lt (hν : ν ≠ 0)
-    (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) (hz : ⟪z, ν⟫_ℝ = c₀) {κ K γ ρ r : ℝ} (hκ : 1 ≤ κ)
-    (hK : 0 ≤ K) (hγ : 1 ≤ γ) (hρ : 0 < ρ) (hρr : ρ ≤ r) (hlarge : r / κ ^ 2 < ρ)
+    (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) (hz : ⟪z, ν⟫_ℝ = c₀) {κ γ ρ r : ℝ} (hκ : 1 ≤ κ)
+    (hγ : 1 ≤ γ) (hρ : 0 < ρ) (hρr : ρ ≤ r) (hlarge : r / κ ^ 2 < ρ)
     {Du : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι}
     (hDu : AEStronglyMeasurable Du (volume.restrict (ball z r ∩ H)))
     (hint : IntegrableOn (fun x => ‖Du x‖ ^ γ) (ball z r ∩ H)) :
-    ⨍ x in ball z ρ ∩ H, ‖Du x τ‖ ^ γ ≤
-      (κ ^ (2 * Fintype.card ι + 5) * (K + 1) * (ρ / r)) ^ γ * ‖τ‖ ^ γ *
-        ⨍ x in ball z r ∩ H, ‖Du x‖ ^ γ := by
+    ⨍ x in ball z ρ ∩ H, ‖Du x τ‖ ^ γ ≤ (κ ^ (2 * Fintype.card ι + 2) * (ρ / r)) ^ γ *
+      ‖τ‖ ^ γ * ⨍ x in ball z r ∩ H, ‖Du x‖ ^ γ := by
   have hr : 0 < r := hρ.trans_le hρr
   have hγ0 : 0 ≤ γ := zero_le_one.trans hγ
-  -- `(r / ρ)ⁿ ≤ κ^(2n) ≤ (κ^(2n + 5) (K + 1) ρ / r)^γ`, since `κ² ρ / r > 1`.
+  -- `(r / ρ)ⁿ ≤ κ^(2n) ≤ (κ^(2n + 2) ρ / r)^γ`, since `κ² ρ / r > 1`.
   have hlt : r < ρ * κ ^ 2 := by rwa [div_lt_iff₀ (by positivity)] at hlarge
   have h1 : 1 ≤ κ ^ 2 * (ρ / r) := by
     rw [← mul_div_assoc, le_div_iff₀ hr]
@@ -760,22 +759,25 @@ private theorem setAverage_ball_inter_norm_apply_rpow_le_of_lt (hν : ν ≠ 0)
     refine pow_le_pow_left₀ (by positivity) ?_ _
     rw [div_le_iff₀ hρ]
     linarith
-  have hY : κ ^ (2 * Fintype.card ι) ≤ κ ^ (2 * Fintype.card ι + 5) * (K + 1) * (ρ / r) := by
-    calc κ ^ (2 * Fintype.card ι) = κ ^ (2 * Fintype.card ι) * 1 * 1 * 1 := by ring
-      _ ≤ κ ^ (2 * Fintype.card ι) * κ ^ 3 * (K + 1) * (κ ^ 2 * (ρ / r)) := by
-          gcongr
-          · exact one_le_pow₀ hκ
-          · exact le_add_of_nonneg_left hK
+  have hY : κ ^ (2 * Fintype.card ι) ≤ κ ^ (2 * Fintype.card ι + 2) * (ρ / r) := by
+    calc κ ^ (2 * Fintype.card ι) = κ ^ (2 * Fintype.card ι) * 1 := (mul_one _).symm
+      _ ≤ κ ^ (2 * Fintype.card ι) * (κ ^ 2 * (ρ / r)) := by gcongr
       _ = _ := by ring
   refine (setAverage_ball_inter_norm_apply_rpow_le hν hH hz hγ0 hρ hρr hDu hint).trans ?_
   have hA : 0 ≤ ⨍ x in ball z r ∩ H, ‖Du x‖ ^ γ := average_nonneg fun _ => by positivity
   calc ‖τ‖ ^ γ * ((r / ρ) ^ Fintype.card ι * ⨍ x in ball z r ∩ H, ‖Du x‖ ^ γ)
-      ≤ ‖τ‖ ^ γ * ((κ ^ (2 * Fintype.card ι + 5) * (K + 1) * (ρ / r)) ^ γ *
+      ≤ ‖τ‖ ^ γ * ((κ ^ (2 * Fintype.card ι + 2) * (ρ / r)) ^ γ *
           ⨍ x in ball z r ∩ H, ‖Du x‖ ^ γ) := by
         gcongr
         exact hκn.trans ((Real.self_le_rpow_of_one_le (one_le_pow₀ hκ) hγ).trans
           (Real.rpow_le_rpow (by positivity) hY hγ0))
     _ = _ := by ring
+
+/-- The enlargement of the constant at large radii to the form of the constant at small radii. -/
+private theorem pow_le_pow_mul_add_one {κ K : ℝ} (n : ℕ) (hκ : 1 ≤ κ) (hK : 0 ≤ K) :
+    κ ^ (2 * n + 2) ≤ κ ^ (2 * n + 5) * (K + 1) :=
+  (pow_le_pow_right₀ hκ (by omega)).trans
+    (le_mul_of_one_le_right (by positivity) (le_add_of_nonneg_left hK))
 
 /-- The bookkeeping of the constants at small radii. -/
 private theorem rpow_mul_le_rpow {κ γ C₀ a T X : ℝ} (n : ℕ) (hκ : 1 ≤ κ) (hγ : 1 ≤ γ)
@@ -798,21 +800,14 @@ private theorem rpow_mul_le_rpow {κ γ C₀ a T X : ℝ} (n : ℕ) (hκ : 1 ≤
 
 /-- **The pulled-back matrix.** For `S` symmetric and uniformly elliptic with constants `λ, Λ`
 and the shear `L x = x + ⟪ν, x⟫ s` along its conormal shear vector `s`, with `L` and its inverse of
-norm at most `κ`, the matrix `B` pulled back by `L` is uniformly elliptic with constants `λ / κ²`
-and `κⁿ κ² Λ`, and its form is invariant under the reflection in `ν⊥`. The last component states
-the ellipticity in the form `TauCeti.PDE.UniformlyEllipticOn`, with the bilinear upper bound. -/
+norm at most `κ`, the matrix `B` pulled back by `L` has a form invariant under the reflection in
+`ν⊥`, and it is uniformly elliptic with constants `λ / κ²` and `κⁿ κ² Λ`. -/
 private theorem pullbackPrincipal_transvectionL_spec {S : Matrix ι ι ℝ} {lam Lam κ : ℝ}
     (hS : UniformlyEllipticOn univ (fun _ : EuclideanSpace ℝ ι => S) lam Lam) (hSs : S.IsSymm)
     (hν : ν ≠ 0) (hq : matrixBilinearForm S ν ν ≠ 0) (hs : ⟪ν, conormalShearVector S ν⟫_ℝ = 0)
     (hL : ‖transvectionL ν (conormalShearVector S ν)‖ ≤ κ)
     (hLi : ‖transvectionL ν (-conormalShearVector S ν)‖ ≤ κ) :
-    (∀ ξ : EuclideanSpace ℝ ι, 1 * lam / κ ^ 2 * ‖ξ‖ ^ 2 ≤
-      (pullbackPrincipal (transvectionL ν (conormalShearVector S ν)) (fun _ => S)
-        0).toQuadraticForm' ξ) ∧
-      (∀ ξ : EuclideanSpace ℝ ι,
-        (pullbackPrincipal (transvectionL ν (conormalShearVector S ν)) (fun _ => S)
-          0).toQuadraticForm' ξ ≤ κ ^ Fintype.card ι * κ ^ 2 * Lam * ‖ξ‖ ^ 2) ∧
-      (∀ ξ η : EuclideanSpace ℝ ι,
+    (∀ ξ η : EuclideanSpace ℝ ι,
         matrixBilinearForm (pullbackPrincipal (transvectionL ν (conormalShearVector S ν))
           (fun _ => S) 0) ((ℝ ∙ ν)ᗮ.reflection ξ) ((ℝ ∙ ν)ᗮ.reflection η) =
         matrixBilinearForm (pullbackPrincipal (transvectionL ν (conormalShearVector S ν))
@@ -841,12 +836,9 @@ private theorem pullbackPrincipal_transvectionL_spec {S : Matrix ι ι ℝ} {lam
       fun _ => pullbackPrincipal (transvectionL ν (conormalShearVector S ν)) (fun _ => S) 0 := by
     funext x
     simp only [pullbackPrincipal_apply, ContinuousLinearMap.fderiv]
-  refine ⟨hBe.lower_bound (mem_univ 0), fun ξ => ?_,
-    matrixBilinearForm_pullbackPrincipal_reflection_of_fderiv_eq (x := 0) hν hq
-      (fun η ξ => by rw [← matrixBilinearForm_transpose_apply, hSs.eq])
-      (ContinuousLinearMap.fderiv _), hconst ▸ hBe⟩
-  rw [Matrix.toQuadraticForm'_apply]
-  exact (le_abs_self _).trans ((hBe.upper_bound (mem_univ 0) ξ ξ).trans_eq (by ring))
+  exact ⟨matrixBilinearForm_pullbackPrincipal_reflection_of_fderiv_eq (x := 0) hν hq
+    (fun η ξ => by rw [← matrixBilinearForm_transpose_apply, hSs.eq])
+    (ContinuousLinearMap.fderiv _), hconst ▸ hBe⟩
 
 omit [DecidableEq ι] in
 /-- **The small radii, back from the sheared coordinates.** Let `Dw y = L† ∘ Du (L y) ∘ L` on `H`
@@ -927,12 +919,7 @@ private theorem exists_transvectionL_comp {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp 
     ∃ (s z' : EuclideanSpace ℝ ι) (w : Wkp volume H p 2), ⟪ν, s⟫_ℝ = 0 ∧
       ‖transvectionL ν s‖ ≤ 1 + Lam / lam ∧ ‖transvectionL ν (-s)‖ ≤ 1 + Lam / lam ∧
       ‖transvectionL s ν‖ ≤ 1 + Lam / lam ∧ ‖transvectionL (-s) ν‖ ≤ 1 + Lam / lam ∧
-      ((∀ ξ : EuclideanSpace ℝ ι, 1 * lam / (1 + Lam / lam) ^ 2 * ‖ξ‖ ^ 2 ≤
-        (pullbackPrincipal (transvectionL ν s) (fun _ => S) 0).toQuadraticForm' ξ) ∧
-      (∀ ξ : EuclideanSpace ℝ ι,
-        (pullbackPrincipal (transvectionL ν s) (fun _ => S) 0).toQuadraticForm' ξ ≤
-          (1 + Lam / lam) ^ Fintype.card ι * (1 + Lam / lam) ^ 2 * Lam * ‖ξ‖ ^ 2) ∧
-      (∀ ξ η : EuclideanSpace ℝ ι,
+      ((∀ ξ η : EuclideanSpace ℝ ι,
         matrixBilinearForm (pullbackPrincipal (transvectionL ν s) (fun _ => S) 0)
           ((ℝ ∙ ν)ᗮ.reflection ξ) ((ℝ ∙ ν)ᗮ.reflection η) =
         matrixBilinearForm (pullbackPrincipal (transvectionL ν s) (fun _ => S) 0) ξ η) ∧
@@ -1025,8 +1012,14 @@ private theorem exists_setAverage_ball_inter_le_of_le {p : ℝ≥0∞} [Fact (1 
   have hlam := hS.pos
   obtain ⟨hκ1, hκρ⟩ := one_le_and_mul_le_div_of_le_div_sq hlam hS.upper_nonneg hsmall
   have hκ : 0 < 1 + Lam / lam := zero_lt_one.trans_le hκ1
-  obtain ⟨s, z', w, hs, hL, hLi, hLt, hM, ⟨hB, hB', hBR, -⟩, hw0, hD, hzz, hz'⟩ :=
+  obtain ⟨s, z', w, hs, hL, hLi, hLt, hM, ⟨hBR, hBu⟩, hw0, hD, hzz, hz'⟩ :=
     exists_transvectionL_comp hp hS hSs hν hH hz hu0
+  have hB := hBu.lower_bound (mem_univ 0)
+  have hB' : ∀ ξ : EuclideanSpace ℝ ι,
+      (pullbackPrincipal (transvectionL ν s) (fun _ => S) 0).toQuadraticForm' ξ ≤
+      (1 + Lam / lam) ^ Fintype.card ι * (1 + Lam / lam) ^ 2 * Lam * ‖ξ‖ ^ 2 := fun ξ => by
+    rw [Matrix.toQuadraticForm'_apply]
+    exact (le_abs_self _).trans ((hBu.upper_bound (mem_univ 0) ξ ξ).trans_eq (by ring))
   -- The decay estimate in the sheared coordinates, around `z' = L⁻¹ z`.
   rw [← hzz] at heq
   obtain ⟨hintw, -⟩ := integrableOn_and_setIntegral_ball_inter_norm_rpow_le hs hH hκ hL hLt hD
@@ -1087,9 +1080,13 @@ theorem exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_l
     exact le_add_of_nonneg_right zero_le_one
   · refine ⟨0, ?_⟩
     simp only [zero_smul, sub_zero]
-    exact setAverage_ball_inter_norm_apply_rpow_le_of_lt hν hH hz hκ1 (by positivity) hγ hρ hρr
-      hlarge ((Lp.aestronglyMeasurable _).mono_measure
-        (Measure.restrict_mono inter_subset_right le_rfl)) hint
+    refine (setAverage_ball_inter_norm_apply_rpow_le_of_lt hν hH hz hκ1 hγ hρ hρr hlarge
+      ((Lp.aestronglyMeasurable _).mono_measure
+        (Measure.restrict_mono inter_subset_right le_rfl)) hint).trans ?_
+    have hA : 0 ≤ ⨍ x in ball z r ∩ H, ‖Wkp.iteratedGradient 1 u x‖ ^ γ :=
+      average_nonneg fun _ => by positivity
+    gcongr
+    exact pow_le_pow_mul_add_one _ hκ1 (by positivity)
 
 end Main
 
@@ -1249,7 +1246,7 @@ private theorem exists_setAverage_ball_inter_le_add_of_le {p : ℝ≥0∞} [Fact
   have hr : 0 < r := by
     have h := hρ.trans_le hsmall
     rwa [div_pos_iff_of_pos_right (by positivity)] at h
-  obtain ⟨s, z', w, hs, hL, hLi, hLt, hM, ⟨-, -, hBR, hBu⟩, hw0, hD, hzz, hz'⟩ :=
+  obtain ⟨s, z', w, hs, hL, hLi, hLt, hM, ⟨hBR, hBu⟩, hw0, hD, hzz, hz'⟩ :=
     exists_transvectionL_comp hp hS hSs hν hH hz hu0
   -- `D²u` and the right-hand side lie in `L^γ` on `B(z, r) ∩ H`.
   have hDu := Wkp.memLp_iteratedGradient_inter 1 u (s := ball z r) measure_ball_lt_top.ne hγp
@@ -1348,10 +1345,14 @@ theorem exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_l
   · refine ⟨0, ?_⟩
     simp only [zero_smul, sub_zero]
     have hDu := Wkp.memLp_iteratedGradient_inter 1 u (s := ball z r) measure_ball_lt_top.ne hγp
-    exact (setAverage_ball_inter_norm_apply_rpow_le_of_lt hν hH hz hκ1 (Real.rpow_nonneg hC₁ _)
-      hγ.le hρ hρr hlarge hDu.aestronglyMeasurable
-      ((memLp_ofReal_iff_integrable_norm_rpow hγ0 hDu.aestronglyMeasurable).1 hDu)).trans
+    refine ((setAverage_ball_inter_norm_apply_rpow_le_of_lt hν hH hz hκ1 hγ.le hρ hρr hlarge
+      hDu.aestronglyMeasurable
+      ((memLp_ofReal_iff_integrable_norm_rpow hγ0 hDu.aestronglyMeasurable).1 hDu)).trans ?_).trans
       (le_add_of_nonneg_right (by positivity))
+    have hA : 0 ≤ ⨍ x in ball z r ∩ H, ‖Wkp.iteratedGradient 1 u x‖ ^ γ :=
+      average_nonneg fun _ => by positivity
+    gcongr
+    exact pow_le_pow_mul_add_one _ hκ1 (Real.rpow_nonneg hC₁ _)
 
 end RightHandSide
 
