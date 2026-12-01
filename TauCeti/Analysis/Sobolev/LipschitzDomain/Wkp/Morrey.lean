@@ -50,7 +50,7 @@ compact operator for every `β` below the respective exponent.
   every `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` has a representative continuous on `closure Ω` that
   vanishes on `frontier Ω`.
 * `TauCeti.Wkp.exists_continuousOn_closure_ae_eq_and_eqOn_frontier_of_isLipschitzDomain`: the
-  same for `n < p` on a bounded Lipschitz domain of a Euclidean space, given intrinsically
+  same on a bounded Lipschitz domain of a Euclidean space, given intrinsically
   (`Set.IsLipschitzDomain`).
 
 ## References
@@ -206,20 +206,38 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDim
 
 /-- **Continuous representatives with zero boundary values on a Euclidean Lipschitz domain.** Let
 `U` be a bounded Lipschitz domain in a nontrivial finite-dimensional real inner product space `F`
-of dimension `n`, modelled on `E`, and let `n < p < ∞`. Every `u ∈ W^{2,p}(U)` whose first-order
-part lies in `W^{1,p}_0(U)` agrees almost everywhere on `U` with a function continuous on
-`closure U` that vanishes on `frontier U`. -/
+of dimension `n`, modelled on `E`, and let `n < 2 p` and `p < ∞`. Every `u ∈ W^{2,p}(U)` whose
+first-order part lies in `W^{1,p}_0(U)` agrees almost everywhere on `U` with a function continuous
+on `closure U` that vanishes on `frontier U`. -/
 theorem Wkp.exists_continuousOn_closure_ae_eq_and_eqOn_frontier_of_isLipschitzDomain
-    (hp_top : p ≠ ⊤) (hpn : (finrank ℝ F : ℝ≥0∞) < p) (hU : (U : Set F).IsLipschitzDomain E)
+    (hp_top : p ≠ ⊤) (hpn : (finrank ℝ F : ℝ≥0∞) < 2 * p) (hU : (U : Set F).IsLipschitzDomain E)
     (hb : IsBounded (U : Set F)) {u : Wkp volume U p 2}
     (hu0 : Wkp.firstOrder 1 u ∈ w1p0Submodule volume U p) :
     ∃ ū : F → ℝ, ContinuousOn ū (closure (U : Set F)) ∧
       Wkp.value 2 u =ᵐ[volume.restrict (U : Set F)] ū ∧ EqOn ū 0 (frontier (U : Set F)) := by
   lift p to ℝ≥0 using hp_top
-  -- Morrey's embedding for the first-order part, `n < p`.
-  obtain ⟨ū, hcont, huū⟩ := W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain
-    (mu := volume) (by exact_mod_cast hpn) hU hb (Wkp.firstOrder 1 u)
-  rw [Wkp.value_firstOrder] at huū
+  -- `W^{2,p}(U)` embeds in `W^{1,2p}(U)`, since `1/p - 1/(2p) < 1/n`.
+  have hp0 : (p : ℝ≥0∞) ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  have hps : (p : ℝ≥0∞)⁻¹ < ((2 * p : ℝ≥0) : ℝ≥0∞)⁻¹ + (finrank ℝ F : ℝ≥0∞)⁻¹ := by
+    have h2p : ((2 * p : ℝ≥0) : ℝ≥0∞)⁻¹ + ((2 * p : ℝ≥0) : ℝ≥0∞)⁻¹ = (p : ℝ≥0∞)⁻¹ := by
+      rw [← two_mul, ENNReal.coe_mul, ENNReal.coe_ofNat,
+        ENNReal.mul_inv (Or.inl two_ne_zero) (Or.inl ENNReal.ofNat_ne_top), ← mul_assoc,
+        ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
+    rw [← h2p]
+    refine ENNReal.add_lt_add_left (ENNReal.inv_ne_top.2 (by simpa using hp0))
+      (ENNReal.inv_lt_inv.2 (by exact_mod_cast hpn))
+  have : Fact (1 ≤ ((2 * p : ℝ≥0) : ℝ≥0∞)) := ⟨(Fact.out : (1 : ℝ≥0∞) ≤ p).trans (by
+    rw [ENNReal.coe_mul, ENNReal.coe_ofNat]
+    exact le_mul_of_one_le_left zero_le one_le_two)⟩
+  obtain ⟨S, hS⟩ := W1p.exists_lpEmbeddingL_of_eLpNorm_value_le subset_rfl
+    (W1p.exists_eLpNorm_value_le_of_subcritical_gain_of_isLipschitzDomain (mu := volume)
+      ENNReal.coe_ne_top hps hU hb)
+  obtain ⟨T, hT⟩ := Wkp.exists_sobolevEmbeddingL_of_ae_eq le_rfl S hS 1
+  -- Morrey's embedding for `W^{1,2p}(U)`, `n < 2 p`.
+  obtain ⟨ū, hcont, hTū⟩ := W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain
+    (by exact_mod_cast hpn) hU hb (Wkp.firstOrder 0 (T u))
+  rw [Wkp.value_firstOrder] at hTū
+  have huū : Wkp.value 2 u =ᵐ[volume.restrict (U : Set F)] ū := (hT u).symm.trans hTū
   refine ⟨ū, hcont, huū, ?_⟩
   rcases (frontier (U : Set F)).eq_empty_or_nonempty with hfr | hfr
   · rw [hfr]

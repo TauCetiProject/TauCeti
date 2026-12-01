@@ -41,6 +41,8 @@ bounds from derivative bounds, the Sobolev theory) then applies to it.
   (`Set.HasC2HolderBoundary.hasLipschitzGraphBoundary`).
 * `Set.HasC11GraphBoundary.exists_affineIsometryEquiv_of_mem_frontier`: for `C^{1,1}` graph
   boundary, the chart's graph function is differentiable with Lipschitz derivative.
+* `TauCeti.exists_affineIsometryEquiv_of_mem_frontier_preimage`: such `C^{1,1}` boundary charts
+  pass to the copy `g⁻¹(Ω)` of `Ω` under a linear isometry `g`.
 -/
 
 public section
@@ -137,6 +139,34 @@ theorem isLipschitzDomain_of_forall_ball_inter_eq {n : ℕ} (hF : finrank ℝ F 
       simp only [mem_inter_iff, mem_ofPred_eq, inner_smul_right, mul_lt_mul_iff_right₀ hc]
       exact Set.ext_iff.1 hΩ z)
   exact ⟨e, _, _, _, _, hchart, hex ▸ zero_mem_normalCylinder hchart.height_pos hchart.radius_pos⟩
+
+/-- **`C^{1,1}` boundary charts along a linear isometry.** Suppose every frontier point `x` of
+`Ω ⊆ X` has an affine isometry `e` onto `ℝ × E` with `e x = 0` carrying `Ω`, inside a normal
+cylinder, to the region above the graph of a differentiable `φ` with `φ 0 = 0` and locally
+Lipschitz derivative. Then so does every frontier point of the copy `g⁻¹(Ω)` under a linear
+isometry `g : Y ≃ X`, with the chart `e ∘ g` and the same graph function. -/
+theorem exists_affineIsometryEquiv_of_mem_frontier_preimage {X Y : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    (g : Y ≃ₗᵢ[ℝ] X) {Ω : Set X}
+    (hΩ : ∀ x ∈ frontier Ω, ∃ (e : X ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
+      e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+        LocallyLipschitz (fderiv ℝ φ) ∧
+        ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Ω ↔ φ z.snd < z.fst))
+    {y : Y} (hy : y ∈ frontier (g ⁻¹' Ω)) :
+    ∃ (e : Y ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
+      e y = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+        LocallyLipschitz (fderiv ℝ φ) ∧
+        ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ g ⁻¹' Ω ↔ φ z.snd < z.fst) := by
+  have hy' : g y ∈ frontier Ω := by
+    have h := g.toHomeomorph.preimage_frontier Ω
+    rw [LinearIsometryEquiv.coe_toHomeomorph] at h
+    rw [← mem_preimage, h]
+    exact hy
+  obtain ⟨e, φ, h₀, r₀, hey, hh₀, hr₀, hφ0, hφ, hDφ, hgraph⟩ := hΩ _ hy'
+  refine ⟨g.toAffineIsometryEquiv.trans e, φ, h₀, r₀, hey, hh₀, hr₀, hφ0, hφ, hDφ,
+    fun z hz => ?_⟩
+  rw [← hgraph z hz]
+  exact iff_of_eq (congrArg (· ∈ Ω) (g.toAffineIsometryEquiv.apply_symm_apply _))
 
 end TauCeti
 

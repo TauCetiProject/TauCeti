@@ -49,6 +49,9 @@ Sobolev functions and density results comparing different domains are not proved
   inclusion and the lower-order projection with zero-boundary codomains.
 * `TauCeti.wkp0Submodule_subset_of_isClosed`: the closure induction principle used to extend a
   closed property from test functions to `W^{k,p}_0(Ω)`.
+* `TauCeti.Wkp.firstOrderW1p0Submodule`: the closed subspace of `W^{k+1,p}(Ω)` of functions with
+  zero boundary values, whose first-order part lies in `W^{1,p}_0(Ω)`; for `k = 1` it is
+  `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`.
 
 ## References
 
@@ -432,6 +435,31 @@ theorem Wkp.firstOrder_mem_w1p0Submodule_of_value_ae_eq {k : ℕ} {u : Wkp mu Om
     rw [Wkp.value_firstOrder]
     exact h.symm
   exact hu ▸ hv
+
+/-- The closed subspace of `W^{k+1,p}(Ω)` of functions with zero boundary values, those whose
+first-order part lies in `W^{1,p}_0(Ω)`. For `k = 1` it is `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`, where
+the Dirichlet problem for second-order operators is posed. -/
+noncomputable def Wkp.firstOrderW1p0Submodule (mu : Measure E) [mu.IsAddHaarMeasure]
+    (Omega : Opens E) (p : ENNReal) [Fact (1 ≤ p)] (k : ℕ) :
+    Submodule ℝ (Wkp mu Omega p (k + 1)) :=
+  (w1p0Submodule mu Omega p).toSubmodule.comap (Wkp.firstOrderL k).toLinearMap
+
+/-- `u ∈ W^{k+1,p}(Ω)` has zero boundary values when its first-order part lies in
+`W^{1,p}_0(Ω)`. -/
+theorem Wkp.mem_firstOrderW1p0Submodule {k : ℕ} {u : Wkp mu Omega p (k + 1)} :
+    u ∈ Wkp.firstOrderW1p0Submodule mu Omega p k ↔
+      Wkp.firstOrder k u ∈ w1p0Submodule mu Omega p := by
+  rw [Wkp.firstOrderW1p0Submodule, Submodule.mem_comap, ContinuousLinearMap.coe_coe,
+    Wkp.firstOrderL_apply, ClosedSubmodule.mem_toSubmodule_iff]
+
+/-- The functions with zero boundary values form a closed subspace of `W^{k+1,p}(Ω)`. -/
+theorem Wkp.isClosed_firstOrderW1p0Submodule (k : ℕ) :
+    IsClosed (Wkp.firstOrderW1p0Submodule mu Omega p k : Set (Wkp mu Omega p (k + 1))) :=
+  (w1p0Submodule mu Omega p).isClosed.preimage (Wkp.firstOrderL k).continuous
+
+/-- The functions with zero boundary values form a Banach space. -/
+instance (k : ℕ) : CompleteSpace (Wkp.firstOrderW1p0Submodule mu Omega p k) :=
+  (Wkp.isClosed_firstOrderW1p0Submodule k).completeSpace_coe
 
 /-- The Sobolev space `W^{k,p}_0(Ω)`, the closure of `C_c^∞(Ω)` in `W^{k,p}(Ω)`. -/
 noncomputable abbrev Wkp0 (mu : Measure E) [mu.IsAddHaarMeasure] (Omega : Opens E)

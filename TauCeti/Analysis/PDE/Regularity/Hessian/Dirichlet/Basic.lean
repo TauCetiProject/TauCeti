@@ -18,6 +18,7 @@ import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
 import TauCeti.Analysis.PDE.Regularity.Hessian.CurvedBoundary.Regularity
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.ContDiff
 import TauCeti.Analysis.Sobolev.Wkp.Chain
+import TauCeti.Analysis.Sobolev.Wkp.Peetre
 
 /-!
 # The `W^{2,p}` Dirichlet problem with continuous coefficients: estimate and uniqueness
@@ -42,8 +43,8 @@ into the a priori estimates of the Dirichlet problem `L u = f` in `Ω`,
   `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` vanishes
   (`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero`). This needs neither the
   continuity of `A`, only its positive definiteness almost everywhere, nor more than a bounded
-  Lipschitz domain; for `p > n` it also holds on a bounded Lipschitz domain of a Euclidean space
-  given intrinsically
+  Lipschitz domain; it also holds on a bounded Lipschitz domain of a Euclidean space given
+  intrinsically
   (`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_isLipschitzDomain`).
   Some sign condition on `c` is needed: `sin x` on `(0, π)` solves `u'' + u = 0`.
   With a drift `b` the same holds for `p > n` whenever `|b|ⁿ / det S` is integrable, `S` the
@@ -155,6 +156,14 @@ theorem exists_norm_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph (h
     C₀
   exact ⟨D, fun u f hu0 heq => hD u ‖f‖ (norm_nonneg f) (hC₀ u f hu0 heq)⟩
 
+/-- `n ≤ p < ∞` gives `n < 2 p`, the range of Morrey's embedding of `W^{2,p}` used by the
+uniqueness theorems below. -/
+private theorem natCast_lt_two_mul_of_le (hp_top : p ≠ ⊤) {n : ℕ} (hpn : (n : ℝ≥0∞) ≤ p) :
+    (n : ℝ≥0∞) < 2 * p :=
+  hpn.trans_lt (by
+    rw [two_mul]
+    exact ENNReal.lt_add_right hp_top (zero_lt_one.trans_le Fact.out).ne')
+
 section Frame
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
@@ -241,10 +250,8 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero (hp_top : p �
     u = 0 := by
   -- By Morrey's embedding, `n < 2 p`, `u` has a continuous representative vanishing on the
   -- frontier.
-  obtain ⟨ū, hcont, huū, hfr⟩ :=
-    exists_continuousOn_closure_ae_eq_and_eqOn_frontier hp_top (hpn.trans_lt (by
-      rw [two_mul]
-      exact ENNReal.lt_add_right hp_top (zero_lt_one.trans_le Fact.out).ne')) hΩ hb hu0
+  obtain ⟨ū, hcont, huū, hfr⟩ := exists_continuousOn_closure_ae_eq_and_eqOn_frontier hp_top
+    (natCast_lt_two_mul_of_le hp_top hpn) hΩ hb hu0
   exact eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_continuousOn hpn hb hA hc
     hcont huū hfr heq
 
@@ -255,13 +262,13 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDim
 
 /-- **Uniqueness for the Dirichlet problem with strong solutions on a Euclidean Lipschitz domain.**
 Let `Ω` be a bounded Lipschitz domain in a nontrivial finite-dimensional real inner product space
-`F` of dimension `n`, modelled on `E`, and let `n < p < ∞`. Let `A(x)` be positive definite,
+`F` of dimension `n`, modelled on `E`, and let `n ≤ p < ∞`. Let `A(x)` be positive definite,
 `⟪A(x) ξ, ξ⟫ > 0` for `ξ ≠ 0`, and let `c(x) ≤ 0`, for almost every `x ∈ Ω`. If
 `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solves `tr (A ∘ D²u) + c u = 0` almost everywhere on `Ω`, then
 `u = 0`. This is `TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero` for domains
 given intrinsically (`Set.IsLipschitzDomain`) rather than in the model space `ℝ × E`. -/
 theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_isLipschitzDomain
-    (hp_top : p ≠ ⊤) (hpn : (finrank ℝ F : ℝ≥0∞) < p) {Omega : Opens F}
+    (hp_top : p ≠ ⊤) (hpn : (finrank ℝ F : ℝ≥0∞) ≤ p) {Omega : Opens F}
     (hΩ : (Omega : Set F).IsLipschitzDomain E) (hb : Bornology.IsBounded (Omega : Set F))
     {A : F → F →L[ℝ] F}
     (hA : ∀ᵐ x ∂volume.restrict (Omega : Set F), ∀ ξ, ξ ≠ 0 → 0 < ⟪A x ξ, ξ⟫_ℝ)
@@ -271,8 +278,9 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_isLipschitz
       traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) + c x * value 2 u x = 0) :
     u = 0 := by
   obtain ⟨ū, hcont, huū, hfr⟩ :=
-    exists_continuousOn_closure_ae_eq_and_eqOn_frontier_of_isLipschitzDomain hp_top hpn hΩ hb hu0
-  exact eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_continuousOn hpn.le hb hA hc
+    exists_continuousOn_closure_ae_eq_and_eqOn_frontier_of_isLipschitzDomain hp_top
+      (natCast_lt_two_mul_of_le hp_top hpn) hΩ hb hu0
+  exact eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_continuousOn hpn hb hA hc
     hcont huū hfr heq
 
 end Intrinsic
@@ -301,10 +309,8 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero (hp_
       traceCLM ℝ (WithLp 2 (ℝ × E)) (A x ∘L iteratedGradient 1 u x) +
         ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c x * value 2 u x = 0) :
     u = 0 := by
-  obtain ⟨ū, hcont, huū, hfr⟩ :=
-    exists_continuousOn_closure_ae_eq_and_eqOn_frontier hp_top (hpn.le.trans_lt (by
-      rw [two_mul]
-      exact ENNReal.lt_add_right hp_top (zero_lt_one.trans_le Fact.out).ne')) hΩ hb hu0
+  obtain ⟨ū, hcont, huū, hfr⟩ := exists_continuousOn_closure_ae_eq_and_eqOn_frontier hp_top
+    (natCast_lt_two_mul_of_le hp_top hpn.le) hΩ hb hu0
   -- Apply the weak maximum principle with drift to `v = u ∈ W^{2,n}(Ω)` and to `-v`.
   refine eq_zero_of_forall_le_zero_and_neg_le_zero hpn.le hb huū fun v hv hD => ?_
   -- By Morrey's embedding, `ū` is `C¹` in `Ω`.
@@ -631,11 +637,9 @@ private theorem exists_norm_le_mul_norm_hessianTraceL (hp : 1 < p) (hp_top : p �
     exact isClosed_iInter fun ξ => isClosed_le continuous_const
       ((continuous_id.clm_apply continuous_const).inner continuous_const)
   -- The Banach space `M = W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` and the family `A ↦ tr (A ∘ D²·)` on it.
-  set M : Submodule ℝ (Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2) :=
-    (w1p0Submodule volume Omega p).toSubmodule.comap (firstOrderL 1).toLinearMap
-  have hM : ∀ u, u ∈ M ↔ firstOrder 1 u ∈ w1p0Submodule volume Omega p := fun u => by
-    rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe, firstOrderL_apply,
-      ClosedSubmodule.mem_toSubmodule_iff]
+  set M := firstOrderW1p0Submodule volume Omega p 1
+  have hM : ∀ u, u ∈ M ↔ firstOrder 1 u ∈ w1p0Submodule volume Omega p := fun _ =>
+    mem_firstOrderW1p0Submodule
   have hLc : Continuous fun A : WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E) =>
       (hessianTraceL (p := p) Omega A).comp M.subtypeL :=
     (continuous_hessianTraceL Omega).clm_comp continuous_const
