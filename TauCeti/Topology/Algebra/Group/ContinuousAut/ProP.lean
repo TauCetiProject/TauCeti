@@ -192,7 +192,7 @@ theorem IsProP.mapQuotient_mem_ker_mapQuotient_frattini_iff {p : ℕ} [Fact p.Pr
 open ContinuousAut in
 /-- Quotient-action homomorphism from the Frattini kernel into the product of the
 finite Frattini kernels for a family of characteristic open normal subgroups. -/
-def IsProP.pi_mapQuotient_to_ker_mapQuotient_frattini {p : ℕ} [Fact p.Prime] (hG : IsProP p G)
+def IsProP.piMapQuotientToKerMapQuotientFrattini {p : ℕ} [Fact p.Prime] (hG : IsProP p G)
     {ι : Type*} {N : ι → OpenNormalSubgroup G} (hN : ∀ i, IsTopCharacteristic G (N i)) :
     (mapQuotient (isTopCharacteristic_proPFrattini (G := G) p)).ker →*
       ∀ i, (MulAut.mapQuotient (frattini (G ⧸ (N i : Subgroup G)))).ker :=
@@ -200,10 +200,10 @@ def IsProP.pi_mapQuotient_to_ker_mapQuotient_frattini {p : ℕ} [Fact p.Prime] (
     fun φ ↦ hG.mapQuotient_mem_ker_mapQuotient_frattini (hN i) φ.property
 
 open ContinuousAut in
-@[simp] theorem IsProP.pi_mapQuotient_to_ker_mapQuotient_frattini_apply {p : ℕ} [Fact p.Prime]
+@[simp] theorem IsProP.piMapQuotientToKerMapQuotientFrattini_apply {p : ℕ} [Fact p.Prime]
     (hG : IsProP p G) {ι : Type*} {N : ι → OpenNormalSubgroup G}
     (hN : ∀ i, IsTopCharacteristic G (N i)) (φ) (i : ι) :
-    (hG.pi_mapQuotient_to_ker_mapQuotient_frattini hN φ i).val = mapQuotient (hN i) φ.val := by
+    (hG.piMapQuotientToKerMapQuotientFrattini hN φ i).val = mapQuotient (hN i) φ.val := by
   rfl
 
 variable [TotallyDisconnectedSpace G]
@@ -263,7 +263,7 @@ theorem IsProP.isClosedEmbedding_pi_mapQuotient_to_ker_mapQuotient_frattini_of_f
     {ι : Type*} {N : ι → OpenNormalSubgroup G} (hN : ∀ i, IsTopCharacteristic G (N i))
     (hcof : ∀ M : OpenNormalSubgroup G, IsTopCharacteristic G M → ∃ i, N i ≤ M) :
     letI : ∀ i, TopologicalSpace (MulAut (G ⧸ (N i : Subgroup G))) := fun _ ↦ ⊥
-    IsClosedEmbedding (hG.pi_mapQuotient_to_ker_mapQuotient_frattini hN) := by
+    IsClosedEmbedding (hG.piMapQuotientToKerMapQuotientFrattini hN) := by
   let : ∀ i, TopologicalSpace (MulAut (G ⧸ (N i : Subgroup G))) := fun _ ↦ ⊥
   have : ∀ i, DiscreteTopology (MulAut (G ⧸ (N i : Subgroup G))) := fun _ ↦ discreteTopology_bot _
   have := compactSpace_ker_mapQuotient_proPFrattini hfg p
@@ -282,7 +282,7 @@ theorem IsProP.isClosedEmbedding_pi_mapQuotient_to_ker_mapQuotient_frattini {p :
     let J := {N : OpenNormalSubgroup G // IsTopCharacteristic G N ∧
       (N : Subgroup G) ≤ proPFrattini p G}
     letI : ∀ N : J, TopologicalSpace (MulAut (G ⧸ (N.val : Subgroup G))) := fun _ ↦ ⊥
-    IsClosedEmbedding (hG.pi_mapQuotient_to_ker_mapQuotient_frattini
+    IsClosedEmbedding (hG.piMapQuotientToKerMapQuotientFrattini
       (N := fun N : J ↦ N.val) fun N ↦ N.property.1) := by
   intro J
   exact hG.isClosedEmbedding_pi_mapQuotient_to_ker_mapQuotient_frattini_of_forall_exists_le hfg
@@ -341,7 +341,7 @@ theorem IsProP.mem_range_pi_mapQuotient_to_ker_mapQuotient_frattini_iff {p : ℕ
     let J := {N : OpenNormalSubgroup G // IsTopCharacteristic G N ∧
       (N : Subgroup G) ≤ proPFrattini p G}
     ∀ σ : ∀ N : J, (MulAut.mapQuotient (frattini (G ⧸ (N.val : Subgroup G)))).ker,
-      σ ∈ (hG.pi_mapQuotient_to_ker_mapQuotient_frattini
+      σ ∈ (hG.piMapQuotientToKerMapQuotientFrattini
         (N := fun N : J ↦ N.val) fun N ↦ N.property.1).range ↔
       ∀ ⦃N M : J⦄ (hle : N.val ≤ M.val) (q : G ⧸ (N.val : Subgroup G)),
         QuotientGroup.mapOfLE hle ((σ N).val q) = (σ M).val (QuotientGroup.mapOfLE hle q) := by
