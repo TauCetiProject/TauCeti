@@ -11,11 +11,11 @@ import Mathlib.Tactic.Abel
 /-!
 # Extending linear maps from a filtered direct sum
 
-A linear map on an algebraic direct sum extends uniquely to its energy completion if the
+A linear map on an algebraic direct sum extends to its energy completion if the
 codomain has a complete separated filtration and every output cutoff admits one input cutoff
-uniform over all finitely supported families. The extension preserves every individual cutoff
-bound of the original map. Only decreasing source filtrations are needed; their completeness
-and separatedness are not required.
+uniform over all finitely supported families. The extension is unique among uniformly
+filtration-continuous linear extensions and preserves every individual cutoff bound of the
+original map. The source filtrations need only be decreasing.
 -/
 
 public section

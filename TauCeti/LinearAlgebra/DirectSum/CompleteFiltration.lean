@@ -17,10 +17,11 @@ cutoff. No monotonicity or completeness is needed to construct this submodule. W
 coordinate filtrations are complete and separated, so is its coordinatewise filtration.
 
 `TauCeti.FilteredDirectSum.truncate` retains precisely the coordinates visible at a cutoff,
-producing an actual finitely supported family. The difference from its canonical inclusion
-belongs to the corresponding filtration term. Natural-number cutoffs may represent any chosen
-cofinal sequence of energy bounds. For word coalgebras, one can index the coordinate modules
-by word length, including zero.
+producing an actual finitely supported family. Over a ring, when the coordinate modules are
+additive commutative groups, subtracting the included truncation from the original family gives
+an element of the corresponding filtration term. Natural-number cutoffs may represent any chosen
+cofinal sequence of energy bounds. For word coalgebras, one can index the coordinate modules by
+word length, including zero.
 Only finitely many lengths are then visible at each cutoff; finiteness within each coordinate
 is a separate property of that coordinate module.
 -/
