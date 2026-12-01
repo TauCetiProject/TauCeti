@@ -572,10 +572,10 @@ theorem ncard_cuspCoprimeSet (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b) (r : 
   set A := {m | m ∈ S ∧ a ∣ m}
   set B := {m | m ∈ S ∧ b ∣ m}
   have hA : A.ncard = (r + 1) * b := by
-    rw [← TruncationSet.ncard_coe_div ha.ne', coe_cuspTruncationSet_div_left ha hb hab,
+    rw [← TruncationSet.ncard_coe_div, coe_cuspTruncationSet_div_left ha hb hab,
       Set.ncard_Icc_nat, Nat.add_sub_cancel]
   have hB : B.ncard = (r + 1) * a := by
-    rw [← TruncationSet.ncard_coe_div hb.ne', coe_cuspTruncationSet_div_right ha hb hab,
+    rw [← TruncationSet.ncard_coe_div, coe_cuspTruncationSet_div_right ha hb hab,
       Set.ncard_Icc_nat, Nat.add_sub_cancel]
   have hAB : (A ∩ B).ncard = r + 1 := by
     have hAB' : A ∩ B = {m | m ∈ S ∧ a * b ∣ m} := by
@@ -583,7 +583,7 @@ theorem ncard_cuspCoprimeSet (ha : 0 < a) (hb : 0 < b) (hab : a.Coprime b) (r : 
       simp only [A, B, Set.mem_inter_iff, Set.mem_ofPred_eq]
       exact ⟨fun ⟨⟨h, h₁⟩, _, h₂⟩ ↦ ⟨h, hab.mul_dvd_of_dvd_of_dvd h₁ h₂⟩, fun ⟨h, h'⟩ ↦
         ⟨⟨h, (dvd_mul_right a b).trans h'⟩, h, (dvd_mul_left b a).trans h'⟩⟩
-    rw [hAB', ← TruncationSet.ncard_coe_div (Nat.mul_pos ha hb).ne',
+    rw [hAB', ← TruncationSet.ncard_coe_div,
       coe_cuspTruncationSet_div_mul ha hb hab, Set.ncard_Icc_nat, Nat.add_sub_cancel]
   have hT : (cuspCoprimeSet a b r : Set ℕ) = (S : Set ℕ) \ (A ∪ B) := by
     ext m
