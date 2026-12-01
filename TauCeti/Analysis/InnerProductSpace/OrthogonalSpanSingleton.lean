@@ -99,4 +99,22 @@ theorem inner_smul_add_starProjection_eq {e : E} (he : ‖e‖ = 1) (z : E) :
 
 end Projection
 
+/-- Pairing two vectors projected onto the line spanned by `φ`, then scaling by the
+squared norm of `φ`, factors as the product of their pairings with `φ`. -/
+theorem norm_sq_mul_inner_starProjection_span_singleton (φ Ξ Ξ' : E) :
+    (‖φ‖ : 𝕜) ^ 2 * ⟪(𝕜 ∙ φ).starProjection Ξ, (𝕜 ∙ φ).starProjection Ξ'⟫_𝕜 =
+      ⟪Ξ, φ⟫_𝕜 * ⟪φ, Ξ'⟫_𝕜 := by
+  rw [← inner_smul_right, ← RCLike.ofReal_pow, Submodule.smul_starProjection_singleton,
+    inner_smul_right, Submodule.inner_starProjection_left_eq_right,
+    Submodule.starProjection_eq_self_iff.mpr (Submodule.mem_span_singleton_self φ), mul_comm]
+
+/-- The squared norm of the spanning vector is the product of the two original pairings
+divided by the nonzero projected pairing. -/
+theorem inner_mul_inner_div_inner_starProjection_span_singleton {φ Ξ Ξ' : E}
+    (h : ⟪(𝕜 ∙ φ).starProjection Ξ, (𝕜 ∙ φ).starProjection Ξ'⟫_𝕜 ≠ 0) :
+    ⟪Ξ, φ⟫_𝕜 * ⟪φ, Ξ'⟫_𝕜 / ⟪(𝕜 ∙ φ).starProjection Ξ, (𝕜 ∙ φ).starProjection Ξ'⟫_𝕜 =
+      (‖φ‖ : 𝕜) ^ 2 := by
+  rw [← norm_sq_mul_inner_starProjection_span_singleton (𝕜 := 𝕜) φ Ξ Ξ',
+    mul_div_cancel_right₀ _ h]
+
 end TauCeti

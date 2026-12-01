@@ -189,6 +189,28 @@ theorem HeightLe.of_mul_le {H : ℂ} (hH : H ≠ 0) {α : ℝ}
     rw [hsum]
     exact hS _ fun ℓ hℓ ↦ hS' ℓ (mem_filter.1 hℓ).1
 
+/-- Lower bounds on the local norms of a denominator give a height bound on the quotient,
+with the archimedean cost of the multiplier and the sum of the finite losses. -/
+theorem heightLe_div_of_norm_lower_bound {P r : PrimePadicIso → ℂ} {a : ℂ}
+    (ha : a ≠ 0) {c_arch c_fin : ℝ} {loss : ℕ → ℝ}
+    (harch : ∀ σ : ℂ ≃+* ℂ, ‖σ a‖ ≤ Real.exp c_arch)
+    (hP : ∀ ι : PrimePadicIso,
+      ‖ι.iso (a * r ι)‖ * (ι.prime : ℝ) ^ (-loss ι.prime) ≤ ‖ι.iso (P ι)‖)
+    (hfin : ∀ S : Finset ℕ, (∀ ℓ ∈ S, ℓ.Prime) →
+      ∑ ℓ ∈ S, loss ℓ * Real.log ℓ ≤ c_fin) :
+    HeightLe (fun ι ↦ r ι / P ι) (c_arch + c_fin) := by
+  refine HeightLe.of_mul_le ha harch (fun ℓ ↦ loss ℓ * Real.log ℓ) (fun ι ↦ ?_)
+    (fun S hS ↦ add_le_add_right (hfin S hS) _)
+  rcases eq_or_ne (P ι) 0 with hzero | hne
+  · simp [hzero, (Real.exp_pos _).le]
+  have hp : (0 : ℝ) < ι.prime := by exact_mod_cast ι.fact_prime.out.pos
+  have hnorm : 0 < ‖ι.iso (P ι)‖ := norm_pos_iff.mpr ((map_ne_zero ι.iso).mpr hne)
+  have hlocal := hP ι
+  rw [Real.rpow_neg hp.le, ← div_eq_mul_inv, div_le_iff₀ (Real.rpow_pos_of_pos hp _)] at hlocal
+  rw [mul_div_assoc', map_div₀, norm_div, div_le_iff₀ hnorm]
+  rw [Real.rpow_def_of_pos hp] at hlocal
+  simpa only [mul_comm (Real.log _), mul_comm (Real.exp _)] using hlocal
+
 /-- The constant family `0` has height at most `c` for every `c`: take for the multiplier a
 positive rational number below `e^c`. -/
 theorem heightLe_zero (c : ℝ) : HeightLe 0 c := by
