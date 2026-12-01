@@ -534,10 +534,12 @@ theorem ker_comp_add_comp_eq_inf_ker [μ.IsOpenPosMeasure] [TauCeti.ContinuousFi
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h.1, h.2]⟩
   -- The quadratic form `‖P' u‖² + ‖Q u‖²` of the Laplacian vanishes at `u`.
   have h0 : ‖toLp 2 μ (P' u)‖ ^ 2 + ‖toLp 2 μ (Q u)‖ ^ 2 = 0 := by
+    have hq : ⟪toLp 2 μ (P' u), toLp 2 μ (P' u)⟫_ℂ + ⟪toLp 2 μ (Q u), toLp 2 μ (Q u)⟫_ℂ =
+        ⟪toLp 2 μ u, toLp 2 μ (P (P' u) + Q' (Q u))⟫_ℂ := by
+      simp only [map_add, inner_add_right, inner_toLp]
+      rw [integral_inner_symm_of_forall_integral_inner_eq hPP' u (P' u), hQQ' u (Q u)]
     have : ⟪toLp 2 μ (P' u), toLp 2 μ (P' u)⟫_ℂ + ⟪toLp 2 μ (Q u), toLp 2 μ (Q u)⟫_ℂ = 0 := by
-      rw [inner_toLp, inner_toLp, integral_inner_symm_of_forall_integral_inner_eq hPP' u (P' u),
-        hQQ' u (Q u), ← inner_toLp, ← inner_toLp, ← inner_add_right, ← map_add, h, map_zero,
-        inner_zero_right]
+      rw [hq, h, map_zero, inner_zero_right]
     rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at this
     exact Complex.ofReal_eq_zero.1 (by push_cast; exact this)
   have h' := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 h0

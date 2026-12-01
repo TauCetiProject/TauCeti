@@ -94,7 +94,9 @@ regularity for this realization then gives the Hodge theory of the complex of sm
   (`TauCeti.IsSectionClassicalElliptic.range_sup_ker_inf_ker_sup_range_eq_top`);
 * a smooth section `f` with `Q f = 0` is the sum of an element of the range of `P` and a smooth
   harmonic section (`TauCeti.IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker`), so the
-  cohomology `ker Q ⧸ range P` of the complex of smooth sections is finite dimensional
+  cohomology `ker Q ⧸ range P` of the complex of smooth sections is isomorphic to the space of
+  smooth harmonic sections (`TauCeti.IsSectionClassicalElliptic.kerQuotientRangeEquiv`), finite
+  dimensional
   (`TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_quotient_range`), of the dimension of
   the space of smooth harmonic sections
   (`TauCeti.IsSectionClassicalElliptic.finrank_ker_quotient_range`).
@@ -120,10 +122,13 @@ regularity for this realization then gives the Hodge theory of the complex of sm
   Laplacian of the complex is the realization of `P P' + Q' Q` with domain `H^{2m}(M; F)`.
 * `TauCeti.IsSectionClassicalElliptic.harmonicSpace_eq_map_toLp`,
   `TauCeti.IsSectionClassicalElliptic.finrank_harmonicSpace`: the harmonic sections are smooth.
+* `TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_inf_ker`: the smooth harmonic sections
+  form a finite-dimensional space.
 * `TauCeti.IsSectionClassicalElliptic.exists_sub_mem_ker_inf_ker`,
   `TauCeti.IsSectionClassicalElliptic.range_sup_ker_inf_ker_sup_range_eq_top`: the smooth Hodge
   decomposition.
 * `TauCeti.IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker`,
+  `TauCeti.IsSectionClassicalElliptic.kerQuotientRangeEquiv`,
   `TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_quotient_range`,
   `TauCeti.IsSectionClassicalElliptic.finrank_ker_quotient_range`: the smooth cohomology is finite
   dimensional and represented by the smooth harmonic sections.
@@ -741,7 +746,7 @@ private theorem exists_adjoint_sectionChartSobolevRealization_toLp_eq
     (b := b) (t' := t') (hχ := hχ) (b' := b') hμ hψ hρψ hφ hχφ hP hP' hPP' hm
   have hu := toLp_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ
     b' hφ hχφ P hm u
-  exact ⟨hle.1 hu, (hle.2 (x := ⟨_, hu⟩) (y := ⟨_, hle.1 hu⟩) rfl).symm.trans
+  exact ⟨hle.1 hu, (LinearPMap.apply_comp_inclusion hle ⟨_, hu⟩).symm.trans
     (sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm hP u)⟩
 
 /-- If `P'` is a formal adjoint of `P`, the double adjoint `(P')††` of the realization of `P'` sends
@@ -759,7 +764,7 @@ private theorem exists_adjoint_adjoint_sectionChartSobolevRealization_toLp_eq
     (t' := t') (hχ := hχ) (b' := b') hμ hψ hρψ hφ hχφ hP hP' hPP' hm
   have hv := toLp_mem_domain_sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ
     b hψ hρψ P' hm v
-  exact ⟨hle.1 hv, (hle.2 (x := ⟨_, hv⟩) (y := ⟨_, hle.1 hv⟩) rfl).symm.trans
+  exact ⟨hle.1 hv, (LinearPMap.apply_comp_inclusion hle ⟨_, hv⟩).symm.trans
     (sectionChartSobolevRealization_toLp hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ P' hm hP'
       v)⟩
 
@@ -786,7 +791,7 @@ private theorem exists_adjoint_adjoint_adjoint_sectionChartSobolevRealization_to
     (LinearPMap.adjoint_isFormalAdjoint hd)
   obtain ⟨hu, hAu⟩ := exists_adjoint_sectionChartSobolevRealization_toLp_eq (t := t) (hρ := hρ)
     (b := b) (t' := t') (hχ := hχ) (b' := b') hμ hψ hρψ hφ hχφ hP hP' hPP' hm u
-  exact ⟨hle.1 hu, (hle.2 (x := ⟨_, hu⟩) (y := ⟨_, hle.1 hu⟩) rfl).symm.trans hAu⟩
+  exact ⟨hle.1 hu, (LinearPMap.apply_comp_inclusion hle ⟨_, hu⟩).symm.trans hAu⟩
 
 /-- The Laplacian `d₀ d₀† + d₁† d₁` of the weak realizations `d₀ = (P')†` and `d₁ = (Q')†` contains
 the class of every smooth section `v` of `F` in its domain, and sends it to the class of
@@ -1031,6 +1036,42 @@ theorem IsSectionClassicalElliptic.finrank_harmonicSpace
   rw [hΔ.harmonicSpace_eq_map_toLp hμ hψ hρψ hφ hχφ hϑ hσϑ hF hP hP' hQ hQ' hPP' hQQ' hQP hm]
   exact (Submodule.equivMapOfInjective _ (ContMDiffSection.toLp_injective 2 μ) _).finrank_eq.symm
 
+include hμ in
+/-- Under the hypotheses of
+`TauCeti.IsSectionClassicalElliptic.ker_sectionChartSobolevRealization_comp_add_comp`, with the
+Hermitian metric of `F` smooth and `m > 0`, the smooth sections `h` of `F` with `P' h = 0` and
+`Q h = 0` form a finite-dimensional space: their
+classes are the kernel of the realization of `P P' + Q' Q`, which has compact resolvent. For fibre
+inner products over `ℝ` this is `TauCeti.finiteDimensional_ker_inf_ker_of_exact`. -/
+theorem IsSectionClassicalElliptic.finiteDimensional_ker_inf_ker
+    (hΔ : IsSectionClassicalElliptic (2 * m) (P ∘ₗ P' + Q' ∘ₗ Q))
+    (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ' : Q' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) (hm : 0 < m) :
+    FiniteDimensional ℂ ↥(LinearMap.ker P' ⊓ LinearMap.ker Q) := by
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  -- Chart and frame data of `F` whose chart cutoffs add up to `1`.
+  obtain ⟨N', c', φ, χ, hφ, hχ, hχφ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (M := M)
+      (F := W) (V := F)
+  have he' (j : Fin N') := IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, CoordinateSpace n))
+    (n := ∞) (c' j)
+  set t' : Fin N' → Trivialization W (π W F) := fun j ↦ trivializationAt W F (c' j)
+  set b' := Module.finBasis ℂ W
+  have hD := comp_add_comp_mem_sectionClassicalPseudodifferentialOperators hP hP' hQ hQ'
+  have hfin := (hΔ.hasCompactResolvent_sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ hF
+    hD (by positivity)
+    (ContMDiffSection.integral_inner_comp_add_comp_eq hPP' hQQ')).finiteDimensional_ker
+  rw [hΔ.ker_sectionChartSobolevRealization_comp_add_comp (t' := t') (hχ := hχ) (b' := b') hμ hφ
+    hχφ hP hP' hQ hQ' hPP' hQQ' hm.le] at hfin
+  exact
+    (Submodule.equivMapOfInjective _ (ContMDiffSection.toLp_injective 2 μ) _).symm.finiteDimensional
+
 /-! ### The smooth Hodge decomposition -/
 
 include hμ in
@@ -1154,44 +1195,9 @@ theorem IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker
   exact Submodule.add_mem_sup ⟨_, rfl⟩ hw
 
 include hμ in
-/-- Under the hypotheses of `TauCeti.IsSectionClassicalElliptic.exists_sub_mem_ker_inf_ker`, the
-smooth sections `h` of `F` with `P' h = 0` and `Q h = 0` form a finite-dimensional space: their
-classes are the kernel of the realization of `P P' + Q' Q`, which has compact resolvent. For fibre
-inner products over `ℝ` this is `TauCeti.finiteDimensional_ker_inf_ker_of_exact`. -/
-private theorem IsSectionClassicalElliptic.finiteDimensional_ker_inf_ker
-    (hΔ : IsSectionClassicalElliptic (2 * m) (P ∘ₗ P' + Q' ∘ₗ Q))
-    (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
-    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
-    (hQ' : Q' ∈ sectionClassicalPseudodifferentialOperators m)
-    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
-    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) (hm : 0 < m) :
-    FiniteDimensional ℂ ↥(LinearMap.ker P' ⊓ LinearMap.ker Q) := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  -- Chart and frame data of `F` whose chart cutoffs add up to `1`.
-  obtain ⟨N', c', φ, χ, hφ, hχ, hχφ⟩ :=
-    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (M := M)
-      (F := W) (V := F)
-  have he' (j : Fin N') := IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, CoordinateSpace n))
-    (n := ∞) (c' j)
-  set t' : Fin N' → Trivialization W (π W F) := fun j ↦ trivializationAt W F (c' j)
-  set b' := Module.finBasis ℂ W
-  have hD := comp_add_comp_mem_sectionClassicalPseudodifferentialOperators hP hP' hQ hQ'
-  have hfin := (hΔ.hasCompactResolvent_sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ hF
-    hD (by positivity)
-    (ContMDiffSection.integral_inner_comp_add_comp_eq hPP' hQQ')).finiteDimensional_ker
-  rw [hΔ.ker_sectionChartSobolevRealization_comp_add_comp (t' := t') (hχ := hχ) (b' := b') hμ hφ
-    hχφ hP hP' hQ hQ' hPP' hQQ' hm.le] at hfin
-  exact
-    (Submodule.equivMapOfInjective _ (ContMDiffSection.toLp_injective 2 μ) _).symm.finiteDimensional
-
-include hμ in
-/-- Under the hypotheses of `TauCeti.IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker`, the
-smooth cohomology `ker Q ⧸ range P` of the complex is isomorphic to the space of smooth harmonic
-sections, killed by `P'` and `Q`. -/
-private theorem IsSectionClassicalElliptic.nonempty_linearEquiv_quotient_ker_inf_ker
+/-- Under the hypotheses of `TauCeti.IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker`,
+inside `ker Q` the range of `P` and the smooth harmonic sections are complementary. -/
+private theorem IsSectionClassicalElliptic.isCompl_comap_range_comap_ker_inf_ker
     (hΔ : IsSectionClassicalElliptic (2 * m) (P ∘ₗ P' + Q' ∘ₗ Q))
     (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
@@ -1202,24 +1208,62 @@ private theorem IsSectionClassicalElliptic.nonempty_linearEquiv_quotient_ker_inf
     (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
     (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) (hQP : Q ∘ₗ P = 0)
     (hm : 0 < m) :
-    Nonempty ((LinearMap.ker Q ⧸ (LinearMap.range P).comap (LinearMap.ker Q).subtype) ≃ₗ[ℂ]
-      ↥(LinearMap.ker P' ⊓ LinearMap.ker Q)) := by
+    IsCompl ((LinearMap.range P).comap (LinearMap.ker Q).subtype)
+      ((LinearMap.ker P' ⊓ LinearMap.ker Q).comap (LinearMap.ker Q).subtype) := by
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   have hker := hΔ.ker_eq_range_sup_ker_inf_ker hμ hF hP hP' hQ hQ' hPP' hQQ' hQP hm
-  -- Inside `ker Q`, the range of `P` and the harmonic sections are complementary.
-  have hc : IsCompl ((LinearMap.range P).comap (LinearMap.ker Q).subtype)
-      ((LinearMap.ker P' ⊓ LinearMap.ker Q).comap (LinearMap.ker Q).subtype) := by
-    refine ⟨Submodule.disjoint_def.2 fun x hx hx' ↦ Subtype.ext ?_, codisjoint_iff.2 ?_⟩
-    · exact Submodule.disjoint_def.1
-        (ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq hPP') _ hx hx'.1
-    · refine eq_top_iff.2 fun x _ ↦ ?_
-      have hx : (x : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) ∈
-          LinearMap.range P ⊔ (LinearMap.ker P' ⊓ LinearMap.ker Q) := hker ▸ x.property
-      obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.1 hx
-      exact Submodule.mem_sup.2 ⟨⟨y, LinearMap.range_le_ker_iff.2 hQP hy⟩, hy, ⟨z, hz.2⟩, hz,
-        Subtype.ext hyz⟩
-  exact ⟨(Submodule.quotientEquivOfIsCompl _ _ hc).trans
-    (Submodule.comapSubtypeEquivOfLe inf_le_right)⟩
+  refine ⟨Submodule.disjoint_def.2 fun x hx hx' ↦ Subtype.ext ?_, codisjoint_iff.2 ?_⟩
+  · exact Submodule.disjoint_def.1
+      (ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq hPP') _ hx hx'.1
+  · refine eq_top_iff.2 fun x _ ↦ ?_
+    have hx : (x : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) ∈
+        LinearMap.range P ⊔ (LinearMap.ker P' ⊓ LinearMap.ker Q) := hker ▸ x.property
+    obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.1 hx
+    exact Submodule.mem_sup.2 ⟨⟨y, LinearMap.range_le_ker_iff.2 hQP hy⟩, hy, ⟨z, hz.2⟩, hz,
+      Subtype.ext hyz⟩
+
+include hμ in
+/-- **The smooth cohomology of an elliptic complex is represented by harmonic sections.** Under the
+hypotheses of `TauCeti.IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker`, the cohomology
+`ker Q ⧸ range P` of the complex of smooth sections at `F` is isomorphic to the space of smooth
+harmonic sections, killed by `P'` and `Q`. The inverse sends a harmonic section to its class
+(`TauCeti.IsSectionClassicalElliptic.kerQuotientRangeEquiv_symm_apply`). -/
+noncomputable def IsSectionClassicalElliptic.kerQuotientRangeEquiv
+    (hΔ : IsSectionClassicalElliptic (2 * m) (P ∘ₗ P' + Q' ∘ₗ Q))
+    (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ' : Q' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) (hQP : Q ∘ₗ P = 0)
+    (hm : 0 < m) :
+    (LinearMap.ker Q ⧸ (LinearMap.range P).comap (LinearMap.ker Q).subtype) ≃ₗ[ℂ]
+      ↥(LinearMap.ker P' ⊓ LinearMap.ker Q) :=
+  (Submodule.quotientEquivOfIsCompl _ _
+    (hΔ.isCompl_comap_range_comap_ker_inf_ker hμ hF hP hP' hQ hQ' hPP' hQQ' hQP hm)).trans
+    (Submodule.comapSubtypeEquivOfLe inf_le_right)
+
+/-- The isomorphism `TauCeti.IsSectionClassicalElliptic.kerQuotientRangeEquiv` sends the class of
+a smooth harmonic section to itself: its inverse sends a smooth section `h` of `F` with `P' h = 0`
+and `Q h = 0` to the class of `h` in `ker Q ⧸ range P`. -/
+@[simp]
+theorem IsSectionClassicalElliptic.kerQuotientRangeEquiv_symm_apply
+    (hΔ : IsSectionClassicalElliptic (2 * m) (P ∘ₗ P' + Q' ∘ₗ Q))
+    (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ' : Q' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) (hQP : Q ∘ₗ P = 0)
+    (hm : 0 < m) (h : ↥(LinearMap.ker P' ⊓ LinearMap.ker Q)) :
+    (hΔ.kerQuotientRangeEquiv hμ hF hP hP' hQ hQ' hPP' hQQ' hQP hm).symm h =
+      Submodule.Quotient.mk ⟨h, (Submodule.mem_inf.1 h.property).2⟩ := by
+  rw [kerQuotientRangeEquiv, LinearEquiv.symm_trans_apply,
+    Submodule.quotientEquivOfIsCompl_symm_apply, Submodule.comapSubtypeEquivOfLe_symm_apply]
 
 include hμ in
 /-- **The smooth cohomology of an elliptic complex is finite dimensional.** Under the hypotheses of
@@ -1238,8 +1282,7 @@ theorem IsSectionClassicalElliptic.finiteDimensional_ker_quotient_range
     (hm : 0 < m) :
     FiniteDimensional ℂ (LinearMap.ker Q ⧸ (LinearMap.range P).comap (LinearMap.ker Q).subtype) :=
   have := hΔ.finiteDimensional_ker_inf_ker hμ hF hP hP' hQ hQ' hPP' hQQ' hm
-  (hΔ.nonempty_linearEquiv_quotient_ker_inf_ker hμ hF hP hP' hQ hQ' hPP' hQQ' hQP
-    hm).some.symm.finiteDimensional
+  (hΔ.kerQuotientRangeEquiv hμ hF hP hP' hQ hQ' hPP' hQQ' hQP hm).symm.finiteDimensional
 
 include hμ in
 /-- **Hodge theorem for the smooth cohomology of an elliptic complex.** Under the hypotheses of
@@ -1259,8 +1302,7 @@ theorem IsSectionClassicalElliptic.finrank_ker_quotient_range
     (hm : 0 < m) :
     Module.finrank ℂ (LinearMap.ker Q ⧸ (LinearMap.range P).comap (LinearMap.ker Q).subtype) =
       Module.finrank ℂ ↥(LinearMap.ker P' ⊓ LinearMap.ker Q) :=
-  (hΔ.nonempty_linearEquiv_quotient_ker_inf_ker hμ hF hP hP' hQ hQ' hPP' hQQ' hQP
-    hm).some.finrank_eq
+  (hΔ.kerQuotientRangeEquiv hμ hF hP hP' hQ hQ' hPP' hQQ' hQP hm).finrank_eq
 
 end HilbertComplex
 
