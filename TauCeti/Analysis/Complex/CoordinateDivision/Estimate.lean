@@ -26,9 +26,13 @@ estimates for the univariate quotient `TauCeti.partialDivByMonic` and remainder
 
 ## Main results
 
-* `TauCeti.norm_partialDivByMonic_le`, `TauCeti.norm_partialModByMonic_le`: the bounds
-  `‖f₁‖ ≤ (2 / (R - r)) ^ p M` and `‖f₀‖ ≤ (∑_{j < p} (2 (R + r) / (R - r)) ^ j) M` on
-  `closedBall c R` for `r < R`.
+* `TauCeti.norm_partialDivByList_le`, `TauCeti.norm_partialModByList_le`: the bounds
+  `‖partialDivByList i f l z‖ ≤ (2 / (R - r)) ^ l.length * M` and
+  `‖partialModByList i f l z‖ ≤ (∑_{j < l.length} (2 (R + r) / (R - r)) ^ j) M` on
+  `closedBall c R` for `r < R` when the nodes of `l` lie in `closedBall (c i) r`.
+* `TauCeti.norm_partialDivByMonic_le`, `TauCeti.norm_partialModByMonic_le`: the monic polynomial
+  corollaries `‖f₁‖ ≤ (2 / (R - r)) ^ p M` and
+  `‖f₀‖ ≤ (∑_{j < p} (2 (R + r) / (R - r)) ^ j) M` on `closedBall c R` for `r < R`.
 * `TauCeti.norm_partialDivByMonic_le_of_five_mul_le`,
   `TauCeti.norm_partialModByMonic_le_of_five_mul_le`: simplified bounds `(3 / R) ^ p M` and
   `3 ^ p M` for `0 < R` and `5 r ≤ R`.
@@ -50,8 +54,10 @@ section List
 variable {ι E : Type*} [DecidableEq ι] [Fintype ι] [NormedAddCommGroup E] [NormedSpace ℂ E]
   [CompleteSpace E]
 
-/-- The bound `(2 / (R - r)) ^ (length l) M` for `partialDivByList` along `l`. -/
-private theorem norm_partialDivByList_le {i : ι} {f : (ι → ℂ) → E} {c : ι → ℂ} {r R M : ℝ}
+/-- **Size of the list quotient.** If `f` is entire, the nodes of `l` lie in `closedBall (c i) r`
+with `r < R`, and `‖f‖ ≤ M` on `closedBall c R`, then `partialDivByList i f l` is bounded by
+`(2 / (R - r)) ^ l.length * M` there. -/
+theorem norm_partialDivByList_le {i : ι} {f : (ι → ℂ) → E} {c : ι → ℂ} {r R M : ℝ}
     (hf : Differentiable ℂ f) {l : List ℂ} (hl : ∀ ζ ∈ l, ζ ∈ closedBall (c i) r) (hrR : r < R)
     (hM : ∀ w ∈ closedBall c R, ‖f w‖ ≤ M) {z : ι → ℂ} (hz : z ∈ closedBall c R) :
     ‖partialDivByList i f l z‖ ≤ (2 / (R - r)) ^ l.length * M := by
@@ -69,8 +75,10 @@ private theorem norm_partialDivByList_le {i : ι} {f : (ι → ℂ) → E} {c : 
         rw [List.length_cons, pow_succ]
         ring
 
-/-- The bound `(∑_{j < length l} (2 (R + r) / (R - r)) ^ j) M` for `partialModByList` along `l`. -/
-private theorem norm_partialModByList_le {i : ι} {f : (ι → ℂ) → E} {c : ι → ℂ}
+/-- **Size of the list remainder.** If `f` is entire, the nodes of `l` lie in `closedBall (c i) r`
+with `r < R`, and `‖f‖ ≤ M` on `closedBall c R`, then `partialModByList i f l` is bounded by
+`(∑_{j < l.length} (2 (R + r) / (R - r)) ^ j) * M` there. -/
+theorem norm_partialModByList_le {i : ι} {f : (ι → ℂ) → E} {c : ι → ℂ}
     {r R M : ℝ} (hf : Differentiable ℂ f) {l : List ℂ}
     (hl : ∀ ζ ∈ l, ζ ∈ closedBall (c i) r) (hrR : r < R)
     (hM : ∀ w ∈ closedBall c R, ‖f w‖ ≤ M) {z : ι → ℂ} (hz : z ∈ closedBall c R) :

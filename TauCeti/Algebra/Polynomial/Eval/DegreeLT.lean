@@ -47,6 +47,7 @@ theorem evalDegreeLT_def (R : Type*) [Semiring R] (n : ℕ) :
 
 /-- A function `R → R` lies in `evalDegreeLT R n` iff it is evaluation of some polynomial of
 degree `< n`. -/
+@[simp]
 theorem mem_evalDegreeLT {n : ℕ} {f : R → R} :
     f ∈ evalDegreeLT R n ↔ ∃ Q : R[X], Q.degree < n ∧ ∀ w, f w = Q.eval w := by
   simp only [evalDegreeLT, Submodule.mem_map, mem_degreeLT, funext_iff, evalLinearMap_apply]

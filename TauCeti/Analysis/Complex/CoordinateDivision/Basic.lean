@@ -80,69 +80,6 @@ namespace TauCeti
 
 variable {ι E : Type*} [DecidableEq ι] [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-/-- The quotient of `f : (ι → ℂ) → E` by `P(zᵢ)`, for a monic `P ∈ ℂ[X]`: the iterated divided
-difference of `f` in the `i`-th variable at the roots of `P`, counted with multiplicity. For entire
-`f` it is the unique entire `f₁` with `f z = f₀ z + P(zᵢ) • f₁ z` for an entire `f₀` of degree
-less than `natDegree P` in `zᵢ` (`TauCeti.eq_partialDivByMonic`). -/
-noncomputable def partialDivByMonic (i : ι) (f : (ι → ℂ) → E) (P : ℂ[X]) : (ι → ℂ) → E :=
-  P.roots.toList.foldl (fun g ζ ↦ partialDslope i g ζ) f
-
-/-- Defining identity of `partialDivByMonic` as an iterated divided difference along the roots of
-`P`. -/
-theorem partialDivByMonic_def (i : ι) (f : (ι → ℂ) → E) (P : ℂ[X]) :
-    partialDivByMonic i f P = P.roots.toList.foldl (fun g ζ ↦ partialDslope i g ζ) f := (rfl)
-
-/-- The remainder of `f : (ι → ℂ) → E` modulo `P(zᵢ)`, for a monic `P ∈ ℂ[X]`:
-`f z - P(zᵢ) • partialDivByMonic i f P z`. For entire `f` it is a polynomial of degree less than
-`natDegree P` in `zᵢ` (`TauCeti.iterate_partialDeriv_partialModByMonic_eq_zero`). -/
-noncomputable def partialModByMonic (i : ι) (f : (ι → ℂ) → E) (P : ℂ[X]) : (ι → ℂ) → E :=
-  fun z ↦ f z - P.eval (z i) • partialDivByMonic i f P z
-
-theorem partialModByMonic_apply (i : ι) (f : (ι → ℂ) → E) (P : ℂ[X]) (z : ι → ℂ) :
-    partialModByMonic i f P z = f z - P.eval (z i) • partialDivByMonic i f P z := (rfl)
-
-/-- **Division with remainder.** `f z = f₀ z + P(zᵢ) • f₁ z`. -/
-theorem partialModByMonic_add_smul_partialDivByMonic (i : ι) (f : (ι → ℂ) → E) (P : ℂ[X])
-    (z : ι → ℂ) : partialModByMonic i f P z + P.eval (z i) • partialDivByMonic i f P z = f z := by
-  rw [partialModByMonic_apply, sub_add_cancel]
-
-@[simp]
-theorem partialDivByMonic_one (i : ι) (f : (ι → ℂ) → E) : partialDivByMonic i f 1 = f := by
-  simp [partialDivByMonic]
-
-@[simp]
-theorem partialModByMonic_one (i : ι) (f : (ι → ℂ) → E) : partialModByMonic i f 1 = 0 := by
-  ext z
-  simp [partialModByMonic_apply]
-
-@[simp]
-theorem partialDivByMonic_zero_fun (i : ι) (P : ℂ[X]) :
-    partialDivByMonic i (0 : (ι → ℂ) → E) P = 0 := by
-  unfold partialDivByMonic
-  induction P.roots.toList with
-  | nil => rfl
-  | cons ζ l ih => rw [List.foldl_cons, partialDslope_zero_fun, ih]
-
-@[simp]
-theorem partialModByMonic_zero_fun (i : ι) (P : ℂ[X]) :
-    partialModByMonic i (0 : (ι → ℂ) → E) P = 0 := by
-  ext z
-  simp [partialModByMonic_apply]
-
-/-- Dividing by the linear polynomial `X - ζ` is taking the divided difference at `ζ`. -/
-@[simp]
-theorem partialDivByMonic_X_sub_C (i : ι) (f : (ι → ℂ) → E) (ζ : ℂ) :
-    partialDivByMonic i f (X - C ζ) = partialDslope i f ζ := by
-  simp [partialDivByMonic, roots_X_sub_C]
-
-/-- The remainder modulo `zᵢ - ζ` is `f` with its `i`-th variable replaced by `ζ`. -/
-@[simp]
-theorem partialModByMonic_X_sub_C (i : ι) (f : (ι → ℂ) → E) (ζ : ℂ) :
-    partialModByMonic i f (X - C ζ) = fun z ↦ f (update z i ζ) := by
-  ext z
-  rw [partialModByMonic_apply, partialDivByMonic_X_sub_C, eval_sub, eval_X, eval_C,
-    sub_smul_partialDslope, sub_sub_cancel]
-
 /-! ### Division along a list of nodes -/
 
 section List
@@ -209,12 +146,6 @@ theorem partialModByList_zero_fun (i : ι) (l : List ℂ) :
   ext z
   simp [partialModByList_apply]
 
-/-- The quotient by `P(zᵢ)` is the iterated divided difference along the roots of `P`, listed with
-multiplicity. -/
-theorem partialDivByMonic_eq_partialDivByList (i : ι) (f : (ι → ℂ) → E) (P : ℂ[X]) :
-    partialDivByMonic i f P = partialDivByList i f P.roots.toList := by
-  rw [partialDivByMonic_def, partialDivByList_def]
-
 variable {i : ι} {f : (ι → ℂ) → E}
 
 /-- Newton's recursion for the remainder: dividing first by `zᵢ - ζ`,
@@ -226,21 +157,6 @@ theorem partialModByList_cons (ζ : ℂ) (l : List ℂ) :
   simp only [partialModByList_apply, partialDivByList_cons, List.map_cons, List.prod_cons,
     eval_mul, eval_sub, eval_X, eval_C, mul_smul]
   rw [smul_sub, ← add_sub_assoc, add_sub_smul_partialDslope]
-
-/-- Over the roots of a monic polynomial, listed with multiplicity, the product of `X - ζ` is the
-polynomial. -/
-private theorem prod_map_roots_toList {P : ℂ[X]} (hP : P.Monic) :
-    (P.roots.toList.map fun ζ ↦ X - C ζ).prod = P := by
-  rw [← Multiset.prod_coe, ← Multiset.map_coe, Multiset.coe_toList]
-  exact prod_multiset_X_sub_C_of_monic_of_roots_card_eq hP IsAlgClosed.card_roots_eq_natDegree
-
-/-- For a monic polynomial `P`, the remainder `partialModByMonic i f P` equals the list remainder
-along `P.roots.toList`. -/
-theorem partialModByMonic_eq_partialModByList {P : ℂ[X]} (hP : P.Monic) :
-    partialModByMonic i f P = partialModByList i f P.roots.toList := by
-  ext z
-  rw [partialModByMonic_apply, partialModByList_apply, prod_map_roots_toList hP,
-    partialDivByMonic_eq_partialDivByList]
 
 /-- The quotient along `l` commutes with scalar multiplication by a constant. -/
 theorem partialDivByList_const_smul (c : ℂ) (i : ι) (f : (ι → ℂ) → E) (l : List ℂ) :
@@ -476,16 +392,90 @@ theorem iterate_partialDeriv_partialModByList_of_ne (hf : Differentiable ℂ f) 
     (hji : j ≠ i) (l : List ℂ) (m : ℕ) :
     (partialDeriv j)^[m] (partialModByList i f l) =
       partialModByList i ((partialDeriv j)^[m] f) l := by
-  rw [partialModByList_def,
-    iterate_partialDeriv_sub_eval_smul_of_ne hf (differentiable_partialDivByList hf i l) hji,
+  simp only [partialModByList_def]
+  rw [iterate_partialDeriv_sub_eval_smul_of_ne hf (differentiable_partialDivByList hf i l) hji,
     iterate_partialDeriv_partialDivByList_of_ne hf hji]
-  rfl
 
 end Entire
 
 end List
 
 /-! ### The quotient and the remainder -/
+
+/-- The quotient of `f : (ι → ℂ) → E` by `P(zᵢ)`, for a monic `P ∈ ℂ[X]`: the iterated divided
+difference of `f` in the `i`-th variable at the roots of `P`, counted with multiplicity. For entire
+`f` it is the unique entire `f₁` with `f z = f₀ z + P(zᵢ) • f₁ z` for an entire `f₀` of degree
+less than `natDegree P` in `zᵢ` (`TauCeti.eq_partialDivByMonic`). -/
+noncomputable def partialDivByMonic (i : ι) (f : (ι → ℂ) → E) (P : ℂ[X]) : (ι → ℂ) → E :=
+  partialDivByList i f P.roots.toList
+
+/-- The quotient by `P(zᵢ)` is the iterated divided difference along the roots of `P`, listed with
+multiplicity. -/
+theorem partialDivByMonic_eq_partialDivByList (i : ι) (f : (ι → ℂ) → E) (P : ℂ[X]) :
+    partialDivByMonic i f P = partialDivByList i f P.roots.toList := (rfl)
+
+/-- The remainder of `f : (ι → ℂ) → E` modulo `P(zᵢ)`, for a monic `P ∈ ℂ[X]`:
+`f z - P(zᵢ) • partialDivByMonic i f P z`. For entire `f` it is a polynomial of degree less than
+`natDegree P` in `zᵢ` (`TauCeti.iterate_partialDeriv_partialModByMonic_eq_zero`). -/
+noncomputable def partialModByMonic (i : ι) (f : (ι → ℂ) → E) (P : ℂ[X]) : (ι → ℂ) → E :=
+  fun z ↦ f z - P.eval (z i) • partialDivByMonic i f P z
+
+theorem partialModByMonic_apply (i : ι) (f : (ι → ℂ) → E) (P : ℂ[X]) (z : ι → ℂ) :
+    partialModByMonic i f P z = f z - P.eval (z i) • partialDivByMonic i f P z := (rfl)
+
+/-- Over the roots of a monic polynomial, listed with multiplicity, the product of `X - ζ` is the
+polynomial. -/
+private theorem prod_map_roots_toList {P : ℂ[X]} (hP : P.Monic) :
+    (P.roots.toList.map fun ζ ↦ X - C ζ).prod = P := by
+  rw [← Multiset.prod_coe, ← Multiset.map_coe, Multiset.coe_toList]
+  exact prod_multiset_X_sub_C_of_monic_of_roots_card_eq hP IsAlgClosed.card_roots_eq_natDegree
+
+/-- For a monic polynomial `P`, the remainder `partialModByMonic i f P` equals the list remainder
+along `P.roots.toList`. -/
+theorem partialModByMonic_eq_partialModByList {i : ι} {f : (ι → ℂ) → E} {P : ℂ[X]}
+    (hP : P.Monic) : partialModByMonic i f P = partialModByList i f P.roots.toList := by
+  ext z
+  rw [partialModByMonic_apply, partialModByList_apply, prod_map_roots_toList hP,
+    partialDivByMonic_eq_partialDivByList]
+
+/-- **Division with remainder.** `f z = f₀ z + P(zᵢ) • f₁ z`. -/
+theorem partialModByMonic_add_smul_partialDivByMonic (i : ι) (f : (ι → ℂ) → E) (P : ℂ[X])
+    (z : ι → ℂ) : partialModByMonic i f P z + P.eval (z i) • partialDivByMonic i f P z = f z := by
+  rw [partialModByMonic_apply, sub_add_cancel]
+
+@[simp]
+theorem partialDivByMonic_one (i : ι) (f : (ι → ℂ) → E) : partialDivByMonic i f 1 = f := by
+  simp [partialDivByMonic_eq_partialDivByList]
+
+@[simp]
+theorem partialModByMonic_one (i : ι) (f : (ι → ℂ) → E) : partialModByMonic i f 1 = 0 := by
+  ext z
+  simp [partialModByMonic_apply]
+
+@[simp]
+theorem partialDivByMonic_zero_fun (i : ι) (P : ℂ[X]) :
+    partialDivByMonic i (0 : (ι → ℂ) → E) P = 0 := by
+  rw [partialDivByMonic_eq_partialDivByList, partialDivByList_zero_fun]
+
+@[simp]
+theorem partialModByMonic_zero_fun (i : ι) (P : ℂ[X]) :
+    partialModByMonic i (0 : (ι → ℂ) → E) P = 0 := by
+  ext z
+  simp [partialModByMonic_apply]
+
+/-- Dividing by the linear polynomial `X - ζ` is taking the divided difference at `ζ`. -/
+@[simp]
+theorem partialDivByMonic_X_sub_C (i : ι) (f : (ι → ℂ) → E) (ζ : ℂ) :
+    partialDivByMonic i f (X - C ζ) = partialDslope i f ζ := by
+  simp [partialDivByMonic_eq_partialDivByList, partialDivByList_cons, roots_X_sub_C]
+
+/-- The remainder modulo `zᵢ - ζ` is `f` with its `i`-th variable replaced by `ζ`. -/
+@[simp]
+theorem partialModByMonic_X_sub_C (i : ι) (f : (ι → ℂ) → E) (ζ : ℂ) :
+    partialModByMonic i f (X - C ζ) = fun z ↦ f (update z i ζ) := by
+  ext z
+  rw [partialModByMonic_apply, partialDivByMonic_X_sub_C, eval_sub, eval_X, eval_C,
+    sub_smul_partialDslope, sub_sub_cancel]
 
 /-- The quotient by `P(zᵢ)` commutes with scalar multiplication by a constant. -/
 theorem partialDivByMonic_const_smul (c : ℂ) (i : ι) (f : (ι → ℂ) → E) (P : ℂ[X]) :
