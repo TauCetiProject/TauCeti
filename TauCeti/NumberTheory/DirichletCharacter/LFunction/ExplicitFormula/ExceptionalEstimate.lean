@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Base
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.PerronHeight
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Riesz.UniformTransfer
+import TauCeti.NumberTheory.LFunctions.Zeros.Counting.CappedReciprocal
 import TauCeti.NumberTheory.LFunctions.Zeros.Counting.Dirichlet
 import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.ExceptionalSplit
 
@@ -35,23 +36,6 @@ open Finset Real
 open scoped ArithmeticFunction.vonMangoldt
 
 namespace DirichletCharacter
-
-private theorem sum_order_le_of_capped_count {N : ℕ} [NeZero N]
-    (χ : DirichletCharacter ℂ N) {T : ℝ} (hT : 0 ≤ T) (Z : Finset ℂ)
-    (hZ : ∀ ρ ∈ Z, ρ.re ∈ Set.Ioo 0 1 ∧ |ρ.im| ≤ T) {B : ℝ}
-    (hcount : ∑ ρ ∈ Z, (analyticOrderNatAt χ.LFunction ρ : ℝ) * min 1 ‖ρ‖⁻¹ ≤ B) :
-    ∑ ρ ∈ Z, (analyticOrderNatAt χ.LFunction ρ : ℝ) ≤ (T + 1) * B := by
-  rw [← div_le_iff₀' (by positivity : 0 < T + 1), sum_div]
-  refine (sum_le_sum fun ρ hρ ↦ ?_).trans hcount
-  rw [div_eq_mul_inv]
-  gcongr
-  obtain ⟨hr, hi⟩ := hZ ρ hρ
-  apply le_min (inv_le_one_of_one_le₀ (by linarith))
-  rcases eq_or_ne ρ 0 with rfl | hn
-  · simp at hr
-  exact inv_anti₀ (norm_pos_iff.mpr hn) ((Complex.norm_le_abs_re_add_abs_im _).trans (by
-    rw [abs_of_pos hr.1]
-    linarith [hr.2]))
 
 private theorem halving_error_le {q X T C A : ℝ} {J : ℕ}
     (hq : 3 ≤ q) (hT : 2 ≤ T) (hTX : T ≤ X)
@@ -137,7 +121,9 @@ private theorem exists_perron_budget_of_half_interval {N k₀ : ℕ} [NeZero N]
       (fun k h₀ hk _ ↦ hblock k h₀ hk)
   rw [max_eq_right hk₀] at ha herr
   refine ⟨(⌊X⌋₊ / 2 ^ J : ℕ), by exact_mod_cast hpos, ha.le, herr.trans ?_⟩
-  have horders := sum_order_le_of_capped_count χ (by linarith) Z hZ hcount
+  have horders := TauCeti.sum_le_mul_of_sum_mul_min_inv_norm_le
+    (fun ρ ↦ (analyticOrderNatAt χ.LFunction ρ : ℝ)) (by linarith)
+    (fun _ _ ↦ Nat.cast_nonneg _) hZ hcount
   refine le_trans ?_ (halving_error_le (A := A) (C := C) (by exact_mod_cast hN)
     hT hTX hC hA hJ)
   exact add_le_add (add_le_add le_rfl
@@ -190,9 +176,10 @@ private theorem perron_height_above_cutoff {q X : ℝ} (k₀ : ℕ) (hq : exp 1 
 
 /-- The uniform half-interval explicit formula implies a conductor-uniform prime number estimate
 with the real exceptional term retained. The input specifies the actual zeros in the open
-critical strip, with analytic multiplicity. The exceptional window and its simple real zero,
-if present, do not depend on the prime sum cutoff. The initial estimate uses `N ≤ √X`;
-the complementary range is covered by the Chebyshev bound. -/
+critical strip, with analytic multiplicity. For every nonprincipal primitive character and
+every real `X > 1`, the bound holds with constants independent of the character. The
+exceptional window and its simple real zero, if present, do not depend on the prime sum
+cutoff. -/
 theorem exists_norm_sum_mul_vonMangoldt_add_exceptional_le_of_half_interval
     (k₀ : ℕ) (B : ℝ)
     (hhalf : ∀ {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N), χ.IsPrimitive → χ ≠ 1 →
