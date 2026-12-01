@@ -20,8 +20,9 @@ For a Hilbert basis `b` of `E` and a finite set `s` of indices, the coordinate p
 
 For a Hilbert basis `(bⱼ)_{j ∈ ℕ}` of `E`, for instance the standard basis of `ℓ²(ℕ)`, the
 coordinate projections `P_k = b.projection (Set.Iio k)` onto the first `k` basis vectors are
-finite-rank orthogonal projections increasing strongly to the identity
-(`HilbertBasis.tendsto_finiteProjection`). Their extended Schatten gauges are
+finite-rank orthogonal projections increasing strongly to the identity (cf.
+`HilbertBasis.tendsto_finiteProjection` for the projections `b.finiteProjection n` onto the first
+`n + 1` basis vectors). Their extended Schatten gauges are
 `‖P_k‖_p = k^(1/p)` for `p < ∞`, which tends to `∞ = ‖1‖_p`
 (`HilbertBasis.schattenGauge_projection_Iio_of_ne_top`,
 `HilbertBasis.tendsto_schattenGauge_projection_Iio`), and `‖P_k‖_∞ = 1` for `k ≥ 1`
@@ -92,8 +93,9 @@ theorem tendsto_schattenGauge_projection_Iio (p : ℝ≥0∞) [Fact (1 ≤ p)] (
   exact (ENNReal.tendsto_rpow_at_top hq).comp (ENNReal.tendsto_nat_nhds_top)
 
 /-- **The compression bound fails at `p = ∞` for the coordinate projections.** The coordinate
-projections `P_k` onto the first `k` basis vectors increase strongly to the identity
-(`HilbertBasis.tendsto_finiteProjection`), but `‖1‖_∞ = ∞` while `‖P_k 1 P_k‖_∞ ≤ 1`. -/
+projections `P_k` onto the first `k` basis vectors increase strongly to the identity (cf.
+`HilbertBasis.tendsto_finiteProjection` for the projections `b.finiteProjection n` onto the first
+`n + 1` basis vectors), but `‖1‖_∞ = ∞` while `‖P_k 1 P_k‖_∞ ≤ 1`. -/
 theorem not_schattenGauge_top_id_le_liminf_projection_Iio :
     ¬schattenGauge ∞ (ContinuousLinearMap.id 𝕜 E) ≤
       liminf (fun k ↦ schattenGauge ∞ ((b.projection (Set.Iio k)).comp
