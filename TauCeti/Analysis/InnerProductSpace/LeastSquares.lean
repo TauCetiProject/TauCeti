@@ -203,8 +203,7 @@ variable [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedAddCommGroup F
 /-- At most one least-squares solution lies in the orthogonal complement of the kernel. -/
 theorem IsLeastSquares.eq_of_mem_orthogonal_ker (hb : X.IsLeastSquares y b)
     (hbk : b ∈ (ker X)ᗮ) (hb' : X.IsLeastSquares y b') (hb'k : b' ∈ (ker X)ᗮ) : b = b' :=
-  (sub_eq_zero.mp <| disjoint_def.mp (ker X).orthogonal_disjoint _
-    (hb.isLeastSquares_iff_sub_mem_ker.mp hb') (sub_mem hb'k hbk)).symm
+  LinearMap.eq_of_mem_orthogonal_ker hbk hb'k (hb.apply_eq hb')
 
 /-- A least-squares solution in the orthogonal complement of the kernel has the least norm
 among all least-squares solutions. -/

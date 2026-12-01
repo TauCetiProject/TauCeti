@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.RegularValue
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Analysis.InnerProductSpace.LeastSquares
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
 # Minimal lifts of vectors along vector-valued maps
@@ -25,7 +26,8 @@ in general it is a linear combination of the gradients of the coordinates of `μ
   lift (`TauCeti.Manifold.eq_gradientLift`). At a regular point `x` of `μ`, where `dμ_x` is onto,
   the gradient lift is such a vector (`TauCeti.Manifold.gradientLift_mem_orthogonal_ker`,
   `TauCeti.Manifold.mvfderiv_gradientLift`). When there is no such vector, the gradient lift is `0`
-  (`TauCeti.Manifold.gradientLift_eq_zero_of_not_exists`).
+  (`TauCeti.Manifold.gradientLift_eq_zero_of_not_exists`). The gradient lift of `0` is `0`
+  (`TauCeti.Manifold.gradientLift_zero`).
 * **Smoothness.** For a smooth metric and a smooth map `μ` to a finite-dimensional space, the
   vector field `x ↦ gradientLift I μ w x` is smooth near every regular point
   (`TauCeti.Manifold.contMDiffAt_gradientLift`). Near such a point it is
@@ -112,6 +114,12 @@ theorem gradientLift_eq_zero_of_notMem_range (hw : w ∉ (mvfderiv I μ x).range
     gradientLift I μ w x = 0 :=
   gradientLift_eq_zero_of_not_exists fun ⟨u, _, hu⟩ ↦ hw ⟨u, hu⟩
 
+omit [FiniteDimensional ℝ E] in
+/-- The gradient lift of `0` is `0`. -/
+@[simp]
+theorem gradientLift_zero : gradientLift I μ 0 x = 0 :=
+  (eq_gradientLift (Submodule.zero_mem _) (map_zero _)).symm
+
 /-- At a regular point, every vector of `F` has a preimage under `dμ_x` orthogonal to its kernel:
 the orthogonal component of any preimage. -/
 private theorem exists_mem_orthogonal_ker_mvfderiv_eq (hx : IsRegularPoint I 𝓘(ℝ, F) μ x)
@@ -168,16 +176,11 @@ private theorem coordGrad_mem_orthogonal_ker (hμ : MDifferentiableAt I 𝓘(ℝ
   rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hu
   rw [real_inner_comm, inner_coordGrad hμ, hu, map_zero]
 
-/-- The operator `c ↦ A *ᵥ c` of a square matrix `A`, as a continuous linear function of `A`. -/
-private def mulVecCLM (n : ℕ) : (Fin n → Fin n → ℝ) →L[ℝ] (Fin n → ℝ) →L[ℝ] (Fin n → ℝ) :=
-  LinearMap.toContinuousLinearMap (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ
-    Matrix.toLin'.toLinearMap ∘ₗ (Matrix.ofLinearEquiv ℝ).toLinearMap)
-
 variable (I) in
 /-- The Gram operator of the coordinate gradients of `μ` at `x`: the operator `c ↦ A *ᵥ c` of the
 Gram matrix `A = Matrix.gram ℝ` of the vectors `grad μᵢ`. -/
 private def gram (μ : M → F) (x : M) : (Fin (finrank ℝ F) → ℝ) →L[ℝ] (Fin (finrank ℝ F) → ℝ) :=
-  mulVecCLM _ (Matrix.of.symm (Matrix.gram ℝ fun k ↦ coordGrad I μ k x))
+  (Matrix.gram ℝ fun k ↦ coordGrad I μ k x).mulVecCLM
 
 variable (I) in
 /-- The combination `∑ i, cᵢ grad μᵢ` of the coordinate gradients of `μ` at `x`. -/
@@ -189,7 +192,7 @@ private theorem gram_apply (hμ : MDifferentiableAt I 𝓘(ℝ, F) μ x)
     (c : Fin (finrank ℝ F) → ℝ) (i : Fin (finrank ℝ F)) :
     gram I μ x c i = coord i (mvfderiv I μ x (comb I μ x c)) := by
   rw [← inner_coordGrad hμ, comb, inner_sum]
-  simp [gram, mulVecCLM, Matrix.mulVec, dotProduct, Matrix.gram_apply, inner_smul_right, mul_comm]
+  simp [gram, Matrix.mulVec, dotProduct, Matrix.gram_apply, inner_smul_right, mul_comm]
 
 /-- At a regular point the Gram operator is invertible: if `∑ i, cᵢ grad μᵢ` is orthogonal to all
 the coordinate gradients, it is zero, so the form `∑ i, cᵢ μᵢ` has zero differential, which forces
@@ -255,9 +258,13 @@ private theorem contMDiff_gram (hμ : ContMDiff I 𝓘(ℝ, F) ∞ μ) :
       (fun x ↦ inner ℝ (coordGrad I μ i x) (coordGrad I μ j x)) :=
     ContMDiff.inner_bundle (IB := I) (F := E) (E := fun x : M ↦ TangentSpace I x) (b := id)
       (contMDiff_coordGrad hμ i) (contMDiff_coordGrad hμ j)
-  -- `gram I μ` is a continuous linear function of the matrix of these inner products.
-  exact (mulVecCLM _).contMDiff.comp
-    (contMDiff_pi_module_iff.2 fun i ↦ contMDiff_pi_module_iff.2 fun j ↦ hinner i j)
+  -- `gram I μ` is a combination of constant operators with these inner products as coefficients.
+  have hgram : gram I μ = fun x ↦ ∑ i, ∑ j, inner ℝ (coordGrad I μ i x) (coordGrad I μ j x) •
+      (ContinuousLinearMap.single ℝ (fun _ : Fin (finrank ℝ F) ↦ ℝ) i ∘L
+        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (finrank ℝ F) ↦ ℝ) j) :=
+    funext fun x ↦ by rw [gram, Matrix.mulVecCLM_eq_sum]; simp only [Matrix.gram_apply]
+  rw [hgram]
+  exact ContMDiff.sum fun i _ ↦ ContMDiff.sum fun j _ ↦ (hinner i j).smul contMDiff_const
 
 /-- **The gradient lift is smooth.** For a smooth metric and a smooth map `μ` to a
 finite-dimensional space, the gradient lift `x ↦ gradientLift I μ w x` of a fixed vector `w` is a
@@ -306,12 +313,9 @@ theorem mfderiv_gradientLift {f : M → M} (hf : MDifferentiableAt I I f x)
     rw [← mvfderiv_comp_apply x hμ hf, hμf]
   -- An inner-product preserving map between spaces of the same finite dimension is onto.
   have hsurj : Surjective (mfderiv I I f x) := by
-    have hinj : Injective (mfderiv I I f x : TangentSpace I x →ₗ[ℝ] TangentSpace I (f x)) := by
-      rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
-      intro v hv
-      rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hv
-      rw [← inner_self_eq_zero (𝕜 := ℝ), ← hinner, hv, inner_zero_left]
-    exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank rfl).1 hinj
+    exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank rfl).1
+      (LinearMap.isometryOfInner (mfderiv I I f x : TangentSpace I x →ₗ[ℝ] TangentSpace I (f x))
+        hinner).injective
   refine eq_gradientLift ?_ (by rw [hchain, mvfderiv_gradientLift hx])
   -- The differential of `f` maps `ker dμ_x` onto `ker dμ_(f x)` and preserves orthogonality.
   rw [Submodule.mem_orthogonal]
