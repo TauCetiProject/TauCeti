@@ -47,6 +47,6 @@ theorem ncoeff_quotient_mk_apply (A : VertexOperator R M)
       Submodule.Quotient.mk ((A[[n]]) x) := by
   rw [quotient, ncoeff_of_coeff]
   have hi : -(-n - 1) - 1 = n := by omega
-  simp only [hi, Submodule.mkQ_apply, Submodule.mapQ_apply]
+  simp only [hi, Submodule.mapQ_apply]
 
 end VertexOperator
