@@ -49,7 +49,7 @@ matrix is the diagonal matrix of its values (`Matrix.aeval_diagonal`). Natural m
 valid at unit parameters extend to all parameters by polynomial specialization
 (`Matrix.identity_of_units`). Finally, if strictly more than `k` polynomials in a family have
 degree below `k`, then the corresponding evaluation matrix is singular
-(`Matrix.det_of_eval_eq_zero_of_natDegree_lt`).
+(`Matrix.det_eq_zero_of_lt_card_natDegree_lt`).
 -/
 
 public section
@@ -216,7 +216,7 @@ theorem reflect_det_X_smul_transpose_add (S : Matrix n n R) :
   ext i j
   simp [hP, reflect_C_mul, add_comm]
 
-private theorem det_of_eval_eq_zero_of_natDegree_lt_of_field {K ι : Type*} [Field K]
+private theorem det_eq_zero_of_lt_card_natDegree_lt_of_field {K ι : Type*} [Field K]
     [Fintype ι] [DecidableEq ι] (α : ι → K) (Q : ι → K[X]) {k : ℕ}
     (hk : k < (Finset.univ.filter fun i ↦ (Q i).natDegree < k).card) :
     (of fun i j ↦ (Q i).eval (α j)).det = 0 := by
@@ -252,7 +252,7 @@ private theorem det_of_eval_eq_zero_of_natDegree_lt_of_field {K ι : Type*} [Fie
 /-- If strictly more than `k` polynomials in a family `Q : ι → R[X]` over a commutative ring `R`
 have degree strictly less than `k`, then the evaluation matrix `(Q i).eval (α j)` has zero
 determinant. -/
-theorem det_of_eval_eq_zero_of_natDegree_lt {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem det_eq_zero_of_lt_card_natDegree_lt {ι : Type*} [Fintype ι] [DecidableEq ι]
     (α : ι → R) (Q : ι → R[X]) {k : ℕ}
     (hk : k < (Finset.univ.filter fun i ↦ (Q i).natDegree < k).card) :
     (of fun i j ↦ (Q i).eval (α j)).det = 0 := by
@@ -269,7 +269,7 @@ theorem det_of_eval_eq_zero_of_natDegree_lt {ι : Type*} [Fintype ι] [Decidable
     hk.trans_le (Finset.card_le_card fun i hi ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _,
       (natDegree_map_le.trans (hdegA i)).trans_lt (Finset.mem_filter.1 hi).2⟩)
   have hzeroF : (of fun i j ↦ ((QA i).map ιF).eval (ιF (αA j))).det = 0 :=
-    det_of_eval_eq_zero_of_natDegree_lt_of_field (fun j ↦ ιF (αA j)) (fun i ↦ (QA i).map ιF) hkF
+    det_eq_zero_of_lt_card_natDegree_lt_of_field (fun j ↦ ιF (αA j)) (fun i ↦ (QA i).map ιF) hkF
   have hmapF : (of fun i j ↦ ((QA i).map ιF).eval (ιF (αA j))) =
       ιF.mapMatrix (of fun i j ↦ (QA i).eval (αA j)) := by
     ext i j; simp

@@ -14,9 +14,12 @@ import Mathlib.LinearAlgebra.Vandermonde
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.Polynomial.Pochhammer
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Vandermonde
+import TauCeti.Logic.Equiv.Fin.Basic
 
 /-!
 # Chebotarev's theorem on roots of unity
@@ -160,9 +163,10 @@ private lemma choosePoly_coeff (b r : ℕ) :
 
 private lemma det_choose_eq_zero_of_sum_le {n : ℕ} (α β r : Fin n → ℕ)
     (hsum : ∑ i, r i ≤ n * (n - 1) / 2)
-    (hnot : ¬ ((∀ i, r i < n) ∧ Function.Injective r)) :
+    (hnot : ¬ ∃ σ : Equiv.Perm (Fin n), (fun i => (σ i : ℕ)) = r) :
     (Matrix.of fun i j => ((α j * β i).choose (r i) : ℚ)).det = 0 := by
-  obtain ⟨k, hk⟩ := exists_card_filter_lt_of_sum_le r hsum hnot
+  obtain ⟨k, hk⟩ := exists_card_filter_lt_of_sum_le r hsum
+    fun ⟨hlt, hinj⟩ => hnot (Fin.exists_perm_of_lt_of_injective hlt hinj)
   let Q : Fin n → ℚ[X] := fun i => choosePoly (β i) (r i)
   have hkQ : k < (Finset.univ.filter fun i => (Q i).natDegree < k).card :=
     lt_of_lt_of_le hk (Finset.card_le_card fun i hi => Finset.mem_filter.2
@@ -171,7 +175,7 @@ private lemma det_choose_eq_zero_of_sum_le {n : ℕ} (α β r : Fin n → ℕ)
       Matrix.of fun i j => (Q i).eval (α j : ℚ) := by
     ext i j; exact (eval_choosePoly (α j) (β i) (r i)).symm
   rw [hmat]
-  exact Matrix.det_of_eval_eq_zero_of_natDegree_lt (fun j => (α j : ℚ)) Q hkQ
+  exact Matrix.det_eq_zero_of_lt_card_natDegree_lt (fun j => (α j : ℚ)) Q hkQ
 
 private lemma det_choose_perm {n : ℕ} (α β : Fin n → ℕ) (σ : Equiv.Perm (Fin n)) :
     (Matrix.of fun i j => ((α j * β i).choose (σ i : ℕ) : ℚ)).det =
@@ -202,14 +206,9 @@ private lemma det_choose_perm {n : ℕ} (α β : Fin n → ℕ) (σ : Equiv.Perm
   have hdet := congrArg Matrix.det hfactor
   rw [Matrix.det_transpose, Matrix.det_permute, Matrix.det_mul, htri, Equiv.Perm.sign_symm] at hdet
   have hsign2 : ((Equiv.Perm.sign σ : ℤ) : ℚ) * ((Equiv.Perm.sign σ : ℤ) : ℚ) = 1 := by
-    rw [← Int.cast_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one, Int.cast_one]
-  calc
-    (Matrix.of fun i j => ((α j * β i).choose (σ i : ℕ) : ℚ)).det
-        = ((Equiv.Perm.sign σ : ℤ) : ℚ) *
-            (((Equiv.Perm.sign σ : ℤ) : ℚ) *
-              (Matrix.of fun i j => ((α j * β i).choose (σ i : ℕ) : ℚ)).det) := by
-      rw [← mul_assoc, hsign2, one_mul]
-    _ = _ := by rw [hdet]; ring
+    exact_mod_cast Int.units_coe_mul_self σ.sign
+  linear_combination ((Equiv.Perm.sign σ : ℤ) : ℚ) * hdet -
+    (Matrix.of fun i j => ((α j * β i).choose (σ i : ℕ) : ℚ)).det * hsign2
 
 private lemma det_X_add_one_pow_coeff_eq {n : ℕ} (α β : Fin n → ℕ) (M : ℕ)
     (hM : ∀ i j, α j * β i ≤ M) (m : ℕ) :
@@ -249,19 +248,6 @@ private lemma det_X_add_one_pow_coeff_eq {n : ℕ} (α β : Fin n → ℕ) (M : 
   rw [Finset.sum_filter]
   exact Finset.sum_congr rfl fun r _ => by simp [eq_comm]
 
-private lemma exists_perm_of_lt_of_injective {n : ℕ} {r : Fin n → ℕ}
-    (hlt : ∀ i, r i < n) (hinj : Function.Injective r) :
-    ∃ σ : Equiv.Perm (Fin n), (fun i => (σ i : ℕ)) = r := by
-  have hbij : Function.Bijective (fun i : Fin n => (⟨r i, hlt i⟩ : Fin n)) :=
-    (Fintype.bijective_iff_injective_and_card _).2
-      ⟨fun i j h => hinj (congrArg Fin.val h), rfl⟩
-  exact ⟨Equiv.ofBijective _ hbij, funext fun i => by simp [Equiv.ofBijective_apply]⟩
-
-private lemma sum_perm_val {n : ℕ} (σ : Equiv.Perm (Fin n)) :
-    ∑ i : Fin n, (σ i : ℕ) = n * (n - 1) / 2 := by
-  rw [Equiv.sum_comp σ (fun k : Fin n => (k : ℕ)), ← Finset.sum_range_id n,
-    ← Fin.sum_univ_eq_sum_range]
-
 private lemma nat_le_mul_pred_div_two_add_one (n : ℕ) : n ≤ n * (n - 1) / 2 + 1 := by
   rcases n with _ | _ | k
   · omega
@@ -283,11 +269,8 @@ private lemma sum_det_choose_eq_perm_sum {n : ℕ} (α β : Fin n → ℕ) (M : 
   have hterm : ∀ r ∈ (Fintype.piFinset (fun _ : Fin n => Finset.range (M + 1))).filter
       (fun r => ∑ i, r i = K),
       (¬ ∃ σ : Equiv.Perm (Fin n), (fun i => (σ i : ℕ)) = r) →
-        (Matrix.of fun i j => ((α j * β i).choose (r i) : ℚ)).det = 0 := by
-    intro r hr hnot
-    refine det_choose_eq_zero_of_sum_le α β r (Finset.mem_filter.1 hr).2.le ?_
-    rintro ⟨hlt, hinj⟩
-    exact hnot (exists_perm_of_lt_of_injective hlt hinj)
+        (Matrix.of fun i j => ((α j * β i).choose (r i) : ℚ)).det = 0 :=
+    fun r hr hnot => det_choose_eq_zero_of_sum_le α β r (Finset.mem_filter.1 hr).2.le hnot
   rw [← Finset.sum_filter_of_ne (p := fun r =>
       ∃ σ : Equiv.Perm (Fin n), (fun i => (σ i : ℕ)) = r)
     (fun r hr hne => by_contra fun hnot => hne (hterm r hr hnot))]
@@ -300,7 +283,7 @@ private lemma sum_det_choose_eq_perm_sum {n : ℕ} (α β : Fin n → ℕ) (M : 
     refine Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨Fintype.mem_piFinset.2 fun i => ?_, ?_⟩,
       ⟨σ, rfl⟩⟩
     · exact Finset.mem_range.2 ((σ i).isLt.trans_le hn_le)
-    · exact sum_perm_val σ
+    · rw [Equiv.Perm.sum_val_eq_choose_two σ, Nat.choose_two_right]
 
 private lemma sum_det_choose_perm_eq_vandermonde {n : ℕ} (α β : Fin n → ℕ) :
     ∑ σ : Equiv.Perm (Fin n),
@@ -342,10 +325,9 @@ private lemma det_X_add_one_pow_coeff {n : ℕ} (α β : Fin n → ℕ) :
   · rw [det_X_add_one_pow_coeff_eq α β M hM m]
     refine Finset.sum_eq_zero fun r hr => ?_
     refine det_choose_eq_zero_of_sum_le α β r ((Finset.mem_filter.1 hr).2.le.trans hm.le) ?_
-    rintro ⟨hlt, hinj⟩
-    obtain ⟨σ, hσ⟩ := exists_perm_of_lt_of_injective hlt hinj
-    have hsum_r : ∑ i : Fin n, r i = K := by
-      rw [← hσ, sum_perm_val σ]
+    rintro ⟨σ, rfl⟩
+    have hsum_r : ∑ i : Fin n, (σ i : ℕ) = K := by
+      rw [Equiv.Perm.sum_val_eq_choose_two σ, Nat.choose_two_right]
     rw [← (Finset.mem_filter.1 hr).2, hsum_r] at hm
     exact hm.false
   · have hn_le : n ≤ M + 1 :=
@@ -396,12 +378,6 @@ private lemma dvd_coeff_X_add_one_of_det_eq_zero {K : Type*} [Field K] [CharZero
   obtain ⟨r, hr⟩ := hdvd
   exact ⟨r.eval 1, by rw [← hq1_eq, hr, Polynomial.eval_mul, Polynomial.eval_one_cyclotomic_prime]⟩
 
-private lemma map_det_vandermonde {R S : Type*} [CommRing R] [CommRing S] {n : ℕ}
-    (φ : R →+* S) (v : Fin n → R) :
-    φ (Matrix.vandermonde v).det = (Matrix.vandermonde fun i => φ (v i)).det := by
-  rw [RingHom.map_det, Matrix.vandermonde_eq_projVandermonde, ← Matrix.projVandermonde_map]
-  simp [Matrix.vandermonde_eq_projVandermonde, Pi.one_def]
-
 private lemma dvd_vandermonde_of_det_pow_mul_eq_zero {K : Type*} [Field K] [CharZero K]
     {p n : ℕ} (hp : p.Prime) {ζ : K} (hζ : IsPrimitiveRoot ζ p) (α β : Fin n → ℕ)
     (hzero : aeval ζ (Matrix.of fun i j => (X : ℤ[X]) ^ (α j * β i)).det = 0) :
@@ -418,26 +394,18 @@ private lemma dvd_vandermonde_of_det_pow_mul_eq_zero {K : Type*} [Field K] [Char
     have hcoeff' : (f₁.coeff (n * (n - 1) / 2) : ℚ) = (Matrix.of (fun i j =>
         (X + 1 : ℚ[X]) ^ (α j * β i))).det.coeff (n * (n - 1) / 2) := by
       rw [← map_det_comp_X_add_one α β, Polynomial.coeff_map, eq_intCast]
-    rw [hcoeff', (det_X_add_one_pow_coeff α β).2]
-    calc
-      (∏ d : Fin n, ((d : ℕ).factorial : ℚ)⁻¹) * (Matrix.vandermonde fun i => (β i : ℚ)).det *
-          (Matrix.vandermonde fun j => (α j : ℚ)).det * (∏ d : Fin n, ((d : ℕ).factorial : ℚ))
-          = (∏ d : Fin n, ((d : ℕ).factorial : ℚ)⁻¹ * ((d : ℕ).factorial : ℚ)) *
-              ((Matrix.vandermonde fun i => (β i : ℚ)).det *
-                (Matrix.vandermonde fun j => (α j : ℚ)).det) := by
-        rw [Finset.prod_mul_distrib]; ring
-      _ = _ := by
-        have hinv : ∀ d : Fin n,
-            ((d : ℕ).factorial : ℚ)⁻¹ * ((d : ℕ).factorial : ℚ) = 1 := fun d =>
-          inv_mul_cancel₀ (Nat.cast_ne_zero (R := ℚ).2 (Nat.factorial_ne_zero _))
-        rw [Finset.prod_congr rfl fun d _ => hinv d, Finset.prod_const_one, one_mul]
+    have hne : (∏ d : Fin n, ((d : ℕ).factorial : ℚ)) ≠ 0 :=
+      Finset.prod_ne_zero_iff.2 fun d _ => Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
+    rw [hcoeff', (det_X_add_one_pow_coeff α β).2, Finset.prod_inv_distrib]
+    field_simp [hne]
   have hprod_int : f₁.coeff (n * (n - 1) / 2) * (∏ d : Fin n, ((d : ℕ).factorial : ℤ)) =
       (Matrix.vandermonde fun i => (β i : ℤ)).det *
         (Matrix.vandermonde fun j => (α j : ℤ)).det := by
     have hvan : ∀ γ : Fin n → ℕ,
         ((Matrix.vandermonde fun i => (γ i : ℤ)).det : ℚ) =
           (Matrix.vandermonde fun i => (γ i : ℚ)).det := fun γ => by
-      simpa [eq_intCast] using map_det_vandermonde (Int.castRingHom ℚ) fun i => (γ i : ℤ)
+      simpa [eq_intCast] using
+        (Int.castRingHom ℚ).map_det_vandermonde fun i => (γ i : ℤ)
     apply Int.cast_injective (α := ℚ)
     simp only [Int.cast_mul, Int.cast_prod, Int.cast_natCast, hvan]
     exact hprod_eq
@@ -457,8 +425,7 @@ private lemma det_pow_mul_ne_zero_of_field {K : Type*} [Field K] [CharZero K]
     congr 1
     ext i j
     simp only [AlgHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, map_pow, aeval_X]
-    rw [mul_comm (α j) (β i), ← Nat.mod_add_div (β i * α j) p, pow_add, pow_mul, hζ.pow_eq_one,
-      one_pow, mul_one, ← ZMod.val_mul]
+    rw [← pow_mod_orderOf ζ (α j * β i), ← hζ.eq_orderOf, mul_comm (α j) (β i), ← ZMod.val_mul]
   intro hzero
   rw [← hf_eval] at hzero
   have hp_dvd := dvd_vandermonde_of_det_pow_mul_eq_zero hp hζ α β hzero
@@ -466,7 +433,7 @@ private lemma det_pow_mul_ne_zero_of_field {K : Type*} [Field K] [CharZero K]
       ¬ (p : ℤ) ∣ (Matrix.vandermonde fun i => ((γ i).val : ℤ)).det := by
     intro γ hγ hdvd
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← eq_intCast (Int.castRingHom (ZMod p)),
-      map_det_vandermonde] at hdvd
+      RingHom.map_det_vandermonde] at hdvd
     have hγ' : (fun i => (Int.castRingHom (ZMod p)) ((γ i).val : ℤ)) = γ :=
       funext fun i => by simp
     exact Matrix.det_vandermonde_ne_zero_iff.2 hγ (hγ' ▸ hdvd)

@@ -102,9 +102,7 @@ theorem add_one_le_ncard_support_add_ncard_support_dft {p : ℕ} [Fact p.Prime] 
       · intro x _ hx
         have hfx : f x = 0 := by simpa [S] using hx
         simp [hfx]
-    rw [hsum, ← Finset.sum_attach S fun x => stdAddChar (-(x * bVal i)) * f x,
-      ← Finset.univ_eq_attach,
-      ← Equiv.sum_comp a fun x => stdAddChar (-(x.val * bVal i)) * f x.val]
+    rw [hsum, ← Finset.sum_coe_sort S, ← a.sum_comp]
     exact Finset.sum_congr rfl fun j _ => by dsimp only [aVal]; rw [mul_comm (bVal i), mul_comm]
   have hv0 : (fun j => f (aVal j)) = 0 :=
     Matrix.eq_zero_of_mulVec_eq_zero (det_stdAddChar_neg_mul_ne_zero hb ha) hmul

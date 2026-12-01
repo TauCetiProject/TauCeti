@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Group.End
 public import Mathlib.Algebra.Ring.Defs
+public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
 import Mathlib.Tactic.Ring
@@ -35,6 +37,9 @@ anticyclic functions.
 `TauCeti.homotopyIndexEquiv` splits `Fin (n + 1) × Fin (n + 2)` into off-diagonal, diagonal, and
 superdiagonal pairs.
 `Fin.option_elim'_comp_finSuccEquiv` recovers a tuple from its first entry and tail.
+`Fin.exists_perm_of_lt_of_injective` realizes any injective `Fin n → ℕ` bounded by `n` as a
+permutation of `Fin n`, and `Equiv.Perm.sum_val_eq_choose_two` evaluates the sum of its coerced
+values.
 -/
 
 public section
@@ -47,6 +52,21 @@ theorem Fin.option_elim'_comp_finSuccEquiv {α : Type*} {n : ℕ} (a : Fin (n + 
   cases i using Fin.cases <;>
     simp only [Function.comp_apply, finSuccEquiv_zero, finSuccEquiv_succ, Option.elim',
       Fin.tail_def]
+
+/-- An injective map `r : Fin n → ℕ` with all values strictly below `n` is the coercion of a
+permutation of `Fin n`. -/
+theorem Fin.exists_perm_of_lt_of_injective {n : ℕ} {r : Fin n → ℕ}
+    (hlt : ∀ i, r i < n) (hinj : Function.Injective r) :
+    ∃ σ : Equiv.Perm (Fin n), (fun i ↦ (σ i : ℕ)) = r := by
+  have hbij : Function.Bijective (fun i : Fin n ↦ (⟨r i, hlt i⟩ : Fin n)) :=
+    (Fintype.bijective_iff_injective_and_card _).2
+      ⟨fun i j h ↦ hinj (congrArg Fin.val h), rfl⟩
+  exact ⟨Equiv.ofBijective _ hbij, funext fun i ↦ by simp [Equiv.ofBijective_apply]⟩
+
+/-- The sum of the coerced values `(σ i : ℕ)` of any permutation `σ` of `Fin n` is `n.choose 2`. -/
+theorem Equiv.Perm.sum_val_eq_choose_two {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    ∑ i : Fin n, (σ i : ℕ) = n.choose 2 :=
+  (Equiv.sum_comp σ fun k : Fin n ↦ (k : ℕ)).trans (Fin.sum_val_eq_choose_two n)
 
 namespace TauCeti
 

@@ -159,6 +159,8 @@ The index type `α` may be infinite, and then the rank is `n`.
   points the rectangular Vandermonde matrix with `n` columns has trivial kernel.
 * `Matrix.rank_rectVandermonde_one`: **the rank of a rectangular Vandermonde matrix**
   `rectVandermonde v 1 n` of distinct points is `min n |α|`.
+* `RingHom.map_det_vandermonde`: applying a ring homomorphism to the determinant of a Vandermonde
+  matrix gives the determinant of the Vandermonde matrix of the mapped nodes.
 -/
 
 public section
@@ -656,3 +658,11 @@ theorem rank_rectVandermonde_one {v : α → K} (hv : Function.Injective v) (n :
       min_eq_right (Nat.cast_le.mpr hcard.le)]
 
 end Matrix
+
+/-- Applying a ring homomorphism to the determinant of a Vandermonde matrix yields the determinant
+of the Vandermonde matrix of the mapped nodes. -/
+theorem _root_.RingHom.map_det_vandermonde {R S : Type*} [CommRing R] [CommRing S] {n : ℕ}
+    (φ : R →+* S) (v : Fin n → R) :
+    φ (Matrix.vandermonde v).det = (Matrix.vandermonde fun i ↦ φ (v i)).det := by
+  rw [RingHom.map_det, Matrix.vandermonde_eq_projVandermonde, ← Matrix.projVandermonde_map]
+  simp [Matrix.vandermonde_eq_projVandermonde, Pi.one_def]
