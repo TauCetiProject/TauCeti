@@ -13,7 +13,7 @@ import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Normed.Group.CompactSupport
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
@@ -361,23 +361,6 @@ theorem ContDiffOn.tendstoUniformlyOn_iteratedFDerivWithin_clm_apply_comp {ι : 
     _ < ε := by
       rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
       nlinarith [abs_nonneg C]
-
-open Filter in
-/-- Uniform convergence of each derivative through order `n` gives eventual common bounds on the
-differences of the derivatives from those of the limit. -/
-theorem TauCeti.eventually_norm_iteratedFDerivWithin_sub_le_of_tendstoUniformlyOn {ι : Type*}
-    {l : Filter ι} {D K : Set E} {f : ι → E → F} {f₀ : E → F} {n : ℕ}
-    (hF : ∀ j ≤ n, TendstoUniformlyOn (fun i => iteratedFDerivWithin 𝕜 j (f i) D)
-      (iteratedFDerivWithin 𝕜 j f₀ D) l K) {δ : ℝ} (hδ : 0 < δ) :
-    ∀ᶠ i in l, ∀ j ≤ n, ∀ x ∈ K,
-      ‖iteratedFDerivWithin 𝕜 j (f i) D x - iteratedFDerivWithin 𝕜 j f₀ D x‖ ≤ δ := by
-  have hFe : ∀ᶠ i in l, ∀ j ∈ Finset.range (n + 1), ∀ x ∈ K,
-      dist (iteratedFDerivWithin 𝕜 j f₀ D x) (iteratedFDerivWithin 𝕜 j (f i) D x) < δ :=
-    (Filter.eventually_all_finset _).2 fun j hj =>
-      Metric.tendstoUniformlyOn_iff.1 (hF j (Finset.mem_range_succ_iff.1 hj)) δ hδ
-  filter_upwards [hFe] with i hi j hj x hx
-  rw [← dist_eq_norm, dist_comm]
-  exact (hi j (Finset.mem_range_succ_iff.2 hj) x hx).le
 
 /-- A `C^k` function on `E × F` satisfies, for `x` in a compact set and `ξ` in a ball, the
 estimate `‖D^k f(x, ξ)‖ ≤ C (1 + ‖ξ‖ ^ 2) ^ (r / 2)` for every real `r`: the derivative is bounded

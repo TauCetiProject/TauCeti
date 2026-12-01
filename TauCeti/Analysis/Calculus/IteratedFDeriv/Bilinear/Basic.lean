@@ -28,6 +28,11 @@ of `f` of order at most `k` are bounded by `M₁` and those of `g` by `M₂`, th
 `‖B‖ * 2 ^ k` depends only on `B` and `k`, which gives one constant serving every function and
 every order at most `k` (`TauCeti.exists_norm_iteratedFDeriv_bilinear_le`).
 
+The constant-bound estimate and its difference form below hold within a domain with unique
+derivatives (`ContinuousLinearMap.norm_iteratedFDerivWithin_le_of_bilinear_of_forall_le` and
+`ContinuousLinearMap.norm_iteratedFDerivWithin_sub_le_of_bilinear`); the whole-space forms are
+their special case on `univ`.
+
 Applied to differences, the same bound shows that the `k`-th derivative of `B (f y) (g y)` at a
 point depends continuously on the derivatives of order at most `k` of `f` and `g` there
 (`ContinuousLinearMap.norm_iteratedFDeriv_sub_le_of_bilinear`). For maps `f τ`, `g τ` depending on

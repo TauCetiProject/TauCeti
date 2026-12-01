@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear.Basic
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Uniform convergence of derivatives of bilinear expressions on compact patches
@@ -45,9 +46,9 @@ theorem ContinuousLinearMap.tendstoUniformlyOn_iteratedFDerivWithin_bilinear_of_
       (iteratedFDerivWithin 𝕜 j g₀ D) l K) :
     TendstoUniformlyOn (fun i => iteratedFDerivWithin 𝕜 n (fun y => B (f i y) (g i y)) D)
       (iteratedFDerivWithin 𝕜 n (fun y => B (f₀ y) (g₀ y)) D) l K := by
-  obtain ⟨M, hM⟩ := hg₀.exists_bound_iteratedFDerivWithin hD hK hKD
-  obtain ⟨N, hN⟩ := hf₀.exists_bound_iteratedFDerivWithin hD hK hKD
-  let C := ‖B‖ * 2 ^ n * (|M| + 1 + |N|) + 1
+  obtain ⟨M, hM⟩ := hf₀.exists_bound_iteratedFDerivWithin hD hK hKD
+  obtain ⟨N, hN⟩ := hg₀.exists_bound_iteratedFDerivWithin hD hK hKD
+  let C := ‖B‖ * 2 ^ n * (|N| + 1 + |M|) + 1
   have hC : 0 < C := by dsimp [C]; positivity
   rw [Metric.tendstoUniformlyOn_iff]
   intro ε hε
@@ -55,16 +56,21 @@ theorem ContinuousLinearMap.tendstoUniformlyOn_iteratedFDerivWithin_bilinear_of_
   have hδ : 0 < δ := lt_min zero_lt_one (div_pos hε (by positivity))
   have hδ₁ : δ ≤ 1 := min_le_left ..
   have hδC : δ ≤ ε / (2 * C) := min_le_right ..
-  have hFe := TauCeti.eventually_norm_iteratedFDerivWithin_sub_le_of_tendstoUniformlyOn hF hδ
-  have hGe := TauCeti.eventually_norm_iteratedFDerivWithin_sub_le_of_tendstoUniformlyOn hG hδ
+  have hFe := TauCeti.eventually_forall_dist_lt_of_tendstoUniformlyOn (Set.finite_Iic n) hF hδ
+  have hGe := TauCeti.eventually_forall_dist_lt_of_tendstoUniformlyOn (Set.finite_Iic n) hG hδ
   filter_upwards [hf, hg, hFe, hGe] with i hfi hgi hδF hδG x hx
-  have hMi (j : ℕ) (hj : j ≤ n) : ‖iteratedFDerivWithin 𝕜 j (g i) D x‖ ≤ |M| + 1 :=
+  have hδF' (j : ℕ) (hj : j ≤ n) :
+      ‖iteratedFDerivWithin 𝕜 j (f i) D x - iteratedFDerivWithin 𝕜 j f₀ D x‖ ≤ δ := by
+    rw [← dist_eq_norm, dist_comm]; exact (hδF j hj x hx).le
+  have hδG' (j : ℕ) (hj : j ≤ n) :
+      ‖iteratedFDerivWithin 𝕜 j (g i) D x - iteratedFDerivWithin 𝕜 j g₀ D x‖ ≤ δ := by
+    rw [← dist_eq_norm, dist_comm]; exact (hδG j hj x hx).le
+  have hNi (j : ℕ) (hj : j ≤ n) : ‖iteratedFDerivWithin 𝕜 j (g i) D x‖ ≤ |N| + 1 :=
     (norm_le_norm_add_norm_sub' _ _).trans
-      (add_le_add ((hM j hj x hx).trans (le_abs_self _)) ((hδG j hj x hx).trans hδ₁))
+      (add_le_add ((hN j hj x hx).trans (le_abs_self _)) ((hδG' j hj).trans hδ₁))
   rw [dist_comm, dist_eq_norm]
   refine (B.norm_iteratedFDerivWithin_sub_le_of_bilinear hD (hKD hx) hfi hf₀ hgi hg₀
-    (fun j hj ↦ hδF j hj x hx) hMi
-    (fun j hj ↦ (hN j hj x hx).trans (le_abs_self _)) fun j hj ↦ hδG j hj x hx).trans_lt ?_
+    hδF' hNi (fun j hj ↦ (hM j hj x hx).trans (le_abs_self _)) hδG').trans_lt ?_
   calc
     _ = (C - 1) * δ := by dsimp [C]; ring
     _ ≤ C * δ := by gcongr; linarith
@@ -78,10 +84,11 @@ namespace TauCeti
 patch give uniform order-`n` convergence of the pointwise continuous-linear compositions
 `(fderivWithin 𝕜 v D).comp J`. Derivatives are taken within the common domain. -/
 theorem tendstoUniformlyOn_iteratedFDerivWithin_fderivWithin_clm_comp_of_isCompact
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {F G : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G]
     {D K : Set E} (hD : UniqueDiffOn 𝕜 D) (hK : IsCompact K) (hKD : K ⊆ D)
     {ι : Type*} {l : Filter ι} {v : ι → E → F} {v₀ : E → F}
-    {J : ι → E → E →L[𝕜] E} {J₀ : E → E →L[𝕜] E} {n : ℕ}
+    {J : ι → E → G →L[𝕜] E} {J₀ : E → G →L[𝕜] E} {n : ℕ}
     (hv : ∀ᶠ i in l, ContDiffOn 𝕜 (n + 1 : ℕ) (v i) D)
     (hv₀ : ContDiffOn 𝕜 (n + 1 : ℕ) v₀ D)
     (hJ : ∀ᶠ i in l, ContDiffOn 𝕜 n (J i) D) (hJ₀ : ContDiffOn 𝕜 n J₀ D)
@@ -93,7 +100,7 @@ theorem tendstoUniformlyOn_iteratedFDerivWithin_fderivWithin_clm_comp_of_isCompa
       (fun i => iteratedFDerivWithin 𝕜 n (fun y => (fderivWithin 𝕜 (v i) D y).comp (J i y)) D)
       (iteratedFDerivWithin 𝕜 n (fun y => (fderivWithin 𝕜 v₀ D y).comp (J₀ y)) D) l K := by
   have hle : (n : WithTop ℕ∞) + 1 ≤ ((n + 1 : ℕ) : WithTop ℕ∞) := by exact_mod_cast le_rfl
-  refine (ContinuousLinearMap.compL 𝕜 E E F)
+  refine (ContinuousLinearMap.compL 𝕜 G E F)
     |>.tendstoUniformlyOn_iteratedFDerivWithin_bilinear_of_isCompact hD hK hKD
     (hv.mono fun _ hi => hi.fderivWithin hD hle) (hv₀.fderivWithin hD hle) hJ hJ₀ ?_ hJj
   intro j hj
@@ -104,9 +111,7 @@ theorem tendstoUniformlyOn_iteratedFDerivWithin_fderivWithin_clm_comp_of_isCompa
         iteratedFDerivWithin 𝕜 j (fderivWithin 𝕜 w D) D x := by
     simp only [iteratedFDerivWithin_succ_eq_comp_right hD (hKD hx), Function.comp_apply, e,
       LinearIsometryEquiv.apply_symm_apply]
-  rw [Metric.tendstoUniformlyOn_iff] at himage ⊢
-  intro ε hε
-  filter_upwards [himage ε hε] with i hi x hx
-  simpa only [Function.comp_apply, he _ _ hx] using hi x hx
+  exact (himage.congr (.of_forall fun i x hx => he (v i) x hx)).congr_right
+    fun x hx => he v₀ x hx
 
 end TauCeti

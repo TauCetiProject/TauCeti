@@ -19,7 +19,9 @@ eventually bounded by a quantity tending to `0` converges uniformly on `s`
 pairwise distances `dist (F p.1 x) (F p.2 x)` along `l ×ˢ l` implies `UniformCauchySeqOn F l s`
 (`TauCeti.uniformCauchySeqOn_of_dist_le`), and uniform convergence transfers between two families
 whose uniform distance on `s` is eventually bounded by a quantity tending to `0`
-(`TendstoUniformlyOn.congr_dist_le`).
+(`TendstoUniformlyOn.congr_dist_le`). Finitely many uniformly convergent families are
+eventually all `δ`-close to their limits at once
+(`TauCeti.eventually_forall_dist_lt_of_tendstoUniformlyOn`).
 
 For families with varying index types, multiplication by a convergent factor preserves uniform
 convergence to a constant (`Filter.Tendsto.eventually_dist_mul_le`).
@@ -88,6 +90,15 @@ theorem _root_.TendstoUniformlyOn.congr_dist_le {G : ι → α → β}
       ≤ dist (f x) (F i x) + dist (F i x) (G i x) := dist_triangle _ _ _
     _ < ε / 2 + ε / 2 := add_lt_add (hiF x hx) ((hiFG x hx).trans_lt ((le_abs_self _).trans_lt hiu))
     _ = ε := add_halves ε
+
+/-- Finitely many families `G j`, `j ∈ t`, converging uniformly on `s` are eventually all
+`δ`-close to their limits on `s`, simultaneously in `j`. The codomain may depend on `j`, as for
+the iterated derivatives of a family of maps. -/
+theorem eventually_forall_dist_lt_of_tendstoUniformlyOn {κ : Type*} {β : κ → Type*}
+    [∀ j, PseudoMetricSpace (β j)] {t : Set κ} (ht : t.Finite) {G : (j : κ) → ι → α → β j}
+    {g : (j : κ) → α → β j} (h : ∀ j ∈ t, TendstoUniformlyOn (G j) (g j) l s) {δ : ℝ}
+    (hδ : 0 < δ) : ∀ᶠ i in l, ∀ j ∈ t, ∀ x ∈ s, dist (g j x) (G j i x) < δ :=
+  (ht.eventually_all).2 fun j hj => Metric.tendstoUniformlyOn_iff.1 (h j hj) δ hδ
 
 /-- Multiplication by a convergent factor preserves uniform convergence to a constant
 on a family of varying index types. -/
