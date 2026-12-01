@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.NumberTheory.LSeries.Injectivity
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 import TauCeti.Analysis.Meromorphic.Order
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 
 /-!
 # Regularity, meromorphy, and poles of continued Dirichlet `L`-functions
@@ -120,18 +121,13 @@ theorem LFunctionTrivChar₁_one_ne_zero {s : ℂ} (hζ : riemannZeta s ≠ 0) :
 theorem LFunctionTrivChar₁_one_apply_one : LFunctionTrivChar₁ 1 1 = 1 := by
   simp [LFunctionTrivChar₁]
 
-/-- The analytic orders of `(s - 1) ζ(s)` and `ζ(s)` agree everywhere: at `s = 1` both vanish, since
-`(s - 1) ζ(s)` is nonzero there and `ζ` is not analytic. -/
+/-- The analytic orders of `LFunctionTrivChar₁ 1` (the entire extension of `(s - 1) ζ(s)`) and of
+`ζ` agree everywhere; at `s = 1` both are `0`, since `LFunctionTrivChar₁ 1 1 = 1` and `ζ` is not
+analytic at `1`. -/
 theorem analyticOrderAt_LFunctionTrivChar₁_one {ρ : ℂ} :
     analyticOrderAt (LFunctionTrivChar₁ 1) ρ = analyticOrderAt riemannZeta ρ := by
   rcases eq_or_ne ρ 1 with rfl | hρ
-  · have hnot : ¬ AnalyticAt ℂ riemannZeta 1 := by
-      intro h
-      have h0 : Tendsto (fun s ↦ (s - 1) * riemannZeta s) (𝓝[≠] 1) (𝓝 ((1 - 1) * riemannZeta 1)) :=
-        (((continuous_id.sub continuous_const).continuousAt.mul h.continuousAt).tendsto).mono_left
-          nhdsWithin_le_nhds
-      simpa using tendsto_nhds_unique h0 riemannZeta_residue_one
-    rw [analyticOrderAt_of_not_analyticAt hnot,
+  · rw [analyticOrderAt_of_not_analyticAt TauCeti.not_analyticAt_riemannZeta_one,
       ((differentiable_LFunctionTrivChar₁ 1).analyticAt 1).analyticOrderAt_eq_zero.mpr
         (by simp)]
   · have hev : LFunctionTrivChar₁ 1 =ᶠ[𝓝 ρ] (fun z ↦ z - 1) * riemannZeta :=
