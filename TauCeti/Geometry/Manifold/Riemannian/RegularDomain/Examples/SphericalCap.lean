@@ -306,14 +306,6 @@ theorem boundarySecondFundamentalForm_sphericalCap_pi_div_four
 
 /-! ### The centre must be a unit vector -/
 
-/-- `cot (arccos (1/4)) = 1/√15`, since `√(1 - (1/4)²) = √15/4` (`Real.cot_arccos`). -/
-private theorem cot_arccos_one_div_four : Real.cot (Real.arccos (1 / 4)) = (√15)⁻¹ := by
-  have hs : √(1 - (1 / 4 : ℝ) ^ 2) = √15 / 4 := by
-    rw [show (1 : ℝ) - (1 / 4) ^ 2 = 15 / 4 ^ 2 by norm_num, Real.sqrt_div (by norm_num),
-      Real.sqrt_sq (by norm_num)]
-  rw [Real.cot_arccos, hs]
-  field_simp
-
 /-- **Check: a non-unit centre.** For a point `e` of the unit sphere, the set
 `{⟪x, 2e⟫ ≥ 1/2} = {⟪x, e⟫ ≥ 1/4}` is the cap of geodesic radius `arccos (1/4)` about `e`, not the
 cap of radius `π/3` (`cos (π/3) = 1/2`) that the formula `{⟪x, p⟫ ≥ cos R}` gives for the
@@ -340,7 +332,13 @@ theorem boundarySecondFundamentalForm_sphericalCap_arccos_one_div_four
     letI := sphericalCapRiemannianBundle (n := n) p hR₀ hRπ
     haveI := isContMDiffRiemannianBundle_sphericalCap (n := n) p hR₀ hRπ
     boundarySecondFundamentalForm q = (√15)⁻¹ • boundaryInducedForm q := by
-  have hcot : Real.cot R = (√15)⁻¹ := by rw [hR, cot_arccos_one_div_four]
+  -- `cot (arccos (1/4)) = 1/√15`, since `√(1 - (1/4)²) = √15/4` (`Real.cot_arccos`).
+  have hs : √(1 - (1 / 4 : ℝ) ^ 2) = √15 / 4 := by
+    rw [show (1 : ℝ) - (1 / 4) ^ 2 = 15 / 4 ^ 2 by norm_num, Real.sqrt_div (by norm_num),
+      Real.sqrt_sq (by norm_num)]
+  have hcot : Real.cot R = (√15)⁻¹ := by
+    rw [hR, Real.cot_arccos, hs]
+    field_simp
   rw [boundarySecondFundamentalForm_sphericalCap p hR₀ hRπ q, hcot]
 
 end TauCeti
