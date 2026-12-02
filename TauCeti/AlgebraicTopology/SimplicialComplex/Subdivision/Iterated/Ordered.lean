@@ -191,33 +191,40 @@ def orderedIteratedBarycentricSubdivisionRelabel :
       (orderedIteratedBarycentricSubdivisionRelabel r)).comp
         (orderedBarycentricSubdivisionRelabel (K.orderedIteratedBarycentricSubdivision r).2)
 
+@[simp]
+theorem orderedIteratedBarycentricSubdivisionRelabel_zero_apply (v : α) :
+    orderedIteratedBarycentricSubdivisionRelabel K 0 v = v :=
+  PreAbstractSimplicialComplex.SimplicialMap.id_apply v
+
+/-- The relabelling sends a vertex of `sd^(r + 1) K`, a face of `sd^r K`, to the image of that face
+under the relabelling of `sd^r K`. -/
+@[simp]
+theorem coe_orderedIteratedBarycentricSubdivisionRelabel_succ_apply (r : ℕ)
+    (p : (K.orderedIteratedBarycentricSubdivision (r + 1)).1) :
+    (@Subtype.val _ _ (orderedIteratedBarycentricSubdivisionRelabel K (r + 1) p) :
+        Finset (K.iteratedBarycentricSubdivision r).1) =
+      (ofSubdivisionVertex _ p).val.image (orderedIteratedBarycentricSubdivisionRelabel K r) :=
+  (congrArg Subtype.val (PreAbstractSimplicialComplex.SimplicialMap.comp_apply _ _ p)).trans <|
+    (TauCeti.PreAbstractSimplicialComplex.SimplicialMap.coe_barycentricSubdivisionMap_apply
+      _ _).trans <|
+        congrArg (fun σ ↦ σ.val.image (orderedIteratedBarycentricSubdivisionRelabel K r))
+          (orderedBarycentricSubdivisionRelabel_apply _ p)
+
 /-- The relabelling of the ordered iterated subdivision as the unordered one is injective. -/
 theorem injective_orderedIteratedBarycentricSubdivisionRelabel (r : ℕ) :
     Function.Injective (orderedIteratedBarycentricSubdivisionRelabel K r) := by
-  -- At each level the defining equation of `orderedIteratedBarycentricSubdivisionRelabel`
-  -- identifies the vertex types only up to unfolding the towers, so each case is stated on the
-  -- unfolded map.
   induction r with
   | zero =>
-    have h : Function.Injective
-        (PreAbstractSimplicialComplex.SimplicialMap.id K.toPreAbstractSimplicialComplex) := by
-      rw [PreAbstractSimplicialComplex.SimplicialMap.coe_id]
-      exact Function.injective_id
-    exact h
+    intro v w h
+    rwa [orderedIteratedBarycentricSubdivisionRelabel_zero_apply K v,
+      orderedIteratedBarycentricSubdivisionRelabel_zero_apply K w] at h
   | succ r ih =>
-    have h : Function.Injective
-        ((TauCeti.PreAbstractSimplicialComplex.SimplicialMap.barycentricSubdivisionMap
-          (orderedIteratedBarycentricSubdivisionRelabel K r)).comp
-            (orderedBarycentricSubdivisionRelabel
-              (K.orderedIteratedBarycentricSubdivision r).2)) := by
-      intro p q hpq
-      have h' := congrArg Subtype.val hpq
-      simp only [PreAbstractSimplicialComplex.SimplicialMap.comp_apply,
-        TauCeti.PreAbstractSimplicialComplex.SimplicialMap.coe_barycentricSubdivisionMap_apply,
-        orderedBarycentricSubdivisionRelabel_apply] at h'
-      rw [← toLinearExtension_ofSubdivisionVertex _ p, ← toLinearExtension_ofSubdivisionVertex _ q,
-        Subtype.ext (Finset.image_injective ih h')]
-    exact h
+    intro p q hpq
+    have h := congrArg Subtype.val hpq
+    rw [coe_orderedIteratedBarycentricSubdivisionRelabel_succ_apply,
+      coe_orderedIteratedBarycentricSubdivisionRelabel_succ_apply] at h
+    rw [← toLinearExtension_ofSubdivisionVertex _ p, ← toLinearExtension_ofSubdivisionVertex _ q,
+      Subtype.ext (Finset.image_injective ih h)]
 
 /-- The relabelling of the ordered iterated subdivision as the unordered one intertwines the two
 canonical homeomorphisms to `|K|`. -/
@@ -228,19 +235,21 @@ theorem
     K.iteratedBarycentricSubdivisionRealizationHomeomorph r
         ((orderedIteratedBarycentricSubdivisionRelabel K r).realizationMap x) =
       K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r x := by
-  -- As in `injective_orderedIteratedBarycentricSubdivisionRelabel`, each case is stated on the
-  -- unfolded maps.
   induction r with
   | zero =>
-    have h : (PreAbstractSimplicialComplex.SimplicialMap.id
-        K.toPreAbstractSimplicialComplex).realizationMap x = x :=
-      (DFunLike.congr_fun PreAbstractSimplicialComplex.SimplicialMap.realizationMap_id x).trans
-        (ContinuousMap.id_apply x)
+    have h : (orderedIteratedBarycentricSubdivisionRelabel K 0).realizationMap x = x :=
+      Subtype.ext <| (PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val _ x).trans <|
+        (congrArg (Finsupp.mapDomain · x.val)
+          (funext (orderedIteratedBarycentricSubdivisionRelabel_zero_apply K))).trans
+            Finsupp.mapDomain_id
     exact (iteratedBarycentricSubdivisionRealizationHomeomorph_zero_apply K _).trans
       (h.trans (orderedIteratedBarycentricSubdivisionRealizationHomeomorph_zero_apply K x).symm)
   | succ r ih =>
     -- One subdivision step: both sides are the combination, with the weights of `x`, of the
     -- barycenters of the images of the faces of `sd^r K` carrying weight in `x`.
+    -- `key` is stated on the unfolded relabelling of `sd^(r + 1) K`: on the folded one, whose
+    -- vertex type is the unordered tower's, rewriting under `barycentricSubdivisionRealizationMap`
+    -- gives motives that are not type-correct at instance transparency.
     have key (x : Realization (orderedBarycentricSubdivision
         (K.orderedIteratedBarycentricSubdivision r).2)) :
         barycentricSubdivisionRealizationMap (K.iteratedBarycentricSubdivision r).2
@@ -266,9 +275,7 @@ theorem
               (orderedBarycentricSubdivisionRelabel
                 (K.orderedIteratedBarycentricSubdivision r).2)) p)
           (injective_orderedIteratedBarycentricSubdivisionRelabel K r).injOn
-          (by simp only [PreAbstractSimplicialComplex.SimplicialMap.comp_apply,
-            TauCeti.PreAbstractSimplicialComplex.SimplicialMap.coe_barycentricSubdivisionMap_apply,
-            orderedBarycentricSubdivisionRelabel_apply])]
+          (coe_orderedIteratedBarycentricSubdivisionRelabel_succ_apply K r p)]
     rw [iteratedBarycentricSubdivisionRealizationHomeomorph_succ_apply,
       orderedIteratedBarycentricSubdivisionRealizationHomeomorph_succ_apply, ← ih]
     exact congrArg _ (key x)
