@@ -101,12 +101,16 @@ theorem isBilimitProdBicone_lift_hom_apply {Z : WeilDeligneCat.{u} E W deg q} (f
     (g : Z ⟶ Y) (z : Z) :
     Hom.hom (X := Z) (Y := (prodBicone X Y).pt)
       ((isBilimitProdBicone X Y).isLimit.lift (BinaryFan.mk f g)) z = (f.hom z, g.hom z) := by
-  have h₁ := congrArg (fun h : Z ⟶ X ↦ h.hom z)
-    ((isBilimitProdBicone X Y).isLimit.fac (BinaryFan.mk f g) ⟨.left⟩)
-  have h₂ := congrArg (fun h : Z ⟶ Y ↦ h.hom z)
-    ((isBilimitProdBicone X Y).isLimit.fac (BinaryFan.mk f g) ⟨.right⟩)
-  exact Prod.ext ((WeilDeligneParameter.Hom.fst_apply X.param Y.param _).symm.trans h₁)
-    ((WeilDeligneParameter.Hom.snd_apply X.param Y.param _).symm.trans h₂)
+  have h₁ := ConcreteCategory.congr_hom
+    ((isBilimitProdBicone X Y).isLimit.fac (BinaryFan.mk f g) ⟨.left⟩) z
+  have h₂ := ConcreteCategory.congr_hom
+    ((isBilimitProdBicone X Y).isLimit.fac (BinaryFan.mk f g) ⟨.right⟩) z
+  rw [CategoryTheory.comp_apply] at h₁ h₂
+  simp only [BinaryBicone.toCone_π_app_left, BinaryBicone.toCone_π_app_right, BinaryFan.mk_fst,
+    BinaryFan.mk_snd] at h₁ h₂
+  -- The evaluation lemmas are stated on `X × Y`, which is not reducibly the cone point's carrier.
+  exact Prod.ext ((prodBicone_fst_hom_apply X Y _).symm.trans h₁)
+    ((prodBicone_snd_hom_apply X Y _).symm.trans h₂)
 
 /-- The morphism out of the direct sum given by a pair of morphisms adds the images of the two
 components. -/
@@ -116,19 +120,17 @@ theorem isBilimitProdBicone_desc_hom_apply {Z : WeilDeligneCat.{u} E W deg q} (f
     Hom.hom (X := (prodBicone X Y).pt) (Y := Z)
       ((isBilimitProdBicone X Y).isColimit.desc (BinaryCofan.mk f g)) x =
         f.hom x.1 + g.hom x.2 := by
-  let d := (isBilimitProdBicone X Y).isColimit.desc (BinaryCofan.mk f g)
-  have h₁ := congrArg (fun h : X ⟶ Z ↦ h.hom x.1)
-    ((isBilimitProdBicone X Y).isColimit.fac (BinaryCofan.mk f g) ⟨.left⟩)
-  have h₂ := congrArg (fun h : Y ⟶ Z ↦ h.hom x.2)
-    ((isBilimitProdBicone X Y).isColimit.fac (BinaryCofan.mk f g) ⟨.right⟩)
-  have hx : x = WeilDeligneParameter.Hom.inl X.param Y.param x.1 +
-      WeilDeligneParameter.Hom.inr X.param Y.param x.2 := by
-    simp
-  calc d.hom x = d.hom (WeilDeligneParameter.Hom.inl X.param Y.param x.1 +
-        WeilDeligneParameter.Hom.inr X.param Y.param x.2) := congrArg d.hom hx
-    _ = d.hom (WeilDeligneParameter.Hom.inl X.param Y.param x.1) +
-        d.hom (WeilDeligneParameter.Hom.inr X.param Y.param x.2) := map_add d.hom _ _
-    _ = f.hom x.1 + g.hom x.2 := congrArg₂ (· + ·) h₁ h₂
+  have h₁ := ConcreteCategory.congr_hom
+    ((isBilimitProdBicone X Y).isColimit.fac (BinaryCofan.mk f g) ⟨.left⟩) x.1
+  have h₂ := ConcreteCategory.congr_hom
+    ((isBilimitProdBicone X Y).isColimit.fac (BinaryCofan.mk f g) ⟨.right⟩) x.2
+  rw [CategoryTheory.comp_apply] at h₁ h₂
+  simp only [BinaryBicone.toCocone_ι_app_left, BinaryBicone.toCocone_ι_app_right,
+    BinaryCofan.mk_inl, BinaryCofan.mk_inr] at h₁ h₂
+  rw [← h₁, ← h₂, ← map_add]
+  -- The evaluation lemmas are stated on `X × Y`, which is not reducibly the cocone point's carrier.
+  exact congrArg _ ((congrArg₂ (· + ·) (prodBicone_inl_hom_apply X Y x.1)
+    (prodBicone_inr_hom_apply X Y x.2)).trans (Prod.ext (add_zero x.1) (zero_add x.2))).symm
 
 variable (X Y)
 
@@ -189,13 +191,16 @@ def twistEquivalence : WeilDeligneCat.{u} E W deg q ≌ WeilDeligneCat.{u} E W d
     (fun X ↦ isoMk (.refl E X)
       (fun w v ↦ (congrArg (fun D ↦ D.r w v) (X.param.twist_twist_inv χ hχ _)).symm)
       (fun v ↦ (congrArg (fun D ↦ D.N v) (X.param.twist_twist_inv χ hχ _)).symm))
-    (fun _ ↦ hom_ext_apply fun _ ↦ rfl)
+    (fun _ ↦ ConcreteCategory.hom_ext _ _ fun _ ↦ by
+      simp only [CategoryTheory.comp_apply]; rfl)
   counitIso := NatIso.ofComponents
     (fun X ↦ isoMk (.refl E X)
       (fun w v ↦ congrArg (fun D ↦ D.r w v) (X.param.twist_inv_twist χ hχ _))
       (fun v ↦ congrArg (fun D ↦ D.N v) (X.param.twist_inv_twist χ hχ _)))
-    (fun _ ↦ hom_ext_apply fun _ ↦ rfl)
-  functor_unitIso_comp _ := hom_ext_apply fun _ ↦ rfl
+    (fun _ ↦ ConcreteCategory.hom_ext _ _ fun _ ↦ by
+      simp only [CategoryTheory.comp_apply]; rfl)
+  functor_unitIso_comp _ := ConcreteCategory.hom_ext _ _ fun _ ↦ by
+    simp only [CategoryTheory.comp_apply, CategoryTheory.id_apply]; rfl
 
 @[simp]
 theorem twistEquivalence_functor :
