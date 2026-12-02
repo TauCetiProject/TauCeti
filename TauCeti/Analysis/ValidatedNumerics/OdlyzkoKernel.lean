@@ -7,14 +7,21 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
 /-!
 # The Odlyzko tail kernel
 
 The function `r(x) = 2 π² e^{-x} / (x² + π²)²` is the exponentially decaying kernel in the
-explicit formulas for the Odlyzko test functions used by Chenevier and Lannes. It is positive.
-For `x, t ≥ 0` the factor `e^{-x}` gives `r(x + t) ≤ e^{-t} r(x)`, since the denominator does not
-decrease; so `r` is strictly decreasing on `[0, ∞)`. Along an arithmetic progression
+explicit formulas for the Odlyzko test functions used by Chenevier and Lannes. It is positive,
+and strictly decreasing on all of `ℝ`: its derivative is
+`-2 π² e^{-x} ((x + 2)² + π² - 4) / (x² + π²)³`, which is negative because `π² > 4`. For
+`x, t ≥ 0` the factor `e^{-x}` gives `r(x + t) ≤ e^{-t} r(x)`, since the denominator does not
+decrease. Along an arithmetic progression
 `α (b + n)` with `α > 0` and `b ≥ 0` this gives a geometric majorant with ratio `e^{-α} < 1`:
 the series converges, and its tail after `N` terms lies in `[0, r(α (b + N)) / (1 - e^{-α})]`.
 The kernel is not even: `r(1) < r(-1)`.
@@ -28,8 +35,9 @@ The kernel is not even: `r(1) < r(-1)`.
 * `TauCeti.Computational.odlyzkoTailKernel_pos`, `TauCeti.Computational.odlyzkoTailKernel_zero`:
   `r` is positive, and `r(0) = 2 / π²`.
 * `TauCeti.Computational.odlyzkoTailKernel_add_le`: `r(x + t) ≤ e^{-t} r(x)` for `x, t ≥ 0`.
-* `TauCeti.Computational.strictAntiOn_odlyzkoTailKernel`: `r` is strictly decreasing on
-  `[0, ∞)`.
+* `TauCeti.Computational.strictAnti_odlyzkoTailKernel`,
+  `TauCeti.Computational.strictAntiOn_odlyzkoTailKernel`: `r` is strictly decreasing on `ℝ`, and
+  so on `[0, ∞)`.
 * `TauCeti.Computational.summable_odlyzkoTailKernel`: `∑ r(α (b + n))` converges for `α > 0`.
 * `TauCeti.Computational.tsum_odlyzkoTailKernel_mem_Icc`: the geometric bound on its tails.
 
@@ -50,15 +58,30 @@ namespace TauCeti.Computational
 /-- The Odlyzko tail kernel `2 π² e^{-x} / (x² + π²)²`. -/
 noncomputable def odlyzkoTailKernel (x : ℝ) : ℝ := 2 * π ^ 2 * Real.exp (-x) / (x ^ 2 + π ^ 2) ^ 2
 
+theorem odlyzkoTailKernel_def (x : ℝ) :
+    odlyzkoTailKernel x = 2 * π ^ 2 * Real.exp (-x) / (x ^ 2 + π ^ 2) ^ 2 :=
+  (rfl)
+
+/-- `e^{-α} < 1` for `α > 0`. -/
+private theorem exp_neg_lt_one {α : ℝ} (hα : 0 < α) : Real.exp (-α) < 1 :=
+  Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hα)
+
+/-- `e^{-(α n)} = (e^{-α}) ^ n`. -/
+private theorem exp_neg_mul_natCast (α : ℝ) (n : ℕ) : Real.exp (-(α * n)) = Real.exp (-α) ^ n := by
+  rw [← Real.exp_natCast_mul]
+  congr 1
+  ring
+
 /-- The Odlyzko tail kernel is positive. -/
 theorem odlyzkoTailKernel_pos (x : ℝ) : 0 < odlyzkoTailKernel x := by
-  unfold odlyzkoTailKernel
+  rw [odlyzkoTailKernel_def]
   positivity
 
 /-- The value of the Odlyzko tail kernel at zero. -/
+@[simp]
 theorem odlyzkoTailKernel_zero : odlyzkoTailKernel 0 = 2 / π ^ 2 := by
   have hp : π ≠ 0 := Real.pi_ne_zero
-  simp [odlyzkoTailKernel]
+  simp [odlyzkoTailKernel_def]
   field_simp
 
 /-- For `x, t ≥ 0`, `odlyzkoTailKernel (x + t) ≤ e^{-t} * odlyzkoTailKernel x`. -/
@@ -68,7 +91,7 @@ theorem odlyzkoTailKernel_add_le {x t : ℝ} (hx : 0 ≤ x) (ht : 0 ≤ t) :
     gcongr
     nlinarith
   have hdpos : 0 < (x ^ 2 + π ^ 2) ^ 2 := by positivity
-  unfold odlyzkoTailKernel
+  simp only [odlyzkoTailKernel_def]
   rw [show -(x + t) = -t + -x by ring, Real.exp_add]
   have h := div_le_div_of_nonneg_left (show 0 ≤ 2 * π ^ 2 * Real.exp (-x) by positivity)
     hdpos hd
@@ -76,36 +99,44 @@ theorem odlyzkoTailKernel_add_le {x t : ℝ} (hx : 0 ≤ x) (ht : 0 ≤ t) :
     _ = Real.exp (-t) * (2 * π ^ 2 * Real.exp (-x) / ((x + t) ^ 2 + π ^ 2) ^ 2) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left h (Real.exp_pos _).le
 
+/-- The derivative of the Odlyzko tail kernel. -/
+private theorem hasDerivAt_odlyzkoTailKernel (x : ℝ) :
+    HasDerivAt odlyzkoTailKernel
+      (-(2 * π ^ 2 * Real.exp (-x) * ((x + 2) ^ 2 + (π ^ 2 - 4)) / (x ^ 2 + π ^ 2) ^ 3)) x := by
+  have hq : x ^ 2 + π ^ 2 ≠ 0 := by positivity
+  have h := HasDerivAt.div (((hasDerivAt_neg x).exp).const_mul (2 * π ^ 2))
+    ((HasDerivAt.add_const (π ^ 2) (hasDerivAt_pow 2 x)).pow 2)
+    (by simp only [Pi.pow_apply]; exact pow_ne_zero 2 hq)
+  rw [show odlyzkoTailKernel = _ from funext odlyzkoTailKernel_def]
+  convert h using 1
+  simp only [Pi.pow_apply]
+  norm_num
+  field_simp
+  ring
+
+/-- The Odlyzko tail kernel is strictly decreasing. -/
+theorem strictAnti_odlyzkoTailKernel : StrictAnti odlyzkoTailKernel := by
+  refine strictAnti_of_deriv_neg fun x ↦ ?_
+  rw [(hasDerivAt_odlyzkoTailKernel x).deriv, neg_lt_zero]
+  have h4 : 0 < (x + 2) ^ 2 + (π ^ 2 - 4) := by nlinarith [Real.pi_gt_three, sq_nonneg (x + 2)]
+  exact div_pos (mul_pos (by positivity) h4) (by positivity)
+
 /-- The Odlyzko tail kernel is strictly decreasing on the nonnegative reals. -/
-theorem strictAntiOn_odlyzkoTailKernel : StrictAntiOn odlyzkoTailKernel (Set.Ici 0) := by
-  intro x hx y _hy hxy
-  have ht : 0 < y - x := sub_pos.mpr hxy
-  have h := odlyzkoTailKernel_add_le hx ht.le
-  have he : Real.exp (-(y - x)) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
-  have hp := odlyzkoTailKernel_pos x
-  have : odlyzkoTailKernel (x + (y - x)) < odlyzkoTailKernel x := by
-    calc
-      _ ≤ Real.exp (-(y - x)) * odlyzkoTailKernel x := h
-      _ < 1 * odlyzkoTailKernel x := mul_lt_mul_of_pos_right he hp
-      _ = _ := one_mul _
-  simpa only [add_sub_cancel] using this
+theorem strictAntiOn_odlyzkoTailKernel : StrictAntiOn odlyzkoTailKernel (Set.Ici 0) :=
+  strictAnti_odlyzkoTailKernel.strictAntiOn _
 
 /-- For `α > 0`, the samples `odlyzkoTailKernel (α * (b + n))` are summable. -/
 theorem summable_odlyzkoTailKernel {α b : ℝ} (hα : 0 < α) :
     Summable fun n : ℕ ↦ odlyzkoTailKernel (α * (b + n)) := by
-  have hr : Real.exp (-α) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
-  have hg := (summable_geometric_of_lt_one (Real.exp_pos (-α)).le hr).mul_left
+  have hg := (summable_geometric_of_lt_one (Real.exp_pos (-α)).le (exp_neg_lt_one hα)).mul_left
     (2 * Real.exp (-α * b) / π ^ 2)
   apply Summable.of_nonneg_of_le (fun n ↦ (odlyzkoTailKernel_pos _).le) _ hg
   intro n
   have hp : 0 < π ^ 2 := by positivity
   have hd' : (π ^ 2) ^ 2 ≤ ((α * (b + n)) ^ 2 + π ^ 2) ^ 2 := by nlinarith
   have he : Real.exp (-(α * (b + n))) = Real.exp (-α * b) * Real.exp (-α) ^ n := by
-    rw [← Real.exp_natCast_mul, ← Real.exp_add]
-    congr 1
-    ring
-  unfold odlyzkoTailKernel
-  rw [he]
+    rw [show -(α * (b + n)) = -α * b + -(α * n) by ring, Real.exp_add, exp_neg_mul_natCast]
+  rw [odlyzkoTailKernel_def, he]
   have hn : 0 ≤ 2 * π ^ 2 * (Real.exp (-α * b) * Real.exp (-α) ^ n) := by positivity
   have h := div_le_div_of_nonneg_left hn (sq_pos_of_pos hp) hd'
   calc
@@ -115,28 +146,22 @@ theorem summable_odlyzkoTailKernel {α b : ℝ} (hα : 0 < α) :
 /-- For `α > 0` and `b ≥ 0`, the tail `∑ n, odlyzkoTailKernel (α * (b + (n + N)))` after `N`
 terms lies in `[0, odlyzkoTailKernel (α * (b + N)) / (1 - e^{-α})]`. -/
 theorem tsum_odlyzkoTailKernel_mem_Icc {α b : ℝ} (hα : 0 < α) (hb : 0 ≤ b) (N : ℕ) :
-    ∑' n : ℕ, odlyzkoTailKernel (α * (b + ↑(n + N))) ∈
+    ∑' n : ℕ, odlyzkoTailKernel (α * (b + ((n : ℝ) + N))) ∈
       Set.Icc 0 (odlyzkoTailKernel (α * (b + N)) / (1 - Real.exp (-α))) := by
   refine ⟨tsum_nonneg fun n ↦ (odlyzkoTailKernel_pos _).le, ?_⟩
-  have hr : Real.exp (-α) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
+  have hr := exp_neg_lt_one hα
   have hg := (summable_geometric_of_lt_one (Real.exp_pos (-α)).le hr).mul_left
     (odlyzkoTailKernel (α * (b + N)))
-  have hs : Summable (fun n : ℕ ↦ odlyzkoTailKernel (α * (b + ↑(n + N)))) :=
-    (summable_nat_add_iff N).2 (summable_odlyzkoTailKernel hα)
-  have hpoint (n : ℕ) : odlyzkoTailKernel (α * (b + ↑(n + N))) ≤
+  have hs : Summable (fun n : ℕ ↦ odlyzkoTailKernel (α * (b + ((n : ℝ) + N)))) :=
+    ((summable_nat_add_iff N).2 (summable_odlyzkoTailKernel hα)).congr fun n ↦ by
+      rw [Nat.cast_add]
+  have hpoint (n : ℕ) : odlyzkoTailKernel (α * (b + ((n : ℝ) + N))) ≤
       odlyzkoTailKernel (α * (b + N)) * Real.exp (-α) ^ n := by
     have h := odlyzkoTailKernel_add_le (x := α * (b + N)) (t := α * n)
       (by positivity) (by positivity)
-    have he : Real.exp (-(α * n)) = Real.exp (-α) ^ n := by
-      rw [← Real.exp_natCast_mul]
-      congr 1
-      ring
-    rw [he] at h
-    have heq : α * (b + ↑(n + N)) = α * (b + N) + α * n := by
-      push_cast
-      ring
-    rw [heq]
-    simpa [mul_comm] using h
+    rw [exp_neg_mul_natCast] at h
+    rw [show α * (b + ((n : ℝ) + N)) = α * (b + N) + α * n by ring]
+    exact h.trans_eq (mul_comm _ _)
   calc
     _ ≤ ∑' n : ℕ, odlyzkoTailKernel (α * (b + N)) * Real.exp (-α) ^ n :=
       Summable.tsum_le_tsum hpoint hs hg
@@ -147,9 +172,7 @@ example : odlyzkoTailKernel 0 = 2 / π ^ 2 := odlyzkoTailKernel_zero
 example : odlyzkoTailKernel 1 < odlyzkoTailKernel 0 := by
   exact strictAntiOn_odlyzkoTailKernel (by simp) (by simp) (by norm_num)
 
-example : odlyzkoTailKernel 1 < odlyzkoTailKernel (-1) := by
-  simp only [odlyzkoTailKernel, neg_neg, neg_one_sq, one_pow]
-  gcongr
-  norm_num
+example : odlyzkoTailKernel 1 < odlyzkoTailKernel (-1) :=
+  strictAnti_odlyzkoTailKernel (by norm_num)
 
 end TauCeti.Computational
