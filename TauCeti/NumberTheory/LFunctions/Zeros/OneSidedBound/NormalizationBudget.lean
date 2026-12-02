@@ -38,6 +38,22 @@ cutoff and its Legendre symbol is not one. -/
     p ∈ smallNonsplitPrimes d X ↔ p.val < X ∧ legendreSym d p.val ≠ 1 := by
   exact (Finset.mem_subtype (a := p)).trans (by simp [Nat.mem_primesBelow, p.property])
 
+/-- When `A` covers the primes below `X`, a sum over the normalization primes can be
+computed by filtering the natural-number primes up to `A`. -/
+theorem sum_smallNonsplitPrimes_eq_sum_filter_primesLE {M : Type*} [AddCommMonoid M]
+    (d : ℕ) [Fact d.Prime] {X A : ℕ} (hXA : X ≤ A + 1) (f : ℕ → M) :
+    (∑ p ∈ smallNonsplitPrimes d X, f p.val) =
+      ∑ p ∈ (Nat.primesLE A).filter (fun p : ℕ ↦ (p : ℝ) < X ∧ legendreSym d p ≠ 1), f p := by
+  classical
+  let e := Function.Embedding.subtype Nat.Prime
+  have hmap : (smallNonsplitPrimes d X).map e =
+      (Nat.primesLE A).filter (fun p : ℕ ↦ (p : ℝ) < X ∧ legendreSym d p ≠ 1) := by
+    rw [smallNonsplitPrimes, Finset.subtype_map]
+    ext p
+    simp only [mem_filter, Nat.mem_primesBelow, Nat.mem_primesLE, Nat.cast_lt]
+    grind
+  exact (Finset.sum_map _ e f).symm.trans (congrArg (fun s ↦ ∑ p ∈ s, f p) hmap)
+
 /-- If each loss in the normalizing product is bounded by the allowed loss for the chain,
 its total contribution to the real logarithm costs at most `f * (x * b) * log b ^ 3`.
 The rounding cost is kept separate, bounded by `θ(X) + log N`, so this estimate does not
