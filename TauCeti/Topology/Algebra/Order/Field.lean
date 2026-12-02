@@ -40,7 +40,7 @@ Multiplication by a positive constant maps the right neighbourhoods of `0` into 
 * `TauCeti.tendsto_div_sub_nhdsLT_iff` — `x / (a - x)` tends to `atTop` as `x` tends to `a` from
   the left if and only if `0 < a`.
 * `TauCeti.eventually_pow_lt_one_nhdsLT_one` — for `n ≠ 0`, eventually `x ^ n < 1` along
-  `𝓝[<] 1`, in any linearly ordered monoid with zero in which `0 < 1` and left multiplication by
+  `𝓝[<] 1`, in any linearly ordered monoid with zero in which `0 ≤ 1` and left multiplication by
   a nonnegative element is monotone.
 * `TauCeti.tendsto_const_mul_nhdsGT_zero` — `x ↦ c x` maps `𝓝[>] 0` into itself for `c > 0`, in an
   ordered field and in `ℝ≥0` alike.
@@ -90,11 +90,14 @@ theorem tendsto_div_nhds_one_of_le_add_const_of_sub_const_le {𝕜 α : Type*} [
 
 /-- A nonzero power is strictly less than one sufficiently close to one from below. -/
 theorem eventually_pow_lt_one_nhdsLT_one {𝕜 : Type*} [MonoidWithZero 𝕜] [LinearOrder 𝕜]
-    [ZeroLEOneClass 𝕜] [NeZero (1 : 𝕜)] [PosMulMono 𝕜] [TopologicalSpace 𝕜]
-    [ClosedIicTopology 𝕜] {n : ℕ} (hn : n ≠ 0) :
-    ∀ᶠ x : 𝕜 in 𝓝[<] 1, x ^ n < 1 := by
-  filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with x hx
-  exact pow_lt_one₀ hx.1.le hx.2 hn
+    [ZeroLEOneClass 𝕜] [PosMulMono 𝕜] [TopologicalSpace 𝕜] [ClosedIicTopology 𝕜] {n : ℕ}
+    (hn : n ≠ 0) : ∀ᶠ x : 𝕜 in 𝓝[<] 1, x ^ n < 1 := by
+  cases subsingleton_or_nontrivial 𝕜
+  · -- In the trivial monoid nothing lies below `1`.
+    filter_upwards [self_mem_nhdsWithin] with x hx
+    exact absurd (Subsingleton.elim x 1) hx.ne
+  · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with x hx
+    exact pow_lt_one₀ hx.1.le hx.2 hn
 
 /-- A linear function `r ↦ r * c` tends to `0` as `r` tends to `0` from above. -/
 theorem tendsto_mul_const_nhdsGT_zero {𝕜 : Type*} [MulZeroClass 𝕜] [Preorder 𝕜]
