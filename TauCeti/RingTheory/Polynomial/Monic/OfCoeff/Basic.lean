@@ -173,14 +173,20 @@ theorem star_eval_monicOfCoeff [StarRing R] (c : Fin n → R) (z : R) :
     star ((monicOfCoeff c).eval z) = (monicOfCoeff fun i ↦ star (c i)).eval (star z) := by
   simp [eval_monicOfCoeff, star_sum, star_pow]
 
+/-- Adding `t` at a single coordinate `j` adds the monomial `t X ^ j`. -/
+theorem monicOfCoeff_add_single (c : Fin n → R) (j : Fin n) (t : R) :
+    monicOfCoeff (c + Pi.single j t) = monicOfCoeff c + monomial (j : ℕ) t := by
+  have h : ∑ i : Fin n, monomial (i : ℕ) ((Pi.single j t : Fin n → R) i) =
+      monomial (j : ℕ) t := by
+    rw [Finset.sum_eq_single j (fun i _ hi ↦ by simp [hi]) (by simp)]
+    simp
+  simp only [monicOfCoeff, Pi.add_apply, map_add, Finset.sum_add_distrib, h, add_assoc]
+
 /-- Adding `t` to the constant coefficient of the tuple adds the constant polynomial `t`. -/
 @[simp]
 theorem monicOfCoeff_add_single_zero (c : Fin (n + 1) → R) (t : R) :
     monicOfCoeff (c + Pi.single 0 t) = monicOfCoeff c + C t := by
-  have h : ∑ i : Fin (n + 1), monomial (i : ℕ) ((Pi.single 0 t : Fin (n + 1) → R) i) = C t := by
-    rw [Finset.sum_eq_single 0 (fun i _ hi ↦ by simp [hi]) (by simp)]
-    simp
-  simp only [monicOfCoeff, Pi.add_apply, map_add, Finset.sum_add_distrib, h, add_assoc]
+  simpa using monicOfCoeff_add_single c 0 t
 
 variable [Nontrivial R]
 

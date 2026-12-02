@@ -57,6 +57,8 @@ than the matrix size it vanishes, without characteristic assumptions.
 * `Matrix.trace_pow_eq_aeval_newtonMvPolynomial`: over any commutative ring, `tr (A ^ k)` is the
   integer Newton polynomial `TauCeti.newtonMvPolynomial ℤ d k` evaluated at the signed
   coefficients `(-1) ^ j c_j` of `det (1 - X A)`, for `j = 1, …, d`.
+* `Matrix.trace_pow_add_mul_coeff_charpolyRev_eq_of_coeff_eq`: the first `k - 1` coefficients
+  determine the sum of the `k`-th power trace and `k` times the `k`-th coefficient.
 * `Matrix.trace_pow_eq_of_charpolyRev_eq`: over any commutative ring, `det (1 - X A)` determines
   the traces of all positive powers of `A`.
 * `Matrix.trace_pow_eq_of_charpoly_eq`: over any commutative ring, the characteristic polynomial
@@ -267,24 +269,38 @@ theorem trace_pow_eq_aeval_newtonMvPolynomial (A : Matrix n n R) (k : ℕ) :
   simpa only [AddMonoidHom.map_trace, Matrix.map_pow, map_mul, map_pow, map_neg, map_one,
     ← Polynomial.coeff_map, ← charpolyRev_map, hmap] using h
 
+/-- If the coefficients of `det (1 - X A)` and `det (1 - X B)` agree below positive degree
+`k`, their degree-`k` difference accounts for the difference of the `k`-th power traces.
+The matrices can have different sizes. -/
+theorem trace_pow_add_mul_coeff_charpolyRev_eq_of_coeff_eq {A : Matrix n n R} {B : Matrix m m R}
+    (k : ℕ) (hk : 0 < k) (h : ∀ i < k, A.charpolyRev.coeff i = B.charpolyRev.coeff i) :
+    (A ^ k).trace + (k : R) * A.charpolyRev.coeff k =
+      (B ^ k).trace + (k : R) * B.charpolyRev.coeff k := by
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+  obtain ⟨r, rfl⟩ : ∃ r, k = r + 1 := ⟨k - 1, by omega⟩
+  have hA := A.mul_coeff_charpolyRev_eq_neg_sum (r + 1)
+  have hB := B.mul_coeff_charpolyRev_eq_neg_sum (r + 1)
+  rw [sum_range_succ, Nat.sub_self, coeff_charpolyRev_zero, one_mul] at hA hB
+  have hs : ∑ i ∈ range r, A.charpolyRev.coeff (r + 1 - (i + 1)) * (A ^ (i + 1)).trace =
+      ∑ i ∈ range r, B.charpolyRev.coeff (r + 1 - (i + 1)) * (B ^ (i + 1)).trace := by
+    refine sum_congr rfl fun i hi ↦ ?_
+    have hi' := mem_range.1 hi
+    have he := ih (i + 1) (by omega) (by omega) (fun j hj ↦ h j (by omega))
+    rw [h (i + 1) (by omega)] at he
+    rw [h _ (by omega), add_right_cancel he]
+  linear_combination hA - hB - hs
+
 /-- Over any commutative ring, `det (1 - X A)` determines the traces of all positive powers of `A`:
 matrices with the same `det (1 - X A)`, possibly of different sizes, have the same `tr (A ^ j)`
 for `0 < j`. -/
 theorem trace_pow_eq_of_charpolyRev_eq {A : Matrix n n R} {B : Matrix m m R}
     (h : A.charpolyRev = B.charpolyRev) {j : ℕ} (hj : 0 < j) :
     (A ^ j).trace = (B ^ j).trace := by
-  induction j using Nat.strong_induction_on with
-  | _ j ih =>
-  obtain ⟨r, rfl⟩ : ∃ r, j = r + 1 := ⟨j - 1, by omega⟩
-  -- The last term of Newton's identity in degree `r + 1` is `c_0 p_(r + 1) = p_(r + 1)`.
-  have hA := A.mul_coeff_charpolyRev_eq_neg_sum (r + 1)
-  have hB := B.mul_coeff_charpolyRev_eq_neg_sum (r + 1)
-  rw [sum_range_succ, Nat.sub_self, coeff_charpolyRev_zero, one_mul] at hA hB
-  rw [h] at hA
-  have hsum : ∑ i ∈ range r, B.charpolyRev.coeff (r + 1 - (i + 1)) * (A ^ (i + 1)).trace =
-      ∑ i ∈ range r, B.charpolyRev.coeff (r + 1 - (i + 1)) * (B ^ (i + 1)).trace :=
-    sum_congr rfl fun i hi ↦ by rw [ih (i + 1) (by have := mem_range.1 hi; omega) (by omega)]
-  linear_combination hA - hB - hsum
+  have he := trace_pow_add_mul_coeff_charpolyRev_eq_of_coeff_eq (A := A) (B := B) j hj
+    (fun i _ ↦ congrArg (fun p : R[X] ↦ p.coeff i) h)
+  rw [h] at he
+  exact add_right_cancel he
 
 /-- Over any commutative ring, matrices with the same characteristic polynomial, possibly of
 different sizes, have the same traces of all powers. -/
