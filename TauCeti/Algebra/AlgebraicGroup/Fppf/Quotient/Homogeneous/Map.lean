@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+-- The maps are those of the general coset presheaf and sheaf, so this file needs the definitions of
+-- the homogeneous quotients in terms of them.
+import all TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Basic
 
 /-!
 # Projections between fppf homogeneous quotients
@@ -23,8 +26,8 @@ sections over every algebra: representatives of sections of the sheaf quotient
 need only exist locally. No normality, smoothness, finite type or representability
 hypothesis is required.
 
-The construction uses `homogeneousQuotientPresheafLift` on cosets and
-`fppfHomogeneousQuotientHomEquiv` to descend the projection to sheaves.
+Both maps are the case of the identity of `G` of the maps induced by a morphism of group
+presheaves, `TauCeti.CategoryTheory.cosetPresheaf.map` and `TauCeti.CategoryTheory.cosetSheaf.map`.
 
 ## References
 
@@ -37,7 +40,7 @@ open CategoryTheory Opposite
 
 namespace CommHopfAlgCat
 
-open TauCeti TauCeti.CommHopfAlgCat
+open TauCeti TauCeti.CommHopfAlgCat TauCeti.CategoryTheory
 
 universe u
 
@@ -50,10 +53,7 @@ variable {I J K : HopfIdeal R H}
 The defining ideals have the opposite inclusion. -/
 def homogeneousQuotientPresheafMap (hJI : J ≤ I) :
     homogeneousQuotientPresheaf H I ⟶ homogeneousQuotientPresheaf H J :=
-  homogeneousQuotientPresheafLift H I (homogeneousQuotientPresheafProjection H J)
-    fun A g n ↦ (homogeneousQuotientPresheafProjection_eq_iff H J A
-      (g * n.val) g).mpr (by
-        simpa using (quotientPointsSubgroup_le_of_le H hJI A.unop.unop) n.property)
+  cosetPresheaf.map (𝟙 _) fun A _ hn ↦ quotientPointsSubgroup_le_of_le H hJI A.unop.unop hn
 
 /-- The projection preserves a coset's representative. -/
 @[simp]
@@ -62,16 +62,16 @@ theorem homogeneousQuotientPresheafMap_app_mk (hJI : J ≤ I)
     (g : HopfAlgebra.points (R := R) (H := H) A.unop.unop) :
     (homogeneousQuotientPresheafMap H hJI).app A
         (homogeneousQuotientPresheafMk H I A g) =
-      homogeneousQuotientPresheafMk H J A g := by
-  simp [homogeneousQuotientPresheafMap]
+      homogeneousQuotientPresheafMk H J A g :=
+  cosetPresheaf.map_app_mk (𝟙 (HopfAlgebra.pointsGroupPresheaf H))
+    (fun A _ hn ↦ quotientPointsSubgroup_le_of_le H hJI A.unop.unop hn) A g
 
 /-- The coset projection commutes with the maps from ambient group points. -/
 @[reassoc (attr := simp)]
 theorem homogeneousQuotientPresheafProjection_comp_map (hJI : J ≤ I) :
     homogeneousQuotientPresheafProjection H I ≫ homogeneousQuotientPresheafMap H hJI =
-      homogeneousQuotientPresheafProjection H J := by
-  simp only [homogeneousQuotientPresheafMap,
-    homogeneousQuotientPresheafProjection_comp_lift]
+      homogeneousQuotientPresheafProjection H J :=
+  (cosetPresheaf.π_map _ _).trans (by simp [homogeneousQuotientPresheafProjection])
 
 /-- The projection associated to equality is the identity. -/
 @[simp]
@@ -100,20 +100,14 @@ theorem homogeneousQuotientPresheafMap_surjective (hJI : J ≤ I)
 Here `I` defines `P` and `J` defines `Q`, so its hypothesis is `J ≤ I`. -/
 def fppfHomogeneousQuotientMap (hJI : J ≤ I) :
     fppfHomogeneousQuotient H I ⟶ fppfHomogeneousQuotient H J :=
-  (fppfHomogeneousQuotientHomEquiv H I (fppfHomogeneousQuotient H J)).symm
-    ⟨fppfHomogeneousQuotientProjection H J, fun A g n ↦ by
-      have h := (fppfHomogeneousQuotientHomEquiv H J
-        (fppfHomogeneousQuotient H J) (𝟙 _)).property A g
-          ⟨n.val, quotientPointsSubgroup_le_of_le H hJI A.unop.unop n.property⟩
-      simpa only [fppfHomogeneousQuotientHomEquiv_apply, ObjectProperty.FullSubcategory.id_hom,
-        Category.comp_id] using h⟩
+  cosetSheaf.map _ (𝟙 _) fun A _ hn ↦ quotientPointsSubgroup_le_of_le H hJI A.unop.unop hn
 
 /-- The canonical projection commutes with the maps from ambient group points. -/
 @[reassoc (attr := simp)]
 theorem fppfHomogeneousQuotientProjection_comp_map (hJI : J ≤ I) :
     fppfHomogeneousQuotientProjection H I ≫ (fppfHomogeneousQuotientMap H hJI).hom =
-      fppfHomogeneousQuotientProjection H J := by
-  exact fppfHomogeneousQuotientHomEquiv_symm_apply H I _ _ _
+      fppfHomogeneousQuotientProjection H J :=
+  (cosetSheaf.π_map _ _ _).trans (by simp [fppfHomogeneousQuotientProjection])
 
 /-- Sheafification of a coset and projection to a larger subgroup commute.
 The equality morphisms identify the native quotient sheaves with their sheafifications. -/
@@ -124,12 +118,8 @@ theorem toSheafify_comp_fppfHomogeneousQuotientMap (hJI : J ≤ I) :
         (fppfHomogeneousQuotientMap H hJI).hom =
       homogeneousQuotientPresheafMap H hJI ≫
         toSheafify (CommAlgCat.fppfTopology R) (homogeneousQuotientPresheaf H J) ≫
-          eqToHom (fppfHomogeneousQuotient_obj H J).symm := by
-  apply homogeneousQuotientPresheaf_hom_ext
-  rw [← Category.assoc, ← fppfHomogeneousQuotientProjection_def,
-    fppfHomogeneousQuotientProjection_comp_map,
-    homogeneousQuotientPresheafProjection_comp_map_assoc,
-    ← fppfHomogeneousQuotientProjection_def]
+          eqToHom (fppfHomogeneousQuotient_obj H J).symm :=
+  cosetSheaf.toSheafify_map _ _ _
 
 /-- The quotient projection is the unique sheaf morphism compatible with the maps
 from the ambient group. -/
