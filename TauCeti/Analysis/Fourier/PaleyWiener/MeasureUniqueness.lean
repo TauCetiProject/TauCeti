@@ -54,7 +54,7 @@ private theorem norm_sq_spectralTestKernel_le (x : ℝ) :
     ‖spectralTestKernel x‖ ^ 2 ≤ (Real.exp 1 / Real.pi) ^ 2 / (1 + x ^ 2) := by
   have hd : ‖(x : ℂ) + I‖ ^ 2 = 1 + x ^ 2 := by
     rw [Complex.sq_norm, Complex.normSq_apply]
-    simp
+    simp only [add_re, add_im, ofReal_re, ofReal_im, I_re, I_im]
     ring
   rw [spectralTestKernel_formula, norm_div, norm_mul, Complex.norm_real,
     Real.norm_eq_abs, abs_of_pos Real.pi_pos, div_pow, mul_pow, hd]
@@ -94,35 +94,6 @@ private theorem memLp_spectralModulation {μ : Measure ℝ} (hμ : IsPoissonFini
       (differentiable_spectralTestKernel.continuous.comp continuous_ofReal)
   · exact .of_forall fun x ↦ (norm_spectralModulation a x).le
 
-private theorem spectralModulation_mem (a : ℝ) (t : ℝ) (ht : 1 + |a| ≤ t) :
-    spectralModulation a ∈ paleyWienerSpace t (by linarith [abs_nonneg a]) := by
-  have ht₀ : 0 ≤ t := by linarith [abs_nonneg a]
-  have hd : Differentiable ℂ (spectralModulation a) := by
-    unfold spectralModulation
-    exact (by fun_prop : Differentiable ℂ (fun z : ℂ ↦ cexp (I * a * z))).mul
-      differentiable_spectralTestKernel
-  obtain ⟨φ, _, hK⟩ := (mem_paleyWienerSpace_iff zero_le_one).mp spectralTestKernel_mem
-  refine (mem_paleyWienerSpace_iff ht₀).2 <|
-    exists_paleyWienerFunction_of_exp_type ht₀ hd
-      (memLp_spectralModulation isPoissonFinite_volume a) ?_
-  intro ε hε
-  refine ⟨∫ u in (-1 : ℝ)..1, ‖φ u‖, fun z ↦ ?_⟩
-  rw [spectralModulation, norm_mul, ← hK]
-  have hB := norm_paleyWienerFunction_le (t := 1) zero_le_one φ z
-  calc
-    _ ≤ Real.exp (|a| * |z.im|) * ((∫ u in (-1 : ℝ)..1, ‖φ u‖) * Real.exp (1 * |z.im|)) :=
-      mul_le_mul (norm_cexp_I_mul_le le_rfl z) hB (norm_nonneg _) (Real.exp_nonneg _)
-    _ = (∫ u in (-1 : ℝ)..1, ‖φ u‖) * Real.exp ((1 + |a|) * |z.im|) := by
-      rw [add_mul, Real.exp_add]
-      ring
-    _ ≤ _ := by
-      apply mul_le_mul_of_nonneg_left _ (intervalIntegral.integral_nonneg (by norm_num)
-        (fun u _ ↦ norm_nonneg (φ u)))
-      apply Real.exp_le_exp.mpr
-      exact (mul_le_mul_of_nonneg_left (Complex.abs_im_le_norm z)
-        (by positivity : 0 ≤ 1 + |a|)).trans
-        (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg z))
-
 private theorem sq_norm_kernel_integrable {μ : Measure ℝ} (hμ : IsPoissonFinite μ) :
     Integrable (fun x : ℝ ↦ ‖spectralTestKernel x‖ ^ 2) μ :=
   (memLp_two_iff_integrable_sq_norm (memLp_spectralTestKernel hμ).aestronglyMeasurable).mp
@@ -150,9 +121,9 @@ private theorem charFun_weighted_spectral {μ : Measure ℝ} (hμ : IsPoissonFin
   apply integral_congr_ae
   filter_upwards [(memLp_spectralTestKernel hμ).coeFn_toLp,
     (memLp_spectralModulation hμ a).coeFn_toLp] with x hk hm
-  rw [hk, hm, spectralModulation, RCLike.inner_apply, Complex.real_smul]
-  rw [mul_assoc (cexp _) (spectralTestKernel x), Complex.mul_conj, ← Complex.sq_norm, mul_comm,
-    mul_comm I, mul_right_comm]
+  rw [hk, hm, spectralModulation, RCLike.inner_apply, Complex.real_smul, ofReal_pow,
+    ← Complex.mul_conj']
+  ring_nf
 
 private theorem weighted_spectral_inj {μ ν : Measure ℝ}
     (h : μ.withDensity spectralKernelWeight = ν.withDensity spectralKernelWeight) : μ = ν := by
@@ -182,7 +153,7 @@ theorem IsPoissonFinite.eq_of_paleyWiener_integral_norm_sq_eq {μ ν : Measure �
     paleyWienerSpace_mono zero_le_one ht.le (by dsimp [t]; linarith [abs_nonneg a])
       spectralTestKernel_mem
   have hM : spectralModulation a ∈ paleyWienerSpace t ht.le :=
-    spectralModulation_mem a t le_rfl
+    cexp_mul_mem_paleyWienerSpace zero_le_one spectralTestKernel_mem a
   have norm_eq {F : ℂ → ℂ} (hF : F ∈ paleyWienerSpace t ht.le)
       (hFμ : MemLp (fun x : ℝ ↦ F x) 2 μ) (hFν : MemLp (fun x : ℝ ↦ F x) 2 ν) :
       ‖hFμ.toLp _‖ = ‖hFν.toLp _‖ := by

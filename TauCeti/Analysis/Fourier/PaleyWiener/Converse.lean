@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.PaleyWiener
+public import TauCeti.Analysis.Fourier.PaleyWiener.Space
 import TauCeti.Analysis.Complex.PhragmenLindelof.Basic
 import TauCeti.Analysis.Fourier.PaleyWiener.DecaySupport
 import TauCeti.Analysis.Fourier.PaleyWiener.HorizontalAverage
@@ -26,6 +27,9 @@ For a bounded real trace, the sharp horizontal growth estimate and sinc-square
 regularization give compact Fourier support, by contour shifting and Plancherel. For a
 general square-integrable trace, horizontal averages give the bounded approximants. The
 bandlimit is preserved by the two `L²` limits.
+
+As a consequence, multiplication by `e^{iaz}` maps the Paley–Wiener space of bandwidth `s`
+into that of bandwidth `s + |a|`.
 
 ## References
 
@@ -116,5 +120,38 @@ theorem exists_paleyWienerFunction_of_exp_type {F : ℂ → ℂ} {t : ℝ} (ht :
     (h : ∀ ε > 0, ∃ B : ℝ, ∀ z, ‖F z‖ ≤ B * Real.exp ((t + ε) * ‖z‖)) :
     ∃ φ : ℝ → ℂ, MemLp φ 2 (volume.restrict (Ioc (-t) t)) ∧ paleyWienerFunction t φ = F :=
   exists_paleyWienerFunction_of_ae_fourier_support ht hF hL (ae_fourier_band_of_exp_type ht hF hL h)
+
+/-- Multiplying a Paley–Wiener function of bandwidth `s` by `e^{iaz}` gives a Paley–Wiener
+function of bandwidth `s + |a|`. -/
+theorem cexp_mul_mem_paleyWienerSpace {s : ℝ} (hs : 0 ≤ s) {F : ℂ → ℂ}
+    (hF : F ∈ paleyWienerSpace s hs) (a : ℝ) :
+    (fun z ↦ cexp (I * a * z) * F z) ∈
+      paleyWienerSpace (s + |a|) (add_nonneg hs (abs_nonneg a)) := by
+  have ht : 0 ≤ s + |a| := add_nonneg hs (abs_nonneg a)
+  have hd : Differentiable ℂ (fun z ↦ cexp (I * a * z) * F z) :=
+    (by fun_prop : Differentiable ℂ (fun z : ℂ ↦ cexp (I * a * z))).mul
+      (differentiable_of_mem_paleyWienerSpace hs hF)
+  obtain ⟨φ, hφ, rfl⟩ := (mem_paleyWienerSpace_iff hs).mp hF
+  have hL : MemLp (fun x : ℝ ↦ cexp (I * a * x) * paleyWienerFunction s φ x) 2 := by
+    refine (memLp_paleyWienerFunction hs hφ).mono
+      (hd.continuous.comp continuous_ofReal).aestronglyMeasurable (.of_forall fun x ↦ le_of_eq ?_)
+    simp [norm_exp, mul_re]
+  refine (mem_paleyWienerSpace_iff ht).2 <| exists_paleyWienerFunction_of_exp_type ht hd hL ?_
+  intro ε _
+  set C := ∫ u in -s..s, ‖φ u‖
+  have hC : 0 ≤ C := intervalIntegral.integral_nonneg (by linarith) fun u _ ↦ norm_nonneg (φ u)
+  refine ⟨C, fun z ↦ ?_⟩
+  rw [norm_mul]
+  calc
+    _ ≤ Real.exp (|a| * |z.im|) * (C * Real.exp (s * |z.im|)) :=
+      mul_le_mul (norm_cexp_I_mul_le le_rfl z) (norm_paleyWienerFunction_le hs φ z)
+        (norm_nonneg _) (Real.exp_nonneg _)
+    _ = C * Real.exp ((s + |a|) * |z.im|) := by
+      rw [add_mul, Real.exp_add]
+      ring
+    _ ≤ _ := by
+      refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) hC
+      exact (mul_le_mul_of_nonneg_left (Complex.abs_im_le_norm z) ht).trans
+        (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg z))
 
 end TauCeti
