@@ -16,6 +16,10 @@ If a nonzero ideal `J` carries the integral dual of a lattice into the lattice i
 of two vectors in its rational trace dual belongs to `(𝔇² J)⁻¹`, where `𝔇` is the absolute
 different. For a positive definite Hermitian lattice this controls the denominator of the
 self-pairing, so a field norm estimate gives a lower bound for the trace length.
+
+The automorphisms of `K` over `ℚ` preserve the different
+(`AlgEquiv.apply_mem_coeIdeal_differentIdeal_iff`), which lets the semilinear twist of the
+pairing move scalars between the two arguments.
 -/
 
 /-
@@ -92,12 +96,8 @@ theorem apply_mem_inv_differentIdeal_sq_mul_of_forall_trace_mem {L : Submodule (
     (by simpa only [σ.apply_symm_apply] using ha : σ (σ.symm a) ∈ D)
   refine FractionalIdeal.mul_induction_on hw (fun b hb c hc ↦ ?_) (fun u v hu hv ↦ ?_)
   · obtain ⟨j, hj, rfl⟩ := (mem_coeIdeal _).mp hc
-    have hbσ : σ b ∈ D := by
-      obtain ⟨r, hr, rfl⟩ := (mem_coeIdeal _).mp hb
-      refine (mem_coeIdeal _).mpr ⟨galRestrict ℤ ℚ K (𝓞 K) σ r,
-        TauCeti.galRestrict_apply_mem_differentIdeal_iff.mpr hr, ?_⟩
-      exact algebraMap_galRestrict_apply ℤ σ r
-    have hb_dual := B.smul_mem_dualSubmodule_of_forall_trace_mem (hσ := hσ) hy hbσ
+    have hb_dual := B.smul_mem_dualSubmodule_of_forall_trace_mem (hσ := hσ) hy
+      (σ.apply_mem_coeIdeal_differentIdeal_iff.mpr hb)
     have h := mem_dualSubmodule.mp ha_dual _ (hJ (Submodule.smul_mem_smul hj hb_dual))
     have hσa : σ.toRingHom (σ.symm a) = a := σ.apply_symm_apply a
     simp only [← algebraMap_smul K j, map_smulₛₗ, LinearMap.smul_apply, RingHom.id_apply,

@@ -30,6 +30,23 @@ public section
 
 namespace CategoryTheory.SingleObj
 
+/-- The ring of endomorphisms of the unique object of `SingleObj A` is canonically `A`. -/
+def toEndRingEquiv (A : Type*) [Ring A] : A ≃+* End (star A) where
+  __ := toEnd A
+  -- The hom groups of `SingleObj A` use addition in `A`, and `End` inherits that addition.
+  map_add' _ _ := rfl
+
+/-- A ring element is sent to the endomorphism with that element as its underlying arrow. -/
+@[simp]
+theorem toEndRingEquiv_apply (A : Type*) [Ring A] (a : A) : toEndRingEquiv A a = End.of a :=
+  (rfl)
+
+/-- The inverse ring equivalence takes the underlying arrow of an endomorphism. -/
+@[simp]
+theorem toEndRingEquiv_symm_apply (A : Type*) [Ring A] (f : End (star A)) :
+    (toEndRingEquiv A).symm f = f.asHom :=
+  (rfl)
+
 variable (R A : Type*) [CommSemiring R] [Ring A] [Algebra R A]
 
 /-- **`SingleObj A` is `R`-linear** for an `R`-algebra `A`, with the scalar action on `A`. At
