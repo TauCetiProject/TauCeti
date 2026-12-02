@@ -73,6 +73,12 @@ piece is at most a constant times the distance from `g` to `g'`.
   `Q'` over a compact base, the kernel of the Laplacian `P P' + Q' Q` is `ker P' ⊓ ker Q`.
 * `ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq`: the range of `P` meets the
   kernel of its formal adjoint only in `0`.
+* `ContMDiffSection.forall_integral_inner_add_eq`,
+  `ContMDiffSection.comp_eq_zero_of_forall_integral_inner_eq`,
+  `ContMDiffSection.ker_add_eq_inf_ker`: for a two-periodic complex `P : Γ(E) → Γ(E')`,
+  `Q : Γ(E') → Γ(E)` with formal adjoints `P'` and `Q'`, the folded operator `P + Q'` has formal
+  adjoint `P' + Q`, the adjoints again form a complex, and the kernel of `P + Q'` is
+  `ker P ⊓ ker Q'`.
 
 ## References
 
@@ -543,5 +549,60 @@ theorem disjoint_range_ker_of_forall_integral_inner_eq [μ.IsOpenPosMeasure]
   refine toLp_injective 2 μ ?_
   rw [map_zero, ← inner_self_eq_zero (𝕜 := ℂ), inner_toLp, hPP', LinearMap.mem_ker.1 hu]
   simp
+
+/-- **The formal adjoint of a folded operator.** If `P' : Γ(E') → Γ(E)` is a formal adjoint of
+`P : Γ(E) → Γ(E')` and `Q' : Γ(E) → Γ(E')` one of `Q : Γ(E') → Γ(E)`, for `μ` and the Hermitian
+metrics, then `P' + Q` is a formal adjoint of `P + Q'`. -/
+theorem forall_integral_inner_add_eq [TauCeti.ContinuousFiberNorm F E]
+    {P : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯} {P' : Cₛ^∞⟮I; F', E'⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, E⟯}
+    {Q : Cₛ^∞⟮I; F', E'⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, E⟯} {Q' : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯}
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) (u v) :
+    ∫ x, ⟪(P + Q') u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, (P' + Q) v x⟫_ℂ ∂μ := by
+  -- Expand in `L²`, then move `P` and `Q'` across with `hPP'` and the symmetric form of `hQQ'`.
+  simp only [LinearMap.add_apply, ← inner_toLp, map_add, inner_add_left, inner_add_right]
+  simp only [inner_toLp]
+  rw [hPP', integral_inner_symm_of_forall_integral_inner_eq hQQ']
+
+omit [TauCeti.ContinuousFiberNorm F' E'] in
+/-- **Formal adjoints of a complex form a complex.** For a measure positive on nonempty open sets,
+let `P : Γ(E) → Γ(E')` and `Q : Γ(E') → Γ(E'')` have formal adjoints `P'` and `Q'` for `μ` and
+the Hermitian metrics. If `Q ∘ P = 0`, then `P' ∘ Q' = 0`: for `w = P' (Q' u)`,
+`∫ ‖w‖² dμ = ∫ ⟪u, Q (P w)⟫ dμ = 0`. -/
+theorem comp_eq_zero_of_forall_integral_inner_eq [μ.IsOpenPosMeasure]
+    [TauCeti.ContinuousFiberNorm F E] {P : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯}
+    {P' : Cₛ^∞⟮I; F', E'⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, E⟯} {Q : Cₛ^∞⟮I; F', E'⟯ →ₗ[ℂ] Cₛ^∞⟮I; F'', E''⟯}
+    {Q' : Cₛ^∞⟮I; F'', E''⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯}
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) (hQP : Q ∘ₗ P = 0) :
+    P' ∘ₗ Q' = 0 := by
+  ext1 u
+  have hw : Q (P (P' (Q' u))) = 0 := by simpa using LinearMap.congr_fun hQP (P' (Q' u))
+  refine toLp_injective 2 μ ?_
+  rw [LinearMap.comp_apply, LinearMap.zero_apply, map_zero, ← inner_self_eq_zero (𝕜 := ℂ),
+    inner_toLp, integral_inner_symm_of_forall_integral_inner_eq hPP',
+    integral_inner_symm_of_forall_integral_inner_eq hQQ', hw]
+  simp
+
+/-- **The kernel of a folded operator.** For a measure positive on nonempty open sets, let
+`P : Γ(E) → Γ(E')` and `Q : Γ(E') → Γ(E)` satisfy `Q ∘ P = 0`, and let `Q'` be a formal adjoint
+of `Q` for `μ` and the Hermitian metrics. Then the smooth solutions of `(P + Q') u = 0` are the
+sections with `P u = 0` and `Q' u = 0`: `P u = Q' (-u)` lies both in the range of `Q'` and in the
+kernel of `Q`, which meet only in `0`. -/
+theorem ker_add_eq_inf_ker [μ.IsOpenPosMeasure] {P : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯}
+    {Q : Cₛ^∞⟮I; F', E'⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, E⟯} {Q' : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯}
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ) (hQP : Q ∘ₗ P = 0) :
+    LinearMap.ker (P + Q') = LinearMap.ker P ⊓ LinearMap.ker Q' := by
+  refine le_antisymm (fun u hu ↦ ?_) fun u hu ↦ by
+    simp [LinearMap.mem_ker.1 hu.1, LinearMap.mem_ker.1 hu.2]
+  have hu' : P u = Q' (-u) := by
+    rw [map_neg, eq_neg_iff_add_eq_zero]
+    exact LinearMap.mem_ker.1 hu
+  have hPu : P u = 0 := Submodule.disjoint_def.1
+    (disjoint_range_ker_of_forall_integral_inner_eq
+      (integral_inner_symm_of_forall_integral_inner_eq hQQ')) _ ⟨-u, hu'.symm⟩
+    (by simpa using LinearMap.congr_fun hQP u)
+  refine ⟨hPu, LinearMap.mem_ker.2 ?_⟩
+  rw [← neg_eq_zero, ← map_neg, ← hu', hPu]
 
 end ContMDiffSection

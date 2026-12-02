@@ -31,7 +31,8 @@ arbitrary universe must lie in that universe.
 
 * `Int.units_eq_iff_mul_eq_one`: `u = v ↔ u * v = 1` for signs `u v : ℤˣ`.
 * `Int.units_eq_iff_eq_of_mul_eq_mul`: if `u * v = u' * v'` then `u = v ↔ u' = v'`.
-* `Int.cast_units_sq`, `Int.cast_units_mul_self`: the square of a sign, cast to any ring, is `1`.
+* `Int.cast_units_sq`, `Int.cast_units_mul_self`, `Int.cast_units_mul_mul_cast`: the square of a
+  sign, cast to any ring, is `1`, and two factors of the same cast sign cancel in a product.
 * `Int.units_smul_eq_cast_mul`: a sign acts on a ring by multiplication by its image.
 * `Int.unitsMap_castRingHom_eq_one_iff`: the image of a sign `u` in a ring `R` is `1` exactly when
   `u = 1` or `2 = 0` in `R`.
@@ -66,6 +67,12 @@ theorem cast_units_sq {R : Type*} [Ring R] (u : ℤˣ) : ((u : ℤ) : R) ^ 2 = 1
 /-- The image of a sign `u : ℤˣ` in any ring, multiplied by itself, is `1`. -/
 theorem cast_units_mul_self {R : Type*} [Ring R] (u : ℤˣ) : ((u : ℤ) : R) * ((u : ℤ) : R) = 1 := by
   rw [← sq, cast_units_sq]
+
+/-- In any ring `R`, two factors of the same sign `u : ℤˣ` cancel in `(u : R) * x * ((u : R) * y)`.
+-/
+theorem cast_units_mul_mul_cast {R : Type*} [Ring R] (u : ℤˣ) (x y : R) :
+    ((u : ℤ) : R) * x * (((u : ℤ) : R) * y) = x * y := by
+  rcases Int.units_eq_one_or u with rfl | rfl <;> simp
 
 /-- The image of a sign `u : ℤˣ` in a nontrivial ring is nonzero. -/
 theorem cast_units_ne_zero {R : Type*} [Ring R] [Nontrivial R] (u : ℤˣ) : ((u : ℤ) : R) ≠ 0 :=

@@ -1,0 +1,80 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.SpecialFunctions.Sigmoid
+public import TauCeti.Topology.Path.Extend.Ioo
+
+/-!
+# The path traced by a curve on the real line with limits at both ends
+
+A continuous curve `g : ℝ → X` which converges to `a` at `-∞` and to `b` at `+∞` traverses a path
+from `a` to `b` (`Path.ofTendstoAtBotAtTop`): read `g` along the logit `s ↦ log (s / (1 - s))`,
+which maps the open unit interval increasingly onto the real line, and complete it by the two
+limits. Its inverse is the sigmoid, so the path passes through `g t` at the parameter
+`unitInterval.sigmoid t` (`Path.ofTendstoAtBotAtTop_apply_sigmoid`). This is how a trajectory or a
+family of loops parametrized by the whole real line, such as the loops of a Floer cylinder between
+its two asymptotic orbits, becomes a path or a homotopy.
+
+The construction is `Path.ofContinuousOnIoo` on `(0, 1)` composed with the logit. It asks nothing of
+`X` beyond a topology: the endpoints are given, not recovered as limits.
+
+## Main declarations
+
+* `Path.ofTendstoAtBotAtTop`: the path traced by a curve on the real line with limits at `±∞`.
+* `Path.ofTendstoAtBotAtTop_apply_of_mem_Ioo`, `Path.ofTendstoAtBotAtTop_apply_sigmoid`: its values
+  on the interior of the unit interval.
+* `Path.ofTendstoAtBotAtTop_eq_refl`: a constant curve traces the constant path.
+-/
+
+public section
+
+open Filter Set Topology
+open scoped unitInterval
+
+namespace Path
+
+variable {X : Type*} [TopologicalSpace X] {a b : X} {g : ℝ → X}
+
+/-- **The path traced by a curve on the real line with limits at both ends.** If `g` is continuous
+and tends to `a` at `-∞` and to `b` at `+∞`, it traverses a path from `a` to `b`: at `s ∈ (0, 1)`
+the path is `g (log (s / (1 - s)))` (`Path.ofTendstoAtBotAtTop_apply_of_mem_Ioo`), so it passes
+through `g t` at `unitInterval.sigmoid t` (`Path.ofTendstoAtBotAtTop_apply_sigmoid`), and its ends
+are the two limits. -/
+noncomputable def ofTendstoAtBotAtTop (hg : Continuous g) (ha : Tendsto g atBot (𝓝 a))
+    (hb : Tendsto g atTop (𝓝 b)) : Path a b :=
+  Path.ofContinuousOnIoo zero_lt_one (hg.comp_continuousOn Real.continuousOn_log_div_one_sub)
+    (ha.comp Real.tendsto_log_div_one_sub_nhdsGT_zero)
+    (hb.comp Real.tendsto_log_div_one_sub_nhdsLT_one)
+
+/-- On the interior of the unit interval, the path traced by `g` is `g` read along the logit. -/
+theorem ofTendstoAtBotAtTop_apply_of_mem_Ioo (hg : Continuous g) (ha : Tendsto g atBot (𝓝 a))
+    (hb : Tendsto g atTop (𝓝 b)) {s : I} (hs : s ∈ Ioo (0 : I) 1) :
+    ofTendstoAtBotAtTop hg ha hb s = g (Real.log (s / (1 - s))) := by
+  rw [ofTendstoAtBotAtTop, ofContinuousOnIoo_apply_of_mem_Ioo _ _ _ _ hs]
+  simp [AffineMap.lineMap_apply_ring]
+
+/-- **The path traced by `g` passes through `g t` at the sigmoid of `t`.** -/
+@[simp]
+theorem ofTendstoAtBotAtTop_apply_sigmoid (hg : Continuous g) (ha : Tendsto g atBot (𝓝 a))
+    (hb : Tendsto g atTop (𝓝 b)) (t : ℝ) :
+    ofTendstoAtBotAtTop hg ha hb (unitInterval.sigmoid t) = g t := by
+  rw [ofTendstoAtBotAtTop_apply_of_mem_Ioo hg ha hb
+    ⟨unitInterval.sigmoid_pos t, unitInterval.sigmoid_lt_one t⟩]
+  exact congrArg g (Real.log_sigmoid_div_one_sub t)
+
+/-- **A constant curve traces the constant path.** -/
+theorem ofTendstoAtBotAtTop_eq_refl (hg : Continuous g) (ha : Tendsto g atBot (𝓝 a))
+    (ha' : Tendsto g atTop (𝓝 a)) (hga : ∀ t, g t = a) :
+    ofTendstoAtBotAtTop hg ha ha' = Path.refl a := by
+  ext s
+  rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (x := s) ⟨unitInterval.nonneg', unitInterval.le_one'⟩
+    with rfl | rfl | hs
+  · simp
+  · simp
+  rw [ofTendstoAtBotAtTop_apply_of_mem_Ioo _ _ _ hs, hga, refl_apply]
+
+end Path
