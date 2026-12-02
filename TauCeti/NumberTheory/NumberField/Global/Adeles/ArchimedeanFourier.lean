@@ -37,28 +37,31 @@ namespace NumberField.mixedEmbedding.mixedSpace
 open Classical in
 /-- On the mixed space of a totally complex field, the inverse standard infinite character is
 a product of the complex phases `exp (u - conj u)` with `u = 2π i z` in each coordinate. -/
-theorem coe_infiniteAdeleAddChar_neg_mixedSpace [IsTotallyComplex K] (z : mixedSpace K) :
+theorem coe_infiniteAdeleAddChar_neg_ringEquiv_mixedSpace_symm [IsTotallyComplex K]
+    (z : mixedSpace K) :
     (infiniteAdeleAddChar K (-(InfiniteAdeleRing.ringEquiv_mixedSpace K).symm z) : ℂ) =
       ∏ w, let u := (2 * (Real.pi : ℂ) * Complex.I) * z.2 w
            Complex.exp (u - conj u) := by
   classical
-  let x := (InfiniteAdeleRing.ringEquiv_mixedSpace K).symm z
   have hx := (InfiniteAdeleRing.ringEquiv_mixedSpace K).apply_symm_apply z
   rw [InfiniteAdeleRing.ringEquiv_mixedSpace_apply] at hx
   have hz (w : {w : InfinitePlace K // w.IsComplex}) :
-      z.2 w = Completion.extensionEmbedding w.val (x w) :=
+      z.2 w = Completion.extensionEmbedding w.val
+        ((InfiniteAdeleRing.ringEquiv_mixedSpace K).symm z w) :=
     (congrArg (fun b : mixedSpace K ↦ b.2 w) hx).symm
-  rw [infiniteAdeleAddChar_apply, (infiniteAdeleTrace K).map_neg, neg_neg, Real.fourierChar_apply,
-    infiniteAdeleTrace_apply, ← Complex.exp_sum]
+  have htrace : infiniteAdeleTrace K ((InfiniteAdeleRing.ringEquiv_mixedSpace K).symm z) =
+      ∑ w, 2 * (z.2 w).re := by
+    rw [infiniteAdeleTrace_apply]
+    symm
+    let e : {w : InfinitePlace K // w.IsComplex} ≃ InfinitePlace K :=
+      Equiv.subtypeUnivEquiv IsTotallyComplex.isComplex
+    refine Fintype.sum_equiv e _ _ fun w ↦ ?_
+    have hw : e w = w.val := Equiv.subtypeUnivEquiv_apply _ _
+    rw [hw]
+    simp [IsTotallyComplex.mult_eq, hz]
+  simp only [← Complex.exp_sum, infiniteAdeleAddChar_apply, map_neg, neg_neg,
+    Real.fourierChar_apply, htrace, Complex.ofReal_sum, Finset.mul_sum, Finset.sum_mul]
   congr 1
-  have hsum : (∑ w : InfinitePlace K, 2 * (Completion.extensionEmbedding w (x w)).re) =
-      ∑ w : {w : InfinitePlace K // w.IsComplex}, 2 * (z.2 w).re := by
-    simp only [hz]
-    exact Finset.sum_subtype Finset.univ (p := fun w : InfinitePlace K ↦ w.IsComplex)
-      (fun w ↦ iff_of_true (Finset.mem_univ w) (IsTotallyComplex.isComplex w))
-      (fun w ↦ 2 * (Completion.extensionEmbedding w (x w)).re)
-  simp only [IsTotallyComplex.mult_eq, Nat.cast_ofNat]
-  rw [hsum, Finset.mul_sum, Complex.ofReal_sum, Finset.sum_mul]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   rw [Complex.sub_conj]
   simp [Complex.mul_im, Complex.mul_re, mul_assoc, mul_left_comm, mul_comm]
@@ -72,7 +75,7 @@ open Classical in
 variable by the same multiplier. The Jacobian is the reciprocal product of squared complex
 norms. This change of variables leaves the second factor and its measure unchanged. If `ν` is
 not s-finite, the product measure is zero by convention. -/
-theorem integral_infiniteAdeleAddChar_mul_rescale [IsTotallyComplex K]
+theorem integral_infiniteAdeleAddChar_mul_comp_mul_left [IsTotallyComplex K]
     {T : Type*} [MeasurableSpace T] (ν : Measure T)
     (a : (mixedSpace K)ˣ) (ξ : mixedSpace K) (f : mixedSpace K × T → ℂ) :
     (∫ z : mixedSpace K × T,
@@ -86,46 +89,34 @@ theorem integral_infiniteAdeleAddChar_mul_rescale [IsTotallyComplex K]
   by_cases hν : ¬ SFinite ν
   · simp [Measure.prod_eq_zero_of_not_sfinite hν]
   have : SFinite ν := not_not.mp hν
-  let e : mixedSpace K × T ≃ᵐ mixedSpace K × T :=
-    (Homeomorph.smul a).toMeasurableEquiv.prodCongr (MeasurableEquiv.refl T)
-  have he (z : mixedSpace K × T) : e z = ((a : mixedSpace K) * z.1, z.2) := by
-    rw [← MeasurableEquiv.coe_toEquiv]
-    simp only [e, MeasurableEquiv.prodCongr, Equiv.prodCongr_apply, Prod.map_apply',
-      MeasurableEquiv.coe_toEquiv, Homeomorph.toMeasurableEquiv_coe, Homeomorph.smul_apply,
-      Units.smul_def, smul_eq_mul, MeasurableEquiv.refl_apply]
+  have hmul : MeasurableEmbedding ((a : mixedSpace K) * ·) := by
+    simpa [Units.smul_def, smul_eq_mul] using
+      (measurableEmbedding_const_smul (α := mixedSpace K) a)
+  have he : MeasurableEmbedding (Prod.map ((a : mixedSpace K) * ·) (id : T → T)) :=
+    MeasurableEmbedding.prodMap hmul MeasurableEmbedding.id
   let g (z : mixedSpace K × T) : ℂ :=
     (infiniteAdeleAddChar K (-(InfiniteAdeleRing.ringEquiv_mixedSpace K).symm
       (ξ * ↑a⁻¹ * z.1)) : ℂ) * f z
-  have hcomp (z : mixedSpace K × T) : g (e z) =
+  -- Absorb the inverse multiplier into the Fourier variable before substituting.
+  have hcomp (z : mixedSpace K × T) : g (Prod.map ((a : mixedSpace K) * ·) id z) =
       (infiniteAdeleAddChar K (-(InfiniteAdeleRing.ringEquiv_mixedSpace K).symm (ξ * z.1)) : ℂ) *
         f ((a : mixedSpace K) * z.1, z.2) := by
-    simp [g, he, mul_assoc]
-  have hmap : (volume : Measure (mixedSpace K)).map ((a : mixedSpace K) * ·) =
-      ENNReal.ofReal (mixedEmbedding.norm (a : mixedSpace K))⁻¹ • volume := by
-    let L := Algebra.lmul ℝ (mixedSpace K) (a : mixedSpace K)
-    have hL : ⇑L = ((a : mixedSpace K) * ·) := funext fun _ ↦ by simp [L]
-    have hdet : LinearMap.det L ≠ 0 := by
-      rw [← Algebra.norm_apply]
-      exact (Units.map (Algebra.norm ℝ : mixedSpace K →* ℝ) a).ne_zero
-    rw [← hL, Measure.map_linearMap_addHaar_eq_smul_addHaar _ hdet,
-      ← Algebra.norm_apply, abs_inv, abs_algebraNorm]
-  have hprod : (volume.prod ν).map e =
-      ENNReal.ofReal (mixedEmbedding.norm (a : mixedSpace K))⁻¹ • volume.prod ν := by
-    have he' : ⇑e = Prod.map ((a : mixedSpace K) * ·) id := funext he
-    rw [he', ← Measure.map_prod_map _ _ (by fun_prop) measurable_id, hmap,
-      Measure.map_id, Measure.prod_smul_left]
-  have hnorm : mixedEmbedding.norm (a : mixedSpace K) = ∏ w, ‖(a : mixedSpace K).2 w‖ ^ 2 := by
-    have : IsEmpty {w : InfinitePlace K // w.IsReal} :=
-      ⟨fun w ↦ (not_isReal_iff_isComplex.mpr (IsTotallyComplex.isComplex w.val)) w.prop⟩
-    simp [mixedEmbedding.norm_eq_prod_mul_prod]
+    simp only [g, Prod.map_apply', id_eq, mul_assoc, Units.inv_mul_cancel_left]
+  have ha : Algebra.norm ℝ (a : mixedSpace K) ≠ 0 :=
+    (Units.map (Algebra.norm ℝ : mixedSpace K →* ℝ) a).ne_zero
   simp_rw [← hcomp]
-  rw [← e.measurableEmbedding.integral_map, hprod, integral_smul_measure, hnorm,
-    ENNReal.toReal_ofReal (by positivity)]
+  rw [← he.integral_map, ← Measure.map_prod_map _ _ hmul.measurable measurable_id,
+    mixedSpace.map_volume_mul_left _ ha]
+  -- The second measure is unchanged and the first contributes the Jacobian.
+  simp only [Measure.map_id, Measure.prod_smul_left, integral_smul_measure,
+    mixedSpace.norm_eq_prod_norm_sq]
+  rw [ENNReal.toReal_ofReal (by positivity)]
   have hinv (w : {w : InfinitePlace K // w.IsComplex}) :
       (↑a⁻¹ : mixedSpace K).2 w = ((a : mixedSpace K).2 w)⁻¹ := by
-    let ew : mixedSpace K →+* ℂ := (Pi.evalRingHom (fun _ ↦ ℂ) w).comp (RingHom.snd _ _)
-    exact Units.val_inv_eq_inv_val (Units.map ew.toMonoidHom a)
-  simp only [g, mixedSpace.coe_infiniteAdeleAddChar_neg_mixedSpace, Prod.snd_mul, Pi.mul_apply,
-    hinv, div_eq_mul_inv, mul_assoc]
+    apply eq_inv_of_mul_eq_one_left
+    simpa only [Prod.snd_mul, Pi.mul_apply, Prod.snd_one, Pi.one_apply] using
+      congrArg (fun x : mixedSpace K ↦ x.2 w) (Units.inv_mul a)
+  simp only [g, mixedSpace.coe_infiniteAdeleAddChar_neg_ringEquiv_mixedSpace_symm,
+    Prod.snd_mul, Pi.mul_apply, hinv, div_eq_mul_inv, mul_assoc]
 
 end MeasureTheory.Measure
