@@ -10,6 +10,7 @@ public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.ContDiff.Slice
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.ParametricFDeriv
 
 /-!
 # The weak Cauchy–Riemann equation in coordinates depending on the real parameter
@@ -85,13 +86,23 @@ theorem contDiffOn_pullbackEnd_slice_re {ℓ n : ℕ∞ω}
     (Complex.reCLM.contDiff.comp contDiff_fst).prodMk contDiff_snd
   have he' := (he.of_le (le_self_add.trans hn)).comp hre.contDiffOn hS
   have hJ' := hJ.comp (contDiffOn_fst.prodMk he'.snd) hT
-  have hf := he.snd.fderiv_slice_of_isOpen e.open_source hn
-  have hfs := hes.snd.fderiv_slice_of_isOpen e.open_target hn
+  have hf := he.snd.spatialFDeriv_of_isOpen e.open_source hn
+  have hfs := hes.snd.spatialFDeriv_of_isOpen e.open_target hn
   refine ((hfs.comp he' (e.mapsTo.comp hS)).clm_comp
     (hJ'.clm_comp (hf.comp hre.contDiffOn hS))).congr ?_
   intro q hq
-  rw [pullbackEnd_def, slice_apply, coe_slice_symm, coe_slice]
-  have hqf : (e (q.1.re, q.2)).1 = q.1.re := hfst _ (hS hq)
+  have hℓ : ℓ ≠ 0 := by rintro rfl; simp at hn
+  have hqS := hS hq
+  have hqf : (e (q.1.re, q.2)).1 = q.1.re := hfst _ hqS
+  have hd : DifferentiableAt ℝ (fun x ↦ (e x).2) (q.1.re, q.2) :=
+    (he.snd.differentiableOn hℓ _ hqS).differentiableAt (e.open_source.mem_nhds hqS)
+  have hqt : (q.1.re, (e (q.1.re, q.2)).2) ∈ e.target := by
+    rw [show (q.1.re, (e (q.1.re, q.2)).2) = e (q.1.re, q.2) from Prod.ext hqf.symm rfl]
+    exact e.map_source hqS
+  have hds : DifferentiableAt ℝ (fun y ↦ (e.symm y).2) (q.1.re, (e (q.1.re, q.2)).2) :=
+    (hes.snd.differentiableOn hℓ _ hqt).differentiableAt (e.open_target.mem_nhds hqt)
+  rw [pullbackEnd_def, slice_apply, coe_slice_symm, coe_slice, fderiv_timeSlice hd,
+    fderiv_timeSlice hds]
   simp only [Function.comp_apply, hqf]
 
 end OpenPartialHomeomorph
