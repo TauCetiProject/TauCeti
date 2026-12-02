@@ -63,7 +63,7 @@ namespace TauCeti
 
 open CategoryTheory Opposite
 
-universe u v
+universe u v w
 
 section Translate
 
@@ -187,8 +187,8 @@ section Comparison
 
 open scoped ModuleCat.Algebra
 
-variable {R : Type v} [CommRing R] {A : Type u} [Ring A] [Algebra R A] {E : Type v}
-  [AddCommGroup E] [Module R E] [Module.Injective R E]
+variable {R : Type w} [CommRing R] {A : Type u} [Ring A] [Algebra R A] {E : Type v}
+  [AddCommGroup E] [Module R E] [Module.Injective R E] [Small.{v} R]
   [IsArtinianRing R] [Module.Finite R A]
   (hE : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] E) = 1)
 

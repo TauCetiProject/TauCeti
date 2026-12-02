@@ -101,6 +101,19 @@ theorem pathIntegral_def (φ : RoughForm I M F 1) (γ : ℝ → M) (a b : ℝ) :
     pathIntegral φ γ a b = ∫ t in a..b, φ (γ t) fun _ ↦ Manifold.curveVelocity I γ t :=
   (rfl)
 
+/-- On a real normed space, the line integral of a rough `1`-form is the
+interval integral of its ordinary derivative formula. -/
+theorem pathIntegral_eq_integral_deriv {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (φ : RoughForm 𝓘(ℝ, E) E F 1)
+    (γ : ℝ → E) (a b : ℝ) :
+    pathIntegral φ γ a b = ∫ x in a..b,
+      (ContinuousAlternatingMap.ofSubsingleton ℝ E F (0 : Fin 1)).symm (φ (γ x)) (deriv γ x) := by
+  rw [pathIntegral_def]; simp only [Manifold.curveVelocity_eq_deriv]
+  refine intervalIntegral.integral_congr fun x _ ↦ ?_
+  let ψ : E [⋀^Fin 1]→L[ℝ] F := φ (γ x)
+  exact (ContinuousAlternatingMap.ofSubsingleton_symm_apply_apply ℝ E F (0 : Fin 1)
+    ψ (deriv γ x)).symm
+
 /-- The line integral is the interval integral of the pullback of the form to the parameter
 line, evaluated on the unit vector. -/
 theorem pathIntegral_eq_integral_mpullback (φ : RoughForm I M F 1) (γ : ℝ → M) (a b : ℝ) :

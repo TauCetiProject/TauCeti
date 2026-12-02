@@ -162,6 +162,31 @@ theorem tensorObj_induction_on {p : tensorObj G F → Prop} (z : tensorObj G F)
   | add a b _ _ ha hb => exact add a b ha hb
   | neg a _ ha => exact neg a ha
 
+/-- Every element of the coend tensor product is a finite sum of pure tensors. -/
+theorem exists_sum_tmul_eq (t : tensorObj G F) :
+    ∃ (n : ℕ) (X : Fin n → C) (x : ∀ j, G.obj.obj (op (op (X j))))
+      (y : ∀ j, F.obj.obj (op (X j))), t = ∑ j, tmul (X j) (x j) (y j) := by
+  -- Use one dependent tuple for the object and the two entries when concatenating sums.
+  let P := Σ X : C, G.obj.obj (op (op X)) × F.obj.obj (op X)
+  have h : ∃ (n : ℕ) (p : Fin n → P),
+      t = ∑ j, tmul (p j).1 (p j).2.1 (p j).2.2 := by
+    induction t using tensorObj_induction_on with
+    | zero => exact ⟨0, Fin.elim0, by simp⟩
+    | add a b ha hb =>
+      obtain ⟨n, p, rfl⟩ := ha
+      obtain ⟨m, q, rfl⟩ := hb
+      let e : Fin (n + m) ≃ Fin n ⊕ Fin m := finSumFinEquiv.symm
+      let r : Fin n ⊕ Fin m → P := Sum.elim p q
+      refine ⟨n + m, r ∘ e, ?_⟩
+      exact ((e.sum_comp fun i ↦ tmul (r i).1 (r i).2.1 (r i).2.2).trans
+        (Fintype.sum_sum_type _)).symm
+    | neg a ha =>
+      obtain ⟨n, p, rfl⟩ := ha
+      exact ⟨n, fun j ↦ ⟨(p j).1, (p j).2.1, -(p j).2.2⟩, by simp [Finset.sum_neg_distrib]⟩
+    | pure X x y => exact ⟨1, fun _ ↦ ⟨X, x, y⟩, by simp⟩
+  obtain ⟨n, p, hp⟩ := h
+  exact ⟨n, fun j ↦ (p j).1, fun j ↦ (p j).2.1, fun j ↦ (p j).2.2, hp⟩
+
 omit [EssentiallySmall.{w} C] in
 private lemma tensorDesc_condition {A : AddCommGrpCat.{w}}
     (b : ∀ X : C, G.obj.obj (op (op X)) →ₗ[ℤ] F.obj.obj (op X) →ₗ[ℤ] A)
@@ -397,6 +422,23 @@ private lemma tensorObjYonedaIso_naturality {G G' : ModCat.{v} Cᵒᵖ} (α : G 
   simpa only [comp_apply, tensor_map_app_tmul α ((yoneda C).obj X) Y x f,
     tensorObjYonedaIso_hom_tmul] using
     (ConcreteCategory.congr_hom (α.hom.naturality f.op.op) x).symm
+
+/-- Under the Yoneda evaluation isomorphism, tensoring the representable map induced by
+`f` acts as `F.map f.op`. -/
+@[simp↓]
+lemma yonedaTensorObjIso_hom_map_inv {V W : C} (f : W ⟶ V) (F : ModCat.{v} C)
+    (y : F.obj.obj (op V)) :
+    (yonedaTensorObjIso W F).hom
+      ((tensor.map ((yoneda Cᵒᵖ).map f.op)).app F ((yonedaTensorObjIso V F).inv y)) =
+      F.obj.map f.op y := by
+  let g := (yoneda Cᵒᵖ).map f.op
+  -- The Yoneda lift acts on morphisms through the underlying natural transformation.
+  have h : g.hom.app (op (op V)) (𝟙 (op V)) = f.op :=
+    (preadditiveYoneda_map_app_apply f.op _ _).trans (Category.id_comp f.op)
+  calc
+    _ = (yonedaTensorObjIso W F).hom (tmul V (g.hom.app (op (op V)) (𝟙 (op V))) y) := by
+      rw [yonedaTensorObjIso_inv_apply, tensor_map_app_tmul g F V (𝟙 (op V)) y]
+    _ = _ := by rw [h, yonedaTensorObjIso_hom_tmul]
 
 private lemma yonedaTensorObjIso_naturality {F F' : ModCat.{v} C} (β : F ⟶ F') (X : C) :
     (tensor.obj ((yoneda Cᵒᵖ).obj (op X))).map β ≫ (yonedaTensorObjIso X F').hom =
