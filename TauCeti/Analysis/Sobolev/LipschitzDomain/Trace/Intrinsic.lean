@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.Normed.Module.DiamFrontier
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GlobalExtension
+import TauCeti.Analysis.Sobolev.W1p.Locality
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 

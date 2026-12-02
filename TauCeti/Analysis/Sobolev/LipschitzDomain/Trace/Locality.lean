@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Infinity
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
-import TauCeti.Analysis.Calculus.BumpFunction.AEEq
+import TauCeti.Analysis.Sobolev.W1p.Locality
 
 /-!
 # Locality of the trace on a bounded Lipschitz domain
@@ -26,10 +26,11 @@ Both hold for every bounded linear operator `T` from `W^{1,p}(Ω)` to `L^q(σ)` 
 multiplication by smooth functions bounded together with their gradients
 (`TauCeti.W1p.apply_ae_eq_of_value_ae_eq_inter`), the second one when `T` moreover sends each
 function continuous up to the boundary to its restriction
-(`TauCeti.W1p.apply_ae_eq_of_continuousOn_inter`). This covers the trace in the model space `ℝ × E`
-(`TauCeti.W1p.frontierTrace`), the trace on a bounded Lipschitz domain of a Euclidean space for an
-arbitrary Haar measure (`TauCeti.W1p.frontierTraceOfIsLipschitzDomain`), and the trace at the
-infinite exponent (`TauCeti.W1p.frontierTraceTop`).
+(`TauCeti.W1p.apply_ae_eq_of_continuousOn_inter`); these generic statements are in
+`TauCeti.Analysis.Sobolev.W1p.Locality`. This file applies them to the trace in the model space
+`ℝ × E` (`TauCeti.W1p.frontierTrace`), the trace on a bounded Lipschitz domain of a Euclidean space
+for an arbitrary Haar measure (`TauCeti.W1p.frontierTraceOfIsLipschitzDomain`), and the trace at
+the infinite exponent (`TauCeti.W1p.frontierTraceTop`).
 
 ## The argument
 
@@ -38,13 +39,10 @@ neighbourhood `V` of `x`. If `u = v` on `Ω ∩ U`, then `ψ u = ψ v` in `W^{1,
 vanishes off `U`, so `ψ T u = T (ψ u) = T (ψ v) = ψ T v`, and `T u = T v` on `V`. If instead
 `u = f` on `Ω ∩ U`, then `ψ f`, extended by zero off the support of `ψ`, is continuous on
 `closure Ω`, and `ψ T u = T (ψ u) = ψ f`. The open sets `V` cover `U`
-(`IsOpen.ae_eq_restrict_of_forall_contDiff_mul_ae_eq`).
+(`IsOpen.ae_eq_restrict_of_forall_contDiff_smul_ae_eq`).
 
 ## Main declarations
 
-* `TauCeti.W1p.apply_ae_eq_of_value_ae_eq_inter`,
-  `TauCeti.W1p.apply_ae_eq_of_continuousOn_inter`: locality of an operator commuting with smooth
-  bounded multiplication.
 * `TauCeti.W1p.frontierTrace_ae_eq_of_value_ae_eq_inter`,
   `TauCeti.W1p.frontierTrace_ae_eq_of_continuousOn_inter`: the trace in the model space.
 * `TauCeti.W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_value_ae_eq_inter`,
@@ -67,84 +65,6 @@ open Bornology Filter MeasureTheory Module Set TopologicalSpace
 open scoped ENNReal NNReal ContDiff Gradient
 
 namespace TauCeti
-
-/-! ### Operators commuting with smooth bounded multiplication -/
-
-section Operator
-
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-  [MeasurableSpace F] [BorelSpace F] {mu : Measure F} [mu.IsAddHaarMeasure] {Ω : Opens F}
-  {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] {σ : Measure F} {T : W1p mu Ω p →L[ℝ] Lp ℝ q σ}
-  {U : Set F}
-
-/-- **Operators commuting with smooth multiplication are local.** Let `T` be a bounded linear
-operator from `W^{1,p}(Ω)` to `L^q(σ)` with `T (ψ u) = ψ T u` for every smooth `ψ` bounded together
-with its gradient on `Ω`. If `u = v` almost everywhere on `Ω ∩ U`, for an open set `U`, then
-`T u = T v` almost everywhere on `U` for `σ`. -/
-theorem W1p.apply_ae_eq_of_value_ae_eq_inter
-    (hmul : ∀ (ψ : F → ℝ) (hψ : ContDiff ℝ ∞ ψ) (M : ℝ) (hM : 0 ≤ M)
-      (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M) (u : W1p mu Ω p),
-      T (W1p.contDiffSMul ψ hψ hM hψM hgM u) =ᵐ[σ] fun x => ψ x * T u x)
-    (hU : IsOpen U) {u v : W1p mu Ω p}
-    (huv : W1p.value u =ᵐ[mu.restrict ((Ω : Set F) ∩ U)] W1p.value v) :
-    T u =ᵐ[σ.restrict U] T v := by
-  rw [inter_comm, ← Measure.restrict_restrict hU.measurableSet] at huv
-  have huv' := (ae_restrict_iff' hU.measurableSet).1 huv
-  refine hU.ae_eq_restrict_of_forall_contDiff_mul_ae_eq fun ψ hψ hcpt hts => ?_
-  obtain ⟨M, hM, hψM, hgM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hcpt
-  -- The cutoff vanishes off `U`, so `ψ u = ψ v`.
-  have heq : W1p.contDiffSMul ψ hψ hM (fun x _ => hψM x) (fun x _ => hgM x) u =
-      W1p.contDiffSMul ψ hψ hM (fun x _ => hψM x) (fun x _ => hgM x) v := by
-    refine W1p.ext_value (Lp.ext ?_)
-    filter_upwards [W1p.value_contDiffSMul_ae hψ hM (fun x _ => hψM x) (fun x _ => hgM x) u,
-      W1p.value_contDiffSMul_ae hψ hM (fun x _ => hψM x) (fun x _ => hgM x) v, huv']
-      with x hxu hxv hx
-    rw [hxu, hxv]
-    by_cases hxU : x ∈ U
-    · rw [hx hxU]
-    · rw [image_eq_zero_of_notMem_tsupport fun h => hxU (hts h), zero_smul, zero_smul]
-  exact (hmul ψ hψ M hM _ _ u).symm.trans
-    ((EventuallyEq.of_eq (congrArg (fun w => (T w : F → ℝ)) heq)).trans (hmul ψ hψ M hM _ _ v))
-
-/-- **Local boundary values of continuous functions.** Let `T` be a bounded linear operator from
-`W^{1,p}(Ω)` to `L^q(σ)` with `T (ψ u) = ψ T u` for every smooth `ψ` bounded together with its
-gradient on `Ω`, and sending every `u` represented by a function continuous on `closure Ω` to that
-function. If `u` agrees almost everywhere on `Ω ∩ U`, for an open set `U`, with a function `f`
-continuous on `closure Ω ∩ U`, then `T u = f` almost everywhere on `U` for `σ`. -/
-theorem W1p.apply_ae_eq_of_continuousOn_inter
-    (hmul : ∀ (ψ : F → ℝ) (hψ : ContDiff ℝ ∞ ψ) (M : ℝ) (hM : 0 ≤ M)
-      (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M) (u : W1p mu Ω p),
-      T (W1p.contDiffSMul ψ hψ hM hψM hgM u) =ᵐ[σ] fun x => ψ x * T u x)
-    (hT : ∀ (u : W1p mu Ω p) (f : F → ℝ), ContinuousOn f (closure (Ω : Set F)) →
-      W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f → T u =ᵐ[σ] f)
-    (hU : IsOpen U) {u : W1p mu Ω p} {f : F → ℝ} (hf : ContinuousOn f (closure (Ω : Set F) ∩ U))
-    (hu : W1p.value u =ᵐ[mu.restrict ((Ω : Set F) ∩ U)] f) :
-    T u =ᵐ[σ.restrict U] f := by
-  rw [inter_comm, ← Measure.restrict_restrict hU.measurableSet] at hu
-  have hu' := (ae_restrict_iff' hU.measurableSet).1 hu
-  refine hU.ae_eq_restrict_of_forall_contDiff_mul_ae_eq fun ψ hψ hcpt hts => ?_
-  obtain ⟨M, hM, hψM, hgM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hcpt
-  -- `ψ f` is continuous on `closure Ω`: near points off `U` it vanishes identically.
-  have hcont : ContinuousOn (fun x => ψ x * f x) (closure (Ω : Set F)) := by
-    intro x hx
-    by_cases hxU : x ∈ U
-    · exact hψ.continuous.continuousWithinAt.mul ((hf x ⟨hx, hxU⟩).mono_of_mem_nhdsWithin
-        (inter_mem_nhdsWithin _ (hU.mem_nhds hxU)))
-    refine ((continuousAt_const : ContinuousAt (fun _ : F => (0 : ℝ)) x).congr
-      ?_).continuousWithinAt
-    filter_upwards [(isClosed_tsupport ψ).isOpen_compl.mem_nhds fun h => hxU (hts h)] with y hy
-    rw [image_eq_zero_of_notMem_tsupport hy, zero_mul]
-  have hval : W1p.value (W1p.contDiffSMul ψ hψ hM (fun x _ => hψM x) (fun x _ => hgM x) u) =ᵐ[
-      mu.restrict (Ω : Set F)] fun x => ψ x * f x := by
-    filter_upwards [W1p.value_contDiffSMul_ae hψ hM (fun x _ => hψM x) (fun x _ => hgM x) u, hu']
-      with x hxu hx
-    rw [hxu, smul_eq_mul]
-    by_cases hxU : x ∈ U
-    · rw [hx hxU]
-    · rw [image_eq_zero_of_notMem_tsupport fun h => hxU (hts h), zero_mul, zero_mul]
-  exact (hmul ψ hψ M hM _ _ u).symm.trans (hT _ _ hcont hval)
-
-end Operator
 
 /-! ### The trace in the model space -/
 

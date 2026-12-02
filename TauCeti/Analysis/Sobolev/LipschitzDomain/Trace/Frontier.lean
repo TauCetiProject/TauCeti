@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.SurfaceMeasure
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GlobalExtension
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Kernel
+import TauCeti.Analysis.Sobolev.W1p.Locality
 import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -64,8 +65,6 @@ be continuous up to the boundary, with its boundary datum.
   Lipschitz constant used to construct it.
 * `TauCeti.W1p.w1p0Submodule_le_ker_frontierTrace`: functions in `W^{1,p}_0(Ω)` have zero trace.
 * `TauCeti.W1p.frontierTrace_contDiffSMul_ae`: the trace of `ψ u` is `ψ` times the trace of `u`.
-* `TauCeti.W1p.apply_contDiffSMul_ae_of_denseRange`: the same for every bounded operator with
-  prescribed values on functions continuous up to the boundary, given density of test functions.
 * `TauCeti.W1p.lipschitzChartTrace_ae_eq_zero_of_frontierTrace_ae_eq_zero`: if the trace vanishes
   on a set `Γ`, every local chart trace vanishes over the tangential parameters of `Γ`.
 * `TauCeti.W1p.mem_w1p0Submodule_iff_frontierTrace_eq_zero` and `TauCeti.W1p.ker_frontierTrace`:
@@ -95,58 +94,6 @@ open MeasureTheory Module Set TopologicalSpace
 open scoped ENNReal NNReal ContDiff Gradient Distributions
 
 namespace TauCeti
-
-/-! ### Operators with prescribed values on continuous functions -/
-
-section Multiplication
-
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-  [MeasurableSpace F] [BorelSpace F] {mu : Measure F} [mu.IsAddHaarMeasure] {U : Opens F}
-  {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] {σ : Measure F}
-  {T : W1p mu U p →L[ℝ] Lp ℝ q σ} {ψ : F → ℝ} {M : ℝ}
-
-/-- **A boundary-value operator commutes with smooth bounded multiplication.** Let `T` be a
-bounded linear operator from `W^{1,p}(U)` to `L^q(σ)`, for a measure `σ` carried by `closure U`,
-that sends every `u` represented by a function `f` continuous on `closure U` to `f`. If the
-restrictions to `U` of test functions on the whole space are dense in `W^{1,p}(U)`, then
-`T (ψ u) = ψ T u` almost everywhere for `σ`, for every smooth `ψ` bounded together with its gradient
-on `U`. The trace operators of bounded Lipschitz domains are such operators. The density argument
-is adapted from the flat version `TauCeti.W1p.hyperplaneTrace_contDiffSMul_ae` in
-`TauCeti.Analysis.Sobolev.Trace.Multiplication`. -/
-theorem W1p.apply_contDiffSMul_ae_of_denseRange
-    (hd : DenseRange fun φ : 𝓓((⊤ : Opens F), ℝ) =>
-      W1p.restrictL (le_top : U ≤ ⊤) (W1p.ofTestFunctionₗ mu ⊤ p φ))
-    (hT : ∀ (u : W1p mu U p) (f : F → ℝ), ContinuousOn f (closure (U : Set F)) →
-      W1p.value u =ᵐ[mu.restrict (U : Set F)] f → T u =ᵐ[σ] f)
-    (hσ : ∀ᵐ x ∂σ, x ∈ closure (U : Set F)) (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
-    (hψM : ∀ x ∈ U, |ψ x| ≤ M) (hgM : ∀ x ∈ U, ‖∇ ψ x‖ ≤ M) (u : W1p mu U p) :
-    T (W1p.contDiffSMul ψ hψ hM hψM hgM u) =ᵐ[σ] fun x => ψ x * T u x := by
-  -- `σ` lives on `closure U`, where `ψ` is still bounded by `M`.
-  have hB : MemLp ψ ∞ σ := memLp_top_of_bound hψ.continuous.aestronglyMeasurable M <|
-    hσ.mono fun x hx => closure_minimal (fun y hy => (Real.norm_eq_abs _).trans_le (hψM y hy))
-      (isClosed_le hψ.continuous.norm continuous_const) hx
-  let S : Lp ℝ q σ →L[ℝ] Lp ℝ q σ :=
-    (ContinuousLinearMap.lsmul ℝ ℝ).holderL σ ∞ q q (hB.toLp ψ)
-  have hS (f : Lp ℝ q σ) : S f =ᵐ[σ] fun x => ψ x * f x := by
-    filter_upwards [(ContinuousLinearMap.lsmul ℝ ℝ).coeFn_holder (r := q) (hB.toLp ψ) f,
-      hB.coeFn_toLp] with x hx hψx
-    simpa only [S, ContinuousLinearMap.holderL_apply_apply, hψx,
-      ContinuousLinearMap.lsmul_apply, smul_eq_mul] using hx
-  -- Both sides are continuous in `u`, so it suffices to check restrictions of test functions.
-  have heq : T (W1p.contDiffSMul ψ hψ hM hψM hgM u) = S (T u) := by
-    refine hd.induction_on u (isClosed_eq ?_ ?_) fun φ => ?_
-    · exact (T.continuous.comp (W1p.contDiffSMulL ψ hψ hM hψM hgM).continuous).congr fun v =>
-        congrArg _ (W1p.contDiffSMulL_apply hψ hM hψM hgM v)
-    · exact S.continuous.comp T.continuous
-    have hφ := W1p.value_restrictL_ofTestFunctionₗ_ae (mu := mu) (p := p) (le_top : U ≤ ⊤) φ
-    refine Lp.ext <| (hT _ _ (hψ.continuous.mul φ.continuous).continuousOn
-      (Filter.EventuallyEq.trans (W1p.value_contDiffSMul_ae hψ hM hψM hgM _)
-        (Filter.EventuallyEq.rfl.smul hφ))).trans ?_
-    exact ((hS _).trans (Filter.EventuallyEq.rfl.mul (hT _ _ φ.continuous.continuousOn hφ))).symm
-  exact (Filter.EventuallyEq.of_eq (congrArg (fun f : Lp ℝ q σ => (f : F → ℝ)) heq)).trans
-    (hS _)
-
-end Multiplication
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]

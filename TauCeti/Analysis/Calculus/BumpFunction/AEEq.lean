@@ -11,9 +11,10 @@ import TauCeti.MeasureTheory.Function.Gluing
 /-!
 # Almost everywhere equality tested by smooth cutoffs
 
-On a finite-dimensional real normed space, two real functions agree almost everywhere on an open
-set `U` as soon as their products with every smooth cutoff of compact support in `U` agree almost
-everywhere (`IsOpen.ae_eq_restrict_of_forall_contDiff_mul_ae_eq`). Near each point of `U` some
+On a finite-dimensional real normed space, two functions agree almost everywhere on an open set `U`
+as soon as their products with every smooth cutoff of compact support in `U` agree almost
+everywhere (`IsOpen.ae_eq_restrict_of_forall_contDiff_smul_ae_eq`). The functions take values in
+any type on which `ℝ` acts, for instance a real vector space. Near each point of `U` some
 cutoff equals `1`, and countably many such neighbourhoods cover `U`.
 
 This is how a statement about functions multiplied by cutoffs, such as the commutation of a trace
@@ -29,13 +30,14 @@ namespace TauCeti
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X]
   [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} {U : Set X}
+  {G : Type*} [MulAction ℝ G]
 
 /-- **Equality almost everywhere on an open set, tested by cutoffs.** Two functions agree almost
 everywhere on an open set `U` once their products with every smooth cutoff of compact support in
 `U` agree almost everywhere. -/
-theorem _root_.IsOpen.ae_eq_restrict_of_forall_contDiff_mul_ae_eq (hU : IsOpen U) {g h : X → ℝ}
+theorem _root_.IsOpen.ae_eq_restrict_of_forall_contDiff_smul_ae_eq (hU : IsOpen U) {g h : X → G}
     (H : ∀ ψ : X → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ U →
-      (fun x => ψ x * g x) =ᵐ[μ] fun x => ψ x * h x) :
+      (fun x => ψ x • g x) =ᵐ[μ] fun x => ψ x • h x) :
     g =ᵐ[μ.restrict U] h := by
   -- Near each point of `U` there is a cutoff supported in `U` and equal to one.
   choose! ψ hψ _ hone hcpt hts using fun x (hx : x ∈ U) =>
@@ -46,6 +48,6 @@ theorem _root_.IsOpen.ae_eq_restrict_of_forall_contDiff_mul_ae_eq (hU : IsOpen U
     ae_restrict_of_ae (H _ (hψ x x.property) (hcpt x x.property) (hts x x.property))]
     with y hy hgh
   have hy1 : ψ x y = 1 := interior_subset hy
-  simpa only [hy1, one_mul] using hgh
+  simpa only [hy1, one_smul] using hgh
 
 end TauCeti
