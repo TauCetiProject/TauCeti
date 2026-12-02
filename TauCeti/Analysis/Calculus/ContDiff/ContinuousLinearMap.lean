@@ -9,13 +9,11 @@ public import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Calculus.ContDiff.Compact
 
 /-!
-# Smoothness of coproducts and products of operator families
+# Smoothness of operator families: coproducts, products and moving operators
 
 The coproduct `(f x).coprod (g x)` of two `C^n` families of continuous linear maps is `C^n`
 (`ContDiffAt.continuousLinearMapCoprod`, `ContDiffOn.continuousLinearMapCoprod`), the smooth
-analogue of Mathlib's `ContinuousAt.continuousLinearMapCoprod`.
-(`ContDiffAt.continuousLinearMapCoprod`), the smooth analogue of Mathlib's
-`ContinuousAt.continuousLinearMapCoprod`. Likewise the operator
+analogue of Mathlib's `ContinuousAt.continuousLinearMapCoprod`. Likewise the operator
 `ContinuousLinearMap.pi (f x)` into a finite product, with `C^n` components `f x i`, is `C^n`
 (`ContDiffAt.continuousLinearMapPi`).
 
