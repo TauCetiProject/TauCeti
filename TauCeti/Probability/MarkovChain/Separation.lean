@@ -27,12 +27,12 @@ every state `s_x(t)` is the least `s` with this property. This one-sided compari
 strong stationary times control: such a time bounds `s_x(t)` by the probability that it has not
 yet occurred.
 
-For a Markov kernel and a probability measure `π`, the separation distance lies in `[0, 1]` and
-dominates half of Mathlib's total variation distance from the `t`-step law to `π`. For an
-invariant `π` it is nonincreasing in `t` and submultiplicative,
-`s_x(t + u) ≤ s_x(t) · sup_z s_z(u)`. For a chain reversible with respect to a positive `π`, it
-is controlled at time `2 t` by the worst-case distance `D(t)` between two starts at time `t`:
-`s_x(2 t) ≤ 1 - (1 - D(t))²`.
+The results in the rest of this paragraph assume a finite state space. For a Markov kernel and
+a probability measure `π`, the separation distance lies in `[0, 1]` and dominates half of
+Mathlib's total variation distance from the `t`-step law to `π`. For an invariant `π` it is
+nonincreasing in `t` and submultiplicative, `s_x(t + u) ≤ s_x(t) · sup_z s_z(u)`. For a chain
+reversible with respect to a positive `π`, it is controlled at time `2 t` by the worst-case
+distance `D(t)` between two starts at time `t`: `s_x(2 t) ≤ 1 - (1 - D(t))²`.
 
 ## Main declarations
 
@@ -40,14 +40,14 @@ is controlled at time `2 t` by the worst-case distance `D(t)` between two starts
 * `ProbabilityTheory.Kernel.one_sub_sepDist_mul_le`: the `t`-step law dominates
   `(1 - s_x(t)) • π` at every state; `ProbabilityTheory.Kernel.sepDist_le_iff_forall_one_sub_mul_le`
   is the converse when `π` charges every state.
-* `ProbabilityTheory.Kernel.tvDist_div_two_le_sepDist`: half the total variation distance from
-  the `t`-step law to `π` is at most `s_x(t)`.
-* `ProbabilityTheory.Kernel.sepDist_antitone`: for an invariant finite measure, `s_x` is
-  nonincreasing.
-* `ProbabilityTheory.Kernel.sepDist_add_le`: for an invariant probability measure,
-  `s_x(t + u) ≤ s_x(t) · sup_z s_z(u)`.
-* `ProbabilityTheory.Kernel.sepDist_two_mul_le`: for a reversible chain with a positive stationary
-  law, `s_x(2 t) ≤ 1 - (1 - D(t))²`.
+* `ProbabilityTheory.Kernel.tvDist_div_two_le_sepDist`: on a finite state space, half the total
+  variation distance from the `t`-step law to `π` is at most `s_x(t)`.
+* `ProbabilityTheory.Kernel.sepDist_antitone`: on a finite state space, for an invariant finite
+  measure, `s_x` is nonincreasing.
+* `ProbabilityTheory.Kernel.sepDist_add_le`: on a finite state space, for an invariant
+  probability measure, `s_x(t + u) ≤ s_x(t) · sup_z s_z(u)`.
+* `ProbabilityTheory.Kernel.sepDist_two_mul_le`: on a finite state space, for a reversible chain
+  with a positive stationary law, `s_x(2 t) ≤ 1 - (1 - D(t))²`.
 
 ## References
 
