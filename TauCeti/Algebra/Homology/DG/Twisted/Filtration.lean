@@ -33,7 +33,10 @@ module indexed by generators of index exactly `p`. Under this identification its
 differential acts coordinatewise by the coefficient differential. These are the filtered-complex
 and associated-graded inputs to the spectral sequence of a twisted complex. Restriction to the
 generators of a fixed index gives a short exact sequence of the filtration stages and the
-zero-cocycle complex, with the restriction map as cokernel of the stage inclusion.
+zero-cocycle complex, with the restriction map as cokernel of the stage inclusion. For
+coefficients concentrated in degree zero, extension by zero identifies the families on the
+generators of one index with the chains of the corresponding total degree
+(`TauCeti.indexExtendEquivTwistedTotalGrading`).
 
 ## References
 
@@ -182,6 +185,47 @@ theorem indexExtend_mem_twistedTotalGrading {ℳ : ℤ → Submodule R M} {n : �
   -- `{x | ind x = p}` is definitionally `{x : P // ind x = p}`.
   unfold indexExtend
   exact extendByZero_mem_twistedTotalGrading (S := {x | ind x = p}) hf
+
+/-- **Families on the generators of one index as chains of one total degree.** For coefficients
+concentrated in degree zero, the chains of total degree `n` for the grading `ind'` are the
+families supported on the generators sitting in degree `n`. When these are the generators of
+index `p` for `ind`, extension by zero identifies the families indexed by them with the chains of
+total degree `n`; the inverse restricts a chain to them. -/
+noncomputable def indexExtendEquivTwistedTotalGrading {ind' : P → ℤ} {n : ℤ}
+    (h : ∀ x, ind x = p ↔ n + ind' x = 0) :
+    ({x : P // ind x = p} → M) ≃ₗ[R] twistedTotalGrading (trivialGrading R M) ind' n :=
+  LinearEquiv.ofLinearMap
+    (LinearMap.codRestrict _ (indexExtend R M ind p) fun g ↦
+      mem_twistedTotalGrading_iff.2 fun x ↦ (mem_trivialGrading_iff R M).2 <| by
+        by_cases hx : ind x = p
+        · exact Or.inl ((h x).1 hx)
+        · exact Or.inr (indexExtend_apply_of_ne g hx))
+    (LinearMap.funLeft R M (Subtype.val : {x : P // ind x = p} → P) ∘ₗ Submodule.subtype _)
+    (LinearMap.ext fun g ↦ Subtype.ext <| funext fun x ↦ by
+      rw [LinearMap.comp_apply, LinearMap.codRestrict_apply, LinearMap.id_apply]
+      by_cases hx : ind x = p
+      · exact indexExtend_apply_of_eq _ hx
+      · rw [indexExtend_apply_of_ne _ hx]
+        rcases (mem_trivialGrading_iff R M).1 (mem_twistedTotalGrading_iff.1 g.property x) with
+          hn | hg
+        · exact (hx ((h x).2 hn)).elim
+        · exact hg.symm)
+    (LinearMap.ext fun g ↦ funLeft_indexExtend (R := R) g)
+
+/-- The identification of the families on the generators of index `p` with the chains of total
+degree `n` is extension by zero. -/
+theorem coe_indexExtendEquivTwistedTotalGrading_apply {ind' : P → ℤ} {n : ℤ}
+    (h : ∀ x, ind x = p ↔ n + ind' x = 0) (g : {x : P // ind x = p} → M) :
+    (indexExtendEquivTwistedTotalGrading (R := R) h g : P → M) = indexExtend R M ind p g :=
+  (rfl)
+
+/-- The inverse of the identification of the families on the generators of index `p` with the
+chains of total degree `n` restricts a chain to the generators of index `p`. -/
+theorem indexExtendEquivTwistedTotalGrading_symm_apply {ind' : P → ℤ} {n : ℤ}
+    (h : ∀ x, ind x = p ↔ n + ind' x = 0)
+    (g : twistedTotalGrading (trivialGrading R M) ind' n) (x : {x : P // ind x = p}) :
+    (indexExtendEquivTwistedTotalGrading (R := R) h).symm g x = (g : P → M) x :=
+  (rfl)
 
 end IndexExtend
 

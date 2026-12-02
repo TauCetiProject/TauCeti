@@ -221,15 +221,13 @@ theorem IsDGRightModule.coe_apply_classicalAction_op
     (e (classicalAction L (op a) v) : hM.Cohomology) =
       Finsupp.linearCombination R (fun g ↦ hM.cohomologyRepresentation g⁻¹ (e v))
         (loopChainToGroupAlgebra B b R a).coeff := by
-  rw [classicalAction_op_apply, MonoidAlgebra.lift_apply, unop_finsuppSum,
-    Finsupp.linearCombination_apply, Finsupp.sum, Finsupp.sum, LinearMap.sum_apply, map_sum,
-    Submodule.coe_sum]
-  refine Finset.sum_congr rfl fun g _ ↦ ?_
-  rw [unop_smul, LinearMap.smul_apply, map_smul, Submodule.coe_smul,
-    LocalCoefficientSystem.fiberRightAction_apply, unop_op,
-    ← Representation.Equiv.coe_toIntertwiningMap,
-    Representation.IntertwiningMap.isIntertwining, coe_cohomologyGradingRepresentation_apply,
-    Representation.Equiv.coe_toIntertwiningMap]
+  -- The one substantive step: `e` intertwines the two representations.
+  have he (g : FundamentalGroup B b) (w : L.obj (FundamentalGroupoid.mk b)) :
+      e (L.monodromyRepresentation b g w) = hM.cohomologyGradingRepresentation k g (e w) :=
+    Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g w
+  simp [classicalAction_op_apply, MonoidAlgebra.lift_apply, Finsupp.linearCombination_apply,
+    Finsupp.sum, map_sum, LocalCoefficientSystem.fiberRightAction_apply, he,
+    -LocalCoefficientSystem.monodromyRepresentation_apply]
 
 variable {P : Type uP} [Fintype P] {ind : P → ℤ} (m : LoopTwistingCocycle B b R P ind)
 
@@ -243,12 +241,9 @@ theorem TwistingCocycle.symm_indexCohomologyEntry_apply
     (hxy : ind x = ind y + 1) (v : hM.cohomologyGrading k) :
     e.symm (m.indexCohomologyEntry hM k hxy v) =
       k.negOnePow • classicalAction L (op (m.m x y)) (e.symm v) := by
-  rw [← Representation.Equiv.coe_symm, LinearEquiv.symm_apply_eq,
-    Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.coe_toIntertwiningMap]
-  refine Subtype.ext ?_
-  rw [m.coe_indexCohomologyEntry_apply_eq_smul_linearCombination hM k hxy, map_zsmul_unit,
-    Submodule.coe_smul_of_tower, hM.coe_apply_classicalAction_op e,
-    Representation.Equiv.coe_symm, Representation.Equiv.apply_symm_apply, map_m,
+  refine (LinearEquiv.symm_apply_eq e.toLinearEquiv).2 (Subtype.ext ?_)
+  simp [m.coe_indexCohomologyEntry_apply_eq_smul_linearCombination hM k hxy,
+    hM.coe_apply_classicalAction_op e, map_m, Representation.Equiv.toLinearEquiv_apply,
     loopChainToGroupAlgebraDGAlgHom_apply]
 
 /-- **The classical differential on a classical local system with fibre `H^k(𝓕)`**: under an

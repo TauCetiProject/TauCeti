@@ -32,12 +32,13 @@ fundamental group (`TauCeti.IsDGRightModule.cohomologyGradingRepresentation`).
 
 * **The entries.** Under `e`, the entry of `indexCohomologyComplex` between critical points of
   consecutive index is `(-1)^k` times the action of the entry of the Barraud–Cornea cocycle on the
-  fibre of `L` (`TauCeti.TwistingCocycle.symm_indexCohomologyD_apply`), and
-  that action is the component of the Morse boundary with coefficients in `θ^* L`, read through
-  the transport of the fibres along `θ x = y₀`
-  (`IsMorseSmale.classicalAction_barraudCorneaCocycle_m_eq_twistedMorseBoundaryMap`).
+  fibre of `L` (`TauCeti.TwistingCocycle.symm_indexCohomologyD_apply`). These actions form the
+  twisted differential of the cocycle on the fibre `L(y₀)`, which the transport of the fibres
+  along `θ x = y₀` carries to the Morse boundary with coefficients in `θ^* L`
+  (`IsMorseSmale.criticalPointsFiberTransportEquiv_twistedDifferential_eq_twistedMorseBoundary`).
 * **The terms.** In degree `q`, the families indexed by the critical points of index `q` with
-  values in `H^k(𝓕)` are identified, through `e` and the transport along `θ x = y₀`, with the
+  values in `H^k(𝓕)` are identified, through `e`, extension by zero
+  (`TauCeti.indexExtendEquivTwistedTotalGrading`) and the transport along `θ x = y₀`, with the
   families supported on the critical points of index `q` with values in the fibres of `θ^* L`
   (`TauCeti.indexCohomologyEquivTwistedMorseGrading`), and this identification carries the
   differential of `indexCohomologyComplex` to `(-1)^k` times the Morse boundary
@@ -63,8 +64,11 @@ fundamental group (`TauCeti.IsDGRightModule.cohomologyGradingRepresentation`).
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
+* `indexCohomologyComplexXIso`: the identification of the terms twisted by the signs
+  `(-1)^{k q}`, which commutes with the differentials (`indexCohomologyComplexXIso_hom_comp_d`).
 * `indexCohomologyComplexHomologyIso`: the homology of `indexCohomologyComplex` is the Morse
-  homology with coefficients in `θ^* L`.
+  homology with coefficients in `θ^* L`; it is induced by `indexCohomologyComplexXIso`
+  (`homologyπ_indexCohomologyComplexHomologyIso_hom`).
 * `dgMorseSpectralSequenceSecondPageXIso`: the second page of the index spectral sequence of the
   DG Morse complex is Morse homology with coefficients in `θ^* L`.
 * `dgMorseSpectralSequenceSecondPageXIsoOfRepresentation`,
@@ -104,36 +108,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-! ### The terms -/
 
-/-- Families indexed by the critical points of Morse index `q` with values in the fibre `L(y₀)`,
-extended by zero and transported along `θ x = y₀`, are the chains of degree `-q` of the Morse
-complex with coefficients in `θ^* L`. -/
-private noncomputable def fiberEquivTwistedMorseGrading (q : ℤ) :
-    ({x : criticalPoints 𝓘(ℝ, E) f // (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) = q} →
-        L.obj (FundamentalGroupoid.mk y₀)) ≃ₗ[R]
-      twistedMorseGrading (E := E) f
-        ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L) (-q) where
-  toFun c := ⟨criticalPointsFiberTransportEquiv hθ L fun x ↦
-      if hx : (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) = q then c ⟨x, hx⟩ else 0, by
-    rw [mem_twistedMorseGrading_iff]
-    intro p hp
-    rw [criticalPointsFiberTransportEquiv_apply, dite_eq_right (by omega)]
-    exact map_zero _⟩
-  map_add' c d := Subtype.ext <| (congrArg (criticalPointsFiberTransportEquiv hθ L)
-    (funext fun x ↦ by dsimp only [Pi.add_apply]; split_ifs <;> simp)).trans (map_add _ _ _)
-  map_smul' a c := Subtype.ext <| (congrArg (criticalPointsFiberTransportEquiv hθ L)
-    (funext fun x ↦ by dsimp only [Pi.smul_apply]; split_ifs <;> simp)).trans (map_smul _ _ _)
-  invFun g x := (criticalPointsFiberTransportEquiv hθ L).symm g x
-  left_inv c := funext fun x ↦ by
-    simp only [LinearEquiv.symm_apply_apply, dite_eq_left x.property, Subtype.coe_eta]
-  right_inv g := Subtype.ext <| by
-    refine ((congrArg (criticalPointsFiberTransportEquiv hθ L) (funext fun x ↦ ?_)).trans
-      ((criticalPointsFiberTransportEquiv hθ L).apply_symm_apply g.val))
-    split_ifs with hx
-    · rfl
-    · rw [criticalPointsFiberTransportEquiv_symm_apply,
-        (mem_twistedMorseGrading_iff.mp g.property) x (by omega)]
-      exact (map_zero _).symm
-
 /-- **The terms of the classical complex as chains of the Morse complex.** A family `c` indexed by
 the critical points of Morse index `q` with values in `H^k(𝓕)` goes, through the identification
 `e` of `H^k(𝓕)` with the fibre at `y₀` of a local system `L` and the transport along `θ x = y₀`
@@ -145,7 +119,10 @@ noncomputable def indexCohomologyEquivTwistedMorseGrading (q : ℤ) :
         𝓕.isDGRightModule.cohomologyGrading k) ≃ₗ[R]
       twistedMorseGrading (E := E) f
         ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L) (-q) :=
-  LinearEquiv.piCongrRight (fun _ ↦ e.toLinearEquiv.symm) ≪≫ₗ fiberEquivTwistedMorseGrading hθ L q
+  LinearEquiv.piCongrRight (fun _ ↦ e.toLinearEquiv.symm) ≪≫ₗ
+    indexExtendEquivTwistedTotalGrading (fun _ ↦ by omega) ≪≫ₗ
+      (criticalPointsFiberTransportEquiv hθ L).ofSubmodules _ _
+        (map_twistedTotalGrading_criticalPointsFiberTransportEquiv_eq_twistedMorseGrading hθ L (-q))
 
 /-- The identification of the terms of the classical complex with the chains of the Morse complex
 extends a family by zero, reads it through `e` and transports it along `θ x = y₀`. -/
@@ -156,10 +133,13 @@ theorem coe_indexCohomologyEquivTwistedMorseGrading_apply {q : ℤ}
         (p : criticalPoints 𝓘(ℝ, E) f) →
           ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L).obj
             (FundamentalGroupoid.mk (p : M))) =
-      criticalPointsFiberTransportEquiv hθ L fun x ↦
-        if hx : (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) = q then e.toLinearEquiv.symm (c ⟨x, hx⟩)
-        else 0 :=
-  (rfl)
+      criticalPointsFiberTransportEquiv hθ L
+        (indexExtend R _ (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
+          q fun x ↦ e.toLinearEquiv.symm (c x)) := by
+  rw [indexCohomologyEquivTwistedMorseGrading, LinearEquiv.trans_apply,
+    LinearEquiv.ofSubmodules_apply, LinearEquiv.trans_apply,
+    coe_indexExtendEquivTwistedTotalGrading_apply]
+  rfl
 
 /-- The identification of the terms of the classical complex with the chains of the Morse complex,
 at a critical point of index `q`: the transport along `θ x = y₀` of the value of the family read
@@ -175,7 +155,7 @@ theorem coe_indexCohomologyEquivTwistedMorseGrading_apply_of_eq {q : ℤ}
       LocalCoefficientSystem.transport L ((Path.Homotopic.Quotient.refl y₀).cast rfl (hθ x))
         (e.toLinearEquiv.symm (c ⟨x, hx⟩)) := by
   rw [coe_indexCohomologyEquivTwistedMorseGrading_apply, criticalPointsFiberTransportEquiv_apply,
-    dite_eq_left hx]
+    indexExtend_apply_of_eq (x := x) _ hx]
 
 /-- The identification of the terms of the classical complex with the chains of the Morse complex
 vanishes at the critical points whose index is not `q`. -/
@@ -189,6 +169,25 @@ theorem coe_indexCohomologyEquivTwistedMorseGrading_apply_of_ne {q : ℤ}
             (FundamentalGroupoid.mk (p : M))) x = 0 :=
   (mem_twistedMorseGrading_iff.mp (indexCohomologyEquivTwistedMorseGrading hθ 𝓕 L e q c).property)
     x (by omega)
+
+/-- The inverse of the identification of the terms of the classical complex with the chains of the
+Morse complex reads a chain at a critical point of index `q`, transports it back along
+`θ x = y₀` and applies `e`. -/
+theorem indexCohomologyEquivTwistedMorseGrading_symm_apply {q : ℤ}
+    (g : twistedMorseGrading (E := E) f
+      ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L) (-q))
+    (x : {x : criticalPoints 𝓘(ℝ, E) f // (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) = q}) :
+    (indexCohomologyEquivTwistedMorseGrading hθ 𝓕 L e q).symm g x =
+      e ((LocalCoefficientSystem.transport L
+        ((Path.Homotopic.Quotient.refl y₀).cast rfl (hθ x))).symm
+          ((g : (p : criticalPoints 𝓘(ℝ, E) f) →
+            ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L).obj
+              (FundamentalGroupoid.mk (p : M))) x)) := by
+  rw [indexCohomologyEquivTwistedMorseGrading, LinearEquiv.symm_trans_apply,
+    LinearEquiv.symm_trans_apply, LinearEquiv.piCongrRight_symm, LinearEquiv.piCongrRight_apply,
+    indexExtendEquivTwistedTotalGrading_symm_apply, LinearEquiv.ofSubmodules_symm_apply,
+    criticalPointsFiberTransportEquiv_symm_apply, LinearEquiv.symm_symm,
+    Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.coe_toIntertwiningMap]
 
 /-! ### The differential -/
 
@@ -209,24 +208,6 @@ variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace
       hX.trajectorySign (𝔬.chart x) (𝔬.chart y) (𝔬.orientation x) (𝔬.orientation y) hxy
         (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hxy w))
 
-include hS in
-/-- The action of an entry of the Barraud–Cornea cocycle on the fibre `L(y₀)`, transported along
-`θ y = y₀`, is the component from `x` to `y` of the Morse boundary with coefficients in `θ^* L`
-applied to the transport along `θ x = y₀`. -/
-private theorem transport_classicalAction_barraudCorneaCocycle_m (x y : criticalPoints 𝓘(ℝ, E) f)
-    (v : L.obj (FundamentalGroupoid.mk y₀)) :
-    LocalCoefficientSystem.transport L ((Path.Homotopic.Quotient.refl y₀).cast rfl (hθ y))
-        (classicalAction (x := y₀) L (op ((hX.barraudCorneaCocycle hf hdense hθ hc S).m x y)) v) =
-      hX.twistedMorseBoundaryMap 𝔬
-        ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L) x y
-          (LocalCoefficientSystem.transport L ((Path.Homotopic.Quotient.refl y₀).cast rfl (hθ x))
-            v) := by
-  rw [h.classicalAction_barraudCorneaCocycle_m_eq_twistedMorseBoundaryMap hf hdense hθ hc
-    (fun _ ↦ rfl) S 𝔬 hS L x y]
-  -- The fibres of `θ^* L` are those of `L` only up to unfolding the pullback, so the cancellation
-  -- of the transport against its inverse is applied in term mode.
-  exact LinearEquiv.apply_symm_apply _ _
-
 include h hS in
 /-- **The classical complex is the Morse complex with local coefficients, up to sign.** The
 identification `indexCohomologyEquivTwistedMorseGrading` of the families indexed by the critical
@@ -244,41 +225,43 @@ theorem coe_indexCohomologyEquivTwistedMorseGrading_indexCohomologyD (q : ℤ)
       k.negOnePow • hX.twistedMorseBoundary 𝔬
         ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L) hf
           (indexCohomologyEquivTwistedMorseGrading hθ 𝓕 L e (q + 1) c) := by
-  funext y
-  -- Only the critical points of index `q + 1` contribute to the Morse boundary of the chain.
-  have hzero : ∑ p : {p : criticalPoints 𝓘(ℝ, E) f //
-      ¬(manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) = q + 1},
-      hX.twistedMorseBoundaryMap 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L)
-        p y ((indexCohomologyEquivTwistedMorseGrading hθ 𝓕 L e (q + 1) c :
-          (p : criticalPoints 𝓘(ℝ, E) f) →
-            ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L).obj
-              (FundamentalGroupoid.mk (p : M))) p) = 0 :=
-    Fintype.sum_eq_zero _ fun p ↦ by
-      rw [coe_indexCohomologyEquivTwistedMorseGrading_apply_of_ne hθ 𝓕 L e c p.property]
-      exact map_zero _
-  rw [Pi.smul_apply, twistedMorseBoundary_apply, finsum_eq_sum_of_fintype,
-    ← Fintype.sum_subtype_add_sum_subtype
-      (fun p : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) = q + 1),
-    hzero, add_zero]
+  -- The family `c` read through `e` and extended by zero is a chain `g` of degree `-(q + 1)` of the
+  -- twisted complex of the fibre `L(y₀)`, on which the Morse boundary is the twisted differential.
+  have hg := (indexExtendEquivTwistedTotalGrading (R := R)
+    (ind' := fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
+    (n := -(q + 1)) (fun _ ↦ by omega) fun x ↦ e.toLinearEquiv.symm (c x)).property
+  rw [coe_indexExtendEquivTwistedTotalGrading_apply] at hg
+  rw [coe_indexCohomologyEquivTwistedMorseGrading_apply,
+    coe_indexCohomologyEquivTwistedMorseGrading_apply,
+    ← h.criticalPointsFiberTransportEquiv_twistedDifferential_eq_twistedMorseBoundary hf hdense hθ
+      hc S 𝔬 hS L, ← map_zsmul_unit]
+  refine congrArg _ (funext fun y ↦ ?_)
   by_cases hy : (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) = q
-  · rw [coe_indexCohomologyEquivTwistedMorseGrading_apply_of_eq hθ 𝓕 L e _ hy,
-      Representation.Equiv.coe_symm, TwistingCocycle.symm_indexCohomologyD_apply, map_zsmul_unit,
-      map_sum]
+  · -- Only the critical points of index `q + 1` contribute to the twisted differential of `g`.
+    rw [indexExtend_apply_of_eq (x := y) _ hy, Representation.Equiv.coe_symm,
+      TwistingCocycle.symm_indexCohomologyD_apply, Pi.smul_apply,
+      twistedDifferential_trivialGrading_apply, LinearMap.zero_apply, zero_add,
+      ← Fintype.sum_subtype_add_sum_subtype
+        (fun p : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) = q + 1),
+      Fintype.sum_eq_zero (fun p : {p : criticalPoints 𝓘(ℝ, E) f //
+          ¬(manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) = q + 1} ↦ _)
+        fun p ↦ by rw [indexExtend_apply_of_ne (x := p.val) _ p.property, smul_zero],
+      add_zero]
     refine congrArg _ (Finset.sum_congr rfl fun x _ ↦ ?_)
-    rw [coe_indexCohomologyEquivTwistedMorseGrading_apply_of_eq hθ 𝓕 L e c x.property,
-      Representation.Equiv.coe_symm]
-    exact transport_classicalAction_barraudCorneaCocycle_m hθ L h hf hdense hc S 𝔬 hS _ _ _
-  · rw [coe_indexCohomologyEquivTwistedMorseGrading_apply_of_ne hθ 𝓕 L e _ hy,
-      Finset.sum_eq_zero (fun x _ ↦ by
-        rw [twistedMorseBoundaryMap_of_not_morseIndex_eq_add_one (by have := x.property; omega)]
-        rfl), smul_zero]
+    rw [indexExtend_apply_of_eq (x := x.val) _ x.property, op_smul_eq_classicalAction]
+  · -- The twisted differential of `g` has degree `-q`, so it vanishes off the index `q`.
+    rcases (mem_trivialGrading_iff R _).1 (mem_twistedTotalGrading_iff.1
+      ((hX.barraudCorneaCocycle hf hdense hθ hc S).twistedDifferential_mem_twistedTotalGrading 0
+        (isDGRightModule_fiber L).isHomogeneous hg) y) with hy' | hy'
+    · omega
+    · rw [indexExtend_apply_of_ne (x := y) _ hy, Pi.smul_apply, hy', smul_zero]
 
 /-! ### The homology -/
 
 include h hS in
 /-- The identification `indexCohomologyEquivTwistedMorseGrading` in degree `q`, twisted by the sign
 `(-1)^{k q}`, as an isomorphism of the terms of the classical complex and of the Morse complex. -/
-private noncomputable def indexCohomologyComplexXIso (q : ℤ) :
+noncomputable def indexCohomologyComplexXIso (q : ℤ) :
     ((hX.barraudCorneaCocycle hf hdense hθ hc S).indexCohomologyComplex 𝓕.isDGRightModule k).X q ≅
       (hX.twistedMorseComplex 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L) hf
         (h.twistedMorseBoundary_comp_twistedMorseBoundary_pullback_eq_zero hf hdense hθ hc S 𝔬
@@ -289,7 +272,7 @@ private noncomputable def indexCohomologyComplexXIso (q : ℤ) :
 
 /-- On families, the sign-twisted identification of the terms in degree `q` is `(-1)^{k q}` times
 `indexCohomologyEquivTwistedMorseGrading`. -/
-private theorem coe_twistedMorseComplexXEquiv_indexCohomologyComplexXIso_hom (q : ℤ)
+theorem coe_twistedMorseComplexXEquiv_indexCohomologyComplexXIso_hom (q : ℤ)
     (c : {x : criticalPoints 𝓘(ℝ, E) f // (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) = q} →
       𝓕.isDGRightModule.cohomologyGrading k) :
     (twistedMorseComplexXEquiv hf _ (-q)
@@ -310,7 +293,7 @@ private theorem coe_twistedMorseComplexXEquiv_indexCohomologyComplexXIso_hom (q 
 
 include h hS in
 /-- The sign-twisted identifications of the terms commute with the differentials. -/
-private theorem indexCohomologyComplexXIso_hom_comp_d (i j : ℤ) (hij : i = j + 1) :
+theorem indexCohomologyComplexXIso_hom_comp_d (i j : ℤ) (hij : i = j + 1) :
     (indexCohomologyComplexXIso hθ 𝓕 L e h hf hdense hc S 𝔬 hS i).hom ≫
         (hX.twistedMorseComplex 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L) hf
           (h.twistedMorseBoundary_comp_twistedMorseBoundary_pullback_eq_zero hf hdense hθ hc S 𝔬
@@ -321,24 +304,15 @@ private theorem indexCohomologyComplexXIso_hom_comp_d (i j : ℤ) (hij : i = j +
   subst hij
   refine ModuleCat.hom_ext (LinearMap.ext fun c ↦ (twistedMorseComplexXEquiv hf _ (-j)).injective
     (Subtype.ext ?_))
-  rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply]
-  -- Read `c` as a family, so that the lemmas on families apply to it.
-  revert c
-  intro (c : {x : criticalPoints 𝓘(ℝ, E) f // (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) = j + 1} →
-    𝓕.isDGRightModule.cohomologyGrading k)
-  -- The differential of `indexCohomologyComplex` is `ModuleCat.ofHom` of `indexCohomologyD`, whose
-  -- underlying map `ModuleCat.hom_ofHom` does not rewrite here, as the source is not syntactically
-  -- `ModuleCat.of`; it is read off definitionally.
-  have hd : ((((hX.barraudCorneaCocycle hf hdense hθ hc S).indexCohomologyComplex
-      𝓕.isDGRightModule k).d (j + 1) j).hom c) =
-        (hX.barraudCorneaCocycle hf hdense hθ hc S).indexCohomologyD 𝓕.isDGRightModule k j c := by
-    rw [TwistingCocycle.indexCohomologyComplex_d]
-    rfl
-  rw [hd, twistedMorseComplexXEquiv_d_of_add_one_eq hf _ (by ring),
+  rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
+    (hX.barraudCorneaCocycle hf hdense hθ hc S).indexCohomologyComplex_d_hom_apply
+      𝓕.isDGRightModule k j c,
+    twistedMorseComplexXEquiv_d_of_add_one_eq hf _ (by ring),
     coe_twistedMorseComplexXEquiv_indexCohomologyComplexXIso_hom hθ 𝓕 L e h hf hdense hc S 𝔬 hS
       (j + 1) c,
     coe_twistedMorseComplexXEquiv_indexCohomologyComplexXIso_hom,
-    coe_indexCohomologyEquivTwistedMorseGrading_indexCohomologyD hθ 𝓕 L e h hf hdense hc S 𝔬 hS,
+    coe_indexCohomologyEquivTwistedMorseGrading_indexCohomologyD hθ 𝓕 L e h hf hdense hc S 𝔬 hS j
+      c,
     map_zsmul_unit, smul_smul, mul_add, mul_one, Int.negOnePow_add]
 
 include h hS in
@@ -366,6 +340,34 @@ noncomputable def indexCohomologyComplexHomologyIso (q : ℤ) :
       (by rw [CochainComplex.prev]; ring) (by rw [CochainComplex.next]; ring)).symm
 
 include h hS in
+/-- The isomorphism `indexCohomologyComplexHomologyIso` is induced by the sign-twisted
+identifications `indexCohomologyComplexXIso` of the terms: it sends the class of a cycle of the
+classical complex in degree `q` to the class of its image in the Morse complex. -/
+theorem homologyπ_indexCohomologyComplexHomologyIso_hom (q : ℤ) :
+    ((hX.barraudCorneaCocycle hf hdense hθ hc S).indexCohomologyComplex
+        𝓕.isDGRightModule k).homologyπ q ≫
+        (indexCohomologyComplexHomologyIso hθ 𝓕 L e h hf hdense hc S 𝔬 hS q).hom =
+      (hX.twistedMorseComplex 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L) hf
+        (h.twistedMorseBoundary_comp_twistedMorseBoundary_pullback_eq_zero hf hdense hθ hc S 𝔬
+          hS L)).liftCycles
+        (((hX.barraudCorneaCocycle hf hdense hθ hc S).indexCohomologyComplex
+          𝓕.isDGRightModule k).iCycles q ≫
+            (indexCohomologyComplexXIso hθ 𝓕 L e h hf hdense hc S 𝔬 hS q).hom)
+        (-(q - 1)) (by rw [CochainComplex.next]; ring)
+        (by rw [Category.assoc, indexCohomologyComplexXIso_hom_comp_d hθ 𝓕 L e h hf hdense hc S 𝔬 hS
+          q (q - 1) (by ring), HomologicalComplex.iCycles_d_assoc, Limits.zero_comp]) ≫
+      (hX.twistedMorseComplex 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L) hf
+        (h.twistedMorseBoundary_comp_twistedMorseBoundary_pullback_eq_zero hf hdense hθ hc S 𝔬
+          hS L)).homologyπ (-q) := by
+  simp only [indexCohomologyComplexHomologyIso, Iso.trans_hom, Iso.symm_hom,
+    HomologicalComplex.π_homologyIsoSc'_hom_assoc, ShortComplex.homologyMapIso_hom,
+    ShortComplex.homologyπ_naturality_assoc, HomologicalComplex.π_homologyIsoSc'_inv]
+  rw [← Category.assoc, ← Category.assoc]
+  congr 1
+  rw [← cancel_mono (HomologicalComplex.iCycles _ _)]
+  simp
+
+include h hS in
 /-- **The second page of the index spectral sequence of the DG Morse complex is Morse homology
 with local coefficients.** The object at `(a, b)` of the second page (page `3` in Mathlib's
 numbering) of the index spectral sequence of the DG Morse complex with coefficients in a DG local
@@ -384,6 +386,19 @@ noncomputable def dgMorseSpectralSequenceSecondPageXIso [DecidableEq (criticalPo
   (hX.barraudCorneaCocycle hf hdense hθ hc S).indexSpectralSequenceSecondPageXIsoCohomology
       𝓕.isDGRightModule a b ≪≫
     indexCohomologyComplexHomologyIso hθ 𝓕 L e h hf hdense hc S 𝔬 hS (b + 1)
+
+include h hS in
+/-- The second-page isomorphism with coefficients in `θ^* L` is the second-page isomorphism
+`indexSpectralSequenceSecondPageXIsoCohomology` with coefficients in `H(𝓕)` followed by
+`indexCohomologyComplexHomologyIso`. -/
+theorem dgMorseSpectralSequenceSecondPageXIso_eq [DecidableEq (criticalPoints 𝓘(ℝ, E) f)]
+    {a b : ℤ} (e : (L.monodromyRepresentation y₀).Equiv
+      (𝓕.isDGRightModule.cohomologyGradingRepresentation (a + 2 * b + 1))) :
+    dgMorseSpectralSequenceSecondPageXIso hθ 𝓕 L h hf hdense hc S 𝔬 hS e =
+      (hX.barraudCorneaCocycle hf hdense hθ hc S).indexSpectralSequenceSecondPageXIsoCohomology
+          𝓕.isDGRightModule a b ≪≫
+        indexCohomologyComplexHomologyIso hθ 𝓕 L e h hf hdense hc S 𝔬 hS (b + 1) :=
+  (rfl)
 
 include h hS in
 /-- **The second page with coefficients in the local system of `H^k(𝓕)`.** On a path-connected
@@ -406,6 +421,22 @@ noncomputable def dgMorseSpectralSequenceSecondPageXIsoOfRepresentation [PathCon
       -- Every fibre of the local system of a representation on `V` is `V` by definition, so both
       -- sides are the action of `g` composed with the identity of `V`.
       rfl)
+
+include h hS in
+/-- The second-page isomorphism with coefficients in the local system of `H^{a + 2b + 1}(𝓕)` is
+`dgMorseSpectralSequenceSecondPageXIso` for any identification of the fibre at `y₀` with
+`H^{a + 2b + 1}(𝓕)` that is the identity of the underlying module. -/
+theorem dgMorseSpectralSequenceSecondPageXIsoOfRepresentation_eq [PathConnectedSpace Y]
+    [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] (a b : ℤ)
+    (e : ((LocalCoefficientSystem.ofRepresentation y₀
+      (𝓕.isDGRightModule.cohomologyGradingRepresentation (a + 2 * b + 1))).monodromyRepresentation
+        y₀).Equiv (𝓕.isDGRightModule.cohomologyGradingRepresentation (a + 2 * b + 1)))
+    (he : ∀ v, e v = v) :
+    dgMorseSpectralSequenceSecondPageXIsoOfRepresentation hθ 𝓕 h hf hdense hc S 𝔬 hS a b =
+      dgMorseSpectralSequenceSecondPageXIso hθ 𝓕 _ h hf hdense hc S 𝔬 hS e := by
+  rw [dgMorseSpectralSequenceSecondPageXIsoOfRepresentation]
+  congr 1
+  exact Representation.Equiv.ext (funext fun v ↦ (he v).symm)
 
 end IsAdaptedPseudoGradient.IsMorseSmale
 
@@ -460,6 +491,20 @@ noncomputable def dgMorseSpectralSequenceSecondPageXIsoOfHomotopy {a b : ℤ}
     HomologicalComplex.homologyMapIso (h.twistedMorseComplexIso hf _ _
       ((LocalCoefficientSystem.pullbackHomotopyIso H).app L ≪≫
         (LocalCoefficientSystem.pullbackIdIso _).app L)) _
+
+include h hS in
+/-- The second-page isomorphism when `θ` is homotopic to the identity is the second-page
+isomorphism with coefficients in `θ^* L` followed by the homology isomorphism of the Morse
+complexes induced by `θ^* L ≅ L`. -/
+theorem dgMorseSpectralSequenceSecondPageXIsoOfHomotopy_eq {a b : ℤ}
+    (e : (L.monodromyRepresentation y₀).Equiv
+      (𝓕.isDGRightModule.cohomologyGradingRepresentation (a + 2 * b + 1))) :
+    dgMorseSpectralSequenceSecondPageXIsoOfHomotopy h hf hdense hθ hc S 𝔬 hS H 𝓕 L e =
+      dgMorseSpectralSequenceSecondPageXIso hθ 𝓕 L h hf hdense hc S 𝔬 hS e ≪≫
+        HomologicalComplex.homologyMapIso (h.twistedMorseComplexIso hf _ _
+          ((LocalCoefficientSystem.pullbackHomotopyIso H).app L ≪≫
+            (LocalCoefficientSystem.pullbackIdIso _).app L)) _ :=
+  (rfl)
 
 end Homotopy
 
