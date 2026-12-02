@@ -6,7 +6,8 @@ Authors: Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Trace
-public import TauCeti.Probability.Distributions.Rademacher.CoordinateProducts
+public import TauCeti.Probability.Distributions.Rademacher.Basic
+import TauCeti.Probability.Independence.Integration
 
 /-!
 # Hutchinson's trace estimator
@@ -14,8 +15,8 @@ public import TauCeti.Probability.Distributions.Rademacher.CoordinateProducts
 `integral_hutchinson` shows that the mean of the quadratic form for `A` is `A.trace`
 when the probe has pairwise independent coordinates with law `rademacherMeasure`.
 This unbiasedness identity is the starting point for variance and concentration estimates.
-The coordinate-product lemmas are in
-`TauCeti.Probability.Distributions.Rademacher.CoordinateProducts`.
+The proof specializes
+`TauCeti.integral_star_dotProduct_mulVec_eq_sum_diag_of_pairwise_indepFun`.
 
 ## References
 
@@ -38,18 +39,23 @@ theorem integral_hutchinson {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
     (hz : ∀ i, HasLaw (fun ω ↦ z ω i) rademacherMeasure μ)
     (hindep : Pairwise fun i j ↦ (fun ω ↦ z ω i) ⟂ᵢ[μ] (fun ω ↦ z ω j))
     (A : Matrix ι ι ℝ) : (∫ ω, z ω ⬝ᵥ (A *ᵥ z ω) ∂μ) = A.trace := by
-  classical
-  have hterm (i j : ι) : Integrable (fun ω ↦ A i j * (z ω i * z ω j)) μ :=
-    ((hz i).integrable_mul_of_hasLaw_rademacherMeasure (hz j)).const_mul (A i j)
-  calc
-    _ = ∑ i, ∫ ω, ∑ j, A i j * (z ω i * z ω j) ∂μ := by
-      simp only [dotProduct, mulVec, Finset.mul_sum, mul_left_comm (z _ _) (A _ _)]
-      exact integral_finsetSum _ (fun i _ ↦ integrable_finsetSum _ (fun j _ ↦ hterm i j))
-    _ = ∑ i, A i i := by
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [integral_finsetSum _ (fun j _ ↦ hterm i j)]
-      simp only [integral_const_mul, integral_mul_of_hasLaw_rademacherMeasure hz hindep,
-        mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-    _ = A.trace := by simp only [Matrix.trace, Matrix.diag_apply]
+  have hid (i : ι) : Integrable (fun ω ↦ z ω i) μ :=
+    (hz i).integrable_comp (integrable_rademacherMeasure id)
+  have hsq : Integrable (fun x : ℝ ↦ ‖x‖ ^ 2) rademacherMeasure :=
+    integrable_rademacherMeasure _
+  have hz_sq (i : ι) : Integrable (fun ω ↦ ‖z ω i‖ ^ 2) μ :=
+    (hz i).integrable_comp hsq
+  have hz_mean (i : ι) : (∫ ω, z ω i ∂μ) = 0 :=
+    (hz i).integral_eq.trans integral_id_rademacherMeasure
+  have hsecond (i : ι) : (∫ ω, ‖z ω i‖ ^ 2 ∂μ) = 1 := by
+    calc
+      _ = ∫ x : ℝ, ‖x‖ ^ 2 ∂rademacherMeasure := (hz i).integral_comp hsq.1
+      _ = 1 := by
+        simp only [Real.norm_eq_abs, sq_abs, integral_pow_rademacherMeasure,
+          ite_eq_left (by decide : Even (2 : ℕ))]
+  simpa only [star_trivial, RCLike.ofReal_real_eq_id, id_eq, hsecond, mul_one, Matrix.trace,
+    Matrix.diag_apply] using
+    (TauCeti.integral_star_dotProduct_mulVec_eq_sum_diag_of_pairwise_indepFun
+      hindep hid hz_sq hz_mean A).2
 
 end TauCeti.Probability
