@@ -169,7 +169,7 @@ theorem ordinaryPairQuotientMap_fatWedgePairMap_smashMk (f : C(X, Y)) (hf : f x�
   refine (TopPair.ordinaryPairQuotientπ_naturality_apply (fatWedgePairMap f hf 2) ![x, y]).trans
     (congrArg _ ((fatWedgePairMap_fst_apply f hf ![x, y]).trans ?_))
   funext i
-  fin_cases i <;> rfl
+  fin_cases i <;> simp
 
 theorem fatWedgePairMap_comp (g : C(Y, Z)) (hg : g y₀ = z₀) (f : C(X, Y)) (hf : f x₀ = y₀)
     (n : ℕ) :

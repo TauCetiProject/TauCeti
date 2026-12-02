@@ -121,6 +121,13 @@ private theorem mk_jamesHopfWord_fin_zero (v : Fin 0 → X) :
       JamesReducedProduct _ (fatWedgePair X x₀ 2).ordinaryPairQuotientBasepoint) = 1 := by
   rw [mk_def, List.ofFn_eq_nil_iff.2 (Nat.choose_zero_succ 1), List.prod_nil]
 
+/-- Smashing `x` with each letter of the reduced word of `v` gives the reduced word of the smashes
+`x ∧ v j`. -/
+theorem map_smashMk_mk (x : X) {n : ℕ} (v : Fin n → X) :
+    map ⟨smashMk x₀ x, by fun_prop⟩ (smashMk_basepoint_right x) (mk v : JamesReducedProduct X x₀) =
+      mk fun j => smashMk x₀ x (v j) :=
+  map_mk _ _ v
+
 /-- The James–Hopf map on reduced words, given by their lists of letters. -/
 private def jamesHopfFun (w : JamesReducedProduct X x₀) :
     JamesReducedProduct _ (fatWedgePair X x₀ 2).ordinaryPairQuotientBasepoint :=
@@ -147,8 +154,7 @@ private theorem jamesHopfFun_letter_mul_of_ne {x : X} (hx : x ≠ x₀)
     funext i
     exact Fin.cases rfl (fun _ => rfl) i
   rw [jamesHopfFun, hcons _ hxw, mk_jamesHopfWord_cons, jamesHopfFun, ← hl]
-  conv_rhs => rw [hw, map_mk]
-  simp only [ContinuousMap.coe_mk, Function.comp_def]
+  conv_rhs => rw [hw, map_smashMk_mk]
 
 private theorem jamesHopfFun_mk {n : ℕ} (v : Fin n → X) :
     jamesHopfFun (mk v : JamesReducedProduct X x₀) = mk (jamesHopfWord x₀ v) := by
@@ -160,8 +166,7 @@ private theorem jamesHopfFun_mk {n : ℕ} (v : Fin n → X) :
     rw [← Fin.cons_self_tail v, mk_cons, mk_jamesHopfWord_cons]
     by_cases hx : v 0 = x₀
     · simp [hx, ih]
-    · rw [jamesHopfFun_letter_mul_of_ne hx, ih, map_mk]
-      simp only [ContinuousMap.coe_mk, Function.comp_def]
+    · rw [jamesHopfFun_letter_mul_of_ne hx, ih, map_smashMk_mk]
 
 variable (x₀) in
 /-- The **James–Hopf map** `h : J X → J(X ∧ X)`, sending a reduced word `x₁ ⋯ xₙ` to the word
@@ -193,8 +198,7 @@ theorem jamesHopf_letter_mul (x : X) (w : JamesReducedProduct X x₀) :
     jamesHopf x₀ (letter x * w) =
       map ⟨smashMk x₀ x, by fun_prop⟩ (smashMk_basepoint_right x) w * jamesHopf x₀ w := by
   obtain ⟨n, v, rfl⟩ := exists_mk_eq w
-  rw [← mk_cons, jamesHopf_mk, jamesHopf_mk, mk_jamesHopfWord_cons, map_mk]
-  simp only [ContinuousMap.coe_mk, Function.comp_def]
+  rw [← mk_cons, jamesHopf_mk, jamesHopf_mk, mk_jamesHopfWord_cons, map_smashMk_mk]
 
 /-- The James–Hopf map kills the one-letter words. -/
 @[simp]
@@ -222,9 +226,10 @@ theorem length_jamesHopf (w : JamesReducedProduct X x₀) :
   induction w using induction_on with
   | one => simp
   | letter_mul x hx w ih =>
-    rw [jamesHopf_letter_mul, length_mul, ih, length_mul,
+    rw [jamesHopf_letter_mul, length_mul, length_mul,
       length_map _ _ fun y hy => (smashMk_eq_basepoint_iff.1 hy).resolve_left hx,
-      length_letter_of_ne hx, add_comm 1, Nat.choose_succ_succ', Nat.choose_one_right]
+      length_letter_of_ne hx, ih]
+    grind [Nat.choose_succ_succ', Nat.choose_one_right]
 
 /-- The James–Hopf map sends the stage `J_r X` of the word-length filtration into the stage
 `J_(r.choose 2)(X ∧ X)`. -/
@@ -251,7 +256,7 @@ theorem jamesHopf_eq_letter_filtrationQuotientHomeomorph_symm (h : IsClosed ({x�
     smashMk_def]
   congr 2
   funext i
-  fin_cases i <;> rfl
+  fin_cases i <;> simp
 
 /-! ### Naturality -/
 
