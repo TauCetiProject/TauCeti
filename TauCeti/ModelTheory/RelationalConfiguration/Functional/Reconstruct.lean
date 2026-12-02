@@ -24,7 +24,7 @@ graphs of its functions.
   inverse image of `c` under the graph code) gives the reconstruction
   `FirstOrder.Language.reconstructStructure` of the decoded structure of `c`: relations are read
   from the base relations and each function from its graph.
-* Hence, on a graph code, the relational translation of an `L_{ω₁ω}` formula holds in the decoded
+* On a graph code, the relational translation of an `L_{ω₁ω}` formula holds in the decoded
   structure exactly when the formula holds in the decoded functional configuration.
 
 ## Main results
@@ -87,17 +87,16 @@ theorem toStructure_ofGraphCode [Nonempty V]
     simp
   · simp
 
-/-- **Formulas on graph codes.** On a nonempty carrier, the relational translation of an
-`L_{ω₁ω}` formula holds in the decoded structure of a graph code `c` exactly when the formula holds
-in the decoded structure of the functional configuration read off `c`. -/
-theorem realize_relationalize_iff_realize_ofGraphCode [Nonempty V]
+/-- **Formulas on graph codes.** The relational translation of an `L_{ω₁ω}` formula holds in the
+decoded structure of a graph code `c` exactly when the formula holds in the decoded structure of
+the functional configuration read off `c`. -/
+theorem realize_relationalize_iff_realize_ofGraphCode
     (c : {c : RelationalConfiguration L.graphLanguage V // IsGraphCode c}) {α : Type*} {n : ℕ}
     (φ : L.BoundedFormulaω α n) (v : α → V) (xs : Fin n → V) :
     @BoundedFormulaInf.Realize _ ℕ α V c.val.toStructure n φ.relationalize v xs ↔
       @BoundedFormulaInf.Realize L ℕ α V (ofGraphCode c).toStructure n φ v xs := by
-  let := c.val.toStructure
-  rw [toStructure_ofGraphCode]
-  exact BoundedFormulaInf.realize_relationalize_reconstructStructure φ
-    (isGraphCode_iff_model_graphAxioms.1 c.property) (subset_univ _) v xs
+  rw [← graphCode_ofGraphCode c, toStructure_graphCode]
+  let := (ofGraphCode c).toStructure
+  exact BoundedFormulaInf.realize_relationalize φ v xs
 
 end TauCeti.FunctionalConfiguration
