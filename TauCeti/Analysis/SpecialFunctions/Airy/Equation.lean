@@ -9,7 +9,6 @@ public import TauCeti.Analysis.SpecialFunctions.Airy.Basic
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import TauCeti.Analysis.ODE.Wronskian
 import TauCeti.Analysis.Calculus.Deriv.Second
-import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 
 /-!
 # Airy's equation
@@ -284,15 +283,10 @@ theorem _root_.Differentiable.exists_eq_add_airy_combination {g p w : ℂ → �
     (hw' : ∀ z, deriv^[2] w z = z * w z + g z) :
     ∃ c₁ c₂ : ℂ, w = fun z => p z + c₁ * airyAi z + c₂ * airyBi z := by
   have hode (z : ℂ) : deriv^[2] (w - p) z = z * (w - p) z := by
-    have hwz : HasDerivAt (deriv w) (z • w z + g z) z := by
-      rw [smul_eq_mul, ← hw' z, Function.iterate_succ_apply', Function.iterate_one]
-      exact (hw.deriv z).hasDerivAt
-    have hpz : HasDerivAt (deriv p) (z • p z + g z) z := by
-      rw [smul_eq_mul, ← hp' z, Function.iterate_succ_apply', Function.iterate_one]
-      exact (hp.deriv z).hasDerivAt
-    have h := hwz.iteratedDeriv_two_sub_eq_smul_add hpz (.of_forall fun y => hw y)
-      (.of_forall fun y => hp y)
-    rwa [iteratedDeriv_eq_iterate, sub_self, add_zero, smul_eq_mul] at h
+    rw [← iteratedDeriv_eq_iterate, iteratedDeriv_sub hw.contDiff.contDiffAt
+      hp.contDiff.contDiffAt, iteratedDeriv_eq_iterate, iteratedDeriv_eq_iterate, hw', hp',
+      Pi.sub_apply]
+    ring
   obtain ⟨c₁, c₂, h⟩ : ∃ c₁ c₂ : ℂ, w - p = fun z => c₁ * airyAi z + c₂ * airyBi z :=
     ⟨_, _, eq_airy_combination (hw.sub hp) hode⟩
   refine ⟨c₁, c₂, funext fun z => ?_⟩

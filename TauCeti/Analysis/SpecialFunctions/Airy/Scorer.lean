@@ -41,8 +41,10 @@ Airy's equation, a combination of `Ai` and `Bi` (DLMF 9.12.2). On the real line 
   integrands on `(0, ∞)`.
 * `Nat.iterate_deriv_scorerHi` — the iterated derivatives of `Hi` as moment integrals.
 * `TauCeti.differentiable_scorerHi`, `TauCeti.differentiable_scorerGi` — `Hi` and `Gi` are
-  entire, and `Real.differentiable_scorerHi`, `Real.differentiable_scorerGi` — their real
-  restrictions are differentiable.
+  entire; `Real.hasDerivAt_scorerHi` — `Real.scorerHi′(x) = π⁻¹ ∫₀^∞ t exp(−t³/3 + x t) dt`,
+  and `Real.hasDerivAt_scorerGi` — `Real.scorerGi′(x) = Re Gi′(x)`; and
+  `Real.differentiable_scorerHi`, `Real.differentiable_scorerGi` — the real restrictions are
+  differentiable.
 * `TauCeti.scorerHi_ode` — `Hi'' = z Hi + 1/π` (DLMF 9.12.1).
 * `Complex.scorerGi_ode` — `Gi'' = z Gi − 1/π` (DLMF 9.12.3), and
   `TauCeti.scorerHi_rotation_ode` — `z ↦ ν Hi(ν z)` solves `w'' = z w + 1/π` when `ν³ = 1`
@@ -109,14 +111,21 @@ def _root_.Real.scorerGi (x : ℝ) : ℝ := (TauCeti.scorerGi x).re
 /-- The defining expression of the real restriction of `Gi`. -/
 theorem _root_.Real.scorerGi_def (x : ℝ) : Real.scorerGi x = (TauCeti.scorerGi x).re := (rfl)
 
-/-- `Hi(x)` for real `x` is the cast of the real integral `π⁻¹ ∫₀^∞ exp(−t³/3 + x t) dt`. -/
-private theorem scorerHi_ofReal_eq_integral (x : ℝ) :
-    scorerHi x = ((π⁻¹ * ∫ t in Ioi (0 : ℝ), Real.exp (-t ^ 3 / 3 + x * t) : ℝ) : ℂ) := by
-  rw [Complex.scorerHi_def, ofReal_mul, ← integral_complex_ofReal, ofReal_inv]
-  congr 1
+/-- For real `x`, the moment integral `∫₀^∞ tⁿ exp(−t³/3 + x t) dt` is the cast of the
+corresponding real integral. -/
+private theorem integral_pow_mul_cexp_ofReal (n : ℕ) (x : ℝ) :
+    ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ n * cexp (-(t : ℂ) ^ 3 / 3 + x * t) =
+      ((∫ t in Ioi (0 : ℝ), t ^ n * Real.exp (-t ^ 3 / 3 + x * t) : ℝ) : ℂ) := by
+  rw [← integral_complex_ofReal]
   refine setIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
   push_cast
   ring_nf
+
+/-- `Hi(x)` for real `x` is the cast of the real integral `π⁻¹ ∫₀^∞ exp(−t³/3 + x t) dt`. -/
+private theorem scorerHi_ofReal_eq_integral (x : ℝ) :
+    scorerHi x = ((π⁻¹ * ∫ t in Ioi (0 : ℝ), Real.exp (-t ^ 3 / 3 + x * t) : ℝ) : ℂ) := by
+  simpa only [pow_zero, one_mul, ofReal_mul, ofReal_inv, ← Complex.scorerHi_def] using
+    congrArg ((π : ℂ)⁻¹ * ·) (integral_pow_mul_cexp_ofReal 0 x)
 
 /-- The real restriction of `Hi` is the real integral
 `Real.scorerHi x = π⁻¹ ∫₀^∞ exp(−t³/3 + x t) dt`. -/
@@ -199,15 +208,32 @@ theorem differentiable_scorerGi : Differentiable ℂ scorerGi := by
   rw [funext Complex.scorerGi_def]
   fun_prop
 
+/-- The derivative of the real restriction of `Hi` is
+`Real.scorerHi′(x) = π⁻¹ ∫₀^∞ t exp(−t³/3 + x t) dt`. -/
+theorem _root_.Real.hasDerivAt_scorerHi (x : ℝ) :
+    HasDerivAt Real.scorerHi (π⁻¹ * ∫ t in Ioi (0 : ℝ), t * Real.exp (-t ^ 3 / 3 + x * t)) x := by
+  have hval : (π : ℂ)⁻¹ * ∫ t in Ioi (0 : ℝ), (t : ℂ) * cexp (-(t : ℂ) ^ 3 / 3 + x * t) =
+      ((π⁻¹ * ∫ t in Ioi (0 : ℝ), t * Real.exp (-t ^ 3 / 3 + x * t) : ℝ) : ℂ) := by
+    simpa only [pow_one, ofReal_mul, ofReal_inv] using
+      congrArg ((π : ℂ)⁻¹ * ·) (integral_pow_mul_cexp_ofReal 1 x)
+  rw [funext Real.scorerHi_def]
+  simpa only [hval, ofReal_re] using (Complex.hasDerivAt_scorerHi x).real_of_complex
+
 /-- The real restriction of `Hi` is differentiable. -/
 @[fun_prop]
 theorem _root_.Real.differentiable_scorerHi : Differentiable ℝ Real.scorerHi := fun x =>
-  (TauCeti.differentiable_scorerHi (x : ℂ)).hasDerivAt.real_of_complex.differentiableAt
+  (Real.hasDerivAt_scorerHi x).differentiableAt
+
+/-- The derivative of the real restriction `Real.scorerGi` at `x` is the real part of `Gi′(x)`. -/
+theorem _root_.Real.hasDerivAt_scorerGi (x : ℝ) :
+    HasDerivAt Real.scorerGi (deriv scorerGi (x : ℂ)).re x := by
+  rw [funext Real.scorerGi_def]
+  exact (differentiable_scorerGi (x : ℂ)).hasDerivAt.real_of_complex
 
 /-- The real restriction of `Gi` is differentiable. -/
 @[fun_prop]
 theorem _root_.Real.differentiable_scorerGi : Differentiable ℝ Real.scorerGi := fun x =>
-  (TauCeti.differentiable_scorerGi (x : ℂ)).hasDerivAt.real_of_complex.differentiableAt
+  (Real.hasDerivAt_scorerGi x).differentiableAt
 
 /-- The kernel identity `∫₀^∞ (t² exp(−t³/3 + z t) − z exp(−t³/3 + z t)) dt = 1`, from
 `(t² − z) exp(−t³/3 + z t) = −∂ₜ exp(−t³/3 + z t)`. -/
@@ -258,17 +284,11 @@ theorem scorerHi_rotation_ode {ν : ℂ} (hν : ν ^ 3 = 1) (z : ℂ) :
 /-- `Gi` solves the inhomogeneous Airy equation `Gi'' = z Gi − 1/π` (DLMF 9.12.3). -/
 theorem _root_.Complex.scorerGi_ode (z : ℂ) :
     deriv^[2] scorerGi z = z * scorerGi z - (π : ℂ)⁻¹ := by
-  have hBi : HasDerivAt (deriv airyBi) (z • airyBi z + 0) z := by
-    rw [smul_eq_mul, add_zero, ← airyBi_ode z, Function.iterate_succ_apply', Function.iterate_one]
-    exact (differentiable_airyBi.deriv z).hasDerivAt
-  have hHi : HasDerivAt (deriv scorerHi) (z • scorerHi z + (π : ℂ)⁻¹) z := by
-    rw [smul_eq_mul, ← scorerHi_ode z, Function.iterate_succ_apply', Function.iterate_one]
-    exact (differentiable_scorerHi.deriv z).hasDerivAt
-  have h := hBi.iteratedDeriv_two_sub_eq_smul_add hHi (.of_forall fun y => differentiable_airyBi y)
-    (.of_forall fun y => differentiable_scorerHi y)
   have hGi : scorerGi = airyBi - scorerHi :=
     funext fun y => by simpa only [Pi.sub_apply] using Complex.scorerGi_def y
-  rw [hGi, ← iteratedDeriv_eq_iterate, h, Pi.sub_apply, smul_eq_mul]
+  rw [hGi, ← iteratedDeriv_eq_iterate, iteratedDeriv_sub differentiable_airyBi.contDiff.contDiffAt
+    differentiable_scorerHi.contDiff.contDiffAt, iteratedDeriv_eq_iterate,
+    iteratedDeriv_eq_iterate, airyBi_ode, scorerHi_ode, Pi.sub_apply]
   ring
 
 /-! ### The value at the origin -/

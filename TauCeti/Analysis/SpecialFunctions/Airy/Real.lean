@@ -34,8 +34,7 @@ and `Bi(x) ≥ 3^{−5/6} x / Γ(4/3)` gives `Bi(x) → ∞` as `x → ∞`.
 * `Real.hasDerivAt_airyAi`, `Real.hasDerivAt_airyBi` — the derivatives of the real restrictions,
   and `Real.ofReal_deriv_real_airyAi`, `Real.ofReal_deriv_real_airyBi` — `Ai′(x)` and
   `Bi′(x)` are real.
-* `Real.ofReal_real_scorerGi` — `Gi(x)` is the cast of its real restriction;
-  `Real.hasDerivAt_scorerGi` — its derivative at `x` is `Re Gi′(x)`; and
+* `Real.ofReal_real_scorerGi` — `Gi(x)` is the cast of its real restriction; and
   `Real.hasDerivAt_deriv_scorerGi` — `Gi′` has derivative `x Gi(x) − 1/π` at `x`, the real
   form of DLMF 9.12.3. The equation `deriv^[2] Real.scorerGi x = x * Real.scorerGi x - π⁻¹`
   is `(Real.hasDerivAt_deriv_scorerGi x).deriv` after
@@ -163,12 +162,6 @@ theorem _root_.Real.ofReal_deriv_real_airyBi (x : ℝ) :
     ((deriv Real.airyBi x : ℝ) : ℂ) = deriv airyBi x := by
   rw [(Real.hasDerivAt_airyBi x).deriv]
   exact ofReal_re_apply_of_forall_conj deriv_airyBi_conj x
-
-/-- The derivative of the real restriction `Real.scorerGi` at `x` is the real part of `Gi′(x)`. -/
-theorem _root_.Real.hasDerivAt_scorerGi (x : ℝ) :
-    HasDerivAt Real.scorerGi (deriv scorerGi (x : ℂ)).re x := by
-  rw [show Real.scorerGi = fun y : ℝ => (scorerGi y).re from funext Real.scorerGi_def]
-  exact (differentiable_scorerGi (x : ℂ)).hasDerivAt.real_of_complex
 
 /-- **The inhomogeneous Airy equation for `Gi` on the real line**, as a derivative witness:
 the derivative of the real restriction `Real.scorerGi` has derivative `x Gi(x) − 1/π` at `x`
