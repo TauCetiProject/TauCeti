@@ -42,6 +42,8 @@ factor, so `(1 + ‖c x‖ ^ 2) ^ r` satisfies the same bounds.
   bracket power `(1 + ‖x‖ ^ 2) ^ r` and its complex version are smooth.
 * `TauCeti.iteratedFDeriv_two_one_add_norm_sq_rpow_apply`: the second derivative of
   `(1 + ‖x‖ ^ 2) ^ r`, explicitly.
+* `TauCeti.iteratedFDeriv_two_one_add_norm_sq_rpow_zero_ne_zero`: for `r ≠ 0`, that second
+  derivative does not vanish at the origin.
 * `TauCeti.norm_sq_add_sq_rpow_eq_rpow_mul_one_add_norm_smul_sq_rpow`,
   `TauCeti.iteratedFDeriv_norm_sq_add_sq_rpow_half`: for `ε > 0`, the power
   `(‖x‖ ^ 2 + ε ^ 2) ^ (r / 2)` is `ε ^ r` times a dilate of the bracket power, and its `k`-th
@@ -363,6 +365,19 @@ theorem iteratedFDeriv_two_one_add_norm_sq_rpow_apply (r : ℝ) (x : E) (m : Fin
     smul_eq_mul]
   rw [innerSL_apply_apply]
   ring
+
+/-- For `r ≠ 0` the second derivative of `(1 + ‖x‖ ^ 2) ^ r` does not vanish at the origin, where
+it is `2r ⟪h, k⟫`. -/
+theorem iteratedFDeriv_two_one_add_norm_sq_rpow_zero_ne_zero [Nontrivial E] {r : ℝ} (hr : r ≠ 0) :
+    iteratedFDeriv ℝ 2 (fun x : E ↦ (1 + ‖x‖ ^ 2) ^ r) 0 ≠ 0 := by
+  intro h
+  obtain ⟨v, hv⟩ := exists_ne (0 : E)
+  have hvv := congrArg (fun T ↦ T ![v, v]) h
+  simp only [iteratedFDeriv_two_one_add_norm_sq_rpow_apply, Matrix.cons_val_zero,
+    Matrix.cons_val_one, inner_zero_left, mul_zero, add_zero, norm_zero,
+    real_inner_self_eq_norm_sq, zero_apply] at hvv
+  rw [zero_pow two_ne_zero, add_zero, Real.one_rpow, mul_one] at hvv
+  exact mul_ne_zero (mul_ne_zero two_ne_zero hr) (pow_ne_zero 2 (norm_ne_zero_iff.2 hv)) hvv
 
 /-- The derivatives of `(‖x‖ ^ 2 + ε ^ 2) ^ (r / 2)` are dilates of those of the bracket power
 `(1 + ‖x‖ ^ 2) ^ (r / 2)`: for `ε > 0`,
