@@ -99,22 +99,23 @@ theorem mem_cosphereBundle_real_iff {z : CotangentBundle 𝓘(ℝ) ℝ} :
     z ∈ cosphereBundle 𝓘(ℝ) ℝ ↔ z.snd (1 : ℝ) = 1 ∨ z.snd (1 : ℝ) = -1 := by
   rw [mem_cosphereBundle, norm_snd_real, abs_eq zero_le_one]
 
+/-- In the coordinates `(q, p 1)` of `T*ℝ ≃ ℝ × ℝ`, a covector of the line lies in `S*ℝ` exactly
+when its `p` coordinate is `1` or `-1`. -/
+private theorem mem_cosphereBundle_real_iff_lineDiffeomorph {z : CotangentBundle 𝓘(ℝ) ℝ} :
+    z ∈ cosphereBundle 𝓘(ℝ) ℝ ↔ (lineDiffeomorph ℝ z).2 ∈ ({1, -1} : Set ℝ) := by
+  rw [mem_cosphereBundle_real_iff, lineDiffeomorph_apply, mem_insert_iff, mem_singleton_iff]
+
 /-- **The unit cosphere bundle of the line is two lines.** In the coordinates `(q, p 1)` of
 `T*ℝ ≃ ℝ × ℝ`, the unit cosphere bundle is the union of the lines `p = 1` and `p = -1`. -/
 theorem lineDiffeomorph_image_cosphereBundle :
     lineDiffeomorph ℝ '' cosphereBundle 𝓘(ℝ) ℝ = univ ×ˢ {1, -1} := by
-  ext ⟨q, p⟩
+  ext w
   constructor
-  · rintro ⟨z, hz, h⟩
-    rw [lineDiffeomorph_apply, Prod.mk.injEq] at h
-    rw [mem_cosphereBundle_real_iff, h.2] at hz
-    simpa using hz
+  · rintro ⟨z, hz, rfl⟩
+    exact ⟨mem_univ _, mem_cosphereBundle_real_iff_lineDiffeomorph.1 hz⟩
   · rintro ⟨-, hp⟩
-    have h := (lineDiffeomorph ℝ).apply_symm_apply (q, p)
-    rw [lineDiffeomorph_apply, Prod.mk.injEq] at h
-    refine ⟨(lineDiffeomorph ℝ).symm (q, p), ?_, (lineDiffeomorph ℝ).apply_symm_apply _⟩
-    rw [mem_cosphereBundle_real_iff, h.2]
-    simpa using hp
+    refine ⟨(lineDiffeomorph ℝ).symm w, ?_, (lineDiffeomorph ℝ).apply_symm_apply w⟩
+    rwa [mem_cosphereBundle_real_iff_lineDiffeomorph, Diffeomorph.apply_symm_apply]
 
 /-- The kinetic energy of a covector `p` of the line is `(p 1)² / 2`. -/
 theorem kineticEnergy_real (z : CotangentBundle 𝓘(ℝ) ℝ) :
@@ -254,10 +255,10 @@ private theorem exists_isMIntegralCurve_reebVectorField_cosphereBundle_real
       lineDiffeomorph ℝ (δ t) = (z.val.proj + t * z.val.snd (1 : ℝ), z.val.snd (1 : ℝ)) :=
     (lineDiffeomorph ℝ).apply_symm_apply _
   have hmem (t : ℝ) : δ t ∈ cosphereBundle 𝓘(ℝ) ℝ := by
-    have h := hδ t
-    rw [lineDiffeomorph_apply, Prod.mk.injEq] at h
-    rw [mem_cosphereBundle_real_iff, h.2, ← mem_cosphereBundle_real_iff]
-    exact z.property
+    have hz := mem_cosphereBundle_real_iff_lineDiffeomorph.1 z.property
+    rw [lineDiffeomorph_apply] at hz
+    -- The `p` coordinate of `(q + t p, p)` is the `p` coordinate of `z`.
+    rwa [mem_cosphereBundle_real_iff_lineDiffeomorph, hδ]
   set γ : ℝ → cosphereBundle 𝓘(ℝ) ℝ := fun t ↦ ⟨δ t, hmem t⟩
   have hγ : ContMDiff 𝓘(ℝ) 𝓘(ℝ, Fin (finrank ℝ (ℝ × (ℝ →L[ℝ] ℝ)) - 1) → ℝ) ∞ γ := by
     rw [isSmoothEmbedding_coe_cosphereBundle.contMDiff_iff_comp]
