@@ -12,9 +12,9 @@ public import TauCeti.Algebra.Category.FGModuleCat.Projective
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.AdditiveClosure
 
 import Mathlib.LinearAlgebra.FreeModule.PID
-import TauCeti.Algebra.Category.FGModuleCat.Injective
+import Mathlib.RingTheory.Finiteness.Nakayama
 import TauCeti.Algebra.Category.FGModuleCat.Zero
-import TauCeti.Algebra.Module.Injective.Int
+import TauCeti.RingTheory.SimpleModule.Basic
 import TauCeti.Algebra.Subalgebra.Center
 import TauCeti.RingTheory.Artinian.Subalgebra
 
@@ -61,11 +61,12 @@ algebras.
 The Artin hypothesis is needed for the indecomposable description. Over `ℤ`, the regular module is
 not a coseparator of `mod ℤ`, since every morphism `ℤ/2ℤ ⟶ ℤ` is zero
 (`FGModuleCat.not_isCoseparator_int`). Yet `mod ℤ` has no nonzero injective object, and more
-generally neither has `mod R` for a principal ideal domain `R` that is not a field
-(`FGModuleCat.subsingleton_of_injective`): an injective object is divisible, hence torsion-free
-(multiplication by a nonzero element is surjective, so injective on a Noetherian module) and free,
-and a basis vector is not divisible by a nonunit. Every indecomposable projective object of
-`mod R` is isomorphic to `R` (`FGModuleCat.nonempty_retract_of_projective`), being free. So every
+generally neither has `mod R` for a domain `R` that is not a field
+(`FGModuleCat.subsingleton_of_injective`): an injective object `I` is divisible, so for a nonzero
+nonunit `p` Nakayama's lemma applied to `I = p I` gives a nonzero `r` killing `I`, and every
+element of `I` is a multiple of `r`. Over a principal ideal domain, every indecomposable projective
+object of `mod R` is isomorphic to `R` (`FGModuleCat.nonempty_retract_of_projective`), being free.
+So every
 indecomposable projective and every indecomposable injective object of `mod ℤ` is a direct summand
 of `ℤ`, which is not a generator-cogenerator.
 
@@ -87,8 +88,10 @@ of `ℤ`, which is not a generator-cogenerator.
 * `TauCeti.IsInjectiveEnvelope.isGeneratorCogenerator_regular_biprod_fgModuleCatMatlisDualRegular`:
   `A ⊕ D A` is a generator-cogenerator.
 * `FGModuleCat.not_isCoseparator_int`: `ℤ` is not a coseparator of `mod ℤ`.
-* `FGModuleCat.subsingleton_of_injective`: over a principal ideal domain that is not a field, such
-  as `ℤ`, every injective object of `mod R` is zero.
+* `FGModuleCat.isAdditiveGenerator_of_nontrivial`: over a division ring, every nonzero object of
+  `mod k` is an additive generator.
+* `FGModuleCat.subsingleton_of_injective`: over a domain that is not a field, such as `ℤ`, every
+  injective object of `mod R` is zero.
 * `FGModuleCat.nonempty_retract_of_projective`: over a principal ideal domain, an indecomposable
   projective object of `mod R` is a retract of `R`.
 
@@ -218,34 +221,55 @@ theorem isGeneratorCogenerator_iff_forall_indecomposable (R : Type u) [CommRing 
     (FGModuleCat.isSeparator_iff_forall_indecomposable M)
       (FGModuleCat.isCoseparator_iff_forall_indecomposable R M)
 
-section PrincipalIdealRing
+/-- **Over a division ring, every nonzero object of `mod k` is an additive generator**: it is a
+generator, and every object is projective. -/
+theorem _root_.FGModuleCat.isAdditiveGenerator_of_nontrivial {k : Type u} [DivisionRing k]
+    (M : FGModuleCat.{v} k) [Nontrivial M] : IsAdditiveGenerator M :=
+  isAdditiveGenerator_def.2 fun X ↦
+    have := FGModuleCat.projective k X
+    FGModuleCat.additiveClosure_of_isGenerator_of_projective M X
 
-variable {R : Type u} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+section Domain
 
-/-- **`mod R` has no nonzero injective object** when `R` is a principal ideal domain that is not a
-field, such as `ℤ`. -/
+variable {R : Type u} [CommRing R] [IsDomain R]
+
+/-- **`mod R` has no nonzero injective object** when `R` is a domain that is not a field, such as
+`ℤ`. -/
 theorem _root_.FGModuleCat.subsingleton_of_injective (hR : ¬ IsField R) (I : FGModuleCat.{u} R)
     [Injective I] : Subsingleton I := by
-  have := FGModuleCat.moduleInjective_of_injective I
-  have hdiv (n : R) (hn : n ≠ 0) (x : I) : ∃ y : I, n • y = x :=
-    Module.Injective.exists_smul_eq (mem_nonZeroDivisors_of_ne_zero hn) x
-  -- Multiplication by `n ≠ 0` is surjective, hence injective as `I` is Noetherian, so `I` is
-  -- torsion-free and therefore free.
-  have : Module.IsTorsionFree R I := ⟨fun r hr _ _ h ↦
-    IsNoetherian.injective_of_surjective_endomorphism (LinearMap.lsmul R I r)
-      (hdiv r hr.ne_zero) h⟩
+  -- `I` is divisible: extend `1 ↦ x` along the monomorphism `n : R ⟶ R` and evaluate at `1`.
+  have hdiv (n : R) (hn : n ≠ 0) (x : I) : ∃ y : I, n • y = x := by
+    let m : FGModuleCat.of R R ⟶ FGModuleCat.of R R := FGModuleCat.ofHom (LinearMap.lsmul R R n)
+    have : Mono m := (ObjectProperty.ι _).mono_of_mono_map ((ModuleCat.mono_iff_injective _).2
+      fun a b h ↦ mul_left_cancel₀ (M₀ := R) hn h)
+    let g : FGModuleCat.of R R ⟶ I := FGModuleCat.ofHom (LinearMap.toSpanSingleton R I x)
+    refine ⟨(Injective.factorThru g m).hom.hom 1, ?_⟩
+    rw [← LinearMap.map_smul]
+    exact congr(($(Injective.comp_factorThru g m)).hom.hom 1).trans
+      (LinearMap.toSpanSingleton_apply_one R I x)
   obtain ⟨p, hp₀, hpu⟩ : ∃ p : R, p ≠ 0 ∧ ¬ IsUnit p := by
     by_contra! h
     exact hR ⟨exists_pair_ne R, mul_comm, fun hp ↦ (h _ hp).exists_right_inv⟩
-  -- A basis vector `p • y` would give `p * c = 1` for its coordinate `c` of `y`.
-  let b := Module.Free.chooseBasis R I
-  have : IsEmpty (Module.Free.ChooseBasisIndex R I) := ⟨fun i ↦ by
-    obtain ⟨y, hy⟩ := hdiv p hp₀ (b i)
-    have h := congrArg (b.coord i) hy
-    simp only [LinearMap.map_smul, Module.Basis.coord_apply, Module.Basis.repr_self,
-      Finsupp.single_eq_same, smul_eq_mul] at h
-    exact hpu (.of_mul_eq_one _ h)⟩
-  exact b.repr.toEquiv.subsingleton
+  -- By Nakayama's lemma, `I = p I` is killed by some `r ≡ 1 mod p`, which is nonzero as `p` is
+  -- not a unit; and every element of `I` is a multiple of `r`.
+  obtain ⟨r, hr, hr0⟩ := Submodule.exists_sub_one_mem_and_smul_eq_zero_of_fg_of_le_smul
+    (Ideal.span {p}) (⊤ : Submodule R I) Module.Finite.fg_top fun x _ ↦ by
+      obtain ⟨y, rfl⟩ := hdiv p hp₀ x
+      exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self p) Submodule.mem_top
+  have hr' : r ≠ 0 := by
+    rintro rfl
+    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.1 hr
+    exact hpu (.of_mul_eq_one (-c) (by linear_combination -hc))
+  refine ⟨fun a b ↦ ?_⟩
+  obtain ⟨y, rfl⟩ := hdiv r hr' a
+  obtain ⟨z, rfl⟩ := hdiv r hr' b
+  rw [hr0 y trivial, hr0 z trivial]
+
+end Domain
+
+section PrincipalIdealRing
+
+variable {R : Type u} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
 
 /-- **An indecomposable projective object of `mod R` is a retract of `R`** when `R` is a principal
 ideal domain. -/

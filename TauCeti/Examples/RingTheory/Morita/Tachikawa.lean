@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Category.FGModuleCat.Generator.Cogenerator
 import Mathlib.RingTheory.Morita.Matrix
 import TauCeti.Algebra.Category.FGModuleCat.Zero
 import TauCeti.Algebra.Category.ModuleCat.CartanMap.Morita
-import TauCeti.RingTheory.SimpleModule.Basic
 import TauCeti.Algebra.Category.ModuleCat.End
 
 /-!
@@ -22,7 +21,8 @@ This file checks the statements of the Morita-Tachikawa correspondence on small 
   objects (`TauCeti.isGeneratorCogenerator_iff_forall_indecomposable`) is needed. In `mod ℤ` every
   indecomposable projective object is isomorphic to `ℤ`
   (`FGModuleCat.nonempty_retract_of_projective`), and there is no nonzero injective object
-  (`FGModuleCat.subsingleton_of_injective`). But `ℤ` is not a cogenerator of `mod ℤ`.
+  (`FGModuleCat.subsingleton_of_injective`, for domains that are not fields). But `ℤ` is not a
+  cogenerator of `mod ℤ`.
 * The pairs `(k, k)` and `(k, k²)` are different classes for the correspondence, although both
   are generator-cogenerators with `add k = add k² = mod k`: their endomorphism algebras `k` and
   `Mat₂(k)` have dimensions `1` and `4`.
@@ -93,13 +93,8 @@ example : IsGeneratorCogenerator (FGModuleCat.of k k) ∧
     IsEmpty (Module.End k k ≃ₐ[k] Module.End k (Fin 2 → k)) := by
   have h₁ : Module.finrank k (Module.End k k) = 1 := by simp
   have h₄ : Module.finrank k (Module.End k (Fin 2 → k)) = 4 := by simp [Module.finrank_linearMap]
-  -- Every nonzero object is an additive generator: a generator, and all objects are projective.
-  have hgen (M : FGModuleCat.{u} k) [Nontrivial M] : IsAdditiveGenerator M :=
-    isAdditiveGenerator_def.2 fun X ↦
-      have := FGModuleCat.projective k X
-      FGModuleCat.additiveClosure_of_isGenerator_of_projective M X
-  have hk := hgen (FGModuleCat.of k k)
-  have hk₂ := hgen (FGModuleCat.of k (Fin 2 → k))
+  have hk := FGModuleCat.isAdditiveGenerator_of_nontrivial (FGModuleCat.of k k)
+  have hk₂ := FGModuleCat.isAdditiveGenerator_of_nontrivial (FGModuleCat.of k (Fin 2 → k))
   exact ⟨hk.isGeneratorCogenerator, hk₂.isGeneratorCogenerator, hk.additiveClosure_eq_top,
     hk₂.additiveClosure_eq_top, h₁, h₄,
     ⟨fun e ↦ by simpa [h₁, h₄] using e.toLinearEquiv.finrank_eq⟩⟩
@@ -121,13 +116,9 @@ example : ∃ e : FGModuleCat.{u} k ≌ FGModuleCat.{u} (Matrix (Fin 2) (Fin 2) 
   let m := moritaEquivalenceMatrix k k (0 : Fin 2)
   have := m.linear
   let e := m.eqv.finiteModulesEquivalence
-  -- Every nonzero object is an additive generator: a generator, and all objects are projective.
-  have hgen (M : FGModuleCat.{u} k) [Nontrivial M] : IsAdditiveGenerator M :=
-    isAdditiveGenerator_def.2 fun X ↦
-      have := FGModuleCat.projective k X
-      FGModuleCat.additiveClosure_of_isGenerator_of_projective M X
   refine ⟨e, inferInstance, (m.eqv.finiteModulesEquivalence_functor_obj_obj _).trans rfl,
-    (hgen _).isGeneratorCogenerator.of_equivalence e, ⟨?_⟩⟩
+    (FGModuleCat.isAdditiveGenerator_of_nontrivial _).isGeneratorCogenerator.of_equivalence e,
+    ⟨?_⟩⟩
   exact (m.eqv.fullyFaithfulFunctor.moduleEndAlgEquiv k (ModuleCat.of k k)).symm.trans
     ((AlgEquiv.moduleEndSelf (R := k) (A := k)).symm.trans (AlgEquiv.toOpposite k k).symm)
 
