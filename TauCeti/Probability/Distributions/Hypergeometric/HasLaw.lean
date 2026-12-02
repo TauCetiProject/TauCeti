@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Hypergeometric.Cdf
 public import TauCeti.Probability.Distributions.Hypergeometric.GeneratingFunction
 public import TauCeti.Probability.Distributions.Hypergeometric.Moments
 
