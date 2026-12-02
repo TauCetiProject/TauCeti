@@ -55,10 +55,11 @@ theorem prod_one_sub_mul_ne_zero_and_norm_inv_le_and_norm_inv_sub_one_le
   rcases s.eq_empty_or_nonempty with hs | hs
   · simp only [hs, Finset.prod_empty, sub_self, norm_zero]; positivity
   have hdiff (i : ι) (hi : i ∈ s) : ‖f i - 1‖ ≤ B * ‖z‖ := by
+    have hfactor : f i - 1 = α i * z * f i := by
+      have hcancel : (1 - α i * z) * f i = 1 := mul_inv_cancel₀ (hne i hi)
+      rw [← hcancel, sub_mul, one_mul, sub_sub_cancel]
     calc
-      ‖f i - 1‖ = ‖α i * z‖ * ‖f i‖ := by
-        simpa only [f, inv_one, dist_eq_norm, norm_one, mul_one, div_eq_mul_inv, ← norm_inv,
-          norm_sub_rev (1 - α i * z) 1, sub_sub_cancel] using dist_inv_inv₀ (hne i hi) one_ne_zero
+      ‖f i - 1‖ = ‖α i * z‖ * ‖f i‖ := by rw [hfactor, norm_mul]
       _ ≤ B * ‖z‖ := by grw [hsmall i hi, hf i hi]; rw [mul_comm B]
   calc
     ‖∏ i ∈ s, f i - 1‖ ≤ B ^ (s.card - 1) * ∑ i ∈ s, ‖f i - 1‖ := by
