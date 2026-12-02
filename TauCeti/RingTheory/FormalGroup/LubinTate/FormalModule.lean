@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DiscreteValuationRing.Basic
-public import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Interpolation
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Polynomial
 public import TauCeti.RingTheory.FormalGroup.Module.Basic
-public import TauCeti.RingTheory.FormalGroup.Module.Height.RestrictScalars
+public import TauCeti.RingTheory.FormalGroup.Module.Height.Basic
 import TauCeti.RingTheory.MvPowerSeries.Equiv
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Substitution
@@ -54,9 +53,6 @@ interpolate the sum of the three variables.
 * `TauCeti.exists_formalModule_of_isLubinTateSeries`: the Lubin–Tate theorem.
 * `TauCeti.IsLubinTateSeries.formalModule_height_eq_one`: the `FormalModule.height` of
   the Lubin–Tate module, computed on its special fibre, is one.
-* `TauCeti.IsLubinTateSeries.formalModule_pHeight_eq_finrank`: restriction of scalars to
-  `ℤ_[p]` gives ordinary height `[K : ℚ_p]` on the special fibre over the integers of `K`,
-  by `FormalModule.formalGroup_height_eq_finrank_mul_height`.
 * `TauCeti.IsLubinTateSeries.eq_formalModuleHom`: every homomorphism of formal modules
   `F_g → F_f` is `[a]_(f, g)` for its linear coefficient `a`.
 * `TauCeti.IsLubinTateSeries.formalModuleHom_comp_formalModuleHom` and
@@ -310,35 +306,6 @@ theorem formalModule_height_eq_one : (hf.formalModule hπ).height = 1 := by
     rw [hreduce, PowerSeries.order_X_pow, pow_one]
   simpa only [Nat.cast_one] using
     ((hf.formalModule hπ).height_eq_natCast_iff hπ (h := 1)).2 horder
-
-section PadicHeight
-
-variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
-  [FiniteDimensional ℚ_[p] K] [Algebra ℤ_[p] K] [IsScalarTower ℤ_[p] ℚ_[p] K]
-
-local instance padicIntegerRingIsDiscreteValuationRing :
-    IsDiscreteValuationRing (integralClosure ℤ_[p] K) :=
-  TauCeti.integralClosure.isDiscreteValuationRing ℤ_[p] ℚ_[p] K
-
-omit hf hπ in
-/-- For a Lubin–Tate series over the integers of a finite extension `K/ℚ_p`, the uniformizer `π`
-(as expressed by `Irreducible π`) and residue-field cardinality Lubin–Tate parameter give
-`FormalGroup.height` of the special fibre at `p` equal to the extension degree. -/
-theorem formalModule_pHeight_eq_finrank
-    {π : integralClosure ℤ_[p] K} {f : PowerSeries (integralClosure ℤ_[p] K)}
-    (hf : IsLubinTateSeries π (Nat.card (ResidueField (integralClosure ℤ_[p] K))) f)
-    (hπ : Irreducible π) :
-    ((hf.formalGroup hπ).map (residue (integralClosure ℤ_[p] K))).height p =
-      Module.finrank ℚ_[p] K := by
-  have : Module.Finite ℤ_[p] (integralClosure ℤ_[p] K) :=
-    IsIntegralClosure.finite ℤ_[p] ℚ_[p] K _
-  have : Module.IsTorsionFree ℤ_[p] K := .trans_faithfulSMul ℤ_[p] ℚ_[p] K
-  have hrank : Module.finrank ℤ_[p] (integralClosure ℤ_[p] K) = Module.finrank ℚ_[p] K :=
-    IsIntegralClosure.rank ℤ_[p] ℚ_[p] K _
-  rw [(hf.formalModule hπ).formalGroup_height_eq_finrank_mul_height,
-    hf.formalModule_height_eq_one hπ, mul_one, hrank]
-
-end PadicHeight
 
 /-! ### Coordinate independence -/
 

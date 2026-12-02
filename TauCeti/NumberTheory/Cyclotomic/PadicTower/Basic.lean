@@ -9,12 +9,12 @@ public import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.Adjoin.PowerBasis
+public import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Padic
 public import TauCeti.RingTheory.RootsOfUnity.CompatibleRoots
 import Mathlib.RingTheory.Norm.Basic
 import TauCeti.FieldTheory.Minpoly
 import TauCeti.NumberTheory.Cyclotomic.IntegralClosure
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.Cyclotomic
-import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
 import TauCeti.RingTheory.PowerBasis
 
 /-!
@@ -270,11 +270,6 @@ theorem isPrimitiveRoot_integralRoot (n : ℕ) :
 noncomputable def integralPowerBasis (n : ℕ) :
     PowerBasis ℤ_[p] (integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) :=
   (isPrimitiveRoot_root p Ω n).subOneIntegralClosurePowerBasis ℤ_[p] ℚ_[p] PadicInt.prime_p
-
-/-- The integral closure of `ℤ_p` in the chosen cyclotomic level is a discrete valuation ring. -/
-instance integralClosure_isDiscreteValuationRing (n : ℕ) :
-    IsDiscreteValuationRing (integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) :=
-  TauCeti.integralClosure.isDiscreteValuationRing ℤ_[p] ℚ_[p] _
 
 /-- The integral closure of `ℤ_p` in the chosen cyclotomic level is a finite `ℤ_p`-module. -/
 instance integralClosure_moduleFinite (n : ℕ) :
