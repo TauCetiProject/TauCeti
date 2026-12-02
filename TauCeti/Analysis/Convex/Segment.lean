@@ -39,7 +39,9 @@ The clamped affine segment `Set.convexSegment` joins two points of any convex se
 topology or norm required. It agrees with the affine line map on `[0, 1]` and is constant outside
 that interval. Its smoothness in convex open subsets is developed in
 `TauCeti/Geometry/Manifold/ContMDiff/Subtype.lean`, and its Riemannian length in
-`TauCeti/Geometry/Manifold/Riemannian/Convex.lean`.
+`TauCeti/Geometry/Manifold/Riemannian/Convex.lean`. With the same clamped parameter, the point
+`x + projIcc 0 1 t • (y - x)` lies on the segment between `x` and `y` for every `t`; this keeps the
+members of a segment of maps, reparametrized over all of `ℝ`, on the pointwise segments.
 
 In a linear ordered field, Mathlib identifies the segment between `a` and `b` with the unordered
 interval `[[a, b]]` (`segment_eq_uIcc`) and places the affine line map at times in `[0, 1]` on that
@@ -55,6 +57,8 @@ an affine parametrization with a segment whose terminal endpoint is removed.
 ## Main results
 
 * `Set.convexSegment` — an affine segment in a convex set, clamped to `[0, 1]`.
+* `Set.add_projIcc_smul_sub_mem_segment` — `x + projIcc 0 1 t • (y - x)` lies on the segment
+  between `x` and `y`.
 * `Set.sub_mul_add_mem_uIcc` — `(b - a) * t + a ∈ [[a, b]]` for `t ∈ [0, 1]`, in a linear
   ordered field.
 * `Set.image_comp_lineMap_uIcc_zero_one` — reparametrizing a function on `[a, b]` by `lineMap a b`
@@ -83,6 +87,8 @@ an affine parametrization with a segment whose terminal endpoint is removed.
   where `d` takes exactly the values in `Ico 0 D` has the half-open segment as its image.
 * `TauCeti.ne_neg_of_zero_notMem_segment_smul` — if the segment from `x` to `c • y` with `c > 0`
   misses the origin, then `x ≠ -y`.
+* `TauCeti.zero_notMem_segment_smul` — the segment from a nonzero vector `v` to a positive
+  multiple `c • v` misses the origin.
 * `TauCeti.mem_segment_lineMap_of_one_le` — a point `x` lies on the segment from `a` to any point
   `lineMap a x T` with `1 ≤ T`, at or beyond `x` on the ray from `a` through `x`.
 * `TauCeti.exists_lineMap_endpoint` — the overlap of `[0, 1]` with its image under an affine map
@@ -148,6 +154,13 @@ theorem convexSegment_one (hs : Convex 𝕜 s) (x y : s) :
     convexSegment s hs x y 1 = y := by
   apply Subtype.ext
   simp
+
+/-- The point `x + c(t) (y - x)`, with the parameter clamped to `[0, 1]` by `c = projIcc 0 1`,
+lies on the segment between `x` and `y`. -/
+theorem add_projIcc_smul_sub_mem_segment (x y : E) (t : 𝕜) :
+    x + (projIcc 0 1 zero_le_one t : 𝕜) • (y - x) ∈ segment 𝕜 x y :=
+  (convex_segment x y).add_smul_sub_mem (left_mem_segment 𝕜 x y) (right_mem_segment 𝕜 x y)
+    (projIcc 0 1 zero_le_one t).prop
 
 end ClampedSegment
 
@@ -466,6 +479,18 @@ theorem ne_neg_of_zero_notMem_segment_smul (hc : 0 < c) (h : (0 : E) ∉ [x -[�
   · field_simp
     ring
   · rw [smul_neg, smul_smul, div_mul_eq_mul_div, one_mul, neg_add_cancel]
+
+/-- The segment from a nonzero vector `v` to a positive multiple `c • v` misses the origin: every
+point of it is a positive multiple of `v`. -/
+theorem zero_notMem_segment_smul {V : Type*} [AddCommMonoid V] [Module 𝕜 V] {v : V} (hv : v ≠ 0)
+    (hc : 0 < c) : (0 : V) ∉ [v -[𝕜] c • v] := by
+  rintro ⟨a, d, ha, hd, had, h0⟩
+  rw [smul_smul, ← add_smul] at h0
+  have hpos : 0 < a + d * c := by
+    rcases hd.eq_or_lt with rfl | hd
+    · linarith
+    · exact add_pos_of_nonneg_of_pos ha (mul_pos hd hc)
+  exact (smul_eq_zero.1 h0).elim hpos.ne' hv
 
 end Antipode
 

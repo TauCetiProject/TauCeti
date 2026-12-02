@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.GraphStep.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Translation
-import TauCeti.Analysis.Sobolev.WeakDeriv.Translation
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
 
 /-!
 # Translation of first-order Sobolev fields on the whole space

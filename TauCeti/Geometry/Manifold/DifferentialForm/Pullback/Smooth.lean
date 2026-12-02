@@ -18,6 +18,7 @@ import Mathlib.Data.Set.UnionLift
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Append
 
 /-!
@@ -52,6 +53,9 @@ a smooth map `g` satisfies `g ∘ f' = f ∘ g` and `f` preserves `σ`, then `f'
 stabilizer of a two-form preserves its values on pushed-forward tangent vectors
 (`TauCeti.SmoothForm.eval₂_mfderiv_of_mem_diffeomorphStabilizer`,
 `TauCeti.SmoothForm.eval₂_mfderiv_left_of_mem_diffeomorphStabilizer`).
+
+Evaluated on `C^m` tangent fields, the pullback of a `C^m` form along a `C^(m+1)` map is a `C^m`
+function (`ContMDiffAt.mpullback_form_apply`).
 
 Conversely, regularity descends along a local section: if `s` is a `C^n` local section of `f`
 through `x`, a form is `C^m` near `f x` exactly when its pullback along `f` is `C^m` near `x`,
@@ -185,6 +189,18 @@ theorem _root_.ContMDiffAt.mpullback_form
     ContMDiffWithinAt.mpullbackWithin_form (s := univ) (t := univ)
       hω.contMDiffWithinAt hf.contMDiffWithinAt hmn (mapsTo_univ _ _) (mem_univ x)
       uniqueMDiffOn_univ
+
+/-- Pointwise regularity of a pulled-back form evaluated on tangent fields: if `ω` is `C^m` at
+`f x`, `f` is `C^n` at `x` with `m + 1 ≤ n`, and the tangent fields `X i` are `C^m` at `x`, then
+`y ↦ (f^* ω)_y (X · y)` is `C^m` at `x`. -/
+theorem _root_.ContMDiffAt.mpullback_form_apply
+    (hω : ContMDiffAt I' (I'.prod 𝓘(ℝ, E' [⋀^Fin k]→L[ℝ] F)) m
+      (fun y ↦ TotalSpace.mk' (E' [⋀^Fin k]→L[ℝ] F) y (ω y)) (f x))
+    (hf : ContMDiffAt I I' n f x) (hmn : m + 1 ≤ n) {X : Fin k → Π y : M, TangentSpace I y}
+    (hX : ∀ i, ContMDiffAt I I.tangent m (fun y ↦ TotalSpace.mk' E y (X i y)) x) :
+    ContMDiffAt I 𝓘(ℝ, F) m (fun y ↦ mpullback I I' f ω y fun i ↦ X i y) x :=
+  (Trivial.contMDiffAt_mk_iff.mp
+    ((hω.mpullback_form hf hmn).continuousAlternatingMap_bundle_apply hX)).2
 
 /-- Let `f` be `C^n` at `x`, `m + 1 ≤ n`, and let `s` be a `C^n` local section of `f` through `x`
 over an open neighbourhood `U` of `f x`. Then a form is a `C^m` section near `f x` exactly when its
@@ -439,7 +455,7 @@ theorem mpullback_graph_mpullback_fst_sub_mpullback_snd (α : SmoothForm I M F k
     exact mfderiv_prodMk mdifferentiableAt_id hf
   rw [Submodule.coe_sub, coe_mpullback, coe_mpullback]
   ext v
-  simp only [TauCeti.mpullback_apply, Pi.sub_apply, ContinuousAlternatingMap.sub_apply, hd,
+  simp only [TauCeti.mpullback_apply, Pi.sub_apply, _root_.sub_apply, hd,
     mfderiv_fst, mfderiv_snd]
   -- The two projections of `(v, df v)` are `v` and `df v`.
   rfl

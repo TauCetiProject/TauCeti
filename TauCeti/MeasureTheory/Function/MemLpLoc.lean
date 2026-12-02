@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import TauCeti.MeasureTheory.Function.PreciseRepresentative
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.MeasureTheory.Function.Holder
+import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
@@ -58,6 +59,10 @@ linear equivalence is an additive Haar measure, a continuous linear equivalence 
 a finite-dimensional space carries the class of `E₁` to that of `E` for any choice of Haar
 measures (`ContinuousLinearEquiv.memLpLoc_comp_right_iff`). Thus the class on a finite-dimensional
 space needs no inner product or preferred basis.
+
+Local `Lᵖ` membership on `V` pulls back along the first projection to `V × Y` for a product with
+a measure finite on compact sets (`TauCeti.MemLpLoc.comp_fst`); the case `p = 1` is
+`MeasureTheory.LocallyIntegrableOn.comp_fst`.
 -/
 
 public noncomputable section
@@ -536,6 +541,32 @@ theorem memLpLoc_iSup_iff {ι : Type*} (V : ι → Opens X) :
   simp only [Opens.coe_iSup, Set.inter_eq_right.2 (Set.subset_iUnion (fun i => (V i : Set X)) _)]
 
 end Locality
+
+section Prod
+
+open Set
+
+variable {X Y G : Type*} [MeasurableSpace X] [TopologicalSpace X] [MeasurableSpace Y]
+  [TopologicalSpace Y] [NormedAddCommGroup G]
+  {μ : Measure X} {ν : Measure Y} [SFinite μ] [SFinite ν] [IsFiniteMeasureOnCompacts ν]
+
+/-- Local `Lᵖ` membership on `V` pulls back along the first projection to `V × Y`. -/
+theorem MemLpLoc.comp_fst {p : ℝ≥0∞} {f : X → G} {V : Set X} (hf : MemLpLoc p V f μ) :
+    MemLpLoc p (Prod.fst ⁻¹' V) (fun x : X × Y ↦ f x.1) (μ.prod ν) := by
+  refine memLpLoc_iff.2 fun k hkV hk ↦ ?_
+  -- `k` lies in the product of its two projections, which are compact.
+  have hk₁ : IsCompact (Prod.fst '' k) := hk.image continuous_fst
+  have hk₂ : IsCompact (Prod.snd '' k) := hk.image continuous_snd
+  have : IsFiniteMeasure (ν.restrict (Prod.snd '' k)) :=
+    isFiniteMeasure_restrict.2 hk₂.measure_lt_top.ne
+  have h := (memLpLoc_iff.1 hf (Prod.fst '' k) (by rintro _ ⟨x, hx, rfl⟩; exact hkV hx)
+    hk₁).comp_fst (ν.restrict (Prod.snd '' k))
+  rw [Measure.prod_restrict] at h
+  have hsub : k ⊆ (Prod.fst '' k) ×ˢ (Prod.snd '' k) := fun x hx ↦
+    ⟨mem_image_of_mem _ hx, mem_image_of_mem _ hx⟩
+  exact h.mono_measure (Measure.restrict_mono hsub le_rfl)
+
+end Prod
 
 end TauCeti
 

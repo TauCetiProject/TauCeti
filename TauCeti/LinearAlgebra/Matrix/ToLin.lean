@@ -14,6 +14,8 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Dimension.Free
 -- `LinearMap.det` occurs in the statement of `TauCeti.Algebra.det_endAlgEquivMatrix`.
 public import Mathlib.LinearAlgebra.Determinant
+-- `Function.Exact` occurs in `Function.Exact.toMatrix_mulVecLin`.
+public import Mathlib.Algebra.Exact.Basic
 
 /-!
 # Matrix realizations of endomorphisms and their action on a basis
@@ -56,8 +58,9 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   matrix of `φ` applied to `x`.
 * `LinearMap.sum_toMatrix_mulVec_smul`: the vector whose coordinates are the matrix of `φ` applied
   to `x` is `φ (∑ j, x j • v j)`.
-* `LinearMap.toLin'_toMatrix_comp_equivFun` and `LinearMap.equivFun_symm_comp_toLin'_toMatrix`:
-  the coordinate equivalences of two bases intertwine a linear map with its matrix.
+* `LinearMap.toLin'_toMatrix_comp_equivFun`, `LinearMap.equivFun_symm_comp_toLin'_toMatrix`, and
+  `Function.Exact.toMatrix_mulVecLin`: the coordinate equivalences of two bases intertwine a linear
+  map with its matrix, and transport exactness to the matrix map.
 * `LinearMap.isUnit_toMatrix_iff_bijective`, `LinearMap.isUnit_det_toMatrix_iff_bijective`,
   `Matrix.toLin_bijective_iff`, and `Matrix.toLin_bijective_iff_isUnit_det`: for bases of two
   modules indexed by the same finite type, the representing matrix (and, over a commutative ring,
@@ -279,8 +282,9 @@ theorem toLin'_toMatrix_comp_equivFun {R V M ι κ : Type*} [CommSemiring R] [Ad
     (v : Module.Basis κ R V) (b : Module.Basis ι R M) (φ : V →ₗ[R] M) :
     toLin' (toMatrix v b φ) ∘ₗ v.equivFun.toLinearMap = b.equivFun.toLinearMap ∘ₗ φ := by
   refine LinearMap.ext fun x ↦ ?_
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
-    toLin'_apply, v.equivFun_apply, b.equivFun_apply, toMatrix_mulVec_repr]
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.coe_toLinearMap,
+    Matrix.toLin'_apply', mulVecLin_apply, v.equivFun_apply, b.equivFun_apply, toMatrix_mulVec_repr]
 
 /-- The inverse coordinate equivalences of bases `v` and `b` turn the matrix
 `LinearMap.toMatrix v b φ` back into the linear map `φ`. -/
@@ -291,7 +295,19 @@ theorem equivFun_symm_comp_toLin'_toMatrix {R V M ι κ : Type*} [CommSemiring R
       φ ∘ₗ v.equivFun.symm.toLinearMap := by
   refine LinearMap.ext fun x ↦ b.equivFun.injective ?_
   have h := LinearMap.congr_fun (toLin'_toMatrix_comp_equivFun v b φ) (v.equivFun.symm x)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at h ⊢
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at h ⊢
+  exact h
+
+/-- Exactness of `f` and `g` transports along bases `b₁` and `b₀` to exactness of
+`(LinearMap.toMatrix b₁ b₀ f).mulVecLin` and `g ∘ₗ b₀.equivFun.symm.toLinearMap`. -/
+theorem _root_.Function.Exact.toMatrix_mulVecLin {R V M N ι κ : Type*} [CommSemiring R]
+    [AddCommMonoid V] [Module R V] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] [Fintype κ] [DecidableEq κ] [Finite ι]
+    {f : V →ₗ[R] M} {g : M →ₗ[R] N} (b₁ : Module.Basis κ R V) (b₀ : Module.Basis ι R M)
+    (h : Function.Exact f g) :
+    Function.Exact (toMatrix b₁ b₀ f).mulVecLin (g ∘ₗ b₀.equivFun.symm.toLinearMap) := by
+  rw [← Matrix.toLin'_apply', ← b₁.equivFun.precomp_exact_iff_exact,
+    toLin'_toMatrix_comp_equivFun, LinearEquiv.conj_exact_iff_exact]
   exact h
 
 /-- **Invertibility of a representing matrix.** For bases `v` and `b` indexed by the same finite
@@ -307,7 +323,7 @@ theorem isUnit_toMatrix_iff_bijective {R V M ι : Type*} [CommSemiring R] [AddCo
     ext i j
     simp [toMatrix_apply, toMatrix'_apply]
   rw [h, isUnit_toMatrix'_iff, Module.End.isUnit_iff, LinearMap.coe_comp, LinearMap.coe_comp,
-    LinearEquiv.coe_coe, LinearEquiv.coe_coe, EquivLike.comp_bijective _ b.equivFun,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, EquivLike.comp_bijective _ b.equivFun,
     EquivLike.bijective_comp v.equivFun.symm]
 
 /-- **Invertible-determinant criterion for bijectivity.** Over a commutative ring, for bases `v`

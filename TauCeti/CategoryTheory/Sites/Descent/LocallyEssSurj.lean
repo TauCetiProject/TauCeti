@@ -37,6 +37,7 @@ of the stackification (`TauCeti.Stack.stackificationUniversal`).
 * `CategoryTheory.Pseudofunctor.StrongTrans.localImageSieve`: the sieve of arrows along which an
   object of `G` lifts along `η` up to isomorphism; `η` is locally essentially surjective exactly
   when these sieves are covering (`isLocallyEssSurj_iff_localImageSieve_mem`).
+* `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyEssSurj_comp`: closure under composition.
 * `CategoryTheory.Pseudofunctor.StrongTrans.faithful_precomp`,
   `CategoryTheory.Pseudofunctor.StrongTrans.full_precomp`: precomposition with a locally
   essentially surjective strong transformation, respectively one whose components are also full,
@@ -72,6 +73,15 @@ class IsLocallyEssSurj (η : StrongTrans F G) (J : GrothendieckTopology C) : Pro
 section LocalImageSieve
 
 variable {J : GrothendieckTopology C} (η : StrongTrans F G)
+
+/-- A strong transformation whose components are essentially surjective is locally essentially
+surjective, for every topology. -/
+theorem isLocallyEssSurj_of_essSurj (hη : ∀ U : C, (η.app (.mk (op U))).toFunctor.EssSurj) :
+    η.IsLocallyEssSurj J where
+  exists_covering_lift {U} y := ⟨⊤, J.top_mem U, fun V f _ ↦
+    have := hη V
+    ⟨(η.app (.mk (op V))).toFunctor.objPreimage ((G.map f.op.toLoc).toFunctor.obj y),
+      ⟨(η.app (.mk (op V))).toFunctor.objObjPreimageIso _⟩⟩⟩
 
 /-- An isomorphism `e : G(g)(η_V x) ≅ G(g)(G(f) z)` between the restrictions along `g : W ⟶ V`
 of `η_V x` and `G(f) z` gives an isomorphism `η_W (F(g) x) ≅ G(g ≫ f) z`, through `c_g(x)` and
@@ -133,6 +143,32 @@ theorem localImageSieve_mem [η.IsLocallyEssSurj J] {U : C} (z : G.obj (.mk (op 
   (η.isLocallyEssSurj_iff_localImageSieve_mem.1 inferInstance) z
 
 end LocalImageSieve
+
+/-- The identity strong transformation is locally essentially surjective for every topology. -/
+instance isLocallyEssSurj_id (J : GrothendieckTopology C) :
+    (StrongTrans.id F).IsLocallyEssSurj J :=
+  isLocallyEssSurj_of_essSurj _ fun _ ↦ by
+    dsimp only [StrongTrans.id, Cat.Hom.id_toFunctor]
+    infer_instance
+
+/-- The composite of locally essentially surjective strong transformations for the same
+Grothendieck topology is locally essentially surjective. -/
+instance isLocallyEssSurj_comp {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
+    (α : F ⟶ G) (β : G ⟶ H) {J : GrothendieckTopology C}
+    [α.IsLocallyEssSurj J] [β.IsLocallyEssSurj J] :
+    (α ≫ β).IsLocallyEssSurj J where
+  exists_covering_lift {U} z := by
+    obtain ⟨R, hR, h⟩ := IsLocallyEssSurj.exists_covering_lift (η := β) (J := J) z
+    choose y e using fun ⦃V⦄ ⦃f : V ⟶ U⦄ (hf : R f) ↦ h f hf
+    choose S hS hLift using fun ⦃V⦄ ⦃f : V ⟶ U⦄ (hf : R f) ↦
+      IsLocallyEssSurj.exists_covering_lift (η := α) (J := J) (y hf)
+    -- Bind the cover for lifting along β with the covers for the local lifts along α.
+    refine ⟨Sieve.bind R S, J.bind_covering hR hS, ?_⟩
+    rintro W _ ⟨V, g, f, hf, hg, rfl⟩
+    obtain ⟨x, ⟨a⟩⟩ := hLift hf g hg
+    obtain ⟨b⟩ := e hf
+    exact ⟨x, ⟨(β.app (.mk (op W))).toFunctor.mapIso a ≪≫
+      β.restrictImageIso g ((H.map g.op.toLoc).toFunctor.mapIso b)⟩⟩
 
 variable {P : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
   {η : F ⟶ P} {Φ Φ' : P ⟶ G} (Γ : η ≫ Φ ⟶ η ≫ Φ')

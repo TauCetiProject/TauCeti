@@ -42,6 +42,9 @@ ring), and a power of that intersection lies in the ideal
 (`Ideal.exists_iInf_heightOneSpectrum_pow_le`, in any Noetherian ring).
 `Ideal.span_singleton_sup_eq` computes `(y) + I = Q` for an element `y` of order one at a prime
 `Q ⊇ I` that avoids the other primes containing the nonzero ideal `I`.
+`Ideal.eq_of_forall_count_normalizedFactors_eq` recovers a nonzero ideal from the multiplicities
+of its prime factors: two nonzero ideals with the same multiplicity at every prime factor of
+either are equal.
 
 It also collects how an isomorphism `e : R ≃+* R'` moves ideals: `Ideal.map e` preserves
 divisibility (`Ideal.map_dvd_map_iff_of_ringEquiv`, `Ideal.map_pow_dvd_map_iff_of_ringEquiv`,
@@ -228,7 +231,8 @@ theorem span_singleton_sup_eq {I Q : Ideal B} (hI : I ≠ ⊥) [hQ : Q.IsPrime]
         (by rwa [Ideal.dvd_span_singleton])
     have h2 : 1 ≤ Multiset.count P (normalizedFactors I) :=
       Multiset.one_le_count_iff_mem.mpr ((Ideal.mem_normalizedFactors_iff hI).mpr ⟨hQ, hIQ⟩)
-    simp [h1, h2]
+    rw [h1, ite_eq_left rfl]
+    omega
   simp only [hPQ, ↓reduceIte]
   by_cases hP : P ∈ normalizedFactors I
   · obtain ⟨hPp, hle⟩ := (Ideal.mem_normalizedFactors_iff hI).mp hP
@@ -237,6 +241,21 @@ theorem span_singleton_sup_eq {I Q : Ideal B} (hI : I ≠ ⊥) [hQ : Q.IsPrime]
         (((Ideal.mem_normalizedFactors_iff hy0).mp h).2 (Ideal.mem_span_singleton_self y))
     simp [this]
   · simp [Multiset.count_eq_zero.mpr hP]
+
+open UniqueFactorizationMonoid in
+/-- Two nonzero ideals of a Dedekind domain are equal as soon as every prime factor of either of
+them has the same multiplicity in both. -/
+theorem eq_of_forall_count_normalizedFactors_eq [DecidableEq (Ideal B)] {I J : Ideal B}
+    (hI : I ≠ ⊥) (hJ : J ≠ ⊥)
+    (h : ∀ P, P ∈ normalizedFactors I ∨ P ∈ normalizedFactors J →
+      (normalizedFactors I).count P = (normalizedFactors J).count P) : I = J := by
+  rw [← prod_normalizedFactors_eq_self hI, ← prod_normalizedFactors_eq_self hJ]
+  congr 1
+  ext P
+  by_cases hP : P ∈ normalizedFactors I ∨ P ∈ normalizedFactors J
+  · exact h P hP
+  · rw [not_or] at hP
+    rw [Multiset.count_eq_zero_of_notMem hP.1, Multiset.count_eq_zero_of_notMem hP.2]
 
 end NormalizedFactors
 
@@ -586,15 +605,12 @@ theorem exists_eq_prod_pow (hI : I ≠ ⊥) :
   -- Mathlib's `finprod_heightOneSpectrum_factorization` is the same product over *all* height-one
   -- primes; its multiplicative support is finite, and restricting to it gives a `Finset` product.
   have hI0 : I ≠ 0 := by simpa using hI
-  have hfin : (Function.mulSupport fun 𝔭 : HeightOneSpectrum R ↦
-      𝔭.asIdeal ^ (Associates.mk 𝔭.asIdeal).count (Associates.mk I).factors).Finite :=
-    Ideal.hasFiniteMulSupport hI0
+  have hfin : (Function.mulSupport fun 𝔭 : HeightOneSpectrum R ↦ 𝔭.maxPowDividing I).Finite :=
+    Ideal.hasFiniteMulSupport I
   have hprod := finprod_eq_finsetProd_of_mulSupport_subset
-    (fun 𝔭 : HeightOneSpectrum R ↦
-      𝔭.asIdeal ^ (Associates.mk 𝔭.asIdeal).count (Associates.mk I).factors)
-    (s := hfin.toFinset) (by simp)
-  exact ⟨hfin.toFinset, fun 𝔭 ↦ (Associates.mk 𝔭.asIdeal).count (Associates.mk I).factors,
-    by rw [← hprod]; exact (Ideal.finprod_heightOneSpectrum_factorization hI0).symm⟩
+    (fun 𝔭 : HeightOneSpectrum R ↦ 𝔭.maxPowDividing I) (s := hfin.toFinset) (by simp)
+  exact ⟨hfin.toFinset, fun 𝔭 ↦ multiplicity 𝔭.asIdeal I,
+    (Ideal.finprod_heightOneSpectrum_factorization hI0).symm.trans hprod⟩
 
 /-- **Splitting off one allowed prime.** An ideal all of whose prime factors lie in `insert 𝔭 S`
 is a power of `𝔭` times an ideal all of whose prime factors lie in `S`. -/

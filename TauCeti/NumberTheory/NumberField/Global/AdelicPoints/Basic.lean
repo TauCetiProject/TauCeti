@@ -45,6 +45,9 @@ algebra maps of the coefficient rings:
 * the projections `p_v : G(𝔸_K) → G(K_v)` to the points over the completion at a finite place
   `v`, and `p_w : G(𝔸_K) → G(K_w)` at an infinite place `w`.
 
+Precomposition via `BialgHom.mapDomain` commutes with the rational diagonal by
+`TauCeti.AdelicPoints.mapDomain_diagonal`.
+
 The projections are continuous, and each of them carries the rational diagonal to the
 corresponding rational diagonal; in particular `p_v` sends a rational point to its image in
 `G(K_v)`. Finally, the splitting `𝔸_K = K_∞ × 𝔸_{K,f}` gives an isomorphism of topological groups
@@ -137,6 +140,14 @@ noncomputable def infiniteDiagonal : WithConv (H →ₐ[K] K) →* InfinitePoint
 /-- The rational diagonal is change of coefficients along the diagonal embedding `K → 𝔸_K`. -/
 theorem diagonal_def : diagonal R K H = AlgHom.mapValue (Algebra.ofId K (AdeleRing R K)) := (rfl)
 
+/-- The finite rational diagonal is change of coefficients along `K → 𝔸_{K,f}`. -/
+theorem finiteDiagonal_def :
+    finiteDiagonal R K H = AlgHom.mapValue (Algebra.ofId K (FiniteAdeleRing R K)) := (rfl)
+
+/-- The infinite rational diagonal is change of coefficients along `K → K_∞`. -/
+theorem infiniteDiagonal_def :
+    infiniteDiagonal K H = AlgHom.mapValue (Algebra.ofId K (InfiniteAdeleRing K)) := (rfl)
+
 variable {R K H}
 
 /-- The rational diagonal is post-composition with the structure map `K → 𝔸_K`. -/
@@ -164,6 +175,13 @@ in `𝔸_K`. -/
 theorem diagonal_injective [NumberField K] : Function.Injective (diagonal R K H) :=
   AlgHom.mapValue_injective (AdeleRing.algebraMap_injective R K)
 
+variable (R) {H': Type*} [Semiring H'] [Bialgebra K H'] in
+/-- Precomposition by the bialgebra homomorphism `φ` commutes with the rational diagonal
+`G(K) → G(𝔸_K)`. -/
+theorem mapDomain_diagonal (φ : H →ₐc[K] H') (g : WithConv (H' →ₐ[K] K)) :
+    BialgHom.mapDomain φ (diagonal R K H' g) = diagonal R K H (BialgHom.mapDomain φ g) :=
+  BialgHom.mapDomain_mapValue_apply φ (Algebra.ofId K (AdeleRing R K)) g
+
 /-! ### Finite and infinite components -/
 
 variable (R K H)
@@ -175,6 +193,16 @@ noncomputable def finiteProjection : AdelicPoints R K H →* FiniteAdelicPoints 
 /-- The infinite component `G(𝔸_K) → G(K_∞)`, along the projection `𝔸_K → K_∞`. -/
 noncomputable def infiniteProjection : AdelicPoints R K H →* InfinitePoints K H :=
   AlgHom.mapValue (AlgHom.fst K _ _)
+
+/-- The finite component projection is change of coefficients along `𝔸_K → 𝔸_{K,f}`. -/
+theorem finiteProjection_def :
+    finiteProjection R K H =
+      AlgHom.mapValue (AlgHom.snd K (InfiniteAdeleRing K) (FiniteAdeleRing R K)) := (rfl)
+
+/-- The infinite component projection is change of coefficients along `𝔸_K → K_∞`. -/
+theorem infiniteProjection_def :
+    infiniteProjection R K H =
+      AlgHom.mapValue (AlgHom.fst K (InfiniteAdeleRing K) (FiniteAdeleRing R K)) := (rfl)
 
 variable {R K H}
 
@@ -240,6 +268,15 @@ infinite component followed by `TauCeti.AdelicPoints.infiniteLocalProjection`. -
 noncomputable def infinitePlaceProjection (w : InfinitePlace K) :
     AdelicPoints R K H →* WithConv (H →ₐ[K] w.Completion) :=
   (infiniteLocalProjection K H w).comp (infiniteProjection R K H)
+
+/-- The finite local projection is change of coefficients along `𝔸_{K,f} → K_v`. -/
+theorem finiteLocalProjection_def (v : HeightOneSpectrum R) :
+    finiteLocalProjection R K H v = AlgHom.mapValue (FiniteAdeleRing.proj K v).toAlgHom := (rfl)
+
+/-- The infinite local projection is change of coefficients along `K_∞ → K_w`. -/
+theorem infiniteLocalProjection_def (w : InfinitePlace K) :
+    infiniteLocalProjection K H w =
+      AlgHom.mapValue (Pi.evalAlgHom K (fun u : InfinitePlace K ↦ u.Completion) w) := (rfl)
 
 variable {R K H}
 

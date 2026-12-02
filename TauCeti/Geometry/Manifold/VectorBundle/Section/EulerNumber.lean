@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smoot
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Generic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Linearization
 public import TauCeti.Topology.VectorBundle.Orientation.SectionIndex.Degree
+import TauCeti.LinearAlgebra.Orientation.Basic
 
 /-!
 # The Euler number as a signed count of transverse zeros
@@ -54,6 +55,9 @@ transport of the local orientation selected by an oriented chart along a linear 
 * `TauCeti.VectorBundleOrientation.exists_contMDiffSection_eulerClass_eq_sum_sign`:
   a smooth oriented bundle of rank the dimension of a compact oriented manifold has a smooth section
   with finitely many zeros, all transverse, whose signed count is the Euler number.
+* `TauCeti.VectorBundleOrientation.sectionIndex_eq_of_linearization_comp_eq`: transverse zeros
+  whose linearizations are intertwined by orientation-preserving tangent and fibre equivalences
+  have equal local index.
 
 ## References
 
@@ -73,6 +77,8 @@ open scoped Manifold ContDiff
 namespace TauCeti
 
 namespace VectorBundleOrientation
+
+section LocalIndex
 
 variable {X M : Type} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDimensional ℝ X]
   [TopologicalSpace M] [ChartedSpace X M] [T2Space M] [IsManifold 𝓘(ℝ, X) 1 M] {n : ℕ}
@@ -129,7 +135,7 @@ theorem sectionIndex_toHomologicalOrientation_eq_one {z : M} (hz : s z = 0)
   -- The index formula centers after `Λ`; linearity identifies it with the canonical chart map.
   have hσ : (⟨fun x : φ.source ↦ φ x - φ z,
       φ.continuousOn.domRestrict.sub continuous_const⟩ : C(φ.source, F)) =
-      ((Λ : X →L[ℝ] F) : C(X, F)).comp
+      (ContinuousMap.ofClass ((Λ : X →L[ℝ] F))).comp
         ((⟨fun y ↦ y - (chartAt X z) z, by fun_prop⟩ : C(X, X)).comp
           (chartAt X z).sourceRestrict) :=
     ContinuousMap.ext fun x ↦ by
@@ -138,7 +144,7 @@ theorem sectionIndex_toHomologicalOrientation_eq_one {z : M} (hz : s z = 0)
       -- chart, so `erw` is needed for the composition and source-restriction application
       -- lemmas to match. The final equality uses the same source identification as `hσ`.
       erw [ContinuousMap.comp_apply, ContinuousMap.comp_apply]
-      simp only [ContinuousMap.coe_mk, ContinuousMap.coe_apply, ContinuousLinearEquiv.coe_coe,
+      simp only [ContinuousMap.coe_mk, ContinuousMap.coe_ofClass, ContinuousLinearEquiv.coe_coe,
         φ, OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply,
         ContinuousLinearEquiv.coe_toHomeomorph]
       erw [(chartAt X z).sourceRestrict_apply]
@@ -247,6 +253,80 @@ theorem exists_contMDiffSection_eulerClass_eq_sum_sign [CompactSpace M] [IsManif
   refine ⟨s, hZ, hreg, ?_⟩
   exact evalFundamentalClass_eulerClass_eq_sum_sign hX o hF oM s.contMDiff.continuous
     (fun z _ ↦ (s.contMDiff z).mdifferentiableAt (by simp)) hreg hZ
+
+
+end LocalIndex
+
+section Comparison
+
+open TauCeti.Manifold
+
+variable {X Y M N F G : Type}
+  [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDimensional ℝ X]
+  [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] [FiniteDimensional ℝ Y]
+  [TopologicalSpace M] [ChartedSpace X M] [T2Space M] [IsManifold 𝓘(ℝ, X) 1 M]
+  [TopologicalSpace N] [ChartedSpace Y N] [T2Space N] [IsManifold 𝓘(ℝ, Y) 1 N]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {E : M → Type}
+  [TopologicalSpace (TotalSpace F E)] [∀ x, AddCommGroup (E x)] [∀ x, Module ℝ (E x)]
+  [∀ x, TopologicalSpace (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
+  [NormedAddCommGroup G] [NormedSpace ℝ G] {W : N → Type}
+  [TopologicalSpace (TotalSpace G W)] [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
+  [∀ x, TopologicalSpace (W x)] [FiberBundle G W] [VectorBundle ℝ G W]
+  {n : ℕ} (hX : finrank ℝ X = n + 1) (hY : finrank ℝ Y = n + 1)
+  (hF : finrank ℝ F = n + 1) (hG : finrank ℝ G = n + 1)
+  (oM : Manifold.Orientation 𝓘(ℝ, X) M (Fin (n + 1)))
+  (oN : Manifold.Orientation 𝓘(ℝ, Y) N (Fin (n + 1)))
+  (oE : VectorBundleOrientation F E (Fin (n + 1)))
+  (oW : VectorBundleOrientation G W (Fin (n + 1)))
+  (s : ∀ x, E x) (t : ∀ x, W x)
+  (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x))
+  (ht : Continuous fun y ↦ TotalSpace.mk' G y (t y))
+
+/-- Corresponding transverse zeros have equal local indices when orientation-preserving tangent
+and fibre equivalences intertwine the linearizations. -/
+theorem sectionIndex_eq_of_linearization_comp_eq {x : M} {y : N}
+    (D : TangentSpace 𝓘(ℝ, X) x ≃L[ℝ] TangentSpace 𝓘(ℝ, Y) y)
+    (B : E x ≃L[ℝ] W y)
+    (hD : (oM.orientationAt x).map _ D.toLinearEquiv = oN.orientationAt y)
+    (hB : (oE x).map _ B.toLinearEquiv = oW y)
+    (hlin : (sectionLinearization (F := G) 𝓘(ℝ, Y) id t y).comp
+      (D : TangentSpace 𝓘(ℝ, X) x →L[ℝ] TangentSpace 𝓘(ℝ, Y) y) =
+      (B : E x →L[ℝ] W y).comp (sectionLinearization (F := F) 𝓘(ℝ, X) id s x))
+    (hx : s x = 0) (hy : t y = 0)
+    (hsd : MDifferentiableAt 𝓘(ℝ, X) (𝓘(ℝ, X).prod 𝓘(ℝ, F))
+      (fun x ↦ TotalSpace.mk' F x (s x)) x)
+    (htd : MDifferentiableAt 𝓘(ℝ, Y) (𝓘(ℝ, Y).prod 𝓘(ℝ, G))
+      (fun y ↦ TotalSpace.mk' G y (t y)) y)
+    (hreg : Function.Surjective (sectionLinearization (F := F) 𝓘(ℝ, X) id s x)) :
+    oE.sectionIndex hF (oM.toHomologicalOrientation hX) hs x =
+      oW.sectionIndex hG (oN.toHomologicalOrientation hY) ht y := by
+  let : FiniteDimensional ℝ F := .of_finrank_eq_succ hF
+  let : FiniteDimensional ℝ (E x) := VectorBundle.finiteDimensional ℝ F E x
+  obtain ⟨L, hL⟩ : ∃ L : TangentSpace 𝓘(ℝ, X) x ≃L[ℝ] E x,
+      (L : TangentSpace 𝓘(ℝ, X) x →L[ℝ] E x) =
+        sectionLinearization (F := F) 𝓘(ℝ, X) id s x :=
+    exists_continuousLinearEquiv_eq_sectionLinearization_of_surjective (hX.trans hF.symm) hreg
+  let L' := D.symm.trans (L.trans B)
+  have hL' : (L' : TangentSpace 𝓘(ℝ, Y) y →L[ℝ] W y) =
+      sectionLinearization (F := G) 𝓘(ℝ, Y) id t y := by
+    dsimp only [L']
+    rw [← ContinuousLinearEquiv.comp_coe, ← ContinuousLinearEquiv.comp_coe, hL,
+      ← hlin, ContinuousLinearMap.comp_assoc, D.coe_comp_coe_symm, ContinuousLinearMap.comp_id]
+  have ho : (oN.orientationAt y).map _ L'.toLinearEquiv =
+      ((oM.orientationAt x).map _ L.toLinearEquiv).map _ B.toLinearEquiv := by
+    simp only [L', ContinuousLinearEquiv.trans_toLinearEquiv, _root_.Orientation.map_trans,
+      ContinuousLinearEquiv.toLinearEquiv_symm]
+    rw [← hD, _root_.Orientation.map_symm_map]
+  rcases _root_.Orientation.eq_or_eq_neg ((oM.orientationAt x).map _ L.toLinearEquiv) (oE x)
+    (by rw [Nat.card_fin, VectorBundle.finrank_eq ℝ F E x, hF]) with hoL | hoL
+  · rw [sectionIndex_toHomologicalOrientation_eq_one hX oE hF oM hs hx hsd L hL hoL,
+      sectionIndex_toHomologicalOrientation_eq_one hY oW hG oN ht hy htd L' hL'
+        (ho.trans (by rw [hoL, hB]))]
+  · rw [sectionIndex_toHomologicalOrientation_eq_neg_one hX oE hF oM hs hx hsd L hL hoL,
+      sectionIndex_toHomologicalOrientation_eq_neg_one hY oW hG oN ht hy htd L' hL'
+        (ho.trans (by rw [hoL]; simpa using congrArg Neg.neg hB))]
+
+end Comparison
 
 end VectorBundleOrientation
 

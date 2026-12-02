@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
+public import Mathlib.CategoryTheory.Discrete.Basic
 public import TauCeti.CategoryTheory.ComposableArrows.Basic
+public import TauCeti.CategoryTheory.FiberedCategory.HomLift
 
 /-!
 # Arrows and faces of simplices of the nerve, and the images of its degeneracies
@@ -39,6 +41,12 @@ Its faces are the `2`-simplices obtained by dropping a vertex, whose arrows are 
 consecutive arrows among `f`, `g` and `h`. This extends Mathlib's description of the faces of
 `2`-simplices (`CategoryTheory.nerve.δ₀_mk₂_eq`, …).
 
+We also record basic functoriality and identifications of nerves: `TauCeti.nerveMap_injective` shows
+that `nerveMap` is injective on functors (in arbitrary object and morphism universes),
+`TauCeti.nerveMap_const` identifies the nerve map of a constant functor with `SSet.const`,
+and `CategoryTheory.nerve.isDiscreteIso` identifies the nerve of a discrete category with a constant
+simplicial set.
+
 ## Main declarations
 
 * `CategoryTheory.nerve.σ_δ_castSucc_eq_self`: a string whose `i`-th arrow is an identity is the
@@ -54,15 +62,26 @@ consecutive arrows among `f`, `g` and `h`. This extends Mathlib's description of
   of a face and the faces of a string with an appended arrow.
 * `CategoryTheory.nerve.δ₀_mk₃_eq`, …, `CategoryTheory.nerve.δ₃_mk₃_eq`: the faces of the
   `3`-simplex of the nerve given by three composable morphisms.
+* `CategoryTheory.nerve.exists_mk₂_of_horn₃₀`: a common arrow presentation of three compatible
+  faces of an outer `3`-horn.
+* `CategoryTheory.nerve.objEquiv`, `CategoryTheory.nerve.isDiscreteIso`: simplex equivalence for
+  `nerve C` and nerve of a discrete category.
+* `TauCeti.nerveMap_injective`, `TauCeti.nerveMap_const`: injectivity of `nerveMap` (extending
+  `CategoryTheory.nerveFunctor.faithful` from `Cat.{u, u}` to `Cat.{v, u}`) and action on constant
+  functors.
 * `CategoryTheory.nerveMap_app_nerveEquiv_symm`: the map of nerves induced by a functor sends the
   vertex of an object to the vertex of its image.
+* `CategoryTheory.nerveMap_app_mk₂`: it sends the `2`-simplex of a composable pair to the
+  `2`-simplex of the image pair.
+* `CategoryTheory.nerve.homEquiv_map_nerveMap`: it sends the edge of a morphism to the edge of
+  its image.
 -/
 
 public section
 
-open CategoryTheory Simplicial
+open CategoryTheory Opposite Simplicial
 
-universe v u
+universe w v u
 
 namespace CategoryTheory.nerve
 
@@ -300,9 +319,145 @@ theorem δ₃_mk₃_eq :
     (nerve C).δ 3 (ComposableArrows.mk₃ f g h) = ComposableArrows.mk₂ f g :=
   ComposableArrows.ext₂_of_arrow rfl rfl
 
+/-- Three compatible faces `1`, `2` and `3` of a nerve `3`-horn can be written as the
+triangles `(f ≫ g, h)`, `(f, k)` and `(f, g)`. Their remaining compatibility is
+`f ≫ k = f ≫ g ≫ h`; cancelling `f` is precisely what makes the missing face commute. -/
+lemma exists_mk₂_of_horn₃₀ (y₁ y₂ y₃ : (nerve C) _⦋2⦌)
+    (h₁₂ : (nerve C).δ 1 y₁ = (nerve C).δ 1 y₂)
+    (h₁₃ : (nerve C).δ 2 y₁ = (nerve C).δ 1 y₃)
+    (h₂₃ : (nerve C).δ 2 y₂ = (nerve C).δ 2 y₃) :
+    ∃ (a b c d : C) (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) (k : b ⟶ d),
+      y₁ = ComposableArrows.mk₂ (f ≫ g) h ∧ y₂ = ComposableArrows.mk₂ f k ∧
+        y₃ = ComposableArrows.mk₂ f g ∧ f ≫ k = f ≫ g ≫ h := by
+  obtain ⟨_, _, _, p, q, rfl⟩ := ComposableArrows.mk₂_surjective y₁
+  obtain ⟨_, _, _, r, s, rfl⟩ := ComposableArrows.mk₂_surjective y₂
+  obtain ⟨_, _, _, f, g, rfl⟩ := ComposableArrows.mk₂_surjective y₃
+  rw [δ₁_mk₂_eq, δ₁_mk₂_eq] at h₁₂
+  rw [δ₂_mk₂_eq, δ₁_mk₂_eq] at h₁₃
+  rw [δ₂_mk₂_eq, δ₂_mk₂_eq] at h₂₃
+  obtain ⟨rfl, rfl, hr⟩ := Comma.mk.inj (ComposableArrows.mk₁_eq_mk₁_iff.1 h₂₃)
+  cases hr
+  obtain ⟨rfl, rfl, hp⟩ := Comma.mk.inj (ComposableArrows.mk₁_eq_mk₁_iff.1 h₁₃)
+  cases hp
+  obtain ⟨_, rfl, hs⟩ := Comma.mk.inj (ComposableArrows.mk₁_eq_mk₁_iff.1 h₁₂)
+  exact ⟨_, _, _, _, r, g, q, s, rfl, rfl, rfl, (eq_of_heq hs).symm.trans (Category.assoc _ _ _)⟩
+
 end Faces
 
+/-- Equivalence `(nerve C) _⦋n⦌ ≃ ComposableArrows C n` on `n`-simplices of `nerve C`, mirroring
+`SSet.stdSimplex.objEquiv` under `implicit` transparency. -/
+def objEquiv {C : Type u} [Category.{v} C] {n : ℕ} : (nerve C) _⦋n⦌ ≃ ComposableArrows C n :=
+  Equiv.refl _
+
+theorem objEquiv_eq {n : ℕ} (s : (nerve C) _⦋n⦌) : objEquiv s = (s : ComposableArrows C n) := (rfl)
+
+theorem objEquiv_symm_eq {n : ℕ} (s : ComposableArrows C n) :
+    objEquiv.symm s = (s : (nerve C) _⦋n⦌) := (rfl)
+
+@[simp] theorem objEquiv_nerveMap_app {D : Type u} [Category.{v} D] (F : C ⥤ D) {n : ℕ}
+    (s : (nerve C) _⦋n⦌) :
+    objEquiv ((nerveMap F).app (op ⦋n⦌) s) = (F.mapComposableArrows n).obj (objEquiv s) := (rfl)
+
+@[simp] theorem nerveMap_app_objEquiv_symm {D : Type u} [Category.{v} D] (F : C ⥤ D) {n : ℕ}
+    (s : ComposableArrows C n) :
+    (nerveMap F).app (op ⦋n⦌) (objEquiv.symm s) = objEquiv.symm ((F.mapComposableArrows n).obj s) :=
+  (rfl)
+
+@[simp] theorem objEquiv_map {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) (s : (nerve C) _⦋n⦌) :
+    objEquiv ((nerve C).map f.op s) =
+      (objEquiv s).whiskerLeft (SimplexCategory.toCat.map f).toFunctor := (rfl)
+
+@[simp] theorem map_objEquiv_symm {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) (s : ComposableArrows C n) :
+    (nerve C).map f.op (objEquiv.symm s) =
+      objEquiv.symm (s.whiskerLeft (SimplexCategory.toCat.map f).toFunctor) := (rfl)
+
+@[simp] theorem objEquiv_δ {n : ℕ} (i : Fin (n + 2)) (s : (nerve C) _⦋n + 1⦌) :
+    objEquiv ((nerve C).δ i s) =
+      (objEquiv s).whiskerLeft (Fin.strictMono_succAbove i).monotone.functor := (rfl)
+
+@[simp] theorem δ_objEquiv_symm {n : ℕ} (i : Fin (n + 2)) (s : ComposableArrows C (n + 1)) :
+    (nerve C).δ i (objEquiv.symm s) =
+      objEquiv.symm (s.whiskerLeft (Fin.strictMono_succAbove i).monotone.functor) := (rfl)
+
+@[simp] theorem objEquiv_σ {n : ℕ} (i : Fin (n + 1)) (s : (nerve C) _⦋n⦌) :
+    objEquiv ((nerve C).σ i s) =
+      (objEquiv s).whiskerLeft (Fin.predAbove_right_monotone i).functor := (rfl)
+
+@[simp] theorem σ_objEquiv_symm {n : ℕ} (i : Fin (n + 1)) (s : ComposableArrows C n) :
+    (nerve C).σ i (objEquiv.symm s) =
+      objEquiv.symm (s.whiskerLeft (Fin.predAbove_right_monotone i).functor) := (rfl)
+
+theorem _root_.CategoryTheory.nerveEquiv_symm_eq_mk₀ (X : C) :
+    nerveEquiv.symm X = ComposableArrows.mk₀ X := (rfl)
+
+theorem _root_.CategoryTheory.nerveEquiv_symm_eq_const (X : C) :
+    nerveEquiv.symm X = (Functor.const (Fin 1)).obj X :=
+  ComposableArrows.ext (fun _ ↦ rfl) (fun _ h ↦ (Nat.not_lt_zero _ h).elim)
+
+@[simp] theorem _root_.CategoryTheory.nerveEquiv_symm_obj (X : C) (i : Fin 1) :
+    (nerveEquiv.symm X).obj i = X := (rfl)
+
+/-- Applying a functor `F` to the `0`-simplex `nerveEquiv.symm X` gives
+`nerveEquiv.symm (F.obj X)`. -/
+@[simp] theorem _root_.CategoryTheory.Functor.mapComposableArrows_obj_nerveEquiv_symm
+    {D : Type*} [Category* D] (F : C ⥤ D) (X : C) :
+    (F.mapComposableArrows 0).obj (nerveEquiv.symm X) = nerveEquiv.symm (F.obj X) := by
+  rw [nerveEquiv_symm_eq_mk₀, Functor.mapComposableArrows_obj_mk₀, ← nerveEquiv_symm_eq_mk₀]
+
+/-- The nerve of any discrete category `C` (`[IsDiscrete C]`) is isomorphic to the constant
+simplicial set on `ULift.{v} C`. -/
+def isDiscreteIso (C : Type u) [Category.{v} C] [IsDiscrete C] :
+    nerve C ≅ (Functor.const SimplexCategoryᵒᵖ).obj (ULift.{v} C) where
+  hom :=
+    { app _ := ↾fun F ↦ ULift.up (F.obj 0)
+      naturality m₁ m₂ f := ConcreteCategory.hom_ext _ _ fun F ↦ by
+        rcases m₁ with ⟨⟨m₁⟩⟩; rcases m₂ with ⟨⟨m₂⟩⟩
+        have hF : (objEquiv ((nerve C).map f F)).obj 0 = F.obj (f.unop.toOrderHom 0) :=
+          congrArg (·.obj 0) (objEquiv_map f.unop F)
+        -- `isDiscreteIso.hom.app` evaluates `ULift.up (·.obj 0)` at `((nerve C).map f F)` and `F`.
+        change ULift.up ((objEquiv ((nerve C).map f F)).obj 0) = ULift.up (F.obj 0)
+        exact ULift.ext (hF.trans (IsDiscrete.eq_of_hom (F.map (homOfLE (Fin.zero_le _)))).symm) }
+  inv := { app m := ↾fun x ↦ (Functor.const (Fin (m.unop.len + 1))).obj x.down }
+  hom_inv_id := by
+    ext ⟨⟨n⟩⟩ F : 4
+    exact ComposableArrows.ext (fun i ↦ IsDiscrete.eq_of_hom (F.map (homOfLE (Fin.zero_le i))))
+      (fun _ _ ↦ Subsingleton.elim _ _)
+
+@[simp] lemma isDiscreteIso_hom_app {C : Type u} [Category.{v} C] [IsDiscrete C] {n : ℕ}
+    (s : (nerve C) _⦋n⦌) :
+    dsimp% (isDiscreteIso C).hom.app (op ⦋n⦌) s = ULift.up ((objEquiv s).obj 0) := (rfl)
+
+@[simp] lemma isDiscreteIso_inv_app {C : Type u} [Category.{v} C] [IsDiscrete C] {n : ℕ}
+    (x : ULift.{v} C) :
+    dsimp% (isDiscreteIso C).inv.app (op ⦋n⦌) x =
+      objEquiv.symm ((Functor.const (Fin (n + 1))).obj x.down) := (rfl)
+
 end CategoryTheory.nerve
+
+namespace TauCeti
+
+/-- `nerveMap` is injective on functors in arbitrary object and morphism universes, extending
+`CategoryTheory.nerveFunctor.faithful` from `Cat.{u, u}` to `Cat.{v, u}`. -/
+theorem nerveMap_injective {C D : Type u} [Category.{v} C] [Category.{v} D] :
+    Function.Injective (nerveMap : (C ⥤ D) → (nerve C ⟶ nerve D)) := fun F G h ↦ by
+  have h₁ {X Y : C} (f : X ⟶ Y) : Arrow.mk (F.map f) = Arrow.mk (G.map f) := by
+    rw [← ComposableArrows.mk₁_eq_mk₁_iff, ← nerveMap_app_mk₁, ← nerveMap_app_mk₁, h]
+  refine CategoryTheory.Functor.ext (fun X ↦ congr($(h₁ (𝟙 X)).left)) fun X Y f ↦ ?_
+  obtain ⟨_, _, hf⟩ := (Arrow.mk_eq_mk_iff _ _).1 (h₁ f); exact hf
+
+/-- `nerveFunctor` is faithful in arbitrary object and morphism universes. -/
+instance : nerveFunctor.{v, u}.Faithful where
+  map_injective h := Cat.Hom.ext (nerveMap_injective h)
+
+/-- The nerve map of `(Functor.const C).obj Y` is the constant simplicial map at `Y`. -/
+@[simp] theorem nerveMap_const (C D : Type u) [Category.{v} C] [Category.{v} D] (Y : D) :
+    nerveMap ((Functor.const C).obj Y) = SSet.const (nerve.objEquiv.symm (nerveEquiv.symm Y)) :=
+  SSet.hom_ext fun ⟨⟨n⟩⟩ ↦ ConcreteCategory.hom_ext _ _ fun s ↦
+    nerve.objEquiv.injective <| ComposableArrows.ext_of_totalArrow fun _ _ _ ↦ by
+      simp [SSet.const_app, nerveEquiv_symm_eq_mk₀, ComposableArrows.totalArrow_def,
+        ComposableArrows.mk₀, ComposableArrows.whiskerLeft]
+
+end TauCeti
 
 namespace CategoryTheory
 
@@ -312,5 +467,42 @@ namespace CategoryTheory
 lemma nerveMap_app_nerveEquiv_symm {C D : Type u} [Category.{v} C] [Category.{v} D] (F : C ⥤ D)
     (X : C) : (nerveMap F).app (Opposite.op ⦋0⦌) (nerveEquiv.symm X) = nerveEquiv.symm (F.obj X) :=
   nerveMap_app_mk₀ F X
+
+/-- The map of nerves induced by a functor `F` sends the `2`-simplex `mk₂ f g` to
+`mk₂ (F.map f) (F.map g)`, as Mathlib's `nerveMap_app_mk₁` does for edges. -/
+@[simp]
+lemma nerveMap_app_mk₂ {C D : Type u} [Category.{v} C] [Category.{v} D] (F : C ⥤ D)
+    {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    (nerveMap F).app (Opposite.op ⦋2⦌) (ComposableArrows.mk₂ f g) =
+      ComposableArrows.mk₂ (F.map f) (F.map g) :=
+  ComposableArrows.ext₂_of_arrow rfl rfl
+
+/-- The map of nerves induced by a functor `F` sends an edge given by a morphism `f` to the edge
+given by `F.map f`. -/
+@[simp]
+lemma nerve.homEquiv_map_nerveMap {C D : Type u} [Category.{v} C] [Category.{v} D] (F : C ⥤ D)
+    {x y : (nerve C) _⦋0⦌} (e : (nerve C).Edge x y) :
+    nerve.homEquiv (e.map (nerveMap F)) = F.map (nerve.homEquiv e) := by
+  obtain ⟨x, rfl⟩ := nerveEquiv.symm.surjective x
+  obtain ⟨y, rfl⟩ := nerveEquiv.symm.surjective y
+  obtain ⟨f, rfl⟩ := nerve.edgeMk_surjective e
+  rw [nerve.homEquiv_edgeMk]
+  exact nerve.homEquiv_edgeMk_map_nerveMap f F
+
+/-- The `1`-simplex of the image of an edge `e` under the map of nerves induced by `F` is the
+`1`-simplex of the morphism `F.map (nerve.homEquiv e)`. -/
+lemma nerve.edge_map_nerveMap {C D : Type u} [Category.{v} C] [Category.{v} D] (F : C ⥤ D)
+    {x y : (nerve C) _⦋0⦌} (e : (nerve C).Edge x y) :
+    (e.map (nerveMap F)).edge = ComposableArrows.mk₁ (F.map (nerve.homEquiv e)) := by
+  rw [← nerve.homEquiv_map_nerveMap]
+  exact ((nerve.mk₁_homEquiv_apply _).trans (ComposableArrows.mk₁_hom _)).symm
+
+/-- The morphism represented by an edge of a nerve lifts a base morphism exactly when its image
+edge is the `1`-simplex of that morphism, allowing arbitrary endpoints in the base. -/
+lemma Functor.isHomLift_nerveHomEquiv_iff {C D : Type u} [Category.{v} C] [Category.{v} D]
+    (F : C ⥤ D) {R S : D} (f : R ⟶ S) {x y : (nerve C) _⦋0⦌} (e : (nerve C).Edge x y) :
+    F.IsHomLift f (nerve.homEquiv e) ↔ (e.map (nerveMap F)).edge = ComposableArrows.mk₁ f := by
+  rw [isHomLift_iff_arrow_mk_eq, nerve.edge_map_nerveMap]
+  exact ComposableArrows.mk₁_eq_mk₁_iff.symm
 
 end CategoryTheory

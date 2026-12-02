@@ -203,11 +203,8 @@ theorem IsMorseSmale.signedMorseBoundaryCoeff_dual (hMS : hX.IsMorseSmale)
       ((𝔬.dual hX hf oM).orientation q)
       (reindex_unstableFrameOrientation_complementaryOrientation _ hf hp oM _)
       (reindex_unstableFrameOrientation_complementaryOrientation _ hf hq oM _) hMS hpq
-  · have hq' : manifoldMorseIndex 𝓘(ℝ, E) (-f) q ≠ manifoldMorseIndex 𝓘(ℝ, E) (-f) p + 1 := by
-      have := hp.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-      have := hq.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-      omega
-    rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hq',
+  · rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one
+      (hp.manifoldMorseIndex_neg_ne_add_one_of_ne_add_one hq hpq),
       signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hpq, mul_zero]
 
 section Ring
@@ -301,7 +298,7 @@ theorem IsMorseSmale.toDual_comp_signedMorseBoundary_dual {R : Type*} [CommRing 
       (Finsupp.basisSingleOne q) = Finsupp.basisSingleOne (Set.equivOfEq criticalPoints_neg q) := by
     simp only [Finsupp.coe_basisSingleOne, Finsupp.domLCongr_single]
   -- Both sides are `(-1) ^ ind_f p` times the coefficient of `q` in the boundary of `p` for `f`.
-  simp only [LinearMap.comp_apply, LinearMap.dualMap_apply, LinearEquiv.coe_coe, hq,
+  simp only [LinearMap.comp_apply, LinearMap.dualMap_apply, LinearEquiv.coe_toLinearMap, hq,
     Module.Basis.toDual_apply_left, Module.Basis.toDual_apply_right,
     Finsupp.basisSingleOne_repr]
   simp only [LinearEquiv.refl_apply, Finsupp.domLCongr_apply, Finsupp.domCongr_apply,

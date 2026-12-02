@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Additive
-public import Mathlib.CategoryTheory.Adjunction.Basic
+public import Mathlib.Algebra.Homology.HomotopyCategory
+public import Mathlib.CategoryTheory.Adjunction.Additive
+public import Mathlib.CategoryTheory.Localization.Adjunction
 
 /-!
 # Adjunctions on homological complexes
@@ -16,8 +18,12 @@ of any fixed shape. Its unit, counit and transposition of chain maps are compute
 In particular, applying this construction to extension and restriction of scalars gives the
 adjunction on unbounded module complexes used to derive extension of scalars.
 
-The construction uses Mathlib's `NatTrans.mapHomologicalComplex` for the unit and counit;
-no exactness, boundedness or existence of homology is required.
+The construction on complexes uses Mathlib's `NatTrans.mapHomologicalComplex` for the unit
+and counit; no exactness, boundedness or existence of homology is required.
+
+An adjunction of additive functors also descends to homotopy categories
+(`Adjunction.mapHomotopyCategory`) when the quotient functors localize at homotopy
+equivalences. Its unit and counit are the images of those on complexes.
 -/
 
 public section
@@ -73,5 +79,54 @@ theorem mapHomologicalComplex_homEquiv_symm_f
     (((adj.mapHomologicalComplex c).homEquiv K L).symm f).f i =
       (adj.homEquiv (K.X i) (L.X i)).symm (f.f i) := by
   simp [homEquiv_counit]
+
+section Homotopy
+
+variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
+  {L : C ⥤ D} {R : D ⥤ C} [L.Additive] (a : L ⊣ R) {ι : Type*} (c : ComplexShape ι)
+
+variable [(HomotopyCategory.quotient C c).IsLocalization (homotopyEquivalences C c)]
+  [(HomotopyCategory.quotient D c).IsLocalization (homotopyEquivalences D c)]
+
+/-- An additive adjunction descends to homotopy categories when the quotients localize
+at homotopy equivalences. -/
+noncomputable def mapHomotopyCategory :
+    letI := a.right_adjoint_additive
+    L.mapHomotopyCategory c ⊣ R.mapHomotopyCategory c := by
+  letI := a.right_adjoint_additive
+  letI : CatCommSq (L.mapHomologicalComplex c) (HomotopyCategory.quotient _ _)
+      (HomotopyCategory.quotient _ _) (L.mapHomotopyCategory c) :=
+    ⟨(L.mapHomotopyCategoryFactors _).symm⟩
+  letI : CatCommSq (R.mapHomologicalComplex c) (HomotopyCategory.quotient _ _)
+      (HomotopyCategory.quotient _ _) (R.mapHomotopyCategory c) :=
+    ⟨(R.mapHomotopyCategoryFactors _).symm⟩
+  exact
+  (a.mapHomologicalComplex c).localization (HomotopyCategory.quotient _ _)
+    (homotopyEquivalences _ _) (HomotopyCategory.quotient _ _) (homotopyEquivalences _ _) _ _
+
+/-- The unit of the adjunction on homotopy categories is the image of the unit on complexes. -/
+@[simp]
+lemma mapHomotopyCategory_unit_app (K : HomologicalComplex C c) :
+    letI := a.right_adjoint_additive
+    (a.mapHomotopyCategory c).unit.app ((HomotopyCategory.quotient C c).obj K) =
+      (HomotopyCategory.quotient C c).map ((a.mapHomologicalComplex c).unit.app K) := by
+  have := a.right_adjoint_additive
+  have hL := (L.mapHomotopyCategoryFactors c).inv_hom_id_app K
+  have hR := (R.mapHomotopyCategoryFactors c).inv_hom_id_app ((L.mapHomologicalComplex c).obj K)
+  simp only [Functor.mapHomotopyCategoryFactors_hom_app, Category.comp_id] at hL hR
+  simp [mapHomotopyCategory, hL, hR]
+
+/-- The counit of the adjunction on homotopy categories is the image of the counit on
+complexes. -/
+@[simp]
+lemma mapHomotopyCategory_counit_app (K : HomologicalComplex D c) :
+    letI := a.right_adjoint_additive
+    (a.mapHomotopyCategory c).counit.app ((HomotopyCategory.quotient D c).obj K) =
+      (HomotopyCategory.quotient D c).map ((a.mapHomologicalComplex c).counit.app K) := by
+  simp only [mapHomotopyCategory, localization_counit_app, Iso.symm_inv,
+    Functor.mapHomotopyCategoryFactors_hom_app]
+  exact (Functor.map_id _ _ =≫ _).trans ((Category.id_comp _).trans (Category.id_comp _))
+
+end Homotopy
 
 end CategoryTheory.Adjunction

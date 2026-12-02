@@ -103,9 +103,13 @@ Koszul twist and its tuple operation work over any ring: their integer signs are
   map are homogeneous submodules.
 * `LinearMap.IsHomogeneous.map_piece_eq_inf_range`: a homogeneous map of degree `r` carries the
   degree-`p` piece onto the degree-`(p + r)` part of its image.
+* `TauCeti.exists_relative_boundary_of_comp`: relative cycles of a map factoring through a relative
+  quasi-isomorphism, along a map inducing an isomorphism on homology, are relative boundaries.
 * `TauCeti.exists_relative_boundary_of_forall_homogeneous`: for maps of graded modules with
   homogeneous differentials, relative cycles modulo homogeneous submodules are relative boundaries
   once the homogeneous ones are.
+* `TauCeti.exists_differential_eq_and_add_eq_of_forall_homogeneous`: its absolute case, without
+  submodules.
 * `LinearMap.IsHomogeneous.koszulTwist_apply` and
   `LinearMap.IsHomogeneous.koszulTwist_comp`: pointwise and operator forms of commuting a
   homogeneous linear map with Koszul twists up to the sign determined by its degree.
@@ -410,6 +414,13 @@ theorem map_trans {P : Type*} [AddCommMonoid P] [Module R P]
   intro x
   simp
 
+/-- Transporting a finitely generated homogeneous piece across a linear equivalence preserves finite
+generation. -/
+instance finite_map_piece (G : InternalGrading R M ι) (e : M ≃ₗ[R] N) (p : ι)
+    [Module.Finite R (G.piece p)] : Module.Finite R ((G.map e).piece p) := by
+  rw [map_piece]
+  infer_instance
+
 end Map
 
 section RangeCoe
@@ -432,10 +443,12 @@ theorem mem_ofRangeCoe_piece_iff (C : ι → Submodule R M)
   rw [ofRangeCoe, map_piece, ofDecomposition_piece, DirectSum.summand_def]
   refine ⟨?_, fun hx ↦ ?_⟩
   · rintro ⟨y, ⟨t, rfl⟩, rfl⟩
-    simpa only [LinearEquiv.coe_coe, LinearEquiv.ofInjective_apply, DirectSum.coeLinearMap_lof]
+    simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.ofInjective_apply,
+        DirectSum.coeLinearMap_lof]
       using t.property
   · refine ⟨DirectSum.lof R ι (fun q ↦ C q) p ⟨x.val, hx⟩, ⟨⟨x.val, hx⟩, rfl⟩, Subtype.ext ?_⟩
-    simp only [LinearEquiv.coe_coe, LinearEquiv.ofInjective_apply, DirectSum.coeLinearMap_lof]
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.ofInjective_apply,
+        DirectSum.coeLinearMap_lof]
 
 end RangeCoe
 
@@ -501,7 +514,7 @@ theorem _root_.LinearMap.IsHomogeneous.linearEquiv_symm {ι : Type*} [DecidableE
   have hxy : e.symm y = x := by
     rw [← e.symm_apply_apply (x : M)]
     exact congrArg e.symm (congrArg Subtype.val hx).symm
-  simpa only [add_zero, LinearEquiv.coe_coe, hxy] using x.property
+  simpa only [add_zero, LinearEquiv.coe_toLinearMap, hxy] using x.property
 
 /-- A degree-zero equivalence of additive decompositions preserves and reflects each piece.
 The homogeneous pieces need only be additive subobjects. -/
@@ -515,10 +528,10 @@ theorem _root_.LinearMap.IsHomogeneous.linearEquiv_mem_piece_iff
     e x ∈ 𝓝 p ↔ x ∈ ℳ p := by
   constructor
   · intro hx
-    simpa only [add_zero, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] using
+    simpa only [add_zero, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] using
       he.linearEquiv_symm.map_mem hx
   · intro hx
-    simpa only [add_zero, LinearEquiv.coe_coe] using he.map_mem hx
+    simpa only [add_zero, LinearEquiv.coe_toLinearMap] using he.map_mem hx
 
 /-- Restrict a degree-zero homogeneous equivalence to one piece of submodule decompositions. -/
 noncomputable def _root_.LinearMap.IsHomogeneous.pieceEquiv
@@ -695,6 +708,105 @@ theorem exists_relative_boundary_of_forall_homogeneous {dM : M →ₗ[R] M} {dN 
   · rw [map_sum, map_sum, ← Finset.sum_add_distrib, ← hy', ← Finset.sum_sub_distrib]
     exact sum_mem fun i _ ↦ huv i
 
+/-- **Relative cycles are relative boundaries once homogeneous ones are**, the absolute case of
+`TauCeti.exists_relative_boundary_of_forall_homogeneous`: if every homogeneous relative cycle
+`(x, y)` of `Φ`, with `dM x = 0` and `Φ x = dN y`, is a relative boundary `(dM u, Φ u + dN v)`,
+then so is every relative cycle. -/
+theorem exists_differential_eq_and_add_eq_of_forall_homogeneous {dM : M →ₗ[R] M}
+    {dN : N →ₗ[R] N} {Φ : M →ₗ[R] N} (hdM : LinearMap.IsHomogeneous dM 𝒢 𝒢 1)
+    (hdN : LinearMap.IsHomogeneous dN 𝒩 𝒩 1) (hΦ : LinearMap.IsHomogeneous Φ 𝒢 𝒩 0)
+    (H : ∀ i, ∀ x ∈ 𝒢 i, ∀ y ∈ 𝒩 (i - 1), dM x = 0 → Φ x = dN y →
+      ∃ u v, dM u = x ∧ Φ u + dN v = y)
+    {x : M} {y : N} (hx : dM x = 0) (hxy : Φ x = dN y) :
+    ∃ u v, dM u = x ∧ Φ u + dN v = y := by
+  obtain ⟨u, v, -, hu, huv⟩ := exists_relative_boundary_of_forall_homogeneous hdM hdN hΦ
+    (A := ⊥) (S := ⊥) (T := ⊤) (fun _ _ hm ↦ by simp [(Submodule.mem_bot R).1 hm])
+    (fun _ _ hm ↦ by simp [(Submodule.mem_bot R).1 hm]) (fun _ _ _ ↦ Submodule.mem_top)
+    (fun i x hx y hy hdx _ hxy ↦ by
+      obtain ⟨u, v, hu, huv⟩ := H i x hx y hy ((Submodule.mem_bot R).1 hdx)
+        (sub_eq_zero.1 ((Submodule.mem_bot R).1 hxy))
+      exact ⟨u, v, Submodule.mem_top, by simp [hu], by simp [huv]⟩)
+    (x := x) (y := y) (by simp [hx]) Submodule.mem_top (by simp [hxy])
+  exact ⟨u, v, sub_eq_zero.1 ((Submodule.mem_bot R).1 hu),
+    sub_eq_zero.1 ((Submodule.mem_bot R).1 huv)⟩
+
+/-- **Relative cycles of a map factoring through a relative quasi-isomorphism are relative
+boundaries.** Let `Φ = π ∘ Ψ` for maps `Ψ : M → P` and `π : P → N` of graded modules of degree `0`,
+where `π` commutes with differentials `dP`, `dN` of degree `1`. Let `Z` be a homogeneous submodule
+of `P` and `S`, `T` homogeneous submodules of `N`, with `π` sending `P` into `T` and `Z` into `S`.
+Assume that
+
+* `Ψ` commutes with the differentials modulo `Z` on homogeneous elements (`hΨd`);
+* `π` induces a quasi-isomorphism from `P / Z` to `T / S`, written on relative cycles (`hπq`);
+* `Ψ` induces, in every degree, an injection (`hinj`) and a surjection (`hsurj`) from the homology
+  of `(M, dM)` to that of `P / Z`, written on cycles.
+
+Then every relative cycle `(x, y)` of `Φ`, with `dM x = 0`, `y ∈ T` and `Φ x - dN y ∈ S`, is a
+relative boundary `(dM x', Φ x' + dN y')` with `y' ∈ T`, modulo `S`. -/
+theorem exists_relative_boundary_of_comp {P : Type*} [AddCommGroup P] [Module R P]
+    {𝒦 : ℤ → Submodule R P} [DirectSum.Decomposition 𝒦] {dM : M →ₗ[R] M} {dP : P →ₗ[R] P}
+    {dN : N →ₗ[R] N} {Ψ : M →ₗ[R] P} {π : P →ₗ[R] N} {Φ : M →ₗ[R] N}
+    (hdM : LinearMap.IsHomogeneous dM 𝒢 𝒢 1) (hdP : LinearMap.IsHomogeneous dP 𝒦 𝒦 1)
+    (hdN : LinearMap.IsHomogeneous dN 𝒩 𝒩 1) (hΨ : LinearMap.IsHomogeneous Ψ 𝒢 𝒦 0)
+    (hπ : LinearMap.IsHomogeneous π 𝒦 𝒩 0) (hΦ : ∀ x, π (Ψ x) = Φ x)
+    (hπd : ∀ x, dN (π x) = π (dP x)) {Z : Submodule R P} {S T : Submodule R N}
+    (hZ : DirectSum.SetLike.IsHomogeneous 𝒦 Z) (hS : DirectSum.SetLike.IsHomogeneous 𝒩 S)
+    (hT : DirectSum.SetLike.IsHomogeneous 𝒩 T) (hπT : ∀ x, π x ∈ T) (hπZ : ∀ x ∈ Z, π x ∈ S)
+    (hΨd : ∀ i, ∀ x ∈ 𝒢 i, dP (Ψ x) - Ψ (dM x) ∈ Z)
+    (hπq : ∀ x, dP x ∈ Z → ∀ y ∈ T, π x - dN y ∈ S →
+      ∃ u v, v ∈ T ∧ dP u - x ∈ Z ∧ π u + dN v - y ∈ S)
+    (hinj : ∀ i, ∀ x ∈ 𝒢 i, dM x = 0 → ∀ u ∈ 𝒦 (i - 1), Ψ x - dP u ∈ Z →
+      ∃ x' ∈ 𝒢 (i - 1), dM x' = x)
+    (hsurj : ∀ i, ∀ r ∈ 𝒦 i, dP r ∈ Z → ∃ x u, dM x = 0 ∧ r - Ψ x - dP u ∈ Z)
+    {x : M} {y : N} (hx : dM x = 0) (hy : y ∈ T) (hxy : Φ x - dN y ∈ S) :
+    ∃ x' y', y' ∈ T ∧ dM x' = x ∧ Φ x' + dN y' - y ∈ S := by
+  classical
+  have hΨ' {i : ℤ} {x : M} (hx : x ∈ 𝒢 i) : Ψ x ∈ 𝒦 i := by simpa using hΨ.map_mem hx
+  have hΦ' : LinearMap.IsHomogeneous Φ 𝒢 𝒩 0 := LinearMap.isHomogeneous_def.mpr fun _ x hx ↦ by
+    rw [← hΦ]
+    exact hπ.map_mem (hΨ' hx)
+  have H (i : ℤ) (x : M) (hxi : x ∈ 𝒢 i) (y : N) (hyi : y ∈ 𝒩 (i - 1))
+      (hdx : dM x ∈ (⊥ : Submodule R M)) (hy : y ∈ T) (hxy : Φ x - dN y ∈ S) :
+      ∃ u v, v ∈ T ∧ dM u - x ∈ (⊥ : Submodule R M) ∧ Φ u + dN v - y ∈ S := by
+    rw [Submodule.mem_bot] at hdx
+    -- Lift the relative cycle `Ψ x` of `P / Z` along `π`, keeping the components of the degrees of
+    -- `x` and `y`.
+    obtain ⟨u, v, hv, hu, huv⟩ := hπq _ (by simpa [hdx] using hΨd i x hxi) y hy (by rwa [hΦ])
+    set u₀ := (decompose 𝒦 u (i - 1) : P)
+    set v₀ := (decompose 𝒩 v (i - 1 - 1) : N)
+    have hu₀ : dP u₀ - Ψ x ∈ Z := by
+      have h := hZ i hu
+      rwa [decompose_sub, DirectSum.sub_apply, AddSubgroupClass.coe_sub, ← sub_add_cancel i 1,
+        ← hdP.map_decompose, sub_add_cancel, decompose_of_mem_same _ (hΨ' hxi)] at h
+    have huv₀ : π u₀ + dN v₀ - y ∈ S := by
+      have h := hS (i - 1) huv
+      rwa [decompose_sub, decompose_add, DirectSum.sub_apply, DirectSum.add_apply,
+        AddSubgroupClass.coe_sub, AddMemClass.coe_add, decompose_of_mem_same _ hyi,
+        ← add_zero (i - 1), ← hπ.map_decompose, add_zero, ← sub_add_cancel (i - 1) 1,
+        ← hdN.map_decompose, sub_add_cancel] at h
+    -- `x` is a boundary `dM x'`, and `u₀ - Ψ x'` is a relative cycle of `P / Z`.
+    obtain ⟨x', hx'i, rfl⟩ :=
+      hinj i x hxi hdx u₀ (SetLike.coe_mem _) (neg_sub (dP u₀) (Ψ x) ▸ neg_mem hu₀)
+    have hr : dP (u₀ - Ψ x') ∈ Z := by
+      convert sub_mem hu₀ (hΨd _ x' hx'i) using 1
+      rw [map_sub]
+      abel
+    -- That relative cycle is `Ψ z` up to a relative boundary `dP w`.
+    obtain ⟨z, w, hz, hzw⟩ :=
+      hsurj (i - 1) _ (sub_mem (SetLike.coe_mem _) (hΨ' hx'i)) hr
+    refine ⟨x' + z, π w + v₀, add_mem (hπT w) (hT _ hv), ?_, ?_⟩
+    · simp [hz]
+    · convert sub_mem huv₀ (hπZ _ hzw) using 1
+      rw [map_add, map_add, ← hΦ, ← hΦ, hπd]
+      simp only [map_sub]
+      abel
+  obtain ⟨x', y', hy', hx', hxy'⟩ := exists_relative_boundary_of_forall_homogeneous (A := ⊥)
+    hdM hdN hΦ' (fun _ _ hx ↦ by
+      rw [Submodule.mem_bot] at hx ⊢
+      rw [hx, decompose_zero, DFinsupp.zero_apply, ZeroMemClass.coe_zero]) hS hT H
+    ((Submodule.mem_bot R).2 hx) hy hxy
+  exact ⟨x', y', hy', sub_eq_zero.1 ((Submodule.mem_bot R).1 hx'), hxy'⟩
+
 end RelativeBoundary
 
 section FiniteSupport
@@ -780,7 +892,7 @@ theorem InternalGrading.koszulTwist_apply_of_mem (G : InternalGrading R M ℤ) {
     (hx : x ∈ G.piece e) (q : ℤ) :
     koszulTwist G q x = (((q * e).negOnePow : ℤ) : R) • x := by
   rw [koszulTwist]
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     DirectSum.decomposeLinearEquiv_apply]
   rw [DirectSum.decompose_of_mem (ℳ := G.piece) hx,
     ← DirectSum.lof_eq_of R ℤ (fun i : ℤ => G.piece i)]
@@ -1171,7 +1283,7 @@ theorem quadraticTwist_apply_of_mem (G : InternalGrading R M ℤ) {x : M} {p : �
     (hx : x ∈ G.piece p) :
     G.quadraticTwist x = (((quadraticExponent p).negOnePow : ℤ) : R) • x := by
   rw [quadraticTwist]
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     DirectSum.decomposeLinearEquiv_apply]
   rw [DirectSum.decompose_of_mem (ℳ := G.piece) hx,
     ← DirectSum.lof_eq_of R ℤ (fun i : ℤ => G.piece i)]

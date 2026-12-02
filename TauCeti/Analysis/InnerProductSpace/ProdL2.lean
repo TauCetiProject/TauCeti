@@ -19,12 +19,14 @@ For inner product spaces `E` and `F` over `𝕜` (`[RCLike 𝕜]`), `WithLp.inlL
 `WithLp 2 (E × F)`. These are linear isometries (`WithLp.isometry_inlL2`, `WithLp.isometry_inrL2`)
 of operator norm `1` on nontrivial spaces (`WithLp.norm_inlL2`, `WithLp.norm_inrL2`), and right
 inverses of the coordinate projections, which are therefore surjective (`WithLp.fstL_surjective`,
-`WithLp.sndL_surjective`). When `E` and
+`WithLp.sndL_surjective`), and continuous linear maps on `WithLp 2 (E × F)` agreeing along both
+embeddings are equal (`ContinuousLinearMap.ext_inlL2_inrL2`). When `E` and
 `F` are complete, they are the Hilbert-space adjoints of the coordinate projections
 `WithLp.fstL 2 𝕜 E F` and `WithLp.sndL 2 𝕜 E F` (`WithLp.adjoint_fstL`, `WithLp.adjoint_sndL`,
 `WithLp.adjoint_inlL2`, `WithLp.adjoint_inrL2`). The diagonal embedding `WithLp.diagL2 𝕜 E`,
 `x ↦ (x, x)`, has adjoint `(x, y) ↦ x + y` (`WithLp.adjoint_diagL2`); being continuous linear,
-the map `x ↦ (x, x)` is smooth (`WithLp.contDiff_toLp_diag`).
+the map `x ↦ (x, x)` is smooth (`WithLp.contDiff_toLp_diag`) and the transpose of its derivative
+is again `(x, y) ↦ x + y` (`WithLp.adjoint_fderiv_toLp_diag_apply`).
 
 An operator on `WithLp 2 (E × F)` is a `2 × 2` block matrix of operators between the factors:
 `WithLp.blockL2 a b c d` is the operator `(x, y) ↦ (a x + b y, c x + d y)`, and every operator is
@@ -36,7 +38,12 @@ entries is compact (`WithLp.isCompactOperator_blockL2`). The block diagonal oper
 block sums `ContinuousLinearMap.withLpProdMap` (`WithLp.blockL2_zero_zero`).
 
 The orthogonal complement of the diagonal `WithLp.diagonal 2 𝕜 E` of `WithLp 2 (E × E)` consists
-of the antidiagonal vectors `(η, -η)` (`WithLp.mem_orthogonal_diagonal_iff`).
+of the antidiagonal vectors `(η, -η)` (`WithLp.mem_orthogonal_diagonal_iff`). The product
+`p × q` of two subspaces with orthogonal projections, the subspace
+`(p.prod q).comap (WithLp.linearEquiv 2 𝕜 (E × F)).toLinearMap`, has an orthogonal projection,
+which projects each component (`WithLp.starProjection_comap_prod`). For a subspace `q` of `F`, the
+vectors `(0, v)` and `(x, v)` with `v ∈ q` form the product subspaces `0 × q` and `E × q`
+(`Submodule.map_inrL2_eq_comap_bot_prod`, `Submodule.comap_sndₗ_eq_comap_top_prod`).
 -/
 
 public section
@@ -76,6 +83,19 @@ theorem sndL_surjective : Function.Surjective (WithLp.sndL 2 𝕜 E F) :=
 @[simp] theorem fstL_comp_inrL2 : (WithLp.fstL 2 𝕜 E F).comp (inrL2 𝕜 E F) = 0 := by ext; simp
 
 @[simp] theorem sndL_comp_inlL2 : (WithLp.sndL 2 𝕜 E F).comp (inlL2 𝕜 E F) = 0 := by ext; simp
+
+variable {𝕜 E F} in
+/-- Two continuous linear maps on `WithLp 2 (E × F)` that agree on both factors, along
+`WithLp.inlL2 𝕜 E F` and `WithLp.inrL2 𝕜 E F`, are equal. -/
+theorem _root_.ContinuousLinearMap.ext_inlL2_inrL2 {γ : Type*} [TopologicalSpace γ]
+    [AddCommMonoid γ] [Module 𝕜 γ] {f g : WithLp 2 (E × F) →L[𝕜] γ}
+    (hl : f ∘L inlL2 𝕜 E F = g ∘L inlL2 𝕜 E F) (hr : f ∘L inrL2 𝕜 E F = g ∘L inrL2 𝕜 E F) :
+    f = g := by
+  ext z
+  have hz : z = inlL2 𝕜 E F z.fst + inrL2 𝕜 E F z.snd :=
+    WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp))
+  rw [hz, map_add, map_add]
+  exact congr($hl z.fst + $hr z.snd)
 
 /-- `WithLp.inlL2 𝕜 E F` is an isometry. -/
 theorem isometry_inlL2 : Isometry (inlL2 𝕜 E F) :=
@@ -133,6 +153,11 @@ theorem adjoint_diagL2 : (diagL2 𝕜 E).adjoint = WithLp.fstL 2 𝕜 E E + With
     (diagL2 𝕜 E).adjoint z = z.fst + z.snd := by
   simp [adjoint_diagL2]
 
+/-- The transpose of the derivative of the diagonal map `x ↦ (x, x)` is `(x, y) ↦ x + y`. -/
+theorem adjoint_fderiv_toLp_diag_apply (x : E) (z : WithLp 2 (E × E)) :
+    (fderiv 𝕜 (fun x : E ↦ WithLp.toLp 2 (x, x)) x).adjoint z = z.fst + z.snd := by
+  rw [← coe_diagL2 𝕜 E, (diagL2 𝕜 E).fderiv, adjoint_diagL2_apply]
+
 end Adjoint
 
 /-! ### The diagonal -/
@@ -150,6 +175,68 @@ theorem mem_orthogonal_diagonal_iff {ζ : WithLp 2 (E × E)} :
     rw [← inner_add_right, inner_self_eq_zero] at h'
     exact eq_neg_iff_add_eq_zero.2 (by rwa [add_comm])
   · simp [prod_inner_apply, mem_diagonal_iff.1 hu, h]
+
+/-! ### Product subspaces -/
+
+section ProdSubmodule
+
+variable {𝕜 E F}
+
+/-- The subspace of vectors `(0, v)`, `v ∈ q`, of `WithLp 2 (E × F)` is the product subspace
+`0 × q`. -/
+theorem _root_.Submodule.map_inrL2_eq_comap_bot_prod (q : Submodule 𝕜 F) :
+    q.map (inrL2 𝕜 E F).toLinearMap =
+      ((⊥ : Submodule 𝕜 E).prod q).comap (WithLp.linearEquiv 2 𝕜 (E × F)).toLinearMap := by
+  ext x
+  simp only [Submodule.mem_map, Submodule.mem_comap, Submodule.mem_prod, Submodule.mem_bot,
+    ContinuousLinearMap.coe_coe, inrL2_apply, LinearEquiv.coe_toLinearMap, WithLp.linearEquiv_apply]
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    exact ⟨rfl, hy⟩
+  · rintro ⟨hx, hv⟩
+    exact ⟨x.snd, hv, WithLp.ofLp_injective 2 (Prod.ext hx.symm rfl)⟩
+
+/-- The subspace of vectors `(x, v)`, `v ∈ q`, of `WithLp 2 (E × F)` is the product subspace
+`E × q`. -/
+theorem _root_.Submodule.comap_sndₗ_eq_comap_top_prod (q : Submodule 𝕜 F) :
+    q.comap (WithLp.sndₗ 2 𝕜 E F) =
+      ((⊤ : Submodule 𝕜 E).prod q).comap (WithLp.linearEquiv 2 𝕜 (E × F)).toLinearMap := by
+  ext x
+  simp
+
+variable (p : Submodule 𝕜 E) (q : Submodule 𝕜 F) [p.HasOrthogonalProjection]
+  [q.HasOrthogonalProjection]
+
+/-- Projecting the two components of `x` gives a vector of `p × q` whose difference with `x` is
+orthogonal to `p × q`. -/
+private theorem toLp_starProjection_mem_and_sub_mem_orthogonal (x : WithLp 2 (E × F)) :
+    toLp 2 (p.starProjection x.fst, q.starProjection x.snd) ∈
+        (p.prod q).comap (WithLp.linearEquiv 2 𝕜 (E × F)).toLinearMap ∧
+      x - toLp 2 (p.starProjection x.fst, q.starProjection x.snd) ∈
+        ((p.prod q).comap (WithLp.linearEquiv 2 𝕜 (E × F)).toLinearMap)ᗮ := by
+  refine ⟨Submodule.mem_prod.2 ⟨p.starProjection_apply_mem _, q.starProjection_apply_mem _⟩,
+    fun w hw ↦ ?_⟩
+  rw [Submodule.mem_comap, Submodule.mem_prod] at hw
+  simpa [prod_inner_apply] using congrArg₂ (· + ·)
+    (p.sub_starProjection_mem_orthogonal x.fst w.fst hw.1)
+    (q.sub_starProjection_mem_orthogonal x.snd w.snd hw.2)
+
+/-- The product `p × q` of two subspaces with orthogonal projections, as a subspace of
+`WithLp 2 (E × F)`, has an orthogonal projection. -/
+instance : ((p.prod q).comap (WithLp.linearEquiv 2 𝕜 (E × F)).toLinearMap).HasOrthogonalProjection
+    where
+  exists_orthogonal x := ⟨_, toLp_starProjection_mem_and_sub_mem_orthogonal p q x⟩
+
+/-- The orthogonal projection onto the product subspace `p × q` of `WithLp 2 (E × F)` projects
+each component: `P_{p × q} (x, y) = (P_p x, P_q y)`. -/
+theorem starProjection_comap_prod (x : WithLp 2 (E × F)) :
+    ((p.prod q).comap (WithLp.linearEquiv 2 𝕜 (E × F)).toLinearMap).starProjection x =
+      toLp 2 (p.starProjection x.fst, q.starProjection x.snd) :=
+  Submodule.eq_starProjection_of_mem_orthogonal
+    (toLp_starProjection_mem_and_sub_mem_orthogonal p q x).1
+    (toLp_starProjection_mem_and_sub_mem_orthogonal p q x).2
+
+end ProdSubmodule
 
 /-! ### Block operators -/
 

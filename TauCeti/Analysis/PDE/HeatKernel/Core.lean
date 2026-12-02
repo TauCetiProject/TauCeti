@@ -31,9 +31,9 @@ the domain of `A` there are test functions `φₙ` with `φₙ → f` and `Δφ�
 The first step treats smooth functions. Let `u` be smooth, with derivatives through order two in
 `Lᵖ`, representing `f` in the domain of `A`. Its Laplacian lies in `Lᵖ` (`‖Δu‖ ≤ dim E ‖D²u‖`), so
 `A f = Δu` (`TauCeti.mem_graph_weakLaplacianLp_of_contDiff`). Compactly supported smooth
-approximations `φₙ` of `u` (`TauCeti.exists_contDiff_hasCompactSupport_approximation`) are test
-functions with `φₙ → u` and `D²φₙ → D²u` in `Lᵖ`, hence `Δφₙ → Δu`. So `(f, A f)` lies in the
-closure of the graph of `A` restricted to test functions.
+approximations `φₙ` of `u` (`TauCeti.exists_contDiff_hasCompactSupport_approximation_norm_le`)
+are test functions with `φₙ → u` and `D²φₙ → D²u` in `Lᵖ`, hence `Δφₙ → Δu`. So `(f, A f)` lies
+in the closure of the graph of `A` restricted to test functions.
 
 The second step is heat smoothing. For `f` in the domain of `A` and `t > 0`, `e^{tΔ} f` is
 represented by a smooth function all of whose derivatives lie in `Lᵖ`
@@ -99,8 +99,8 @@ private theorem mem_closure_graph_domRestrict_range_ambientToLp (hp : p ≠ ∞)
         (LinearMap.range (TestFunction.ambientToLp ℝ p (volume : Measure E) :
           𝓓((⊤ : Opens E), F) →L[ℝ] Lp F p (volume : Measure E)).toLinearMap)).graph) := by
   have hD := range_ambientToLp_le_domain_generator_heatSemigroup (E := E) (F := F) hp
-  obtain ⟨g, hg, -, hlim⟩ :=
-    exists_contDiff_hasCompactSupport_approximation hp (m := ⊤) hu 2 (by simp) hmem
+  obtain ⟨g, hg, -, -, hlim⟩ :=
+    exists_contDiff_hasCompactSupport_approximation_norm_le hp (m := ⊤) hu 2 (by simp) hmem
   let φ (n : ℕ) : 𝓓((⊤ : Opens E), F) := ⟨g n, (hg n).1, (hg n).2, by simp⟩
   have hφ (n : ℕ) : TestFunction.ambientToLp ℝ p volume (φ n) =ᵐ[volume] g n := by
     simpa [φ] using TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := p) (ν := volume) (φ n)

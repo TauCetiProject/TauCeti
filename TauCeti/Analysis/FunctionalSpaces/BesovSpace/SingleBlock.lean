@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.PlaneWave
-public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct
-public import TauCeti.MeasureTheory.Function.Lp.One
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.One
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Paraproduct.Basic
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.RealInterpolation
+import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
@@ -47,7 +48,10 @@ Each example has a single block, which is a bounded function, so it lies in `B^s
 `s` and `q` (`TemperedDistribution.memBesov_of_littlewoodPaleyBlock_eq_ite`), in particular in
 every Hölder–Zygmund space `𝒞^s = B^s_{∞,∞}`
 (`TemperedDistribution.memBesov_toTemperedDistribution_volume`,
-`TemperedDistribution.memBesov_fourierInv_delta`).
+`TemperedDistribution.memBesov_fourierInv_delta`). The Besov norm of the plane wave `e_ξ` of
+block index `j + 1` is `2^{(j+1)s}` (`TauCeti.BesovSpace.norm_eq_of_toDistr_eq_fourierInv_delta`),
+whereas `1` has norm `1`: multiplying `1` by `e_ξ`, a function of modulus `1`, multiplies its norm
+by `2^{(j+1)s}`.
 
 ## References
 
@@ -79,20 +83,18 @@ and `v` each have only the block of index `m`, then `S_{j-N} u · Δⱼ v = 0` f
 theorem lowPass_smul_block_eq_zero_of_block_eq_zero (N : ℕ) {u : BesovSpace ℂ φ s p₁ q}
     {v : BesovSpace F φ s' p₂ q'} {m : ℕ} (hu : ∀ k, k ≠ m → u.block k = 0)
     (hv : ∀ k, k ≠ m → v.block k = 0) (j : ℕ) :
-    (u.lowPass (j - N) • v.block j : Lp F r (volume : Measure E)) = 0 := by
-  rcases eq_or_ne j m with rfl | hjm
-  · rw [lowPass_eq_ite_of_block_eq_zero hu, ite_eq_right (by omega), Lp.zero_smul]
-  · rw [hv j hjm, Lp.smul_zero]
+    (u.lowPass (j - N) • v.block j : Lp F r (volume : Measure E)) = 0 :=
+  lowPass_smul_block_eq_zero N j fun k hkj ↦
+    (eq_or_ne j m).imp (fun hj ↦ hu k (by omega)) (hv j)
 
 /-- **The paraproduct `T_v u` of two factors at the same frequency vanishes term by term.** If `u`
 and `v` each have only the block of index `m`, then `Δⱼ u · S_{j-N} v = 0` for every `j`. -/
 theorem block_smul_lowPass_eq_zero_of_block_eq_zero (N : ℕ) {u : BesovSpace ℂ φ s p₁ q}
     {v : BesovSpace F φ s' p₂ q'} {m : ℕ} (hu : ∀ k, k ≠ m → u.block k = 0)
     (hv : ∀ k, k ≠ m → v.block k = 0) (j : ℕ) :
-    (u.block j • v.lowPass (j - N) : Lp F r (volume : Measure E)) = 0 := by
-  rcases eq_or_ne j m with rfl | hjm
-  · rw [lowPass_eq_ite_of_block_eq_zero hv, ite_eq_right (by omega), Lp.smul_zero]
-  · rw [hu j hjm, Lp.zero_smul]
+    (u.block j • v.lowPass (j - N) : Lp F r (volume : Measure E)) = 0 :=
+  block_smul_lowPass_eq_zero N j fun k hkj ↦
+    (eq_or_ne j m).symm.imp (hu j) fun hj ↦ hv k (by omega)
 
 /-- **The terms of the resonant part of two factors at the same frequency.** If `u` and `v` each
 have only the block of index `m`, then the `j`-th term `Δⱼ u · ∑_{|k - j| ≤ N} Δₖ v` of `R(u, v)`
@@ -152,6 +154,25 @@ theorem _root_.TemperedDistribution.memBesov_fourierInv_delta {ξ : E} {j : ℕ}
       rw [littlewoodPaleyBlock_fourierInv_delta_of_le_norm_of_norm_le φ h₁ h₂,
         TauCeti.toTemperedDistribution_toLp_fourierChar_inner]
 
+/-- **The Besov norm of a plane wave of dyadic frequency.** If the tempered distribution of
+`u ∈ B^s_{∞,q}` is the plane wave `e_ξ = 𝓕⁻ δ_ξ` with `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+1} φ.rIn`, then
+`‖u‖ = 2^{(j+1)s}`: its only block is `Δ_{j+1} u = e_ξ`, of norm `1` in `L^∞`. -/
+theorem norm_eq_of_toDistr_eq_fourierInv_delta [Fact (1 ≤ q)] {u : BesovSpace ℂ φ s ∞ q} {ξ : E}
+    (hu : u.toDistr = 𝓕⁻ (delta ξ)) {j : ℕ} (h₁ : 2 ^ j * φ.rOut ≤ ‖ξ‖)
+    (h₂ : ‖ξ‖ ≤ 2 ^ (j + 1) * φ.rIn) : ‖u‖ = 2 ^ (s * (j + 1 : ℕ)) := by
+  have hq : 0 < q := zero_lt_one.trans_le Fact.out
+  have hc : (0 : ℝ) ≤ 2 ^ (s * (j + 1 : ℕ)) := by positivity
+  rw [← norm_weightedBlocks, ← Real.norm_of_nonneg hc,
+    ← lp.norm_single (E := fun _ : ℕ ↦ ℝ) hq (j + 1)]
+  refine lp.norm_eq_of_forall_norm_eq_comp_equiv (Equiv.refl ℕ) fun k ↦ ?_
+  rw [norm_weightedBlocks_apply, block_eq_ite_of_toDistr_eq_fourierInv_delta hu h₁ h₂,
+    Equiv.refl_apply, lp.single_apply]
+  by_cases hk : k = j + 1
+  · subst hk
+    simp only [↓reduceIte, Pi.single_eq_same, norm_toLp_fourierChar_inner, mul_one,
+      Real.norm_of_nonneg hc]
+  · simp only [hk, ↓reduceIte, ne_eq, not_false_eq_true, Pi.single_eq_of_ne, norm_zero, mul_zero]
+
 /-- **Two plane waves at the same frequency: the resonant term carries the product**
 (Bahouri–Chemin–Danchin, §2.6). Let `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+1} φ.rIn`, and let
 `u ∈ B^s_{∞,q}` and `v ∈ B^{s'}_{∞,q'}` both be the plane wave `e_ξ`, which is its own block
@@ -179,25 +200,6 @@ theorem hasSum_block_smul_sum_block_of_toDistr_eq_fourierInv_delta (N : ℕ)
 end PlaneWave
 
 section Constant
-
-/-- **The constant `1` lies in every Hölder–Zygmund space.** As a tempered distribution, `1` is
-the volume, which lies in `B^s_{∞,q}` for every `s` and `q`. -/
-theorem _root_.TemperedDistribution.memBesov_toTemperedDistribution_volume (s : ℝ)
-    (q : ℝ≥0∞) : (volume : Measure E).toTemperedDistribution.MemBesov φ s ∞ q :=
-  memBesov_of_littlewoodPaleyBlock_eq_ite (m := 0) (p := ∞)
-    (f := 1) (fun k ↦ by
-      rw [littlewoodPaleyBlock_toTemperedDistribution_volume, Lp.toTemperedDistribution_one])
-
-/-- **The blocks of the constant `1`.** If the tempered distribution of `u ∈ B^s_{∞,q}` is the
-constant function `1`, then `Δ₀ u = 1` and `Δⱼ u = 0` for `j ≥ 1`. -/
-theorem block_eq_ite_of_toDistr_eq_volume {u : BesovSpace ℂ φ s ∞ q}
-    (hu : u.toDistr = (volume : Measure E).toTemperedDistribution) (k : ℕ) :
-    u.block k = if k = 0 then 1 else 0 :=
-  Lp.toTemperedDistribution_injective <| by
-    simp only [coe_block, hu, littlewoodPaleyBlock_toTemperedDistribution_volume]
-    split_ifs
-    · rw [Lp.toTemperedDistribution_one]
-    · simp
 
 variable {u : BesovSpace ℂ φ s ∞ q} (hu : u.toDistr = (volume : Measure E).toTemperedDistribution)
   (N : ℕ) (v : BesovSpace F φ s' p q')

@@ -86,11 +86,8 @@ theorem uniformizes_iff_iteratedDeriv [CharZero 𝕜] [CompleteSpace 𝕜] :
       (∀ n, algebraMap K 𝕜 (PowerSeries.coeff n f) = iteratedDeriv n F 0 / n.factorial) ∧
       g =ᶠ[𝓝 0] F ∘ φ := by
   refine exists_congr fun F ↦ and_congr_right fun hF ↦ and_congr_left fun _ ↦ ?_
-  have hcoeff (n : ℕ) : PowerSeries.coeff n (taylorSeries F 0) =
-      iteratedDeriv n F 0 / n.factorial := by
-    rw [← hF.factorial_smul_coeff_taylorSeries, nsmul_eq_mul,
-      mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 n.factorial_ne_zero)]
-  simp only [PowerSeries.ext_iff, PowerSeries.coeff_map, hcoeff, eq_comm]
+  simp only [PowerSeries.ext_iff, PowerSeries.coeff_map,
+    hF.coeff_taylorSeries_eq_iteratedDeriv_div, eq_comm]
 
 /-- A function `F` analytic at `0` uniformizes its own Taylor series at `0` along any `φ`, by
 `F ∘ φ`. -/
@@ -178,7 +175,7 @@ theorem uniformizes_one (φ : 𝕜 → 𝕜) : Uniformizes φ (1 : PowerSeries K
 @[simp]
 theorem uniformizes_X (φ : 𝕜 → 𝕜) : Uniformizes φ (PowerSeries.X : PowerSeries K) φ := by
   refine ⟨fun z ↦ z, analyticAt_id, ?_, EventuallyEq.rfl⟩
-  simpa using taylorSeries_sub_const (𝕜 := 𝕜) (a := 0)
+  simp
 
 /-- Uniformizations along a fixed `φ` add. -/
 theorem Uniformizes.add (h₁ : Uniformizes φ f₁ g₁) (h₂ : Uniformizes φ f₂ g₂) :

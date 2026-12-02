@@ -49,7 +49,11 @@ through `evalAtEquiv`.
 `Path.homotopic_of_continuous_square` is likewise adapted from Kim Morrison's
 [#38292](https://github.com/leanprover-community/mathlib4/pull/38292). It is used by
 `AlgebraicTopology/UniversalCover/BasedPath.lean`, where it previously lived privately, and by
-`AlgebraicTopology/Sphere/Puncture.lean`. Its moving-basepoint variant
+`AlgebraicTopology/Sphere/Puncture.lean`. With `Path.continuousFamily` it shows that any two
+paths between the same two paths in `[0, 1]` are homotopic, through the straight line between them
+(`Path.homotopic_of_unitInterval`); paths of loops running along a path `p` are compared through
+this case in `Topology/Homotopy/HomotopyGroup/Conjugation/LoopTrans.lean`. The moving-basepoint
+variant of `Path.homotopic_of_continuous_square`
 `Path.exists_trans_homotopic_trans_of_homotopicWith` reads a homotopy of loops through closed paths
 as the square `γ₀ · δ ≃ δ · γ₁` along the track `δ` of the base point; it identifies free homotopy
 classes of loops with conjugacy classes in
@@ -62,7 +66,10 @@ detour `(α · ρ⁻¹) · (ρ · β⁻¹)` to `α · β⁻¹` uniformly in a pa
 space of paths; it compares families of loops on spheres with products of loops in
 `AlgebraicTopology/Sphere/Stiefel/MeridianProduct.lean`. The lemma
 `Path.Homotopic.refl_of_forall_mem_of_nullhomotopic` is not from #38292; it was factored out of
-`AlgebraicTopology/SemilocallySimplyConnected/Basic.lean`.
+`AlgebraicTopology/SemilocallySimplyConnected/Basic.lean`,
+`Path.Homotopic.refl_of_compact_nullhomotopic` specializes it to spaces in which every map from a
+compact space is null-homotopic, and `TauCeti.simplyConnectedSpace_of_compact_nullhomotopic`
+upgrades compact-source null-homotopy on a path-connected space to `SimplyConnectedSpace`.
 
 `Path.exists_monotone_range_subpath_subset` subdivides a path, by the Lebesgue number lemma on the
 unit interval, so that each consecutive subpath lies in a member of a given family of sets. It is
@@ -383,11 +390,26 @@ theorem homotopic_of_continuous_square {a b : X} {p q : Path a b} (K : I × I �
          subst hs
          exact (hK_right t).trans p.target.symm }⟩
 
+/-- **Paths of paths in `[0, 1]` are homotopic.** Any two paths between the same two paths in
+`[0, 1]` are homotopic, through the straight line between them. -/
+theorem homotopic_of_unitInterval {a b : I} {γ₀ γ₁ : Path a b} (A B : Path γ₀ γ₁) :
+    A.Homotopic B := by
+  have hF : Continuous ↿fun (w : I × I) (t : I) => Icc.convexComb (A w.2 t) (B w.2 t) w.1 :=
+    Icc.continuous_convexComb_prod.comp
+      ((continuous_eval.comp ((A.continuous.comp continuous_fst.snd).prodMk continuous_snd)).prodMk
+        ((continuous_eval.comp ((B.continuous.comp continuous_fst.snd).prodMk
+          continuous_snd)).prodMk continuous_fst.fst))
+  let K := continuousFamily (x₀ := a) (x₁ := b) (fun (w : I × I) (t : I) =>
+    Icc.convexComb (A w.2 t) (B w.2 t) w.1) hF
+    (fun w => by simp [Icc.convexComb_eq]) (fun w => by simp [Icc.convexComb_eq])
+  refine homotopic_of_continuous_square K K.continuous (fun s => ?_) (fun s => ?_) (fun w => ?_)
+    (fun w => ?_) <;> ext t <;> simp [K, Icc.convexComb_zero, Icc.convexComb_one, Icc.convexComb_eq]
+
 /-- **A homotopy through closed paths is a square.** If the loop `γ₀` at `x` is homotopic to the
 loop `γ₁` at `y` through closed paths, then along the track `δ` of the base point,
 `γ₀ · δ` and `δ · γ₁` are homotopic paths from `x` to `y`. -/
 theorem exists_trans_homotopic_trans_of_homotopicWith {x y : X} {γ₀ : Path x x} {γ₁ : Path y y}
-    (h : (γ₀ : C(I, X)).HomotopicWith (γ₁ : C(I, X)) fun p ↦ p 0 = p 1) :
+    (h : γ₀.toContinuousMap.HomotopicWith γ₁.toContinuousMap fun p ↦ p 0 = p 1) :
     ∃ δ : Path x y, (γ₀.trans δ).Homotopic (δ.trans γ₁) := by
   obtain ⟨H⟩ := h
   -- The track of the base point, along the edge `t = 0` (equivalently `t = 1`) of the square.
@@ -396,7 +418,7 @@ theorem exists_trans_homotopic_trans_of_homotopicWith {x y : X} {γ₀ : Path x 
   refine ⟨δ, ?_⟩
   -- Naturality of `H` along `Path.id : 0 ⟶ 1`, whose tracks at `0` and `1` are both `δ`.
   have h := (Path.Homotopic.map_trans_evalAt H.toHomotopy Path.id).pathCast
-    (show x = (γ₀ : C(I, X)) 0 by simp) (show y = (γ₁ : C(I, X)) 1 by simp)
+    (show x = γ₀.toContinuousMap 0 by simp) (show y = γ₁.toContinuousMap 1 by simp)
   convert h using 1 <;> ext t
   · simp only [Path.trans_apply, Path.cast_coe, Path.map_coe, Function.comp_apply, Path.id,
       ContinuousMap.Homotopy.evalAt_apply]
@@ -512,7 +534,7 @@ to `b` and a loop `ℓ` at `b`, the loop `χ · ℓ · χ⁻¹` at `a` and `ℓ`
 `Path.homotopicWith_uncurry_trans_trans_symm`; through `TauCeti.circleMapHomeomorphClosedUnitPath`
 it gives the same statement on the complex circle. -/
 theorem homotopicWith_trans_trans_symm {a b : X} (χ : Path a b) (ℓ : Path b b) :
-    ((((χ.trans ℓ).trans χ.symm : Path a a)) : C(I, X)).HomotopicWith (ℓ : C(I, X))
+    ((χ.trans ℓ).trans χ.symm).toContinuousMap.HomotopicWith ℓ.toContinuousMap
       fun p ↦ p 0 = p 1 :=
   ⟨{ toFun q := conjHomotopyFun (A := Unit) (fun _ ↦ χ) (fun _ ↦ ℓ) ((q.1, ()), q.2)
      continuous_toFun := (continuous_conjHomotopyFun (A := Unit) _
@@ -1206,3 +1228,30 @@ theorem Path.Homotopic.trans_of_subpath_trans {x y x' y' : X}
   exact h_last.symm.trans ((h_chain (Fin.last n)).trans h_zero)
 
 end Pasting
+
+namespace Path.Homotopic
+
+/-- In a space in which every continuous map from a compact space is null-homotopic, every loop is
+null-homotopic. -/
+theorem refl_of_compact_nullhomotopic.{u} {X : Type u} [TopologicalSpace X]
+    (hnull : ∀ {K : Type u} [TopologicalSpace K] [CompactSpace K] (f : C(K, X)), f.Nullhomotopic)
+    {x : X} (γ : Path x x) : γ.Homotopic (Path.refl x) := by
+  have : CompactSpace (Set.range γ) :=
+    isCompact_iff_compactSpace.mp (isCompact_range γ.continuous)
+  exact refl_of_forall_mem_of_nullhomotopic
+    (hnull (ContinuousMap.subtypeVal (Set.range γ))) γ Set.mem_range_self
+
+end Path.Homotopic
+
+namespace TauCeti
+
+/-- A path-connected space in which every continuous map from a compact space is null-homotopic is
+simply connected. -/
+theorem simplyConnectedSpace_of_compact_nullhomotopic.{u} {X : Type u} [TopologicalSpace X]
+    [PathConnectedSpace X]
+    (hnull : ∀ {K : Type u} [TopologicalSpace K] [CompactSpace K] (f : C(K, X)), f.Nullhomotopic) :
+    SimplyConnectedSpace X :=
+  simply_connected_iff_loops_nullhomotopic.mpr
+    ⟨‹_›, fun _ γ ↦ Path.Homotopic.refl_of_compact_nullhomotopic hnull γ⟩
+
+end TauCeti

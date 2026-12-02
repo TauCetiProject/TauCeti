@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Beta.Cdf
-public import TauCeti.Probability.StochasticOrder
+public import TauCeti.Probability.StochasticOrder.Basic
 import TauCeti.Probability.Distributions.Gamma.Beta
 
 /-!

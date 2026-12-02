@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 public import TauCeti.Probability.Moments.Determinacy
 import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.Chi.Moments
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Moments.Basic
 
@@ -37,7 +38,10 @@ The formulas follow the standard calculation in, for example, Johnson, Kotz, and
   the even centered moments.
 * `integral_sub_pow_two_mul_add_one_gaussianReal` and
   `centralMoment_id_two_mul_add_one_gaussianReal` say that every odd centered moment vanishes.
-* `integral_sq_gaussianReal` evaluates the second raw moment.
+* `integral_sq_gaussianReal` evaluates the second raw moment, and
+  `lintegral_ofReal_sq_gaussianReal` gives it as a lower Lebesgue integral.
+* `setIntegral_sq_tail_gaussianReal_le` and `sqrt_setIntegral_sq_tail_gaussianReal_le` bound the
+  quadratic tail integral of `gaussianReal 0 1` by `3 / t²` and its square root by `√3 / t`.
 * `integrable_abs_gaussianReal` and `integrable_abs_add_abs_gaussianReal` give absolute
   first-moment integrability for one or two Gaussian coordinates.
 * `isMomentDeterminate_gaussianReal`: a real Gaussian law is determined by its moments, so the
@@ -130,6 +134,15 @@ theorem integral_sq_gaussianReal (m : ℝ) (v : ℝ≥0) :
   simp only [id_eq, Pi.pow_apply, integral_id_gaussianReal] at h
   linarith
 
+/-- The second moment of a real Gaussian distribution, as a lower Lebesgue integral, is its
+variance plus its squared mean. -/
+theorem lintegral_ofReal_sq_gaussianReal (m : ℝ) (v : ℝ≥0) :
+    ∫⁻ x, ENNReal.ofReal (x ^ 2) ∂gaussianReal m v = ENNReal.ofReal (v + m ^ 2) := by
+  have hint : Integrable (fun x : ℝ ↦ x ^ 2) (gaussianReal m v) :=
+    (memLp_id_gaussianReal 2).integrable_sq
+  rw [← integral_sq_gaussianReal,
+    ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun x ↦ sq_nonneg x)]
+
 /-- The fourth centered moment of a real Gaussian distribution is three times its
 squared variance. -/
 theorem integral_sub_pow_four_gaussianReal (m : ℝ) (v : ℝ≥0) :
@@ -161,4 +174,113 @@ theorem isMomentDeterminate_gaussianReal (m : ℝ) (v : ℝ≥0) :
   .of_integrable_exp_mul_abs one_pos (integrable_exp_mul_abs (X := id)
     (integrable_exp_mul_gaussianReal 1) (integrable_exp_mul_gaussianReal (-1)))
 
+/-- Fourth-moment bound on the quadratic tail of a standard real Gaussian. -/
+theorem setIntegral_sq_tail_gaussianReal_le {t : ℝ} (ht : 0 < t) :
+    ∫ r in {r : ℝ | t < |r|}, r ^ 2 ∂gaussianReal 0 1 ≤ 3 / t ^ 2 := by
+  have hs : MeasurableSet {r : ℝ | t < |r|} :=
+    measurableSet_lt measurable_const continuous_abs.measurable
+  have hint4 : Integrable (fun r : ℝ ↦ r ^ 4) (gaussianReal 0 1) :=
+    TauCeti.integrable_pow_gaussianReal 0 1 4
+  have hint_dom : Integrable (fun r : ℝ ↦ r ^ 4 / t ^ 2) (gaussianReal 0 1) :=
+    hint4.div_const _
+  calc
+    ∫ r in {r : ℝ | t < |r|}, r ^ 2 ∂gaussianReal 0 1
+        ≤ ∫ r in {r : ℝ | t < |r|}, r ^ 4 / t ^ 2 ∂gaussianReal 0 1 := by
+      refine setIntegral_mono_on (TauCeti.integrable_pow_gaussianReal 0 1 2).integrableOn
+        hint_dom.integrableOn hs fun r hr ↦ ?_
+      have hsq : t ^ 2 ≤ r ^ 2 := by
+        rw [← sq_abs r]
+        exact pow_le_pow_left₀ ht.le (le_of_lt hr) 2
+      rw [le_div_iff₀ (pow_pos ht 2)]
+      nlinarith [sq_nonneg r]
+    _ ≤ ∫ r, r ^ 4 / t ^ 2 ∂gaussianReal 0 1 :=
+      setIntegral_le_integral hint_dom (Filter.Eventually.of_forall fun _ ↦ by positivity)
+    _ = 3 / t ^ 2 := by
+      rw [integral_div]
+      have h4 := integral_sub_pow_four_gaussianReal 0 1
+      simp only [sub_zero, NNReal.coe_one, one_pow, mul_one] at h4
+      rw [h4]
+
+/-- Square-root fourth-moment bound on the quadratic tail of a standard real Gaussian. -/
+theorem sqrt_setIntegral_sq_tail_gaussianReal_le {t : ℝ} (ht : 0 < t) :
+    √(∫ r in {r : ℝ | t < |r|}, r ^ 2 ∂gaussianReal 0 1) ≤ √3 / t := by
+  calc
+    √(∫ r in {r : ℝ | t < |r|}, r ^ 2 ∂gaussianReal 0 1) ≤ √(3 / t ^ 2) :=
+      Real.sqrt_le_sqrt (setIntegral_sq_tail_gaussianReal_le ht)
+    _ = √3 / t := by rw [Real.sqrt_div (by norm_num), Real.sqrt_sq ht.le]
+
 end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open TauCeti.Probability
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ} {m : ℝ} {v : ℝ≥0}
+
+/-- The absolute centered moments of a real Gaussian random variable. -/
+theorem integral_abs_sub_pow_gaussianReal (hX : HasLaw X (gaussianReal m v) P) (n : ℕ) :
+    ∫ ω, |X ω - m| ^ n ∂P =
+      (2 * (v : ℝ)) ^ ((n : ℝ) / 2) * Real.Gamma (((n : ℝ) + 1) / 2) / √Real.pi := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ |x - m| ^ n),
+    hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_abs_sub_pow_gaussianReal]
+
+/-- The mean absolute deviation of a real Gaussian random variable. -/
+theorem integral_abs_sub_gaussianReal (hX : HasLaw X (gaussianReal m v) P) :
+    ∫ ω, |X ω - m| ∂P = √(2 * v / Real.pi) := by
+  have hXm : HasLaw (fun ω ↦ X ω - m) (gaussianReal 0 v) P := by
+    simpa only [sub_self] using ProbabilityTheory.gaussianReal_sub_const hX m
+  rw [← Function.comp_def (f := abs), hXm.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_abs_gaussianReal]
+
+/-- The even centered moments of a real Gaussian random variable. -/
+theorem integral_sub_pow_two_mul_gaussianReal
+    (hX : HasLaw X (gaussianReal m v) P) (n : ℕ) :
+    ∫ ω, (X ω - m) ^ (2 * n) ∂P = (v : ℝ) ^ n * (2 * n - 1 : ℕ)‼ := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ (x - m) ^ (2 * n)),
+    hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_sub_pow_two_mul_gaussianReal]
+
+/-- The even central moments of a real Gaussian random variable. -/
+theorem centralMoment_two_mul_gaussianReal
+    (hX : HasLaw X (gaussianReal m v) P) (n : ℕ) :
+    centralMoment X (2 * n) P = (v : ℝ) ^ n * (2 * n - 1 : ℕ)‼ :=
+  (TauCeti.centralMoment_eq_integral_sub_pow hX.integral_gaussianReal _).trans
+    (hX.integral_sub_pow_two_mul_gaussianReal n)
+
+/-- The second raw moment of a real Gaussian random variable. -/
+theorem integral_sq_gaussianReal (hX : HasLaw X (gaussianReal m v) P) :
+    ∫ ω, X ω ^ 2 ∂P = v + m ^ 2 := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ 2), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_sq_gaussianReal]
+
+/-- The fourth centered moment of a real Gaussian random variable. -/
+theorem integral_sub_pow_four_gaussianReal (hX : HasLaw X (gaussianReal m v) P) :
+    ∫ ω, (X ω - m) ^ 4 ∂P = 3 * (v : ℝ) ^ 2 := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ (x - m) ^ 4),
+    hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_sub_pow_four_gaussianReal]
+
+/-- The odd centered moments of a real Gaussian random variable vanish. -/
+theorem integral_sub_pow_two_mul_add_one_gaussianReal
+    (hX : HasLaw X (gaussianReal m v) P) (n : ℕ) :
+    ∫ ω, (X ω - m) ^ (2 * n + 1) ∂P = 0 := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ (x - m) ^ (2 * n + 1)),
+    hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_sub_pow_two_mul_add_one_gaussianReal]
+
+end ProbabilityTheory.HasLaw
+
+namespace ProbabilityTheory.HasGaussianLaw
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+
+/-- The odd central moments of a real Gaussian random variable vanish. -/
+@[simp]
+theorem centralMoment_two_mul_add_one_gaussianReal
+    (hX : HasGaussianLaw X P) (n : ℕ) : centralMoment X (2 * n + 1) P = 0 := by
+  have hLaw := hX.hasLaw_gaussianReal
+  exact (TauCeti.centralMoment_eq_integral_sub_pow hLaw.integral_gaussianReal _).trans
+    (hLaw.integral_sub_pow_two_mul_add_one_gaussianReal n)
+
+end ProbabilityTheory.HasGaussianLaw

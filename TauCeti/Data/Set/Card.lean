@@ -31,6 +31,8 @@ For `n > 0`, every natural number `j` is the quotient `i / n` of exactly the `n`
 `i ↦ i / n` has `n` times as many elements as `S`. This is the counting fact behind sequences that
 repeat each term `n` times, such as the singular values of a block sum of `n` copies of one map.
 
+The range of a family has at most as many elements as its index type (`Set.encard_range_le`).
+
 Adding a fresh element to a set removes one element from its complement
 (`Set.encard_compl_insert_add_one`). A set of naturals containing `0` has one more element, in
 `ℕ∞`, than the set of indices whose successor lies in it (`Set.encard_preimage_succ_add_one`).
@@ -38,11 +40,15 @@ Adding a fresh element to a set removes one element from its complement
 The points of the range of an injective map `φ` into a sigma type that lie in the fibre over `i`
 are counted by the arguments that `φ` maps into that fibre (`Set.ncard_preimage_sigmaMk_range`),
 and the fibre of `Sigma.fst` over `x` has `encard` equal to `ENat.card (Y x)`
-(`Set.encard_setOf_sigma_fst_eq`).
+(`Set.encard_setOf_sigma_fst_eq`). For a map injective on `s`, the fibre of `s` over `y` has
+one element when `y` is a value of the map on `s` and none otherwise
+(`Set.InjOn.encard_inter_preimage_singleton`).
 
 A property read off the same function on both copies of `ι` in `ι ⊕ ι` holds on twice as many
 indices as on `ι` (`Set.ncard_setOf_sumElim`). A property of the first coordinate of `α × β` holds
-on `Nat.card β` times as many pairs as elements of `α` (`Set.ncard_setOf_fst`).
+on `Nat.card β` times as many pairs as elements of `α` (`Set.ncard_setOf_fst`). In preimage form,
+the preimage of `s : Set α` under `Prod.fst` has `Nat.card β * s.ncard` elements
+(`Set.ncard_preimage_fst`).
 
 Reading a set of indices of `Fin (n + 1)` through `k.succAbove` counts its elements other than
 `k` (`Set.ncard_preimage_succAbove`).
@@ -85,6 +91,9 @@ The statement `Set.ncard_preimage_div` needs no hypotheses: `Set.ncard` is `0` o
 and `i / 0 = 0` makes the preimage under division by zero either `∅` or all of `ℕ`, so both
 sides are `0` when `S` is infinite or `n = 0`.
 
+The natural numbers strictly below `m : ℕ∞` have extended cardinality `m`
+(`Set.encard_setOf_natCast_lt`).
+
 The fibre of the first pullback projection has the same `Set.ncard` as the original fibre
 (`Function.Pullback.ncard_preimage_fst_singleton`). An equivalence onto the preimage of a subset
 transfers `Set.ncard` of fibres over that subset (`Equiv.ncard_fiber_eq_of_preimage`). These
@@ -93,6 +102,13 @@ identities transfer sheet counts from local models; `Set.ncard` is zero on infin
 For finite sets, equality and inequality of `Set.encard` are equivalent to equality and
 inequality of `Set.ncard` (`Set.encard_eq_encard_iff_ncard_eq_ncard`,
 `Set.encard_le_encard_iff_ncard_le_ncard`).
+
+A set of lists built from an optional empty list `[]` and disjoint `List.cons a` images over a
+finite set `T` has cardinality `(if P then 1 else 0) + ∑ a ∈ hT.toFinset, (S a).ncard`
+(`Set.ncard_nil_union_biUnion_cons`).
+
+The preimage of a finite set `S` with finite fibres is counted fibrewise as
+`∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard` (`Set.ncard_preimage_eq_sum_ncard_preimage_singleton`).
 -/
 
 public section
@@ -114,6 +130,10 @@ theorem encard_image_eq_encard_image_of_eq_iff {ι α β : Type*} {f : ι → α
   rintro _ ⟨i, -, rfl⟩ _ ⟨j, -, rfl⟩ hij
   rw [hfg.extend_apply, hfg.extend_apply] at hij
   exact (h i j).mpr hij
+
+/-- The range of a family has at most as many elements as its index type. -/
+theorem encard_range_le {ι α : Type*} (f : ι → α) : (range f).encard ≤ ENat.card ι := by
+  simpa [image_univ] using encard_image_le f univ
 
 /-- Adding a fresh element to a set removes one element from its complement. -/
 theorem encard_compl_insert_add_one {α : Type*} {s : Set α} {x : α} (hx : x ∉ s) :
@@ -439,12 +459,25 @@ theorem ncard_setOf_fst {α β : Type*} (P : α → Prop) :
   rw [show {p : α × β | P p.1} = {a | P a} ×ˢ (univ : Set β) by ext; simp, ncard_prod,
     ncard_univ, mul_comm]
 
+/-- The preimage of `s : Set α` under `Prod.fst : α × β → α` has `Nat.card β` times as many
+elements as `s`. Both sides are `0` when `β` or `s` is infinite. -/
+theorem ncard_preimage_fst {α β : Type*} (s : Set α) :
+    (Prod.fst ⁻¹' s : Set (α × β)).ncard = Nat.card β * s.ncard :=
+  ncard_setOf_fst (· ∈ s)
+
 /-- Reading a set of indices of `Fin (n + 1)` through `k.succAbove` counts its elements other
 than `k`. -/
 theorem ncard_preimage_succAbove {n : ℕ} (k : Fin (n + 1)) (s : Set (Fin (n + 1))) :
     (k.succAbove ⁻¹' s).ncard = (s \ {k}).ncard := by
   rw [← ncard_image_of_injective _ Fin.succAbove_right_injective, image_preimage_eq_inter_range,
     Fin.range_succAbove, ← sdiff_eq]
+
+/-- The natural numbers strictly below `m : ℕ∞` have extended cardinality `m`. -/
+@[simp]
+theorem encard_setOf_natCast_lt (m : ℕ∞) : {k : ℕ | (k : ℕ∞) < m}.encard = m := by
+  induction m using ENat.recTopCoe with
+  | top => simp
+  | coe n => simpa using Nat.encard_range n
 
 /-- For finite sets, equality of `Set.encard` is equivalent to equality of `Set.ncard`. -/
 theorem encard_eq_encard_iff_ncard_eq_ncard {α β : Type*} {s : Set α} {t : Set β}
@@ -458,12 +491,53 @@ theorem encard_le_encard_iff_ncard_le_ncard {α β : Type*} {s : Set α} {t : Se
     s.encard ≤ t.encard ↔ s.ncard ≤ t.ncard := by
   rw [← hs.cast_ncard_eq, ← ht.cast_ncard_eq, Nat.cast_le]
 
+/-- Cardinality of the disjoint union of an optional empty list `[]` (present when `P` holds) and
+cons-images `List.cons a '' S a` over `a ∈ T`. -/
+theorem ncard_nil_union_biUnion_cons {α : Type*} (P : Prop) [Decidable P]
+    {T : Set α} (hT : T.Finite) {S : α → Set (List α)} (hS : ∀ a ∈ T, (S a).Finite) :
+    ({u : List α | u = [] ∧ P} ∪ ⋃ a ∈ T, List.cons a '' S a).ncard =
+      (if P then 1 else 0) + ∑ a ∈ hT.toFinset, (S a).ncard := by
+  have hdisj : Disjoint {u : List α | u = [] ∧ P} (⋃ a ∈ T, List.cons a '' S a) := by
+    rw [disjoint_left]
+    rintro _ ⟨rfl, -⟩ h
+    simp at h
+  have hpair : T.PairwiseDisjoint fun a => List.cons a '' S a := by
+    intro a _ b _ hab
+    rw [Function.onFun, disjoint_left]
+    rintro _ ⟨u, -, rfl⟩ ⟨v, -, h⟩
+    exact hab (List.cons.inj h).1.symm
+  rw [ncard_union_eq hdisj ((finite_singleton []).subset fun _ hu => hu.1)
+    (hT.biUnion fun a ha => (hS a ha).image _),
+    hT.ncard_biUnion (fun a ha => (hS a ha).image _) hpair]
+  congr 1
+  · split_ifs with h <;> simp [h]
+  · simp only [ncard_image_of_injective _ List.cons_injective]
+    rw [finsum_mem_eq_finite_toFinset_sum _ hT]
+
 /-- The fibre of `Sigma.fst : (Σ y, Y y) → α` over `x` has `encard` equal to `ENat.card (Y x)`. -/
 @[simp]
 theorem encard_setOf_sigma_fst_eq {α : Type*} (Y : α → Type*) (x : α) :
     {p : Σ y : α, Y y | p.1 = x}.encard = ENat.card (Y x) := by
   rw [← preimage_singleton Sigma.fst x, ← range_sigmaMk,
     sigma_mk_injective.encard_range]
+
+/-- For a map injective on `s`, the fibre of `s` over `y` has one element if `y` is a value of the
+map on `s` and none otherwise. -/
+@[simp]
+theorem InjOn.encard_inter_preimage_singleton {α β : Type*} {f : α → β} {s : Set α}
+    (hf : InjOn f s) (y : β) : (s ∩ f ⁻¹' {y}).encard = (f '' s).indicator 1 y := by
+  rw [← (hf.mono inter_subset_left).encard_image, image_inter_preimage]
+  by_cases hy : y ∈ f '' s <;> simp [hy]
+
+/-- The cardinality of the preimage of a finite set `S` with finite fibres is the sum of the
+cardinalities of the fibres over `S`. -/
+theorem ncard_preimage_eq_sum_ncard_preimage_singleton {α β : Type*} (f : α → β)
+    {S : Set β} (hS : S.Finite) (hf : ∀ y ∈ S, (f ⁻¹' {y}).Finite) :
+    (f ⁻¹' S).ncard = ∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard := by
+  have hpair : S.PairwiseDisjoint fun y => f ⁻¹' {y} := fun y _ z _ hyz =>
+    Disjoint.preimage f (disjoint_singleton.2 hyz)
+  rw [← Set.biUnion_preimage_singleton f S, hS.ncard_biUnion hf hpair,
+    finsum_mem_eq_finite_toFinset_sum _ hS]
 
 end Set
 

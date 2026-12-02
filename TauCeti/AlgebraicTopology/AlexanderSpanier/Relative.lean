@@ -20,7 +20,10 @@ Let `A` be a subspace of a topological space `X`. Restriction of functions from 
 `A^{n+1}` extends by zero to `X^{n+1}`. Its kernel is the **relative Alexander–Spanier cochain
 complex** `C^*(X, A; M)` (`TauCeti.AlexanderSpanier.relativeCochainComplex`): in degree `n` it
 consists of the classes of the functions `φ : X^{n+1} → M` whose restriction to `A^{n+1}` is
-locally zero on `A` (`TauCeti.AlexanderSpanier.mem_range_relativeCochainComplexι_f_iff`). Its
+locally zero on `A` (`TauCeti.AlexanderSpanier.mem_range_relativeCochainComplexι_f_iff`). When
+`A` is closed, every relative cochain is the class of a function vanishing on all tuples of points
+of `A`
+(`TauCeti.AlexanderSpanier.exists_relativeCochainComplexι_f_eq_cochainClass_of_isClosed`). Its
 cohomology is the **relative Alexander–Spanier cohomology** `H^n(X, A; M)`
 (`TauCeti.AlexanderSpanier.relativeCohomology`).
 
@@ -36,6 +39,12 @@ exact at each of its three kinds of terms
 (`TauCeti.AlexanderSpanier.exact_cohomologyMap_subtypeVal`,
 `TauCeti.AlexanderSpanier.exact_connectingHom` and
 `TauCeti.AlexanderSpanier.exact_relativeCohomologyMap`).
+In particular a class which restricts to zero on `A` is represented by a function which is locally
+zero on `A` (`TauCeti.AlexanderSpanier.exists_isLocallyZero_restrict_of_cohomologyMap_eq_zero`).
+In degree zero the sequence starts with the injective map `H⁰(X, A; M) ⟶ H⁰(X; M)`
+(`TauCeti.AlexanderSpanier.relativeCohomologyMap_zero_injective`), and over the empty subspace the
+relative cochains are all cochains
+(`TauCeti.AlexanderSpanier.isIso_relativeCochainComplexι_empty`).
 
 A **map of pairs** `f : (Y, B) → (X, A)`, a continuous map `f : Y → X` sending `B` into `A`, pulls
 relative cochains back to relative cochains
@@ -134,6 +143,35 @@ lemma mem_range_relativeCochainComplexι_f_iff {n : ℕ} {φ : (Fin (n + 1) → 
   rw [range_relativeCochainComplexι_f, LinearMap.mem_ker, restriction_f_cochainClass,
     cochainClass_eq_zero_iff]
 
+variable {R M A} in
+/-- For a closed subspace `A`, every relative cochain of `(X, A)` is the class of a function that
+vanishes on all tuples of points of `A`. -/
+lemma exists_relativeCochainComplexι_f_eq_cochainClass_of_isClosed (hA : IsClosed A) {n : ℕ}
+    (c : (relativeCochainComplex R M A).X n) :
+    ∃ φ : (Fin (n + 1) → X) → M,
+      ((relativeCochainComplexι R M A).f n).hom c = cochainClass R X M n φ ∧
+        ∀ x : Fin (n + 1) → X, (∀ i, x i ∈ A) → φ x = 0 := by
+  classical
+  obtain ⟨φ, hφ⟩ := cochainClass_surjective (R := R) (M := M) n
+    (((relativeCochainComplexι R M A).f n).hom c)
+  have hloc : IsLocallyZero fun y : Fin (n + 1) → A ↦ φ (Subtype.val ∘ y) :=
+    mem_range_relativeCochainComplexι_f_iff.1 (hφ ▸ LinearMap.mem_range_self _ c)
+  refine ⟨fun x ↦ if ∀ i, x i ∈ A then 0 else φ x, ?_,
+    fun x hx ↦ ite_eq_left_iff.2 fun h ↦ (h hx).elim⟩
+  rw [← hφ, cochainClass_eq_cochainClass_iff]
+  -- The difference is `φ` on tuples of points of `A` and zero elsewhere. Near a point of `A` it
+  -- vanishes because `φ` is locally zero on `A`, and off `A` because `A` is closed.
+  refine isLocallyZero_iff.2 fun y ↦ ?_
+  by_cases hy : y ∈ A
+  · obtain ⟨U, hU, hφU⟩ := isLocallyZero_iff.1 hloc ⟨y, hy⟩
+    obtain ⟨V, hV, hVU⟩ := (mem_nhds_subtype A ⟨y, hy⟩ U).1 hU
+    refine ⟨V, hV, fun x hx ↦ ?_⟩
+    by_cases hxA : ∀ i, x i ∈ A
+    · simpa [hxA, Function.comp_def] using hφU (fun i ↦ ⟨x i, hxA i⟩) fun i ↦ hVU (hx i)
+    · simp [hxA]
+  · refine ⟨Aᶜ, hA.isOpen_compl.mem_nhds hy, fun x hx ↦ ?_⟩
+    simp [show ¬∀ i, x i ∈ A from fun h ↦ hx 0 (h 0)]
+
 /-- The relative cochain inclusion is injective in every degree. -/
 lemma relativeCochainComplexι_f_injective (n : ℕ) :
     Function.Injective ((relativeCochainComplexι R M A).f n).hom :=
@@ -156,6 +194,23 @@ def connectingHom (n : ℕ) : cohomology R A M n ⟶ relativeCohomology R M A (n
 lemma cohomologyMap_subtypeVal_comp_connectingHom (n : ℕ) :
     cohomologyMap R M (ContinuousMap.subtypeVal A) n ≫ connectingHom R M A n = 0 :=
   (shortExact_shortComplex R M A).comp_δ n (n + 1) (by simp)
+
+/-- The map to `H^n(X; M)` followed by restriction to `A` is zero. -/
+@[reassoc (attr := simp)]
+lemma relativeCohomologyMap_comp_cohomologyMap_subtypeVal (n : ℕ) :
+    relativeCohomologyMap R M A n ≫ cohomologyMap R M (ContinuousMap.subtypeVal A) n = 0 := by
+  rw [← HomologicalComplex.homologyMap_comp, relativeCochainComplexι_comp_restriction,
+    HomologicalComplex.homologyMap_zero]
+
+/-- Elementwise form of `relativeCohomologyMap_comp_cohomologyMap_subtypeVal`: the image in
+`H^n(X; M)` of a relative class restricts to zero on `A`. -/
+@[simp]
+lemma cohomologyMap_subtypeVal_relativeCohomologyMap_apply_eq_zero {n : ℕ}
+    (b : relativeCohomology R M A n) :
+    (cohomologyMap R M (ContinuousMap.subtypeVal A) n).hom
+      ((relativeCohomologyMap R M A n).hom b) = 0 := by
+  rw [← ConcreteCategory.comp_apply, relativeCohomologyMap_comp_cohomologyMap_subtypeVal]
+  simp
 
 /-- The connecting morphism followed by the map to `H^{n+1}(X; M)` is zero. -/
 @[reassoc (attr := simp)]
@@ -184,9 +239,28 @@ to `A` is the image of the relative cohomology. -/
 theorem exact_cohomologyMap_subtypeVal (n : ℕ) :
     (ShortComplex.mk (relativeCohomologyMap R M A n)
       (cohomologyMap R M (ContinuousMap.subtypeVal A) n)
-      (by rw [← HomologicalComplex.homologyMap_comp, relativeCochainComplexι_comp_restriction,
-        HomologicalComplex.homologyMap_zero])).Exact :=
+      (relativeCohomologyMap_comp_cohomologyMap_subtypeVal R M A n)).Exact :=
   (shortExact_shortComplex R M A).homology_exact₂ n
+
+variable {R M A} in
+/-- **Representatives vanishing on a subspace.** A class of `H^n(X; M)` which restricts to zero on
+`A` is the class of a cocycle represented by a function which is locally zero on `A`: by exactness
+of the sequence of the pair, it is the image of a relative class. -/
+theorem exists_isLocallyZero_restrict_of_cohomologyMap_eq_zero {n : ℕ} (c : cohomology R X M n)
+    (hc : (cohomologyMap R M (ContinuousMap.subtypeVal A) n).hom c = 0) :
+    ∃ (z : (cochainComplex R X M).cycles n) (φ : (Fin (n + 1) → X) → M),
+      ((cochainComplex R X M).homologyπ n).hom z = c ∧
+        ((cochainComplex R X M).iCycles n).hom z = cochainClass R X M n φ ∧
+          IsLocallyZero fun y : Fin (n + 1) → A ↦ φ (Subtype.val ∘ y) := by
+  obtain ⟨r, rfl⟩ := (ShortComplex.moduleCat_exact_iff _).1
+    (exact_cohomologyMap_subtypeVal R M A n) c hc
+  obtain ⟨z', rfl⟩ := (relativeCochainComplex R M A).moduleCat_homologyπ_surjective n r
+  obtain ⟨φ, hφ⟩ := cochainClass_surjective (R := R) n (((cochainComplex R X M).iCycles n).hom
+    ((HomologicalComplex.cyclesMap (relativeCochainComplexι R M A) n).hom z'))
+  refine ⟨_, φ, (HomologicalComplex.moduleCat_homologyMap_homologyπ _ n z').symm, hφ.symm, ?_⟩
+  rw [← mem_range_relativeCochainComplexι_f_iff (R := R), hφ,
+    HomologicalComplex.moduleCat_iCycles_cyclesMap_apply]
+  exact LinearMap.mem_range_self _ _
 
 /-- **Exactness at `H^n(A; M)`** of the long exact sequence of the pair: the kernel of the
 connecting morphism is the image of restriction from `X`. -/
@@ -201,6 +275,33 @@ theorem exact_relativeCohomologyMap (n : ℕ) :
     (ShortComplex.mk (connectingHom R M A n) (relativeCohomologyMap R M A (n + 1))
       (connectingHom_comp_relativeCohomologyMap R M A n)).Exact :=
   (shortExact_shortComplex R M A).homology_exact₁ n (n + 1) (by simp)
+
+/-- **Exactness at `H⁰(X, A; M)`**: the map `H⁰(X, A; M) ⟶ H⁰(X; M)` is injective, i.e. the long
+exact sequence of the pair starts with `0 → H⁰(X, A; M)`. -/
+theorem relativeCohomologyMap_zero_injective :
+    Function.Injective (relativeCohomologyMap R M A 0).hom := by
+  refine (injective_iff_map_eq_zero _).2 fun c hc ↦ ?_
+  obtain ⟨z, rfl⟩ := (relativeCochainComplex R M A).moduleCat_homologyπ_surjective 0 c
+  rw [HomologicalComplex.moduleCat_homologyMap_homologyπ] at hc
+  have hz := (cochainComplex R X M).moduleCat_eq_zero_of_homologyπ_eq_zero (by simp) _ hc
+  rw [← (cochainComplex R X M).moduleCat_iCycles_injective 0 |>.eq_iff, map_zero,
+    HomologicalComplex.moduleCat_iCycles_cyclesMap_apply] at hz
+  have hz' : z = 0 := (relativeCochainComplex R M A).moduleCat_iCycles_injective 0 <| by
+    rw [map_zero]
+    exact relativeCochainComplexι_f_injective R M A 0 (by rw [hz, map_zero])
+  rw [hz', map_zero]
+
+/-- Over the empty subspace, the relative cochain inclusion `C^*(X, ∅; M) ⟶ C^*(X; M)` is an
+isomorphism: there are no tuples of points of `∅`, so every cochain restricts to zero on it. -/
+instance isIso_relativeCochainComplexι_empty : IsIso (relativeCochainComplexι R M (∅ : Set X)) := by
+  have (n : ℕ) : IsIso ((relativeCochainComplexι R M (∅ : Set X)).f n) := by
+    refine (ConcreteCategory.isIso_iff_bijective _).2 ⟨relativeCochainComplexι_f_injective R M _ n,
+      fun c ↦ ?_⟩
+    rw [← LinearMap.mem_range, range_relativeCochainComplexι_f, LinearMap.mem_ker]
+    obtain ⟨φ, hφ⟩ := cochainClass_surjective (R := R) (M := M) n
+      (((restriction R M (∅ : Set X)).f n).hom c)
+    rw [← hφ, show φ = 0 from funext fun y ↦ ((y 0).property : _ ∈ (∅ : Set X)).elim, map_zero]
+  exact HomologicalComplex.Hom.isIso_of_components _
 
 section MapOfPairs
 

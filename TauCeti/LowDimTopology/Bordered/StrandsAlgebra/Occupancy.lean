@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
+public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Matched
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.StrandCount
+import Mathlib.LinearAlgebra.PiTensorProduct.Dual
 
 /-!
 # The occupancy summands of the strands algebra and of the matched subalgebra
@@ -79,6 +81,8 @@ genus-one pointed matched circle this summand is the torus algebra.
   `TauCeti.StrandsAlgebra.oneStrandChord_mul_oneStrandIdem`,
   `TauCeti.StrandsAlgebra.oneStrandChord_mul_oneStrandChord`: the products of chords with the
   idempotents and with each other.
+* `TauCeti.StrandsAlgebra.tprod_ne_zero_of_forall_eq_oneStrandChord`: over a nontrivial ring a
+  tensor product of chords is nonzero.
 * `TauCeti.StrandsAlgebra.matchedSummandAlgEquiv_matchedDifferential`: the decomposition of the
   matched subalgebra into its summands intertwines the differentials.
 
@@ -594,6 +598,19 @@ theorem oneStrandChordCoord_oneStrandChord {i j i' j' : α} (h : i < j) (h' : i'
     oneStrandChordCoord R M h (oneStrandChord R M h') = if i' = i ∧ j' = j then 1 else 0 := by
   simp [oneStrandChordCoord_apply, basis_repr_of, Finsupp.single_apply, single_inj]
 
+/-- **A tensor product of chords is nonzero** over a nontrivial ring, which may have zero divisors:
+the tensor product of the chord coordinates takes the value `1` on it. -/
+theorem tprod_ne_zero_of_forall_eq_oneStrandChord [Nontrivial R] {ι : Type*} [Finite ι]
+    (c : ι → matchedSummand R M 1)
+    (hc : ∀ t, ∃ u v : α, ∃ huv : u < v, c t = oneStrandChord R M huv) :
+    PiTensorProduct.tprod R c ≠ 0 := by
+  have := Fintype.ofFinite ι
+  choose u v huv hc using hc
+  intro h0
+  have := congrArg (PiTensorProduct.dualDistrib (PiTensorProduct.tprod R fun t ↦
+    oneStrandChordCoord R M (huv t))) h0
+  simp [PiTensorProduct.dualDistrib_apply, hc] at this
+
 variable [DecidableEq β]
 
 variable (R) in
@@ -720,9 +737,10 @@ def matchedSummandAlgEquiv :
     rw [sum_matchedSummandOne_mul y.property] at h
     rw [← mul_assoc, h]
   map_add' x y := funext fun k ↦ Subtype.ext (mul_add _ _ _)
-  commutes' r := funext fun k ↦ Subtype.ext <| by
-    simp [Algebra.algebraMap_eq_smul_one,
-      mul_matchedOne_of_mem_matchedSubalgebra (matchedSummandOne_mem_matchedSummand M k).1]
+  map_smul' r x := funext fun k ↦ Subtype.ext <| by
+    -- `dsimp only` projects the values out of the anonymous constructors above.
+    dsimp only
+    simp
 
 /-- The component of `x` with `k` strands is `matchedSummandOne R M k * x`. -/
 @[simp]

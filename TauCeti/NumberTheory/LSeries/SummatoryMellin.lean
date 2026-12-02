@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LSeries.Basic
 public import TauCeti.Analysis.LaplaceTransform.Basic
+public import TauCeti.Order.Northcott.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -20,7 +21,9 @@ version of the partial-summation formula needs no convergence at a smaller real 
 pointwise growth estimate for partial sums. Its absolute-integral estimate controls the
 summatory function in applications of Landau's theorem to signed coefficients. With `x = exp u`,
 the same formula gives the one-sided Laplace transform of the summatory function in the log
-variable.
+variable. The function `TauCeti.logSummatory` uses the finite cutoff from `TauCeti.summatory`.
+For complex coefficients, `TauCeti.hasLaplace_logSummatory` expresses its transform in terms of
+`LSeriesHasSum`, and `TauCeti.hasLaplace_logSummatory_ofReal` treats real coefficients.
 
 Unlike Mathlib's `LSeries_eq_mul_integral`, which uses a partial-sum growth bound, the proof here
 integrates the contribution of each index on its own ray and sums the resulting integrals.
@@ -44,22 +47,55 @@ private theorem measurable_summatoryMellinTerm (a : ℕ → ℂ) (s : ℂ) (n : 
   simpa only [summatoryMellinTerm, ite_eq_right hn] using
     ((measurable_ofReal.pow_const (-(s + 1))).const_mul (a n)).indicator measurableSet_Ici
 
+private theorem summatoryMellinTerm_eq_zero (a : ℕ → ℂ) (s : ℂ) {x : ℝ} {n : ℕ}
+    (hn : n ∉ Finset.Icc 1 ⌊x⌋₊) : summatoryMellinTerm a s n x = 0 := by
+  by_cases hn0 : n = 0
+  · simp [summatoryMellinTerm, hn0]
+  have hnx : ¬ (n : ℝ) ≤ x := fun h ↦ hn <| Finset.mem_Icc.mpr
+    ⟨Nat.pos_of_ne_zero hn0, (Nat.le_floor_iff' hn0).mpr h⟩
+  simp [summatoryMellinTerm, hn0, hnx]
+
 private theorem tsum_summatoryMellinTerm (a : ℕ → ℂ) (s : ℂ) (x : ℝ) :
     ∑' n, summatoryMellinTerm a s n x =
       (∑ n ∈ Finset.Icc 1 ⌊x⌋₊, a n) * (x : ℂ) ^ (-(s + 1)) := by
-  rw [Finset.sum_mul, tsum_eq_sum (s := Finset.Icc 1 ⌊x⌋₊)]
-  · refine Finset.sum_congr rfl fun n hn ↦ ?_
-    obtain ⟨hn, hnx⟩ := Finset.mem_Icc.mp hn
-    have hn0 := Nat.ne_zero_of_lt hn
-    have hx := (Nat.le_floor_iff' hn0).mp hnx
-    simp [summatoryMellinTerm, hn0, hx]
-  · intro n hn
-    by_cases hn0 : n = 0
-    · simp [summatoryMellinTerm, hn0]
-    have hn1 : 1 ≤ n := Nat.pos_of_ne_zero hn0
-    have hnx : ¬ (n : ℝ) ≤ x := fun h ↦ hn <| Finset.mem_Icc.mpr
-      ⟨hn1, (Nat.le_floor_iff' hn0).mpr h⟩
-    simp [summatoryMellinTerm, hn0, hnx]
+  rw [Finset.sum_mul, tsum_eq_sum (s := Finset.Icc 1 ⌊x⌋₊)
+    fun _ hn ↦ summatoryMellinTerm_eq_zero a s hn]
+  refine Finset.sum_congr rfl fun n hn ↦ ?_
+  obtain ⟨hn, hnx⟩ := Finset.mem_Icc.mp hn
+  have hn0 := Nat.ne_zero_of_lt hn
+  have hx := (Nat.le_floor_iff' hn0).mp hnx
+  simp [summatoryMellinTerm, hn0, hx]
+
+/-- For nonnegative real coefficients at a real parameter, each summand is a nonnegative real. -/
+private theorem summatoryMellinTerm_ofReal_eq_norm {c : ℕ → ℝ} (hc : 0 ≤ c) (σ : ℝ) (n : ℕ)
+    (x : ℝ) :
+    summatoryMellinTerm (fun n ↦ (c n : ℂ)) σ n x =
+      (‖summatoryMellinTerm (fun n ↦ (c n : ℂ)) σ n x‖ : ℂ) := by
+  by_cases hn : n = 0
+  · simp [summatoryMellinTerm, hn]
+  by_cases hx : (n : ℝ) ≤ x
+  · have hx0 : 0 ≤ x := (Nat.cast_nonneg n).trans hx
+    have hreal : (c n : ℂ) * (x : ℂ) ^ (-((σ : ℂ) + 1)) = ((c n * x ^ (-(σ + 1)) : ℝ) : ℂ) := by
+      simp [Complex.ofReal_cpow hx0]
+    have hpos : 0 ≤ c n * x ^ (-(σ + 1)) := mul_nonneg (hc n) (Real.rpow_nonneg hx0 _)
+    simp only [summatoryMellinTerm, hn, ↓reduceIte, indicator_of_mem (mem_Ici.mpr hx), hreal,
+      Complex.norm_real, Real.norm_of_nonneg hpos]
+  · simp [summatoryMellinTerm, hn, hx]
+
+/-- For nonnegative real coefficients at a real parameter, the summands at each point are
+nonnegative reals, so the norm of their sum is the sum of their norms. -/
+private theorem eNorm_tsum_summatoryMellinTerm_of_nonneg {c : ℕ → ℝ} (hc : 0 ≤ c) (σ : ℝ)
+    (x : ℝ) :
+    ‖∑' n, summatoryMellinTerm (fun n ↦ (c n : ℂ)) σ n x‖ₑ =
+      ∑' n, ‖summatoryMellinTerm (fun n ↦ (c n : ℂ)) σ n x‖ₑ := by
+  have hsum : Summable fun n ↦ ‖summatoryMellinTerm (fun n ↦ (c n : ℂ)) σ n x‖ :=
+    summable_of_ne_finset_zero (s := Finset.Icc 1 ⌊x⌋₊) fun _ hn ↦ by
+      rw [summatoryMellinTerm_eq_zero _ _ hn, norm_zero]
+  conv_lhs => enter [1, 1, n]; rw [summatoryMellinTerm_ofReal_eq_norm hc]
+  rw [← Complex.ofReal_tsum, ← ofReal_norm, Complex.norm_real,
+    Real.norm_of_nonneg (tsum_nonneg fun _ ↦ norm_nonneg _),
+    ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ norm_nonneg _) hsum]
+  simp_rw [ofReal_norm]
 
 -- Work on the closed ray during the termwise calculation so that each indicator's support
 -- is contained in the domain, including for `n = 1`.
@@ -118,6 +154,23 @@ private theorem lintegral_eNorm_summatory_le (a : ℕ → ℂ) {s : ℂ} (hs : 0
   congr with n
   rw [← ofReal_integral_norm_eq_lintegral_eNorm (integrableOn_summatoryMellinTerm a hs n),
     integral_norm_summatoryMellinTerm a hs n]
+
+/-- For nonnegative real coefficients at a positive real parameter, the absolute Mellin integral
+of the summatory function is the absolute Dirichlet series divided by the parameter, whether or
+not either is finite: the summands are nonnegative reals, so the norm estimate behind
+`LSeriesSummable.integral_norm_summatory_mul_cpow_le` is an equality. -/
+theorem lintegral_eNorm_summatory_mul_cpow_of_nonneg {c : ℕ → ℝ} (hc : 0 ≤ c) {σ : ℝ}
+    (hσ : 0 < σ) :
+    (∫⁻ x in Ioi (1 : ℝ),
+      ‖(∑ n ∈ Finset.Icc 1 ⌊x⌋₊, (c n : ℂ)) * (x : ℂ) ^ (-((σ : ℂ) + 1))‖ₑ) =
+      ∑' n, ENNReal.ofReal (‖_root_.LSeries.term (fun n ↦ (c n : ℂ)) σ n‖ / σ) := by
+  have hσ' : 0 < (σ : ℂ).re := by simpa using hσ
+  rw [← setLIntegral_congr Ioi_ae_eq_Ici.symm]
+  simp_rw [← tsum_summatoryMellinTerm, eNorm_tsum_summatoryMellinTerm_of_nonneg hc]
+  rw [lintegral_tsum fun n ↦ (measurable_summatoryMellinTerm _ _ n).eNorm.aemeasurable]
+  congr with n
+  rw [← ofReal_integral_norm_eq_lintegral_eNorm (integrableOn_summatoryMellinTerm _ hσ' n),
+    integral_norm_summatoryMellinTerm _ hσ' n, ofReal_re]
 
 /-- Absolute convergence of a Dirichlet series at `s` with `0 < Re s` implies absolute
 convergence of the upper Mellin tail of its summatory function at the same parameter. -/
@@ -178,3 +231,81 @@ theorem _root_.LSeriesSummable.hasLaplace_summatory_comp_exp {a : ℕ → ℂ} {
     (he.trans (ha.integral_summatory_mul_cpow hs))
 
 end TauCeti.LSeries
+
+namespace TauCeti
+
+/-- The logarithmic summatory function is the sum of the coefficients `c n` over
+positive integers `n ≤ Real.exp t`. -/
+noncomputable def logSummatory {M : Type*} [AddCommMonoid M] (c : ℕ → M) (t : ℝ) : M :=
+  summatory (fun n : ℕ ↦ n) (Function.update c 0 0) (Real.exp t)
+
+/-- The logarithmic summatory function is the ordinary summatory function at `Real.exp t`.
+The coefficient at index zero is ignored. -/
+theorem logSummatory_eq_summatory_exp {M : Type*} [AddCommMonoid M] (c : ℕ → M) (t : ℝ) :
+    logSummatory c t =
+      summatory (fun n : ℕ ↦ n) (Function.update c 0 0) (Real.exp t) := by
+  rw [logSummatory]
+
+/-- At positive `X`, the logarithmic summatory function at `Real.log X` is the
+ordinary summatory function at `X`. -/
+@[simp]
+theorem logSummatory_log {M : Type*} [AddCommMonoid M] {c : ℕ → M} {X : ℝ}
+    (hX : 0 < X) :
+    logSummatory c (Real.log X) = summatory (fun n : ℕ ↦ n) (Function.update c 0 0) X := by
+  rw [logSummatory_eq_summatory_exp, Real.exp_log hX]
+
+/-- The logarithmic summatory function is the inclusive sum up to the natural floor
+of `Real.exp t`, starting at index one. -/
+theorem logSummatory_eq_sum_Icc {M : Type*} [AddCommMonoid M] (c : ℕ → M) (t : ℝ) :
+    logSummatory c t = ∑ n ∈ Finset.Icc 1 ⌊Real.exp t⌋₊, c n := by
+  rw [logSummatory_eq_summatory_exp, summatory_id_eq_sum_Icc (Function.update_self 0 0 c)]
+  refine Finset.sum_congr rfl fun n hn ↦ ?_
+  have hn₀ : n ≠ 0 := Nat.ne_of_gt (Finset.mem_Icc.mp hn).1
+  exact Function.update_of_ne hn₀ 0 c
+
+/-- At zero, the logarithmic summatory function equals the coefficient at index one, `c 1`. -/
+@[simp]
+theorem logSummatory_apply_zero {M : Type*} [AddCommMonoid M] (c : ℕ → M) :
+    logSummatory c 0 = c 1 := by
+  rw [logSummatory_eq_sum_Icc]
+  simp
+
+/-- Nonnegative coefficients at positive indices give a nonnegative logarithmic
+summatory function. -/
+theorem logSummatory_nonneg {M : Type*} [AddCommMonoid M] [Preorder M] [AddLeftMono M]
+    {c : ℕ → M} (hc : ∀ n > 0, 0 ≤ c n) (t : ℝ) : 0 ≤ logSummatory c t := by
+  rw [logSummatory_eq_sum_Icc]
+  exact Finset.sum_nonneg fun n hn ↦ hc n (Finset.mem_Icc.mp hn).1
+
+/-- Nonnegative coefficients at positive indices give a monotone logarithmic
+summatory function on all of `ℝ`. -/
+theorem logSummatory_mono {M : Type*} [AddCommMonoid M] [Preorder M] [AddLeftMono M]
+    {c : ℕ → M} (hc : ∀ n > 0, 0 ≤ c n) : Monotone (logSummatory c) := by
+  intro t u htu
+  rw [logSummatory_eq_sum_Icc, logSummatory_eq_sum_Icc]
+  refine Finset.sum_le_sum_of_subset_of_nonneg
+    (Finset.Icc_subset_Icc_right (Nat.floor_mono (Real.exp_monotone htu))) ?_
+  exact fun n hn _ ↦ hc n (Finset.mem_Icc.mp hn).1
+
+/-- At a point `s` of absolute convergence with positive real part, the Laplace
+transform of `logSummatory a` is the Dirichlet series sum divided by `s`. -/
+theorem hasLaplace_logSummatory {a : ℕ → ℂ} {s F : ℂ}
+    (hs : 0 < s.re) (hF : LSeriesHasSum a s F) :
+    HasLaplace (logSummatory a) s (F / s) := by
+  have h : logSummatory a = fun t ↦ ∑ n ∈ Finset.Icc 1 ⌊Real.exp t⌋₊, a n :=
+    funext (logSummatory_eq_sum_Icc a)
+  rw [h, ← hF.LSeries_eq]
+  exact hF.LSeriesSummable.hasLaplace_summatory_comp_exp hs
+
+/-- For real coefficients, the Laplace transform of the complex-valued coercion of
+`logSummatory c` is the Dirichlet series sum divided by `s` when `0 < s.re`. -/
+theorem hasLaplace_logSummatory_ofReal {c : ℕ → ℝ} {s F : ℂ}
+    (hs : 0 < s.re) (hF : LSeriesHasSum (fun n ↦ (c n : ℂ)) s F) :
+    HasLaplace (fun t ↦ Complex.ofReal (logSummatory c t)) s (F / s) := by
+  have h : logSummatory (fun n ↦ (c n : ℂ)) = fun t ↦ Complex.ofReal (logSummatory c t) := by
+    funext t
+    simp only [logSummatory_eq_sum_Icc, Complex.ofReal_sum]
+  rw [← h]
+  exact hasLaplace_logSummatory hs hF
+
+end TauCeti

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.AB
 public import TauCeti.AlgebraicTopology.Singular.Additivity
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Products
+import TauCeti.Algebra.Homology.ComplexShape.Basic
 
 /-!
 # Additivity of relative cubical chains
@@ -42,6 +43,9 @@ computation over all cells of a given dimension. In particular `Hₙ(X; k)` vani
   vanishes in every degree in which that of each summand does.
 * `TopPair.quasiIso_sigmaDesc_cubicalChainComplexMap`: additivity of relative cubical chains, up to
   quasi-isomorphism.
+* `TopPair.exists_d_eq_of_sum_sub_d_mem_range`, `TopPair.exists_sub_sum_sub_d_mem_range`: an
+  identification `⨁ᵢ H_q(K) ≃ₗ[k] Hₙ(X; k)` whose values are represented by given chains is
+  injective and surjective on chains.
 
 ## References
 
@@ -154,5 +158,72 @@ theorem cubicalHomologyDirectSumEquiv_lof (i : ι) (x : M i) :
       (isColimitCofanCubicalHomologyLeg k hc n e) ⟨i⟩) x
 
 end DirectSum
+
+section DirectSumRepresentative
+
+open TauCeti
+open scoped DirectSum
+
+variable {k} {Y : TopPair.{u}} {κ : Type*} [DecidableEq κ] {K : ChainComplex (ModuleCat.{u} k) ℕ}
+  {q n : ℕ} (e : (⨁ _ : κ, K.homology q) ≃ₗ[k] (Y.cubicalChainComplex k).homology n)
+  (c : κ → K.X q → ((normalizedCubicalChainComplex k).obj Y.fst).X n)
+
+/-- **Injectivity of a direct-sum description of relative homology, on chains.** Let
+`e : ⨁ᵢ H_q(K) ≃ Hₙ(X, A)` send the class of a `q`-cycle `z` of `K` in the summand of `i` to the
+class represented by the chain `c i z`. If `∑ᵢ c i aᵢ` is a relative boundary, for `q`-cycles `aᵢ`
+of `K`, then every `aᵢ` is a boundary. -/
+theorem exists_d_eq_of_sum_sub_d_mem_range
+    (hc : ∀ i (z : K.cycles q), Y.IsCubicalRepresentative k (c i (K.iCycles q z))
+      (e (DirectSum.lof k κ _ i (K.homologyπ q z))))
+    (s : Finset κ) (a : κ → K.X q) (ha : ∀ i, K.d q (q - 1) (a i) = 0)
+    (u : ((normalizedCubicalChainComplex k).obj Y.fst).X (n + 1))
+    (hu : ∑ i ∈ s, c i (a i) - ((normalizedCubicalChainComplex k).obj Y.fst).d (n + 1) n u ∈
+      LinearMap.range (((normalizedCubicalChainComplex k).map Y.map).f n).hom) :
+    ∀ i ∈ s, ∃ a' : K.X (q + 1), K.d (q + 1) q a' = a i := by
+  classical
+  intro j hj
+  let z (i : κ) : K.cycles q := K.moduleCatCyclesMk (a i) (q - 1) (ChainComplex.next_nat q) (ha i)
+  have hz (i : κ) : K.iCycles q (z i) = a i := K.iCycles_moduleCatCyclesMk _ _ _ _ _
+  have hrep := IsCubicalRepresentative.sum (s := s) fun i _ ↦ by
+    have h := hc i (z i)
+    rwa [hz] at h
+  have h0 := hrep.eq_zero_iff.2 ⟨u, hu⟩
+  rw [← map_sum, LinearEquiv.map_eq_zero_iff] at h0
+  have hj0 : K.homologyπ q (z j) = 0 := by
+    simpa [DirectSum.lof_eq_of, DirectSum.of_apply, hj] using congrArg (fun x ↦ x j) h0
+  obtain ⟨a', ha'⟩ := (K.moduleCat_homologyπ_eq_zero_iff (m := q + 1) (by simp) (z j)).1 hj0
+  refine ⟨a', ?_⟩
+  have := congrArg (K.iCycles q) ha'
+  rwa [HomologicalComplex.moduleCat_iCycles_toCycles_apply, hz] at this
+
+/-- **Surjectivity of a direct-sum description of relative homology, on chains.** Let
+`e : ⨁ᵢ H_q(K) ≃ Hₙ(X, A)` send the class of a `q`-cycle `z` of `K` in the summand of `i` to the
+class represented by the chain `c i z`. Every relative `n`-cycle is, up to a relative boundary,
+`∑ᵢ c i aᵢ` for finitely many `q`-cycles `aᵢ` of `K`. -/
+theorem exists_sub_sum_sub_d_mem_range
+    (hc : ∀ i (z : K.cycles q), Y.IsCubicalRepresentative k (c i (K.iCycles q z))
+      (e (DirectSum.lof k κ _ i (K.homologyπ q z))))
+    (u : ((normalizedCubicalChainComplex k).obj Y.fst).X n)
+    (hu : ((normalizedCubicalChainComplex k).obj Y.fst).d n (n - 1) u ∈
+      LinearMap.range (((normalizedCubicalChainComplex k).map Y.map).f (n - 1)).hom) :
+    ∃ (s : Finset κ) (a : κ → K.X q), (∀ i, K.d q (q - 1) (a i) = 0) ∧
+      ∃ v : ((normalizedCubicalChainComplex k).obj Y.fst).X (n + 1),
+        u - ∑ i ∈ s, c i (a i) - ((normalizedCubicalChainComplex k).obj Y.fst).d (n + 1) n v ∈
+          LinearMap.range (((normalizedCubicalChainComplex k).map Y.map).f n).hom := by
+  classical
+  obtain ⟨μ, hμ⟩ := exists_isCubicalRepresentative_of_d_mem u hu
+  set ν := e.symm μ
+  choose z hz using fun i ↦ K.moduleCat_homologyπ_surjective q (ν i)
+  have hrep := IsCubicalRepresentative.sum (s := ν.support) fun i _ ↦ hc i (z i)
+  have hsum : ∑ i ∈ ν.support, e (DirectSum.lof k κ _ i (K.homologyπ q (z i))) = μ := by
+    rw [← map_sum, ← e.apply_symm_apply μ]
+    congr 1
+    simp_rw [hz, DirectSum.lof_eq_of]
+    exact DirectSum.sum_support_of ν
+  rw [hsum] at hrep
+  obtain ⟨v, hv⟩ := (hμ.sub hrep).eq_zero_iff.1 (sub_self μ)
+  exact ⟨ν.support, fun i ↦ K.iCycles q (z i), fun i ↦ K.moduleCat_d_iCycles_apply q _ (z i), v, hv⟩
+
+end DirectSumRepresentative
 
 end TopPair

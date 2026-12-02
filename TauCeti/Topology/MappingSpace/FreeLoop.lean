@@ -47,6 +47,13 @@ that starts at a constant loop stays in `𝓛₀Q` (`TauCeti.constLoopPath_mem_c
 so the paths from a constant loop to a constant loop, `TauCeti.ConstLoopPath`, are the same as
 such paths in `𝓛₀Q` (`TauCeti.constLoopPathHomeomorph`).
 
+For a topological group `G` the product decomposition of free loops restricts to the contractible
+ones: a free loop is contractible exactly when its loop coordinate at `1` is
+(`TauCeti.mem_contractibleLoops_iff_mem_pathComponent`), so `𝓛₀G ≅ G × Ω₀G`, where `Ω₀G` is the
+path component of the constant loop in `Ω G 1` (`TauCeti.contractibleLoopsGroupHomeomorph`). When
+`Ω₀G` is contractible, as for a torus, evaluation `𝓛₀G → G` is therefore a homotopy equivalence
+with homotopy inverse the constant loops (`TauCeti.contractibleLoopsGroupHomotopyEquiv`).
+
 ## Main declarations
 
 * `TauCeti.ClosedUnitPath`, `TauCeti.circleMapHomeomorphClosedUnitPath`:
@@ -70,6 +77,9 @@ such paths in `𝓛₀Q` (`TauCeti.constLoopPathHomeomorph`).
   `C(S¹, Q)` is.
 * `TauCeti.ConstLoopPath`, `TauCeti.ContractibleConstLoopPath`, `TauCeti.constLoopPathHomeomorph`,
   `TauCeti.BasedConstLoopPath`, `TauCeti.BasedContractibleConstLoopPath`.
+* `TauCeti.contractibleLoopsGroupHomeomorph`: `G × Ω₀G ≃ₜ 𝓛₀G` for a topological group `G`.
+* `TauCeti.contractibleLoopsGroupHomotopyEquiv`: evaluation `𝓛₀G ≃ₕ G` when `Ω₀G` is
+  contractible, with homotopy inverse the constant loops.
 -/
 
 public section
@@ -439,6 +449,113 @@ instance locallyPathConnectedSpace_contractibleLoops [LocallyPathConnectedSpace 
     LocallyPathConnectedSpace (contractibleLoops Q) :=
   (isOpen_contractibleLoops Q).locallyPathConnectedSpace
 
+/-! ### The contractible free loops of a topological group -/
+
+section TopologicalGroup
+
+variable {G : Type*} [TopologicalSpace G] [Group G] [IsTopologicalGroup G]
+
+/-- A free loop `f` in a topological group is contractible exactly when its loop coordinate
+`t ↦ f(1)⁻¹ f(t)` (`TauCeti.circleMapGroupHomeomorphLoopSpace`) is a contractible loop at `1`. -/
+theorem mem_contractibleLoops_iff_mem_pathComponent (f : C(Circle, G)) :
+    f ∈ contractibleLoops G ↔
+      ((circleMapGroupHomeomorphLoopSpace G).symm f).2 ∈ pathComponent (Path.refl (1 : G)) := by
+  set e := circleMapGroupHomeomorphLoopSpace G
+  have hc : e.symm (ContinuousMap.const Circle (f 1)) = (f 1, Path.refl 1) := by
+    ext t <;> simp [e]
+  rw [mem_contractibleLoops_iff_joined_const, mem_pathComponent_iff, ← e.symm.joined_iff, hc]
+  refine ⟨fun h ↦ (h.map continuous_snd).symm, fun h ↦ ?_⟩
+  rw [← Prod.mk.eta (p := e.symm f), circleMapGroupHomeomorphLoopSpace_symm_fst]
+  exact (Joined.refl _).prod h.symm
+
+variable (G) in
+/-- **The contractible free loops of a topological group are a product**, `G × Ω₀G ≃ₜ 𝓛₀G`: the
+restriction of `TauCeti.circleMapGroupHomeomorphLoopSpace` sends a group element `g` and a
+contractible loop `γ` at `1` to the contractible free loop `t ↦ g γ(t)`. -/
+def contractibleLoopsGroupHomeomorph :
+    G × pathComponent (Path.refl (1 : G)) ≃ₜ contractibleLoops G where
+  toFun p := ⟨circleMapGroupHomeomorphLoopSpace G (p.1, p.2),
+    (mem_contractibleLoops_iff_mem_pathComponent _).2 <|
+      ((circleMapGroupHomeomorphLoopSpace G).symm_apply_apply (p.1, p.2)).symm ▸ p.2.property⟩
+  invFun f := (((circleMapGroupHomeomorphLoopSpace G).symm f).1,
+    ⟨((circleMapGroupHomeomorphLoopSpace G).symm f).2,
+      (mem_contractibleLoops_iff_mem_pathComponent f.val).1 f.property⟩)
+  left_inv p := by
+    have h := (circleMapGroupHomeomorphLoopSpace G).symm_apply_apply (p.1, (p.2 : Path (1 : G) 1))
+    have h₁ := congrArg Prod.fst h
+    have h₂ := congrArg Prod.snd h
+    exact Prod.ext h₁ (Subtype.ext h₂)
+  right_inv f := Subtype.ext <| (circleMapGroupHomeomorphLoopSpace G).apply_symm_apply f.val
+  continuous_toFun := ((circleMapGroupHomeomorphLoopSpace G).continuous.comp
+    (continuous_fst.prodMk continuous_snd.subtypeVal)).subtype_mk _
+  continuous_invFun :=
+    have h := (circleMapGroupHomeomorphLoopSpace G).symm.continuous.comp continuous_subtypeVal
+    h.fst.prodMk (h.snd.subtype_mk _)
+
+/-- The contractible free loop of `(g, γ)` at the image `unitToCircle t` of a time `t` is
+`g γ(t)`. -/
+@[simp]
+theorem contractibleLoopsGroupHomeomorph_apply_unitToCircle
+    (p : G × pathComponent (Path.refl (1 : G))) (t : I) :
+    (contractibleLoopsGroupHomeomorph G p : C(Circle, G)) (unitToCircle t) =
+      p.1 * (p.2 : Path (1 : G) 1) t :=
+  circleMapGroupHomeomorphLoopSpace_apply_unitToCircle _ _ t
+
+/-- The group coordinate of a contractible free loop in `G` is its value at `1 ∈ S¹`. -/
+@[simp]
+theorem contractibleLoopsGroupHomeomorph_symm_fst (f : contractibleLoops G) :
+    ((contractibleLoopsGroupHomeomorph G).symm f).1 = (f : C(Circle, G)) 1 :=
+  circleMapGroupHomeomorphLoopSpace_symm_fst f.val
+
+/-- The loop coordinate of a contractible free loop `f` in `G` is the loop `t ↦ f(1)⁻¹ f(t)`
+at `1`. -/
+@[simp]
+theorem contractibleLoopsGroupHomeomorph_symm_snd_apply (f : contractibleLoops G) (t : I) :
+    (((contractibleLoopsGroupHomeomorph G).symm f).2 : Path (1 : G) 1) t =
+      ((f : C(Circle, G)) 1)⁻¹ * (f : C(Circle, G)) (unitToCircle t) :=
+  circleMapGroupHomeomorphLoopSpace_symm_snd_apply f.val t
+
+/-- The constant loops are the contractible free loops with constant loop coordinate. -/
+@[simp]
+theorem contractibleLoopsGroupHomeomorph_mk_refl (g : G) :
+    contractibleLoopsGroupHomeomorph G (g, ⟨Path.refl 1, mem_pathComponent_self _⟩) =
+      constContractibleLoop g := by
+  ext z
+  obtain ⟨t, rfl⟩ := unitToCircle_surjective z
+  simp
+
+variable (G) in
+/-- **Evaluation of the contractible free loops of a topological group is a homotopy equivalence
+when its contractible loops at `1` form a contractible space.** If `Ω₀G` is contractible, then
+evaluation at `1 ∈ S¹` is a homotopy equivalence `𝓛₀G ≃ₕ G`, with homotopy inverse the constant
+loops `i_G : G → 𝓛₀G`. It is the splitting `𝓛₀G ≃ₜ G × Ω₀G`
+(`TauCeti.contractibleLoopsGroupHomeomorph`) followed by the projection collapsing the contractible
+factor onto the slice of the constant loop (`ContinuousMap.HomotopyEquiv.prodContractibleAt`). -/
+def contractibleLoopsGroupHomotopyEquiv [ContractibleSpace (pathComponent (Path.refl (1 : G)))] :
+    ContinuousMap.HomotopyEquiv (contractibleLoops G) G :=
+  (contractibleLoopsGroupHomeomorph G).symm.toHomotopyEquiv.trans
+    (ContinuousMap.HomotopyEquiv.prodContractibleAt G
+      ⟨Path.refl 1, mem_pathComponent_self _⟩).symm
+
+/-- `TauCeti.contractibleLoopsGroupHomotopyEquiv` is evaluation at `1 ∈ S¹`. -/
+@[simp]
+theorem contractibleLoopsGroupHomotopyEquiv_apply
+    [ContractibleSpace (pathComponent (Path.refl (1 : G)))] (f : contractibleLoops G) :
+    contractibleLoopsGroupHomotopyEquiv G f = (f : C(Circle, G)) 1 := by
+  simp only [contractibleLoopsGroupHomotopyEquiv, ContinuousMap.HomotopyEquiv.trans_apply,
+    Homeomorph.coe_toHomotopyEquiv, ContinuousMap.HomotopyEquiv.prodContractibleAt_symm_apply,
+    contractibleLoopsGroupHomeomorph_symm_fst]
+
+/-- The homotopy inverse of `TauCeti.contractibleLoopsGroupHomotopyEquiv` is the inclusion of the
+constant loops. -/
+@[simp]
+theorem contractibleLoopsGroupHomotopyEquiv_symm_apply
+    [ContractibleSpace (pathComponent (Path.refl (1 : G)))] (g : G) :
+    (contractibleLoopsGroupHomotopyEquiv G).symm g = constContractibleLoop g := by
+  simp [contractibleLoopsGroupHomotopyEquiv]
+
+end TopologicalGroup
+
 end TauCeti
 
 /-! ### Free loops as loops, and free homotopies of loops -/
@@ -461,9 +578,9 @@ points, are joined by a path in `C(S¹, X)` exactly when they are homotopic as m
 maps taking the same value at `0` and at `1`. -/
 theorem joined_toCircle_iff_homotopicWith (γ : Path x x) (γ' : Path y y) :
     Joined γ.toCircle γ'.toCircle ↔
-      (γ : C(I, X)).HomotopicWith (γ' : C(I, X)) fun p ↦ p 0 = p 1 := by
+      γ.toContinuousMap.HomotopicWith γ'.toContinuousMap fun p ↦ p 0 = p 1 := by
   have h {z : X} (ω : Path z z) : TauCeti.circleMapHomeomorphClosedUnitPath ω.toCircle =
-      ⟨ω, by simp⟩ := by
+      ⟨ω.toContinuousMap, by simp⟩ := by
     ext t
     simp
   rw [← (TauCeti.circleMapHomeomorphClosedUnitPath (Q := X)).joined_iff, h, h,

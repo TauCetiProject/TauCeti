@@ -232,6 +232,12 @@ theorem unknotZeroDehnFilling_gluing :
     unknotZeroDehnFilling.gluing = Homeomorph.prodComm Circle Circle :=
   (rfl)
 
+/-- The `0`-surgery on the unknot carries the `(p, q)` curve to the `(q, p)` curve; in particular
+it glues the meridian `(1, 0)` of the filling solid torus to the `(0, 1)` curve. -/
+theorem unknotZeroDehnFilling_gluing_torusCurve (p q : ℤ) (t : unitInterval) :
+    unknotZeroDehnFilling.gluing (torusCurve p q t) = torusCurve q p t := by
+  simp [torusCurve_apply]
+
 /-- **The `0`-surgery on the unknot is `S¹ × S²`**, read in the preferred framing: the Dehn filling
 `TauCeti.unknotZeroDehnFilling` is along the longitude of `TauCeti.unknotSolidTorus`, which is the
 preferred longitude (`TauCeti.preferredFramedBoundaryTorus_unknotSolidTorus_longitude`). -/
@@ -358,10 +364,10 @@ theorem nonempty_homeomorph_circle_prod_sphere_of_unknot_longitude
     (F : DehnFilling isSolidTorusNeighborhood_unknotSolidTorus
       isSolidTorusNeighborhood_unknotSolidTorus.framedBoundaryTorus.longitude Y)
     {A : GL (Fin 2) ℤ}
-    (hA : Isotopic (F.gluing : C(Circle × Circle, Circle × Circle)) A.torusHomeomorph) :
+    (hA : Isotopic F.gluing.toContinuousMap A.torusHomeomorph.toContinuousMap) :
     Nonempty (Y ≃ₜ Circle × sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) := by
-  have hswap : Isotopic (unknotZeroDehnFilling.gluing : C(Circle × Circle, Circle × Circle))
-      (Matrix.GeneralLinearGroup.swap ℤ (0 : Fin 2) 1).torusHomeomorph := by
+  have hswap : Isotopic unknotZeroDehnFilling.gluing.toContinuousMap
+      (Matrix.GeneralLinearGroup.swap ℤ (0 : Fin 2) 1).torusHomeomorph.toContinuousMap := by
     rw [unknotZeroDehnFilling_gluing, Matrix.GeneralLinearGroup.torusHomeomorph_swap]
     exact Isotopic.refl _ (Homeomorph.prodComm Circle Circle).isEmbedding
   obtain ⟨e, -⟩ := F.exists_homeomorph_of_isotopic_torusHomeomorph unknotZeroDehnFilling hA hswap

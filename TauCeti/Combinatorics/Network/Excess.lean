@@ -659,6 +659,12 @@ theorem IsCirculation.map [Fintype V] [∀ v w, Fintype (Q v w)] [AddCommGroup K
 
 namespace Network
 
+/-- The sum of a network's upper bounds on arrows from `S` to its complement. This ignores the
+network's lower bounds, as ordinary flows against the upper capacities do. -/
+abbrev upperCutCapacity {C : Type*} [AddCommMonoid C] [LE C] (N : Network C V) [Fintype V]
+    [∀ x y, Fintype (N.Hom x y)] [DecidableEq V] (S : Finset V) : C :=
+  arrowSum N.upper S Sᶜ
+
 /-- Excess of an assignment on a network's arrow family. The network's bounds play no role. -/
 abbrev excessAt {C : Type*} [LE C] (N : Network C V) [Fintype V]
     [∀ x y, Fintype (N.Hom x y)] {K : Type w} [AddCommGroup K]

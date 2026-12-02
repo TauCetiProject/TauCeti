@@ -35,7 +35,7 @@ zero for the identity abelian scheme, and it only depends on the underlying sche
 Conversely, an abelian scheme of relative dimension zero is canonically the identity abelian scheme:
 its zero section is an isomorphism. Its structure morphism is smooth of relative dimension zero,
 that is étale, with connected fibres, and a section of such a morphism (indeed of any unramified
-one) is an isomorphism (`TauCeti.AlgebraicGeometry.isIso_of_comp_eq_id_of_unramified`).
+one) is an isomorphism (`AlgebraicGeometry.Scheme.Hom.isIso_of_comp_eq_id_of_unramified`).
 
 ## Main declarations
 
@@ -54,6 +54,8 @@ one) is an isomorphism (`TauCeti.AlgebraicGeometry.isIso_of_comp_eq_id_of_unrami
   scheme has relative dimension zero.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.relativeDimension_eq_of_iso`: abelian schemes with
   isomorphic underlying schemes over `S` have the same relative dimension.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.inv_toOver_hom_eq_zeroSection`: the inverse of an
+  invertible structure morphism is the zero section.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.isIso_zeroSection_iff_isIso_hom`: the zero section is
   an isomorphism exactly when the structure morphism is one.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.isIso_zeroSection_iff`: the zero section is an
@@ -150,12 +152,19 @@ theorem relativeDimension_eq_of_iso {A B : AbelianScheme S} (e : A.toOver ≅ B.
   rw [topologicalKrullDim_fiber, topologicalKrullDim_fiber] at h
   exact_mod_cast h
 
+/-- The inverse of the structure morphism of an abelian scheme `A`, when it is invertible, is
+the zero section. -/
+@[simp]
+lemma inv_toOver_hom_eq_zeroSection (A : AbelianScheme S) [IsIso A.toOver.hom] :
+    inv A.toOver.hom = A.zeroSection :=
+  IsIso.inv_eq_of_inv_hom_id A.zeroSection_comp_toOver_hom
+
 /-- The zero section of an abelian scheme is an isomorphism exactly when its structure morphism
 is one. -/
 lemma isIso_zeroSection_iff_isIso_hom (A : AbelianScheme S) :
     IsIso A.zeroSection ↔ IsIso A.toOver.hom :=
   ⟨fun _ ↦ IsIso.eq_inv_of_hom_inv_id A.zeroSection_comp_toOver_hom ▸ inferInstance,
-    fun _ ↦ IsIso.eq_inv_of_inv_hom_id A.zeroSection_comp_toOver_hom ▸ inferInstance⟩
+    fun _ ↦ A.inv_toOver_hom_eq_zeroSection ▸ inferInstance⟩
 
 /-- **Abelian schemes of relative dimension zero.** The zero section of an abelian scheme `A`
 over `S` is an isomorphism exactly when the relative dimension of `A` is zero at every point
@@ -167,7 +176,9 @@ theorem isIso_zeroSection_iff (A : AbelianScheme S) :
   rw [← isIso_zeroSection_iff_isIso_hom]
   -- The structure morphism is étale, with connected fibres.
   have : Etale A.toOver.hom := (Etale.iff_smoothOfRelativeDimension_zero _).mpr ‹_›
-  exact isIso_of_comp_eq_id_of_unramified A.toOver.hom _ A.zeroSection_comp_toOver_hom
+  exact A.toOver.hom.isIso_of_comp_eq_id_of_unramified
+    (fun s ↦ (A.toOver.hom.isConnected_preimage_singleton s).isPreconnected)
+    _ A.zeroSection_comp_toOver_hom
 
 /-- An abelian scheme `A` of relative dimension zero is canonically isomorphic to the identity
 abelian scheme `S`: the isomorphism is the structure morphism of `A`, with inverse the zero

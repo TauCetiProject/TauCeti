@@ -6,14 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Flow.Stable
-public import TauCeti.Topology.Path.Extend.Ioo
-public import TauCeti.Analysis.SpecialFunctions.Sigmoid
+public import TauCeti.Topology.Path.Extend.Real
 
 /-!
 # Connecting orbits of a real flow
 
-Time translation on connecting points defines `Flow.connectingOrbitSetoid`, with no separation
-assumption on the phase space. Its quotient represents unparametrized connecting orbits.
+Time translation on the points of a set `S` defines `Flow.orbitRelOn`, with no separation
+assumption on the phase space. For the connecting set `S = Wᵘ(p) ∩ Wˢ(q)` it is
+`Flow.connectingOrbitSetoid`, whose quotient represents unparametrized connecting orbits; unions of
+connecting sets, such as the trajectories between two critical submanifolds of a Morse–Bott
+function, are handled the same way.
 
 A periodic orbit with a forward or backward limit is constant. A nonconstant orbit with either
 limit is therefore injectively parametrized by time. In particular, an orbit connecting distinct
@@ -33,7 +35,9 @@ time reverses this path (`Flow.connectingPath_eq_symm_of_eq_reverse`), which is 
 the trajectories of `-f` compares with transport along those of `f`. Before its end the path stays
 in the unstable set of its start, and after its start in the stable set of its end
 (`Flow.connectingPath_mem_unstableSet`, `Flow.connectingPath_mem_stableSet`), when these sets
-contain the endpoints.
+contain the endpoints. A continuous map intertwining two flows carries connecting paths to
+connecting paths (`Flow.connectingPath_map`), for instance the projections of a product flow onto
+its factors, and the path traced by a fixed point is constant (`Flow.connectingPath_eq_refl`).
 -/
 
 public section
@@ -44,20 +48,25 @@ namespace Flow
 
 section OrbitRelation
 
-variable {E : Type*} [TopologicalSpace E] {φ : _root_.Flow ℝ E} {p q : E}
+variable {E : Type*} [TopologicalSpace E] {φ : _root_.Flow ℝ E} {S : Set E}
 
-/-- Time translation on connecting points, obtained by restricting the ambient orbit relation.
-The topology on its quotient is the quotient of the connecting set's subspace topology. -/
-def connectingOrbitSetoid (φ : _root_.Flow ℝ E) (p q : E) :
-    Setoid ↥(unstableSet φ p ∩ stableSet φ q) :=
+/-- Time translation on the points of a set `S`, obtained by restricting the ambient orbit relation.
+The topology on its quotient is the quotient of the subspace topology of `S`. For the connecting set
+`S = Wᵘ(p) ∩ Wˢ(q)` its classes are the unparametrized orbits from `p` to `q`. -/
+def orbitRelOn (φ : _root_.Flow ℝ E) (S : Set E) : Setoid ↥S :=
   (@AddAction.orbitRel ℝ E _ φ.toAddAction).comap Subtype.val
 
-/-- Connecting points are related exactly when one is a time translate of the other. -/
+/-- Two points of `S` are related exactly when one is a time translate of the other. -/
 @[simp]
-theorem connectingOrbitSetoid_apply
-    (x y : ↥(unstableSet φ p ∩ stableSet φ q)) :
-    connectingOrbitSetoid φ p q x y ↔ ∃ t : ℝ, φ t y.val = x.val :=
+theorem orbitRelOn_apply (x y : ↥S) : orbitRelOn φ S x y ↔ ∃ t : ℝ, φ t y.val = x.val :=
   Iff.rfl
+
+/-- Time translation on connecting points: the orbit relation on `Wᵘ(p) ∩ Wˢ(q)`. Its quotient
+represents unparametrized orbits from `p` to `q`, with the quotient of the connecting set's subspace
+topology. -/
+abbrev connectingOrbitSetoid (φ : _root_.Flow ℝ E) (p q : E) :
+    Setoid ↥(unstableSet φ p ∩ stableSet φ q) :=
+  orbitRelOn φ (unstableSet φ p ∩ stableSet φ q)
 
 end OrbitRelation
 
@@ -83,11 +92,8 @@ backward time and to `q` in forward time, then it traces a path from `p` to `q`:
 passes through `φ (log (s / (1 - s))) y` (`Flow.connectingPath_apply_of_mem_Ioo`), and its ends
 are the two limits. -/
 noncomputable def connectingPath (hp : y ∈ unstableSet φ p) (hq : y ∈ stableSet φ q) : Path p q :=
-  Path.ofContinuousOnIoo zero_lt_one
-    ((φ.continuous continuous_id continuous_const).comp_continuousOn
-      Real.continuousOn_log_div_one_sub)
-    ((mem_unstableSet.1 hp).comp Real.tendsto_log_div_one_sub_nhdsGT_zero)
-    ((mem_stableSet.1 hq).comp Real.tendsto_log_div_one_sub_nhdsLT_one)
+  Path.ofTendstoAtBotAtTop (φ.continuous continuous_id continuous_const) (mem_unstableSet.1 hp)
+    (mem_stableSet.1 hq)
 
 /-- On the interior of the unit interval, the path traced by a connecting trajectory is the
 trajectory at time `log (s / (1 - s))`. -/
@@ -95,8 +101,7 @@ trajectory at time `log (s / (1 - s))`. -/
 theorem connectingPath_apply_of_mem_Ioo (hp : y ∈ unstableSet φ p) (hq : y ∈ stableSet φ q)
     {s : unitInterval} (hs : s ∈ Ioo (0 : unitInterval) 1) :
     connectingPath hp hq s = φ (Real.log (s / (1 - s))) y := by
-  rw [connectingPath, Path.ofContinuousOnIoo_apply_of_mem_Ioo _ _ _ _ hs]
-  simp [AffineMap.lineMap_apply_ring]
+  simp only [connectingPath, Path.ofTendstoAtBotAtTop_apply_of_mem_Ioo _ _ _ hs, id_eq]
 
 /-- The path traced by a connecting trajectory passes through the point `y` defining it, at the
 middle of the unit interval. -/
@@ -138,18 +143,39 @@ theorem connectingPath_eq_symm_of_eq_reverse {ψ : _root_.Flow ℝ α} (h : ψ =
     connectingPath hq' hp' = (connectingPath hp hq).symm := by
   subst h
   ext s
-  rcases eq_or_ne s 0 with rfl | h0
+  rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (x := s) ⟨unitInterval.nonneg', unitInterval.le_one'⟩
+    with rfl | rfl | hs
   · simp
-  rcases eq_or_ne s 1 with rfl | h1
   · simp
-  have hs : s ∈ Ioo (0 : unitInterval) 1 :=
-    ⟨unitInterval.pos_iff_ne_zero.2 h0, unitInterval.lt_one_iff_ne_one.2 h1⟩
   have hs' : unitInterval.symm s ∈ Ioo (0 : unitInterval) 1 :=
-    ⟨unitInterval.pos_iff_ne_zero.2 (mt unitInterval.symm_eq_zero.1 h1),
-      unitInterval.lt_one_iff_ne_one.2 (mt unitInterval.symm_eq_one.1 h0)⟩
+    ⟨unitInterval.pos_iff_ne_zero.2 (mt unitInterval.symm_eq_zero.1 hs.2.ne),
+      unitInterval.lt_one_iff_ne_one.2 (mt unitInterval.symm_eq_one.1 hs.1.ne')⟩
   rw [connectingPath_apply_of_mem_Ioo _ _ hs, Path.symm_apply, Function.comp_apply,
     connectingPath_apply_of_mem_Ioo _ _ hs', _root_.Flow.reverse_apply, unitInterval.coe_symm_eq,
     sub_sub_cancel, ← Real.log_inv, inv_div]
+
+/-- **A semiconjugacy carries connecting paths to connecting paths.** If a continuous map `π`
+intertwines `φ` with a flow `ψ`, so that `π (φ t x) = ψ t (π x)`, then the image under `π` of the
+path traced by a connecting trajectory of `φ` through `y` is the path traced by the trajectory of
+`ψ` through `π y`. -/
+theorem connectingPath_map {β : Type*} [TopologicalSpace β] {ψ : _root_.Flow ℝ β} {π : α → β}
+    (hπ : Continuous π) (hφψ : ∀ t x, π (φ t x) = ψ t (π x)) (hp : y ∈ unstableSet φ p)
+    (hq : y ∈ stableSet φ q) (hp' : π y ∈ unstableSet ψ (π p))
+    (hq' : π y ∈ stableSet ψ (π q)) :
+    (connectingPath hp hq).map hπ = connectingPath hp' hq' := by
+  ext s
+  rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (x := s) ⟨unitInterval.nonneg', unitInterval.le_one'⟩
+    with rfl | rfl | hs
+  · simp
+  · simp
+  rw [Path.map_coe, Function.comp_apply, connectingPath_apply_of_mem_Ioo _ _ hs,
+    connectingPath_apply_of_mem_Ioo _ _ hs, hφψ]
+
+/-- **The path traced by a fixed point is constant.** If `y` is fixed by the flow, the path traced
+by its trajectory, from `y` to `y`, is the constant path. -/
+theorem connectingPath_eq_refl (hy : ∀ t, φ t y = y) (hp : y ∈ unstableSet φ y)
+    (hq : y ∈ stableSet φ y) : connectingPath hp hq = Path.refl y :=
+  Path.ofTendstoAtBotAtTop_eq_refl _ _ _ hy
 
 end ConnectingPath
 

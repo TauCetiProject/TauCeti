@@ -146,10 +146,10 @@ theorem isPathEigenvectorUpTo_pathGraph_of_sq_eq_qInt {R : Type*} [CommRing R] {
     (hr : ∀ t : Fin (k + 1), r t ^ 2 = qInt R δ (t + 1)) :
     IsPathEigenvectorUpTo (pathGraph (k + 1)) 0 r δ n := by
   refine isPathEigenvectorUpTo_iff.2 fun m hm s hs ↦ ?_
-  have hle := hs.le_add_of_adj_le_succ Fin.val
+  have hle := hs.le_add_nsmul_of_adj_le_add Fin.val 1
     (fun u v huv ↦ by simp [pathGraph_adj] at huv; omega) (Fin.last m)
   have hlt : (s (Fin.last m) : ℕ) < k := by
-    simp only [Fin.val_zero, zero_add, Fin.val_last] at hle
+    simp only [Fin.val_zero, zero_add, smul_eq_mul, mul_one, Fin.val_last] at hle
     omega
   simp_rw [hr]
   exact sum_neighborFinset_pathGraph_qInt_of_lt δ hlt

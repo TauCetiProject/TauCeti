@@ -35,8 +35,8 @@ moment maps of Hamiltonian group actions are equivariant.
 
 ## Main results
 
-* `TauCeti.Lie.coadjointRepresentation_eq_one`: the coadjoint action of a commutative Lie group is
-  trivial.
+* `TauCeti.Lie.coadjointRepresentation_eq_one`, `TauCeti.Lie.isTrivial_coadjointRepresentation`:
+  the coadjoint action of a commutative Lie group is trivial.
 * `TauCeti.Lie.coadjointRepresentation_apply_comp_tangentAd`: the translate `Ad*_g ν` pulls back
   along the adjoint automorphism `Ad_g` to `ν`.
 * `TauCeti.Lie.continuous_adjointRepresentation_apply`: for a smooth real Lie group, the adjoint
@@ -108,6 +108,12 @@ theorem coadjointRepresentation_eq_one [IsMulCommutative G] (g : G) :
     coadjointRepresentation 𝕜 I G g = 1 := by
   ext ν X
   simp
+
+/-- The coadjoint representation of a commutative Lie group is trivial: every coadjoint orbit is
+a point. -/
+instance isTrivial_coadjointRepresentation [IsMulCommutative G] :
+    (coadjointRepresentation 𝕜 I G).IsTrivial where
+  out g := coadjointRepresentation_eq_one g
 
 section TangentAd
 

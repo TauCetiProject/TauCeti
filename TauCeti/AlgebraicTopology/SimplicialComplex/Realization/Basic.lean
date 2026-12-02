@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Topology.UniformSpace.Real
 public import Mathlib.Topology.UnitInterval
 import Mathlib.Analysis.Convex.Topology
+public import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
 import Mathlib.Topology.Separation.Hausdorff
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Basic
 import Mathlib.Geometry.Convex.ConvexSpace.Defs
@@ -48,6 +49,7 @@ space used in the definition of a triangulation (`TauCeti.IsTriangulable`).
 * `mem_range_faceInclusion_carrier`, `iUnion_range_faceInclusion`: closed faces cover the
   realization, with each point in the face of its carrier.
 * `isQuotientMap_sigma_faceInclusion`: the closed faces present the realization as a quotient.
+  By Mathlib's `compactlyGeneratedSpace_of_coinduced`, the realization is compactly generated.
 * `isClosedMap_of_locallyFinite_faceInclusion`: a continuous map into a Hausdorff space is closed
   when the images of the closed simplices form a locally finite family.
 * `vertex`: the canonical point of the realization corresponding to a vertex.
@@ -131,6 +133,24 @@ theorem sum_faceBarycenter_eq_one_of_subset (K : AbstractSimplicialComplex ι) (
   simp only [faceBarycenter_apply]
   rw [Finset.sum_ite_mem, Finset.inter_eq_right.mpr hσs, Finset.sum_const, nsmul_eq_mul,
     mul_inv_cancel₀ hcard]
+
+/-- Pushing the barycenter of a face `σ` forward along a vertex map `f` injective on `σ` gives the
+barycenter of the image face. -/
+theorem mapDomain_faceBarycenter (K : AbstractSimplicialComplex ι) {κ : Type*} [DecidableEq κ]
+    {L : AbstractSimplicialComplex κ} {f : ι → κ} (σ : Face K) (τ : Face L)
+    (hf : Set.InjOn f σ.val) (hτ : τ.val = σ.val.image f) :
+    Finsupp.mapDomain f (faceBarycenter K σ) = faceBarycenter L τ := by
+  ext w
+  by_cases hw : w ∈ τ.val
+  · obtain ⟨v, hv, rfl⟩ := Finset.mem_image.1 (hτ ▸ hw)
+    rw [Finsupp.mapDomain_apply' σ.val _ (by rw [support_faceBarycenter]) hf hv]
+    simp only [faceBarycenter_apply, hv, ↓reduceIte, hτ, Finset.mem_image_of_mem f hv,
+      Finset.card_image_of_injOn hf]
+  · rw [faceBarycenter_apply, ite_eq_right hw, ← Finsupp.notMem_support_iff]
+    intro h
+    have := Finsupp.mapDomain_support h
+    rw [support_faceBarycenter, ← hτ] at this
+    exact hw this
 
 /-- The topology induced by the coordinatewise topology on `ι → ℝ`. These are the domain
 topologies used to define the weak topology on the whole realization. -/
@@ -582,6 +602,11 @@ theorem isQuotientMap_sigma_faceInclusion (K : AbstractSimplicialComplex ι) :
     exact ⟨⟨carrier K x, y⟩, hy⟩
   · rw [isClosed_iff_faceInclusion, isClosed_sigma_iff]
     simp only [preimage_preimage]
+
+/-- Every weak realization is compactly generated as a quotient of its closed simplices. -/
+instance : CompactlyGeneratedSpace (Realization K) := by
+  have h := isQuotientMap_sigma_faceInclusion K
+  exact compactlyGeneratedSpace_of_coinduced h.continuous h.isCoinducing.eq_coinduced
 
 /-- A continuous map from the realization into a Hausdorff space is closed when the images of the
 closed simplices form a locally finite family: the image of a closed set is the locally finite

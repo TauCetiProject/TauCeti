@@ -23,7 +23,8 @@ family `H` on `(P × E) × G` at a fixed parameter `p` are `Cⁿ`
 of a curried family `(p, x, y) ↦ H p x y` that is `Cⁿ` on `P × E × G`
 (`TauCeti.contDiff_uncurry_apply`). A map that the slices `f p` of a jointly `Cⁿ` family equal
 eventually along a nontrivial filter is `Cⁿ`
-(`TauCeti.contDiff_of_contDiff_uncurry_of_eventually_eq`).
+(`TauCeti.contDiff_of_contDiff_uncurry_of_eventually_eq`). A `Cⁿ` family `(t, x) ↦ f t x` pulled
+back along the second projection, `((s, t), x) ↦ f t x`, is `Cⁿ` (`ContDiff.uncurry_comp_snd`).
 
 A slice `f p` of a family `f : P → E → X` that is jointly `C^n` at `(p, x)` is `C^n` at `x`
 (`ContDiffAt.uncurry_left`), and so is the slice `(x, y) ↦ H ((p, x), y)` of a family `H` on
@@ -108,6 +109,23 @@ theorem contDiff_of_contDiff_uncurry_of_eventually_eq {P : Type*} [NormedAddComm
 
 end TauCeti
 
+namespace ContDiff
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {S : Type*} [NormedAddCommGroup S] [NormedSpace 𝕜 S]
+  {T : Type*} [NormedAddCommGroup T] [NormedSpace 𝕜 T]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {n : WithTop ℕ∞}
+
+/-- **Pulling a family back along the second projection**: if `(t, x) ↦ f t x` is `Cⁿ`, then so is
+`((s, t), x) ↦ f t x`. For instance, cylindrical data `f_t` that are `Cⁿ` jointly in `t` are `Cⁿ`
+as data on the cylinder `ℝ × ℝ`. -/
+theorem uncurry_comp_snd {f : T → E → F} (hf : ContDiff 𝕜 n (Function.uncurry f)) :
+    ContDiff 𝕜 n (Function.uncurry fun p : S × T ↦ f p.2) :=
+  hf.comp (contDiff_fst.snd.prodMk contDiff_snd)
+
+end ContDiff
+
 namespace ContDiffAt
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
@@ -126,6 +144,14 @@ theorem comp_prodMap_prodMk_right {n : WithTop ℕ∞} {G : Type*} [NormedAddCom
     [NormedSpace 𝕜 G] {H : (P × E) × G → X} {y : G} (hH : ContDiffAt 𝕜 n H ((p, x), y)) :
     ContDiffAt 𝕜 n (fun q : E × G ↦ H ((p, q.1), q.2)) (x, y) :=
   hH.comp (x, y) ((contDiff_prodMk_right p).prodMap contDiff_id).contDiffAt
+
+/-- Reading a function `g` on `P × E` that is `C^n` at `(p, x + d p)` at the second point moved by
+a map `d` that is `C^n` at `p` gives a function `(q, y) ↦ g (q, y + d q)` that is `C^n` at
+`(p, x)`. -/
+theorem comp_prodMk_add {n : WithTop ℕ∞} {g : P × E → X} {d : P → E}
+    (hg : ContDiffAt 𝕜 n g (p, x + d p)) (hd : ContDiffAt 𝕜 n d p) :
+    ContDiffAt 𝕜 n (fun q : P × E ↦ g (q.1, q.2 + d q.1)) (p, x) :=
+  hg.comp (p, x) (contDiffAt_fst.prodMk (contDiffAt_snd.add (hd.comp (p, x) contDiffAt_fst)))
 
 /-- The spatial differential of a `C^n` family is `C^m` jointly in the parameter and the spatial
 variable, for `m + 1 ≤ n`. -/

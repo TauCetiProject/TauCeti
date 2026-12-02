@@ -52,13 +52,13 @@ private theorem map_coact_tensor_of_matrixCoefficient
       coact (R := R) (C := B) ∘ₗ e.toLinearMap := by
   refine TensorProduct.ext' fun m n ↦ ?_
   apply (TensorProduct.congr e.symm (LinearEquiv.refl R B)).injective
-  simp only [← LinearEquiv.coe_coe, TensorProduct.toLinearMap_congr,
+  simp only [← LinearEquiv.coe_toLinearMap, TensorProduct.toLinearMap_congr,
     LinearEquiv.refl_toLinearMap, LinearMap.comp_apply, TensorProduct.map_map,
     e.symm_comp, LinearMap.id_comp, TensorProduct.map_id, LinearMap.id_apply]
   apply TensorProduct.tensor_eq_of_forall_dualDistrib_eq
   intro α β
   simpa only [matrixCoefficient_def, TensorProduct.map_map, LinearMap.comp_id,
-    LinearEquiv.coe_coe] using
+    LinearEquiv.coe_toLinearMap] using
     (matrixCoefficient_tensor (C := B) α β m n).trans (h m n α β).symm
 
 /-- An equivalence out of the native diagonal tensor comodule is colinear if and only if

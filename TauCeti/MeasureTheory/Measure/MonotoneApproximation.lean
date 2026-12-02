@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.MeasureTheory.Measure.MeasuredSets
 import Mathlib.MeasureTheory.Measure.Trim
+import TauCeti.MeasureTheory.Measure.ApproximateLabel
 import TauCeti.MeasureTheory.SetAlgebra
 
 /-!
@@ -46,7 +47,9 @@ theorem exists_measurableSet_measure_symmDiff_lt_of_monotone [IsFiniteMeasure μ
     ∃ n t, MeasurableSet[m n] t ∧ μ (t ∆ s) < ε := by
   have hle' : (⨆ n, m n) ≤ mX := iSup_le hle
   obtain ⟨t, htC, ht⟩ := exists_measure_symmDiff_lt_of_generateFrom_isSetRing
-    (mα := ⨆ n, m n) (μ := μ.trim hle') (isSetAlgebra_iUnion_measurableSet hm.directed_le).isSetRing
+    (mα := ⨆ n, m n) (μ := μ.trim hle')
+    (isSetAlgebra_iUnion_of_directed_le (fun n ↦ @isSetAlgebra_measurableSet X (m n))
+      (Monotone.directed_le fun _ _ h s hs ↦ hm h s hs)).isSetRing
     ⟨{Set.univ}, Set.countable_singleton _,
       Set.singleton_subset_iff.2 (Set.mem_iUnion.2 ⟨0, @MeasurableSet.univ X (m 0)⟩), by simp⟩
     (MeasurableSpace.generateFrom_iUnion_measurableSet m).symm hs hε
@@ -78,23 +81,12 @@ theorem exists_measure_ne_le_of_monotone [IsFiniteMeasure μ] {m : ℕ → Measu
   choose ni t ht hlt using happrox
   set n := Finset.univ.sup ni
   have htn (i : κ) : MeasurableSet[m n] (t i) := hm (Finset.le_sup (Finset.mem_univ i)) _ (ht i)
-  -- The label `b` picks a fiber containing `x`; it is read off which of the sets `t i` contain `x`.
-  set g : (κ → Prop) → κ := fun w ↦ if h : ∃ i, w i then h.choose else κ₀
-  set v : X → (κ → Prop) := fun x i ↦ x ∈ t i
+  let v : X → (κ → Prop) := fun x i ↦ x ∈ t i
   have hv : Measurable[m n] v := by
     let := m n
     exact measurable_pi_iff.2 fun i ↦ measurableSet_setOfPred.1 (htn i)
-  refine ⟨n, g ∘ v, fun i ↦ hv (Set.toFinite (g ⁻¹' {i})).measurableSet, ?_⟩
-  have hsub : {x | η x ≠ g (v x)} ⊆ ⋃ i, t i ∆ (η ⁻¹' {i}) := by
-    intro x hx
-    simp only [Set.mem_ofPred_eq, g, v] at hx
-    split_ifs at hx with h
-    · refine Set.mem_iUnion.2 ⟨h.choose, Or.inl ⟨h.choose_spec, ?_⟩⟩
-      simpa [eq_comm] using hx
-    · exact Set.mem_iUnion.2 ⟨η x, Or.inr ⟨rfl, fun hmem ↦ h ⟨η x, hmem⟩⟩⟩
-  calc μ {x | η x ≠ g (v x)}
-      ≤ ∑ i, μ (t i ∆ (η ⁻¹' {i})) := (measure_mono hsub).trans (measure_iUnion_fintype_le μ _)
-    _ ≤ ∑ _i : κ, ε := Finset.sum_le_sum fun i _ ↦ (hlt i).le
-    _ = Fintype.card κ * ε := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  obtain ⟨g, hg⟩ := exists_measure_ne_comp_le_of_fiberApprox μ v η (fun i w ↦ w i) κ₀
+    fun i ↦ (hlt i).le
+  exact ⟨n, g ∘ v, fun i ↦ hv (Set.toFinite (g ⁻¹' {i})).measurableSet, hg⟩
 
 end TauCeti

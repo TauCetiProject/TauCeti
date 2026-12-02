@@ -22,9 +22,10 @@ select the lower boundary convention.
 
 This file gives the defining identities, vanishing at zero, the nonpositive-weight Euler
 recursion, the action of the Euler differential operator `z ↦ z * deriv · z` on nonpositive
-weights composed with monomials `w ↦ c * w ^ k`, and analyticity of nonpositive weights away from
-their pole. The explicit weight-minus-one formula and the value of weight one at 3 check the Euler
-operator and logarithm conventions. No regularity at a pole is asserted for the totalised values.
+weights composed with monomials `w ↦ c * w ^ k` and on finite sums of linear rescalings
+`w ↦ c * w`, and analyticity of nonpositive weights away from their pole. The explicit
+weight-minus-one formula and the value of weight one at 3 check the Euler operator and logarithm
+conventions. No regularity at a pole is asserted for the totalised values.
 
 ## References
 
@@ -168,6 +169,20 @@ theorem mul_deriv_polylog_neg_nat_comp_pow (r m : ℕ) {z : ℂ} (hz : z ^ m ≠
     z * deriv (fun w => polylog (-(r : ℤ)) (w ^ m)) z =
       (m : ℂ) * polylog (-((r + 1 : ℕ) : ℤ)) (z ^ m) := by
   simpa using mul_deriv_polylog_neg_nat_comp_const_mul_pow r m 1 (by simpa using hz)
+
+/-- The Euler differential operator lowers the weight of a finite sum of linearly rescaled
+polylogarithms `∑ⱼ Li_{-r}(cⱼ w)` by one, wherever no `cⱼ z` is the pole `1`. -/
+theorem mul_deriv_sum_polylog_neg_nat_comp_const_mul {ι : Type*} (r : ℕ) (s : Finset ι)
+    (c : ι → ℂ) {z : ℂ} (hcz : ∀ j ∈ s, c j * z ≠ 1) :
+    z * deriv (fun w => ∑ j ∈ s, polylog (-(r : ℤ)) (c j * w)) z =
+      ∑ j ∈ s, polylog (-((r + 1 : ℕ) : ℤ)) (c j * z) := by
+  have hdiff : ∀ j ∈ s, DifferentiableAt ℂ (fun w => polylog (-(r : ℤ)) (c j * w)) z :=
+    fun j hj ↦ by
+      simpa only [Function.comp_def] using
+        (analyticAt_polylog_neg_nat r (hcz j hj)).differentiableAt.comp z
+          (differentiableAt_id.const_mul (c j))
+  rw [deriv_fun_sum hdiff, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ mul_deriv_polylog_neg_nat_comp_const_mul r (c j) z
 
 /-- The Euler differential operator anticommutes with `w ↦ w⁻¹` away from the pole `z = 1`
 (including at `z = 0`, where both sides vanish). -/

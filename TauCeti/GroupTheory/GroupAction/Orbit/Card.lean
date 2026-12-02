@@ -13,12 +13,14 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.GroupTheory.GroupAction.Quotient
+public import Mathlib.GroupTheory.Index
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.GroupTheory.Index
 import Mathlib.Data.ZMod.QuotientGroup
 import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Data.Multiset.Fintype
+import TauCeti.GroupTheory.GroupAction.Orbit.Basic
+import TauCeti.GroupTheory.Index.Basic
 
 /-!
 # Orbit sizes and stabilizer-weighted orbit sums
@@ -32,7 +34,20 @@ a point by the size of the orbit of that point. Finally, for a finite group `G` 
 constant on orbits, it shows that `|G|⁻¹ ∑ₓ f x` is the sum of `f` over the orbits, each orbit
 weighted by the inverse order of the stabilizer of one of its points.
 
+By orbit–stabilizer, a point has finite orbit exactly when its stabilizer has finite index. Since
+the stabilizer in a subgroup is the restriction of the ambient stabilizer, finiteness of an orbit
+passes from a subgroup to any subgroup relative to which it has finite index.
+
 ## Main results
+
+* `MulAction.finite_orbit_iff_finiteIndex_stabilizer`: a point has finite orbit precisely when
+  its stabilizer has finite index.
+* `MulAction.finite_orbit_of_isFiniteRelIndex`: finiteness of an orbit passes from a subgroup to
+  a subgroup relative to which it has finite index, with
+  `MulAction.finite_orbit_subgroup_iff_of_le` and
+  `MulAction.finite_orbit_subgroup_iff_of_finiteIndex` the resulting equivalences.
+* `MulAction.finiteIndex_stabilizer`: the stabilizer of a point of a finite type has finite
+  index.
 
 * `MulAction.natCard_orbit_zpowers`: the `Subgroup.zpowers a`-orbit of `b` has natural cardinality
   `Function.minimalPeriod (a • ·) b` (with both sides `0` for an infinite orbit).
@@ -92,6 +107,51 @@ theorem inv_natCard_mul_sum_eq_sum_quotient {G X K : Type*} [Group G] [Finite G]
     Nat.cast_ne_zero.mpr Subgroup.index_ne_zero_of_finite
   simp [mul_assoc, hI]
 
+section OrbitFiniteness
+
+variable {G X : Type*} [Group G] [MulAction G X]
+
+/-- A point has finite orbit precisely when its stabilizer has finite index. -/
+@[to_additive]
+theorem finite_orbit_iff_finiteIndex_stabilizer (x : X) :
+    (orbit G x).Finite ↔ (stabilizer G x).FiniteIndex := by
+  rw [← Set.finite_coe_iff, Subgroup.finiteIndex_iff_finite_quotient]
+  exact (orbitEquivQuotientStabilizer G x).finite_iff
+
+/-- Finiteness of a point's orbit passes from a subgroup `L` to a subgroup `H` relative to which
+`L` has finite index. -/
+@[to_additive]
+theorem finite_orbit_of_isFiniteRelIndex {L H : Subgroup G} {x : X} (h : (orbit L x).Finite)
+    (hLH : L.IsFiniteRelIndex H) : (orbit H x).Finite := by
+  rw [finite_orbit_iff_finiteIndex_stabilizer, ← stabilizer_subgroupOf,
+    ← Subgroup.isFiniteRelIndex_iff_finiteIndex] at h ⊢
+  exact h.trans hLH
+
+/-- For subgroups `L ≤ H` with `L` of finite index in `H`, a point has finite orbit under `L`
+precisely when it has finite orbit under `H`. -/
+@[to_additive]
+theorem finite_orbit_subgroup_iff_of_le {L H : Subgroup G} (hLH : L ≤ H) [L.IsFiniteRelIndex H]
+    (x : X) : (orbit L x).Finite ↔ (orbit H x).Finite :=
+  ⟨(finite_orbit_of_isFiniteRelIndex · ‹_›), (·.subset (orbit_subgroup_mono hLH x))⟩
+
+/-- Restricting to a subgroup of finite index preserves and reflects finiteness of a point's
+orbit. -/
+@[to_additive]
+theorem finite_orbit_subgroup_iff_of_finiteIndex (H : Subgroup G) [H.FiniteIndex] (x : X) :
+    (orbit H x).Finite ↔ (orbit G x).Finite := by
+  rw [finite_orbit_iff_finiteIndex_stabilizer, finite_orbit_iff_finiteIndex_stabilizer,
+    ← stabilizer_subgroupOf]
+  exact ⟨fun _ ↦ Subgroup.finiteIndex_of_finiteIndex_subgroupOf (stabilizer G x) H,
+    fun _ ↦ inferInstance⟩
+
+/-- The stabilizer of any point under a group action on a finite type has finite index. -/
+@[to_additive]
+theorem finiteIndex_stabilizer [Finite X] (x : X) :
+    (stabilizer G x).FiniteIndex :=
+  (finite_orbit_iff_finiteIndex_stabilizer x).mp (Set.toFinite _)
+
+end OrbitFiniteness
+
 end MulAction
 
 namespace MulAction.orbitRel.Quotient
@@ -132,8 +192,8 @@ theorem map_card_orbit_eq_of_image_orbit_eq {G G' X Y : Type*} [Group G] [Group 
   -- `e` induces an equivalence of the orbit quotients preserving orbit sizes.
   let e' : orbitRel.Quotient G X ≃ orbitRel.Quotient G' Y := Quotient.congr e key
   refine Multiset.map_univ_val_eq_of_equiv e' fun ω => ?_
-  refine Quotient.inductionOn' ω fun x => ?_
-  rw [orbitRel.Quotient.orbit_mk, Quotient.mk''_eq_mk, Quotient.congr_mk, ← Quotient.mk''_eq_mk,
+  refine Quotient.inductionOn ω fun x => ?_
+  rw [orbitRel.Quotient.orbit_mk, Quotient.congr_mk, ← Quotient.mk''_eq_mk,
     orbitRel.Quotient.orbit_mk, ← h, Nat.card_image_of_injective e.injective]
 
 open scoped Classical in

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Idempotents.Basic
 public import Mathlib.CategoryTheory.Linear.Basic
+public import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.RingTheory.LocalRing.Defs
 public import Mathlib.RingTheory.Artinian.Defs
@@ -69,6 +70,8 @@ decomposition of the whole object.
   idempotents split in the source; in particular a fully faithful one does.
 * `CategoryTheory.Equivalence.indecomposable_functor_obj_iff`: indecomposability is invariant under
   equivalence of categories, with no idempotent completeness.
+* `TauCeti.indecomposable_op_iff`: indecomposability is invariant under passing to the opposite
+  category.
 
 ## Implementation notes
 
@@ -114,6 +117,20 @@ variable {C : Type u} [Category.{v} C]
 section HasZeroMorphisms
 
 variable [HasZeroMorphisms C]
+
+/-- An object is indecomposable in the opposite category exactly when it is indecomposable in the
+original category. -/
+@[simp]
+theorem indecomposable_op_iff [HasBinaryBiproducts C] {X : C} :
+    Indecomposable (Opposite.op X) ↔ Indecomposable X := by
+  constructor
+  · intro h
+    refine ⟨fun hX ↦ h.1 hX.op, fun Y Z e ↦ ?_⟩
+    exact (h.2 _ _ (e.symm.op ≪≫ biprod.opIso Y Z)).imp IsZero.unop IsZero.unop
+  · intro h
+    refine ⟨fun hX ↦ h.1 hX.unop, fun Y Z e ↦ ?_⟩
+    exact (h.2 _ _ ((e ≪≫ (biprod.opIso Y.unop Z.unop).symm).symm.unop)).imp
+      IsZero.op IsZero.op
 
 /-- **An object with no nontrivial idempotent endomorphism is indecomposable.** -/
 theorem indecomposable_of_idempotent_eq_zero_or_id [HasBinaryBiproducts C] {X : C} (hX : ¬ IsZero X)
@@ -374,5 +391,63 @@ theorem indecomposable_functor_obj_iff (e : C ≌ D) (X : C) :
     Indecomposable (e.functor.obj X) ↔ Indecomposable X :=
   ⟨fun h ↦ (e.symm.indecomposable_functor_obj h).of_iso (e.unitIso.app X).symm,
     e.indecomposable_functor_obj⟩
+
+variable {P : ObjectProperty C} {P' : ObjectProperty D} [P'.IsClosedUnderIsomorphisms]
+
+/-- **An equivalence restricts to indecomposable objects.** Let `C` and `D` have zero morphisms
+and binary biproducts, and let `P'` be closed under isomorphisms. If an equivalence
+`e : C ≌ D` identifies the object properties `P` and `P'`, in that `e M` satisfies `P'` exactly
+when `M` satisfies `P`, then it restricts to an equivalence between the full subcategory of
+indecomposable objects of `C` satisfying `P` and that of indecomposable objects of `D`
+satisfying `P'`. -/
+def indecomposableEquivalence (e : C ≌ D) (h : ∀ M : C, P' (e.functor.obj M) ↔ P M) :
+    ObjectProperty.FullSubcategory (fun M : C ↦ P M ∧ Indecomposable M) ≌
+      ObjectProperty.FullSubcategory (fun N : D ↦ P' N ∧ Indecomposable N) :=
+  letI : ObjectProperty.IsClosedUnderIsomorphisms (fun N : D ↦ P' N ∧ Indecomposable N) :=
+    ⟨fun i hN ↦ ⟨P'.prop_of_iso i hN.1, hN.2.of_iso i⟩⟩
+  e.congrFullSubcategory
+    (funext fun M ↦ propext ((h M).and (e.indecomposable_functor_obj_iff M)))
+
+/-- The restricted equivalence applies the original functor to the underlying object. -/
+@[simp]
+theorem indecomposableEquivalence_functor_obj_obj (e : C ≌ D)
+    (h : ∀ M : C, P' (e.functor.obj M) ↔ P M)
+    (X : ObjectProperty.FullSubcategory (fun M : C ↦ P M ∧ Indecomposable M)) :
+    ((e.indecomposableEquivalence h).functor.obj X).obj = e.functor.obj X.obj :=
+  (rfl)
+
+/-- The inverse of the restricted equivalence applies the original inverse to the underlying
+object. -/
+@[simp]
+theorem indecomposableEquivalence_inverse_obj_obj (e : C ≌ D)
+    (h : ∀ M : C, P' (e.functor.obj M) ↔ P M)
+    (Y : ObjectProperty.FullSubcategory (fun N : D ↦ P' N ∧ Indecomposable N)) :
+    ((e.indecomposableEquivalence h).inverse.obj Y).obj = e.inverse.obj Y.obj :=
+  (rfl)
+
+/-- The restricted equivalence applies the original functor to the underlying morphism, up to
+the identifications `indecomposableEquivalence_functor_obj_obj` of the endpoints. -/
+@[simp]
+theorem indecomposableEquivalence_functor_map_hom (e : C ≌ D)
+    (h : ∀ M : C, P' (e.functor.obj M) ↔ P M)
+    {X Y : ObjectProperty.FullSubcategory (fun M : C ↦ P M ∧ Indecomposable M)} (f : X ⟶ Y) :
+    ((e.indecomposableEquivalence h).functor.map f).hom =
+      eqToHom (indecomposableEquivalence_functor_obj_obj e h X) ≫ e.functor.map f.hom ≫
+        eqToHom (indecomposableEquivalence_functor_obj_obj e h Y).symm := by
+  -- The endpoint identifications hold by definition, so both transports are identities.
+  exact ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+/-- The inverse of the restricted equivalence applies the original inverse to the underlying
+morphism, up to the identifications `indecomposableEquivalence_inverse_obj_obj` of the
+endpoints. -/
+@[simp]
+theorem indecomposableEquivalence_inverse_map_hom (e : C ≌ D)
+    (h : ∀ M : C, P' (e.functor.obj M) ↔ P M)
+    {X Y : ObjectProperty.FullSubcategory (fun N : D ↦ P' N ∧ Indecomposable N)} (g : X ⟶ Y) :
+    ((e.indecomposableEquivalence h).inverse.map g).hom =
+      eqToHom (indecomposableEquivalence_inverse_obj_obj e h X) ≫ e.inverse.map g.hom ≫
+        eqToHom (indecomposableEquivalence_inverse_obj_obj e h Y).symm := by
+  -- The endpoint identifications hold by definition, so both transports are identities.
+  exact ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 end CategoryTheory.Equivalence

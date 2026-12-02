@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Sites.SmallAffineZariski
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
-# The small affine Zariski site as an open cover
+# The small affine Zariski site
 
 This file records that the affine opens of a scheme `X`, indexed by its small affine Zariski site
 `X.AffineZariskiSite`, form an open cover of `X`, together with the transition maps of the
@@ -28,6 +28,8 @@ images. This is the compatibility needed to glue morphisms out of `T` along this
 
 ## Main results
 
+* `Scheme.affineAlgebraSheafEquiv`: restriction and extension for sheaves of commutative algebras
+  under the structure sheaf, via `Scheme.AffineZariskiSite.sheafEquiv` and `Under.postEquiv`.
 * `Scheme.AffineZariskiSite.isOpenCover_toOpens`: the affine opens of `X`, indexed by the small
   affine Zariski site, form an open cover of `X`.
 * `Scheme.Hom.affinePairCover`: for a morphism `g : X ⟶ Y`, the affine open cover
@@ -47,12 +49,19 @@ open Scheme.AffineZariskiSite
 
 universe u
 
+/-- Restriction to the small affine Zariski site is an equivalence for sheaves of
+commutative algebras under the structure sheaf. The inverse extends the sheaf and its
+structure map to all opens. -/
+noncomputable abbrev AlgebraicGeometry.Scheme.affineAlgebraSheafEquiv (X : Scheme.{u}) :
+    Under X.sheaf ≌ Under ((sheafEquiv (X := X) (A := CommRingCat.{u})).inverse.obj X.sheaf) :=
+  Under.postEquiv X.sheaf (sheafEquiv (X := X) (A := CommRingCat.{u})).symm
+
 namespace AlgebraicGeometry.Scheme.AffineZariskiSite
 
 /-- The affine opens of `X` cover `X`, indexed by the small affine Zariski site. -/
 theorem isOpenCover_toOpens (X : Scheme.{u}) :
     TopologicalSpace.IsOpenCover fun U : X.AffineZariskiSite ↦ U.toOpens := by
-  simpa only [directedCover_f, Scheme.Opens.opensRange_ι] using
+  simpa only [Scheme.Opens.opensRange_ι] using
     (directedCover X).isOpenCover_opensRange
 
 end AlgebraicGeometry.Scheme.AffineZariskiSite

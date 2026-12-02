@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Module.LinearPMap
 public import TauCeti.LinearAlgebra.LinearPMap.CommonDomain
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
 # The partial operator of an operator on a common domain
@@ -32,6 +33,10 @@ inner product space are in `TauCeti.Analysis.InnerProductSpace.LinearPMap.Common
 * **Graph.** The graph of the partial operator is the range of `x ↦ (ι x, A x)`
   (`LinearMap.graph_domainOperator`), so the operator is closed exactly when that range is
   (`ContinuousLinearMap.isClosed_domainOperator_iff_isClosed_range`).
+* **Cores.** If the partial operator is closed, the image under `ι` of a dense submodule `S` of
+  `D` is a core of it (`ContinuousLinearMap.hasCore_domainOperator_map`): the operator is the
+  closure of its restriction to `ι(S)` (`LinearPMap.HasCore`), because `x ↦ (ι x, A x)` is
+  continuous and maps `S` onto the graph of that restriction.
 * **Resolvent.** If `c • ι - A : D → H` is invertible, `c` is a resolvent point with resolvent
   `ι ∘ (c • ι - A)⁻¹` (`ContinuousLinearMap.resolvent_domainOperator`), and at a resolvent point
   the shift `c • ι - A` is bijective
@@ -42,7 +47,8 @@ inner product space are in `TauCeti.Analysis.InnerProductSpace.LinearPMap.Common
 
 ## References
 
-* T. Kato, *Perturbation Theory for Linear Operators*, Sections III.5.2 and III.6.8.
+* T. Kato, *Perturbation Theory for Linear Operators*, Sections III.5.2, III.5.3 (cores of closed
+  operators) and III.6.8.
 * J. Robbin and D. Salamon, *The spectral flow and the Maslov index*, Bull. London Math. Soc.
   **27** (1995), 1–33, Section 4 (paths of self-adjoint operators on a fixed domain `W ⊂ H`).
 -/
@@ -71,6 +77,42 @@ theorem isClosed_domainOperator_iff_isClosed_range :
     coe_coe]
 
 end Closed
+
+/-! ### Cores -/
+
+section Core
+
+variable {R D H K : Type*} [CommRing R] [TopologicalSpace R] [AddCommGroup D] [Module R D]
+  [TopologicalSpace D] [AddCommGroup H] [Module R H] [TopologicalSpace H] [ContinuousAdd H]
+  [ContinuousSMul R H] [AddCommGroup K] [Module R K] [TopologicalSpace K] [ContinuousAdd K]
+  [ContinuousSMul R K] {ι : D →L[R] H} {A : D →L[R] K} {hι : Injective ι}
+
+/-- **Dense submodules give cores.** If the partial operator `LinearMap.domainOperator ι A hι`,
+with domain `range ι` and acting by `ι x ↦ A x`, is closed, then the image under `ι` of a dense
+submodule `S` of `D` is a core of it: the operator is the closure of its restriction to `ι(S)`. -/
+theorem hasCore_domainOperator_map
+    (hcl : (ι.toLinearMap.domainOperator A.toLinearMap hι).IsClosed) {S : Submodule R D}
+    (hS : Dense (S : Set D)) :
+    (ι.toLinearMap.domainOperator A.toLinearMap hι).HasCore (S.map ι.toLinearMap) := by
+  refine (hcl.hasCore_iff_graph_subset_closure
+    ((LinearMap.domain_domainOperator ι.toLinearMap A.toLinearMap hι).symm ▸
+      LinearMap.map_le_range)).2 ?_
+  rintro ⟨_, _⟩ hp
+  obtain ⟨x, rfl, rfl⟩ := (LinearMap.mem_graph_domainOperator_iff _ _ _).1 hp
+  -- `(ι x, A x)` is a limit of the points `(ι y, A y)`, `y ∈ S`, of the graph of the restriction.
+  have hx : (ι.prod A) x ∈ closure ((ι.prod A) '' S) :=
+    mem_closure_image (ι.prod A).continuous.continuousAt (by rw [hS.closure_eq]; trivial)
+  rw [prod_apply] at hx
+  refine closure_mono ?_ hx
+  rintro _ ⟨y, hy, rfl⟩
+  rw [prod_apply]
+  have hyT := LinearMap.apply_mem_domain_domainOperator ι.toLinearMap A.toLinearMap hι y
+  refine (LinearPMap.mem_graph_iff _).2
+    ⟨⟨ι y, Submodule.mem_inf.2 ⟨Submodule.mem_map_of_mem hy, hyT⟩⟩, rfl, ?_⟩
+  exact (LinearPMap.domRestrict_apply (y := ⟨ι y, hyT⟩) rfl).trans
+    (LinearMap.domainOperator_apply_mk _ _ _ y hyT)
+
+end Core
 
 section Resolvent
 

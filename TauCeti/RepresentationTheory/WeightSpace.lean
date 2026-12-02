@@ -9,10 +9,12 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
 import Mathlib.Algebra.Module.Submodule.EqLocus
 import TauCeti.LinearAlgebra.Trace.Exact
 import TauCeti.RepresentationTheory.Coset
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # The subspace on which a representation acts through a character
@@ -50,8 +52,22 @@ provided each element of its image lifts through `red`. The resulting representa
   intersection of the eigenspaces of the `ρ g` for the eigenvalues `c g`.
 * `Representation.weightSpace_one`: for a group `G`, the trivial character cuts out the invariants.
 * `Representation.weightSpace_le_comap`: `ρ.weightSpace c` is `G`-stable.
+* `Representation.weightSpace_prod`, `Representation.mem_weightSpace_directSum`: the weight space
+  of a product or a direct sum is computed componentwise.
+* `Representation.Equiv.apply_mem_weightSpace_iff`: an equivalence of representations preserves
+  and reflects weight vectors.
 * `Representation.map_mem_weightSpace_of_commute`: a linear map commuting with every `ρ g`
   preserves `ρ.weightSpace c`.
+* `Representation.weightSpace_comp_map_subtype`: the weight space of `ρ` restricted to `K.map f`
+  equals the weight space of `ρ.comp f` restricted to `K`.
+* `Representation.mem_weightSpace_comp_subtype_one_iff`: a vector is fixed by a submonoid `K`
+  if and only if every element of `K` fixes it.
+* `Subrepresentation.mem_weightSpace_toRepresentation_iff`: a vector of a subrepresentation lies
+  in a restricted weight space if and only if its ambient coercion does.
+* `Representation.weightSpace_comp_toSubmonoid_subtype`: restricting to `K.toSubmonoid` gives
+  the same weight space as restricting to `K`.
+* `Representation.mem_weightSpace_comp_subgroup_subtype_one_iff`: a vector is fixed by a subgroup
+  `K` if and only if every element of `K` fixes it.
 * `Representation.trace_eq_finrank_weightSpace_mul_add`: the splitting of the trace.
 * `Representation.mem_weightSpace_comp_subgroupComap_iff`: membership in the
   pulled-back weight space in terms of arbitrary lifts.
@@ -109,6 +125,35 @@ theorem weightSpace_le_comap (ρ : Representation k G V) (c : G →* k) (h : G) 
   intro g
   rw [← mul_apply_eq_comp, ← map_mul, hv, hv, map_mul, mul_smul]
 
+/-- The vectors of a product on which `G` acts through `c` are the pairs of such vectors. -/
+@[simp]
+theorem weightSpace_prod {W : Type*} [AddCommMonoid W] [Module k W] (ρ : Representation k G V)
+    (σ : Representation k G W) (c : G →* k) :
+    (ρ.prod σ).weightSpace c = (ρ.weightSpace c).prod (σ.weightSpace c) := by
+  ext ⟨v, w⟩
+  simp [Prod.ext_iff, forall_and]
+
+/-- A vector of a direct sum lies in the subspace on which `G` acts through `c` exactly when each
+of its components does. -/
+theorem mem_weightSpace_directSum {ι : Type*} {W : ι → Type*} [∀ i, AddCommMonoid (W i)]
+    [∀ i, Module k (W i)] (ρ : ∀ i, Representation k G (W i)) {c : G →* k}
+    {x : DirectSum ι W} :
+    x ∈ (directSum ρ).weightSpace c ↔ ∀ i, x i ∈ (ρ i).weightSpace c := by
+  simp only [mem_weightSpace, directSum_apply, DirectSum.ext_iff, DirectSum.lmap_apply,
+    DirectSum.smul_apply]
+  exact forall_comm
+
+/-- An equivalence of representations carries a vector on which `G` acts through `c` to a vector
+on which `G` acts through `c`, and only such vectors. -/
+theorem Equiv.apply_mem_weightSpace_iff {W : Type*} [AddCommMonoid W] [Module k W]
+    {ρ : Representation k G V} {σ : Representation k G W} (e : ρ.Equiv σ) {c : G →* k} {v : V} :
+    e v ∈ σ.weightSpace c ↔ v ∈ ρ.weightSpace c := by
+  simp only [mem_weightSpace]
+  refine forall_congr' fun g ↦ ?_
+  have h : σ g (e v) = e (ρ g v) :=
+    (IntertwiningMap.isIntertwining ρ σ e.toIntertwiningMap g v).symm
+  rw [h, ← map_smul, (EquivLike.injective e).eq_iff]
+
 /-- A linear map commuting with every `ρ g` preserves the subspace on which `ρ` acts through `c`. -/
 theorem map_mem_weightSpace_of_commute {ρ : Representation k G V} {c : G →* k} {v : V}
     {a : Module.End k V} (hv : v ∈ ρ.weightSpace c) (h_comm : ∀ g, Commute (ρ g) a) :
@@ -130,7 +175,71 @@ theorem trace_eq_finrank_weightSpace_mul_add {F V : Type*} [Field F] [AddCommGro
     (fQ := ρ.quotient _ (weightSpace_le_comap ρ c) g) (by ext; simp) (by ext; simp), hres,
     map_smul, LinearMap.trace_id, smul_eq_mul, mul_comm]
 
+/-- For a monoid homomorphism `f : H →* G` and a submonoid `K` of `H`, the weight space of `ρ`
+restricted to `K.map f` equals the weight space of `ρ.comp f` restricted to `K`. -/
+theorem weightSpace_comp_map_subtype {H : Type*} [Monoid H] (ρ : Representation k G V)
+    (c : G →* k) (f : H →* G) (K : Submonoid H) :
+    weightSpace (ρ.comp (K.map f).subtype) (c.comp (K.map f).subtype) =
+      weightSpace ((ρ.comp f).comp K.subtype) ((c.comp f).comp K.subtype) := by
+  ext v
+  simp only [mem_weightSpace, MonoidHom.comp_apply, Submonoid.coe_subtype, Subtype.forall,
+    Submonoid.mem_map]
+  exact ⟨fun h x hx ↦ h (f x) ⟨x, hx, rfl⟩, fun h _ ⟨x, hx, hfx⟩ ↦ hfx ▸ h x hx⟩
+
+/-- For a monoid homomorphism `f : H →* G` and a submonoid `K` of `H`, the `K.map f`-fixed vectors
+of `ρ` coincide with the `K`-fixed vectors of `ρ.comp f`. -/
+@[simp]
+theorem weightSpace_comp_map_subtype_one {H : Type*} [Monoid H] (ρ : Representation k G V)
+    (f : H →* G) (K : Submonoid H) :
+    weightSpace (ρ.comp (K.map f).subtype) 1 = weightSpace ((ρ.comp f).comp K.subtype) 1 := by
+  simpa only [MonoidHom.one_comp] using weightSpace_comp_map_subtype ρ 1 f K
+
+/-- A vector is fixed by a submonoid `K` if and only if every element of `K` fixes it. -/
+theorem mem_weightSpace_comp_subtype_one_iff {ρ : Representation k G V} {K : Submonoid G}
+    {v : V} :
+    v ∈ weightSpace (ρ.comp K.subtype) 1 ↔ ∀ g ∈ K, ρ g v = v := by
+  simp [mem_weightSpace]
+
+/-- A vector of a subrepresentation `S` lies in the weight space of the restricted representation
+`S.toRepresentation.comp f` for a character `c` if and only if its coercion to the ambient
+module lies in the weight space of `ρ.comp f` for `c`. -/
+theorem _root_.Subrepresentation.mem_weightSpace_toRepresentation_iff {H : Type*} [Monoid H]
+    {ρ : Representation k G V} {S : Subrepresentation ρ} {f : H →* G} {c : H →* k}
+    {x : S.toSubmodule} :
+    x ∈ weightSpace (S.toRepresentation.comp f) c ↔ (x : V) ∈ weightSpace (ρ.comp f) c := by
+  simp only [mem_weightSpace, MonoidHom.comp_apply, Subtype.ext_iff,
+    Subrepresentation.coe_toRepresentation_apply, Submodule.coe_smul]
+
 end Basic
+
+section Subgroup
+
+variable {k G V : Type*} [CommSemiring k] [Group G] [AddCommMonoid V] [Module k V]
+
+/-- For a subgroup `K`, restricting a representation and a character to `K.toSubmonoid` gives
+the same weight space as restricting them to `K`. -/
+theorem weightSpace_comp_toSubmonoid_subtype (ρ : Representation k G V) (c : G →* k)
+    (K : Subgroup G) :
+    weightSpace (ρ.comp K.toSubmonoid.subtype) (c.comp K.toSubmonoid.subtype) =
+      weightSpace (ρ.comp K.subtype) (c.comp K.subtype) := by
+  ext v
+  simp only [mem_weightSpace, MonoidHom.comp_apply, Submonoid.coe_subtype, Subgroup.coe_subtype,
+    Subtype.forall, Subgroup.mem_toSubmonoid]
+
+/-- For a subgroup `K`, the `K.toSubmonoid`-fixed vectors coincide with the `K`-fixed vectors. -/
+@[simp]
+theorem weightSpace_comp_toSubmonoid_subtype_one (ρ : Representation k G V) (K : Subgroup G) :
+    weightSpace (ρ.comp K.toSubmonoid.subtype) 1 = weightSpace (ρ.comp K.subtype) 1 := by
+  simpa only [MonoidHom.one_comp] using weightSpace_comp_toSubmonoid_subtype ρ 1 K
+
+/-- A vector is fixed by a subgroup `K` if and only if every element of `K` fixes it. -/
+theorem mem_weightSpace_comp_subgroup_subtype_one_iff {ρ : Representation k G V}
+    {K : Subgroup G} {v : V} :
+    v ∈ weightSpace (ρ.comp K.subtype) 1 ↔ ∀ g ∈ K, ρ g v = v := by
+  rw [← weightSpace_comp_toSubmonoid_subtype_one, mem_weightSpace_comp_subtype_one_iff]
+  simp only [Subgroup.mem_toSubmonoid]
+
+end Subgroup
 
 section Reduction
 

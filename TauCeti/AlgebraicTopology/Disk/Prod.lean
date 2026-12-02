@@ -48,7 +48,15 @@ Hausdorff and contractible, and for `l ≤ m` it is homeomorphic to the closed u
 real normed space of dimension `m` (`TauCeti.TopCat.diskProdHomeomorphClosedBall`). Its attaching
 region is compact, and it is nonempty exactly when `l ≠ 0`
 (`TauCeti.TopCat.nonempty_attachingRegion_iff`), so a handle of index `0` is attached along
-nothing. With these names, attaching handles to `X` along a map `φ` is the pushout in `TopCat` of
+nothing; it is the point `𝔻 0` times the disk `𝔻 m` (`Homeomorph.uniqueProd`), and attaching it
+adds a new component. The attaching sphere `∂𝔻 0` is the unit sphere of the zero space, which is
+empty since `‖0‖ = 0 ≠ 1`; a sphere of radius `0` would be the point `{0}` instead
+(`Metric.sphere_zero`), and would glue the handle to `X`. In the lowest nontrivial case, the
+handle `𝔻 1 × 𝔻 0` of index `1` in dimension `1` is the interval `[-1, 1]`
+(`TauCeti.TopCat.handleOneOneHomeomorphIcc`), its attaching region has two points
+(`TauCeti.TopCat.natCard_attachingRegion_one_one`), and these go to the endpoints `±1`
+(`TauCeti.TopCat.abs_handleOneOneHomeomorphIcc_eq_one_iff`): attaching it joins two points of `X`
+by an arc. With these names, attaching handles to `X` along a map `φ` is the pushout in `TopCat` of
 `φ` and `attachingRegionIncl k m`. Such a square is the same as the square of coproducts above
 (`TauCeti.TopCat.isPushout_attachingRegionIncl_iff`), read through Mathlib's identification
 `TopCat.sigmaIsoSigma` of coproducts in `TopCat` with disjoint unions. So
@@ -189,6 +197,44 @@ theorem isClosedEmbedding_attachingRegionIncl {ι : Type v} (k : ι → ℕ) (m 
   rw [coe_attachingRegionIncl]
   exact (Topology.isClosedEmbedding_sigmaMap Function.injective_id).2 fun i ↦
     (isClosedEmbedding_diskBoundaryInclusion (k i)).prodMap IsClosedEmbedding.id
+
+/-- The handle `𝔻 1 × 𝔻 0` of index `1` in dimension `1` is the interval `[-1, 1]`, by the
+coordinate of its first factor (`TauCeti.diskOneHomeomorphIcc`). Its attaching region
+`∂𝔻 1 × 𝔻 0` goes onto the two endpoints `±1`
+(`TauCeti.TopCat.abs_handleOneOneHomeomorphIcc_eq_one_iff`). -/
+def handleOneOneHomeomorphIcc : handle.{u} 1 1 ≃ₜ Icc (-1 : ℝ) 1 :=
+  -- The second factor `𝔻 (1 - 1)` is the point `𝔻 0`.
+  letI : Unique (TopCat.disk.{u} (1 - 1)) := uniqueDiskZero
+  (Homeomorph.prodUnique _ _).trans diskOneHomeomorphIcc
+
+theorem handleOneOneHomeomorphIcc_apply (z : handle.{u} 1 1) :
+    handleOneOneHomeomorphIcc z = diskOneHomeomorphIcc z.1 :=
+  (rfl)
+
+@[simp]
+theorem coe_handleOneOneHomeomorphIcc_apply (z : handle.{u} 1 1) :
+    (handleOneOneHomeomorphIcc z : ℝ) = z.1.down.val 0 := by
+  rw [handleOneOneHomeomorphIcc_apply, coe_diskOneHomeomorphIcc_apply]
+
+/-- The point of the handle `𝔻 1 × 𝔻 0` over `t ∈ [-1, 1]` has first factor the point of `𝔻 1`
+with coordinate `t`; its second factor is the only point of `𝔻 0`. -/
+@[simp]
+theorem handleOneOneHomeomorphIcc_symm_apply_fst (t : Icc (-1 : ℝ) 1) :
+    (handleOneOneHomeomorphIcc.{u}.symm t).1 = diskOneHomeomorphIcc.symm t :=
+  (rfl)
+
+/-- A point of the handle `𝔻 1 × 𝔻 0` lies on its attaching region `∂𝔻 1 × 𝔻 0` exactly when
+`TauCeti.TopCat.handleOneOneHomeomorphIcc` sends it to an endpoint `±1` of `[-1, 1]`. -/
+theorem abs_handleOneOneHomeomorphIcc_eq_one_iff (z : handle.{u} 1 1) :
+    |(handleOneOneHomeomorphIcc z : ℝ)| = 1 ↔
+      z.1 ∈ range (TopCat.diskBoundaryInclusion.{u} 1) := by
+  rw [handleOneOneHomeomorphIcc_apply, abs_diskOneHomeomorphIcc_eq_one_iff]
+
+/-- The attaching region `∂𝔻 1 × 𝔻 0` of the handle of index `1` in dimension `1` consists of
+exactly two points, the poles `±1` of `S⁰` times the point `𝔻 0`. -/
+theorem natCard_attachingRegion_one_one : Nat.card (attachingRegion.{u} 1 1) = 2 := by
+  have : Unique (TopCat.disk.{u} (1 - 1)) := uniqueDiskZero
+  rw [Nat.card_prod, natCard_diskBoundary_one, Nat.card_unique, mul_one]
 
 end Handle
 

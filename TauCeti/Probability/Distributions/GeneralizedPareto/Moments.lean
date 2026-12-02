@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.GeneralizedPareto.Basic
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Probability.Distributions.Affine
+import TauCeti.Probability.HasLaw
 
 /-!
 # Moments of the generalized Pareto distribution
@@ -25,6 +26,10 @@ are asserted only where the corresponding moments exist.
 
 These results use the defining exponential transformation, including the separate zero-shape
 exponential law, and need no density representation.
+
+The corresponding declarations in `ProbabilityTheory.HasLaw` transfer the sharp finite-`Lᵖ` and
+natural-moment criteria and formulas, mean, second raw moment, and variance to random variables
+carrying the law.
 
 ## References
 
@@ -218,3 +223,70 @@ theorem variance_id_generalizedParetoMeasure (hs : 0 < s) (hξ : 2 * ξ < 1) :
   ring
 
 end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open MeasureTheory TauCeti.Probability
+
+variable {s ξ : ℝ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+
+/-- A positive-scale generalized Pareto random variable belongs to finite `Lᵖ` exactly when
+`p * ξ < 1`. This includes order zero and every nonpositive shape. -/
+theorem memLp_generalizedParetoMeasure_iff
+    (hX : HasLaw X (generalizedParetoMeasure s ξ) P) (hs : 0 < s) (p : ℝ≥0) :
+    MemLp X p P ↔ (p : ℝ) * ξ < 1 := by
+  rw [← TauCeti.Probability.memLp_id_generalizedParetoMeasure_iff hs p, ← hX.map_eq,
+    memLp_map_measure_iff aestronglyMeasurable_id hX.aemeasurable, Function.id_comp]
+
+/-- A natural raw moment of a positive-scale generalized Pareto random variable is integrable
+exactly when its order times the shape is less than one. -/
+theorem integrable_pow_generalizedParetoMeasure_iff
+    (hX : HasLaw X (generalizedParetoMeasure s ξ) P) (hs : 0 < s) (n : ℕ) :
+    Integrable (fun ω ↦ X ω ^ n) P ↔ (n : ℝ) * ξ < 1 := by
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ x ^ n) (by fun_prop)).trans
+      (TauCeti.Probability.integrable_pow_generalizedParetoMeasure_iff
+        (s := s) (ξ := ξ) hs n)
+
+/-- A positive-scale generalized Pareto random variable is integrable exactly when its shape is
+less than one. -/
+theorem integrable_generalizedParetoMeasure_iff
+    (hX : HasLaw X (generalizedParetoMeasure s ξ) P) (hs : 0 < s) :
+    Integrable X P ↔ ξ < 1 := by
+  simpa only [pow_one, Nat.cast_one, one_mul] using
+    hX.integrable_pow_generalizedParetoMeasure_iff hs 1
+
+/-- The natural raw moments of a positive-scale generalized Pareto random variable on their exact
+integrability domain. -/
+theorem integral_pow_generalizedParetoMeasure
+    (hX : HasLaw X (generalizedParetoMeasure s ξ) P) (hs : 0 < s) (n : ℕ)
+    (hξ : (n : ℝ) * ξ < 1) :
+    ∫ ω, X ω ^ n ∂P =
+      s ^ n * (n.factorial : ℝ) / ∏ j ∈ Finset.range n, (1 - (j + 1 : ℝ) * ξ) := by
+  rw [← Function.comp_def (f := fun x : ℝ ↦ x ^ n), hX.integral_comp (by fun_prop),
+    TauCeti.Probability.integral_pow_generalizedParetoMeasure hs n hξ]
+
+/-- The expectation of a positive-scale generalized Pareto random variable on its exact
+first-moment domain. -/
+theorem integral_generalizedParetoMeasure
+    (hX : HasLaw X (generalizedParetoMeasure s ξ) P) (hs : 0 < s) (hξ : ξ < 1) :
+    ∫ ω, X ω ∂P = s / (1 - ξ) := by
+  simpa using hX.integral_pow_generalizedParetoMeasure hs 1 (by simpa using hξ)
+
+/-- The second raw moment of a positive-scale generalized Pareto random variable on its exact
+second-moment domain. -/
+theorem integral_sq_generalizedParetoMeasure
+    (hX : HasLaw X (generalizedParetoMeasure s ξ) P) (hs : 0 < s) (hξ : 2 * ξ < 1) :
+    ∫ ω, X ω ^ 2 ∂P = 2 * s ^ 2 / ((1 - ξ) * (1 - 2 * ξ)) := by
+  convert hX.integral_pow_generalizedParetoMeasure hs 2 (by simpa using hξ) using 1
+  norm_num [Finset.prod_range_succ]
+  ring
+
+/-- The variance of a positive-scale generalized Pareto random variable when its second moment
+exists. -/
+theorem variance_generalizedParetoMeasure
+    (hX : HasLaw X (generalizedParetoMeasure s ξ) P) (hs : 0 < s) (hξ : 2 * ξ < 1) :
+    variance X P = s ^ 2 / ((1 - ξ) ^ 2 * (1 - 2 * ξ)) := by
+  rw [hX.variance_eq, TauCeti.Probability.variance_id_generalizedParetoMeasure hs hξ]
+
+end ProbabilityTheory.HasLaw

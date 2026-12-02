@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.Dimension.Free
+public import TauCeti.Data.ZMod.Two
 import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.LinearAlgebra.FreeModule.Int
 
@@ -34,7 +35,14 @@ These statements then describe the pullback of sign lines along such covers: cov
 pull them back bijectively, and the double cover defined by a sign line `ι` trivializes exactly
 `0` and `ι`. When `G` has rank two, the other two sign lines `χ` and `χ + ι` are exactly those
 not trivialized, and they have the same pullback
-(`TauCeti.setOf_domRestrict_ker_ne_zero_eq_of_finrank_eq_two`).
+(`TauCeti.setOf_domRestrict_ker_ne_zero_eq_of_finrank_eq_two`). More generally, the sign lines
+that an arbitrary subgroup `H` of a lattice of rank two trivializes are only `0`, or `0` and one
+nonzero `ι`, or all four (`TauCeti.domRestrictHom_injective_or_exists_or_forall_eq_zero`).
+
+A homomorphism `φ : ker ι → ℤ/2` on the double cover is pulled back from `G` exactly when it
+vanishes at `g₀ + g₀` for some, equivalently every, `g₀` with `ι g₀ = 1`
+(`AddMonoidHom.exists_domRestrict_ker_eq_iff_zmod_two`). The sign lines of the double cover not
+pulled back from `C` are those with `φ (g₀ + g₀) = 1`.
 
 ## Main results
 
@@ -50,8 +58,13 @@ not trivialized, and they have the same pullback
 * `AddMonoidHom.eq_of_ker_eq_zmod_two`: homomorphisms to `ℤ/2` with equal kernels are equal.
 * `AddMonoidHom.domRestrict_ker_eq_zero_iff_zmod_two`: the homomorphisms to `ℤ/2` vanishing on the
   kernel of a nonzero `ι` are `0` and `ι`.
+* `AddMonoidHom.exists_domRestrict_ker_eq_iff_zmod_two`: a homomorphism `ker ι → ℤ/2` is a
+  restriction exactly when it vanishes at `g₀ + g₀`, for `ι g₀ = 1`.
 * `TauCeti.setOf_domRestrict_ker_ne_zero_eq_of_finrank_eq_two`: on a lattice of rank two, the
   homomorphisms to `ℤ/2` not vanishing on the kernel of a nonzero `ι` are `χ` and `χ + ι`.
+* `TauCeti.domRestrictHom_injective_or_exists_or_forall_eq_zero`: on a lattice of rank two, the
+  homomorphisms to `ℤ/2` vanishing on a subgroup are `0` alone, `0` and one nonzero `ι`, or all
+  of them.
 -/
 
 public section
@@ -100,6 +113,39 @@ theorem domRestrictHom_zmod_bijective_of_coprime {n : ℕ} (H : AddSubgroup G)
   rw [this]
   exact (Units.mulLeft _).bijective
 
+/-- **Homomorphisms on a double cover pulled back from the base.** Let `ι : G →+ ℤ/2` and
+`g₀ : G` with `ι g₀ = 1`, so that `ker ι` has index two and `g₀ + g₀ ∈ ker ι`. A homomorphism
+`φ : ker ι →+ ℤ/2` is the restriction of a homomorphism `G →+ ℤ/2` if and only if it vanishes at
+`g₀ + g₀`. -/
+theorem exists_domRestrict_ker_eq_iff_zmod_two {ι : G →+ ZMod 2} {g₀ : G} (hg₀ : ι g₀ = 1)
+    {φ : ι.ker →+ ZMod 2} :
+    (∃ χ : G →+ ZMod 2, χ.domRestrict ι.ker = φ) ↔
+      φ ⟨g₀ + g₀, add_self_mem_ker_zmod_two ι g₀⟩ = 0 := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨χ, rfl⟩
+    simpa using add_self_mem_ker_zmod_two χ g₀
+  -- The extension is `g ↦ φ (g - n • g₀)` with `n ∈ {0, 1}` the value of `ι g`. It is additive
+  -- because the two corrections at `g` and `g'` add up to that at `g + g'` plus a multiple of
+  -- `g₀ + g₀`, where `φ` vanishes.
+  have hmem : ∀ g, g - (ι g).val • g₀ ∈ ι.ker := fun g ↦ by simp [hg₀]
+  refine ⟨AddMonoidHom.mk' (fun g ↦ φ ⟨_, hmem g⟩) fun g g' ↦ ?_, ?_⟩
+  · have e : (⟨_, hmem (g + g')⟩ : ι.ker) = ⟨_, hmem g⟩ + ⟨_, hmem g'⟩ +
+        (((ι g).val + (ι g').val) / 2) • ⟨g₀ + g₀, add_self_mem_ker_zmod_two ι g₀⟩ := by
+      ext
+      simp only [AddSubgroup.coe_add, AddSubgroup.coe_nsmul, map_add, ZMod.val_add]
+      have key : (((ι g).val + (ι g').val) % 2) • g₀ =
+          (ι g).val • g₀ + (ι g').val • g₀ - (((ι g).val + (ι g').val) / 2) • (g₀ + g₀) := by
+        rw [← add_nsmul]
+        generalize (ι g).val + (ι g').val = n
+        have hn : n • g₀ = (n % 2 + n / 2 * 2) • g₀ := by rw [Nat.mod_add_div']
+        rw [hn]
+        module
+      rw [key]
+      abel
+    rw [e, map_add, map_nsmul, h, smul_zero, add_zero, map_add]
+  · ext ⟨g, hg⟩
+    simp [mem_ker.1 hg]
+
 end Comm
 
 variable {G : Type*} [AddGroup G]
@@ -126,7 +172,7 @@ it is zero or its kernel is `H`. -/
 theorem domRestrict_eq_zero_iff_of_index_eq {p : ℕ} [Fact p.Prime] {H : AddSubgroup G}
     (hH : H.index = p) {χ : G →+ ZMod p} : χ.domRestrict H = 0 ↔ χ = 0 ∨ χ.ker = H := by
   have hle : χ.domRestrict H = 0 ↔ H ≤ χ.ker := by
-    simp [IsConcreteLE.le_iff]
+    simp [IsMemLE.le_iff_mem_imp_mem]
   rw [hle]
   refine ⟨fun h ↦ or_iff_not_imp_left.2 fun hχ ↦ le_antisymm ?_ h, ?_⟩
   · have hmul := AddSubgroup.relIndex_mul_index h
@@ -177,5 +223,41 @@ theorem setOf_domRestrict_ker_ne_zero_eq_of_finrank_eq_two [Module.Free ℤ Λ] 
     with rfl | rfl | rfl | rfl <;>
     simp_all [AddMonoidHom.domRestrict_ker_eq_zero_iff_zmod_two hι,
       eq_comm (a := (0 : Λ →+ ZMod 2))]
+
+/-- **The homomorphisms to `ℤ/2` vanishing on a subgroup of a lattice of rank two.** For a
+subgroup `H` of a lattice `Λ` of rank two, the homomorphisms `Λ → ℤ/2` vanishing on `H` form a
+subgroup of the four homomorphisms `Λ → ℤ/2`, so they are
+
+* only `0`, and restriction to `H` is injective: this is the case `H + 2Λ = Λ`;
+* exactly `0` and one nonzero `ι`: the case `H + 2Λ = ker ι`; or
+* all four: the case `H ≤ 2Λ`. -/
+theorem domRestrictHom_injective_or_exists_or_forall_eq_zero [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
+    (h : finrank ℤ Λ = 2) (H : AddSubgroup Λ) :
+    Function.Injective (AddMonoidHom.domRestrictHom H (ZMod 2)) ∨
+      (∃ ι : Λ →+ ZMod 2, ι ≠ 0 ∧
+        ∀ ψ : Λ →+ ZMod 2, ψ.domRestrict H = 0 ↔ ψ = 0 ∨ ψ = ι) ∨
+      ∀ ψ : Λ →+ ZMod 2, ψ.domRestrict H = 0 := by
+  by_cases h₁ : ∃ ι : Λ →+ ZMod 2, ι ≠ 0 ∧ ι.domRestrict H = 0
+  swap
+  · refine Or.inl <| (injective_iff_map_eq_zero _).2 fun ψ hψ ↦ by_contra fun hne ↦ h₁ ⟨ψ, hne, hψ⟩
+  obtain ⟨ι, hι, hιH⟩ := h₁
+  refine Or.inr ?_
+  by_cases h₂ : ∃ χ : Λ →+ ZMod 2, χ ≠ 0 ∧ χ ≠ ι ∧ χ.domRestrict H = 0
+  · -- Two distinct nonzero homomorphisms vanish on `H`, hence so does their sum, the fourth.
+    obtain ⟨χ, hχ₀, hχι, hχH⟩ := h₂
+    refine Or.inr fun ψ ↦ ?_
+    rcases addMonoidHom_zmod_two_eq_zero_or_eq_or_eq_or_eq_add_of_finrank_eq_two h hι hχ₀ hχι ψ
+      with rfl | rfl | rfl | rfl
+    · simp
+    · exact hιH
+    · exact hχH
+    · simpa [hχH, hιH] using map_add (AddMonoidHom.domRestrictHom H (ZMod 2)) χ ι
+  · refine Or.inl ⟨ι, hι, fun ψ ↦ ⟨fun hψ ↦ ?_, ?_⟩⟩
+    · by_contra hne
+      rw [not_or] at hne
+      exact h₂ ⟨ψ, hne.1, hne.2, hψ⟩
+    · rintro (rfl | rfl)
+      · simp
+      · exact hιH
 
 end TauCeti

@@ -39,11 +39,11 @@ variable {K : Type*} [Field K] [NumberField K]
 theorem normCoeff_vonMangoldtTransform_eq_zero_of_not_isPrimePow
     (f : IdealArithmeticFunction K) {n : ℕ} (hn : ¬ IsPrimePow n) :
     normCoeff K f.vonMangoldtTransform n = 0 := by
-  rw [normCoeff_eq_sum_normFiber]
+  rw [normCoeff_eq_sum_absNormFiber]
   refine Finset.sum_eq_zero fun A hA ↦ ?_
   rw [f.vonMangoldtTransform_apply, vonMangoldt_eq_zero_of_not_isPrimePow, mul_zero]
   intro hA'
-  exact hn ((mem_normFiber K).mp hA ▸ isPrimePow_absNorm ⟨A, hA'⟩)
+  exact hn (Ideal.mem_absNormFiber.mp hA ▸ isPrimePow_absNorm ⟨A, hA'⟩)
 
 section PrimesOver
 
@@ -84,7 +84,7 @@ theorem normCoeff_vonMangoldtTransform_prime_pow (f : IdealArithmeticFunction K)
           Real.log (absNorm P.val) := by
   classical
   let P₀ : Ideal ℤ := span {(p : ℤ)}
-  rw [normCoeff_eq_sum_normFiber, ← Finset.sum_filter_of_ne (p :=
+  rw [normCoeff_eq_sum_absNormFiber, ← Finset.sum_filter_of_ne (p :=
     fun A : (Ideal (𝓞 K))⁰ ↦ IsPrimePow (A : Ideal (𝓞 K)))
     (fun _ _ hA ↦ ((f.vonMangoldtTransform_ne_zero_iff).mp hA).1)]
   symm
@@ -92,7 +92,7 @@ theorem normCoeff_vonMangoldtTransform_prime_pow (f : IdealArithmeticFunction K)
   refine Finset.sum_bij (fun P _ ↦ primeOverNonZero P ^ (k / P.val.inertiaDeg ℤ)) ?_ ?_ ?_ ?_
   · intro P hP
     have hd := (Finset.mem_filter.mp hP).2
-    refine Finset.mem_filter.mpr ⟨(mem_normFiber K).mpr ?_,
+    refine Finset.mem_filter.mpr ⟨Ideal.mem_absNormFiber.mpr ?_,
       isPrimePow_primeOverNonZero_pow P (div_inertiaDeg_pos P hk hd)⟩
     simp only [SubmonoidClass.coe_pow, primeOverNonZero, map_pow, ← Ideal.pow_inertiaDeg p P.val,
       ← pow_mul]
@@ -103,7 +103,7 @@ theorem normCoeff_vonMangoldtTransform_prime_pow (f : IdealArithmeticFunction K)
   · -- A prime over `p` dividing the given prime power must be its base.
     intro A hA
     obtain ⟨hAn, Q, j, hQ, _, hpow⟩ := Finset.mem_filter.mp hA
-    have hAnorm := (mem_normFiber K).mp hAn
+    have hAnorm := Ideal.mem_absNormFiber.mp hAn
     obtain ⟨P, hP, hpP, hdiv⟩ := Ideal.exists_isMaximal_dvd_of_dvd_absNorm' hp.out
       (A : Ideal (𝓞 K)) (hAnorm ▸ dvd_pow_self p hk.ne')
     let : P.LiesOver P₀ := ⟨hpP.symm⟩

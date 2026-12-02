@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 public import Mathlib.LinearAlgebra.Quotient.Bilinear
 public import TauCeti.Geometry.Symplectic.ExistsCompatible
 public import TauCeti.Geometry.Symplectic.Lagrangian.Constructions
+public import TauCeti.LinearAlgebra.BilinearMap.QuotKer
 public import TauCeti.RepresentationTheory.InvariantForm
 public import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
@@ -54,7 +55,11 @@ is, and for coisotropic `U` it is Lagrangian when `L` is
 Lagrangian submanifolds by a coisotropic one.
 
 The underlying construction, valid for any alternating real bilinear form `B`, is the symplectic
-form on `V ⧸ ker B` (`LinearMap.BilinForm.IsAlt.symplecticFormQuotKer`).
+form on `V ⧸ ker B` (`LinearMap.BilinForm.IsAlt.symplecticFormQuotKer`). A linear equivalence
+`e` with `B' (e v) (e w) = B v w` carries `ker B` onto `ker B'`
+(`LinearMap.BilinMap.map_ker_eq_ker`) and so induces `V ⧸ ker B ≃ W ⧸ ker B'`
+(`LinearMap.BilinMap.quotKerCongr`), a symplectomorphism for alternating forms
+(`LinearMap.BilinForm.IsAlt.isSymplectomorphism_quotKerCongr`).
 
 ## Main definitions
 
@@ -135,13 +140,8 @@ noncomputable def symplecticFormQuotKer (hB : B.IsAlt) :
     | H v => exact hB.self_eq_zero v
   { toBilinForm := hB.isRefl.liftQ₂ B (LinearMap.ker B) le_rfl
     isAlt := hAlt
-    nondegenerate := by
-      refine (LinearMap.IsRefl.nondegenerate_iff_separatingLeft hAlt.isRefl).mpr fun x hx => ?_
-      induction x using Submodule.Quotient.induction_on with
-      | H v =>
-        rw [Submodule.Quotient.mk_eq_zero, LinearMap.mem_ker]
-        ext w
-        exact hx (Submodule.Quotient.mk w) }
+    nondegenerate := (LinearMap.IsRefl.nondegenerate_iff_separatingLeft hAlt.isRefl).mpr
+      hB.isRefl.separatingLeft_liftQ₂_ker }
 
 /-- The defining formula `[v], [w] ↦ B v w` of the symplectic form on `V ⧸ ker B`. -/
 @[simp]
@@ -150,6 +150,26 @@ theorem symplecticFormQuotKer_mk (hB : B.IsAlt) (v w : V) :
   (rfl)
 
 end LinearMap.BilinForm.IsAlt
+
+namespace LinearMap.BilinForm
+
+/-- **Form-preserving maps are symplectic on the quotients by the kernels.** For alternating real
+forms `B`, `B'` and a linear equivalence `e` with `B' (e v) (e w) = B v w`, the induced
+`V ⧸ ker B ≃ W ⧸ ker B'` is a linear symplectomorphism for the symplectic forms that `B` and `B'`
+induce on these quotients. -/
+theorem IsAlt.isSymplectomorphism_quotKerCongr {V W : Type*} [AddCommGroup V] [Module ℝ V]
+    [AddCommGroup W] [Module ℝ W] {B : LinearMap.BilinForm ℝ V} {B' : LinearMap.BilinForm ℝ W}
+    (hB : B.IsAlt) (hB' : B'.IsAlt) (e : V ≃ₗ[ℝ] W) (he : ∀ v w, B' (e v) (e w) = B v w) :
+    TauCeti.SymplecticForm.IsSymplectomorphism hB.symplecticFormQuotKer hB'.symplecticFormQuotKer
+      (LinearMap.BilinMap.quotKerCongr B B' e he) := by
+  rw [TauCeti.SymplecticForm.isSymplectomorphism_iff]
+  intro v w
+  induction v using Submodule.Quotient.induction_on with | H v =>
+  induction w using Submodule.Quotient.induction_on with | H w =>
+  rw [LinearMap.BilinMap.quotKerCongr_mk, LinearMap.BilinMap.quotKerCongr_mk,
+    IsAlt.symplecticFormQuotKer_mk, IsAlt.symplecticFormQuotKer_mk, he]
+
+end LinearMap.BilinForm
 
 namespace TauCeti.SymplecticForm
 
@@ -185,6 +205,12 @@ noncomputable def reduction : SymplecticForm (ω.ReducedSpace U) :=
   LinearMap.BilinForm.IsAlt.symplecticFormQuotKer (B := ω.toBilinForm.restrict U) <| by
     intro u
     exact ω.self_eq_zero u
+
+/-- The reduction of `ω` along `U` is the symplectic form induced on the quotient by the kernel
+by the (alternating) restriction of `ω` to `U`. -/
+theorem reduction_eq_symplecticFormQuotKer (hB : (ω.toBilinForm.restrict U).IsAlt) :
+    ω.reduction U = hB.symplecticFormQuotKer :=
+  (rfl)
 
 /-- The defining formula `ω_red([u], [v]) = ω(u, v)` of the reduced symplectic form. -/
 @[simp]
@@ -393,18 +419,15 @@ section Functoriality
 
 variable {ω : SymplecticForm V} {ω' : SymplecticForm V'} {ω'' : SymplecticForm V''}
 
-/-- The linear equivalence `U ≃ U'` induced by `e` maps the kernel of the restriction of `ω` to
-`U` onto that of `ω'` on `U'`. -/
-private theorem map_ker_restrict_congr {e : V ≃ₗ[ℝ] V'} (he : IsSymplectomorphism ω ω' e)
-    {U : Submodule ℝ V} {U' : Submodule ℝ V'} (hU : U.map (e : V →ₗ[ℝ] V') = U') :
-    (LinearMap.ker (ω.toBilinForm.restrict U)).map
-        (((e.submoduleMap U).trans (LinearEquiv.ofEq _ _ hU) : U ≃ₗ[ℝ] U') : U →ₗ[ℝ] U') =
-      LinearMap.ker (ω'.toBilinForm.restrict U') := by
-  subst hU
-  ext y
-  rw [Submodule.mem_map_equiv, mem_ker_restrict_iff, mem_ker_restrict_iff,
-    ← he.map_orthogonal U, Submodule.mem_map_equiv]
-  simp [LinearEquiv.submoduleMap_symm_apply]
+/-- A linear symplectomorphism `e` carrying `U` onto `U'` intertwines the restrictions of `ω` and
+`ω'` along the induced equivalence `U ≃ U'`. -/
+private theorem restrict_apply_submoduleMap_trans_ofEq (e : V ≃ₗ[ℝ] V')
+    (he : IsSymplectomorphism ω ω' e) {U : Submodule ℝ V} {U' : Submodule ℝ V'}
+    (hU : U.map (e : V →ₗ[ℝ] V') = U') (u v : U) :
+    ω'.toBilinForm.restrict U' ((e.submoduleMap U).trans (LinearEquiv.ofEq _ _ hU) u)
+        ((e.submoduleMap U).trans (LinearEquiv.ofEq _ _ hU) v) =
+      ω.toBilinForm.restrict U u v := by
+  simpa using he.apply u v
 
 variable (ω ω') in
 /-- A linear symplectomorphism `e : V ≃ V'` carrying `U` onto `U'` induces the linear equivalence
@@ -413,8 +436,8 @@ variable (ω ω') in
 noncomputable def reducedSpaceCongr (e : V ≃ₗ[ℝ] V') (he : IsSymplectomorphism ω ω' e)
     {U : Submodule ℝ V} {U' : Submodule ℝ V'} (hU : U.map (e : V →ₗ[ℝ] V') = U') :
     ω.ReducedSpace U ≃ₗ[ℝ] ω'.ReducedSpace U' :=
-  Submodule.Quotient.equiv _ _ ((e.submoduleMap U).trans (LinearEquiv.ofEq _ _ hU))
-    (map_ker_restrict_congr he hU)
+  LinearMap.BilinMap.quotKerCongr _ _ ((e.submoduleMap U).trans (LinearEquiv.ofEq _ _ hU))
+    (restrict_apply_submoduleMap_trans_ofEq e he hU)
 
 /-- The induced map of reduced spaces is `[u] ↦ [e u]`. -/
 @[simp]
@@ -422,19 +445,18 @@ theorem reducedSpaceCongr_mk (e : V ≃ₗ[ℝ] V') (he : IsSymplectomorphism ω
     {U : Submodule ℝ V} {U' : Submodule ℝ V'} (hU : U.map (e : V →ₗ[ℝ] V') = U') (u : U) :
     reducedSpaceCongr ω ω' e he hU (Submodule.Quotient.mk u) =
       Submodule.Quotient.mk ⟨e u, hU ▸ Submodule.mem_map_of_mem u.property⟩ :=
-  (rfl)
+  LinearMap.BilinMap.quotKerCongr_mk _ _ u
 
 /-- The map of reduced spaces induced by a linear symplectomorphism is a symplectomorphism. -/
 theorem isSymplectomorphism_reducedSpaceCongr (e : V ≃ₗ[ℝ] V')
     (he : IsSymplectomorphism ω ω' e) {U : Submodule ℝ V} {U' : Submodule ℝ V'}
     (hU : U.map (e : V →ₗ[ℝ] V') = U') :
     IsSymplectomorphism (ω.reduction U) (ω'.reduction U') (reducedSpaceCongr ω ω' e he hU) := by
-  rw [isSymplectomorphism_iff]
-  intro x y
-  induction x using Submodule.Quotient.induction_on with
-  | H u =>
-  induction y using Submodule.Quotient.induction_on with
-  | H v => simpa using he.apply u v
+  have hB : (ω.toBilinForm.restrict U).IsAlt := fun u ↦ by simp
+  have hB' : (ω'.toBilinForm.restrict U').IsAlt := fun u ↦ by simp
+  rw [reducedSpaceCongr, reduction_eq_symplecticFormQuotKer ω U hB,
+    reduction_eq_symplecticFormQuotKer ω' U' hB']
+  exact hB.isSymplectomorphism_quotKerCongr hB' _ (restrict_apply_submoduleMap_trans_ofEq e he hU)
 
 /-- The descent condition of `TauCeti.SymplecticForm.reducedQuadraticForm` transfers along a linear
 symplectomorphism `e` carrying `U` onto `U'`: the pullback `Q ∘ e` vanishes on `(U ∩ U^ω) × U`
@@ -537,7 +559,7 @@ theorem reducedSpaceRepresentation_apply_mk {G : Type*} [Group G] (ρ : G →* V
     (g : G) (u : U) :
     ω.reducedSpaceRepresentation ρ hρ U hU g (Submodule.Quotient.mk u) =
       Submodule.Quotient.mk ⟨ρ g u, hU g u u.property⟩ :=
-  (rfl)
+  reducedSpaceCongr_mk (ρ g) (hρ g) _ u
 
 /-- A group acting by linear symplectomorphisms preserving `U` acts by symplectomorphisms of the
 reduced space. -/

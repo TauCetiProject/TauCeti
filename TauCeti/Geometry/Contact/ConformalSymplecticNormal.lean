@@ -780,7 +780,7 @@ theorem IsContactDistribution.normalSymplecticForm_fun_smul (hD : IsContactDistr
       have h₂ := hD.normalSymplecticForm_mk (J := J) hα hw
       beta_reduce at h₁ h₂
       rw [SymplecticForm.rescale_toBilinForm, LinearMap.smul_apply, LinearMap.smul_apply, h₁, h₂,
-        ContinuousAlternatingMap.smul_apply]
+        _root_.smul_apply]
 
 end DefiningForm
 

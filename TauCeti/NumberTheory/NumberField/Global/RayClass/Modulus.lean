@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.DedekindDomain.SInteger
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
 
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 import TauCeti.RingTheory.DedekindDomain.Ideal.UnitsAway
 import TauCeti.RingTheory.DedekindDomain.SInteger.Quotient
 
@@ -26,7 +27,8 @@ divisors, and `x` is positive at each real place selected by the infinite part.
 This file builds that vocabulary:
 
 * the carrier `Modulus K`, its divisibility relation, its finite support and exponent function, the
-  trivial modulus and the modulus with unit finite part and every real place;
+  trivial modulus, purely finite moduli `Modulus.ofIdeal` and `Modulus.spanNat`, and the modulus
+  with unit finite part and every real place;
 * the predicate `IsCongrOne` and the subgroup `congruenceSubgroup` of `Kˣ` it cuts out, together
   with the larger subgroup `primeToSubgroup` of elements that are units at the primes dividing the
   finite part, and the subgroup `unitsCongruenceSubgroup` of `(𝓞 K)ˣ` obtained by restriction;
@@ -41,7 +43,8 @@ away from a finite set of primes.
 ## Main definitions
 
 * `TauCeti.GlobalNumberFields.Modulus`: the carrier, with `Modulus.support`, `Modulus.exponent`,
-  `Modulus.one` and `TauCeti.GlobalNumberFields.narrowModulus`.
+  `Modulus.one`, `Modulus.ofIdeal`, `Modulus.spanNat`, and
+  `TauCeti.GlobalNumberFields.narrowModulus`.
 * `TauCeti.GlobalNumberFields.IsCongrOne`: multiplicative congruence to one modulo a modulus.
 * `TauCeti.GlobalNumberFields.congruenceSubgroup`, `TauCeti.GlobalNumberFields.primeToSubgroup`,
   `TauCeti.GlobalNumberFields.unitsCongruenceSubgroup`: the subgroups of `Kˣ` and `(𝓞 K)ˣ` these
@@ -176,9 +179,9 @@ theorem wellFounded_dvd_and_ne : WellFounded fun 𝔪 𝔫 : Modulus K ↦ 𝔪 
   obtain ⟨⟨⟨L, hL⟩, hinf⟩, hne⟩ := h
   have hnorm : Ideal.absNorm 𝔫.finitePart = Ideal.absNorm 𝔪.finitePart * Ideal.absNorm L := by
     rw [hL, map_mul]
-  have h𝔫 : Ideal.absNorm 𝔫.finitePart ≠ 0 := Ideal.absNorm_eq_zero_iff.not.mpr 𝔫.finitePart_ne_bot
+  have h𝔫 : Ideal.absNorm 𝔫.finitePart ≠ 0 := NeZero.ne _
   have hL0 : Ideal.absNorm L ≠ 0 := fun h0 ↦ h𝔫 (by rw [hnorm, h0, mul_zero])
-  have h𝔪 : Ideal.absNorm 𝔪.finitePart ≠ 0 := fun h0 ↦ h𝔫 (by rw [hnorm, h0, zero_mul])
+  have h𝔪 : Ideal.absNorm 𝔪.finitePart ≠ 0 := NeZero.ne _
   have hcard := Finset.card_le_card hinf
   have hle : Ideal.absNorm 𝔪.finitePart ≤ Ideal.absNorm 𝔫.finitePart :=
     hnorm ▸ Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero hL0)
@@ -249,7 +252,8 @@ theorem mem_finitePart_of_forall_mem_pow_exponent (𝔪 : Modulus K) {y : 𝓞 K
   rw [← Ideal.iInf_maxPowDividing_eq 𝔪.finitePart_ne_zero, Submodule.mem_iInf]
   intro v
   -- `maxPowDividing` is, by definition, the prime power recorded by `exponent`.
-  have hmax : v.maxPowDividing 𝔪.finitePart = v.asIdeal ^ 𝔪.exponent v := rfl
+  have hmax : v.maxPowDividing 𝔪.finitePart = v.asIdeal ^ 𝔪.exponent v := by
+    rw [maxPowDividing, exponent_def, Ideal.count_associates_factors_eq_multiplicity]
   rw [hmax]
   by_cases hv : v.asIdeal ∣ 𝔪.finitePart
   · exact h v hv
@@ -264,14 +268,13 @@ Mathlib's `multiplicity`, which `Ideal.finprod_heightOneSpectrum_pow_multiplicit
 an ideal from its prime factors. -/
 theorem exponent_eq_multiplicity (𝔪 : Modulus K) (v : HeightOneSpectrum (𝓞 K)) :
     𝔪.exponent v = multiplicity v.asIdeal 𝔪.finitePart := by
-  rw [exponent_def, Ideal.count_associates_factors_eq 𝔪.finitePart_ne_zero v.isPrime v.ne_bot,
-    v.count_normalizedFactors_eq_multiplicity 𝔪.finitePart_ne_bot]
+  rw [exponent_def, Ideal.count_associates_factors_eq_multiplicity]
 
 /-- **The exponent counts the prime in the factorization of the finite part**: it is the number of
 times `v` occurs in Mathlib's `normalizedFactors` of the finite part. -/
 theorem count_normalizedFactors_finitePart (𝔪 : Modulus K) (v : HeightOneSpectrum (𝓞 K)) :
     (UniqueFactorizationMonoid.normalizedFactors 𝔪.finitePart).count v.asIdeal = 𝔪.exponent v := by
-  rw [exponent_eq_multiplicity, v.count_normalizedFactors_eq_multiplicity 𝔪.finitePart_ne_bot]
+  rw [exponent_eq_multiplicity, Ideal.count_normalizedFactors_eq_multiplicity]
 
 /-- **Changing the exponent at one place.** For a modulus `𝔪`, a finite place `v` and `n : ℕ`,
 there is a modulus with the infinite part of `𝔪`, with exponent `n` at `v`, and with the exponents
@@ -350,6 +353,70 @@ theorem one_dvd (𝔪 : Modulus K) : one K ∣ 𝔪 :=
 /-- The trivial modulus is the only divisor of itself. -/
 theorem eq_one_of_dvd_one {𝔪 : Modulus K} (h : 𝔪 ∣ one K) : 𝔪 = one K :=
   dvd_antisymm h (one_dvd 𝔪)
+
+/-- Over a totally complex number field, every modulus has empty infinite part because there are no
+real places. -/
+@[simp]
+theorem infinitePart_eq_empty [IsTotallyComplex K] (𝔪 : Modulus K) :
+    𝔪.infinitePart = ∅ := by
+  ext w
+  exact (not_isReal_of_isTotallyComplex w.val w.property).elim
+
+/-- The modulus of `K` with prescribed nonzero finite part `I` and empty infinite part.
+Exposed so `(ofIdeal I hI).finitePart` reduces in dependent carriers `(𝓞 K ⧸ 𝔪.finitePart)ˣ`. -/
+@[expose] def ofIdeal (I : Ideal (𝓞 K)) (hI : I ≠ ⊥) : Modulus K where
+  finitePart := I
+  finitePart_ne_bot := hI
+  infinitePart := ∅
+
+/-- The finite part of `ofIdeal I hI` is `I`. -/
+@[simp]
+theorem ofIdeal_finitePart (I : Ideal (𝓞 K)) (hI : I ≠ ⊥) : (ofIdeal I hI).finitePart = I := (rfl)
+
+/-- The infinite part of `ofIdeal I hI` is empty. -/
+@[simp]
+theorem ofIdeal_infinitePart (I : Ideal (𝓞 K)) (hI : I ≠ ⊥) :
+    (ofIdeal I hI).infinitePart = ∅ := (rfl)
+
+/-- The purely finite modulus attached to the unit ideal `⊤` is `Modulus.one K`. -/
+@[simp]
+theorem ofIdeal_top : ofIdeal (⊤ : Ideal (𝓞 K)) top_ne_bot = one K := by ext <;> simp
+
+/-- Divisibility between purely finite moduli is divisibility of their underlying ideals. -/
+theorem ofIdeal_dvd_ofIdeal_iff {I J : Ideal (𝓞 K)} (hI : I ≠ ⊥) (hJ : J ≠ ⊥) :
+    ofIdeal I hI ∣ ofIdeal J hJ ↔ I ∣ J := by simp [dvd_iff]
+
+variable (K) in
+/-- The modulus `(n)` of `K` generated by a nonzero natural number `n`, with empty infinite part.
+Exposed so `(spanNat K n).finitePart` reduces to `Ideal.span {(n : 𝓞 K)}` in dependent types. -/
+@[expose] def spanNat (n : ℕ) [NeZero n] : Modulus K :=
+  ofIdeal (Ideal.span {(n : 𝓞 K)}) <| by
+    rw [Ne, Ideal.span_singleton_eq_bot, Nat.cast_eq_zero]; exact NeZero.ne n
+
+/-- Unfolding lemma for `Modulus.spanNat`. -/
+theorem spanNat_def (n : ℕ) [NeZero n] :
+    spanNat K n = ofIdeal (Ideal.span {(n : 𝓞 K)}) (by
+      rw [Ne, Ideal.span_singleton_eq_bot, Nat.cast_eq_zero]; exact NeZero.ne n) := (rfl)
+
+/-- The finite part of `spanNat K n` is the principal ideal `(n)`. -/
+@[simp]
+theorem spanNat_finitePart (n : ℕ) [NeZero n] :
+    (spanNat K n).finitePart = Ideal.span {(n : 𝓞 K)} := (rfl)
+
+/-- The infinite part of `spanNat K n` is empty. -/
+@[simp]
+theorem spanNat_infinitePart (n : ℕ) [NeZero n] : (spanNat K n).infinitePart = ∅ := (rfl)
+
+/-- At `n = 1`, `spanNat K 1` is the trivial modulus `Modulus.one K`. -/
+@[simp]
+theorem spanNat_one : spanNat K 1 = one K := by ext <;> simp
+
+/-- Divisibility of natural-number moduli `(m)` and `(n)` in `K` is `m ∣ n`. -/
+theorem spanNat_dvd_spanNat_iff {m n : ℕ} [NeZero m] [NeZero n] :
+    spanNat K m ∣ spanNat K n ↔ m ∣ n := by
+  rw [dvd_iff, spanNat_finitePart, spanNat_finitePart, spanNat_infinitePart, Ideal.dvd_iff_le,
+    Ideal.span_singleton_le_span_singleton, NumberField.RingOfIntegers.natCast_dvd_natCast]
+  simp
 
 end Modulus
 

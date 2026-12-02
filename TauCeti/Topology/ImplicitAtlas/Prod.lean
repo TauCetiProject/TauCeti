@@ -49,8 +49,13 @@ are open quotient maps. The regular footprints are products,
 with `n₁ = d₁ + m₁_(I₁)` and `n₂ = d₂ + m₂_(I₂)`, give the model
 `ℝ^(n₁ + n₂) × E_(J \ I)` of the product, of dimension `n₁ + n₂ = (d₁ + d₂) + m_I`.
 
-This is the boundaryless, unstratified product. The products of boundary atlases, their
-cell-like corner stratifications and the product of virtual classes are not treated here.
+The local product models of the product are assembled from those of the factors by
+`TauCeti.ImplicitAtlas.exists_openPartialHomeomorph_prod`, for any homeomorphism of the product of
+the two first factors with a model space; here it is `ℝ^(n₁) × ℝ^(n₂) ≅ ℝ^(n₁ + n₂)`. This is the
+boundaryless, unstratified product. The product of atlases with boundary is
+`TauCeti.ImplicitAtlasWithBoundary.prod`, and its corners are stratified by
+`TauCeti.ImplicitAtlasWithBoundary.CellLikeStratification.prod`; the product of virtual classes is
+not treated here.
 
 ## Main definitions
 
@@ -61,6 +66,8 @@ cell-like corner stratifications and the product of virtual classes are not trea
 
 ## Main results
 
+* `TauCeti.ImplicitAtlas.exists_openPartialHomeomorph_prod`: charts of the factors whose second
+  coordinates are the extra obstructions combine into such a chart of the product.
 * `TauCeti.ImplicitAtlas.Core.footprintMap_prod` and
   `TauCeti.ImplicitAtlas.Core.range_footprintMap_prod`: the footprint maps of the product and their
   images are the products of those of the factors.
@@ -107,6 +114,15 @@ theorem sumElimRep_inl (a : A₁) : sumElimRep ρ₁ ρ₂ (.inl a) = ρ₁ a :=
 @[simp]
 theorem sumElimRep_inr (b : A₂) : sumElimRep ρ₁ ρ₂ (.inr b) = ρ₂ b :=
   (rfl)
+
+omit [∀ a, Group (Γ₁ a)] [∀ b, Group (Γ₂ b)] in
+/-- The total obstruction dimension of `I ⊆ A₁ ⊕ A₂` for the obstruction spaces `Sum.elim E₁ E₂`
+is the sum of those of its left part `I.toLeft` and its right part `I.toRight`. -/
+theorem sum_finrank_sumElim (I : Finset (A₁ ⊕ A₂)) :
+    ∑ α ∈ I, (Module.finrank ℝ (Sum.elim E₁ E₂ α) : ℤ) =
+      ∑ a ∈ I.toLeft, (Module.finrank ℝ (E₁ a) : ℤ) +
+        ∑ b ∈ I.toRight, (Module.finrank ℝ (E₂ b) : ℤ) :=
+  Finset.sum_sum_eq_sum_toLeft_add_sum_toRight _ _
 
 end SumElim
 
@@ -443,6 +459,61 @@ theorem footprint_prod (I : Finset (A₁ ⊕ A₂)) :
 
 end Core
 
+/-! ### Product charts -/
+
+omit [∀ a, NormedSpace ℝ (E₁ a)] [∀ a, FiniteDimensional ℝ (E₁ a)] [∀ I, T2Space (T₁ I)]
+  [∀ b, NormedSpace ℝ (E₂ b)] [∀ b, FiniteDimensional ℝ (E₂ b)] [∀ I, T2Space (T₂ I)] in
+/-- **Product charts.** Charts `e₁` of `X₁_(J₁)` and `e₂` of `X₂_(J₂)` with values in
+`M₁ × E₁_(J₁ \ I₁)` and `M₂ × E₂_(J₂ \ I₂)`, whose second coordinates are the extra obstructions,
+combine with a homeomorphism `Φ : M₁ × M₂ ≃ₜ M` into a chart of `X₁_(J₁) × X₂_(J₂)` with values in
+`M × E_(J \ I)`, defined on `e₁.source ×ˢ e₂.source`. Its first coordinate is `Φ` of the first
+coordinates of `e₁` and `e₂`, and its second coordinate is the extra obstruction of the product
+Kuranishi maps. For the boundaryless product atlas `Φ` identifies `ℝ^(n₁) × ℝ^(n₂)` with
+`ℝ^(n₁ + n₂)`; for products of atlases with boundary it is a homeomorphism onto a half-space. -/
+theorem exists_openPartialHomeomorph_prod {I J : Finset (A₁ ⊕ A₂)}
+    {s₁ : ∀ (J : Finset A₁) (a : J), T₁ J → E₁ a} {s₂ : ∀ (J : Finset A₂) (b : J), T₂ J → E₂ b}
+    {M₁ M₂ M : Type*} [TopologicalSpace M₁] [TopologicalSpace M₂] [TopologicalSpace M]
+    (e₁ : OpenPartialHomeomorph (T₁ J.toLeft) (M₁ × ∀ a : ↥(J.toLeft \ I.toLeft), E₁ a))
+    (e₂ : OpenPartialHomeomorph (T₂ J.toRight) (M₂ × ∀ b : ↥(J.toRight \ I.toRight), E₂ b))
+    (he₁ : ∀ y ∈ e₁.source, (e₁ y).2 = kuranishiSdiff s₁ I.toLeft J.toLeft y)
+    (he₂ : ∀ y ∈ e₂.source, (e₂ y).2 = kuranishiSdiff s₂ I.toRight J.toRight y)
+    (Φ : M₁ × M₂ ≃ₜ M) :
+    ∃ e : OpenPartialHomeomorph (T₁ J.toLeft × T₂ J.toRight)
+        (M × ∀ α : ↥(J \ I), Sum.elim E₁ E₂ α),
+      e.source = e₁.source ×ˢ e₂.source ∧ (∀ y, (e y).1 = Φ ((e₁ y.1).1, (e₂ y.2).1)) ∧
+        ∀ y ∈ e.source, (e y).2 = kuranishiSdiff (prodKuranishi s₁ s₂) I J y := by
+  -- The chart `e₁ × e₂` takes values in `(M₁ × E₁_(J₁ \ I₁)) × M₂ × E₂_(J₂ \ I₂)`, regrouped as
+  -- `M × E_(J \ I)` by `F`.
+  let F : (M₁ × ∀ a : ↥(J.toLeft \ I.toLeft), E₁ a) × M₂ ×
+      (∀ b : ↥(J.toRight \ I.toRight), E₂ b) ≃ₜ M × ∀ α : ↥(J \ I), Sum.elim E₁ E₂ α :=
+    (Homeomorph.prodProdProdComm _ _ _ _).trans
+      (Φ.prodCongr (Homeomorph.piFinsetSum (Sum.elim E₁ E₂) (J \ I) (J.toLeft \ I.toLeft)
+        (J.toRight \ I.toRight)).symm)
+  -- The obstruction component of `F`: `Homeomorph.prodProdProdComm` exchanges the middle
+  -- factors and `Homeomorph.prodCongr` acts factorwise. This is stated once here, with the
+  -- pair typed as the domain of `Homeomorph.piFinsetSum`, because that domain mentions
+  -- `Sum.elim E₁ E₂ (.inl a)` where `F` mentions `E₁ a`: the apply lemmas of the wrappers
+  -- (`Homeomorph.coe_prodCongr`) do not rewrite inside `F` across this difference.
+  have hF (p) : (F p).2 =
+      (Homeomorph.piFinsetSum (Sum.elim E₁ E₂) (J \ I) (J.toLeft \ I.toLeft)
+        (J.toRight \ I.toRight)).symm
+        ((p.1.2, p.2.2) : (∀ a : ↥(J.toLeft \ I.toLeft), Sum.elim E₁ E₂ (.inl a)) ×
+          ∀ b : ↥(J.toRight \ I.toRight), Sum.elim E₁ E₂ (.inr b)) :=
+    (rfl)
+  refine ⟨(e₁.prod e₂).transHomeomorph F, by simp, fun y ↦ (rfl), fun y hy ↦ ?_⟩
+  simp only [OpenPartialHomeomorph.transHomeomorph_source, OpenPartialHomeomorph.prod_source,
+    Set.mem_prod] at hy
+  simp only [OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply,
+    OpenPartialHomeomorph.prod_apply, hF]
+  refine funext fun ⟨α, hα⟩ ↦ ?_
+  cases α with
+  | inl a =>
+    rw [Homeomorph.coe_piFinsetSum_symm, Equiv.piFinsetSum_symm_apply_inl]
+    simp [he₁ y.1 hy.1, kuranishiSdiff_apply]
+  | inr b =>
+    rw [Homeomorph.coe_piFinsetSum_symm, Equiv.piFinsetSum_symm_apply_inr]
+    simp [he₂ y.2 hy.2, kuranishiSdiff_apply]
+
 /-! ### The product atlas -/
 
 variable {d₁ d₂ : ℤ}
@@ -463,45 +534,13 @@ noncomputable def prod (𝒜₁ : ImplicitAtlas Γ₁ E₁ ρ₁ T₁ act₁ X�
       𝒜₁.exists_openPartialHomeomorph (toLeft_subset_toLeft h) ⟨x.val.1, hx'.1⟩ hx.1
     obtain ⟨n₂, hn₂, e₂, hxe₂, he₂⟩ :=
       𝒜₂.exists_openPartialHomeomorph (toRight_subset_toRight h) ⟨x.val.2, hx'.2⟩ hx.2
-    -- The model is `ℝ^(n₁) × E₁_(J₁ \ I₁) × ℝ^(n₂) × E₂_(J₂ \ I₂)`, regrouped as
-    -- `ℝ^(n₁ + n₂) × E_(J \ I)` by `F`.
-    let F : (EuclideanSpace ℝ (Fin n₁) × ∀ a : ↥(J.toLeft \ I.toLeft), E₁ a) ×
-        EuclideanSpace ℝ (Fin n₂) × (∀ b : ↥(J.toRight \ I.toRight), E₂ b) ≃ₜ
-        EuclideanSpace ℝ (Fin (n₁ + n₂)) × ∀ α : ↥(J \ I), Sum.elim E₁ E₂ α :=
-      (Homeomorph.prodProdProdComm _ _ _ _).trans
-        (EuclideanSpace.finAddEquivProd.symm.toHomeomorph.prodCongr
-          (Homeomorph.piFinsetSum (Sum.elim E₁ E₂) (J \ I) (J.toLeft \ I.toLeft)
-            (J.toRight \ I.toRight)).symm)
-    -- The obstruction component of `F`: `Homeomorph.prodProdProdComm` exchanges the middle
-    -- factors and `Homeomorph.prodCongr` acts factorwise. This is stated once here, with the
-    -- pair typed as the domain of `Homeomorph.piFinsetSum`, because that domain mentions
-    -- `Sum.elim E₁ E₂ (.inl a)` where `F` mentions `E₁ a`: the apply lemmas of the wrappers
-    -- (`Homeomorph.coe_prodCongr`) do not rewrite inside `F` across this difference.
-    have hF (p) : (F p).2 =
-        (Homeomorph.piFinsetSum (Sum.elim E₁ E₂) (J \ I) (J.toLeft \ I.toLeft)
-          (J.toRight \ I.toRight)).symm
-          ((p.1.2, p.2.2) : (∀ a : ↥(J.toLeft \ I.toLeft), Sum.elim E₁ E₂ (.inl a)) ×
-            ∀ b : ↥(J.toRight \ I.toRight), Sum.elim E₁ E₂ (.inr b)) :=
-      (rfl)
-    refine ⟨n₁ + n₂, ?_, (e₁.prod e₂).transHomeomorph F, ⟨hxe₁, hxe₂⟩, fun y hy ↦ ?_⟩
-    · have hsum : ∑ α ∈ I, (Module.finrank ℝ (Sum.elim E₁ E₂ α) : ℤ) =
-          ∑ a ∈ I.toLeft, (Module.finrank ℝ (E₁ a) : ℤ) +
-            ∑ b ∈ I.toRight, (Module.finrank ℝ (E₂ b) : ℤ) :=
-        Finset.sum_sum_eq_sum_toLeft_add_sum_toRight _ _
-      rw [hsum]
-      push_cast
-      rw [hn₁, hn₂]
-      ring
-    · simp only [OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply,
-        OpenPartialHomeomorph.prod_apply, hF]
-      refine funext fun ⟨α, hα⟩ ↦ ?_
-      cases α with
-      | inl a =>
-        rw [Homeomorph.coe_piFinsetSum_symm, Equiv.piFinsetSum_symm_apply_inl]
-        simp [he₁ y.1 hy.1, kuranishiSdiff_apply]
-      | inr b =>
-        rw [Homeomorph.coe_piFinsetSum_symm, Equiv.piFinsetSum_symm_apply_inr]
-        simp [he₂ y.2 hy.2, kuranishiSdiff_apply]
+    obtain ⟨e, hes, -, he⟩ := exists_openPartialHomeomorph_prod e₁ e₂ he₁ he₂
+      (EuclideanSpace.finAddEquivProd.symm.toHomeomorph : _ ≃ₜ EuclideanSpace ℝ (Fin (n₁ + n₂)))
+    refine ⟨n₁ + n₂, ?_, e, hes ▸ ⟨hxe₁, hxe₂⟩, he⟩
+    rw [sum_finrank_sumElim]
+    push_cast
+    rw [hn₁, hn₂]
+    ring
 
 @[simp]
 theorem toCore_prod (𝒜₁ : ImplicitAtlas Γ₁ E₁ ρ₁ T₁ act₁ X₁ d₁)

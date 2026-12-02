@@ -24,7 +24,8 @@ more convenient, for instance a structure and its coordinate array.
 * `ErgodicSMul.map` — the pushforward of an ergodic measure along a measurable equivariant map is
   ergodic;
 * `MeasurableEmbedding.smulInvariantMeasure_map_iff` — along an equivariant measurable embedding,
-  the pushforward is invariant exactly when the measure is;
+  the pushforward is invariant exactly when the measure is (additive version
+  `MeasurableEmbedding.vaddInvariantMeasure_map_iff`);
 * `MeasurableEmbedding.ergodicSMul_map_iff` — along an equivariant measurable embedding, the
   pushforward is ergodic exactly when the measure is.
 -/
@@ -39,6 +40,7 @@ variable {G α β : Type*} [SMul G α] [SMul G β] [MeasurableSpace α] [Measura
 omit [MeasurableSpace α] [MeasurableSpace β] in
 /-- Along an equivariant map, taking the preimage under `f` commutes with taking the preimage
 under the action. -/
+@[to_additive]
 private theorem preimage_smul_preimage (hfg : ∀ (g : G) x, f (g • x) = g • f x) (g : G)
     (s : Set β) : (g • ·) ⁻¹' (f ⁻¹' s) = f ⁻¹' ((g • ·) ⁻¹' s) := by
   ext x
@@ -54,6 +56,9 @@ namespace MeasurableEmbedding
 
 /-- **Invariance along an equivariant embedding**: the pushforward of a measure along an
 equivariant measurable embedding is invariant exactly when the measure is. -/
+@[to_additive /-- **Invariance along an equivariant embedding**: the pushforward of a measure
+along an equivariant measurable embedding is invariant under an additive action exactly when the
+measure is. -/]
 theorem smulInvariantMeasure_map_iff (hf : MeasurableEmbedding f)
     (hfg : ∀ (g : G) x, f (g • x) = g • f x) :
     SMulInvariantMeasure G β (μ.map f) ↔ SMulInvariantMeasure G α μ := by

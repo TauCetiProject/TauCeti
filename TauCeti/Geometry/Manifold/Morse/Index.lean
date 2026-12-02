@@ -42,6 +42,8 @@ the index vanishes without a nondegeneracy assumption.
   quadratic form is nonnegative at an interior local minimum of a `C¹` function.
 * `TauCeti.manifoldMorseIndex_const` and `TauCeti.manifoldMorseIndex_eq_zero_of_isLocalMin`: the
   index vanishes for a constant function and at an interior local minimum of a `C¹` function.
+* `TauCeti.manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one`: in dimension one every
+  Morse index is `0` or `1`.
 * `TauCeti.manifoldMorseIndex_transContinuousLinearEquiv`: invariance under an equivalent choice
   of model space.
 * `TauCeti.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank`: the complementary-index
@@ -50,6 +52,8 @@ the index vanishes without a nondegeneracy assumption.
   the critical-point specialization.
 * `IsManifoldNondegenerateCriticalPoint.manifoldMorseIndex_neg_eq_add_one_of_eq_add_one`: critical
   points of consecutive index for `f` have consecutive index for `-f`, in the opposite order.
+* `IsManifoldNondegenerateCriticalPoint.manifoldMorseIndex_neg_ne_add_one_of_ne_add_one`: the
+  same for critical points whose indices for `f` are not consecutive.
 
 ## References
 
@@ -118,10 +122,23 @@ theorem manifoldMorseIndex_modelSpace {V : Type*} [NormedAddCommGroup V] [Normed
 theorem manifoldMorseIndex_const (c : ℝ) (x : M) : manifoldMorseIndex I (fun _ : M ↦ c) x = 0 := by
   simp [manifoldMorseIndex_def, Function.comp_def]
 
+/-- Scaling a function by a positive constant does not change its manifold Morse index. -/
+theorem manifoldMorseIndex_smul_of_pos {c : ℝ} (hc : 0 < c) (f : M → ℝ) (x : M) :
+    manifoldMorseIndex I (c • f) x = manifoldMorseIndex I f x := by
+  rw [manifoldMorseIndex_def, manifoldMorseIndex_def, Pi.smul_comp, morseIndex_smul_of_pos hc]
+
 /-- The manifold Morse index is at most the dimension of the model space. -/
 theorem manifoldMorseIndex_le_finrank :
     manifoldMorseIndex I f x ≤ Module.finrank ℝ E :=
   morseIndex_le_finrank
+
+/-- **Morse indices in dimension one.** On a manifold modelled on a space of dimension `1`, every
+Morse index is `0` or the dimension. -/
+theorem manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one
+    (hE : Module.finrank ℝ E = 1) (f : M → ℝ) (x : M) :
+    manifoldMorseIndex I f x = 0 ∨ manifoldMorseIndex I f x = Module.finrank ℝ E := by
+  have : manifoldMorseIndex I f x ≤ Module.finrank ℝ E := manifoldMorseIndex_le_finrank
+  omega
 
 /-- On a manifold modelled on a zero-dimensional space every Morse index is `0`. -/
 @[simp]
@@ -212,6 +229,17 @@ theorem manifoldMorseIndex_neg_eq_add_one_of_eq_add_one {y : M}
     (hy : IsManifoldNondegenerateCriticalPoint I f y)
     (hxy : manifoldMorseIndex I f x = manifoldMorseIndex I f y + 1) :
     manifoldMorseIndex I (-f) y = manifoldMorseIndex I (-f) x + 1 := by
+  have := hx.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+  have := hy.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+  omega
+
+/-- If the Morse index of `f` does not drop by one from a nondegenerate critical point `x` to
+another one `y`, then the Morse index of `-f` does not rise by one from `x` to `y`. -/
+theorem manifoldMorseIndex_neg_ne_add_one_of_ne_add_one {y : M}
+    (hx : IsManifoldNondegenerateCriticalPoint I f x)
+    (hy : IsManifoldNondegenerateCriticalPoint I f y)
+    (hxy : manifoldMorseIndex I f x ≠ manifoldMorseIndex I f y + 1) :
+    manifoldMorseIndex I (-f) y ≠ manifoldMorseIndex I (-f) x + 1 := by
   have := hx.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
   have := hy.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
   omega

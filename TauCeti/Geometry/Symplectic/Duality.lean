@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 public import TauCeti.Topology.Algebra.Module.BilinearForm
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
@@ -19,14 +21,16 @@ On a finite-dimensional real normed space, contraction with a symplectic form is
 invertible continuous linear map to the continuous dual. This identifies covectors with
 vectors and allows the contraction equation in Moser's deformation argument to be solved
 using the continuous-linear-map inverse. The symplectic pairing of two continuous maps is
-continuous, and that of two differentiable curves satisfies the product rule. The pairing is
-bounded by the operator norm of the form, and the continuous bilinear map minus its transpose is
-twice the form.
+continuous, that of two maps of class `C^n` is of class `C^n`, and that of two differentiable
+curves satisfies the product rule. The pairing is bounded by the operator norm of the form, and
+the continuous bilinear map minus its transpose is twice the form.
 
 ## Main declarations
 
 * `TauCeti.SymplecticForm.flatEquiv`: the isomorphism `ω♭ : v ↦ ω(v, ·)` of `V` with its
   continuous dual.
+* `TauCeti.SymplecticForm.rightDualEquiv`: the isomorphism `v ↦ ω(·, v)` of a finite-dimensional
+  symplectic vector space with its algebraic dual.
 * `TauCeti.SymplecticForm.leftAdjointL`: the `ω`-transpose `L ↦ Lᵀ` of endomorphisms,
   `ω (Lᵀ v) w = ω v (L w)`, Mathlib's `LinearMap.BilinForm.leftAdjointOfNondegenerate` for `ω`
   as a continuous linear map in `L`.
@@ -92,6 +96,22 @@ theorem hasDerivAt_apply_comp (ω : SymplecticForm V) {p q : ℝ → V} {p' q' :
   simpa only [LinearMap.toContinuousBilinearMap_apply, add_comm] using
     ω.toBilinForm.toContinuousBilinearMap.hasDerivAt_of_bilinear (fun _ ↦ hp) (fun _ ↦ hq)
 
+/-- The symplectic pairing of two maps of class `C^n` at a point is of class `C^n` there. -/
+theorem contDiffAt_apply_comp (ω : SymplecticForm V) {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {p q : E → V} {x : E} {n : WithTop ℕ∞} (hp : ContDiffAt ℝ n p x)
+    (hq : ContDiffAt ℝ n q x) : ContDiffAt ℝ n (fun z ↦ ω (p z) (q z)) x := by
+  simpa only [Function.comp_apply, LinearMap.toContinuousBilinearMap_apply] using
+    (ω.toBilinForm.toContinuousBilinearMap.contDiff.contDiffAt.comp x hp).clm_apply hq
+
+/-- For a `C^n` family `D` of linear maps into `V`, such as the derivatives of a `C^{n+1}` map, and
+a fixed vector `v`, the linear functions `ω(D(x) v, ·)` form a `C^n` function of `(x, y)`. -/
+theorem contDiffAt_apply_clm_apply (ω : SymplecticForm V) {X W : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] [NormedAddCommGroup W] [NormedSpace ℝ W] {D : X → W →L[ℝ] V} {x : X}
+    (v : W) (y : V) {n : WithTop ℕ∞} (hD : ContDiffAt ℝ n D x) :
+    ContDiffAt ℝ n (fun p : X × V ↦ ω (D p.1 v) p.2) (x, y) :=
+  ω.contDiffAt_apply_comp ((hD.clm_apply contDiffAt_const).comp (x, y) contDiffAt_fst)
+    contDiffAt_snd
+
 /-! ### Covectors as vectors through `ω` -/
 
 /-- The isomorphism `ω♭ : v ↦ ω(v, ·)` of a finite-dimensional symplectic vector space with its
@@ -151,6 +171,34 @@ theorem continuousLinearMap_ext_of_apply_eq (ω : SymplecticForm V) {L L' : V �
     (h : ∀ v w, ω (L v) w = ω (L' v) w) : L = L' :=
   ContinuousLinearMap.coe_injective
     (ω.toBilinForm.compLeft_injective ω.nondegenerate (LinearMap.BilinForm.ext h))
+
+section AlgebraicDual
+
+variable {W : Type*} [AddCommGroup W] [Module ℝ W] [FiniteDimensional ℝ W]
+  (ω : SymplecticForm W)
+
+/-- The isomorphism `v ↦ ω(·, v)` of a finite-dimensional symplectic vector space with its
+algebraic dual, contraction of `ω` in the second slot. It is the algebraic counterpart, in the
+other slot, of the contraction `ω♭` (`TauCeti.SymplecticForm.flatEquiv`). -/
+noncomputable def rightDualEquiv : W ≃ₗ[ℝ] Module.Dual ℝ W :=
+  ω.toBilinForm.flip.toDual ω.nondegenerate.flip
+
+/-- The covector `ω.rightDualEquiv v` is `ω(·, v)`. -/
+theorem rightDualEquiv_apply (v : W) : ω.rightDualEquiv v = ω.toBilinForm.flip v :=
+  LinearMap.ext fun _ ↦ LinearMap.BilinForm.toDual_def _
+
+/-- The covector `ω.rightDualEquiv v` evaluates at `w` to `ω w v`. -/
+@[simp]
+theorem rightDualEquiv_apply_apply (v w : W) : ω.rightDualEquiv v w = ω w v := by
+  rw [rightDualEquiv_apply, LinearMap.BilinForm.flip_apply]
+
+/-- The vector `ω.rightDualEquiv.symm α` represents `α` through `ω(·, -)`. -/
+@[simp]
+theorem apply_rightDualEquiv_symm_apply (α : Module.Dual ℝ W) (w : W) :
+    ω w (ω.rightDualEquiv.symm α) = α w := by
+  rw [← rightDualEquiv_apply_apply, LinearEquiv.apply_symm_apply]
+
+end AlgebraicDual
 
 /-! ### The `ω`-transpose -/
 

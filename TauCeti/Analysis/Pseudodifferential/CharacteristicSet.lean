@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.VectorValued
 public import TauCeti.Analysis.Pseudodifferential.Microlocality
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Elliptic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Distribution.WaveFrontSet.SingularSupport
+import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Localization
+import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Tempered
 import TauCeti.Analysis.Normed.Module.Cone
 import TauCeti.Analysis.Pseudodifferential.Composition.Parametrix
+import TauCeti.Analysis.Pseudodifferential.Microlocal
 import TauCeti.Analysis.Pseudodifferential.MicrolocalCutoff
 import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
 import TauCeti.Analysis.Pseudodifferential.Symbol.Map
@@ -60,6 +64,17 @@ Together with the microlocality `WF(Op(a) v) ⊆ WF(v)`
 agree off `Char(a)`, and the singular supports agree over the points above which `a` has no
 characteristic covector.
 
+These are consequences of their `H^s` refinements, which measure the Sobolev regularity of a
+vector-valued distribution in a direction by its `H^s` wave front set, the union of the `H^s` wave
+front sets of its components (`Distribution.vectorSobolevWaveFrontSet`). A system of order `m` loses
+at most `m` orders of microlocal Sobolev regularity, `WF_{s - m}(Op(a) v) ⊆ WF_s(v)`
+(`TauCeti.Symbol.vectorSobolevWaveFrontSet_toDistribution_quantizeSobolev_subset`), and off its
+characteristic set gains them back, `WF_{s + m}(v) ⊆ WF_s(Op(a) v) ∪ Char(a)`
+(`Symbol.vectorSobolevWaveFrontSet_toDistribution_subset_quantizeSobolev_union_characteristicSet`).
+The wave front set is the closure of the union of the `H^s` wave front sets away from the zero
+section, so the conic `C^∞` statement follows from the conic `H^s` one
+(`Distribution.vectorWaveFrontSet_inter_subset_of_forall_vectorSobolevWaveFrontSet`).
+
 Conversely, elliptic operators of order `0` detect the covectors at which `v` is smooth. If
 `(x₀, ξ₀) ∉ WF(v)`, a microlocal cutoff `c` living in a small conic neighbourhood of `(x₀, ξ₀)` on
 which `v` is microlocally smooth is the identity near `(x₀, ξ₀)`, so not characteristic there, and
@@ -90,20 +105,24 @@ to `1` where `c` lives gives a symbol `q` with compact spatial support and
 `Op(c) v = Op(q) (Op(a) v) - Op(e) v`, `e` smoothing
 (`TauCeti.Symbol.exists_toDistr_quantizeSobolev_eq_sub`).
 
-Now `Op(c)` is microlocally the identity on `U' × Γ'`
-(`TauCeti.Symbol.waveFrontSet_toDistribution_inter_subset_quantizeSobolev`), `Op(q)` does not
-enlarge wave front sets, and `Op(e) v` lies in every `H^s`, so its wave front set is empty.
+If `Op(a) v` is microlocally `H^s` at `(x₀, ξ₀)`, then `Op(q) (Op(a) v)` is microlocally
+`H^{s + m}` there by the order shift, and `Op(e) v` lies in every `H^r`. So `Op(c) v` is
+microlocally `H^{s + m}` at `(x₀, ξ₀)`, and since `c` is elliptic of order `0` near `(x₀, ξ₀)`, so
+is `v` (`HasCompactSpatialSupport.isMicrolocallySobolevAt_toDistribution_of_quantizeSobolev`).
 
 For a system the parametrix `b` has values in `W →L[ℂ] V`, but the cutoff `c` can be taken scalar,
 `c = c₁ Id_V` for a scalar microlocal cutoff `c₁`. Then `Op(c)` acts on each component separately,
 `ℓ (Op(c) v) = Op(c₁) (ℓ v)` for every functional `ℓ` on `V`
 (`TauCeti.Symbol.postcomp_comp_quantizeSobolev_map_smulRight_id`), so it is microlocally the
-identity on every component, and the argument above runs on the component `ℓ v` singular at
-`(x₀, ξ₀)`.
+identity on every component, and the argument above runs on the component `ℓ v` that is not
+microlocally `H^{s + m}` at `(x₀, ξ₀)`. The order shift for systems is entrywise: the component of
+`Op(a) v` along `ℓ` is a sum of scalar quantizations of the coordinates of `v`
+(`TauCeti.Symbol.mapCLM_toDistribution_quantizeSobolev_eq_sum`).
 
 ## Main results
 
 * `TauCeti.Symbol.characteristicSet`: the characteristic set of a symbol.
+* `TauCeti.Symbol.mem_characteristicSet_congr`: it only depends on the symbol near each position.
 * `TauCeti.Symbol.characteristicSet_add_inclusion`,
   `TauCeti.Symbol.characteristicSet_eq_of_isSmoothing_sub`: adding a symbol of lower order, or a
   smoothing symbol, does not change the characteristic set.
@@ -113,6 +132,13 @@ identity on every component, and the argument above runs on the component `ℓ v
   when also `S' ⊆ S`.
 * `TauCeti.Symbol.exists_toDistr_quantizeSobolev_eq_sub`: the microlocal parametrix identity
   `Op(c) v = Op(q) (Op(a) v) - Op(e) v` on `H^t`, with `e` smoothing.
+* `TauCeti.Symbol.vectorSobolevWaveFrontSet_toDistribution_quantizeSobolev_subset`: the order
+  shift `WF_{s - m}(Op(a) v) ⊆ WF_s(v)` for systems.
+* `Symbol.vectorSobolevWaveFrontSet_toDistribution_inter_subset_quantizeSobolev_of_isEllipticOn`,
+  `Symbol.vectorSobolevWaveFrontSet_toDistribution_subset_quantizeSobolev_union_characteristicSet`:
+  **microlocal Sobolev elliptic regularity for systems**: `WF_{s + m}(v) ∩ (U × Γ) ⊆ WF_s(Op(a) v)`
+  if `a` is elliptic on `U × Γ` at large frequencies, and so
+  `WF_{s + m}(v) ⊆ WF_s(Op(a) v) ∪ Char(a)`.
 * `TauCeti.Symbol.vectorWaveFrontSet_toDistribution_inter_subset_quantizeSobolev_of_isEllipticOn`:
   if the system `a` is elliptic on `U × Γ` at large frequencies, then
   `WF(v) ∩ (U × Γ) ⊆ WF(Op(a) v)`.
@@ -144,6 +170,8 @@ identity on every component, and the argument above runs on the component `ℓ v
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, Springer, 1985,
   §18.1, Theorem 18.1.28 (elliptic regularity) and the description of `WF(u)` by the operators of
   order `0` mapping `u` to a smooth function, in the same section.
+* L. Hörmander, *Lectures on Nonlinear Hyperbolic Differential Equations*, Springer, 1997,
+  §11.1 (the `H^s` wave front set and its behaviour under pseudodifferential operators).
 -/
 
 public section
@@ -192,6 +220,25 @@ theorem smul_mem_characteristicSet_iff {a : Symbol n V W m} {x ξ : CoordinateSp
   exact ⟨fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, (key h₃).1 h₂, h₃, h₄⟩,
     fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, (key h₃).2 h₂, h₃, h₄⟩⟩
 
+/-- **The characteristic set is local.** If the coefficients of two symbols of order `m` agree at
+all positions near `x`, then `(x, ξ)` is a characteristic point of one exactly when it is one of the
+other. -/
+theorem mem_characteristicSet_congr {a b : Symbol n V W m} {x ξ : CoordinateSpace n}
+    (h : ∀ᶠ y in 𝓝 x, ∀ η, a.coefficient (y, η) = b.coefficient (y, η)) :
+    (x, ξ) ∈ a.characteristicSet ↔ (x, ξ) ∈ b.characteristicSet := by
+  -- Ellipticity on a conic neighbourhood passes between `a` and `b` over the positions where
+  -- they agree.
+  have key {a b : Symbol n V W m} (h : ∀ᶠ y in 𝓝 x, ∀ η, a.coefficient (y, η) =
+      b.coefficient (y, η)) (hb : (x, ξ) ∉ b.characteristicSet) :
+      (x, ξ) ∉ a.characteristicSet := fun ha ↦ by
+    obtain ⟨U, hU, Γ, hΓ, hξΓ, hcone, R, hell⟩ :=
+      not_not.1 (not_and.1 (mem_characteristicSet_iff.not.1 hb) ha.1)
+    set U' := U ∩ {y | ∀ η, a.coefficient (y, η) = b.coefficient (y, η)}
+    exact ha.2 ⟨U', inter_mem hU h, Γ, hΓ, hξΓ, hcone, R,
+      (hell.mono (S' := {q | q.1 ∈ U' ∧ q.2 ∈ Γ ∧ R ≤ ‖q.2‖}) fun p hp ↦ ⟨hp.1.1, hp.2⟩).congr rfl
+        fun p hp ↦ hp.1.2 p.2⟩
+  exact ⟨not_imp_not.1 (key h), not_imp_not.1 (key (h.mono fun _ hy η ↦ (hy η).symm))⟩
+
 /-- A symbol elliptic above some radius has no characteristic points. -/
 theorem IsEllipticAbove.characteristicSet_eq_empty {a : Symbol n V W m} {R : ℝ}
     (ha : a.IsEllipticAbove R) : a.characteristicSet = ∅ :=
@@ -205,10 +252,8 @@ theorem notMem_characteristicSet_of_eq_id {c : Symbol n V V 0} {x₀ ξ₀ : Coo
     (hcone : ∀ t : ℝ, 0 < t → ∀ η ∈ Γ, t • η ∈ Γ) {R : ℝ}
     (hcΓ : ∀ x ∈ U, ∀ ξ ∈ Γ, R ≤ ‖ξ‖ → c.coefficient (x, ξ) = ContinuousLinearMap.id ℂ V) :
     (x₀, ξ₀) ∉ c.characteristicSet := fun h ↦
-  h.2 ⟨U, hU, Γ, hΓ, hξ₀, hcone, R, isEllipticOn_iff.2 fun _ _ ↦ ⟨1, fun p hp _ ↦ by
-    rw [hcΓ p.1 hp.1 p.2 hp.2.1 hp.2.2, ContinuousLinearMap.inverse_id]
-    exact ⟨⟨ContinuousLinearEquiv.refl ℂ V, rfl⟩, by
-      simpa using ContinuousLinearMap.norm_id_le (𝕜 := ℂ) (E := V)⟩⟩⟩
+  h.2 ⟨U, hU, Γ, hΓ, hξ₀, hcone, R,
+    isEllipticOn_of_coefficient_eq_id fun p hp ↦ hcΓ p.1 hp.1 p.2 hp.2.1 hp.2.2⟩
 
 /-- A symbol elliptic in a conic neighbourhood of `(x₀, ξ₀)` stays elliptic there, at larger
 frequencies, after adding a symbol of lower order: over a compact ball of positions the
@@ -368,18 +413,128 @@ theorem exists_toDistr_quantizeSobolev_eq_sub {a : Symbol n V W m}
 
 end ParametrixIdentity
 
-/-! ### Microlocal elliptic regularity for systems
+/-! ### Microlocal Sobolev regularity of systems
 
 A symbol with values in `V →L[ℂ] W` is a system of pseudodifferential operators, the form in which
-an operator between vector bundles appears in local frames. Its action on `V`-valued
-distributions is measured by the wave front set of vector-valued distributions, the union of the
-wave front sets of the components (`Distribution.vectorWaveFrontSet`). Ellipticity of the system
-is invertibility of the matrix `a(x, ξ)`, which says nothing about its entries, so microlocal
-elliptic regularity does not reduce to the scalar case entry by entry. The microlocal left
-parametrix `b` is built for the system, but the microlocal cutoff `c ∼ b # a` can be taken scalar,
-`c = c₁ Id_V`. Such a cutoff acts on each component separately
-(`TauCeti.Symbol.postcomp_comp_quantizeSobolev_map_smulRight_id`), and so it is microlocally the
-identity on every component. -/
+an operator between vector bundles appears in local frames. The `H^s` regularity of a `V`-valued
+distribution in a direction is measured by its `H^s` wave front set, the union of the `H^s` wave
+front sets of its components (`Distribution.vectorSobolevWaveFrontSet`). Ellipticity of the system
+is invertibility of the matrix `a(x, ξ)`, not of its entries, so microlocal elliptic regularity
+does not follow entry by entry from the scalar statement
+`HasCompactSpatialSupport.isMicrolocallySobolevAt_toDistribution_of_quantizeSobolev`; the
+parametrix is built for the system, with a scalar microlocal cutoff `c = c₁ Id_V`. -/
+
+section SobolevOrderShift
+
+variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
+  [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W]
+
+/-- **Systems lose their order microlocally.** For a symbol `a` of order `m` with values in
+`V →L[ℂ] W` and compact spatial support, where `V` is finite-dimensional, and every
+`v ∈ H^t(ℝⁿ; V)`, `WF_{s - m}(Op(a) v) ⊆ WF_s(v)`, for the `H^s` wave front sets of
+vector-valued distributions. -/
+theorem vectorSobolevWaveFrontSet_toDistribution_quantizeSobolev_subset {a : Symbol n V W m}
+    (ha : a.HasCompactSpatialSupport) (s t : ℝ) :
+    haveI : CompleteSpace V := FiniteDimensional.completeSpace ℂ V
+    ∀ v : H^{t}(CoordinateSpace n, V),
+      (toDistribution ⊤ (a.quantizeSobolev ha t v).toDistr).vectorSobolevWaveFrontSet (s - m) ⊆
+        (toDistribution ⊤ v.toDistr).vectorSobolevWaveFrontSet s := by
+  have : CompleteSpace V := FiniteDimensional.completeSpace ℂ V
+  intro v p hp
+  let b := Module.finBasis ℂ V
+  obtain ⟨ℓ, hp⟩ := mem_vectorSobolevWaveFrontSet_iff.1 hp
+  -- The component of `Op(a) v` along `ℓ` is a sum of scalar quantizations of components of `v`.
+  rw [mapCLM_toDistribution_quantizeSobolev_eq_sum ha b ℓ t v] at hp
+  obtain ⟨j, -, hj⟩ := mem_iUnion₂.1 (sobolevWaveFrontSet_sum_subset _ _ _ hp)
+  refine sobolevWaveFrontSet_mapCLM_subset_vectorSobolevWaveFrontSet s
+    (b.coord j).toContinuousLinearMap _ ?_
+  rw [← BesselPotentialSpace.toDistribution_toDistr_postcomp]
+  exact (ha.map _).sobolevWaveFrontSet_toDistribution_quantizeSobolev_subset s _ hj
+
+end SobolevOrderShift
+
+section SobolevEllipticRegularity
+
+variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+  [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
+
+/-- **Microlocal Sobolev elliptic regularity for systems on a conic region.** Let the symbol `a` of
+order `m` with values in `V →L[ℂ] W` and compact spatial support be elliptic on the points `(x, ξ)`
+with `x ∈ U`, `ξ ∈ Γ` and `‖ξ‖ ≥ R`, for an open set `U` and an open cone `Γ`. Then for every
+`v ∈ H^t(ℝⁿ; V)`, `WF_{s + m}(v) ∩ (U × Γ) ⊆ WF_s(Op(a) v)`, for the `H^s` wave front sets of
+vector-valued distributions. -/
+theorem vectorSobolevWaveFrontSet_toDistribution_inter_subset_quantizeSobolev_of_isEllipticOn
+    {a : Symbol n V W m} (ha : a.HasCompactSpatialSupport) (s t : ℝ) :
+    haveI : CompleteSpace W := FiniteDimensional.completeSpace ℂ W
+    ∀ (v : H^{t}(CoordinateSpace n, V)) {U Γ : Set (CoordinateSpace n)}, IsOpen U → IsOpen Γ →
+      (∀ r : ℝ, 0 < r → ∀ η ∈ Γ, r • η ∈ Γ) → ∀ {R : ℝ},
+        a.IsEllipticOn {p | p.1 ∈ U ∧ p.2 ∈ Γ ∧ R ≤ ‖p.2‖} →
+        (toDistribution ⊤ v.toDistr).vectorSobolevWaveFrontSet (s + m) ∩ U ×ˢ Γ ⊆
+          (toDistribution ⊤ (a.quantizeSobolev ha t v).toDistr).vectorSobolevWaveFrontSet s := by
+  have : CompleteSpace W := FiniteDimensional.completeSpace ℂ W
+  intro v U Γ hU hΓ hcone R hell
+  rintro ⟨x₀, ξ₀⟩ ⟨hp, hx₀, hξ₀⟩
+  -- A scalar microlocal cutoff `c₁`, the identity near `(x₀, ξ₀)` and supported where `a` is
+  -- elliptic, and the microlocal parametrix identity `Op(c) v = Op(q) (Op(a) v) - Op(e) v` for
+  -- `c = c₁ Id_V`.
+  obtain ⟨c₁, hc₁, hc₁S, U', Γ', hU', hx₀', hΓ', hξ₀', hcone', R', hc₁1⟩ :=
+    exists_microlocalCutoff_of_mem (V := ℂ) hU hx₀ hΓ hξ₀ hcone R
+  set Ψ := ((ContinuousLinearMap.apply ℂ ℂ (1 : ℂ)).smulRight
+    (ContinuousLinearMap.id ℂ V)).restrictScalars ℝ
+  obtain ⟨q, hq, e, he, hes, hid⟩ := exists_toDistr_quantizeSobolev_eq_sub ha hell
+    (hc₁.map Ψ) (c := c₁.map Ψ) fun p hp ↦ by simp [Ψ, hc₁S p hp]
+  -- A component `ℓ v` of `v` is not microlocally `H^{s + m}` at `(x₀, ξ₀)`, so neither is
+  -- `Op(c₁) (ℓ v) = ℓ (Op(c) v)`, since `c₁` is elliptic of order `0` near `(x₀, ξ₀)`.
+  obtain ⟨ℓ, hℓ⟩ := mem_vectorSobolevWaveFrontSet_iff.1 hp
+  obtain ⟨-, hξ0, hℓ⟩ := mem_sobolevWaveFrontSet_iff.1 hℓ
+  have h : (x₀, ξ₀) ∈ (toDistribution ⊤ (c₁.quantizeSobolev hc₁ t
+      (BesselPotentialSpace.postcomp _ t 2 ℓ v)).toDistr).sobolevWaveFrontSet (s + m) := by
+    refine mem_sobolevWaveFrontSet_iff.2 ⟨trivial, hξ0, fun h ↦ hℓ ?_⟩
+    have h' := hc₁.isMicrolocallySobolevAt_toDistribution_of_quantizeSobolev
+      (hU'.mem_nhds hx₀') hΓ' hcone' hξ₀'
+      (isEllipticOn_of_coefficient_eq_id fun p hp ↦ hc₁1 p.1 hp.1 p.2 hp.2.1 hp.2.2) h
+    rwa [add_zero, BesselPotentialSpace.toDistribution_toDistr_postcomp] at h'
+  rw [← postcomp_quantizeSobolev_map_smulRight_id hc₁ ℓ t v,
+    BesselPotentialSpace.toDistribution_toDistr_postcomp, hid t v, map_sub, map_sub] at h
+  rcases sobolevWaveFrontSet_sub_subset _ _ _ h with h | h
+  · -- The component of `Op(q) (Op(a) v)` is `H^{s + m}` wherever `Op(a) v` is `H^s`.
+    rw [← sub_neg_eq_add] at h
+    exact vectorSobolevWaveFrontSet_toDistribution_quantizeSobolev_subset hq s (t - m) _
+      (sobolevWaveFrontSet_mapCLM_subset_vectorSobolevWaveFrontSet _ ℓ _ h)
+  · -- The component of `Op(e) v` lies in every `H^r`, since `e` is smoothing.
+    rw [← BesselPotentialSpace.toDistribution_toDistr_postcomp,
+      MemSobolev.sobolevWaveFrontSet_toDistribution_eq_empty (by
+        rw [BesselPotentialSpace.toDistr_postcomp]
+        exact (hes.memSobolev_toDistr_quantizeSobolev he t (s + m) v).postcomp ℓ)] at h
+    exact h.elim
+
+/-- **Microlocal Sobolev elliptic regularity for systems.** For a symbol `a` of order `m` with
+values in `V →L[ℂ] W` and compact spatial support, and every `v ∈ H^t(ℝⁿ; V)`, every direction in
+which `v` is not `H^{s + m}` is one in which `Op(a) v` is not `H^s`, or a characteristic point of
+`a`: `WF_{s + m}(v) ⊆ WF_s(Op(a) v) ∪ Char(a)`. -/
+theorem vectorSobolevWaveFrontSet_toDistribution_subset_quantizeSobolev_union_characteristicSet
+    {a : Symbol n V W m} (ha : a.HasCompactSpatialSupport) (s t : ℝ) :
+    haveI : CompleteSpace W := FiniteDimensional.completeSpace ℂ W
+    ∀ v : H^{t}(CoordinateSpace n, V),
+      (toDistribution ⊤ v.toDistr).vectorSobolevWaveFrontSet (s + m) ⊆
+        (toDistribution ⊤ (a.quantizeSobolev ha t v).toDistr).vectorSobolevWaveFrontSet s ∪
+          a.characteristicSet := by
+  intro v
+  exact subset_union_characteristicSet (fun _ hp ↦ (vectorSobolevWaveFrontSet_subset _ _ hp).2)
+    (vectorSobolevWaveFrontSet_toDistribution_inter_subset_quantizeSobolev_of_isEllipticOn ha s t
+      v)
+
+end SobolevEllipticRegularity
+
+/-! ### Microlocal elliptic regularity for systems
+
+The singularities of a `V`-valued distribution are measured by the wave front set of vector-valued
+distributions, the union of the wave front sets of the components
+(`Distribution.vectorWaveFrontSet`). Away from the zero section, the wave front set of each
+component is the closure of the union of its `H^s` wave front sets. Since the set of covectors in
+`U × Γ` at which `Op(a) v` is microlocally smooth is open, microlocal elliptic regularity for
+systems follows from its `H^s` form above
+(`Distribution.vectorWaveFrontSet_inter_subset_of_forall_vectorSobolevWaveFrontSet`). -/
 
 section EllipticRegularity
 
@@ -399,35 +554,10 @@ theorem vectorWaveFrontSet_toDistribution_inter_subset_quantizeSobolev_of_isElli
         a.IsEllipticOn {p | p.1 ∈ U ∧ p.2 ∈ Γ ∧ R ≤ ‖p.2‖} →
         (toDistribution ⊤ v.toDistr).vectorWaveFrontSet ∩ U ×ˢ Γ ⊆
           (toDistribution ⊤ (a.quantizeSobolev ha t v).toDistr).vectorWaveFrontSet := by
-  have : CompleteSpace W := FiniteDimensional.completeSpace ℂ W
   intro v U Γ hU hΓ hcone R hell
-  rintro ⟨x₀, ξ₀⟩ ⟨hp, hx₀, hξ₀⟩
-  -- A scalar microlocal cutoff `c₁`, the identity near `(x₀, ξ₀)` and supported where `a` is
-  -- elliptic, and the microlocal parametrix identity `Op(c) v = Op(q) (Op(a) v) - Op(e) v` for
-  -- `c = c₁ Id_V`.
-  obtain ⟨c₁, hc₁, hc₁S, U', Γ', hU', hx₀', hΓ', hξ₀', hcone', R', hc₁1⟩ :=
-    exists_microlocalCutoff_of_mem (V := ℂ) hU hx₀ hΓ hξ₀ hcone R
-  set Ψ := ((ContinuousLinearMap.apply ℂ ℂ (1 : ℂ)).smulRight
-    (ContinuousLinearMap.id ℂ V)).restrictScalars ℝ
-  obtain ⟨q, hq, e, he, hes, hid⟩ := exists_toDistr_quantizeSobolev_eq_sub ha hell
-    (hc₁.map Ψ) (c := c₁.map Ψ) fun p hp ↦ by simp [Ψ, hc₁S p hp]
-  -- A component `ℓ v` of `v` is singular at `(x₀, ξ₀)`, and so is `Op(c₁) (ℓ v) = ℓ (Op(c) v)`.
-  obtain ⟨ℓ, hℓ⟩ := mem_vectorWaveFrontSet_iff.1 hp
-  have hw := BesselPotentialSpace.toDistribution_toDistr_postcomp (Ω := ⊤) ℓ v
-  have h := waveFrontSet_toDistribution_inter_subset_quantizeSobolev hc₁ t
-    (BesselPotentialSpace.postcomp _ t 2 ℓ v) hU' hΓ' hcone' hc₁1 ⟨hw ▸ hℓ, hx₀', hξ₀'⟩
-  rw [← postcomp_quantizeSobolev_map_smulRight_id hc₁ ℓ t v,
-    BesselPotentialSpace.toDistribution_toDistr_postcomp, hid t v, map_sub, map_sub] at h
-  rcases waveFrontSet_sub_subset _ _ h with h | h
-  · -- The component of `Op(q) (Op(a) v)` is singular only where `Op(a) v` is.
-    exact vectorWaveFrontSet_toDistribution_quantizeSobolev_subset hq (t - m) _
-      (waveFrontSet_mapCLM_subset_vectorWaveFrontSet ℓ _ h)
-  · -- The component of `Op(e) v` lies in every `H^s`, since `e` is smoothing.
-    rw [← BesselPotentialSpace.toDistribution_toDistr_postcomp,
-      waveFrontSet_toDistribution_eq_empty fun s ↦ by
-        rw [BesselPotentialSpace.toDistr_postcomp]
-        exact (hes.memSobolev_toDistr_quantizeSobolev he t s v).postcomp ℓ] at h
-    exact h.elim
+  exact vectorWaveFrontSet_inter_subset_of_forall_vectorSobolevWaveFrontSet (hU.prod hΓ) m
+    fun s ↦ vectorSobolevWaveFrontSet_toDistribution_inter_subset_quantizeSobolev_of_isEllipticOn ha
+      s t v hU hΓ hcone hell
 
 /-- **Microlocal elliptic regularity for systems.** For a symbol `a` with values in `V →L[ℂ] W`
 and compact spatial support, and every `v ∈ H^t(ℝⁿ; V)`, every singularity of `v` is a singularity

@@ -10,6 +10,7 @@ public import TauCeti.Topology.VectorBundle.Hom
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
+import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.Topology.Algebra.Module.Trace
 import TauCeti.Topology.VectorBundle.Coordinates
 import TauCeti.Topology.VectorBundle.Trivialization
@@ -27,9 +28,7 @@ A section of a hom bundle with finite-dimensional source fibres is smooth if and
 it sends every globally smooth section to a smooth section. This turns smoothness of
 tensorial operations on sections into smoothness of the associated tensor field, by
 applying the criterion once for each argument. Its sufficient direction also holds for `C^n`
-smoothness on a set (`TauCeti.Manifold.contMDiffOn_hom_of_forall_contMDiff`). In particular,
-multiplying a `C^n` hom-bundle section by a constant scalar acting on the target fibres gives a
-`C^n` section (`TauCeti.Manifold.contMDiffOn_hom_const_smul`).
+smoothness on a set (`TauCeti.Manifold.contMDiffOn_hom_of_forall_contMDiff`).
 
 The criterion applies over arbitrary smooth finite-dimensional manifolds, including
 noncompact manifolds and manifolds with boundary, and places no finite-dimensionality
@@ -54,9 +53,13 @@ particular the inverses of a `C^n` family of equivalences are `C^n`
 bilinear pairing between trivial bundles is a smooth hom-bundle section
 (`TauCeti.contMDiff_const_bundlePairing`). A hom-bundle section whose coordinate expressions are
 constant on the common frame domains is smooth
-(`TauCeti.contMDiff_hom_bundle_of_inCoordinates_eq_const`). A fibrewise map whose expressions in
-the preferred trivializations are `C^n` families of continuous linear maps of the model fibres is
-`C^n` on total spaces (`TauCeti.contMDiff_bundleMap_of_contMDiffOn_coordinates`, and
+(`TauCeti.contMDiff_hom_bundle_of_inCoordinates_eq_const`); in particular so is a constant linear
+map between trivial bundles (`TauCeti.contMDiff_const_trivialHom`), and a constant linear map
+between the model fibres of two vector bundle cores over `M` with the same chart domains and
+preferred charts which intertwines their coordinate changes
+(`VectorBundleCore.contMDiff_hom_const_of_coordChange`). A fibrewise map whose
+expressions in the preferred trivializations are `C^n` families of continuous linear maps of the
+model fibres is `C^n` on total spaces (`TauCeti.contMDiff_bundleMap_of_contMDiffOn_coordinates`, and
 `TauCeti.contMDiff_bundleMap_of_contMDiffOn_symm` with the expressions read through the inverse
 trivializations).
 
@@ -64,12 +67,17 @@ Fibrewise composition preserves joint `Cⁿ` regularity along any common base ma
 (`ContMDiff.clm_bundle_comp`, and `ContMDiffWithinAt.clm_bundle_comp` within a set). The
 corresponding native section operation is `ContMDiffSection.clmComp`; it requires no finite rank
 or completeness assumption.
+Multiplying a `C^n` hom-bundle section by a constant scalar acting on the target fibres gives a
+`C^n` section (`TauCeti.Manifold.contMDiffOn_hom_const_smul`), with no finiteness or regularity
+assumption on the bundles.
 
 Negation of a hom-bundle section along any base map preserves its regularity
 (`ContMDiff.clm_bundle_neg`). Taking the ordinary trace of an endomorphism family along a
 base map preserves its regularity, including within sets
 (`ContMDiffWithinAt.trace_clm_bundle` and `MDifferentiableWithinAt.trace_clm_bundle`), without any
-differentiability assumption on the bundle transition maps.
+differentiability assumption on the bundle transition maps and no finite-dimensionality
+assumption on the model fibre (the trace of an endomorphism of a fibre without a finite basis is
+`0`).
 
 Finally, a family of fibrewise linear maps with finite-dimensional model source is a `C^n`
 section of the hom bundle exactly when the map of total spaces it induces is `C^n`
@@ -187,23 +195,6 @@ theorem contMDiff_hom_iff (A : Π x : M, V x →L[ℝ] W x) :
         ContMDiff I (I.prod 𝓘(ℝ, G)) ∞ (fun x ↦ TotalSpace.mk' G x (A x (s x))) :=
   ⟨fun hA _ hs ↦ hA.clm_bundle_apply hs, fun hA ↦ contMDiffOn_univ.1
     (contMDiffOn_hom_of_forall_contMDiff le_rfl le_rfl fun s hs ↦ (hA s hs).contMDiffOn)⟩
-
-omit [ContMDiffVectorBundle ∞ G W I] in
-/-- Multiplying a `C^n` hom-bundle section with finite-dimensional source fibres by a constant
-of a normed field extension `𝕜` of `ℝ` acting on the target fibres gives a `C^n` section. -/
-theorem contMDiffOn_hom_const_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 G] [IsScalarTower ℝ 𝕜 G] [∀ x, Module 𝕜 (W x)]
-    [∀ x, IsScalarTower ℝ 𝕜 (W x)] [∀ x, ContinuousConstSMul 𝕜 (W x)] [VectorBundle 𝕜 G W]
-    {n : ℕ∞ω} (hn : n ≤ ∞) [ContMDiffVectorBundle n G W I] {u : Set M}
-    {A : Π x : M, V x →L[ℝ] W x} (c : 𝕜)
-    (hA : ContMDiffOn I (I.prod 𝓘(ℝ, F →L[ℝ] G)) n
-      (fun y ↦ TotalSpace.mk' (F →L[ℝ] G) y (A y)) u) :
-    ContMDiffOn I (I.prod 𝓘(ℝ, F →L[ℝ] G)) n
-      (fun y ↦ TotalSpace.mk' (F →L[ℝ] G) y ((c • A) y)) u := by
-  have : ContMDiffVectorBundle n F V I := .of_le hn
-  refine contMDiffOn_hom_of_forall_contMDiff hn le_rfl fun s hs ↦ ?_
-  exact ContMDiffOn.smul_totalSpace (a := fun _ ↦ c) contMDiffOn_const
-    (hA.clm_bundle_apply ((hs.of_le hn).contMDiffOn))
 
 section PullbackForm
 
@@ -343,6 +334,39 @@ theorem contMDiff_id_endomorphism
     (c := fun _ ↦ ContinuousLinearMap.id 𝕜 F₁)
     fun _ _ hx _ ↦ ContinuousLinearMap.inCoordinates_id hx
 
+/-- A constant linear map between the model fibres is a smooth section of the hom bundle between
+the two trivial bundles. -/
+theorem contMDiff_const_trivialHom (L : F₁ →L[𝕜] F₂) :
+    ContMDiff I (I.prod 𝓘(𝕜, F₁ →L[𝕜] F₂)) n fun x : M ↦
+      TotalSpace.mk' (F₁ →L[𝕜] F₂) (E := fun x ↦ Trivial M F₁ x →L[𝕜] Trivial M F₂ x) x L :=
+  contMDiff_hom_bundle_of_inCoordinates_eq_const (c := fun _ ↦ L) fun _ _ _ _ ↦ by
+    simp only [ContinuousLinearMap.inCoordinates, Trivial.fiberBundle_trivializationAt',
+      Trivial.continuousLinearMapAt_trivialization, Trivial.symmL_trivialization,
+      ContinuousLinearMap.comp_id, ContinuousLinearMap.id_comp]
+
+/-- A constant fibre map `φ` between two vector bundle cores over `M`, which have the same chart
+domains and the same preferred chart at each point, is a `C^n` section of the hom bundle as soon
+as it intertwines the coordinate changes: in the preferred trivializations at `x₀` it is `φ` near
+`x₀`. -/
+theorem _root_.VectorBundleCore.contMDiff_hom_const_of_coordChange {ι : Type*}
+    (Z₁ : VectorBundleCore 𝕜 M F₁ ι) (Z₂ : VectorBundleCore 𝕜 M F₂ ι)
+    (hidx : Z₂.indexAt = Z₁.indexAt) (hbase : Z₂.baseSet = Z₁.baseSet)
+    (φ : F₁ →L[𝕜] F₂) (hφ : ∀ {i j : ι} {y : M} (v : F₁), y ∈ Z₁.baseSet i → y ∈ Z₁.baseSet j →
+      Z₂.coordChange i j y (φ v) = φ (Z₁.coordChange i j y v)) :
+    ContMDiff I (I.prod 𝓘(𝕜, F₁ →L[𝕜] F₂)) n
+      (fun x ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂) (E := fun x ↦ Z₁.Fiber x →L[𝕜] Z₂.Fiber x) x φ) := by
+  refine contMDiff_hom_bundle_of_inCoordinates_eq_const (V := Z₁.Fiber) (W := Z₂.Fiber)
+    (c := fun _ ↦ φ) fun x₀ y hy _ ↦ ?_
+  -- The preferred trivialization of a core at `x₀` has base set `Z₁.baseSet (Z₁.indexAt x₀)`.
+  have hy : y ∈ Z₁.baseSet (Z₁.indexAt x₀) := hy
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  refine (congrArg (fun T ↦ T v) (Z₁.inCoordinates_eq Z₂ (x₀ := x₀) (y₀ := x₀) φ hy
+    (by rwa [hidx, hbase]))).trans ?_
+  simp only [ContinuousLinearMap.comp_apply, hidx]
+  -- The coordinate change back to the chart at `x₀` undoes the one to the chart at `y`.
+  rw [hφ _ (Z₁.mem_baseSet_at y) hy,
+    Z₁.coordChange_comp _ _ _ y ⟨⟨hy, Z₁.mem_baseSet_at y⟩, hy⟩ v, Z₁.coordChange_self _ y hy v]
+
 end ConstantCoordinates
 
 end TauCeti
@@ -426,6 +450,45 @@ theorem ContMDiffSection.clmComp_apply
     A.clmComp C x = (A x).comp (C x) := (rfl)
 
 end Composition
+
+namespace TauCeti.Manifold
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+  {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
+  [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
+  [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+  [FiberBundle G W] [VectorBundle ℝ G W]
+
+/-- Multiplying a `C^n` hom-bundle section by a constant of a normed field extension `𝕜` of `ℝ`
+acting on the target fibres gives a `C^n` section. No finiteness of the source fibres and no
+regularity of the bundles is needed. -/
+theorem contMDiffOn_hom_const_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 G] [IsScalarTower ℝ 𝕜 G] [∀ x, Module 𝕜 (W x)]
+    [∀ x, IsScalarTower ℝ 𝕜 (W x)] [∀ x, ContinuousConstSMul 𝕜 (W x)] [VectorBundle 𝕜 G W]
+    {n : ℕ∞ω} {u : Set M}
+    {A : Π x : M, V x →L[ℝ] W x} (c : 𝕜)
+    (hA : ContMDiffOn I (I.prod 𝓘(ℝ, F →L[ℝ] G)) n
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] G) y (A y)) u) :
+    ContMDiffOn I (I.prod 𝓘(ℝ, F →L[ℝ] G)) n
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] G) y ((c • A) y)) u := by
+  have hS : ContMDiff I (I.prod 𝓘(ℝ, G →L[ℝ] G)) n fun y : M ↦
+      TotalSpace.mk' (G →L[ℝ] G) (E := fun z ↦ W z →L[ℝ] W z) y
+        (c • ContinuousLinearMap.id ℝ (W y)) :=
+    TauCeti.contMDiff_hom_bundle_of_inCoordinates_eq_const
+      (c := fun _ ↦ c • ContinuousLinearMap.id ℝ G) fun a y hy _ ↦ by
+      rw [ContinuousLinearMap.inCoordinates_smul, ContinuousLinearMap.inCoordinates_id hy]
+  intro x hx
+  exact (hS x).contMDiffWithinAt.clm_bundle_comp (hA x hx) |>.congr_of_eventuallyEq
+    (Filter.Eventually.of_forall fun y ↦ congrArg (TotalSpace.mk y) (by ext; simp))
+    (congrArg (TotalSpace.mk x) (by ext; simp))
+
+end TauCeti.Manifold
 
 section Neg
 
@@ -993,7 +1056,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [TopologicalSpace M] [ChartedSpace H M]
   [NormedAddCommGroup EB] [NormedSpace 𝕜 EB] [TopologicalSpace HB]
   {IB : ModelWithCorners 𝕜 EB HB} [TopologicalSpace B] [ChartedSpace HB B]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)]
   [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
@@ -1002,27 +1065,34 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   {A : ∀ y, V (b y) →L[𝕜] V (b y)}
 
 /-- Taking the ordinary trace preserves the regularity of an endomorphism family within a
-set, along a base map. No differentiability of the bundle transition maps is needed. -/
+set, along a base map. No differentiability of the bundle transition maps is needed, and the model
+fibre need not be finite-dimensional: if it is not, every fibre trace is `0` by convention. -/
 theorem ContMDiffWithinAt.trace_clm_bundle
     (hA : ContMDiffWithinAt I (IB.prod 𝓘(𝕜, F →L[𝕜] F)) n
       (fun y ↦ TotalSpace.mk' (F →L[𝕜] F) (E := fun z ↦ V z →L[𝕜] V z)
         (b y) (A y)) s x) :
     ContMDiffWithinAt I 𝓘(𝕜) n (fun y ↦ LinearMap.trace 𝕜 (V (b y)) (A y).toLinearMap) s x := by
-  obtain ⟨hb, hcoord⟩ := (contMDiffWithinAt_hom_bundle _).mp hA
-  let e := trivializationAt F V (b x)
-  have htrace {y : M} (hy : b y ∈ e.baseSet) :
-      TauCeti.traceCLM 𝕜 F
-        (ContinuousLinearMap.inCoordinates F V F V (b x) (b y) (b x) (b y) (A y)) =
-        LinearMap.trace 𝕜 (V (b y)) (A y).toLinearMap := by
-    rw [ContinuousLinearMap.inCoordinates_eq_conjContinuousAlgEquiv hy, TauCeti.traceCLM_apply]
-    exact LinearMap.trace_conj' (A y).toLinearMap
-      (e.continuousLinearEquivAt 𝕜 (b y) hy).toLinearEquiv
-  have ht := (contMDiffWithinAt_const (c := TauCeti.traceCLM 𝕜 F)).clm_apply hcoord
-  refine ht.congr_of_eventuallyEq ?_ ?_
-  · filter_upwards [hb.continuousWithinAt.preimage_mem_nhdsWithin
-      (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F V (b x)))] with y hy
-    exact (htrace hy).symm
-  · exact (htrace (mem_baseSet_trivializationAt F V (b x))).symm
+  by_cases hF : FiniteDimensional 𝕜 F
+  · obtain ⟨hb, hcoord⟩ := (contMDiffWithinAt_hom_bundle _).mp hA
+    let e := trivializationAt F V (b x)
+    have htrace {y : M} (hy : b y ∈ e.baseSet) :
+        TauCeti.traceCLM 𝕜 F
+          (ContinuousLinearMap.inCoordinates F V F V (b x) (b y) (b x) (b y) (A y)) =
+          LinearMap.trace 𝕜 (V (b y)) (A y).toLinearMap := by
+      rw [ContinuousLinearMap.inCoordinates_eq_conjContinuousAlgEquiv hy, TauCeti.traceCLM_apply]
+      exact LinearMap.trace_conj' (A y).toLinearMap
+        (e.continuousLinearEquivAt 𝕜 (b y) hy).toLinearEquiv
+    have ht := (contMDiffWithinAt_const (c := TauCeti.traceCLM 𝕜 F)).clm_apply hcoord
+    refine ht.congr_of_eventuallyEq ?_ ?_
+    · filter_upwards [hb.continuousWithinAt.preimage_mem_nhdsWithin
+        (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F V (b x)))] with y hy
+      exact (htrace hy).symm
+    · exact (htrace (mem_baseSet_trivializationAt F V (b x))).symm
+  · have hfin : ∀ y, ¬Module.Finite 𝕜 (V (b y)) := fun y h ↦ hF (Module.Finite.equiv
+      ((trivializationAt F V (b y)).continuousLinearEquivAt 𝕜 (b y)
+        (mem_baseSet_trivializationAt F V (b y))).toLinearEquiv)
+    simpa only [TauCeti.LinearMap.trace_eq_zero_of_not_finite (hfin _), LinearMap.zero_apply]
+      using contMDiffWithinAt_const
 
 /-- Taking the ordinary trace preserves regularity at a point along a base map. -/
 theorem ContMDiffAt.trace_clm_bundle

@@ -9,6 +9,8 @@ public import TauCeti.Probability.Process.TimeMeasure
 public import TauCeti.Probability.Process.Predictable.Basic
 public import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
+import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.Order.Interval.Set.LinearOrder
 import Mathlib.MeasureTheory.Function.LpSeminorm.Trim
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
 import Mathlib.MeasureTheory.Integral.Prod
@@ -36,8 +38,14 @@ integrals of arbitrary ambient-product-measurable functions.
 The horizon operators `predictableMeasureExtendLp` and `predictableMeasureRestrictLp`
 transport native predictable `Lᵖ` classes without exposing measure-equality casts. Extension
 by zero is an isometry; restriction is a contraction and is a left inverse to extension.
+Restricting a predictable `Lᵖ` class to a rectangle `(a,b]` splits into the difference of
+two horizon truncations (`indicator_Ioc_prod_eq_predictableMeasureExtendLp_sub`).
 The extension construction transports `TauCeti.extendByZeroLpₗᵢ` together with its
 representative identity, and its API follows the deterministic `timeMeasureExtendLp` API.
+
+Product-`L²` convergence to zero of differences between two strongly predictable process
+families implies that the pathwise square energy of their difference tends to zero in measure
+(`MeasureTheory.IsStronglyPredictable.tendsto_measure_lintegral_enorm_sub_sq_of_tendsto_eLpNorm`).
 
 ## References
 
@@ -417,6 +425,35 @@ theorem coeFn_predictableMeasureExtendLp_predictableMeasureRestrictLp (hST : S �
   ℱ.coeFn_predictableMeasureExtendLp_of_ae_eq P (𝕜 := 𝕜) hST
     (ℱ.coeFn_predictableMeasureRestrictLp P (𝕜 := 𝕜) hST f)
 
+/-- Restricting a predictable `Lᵖ` class to an interval `(a,b]` equals the difference of the
+zero-extensions of its horizon restrictions to `b` and `a`. -/
+theorem indicator_Ioc_prod_eq_predictableMeasureExtendLp_sub
+    (f : Lp E p (ℱ.predictableMeasure P T)) {a b : ℝ≥0} (hab : a ≤ b) (hbT : b ≤ T) :
+    letI : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
+    ((Lp.memLp f).indicator (measurableSet_predictable_Ioc_prod a b
+      (𝓕 := ℱ) MeasurableSet.univ).nullMeasurableSet).toLp
+        ((Ioc a b ×ˢ univ).indicator f) =
+      ℱ.predictableMeasureExtendLp P 𝕜 hbT (ℱ.predictableMeasureRestrictLp P 𝕜 hbT f) -
+        ℱ.predictableMeasureExtendLp P 𝕜 (hab.trans hbT)
+          (ℱ.predictableMeasureRestrictLp P 𝕜 (hab.trans hbT) f) := by
+  let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
+  have hdiff : (Ioc 0 b ×ˢ (univ : Set Ω)) \ (Ioc 0 a ×ˢ (univ : Set Ω)) =
+      Ioc a b ×ˢ (univ : Set Ω) := by
+    rw [Set.prod_sdiff_prod, sdiff_self, prod_empty, empty_union, Set.Ioc_sdiff_Ioc_of_le zero_le]
+  have hsub : Ioc 0 a ×ˢ (univ : Set Ω) ⊆ Ioc 0 b ×ˢ (univ : Set Ω) :=
+    prod_mono_left (Ioc_subset_Ioc_right hab)
+  apply Lp.ext
+  filter_upwards [((Lp.memLp f).indicator (measurableSet_predictable_Ioc_prod a b
+      (𝓕 := ℱ) MeasurableSet.univ).nullMeasurableSet).coeFn_toLp,
+    Lp.coeFn_sub
+      (ℱ.predictableMeasureExtendLp P 𝕜 hbT (ℱ.predictableMeasureRestrictLp P 𝕜 hbT f))
+      (ℱ.predictableMeasureExtendLp P 𝕜 (hab.trans hbT)
+        (ℱ.predictableMeasureRestrictLp P 𝕜 (hab.trans hbT) f)),
+    ℱ.coeFn_predictableMeasureExtendLp_predictableMeasureRestrictLp P (𝕜 := 𝕜) hbT f,
+    ℱ.coeFn_predictableMeasureExtendLp_predictableMeasureRestrictLp P (𝕜 := 𝕜)
+      (hab.trans hbT) f] with p hp hsub_ae hpb hpa
+  rw [hp, hsub_ae, Pi.sub_apply, hpb, hpa, ← Pi.sub_apply, ← indicator_sdiff hsub, hdiff]
+
 /-- Restriction preserves finite-mass indicator classes. -/
 @[simp]
 theorem predictableMeasureRestrictLp_indicatorConstLp (hST : S ≤ T)
@@ -521,12 +558,19 @@ theorem ae_eq_predictableMeasure_iff {E : Type*} [MeasurableSpace E] [Measurable
     f =ᵐ[ℱ.predictableMeasure P T] g ↔ f =ᵐ[(timeMeasure T).prod P] g :=
   ⟨ae_eq_of_ae_eq_trim, ae_eq_trim_of_measurable ℱ.predictable_le_prod hf hg⟩
 
+/-- For predictable functions the native `eLpNorm` coincides with the ambient time-product
+`eLpNorm`, at every exponent (in particular exponent two). -/
+theorem eLpNorm_predictableMeasure {E : Type*} [TopologicalSpace E] [ContinuousENorm E]
+    {f : ℝ≥0 × Ω → E} (hf : StronglyMeasurable[ℱ.predictable] f) (T : ℝ≥0) (p : ℝ≥0∞) :
+    eLpNorm f p (ℱ.predictableMeasure P T) = eLpNorm f p ((timeMeasure T).prod P) := by
+  rw [predictableMeasure_def, eLpNorm_trim ℱ.predictable_le_prod hf]
+
 /-- For predictable functions the native `MemLp` condition can be tested in the ambient
 product measure, at every exponent (in particular exponent two). -/
 theorem memLp_predictableMeasure_iff {E : Type*} [TopologicalSpace E] [ContinuousENorm E]
     {f : ℝ≥0 × Ω → E} (hf : StronglyMeasurable[ℱ.predictable] f) (T : ℝ≥0) (p : ℝ≥0∞) :
     MemLp f p (ℱ.predictableMeasure P T) ↔ MemLp f p ((timeMeasure T).prod P) := by
-  simp only [MemLp, predictableMeasure_def, eLpNorm_trim ℱ.predictable_le_prod hf]
+  simp only [MemLp, ℱ.eLpNorm_predictableMeasure P hf T p]
 
 end Dictionary
 
@@ -546,3 +590,39 @@ theorem memLp_indicator_Ioc_predictableMeasure {E : Type*} [TopologicalSpace E]
   by_cases hq : q.1 ∈ Ioc s t <;> simp [hq]
 
 end MeasureTheory.Filtration
+
+namespace MeasureTheory.IsStronglyPredictable
+
+open Filter
+open scoped Topology
+
+/-- For a strongly predictable process `H` and an s-finite measure `μ` on time, the pathwise
+square energy `ω ↦ ∫⁻ s, ‖H s ω‖ₑ ^ 2 ∂μ` is measurable. -/
+theorem measurable_lintegral_enorm_sq
+    {ι Ω' E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
+    [OrderClosedTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
+    {mΩ' : MeasurableSpace Ω'} {ℱ' : Filtration ι mΩ'}
+    {μ : Measure ι} [SFinite μ] [TopologicalSpace E] [ContinuousENorm E]
+    {H : ι → Ω' → E} (hH : IsStronglyPredictable ℱ' H) :
+    Measurable fun ω ↦ ∫⁻ s, ‖H s ω‖ₑ ^ 2 ∂μ :=
+  ((hH.mono ℱ'.predictable_le_prod).eNorm.pow_const 2).lintegral_prod_left'
+
+/-- Product-`L²` convergence to zero of differences between two families of strongly predictable
+processes implies that the pathwise square energy of their difference tends to zero in
+`Q`-measure. -/
+theorem tendsto_measure_lintegral_enorm_sub_sq_of_tendsto_eLpNorm
+    {ι Ω' E κ : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
+    [OrderClosedTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
+    {mΩ' : MeasurableSpace Ω'} {ℱ' : Filtration ι mΩ'}
+    {μ : Measure ι} {Q : Measure Ω'} [SFinite μ] [SFinite Q] [SeminormedAddCommGroup E]
+    {l : Filter κ} {F G : κ → ι → Ω' → E}
+    (hF : ∀ k, IsStronglyPredictable ℱ' (F k))
+    (hG : ∀ k, IsStronglyPredictable ℱ' (G k))
+    (hl2 : Tendsto (fun k ↦ eLpNorm (fun p : ι × Ω' ↦ F k p.1 p.2 - G k p.1 p.2) 2
+      (μ.prod Q)) l (𝓝 0))
+    {ε : ℝ≥0∞} (hε : 0 < ε) :
+    Tendsto (fun k ↦ Q {ω | ε ≤ ∫⁻ s, ‖F k s ω - G k s ω‖ₑ ^ 2 ∂μ}) l (𝓝 0) :=
+  TauCeti.tendsto_measure_le_lintegral_enorm_sq_of_tendsto_eLpNorm
+    (fun k ↦ (((hF k).sub (hG k)).mono ℱ'.predictable_le_prod).aestronglyMeasurable) hl2 hε
+
+end MeasureTheory.IsStronglyPredictable

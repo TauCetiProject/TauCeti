@@ -49,6 +49,8 @@ this compares base change to the fibre ring `B ⊗[R] κ(p)` with base change to
   whose image in `Q` is a unit has an `R`-linear right inverse.
 * `TensorProduct.AlgebraTensorModule.cancelBaseChangeTensor`: tensoring with two
   scalar-extended modules cancels both copies of the extended coefficient ring.
+* `TensorProduct.congrIntModule`: `A`-linear equivalence between tensor products `A ⊗[ℤ] M`
+  built from any two `ℤ`-module structures on a commutative ring `A`.
 * `LinearEquiv.baseChangeₛₗ`: a `σ`-semilinear equivalence `M ≃ M'` and a ring isomorphism
   `τ : A → B` restricting to `σ` give the `τ`-semilinear equivalence `A ⊗[R] M ≃ B ⊗[S] M'`.
 -/
@@ -297,9 +299,9 @@ theorem exists_rTensor_section {N P : Type*} [AddCommMonoid N] [Module R N]
       (TensorProduct.comm R Q N y) = TensorProduct.comm R Q P
         (AlgebraTensorModule.lTensor Q Q g y) :=
     LinearMap.rTensor_comm (g : N →ₗ[R] P) y
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, hcomm,
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hcomm,
     LinearMap.restrictScalars_apply, ← LinearMap.comp_apply, hs₀, LinearMap.id_apply,
-    LinearEquiv.coe_coe, comm_comm]
+    LinearEquiv.coe_toLinearMap, comm_comm]
 
 end FieldSections
 
@@ -320,6 +322,40 @@ theorem exists_smul_linearMap_eq_self {P : Type*} [AddCommMonoid P] [Module R P]
   | add x y hx hy => simp_all
 
 end Invertible
+
+section IntModule
+
+/-- Any two `ℤ`-module structures on a commutative ring `A` (such as `AddCommGroup.toIntModule A`
+and `Algebra.toModule` from an `Algebra ℤ A` instance) yield `A`-linearly isomorphic tensor
+products `A ⊗[ℤ] M`. -/
+def congrIntModule (A M : Type*) [CommRing A] [AddCommGroup M] [Module ℤ M]
+    (m₁ m₂ : Module ℤ A) [@SMulCommClass ℤ A A m₁.toSMul _]
+    [@SMulCommClass ℤ A A m₂.toSMul _] :
+    (@TensorProduct ℤ _ A M _ _ m₁ _) ≃ₗ[A] (@TensorProduct ℤ _ A M _ _ m₂ _) := by
+  obtain rfl : m₁ = m₂ := Subsingleton.elim m₁ m₂
+  exact LinearEquiv.refl A _
+
+/-- `TensorProduct.congrIntModule` sends a pure tensor `a ⊗ₜ[ℤ] x` to the corresponding pure
+tensor for the target `ℤ`-module structure. -/
+@[simp]
+theorem congrIntModule_tmul (A M : Type*) [CommRing A] [AddCommGroup M] [Module ℤ M]
+    (m₁ m₂ : Module ℤ A) [@SMulCommClass ℤ A A m₁.toSMul _]
+    [@SMulCommClass ℤ A A m₂.toSMul _] (a : A) (x : M) :
+    congrIntModule A M m₁ m₂ (@TensorProduct.tmul ℤ _ A M _ _ m₁ _ a x) =
+      @TensorProduct.tmul ℤ _ A M _ _ m₂ _ a x := by
+  obtain rfl : m₁ = m₂ := Subsingleton.elim m₁ m₂
+  rfl
+
+/-- The inverse of `TensorProduct.congrIntModule` swaps the two `ℤ`-module structures. -/
+@[simp]
+theorem congrIntModule_symm (A M : Type*) [CommRing A] [AddCommGroup M] [Module ℤ M]
+    (m₁ m₂ : Module ℤ A) [@SMulCommClass ℤ A A m₁.toSMul _]
+    [@SMulCommClass ℤ A A m₂.toSMul _] :
+    (congrIntModule A M m₁ m₂).symm = congrIntModule A M m₂ m₁ := by
+  obtain rfl : m₁ = m₂ := Subsingleton.elim m₁ m₂
+  rfl
+
+end IntModule
 
 end TensorProduct
 

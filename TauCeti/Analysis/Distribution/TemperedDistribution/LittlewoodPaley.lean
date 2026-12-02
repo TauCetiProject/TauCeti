@@ -9,13 +9,14 @@ public import Mathlib.Analysis.Distribution.Sobolev
 public import Mathlib.Analysis.Distribution.Support
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
 public import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
-import TauCeti.Analysis.Convolution.Commutator
+public import TauCeti.Analysis.Distribution.TemperedDistribution.ChangeOfVariables
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Distribution.TemperedDistribution.Translation
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
@@ -127,6 +128,8 @@ blocks `Δⱼ u`.
   `TemperedDistribution.littlewoodPaleyBlock_postcomp`,
   `TemperedDistribution.littlewoodPaleyBlock_postcomp_eq_compLp`: the blocks commute with the
   Bessel potentials and with post-composition by continuous linear maps on the fiber.
+* `TemperedDistribution.littlewoodPaleyBlock_compCLM_addRight`: the blocks commute with
+  translations.
 * `TemperedDistribution.littlewoodPaleyBlock_apply_apply`: the blocks are symmetric for the
   pairing with Schwartz functions, `(Δⱼ u) f = u (Δⱼ f)`.
 * `TemperedDistribution.littlewoodPaleyBlock_toTemperedDistributionCLM_eq_ite`: a Schwartz function
@@ -140,7 +143,8 @@ blocks `Δⱼ u`.
   `Lʳ` norms grow like `2^{j n (1 - 1/r)}`;
   `ContDiffBump.eLpNorm_fourierInv_inhomogeneousLittlewoodPaley_ne_zero`,
   `ContDiffBump.norm_toLp_fourierInv_inhomogeneousLittlewoodPaleySchwartz_pos`: each kernel `𝓕⁻ ψⱼ`
-  is nonzero in every `Lʳ`.
+  is nonzero in every `Lʳ`, and `ContDiffBump.eLpNorm_fourierInv_littlewoodPaley_ne_zero`: so is
+  the kernel of every homogeneous cutoff `φ.littlewoodPaley j`, `j ∈ ℤ`.
 * `ContDiffBump.integral_norm_pow_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_succ` and
   `ContDiffBump.exists_integral_norm_pow_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_le`: the
   `k`-th moments of the kernels `𝓕⁻ ψⱼ` are `O(2^{-jk})`.
@@ -155,9 +159,13 @@ blocks `Δⱼ u`.
 * `ContDiffBump.integral_fourierInv_inhomogeneousLittlewoodPaley_succ`: the kernels `𝓕⁻ ψⱼ`,
   `j ≥ 1`, have integral zero.
 * `ContDiffBump.fourierInv_inhomogeneousLittlewoodPaley_neg`: the kernels `𝓕⁻ ψⱼ` are even.
-* `TemperedDistribution.littlewoodPaleyBlock_delta_zero` and
-  `TemperedDistribution.littlewoodPaleyBlock_delta_zero_eq_toLp`: the blocks of the Dirac mass `δ₀`
-  are the kernels `𝓕⁻ ψⱼ`.
+* `TemperedDistribution.littlewoodPaleyBlock_delta_zero`,
+  `TemperedDistribution.littlewoodPaleyBlock_delta_zero_eq_toLp`,
+  `TemperedDistribution.littlewoodPaleyBlock_fourierInv_delta`,
+  `TemperedDistribution.littlewoodPaleyBlock_fourierInv_delta_of_norm_le`, and
+  `TemperedDistribution.littlewoodPaleyBlock_toTemperedDistribution_volume`: the blocks of the
+  Dirac mass `δ₀` are the kernels `𝓕⁻ ψⱼ`, the blocks of low-frequency plane waves `𝓕⁻ δ_ξ`
+  (`‖ξ‖ ≤ φ.rIn`), and the constant `1` has only the `Δ₀` block.
 * `TemperedDistribution.exists_littlewoodPaleyBlock_eq_and_norm_le` and
   `TemperedDistribution.exists_enlargedLittlewoodPaleyBlock_eq_and_norm_le`: the blocks and
   enlarged blocks are bounded on `Lᵖ`, `1 ≤ p ≤ ∞`, uniformly in `j`; and so are the low-pass
@@ -253,6 +261,16 @@ theorem integral_norm_fourierInv_inhomogeneousLittlewoodPaley_succ (j : ℕ) :
     ∫ x, ‖𝓕⁻ (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley (j + 1) ξ : ℂ)) x‖ =
       ∫ x, ‖𝓕⁻ (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley 1 ξ : ℂ)) x‖ := by
   simpa using φ.integral_norm_pow_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_succ 0 j
+
+/-- **The dyadic kernels are dilates of the first one.** Since `ψ_{j+1} = ψ₁ (2^{-j} ·)`, the
+kernel `𝓕⁻ ψ_{j+1}` is the `L¹`-normalised dilate `2^{jn} 𝓕⁻ ψ₁ (2^j ·)` in dimension `n`. -/
+theorem fourierInv_inhomogeneousLittlewoodPaley_succ_apply (j : ℕ) (x : E) :
+    𝓕⁻ (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley (j + 1) ξ : ℂ)) x =
+      ((2 : ℝ) ^ j) ^ Module.finrank ℝ E •
+        𝓕⁻ (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley 1 ξ : ℂ)) ((2 : ℝ) ^ j • x) := by
+  simp_rw [φ.inhomogeneousLittlewoodPaley_succ_apply_eq_one_apply j]
+  rw [TauCeti.fourierInv_comp_smul (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley 1 ξ : ℂ))]
+  simp [abs_of_pos]
 
 open scoped NNReal in
 /-- **The `k`-th moments of the kernels `𝓕⁻ ψⱼ` are `O(2^{-jk})`.** There is `C`, depending only
@@ -453,6 +471,22 @@ theorem norm_toLp_fourierInv_inhomogeneousLittlewoodPaleySchwartz_pos [Nontrivia
   refine ENNReal.toReal_pos ?_ (SchwartzMap.eLpNorm_lt_top _ r volume).ne
   rw [SchwartzMap.fourierInv_coe, φ.coe_inhomogeneousLittlewoodPaleySchwartz]
   exact φ.eLpNorm_fourierInv_inhomogeneousLittlewoodPaley_ne_zero j hr
+
+open MeasureTheory in
+/-- **The homogeneous kernels are nonzero.** On a nontrivial space, each kernel `𝓕⁻ ψⱼ` of a
+homogeneous cutoff `ψⱼ`, `j ∈ ℤ`, has nonzero `Lʳ` norm for every `r ≠ 0`, since it is a dilate,
+by a positive finite factor, of the kernel `𝓕⁻ ψ₁` of the inhomogeneous piece `ψ₁`. -/
+theorem eLpNorm_fourierInv_littlewoodPaley_ne_zero [Nontrivial E] (j : ℤ) {r : ENNReal}
+    (hr : r ≠ 0) :
+    eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) r volume ≠ 0 := by
+  -- The kernel `𝓕⁻ ψ₀` is nonzero, since `𝓕⁻ ψ₁` is a multiple of it.
+  have h0 : eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ)) r volume ≠ 0 := by
+    have h1 := φ.eLpNorm_fourierInv_inhomogeneousLittlewoodPaley_ne_zero 1 hr
+    rw [φ.inhomogeneousLittlewoodPaley_of_ne_zero (j := 1) one_ne_zero,
+      φ.eLpNorm_fourierInv_littlewoodPaley ((1 : ℕ) : ℤ)] at h1
+    exact right_ne_zero_of_mul h1
+  rw [φ.eLpNorm_fourierInv_littlewoodPaley j]
+  exact mul_ne_zero (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos (zpow_pos two_pos j) _)).ne' h0
 
 end ContDiffBump
 
@@ -937,6 +971,15 @@ theorem littlewoodPaleyBlock_fourierMultiplierCLM_comm {g : E → ℂ} (hg : g.H
     fourierMultiplierCLM_fourierMultiplierCLM_apply
       (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j) hg, mul_comm]
 
+/-- **The Littlewood–Paley blocks commute with translations**: `Δⱼ (T (· + a)) = (Δⱼ T) (· + a)`. -/
+theorem littlewoodPaleyBlock_compCLM_addRight (j : ℕ) (a : E)
+    (hφ : (Equiv.addRight a : E → E).HasTemperateGrowth)
+    (hψ : ((Equiv.addRight a).symm : E → E).HasTemperateGrowth) (T : 𝓢'(E, F)) :
+    littlewoodPaleyBlock F φ j (compCLM F (Equiv.addRight a) hφ hψ T) =
+      compCLM F (Equiv.addRight a) hφ hψ (littlewoodPaleyBlock F φ j T) := by
+  rw [littlewoodPaleyBlock_eq_fourierMultiplierCLM]
+  exact fourierMultiplierCLM_compCLM_addRight _ a hφ hψ T
+
 /-- The Littlewood–Paley blocks commute with each other. -/
 theorem littlewoodPaleyBlock_comm (j k : ℕ) (u : 𝓢'(E, F)) :
     littlewoodPaleyBlock F φ j (littlewoodPaleyBlock F φ k u) =
@@ -1007,6 +1050,28 @@ theorem littlewoodPaleyBlock_delta_zero (j : ℕ) :
   ext u
   simp [φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j, mul_comm]
 
+/-- **The Littlewood–Paley blocks of a plane wave.** The block `Δⱼ` multiplies the plane wave
+`𝓕⁻ δ_ξ` by the value `ψⱼ(ξ)` of the `j`-th piece of the partition. -/
+@[simp]
+theorem littlewoodPaleyBlock_fourierInv_delta (j : ℕ) (ξ : E) :
+    littlewoodPaleyBlock ℂ φ j (𝓕⁻ (delta ξ)) =
+      (φ.inhomogeneousLittlewoodPaley j ξ : ℂ) • 𝓕⁻ (delta ξ) := by
+  rw [littlewoodPaleyBlock_apply, fourierMultiplierCLM_fourierInv_delta
+    (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j)]
+
+/-- **A plane wave of low frequency is its own low-frequency block.** If `‖ξ‖ ≤ φ.rIn`, then the
+plane wave `𝓕⁻ δ_ξ` is its block `Δ₀`, and all its other blocks vanish. -/
+theorem littlewoodPaleyBlock_fourierInv_delta_of_norm_le {ξ : E} (h : ‖ξ‖ ≤ φ.rIn) (k : ℕ) :
+    littlewoodPaleyBlock ℂ φ k (𝓕⁻ (delta ξ)) = if k = 0 then 𝓕⁻ (delta ξ) else 0 := by
+  rw [littlewoodPaleyBlock_fourierInv_delta]
+  rcases k with _ | k
+  · rw [φ.inhomogeneousLittlewoodPaley_zero,
+      φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 h)]
+    simp
+  · rw [φ.inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le
+      (h.trans (le_mul_of_one_le_left φ.rIn_pos.le (one_le_pow₀ one_le_two)))]
+    simp
+
 section Lp
 
 open MeasureTheory
@@ -1018,6 +1083,16 @@ theorem littlewoodPaleyBlock_delta_zero_eq_toLp (j : ℕ) (p : ℝ≥0∞) [Fact
       ((𝓕⁻ (φ.inhomogeneousLittlewoodPaleySchwartz j)).toLp p (volume : Measure E) :
         𝓢'(E, ℂ)) := by
   rw [Lp.toTemperedDistribution_toLp_eq, littlewoodPaleyBlock_delta_zero]
+
+/-- **The Littlewood–Paley blocks of the constant `1`.** The constant function `1`, the tempered
+distribution `volume.toTemperedDistribution`, is its own low-frequency block `Δ₀`, and its blocks
+`Δⱼ`, `j ≥ 1`, vanish. -/
+@[simp]
+theorem littlewoodPaleyBlock_toTemperedDistribution_volume (k : ℕ) :
+    littlewoodPaleyBlock ℂ φ k (volume : Measure E).toTemperedDistribution =
+      if k = 0 then (volume : Measure E).toTemperedDistribution else 0 := by
+  rw [← fourierInv_delta_zero]
+  exact littlewoodPaleyBlock_fourierInv_delta_of_norm_le φ (by simpa using φ.rIn_pos.le) k
 
 variable {φ} in
 /-- If the `j`-th Littlewood–Paley block of `u` is the `Lᵖ` function `f`, then the `j`-th block of
@@ -1203,41 +1278,19 @@ theorem exists_eLpNorm_littlewoodPaleyBlock_smul_sub_smul_le [CompleteSpace F] :
   obtain ⟨C, hC⟩ := φ.exists_integral_norm_pow_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_le 1
   simp only [pow_one] at hC
   refine ⟨C, fun {p q r s} _ _ _ _ j f K hf g fg u w hfg hu hw ↦ ?_⟩
-  -- The kernel `κ = 𝓕⁻ ψⱼ` of `Δⱼ` is a Schwartz function.
-  set κ : 𝓢(E, ℂ) := 𝓕⁻ (φ.inhomogeneousLittlewoodPaleySchwartz j)
-  have hκ : (κ : E → ℂ) = 𝓕⁻ fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ) :=
-    φ.coe_fourierInv_inhomogeneousLittlewoodPaleySchwartz j
-  -- Both convolutions with `κ` exist everywhere, by Hölder's inequality, so the commutator is
-  -- the integral of `MeasureTheory.eLpNorm_integral_sub_smul_smul_le`.
-  have hex {e : ℝ≥0∞} (he : 1 ≤ e) {h : E → F} (hh : MemLp h e volume) (x : E) :
-      ConvolutionExistsAt (κ : E → ℂ) h x (lsmul ℂ ℂ) volume :=
-    have : ((1 - e⁻¹)⁻¹).HolderConjugate e := (ENNReal.HolderConjugate.inv_one_sub_inv' he).symm
-    ConvolutionExists.of_memLp_memLp _ (κ.memLp (1 - e⁻¹)⁻¹) hh x
-  have hae : (fun x ↦ w x - f x • u x) =ᵐ[volume]
-      fun x ↦ ∫ t, (f (x - t) - f x) • κ t • g (x - t) := by
-    filter_upwards [ae_eq_convolution_of_littlewoodPaleyBlock_eq φ j hu,
-      ae_eq_convolution_of_littlewoodPaleyBlock_eq φ j hw] with x hux hwx
-    rw [hux, hwx, ← hκ, convolution_congr (lsmul ℂ ℂ) (Filter.EventuallyEq.refl _ _) hfg,
-      convolution_smul_sub_smul_convolution (hex (Fact.out : 1 ≤ q) ((Lp.memLp fg).ae_eq hfg) x)
-        (hex (Fact.out : 1 ≤ p) (Lp.memLp g) x)]
-  rw [eLpNorm_congr_ae hae]
-  refine (eLpNorm_integral_sub_smul_smul_le hf κ.continuous.aestronglyMeasurable
-    (Lp.aestronglyMeasurable g) (Fact.out : 1 ≤ p)).trans ?_
-  -- The first moment of `κ` is at most `2^{-j} C`.
-  have hmoment : ∫⁻ t, ‖t‖ₑ * ‖κ t‖ₑ ≤ (2 ^ j)⁻¹ * C := by
-    have hint : Integrable (fun x ↦ ‖x‖ * ‖κ x‖) volume := by
-      simpa only [pow_one] using κ.integrable_pow_mul volume 1
-    calc ∫⁻ t, ‖t‖ₑ * ‖κ t‖ₑ = ENNReal.ofReal (∫ x, ‖x‖ * ‖κ x‖) := by
-          rw [ofReal_integral_eq_lintegral_ofReal hint
-            (Filter.Eventually.of_forall fun x ↦ by positivity)]
-          simp only [ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm]
-      _ ≤ ENNReal.ofReal ((2 ^ j)⁻¹ * C) := ENNReal.ofReal_le_ofReal (hκ ▸ hC j)
-      _ = (2 ^ j)⁻¹ * C := by
-          rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos (by positivity),
-            ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat, ENNReal.ofReal_coe_nnreal]
-  calc (K : ℝ≥0∞) * (∫⁻ t, ‖t‖ₑ * ‖κ t‖ₑ) * eLpNorm g p volume
-      ≤ K * ((2 ^ j)⁻¹ * C) * eLpNorm g p volume := by gcongr
-    _ = C * (2 ^ j)⁻¹ * K * eLpNorm g p volume := by ring
+  rw [littlewoodPaleyBlock_apply, ← φ.coe_inhomogeneousLittlewoodPaleySchwartz] at hu hw
+  refine (eLpNorm_sub_smul_le_of_fourierMultiplierCLM_eq hf hfg hu hw).trans ?_
+  -- The first moment of the kernel of `Δⱼ` is at most `2^{-j} C`.
+  rw [φ.coe_inhomogeneousLittlewoodPaleySchwartz]
+  calc K * ENNReal.ofReal (∫ x, ‖x‖ *
+        ‖𝓕⁻ (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) x‖) * eLpNorm g p volume
+      ≤ K * ENNReal.ofReal ((2 ^ j)⁻¹ * C) * eLpNorm g p volume := by
+        gcongr
+        exact hC j
+    _ = C * (2 ^ j)⁻¹ * K * eLpNorm g p volume := by
+        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos (by positivity),
+          ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat, ENNReal.ofReal_coe_nnreal]
+        ring
 
 /-- **Bernstein's inequality for the Littlewood–Paley blocks.** For `1 ≤ p ≤ r ≤ ∞` there is `C`,
 depending only on `E`, `F`, `p`, `r` and `φ`, with the following property. If the block `Δⱼ u` of

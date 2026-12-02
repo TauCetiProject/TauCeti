@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Pseudodifferential.TemperedDistribution
 public import TauCeti.Analysis.Pseudodifferential.Lp.Tempered
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.FourierMultiplier
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Little
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Postcomp
 import TauCeti.Analysis.Pseudodifferential.Symbol.Dyadic
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.AlmostDiagonal
 import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
@@ -71,6 +73,14 @@ of `j` are handled as follows.
 * `TemperedDistribution.MemBesov.quantizeTempered`: `Op(a)` maps `B^s_{p,q}` into
   `B^{s-m}_{p,q}`.
 * `TauCeti.Symbol.quantizeBesov`: `Op(a)` as a bounded operator `B^s_{p,q} → B^{s-m}_{p,q}`.
+* `TemperedDistribution.MemLittleBesov.quantizeTempered`: `Op(a)` maps the little Besov space
+  `b^s_{p,∞}`, the closure of the Schwartz functions in `B^s_{p,∞}`, into `b^{s-m}_{p,∞}`; for
+  `p = ∞` this is the mapping `c^s → c^{s-m}` of the little Hölder–Zygmund spaces. `Op(a)` sends
+  every Schwartz function `f` into every `B^r_{t,1}`, hence into every little Besov space: for
+  `p < ∞`, `B^s_{p,1} ⊆ b^s_{p,∞}`, and for `p = ∞`, `B^{s+n}_{1,1} ⊆ b^{s+n}_{1,∞}` followed by
+  the Bernstein embedding into `b^s_{∞,∞}` (`TemperedDistribution.MemBesov.memLittleBesov_top`).
+  So the bounded operator `TauCeti.Symbol.quantizeBesov` maps the closure of the Schwartz
+  functions into the closure.
 
 ## References
 
@@ -78,6 +88,8 @@ of `j` are handled as follows.
   (3.32)–(3.34) (the Hölder–Zygmund mapping of pseudodifferential operators).
 * H. Triebel, *Theory of Function Spaces*, Birkhäuser, 1983, §2.8 (almost diagonal operators on
   Besov spaces).
+* H. Bahouri, J.-Y. Chemin and R. Danchin, *Fourier Analysis and Nonlinear Partial Differential
+  Equations*, Springer, 2011, §2.7 (the closure of the Schwartz functions in `B^s_{p,∞}`).
 -/
 
 public section
@@ -85,7 +97,7 @@ public section
 noncomputable section
 
 open MeasureTheory Complex Function
-open scoped SchwartzMap ENNReal NNReal LineDeriv FourierTransform
+open scoped SchwartzMap ENNReal NNReal LineDeriv FourierTransform BesselPotentialSpace
 
 namespace TauCeti
 
@@ -530,6 +542,53 @@ theorem toDistr_quantizeBesov (a : Symbol n ℂ ℂ m) (ha : a.IsUniform) {s s' 
     (hs : s' = s - m) (u : BesovSpace F φ s p q) :
     (quantizeBesov F φ p q a ha hs u).toDistr = quantizeTempered F a ha u.toDistr :=
   MemBesov.toDistr_toBesovSpace _
+
+/-- `Op(a)` sends a Schwartz function into every little Besov space `b^s_{p,∞}`. -/
+private theorem memLittleBesov_quantizeTempered_schwartzMap {a : Symbol n ℂ ℂ m} (ha : a.IsUniform)
+    (f : 𝓢(CoordinateSpace n, F)) (s : ℝ) :
+    (quantizeTempered F a ha (f : 𝓢'(CoordinateSpace n, F))).MemLittleBesov φ s p := by
+  have hB (r : ℝ) (t : ℝ≥0∞) [Fact (1 ≤ t)] :
+      (quantizeTempered F a ha (f : 𝓢'(CoordinateSpace n, F))).MemBesov φ r t 1 := by
+    simpa using (SchwartzMap.toBesovSpaceCLM F φ (r + m) t 1 f).memBesov_toDistr.quantizeTempered ha
+  -- For `p < ∞`, `B^s_{p,1} ⊆ b^s_{p,∞}`; for `p = ∞`, `B^{s+n}_{1,1} ⊆ b^s_{∞,∞}`.
+  rcases eq_or_ne p ∞ with rfl | hp
+  · simpa using (hB (s + n) 1).memLittleBesov_top ENNReal.one_ne_top ENNReal.one_ne_top
+  · exact (hB s p).memLittleBesov_of_ne_top hp ENNReal.one_ne_top
+
+/-- **Pseudodifferential operators preserve little Besov regularity up to their order.** If `u`
+lies in the little Besov space `b^s_{p,∞}` and `a` is a symbol of order `m` whose estimates are
+uniform in the position, then `Op(a) u` lies in `b^{s-m}_{p,∞}`. For `p = ∞` this is the mapping
+`c^s → c^{s-m}` of the little Hölder–Zygmund spaces. -/
+theorem _root_.TemperedDistribution.MemLittleBesov.quantizeTempered {s : ℝ}
+    {u : 𝓢'(CoordinateSpace n, F)} (hu : u.MemLittleBesov φ s p) {a : Symbol n ℂ ℂ m}
+    (ha : a.IsUniform) : (quantizeTempered F a ha u).MemLittleBesov φ (s - m) p := by
+  -- `u` is the distribution of an element `v` of the little Besov space, and `Op(a)` restricted
+  -- to `B^s_{p,∞}` sends the Schwartz functions, hence their closure, into `b^{s-m}_{p,∞}`.
+  have hv := (MemBesov.toBesovSpace_mem_littleBesov_iff hu.memBesov).2 hu
+  rw [← hu.memBesov.toDistr_toBesovSpace,
+    ← toDistr_quantizeBesov (F := F) (φ := φ) (p := p) (q := ∞) a ha (s' := s - m) rfl,
+    BesovSpace.memLittleBesov_toDistr_iff]
+  refine BesovSpace.map_mem_littleBesov_of_toBesovSpaceCLM _ (fun f ↦ ?_) hv
+  rw [← BesovSpace.memLittleBesov_toDistr_iff, toDistr_quantizeBesov,
+    SchwartzMap.toDistr_toBesovSpaceCLM]
+  exact memLittleBesov_quantizeTempered_schwartzMap ha f _
+
+omit [CompleteSpace F] in
+/-- **Matrix-valued symbols on Besov spaces.** Let `a` be a symbol of order `m` with values in
+`V →L[ℂ] W`, for finite-dimensional complex inner product spaces `V` and `W`, with compact spatial
+support. If `u ∈ H^t(ℝⁿ; V)` lies in `B^s_{p,q}`, then `Op(a) u ∈ B^{s - m}_{p,q}`, whatever the
+order `t` at which `Op(a)` is applied. In coordinates `Op(a)` is a matrix of scalar operators
+(`TauCeti.Symbol.postcomp_toDistr_quantizeSobolev`), each of which shifts the Besov order by `m`
+(`TemperedDistribution.MemBesov.quantizeTempered`). -/
+theorem memBesov_toDistr_quantizeSobolev {V W : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℂ V] [CompleteSpace V] [FiniteDimensional ℂ V] [NormedAddCommGroup W]
+    [InnerProductSpace ℂ W] [CompleteSpace W] [FiniteDimensional ℂ W] {a : Symbol n V W m}
+    (ha : a.HasCompactSpatialSupport) {s t : ℝ} {u : H^{t}(CoordinateSpace n, V)}
+    (hu : u.toDistr.MemBesov φ s p q) :
+    (a.quantizeSobolev ha t u).toDistr.MemBesov φ (s - m) p q := by
+  refine (memBesov_iff_forall_postcomp_coord (Module.finBasis ℂ W)).2 fun k ↦ ?_
+  rw [postcomp_toDistr_quantizeSobolev ha (Module.finBasis ℂ V)]
+  exact MemBesov.sum fun j _ ↦ (hu.postcomp _).quantizeTempered _
 
 end Besov
 

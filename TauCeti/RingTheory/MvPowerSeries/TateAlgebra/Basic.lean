@@ -51,7 +51,8 @@ largest summand, so Mathlib's dominant-antidiagonal theorem applies.
 * `MvPowerSeries.IsRestricted.of_norm_coeff_le` and
   `TauCeti.MvPowerSeries.norm_le_mul_of_norm_coeff_le`: a coefficientwise norm bound against a
   restricted series preserves restrictedness and gives the same Gauss-norm bound, even across
-  different coefficient rings.
+  different coefficient rings; `TauCeti.MvPowerSeries.norm_eq_of_norm_coeff_eq`: equal coefficient
+  norms give equal Gauss norms.
 * `MvPowerSeries.IsRestricted.of_X_mul`: dividing a restricted series by a variable of nonzero
   radius keeps it restricted.
 * `MvPowerSeries.norm_lt_iff`: since the norm is attained, the same holds for strict bounds.
@@ -716,7 +717,7 @@ noncomputable def IsRestricted.isEmptyEquiv [IsEmpty σ] :
   right_inv := constantCoeff_C
   map_mul' f g := map_mul constantCoeff (f : MvPowerSeries σ R) g
   map_add' f g := map_add constantCoeff (f : MvPowerSeries σ R) g
-  commutes' := constantCoeff_C
+  map_smul' r f := by simp [Algebra.smul_def]
 
 /-- Without variables, the comparison with the coefficient ring is the constant coefficient. -/
 @[simp]
@@ -825,7 +826,7 @@ an `R`-algebra isomorphism from the series restricted at the reindexed polyradii
 series restricted at `c`. -/
 noncomputable def IsRestricted.renameAlgEquiv (e : σ ≃ τ) (c : τ → ℝ) :
     IsRestricted.subring (R := R) (c ∘ e) ≃ₐ[R] IsRestricted.subring (R := R) c :=
-  AlgEquiv.ofRingEquiv (f := (renameEquiv R e).toRingEquiv.restrict _ _ fun _ ↦
+  AlgEquiv.ofCommutes (e := (renameEquiv R e).toRingEquiv.restrict _ _ fun _ ↦
     (isRestricted_renameEquiv_iff e).symm) fun r ↦ Subtype.ext (rename_C _ r)
 
 /-- The renaming isomorphism of restricted series is `MvPowerSeries.renameEquiv` on the
@@ -1091,5 +1092,15 @@ theorem norm_le_mul_of_norm_coeff_le {σ R S : Type*}
     have hg0 : ‖g‖ ≤ 0 := norm_le_iff.mpr fun t ↦ by simp [hg t]
     rw [le_antisymm hg0 (norm_nonneg g), mul_zero]
     exact hf0
+
+/-- Restricted series, possibly over different coefficient rings, whose coefficients have the same
+norms have the same Gauss norm at the same positive polyradii. -/
+theorem norm_eq_of_norm_coeff_eq {σ R S : Type*}
+    [NormedRing R] [IsUltrametricDist R] [NormedRing S] [IsUltrametricDist S]
+    {c : σ → ℝ} [∀ i, Fact (0 < c i)]
+    {f : IsRestricted.subring (R := R) c} {g : IsRestricted.subring (R := S) c}
+    (h : ∀ t, ‖coeff t (f : MvPowerSeries σ R)‖ = ‖coeff t (g : MvPowerSeries σ S)‖) :
+    ‖f‖ = ‖g‖ := by
+  simp only [norm_eq_gaussNorm, gaussNorm, h]
 
 end TauCeti.MvPowerSeries

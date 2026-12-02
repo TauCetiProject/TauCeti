@@ -9,6 +9,9 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+
+import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 
 /-!
 # Scalar extension of images and powers of submodules
@@ -112,13 +115,9 @@ section Map
 variable {R A M N : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
   [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
 
-/-- Extension of scalars commutes with taking the image of a submodule under a linear map. -/
-@[simp]
-theorem baseChange_map (f : M →ₗ[R] N) (p : Submodule R M) :
-    (p.map f).baseChange A = (p.baseChange A).map (f.baseChange A) := by
-  rw [baseChange_eq_span, baseChange_eq_span, map_span, map_coe, map_coe, map_coe,
-    Set.image_image, Set.image_image]
-  simp
+-- Extension of scalars commuting with `Submodule.map` is now Mathlib's `Submodule.baseChange_map`;
+-- TauCeti keeps it a simp lemma, as its own copy was.
+attribute [simp] baseChange_map
 
 /-- Extension of scalars commutes with taking the range of a linear map. -/
 @[simp]
@@ -169,19 +168,10 @@ variable {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 /-- If a scalar extension is finitely generated, a finitely generated submodule of the original
 module already spans it. No flatness or faithfulness of the scalar extension is required. -/
 theorem exists_fg_baseChange_eq_top [Module.Finite A (A ⊗[R] M)] :
-    ∃ P : Submodule R M, P.FG ∧ P.baseChange A = ⊤ := by
-  classical
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A) (M := A ⊗[R] M)
-  obtain ⟨P, hP, hPs⟩ := TensorProduct.exists_finite_submodule_right_of_setFinite
-    (s : Set (A ⊗[R] M)) s.finite_toSet
-  refine ⟨P, Module.Finite.iff_fg.mp hP, top_unique ?_⟩
-  rw [← hs, span_le]
-  intro x hx
-  obtain ⟨y, hy⟩ := hPs hx
-  rw [baseChange, SetLike.mem_coe, LinearMap.mem_range]
-  refine ⟨y, ?_⟩
-  rw [LinearMap.baseChange_eq_lTensor]
-  exact hy
+    ∃ P : Submodule R M, P.FG ∧ P.baseChange A = ⊤ :=
+  let ⟨P, hP, hs⟩ := (LinearMap.id : A ⊗[R] M →ₗ[A] _).exists_fg_surjective_comp_baseChange_subtype
+    Function.surjective_id
+  ⟨P, hP, LinearMap.range_eq_top.mpr hs⟩
 
 end Finiteness
 

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.DG.Circle.Basic
 public import TauCeti.AlgebraicTopology.DGLocalSystem.CircleResolution
 public import TauCeti.Algebra.Homology.DG.Algebra.KoszulTwist
 public import TauCeti.Algebra.Homology.DG.Twisted.Complex
+public import TauCeti.Algebra.Homology.DG.Twisted.Augmentation
 
 /-!
 # DG Morse homology of the circle with coefficients in its loop chains
@@ -39,10 +40,11 @@ the value `1` on the cycle `1 ⊗ π`
 cycle on which it vanishes is a boundary
 (`TauCeti.IsAdaptedPseudoGradient.exists_twistedDifferential_eq_circleCos`). For `Y` the circle
 itself and `θ` homotopic to the identity, such as the collapse of one of the two arcs between the
-critical points, this would give the case `n = 1` of the computation
+critical points, this gives the case `n = 1` of the computation
 `H_*(Sⁿ; C_*(ΩSⁿ)) ≅ H_*(pt)` for the path-loop fibration, where the trivial action would give
-`H_*(Sⁿ) ⊗ H_*(ΩSⁿ)` (not formalized here: the asphericity, generator and infinite-order
-hypotheses are not yet instantiated for `Y = S¹`).
+`H_*(Sⁿ) ⊗ H_*(ΩSⁿ)`
+(`TauCeti.IsAdaptedPseudoGradient.exists_twistedDifferential_eq_circleCos_of_homotopicRel`, in
+`TauCeti.Geometry.Manifold.Morse.DG.Circle.PathLoop`).
 
 The proof reads the complex in the group ring `R[π₁(Y, y₀)]`. The image of `x` there is
 `r g - r t g = (1 - t) g r`, where `g` is the class of the loop traced along the upper half-circle
@@ -149,14 +151,9 @@ homology. -/
 theorem twistedDifferential_single_circleCosMinCrit_one :
     twistedDifferential (hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).m
       (cubicalChainGrading (MooreLoopSpace Y y₀) R)
-      (cubicalChainDifferential (MooreLoopSpace Y y₀) R) (Pi.single circleCosMinCrit 1) = 0 := by
-  funext y
-  rcases eq_circleCosMaxCrit_or_eq_circleCosMinCrit y with rfl | rfl
-  · rw [hX.twistedDifferential_circleCosMaxCrit hdense hθ hc S hind,
-      Pi.single_eq_of_ne circleCosMaxCrit_ne_circleCosMinCrit, map_zero, Pi.zero_apply]
-  · rw [hX.twistedDifferential_circleCosMinCrit hdense hθ hc S, Pi.single_eq_same,
-      Pi.single_eq_of_ne circleCosMaxCrit_ne_circleCosMinCrit, map_zero, zero_mul, add_zero,
-      (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero, Pi.zero_apply]
+      (cubicalChainDifferential (MooreLoopSpace Y y₀) R) (Pi.single circleCosMinCrit 1) = 0 :=
+  TwistingCocycle.twistedDifferential_single_one_of_forall_eq_or_eq (loopChain_isDGAlgebra Y y₀ R)
+    _ eq_circleCosMaxCrit_or_eq_circleCosMinCrit hind
 
 end Differential
 
@@ -202,13 +199,11 @@ theorem loopChainAugmentation_twistedDifferential_circleCos
     loopChainAugmentation Y y₀ R
       (twistedDifferential (hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).m
         (cubicalChainGrading (MooreLoopSpace Y y₀) R)
-        (cubicalChainDifferential (MooreLoopSpace Y y₀) R) v circleCosMinCrit) = 0 := by
-  have hx := hX.loopChainAugmentation_barraudCorneaCocycle_m_circleCos hdense hθ hc S hS₁ hS₂
-  rw [← augmentation_loopChainToGroupAlgebra] at hx
-  rw [hX.twistedDifferential_circleCosMinCrit hdense hθ hc S,
-    ← augmentation_loopChainToGroupAlgebra]
-  simp only [map_add, map_mul, loopChainToGroupAlgebra_differential, zero_add, hx,
-    mul_zero]
+        (cubicalChainDifferential (MooreLoopSpace Y y₀) R) v circleCosMinCrit) = 0 :=
+  TwistingCocycle.augmentation_twistedDifferential_apply_of_forall_eq_or_eq
+    (loopChainAugmentation Y y₀ R) _
+    eq_circleCosMaxCrit_or_eq_circleCosMinCrit
+    (hX.loopChainAugmentation_barraudCorneaCocycle_m_circleCos hdense hθ hc S hS₁ hS₂) v
 
 variable (hB : ∀ n : ℕ, Subsingleton (π_ (n + 2) Y y₀))
   (hgen : Subgroup.zpowers (FundamentalGroup.mapOfEq θ (hθ circleCosMaxCrit)

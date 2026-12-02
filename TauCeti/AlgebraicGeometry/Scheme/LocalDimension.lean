@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.ResidueDegree
 import Mathlib.FieldTheory.FinTrdeg
 import TauCeti.Topology.NoetherianSpace.ClosedPoints
@@ -45,8 +46,8 @@ the components through `x` (`PrimeSpectrum.topologicalKrullDimAt_le_iSup_ringKru
 
 ## Main results
 
-All in the namespace `TauCeti.AlgebraicGeometry`, except the last, which is in
-`AlgebraicGeometry.Scheme.Hom`:
+The pointwise dimension formulas and fibre results are in `TauCeti.AlgebraicGeometry`.
+The morphism lemmas in `AlgebraicGeometry.Scheme.Hom` are listed by their full names.
 
 * `topologicalKrullDim_closure_singleton_eq_toNat_trdeg_residueField`: `dim {x}⁻ = trdeg_k κ(x)`.
 * `topologicalKrullDimAt_eq_ringKrullDim_stalk_add_toNat_trdeg_residueField`:
@@ -60,12 +61,17 @@ All in the namespace `TauCeti.AlgebraicGeometry`, except the last, which is in
 * `topologicalKrullDimAt_eq_iSup_toNat_trdeg_residueField`: `dim_x X` is the supremum of
   `trdeg_k κ(ξ)` over the generic points `ξ` of the irreducible components through `x`.
 * `coheight_add_height_eq_topologicalKrullDim`: for `X` irreducible, `codim x + dim {x}⁻ = dim X`.
+* `AlgebraicGeometry.Scheme.Hom.height_apply_eq_of_isClosedMap_of_generalizingMap`:
+  a closed generalizing morphism to an irreducible target preserves heights if the source has
+  dimension at most that of the target.
 * `height_eq_toNat_trdeg_residueField`: the height of `x` is `trdeg_k κ(x)`.
 * `height_apply_eq_height_of_residueDegree_ne_zero`: a morphism over `k` preserves the height of
   a point with finite residue field extension.
 * `height_apply_of_isOpenImmersion`: an open immersion into `X` preserves the height of points.
 * `trdeg_residueField_lt_aleph0`: every residue field `κ(x)` has finite transcendence degree
   over `k`.
+* `isAlgebraic_residueField_of_isClosed`: the residue field at a closed point is algebraic over
+  `k`.
 * `trdeg_residueField_eq_add_of_over`: for a scheme `F` over a field `K` whose structure
   morphism to `Spec k` factors through `Spec K ⟶ Spec k`,
   `trdeg_k κ(z) = trdeg_k K + trdeg_K κ(z)`.
@@ -208,6 +214,31 @@ theorem coheight_add_height_eq_topologicalKrullDim [IrreducibleSpace X] (x : X) 
     ← height_eq_topologicalKrullDim_closure_singleton] at hx
   exact hx.symm
 
+attribute [local instance] specializationOrder in
+/-- A closed generalizing morphism to an irreducible scheme locally of finite type over a field
+preserves heights if the source has Krull dimension at most that of the target. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.height_apply_eq_of_isClosedMap_of_generalizingMap
+    (k : Type u) [Field k] {X Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    [IrreducibleSpace Y] [LocallyOfFiniteType (Y ↘ Spec (.of k))]
+    (f : X ⟶ Y) (hclosed : IsClosedMap f) (hgen : GeneralizingMap f)
+    (hdim : topologicalKrullDim X ≤ topologicalKrullDim Y) (x : X) :
+    Order.height (f x) = Order.height x := by
+  refine le_antisymm (hclosed.specializingMap.height_apply_le_height x) (le_of_not_gt fun hlt ↦ ?_)
+  have : IsLocallyNoetherian Y := LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))
+  have hcoheight := hgen.coheight_apply_le_coheight f.continuous x
+  have hfinite := (TauCeti.AlgebraicGeometry.Scheme.coheight_lt_top (f x)).ne
+  have hsum : (Order.coheight (f x) : WithBot ℕ∞) + Order.height (f x) <
+      (Order.coheight x : WithBot ℕ∞) + Order.height x := by
+    exact_mod_cast ENat.add_lt_add_of_le_of_lt hfinite hcoheight hlt
+  have hXdim : (Order.coheight x : WithBot ℕ∞) + Order.height x ≤ topologicalKrullDim X := by
+    have : Nonempty X := ⟨x⟩
+    refine le_trans ?_ (TauCeti.krullDim_le_topologicalKrullDim X)
+    rw [Order.krullDim_eq_iSup_height_add_coheight_of_nonempty, add_comm, ← WithBot.coe_add,
+      WithBot.coe_le_coe]
+    exact le_iSup (fun z : X ↦ Order.height z + Order.coheight z) x
+  rw [coheight_add_height_eq_topologicalKrullDim k] at hsum
+  exact (hsum.trans_le (hXdim.trans hdim)).false
+
 /-- **Local dimension via generic points.** On a scheme `X` locally of finite type over a field
 `k`, the local Krull dimension at a point `x` is the supremum of the transcendence degrees over `k`
 of the residue fields at the generic points `ξ` of the irreducible components of `X` through `x`.
@@ -288,10 +319,7 @@ theorem finite_preimage_singleton_of_height_eq {Y : Scheme.{u}} [Y.Over (Spec (.
     (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [QuasiCompact f] (y : Y)
     (h : ∀ x, f x = y → Order.height x = Order.height y) :
     (f ⁻¹' {y}).Finite := by
-  have : LocallyOfFiniteType f := by
-    have : LocallyOfFiniteType (f ≫ Y ↘ Spec (.of k)) := by
-      rw [CategoryTheory.comp_over]; infer_instance
-    exact locallyOfFiniteType_of_comp f (Y ↘ Spec (.of k))
+  have := f.locallyOfFiniteType_of_isOver (Spec (.of k))
   have : T1Space (f ⁻¹' {y}) := by
     refine t1Space_iff_specializes_imp_eq.2 fun a b hab ↦ Subtype.ext ?_
     have hab : (a : X) ⤳ b := Topology.IsInducing.subtypeVal.specializes_iff.2 hab
@@ -375,6 +403,17 @@ theorem trdeg_residueField_lt_aleph0 [LocallyOfFiniteType (X ↘ Spec (.of k))] 
   have : Algebra.EssFiniteType k y.asIdeal.ResidueField := .comp k R _
   exact trdeg_lt_aleph0 k _
 
+/-- On a scheme locally of finite type over a field `k`, the residue field `κ(x)` at a closed
+point `x` is algebraic over `k`: its transcendence degree is the height of `x`, which is zero. -/
+theorem isAlgebraic_residueField_of_isClosed [LocallyOfFiniteType (X ↘ Spec (.of k))] {x : X}
+    (hx : IsClosed {x}) : Algebra.IsAlgebraic k (X.residueField x) := by
+  have hmin : IsMin x := fun y (hy : x ⤳ y) ↦ (Set.mem_singleton_iff.mp (hy.mem_closed hx rfl)).ge
+  have h0 := height_eq_toNat_trdeg_residueField k x
+  rw [Order.height_eq_zero.mpr hmin] at h0
+  refine trdeg_eq_zero_iff.mp ?_
+  rw [← Cardinal.cast_toNat_of_lt_aleph0 (trdeg_residueField_lt_aleph0 k x)]
+  exact_mod_cast h0.symm
+
 end ResidueFieldTrdeg
 
 /-- **Additivity of transcendence degrees of residue fields.** Let `F` be a scheme over fields
@@ -405,6 +444,6 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.trdeg_residueField_eq_of_isIso_resid
     Algebra.trdeg k (X.residueField x) = Algebra.trdeg k (Y.residueField (f x)) := by
   let e : Y.residueField (f x) ≃+* X.residueField x :=
     (asIso (f.residueFieldMap x)).commRingCatIsoToRingEquiv
-  exact (AlgEquiv.ofRingEquiv (f := e) fun c ↦ f.residueFieldMap_algebraMap k x c).trdeg_eq.symm
+  exact (AlgEquiv.ofCommutes (e := e) fun c ↦ f.residueFieldMap_algebraMap k x c).trdeg_eq.symm
 
 end TauCeti.AlgebraicGeometry

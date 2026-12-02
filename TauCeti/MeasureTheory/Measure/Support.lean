@@ -22,7 +22,8 @@ support.
 Finite sums have the union of their summands' supports, and finite products have the product
 of the supports of their factors. A measurable map that is
 continuous at a source support point sends that point into the support of the pushforward;
-global continuity is unnecessary for this inclusion.
+global continuity is unnecessary for this inclusion. Two continuous functions that agree almost
+everywhere agree on the support, and in a hereditarily Lindelöf space the converse holds.
 
 ## Main results
 
@@ -47,6 +48,10 @@ global continuity is unnecessary for this inclusion.
   the original support.
 * `MeasureTheory.Measure.support_map_homeomorph` — the support of a pushforward by a homeomorphism
   is the image of the original support.
+* `MeasureTheory.Measure.eqOn_support_of_ae_eq` — continuous functions that agree almost
+  everywhere agree on the support.
+* `MeasureTheory.Measure.ae_eq_iff_eqOn_support` — in a hereditarily Lindelöf space, continuous
+  functions agree almost everywhere exactly when they agree on the support.
 -/
 
 public section
@@ -161,6 +166,22 @@ theorem support_comap_of_isOpenEmbedding {X Y : Type*} [TopologicalSpace X]
     have := h (f '' V) ((hf.isOpenMap V hV).mem_nhds (mem_image_of_mem f hxV))
     rw [← hf'.comap_apply] at this
     exact this.trans_le (measure_mono hVU)
+
+/-- Two continuous functions to a Hausdorff space that agree almost everywhere agree on the support
+of the measure. -/
+theorem eqOn_support_of_ae_eq {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [TopologicalSpace Y] [T2Space Y] {μ : Measure X} {f g : X → Y} (hf : Continuous f)
+    (hg : Continuous g) (h : f =ᵐ[μ] g) : EqOn f g μ.support := fun x hx ↦ by_contra fun hne ↦
+  -- the open set where `f` and `g` differ is a null neighbourhood of the support point `x`
+  ((mem_support_iff_forall x).mp hx _ ((isOpen_ne_fun hf hg).mem_nhds hne)).ne' (ae_iff.mp h)
+
+/-- In a hereditarily Lindelöf space, such as `ℝ`, two continuous functions to a Hausdorff space
+agree almost everywhere exactly when they agree on the support of the measure. -/
+theorem ae_eq_iff_eqOn_support {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [HereditarilyLindelofSpace X] [TopologicalSpace Y] [T2Space Y] (μ : Measure X) {f g : X → Y}
+    (hf : Continuous f) (hg : Continuous g) :
+    f =ᵐ[μ] g ↔ EqOn f g μ.support :=
+  ⟨eqOn_support_of_ae_eq hf hg, fun h ↦ Filter.mem_of_superset support_mem_ae h⟩
 
 variable {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   [TopologicalSpace Y] [MeasurableSpace Y] [BorelSpace Y]

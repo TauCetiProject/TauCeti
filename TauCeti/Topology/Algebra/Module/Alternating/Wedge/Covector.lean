@@ -106,7 +106,7 @@ theorem pairedWedge_eq_zero_of_compContinuousLinearMap_subtypeL_eq_zero
     pairedWedge (ContinuousLinearMap.mul ℝ ℝ) (ContinuousLinearMap.mul ℝ ℝ).continuous₂ a ψ =
       0 := by
   ext v
-  rw [coe_zero, Pi.zero_apply]
+  rw [FunLike.coe_zero, Pi.zero_apply]
   by_cases hli : LinearIndependent ℝ v
   swap
   · exact AlternatingMap.map_linearDependent (pairedWedge _ _ a ψ).toAlternatingMap v hli
@@ -149,7 +149,7 @@ theorem pairedWedge_congr_right_of_compContinuousLinearMap_subtypeL_eq
   have hdiff := pairedWedge_eq_zero_of_compContinuousLinearMap_subtypeL_eq_zero a (ψ := ψ' - ψ) hN
     (by
       ext w
-      simpa only [compContinuousLinearMap_apply, sub_apply, coe_zero, Pi.zero_apply,
+      simpa only [compContinuousLinearMap_apply, sub_apply, FunLike.coe_zero, Pi.zero_apply,
         sub_eq_zero] using (congrArg (fun φ : N [⋀^Fin l]→L[ℝ] ℝ ↦ φ w) h).symm)
   rw [← add_sub_cancel ψ ψ', pairedWedge_add_right, hdiff, add_zero]
 
@@ -183,7 +183,8 @@ theorem pairedWedge_curryLeftTopological_of_pairedWedge_eq_zero
         (curryLeftTopological ψ r) w =
       ψ (w ∘ Fin.cast (Nat.add_comm l 1)) := by
   have hc := curryLeftTopological_pairedWedge_add_pairedWedge_curryLeftTopological a ψ r w
-  rwa [h, curryLeftTopological_apply_apply, coe_zero, Pi.zero_apply, zero_add, hr, one_mul] at hc
+  rwa [h, curryLeftTopological_apply_apply, FunLike.coe_zero, Pi.zero_apply, zero_add, hr,
+      one_mul] at hc
 
 /-- **The wedge with a nonzero covector is injective on functions.** The wedge `a ∧ c` of a nonzero
 real covector `a` with a `0`-form `c` vanishes only for `c = 0`. -/
@@ -196,9 +197,9 @@ theorem pairedWedge_zeroForm_eq_zero_iff_of_ne_zero {a : E [⋀^Fin 1]→L[ℝ] 
     by_contra! hv
     exact ha (ext hv)
   have hc := congrArg (fun φ : E [⋀^Fin (1 + 0)]→L[ℝ] ℝ ↦ φ v) h
-  simp only [pairedWedge_apply_zero_right, ContinuousLinearMap.mul_apply', coe_zero,
+  simp only [pairedWedge_apply_zero_right, ContinuousLinearMap.mul_apply', FunLike.coe_zero,
     Pi.zero_apply, mul_eq_zero, hv, false_or] at hc
   ext w
-  rw [Subsingleton.elim w 0, hc, coe_zero, Pi.zero_apply]
+  rw [Subsingleton.elim w 0, hc, FunLike.coe_zero, Pi.zero_apply]
 
 end ContinuousAlternatingMap

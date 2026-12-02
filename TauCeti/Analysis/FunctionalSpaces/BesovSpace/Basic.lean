@@ -12,7 +12,9 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.Reindex
+import TauCeti.Analysis.Normed.Operator.OfTendsto
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecificLimits.DyadicSum
 
 /-!
 # Inhomogeneous Besov spaces
@@ -51,9 +53,10 @@ both its tempered distribution and this `Lᵖ` data.
 * `TauCeti.BesovSpace F φ s p q`: the bundled space, a complex normed space whose elements carry
   their tempered distribution `toDistr` and weighted blocks `weightedBlocks`. The weighted blocks
   form a linear isometry `TauCeti.BesovSpace.weightedBlocksₗᵢ` into `ℓ^q(ℕ, Lᵖ)`.
-* `TauCeti.BesovSpace.block`: the block `Δⱼ u` as an `Lᵖ` function, with
-  `TauCeti.BesovSpace.norm_eq_tsum_rpow` and `TauCeti.BesovSpace.hasSum_norm` (`q < ∞`) and
-  `TauCeti.BesovSpace.norm_eq_ciSup` (`q = ∞`) expressing the norm through the blocks, and the
+* `TauCeti.BesovSpace.block`: the block `Δⱼ u` as an `Lᵖ` function (with linear-map form
+  `TauCeti.BesovSpace.blockₗ`), with `TauCeti.BesovSpace.norm_eq_tsum_rpow` and
+  `TauCeti.BesovSpace.hasSum_norm` (`q < ∞`) and `TauCeti.BesovSpace.norm_eq_ciSup` (`q = ∞`)
+  expressing the norm through the blocks, and the
   single-block bounds `TauCeti.BesovSpace.rpow_mul_norm_block_le` and
   `TauCeti.BesovSpace.norm_block_le`, and the block-norm sum at negative regularity
   `TauCeti.BesovSpace.sum_norm_block_le_of_neg`; conversely
@@ -68,6 +71,11 @@ both its tempered distribution and this `Lᵖ` data.
 * `TauCeti.BesovSpace.toDistrCLM` and `TauCeti.BesovSpace.toDistrCLM_injective`: for `1 ≤ q`, the
   continuous injective inclusion of `B^s_{p,q}` in the tempered distributions, and the instance
   `CompleteSpace (TauCeti.BesovSpace F φ s p q)`: `B^s_{p,q}` is a Banach space.
+* `MeasureTheory.Lp.memBesov`, `TauCeti.BesovSpace.ofLpCLM`, and `TauCeti.BesovSpace.toLpCLM`: the
+  continuous inclusions `Lᵖ ⊆ B^0_{p,∞}` (`1 ≤ p ≤ ∞`) and `B^s_{p,q} ⊆ Lᵖ` (`s > 0`, with norm at
+  most `(1 - 2^{-s})⁻¹`).
+* `TauCeti.BesovSpace.mkContinuousOfHasSum₂`: bundles a bilinear series of `Lʳ` pieces whose sums in
+  `𝓢'(E, F)` belong to `B^γ_{r,q}` as a continuous bilinear map.
 * `TauCeti.BesovSpace.inclusion`: `B^s_{p,q} ⊆ B^{s'}_{p,q'}` with norm at most `1` for
   `s' ≤ s` and `q ≤ q'`.
 * `TauCeti.BesovSpace.inclusionOfLT`: `B^s_{p,q} ⊆ B^{s'}_{p,q'}` for `s' < s` and arbitrary
@@ -75,8 +83,6 @@ both its tempered distribution and this `Lᵖ` data.
   are `TemperedDistribution.MemBesov.mono` and `TemperedDistribution.MemBesov.of_lt`.
 * `TauCeti.BesovSpace.exists_toDistr_eq_and_norm_le_of_zero_one`: the endpoint embedding
   `B^0_{p,1} ⊆ Lᵖ` with `‖f‖_p ≤ ‖u‖`.
-* `TauCeti.BesovSpace.exists_toDistr_eq_and_norm_le_of_pos`: for `s > 0` an element of
-  `B^s_{p,q}` is an `Lᵖ` function, the sum of its blocks, with norm at most `(1 - 2^{-s})⁻¹ ‖u‖`.
 * `TemperedDistribution.MemBesov.of_bump` and `TauCeti.BesovSpace.bumpEquiv`: the Besov space does
   not depend on the bump function; the identity on tempered distributions is an isomorphism of
   normed spaces between the Besov spaces built from two bump functions.
@@ -100,9 +106,10 @@ both its tempered distribution and this `Lᵖ` data.
   `2^{ks} ‖∑_{k - L ≤ j < k + L} gⱼ‖ ≤ max C 0 2^{|s| L} ∑_{k - L ≤ j < k + L} 2^{js} ‖xⱼ‖` when
   `‖gⱼ‖ ≤ C ‖xⱼ‖`, by which a block that is a sum of boundedly many pieces of nearby index is
   controlled by the weighted pieces.
-* `Memℓp.two_rpow_mul_mono` and `Memℓp.two_rpow_mul_of_lt`: for `a ≥ 0`, `(2^{js} aⱼ)ⱼ ∈ ℓ^q`
-  implies `(2^{js'} aⱼ)ⱼ ∈ ℓ^{q'}` when `s' ≤ s` and `q ≤ q'`, or when `s' < s` and `q' ≠ 0`; the
-  monotonicity of the Besov scale, here and on the torus, is this statement for `aⱼ = ‖Δⱼ u‖_p`.
+* `Memℓp.two_rpow_mul_mono` and `Memℓp.two_rpow_mul_of_lt`: for a real sequence `a`,
+  `(2^{js} aⱼ)ⱼ ∈ ℓ^q` implies `(2^{js'} aⱼ)ⱼ ∈ ℓ^{q'}` when `s' ≤ s` and `q ≤ q'`, or when
+  `s' < s` and `q' ≠ 0`; the monotonicity of the Besov scale, here and on the torus, is this
+  statement for `aⱼ = ‖Δⱼ u‖_p`.
 * `TauCeti.two_rpow_mul_norm_tsum_le`: the weighted estimate
   `2^{ks} ‖∑ⱼ gⱼ‖ ≤ K 2^{|s| N} ∑_{k - N ≤ j < k + N} aⱼ + K ∑_{d ≥ 0} (2^{-s})^d a_{d + k}` when
   `gⱼ = 0` for `j + N ≤ k`, `‖gⱼ‖ ≤ K xⱼ` and `2^{js} xⱼ ≤ aⱼ`, by which a block meeting all pieces
@@ -143,29 +150,29 @@ theorem TauCeti.two_rpow_mul_norm_sum_Ico_le {G H : Type*} [SeminormedAddCommGro
         · exact (hg j).trans (by gcongr; exact le_max_left C 0)
     _ = _ := by ring
 
-/-- **Monotonicity of dyadically weighted sequences.** If `a ≥ 0` and `(2^{js} aⱼ)ⱼ ∈ ℓ^q`, then
-`(2^{js'} aⱼ)ⱼ ∈ ℓ^{q'}` for `s' ≤ s` and `q ≤ q'`. -/
+/-- **Monotonicity of dyadically weighted sequences.** If `(2^{js} aⱼ)ⱼ ∈ ℓ^q` for a real sequence
+`a`, then `(2^{js'} aⱼ)ⱼ ∈ ℓ^{q'}` for `s' ≤ s` and `q ≤ q'`. -/
 theorem Memℓp.two_rpow_mul_mono {a : ℕ → ℝ} {s s' : ℝ} {q q' : ℝ≥0∞}
-    (h : Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s * j) * a j) q) (ha : ∀ j, 0 ≤ a j) (hs : s' ≤ s)
-    (hq : q ≤ q') : Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s' * j) * a j) q' := by
-  refine (h.of_exponent_ge hq).mono fun j ↦ ?_
-  rw [Real.norm_of_nonneg (mul_nonneg (by positivity) (ha j))]
+    (h : Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s * j) * a j) q) (hs : s' ≤ s) (hq : q ≤ q') :
+    Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s' * j) * a j) q' := by
+  refine (h.of_exponent_ge hq).mono' fun j ↦ ?_
+  rw [norm_mul, norm_mul, Real.norm_of_nonneg (r := (2 : ℝ) ^ (s' * j)) (by positivity),
+    Real.norm_of_nonneg (r := (2 : ℝ) ^ (s * j)) (by positivity)]
   gcongr
-  · exact ha j
-  · exact one_le_two
+  exact one_le_two
 
-/-- **Strict monotonicity of dyadically weighted sequences.** If `a ≥ 0` and
-`(2^{js} aⱼ)ⱼ ∈ ℓ^q`, then `(2^{js'} aⱼ)ⱼ ∈ ℓ^{q'}` for `s' < s`, every `q` and every `q' ≠ 0`: the
+/-- **Strict monotonicity of dyadically weighted sequences.** If `(2^{js} aⱼ)ⱼ ∈ ℓ^q` for a real
+sequence `a`, then `(2^{js'} aⱼ)ⱼ ∈ ℓ^{q'}` for `s' < s`, every `q` and every `q' ≠ 0`: the
 weighted sequence for `s'` decays geometrically. -/
 theorem Memℓp.two_rpow_mul_of_lt {a : ℕ → ℝ} {s s' : ℝ} {q q' : ℝ≥0∞}
-    (h : Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s * j) * a j) q) (ha : ∀ j, 0 ≤ a j) (hs : s' < s)
-    (hq' : q' ≠ 0) : Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s' * j) * a j) q' := by
+    (h : Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s * j) * a j) q) (hs : s' < s) (hq' : q' ≠ 0) :
+    Memℓp (fun j : ℕ ↦ (2 : ℝ) ^ (s' * j) * a j) q' := by
   obtain ⟨C, hC⟩ := memℓp_infty_iff.1 (h.of_exponent_ge le_top)
   refine Memℓp.of_norm_le_geometric (C := C) (by positivity)
     (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (sub_neg.2 hs)) (fun j ↦ ?_) hq'
   have hj : ‖(2 : ℝ) ^ (s * j) * a j‖ ≤ C := hC ⟨j, rfl⟩
-  rw [Real.norm_of_nonneg (mul_nonneg (by positivity) (ha j))] at hj
-  rw [Real.norm_of_nonneg (mul_nonneg (by positivity) (ha j)),
+  rw [norm_mul, Real.norm_of_nonneg (r := (2 : ℝ) ^ (s * j)) (by positivity)] at hj
+  rw [norm_mul, Real.norm_of_nonneg (r := (2 : ℝ) ^ (s' * j)) (by positivity),
     ← Real.rpow_sub_pow_mul_rpow_mul_natCast two_pos s' s j, mul_assoc, mul_comm C]
   exact mul_le_mul_of_nonneg_left hj (by positivity)
 
@@ -173,14 +180,29 @@ theorem Memℓp.two_rpow_mul_of_lt {a : ℕ → ℝ} {s s' : ℝ} {q q' : ℝ≥
 and `2^{js} xⱼ ≤ aⱼ`. Splitting `∑ⱼ gⱼ` at `j = k`, the contributing terms below `k` lie within
 `N` of `k`, and each term above `k` carries the weight `2^{(k - j)s} = (2^{-s})^{j - k}`, so
 `2^{ks} ‖∑ⱼ gⱼ‖ ≤ K 2^{|s| N} ∑_{k - N ≤ j < k + N} aⱼ + K ∑_{d ≥ 0} (2^{-s})^d a_{d + k}`. -/
-theorem TauCeti.two_rpow_mul_norm_tsum_le {G : Type*} [NormedAddCommGroup G] [CompleteSpace G]
+theorem TauCeti.two_rpow_mul_norm_tsum_le {G : Type*} [NormedAddCommGroup G]
     {s K T : ℝ} (hK : 0 ≤ K) {k N : ℕ} {g : ℕ → G} {x a : ℕ → ℝ}
     (hg0 : ∀ j, j + N ≤ k → g j = 0) (hgx : ∀ j, ‖g j‖ ≤ K * x j)
-    (hx0 : ∀ j, 0 ≤ x j) (hxa : ∀ j : ℕ, 2 ^ (s * j) * x j ≤ a j)
-    (hsum : Summable fun j ↦ ‖g j‖)
+    (hxa : ∀ j : ℕ, 2 ^ (s * j) * x j ≤ a j)
     (hT : HasSum (fun d ↦ ((2 : ℝ) ^ (-s)) ^ d • a (d + k)) T) :
     2 ^ (s * k) * ‖∑' j, g j‖ ≤
       K * 2 ^ (|s| * N) * ∑ j ∈ Finset.Ico (k - N) (k + N), a j + K * T := by
+  rcases hK.eq_or_lt with rfl | hKpos
+  · -- `K = 0` forces `g = 0`.
+    have hg : ∀ j, g j = 0 := fun j ↦ norm_le_zero_iff.1 (by simpa using hgx j)
+    simp [hg]
+  have hx0 (j : ℕ) : 0 ≤ x j :=
+    (mul_nonneg_iff_of_pos_left hKpos).1 ((norm_nonneg _).trans (hgx j))
+  by_cases hgs : Summable g
+  swap
+  · -- A non-summable family has `tsum` zero, and the right-hand side is nonnegative.
+    have ha0 (j : ℕ) : 0 ≤ a j := (mul_nonneg (by positivity) (hx0 j)).trans (hxa j)
+    have hT0 : 0 ≤ T := hT.nonneg fun d ↦ by
+      rw [smul_eq_mul]
+      exact mul_nonneg (by positivity) (ha0 _)
+    rw [tsum_eq_zero_of_not_summable hgs, norm_zero, mul_zero]
+    exact add_nonneg (mul_nonneg (mul_nonneg hK (by positivity))
+      (Finset.sum_nonneg fun j _ ↦ ha0 j)) (mul_nonneg hK hT0)
   -- The terms below `k`, a window sum around `k`.
   have hlow : 2 ^ (s * k) * ‖∑ j ∈ Finset.range k, g j‖ ≤
       K * 2 ^ (|s| * N) * ∑ j ∈ Finset.Ico (k - N) (k + N), a j := by
@@ -206,18 +228,22 @@ theorem TauCeti.two_rpow_mul_norm_tsum_le {G : Type*} [NormedAddCommGroup G] [Co
     exact hxa j
   -- The terms above `k`.
   have hhigh : 2 ^ (s * k) * ‖∑' d, g (d + k)‖ ≤ K * T := by
-    have hsum' : Summable fun d ↦ ‖g (d + k)‖ := (summable_nat_add_iff k).2 hsum
+    have hterm (d : ℕ) : 2 ^ (s * k) * ‖g (d + k)‖ ≤ K * (((2 : ℝ) ^ (-s)) ^ d • a (d + k)) :=
+      calc 2 ^ (s * k) * ‖g (d + k)‖
+          ≤ ((2 : ℝ) ^ (-s)) ^ d * 2 ^ (s * (d + k : ℕ)) * (K * x (d + k)) := by
+            rw [Real.rpow_neg_pow_mul_rpow_mul_natCast_add two_pos]
+            exact mul_le_mul_of_nonneg_left (hgx _) (by positivity)
+        _ = K * (((2 : ℝ) ^ (-s)) ^ d * (2 ^ (s * (d + k : ℕ)) * x (d + k))) := by ring
+        _ ≤ K * (((2 : ℝ) ^ (-s)) ^ d • a (d + k)) := by rw [smul_eq_mul]; gcongr; exact hxa _
+    have hsum' : Summable fun d ↦ ‖g (d + k)‖ :=
+      Summable.of_nonneg_of_le (fun d ↦ norm_nonneg _)
+        (fun d ↦ (le_inv_mul_iff₀ (by positivity)).2 (hterm d))
+        ((hT.summable.mul_left K).mul_left (2 ^ (s * k) : ℝ)⁻¹)
     refine (mul_le_mul_of_nonneg_left (norm_tsum_le_tsum_norm hsum') (by positivity)).trans ?_
-    refine hasSum_le (fun d ↦ ?_) (hsum'.hasSum.mul_left _) (hT.mul_left K)
-    calc 2 ^ (s * k) * ‖g (d + k)‖
-        ≤ ((2 : ℝ) ^ (-s)) ^ d * 2 ^ (s * (d + k : ℕ)) * (K * x (d + k)) := by
-          rw [Real.rpow_neg_pow_mul_rpow_mul_natCast_add two_pos]
-          exact mul_le_mul_of_nonneg_left (hgx _) (by positivity)
-      _ = K * (((2 : ℝ) ^ (-s)) ^ d * (2 ^ (s * (d + k : ℕ)) * x (d + k))) := by ring
-      _ ≤ K * (((2 : ℝ) ^ (-s)) ^ d • a (d + k)) := by rw [smul_eq_mul]; gcongr; exact hxa _
+    exact hasSum_le hterm (hsum'.hasSum.mul_left _) (hT.mul_left K)
   calc 2 ^ (s * k) * ‖∑' j, g j‖
       = 2 ^ (s * k) * ‖∑ j ∈ Finset.range k, g j + ∑' d, g (d + k)‖ := by
-        rw [hsum.of_norm.sum_add_tsum_nat_add k]
+        rw [hgs.sum_add_tsum_nat_add k]
     _ ≤ 2 ^ (s * k) * ‖∑ j ∈ Finset.range k, g j‖ + 2 ^ (s * k) * ‖∑' d, g (d + k)‖ := by
         rw [← mul_add]
         exact mul_le_mul_of_nonneg_left (norm_add_le _ _) (by positivity)
@@ -299,6 +325,11 @@ theorem MemBesov.add {u v : 𝓢'(E, F)} (hu : u.MemBesov φ s p q) (hv : v.MemB
   refine ⟨a + b, fun j ↦ ?_⟩
   rw [lp.coeFn_add, Pi.add_apply, Lp.toTemperedDistribution_add, ha, hb, map_add, smul_add]
 
+/-- A finite sum of tempered distributions in `B^s_{p,q}` lies in `B^s_{p,q}`. -/
+theorem MemBesov.sum {ι : Type*} {t : Finset ι} {g : ι → 𝓢'(E, F)}
+    (hg : ∀ i ∈ t, (g i).MemBesov φ s p q) : (∑ i ∈ t, g i).MemBesov φ s p q :=
+  Finset.sum_induction g (MemBesov φ s p q) (fun _ _ ↦ MemBesov.add) MemBesov.zero hg
+
 theorem MemBesov.smul {u : 𝓢'(E, F)} (hu : u.MemBesov φ s p q) (c : ℂ) :
     (c • u).MemBesov φ s p q := by
   obtain ⟨a, ha⟩ := hu
@@ -317,14 +348,14 @@ theorem MemBesov.smul_of_tower {R : Type*} [SMul R ℂ] [SMul R 𝓢'(E, F)]
 theorem MemBesov.mono {u : 𝓢'(E, F)} {s' : ℝ} {q' : ℝ≥0∞} (hu : u.MemBesov φ s p q)
     (hs : s' ≤ s) (hq : q ≤ q') : u.MemBesov φ s' p q' := by
   obtain ⟨f, hf, hmem⟩ := memBesov_iff.1 hu
-  exact memBesov_iff.2 ⟨f, hf, hmem.two_rpow_mul_mono (fun _ ↦ norm_nonneg _) hs hq⟩
+  exact memBesov_iff.2 ⟨f, hf, hmem.two_rpow_mul_mono hs hq⟩
 
 /-- **Strict monotonicity of the Besov scale.** `B^s_{p,q} ⊆ B^{s'}_{p,q'}` for `s' < s`, every
 `q` and every `q' ≠ 0`: the weighted blocks for `s'` decay geometrically. -/
 theorem MemBesov.of_lt {u : 𝓢'(E, F)} {s' : ℝ} {q' : ℝ≥0∞} (hu : u.MemBesov φ s p q)
     (hs : s' < s) (hq' : q' ≠ 0) : u.MemBesov φ s' p q' := by
   obtain ⟨f, hf, hmem⟩ := memBesov_iff.1 hu
-  exact memBesov_iff.2 ⟨f, hf, hmem.two_rpow_mul_of_lt (fun _ ↦ norm_nonneg _) hs hq'⟩
+  exact memBesov_iff.2 ⟨f, hf, hmem.two_rpow_mul_of_lt hs hq'⟩
 
 theorem MemBesov.neg {u : 𝓢'(E, F)} (hu : u.MemBesov φ s p q) : (-u).MemBesov φ s p q := by
   simpa using hu.smul (-1)
@@ -382,6 +413,17 @@ theorem MemBesov.mono_exponent {u : 𝓢'(E, F)} {r : ℝ≥0∞} [Fact (1 ≤ r
 end MemBesov
 
 end TemperedDistribution
+
+/-- **Inclusion of `Lᵖ` in `B^0_{p,∞}`.** Every `f ∈ Lᵖ` has Littlewood–Paley blocks bounded in
+`Lᵖ` uniformly in `j`, so `(f : 𝓢'(E, F))` lies in `B^0_{p,∞}`. -/
+theorem MeasureTheory.Lp.memBesov {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (f : Lp F p (volume : Measure E)) (φ : ContDiffBump (0 : E)) :
+    (f : 𝓢'(E, F)).MemBesov φ 0 p ∞ := by
+  obtain ⟨C, hC⟩ := TemperedDistribution.exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ
+  choose g hg hgC using fun j ↦ hC j f
+  refine TemperedDistribution.memBesov_iff.2 ⟨g, hg, memℓp_infty ⟨C * ‖f‖, ?_⟩⟩
+  rintro _ ⟨j, rfl⟩
+  simpa using hgC j
 
 namespace TauCeti
 
@@ -542,6 +584,12 @@ theorem coe_block (u : BesovSpace F φ s p q) (j : ℕ) :
   rw [block, Lp.toTemperedDistribution_smul, coe_weightedBlocks_apply,
     inv_smul_smul₀ (Complex.ofReal_ne_zero.2 (by positivity))]
 
+/-- The block `u.block j` vanishes exactly when the Littlewood–Paley block `Δⱼ u` does. -/
+theorem block_eq_zero_iff {u : BesovSpace F φ s p q} {j : ℕ} :
+    u.block j = 0 ↔ littlewoodPaleyBlock F φ j u.toDistr = 0 := by
+  rw [← coe_block, ← Lp.toTemperedDistribution_zero (F := F) (p := p) (μ := volume),
+    Lp.toTemperedDistribution_injective.eq_iff]
+
 theorem weightedBlocks_apply (u : BesovSpace F φ s p q) (j : ℕ) :
     u.weightedBlocks j = (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) • u.block j := by
   rw [block, smul_inv_smul₀ (Complex.ofReal_ne_zero.2 (by positivity))]
@@ -581,6 +629,17 @@ theorem block_sub (u v : BesovSpace F φ s p q) (j : ℕ) :
 theorem block_smul (c : ℂ) (u : BesovSpace F φ s p q) (j : ℕ) :
     (c • u).block j = c • u.block j := by
   rw [block, block, weightedBlocks_smul, lp.coeFn_smul, Pi.smul_apply, smul_comm]
+
+variable (F φ s p q) in
+/-- The `j`-th Littlewood–Paley block `u ↦ Δⱼ u` as a `ℂ`-linear map `B^s_{p,q} →ₗ[ℂ] Lᵖ`. -/
+def blockₗ (j : ℕ) : BesovSpace F φ s p q →ₗ[ℂ] Lp F p (volume : Measure E) where
+  toFun u := u.block j
+  map_add' u v := block_add u v j
+  map_smul' c u := block_smul c u j
+
+@[simp]
+theorem blockₗ_apply (u : BesovSpace F φ s p q) (j : ℕ) :
+    blockₗ F φ s p q j u = u.block j := by simp [blockₗ]
 
 /-- Elements of two Besov spaces with the same tempered distribution have the same blocks. -/
 theorem block_eq_of_toDistr_eq {s' : ℝ} {q' : ℝ≥0∞} {u : BesovSpace F φ s p q}
@@ -682,15 +741,23 @@ theorem hasSum_norm (hq : q ≠ ∞) (u : BesovSpace F φ s p q) :
   simpa only [norm_weightedBlocks_apply, norm_weightedBlocks] using h
 
 open Filter Topology in
-/-- For `q < ∞` the weighted blocks vanish at high frequency: `2^{js} ‖Δⱼ u‖_p → 0`, since their
-`q`-th powers are summable. -/
+omit [Fact (1 ≤ q)] in
+/-- For `q < ∞` the weighted blocks vanish at high frequency: `2^{js} ‖Δⱼ u‖_p → 0`. -/
 theorem tendsto_rpow_mul_norm_block (hq : q ≠ ∞) (u : BesovSpace F φ s p q) :
     Tendsto (fun j : ℕ ↦ 2 ^ (s * j) * ‖u.block j‖) atTop (𝓝 0) := by
-  have hq0 : 0 < q.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hq
-  have h := ((hasSum_norm hq u).summable.tendsto_atTop_zero).rpow_const
-    (p := q.toReal⁻¹) (Or.inr (inv_nonneg.2 hq0.le))
-  rw [Real.zero_rpow (inv_ne_zero hq0.ne')] at h
-  exact h.congr fun j ↦ Real.rpow_rpow_inv (by positivity) hq0.ne'
+  simp_rw [← norm_weightedBlocks_apply]
+  have hmem := lp.memℓp u.weightedBlocks
+  rcases eq_or_ne q 0 with rfl | hq0'
+  · -- For `q = 0` only finitely many blocks are nonzero.
+    refine tendsto_const_nhds.congr' ?_
+    rw [← Nat.cofinite_eq_atTop]
+    filter_upwards [hmem.finite_dsupport.compl_mem_cofinite] with j hj
+    exact (norm_eq_zero.2 (not_not.1 hj)).symm
+  · have hq0 : 0 < q.toReal := ENNReal.toReal_pos hq0' hq
+    have h := (hmem.summable hq0).tendsto_atTop_zero.rpow_const
+      (p := q.toReal⁻¹) (Or.inr (inv_nonneg.2 hq0.le))
+    rw [Real.zero_rpow (inv_ne_zero hq0.ne')] at h
+    exact h.congr fun j ↦ Real.rpow_rpow_inv (norm_nonneg _) hq0.ne'
 
 open Filter Topology in
 /-- The set of `u ∈ B^s_{p,q}` whose weighted block norms `2^{js} ‖Δⱼ u‖_p` vanish at high
@@ -762,13 +829,13 @@ theorem exists_toDistr_eq_and_norm_le_of_littlewoodPaleyBlock_eq_of_forall_le {u
     fun j ↦ (hc j).trans_eq (hbj j).symm
   exact ⟨v, hv, hvb.trans (lp.norm_le_of_forall_le hc0 fun _ ↦ (Real.norm_of_nonneg hc0).le)⟩
 
-/-- **A blockwise criterion for Besov membership.** Let `u ∈ B^s_{p,q}` and `B ≥ 0`. If every
-block `Δ'ⱼ w`, for a bump function `φ'`, of a tempered distribution `w` with values in `F'` is an
-`L^{p'}` function `gⱼ` with `2^{js'} ‖gⱼ‖_{p'} ≤ B 2^{js} ‖Δⱼ u‖_p`, then `w ∈ B^{s'}_{p',q}`
+/-- **A blockwise criterion for Besov membership.** Let `u ∈ B^s_{p,q}` and `B` a real number. If
+every block `Δ'ⱼ w`, for a bump function `φ'`, of a tempered distribution `w` with values in `F'` is
+an `L^{p'}` function `gⱼ` with `2^{js'} ‖gⱼ‖_{p'} ≤ B 2^{js} ‖Δⱼ u‖_p`, then `w ∈ B^{s'}_{p',q}`
 (for `φ'`) with `‖w‖_{B^{s'}_{p',q}} ≤ B ‖u‖_{B^s_{p,q}}`. -/
 theorem exists_toDistr_eq_and_norm_le_of_block {F' : Type*} [NormedAddCommGroup F']
     [NormedSpace ℂ F'] [CompleteSpace F'] {φ' : ContDiffBump (0 : E)} {p' : ℝ≥0∞}
-    [Fact (1 ≤ p')] {s' B : ℝ} (hB : 0 ≤ B)
+    [Fact (1 ≤ p')] {s' B : ℝ}
     (u : BesovSpace F φ s p q) {w : 𝓢'(E, F')} (g : ℕ → Lp F' p' (volume : Measure E))
     (hg : ∀ j, littlewoodPaleyBlock F' φ' j w = g j)
     (hgn : ∀ j : ℕ, 2 ^ (s' * j) * ‖g j‖ ≤ B * (2 ^ (s * j) * ‖u.block j‖)) :
@@ -779,7 +846,19 @@ theorem exists_toDistr_eq_and_norm_le_of_block {F' : Type*} [NormedAddCommGroup 
         rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, weightedBlockNorms_apply]
         exact hgn j
   refine ⟨v, hv, hvn.trans ?_⟩
-  rw [norm_smul, Real.norm_of_nonneg hB, norm_weightedBlockNorms]
+  rw [norm_smul, norm_weightedBlockNorms, Real.norm_eq_abs]
+  rcases le_or_gt 0 B with hB | hB
+  · rw [abs_of_nonneg hB]
+  · -- For `B < 0` the hypothesis `hgn` forces every weighted block norm of `u` to vanish.
+    have hu : ‖u‖ = 0 := by
+      rw [← norm_weightedBlockNorms, norm_eq_zero]
+      refine lp.ext (funext fun j ↦ ?_)
+      have hx : 0 ≤ 2 ^ (s * j) * ‖u.block j‖ := by positivity
+      have hg0 : 0 ≤ 2 ^ (s' * j) * ‖g j‖ := by positivity
+      have := hgn j
+      simp only [weightedBlockNorms_apply, lp.coeFn_zero, Pi.zero_apply]
+      nlinarith
+    rw [hu, mul_zero, mul_zero]
 
 end Normed
 
@@ -790,10 +869,11 @@ section Complete
 
 The Bessel potential `J^{s-1}` maps `B^s_{p,q}` boundedly into `Lᵖ`. On the `j`-th block it acts
 with norm `O(2^{j(s-1)})`, by
-`TemperedDistribution.exists_besselPotential_compL_littlewoodPaleyBlock_eq`, so the series
-`∑ⱼ J^{s-1} Δⱼ u` converges absolutely in `Lᵖ`. Hence `u = J^{1-s} (J^{s-1} u)` depends
-continuously on `u`, and the limit of a Cauchy sequence `uₙ` in `B^s_{p,q}` is `J^{1-s}` of the
-`Lᵖ` limit of the `J^{s-1} uₙ`.
+`TemperedDistribution.exists_besselPotential_littlewoodPaleyBlock_eq_and_norm_le`, so the series
+`∑ⱼ J^{s-1} Δⱼ u` converges absolutely in `Lᵖ`
+(`TauCeti.exists_hasSum_and_norm_le_of_two_rpow_mul_le`). Hence `u = J^{1-s} (J^{s-1} u)`
+depends continuously on `u`, and the limit of a Cauchy sequence `uₙ` in `B^s_{p,q}` is `J^{1-s}`
+of the `Lᵖ` limit of the `J^{s-1} uₙ`.
 -/
 
 open Filter Topology
@@ -806,64 +886,41 @@ series `∑ⱼ J^{s-1} Δⱼ u` converges absolutely in `Lᵖ`. -/
 private theorem exists_besselPotential_toDistr_eq_and_norm_le :
     ∃ C : ℝ, ∀ u : BesovSpace F φ s p q, ∃ g : Lp F p (volume : Measure E),
       besselPotential E F (s - 1) u.toDistr = g ∧ ‖g‖ ≤ C * ‖u‖ := by
-  obtain ⟨C, hC⟩ := exists_besselPotential_compL_littlewoodPaleyBlock_eq (F := F) φ (s - 1)
-  choose σ hσ hσC using hC
-  refine ⟨2 * max C 0, fun u ↦ ?_⟩
-  -- `J^{s-1} Δⱼ u = T_{σⱼ} Δⱼ u` is the `Lᵖ` function `h j`.
-  choose h hh hhn using fun j ↦ exists_fourierMultiplierCLM_eq_and_norm_le (σ j) (u.block j)
-  have hbound (j : ℕ) : ‖h j‖ ≤ max C 0 * ‖u‖ * (1 / 2) ^ j := by
-    have h2 : ((2 : ℝ) ^ j) ^ (s - 1) = 2 ^ (s * j) * (1 / 2) ^ j := by
-      rw [Real.rpow_sub_one (by positivity), ← Real.rpow_natCast, ← Real.rpow_mul zero_le_two]
-      field_simp
-      simp
-    calc ‖h j‖ ≤ (∫ x, ‖𝓕⁻ (σ j : E → ℂ) x‖) * ‖u.block j‖ := hhn j
-      _ ≤ max C 0 * ((2 : ℝ) ^ j) ^ (s - 1) * ‖u.block j‖ := by
-        gcongr
-        exact (hσC j).trans (by gcongr; exact le_max_left _ _)
-      _ = max C 0 * (1 / 2) ^ j * (2 ^ (s * j) * ‖u.block j‖) := by rw [h2]; ring
-      _ ≤ max C 0 * (1 / 2) ^ j * ‖u‖ := by gcongr; exact rpow_mul_norm_block_le u j
-      _ = _ := by ring
-  have hsum : Summable fun j ↦ ‖h j‖ :=
-    (summable_geometric_two.mul_left (max C 0 * ‖u‖)).of_nonneg_of_le (fun _ ↦ norm_nonneg _)
-      hbound
-  refine ⟨∑' j, h j, ?_, ?_⟩
-  · -- Both sides are limits of `J^{s-1} ∑_{j < N} Δⱼ u = ∑_{j < N} h j` in `𝓢'(E, F)`.
-    refine tendsto_nhds_unique (((besselPotential E F (s - 1)).continuous.tendsto _).comp
-      (tendsto_sum_littlewoodPaleyBlock φ u.toDistr)) ?_
-    have hlim := (hsum.of_norm.hasSum.map (Lp.toTemperedDistributionCLM F volume p)
-      (Lp.toTemperedDistributionCLM F volume p).continuous).tendsto_sum_nat
-    convert hlim using 2 with N
-    · simp only [Function.comp_apply, map_sum]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [Lp.toTemperedDistributionCLM_apply, ← hh, ← ContinuousLinearMap.comp_apply, hσ,
-        ContinuousLinearMap.comp_apply, coe_block]
-    · rw [Lp.toTemperedDistributionCLM_apply]
-  · calc ‖∑' j, h j‖ ≤ ∑' j, ‖h j‖ := norm_tsum_le_tsum_norm hsum
-      _ ≤ ∑' j : ℕ, max C 0 * ‖u‖ * (1 / 2) ^ j :=
-        hsum.tsum_le_tsum hbound (summable_geometric_two.mul_left _)
-      _ = 2 * max C 0 * ‖u‖ := by rw [tsum_mul_left, tsum_geometric_two]; ring
+  obtain ⟨C, hC0, hJ⟩ :=
+    exists_besselPotential_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ (s - 1)
+  refine ⟨2 * C, fun u ↦ ?_⟩
+  -- `J^{s-1} Δⱼ u` is the `Lᵖ` function `h j`, and `2^{js} ‖Δⱼ u‖_p ≤ ‖u‖`.
+  choose h hh hhn using fun j : ℕ ↦ hJ j u.toDistr (u.block j) (coe_block u j).symm
+  obtain ⟨w, hw, hwn⟩ := exists_hasSum_and_norm_le_of_two_rpow_mul_le (t := fun j ↦ (j : ℝ)) hC0
+    (fun _ ↦ le_rfl) (rpow_mul_norm_block_le u) hhn
+  refine ⟨w, ?_, hwn⟩
+  -- Both sides are limits of `J^{s-1} ∑_{j < N} Δⱼ u = ∑_{j < N} h j` in `𝓢'(E, F)`.
+  refine tendsto_nhds_unique (((besselPotential E F (s - 1)).continuous.tendsto _).comp
+    (tendsto_sum_littlewoodPaleyBlock φ u.toDistr)) ?_
+  have hlim := (hw.map (Lp.toTemperedDistributionCLM F volume p)
+    (Lp.toTemperedDistributionCLM F volume p).continuous).tendsto_sum_nat
+  simpa only [Function.comp_def, map_sum, Lp.toTemperedDistributionCLM_apply, ← hh] using hlim
 
 variable (F φ s p q) in
 /-- The Bessel potential `u ↦ J^{s-1} u` from `B^s_{p,q}` to `Lᵖ`, an auxiliary continuous linear
 map: `B^s_{p,q}` lies in the tempered distributions as `J^{1-s}` of its image. -/
 private def besselPotentialLp : BesovSpace F φ s p q →L[ℂ] Lp F p (volume : Measure E) :=
-  have hC := (exists_besselPotential_toDistr_eq_and_norm_le (F := F) (φ := φ) (s := s) (p := p)
-    (q := q)).choose_spec
-  have hinj : Function.Injective (Lp.toTemperedDistributionCLM F volume p) :=
-    LinearMap.ker_eq_bot.1 Lp.ker_toTemperedDistributionCLM_eq_bot
-  have key (u : BesovSpace F φ s p q) : Lp.toTemperedDistributionCLM F volume p (hC u).choose =
-      besselPotential E F (s - 1) u.toDistr := (hC u).choose_spec.1.symm
-  LinearMap.mkContinuous
-    { toFun u := (hC u).choose
-      map_add' u v := hinj <| (key (u + v)).trans <| by simp only [map_add, key, toDistr_add]
-      map_smul' c u := hinj <| (key (c • u)).trans <| by
-        simp only [map_smul, key, toDistr_smul, RingHom.id_apply] }
-    _ fun u ↦ (hC u).choose_spec.2
+  .ofTendstoOfInjective (Lp.toTemperedDistributionCLM F volume p)
+    (LinearMap.ker_eq_bot.1 Lp.ker_toTemperedDistributionCLM_eq_bot) (l := (⊤ : Filter Unit))
+    (fun _ ↦ (besselPotential E F (s - 1) : 𝓢'(E, F) →ₗ[ℂ] 𝓢'(E, F)) ∘ₗ
+      { toFun := toDistr, map_add' := toDistr_add, map_smul' := toDistr_smul })
+    fun u ↦ (exists_besselPotential_toDistr_eq_and_norm_le.choose_spec u).imp fun _ hg ↦
+      ⟨tendsto_const_nhds_iff.2 hg.1, hg.2⟩
 
 /-- `besselPotentialLp` computes the Bessel potential `J^{s-1}`. -/
 private theorem besselPotential_toDistr_eq (u : BesovSpace F φ s p q) :
-    besselPotential E F (s - 1) u.toDistr = besselPotentialLp F φ s p q u :=
-  (exists_besselPotential_toDistr_eq_and_norm_le.choose_spec u).choose_spec.1
+    besselPotential E F (s - 1) u.toDistr = besselPotentialLp F φ s p q u := by
+  -- `besselPotentialLp` is built from the constant family `J^{s-1} u` over the filter `⊤` on
+  -- `Unit`, so its limit characterisation is the equation itself.
+  rw [← Lp.toTemperedDistributionCLM_apply, besselPotentialLp]
+  refine tendsto_const_nhds_iff.1 <|
+    Tendsto.congr (fun _ ↦ ?_) (ContinuousLinearMap.tendsto_ofTendstoOfInjective _ _ _ _ u)
+  simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, ContinuousLinearMap.coe_coe]
 
 /-- The tempered distribution of `u` is `J^{1-s}` applied to the `Lᵖ` function `J^{s-1} u`. -/
 private theorem toDistr_eq_besselPotential (u : BesovSpace F φ s p q) :
@@ -920,15 +977,10 @@ instance : CompleteSpace (BesovSpace F φ s p q) := by
       Lp.toTemperedDistributionCLM_apply]
     exact (toDistr_eq_besselPotential (u n)).symm
   have hwv (j : ℕ) : (w j : 𝓢'(E, F)) = (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) •
-      littlewoodPaleyBlock F φ j (besselPotential E F (1 - s) g) := by
-    refine tendsto_nhds_unique ?_ ((((((2 : ℝ) ^ (s * j) : ℝ) : ℂ) •
-      littlewoodPaleyBlock F φ j).continuous.tendsto _).comp hv)
-    have := ((Lp.toTemperedDistributionCLM F volume p).continuous.tendsto _).comp
-      ((tendsto_pi_nhds.1 ((lp.uniformContinuous_coe.continuous.tendsto w).comp hw)) j)
-    refine this.congr fun n ↦ ?_
-    simp only [Function.comp_apply, Lp.toTemperedDistributionCLM_apply,
-      FunLike.coe_smul, Pi.smul_apply]
-    exact (u n).coe_weightedBlocks_apply j
+      littlewoodPaleyBlock F φ j (besselPotential E F (1 - s) g) :=
+    lp.map_apply_eq_of_tendsto hw hv (Lp.toTemperedDistributionCLM F volume p).continuous
+      ((((2 : ℝ) ^ (s * j) : ℝ) : ℂ) • littlewoodPaleyBlock F φ j).continuous
+      fun n ↦ (u n).coe_weightedBlocks_apply j
   refine ⟨⟨_, w, hwv⟩, tendsto_iff_norm_sub_tendsto_zero.2 ?_⟩
   refine (tendsto_iff_norm_sub_tendsto_zero.1 hw).congr fun n ↦ ?_
   rw [← norm_weightedBlocks, weightedBlocks_sub, Function.comp_apply]
@@ -1009,33 +1061,11 @@ theorem norm_inclusionOfLT_le (hs : s' < s) (u : BesovSpace F φ s p q) :
     ‖inclusionOfLT F φ p q q' hs u‖ ≤ (1 - 2 ^ (s' - s))⁻¹ * ‖u‖ :=
   norm_le_of_toDistr_eq_of_lt hs (toDistr_inclusionOfLT hs u).symm
 
-open Filter in
-/-- **Elements of positive regularity are `Lᵖ` functions.** If `u ∈ B^s_{p,q}` with `0 < s`, then
-the tempered distribution of `u` is an `Lᵖ` function `f`, the sum of the absolutely convergent
-series `∑ₖ Δₖ u`, with `‖f‖_p ≤ (1 - 2^{-s})⁻¹ ‖u‖`. -/
-theorem exists_toDistr_eq_and_norm_le_of_pos (hs : 0 < s) (u : BesovSpace F φ s p q) :
-    ∃ f : Lp F p (volume : Measure E), u.toDistr = f ∧ ‖f‖ ≤ (1 - 2 ^ (-s))⁻¹ * ‖u‖ := by
-  set x : ℝ := 2 ^ (-s)
-  have hx : x < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hs)
-  have hblock (k : ℕ) : ‖u.block k‖ ≤ ‖u‖ * x ^ k := (u.norm_block_le k).trans_eq (mul_comm ..)
-  have hgeom : Summable fun k : ℕ ↦ ‖u‖ * x ^ k :=
-    (summable_geometric_of_lt_one (by positivity) hx).mul_left _
-  have hsum : Summable fun k ↦ ‖u.block k‖ :=
-    hgeom.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hblock
-  refine ⟨∑' k, u.block k, ?_, ?_⟩
-  · -- Both sides are limits of the partial sums `∑_{k < m} Δₖ u` in `𝓢'(E, F)`.
-    refine tendsto_nhds_unique (tendsto_sum_littlewoodPaleyBlock φ u.toDistr) ?_
-    have hlim := (hsum.of_norm.hasSum.map (Lp.toTemperedDistributionCLM F volume p)
-      (Lp.toTemperedDistributionCLM F volume p).continuous).tendsto_sum_nat
-    simpa only [Function.comp_def, Lp.toTemperedDistributionCLM_apply, coe_block] using hlim
-  · calc ‖∑' k, u.block k‖ ≤ ∑' k, ‖u.block k‖ := norm_tsum_le_tsum_norm hsum
-      _ ≤ ∑' k : ℕ, ‖u‖ * x ^ k := hsum.tsum_le_tsum hblock hgeom
-      _ = (1 - x)⁻¹ * ‖u‖ := by rw [tsum_mul_left, tsum_geometric_of_lt_one (by positivity) hx,
-          mul_comm]
-
 end Inclusion
 
 section PositiveSmoothness
+
+open Filter
 
 /-- **The endpoint embedding `B^0_{p,1} ⊆ Lᵖ`.** Every `u ∈ B^0_{p,1}` is the tempered distribution
 of an `Lᵖ` function `f` with `‖f‖_p ≤ ‖u‖`. -/
@@ -1050,6 +1080,68 @@ theorem exists_toDistr_eq_and_norm_le_of_zero_one (u : BesovSpace F φ 0 p 1) :
     tsum_of_norm_bounded hnorm fun _ ↦ le_rfl⟩
   simpa [Function.comp_def] using (hsum.hasSum.map (Lp.toTemperedDistributionCLM F volume p)
     (ContinuousLinearMap.continuous _)).tendsto_sum_nat
+
+variable [Fact (1 ≤ q)]
+
+/-- For `0 < s`, the Littlewood–Paley blocks of `u ∈ B^s_{p,q}` sum in `Lᵖ` to a function of norm
+at most `(1 - 2^{-s})⁻¹ ‖u‖` representing `u.toDistr`. -/
+private theorem exists_hasSum_block_and_norm_le (hs : 0 < s) (u : BesovSpace F φ s p q) :
+    ∃ f : Lp F p (volume : Measure E), HasSum u.block f ∧ (f : 𝓢'(E, F)) = u.toDistr ∧
+      ‖f‖ ≤ (1 - 2 ^ (-s))⁻¹ * ‖u‖ := by
+  have hr : (2 : ℝ) ^ (-s) < 1 :=
+    Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_neg_of_pos hs)
+  have hbound (j : ℕ) : ‖u.block j‖ ≤ ‖u‖ * (2 ^ (-s)) ^ j :=
+    (u.norm_block_le j).trans_eq (mul_comm _ _)
+  have hgeom := (summable_geometric_of_lt_one (by positivity) hr).mul_left ‖u‖
+  have hsum : Summable u.block :=
+    (hgeom.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hbound).of_norm
+  refine ⟨∑' j, u.block j, hsum.hasSum, ?_, ?_⟩
+  · refine tendsto_nhds_unique ?_ (tendsto_sum_littlewoodPaleyBlock φ u.toDistr)
+    have hlim := (hsum.hasSum.map (Lp.toTemperedDistributionCLM F volume p)
+      (Lp.toTemperedDistributionCLM F volume p).continuous).tendsto_sum_nat
+    simpa [Function.comp_def, coe_block] using hlim
+  · calc ‖∑' j, u.block j‖ ≤ ∑' j, ‖u‖ * (2 ^ (-s)) ^ j :=
+          tsum_of_norm_bounded hgeom.hasSum hbound
+      _ = (1 - 2 ^ (-s))⁻¹ * ‖u‖ := by
+          rw [tsum_mul_left, tsum_geometric_of_lt_one (by positivity) hr, mul_comm]
+
+variable (F φ p q) in
+/-- **The inclusion `B^s_{p,q} ⊆ Lᵖ` for `s > 0`.** For positive smoothness `s > 0`, the blocks
+`Δⱼ u` of `u ∈ B^s_{p,q}` sum absolutely in `Lᵖ` to a function representing `u.toDistr`, of `Lᵖ`
+norm at most `(1 - 2^{-s})⁻¹ ‖u‖`. -/
+def toLpCLM (hs : 0 < s) : BesovSpace F φ s p q →L[ℂ] Lp F p (volume : Measure E) :=
+  LinearMap.mkContinuous
+    { toFun u := (exists_hasSum_block_and_norm_le hs u).choose
+      map_add' u v := Lp.toTemperedDistribution_injective <| by
+        simp [(exists_hasSum_block_and_norm_le hs _).choose_spec.2.1]
+      map_smul' c u := Lp.toTemperedDistribution_injective <| by
+        simp [(exists_hasSum_block_and_norm_le hs _).choose_spec.2.1] }
+    (1 - 2 ^ (-s))⁻¹ fun u ↦ (exists_hasSum_block_and_norm_le hs u).choose_spec.2.2
+
+/-- The `Lᵖ` representative `toLpCLM F φ p q hs u` realises `u.toDistr`. -/
+@[simp] theorem coe_toLpCLM (hs : 0 < s) (u : BesovSpace F φ s p q) :
+    (toLpCLM F φ p q hs u : 𝓢'(E, F)) = u.toDistr :=
+  (exists_hasSum_block_and_norm_le hs u).choose_spec.2.1
+
+/-- For `s > 0`, the blocks `Δⱼ u` sum in `Lᵖ` to `toLpCLM F φ p q hs u`. -/
+theorem hasSum_block (hs : 0 < s) (u : BesovSpace F φ s p q) :
+    HasSum u.block (toLpCLM F φ p q hs u) :=
+  (exists_hasSum_block_and_norm_le hs u).choose_spec.1
+
+/-- For `s > 0`, the sequence of blocks `Δⱼ u` is summable in `Lᵖ`. -/
+theorem summable_block (hs : 0 < s) (u : BesovSpace F φ s p q) : Summable u.block :=
+  (hasSum_block hs u).summable
+
+/-- Pointwise `Lᵖ` norm bound `‖toLpCLM u‖_p ≤ (1 - 2^{-s})⁻¹ ‖u‖` for `s > 0`. -/
+theorem norm_toLpCLM_apply_le (hs : 0 < s) (u : BesovSpace F φ s p q) :
+    ‖toLpCLM F φ p q hs u‖ ≤ (1 - 2 ^ (-s))⁻¹ * ‖u‖ :=
+  (exists_hasSum_block_and_norm_le hs u).choose_spec.2.2
+
+/-- Operator norm bound `‖toLpCLM‖ ≤ (1 - 2^{-s})⁻¹` for `s > 0`, independent of `p` and `q`. -/
+theorem norm_toLpCLM_le (hs : 0 < s) : ‖toLpCLM F φ p q hs‖ ≤ (1 - 2 ^ (-s))⁻¹ :=
+  LinearMap.mkContinuous_norm_le _
+    (inv_nonneg.2 (sub_nonneg.2 (Real.rpow_le_one_of_one_le_of_nonpos one_le_two
+      (neg_nonpos_of_nonneg hs.le)))) _
 
 end PositiveSmoothness
 
@@ -1235,6 +1327,97 @@ theorem bumpEquiv_symm (φ' : ContDiffBump (0 : E)) :
   rfl
 
 end ChangeOfBump
+
+section OfLp
+
+/-- There is `C`, depending only on `E`, `F` and `φ`, such that `‖f‖_{B^0_{p,∞}} ≤ C ‖f‖_p` for
+every `1 ≤ p ≤ ∞` and every `f ∈ Lᵖ`. -/
+private theorem exists_norm_ofLp_le :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (f : Lp F p (volume : Measure E)),
+      ‖(Lp.memBesov f φ).toBesovSpace‖ ≤ C * ‖f‖ := by
+  obtain ⟨C, hC⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ
+  refine ⟨max C 0, le_max_right _ _, fun {p} _ f ↦ ?_⟩
+  rw [← norm_weightedBlocks]
+  refine lp.norm_le_of_forall_le (by positivity) fun j ↦ ?_
+  obtain ⟨g, hg, hgC⟩ := hC j f
+  have hj : (Lp.memBesov f φ).toBesovSpace.block j = g :=
+    Lp.toTemperedDistribution_injective <| by simp [coe_block, hg]
+  simpa [norm_weightedBlocks_apply, hj] using
+    hgC.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg f))
+
+variable (F φ p) in
+/-- **The inclusion `Lᵖ ⊆ B^0_{p,∞}`.** Every `Lᵖ` function defines an element of `B^0_{p,∞}`,
+with norm bounded uniformly in `p` (`TauCeti.BesovSpace.exists_norm_ofLpCLM_le`). -/
+def ofLpCLM : Lp F p (volume : Measure E) →L[ℂ] BesovSpace F φ 0 p ∞ :=
+  LinearMap.mkContinuousOfExistsBound
+    { toFun f := (Lp.memBesov f φ).toBesovSpace
+      map_add' _ _ := ext (by simp)
+      map_smul' _ _ := ext (by simp) } <| by
+    obtain ⟨C, -, hC⟩ := exists_norm_ofLp_le (F := F) (φ := φ)
+    exact ⟨C, fun f ↦ hC f⟩
+
+/-- Unfolding `TauCeti.BesovSpace.ofLpCLM`. -/
+theorem ofLpCLM_apply (f : Lp F p (volume : Measure E)) :
+    ofLpCLM F φ p f = (Lp.memBesov f φ).toBesovSpace := by simp [ofLpCLM]
+
+@[simp] theorem toDistr_ofLpCLM (f : Lp F p (volume : Measure E)) :
+    (ofLpCLM F φ p f).toDistr = f := by simp [ofLpCLM]
+
+variable (F φ) in
+/-- **The inclusion `Lᵖ ⊆ B^0_{p,∞}` is bounded uniformly in `p`.** There is `C`, depending only on
+`E`, `F` and `φ`, such that `‖ofLpCLM F φ p f‖ ≤ C ‖f‖_p` for every `1 ≤ p ≤ ∞` and `f ∈ Lᵖ`. -/
+theorem exists_norm_ofLpCLM_le :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (f : Lp F p (volume : Measure E)),
+      ‖ofLpCLM F φ p f‖ ≤ C * ‖f‖ := by
+  obtain ⟨C, hC0, hC⟩ := exists_norm_ofLp_le (F := F) (φ := φ)
+  exact ⟨C, hC0, fun {p} _ f ↦ by rw [ofLpCLM_apply]; exact hC f⟩
+
+end OfLp
+
+section BilinearSeries
+
+variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
+  [NormedAddCommGroup Y] [NormedSpace ℂ Y] {γ : ℝ} {r : ℝ≥0∞} [Fact (1 ≤ r)] [Fact (1 ≤ q)]
+  (term : ℕ → X →ₗ[ℂ] Y →ₗ[ℂ] Lp F r (volume : Measure E))
+  {C : ℝ} (hC : ∀ x y, ∃ w : BesovSpace F φ γ r q,
+    HasSum (fun j ↦ (term j x y : 𝓢'(E, F))) w.toDistr ∧ ‖w‖ ≤ C * ‖x‖ * ‖y‖)
+
+/-- Bundles a bilinear series of `Lʳ` pieces whose sums in `𝓢'(E, F)` belong to `B^γ_{r,q}` with a
+bilinear norm bound as a continuous bilinear map into `B^γ_{r,q}`. -/
+def mkContinuousOfHasSum₂ : X →L[ℂ] Y →L[ℂ] BesovSpace F φ γ r q :=
+  (LinearMap.mk₂ ℂ (fun x y ↦ (hC x y).choose)
+    (fun x₁ x₂ y ↦ ext <| (hC (x₁ + x₂) y).choose_spec.1.unique <| by
+      simpa only [map_add, LinearMap.add_apply, Lp.toTemperedDistribution_add, toDistr_add] using
+        (hC x₁ y).choose_spec.1.add (hC x₂ y).choose_spec.1)
+    (fun c x y ↦ ext <| (hC (c • x) y).choose_spec.1.unique <| by
+      simpa only [map_smul, LinearMap.smul_apply, Lp.toTemperedDistribution_smul,
+        toDistr_smul] using (hC x y).choose_spec.1.const_smul c)
+    (fun x y₁ y₂ ↦ ext <| (hC x (y₁ + y₂)).choose_spec.1.unique <| by
+      simpa only [map_add, Lp.toTemperedDistribution_add, toDistr_add] using
+        (hC x y₁).choose_spec.1.add (hC x y₂).choose_spec.1)
+    (fun c x y ↦ ext <| (hC x (c • y)).choose_spec.1.unique <| by
+      simpa only [map_smul, Lp.toTemperedDistribution_smul, toDistr_smul] using
+        (hC x y).choose_spec.1.const_smul c)).mkContinuous₂ C
+    fun x y ↦ (hC x y).choose_spec.2
+
+/-- The bilinear map built by `mkContinuousOfHasSum₂` has underlying tempered distribution equal to
+the sum of the series `∑' j, (term j x y : 𝓢'(E, F))`. -/
+theorem hasSum_mkContinuousOfHasSum₂ (x : X) (y : Y) :
+    HasSum (fun j ↦ (term j x y : 𝓢'(E, F)))
+      (mkContinuousOfHasSum₂ term hC x y).toDistr :=
+  (hC x y).choose_spec.1
+
+/-- Pointwise norm bound for `mkContinuousOfHasSum₂`. -/
+theorem norm_mkContinuousOfHasSum₂_apply_le (x : X) (y : Y) :
+    ‖mkContinuousOfHasSum₂ term hC x y‖ ≤ C * ‖x‖ * ‖y‖ :=
+  (hC x y).choose_spec.2
+
+/-- Operator-norm bound for `mkContinuousOfHasSum₂`. -/
+theorem norm_mkContinuousOfHasSum₂_le (hC0 : 0 ≤ C) :
+    ‖mkContinuousOfHasSum₂ term hC‖ ≤ C :=
+  LinearMap.mkContinuous₂_norm_le _ hC0 _
+
+end BilinearSeries
 
 end BesovSpace
 

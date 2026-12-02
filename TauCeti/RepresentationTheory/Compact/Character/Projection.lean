@@ -29,7 +29,7 @@ Neither identity asks `π` to be unitary or its carrier to be an inner product s
 
 These are the two blockwise identities from which the isotypic projectors are built. Their assembly
 on a reducible representation is carried out in
-`TauCeti/RepresentationTheory/Compact/Character/IsotypicProjection.lean`.
+`TauCeti/RepresentationTheory/Compact/Character/Isotypic/Basic.lean`.
 
 ## Main results
 
@@ -199,7 +199,7 @@ kernel `dim V_π · conj χ_π` acts as the identity on `V_π`; together with
 on a representation with no nonzero intertwiner into `π`, these are the two blockwise
 identities that characterize the isotypic projector attached to `π`. Assembling them into a
 projector on a reducible representation is done in
-`TauCeti/RepresentationTheory/Compact/Character/IsotypicProjection.lean`. -/
+`TauCeti/RepresentationTheory/Compact/Character/Isotypic/Basic.lean`. -/
 theorem finrank_smul_integratedOperator_star_character_self
     (hirr : Representation.IsIrreducible π.toRepresentation) :
     (Module.finrank 𝕜 V : 𝕜) • integratedOperator π hπ (star (character π hπ))

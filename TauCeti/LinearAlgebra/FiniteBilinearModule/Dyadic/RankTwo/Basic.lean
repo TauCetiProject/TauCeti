@@ -135,7 +135,7 @@ theorem isLagrangian_dyadicU_top_prod_bot :
     rw [Nat.card_congr (AddSubgroup.prodEquiv (⊤ : AddSubgroup (ZMod (2 ^ k)))
       (⊥ : AddSubgroup (ZMod (2 ^ k)))).toEquiv]
     simp [pow_two]
-  exact IsIsotropic.isLagrangian_of_card_sq_eq _ ((isIsotropic_def _).2 hi)
+  exact IsIsotropic.isLagrangian_of_card_sq_eq ((isIsotropic_def _).2 hi)
     (isNondegenerate_dyadicU k) hc
 
 /-- **The dyadic hyperbolic generators are metabolic**, including the trivial module at

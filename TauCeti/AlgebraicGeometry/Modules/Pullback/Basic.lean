@@ -223,6 +223,24 @@ lemma pullbackComp_inv_app_comp_pullback_map_pullbackComp_inv_app (f : X ⟶ Y) 
     (pullbackComp (f ≫ g) h).hom.app M)]
   simp [pseudofunctor_associativity_app]
 
+/-- Associativity of pullback along a factorization `f ≫ g = k`: the two composites
+`f^* (g ≫ h)^* M ⟶ k^* h^* M`, through `(k ≫ h)^* M` or through `f^* g^* h^* M`, agree. The
+morphism `k` is a free variable so that the equation `f ≫ g = k` can be substituted. -/
+@[reassoc]
+lemma pullbackComp_hom_app_comp_pullbackCongr_hom_app_comp_pullbackComp_inv_app (f : X ⟶ Y)
+    (g : Y ⟶ Z) (h : Z ⟶ W) {k : X ⟶ Z} (w : f ≫ g = k) (M : W.Modules) :
+    (pullbackComp f (g ≫ h)).hom.app M ≫
+        (pullbackCongr (by rw [← w, Category.assoc] : f ≫ g ≫ h = k ≫ h)).hom.app M ≫
+          (pullbackComp k h).inv.app M =
+      (pullback f).map ((pullbackComp g h).inv.app M) ≫
+        (pullbackComp f g).hom.app ((pullback h).obj M) ≫
+          (pullbackCongr w).hom.app ((pullback h).obj M) := by
+  subst w
+  rw [← cancel_epi ((pullback f).map ((pullbackComp g h).hom.app M)),
+    ← Functor.map_comp_assoc, Iso.hom_inv_id_app, CategoryTheory.Functor.map_id,
+    Category.id_comp, pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app_assoc]
+  simp [pullbackCongr]
+
 /-- The composition isomorphism of pullback is compatible with replacing the first morphism by an
 equal one. -/
 @[reassoc]
@@ -345,6 +363,26 @@ lemma unitToPushforwardObjUnit_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
   -- `(f ≫ g).toRingCatSheafHom` is the composite of the two maps on sections.
   ext U
   rfl
+
+/-- The canonical restriction–pullback comparison on the structure sheaf agrees with the
+canonical identification of its restriction with the structure sheaf of the open subscheme. -/
+theorem restrictFunctorIsoPullback_unit {X Y : Scheme.{u}} (j : X ⟶ Y)
+    [IsOpenImmersion j] :
+    (Scheme.Modules.restrictFunctorIsoPullback j).hom.app
+        (𝟙_ Y.Modules) ≫ (Scheme.Modules.pullbackObjUnitIso j).hom =
+      (Scheme.Modules.restrictUnitIso j).hom := by
+  apply ((Scheme.Modules.restrictAdjunction j).homEquiv _ _).injective
+  rw [Adjunction.homEquiv_unit, Functor.map_comp, ← Category.assoc,
+    Scheme.Modules.restrictFunctorIsoPullback, Adjunction.unit_leftAdjointUniq_hom_app,
+    ← Adjunction.homEquiv_unit,
+    Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitIso_hom]
+  rw [Adjunction.homEquiv_unit]
+  ext U s
+  -- Both transposes act on structure-sheaf sections by the open immersion's ring map.
+  change j.app U s = (j.appIso (j ⁻¹ᵁ U)).hom
+    (Y.presheaf.map (homOfLE (Set.image_preimage_subset j U.carrier)).op s)
+  rw [← j.app_appIso_inv U]
+  exact (Iso.inv_hom_id_apply (j.appIso (j ⁻¹ᵁ U)) (j.app U s)).symm
 
 /-- Along the identity, `𝟙^* 𝒪_X ≅ 𝒪_X` is the identity isomorphism of pullback. -/
 lemma pullbackObjUnitIso_id (X : Scheme.{u}) :
