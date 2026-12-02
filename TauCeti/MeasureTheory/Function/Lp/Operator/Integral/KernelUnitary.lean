@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Trace
+import TauCeti.Analysis.InnerProductSpace.RankOne.FiniteRank
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Density
+import TauCeti.Analysis.OperatorIdeal.Family.Schatten.HilbertSchmidt
 
 /-!
 # The kernel unitary `L²(μ ⊗ ν) ≅ S₂(L²(ν), L²(μ))`
@@ -21,21 +23,22 @@ Hilbert–Schmidt operator `L²(ν) → L²(μ)` arises this way, so `K ↦ T_K`
 (`TauCeti.SchattenClass.kernel`).
 
 The range of the isometry `K ↦ T_K` is closed, and it contains every finite-rank operator: such
-an operator `Y` is `Σᵢ eᵢ ⊗ (Y† eᵢ)*` for an orthonormal basis `(eᵢ)` of its range, the integral
-operator of the kernel `Σᵢ eᵢ(x) conj ((Y† eᵢ)(y))` (`TauCeti.integralOperatorL2_prodMul_star`).
+an operator is a finite sum `Σᵢ wᵢ ⊗ uᵢ*` of rank-one operators
+(`TauCeti.exists_eq_sum_rankOne_of_rank_le`), the integral operator of the kernel
+`Σᵢ wᵢ(x) conj (uᵢ(y))` (`TauCeti.integralOperatorL2_prodMul_star`).
 Finite-rank operators are dense in `S₂` (`TauCeti.SchattenClass.dense_setOf_rank_le`), so the
 range is everything. No countable basis or separability is used.
 
 ## Main declarations
 
-* `TauCeti.schattenGauge_two`: the extended Schatten gauge at `p = 2` is the Hilbert–Schmidt
-  gauge.
+* `TauCeti.schattenGauge_two_integralOperatorL2`: `‖T_K‖₂ = ‖K‖₂` for the extended Schatten
+  `2`-gauge.
 * `TauCeti.integralOperatorL2S2`: `K ↦ T_K` as a linear isometry into `S₂(L²(ν), L²(μ))`.
 * `TauCeti.exists_integralOperatorL2_eq_of_rank_le`: finite-rank operators are integral operators
   of square-integrable kernels.
 * `TauCeti.kernelUnitary`: the kernel unitary `L²(μ ⊗ ν) ≃ₗᵢ[𝕜] S₂(L²(ν), L²(μ))`.
 * `TauCeti.SchattenClass.kernel`, `TauCeti.SchattenClass.integralOperatorL2_kernel`,
-  `TauCeti.SchattenClass.kernel_integralOperatorL2`, `TauCeti.SchattenClass.norm_kernel`: the
+  `TauCeti.SchattenClass.kernel_integralOperatorL2S2`, `TauCeti.SchattenClass.norm_kernel`: the
   kernel `k_A` of a Hilbert–Schmidt operator, with `T_{k_A} = A`, `k_{T_K} = K` and
   `‖k_A‖₂ = ‖A‖₂`.
 * `TauCeti.SchattenClass.inner_kernel`: `⟪k_A, k_B⟫ = Tr (A† B)`.
@@ -59,52 +62,12 @@ open scoped ENNReal InnerProductSpace ComplexConjugate
 
 namespace TauCeti
 
-section Gauge
-
-variable {𝕜 : Type*} [RCLike 𝕜] {E F : Type*}
-  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
-  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
-
-/-- **The Hilbert–Schmidt endpoint of the extended scale.** The extended Schatten gauge at
-`p = 2` is the Hilbert–Schmidt gauge. -/
-theorem schattenGauge_two (X : E →L[𝕜] F) :
-    schattenGauge 2 X = (OperatorIdealFamily.hilbertSchmidt 𝕜).gauge X := by
-  have key : ∀ (r : ℝ) (hr : 1 ≤ r), r = 2 →
-      (OperatorIdealFamily.schatten 𝕜 r hr).gauge X =
-        (OperatorIdealFamily.hilbertSchmidt 𝕜).gauge X := by
-    rintro r hr rfl
-    rw [OperatorIdealFamily.schatten_two]
-  rw [schattenGauge_of_ne_top 2 ENNReal.ofNat_ne_top]
-  exact key _ _ (ENNReal.toReal_ofNat 2)
-
-/-- The real value of the extended Schatten gauge at `p = 2` is the Hilbert–Schmidt norm. -/
-theorem toReal_schattenGauge_two (X : E →L[𝕜] F) :
-    (schattenGauge 2 X).toReal = X.hilbertSchmidtNorm := by
-  rw [schattenGauge_two, OperatorIdealFamily.toReal_gauge_hilbertSchmidt]
-
-/-- **Finite-rank operators are sums of rank-one operators.** If the range of `Y` is spanned by
-the orthonormal basis `(eᵢ)`, then `Y = Σᵢ eᵢ ⊗ (Y† eᵢ)*`. -/
-theorem exists_eq_sum_rankOne_of_rank_le {Y : E →L[𝕜] F} {k : ℕ} (hY : Y.rank ≤ k) :
-    ∃ (n : ℕ) (w : Fin n → F) (u : Fin n → E),
-      Y = ∑ i, InnerProductSpace.rankOne 𝕜 (w i) (u i) := by
-  have : FiniteDimensional 𝕜 (LinearMap.range (Y : E →ₗ[𝕜] F)) :=
-    Module.rank_lt_aleph0_iff.mp (hY.trans_lt Cardinal.natCast_lt_aleph0)
-  let b := stdOrthonormalBasis 𝕜 (LinearMap.range (Y : E →ₗ[𝕜] F))
-  refine ⟨_, fun i ↦ (b i : F), fun i ↦ ContinuousLinearMap.adjoint Y (b i), ?_⟩
-  ext x
-  have hx : Y x ∈ LinearMap.range (Y : E →ₗ[𝕜] F) := LinearMap.mem_range_self _ x
-  calc Y x = ((⟨Y x, hx⟩ : LinearMap.range (Y : E →ₗ[𝕜] F)) : F) := rfl
-    _ = ((∑ i, ⟪b i, ⟨Y x, hx⟩⟫_𝕜 • b i : LinearMap.range (Y : E →ₗ[𝕜] F)) : F) := by
-        rw [b.sum_repr']
-    _ = _ := by
-        simp [InnerProductSpace.rankOne_apply, ContinuousLinearMap.adjoint_inner_left]
-
-end Gauge
-
 variable {α β 𝕜 : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
   {μ : Measure α} {ν : Measure β} [SigmaFinite μ] [SigmaFinite ν]
 
-/-- The integral operator of a square-integrable kernel has finite Schatten `2`-gauge. -/
+/-- The extended Schatten `2`-gauge of `T_K` is the extended `L²` norm of its kernel:
+`‖T_K‖₂ = ‖K‖₂`. -/
+@[simp]
 theorem schattenGauge_two_integralOperatorL2 (K : Lp 𝕜 2 (μ.prod ν)) :
     schattenGauge 2 (integralOperatorL2 μ ν K) = ‖K‖ₑ := by
   rw [← ofReal_norm, ← hilbertSchmidtNorm_integralOperatorL2, ← toReal_schattenGauge_two,
@@ -126,9 +89,8 @@ def integralOperatorL2S2 : Lp 𝕜 2 (μ.prod ν) →ₗᵢ[𝕜] SchattenClass 
   map_add' K L := by ext1; simp
   map_smul' c K := by ext1; simp
   norm_map' K := by
-    rw [OperatorGauge.Carrier.norm_def, schattenOperatorGauge_apply]
-    change (schattenGauge 2 (integralOperatorL2 μ ν K)).toReal = ‖K‖
-    rw [schattenGauge_two_integralOperatorL2, toReal_eNorm]
+    simp only [OperatorGauge.Carrier.norm_def, schattenOperatorGauge_apply, LinearMap.coe_mk,
+      AddHom.coe_mk, schattenGauge_two_integralOperatorL2, toReal_eNorm]
 
 @[simp]
 theorem toContinuousLinearMap_integralOperatorL2S2 (K : Lp 𝕜 2 (μ.prod ν)) :
@@ -156,21 +118,16 @@ theorem integralOperatorL2S2_surjective :
   exact ⟨K, OperatorGauge.Carrier.ext hK⟩
 
 variable (𝕜 μ ν) in
-/-- **The kernel unitary** `K ↦ T_K : L²(μ ⊗ ν) ≃ₗᵢ S₂(L²(ν), L²(μ))`, sending the kernel
-`(x, y) ↦ w x * conj (u y)` to the rank-one operator `w ⊗ u*`. -/
+/-- **The kernel unitary** `K ↦ T_K : L²(μ ⊗ ν) ≃ₗᵢ S₂(L²(ν), L²(μ))`. It sends the kernel
+`(x, y) ↦ w x * conj (u y)` to the rank-one operator `w ⊗ u*`
+(`TauCeti.integralOperatorL2_prodMul_star`). -/
 def kernelUnitary : Lp 𝕜 2 (μ.prod ν) ≃ₗᵢ[𝕜] SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ) :=
   LinearIsometryEquiv.ofSurjective (integralOperatorL2S2 μ ν) integralOperatorL2S2_surjective
 
 @[simp]
-theorem toContinuousLinearMap_kernelUnitary (K : Lp 𝕜 2 (μ.prod ν)) :
-    (kernelUnitary 𝕜 μ ν K).toContinuousLinearMap = integralOperatorL2 μ ν K :=
-  (rfl)
-
-/-- The kernel unitary sends a product kernel `w ⊗ conj u` to the rank-one operator `w ⊗ u*`. -/
-theorem toContinuousLinearMap_kernelUnitary_prodMul_star (w : Lp 𝕜 2 μ) (u : Lp 𝕜 2 ν) :
-    (kernelUnitary 𝕜 μ ν (prodMul w (star u))).toContinuousLinearMap =
-      InnerProductSpace.rankOne 𝕜 w u := by
-  simp
+theorem kernelUnitary_apply (K : Lp 𝕜 2 (μ.prod ν)) :
+    kernelUnitary 𝕜 μ ν K = integralOperatorL2S2 μ ν K := by
+  rw [kernelUnitary, LinearIsometryEquiv.coe_ofSurjective]
 
 namespace SchattenClass
 
@@ -179,43 +136,63 @@ unique class with `T_{k_A} = A`. -/
 def kernel (A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) : Lp 𝕜 2 (μ.prod ν) :=
   (kernelUnitary 𝕜 μ ν).symm A
 
+@[simp]
+theorem _root_.TauCeti.kernelUnitary_symm_apply (A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) :
+    (kernelUnitary 𝕜 μ ν).symm A = kernel A :=
+  (rfl)
+
 /-- `T_{k_A} = A`. -/
 @[simp]
 theorem integralOperatorL2_kernel (A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) :
     integralOperatorL2 μ ν (kernel A) = A.toContinuousLinearMap := by
-  rw [← toContinuousLinearMap_kernelUnitary, kernel, LinearIsometryEquiv.apply_symm_apply]
+  rw [← toContinuousLinearMap_integralOperatorL2S2, ← kernelUnitary_apply,
+    ← kernelUnitary_symm_apply, LinearIsometryEquiv.apply_symm_apply]
 
 /-- `k_{T_K} = K`. -/
 @[simp]
 theorem kernel_integralOperatorL2S2 (K : Lp 𝕜 2 (μ.prod ν)) :
-    kernel (integralOperatorL2S2 μ ν K) = K :=
-  (kernelUnitary 𝕜 μ ν).symm_apply_apply K
-
-/-- `k_{T_K} = K`, for an operator given with its membership in `S₂`. -/
-theorem kernel_integralOperatorL2 (K : Lp 𝕜 2 (μ.prod ν))
-    (h : integralOperatorL2 μ ν K ∈ (schattenOperatorGauge 2 _ _).finiteSubmodule) :
-    kernel ⟨integralOperatorL2 μ ν K, h⟩ = K :=
-  kernel_integralOperatorL2S2 K
+    kernel (integralOperatorL2S2 μ ν K) = K := by
+  rw [← kernelUnitary_apply, ← kernelUnitary_symm_apply, LinearIsometryEquiv.symm_apply_apply]
 
 /-- `‖k_A‖₂ = ‖A‖₂`. -/
 @[simp]
 theorem norm_kernel (A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) : ‖kernel A‖ = ‖A‖ :=
   (kernelUnitary 𝕜 μ ν).symm.norm_map A
 
+@[simp]
+theorem kernel_zero : kernel (0 : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) = 0 :=
+  map_zero (kernelUnitary 𝕜 μ ν).symm
+
 /-- The kernel map is linear. -/
+@[simp]
 theorem kernel_add (A B : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) :
     kernel (A + B) = kernel A + kernel B :=
   map_add (kernelUnitary 𝕜 μ ν).symm A B
 
 /-- The kernel map is linear. -/
+@[simp]
 theorem kernel_smul (c : 𝕜) (A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) :
     kernel (c • A) = c • kernel A :=
   map_smul (kernelUnitary 𝕜 μ ν).symm c A
 
-/-- **Kernels are almost-everywhere classes.** Operators with the same kernel are equal. -/
+@[simp]
+theorem kernel_neg (A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) : kernel (-A) = -kernel A :=
+  map_neg (kernelUnitary 𝕜 μ ν).symm A
+
+@[simp]
+theorem kernel_sub (A B : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) :
+    kernel (A - B) = kernel A - kernel B :=
+  map_sub (kernelUnitary 𝕜 μ ν).symm A B
+
+/-- **The kernel map is injective.** Hilbert–Schmidt operators with the same kernel are equal. -/
 theorem kernel_injective :
     Function.Injective (kernel : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ) → _) :=
   (kernelUnitary 𝕜 μ ν).symm.injective
+
+@[simp]
+theorem kernel_inj {A B : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)} :
+    kernel A = kernel B ↔ A = B :=
+  kernel_injective.eq_iff
 
 /-- **The Hilbert–Schmidt pairing as a kernel pairing.** `⟪k_A, k_B⟫ = Tr (A† B)`. -/
 theorem inner_kernel (A B : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) :
