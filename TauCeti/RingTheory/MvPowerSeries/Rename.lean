@@ -373,6 +373,24 @@ theorem subst_rename (e : σ → τ) [TendstoCofinite e] (p : MvPowerSeries σ R
   rw [rename_eq_subst, subst_comp_subst_apply (HasSubst.X_comp _) hg]
   simp [subst_X hg, Function.comp_def]
 
+/-- Substitution after relabelling a two-variable series into singleton input blocks.
+The resulting substitution applies the original variables to the corresponding block values. -/
+theorem subst_rename_finSumFinEquiv (p : MvPowerSeries (Fin 2) R)
+    {τ : Type*} (g : Fin 1 ⊕ Fin 1 → MvPowerSeries τ R) (hg : HasSubst g) :
+    (rename ((finSumFinEquiv : Fin 1 ⊕ Fin 1 ≃ Fin 2).symm) p).subst g =
+      p.subst ![g (Sum.inl 0), g (Sum.inr 0)] := by
+  have h₀ : (finSumFinEquiv : Fin 1 ⊕ Fin 1 ≃ Fin 2).symm 0 = Sum.inl 0 :=
+    finSumFinEquiv_symm_apply_castAdd (n := 1) (0 : Fin 1)
+  have h₁ : (finSumFinEquiv : Fin 1 ⊕ Fin 1 ≃ Fin 2).symm 1 = Sum.inr 0 :=
+    finSumFinEquiv_symm_apply_natAdd (m := 1) (0 : Fin 1)
+  have hpair : g ∘ (finSumFinEquiv : Fin 1 ⊕ Fin 1 ≃ Fin 2).symm =
+      ![g (Sum.inl 0), g (Sum.inr 0)] := by
+    funext j
+    fin_cases j
+    · exact congrArg g h₀
+    · exact congrArg g h₁
+  rw [subst_rename _ _ hg, hpair]
+
 /-- Renaming along a map with finite fibres preserves admissibility for substitution. -/
 theorem HasSubst.rename {ι : Type*} {a : ι → MvPowerSeries σ R} (ha : HasSubst a)
     (e : σ → τ) [TendstoCofinite e] : HasSubst (fun i ↦ rename e (a i)) := by
