@@ -35,11 +35,51 @@ public section
 
 open Bundle Filter Set Topology
 
+/-- If no constant bounds `‖v‖` by `C ‖v + w‖`, there are unit vectors `v ∈ P x` and vectors
+`w ∈ Q x` with `‖v + w‖` arbitrarily small. -/
+private theorem exists_norm_eq_one_norm_add_lt {ι : Type*} {W : ι → Type*}
+    [∀ i, NormedAddCommGroup (W i)] [∀ i, NormedSpace ℝ (W i)] {P Q : ∀ i, Submodule ℝ (W i)}
+    (h : ∀ C : ℝ, 0 < C → ∃ i, ∃ v ∈ P i, ∃ w ∈ Q i, C * ‖v + w‖ < ‖v‖) (n : ℕ) :
+    ∃ i, ∃ v ∈ P i, ∃ w ∈ Q i, ‖v‖ = 1 ∧ ‖v + w‖ < 1 / (n + 1) := by
+  obtain ⟨i, v, hv, w, hw, h⟩ := h (n + 1) (by positivity)
+  have hv0 : 0 < ‖v‖ := (mul_nonneg (by positivity) (norm_nonneg _)).trans_lt h
+  refine ⟨i, ‖v‖⁻¹ • v, (P i).smul_mem _ hv, ‖v‖⁻¹ • w, (Q i).smul_mem _ hw, ?_, ?_⟩
+  · rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hv0.ne']
+  · rw [← smul_add, norm_smul, norm_inv, norm_norm, inv_mul_lt_iff₀ hv0, mul_one_div,
+      lt_div_iff₀ (by positivity), mul_comm]
+    exact h
+
 variable {B F : Type*} [TopologicalSpace B]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : B → Type*} [∀ b, NormedAddCommGroup (V b)] [∀ b, InnerProductSpace ℝ (V b)]
   [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
   [IsContinuousRiemannianBundle F V]
+
+omit [FiniteDimensional ℝ F] in
+/-- Two families of vectors over the same base points converging to vectors over one point,
+with distance tending to `0`, have the same limit: read both in the trivialization at the limit
+point, whose coordinate maps are bounded near it. -/
+private theorem eq_of_tendsto_mk_of_tendsto_norm_sub {ι : Type*} {l : Filter ι} [l.NeBot]
+    {x : ι → B} {v w : ∀ i, V (x i)} {b₀ : B} {v₀ w₀ : V b₀}
+    (hv : Tendsto (fun i ↦ TotalSpace.mk' F (x i) (v i)) l (𝓝 (TotalSpace.mk' F b₀ v₀)))
+    (hw : Tendsto (fun i ↦ TotalSpace.mk' F (x i) (w i)) l (𝓝 (TotalSpace.mk' F b₀ w₀)))
+    (hvw : Tendsto (fun i ↦ ‖v i - w i‖) l (𝓝 0)) : v₀ = w₀ := by
+  set e := trivializationAt F V b₀
+  have he : b₀ ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' b₀
+  obtain ⟨hx, hX⟩ := (e.tendsto_mk_nhds_mk_iff ℝ he).1 hv
+  obtain ⟨-, hY⟩ := (e.tendsto_mk_nhds_mk_iff ℝ he).1 hw
+  obtain ⟨C, -, hC⟩ := eventually_norm_trivializationAt_lt F V b₀
+  have hsmall : Tendsto (fun i ↦ e.continuousLinearMapAt ℝ (x i) (v i) -
+      e.continuousLinearMapAt ℝ (x i) (w i)) l (𝓝 0) := by
+    refine squeeze_zero_norm' ?_ (by simpa using hvw.const_mul C)
+    filter_upwards [hx.eventually hC] with i hi
+    rw [← map_sub]
+    exact ((e.continuousLinearMapAt ℝ (x i)).le_opNorm _).trans
+      (mul_le_mul_of_nonneg_right hi.le (norm_nonneg _))
+  have hcoord : e.continuousLinearMapAt ℝ b₀ v₀ = e.continuousLinearMapAt ℝ b₀ w₀ :=
+    sub_eq_zero.1 (tendsto_nhds_unique (hX.sub hY) hsmall)
+  rw [← e.symmL_continuousLinearMapAt (R := ℝ) he v₀, hcoord,
+    e.symmL_continuousLinearMapAt (R := ℝ) he w₀]
 
 /-- **Uniform angle bound.** Over a compact subset `K` of a Hausdorff base, let `P x` and `Q x`
 be subspaces of the fibre over `x ∈ K` with `P x ∩ Q x = 0`, such that the vectors lying in `P`
@@ -52,16 +92,7 @@ theorem IsCompact.exists_norm_le_mul_norm_add_of_isClosed [T2Space B] {K : Set B
     (hPQ : ∀ x, Disjoint (P x) (Q x)) :
     ∃ C, 0 < C ∧ ∀ x : K, ∀ v ∈ P x, ∀ w ∈ Q x, ‖v‖ ≤ C * ‖v + w‖ := by
   by_contra! hcon
-  -- Unit vectors `v n ∈ P (x n)` and `w n ∈ Q (x n)` with `‖v n + w n‖ < 1 / (n + 1)`.
-  have step (n : ℕ) : ∃ x : K, ∃ v ∈ P x, ∃ w ∈ Q x, ‖v‖ = 1 ∧ ‖v + w‖ < 1 / (n + 1) := by
-    obtain ⟨x, v, hv, w, hw, h⟩ := hcon (n + 1) (by positivity)
-    have hv0 : 0 < ‖v‖ := (mul_nonneg (by positivity) (norm_nonneg _)).trans_lt h
-    refine ⟨x, ‖v‖⁻¹ • v, (P x).smul_mem _ hv, ‖v‖⁻¹ • w, (Q x).smul_mem _ hw, ?_, ?_⟩
-    · rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hv0.ne']
-    · rw [← smul_add, norm_smul, norm_inv, norm_norm, inv_mul_lt_iff₀ hv0, mul_one_div,
-        lt_div_iff₀ (by positivity), mul_comm]
-      exact h
-  choose x v hv w hw hv1 hvw using step
+  choose x v hv w hw hv1 hvw using exists_norm_eq_one_norm_add_lt hcon
   set p : ℕ → TotalSpace F V := fun n ↦ ⟨x n, v n⟩
   set q : ℕ → TotalSpace F V := fun n ↦ ⟨x n, -w n⟩
   have hw2 (n : ℕ) : ‖-w n‖ ≤ 2 := by
@@ -93,30 +124,12 @@ theorem IsCompact.exists_norm_le_mul_norm_add_of_isClosed [T2Space B] {K : Set B
   have hnorm : ‖v₀‖ = 1 := tendsto_nhds_unique
     (((TauCeti.continuous_norm_bundle F V).tendsto _).comp hp')
     (tendsto_const_nhds.congr fun n ↦ (hv1 n).symm)
-  -- Read the convergence in the trivialization at `b₀`.
-  set e := trivializationAt F V b₀
-  have he : b₀ ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' b₀
-  obtain ⟨hx, hX⟩ := (e.tendsto_mk_nhds_mk_iff ℝ he).1 hp'
-  obtain ⟨-, hY⟩ := (e.tendsto_mk_nhds_mk_iff ℝ he).1 hq'
-  obtain ⟨C, -, hC⟩ := eventually_norm_trivializationAt_lt F V b₀
-  -- The coordinates of `v n + w n` tend to `0`.
-  have hsmall : Tendsto (fun n ↦ e.continuousLinearMapAt ℝ (x n) (v n) -
-      e.continuousLinearMapAt ℝ (x n) (-w n)) 𝒰 (𝓝 0) := by
-    have hlim : Tendsto (fun n : ℕ ↦ C * ‖v n + w n‖) 𝒰 (𝓝 0) := by
-      have h0 : Tendsto (fun n : ℕ ↦ ‖v n + w n‖) atTop (𝓝 0) :=
-        squeeze_zero (fun n ↦ norm_nonneg _) (fun n ↦ (hvw n).le)
-          tendsto_one_div_add_atTop_nhds_zero_nat
-      simpa using (h0.const_mul C).mono_left h𝒰
-    refine squeeze_zero_norm' ?_ hlim
-    filter_upwards [hx.eventually hC] with n hn
-    rw [map_neg, sub_neg_eq_add, ← map_add]
-    exact ((e.continuousLinearMapAt ℝ (x n)).le_opNorm _).trans
-      (mul_le_mul_of_nonneg_right hn.le (norm_nonneg _))
-  have hcoord : e.continuousLinearMapAt ℝ b₀ v₀ = e.continuousLinearMapAt ℝ b₀ w₀ :=
-    sub_eq_zero.1 (tendsto_nhds_unique (hX.sub hY) hsmall)
   have hvw₀ : v₀ = w₀ := by
-    rw [← e.symmL_continuousLinearMapAt (R := ℝ) he v₀, hcoord,
-      e.symmL_continuousLinearMapAt (R := ℝ) he w₀]
+    refine eq_of_tendsto_mk_of_tendsto_norm_sub hp' hq' ?_
+    have h0 : Tendsto (fun n : ℕ ↦ ‖v n + w n‖) atTop (𝓝 0) :=
+      squeeze_zero (fun n ↦ norm_nonneg _) (fun n ↦ (hvw n).le)
+        tendsto_one_div_add_atTop_nhds_zero_nat
+    simpa only [sub_neg_eq_add] using h0.mono_left h𝒰
   have hzero : v₀ = 0 :=
     Submodule.disjoint_def.1 (hPQ ⟨b₀, hb₀⟩) v₀ hv₀ (hvw₀ ▸ hw₀)
   simp [hzero] at hnorm
