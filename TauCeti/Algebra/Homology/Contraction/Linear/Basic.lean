@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LinearMap.End
+public import Mathlib.Data.Int.Order.Units
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 
 /-!
@@ -42,6 +43,8 @@ homotopy.
 * `TauCeti.LinearContraction`: a contraction of `(M, dM)` onto `(N, dN)` without side conditions.
 * `TauCeti.LinearSpecialContraction`: a special contraction of `(M, dM)` onto `(N, dN)`.
 * `TauCeti.LinearSpecialContraction.refl`: the identity contraction.
+* `TauCeti.LinearSpecialContraction.unitsSMul`: a special contraction rescaled by a sign `u = ±1`,
+  a contraction of `(M, u • dM)` onto `(N, u • dN)`.
 
 ## Main results
 
@@ -290,6 +293,33 @@ def refl (dM : Module.End R M) : LinearSpecialContraction dM dM where
 
 /-- The identity contraction has zero homotopy. -/
 @[simp] theorem refl_homotopy (dM : Module.End R M) : (refl dM).homotopy = 0 := (rfl)
+
+/-- **A special contraction rescaled by a sign.** For a sign `u = ±1`, a special contraction of
+`(M, dM)` onto `(N, dN)` gives one of `(M, u • dM)` onto `(N, u • dN)`, with the same inclusion and
+projection and the homotopy `u • h`: the contracting equation is unchanged because `u² = 1`. -/
+def unitsSMul (u : ℤˣ) : LinearSpecialContraction (u • dM) (u • dN) where
+  incl := c.incl
+  proj := c.proj
+  homotopy := u • c.homotopy
+  dM_comp_incl := by rw [LinearMap.smul_comp, LinearMap.comp_smul, c.dM_comp_incl]
+  proj_comp_dM := by rw [LinearMap.smul_comp, LinearMap.comp_smul, c.proj_comp_dM]
+  proj_comp_incl := c.proj_comp_incl
+  dM_comp_homotopy_add_homotopy_comp_dM := by
+    simp only [LinearMap.smul_comp, LinearMap.comp_smul, smul_smul, Int.units_mul_self, one_smul]
+    exact c.dM_comp_homotopy_add_homotopy_comp_dM
+  homotopy_comp_incl := by rw [LinearMap.smul_comp, c.homotopy_comp_incl, smul_zero]
+  proj_comp_homotopy := by rw [LinearMap.comp_smul, c.proj_comp_homotopy, smul_zero]
+  homotopy_comp_homotopy := by
+    rw [LinearMap.smul_comp, LinearMap.comp_smul, c.homotopy_comp_homotopy, smul_zero, smul_zero]
+
+/-- The contraction rescaled by a sign keeps the inclusion. -/
+@[simp] theorem unitsSMul_incl (u : ℤˣ) : (c.unitsSMul u).incl = c.incl := (rfl)
+
+/-- The contraction rescaled by a sign keeps the projection. -/
+@[simp] theorem unitsSMul_proj (u : ℤˣ) : (c.unitsSMul u).proj = c.proj := (rfl)
+
+/-- The contraction rescaled by a sign `u` has the homotopy `u • h`. -/
+@[simp] theorem unitsSMul_homotopy (u : ℤˣ) : (c.unitsSMul u).homotopy = u • c.homotopy := (rfl)
 
 section Copy
 
