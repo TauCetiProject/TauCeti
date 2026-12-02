@@ -34,7 +34,7 @@ theorem totalVariationOn_intCast_eq_tsum_perimeter
     totalVariationOn μ Ω (fun x ↦ (m x : ℝ)) =
       ∑' n : ℤ, perimeter μ Ω {x | n < m x} := by
   rw [totalVariationOn_eq_lintegral_perimeter hm]
-  exact lintegral_apply_intSuperlevel_eq_tsum m (perimeter μ Ω)
+  exact lintegral_setOf_lt_intCast_eq_tsum m (perimeter μ Ω)
 
 /-- On every Borel test set the variation measure of a signed integer height is the sum of
 the perimeter measures of its integer superlevel sets `{x | n < m x}`. -/
@@ -46,7 +46,7 @@ theorem variationMeasure_intCast_apply_eq_tsum
     variationMeasure μ Ω (fun x ↦ (m x : ℝ)) s =
       ∑' n : ℤ, variationMeasure μ Ω ({x | n < m x}.indicator 1) s := by
   rw [variationMeasure_apply_eq_lintegral hm hfin hs]
-  exact lintegral_apply_intSuperlevel_eq_tsum m
+  exact lintegral_setOf_lt_intCast_eq_tsum m
     (fun B ↦ variationMeasure μ Ω (B.indicator 1) s)
 
 /-- The variation measure is the sum of the perimeter measures of the integer superlevel

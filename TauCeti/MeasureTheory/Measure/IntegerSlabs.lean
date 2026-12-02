@@ -18,7 +18,7 @@ a measurable real-valued function (`TauCeti.measure_eq_tsum_inter_preimage_Ico`)
 A function constant on each integer unit interval has Lebesgue integral equal to the sum
 of its values at the integers (`TauCeti.lintegral_eq_tsum_intCast_of_constant_on_Ico`).
 For any set function, this gives a sum over integer superlevel sets
-(`TauCeti.lintegral_apply_intSuperlevel_eq_tsum`).
+(`TauCeti.lintegral_setOf_lt_intCast_eq_tsum`).
 -/
 
 public section
@@ -53,7 +53,7 @@ theorem lintegral_eq_tsum_intCast_of_constant_on_Ico {f : ℝ → ℝ≥0∞}
 
 /-- For an integer-valued height and any set function, the Lebesgue integral over real
 superlevel sets equals the sum over integer superlevel sets `{x | n < m x}`. -/
-theorem lintegral_apply_intSuperlevel_eq_tsum {E : Type*} (m : E → ℤ)
+theorem lintegral_setOf_lt_intCast_eq_tsum {E : Type*} (m : E → ℤ)
     (F : Set E → ℝ≥0∞) :
     ∫⁻ t, F {x | t < (m x : ℝ)} = ∑' n : ℤ, F {x | n < m x} := by
   calc
