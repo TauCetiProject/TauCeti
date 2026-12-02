@@ -495,7 +495,7 @@ theorem eLpNorm_sum_comp_add_le {G F : Type*} [AddGroup G] [MeasurableSpace G] [
   -- and they add up to `#s`.
   have hcount : ∑ w ∈ s.image v, (#{i ∈ s | v i = w} : ℝ≥0∞) ^ ρ ≤
       ((#(s.image v) : ℝ≥0∞) ^ (ρ⁻¹ - 1) * #s) ^ ρ := by
-    have h := ENNReal.sum_rpow_le_card_rpow_mul_sum_rpow (s.image v)
+    have h := ENNReal.sum_rpow_le_rpow_card_rpow_mul_sum (s.image v)
       (fun w ↦ (#{i ∈ s | v i = w} : ℝ≥0∞)) hρ hρ1
     rwa [← Nat.cast_sum, ← card_eq_sum_card_image] at h
   rw [← ENNReal.toReal_min_one_inv_sub_one hp, ← ENNReal.rpow_le_rpow_iff hρ,
