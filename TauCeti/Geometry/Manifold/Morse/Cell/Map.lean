@@ -70,6 +70,8 @@ charts `φ i` not depending on `p` has jointly continuous inverses
 * `OpenPartialHomeomorph.morseCharacteristicMap`: the characteristic map `D^k ⟶ M_{c+ε}` of the
   cell.
 * `OpenPartialHomeomorph.morseAttachingMap`: the attaching map `∂D^k ⟶ M_{c-ε}` of the cell.
+* `OpenPartialHomeomorph.morseCharacteristicPairMap`: the characteristic map as a map of pairs
+  `(D^k, ∂D^k) ⟶ (M_{c+ε}, M_{c-ε})`.
 * `TauCeti.morseFamilyCharacteristicMap`, `TauCeti.morseFamilyAttachingMap`: the characteristic
   and attaching maps of the cells of a family of charts `ψ p i`, as families over `P`.
 
@@ -352,6 +354,32 @@ theorem morseAttachingMap_comp_sublevelInclusion (hk : k ≤ n) (hε : 0 ≤ ε)
     coe_sublevelInclusion_apply]
   exact congrArg (morseCellMap ψ hk ε)
     (TauCeti.TopCat.coe_diskBoundaryInclusion_apply_down k w).symm
+
+/-- The characteristic map of the cell as a map of pairs `(D^k, ∂D^k) ⟶ (M_{c+ε}, M_{c-ε})` from
+the Euclidean disc pair to the sublevel pair: on the disc it is
+`OpenPartialHomeomorph.morseCharacteristicMap` and on the boundary sphere the attaching map
+`OpenPartialHomeomorph.morseAttachingMap`. -/
+def morseCharacteristicPairMap (hk : k ≤ n) (hε : 0 ≤ ε) :
+    diskBoundaryPair.{u} k ⟶ sublevelPair f (a := c - ε) (b := c + ε) (by linarith) :=
+  TopPair.ofHom (morseCharacteristicMap ψ hk hε hball hf) (morseAttachingMap ψ hk hε hball hf)
+    (by
+      ext w
+      exact Subtype.ext (coe_morseCharacteristicMap_diskBoundaryInclusion hball hf hk hε w).symm)
+
+/-- On the disc, `OpenPartialHomeomorph.morseCharacteristicPairMap` is the characteristic map. -/
+@[simp]
+theorem morseCharacteristicPairMap_fst (hk : k ≤ n) (hε : 0 ≤ ε) :
+    TopPair.Hom.fst (morseCharacteristicPairMap hball hf hk hε) =
+      morseCharacteristicMap ψ hk hε hball hf :=
+  (rfl)
+
+/-- On the boundary sphere, `OpenPartialHomeomorph.morseCharacteristicPairMap` is the attaching
+map. -/
+@[simp]
+theorem morseCharacteristicPairMap_snd (hk : k ≤ n) (hε : 0 ≤ ε) :
+    TopPair.Hom.snd (morseCharacteristicPairMap hball hf hk hε) =
+      morseAttachingMap ψ hk hε hball hf :=
+  (rfl)
 
 /-- The characteristic map of the cell is injective. -/
 theorem morseCharacteristicMap_injective (hk : k ≤ n) (hε : 0 < ε) :
