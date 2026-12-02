@@ -5,18 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Homotopy.Basic
+public import TauCeti.Topology.Homotopy.Homotopic.With
 public import TauCeti.Topology.Path.Extend.Real
 
 /-!
 # Homotopies from paths of maps
 
 When `Z` and `Y` form a `LocallyCompactPair`, for instance when `Z` is locally compact, a path `p`
-in the space of maps `C(Z, Y)`, with its compact-open topology, is a homotopy `(τ, z) ↦ p τ z`
-between its two ends (`Path.toHomotopyWith`); when every map along the path has a property `P`, it
-is a homotopy through maps with property `P`, such as a free homotopy of loops, through maps
-`g : I → Y` with `g 0 = g 1`. This is the construction behind one direction of
-`ContinuousMap.homotopicWith_iff_joined`, as a definition.
+in the space of maps `C(Z, Y)`, with its compact-open topology, through maps with a property `P`
+is a homotopy `(τ, z) ↦ p τ z` through maps with property `P` between its two ends
+(`Path.toHomotopyWith`), such as a free homotopy of loops, through maps `g : I → Y` with
+`g 0 = g 1`.
 
 A continuous family `g : ℝ → C(Z, Y)` of maps which converges to `f₀` at `-∞` and to `f₁` at `+∞`
 traces such a path (`Path.ofTendstoAtBotAtTop`), hence gives a homotopy from `f₀` to `f₁`
@@ -28,8 +27,6 @@ cylinder; for the loops of a plane around its centre, it is the disc swept out b
 
 ## Main declarations
 
-* `Path.toHomotopyWith`: a path of maps with property `P` is a homotopy through maps with property
-  `P`.
 * `ContinuousMap.HomotopyWith.ofTendstoAtBotAtTop`: the homotopy swept out by a continuous family of
   maps over the real line with limits at both ends.
 * `ContinuousMap.HomotopyWith.ofTendstoAtBotAtTop_eq_refl`: a constant family gives the constant
@@ -43,25 +40,6 @@ open scoped unitInterval
 
 variable {Z Y : Type*} [TopologicalSpace Z] [TopologicalSpace Y] [LocallyCompactPair Z Y]
   {f₀ f₁ : C(Z, Y)} {P : C(Z, Y) → Prop}
-
-namespace Path
-
-/-- **A path of maps is a homotopy.** A path `p` in `C(Z, Y)` from `f₀` to `f₁`, for a locally
-compact pair `Z`, `Y`, through maps with a property `P`, is the homotopy `(τ, z) ↦ p τ z` from `f₀`
-to `f₁` through maps with property `P`. -/
-def toHomotopyWith (p : Path f₀ f₁) (hp : ∀ τ, P (p τ)) : ContinuousMap.HomotopyWith f₀ f₁ P where
-  toFun x := p x.1 x.2
-  continuous_toFun := by fun_prop
-  map_zero_left z := by simp
-  map_one_left z := by simp
-  prop' τ := hp τ
-
-@[simp]
-theorem toHomotopyWith_apply (p : Path f₀ f₁) (hp : ∀ τ, P (p τ)) (x : I × Z) :
-    p.toHomotopyWith hp x = p x.1 x.2 :=
-  (rfl)
-
-end Path
 
 namespace ContinuousMap.HomotopyWith
 
@@ -88,7 +66,7 @@ noncomputable def ofTendstoAtBotAtTop (hg : Continuous g) (h₀ : Tendsto g atBo
 theorem ofTendstoAtBotAtTop_apply (hg : Continuous g) (h₀ : Tendsto g atBot (𝓝 f₀))
     (h₁ : Tendsto g atTop (𝓝 f₁)) (hP : ∀ t, P (g t)) (hP₀ : P f₀) (hP₁ : P f₁) (x : I × Z) :
     ofTendstoAtBotAtTop hg h₀ h₁ hP hP₀ hP₁ x = Path.ofTendstoAtBotAtTop hg h₀ h₁ x.1 x.2 :=
-  (rfl)
+  Path.toHomotopyWith_apply _ _ x
 
 /-- On the interior of the unit interval, the homotopy swept out by `g` is `g` read along the
 logit. -/
@@ -112,6 +90,6 @@ theorem ofTendstoAtBotAtTop_eq_refl (hg : Continuous g) (h₀ : Tendsto g atBot 
     ofTendstoAtBotAtTop hg h₀ h₀' hP hP₀ hP₀' = HomotopyWith.refl f₀ hP₀ := by
   ext x
   rw [ofTendstoAtBotAtTop_apply, Path.ofTendstoAtBotAtTop_eq_refl hg h₀ h₀' hgf]
-  rfl
+  simp
 
 end ContinuousMap.HomotopyWith

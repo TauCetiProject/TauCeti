@@ -101,8 +101,7 @@ trajectory at time `log (s / (1 - s))`. -/
 theorem connectingPath_apply_of_mem_Ioo (hp : y ∈ unstableSet φ p) (hq : y ∈ stableSet φ q)
     {s : unitInterval} (hs : s ∈ Ioo (0 : unitInterval) 1) :
     connectingPath hp hq s = φ (Real.log (s / (1 - s))) y := by
-  rw [connectingPath, Path.ofTendstoAtBotAtTop_apply_of_mem_Ioo _ _ _ hs]
-  rfl
+  simp only [connectingPath, Path.ofTendstoAtBotAtTop_apply_of_mem_Ioo _ _ _ hs, id_eq]
 
 /-- The path traced by a connecting trajectory passes through the point `y` defining it, at the
 middle of the unit interval. -/

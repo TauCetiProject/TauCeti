@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.PantsGlue
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Basic
-public import TauCeti.Topology.Homotopy.OfPath
-import Mathlib.Topology.UniformSpace.CompactConvergence
+public import TauCeti.Topology.Homotopy.CylinderLoops
 
 /-!
 # Cap classes of planes and cylinders with convergent ends
@@ -40,19 +39,20 @@ orbits.
   (`TauCeti.Floer.PSSPlane.capClass`, and `TauCeti.Floer.PSSPlane.orbitCapClass` for an orbit).
   A constant plane has the trivial cap class (`TauCeti.Floer.PSSPlane.capClass_const`).
 * **Cylinders.** The loops `t ↦ u(s, t)` of a continuous map `u` of `ℝ × ℝ` with
-  `u(s, 0) = u(s, 1)` (`TauCeti.cylinderLoops`) which converge to loops `γ₀` as `s → -∞` and `γ₁`
-  as `s → ∞` sweep out a free homotopy of loops from `γ₁` to `γ₀` (`TauCeti.cylinderLoopHomotopy`),
-  from the positive end, the input of a Floer cylinder, to the negative end, its output. Lifting
-  cap classes along it (`TauCeti.Floer.OrbitCapClass.transportAlong`) gives the class of a cylinder
-  between two orbits.
+  `u(s, 0) = u(s, 1)` which converge to loops `γ₀` as `s → -∞` and `γ₁` as `s → ∞` sweep out a free
+  homotopy of loops from `γ₁` to `γ₀` (`TauCeti.cylinderLoopHomotopy`), from the positive end, the
+  input of a Floer cylinder, to the negative end, its output. Lifting cap classes along it
+  (`TauCeti.Floer.OrbitCapClass.transportAlong`) gives the class of a cylinder between two orbits.
   A stationary cylinder `u(s, t) = x(t)` lifts every cap class to itself, so its class relative to
   matched caps is `0` (`TauCeti.Floer.cylinderClass_transportAlong_cylinderLoopHomotopy_eq_zero`).
 
-The convergence of the loops is taken in the compact-open topology of `C(I, M)`, which is uniform
-convergence on a compact target. The convergence theorems of Floer theory give it uniformly after
-an injective continuous map `e : M → F` into a Hausdorff uniform space, such as the Whitney
-embedding of a closed manifold; on a compact `M` that implies convergence in `C(I, M)`
-(`TauCeti.Floer.PSSPlane.tendsto_endLoops_atTop_of_tendstoUniformly`).
+The convergence of the loops is taken in the compact-open topology of `C(I, M)`. On a compact `M`,
+uniform convergence after an injective continuous map `e : M → F` into a Hausdorff uniform space,
+such as the Whitney embedding of a closed manifold, implies it
+(`TauCeti.Floer.PSSPlane.tendsto_endLoops_atTop_of_tendstoUniformly`, and
+`TauCeti.tendsto_cylinderLoops_of_tendstoUniformly` for cylinders). The end theorems of Floer
+theory proved so far give this uniform convergence only along a sequence of heights `R n → ∞`;
+convergence along the whole end, which these lemmas take as a hypothesis, is not proved here.
 
 The areas of these cap classes, and so the capped actions of the asymptotic orbits, are not
 computed here.
@@ -64,8 +64,6 @@ computed here.
 * `TauCeti.Floer.PSSPlane.endLoops`, `TauCeti.Floer.PSSPlane.capClass`,
   `TauCeti.Floer.PSSPlane.orbitCapClass`: the loops of a map of the plane along the end of a PSS
   plane, and the cap class of the plane at its asymptotic loop or orbit.
-* `TauCeti.cylinderLoops`, `TauCeti.cylinderLoopHomotopy`: the loops of a map of the cylinder and
-  the free homotopy of loops it sweeps out between its two asymptotic loops.
 
 ## Main results
 
@@ -92,71 +90,6 @@ public section
 noncomputable section
 
 open AlgebraicTopology CategoryTheory ContinuousMap Filter Set Topology
-
-namespace TauCeti
-
-variable {M : Type*} [TopologicalSpace M]
-
-/-! ### Cylinders -/
-
-/-- The **loops of a map of the cylinder**: for a continuous `u : ℝ × ℝ → M`, the continuous family
-of maps `t ↦ u(s, t)` of the unit interval, `s ∈ ℝ`. -/
-def cylinderLoops (u : ℝ × ℝ → M) (hu : Continuous u) : C(ℝ, C(unitInterval, M)) :=
-  ContinuousMap.curry ⟨fun q : ℝ × unitInterval => u (q.1, q.2), by fun_prop⟩
-
-@[simp]
-theorem cylinderLoops_apply (u : ℝ × ℝ → M) (hu : Continuous u) (s : ℝ) (t : unitInterval) :
-    cylinderLoops u hu s t = u (s, t) :=
-  (rfl)
-
-variable {u : ℝ × ℝ → M} {a b : M} {γ₀ : Path a a} {γ₁ : Path b b}
-
-/-- The loops of a map of the cylinder with `u(s, 0) = u(s, 1)` are closed. -/
-theorem cylinderLoops_apply_zero_eq_apply_one (hu : Continuous u)
-    (hper : ∀ s, u (s, 0) = u (s, 1)) (s : ℝ) :
-    cylinderLoops u hu s 0 = cylinderLoops u hu s 1 := by
-  simpa using hper s
-
-/-- **The free homotopy of loops swept out by a cylinder.** Let `u : ℝ × ℝ → M` be continuous with
-`u(s, 0) = u(s, 1)` for every `s`, whose loops `t ↦ u(s, t)` converge in `C(I, M)` to a loop `γ₀` as
-`s → -∞` and to a loop `γ₁` as `s → ∞`. Then the loops of `u` form a free homotopy of loops from
-`γ₁` to `γ₀`: from the positive end, the input of a Floer cylinder, to its negative end, the output.
-It is the reverse of the homotopy `ContinuousMap.HomotopyWith.ofTendstoAtBotAtTop` swept out by the
-loops in increasing `s`. -/
-def cylinderLoopHomotopy (hu : Continuous u) (hper : ∀ s, u (s, 0) = u (s, 1))
-    (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 (γ₀ : C(unitInterval, M))))
-    (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 (γ₁ : C(unitInterval, M)))) :
-    HomotopyWith (γ₁ : C(unitInterval, M)) γ₀ fun g => g 0 = g 1 :=
-  (HomotopyWith.ofTendstoAtBotAtTop (cylinderLoops u hu).continuous h₀ h₁
-    (cylinderLoops_apply_zero_eq_apply_one hu hper) (by simp) (by simp)).symm
-
-/-- The free homotopy of loops swept out by a cylinder passes through the loop of `u` at height `s`
-at the parameter `1 - sigmoid s`. -/
-theorem cylinderLoopHomotopy_apply_symm_sigmoid (hu : Continuous u)
-    (hper : ∀ s, u (s, 0) = u (s, 1))
-    (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 (γ₀ : C(unitInterval, M))))
-    (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 (γ₁ : C(unitInterval, M)))) (s : ℝ)
-    (t : unitInterval) :
-    cylinderLoopHomotopy hu hper h₀ h₁ (unitInterval.symm (unitInterval.sigmoid s), t) =
-      u (s, t) := by
-  rw [cylinderLoopHomotopy, HomotopyWith.symm_apply, unitInterval.symm_symm,
-    HomotopyWith.ofTendstoAtBotAtTop_apply_sigmoid, cylinderLoops_apply]
-
-/-- **A stationary cylinder sweeps out the constant homotopy.** If every loop of `u` is the loop
-`γ`, the free homotopy of loops swept out by `u` from `γ` to itself is constant. -/
-theorem cylinderLoopHomotopy_eq_refl {γ : Path a a} (hu : Continuous u)
-    (hper : ∀ s, u (s, 0) = u (s, 1))
-    (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 (γ : C(unitInterval, M))))
-    (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 (γ : C(unitInterval, M))))
-    (hu_eq : ∀ s (t : unitInterval), u (s, t) = γ t) :
-    cylinderLoopHomotopy hu hper h₀ h₁ =
-      HomotopyWith.refl (P := fun g : C(unitInterval, M) => g 0 = g 1) (γ : C(unitInterval, M))
-        (γ.source.trans γ.target.symm) := by
-  rw [cylinderLoopHomotopy,
-    HomotopyWith.ofTendstoAtBotAtTop_eq_refl _ _ _ _ _ _ fun s => ContinuousMap.ext (hu_eq s)]
-  rfl
-
-end TauCeti
 
 namespace TauCeti.Floer
 
@@ -190,11 +123,8 @@ theorem endLoops_apply (p : PSSPlane) (v : ℝ × ℝ → M) (hv : Continuous v)
 theorem endLoops_apply_zero_eq_apply_one (p : PSSPlane) (v : ℝ × ℝ → M) (hv : Continuous v)
     (s : ℝ) :
     p.endLoops v hv s 0 = p.endLoops v hv s 1 := by
-  have h := p.periodic_cylindricalEndLift (p.endSign * s) 0
-  simp only [zero_add, Complex.ofReal_zero, zero_mul, add_zero, Complex.ofReal_one,
-    one_mul] at h
-  simp only [endLoops_apply, Set.Icc.coe_zero, Set.Icc.coe_one, Complex.ofReal_zero, zero_mul,
-    add_zero, Complex.ofReal_one, one_mul, h]
+  simpa using congrArg (fun z => v (Complex.equivRealProdCLM z))
+    (p.periodic_cylindricalEndLift (p.endSign * s) 0).symm
 
 /-- **The loops of a plane shrink to its pole.** As `s → -∞`, the loops of a continuous map `v` of
 the plane along the end of a PSS plane converge in `C(I, M)` to the constant loop at `v 0`. -/
@@ -223,10 +153,11 @@ theorem tendsto_endLoops_atBot (p : PSSPlane) (v : ℝ × ℝ → M) (hv : Conti
   exact ((ContinuousMap.continuous_postcomp w).tendsto _).comp hL
 
 /-- **Convergence of the loops of a plane on a compact space.** On a compact space `M`, if the
-loops of `v` along the end of the PSS plane `p` converge to a curve `x` uniformly after an injective
-continuous map `e` into a Hausdorff uniform space, as the convergence theorems of Floer theory give
-them after the Whitney embedding, then they converge in `C(I, M)` to every loop `γ` that agrees with
-`x` on the unit interval. -/
+loops of `v` along the end of the PSS plane `p` converge as `s → ∞` to a curve `x` uniformly after
+an injective continuous map `e` into a Hausdorff uniform space, then they converge in `C(I, M)` to
+every loop `γ` that agrees with `x` on the unit interval. The end theorems of Floer theory proved so
+far give this uniform convergence only along a sequence of heights `R n → ∞`, not along the whole
+end. -/
 theorem tendsto_endLoops_atTop_of_tendstoUniformly [CompactSpace M] {F : Type*} [UniformSpace F]
     [T2Space F] {e : M → F} (he : Continuous e) (he_inj : Function.Injective e) (p : PSSPlane)
     (v : ℝ × ℝ → M) (hv : Continuous v) {x : ℝ → M} {γ : C(unitInterval, M)}
@@ -234,15 +165,11 @@ theorem tendsto_endLoops_atTop_of_tendstoUniformly [CompactSpace M] {F : Type*} 
     (hconv : TendstoUniformly (fun s (t : ℝ) => e (v (Complex.equivRealProdCLM
       (p.cylindricalEndLift (↑(p.endSign * s) + ↑t * Complex.I))))) (e ∘ x) atTop) :
     Tendsto (p.endLoops v hv) atTop (𝓝 γ) := by
-  have hemb := he.isClosedEmbedding he_inj
-  rw [(ContinuousMap.isInducing_postcomp ⟨e, he⟩ hemb.isInducing).tendsto_nhds_iff,
-    ContinuousMap.tendsto_iff_tendstoUniformly]
-  have hγe : ⇑((⟨e, he⟩ : C(M, F)).comp γ) = (e ∘ x) ∘ fun t : unitInterval => (t : ℝ) :=
+  rw [ContinuousMap.tendsto_iff_tendstoUniformly_comp he he_inj]
+  have hγe : e ∘ γ = (e ∘ x) ∘ fun t : unitInterval => (t : ℝ) :=
     funext fun t => by simp [hγ]
   rw [hγe]
-  refine (tendstoUniformly_congr (Eventually.of_forall fun s => funext fun t => ?_)).1
-    (hconv.comp fun t : unitInterval => (t : ℝ))
-  simp
+  exact hconv.comp fun t : unitInterval => (t : ℝ)
 
 end PSSPlane
 
