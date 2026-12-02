@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenTau
+public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenTau.Basic
 
 /-!
 # Green's class functions `Ξ_c` attached to polynomials
