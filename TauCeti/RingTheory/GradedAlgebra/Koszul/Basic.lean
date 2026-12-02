@@ -83,9 +83,9 @@ theorem IsRightKoszul.subsingleton_ext {G : InternalGrading k A ℤ} [GradedAlge
   exact hr.subsingleton_ext_shiftObj_of_ne
     (fun _ => G.rightAugmentationModule_piece_eq_bot h.piece_eq_bot_of_neg) n p hnp
 
-/-- Over a nonnegatively graded algebra with semisimple degree zero, right Koszulity is
-equivalent to the diagonal vanishing of the bigraded self-Ext of the right augmentation module.
-The target has internal degree `p` and the Ext degree is `n`. -/
+/-- A nonnegatively graded algebra with semisimple degree zero is right Koszul if and only if
+the bigraded self-Ext of its right augmentation module vanishes off the diagonal, that is, whenever
+the Ext degree `n` differs from the internal degree `p` of the shifted target. -/
 theorem isRightKoszul_iff_subsingleton_ext (hneg : ∀ p < 0, G.piece p = ⊥)
     [IsSemisimpleRing (G.piece 0)] [HasExt.{w} (GradedModuleCat.{uA} G.opposite.piece)] :
     G.IsRightKoszul ↔ ∀ (n : ℕ) (p : ℤ), (n : ℤ) ≠ p →
