@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.CyclicCohomology.Normalized.Antisymmetrization
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.Chains
 import Mathlib.Algebra.Module.ULift
 import Mathlib.Data.Fintype.Perm
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Derivation
 
@@ -203,22 +204,10 @@ theorem hkrProjectionChainMap_f (n : ℕ) (x : (chainComplex R A).X n) :
       hkrProjection R A n ((chainComplexXIso R A n).hom x) := by
   simp [hkrProjectionChainMap, ChainComplex.ofHom, hkrComponent]
 
-private theorem toCycles_comp_hkrComponent (n : ℕ) :
-    ((chainComplex R A).sc n).toCycles ≫ (chainComplex R A).iCycles n ≫
-      hkrComponent R A n = 0 := by
-  rw [← Category.assoc, HomologicalComplex.iCycles, ShortComplex.toCycles_i]
-  rw [HomologicalComplex.shortComplexFunctor_obj_f]
-  have h (i : ℕ) : (chainComplex R A).d i n ≫ hkrComponent R A n = 0 := by
-    by_cases hi : i = n + 1
-    · subst i
-      exact hkrProjection_d R A n
-    · rw [(chainComplex R A).shape _ _ (fun h ↦ hi h.symm), zero_comp]
-  exact h _
-
 private def hkrHomologyProjectionLifted (n : ℕ) :
     (chainComplex R A).homology n ⟶ (hkrTargetComplex R A).X n :=
-  ((chainComplex R A).sc n).descHomology ((chainComplex R A).iCycles n ≫ hkrComponent R A n)
-    (toCycles_comp_hkrComponent R A n)
+  (chainComplex R A).descHomology (hkrComponent R A n) (n + 1) (ChainComplex.prev ℕ n)
+    (hkrProjection_d R A n)
 
 /-- The projection induced by HKR on normalized Hochschild homology. -/
 def hkrHomologyProjection (n : ℕ) :
@@ -233,7 +222,7 @@ theorem hkrHomologyProjection_homologyπ (n : ℕ) (z : (chainComplex R A).cycle
       hkrProjection R A n ((chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z)) := by
   have h : (chainComplex R A).homologyπ n ≫ hkrHomologyProjectionLifted R A n =
       (chainComplex R A).iCycles n ≫ hkrComponent R A n :=
-    ShortComplex.π_descHomology _ _ _
+    HomologicalComplex.homologyπ_descHomology _ _ _ _ _
   exact congrArg (fun w ↦ ((hkrTargetComplexXIso R A n).hom w).down)
     (ConcreteCategory.congr_hom h z)
 

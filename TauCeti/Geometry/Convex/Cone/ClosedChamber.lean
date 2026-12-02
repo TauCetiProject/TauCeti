@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Cone.Dual
+public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
+-- Private: `LinearMap.SeparatingLeft.isClosedEmbedding` is used only inside a proof.
+import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # The closed chamber of a family of linear forms
@@ -31,6 +34,8 @@ algebra and an `X` at which no root vanishes, it is the closed Weyl chamber cont
 * `TauCeti.isClosed_closedChamber`: the closed chamber is closed in finite dimension.
 * `TauCeti.isClosed_closedChamber_of_continuous`: the closed chamber is closed for any topology in
   which the forms are continuous.
+* `TauCeti.isCompact_closedChamber_inter_preimage`: the points of a closed chamber in a subspace
+  whose covectors under a left-separating form lie in a compact set form a compact set.
 * `TauCeti.mem_closedChamber_of_forall_eq_zero`, `TauCeti.self_mem_closedChamber`: basic
   memberships.
 -/
@@ -80,5 +85,19 @@ theorem isClosed_closedChamber [TopologicalSpace V] [IsTopologicalAddGroup V] [C
     [T2Space V] [FiniteDimensional ℝ V] (α : ι → Dual ℝ V) (X : V) :
     IsClosed (closedChamber α X : Set V) :=
   PointedCone.isClosed_dual fun f ↦ f.continuous_of_finiteDimensional
+
+/-- **Compactness of the covector-image part of a closed chamber.** Let `B` be a left-separating
+form on a finite-dimensional real Hausdorff topological vector space `V`, `t` a subspace, and
+`K` a compact set of covectors, for the module topology on the algebraic dual. Then the set of
+points `p` of the closed chamber of `X` in `t` whose covectors `B p` lie in `K` is compact. For
+`K` the image `μ(M)` of a continuous moment map on a compact manifold, this is the image
+`μ(M) ∩ t*₊` of its chamber map (`TauCeti.IsRootPlaneDecomposition.range_chamberMap`). -/
+theorem isCompact_closedChamber_inter_preimage [TopologicalSpace V] [IsTopologicalAddGroup V]
+    [ContinuousSMul ℝ V] [T2Space V] [FiniteDimensional ℝ V] [TopologicalSpace (Dual ℝ V)]
+    [IsModuleTopology ℝ (Dual ℝ V)] {t : Submodule ℝ V} {B : LinearMap.BilinForm ℝ V}
+    (α : ι → Dual ℝ t) (X : t) (hsep : B.SeparatingLeft) {K : Set (Dual ℝ V)}
+    (hK : IsCompact K) : IsCompact (closedChamber α X ∩ (fun p : t ↦ B p) ⁻¹' K) :=
+  (t.isClosed_of_finiteDimensional.isClosedEmbedding_subtypeVal.isCompact_preimage
+    (hsep.isClosedEmbedding.isCompact_preimage hK)).inter_left (isClosed_closedChamber α X)
 
 end TauCeti

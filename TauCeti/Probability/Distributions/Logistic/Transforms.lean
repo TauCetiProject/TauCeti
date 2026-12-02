@@ -12,6 +12,8 @@ public import TauCeti.Probability.Moments.ComplexMGF
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Probability.HasLaw
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # Transforms of the logistic distribution
@@ -34,6 +36,8 @@ axis, followed by Euler's reflection formula for the Gamma function.
 * `mgf_id_logisticMeasure` and `cgf_id_logisticMeasure` compute the real transforms.
 * `charFun_logisticMeasure` computes the characteristic function away from zero, while
   `charFun_logisticMeasure_zero` gives its value at zero.
+* the corresponding results in `ProbabilityTheory.HasLaw` transfer the exact domain and
+  transforms to every random variable with a logistic law.
 
 ## References
 
@@ -293,3 +297,64 @@ theorem charFun_logisticMeasure (hs : 0 < s) (ht : t ≠ 0) :
 end
 
 end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open MeasureTheory Set TauCeti.Probability
+
+variable {m s t : ℝ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+
+/-- A positive-scale logistic random variable has an exponential moment of rate `t` exactly when
+`t` lies strictly between the two reciprocal-scale endpoints. -/
+theorem integrable_exp_mul_logisticMeasure_iff
+    (hX : HasLaw X (logisticMeasure m s) P) (hs : 0 < s) (t : ℝ) :
+    Integrable (fun ω ↦ Real.exp (t * X ω)) P ↔ -1 / s < t ∧ t < 1 / s := by
+  simpa only [Function.comp_def] using
+    (hX.integrable_comp_iff (f := fun x : ℝ ↦ Real.exp (t * x)) (by fun_prop)).trans
+      (TauCeti.Probability.integrable_exp_mul_id_logisticMeasure_iff (m := m) (s := s) hs)
+
+/-- The exact exponential-integrability domain of a positive-scale logistic random variable is
+`(-1 / s, 1 / s)`. -/
+theorem integrableExpSet_logisticMeasure
+    (hX : HasLaw X (logisticMeasure m s) P) (hs : 0 < s) :
+    integrableExpSet X P = Ioo (-1 / s) (1 / s) := by
+  rw [hX.integrableExpSet_eq,
+    TauCeti.Probability.integrableExpSet_id_logisticMeasure hs]
+
+/-- The moment-generating function of a logistic random variable on its exact finiteness
+domain. -/
+theorem mgf_logisticMeasure
+    (hX : HasLaw X (logisticMeasure m s) P) (ht : t ∈ Ioo (-1 / s) (1 / s)) :
+    mgf X P t =
+      Real.exp (m * t) * Real.Gamma (1 - s * t) * Real.Gamma (1 + s * t) := by
+  rw [← mgf_id_map hX.aemeasurable, hX.map_eq,
+    TauCeti.Probability.mgf_id_logisticMeasure ht]
+
+/-- The cumulant-generating function of a logistic random variable on its exact finiteness
+domain. -/
+theorem cgf_logisticMeasure
+    (hX : HasLaw X (logisticMeasure m s) P) (ht : t ∈ Ioo (-1 / s) (1 / s)) :
+    cgf X P t =
+      m * t + Real.log (Real.Gamma (1 - s * t)) + Real.log (Real.Gamma (1 + s * t)) := by
+  calc
+    cgf X P t = cgf id (logisticMeasure m s) t := by
+      simp only [cgf]
+      rw [← mgf_id_map hX.aemeasurable, hX.map_eq]
+    _ = _ := TauCeti.Probability.cgf_id_logisticMeasure ht
+
+/-- The characteristic function of a positive-scale logistic random variable is one at zero. -/
+theorem charFun_map_logisticMeasure_zero
+    (hX : HasLaw X (logisticMeasure m s) P) (hs : 0 < s) :
+    charFun (P.map X) 0 = 1 := by
+  rw [hX.map_eq, TauCeti.Probability.charFun_logisticMeasure_zero hs]
+
+/-- The characteristic function of a positive-scale logistic random variable away from its
+removable singularity at zero. -/
+theorem charFun_map_logisticMeasure
+    (hX : HasLaw X (logisticMeasure m s) P) (hs : 0 < s) (ht : t ≠ 0) :
+    charFun (P.map X) t =
+      Complex.exp (Complex.I * m * t) *
+        (Real.pi * s * t / Real.sinh (Real.pi * s * t) : ℝ) := by
+  rw [hX.map_eq, TauCeti.Probability.charFun_logisticMeasure hs ht]
+
+end ProbabilityTheory.HasLaw
