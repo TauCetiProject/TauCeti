@@ -70,6 +70,8 @@ equality of valuations (`TauCeti.Place.eq_of_isEquiv`).
   (Stichtenoth, Theorem 1.1.13), and `TauCeti.Place.eq_of_integers_le`: the valuation ring of a
   place is a maximal proper subring of `F`, so a place whose valuation ring contains that of
   another place is that place (Stichtenoth, Theorem 1.1.13(d)).
+* `TauCeti.Place.isCoatom_integers_toSubring`: the valuation ring of a place is maximal among
+  proper subrings by `ValuationSubring.isCoatom_toSubring`.
 * `TauCeti.Place.mem_integers_of_isIntegral`: the valuation ring of a place is integrally closed
   in `F`.
 * `TauCeti.Place.isTrivialOn_iff_integers_comap_eq_top`: a place is trivial on a subfield `R`
@@ -536,6 +538,11 @@ discrete valuation ring has Krull dimension at most one; properness of `𝒪_Q` 
 the other case. -/
 theorem eq_of_integers_le {P Q : Place k F} (h : P.integers ≤ Q.integers) : P = Q :=
   integers_injective (P.integers.eq_of_le_of_ne_top h Q.integers_ne_top)
+
+/-- The valuation ring of a place is a maximal proper subring of the ambient field:
+any strict overring of `P.integers.toSubring` is all of `F` (Stichtenoth, Theorem 1.1.13(d)). -/
+theorem isCoatom_integers_toSubring (P : Place k F) : IsCoatom P.integers.toSubring :=
+  P.integers.isCoatom_toSubring P.integers_ne_top
 
 /-- The valuation ring of a place is integrally closed in `F`: an element of `F` integral over a
 `k`-algebra whose image lies in `𝒪_P` lies in `𝒪_P`. -/
