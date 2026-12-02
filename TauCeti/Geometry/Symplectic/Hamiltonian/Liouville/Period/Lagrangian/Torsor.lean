@@ -137,10 +137,14 @@ abbrev fiberAddTorsor (b : B) :
   vsub := h.fiberVSub hσc b
   nonempty := (h.isConnected_preimage_singleton b).nonempty.to_subtype
   vsub_vadd' x' x := by
+    -- Unfold this structure's own `vadd` field and `vsub := fiberVSub` by definition, with
+    -- `Φ_x := quotientPeriodLatticeHomeomorph … x`: the goal is `Φ_x (-(-Φ_x⁻¹ x')) = x'`.
     change h.quotientPeriodLatticeHomeomorph hσc b x
       (-(-(h.quotientPeriodLatticeHomeomorph hσc b x).symm x')) = x'
     rw [neg_neg, Homeomorph.apply_symm_apply]
   vadd_vsub' q x := by
+    -- Unfold this structure's own `vadd` field and `vsub := fiberVSub` by definition, with
+    -- `Φ_x := quotientPeriodLatticeHomeomorph … x`: the goal is `-Φ_x⁻¹ (Φ_x (-q)) = q`.
     change -(h.quotientPeriodLatticeHomeomorph hσc b x).symm
       (h.quotientPeriodLatticeHomeomorph hσc b x (-q)) = q
     exact (congrArg Neg.neg ((h.quotientPeriodLatticeHomeomorph hσc b x).symm_apply_apply _)).trans
