@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
+public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 import Mathlib.Analysis.Normed.Module.Connected
 
 /-!
@@ -29,6 +30,10 @@ connected (`TauCeti.isConnected_setOf_equivRealProdCLM_symm_ne`). The Euclidean 
 point compare in the same way (`TauCeti.norm_equivRealProdCLM_sub_le`,
 `TauCeti.norm_sub_equivRealProdCLM_symm_le_two_mul`). Punctured neighbourhoods correspond
 (`TauCeti.map_equivRealProdCLM_nhdsNE`).
+
+For a real normed space `E`, `TauCeti.imReProdEquiv E` reads `ℂ × E` in the real coordinates
+`(im z, (re z, y))`, with the imaginary part first, as used for half-space and graph-chart
+constructions over the complex plane.
 -/
 
 public section
@@ -128,5 +133,28 @@ theorem map_equivRealProdCLM_nhdsNE (p : ℝ × ℝ) :
     map Complex.equivRealProdCLM (𝓝[≠] (Complex.equivRealProdCLM.symm p)) = 𝓝[≠] p := by
   simpa using
     Complex.equivRealProdCLM.toHomeomorph.map_punctured_nhds_eq (Complex.equivRealProdCLM.symm p)
+
+section ImReProd
+
+variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The real coordinates `(im z, (re z, y))` of `ℂ × E`, with the imaginary part first. -/
+noncomputable def imReProdEquiv : (ℂ × E) ≃L[ℝ] (ℝ × (ℝ × E)) :=
+  ((Complex.equivRealProdCLM.trans (ContinuousLinearEquiv.prodComm ℝ ℝ ℝ)).prodCongr
+    (ContinuousLinearEquiv.refl ℝ E)).trans (ContinuousLinearEquiv.prodAssoc ℝ ℝ ℝ E)
+
+variable {E}
+
+@[simp]
+theorem imReProdEquiv_apply (q : ℂ × E) :
+    imReProdEquiv E q = (q.1.im, (q.1.re, q.2)) := by
+  simp [imReProdEquiv]
+
+@[simp]
+theorem imReProdEquiv_symm_apply (w : ℝ × (ℝ × E)) :
+    (imReProdEquiv E).symm w = (⟨w.2.1, w.1⟩, w.2.2) := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, imReProdEquiv_apply]
+
+end ImReProd
 
 end TauCeti
