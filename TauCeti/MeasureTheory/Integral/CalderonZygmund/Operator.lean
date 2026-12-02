@@ -45,7 +45,7 @@ The definition asks nothing of `K` on the diagonal, and no measurability: the sm
 makes `K` continuous off the diagonal (`TauCeti.HasStandardKernel.continuousOn_uncurry`), which is
 all the measure theory needs. Boundedness on `L²` is part of the definition, since the kernel
 estimates do not imply it: multiplication by `x` on `ℝ` has the kernel `0` off the diagonal and is
-unbounded.
+unbounded (`TauCeti.Examples.CoordinateMultiplication.not_exists_continuousLinearMap_ae_eq_smul`).
 
 ## References
 

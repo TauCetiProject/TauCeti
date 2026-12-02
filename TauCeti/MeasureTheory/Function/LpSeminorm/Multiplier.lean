@@ -14,7 +14,9 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 # Essential bounds from multiplier estimates
 
 Multiplication by a function `φ` with `‖φ‖ ≤ C` almost everywhere increases `Lᵖ` seminorms by
-at most a factor `C` (`MeasureTheory.eLpNorm_smul_le_of_ae_norm_le`).
+at most a factor `C` (`MeasureTheory.eLpNorm_smul_le_of_ae_norm_le`). Dually, multiplication by
+a function with `R ≤ ‖φ‖` almost everywhere on the support of `f` increases the `Lᵖ` seminorm of
+`f` by at least a factor `R` (`MeasureTheory.ofReal_mul_eLpNorm_le_eLpNorm_smul`).
 
 Conversely, if multiplication by a function `a` increases `Lᵖ` norms by at most a factor `C`, for
 some finite exponent `p`, then `a` is essentially bounded by `C`. This file proves two forms of
@@ -55,6 +57,43 @@ theorem eLpNorm_smul_le_of_ae_norm_le {𝕜 F : Type*} [NormedRing 𝕜] [Normed
   refine (eLpNorm_smul_le_eLpNorm_top_mul_eLpNorm p hφ).trans (mul_le_mul_left ?_ _)
   rw [eLpNorm_exponent_top hφ]
   exact eLpNormEssSup_le_of_ae_bound hC
+
+/-- **Multiplication by a factor bounded below on the support.** If `R ≤ ‖φ‖` almost everywhere
+on the set where `f` does not vanish, then multiplying by `φ` scales the `Lᵖ` seminorm of `f` by
+at least `R`. No measurability of `f` is assumed: where `f` does not vanish (and `R > 0`),
+`f = φ⁻¹ • (φ • f)`. -/
+theorem ofReal_mul_eLpNorm_le_eLpNorm_smul {𝕜 F : Type*} [NormedDivisionRing 𝕜]
+    [NormedAddCommGroup F] [Module 𝕜 F] [NormSMulClass 𝕜 F] {φ : α → 𝕜}
+    (hφ : AEStronglyMeasurable φ μ) {f : α → F} {R : ℝ} (hR : ∀ᵐ x ∂μ, f x ≠ 0 → R ≤ ‖φ x‖)
+    (p : ℝ≥0∞) :
+    ENNReal.ofReal R * eLpNorm f p μ ≤ eLpNorm (fun x ↦ φ x • f x) p μ := by
+  rcases le_or_gt R 0 with hR0 | hR0
+  · simp [ENNReal.ofReal_of_nonpos hR0]
+  by_cases hg : AEStronglyMeasurable (fun x ↦ φ x • f x) μ
+  swap
+  · simp [eLpNorm_of_not_aestronglyMeasurable hg]
+  have hφ0 : ∀ᵐ x ∂μ, f x ≠ 0 → φ x ≠ 0 := by
+    filter_upwards [hR] with x hx hfx
+    exact norm_pos_iff.1 (hR0.trans_le (hx hfx))
+  have hf : AEStronglyMeasurable f μ := by
+    refine (hφ.inv₀.smul hg).congr ?_
+    filter_upwards [hφ0] with x hx
+    by_cases hfx : f x = 0
+    · simp [hfx]
+    · simp [smul_smul, inv_mul_cancel₀ (hx hfx)]
+  have hle : eLpNorm f p μ ≤ ENNReal.ofReal R⁻¹ * eLpNorm (fun x ↦ φ x • f x) p μ := by
+    refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul hf ?_ p
+    filter_upwards [hR] with x hx
+    by_cases hfx : f x = 0
+    · simp [hfx]
+    · rw [norm_smul, ← mul_assoc, le_mul_iff_one_le_left (norm_pos_iff.2 hfx),
+        le_inv_mul_iff₀ hR0, mul_one]
+      exact hx hfx
+  calc ENNReal.ofReal R * eLpNorm f p μ
+      ≤ ENNReal.ofReal R * (ENNReal.ofReal R⁻¹ * eLpNorm (fun x ↦ φ x • f x) p μ) := by gcongr
+    _ = eLpNorm (fun x ↦ φ x • f x) p μ := by
+        rw [← mul_assoc, ← ENNReal.ofReal_mul hR0.le, mul_inv_cancel₀ hR0.ne', ENNReal.ofReal_one,
+          one_mul]
 
 /-- **Multiplier criterion, indicator form.** On a sigma-finite measure space, if for some
 exponent `0 < p < ∞` every set `s` of finite measure satisfies `‖a 𝟙_s‖_p ≤ C μ(s) ^ (1 / p)`,
