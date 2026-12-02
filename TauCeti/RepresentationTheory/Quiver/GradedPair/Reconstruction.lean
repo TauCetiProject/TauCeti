@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.Image
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.PathRank
-import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # Path ranks of image pairs
@@ -33,8 +32,6 @@ pair of the right truncation itself.
 
 ## Main results
 
-* `TauCeti.GradedPair.range_pow_inf_grade_eq_map`: the degree-`(a + k d.step)` piece of the
-  range of `T ^ k` is `T ^ k (Vₐ)`.
 * `TauCeti.GradedPair.SubmoduleModel.pathRank_range_pow` and
   `TauCeti.GradedPair.ImageModel.pathRank_add_step`: the path ranks of models of the range of
   `T ^ j`, in particular of image models.
@@ -66,25 +63,6 @@ namespace GradedPair
 
 variable {S T : GradedCoordSpace} {d : StepDirection}
 
-/-- The degree-`(a + k * d.step)` piece of the range of `P.operator ^ k` is the image of the
-degree-`a` piece under `P.operator ^ k`. -/
-theorem range_pow_inf_grade_eq_map (P : GradedPair S d) (a : ℤ) (k : ℕ) :
-    LinearMap.range (P.operator ^ k) ⊓ S.grade (a + k * d.step) =
-      (S.grade a).map (P.operator ^ k) := by
-  classical
-  let _ : DirectSum.Decomposition S.grade := S.isInternal_grade.chooseDecomposition
-  have hk : LinearMap.IsHomogeneous (P.operator ^ k) S.grade S.grade (k * d.step) := by
-    simpa only [nsmul_eq_mul] using P.isHomogeneous.pow k
-  refine le_antisymm ?_
-    (le_inf LinearMap.map_le_range (Submodule.map_le_iff_le_comap.2 fun _ hx ↦ hk.map_mem hx))
-  rintro _ ⟨⟨v, rfl⟩, hv⟩
-  -- The degree-`a` component of `v` has the same image as `v` itself.
-  have hproj := DirectSum.map_decompose_shift S.grade S.grade
-    (P.operator ^ k).toAddMonoidHom (· + k * d.step) (add_left_injective _)
-    (fun _ _ hx ↦ hk.map_mem hx) a v
-  rw [LinearMap.toAddMonoidHom_coe, DirectSum.decompose_of_mem_same S.grade hv] at hproj
-  exact ⟨_, (DirectSum.decompose S.grade v a).property, hproj⟩
-
 namespace SubmoduleModel
 
 variable {P : GradedPair S d} {W : Submodule ℂ S.Carrier}
@@ -101,10 +79,14 @@ theorem pathRank_eq (M : P.SubmoduleModel W) (a : ℤ) (k : ℕ) :
 
 /-- A model of the range of `P.operator ^ j` has, from degree `a + j * d.step` in `k` steps, the
 path rank of `P` from degree `a` in `k + j` steps. -/
-theorem pathRank_range_pow {j : ℕ} (M : P.SubmoduleModel (LinearMap.range (P.operator ^ j)))
-    (a : ℤ) (k : ℕ) : M.pair.pathRank (a + j * d.step) k = P.pathRank a (k + j) := by
-  rw [M.pathRank_eq, P.range_pow_inf_grade_eq_map, ← Submodule.map_comp,
-    ← Module.End.mul_eq_comp, ← pow_add, pathRank_def]
+theorem pathRank_range_pow {j : ℕ} (M : P.SubmoduleModel W)
+    (hW : W = LinearMap.range (P.operator ^ j)) (a : ℤ) (k : ℕ) :
+    M.pair.pathRank (a + j * d.step) k = P.pathRank a (k + j) := by
+  let _ : DirectSum.Decomposition S.grade := S.isInternal_grade.chooseDecomposition
+  have hj : LinearMap.IsHomogeneous (P.operator ^ j) S.grade S.grade (j * d.step) := by
+    simpa only [nsmul_eq_mul] using P.isHomogeneous.pow j
+  rw [M.pathRank_eq, hW, hj.range_inf_eq_map, ← Submodule.map_comp, ← Module.End.mul_eq_comp,
+    ← pow_add, pathRank_def]
 
 end SubmoduleModel
 
@@ -112,10 +94,7 @@ end SubmoduleModel
 degree `a` in `k + 1` steps. -/
 theorem ImageModel.pathRank_add_step {P : GradedPair S d} (M : P.ImageModel) (a : ℤ) (k : ℕ) :
     M.pair.pathRank (a + d.step) k = P.pathRank a (k + 1) := by
-  have h := P.range_pow_inf_grade_eq_map a 1
-  rw [pow_one, Nat.cast_one, one_mul] at h
-  rw [M.pathRank_eq, h, ← Submodule.map_comp, ← Module.End.mul_eq_comp, ← pow_succ,
-    pathRank_def]
+  simpa using M.pathRank_range_pow (j := 1) (by rw [pow_one]) a k
 
 /-- Two pairs in the same direction have equal path ranks if and only if they have equal grade
 dimensions and their image pairs have equal path ranks. -/
