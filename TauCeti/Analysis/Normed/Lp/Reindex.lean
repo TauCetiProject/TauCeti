@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Logic.Function.Extend
 
 /-!
 # Reindexing sequences in `ℓᵖ`
@@ -55,10 +56,10 @@ arising when each dyadic piece interacts with all pieces of higher or lower inde
 geometrically decaying weights.
 
 When `g : ι' → ι` is injective, precomposing a (possibly dependent) family on `ι` with `g`
-preserves `ℓᵖ` membership, and so does extending a sequence by zero along any map `g`, without
-increasing the norm
-(`Memℓp.comp_injective`, `Memℓp.extend_zero`, `Function.Injective.memℓp_extend_zero_iff`,
-`lp.norm_le_of_forall_norm_eq_comp`, `lp.norm_le_of_forall_eq_comp`). In particular, when
+preserves `ℓᵖ` membership without increasing the norm (`Memℓp.comp_injective`,
+`lp.norm_le_of_forall_norm_eq_comp`, `lp.norm_le_of_forall_eq_comp`). Extending a sequence by
+zero along any map also preserves `ℓᵖ` membership (`Memℓp.extend_zero`), with the converse for
+injective maps (`Function.Injective.memℓp_extend_zero_iff`). In particular, when
 `e : ι' ≃ ι` is a bijection between index types (possibly in different universes), precomposing a
 family on `ι` with `e` preserves `ℓᵖ` membership (`Memℓp.comp_equiv`, `Equiv.memℓp_apply_iff`,
 `Equiv.memℓp_comp_iff`) and the `ℓᵖ` norm (`lp.norm_eq_of_forall_norm_eq_comp_equiv`,
@@ -354,16 +355,6 @@ theorem Memℓp.comp_injective {α : Type*} {β : Type*} {E : β → Type*}
     (hg : Function.Injective g) : Memℓp (fun i ↦ f (g i)) q := by
   rw [← memℓp_norm_iff]
   simpa [Function.comp_def] using hf.norm.indicator_comp (s := Set.univ) hg.injOn
-
-/-- On the range of `e`, the extension `Function.extend e f g` is `f` composed with the chosen
-preimage `Function.invFun e`: both are defined through `Classical.choose` of the same existence
-statement `∃ a, e a = j`. -/
-theorem Function.extend_apply_of_mem_range {α : Sort*} {β : Type*} {γ : Sort*} [Nonempty α]
-    (e : α → β) (f : α → γ) (g : β → γ) {j : β} (h : j ∈ Set.range e) :
-    Function.extend e f g j = f (Function.invFun e j) := by
-  classical
-  have h' : ∃ a, e a = j := Set.mem_range.1 h
-  simp [Function.extend_def, Function.invFun, h']
 
 /-- Extending a sequence in `ℓᵖ` by zero along a map (possibly between different universes)
 preserves membership in `ℓᵖ`: the extension takes the value at a chosen preimage on the range of
