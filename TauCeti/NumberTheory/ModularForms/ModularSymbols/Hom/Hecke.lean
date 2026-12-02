@@ -42,8 +42,8 @@ permutes the right cosets. At level `Γ₀(N)` and a prime `p`, the right cosets
 * `TauCeti.ModularSymbol.slashSum act δ`: the sum `φ ↦ ∑ᵢ φ ∣ δᵢ` over a finite family in
   `Σ₀(N)`.
 * `TauCeti.ModularSymbol.heckeU act q`: `U_q`, the sum over `!![1, b; 0, q]`, `0 ≤ b < q`.
-* `TauCeti.ModularSymbol.heckeT act p`: `T_p`, which adds the term `!![p, 0; 0, 1]` to `U_p`
-  when `p` is coprime to `N`. For every prime `p` it is the operator of the double coset
+* `TauCeti.ModularSymbol.heckeT act p`: `T_p` for a prime `p`, which adds the term
+  `!![p, 0; 0, 1]` to `U_p` when `p ∤ N`. It is the operator of the double coset
   `Γ₀(N) diag(1, p) Γ₀(N)`, and it equals `U_p` when `p ∣ N`.
 
 ## Main results
@@ -237,13 +237,7 @@ theorem slashSum_mem_symb (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gamma0 
   have hsum : slashSum act (fun i ↦ δ i * c) φ = slashSum act δ φ := by
     refine slashSum_eq_of_iUnion_eq hact hΓ hφ ?_ ?_ hinj
     · -- Right multiplication by `c ∈ Γ` preserves the double coset `Γ g Γ`.
-      have hdc : op (Sigma0.toGL N c) • doubleCoset g (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ))
-          (Γ.map (mapGL ℚ)) =
-            doubleCoset g (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) (Γ.map (mapGL ℚ)) := by
-        ext x
-        rw [Set.mem_smul_set_iff_inv_smul_mem, ← op_inv, op_smul_eq_mul,
-          mul_mem_doubleCoset_iff_right (inv_mem hc)]
-      simp_rw [hshift, ← Set.smul_set_iUnion, ← hcover, hdc]
+      simp_rw [hshift, ← Set.smul_set_iUnion, ← hcover, op_smul_doubleCoset_of_mem hc]
     · simp_rw [hshift]
       exact (MulAction.injective (op (Sigma0.toGL N c))).comp hinj
   calc slash act c (slashSum act δ φ) = slashSum act (fun i ↦ δ i * c) φ := by
@@ -265,28 +259,28 @@ theorem heckeU_def (q : ℕ) :
   (rfl)
 
 variable (act) in
-/-- **The Hecke operator `T_p`**: `φ ∣ T_p = φ ∣ !![p, 0; 0, 1] + ∑_{b < p} φ ∣ !![1, b; 0, p]` when
-`p` is positive and coprime to `N`, and `T_p = U_p` otherwise. For every prime `p` it is
-the operator of the double coset `Γ₀(N) diag(1, p) Γ₀(N)` and preserves `Symb_{Γ₀(N)}(V)`
-(`heckeT_mem_symb`); for `p ∣ N` it is `U_p` (`heckeT_of_dvd`). -/
-noncomputable def heckeT (p : ℕ) : (degreeZero ℤ →+ V) →ₗ[R] (degreeZero ℤ →+ V) :=
-  (if h : 0 < p ∧ p.Coprime N then slash act (Sigma0.scale N p h.1 h.2) else 0) + heckeU act p
+/-- **The Hecke operator `T_p`** for a prime `p`:
+`φ ∣ T_p = φ ∣ !![p, 0; 0, 1] + ∑_{b < p} φ ∣ !![1, b; 0, p]` when `p ∤ N`, and `T_p = U_p` when
+`p ∣ N`. It is the operator of the double coset `Γ₀(N) diag(1, p) Γ₀(N)` and preserves
+`Symb_{Γ₀(N)}(V)` (`heckeT_mem_symb`); for `p ∣ N` it is `U_p` (`heckeT_of_dvd`). -/
+noncomputable def heckeT (p : ℕ) [hp : Fact p.Prime] :
+    (degreeZero ℤ →+ V) →ₗ[R] (degreeZero ℤ →+ V) :=
+  (if h : p.Coprime N then slash act (Sigma0.scale N p hp.out.pos h) else 0) + heckeU act p
 
 /-- The defining equation of `heckeT`. -/
-theorem heckeT_def (p : ℕ) :
+theorem heckeT_def (p : ℕ) [hp : Fact p.Prime] :
     heckeT act p =
-      (if h : 0 < p ∧ p.Coprime N then slash act (Sigma0.scale N p h.1 h.2) else 0) +
-        heckeU act p :=
+      (if h : p.Coprime N then slash act (Sigma0.scale N p hp.out.pos h) else 0) + heckeU act p :=
   (rfl)
 
-/-- The formula for `T_p` when `p` is positive and coprime to `N`. -/
-theorem heckeT_of_coprime {p : ℕ} (hp : 0 < p) (hpN : p.Coprime N) :
-    heckeT act p = slash act (Sigma0.scale N p hp hpN) + heckeU act p := by
-  rw [heckeT_def, dite_eq_left (⟨hp, hpN⟩ : 0 < p ∧ p.Coprime N)]
+/-- The formula for `T_p` when `p` is coprime to `N`. -/
+theorem heckeT_of_coprime {p : ℕ} [hp : Fact p.Prime] (hpN : p.Coprime N) :
+    heckeT act p = slash act (Sigma0.scale N p hp.out.pos hpN) + heckeU act p := by
+  rw [heckeT_def, dite_eq_left hpN]
 
-/-- **`T_p = U_p` for `p ∣ N`**, `p ≠ 1`: the diagonal term is absent. -/
-theorem heckeT_of_dvd {p : ℕ} (hp : p ≠ 1) (hpN : p ∣ N) : heckeT act p = heckeU act p := by
-  have h : ¬ (0 < p ∧ p.Coprime N) := fun h ↦ hp (Nat.Coprime.eq_one_of_dvd h.2 hpN)
+/-- **`T_p = U_p` for `p ∣ N`**: the diagonal term is absent. -/
+theorem heckeT_of_dvd {p : ℕ} [hp : Fact p.Prime] (hpN : p ∣ N) : heckeT act p = heckeU act p := by
+  have h : ¬ p.Coprime N := fun h ↦ hp.out.ne_one (Nat.Coprime.eq_one_of_dvd h hpN)
   rw [heckeT_def, dite_eq_right h, zero_add]
 
 variable {ρ : Representation R (Gamma0 N) V}
@@ -302,10 +296,11 @@ theorem heckeU_mem_symb (hact : IsSlashExtension act ρ) {q : ℕ} (hq : q.Prime
       (by simpa only [Sigma0.toGL_upperTri] using hij)
 
 /-- **`T_p` preserves the modular symbols of level `Γ₀(N)`** for every prime `p`. -/
-theorem heckeT_mem_symb (hact : IsSlashExtension act ρ) {p : ℕ} (hp : p.Prime)
+theorem heckeT_mem_symb (hact : IsSlashExtension act ρ) {p : ℕ} [Fact p.Prime]
     {φ : degreeZero ℤ →+ V} (hφ : φ ∈ symb ρ) : heckeT act p φ ∈ symb ρ := by
+  have hp : p.Prime := Fact.out
   by_cases hpN : p ∣ N
-  · rw [heckeT_of_dvd hp.ne_one hpN]
+  · rw [heckeT_of_dvd hpN]
     exact heckeU_mem_symb hact hp hpN hφ
   have hcop : p.Coprime N := (Nat.Prime.coprime_iff_not_dvd hp).mpr hpN
   -- `T_p` is the sum over the `p + 1` representatives, indexed by `Option (Fin p)`.
@@ -313,7 +308,7 @@ theorem heckeT_mem_symb (hact : IsSlashExtension act ρ) {p : ℕ} (hp : p.Prime
     | none => Sigma0.scale N p hp.pos hcop
     | some b => Sigma0.upperTri N p b
   have hT : heckeT act p = slashSum act δ := by
-    rw [heckeT_of_coprime hp.pos hcop, heckeU_def, slashSum_def, slashSum_def, Fintype.sum_option]
+    rw [heckeT_of_coprime hcop, heckeU_def, slashSum_def, slashSum_def, Fintype.sum_option]
   -- Each coset `Γ₀(N) δᵢ` is the coset of the representative `primeRep σ p i` of
   -- `Γ₀(N) diag(1, p) Γ₀(N)`, where `σ ∈ Γ₀(N)` has bottom row `(N, p)`.
   set σ := gamma0Twist N p hcop

@@ -24,6 +24,7 @@ This file also records how membership in a double coset `HaK` interacts with mul
   `(h * a) • K`, `h` running over representatives of `H ⧸ (aKa⁻¹).subgroupOf H`.
 * `DoubleCoset.mul_mem_doubleCoset_iff`, `DoubleCoset.mul_mem_doubleCoset_iff_right`: membership
   in `HaK` is invariant under left multiplication by `H` and right multiplication by `K`.
+* `DoubleCoset.op_smul_doubleCoset_of_mem`: `HaK` is invariant under right translation by `K`.
 * `DoubleCoset.mul_mul_mem_doubleCoset`: membership in `HaK` is closed under left multiplication
   by `H` and right multiplication by `K`, for arbitrary subsemigroups `H` and `K`.
 * `DoubleCoset.mul_mem_doubleCoset_of_mem_right`: membership in `HaK` is closed under right
@@ -89,6 +90,13 @@ lemma mul_mem_doubleCoset_iff_right {H : Set G} {K : Subgroup G} {b : G} (hb : b
     obtain ⟨x, hx, y, hy, rfl⟩ := mem_doubleCoset.mp hz
     exact mem_doubleCoset.mpr ⟨x, hx, y * c, K.mul_mem hy hc, by simp only [mul_assoc]⟩
   exact ⟨fun h ↦ by simpa using key (K.inv_mem hb) h, key hb⟩
+
+/-- **A double coset is invariant under right translation by the right subgroup**: for `c ∈ K`,
+`(H a K) c = H a K`. -/
+lemma op_smul_doubleCoset_of_mem {H : Set G} {K : Subgroup G} {c : G} (hc : c ∈ K) (a : G) :
+    MulOpposite.op c • doubleCoset a H (K : Set G) = doubleCoset a H K :=
+  Set.ext fun _ ↦ by
+    simpa [Set.mem_smul_set_iff_inv_smul_mem] using mul_mem_doubleCoset_iff_right (K.inv_mem hc)
 
 /-- **Membership in a double coset is closed under two-sided multiplication** by the bounding
 subsemigroups. -/
