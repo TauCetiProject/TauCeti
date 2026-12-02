@@ -103,21 +103,12 @@ theorem sum_Ico_rpow_le {α : ℝ} (hα : -1 < α) (n : ℕ) :
       _ ≤ (n : ℝ) ^ (α + 1) / (α + 1) := by
           rw [Real.one_rpow]
           exact div_le_div_of_nonneg_right (by linarith) hα₁.le
-  · calc ∑ j ∈ Ico 1 n, (j : ℝ) ^ α
-        ≤ ∑ j ∈ Ico 1 n, ((j : ℝ) ^ (α + 1) - ((j - 1 : ℕ) : ℝ) ^ (α + 1)) / (α + 1) :=
-          sum_le_sum fun j hj ↦ by
-            rw [Nat.cast_sub (mem_Ico.mp hj).1, Nat.cast_one]
-            exact Real.rpow_le_rpow_sub_sub_one_rpow_div hα hα₀
-              (Nat.one_le_cast.mpr (mem_Ico.mp hj).1)
-      _ = (((n - 1 : ℕ) : ℝ) ^ (α + 1) - (0 : ℝ) ^ (α + 1)) / (α + 1) := by
-          have htel : ∑ j ∈ Ico 1 n, ((j : ℝ) ^ (α + 1) - ((j - 1 : ℕ) : ℝ) ^ (α + 1)) =
-              ((n - 1 : ℕ) : ℝ) ^ (α + 1) - (0 : ℝ) ^ (α + 1) := by
-            simpa only [Nat.add_sub_cancel, Nat.sub_self, Nat.cast_zero] using
-              sum_Ico_sub (fun k : ℕ ↦ ((k - 1 : ℕ) : ℝ) ^ (α + 1)) hn₁
-          rw [← sum_div, htel]
-      _ ≤ (n : ℝ) ^ (α + 1) / (α + 1) := by
-          rw [Real.zero_rpow hα₁.ne', sub_zero]
-          exact div_le_div_of_nonneg_right
+  · calc ∑ j ∈ Ico 1 n, (j : ℝ) ^ α = ∑ j ∈ range (n - 1), ((j : ℝ) + 1) ^ α := by
+          rw [sum_Ico_eq_sum_range]
+          exact sum_congr rfl fun j _ ↦ by rw [Nat.cast_add, Nat.cast_one, add_comm]
+      _ ≤ ((n - 1 : ℕ) : ℝ) ^ (α + 1) / (α + 1) := sum_range_add_one_rpow_le hα hα₀ (n - 1)
+      _ ≤ (n : ℝ) ^ (α + 1) / (α + 1) :=
+          div_le_div_of_nonneg_right
             (Real.rpow_le_rpow (Nat.cast_nonneg _) (by exact_mod_cast Nat.sub_le n 1) hα₁.le)
             hα₁.le
 
