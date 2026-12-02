@@ -61,12 +61,12 @@ theorem isClopen_closedBall_one : IsClopen (closedBall (0 : ℚ_[p]) 1) :=
 
 /-- The indicator `1_{ℤ_p}`, a locally constant function on `ℚ_p`. -/
 def indicatorZp (p : ℕ) [Fact p.Prime] : LocallyConstant ℚ_[p] ℂ :=
-  (LocallyConstant.const ℚ_[p] (1 : ℂ)).indicator isClopen_closedBall_one
+  LocallyConstant.charFn ℂ isClopen_closedBall_one
 
 /-- `1_{ℤ_p} u` is `1` on `ℤ_p` and `0` off it. -/
 theorem indicatorZp_apply (u : ℚ_[p]) :
-    indicatorZp p u = (closedBall (0 : ℚ_[p]) 1).indicator 1 u :=
-  (rfl)
+    indicatorZp p u = (closedBall (0 : ℚ_[p]) 1).indicator 1 u := by
+  rw [indicatorZp, LocallyConstant.coe_charFn]
 
 /-- `1_{ℤ_p}` has compact support. -/
 theorem hasCompactSupport_indicatorZp : HasCompactSupport (indicatorZp p) :=
@@ -76,6 +76,11 @@ theorem hasCompactSupport_indicatorZp : HasCompactSupport (indicatorZp p) :=
 /-- `1_{ℤ_p}` as an element of the Schwartz–Bruhat space `S(ℚ_p)`. -/
 def indicatorZpS (p : ℕ) [Fact p.Prime] : LocallyConstant.compactlySupported ℂ ℚ_[p] ℂ :=
   ⟨indicatorZp p, LocallyConstant.mem_compactlySupported.mpr hasCompactSupport_indicatorZp⟩
+
+/-- The underlying locally constant function of `indicatorZpS` is `1_{ℤ_p}`. -/
+@[simp]
+theorem coe_indicatorZpS : (indicatorZpS p : LocallyConstant ℚ_[p] ℂ) = indicatorZp p := by
+  rw [indicatorZpS]
 
 variable (ψ : AddChar ℚ_[p] ℂ)
 
@@ -93,8 +98,8 @@ theorem compactInductionSchroedingerEquiv_symm_indicatorZp_apply (hψ : IsLocall
         (indicatorZpS p)).val.val h =
       ψ (h.left.toAdd + ⅟(2 : ℚ_[p]) * (h.right.toAdd.1 * h.right.toAdd.2)) *
         (closedBall (0 : ℚ_[p]) 1).indicator 1 h.right.toAdd.1 := by
-  rw [LinearMap.compactInductionSchroedingerEquiv_symm_apply, smul_eq_mul]
-  rfl
+  rw [LinearMap.compactInductionSchroedingerEquiv_symm_apply, smul_eq_mul, smul_eq_mul,
+    LinearMap.mul_apply', coe_indicatorZpS, indicatorZp_apply]
 
 /-- **Check: evaluation recovers the indicator.** Evaluating the covariant inverse of `1_{ℤ_p}`
 on the section `u ↦ (0, (u, 0))` gives back `1_{ℤ_p}`. -/
@@ -103,8 +108,7 @@ theorem compactInductionSchroedingerEquiv_symm_indicatorZp_section (hψ : IsLoca
     (((B p).compactInductionSchroedingerEquiv ψ ℂ hψ continuous_B).symm (indicatorZpS p)).val.val
         ⟨1, ofAdd (u, 0)⟩ = (closedBall (0 : ℚ_[p]) 1).indicator 1 u := by
   rw [← LinearMap.compactInductionSchroedingerEquiv_apply (hψ := hψ) (hB := continuous_B),
-    LinearEquiv.apply_symm_apply]
-  rfl
+    LinearEquiv.apply_symm_apply, coe_indicatorZpS, indicatorZp_apply]
 
 /-- **Check: compact-open support.** The covariant function attached to `1_{ℤ_p}` lies in the
 compact induction from `(H(Y), ψ_Y)`: it is smooth, and its support modulo `H(Y)` is compact. -/
@@ -122,7 +126,8 @@ namespace TauCeti.SchroedingerRationalExamples
 
 /-- **Check: a character of `ℚ` with `ψ (1 / 2) = -1`.** Such a character is trivial at `1`,
 nontrivial, and does not take `1 / 2` to `1`. -/
-theorem addChar_rat_of_apply_half_eq_neg_one (ψ : AddChar ℚ ℂ) (hψ : ψ (1 / 2) = -1) :
+theorem apply_one_eq_one_and_ne_one_and_apply_half_ne_one_of_apply_half_eq_neg_one
+    (ψ : AddChar ℚ ℂ) (hψ : ψ (1 / 2) = -1) :
     ψ 1 = 1 ∧ ψ ≠ 1 ∧ ψ (1 / 2) ≠ 1 := by
   have hne : ψ (1 / 2) ≠ 1 := by
     rw [hψ]
