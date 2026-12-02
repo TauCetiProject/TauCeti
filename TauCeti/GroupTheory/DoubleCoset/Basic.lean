@@ -5,6 +5,7 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.Algebra.Group.Indicator
 public import Mathlib.GroupTheory.DoubleCoset
 
 /-!
@@ -25,6 +26,9 @@ This file also records how membership in a double coset `HaK` interacts with mul
 * `DoubleCoset.mul_mem_doubleCoset_iff`, `DoubleCoset.mul_mem_doubleCoset_iff_right`: membership
   in `HaK` is invariant under left multiplication by `H` and right multiplication by `K`.
 * `DoubleCoset.op_smul_doubleCoset_of_mem`: `HaK` is invariant under right translation by `K`.
+* `DoubleCoset.indicator_doubleCoset_mul_left` and `DoubleCoset.indicator_doubleCoset_mul_right`:
+  the indicator of `H g K` is invariant under left multiplication by `H` and right
+  multiplication by `K`.
 * `DoubleCoset.mul_mul_mem_doubleCoset`: membership in `HaK` is closed under left multiplication
   by `H` and right multiplication by `K`, for arbitrary subsemigroups `H` and `K`.
 * `DoubleCoset.mul_mem_doubleCoset_of_mem_right`: membership in `HaK` is closed under right
@@ -97,6 +101,22 @@ lemma op_smul_doubleCoset_of_mem {H : Set G} {K : Subgroup G} {c : G} (hc : c �
     MulOpposite.op c • doubleCoset a H (K : Set G) = doubleCoset a H K :=
   Set.ext fun _ ↦ by
     simpa [Set.mem_smul_set_iff_inv_smul_mem] using mul_mem_doubleCoset_iff_right (K.inv_mem hc)
+
+/-- The indicator of `H g K` is invariant under left multiplication by elements of `H`. -/
+theorem indicator_doubleCoset_mul_left {B : Type*} [Zero B] [One B]
+    {H : Subgroup G} {K : Set G} (g x : G) {h : G} (hh : h ∈ H) :
+    (doubleCoset g H K).indicator (1 : G → B) (h * x) =
+      (doubleCoset g H K).indicator 1 x := by
+  classical
+  simp only [Set.indicator_apply, Pi.one_apply, mul_mem_doubleCoset_iff hh]
+
+/-- The indicator of `H g K` is invariant under right multiplication by elements of `K`. -/
+theorem indicator_doubleCoset_mul_right {B : Type*} [Zero B] [One B]
+    {H : Set G} {K : Subgroup G} (g x : G) {k : G} (hk : k ∈ K) :
+    (doubleCoset g H K).indicator (1 : G → B) (x * k) =
+      (doubleCoset g H K).indicator 1 x := by
+  classical
+  simp only [Set.indicator_apply, Pi.one_apply, mul_mem_doubleCoset_iff_right hk]
 
 /-- **Membership in a double coset is closed under two-sided multiplication** by the bounding
 subsemigroups. -/
