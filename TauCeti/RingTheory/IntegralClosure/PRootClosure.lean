@@ -229,10 +229,10 @@ variable {p : ℕ} {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] {ϖ : R
   [IsLocalization.Away ϖ S]
 
 /-- If `ϖ ^ p ∣ x ^ p` forces `ϖ ∣ x` for every `x ∈ R`, and `ϖ` is a nonzerodivisor, then `R` is
-`p`-root closed in `S = R[1/ϖ]`. A `p`-th root `s = x / ϖ ^ n` of an element of `R` has
-`ϖ ^ (n p) ∣ x ^ p`, so the numerator is divisible by `ϖ` and the exponent `n` decreases. -/
+`p`-root closed in `S = R[1/ϖ]`. -/
 theorem isPRootClosed_bot_of_isLocalizationAway (hϖ : ϖ ∈ R⁰)
     (hroot : ∀ x : R, ϖ ^ p ∣ x ^ p → ϖ ∣ x) : (⊥ : Subalgebra R S).IsPRootClosed p := by
+  -- Write the root as `s = x / ϖ ^ n` and induct on `n`.
   intro s hs
   obtain ⟨a, ha⟩ := Algebra.mem_bot.mp hs
   have hinj := IsLocalization.injective S (Submonoid.powers_le.mpr hϖ)
@@ -257,9 +257,10 @@ theorem isPRootClosed_bot_of_isLocalizationAway (hϖ : ϖ ∈ R⁰)
   exact key n x hx
 
 /-- If `R` is `p`-root closed in `S = R[1/ϖ]` for a nonzerodivisor `ϖ`, then `ϖ ^ p ∣ x ^ p`
-forces `ϖ ∣ x`: the `p`-th power of `x / ϖ` lies in `R`. -/
+forces `ϖ ∣ x`. -/
 theorem dvd_of_pow_dvd_pow_of_isPRootClosed_bot (hϖ : ϖ ∈ R⁰)
     (hcl : (⊥ : Subalgebra R S).IsPRootClosed p) {x : R} (hx : ϖ ^ p ∣ x ^ p) : ϖ ∣ x := by
+  -- The `p`-th power of `x / ϖ` lies in `R`, so `x / ϖ` does too.
   obtain ⟨c, hc⟩ := hx
   set u := IsLocalization.Away.invSelf (S := S) ϖ
   have hinv : algebraMap R S ϖ * u = 1 := IsLocalization.Away.mul_invSelf ϖ
