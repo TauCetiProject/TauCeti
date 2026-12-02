@@ -5,12 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.CovariantDerivative
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Chart.Deriv
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
-import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
-import TauCeti.Analysis.Sobolev.Wkp.SmoothCoefficients
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Transfer
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.FirstOrder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -33,8 +28,10 @@ place of the derivative (`IsCovariantDerivativeOn.chartValueL_sobolevL_ae`); the
 the components of a one-form because the term `d g` produced by the coordinate change `g` of `V` on
 an overlap is exactly the difference of the connection forms of the two charts
 (`IsCovariantDerivativeOn.fderiv_coordChangeL_add_chartZeroOrder`). On smooth sections the
-realization is `∇` (`IsCovariantDerivativeOn.coe_sobolevL_ofContMDiffSection`). The construction
-parallels the realization of real Cauchy–Riemann operators on closed surfaces
+realization is `∇` (`IsCovariantDerivativeOn.coe_sobolevL_ofContMDiffSection`). The realization is
+the general one of first-order operators with smooth zeroth-order term,
+`TauCeti.FiniteBundleAtlas.firstOrderSobolevL`, with the identity as leading part. That
+construction is shared with the realization of real Cauchy–Riemann operators on closed surfaces
 (`TauCeti.IsRealCauchyRiemannOperator.sobolevL`), whose leading part is the complex antilinear part
 `∂bar` of the derivative rather than the whole derivative.
 
@@ -45,7 +42,8 @@ with
 `‖u‖_{W^{1,p}} ≤ C (‖u‖_{Lᵖ} + ‖∇u‖_{Lᵖ})`
 
 for every `u ∈ W^{1,p}(V)` (`IsCovariantDerivativeOn.exists_norm_le_mul_norm_add_norm_sobolevL`),
-while `‖u‖_{Lᵖ} + ‖∇u‖_{Lᵖ} ≤ C' ‖u‖_{W^{1,p}}` holds because both maps are bounded. Here `‖u‖_{Lᵖ}`
+while `‖u‖_{Lᵖ} + ‖∇u‖_{Lᵖ} ≤ C' ‖u‖_{W^{1,p}}` holds because both maps are bounded
+(`IsCovariantDerivativeOn.exists_norm_lowerOrderL_add_norm_sobolevL_le`). Here `‖u‖_{Lᵖ}`
 is the norm of `u` in `W^{0,p}(V)` and `‖∇u‖_{Lᵖ}` that of `∇u` in `W^{0,p}(T*M ⊗ V)`, both
 measured in the charts of `A`. Indeed, in chart `i` the weak derivative of `uᵢ` is
 `(∇u)ᵢ - Zᵢ uᵢ`, and the connection form `Zᵢ` is bounded on the chart image.
@@ -64,6 +62,8 @@ measured in the charts of `A`. Indeed, in chart `i` the weak derivative of `uᵢ
   `∇`.
 * `IsCovariantDerivativeOn.exists_norm_le_mul_norm_add_norm_sobolevL`: the finite-chart norm of
   `W^{1,p}(V)` is bounded by the connection norm `‖u‖_{Lᵖ} + ‖∇u‖_{Lᵖ}`.
+* `IsCovariantDerivativeOn.exists_norm_lowerOrderL_add_norm_sobolevL_le`: the connection norm is
+  bounded by the finite-chart norm, so the two norms are equivalent.
 
 ## References
 
@@ -100,193 +100,16 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
 /-! ### The realization -/
 
 include hcov hs in
-/-- The zeroth-order term `Zᵢ` of `∇` in chart `i`, applied to the components of an order-one
-tuple: the multiplier `TauCeti.Wkp.contDiffOnCLMApplyL` by the smooth coefficient, after forgetting
-the weak derivatives of each component. -/
-private def zeroOrderL (i : Fin A.n) :
-    A.sectionChartData.SobolevData μ p 1 →L[ℝ]
-      (Fin (finrank ℝ (E →L[ℝ] F)) → Wkp μ (A.sectionChartData.image i) p 0) :=
-  (Wkp.contDiffOnCLMApplyL (Omega := A.sectionChartData.image i)
-    ((A.chart i).isOpen_inter_preimage_symm (A.triv i).open_baseSet).uniqueDiffOn
-    (A.isCompact_closure_image i)
-    (A.closure_image_subset_target_inter_preimage_baseSet i) 0 (finBasis ℝ F)
-    (finBasis ℝ (E →L[ℝ] F)) (hcov.contDiffOn_chartZeroOrder hs A i)).comp
-    ((ContinuousLinearMap.piMap fun _ : Fin (finrank ℝ F) ↦ Wkp.lowerOrderL 0).comp
-      (ContinuousLinearMap.proj (R := ℝ) (φ := fun i : Fin A.sectionChartData.n ↦
-        ∀ _ : Fin (finrank ℝ F), Wkp μ (A.sectionChartData.image i) p 1) i))
-
-/-- The components of the zeroth-order term are, almost everywhere, those of the connection form
-applied to the chart data. -/
-private theorem zeroOrderL_apply_ae (i : Fin A.n) (w : A.sectionChartData.SobolevData μ p 1) :
-    ∀ᵐ y ∂μ.restrict (A.sectionChartData.image i), ∀ c,
-      Wkp.value 0 (zeroOrderL hcov hs A μ p i w c) y =
-        (finBasis ℝ (E →L[ℝ] F)).repr (A.chartZeroOrder cov i y
-          (A.sectionChartData.chartValueL μ p 1 i w y)) c := by
-  refine ae_all_iff.2 fun c ↦ ?_
-  have hvalues :
-      (ContinuousLinearMap.piMap fun _ : Fin (finrank ℝ F) ↦ Wkp.lowerOrderL
-        (mu := μ) (Omega := A.sectionChartData.image i) (p := p) 0)
-        ((ContinuousLinearMap.proj (R := ℝ) (φ := fun i : Fin A.sectionChartData.n ↦
-          ∀ _ : Fin (finrank ℝ F), Wkp μ (A.sectionChartData.image i) p 1) i) w) =
-        fun j ↦ Wkp.lowerOrderL 0 (w i j) := by
-    funext j
-    simp only [ContinuousLinearMap.coe_piMap', Pi.map_apply]
-    -- The explicit chart-data index keeps the native product-space instances aligned.
-    exact congrArg (fun u : Fin (finrank ℝ F) → Wkp μ (A.sectionChartData.image i) p 1 ↦
-      Wkp.lowerOrderL 0 (u j)) (ContinuousLinearMap.proj_apply (R := ℝ)
-        (φ := fun i : Fin A.sectionChartData.n ↦
-          ∀ _ : Fin (finrank ℝ F), Wkp μ (A.sectionChartData.image i) p 1) i w)
-  have hz := Wkp.value_contDiffOnCLMApplyL_ae (mu := μ) (Omega := A.sectionChartData.image i)
-    (p := p) (g := A.chartZeroOrder cov i)
-    ((A.chart i).isOpen_inter_preimage_symm (A.triv i).open_baseSet).uniqueDiffOn
-    (A.isCompact_closure_image i)
-    (A.closure_image_subset_target_inter_preimage_baseSet i) 0 (finBasis ℝ F)
-    (finBasis ℝ (E →L[ℝ] F)) (hcov.contDiffOn_chartZeroOrder hs A i)
-    (fun j ↦ Wkp.lowerOrderL 0 (w i j)) c
-  -- the chart value of the lowered tuple is that of `w` (`chartValueL_lowerOrderL`)
-  filter_upwards [hz, A.sectionChartData.chartValueL_apply_ae μ p 0 i
-    (fun i j ↦ Wkp.lowerOrderL 0 (w i j))] with y hy hv
-  simp only [zeroOrderL, ContinuousLinearMap.comp_apply, hvalues, hy,
-    ← A.sectionChartData.chartValueL_lowerOrderL μ p 0 i w, hv]
-
-/-- The `c`th component in chart `i` of the realization, on the image of chart `i`: the `c`th
-component of the weak derivative of `uᵢ`, plus the matrix of the connection form applied to the
-components of `uᵢ`. -/
-private def chartL (i : Fin A.n) (c : Fin (finrank ℝ (E →L[ℝ] F))) :
-    A.sectionChartData.SobolevData μ p 1 →L[ℝ] Lp ℝ p (μ.restrict (A.sectionChartData.image i)) :=
-  ((LinearMap.toContinuousLinearMap ((finBasis ℝ (E →L[ℝ] F)).coord c)).compLpL p _).comp
-      (A.sectionChartData.chartDerivL μ p i) +
-    (ContinuousLinearMap.proj c).comp (zeroOrderL hcov hs A μ p i)
-
-/-- The components of the realization, before restricting to Sobolev sections. -/
-private def dataL :
-    A.sectionChartData.SobolevData μ p 1 →L[ℝ] A.tangentHom.sectionChartData.SobolevData μ p 0 :=
-  ContinuousLinearMap.pi fun i ↦ ContinuousLinearMap.pi fun c ↦
-    (Wkp.restrictL (sectionChartData_image_tangentHom A i).le 0).comp (chartL hcov hs A μ p i c)
-
-/-- The `c`th component of the realization is, almost everywhere on the chart image, the
-coordinate of the weak derivative plus the connection form applied to the actual chart value. -/
-private theorem chartL_ae (i : Fin A.n) (c : Fin (finrank ℝ (E →L[ℝ] F)))
-    (w : A.sectionChartData.SobolevData μ p 1) :
-    (chartL hcov hs A μ p i c w : E → ℝ) =ᵐ[μ.restrict (A.image i)] fun y ↦
-      (finBasis ℝ (E →L[ℝ] F)).coord c (A.sectionChartData.chartDerivL μ p i w y) +
-        (finBasis ℝ (E →L[ℝ] F)).coord c
-          (A.chartZeroOrder cov i y (A.sectionChartData.chartValueL μ p 1 i w y)) := by
-  filter_upwards [Lp.coeFn_add (((LinearMap.toContinuousLinearMap
-      ((finBasis ℝ (E →L[ℝ] F)).coord c)).compLpL p _) (A.sectionChartData.chartDerivL μ p i w))
-      (zeroOrderL hcov hs A μ p i w c),
-    ContinuousLinearMap.coeFn_compLpL (p := p) (μ := μ.restrict (A.sectionChartData.image i))
-      (LinearMap.toContinuousLinearMap ((finBasis ℝ (E →L[ℝ] F)).coord c))
-      (A.sectionChartData.chartDerivL μ p i w),
-    zeroOrderL_apply_ae hcov hs A μ p i w] with y h₁ h₂ h₃
-  simp only [chartL, add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
-  rw [h₁, Pi.add_apply, h₂, ← Wkp.value_zero (zeroOrderL hcov hs A μ p i w c), h₃ c]
-  simp only [LinearMap.coe_toContinuousLinearMap', Basis.coord_apply]
-
-/-- **The chart formula of the realization.** In chart `i`, the chart data of the realization of
-an order-one tuple `w` are `Duᵢ + Zᵢ uᵢ` almost everywhere, where `uᵢ` are the chart data of `w` and
-`Duᵢ` is their weak derivative `chartDerivL`. -/
-private theorem chartValueL_dataL_ae (w : A.sectionChartData.SobolevData μ p 1) (i : Fin A.n) :
-    A.tangentHom.sectionChartData.chartValueL μ p 0 i (dataL hcov hs A μ p w)
-      =ᵐ[μ.restrict (A.image i)] fun y ↦
-        A.sectionChartData.chartDerivL μ p i w y +
-          A.chartZeroOrder cov i y (A.sectionChartData.chartValueL μ p 1 i w y) := by
-  have h₀ := (ae_image_tangentHom_iff A μ i).1
-    (A.tangentHom.sectionChartData.chartValueL_apply_ae μ p 0 i (dataL hcov hs A μ p w))
-  have hres := (ae_image_tangentHom_iff A μ i).1 <| ae_all_iff.2 fun c ↦
-    Wkp.value_restrictL_ae (sectionChartData_image_tangentHom A i).le 0
-      (chartL hcov hs A μ p i c w)
-  filter_upwards [h₀, hres, ae_all_iff.2 fun c ↦ chartL_ae hcov hs A μ p i c w]
-    with y h₁ h₂ h₃
-  rw [h₁]
-  calc
-    _ = ∑ c, ((finBasis ℝ (E →L[ℝ] F)).coord c (A.sectionChartData.chartDerivL μ p i w y) +
-        (finBasis ℝ (E →L[ℝ] F)).coord c
-          (A.chartZeroOrder cov i y (A.sectionChartData.chartValueL μ p 1 i w y))) •
-        finBasis ℝ (E →L[ℝ] F) c := by
-      refine Finset.sum_congr rfl fun c _ ↦ ?_
-      exact congrArg (· • _) ((h₂ c).trans ((congrArg
-        (fun f : Lp ℝ p (μ.restrict (A.sectionChartData.image i)) ↦ (f : E → ℝ) y)
-        (Wkp.value_zero (chartL hcov hs A μ p i c w))).trans (h₃ c)))
-    _ = _ := by
-      simp only [Basis.coord_apply, ← Finsupp.add_apply, ← map_add, Basis.sum_repr]
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [IsManifold 𝓘(ℝ, E) ∞ M]
-  [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
-include hcov in
-/-- The pointwise identity behind the compatibility of the realization on overlaps: if
-`X' = g ∘ X ∘ dτ + (dg) v` and `v' = g v`, then `X' + Z' v' = g ∘ (X + Z v) ∘ dτ`. -/
-private theorem chartData_overlap_eq [IsManifold 𝓘(ℝ, E) 1 M]
-    [ContMDiffVectorBundle 1 F V 𝓘(ℝ, E)] {i i' : Fin A.n} {y : E} (hy : y ∈ A.overlap i i')
-    {X X' : E →L[ℝ] F} {v v' : F}
-    (hX : X' = ((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm y) : F →L[ℝ] F).comp
-        (X.comp (fderiv ℝ (A.transition i i') y)) +
-      (fderiv ℝ (fun z ↦ ((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm z) :
-        F →L[ℝ] F)) y).flip v)
-    (hv : v' = ((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm y) : F →L[ℝ] F) v) :
-    X' + A.chartZeroOrder cov i' y v' =
-      ((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm y) : F →L[ℝ] F).comp
-        ((X + A.chartZeroOrder cov i (A.transition i i' y) v).comp
-          (fderiv ℝ (A.transition i i') y)) := by
-  have hcoord := (A.contDiffOn_coordChangeL_transferDomain (n := 1) i i').mono
-    (A.overlap_subset_transferDomain i i')
-  have hd : DifferentiableAt ℝ (fun z ↦ ((A.triv i).coordChangeL ℝ (A.triv i')
-      ((A.chart i').symm z) : F →L[ℝ] F)) y :=
-    (hcoord.differentiableOn one_ne_zero y hy).differentiableAt
-      ((A.isOpen_overlap i i').mem_nhds hy)
-  have hfd : fderiv ℝ (fun z ↦ (A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm z) v) y =
-      (fderiv ℝ (fun z ↦ ((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm z) :
-        F →L[ℝ] F)) y).flip v := by
-    ext u
-    exact fderiv_clm_apply_const_apply hd v u
-  have key : fderiv ℝ
-        (fun z ↦ (A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm z) v) y +
-      A.chartZeroOrder cov i' y (((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm y) :
-        F →L[ℝ] F) v) =
-      ((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm y) : F →L[ℝ] F).comp
-        ((A.chartZeroOrder cov i (A.transition i i' y) v).comp (fderiv ℝ (A.transition i i') y)) :=
-    fderiv_coordChangeL_add_chartZeroOrder A (hcov.mono (subset_univ _)) hy v
-  rw [hX, hv, add_assoc, ← hfd, key, ContinuousLinearMap.add_comp, ContinuousLinearMap.comp_add]
-
-/-- **Compatibility on overlaps.** The chart data of the realization of an order-one Sobolev
-section satisfy the cocycle relation of one-forms on the overlap of every two charts: the term
-`d g` produced by differentiating the coordinate change `g` of `V` is the difference of the
-connection forms of the two charts. -/
-private theorem compatible_dataL (w : A.sectionChartData.sobolevSections μ p 1) (i i' : Fin A.n) :
-    A.tangentHom.sectionChartData.Compatible μ p 0 (dataL hcov hs A μ p w) i i' := by
-  have hC := A.aeTransition_sectionChartData μ
-  have h₁ := ae_restrict_of_ae_restrict_of_subset (A.overlap_subset_image i i')
-    (chartValueL_dataL_ae hcov hs A μ p w i')
-  have h₂ := (A.sectionChartData.aeTransition_iff.1 hC) (i := i) (i' := i')
-    (chartValueL_dataL_ae hcov hs A μ p w i)
-  have h₃ := (A.sectionChartData.compatible_iff μ p 1).1
-    (SectionChartData.compatible_of_mem hC w.property i i')
-  refine (A.tangentHom.sectionChartData.compatible_iff μ p 0).2 ?_
-  refine (ae_overlap_tangentHom_iff A μ i i').2 ?_
-  filter_upwards [h₁, h₂, h₃, chartDerivL_ae_overlap A μ p w i i',
-    ae_restrict_mem (A.isOpen_overlap i i').measurableSet] with y h₁ h₂ h₃ h₄ hy
-  rw [A.sectionChartData_transition_of_mem hy] at h₂
-  rw [A.sectionChartData_coordChange_of_mem hy, A.sectionChartData_transition_of_mem hy] at h₃
-  rw [sectionChartData_transition_tangentHom A hy,
-    sectionChartData_coordChange_tangentHom_apply A hy, h₁, h₂]
-  exact chartData_overlap_eq hcov A hy h₄ h₃
-
-/-- The components of the realization of an order-one Sobolev section are those of a one-form. -/
-private theorem dataL_mem (w : A.sectionChartData.sobolevSections μ p 1) :
-    dataL hcov hs A μ p w ∈ A.tangentHom.sectionChartData.sobolevSections μ p 0 :=
-  (SectionChartData.mem_sobolevSections_iff_forall_compatible
-    (A.tangentHom.aeTransition_sectionChartData μ)).2 fun i i' ↦
-      compatible_dataL hcov hs A μ p w i i'
-
-include hcov hs in
 /-- **The realization of a smooth covariant derivative** `∇` as a bounded operator
-`W^{1,p}(V) → Lᵖ(T*M ⊗ V)`, for `1 ≤ p ≤ ∞`. In chart `i` it sends a Sobolev section with chart
-data `uᵢ` to `Duᵢ + Zᵢ uᵢ`, for the weak derivative `Duᵢ` of `uᵢ` and the connection form `Zᵢ` of
-`∇` in chart `i` (`IsCovariantDerivativeOn.chartValueL_sobolevL_ae`); on smooth sections it is `∇`
-(`IsCovariantDerivativeOn.chartValueL_sobolevL_ofContMDiffSection_ae`). -/
+`W^{1,p}(V) → Lᵖ(T*M ⊗ V)`, for `1 ≤ p ≤ ∞`: the realization
+`TauCeti.FiniteBundleAtlas.firstOrderSobolevL` with leading part the identity. In chart `i` it sends
+a Sobolev section with chart data `uᵢ` to `Duᵢ + Zᵢ uᵢ`, for the weak derivative `Duᵢ` of `uᵢ` and
+the connection form `Zᵢ` of `∇` in chart `i` (`IsCovariantDerivativeOn.chartValueL_sobolevL_ae`); on
+smooth sections it is `∇` (`IsCovariantDerivativeOn.chartValueL_sobolevL_ofContMDiffSection_ae`). -/
 def sobolevL : SobolevSection A μ p 1 →L[ℝ] SobolevSection A.tangentHom μ p 0 :=
-  ((dataL hcov hs A μ p).comp (A.sectionChartData.sobolevSections μ p 1).subtypeL).codRestrict
-    (A.tangentHom.sectionChartData.sobolevSections μ p 0) (dataL_mem hcov hs A μ p)
+  A.firstOrderSobolevL μ p (ContinuousLinearMap.id ℝ (E →L[ℝ] F))
+    (fun _ ↦ (hcov.mono (subset_univ _)).contDiffOn_chartZeroOrder hs) (fun _ _ _ _ _ ↦ rfl)
+    fun _ _ _ hy v ↦ (hcov.mono (subset_univ _)).fderiv_coordChangeL_add_chartZeroOrder hy v
 
 /-- **The chart formula of the realization.** In chart `i`, the realization of a Sobolev section
 with chart data `uᵢ` is `Duᵢ + Zᵢ uᵢ` almost everywhere on the image of the chart, where `Duᵢ` is
@@ -296,11 +119,8 @@ theorem chartValueL_sobolevL_ae (w : SobolevSection A μ p 1) {i : Fin A.n} {Du 
     A.tangentHom.sectionChartData.chartValueL μ p 0 i
         (hcov.sobolevL hs A μ p w : A.tangentHom.sectionChartData.SobolevData μ p 0)
       =ᵐ[μ.restrict (A.image i)] fun y ↦
-        Du y + A.chartZeroOrder cov i y (A.sectionChartData.chartValueL μ p 1 i w y) := by
-  filter_upwards [chartValueL_dataL_ae hcov hs A μ p w i,
-    (A.sectionChartData.hasWeakFDerivOn_chartValueL μ p i w).ae_eq hDu] with y h hy
-  rw [← hy]
-  exact h
+        Du y + A.chartZeroOrder cov i y (A.sectionChartData.chartValueL μ p 1 i w y) :=
+  A.chartValueL_firstOrderSobolevL_ae μ p _ _ _ _ w hDu
 
 /-- **Agreement on smooth sections.** The realization of `∇` sends the Sobolev section of a `C¹`
 section `s` to the one-form whose chart data are the readings of `∇ s`. -/
@@ -308,17 +128,10 @@ theorem chartValueL_sobolevL_ofContMDiffSection_ae (s : Cₛ^1⟮𝓘(ℝ, E); F
     A.tangentHom.sectionChartData.chartValueL μ p 0 i
         (hcov.sobolevL hs A μ p (SobolevSection.ofContMDiffSection A μ p 1 s) :
           A.tangentHom.sectionChartData.SobolevData μ p 0)
-      =ᵐ[μ.restrict (A.image i)] A.tangentHom.coord i (cov s) := by
-  have hcoord := SobolevSection.chartValueL_ofContMDiffSection_ae A μ p 1 s i
-  have hc : ContDiffOn ℝ 1 (A.coord i s) (A.image i) :=
-    (A.contDiffOn_coord s.contMDiff i).mono
-      (A.image_subset_target_inter_preimage_baseSet i)
-  filter_upwards [chartValueL_sobolevL_ae hcov hs A μ p _
-      ((hc.hasWeakFDerivOn_fderiv (μ := μ) (Ω := A.image i)).congr_ae hcoord.symm),
-    hcoord, ae_restrict_mem (A.image i).isOpen.measurableSet] with y h hc' hy
-  rw [h, hc']
-  exact (coord_tangentHom_eq_fderiv_add_chartZeroOrder A (hcov.mono (subset_univ _)) hy
-    ((s.contMDiff _).mdifferentiableAt one_ne_zero)).symm
+      =ᵐ[μ.restrict (A.image i)] A.tangentHom.coord i (cov s) :=
+  chartValueL_firstOrderSobolevL_ofContMDiffSection_ae (fun s _ _ hz ↦
+    (hcov.mono (subset_univ _)).coord_tangentHom_eq_fderiv_add_chartZeroOrder hz
+      ((s.contMDiff _).mdifferentiableAt one_ne_zero)) s i
 
 /-- **The realization on smooth sections.** If `∇ s` is a continuous one-form `η` for a `C¹`
 section `s`, then the realization of `∇` sends the Sobolev section of `s` to the Sobolev section of
@@ -328,14 +141,10 @@ theorem coe_sobolevL_ofContMDiffSection {s : Cₛ^1⟮𝓘(ℝ, E); F, V⟯}
       fun x : M ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x⟯}
     (h : ∀ x, cov s x = η x) :
     hcov.sobolevL hs A μ p (SobolevSection.ofContMDiffSection A μ p 1 s) =
-      SobolevSection.ofContMDiffSection A.tangentHom μ p 0 η := by
-  refine SectionChartData.eq_of_chartValueL_ae_eq fun i ↦ (ae_image_tangentHom_iff A μ i).2 ?_
-  filter_upwards [chartValueL_sobolevL_ofContMDiffSection_ae hcov hs A μ p s i,
-    (SobolevSection.chartValueL_ofContMDiffSection_ae A.tangentHom μ p 0 η i).filter_mono
-      (ae_mono (Measure.restrict_mono (by rw [A.image_tangentHom i]) le_rfl))]
-    with y h₁ h₂
-  rw [h₁, h₂]
-  exact congrArg (fun σ ↦ A.tangentHom.coord i σ y) (funext h)
+      SobolevSection.ofContMDiffSection A.tangentHom μ p 0 η :=
+  firstOrderSobolevL_ofContMDiffSection (fun s _ _ hz ↦
+    (hcov.mono (subset_univ _)).coord_tangentHom_eq_fderiv_add_chartZeroOrder hz
+      ((s.contMDiff _).mdifferentiableAt one_ne_zero)) h
 
 /-! ### The connection norm -/
 
@@ -349,7 +158,7 @@ private theorem exists_norm_chartDerivL_le (i : Fin A.n) :
           (hcov.sobolevL hs A μ p w : A.tangentHom.sectionChartData.SobolevData μ p 0)‖ +
         C * ‖A.sectionChartData.chartValueL μ p 1 i w‖ := by
   obtain ⟨C, hC⟩ := A.exists_norm_chartZeroOrder_apply_le_of_continuousOn
-    (hcov.contDiffOn_chartZeroOrder hs A i).continuousOn
+    ((hcov.mono (subset_univ _)).contDiffOn_chartZeroOrder (A := A) (i := i) hs).continuousOn
   refine ⟨max C 0, le_max_right _ _, fun w ↦ ?_⟩
   -- Read `∇u` in chart `i` as an `Lᵖ` function on the chart image of `A`, rather than on that of
   -- the atlas of one-forms; the two images are the same set.
@@ -438,5 +247,19 @@ theorem exists_norm_le_mul_norm_add_norm_sobolevL :
   calc ‖w‖ ≤ ∑ i, ∑ j, c j * ((1 + C i) * K i + K' i) * (a + b) :=
         A.sectionChartData.norm_le_sum_of_norm_le μ p 1 key
     _ = _ := by simp only [Finset.sum_mul]
+
+include hcov hs in
+/-- **The connection norm is bounded by the finite-chart norm.** For a smooth covariant derivative
+`∇` on a vector bundle with a finite bundle atlas, there is `C` with
+`‖u‖_{Lᵖ} + ‖∇u‖_{Lᵖ} ≤ C ‖u‖_{W^{1,p}}` for every `u ∈ W^{1,p}(V)`. Together with
+`IsCovariantDerivativeOn.exists_norm_le_mul_norm_add_norm_sobolevL`, the finite-chart and connection
+norms of `W^{1,p}(V)` are equivalent. -/
+theorem exists_norm_lowerOrderL_add_norm_sobolevL_le :
+    ∃ C, ∀ w : SobolevSection A μ p 1,
+      ‖A.sectionChartData.lowerOrderL μ p 0 w‖ + ‖hcov.sobolevL hs A μ p w‖ ≤ C * ‖w‖ :=
+  ⟨‖A.sectionChartData.lowerOrderL μ p 0‖ + ‖hcov.sobolevL hs A μ p‖, fun w ↦ by
+    rw [add_mul]
+    exact add_le_add ((A.sectionChartData.lowerOrderL μ p 0).le_opNorm _)
+      ((hcov.sobolevL hs A μ p).le_opNorm w)⟩
 
 end IsCovariantDerivativeOn

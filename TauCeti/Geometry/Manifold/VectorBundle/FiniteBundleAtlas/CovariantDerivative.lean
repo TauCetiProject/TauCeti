@@ -238,7 +238,7 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
 covariant derivative `∇` over the base set of the trivialization of chart `i` reads as the
 derivative of the reading of the section plus the zeroth-order term `chartZeroOrder`:
 `(∇ s)ᵢ = d sᵢ + Zᵢ sᵢ`. -/
-theorem coord_tangentHom_eq_fderiv_add_chartZeroOrder (A : FiniteBundleAtlas E M F V)
+theorem coord_tangentHom_eq_fderiv_add_chartZeroOrder {A : FiniteBundleAtlas E M F V}
     {i : Fin A.n} (hcov : IsCovariantDerivativeOn F cov (A.triv i).baseSet) {z : E}
     (hz : z ∈ A.image i) {s : Π x, V x}
     (hs : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F))
@@ -260,13 +260,13 @@ theorem coord_tangentHom_eq_fderiv_add_chartZeroOrder (A : FiniteBundleAtlas E M
 to `v` is the reading of the covariant derivative of the section reading as the constant `v` in the
 trivialization of chart `i`. In particular it does not depend on the basis of `F` used to define
 it. -/
-theorem chartZeroOrder_apply_eq_coord_tangentHom (A : FiniteBundleAtlas E M F V) {i : Fin A.n}
+theorem chartZeroOrder_apply_eq_coord_tangentHom {A : FiniteBundleAtlas E M F V} {i : Fin A.n}
     (hcov : IsCovariantDerivativeOn F cov (A.triv i).baseSet) {z : E} (hz : z ∈ A.image i)
     (v : F) :
     A.chartZeroOrder cov i z v = A.tangentHom.coord i (cov fun x ↦ (A.triv i).symm x v) z := by
   have hc : A.coord i (fun x ↦ (A.triv i).symm x v) =ᶠ[𝓝 z] fun _ ↦ v := by
     filter_upwards [(A.image i).isOpen.mem_nhds hz] with y hy using A.coord_triv_symm v hy
-  rw [coord_tangentHom_eq_fderiv_add_chartZeroOrder A hcov hz
+  rw [hcov.coord_tangentHom_eq_fderiv_add_chartZeroOrder hz
     (Manifold.mdifferentiableAt_symm_of_mem_baseSet v
       (A.dom_subset_baseSet i (A.symm_mem_dom hz))),
     hc.fderiv_eq, fderiv_const_apply, zero_add, A.coord_triv_symm v hz]
@@ -275,7 +275,7 @@ theorem chartZeroOrder_apply_eq_coord_tangentHom (A : FiniteBundleAtlas E M F V)
 `V` from the trivialization of chart `i` to that of chart `i'`, read in chart `i'`, and let `τ` be
 the chart transition. The zeroth-order terms of a covariant derivative in the two charts are related
 by `d (g v) + Z' (g v) = g ∘ Z v ∘ dτ`. -/
-theorem fderiv_coordChangeL_add_chartZeroOrder (A : FiniteBundleAtlas E M F V) {i i' : Fin A.n}
+theorem fderiv_coordChangeL_add_chartZeroOrder {A : FiniteBundleAtlas E M F V} {i i' : Fin A.n}
     (hcov : IsCovariantDerivativeOn F cov ((A.triv i).baseSet ∪ (A.triv i').baseSet)) {z : E}
     (hz : z ∈ A.overlap i i') (v : F) :
     fderiv ℝ (fun y ↦ (A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm y) v) z +
@@ -295,25 +295,25 @@ theorem fderiv_coordChangeL_add_chartZeroOrder (A : FiniteBundleAtlas E M F V) {
     rw [A.coord_eq_coordChange _ hy,
       A.coord_triv_symm v (A.overlap_subset_image i' i (A.transition_mem_overlap hy))]
   rw [← hc.fderiv_eq, ← hc.eq_of_nhds,
-    ← coord_tangentHom_eq_fderiv_add_chartZeroOrder A (hcov.mono subset_union_right) hz'
+    ← (hcov.mono subset_union_right).coord_tangentHom_eq_fderiv_add_chartZeroOrder hz'
       (Manifold.mdifferentiableAt_symm_of_mem_baseSet v hx),
     A.coord_tangentHom_eq_coordChange _ hz,
-    chartZeroOrder_apply_eq_coord_tangentHom A (hcov.mono subset_union_left) hτ]
+    (hcov.mono subset_union_left).chartZeroOrder_apply_eq_coord_tangentHom hτ]
 
 omit [ContMDiffVectorBundle 1 F V 𝓘(ℝ, E)] in
-/-- **Smoothness of the zeroth-order term.** If a covariant derivative on a smooth real manifold is
-`C^n` on `M`, its zeroth-order term in chart `i` is `C^n` on the open set of points of the chart
-target lying over the base set of the trivialization of chart `i`, which contains the chart
-image. -/
+/-- **Smoothness of the zeroth-order term.** If a covariant derivative over the base set of the
+trivialization of chart `i` is `C^n` on `M`, its zeroth-order term in chart `i` is `C^n` on the open
+set of points of the chart target lying over that base set, which contains the chart image. -/
 theorem contDiffOn_chartZeroOrder [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
     [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] {n : ℕ∞ω} [ENat.LEInfty n]
-    (hcov : IsCovariantDerivativeOn F cov) (hs : ContMDiffCovariantDerivativeOn F n cov univ)
-    (A : FiniteBundleAtlas E M F V) (i : Fin A.n) :
+    {A : FiniteBundleAtlas E M F V} {i : Fin A.n}
+    (hcov : IsCovariantDerivativeOn F cov (A.triv i).baseSet)
+    (hs : ContMDiffCovariantDerivativeOn F n cov univ) :
     ContDiffOn ℝ n (A.chartZeroOrder cov i)
       ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet) := by
   have ha : IsOpen ((A.chart i).source ∩ ((A.triv i).baseSet ∩ univ)) :=
     (A.chart i).open_source.inter ((A.triv i).open_baseSet.inter isOpen_univ)
   simpa only [inter_univ] using A.contDiffOn_chartZeroOrder_of_contMDiffCovariantDerivativeOn
-    isOpen_univ i (hs.mono_of_isOpen (hcov.mono (subset_univ _)) ha (subset_univ _))
+    isOpen_univ i (hs.mono_of_isOpen (hcov.mono fun _ hx ↦ hx.2.1) ha (subset_univ _))
 
 end IsCovariantDerivativeOn
