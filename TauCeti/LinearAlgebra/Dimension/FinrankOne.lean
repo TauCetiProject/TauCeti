@@ -20,6 +20,8 @@ import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 In a one-dimensional vector space over a division ring, a single vector spans exactly when it is
 nonzero (`TauCeti.span_singleton_eq_top_iff_ne_zero_of_finrank_eq_one`), and any two vectors
 satisfy a nontrivial linear relation (`TauCeti.exists_smul_add_smul_eq_zero_of_finrank_eq_one`).
+A nonzero functional on such a space vanishes at no nonzero vector
+(`TauCeti.apply_ne_zero_of_finrank_eq_one`).
 
 Over a linearly ordered field, a one-dimensional space is a line with two open half-lines. A
 predicate `P` whose members are nonzero and pairwise positive multiples of each other cannot hold
@@ -57,6 +59,15 @@ theorem exists_smul_add_smul_eq_zero_of_finrank_eq_one {K V : Type*} [DivisionRi
   simp only [LinearIndependent.pair_iff, not_forall, not_and_or] at hxy
   obtain ⟨a, b, h, hab⟩ := hxy
   exact ⟨a, b, hab, h⟩
+
+/-- In a one-dimensional vector space, a nonzero functional does not vanish at a nonzero vector. -/
+theorem apply_ne_zero_of_finrank_eq_one {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+    (hV : finrank K V = 1) {f : Module.Dual K V} (hf : f ≠ 0) {v : V} (hv : v ≠ 0) :
+    f v ≠ 0 := by
+  -- Every vector of the line is a multiple of `v`, so `f v = 0` would force `f = 0`.
+  refine fun h ↦ hf (LinearMap.ext fun w ↦ ?_)
+  obtain ⟨c, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' v hv).1 hV w
+  simp [h]
 
 section HalfLine
 
