@@ -29,10 +29,11 @@ witness rather than data: the morphisms of normal pairs are all linear maps carr
 
 Every normal decomposition has `I M ⊆ M₁` and `M₁ = L ⊔ I M`, so `M₁` is the preimage of the image
 of `L` in `M ⧸ I M`. Moreover `M ⧸ M₁` is the base change `(S ⧸ I) ⊗[S] T`, hence, when `T` is
-free, free over `S ⧸ I` of the rank of `T`. If moreover `S ⧸ I` is nontrivial and the summands are
-finite free, the ranks of `L` and `T` do not depend on the decomposition. Conversely,
-when `I` lies in the Jacobson radical and `M` is finite free, every splitting of `M ⧸ I M` into two
-free summands lifts to a normal decomposition of the preimage of the first summand.
+free, free over `S ⧸ I`, and, when `S ⧸ I` is moreover nontrivial, of the rank of `T`. If `S ⧸ I`
+is nontrivial and the summands are finite free, the ranks of `L` and `T` do not depend on the
+decomposition. Conversely, when `I` lies in the Jacobson radical and `M` is finite free, every
+splitting of `M ⧸ I M` into two free summands lifts to a normal decomposition of the preimage of
+the first summand.
 
 With respect to normal decompositions `M = L ⊕ T` and `M' = L' ⊕ T'`, write a linear map
 `f : M → M'` in block form `[[A, B], [C, D]]`, with `C : L → T'` the `T'`-component along `L'` of
@@ -56,7 +57,7 @@ the restriction of `f` to `L`. Then `f` carries `M₁` into `M₁'` exactly when
 * `Submodule.NormalDecomposition.mem_iff`: `x ∈ M₁` exactly when the `T`-component of `x` lies in
   `I T`.
 * `Submodule.NormalDecomposition.free_quotient`, `Submodule.NormalDecomposition.finrank_quotient`:
-  `M ⧸ M₁` is free over `S ⧸ I` of the rank of `T`.
+  for `T` free, `M ⧸ M₁` is free over `S ⧸ I`, and, when `S ⧸ I` is nontrivial, of the rank of `T`.
 * `Submodule.NormalDecomposition.finrank_T_eq`, `Submodule.NormalDecomposition.finrank_L_eq`: for
   `S ⧸ I` nontrivial and finite free summands, the ranks of the summands do not depend on the
   normal decomposition.
@@ -202,14 +203,17 @@ theorem comap_subtype_T_eq : M₁.comap D.T.subtype = I • ⊤ := by
   rw [mem_comap, subtype_apply, mem_smul_top_iff, ← D.inf_T_eq, mem_inf]
   exact (and_iff_left x.property).symm
 
+/-- In `M ⧸ M₁`, an element has the same class as its `T`-component along `L`. -/
+theorem mk_projection_T (x : M) :
+    (Quotient.mk (D.T.projection D.L D.isCompl.symm x) : M ⧸ M₁) = Quotient.mk x := by
+  conv_rhs => rw [← projection_add_projection_eq_self D.isCompl.symm x]
+  simp [(Quotient.mk_eq_zero M₁).2 (D.L_le (projection_apply_mem _ _))]
+
 /-- Every class in `M ⧸ M₁` is represented by an element of `T`. -/
 theorem mkQ_comp_subtype_T_surjective : Function.Surjective (M₁.mkQ ∘ₗ D.T.subtype) := by
   intro y
   obtain ⟨x, rfl⟩ := M₁.mkQ_surjective y
-  refine ⟨D.T.projectionOnto D.L D.isCompl.symm x, ?_⟩
-  rw [LinearMap.comp_apply, subtype_apply, coe_projectionOnto_apply, mkQ_apply, mkQ_apply,
-    Quotient.eq, ← neg_sub, neg_mem_iff, ← projection_eq_self_sub_projection]
-  exact D.L_le (projection_apply_mem _ _)
+  exact ⟨D.T.projectionOnto D.L D.isCompl.symm x, by simp [D.mk_projection_T]⟩
 
 /-- The quotient `M ⧸ M₁` is identified with `T ⧸ I T`. -/
 noncomputable def quotientEquiv : (M ⧸ M₁) ≃ₗ[S] D.T ⧸ (I • ⊤ : Submodule S D.T) :=
@@ -217,16 +221,17 @@ noncomputable def quotientEquiv : (M ⧸ M₁) ≃ₗ[S] D.T ⧸ (I • ⊤ : Su
     (quotEquivOfEq _ _ (by rw [LinearMap.ker_comp, ker_mkQ, D.comap_subtype_T_eq]))
 
 @[simp]
-theorem quotientEquiv_symm_mk (x : D.T) :
-    D.quotientEquiv.symm (Quotient.mk x) = Quotient.mk (x : M) := by
-  rw [quotientEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
-    (LinearEquiv.symm_apply_eq _).mpr (quotEquivOfEq_mk _ _ _ x).symm,
-    LinearMap.quotKerEquivOfSurjective_apply_mk, LinearMap.comp_apply, subtype_apply, mkQ_apply]
-
-@[simp]
 theorem quotientEquiv_mk (x : D.T) :
     D.quotientEquiv (Quotient.mk (x : M)) = Quotient.mk x := by
-  rw [← quotientEquiv_symm_mk, LinearEquiv.apply_symm_apply]
+  have h := (M₁.mkQ ∘ₗ D.T.subtype).quotKerEquivOfSurjective_symm_apply
+    D.mkQ_comp_subtype_T_surjective x
+  simp only [LinearMap.comp_apply, subtype_apply, mkQ_apply] at h
+  simp [quotientEquiv, h]
+
+@[simp]
+theorem quotientEquiv_symm_mk (x : D.T) :
+    D.quotientEquiv.symm (Quotient.mk x) = Quotient.mk (x : M) := by
+  simp [LinearEquiv.symm_apply_eq]
 
 /-- The quotient `M ⧸ M₁` is killed by `I`. -/
 theorem isTorsionBySet_quotient (D : M₁.NormalDecomposition I) :
@@ -246,10 +251,7 @@ noncomputable def quotientEquivBaseChange : (M ⧸ M₁) ≃ₗ[S ⧸ I] (S ⧸ 
 @[simp]
 theorem quotientEquivBaseChange_symm_tmul (x : D.T) :
     D.quotientEquivBaseChange.symm (1 ⊗ₜ x) = Quotient.mk (x : M) := by
-  rw [quotientEquivBaseChange, LinearEquiv.extendScalarsOfSurjective_symm,
-    LinearEquiv.extendScalarsOfSurjective_apply, LinearEquiv.symm_trans_apply,
-    LinearEquiv.symm_symm, TensorProduct.quotTensorEquivQuotSMul_mk_one_tmul,
-    quotientEquiv_symm_mk]
+  simp [quotientEquivBaseChange]
 
 @[simp]
 theorem quotientEquivBaseChange_mk (x : D.T) :
@@ -264,7 +266,8 @@ theorem free_quotient [Module.Free S D.T] : Module.Free (S ⧸ I) (M ⧸ M₁) :
 theorem finite_quotient [Module.Finite S D.T] : Module.Finite (S ⧸ I) (M ⧸ M₁) :=
   .equiv D.quotientEquivBaseChange.symm
 
-/-- The rank of `M ⧸ M₁` over `S ⧸ I` is the rank of `T` over `S`. -/
+/-- If `S ⧸ I` is nontrivial and `T` is free, the rank of `M ⧸ M₁` over `S ⧸ I` is the rank of
+`T` over `S`. -/
 theorem finrank_quotient [Nontrivial (S ⧸ I)] [Module.Free S D.T] :
     finrank (S ⧸ I) (M ⧸ M₁) = finrank S D.T := by
   have : Nontrivial S := (Ideal.Quotient.mk I).domain_nontrivial
@@ -329,12 +332,15 @@ theorem le_comap_iff_toMatrix_mem (D' : M₁'.NormalDecomposition I) {ι κ : Ty
     M₁ ≤ M₁'.comap f ↔ ∀ k i, LinearMap.toMatrix bL bT'
       (D'.T.projectionOnto D'.L D'.isCompl.symm ∘ₗ f ∘ₗ D.L.subtype) k i ∈ I := by
   set g := D'.T.projectionOnto D'.L D'.isCompl.symm ∘ₗ f ∘ₗ D.L.subtype
+  have hg (x : D.L) : (g x : M') = D'.T.projection D'.L D'.isCompl.symm (f x) :=
+    coe_projectionOnto_apply _ _
   have key : M₁ ≤ M₁'.comap f ↔ ⊤ ≤ (I • (⊤ : Submodule S D'.T)).comap g := by
     rw [D.le_comap_iff D']
     refine ⟨fun h x _ ↦ ?_, fun h x hx ↦ ?_⟩
-    · rw [mem_comap, mem_smul_top_iff]
+    · rw [mem_comap, mem_smul_top_iff, hg]
       exact h x x.property
-    · simpa [g, mem_smul_top_iff] using h (mem_top (x := ⟨x, hx⟩))
+    · have h' := h (mem_top (x := ⟨x, hx⟩))
+      rwa [mem_comap, mem_smul_top_iff, hg] at h'
   rw [key, ← bL.span_eq, span_le]
   simp_rw [Set.range_subset_iff, SetLike.mem_coe, mem_comap, bT'.mem_smul_top_iff,
     LinearMap.toMatrix_apply]
@@ -368,8 +374,8 @@ theorem exists_normalDecomposition_comap_mkQ [Module.Free S M] [Module.Finite S 
   have ht' : LinearIndependent S t := by
     simpa [hbM] using bM.linearIndependent.comp _ Sum.inr_injective
   have hLT : IsCompl (span S (Set.range l)) (span S (Set.range t)) := by
-    simpa [← Set.range_comp, hbM] using
-      bM.linearIndependent.isCompl_span_image bM.span_eq Set.isCompl_range_inl_range_inr
+    have h := bM.linearIndependent.isCompl_span_image bM.span_eq Set.isCompl_range_inl_range_inr
+    rwa [hbM, ← Set.range_comp, ← Set.range_comp, Sum.elim_comp_inl, Sum.elim_comp_inr] at h
   have hN : (span S (Set.range l)).map P.mkQ = N.restrictScalars S := by
     rw [map_mkQ_span_eq_restrictScalars_span (w := N.subtype ∘ bN) hl, Set.range_comp,
       ← map_span, bN.span_eq, map_top, range_subtype]
