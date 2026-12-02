@@ -25,8 +25,10 @@ on one-periodic Sobolev loops, `TauCeti.CircleSobolev.vectorFieldOperator`, is d
 and its zeros are the one-periodic orbits of `H`.
 
 At a zero, an orbit `x`, its derivative is the loop operator `ζ ↦ ζ' - dX_{H_t}(x(t)) ζ` of the
-linearized Hamiltonian equation, so it is invertible exactly when the orbit is nondegenerate, that
-is, when `x(0)` is a nondegenerate fixed point of the time-one map
+linearized Hamiltonian equation. So, when the suspended vector field
+`ω.timeDependentHamiltonianSuspension H` is globally Lipschitz, which the time-one map requires,
+the derivative is invertible exactly when the orbit is nondegenerate, that is, when `x(0)` is a
+nondegenerate fixed point of the time-one map
 (`TauCeti.SymplecticForm.isInvertible_fderiv_vectorFieldOperator_iff_isNondegenerateFixedPt`).
 So the nondegenerate one-periodic orbits are exactly the zeros at which the operator is
 transverse to zero.
@@ -40,8 +42,8 @@ transverse to zero.
   derivatives are the derivatives of the descended fields, so that
   `TauCeti.CircleSobolev.contDiff_vectorFieldOperator` applies.
 * `TauCeti.SymplecticForm.isInvertible_fderiv_vectorFieldOperator_iff_isNondegenerateFixedPt`:
-  the derivative of `γ ↦ γ' - X_{H_t}(γ)` at a one-periodic orbit is invertible exactly when the
-  orbit is nondegenerate.
+  when the suspended vector field is globally Lipschitz, the derivative of `γ ↦ γ' - X_{H_t}(γ)`
+  at a one-periodic orbit is invertible exactly when the orbit is nondegenerate.
 
 ## References
 
@@ -78,10 +80,8 @@ theorem exists_continuousMap_eq_hamiltonianVectorField (hH : ContDiff ℝ 2 (unc
   -- `(t, x) ↦ X_{H_t}(x)` is jointly `C¹`, so its spatial derivative is jointly continuous.
   have hX : ContDiff ℝ 1 fun p : ℝ × E ↦ ω.hamiltonianVectorField (H p.1) p.2 :=
     ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH
-  have hX' : ContDiff ℝ 1 (uncurry fun (p : ℝ × E) (y : E) ↦ ω.hamiltonianVectorField (H p.1) y) :=
-    hX.comp (contDiff_fst.fst.prodMk contDiff_snd)
   have hD : Continuous fun p : ℝ × E ↦ fderiv ℝ (ω.hamiltonianVectorField (H p.1)) p.2 :=
-    (hX'.fderiv (n := 0) contDiff_snd (by norm_num)).continuous
+    continuous_fderiv_slice_right (f := fun t ↦ ω.hamiltonianVectorField (H t)) hX
   refine ⟨⟨fun p ↦ hXp.lift p.1 p.2, hq.continuous_iff.2 ?_⟩,
     ⟨fun p ↦ hDp.lift p.1 p.2, hq.continuous_iff.2 ?_⟩, fun t x ↦ ?_, fun t x ↦ ?_⟩
   · have hXc : Continuous fun p : ℝ × E ↦ ω.hamiltonianVectorField (H p.1) p.2 := hX.continuous

@@ -135,16 +135,6 @@ section Derivative
 
 variable {v : C(AddCircle T × E, E)} {D : C(AddCircle T × E, E →L[ℝ] E)}
 
-/-- The loop operator as the derivative minus the composite of the bounded maps `H¹ → C`,
-multiplication by `S` on continuous loops, and `C → H⁰`. -/
-private theorem loopOperator_eq_sub_comp (S : C(AddCircle T, E →L[ℝ] E)) :
-    loopOperator T S =
-      (derivative T (show (0 : ℝ) + 1 ≤ 1 by norm_num)).restrictScalars ℝ -
-        (ofContinuousMap T).restrictScalars ℝ ∘L applyContinuousLinearMap S ∘L
-          (toContinuousMap (E := E) T (by norm_num)).restrictScalars ℝ := by
-  ext a : 1
-  simp [loopOperator_apply, mulLoop_apply]
-
 /-- **The derivative of `γ ↦ γ' - v(t, γ)`.** If each `v(t, ·)` has derivative `D(t, x)` at every
 `x`, for a continuous family `D`, then the derivative at `a ∈ H¹(E)`, with continuous
 representative `γ`, is the loop operator `ζ ↦ ζ' - D(t, γ(t)) ζ`. -/
@@ -165,12 +155,9 @@ theorem hasFDerivAt_vectorFieldOperator
 /-- The derivatives of `γ ↦ γ' - v(t, γ)` depend continuously on the point, in operator norm. -/
 theorem continuous_loopOperator_comp_prodMk (D : C(AddCircle T × E, E →L[ℝ] E)) :
     Continuous fun a : CircleSobolev 1 E ↦ loopOperator T
-      (D.comp ((ContinuousMap.id _).prodMk (toContinuousMap T (by norm_num) a))) := by
-  simp_rw [loopOperator_eq_sub_comp]
-  exact continuous_const.sub (continuous_const.clm_comp
-    (((ContinuousMap.continuous_applyContinuousLinearMap_comp_prodMk D).comp
-      ((toContinuousMap (E := E) T (by norm_num)).restrictScalars ℝ).continuous).clm_comp
-        continuous_const))
+      (D.comp ((ContinuousMap.id _).prodMk (toContinuousMap T (by norm_num) a))) :=
+  (continuous_loopOperator T).comp
+    ((ContinuousMap.continuous_comp_prodMk D).comp (toContinuousMap T (by norm_num)).continuous)
 
 /-- **`γ ↦ γ' - v(t, γ)` is strictly differentiable**, with the derivative of
 `TauCeti.CircleSobolev.hasFDerivAt_vectorFieldOperator`. -/
