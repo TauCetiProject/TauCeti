@@ -100,14 +100,15 @@ theorem mem_moebiusBaseSet {i : Bool} {z : Circle} :
     z ∈ moebiusBaseSet i ↔ (z : ℂ) ≠ if i then -1 else 1 :=
   Iff.rfl
 
-/-- A smooth angle on each of the two Möbius trivialization domains. -/
+/-- An `arg` branch lifting `z` along `Circle.exp` (see `circleExp_moebiusAngle`), with values
+in `(-π, π]` for `true` and `(0, 2π]` for `false`. It is continuous off `-1` for `true` and
+off `1` for `false`. Smoothness on each chart is proved by `contMDiffAt_moebiusAngle` in
+`TauCeti.Geometry.Manifold.VectorBundle.Moebius.Basic`. -/
 def moebiusAngle (i : Bool) (z : Circle) : ℝ :=
   if i then Complex.arg (z : ℂ) else Complex.arg (-(z : ℂ)) + π
 
-@[simp]
 theorem moebiusAngle_true (z : Circle) : moebiusAngle true z = Complex.arg (z : ℂ) := (rfl)
 
-@[simp]
 theorem moebiusAngle_false (z : Circle) :
     moebiusAngle false z = Complex.arg (-(z : ℂ)) + Real.pi := (rfl)
 

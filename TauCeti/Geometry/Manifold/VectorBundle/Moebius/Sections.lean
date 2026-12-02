@@ -44,6 +44,11 @@ theorem moebiusLiftSign_apply (t θ : ℝ) : moebiusLiftSign t θ = cos ((t - θ
 theorem moebiusLiftSign_self (t : ℝ) : moebiusLiftSign t t = 1 := by
   simp [moebiusLiftSign]
 
+/-- The lift coefficient is symmetric in its two angles. -/
+theorem moebiusLiftSign_comm (t θ : ℝ) : moebiusLiftSign t θ = moebiusLiftSign θ t := by
+  have hangle : (t - θ) / 2 = -((θ - t) / 2) := by ring
+  rw [moebiusLiftSign_apply, moebiusLiftSign_apply, hangle, cos_neg]
+
 /-- Shifting the first lift by one turn reverses the lift coefficient. -/
 @[simp]
 theorem moebiusLiftSign_add_two_pi (t θ : ℝ) :
@@ -60,6 +65,7 @@ theorem moebiusLiftSign_add_two_pi_right (t θ : ℝ) :
   have h : (t - (θ + 2 * π)) / 2 = (t - θ) / 2 - π := by ring
   rw [h, cos_sub_pi]
 
+/-- Lift coefficients compose when the first two angles lift the same circle point. -/
 theorem moebiusLiftSign_mul (t θ r : ℝ) (h : Circle.exp t = Circle.exp θ) :
     moebiusLiftSign t θ * moebiusLiftSign θ r = moebiusLiftSign t r := by
   obtain ⟨k, hk⟩ := Circle.exp_eq_exp.1 h
@@ -70,13 +76,11 @@ theorem moebiusLiftSign_mul (t θ r : ℝ) (h : Circle.exp t = Circle.exp θ) :
   rw [moebiusLiftSign_apply, moebiusLiftSign_apply, moebiusLiftSign_apply,
     hangle, cos_add, hsin, zero_mul, sub_zero]
 
+/-- The lift coefficient is ±1 for two lifts of the same circle point. -/
 theorem moebiusLiftSign_eq_one_or_eq_neg_one (t θ : ℝ) (h : Circle.exp t = Circle.exp θ) :
     moebiusLiftSign t θ = 1 ∨ moebiusLiftSign t θ = -1 := by
-  have hsymm : moebiusLiftSign θ t = moebiusLiftSign t θ := by
-    have hangle : (θ - t) / 2 = -((t - θ) / 2) := by ring
-    rw [moebiusLiftSign_apply, moebiusLiftSign_apply, hangle, cos_neg]
   have hsq := moebiusLiftSign_mul t θ t h
-  rw [hsymm, moebiusLiftSign_self, ← sq] at hsq
+  rw [moebiusLiftSign_comm θ t, moebiusLiftSign_self, ← sq] at hsq
   exact sq_eq_one_iff.1 hsq
 
 /-- In the frame of chart `i`, a section is represented by its second coordinate. -/
@@ -86,6 +90,7 @@ def moebiusCoordinate (i : Bool) (s : ∀ z, moebiusCore.Fiber z) (z : Circle) :
 theorem moebiusCoordinate_apply (i : Bool) (s : ∀ z, moebiusCore.Fiber z) (z : Circle) :
     moebiusCoordinate i s z = (moebiusCore.localTriv i ⟨z, s z⟩).2 := (rfl)
 
+/-- A section is Cⁿ at a point of chart `i` iff its chart-`i` coordinate is Cⁿ there. -/
 theorem contMDiffAt_section_iff_contMDiffAt_moebiusCoordinate {n : ℕ∞ω} (i : Bool) {z : Circle}
     (hz : z ∈ moebiusBaseSet i) (s : ∀ z, moebiusCore.Fiber z) :
     ContMDiffAt (𝓡 1) ((𝓡 1).prod 𝓘(ℝ)) n (fun x ↦ TotalSpace.mk' ℝ x (s x)) z ↔
@@ -140,6 +145,7 @@ theorem moebiusAngularLift_eq_coordinate (s : ∀ z, moebiusCore.Fiber z) (i : B
     exact (moebiusCore.coordChange_comp j j i z ⟨⟨hj, hj⟩, hi⟩ (s z)).symm
   rw [hchange, moebiusCoordChange_eq_liftSign hj' ht, ← mul_assoc, hsgn]
 
+/-- The angular lift of any section is `2π`-antiperiodic. -/
 theorem antiperiodic_moebiusAngularLift (s : ∀ z, moebiusCore.Fiber z) :
     Antiperiodic (moebiusAngularLift s) (2 * π) := fun t ↦ by
   simp only [moebiusAngularLift_apply, Circle.exp_add_two_pi,
@@ -166,13 +172,18 @@ theorem contDiff_moebiusAngularLift {n : ℕ∞ω} {s : ∀ z, moebiusCore.Fiber
   filter_upwards [Circle.exp.continuous.continuousAt.eventually_mem hopen] with u hu
   exact moebiusAngularLift_eq_coordinate s i (by simpa only [moebiusCore_baseSet] using hu)
 
-private theorem apply_eq_moebiusLiftSign_mul {f : ℝ → ℝ}
+end TauCeti
+
+/-- A `2π`-antiperiodic function changes between lifts by the Möbius lift coefficient. -/
+theorem Function.Antiperiodic.eq_moebiusLiftSign_mul {f : ℝ → ℝ}
     (hf : Antiperiodic f (2 * π)) {t θ : ℝ} (h : Circle.exp t = Circle.exp θ) :
-    f t = moebiusLiftSign t θ * f θ := by
+    f t = TauCeti.moebiusLiftSign t θ * f θ := by
   obtain ⟨k, hk⟩ := Circle.exp_eq_exp.1 h
   have hangle : (t - θ) / 2 = k * π := by rw [hk]; ring
-  rw [moebiusLiftSign, hangle, cos_int_mul_pi, ← Int.cast_negOnePow, hk]
+  rw [TauCeti.moebiusLiftSign, hangle, cos_int_mul_pi, ← Int.cast_negOnePow, hk]
   exact hf.add_int_mul_eq k
+
+namespace TauCeti
 
 /-- Recover a section from a real function of the angle `t ∈ ℝ`, pulled back along
 `Circle.exp`; antiperiodicity under `2π` ensures the chart coordinates agree. -/
@@ -185,6 +196,7 @@ theorem moebiusSectionOfAngularLift_apply (f : ℝ → ℝ) (z : Circle) :
       (moebiusCore.localTriv (moebiusCore.indexAt z)).symm z
         (f (moebiusAngle (moebiusCore.indexAt z) z)) := (rfl)
 
+/-- The section reconstructed from an antiperiodic function has the prescribed chart coordinate. -/
 theorem moebiusCoordinate_moebiusSectionOfAngularLift {f : ℝ → ℝ}
     (hf : Antiperiodic f (2 * π)) (i : Bool) {z : Circle} (hz : z ∈ moebiusBaseSet i) :
     moebiusCoordinate i (moebiusSectionOfAngularLift f) z = f (moebiusAngle i z) := by
@@ -199,7 +211,7 @@ theorem moebiusCoordinate_moebiusSectionOfAngularLift {f : ℝ → ℝ}
     f (moebiusAngle i z)
   rw [moebiusCore.localTriv_symm_apply j h,
     moebiusCore.coordChange_self j z hj, moebiusCoordChange_eq_liftSign hj' hz]
-  exact (apply_eq_moebiusLiftSign_mul hf (by simp)).symm
+  exact (hf.eq_moebiusLiftSign_mul (by simp)).symm
 
 /-- A Cⁿ antiperiodic angular coefficient defines a Cⁿ section of the Möbius line. -/
 theorem contMDiff_moebiusSectionOfAngularLift {n : ℕ∞ω} {f : ℝ → ℝ}
@@ -216,6 +228,7 @@ theorem contMDiff_moebiusSectionOfAngularLift {n : ℕ∞ω} {f : ℝ → ℝ}
   filter_upwards [(moebiusCore.isOpen_baseSet i).mem_nhds hi] with y hy
   exact moebiusCoordinate_moebiusSectionOfAngularLift hanti i ((moebiusCore_baseSet i) ▸ hy)
 
+/-- Reconstructing a section from its angular lift returns the original section. -/
 @[simp]
 theorem moebiusSectionOfAngularLift_moebiusAngularLift (s : ∀ z, moebiusCore.Fiber z) :
     moebiusSectionOfAngularLift (moebiusAngularLift s) = s := by
@@ -225,6 +238,7 @@ theorem moebiusSectionOfAngularLift_moebiusAngularLift (s : ∀ z, moebiusCore.F
     circleExp_moebiusAngle, moebiusLiftSign_self, one_mul, moebiusCoordinate_apply]
   exact (moebiusCore.localTriv i).symm_apply_apply_mk (moebiusCore.mem_baseSet_at z) (s z)
 
+/-- The angular lift of a section reconstructed from an antiperiodic function is that function. -/
 theorem moebiusAngularLift_moebiusSectionOfAngularLift {f : ℝ → ℝ}
     (hf : Antiperiodic f (2 * π)) :
     moebiusAngularLift (moebiusSectionOfAngularLift f) = f := by
@@ -234,7 +248,7 @@ theorem moebiusAngularLift_moebiusSectionOfAngularLift {f : ℝ → ℝ}
   have hi : z ∈ moebiusBaseSet i := mem_moebiusBaseSet_indexAt z
   rw [moebiusAngularLift_apply]
   rw [moebiusCoordinate_moebiusSectionOfAngularLift hf i hi]
-  exact (apply_eq_moebiusLiftSign_mul hf (by simp)).symm
+  exact (hf.eq_moebiusLiftSign_mul (by simp)).symm
 
 /-- Smooth real functions with antiperiod `2π` in the base-angle coordinate. -/
 def smoothTwoPiAntiperiodicFunctions : Submodule ℝ (ℝ → ℝ) where
@@ -260,6 +274,37 @@ theorem moebiusCoordinate_smul (i : Bool) (r : ℝ) (s : ∀ z, moebiusCore.Fibe
   simp only [moebiusCoordinate_apply, VectorBundleCore.localTriv_apply, Pi.smul_apply]
   exact map_smul (moebiusCore.coordChange (moebiusCore.indexAt z) i z) r (s z)
 
+/-- Taking angular lifts preserves addition of sections. -/
+@[simp]
+theorem moebiusAngularLift_add (s u : ∀ z, moebiusCore.Fiber z) (t : ℝ) :
+    moebiusAngularLift (s + u) t = moebiusAngularLift s t + moebiusAngularLift u t := by
+  simp only [moebiusAngularLift_apply, moebiusCoordinate_add, mul_add]
+
+/-- Taking angular lifts preserves real scalar multiplication. -/
+@[simp]
+theorem moebiusAngularLift_smul (r : ℝ) (s : ∀ z, moebiusCore.Fiber z) (t : ℝ) :
+    moebiusAngularLift (r • s) t = r * moebiusAngularLift s t := by
+  simp only [moebiusAngularLift_apply, moebiusCoordinate_smul, mul_left_comm]
+
+/-- Reconstructing sections from angular coefficients preserves addition. -/
+@[simp]
+theorem moebiusSectionOfAngularLift_add (f g : ℝ → ℝ) (z : Circle) :
+    moebiusSectionOfAngularLift (f + g) z =
+      moebiusSectionOfAngularLift f z + moebiusSectionOfAngularLift g z := by
+  have hz : z ∈ (moebiusCore.localTriv (moebiusCore.indexAt z)).baseSet :=
+    (moebiusCore.baseSet_at _).symm ▸ moebiusCore.mem_baseSet_at z
+  simp only [moebiusSectionOfAngularLift_apply, Pi.add_apply,
+    ← Trivialization.symmₗ_apply (R := ℝ) _ hz, map_add]
+
+/-- Reconstructing sections from angular coefficients preserves real scalar multiplication. -/
+@[simp]
+theorem moebiusSectionOfAngularLift_smul (r : ℝ) (f : ℝ → ℝ) (z : Circle) :
+    moebiusSectionOfAngularLift (r • f) z = r • moebiusSectionOfAngularLift f z := by
+  have hz : z ∈ (moebiusCore.localTriv (moebiusCore.indexAt z)).baseSet :=
+    (moebiusCore.baseSet_at _).symm ▸ moebiusCore.mem_baseSet_at z
+  simp only [moebiusSectionOfAngularLift_apply, Pi.smul_apply,
+    ← Trivialization.symmₗ_apply (R := ℝ) _ hz, map_smul]
+
 /-- The ℝ-linear equivalence between smooth sections of the Möbius line bundle and smooth
 `2π`-antiperiodic functions ℝ → ℝ, sending a section to `moebiusAngularLift`. -/
 def moebiusSmoothSectionEquiv :
@@ -273,11 +318,11 @@ def moebiusSmoothSectionEquiv :
   map_add' s t := by
     apply Subtype.ext
     funext u
-    simp [moebiusAngularLift, moebiusCoordinate_add, mul_add]
+    simp [moebiusAngularLift_add]
   map_smul' r s := by
     apply Subtype.ext
     funext t
-    simp [moebiusAngularLift, moebiusCoordinate_smul, smul_eq_mul, mul_left_comm]
+    simp [moebiusAngularLift_smul, smul_eq_mul]
 
 @[simp]
 theorem moebiusSmoothSectionEquiv_apply
