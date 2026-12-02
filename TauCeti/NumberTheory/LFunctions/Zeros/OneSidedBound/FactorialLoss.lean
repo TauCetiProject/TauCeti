@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.NumberTheory.Padics.PadicVal.Basic
+public import Mathlib.Data.Nat.Multiplicity
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
 import Mathlib.Algebra.Order.Floor.Semifield
-import TauCeti.NumberTheory.Padics.Factorial
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.SpecialFunctions.Log.Base
+import TauCeti.Data.Nat.Factorial.Prime
 
 /-!
 # Factorial losses for theta jets
@@ -20,11 +22,13 @@ product of `⌈6b/k⌉` consecutive positive integers starting just after `l - �
 large enough multiplicity at every natural base `1 < p ≤ k` to pay for the local error budget,
 provided `2 ≤ x`, `x ^ 64 ≤ x₁ ≤ b`, `k ≤ 3 * x ^ 5`, and `s ≤ 32 * log x`.
 
-The interval and the budget follow `New.Data.lossProduct` and
-`New.Data.error_le_padicValNat_lossProduct` in `grh/src/New/Derivatives/Sharpness/NearPairs.lean`.
-The generic three-factor factorial splitting estimate is provided by
-`TauCeti.multiplicity_factorial_add_add_le` in the imported Padics factorial module; its source is
-`New.Data.padicValNat_factorial_add_add_le` in that same file.
+The bound `multiplicity_factorial_add_add_le_log` uses `Nat.multiplicity_factorial_add_add_le`
+to show that splitting a factorial of order at most `2 * b` costs at most `3 * (log b + 2)`
+in prime multiplicity.
+
+The interval, budget, and real-log splitting estimate follow `New.Data.lossProduct`,
+`New.Data.error_le_padicValNat_lossProduct`, and `New.Data.padicValNat_factorial_add_add_le` in
+`grh/src/New/Derivatives/Sharpness/NearPairs.lean`.
 
 The source is [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`.
 -/
@@ -66,7 +70,7 @@ theorem lossProduct_pos (b k : ℝ) (l : ℕ) : 0 < lossProduct b k l := by
 theorem multiplicity_factorial_lossFactorCount_le (p : ℕ) (b k : ℝ) (l : ℕ) :
     multiplicity p (lossFactorCount b k).factorial ≤ multiplicity p (lossProduct b k l) := by
   rw [lossProduct_def]
-  exact TauCeti.multiplicity_factorial_le_ascFactorial _ _
+  exact Nat.multiplicity_factorial_le_ascFactorial _ _
 
 /-- Multiplying by the loss product restores the factorial at the maximum of the jet order
 and the interval length. -/
@@ -81,7 +85,7 @@ theorem multiplicity_factorial_le_add_lossProduct (p : ℕ) [Fact p.Prime] (b k 
     multiplicity p l.factorial ≤ multiplicity p (l - lossFactorCount b k).factorial +
       multiplicity p (lossProduct b k l) := by
   rw [lossProduct_def]
-  exact TauCeti.multiplicity_factorial_le_add_ascFactorial _ _
+  exact Nat.multiplicity_factorial_le_add_ascFactorial _ _
 
 /-- The loss interval is at least as long as the allowed increase `x ^ 42` in jet order. -/
 theorem pow_le_lossFactorCount {x b k : ℝ} (hk0 : 0 < k) (hk : k ≤ 3 * x ^ 5)
@@ -93,6 +97,38 @@ theorem pow_le_lossFactorCount {x b k : ℝ} (hk0 : 0 < k) (hk : k ≤ 3 * x ^ 5
     _ ≤ x ^ 42 * (3 * x ^ 5) := mul_le_mul_of_nonneg_left hk (by positivity)
     _ = 3 * x ^ 47 := by ring
     _ ≤ 6 * b := by linarith [pow_nonneg hx.le 47]
+
+/-- For three natural summands with total at most `2b`, splitting their factorial loses at
+most `3 * (log b + 2)` from the multiplicity of a prime, including the prime two. -/
+theorem multiplicity_factorial_add_add_le_log {p b u v w : ℕ} [hp : Fact p.Prime]
+    (h : u + v + w ≤ 2 * b) :
+    (multiplicity p (u + v + w).factorial : ℝ) ≤
+      multiplicity p u.factorial + multiplicity p v.factorial +
+        multiplicity p w.factorial + 3 * (Real.log b + 2) := by
+  rcases b.eq_zero_or_pos with rfl | hb
+  · have hu : u = 0 := by omega
+    have hv : v = 0 := by omega
+    have hw : w = 0 := by omega
+    norm_num [hu, hv, hw]
+  have hsplit₃ : multiplicity p (u + v + w).factorial ≤
+      multiplicity p u.factorial + multiplicity p v.factorial + multiplicity p w.factorial +
+        2 * Nat.log p (2 * b) := by
+    exact (Nat.multiplicity_factorial_add_add_le u v w).trans
+      (Nat.add_le_add_left (Nat.mul_le_mul_left 2 (Nat.log_mono_right h)) _)
+  have hp' : (2 : ℝ) ≤ p := by exact_mod_cast hp.out.two_le
+  have hlogp : (2 / 3 : ℝ) < Real.log p :=
+    (by linarith [log_two_gt_d9] : (2 / 3 : ℝ) < Real.log 2).trans_le (log_le_log (by norm_num) hp')
+  have hℓ := Real.natLog_le_logb (2 * b) p
+  rw [Real.logb, le_div_iff₀ (by linarith : 0 < log (p : ℝ))] at hℓ
+  push_cast at hℓ
+  rw [log_mul (by norm_num) (by positivity)] at hℓ
+  have hbound : 2 * (Nat.log p (2 * b) : ℝ) ≤ 3 * (Real.log b + 2) := by
+    nlinarith only [hℓ, log_two_lt_d9, mul_le_mul_of_nonneg_left hlogp.le
+      (Nat.cast_nonneg (Nat.log p (2 * b)) : (0 : ℝ) ≤ Nat.log p (2 * b))]
+  have hreal : (multiplicity p (u + v + w).factorial : ℝ) ≤
+      multiplicity p u.factorial + multiplicity p v.factorial + multiplicity p w.factorial +
+        2 * (Nat.log p (2 * b) : ℝ) := by exact_mod_cast hsplit₃
+  linarith only [hreal, hbound]
 
 -- Two shares of size `b / (kp)` pay for the logarithmic error and the jet-order shift.
 private theorem fixedLoss_le {x b kp : ℝ} (hx : 2 ≤ x) (hb64 : x ^ 64 ≤ b)

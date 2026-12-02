@@ -5,9 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Analysis.Complex.ExponentialBounds
-
-import Mathlib.Data.Nat.Choose.Factorization
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
@@ -56,20 +53,6 @@ grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthro
 states it for `n < p ^ K` with `K` in place of `⌊log_p n⌋ + 1`; the forms for a multi-index are new
 here.
 
-## Factorial multiplicity bounds
-
-* `TauCeti.div_le_multiplicity_factorial`: the elementary lower bound for any base except one.
-* `TauCeti.multiplicity_factorial_le_ascFactorial`: the lower bound for a positive rising factorial
-  by the multiplicity in the factorial of its length.
-* `TauCeti.multiplicity_factorial_le_add_ascFactorial`: the bound for the multiplicity lost when
-  truncating a factorial by a fixed length.
-* `TauCeti.multiplicity_factorial_add_le`: the prime multiplicity bound for two summands.
-* `TauCeti.multiplicity_factorial_add_add_le`: the base-prime logarithmic loss for three summands.
-* `TauCeti.multiplicity_factorial_add_add_le_log`: the corresponding real-log bound.
-
-The three-summand bound follows `New.Data.padicValNat_factorial_add_add_le` in
-`grh/src/New/Derivatives/Sharpness/NearPairs.lean` at revision `72fead1` of the source cited above.
-
 ## References
 
 * A.-M. Legendre, *Essai sur la théorie des nombres*, 2nd ed., Courcier, Paris, 1808.
@@ -80,57 +63,6 @@ public section
 namespace TauCeti
 
 open Filter Topology
-
-/-- The factorial of `n` contains at least `n / p` factors of every natural base `p ≠ 1`,
-including composite bases and the zero base. -/
-theorem div_le_multiplicity_factorial {p n : ℕ} (hp : p ≠ 1) :
-    n / p ≤ multiplicity p n.factorial := by
-  rcases p.eq_zero_or_pos with rfl | hp0
-  · simp
-  have hpow (k : ℕ) : p ^ k ∣ (p * k).factorial := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ, Nat.mul_succ]
-      exact (Nat.mul_dvd_mul ih (Nat.dvd_factorial hp0 le_rfl)).trans
-        (Nat.factorial_mul_factorial_dvd_factorial_add _ _)
-  apply (Nat.pow_dvd_iff_le_multiplicity hp (Nat.factorial_ne_zero n)).mp
-  exact (hpow (n / p)).trans (Nat.factorial_dvd_factorial (by
-    simpa only [Nat.mul_comm] using Nat.div_mul_le_self n p))
-
-
-/-- A rising factorial starting at `m + 1` has at least the multiplicity of the factorial of
-its length, at any natural base `p`. -/
-theorem multiplicity_factorial_le_ascFactorial {p : ℕ} (m n : ℕ) :
-    multiplicity p n.factorial ≤ multiplicity p ((m + 1).ascFactorial n) := by
-  by_cases hp : p = 1
-  · simp [hp]
-  exact (Nat.pow_dvd_iff_le_multiplicity hp (Nat.ascFactorial_pos m n).ne').mp
-    ((pow_multiplicity_dvd ..).trans (Nat.factorial_dvd_ascFactorial _ _))
-
-/-- The prime multiplicity lost by truncating `l` by `n` is at most that of the rising factorial
-of length `n` starting at `l - n + 1`, including when `l < n`. -/
-theorem multiplicity_factorial_le_add_ascFactorial {p : ℕ} [Fact p.Prime] (l n : ℕ) :
-    multiplicity p l.factorial ≤ multiplicity p (l - n).factorial +
-      multiplicity p ((l - n + 1).ascFactorial n) := by
-  rw [← Nat.multiplicity_mul (Nat.factorial_ne_zero _) (Nat.ascFactorial_pos (l - n) n).ne',
-    Nat.factorial_mul_ascFactorial, Nat.sub_add_eq_max]
-  exact (multiplicity_dvd_iff_le (Nat.factorial_ne_zero _)).mp
-    ((pow_multiplicity_dvd ..).trans (Nat.factorial_dvd_factorial (le_max_left _ _)))
-
-/-- The multiplicity of a prime in the factorial of a sum is bounded by the two factorial
-multiplicities plus the logarithm of the sum. -/
-theorem multiplicity_factorial_add_le {p : ℕ} [hp : Fact p.Prime] (i j : ℕ) :
-    multiplicity p (i + j).factorial ≤
-    multiplicity p i.factorial + multiplicity p j.factorial + Nat.log p (i + j) := by
-  have hchoose := Nat.factorization_choose_le_log (p := p) (n := i + j) (k := j)
-  rw [← Nat.multiplicity_eq_factorization hp.out] at hchoose
-  have hc := (Nat.choose_pos (Nat.le_add_left j i)).ne'
-  rw [← Nat.add_choose_mul_factorial_mul_factorial i j,
-    Nat.multiplicity_mul (Nat.mul_ne_zero hc (Nat.factorial_ne_zero _)) (Nat.factorial_ne_zero _),
-    Nat.multiplicity_mul hc (Nat.factorial_ne_zero _)]
-  omega
-
 
 /-- The factorials, viewed in a fixed p-adic field, tend to zero. -/
 theorem tendsto_padic_natCast_factorial (p : ℕ) [hp : Fact p.Prime] :
@@ -291,52 +223,6 @@ theorem factorial_dvd_factorial_div_mul_pow {p : ℕ} [hp : Fact p.Prime] (h n :
   PadicInt.dvd_of_norm_le <| by
     rw [norm_mul, norm_pow]
     exact (norm_factorial_eq_norm_factorial_div_mul_pow h n).ge
-
-open Nat in
-/-- Splitting a factorial into three summands loses at most twice the base-prime logarithm
-of their total from its prime multiplicity. -/
-theorem multiplicity_factorial_add_add_le {p : ℕ} [Fact p.Prime] (u v w : ℕ) :
-    multiplicity p (u + v + w)! ≤
-      multiplicity p u.factorial + multiplicity p v.factorial + multiplicity p w.factorial +
-        2 * Nat.log p (u + v + w) := by
-  have hlog := Nat.log_mono_right (b := p) (show u + v ≤ u + v + w by omega)
-  have huv := multiplicity_factorial_add_le (p := p) u v
-  have huvw := multiplicity_factorial_add_le (p := p) (u + v) w
-  omega
-
-
-open Nat Real in
-/-- For three natural summands with total at most `2b`, splitting their factorial loses at
-most `3 * (log b + 2)` from the multiplicity of a prime, including the prime two. -/
-theorem multiplicity_factorial_add_add_le_log {p b u v w : ℕ} [hp : Fact p.Prime]
-    (h : u + v + w ≤ 2 * b) :
-    (multiplicity p (u + v + w).factorial : ℝ) ≤
-      multiplicity p u.factorial + multiplicity p v.factorial +
-        multiplicity p w.factorial + 3 * (Real.log b + 2) := by
-  rcases b.eq_zero_or_pos with rfl | hb
-  · have hu : u = 0 := by omega
-    have hv : v = 0 := by omega
-    have hw : w = 0 := by omega
-    norm_num [hu, hv, hw]
-  have hsplit₃ : multiplicity p (u + v + w).factorial ≤
-      multiplicity p u.factorial + multiplicity p v.factorial + multiplicity p w.factorial +
-        2 * Nat.log p (2 * b) := by
-    exact (TauCeti.multiplicity_factorial_add_add_le u v w).trans
-      (Nat.add_le_add_left (Nat.mul_le_mul_left 2 (Nat.log_mono_right h)) _)
-  have hp' : (2 : ℝ) ≤ p := by exact_mod_cast hp.out.two_le
-  have hlogp : (2 / 3 : ℝ) < Real.log p :=
-    (by linarith [log_two_gt_d9] : (2 / 3 : ℝ) < Real.log 2).trans_le (log_le_log (by norm_num) hp')
-  have hℓ := Real.natLog_le_logb (2 * b) p
-  rw [Real.logb, le_div_iff₀ (by linarith : 0 < log (p : ℝ))] at hℓ
-  push_cast at hℓ
-  rw [log_mul (by norm_num) (by positivity)] at hℓ
-  have hbound : 2 * (Nat.log p (2 * b) : ℝ) ≤ 3 * (Real.log b + 2) := by
-    nlinarith only [hℓ, log_two_lt_d9, mul_le_mul_of_nonneg_left hlogp.le
-      (Nat.cast_nonneg (Nat.log p (2 * b)) : (0 : ℝ) ≤ Nat.log p (2 * b))]
-  have hreal : (multiplicity p (u + v + w).factorial : ℝ) ≤
-      multiplicity p u.factorial + multiplicity p v.factorial + multiplicity p w.factorial +
-        2 * (Nat.log p (2 * b) : ℝ) := by exact_mod_cast hsplit₃
-  linarith only [hreal, hbound]
 
 end TauCeti
 
