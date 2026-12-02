@@ -112,7 +112,7 @@ theorem cartanMatrix_vertexProjective_eq_map_gradedCartanMatrix :
     -- vertex simples.
     rw [simpleClassBasis_apply, LaurentSpecialization.basis_apply,
       gradedVertexSimpleClassBasis_apply, ← gradedFiniteModulesForgetK0Equiv_symm_vertexSimple,
-      ← gradedFiniteModulesForgetK0Equiv_toLinearMap, LinearEquiv.coe_coe,
+      ← gradedFiniteModulesForgetK0Equiv_toLinearMap, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply]
 
 variable [DecidableEq Q]

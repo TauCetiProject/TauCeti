@@ -564,7 +564,7 @@ theorem exists_morseCellAttachment_deformation [Finite ι] (hfs : ContMDiff I �
       range Φ) :=
     ⟨fun x ↦ ⟨⟨x, x.property.1⟩, hrange ▸ x.property.2⟩,
       ((continuous_subtypeVal.subtype_mk _).subtype_mk _)⟩
-  refine ⟨(hΦ.isEmbedding.toHomeomorph.symm : C(range Φ, _)).comp (j.comp r), fun y ↦ ?_, ?_⟩
+  refine ⟨hΦ.isEmbedding.toHomeomorph.symm.toContinuousMap.comp (j.comp r), fun y ↦ ?_, ?_⟩
   · have hy : (Φ y : M) ∈ {x | f x ≤ c - ε} ∪
         ⋃ i, (φ i).source ∩ φ i ⁻¹' {y | ‖y‖ ^ 2 ≤ ε ∧ ∀ j : Fin n, k i ≤ j.val → y j = 0} := by
       have := mem_range_self (f := Φ) y
@@ -575,7 +575,7 @@ theorem exists_morseCellAttachment_deformation [Finite ι] (hfs : ContMDiff I �
       rfl
     exact (congrArg hΦ.isEmbedding.toHomeomorph.symm hjr).trans
       (hΦ.isEmbedding.toHomeomorph_symm_apply y)
-  · have hcomp : Φ.hom.comp ((hΦ.isEmbedding.toHomeomorph.symm : C(range Φ, _)).comp (j.comp r)) =
+  · have hcomp : Φ.hom.comp (hΦ.isEmbedding.toHomeomorph.symm.toContinuousMap.comp (j.comp r)) =
         (ContinuousMap.inclusion inter_subset_left).comp r := by
       ext x
       have h := congrArg Subtype.val (hΦ.isEmbedding.toHomeomorph.apply_symm_apply (j (r x)))
