@@ -20,7 +20,7 @@ is a perfect valuation ring with a rank-one valuation (through the sharp map), t
 `A_inf` is controlled by zeroth Witt coordinates:
 
 * `p` is a prime element of `A_inf`, because `A_inf ⧸ (p) ≅ O_C♭` is a domain; this is the case
-  `R = O_C♭` of `WittVector.prime_p`.
+  `R = O_C♭` of `WittVector.prime_p_iff_isDomain`.
 * If `p ≠ 0` in `C`, then `A_inf` is complete and separated for the `(a, c)`-adic topology for any
   two nonunits `a` and `c` (`PreTilt.isAdicComplete_span_pair_of_not_isUnit`). The zeroth Witt
   coordinates of `a` and `c` are comparable for divisibility; if `ϖ` is the one dividing the
