@@ -8,12 +8,13 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
 
 /-!
-# Composition triangles: vertices and extensionality
+# Composition triangles: vertices, extensionality and restriction to subcomplexes
 
 A composition triangle `SSet.Edge.CompStruct e₀₁ e₁₂ e₀₂` in a simplicial set `X` is a
 `2`-simplex of `X` with edges `e₀₁ : x₀ ⟶ x₁`, `e₁₂ : x₁ ⟶ x₂` and `e₀₂ : x₀ ⟶ x₂`. This file
 supplements Mathlib's API with the three vertices of the underlying `2`-simplex. A composition
-triangle together with its first and long edges is determined by its `2`-simplex.
+triangle together with its first and long edges is determined by its `2`-simplex. Identity edges
+and inverse structures restrict to subcomplexes when the required simplices belong to them.
 
 ## Main results
 
@@ -23,6 +24,8 @@ triangle together with its first and long edges is determined by its `2`-simplex
 * `SSet.Edge.CompStruct.map_const_two_simplex`: the vertex `2` is `x₂`.
 * `SSet.Edge.CompStruct.sigma_ext`: two composition triangles with the same last edge are equal,
   together with their first and long edges, when their `2`-simplices are.
+* `SSet.Edge.InvStruct.toSubcomplex`: an inverse structure restricts when both inverse triangles
+  lie in the subcomplex.
 -/
 
 public section
@@ -81,7 +84,7 @@ namespace SSet.Edge
 variable {X : SSet.{u}} {x₀ x₁ : X _⦋0⦌}
 
 /-- Restricting an identity edge gives the identity of the restricted vertex. -/
-lemma toSubcomplex_id (A : X.Subcomplex) (x : (A : SSet) _⦋0⦌)
+lemma toSubcomplex_id_edge (A : X.Subcomplex) (x : (A : SSet) _⦋0⦌)
     (h : (id x.val).edge ∈ A.obj _) :
     ((id x.val).toSubcomplex A h).edge = (id x).edge := by
   apply Subtype.ext
@@ -104,9 +107,9 @@ def InvStruct.toSubcomplex {e : Edge x₀ x₁} (I : e.InvStruct) (A : X.Subcomp
   inv := I.inv.toSubcomplex A (by rw [← I.homInvId.d₀]; exact A.map _ hη)
   homInvId := (I.homInvId.toSubcomplex A hη).ofEq (by simp only [Edge.toSubcomplex_edge])
     (by simp only [Edge.toSubcomplex_edge])
-    (toSubcomplex_id A ⟨x₀, by rw [← e.src_eq]; exact A.map _ he⟩ _)
+    (toSubcomplex_id_edge A ⟨x₀, by rw [← e.src_eq]; exact A.map _ he⟩ _)
   invHomId := (I.invHomId.toSubcomplex A hε).ofEq (by simp only [Edge.toSubcomplex_edge])
     (by simp only [Edge.toSubcomplex_edge])
-    (toSubcomplex_id A ⟨x₁, by rw [← e.tgt_eq]; exact A.map _ he⟩ _)
+    (toSubcomplex_id_edge A ⟨x₁, by rw [← e.tgt_eq]; exact A.map _ he⟩ _)
 
 end SSet.Edge

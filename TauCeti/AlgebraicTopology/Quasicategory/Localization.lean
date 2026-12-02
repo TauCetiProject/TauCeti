@@ -40,7 +40,9 @@ isomorphisms of functors `ho D ⥤ A` and reaches every functor `ho C ⥤ A` inv
 * `SSet.functorsInverting.precomp`: precomposition with a map `f : C ⟶ D` sending `W` to
   isomorphisms of `ho D`, as a map `Fun(D, E) ⟶ SSet.functorsInverting W E`.
 * `SSet.IsLocalization f W`: `f` is a localization of `C` at `W`.
-* `SSet.functorsInverting.precompFamily`: the family of restricted precomposition maps.
+* `SSet.IsLocalization.exists_factorization_up_to_equivalence`: maps inverting the marked edges
+  factor through a localization up to an equivalence edge.
+* `SSet.IsLocalization.of_isEquivalence`: transport localization along an equivalence edge.
 * `SSet.IsLocalization.iff_of_isEquivalence`: naturally equivalent maps localize together.
 * `SSet.IsLocalization.comp_iff`: the property is invariant under categorical equivalences of
   the target.
@@ -195,42 +197,6 @@ private lemma ihomObj₀Equiv_precompFamilyOfSubcomplex_app
       precomp (ihomObj₀Equiv C D v.val) hv E := by
   rw [← cancel_mono (functorsInverting W E).ι, precomp_ι]
   exact ihomObj₀Equiv_precompFamilyOfSubcomplex_app_ι A E hA v
-
-/-- Each map `C ⟶ D` inverting `W` indexes a precomposition map
-`Fun(D, E) ⟶ functorsInverting W E`. This restricts internal composition to inverters. -/
-noncomputable def precompFamily (E : SSet.{u}) :
-    (functorsInverting W D : SSet) ⟶
-      (ihom ((ihom D).obj E)).obj (functorsInverting W E) :=
-  precompFamilyOfSubcomplex (functorsInverting W D) E fun v g w hw ↦
-    ((mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 v.property w hw).map g
-
-@[reassoc (attr := simp)]
-lemma precompFamily_ι (E : SSet.{u}) :
-    precompFamily (C := C) (D := D) (W := W) E ≫
-      (ihom ((ihom D).obj E)).map (functorsInverting W E).ι =
-    (functorsInverting W D).ι ≫ curry ((β_ _ _).hom ≫ comp C D E) :=
-  precompFamilyOfSubcomplex_ι _ _ _
-
-/-- Evaluating the restricted precomposition family and including its value gives ordinary
-precomposition, for an arbitrary simplicial set `E`. -/
-@[simp]
-lemma ihomObj₀Equiv_precompFamily_app_ι (E : SSet.{u})
-    (v : (functorsInverting W D : SSet) _⦋0⦌) :
-    dsimp% ihomObj₀Equiv _ _ ((precompFamily E).app _ v) ≫ (functorsInverting W E).ι =
-      (pre (ihomObj₀Equiv C D v.val)).app E :=
-  ihomObj₀Equiv_precompFamilyOfSubcomplex_app_ι _ _ _ _
-
-/-- Evaluating the family of restricted precomposition maps gives precomposition by the
-corresponding functor. -/
-@[simp]
-lemma ihomObj₀Equiv_precompFamily_app (E : SSet.{u}) [Quasicategory E]
-    (v : (functorsInverting W D : SSet) _⦋0⦌) :
-    dsimp% ihomObj₀Equiv _ _ ((precompFamily E).app _ v) =
-      precomp (ihomObj₀Equiv C D v.val) (by
-        intro w hw
-        have hv := (mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 v.property
-        exact (hv w hw).isIso_homotopyCategoryHomMk) E :=
-  ihomObj₀Equiv_precompFamilyOfSubcomplex_app _ _ _ _ _
 
 /-- Equivalent maps sending `W` to isomorphisms in `ho D` induce equivalent restricted
 precomposition maps into `functorsInverting W E` for every quasicategory `E`. The inversion

@@ -240,17 +240,12 @@ theorem Edge.isEquivalence_map_fullEnhancedSubcategory_ι_iff (P : X _⦋0⦌ �
     {x₀ x₁ : (X.fullEnhancedSubcategory P : SSet) _⦋0⦌} (e : Edge x₀ x₁) :
     (e.map (X.fullEnhancedSubcategory P).ι).IsEquivalence ↔ e.IsEquivalence := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.map _⟩
-  let A := X.fullEnhancedSubcategory P
   have h₀ : P x₀.val := (mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 x₀.property
   have h₁ : P x₁.val := (mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 x₁.property
   let I := h.invStruct
   have hη := (I.homInvId.mem_fullEnhancedSubcategory_obj_iff P).2 ⟨h₀, h₁, h₀⟩
   have hε := (I.invHomId.mem_fullEnhancedSubcategory_obj_iff P).2 ⟨h₁, h₀, h₁⟩
-  have hmem : (e.map A.ι).edge ∈ A.obj _ := by
-    rw [Edge.map_edge]
-    exact e.edge.property
-  exact ((I.toSubcomplex A hmem hη hε).ofEq
-    (Edge.toSubcomplex_map_ι_edge A e hmem)).isEquivalence
+  exact e.isEquivalence_of_invStruct_map_ι I hη hε
 
 end SSet
 

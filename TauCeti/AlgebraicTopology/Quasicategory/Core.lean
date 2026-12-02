@@ -95,6 +95,18 @@ def IsEquivalence (e : Edge x₀ x₁) : Prop := Nonempty e.InvStruct
 
 lemma InvStruct.isEquivalence {e : Edge x₀ x₁} (I : e.InvStruct) : e.IsEquivalence := ⟨I⟩
 
+/-- An edge of a subcomplex is an equivalence if an inverse structure for its image has both
+inverse triangles in the subcomplex. -/
+lemma isEquivalence_of_invStruct_map_ι {A : X.Subcomplex} {a b : (A : SSet) _⦋0⦌}
+    (e : Edge a b) (I : (e.map A.ι).InvStruct)
+    (hη : I.homInvId.simplex ∈ A.obj _) (hε : I.invHomId.simplex ∈ A.obj _) :
+    e.IsEquivalence := by
+  have hmem : (e.map A.ι).edge ∈ A.obj _ := by
+    rw [Edge.map_edge]
+    exact e.edge.property
+  exact ((I.toSubcomplex A hmem hη hε).ofEq
+    (toSubcomplex_map_ι_edge A e hmem)).isEquivalence
+
 /-- A choice of inverse structure for an equivalence. -/
 noncomputable def IsEquivalence.invStruct {e : Edge x₀ x₁} (h : e.IsEquivalence) :
     e.InvStruct :=
@@ -624,11 +636,7 @@ lemma core.isEquivalence {x₀ x₁ : (X.core : SSet) _⦋0⦌} (e : Edge x₀ x
     I.homInvId.simplex_mem_core he hinv_eq (isEquivalence_id _)
   have h₂ : I.invHomId.simplex ∈ X.core.obj (op ⦋2⦌) :=
     I.invHomId.simplex_mem_core hinv_eq he (isEquivalence_id _)
-  have hmem : (e.map X.core.ι).edge ∈ X.core.obj _ := by
-    rw [Edge.map_edge]
-    exact e.edge.property
-  exact ((I.toSubcomplex X.core hmem h₁ h₂).ofEq
-    (Edge.toSubcomplex_map_ι_edge X.core e hmem)).isEquivalence
+  exact e.isEquivalence_of_invStruct_map_ι I h₁ h₂
 
 /-- Taking the core of a simplicial set is idempotent: every edge of `X.core` is already an
 equivalence in `X.core`. -/

@@ -128,11 +128,7 @@ theorem IsCoCartesian.isEquivalence_of_compStruct {t : S _⦋0⦌} {y y' : (fibe
   have hd₀' : d'.simplex ∈ (fiber p t).obj _ := hσσ _ (by rw [hd', fiber.app_coe_obj₀])
   let I : (g.map (fiber p t).ι).InvStruct :=
     { inv := g', homInvId := d, invHomId := d' }
-  have hmem : (g.map (fiber p t).ι).edge ∈ (fiber p t).obj _ := by
-    rw [Edge.map_edge]
-    exact g.edge.property
-  exact ((I.toSubcomplex (fiber p t) hmem hd₀ hd₀').ofEq
-    (Edge.toSubcomplex_map_ι_edge (fiber p t) g hmem)).isEquivalence
+  exact g.isEquivalence_of_invStruct_map_ι I hd₀ hd₀'
 
 /-- **CoCartesian lifts are unique up to equivalence** (HTT §2.4.1). Two `p`-coCartesian edges
 `f : x ⟶ y` and `f' : x ⟶ y'` with the same source, lying over the same edge `e` of `S`, are
