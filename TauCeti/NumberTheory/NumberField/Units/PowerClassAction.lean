@@ -19,13 +19,13 @@ additively) and on its scalar extension `R ⊗[ℤ] QuotSMulTop (n : ℤ) (Addit
 
 ## Main definitions
 
-* `TauCeti.NumberField.Units.unitPowClassAction`: the action of `K ≃+* K` on
+* `TauCeti.NumberField.Units.unitPowerClassAction`: the action of `K ≃+* K` on
   `R ⊗[ℤ] QuotSMulTop (n : ℤ) (Additive (𝓞 K)ˣ)`, as a monoid homomorphism to `R`-linear
   endomorphisms.
 
 ## Main results
 
-* `TauCeti.NumberField.Units.unitPowClassAction_tmul`: the action on pure tensors.
+* `TauCeti.NumberField.Units.unitPowerClassAction_tmul`: the action on pure tensors.
 -/
 
 public section
@@ -37,7 +37,7 @@ namespace TauCeti.NumberField.Units
 /-- The Galois action of `K ≃+* K` on the scalar-extended unit power-class module
 `R ⊗[ℤ] QuotSMulTop (n : ℤ) (Additive (𝓞 K)ˣ)`: an automorphism `f` acts on units through its
 restriction `RingOfIntegers.mapRingEquiv f` to `𝓞 K`. -/
-noncomputable def unitPowClassAction (R K : Type*) [CommRing R] [Field K] (n : ℕ) :
+noncomputable def unitPowerClassAction (R K : Type*) [CommRing R] [Field K] (n : ℕ) :
     (K ≃+* K) →* Module.End R (R ⊗[ℤ] QuotSMulTop (n : ℤ) (Additive (𝓞 K)ˣ)) where
   toFun f := LinearMap.baseChange R
     (QuotSMulTop.map (n : ℤ)
@@ -55,14 +55,14 @@ noncomputable def unitPowClassAction (R K : Type*) [CommRing R] [Field K] (n : �
       LinearMap.ext fun u ↦ Additive.toMul.injective <| Units.ext <| RingOfIntegers.ext <| by simp
     rw [hcomp, QuotSMulTop.map_comp, LinearMap.baseChange_comp, Module.End.mul_eq_comp]
 
-/-- The Galois action `unitPowClassAction` acts on pure tensors by applying `f` to the unit. -/
+/-- The Galois action `unitPowerClassAction` acts on pure tensors by applying `f` to the unit. -/
 @[simp]
-theorem unitPowClassAction_tmul {R K : Type*} [CommRing R] [Field K]
+theorem unitPowerClassAction_tmul {R K : Type*} [CommRing R] [Field K]
     (n : ℕ) (f : K ≃+* K) (r : R) (u : (𝓞 K)ˣ) :
-    unitPowClassAction R K n f (r ⊗ₜ[ℤ] Submodule.Quotient.mk (Additive.ofMul u)) =
+    unitPowerClassAction R K n f (r ⊗ₜ[ℤ] Submodule.Quotient.mk (Additive.ofMul u)) =
       r ⊗ₜ[ℤ] Submodule.Quotient.mk
         (Additive.ofMul (Units.map (RingOfIntegers.mapRingEquiv f).toMonoidHom u)) := by
-  rw [unitPowClassAction, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.baseChange_tmul,
+  rw [unitPowerClassAction, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.baseChange_tmul,
     QuotSMulTop.map_apply_mk, AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditive_apply_apply,
     toMul_ofMul]
 

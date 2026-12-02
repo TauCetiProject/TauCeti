@@ -51,9 +51,9 @@ primitive `n`-th root of unity. So `f` acts on torsion units modulo `n`-th power
   order `2`, every torsion unit is `1` or `-1`.
 * `TauCeti.NumberField.Units.torsion_le_range_powMonoidHom_iff`: for a prime `p`, every torsion
   unit is a `p`-th power in `(𝓞 K)ˣ` iff `K` contains no primitive `p`-th root of unity.
-* `TauCeti.NumberField.Units.mapRingEquiv_torsion_mul_inv_pow_mem_range_powMonoidHom`: when `K`
-  contains `n` distinct `n`-th roots of unity, a ring automorphism of `K` acts on torsion units
-  modulo `n`-th powers through `modularCyclotomicCharacter`.
+* `units_map_mapRingEquiv_mul_inv_pow_mem_range_powMonoidHom_of_mem_torsion` (in the same
+  namespace): when `K` contains `n` distinct `n`-th roots of unity, a ring automorphism of `K` acts
+  on torsion units modulo `n`-th powers through `modularCyclotomicCharacter`.
 -/
 
 public section
@@ -156,7 +156,7 @@ theorem torsion_le_range_powMonoidHom_iff {p : ℕ} (hp : p.Prime) :
 /-- When `K` contains `n` distinct `n`-th roots of unity, any ring automorphism `f : K ≃+* K` acts
 on every torsion unit `η` of `𝓞 K` modulo `n`-th powers by raising `η` to the modulo-`n`
 cyclotomic character `modularCyclotomicCharacter K hcard f`. -/
-theorem mapRingEquiv_torsion_mul_inv_pow_mem_range_powMonoidHom {n : ℕ} [NeZero n]
+theorem units_map_mapRingEquiv_mul_inv_pow_mem_range_powMonoidHom_of_mem_torsion {n : ℕ} [NeZero n]
     (hcard : Nat.card {x // x ∈ rootsOfUnity n K} = n) (f : K ≃+* K) {η : (𝓞 K)ˣ}
     (hη : η ∈ torsion K) :
     Units.map (RingOfIntegers.mapRingEquiv f).toMonoidHom η *

@@ -53,7 +53,7 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   along field extensions.
 * `NumberField.IsCMField.ringOfIntegersComplexConj_apply_apply`: complex conjugation of the ring of
   integers is an involution.
-* `NumberField.IsCMField.unitsComplexConj_unitsComplexConj`: so is its action on units, and
+* `NumberField.IsCMField.unitsComplexConj_apply_apply`: so is its action on units, and
   `NumberField.IsCMField.units_map_mapRingEquiv_complexConj` identifies that action with the unit
   map of complex conjugation.
 * `NumberField.IsCMField.complexConj_smul_algebraMap_ringOfIntegers`: complex conjugations of CM
@@ -191,7 +191,7 @@ theorem units_map_mapRingEquiv_complexConj_apply (u : (𝓞 K)ˣ) :
 variable {K} in
 /-- Complex conjugation on the units of `𝓞 K` is an involution. -/
 @[simp]
-theorem unitsComplexConj_unitsComplexConj (u : (𝓞 K)ˣ) :
+theorem unitsComplexConj_apply_apply (u : (𝓞 K)ˣ) :
     unitsComplexConj K (unitsComplexConj K u) = u := by
   simp_rw [Units.ext_iff, RingOfIntegers.ext_iff, Units.coe_mapEquiv, RingEquiv.coe_toMulEquiv,
     RingOfIntegers.mapRingEquiv_apply, AlgEquiv.coe_toRingEquiv, complexConj_apply_apply]
