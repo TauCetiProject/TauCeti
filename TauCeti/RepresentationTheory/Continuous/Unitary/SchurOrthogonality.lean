@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearMap
 public import TauCeti.RepresentationTheory.Continuous.Unitary.FormalDegree
 public import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # Coefficient maps and Schur orthogonality for a representation with a formal degree
@@ -115,10 +116,8 @@ conjugate of the first coefficient with the second. -/
 theorem inner_matrixCoeffLp_matrixCoeffLp_eq_integral (v₁ v₂ w₁ w₂ : V) :
     ⟪h.matrixCoeffLp hπ v₁ w₁, h.matrixCoeffLp hπ v₂ w₂⟫_𝕜 =
       ∫ g, conj ⟪π g v₁, w₁⟫_𝕜 * ⟪π g v₂, w₂⟫_𝕜 ∂μ := by
-  rw [L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [h.coeFn_matrixCoeffLp hπ v₁ w₁, h.coeFn_matrixCoeffLp hπ v₂ w₂] with g h₁ h₂
-  rw [h₁, h₂, RCLike.inner_apply, mul_comm]
+  rw [matrixCoeffLp_apply, L2.toLp_inner_of_ae_eq _ (h.coeFn_matrixCoeffLp hπ v₂ w₂)]
+  simp only [RCLike.inner_apply']
 
 /-- **Schur orthogonality in the second vectors**, `L²` form:
 `⟪⟪π(·) v, w₁⟫, ⟪π(·) v, w₂⟫⟫ = (‖v‖² / d) ⟪w₁, w₂⟫`. -/
@@ -204,11 +203,8 @@ product of the conjugate of the first with the second. -/
 theorem inner_matrixCoeffLpLeft_matrixCoeffLpLeft_eq_integral (w₁ w₂ v₁ v₂ : V) :
     ⟪h.matrixCoeffLpLeft hπ w₁ v₁, h.matrixCoeffLpLeft hπ w₂ v₂⟫_𝕜 =
       ∫ g, conj ⟪w₁, π g v₁⟫_𝕜 * ⟪w₂, π g v₂⟫_𝕜 ∂μ := by
-  rw [L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [h.coeFn_matrixCoeffLpLeft hπ w₁ v₁, h.coeFn_matrixCoeffLpLeft hπ w₂ v₂]
-    with g h₁ h₂
-  rw [h₁, h₂, RCLike.inner_apply, mul_comm]
+  rw [matrixCoeffLpLeft_apply, L2.toLp_inner_of_ae_eq _ (h.coeFn_matrixCoeffLpLeft hπ w₂ v₂)]
+  simp only [RCLike.inner_apply']
 
 /-- **Schur orthogonality in the first vectors**, `L²` form:
 `⟪⟪w, π(·) v₁⟫, ⟪w, π(·) v₂⟫⟫ = (‖w‖² / d) ⟪v₁, v₂⟫`. -/

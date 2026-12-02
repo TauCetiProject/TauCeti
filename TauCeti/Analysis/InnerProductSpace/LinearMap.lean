@@ -95,8 +95,8 @@ theorem inner_map_map_of_norm_map_eq_mul {𝕜 E F : Type*} [RCLike 𝕜] [Norme
     [InnerProductSpace 𝕜 E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] (T : E →ₗ[𝕜] F)
     {c : ℝ} (hT : ∀ x, ‖T x‖ = c * ‖x‖) (x y : E) :
     ⟪T x, T y⟫_𝕜 = ((c ^ 2 : ℝ) : 𝕜) * ⟪x, y⟫_𝕜 := by
-  rw [inner_eq_sum_norm_sq_div_four (T x) (T y), ← map_add, ← map_sub, ← map_smul, ← map_sub,
-    ← map_add, hT, hT, hT, hT, inner_eq_sum_norm_sq_div_four x y]
+  rw [inner_eq_sum_norm_sq_div_four (T x), inner_eq_sum_norm_sq_div_four x y]
+  simp only [← map_add, ← map_sub, ← map_smul, hT]
   push_cast
   ring
 
