@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Analysis.MeanInequalities
+import TauCeti.Analysis.SpecialFunctions.Pow.Absorb
 
 /-!
 # Hardy's inequality for finite sections
@@ -22,6 +22,8 @@ not prove that the constant `(p / (p - 1)) ^ p` is best possible.
 
 ## Main results
 
+* `TauCeti.sum_range_hardy_rpow_le_mul_sum`: Elliott's telescoped inequality
+  `(p - 1) ∑_{n < N} αₙ ^ p ≤ p ∑_{n < N} aₙ αₙ ^ (p - 1)` for `p ≥ 0` when `aₙ ≥ 0` for `n < N`.
 * `TauCeti.sum_range_hardy_le`: Hardy's inequality for finite sections, for `a` nonnegative.
 * `TauCeti.sum_range_hardy_le_of_forall_mem_range`: the same inequality when `aₙ ≥ 0` only for
   `n < N`.
@@ -34,8 +36,8 @@ Elliott's proof. Writing `aₙ = (n + 1) αₙ - n αₙ₋₁` and applying the
 `(p - 1) αₙ ^ p - p aₙ αₙ ^ (p - 1) ≤ n αₙ₋₁ ^ p - (n + 1) αₙ ^ p`. Summing over `n < N`, the right
 side telescopes to `-N α_{N-1} ^ p ≤ 0`, so `(p - 1) ∑ αₙ ^ p ≤ p ∑ aₙ αₙ ^ (p - 1)`. Hölder's
 inequality (`Real.inner_le_Lp_mul_Lq_of_nonneg`) with the exponents `p` and `p / (p - 1)` bounds
-the right side by `p (∑ aₙ ^ p) ^ (1 / p) (∑ αₙ ^ p) ^ ((p - 1) / p)`, and dividing gives the
-result.
+the right side by `p (∑ aₙ ^ p) ^ (1 / p) (∑ αₙ ^ p) ^ ((p - 1) / p)`, and absorbing the factor
+`(∑ αₙ ^ p) ^ ((p - 1) / p)` (`Real.le_rpow_mul_of_le_mul_rpow_mul_rpow`) gives the result.
 
 ## References
 
@@ -97,28 +99,37 @@ private theorem hardy_step {p : ℝ} (hp : 1 < p) {a : ℕ → ℝ} (n : ℕ) (h
   rw [han, key]
   nlinarith [mul_le_mul_of_nonneg_left hyoung' (Nat.cast_nonneg (α := ℝ) n)]
 
-/-- If `(p - 1) S ≤ p A ^ (1 / p) S ^ ((p - 1) / p)` with `1 < p` and `0 ≤ A`, then
-`S ≤ (p / (p - 1)) ^ p A`. -/
-private theorem le_div_sub_one_rpow_mul {p S A : ℝ} (hp : 1 < p) (hA0 : 0 ≤ A)
-    (h : (p - 1) * S ≤ p * (A ^ (1 / p) * S ^ ((p - 1) / p))) :
-    S ≤ (p / (p - 1)) ^ p * A := by
-  have hp0 : 0 < p := by linarith
-  have hp1 : 0 < p - 1 := by linarith
-  rcases le_or_gt S 0 with hS | hSpos
-  · exact hS.trans (by positivity)
-  have hsplit : S ^ (1 / p) * S ^ ((p - 1) / p) = S := by
-    rw [← Real.rpow_add hSpos]; convert Real.rpow_one S using 2; field_simp; ring
-  have hSq : 0 < S ^ ((p - 1) / p) := Real.rpow_pos_of_pos hSpos _
-  -- Cancel `S ^ ((p - 1) / p)`: `S ^ (1 / p) ≤ (p / (p - 1)) A ^ (1 / p)`.
-  have hroot : S ^ (1 / p) ≤ p / (p - 1) * A ^ (1 / p) := by
-    have h1 : (p - 1) * S ^ (1 / p) * S ^ ((p - 1) / p) ≤
-        p * A ^ (1 / p) * S ^ ((p - 1) / p) := by
-      rw [mul_assoc, hsplit, mul_assoc]; exact h
-    have h2 : (p - 1) * S ^ (1 / p) ≤ p * A ^ (1 / p) := le_of_mul_le_mul_right h1 hSq
-    rw [div_mul_eq_mul_div, le_div_iff₀ hp1]; linarith
-  have hfin := Real.rpow_le_rpow (Real.rpow_nonneg hSpos.le _) hroot hp0.le
-  rwa [one_div, Real.rpow_inv_rpow hSpos.le hp0.ne', Real.mul_rpow (by positivity)
-    (Real.rpow_nonneg hA0 _), Real.rpow_inv_rpow hA0 hp0.ne'] at hfin
+/-- **Elliott's telescoped inequality.** For `p ≥ 0`, every `N` and real numbers `aₙ` with `aₙ ≥ 0`
+for `n < N`, the averages `αₙ = (a₀ + ⋯ + aₙ) / (n + 1)` satisfy
+`(p - 1) ∑_{n < N} αₙ ^ p ≤ p ∑_{n < N} aₙ αₙ ^ (p - 1)`. -/
+theorem sum_range_hardy_rpow_le_mul_sum {p : ℝ} (hp : 0 ≤ p) {a : ℕ → ℝ} {N : ℕ}
+    (ha : ∀ n ∈ range N, 0 ≤ a n) :
+    (p - 1) * ∑ n ∈ range N, ((∑ k ∈ range (n + 1), a k) / ((n : ℝ) + 1)) ^ p ≤
+      p * ∑ n ∈ range N, a n * ((∑ k ∈ range (n + 1), a k) / ((n : ℝ) + 1)) ^ (p - 1) := by
+  have hα0 : ∀ n ∈ range N, 0 ≤ (∑ k ∈ range (n + 1), a k) / ((n : ℝ) + 1) := fun n hn ↦
+    div_nonneg (sum_nonneg fun k hk ↦ ha k (by simp only [mem_range] at hk hn ⊢; omega))
+      (by positivity)
+  -- For `p ≤ 1` the left side is `≤ 0` and the right side is `≥ 0`.
+  rcases le_or_gt p 1 with hp1 | hp
+  · have hL : 0 ≤ ∑ n ∈ range N, ((∑ k ∈ range (n + 1), a k) / ((n : ℝ) + 1)) ^ p :=
+      sum_nonneg fun n hn ↦ Real.rpow_nonneg (hα0 n hn) p
+    have hR : 0 ≤ ∑ n ∈ range N, a n * ((∑ k ∈ range (n + 1), a k) / ((n : ℝ) + 1)) ^ (p - 1) :=
+      sum_nonneg fun n hn ↦ mul_nonneg (ha n hn) (Real.rpow_nonneg (hα0 n hn) _)
+    nlinarith
+  have hsum := sum_le_sum fun n (hn : n ∈ range N) ↦ hardy_step hp n fun k hk ↦
+    ha k (mem_range.2 (lt_of_le_of_lt hk (mem_range.1 hn)))
+  -- The right sides telescope to `-N α_{N-1} ^ p`.
+  have hu := sum_range_sub' (fun n : ℕ ↦
+    (n : ℝ) * ((∑ k ∈ range (n - 1 + 1), a k) / (((n - 1 : ℕ) : ℝ) + 1)) ^ p) N
+  simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one, CharP.cast_eq_zero, zero_mul,
+    zero_sub] at hu
+  have hrem : 0 ≤ (N : ℝ) * ((∑ k ∈ range (N - 1 + 1), a k) / (((N - 1 : ℕ) : ℝ) + 1)) ^ p := by
+    rcases Nat.eq_zero_or_pos N with rfl | hN
+    · simp
+    have hα := hα0 (N - 1) (mem_range.2 (by omega))
+    exact mul_nonneg (Nat.cast_nonneg N) (Real.rpow_nonneg hα p)
+  rw [sum_sub_distrib, ← mul_sum, ← mul_sum] at hsum
+  linarith
 
 /-- **Hardy's inequality for finite sections.** For `p > 1`, real numbers `aₙ ≥ 0` and every `N`,
 `∑_{n < N} ((a₀ + ⋯ + aₙ) / (n + 1)) ^ p ≤ (p / (p - 1)) ^ p ∑_{n < N} aₙ ^ p`. -/
@@ -126,20 +137,10 @@ theorem sum_range_hardy_le {p : ℝ} (hp : 1 < p) {a : ℕ → ℝ} (ha : ∀ n,
     ∑ n ∈ range N, ((∑ k ∈ range (n + 1), a k) / ((n : ℝ) + 1)) ^ p ≤
       (p / (p - 1)) ^ p * ∑ n ∈ range N, a n ^ p := by
   have hp0 : 0 < p := by linarith
+  have hp1 : 0 < p - 1 := by linarith
   have hα0 : ∀ n, 0 ≤ (∑ k ∈ range (n + 1), a k) / ((n : ℝ) + 1) := fun n ↦
     div_nonneg (sum_nonneg fun k _ ↦ ha k) (by positivity)
-  -- Summing Elliott's step telescopes: `(p - 1) ∑ αₙ ^ p ≤ p ∑ aₙ αₙ ^ (p - 1)`.
-  have htel : (p - 1) * ∑ n ∈ range N, ((∑ k ∈ range (n + 1), a k) / ((n : ℝ) + 1)) ^ p ≤
-      p * ∑ n ∈ range N, a n * ((∑ k ∈ range (n + 1), a k) / ((n : ℝ) + 1)) ^ (p - 1) := by
-    have hsum := sum_le_sum fun n (_ : n ∈ range N) ↦ hardy_step hp n fun k _ ↦ ha k
-    have hu := sum_range_sub' (fun n : ℕ ↦
-      (n : ℝ) * ((∑ k ∈ range (n - 1 + 1), a k) / (((n - 1 : ℕ) : ℝ) + 1)) ^ p) N
-    simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one, CharP.cast_eq_zero, zero_mul,
-      zero_sub] at hu
-    have hrem : 0 ≤ (N : ℝ) * ((∑ k ∈ range (N - 1 + 1), a k) / (((N - 1 : ℕ) : ℝ) + 1)) ^ p :=
-      mul_nonneg (Nat.cast_nonneg N) (Real.rpow_nonneg (hα0 (N - 1)) p)
-    rw [sum_sub_distrib, ← mul_sum, ← mul_sum] at hsum
-    linarith
+  have htel := sum_range_hardy_rpow_le_mul_sum hp0.le (N := N) fun n _ ↦ ha n
   -- Hölder's inequality with the exponents `p` and `p / (p - 1)`.
   have hpq : p.HolderConjugate (p / (p - 1)) :=
     (Real.holderConjugate_iff_eq_conjExponent hp).2 rfl
@@ -149,10 +150,14 @@ theorem sum_range_hardy_le {p : ℝ} (hp : 1 < p) {a : ℕ → ℝ} (ha : ∀ n,
   have hpow : ∀ n, (((∑ k ∈ range (n + 1), a k) / ((n : ℝ) + 1)) ^ (p - 1)) ^ (p / (p - 1)) =
       ((∑ k ∈ range (n + 1), a k) / ((n : ℝ) + 1)) ^ p := fun n ↦ by
     rw [← Real.rpow_mul (hα0 n)]; congr 1; field_simp
-  have hq : 1 / (p / (p - 1)) = (p - 1) / p := by field_simp
-  simp only [hpow, hq] at hhold
-  exact le_div_sub_one_rpow_mul hp (sum_nonneg fun n _ ↦ Real.rpow_nonneg (ha n) p)
-    (htel.trans (mul_le_mul_of_nonneg_left hhold hp0.le))
+  have hq : 1 / (p / (p - 1)) = 1 - p⁻¹ := by field_simp
+  simp only [hpow, hq, one_div] at hhold
+  -- Divide by `p - 1`, then absorb the factor `(∑ αₙ ^ p) ^ (1 - 1/p)`.
+  have hdiv := htel.trans (mul_le_mul_of_nonneg_left hhold hp0.le)
+  refine Real.le_rpow_mul_of_le_mul_rpow_mul_rpow hp0 (by positivity)
+    (sum_nonneg fun n _ ↦ Real.rpow_nonneg (ha n) p) ?_
+  rw [div_mul_eq_mul_div, le_div_iff₀ hp1]
+  linarith
 
 /-- **Hardy's inequality for finite sections, local form.** For `p > 1`, every `N` and real
 numbers `aₙ` with `aₙ ≥ 0` for `n < N`,
