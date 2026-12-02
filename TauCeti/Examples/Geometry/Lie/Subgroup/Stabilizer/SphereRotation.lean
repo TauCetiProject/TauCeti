@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
 public import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 public import TauCeti.Geometry.Manifold.Algebra.TypeTags
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Circle
+public import TauCeti.Geometry.Manifold.Instances.AddCircle.Tangent
 import TauCeti.Algebra.Lie.Submodule.Finrank
 
 /-!
@@ -202,7 +203,7 @@ theorem finrank_range_mfderiv_smul_const_of_mem_poles {x : sphere (0 : ℝ³) 1}
   have hconst : (fun h : 𝕋 ↦ h • x) = fun _ ↦ x :=
     funext fun h ↦ smul_eq_self_iff.2 (.inr hx)
   rw [hconst, mfderiv_const]
-  exact Submodule.finrank_eq_zero.2 (LinearMap.range_eq_bot.2 rfl)
+  exact Submodule.finrank_eq_zero.2 (LinearMap.range_eq_bot.2 ContinuousLinearMap.toLinearMap_zero)
 
 /-- The ranks of the orbit map and the isotropy algebra add up to the dimension `1` of the
 circle. -/
