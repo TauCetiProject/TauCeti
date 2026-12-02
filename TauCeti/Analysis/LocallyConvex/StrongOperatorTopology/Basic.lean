@@ -36,9 +36,7 @@ For a finite-dimensional domain, the pointwise convergence criterion
 `ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional` gives the equivalence
 `ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional` between the norm and strong
 operator topologies. For a finite-dimensional intermediate space, joint continuity of
-composition is given by `PointwiseConvergenceCLM.continuous_comp_of_finiteDimensional`,
-and multiplication is its endomorphism special case
-(`PointwiseConvergenceCLM.continuous_mul_of_finiteDimensional`).
+composition is given by `PointwiseConvergenceCLM.continuous_comp_of_finiteDimensional`.
 
 ## References
 
@@ -103,13 +101,6 @@ theorem PointwiseConvergenceCLM.continuous_comp_of_finiteDimensional [FiniteDime
   simp only [PointwiseConvergenceCLM.postcomp_apply_apply,
     ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional_symm_apply_apply]
 
-/-- Operator multiplication, expressed by `PointwiseConvergenceCLM.postcomp` for endomorphisms,
-is jointly continuous for the strong operator topology in finite dimension. -/
-theorem PointwiseConvergenceCLM.continuous_mul_of_finiteDimensional [FiniteDimensional 𝕜 E] :
-    Continuous (fun p : (E →Lₚₜ[𝕜] E) × (E →Lₚₜ[𝕜] E) ↦
-      PointwiseConvergenceCLM.postcomp E
-        (ContinuousLinearMap.toPointwiseConvergenceCLMOfFiniteDimensional.symm p.1) p.2) :=
-  continuous_comp_of_finiteDimensional (𝕜 := 𝕜) (E := E) (F := E) (G := E)
 
 end FiniteDimensional
 
