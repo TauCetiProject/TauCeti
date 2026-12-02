@@ -1,0 +1,154 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Equivalence
+public import Mathlib.CategoryTheory.Preadditive.Biproducts
+public import TauCeti.RepresentationTheory.WeilDeligne.Category.Basic
+public import TauCeti.RepresentationTheory.WeilDeligne.Operations
+
+/-!
+# Direct sums and twists in the category of Weil–Deligne parameters
+
+The direct sum `(V × V', r ⊕ r', N ⊕ N')` of raw Weil–Deligne parameters
+(`TauCeti.WeilDeligneParameter.prod`), with its inclusions and projections, is a binary
+biproduct in `TauCeti.WeilDeligneCat`: the two projections followed by the two inclusions sum to
+the identity. Twisting by a character `χ : W →* Eˣ` with open kernel
+(`TauCeti.WeilDeligneParameter.twist`) keeps the underlying linear maps of morphisms, so it is an
+endofunctor of `TauCeti.WeilDeligneCat`; twisting back by `χ⁻¹` inverts it, so it is an
+auto-equivalence.
+
+## Main definitions and results
+
+* `TauCeti.WeilDeligneCat.prodBicone`, `TauCeti.WeilDeligneCat.isBilimitProdBicone`: the direct
+  sum is a binary biproduct, so `WeilDeligneCat` has binary biproducts.
+* `TauCeti.WeilDeligneCat.twist`: the twist by a character, as an endofunctor.
+* `TauCeti.WeilDeligneCat.twistEquivalence`: the twist by a character is an auto-equivalence,
+  with inverse the twist by the inverse character.
+
+## References
+
+* P. Deligne, *Les constantes des équations fonctionnelles des fonctions L*, in *Modular functions
+  of one variable II*, Lecture Notes in Math. 349 (1973), §8.4.1, p. 568.
+-/
+
+@[expose] public section
+
+noncomputable section
+
+open CategoryTheory Limits
+
+universe u uE uW
+
+namespace TauCeti.WeilDeligneCat
+
+variable {E : Type uE} {W : Type uW} [Field E] [Group W] [TopologicalSpace W]
+  {deg : W →* Multiplicative ℤ} {q : ℕ}
+
+/-! ### Direct sums -/
+
+section Prod
+
+variable (X Y : WeilDeligneCat.{u} E W deg q)
+
+/-- The direct sum of two parameters, with its projections and inclusions, as a binary bicone. -/
+def prodBicone : BinaryBicone X Y where
+  pt := of (X.param.prod Y.param)
+  fst := ofHom (WeilDeligneParameter.Hom.fst X.param Y.param)
+  snd := ofHom (WeilDeligneParameter.Hom.snd X.param Y.param)
+  inl := ofHom (WeilDeligneParameter.Hom.inl X.param Y.param)
+  inr := ofHom (WeilDeligneParameter.Hom.inr X.param Y.param)
+  inl_fst := by ext; simp
+  inl_snd := by ext; simp
+  inr_fst := by ext; simp
+  inr_snd := by ext; simp
+
+theorem prodBicone_pt : (prodBicone X Y).pt = of (X.param.prod Y.param) :=
+  rfl
+
+@[simp]
+theorem prodBicone_fst_hom_apply (x : X × Y) : (prodBicone X Y).fst.hom x = x.1 :=
+  WeilDeligneParameter.Hom.fst_apply X.param Y.param x
+
+@[simp]
+theorem prodBicone_snd_hom_apply (x : X × Y) : (prodBicone X Y).snd.hom x = x.2 :=
+  WeilDeligneParameter.Hom.snd_apply X.param Y.param x
+
+@[simp]
+theorem prodBicone_inl_hom_apply (x : X) : (prodBicone X Y).inl.hom x = (x, 0) :=
+  WeilDeligneParameter.Hom.inl_apply X.param Y.param x
+
+@[simp]
+theorem prodBicone_inr_hom_apply (y : Y) : (prodBicone X Y).inr.hom y = (0, y) :=
+  WeilDeligneParameter.Hom.inr_apply X.param Y.param y
+
+/-- **The direct sum is a biproduct**: the projections followed by the inclusions sum to the
+identity of the direct sum. -/
+def isBilimitProdBicone : (prodBicone X Y).IsBilimit :=
+  isBinaryBilimitOfTotal _ (hom_ext (WeilDeligneParameter.Hom.inl_comp_fst_add_inr_comp_snd ..))
+
+instance : HasBinaryBiproducts (WeilDeligneCat.{u} E W deg q) where
+  has_binary_biproduct X Y := .mk ⟨prodBicone X Y, isBilimitProdBicone X Y⟩
+
+end Prod
+
+/-! ### Twists -/
+
+section Twist
+
+variable [SeparatelyContinuousMul W] (χ : W →* Eˣ) (hχ : IsOpen (χ.ker : Set W))
+
+/-- The **twist** by a character `χ : W →* Eˣ` with open kernel, as an endofunctor: it twists the
+Weil action of each parameter by `χ` and keeps the underlying linear maps of morphisms. -/
+def twist : WeilDeligneCat.{u} E W deg q ⥤ WeilDeligneCat.{u} E W deg q where
+  obj X := of (X.param.twist χ hχ)
+  map {X Y} f := ofHom
+    { toLinearMap := f.hom.toLinearMap
+      isIntertwining' w := LinearMap.ext fun v ↦ by
+        simp [WeilDeligneParameter.Hom.map_r_apply]
+      comp_N := by simpa using f.hom.comp_N }
+
+@[simp]
+theorem twist_obj_param (X : WeilDeligneCat.{u} E W deg q) :
+    ((twist χ hχ).obj X).param = X.param.twist χ hχ :=
+  rfl
+
+@[simp]
+theorem twist_map_hom_apply {X Y : WeilDeligneCat.{u} E W deg q} (f : X ⟶ Y) (v : X) :
+    ((twist χ hχ).map f).hom v = f.hom v :=
+  rfl
+
+/-- **Twisting is an auto-equivalence**: the twist by `χ` has inverse the twist by `χ⁻¹`, and
+the unit and counit act as the identity on underlying spaces. -/
+def twistEquivalence : WeilDeligneCat.{u} E W deg q ≌ WeilDeligneCat.{u} E W deg q where
+  functor := twist χ hχ
+  inverse := twist χ⁻¹ (by rwa [MonoidHom.ker_inv])
+  unitIso := NatIso.ofComponents
+    (fun X ↦ isoMk (.refl E X)
+      (fun w v ↦ (congrArg (fun D ↦ D.r w v) (X.param.twist_twist_inv χ hχ _)).symm)
+      (fun v ↦ (congrArg (fun D ↦ D.N v) (X.param.twist_twist_inv χ hχ _)).symm))
+    (fun _ ↦ hom_ext_apply fun _ ↦ rfl)
+  counitIso := NatIso.ofComponents
+    (fun X ↦ isoMk (.refl E X)
+      (fun w v ↦ congrArg (fun D ↦ D.r w v) (X.param.twist_inv_twist χ hχ _))
+      (fun v ↦ congrArg (fun D ↦ D.N v) (X.param.twist_inv_twist χ hχ _)))
+    (fun _ ↦ hom_ext_apply fun _ ↦ rfl)
+  functor_unitIso_comp _ := hom_ext_apply fun _ ↦ rfl
+
+@[simp]
+theorem twistEquivalence_functor :
+    (twistEquivalence χ hχ : WeilDeligneCat.{u} E W deg q ≌ _).functor = twist χ hχ :=
+  rfl
+
+@[simp]
+theorem twistEquivalence_inverse :
+    (twistEquivalence χ hχ : WeilDeligneCat.{u} E W deg q ≌ _).inverse =
+      twist χ⁻¹ (by rwa [MonoidHom.ker_inv]) :=
+  rfl
+
+end Twist
+
+end TauCeti.WeilDeligneCat

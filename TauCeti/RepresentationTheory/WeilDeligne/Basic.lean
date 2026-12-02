@@ -189,12 +189,14 @@ theorem map_N_apply (f : Hom D D') (v : V) : f (D.N v) = D'.N (f v) :=
 
 variable (D) in
 /-- The identity morphism of a parameter. -/
-def id : Hom D D where
+-- `@[expose]`: the laws of `TauCeti.WeilDeligneCat` unfold `id` and `comp` definitionally.
+@[expose] def id : Hom D D where
   toIntertwiningMap := .id D.r
   comp_N := rfl
 
 /-- The composition of morphisms of parameters. -/
-def comp (f : Hom D' D'') (g : Hom D D') : Hom D D'' where
+-- `@[expose]`: the laws of `TauCeti.WeilDeligneCat` unfold `id` and `comp` definitionally.
+@[expose] def comp (f : Hom D' D'') (g : Hom D D') : Hom D D'' where
   toIntertwiningMap := f.toIntertwiningMap.comp g.toIntertwiningMap
   comp_N := by
     ext v
@@ -238,6 +240,70 @@ theorem comp_assoc (f : Hom D'' D''') (g : Hom D' D'') (h : Hom D D') :
     (f.comp g).comp h = f.comp (g.comp h) := by
   ext1
   simp [LinearMap.comp_assoc]
+
+end Hom
+
+/-! ### The additive group of morphisms -/
+
+namespace Hom
+
+variable {D : WeilDeligneParameter E W V deg q} {D' : WeilDeligneParameter E W V' deg q}
+  {D'' : WeilDeligneParameter E W V'' deg q}
+
+instance instZero : Zero (Hom D D') :=
+  ⟨⟨0, by ext; simp⟩⟩
+
+instance instAdd : Add (Hom D D') :=
+  ⟨fun f g ↦ ⟨f.toIntertwiningMap + g.toIntertwiningMap, by ext; simp [map_N_apply]⟩⟩
+
+instance instNeg : Neg (Hom D D') :=
+  ⟨fun f ↦ ⟨-f.toIntertwiningMap, by ext; simp [map_N_apply]⟩⟩
+
+instance instSub : Sub (Hom D D') :=
+  ⟨fun f g ↦ ⟨f.toIntertwiningMap - g.toIntertwiningMap, by ext; simp [map_N_apply]⟩⟩
+
+instance instSMulNat : SMul ℕ (Hom D D') :=
+  ⟨fun n f ↦ ⟨n • f.toIntertwiningMap, by ext; simp [map_N_apply]⟩⟩
+
+instance instSMulInt : SMul ℤ (Hom D D') :=
+  ⟨fun n f ↦ ⟨n • f.toIntertwiningMap, by ext; simp [map_N_apply]⟩⟩
+
+@[simp]
+theorem coe_zero : ⇑(0 : Hom D D') = 0 :=
+  rfl
+
+@[simp]
+theorem coe_add (f g : Hom D D') : ⇑(f + g) = f + g :=
+  rfl
+
+@[simp]
+theorem coe_neg (f : Hom D D') : ⇑(-f) = -f :=
+  rfl
+
+@[simp]
+theorem coe_sub (f g : Hom D D') : ⇑(f - g) = f - g :=
+  rfl
+
+@[simp]
+theorem coe_nsmul (n : ℕ) (f : Hom D D') : ⇑(n • f) = n • ⇑f :=
+  rfl
+
+@[simp]
+theorem coe_zsmul (n : ℤ) (f : Hom D D') : ⇑(n • f) = n • ⇑f :=
+  rfl
+
+/-- Morphisms of parameters form an additive group under pointwise operations. -/
+instance instAddCommGroup : AddCommGroup (Hom D D') :=
+  DFunLike.coe_injective.addCommGroup _ coe_zero coe_add coe_neg coe_sub
+    (fun _ _ ↦ coe_nsmul _ _) (fun _ _ ↦ coe_zsmul _ _)
+
+/-- Precomposition is additive. -/
+theorem add_comp (f f' : Hom D' D'') (g : Hom D D') : (f + f').comp g = f.comp g + f'.comp g :=
+  DFunLike.coe_injective rfl
+
+/-- Postcomposition is additive. -/
+theorem comp_add (f : Hom D' D'') (g g' : Hom D D') : f.comp (g + g') = f.comp g + f.comp g' :=
+  DFunLike.coe_injective (funext fun v ↦ map_add f (g v) (g' v))
 
 end Hom
 
