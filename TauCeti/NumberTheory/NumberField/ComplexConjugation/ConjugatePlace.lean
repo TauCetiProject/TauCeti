@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.Friendly.Conjugation
+import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
 import TauCeti.NumberTheory.NumberField.CMField.Extension
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
@@ -108,7 +109,7 @@ theorem isSelfConjugate_iff_isConjugate {v : HeightOneSpectrum (𝓞 K)} :
 theorem IsConjugate.symm {v v' : HeightOneSpectrum (𝓞 K)} (h : IsConjugate v v') :
     IsConjugate v' v := fun E _ ↦ by
   -- Each complex conjugation is an involution.
-  rw [← h E, smul_smul, ← sq, ← IsCMField.orderOf_complexConj E, pow_orderOf_eq_one, one_smul]
+  rw [← h E, smul_smul, Algebra.IsQuadraticExtension.algEquiv_mul_self, one_smul]
 
 /-- Conjugacy of places is symmetric. -/
 theorem isConjugate_comm {v v' : HeightOneSpectrum (𝓞 K)} : IsConjugate v v' ↔ IsConjugate v' v :=
