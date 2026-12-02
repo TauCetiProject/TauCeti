@@ -144,14 +144,14 @@ theorem isLipschitzDomain_of_forall_ball_inter_eq {n : ℕ} (hF : finrank ℝ F 
       exact Set.ext_iff.1 hΩ z)
   exact ⟨e, _, _, _, _, hchart, hex ▸ zero_mem_normalCylinder hchart.height_pos hchart.radius_pos⟩
 
-/-- **Transport of `C^{1,1}` boundary charts along a linear isometry.** Let `Ω ⊆ F` have, at each
-frontier point `x`, a chart `e : F ≃ ℝ × E` with `e x = 0` in which `Ω` is the region above the
-graph of a differentiable function `φ` with `φ 0 = 0` and locally Lipschitz derivative. Then for
-every linear isometry `g : G ≃ F`, the preimage `g⁻¹(Ω)` has such charts at each frontier point,
-namely `g` followed by the charts of `Ω`, with the same graphs. -/
-theorem exists_affineIsometryEquiv_of_mem_frontier_preimage {G : Type*} [NormedAddCommGroup G]
-    [InnerProductSpace ℝ G] {g : G ≃ₗᵢ[ℝ] F} {Ω : Set F}
-    (hbdry : ∀ x ∈ frontier Ω, ∃ (e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
+/-- **Transport of `C^{1,1}` boundary charts along a linear isometry.** Let `Ω ⊆ X`, `X` a real
+normed space, have, at each frontier point `x`, a chart `e : X ≃ ℝ × E` with `e x = 0` in which `Ω`
+is the region above the graph of a differentiable function `φ` with `φ 0 = 0` and locally Lipschitz
+derivative. Then for every linear isometry `g : G ≃ X`, the preimage `g⁻¹(Ω)` has such charts at
+each frontier point, namely `g` followed by the charts of `Ω`, with the same graphs. -/
+theorem exists_affineIsometryEquiv_of_mem_frontier_preimage {X G : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] [NormedAddCommGroup G] [NormedSpace ℝ G] {g : G ≃ₗᵢ[ℝ] X} {Ω : Set X}
+    (hbdry : ∀ x ∈ frontier Ω, ∃ (e : X ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
       e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧ LocallyLipschitz (fderiv ℝ φ) ∧
         ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Ω ↔ φ z.snd < z.fst))
     {y : G} (hy : y ∈ frontier (g ⁻¹' Ω)) :

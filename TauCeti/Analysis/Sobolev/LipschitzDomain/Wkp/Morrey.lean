@@ -49,6 +49,9 @@ compact operator for every `β` below the respective exponent.
 * `TauCeti.Wkp.exists_continuousOn_closure_ae_eq_and_eqOn_frontier`: for `n < 2 p` and `p < ∞`,
   every `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` has a representative continuous on `closure Ω` that
   vanishes on `frontier Ω`.
+* `TauCeti.Wkp.exists_continuousOn_closure_ae_eq_and_eqOn_frontier_of_isLipschitzDomain`: the
+  same on a bounded Lipschitz domain of a Euclidean space, given intrinsically
+  (`Set.IsLipschitzDomain`).
 
 ## References
 
@@ -178,10 +181,66 @@ theorem Wkp.exists_continuousOn_closure_ae_eq_of_isLipschitzDomainWith {p : ℝ�
     W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomainWith hkp hΩ hb (T u)
   exact ⟨f, hf, (hT u).symm.trans hTf⟩
 
+section Intrinsic
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+  [MeasurableSpace F] [BorelSpace F] [Nontrivial F] {U : Opens F}
+
+/-- **Continuous representatives with zero boundary values on a Euclidean Lipschitz domain.** Let
+`U` be a bounded Lipschitz domain in a nontrivial finite-dimensional real inner product space `F`
+of dimension `n`, modelled on `E`, and let `n < 2 p` and `p < ∞`. Every `u ∈ W^{2,p}(U)` whose
+first-order part lies in `W^{1,p}_0(U)` agrees almost everywhere on `U` with a function continuous
+on `closure U` that vanishes on `frontier U`. -/
+theorem Wkp.exists_continuousOn_closure_ae_eq_and_eqOn_frontier_of_isLipschitzDomain
+    (hp_top : p ≠ ⊤) (hpn : (finrank ℝ F : ℝ≥0∞) < 2 * p) (hU : (U : Set F).IsLipschitzDomain E)
+    (hb : IsBounded (U : Set F)) {u : Wkp volume U p 2}
+    (hu0 : Wkp.firstOrder 1 u ∈ w1p0Submodule volume U p) :
+    ∃ ū : F → ℝ, ContinuousOn ū (closure (U : Set F)) ∧
+      Wkp.value 2 u =ᵐ[volume.restrict (U : Set F)] ū ∧ EqOn ū 0 (frontier (U : Set F)) := by
+  lift p to ℝ≥0 using hp_top
+  -- `W^{2,p}(U)` embeds in `W^{1,2p}(U)`, since `1/p - 1/(2p) < 1/n`.
+  have hp0 : (p : ℝ≥0∞) ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  have hps : (p : ℝ≥0∞)⁻¹ < ((2 * p : ℝ≥0) : ℝ≥0∞)⁻¹ + (finrank ℝ F : ℝ≥0∞)⁻¹ := by
+    have h2p : ((2 * p : ℝ≥0) : ℝ≥0∞)⁻¹ + ((2 * p : ℝ≥0) : ℝ≥0∞)⁻¹ = (p : ℝ≥0∞)⁻¹ := by
+      simp [ENNReal.mul_inv, ← two_mul, ← mul_assoc, ENNReal.mul_inv_cancel]
+    rw [← h2p]
+    refine ENNReal.add_lt_add_left (ENNReal.inv_ne_top.2 (by simpa using hp0))
+      (ENNReal.inv_lt_inv.2 (by exact_mod_cast hpn))
+  have : Fact (1 ≤ ((2 * p : ℝ≥0) : ℝ≥0∞)) := ⟨(Fact.out : (1 : ℝ≥0∞) ≤ p).trans (by
+    rw [ENNReal.coe_mul, ENNReal.coe_ofNat]
+    exact le_mul_of_one_le_left zero_le one_le_two)⟩
+  obtain ⟨S, hS⟩ := W1p.exists_lpEmbeddingL_of_eLpNorm_value_le subset_rfl
+    (W1p.exists_eLpNorm_value_le_of_subcritical_gain_of_isLipschitzDomain (mu := volume)
+      ENNReal.coe_ne_top hps hU hb)
+  obtain ⟨T, hT⟩ := Wkp.exists_sobolevEmbeddingL_of_ae_eq le_rfl S hS 1
+  -- Morrey's embedding for `W^{1,2p}(U)`, `n < 2 p`.
+  obtain ⟨ū, hcont, hTū⟩ := W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain
+    (by exact_mod_cast hpn) hU hb (Wkp.firstOrder 0 (T u))
+  rw [Wkp.value_firstOrder] at hTū
+  have huū : Wkp.value 2 u =ᵐ[volume.restrict (U : Set F)] ū := (hT u).symm.trans hTū
+  refine ⟨ū, hcont, huū, ?_⟩
+  rcases (frontier (U : Set F)).eq_empty_or_nonempty with hfr | hfr
+  · rw [hfr]
+    exact eqOn_empty _ _
+  -- Carry `U` by an affine isometry `g` onto a Lipschitz domain of the model space.
+  obtain ⟨g, L, hL⟩ := hU.exists_isLipschitzDomainWith_image hb hfr
+  let V : Opens (WithLp 2 (ℝ × E)) := ⟨g '' U, g.toHomeomorph.isOpenMap _ U.isOpen⟩
+  have hVU : (V : Set (WithLp 2 (ℝ × E))) = g.symm ⁻¹' U := g.toEquiv.image_eq_preimage_symm _
+  have hVb : IsBounded (V : Set (WithLp 2 (ℝ × E))) :=
+    g.lipschitzWith.isBounded_image hb
+  exact (W1p.sub_mem_w1p0Submodule_iff_eqOn_frontier_of_affineIsometryEquiv (p := p)
+    (Ω := V) ENNReal.coe_ne_top hL hVb g hVU (v := 0) (f₂ := 0) hcont continuousOn_const
+    (by rw [Wkp.value_firstOrder]; exact huū) (by
+      rw [W1p.value_zero]
+      exact Lp.coeFn_zero _ _ _)).1 (by rwa [sub_zero])
+
+end Intrinsic
+
 /-- **Continuous representatives with zero boundary values.** If `Ω ⊆ ℝ × E` is a bounded
 Lipschitz domain of dimension `n` and `n < 2 p`, `p < ∞`, then every `u ∈ W^{2,p}(Ω)` whose
 first-order part lies in `W^{1,p}_0(Ω)` agrees almost everywhere on `Ω` with a function continuous
-on `closure Ω` that vanishes on `frontier Ω`. -/
+on `closure Ω` that vanishes on `frontier Ω`. This is the case of the model space of
+`TauCeti.Wkp.exists_continuousOn_closure_ae_eq_and_eqOn_frontier_of_isLipschitzDomain`. -/
 theorem Wkp.exists_continuousOn_closure_ae_eq_and_eqOn_frontier (hp_top : p ≠ ⊤)
     (hpn : (finrank ℝ (WithLp 2 (ℝ × E)) : ℝ≥0∞) < 2 * p)
     (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
@@ -189,12 +248,9 @@ theorem Wkp.exists_continuousOn_closure_ae_eq_and_eqOn_frontier (hp_top : p ≠ 
     (hu0 : Wkp.firstOrder 1 u ∈ w1p0Submodule volume Ω p) :
     ∃ ū : WithLp 2 (ℝ × E) → ℝ, ContinuousOn ū (closure (Ω : Set (WithLp 2 (ℝ × E)))) ∧
       Wkp.value 2 u =ᵐ[volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))] ū ∧
-      EqOn ū 0 (frontier (Ω : Set (WithLp 2 (ℝ × E)))) := by
-  lift p to ℝ≥0 using hp_top
-  obtain ⟨ū, hcont, huū⟩ := Wkp.exists_continuousOn_closure_ae_eq_of_isLipschitzDomainWith
-    (k := 2) (by exact_mod_cast hpn) hΩ hb u
-  exact ⟨ū, hcont, huū, (W1p.mem_w1p0Submodule_iff_eqOn_frontier ENNReal.coe_ne_top hΩ hb hcont
-    (by rw [Wkp.value_firstOrder]; exact huū)).1 hu0⟩
+      EqOn ū 0 (frontier (Ω : Set (WithLp 2 (ℝ × E)))) :=
+  Wkp.exists_continuousOn_closure_ae_eq_and_eqOn_frontier_of_isLipschitzDomain hp_top hpn
+    hΩ.isLipschitzDomain hb hu0
 
 end TauCeti
 
