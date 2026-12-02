@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.LevelSet.GlobalParametric
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Normed.Group.Lipschitz
 
@@ -21,7 +22,7 @@ a reference map of the cylinder. The Floer cylinders near `w` are the zeros of t
 studies the perturbed Floer sections as one map of the increment and the weights together, and
 proves that for weights outside a nowhere dense set every zero near `w` is regular, and that for
 weights in a residual set every zero is regular on any set where the universal operator is onto
-and the linearized operator Fredholm.
+and the linearized operator Fredholm of index below the regularity of the Floer sections.
 
 **The perturbed Floer section.** For classes `dᵢ` in `Lᵖ`, the **perturbed Floer section**
 (`TauCeti.SymplecticForm.perturbedFloerSection`) sends `(x, c)` to
@@ -350,12 +351,8 @@ theorem fderiv_perturbedFloerSection_comp_inl {x : X} {c : ι → ℝ}
     (fderiv ℝ (ω.perturbedFloerSection e J Ks Kt δK w d) (x, c)).comp
         (ContinuousLinearMap.inl ℝ X (ι → ℝ)) =
       fderiv ℝ (ω.floerSection e J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w) x := by
-  have hcomp := h.hasFDerivAt.comp x (hasFDerivAt_prodMk_left (𝕜 := ℝ) x c)
-  have hfx : ω.perturbedFloerSection e J Ks Kt δK w d ∘ (fun x' ↦ (x', c)) = fun x' ↦
-      ω.floerSection e J (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w x' + ∑ i, c i • d i :=
-    funext fun x' ↦ perturbedFloerSection_apply x' c
-  rw [hfx] at hcomp
-  rw [← hcomp.fderiv, fderiv_add_const]
+  rw [← fderiv_slice_left h]
+  simp only [perturbedFloerSection_apply, fderiv_add_const]
 
 /-! ### Residual sets of regular weights -/
 
