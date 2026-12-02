@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Twisted.CompactApproximation
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Homology
+public import TauCeti.Topology.Homotopy.CompactApproximation
 public import TauCeti.Topology.Homotopy.Path
 public import TauCeti.Topology.PathSpace.Moore.Reparametrization
 import TauCeti.Data.Fin.Basic
@@ -40,7 +41,10 @@ homotopy `G` from the broken geodesics through the samples of a loop to the loop
 homotopy `H` sliding the vertices of a tuple `q` of `𝓛ᵐM` along its broken geodesic `γ` to the
 samples of `γ`, must agree over `𝓛M`: the path traced by `geoᵐ ∘ H` from `γ` must be homotopic,
 with fixed end points, to the path traced by `G` at `γ`
-(`TauCeti.Manifold.homotopic_map_evalAt_cyclicDistanceCutSampleBrokenGeodesicHomotopy`).
+(`TauCeti.Manifold.homotopic_map_evalAt_cyclicDistanceCutSampleBrokenGeodesicHomotopy`). So the
+cocone of broken geodesics approximates the free loop space coherently on compact sets
+(`TauCeti.Manifold.isCoherentCompactApprox_cyclicDistanceCutCocone`), which also controls the base
+points of its homotopy groups.
 
 The proof reparametrizes `γ` by time maps (`TauCeti.MooreFreeLoopSpace.reparam`), the paths
 `g : I → ℝ` from `0` to the length `L` of `γ`, which form a convex and hence simply connected set.
@@ -70,6 +74,10 @@ to `S` and to the parts `(geoⁿ)⁻¹(S)`, since homotopies do not leave path c
 
 * `TauCeti.Manifold.homotopic_map_evalAt_cyclicDistanceCutSampleBrokenGeodesicHomotopy`: sliding
   the vertices and straightening the arcs agree up to homotopy.
+* `TauCeti.Manifold.isCoherentCompactApprox_cyclicDistanceCutCocone`,
+  `TauCeti.Manifold.isCoherentCompactApprox_restrictPreimage_cyclicDistanceCutCocone`: the broken
+  geodesics approximate the free loop space, and a union of its path components, coherently on
+  compact sets.
 * `TauCeti.Manifold.isColimitWhiskerOverTwistedHomologyCyclicDistanceCutCocone`: the homology of
   the free loop space with local coefficients is the colimit of the homology of the distance cuts.
 * `TauCeti.Manifold.isColimitWhiskerOverTwistedHomologyRestrictPreimageCyclicDistanceCutCocone`:
@@ -800,25 +808,11 @@ family `K` of tuples of the distance cut `𝓛ʲM` and a compact family `K'` of 
 their broken geodesics, at a late enough stage `𝓛ᵐM`: the samples `e` of the loops of `K'`, the
 homotopy `G` straightening the loops of `K'` into the broken geodesics through their samples, and
 the homotopy `H` sliding the vertices of the repeated tuples of `K` to the samples of their broken
-geodesics agree over the free loop space, as the local-coefficient form of the compact
-approximation asks. -/
-private theorem cyclicDistanceCutCocone_coherent (hpos : 0 < δ 0 0) (hlt : ∀ n i, δ n i < r)
-    (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) (j : ℕ)
-    (K : Set ((cyclicDistanceCutFunctor M hpos.le hδ).obj j))
-    (K' : Set (cyclicDistanceCutCocone hr hlt hpos.le hδ).pt) (hK' : IsCompact K')
-    (hKK' : Set.MapsTo ((cyclicDistanceCutCocone hr hlt hpos.le hδ).ι.app j) K K') :
-    ∃ (i : ℕ) (f : j ⟶ i) (e : C(K', (cyclicDistanceCutFunctor M hpos.le hδ).obj i))
-      (G : (((cyclicDistanceCutCocone hr hlt hpos.le hδ).ι.app i).hom.comp e).Homotopy
-        (ContinuousMap.subtypeVal K'))
-      (H : (e.comp ⟨hKK'.restrict,
-        ((cyclicDistanceCutCocone hr hlt hpos.le hδ).ι.app j).hom.continuous.restrict
-          hKK'⟩).Homotopy
-          (((cyclicDistanceCutFunctor M hpos.le hδ).map f).hom.comp (ContinuousMap.subtypeVal K))),
-      ∀ x : K, ((H.evalAt x).map
-        ((cyclicDistanceCutCocone hr hlt hpos.le hδ).ι.app i).hom.continuous).Homotopic
-          ((G.evalAt ⟨(cyclicDistanceCutCocone hr hlt hpos.le hδ).ι.app j x, hKK' x.property⟩).cast
-            rfl (ConcreteCategory.congr_hom ((cyclicDistanceCutCocone hr hlt hpos.le hδ).w f)
-              x.val)) := by
+geodesics agree over the free loop space up to homotopy with fixed end points. -/
+theorem isCoherentCompactApprox_cyclicDistanceCutCocone (hpos : 0 < δ 0 0)
+    (hlt : ∀ n i, δ n i < r) (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) :
+    (cyclicDistanceCutCocone hr hlt hpos.le hδ).IsCoherentCompactApprox := by
+  refine ⟨fun j K K' _ hK' hKK' ↦ ?_⟩
   have hr0 : 0 < r := hpos.trans (hlt 0 0)
   -- At a late enough stage `m`, the loops of `K'` have short arcs and are sampled into `𝓛ᵐM`.
   obtain ⟨N, hN⟩ :=
@@ -901,8 +895,9 @@ def isColimitWhiskerOverTwistedHomologyCyclicDistanceCutCocone {R : Type*} [Ring
         (cyclicDistanceCutCocone hr hlt hpos.le hδ).w)) :=
   LocalCoefficientSystem.isColimitWhiskerOverTwistedHomologyCoconeOfCompactApprox _ L
     (fun _ hK ↦ exists_cyclicDistanceCutCocone_ι_app_comp_homotopic hr hpos hlt hδ hK)
-    (fun j K K' _ hK' hKK' ↦
-      let ⟨i, f, e, G, H, h⟩ := cyclicDistanceCutCocone_coherent hr hpos hlt hδ j K K' hK' hKK'
+    (fun j K K' hK hK' hKK' ↦
+      let ⟨i, f, e, G, H, h⟩ := (isCoherentCompactApprox_cyclicDistanceCutCocone hr hpos hlt
+        hδ).exists_homotopies j K K' hK hK' hKK'
       ⟨i, f, e, G, H, fun x ↦ congrArg L.map (Path.Homotopic.Quotient.eq.2 (h x))⟩) k
 
 /-! ### Unions of components of the free loop space -/
@@ -916,37 +911,21 @@ include hr in
 components.** Let `S` be a union of path components of the free loop space. For a compact family
 `K` of tuples of the part `(geoʲ)⁻¹(S)` of the distance cut `𝓛ʲM` and a compact family `K'` of
 loops of `S` containing their broken geodesics, the samples `e`, the straightening `G` and the
-vertex slide `H` of `cyclicDistanceCutCocone_coherent` restrict to the parts over `S`, and they are
-coherent within `S`. -/
-private theorem restrictPreimage_cyclicDistanceCutCocone_coherent
+vertex slide `H` of `TauCeti.Manifold.isCoherentCompactApprox_cyclicDistanceCutCocone` restrict to
+the parts over `S`, and they are coherent within `S`. -/
+theorem isCoherentCompactApprox_restrictPreimage_cyclicDistanceCutCocone
     (hS : ∀ γ ∈ S, pathComponent γ ⊆ S) (hpos : 0 < δ 0 0) (hlt : ∀ n i, δ n i < r)
-    (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) (j : ℕ)
-    (K : Set (((cyclicDistanceCutCocone hr hlt hpos.le hδ).preimageFunctor S).obj j))
-    (K' : Set ((cyclicDistanceCutCocone hr hlt hpos.le hδ).restrictPreimage S).pt)
-    (hK' : IsCompact K')
-    (hKK' : Set.MapsTo
-      (((cyclicDistanceCutCocone hr hlt hpos.le hδ).restrictPreimage S).ι.app j) K K') :
-    ∃ (i : ℕ) (f : j ⟶ i)
-      (e : C(K', ((cyclicDistanceCutCocone hr hlt hpos.le hδ).preimageFunctor S).obj i))
-      (G : ((((cyclicDistanceCutCocone hr hlt hpos.le hδ).restrictPreimage S).ι.app i).hom.comp
-        e).Homotopy (ContinuousMap.subtypeVal K'))
-      (H : (e.comp ⟨hKK'.restrict,
-        (((cyclicDistanceCutCocone hr hlt hpos.le hδ).restrictPreimage S).ι.app
-          j).hom.continuous.restrict hKK'⟩).Homotopy
-          ((((cyclicDistanceCutCocone hr hlt hpos.le hδ).preimageFunctor S).map f).hom.comp
-            (ContinuousMap.subtypeVal K))),
-      ∀ x : K, ((H.evalAt x).map (((cyclicDistanceCutCocone hr hlt hpos.le hδ).restrictPreimage
-        S).ι.app i).hom.continuous).Homotopic
-          ((G.evalAt ⟨((cyclicDistanceCutCocone hr hlt hpos.le hδ).restrictPreimage S).ι.app j x,
-            hKK' x.property⟩).cast rfl (ConcreteCategory.congr_hom
-              (((cyclicDistanceCutCocone hr hlt hpos.le hδ).restrictPreimage S).w f) x.val)) := by
+    (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) :
+    ((cyclicDistanceCutCocone hr hlt hpos.le hδ).restrictPreimage S).IsCoherentCompactApprox := by
+  refine ⟨fun j K K' hK hK' hKK' ↦ ?_⟩
   -- Run the construction for all free loops on the images of `K` and `K'`, and restrict it.
   have hKK₀ : MapsTo ((cyclicDistanceCutCocone hr hlt hpos.le hδ).ι.app j) (Subtype.val '' K)
       (Subtype.val '' K') := by
     rintro _ ⟨q, hq, rfl⟩
     exact ⟨_, hKK' hq, rfl⟩
-  obtain ⟨i, f, e₀, G₀, H₀, h⟩ := cyclicDistanceCutCocone_coherent hr hpos hlt hδ j _ _
-    (hK'.image continuous_subtypeVal) hKK₀
+  obtain ⟨i, f, e₀, G₀, H₀, h⟩ :=
+    (isCoherentCompactApprox_cyclicDistanceCutCocone hr hpos hlt hδ).exists_homotopies j _ _
+      (hK.image continuous_subtypeVal) (hK'.image continuous_subtypeVal) hKK₀
   obtain ⟨e, G, H, -, hG, hH⟩ :=
     exists_restrictPreimage_cyclicDistanceCutCocone_homotopy hr hS hpos hlt hδ f hKK' hKK₀ e₀ G₀ H₀
   refine ⟨i, f, e, G, H, fun x ↦ ?_⟩
@@ -983,9 +962,9 @@ def isColimitWhiskerOverTwistedHomologyRestrictPreimageCyclicDistanceCutCocone {
   LocalCoefficientSystem.isColimitWhiskerOverTwistedHomologyCoconeOfCompactApprox _ L
     (fun _ hK ↦
       exists_restrictPreimage_cyclicDistanceCutCocone_ι_app_comp_homotopic hr hS hpos hlt hδ hK)
-    (fun j K K' _ hK' hKK' ↦
-      let ⟨i, f, e, G, H, h⟩ :=
-        restrictPreimage_cyclicDistanceCutCocone_coherent hr hS hpos hlt hδ j K K' hK' hKK'
+    (fun j K K' hK hK' hKK' ↦
+      let ⟨i, f, e, G, H, h⟩ := (isCoherentCompactApprox_restrictPreimage_cyclicDistanceCutCocone
+        hr hS hpos hlt hδ).exists_homotopies j K K' hK hK' hKK'
       ⟨i, f, e, G, H, fun x ↦ congrArg L.map (Path.Homotopic.Quotient.eq.2 (h x))⟩) k
 
 end Component
