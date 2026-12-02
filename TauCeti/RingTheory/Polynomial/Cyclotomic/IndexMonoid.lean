@@ -138,8 +138,7 @@ theorem cycloIndex_empty : cycloIndex R ∅ = ⊥ :=
 theorem cycloIndex_eq_bot_iff [Nontrivial R] : cycloIndex R S = ⊥ ↔ S ⊆ {0} := by
   refine ⟨fun h n hn ↦ ?_, cycloIndex_eq_bot_of_subset_zero⟩
   have hmem : cyclotomic n R ∈ (⊥ : Submonoid R[X]) := h ▸ cyclotomic_mem_cycloIndex hn
-  by_contra h0
-  exact cyclotomic_ne_one (Nat.pos_of_ne_zero h0) (Submonoid.mem_bot.mp hmem)
+  exact cyclotomic_eq_one_iff.mp (Submonoid.mem_bot.mp hmem)
 
 /-- Changing coefficients along a ring homomorphism carries the index monoid over `R` onto the index
 monoid over `R'`. -/
