@@ -14,9 +14,12 @@ public import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 import Mathlib.Analysis.Normed.Module.Dual
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.MeasureTheory.Function.AEEqOfIntegralContinuous
 import TauCeti.MeasureTheory.Integral.AddChar
+import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.Topology.Algebra.AddChar
 
 /-!
 # Fourier analysis for separating character families on compact abelian groups
@@ -38,8 +41,8 @@ complex Stone–Weierstrass theorem their linear span is dense in `C(G, ℂ)`
 ## Main definitions and results
 
 * `TauCeti.addCharContinuousMap`: the continuous function `x ↦ (χ i x : ℂ)` in `C(G, ℂ)`, with
-  algebraic lemmas `addCharContinuousMap_zero`, `addCharContinuousMap_add`, and
-  `star_addCharContinuousMap`.
+  algebraic and norm lemmas `addCharContinuousMap_zero`, `addCharContinuousMap_add`,
+  `star_addCharContinuousMap`, and `norm_addCharContinuousMap`.
 * `TauCeti.dense_span_range_addCharContinuousMap`: Stone–Weierstrass density of the linear span of
   a point-separating family of continuous characters in `C(G, ℂ)`.
 * `TauCeti.eq_zero_of_forall_integral_addChar_smul_eq_zero`: a continuous function into a complex
@@ -110,6 +113,14 @@ theorem star_addCharContinuousMap [AddGroup I] (χ : AddChar I (AddChar G Circle
     star (addCharContinuousMap χ hcont i) = addCharContinuousMap χ hcont (-i) := by
   ext x; simp [← Circle.coe_inv_eq_conj]
 
+/-- Every continuous character in `C(G, ℂ)` has sup-norm `1` on a compact additive monoid `G`. -/
+@[simp]
+theorem norm_addCharContinuousMap [CompactSpace G] (χ : I → AddChar G Circle)
+    (hcont : ∀ i : I, Continuous (χ i)) (i : I) :
+    ‖addCharContinuousMap χ hcont i‖ = 1 :=
+  le_antisymm ((norm_le _ zero_le_one).mpr fun x ↦ by simp)
+    (by simpa using (addCharContinuousMap χ hcont i).norm_coe_le_norm 0)
+
 end ContinuousMap
 
 section CompactAbelian
@@ -128,12 +139,15 @@ theorem dense_span_range_addCharContinuousMap [CompactSpace G] [AddGroup I]
     { toFun := addCharContinuousMap χ hcont
       map_zero_eq_one' := addCharContinuousMap_zero χ hcont
       map_add_eq_mul' := addCharContinuousMap_add χ hcont }
-  have hM : Submonoid.closure (range c ∪ star (range c)) ≤ MonoidHom.mrange c.toMonoidHom := by
-    refine Submonoid.closure_le.mpr (union_subset ?_ (star_subset.mpr ?_))
-    · rintro _ ⟨i, rfl⟩
-      exact ⟨Multiplicative.ofAdd i, by simp⟩
-    · rintro _ ⟨i, rfl⟩
-      exact ⟨Multiplicative.ofAdd (-i), by simp [c]⟩
+  have hstar : star (range c) ⊆ range c := by
+    rintro f ⟨i, hi⟩
+    refine ⟨-i, ?_⟩
+    have hci : c (-i) = star (c i) := (star_addCharContinuousMap χ hcont i).symm
+    rw [hci, hi, star_star]
+  have hrange : range c = range c.toMonoidHom := by
+    ext f
+    exact ⟨fun ⟨i, hi⟩ ↦ ⟨Multiplicative.ofAdd i, hi⟩,
+      fun ⟨i, hi⟩ ↦ ⟨Multiplicative.toAdd i, hi⟩⟩
   have hsep_alg : (StarAlgebra.adjoin ℂ (range c)).SeparatesPoints := by
     intro x y hxy
     obtain ⟨i, hi⟩ := AddChar.exists_ne_of_separates hsep hxy
@@ -142,14 +156,16 @@ theorem dense_span_range_addCharContinuousMap [CompactSpace G] [AddGroup I]
   have htop : (StarAlgebra.adjoin ℂ (range c)).topologicalClosure = ⊤ :=
     starSubalgebra_topologicalClosure_eq_top_of_separatesPoints _ hsep_alg
   intro f
-  have hmem : f ∈ closure (span ℂ (Submonoid.closure (range c ∪ star (range c)) : Set C(G, ℂ)) :
-      Set C(G, ℂ)) := by
-    rw [← StarAlgebra.adjoin_eq_span, Subalgebra.coe_toSubmodule, StarSubalgebra.coe_toSubalgebra,
-      ← StarSubalgebra.topologicalClosure_coe, htop]
+  have hmem : f ∈ closure (StarAlgebra.adjoin ℂ (range c) : Set C(G, ℂ)) := by
+    rw [← StarSubalgebra.topologicalClosure_coe, htop]
     trivial
-  refine closure_mono (span_mono ?_) hmem
-  exact (SetLike.coe_subset_coe.mpr hM).trans fun _ ⟨i, hi⟩ ↦
-    ⟨Multiplicative.toAdd i, by simpa [c, AddChar.toMonoidHom_apply] using hi⟩
+  have hcoe : (StarAlgebra.adjoin ℂ (range c) : Set C(G, ℂ)) =
+      (span ℂ (range (addCharContinuousMap χ hcont)) : Set C(G, ℂ)) := by
+    rw [← StarSubalgebra.coe_toSubalgebra, ← Subalgebra.coe_toSubmodule,
+      StarAlgebra.adjoin_eq_span, Set.union_eq_self_of_subset_right hstar]
+    rw [hrange, MonoidHom.mclosure_range, MonoidHom.coe_mrange, ← hrange]
+    rfl
+  rwa [hcoe] at hmem
 
 /-! ### Quasi-period vanishing and Fourier inversion -/
 
@@ -179,14 +195,29 @@ theorem eq_zero_of_forall_integral_addChar_smul_eq_zero [CompactSpace G] [OpensM
   have htop : (span ℂ (range (addCharContinuousMap χ hcont))).topologicalClosure = ⊤ :=
     Submodule.dense_iff_topologicalClosure_eq_top.mp
       (dense_span_range_addCharContinuousMap χ hcont hsep)
-  have : μ.IsOpenPosMeasure := AddChar.isOpenPosMeasure_of_separates μ hcont hsep
+  have : ContinuousAdd G :=
+    (AddChar.isClosedEmbedding_pi_toAddMonoidHom_of_separates hcont hsep).isInducing.continuousAdd
+  have : μ.IsOpenPosMeasure := by
+    have hsupp : μ.support.Nonempty := by
+      by_contra hne
+      rw [Set.not_nonempty_iff_eq_empty] at hne
+      have h0 : μ univ = 0 :=
+        Measure.measure_eq_zero_of_isCompact_subset_compl_support isCompact_univ (by simp [hne])
+      exact NeZero.ne μ (Measure.measure_univ_eq_zero.mp h0)
+    obtain ⟨x₀, hx₀⟩ := hsupp
+    refine ⟨fun U hU ⟨y, hy⟩ ↦ ?_⟩
+    have hpre : (· + (-x₀ + y)) ⁻¹' U ∈ nhds x₀ :=
+      (hU.preimage (continuous_add_const (-x₀ + y))).mem_nhds (by simpa [← add_assoc] using hy)
+    have hpos : 0 < μ ((· + (-x₀ + y)) ⁻¹' U) :=
+      (Measure.mem_support_iff_forall x₀).mp hx₀ _ hpre
+    rw [measure_preimage_add_right] at hpos
+    exact hpos.ne'
   funext x
   refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℂ) fun L ↦ ?_
   have hint_f (i : I) : Integrable (fun y : G ↦ (χ i y : ℂ) • f y) μ :=
-    ((continuous_subtypeVal.comp (hcont i)).smul hf).integrable_of_hasCompactSupport
-      (.of_compactSpace _)
+    ((continuous_subtypeVal.comp (hcont i)).smul hf).integrable_of_compactSpace
   have hLf_int : Integrable (fun y : G ↦ L (f y)) μ :=
-    (L.continuous.comp hf).integrable_of_hasCompactSupport (.of_compactSpace _)
+    (L.continuous.comp hf).integrable_of_compactSpace
   have hLf_zero : ∀ φ ∈ range (addCharContinuousMap χ hcont), ∫ y, φ y • L (f y) ∂μ = 0 := by
     rintro _ ⟨i, rfl⟩
     have hL := L.integral_comp_comm (hint_f i)
@@ -201,63 +232,58 @@ theorem eq_zero_of_forall_integral_addChar_smul_eq_zero [CompactSpace G] [OpensM
 /-- **Uniform Fourier inversion on a compact additive group.** Let `f : C(G, ℂ)` be a continuous
 function on a compact topological additive group `G` with a right-invariant probability measure
 `μ`, and let `χ : AddChar I (AddChar G Circle)` be a separating injective family of continuous
-characters. If the Fourier coefficients `a i = ∫ y, (χ i y : ℂ) * f y ∂μ` are summable, then
-`fun i ↦ a i • addCharContinuousMap χ hcont (-i)` converges unconditionally to `f` in `C(G, ℂ)`. -/
+characters. If the Fourier coefficients `a i = ∫ y, (χ (-i) y : ℂ) * f y ∂μ` are summable, then
+`fun i ↦ a i • addCharContinuousMap χ hcont i` converges unconditionally to `f` in `C(G, ℂ)`. -/
 theorem hasSum_addChar_smul_continuousMap [CompactSpace G] [OpensMeasurableSpace G]
     [MeasurableAdd G] [μ.IsAddRightInvariant] [IsProbabilityMeasure μ] [AddGroup I]
     (χ : AddChar I (AddChar G Circle)) (hcont : ∀ i : I, Continuous (χ i))
     (hinj : Function.Injective χ) (hsep : ∀ x : G, (∀ i : I, χ i x = 1) → x = 0)
     (f : C(G, ℂ)) {a : I → ℂ} (ha : Summable a)
-    (hcoef : ∀ i : I, a i = ∫ y, (χ i y : ℂ) * f y ∂μ) :
-    HasSum (fun i : I ↦ a i • addCharContinuousMap χ hcont (-i)) f := by
-  have hsum_C : Summable fun i : I ↦ a i • addCharContinuousMap χ hcont (-i) :=
-    Summable.of_norm <| ha.norm.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun i ↦ by
-      rw [norm_smul]
-      exact mul_le_of_le_one_right (norm_nonneg _) ((norm_le _ zero_le_one).mpr fun x ↦ by simp)
-  set g : C(G, ℂ) := ∑' i : I, a i • addCharContinuousMap χ hcont (-i)
-  have hcoeff_eq (k : I) : ∫ y, (χ k y : ℂ) * (g y - f y) ∂μ = 0 := by
-    have hgy (y : G) : (χ k y : ℂ) * g y = ∑' i : I, (χ (k - i) y : ℂ) • a i := by
-      have hg_eval : g y = ∑' i : I, a i * (χ (-i) y : ℂ) := by
-        simpa [ContinuousMap.evalCLM_apply, smul_eq_mul] using
-          (hsum_C.hasSum.map (ContinuousMap.evalCLM ℂ y)
-            (ContinuousMap.evalCLM ℂ y).continuous).tsum_eq.symm
+    (hcoef : ∀ i : I, a i = ∫ y, (χ (-i) y : ℂ) * f y ∂μ) :
+    HasSum (fun i : I ↦ a i • addCharContinuousMap χ hcont i) f := by
+  have hsum_C : Summable fun i : I ↦ a i • addCharContinuousMap χ hcont i :=
+    Summable.of_norm <| by
+      simpa only [norm_smul, norm_addCharContinuousMap, mul_one] using ha.norm
+  set g : C(G, ℂ) := ∑' i : I, a i • addCharContinuousMap χ hcont i
+  have hcoeff_eq (k : I) : ∫ y, (χ (-k) y : ℂ) * (g y - f y) ∂μ = 0 := by
+    have hgy (y : G) : (χ (-k) y : ℂ) * g y = ∑' i : I, (χ (i - k) y : ℂ) • a i := by
+      have hg_eval : g y = ∑' i : I, a i * (χ i y : ℂ) := by
+        simpa only [ContinuousMap.smul_apply, smul_eq_mul, addCharContinuousMap_apply] using
+          (ContinuousMap.tsum_apply hsum_C y).symm
       rw [hg_eval, ← tsum_mul_left]
       refine tsum_congr fun i ↦ ?_
       rw [smul_eq_mul, sub_eq_add_neg, AddChar.map_add_eq_mul, _root_.mul_apply, Circle.coe_mul]
       ring
-    have hS (i : I) : χ (k - i) = 1 ↔ i ∈ ({k} : Set I) := by
-      rw [mem_singleton_iff, ← AddChar.map_zero_eq_one (ψ := χ), hinj.eq_iff, sub_eq_zero, eq_comm]
-    have hmeas (i : I) : AEStronglyMeasurable (fun y : G ↦ (χ (k - i) y : ℂ)) μ :=
-      (continuous_subtypeVal.comp (hcont (k - i))).aestronglyMeasurable
-    have hga : a k = ∫ y, (χ k y : ℂ) * g y ∂μ := by
+    have hS (i : I) : χ (i - k) = 1 ↔ i ∈ ({k} : Set I) := by
+      rw [mem_singleton_iff, hinj.eq_iff' χ.map_zero_eq_one, sub_eq_zero]
+    have hmeas (i : I) : AEStronglyMeasurable (fun y : G ↦ (χ (i - k) y : ℂ)) μ :=
+      (continuous_subtypeVal.comp (hcont (i - k))).aestronglyMeasurable
+    have hga : a k = ∫ y, (χ (-k) y : ℂ) * g y ∂μ := by
       simpa only [hgy, tsum_singleton] using
         AddChar.tsum_eq_integral_tsum_smul μ hmeas ha.norm hS
-    have hint (h : C(G, ℂ)) : Integrable (fun y : G ↦ (χ k y : ℂ) * h y) μ :=
-      ((continuous_subtypeVal.comp (hcont k)).mul h.continuous).integrable_of_hasCompactSupport
-        (.of_compactSpace _)
+    have hint (h : C(G, ℂ)) : Integrable (fun y : G ↦ (χ (-k) y : ℂ) * h y) μ :=
+      ((continuous_subtypeVal.comp (hcont (-k))).mul h.continuous).integrable_of_compactSpace
     simp_rw [mul_sub]
     rw [integral_sub (hint g) (hint f), ← hga, ← hcoef k, sub_self]
   have hgf : (fun y : G ↦ g y - f y) = 0 :=
     eq_zero_of_forall_integral_addChar_smul_eq_zero μ χ hcont hsep (g.continuous.sub f.continuous)
-      fun k _ ↦ by simpa only [smul_eq_mul] using hcoeff_eq k
+      fun k _ ↦ by simpa only [smul_eq_mul, neg_neg] using hcoeff_eq (-k)
   have heq : g = f := DFunLike.ext _ _ fun y ↦ sub_eq_zero.mp (congrFun hgf y)
   exact heq ▸ hsum_C.hasSum
 
 /-- **Pointwise Fourier inversion on a compact additive group.** Under the hypotheses of
-`TauCeti.hasSum_addChar_smul_continuousMap`, `fun i ↦ (χ (-i) x : ℂ) * a i` has sum `f x` for
+`TauCeti.hasSum_addChar_smul_continuousMap`, `fun i ↦ (χ i x : ℂ) * a i` has sum `f x` for
 every `x : G`. -/
 theorem hasSum_addChar_mul [CompactSpace G] [OpensMeasurableSpace G] [MeasurableAdd G]
     [μ.IsAddRightInvariant] [IsProbabilityMeasure μ] [AddGroup I]
     (χ : AddChar I (AddChar G Circle)) (hcont : ∀ i : I, Continuous (χ i))
     (hinj : Function.Injective χ) (hsep : ∀ x : G, (∀ i : I, χ i x = 1) → x = 0)
     {f : G → ℂ} (hf : Continuous f) {a : I → ℂ} (ha : Summable a)
-    (hcoef : ∀ i : I, a i = ∫ y, (χ i y : ℂ) * f y ∂μ) (x : G) :
-    HasSum (fun i : I ↦ (χ (-i) x : ℂ) * a i) (f x) := by
+    (hcoef : ∀ i : I, a i = ∫ y, (χ (-i) y : ℂ) * f y ∂μ) (x : G) :
+    HasSum (fun i : I ↦ (χ i x : ℂ) * a i) (f x) := by
   have h := hasSum_addChar_smul_continuousMap μ χ hcont hinj hsep ⟨f, hf⟩ ha hcoef
-  have hx := h.map (ContinuousMap.evalCLM ℂ x) (ContinuousMap.evalCLM ℂ x).continuous
-  refine hx.congr_fun fun i ↦ ?_
-  rw [Function.comp_apply, ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply, smul_eq_mul,
-    addCharContinuousMap_apply, mul_comm]
+  simpa only [ContinuousMap.smul_apply, smul_eq_mul, addCharContinuousMap_apply,
+    ContinuousMap.coe_mk, mul_comm] using ContinuousMap.hasSum_apply h x
 
 end CompactAbelian
 

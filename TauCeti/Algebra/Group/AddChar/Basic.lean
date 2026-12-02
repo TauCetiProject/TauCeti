@@ -127,19 +127,18 @@ yields `(χ i x)⁻¹`. -/
 theorem AddChar.map_neg_apply {I G M : Type*} [AddGroup I] [AddMonoid G] [CommGroup M]
     (χ : AddChar I (AddChar G M)) (i : I) (x : G) : χ (-i) x = (χ i x)⁻¹ :=
   eq_inv_of_mul_eq_one_left <| by
-    rw [← _root_.mul_apply, ← AddChar.map_add_eq_mul, neg_add_cancel, AddChar.map_zero_eq_one,
-      _root_.one_apply]
+    simpa only [_root_.mul_apply, _root_.one_apply] using
+      congrArg (fun f : AddChar G M ↦ f x) (χ.map_neg_mul_map i)
 
 /-- A family of additive characters on an additive group whose common kernel is trivial separates
 distinct points. -/
 theorem AddChar.exists_ne_of_separates {I G M : Type*} [AddGroup G] [Group M]
     {χ : I → AddChar G M} (hsep : ∀ x : G, (∀ i : I, χ i x = 1) → x = 0) {x y : G}
     (hxy : x ≠ y) : ∃ i : I, χ i x ≠ χ i y := by
-  by_contra h
-  push Not at h
-  have hsub : x - y = 0 := hsep (x - y) fun i ↦ by
-    rw [sub_eq_add_neg, AddChar.map_add_eq_mul, AddChar.map_neg_eq_inv, h i, mul_inv_cancel]
-  exact hxy (sub_eq_zero.mp hsub)
+  have hinj : Function.Injective (AddMonoidHom.pi fun i ↦ (χ i).toAddMonoidHom) :=
+    (injective_iff_map_eq_zero _).mpr fun z hz ↦
+      hsep z fun i ↦ Additive.ofMul.injective (congrFun hz i)
+  simpa [Function.ne_iff] using hinj.ne hxy
 
 /-- **The Galois action on an additive character.** If `ψ ^ n = 1` and a monoid endomorphism `σ`
 of a domain sends a primitive `n`-th root of unity `ζ` to `ζ ^ c`, then `σ ∘ ψ = ψ ^ c`: every

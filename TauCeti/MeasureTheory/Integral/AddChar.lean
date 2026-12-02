@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.Topology.Algebra.AddChar
 
 /-!
 # Integrals of additive characters over cosets
@@ -24,14 +23,12 @@ measure or integrability of `χ` is needed, because the Bochner integral is tota
 
 * `AddChar.setIntegral_vadd_addSubgroup_eq_zero`: integrals of a character over cosets of a
   subgroup on which it is nontrivial vanish.
-* `AddChar.integral_eq_ite` and `AddChar.integral_eq_ite_of_injective`: orthogonality of a
-  `Circle`-valued additive character against any right-invariant probability measure.
+* `AddChar.integral_eq_ite`: orthogonality of a `Circle`-valued additive character against any
+  right-invariant probability measure.
 * `AddChar.tsum_eq_integral_tsum_smul`: term-by-term extraction of the trivial-character sub-sum
   of an absolutely summable Banach-space series.
 * `AddChar.integral_smul_eq_zero_of_smul_comp_add`: vanishing of `∫ y, (ψ y : ℂ) • f y ∂μ` when
   `f` has a quasi-period `c • f (x + a) = f x` with `(ψ a : ℂ) ≠ c`.
-* `AddChar.isOpenPosMeasure_of_separates`: a nonzero right-invariant measure on a compact additive
-  group with a point-separating family of continuous characters is open-positive.
 
 ## References
 
@@ -40,6 +37,11 @@ This is a step of the Weyl differencing bound for class Gauss sums, whose plan f
 `grh/src/Lib/SiegelWeil/OneVector/ClassGaussSums.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean), commit
 `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic PBC).
+`AddChar.integral_eq_ite`, `AddChar.tsum_eq_integral_tsum_smul`, and
+`AddChar.integral_smul_eq_zero_of_smul_comp_add` are adapted from
+`New.IsDualFamily.quotMean_eq_ite`, `New.IsDualFamily.tsum_coeff_eq_quotMean`, and
+`New.IsDualFamily.eq_zero_of_quotMean_mul_eq_zero` in
+`src/Lib/General/Analysis/FourierTransforms.lean` of the same repository.
 -/
 
 public section
@@ -76,22 +78,9 @@ theorem integral_eq_ite [IsProbabilityMeasure μ] :
     ∫ x, (χ x : ℂ) ∂μ = if χ = 1 then 1 else 0 := by
   split_ifs with hχ
   · simp [hχ]
-  · obtain ⟨a, ha⟩ : ∃ a : G, χ a ≠ 1 := by
-      by_contra h
-      push Not at h
-      exact hχ (DFunLike.ext _ _ h)
+  · obtain ⟨a, ha⟩ := AddChar.ne_one_iff.mp hχ
     have h0 := χ.setIntegral_vadd_addSubgroup_eq_zero μ ⊤ 0 (AddSubgroup.mem_top a) ha
     simpa [Set.vadd_set_univ] using h0
-
-/-- **Orthogonality for an injective character family.** If `χ : AddChar I (AddChar G Circle)` is
-injective, then `∫ x, (χ i x : ℂ) ∂μ` equals `1` when `i = 0` and `0` otherwise. -/
-theorem integral_eq_ite_of_injective [IsProbabilityMeasure μ] {I : Type*} [AddMonoid I]
-    [DecidableEq I] {χ : AddChar I (AddChar G Circle)} (hinj : Function.Injective χ) (i : I) :
-    ∫ x, (χ i x : ℂ) ∂μ = if i = 0 then 1 else 0 := by
-  classical
-  have hiff : χ i = 1 ↔ i = 0 := by
-    rw [← AddChar.map_zero_eq_one (ψ := χ), hinj.eq_iff]
-  rw [(χ i).integral_eq_ite μ, if_congr hiff rfl rfl]
 
 /-- **Term-by-term extraction of trivial-character terms.** Let `ψ : ι → AddChar G Circle` be a
 measurable family of characters on `G` with a right-invariant probability measure `μ`, trivial
@@ -107,14 +96,16 @@ theorem tsum_eq_integral_tsum_smul [IsProbabilityMeasure μ] {ι E : Type*}
   classical
   let T : Set ι := Function.support fun i ↦ ‖c i‖
   have : Countable T := Set.countable_coe_iff.mpr hc.countable_support
+  have hT_eq : T = Function.support c := Set.ext fun i ↦ norm_ne_zero_iff
   have hterm (i : ι) : (∫ x, (ψ i x : ℂ) ∂μ) • c i = S.indicator c i := by
     rw [(ψ i).integral_eq_ite μ]
     simp [Set.indicator, hS i]
-  have hsupp_ind : Function.support (S.indicator c) ⊆ T := fun i hi ↦ by
-    have hc_ne : c i ≠ 0 := fun h0 ↦ hi (by simp [Set.indicator, h0])
-    exact norm_ne_zero_iff.mpr hc_ne
-  have hsupp_f (x : G) : Function.support (fun i : ι ↦ (ψ i x : ℂ) • c i) ⊆ T :=
-    fun i hi ↦ norm_ne_zero_iff.mpr fun h0 ↦ hi (by simp [h0])
+  have hsupp_ind : Function.support (S.indicator c) ⊆ T := by
+    rw [hT_eq, Set.support_indicator]
+    exact Set.inter_subset_right
+  have hsupp_f (x : G) : Function.support (fun i : ι ↦ (ψ i x : ℂ) • c i) ⊆ T := by
+    rw [hT_eq]
+    exact Function.support_smul_subset_right (fun i : ι ↦ (ψ i x : ℂ)) c
   have hint (i : T) : Integrable (fun x : G ↦ (ψ i x : ℂ) • c i) μ :=
     Integrable.of_bound ((hmeas i).smul_const (c i)) ‖c i‖
       (Filter.Eventually.of_forall fun x ↦ by rw [norm_smul, Circle.norm_coe, one_mul])
@@ -156,31 +147,5 @@ theorem integral_smul_eq_zero_of_smul_comp_add {E : Type*} [NormedAddCommGroup E
   have hsub : ((ψ a : ℂ) - c) • ∫ y, (ψ y : ℂ) • f y ∂μ = 0 := by
     rw [sub_smul, hcmul, sub_self]
   exact (smul_eq_zero.mp hsub).resolve_left (sub_ne_zero.mpr hψ)
-
-/-- On a compact additive group `G` with a nonzero right-invariant measure `μ`, if a family of
-continuous additive characters into a Hausdorff topological group `M` separates points of `G`,
-then `μ` assigns positive measure to every nonempty open set. -/
-theorem isOpenPosMeasure_of_separates {I M : Type*} [TopologicalSpace G] [CompactSpace G]
-    [Group M] [TopologicalSpace M] [T2Space M] [ContinuousMul M] [NeZero μ]
-    {ψ : I → AddChar G M} (hcont : ∀ i : I, Continuous (ψ i))
-    (hsep : ∀ x : G, (∀ i : I, ψ i x = 1) → x = 0) :
-    μ.IsOpenPosMeasure := by
-  refine ⟨fun U hU hUne ↦ ?_⟩
-  obtain ⟨x₀, hx₀⟩ := hUne
-  have hopen (x : G) : IsOpen ((· + (-x + x₀)) ⁻¹' U) :=
-    hU.preimage (AddChar.continuous_add_right_of_separates hcont hsep (-x + x₀))
-  have hcov : (Set.univ : Set G) ⊆ ⋃ x : G, (· + (-x + x₀)) ⁻¹' U := fun x _ ↦
-    Set.mem_iUnion.mpr ⟨x, by simpa [← add_assoc] using hx₀⟩
-  obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover (fun x : G ↦ (· + (-x + x₀)) ⁻¹' U)
-    hopen hcov
-  intro hμU
-  have h0 : μ Set.univ = 0 := by
-    refine nonpos_iff_eq_zero.mp ?_
-    calc μ Set.univ
-        ≤ μ (⋃ x ∈ s, (· + (-x + x₀)) ⁻¹' U) := measure_mono hs
-      _ ≤ ∑ x ∈ s, μ ((· + (-x + x₀)) ⁻¹' U) := measure_biUnion_finset_le s _
-      _ = ∑ _x ∈ s, μ U := Finset.sum_congr rfl fun x _ ↦ measure_preimage_add_right μ (-x + x₀) U
-      _ = 0 := by simp [hμU]
-  exact NeZero.ne μ (Measure.measure_univ_eq_zero.mp h0)
 
 end AddChar

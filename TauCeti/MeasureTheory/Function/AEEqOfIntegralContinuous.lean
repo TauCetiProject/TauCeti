@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Measure.Regular
 public import Mathlib.Topology.UrysohnsLemma
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.UrysohnsLemma
 
 /-!
@@ -213,24 +213,9 @@ theorem Continuous.eq_zero_of_forall_integral_smul_eq_zero {X 𝕜 : Type*} [Top
     [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X}
     [IsFiniteMeasure μ] [μ.IsOpenPosMeasure] [RCLike 𝕜] {g : X → 𝕜} (hg : Continuous g)
     (h : ∀ φ : C(X, 𝕜), ∫ x, φ x • g x ∂μ = 0) : g = 0 := by
-  have htest : ∫ x, star (g x) * g x ∂μ = 0 := by
-    simpa only [ContinuousMap.coe_mk, smul_eq_mul] using
-      h ⟨fun x ↦ star (g x), continuous_star.comp hg⟩
-  have hint_sq : Integrable (fun x : X ↦ star (g x) * g x) μ :=
-    ((continuous_star.comp hg).mul hg).integrable_of_hasCompactSupport (.of_compactSpace _)
-  have hre_pt (x : X) : RCLike.re (star (g x) * g x) = ‖g x‖ ^ 2 := by
-    rw [RCLike.star_def, RCLike.conj_mul, ← RCLike.ofReal_pow, RCLike.ofReal_re]
-  have hsq : ∫ x : X, ‖g x‖ ^ 2 ∂μ = 0 := by
-    have hre : ∫ x : X, RCLike.re (star (g x) * g x) ∂μ = 0 := by
-      rw [integral_re hint_sq, htest, map_zero]
-    simpa only [hre_pt] using hre
-  have hae : (fun x : X ↦ ‖g x‖ ^ 2) =ᵐ[μ] 0 :=
-    (integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
-      ((hg.norm.pow 2).integrable_of_hasCompactSupport (.of_compactSpace _))).mp hsq
-  funext x
-  have h0 : ‖g x‖ ^ 2 = 0 :=
-    congrFun ((Continuous.ae_eq_iff_eq μ (hg.norm.pow 2) continuous_const).mp hae) x
-  exact norm_eq_zero.mp (sq_eq_zero_iff.mp h0)
+  refine hg.eq_zero_of_integral_inner_self_eq_zero (𝕜 := 𝕜) (μ := μ) ?_
+  simpa only [RCLike.inner_apply', ← RCLike.star_def, ContinuousMap.coe_mk, smul_eq_mul] using
+    h ⟨fun x ↦ star (g x), continuous_star.comp hg⟩
 
 end DenseSpan
 
