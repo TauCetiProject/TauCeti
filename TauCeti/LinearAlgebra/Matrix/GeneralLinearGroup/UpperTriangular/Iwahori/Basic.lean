@@ -41,6 +41,10 @@ reduction to `GL_m(k)` is surjective, and this file computes in terms of the res
 * `TauCeti.index_iwahori_fin_two`: `[GL₂(R) : Iw] = q + 1`.
 * `TauCeti.iwahoriQuotientEquiv`: `Iw ⧸ Iw₁ ≃* (m → kˣ)`.
 * `TauCeti.relIndex_iwahoriOne_iwahori`: `[Iw : Iw₁] = (q - 1) ^ #m`.
+* `TauCeti.diagGL_mem_iwahori`, `TauCeti.isUnit_diag_of_mem_iwahori`,
+  `TauCeti.inv_diagGL_mul_mem_iwahoriOne`: every diagonal matrix of units lies in `Iw`, the
+  diagonal entries of any `g ∈ Iw` are units, and `(diagGL d)⁻¹ * g ∈ Iw₁` when `d` matches the
+  diagonal of `g`.
 * `TauCeti.iwahoriOne_le_parahoricSubgroup_decide_eq_bot`: `Iw₁` lies in the line-stabilizer
   parahoric subgroup `parahoricSubgroup (fun i ↦ decide (i = ⊥)) 𝔪`.
 * `TauCeti.exists_mem_iwahoriOne_mul_row_bot_eq_zero`: an element of the line-stabilizer parahoric
@@ -95,6 +99,29 @@ variable {m R}
 /-- The pro-`p` Iwahori subgroup lies in the Iwahori subgroup. -/
 theorem iwahoriOne_le_iwahori : iwahoriOne m R ≤ iwahori m R :=
   upperUnitriangularCongruenceSubgroup_le_upperTriangularCongruenceSubgroup
+
+/-- Every diagonal matrix of units lies in the Iwahori subgroup. -/
+theorem diagGL_mem_iwahori (d : m → Rˣ) : diagGL d ∈ iwahori m R :=
+  mem_upperTriangularCongruenceSubgroup_iff.mpr fun _ _ hji ↦ by simp [hji.ne']
+
+/-- Every diagonal entry of an element of the Iwahori subgroup is a unit. -/
+theorem isUnit_diag_of_mem_iwahori {g : GL m R} (hg : g ∈ iwahori m R) (i : m) :
+    IsUnit ((g : Matrix m m R) i i) :=
+  have := isLocalHom_of_le_jacobson (ringJacobson_eq_maximalIdeal R).ge
+  isUnit_of_map_unit (Ideal.Quotient.mk (maximalIdeal R)) _ <| by
+    rw [← diag_apply_val ⟨g, hg⟩]
+    exact Units.isUnit _
+
+/-- Dividing an element `g ∈ iwahori m R` on the left by its diagonal `diagGL d` lands in the
+pro-`p` Iwahori subgroup `iwahoriOne m R`. -/
+theorem inv_diagGL_mul_mem_iwahoriOne {g : GL m R} (hg : g ∈ iwahori m R) {d : m → Rˣ}
+    (hd : ∀ i, (d i : R) = (g : Matrix m m R) i i) :
+    (diagGL d)⁻¹ * g ∈ iwahoriOne m R := by
+  rw [iwahoriOne, mem_upperUnitriangularCongruenceSubgroup_iff]
+  refine ⟨fun i j hji ↦ ?_, fun i ↦ ?_⟩
+  · rw [Units.val_mul, ← map_inv, diagGL_coe, Matrix.diagonal_mul]
+    exact Ideal.mul_mem_left _ _ (mem_upperTriangularCongruenceSubgroup_iff.mp hg hji)
+  · simp [← map_inv, Matrix.diagonal_mul, ← hd i]
 
 /-- For any antitone labelling `τ : m → α`, the pro-`p` Iwahori subgroup `iwahoriOne m R` is
 contained in `parahoricSubgroup τ (maximalIdeal R)`. -/
