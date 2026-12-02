@@ -62,6 +62,26 @@ namespace TauCeti.NumberField
 
 variable {K ι : Type*} [Field K] [Fintype ι]
 
+/-- The height hypothesis of the generalized Roth lemma along hyperplanes, from a height bound
+`L ≤ C₂ ∑ h, d h` and `(card ι - 1) σ⁻¹ (C₂ + 4 m [K : ℚ]) ∑ h', d h' ≤ x`, as
+`d 0 ≤ ∑ h', d h'`. -/
+private theorem card_sub_one_mul_inv_mul_logHeight_add_le [NumberField K] [Nonempty ι] {m : ℕ}
+    [NeZero m] {d : Fin m → ℕ} {σ L C₂ x : ℝ} (hσ₀ : 0 < σ) (hL : L ≤ C₂ * ∑ h, (d h : ℝ))
+    (hx : (Fintype.card ι - 1) * σ⁻¹ * (C₂ + 4 * m * finrank ℚ K) * ∑ h', (d h' : ℝ) ≤ x) :
+    (Fintype.card ι - 1 : ℝ) * σ⁻¹ * (L + 4 * m * d 0 * finrank ℚ K) ≤ x := by
+  refine le_trans ?_ hx
+  have hc : 0 ≤ (Fintype.card ι - 1 : ℝ) * σ⁻¹ := by
+    have : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos
+    exact mul_nonneg (by linarith) (inv_nonneg.mpr hσ₀.le)
+  have hd0 : (d 0 : ℝ) ≤ ∑ h', (d h' : ℝ) :=
+    single_le_sum (f := fun h' ↦ (d h' : ℝ)) (fun _ _ ↦ Nat.cast_nonneg _) (mem_univ 0)
+  have hK : (0 : ℝ) ≤ 4 * m * finrank ℚ K := by positivity
+  calc (Fintype.card ι - 1 : ℝ) * σ⁻¹ * (L + 4 * m * d 0 * finrank ℚ K)
+      ≤ (Fintype.card ι - 1 : ℝ) * σ⁻¹ * ((C₂ + 4 * m * finrank ℚ K) * ∑ h', (d h' : ℝ)) := by
+        refine mul_le_mul_of_nonneg_left ?_ hc
+        nlinarith
+    _ = _ := by ring
+
 /-- **A nonvanishing derivative at a grid point of a chain of hyperplanes** (Bombieri–Gubler,
 Theorem 7.5.13, Steps IV–VI). Let `F` be a finite set of linear forms on `ι → K` and `m ≥ 1`, with
 `4 log (2 #F) < card ι (card ι + 1) η² m` and `0 < σ ≤ 1 / 2`, `4 σ ^ (1 / 2 ^ (m - 1)) < η`.
@@ -104,8 +124,8 @@ theorem exists_isMultiHomogeneous_eval_sum_intCast_mul_ne_zero [NumberField K] [
   obtain ⟨P, hP0, hPhom, hPlog, hband, -⟩ := hP d hd
   -- Siegel's polynomial has a derivative of small order surviving on the hyperplanes.
   obtain ⟨I, hIθ, hIne⟩ :=
-    exists_sum_div_le_aeval_hasseDeriv_ne_zero hd₀ hσ₀ hσ hratio hP0 hPhom (fun _ ↦ le_rfl) hPlog
-      hy hV
+    exists_sum_div_le_aeval_hasseDeriv_ne_zero hd₀ hσ₀ hσ hratio hP0 hPhom (fun _ ↦ le_rfl) hy
+      fun h ↦ card_sub_one_mul_inv_mul_logHeight_add_le hσ₀ hPlog (hV h)
   have hI : ∑ h, (∑ i, (I (h, i) : ℝ)) / d h < m * η / 2 := hIθ.trans_lt (by nlinarith)
   -- Evertse's grid lemma moves the nonvanishing to an integer point.
   have hb (h : Fin m) : ∃ a, y h a ≠ 0 := by
