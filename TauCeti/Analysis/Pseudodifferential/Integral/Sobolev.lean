@@ -23,11 +23,12 @@ between Sobolev spaces `H^s(ℝⁿ; V) → H^{s - m'}(ℝⁿ; W)`, for Hilbert s
 `Op(∫ a y dμ(y)) = ∫ Op(a y) dμ(y)`
 
 whenever every `a y` vanishes at the positions outside one compact set and `m < m'`
-(`TauCeti.Symbol.quantizeSobolev_inclusion_integral`). The quantizations are continuous in `y` in
-operator norm (`TauCeti.Symbol.integrable_quantizeSobolev_inclusion`), because the family is
-continuous into the symbols of order `m'`
-(`TauCeti.Symbol.continuous_inclusion_of_continuous_jets`) but in general not into those of order
-`m`. This is why the comparison is made in the operator space of order `m'`. Composing with the
+(`TauCeti.Symbol.quantizeSobolev_inclusion_integral`). The quantizations are Bochner integrable in
+operator norm (`TauCeti.Symbol.integrable_quantizeSobolev_inclusion`), since they depend
+continuously on `y` (`TauCeti.Symbol.continuous_quantizeSobolev` applied to
+`TauCeti.Symbol.continuous_inclusion_of_continuous_jets`): the family is continuous into the
+symbols of order `m'` but in general not into those of order `m`. This is why the comparison is
+made in the operator space of order `m'`. Composing with the
 inclusion `H^{s - m} ⊆ H^{s - m'}` (`TauCeti.Symbol.quantizeSobolev_inclusion`) reads it for the
 operator `H^s → H^{s - m}` of the integral.
 

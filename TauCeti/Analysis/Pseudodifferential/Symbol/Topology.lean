@@ -63,8 +63,8 @@ The main results are:
   order `m` with jointly continuous mixed derivatives and locally parameter-uniform estimates is
   continuous into the symbols of every order `m' > m`. At large frequencies the gap `m' - m` makes
   the difference of two members small, and at bounded frequencies the derivatives are uniformly
-  continuous in the parameter. This frequency split generalizes the proof that was given for
-  `TauCeti.ParameterSymbol.continuousOn_inclusion_toSymbol`, which is now derived from it.
+  continuous in the parameter. `TauCeti.ParameterSymbol.continuousOn_inclusion_toSymbol` is an
+  instance of this criterion.
 
 On a nonempty compact set, the constant symbol `T` has seminorm `‖T‖` without derivatives; with
 any derivative its seminorms vanish (`TauCeti.Symbol.seminorm_const_nil_nil`,

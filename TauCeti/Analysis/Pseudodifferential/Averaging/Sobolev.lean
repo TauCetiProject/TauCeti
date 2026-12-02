@@ -19,11 +19,15 @@ is the Bochner integral of the quantizations as operators `H^s(ℝⁿ; V) → H^
 `m' > m` (`TauCeti.Symbol.quantizeSobolev_inclusion_integral`). This file applies that identity to
 the family `g ↦ g • a` of transported symbols.
 
-The group acts on `H^s(ℝⁿ; V)` by `g • u = σ(g) ∘ u ∘ ρ(g)⁻¹` (`TauCeti.besselPotentialRep`), and
-the quantization of a transported symbol is the conjugated operator, `Op(g • a) = g • Op(a) • g⁻¹`
-(`TauCeti.Symbol.quantizeSobolev_transport_eq_besselPotentialRep`; for general isomorphisms
-`TauCeti.Symbol.quantizeSobolev_transport_comp`). Hence, for symbols with compact spatial support,
-the averaged quantization is the Bochner average of the conjugated operators,
+The group acts on `H^{s,p}(ℝⁿ; V)`, `1 < p < ∞`, by `g • u = σ(g) ∘ u ∘ ρ(g)⁻¹`
+(`TauCeti.besselPotentialRep`). On `H^s = H^{s,2}` the quantization of a transported symbol
+intertwines these actions, `Op(g • a) ∘ g = g ∘ Op(a)`
+(`TauCeti.Symbol.quantizeSobolev_transport_comp_besselPotentialRep`; for general isomorphisms
+`TauCeti.Symbol.quantizeSobolev_transport_comp`), so it is the conjugated operator
+`Op(g • a) = g • Op(a) • g⁻¹`
+(`TauCeti.Symbol.quantizeSobolev_transport_eq_besselPotentialRep`). Hence, for symbols with
+compact spatial support, the averaged quantization is the Bochner average of the conjugated
+operators,
 
 `Op(avg a) = ∫ g • Op(a) • g⁻¹ dμ(g)` as operators `H^s → H^{s - m'}`
 
@@ -35,7 +39,9 @@ Atiyah–Singer. For a left-invariant measure the averaged operator `H^s → H^{
 ## Main declarations
 
 * `TauCeti.besselPotentialRep`: the representation `g • u = σ(g) ∘ u ∘ ρ(g)⁻¹` of `G` on
-  `H^s(ℝⁿ; V)`.
+  `H^{s,p}(ℝⁿ; V)`.
+* `TauCeti.Symbol.quantizeSobolev_transport_comp_besselPotentialRep`: the intertwining relation
+  `Op(g • a) ∘ g = g ∘ Op(a)`.
 * `TauCeti.Symbol.quantizeSobolev_transport_eq_besselPotentialRep`: `Op(g • a) = g • Op(a) • g⁻¹`.
 * `TauCeti.Symbol.quantizeSobolev_inclusion_average`: the averaged quantization is the Bochner
   average of the conjugated quantizations.
@@ -55,7 +61,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set
-open scoped SchwartzMap BesselPotentialSpace
+open scoped ENNReal SchwartzMap BesselPotentialSpace
 
 namespace TauCeti
 
@@ -107,21 +113,21 @@ end Symbol
 section BesselPotentialRep
 
 variable {G : Type*} [Group G] {n : ℕ} {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
-  [CompleteSpace V]
+  [CompleteSpace V] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- The action `u ↦ σ(g) ∘ u ∘ ρ(g)⁻¹` on `H^s(ℝⁿ; V)` of an element `g`. -/
+/-- The action `u ↦ σ(g) ∘ u ∘ ρ(g)⁻¹` on `H^{s,p}(ℝⁿ; V)` of an element `g`. -/
 private def besselPotentialRepFun (ρ : G →* (CoordinateSpace n ≃L[ℝ] CoordinateSpace n))
-    (σ : G →* (V ≃L[ℂ] V)) (s : ℝ) (g : G) :
-    H^{s}(CoordinateSpace n, V) →L[ℂ] H^{s}(CoordinateSpace n, V) :=
-  BesselPotentialSpace.postcomp _ s 2 (σ g : V →L[ℂ] V) ∘L
-    (BesselPotentialSpace.compContinuousLinearEquiv V ENNReal.one_lt_two ENNReal.ofNat_ne_top s
-      (ρ g).symm : H^{s}(CoordinateSpace n, V) →L[ℂ] H^{s}(CoordinateSpace n, V))
+    (σ : G →* (V ≃L[ℂ] V)) (hp : 1 < p) (hp_top : p ≠ ∞) (s : ℝ) (g : G) :
+    H^{s, p}(CoordinateSpace n, V) →L[ℂ] H^{s, p}(CoordinateSpace n, V) :=
+  BesselPotentialSpace.postcomp _ s p (σ g : V →L[ℂ] V) ∘L
+    (BesselPotentialSpace.compContinuousLinearEquiv V hp hp_top s (ρ g).symm :
+      H^{s, p}(CoordinateSpace n, V) →L[ℂ] H^{s, p}(CoordinateSpace n, V))
 
 private theorem besselPotentialRepFun_toBesselPotentialSpaceCLM
-    (ρ : G →* (CoordinateSpace n ≃L[ℝ] CoordinateSpace n)) (σ : G →* (V ≃L[ℂ] V)) (s : ℝ) (g : G)
-    (u : 𝓢(CoordinateSpace n, V)) :
-    besselPotentialRepFun ρ σ s g (SchwartzMap.toBesselPotentialSpaceCLM s 2 u) =
-      SchwartzMap.toBesselPotentialSpaceCLM s 2 (schwartzRep ρ σ g u) := by
+    (ρ : G →* (CoordinateSpace n ≃L[ℝ] CoordinateSpace n)) (σ : G →* (V ≃L[ℂ] V)) (hp : 1 < p)
+    (hp_top : p ≠ ∞) (s : ℝ) (g : G) (u : 𝓢(CoordinateSpace n, V)) :
+    besselPotentialRepFun ρ σ hp hp_top s g (SchwartzMap.toBesselPotentialSpaceCLM s p u) =
+      SchwartzMap.toBesselPotentialSpaceCLM s p (schwartzRep ρ σ g u) := by
   simp only [besselPotentialRepFun, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     BesselPotentialSpace.compContinuousLinearEquiv_toBesselPotentialSpaceCLM,
     ← SchwartzMap.toBesselPotentialSpaceCLM_postcompCLM]
@@ -129,46 +135,47 @@ private theorem besselPotentialRepFun_toBesselPotentialSpaceCLM
   ext x
   simp
 
-/-- The representation of `G` on the Sobolev space `H^s(ℝⁿ; V)` induced by actions `ρ` on `ℝⁿ`
-and `σ` on `V`: `(g • u)(x) = σ(g) u(ρ(g)⁻¹ x)`. On Schwartz functions it is
+/-- The representation of `G` on the Bessel-potential space `H^{s,p}(ℝⁿ; V)`, `1 < p < ∞`, induced
+by actions `ρ` on `ℝⁿ` and `σ` on `V`: `(g • u)(x) = σ(g) u(ρ(g)⁻¹ x)`. On Schwartz functions it is
 `TauCeti.schwartzRep` (`TauCeti.besselPotentialRep_toBesselPotentialSpaceCLM`). -/
 def besselPotentialRep (ρ : G →* (CoordinateSpace n ≃L[ℝ] CoordinateSpace n))
-    (σ : G →* (V ≃L[ℂ] V)) (s : ℝ) :
-    G →* (H^{s}(CoordinateSpace n, V) →L[ℂ] H^{s}(CoordinateSpace n, V)) where
-  toFun := besselPotentialRepFun ρ σ s
-  map_one' := BesselPotentialSpace.continuousLinearMap_ext ENNReal.ofNat_ne_top fun u ↦ by
+    (σ : G →* (V ≃L[ℂ] V)) (hp : 1 < p) (hp_top : p ≠ ∞) (s : ℝ) :
+    G →* (H^{s, p}(CoordinateSpace n, V) →L[ℂ] H^{s, p}(CoordinateSpace n, V)) where
+  toFun := besselPotentialRepFun ρ σ hp hp_top s
+  map_one' := BesselPotentialSpace.continuousLinearMap_ext hp_top fun u ↦ by
     rw [besselPotentialRepFun_toBesselPotentialSpaceCLM, map_one, one_apply_eq_self,
       one_apply_eq_self]
-  map_mul' g h := BesselPotentialSpace.continuousLinearMap_ext ENNReal.ofNat_ne_top fun u ↦ by
+  map_mul' g h := BesselPotentialSpace.continuousLinearMap_ext hp_top fun u ↦ by
     rw [mul_apply_eq_comp, besselPotentialRepFun_toBesselPotentialSpaceCLM, map_mul,
       mul_apply_eq_comp, besselPotentialRepFun_toBesselPotentialSpaceCLM,
       besselPotentialRepFun_toBesselPotentialSpaceCLM]
 
-/-- The action of `g` on `H^s(ℝⁿ; V)` is `u ↦ σ(g) ∘ u ∘ ρ(g)⁻¹`: the pullback along `ρ(g)⁻¹`
+/-- The action of `g` on `H^{s,p}(ℝⁿ; V)` is `u ↦ σ(g) ∘ u ∘ ρ(g)⁻¹`: the pullback along `ρ(g)⁻¹`
 followed by `σ(g)`. -/
 theorem besselPotentialRep_apply (ρ : G →* (CoordinateSpace n ≃L[ℝ] CoordinateSpace n))
-    (σ : G →* (V ≃L[ℂ] V)) (s : ℝ) (g : G) :
-    besselPotentialRep ρ σ s g =
-      BesselPotentialSpace.postcomp _ s 2 (σ g : V →L[ℂ] V) ∘L
-        (BesselPotentialSpace.compContinuousLinearEquiv V ENNReal.one_lt_two ENNReal.ofNat_ne_top s
-          (ρ g).symm : H^{s}(CoordinateSpace n, V) →L[ℂ] H^{s}(CoordinateSpace n, V)) :=
+    (σ : G →* (V ≃L[ℂ] V)) (hp : 1 < p) (hp_top : p ≠ ∞) (s : ℝ) (g : G) :
+    besselPotentialRep ρ σ hp hp_top s g =
+      BesselPotentialSpace.postcomp _ s p (σ g : V →L[ℂ] V) ∘L
+        (BesselPotentialSpace.compContinuousLinearEquiv V hp hp_top s (ρ g).symm :
+          H^{s, p}(CoordinateSpace n, V) →L[ℂ] H^{s, p}(CoordinateSpace n, V)) :=
   (rfl)
 
-/-- On Schwartz functions the representation on `H^s(ℝⁿ; V)` is `TauCeti.schwartzRep`. -/
+/-- On Schwartz functions the representation on `H^{s,p}(ℝⁿ; V)` is `TauCeti.schwartzRep`. -/
 @[simp]
 theorem besselPotentialRep_toBesselPotentialSpaceCLM
-    (ρ : G →* (CoordinateSpace n ≃L[ℝ] CoordinateSpace n)) (σ : G →* (V ≃L[ℂ] V)) (s : ℝ) (g : G)
-    (u : 𝓢(CoordinateSpace n, V)) :
-    besselPotentialRep ρ σ s g (SchwartzMap.toBesselPotentialSpaceCLM s 2 u) =
-      SchwartzMap.toBesselPotentialSpaceCLM s 2 (schwartzRep ρ σ g u) :=
-  besselPotentialRepFun_toBesselPotentialSpaceCLM ρ σ s g u
+    (ρ : G →* (CoordinateSpace n ≃L[ℝ] CoordinateSpace n)) (σ : G →* (V ≃L[ℂ] V)) (hp : 1 < p)
+    (hp_top : p ≠ ∞) (s : ℝ) (g : G) (u : 𝓢(CoordinateSpace n, V)) :
+    besselPotentialRep ρ σ hp hp_top s g (SchwartzMap.toBesselPotentialSpaceCLM s p u) =
+      SchwartzMap.toBesselPotentialSpaceCLM s p (schwartzRep ρ σ g u) :=
+  besselPotentialRepFun_toBesselPotentialSpaceCLM ρ σ hp hp_top s g u
 
-/-- On distributions the representation on `H^s(ℝⁿ; V)` is the pullback along `ρ(g)⁻¹` followed
-by `σ(g)`. -/
+/-- On distributions the representation on `H^{s,p}(ℝⁿ; V)` is the pullback along `ρ(g)⁻¹`
+followed by `σ(g)`. -/
 @[simp]
 theorem toDistr_besselPotentialRep (ρ : G →* (CoordinateSpace n ≃L[ℝ] CoordinateSpace n))
-    (σ : G →* (V ≃L[ℂ] V)) (s : ℝ) (g : G) (u : H^{s}(CoordinateSpace n, V)) :
-    (besselPotentialRep ρ σ s g u).toDistr =
+    (σ : G →* (V ≃L[ℂ] V)) (hp : 1 < p) (hp_top : p ≠ ∞) (s : ℝ) (g : G)
+    (u : H^{s, p}(CoordinateSpace n, V)) :
+    (besselPotentialRep ρ σ hp hp_top s g u).toDistr =
       PointwiseConvergenceCLM.postcomp _ (σ g : V →L[ℂ] V)
         (TemperedDistribution.compCLMOfContinuousLinearEquiv V (ρ g).symm u.toDistr) := by
   simp only [besselPotentialRep_apply, ContinuousLinearMap.comp_apply,
@@ -194,25 +201,36 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [ContinuousInv G] [CompactSp
 
 omit [TopologicalSpace G] [ContinuousInv G] [CompactSpace G] [MeasurableSpace G]
   [OpensMeasurableSpace G] [IsFiniteMeasure μ] in
+/-- **Quantization of a transported symbol intertwines the representations**:
+`Op(g • a) ∘ g = g ∘ Op(a)` on Sobolev spaces, for the representations
+`TauCeti.besselPotentialRep` on `H^s(ℝⁿ; V)` and `H^{s - m}(ℝⁿ; W)`. -/
+theorem quantizeSobolev_transport_comp_besselPotentialRep {a : Symbol n V W m}
+    (ha : a.HasCompactSpatialSupport) (s : ℝ) (g : G) :
+    (transport (ρ g) (σ g) (τ g) a).quantizeSobolev (ha.transport _ _ _) s ∘L
+        besselPotentialRep ρ σ ENNReal.one_lt_two ENNReal.ofNat_ne_top s g =
+      besselPotentialRep ρ τ ENNReal.one_lt_two ENNReal.ofNat_ne_top (s - m) g ∘L
+        a.quantizeSobolev ha s := by
+  simpa only [besselPotentialRep_apply, ContinuousLinearMap.comp_assoc] using
+    quantizeSobolev_transport_comp (ρ g) (σ g) (τ g) ha s
+
+omit [TopologicalSpace G] [ContinuousInv G] [CompactSpace G] [MeasurableSpace G]
+  [OpensMeasurableSpace G] [IsFiniteMeasure μ] in
 /-- **Quantization of a transported symbol is the conjugated operator**:
 `Op(g • a) = g • Op(a) • g⁻¹` on Sobolev spaces, for the representations
 `TauCeti.besselPotentialRep` on `H^s(ℝⁿ; V)` and `H^{s - m}(ℝⁿ; W)`. -/
 theorem quantizeSobolev_transport_eq_besselPotentialRep {a : Symbol n V W m}
     (ha : a.HasCompactSpatialSupport) (s : ℝ) (g : G) :
     (transport (ρ g) (σ g) (τ g) a).quantizeSobolev (ha.transport _ _ _) s =
-      besselPotentialRep ρ τ (s - m) g ∘L a.quantizeSobolev ha s ∘L
-        besselPotentialRep ρ σ s g⁻¹ := by
-  -- The intertwining relation `Op(g • a) ∘ g = g ∘ Op(a)`, composed on the right with `g⁻¹`.
-  have h : (transport (ρ g) (σ g) (τ g) a).quantizeSobolev (ha.transport _ _ _) s ∘L
-      besselPotentialRep ρ σ s g = besselPotentialRep ρ τ (s - m) g ∘L a.quantizeSobolev ha s := by
-    simpa only [besselPotentialRep_apply, ContinuousLinearMap.comp_assoc] using
-      quantizeSobolev_transport_comp (ρ g) (σ g) (τ g) ha s
-  have hg : besselPotentialRep ρ σ s g ∘L besselPotentialRep ρ σ s g⁻¹ =
-      ContinuousLinearMap.id ℂ _ := by
+      besselPotentialRep ρ τ ENNReal.one_lt_two ENNReal.ofNat_ne_top (s - m) g ∘L
+        a.quantizeSobolev ha s ∘L
+          besselPotentialRep ρ σ ENNReal.one_lt_two ENNReal.ofNat_ne_top s g⁻¹ := by
+  have hg : besselPotentialRep ρ σ ENNReal.one_lt_two ENNReal.ofNat_ne_top s g ∘L
+      besselPotentialRep ρ σ ENNReal.one_lt_two ENNReal.ofNat_ne_top s g⁻¹ =
+        ContinuousLinearMap.id ℂ _ := by
     rw [← ContinuousLinearMap.mul_def, ← map_mul, mul_inv_cancel, map_one,
       ContinuousLinearMap.one_def]
-  rw [← ContinuousLinearMap.comp_assoc, ← h, ContinuousLinearMap.comp_assoc, hg,
-    ContinuousLinearMap.comp_id]
+  rw [← ContinuousLinearMap.comp_assoc, ← quantizeSobolev_transport_comp_besselPotentialRep,
+    ContinuousLinearMap.comp_assoc, hg, ContinuousLinearMap.comp_id]
 
 include hρ hσ hτ in
 /-- **The averaged quantization is the average of the conjugated quantizations.** For a symbol
@@ -227,26 +245,15 @@ theorem quantizeSobolev_inclusion_average (h : m < m') {a : Symbol n V W m}
     (ha : a.HasCompactSpatialSupport) (s : ℝ) :
     (inclusion h.le (average μ hρ hσ hτ a)).quantizeSobolev
         ((ha.average μ hρ hσ hτ).inclusion h.le) s =
-      ∫ g, besselPotentialRep ρ τ (s - m') g ∘L
+      ∫ g, besselPotentialRep ρ τ ENNReal.one_lt_two ENNReal.ofNat_ne_top (s - m') g ∘L
         (inclusion h.le a).quantizeSobolev (ha.inclusion h.le) s ∘L
-          besselPotentialRep ρ σ s g⁻¹ ∂μ := by
-  -- All the transported symbols `g • a` vanish outside the compact set `ρ(G) K`.
-  obtain ⟨K, hK, hKa⟩ := hasCompactSpatialSupport_iff.1 ha
-  set K' : TopologicalSpace.Compacts (CoordinateSpace n) :=
-    ⟨(fun q : G × CoordinateSpace n ↦ ρ q.1 q.2) '' (univ ×ˢ K),
-      (isCompact_univ.prod hK).image ((hρ.comp continuous_fst).clm_apply continuous_snd)⟩
-  have hK'a : ∀ g, ∀ x ∉ K', ∀ ξ, (transport (ρ g) (σ g) (τ g) a).coefficient (x, ξ) = 0 := by
-    intro g x hx ξ
-    have hg : (ρ g).symm x ∉ K := fun hgx ↦
-      hx ⟨(g, (ρ g).symm x), ⟨mem_univ _, hgx⟩, by simp⟩
-    simp [hKa _ hg]
-  have h₁ := quantizeSobolev_inclusion_integral μ (fun g ↦ transport (ρ g) (σ g) (τ g) a)
-    (continuous_iteratedFDeriv_transport hρ hσ hτ a) (exists_bound_transport hρ hσ hτ a) h K'
-    hK'a s
-  have hav : average μ hρ hσ hτ a = integral μ (fun g ↦ transport (ρ g) (σ g) (τ g) a)
-      (continuous_iteratedFDeriv_transport hρ hσ hτ a) (exists_bound_transport hρ hσ hτ a) :=
-    Symbol.ext (funext fun p ↦ by simp)
-  refine Eq.trans (by congr 1; rw [hav]) (h₁.trans (integral_congr_ae (.of_forall fun g ↦ ?_)))
+          besselPotentialRep ρ σ ENNReal.one_lt_two ENNReal.ofNat_ne_top s g⁻¹ ∂μ := by
+  -- All the transported symbols `g • a` vanish outside one compact set `K`.
+  obtain ⟨K, hK, hKa⟩ := ha.exists_isCompact_transport_coefficient_eq_zero hρ (σ := σ) (τ := τ)
+  refine Eq.trans (by congr 1; rw [average_eq_integral])
+    ((quantizeSobolev_inclusion_integral μ (fun g ↦ transport (ρ g) (σ g) (τ g) a)
+      (continuous_iteratedFDeriv_transport hρ hσ hτ a) (exists_bound_transport hρ hσ hτ a) h
+      ⟨K, hK⟩ hKa s).trans (integral_congr_ae (.of_forall fun g ↦ ?_)))
   dsimp only
   rw [← quantizeSobolev_transport_eq_besselPotentialRep]
   congr 1
@@ -262,17 +269,17 @@ and a symbol `a` with compact spatial support, the quantization `H^s → H^{s - 
 theorem quantizeSobolev_average_comp_besselPotentialRep {a : Symbol n V W m}
     (ha : a.HasCompactSpatialSupport) (s : ℝ) (h : G) :
     (average μ hρ hσ hτ a).quantizeSobolev (ha.average μ hρ hσ hτ) s ∘L
-        besselPotentialRep ρ σ s h =
-      besselPotentialRep ρ τ (s - m) h ∘L
+        besselPotentialRep ρ σ ENNReal.one_lt_two ENNReal.ofNat_ne_top s h =
+      besselPotentialRep ρ τ ENNReal.one_lt_two ENNReal.ofNat_ne_top (s - m) h ∘L
         (average μ hρ hσ hτ a).quantizeSobolev (ha.average μ hρ hσ hτ) s := by
-  have h₁ := quantizeSobolev_transport_comp (ρ h) (σ h) (τ h) (ha.average μ hρ hσ hτ) s
   have h₂ : (transport (ρ h) (σ h) (τ h) (average μ hρ hσ hτ a)).quantizeSobolev
       ((ha.average μ hρ hσ hτ).transport _ _ _) s =
         (average μ hρ hσ hτ a).quantizeSobolev (ha.average μ hρ hσ hτ) s := by
     congr 1
     exact transport_average μ hρ hσ hτ a h
-  rw [h₂] at h₁
-  simpa only [besselPotentialRep_apply, ContinuousLinearMap.comp_assoc] using h₁
+  have h₁ := quantizeSobolev_transport_comp_besselPotentialRep (ρ := ρ) (σ := σ) (τ := τ)
+    (ha.average μ hρ hσ hτ) s h
+  rwa [h₂] at h₁
 
 end Average
 
