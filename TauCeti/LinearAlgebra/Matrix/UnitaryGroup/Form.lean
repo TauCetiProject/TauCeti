@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import Mathlib.LinearAlgebra.Matrix.SemiringInverse
 
 /-!
 # The unitary group of a sesquilinear form
@@ -55,6 +56,8 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
 * `Matrix.map_mem_unitaryGroupOf`: a ring homomorphism commuting with the involutions maps
   `unitaryGroupOf A` into `unitaryGroupOf (A.map f)`.
 * `Matrix.val_inv_of_mem_unitaryGroupOf`: the inverse of `g` is `A⁻¹ * star g * A`.
+* `Matrix.star_inv_mem_unitaryGroupOf`: for `S * K = 1` over a commutative star semiring,
+  `g ∈ unitaryGroupOf S` implies `star g⁻¹ ∈ unitaryGroupOf K`.
 Base change along a star-preserving ring map is bundled as `Matrix.unitaryGroupOf.map`.
 A change of frame is bundled as `Matrix.unitaryGroupOf.frameEquiv`, over any star semiring;
 it does not require an algebra over a scalar field. Their coercion lemmas expose the underlying
@@ -190,6 +193,31 @@ theorem star_mul_mul_mul_eq_of_mem_unitaryGroupOf {B x : Matrix n n R}
     ← star_eq_conjTranspose, mem_unitaryGroupOf_iff.1 hg]
 
 end Semiring
+
+section CommSemiring
+
+variable {R : Type*} [CommSemiring R] [StarRing R]
+
+/-- If `S * K = 1` over a commutative star semiring, then `g ∈ unitaryGroupOf S` implies
+`star g⁻¹ ∈ unitaryGroupOf K` (i.e. `g⁻¹ * K * (g⁻¹)ᴴ = K`). -/
+theorem star_inv_mem_unitaryGroupOf {S K : Matrix n n R} (hSK : S * K = 1)
+    {g : GL n R} (hg : g ∈ unitaryGroupOf S) :
+    star g⁻¹ ∈ unitaryGroupOf K := by
+  have hKS : K * S = 1 := mul_eq_one_comm.mp hSK
+  have h1 : star ((g⁻¹ : GL n R) : Matrix n n R) * S = S * g := by
+    have h := congrArg (star ((g⁻¹ : GL n R) : Matrix n n R) * ·) (mem_unitaryGroupOf_iff.mp hg)
+    simpa only [← Matrix.mul_assoc, ← star_mul, Units.mul_inv, star_one, Matrix.one_mul] using
+      h.symm
+  rw [mem_unitaryGroupOf_iff, Units.coe_star, star_star]
+  calc ((g⁻¹ : GL n R) : Matrix n n R) * K * star ((g⁻¹ : GL n R) : Matrix n n R)
+      = ((g⁻¹ : GL n R) : Matrix n n R) * K *
+          (star ((g⁻¹ : GL n R) : Matrix n n R) * S) * K := by
+        rw [Matrix.mul_assoc _ _ K, Matrix.mul_assoc _ S K, hSK, Matrix.mul_one]
+    _ = ((g⁻¹ : GL n R) : Matrix n n R) * (K * S) * g * K := by
+        rw [h1]; simp only [Matrix.mul_assoc]
+    _ = K := by rw [hKS, Matrix.mul_one, Units.inv_mul, Matrix.one_mul]
+
+end CommSemiring
 
 section CommRing
 

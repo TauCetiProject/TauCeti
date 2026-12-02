@@ -147,8 +147,9 @@ theorem le_restrictedRootSpace_zero (h𝔞 : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅
 theorem lie_mem_restrictedRootSpace (hx : x ∈ 𝔞.restrictedRootSpace μ)
     (hy : y ∈ 𝔞.restrictedRootSpace ν) : ⁅x, y⁆ ∈ 𝔞.restrictedRootSpace (μ + ν) := by
   rw [restrictedRootSpace_eq_iInf] at hx hy ⊢
+  rw [ad_eq_toEnd] at hy ⊢
   simp only [LinearMap.add_apply]
-  exact TauCeti.lie_mem_iInf_eigenspace_ad (H := ((↑) : 𝔞 → L)) hx hy
+  exact TauCeti.lie_mem_iInf_eigenspace_toEnd_add (H := ((↑) : 𝔞 → L)) hx hy
 
 /-- The powers of `ad x` for `x ∈ 𝔤_μ` carry `𝔤_ν` into `𝔤_{ν + kμ}`. Analogue of Mathlib's
 `LieAlgebra.toEnd_pow_apply_mem` for root spaces of a Cartan subalgebra. -/

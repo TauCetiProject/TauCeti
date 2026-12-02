@@ -75,6 +75,24 @@ theorem alphaBar_succ (β : ℕ → ℝ) (t : ℕ) :
     alphaBar β (t + 1) = alphaBar β t * (1 - β (t + 1)) := by
   rw [alphaBar, prod_Icc_succ_top (by lia), ← alphaBar]
 
+/-- A cumulative signal level other than `1` is taken at a step `t ≠ 0`, since
+`alphaBar β 0 = 1`. -/
+theorem ne_zero_of_alphaBar_ne_one {t : ℕ} (h : alphaBar β t ≠ 1) : t ≠ 0 := by
+  rintro rfl
+  exact h (alphaBar_zero β)
+
+/-- At a step `t ≠ 0` the cumulative signal level is `alphaBar β (t - 1) * (1 - β t)`. -/
+theorem alphaBar_eq_sub_one_mul {t : ℕ} (ht : t ≠ 0) :
+    alphaBar β t = alphaBar β (t - 1) * (1 - β t) := by
+  obtain ⟨t, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero ht
+  rw [alphaBar_succ, Nat.add_sub_cancel]
+
+/-- At a step `t ≠ 0` with `β t ≤ 1`, the square root of the cumulative signal level splits as
+`√(alphaBar β (t - 1)) * √(1 - β t)`. -/
+theorem sqrt_alphaBar_eq_sub_one_mul {t : ℕ} (ht : t ≠ 0) (hβ : β t ≤ 1) :
+    √(alphaBar β t) = √(alphaBar β (t - 1)) * √(1 - β t) := by
+  rw [alphaBar_eq_sub_one_mul ht, Real.sqrt_mul' _ (sub_nonneg.2 hβ)]
+
 /-- For noise levels at most `1` the cumulative signal level is nonnegative. -/
 theorem alphaBar_nonneg (hβ : ∀ s, 1 ≤ s → β s ≤ 1) (t : ℕ) : 0 ≤ alphaBar β t :=
   prod_nonneg fun s hs ↦ sub_nonneg.2 (hβ s (mem_Icc.1 hs).1)

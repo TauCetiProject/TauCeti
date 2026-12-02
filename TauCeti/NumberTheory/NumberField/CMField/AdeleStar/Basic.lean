@@ -73,6 +73,8 @@ infinite adeles only needs `E` to be an algebraic CM field.
 * `IsDedekindDomain.FiniteAdeleRing.star_indicatorOne`: the conjugate of the indicator of a set
   of finite places is the indicator of the set of their conjugates, so the indicator of a set
   stable under conjugation is self-adjoint.
+* `NumberField.InfiniteAdeleRing.extensionEmbedding_comp_evalRingHom_comp_algebraMap`: the
+  component at `w` of the diagonal embedding, read in `ℂ`, is `w.embedding`.
 * `NumberField.InfiniteAdeleRing.extensionEmbedding_star_apply`: the components of the conjugate
   of an infinite adele.
 * `NumberField.InfiniteAdeleRing.norm_apply_le_one_of_star_dotProduct_self_eq_one`: the entries
@@ -472,6 +474,16 @@ end InfiniteAdeleRing
 end NumberField.IsCMField
 
 namespace NumberField.InfiniteAdeleRing
+
+/-- The component at an infinite place `w` of the diagonal embedding of `K` in its infinite
+adeles, read in `ℂ` through the embedding of the completion `K_w`, is `w.embedding`. -/
+theorem extensionEmbedding_comp_evalRingHom_comp_algebraMap {K : Type*} [Field K]
+    (w : InfinitePlace K) :
+    ((InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)).comp
+      (algebraMap K (InfiniteAdeleRing K)) = w.embedding := by
+  ext x
+  rw [RingHom.comp_apply, RingHom.comp_apply, Pi.evalRingHom_apply, algebraMap_apply,
+    InfinitePlace.Completion.extensionEmbedding_coe, WithAbs.equiv_apply, WithAbs.ofAbs_toAbs]
 
 variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E]
 

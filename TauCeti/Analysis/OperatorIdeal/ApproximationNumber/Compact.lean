@@ -125,10 +125,7 @@ Banach space whose approximation numbers tend to zero is a compact operator. -/
 theorem isCompactOperator_of_tendsto_singularValue {T : E →L[𝕜] F}
     (h : Tendsto T.singularValue atTop (𝓝 0)) : IsCompactOperator T := by
   obtain ⟨R, hR, hRT⟩ := tendsto_singularValue_nhds_zero_iff.mp h
-  refine isCompactOperator_of_tendsto hRT (.of_forall fun n ↦ ?_)
-  have : Module.Finite 𝕜 (LinearMap.range (R n : E →ₗ[𝕜] F)) :=
-    Module.rank_lt_aleph0_iff.mp ((hR n).trans_lt (Cardinal.natCast_lt_aleph0))
-  exact LinearMap.HasFiniteRange.isCompactOperator (Module.Finite.iff_fg.mp this)
+  exact isCompactOperator_of_tendsto hRT (.of_forall fun n ↦ isCompactOperator_of_rank_le (hR n))
 
 /-- A bounded map into a Banach space whose approximation numbers have summable `r`-th powers, for
 some real `r > 0`, is a compact operator. -/
