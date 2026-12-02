@@ -166,6 +166,14 @@ theorem quotientLiftSmoothHom_comp_quotientMkSmoothHom [N.Normal] (hN : IsClosed
     rw [ContMDiffMonoidMorphism.coe_comp, comp_apply, coe_quotientMkSmoothHom,
       quotientLiftSmoothHom_mk]
 
+/-- The homomorphism descended from `φ` to the quotient by its kernel is injective. -/
+theorem injective_quotientLiftSmoothHom [N.Normal] (hN : IsClosed (N : Set G))
+    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (hφ : φ.toMonoidHom.ker = N) :
+    letI := quotientChartedSpaceOfIsClosed I hN
+    Injective (quotientLiftSmoothHom hN φ hφ.ge) := by
+  subst hφ
+  exact QuotientGroup.kerLift_injective φ.toMonoidHom
+
 /-- **Uniqueness of the descended homomorphism.** A smooth homomorphism `G ⧸ N → G'` that sends
 the class of every `g` to `φ g` is `Subgroup.quotientLiftSmoothHom`. -/
 theorem eq_quotientLiftSmoothHom [N.Normal] (hN : IsClosed (N : Set G))
@@ -316,6 +324,19 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimens
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] [LieGroup I' ∞ G']
 
+/-- The Lie map of the descended homomorphism sends the image of `D` under the Lie map of the
+projection onto `G ⧸ N` to the image of `D` under the Lie map of `φ`. -/
+@[simp]
+theorem lieMap_quotientLiftSmoothHom_lieMap_quotientMkSmoothHom [N.Normal]
+    (hN : IsClosed (N : Set G)) (φ : ContMDiffMonoidMorphism I I' ∞ G G')
+    (hφ : N ≤ φ.toMonoidHom.ker) (D : LeftInvariantDerivation I G) :
+    letI := quotientChartedSpaceOfIsClosed I hN
+    haveI := lieGroup_quotientOfIsClosed (I := I) hN
+    lieMap (quotientLiftSmoothHom hN φ hφ) (lieMap (quotientMkSmoothHom I hN) D) = lieMap φ D := by
+  let _ := quotientChartedSpaceOfIsClosed I hN
+  have := lieGroup_quotientOfIsClosed (I := I) hN
+  rw [← LieHom.comp_apply, ← lieMap_comp, quotientLiftSmoothHom_comp_quotientMkSmoothHom]
+
 /-- **A homomorphism descended to the quotient by its kernel has injective Lie map.** If `N` is
 the kernel of a smooth homomorphism `φ : G → G'`, then the Lie map of the descended homomorphism
 `G ⧸ N → G'` is injective. -/
@@ -330,11 +351,11 @@ theorem injective_lieMap_quotientLiftSmoothHom [N.Normal] (hN : IsClosed (N : Se
   let _ : T2Space G' := I'.t2Space_of_lieGroup ∞
   refine (injective_iff_map_eq_zero _).2 fun X hX ↦ ?_
   obtain ⟨D, rfl⟩ := surjective_lieMap_quotientMkSmoothHom hN X
-  rw [← LieHom.comp_apply, ← lieMap_comp, quotientLiftSmoothHom_comp_quotientMkSmoothHom] at hX
+  rw [lieMap_quotientLiftSmoothHom_lieMap_quotientMkSmoothHom] at hX
   refine (lieMap_quotientMkSmoothHom_eq_zero_iff hN D).2 ?_
   refine Lie.mem_lieSubalgebraOfSubgroup_of_forall fun t ↦ ?_
-  rw [← hφ, MonoidHom.mem_ker, ContMDiffMonoidMorphism.coe_toMonoidHom, map_lieExp, map_smul, hX,
-    smul_zero, lieExp_zero]
+  rw [← hφ, MonoidHom.mem_ker]
+  simp [map_lieExp, hX]
 
 variable (I) in
 /-- **The first isomorphism theorem for Lie groups.** A surjective smooth homomorphism
@@ -349,16 +370,13 @@ def quotientKerDiffeomorph [N.Normal] (hN : IsClosed (N : Set G))
     (G ⧸ N) ≃ₘ⟮𝓘(ℝ, QuotientModelSpace I N), I'⟯ G' :=
   letI := quotientChartedSpaceOfIsClosed I hN
   haveI := lieGroup_quotientOfIsClosed (I := I) hN
-  ((quotientLiftSmoothHom hN φ hφ.ge).isLocalDiffeomorph_of_lieMap_bijective
+  IsLocalDiffeomorph.diffeomorphOfBijective
+    ((quotientLiftSmoothHom hN φ hφ.ge).isLocalDiffeomorph_of_lieMap_bijective
       ⟨injective_lieMap_quotientLiftSmoothHom hN φ hφ, fun X ↦ by
         obtain ⟨D, rfl⟩ := hlie X
-        refine ⟨lieMap (quotientMkSmoothHom I hN) D, ?_⟩
-        rw [← LieHom.comp_apply, ← lieMap_comp,
-          quotientLiftSmoothHom_comp_quotientMkSmoothHom]⟩).diffeomorphOfBijective
-    ⟨(injective_iff_map_eq_one (quotientLiftSmoothHom hN φ hφ.ge).toMonoidHom).2 fun x hx ↦ by
-        obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-        exact (QuotientGroup.eq_one_iff g).2 (hφ ▸ hx),
-      fun y ↦ let ⟨g, hg⟩ := hsurj y; ⟨(g : G ⧸ N), hg⟩⟩
+        exact ⟨lieMap (quotientMkSmoothHom I hN) D,
+          lieMap_quotientLiftSmoothHom_lieMap_quotientMkSmoothHom hN φ hφ.ge D⟩⟩)
+    ⟨injective_quotientLiftSmoothHom hN φ hφ, fun y ↦ let ⟨g, hg⟩ := hsurj y; ⟨(g : G ⧸ N), hg⟩⟩
 
 /-- The first isomorphism theorem for Lie groups sends the class of `g` to `φ g`. -/
 @[simp]

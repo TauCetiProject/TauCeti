@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
+public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 public import TauCeti.Geometry.Lie.Subgroup.NormalQuotient
 public import TauCeti.Geometry.Manifold.Instances.Unitary
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
@@ -30,8 +31,9 @@ quotient Lie group of `U(n)` by its kernel, the special unitary group `SU(n)`
 Lie groups (`Subgroup.quotientKerDiffeomorph`) applied to the determinant. Its hypotheses, that
 the determinant and its Lie map are surjective, both follow from a smooth section: for an index
 `i`, the diagonal matrices `diag(1, …, z, …, 1)` with `z` in position `i` form a smooth
-homomorphism `U(1) → U(n)` (`Matrix.UnitaryGroup.diagonalCircleSmoothHom`) whose composite with the
-determinant is the identity (`Matrix.UnitaryGroup.detCircle_diagonalCircle`), so the Lie map of the
+homomorphism `U(1) → U(n)` (`Matrix.UnitaryGroup.diagonalCircleSmoothHom`), built from the
+diagonal torus `TauCeti.unitaryTorusHom`, whose composite with the determinant is the identity
+(`Matrix.UnitaryGroup.detCircleSmoothHom_comp_diagonalCircleSmoothHom`), so the Lie map of the
 determinant has a right inverse.
 
 For `n = 2` this is the identification `U(2) ⧸ SU(2) ≅ U(1)` through the determinant behind
@@ -42,17 +44,15 @@ circle. The index type must be nonempty: `U(0)` is trivial, so its determinant i
 ## Main definitions
 
 * `Matrix.UnitaryGroup.detCircleSmoothHom`: the determinant `U(n) → U(1)` as a smooth homomorphism.
-* `Matrix.UnitaryGroup.diagonalCircle`, `Matrix.UnitaryGroup.diagonalCircleSmoothHom`: the section
-  `z ↦ diag(1, …, z, …, 1)` of the determinant.
+* `Matrix.UnitaryGroup.diagonalCircleSmoothHom`: the section `z ↦ diag(1, …, z, …, 1)` of the
+  determinant.
 * `Matrix.UnitaryGroup.quotientKerDetCircleDiffeomorph`: the diffeomorphism `U(n) ⧸ SU(n) ≃ U(1)`
   induced by the determinant.
 
 ## Main results
 
-* `Matrix.UnitaryGroup.mem_ker_detCircle_iff`: the kernel of the determinant is `SU(n)`.
-* `Matrix.UnitaryGroup.surjective_detCircle`,
-  `Matrix.UnitaryGroup.surjective_lieMap_detCircleSmoothHom`: for nonempty `ι` the determinant and
-  its Lie map are surjective.
+* `Matrix.UnitaryGroup.surjective_lieMap_detCircleSmoothHom`: for nonempty `ι` the Lie map of the
+  determinant is surjective.
 
 ## References
 
@@ -100,50 +100,13 @@ theorem coe_detCircleSmoothHom :
       (unitaryGroup ι ℂ) Circle) = detCircle :=
   (rfl)
 
-/-- **The kernel of the determinant is the special unitary group.** -/
-theorem mem_ker_detCircle_iff {U : unitaryGroup ι ℂ} :
-    U ∈ (detCircle : unitaryGroup ι ℂ →* Circle).ker ↔
-      (U : Matrix ι ι ℂ) ∈ specialUnitaryGroup ι ℂ := by
-  rw [MonoidHom.mem_ker, mem_specialUnitaryGroup_iff, ← Circle.coe_eq_one, coe_detCircle]
-  exact (and_iff_right U.property).symm
-
-/-- The kernel `SU(n)` of the determinant is closed in `U(n)`. -/
-theorem isClosed_ker_detCircle :
-    IsClosed ((detCircle : unitaryGroup ι ℂ →* Circle).ker : Set (unitaryGroup ι ℂ)) :=
-  isClosed_singleton.preimage continuous_detCircle
-
 /-! ### A smooth section of the determinant -/
 
-/-- **A section of the determinant of `U(n)`**: the diagonal matrix `diag(1, …, z, …, 1)` with
-`z ∈ U(1)` in position `i`. -/
-def diagonalCircle (i : ι) : Circle →* unitaryGroup ι ℂ where
-  toFun z := ⟨diagonal (Pi.mulSingle i (z : ℂ)), by
-    rw [diagonal_mem_unitary, Pi.mem_unitary_iff]
-    intro j
-    rcases eq_or_ne j i with rfl | hj
-    · rw [Pi.mulSingle_eq_same]
-      exact z.coe_mem_unitary
-    · rw [Pi.mulSingle_eq_of_ne hj]
-      exact one_mem _⟩
-  map_one' := Subtype.ext (by simp)
-  map_mul' z w := Subtype.ext (by simp [Pi.mulSingle_mul])
-
-@[simp]
-theorem coe_diagonalCircle (i : ι) (z : Circle) :
-    (diagonalCircle i z : Matrix ι ι ℂ) = diagonal (Pi.mulSingle i (z : ℂ)) :=
-  (rfl)
-
-/-- The determinant of `diag(1, …, z, …, 1)` is `z`. -/
-@[simp]
-theorem detCircle_diagonalCircle (i : ι) (z : Circle) : detCircle (diagonalCircle i z) = z := by
-  refine Circle.ext ?_
-  rw [coe_detCircle, coe_diagonalCircle, det_diagonal, Finset.prod_pi_mulSingle']
-  simp
-
-/-- The section `z ↦ diag(1, …, z, …, 1)` is smooth. -/
-theorem contMDiff_diagonalCircle (i : ι) :
+/-- The section `z ↦ diag(1, …, z, …, 1)` of the determinant, with `z` in position `i`, is
+smooth. -/
+theorem contMDiff_unitaryTorusHom_mulSingle (i : ι) :
     ContMDiff (𝓡 1) (Unitary.model (Matrix ι ι ℂ)) ∞
-      (diagonalCircle i : Circle → unitaryGroup ι ℂ) := by
+      (fun z : Circle ↦ TauCeti.unitaryTorusHom ι (Pi.mulSingle i z)) := by
   rw [Unitary.contMDiff_iff]
   -- The diagonal matrix is a constant plus a linear function of its `i`-th entry.
   have hL : (fun w : ℂ ↦ diagonal (Pi.mulSingle i w)) =
@@ -158,31 +121,30 @@ theorem contMDiff_diagonalCircle (i : ι) :
   have h : ContDiff ℝ ∞ (fun w : ℂ ↦ diagonal (Pi.mulSingle i w)) := by
     rw [hL]
     exact contDiff_const.add (contDiff_id.smul contDiff_const)
-  exact h.contMDiff.comp (contMDiff_coe_sphere.of_le le_top)
+  refine (h.contMDiff.comp (contMDiff_coe_sphere.of_le le_top)).congr fun z : Circle ↦ ?_
+  rw [TauCeti.coe_unitaryTorusHom]
+  congr 1
+  funext j
+  exact Pi.apply_mulSingle (fun _ ↦ ((↑) : Circle → ℂ)) (fun _ ↦ Circle.coe_one) i z j
 
-/-- The section `z ↦ diag(1, …, z, …, 1)` of the determinant, as a smooth homomorphism. -/
+/-- **A section of the determinant of `U(n)`**: the diagonal matrix `diag(1, …, z, …, 1)` with
+`z ∈ U(1)` in position `i`, a point of the diagonal torus `TauCeti.unitaryTorusHom`, as a smooth
+homomorphism. -/
 def diagonalCircleSmoothHom (i : ι) :
     ContMDiffMonoidMorphism (𝓡 1) (Unitary.model (Matrix ι ι ℂ)) ∞ Circle (unitaryGroup ι ℂ) where
-  toMonoidHom := diagonalCircle i
-  contMDiff_toFun := contMDiff_diagonalCircle i
+  toMonoidHom := (TauCeti.unitaryTorusHom ι).comp (MonoidHom.mulSingle (fun _ ↦ Circle) i)
+  contMDiff_toFun := contMDiff_unitaryTorusHom_mulSingle i
 
 @[simp]
 theorem coe_diagonalCircleSmoothHom (i : ι) :
-    ⇑(diagonalCircleSmoothHom i) = diagonalCircle i :=
+    ⇑(diagonalCircleSmoothHom i) = fun z ↦ TauCeti.unitaryTorusHom ι (Pi.mulSingle i z) :=
   (rfl)
 
 /-- The determinant composed with its section is the identity of `U(1)`. -/
+@[simp]
 theorem detCircleSmoothHom_comp_diagonalCircleSmoothHom (i : ι) :
     detCircleSmoothHom.comp (diagonalCircleSmoothHom i) = ContMDiffMonoidMorphism.id :=
-  DFunLike.ext _ _ fun z ↦ by
-    simp only [ContMDiffMonoidMorphism.coe_comp, ContMDiffMonoidMorphism.coe_id,
-      Function.comp_apply, id, coe_diagonalCircleSmoothHom, coe_detCircleSmoothHom,
-      detCircle_diagonalCircle]
-
-/-- **The determinant of `U(n)` is surjective** onto `U(1)` for a nonempty index type. -/
-theorem surjective_detCircle [Nonempty ι] :
-    Surjective (detCircle : unitaryGroup ι ℂ → Circle) :=
-  fun z ↦ ⟨diagonalCircle (Classical.arbitrary ι) z, detCircle_diagonalCircle _ z⟩
+  DFunLike.ext _ _ fun z ↦ by simp
 
 /-- **The Lie map of the determinant of `U(n)` is surjective** for a nonempty index type: the Lie
 map of the section `z ↦ diag(1, …, z, …, 1)` is a right inverse. -/
@@ -201,7 +163,7 @@ induces a diffeomorphism from the quotient Lie group of `U(n)` by its kernel `SU
 `det g`. -/
 def quotientKerDetCircleDiffeomorph [Nonempty ι] :
     letI := Subgroup.quotientChartedSpaceOfIsClosed (Unitary.model (Matrix ι ι ℂ))
-      (isClosed_ker_detCircle (ι := ι))
+      (isClosed_ker_detCircle (n := ι))
     (unitaryGroup ι ℂ ⧸ (detCircle : unitaryGroup ι ℂ →* Circle).ker) ≃ₘ⟮
       𝓘(ℝ, Subgroup.QuotientModelSpace (Unitary.model (Matrix ι ι ℂ))
         (detCircle : unitaryGroup ι ℂ →* Circle).ker), 𝓡 1⟯ Circle :=
@@ -211,7 +173,7 @@ def quotientKerDetCircleDiffeomorph [Nonempty ι] :
 /-- The diffeomorphism `U(n) ⧸ SU(n) ≃ U(1)` sends the class of `g` to `det g`. -/
 theorem quotientKerDetCircleDiffeomorph_mk [Nonempty ι] (g : unitaryGroup ι ℂ) :
     letI := Subgroup.quotientChartedSpaceOfIsClosed (Unitary.model (Matrix ι ι ℂ))
-      (isClosed_ker_detCircle (ι := ι))
+      (isClosed_ker_detCircle (n := ι))
     quotientKerDetCircleDiffeomorph (ι := ι)
         (g : unitaryGroup ι ℂ ⧸ (detCircle : unitaryGroup ι ℂ →* Circle).ker) =
       detCircle g :=
@@ -220,7 +182,7 @@ theorem quotientKerDetCircleDiffeomorph_mk [Nonempty ι] (g : unitaryGroup ι �
 /-- The inverse of the diffeomorphism `U(n) ⧸ SU(n) ≃ U(1)` sends `det g` to the class of `g`. -/
 theorem quotientKerDetCircleDiffeomorph_symm_apply [Nonempty ι] (g : unitaryGroup ι ℂ) :
     letI := Subgroup.quotientChartedSpaceOfIsClosed (Unitary.model (Matrix ι ι ℂ))
-      (isClosed_ker_detCircle (ι := ι))
+      (isClosed_ker_detCircle (n := ι))
     (quotientKerDetCircleDiffeomorph (ι := ι)).symm (detCircle g) =
       (g : unitaryGroup ι ℂ ⧸ (detCircle : unitaryGroup ι ℂ →* Circle).ker) :=
   Subgroup.quotientKerDiffeomorph_symm_apply _ _ _ _ _ g

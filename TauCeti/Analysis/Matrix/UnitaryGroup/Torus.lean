@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.Algebra.Group.Subgroup.Centralizer
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary
 
@@ -61,6 +62,9 @@ the union of the conjugates of a maximal torus; for `SU(2)` the same statement i
 * `TauCeti.exists_isConj_unitaryTorusHom`: every element of `U(n)` is conjugate to
   `diag (z₁, …, zₙ)` for some points `zᵢ` of the circle.
 * `Matrix.UnitaryGroup.isSquare`: every element of `U(n)` is a square.
+* `Matrix.UnitaryGroup.detCircle_unitaryTorusHom`, `Matrix.UnitaryGroup.surjective_detCircle`: the
+  determinant of `diag (z₁, …, zₙ)` is `∏ i, zᵢ`, so for nonempty `n` the determinant
+  `U(n) → U(1)` is surjective.
 
 ## References
 
@@ -229,6 +233,24 @@ theorem isSquare (g : unitaryGroup n ℂ) : IsSquare g := by
 
 end isSquare
 
+section detCircle
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- The determinant of the diagonal unitary matrix `diag (z₁, …, zₙ)` is `∏ i, zᵢ`. -/
+@[simp]
+theorem detCircle_unitaryTorusHom (z : n → Circle) :
+    detCircle (unitaryTorusHom n z) = ∏ i, z i :=
+  Circle.ext <| by simp [det_diagonal]
+
+/-- **The determinant of `U(n)` is surjective** onto `U(1)` for a nonempty index type: `z` is the
+determinant of the diagonal matrix `diag (1, …, z, …, 1)`. -/
+theorem surjective_detCircle [Nonempty n] :
+    Function.Surjective (detCircle : unitaryGroup n ℂ → Circle) :=
+  fun z ↦ ⟨unitaryTorusHom n (Pi.mulSingle (Classical.arbitrary n) z), by simp⟩
+
+end detCircle
+
 variable (n : Type*) [Fintype n] [DecidableEq n] [Unique n]
 
 /-- For a one-element index type, the determinant is an isomorphism of topological groups from
@@ -241,7 +263,7 @@ noncomputable def detCircleEquivOfUnique : unitaryGroup n ℂ ≃ₜ* Circle whe
     ext i j
     rw [Subsingleton.elim i default, Subsingleton.elim j default, TauCeti.coe_unitaryTorusHom,
       diagonal_apply_eq, coe_detCircle, det_unique]
-  right_inv z := Circle.ext (by simp [det_unique])
+  right_inv z := Circle.ext (by simp)
   map_mul' := map_mul detCircle
   continuous_toFun := continuous_detCircle
   continuous_invFun := by fun_prop
