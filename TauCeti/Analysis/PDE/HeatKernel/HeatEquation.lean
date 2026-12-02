@@ -52,6 +52,8 @@ smoothness theorem `MeasureTheory.contDiff_convolution_left_of_dominated`. In ti
 * `TauCeti.norm_iteratedFDeriv_heatKernel_convolution_le`,
   `TauCeti.norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith`: bounds on these
   derivatives for bounded and for Hölder data.
+* `TauCeti.exists_norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith`: the bound
+  `‖D^m (K_t ⋆ g)(x)‖ ≤ C H t^((α - m)/2)` for `m ≥ 1` and bounded `α`-Hölder data.
 * `TauCeti.exists_norm_laplacian_heatKernel_convolution_le`: the bound
   `‖Δ (K_t ⋆ g)(x)‖ ≤ C H t^((α - 2)/2)` for bounded `α`-Hölder data.
 * `TauCeti.norm_iteratedFDeriv_heatKernel_convolution_sub_le_of_holderWith`: the corresponding
@@ -293,6 +295,23 @@ theorem norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith (ht : 0 < t)
     ((integrable_norm_iteratedFDeriv_heatKernel_mul_rpow ht m α.coe_nonneg).const_mul _)
     (ae_of_all _ fun z => by simpa using hH.norm_smulRight_sub_le _ (x - z) x)
 
+/-- **Spatial derivatives of a heat convolution of Hölder data.** For every order `m ≥ 1` and
+every exponent `α` there is a constant `C`, depending only on `m`, `α` and the dimension, such that
+for every essentially bounded `g` which is `α`-Hölder with constant `H`,
+`‖D^m (K_τ ⋆ g)(x)‖ ≤ C H τ^((α - m)/2)` for all `τ > 0` and `x`. The bound on `g` does not enter
+the estimate. -/
+theorem exists_norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith {m : ℕ} (hm : m ≠ 0)
+    (α : ℝ≥0) :
+    ∃ C ≥ 0, ∀ {g : E → F} {M τ : ℝ} {H : ℝ≥0}, (∀ᵐ y, ‖g y‖ ≤ M) → HolderWith H α g →
+      0 < τ → ∀ x,
+        ‖iteratedFDeriv ℝ m (heatKernel τ ⋆ g) x‖ ≤ C * H * τ ^ (((α : ℝ) - m) / 2) := by
+  obtain ⟨C, hC₀, hC⟩ :=
+    exists_integral_norm_iteratedFDeriv_heatKernel_mul_rpow_le (E := E) m α.coe_nonneg
+  refine ⟨C, hC₀.le, fun {g M τ H} hM hH hτ x => ?_⟩
+  calc _ ≤ _ := norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith hτ hM hH hm x
+    _ ≤ H * (C * τ ^ (((α : ℝ) - m) / 2)) := mul_le_mul_of_nonneg_left (hC τ hτ) H.coe_nonneg
+    _ = C * H * τ ^ (((α : ℝ) - m) / 2) := by ring
+
 /-- **Hölder bound on the Laplacian of a heat convolution.** The Laplacian of the heat convolution
 of a bounded `α`-Hölder function with constant `H` is `O(H τ^((α - 2)/2))`, uniformly in the
 function. -/
@@ -301,15 +320,14 @@ theorem exists_norm_laplacian_heatKernel_convolution_le {α : ℝ≥0} :
       HolderWith H α g → 0 < τ → ∀ x,
         ‖Δ (heatKernel τ ⋆ g) x‖ ≤ C * H * τ ^ (((α : ℝ) - 2) / 2) := by
   obtain ⟨C, hC₀, hC⟩ :=
-    exists_integral_norm_iteratedFDeriv_heatKernel_mul_rpow_le (E := E) 2 α.coe_nonneg
+    exists_norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith (E := E) (F := F)
+      two_ne_zero α
   refine ⟨finrank ℝ E * C, by positivity, fun {g M τ H} hM hH hτ x => ?_⟩
-  have h₁ := norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith hτ hM hH two_ne_zero x
-  have h₂ := mul_le_mul_of_nonneg_left (hC τ hτ) H.coe_nonneg
-  push_cast at h₂
-  refine (norm_laplacian_le_norm_iteratedFDeriv_two _ x).trans ?_
-  calc _ ≤ (finrank ℝ E : ℝ) * (H * (C * τ ^ (((α : ℝ) - 2) / 2))) := by
-        gcongr
-        linarith
+  have h := hC hM hH hτ x
+  push_cast at h
+  calc _ ≤ (finrank ℝ E : ℝ) * ‖iteratedFDeriv ℝ 2 (heatKernel τ ⋆ g) x‖ :=
+        norm_laplacian_le_norm_iteratedFDeriv_two _ x
+    _ ≤ (finrank ℝ E : ℝ) * (C * H * τ ^ (((α : ℝ) - 2) / 2)) := by gcongr
     _ = _ := by ring
 
 /-- **Time differences of the derivatives of a heat convolution.** If `g` is bounded and
