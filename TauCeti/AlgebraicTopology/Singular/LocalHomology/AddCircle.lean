@@ -109,19 +109,22 @@ private def circuitLift : C(unitInterval, circuitInterval p) :=
     have : 0 < p := Fact.out
     constructor <;> nlinarith [t.property.1, t.property.2]⟩, by fun_prop⟩
 
-private theorem circuitLift_zero_mem : circuitLift p 0 ∈ ({circuitIntervalHalf p}ᶜ : Set _) :=
-  fun h ↦ by
-    have : 0 < p := Fact.out
-    have h' := congrArg Subtype.val h
-    simp [circuitLift] at h'
+/-- The endpoints of `AddCircle.circuitLift p` avoid `p / 2`. -/
+private theorem circuitLift_mem_of_endpoint {t : unitInterval} (ht : t = 0 ∨ t = 1) :
+    circuitLift p t ∈ ({circuitIntervalHalf p}ᶜ : Set _) := fun h ↦ by
+  have : 0 < p := Fact.out
+  have h' : (t : ℝ) * p = p / 2 := congrArg Subtype.val h
+  rcases ht with rfl | rfl
+  · rw [Set.Icc.coe_zero, zero_mul] at h'
+    linarith
+  · rw [Set.Icc.coe_one, one_mul] at h'
     linarith
 
+private theorem circuitLift_zero_mem : circuitLift p 0 ∈ ({circuitIntervalHalf p}ᶜ : Set _) :=
+  circuitLift_mem_of_endpoint p (.inl rfl)
+
 private theorem circuitLift_one_mem : circuitLift p 1 ∈ ({circuitIntervalHalf p}ᶜ : Set _) :=
-  fun h ↦ by
-    have : 0 < p := Fact.out
-    have h' := congrArg Subtype.val h
-    simp [circuitLift] at h'
-    linarith
+  circuitLift_mem_of_endpoint p (.inr rfl)
 
 omit [Fact (0 < p)] in
 /-- A point of `(-p / 2, 3 p / 2)` with the same class as `p / 2` in `ℝ / pℤ` is `p / 2`. -/

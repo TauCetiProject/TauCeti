@@ -247,6 +247,9 @@ def pathPairHom {X : TopCat.{w}} {B : Set X} (γ : C(I, X)) (h₀ : γ 0 ∈ B) 
   cubeBoundaryPairHom (γ.comp ⟨fun z : Fin 1 → I ↦ z 0, by fun_prop⟩) (by
     rw [TopPair.range_ofSubset_map]
     intro z hz
+    -- `change`, not `simp only [ContinuousMap.comp_apply]`: the goal asks whether a point of
+    -- `(TopPair.ofSubset B).fst` lies in `B : Set X`, which typechecks only after unfolding
+    -- `TopPair.ofSubset`, so `simp` cannot rewrite it.
     change γ (z 0) ∈ B
     rcases Cube.boundary_fin_one_iff.1 hz with h | h
     · exact h ▸ h₀

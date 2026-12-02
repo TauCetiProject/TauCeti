@@ -100,7 +100,8 @@ theorem cubeRelClass_pathPairHom_singularHomologyComplSingletonIsoOfOrientation_
       simp [Real.norm_eq_abs, abs_of_pos (sub_pos.2 h₁), (sub_pos.2 h₁).ne']
     · rw [coe_neg_sphere]
       refine Eq.trans ?_ (congrArg Neg.neg hb.symm)
-      simp [Real.norm_eq_abs, abs_of_neg (sub_neg.2 h₀)]
+      simp only [ConcreteCategory.hom_ofHom, coe_complSingletonHomotopyEquivSphere_apply,
+        Real.norm_eq_abs, abs_of_neg (sub_neg.2 h₀), neg_sub, smul_eq_mul]
       field_simp
       ring
   have h := key =≫ (reducedSingularHomologySphereIso R (OrthonormalBasis.singleton (Fin 1) ℝ)).hom
@@ -134,7 +135,8 @@ theorem coe_localOrientationOfOrientedChart_refl_eq_neg_pathPairHom (γ : C(I, �
     rw [← Category.id_comp e.inv, ← hcomp, Category.assoc, Iso.hom_inv_id, Category.comp_id]
   rw [OpenPartialHomeomorph.coe_localOrientationOfOrientedChart]
   rw [hinv]
-  -- The two sides are `-g` applied to `1 = ULift.up 1`, through `ConcreteCategory.hom`.
-  rfl
+  simp only [ModuleCat.hom_neg, LinearMap.neg_apply]
+  -- `(1 : ULift ℤ)` is `ULift.up 1`.
+  exact congrArg (fun u ↦ -g.hom u) (ULift.ext ULift.one_down)
 
 end TauCeti
