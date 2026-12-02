@@ -49,8 +49,9 @@ def datum : RootPairing (Fin 4) ℤ (Fin 2 → ℤ) (Fin 2 → ℤ) where
 theorem pairing_datum (i j : Fin 4) :
     datum.pairing i j =
       ![![2, 0], ![-2, 0], ![0, 2], ![0, -2]] i ⬝ᵥ
-        ![![1, 0], ![-1, 0], ![0, 1], ![0, -1]] j :=
-  (rfl)
+        ![![1, 0], ![-1, 0], ![0, 1], ![0, -1]] j := by
+  rw [← root_coroot_eq_pairing]
+  simp only [datum, dotProductBilin_apply_apply, Function.Embedding.coeFn_mk]
 
 /-- Two roots lie in the same component exactly when they lie on the same coordinate axis. -/
 theorem componentOf_eq_iff (i j : Fin 4) :

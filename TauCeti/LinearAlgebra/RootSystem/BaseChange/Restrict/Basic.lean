@@ -59,7 +59,7 @@ variable {ι L M N : Type*} [Field L] [AddCommGroup M] [AddCommGroup N] [Module 
 /-- Restriction to the root and coroot spans over a subfield preserves and reflects
 orthogonality of roots. -/
 @[simp]
-theorem isOrthogonal_restrictScalars_iff (i j : ι) :
+theorem isOrthogonal_restrictScalars'_iff (i j : ι) :
     (P.restrictScalars' K).IsOrthogonal i j ↔ P.IsOrthogonal i j := by
   simp only [IsOrthogonal, ← restrictScalars_pairing (P := P) (K := K),
     map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective K L)]
