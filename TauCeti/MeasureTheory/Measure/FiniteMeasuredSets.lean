@@ -121,9 +121,8 @@ theorem measure_ne_top (s : FiniteMeasuredSets μ) : μ s ≠ ∞ :=
 noncomputable instance : PseudoMetricSpace (FiniteMeasuredSets μ) :=
   letI : PseudoEMetricSpace (FiniteMeasuredSets μ) :=
     inferInstanceAs (PseudoEMetricSpace {s : MeasuredSets μ // μ s ≠ ∞})
-  PseudoEMetricSpace.toPseudoMetricSpaceOfDist (fun s t ↦ μ.real ((s : Set α) ∆ t))
-    (fun _ _ ↦ measureReal_nonneg) fun s t ↦
-      (ofReal_measureReal (measure_symmDiff_ne_top s.measure_ne_top t.measure_ne_top)).symm
+  PseudoEMetricSpace.toPseudoMetricSpace fun s t ↦
+    measure_symmDiff_ne_top s.measure_ne_top t.measure_ne_top
 
 theorem edist_def (s t : FiniteMeasuredSets μ) : edist s t = μ ((s : Set α) ∆ t) :=
   rfl
@@ -137,12 +136,6 @@ everywhere. -/
 theorem inseparable_iff {s t : FiniteMeasuredSets μ} :
     Inseparable s t ↔ (s : Set α) =ᵐ[μ] t := by
   rw [EMetric.inseparable_iff, edist_def, measure_symmDiff_eq_zero_iff]
-
-/-- A measure `μ` is separable exactly when its measurable sets of finite measure, with the
-pseudo-distance `μ (s ∆ t)`, form a separable space. -/
-theorem separableSpace_iff : SeparableSpace (FiniteMeasuredSets μ) ↔ IsSeparable μ :=
-  -- The topology is that of the subtype of `MeasuredSets μ`, by construction of the instance.
-  isSeparable_iff_separableSpace_measuredSets_measure_ne_top.symm
 
 /-! ### The set operations -/
 
@@ -199,8 +192,10 @@ theorem edist_sup_sup_le (s t s' t' : FiniteMeasuredSets μ) :
 theorem edist_inf_inf_le (s t s' t' : FiniteMeasuredSets μ) :
     edist (s ⊓ t) (s' ⊓ t') ≤ edist s s' + edist t t' := by
   simp only [edist_def, coe_inf]
-  exact (measure_mono fun x ↦ by simp only [mem_symmDiff, mem_inter_iff, mem_union]; tauto).trans
-    (measure_union_le _ _)
+  refine (measure_mono ?_).trans (measure_union_le _ _)
+  rw [← compl_symmDiff_compl, compl_inter, compl_inter, ← compl_symmDiff_compl (a := (s : Set α)),
+    ← compl_symmDiff_compl (a := (t : Set α))]
+  exact union_symmDiff_union_subset
 
 /-- Difference is non-expansive in each variable: the extended distance between `s \ t` and
 `s' \ t'` is at most the sum of the extended distances between `s` and `s'` and between `t` and
@@ -208,8 +203,10 @@ theorem edist_inf_inf_le (s t s' t' : FiniteMeasuredSets μ) :
 theorem edist_sdiff_sdiff_le (s t s' t' : FiniteMeasuredSets μ) :
     edist (s \ t) (s' \ t') ≤ edist s s' + edist t t' := by
   simp only [edist_def, coe_sdiff]
-  exact (measure_mono fun x ↦ by simp only [mem_symmDiff, mem_sdiff, mem_union]; tauto).trans
-    (measure_union_le _ _)
+  refine (measure_mono ?_).trans (measure_union_le _ _)
+  rw [← compl_symmDiff_compl, Set.compl_sdiff, Set.compl_sdiff,
+    ← compl_symmDiff_compl (a := (s : Set α)), union_comm ((s : Set α)ᶜ ∆ (s' : Set α)ᶜ)]
+  exact union_symmDiff_union_subset
 
 /-- The measure of a set of finite measure is its extended distance to `⊥`. -/
 @[simp]
@@ -335,10 +332,12 @@ theorem dist_sdiff_sdiff_le : ∀ a b a' b' : SeparationQuotient (FiniteMeasured
 /-- A measure is separable exactly when the metric space of its finite-measure sets modulo null
 sets is separable. -/
 theorem separableSpace_separationQuotient_iff :
-    SeparableSpace (SeparationQuotient (FiniteMeasuredSets μ)) ↔ IsSeparable μ := by
-  rw [← separableSpace_iff]
-  exact ⟨fun _ ↦ isOpenMap_mk.separableSpace_of_isInducing isInducing_mk,
-    fun _ ↦ isQuotientMap_mk.separableSpace⟩
+    SeparableSpace (SeparationQuotient (FiniteMeasuredSets μ)) ↔ IsSeparable μ :=
+  -- The topology of `FiniteMeasuredSets μ` is that of the subtype of `MeasuredSets μ`.
+  Iff.trans (b := SeparableSpace (FiniteMeasuredSets μ))
+    ⟨fun _ ↦ isOpenMap_mk.separableSpace_of_isInducing isInducing_mk,
+      fun _ ↦ isQuotientMap_mk.separableSpace⟩
+    isSeparable_iff_separableSpace_measuredSets_measure_ne_top.symm
 
 end FiniteMeasuredSets
 
