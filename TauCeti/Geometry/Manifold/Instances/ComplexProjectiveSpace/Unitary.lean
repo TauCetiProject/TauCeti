@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Sphere
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Symplectic
+public import TauCeti.Geometry.Manifold.Instances.Unitary.Sphere.Action
 public import TauCeti.Topology.ComplexProjectiveSpace.Homogeneous
 import TauCeti.Geometry.Diffeomorphism.Sphere
 import TauCeti.Geometry.Manifold.Submersion.Basic
@@ -21,7 +22,9 @@ the Fubini–Study form `ω_FS` (`TauCeti.ComplexProjectiveSpace.fubiniStudyForm
 * **Smoothness.** The action of `A` on the unit sphere `S²ⁿ⁺¹ ⊂ ℂⁿ⁺¹` is the restriction of a
   linear isometry, hence smooth, and the Hopf projection `mk : S²ⁿ⁺¹ → CPⁿ` is a surjective
   submersion intertwining the two actions. So `x ↦ A • x` is smooth on `CPⁿ`
-  (`TauCeti.ComplexProjectiveSpace.instContMDiffConstSMulUnitaryGroup`).
+  (`TauCeti.ComplexProjectiveSpace.instContMDiffConstSMulUnitaryGroup`). In the same way, for
+  every line `x`, the orbit map `A ↦ A • x` from the Lie group `U(n + 1)` to `CPⁿ` is smooth
+  (`TauCeti.ComplexProjectiveSpace.contMDiff_unitaryGroup_smul`).
 * **Invariance of `ω_FS`.** The form `ω_FS` is determined by its pullback `π⁻¹ Im ⟪·, ·⟫_ℂ` to
   the sphere (`TauCeti.ComplexProjectiveSpace.eq_fubiniStudyForm_iff`), and a unitary map
   preserves `Im ⟪·, ·⟫_ℂ`. Hence `A^* ω_FS = ω_FS`
@@ -58,6 +61,25 @@ instance instContMDiffConstSMulUnitaryGroup {r : ℕ∞ω} :
   ⟨fun A ↦ ((isSubmersion_mk r).contMDiff_comp_iff (mk_surjective n) le_rfl).1 <|
     ((contMDiff_mk r).comp (contMDiff_const_smul (UnitaryGroup.toLinearIsometryEquiv A))).congr
       fun x ↦ smul_mk A x⟩
+
+section OrbitMap
+
+open scoped Matrix.Norms.L2Operator
+
+attribute [local instance] Matrix.l2OpNormedAlgebraReal
+
+/-- **The orbit maps of `U(n + 1)` on `CPⁿ` are smooth**: for every line `x`, the map `A ↦ A • x`
+from the Lie group `U(n + 1)` to `CPⁿ` is smooth. Over a unit vector `y`, it is the Hopf projection
+of the orbit map `A ↦ A y` of the sphere. -/
+theorem contMDiff_unitaryGroup_smul (x : ComplexProjectiveSpace n) :
+    ContMDiff (Unitary.model (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)) 𝓘(ℝ, Fin n → ℂ) ∞
+      fun A : unitary (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) ↦ A • x := by
+  induction x using ComplexProjectiveSpace.inductionOn with
+  | h y =>
+    exact ((contMDiff_mk ∞).comp
+      (UnitaryGroup.contMDiff_toLinearIsometryEquiv_smul_unitSphere y)).congr fun A ↦ smul_mk A y
+
+end OrbitMap
 
 /-- **Unitary matrices are symplectomorphisms of `CPⁿ`**: the pullback of the Fubini–Study form
 along `x ↦ A • x` is the Fubini–Study form. -/
