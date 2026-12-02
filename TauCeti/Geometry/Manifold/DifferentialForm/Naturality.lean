@@ -30,6 +30,11 @@ at the image of a point, with zero chart first jet there, then so does its pullb
 vanishing to first order along a submanifold, such as the tube primitives used by the relative
 Moser theorem, are transported along diffeomorphisms.
 
+Since the exterior derivative is local and commutes with restriction to an open subset, a form on
+`M` whose restriction to an open subset `U` agrees near a point with a form on `U` has, near that
+point, the same exterior derivative
+(`TauCeti.SmoothForm.eventually_mextDerivₗ_eq_of_eventually_mpullback_subtype_val_eq`).
+
 ## References
 
 * John M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Proposition 14.26.
@@ -324,6 +329,19 @@ theorem mextDeriv_mpullback_comp_subtypeVal_apply_two {U : TopologicalSpace.Open
       mextDeriv φ.val (f x) ![mfderiv I I' f x v, mfderiv I I' f x w] := by
   rw [mextDeriv_mpullback_apply_two, Manifold.mfderiv_comp_subtype_val_apply,
     Manifold.mfderiv_comp_subtype_val_apply, Function.comp_apply]
+
+/-- **Locally agreeing forms have locally agreeing exterior derivatives.** If the restriction to an
+open subset `U` of a smooth form `φ'` on `M` agrees near `x ∈ U` with a smooth form `φ` on `U`, then
+`dφ'` agrees with `dφ` near `x`. -/
+theorem eventually_mextDerivₗ_eq_of_eventually_mpullback_subtype_val_eq
+    {U : TopologicalSpace.Opens M} {φ : SmoothForm I U F k} {φ' : SmoothForm I M F k} {x : U}
+    (h : ∀ᶠ y in 𝓝 x,
+      (mpullback (Subtype.val : U → M) contMDiff_subtypeVal φ').val y = φ.val y) :
+    ∀ᶠ y : U in 𝓝 x, (mextDerivₗ I k φ').val (y : M) = (mextDerivₗ I k φ).val y := by
+  refine (eventually_eventually_nhds.2 h).mono fun y hy ↦ ?_
+  rw [← coe_mpullback_subtype_val_apply, ← mextDerivₗ_mpullback, mextDerivₗ_apply,
+    mextDerivₗ_apply]
+  exact mextDeriv_congr_of_eventuallyEq hy
 
 end SmoothForm
 

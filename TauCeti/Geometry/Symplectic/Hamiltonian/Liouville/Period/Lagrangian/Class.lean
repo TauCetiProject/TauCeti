@@ -378,11 +378,7 @@ theorem exists_periodTorusBundle_iff_toHomology_primitiveCocycle_eq_zero
       Topology.CechOne.toHomology (closedFormModPresheaf J (h.periodLattice hσc)) U
         (primitiveCocycle (h.periodLattice hσc) hα) = 0 := by
   rw [← h.exists_isLagrangianMap_iff_toHomology_primitiveCocycle_eq_zero hσc hs hsm hU hα,
-    ← h.exists_lagrangian_section_iff_periodTorusBundle hσc]
-  -- For a smooth section, being Lagrangian is the vanishing of the pullback of `σ`.
-  exact exists_congr fun _ ↦ ⟨fun ⟨hs'm, hs', hL⟩ ↦
-      ⟨hs'm, hs', (h.isLagrangianMap_iff_mpullback_eq_zero hs' hs'm).2 hL⟩,
-    fun ⟨hs'm, hs', hL⟩ ↦ ⟨hs'm, hs', (h.isLagrangianMap_iff_mpullback_eq_zero hs' hs'm).1 hL⟩⟩
+    h.exists_isLagrangianMap_iff_exists_periodTorusBundle hσc]
 
 end Cohomology
 

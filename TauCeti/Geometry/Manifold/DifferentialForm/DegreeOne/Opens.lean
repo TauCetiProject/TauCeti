@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
-public import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Opens
+import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -21,7 +21,8 @@ read through the inclusion `T*V → T*M` of cotangent bundles
 over `V`, and a bump function supported in `V` and equal to one near `x` extends it to a global
 section. Since the exterior derivative is
 local and commutes with restriction, `da'` then agrees with `da` near `x` as well
-(`TauCeti.SmoothForm.eventually_mextDerivₗ_eq_of_eventually_mpullback_subtype_val_eq`).
+(`TauCeti.SmoothForm.eventually_mextDerivₗ_eq_of_eventually_mpullback_subtype_val_eq`, in
+`TauCeti.Geometry.Manifold.DifferentialForm.Naturality`).
 
 This lets a construction carried out on an open submanifold, where it produces one-forms on `V`,
 supply one-forms on `M` near each point, as statements about germs of forms on `M` require.
@@ -32,8 +33,6 @@ supply one-forms on `M` near each point, as statements about germs of forms on `
   change the covectors of a one-form.
 * `TauCeti.SmoothForm.exists_eventually_mpullback_subtype_val_eq`: a smooth one-form on `V` is near
   every point of `V` the restriction of a smooth one-form on `M`.
-* `TauCeti.SmoothForm.eventually_mextDerivₗ_eq_of_eventually_mpullback_subtype_val_eq`: then the
-  exterior derivatives agree near that point too.
 -/
 
 public section
@@ -53,10 +52,9 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 theorem degreeOneEquiv_mpullback_subtype_val_apply {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] (V : Opens M) (a : SmoothForm I M F 1) (x : V) :
     degreeOneEquiv (mpullback (Subtype.val : V → M) contMDiff_subtypeVal a) x =
-      degreeOneEquiv a x := by
-  ext v
-  exact (degreeOneEquiv_apply_apply _ x v).trans ((congrArg (· fun _ ↦ v)
-    (coe_mpullback_subtype_val_apply a x)).trans (degreeOneEquiv_apply_apply a x v).symm)
+      degreeOneEquiv a x :=
+  (degreeOneEquiv_mpullback contMDiff_subtypeVal a x).trans
+    (degreeOneEquiv a x).comp_mfderiv_subtype_val
 
 /-- **A one-form on an open subset is locally a global one-form.** A smooth real one-form `a` on an
 open subset `V` of `M` agrees near any point `x` of `V` with the restriction to `V` of a smooth
@@ -104,18 +102,5 @@ theorem exists_eventually_mpullback_subtype_val_eq [FiniteDimensional ℝ E] [T2
   have hcy : c y = degreeOneEquiv a y := dite_eq_left y.property
   rw [hv, ← degreeOneEquiv_apply_apply, hy, hcy]
   exact degreeOneEquiv_apply_apply a y (v 0)
-
-/-- **Locally agreeing one-forms have locally agreeing exterior derivatives.** If the restriction
-to an open subset `V` of a smooth one-form `a'` on `M` agrees near `x ∈ V` with a smooth one-form
-`a` on `V`, then `da'` agrees with `da` near `x`. -/
-theorem eventually_mextDerivₗ_eq_of_eventually_mpullback_subtype_val_eq {V : Opens M}
-    {a : SmoothForm I V ℝ 1} {a' : SmoothForm I M ℝ 1} {x : V}
-    (h : ∀ᶠ y in 𝓝 x,
-      (mpullback (Subtype.val : V → M) contMDiff_subtypeVal a').val y = a.val y) :
-    ∀ᶠ y : V in 𝓝 x, (mextDerivₗ I 1 a').val (y : M) = (mextDerivₗ I 1 a).val y := by
-  refine (eventually_eventually_nhds.2 h).mono fun y hy ↦ ?_
-  rw [← coe_mpullback_subtype_val_apply, ← mextDerivₗ_mpullback, mextDerivₗ_apply,
-    mextDerivₗ_apply]
-  exact mextDeriv_congr_of_eventuallyEq hy
 
 end TauCeti.SmoothForm

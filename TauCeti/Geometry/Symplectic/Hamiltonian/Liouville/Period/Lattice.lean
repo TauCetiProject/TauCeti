@@ -47,7 +47,10 @@ subgroup (`IsLagrangianTorusFibration.discreteTopology_periodLattice`) spanning 
 (`IsLagrangianTorusFibration.isZLattice_periodLattice`), hence a full lattice of rank `n`
 (`IsLagrangianTorusFibration.finrank_periodLattice`), and the orbit map through any point of the
 fibre descends to a homeomorphism `T*_b B / Λ_b ≃ₜ π⁻¹(b)`
-(`IsLagrangianTorusFibration.quotientPeriodLatticeHomeomorph`).
+(`IsLagrangianTorusFibration.quotientPeriodLatticeHomeomorph`). Hence two points `x` and `y` of the
+fibre differ by a well-defined class `y - x ∈ T*_b B / Λ_b`
+(`IsLagrangianTorusFibration.fiberDifference`), the class of the covectors `ξ` with `(-ξ) • x = y`;
+the sign matches the section maps `Φ_s(ξ) = (-ξ) • s(b)`.
 
 The proofs transport the corresponding facts for the Hamiltonian flow action of coordinates
 `κ ∘ π` near the fibre (`IsLagrangianTorusFibration.exists_coordinates`), in which the vector `v`
@@ -71,6 +74,8 @@ spanned by closed one-forms
 * `IsLagrangianTorusFibration.periodLattice`: the period lattice `Λ_b ⊆ T*_b B`.
 * `IsLagrangianTorusFibration.quotientPeriodLatticeHomeomorph`: the homeomorphism
   `T*_b B / Λ_b ≃ₜ π⁻¹(b)` given by the orbit map through a point of the fibre.
+* `IsLagrangianTorusFibration.fiberDifference`: the class `y - x ∈ T*_b B / Λ_b` of two points of
+  a fibre, through that homeomorphism.
 
 ## Main results
 
@@ -91,6 +96,10 @@ spanned by closed one-forms
   `IsLagrangianTorusFibration.isZLattice_periodLattice`,
   `IsLagrangianTorusFibration.finrank_periodLattice`: the period lattice is a full lattice in
   `T*_b B`, of rank `dim B`. The first two are instances.
+* `IsLagrangianTorusFibration.fiberDifference_eq_mk_iff`,
+  `IsLagrangianTorusFibration.fiberDifference_add_fiberDifference`: two points `x` and `y` of a
+  fibre differ by the class of the covectors `ξ` with `(-ξ) • x = y`, and these differences add up
+  along three points.
 
 All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 
@@ -628,6 +637,73 @@ theorem quotientPeriodLatticeHomeomorph_mk (x : π ⁻¹' {b}) (α : F →L[ℝ]
       ContinuousLinearEquiv.toContinuousAddEquiv_coe, coe_fiberAction, hamiltonianFlowActionComp]
     -- `Homeomorph.setCongr` does not change the underlying point.
     exact IsSymplectic.coe_quotientHamiltonianFlowStabilizerHomeomorph_mk _ _ _ _ _ _ _
+
+/-! ### The difference of two points of a fibre -/
+
+/-- **The difference of two points of a fibre.** For points `x` and `y` of the fibre over `b`, the
+class modulo the period lattice `Λ_b` of the covectors `ξ` at `b` with `(-ξ) • x = y`
+(`fiberDifference_eq_mk_iff`): the negative of the inverse of the homeomorphism
+`T*_b B / Λ_b ≃ₜ π⁻¹(b)`, `[α] ↦ α • x`, at `y`. With this sign, `y` is the image of `ξ` under the
+section map of a section through `x`. -/
+def fiberDifference (x y : π ⁻¹' {b}) : (F →L[ℝ] ℝ) ⧸ h.periodLattice hσc b :=
+  -(h.quotientPeriodLatticeHomeomorph hσc b x).symm y
+
+variable {b}
+
+theorem fiberDifference_def (x y : π ⁻¹' {b}) :
+    h.fiberDifference hσc b x y = -(h.quotientPeriodLatticeHomeomorph hσc b x).symm y :=
+  (rfl)
+
+/-- **The difference of two points is the class of `ξ` exactly when `(-ξ) • x = y`.** -/
+theorem fiberDifference_eq_mk_iff (x y : π ⁻¹' {b}) (ξ : F →L[ℝ] ℝ) :
+    h.fiberDifference hσc b x y = QuotientAddGroup.mk ξ ↔ h.fiberAction hσc b (-ξ) x = y := by
+  rw [fiberDifference_def, neg_eq_iff_eq_neg, ← QuotientAddGroup.mk_neg,
+    Homeomorph.symm_apply_eq, quotientPeriodLatticeHomeomorph_mk, eq_comm]
+
+/-- **Moving a point by a class of covectors.** The homeomorphism `T*_b B / Λ_b ≃ₜ π⁻¹(b)` through
+`x` (`quotientPeriodLatticeHomeomorph`), sending the class of `α` to `α • x`, moves `x` to a point
+differing from `x` by `-q`. -/
+@[simp]
+theorem fiberDifference_quotientPeriodLatticeHomeomorph (x : π ⁻¹' {b})
+    (q : (F →L[ℝ] ℝ) ⧸ h.periodLattice hσc b) :
+    h.fiberDifference hσc b x (h.quotientPeriodLatticeHomeomorph hσc b x q) = -q := by
+  rw [fiberDifference_def, Homeomorph.symm_apply_apply]
+
+/-- **A point is determined by its difference from a given point.** -/
+theorem fiberDifference_injective (x : π ⁻¹' {b}) :
+    Injective (h.fiberDifference hσc b x) := fun _ _ hyz ↦
+  (h.quotientPeriodLatticeHomeomorph hσc b x).symm.injective (neg_injective hyz)
+
+/-- The point `ξ • x` differs from `x` by the class of `-ξ`. -/
+@[simp]
+theorem fiberDifference_fiberAction (x : π ⁻¹' {b}) (ξ : F →L[ℝ] ℝ) :
+    h.fiberDifference hσc b x (h.fiberAction hσc b ξ x) = -QuotientAddGroup.mk ξ := by
+  rw [← QuotientAddGroup.mk_neg, fiberDifference_eq_mk_iff, neg_neg]
+
+/-- The point `(-ξ) • x` differs from `x` by the class of `ξ`. -/
+theorem fiberDifference_fiberAction_neg (x : π ⁻¹' {b}) (ξ : F →L[ℝ] ℝ) :
+    h.fiberDifference hσc b x (h.fiberAction hσc b (-ξ) x) = QuotientAddGroup.mk ξ := by
+  rw [fiberDifference_fiberAction, QuotientAddGroup.mk_neg, neg_neg]
+
+/-- A point does not differ from itself. -/
+@[simp]
+theorem fiberDifference_self (x : π ⁻¹' {b}) : h.fiberDifference hσc b x x = 0 := by
+  rw [← QuotientAddGroup.mk_zero, fiberDifference_eq_mk_iff, neg_zero, fiberAction_zero]
+
+/-- **Differences add up**: `(y - x) + (z - y) = z - x` for three points of a fibre. -/
+theorem fiberDifference_add_fiberDifference (x y z : π ⁻¹' {b}) :
+    h.fiberDifference hσc b x y + h.fiberDifference hσc b y z = h.fiberDifference hσc b x z := by
+  obtain ⟨ξ, hξ⟩ := QuotientAddGroup.mk_surjective (h.fiberDifference hσc b x y)
+  obtain ⟨η, hη⟩ := QuotientAddGroup.mk_surjective (h.fiberDifference hσc b y z)
+  have hy := (h.fiberDifference_eq_mk_iff hσc x y ξ).1 hξ.symm
+  have hz := (h.fiberDifference_eq_mk_iff hσc y z η).1 hη.symm
+  rw [← hξ, ← hη, ← QuotientAddGroup.mk_add, eq_comm, fiberDifference_eq_mk_iff, neg_add_rev,
+    fiberAction_add, hy, hz]
+
+/-- **Differences subtract**: `(z - x) - (y - x) = z - y` for three points of a fibre. -/
+theorem fiberDifference_sub_fiberDifference (x y z : π ⁻¹' {b}) :
+    h.fiberDifference hσc b x z - h.fiberDifference hσc b x y = h.fiberDifference hσc b y z := by
+  rw [← h.fiberDifference_add_fiberDifference hσc x y z, add_sub_cancel_left]
 
 end FiberAction
 

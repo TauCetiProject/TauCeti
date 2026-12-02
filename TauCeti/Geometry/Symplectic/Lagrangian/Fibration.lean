@@ -36,7 +36,10 @@ back from the base generate the vertical motions:
 * so a differentiable section of a Lagrangian fibration, an immersion of the base, is a
   Lagrangian map as soon as it is isotropic
   (`IsLagrangianFibration.isLagrangianMap_iff_isIsotropicMap`), that is, for a smooth section, as
-  soon as it pulls `σ` back to zero (`IsLagrangianFibration.isLagrangianMap_iff_mpullback_eq_zero`);
+  soon as it pulls `σ` back to zero (`IsLagrangianFibration.isLagrangianMap_iff_mpullback_eq_zero`,
+  `IsLagrangianFibration.eval₂_mfderiv_eq_zero_of_isLagrangianMap`), and a section which near every
+  point agrees with such a section is one
+  (`IsLagrangianFibration.contMDiff_and_isLagrangianMap_of_forall_eventuallyEq`);
 * the Hamiltonian vector field of a pulled-back function `g ∘ π` is vertical, tangent to the fibres
   (`IsLagrangianFibration.hamiltonianVectorField_comp_mem_ker_mfderiv`), because `d(g ∘ π)`
   vanishes on `ker dπ`, so `X_(g ∘ π)` lies in the symplectic complement of `ker dπ`, which is
@@ -69,7 +72,7 @@ lattice `Λ ⊆ T*B` of the fibration is built; for a regular Lagrangian torus f
 public section
 
 open Function Module
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -156,6 +159,37 @@ theorem isLagrangianMap_iff_mpullback_eq_zero [FiniteDimensional ℝ E] [IsManif
     hσ.IsLagrangianMap J s ↔ SmoothForm.mpullback s hsm σ = 0 := by
   rw [h.isLagrangianMap_iff_isIsotropicMap hs (hsm.mdifferentiable (by simp)),
     isIsotropicMap_iff_mpullback_eq_zero hsm]
+
+/-- **A smooth Lagrangian section pulls `σ` back to zero pointwise**: at every point `b`, the
+two-form `σ` vanishes on the images under `ds_b` of any two tangent vectors at `b`. -/
+theorem eval₂_mfderiv_eq_zero_of_isLagrangianMap [FiniteDimensional ℝ E] [IsManifold J ∞ B]
+    {s : B → M} (hs : ∀ b, π (s b) = b) (hsm : ContMDiff J I ∞ s) (hL : hσ.IsLagrangianMap J s)
+    (b : B) (v w : TangentSpace J b) :
+    SmoothBundleForm.eval₂ σ (s b) (mfderiv J I s b v) (mfderiv J I s b w) = 0 := by
+  rw [← SmoothForm.eval₂_mpullback s hsm σ b v w,
+    (h.isLagrangianMap_iff_mpullback_eq_zero hs hsm).1 hL]
+  simp
+
+/-- **Local-to-global criterion for Lagrangian sections.** A section `s` of `π` which near every
+point `b` agrees with a map smooth at `b` and pulling `σ` back to zero at `b` is a smooth
+Lagrangian section. -/
+theorem contMDiff_and_isLagrangianMap_of_forall_eventuallyEq [FiniteDimensional ℝ E]
+    [IsManifold J ∞ B] {s : B → M} (hs : ∀ b, π (s b) = b)
+    (hloc : ∀ b, ∃ g : B → M, s =ᶠ[𝓝 b] g ∧ ContMDiffAt J I ∞ g b ∧
+      ∀ v w : TangentSpace J b,
+        SmoothBundleForm.eval₂ σ (g b) (mfderiv J I g b v) (mfderiv J I g b w) = 0) :
+    ContMDiff J I ∞ s ∧ hσ.IsLagrangianMap J s := by
+  choose g hg hgm hgL using hloc
+  have hsm : ContMDiff J I ∞ s := fun b ↦ (hgm b).congr_of_eventuallyEq (hg b)
+  refine ⟨hsm, (h.isLagrangianMap_iff_mpullback_eq_zero hs hsm).2 <|
+    SmoothBundleForm.ext_eval₂ fun b v w ↦ ?_⟩
+  -- Near `b`, the section is `g b`, whose differential at `b` is that of `s`; the identification
+  -- `tangentSpaceCast` of `EventuallyEq.mfderiv_eq` is the identity.
+  have hd (u : TangentSpace J b) : mfderiv J I s b u = mfderiv J I (g b) b u := by
+    rw [(hg b).mfderiv_eq]
+    rfl
+  rw [SmoothForm.eval₂_mpullback, hd, hd, (hg b).self_of_nhds, hgL b v w]
+  simp
 
 /-- **Hamiltonian vector fields of pulled-back functions are vertical.** If `g` is differentiable
 at `π x`, the Hamiltonian vector of `g ∘ π` at `x` is tangent to the fibre: it lies in `ker dπ_x`.
