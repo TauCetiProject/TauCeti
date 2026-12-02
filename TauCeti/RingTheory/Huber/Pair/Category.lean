@@ -14,8 +14,8 @@ public import TauCeti.Topology.Category.TopCommRingCat.CompleteSeparated.Basic
 
 `TauCeti.HuberPairCat` bundles Huber pairs `(A, A⁺)` with the morphisms
 `TauCeti.Huber.Pair.Hom`: continuous ring homomorphisms carrying `A⁺` into `B⁺`. The adic
-spectrum is a contravariant functor out of this category
-(`TauCeti.AdicSpace.spaFunctor`).
+spectrum is a contravariant functor out of the full subcategory of sheafy Huber pairs
+(`TauCeti.HuberPairCat.isSheafy`, `TauCeti.AdicSpace.spaFunctor`).
 
 ## Main definitions
 
@@ -44,30 +44,6 @@ universe u
 namespace TauCeti
 
 open Huber
-
-section FunLike
-
-variable {A B : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
-  [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
-
-/-- A morphism of Huber pairs is a function `A → B`, through its ring homomorphism. This is the
-function type `HuberPairCat` is concrete over. -/
-instance Huber.Pair.Hom.instFunLike {S : Pair A} {T : Pair B} : FunLike (Pair.Hom S T) A B where
-  coe f := f.toRingHom
-  coe_injective _ _ h := Pair.Hom.ext (RingHom.coe_inj h)
-
-instance Huber.Pair.Hom.instRingHomClass {S : Pair A} {T : Pair B} :
-    RingHomClass (Pair.Hom S T) A B where
-  map_mul f := f.toRingHom.map_mul
-  map_one f := f.toRingHom.map_one
-  map_add f := f.toRingHom.map_add
-  map_zero f := f.toRingHom.map_zero
-
-/-- The function underlying a morphism of Huber pairs is that of its ring homomorphism. -/
-theorem Huber.Pair.Hom.coe_toRingHom {S : Pair A} {T : Pair B} (f : Pair.Hom S T) :
-    ⇑f.toRingHom = ⇑f := (rfl)
-
-end FunLike
 
 /-- The category of Huber pairs: a Huber ring `A` with a ring of integral elements `A⁺`. -/
 structure HuberPairCat where
@@ -146,10 +122,10 @@ theorem ofHom_hom (f : X ⟶ Y) : ofHom (S := X.pair) (T := Y.pair) f.hom = f :=
 /-- Categorical morphisms are equal if their underlying ring homomorphisms agree. -/
 @[ext]
 theorem hom_ext {f g : X ⟶ Y} (h : f.hom.toRingHom = g.hom.toRingHom) : f = g :=
-  Hom.ext (Pair.Hom.ext (by exact h))
+  Hom.ext (Pair.Hom.ext h)
 
 /-- The functor forgetting the ring of integral elements of a Huber pair. -/
-@[expose, simps obj]
+@[expose, simps obj map]
 def toTopCommRingCat : HuberPairCat.{u} ⥤ TopCommRingCat.{u} where
   obj X := TopCommRingCat.of X
   map f := ⟨f.hom.toRingHom, f.hom.continuous_toRingHom⟩
