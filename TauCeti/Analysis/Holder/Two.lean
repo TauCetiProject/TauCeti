@@ -25,8 +25,13 @@ determined. The identity is closed under uniform convergence, which makes the re
 complete when the codomain is complete. This is the bounded global `C^{2,α}` target space used by
 Schauder estimates.
 
+The fixed-time restriction for the first-order space from `TauCeti.Analysis.Holder.One` uses
+its `HolderSpace` derivative field and the inclusion of spatial directions in the product.
+
 ## Main declarations
 
+* `TauCeti.C1HolderSpace.spatialTrace` and `TauCeti.C1HolderSpace.norm_spatialTrace_le`:
+  the fixed-time spatial slice of a bounded `C^{1,α}` map, with no increase in norm.
 * `TauCeti.C2HolderSpace`: bounded `C²` maps with bounded first derivative and bounded globally
   `α`-Hölder second derivative.
 * `TauCeti.C2HolderSpace.fderiv`: the bounded continuous first derivative field.
@@ -49,6 +54,84 @@ open Filter Topology
 open scoped NNReal BoundedContinuousFunction
 
 universe u v
+
+namespace C1HolderSpace
+
+/-- Restrict a continuous linear map on `T × E` along the spatial inclusion `E → T × E`. -/
+private abbrev restrictSpatial {T E F : Type*}
+    [SeminormedAddCommGroup T] [NormedSpace ℝ T]
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    [SeminormedAddCommGroup F] [NormedSpace ℝ F] :
+    ((T × E) →L[ℝ] F) →L[ℝ] E →L[ℝ] F :=
+  (ContinuousLinearMap.compL ℝ E (T × E) F).flip (ContinuousLinearMap.inr ℝ T E)
+
+variable {α : ℝ≥0} {T E F : Type*}
+  [NormedAddCommGroup T] [NormedSpace ℝ T]
+  [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- Restrict a Hölder field `g` of derivatives to time `t` and to spatial directions. -/
+private abbrev spatialTraceDerivative (g : HolderSpace α (T × E) ((T × E) →L[ℝ] F))
+    (t : T) : HolderSpace α E (E →L[ℝ] F) :=
+  HolderSpace.compLeftL restrictSpatial
+    (HolderSpace.compLipschitzL (Prod.mk t) (LipschitzWith.prodMk_left t) g)
+
+/-- At fixed `t`, the spatial slice `x ↦ f (t, x)` of a bounded `C^{1,α}` map is a bounded
+`C^{1,α}` map, with derivative given by restriction to the spatial directions. -/
+def spatialTrace (f : C1HolderSpace α (T × E) F) (t : T) : C1HolderSpace α E F :=
+  let slice : C(E, T × E) := ⟨Prod.mk t, continuous_const.prodMk continuous_id⟩
+  let values := f.toBoundedContinuousFunction.compContinuous slice
+  C1HolderSpace.mk values (spatialTraceDerivative f.fderiv t) fun x ↦ by
+    have h : HasFDerivAt (fun y : E ↦ f (t, y))
+        ((f.fderiv (t, x)).comp (ContinuousLinearMap.inr ℝ T E)) x :=
+      (f.hasFDerivAt (t, x)).comp x (hasFDerivAt_prodMk_right (𝕜 := ℝ) t x)
+    have hvalue : (values : E → F) = fun y ↦ f (t, y) :=
+      funext fun y ↦ f.toBoundedContinuousFunction_apply (t, y)
+    simpa only [hvalue, spatialTraceDerivative, HolderSpace.compLeftL_apply,
+      HolderSpace.compLipschitzL_apply, restrictSpatial, ContinuousLinearMap.flip_apply,
+      ContinuousLinearMap.compL_apply] using h
+
+/-- The spatial trace of `f` at `t` evaluates at `x` to `f (t, x)`. -/
+@[simp]
+theorem spatialTrace_apply (f : C1HolderSpace α (T × E) F) (t : T) (x : E) :
+    f.spatialTrace t x = f (t, x) := by
+  rw [← toBoundedContinuousFunction_apply, spatialTrace, toBoundedContinuousFunction_mk]
+  exact f.toBoundedContinuousFunction_apply (t, x)
+
+/-- The derivative of the spatial trace is the spatial restriction of the derivative. -/
+@[simp]
+theorem spatialTrace_fderiv (f : C1HolderSpace α (T × E) F) (t : T) (x : E) :
+    (f.spatialTrace t).fderiv x =
+      (f.fderiv (t, x)).comp (ContinuousLinearMap.inr ℝ T E) := by
+  rw [spatialTrace, fderiv_mk]
+  simp only [spatialTraceDerivative, HolderSpace.compLeftL_apply,
+    HolderSpace.compLipschitzL_apply, restrictSpatial, ContinuousLinearMap.flip_apply,
+    ContinuousLinearMap.compL_apply]
+
+/-- Taking the spatial trace at any fixed `t` does not increase the `C^{1,α}` norm. -/
+theorem norm_spatialTrace_le (f : C1HolderSpace α (T × E) F) (t : T) :
+    ‖f.spatialTrace t‖ ≤ ‖f‖ := by
+  rw [norm_eq_max, norm_eq_max f]
+  refine max_le_max ?_ ?_
+  · refine (BoundedContinuousFunction.norm_le (norm_nonneg _)).2 fun x ↦ ?_
+    simpa only [toBoundedContinuousFunction_apply, spatialTrace_apply] using
+      BoundedContinuousFunction.norm_coe_le_norm f.toBoundedContinuousFunction (t, x)
+  · rw [spatialTrace, fderiv_mk]
+    have hrestrict : ‖restrictSpatial (T := T) (E := E) (F := F)‖ ≤ 1 := by
+      refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun A ↦ ?_
+      have hcomp : ‖restrictSpatial A‖ ≤ ‖A‖ * ‖ContinuousLinearMap.inr ℝ T E‖ :=
+        A.opNorm_comp_le (ContinuousLinearMap.inr ℝ T E)
+      simpa only [one_mul] using hcomp.trans (mul_le_of_le_one_right (norm_nonneg A)
+        (ContinuousLinearMap.norm_inr_le_one ℝ T E))
+    let restrictField : HolderSpace α E ((T × E) →L[ℝ] F) →L[ℝ]
+        HolderSpace α E (E →L[ℝ] F) := HolderSpace.compLeftL restrictSpatial
+    have hpost : ‖restrictField‖ ≤ 1 := (HolderSpace.norm_compLeftL_le _).trans hrestrict
+    let values := HolderSpace.compLipschitzL (Prod.mk t) (LipschitzWith.prodMk_left t) f.fderiv
+    have hpre : ‖values‖ ≤ ‖f.fderiv‖ :=
+      HolderSpace.norm_compLipschitzL_apply_le (LipschitzWith.prodMk_left t) f.fderiv
+    simpa only [one_mul] using restrictField.le_of_opNorm_le_of_le hpost hpre
+
+end C1HolderSpace
 
 variable (α : ℝ≥0) (E : Type u) (F : Type v)
   [NormedAddCommGroup E] [NormedSpace ℝ E]
