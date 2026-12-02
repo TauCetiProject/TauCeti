@@ -20,7 +20,8 @@ on its target to a compactly supported smooth section. On the chart source the s
 obtained by applying the inverse frame to the test function's value in coordinates; elsewhere
 it is zero. Its closed support is exactly the inverse chart image of the test function's closed
 support. In particular this map is injective and sends support bounds `tsupport φ ⊆ K`
-to support bounds in `c.symm '' K`.
+to support bounds in `c.symm '' K`. The same extension realizes a given chart germ near a
+point by a section supported in a prescribed neighbourhood.
 
 These are algebraic chart extension and coefficient maps for constructing locally convex
 test-section spaces. No topology on compactly supported sections is installed here. Chart
@@ -205,6 +206,53 @@ theorem chartTestSection_ofSupportedIn_mem_supportedIn
       (TestFunction.ofSupportedIn hL φ) (K := (L : Set E)) (by
         rw [TestFunction.coe_ofSupportedIn]
         exact φ.tsupport_subset))).trans hLK)
+
+include hc in
+/-- Realize a `C^n` chart germ near `c x` as the reading in `e` of a global `C^n`
+section with compact support contained in a prescribed open neighbourhood `U` of `x`.
+The chart must be `C^n` on its source. Its inverse only needs to be continuous. -/
+theorem exists_contMDiffSection_chartReading_eventuallyEq [FiniteDimensional ℝ E]
+    {x : M} (hxc : x ∈ c.source) (hxe : x ∈ e.baseSet)
+    {U : Set M} (hU : IsOpen U) (hxU : x ∈ U)
+    {g : E → F} (hg : ContDiff ℝ n g) :
+    ∃ s : Cₛ^n⟮I; F, V⟯, IsCompact s.tsupport ∧ s.tsupport ⊆ U ∧
+      (fun z ↦ (e ⟨c.symm z, s (c.symm z)⟩).2) =ᶠ[𝓝 (c x)] g := by
+  set b := c.restr e.baseSet with hbdef
+  have hsymm (w : E) : b.symm w = c.symm w := by
+    rw [hbdef, OpenPartialHomeomorph.restr_symm_apply]
+  have hbsource : b.source = c.source ∩ e.baseSet := c.restr_source' _ e.open_baseSet
+  have hbe : b.source ⊆ e.baseSet := hbsource ▸ inter_subset_right
+  have hxb : x ∈ b.source := hbsource.symm ▸ ⟨hxc, hxe⟩
+  have hb : ContMDiffOn I 𝓘(ℝ, E) n b b.source := by
+    simpa only [hbdef, OpenPartialHomeomorph.restr_apply] using
+      hc.mono (show b.source ⊆ c.source from hbsource ▸ inter_subset_left)
+  have hcx : c x ∈ b.target := by
+    simpa only [hbdef, OpenPartialHomeomorph.restr_apply] using b.map_source hxb
+  let Ω := b.target ∩ b.symm ⁻¹' U
+  have hΩ : IsOpen Ω := b.symm.isOpen_inter_preimage hU
+  have hxΩ : c x ∈ Ω := ⟨hcx, by
+    rwa [mem_preimage, hsymm, c.left_inv hxc]⟩
+  obtain ⟨χ, -, hχone, hχΩ⟩ := TestFunction.exists_cutoff_tsupport_subset
+    (Ω := ⟨b.target, b.open_target⟩) (n := n) isCompact_singleton hΩ
+    (singleton_subset_iff.2 hxΩ) inter_subset_left
+  have hχg : tsupport ((χ : E → ℝ) • g) ⊆ Ω :=
+    (tsupport_smul_subset_left χ g).trans hχΩ
+  let φ : 𝓓^{n}(⟨b.target, b.open_target⟩, F) :=
+    ⟨(χ : E → ℝ) • g, χ.contDiff.smul hg, χ.hasCompactSupport.smul_right,
+      hχg.trans inter_subset_left⟩
+  let s := e.chartTestSection b hb hbe φ
+  refine ⟨s.val, ContMDiffSection.mem_compactlySupported.1 s.property, ?_, ?_⟩
+  · rw [e.tsupport_chartTestSection b hb hbe φ]
+    rintro _ ⟨z, hz, rfl⟩
+    exact (hχg hz).2
+  · rw [nhdsSet_singleton] at hχone
+    filter_upwards [b.open_target.mem_nhds hcx, hχone] with w hw hχw
+    have hbw := b.map_target hw
+    have h := e.continuousLinearMapAt_chartTestSection b hb hbe φ hbw
+    rw [e.continuousLinearMapAt_apply_of_mem ℝ (hbe hbw), b.right_inv hw, hsymm] at h
+    have hφ : (φ : E → F) = (χ : E → ℝ) • g := TestFunction.coe_mk
+    rw [hφ, Pi.smul_apply', hχw, one_smul] at h
+    exact h
 
 /-- In a second bundle frame, the extended section has the actual vector-bundle transition
 applied to its defining coefficients. -/

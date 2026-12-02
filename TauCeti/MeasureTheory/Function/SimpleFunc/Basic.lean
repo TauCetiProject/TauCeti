@@ -37,7 +37,8 @@ this is how a simple function with values in a space of functions, such as `Lᵖ
 measurable function of two variables.
 
 A finite family of simple functions is one simple function into the product,
-`MeasureTheory.SimpleFunc.pi`.
+`MeasureTheory.SimpleFunc.pi`. On a space with measurable singletons, a function vanishing off a
+finite set is a simple function, `MeasureTheory.SimpleFunc.finsetIndicator`.
 -/
 
 public section
@@ -193,6 +194,28 @@ theorem coe_pi {ι : Type*} [Finite ι] {β : ι → Type*} (f : ∀ i, SimpleFu
 /-- The value of `pi f` at `a` is the family of the values `f i a`. -/
 theorem pi_apply {ι : Type*} [Finite ι] {β : ι → Type*} (f : ∀ i, SimpleFunc α (β i)) (a : α) :
     pi f a = fun i ↦ f i a :=
+  (rfl)
+
+/-- A function vanishing off a finite set `s`, the indicator of `s` of a function `c`, is a simple
+function on a space with measurable singletons. -/
+noncomputable def finsetIndicator [MeasurableSingletonClass α] [Zero β] (s : Finset α) (c : α → β) :
+    SimpleFunc α β where
+  toFun := (s : Set α).indicator c
+  measurableSet_fiber' b := by
+    -- On `s` the fibre is finite; off `s` it is everything or nothing.
+    rw [Set.indicator_preimage]
+    exact (s.finite_toSet.subset Set.inter_subset_right).measurableSet.union
+      ((MeasurableSet.const ((0 : β) = b)).diff s.finite_toSet.measurableSet)
+  finite_range' := ((s.finite_toSet.image c).insert 0).subset <| by
+    rintro _ ⟨x, rfl⟩
+    by_cases hx : x ∈ s
+    · simpa [hx] using Or.inr ⟨x, hx, rfl⟩
+    · simp [hx]
+
+/-- The simple function `finsetIndicator s c` is the indicator of `s` of `c`. -/
+@[simp]
+theorem coe_finsetIndicator [MeasurableSingletonClass α] [Zero β] (s : Finset α) (c : α → β) :
+    ⇑(finsetIndicator s c) = (s : Set α).indicator c :=
   (rfl)
 
 end MeasureTheory.SimpleFunc
