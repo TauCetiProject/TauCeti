@@ -220,7 +220,7 @@ open Finset in
 number of zero coordinates of `s`. -/
 theorem morseIndex_quarticWellSum_signType (s : ι → SignType) :
     morseIndex quarticWellSum (fun i ↦ (s i : ℝ)) = #{i | s i = 0} := by
-  rw [morseIndex_quarticWellSum fun i ↦ SignType.cast_eq_neg_one_or_eq_zero_or_eq_one (s i),
+  rw [morseIndex_quarticWellSum fun i ↦ SignType.coe_eq_neg_one_or_eq_zero_or_eq_one (s i),
     ← ncard_coe_finset]
   congr 1
   ext i

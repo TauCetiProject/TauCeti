@@ -128,7 +128,7 @@ theorem quarticDescends_iff {s r : ι → SignType} :
     signSpecializes_iff]
   refine and_congr (not_congr ⟨fun h ↦ by simp [h], fun h ↦ funext fun i ↦
     (hcast i).1 (congrFun h i)⟩) ?_
-  simp only [SignType.cast_eq_neg_one_or_eq_zero_or_eq_one, implies_true, true_and]
+  simp only [SignType.coe_eq_neg_one_or_eq_zero_or_eq_one, implies_true, true_and]
   refine forall_congr' fun i ↦ ?_
   cases s i <;> cases r i <;> norm_num
 
