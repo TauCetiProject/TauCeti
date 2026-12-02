@@ -122,13 +122,10 @@ theorem finite_setOf_eq_zero_of_isNondegenerate_of_isAlgebraic {K : Type*} [Fiel
   let L := AlgebraicClosure K
   let f := algebraMap K L
   -- Take the simple-root closed form in the algebraic closure, including nonsplit recurrences.
-  let E' : LinearRecurrence L := ⟨E.order, f ∘ E.coeffs⟩
-  have hc : E'.charPoly = E.charPoly.map f := by
-    simp [charPoly, E', Polynomial.map_sum, map_monomial]
-  have hu' : E'.IsSolution (f ∘ u) := fun n ↦ by
-    simpa [E', map_sum, map_mul] using congrArg f (hu n)
+  let E' := E.map f
+  have hc : E'.charPoly = E.charPoly.map f := E.charPoly_map f
   obtain ⟨a, -, heq⟩ := E'.exists_eq_sum_mul_pow
-    (IsAlgClosed.splits _) (hc ▸ nodup_roots (hsep.map (f := f))) hu'
+    (IsAlgClosed.splits _) (hc ▸ nodup_roots (hsep.map (f := f))) (hu.map f)
   let s := E'.charPoly.roots.toFinset
   have hr (i : s) : (i : L) ∈ E.charPoly.rootSet L := by
     rw [rootSet_def, aroots_def, ← hc]
@@ -154,9 +151,9 @@ theorem finite_setOf_eq_zero_of_isNondegenerate_of_isAlgebraic {K : Type*} [Fiel
   -- Descend the characteristic polynomial to the number field of the recurrence coefficients.
   obtain ⟨A, hA, c, hc₀⟩ := TauCeti.exists_numberField_comp hcoeffs
   let E₀ : LinearRecurrence A := ⟨E.order, c⟩
-  have hc₀' (i : Fin E.order) : algebraMap A K (c i) = E.coeffs i := congrFun hc₀ i
   have hmap : E₀.charPoly.map (algebraMap A K) = E.charPoly := by
-    simp [charPoly, E₀, Polynomial.map_sum, map_monomial, hc₀']
+    rw [← E₀.charPoly_map]
+    simp only [E₀, map_mk, hc₀]
   have hwAlg (i : s) : IsAlgebraic ℚ (w i : L) := by
     simp only [w, Units.val_mk0]
     refine (isAlgebraic_of_mem_rootSet (p := E₀.charPoly) ?_).restrictScalars ℚ
