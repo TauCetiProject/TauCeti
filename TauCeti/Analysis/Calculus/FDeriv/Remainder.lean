@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.Lemmas
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
+import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Topology.MetricSpace.Thickening
@@ -45,11 +46,22 @@ part of a map that a Newton iteration needs.
 All of these assume regularity only at the points `(p, x p)`, `p ∈ K`. Since `C^k` regularity at
 a point holds near it, it then holds on a neighbourhood of uniform radius about the compact graph,
 which is where the mean value inequality is applied.
+
+For a map `g` whose derivative is `L`-Lipschitz on the whole space the remainders are bounded
+globally, with explicit constants: `‖g (a + b) - g a - Dg(a) b‖ ≤ L ‖b‖²`
+(`LipschitzWith.norm_add_sub_sub_fderiv_le`), the increment `p ↦ g (p + b) - g p` is
+`L ‖b‖`-Lipschitz (`LipschitzWith.norm_add_sub_sub_add_sub_le`), and `q ↦ g (a + q) - Dg(a) q` is
+`L r`-Lipschitz on the ball of radius `r` (`LipschitzWith.norm_add_sub_add_sub_fderiv_le`). If `g`
+is `C²` with `L`-Lipschitz second derivative, the remainder `p ↦ g (p + b) - g p - Dg(p) b` is
+`L ‖b‖²`-Lipschitz, because the second derivative is symmetric
+(`LipschitzWith.norm_add_sub_sub_fderiv_sub_add_sub_sub_fderiv_le`). These are the estimates that
+make superposition operators differentiable on Hölder spaces.
 -/
 
 public section
 
 open Filter Topology Set Metric
+open scoped NNReal
 
 namespace TauCeti
 
@@ -259,3 +271,79 @@ theorem ContDiffAt.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul {f : E → G
   exact ⟨δ, hδ, L, hL 0 (mem_singleton 0)⟩
 
 end CompactFamily
+
+section LipschitzDerivative
+
+/-! ### Taylor remainders of maps with Lipschitz derivatives -/
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] {g : E → F} {L : ℝ≥0}
+
+/-- The first-order Taylor remainder of a map whose derivative is `L`-Lipschitz is at most
+`L ‖b‖²`. -/
+theorem LipschitzWith.norm_add_sub_sub_fderiv_le (hL : LipschitzWith L (fderiv ℝ g))
+    (hg : Differentiable ℝ g) (a b : E) :
+    ‖g (a + b) - g a - fderiv ℝ g a b‖ ≤ L * ‖b‖ * ‖b‖ := by
+  have h := (convex_closedBall a ‖b‖).norm_image_sub_le_of_norm_fderiv_le' (C := L * ‖b‖)
+    (φ := fderiv ℝ g a) (x := a) (y := a + b) (fun z _ ↦ hg z) (fun z hz ↦ ?_)
+    (mem_closedBall_self (norm_nonneg b)) (by simp [mem_closedBall, dist_eq_norm])
+  · simpa using h
+  · calc ‖fderiv ℝ g z - fderiv ℝ g a‖ ≤ L * ‖z - a‖ := by
+          simpa [dist_eq_norm] using hL.dist_le_mul z a
+      _ ≤ L * ‖b‖ := by gcongr; simpa [mem_closedBall, dist_eq_norm] using hz
+
+/-- The increment `p ↦ g (p + b) - g p` of a map whose derivative is `L`-Lipschitz is
+`L ‖b‖`-Lipschitz. -/
+theorem LipschitzWith.norm_add_sub_sub_add_sub_le (hL : LipschitzWith L (fderiv ℝ g))
+    (hg : Differentiable ℝ g) (a a' b : E) :
+    ‖g (a + b) - g a - (g (a' + b) - g a')‖ ≤ L * ‖b‖ * ‖a - a'‖ := by
+  have hd : ∀ p, HasFDerivAt (fun p ↦ g (p + b) - g p)
+      (fderiv ℝ g (p + b) - fderiv ℝ g p) p := fun p ↦ by
+    exact (((hg (p + b)).hasFDerivAt.comp (f := fun x ↦ x + b) p
+      ((hasFDerivAt_id p).add_const b)).sub (hg p).hasFDerivAt).congr_fderiv (by simp)
+  have h := convex_univ.norm_image_sub_le_of_norm_hasFDerivWithin_le (C := L * ‖b‖)
+    (fun p _ ↦ (hd p).hasFDerivWithinAt) (fun p _ ↦ ?_) (mem_univ a') (mem_univ a)
+  · simpa using h
+  · simpa [dist_eq_norm] using hL.dist_le_mul (p + b) p
+
+/-- On the ball of radius `r`, the map `q ↦ g (a + q) - Dg(a) q` is `L r`-Lipschitz when the
+derivative of `g` is `L`-Lipschitz. -/
+theorem LipschitzWith.norm_add_sub_add_sub_fderiv_le (hL : LipschitzWith L (fderiv ℝ g))
+    (hg : Differentiable ℝ g) (a : E) {b b' : E} {r : ℝ} (hb : ‖b‖ ≤ r) (hb' : ‖b'‖ ≤ r) :
+    ‖g (a + b) - g (a + b') - fderiv ℝ g a (b - b')‖ ≤ L * r * ‖b - b'‖ := by
+  have hd : ∀ q, HasFDerivAt (fun q ↦ g (a + q)) (fderiv ℝ g (a + q)) q := fun q ↦ by
+    exact ((hg (a + q)).hasFDerivAt.comp (f := fun x ↦ a + x) q
+      ((hasFDerivAt_id q).const_add a)).congr_fderiv (by simp)
+  have h := (convex_closedBall (0 : E) r).norm_image_sub_le_of_norm_hasFDerivWithin_le'
+    (φ := fderiv ℝ g a) (C := L * r) (fun q _ ↦ (hd q).hasFDerivWithinAt) (fun q hq ↦ ?_)
+    (by simpa using hb') (by simpa using hb)
+  · simpa using h
+  · calc ‖fderiv ℝ g (a + q) - fderiv ℝ g a‖ ≤ L * ‖q‖ := by
+          simpa [dist_eq_norm] using hL.dist_le_mul (a + q) a
+      _ ≤ L * r := by gcongr; simpa using hq
+
+/-- For a `C²` map whose second derivative is `L`-Lipschitz, the first-order Taylor remainder
+`p ↦ g (p + b) - g p - Dg(p) b` is `L ‖b‖²`-Lipschitz. -/
+theorem LipschitzWith.norm_add_sub_sub_fderiv_sub_add_sub_sub_fderiv_le
+    (hL : LipschitzWith L (fderiv ℝ (fderiv ℝ g))) (hg : ContDiff ℝ 2 g) (a a' b : E) :
+    ‖g (a + b) - g a - fderiv ℝ g a b - (g (a' + b) - g a' - fderiv ℝ g a' b)‖ ≤
+      L * ‖b‖ * ‖b‖ * ‖a - a'‖ := by
+  have hg1 : Differentiable ℝ g := hg.differentiable (by simp)
+  have hg2 : Differentiable ℝ (fderiv ℝ g) :=
+    (hg.fderiv_right (m := 1) (by norm_num)).differentiable (by simp)
+  have hd : ∀ p, HasFDerivAt (fun p ↦ g (p + b) - g p - fderiv ℝ g p b)
+      (fderiv ℝ g (p + b) - fderiv ℝ g p - fderiv ℝ (fderiv ℝ g) p b) p := fun p ↦ by
+    have hsymm : (fderiv ℝ (fderiv ℝ g) p).flip b = fderiv ℝ (fderiv ℝ g) p b := by
+      ext v
+      exact (hg.contDiffAt.isSymmSndFDerivAt (by simp)) v b
+    have h := (((hg1 (p + b)).hasFDerivAt.comp (f := fun x ↦ x + b) p
+      ((hasFDerivAt_id p).add_const b)).sub
+      (hg1 p).hasFDerivAt).sub ((hg2 p).hasFDerivAt.clm_apply (hasFDerivAt_const b p))
+    exact h.congr_fderiv (by simp [hsymm])
+  have h := convex_univ.norm_image_sub_le_of_norm_hasFDerivWithin_le
+    (fun p _ ↦ (hd p).hasFDerivWithinAt) (fun p _ ↦ hL.norm_add_sub_sub_fderiv_le hg2 p b)
+    (mem_univ a') (mem_univ a)
+  simpa using h
+
+end LipschitzDerivative
+
