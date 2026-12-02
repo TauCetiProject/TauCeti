@@ -49,10 +49,10 @@ variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] (P : RootPairing ι 
   [Free ℤ N] [Module.Finite ℤ N]
 
 /-- The **rational root space** of a root datum: the rational span of its roots. -/
-def RationalRootSpace : Type _ := span ℚ (range (P.baseChange ℚ).root)
+abbrev RationalRootSpace : Type _ := span ℚ (range (P.baseChange ℚ).root)
 
 /-- The **rational coroot space** of a root datum: the rational span of its coroots. -/
-def RationalCorootSpace : Type _ := span ℚ (range (P.baseChange ℚ).coroot)
+abbrev RationalCorootSpace : Type _ := span ℚ (range (P.baseChange ℚ).coroot)
 
 noncomputable instance : AddCommGroup P.RationalRootSpace :=
   inferInstanceAs (AddCommGroup (span ℚ (range (P.baseChange ℚ).root)))
@@ -111,32 +111,36 @@ theorem Base.isPos_rationalBase_iff (b : P.Base) (i : ι) :
     b.rationalBase.IsPos i ↔ b.IsPos i :=
   ((b.baseChange ℚ).isPos_restrictScalars'_iff ℚ i).trans (b.isPos_baseChange_iff ℚ i)
 
-/-- The inclusion of the rational root space in `ℚ ⊗ M`. -/
-private noncomputable def rationalRootSpaceInclusion : P.RationalRootSpace →ₗ[ℚ] ℚ ⊗[ℤ] M :=
-  (span ℚ (range (P.baseChange ℚ).root)).subtype
+/-- The roots of the rational root system are the scalar extensions of the original roots. -/
+@[simp]
+theorem coe_rationalRootSystem_root (i : ι) :
+    ((P.rationalRootSystem.root i : P.RationalRootSpace) : ℚ ⊗[ℤ] M) = 1 ⊗ₜ P.root i :=
+  ((P.baseChange ℚ).restrictScalars_coe_root ℚ i).trans (P.baseChange_root ℚ i)
 
-private theorem rationalRootSpaceInclusion_root (i : ι) :
-    P.rationalRootSpaceInclusion (P.rationalRootSystem.root i) = (P.baseChange ℚ).root i :=
-  (P.baseChange ℚ).restrictScalars_coe_root ℚ i
+/-- The coroots of the rational root system are the scalar extensions of the original coroots. -/
+@[simp]
+theorem coe_rationalRootSystem_coroot (i : ι) :
+    ((P.rationalRootSystem.coroot i : P.RationalCorootSpace) : ℚ ⊗[ℤ] N) = 1 ⊗ₜ P.coroot i :=
+  ((P.baseChange ℚ).restrictScalars_coe_coroot ℚ i).trans (P.baseChange_coroot ℚ i)
 
 /-- The **projection of a cocharacter to the rational coroot space**: the vector on which the
 roots take the same values (`RootPairing.eq_rationalCoweight_iff`). -/
 noncomputable def rationalCoweight : N →ₗ[ℤ] P.RationalCorootSpace :=
-  ((P.rationalRootSystem.flip.toPerfPair.symm.toLinearMap ∘ₗ
-    LinearMap.lcomp ℚ ℚ P.rationalRootSpaceInclusion ∘ₗ
-      (P.baseChange ℚ).toLinearMap.flip).restrictScalars ℤ).comp (TensorProduct.mk ℤ ℚ N 1)
+  ((P.baseChange ℚ).flip.rootSpanProj.restrictScalars ℤ).comp (TensorProduct.mk ℤ ℚ N 1)
 
 /-- The roots take the same values on a cocharacter and on its projection to the rational coroot
 space. -/
 @[simp]
 theorem root'_rationalCoweight (i : ι) (x : N) :
     P.rationalRootSystem.root' i (P.rationalCoweight x) = P.root' i x := by
-  -- The functional `⟨·, x⟩` on the rational root space, evaluated at the root `αᵢ`.
-  refine (LinearMap.congr_fun (P.rationalRootSystem.flip.toLinearMap.apply_symm_toPerfPair_self
-    (LinearMap.lcomp ℚ ℚ P.rationalRootSpaceInclusion
-      ((P.baseChange ℚ).toLinearMap.flip (1 ⊗ₜ x)))) (P.rationalRootSystem.root i)).trans ?_
-  rw [LinearMap.lcomp_apply, rationalRootSpaceInclusion_root]
-  simp
+  have h := (P.baseChange ℚ).restrictScalars_toLinearMap_apply_apply ℚ
+    (P.rationalRootSystem.root i) (P.rationalCoweight x)
+  simp only [Algebra.algebraMap_self, RingHom.id_apply, coe_rationalRootSystem_root] at h
+  refine h.trans ?_
+  -- Evaluate the composite without rewriting across the two integer-module structures on tensors.
+  have hx : P.rationalCoweight x = (P.baseChange ℚ).flip.rootSpanProj (1 ⊗ₜ x) := rfl
+  rw [hx]
+  simpa using (P.baseChange ℚ).flip.toLinearMap_coe_rootSpanProj_coroot i (1 ⊗ₜ x)
 
 /-- **The projection of a cocharacter to the rational coroot space is determined by the values of
 the roots.** -/

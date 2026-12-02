@@ -159,7 +159,7 @@ theorem iwahoriWeylLength_mul_inclusion_componentAlcoveStabilizer
       Subgroup.inclusion (componentAlcoveStabilizer_le_extendedAffineWeylGroup b) ω) =
       b.iwahoriWeylLength f := by
   obtain ⟨x, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective f
-  rw [inclusion_componentAlcoveStabilizer_eq_mulEquiv_inr b, ← map_mul,
+  rw [inclusion_componentAlcoveStabilizer_eq_componentAlcoveStabilizerMulEquiv_inr b, ← map_mul,
     iwahoriWeylLength_mulEquiv, iwahoriWeylLength_mulEquiv]
   simp
 

@@ -152,6 +152,14 @@ theorem coe_componentAlcoveStabilizerMulEquiv_apply
     (P.componentAlcoveStabilizerMulEquiv b x : N ≃ᵃ[ℤ] N) = x.left * x.right :=
   SemidirectProduct.coe_mulEquivSup_apply _ _ x
 
+/-- The affine Weyl component of `f = wω` is `fω⁻¹`. -/
+theorem coe_componentAlcoveStabilizerMulEquiv_symm_apply_left
+    (f : P.extendedAffineWeylGroup) :
+    (((P.componentAlcoveStabilizerMulEquiv b).symm f).left : N ≃ᵃ[ℤ] N) =
+      f.val * (((P.componentAlcoveStabilizerMulEquiv b).symm f).right : N ≃ᵃ[ℤ] N)⁻¹ := by
+  rw [eq_mul_inv_iff_mul_eq, ← coe_componentAlcoveStabilizerMulEquiv_apply,
+    MulEquiv.apply_symm_apply]
+
 /-- The inclusion of the affine Weyl group is the inclusion of the first factor. -/
 theorem inclusion_affineWeylGroup_eq_componentAlcoveStabilizerMulEquiv_inl
     (w : P.affineWeylGroup) :
@@ -160,7 +168,8 @@ theorem inclusion_affineWeylGroup_eq_componentAlcoveStabilizerMulEquiv_inl
   Subtype.ext (by simp)
 
 /-- The inclusion of `Ω` is the inclusion of the second factor. -/
-theorem inclusion_componentAlcoveStabilizer_eq_mulEquiv_inr (ω : P.componentAlcoveStabilizer b) :
+theorem inclusion_componentAlcoveStabilizer_eq_componentAlcoveStabilizerMulEquiv_inr
+    (ω : P.componentAlcoveStabilizer b) :
     Subgroup.inclusion (componentAlcoveStabilizer_le_extendedAffineWeylGroup b) ω =
       P.componentAlcoveStabilizerMulEquiv b (.inr ω) :=
   Subtype.ext (by simp)
