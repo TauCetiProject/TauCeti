@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.WittVector.Complete
 
 import TauCeti.RingTheory.QuotSMulTop
-import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Reduction modulo `p` of quotients of Witt vectors
@@ -18,9 +17,7 @@ For a perfect ring `S` of characteristic `p` and an ideal `I` of `W(S)`, the zer
 coordinate induces an isomorphism
 `(W(S) / I) / p ≃ S / constantCoeff(I)`.
 Frobenius on this reduction is surjective. These calculations are used to recover the integral
-tilt of a quotient by a primitive Witt vector. For any coefficient ring of characteristic `p`,
-`Ideal.not_isUnit_natCast_quotient_iff` shows that `p` is a nonunit in `W(S) / I` exactly when
-`I` is proper.
+tilt of a quotient by a primitive Witt vector.
 
 The construction composes Mathlib's `DoubleQuot.quotQuotEquivComm`,
 `WittVector.quotientPEquiv`, and `Ideal.quotientEquiv`.
@@ -78,23 +75,7 @@ namespace Ideal
 
 open WittVector
 
-variable {p : ℕ} [Fact p.Prime] {S : Type*} [CommRing S] [CharP S p]
-
-/-- The prime `p` is a nonunit in a Witt quotient exactly when the defining ideal is proper. -/
-theorem not_isUnit_natCast_quotient_iff (I : Ideal (WittVector p S)) :
-    ¬IsUnit (p : WittVector p S ⧸ I) ↔ I ≠ ⊤ := by
-  constructor
-  · intro hp hI
-    have : Subsingleton (WittVector p S ⧸ I) := Ideal.Quotient.subsingleton_iff.mpr hI
-    exact hp (isUnit_of_subsingleton _)
-  · intro hI hp
-    have : Nontrivial (WittVector p S ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr hI
-    have hpJac : (p : WittVector p S ⧸ I) ∈ Ring.jacobson (WittVector p S ⧸ I) := by
-      simpa only [Ideal.mem_comap, map_natCast] using
-        (Ring.le_comap_jacobson (Ideal.Quotient.mk I) (WittVector.p_mem_jacobson (p := p)))
-    exact (Ring.jacobson_lt_top _).ne (Ideal.eq_top_of_isUnit_mem _ hpJac hp)
-
-variable [PerfectRing S p]
+variable {p : ℕ} [Fact p.Prime] {S : Type*} [CommRing S] [CharP S p] [PerfectRing S p]
 
 /-- **Reduction modulo `p` of a Witt quotient.** For perfect `S` of characteristic `p`,
 `(W(S) / I) / p` is canonically `S / constantCoeff(I)`. -/

@@ -14,11 +14,12 @@ import Mathlib.LinearAlgebra.SModEq.Pow
 import TauCeti.RingTheory.Huber.Pair.Complete
 import TauCeti.RingTheory.Huber.Perfect
 import TauCeti.RingTheory.Ideal.Quotient.Frobenius
+import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfectoid.Away
 import TauCeti.RingTheory.Perfectoid.Integral.Map
 import TauCeti.RingTheory.Perfectoid.Integral.Untilt
-import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Primitive untilts are perfectoid Tate rings with tilt `R`
@@ -39,7 +40,7 @@ tilt `A♭` is topologically isomorphic to `R`:
 * The tilt `A♭` is a Tate ring (`untilt.instIsTateRingUniformTilt`), and the map
   `x ↦ (sharp (x ^ (1 / p ^ n)))_n` is a topological ring isomorphism `R ≃+* A♭`, whose inverse
   is `untilt.tiltEquiv` (`untilt.isHomeomorph_tiltEquiv`). Surjectivity follows by scaling
-  coordinates into `A⁺` and lifting through `Ideal.preTiltEquivQuotient`.
+  coordinates into `A⁺` and lifting through `Ideal.equivPreTiltQuotient`.
 
 For the Huber pair structure `(A, A⁺)`, the identification of `A♭⁺` and `PreTilt A⁺ p` with `R⁺`,
 and Fontaine's `ker θ = (ξ)`, see `TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.Pair`; for the
@@ -372,7 +373,7 @@ private theorem mem_range_toTiltHom_of_forall_mem_untiltPlus [hξ : Fact ξ.IsPr
     ⟨fun n ↦ Ideal.Quotient.mk (span {(p : A₀)}) (u n), fun n ↦ by
       rw [← map_pow, hu_pow]⟩
   let z : PreTilt A₀ p := PreTilt.equivPerfection.symm zPerf
-  obtain ⟨a, ha⟩ := J.preTiltEquivQuotient.surjective z
+  obtain ⟨a, ha⟩ := J.equivPreTiltQuotient.surjective z
   refine ⟨a, uniformTilt.ext fun n ↦ ?_⟩
   have hzn_untilt : (((frobeniusEquiv (PreTilt A₀ p) p).symm^[n]) z).untilt = u n := by
     rw [← PreTilt.teichmuller₀_equivPerfection]
@@ -388,7 +389,7 @@ private theorem mem_range_toTiltHom_of_forall_mem_untiltPlus [hξ : Fact ξ.IsPr
   have hu_eq : Ideal.Quotient.mk J (teichmuller p ((iterateFrobeniusEquiv P.plus p n).symm a)) =
       u n := by
     rw [iterateFrobeniusEquiv_symm_apply_eq_iterate,
-      ← J.untilt_iterate_frobeniusEquiv_symm_preTiltEquivQuotient, ha, hzn_untilt]
+      ← J.equivPreTiltQuotient_untilt_iterate_frobeniusEquiv_symm, ha, hzn_untilt]
   rw [coeff_toTiltHom, ← Subring.coe_iterateFrobeniusEquiv_symm, sharp_apply, hu_eq, hu_map]
 
 private theorem coeff_mul_toTiltHom_mem_untiltPlus [hξ : Fact ξ.IsPrimitive]
@@ -410,14 +411,14 @@ private theorem coeff_mul_toTiltHom_mem_untiltPlus [hξ : Fact ξ.IsPrimitive]
   have hroot : ∀ a : A₀, π ^ p ∣ a ^ p → π ∣ a := (frobeniusModPow_injective_iff hdvd).mp hbij.1
   have hcoeff : uniformTilt.coeff p A n (toTiltHom (w.varpi : R)) =
       algebraMap A₀ A ((((frobeniusEquiv (PreTilt A₀ p) p).symm^[n])
-        (J.preTiltEquivQuotient w.varpi)).untilt) := by
-    rw [J.untilt_iterate_frobeniusEquiv_symm_preTiltEquivQuotient,
+        (J.equivPreTiltQuotient w.varpi)).untilt) := by
+    rw [J.equivPreTiltQuotient_untilt_iterate_frobeniusEquiv_symm,
       ← iterateFrobeniusEquiv_symm_apply_eq_iterate, coeff_toTiltHom,
       ← Subring.coe_iterateFrobeniusEquiv_symm, sharp_apply]
   rw [map_mul, hcoeff]
   obtain ⟨b, hb⟩ := (isPowerBounded_iff_forall_untilt_mul_mem_range
     (hasBasis_nhds_zero w.isPseudoUniformizer) w.nonZeroDivisor hroot
-    (Associated.of_eq (J.untilt_preTiltEquivQuotient w.varpi).symm)).mp hz n
+    (Associated.of_eq (J.equivPreTiltQuotient_untilt w.varpi).symm)).mp hz n
   exact mem_untiltPlus.mpr ⟨b, hb⟩
 
 /-- `toTiltHom` is surjective. -/
@@ -439,8 +440,10 @@ private theorem toTiltHom_surjective [hξ : Fact ξ.IsPrimitive] :
     simpa only [J, Ideal.map_span, Set.image_singleton, constantCoeff_apply] using
       isAdicComplete_coeff_zero hξ.out
   have : Nontrivial A₀ := (algebraMap A₀ A).domain_nontrivial
-  have : Fact ¬IsUnit (p : A₀) :=
-    ⟨J.not_isUnit_natCast_quotient_iff.mpr (Ideal.Quotient.nontrivial_iff.mp this)⟩
+  have : Fact ¬IsUnit (p : A₀) := ⟨by
+    simpa only [map_natCast] using
+      (J.not_isUnit_quotient_mk_iff_of_mem_jacobson (WittVector.p_mem_jacobson (p := p))).mpr
+        (Ideal.Quotient.nontrivial_iff.mp this)⟩
   intro y
   obtain ⟨k, hk⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
     (isPseudoUniformizer_sharp (J := J) w.isPseudoUniformizer).isTopologicallyNilpotent
