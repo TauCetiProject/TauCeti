@@ -153,7 +153,7 @@ to `R`. -/
 theorem moduleBaer_self (hϖ : maximalIdeal R = Ideal.span {ϖ}) (hn : IsNilpotent ϖ) :
     Module.Baer R R := by
   intro I g
-  set k := nilpotencyClass ϖ with hk
+  set k := nilpotencyClass ϖ
   -- `I = (ϖ ^ j)` for some `j ≤ k`, since `ϖ ^ k = 0`
   obtain ⟨j, hjk, hj⟩ : ∃ j ≤ k, I = Ideal.span {ϖ ^ j} := by
     obtain ⟨j, hj⟩ := exists_eq_maximalIdeal_pow hϖ hn I
@@ -169,7 +169,7 @@ theorem moduleBaer_self (hϖ : maximalIdeal R = Ideal.span {ϖ}) (hn : IsNilpote
       simp [← pow_add, Nat.sub_add_cancel hjk, k, pow_nilpotencyClass hn]
     have h1 : g ⟨ϖ ^ j, hmem⟩ * ϖ ^ (k - j) = 0 := by
       simpa only [map_smul, map_zero, smul_eq_mul, mul_comm] using congrArg g h0
-    simpa [← hk, Nat.sub_sub_self hjk] using (mul_pow_eq_zero_iff_dvd hϖ hn (Nat.sub_le k j)).mp h1
+    exact (mul_pow_sub_eq_zero_iff_dvd hϖ hn hjk).mp h1
   refine ⟨LinearMap.toSpanSingleton R R w, fun x hx ↦ ?_⟩
   obtain ⟨s, rfl⟩ := Ideal.mem_span_singleton'.mp (hj ▸ hx)
   have hs : (⟨s * ϖ ^ j, hx⟩ : I) = s • ⟨ϖ ^ j, hmem⟩ :=

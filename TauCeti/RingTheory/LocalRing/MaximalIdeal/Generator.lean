@@ -54,6 +54,8 @@ a principal Artinian local ring of length `k`, such as `ℤ ⧸ p ^ k`, the idea
   the maximal ideal.
 * `TauCeti.IsLocalRing.mul_pow_eq_zero_iff_dvd`: if `ϖ` is nilpotent of nilpotency class `k`,
   then for `j ≤ k`, `r ϖ ^ j = 0` exactly when `ϖ ^ (k - j) ∣ r`.
+* `TauCeti.IsLocalRing.mul_pow_sub_eq_zero_iff_dvd`: equivalently, for `j ≤ k`,
+  `r ϖ ^ (k - j) = 0` exactly when `ϖ ^ j ∣ r`.
 * `IsLocalRing.ringKrullDim_le_one_of_isPrincipal_maximalIdeal`: a Noetherian local ring with
   principal maximal ideal has dimension at most one.
 * `IsLocalRing.not_isPrincipal_maximalIdeal_of_one_lt_ringKrullDim`: so the maximal ideal of a
@@ -210,6 +212,13 @@ theorem mul_pow_eq_zero_iff_dvd (hϖ : maximalIdeal R = Ideal.span {ϖ}) (hn : I
   -- `ϖ ^ (k - j) ∣ r` means `r ∈ 𝔪 ^ (k - j) = (𝔪 ^ k : ϖ ^ j)`, and `𝔪 ^ k = (ϖ ^ k) = 0`
   rw [← mem_maximalIdeal_pow_iff_dvd hϖ, ← h]
   simp [Submodule.mem_colon_singleton, hϖ, Ideal.span_singleton_pow, pow_nilpotencyClass hn]
+
+/-- **Annihilators of the powers of the uniformizer**, complementary form: if `ϖ` is nilpotent of
+nilpotency class `k`, then for `j ≤ k`, `r * ϖ ^ (k - j) = 0` exactly when `ϖ ^ j` divides `r`. -/
+theorem mul_pow_sub_eq_zero_iff_dvd (hϖ : maximalIdeal R = Ideal.span {ϖ}) (hn : IsNilpotent ϖ)
+    {j : ℕ} (hj : j ≤ nilpotencyClass ϖ) {r : R} :
+    r * ϖ ^ (nilpotencyClass ϖ - j) = 0 ↔ ϖ ^ j ∣ r := by
+  rw [mul_pow_eq_zero_iff_dvd hϖ hn (Nat.sub_le _ j), Nat.sub_sub_self hj]
 
 end Powers
 
