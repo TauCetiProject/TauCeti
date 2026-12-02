@@ -35,24 +35,31 @@ the operator `D` is Fredholm, and adjoins the cutoff extensions `E_e (v) = χ_e 
 `(ξ, v) ↦ D ξ + D (E_e v)` is `D.coprod (D ∘ E_e)`. Its determinant line, which orients the moduli
 spaces with free asymptotic ends, is then `det D ⊗ det (ker A_e)`.
 
-The identification does not depend on the auxiliary choices made in setting up the extension
-(`ContinuousLinearMap.detLineCoprodTensorEquiv_detLineCongr`). An isomorphism
-`e : E × Λ' ≃ E × Λ` that fixes `E × 0` pointwise, induces `eΛ : Λ' ≃ Λ` on the second factor and
-intertwines `D₁.coprod D₂'` with `D₁.coprod D₂` carries the identification for `D₂'` to that for
-`D₂`, through the isomorphism of determinant lines induced by `eΛ`. This covers
+The identification is natural (`ContinuousLinearMap.detLineCoprodTensorEquiv_detLineCongr`).
+Let isomorphisms `Ψ : E × Λ ≃ E' × Λ'` and `e₂ : F ≃ F'` intertwine `D₁.coprod D₂` with
+`D₁'.coprod D₂'`, with `Ψ (x, 0) = (e₁ x, 0)` and with second component `eΛ : Λ ≃ Λ'`. Then the
+transport of determinant lines along `(Ψ, e₂)` carries the identification for `D₁.coprod D₂` to
+the one for `D₁'.coprod D₂'`, through the transport of `det D₁` along `(e₁, e₂)` and the
+isomorphism `det Λ ≃ det Λ'` induced by `eΛ`. This covers
 
-* changes of cutoff, where `D₂' = D₂ + D₁ ∘ L` for a linear `L : Λ → E` and
-  `e (x, l) = (x + L l, l)`: the cutoff extensions of two cutoff functions differ by a vector of
+* changes of cutoff, where `D₁' = D₁`, `D₂ = D₂' + D₁ ∘ L` for a linear `L : Λ → E` and
+  `Ψ (x, l) = (x + L l, l)`: the cutoff extensions of two cutoff functions differ by a vector of
   the weighted domain;
-* relabelings of the free variables, where `D₂' = D₂ ∘ eΛ` and `e = id × eΛ`.
+* relabelings of the free variables, where `D₁' = D₁`, `D₂ = D₂' ∘ eΛ` and `Ψ = id × eΛ`;
+* changes of trivialization, where `Ψ = e₁ × eΛ` and `e₂` conjugate `D₁` to `D₁'` and `D₂` to
+  `D₂'`.
+
+The same holds for any isomorphisms of the kernels, cokernels and free directions which commute
+with the maps of the two exact sequences, whether or not they come from a commuting square of the
+operators (`ContinuousLinearMap.detLineCoprodTensorEquiv_congrKerCoker`).
 
 When the free directions form a finite product `Λ = Π i, U i`, one factor for each end, an
 enumeration `e : Fin n ≃ κ` of the ends orders the determinant line of `Λ` as a tensor product
 (`TauCeti.detLinePiOrderedEquiv`), and gives the ordered identification
 `det (D₁.coprod D₃) ≃ det D₁ ⊗ ⨂ i, det (U i)` (`ContinuousLinearMap.detLineCoprodPiTensorEquiv`).
 Reordering the ends multiplies it by the Koszul sign of the permutation on the dimensions of the
-factors (`ContinuousLinearMap.detLineCoprodPiTensorEquiv_perm_trans`), and it is compatible with
-changes of cutoff in the same way
+factors (`ContinuousLinearMap.detLineCoprodPiTensorEquiv_perm_trans`), and it is natural in the
+same way when `eΛ` is a product of isomorphisms `U i ≃ U' i` of the factors
 (`ContinuousLinearMap.detLineCoprodPiTensorEquiv_detLineCongr`).
 
 ## Main definitions
@@ -65,10 +72,12 @@ changes of cutoff in the same way
 ## Main results
 
 * `ContinuousLinearMap.detLineCoprodTensorEquiv_tmul`: its value on exterior products.
-* `ContinuousLinearMap.detLineCoprodTensorEquiv_detLineCongr`: it is natural for changes of the
-  extension data fixing `D₁`.
+* `ContinuousLinearMap.detLineCoprodTensorEquiv_detLineCongr`: it is natural for commuting
+  squares of extended operators.
+* `ContinuousLinearMap.detLineCoprodTensorEquiv_congrKerCoker`: it is natural for isomorphisms
+  of the five-term exact sequences.
 * `ContinuousLinearMap.detLineCoprodPiTensorEquiv_detLineCongr`: the ordered identification is
-  natural for changes of the extension data fixing `E × 0` and the free directions.
+  natural for commuting squares acting on the free directions factor by factor.
 * `ContinuousLinearMap.detLineCoprodPiTensorEquiv_perm_trans`: the permutation law of the ordered
   identification.
 
@@ -187,26 +196,29 @@ theorem detLineCoprodTensorEquiv_tmul (u : Fin (finrank 𝕜 D₁.ker) → D₁.
 
 section Naturality
 
-/-! ### Changing the extension data -/
+/-! ### Isomorphisms of extended operators -/
 
-variable {Λ' : Type*} [AddCommGroup Λ'] [Module 𝕜 Λ'] [TopologicalSpace Λ'] [FiniteDimensional 𝕜 Λ']
-  {D₂' : Λ' →L[𝕜] F}
+variable {E' Λ' F' : Type*} [AddCommGroup E'] [Module 𝕜 E'] [TopologicalSpace E']
+  [AddCommGroup Λ'] [Module 𝕜 Λ'] [TopologicalSpace Λ'] [AddCommGroup F'] [Module 𝕜 F']
+  [TopologicalSpace F'] [ContinuousAdd F'] {D₁' : E' →L[𝕜] F'} {D₂' : Λ' →L[𝕜] F'}
+  [FiniteDimensional 𝕜 D₁'.ker] [FiniteDimensional 𝕜 (F' ⧸ D₁'.range)] [FiniteDimensional 𝕜 Λ']
+  {eΛ : Λ ≃ₗ[𝕜] Λ'}
 
 omit [TopologicalSpace Λ] [FiniteDimensional 𝕜 Λ] [TopologicalSpace Λ'] [FiniteDimensional 𝕜 Λ'] in
 /-- The identification `det Λ ⊗ (det 0)^* ≃ det Λ`, applied to the second factor, commutes with
-the isomorphisms induced by `eΛ : Λ' ≃ Λ` and by identities. -/
-private theorem lTensor_detLineTensorDualPUnitEquiv_congr {A B : Type*} [AddCommGroup A]
-    [Module 𝕜 A] [AddCommGroup B] [Module 𝕜 B] (eΛ : Λ' ≃ₗ[𝕜] Λ)
+the isomorphisms induced by `eΛ : Λ ≃ Λ'` and by isomorphisms `eA` and `eB` of the other
+factors. -/
+private theorem lTensor_detLineTensorDualPUnitEquiv_congr {A B A' B' : Type*} [AddCommGroup A]
+    [Module 𝕜 A] [AddCommGroup B] [Module 𝕜 B] [AddCommGroup A'] [Module 𝕜 A'] [AddCommGroup B']
+    [Module 𝕜 B'] (eA : A ≃ₗ[𝕜] A') (eB : B ≃ₗ[𝕜] B')
     (s : (TauCeti.detLine 𝕜 A ⊗[𝕜] Dual 𝕜 (TauCeti.detLine 𝕜 B)) ⊗[𝕜]
-      (TauCeti.detLine 𝕜 Λ' ⊗[𝕜] Dual 𝕜 (TauCeti.detLine 𝕜 PUnit.{1}))) :
-    (detLineTensorDualPUnitEquiv 𝕜 Λ).lTensor _
-        (TensorProduct.congr
-          (TensorProduct.congr (LinearEquiv.refl 𝕜 A).detLineCongr
-            (LinearEquiv.refl 𝕜 B).detLineCongr.symm.dualMap)
+      (TauCeti.detLine 𝕜 Λ ⊗[𝕜] Dual 𝕜 (TauCeti.detLine 𝕜 PUnit.{1}))) :
+    (detLineTensorDualPUnitEquiv 𝕜 Λ').lTensor _
+        (TensorProduct.congr (TensorProduct.congr eA.detLineCongr eB.detLineCongr.symm.dualMap)
           (TensorProduct.congr eΛ.detLineCongr
             (LinearEquiv.refl 𝕜 PUnit.{1}).detLineCongr.symm.dualMap) s) =
-      TensorProduct.congr (LinearEquiv.refl 𝕜 _) eΛ.detLineCongr
-        ((detLineTensorDualPUnitEquiv 𝕜 Λ').lTensor _ s) := by
+      TensorProduct.congr (TensorProduct.congr eA.detLineCongr eB.detLineCongr.symm.dualMap)
+        eΛ.detLineCongr ((detLineTensorDualPUnitEquiv 𝕜 Λ).lTensor _ s) := by
   induction s using TensorProduct.inductionOn with
   | add s₁ s₂ h₁ h₂ => simp only [map_add, h₁, h₂]
   | tmul a s =>
@@ -214,57 +226,70 @@ private theorem lTensor_detLineTensorDualPUnitEquiv_congr {A B : Type*} [AddComm
     | add s₁ s₂ h₁ h₂ => simp only [map_add, TensorProduct.tmul_add, h₁, h₂]
     | tmul γ χ => simp [detLineTensorDualPUnitEquiv]
 
-/-- `ContinuousLinearMap.detLineCoprodTensorEquiv_detLineCongr` for given isomorphisms `e₂` of the
-kernels and `e₅` of the cokernels of the two extended operators, compatible with the five-term
-exact sequences. -/
-private theorem detLineCoprodTensorEquiv_congr (eΛ : Λ' ≃ₗ[𝕜] Λ)
-    (e₂ : (D₁.coprod D₂').ker ≃ₗ[𝕜] (D₁.coprod D₂).ker)
-    (e₅ : (F ⧸ (D₁.coprod D₂').range) ≃ₗ[𝕜] F ⧸ (D₁.coprod D₂).range)
-    (h₁ : ∀ x, e₂ (kerCoprodHom D₁ D₂' x) = kerCoprodHom D₁ D₂ x)
-    (h₂ : ∀ p, parameterProj D₁ D₂ (e₂ p) = eΛ (parameterProj D₁ D₂' p))
-    (h₃ : ∀ l, parameterToCoker D₁ D₂ (eΛ l) = parameterToCoker D₁ D₂' l)
-    (h₄ : ∀ z, e₅ (cokerCoprodHom D₁ D₂' z) = cokerCoprodHom D₁ D₂ z)
-    (t : ((D₁.coprod D₂' : E × Λ' →L[𝕜] F) : E × Λ' →ₗ[𝕜] F).detLine) :
-    detLineCoprodTensorEquiv D₁ D₂
-        (TensorProduct.congr e₂.detLineCongr e₅.detLineCongr.symm.dualMap t) =
-      TensorProduct.congr (LinearEquiv.refl 𝕜 _) eΛ.detLineCongr
-        (detLineCoprodTensorEquiv D₁ D₂' t) := by
+/-- **Naturality of the determinant line of an extended operator along exact sequences.** Let `eK`,
+`eS`, `eΛ`, `eC` and `eC'` be isomorphisms of the kernels, of the kernels of the extended
+operators, of the free directions, of the cokernels and of the cokernels of the extended operators
+of `D₁.coprod D₂` and `D₁'.coprod D₂'`, commuting with the maps of the five-term exact sequences
+`0 → ker D₁ → ker (D₁.coprod D₂) → Λ → F ⧸ range D₁ → F ⧸ range (D₁.coprod D₂) → 0`. Then the
+identifications `det (D₁.coprod D₂) ≃ det D₁ ⊗ det Λ` intertwine the isomorphism of determinant
+lines induced by `eS` and `eC'` with the isomorphism induced by `eK`, `eC` and `eΛ`. The
+isomorphisms need not come from a commuting square of the operators themselves. -/
+theorem detLineCoprodTensorEquiv_congrKerCoker (eK : D₁.ker ≃ₗ[𝕜] D₁'.ker)
+    (eS : (D₁.coprod D₂).ker ≃ₗ[𝕜] (D₁'.coprod D₂').ker)
+    (eC : (F ⧸ D₁.range) ≃ₗ[𝕜] (F' ⧸ D₁'.range))
+    (eC' : (F ⧸ (D₁.coprod D₂).range) ≃ₗ[𝕜] F' ⧸ (D₁'.coprod D₂').range)
+    (hK : ∀ u, eS (kerCoprodHom D₁ D₂ u) = kerCoprodHom D₁' D₂' (eK u))
+    (hS : ∀ y, parameterProj D₁' D₂' (eS y) = eΛ (parameterProj D₁ D₂ y))
+    (hC : ∀ l, parameterToCoker D₁' D₂' (eΛ l) = eC (parameterToCoker D₁ D₂ l))
+    (hC' : ∀ z, cokerCoprodHom D₁' D₂' (eC z) = eC' (cokerCoprodHom D₁ D₂ z))
+    (t : ((D₁.coprod D₂ : E × Λ →L[𝕜] F) : E × Λ →ₗ[𝕜] F).detLine) :
+    detLineCoprodTensorEquiv D₁' D₂'
+        (TensorProduct.congr eS.detLineCongr eC'.detLineCongr.symm.dualMap t) =
+      TensorProduct.congr (LinearMap.detLineCongrKerCoker eK eC) eΛ.detLineCongr
+        (detLineCoprodTensorEquiv D₁ D₂ t) := by
   rw [detLineCoprodTensorEquiv_apply, detLineCoprodTensorEquiv_apply,
-    ← lTensor_detLineTensorDualPUnitEquiv_congr eΛ]
-  refine congrArg ((detLineTensorDualPUnitEquiv 𝕜 Λ).lTensor _) ?_
+    LinearMap.detLineCongrKerCoker_def, ← lTensor_detLineTensorDualPUnitEquiv_congr]
+  refine congrArg ((detLineTensorDualPUnitEquiv 𝕜 Λ').lTensor _) ?_
   -- The exactness data of both sequences is read off `detLineCoprodSixTermEquiv`.
-  refine TauCeti.detLineSixTermEquiv_congr _ _ _ _ _ _ _ _ _ _ _ _ (LinearEquiv.refl 𝕜 D₁.ker) e₂
-    eΛ (LinearEquiv.refl 𝕜 (F ⧸ D₁.range)) e₅ (LinearEquiv.refl 𝕜 PUnit.{1}) ?_ ?_ ?_ ?_ ?_ t
-  exacts [LinearMap.ext fun x ↦ (h₁ x).symm, LinearMap.ext h₂, LinearMap.ext h₃,
-    LinearMap.ext fun z ↦ (h₄ z).symm, LinearMap.ext fun _ ↦ rfl]
+  exact TauCeti.detLineSixTermEquiv_congr _ _ _ _ _ _ _ _ _ _ _ _ eK eS eΛ eC eC'
+    (LinearEquiv.refl 𝕜 PUnit.{1}) (LinearMap.ext fun u ↦ (hK u).symm) (LinearMap.ext hS)
+    (LinearMap.ext hC) (LinearMap.ext hC') (LinearMap.ext fun _ ↦ rfl) t
 
-/-- **Independence of the extension data.** Let `e : E × Λ' ≃ E × Λ` fix `E × 0` pointwise, induce
-`eΛ : Λ' ≃ Λ` on the second factor, and intertwine `D₁.coprod D₂'` with `D₁.coprod D₂`. Then
-transporting determinant lines along `e` (`LinearMap.detLineCongr`) carries the identification
-`det (D₁.coprod D₂') ≃ det D₁ ⊗ det Λ'` to the identification
-`det (D₁.coprod D₂) ≃ det D₁ ⊗ det Λ`, through the isomorphism `det Λ' ≃ det Λ` induced by `eΛ`.
+variable {e₁ : E ≃ₗ[𝕜] E'} {e₂ : F ≃ₗ[𝕜] F'} {Ψ : (E × Λ) ≃ₗ[𝕜] (E' × Λ')}
 
-For instance `e (x, l) = (x + L l, l)` with `D₂' = D₂ + D₁ ∘ L` changes the cutoff of the
-extension, and `e = id × eΛ` with `D₂' = D₂ ∘ eΛ` relabels the free variables. -/
-theorem detLineCoprodTensorEquiv_detLineCongr (e : (E × Λ') ≃ₗ[𝕜] E × Λ) (eΛ : Λ' ≃ₗ[𝕜] Λ)
-    (heE : ∀ x, e (x, 0) = (x, 0)) (heΛ : ∀ p, (e p).2 = eΛ p.2)
-    (hD : ((D₁.coprod D₂ : E × Λ →L[𝕜] F) : E × Λ →ₗ[𝕜] F) ∘ₗ e.toLinearMap =
-      (LinearEquiv.refl 𝕜 F).toLinearMap ∘ₗ ((D₁.coprod D₂' : E × Λ' →L[𝕜] F) : E × Λ' →ₗ[𝕜] F))
-    (t : ((D₁.coprod D₂' : E × Λ' →L[𝕜] F) : E × Λ' →ₗ[𝕜] F).detLine) :
-    detLineCoprodTensorEquiv D₁ D₂ (LinearMap.detLineCongr _ e (LinearEquiv.refl 𝕜 F) hD t) =
-      TensorProduct.congr (LinearEquiv.refl 𝕜 _) eΛ.detLineCongr
-        (detLineCoprodTensorEquiv D₁ D₂' t) := by
-  have hD' (p : E × Λ') : D₁.coprod D₂ (e p) = D₁.coprod D₂' p := LinearMap.congr_fun hD p
-  rw [LinearMap.detLineCongr_eq_congr]
-  refine detLineCoprodTensorEquiv_congr eΛ _ _ (fun x ↦ Subtype.ext ?_) (fun p ↦ ?_)
+/-- **Naturality of the determinant line of an extended operator.** Let `Ψ : E × Λ ≃ E' × Λ'` and
+`e₂ : F ≃ F'` form a commuting square of the extended operators `D₁.coprod D₂` and
+`D₁'.coprod D₂'`, with `Ψ (x, 0) = (e₁ x, 0)` and with second component `eΛ`. Then transporting
+determinant lines along this square (`LinearMap.detLineCongr`) carries the identification
+`det (D₁.coprod D₂) ≃ det D₁ ⊗ det Λ` to the identification
+`det (D₁'.coprod D₂') ≃ det D₁' ⊗ det Λ'`, through the transport of the determinant line of `D₁`
+along the square formed by `e₁` and `e₂` and the isomorphism `det Λ ≃ det Λ'` induced by `eΛ`.
+
+This covers
+
+* changes of cutoff, where `D₁' = D₁`, `D₂ = D₂' + D₁ ∘ L` for a linear `L : Λ → E` and
+  `Ψ (x, l) = (x + L l, l)`: the cutoff extensions of two cutoff functions differ by a vector of
+  the weighted domain;
+* relabelings of the free variables, where `D₁' = D₁`, `D₂ = D₂' ∘ eΛ` and `Ψ = id × eΛ`;
+* changes of trivialization, where `Ψ = e₁ × eΛ` and `e₂` conjugate `D₁` to `D₁'` and `D₂` to
+  `D₂'`. -/
+theorem detLineCoprodTensorEquiv_detLineCongr
+    (hΨ : (D₁'.coprod D₂' : E' × Λ' →ₗ[𝕜] F') ∘ₗ Ψ.toLinearMap =
+      e₂.toLinearMap ∘ₗ (D₁.coprod D₂ : E × Λ →ₗ[𝕜] F))
+    (hΨ₁ : ∀ x, Ψ (x, 0) = (e₁ x, 0)) (hΨ₂ : ∀ y, (Ψ y).2 = eΛ y.2)
+    (t : ((D₁.coprod D₂ : E × Λ →L[𝕜] F) : E × Λ →ₗ[𝕜] F).detLine) :
+    detLineCoprodTensorEquiv D₁' D₂'
+        ((D₁.coprod D₂ : E × Λ →ₗ[𝕜] F).detLineCongr Ψ e₂ hΨ t) =
+      TensorProduct.congr
+        ((D₁ : E →ₗ[𝕜] F).detLineCongr e₁ e₂ (comp_eq_of_coprod_comp_eq hΨ hΨ₁))
+        eΛ.detLineCongr (detLineCoprodTensorEquiv D₁ D₂ t) := by
+  rw [LinearMap.detLineCongr_eq_congr, LinearMap.detLineCongr_eq_detLineCongrKerCoker]
+  refine detLineCoprodTensorEquiv_congrKerCoker _ _ _ _ (fun x ↦ Subtype.ext ?_) (fun y ↦ ?_)
     (fun l ↦ ?_) (fun z ↦ ?_) t
-  · simp [kerCoprodHom_apply, heE]
-  · simp [parameterProj_apply, heΛ]
-  · have := hD' (0, l)
-    simp only [coprod_apply, map_zero, zero_add, heΛ] at this
-    rw [parameterToCoker_apply, parameterToCoker_apply, Submodule.mkQ_apply, Submodule.mkQ_apply,
-      Submodule.Quotient.eq, ← this]
-    exact LinearMap.mem_range.2 ⟨-(e (0, l)).1, by simp⟩
+  · simp [kerCoprodHom_apply, hΨ₁]
+  · simp [parameterProj_apply, hΨ₂]
+  · rw [parameterToCoker_apply, parameterToCoker_apply]
+    exact (quotientEquiv_mkQ_of_coprod_comp_eq hΨ hΨ₂ _ l).symm
   · induction z using Submodule.Quotient.induction_on with
     | H y => simp
 
@@ -326,24 +351,43 @@ theorem detLineCoprodPiTensorEquiv_perm_trans (σ : Equiv.Perm (Fin n)) (e : Fin
       TauCeti.detLinePiOrderedEquiv_symm_perm_trans, TensorProduct.tmul_smul]
   | add a b ha hb => rw [map_add, map_add, ha, hb, smul_add]
 
-/-- **Independence of extension data fixing the ordered free directions.** If
-`e : E × Π i, U i ≃ E × Π i, U i` fixes `E × 0` pointwise, does not change the second component and
-intertwines `D₁.coprod D₃'` with `D₁.coprod D₃`, then transporting determinant lines along `e`
-(`LinearMap.detLineCongr`) carries the ordered identification for `D₃'` to the one for `D₃`, for
-every enumeration of the factors. -/
-theorem detLineCoprodPiTensorEquiv_detLineCongr {D₃' : ((i : κ) → U i) →L[𝕜] F}
-    (e : (E × ((i : κ) → U i)) ≃ₗ[𝕜] E × ((i : κ) → U i)) (heE : ∀ x, e (x, 0) = (x, 0))
-    (heU : ∀ p, (e p).2 = p.2)
-    (hD : ((D₁.coprod D₃ : E × ((i : κ) → U i) →L[𝕜] F) : E × ((i : κ) → U i) →ₗ[𝕜] F) ∘ₗ
-        e.toLinearMap = (LinearEquiv.refl 𝕜 F).toLinearMap ∘ₗ
-        ((D₁.coprod D₃' : E × ((i : κ) → U i) →L[𝕜] F) : E × ((i : κ) → U i) →ₗ[𝕜] F))
+/-- **Naturality of the ordered determinant line of an extended operator.** Let
+`Ψ : E × Π i, U i ≃ E' × Π i, U' i` and `e₂ : F ≃ F'` form a commuting square of the extended
+operators `D₁.coprod D₃` and `D₁'.coprod D₃'`, with `Ψ (x, 0) = (e₁ x, 0)` and with second
+component the product of isomorphisms `eU i : U i ≃ U' i` of the factors. Then transporting
+determinant lines along this square (`LinearMap.detLineCongr`) carries the ordered identification
+for `D₁.coprod D₃` to the one for `D₁'.coprod D₃'`, for every enumeration of the factors, through
+the transport of the determinant line of `D₁` along the square formed by `e₁` and `e₂` and the
+isomorphisms `det (U i) ≃ det (U' i)` induced by the `eU i`. -/
+theorem detLineCoprodPiTensorEquiv_detLineCongr {E' F' : Type*} [AddCommGroup E'] [Module 𝕜 E']
+    [TopologicalSpace E'] [AddCommGroup F'] [Module 𝕜 F'] [TopologicalSpace F'] [ContinuousAdd F']
+    {D₁' : E' →L[𝕜] F'} [FiniteDimensional 𝕜 D₁'.ker] [FiniteDimensional 𝕜 (F' ⧸ D₁'.range)]
+    {U' : κ → Type*} [∀ i, AddCommGroup (U' i)] [∀ i, Module 𝕜 (U' i)]
+    [∀ i, TopologicalSpace (U' i)] [∀ i, FiniteDimensional 𝕜 (U' i)]
+    {D₃' : ((i : κ) → U' i) →L[𝕜] F'} {e₁ : E ≃ₗ[𝕜] E'} {e₂ : F ≃ₗ[𝕜] F'}
+    {eU : ∀ i, U i ≃ₗ[𝕜] U' i} {Ψ : (E × ((i : κ) → U i)) ≃ₗ[𝕜] E' × ((i : κ) → U' i)}
+    (hΨ : (D₁'.coprod D₃' : E' × ((i : κ) → U' i) →ₗ[𝕜] F') ∘ₗ Ψ.toLinearMap =
+      e₂.toLinearMap ∘ₗ (D₁.coprod D₃ : E × ((i : κ) → U i) →ₗ[𝕜] F))
+    (hΨ₁ : ∀ x, Ψ (x, 0) = (e₁ x, 0)) (hΨ₂ : ∀ y, (Ψ y).2 = LinearEquiv.piCongrRight eU y.2)
     (f : Fin n ≃ κ)
-    (t : ((D₁.coprod D₃' : E × ((i : κ) → U i) →L[𝕜] F) :
+    (t : ((D₁.coprod D₃ : E × ((i : κ) → U i) →L[𝕜] F) :
       E × ((i : κ) → U i) →ₗ[𝕜] F).detLine) :
-    detLineCoprodPiTensorEquiv D₁ D₃ f (LinearMap.detLineCongr _ e (LinearEquiv.refl 𝕜 F) hD t) =
-      detLineCoprodPiTensorEquiv D₁ D₃' f t := by
-  simp [detLineCoprodPiTensorEquiv,
-    detLineCoprodTensorEquiv_detLineCongr e (LinearEquiv.refl 𝕜 _) heE heU hD]
+    detLineCoprodPiTensorEquiv D₁' D₃' f
+        ((D₁.coprod D₃ : E × ((i : κ) → U i) →ₗ[𝕜] F).detLineCongr Ψ e₂ hΨ t) =
+      TensorProduct.congr
+        ((D₁ : E →ₗ[𝕜] F).detLineCongr e₁ e₂ (comp_eq_of_coprod_comp_eq hΨ hΨ₁))
+        (PiTensorProduct.congr fun i ↦ (eU i).detLineCongr)
+        (detLineCoprodPiTensorEquiv D₁ D₃ f t) := by
+  rw [detLineCoprodPiTensorEquiv, LinearEquiv.trans_apply,
+    detLineCoprodTensorEquiv_detLineCongr hΨ hΨ₁ hΨ₂, detLineCoprodPiTensorEquiv,
+    LinearEquiv.trans_apply]
+  induction detLineCoprodTensorEquiv D₁ D₃ t using TensorProduct.inductionOn with
+  | tmul a b =>
+    simp only [TensorProduct.congr_tmul, LinearEquiv.refl_apply]
+    refine congrArg (_ ⊗ₜ ·) ?_
+    rw [LinearEquiv.symm_apply_eq, TauCeti.detLinePiOrderedEquiv_congr,
+      LinearEquiv.apply_symm_apply]
+  | add a b ha hb => rw [map_add, map_add, ha, hb, map_add, map_add]
 
 end Ordered
 
