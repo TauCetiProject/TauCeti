@@ -13,16 +13,19 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.Compactness.Paracompact
 public import Mathlib.Topology.Sets.Compacts
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.ExtChartAt.PartialHomeomorph
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!
 # Coordinate overlaps, measurability, precompact chart neighborhoods and transported charts
 
 Mathlib's extended chart at a point is a `PartialEquiv` between a manifold and its model vector
-space. Its restrictions to the chart source and target are mutually continuous, hence the chart
-restricted to its source is a measurable embedding for Borel measurable spaces. This is the
-form used to transport measures between a manifold and coordinates. Conversely, a subset of a
-chart source is measurable exactly when its coordinate image is.
+space. Its restrictions to the chart source and target are mutually continuous, so it is a
+partial homeomorphism onto its (not necessarily open) target
+(`TauCeti.extChartAtPartialHomeomorph`), hence the chart restricted to its source is a measurable
+embedding for Borel measurable spaces. This is the form used to transport measures between a
+manifold and coordinates. Conversely, a subset of a chart source is measurable exactly when its
+coordinate image is.
 
 Before choosing a measurable structure on the manifold, chart measurability expresses
 measurability in each preferred chart. When the chart space `H` is locally compact, compact sets
@@ -1067,18 +1070,14 @@ local instance extChartAtBorelSpaceE : BorelSpace E := ⟨rfl⟩
 measurable spaces. -/
 theorem measurableEmbedding_extChartAt_restrict (x : M) :
     MeasurableEmbedding ((extChartAt I x).source.domRestrict (extChartAt I x)) := by
-  -- The extended chart is continuous in both directions, so it is a partial homeomorphism onto
-  -- its (not necessarily open) target. `e` is built on the very `PartialEquiv` `extChartAt I x`,
-  -- so `e.isEmbedding_restrict` is a statement about the map appearing in the goal.
-  let e : PartialHomeomorph M E :=
-    { toPartialEquiv := extChartAt I x
-      continuousOn_toFun := continuousOn_extChartAt x
-      continuousOn_invFun := continuousOn_extChartAt_symm x }
   have hrange :
       MeasurableSet (Set.range ((extChartAt I x).source.domRestrict (extChartAt I x))) := by
     rw [Set.range_domRestrict, PartialEquiv.image_source_eq_target]
     exact measurableSet_extChartAt_target x
-  exact e.isEmbedding_restrict.measurableEmbedding hrange
+  have he := (extChartAtPartialHomeomorph I x).isEmbedding_restrict
+  rw [PartialHomeomorph.toFun_eq_coe, extChartAtPartialHomeomorph_coe,
+    extChartAtPartialHomeomorph_source] at he
+  exact he.measurableEmbedding hrange
 
 /-- For Borel measurable spaces on the manifold and on the model space, a subset of an extended
 chart's source is measurable exactly when its image in the model space is measurable. -/

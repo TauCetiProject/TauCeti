@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Measure.PositiveDensity
 public import TauCeti.MeasureTheory.Function.MemLpLoc
+import TauCeti.Geometry.Manifold.ExtChartAt.PartialHomeomorph
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.MeasureTheory.Function.MemLpLoc.ChangeOfVariables
-import TauCeti.MeasureTheory.Function.MemLpLoc.Transport
 
 /-!
 # Local `Lᵖ` functions on a manifold
@@ -232,17 +232,12 @@ theorem IsPositiveDensityMeasure.memLpLoc_extChartAt_source_iff
     (hμ : IsPositiveDensityMeasure I μ) (x : M) :
     MemLpLoc p (extChartAt I x).source u μ ↔
       MemLpLoc p (extChartAt I x).target (u ∘ (extChartAt I x).symm) := by
-  -- The extended chart is continuous in both directions, so it is a partial homeomorphism onto
-  -- its target. `e` is built on the very `PartialEquiv` `extChartAt I x`, so the transport
-  -- lemma for `e` is a statement about the chart appearing in the goal.
-  let e : PartialHomeomorph M E :=
-    { toPartialEquiv := extChartAt I x
-      continuousOn_toFun := continuousOn_extChartAt x
-      continuousOn_invFun := continuousOn_extChartAt_symm x }
-  have htransport : MemLpLoc p (extChartAt I x).source u μ ↔
-      MemLpLoc p (extChartAt I x).target (u ∘ (extChartAt I x).symm)
-        ((μ.restrict (extChartAt I x).source).map (extChartAt I x)) :=
-    e.memLpLoc_source_iff (isOpen_extChartAt_source x).measurableSet
+  have htransport := (extChartAtPartialHomeomorph I x).memLpLoc_source_iff (p := p) (f := u)
+    (μ := μ) <| by
+      rw [extChartAtPartialHomeomorph_source]
+      exact (isOpen_extChartAt_source x).measurableSet
+  rw [extChartAtPartialHomeomorph_source, extChartAtPartialHomeomorph_target,
+    extChartAtPartialHomeomorph_coe, extChartAtPartialHomeomorph_coe_symm] at htransport
   obtain ⟨w, hwc, hwpos, hw⟩ := hμ.exists_density x volume
   rw [htransport, hw, memLpLoc_withDensity_iff hwc hwpos, memLpLoc_restrict_iff]
 
