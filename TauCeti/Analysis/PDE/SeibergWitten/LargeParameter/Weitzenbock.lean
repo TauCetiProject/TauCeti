@@ -218,7 +218,9 @@ large-parameter curvature equation `G + ⋆G = r q(χ) - (r / 4) ω + η`, then
 
 `C(iG) χ = (r / 4) (‖χ‖² - 1) χ + (r / 2) P_β χ + (1 / 2) C(iη) χ`,
 
-where `P_β = P(-ω)` projects onto the complementary line. Only the self-dual part
+where `P_β = P(-ω)`. The identity holds for every `ω`; when `ω` is self-dual with `‖ω‖² = 2`,
+`P_β` is the orthogonal projection onto the complementary line
+(`TauCeti.SeibergWitten.isStarProjection_cliffordProjection`). Only the self-dual part
 `(G + ⋆G) / 2` of `G` acts on `W⁺` (`TauCeti.SeibergWitten.cliffordRestriction_hodgeStar`), so the
 anti-self-dual part of the curvature does not enter. -/
 theorem cliffordRestriction_apply_of_add_hodgeStar_eq {G η : ⋀[ℝ]^2 V} {r : ℝ}

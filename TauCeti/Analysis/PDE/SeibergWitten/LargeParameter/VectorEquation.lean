@@ -48,9 +48,12 @@ of the principal bundle. Through it, `db` at `x` is a two-vector `G` of `U`, cha
 `⟪G, τ u ∧ τ v⟫ = db(u, v)`, and `χ(x)` is a positive half-spinor `χ₀`. Then the twisting term is
 the model Clifford action `C(iG) χ₀`
 (`CliffordAlgebra.sum_sum_inner_smul_ι_apply_ι_apply`), and under the curvature equation
-`G + ⋆G = r q(χ₀) - (r / 4) Ω + η`, with `Ω` the model two-vector of the symplectic form, it is
-`(r / 4) (|χ₀|² - 1) χ₀ + (r / 2) P_β χ₀ + (1 / 2) C(iη) χ₀`
-(`TauCeti.SeibergWitten.cliffordRestriction_apply_of_add_hodgeStar_eq`). With imaginary forms
+`G + ⋆G = r q(χ₀) - (r / 4) Ω + η`, for any two-vector `Ω`, it is
+`(r / 4) (|χ₀|² - 1) χ₀ + (r / 2) P_β χ₀ + (1 / 2) C(iη) χ₀` with `P_β = P(-Ω)`
+(`TauCeti.SeibergWitten.cliffordRestriction_apply_of_add_hodgeStar_eq`). When `Ω` is self-dual
+with `|Ω|² = 2`, such as the model two-vector of the normalized symplectic form, `P_β` is the
+orthogonal projection onto the complement of the canonical line
+(`TauCeti.SeibergWitten.isStarProjection_cliffordProjection`). With imaginary forms
 indexed by real forms as elsewhere, this curvature equation is Taubes's
 `F_A⁺ = q(Ψ) + F_{A₀}⁺ - i r ω / 4 + η` for `A = A₀ + 2 i b` and `Ψ = √r χ`, since
 `F_A - F_{A₀} = 2 i db` and `2 (db)⁺ = G + ⋆G`.
@@ -173,14 +176,18 @@ endomorphisms commuting with `c` at `x` and parallel along `χ` at `x`, and let 
 one-form. Suppose that the Dirac operator of `∇' = ∇ + b ⊗ J` annihilates the smooth section `χ`
 near `x`. Read `x` in a Clifford frame `(τ, κ)` of a model Clifford module, in which `χ(x)` is the
 positive half-spinor `χ₀` and `db` at `x` is the two-vector `G`, and suppose that `G` satisfies the
-large-parameter curvature equation `G + ⋆G = r q(χ₀) - (r / 4) Ω + η`, where `Ω` is the model
-two-vector of the symplectic form. Then at `x`
+large-parameter curvature equation `G + ⋆G = r q(χ₀) - (r / 4) Ω + η` for some two-vector `Ω`.
+Then at `x`
 
 `∇'*∇'χ + (r / 4) (|χ|² - 1) χ + (r / 2) β + 𝔯 = 0`,
 
-where `β = κ⁻¹ (P_β χ₀)` is the component of `χ` along the complement of the canonical line and
+where `β = κ⁻¹ (P_β χ₀)` with `P_β = P(-Ω)`, and
 `𝔯 = (1 / 2) ∑ᵢ ∑ⱼ c(eᵢ) c(eⱼ) R^∇(eᵢ, eⱼ) χ + κ⁻¹ ((1 / 2) C(iη) χ₀)` collects the curvature of
-the reference connection and the forcing, for every orthonormal basis `eᵢ` of `T_x M`. -/
+the reference connection and the forcing, for every orthonormal basis `eᵢ` of `T_x M`. No
+normalization of `Ω` is needed. When `Ω` is self-dual with `‖Ω‖² = 2`, as for the model two-vector
+of the normalized symplectic form, `P_β` is the orthogonal projection onto the complement of the
+canonical line (`TauCeti.SeibergWitten.isStarProjection_cliffordProjection`), so `β` is the
+component of `χ` along that complement. -/
 theorem roughLaplacian_add_smul_add_smul_add_eq_zero_of_diracOperator_eq_zero
     (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hkl : 2 + 2 = finrank ℝ U)
     (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
