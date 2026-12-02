@@ -372,15 +372,16 @@ private theorem eLpNorm_smul_comp_inv_smul_sub {F : Type*} [NormedAddCommGroup F
     rw [Pi.smul_apply, Function.comp_apply, neg_neg, mul_smul]
   rw [hfun, eLpNorm_const_smul, eLpNorm_comp_measurePreserving hg.aestronglyMeasurable
     (measurePreserving_sub_right mu x₀), Measure.eLpNorm_rpow_neg_smul_comp_inv_smul mu u hε,
-    ← mul_assoc, Real.eNorm_eq_ofReal hκ, ← ENNReal.ofReal_mul hκ, sub_neg_eq_add, add_comm]
+    Real.eNorm_eq_ofReal hκ, ← mul_assoc, ← ENNReal.ofReal_mul hκ]
+  ring_nf
 
 /-- The rescaled profile `y ↦ κ ε ^ a φ(ε⁻¹ (y - x₀))`, with `κ ≥ 0` and `ε > 0`, has `L^q` norm
 `κ ε ^ (a + n / q)` times that of `φ`. -/
 private theorem eLpNorm_mul_comp_inv_smul_sub {φ : E → ℝ} (hφ : Continuous φ) {κ : ℝ}
     (hκ : 0 ≤ κ) {ε : ℝ} (hε : 0 < ε) (a : ℝ) (x₀ : E) (q : ℝ≥0∞) :
     eLpNorm (fun y => κ * ε ^ a * φ (ε⁻¹ • (y - x₀))) q mu =
-      ENNReal.ofReal (κ * ε ^ (a + finrank ℝ E / q.toReal)) * eLpNorm φ q mu :=
-  eLpNorm_smul_comp_inv_smul_sub hφ hκ hε a x₀ q
+      ENNReal.ofReal (κ * ε ^ (a + finrank ℝ E / q.toReal)) * eLpNorm φ q mu := by
+  simpa only [smul_eq_mul] using eLpNorm_smul_comp_inv_smul_sub hφ hκ hε a x₀ q
 
 /-- The derivative of the rescaled profile `y ↦ κ ε ^ a φ(ε⁻¹ (y - x₀))`, with `κ ≥ 0` and
 `ε > 0`, has `L^q` norm `κ ε ^ (a + n / q - 1)` times that of `Dφ`. -/
@@ -396,7 +397,8 @@ private theorem eLpNorm_fderiv_mul_comp_inv_smul_sub {φ : E → ℝ} (hφ : Con
       (((hφ.differentiable one_ne_zero).comp (differentiable_id.const_smul _)).comp
         (differentiable_id.sub_const x₀)).differentiableAt,
       fderiv_comp_sub (f := fun z => φ (ε⁻¹ • z)), fderiv_comp_smul, smul_smul,
-      Real.rpow_sub_one hε.ne', div_eq_mul_inv, mul_assoc]
+      Real.rpow_sub_one hε.ne']
+    ring_nf
   rw [hfun, eLpNorm_smul_comp_inv_smul_sub (hφ.continuous_fderiv one_ne_zero) hκ hε,
     sub_add_eq_add_sub]
 
@@ -438,8 +440,7 @@ at least the `L^q` norm of the first. -/
 private theorem toReal_eLpNorm_le_norm_testFunctionLp_sub {Omega : Opens E} {q : ℝ≥0∞}
     {f g : 𝓓(Omega, ℝ)} (h : ∀ y, f y = 0 ∨ g y = 0) :
     (eLpNorm f q mu).toReal ≤ ‖testFunctionLp (mu := mu) q f - testFunctionLp (mu := mu) q g‖ := by
-  rw [← testFunctionLpₗ_apply, ← testFunctionLpₗ_apply, ← map_sub, testFunctionLpₗ_apply,
-    Lp.norm_def, ← Lp.eNorm_def, enorm_testFunctionLp_eq_eLpNorm]
+  rw [← testFunctionLp_sub, Lp.norm_def, ← Lp.eNorm_def, enorm_testFunctionLp_eq_eLpNorm]
   refine ENNReal.toReal_mono ((f - g).continuous.memLp_of_hasCompactSupport
     (f - g).hasCompactSupport).eLpNorm_ne_top
     (eLpNorm_mono f.continuous.aestronglyMeasurable fun y => ?_)
@@ -458,9 +459,9 @@ private theorem enorm_ofTestFunctionₗ_le_of_coe_eq {Omega : Opens E} {ψ : �
   refine (W1p.enorm_le_enorm_value_add_enorm_gradient _).trans ?_
   rw [W1p.value_ofTestFunctionₗ, enorm_testFunctionLp_eq_eLpNorm, W1p.gradient_ofTestFunctionₗ,
     enorm_gradientTestFunctionLp_eq_eLpNorm_fderiv, hψ,
-    eLpNorm_mul_comp_inv_smul_sub hφ.continuous hκ hε0, ha, Real.rpow_one,
-    eLpNorm_fderiv_mul_comp_inv_smul_sub hφ hκ hε0, ha, sub_self, Real.rpow_zero, mul_one,
-    mul_add]
+    eLpNorm_mul_comp_inv_smul_sub hφ.continuous hκ hε0,
+    eLpNorm_fderiv_mul_comp_inv_smul_sub hφ hκ hε0]
+  simp only [ha, sub_self, Real.rpow_one, Real.rpow_zero, mul_one, mul_add]
   gcongr
   exact mul_le_of_le_one_right hκ hε1
 
