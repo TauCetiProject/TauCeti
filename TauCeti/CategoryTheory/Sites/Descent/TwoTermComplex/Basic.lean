@@ -26,7 +26,8 @@ abelian sheaves, the associated stack of `Pseudofunctor.quotientGroupoid K` is t
 commutative Picard stack `h¹/h⁰(E) = [E¹/E⁰]`. The stackification of a prestack is
 `TauCeti.Stack.stackification`, in
 `TauCeti.CategoryTheory.Sites.Descent.Stackification.Pseudofunctor`; this file supplies the
-prestack itself.
+prestack itself. The stack and its invariance under quasi-isomorphisms of complexes of sheaves are
+in `TauCeti.CategoryTheory.Sites.Descent.TwoTermComplex.Stack`.
 
 * Morphisms of the prestack glue: `Pseudofunctor.isPrestack_quotientGroupoid` proves that it is a
   prestack for a Grothendieck topology `J` as soon as `E⁰` is a sheaf and `E¹` is separated. The
@@ -60,7 +61,8 @@ Mathlib's `LocallyDiscreteOpToCat.pullHom` on labels.
 * `CategoryTheory.Pseudofunctor.quotientGroupoidMap`: the strong transformation induced by a
   morphism of presheaves of two-term complexes.
 * `CategoryTheory.Pseudofunctor.isEquivalence_quotientGroupoidMap_app_iff`: it is an equivalence
-  over `U` exactly when it is a quasi-isomorphism over `U`.
+  over `U` exactly when it is a quasi-isomorphism over `U`; `faithful_quotientGroupoidMap_app_iff`
+  and `full_quotientGroupoidMap_app_iff` give the separate conditions.
 * `CategoryTheory.Pseudofunctor.quotientGroupoidMapIsoOfHomotopy`: the invertible modification
   induced by a chain homotopy.
 
@@ -427,6 +429,22 @@ theorem isEquivalence_quotientGroupoidMap_app_iff (φ : K ⟶ K') (X : LocallyDi
           (AddMonoidHom.range_le_comap_range_of_comp_eq
             (congrArg AddCommGrpCat.Hom.hom (φ.app X.as).w).symm)) :=
   AddMonoidHom.QuotientGroupoid.isEquivalence_map_iff _ _ _
+
+/-- The functor between the fibres over `X` induced by `φ` is faithful exactly when `φ⁰` is
+injective on `H⁰ = ker d`. -/
+theorem faithful_quotientGroupoidMap_app_iff (φ : K ⟶ K') (X : LocallyDiscrete Cᵒᵖ) :
+    ((quotientGroupoidMap φ).app X).toFunctor.Faithful ↔
+      Set.InjOn (φ.app X.as).left.hom (K.obj X.as).hom.hom.ker :=
+  AddMonoidHom.QuotientGroupoid.faithful_map_iff _ _ _
+
+/-- The functor between the fibres over `X` induced by `φ` is full exactly when `φ⁰` maps
+`H⁰ = ker d` onto `ker d'` and `φ¹` induces an injection on `H¹`: an element of `E¹(X)` whose
+image under `φ¹` lies in `range d'` lies in `range d`. -/
+theorem full_quotientGroupoidMap_app_iff (φ : K ⟶ K') (X : LocallyDiscrete Cᵒᵖ) :
+    ((quotientGroupoidMap φ).app X).toFunctor.Full ↔
+      Set.SurjOn (φ.app X.as).left.hom (K.obj X.as).hom.hom.ker (K'.obj X.as).hom.hom.ker ∧
+        (K'.obj X.as).hom.hom.range.comap (φ.app X.as).right.hom ≤ (K.obj X.as).hom.hom.range :=
+  AddMonoidHom.QuotientGroupoid.full_map_iff _ _ _
 
 /-- The component at `x` over `X` of the isomorphism of functors between fibres induced by a
 chain homotopy `s` is labelled by `-s x`. -/
