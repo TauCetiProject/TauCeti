@@ -113,7 +113,7 @@ needed for `λ₁ > 0`.
   `TauCeti.PDE.resolvent_mixedOperator_neg`: the solution operator of the shifted mixed problem,
   which returns the weak solution, and is the resolvent at `-ω` up to sign; its spectral
   interface `TauCeti.PDE.hasEigenvalue_mixedSolutionOperator_iff` (eigenvalue `(κ + ω)⁻¹` for each
-  mixed eigenvalue `κ`; `TauCeti.PDE.hasEigenvalue_mixedSolutionOperator_iff_ne_zero` for every
+  mixed eigenvalue `κ`; `TauCeti.PDE.hasEigenvalue_mixedSolutionOperator_iff_ne_zero_and` for every
   eigenvalue), `TauCeti.PDE.isCompactOperator_mixedSolutionOperator`,
   `TauCeti.PDE.isSymmetric_mixedSolutionOperator`,
   `TauCeti.PDE.inner_mixedSolutionOperator_self_nonneg` and
@@ -586,7 +586,7 @@ eigenvalue**: when `Γ` misses `Ω`, the mixed solution operator has eigenvalue 
 `μ ≠ 0` and `a(u, v) = (μ⁻¹ - ω) ⟪u, v⟫_{L²(Ω)}` for some nonzero `u ∈ H¹_Γ(Ω)` and every
 `v ∈ H¹_Γ(Ω)`. The eigenvalue `0` is excluded by injectivity
 (`TauCeti.PDE.mixedSolutionOperator_injective`). -/
-theorem hasEigenvalue_mixedSolutionOperator_iff_ne_zero
+theorem hasEigenvalue_mixedSolutionOperator_iff_ne_zero_and
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hΓ : Disjoint Γ Omega) (hB : IsCoercive (mixedForm hcoeff Γ omega)) {μ : ℝ} :
     Module.End.HasEigenvalue (mixedSolutionOperator hcoeff Γ hB :
