@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.Algebra.Module.FinitePresentation
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.Submodule.InfSup
 
 /-!
 # Coherent modules and coherent rings
@@ -368,21 +369,10 @@ instance finsupp {ι : Type*} [Finite ι] [Module.IsCoherent R M] :
 (Stacks, Lemma 10.90.4, Tag 05CU). -/
 instance inf [Module.IsCoherent R M] (N₁ N₂ : Submodule R M)
     [Module.IsCoherent R N₁] [Module.IsCoherent R N₂] :
-    Module.IsCoherent R ↥(N₁ ⊓ N₂) := by
+    Module.IsCoherent R ↥(N₁ ⊓ N₂) :=
   -- Realize `N₁ ⊓ N₂` as the kernel of `(x, y) ↦ x - y` from `N₁ × N₂` into `M`.
-  let δ : N₁ × N₂ →ₗ[R] M :=
-    N₁.subtype.comp (.fst R N₁ N₂) - N₂.subtype.comp (.snd R N₁ N₂)
-  let ι : ↥(N₁ ⊓ N₂) →ₗ[R] N₁ × N₂ :=
-    (Submodule.inclusion inf_le_left).prod (Submodule.inclusion inf_le_right)
-  have hι : Function.Injective ι := fun x y hxy ↦
-    Subtype.ext (congrArg (fun p : N₁ × N₂ ↦ (p.1 : M)) hxy)
-  have hex : Function.Exact ι δ := fun ⟨x₁, x₂⟩ ↦ by
-    simp only [δ, LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.fst_apply,
-      LinearMap.snd_apply, Submodule.coe_subtype, sub_eq_zero, Set.mem_range]
-    exact ⟨fun h ↦ ⟨⟨x₁.val, x₁.property, h ▸ x₂.property⟩, Prod.ext rfl (Subtype.ext h)⟩,
-      fun ⟨z, hz⟩ ↦ (congrArg (fun p : N₁ × N₂ ↦ (p.1 : M)) hz).symm.trans
-        (congrArg (fun p : N₁ × N₂ ↦ (p.2 : M)) hz)⟩
-  exact of_exact_left ι δ hι hex
+  of_exact_left (Submodule.infToProd N₁ N₂) (Submodule.prodSub N₁ N₂)
+    (Submodule.infToProd_injective N₁ N₂) (Submodule.exact_infToProd_prodSub N₁ N₂)
 
 end Module.IsCoherent
 
