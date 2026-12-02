@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Flux.CompactSupport.Hamiltonian
-import TauCeti.Geometry.Manifold.DifferentialForm.CylinderTimeForm
 
 /-!
 # Hamiltonian isotopies of exact symplectic manifolds are exact
@@ -73,7 +72,8 @@ the one-form `F dt` (`TauCeti.smulTimeForm`) along `(x, s) ↦ (x, s t)`
 `ψ (x, s) = φ_{s t} x`, whose ends are the identity and `φ_t`, gives
 `φ_t^* θ - θ = d g₁ - h (ψ^* σ)` on the slice. The defining identity of `F` makes the integrand of
 `h (ψ^* σ)` minus that of `h (c^* d (F dt))`, for `c (x, s) = (x, s t)`, and since `F dt` vanishes
-on time slices, the cochain-homotopy identity turns `h (ψ^* σ)` into `d g₂`.
+on time slices, the cochain-homotopy identity turns `h (ψ^* σ)` into `d g₂`
+(`TauCeti.Diffeotopy.HasHamiltonian.homotopyOperator_mpullback_cylinderMap_comp_eq`).
 
 ## References
 
@@ -110,107 +110,6 @@ private theorem contMDiff_prodMap_id_mul_const (t : unitInterval) :
       (Prod.map (id : M → M) fun s : unitInterval ↦ s * t) :=
   contMDiff_id.prodMap contMDiff_mul_right
 
-/-- On the unit time vector and a spatial vector at `(x, s)`, the pullback of `σ` along
-`(x, s) ↦ φ_{s t} x` is minus the pullback of `d (F dt)` along `(x, s) ↦ (x, s t)`: both are
-`t` times `d(F_{s t})_x`, up to sign, by the defining identity of the Hamiltonian `F`. -/
-private theorem mpullback_cylinderMap_comp_apply_eq_neg (h : Φ.HasHamiltonian σ F)
-    (t : unitInterval) (p : M × unitInterval) (v : E) :
-    mpullback (J.prod (𝓡∂ 1)) J (Φ.cylinderMap ∘ Prod.map id fun s : unitInterval ↦ s * t) σ.val p
-        ![(((0 : E), (1 : TangentSpace (𝓡∂ 1) p.2)) : TangentSpace (J.prod (𝓡∂ 1)) p),
-          ((v, (0 : EuclideanSpace ℝ (Fin 1))) : TangentSpace (J.prod (𝓡∂ 1)) p)] =
-      -mpullback (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1)) (Prod.map id fun s : unitInterval ↦ s * t)
-        (mextDeriv (smulTimeForm J F)) p
-          ![(((0 : E), (1 : TangentSpace (𝓡∂ 1) p.2)) : TangentSpace (J.prod (𝓡∂ 1)) p),
-            ((v, (0 : EuclideanSpace ℝ (Fin 1))) : TangentSpace (J.prod (𝓡∂ 1)) p)] := by
-  have hmul : MDifferentiable (𝓡∂ 1) (𝓡∂ 1) fun s : unitInterval ↦ s * t :=
-    (contMDiff_mul_right (n := 1)).mdifferentiable one_ne_zero
-  have hc : MDifferentiable (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1))
-      (Prod.map (id : M → M) fun s : unitInterval ↦ s * t) :=
-    fun p ↦ mdifferentiableAt_id.prodMap (hmul p.2)
-  -- The rescaling sends `∂ₜ` to `t ∂ₜ` and fixes spatial vectors.
-  have hD : mfderiv (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1)) (Prod.map id fun s : unitInterval ↦ s * t) p =
-      (ContinuousLinearMap.id ℝ E).prodMap
-        (mfderiv (𝓡∂ 1) (𝓡∂ 1) (fun s : unitInterval ↦ s * t) p.2) := by
-    rw [mfderiv_prodMap mdifferentiableAt_id (hmul p.2), mfderiv_id]
-    -- `TangentSpace J p.1` is `E` by definition, so the identity of the tangent space is
-    -- `ContinuousLinearMap.id ℝ E`.
-    rfl
-  have hd₀ : mfderiv (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1)) (Prod.map id fun s : unitInterval ↦ s * t) p
-      (((0 : E), (1 : TangentSpace (𝓡∂ 1) p.2)) : TangentSpace (J.prod (𝓡∂ 1)) p) =
-        (t : ℝ) • (((0 : E), (1 : TangentSpace (𝓡∂ 1) (p.2 * t))) :
-          TangentSpace (J.prod (𝓡∂ 1)) (p.1, p.2 * t)) := by
-    rw [hD]
-    exact Prod.ext (smul_zero _).symm (unitInterval.mfderiv_mul_const_one p.2 t)
-  have hd₁ : mfderiv (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1)) (Prod.map id fun s : unitInterval ↦ s * t) p
-      ((v, (0 : EuclideanSpace ℝ (Fin 1))) : TangentSpace (J.prod (𝓡∂ 1)) p) =
-        ((v, (0 : EuclideanSpace ℝ (Fin 1))) : TangentSpace (J.prod (𝓡∂ 1)) (p.1, p.2 * t)) := by
-    rw [hD]
-    exact Prod.ext rfl (map_zero (mfderiv (𝓡∂ 1) (𝓡∂ 1) (fun s : unitInterval ↦ s * t) p.2))
-  rw [mpullback_comp hc (Φ.contMDiff_cylinderMap.mdifferentiable (by simp))]
-  refine (mpullback_apply_pair _ _ _ _ _).trans ?_
-  refine Eq.trans ?_ (congrArg Neg.neg (mpullback_apply_pair _ _ _ _ _).symm)
-  rw [hd₀, hd₁]
-  -- `![a • x, y]` is `Fin.cons (a • x) ![y]` by definition of `Matrix.vecCons`.
-  refine (ContinuousAlternatingMap.cons_smul _ _ _ _).trans
-    (Eq.trans ?_ (congrArg Neg.neg (ContinuousAlternatingMap.cons_smul _ _ _ _).symm))
-  have hA := h.mpullback_cylinderMap_apply (p.1, p.2 * t) v
-  have hB := mextDeriv_smulTimeForm_apply h.contMDiff (p.1, p.2 * t)
-    (((0 : E), (1 : TangentSpace (𝓡∂ 1) (p.2 * t))) : TangentSpace (J.prod (𝓡∂ 1)) (p.1, p.2 * t))
-    ((v, (0 : EuclideanSpace ℝ (Fin 1))) : TangentSpace (J.prod (𝓡∂ 1)) (p.1, p.2 * t))
-  have hu : mvfderiv (𝓡∂ 1) (Subtype.val : unitInterval → ℝ) (p.2 * t)
-      (1 : TangentSpace (𝓡∂ 1) (p.2 * t)) = 1 := mfderiv_subtypeVal_Icc_one _
-  have hw : mvfderiv (𝓡∂ 1) (Subtype.val : unitInterval → ℝ) (p.2 * t)
-      (0 : EuclideanSpace ℝ (Fin 1)) = 0 := map_zero _
-  -- `hA` and `hB` are stated at `(p.1, p.2 * t)`, which is `Prod.map id (· * t) p` by definition
-  -- of `Prod.map`; the tangent vectors depend on the point, so the two are matched by `refine`.
-  refine (congrArg (fun a ↦ (t : ℝ) * a) hA).trans
-    (Eq.trans ?_ (congrArg (fun b ↦ -((t : ℝ) * b)) hB.symm))
-  rw [hu, hw]
-  ring
-
-/-- For a Hamiltonian `F` of `φ_t`, the homotopy operator of the pullback of `σ` along
-`(x, s) ↦ φ_{s t} x` is the differential of the homotopy operator of the pullback of `F dt` along
-`(x, s) ↦ (x, s t)`. -/
-private theorem homotopyOperator_mpullback_cylinderMap_comp_eq (h : Φ.HasHamiltonian σ F)
-    (t : unitInterval) :
-    homotopyOperator (mpullback (J.prod (𝓡∂ 1)) J
-        (Φ.cylinderMap ∘ Prod.map id fun s : unitInterval ↦ s * t) σ.val) =
-      mextDeriv (homotopyOperator (mpullback (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1))
-        (Prod.map id fun s : unitInterval ↦ s * t) (smulTimeForm J F))) := by
-  have : IsManifold J ((⊤ : ℕ∞) + 1 : WithTop ℕ∞) M := IsManifold.of_le (n := ∞) (by simp)
-  have hc := contMDiff_prodMap_id_mul_const (J := J) (M := M) t
-  have hα := isSmoothForm_smulTimeForm (J := J) h.contMDiff
-  set β := mpullback (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1)) (Prod.map id fun s : unitInterval ↦ s * t)
-    (smulTimeForm J F) with hβ_def
-  have hβ : IsSmoothForm (J.prod (𝓡∂ 1)) ∞ β := hα.mpullback (hc.of_le (by simp))
-  -- The pullback `β` of `F dt` vanishes on both ends of the cylinder, which go to time slices.
-  have hend (c : unitInterval) : mpullback J (J.prod (𝓡∂ 1)) (fun x ↦ (x, c)) β = 0 := by
-    rw [hβ_def, ← mpullback_comp (f := fun x : M ↦ (x, c))
-      (mdifferentiable_id.prodMk mdifferentiable_const) (hc.mdifferentiable (by simp))]
-    exact mpullback_smulTimeForm_eq_zero F (c * t)
-  have key := homotopyOperator_mextDeriv_of_mpullback_eq_zero (hβ.of_le (by simp)) (hend 0)
-    (hend 1)
-  rw [hβ_def, ← mpullback_mextDeriv (hc.of_le (by simp))
-    ((isSmoothBundleForm_def 1 _).mpr (hα.of_le (by simp)).contMDiff), ← hβ_def] at key
-  rw [← neg_neg (mextDeriv (homotopyOperator β)), ← key, ← neg_one_smul ℝ (homotopyOperator _),
-    ← homotopyOperator_smul]
-  -- The integrands agree, by `TauCeti.Diffeotopy.mpullback_cylinderMap_comp_apply_eq_neg`.
-  funext x
-  rw [homotopyOperator_apply, homotopyOperator_apply]
-  refine intervalIntegral.integral_congr (E := E [⋀^Fin 1]→L[ℝ] ℝ) fun t' _ ↦
-    ContinuousAlternatingMap.ext fun v ↦ ?_
-  set p : M × unitInterval := (x, projIcc 0 1 zero_le_one t')
-  set u : TangentSpace (J.prod (𝓡∂ 1)) p := ((0 : E), (1 : TangentSpace (𝓡∂ 1) p.2))
-  set w : TangentSpace (J.prod (𝓡∂ 1)) p := (v 0, (0 : EuclideanSpace ℝ (Fin 1)))
-  have hv : (Matrix.vecCons u (ContinuousLinearMap.inl ℝ E (EuclideanSpace ℝ (Fin 1)) ∘ v) :
-      Fin 2 → TangentSpace (J.prod (𝓡∂ 1)) p) = ![u, w] :=
-    -- Each entry unfolds `Matrix.vecCons` and `ContinuousLinearMap.inl`.
-    funext fun i ↦ by fin_cases i <;> rfl
-  simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply, Pi.smul_apply, neg_one_smul]
-  -- Both sides evaluate the forms on `vecCons ∂ₜ (inl ∘ v)`; currying unfolds definitionally.
-  exact (congrArg _ hv).trans ((mpullback_cylinderMap_comp_apply_eq_neg h t p (v 0)).trans
-    (congrArg Neg.neg (congrArg _ hv.symm)))
-
 /-- **The time slices of a Hamiltonian isotopy of an exact symplectic manifold, one at a time.**
 If `σ = -dθ` and `F` is a Hamiltonian of `φ_t`, then `φ_t^* θ = θ + d g₁ - d g₂` for the homotopy
 operators `g₁` of the pullback of `θ` along `(x, s) ↦ φ_{s t} x` and `g₂` of the pullback of `F dt`
@@ -237,7 +136,7 @@ private theorem mpullback_timeSlice_eq (hθ : σ = -mextDerivₗ J 1 θ) (h : Φ
   have hdθ : mextDeriv θ.val = -σ.val := by
     rw [hθ, Submodule.coe_neg, mextDerivₗ_apply, neg_neg]
   rw [h₁, h₀, mpullback_id, hdθ, ← neg_one_smul ℝ σ.val, mpullback_smul, homotopyOperator_smul,
-    homotopyOperator_mpullback_cylinderMap_comp_eq h t, neg_one_smul] at key
+    h.homotopyOperator_mpullback_cylinderMap_comp_eq t, neg_one_smul] at key
   rw [SmoothForm.coe_mpullback, eq_add_of_sub_eq' key.symm, sub_eq_add_neg]
 
 omit [IsManifold J ∞ M] in
