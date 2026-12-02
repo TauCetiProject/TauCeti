@@ -47,7 +47,7 @@ noncomputable def isoOfRangeEq (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : r
 theorem isoOfRangeEq_hom_ι (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : range p = G) :
     (isoOfRangeEq p h).hom ≫ G.ι = p := by
   subst h
-  rfl
+  exact toRange_ι p
 
 end Range
 
@@ -75,6 +75,21 @@ theorem mem_range_yoneda_map_op_iff {A' : D} (q : A ⟶ A') {B : D} (φ : A ⟶ 
       ∃ ψ : A' ⟶ B, q ≫ ψ = φ := by
   refine ⟨fun ⟨ψ, hψ⟩ ↦ ⟨ψ.unop, Quiver.Hom.op_inj hψ⟩, fun ⟨ψ, hψ⟩ ↦ ⟨ψ.op, ?_⟩⟩
   simp [← hψ]
+
+/-- The action of `yoneda.obj (op A)` on a morphism, read on underlying arrows `A ⟶ B`. -/
+theorem unop_yoneda_obj_op_map {B C : Dᵒᵖᵒᵖ} (i : B ⟶ C)
+    (φ : (yoneda.obj (Opposite.op A)).obj B) :
+    ((yoneda.obj (Opposite.op A)).map i φ).unop = φ.unop ≫ i.unop.unop := by
+  simp only [yoneda_obj_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, unop_comp]
+
+/-- A point `φ : A' ⟶ B` lies in the preimage of `G` along `yoneda.map ψ.op` exactly when
+`ψ ≫ φ` lies in `G`. -/
+theorem op_mem_preimage_yoneda_map_op_iff {A' : D} (ψ : A ⟶ A')
+    (G : Subfunctor (yoneda.obj (Opposite.op A))) {B : D} (φ : A' ⟶ B) :
+    φ.op ∈ (G.preimage (yoneda.map ψ.op)).obj (Opposite.op (Opposite.op B)) ↔
+      (ψ ≫ φ).op ∈ G.obj (Opposite.op (Opposite.op B)) := by
+  simp only [preimage_obj, Set.mem_preimage, yoneda_map_app, TypeCat.hom_ofHom,
+    TypeCat.Fun.coe_mk, op_comp]
 
 end Yoneda
 

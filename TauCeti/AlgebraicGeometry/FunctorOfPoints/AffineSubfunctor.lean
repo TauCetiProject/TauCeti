@@ -219,9 +219,7 @@ theorem preimage_closedSubfunctor {A' : CommAlgCat.{u} R} (ψ : A ⟶ A') (I : I
     (closedSubfunctor A I).preimage (yoneda.map ψ.op) =
       closedSubfunctor A' (I.map ψ.hom) := by
   refine eq_iff_forall_op_mem.2 fun B φ ↦ ?_
-  simp only [Subfunctor.preimage_obj, Set.mem_preimage, yoneda_map_app, TypeCat.hom_ofHom,
-    TypeCat.Fun.coe_mk, ← op_comp]
-  rw [mem_closedSubfunctor_iff_le_ker,
+  rw [op_mem_preimage_yoneda_map_op_iff, mem_closedSubfunctor_iff_le_ker,
     mem_closedSubfunctor_iff_le_ker, Ideal.map_le_iff_le_comap, CommAlgCat.hom_comp,
     AlgHom.comap_ker]
 
@@ -239,9 +237,8 @@ def openSubfunctor : Subfunctor (yoneda.obj (op A)) where
   obj B := {φ | I.map φ.unop.hom = ⊤}
   map {B C} i φ hφ := by
     rw [Set.mem_ofPred_eq] at hφ
-    simp only [Set.mem_preimage, Set.mem_ofPred_eq, yoneda_obj_map, TypeCat.hom_ofHom,
-      TypeCat.Fun.coe_mk, unop_comp]
-    rw [CommAlgCat.hom_comp, ← Ideal.map_mapₐ, hφ, Ideal.map_top]
+    rw [Set.mem_preimage, Set.mem_ofPred_eq, unop_yoneda_obj_op_map, CommAlgCat.hom_comp,
+      ← Ideal.map_mapₐ, hφ, Ideal.map_top]
 
 variable {A I}
 
@@ -332,9 +329,8 @@ theorem openSubfunctor_eq_iff {I J : Ideal A} :
 theorem preimage_openSubfunctor {A' : CommAlgCat.{u} R} (ψ : A ⟶ A') (I : Ideal A) :
     (openSubfunctor A I).preimage (yoneda.map ψ.op) = openSubfunctor A' (I.map ψ.hom) := by
   refine eq_iff_forall_op_mem.2 fun B φ ↦ ?_
-  simp only [Subfunctor.preimage_obj, Set.mem_preimage, yoneda_map_app, TypeCat.hom_ofHom,
-    TypeCat.Fun.coe_mk, ← op_comp]
-  rw [mem_openSubfunctor_iff, mem_openSubfunctor_iff, CommAlgCat.hom_comp, ← Ideal.map_mapₐ]
+  rw [op_mem_preimage_yoneda_map_op_iff, mem_openSubfunctor_iff, mem_openSubfunctor_iff,
+    CommAlgCat.hom_comp, ← Ideal.map_mapₐ]
 
 /-! ### Principal opens -/
 
