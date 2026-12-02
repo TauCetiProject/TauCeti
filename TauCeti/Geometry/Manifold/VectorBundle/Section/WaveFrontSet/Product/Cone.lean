@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Product.Cone
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Product
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Pullback
-import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
-import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.ModelSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology
 
 /-!
@@ -40,7 +38,8 @@ If `Γ₁` and `Γ₂` are cones closed in the complement of the zero section, w
 opposite to a covector of `Γ₂`, then `Γ₁ + Γ₂` is again closed in the complement of the zero
 section (`TauCeti.BundleDistribution.isOpen_diff_productCone`). This is read in a chart from the
 Euclidean statement `TauCeti.isOpen_diff_productCone`, since reading the covectors over the
-domain of a chart in that chart is continuous. So the spaces
+domain of a chart in that chart is continuous
+(`TauCeti.BundleDistribution.continuousOn_chartReadingCovector`). So the spaces
 `𝓓'_{Γ₁ + Γ₂}(M)` are of the same kind as `𝓓'_{Γ₁}(M)` and `𝓓'_{Γ₂}(M)`, and products of several
 factors can be iterated.
 
@@ -142,68 +141,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
 
 section Chart
 
-variable (I) in
-/-- The reading `ξ ∘ D(c_α⁻¹)(c_α y)` of a covector `ξ` at `y` in the preferred chart `c_α`,
-identified with a vector of `E` through the inner product, as in
-`TauCeti.BundleDistribution.chartCone`. -/
-private abbrev readCovector (α y : M) (ξ : TangentSpace I y →L[ℝ] ℝ) : E :=
-  (toDual ℝ E).symm (ξ ∘L mfderiv 𝓘(ℝ, E) I (scalarDensityChart I α).symm
-    (scalarDensityChart I α y))
-
-private theorem readCovector_add (α y : M) (ξ η : TangentSpace I y →L[ℝ] ℝ) :
-    readCovector I α y (ξ + η) = readCovector I α y ξ + readCovector I α y η := by
-  simp only [readCovector, ← map_add]
-  -- `add_comp` does not apply, since `D(c_α⁻¹)(c_α y)` takes values in the tangent space at
-  -- `c_α⁻¹ (c_α y)` rather than at `y`.
-  exact congrArg _ (ContinuousLinearMap.ext fun _ ↦ rfl)
-
-private theorem readCovector_neg (α y : M) (ξ : TangentSpace I y →L[ℝ] ℝ) :
-    readCovector I α y (-ξ) = -readCovector I α y ξ := by
-  simp only [readCovector, ← map_neg]
-  exact congrArg _ (ContinuousLinearMap.ext fun _ ↦ rfl)
-
-private theorem readCovector_eq_zero_iff {α y : M} (hy : y ∈ (scalarDensityChart I α).source)
-    {ξ : TangentSpace I y →L[ℝ] ℝ} : readCovector I α y ξ = 0 ↔ ξ = 0 :=
-  (scalarDensityChart I α).toDual_symm_comp_mfderiv_symm_eq_zero_iff
-    (contMDiffOn_baseSetChart (I := I) _ α) (contMDiffOn_baseSetChart_symm _ α) hy
-
-private theorem readCovector_injective {α y : M} (hy : y ∈ (scalarDensityChart I α).source) :
-    Injective (readCovector I α y) := fun ξ η h ↦ by
-  have h0 := (readCovector_eq_zero_iff hy (ξ := ξ + -η)).1 (by
-    rw [readCovector_add, readCovector_neg, h, add_neg_cancel])
-  rwa [add_neg_eq_zero] at h0
-
-/-- A vector of the reading of `Γ` in the preferred chart at `α`, at the image of a point `y` of
-the chart domain, is the reading of a covector of `Γ` at `y`. -/
-private theorem exists_of_mem_chartCone' {Γ : Set (CotangentBundle I M)} {α y : M}
-    (hy : y ∈ (scalarDensityChart I α).source) {a : E}
-    (ha : (scalarDensityChart I α y, a) ∈ chartCone I Γ α) :
-    ∃ ξ : TangentSpace I y →L[ℝ] ℝ, TotalSpace.mk y ξ ∈ Γ ∧ readCovector I α y ξ = a := by
-  obtain ⟨⟨y', ξ⟩, hp, hys, hpq⟩ := mem_chartCone_iff.1 ha
-  obtain rfl : y' = y :=
-    (scalarDensityChart I α).injOn hys hy (congrArg Prod.fst hpq)
-  exact ⟨ξ, hp, congrArg Prod.snd hpq⟩
-
-/-- A point of the reading of `Γ` in the preferred chart at `α` lies over the chart target, as the
-image of a point of the chart domain. -/
-private theorem exists_eq_of_mem_chartCone {Γ : Set (CotangentBundle I M)} {α : M} {q : E × E}
-    (hq : q ∈ chartCone I Γ α) :
-    ∃ y ∈ (scalarDensityChart I α).source, scalarDensityChart I α y = q.1 := by
-  obtain ⟨p, -, hps, rfl⟩ := mem_chartCone_iff.1 hq
-  exact ⟨p.proj, hps, rfl⟩
-
-/-- Being `0` or a covector of `Γ` at `y` is read in the preferred chart at `α` as being `0` or a
-vector of the reading of `Γ` at `c_α y`. -/
-private theorem eq_zero_or_mem_chartCone_iff {Γ : Set (CotangentBundle I M)} {α y : M}
-    (hy : y ∈ (scalarDensityChart I α).source) {ξ : TangentSpace I y →L[ℝ] ℝ} :
-    (readCovector I α y ξ = 0 ∨
-        (scalarDensityChart I α y, readCovector I α y ξ) ∈ chartCone I Γ α) ↔
-      (ξ = 0 ∨ TotalSpace.mk y ξ ∈ Γ) := by
-  rw [readCovector_eq_zero_iff hy]
-  refine or_congr_right ⟨fun h ↦ ?_, fun h ↦ mem_chartCone_iff.2 ⟨_, h, hy, rfl⟩⟩
-  obtain ⟨ξ', hξ', hread⟩ := exists_of_mem_chartCone' hy h
-  rwa [← readCovector_injective hy hread]
-
 /-- **The product cone in charts.** The reading of `Γ₁ + Γ₂` in the preferred chart at `α` is the
 Euclidean product cone of the readings of `Γ₁` and `Γ₂`. -/
 @[simp]
@@ -227,8 +164,8 @@ theorem chartCone_productCone (α : M) :
       rcases ha with rfl | ha
       · rcases hb with rfl | hb
         · exact (hζ (add_zero 0)).elim
-        · exact exists_eq_of_mem_chartCone hb
-      · exact exists_eq_of_mem_chartCone ha
+        · exact exists_mem_source_of_mem_chartCone hb
+      · exact exists_mem_source_of_mem_chartCone ha
     -- Write `a` and `b` as the readings of covectors `ξ` and `η` at `y`.
     have hread (b : E) : ∃ η : TangentSpace I y →L[ℝ] ℝ, readCovector I α y η = b :=
       exists_toDual_symm_comp_mfderiv_symm_eq hy b
@@ -245,48 +182,12 @@ reading of `Γ₂` at the same point. -/
 theorem chartCone_neg_notMem_chartCone
     (hopp : ∀ p ∈ Γ₁, TotalSpace.mk p.proj (-p.snd) ∉ Γ₂) (α : M) {z a : E}
     (ha : (z, a) ∈ chartCone I Γ₁ α) : (z, -a) ∉ chartCone I Γ₂ α := by
-  obtain ⟨y, hy, rfl⟩ := exists_eq_of_mem_chartCone ha
-  obtain ⟨ξ, hξ, rfl⟩ := exists_of_mem_chartCone' hy ha
+  obtain ⟨y, hy, rfl⟩ := exists_mem_source_of_mem_chartCone ha
+  obtain ⟨ξ, hξ, rfl⟩ := exists_of_mem_chartCone_of_mem_source hy ha
   intro hb
-  obtain ⟨η, hη, hηξ⟩ := exists_of_mem_chartCone' hy hb
+  obtain ⟨η, hη, hηξ⟩ := exists_of_mem_chartCone_of_mem_source hy hb
   rw [← readCovector_neg] at hηξ
   exact hopp _ hξ (readCovector_injective hy hηξ ▸ hη)
-
-/-- The reading `(c_α p.proj, p.snd ∘ D(c_α⁻¹)(c_α p.proj))` of the covectors `p` over the domain
-of the preferred chart `c_α`, with the covector of `E` identified with a vector through the inner
-product. -/
-private def chartReadingCovector (α : M) (p : CotangentBundle I M) : E × E :=
-  (scalarDensityChart I α p.proj, readCovector I α p.proj p.snd)
-
-/-- **The reading of covectors in a chart is continuous** on the covectors over the chart
-domain. -/
-private theorem continuousOn_chartReadingCovector (α : M) :
-    ContinuousOn (chartReadingCovector (I := I) α)
-      {p | p.proj ∈ (scalarDensityChart I α).source} := by
-  set c := scalarDensityChart I α
-  refine continuousOn_iff_continuous_domRestrict.2 (continuous_iff_continuousAt.2 fun z ↦ ?_)
-  have hg : ContinuousAt (fun z : {p : CotangentBundle I M // p.proj ∈ c.source} ↦
-      c z.val.proj) z :=
-    ContinuousAt.comp (g := c) (f := fun z : {p : CotangentBundle I M // p.proj ∈ c.source} ↦
-      z.val.proj) (c.continuousAt z.property)
-      ((FiberBundle.continuous_proj _ _).comp continuous_subtypeVal).continuousAt
-  have hf : ContMDiffAt 𝓘(ℝ, E) I 1 c.symm (c z.val.proj) :=
-    ((contMDiffOn_baseSetChart_symm (I := I) (n := ∞) _ α).contMDiffAt
-      (c.open_target.mem_nhds (c.map_source z.property))).of_le (by simp)
-  -- On the chart domain a covector `p` lies over `c⁻¹ (c p.proj)`, so its pullback along `c⁻¹`
-  -- depends continuously on `p`.
-  have hcov := CotangentBundle.continuousAt_mk_comp_mfderiv (Ψ := Subtype.val)
-    (g := fun z : {p : CotangentBundle I M // p.proj ∈ c.source} ↦ c z.val.proj) (f := c.symm)
-    (fun z ↦ (c.left_inv z.property).symm) continuous_subtypeVal.continuousAt hg hf
-  -- Read the pulled-back covector of `E` through `T*E ≃ E × E*`.
-  have hsnd : ContinuousAt (fun z : {p : CotangentBundle I M // p.proj ∈ c.source} ↦
-      readCovector I α z.val.proj z.val.snd) z := by
-    have h := (toDual ℝ E).symm.continuous.continuousAt.comp
-      ((continuous_snd.comp (CotangentBundle.modelSpaceDiffeomorph E).continuous).continuousAt.comp
-        hcov)
-    simp only [Function.comp_def, CotangentBundle.modelSpaceDiffeomorph_apply] at h
-    exact h
-  exact hg.prodMk hsnd
 
 /-- **The product cone is closed.** If `Γ₁` and `Γ₂` are cones of nonzero covectors of `M`, closed
 in the complement of the zero section, with no covector of `Γ₁` opposite to a covector of `Γ₂`,
@@ -314,10 +215,10 @@ theorem isOpen_diff_productCone
   rw [← chartCone_productCone] at hO
   have hmem (p : CotangentBundle I M) (hps : p.proj ∈ c.source) (hp : p.snd ≠ 0)
       (hpC : p ∉ productCone Γ₁ Γ₂) :
-      chartReadingCovector p₀.proj p ∈
+      chartReadingCovector I p₀.proj p ∈
         (c.target ×ˢ {0}ᶜ) \ chartCone I (productCone Γ₁ Γ₂) p₀.proj :=
     ⟨⟨c.map_source hps, mt (readCovector_eq_zero_iff hps).1 hp⟩, fun h ↦ hpC (by
-      obtain ⟨ξ, hξ, hread⟩ := exists_of_mem_chartCone' hps h
+      obtain ⟨ξ, hξ, hread⟩ := exists_of_mem_chartCone_of_mem_source hps h
       rwa [readCovector_injective hps hread] at hξ)⟩
   filter_upwards [hs.mem_nhds hp₀s, ((continuousOn_chartReadingCovector p₀.proj).continuousAt
     (hs.mem_nhds hp₀s)).preimage_mem_nhds

@@ -96,6 +96,10 @@ pullback of the distribution of a function `g` is the distribution of `g ∘ f`.
   preferred chart at `α`, with
   `TauCeti.BundleDistribution.waveFrontSet_chartReading_subset_chartCone`: the wave front set of
   the reading of `T` lies in the reading of the wave front set of `T`.
+* `TauCeti.BundleDistribution.readCovector`: the reading of a single covector in the preferred
+  chart, with `TauCeti.BundleDistribution.readCovector_injective` and
+  `TauCeti.BundleDistribution.eq_zero_or_mem_chartCone_iff`: it is injective over the chart
+  domain, and the readings of the covectors of `Γ` are exactly the vectors of `Γ_α`.
 * `TauCeti.BundleDistribution.adjoint_fderiv_apply_ne_zero_of_mem_chartCone`,
   `TauCeti.BundleDistribution.adjoint_fderiv_apply_ne_zero_chartReading`: the normal-set condition
   for `f`, and the wave front hypothesis for `f`, read in the preferred charts.
@@ -308,6 +312,80 @@ omit [T2Space Y] in
 theorem chartCone_mono {Γ Γ' : Set (CotangentBundle J Y)} (h : Γ ⊆ Γ') (α : Y) :
     chartCone J Γ α ⊆ chartCone J Γ' α :=
   image_mono fun _ hp ↦ ⟨h hp.1, hp.2⟩
+
+variable (J) in
+/-- The reading `ξ ∘ D(c_α⁻¹)(c_α y)` of a covector `ξ` at `y` in the preferred chart `c_α`,
+identified with a vector of `E'` through the inner product, as in
+`TauCeti.BundleDistribution.chartCone`. -/
+abbrev readCovector (α y : Y) (ξ : TangentSpace J y →L[ℝ] ℝ) : E' :=
+  (toDual ℝ E').symm (ξ ∘L mfderiv 𝓘(ℝ, E') J (scalarDensityChart J α).symm
+    (scalarDensityChart J α y))
+
+omit [T2Space Y] in
+/-- Reading covectors in a chart is additive. -/
+theorem readCovector_add (α y : Y) (ξ η : TangentSpace J y →L[ℝ] ℝ) :
+    readCovector J α y (ξ + η) = readCovector J α y ξ + readCovector J α y η := by
+  simp only [readCovector, ← map_add]
+  -- `add_comp` does not apply, since `D(c_α⁻¹)(c_α y)` takes values in the tangent space at
+  -- `c_α⁻¹ (c_α y)` rather than at `y`.
+  exact congrArg _ (ContinuousLinearMap.ext fun _ ↦ rfl)
+
+omit [T2Space Y] in
+/-- Reading covectors in a chart commutes with negation. -/
+theorem readCovector_neg (α y : Y) (ξ : TangentSpace J y →L[ℝ] ℝ) :
+    readCovector J α y (-ξ) = -readCovector J α y ξ := by
+  simp only [readCovector, ← map_neg]
+  exact congrArg _ (ContinuousLinearMap.ext fun _ ↦ rfl)
+
+omit [T2Space Y] in
+/-- At a point of the chart domain, the reading of a covector vanishes only for the zero
+covector. -/
+theorem readCovector_eq_zero_iff {α y : Y} (hy : y ∈ (scalarDensityChart J α).source)
+    {ξ : TangentSpace J y →L[ℝ] ℝ} : readCovector J α y ξ = 0 ↔ ξ = 0 :=
+  (scalarDensityChart J α).toDual_symm_comp_mfderiv_symm_eq_zero_iff
+    (contMDiffOn_baseSetChart (I := J) _ α) (contMDiffOn_baseSetChart_symm _ α) hy
+
+omit [T2Space Y] in
+/-- At a point of the chart domain, reading covectors in the chart is injective. -/
+theorem readCovector_injective {α y : Y} (hy : y ∈ (scalarDensityChart J α).source) :
+    Injective (readCovector J α y) := fun ξ η h ↦ by
+  have h0 := (readCovector_eq_zero_iff hy (ξ := ξ + -η)).1 (by
+    rw [readCovector_add, readCovector_neg, h, add_neg_cancel])
+  rwa [add_neg_eq_zero] at h0
+
+omit [T2Space Y] in
+/-- A vector of the reading of `Γ` in the preferred chart at `α`, at the image of a point `y` of
+the chart domain, is the reading of a covector of `Γ` at `y`. -/
+theorem exists_of_mem_chartCone_of_mem_source {Γ : Set (CotangentBundle J Y)} {α y : Y}
+    (hy : y ∈ (scalarDensityChart J α).source) {a : E'}
+    (ha : (scalarDensityChart J α y, a) ∈ chartCone J Γ α) :
+    ∃ ξ : TangentSpace J y →L[ℝ] ℝ, TotalSpace.mk y ξ ∈ Γ ∧ readCovector J α y ξ = a := by
+  obtain ⟨⟨y', ξ⟩, hp, hys, hpq⟩ := mem_chartCone_iff.1 ha
+  obtain rfl : y' = y :=
+    (scalarDensityChart J α).injOn hys hy (congrArg Prod.fst hpq)
+  exact ⟨ξ, hp, congrArg Prod.snd hpq⟩
+
+omit [T2Space Y] in
+/-- A point of the reading of `Γ` in the preferred chart at `α` lies over the chart target, as the
+image of a point of the chart domain. -/
+theorem exists_mem_source_of_mem_chartCone {Γ : Set (CotangentBundle J Y)} {α : Y}
+    {q : E' × E'} (hq : q ∈ chartCone J Γ α) :
+    ∃ y ∈ (scalarDensityChart J α).source, scalarDensityChart J α y = q.1 := by
+  obtain ⟨p, -, hps, rfl⟩ := mem_chartCone_iff.1 hq
+  exact ⟨p.proj, hps, rfl⟩
+
+omit [T2Space Y] in
+/-- Being `0` or a covector of `Γ` at `y` is read in the preferred chart at `α` as being `0` or a
+vector of the reading of `Γ` at `c_α y`. -/
+theorem eq_zero_or_mem_chartCone_iff {Γ : Set (CotangentBundle J Y)} {α y : Y}
+    (hy : y ∈ (scalarDensityChart J α).source) {ξ : TangentSpace J y →L[ℝ] ℝ} :
+    (readCovector J α y ξ = 0 ∨
+        (scalarDensityChart J α y, readCovector J α y ξ) ∈ chartCone J Γ α) ↔
+      (ξ = 0 ∨ TotalSpace.mk y ξ ∈ Γ) := by
+  rw [readCovector_eq_zero_iff hy]
+  refine or_congr_right ⟨fun h ↦ ?_, fun h ↦ mem_chartCone_iff.2 ⟨_, h, hy, rfl⟩⟩
+  obtain ⟨ξ', hξ', hread⟩ := exists_of_mem_chartCone_of_mem_source hy h
+  rwa [← readCovector_injective hy hread]
 
 end ChartCone
 
