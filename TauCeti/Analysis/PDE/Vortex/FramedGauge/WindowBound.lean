@@ -5,14 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.Vortex.Divisor.JointSmooth
 public import TauCeti.Analysis.PDE.Vortex.FieldSpace
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.UniformDerivativeDecay
 import Mathlib.Data.Fintype.Order
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Polynomial.SymmetricPower
-import TauCeti.Analysis.PDE.Vortex.Divisor.JointSmooth
 import TauCeti.Analysis.PDE.Vortex.FramedGauge.Moduli
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basis
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+import TauCeti.Analysis.PDE.Vortex.FramedGauge.CoefficientDecay
 
 /-!
 # Uniform bounds for the normalized plane vortices over compact divisor windows
@@ -57,12 +62,33 @@ the end trivialization decays uniformly over the window
 reference section has bounded derivatives, so the Leibniz rule gives the bound
 (`TauCeti.Vortex.exists_norm_iteratedFDeriv_sub_referenceField_le_mul`).
 
+**Joint bounds.** The same splitting bounds the derivatives jointly in the coefficients and the
+point. On a disc this is the joint smoothness; outside it, the joint derivatives of the end
+trivializations decay uniformly over the window
+(`exists_norm_iteratedFDeriv_uncurry_gaugeTransform_inv_sub_vacuumField_le_mul_exp_of_isBounded`),
+and the reference section, a function of the point alone, enters through the Leibniz rule. Moving
+the divisor along a family of coefficients `σ` over a base then gives a family of plane fields
+with bounded derivatives, by the Faà di Bruno bound (`norm_iteratedFDeriv_comp_le`):
+
+* `exists_norm_iteratedFDeriv_uncurry_normalizedVortex_le_of_isBounded` and
+  `exists_norm_iteratedFDeriv_uncurry_normalizedVortex_le_of_isCompact`: for every order `n` there
+  is `B` with `‖Dⁿ_{(a, z)} y_a(z)‖ ≤ B` for every `a` in the window and every `z ∈ ℂ`.
+* `exists_norm_iteratedFDeriv_normalizedVortex_comp_le`: if `σ : ℂ → ℂᵐ` takes values in the window
+  and has derivatives of orders `1` through `k` bounded by `B`, the moving family
+  `(w, z) ↦ y_{σ w}(z)` has derivatives of order at most `k` bounded by a constant depending only
+  on the window, `k` and `B`.
+
+These are the bounds that make the moving vortex families of Taubes's gluing vary on the vortex
+scale after dilation of the normal plane.
+
 ## References
 
 * C. H. Taubes, *Arbitrary N-vortex solutions to the first order Ginzburg–Landau equations*,
   Comm. Math. Phys. 72 (1980), 277–292.
 * A. Jaffe and C. H. Taubes, *Vortices and Monopoles*, Progress in Physics 2, Birkhäuser, 1980,
   Chapter III.
+* C. H. Taubes, *Gr ⇒ SW: From pseudo-holomorphic curves to Seiberg–Witten solutions*,
+  J. Differential Geom. 51 (1999), 203–334.
 -/
 
 public section
@@ -221,5 +247,214 @@ theorem exists_norm_iteratedFDeriv_gaugeTransform_apply_le_of_isCompact {m : ℕ
   refine ⟨B, fun D hD i n hn z ↦ ?_⟩
   rw [Sym.toMonic_eq_monicOfCoeff_coeffEquiv]
   exact h _ ⟨D, hD, rfl⟩ i n hn z
+
+/-! ### Joint bounds in the coefficients and the point -/
+
+section Joint
+
+open Filter Topology
+
+/-- The reference field has bounded derivatives of every order. -/
+private theorem exists_norm_iteratedFDeriv_referenceField_le (f : ContDiffBump (0 : ℝ)) (m n : ℕ) :
+    ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (referenceField f m) z‖ ≤ C := by
+  choose Cr hCr using fun i : Fin 4 ↦ exists_norm_iteratedFDeriv_referenceField_apply_le f m i n
+  refine ⟨∑ i, Cr i, fun z ↦ ((EuclideanSpace.basisFun (Fin 4) ℝ).toBasis.norm_iteratedFDeriv_le_sum
+    ((contDiff_referenceField f m).contDiffAt.of_le (by exact_mod_cast le_top))).trans
+      (Finset.sum_le_sum fun i _ ↦ ?_)⟩
+  simpa using hCr i z
+
+/-- Off `z = 0`, the end trivializations `(a, z) ↦ u⁻¹ · y_a (z) - (0, 1)` of the normalized
+vortices, `u` the winding phase, are jointly smooth. -/
+private theorem contDiffAt_uncurry_gaugeTransform_inv_sub_vacuumField {m : ℕ} {a : Fin m → ℂ}
+    {z : ℂ} (hz : z ≠ 0) {n : ℕ} :
+    ContDiffAt ℝ n (fun q : (Fin m → ℂ) × ℂ ↦ gaugeTransform (windingPhase m)⁻¹
+      (gaugeTransform (polynomialGauge q.1) (polynomialVortex (monicOfCoeff q.1))) q.2 -
+        vacuumField q.2) (a, z) := by
+  have hY : ContDiffAt ℝ n (fun q : (Fin m → ℂ) × ℂ ↦
+      gaugeTransform (polynomialGauge q.1) (polynomialVortex (monicOfCoeff q.1)) q.2) (a, z) := by
+    have := (contDiff_normalizedVortex_uncurry (m := m)).contDiffAt (x := (a, z)).of_le
+      (m := n) (by exact_mod_cast le_top)
+    simpa [normalizedVortex_def] using this
+  refine (contDiffAt_parametric_gaugeTransform (u := fun _ ↦ (windingPhase m)⁻¹)
+    (x := fun a ↦ gaugeTransform (polynomialGauge a) (polynomialVortex (monicOfCoeff a)))
+    (ContDiffAt.comp (g := fun w ↦ (((windingPhase m)⁻¹ w : Circle) : ℂ)) (a, z)
+      (Circle.contDiffAt_coe_inv (contDiffAt_windingPhase m hz)) contDiffAt_snd) hY).sub ?_
+  simp only [vacuumField_apply]
+  exact contDiffAt_const
+
+/-- Outside the cutoff disc, the joint derivatives of order `n` of a family
+`(a, z) ↦ (x_a - x_ref)(z)` of plane fields are bounded by a constant, depending only on `f`, `m`
+and `n`, times a bound for the joint derivatives of order at most `n` of the end trivializations
+`(a, z) ↦ u⁻¹ · x_a (z) - (0, 1)`, `u` the winding phase. -/
+private theorem exists_norm_iteratedFDeriv_uncurry_sub_referenceField_le_mul {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] (f : ContDiffBump (0 : ℝ)) (m n : ℕ) :
+    ∃ C, 0 ≤ C ∧ ∀ (x : P → ℂ → EuclideanSpace ℝ (Fin 4)) (q₀ : P × ℂ), f.rOut < ‖q₀.2‖ ^ 2 →
+      ContDiffAt ℝ n (fun q : P × ℂ ↦ gaugeTransform (windingPhase m)⁻¹ (x q.1) q.2 -
+        vacuumField q.2) q₀ →
+      ∀ E : ℝ, (∀ i ≤ n, ‖iteratedFDeriv ℝ i (fun q : P × ℂ ↦
+        gaugeTransform (windingPhase m)⁻¹ (x q.1) q.2 - vacuumField q.2) q₀‖ ≤ E) →
+      ‖iteratedFDeriv ℝ n (fun q : P × ℂ ↦ (x q.1 - referenceField f m) q.2) q₀‖ ≤ C * E := by
+  -- One bound `M` for the derivatives of order at most `n` of the reference section.
+  choose Cs hCs using fun i : Fin (n + 1) ↦ exists_norm_iteratedFDeriv_referenceSection_le f m i
+  obtain ⟨M, hM⟩ := Finite.exists_le Cs
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans ((hCs 0 0).trans (hM 0))
+  set s : P × ℂ → ℂ := referenceSection f m ∘ Prod.snd
+  have hsC : ContDiff ℝ ∞ s := (contDiff_referenceSection f m).comp contDiff_snd
+  have hsM : ∀ i ≤ n, ∀ q, ‖iteratedFDeriv ℝ i s q‖ ≤ M := fun i hi q ↦
+    (Prod.norm_iteratedFDeriv_comp_snd q).le.trans ((hCs ⟨i, Nat.lt_succ_iff.2 hi⟩ _).trans (hM _))
+  -- The linear maps of `sub_referenceField_apply_eq`, as in
+  -- `TauCeti.Vortex.exists_norm_iteratedFDeriv_sub_referenceField_le_mul`.
+  set Pr : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4) :=
+    (EuclideanSpace.proj 0).smulRight (EuclideanSpace.single 0 1) +
+      (EuclideanSpace.proj 1).smulRight (EuclideanSpace.single 1 1)
+  set Q : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℂ :=
+    (EuclideanSpace.proj 2).smulRight (1 : ℂ) + (EuclideanSpace.proj 3).smulRight Complex.I
+  set J : ℂ →L[ℝ] EuclideanSpace ℝ (Fin 4) :=
+    Complex.reCLM.smulRight (EuclideanSpace.single 2 1) +
+      Complex.imCLM.smulRight (EuclideanSpace.single 3 1)
+  set B := ContinuousLinearMap.mul ℝ ℂ
+  refine ⟨‖Pr‖ + ‖J‖ * (‖B‖ * 2 ^ n * M * ‖Q‖), by positivity, fun x q₀ hz hG E hE ↦ ?_⟩
+  set G : P × ℂ → EuclideanSpace ℝ (Fin 4) := fun q ↦
+    gaugeTransform (windingPhase m)⁻¹ (x q.1) q.2 - vacuumField q.2
+  have hQG : ContDiffAt ℝ n (fun q ↦ Q (G q)) q₀ := Q.contDiff.contDiffAt.comp q₀ hG
+  -- Near `q₀`, `(x_a - x_ref)(z) = P G + J (s Q G)`.
+  have heq : (fun q : P × ℂ ↦ (x q.1 - referenceField f m) q.2) =ᶠ[𝓝 q₀]
+      fun q ↦ Pr (G q) + J (B (s q) (Q (G q))) := by
+    filter_upwards [(isOpen_lt continuous_const
+      ((continuous_norm.comp continuous_snd).pow 2)).mem_nhds hz] with q hq
+    rw [sub_referenceField_apply_eq f hq.le (g := G q) rfl,
+      show s q = referenceSection f m q.2 from rfl]
+    generalize referenceSection f m q.2 = σ
+    generalize G q = v
+    ext i
+    fin_cases i <;> simp [Pr, Q, J, B, add_comm]
+  have hprod : ‖iteratedFDeriv ℝ n (fun q ↦ B (s q) (Q (G q))) q₀‖ ≤ ‖B‖ * 2 ^ n * M * (‖Q‖ * E) :=
+    B.norm_iteratedFDeriv_le_of_bilinear_of_forall_le
+      (hsC.contDiffAt.of_le (by exact_mod_cast le_top)) hQG (fun i hi ↦ hsM i hi q₀) fun i hi ↦
+        (Q.norm_iteratedFDeriv_comp_left hG (by exact_mod_cast hi)).trans
+          (mul_le_mul_of_nonneg_left (hE i hi) (norm_nonneg _))
+  have hPG : ContDiffAt ℝ n (fun q ↦ Pr (G q)) q₀ := Pr.contDiff.contDiffAt.comp q₀ hG
+  have hBQG : ContDiffAt ℝ n (fun q ↦ B (s q) (Q (G q))) q₀ :=
+    (B.contDiff.contDiffAt.comp q₀ (hsC.contDiffAt.of_le (by exact_mod_cast le_top))).clm_apply hQG
+  have hJ : ContDiffAt ℝ n (fun q ↦ J (B (s q) (Q (G q)))) q₀ := J.contDiff.contDiffAt.comp q₀ hBQG
+  rw [(heq.iteratedFDeriv ℝ n).self_of_nhds, fun_iteratedFDeriv_add_apply hPG hJ]
+  have hP := (Pr.norm_iteratedFDeriv_comp_left hG le_rfl).trans
+    (mul_le_mul_of_nonneg_left (hE n le_rfl) (norm_nonneg _))
+  have hJ' := (J.norm_iteratedFDeriv_comp_left (f := fun q ↦ B (s q) (Q (G q))) hBQG le_rfl).trans
+    (mul_le_mul_of_nonneg_left hprod (norm_nonneg _))
+  calc _ ≤ ‖Pr‖ * E + ‖J‖ * (‖B‖ * 2 ^ n * M * (‖Q‖ * E)) :=
+        (norm_add_le _ _).trans (add_le_add hP hJ')
+    _ = _ := by ring
+
+/-- **Joint bounds on the normalized vortices over a bounded window of coefficients.** For
+`m ≥ 1`, a bounded set `S` of coefficients and an order `n`, there is `B` such that the `n`-th
+joint derivative in the coefficients and the point of `(a, z) ↦ y_a(z)`, `y_a` the normalized
+vortex with divisor coefficients `a`, is bounded by `B` at every `(a, z)` with `a ∈ S`. -/
+theorem exists_norm_iteratedFDeriv_uncurry_normalizedVortex_le_of_isBounded {m : ℕ} (hm : 0 < m)
+    {S : Set (Fin m → ℂ)} (hS : Bornology.IsBounded S) (n : ℕ) :
+    ∃ B, ∀ a ∈ S, ∀ z : ℂ,
+      ‖iteratedFDeriv ℝ n (fun q : (Fin m → ℂ) × ℂ ↦ normalizedVortex q.1 q.2) (a, z)‖ ≤ B := by
+  set f : ContDiffBump (0 : ℝ) := default
+  have hY : ContDiff ℝ ∞ fun q : (Fin m → ℂ) × ℂ ↦ normalizedVortex q.1 q.2 :=
+    contDiff_normalizedVortex_uncurry
+  have hn : ((n : ℕ) : WithTop ℕ∞) ≤ ∞ := by exact_mod_cast le_top
+  -- Outside a disc the end trivializations have bounded joint derivatives (rate `0`).
+  obtain ⟨C, -, hC⟩ :=
+    exists_norm_iteratedFDeriv_uncurry_sub_referenceField_le_mul (P := Fin m → ℂ) f m n
+  choose K R hKR using fun i : Fin (n + 1) ↦
+    exists_norm_iteratedFDeriv_uncurry_gaugeTransform_inv_sub_vacuumField_le_mul_exp_of_isBounded
+      hm hS i (c := 0) (by norm_num)
+  obtain ⟨K₁, hK₁⟩ := Finite.exists_le K
+  obtain ⟨R₁, hR₁⟩ := Finite.exists_le R
+  set R₂ := max (f.rOut + 1) R₁
+  obtain ⟨Cr, hCr⟩ := exists_norm_iteratedFDeriv_referenceField_le f m n
+  -- On the disc of radius `R₂`, continuity on a compact set.
+  obtain ⟨A, hA⟩ := (hS.isCompact_closure.prod
+    (isCompact_closedBall (0 : ℂ) R₂)).exists_bound_of_continuousOn
+      (hY.continuous_iteratedFDeriv hn).continuousOn
+  refine ⟨max A (Cr + C * K₁), fun a ha z ↦ ?_⟩
+  rcases le_or_gt ‖z‖ R₂ with hz | hz
+  · exact (hA (a, z) ⟨subset_closure ha, mem_closedBall_zero_iff.2 hz⟩).trans (le_max_left _ _)
+  have hz1 : f.rOut + 1 < ‖z‖ := (le_max_left _ _).trans_lt hz
+  have hz2 : f.rOut < ‖z‖ ^ 2 := by nlinarith [f.rOut_pos]
+  have hz0 : z ≠ 0 := fun h0 ↦ by simp [h0, f.rOut_pos.not_gt] at hz2
+  -- Split off the reference field: `y_a(z) = x_ref(z) + (y_a - x_ref)(z)`.
+  set X : (Fin m → ℂ) → ℂ → EuclideanSpace ℝ (Fin 4) := fun a ↦
+    gaugeTransform (polynomialGauge a) (polynomialVortex (monicOfCoeff a))
+  have hsplit : (fun q : (Fin m → ℂ) × ℂ ↦ normalizedVortex q.1 q.2) =
+      fun q ↦ referenceField f m q.2 + (X q.1 - referenceField f m) q.2 := by
+    funext q
+    simp [X, normalizedVortex_def]
+  have hr : ContDiff ℝ ∞ fun q : (Fin m → ℂ) × ℂ ↦ referenceField f m q.2 :=
+    (contDiff_referenceField f m).comp contDiff_snd
+  have hd : ContDiff ℝ ∞ fun q : (Fin m → ℂ) × ℂ ↦ (X q.1 - referenceField f m) q.2 := by
+    simpa [X, normalizedVortex_def] using hY.sub hr
+  rw [hsplit, fun_iteratedFDeriv_add_apply (hr.contDiffAt.of_le hn) (hd.contDiffAt.of_le hn)]
+  have h₁ : ‖iteratedFDeriv ℝ n (fun q : (Fin m → ℂ) × ℂ ↦ referenceField f m q.2) (a, z)‖ ≤ Cr :=
+    (Prod.norm_iteratedFDeriv_comp_snd (f := referenceField f m) (a, z)).le.trans (hCr z)
+  -- The end trivializations have joint derivatives at most `K₁` there.
+  have h₂ := hC X (a, z) hz2 (contDiffAt_uncurry_gaugeTransform_inv_sub_vacuumField hz0) K₁
+    fun i hi ↦ by
+    have := hKR ⟨i, Nat.lt_succ_iff.2 hi⟩ a ha z
+      (((hR₁ _).trans (le_max_right _ _)).trans hz.le)
+    rw [zero_mul, neg_zero, Real.exp_zero, mul_one] at this
+    exact this.trans (hK₁ _)
+  exact ((norm_add_le _ _).trans (add_le_add h₁ h₂)).trans (le_max_right _ _)
+
+/-- **Joint bounds on the normalized vortices over a compact window of divisors.** For `m ≥ 1`, a
+compact set `S` of divisors in `Sym ℂ m`, collisions of zeros included, and an order `n`, there is
+`B` such that the `n`-th joint derivative in the coefficients and the point of `(a, z) ↦ y_a(z)` is
+bounded by `B` at the symmetric coordinates `a` of every `D ∈ S` and every `z ∈ ℂ`. -/
+theorem exists_norm_iteratedFDeriv_uncurry_normalizedVortex_le_of_isCompact {m : ℕ} (hm : 0 < m)
+    {S : Set (Sym ℂ m)} (hS : IsCompact S) (n : ℕ) :
+    ∃ B, ∀ D ∈ S, ∀ z : ℂ,
+      ‖iteratedFDeriv ℝ n (fun q : (Fin m → ℂ) × ℂ ↦ normalizedVortex q.1 q.2)
+        (Sym.coeffEquiv ℂ m D, z)‖ ≤ B := by
+  have hS' : IsCompact (Sym.coeffEquiv ℂ m '' S) := by
+    simpa only [Sym.coeffHomeomorph_apply] using hS.image (Sym.coeffHomeomorph ℂ m).continuous
+  obtain ⟨B, h⟩ :=
+    exists_norm_iteratedFDeriv_uncurry_normalizedVortex_le_of_isBounded hm hS'.isBounded n
+  exact ⟨B, fun D hD z ↦ h _ ⟨D, hD, rfl⟩ z⟩
+
+/-- **Bounds on moving families of normalized vortices.** For `m ≥ 1`, a bounded set `S` of
+coefficients, an order `k` and a bound `B`, there is `B'` such that for every `Cᵏ` family
+`σ : ℂ → ℂᵐ` of divisor coefficients over the base with values in `S` and derivatives of orders
+`1` through `k` bounded by `B`, the family `(w, z) ↦ y_{σ w}(z)` of normalized vortices has
+derivatives of order at most `k` bounded by `B'` on all of `ℂ × ℂ`. -/
+theorem exists_norm_iteratedFDeriv_normalizedVortex_comp_le {m : ℕ} (hm : 0 < m)
+    {S : Set (Fin m → ℂ)} (hS : Bornology.IsBounded S) (k : ℕ) (B : ℝ) :
+    ∃ B', ∀ σ : ℂ → Fin m → ℂ, ContDiff ℝ k σ → (∀ w, σ w ∈ S) →
+      (∀ i, 1 ≤ i → i ≤ k → ∀ w, ‖iteratedFDeriv ℝ i σ w‖ ≤ B) →
+      ∀ i ≤ k, ∀ p : ℂ × ℂ,
+        ‖iteratedFDeriv ℝ i (fun p : ℂ × ℂ ↦ normalizedVortex (σ p.1) p.2) p‖ ≤ B' := by
+  choose C hC using fun j : Fin (k + 1) ↦
+    exists_norm_iteratedFDeriv_uncurry_normalizedVortex_le_of_isBounded hm hS j
+  obtain ⟨C₁, hC₁⟩ := Finite.exists_le C
+  set D := max 1 B
+  have hD : 1 ≤ D := le_max_left _ _
+  refine ⟨k.factorial * max C₁ 0 * D ^ k, fun σ hσ hσS hσB i hi p ↦ ?_⟩
+  have hik : (i : WithTop ℕ∞) ≤ k := by exact_mod_cast hi
+  have hf : ContDiff ℝ k fun p : ℂ × ℂ ↦ (σ p.1, p.2) := (hσ.comp contDiff_fst).prodMk contDiff_snd
+  -- The derivatives of `p ↦ (σ p.1, p.2)` of order `j ≥ 1` are at most `D ^ j`.
+  have hfD (j : ℕ) (hj₁ : 1 ≤ j) (hj : j ≤ i) :
+      ‖iteratedFDeriv ℝ j (fun p : ℂ × ℂ ↦ (σ p.1, p.2)) p‖ ≤ D ^ j := by
+    have hjk : (j : WithTop ℕ∞) ≤ k := by exact_mod_cast hj.trans hi
+    rw [iteratedFDeriv_prodMk (f := fun p : ℂ × ℂ ↦ σ p.1) (g := fun p : ℂ × ℂ ↦ p.2)
+      (hσ.comp contDiff_fst).contDiffAt contDiff_snd.contDiffAt hjk,
+      ContinuousMultilinearMap.opNorm_prod]
+    have hDj : D ≤ D ^ j := le_self_pow₀ hD (by omega)
+    refine max_le ?_ ?_
+    · exact (Prod.norm_iteratedFDeriv_comp_fst (f := σ) p).le.trans
+        ((hσB j hj₁ (hj.trans hi) p.1).trans ((le_max_right _ _).trans hDj))
+    · exact (Prod.norm_iteratedFDeriv_comp_snd (f := id) p).le.trans
+        ((norm_iteratedFDeriv_id_le_one hj₁ _).trans (hD.trans hDj))
+  have hcomp := norm_iteratedFDeriv_comp_le
+    (g := fun q : (Fin m → ℂ) × ℂ ↦ normalizedVortex q.1 q.2)
+    (contDiff_normalizedVortex_uncurry.of_le (by exact_mod_cast le_top)) hf hik p (C := max C₁ 0)
+    (fun j hj ↦ ((hC ⟨j, by omega⟩ _ (hσS p.1) p.2).trans (hC₁ _)).trans (le_max_left _ _)) hfD
+  refine hcomp.trans ?_
+  gcongr
+
+end Joint
 
 end TauCeti.Vortex
