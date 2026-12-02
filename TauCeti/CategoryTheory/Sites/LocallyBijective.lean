@@ -30,13 +30,16 @@ injective (resp. locally surjective) morphism is injective (resp. surjective) on
 A locally injective morphism out of a constant presheaf is injective on sections over every
 object that the empty sieve does not cover
 (`CategoryTheory.Presheaf.injective_app_of_isLocallyInjective_const`).
+Lifting the universe of presheaves of types does not change whether a morphism is locally injective
+or locally surjective (`CategoryTheory.Presheaf.isLocallyInjective_whiskerRight_uliftFunctor_iff`,
+`CategoryTheory.Presheaf.isLocallySurjective_whiskerRight_uliftFunctor_iff`).
 -/
 
 public section
 
 open CategoryTheory MonoidalCategory Opposite
 
-universe w v u
+universe w w' v u
 
 namespace CategoryTheory.Presheaf
 
@@ -107,5 +110,30 @@ lemma injective_app_of_isLocallyInjective_const {A : Type*} [Category* A] {FA : 
   refine hX (J.superset_covering (fun W k hk ↦ hne ?_) (equalizerSieve_mem J η x y hxy))
   -- The constant presheaf on `N` maps `k.op` to the identity of `N`.
   simpa using hk
+
+/-- Lifting the universe of a presheaf of types does not change whether a morphism is locally
+injective. -/
+@[simp]
+theorem isLocallyInjective_whiskerRight_uliftFunctor_iff {P Q : Cᵒᵖ ⥤ Type w} (f : P ⟶ Q) :
+    IsLocallyInjective J (Functor.whiskerRight f uliftFunctor.{w'}) ↔ IsLocallyInjective J f := by
+  refine ⟨fun _ ↦ ⟨fun {X} x y h ↦ ?_⟩, fun _ ↦ ⟨fun {X} x y h ↦ ?_⟩⟩
+  · refine J.superset_covering ?_ (equalizerSieve_mem J
+      (Functor.whiskerRight f uliftFunctor.{w'}) ⟨x⟩ ⟨y⟩ (congrArg ULift.up h))
+    exact fun _ _ hg ↦ congrArg ULift.down hg
+  · have h' : f.app X (ULift.down x) = f.app X (ULift.down y) := congrArg ULift.down h
+    refine J.superset_covering ?_ (equalizerSieve_mem J f _ _ h')
+    exact fun _ _ hg ↦ congrArg ULift.up hg
+
+/-- Lifting the universe of a presheaf of types does not change whether a morphism is locally
+surjective. -/
+@[simp]
+theorem isLocallySurjective_whiskerRight_uliftFunctor_iff {P Q : Cᵒᵖ ⥤ Type w} (f : P ⟶ Q) :
+    IsLocallySurjective J (Functor.whiskerRight f uliftFunctor.{w'}) ↔ IsLocallySurjective J f := by
+  refine ⟨fun _ ↦ ⟨fun s ↦ ?_⟩, fun _ ↦ ⟨fun s ↦ ?_⟩⟩
+  · refine J.superset_covering ?_ (imageSieve_mem J
+      (Functor.whiskerRight f uliftFunctor.{w'}) ⟨s⟩)
+    exact fun _ _ ⟨t, ht⟩ ↦ ⟨t.down, congrArg ULift.down ht⟩
+  · refine J.superset_covering ?_ (imageSieve_mem J f s.down)
+    exact fun _ _ ⟨t, ht⟩ ↦ ⟨⟨t⟩, congrArg ULift.up ht⟩
 
 end CategoryTheory.Presheaf
