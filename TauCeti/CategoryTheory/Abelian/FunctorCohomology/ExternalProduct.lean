@@ -27,8 +27,7 @@ biadditive (`CategoryTheory.Abelian.Ext.add_externalProduct`,
 as `CategoryTheory.Abelian.Ext.externalProductAddHom`), natural
 in both arguments (`CategoryTheory.Abelian.Ext.mk₀_comp_externalProduct`) and in the coefficients
 (`CategoryTheory.Abelian.Ext.externalProduct_comp_mk₀_left_right`,
-`CategoryTheory.Abelian.Ext.externalProduct_comp_mk₀_eq_of_balanced`,
-`CategoryTheory.Abelian.Ext.externalProduct_comp_mk₀_end_eq_of_balanced`), commutes with
+`CategoryTheory.Abelian.Ext.externalProduct_comp_mk₀_eq_of_balanced`), commutes with
 restriction along a functor, and comparison maps (`CategoryTheory.Functor.extComparison`) carry
 external products to external products when they carry the pairing to the pairing
 (`CategoryTheory.Functor.extComparison_externalProduct`).
@@ -185,16 +184,6 @@ lemma externalProduct_comp_mk₀_eq_of_balanced [M.HasFlatValues] [G.HasFlatValu
   have hr := externalProduct_comp_mk₀_left_right (𝟙 F) γ μ' x y h
   rw [comp_mk₀_id] at hl hr
   simp only [hl, hr, Functor.map_id, NatTrans.id_app, Category.id_comp, hbal]
-
-/-- Moving a balanced endomorphism `ρ : F ⟶ F` across a pairing `μ : F ⊗ F ⟶ K` on
-`Ext.externalProduct`. -/
-lemma externalProduct_comp_mk₀_end_eq_of_balanced [M.HasFlatValues] [F.HasFlatValues]
-    (μ : ((T).obj F).obj F ⟶ K) (ρ : F ⟶ F)
-    (hbal : ((T).obj F).map ρ ≫ μ = ((T).map ρ).app F ≫ μ)
-    (x : Ext.{t} M F a) (y : Ext.{t} N F b) (h : a + b = n) :
-    externalProduct μ x (y.comp (mk₀ ρ) (add_zero b)) h =
-      externalProduct μ (x.comp (mk₀ ρ) (add_zero a)) y h :=
-  (externalProduct_comp_mk₀_eq_of_balanced ρ ρ μ μ hbal.symm x y h).symm
 
 /-- **Naturality of the external product in both arguments.** For `α : M' ⟶ M`, `β : N' ⟶ N`
 and `γ : L ⟶ M ⊗ N` equal to `γ' : L ⟶ M' ⊗ N'` followed by `α ⊗ β`, pulling back the external

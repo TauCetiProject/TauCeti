@@ -28,8 +28,7 @@ composite of `M ⊗ y` and `x ⊗ G`, where `⊗` is `CategoryTheory.objectwiseT
   `CategoryTheory.Abelian.TotalExt.externalProduct_comp_mk₀_left_right`,
   `CategoryTheory.Abelian.TotalExt.externalProduct_mk₀_left`,
   `CategoryTheory.Abelian.TotalExt.externalProduct_mk₀_right`,
-  `CategoryTheory.Abelian.TotalExt.externalProduct_comp_mk₀_eq_of_balanced`,
-  `CategoryTheory.Abelian.TotalExt.externalProduct_comp_mk₀_end_eq_of_balanced`: coefficient
+  `CategoryTheory.Abelian.TotalExt.externalProduct_comp_mk₀_eq_of_balanced`: coefficient
   naturality, degree-zero factors, and balanced-morphism compatibility.
 * `CategoryTheory.Abelian.TotalExt.mk₀_comp_externalProduct_left`,
   `CategoryTheory.Abelian.TotalExt.mk₀_comp_externalProduct_right`,
@@ -154,15 +153,6 @@ lemma externalProduct_comp_mk₀_eq_of_balanced [M.HasFlatValues] [G.HasFlatValu
       comp (externalProduct x (comp y (mk₀ γ))) (mk₀ μ') := by
   rw [externalProduct_comp_mk₀_left, externalProduct_comp_mk₀_right, comp_assoc, comp_assoc,
     mk₀_comp_mk₀, mk₀_comp_mk₀, hbal]
-
-/-- Moving a balanced endomorphism `ρ : F ⟶ F` across a pairing `μ : F ⊗ F ⟶ K` on `TotalExt`. -/
-lemma externalProduct_comp_mk₀_end_eq_of_balanced [M.HasFlatValues] [F.HasFlatValues]
-    {K : C ⥤ AddCommGrpCat.{w}} (μ : ((T).obj F).obj F ⟶ K) (ρ : F ⟶ F)
-    (hbal : ((T).obj F).map ρ ≫ μ = ((T).map ρ).app F ≫ μ)
-    (x : TotalExt.{t} M F) (y : TotalExt.{t} N F) :
-    comp (externalProduct x (comp y (mk₀ ρ))) (mk₀ μ) =
-      comp (externalProduct (comp x (mk₀ ρ)) y) (mk₀ μ) :=
-  (externalProduct_comp_mk₀_eq_of_balanced ρ ρ μ μ hbal.symm x y).symm
 
 /-- Pulling the first factor back along `α : M' ⟶ M` pulls `externalProduct` back along `α ⊗ N`. -/
 lemma mk₀_comp_externalProduct_left [M.HasFlatValues] [G.HasFlatValues]
