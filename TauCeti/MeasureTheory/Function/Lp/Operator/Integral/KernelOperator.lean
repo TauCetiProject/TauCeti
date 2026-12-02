@@ -1,0 +1,182 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.KernelUnitary
+
+/-!
+# Integral operators of functions
+
+A bounded operator `T : L²(ν) → L²(μ)` is the *integral operator of a function*
+`k : α × β → 𝕜` (`TauCeti.IsKernelOperator T k`) when `(T g)(x) = ∫ k(x, y) g(y) dν(y)` for
+`μ`-almost every `x` and every `g ∈ L²(ν)`. The integral is a Bochner integral, which is `0`
+wherever the integrand is not integrable; the predicate is meant for square-integrable `k`, for
+which the integrand is integrable for almost every `x` (`TauCeti.ae_integrable_kernel_mul`).
+
+For `k ∈ L²(μ ⊗ ν)` the predicate holds exactly for `T = T_k`, the operator
+`TauCeti.integralOperatorL2 μ ν k`, by the integral formula and the uniqueness of the operator
+with given values. With the kernel unitary `L²(μ ⊗ ν) ≅ S₂(L²(ν), L²(μ))`, the integral operators
+of square-integrable functions are exactly the Hilbert–Schmidt operators, each for one class of
+functions.
+
+## Main declarations
+
+* `TauCeti.IsKernelOperator T k`: `T` is the integral operator of `k`.
+* `TauCeti.IsKernelOperator.congr_kernel`: the predicate depends on `k` only up to
+  `μ ⊗ ν`-null sets.
+* `TauCeti.IsKernelOperator.ext`: an operator is determined by a function of which it is the
+  integral operator.
+* `TauCeti.isKernelOperator_iff_of_memLp`: for square-integrable `k`, `T` is the integral
+  operator of `k` exactly when `T = T_k`.
+* `TauCeti.IsKernelOperator.ae_eq_of_memLp`: a square-integrable function of which `T` is the
+  integral operator is unique up to null sets.
+* `TauCeti.exists_isKernelOperator_iff`: `T` is the integral operator of a square-integrable
+  function exactly when its Schatten `2`-gauge is finite.
+* `TauCeti.SchattenClass.isKernelOperator_kernel`: a Hilbert–Schmidt operator is the integral
+  operator of its kernel `k_A`.
+* `TauCeti.isKernelOperator_zero_indicator_diagonal`: when `ν` vanishes on singletons the
+  indicator of the diagonal is null, so a definition accepting it as the kernel of the identity
+  would produce the zero operator.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory MeasureTheory.Lp
+open scoped ENNReal
+
+namespace TauCeti
+
+variable {α β 𝕜 : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
+  {μ : Measure α} {ν : Measure β}
+
+/-- A bounded operator `T : L²(ν) → L²(μ)` is the **integral operator of the function** `k` when
+`(T g)(x) = ∫ k(x, y) g(y) dν(y)` for `μ`-almost every `x` and every `g ∈ L²(ν)`. The integral is
+a Bochner integral, so the predicate is meant for square-integrable `k`. -/
+def IsKernelOperator (T : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) (k : α × β → 𝕜) : Prop :=
+  ∀ g : Lp 𝕜 2 ν, T g =ᵐ[μ] fun x ↦ ∫ y, k (x, y) * g y ∂ν
+
+theorem isKernelOperator_def {T : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ} {k : α × β → 𝕜} :
+    IsKernelOperator T k ↔ ∀ g : Lp 𝕜 2 ν, T g =ᵐ[μ] fun x ↦ ∫ y, k (x, y) * g y ∂ν :=
+  Iff.rfl
+
+/-- **Uniqueness of the operator.** Two integral operators of the same function are equal. -/
+theorem IsKernelOperator.ext {T S : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ} {k : α × β → 𝕜}
+    (hT : IsKernelOperator T k) (hS : IsKernelOperator S k) : T = S :=
+  ContinuousLinearMap.ext fun g ↦ Lp.ext ((hT g).trans (hS g).symm)
+
+section SFinite
+
+variable [SFinite ν]
+
+/-- Being an integral operator of `k` depends on `k` only up to `μ ⊗ ν`-null sets. -/
+theorem IsKernelOperator.congr_kernel {T : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ} {k k' : α × β → 𝕜}
+    (h : IsKernelOperator T k) (hkk' : k =ᵐ[μ.prod ν] k') : IsKernelOperator T k' := by
+  intro g
+  filter_upwards [h g, Measure.ae_ae_of_ae_prod hkk'] with x hx hx'
+  rw [hx]
+  refine integral_congr_ae ?_
+  filter_upwards [hx'] with y hy
+  rw [hy]
+
+theorem isKernelOperator_congr_kernel {T : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ} {k k' : α × β → 𝕜}
+    (hkk' : k =ᵐ[μ.prod ν] k') : IsKernelOperator T k ↔ IsKernelOperator T k' :=
+  ⟨fun h ↦ h.congr_kernel hkk', fun h ↦ h.congr_kernel hkk'.symm⟩
+
+/-- `T_K` is the integral operator of `K`: the integral formula. -/
+theorem isKernelOperator_integralOperatorL2 (K : Lp 𝕜 2 (μ.prod ν)) :
+    IsKernelOperator (integralOperatorL2 μ ν K) K :=
+  coeFn_integralOperatorL2 K
+
+/-- For a kernel `K ∈ L²(μ ⊗ ν)`, `T` is the integral operator of `K` exactly when `T = T_K`. -/
+theorem isKernelOperator_iff_eq_integralOperatorL2 {T : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ}
+    {K : Lp 𝕜 2 (μ.prod ν)} : IsKernelOperator T K ↔ T = integralOperatorL2 μ ν K :=
+  ⟨fun h ↦ h.ext (isKernelOperator_integralOperatorL2 K),
+    fun h ↦ h ▸ isKernelOperator_integralOperatorL2 K⟩
+
+/-- For a square-integrable function `k`, `T` is the integral operator of `k` exactly when it is
+the integral operator `T_k` of the class of `k`. -/
+theorem isKernelOperator_iff_of_memLp {T : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ} {k : α × β → 𝕜}
+    (hk : MemLp k 2 (μ.prod ν)) : IsKernelOperator T k ↔ T = integralOperatorL2 μ ν (hk.toLp k) :=
+  (isKernelOperator_congr_kernel hk.coeFn_toLp.symm).trans
+    isKernelOperator_iff_eq_integralOperatorL2
+
+/-- A square-integrable function has an integral operator, `T_k`. -/
+theorem isKernelOperator_integralOperatorL2_toLp {k : α × β → 𝕜} (hk : MemLp k 2 (μ.prod ν)) :
+    IsKernelOperator (integralOperatorL2 μ ν (hk.toLp k)) k :=
+  (isKernelOperator_iff_of_memLp hk).2 rfl
+
+end SFinite
+
+section SigmaFinite
+
+variable [SigmaFinite μ] [SigmaFinite ν]
+
+/-- **Uniqueness of the kernel.** Two square-integrable functions with the same integral
+operator agree `μ ⊗ ν`-almost everywhere. -/
+theorem IsKernelOperator.ae_eq_of_memLp {T : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ} {k k' : α × β → 𝕜}
+    (h : IsKernelOperator T k) (h' : IsKernelOperator T k') (hk : MemLp k 2 (μ.prod ν))
+    (hk' : MemLp k' 2 (μ.prod ν)) : k =ᵐ[μ.prod ν] k' := by
+  have heq : hk.toLp k = hk'.toLp k' := integralOperatorL2_injective
+    (((isKernelOperator_iff_of_memLp hk).1 h).symm.trans ((isKernelOperator_iff_of_memLp hk').1 h'))
+  exact (MemLp.toLp_eq_toLp_iff hk hk').1 heq
+
+/-- **The integral operators of square-integrable functions are the Hilbert–Schmidt
+operators.** A bounded `T : L²(ν) → L²(μ)` is the integral operator of a square-integrable
+function exactly when its Schatten `2`-gauge is finite. -/
+theorem exists_isKernelOperator_iff {T : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ} :
+    (∃ k : α × β → 𝕜, MemLp k 2 (μ.prod ν) ∧ IsKernelOperator T k) ↔ schattenGauge 2 T < ∞ := by
+  rw [← exists_integralOperatorL2_eq_iff]
+  constructor
+  · rintro ⟨k, hk, h⟩
+    exact ⟨hk.toLp k, ((isKernelOperator_iff_of_memLp hk).1 h).symm⟩
+  · rintro ⟨K, rfl⟩
+    exact ⟨K, Lp.memLp K, isKernelOperator_integralOperatorL2 K⟩
+
+namespace SchattenClass
+
+/-- A Hilbert–Schmidt operator is the integral operator of its kernel `k_A`. -/
+theorem isKernelOperator_kernel (A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) :
+    IsKernelOperator A.toContinuousLinearMap (kernel A) :=
+  integralOperatorL2_kernel A ▸ isKernelOperator_integralOperatorL2 (kernel A)
+
+/-- The kernel `k_A` of a Hilbert–Schmidt operator is, up to null sets, the only
+square-integrable function of which `A` is the integral operator. -/
+theorem kernel_ae_eq_of_isKernelOperator {A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)}
+    {k : α × β → 𝕜} (hk : MemLp k 2 (μ.prod ν)) (h : IsKernelOperator A.toContinuousLinearMap k) :
+    kernel A =ᵐ[μ.prod ν] k :=
+  (isKernelOperator_kernel A).ae_eq_of_memLp h (Lp.memLp _) hk
+
+end SchattenClass
+
+end SigmaFinite
+
+/-- The diagonal is null for `μ ⊗ ν` when `ν` vanishes on singletons. -/
+theorem measure_prod_diagonal_eq_zero [MeasurableEq α] {ν : Measure α} [SFinite ν]
+    [NullSingletonClass ν] :
+    μ.prod ν (Set.diagonal α) = 0 := by
+  rw [Measure.prod_apply measurableSet_diagonal]
+  have h (x : α) : Prod.mk x ⁻¹' Set.diagonal α = {x} := by
+    ext y
+    simp [eq_comm]
+  simp [h]
+
+/-- **The diagonal is not a kernel of the identity.** When `ν` vanishes on singletons, the
+indicator of the diagonal vanishes almost everywhere, so the zero operator is its integral
+operator; a definition accepting it as the kernel of the identity would make the identity zero. -/
+theorem isKernelOperator_zero_indicator_diagonal [MeasurableEq α] {ν : Measure α} [SFinite ν]
+    [NullSingletonClass ν] :
+    IsKernelOperator (0 : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ) ((Set.diagonal α).indicator 1) := by
+  refine IsKernelOperator.congr_kernel (k := 0) (fun g ↦ ?_) ?_
+  · filter_upwards [Lp.coeFn_zero 𝕜 2 μ] with x hx
+    rw [zero_apply, hx]
+    simp
+  · filter_upwards [measure_eq_zero_iff_ae_notMem.1 measure_prod_diagonal_eq_zero] with p hp
+    simp [Set.indicator_of_notMem hp]
+
+end TauCeti
