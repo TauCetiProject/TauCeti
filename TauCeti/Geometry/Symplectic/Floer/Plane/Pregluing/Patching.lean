@@ -97,50 +97,6 @@ open SymplecticForm
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-! ### The height of the end -/
-
-/-- The height of a point of the plane in the end lift of the positive plane is `log ‖z‖ / 2π`. -/
-private theorem re_endCoord_positive (z : ℝ × ℝ) :
-    (positive.endCoord (Complex.equivRealProdCLM.symm z)).re =
-      Real.log ‖Complex.equivRealProdCLM.symm z‖ / (2 * π) := by
-  rw [re_endCoord, endSign_positive]
-  ring
-
-/-- The height of `φ(ζ)` is `ζ.1`. -/
-private theorem re_endCoord_realChart (ζ : ℝ × ℝ) :
-    (positive.endCoord (Complex.equivRealProdCLM.symm
-      (realChart positive.cylindricalEndLift ζ))).re = ζ.1 := by
-  obtain ⟨s, t⟩ := ζ
-  obtain ⟨k, h, -⟩ := exists_endCoord_realChart_positive s t
-  exact h
-
-private theorem re_endCoord_le_of_norm_le {c : ℝ} (hc : 0 ≤ c) {z : ℝ × ℝ}
-    (h : ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π * c)) :
-    (positive.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ c := by
-  rw [re_endCoord_positive, div_le_iff₀ Real.two_pi_pos]
-  rcases (norm_nonneg (Complex.equivRealProdCLM.symm z)).eq_or_lt with h0 | h0
-  · rw [← h0, Real.log_zero]
-    positivity
-  · rw [Real.log_le_iff_le_exp h0, mul_comm c]
-    exact h
-
-private theorem re_endCoord_lt_of_norm_lt {c : ℝ} (hc : 0 < c) {z : ℝ × ℝ}
-    (h : ‖Complex.equivRealProdCLM.symm z‖ < Real.exp (2 * π * c)) :
-    (positive.endCoord (Complex.equivRealProdCLM.symm z)).re < c := by
-  rw [re_endCoord_positive, div_lt_iff₀ Real.two_pi_pos]
-  rcases (norm_nonneg (Complex.equivRealProdCLM.symm z)).eq_or_lt with h0 | h0
-  · rw [← h0, Real.log_zero]
-    positivity
-  · rw [Real.log_lt_iff_lt_exp h0, mul_comm c]
-    exact h
-
-private theorem le_re_endCoord_of_le_norm {c : ℝ} {z : ℝ × ℝ}
-    (h : Real.exp (2 * π * c) ≤ ‖Complex.equivRealProdCLM.symm z‖) :
-    c ≤ (positive.endCoord (Complex.equivRealProdCLM.symm z)).re := by
-  rw [re_endCoord_positive, le_div_iff₀ Real.two_pi_pos,
-    Real.le_log_iff_exp_le ((Real.exp_pos _).trans_le h), mul_comm c]
-  exact h
-
 /-! ### The cutoff along the end -/
 
 /-- The cutoff `ψ((s - a) / (b - a))` of the end of the positive plane, for the smooth transition
@@ -156,12 +112,12 @@ private theorem endCutoff_mem_Icc (a b : ℝ) (z : ℝ × ℝ) : endCutoff a b z
 private theorem endCutoff_eq_zero_of_norm_lt {a b : ℝ} (ha : 0 < a) (hab : a < b) {z : ℝ × ℝ}
     (h : ‖Complex.equivRealProdCLM.symm z‖ < Real.exp (2 * π * a)) : endCutoff a b z = 0 :=
   Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg
-    (by linarith [re_endCoord_lt_of_norm_lt ha h]) (by linarith))
+    (by linarith [re_endCoord_positive_lt_of_norm_lt ha h]) (by linarith))
 
 private theorem endCutoff_eq_one_of_le_norm {a b : ℝ} (hab : a < b) {z : ℝ × ℝ}
     (h : Real.exp (2 * π * b) ≤ ‖Complex.equivRealProdCLM.symm z‖) : endCutoff a b z = 1 :=
   Real.smoothTransition.one_of_one_le
-    ((one_le_div (by linarith)).2 (by linarith [le_re_endCoord_of_le_norm h]))
+    ((one_le_div (by linarith)).2 (by linarith [le_re_endCoord_positive_of_le_norm h]))
 
 /-- Near a point with `‖z‖ < exp (2π a)`, in particular near the pole `0`, the cutoff vanishes. -/
 private theorem endCutoff_eventuallyEq_zero {a b : ℝ} (ha : 0 < a) (hab : a < b) {z : ℝ × ℝ}
@@ -222,7 +178,7 @@ private theorem endCutoff_comp_realChart (a b : ℝ) :
     endCutoff a b ∘ realChart positive.cylindricalEndLift =
       fun ζ ↦ Real.smoothTransition ((ζ.1 - a) / (b - a)) := by
   funext ζ
-  rw [comp_apply, endCutoff, re_endCoord_realChart]
+  rw [comp_apply, endCutoff, re_endCoord_realChart_cylindricalEndLift]
 
 /-- **The derivative of the cutoff on the end.** At `φ(ζ)`, the derivative of the cutoff is
 `β' (a', b') / (a'² + b'²)` for the complex derivative `a' + i b'` of the end lift at `ζ` and the
@@ -327,8 +283,6 @@ private theorem det_mul_inv_cylindricalWeight_mul_norm_sq_le {a b : ℝ} (hab : 
     exact Real.one_le_exp (mul_nonneg Real.two_pi_pos.le hζ)
   set D := (fderiv ℝ (realChart positive.cylindricalEndLift) ζ).det
   set c := ‖Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)‖
-  set β' := deriv Real.smoothTransition ((ζ.1 - a) / (b - a)) * (b - a)⁻¹
-  set M := ⨆ s, deriv Real.smoothTransition s
   have hD : D = (2 * π * c) ^ 2 := det_fderiv_realChart_cylindricalEndLift positive ζ
   have hD0 : 0 < D := det_fderiv_realChart_cylindricalEndLift_pos positive ζ
   -- The weight: `ρ⁻¹ = 1 + c² ≤ 2 c² ≤ (2π c)² = D`.
@@ -336,22 +290,7 @@ private theorem det_mul_inv_cylindricalWeight_mul_norm_sq_le {a b : ℝ} (hab : 
     rw [inv_cylindricalWeight, hD, mul_pow, mul_pow]
     have hπ : (2 : ℝ) ≤ 2 ^ 2 * π ^ 2 := by nlinarith [Real.two_le_pi]
     nlinarith [mul_le_mul_of_nonneg_right hπ (sq_nonneg c)]
-  -- The derivative of the cutoff: `0 ≤ β' ≤ M / (b - a)`.
-  have hba : 0 < b - a := sub_pos.2 hab
-  have hβ0 : 0 ≤ β' := mul_nonneg (Real.smoothTransition.deriv_nonneg _) (inv_nonneg.2 hba.le)
-  have hβ : β' ≤ M / (b - a) := by
-    rw [div_eq_mul_inv]
-    exact mul_le_mul_of_nonneg_right (Real.smoothTransition.deriv_le_iSup _) (inv_nonneg.2 hba.le)
-  rw [norm_smul, norm_neg, Real.norm_eq_abs, mul_pow, sq_abs]
-  calc D * ((PSSPlane.cylindricalWeight (realChart positive.cylindricalEndLift ζ))⁻¹ *
-        ((D⁻¹ * β') ^ 2 * ‖θ‖ ^ 2)) =
-        ((PSSPlane.cylindricalWeight (realChart positive.cylindricalEndLift ζ))⁻¹ / D) *
-          (β' ^ 2 * ‖θ‖ ^ 2) := by
-        field_simp
-    _ ≤ 1 * ((M / (b - a)) ^ 2 * ‖θ‖ ^ 2) := by
-        gcongr
-        exact (div_le_one hD0).2 hρ
-    _ = (M / (b - a)) ^ 2 * ‖θ‖ ^ 2 := one_mul _
+  exact mul_mul_norm_neg_inv_mul_deriv_smoothTransition_smul_sq_le hab hD0 hρ θ
 
 /-- **The error of the cutoff, integrated.** For a `C¹` covector field `η` and `0 < a < b`, the
 `ρ⁻¹`-weighted square norm of `D^*(f η) - f D^* η`, for the cutoff `f` of the neck `a ≤ s ≤ b`, is
@@ -386,9 +325,9 @@ private theorem lintegral_inv_cylindricalWeight_mul_norm_sq_le (ω : SymplecticF
       intro hs
       -- A point of height in `(a, b)` is the image of a point of the neck.
       have hz1 : Real.exp (2 * π * 0) < ‖Complex.equivRealProdCLM.symm z‖ :=
-        lt_of_not_ge fun h ↦ by linarith [re_endCoord_le_of_norm_le le_rfl h, hs.1]
+        lt_of_not_ge fun h ↦ by linarith [re_endCoord_positive_le_of_norm_le le_rfl h, hs.1]
       obtain ⟨ζ, -, hζ2, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq hz1
-      rw [re_endCoord_realChart] at hs
+      rw [re_endCoord_realChart_cylindricalEndLift] at hs
       exact hz' ⟨ζ, ⟨⟨hs.1.le, hs.2.le⟩, hζ2⟩, rfl⟩
     rw [floerLinearizationAdjoint_fun_smul
       ((contDiff_endCutoff ha hab (n := 1)).differentiable one_ne_zero z)
@@ -414,43 +353,6 @@ private theorem lintegral_inv_cylindricalWeight_mul_norm_sq_le (ω : SymplecticF
     (det_mul_inv_cylindricalWeight_mul_norm_sq_le hab (ha.le.trans hζ.1.1) _)
 
 /-! ### The adjoint on the two cut pieces -/
-
-/-- **The adjoint on a cut piece, pointwise.** For the cutoff `f` of the neck and `g = f` or
-`g = 1 - f`, the formal adjoint on `g η` is at most that on `η` plus the error
-`D^*(f η) - f D^* η` of the cutoff, at every point. -/
-private theorem norm_floerLinearizationAdjoint_cut_le (ω : SymplecticForm V)
-    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V}
-    (hJw : ∀ z, DifferentiableAt ℝ (fun z ↦ J z (w z)) z) (a b : ℝ)
-    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : Differentiable ℝ η)
-    (hfη : Differentiable ℝ fun z ↦ endCutoff a b z • η z) {g : ℝ × ℝ → ℝ}
-    (hg : g = endCutoff a b ∨ g = fun z ↦ 1 - endCutoff a b z) (z : ℝ × ℝ) :
-    ‖ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ g z • η z) z‖ ≤
-      ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ +
-        ‖ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ endCutoff a b z • η z) z -
-          endCutoff a b z • ω.floerLinearizationAdjoint J Ks Kt w η z‖ := by
-  set f := endCutoff a b
-  set err := ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ f z • η z) z -
-    f z • ω.floerLinearizationAdjoint J Ks Kt w η z
-  have hsmul {c : ℝ} (hc : |c| ≤ 1) (θ : V →L[ℝ] ℝ) : ‖c • θ‖ ≤ ‖θ‖ := by
-    rw [norm_smul, Real.norm_eq_abs]
-    exact mul_le_of_le_one_left (norm_nonneg _) hc
-  have hf01 := endCutoff_mem_Icc a b z
-  -- `D^* (g η) = g D^* η ± err` with `|g| ≤ 1`.
-  rcases hg with rfl | rfl
-  · rw [show ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ f z • η z) z =
-        f z • ω.floerLinearizationAdjoint J Ks Kt w η z + err by simp [err]]
-    exact (norm_add_le _ _).trans
-      (add_le_add_left (hsmul (abs_le.2 ⟨by linarith [hf01.1], hf01.2⟩) _) _)
-  · have h1f : (fun z ↦ (1 - f z) • η z) = η - fun z ↦ f z • η z :=
-      funext fun z ↦ by rw [Pi.sub_apply]; module
-    rw [h1f, floerLinearizationAdjoint_sub (hη z) (hfη z) (hJw z),
-      show ω.floerLinearizationAdjoint J Ks Kt w η z -
-          ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ f z • η z) z =
-        (1 - f z) • ω.floerLinearizationAdjoint J Ks Kt w η z + -err by
-        simp only [err]; module]
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_neg]
-    exact add_le_add_left (hsmul (abs_le.2 ⟨by linarith [hf01.2], by linarith [hf01.1]⟩) _) _
 
 /-- **The adjoint on the two pieces of a cut covector field.** For a `C²` covector field `η` with
 compact support and `0 < a < b`, cut by the cutoff `f` of the neck `a ≤ s ≤ b` into `f η` and
@@ -484,8 +386,9 @@ private theorem integral_floerLinearizationAdjoint_cut_le (ω : SymplecticForm V
     positivity
   -- Pointwise, the adjoint on `g η` squared is at most twice that on `η` plus twice the error.
   have hpt (z : ℝ × ℝ) := (pow_le_pow_left₀ (norm_nonneg _)
-    (norm_floerLinearizationAdjoint_cut_le ω (Ks := Ks) (Kt := Kt) hJw a b
-      (hη.differentiable two_ne_zero) (hfη.differentiable two_ne_zero) hg z) 2).trans add_sq_le
+    (ω.norm_floerLinearizationAdjoint_fun_smul_le_add_of_mem_Icc (Ks := Ks) (Kt := Kt)
+      (hη.differentiable two_ne_zero z) (hfη.differentiable two_ne_zero z) (hJw z)
+      (endCutoff_mem_Icc a b z) hg) 2).trans add_sq_le
   have hint (θ : ℝ × ℝ → V →L[ℝ] ℝ) (hθ1 : ContDiff ℝ 1 θ) (hθη : tsupport θ ⊆ tsupport η) :=
     ω.integrable_mul_norm_floerLinearizationAdjoint_sq isOpen_univ (fun z _ ↦ hJ z)
       (fun z _ ↦ hKs z) (fun z _ ↦ hKt z) (fun z _ ↦ hw.contDiffAt)
@@ -516,30 +419,6 @@ private theorem adjointEnergy_nonneg (J : ℝ × ℝ → V → V →L[ℝ] V) (w
     (integral_nonneg fun _ ↦ sobolevDensity_nonneg _ _)
 
 omit [FiniteDimensional ℝ V] in
-/-- A `C¹` covector field of compact support, read in the end lift, has integrable energy density
-beyond every height: in end coordinates it vanishes far out on the end. -/
-private theorem integrableOn_sobolevDensity_covectorPullback_Ioi {J : ℝ × ℝ → V → V →L[ℝ] V}
-    {w : ℝ × ℝ → V} (hJ : ∀ z, ContDiffAt ℝ 1 (uncurry J) (z, w z)) (hw : ContDiff ℝ 1 w)
-    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η) (T : ℝ) :
-    IntegrableOn (sobolevDensity (covectorPullback (realChart positive.cylindricalEndLift) J w η))
-      (Ioi T ×ˢ Icc (0 : ℝ) 1) := by
-  obtain ⟨N, hN⟩ := positive.exists_eventuallyEq_zero_comp_realChart_cylindricalEndLift hηc
-  have hc := continuous_sobolevDensity_covectorPullback
-    (contDiff_realChart positive.contDiff_cylindricalEndLift) (S := univ) (fun z _ ↦ hJ z)
-    (fun z _ ↦ hw.contDiffAt) hη (subset_univ _)
-  refine (hc.continuousOn.integrableOn_compact
-    ((isCompact_Icc (a := T) (b := max T N)).prod (isCompact_Icc (a := (0 : ℝ)) (b := 1))))
-    |>.of_forall_sdiff_eq_zero
-    (measurableSet_Ioi.prod measurableSet_Icc) fun ζ hζ ↦ ?_
-  -- Beyond the height `max T N`, the field vanishes near `φ(ζ)`.
-  have hζN : N < ζ.1 := lt_of_not_ge fun h ↦
-    hζ.2 ⟨⟨hζ.1.1.le, h.trans (le_max_right _ _)⟩, hζ.1.2⟩
-  have h0 : covectorPullback (realChart positive.cylindricalEndLift) J w η =ᶠ[𝓝 ζ] 0 := by
-    filter_upwards [hN ζ (by rwa [endSign_positive, one_mul])] with ζ' h
-    exact covectorPullback_eq_zero_of_apply_eq_zero _ _ _ h
-  rw [sobolevDensity_congr_of_eventuallyEq h0, sobolevDensity_zero]
-
-omit [FiniteDimensional ℝ V] in
 /-- **The far piece only sees the end.** A covector field supported in `‖z‖ > exp (2π r)`, with
 `0 ≤ T ≤ r`, vanishes on the disc `‖z‖ ≤ exp (2π T)`, so its energy is at most that of its pullback
 to the end beyond the height `0`. -/
@@ -563,7 +442,7 @@ private theorem adjointEnergy_le_of_tsupport_subset {J : ℝ × ℝ → V → V 
     rw [sobolevDensity_congr_of_eventuallyEq (notMem_tsupport_iff_eventuallyEq.1 hzθ),
       sobolevDensity_zero]
   rw [adjointEnergy, hcore, add_zero]
-  exact setIntegral_mono_set (integrableOn_sobolevDensity_covectorPullback_Ioi hJ hw hθ hθc 0)
+  exact setIntegral_mono_set (integrableOn_sobolevDensity_covectorPullback_positive hJ hw hθ hθc 0)
     (ae_of_all _ fun _ ↦ sobolevDensity_nonneg _ _)
     (ae_of_all _ fun _ hx ↦ prod_mono (Ioi_subset_Ioi hT) subset_rfl hx)
 
@@ -602,8 +481,8 @@ private theorem adjointEnergy_le_add {J : ℝ × ℝ → V → V →L[ℝ] V} {w
     exact setIntegral_sobolevDensity_add_le (measurableSet_Ioi.prod measurableSet_Icc)
       (fun ζ _ ↦ (hC _ h₁).differentiable one_ne_zero ζ)
       (fun ζ _ ↦ (hC _ h₂).differentiable one_ne_zero ζ)
-      (integrableOn_sobolevDensity_covectorPullback_Ioi hJ hw h₁ (hc f) T)
-      (integrableOn_sobolevDensity_covectorPullback_Ioi hJ hw h₂ (hc _) T)
+      (integrableOn_sobolevDensity_covectorPullback_positive hJ hw h₁ (hc f) T)
+      (integrableOn_sobolevDensity_covectorPullback_positive hJ hw h₂ (hc _) T)
   have hK (θ : ℝ × ℝ → V →L[ℝ] ℝ) (hθ : ContDiff ℝ 1 θ) : IntegrableOn (sobolevDensity θ)
       {z | ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π * T)} :=
     (continuous_sobolevDensity hθ).continuousOn.integrableOn_compact
@@ -655,7 +534,7 @@ private theorem setIntegral_norm_covectorPullback_sq_le_adjointEnergy
     ∫ ζ in Icc a b ×ˢ Ico (0 : ℝ) 1,
         ‖covectorPullback (realChart positive.cylindricalEndLift) J w η ζ‖ ^ 2 ≤
       adjointEnergy J w T η := by
-  have hI := integrableOn_sobolevDensity_covectorPullback_Ioi hJ hw hη hηc T
+  have hI := integrableOn_sobolevDensity_covectorPullback_positive hJ hw hη hηc T
   have hsub : Icc a b ×ˢ Ico (0 : ℝ) 1 ⊆ Ioi T ×ˢ Icc (0 : ℝ) 1 :=
     prod_mono (fun _ hx ↦ hTa.trans_le hx.1) Ico_subset_Icc_self
   calc _ ≤ ∫ ζ in Icc a b ×ˢ Ico (0 : ℝ) 1,
@@ -900,7 +779,7 @@ theorem
     hJw (fun z ↦ hKs z _) (fun z ↦ hKt z _) hw hT (by linarith) (by linarith) (by linarith) hC₀ hC₁
     hneck
     (fun z hz ↦ preglueEnd_eventuallyEq_of_lt (by
-      linarith [re_endCoord_le_of_norm_le (by linarith : (0 : ℝ) ≤ R - 2) hz]))
+      linarith [re_endCoord_positive_le_of_norm_le (by linarith : (0 : ℝ) ≤ R - 2) hz]))
     hest (fun θ hθ hθc hθR ↦ (hfarR hθ hθc hθR).trans
       (mul_integral_norm_sq_mul_le_mul_integral_inv_cylindricalWeight_mul ω hJw
         (fun z ↦ hKs z _) (fun z ↦ hKt z _) hw hC₁ (hθ.of_le one_le_two) hθc)) hη hηc

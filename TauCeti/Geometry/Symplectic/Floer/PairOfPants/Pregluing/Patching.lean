@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.SemiFredholm
+import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
@@ -237,8 +238,6 @@ private theorem det_mul_inv_cylindricalWeight_mul_norm_sq_le {a b : ℝ} (hab : 
       ((⨆ s, deriv Real.smoothTransition s) / (b - a)) ^ 2 * ‖θ‖ ^ 2 := by
   set D := (fderiv ℝ (positiveEndChart q) ζ).det
   set c := ‖Complex.equivRealProdCLM.symm (positiveEndChart q ζ) - q.endCenter‖
-  set β' := deriv Real.smoothTransition ((ζ.1 - a) / (b - a)) * (b - a)⁻¹
-  set M := ⨆ s, deriv Real.smoothTransition s
   have hc : 0 < c :=
     norm_pos_iff.2 (sub_ne_zero.2 (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ))
   have hD : D = 4 * Real.pi ^ 2 * c ^ 2 := det_fderiv_positiveEndChart q ζ
@@ -249,20 +248,7 @@ private theorem det_mul_inv_cylindricalWeight_mul_norm_sq_le {a b : ℝ} (hab : 
       (inv_norm_sub_endCenter_sq_le_cylindricalWeight q _)).trans ?_
     rw [hD]
     exact le_mul_of_one_le_left (sq_nonneg c) (by nlinarith [Real.two_le_pi])
-  -- The derivative of the cutoff: `0 ≤ β' ≤ M / (b - a)`.
-  have hba : 0 < b - a := sub_pos.2 hab
-  have hβ0 : 0 ≤ β' := mul_nonneg (Real.smoothTransition.deriv_nonneg _) (inv_nonneg.2 hba.le)
-  have hβ : β' ≤ M / (b - a) := by
-    rw [div_eq_mul_inv]
-    exact mul_le_mul_of_nonneg_right (Real.smoothTransition.deriv_le_iSup _) (inv_nonneg.2 hba.le)
-  rw [norm_smul, norm_neg, Real.norm_eq_abs, mul_pow, sq_abs]
-  calc D * ((cylindricalWeight (positiveEndChart q ζ))⁻¹ * ((D⁻¹ * β') ^ 2 * ‖θ‖ ^ 2)) =
-        ((cylindricalWeight (positiveEndChart q ζ))⁻¹ / D) * (β' ^ 2 * ‖θ‖ ^ 2) := by
-        field_simp
-    _ ≤ 1 * ((M / (b - a)) ^ 2 * ‖θ‖ ^ 2) := by
-        gcongr
-        exact (div_le_one hD0).2 hρ
-    _ = (M / (b - a)) ^ 2 * ‖θ‖ ^ 2 := one_mul _
+  exact mul_mul_norm_neg_inv_mul_deriv_smoothTransition_smul_sq_le hab hD0 hρ θ
 
 /-- **The error of the cutoff, integrated.** For a `C¹` covector field `η` with support in `S`
 and `0 < a < b`, the `ρ⁻¹`-weighted square norm of `D^*(f η) - f D^* η`, for the cutoff `f` of the
@@ -342,36 +328,14 @@ private theorem norm_floerLinearizationAdjoint_cut_le (ω : SymplecticForm V)
       ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ +
         ‖ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ gluingCutoff q a b z • η z) z -
           gluingCutoff q a b z • ω.floerLinearizationAdjoint J Ks Kt w η z‖ := by
-  set f := gluingCutoff q a b
-  set err := ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ f z • η z) z -
-    f z • ω.floerLinearizationAdjoint J Ks Kt w η z
-  have hsmul {c : ℝ} (hc : |c| ≤ 1) (θ : V →L[ℝ] ℝ) : ‖c • θ‖ ≤ ‖θ‖ := by
-    rw [norm_smul, Real.norm_eq_abs]
-    exact mul_le_of_le_one_left (norm_nonneg _) hc
-  have hf01 := gluingCutoff_mem_Icc q a b z
-  -- `D^* (g η) = g D^* η ± err` with `|g| ≤ 1`.
-  rcases hg with rfl | rfl
-  · rw [show ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ f z • η z) z =
-        f z • ω.floerLinearizationAdjoint J Ks Kt w η z + err by simp [err]]
-    exact (norm_add_le _ _).trans
-      (add_le_add_left (hsmul (abs_le.2 ⟨by linarith [hf01.1], hf01.2⟩) _) _)
-  · by_cases hz : z ∈ tsupport η
-    · have hzS := hηS hz
-      have hJw : DifferentiableAt ℝ (fun z ↦ J z (w z)) z :=
-        ((hJ z hzS).comp₂ contDiffAt_id (hw z hzS)).differentiableAt one_ne_zero
-      have h1f : (fun z ↦ (1 - f z) • η z) = η - fun z ↦ f z • η z :=
-        funext fun z ↦ by rw [Pi.sub_apply]; module
-      rw [h1f, floerLinearizationAdjoint_sub (hη z) (hfη z) hJw,
-        show ω.floerLinearizationAdjoint J Ks Kt w η z -
-            ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ f z • η z) z =
-          (1 - f z) • ω.floerLinearizationAdjoint J Ks Kt w η z + -err by
-          simp only [err]; module]
-      refine (norm_add_le _ _).trans ?_
-      rw [norm_neg]
-      exact add_le_add_left (hsmul (abs_le.2 ⟨by linarith [hf01.2], by linarith [hf01.1]⟩) _) _
-    · rw [floerLinearizationAdjoint_of_notMem_tsupport
-        (fun h ↦ hz (tsupport_smul_subset_right _ _ h)), norm_zero]
-      positivity
+  by_cases hz : z ∈ tsupport η
+  · have hzS := hηS hz
+    exact ω.norm_floerLinearizationAdjoint_fun_smul_le_add_of_mem_Icc (hη z) (hfη z)
+      (((hJ z hzS).comp₂ contDiffAt_id (hw z hzS)).differentiableAt one_ne_zero)
+      (gluingCutoff_mem_Icc q a b z) hg
+  · rw [floerLinearizationAdjoint_of_notMem_tsupport
+      (fun h ↦ hz (tsupport_smul_subset_right _ _ h)), norm_zero]
+    positivity
 
 /-- **The adjoint on the two pieces of a cut covector field.** For a `C²` covector field `η` with
 compact support in `S` and `0 < a < b`, cut by the cutoff `f` of the neck `a ≤ ±s ≤ b` of the end
