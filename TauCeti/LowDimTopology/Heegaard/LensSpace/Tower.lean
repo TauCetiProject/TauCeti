@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.Flavor.Tower
-public import TauCeti.LowDimTopology.Heegaard.LensSpace.Diagram
+public import TauCeti.LowDimTopology.Heegaard.LensSpace.Grading
 
 /-!
 # The bottom of the tower for the genus-one diagrams of lens spaces
 
 On the genus-one diagram `TauCeti.HeegaardRegionSystem.lensSpace p q r` of `L(p, q)` a domain
 joins only a generator to itself, and is then a multiple of the whole surface. So every function
-of the generators is a Maslov grading (`TauCeti.HeegaardRegionSystem.isMaslovGrading_lensSpace`).
+of the generators is a Maslov grading (`TauCeti.HeegaardRegionSystem.isMaslovGrading_lensSpace`,
+in `TauCeti.LowDimTopology.Heegaard.LensSpace.Grading`).
 The minus differential of this diagram vanishes, so the bottom of the image of `HF^∞` in `HF⁺`
 (`TauCeti.HeegaardRegionSystem.IsMaslovGrading.towerBottom`) is `gr(x₀) + 2` for a generator `x₀`
 of least grading (`TauCeti.HeegaardRegionSystem.towerBottom_lensSpace`). For the diagram of
@@ -23,8 +24,6 @@ when `x₀` has degree `0`; see `TauCeti.LowDimTopology.Heegaard.Flavor.Tower` f
 
 ## Main results
 
-* `TauCeti.HeegaardRegionSystem.isMaslovGrading_lensSpace`: every function of the generators of
-  the genus-one diagram of `L(p, q)` is a Maslov grading.
 * `TauCeti.HeegaardRegionSystem.towerBottom_lensSpace`: the bottom of the tower for this diagram.
 * `TauCeti.HeegaardRegionSystem.towerBottom_lensSpace_one`: the bottom of the tower for `S³`.
 -/
@@ -36,20 +35,6 @@ namespace TauCeti
 namespace HeegaardRegionSystem
 
 variable {p : ℕ} [NeZero p] {q : (ZMod p)ˣ} {r : ZMod p}
-
-/-- On the genus-one diagram of `L(p, q)` **every function of the generators is a Maslov
-grading**: a domain joins only a generator to itself, and is then a multiple `m Σ` of the whole
-surface, with `μ(m Σ) = 2 m = 2 n_z(m Σ)`. -/
-theorem isMaslovGrading_lensSpace (gr : (lensSpace p q r).Generator → ℚ) :
-    (lensSpace p q r).IsMaslovGrading 1 gr where
-  sub_eq {x y D} hD := by
-    obtain rfl := exists_isDomainBetween_lensSpace_iff.mp ⟨D, hD⟩
-    have hP := (isDomainBetween_self_iff_sub_smul_one_mem_periodicDomains ()).mp hD
-    rw [periodicDomains_lensSpace, AddSubgroup.mem_bot, sub_eq_zero] at hP
-    rw [hP, map_zsmul, maslovIndex_one_eq_two (by simp [ZMod.card]) x x, zsmul_eq_mul]
-    simp only [sub_self, lensSpace_basepoint, Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one,
-      Finset.univ_unique, Finset.sum_singleton]
-    ring
 
 /-- **The bottom of the tower for the genus-one diagram of a lens space** is `gr(x₀) + 2` for a
 generator `x₀` of least grading: the minus differential of this diagram vanishes. -/
