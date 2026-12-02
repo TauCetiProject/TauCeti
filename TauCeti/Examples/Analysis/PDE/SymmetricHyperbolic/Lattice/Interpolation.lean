@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation.Basic
+public import TauCeti.Examples.Analysis.PDE.SymmetricHyperbolic.Lattice.UnitAtOrigin
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -24,22 +25,6 @@ public section
 open Matrix
 
 namespace TauCeti.SymmetricHyperbolic.LatticeGrid.Examples
-
-/-- The unit state `δ₀` at the origin, with one component. -/
-noncomputable def unitAtOrigin (n : ℕ) : State n 1 := Finsupp.single 0 fun _ ↦ 1
-
-/-- `unitAtOrigin n` is the single state with value `1` at the origin. -/
-theorem unitAtOrigin_def (n : ℕ) : unitAtOrigin n = Finsupp.single 0 fun _ ↦ 1 := (rfl)
-
-/-- `unitAtOrigin n` is `1` at the origin and `0` elsewhere. -/
-@[simp] theorem unitAtOrigin_apply (n : ℕ) (j : Fin n → ℤ) :
-    unitAtOrigin n j = if j = 0 then (fun _ ↦ 1 : Fin 1 → ℝ) else 0 := by
-  simp [unitAtOrigin_def, Finsupp.single_apply, eq_comm]
-
-/-- The unit state `unitAtOrigin n` is supported at the origin. -/
-@[simp] theorem support_unitAtOrigin (n : ℕ) : (unitAtOrigin n).support = {0} := by
-  rw [unitAtOrigin_def]
-  exact Finsupp.support_single _ (Function.ne_iff.2 ⟨0, one_ne_zero⟩)
 
 /-- In one dimension the interpolant is `(1 − θ) v(j) + θ v(j + 1)`. -/
 private theorem interp_one {E : Type*} [AddCommGroup E] [Module ℝ E] (h : ℝ)
@@ -123,10 +108,10 @@ theorem interp_unitAtOrigin_two_half {h : ℝ} (hh : h ≠ 0) :
     simp
   rw [interp_def, hidx, hfrac, Finset.sum_eq_single ∅ (fun s _ hs ↦ ?_) (by simp)]
   · funext c
-    norm_num [interpWeight_def, unitAtOrigin]
+    norm_num [interpWeight_def, unitAtOrigin_def]
   · obtain ⟨i, hi⟩ := Finset.ne_empty_iff_nonempty.1 hs
     have hne : latticeIndicator s ≠ 0 := fun h0 ↦ by
       simpa [hi] using congrFun h0 i
-    simp [unitAtOrigin, Ne.symm hne]
+    simp [unitAtOrigin_def, Ne.symm hne]
 
 end TauCeti.SymmetricHyperbolic.LatticeGrid.Examples

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Sobolev
-public import TauCeti.Examples.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation
+public import TauCeti.Examples.Analysis.PDE.SymmetricHyperbolic.Lattice.UnitAtOrigin
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 
