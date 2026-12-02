@@ -53,7 +53,9 @@ Ported from `roed-math/TauCeti-w2-fresh`, branch
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.pullbackId_hom_app_tensorPow` and
   `InvertibleSheaf.pullbackComp_hom_app_tensorPow_comp_mapTensorPowIso_hom`: the comparison
   `f^*(L^{⊗n}) ≅ (f^*L)^{⊗n}` is compatible with the identity and composition comparisons of
-  pullback.
+  pullback. `InvertibleSheaf.pullbackId_app_tensorPow` and
+  `InvertibleSheaf.pullbackComp_app_tensorPow_trans_mapTensorPowIso` are the same statements as
+  equalities of isomorphisms.
 
 ## References
 
@@ -182,6 +184,25 @@ theorem pullbackComp_hom_app_tensorPow_comp_mapTensorPowIso_hom (f : X ⟶ Y) (g
           TauCeti.tensorPowMap ((pullbackComp f g).hom.app L) n := by
   rw [NatTrans.app_tensorPow_comp_mapTensorPowIso_hom, Functor.mapTensorPowIso_comp,
     Iso.trans_hom, Functor.mapIso_hom, Category.assoc]
+
+/-- The compatibility `pullbackId_hom_app_tensorPow` of the comparison
+`(𝟙 X)^*(L^{⊗n}) ≅ ((𝟙 X)^*L)^{⊗n}` with `pullbackId`, as an equality of isomorphisms. -/
+theorem pullbackId_app_tensorPow (L : InvertibleSheaf X) (n : ℕ) :
+    (pullbackId X).app (TauCeti.tensorPow L n) =
+      (pullback (𝟙 X)).mapTensorPowIso L n ≪≫
+        TauCeti.tensorPowMapIso ((pullbackId X).app L) n := by
+  simpa using NatIso.app_tensorPow_trans_mapTensorPowIso (pullbackId X) L n
+
+/-- The compatibility `pullbackComp_hom_app_tensorPow_comp_mapTensorPowIso_hom` of the comparison
+`f^*(L^{⊗n}) ≅ (f^*L)^{⊗n}` with `pullbackComp`, as an equality of isomorphisms. -/
+@[reassoc]
+theorem pullbackComp_app_tensorPow_trans_mapTensorPowIso (f : X ⟶ Y) (g : Y ⟶ Z)
+    (L : InvertibleSheaf Z) (n : ℕ) :
+    (pullbackComp f g).app (TauCeti.tensorPow L n) ≪≫ (pullback (f ≫ g)).mapTensorPowIso L n =
+      (pullback f).mapIso ((pullback g).mapTensorPowIso L n) ≪≫
+        (pullback f).mapTensorPowIso ((pullback g).obj L) n ≪≫
+          TauCeti.tensorPowMapIso ((pullbackComp f g).app L) n := by
+  rw [NatIso.app_tensorPow_trans_mapTensorPowIso, Functor.mapTensorPowIso_comp, Iso.trans_assoc]
 
 end InvertibleSheaf
 

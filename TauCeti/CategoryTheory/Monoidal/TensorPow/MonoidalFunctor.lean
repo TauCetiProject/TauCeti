@@ -21,14 +21,16 @@ natural transformations.
 ## Main declarations
 
 * `CategoryTheory.Functor.mapTensorPowIso`: the comparison `F (X^{⊗n}) ≅ (F X)^{⊗n}`;
-* `CategoryTheory.Functor.mapTensorPowIso_hom_naturality`: its naturality in `X`;
+* `CategoryTheory.Functor.mapTensorPowIso_hom_naturality`: its naturality in `X`, and
+  `CategoryTheory.Functor.mapTensorPowIso_naturality`: the same for isomorphisms;
 * `CategoryTheory.Functor.mapTensorPowIso_one_trans_rightUnitor` and
   `CategoryTheory.Functor.mapTensorPowIso_unit_trans_tensorPowUnitIso`: its compatibility with
   `X^{⊗1} ≅ X` and with `(𝟙_ C)^{⊗n} ≅ 𝟙_ C`;
 * `CategoryTheory.Functor.mapTensorPowIso_id` and `CategoryTheory.Functor.mapTensorPowIso_comp`:
   the comparisons for the identity functor and for a composite;
 * `CategoryTheory.NatTrans.app_tensorPow_comp_mapTensorPowIso_hom`: compatibility with a monoidal
-  natural transformation.
+  natural transformation, and `CategoryTheory.NatIso.app_tensorPow_trans_mapTensorPowIso`: the
+  same for a monoidal natural isomorphism.
 -/
 
 public section
@@ -101,6 +103,22 @@ theorem mapTensorPowIso_hom_naturality {X Y : C} (f : X ⟶ Y) (n : ℕ) :
   rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv,
     mapTensorPowIso_inv_naturality]
 
+/-- Naturality of the comparison `F (X^{⊗n}) ≅ (F X)^{⊗n}` along an isomorphism, as an equality
+of isomorphisms. -/
+@[reassoc]
+theorem mapTensorPowIso_naturality {X Y : C} (e : X ≅ Y) (n : ℕ) :
+    F.mapIso (TauCeti.tensorPowMapIso e n) ≪≫ F.mapTensorPowIso Y n =
+      F.mapTensorPowIso X n ≪≫ TauCeti.tensorPowMapIso (F.mapIso e) n :=
+  Iso.ext (by simpa using F.mapTensorPowIso_hom_naturality e.hom n)
+
+/-- Naturality of the inverse comparison `(F X)^{⊗n} ≅ F (X^{⊗n})` along an isomorphism, as an
+equality of isomorphisms. -/
+@[reassoc]
+theorem mapTensorPowIso_symm_naturality {X Y : C} (e : X ≅ Y) (n : ℕ) :
+    TauCeti.tensorPowMapIso (F.mapIso e) n ≪≫ (F.mapTensorPowIso Y n).symm =
+      (F.mapTensorPowIso X n).symm ≪≫ F.mapIso (TauCeti.tensorPowMapIso e n) :=
+  Iso.ext (by simpa using F.mapTensorPowIso_inv_naturality e.hom n)
+
 /-- The comparison for the first tensor power `X^{⊗1} = X ⊗ 𝟙_ C` is compatible with the right
 unitors `X^{⊗1} ≅ X` and `(F X)^{⊗1} ≅ F X`. -/
 theorem mapTensorPowIso_one_trans_rightUnitor (X : C) :
@@ -171,5 +189,14 @@ theorem app_tensorPow_comp_mapTensorPowIso_hom (X : C) (n : ℕ) :
     mapTensorPowIso_inv_comp_app_tensorPow]
 
 end NatTrans
+
+/-- A monoidal natural isomorphism commutes with the comparisons of tensor powers, as an equality
+of isomorphisms. -/
+@[reassoc]
+theorem NatIso.app_tensorPow_trans_mapTensorPowIso {F G : C ⥤ D} [F.Monoidal] [G.Monoidal]
+    (τ : F ≅ G) [τ.hom.IsMonoidal] (X : C) (n : ℕ) :
+    τ.app (TauCeti.tensorPow X n) ≪≫ G.mapTensorPowIso X n =
+      F.mapTensorPowIso X n ≪≫ TauCeti.tensorPowMapIso (τ.app X) n :=
+  Iso.ext (by simpa using NatTrans.app_tensorPow_comp_mapTensorPowIso_hom τ.hom X n)
 
 end CategoryTheory
