@@ -7,26 +7,22 @@ module
 
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
-public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 
 import Mathlib.Algebra.Category.Ring.Constructions
-import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
+import TauCeti.RingTheory.TensorProduct.Pi
 
 /-!
-# Pushouts of finite products of commutative rings
+# Faithful flatness of finite products under cobase change in `CommRingCat`
 
-If `S'ᵢ = R' ⊗_R Sᵢ` are pushouts along a common map `R → R'`, then `∏ S'ᵢ` is the pushout of
-`∏ Sᵢ` along `R → R'`, provided there are finitely many factors: base change commutes with finite
-products (`IsBaseChange.pi`). In particular, faithful flatness of a map `A → ∏ Bᵢ` passes to the
-cobase-changed map `A' → ∏ Pᵢ`, although the factors `A → Bᵢ` need not be faithfully flat
-individually.
+If `Pᵢ = A' ⊗_A Bᵢ` are pushouts in `CommRingCat` along a common map `A → A'`, then `∏ Pᵢ` is the
+pushout of `∏ Bᵢ` along `A → A'` (`Algebra.IsPushout.pi`), so faithful flatness of a map
+`A → ∏ Bᵢ` passes to the cobase-changed map `A' → ∏ Pᵢ`, although the factors `A → Bᵢ` need not
+be faithfully flat individually.
 
 ## Main statements
 
-* `Algebra.IsPushout.pi`: pointwise pushouts of finitely many algebras give a pushout of the
-  products.
 * `RingHom.FaithfullyFlat.pi_of_isPushout`: cobase change in `CommRingCat` of a faithfully flat
   map into a finite product.
 -/
@@ -36,33 +32,6 @@ public section
 open CategoryTheory
 
 universe u
-
-namespace Algebra.IsPushout
-
-/-- **Pushouts commute with finite products.** If each `S'ᵢ` is the pushout `R' ⊗_R Sᵢ`, then
-`∏ S'ᵢ` is the pushout `R' ⊗_R ∏ Sᵢ`, for an algebra structure of `∏ S'ᵢ` over `∏ Sᵢ` acting
-componentwise. The scalar tower over `∏ Sᵢ` is stated for the action of the algebra
-structure, which differs syntactically from the pointwise action `Pi.smul'`. -/
-theorem pi {ι : Type*} [_root_.Finite ι] {R R' : Type*} [CommRing R] [CommRing R'] [Algebra R R']
-    {S S' : ι → Type*} [∀ i, CommRing (S i)] [∀ i, CommRing (S' i)] [∀ i, Algebra R (S i)]
-    [∀ i, Algebra R (S' i)] [∀ i, Algebra R' (S' i)] [∀ i, Algebra (S i) (S' i)]
-    [∀ i, IsScalarTower R (S i) (S' i)] [∀ i, IsScalarTower R R' (S' i)]
-    [Algebra (∀ i, S i) (∀ i, S' i)]
-    [@IsScalarTower R (∀ i, S i) (∀ i, S' i) Algebra.toSMul Algebra.toSMul Algebra.toSMul]
-    (hmap : ∀ x i, algebraMap (∀ i, S i) (∀ i, S' i) x i = algebraMap (S i) (S' i) (x i))
-    [∀ i, Algebra.IsPushout R (S i) R' (S' i)] :
-    Algebra.IsPushout R (∀ i, S i) R' (∀ i, S' i) := by
-  have hbc := IsBaseChange.pi (S := R')
-    (fun i ↦ (IsScalarTower.toAlgHom R (S i) (S' i)).toLinearMap)
-    fun i ↦ (Algebra.IsPushout.symm (inferInstance : Algebra.IsPushout R (S i) R' (S' i))).out
-  have heq : (IsScalarTower.toAlgHom R (∀ i, S i) (∀ i, S' i)).toLinearMap =
-      LinearMap.pi fun i ↦
-        (IsScalarTower.toAlgHom R (S i) (S' i)).toLinearMap ∘ₗ LinearMap.proj i :=
-    LinearMap.ext fun x ↦ funext (hmap x)
-  have : Algebra.IsPushout R R' (∀ i, S i) (∀ i, S' i) := ⟨heq ▸ hbc⟩
-  exact this.symm
-
-end Algebra.IsPushout
 
 namespace RingHom.FaithfullyFlat
 
