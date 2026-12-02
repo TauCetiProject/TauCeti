@@ -109,7 +109,7 @@ theorem exists_notMem_characteristicSet_and_sobolevWaveFrontSet_quantizeDistribu
   -- `Γ`, witness it at every `(x, η)` with `φ x ≠ 0` and `η ∈ Γ`, and a test operator of order `m`
   -- lives there.
   obtain ⟨φ, hφ, Γ, hΓ, hξ₀Γ, hcone, hdecay⟩ := isMicrolocallySobolevAt_iff.1
-    (not_not.1 fun h ↦ hT (mem_sobolevWaveFrontSet_iff.2 ⟨trivial, hξ₀, h⟩))
+    (isMicrolocallySobolevAt_of_notMem_sobolevWaveFrontSet trivial hξ₀ hT)
   obtain ⟨c, hc, hchar, hcWF⟩ :=
     exists_notMem_characteristicSet_and_waveFrontSet_quantizeDistribution_subset
       ((isOpen_ne_fun φ.continuous continuous_const).mem_nhds hφ) hΓ hξ₀Γ hcone m hε
@@ -141,7 +141,7 @@ theorem notMem_sobolevWaveFrontSet_iff_exists_quantizeDistribution
   obtain ⟨U, hU, Γ, hΓ, hξ₀Γ, hcone, R', hell⟩ :=
     not_not.1 (not_and.1 (mem_characteristicSet_iff.not.1 hchar) hξ₀)
   have hOp : (quantizeDistribution hc T).IsMicrolocallySobolevAt (s - m) x₀ ξ₀ :=
-    not_not.1 fun h ↦ (hWF ▸ mem_sobolevWaveFrontSet_iff.2 ⟨trivial, hξ₀, h⟩ : (x₀, ξ₀) ∈ ∅)
+    isMicrolocallySobolevAt_of_notMem_sobolevWaveFrontSet trivial hξ₀ (hWF ▸ notMem_empty _)
   exact hns (sub_add_cancel s m ▸
     IsMicrolocallySobolevAt.of_quantizeDistribution hc hU hΓ hcone hξ₀Γ hell hOp)
 
