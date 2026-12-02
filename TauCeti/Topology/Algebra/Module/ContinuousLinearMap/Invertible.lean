@@ -81,6 +81,9 @@ even for maps between different modules, with explicit inverse
 (`ContinuousLinearMap.isUnit_one_sub_comp_comm`,
 `ContinuousLinearMap.ringInverse_one_sub_comp`). It transports invertibility from an operator to
 its extension through a continuous linear retract, without any choice of complementary submodule.
+Two-sided Cramer identities `S ∘ J = d • 1` and `J ∘ S = d • 1` with `d ≠ 0` similarly yield
+invertibility and `Ring.inverse S = d⁻¹ • J` (`ContinuousLinearMap.isUnit_of_comp_eq_smul_one`,
+`ContinuousLinearMap.ringInverse_of_comp_eq_smul_one`).
 -/
 
 public section
@@ -621,5 +624,30 @@ theorem ringInverse_one_sub_comp (u : N →L[R] M) (v : M →L[R] N)
   simpa [unit] using Ring.inverse_unit unit
 
 end OneSubComp
+
+section CompEqSMulOne
+
+variable {𝕜 W : Type*} [Semifield 𝕜] [TopologicalSpace W] [AddCommMonoid W]
+  [ContinuousAdd W] [Module 𝕜 W] [ContinuousConstSMul 𝕜 W]
+
+private def unitOfCompEqSMulOne {S J : W →L[𝕜] W} {d : 𝕜}
+    (hSJ : S.comp J = d • 1) (hJS : J.comp S = d • 1) (hd : d ≠ 0) : (W →L[𝕜] W)ˣ :=
+  ⟨S, d⁻¹ • J,
+    by simp [mul_def, hSJ, smul_smul, hd],
+    by simp [mul_def, hJS, smul_smul, hd]⟩
+
+/-- If `S.comp J = d • 1` and `J.comp S = d • 1` with `d ≠ 0`, then `S` is a unit. -/
+theorem isUnit_of_comp_eq_smul_one {S J : W →L[𝕜] W} {d : 𝕜}
+    (hSJ : S.comp J = d • 1) (hJS : J.comp S = d • 1) (hd : d ≠ 0) :
+    IsUnit S :=
+  (unitOfCompEqSMulOne hSJ hJS hd).isUnit
+
+/-- If `S.comp J = d • 1` and `J.comp S = d • 1` with `d ≠ 0`, then `Ring.inverse S = d⁻¹ • J`. -/
+theorem ringInverse_of_comp_eq_smul_one {S J : W →L[𝕜] W} {d : 𝕜}
+    (hSJ : S.comp J = d • 1) (hJS : J.comp S = d • 1) (hd : d ≠ 0) :
+    Ring.inverse S = d⁻¹ • J :=
+  Ring.inverse_unit (unitOfCompEqSMulOne hSJ hJS hd)
+
+end CompEqSMulOne
 
 end ContinuousLinearMap

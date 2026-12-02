@@ -12,25 +12,23 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Analytic.Linear
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.FiniteDimensional
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Analyticity of determinants and adjugates of endomorphism families
 
-Given an analytic family `S : 𝕜 → W →L[𝕜] W` of continuous endomorphisms on a finite-dimensional
-normed space `W` over a complete nontrivially normed field `𝕜`, the matrix entries and adjugate
-matrix entries in any finite basis are analytic, the determinant `z ↦ LinearMap.det (S z)` is
-analytic, and `S` admits an analytic adjugate family `J : 𝕜 → W →L[𝕜] W` satisfying the two-sided
-Cramer identities `S z ∘ J z = det (S z) • 1` and `J z ∘ S z = det (S z) • 1`.
+Given an analytic matrix-valued family `M : E → Matrix ι ι 𝔸`, its determinant
+`y ↦ (M y).det` is analytic (`AnalyticAt.matrix_det`). Consequently, given an analytic family
+`S : 𝕜 → W →L[𝕜] W` of continuous endomorphisms on a finite-dimensional normed space `W` over a
+complete nontrivially normed field `𝕜`, the matrix entries and adjugate matrix entries in any finite
+basis are analytic, the determinant `z ↦ LinearMap.det (S z)` is analytic, and `S` admits an
+analytic adjugate family `J : 𝕜 → W →L[𝕜] W` satisfying the two-sided Cramer identities
+`S z ∘ J z = det (S z) • 1` and `J z ∘ S z = det (S z) • 1`.
 
 ## Main results
 
-* `ContinuousLinearMap.isUnit_iff_det_ne_zero`: a continuous endomorphism on a finite-dimensional
-  topological vector space is a unit if and only if its determinant is nonzero.
-* `ContinuousLinearMap.isUnit_of_comp_eq_smul_one`,
-  `ContinuousLinearMap.ringInverse_of_comp_eq_smul_one`: invertibility and explicit `Ring.inverse`
-  from two-sided Cramer identities `S ∘ J = d • 1` and `J ∘ S = d • 1` with `d ≠ 0`.
+* `AnalyticAt.matrix_det`: the determinant of a matrix-valued map with analytic entries is
+  analytic.
 * `AnalyticAt.toMatrix_entry_clm`: matrix entries of an analytic endomorphism family in a finite
   basis are analytic.
 * `AnalyticAt.adjugate_entry_clm`: adjugate matrix entries of an analytic endomorphism family in a
@@ -43,39 +41,22 @@ Cramer identities `S z ∘ J z = det (S z) • 1` and `J z ∘ S z = det (S z) �
 
 public section
 
-namespace ContinuousLinearMap
+section MatrixDet
 
-section FiniteDimUnit
+variable {𝕜 E 𝔸 ι : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸] [Fintype ι] [DecidableEq ι]
 
-variable {𝕜 W : Type*} [Field 𝕜] [AddCommGroup W] [Module 𝕜 W]
-  [TopologicalSpace W] [IsTopologicalAddGroup W] [ContinuousConstSMul 𝕜 W]
+/-- The determinant of a matrix-valued map whose entries are analytic at `x` is analytic at
+`x`. -/
+theorem AnalyticAt.matrix_det {M : E → Matrix ι ι 𝔸} {x : E}
+    (hM : ∀ i j, AnalyticAt 𝕜 (fun y ↦ M y i j) x) :
+    AnalyticAt 𝕜 (fun y ↦ (M y).det) x := by
+  simp_rw [Matrix.det_apply']
+  exact Finset.analyticAt_fun_sum _ fun σ _ ↦
+    analyticAt_const.mul (Finset.analyticAt_fun_prod _ fun i _ ↦ hM _ _)
 
-/-- A continuous endomorphism on a finite-dimensional topological vector space is a unit if and
-only if its determinant is nonzero. -/
-theorem isUnit_iff_det_ne_zero [FiniteDimensional 𝕜 W] (S : W →L[𝕜] W) :
-    IsUnit S ↔ LinearMap.det (S : W →ₗ[𝕜] W) ≠ 0 :=
-  isUnit_iff_isUnit_toLinearMap_of_finiteDimensional.trans
-    ((LinearMap.isUnit_iff_isUnit_det _).trans isUnit_iff_ne_zero)
-
-/-- If `S.comp J = d • 1` and `J.comp S = d • 1` with `d ≠ 0`, then `S` is a unit. -/
-theorem isUnit_of_comp_eq_smul_one {S J : W →L[𝕜] W} {d : 𝕜}
-    (hSJ : S.comp J = d • 1) (hJS : J.comp S = d • 1) (hd : d ≠ 0) :
-    IsUnit S :=
-  ⟨⟨S, d⁻¹ • J,
-    by rw [mul_def, comp_smul, hSJ, smul_smul, inv_mul_cancel₀ hd, one_smul],
-    by rw [mul_def, smul_comp, hJS, smul_smul, inv_mul_cancel₀ hd, one_smul]⟩, rfl⟩
-
-/-- If `S.comp J = d • 1` and `J.comp S = d • 1` with `d ≠ 0`, then `Ring.inverse S = d⁻¹ • J`. -/
-theorem ringInverse_of_comp_eq_smul_one {S J : W →L[𝕜] W} {d : 𝕜}
-    (hSJ : S.comp J = d • 1) (hJS : J.comp S = d • 1) (hd : d ≠ 0) :
-    Ring.inverse S = d⁻¹ • J := by
-  have hS : IsUnit S := isUnit_of_comp_eq_smul_one hSJ hJS hd
-  rw [← mul_one (Ring.inverse S), Ring.inverse_mul_eq_iff_eq_mul _ _ _ hS, mul_def, comp_smul,
-    hSJ, smul_smul, inv_mul_cancel₀ hd, one_smul]
-
-end FiniteDimUnit
-
-end ContinuousLinearMap
+end MatrixDet
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W]
@@ -101,19 +82,12 @@ are analytic. -/
 theorem AnalyticAt.adjugate_entry_clm {S : 𝕜 → W →L[𝕜] W} {z₀ : 𝕜} (hS : AnalyticAt 𝕜 S z₀)
     (b : Module.Basis ι 𝕜 W) (i j : ι) :
     AnalyticAt 𝕜 (fun z ↦ (LinearMap.toMatrix b b (S z : W →ₗ[𝕜] W)).adjugate i j) z₀ := by
-  let M : 𝕜 → Matrix ι ι 𝕜 := fun z ↦ LinearMap.toMatrix b b (S z : W →ₗ[𝕜] W)
-  have hEq : (fun z ↦ (M z).adjugate i j) = fun z ↦
-      ∑ σ : Equiv.Perm ι, ((Equiv.Perm.sign σ : ℤ) : 𝕜) *
-        ∏ k, if σ k = j then Pi.single i (1 : 𝕜) k else M z (σ k) k := by
-    ext z
-    simp only [Matrix.adjugate_apply, Matrix.det_apply', Matrix.updateRow_apply]
-  rw [hEq]
-  refine Finset.analyticAt_fun_sum _ fun σ _ ↦
-    analyticAt_const.mul (Finset.analyticAt_fun_prod _ fun k _ ↦ ?_)
-  by_cases hk : σ k = j
-  · simp [hk, analyticAt_const]
-  · simp only [hk, ↓reduceIte]
-    exact hS.toMatrix_entry_clm b (σ k) k
+  simp_rw [Matrix.adjugate_apply]
+  refine AnalyticAt.matrix_det fun k l ↦ ?_
+  simp only [Matrix.updateRow_apply]
+  split_ifs
+  · exact analyticAt_const
+  · exact hS.toMatrix_entry_clm b k l
 
 end BasisEntries
 
@@ -124,13 +98,8 @@ normed space over a complete nontrivially normed field is analytic. -/
 theorem AnalyticAt.det_clm {S : 𝕜 → W →L[𝕜] W} {z₀ : 𝕜} (hS : AnalyticAt 𝕜 S z₀) :
     AnalyticAt 𝕜 (fun z ↦ LinearMap.det (S z : W →ₗ[𝕜] W)) z₀ := by
   let b := Module.finBasis 𝕜 W
-  have hdet_eq : ∀ z, LinearMap.det (S z : W →ₗ[𝕜] W) =
-      ∑ σ : Equiv.Perm (Fin (Module.finrank 𝕜 W)),
-        ((Equiv.Perm.sign σ : ℤ) : 𝕜) * ∏ i, (LinearMap.toMatrix b b (S z : W →ₗ[𝕜] W)) (σ i) i :=
-    fun z ↦ by rw [← LinearMap.det_toMatrix b (S z : W →ₗ[𝕜] W), Matrix.det_apply']
-  simp_rw [hdet_eq]
-  exact Finset.analyticAt_fun_sum _ fun σ _ ↦ analyticAt_const.mul
-    (Finset.analyticAt_fun_prod _ fun i _ ↦ hS.toMatrix_entry_clm b (σ i) i)
+  simp_rw [← LinearMap.det_toMatrix b]
+  exact AnalyticAt.matrix_det fun i j ↦ hS.toMatrix_entry_clm b i j
 
 omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 W] in
 private theorem eq_det_smul_one_of_toMatrix_adjugate
@@ -139,13 +108,11 @@ private theorem eq_det_smul_one_of_toMatrix_adjugate
     S.comp J = LinearMap.det (S : W →ₗ[𝕜] W) • 1 ∧
       J.comp S = LinearMap.det (S : W →ₗ[𝕜] W) • 1 := by
   refine ⟨ContinuousLinearMap.coe_injective <| (LinearMap.toMatrix b b).injective ?_,
-    ContinuousLinearMap.coe_injective <| (LinearMap.toMatrix b b).injective ?_⟩ <;>
-    simp only [ContinuousLinearMap.toLinearMap_comp, LinearMap.toMatrix_comp b b b, hJ,
-      LinearMap.toMatrix_toLin, ContinuousLinearMap.toLinearMap_smul,
-      ContinuousLinearMap.toLinearMap_one, Module.End.one_eq_id, map_smul,
-      LinearMap.toMatrix_id, ← LinearMap.det_toMatrix b (S : W →ₗ[𝕜] W)]
-  · exact Matrix.mul_adjugate _
-  · exact Matrix.adjugate_mul _
+    ContinuousLinearMap.coe_injective <| (LinearMap.toMatrix b b).injective ?_⟩
+  · simpa [LinearMap.toMatrix_comp b b b, hJ, Module.End.one_eq_id] using
+      Matrix.mul_adjugate (LinearMap.toMatrix b b (S : W →ₗ[𝕜] W))
+  · simpa [LinearMap.toMatrix_comp b b b, hJ, Module.End.one_eq_id] using
+      Matrix.adjugate_mul (LinearMap.toMatrix b b (S : W →ₗ[𝕜] W))
 
 /-- An analytic family of continuous endomorphisms on a finite-dimensional normed space over a
 complete nontrivially normed field admits an analytic family of adjugate continuous endomorphisms
@@ -168,10 +135,5 @@ theorem AnalyticAt.exists_adjugate_clm {S : 𝕜 → W →L[𝕜] W} {z₀ : �
     intro z
     apply b.ext
     intro k
-    simp only [J, ContinuousLinearMap.toLinearMap_sum, ContinuousLinearMap.toLinearMap_smul,
-      LinearMap.sum_apply, LinearMap.smul_apply, ContinuousLinearMap.coe_coe, Eij,
-      ContinuousLinearMap.smulRight_apply, LinearMap.coe_toContinuousLinearMap',
-      Module.Basis.coord_apply, Module.Basis.repr_self, Matrix.toLin_self]
-    rw [Finset.sum_comm]
-    simp [adjEntry, Finsupp.single_apply]
+    simp [J, Eij, adjEntry, Matrix.toLin_self, Finsupp.single_apply]
   exact ⟨J, hJ_an, fun z ↦ eq_det_smul_one_of_toMatrix_adjugate b (S z) (J z) (hJ_eq z)⟩

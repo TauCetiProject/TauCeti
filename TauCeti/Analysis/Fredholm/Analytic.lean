@@ -14,11 +14,13 @@ public import Mathlib.RingTheory.Finiteness.Defs
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Linear
 import Mathlib.Analysis.Normed.Field.Basic
+import TauCeti.Algebra.BigOperators.GroupWithZero.Action
 import TauCeti.Analysis.Analytic.BilinearTaylor
 import TauCeti.Analysis.Analytic.Determinant
 import TauCeti.Analysis.Fredholm.CompactPerturbation
 import TauCeti.Analysis.Fredholm.FiniteRank
 import TauCeti.Analysis.Meromorphic.ContinuousLinearMap
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.FiniteDimensional
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -105,11 +107,14 @@ private theorem ring_inverse_sub_eq
     ContinuousLinearMap.isUnit_of_comp_eq_smul_one hSJ hJS hd
   have hS_inv : Ring.inverse (1 - (P.comp A).comp ι) = d⁻¹ • J :=
     ContinuousLinearMap.ringInverse_of_comp_eq_smul_one hSJ hJS hd
-  rw [hK_from_B, ← ContinuousLinearMap.mul_def, Ring.inverse_mul (Or.inr hT_unit),
-    ContinuousLinearMap.mul_def, hA,
-    ContinuousLinearMap.ringInverse_one_sub_comp ι (P.comp A) hS_unit, hS_inv]
-  simp [ContinuousLinearMap.comp_add, ContinuousLinearMap.smul_comp,
-    ContinuousLinearMap.comp_assoc, ContinuousLinearMap.one_def]
+  have hB_inv : Ring.inverse (1 - ι.comp (P.comp A)) = 1 + ι.comp ((d⁻¹ • J).comp (P.comp A)) := by
+    rw [ContinuousLinearMap.ringInverse_one_sub_comp ι (P.comp A) hS_unit, hS_inv]
+  calc Ring.inverse (1 - K)
+      = Ring.inverse ((1 - ι.comp (P.comp A)) * T) := by rw [hK_from_B, ContinuousLinearMap.mul_def]
+    _ = A.comp (1 + ι.comp ((d⁻¹ • J).comp (P.comp A))) := by
+        rw [Ring.inverse_mul (Or.inr hT_unit), ContinuousLinearMap.mul_def, hA, hB_inv]
+    _ = A + d⁻¹ • ((A.comp ι).comp (J.comp (P.comp A))) := by
+        simp [ContinuousLinearMap.one_def, ← ContinuousLinearMap.comp_assoc]
 
 variable [IsRCLikeNormedField 𝕜] [CompleteSpace 𝕜] [CompleteSpace V]
 
@@ -252,13 +257,13 @@ private theorem analytic_fredholm_laurent_at {K : 𝕜 → V →L[𝕜] V} {z : 
     self_mem_nhdsWithin] with w hw hdw hw_unit hwz
   have hwz_sub : w - z ≠ 0 := sub_ne_zero.mpr hwz
   have hR_w : Ring.inverse (1 - K w) = A w + ((w - z) ^ n)⁻¹ • ((f₁ w).comp (f₂' w)) := by
-    dsimp only [f₂']
-    rw [hw.2 (hw.1.mp hw_unit), hdw, smul_eq_mul, mul_inv, mul_smul, ContinuousLinearMap.comp_smul]
+    rw [hw.2 (hw.1.mp hw_unit), hdw]
+    simp [f₂', mul_smul, smul_comm ((u w)⁻¹)]
   have hprod_w : (f₁ w).comp (f₂' w) =
       ∑ k ∈ Finset.range n, (w - z) ^ k • C k + (w - z) ^ n • g_rem w := by
     simpa only [ContinuousLinearMap.compL_apply] using hprod w
   rw [hR_w, hprod_w, smul_add, inv_smul_smul₀ (pow_ne_zero n hwz_sub),
-    TauCeti.pow_inv_sum_range_eq_rev hwz_sub n C]
+    TauCeti.pow_inv_sum_range_eq_rev (w - z) n C]
   abel
 
 /-- **Analytic Fredholm dichotomy**: for an analytic family of compact operators `K` on an open
