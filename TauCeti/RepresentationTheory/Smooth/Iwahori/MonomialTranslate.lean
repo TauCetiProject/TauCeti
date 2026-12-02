@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 public import TauCeti.RepresentationTheory.Smooth.Exponent
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Values of pro-`p` Iwahori exponents on monomial translates

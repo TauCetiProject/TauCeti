@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.RingTheory.Valuation.Basic
+import Mathlib.Data.Fintype.Sort
 import TauCeti.Algebra.Ring.GeomSum
 
 /-!
@@ -40,6 +41,8 @@ root of unity of order `m` with `v m = 1` is congruent to `1` only if it is `1`:
   inverses, quotients and powers.
 * `Valuation.eq_one_of_pow_eq_one_of_sub_one_lt_one`: in a ring without zero divisors, if
   `z ^ m = 1`, `v m = 1` and `v (z - 1) < 1`, then `z = 1`.
+* `Valuation.exists_monotone_mul`: for any `t : m → Rˣ` over a finite linear order `m`, there
+  exists `d : m → Rˣ` such that both `i ↦ v (d i)` and `i ↦ v ((d * t) i)` are monotone.
 -/
 
 public section
@@ -150,6 +153,33 @@ theorem map_div_sub_one_lt_one {x y : K} (hx : v (x - 1) < 1) (hy : v (y - 1) < 
     v (x / y - 1) < 1 := by
   rw [div_eq_mul_inv]
   exact v.map_mul_sub_one_lt_one hx (v.map_inv_sub_one_lt_one hy)
+
+/-- For any `t : m → Rˣ` over a finite linear order `m`, there exists a dominant diagonal tuple
+`d : m → Rˣ` (meaning `i ↦ v (d i : R)` is monotone) such that `d * t` is also dominant. -/
+theorem exists_monotone_mul {R Γ₀ m : Type*} [Ring R] [LinearOrderedCommGroupWithZero Γ₀]
+    (v : Valuation R Γ₀) [Finite m] [LinearOrder m] (t : m → Rˣ) :
+    ∃ d : m → Rˣ, (Monotone fun i ↦ v (d i : R)) ∧ (Monotone fun i ↦ v ((d * t) i : R)) := by
+  classical
+  have := Fintype.ofFinite m
+  let S : Finset Rˣ :=
+    insert 1 ((Finset.univ ×ˢ Finset.univ).image fun p : m × m ↦ t p.fst * (t p.snd)⁻¹)
+  obtain ⟨u, -, hu⟩ := S.exists_max_image (fun x : Rˣ ↦ v (x : R)) ⟨1, by simp [S]⟩
+  have hu1 : 1 ≤ v (u : R) := by simpa using hu 1 (by simp [S])
+  have hu_ratio (i j : m) : v (t i : R) ≤ v (u : R) * v (t j : R) := by
+    have hle := hu _ (Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨(i, j), by simp, rfl⟩))
+    simpa [← map_mul, mul_assoc] using mul_le_mul' hle (le_rfl (a := v (t j : R)))
+  let e : m ≃o Fin (Fintype.card m) := (Fintype.orderIsoFinOfCardEq m rfl).symm
+  refine ⟨fun i ↦ u ^ (e i : ℕ), fun i j hij ↦ by
+      simpa using pow_le_pow_right₀ hu1 (e.monotone hij), fun i j hij ↦ ?_⟩
+  rcases hij.eq_or_lt with rfl | hlt
+  · exact le_rfl
+  · have hpow := pow_le_pow_right₀ hu1 (Nat.succ_le_of_lt (e.strictMono hlt))
+    calc v ((u ^ (e i : ℕ) * t i : Rˣ) : R)
+        = v (u : R) ^ (e i : ℕ) * v (t i : R) := by simp
+      _ ≤ v (u : R) ^ (e i : ℕ) * (v (u : R) * v (t j : R)) := mul_le_mul' le_rfl (hu_ratio i j)
+      _ = v (u : R) ^ ((e i : ℕ) + 1) * v (t j : R) := by rw [pow_succ, mul_assoc]
+      _ ≤ v (u : R) ^ (e j : ℕ) * v (t j : R) := mul_le_mul' hpow le_rfl
+      _ = v ((u ^ (e j : ℕ) * t j : Rˣ) : R) := by simp
 
 end Valuation
 
