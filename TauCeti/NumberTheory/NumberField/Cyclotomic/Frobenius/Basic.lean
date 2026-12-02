@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Galois
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.RingTheory.Ideal.LiesOver
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # The arithmetic Frobenius on roots of unity
@@ -210,12 +211,7 @@ theorem autToPow_eq_unitOfCoprime {F : Type*} [Field F] [CharZero F] {p : ℕ}
     simpa only [MulSemiringAction.toAlgHom_apply, algebraMap_smul_eq_apply, map_pow,
       ← RingOfIntegers.coe_eq_algebraMap, hζ.coe_toInteger] using
         congrArg (algebraMap (𝓞 F) F) hi
-  rw [← hζ.autToPow_spec ℚ σ, (hζ.isOfFinOrder (NeZero.ne n)).pow_eq_pow_iff_modEq,
-    ← hζ.eq_orderOf] at hpow
-  apply Units.ext
-  rw [ZMod.coe_unitOfCoprime, ← ZMod.natCast_zmod_val (hζ.autToPow ℚ σ : ZMod n),
-    ZMod.natCast_eq_natCast_iff]
-  exact hpow
+  exact Units.ext ((hζ.coe_autToPow_eq_natCast_iff.2 hpow).trans (ZMod.coe_unitOfCoprime p hn).symm)
 
 end IsArithFrobAt
 
