@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear.Basic
-import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Uniform convergence of derivatives of bilinear expressions on compact patches
@@ -56,8 +55,10 @@ theorem ContinuousLinearMap.tendstoUniformlyOn_iteratedFDerivWithin_bilinear_of_
   have hδ : 0 < δ := lt_min zero_lt_one (div_pos hε (by positivity))
   have hδ₁ : δ ≤ 1 := min_le_left ..
   have hδC : δ ≤ ε / (2 * C) := min_le_right ..
-  have hFe := TauCeti.eventually_forall_dist_lt_of_tendstoUniformlyOn (Set.finite_Iic n) hF hδ
-  have hGe := TauCeti.eventually_forall_dist_lt_of_tendstoUniformlyOn (Set.finite_Iic n) hG hδ
+  have hFe := (Set.finite_Iic n).eventually_all.2 fun j hj =>
+    Metric.tendstoUniformlyOn_iff.1 (hF j hj) δ hδ
+  have hGe := (Set.finite_Iic n).eventually_all.2 fun j hj =>
+    Metric.tendstoUniformlyOn_iff.1 (hG j hj) δ hδ
   filter_upwards [hf, hg, hFe, hGe] with i hfi hgi hδF hδG x hx
   have hδF' (j : ℕ) (hj : j ≤ n) :
       ‖iteratedFDerivWithin 𝕜 j (f i) D x - iteratedFDerivWithin 𝕜 j f₀ D x‖ ≤ δ := by
