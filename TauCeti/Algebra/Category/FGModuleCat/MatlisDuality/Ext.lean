@@ -142,13 +142,12 @@ theorem IsInjectiveEnvelope.matlisDualExtAddEquiv_mapExactFunctor (hf : IsInject
     hf.matlisDualExtAddEquiv X Y n (α.mapExactFunctor (forget₂ _ (ModuleCat.{v} A))) =
       ((Ext.opAddEquiv X Y n α).mapExactFunctor hf.fgModuleCatMatlisDuality.functor).mapExactFunctor
         (forget₂ _ (ModuleCat.{v} Aᵐᵒᵖ)) := by
-  -- The first step of the composite cancels the inclusion of `α` into `Mod A`.
-  have h : (FGModuleCat.extLinearEquiv R X Y n).symm.toAddEquiv
-      (α.mapExactFunctor (forget₂ _ (ModuleCat.{v} A))) = α :=
-    (LinearEquiv.symm_apply_eq _).2 (FGModuleCat.extLinearEquiv_apply R α).symm
   rw [matlisDualExtAddEquiv_apply_eq_aux]
-  simp only [matlisDualExtAddEquivAux, AddEquiv.trans_apply]
-  rw [h, Equivalence.extAddEquiv_apply, FGModuleCat.extLinearEquiv_toAddEquiv_apply]
+  simp only [matlisDualExtAddEquivAux, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv,
+    LinearEquiv.coe_addEquiv_apply, FGModuleCat.extLinearEquiv_symm_mapExactFunctor,
+    Equivalence.extAddEquiv_apply, FGModuleCat.extLinearEquiv_apply]
+  -- The two sides agree up to the instance arguments built inside `matlisDualExtAddEquivAux`.
+  rfl
 
 end Apply
 

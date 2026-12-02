@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
+public import TauCeti.Algebra.Category.FGModuleCat.Basic
 public import TauCeti.CategoryTheory.Exact.YonedaExt.Abelian.Derived
 
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
@@ -44,14 +45,6 @@ namespace FGModuleCat
 
 universe u v w
 
-/-- The inclusion of finitely generated modules into all modules is additive, over any ring. The
-full-subcategory `HasForget₂` instance defines `forget₂` as the inclusion `P.ι`, so the instance
-of `(ModuleCat.isFG A).ι` transfers by `inferInstanceAs`; Mathlib states it only over a
-commutative ring. -/
-instance forget₂_additive (A : Type v) [Ring A] :
-    (forget₂ (FGModuleCat.{w} A) (ModuleCat.{w} A)).Additive :=
-  inferInstanceAs ((ModuleCat.isFG.{w} A).ι.Additive)
-
 variable (R : Type u) {A : Type v} [CommRing R] [Ring A] [Algebra R A] [Small.{w} A]
 
 section Noetherian
@@ -68,7 +61,7 @@ universe of the modules. -/
 noncomputable def extLinearEquiv (M N : FGModuleCat.{w} A) (n : ℕ) :
     Ext.{w} M N n ≃ₗ[R] Ext.{w} M.obj N.obj n :=
   let F := forget₂ (FGModuleCat.{w} A) (ModuleCat.{w} A)
-  -- As for `FGModuleCat.forget₂_additive`: `forget₂` is the full-subcategory inclusion.
+  -- As for `FGModuleCat.forget₂_additive`, `forget₂` is the full-subcategory inclusion.
   letI : F.Linear R := inferInstanceAs ((ModuleCat.isFG.{w} A).ι.Linear R)
   letI : F.PreservesProjectiveObjects :=
     ⟨fun {X} hX ↦ (projective_obj_iff X).2 hX⟩
@@ -83,12 +76,13 @@ theorem extLinearEquiv_apply {M N : FGModuleCat.{w} A} {n : ℕ} (α : Ext.{w} M
       α.mapExactFunctor (forget₂ (FGModuleCat.{w} A) (ModuleCat.{w} A)) :=
   (rfl)
 
-/-- `FGModuleCat.extLinearEquiv_apply` for the underlying additive equivalence, for use inside
-composites of additive equivalences. -/
-theorem extLinearEquiv_toAddEquiv_apply {M N : FGModuleCat.{w} A} {n : ℕ} (α : Ext.{w} M N n) :
-    (extLinearEquiv R M N n).toAddEquiv α =
-      α.mapExactFunctor (forget₂ (FGModuleCat.{w} A) (ModuleCat.{w} A)) :=
-  (rfl)
+/-- The inverse of `FGModuleCat.extLinearEquiv` recovers a class of `mod A` from its image in
+`Mod A`. -/
+@[simp]
+theorem extLinearEquiv_symm_mapExactFunctor {M N : FGModuleCat.{w} A} {n : ℕ} (α : Ext.{w} M N n) :
+    (extLinearEquiv R M N n).symm
+        (α.mapExactFunctor (forget₂ (FGModuleCat.{w} A) (ModuleCat.{w} A))) = α :=
+  (LinearEquiv.symm_apply_eq _).2 (extLinearEquiv_apply R α).symm
 
 /-- The inclusion of finitely generated modules into all modules induces an equivalence on
 Yoneda `Ext¹` for the abelian exact structures: the case `n = 1` of
