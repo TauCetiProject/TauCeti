@@ -22,7 +22,7 @@ outside `S`, so it is itself an `S`-unit (`Set.zpow_mem_unit_iff`). Hence the `S
 `(Kˣ)^(p^m)` in their own `p^m`-th powers, and `AdicCompletion.map_injective_of_smul_mem_range`
 applies. Neither `S` nor `Kˣ` need be finite or finitely generated. When `S` is finite and `Rˣ`
 is finitely generated, as for the ring of integers of a number field, the `S`-units are a finitely
-generated `ℤ`-module (`Set.moduleFinite_additive_unit`), so their `p`-adic completion is
+generated `ℤ`-module (`AddMonoid.FG.to_moduleFinite_int`), so their `p`-adic completion is
 `ℤ_[p] ⊗ Set.unit S K` (`PadicInt.tensorAdicCompletionEquiv`).
 
 ## Main results

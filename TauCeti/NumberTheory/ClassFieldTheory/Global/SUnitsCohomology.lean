@@ -87,7 +87,8 @@ finite. -/
 theorem moduleFinite_sUnitsRep : Module.Finite ℤ (sUnitsRep L S) := by
   let : Finite ↥(HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L) S) :=
     (HeightOneSpectrum.primesAbove_finite (𝓞 K) (𝓞 L) (Set.toFinite S)).to_subtype
-  exact Set.moduleFinite_additive_unit _ L
+  exact (inferInstance :
+    Module.Finite ℤ (Additive ((HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L) S).unit L)))
 
 /-- The degree-zero Tate cohomology of the `S`-units is finite. -/
 theorem finite_tateCohomology_zero_sUnitsRep :

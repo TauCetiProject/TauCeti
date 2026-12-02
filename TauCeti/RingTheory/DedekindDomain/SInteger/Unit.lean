@@ -28,8 +28,6 @@ for global fields"*. This file supplies the finite-generation half.
   the form the arithmetic actually applies, since a caller holds `Rˣ` and not the `∅`-units. An
   `instance`; the hypothesis is the `Monoid` form because that is the one Mathlib registers for
   `𝒪 K`.
-* `Set.moduleFinite_additive_unit`: the additive form of `unit_fg_of_units`, the instance
-  `Module.Finite ℤ (Additive (S.unit K))` for finite `S` when `[Monoid.FG Rˣ]`.
 * `Set.unitValuation_ker`: the kernel of the `S`-valuation map is the `∅`-units, which is the
   left-exactness `1 → Rˣ → (S.integer K)ˣ → ∏_{v∈S} ℤ`. This is in the same spirit as the TODO
   `RingTheory/DedekindDomain/SInteger.lean` records — "proof that `S`-units is the kernel of a map
@@ -223,13 +221,6 @@ instance unit_fg_of_units [Finite S] [Monoid.FG Rˣ] : Group.FG (S.unit K) :=
   have : Group.FG Rˣ := Group.fg_iff_monoid_fg.mpr ‹_›
   unit_fg S K <| Group.fg_of_surjective (f := (unitEmptyEquivUnits K).symm.toMonoidHom)
     (unitEmptyEquivUnits K).symm.surjective
-
-/-- `unit_fg_of_units` in additive form: for finite `S` and finitely generated `Rˣ`, the `S`-units
-form a finitely generated `ℤ`-module, as needed to apply `ℤ`-module constructions such as rank
-and adic completion to them. -/
-instance moduleFinite_additive_unit [Finite S] [Monoid.FG Rˣ] :
-    Module.Finite ℤ (Additive (S.unit K)) :=
-  Module.Finite.iff_addGroup_fg.mpr inferInstance
 
 end Set
 
