@@ -9,12 +9,14 @@ public import TauCeti.MeasureTheory.Measure.BoundedLipschitzDist
 public import TauCeti.Probability.Cdf.Polya
 
 /-!
-# The Kolmogorov distance controls the bounded Lipschitz distance
+# Comparing the Kolmogorov and bounded Lipschitz distances
 
 For probability measures on `ℝ`, closeness in the Kolmogorov distance implies closeness in the
 bounded Lipschitz distance, uniformly: for every probability measure `ν` and every `ε > 0` there is
 `δ > 0` such that every probability measure `Q` with `kolmogorovDist Q ν < δ` has
-`boundedLipschitzDist Q ν < ε`. No continuity of `cdf ν` is needed.
+`boundedLipschitzDist Q ν < ε`. No continuity of `cdf ν` is needed. Conversely, when `cdf ν` is
+continuous, closeness to `ν` in the bounded Lipschitz distance implies closeness in the Kolmogorov
+distance, uniformly, so the two distances give the same convergence to `ν`.
 
 The argument is by contradiction along a sequence. If the modulus failed, there would be laws `Qₙ`
 with `kolmogorovDist Qₙ ν → 0` while `boundedLipschitzDist Qₙ ν` stays at least `ε`. Uniform
