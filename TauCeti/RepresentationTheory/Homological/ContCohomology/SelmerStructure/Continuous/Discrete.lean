@@ -135,7 +135,7 @@ theorem explicitH1AddEquivContinuousCohomologyOfDiscrete_localization (i : ι) (
       𝓕.localization i (X.explicitH1AddEquivContinuousCohomologyOfDiscrete c) := by
   rw [SelmerStructure.localization_eq_explicitMap1, localization_apply]
   exact (X.explicitH1AddEquivContinuousCohomologyOfDiscrete_map (Y i) (φ i) (𝓕.coeffHom i)
-    (𝓕.toSelmerStructure.coeffHom i) (fun _ => rfl) (𝓕.toSelmerStructure.coeffHom_smul i) c).symm
+    (𝓕.toSelmerStructure.coeffHom i) (fun _ => rfl) c).symm
 
 /-- **A class is in the discrete Selmer group exactly when its image under the explicit
 comparison is in the Selmer module of `𝓕`.** -/
