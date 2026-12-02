@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Grossencharacter.Harmonic
 import TauCeti.Analysis.Fourier.Poisson.FiniteIndex
-import TauCeti.Analysis.Distribution.SchwartzSpace.ZLattice
+import TauCeti.Topology.Algebra.InfiniteSum.Ring
 
 /-!
 # Poisson summation of a periodically weighted Hecke Gaussian
@@ -34,7 +34,7 @@ open scoped Classical in
 /-- The harmonic Gaussian of `χ`, weighted by a function on `L / M`, transforms into a
 harmonic Gaussian at the reciprocal parameter on the dual of `M`. The weight there is the
 finite exponential sum over `L / M`, using any representatives of its cosets. -/
-theorem tsum_mul_harmonicGaussian_eq_mixedDual (χ : Grossencharacter K 𝔪)
+theorem tsum_mul_harmonicFactor_mul_archGaussian_eq_mixedDual (χ : Grossencharacter K 𝔪)
     {L M : Submodule ℤ (mixedSpace K)} [DiscreteTopology L] (hML : M ≤ L)
     (hM : Submodule.span ℝ (M : Set (mixedSpace K)) = ⊤)
     [Fintype (L ⧸ M.submoduleOf L)] (w : (L ⧸ M.submoduleOf L) → ℂ)
@@ -58,23 +58,13 @@ theorem tsum_mul_harmonicGaussian_eq_mixedDual (χ : Grossencharacter K 𝔪)
   set C : ℂ := (ZLattice.covolume M : ℂ)⁻¹ * (-I) ^ χ.harmonicDegree *
     (((√(archNorm y))⁻¹ : ℝ) : ℂ) *
     ((∏ v : InfinitePlace K, (y v)⁻¹ ^ χ.harmonicExponent v : ℝ) : ℂ)
-  have hs : Summable (fun m : mixedDual K M ↦ ‖χ.harmonicFactor m * archGaussian y⁻¹ m‖) := by
-    have hy' : ∀ v, 0 < y⁻¹ v := fun v ↦ inv_pos.mpr (hy v)
-    simpa only [zero_add, harmonicArchGaussianSchwartz_apply, ← harmonicFactor_eq_infinityType, t]
-      using ZLattice.summable_norm_poisson_left (mixedDual K M)
-        (harmonicArchGaussianSchwartz t y⁻¹ hy') 0
-  have hterm (a : L ⧸ M.submoduleOf L) : Summable fun m : mixedDual K M ↦
-      w a * (χ.harmonicFactor m * archGaussian y⁻¹ m *
-        cexp (2 * π * I * mixedInner K (r a) m)) := by
-    refine (hs.mul_left ‖w a‖).of_norm_bounded fun m ↦ ?_
-    have he : ‖cexp (2 * π * I * mixedInner K (r a) m)‖ = 1 := by rw [norm_exp]; simp
-    rw [norm_mul, norm_mul _ (cexp _), he, mul_one]
-  simp_rw [mul_left_comm (w _) C, ← tsum_mul_left (a := w _)]
-  rw [← Finset.mul_sum, ← Summable.tsum_finsetSum (fun a _ ↦ hterm a)]
-  congr 1
-  refine tsum_congr fun m ↦ ?_
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
-  ring
+  have hy' : ∀ v, 0 < y⁻¹ v := fun v ↦ inv_pos.mpr (hy v)
+  have hs := (χ.summable_harmonicFactor_mul_archGaussian (mixedDual K M) y⁻¹ hy').norm
+  refine TauCeti.sum_mul_mul_tsum_eq_mul_tsum_mul_sum Finset.univ C w
+    (fun m : mixedDual K M ↦ χ.harmonicFactor m * archGaussian y⁻¹ m)
+    (fun a m ↦ cexp (2 * π * I * mixedInner K (r a) m)) fun a _ ↦ ?_
+  refine hs.of_norm_bounded fun m ↦ ?_
+  have he : ‖cexp (2 * π * I * mixedInner K (r a) m)‖ = 1 := by rw [norm_exp]; simp
+  rw [norm_mul, he, mul_one]
 
 end TauCeti.LFunctions.Grossencharacter

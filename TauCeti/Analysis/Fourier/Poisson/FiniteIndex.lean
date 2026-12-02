@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Poisson.Lattice
 import TauCeti.Analysis.Distribution.SchwartzSpace.ZLattice
+import TauCeti.Topology.Algebra.InfiniteSum.Ring
 
 /-!
 # Poisson summation with weights on a lattice quotient
@@ -93,14 +94,9 @@ theorem tsum_mul_periodic_eq_tsum_dual_fourier (f : 𝓢(E, ℂ)) (hML : M ≤ L
   have : IsZLattice ℝ M := ⟨hM⟩
   rw [f.tsum_mul_quotient_eq_sum_tsum hML w r hr]
   simp_rw [f.tsum_eq_tsum_dual_fourier M]
-  simp_rw [mul_left_comm (w _) ((ZLattice.covolume M : ℂ)⁻¹), ← tsum_mul_left (a := w _)]
-  rw [← Finset.mul_sum]
-  congr 1
-  rw [← Summable.tsum_finsetSum
-    (fun a _ ↦ (ZLattice.summable_poisson_right M f (r a)).mul_left (w a))]
-  refine tsum_congr fun m ↦ ?_
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
-  ring
+  exact TauCeti.sum_mul_mul_tsum_eq_mul_tsum_mul_sum Finset.univ _ w
+    (fun m : ZLattice.dual M ↦ (𝓕 (f : E → ℂ)) m)
+    (fun a m ↦ cexp (2 * π * I * ⟪(r a : E), (m : E)⟫))
+    (fun a _ ↦ ZLattice.summable_poisson_right M f (r a))
 
 end SchwartzMap
