@@ -100,10 +100,8 @@ theorem exists_homeomorph_prod_of_isProperMap {h : M → ℝ} (hh : ContMDiff I 
   let M' := BoundarylessModel I M
   set h' : M' → ℝ := h ∘ e₀.symm with hh'_def
   have : T2Space M' := e₀.symm.isEmbedding.t2Space
-  have hh' : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ h' := by
-    have hd := (BoundarylessModel.diffeomorph I (M := M) ∞).symm.contMDiff
-    rw [BoundarylessModel.coe_diffeomorph_symm, ← he₀] at hd
-    exact hh.comp hd
+  have hh' : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ h' :=
+    fun y ↦ (BoundarylessModel.contMDiffAt_source_iff I 𝓘(ℝ) h y).2 (hh _)
   have hp' : IsProperMap h' := hp.comp e₀.symm.isProperMap
   have hreg' : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) h' y ≠ 0 := by
     intro y h0
