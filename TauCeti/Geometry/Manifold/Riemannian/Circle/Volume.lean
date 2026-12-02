@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.MeasureTheory.Group.Circle
 import TauCeti.Geometry.Manifold.Instances.AddCircle.Circle
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.OneDimensional
+import TauCeti.MeasureTheory.Function.Lp.Const
 
 /-!
 # Riemannian volume of the round circle
@@ -64,7 +65,6 @@ theorem measureReal_circle_univ : (riemannianVolume (𝓡 1) Circle).real univ =
 /-- The constant function `1` on the round unit circle has squared `L²` norm `2π`. -/
 theorem norm_const_one_circle_sq :
     ‖Lp.const 2 (riemannianVolume (𝓡 1) Circle) (1 : ℂ)‖ ^ 2 = 2 * π := by
-  rw [Lp.norm_const _ _ _ two_ne_zero, measureReal_circle_univ]
-  norm_num [← Real.sqrt_eq_rpow, mul_pow, pi_pos.le]
+  rw [Lp.norm_const_two_sq, measureReal_circle_univ, norm_one, one_pow, one_mul]
 
 end TauCeti

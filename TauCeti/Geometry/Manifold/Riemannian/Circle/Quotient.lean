@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Circle.Volume
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Descent
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Covering
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
+import TauCeti.MeasureTheory.Function.Lp.Const
 
 /-!
 # The quotient of the round circle by a cyclic group of rotations
@@ -219,8 +220,7 @@ theorem measureReal_univ :
 /-- The constant function `1` on the quotient has squared `L²` norm `2π / d`. -/
 theorem norm_const_one_sq :
     ‖Lp.const 2 (riemannianVolume (𝓡 1) (CircleQuotient d)) (1 : ℂ)‖ ^ 2 = 2 * π / d := by
-  rw [Lp.norm_const _ _ _ two_ne_zero, measureReal_univ]
-  norm_num [← Real.sqrt_eq_rpow, div_pow, mul_pow, pi_pos.le]
+  rw [Lp.norm_const_two_sq, measureReal_univ, norm_one, one_pow, one_mul]
 
 /-- **The normalized pullback of the constant function.** The normalized pullback
 `d ^ (-1/2) q^*`, the unitary map from `L²` of the quotient onto the rotation-invariant part of
