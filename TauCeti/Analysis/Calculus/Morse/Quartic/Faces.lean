@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Ring.Finset
-public import Mathlib.Data.Fintype.Pi
 public import TauCeti.Analysis.Calculus.Morse.Quartic.Trajectory
+public import TauCeti.Data.SignType.Basic
+public import TauCeti.Data.SignType.Sum
 
 /-!
 # The strata of the compactified cells of the Euclidean quartic
@@ -18,7 +18,8 @@ The critical points of the Euclidean quartic `∑ i, (yᵢ² - 1)² / 4` on `ι 
 (`TauCeti.morseIndex_quarticWellSum_signType`). There is a nonconstant trajectory from `s` to `r`
 in the cube `[-1, 1]^ι` exactly when `r ≠ s` is obtained from `s` by replacing some zero
 coordinates by `±1` (`TauCeti.quarticDescends_iff`); we write `TauCeti.QuarticDescends s r`. This
-relation is a strict order, and it lowers the index (`TauCeti.QuarticDescends.card_lt`).
+relation is a strict order (an `IsStrictOrder` instance), and it lowers the index
+(`TauCeti.QuarticDescends.card_lt`).
 
 The compactified unstable cell of a critical point `p` adds to the open cell the broken
 half-trajectories from `p`. Its strata are the products
@@ -47,19 +48,22 @@ develops the combinatorics of this stratification.
   by dimension is `1`, as for a closed ball, and that of the boundary strata is `1 - (-1) ^ ind p`,
   as for a sphere of dimension `ind p - 1`. The proof chooses the first break and uses that the
   sign vectors `r` with `p ≼ r` satisfy `∑ (-1) ^ ind r = 1`
-  (`TauCeti.sum_neg_one_pow_card_filter_eq_zero_eq_one`), a product of one factor
+  (`SignType.sum_neg_one_pow_card_filter_eq_zero_eq_one`), a product of one factor
   `-1 + 1 + 1 = 1` for each zero coordinate of `p`.
 
-For the origin of `ℝ²` the stratification has one open `2`-cell, eight edges and eight vertices:
-the compactified cell is the vertex-truncated square, an octagon
-(`TauCeti.card_quarticCellChains_fin_two`). For the origin of `ℝ³` it has `26` faces, `72` edges
-and `48` vertices (`TauCeti.card_quarticCellChains_fin_three`), with `48 - 72 + 26 = 2`. The faces
-are the closures of the strata `𝓜(0, r) × Wᵘ(r)`: six octagons at the centres `r` of the faces of
-the cube, where `𝓜(0, r)` is a point; twelve quadrilaterals, products of two intervals, at the
-centres of the edges; and eight hexagons at the vertices, where `Wᵘ(r)` is a point
-(`TauCeti.quarticCellChains_fin_three_octagon`, `TauCeti.quarticCellChains_fin_three_square`,
-`TauCeti.quarticCellChains_fin_three_hexagon`). This is the face structure of the cube truncated at
-its vertices and then at its edges.
+From the origin of `ℝ²` there are eight chains of length one and eight of length two
+(`TauCeti.card_quarticCellChains_fin_two`): as many strata of dimension one and zero as an octagon,
+the vertex-truncated square, has edges and vertices. From the origin of `ℝ³` there are `26`, `72`
+and `48` chains of lengths one, two and three (`TauCeti.card_quarticCellChains_fin_three`), with
+`48 - 72 + 26 = 2`. The chains of length one are the points `r ≻ 0`, labelling the strata
+`𝓜(0, r) × Wᵘ(r)`. Through each of the six centres `r` of the faces of the cube, where `𝓜(0, r)`
+is a point, pass eight chains of length two, as many as an octagon has edges; through each of the
+twelve centres of the edges, four; and through each of the eight vertices, where `Wᵘ(r)` is a
+point, six, as many as a hexagon has edges
+(`TauCeti.card_quarticCellChains_fin_three_filter_mem_of_card_ne_zero_eq_one`,
+`TauCeti.card_quarticCellChains_fin_three_filter_mem_of_card_ne_zero_eq_two`,
+`TauCeti.card_quarticCellChains_fin_three_filter_mem_of_card_ne_zero_eq_three`). These counts match
+the f-vector and the face shapes of the cube truncated at its vertices and then at its edges.
 
 This file is combinatorial: it labels the strata and counts them, but does not construct the
 topology of the compactification, its charts or the face maps between the strata.
@@ -75,8 +79,9 @@ topology of the compactification, its charts or the face maps between the strata
 * `TauCeti.quarticDescends_iff`: the relation in terms of connecting trajectories.
 * `TauCeti.sum_finrank_add_length_add_morseIndex_quarticWellSum`: the dimension of a stratum.
 * `TauCeti.sum_neg_one_pow_mul_card_quarticCellChains`: the Euler characteristic.
-* `TauCeti.card_quarticCellChains_fin_two`, `TauCeti.card_quarticCellChains_fin_three`: the
-  octagon and the cube truncated at its vertices and edges.
+* `TauCeti.card_quarticCellChains_fin_two`, `TauCeti.card_quarticCellChains_fin_three`: the chain
+  counts from the origin of `ℝ²` and `ℝ³`, matching the face counts of the octagon and of the cube
+  truncated at its vertices and edges.
 
 ## References
 
@@ -95,17 +100,11 @@ variable {ι : Type*}
 
 /-! ### Critical points as sign vectors -/
 
-/-- The real point of a sign vector is a critical point of the Euclidean quartic: its coordinates
-are `-1`, `0` or `1`. -/
-theorem signType_cast_eq_neg_one_or_eq_zero_or_eq_one (s : ι → SignType) (i : ι) :
-    (s i : ℝ) = -1 ∨ (s i : ℝ) = 0 ∨ (s i : ℝ) = 1 := by
-  cases s i <;> simp
-
 /-- The Morse index of the critical point `fun i ↦ (s i : ℝ)` of the Euclidean quartic is the
 number of zero coordinates of `s`. -/
 theorem morseIndex_quarticWellSum_signType [Fintype ι] (s : ι → SignType) :
     morseIndex quarticWellSum (fun i ↦ (s i : ℝ)) = #{i | s i = 0} := by
-  rw [morseIndex_quarticWellSum (signType_cast_eq_neg_one_or_eq_zero_or_eq_one s),
+  rw [morseIndex_quarticWellSum fun i ↦ SignType.cast_eq_neg_one_or_eq_zero_or_eq_one (s i),
     ← Set.ncard_coe_finset]
   congr 1
   ext i
@@ -120,8 +119,14 @@ points joined by a nonconstant trajectory in the cube (`TauCeti.quarticDescends_
 def QuarticDescends (s r : ι → SignType) : Prop :=
   s ≠ r ∧ ∀ i, s i ≠ 0 → r i = s i
 
+/-- The definition of `TauCeti.QuarticDescends`: `r ≠ s` agrees with `s` at its nonzero
+coordinates. -/
+theorem quarticDescends_iff_ne_and_forall {s r : ι → SignType} :
+    QuarticDescends s r ↔ s ≠ r ∧ ∀ i, s i ≠ 0 → r i = s i :=
+  Iff.rfl
+
 instance [Fintype ι] (s r : ι → SignType) : Decidable (QuarticDescends s r) :=
-  inferInstanceAs (Decidable (s ≠ r ∧ ∀ i, s i ≠ 0 → r i = s i))
+  decidable_of_iff' _ quarticDescends_iff_ne_and_forall
 
 /-- **Descent as trajectories.** There is a trajectory from `s` to `r` in the cube, and the two
 critical points are distinct, exactly when `QuarticDescends s r`. -/
@@ -130,10 +135,10 @@ theorem quarticDescends_iff {s r : ι → SignType} :
       (quarticConnectingSet (fun i ↦ (s i : ℝ)) fun i ↦ (r i : ℝ)).Nonempty := by
   have hcast : ∀ i, (s i : ℝ) = r i ↔ s i = r i := fun i ↦ by
     cases s i <;> cases r i <;> norm_num
-  rw [quarticConnectingSet_nonempty_iff, QuarticDescends]
+  rw [quarticConnectingSet_nonempty_iff, quarticDescends_iff_ne_and_forall]
   refine and_congr (not_congr ⟨fun h ↦ by simp [h], fun h ↦ funext fun i ↦
     (hcast i).1 (congrFun h i)⟩) ?_
-  simp only [signType_cast_eq_neg_one_or_eq_zero_or_eq_one, implies_true, true_and]
+  simp only [SignType.cast_eq_neg_one_or_eq_zero_or_eq_one, implies_true, true_and]
   refine forall_congr' fun i ↦ ?_
   cases s i <;> cases r i <;> norm_num
 
@@ -158,6 +163,11 @@ theorem QuarticDescends.trans {s r t : ι → SignType} (hsr : QuarticDescends s
     have hr : r i ≠ 0 := fun hr ↦ h (hi.trans hr.symm)
     exact h (hrt.apply_eq hr)
   · exact (hsr.apply_eq hi).symm
+
+/-- Descent is a strict order on the critical points. -/
+instance : IsStrictOrder (ι → SignType) QuarticDescends where
+  irrefl := QuarticDescends.irrefl
+  trans _ _ _ := QuarticDescends.trans
 
 /-- **Descent lowers the index**: the zero coordinates of `r` are zero coordinates of `s`, and some
 zero coordinate of `s` is not one of `r`. -/
@@ -275,28 +285,6 @@ theorem sum_finrank_add_length_add_morseIndex_quarticWellSum {p : ι → SignTyp
       List.getLast_cons (List.cons_ne_nil r l)] at hrest ⊢
     omega
 
-/-- The sign vectors `r` with `p ≼ r`, obtained from `p` by replacing some zero coordinates by
-`±1`, satisfy `∑ (-1) ^ ind r = 1`: the sum is a product with one factor `-1 + 1 + 1` for each zero
-coordinate of `p`. -/
-theorem sum_neg_one_pow_card_filter_eq_zero_eq_one (p : ι → SignType) :
-    ∑ r : ι → SignType with ∀ i, p i ≠ 0 → r i = p i, (-1 : ℤ) ^ #{i | r i = 0} = 1 := by
-  have hset : ({r | ∀ i, p i ≠ 0 → r i = p i} : Finset (ι → SignType)) =
-      Fintype.piFinset fun i ↦ if p i = 0 then univ else {p i} := by
-    ext r
-    simp only [mem_filter, mem_univ, true_and, Fintype.mem_piFinset]
-    refine forall_congr' fun i ↦ ?_
-    split_ifs with h <;> simp [h]
-  have hpow : ∀ r : ι → SignType,
-      (-1 : ℤ) ^ #{i | r i = 0} = ∏ i, if r i = 0 then -1 else 1 := fun r ↦ by
-    rw [prod_ite, prod_const_one, mul_one, prod_const]
-  simp_rw [hset, hpow]
-  rw [← prod_univ_sum (fun i ↦ if p i = 0 then univ else {p i})
-    fun _ a ↦ if a = 0 then (-1 : ℤ) else 1]
-  refine prod_eq_one fun i _ ↦ ?_
-  split_ifs with h
-  · decide
-  · simp [h]
-
 /-- **The Euler characteristic of the compactified cell.** The alternating count of the chains
 from `p` is `(-1) ^ ind p`. Equivalently, the alternating count of the strata by dimension is `1`,
 as for a closed ball, and that of the boundary strata is `1 - (-1) ^ ind p`, as for a sphere of
@@ -315,11 +303,11 @@ theorem sum_neg_one_pow_mul_card_quarticCellChains (p : ι → SignType) :
     have hsplit : (univ.filter fun r : ι → SignType ↦ ∀ i, p i ≠ 0 → r i = p i) =
         insert p (univ.filter (QuarticDescends p)) := by
       ext r
-      simp only [mem_filter, mem_univ, true_and, mem_insert, QuarticDescends]
+      simp only [mem_filter, mem_univ, true_and, mem_insert, quarticDescends_iff_ne_and_forall]
       by_cases hr : r = p
       · simp [hr]
       · simp [hr, Ne.symm hr]
-    have hsum := sum_neg_one_pow_card_filter_eq_zero_eq_one p
+    have hsum := SignType.sum_neg_one_pow_card_filter_eq_zero_eq_one p
     rw [hsplit, sum_insert (by simpa using QuarticDescends.irrefl p)] at hsum
     have hdesc : ∑ k ∈ range B, (-1 : ℤ) ^ (k + 1) * #(quarticCellChains p (k + 1)) =
         -∑ r with QuarticDescends p r, (-1 : ℤ) ^ #{i | r i = 0} := by
@@ -337,44 +325,45 @@ end Chains
 
 /-! ### The square and the cube -/
 
-/-- **The octagon.** The compactified unstable cell of the origin of `ℝ²` has eight edges and
-eight vertices: it is the square truncated at its vertices, whose boundary has Euler characteristic
-`8 - 8 = 0`. -/
+/-- **The octagon count.** From the origin of `ℝ²` there are eight chains of length one and eight of
+length two: as many as the edges and the vertices of an octagon, the square truncated at its
+vertices, with `8 - 8 = 0`. -/
 theorem card_quarticCellChains_fin_two :
     #(quarticCellChains (0 : Fin 2 → SignType) 1) = 8 ∧
       #(quarticCellChains (0 : Fin 2 → SignType) 2) = 8 := by
   decide +kernel
 
-/-- **The truncated cube.** The compactified unstable cell of the origin of `ℝ³` has `26` faces,
-`72` edges and `48` vertices, so its boundary has Euler characteristic `48 - 72 + 26 = 2`. -/
+/-- **The truncated cube count.** From the origin of `ℝ³` there are `26` chains of length one, `72`
+of length two and `48` of length three: as many as the faces, edges and vertices of the cube
+truncated at its vertices and then at its edges, with `48 - 72 + 26 = 2`. -/
 theorem card_quarticCellChains_fin_three :
     #(quarticCellChains (0 : Fin 3 → SignType) 1) = 26 ∧
       #(quarticCellChains (0 : Fin 3 → SignType) 2) = 72 ∧
       #(quarticCellChains (0 : Fin 3 → SignType) 3) = 48 := by
   decide +kernel
 
-/-- **The octagonal faces of the truncated cube.** The six faces `Wᵘ(r)` of the compactified
-unstable cell of the origin of `ℝ³` at the centres `r` of the faces of the cube are octagons: each
-has eight edges, the chains of length two through `r`. -/
-theorem quarticCellChains_fin_three_octagon :
+/-- **Octagon counts.** There are six points `r ≻ 0` of `Fin 3 → SignType` with one nonzero
+coordinate, the centres of the faces of the cube, and eight chains of length two from the origin
+pass through each of them, as many as an octagon has edges. -/
+theorem card_quarticCellChains_fin_three_filter_mem_of_card_ne_zero_eq_one :
     #{r : Fin 3 → SignType | QuarticDescends 0 r ∧ #{i | r i ≠ 0} = 1} = 6 ∧
       ∀ r : Fin 3 → SignType, QuarticDescends 0 r → #{i | r i ≠ 0} = 1 →
         #{l ∈ quarticCellChains 0 2 | r ∈ l} = 8 := by
   decide +kernel
 
-/-- **The square faces of the truncated cube.** The twelve faces `𝓜(0, r) × Wᵘ(r)` of the
-compactified unstable cell of the origin of `ℝ³` at the centres `r` of the edges of the cube are
-quadrilaterals: each has four edges, the chains of length two through `r`. -/
-theorem quarticCellChains_fin_three_square :
+/-- **Quadrilateral counts.** There are twelve points `r ≻ 0` of `Fin 3 → SignType` with two nonzero
+coordinates, the centres of the edges of the cube, and four chains of length two from the origin
+pass through each of them, as many as a quadrilateral has edges. -/
+theorem card_quarticCellChains_fin_three_filter_mem_of_card_ne_zero_eq_two :
     #{r : Fin 3 → SignType | QuarticDescends 0 r ∧ #{i | r i ≠ 0} = 2} = 12 ∧
       ∀ r : Fin 3 → SignType, QuarticDescends 0 r → #{i | r i ≠ 0} = 2 →
         #{l ∈ quarticCellChains 0 2 | r ∈ l} = 4 := by
   decide +kernel
 
-/-- **The hexagonal faces of the truncated cube.** The eight faces `𝓜(0, r)` of the compactified
-unstable cell of the origin of `ℝ³` at the vertices `r` of the cube are hexagons: each has six
-edges, the chains of length two through `r`. -/
-theorem quarticCellChains_fin_three_hexagon :
+/-- **Hexagon counts.** There are eight points `r ≻ 0` of `Fin 3 → SignType` with three nonzero
+coordinates, the vertices of the cube, and six chains of length two from the origin pass through
+each of them, as many as a hexagon has edges. -/
+theorem card_quarticCellChains_fin_three_filter_mem_of_card_ne_zero_eq_three :
     #{r : Fin 3 → SignType | QuarticDescends 0 r ∧ #{i | r i ≠ 0} = 3} = 8 ∧
       ∀ r : Fin 3 → SignType, QuarticDescends 0 r → #{i | r i ≠ 0} = 3 →
         #{l ∈ quarticCellChains 0 2 | r ∈ l} = 6 := by
