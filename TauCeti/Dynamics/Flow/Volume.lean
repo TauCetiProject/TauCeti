@@ -168,9 +168,9 @@ theorem map_withDensity [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpac
   have := FiniteDimensional.completeSpace ℝ E
   refine (hφ.differentiable hcont hLip hd hdc ht).map_withDensity_eq_withDensity μ
     (hφ.bijective hcont hLip ht) fun x ↦ ?_
-  rw [hq, hφ.det_fderiv hcont hLip hd hdc ht, abs_of_pos (Real.exp_pos _), mul_left_comm,
-    ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add, add_neg_cancel, Real.exp_zero,
-    ENNReal.ofReal_one, mul_one]
+  rw [hq, hφ.det_fderiv hcont hLip hd hdc ht]
+  simp [abs_of_pos (Real.exp_pos _), mul_left_comm, ← ENNReal.ofReal_mul (Real.exp_pos _).le,
+    ← Real.exp_add]
 
 omit hcont hLip hd in
 /-- **The instantaneous change of variables.** If the densities `q s` are obtained from `p` along
@@ -191,8 +191,8 @@ theorem hasDerivWithinAt_log_toReal {q : ℝ → E → ℝ≥0∞} {p : E → �
   refine ((TauCeti.intervalIntegral.hasDerivWithinAt_integral hdiv
     (left_mem_Icc.mpr (ht.1.trans ht.2)) ht).const_sub (Real.log (p x).toReal)).congr_of_mem
     (fun s hs ↦ ?_) ht
-  rw [hq s hs, ENNReal.toReal_mul, ENNReal.toReal_ofReal (Real.exp_pos _).le,
-    Real.log_mul (ENNReal.toReal_ne_zero.mpr ⟨hp₀, hp⟩) (Real.exp_pos _).ne', Real.log_exp,
-    sub_eq_add_neg]
+  rw [hq s hs]
+  simp [ENNReal.toReal_ofReal (Real.exp_nonneg _),
+    Real.log_mul (ENNReal.toReal_ne_zero.mpr ⟨hp₀, hp⟩) (Real.exp_pos _).ne', sub_eq_add_neg]
 
 end TauCeti.IsFlowOn
