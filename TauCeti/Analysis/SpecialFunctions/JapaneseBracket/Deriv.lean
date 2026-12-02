@@ -40,6 +40,8 @@ factor, so `(1 + ‖c x‖ ^ 2) ^ r` satisfies the same bounds.
   `(1 + ‖x‖ ^ 2) ^ r`.
 * `TauCeti.contDiff_one_add_norm_sq_rpow`, `TauCeti.contDiff_ofReal_one_add_norm_sq_rpow`: the
   bracket power `(1 + ‖x‖ ^ 2) ^ r` and its complex version are smooth.
+* `TauCeti.iteratedFDeriv_two_one_add_norm_sq_rpow_apply`: the second derivative of
+  `(1 + ‖x‖ ^ 2) ^ r`, explicitly.
 * `TauCeti.exists_norm_iteratedFDeriv_ofReal_one_add_norm_sq_rpow_half_le`: the bounds for the
   complex Bessel weight `(1 + ‖x‖ ^ 2) ^ (s / 2)`, in the form of symbol estimates of order `s`.
 * `TauCeti.exists_norm_pow_mul_norm_iteratedFDeriv_ofReal_one_add_norm_sq_rpow_half_le`: for
@@ -326,6 +328,26 @@ theorem hasStrictFDerivAt_one_add_norm_sq_rpow (r : ℝ) (x : E) :
   convert h using 1
   ext v
   simp only [smul_apply, innerSL_apply_apply, smul_eq_mul, nsmul_eq_mul]
+  ring
+
+open scoped InnerProductSpace in
+/-- The second derivative of `(1 + ‖x‖ ^ 2) ^ r`:
+`D²(1 + ‖x‖ ^ 2) ^ r (h, k) = 2r (1 + ‖x‖ ^ 2) ^ (r - 1) ⟪h, k⟫ +
+4r (r - 1) (1 + ‖x‖ ^ 2) ^ (r - 2) ⟪x, h⟫ ⟪x, k⟫`. -/
+theorem iteratedFDeriv_two_one_add_norm_sq_rpow_apply (r : ℝ) (x : E) (m : Fin 2 → E) :
+    iteratedFDeriv ℝ 2 (fun x : E ↦ (1 + ‖x‖ ^ 2) ^ r) x m =
+      2 * r * (1 + ‖x‖ ^ 2) ^ (r - 1) * ⟪m 0, m 1⟫_ℝ +
+        4 * r * (r - 1) * (1 + ‖x‖ ^ 2) ^ (r - 2) * (⟪x, m 0⟫_ℝ * ⟪x, m 1⟫_ℝ) := by
+  have hderiv : fderiv ℝ (fun x : E ↦ (1 + ‖x‖ ^ 2) ^ r) =
+      fun x ↦ (1 + ‖x‖ ^ 2) ^ (r - 1) • ((2 * r) • innerSL ℝ) x :=
+    funext fun x ↦ (hasStrictFDerivAt_one_add_norm_sq_rpow r x).hasFDerivAt.fderiv
+  have h : HasFDerivAt (fun x : E ↦ (1 + ‖x‖ ^ 2) ^ (r - 1) • ((2 * r) • innerSL ℝ) x) _ x :=
+    (hasStrictFDerivAt_one_add_norm_sq_rpow (r - 1) x).hasFDerivAt.smul
+      ((2 * r) • innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).hasFDerivAt
+  rw [iteratedFDeriv_two_apply, hderiv, h.fderiv, show r - 1 - 1 = r - 2 by ring]
+  simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply,
+    smul_eq_mul]
+  rw [innerSL_apply_apply]
   ring
 
 /-- The derivative of the power `(‖c ξ‖ ^ 2) ^ μ` of the rescaled norm, away from `c ξ = 0`, is
