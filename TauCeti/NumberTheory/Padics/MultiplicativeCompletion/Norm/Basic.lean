@@ -156,7 +156,7 @@ theorem padicCompletionUnitsNorm_aut (σ : L ≃ₐ[K] L)
   simp only [padicCompletionUnitsNorm_apply, toMul_ofMul, padicCompletionUnitsAut_apply]
   induction x.val m using QuotientGroup.induction_on with
   | H y =>
-    simp only [padicCompletionPowerClassMap_mk, padicCompletionPowerClassNorm_mk]
+    simp only [padicCompletionPowerClassAut_mk, padicCompletionPowerClassNorm_mk]
     simpa only [padicCompletionUnitsOf_apply, QuotientGroup.mk'_apply,
       RingHom.toMonoidHom_eq_coe,
       RingEquiv.toRingHom_eq_coe, AlgEquiv.toRingEquiv_toRingHom] using

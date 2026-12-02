@@ -221,7 +221,7 @@ variable {K L : Type*} [CommMonoid K] [CommMonoid L] (f : K →* L)
 
 /-- The homomorphism on `p^m`-power classes of units induced by a monoid homomorphism
 `K →* L`. -/
-def padicCompletionPowerClassHom (m : ℕ) :
+def padicCompletionPowerClassMap (m : ℕ) :
     (Kˣ ⧸ (powMonoidHom (p ^ m) : Kˣ →* Kˣ).range) →*
       (Lˣ ⧸ (powMonoidHom (p ^ m) : Lˣ →* Lˣ).range) :=
   _root_.QuotientGroup.map _ _ (Units.map f) (by
@@ -230,8 +230,8 @@ def padicCompletionPowerClassHom (m : ℕ) :
 
 /-- The induced homomorphism on power classes sends a unit class to its image class. -/
 @[simp]
-theorem padicCompletionPowerClassHom_mk (m : ℕ) (a : Kˣ) :
-    padicCompletionPowerClassHom p f m (QuotientGroup.mk a) =
+theorem padicCompletionPowerClassMap_mk (m : ℕ) (a : Kˣ) :
+    padicCompletionPowerClassMap p f m (QuotientGroup.mk a) =
       QuotientGroup.mk (Units.map f a) :=
   (rfl)
 
@@ -240,7 +240,7 @@ Its `m`-th coordinate is the map on `p^m`-power classes induced by `Kˣ → Lˣ`
 def padicCompletionUnitsMap :
     ↑(padicCompletionUnits p K) →* ↑(padicCompletionUnits p L) :=
   padicCompletionUnitsLift p K L
-    (padicCompletionPowerClassHom p f)
+    (padicCompletionPowerClassMap p f)
     (fun m x ↦ by
       induction x using QuotientGroup.induction_on with
       | H a => simp)
@@ -249,7 +249,7 @@ def padicCompletionUnitsMap :
 @[simp]
 theorem padicCompletionUnitsMap_apply (x : ↑(padicCompletionUnits p K)) (m : ℕ) :
     (padicCompletionUnitsMap p f x).val m =
-      padicCompletionPowerClassHom p f m (x.val m) := by
+      padicCompletionPowerClassMap p f m (x.val m) := by
   simp [padicCompletionUnitsMap]
 
 /-- The coordinate of a mapped completed class is the class of the mapped unit. -/
@@ -342,26 +342,26 @@ section GaloisAction
 variable [CommSemiring L] (K : Type*) [CommSemiring K] [Algebra K L]
 
 /-- The automorphism of a power-class group induced by an algebra automorphism. -/
-def padicCompletionPowerClassMap (σ : L ≃ₐ[K] L) (m : ℕ) :
+def padicCompletionPowerClassAut (σ : L ≃ₐ[K] L) (m : ℕ) :
     (Lˣ ⧸ (powMonoidHom (p ^ m) : Lˣ →* Lˣ).range) ≃*
       (Lˣ ⧸ (powMonoidHom (p ^ m) : Lˣ →* Lˣ).range) :=
   QuotientGroup.congrRangePowMonoidHom (Units.mapEquiv σ.toRingEquiv.toMulEquiv) (p ^ m)
 
 /-- An automorphism acts on a power class through its action on a representative. -/
 @[simp]
-theorem padicCompletionPowerClassMap_mk (σ : L ≃ₐ[K] L) (m : ℕ) (x : Lˣ) :
-    padicCompletionPowerClassMap p L K σ m
+theorem padicCompletionPowerClassAut_mk (σ : L ≃ₐ[K] L) (m : ℕ) (x : Lˣ) :
+    padicCompletionPowerClassAut p L K σ m
         (x : Lˣ ⧸ (powMonoidHom (p ^ m) : Lˣ →* Lˣ).range) =
       (Units.map σ.toRingEquiv.toMonoidHom x : Lˣ ⧸ (powMonoidHom (p ^ m) : Lˣ →* Lˣ).range) :=
   QuotientGroup.congrRangePowMonoidHom_mk _ _ x
 
-private theorem padicCompletionPowerClassMap_symm (σ : L ≃ₐ[K] L) (m : ℕ) :
-    (padicCompletionPowerClassMap p L K σ m).symm =
-      padicCompletionPowerClassMap p L K σ.symm m := by
+private theorem padicCompletionPowerClassAut_symm (σ : L ≃ₐ[K] L) (m : ℕ) :
+    (padicCompletionPowerClassAut p L K σ m).symm =
+      padicCompletionPowerClassAut p L K σ.symm m := by
   ext x
   induction x using QuotientGroup.induction_on with
   | H x =>
-    rw [MulEquiv.symm_apply_eq, padicCompletionPowerClassMap_mk, padicCompletionPowerClassMap_mk]
+    rw [MulEquiv.symm_apply_eq, padicCompletionPowerClassAut_mk, padicCompletionPowerClassAut_mk]
     exact congrArg _ (Units.ext (by simp))
 
 /-- An algebra automorphism acts coordinatewise on the completed multiplicative group. -/
@@ -373,7 +373,7 @@ private def padicCompletionUnitsAutMap (σ : L ≃ₐ[K] L) :
 private theorem padicCompletionUnitsAutMap_apply (σ : L ≃ₐ[K] L)
     (x : ↑(padicCompletionUnits p L)) (m : ℕ) :
     (padicCompletionUnitsAutMap p L K σ x).val m =
-      padicCompletionPowerClassMap p L K σ m (x.val m) := by
+      padicCompletionPowerClassAut p L K σ m (x.val m) := by
   rw [padicCompletionUnitsAutMap, padicCompletionUnitsMap_apply]
   induction x.val m using QuotientGroup.induction_on with
   | H a => simp
@@ -385,10 +385,10 @@ private def padicCompletionUnitsMulEquiv (σ : L ≃ₐ[K] L) :
     invFun := padicCompletionUnitsAutMap p L K σ.symm
     left_inv x := by
       ext m
-      simp [← padicCompletionPowerClassMap_symm]
+      simp [← padicCompletionPowerClassAut_symm]
     right_inv x := by
       ext m
-      simp [← padicCompletionPowerClassMap_symm] }
+      simp [← padicCompletionPowerClassAut_symm] }
 
 @[simp]
 private theorem padicCompletionUnitsMulEquiv_apply (σ : L ≃ₐ[K] L)
@@ -434,7 +434,7 @@ theorem padicCompletionUnitsAut_toMonoidHom (σ : L ≃ₐ[K] L) :
 theorem padicCompletionUnitsAut_apply (σ : L ≃ₐ[K] L)
     (x : ↑(padicCompletionUnits p L)) (m : ℕ) :
     (padicCompletionUnitsAut p L K σ x).val m =
-      padicCompletionPowerClassMap p L K σ m (x.val m) := by
+      padicCompletionPowerClassAut p L K σ m (x.val m) := by
   simp [padicCompletionUnitsAut]
 
 /-- The Galois action sends the canonical class of a unit to the class of its conjugate. -/
@@ -563,7 +563,7 @@ theorem padicCompletionUnitsCongr_apply (e : L ≃* L') (x : ↑(padicCompletion
     padicCompletionUnitsMap_apply]
   induction x.val m using QuotientGroup.induction_on with
   | H a =>
-    simp only [padicCompletionPowerClassHom_mk, QuotientGroup.congrRangePowMonoidHom_mk]
+    simp only [padicCompletionPowerClassMap_mk, QuotientGroup.congrRangePowMonoidHom_mk]
     exact congrArg QuotientGroup.mk (Units.ext (by simp))
 
 /-- `padicCompletionUnitsCongr` is `ℤ_p`-linear. -/
@@ -591,8 +591,8 @@ theorem padicCompletionUnitsCongr_aut (e : L ≃* L') (σ : L ≃ₐ[K] L) (σ' 
   rw [padicCompletionUnitsCongr_apply, padicCompletionUnitsAut_apply,
     padicCompletionUnitsAut_apply, padicCompletionUnitsCongr_apply]
   obtain ⟨y, hy⟩ := QuotientGroup.mk_surjective (x.val m)
-  rw [← hy, padicCompletionPowerClassMap_mk, QuotientGroup.congrRangePowMonoidHom_mk,
-    QuotientGroup.congrRangePowMonoidHom_mk, padicCompletionPowerClassMap_mk]
+  rw [← hy, padicCompletionPowerClassAut_mk, QuotientGroup.congrRangePowMonoidHom_mk,
+    QuotientGroup.congrRangePowMonoidHom_mk, padicCompletionPowerClassAut_mk]
   exact congrArg _ (Units.ext (hσ y).symm)
 
 end CongrAut
