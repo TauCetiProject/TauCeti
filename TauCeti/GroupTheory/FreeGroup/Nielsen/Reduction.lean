@@ -61,6 +61,10 @@ Nielsen's theorem, deduced from Nielsen reduction, is in
 
 * `TauCeti.FreeGroup.exists_mem_elementaryNielsenSubgroup_of_reflTransGen`: Nielsen
   transformations compose `FreeGroup.lift t` with elementary Nielsen automorphisms.
+* `TauCeti.FreeGroup.NielsenStep.reflTransGen_conj_inv`,
+  `TauCeti.FreeGroup.NielsenStep.reflTransGen_update_mul_inv`: derived moves.
+* `TauCeti.FreeGroup.IsNielsenReduced.mk'`, `TauCeti.FreeGroup.IsNielsenReduced.of_subtype`:
+  ways to prove that a tuple is Nielsen reduced.
 * `TauCeti.FreeGroup.exists_reflTransGen_nielsenStep_isNielsenReduced`: **Nielsen reduction**;
   finitely many elementary Nielsen transformations make the nontrivial entries of a finite tuple
   Nielsen reduced.
@@ -153,7 +157,7 @@ private theorem entryLt_mul_of_two_mul_cancelLength_eq {u v : FreeGroup α}
   have key := hlex.shortlex_take_append (by simp [hc]) (u⁻¹.toWord.drop (cancelLength u v))
     (k := norm u / 2) (by simp [hc]; omega)
   rwa [← take_cancelLength u v, List.take_append_drop, hv,
-    ← toWord_inv_mul_eq_invRev_drop_append_drop] at key
+    ← toWord_mul_inv_rev_eq_invRev_drop_append_drop] at key
 
 
 end Cancellation
@@ -212,17 +216,18 @@ theorem exists_mem_elementaryNielsenSubgroup_of_reflTransGen {t t' : ι → Free
 
 section Moves
 
-/-- Transformations of the tuple with the entry `t j` inverted give transformations of `t`,
-followed by inverting the entry `j` back. -/
-private theorem reflTransGen_conj_inv (t : ι → FreeGroup α) (j : ι) {s : ι → FreeGroup α}
+/-- Conjugating by an inversion: transformations of the tuple with the entry `t j` inverted,
+followed by inverting the entry `j` back, are transformations of `t`. -/
+theorem NielsenStep.reflTransGen_conj_inv (t : ι → FreeGroup α) (j : ι) {s : ι → FreeGroup α}
     (h : Relation.ReflTransGen NielsenStep (Function.update t j (t j)⁻¹) s) :
     Relation.ReflTransGen NielsenStep t (Function.update s j (s j)⁻¹) :=
   (Relation.ReflTransGen.single (.inv t j)).trans (h.tail (.inv s j))
 
-/-- `t i ↦ t i * (t j)⁻¹` is a composite of elementary Nielsen transformations. -/
-private theorem reflTransGen_update_mul_inv (t : ι → FreeGroup α) {i j : ι} (hij : i ≠ j) :
+/-- Replacing `t i` by `t i * (t j)⁻¹`, for `j ≠ i`, is a composite of elementary Nielsen
+transformations. -/
+theorem NielsenStep.reflTransGen_update_mul_inv (t : ι → FreeGroup α) {i j : ι} (hij : i ≠ j) :
     Relation.ReflTransGen NielsenStep t (Function.update t i (t i * (t j)⁻¹)) := by
-  convert reflTransGen_conj_inv t j (.single (.mul _ hij)) using 1
+  convert NielsenStep.reflTransGen_conj_inv t j (.single (.mul _ hij)) using 1
   funext k
   simp only [Function.update_apply]
   split_ifs <;> simp_all
@@ -233,7 +238,7 @@ private theorem reflTransGen_update_mul_cond (t : ι → FreeGroup α) {i j : ι
     Relation.ReflTransGen NielsenStep t
       (Function.update t i (t i * cond c (t j) (t j)⁻¹)) := by
   cases c
-  · exact reflTransGen_update_mul_inv t hij
+  · exact NielsenStep.reflTransGen_update_mul_inv t hij
   · exact .single (.mul t hij)
 
 /-- For `u = (t i)^{±1}` and `v = (t j)^{±1}`, `j ≠ i`, the entry `t i` can be replaced by
@@ -245,7 +250,7 @@ private theorem reflTransGen_update_cond_mul (t : ι → FreeGroup α) {i j : ι
         (cond b (t i) (t i)⁻¹ * cond c (t j) (t j)⁻¹)⁻¹)) := by
   cases b
   · simpa [Function.update_of_ne hij.symm] using
-      reflTransGen_conj_inv t i (reflTransGen_update_mul_cond _ hij c)
+      NielsenStep.reflTransGen_conj_inv t i (reflTransGen_update_mul_cond _ hij c)
   · simpa using reflTransGen_update_mul_cond t hij c
 
 end Moves
@@ -319,6 +324,18 @@ theorem IsNielsenReduced.mk' {t : ι → FreeGroup α} (h₀ : ∀ i, t i ≠ 1)
   ⟨h₀, fun hu hv huv => h₁ hu hv huv, fun hu hv huv => norm_le_norm_mul_right_of h₁ hu hv huv,
     fun hu hv hw huv hvw => h₂ hu hv hw huv hvw⟩
 
+/-- A tuple whose entries are all nontrivial is Nielsen reduced if its restriction to the indices
+of nontrivial entries is: the two tuples have the same entries. -/
+theorem IsNielsenReduced.of_subtype {t : ι → FreeGroup α}
+    (hr : IsNielsenReduced (fun i : {i // t i ≠ 1} => t i)) (h : ∀ i, t i ≠ 1) :
+    IsNielsenReduced t := by
+  have hrange : Set.range (fun i : {i // t i ≠ 1} => t i) = Set.range t := by
+    ext u
+    exact ⟨fun ⟨i, hi⟩ => ⟨i, hi⟩, fun ⟨i, hi⟩ => ⟨⟨i, h i⟩, hi⟩⟩
+  exact ⟨h, fun hu hv => hr.norm_le_norm_mul_left (hrange ▸ hu) (hrange ▸ hv),
+    fun hu hv => hr.norm_le_norm_mul_right (hrange ▸ hu) (hrange ▸ hv),
+    fun hu hv hw => hr.norm_add_norm_lt (hrange ▸ hu) (hrange ▸ hv) (hrange ▸ hw)⟩
+
 namespace IsNielsenReduced
 
 variable {t : ι → FreeGroup α}
@@ -377,7 +394,7 @@ private theorem le_norm_mul_prod (ht : IsNielsenReduced t) (l : List (FreeGroup 
     have hlt : cancelLength x y < d := hy y rfl
     have hgy := norm_mul_add_two_mul_cancelLength g y
     rw [cancelLength_eq_of_lt (x := x) (by omega)] at hgy
-    have hsurv := two_mul_commonPrefixLength_inv_mul_inv g y
+    have hsurv := two_mul_commonPrefixLength_mul_inv_rev_inv_add_norm g y
     have hyy := (ht.two_mul_cancelLength_le hx hy' hxy).2
     have hpos := ht.norm_pos hy'
     have key := ih (g * y) y (norm y - cancelLength x y) (n + 1) hy'

@@ -48,18 +48,6 @@ open _root_.FreeGroup
 
 variable {α ι : Type*}
 
-/-- If all entries of a tuple are nontrivial and its nontrivial part is Nielsen reduced, then the
-whole tuple is Nielsen reduced. -/
-private theorem isNielsenReduced_of_subtype [DecidableEq α] {t : ι → FreeGroup α}
-    (h : ∀ i, t i ≠ 1) (hr : IsNielsenReduced (fun i : {i // t i ≠ 1} => t i)) :
-    IsNielsenReduced t := by
-  have hrange : Set.range (fun i : {i // t i ≠ 1} => t i) = Set.range t := by
-    ext u
-    exact ⟨fun ⟨i, hi⟩ => ⟨i, hi⟩, fun ⟨i, hi⟩ => ⟨⟨i, h i⟩, hi⟩⟩
-  exact ⟨h, fun hu hv => hr.norm_le_norm_mul_left (hrange ▸ hu) (hrange ▸ hv),
-    fun hu hv => hr.norm_le_norm_mul_right (hrange ▸ hu) (hrange ▸ hv),
-    fun hu hv hw => hr.norm_add_norm_lt (hrange ▸ hu) (hrange ▸ hv) (hrange ▸ hw)⟩
-
 variable [DecidableEq α]
 
 /-- An automorphism sending every basis element to itself or its inverse is a product of
@@ -106,7 +94,7 @@ theorem elementaryNielsenSubgroup_eq_top [Finite α] : elementaryNielsenSubgroup
     rw [show t' = (γ * δ).toMonoidHom ∘ of from funext ht'a, Set.range_comp,
       ← MonoidHom.map_closure, closure_range_of,
       Subgroup.map_top_of_surjective _ (γ * δ).surjective]
-  obtain ⟨σ, hσ⟩ := (isNielsenReduced_of_subtype hne hred).exists_perm_of_closure_eq_top hgen
+  obtain ⟨σ, hσ⟩ := (hred.of_subtype hne).exists_perm_of_closure_eq_top hgen
   have hθ : γ * δ * permAut σ ∈ elementaryNielsenSubgroup α :=
     mem_elementaryNielsenSubgroup_of_forall_eq_or_eq_inv fun a => by
       simpa [ht'a, MulAut.mul_apply] using hσ a

@@ -658,7 +658,7 @@ theorem norm_mul_add_two_mul_cancelLength (x y : FreeGroup α) :
 /-- The part of `y` that survives in `x * y` is a suffix of the reduced word of `x * y`: the
 reduced words of `(x * y)⁻¹` and `y⁻¹` have a common prefix of length
 `(norm (x * y) + norm y - norm x) / 2`. -/
-theorem two_mul_commonPrefixLength_inv_mul_inv (x y : FreeGroup α) :
+theorem two_mul_commonPrefixLength_mul_inv_rev_inv_add_norm (x y : FreeGroup α) :
     2 * List.commonPrefixLength (x * y)⁻¹.toWord y⁻¹.toWord + norm x = norm (x * y) + norm y := by
   have h := norm_inv_mul_add_two_mul_commonPrefixLength (x * y)⁻¹ y⁻¹
   rw [inv_inv, mul_inv_cancel_right, norm_inv_eq, norm_inv_eq] at h
@@ -681,7 +681,7 @@ theorem norm_mul_mul_of_cancelLength_add_lt {x y z : FreeGroup α}
     (h : cancelLength x y + cancelLength y z < norm y) :
     norm (x * y * z) + 2 * cancelLength x y + 2 * cancelLength y z = norm x + norm y + norm z := by
   have h₁ := norm_mul_add_two_mul_cancelLength x y
-  have h₂ := two_mul_commonPrefixLength_inv_mul_inv x y
+  have h₂ := two_mul_commonPrefixLength_mul_inv_rev_inv_add_norm x y
   have h₃ := norm_mul_add_two_mul_cancelLength (x * y) z
   rw [cancelLength_eq_of_lt (g := x * y) (x := y) (by omega)] at h₃
   omega
@@ -692,7 +692,7 @@ theorem norm_mul_mul_add_norm_le {x y z : FreeGroup α}
     (h : norm y ≤ cancelLength x y + cancelLength y z) :
     norm (x * y * z) + norm y ≤ norm x + norm z := by
   have h₁ := norm_mul_add_two_mul_cancelLength x y
-  have h₂ := two_mul_commonPrefixLength_inv_mul_inv x y
+  have h₂ := two_mul_commonPrefixLength_mul_inv_rev_inv_add_norm x y
   have h₃ := norm_mul_add_two_mul_cancelLength (x * y) z
   have h₄ := List.min_commonPrefixLength_le (x * y)⁻¹.toWord y⁻¹.toWord z.toWord
   unfold cancelLength at *
@@ -728,7 +728,7 @@ theorem toWord_mul_eq_invRev_drop_append_drop (x y : FreeGroup α) :
 
 /-- The reduced word of `(x * y)⁻¹` arises by cancelling `cancelLength x y` letters at the
 junction of the reduced words of `y⁻¹` and `x⁻¹`. -/
-theorem toWord_inv_mul_eq_invRev_drop_append_drop (x y : FreeGroup α) :
+theorem toWord_mul_inv_rev_eq_invRev_drop_append_drop (x y : FreeGroup α) :
     (x * y)⁻¹.toWord =
       invRev (y.toWord.drop (cancelLength x y)) ++ x⁻¹.toWord.drop (cancelLength x y) := by
   rw [mul_inv_rev, toWord_mul_eq_invRev_drop_append_drop, cancelLength_inv_inv, inv_inv]
