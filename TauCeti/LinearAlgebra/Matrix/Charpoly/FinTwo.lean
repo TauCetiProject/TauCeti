@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
-public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 
 /-!
 # The characteristic polynomial of a `2 × 2` matrix
@@ -34,9 +33,10 @@ Conversely, the characteristic polynomial itself is determined by the trace and 
 its coefficients recover over any commutative ring. This file states that as an equivalence between
 equal characteristic polynomials and equal (trace, determinant), with no `[Nontrivial R]`.
 
-The same coefficient reading gives integrality of the trace: if the characteristic polynomial of
-`M` over an `A`-algebra comes from `P` over a local ring `A`, and `P` reduces to `(X - u) (X - v)`
-over the residue field, then the trace of `M` comes from `A` and has residue `u + v`.
+The same coefficient reading descends the trace: if the characteristic polynomial of `M` over an
+`A`-algebra comes from `P` over `A`, and `P` maps to `(X - u) (X - v)` along a ring hom
+`f : A →+* F`, then the trace of `M` is the image of some `t : A` with `f t = u + v`. For the
+residue map of a local ring `A`, this is integrality of the trace with residue `u + v`.
 
 ## Main results
 
@@ -55,8 +55,8 @@ over the residue field, then the trace of `M` comes from `A` and has residue `u 
 * `Matrix.charpolyRev_fin_two`: the reversed characteristic polynomial
   `det (1 - X M) = 1 - trace M X + det M X ^ 2`.
 * `TauCeti.exists_algebraMap_eq_trace_fin_two`: a `2 × 2` matrix whose characteristic
-  polynomial comes from `P` over a local ring, with reduction `(X - u) (X - v)`, has integral
-  trace with residue `u + v`.
+  polynomial comes from `P` over `A`, where `P` maps to `(X - u) (X - v)` along `f : A →+* F`,
+  has trace the image of some `t : A` with `f t = u + v`.
 
 ## Provenance
 
@@ -175,27 +175,25 @@ end Matrix
 
 namespace TauCeti
 
-open Polynomial IsLocalRing Matrix
+open Polynomial Matrix
 
-variable {A K : Type*} [CommRing A] [IsLocalRing A] [CommRing K] [Algebra A K]
+variable {A K F : Type*} [CommRing A] [CommRing K] [Algebra A K] [Ring F]
 
-/-- The trace of a `2 × 2` matrix whose characteristic polynomial comes from `P` over `A` is
-integral, and its residue is the sum of the residual roots of `P`. -/
+/-- If the characteristic polynomial of a `2 × 2` matrix `M` over an `A`-algebra comes from `P`
+over `A`, and `P` maps to `(X - C u) * (X - C v)` along a ring hom `f : A →+* F`, then the trace
+of `M` is the image of some `t : A` with `f t = u + v`.
+
+For the residue map of a local ring `A`, this says that the trace is integral and its residue is
+the sum of the residual roots of `P`. -/
 theorem exists_algebraMap_eq_trace_fin_two {M : Matrix (Fin 2) (Fin 2) K} {P : A[X]}
-    {u v : ResidueField A} (hP : P.map (algebraMap A K) = M.charpoly)
-    (hPr : P.map (residue A) = (X - C u) * (X - C v)) :
-    ∃ t : A, algebraMap A K t = M.trace ∧ residue A t = u + v := by
-  rw [show (X - C u) * (X - C v) = X ^ 2 - C (u + v) * X + C (u * v) by
-    simp only [C_add, C_mul]; ring] at hPr
-  refine ⟨-P.coeff 1, ?_, ?_⟩
-  · nontriviality K
-    have h := congrArg (fun p => p.coeff 1) hP
-    simp only [coeff_map, charpoly_fin_two] at h
-    rw [map_neg, h]
-    simp [coeff_C]
-  · have h := congrArg (fun p => p.coeff 1) hPr
-    simp only [coeff_map] at h
-    rw [map_neg, h]
-    simp [coeff_C]
+    {f : A →+* F} {u v : F} (hP : P.map (algebraMap A K) = M.charpoly)
+    (hPf : P.map f = (X - C u) * (X - C v)) :
+    ∃ t : A, algebraMap A K t = M.trace ∧ f t = u + v := by
+  refine ⟨-P.coeff 1, by simp [trace_eq_neg_charpoly_coeff, ← hP], ?_⟩
+  have h : f (P.coeff 1) = -u - v := by
+    simpa [mul_sub, sub_mul, coeff_X, coeff_C] using
+      congrArg (fun p : F[X] => p.coeff 1) hPf
+  rw [map_neg, h]
+  abel
 
 end TauCeti
