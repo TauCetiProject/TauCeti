@@ -73,7 +73,8 @@ theorem deriv_cpow_mul_Gammaℂ_mul_at_one {N : ℝ} (hN : 0 ≤ N) {L : ℂ →
     exact deriv_zero_cpow_mul_at_one _
   have hG : DifferentiableAt ℂ (fun s ↦ (N : ℂ) ^ (s / 2) * Gammaℂ s) 1 :=
     (differentiableAt_cpow_half hN).mul hasDerivAt_Gammaℂ_one.differentiableAt
-  rw [TauCeti.deriv_fun_mul_of_eq_zero hG ?_ h0, cpow_half_one hN.le, Gammaℂ_one]
+  simp only [← smul_eq_mul (a := _ * Gammaℂ _)]
+  rw [TauCeti.deriv_fun_smul_of_eq_zero hG ?_ h0, cpow_half_one hN.le, Gammaℂ_one, smul_eq_mul]
   · ring
   rw [cpow_half_one hN.le, Gammaℂ_one]
   have : (0 : ℝ) < √N := Real.sqrt_pos.mpr hN
