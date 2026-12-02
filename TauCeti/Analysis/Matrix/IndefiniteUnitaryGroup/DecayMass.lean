@@ -70,13 +70,11 @@ theorem integrable_and_integral_rpow_mul_norm_le_of_decay {E : Type*} [Seminorme
     (hak : 2 * finrank ℝ (Matrix n n 𝕜) < a - k)
     (hdecay : ∀ᵐ s ∂μ, ‖f s‖ ≤ (C : ℝ) *
       ‖(((y * j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ^ (-a)) :
-    let r (s : S) := ‖(((y * j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖
-    Integrable (fun s ↦ r s ^ k * ‖f s‖) μ ∧
-      ∫ s, r s ^ k * ‖f s‖ ∂μ ≤
+    Integrable (fun s ↦ ‖(((y * j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ^ k * ‖f s‖) μ ∧
+      ∫ s, ‖(((y * j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ^ k * ‖f s‖ ∂μ ≤
         (C : ℝ) * (3 ^ finrank ℝ (Matrix n n 𝕜) * (a - k) /
           (a - k - 2 * finrank ℝ (Matrix n n 𝕜))) *
           μ.real {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} := by
-  dsimp only
   let r (s : S) := ‖(((y * j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖
   have hbound : (fun s ↦ r s ^ k * ‖f s‖) ≤ᵐ[μ] fun s ↦ (C : ℝ) * r s ^ (-(a - k)) := by
     filter_upwards [hdecay] with s hs
@@ -104,13 +102,11 @@ theorem integrable_and_integral_div_norm_pow_le {J : Matrix n n ℂ}
     [MeasurableSpace (unitaryGroupOf J)] [BorelSpace (unitaryGroupOf J)]
     (μ : Measure (unitaryGroupOf J)) [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ]
     (hJ : J ∈ unitary (Matrix n n ℂ)) (D : ℝ≥0) {A : ℕ} (hA : 4 * (Fintype.card n) ^ 2 < A) :
-    let r (g : unitaryGroupOf J) := ‖((g : GL n ℂ) : Matrix n n ℂ)‖
-    Integrable (fun g ↦ (D : ℝ) * (2 / r g) ^ A) μ ∧
-      ∫ g, (D : ℝ) * (2 / r g) ^ A ∂μ ≤
+    Integrable (fun g : unitaryGroupOf J ↦ (D : ℝ) * (2 / ‖((g : GL n ℂ) : Matrix n n ℂ)‖) ^ A) μ ∧
+      ∫ g, (D : ℝ) * (2 / ‖((g : GL n ℂ) : Matrix n n ℂ)‖) ^ A ∂μ ≤
         (D : ℝ) * 2 ^ A * (3 ^ (2 * (Fintype.card n) ^ 2) * A /
           (A - 4 * (Fintype.card n : ℝ) ^ 2)) *
           μ.real {g | ‖((g : GL n ℂ) : Matrix n n ℂ) - 1‖ ≤ 1} := by
-  dsimp only
   have hd : finrank ℝ (Matrix n n ℂ) = 2 * (Fintype.card n) ^ 2 := by
     rw [Module.finrank_matrix, Complex.finrank_real_complex]
     ring
@@ -123,11 +119,14 @@ theorem integrable_and_integral_div_norm_pow_le {J : Matrix n n ℂ}
   refine ⟨(integrable_norm_rpow_neg μ hJ hA').const_mul _, ?_⟩
   have hball := (isCompact_setOf_norm_sub_le (Unitary.isUnit_coe (U := ⟨J, hJ⟩)) 1 1).measure_ne_top
     (μ := μ)
+  have hdim : 2 * (finrank ℝ (Matrix n n ℂ) : ℝ) = 4 * (Fintype.card n : ℝ) ^ 2 := by
+    rw [hd]
+    push_cast
+    ring
   have hmass := integral_norm_mul_rpow_neg_le μ hJ (.id _) hball 1 hA'
-  simp only [MonoidHom.id_apply, one_mul, hd, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_pow,
-    ← mul_assoc] at hmass
-  rw [show (2 : ℝ) * 2 = 4 by norm_num] at hmass
+  rw [hdim, hd] at hmass
   rw [integral_const_mul, mul_assoc ((D : ℝ) * 2 ^ A)]
-  exact mul_le_mul_of_nonneg_left hmass (by positivity)
+  exact mul_le_mul_of_nonneg_left (by simpa only [MonoidHom.id_apply, one_mul] using hmass)
+    (by positivity)
 
 end Matrix.unitaryGroupOf
