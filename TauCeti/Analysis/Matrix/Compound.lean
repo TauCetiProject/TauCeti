@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Matrix.Eigenvalues.Gram
 public import TauCeti.LinearAlgebra.Matrix.Compound
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Data.Finset.Sort
 
 /-!
@@ -69,7 +70,8 @@ theorem IsHermitian.l2_opNorm_compound_eq_diagonal {A : Matrix n n 𝕜}
   let V : unitaryGroup (Set.powersetCard n r) 𝕜 := ⟨_, hU⟩
   conv_lhs => rw [hA.spectral_theorem]
   rw [Unitary.conjStarAlgAut_apply, star_eq_conjTranspose,
-    compound_mul, compound_mul, compound_conjTranspose, ← star_eq_conjTranspose]
+    compound_mul, compound_mul, compound_conjTranspose, ← star_eq_conjTranspose,
+    ← Unitary.coe_star (U := V)]
   exact (CStarRing.norm_mul_coe_unitary _ (star V)).trans (CStarRing.norm_coe_unitary_mul V _)
 
 /-- The Euclidean operator norm of the `r`-th compound matrix is the product of the first `r`
@@ -84,9 +86,8 @@ theorem l2_opNorm_compound (A : Matrix m n 𝕜) (r : ℕ) :
     let e : Fin (Fintype.card n) ≃ n := Fintype.equivOfCardEq (Fintype.card_fin _)
     have he (i : Fin (Fintype.card n)) :
         ‖(RCLike.ofReal (hG.eigenvalues (e i)) : 𝕜)‖ = T.singularValues i ^ 2 := by
-      rw [RCLike.norm_ofReal]
-      simp only [IsHermitian.eigenvalues, e, Equiv.symm_apply_apply,
-        eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues, T, abs_sq]
+      rw [RCLike.norm_ofReal, hG.eigenvalues_apply_equivOfCardEq,
+        eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues, abs_sq]
     have hd : Antitone fun i ↦ ‖(RCLike.ofReal (hG.eigenvalues (e i)) : 𝕜)‖ := by
       intro i j hij
       dsimp only
