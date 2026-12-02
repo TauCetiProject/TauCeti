@@ -243,13 +243,9 @@ theorem sepDist_two_mul_le [IsMarkovKernel κ] [IsProbabilityMeasure π]
   set ρ := (κ ^ t) x ⊓ (κ ^ t) y
   have : IsFiniteMeasure ρ := isFiniteMeasure_of_le _ inf_le_left
   have hm : 1 - κ.tvBetweenStarts t ≤ ρ.real univ := by
-    have h := congrArg ENNReal.toReal
-      (etvDist_eq_two_mul_measure_univ_sub_inf (μ := (κ ^ t) x) (ν := (κ ^ t) y) (by simp))
-    rw [← ofReal_tvDist, ENNReal.toReal_ofReal tvDist_nonneg, measure_univ, ENNReal.toReal_mul,
-      ENNReal.toReal_sub_of_le ((Measure.le_iff'.1 inf_le_left univ).trans_eq measure_univ)
-        ENNReal.one_ne_top] at h
-    simp only [ENNReal.toReal_ofNat, ENNReal.toReal_one, ← measureReal_def] at h
-    linarith [κ.tvDist_pow_apply_div_two_le_tvBetweenStarts (t := t) x y]
+    linarith [probReal_univ (μ := (κ ^ t) x),
+      κ.tvDist_pow_apply_div_two_le_tvBetweenStarts (t := t) x y,
+      tvDist_eq_two_mul_measureReal_univ_sub_inf (μ := (κ ^ t) x) (ν := (κ ^ t) y) (by simp)]
   -- By Sedrakyan's lemma, the squared mass of `ρ` is at most `κ^(2t)(x, y) / π {y}`.
   have hcs : ρ.real univ ^ 2 ≤
       ∑ z, ((κ ^ t) x).real {z} * ((κ ^ t) y).real {z} / π.real {z} := by

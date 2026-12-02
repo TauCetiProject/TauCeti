@@ -250,29 +250,14 @@ measure `μ` dominates `(1 - s) • ν` at every point, then half the total vari
 theorem tvDist_div_two_le_of_forall_one_sub_mul_le [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] {s : ℝ} (h : ∀ x, (1 - s) * ν.real {x} ≤ μ.real {x}) :
     tvDist μ ν / 2 ≤ s := by
-  set c := ENNReal.ofReal (1 - s)
-  -- Summing the pointwise bound over the points of a measurable set gives `c • ν ≤ μ`.
-  have hμ : c • ν ≤ μ := by
-    refine Measure.le_iff.2 fun A hA ↦ ?_
-    rw [← Measure.tsum_indicator_apply_singleton _ A hA,
-      ← Measure.tsum_indicator_apply_singleton μ A hA]
-    refine tsum_le_tsum fun x ↦ Set.indicator_le_indicator ?_
-    rw [smul_apply, smul_eq_mul, ← ofReal_measureReal, ← ofReal_measureReal,
-      ← ENNReal.ofReal_mul' measureReal_nonneg]
-    exact ENNReal.ofReal_le_ofReal (h x)
-  -- Evaluating at `univ` gives `c ≤ 1`, that is `0 ≤ s`, so `c • ν` also lies below `ν`.
-  have hc : c ≤ 1 := by simpa [c] using Measure.le_iff'.1 hμ Set.univ
-  have hs : 0 ≤ s := by linarith [ENNReal.ofReal_le_one.1 hc]
-  have hν : c • ν ≤ ν := Measure.le_iff'.2 fun A ↦ mul_le_of_le_one_left' hc
-  -- The common part `μ ⊓ ν` has mass at least `c`, so `etvDist μ ν ≤ 2 (1 - c) ≤ 2 s`.
-  have hinf : c ≤ (μ ⊓ ν) Set.univ := by
-    simpa [c] using Measure.le_iff'.1 (le_inf hμ hν) Set.univ
-  rw [div_le_iff₀ two_pos, ← ENNReal.ofReal_le_ofReal_iff (mul_nonneg hs zero_le_two),
-    ofReal_tvDist, etvDist_eq_two_mul_measure_univ_sub_inf (by simp), measure_univ, mul_comm s,
-    ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
-  gcongr
-  refine (tsub_le_tsub_left hinf 1).trans (tsub_le_iff_right.2 ?_)
-  simpa using ENNReal.ofReal_add_le (p := s) (q := 1 - s)
+  -- Summing the pointwise bound over the points of a measurable set gives `(1 - s) • ν ≤ μ`.
+  refine tvDist_div_two_le_of_smul_le <| Measure.le_iff.2 fun A hA ↦ ?_
+  rw [← Measure.tsum_indicator_apply_singleton _ A hA,
+    ← Measure.tsum_indicator_apply_singleton μ A hA]
+  refine tsum_le_tsum fun x ↦ Set.indicator_le_indicator ?_
+  rw [smul_apply, smul_eq_mul, ← ofReal_measureReal, ← ofReal_measureReal,
+    ← ENNReal.ofReal_mul' measureReal_nonneg]
+  exact ENNReal.ofReal_le_ofReal (h x)
 
 end Overlap
 
