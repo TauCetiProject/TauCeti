@@ -274,6 +274,15 @@ theorem indexCohomologyComplex_d (q : ℤ) :
     (m.indexCohomologyComplex hM k).d (q + 1) q = ModuleCat.ofHom (m.indexCohomologyD hM k q) := by
   simp only [indexCohomologyComplex, ChainComplex.of_d]
 
+/-- The differential of `indexCohomologyComplex`, applied to a family, is `indexCohomologyD`. -/
+theorem indexCohomologyComplex_d_hom_apply (q : ℤ)
+    (c : {x : P // ind x = q + 1} → hM.cohomologyGrading k) :
+    ((m.indexCohomologyComplex hM k).d (q + 1) q).hom c = m.indexCohomologyD hM k q c := by
+  rw [indexCohomologyComplex_d]
+  -- The source of the differential is `ModuleCat.of` of the families only after unfolding
+  -- `indexCohomologyComplex_X`, so `ModuleCat.hom_ofHom` does not rewrite here.
+  rfl
+
 /-- **The classical complex is the complex of families in `H^k(ℳ)`**: the classical complex in
 coefficient degree `k`, whose terms are products of cohomology objects of shifted complexes, is
 isomorphic to `indexCohomologyComplex`, whose terms are families indexed by the generators with
