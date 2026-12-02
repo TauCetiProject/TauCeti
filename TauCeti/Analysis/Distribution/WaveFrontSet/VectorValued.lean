@@ -46,6 +46,8 @@ such a sum is contained in that of `T`
   cone serve all components.
 * `Distribution.isOpen_diff_vectorWaveFrontSet`, `Distribution.smul_mem_vectorWaveFrontSet_iff`:
   it is closed in `Ω × (E \ {0})` for finite-dimensional `F`, and conic.
+* `Distribution.exists_isOpen_cone_forall_notMem_vectorWaveFrontSet`: a point outside it has a
+  neighbourhood `U × Γ` outside it, with `Γ` an open cone.
 * `Distribution.sum_mapCLM_toSpanSingleton_coord`: `T` is the sum of its frame components times the
   basis vectors.
 * `Distribution.mapCLM_coord_sum_mapCLM_toSpanSingleton`: conversely, the frame components of
@@ -374,6 +376,20 @@ theorem isOpen_diff_vectorWaveFrontSet (T : 𝓓'(Ω, F)) :
     ⟨⟨hx, hφ⟩, hξΓ, hξ⟩] with q hq
   exact ⟨⟨hq.1.1, hq.2.2⟩, (notMem_vectorWaveFrontSet_iff hq.1.1 hq.2.2).2
     ⟨φ, hq.1.2, Γ, hΓ, hq.2.1, hcone, hdecay⟩⟩
+
+/-- **A conic neighbourhood without singularities.** If `(x, ξ)`, with `x ∈ Ω` and `ξ ≠ 0`, lies
+outside the wave front set of `T`, then so does every point of `U × Γ`, for an open neighbourhood
+`U ⊆ Ω` of `x` and an open cone `Γ` containing `ξ`. -/
+theorem exists_isOpen_cone_forall_notMem_vectorWaveFrontSet {T : 𝓓'(Ω, F)} {x ξ : E}
+    (hx : x ∈ Ω) (hξ : ξ ≠ 0) (h : (x, ξ) ∉ T.vectorWaveFrontSet) :
+    ∃ U Γ : Set E, IsOpen U ∧ x ∈ U ∧ U ⊆ Ω ∧ IsOpen Γ ∧ ξ ∈ Γ ∧
+      (∀ t : ℝ, 0 < t → ∀ η ∈ Γ, t • η ∈ Γ) ∧
+        ∀ y ∈ U, ∀ η ∈ Γ, (y, η) ∉ T.vectorWaveFrontSet := by
+  obtain ⟨φ, hφ, Γ, hΓ, hξΓ, hcone, hdecay⟩ := (notMem_vectorWaveFrontSet_iff hx hξ).1 h
+  refine ⟨Ω ∩ {y | φ y ≠ 0}, Γ, Ω.isOpen.inter (isOpen_ne_fun φ.continuous continuous_const),
+    ⟨hx, hφ⟩, inter_subset_left, hΓ, hξΓ, hcone, fun y hy η hη hp ↦ ?_⟩
+  exact (notMem_vectorWaveFrontSet_iff hy.1 (vectorWaveFrontSet_subset T hp).2).2
+    ⟨φ, hy.2, Γ, hΓ, hη, hcone, hdecay⟩ hp
 
 /-- **The projection of the wave front set is the singular support** (Hörmander I,
 Proposition 8.1.3), for distributions with values in a finite-dimensional space: `T` is a smooth
