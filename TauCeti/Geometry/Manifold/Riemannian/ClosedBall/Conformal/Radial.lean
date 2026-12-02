@@ -29,8 +29,8 @@ outer-boundary form of the Herglotz condition.
 For `φ(s) = s² - 2s`, `b′(r) = e^{r⁴ - 2r²} (2r² - 1)²`
 (`TauCeti.deriv_mul_exp_sq_sq_sub_two_mul_sq`), so `b′(1) = e^{-1} > 0` and the unit sphere is
 strictly convex for `n ≥ 1`
-(`TauCeti.isStrictlyConvexBoundary_closedBall_rescale_exp_two_mul_sq_sub_two_mul`), although
-`b′(1/√2) = 0`: the outer-boundary test does not give `b′ > 0` on `(0, 1]`.
+(`TauCeti.isStrictlyConvexBoundary_closedBall_rescale_exp_two_mul_sq_sub_two_mul_comp_norm_sq`),
+although `b′(1/√2) = 0`: the outer-boundary test does not give `b′ > 0` on `(0, 1]`.
 
 ## References
 
@@ -48,11 +48,6 @@ noncomputable section
 namespace TauCeti
 
 variable {n : ℕ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- For an analytic `φ : ℝ → ℝ`, the conformal factor `x ↦ e^{2φ(|x|²)}` is analytic. -/
-theorem contDiff_exp_two_mul_comp_norm_sq {φ : ℝ → ℝ} (hφ : ContDiff ℝ ω φ) :
-    ContDiff ℝ ω fun y : E ↦ Real.exp (2 * φ (‖y‖ ^ 2)) :=
-  Real.contDiff_exp.comp (contDiff_const.mul (hφ.comp (contDiff_norm_sq ℝ)))
 
 /-- On the unit sphere, `x ↦ e^{2φ(|x|²)}` has derivative `4 φ′(1) e^{2φ(1)}` in the radial
 direction. -/
@@ -206,7 +201,8 @@ theorem deriv_mul_exp_sq_sq_sub_two_mul_sq (r : ℝ) :
 
 /-- **Check: `φ(s) = s² - 2s`.** For `n ≥ 1` and `ĝ = e^{2(|x|⁴ - 2|x|²)} g`, `b′(1) = e^{-1} > 0`,
 so the unit sphere is strictly convex; yet `b′(1/√2) = 0`, so `b′ > 0` fails on `(0, 1]`. -/
-theorem isStrictlyConvexBoundary_closedBall_rescale_exp_two_mul_sq_sub_two_mul [NeZero n] :
+theorem isStrictlyConvexBoundary_closedBall_rescale_exp_two_mul_sq_sub_two_mul_comp_norm_sq
+    [NeZero n] :
     (letI : RiemannianBundle (fun x : closedBall (0 : E) 1 ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
         ⟨(closedBallEuclideanMetric.rescale
           ((fun y : E ↦ Real.exp (2 * (fun s : ℝ ↦ s ^ 2 - 2 * s) (‖y‖ ^ 2))) ∘ Subtype.val)
