@@ -123,11 +123,30 @@ def barraudCorneaBasepointCocycle
     continuation := fun x y ↦ by
       simpa only [barraudCorneaCocycle_eq_mooreTwistingCocycle] using ν.continuation x y }
 
+/-- The entries of the continuation cocycle of a homotopy of collapse maps onto different points:
+the point chain of the track path of `H` at `x` on the diagonal, plus the push-forward of the chain
+of the marked homotopy along the evaluation of the marked trajectory space into Moore paths. -/
+@[simp]
+theorem barraudCorneaBasepointCocycle_ν
+    (T : S.MarkedHomotopy
+      (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hc))
+    (x y : criticalPoints 𝓘(ℝ, E) f) :
+    (hX.barraudCorneaBasepointCocycle hf hdense hθ₀ hθ₁ hc H T).ν x y =
+      Matrix.diagonal (fun x ↦ pathChainPoint R (H.mooreTrackPath (hθ₀ x) (hθ₁ x))) x y +
+        (cubicalChainModuleEquiv (MoorePathBetween Y y₀ y₁) (MooreLoopSpace Y y₁) R).symm
+          (cubicalChainSumMap R (markedPathEvaluation (c := ((↑) : criticalPoints 𝓘(ℝ, E) f → M))
+            (e := fun x y ↦ (hX.morseLevelPath hf
+              (subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense x y))).comp
+                (ContinuousMap.inclusion (morseBrokenTrajectorySpace_subset _ _)))
+            (fun _ _ _ ↦ hX.source_morseLevelPath ..) (fun _ _ _ ↦ hX.target_morseLevelPath ..)
+            hθ₀ hθ₁ H x y) (T.chain x y)) :=
+  TwistingChainSystem.MarkedHomotopy.moorePathHomotopyCocycle_ν ..
+
 /-- The entries of the continuation cocycle of a homotopy of collapse maps onto different points
 are those of the continuation cocycle
 `TauCeti.TwistingChainSystem.MarkedHomotopy.moorePathHomotopyCocycle` of `H` for the evaluations of
 the trajectory spaces into Moore paths. -/
-theorem barraudCorneaBasepointCocycle_ν
+theorem barraudCorneaBasepointCocycle_ν_eq_moorePathHomotopyCocycle_ν
     (T : S.MarkedHomotopy
       (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hc))
     (x y : criticalPoints 𝓘(ℝ, E) f) :
@@ -192,7 +211,7 @@ theorem quasiIso_dgMorseComplexBasepointHom (hMS : hX.IsMorseSmale)
   (BimoduleContinuationCocycle.quasiIso_continuationHom_iff_of_eq 𝓕
     (hX.barraudCorneaCocycle_eq_mooreTwistingCocycle hf hdense hθ₀ hc S)
     (hX.barraudCorneaCocycle_eq_mooreTwistingCocycle hf hdense hθ₁ hc S) _ _
-    (hX.barraudCorneaBasepointCocycle_ν hf hdense hθ₀ hθ₁ hc H T)).mpr
+    (hX.barraudCorneaBasepointCocycle_ν_eq_moorePathHomotopyCocycle_ν hf hdense hθ₀ hθ₁ hc H T)).mpr
     (TwistingChainSystem.MarkedHomotopy.quasiIso_continuationHom_moorePathHomotopyCocycle _ _ _
       hθ₀ hθ₁ H (fun _ _ hxy ↦ hM (by exact_mod_cast hxy)) T 𝓕)
 
