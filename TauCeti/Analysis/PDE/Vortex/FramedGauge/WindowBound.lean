@@ -340,24 +340,18 @@ theorem exists_norm_iteratedFDeriv_gaugeTransform_apply_le_of_isBounded {m : ℕ
     ‖EuclideanSpace.proj (𝕜 := ℝ) p.2‖ * C p.1
   refine ⟨B, fun a ha i n hn z ↦ ?_⟩
   have hn' : ((n : ℕ) : WithTop ℕ∞) ≤ ∞ := by exact_mod_cast le_top
-  -- The coordinate `z ↦ y_a(z) i` reads the joint map along `z ↦ (a, 0) + (0, z)`.
+  -- The coordinate `z ↦ y_a(z) i` is the slice of the joint coordinate map along `z ↦ (a, z)`.
   set H := EuclideanSpace.proj (𝕜 := ℝ) i ∘ fun q : (Fin m → ℂ) × ℂ ↦ normalizedVortex q.1 q.2
-  have hH : ContDiff ℝ ∞ fun q ↦ H ((a, 0) + q) :=
-    ((EuclideanSpace.proj (𝕜 := ℝ) i).contDiff.comp hY).comp
-      ((contDiff_const (c := ((a, 0) : (Fin m → ℂ) × ℂ))).add contDiff_id)
   have heq : (fun z ↦ gaugeTransform (polynomialGauge a) (polynomialVortex (monicOfCoeff a)) z i) =
-      (fun q ↦ H ((a, 0) + q)) ∘ ContinuousLinearMap.inr ℝ (Fin m → ℂ) ℂ := by
+      fun z ↦ H (a, z) := by
     funext z
     simp [H, normalizedVortex_def]
-  have hinr : ‖ContinuousLinearMap.inr ℝ (Fin m → ℂ) ℂ‖ ^ n ≤ 1 :=
-    pow_le_one₀ (norm_nonneg _) (ContinuousLinearMap.norm_inr_le_one ℝ _ _)
-  have h₁ := (ContinuousLinearMap.inr ℝ (Fin m → ℂ) ℂ).norm_iteratedFDeriv_comp_right_le hH z hn'
-  rw [ContinuousLinearMap.inr_apply, iteratedFDeriv_comp_add_left, Prod.mk_add_mk, add_zero,
-    zero_add] at h₁
+  have h₁ := (((EuclideanSpace.proj (𝕜 := ℝ) i).contDiff.comp hY).contDiffAt
+    (x := (a, z))).norm_iteratedFDeriv_prod_right_le n hn'
   have h₂ := (EuclideanSpace.proj (𝕜 := ℝ) i).norm_iteratedFDeriv_comp_left
     (hY.contDiffAt (x := (a, z))) hn'
   rw [heq]
-  calc _ ≤ ‖iteratedFDeriv ℝ n H (a, z)‖ := h₁.trans (mul_le_of_le_one_right (norm_nonneg _) hinr)
+  calc _ ≤ ‖iteratedFDeriv ℝ n H (a, z)‖ := h₁
     _ ≤ ‖EuclideanSpace.proj (𝕜 := ℝ) i‖ * C n :=
         h₂.trans (mul_le_mul_of_nonneg_left (hC n a ha z) (norm_nonneg _))
     _ ≤ B := hB (⟨n, Nat.lt_succ_iff.2 hn⟩, i)
