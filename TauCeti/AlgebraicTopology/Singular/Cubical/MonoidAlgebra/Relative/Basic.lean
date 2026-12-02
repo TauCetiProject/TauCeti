@@ -34,6 +34,8 @@ differential `b`.
   chain complex of a space are the homogeneous elements of the algebra of cubical chains with
   differential zero.
 * `TauCeti.exists_isRepresentingChain`: every relative class is represented.
+* `TauCeti.IsRepresentingChain.map`: the push-forward of a representing chain along a map of
+  pairs represents the image of the class.
 * `TauCeti.IsRepresentingCycle.exists_isRepresentingChain`: a relative class is represented by a
   chain with a prescribed boundary.
 * `TauCeti.IsRepresentingChain.exists_cubicalChainDifferential_eq_sub_add`: when
@@ -149,6 +151,21 @@ theorem exists_isRepresentingChain {n : ℕ}
     ∃ a : normalizedCubicalChainAlgebra X k, IsRepresentingChain a μ := by
   obtain ⟨c, hc⟩ := (TopPair.ofSubset A).exists_isCubicalRepresentative k μ
   exact ⟨_, c, rfl, hc⟩
+
+/-- **Push-forward of a representing chain.** If `a` represents the class `μ` of `Hₙ(X, A)` and
+the continuous map `g : X → Y` carries `A` into `B`, then the push-forward of `a` along `g`
+represents the image of `μ` in `Hₙ(Y, B)`. -/
+theorem IsRepresentingChain.map {Y : TopCat.{u}} {B : Set Y} (g : X ⟶ Y) (hg : Set.MapsTo g A B)
+    {n : ℕ} {μ : ((TopPair.ofSubset A).cubicalChainComplex k).homology n}
+    {a : normalizedCubicalChainAlgebra X k} (ha : IsRepresentingChain a μ) :
+    IsRepresentingChain (cubicalChainSumMap k g.hom a)
+      ((HomologicalComplex.homologyMap
+        (TopPair.cubicalChainComplexMap k (TopPair.ofSubsetMap g hg)) n).hom μ) := by
+  obtain ⟨c, rfl, hc⟩ := ha
+  refine ⟨_, ?_, hc.map (TopPair.ofSubsetMap g hg)⟩
+  rw [cubicalChainSumMap_lof, TopPair.ofSubsetMap_fst]
+  -- The ambient space of the pair `(Y, B)` is `Y`.
+  rfl
 
 /-- An element `a` of the algebra of normalized cubical chains of `X` is a **cycle of `A`
 representing** the class `ν` of the cubical homology `Hₘ(A)` when it is the image of an
