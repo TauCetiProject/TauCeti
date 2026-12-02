@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.GroupTheory.IsPerfect
+import Mathlib.GroupTheory.SpecificGroups.Alternating.KleinFour
 import Mathlib.GroupTheory.SpecificGroups.Dihedral
 import Mathlib.Tactic.Simproc.Factors
-import TauCeti.GroupTheory.Perm.TransitiveGroupLabel.Classification
-import TauCeti.GroupTheory.Perm.TransitiveGroupLabel.Solvable
-import TauCeti.RepresentationTheory.CharacterTable.Dixon.ClassData.Alternating.Four
 import TauCeti.RepresentationTheory.CharacterTable.Solvable
 
 /-!
@@ -26,7 +25,8 @@ namespace TauCeti
 
 example : Group.IsSolvable (alternatingGroup (Fin 4)) := by
   apply isSolvable_of_card_primeFactors_le_two
-  simp only [natCard_alternatingGroup_four, Nat.primeFactors, Nat.primeFactorsList_ofNat]
+  simp only [alternatingGroup.card_of_card_eq_four (α := Fin 4) (by simp),
+    Nat.primeFactors, Nat.primeFactorsList_ofNat]
   decide
 
 example : Group.IsSolvable (DihedralGroup 6) := by
@@ -35,12 +35,14 @@ example : Group.IsSolvable (DihedralGroup 6) := by
 
 example : (Nat.card (alternatingGroup (Fin 5))).primeFactors.card = 3 := by
   have horder : Nat.card (alternatingGroup (Fin 5)) = 60 := by
-    simpa only [referenceSubgroup_five_three] using natCard_referenceSubgroup_five_three
+    rw [nat_card_alternatingGroup, Nat.card_fin]
+    decide
   simp only [horder, Nat.primeFactors, Nat.primeFactorsList_ofNat]
   decide
 
 example : ¬ Group.IsSolvable (alternatingGroup (Fin 5)) := by
-  rw [← referenceSubgroup_five_three]
-  exact not_isSolvable_referenceSubgroup_five_three
+  let : Group.IsPerfect (alternatingGroup (Fin 5)) :=
+    ⟨commutator_alternatingGroup_eq_top (by simp)⟩
+  exact Group.IsPerfect.not_isSolvable _
 
 end TauCeti
