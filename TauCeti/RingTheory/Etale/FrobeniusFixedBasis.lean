@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CharP.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.RingTheory.Etale.Basic
 public import TauCeti.RingTheory.Etale.JacobianOpen
+public import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 
 /-!
 # Coordinate algebras of Frobenius-fixed vectors and bases
@@ -43,10 +44,12 @@ is an idempotent and inverting `s` cuts out a clopen piece: the algebra of fixed
 quotient of the algebra of tuples (`Matrix.FrobeniusFixedBasisAlgebra.algebraMap_surjective`),
 hence finite étale over `R` (`Matrix.FrobeniusFixedBasisAlgebra.finite`).
 
-The algebra of fixed bases is the coordinate algebra of the basis torsor of the free Frobenius
-module with matrix `A`: over it the module acquires the tautological fixed basis, the columns of
-`Matrix.FrobeniusFixedBasisAlgebra.universalMatrix`. Here the scalar ring is `R` itself, the case
-`n = 1` of modules over the truncated Witt vectors `W_n(R)`.
+The algebra of fixed bases represents the fixed bases of the free Frobenius module with matrix `A`,
+and over it the module acquires the tautological fixed basis, the columns of
+`Matrix.FrobeniusFixedBasisAlgebra.universalMatrix`. In characteristic `p` with `q = p ^ a`, `a ≥ 1`
+and `A` invertible, it is expected to be the coordinate algebra of the `GL_ι(𝔽_q)`-torsor of fixed
+bases; the torsor structure and faithful flatness are not proved in this file. Here the scalar ring
+is `R` itself, the case `n = 1` of modules over the truncated Witt vectors `W_n(R)`.
 
 ## Main definitions
 
@@ -98,6 +101,14 @@ noncomputable def frobeniusMul {S : Type*} [CommRing S] [Algebra R S] {κ : Type
 theorem frobeniusMul_def {S : Type*} [CommRing S] [Algebra R S] {κ : Type*} (Y : Matrix ι κ S) :
     A.frobeniusMul q Y = A.map (algebraMap R S) * Y.map (· ^ q) :=
   (rfl)
+
+/-- The Frobenius `Y ↦ A * Y ^ q` commutes with base change along an `R`-algebra map. -/
+@[simp]
+theorem frobeniusMul_map {S T : Type*} [CommRing S] [Algebra R S] [CommRing T] [Algebra R T]
+    {κ : Type*} (f : S →ₐ[R] T) (Y : Matrix ι κ S) :
+    A.frobeniusMul q (Y.map f) = (A.frobeniusMul q Y).map f := by
+  ext i k
+  simp [frobeniusMul_def, Matrix.mul_apply]
 
 /-- The equations `X x = ∑ j, A x.1 j * X (j, x.2) ^ q` on the entries `X (i, k)` of a matrix
 `X : Matrix ι κ`, written as polynomials that vanish. Their common zeros in an `R`-algebra `S` are
@@ -152,20 +163,16 @@ theorem frobeniusMul_universalMatrix :
       (A.frobeniusFixedRelation q κ (i, k)) = 0 :=
     Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span ⟨(i, k), rfl⟩)
   rw [frobeniusFixedRelation_def, map_sub, sub_eq_zero] at h
-  rw [universalMatrix_apply, h, map_sum, frobeniusMul_def, Matrix.mul_apply]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [map_apply, map_apply, universalMatrix_apply, ← Ideal.Quotient.mk_algebraMap,
-    MvPolynomial.algebraMap_eq, map_mul, map_pow]
+  rw [universalMatrix_apply, h]
+  simp [frobeniusMul_def, Matrix.mul_apply, universalMatrix_apply,
+    ← Ideal.Quotient.mk_algebraMap]
 
 variable {S : Type*} [CommRing S] [Algebra R S]
 
 /-- The image of the universal matrix under an algebra map has fixed columns. -/
-@[simp]
 theorem frobeniusMul_map_universalMatrix (f : A.FrobeniusFixedTupleAlgebra q κ →ₐ[R] S) :
     A.frobeniusMul q (universalMatrix.map f) = universalMatrix.map f := by
-  conv_rhs => rw [← frobeniusMul_universalMatrix]
-  ext i k
-  simp [frobeniusMul_def, Matrix.mul_apply]
+  rw [frobeniusMul_map, frobeniusMul_universalMatrix]
 
 /-- Two algebra maps out of the algebra of tuples of fixed vectors agree when they agree on the
 universal matrix. -/
@@ -301,45 +308,43 @@ theorem finite [Finite κ] (hA : IsUnit A.det) (hq : 2 ≤ q) :
   have hN : Submodule.span R (Set.range fun e : ι × κ → Fin q ↦
       ∏ x, (universalMatrix : Matrix ι κ (A.FrobeniusFixedTupleAlgebra q κ)) x.1 x.2 ^
         (e x : ℕ)) = ⊤ := by
-    rw [eq_top_iff]
-    rintro v -
-    obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective v
-    induction f using MvPolynomial.induction_on' with
-    | monomial u a =>
-      rw [monomial_eq, map_mul, ← MvPolynomial.algebraMap_eq, Ideal.Quotient.mk_algebraMap,
-        ← Algebra.smul_def, map_finsuppProd, Finsupp.prod_fintype _ _ (by simp)]
-      have hu := prod_pow_mem_span hA hq (⇑u)
-      simp only [universalMatrix_apply] at hu
-      exact Submodule.smul_mem _ _ hu
-    | add f g hf hg =>
-      rw [map_add]
-      exact add_mem hf hg
+    rw [eq_top_iff, ← Ideal.span_range_mk_monomial_eq_top, Submodule.span_le]
+    rintro _ ⟨u, rfl⟩
+    dsimp only
+    rw [monomial_eq, C_1, one_mul, map_finsuppProd, Finsupp.prod_fintype _ _ (by simp)]
+    simpa only [universalMatrix_apply, map_pow, Prod.mk.eta, SetLike.mem_coe] using
+      prod_pow_mem_span hA hq ⇑u
   exact ⟨hN ▸ Submodule.fg_span (Set.finite_range _)⟩
 
 end Finite
 
-section CharP
+section ExpChar
 
-variable [DecidableEq ι] (p a : ℕ) [Fact p.Prime] [CharP R p]
+variable [DecidableEq ι] (p a : ℕ) [ExpChar R p]
 
-/-- In characteristic `p`, with `q = p ^ a`, the determinant `s` of the universal square matrix
-satisfies `s = det A * s ^ q`, because `x ↦ x ^ q` is a ring endomorphism. -/
+/-- In exponential characteristic `p`, with `q = p ^ a`, the determinant `s` of the universal
+square matrix satisfies `s = det A * s ^ q`, because `x ↦ x ^ q` is a ring endomorphism. -/
 theorem det_universalMatrix_eq :
     (universalMatrix : Matrix ι ι (A.FrobeniusFixedTupleAlgebra (p ^ a) ι)).det =
       algebraMap R _ A.det * universalMatrix.det ^ p ^ a := by
   set mk := Ideal.Quotient.mk (Ideal.span (Set.range (A.frobeniusFixedRelation (p ^ a) ι)))
   set X : Matrix ι ι (MvPolynomial (ι × ι) R) := of fun i k ↦ MvPolynomial.X (i, k)
   have hU : (universalMatrix : Matrix ι ι (A.FrobeniusFixedTupleAlgebra (p ^ a) ι)) =
-      mk.mapMatrix X := (rfl)
-  have hpow : (universalMatrix : Matrix ι ι (A.FrobeniusFixedTupleAlgebra (p ^ a) ι)).map
-      (· ^ p ^ a) = mk.mapMatrix ((iterateFrobenius _ p a).mapMatrix X) := by
+      X.map mk := by
     ext i k
-    simp [hU, iterateFrobenius_def]
+    simp [universalMatrix_apply, X, mk]
+  -- Over the polynomial ring `x ↦ x ^ q` is the ring endomorphism `iterateFrobenius`, whose
+  -- underlying function is `(· ^ p ^ a)` by `iterateFrobenius_def`, so it commutes with `det`.
+  have hpow : X.det ^ p ^ a = (X.map (· ^ p ^ a)).det :=
+    RingHom.map_det (iterateFrobenius _ p a) X
+  have hcomm : (X.map mk).map (· ^ p ^ a) = mk.mapMatrix (X.map (· ^ p ^ a)) := by
+    ext i k
+    simp
   conv_lhs => rw [← frobeniusMul_universalMatrix, frobeniusMul_def]
-  rw [det_mul, ← RingHom.mapMatrix_apply, ← RingHom.map_det, hpow, ← RingHom.map_det,
-    ← RingHom.map_det, iterateFrobenius_def, map_pow, hU, RingHom.map_det mk]
+  rw [det_mul, hU, hcomm, ← RingHom.map_det, ← hpow]
+  simp [RingHom.map_det]
 
-end CharP
+end ExpChar
 
 end FrobeniusFixedTupleAlgebra
 
@@ -348,8 +353,9 @@ variable [DecidableEq ι]
 /-- The algebra of bases of `R ^ ι` fixed by the Frobenius `x ↦ A * x ^ q`: the algebra of
 `ι`-tuples of fixed vectors localized away from the determinant of the universal matrix. Its
 `R`-algebra maps to `S` are the invertible matrices over `S` whose columns are fixed
-(`Matrix.FrobeniusFixedBasisAlgebra.homEquiv`). It is the coordinate algebra of the basis torsor
-of the free Frobenius module with matrix `A`. -/
+(`Matrix.FrobeniusFixedBasisAlgebra.homEquiv`), that is, it represents the bases of `S ^ ι` made of
+fixed vectors. That it is the coordinate algebra of a `GL_ι(𝔽_q)`-torsor, in characteristic `p` with
+`q = p ^ a`, `a ≥ 1` and `A` invertible, is not proved here. -/
 abbrev FrobeniusFixedBasisAlgebra : Type _ :=
   Localization.Away
     (FrobeniusFixedTupleAlgebra.universalMatrix : Matrix ι ι (A.FrobeniusFixedTupleAlgebra q ι)).det
@@ -388,7 +394,6 @@ private theorem map_universalMatrix (f : A.FrobeniusFixedBasisAlgebra q →ₐ[R
   simp [universalMatrix_def]
 
 /-- The image of the tautological basis under an algebra map has fixed columns. -/
-@[simp]
 theorem frobeniusMul_map_universalMatrix (f : A.FrobeniusFixedBasisAlgebra q →ₐ[R] S) :
     A.frobeniusMul q (universalMatrix.map f) = universalMatrix.map f := by
   rw [map_universalMatrix]
@@ -487,14 +492,16 @@ theorem algebraMap_surjective (ha : a ≠ 0) :
   have hst : s * (s * t) = s := by
     calc s * (s * t) = algebraMap R _ A.det * s ^ (r + 2) := by ring
       _ = s := by rw [← hr]; exact (FrobeniusFixedTupleAlgebra.det_universalMatrix_eq p a).symm
-  have hinv : algebraMap _ (A.FrobeniusFixedBasisAlgebra (p ^ a)) s *
-      algebraMap _ (A.FrobeniusFixedBasisAlgebra (p ^ a)) t = 1 := by
-    refine (IsLocalization.Away.algebraMap_isUnit s).mul_left_cancel ?_
+  -- `t` becomes a unit, so the localization away from `s` is also the localization away from the
+  -- idempotent `s * t`.
+  have ht : IsUnit (algebraMap _ (A.FrobeniusFixedBasisAlgebra (p ^ a)) t) := by
+    refine IsUnit.of_mul_eq_one_right (algebraMap _ _ s)
+      ((IsLocalization.Away.algebraMap_isUnit s).mul_left_cancel ?_)
     rw [← map_mul, ← map_mul, hst, mul_one]
-  intro z
-  obtain ⟨n, b, hb⟩ := IsLocalization.Away.surj s z
-  refine ⟨b * t ^ n, ?_⟩
-  rw [map_mul, ← hb, map_pow, mul_assoc, ← mul_pow, hinv, one_pow, mul_one]
+  have := IsLocalization.Away.mul_of_isUnit s t ht
+  refine IsLocalization.Away.algebraMap_surjective_of_isIdempotentElem (s * t) ?_
+  calc s * t * (s * t) = s * (s * t) * t := by ring
+    _ = s * t := by rw [hst]
 
 /-- In characteristic `p`, with `q = p ^ a`, `a ≠ 0` and `A` invertible, the algebra of fixed bases
 is a finite `R`-module. Together with `Matrix.FrobeniusFixedBasisAlgebra.etale` it is a finite
