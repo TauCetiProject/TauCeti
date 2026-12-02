@@ -531,6 +531,7 @@ theorem _root_.Diffeomorph.coe_toFiniteHolomorphicMap [Nontrivial X] {n : WithTo
 
 /-- A biholomorphism of Riemann surfaces, of any smoothness `n ≠ 0`, has local multiplicity one at
 every point, being injective. -/
+@[simp]
 theorem _root_.Diffeomorph.localMultiplicity_eq_one {n : WithTop ℕ∞} (ψ : X ≃ₘ^n⟮𝓘(ℂ), 𝓘(ℂ)⟯ Y)
     (hn : n ≠ 0) (x : X) : localMultiplicity ψ x = 1 :=
   (localMultiplicity_eq_one_iff (.of_forall fun y ↦ ψ.contMDiff.mdifferentiable hn y)).2
@@ -538,6 +539,7 @@ theorem _root_.Diffeomorph.localMultiplicity_eq_one {n : WithTop ℕ∞} (ψ : X
 
 /-- A biholomorphism of Riemann surfaces, of any smoothness `n ≠ 0`, onto a nonempty surface has
 degree one: each fibre is a single point, of local multiplicity one. -/
+@[simp]
 theorem _root_.Diffeomorph.degree_eq_one [Nonempty Y] {n : WithTop ℕ∞}
     (ψ : X ≃ₘ^n⟮𝓘(ℂ), 𝓘(ℂ)⟯ Y) (hn : n ≠ 0) : degree ψ = 1 := by
   have (y : Y) : fiberMultiplicitySum ψ y = 1 := by
