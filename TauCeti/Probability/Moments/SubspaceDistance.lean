@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Projection.Trace
 public import TauCeti.Probability.Moments.HansonWright
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.LinearAlgebra.Matrix.StarProjection
+import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 import TauCeti.Probability.Independence.Integration
 
 /-!
