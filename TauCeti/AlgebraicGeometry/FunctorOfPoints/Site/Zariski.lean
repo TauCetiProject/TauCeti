@@ -313,8 +313,10 @@ theorem mem_zariskiTopology_of_fst_of_snd {S : Sieve (op (of R (R × R)))}
     have hfac : principalLocalizationMap (of R (R × R)) e =
         p ≫ ofHom (Algebra.ofId R (Localization.Away e)) := by
       ext x
-      rw [CommAlgCat.comp_apply, CommAlgCat.ofHom_apply, Algebra.ofId_apply,
-        principalLocalizationMap_apply,
+      -- Normalize the bundled composite, then pass both sides to `algebraMap (R × R) _`.
+      simp only [CommAlgCat.hom_comp, ConcreteCategory.hom_ofHom, AlgHom.coe_comp,
+        Function.comp_apply, Algebra.ofId_apply]
+      rw [principalLocalizationMap_apply,
         IsScalarTower.algebraMap_apply R (R × R) (Localization.Away e)]
       exact (IsLocalization.eq_iff_exists (Submonoid.powers e) _).2 ⟨⟨e, 1, pow_one e⟩, hp x⟩
     rw [hfac, op_comp]

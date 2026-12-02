@@ -124,6 +124,10 @@ theorem awayMap_comp {A B C : CommAlgCat.{u} R} (φ : A ⟶ B) (ψ : B ⟶ C) (f
     awayMap (φ ≫ ψ) f = awayMap φ f ≫ awayMap ψ (φ f) :=
   away_hom_ext (by
     ext a
+    -- The two sides live in `Localization.Away ((φ ≫ ψ) f)` and `Localization.Away (ψ (φ f))`,
+    -- which agree only definitionally: rewriting `(φ ≫ ψ) f` with `CommAlgCat.comp_apply` gives an
+    -- ill-typed motive, so we unfold the composites by `change` and close the final goal, which
+    -- has the same dependent shape, by `rfl`.
     change awayMap (φ ≫ ψ) f (algebraMap A _ a) =
       awayMap ψ (φ f) (awayMap φ f (algebraMap A _ a))
     rw [awayMap_algebraMap, awayMap_algebraMap, awayMap_algebraMap]
