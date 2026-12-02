@@ -33,8 +33,7 @@ variable {p : ℕ} [Fact p.Prime] {A B : Type*} [CommRing A] [CommRing B]
 quotient `A ⧸ √I` gives an integral perfectoid ring when `p ∈ √I`. -/
 theorem pullback_quotient_radical {I : Ideal A} (hpI : (p : A) ∈ I.radical)
     (g : B →+* A ⧸ I.radical) : IsIntegralPerfectoid p ((Ideal.Quotient.mk I.radical).pullback g) :=
-  have : IsIntegralPerfectoid p (A ⧸ I.radical) :=
-    (isIntegralPerfectoid_quotient_iff_isRadical hpI).mpr I.radical_isRadical
+  have : IsIntegralPerfectoid p (A ⧸ I.radical) := isIntegralPerfectoid_quotient_radical_of_mem hpI
   pullback Ideal.Quotient.mk_surjective g
 
 end TauCeti.Perfectoid.IsIntegralPerfectoid
