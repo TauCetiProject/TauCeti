@@ -37,7 +37,7 @@ acting by right translation `(h • f) x = f (x * h)`. This file also provides t
 `ContRepresentation` API for `π.coind φ`: evaluation at `1` (`ContRepresentation.coindEvalOne`),
 postcomposition (`ContRepresentation.coindMap`), sections (`ContRepresentation.coindSection`) and
 surjectivity of `coindEvalOne` from a continuous equivariant section or quotient section, and the
-equivalence `ContRepresentation.coindEvalOneEquiv` when `φ = id`.
+equivalence `ContRepresentation.coindIdEquiv` when `φ = id`.
 
 ## Main definitions
 
@@ -47,7 +47,7 @@ equivalence `ContRepresentation.coindEvalOneEquiv` when `φ = id`.
 * `ContRepresentation.coindMap`: postcomposition along a `J`-intertwining map.
 * `ContRepresentation.coindSection`: the continuous linear right inverse to `coindEvalOne`
   constructed from a continuous `J`-equivariant map `w : C(H, J)` when `π` is jointly continuous.
-* `ContRepresentation.coindEvalOneEquiv`: equivalence `(π.coind id).Equiv π` when `π` is jointly
+* `ContRepresentation.coindIdEquiv`: equivalence `(π.coind id).Equiv π` when `π` is jointly
   continuous.
 
 ## Main results
@@ -187,14 +187,13 @@ theorem coindEvalOne_comp_coindSection (φ : J →ₜ* H) (π : ContRepresentati
   ext v
   simp [ContIntertwiningMap.toContinuousLinearMap_apply, hw1]
 
-/-- For a continuous homomorphism `φ : J →ₜ* H` admitting a normalized continuous
-`J`-equivariant map `w : C(H, J)` and a jointly continuous `J`-representation `π`, evaluation at
-`1` is surjective. -/
+/-- For a continuous homomorphism `φ : J →ₜ* H` admitting a continuous `J`-equivariant map
+`w : C(H, J)` and a jointly continuous `J`-representation `π`, evaluation at `1` is surjective. -/
 theorem coindEvalOne_surjective_of_section (φ : J →ₜ* H) (π : ContRepresentation R J V)
     (hπ : Continuous fun p : J × V ↦ π p.1 p.2)
-    (w : C(H, J)) (hw : ∀ (j : J) (h : H), w (φ j * h) = j * w h) (hw1 : w 1 = 1) :
+    (w : C(H, J)) (hw : ∀ (j : J) (h : H), w (φ j * h) = j * w h) :
     Function.Surjective (coindEvalOne φ π) := fun v ↦
-  ⟨coindSection φ π hπ w hw v, by simp [hw1]⟩
+  ⟨coindSection φ π hπ w hw (π (w 1)⁻¹ v), by simp⟩
 
 /-- For a subgroup `J ≤ H` whose quotient `H → H ⧸ J` admits a continuous section and a
 jointly continuous `J`-representation `π`, evaluation at `1` is surjective. -/
@@ -204,17 +203,17 @@ theorem coindEvalOne_surjective_of_quotientSection (J : Subgroup H)
     (hsec : ∀ x : H ⧸ J, (QuotientGroup.mk (s x) : H ⧸ J) = x) :
     Function.Surjective
       (coindEvalOne (TauCeti.ContinuousMonoidHom.subgroupSubtype J) π) := by
-  obtain ⟨w, -, hw, -, -, hwm, -, hw1⟩ :=
+  obtain ⟨w, -, hw, -, -, hwm, -, -⟩ :=
     J.exists_continuous_rightCosetFactorization_of_section s hs hsec
   exact coindEvalOne_surjective_of_section (TauCeti.ContinuousMonoidHom.subgroupSubtype J) π hπ
-    ⟨w, hw⟩ hwm hw1
+    ⟨w, hw⟩ hwm
 
 variable [IsTopologicalGroup J]
 
 /-- For `φ = id` on `J` and a jointly continuous `J`-action on `V`, evaluation at `1` is an
 equivalence `(π.coind (ContinuousMonoidHom.id J)).Equiv π`, with inverse
 `v ↦ (j ↦ π j v)`. -/
-def coindEvalOneEquiv (π : ContRepresentation R J V)
+def coindIdEquiv (π : ContRepresentation R J V)
     (hπ : Continuous fun p : J × V ↦ π p.1 p.2) :
     (π.coind (ContinuousMonoidHom.id J)).Equiv π :=
   let hw : ∀ j h : J,
@@ -232,24 +231,24 @@ def coindEvalOneEquiv (π : ContRepresentation R J V)
       (coindSection (ContinuousMonoidHom.id J) π hπ (ContinuousMap.id J) hw).continuous
     isIntertwining' := (coindEvalOne (ContinuousMonoidHom.id J) π).isIntertwining' }
 
-/-- The forward map of `coindEvalOneEquiv` is evaluation at `1`. -/
+/-- The forward map of `coindIdEquiv` is evaluation at `1`. -/
 @[simp]
-theorem coindEvalOneEquiv_apply (π : ContRepresentation R J V)
+theorem coindIdEquiv_apply (π : ContRepresentation R J V)
     (hπ : Continuous fun p : J × V ↦ π p.1 p.2) (f : π.coindV (ContinuousMonoidHom.id J)) :
-    coindEvalOneEquiv π hπ f = f.val 1 :=
+    coindIdEquiv π hπ f = f.val 1 :=
   (rfl)
 
-/-- The inverse of `coindEvalOneEquiv` sends `v` to the orbit map `j ↦ π j v`. -/
+/-- The inverse of `coindIdEquiv` sends `v` to the orbit map `j ↦ π j v`. -/
 @[simp]
-theorem coindEvalOneEquiv_symm_apply_val_apply (π : ContRepresentation R J V)
+theorem coindIdEquiv_symm_apply_val_apply (π : ContRepresentation R J V)
     (hπ : Continuous fun p : J × V ↦ π p.1 p.2) (v : V) (j : J) :
-    ((coindEvalOneEquiv π hπ).symm v).val j = π j v :=
+    ((coindIdEquiv π hπ).symm v).val j = π j v :=
   (rfl)
 
-/-- The intertwining map underlying `coindEvalOneEquiv` is `coindEvalOne`. -/
-theorem coindEvalOneEquiv_toContIntertwiningMap (π : ContRepresentation R J V)
+/-- The intertwining map underlying `coindIdEquiv` is `coindEvalOne`. -/
+theorem coindIdEquiv_toContIntertwiningMap (π : ContRepresentation R J V)
     (hπ : Continuous fun p : J × V ↦ π p.1 p.2) :
-    (coindEvalOneEquiv π hπ).toContIntertwiningMap =
+    (coindIdEquiv π hπ).toContIntertwiningMap =
       coindEvalOne (ContinuousMonoidHom.id J) π := by
   ext f
   simp [ContIntertwiningMap.toContinuousLinearMap_apply, Equiv.toContinuousLinearEquiv_apply]
