@@ -110,10 +110,8 @@ theorem Hom.mapsTo_id (T : S.Subsystem) : (𝟙 S : S ⟶ S).MapsTo T T where
   σ_eq_zero i := by
     rw [ContinuationSystem.id_σ]
     exact T.refl_ν_eq_zero i
-  exists_comm _ _ hij := ⟨ParametrizedCocycle.ofEq (by
-    rw [ContinuationSystem.id_σ, ContinuationSystem.id_σ, ContinuationCocycle.comp_refl,
-      ContinuationCocycle.refl_comp]),
-    fun _ _ _ _ ↦ by rw [ParametrizedCocycle.ofEq_h, Pi.zero_apply, Pi.zero_apply]⟩
+  exists_comm _ _ hij :=
+    (exists_parametrizedCocycle_id_comm hij).imp fun _ hη _ _ _ _ ↦ by simp [hη]
 
 namespace Hom.MapsTo
 
@@ -194,9 +192,8 @@ theorem homologyι_comp_homologyMap (n : ℤ) :
   have hn := congrArg (HomologicalComplex.homologyMap · n)
     (ContinuationCocycle.ofRestrict_continuationHom_comp h (φ.σ i) _ (T.m_eq_zero i) _
       (T'.m_eq_zero i) (hφ.σ_eq_zero i) hM)
-  rw [HomologicalComplex.homologyMap_comp, HomologicalComplex.homologyMap_comp] at hn
-  rw [NatTrans.comp_app, NatTrans.comp_app, Subsystem.homologyι_app, Subsystem.homologyι_app,
-    homologyMap_app, homologyMap_app, toSub_σ]
+  simp only [HomologicalComplex.homologyMap_comp] at hn
+  simp only [NatTrans.comp_app, Subsystem.homologyι_app, homologyMap_app, toSub_σ]
   exact hn
 
 /-- **The projections onto the quotient complexes are natural**: the maps induced by `φ` and by
@@ -208,9 +205,8 @@ theorem homologyMap_comp_homologyπ (n : ℤ) :
   have hn := congrArg (HomologicalComplex.homologyMap · n)
     (ContinuationCocycle.toRestrict_continuationHom_comp h (φ.σ i) hM _ (T.compl_m_eq_zero i) _
       (T'.compl_m_eq_zero i) (hφ.compl_σ_eq_zero i))
-  rw [HomologicalComplex.homologyMap_comp, HomologicalComplex.homologyMap_comp] at hn
-  rw [NatTrans.comp_app, NatTrans.comp_app, Subsystem.homologyπ_app, Subsystem.homologyπ_app,
-    homologyMap_app, homologyMap_app, toQuotient_σ]
+  simp only [HomologicalComplex.homologyMap_comp] at hn
+  simp only [NatTrans.comp_app, Subsystem.homologyπ_app, homologyMap_app, toQuotient_σ]
   exact hn.symm
 
 /-- **The connecting morphisms are natural**: the maps induced by the restrictions of `φ` to the
@@ -278,12 +274,10 @@ theorem Hom.IsActionNonincreasing.mapsTo_sublevel {φ : S ⟶ S'} {act : ∀ i, 
     (hS : S.IsActionNonincreasing act) (hS' : S'.IsActionNonincreasing act') (a : Γ) :
     φ.MapsTo (hS.sublevel a) (hS'.sublevel a) where
   σ_eq_zero i x y hx hy := by
-    rw [IsActionNonincreasing.sublevel_carrier, Set.mem_ofPred_eq] at hx
-    rw [IsActionNonincreasing.sublevel_carrier, Set.mem_ofPred_eq, not_lt] at hy
+    simp only [IsActionNonincreasing.sublevel_carrier, Set.mem_ofPred_eq, not_lt] at hx hy
     exact hφ.σ_eq_zero i x y (hx.trans_le hy)
   exists_comm i j hij := (hφ.exists_comm hij).imp fun _ hη x y hx hy ↦ by
-    rw [IsActionNonincreasing.sublevel_carrier, Set.mem_ofPred_eq] at hx
-    rw [IsActionNonincreasing.sublevel_carrier, Set.mem_ofPred_eq, not_lt] at hy
+    simp only [IsActionNonincreasing.sublevel_carrier, Set.mem_ofPred_eq, not_lt] at hx hy
     exact hη x y (hx.trans_le hy)
 
 /-- **The identity morphism does not raise the actions.** -/
@@ -292,40 +286,13 @@ theorem Hom.isActionNonincreasing_id (act : ∀ i, S.P i → Γ) :
   σ_eq_zero i x y hxy := by
     rw [ContinuationSystem.id_σ, ContinuationCocycle.refl_ν,
       Matrix.one_apply_ne fun hxy' ↦ (hxy' ▸ hxy).false]
-  exists_comm _ _ hij := ⟨ParametrizedCocycle.ofEq (by
-    rw [ContinuationSystem.id_σ, ContinuationSystem.id_σ, ContinuationCocycle.comp_refl,
-      ContinuationCocycle.refl_comp]),
-    fun _ _ _ ↦ by rw [ParametrizedCocycle.ofEq_h, Pi.zero_apply, Pi.zero_apply]⟩
-
-omit [GradedAlgebra 𝒜] in
-/-- Two parametrized cocycles into a common continuation cocycle `ν`, from cocycles equal to `ν₀`
-and to `ν₁`, give a parametrized cocycle from `ν₀` to `ν₁` whose entries vanish wherever both of
-theirs do. The equations let the endpoints differ from those of the given cocycles up to
-definitional unfolding, as for the continuation cocycles of `toComap` and `comap`. -/
-private theorem exists_parametrizedCocycle_of_eq {P Q : Type uP} {ind : P → ℤ} {indQ : Q → ℤ}
-    [Fintype P] [Fintype Q] {mP : TwistingCocycle 𝒜 d P ind} {mQ : TwistingCocycle 𝒜 d Q indQ}
-    {ν₀ ν₁ ν₀' ν₁' ν : ContinuationCocycle mP mQ} {p : P → Q → Prop} (e₀ : ν₀ = ν₀')
-    (e₁ : ν₁ = ν₁') (η₁ : ParametrizedCocycle ν₀' ν) (η₂ : ParametrizedCocycle ν₁' ν)
-    (hη₁ : ∀ x y, p x y → η₁.h x y = 0) (hη₂ : ∀ x y, p x y → η₂.h x y = 0) :
-    ∃ η : ParametrizedCocycle ν₀ ν₁, ∀ x y, p x y → η.h x y = 0 := by
-  subst e₀ e₁
-  refine ⟨η₁.trans η₂.symm, fun x y hxy ↦ ?_⟩
-  rw [ParametrizedCocycle.trans_h, ParametrizedCocycle.symm_h, Pi.add_apply, Pi.add_apply,
-    Pi.neg_apply, Pi.neg_apply, hη₁ x y hxy, hη₂ x y hxy, neg_zero, add_zero]
+  exists_comm _ _ hij :=
+    (exists_parametrizedCocycle_id_comm hij).imp fun _ hη _ _ _ ↦ by simp [hη]
 
 namespace IsActionNonincreasing
 
 variable {act : ∀ i, S.P i → Γ} (hS : S.IsActionNonincreasing act)
 include hS
-
-/-- **Restriction along a monotone map keeps the actions non-increasing**: the actions
-`act (f i)` on the restriction of `S` along `f` are not raised. -/
-theorem comap {ι' : Type w} [Preorder ι'] (f : ι' →o ι) :
-    (S.comap f).IsActionNonincreasing fun i ↦ act (f i) where
-  m_eq_zero i := hS.m_eq_zero (f i)
-  ν_eq_zero _ _ hij := hS.ν_eq_zero (f.monotone hij)
-  exists_refl i := hS.exists_refl (f i)
-  exists_comp _ _ _ hij hjk := hS.exists_comp (f.monotone hij) (f.monotone hjk)
 
 /-- **The reindexing morphism does not raise the actions**: for an inflationary monotone map `f`,
 the continuation cocycles `ν (i ≤ f i)` from `S` to its restriction along `f` do not raise the
@@ -339,8 +306,10 @@ theorem isActionNonincreasing_toComap (f : ι →o ι) (hf : ∀ i, i ≤ f i) :
     -- The two composites are joined through `ν (i ≤ f j)`, as in `toComap`.
     obtain ⟨η₁, hη₁⟩ := hS.exists_comp hij (hf j)
     obtain ⟨η₂, hη₂⟩ := hS.exists_comp (hf i) (f.monotone hij)
-    exact exists_parametrizedCocycle_of_eq (congrArg ((S.ν hij).comp h) (toComap_σ S f hf j))
-      (by rw [toComap_σ, comap_ν]; rfl) η₁ η₂ hη₁ hη₂
+    have hη : ∀ x y, act i x < act (f j) y → (η₁.trans η₂.symm).h x y = 0 := fun x y hxy ↦ by
+      simp [hη₁ x y hxy, hη₂ x y hxy]
+    rw [toComap_σ, toComap_σ, comap_ν]
+    exact ⟨_, hη⟩
 
 end IsActionNonincreasing
 
