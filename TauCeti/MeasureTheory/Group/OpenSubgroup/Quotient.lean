@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
@@ -32,6 +33,12 @@ countable (`QuotientGroup.countable_of_isOpen`), and the pushforward of `μ` alo
   real Banach space the same identity holds whenever `q ↦ ‖f q‖` is summable
   (`MeasureTheory.integral_comp_quotientGroup_mk_of_summable_norm`).
 * All of these have additive companions via `@[to_additive]`.
+
+Compare `OpenSubgroup.integral_eq_measureReal_smul_sum` in
+`TauCeti.MeasureTheory.Group.OpenSubgroup`, which expresses the integral of a compactly-supported
+right-`H`-invariant integrable function as a finite sum over a `Finset` of coset representatives;
+here we work on arbitrary (possibly infinite) discrete quotients `G ⧸ J` via `tsum` and without
+compact support or finiteness of `μ J`.
 
 ## Provenance
 
@@ -110,10 +117,7 @@ theorem lintegral_comp_quotientGroup_mk_of_isOpen (hJ : IsOpen (J : Set G)) (f :
 theorem lintegral_eq_mul_tsum_quotientGroup_of_isOpen (hJ : IsOpen (J : Set G)) {f : G → ℝ≥0∞}
     (hf : ∀ y : G, ∀ k ∈ J, f (y * k) = f y) :
     ∫⁻ y : G, f y ∂μ = μ J * ∑' q : G ⧸ J, f q.out := by
-  have hfac : ∀ y : G, f y = f (y : G ⧸ J).out := fun y ↦ by
-    have hk : y⁻¹ * (y : G ⧸ J).out ∈ J := QuotientGroup.eq.1 (y : G ⧸ J).out_eq'.symm
-    simpa [mul_inv_cancel_left] using (hf y _ hk).symm
-  simpa only [← hfac] using
+  simpa only [QuotientGroup.apply_out_mk hf] using
     lintegral_comp_quotientGroup_mk_of_isOpen (μ := μ) hJ (fun q : G ⧸ J ↦ f q.out)
 
 end QuotientPushforward
@@ -184,18 +188,17 @@ theorem integral_comp_quotientGroup_mk_of_isOpen [NormedSpace ℝ E] [FiniteDime
     μ.map_quotientGroup_mk_of_isOpen hJ, integral_smul_measure, hcount, Measure.real]
 
 /-- The Bochner integral over `G` of a right-`J`-invariant function `f : G → E` into a
-finite-dimensional real normed space `E` equals `μ.real J • ∑' q : G ⧸ J, f q.out`. -/
+finite-dimensional real normed space `E` equals `μ.real J • ∑' q : G ⧸ J, f q.out`.
+Compare `OpenSubgroup.integral_eq_measureReal_smul_sum` for the compactly-supported finite-sum
+case. -/
 @[to_additive integral_eq_measureReal_smul_tsum_quotientAddGroup_of_isOpen
-  /-- The Bochner integral over `G` of a right-`J`-invariant function `f : G → E` into
-  a finite-dimensional real normed space `E` equals `μ.real J • ∑' q : G ⧸ J, f q.out`. -/]
+  /-- The Bochner integral over `G` of a right-`J`-invariant function `f : G → E` into a
+  finite-dimensional real normed space `E` equals `μ.real J • ∑' q : G ⧸ J, f q.out`. -/]
 theorem integral_eq_measureReal_smul_tsum_quotientGroup_of_isOpen [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] (hJ : IsOpen (J : Set G)) {f : G → E}
     (hf : ∀ y : G, ∀ k ∈ J, f (y * k) = f y) :
     ∫ y : G, f y ∂μ = μ.real J • ∑' q : G ⧸ J, f q.out := by
-  have hfac : ∀ y : G, f y = f (y : G ⧸ J).out := fun y ↦ by
-    have hk : y⁻¹ * (y : G ⧸ J).out ∈ J := QuotientGroup.eq.1 (y : G ⧸ J).out_eq'.symm
-    simpa [mul_inv_cancel_left] using (hf y _ hk).symm
-  simpa only [← hfac] using
+  simpa only [QuotientGroup.apply_out_mk hf] using
     integral_comp_quotientGroup_mk_of_isOpen (μ := μ) hJ (fun q : G ⧸ J ↦ f q.out)
 
 end QuotientBochner
