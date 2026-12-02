@@ -131,7 +131,7 @@ variable {F}
 
 /-- Given a commutative square `a ≫ r = b ≫ g = s` and `u : B ⟶ r^* g_* M`, this is the
 composite `a^* B ⟶ a^* r^* g_* M ≅ s^* g_* M ≅ b^* g^* g_* M ⟶ b^* M`. -/
-@[expose] noncomputable def baseChangeTranspose {Y Z W S : C} {a : Y ⟶ Z} {b : Y ⟶ W} {r : Z ⟶ S}
+noncomputable def baseChangeTranspose {Y Z W S : C} {a : Y ⟶ Z} {b : Y ⟶ W} {r : Z ⟶ S}
     {g : W ⟶ S} {s : Y ⟶ S} (ha : a ≫ r = s) (hb : b ≫ g = s)
     {B : (F.comp Adj.forget₁).obj (.mk (op Z))} {M : (F.comp Adj.forget₁).obj (.mk (op W))}
     (u : B ⟶ ((F.comp Adj.forget₁).map r.op.toLoc).toFunctor.obj
@@ -349,14 +349,6 @@ noncomputable def descentCoalgebraHom (D : (F.comp Adj.forget₁).DescentData f)
   -- `Adj.forget₁` sends an adjunction to its left adjoint, so the fibres and left adjoints of
   -- `F.comp Adj.forget₁` agree definitionally with those of `F` used in this statement.
   descentCoaction F hBC f D i j
-
-/-- `baseChangeTranspose` of the coaction of `D` along the chosen pullback square is the gluing
-morphism of `D` there. -/
-lemma baseChangeTranspose_descentCoalgebraHom_pullback (D : (F.comp Adj.forget₁).DescentData f)
-    (i j : ι) :
-    baseChangeTranspose rfl pullback.condition.symm (descentCoalgebraHom F hBC f D i j) =
-      D.hom (pullback.fst (f i) (f j) ≫ f i) _ _ rfl pullback.condition.symm :=
-  baseChangeTranspose_descentCoaction_pullback F hBC f D i j
 
 /-- `baseChangeTranspose` of the coaction of `D` along any square over `X i` and `X j` is the
 gluing morphism of `D` along that square. -/
