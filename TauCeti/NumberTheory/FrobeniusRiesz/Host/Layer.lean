@@ -31,12 +31,6 @@ public section
 open Filter IntermediateField Module NumberField Real
 open TauCeti.Cyclotomic
 
-/-- The roots of the standard compatible tower in `ℂ` are the distinguished complex roots
-`complexRoot m = exp (2πi/m)`. -/
-theorem TauCeti.CompatibleCyclotomicTower.complex_root_eq_complexRoot (m : ℕ) [NeZero m] :
-    CompatibleCyclotomicTower.complex.root m = complexRoot m := by
-  rw [root_complex, complexRoot_def]
-
 namespace TauCeti.FrobeniusRiesz
 
 /-- For every sufficiently large target `X`, there is a dyadic layer `n` above the prescribed
@@ -60,7 +54,7 @@ theorem exists_finrank_maximalRealSubfield_dyadicHost_mem_Icc (M : IntermediateF
     refine ⟨n, hn, hpow, fun hM hf h₂ hqdN hq hd hq₄ hd₄ hqd hqf hdf ↦ ?_⟩
     rw [finrank_maximalRealSubfield_dyadicHost_pair hM hf h₂ hqdN hq hd hq₄ hd₄ hqd hqf hdf,
       Nat.cast_mul, Nat.cast_ofNat]
-    rw [CompatibleCyclotomicTower.complex_root_eq_complexRoot] at hwindow
+    rw [CompatibleCyclotomicTower.root_complex_eq_complexRoot] at hwindow
     exact ⟨by linarith [hwindow.1], by linarith [hwindow.2]⟩
   · -- Without finite dimension, the base cannot be contained in any of the cyclotomic levels.
     refine ⟨(2 : ℝ) ^ nmin, fun X hX ↦ ⟨nmin, le_rfl, ?_, ?_⟩⟩
@@ -103,7 +97,7 @@ theorem eventually_exists_dyadicHost_layer_at_scale {f : ℕ} {M : IntermediateF
   dsimp only
   rw [finrank_maximalRealSubfield_dyadicHost_pair hM hf h₂ hqdN hq hd hq₄ hd₄ hqd hqf hdf,
     Nat.cast_mul, Nat.cast_ofNat, Set.mem_Icc]
-  rw [CompatibleCyclotomicTower.complex_root_eq_complexRoot] at hwindow
+  rw [CompatibleCyclotomicTower.root_complex_eq_complexRoot] at hwindow
   constructor <;> linarith [hwindow.1, hwindow.2]
 
 end TauCeti.FrobeniusRiesz
