@@ -115,34 +115,18 @@ theorem exists_pos_mul_norm_le_of_mem_w1p0Submodule_of_isCompactOperator
 Theorem 5.2). Let `T₀, T₁ : W^{k+1,p}(Ω) → Y` be bounded operators such that each
 `T_t = (1 - t) T₀ + t T₁`, `t ∈ [0, 1]`, is bounded below on the functions whose first-order part
 lies in `W^{1,p}_0(Ω)`. If `T₀` maps these functions onto `Y`, then for every `f ∈ Y` exactly one
-of them solves `T₁ u = f`. -/
+of them solves `T₁ u = f`. This is
+`ContinuousLinearMap.existsUnique_mem_apply_eq_of_forall_norm_le_lineMap` on this subspace. -/
 theorem existsUnique_firstOrder_mem_w1p0Submodule_and_eq_of_forall_norm_le_lineMap {k : ℕ}
     {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y] {T₀ T₁ : Wkp mu U p (k + 1) →L[ℝ] Y}
     (hT : ∀ t ∈ Icc (0 : ℝ) 1, ∃ C : ℝ, ∀ u, firstOrder k u ∈ w1p0Submodule mu U p →
       ‖u‖ ≤ C * ‖AffineMap.lineMap T₀ T₁ t u‖)
     (hT₀ : ∀ g, ∃ u, firstOrder k u ∈ w1p0Submodule mu U p ∧ T₀ u = g) (f : Y) :
-    ∃! u, firstOrder k u ∈ w1p0Submodule mu U p ∧ T₁ u = f := by
-  -- The segment `t ↦ (1 - t) T₀ + t T₁` on the Banach space `M`, with a uniform bound below.
-  set M := firstOrderW1p0Submodule mu U p k
-  set T : ℝ → M →L[ℝ] Y := fun t => (AffineMap.lineMap T₀ T₁ t).comp M.subtypeL
-  have hTc : Continuous T := AffineMap.lineMap_continuous.clm_comp continuous_const
-  obtain ⟨C, hC⟩ := isCompact_Icc.exists_forall_norm_le_mul_norm_apply hTc.continuousOn
-    fun t ht => by
-      obtain ⟨C, hC⟩ := hT t ht
-      exact ⟨C, fun u => hC u (mem_firstOrderW1p0Submodule.1 u.property)⟩
-  -- `T 0 = T₀` is onto, and by the method of continuity so is `T 1 = T₁`.
-  have hsurj₀ : Function.Surjective (T 0) := fun g => by
-    obtain ⟨u, hu0, hu⟩ := hT₀ g
-    exact ⟨⟨u, mem_firstOrderW1p0Submodule.2 hu0⟩, by simpa [T] using hu⟩
-  obtain ⟨u, hu⟩ := (isPreconnected_Icc.surjective_iff_of_forall_norm_le hTc.continuousOn hC
-    (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)).1 hsurj₀ f
-  have hTu : T₁ u = f := by simpa [T] using hu
-  refine ⟨u, ⟨mem_firstOrderW1p0Submodule.1 u.property, hTu⟩, fun v ⟨hv0, hTv⟩ => ?_⟩
-  -- Uniqueness: `v - u ∈ M` and `T₁ (v - u) = 0`.
-  have h := hC 1 (right_mem_Icc.2 zero_le_one)
-    ⟨v - u, M.sub_mem (mem_firstOrderW1p0Submodule.2 hv0) u.property⟩
-  simp only [T, AffineMap.lineMap_apply_one, ContinuousLinearMap.comp_apply,
-    Submodule.subtypeL_apply, map_sub, hTv, hTu, sub_self, norm_zero, mul_zero] at h
-  exact sub_eq_zero.1 (Subtype.ext_iff.1 (norm_le_zero_iff.1 h))
+    ∃! u, firstOrder k u ∈ w1p0Submodule mu U p ∧ T₁ u = f :=
+  (existsUnique_congr fun _ => and_congr_left' mem_firstOrderW1p0Submodule).1
+    (ContinuousLinearMap.existsUnique_mem_apply_eq_of_forall_norm_le_lineMap
+      (firstOrderW1p0Submodule mu U p k)
+      (fun t ht => (hT t ht).imp fun _ hC u hu => hC u (mem_firstOrderW1p0Submodule.1 hu))
+      (fun g => (hT₀ g).imp fun _ h => ⟨mem_firstOrderW1p0Submodule.2 h.1, h.2⟩) f)
 
 end TauCeti.Wkp
