@@ -35,7 +35,10 @@ the zeros of `g` along a disc:
   logarithm;
 * **multiplicity**: the zero class of `g ^ m` is `m` times that of `g`
   (`ContinuousMap.zeroClass_pow`), and so is the zero class of `u * g ^ m` for `u` vanishing nowhere
-  (`ContinuousMap.zeroClass_mul_pow`).
+  (`ContinuousMap.zeroClass_mul_pow`);
+* **degree**: on an oriented surface, the zero class of a function with compact zero set pairs with
+  the fundamental class along the zero set to the local degree of the function at the origin
+  (`ContinuousMap.kronecker_zeroClass_fundamentalClassOn`).
 
 The last statement is the local model for the line bundle of a divisor with multiplicities. A
 section `α` of a complex line which, in a local trivialization, is `u * g ^ m` with `u` vanishing
@@ -69,6 +72,8 @@ the same class: classes of that pair in degree two are determined on the fibres
 * `ContinuousMap.zeroClass_eq_zero_of_forall_ne_zero`: the vacuum law.
 * `ContinuousMap.zeroClass_mul_left`: invariance under nowhere vanishing factors.
 * `ContinuousMap.zeroClass_pow`, `ContinuousMap.zeroClass_mul_pow`: the multiplicity law.
+* `ContinuousMap.kronecker_zeroClass_fundamentalClassOn`: the pairing with the fundamental class
+  along the zero set is the local degree.
 * `TauCeti.singularCohomologyMap_pow_localCohomologyClass`: the power map `z ↦ z ^ m` acts on
   `H²(ℂ, ℂ ∖ {0}; ℤ)` by multiplication by `m`.
 
@@ -153,6 +158,22 @@ theorem zeroClass_eq_zero_of_forall_ne_zero (g : C(B, ℂ)) {Z : Set B} (hZ : �
     (Y := TopCat.of {z : ℂ // z ≠ 0}) (g := TopCat.ofHom g') (g' := TopCat.ofHom i) hg' hi _
     (by ext; rfl), TopPair.singularCohomologyMap_comp_apply, Subsingleton.elim
     (TopPair.singularCohomologyMap _ 2 (Complex.orientation.localCohomologyClass _)) 0, map_zero]
+
+/-- **The zero class counts the zeros with their local degree.** Let `M` be a surface with
+homological orientation `o`, and let `g : M → ℂ` be continuous with compact zero set. The zero
+class of `g` pairs with the fundamental class `[M]_{g⁻¹(0)}` of `M` along the zero set to the local
+degree of `g` at the origin, for any homological orientation `oℂ` of `ℂ` selecting the complex
+orientation at the origin. -/
+theorem kronecker_zeroClass_fundamentalClassOn {M E : Type} [TopologicalSpace M] [T2Space M]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M]
+    (o : HomologicalOrientation M E 2) (hE : finrank ℝ E = 2) (oℂ : HomologicalOrientation ℂ ℂ 2)
+    (hoℂ : oℂ 0 = Complex.orientation.localOrientation Complex.finrank_real_complex) (g : C(M, ℂ))
+    (h : IsCompact (g ⁻¹' {0})) :
+    (((TopPair.ofSubset ((g ⁻¹' {0})ᶜ : Set (TopCat.of M))).singularKronecker ℤ 2
+      (g.zeroClass fun _ hb ↦ hb)).hom (o.fundamentalClassOn hE h)).down =
+      o.localDegree oℂ hE g 0 :=
+  Complex.orientation.kronecker_singularCohomologyMap_localCohomologyClass_fundamentalClassOn
+    Complex.finrank_real_complex o hE oℂ hoℂ g h
 
 end ContinuousMap
 

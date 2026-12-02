@@ -27,6 +27,15 @@ set `V` as the complex orientation of `ℂ`:
   Euler class is `m` times the zero class of `g`
   (`TauCeti.VectorBundleOrientation.singularCohomologyMap_thomClass_eq_nsmul_zeroClass`).
 
+The same computation works without a trivialization along a continuous frame. If a map
+`ψ : X → E` reads `ψ x = Φ x (c x)` in a continuous frame `Φ x : ℂ ≃ E_(π (ψ x))` carrying the
+complex orientation to the orientation of each fibre, the pull-back of the Thom class along `ψ` is
+the zero class of the coordinate `c` (`TauCeti.VectorBundleOrientation.`
+`singularCohomologyMap_thomPairMapOfNeZero_thomClass_eq_zeroClass`).
+Over a contractible paracompact space such as a disc, every map to a complex line bundle has a
+continuous complex frame along it (`TauCeti.exists_continuous_frame_coordinate`), which carries the
+complex orientation to the canonical orientation of each fibre.
+
 This is the local form of the identification of a line bundle with the line bundle of the weighted
 zero divisor of a section, `E ≃ O(Σ mₐ Cₐ)`, equivalently of the first Chern class of `E` with
 the class dual to the weighted divisor `Σ mₐ Cₐ`: near a component `Cₐ` cut out by `g`, the relative
@@ -39,7 +48,12 @@ how such local computations are assembled over the components of the zero set.
 The comparison with the zero class rests on the description of the Thom class over an oriented
 trivializing set as the pull-back of the generator of `H²(ℂ, ℂ ∖ {0}; ℤ)` along the fibre
 coordinate (`TauCeti.VectorBundleOrientation.singularCohomologyMap_thomPairOver_thomClass`), and
-the multiplicity on the multiplicity law of the zero class (`ContinuousMap.zeroClass_mul_pow`).
+the multiplicity on the multiplicity law of the zero class (`ContinuousMap.zeroClass_mul_pow`). The
+version in a frame instead reads the pull-back of the Thom class along the frame as a class of the
+Thom pair of the product bundle `X × ℂ`, which is determined by its restrictions to the fibres
+(`TauCeti.singularCohomology_prodThomPair_ext`), so that it is the generator of
+`H²(ℂ, ℂ ∖ {0}; ℤ)` pulled back along the projection to `ℂ`
+(`TauCeti.VectorBundleOrientation.singularCohomologyMap_frame_thomClass`).
 
 ## References
 
@@ -109,6 +123,92 @@ theorem singularCohomologyMap_thomClass_eq_nsmul_zeroClass {Z : Set B}
   rw [o.singularCohomologyMap_thomClass_eq_zeroClass_fiberCoord hs e hZ hVe ho]
   simp_rw [hfib]
   exact ContinuousMap.zeroClass_mul_pow u g hu hgZ m
+
+/-- **The Thom class read in a continuous frame.** Let `Φ x : ℂ ≃ E_(g x)` be a continuous frame of
+the oriented plane bundle `E` along a map `g : X → B`, carrying the complex orientation of `ℂ` to
+the orientation of every fibre. The frame is a map of pairs
+`(X × ℂ, X × (ℂ ∖ {0})) ⟶ (E, E₀)`, `(x, w) ↦ Φ x w`, and it pulls the Thom class back to the
+generator of `H²(ℂ, ℂ ∖ {0}; ℤ)` selected by the complex orientation, pulled back along the
+projection to `ℂ`: both classes restrict on the fibre over each `x` to that generator, and a class
+of the Thom pair of the product bundle `X × ℂ` is determined by these restrictions. -/
+theorem singularCohomologyMap_frame_thomClass {X : Type} [TopologicalSpace X] (g : X → B)
+    (Φ : ∀ x, ℂ ≃L[ℝ] E (g x))
+    (hΦ : Continuous fun q : X × ℂ ↦ TotalSpace.mk' ℂ (g q.1) (Φ q.1 q.2))
+    (hoΦ : ∀ x, Complex.orientation.map (Fin 2) (Φ x).toLinearEquiv = o (g x)) :
+    TopPair.singularCohomologyMap
+        (TopPair.ofSubsetMap (X := TopCat.of (X × ℂ)) (B := {p | p.2 ≠ 0}) (TopCat.ofHom ⟨_, hΦ⟩)
+          fun q hq ↦ mem_zeroSectionCompl.2 ((Φ q.1).map_ne_zero_iff.2 hq) :
+          prodThomPair X ℂ ⟶ thomPair ℂ E) 2
+        (o.thomClass Complex.finrank_real_complex) =
+      TopPair.singularCohomologyMap (prodThomPairSnd X ℂ) 2
+        (Complex.orientation.localCohomologyClass Complex.finrank_real_complex) := by
+  set Ψ : prodThomPair X ℂ ⟶ thomPair ℂ E := TopPair.ofSubsetMap (TopCat.ofHom ⟨_, hΦ⟩)
+    fun q hq ↦ mem_zeroSectionCompl.2 ((Φ q.1).map_ne_zero_iff.2 hq)
+  have key : ∀ u v : (prodThomPair X ℂ).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) 2,
+      (∀ x, TopPair.singularCohomologyMap (prodThomPairFiberMap ℂ x) 2 u =
+        TopPair.singularCohomologyMap (prodThomPairFiberMap ℂ x) 2 v) → u = v :=
+    Complex.finrank_real_complex ▸ fun u v h ↦ singularCohomology_prodThomPair_ext h
+  refine key _ _ fun x ↦ ?_
+  have hb := FiberBundle.mem_baseSet_trivializationAt' (F := ℂ) (E := E) (g x)
+  set eb := (trivializationAt ℂ E (g x)).continuousLinearEquivAt ℝ (g x) hb
+  -- On the fibre over `x`, the frame is the linear isomorphism `Φ x` onto the fibre over `g x`.
+  have hfib : prodThomPairFiberMap ℂ x ≫ Ψ =
+      (Φ x).complZeroPairIso.hom ≫ fiberThomPairMap ℂ E (g x) :=
+    TopPair.hom_ext_of_fst _ (TopCat.ext fun w ↦
+      ((congrArg (TopPair.Hom.fst Ψ) (prodThomPairFiberMap_fst_apply ℂ x w)).trans
+        (TopPair.ofSubsetMap_fst_apply (X := TopCat.of (X × ℂ)) _ _ (x, w))).trans
+      ((congrArg (TopPair.Hom.fst (fiberThomPairMap ℂ E (g x)))
+          ((Φ x).complZeroPairIso_hom_fst_apply w)).trans
+        (fiberThomPairMap_fst_apply ℂ E (g x) _)).symm)
+  have hmap : (trivializationAt ℂ E (g x)).mapOrientation (Fin 2) hb (o (g x)) =
+      Complex.orientation.map (Fin 2) ((Φ x).trans eb).toLinearEquiv := by
+    rw [Trivialization.mapOrientation_apply, ← hoΦ x]
+    exact (Orientation.map_trans _ _ _).symm
+  rw [← TopPair.singularCohomologyMap_comp_apply, hfib, TopPair.singularCohomologyMap_comp_apply,
+    o.singularCohomologyMap_fiberThomPairMap_thomClass _ _ hb, hmap,
+    ← TopPair.singularCohomologyMap_comp_apply, ← Iso.trans_hom,
+    ← ContinuousLinearEquiv.complZeroPairIso_trans,
+    Orientation.singularCohomologyMap_localCohomologyClass,
+    ← TopPair.singularCohomologyMap_comp_apply, prodThomPairFiberMap_comp_prodThomPairSnd,
+    TopPair.singularCohomologyMap_id, ConcreteCategory.id_apply]
+
+/-- **The relative Euler class of a map read in a continuous frame is the zero class of its
+coordinate.** Let `ψ : X → E` be a continuous map to the total space of the oriented plane bundle
+`E`, nonzero off a set `S`, and let `Φ x : ℂ ≃ E_(π (ψ x))` be a continuous frame of `E` along
+`ψ`, carrying the complex orientation of `ℂ` to the orientation of every fibre, in which
+`ψ x = Φ x (c x)`. Then the pull-back `ψ^* U ∈ H²(X, X ∖ S; ℤ)` of the Thom class along `ψ`, as a
+map of pairs `(X, X ∖ S) ⟶ (E, E₀)`, is the zero class of the coordinate `c`. No trivialization of
+`E` over the image of `ψ` is needed. -/
+theorem singularCohomologyMap_thomPairMapOfNeZero_thomClass_eq_zeroClass {X : Type}
+    [TopologicalSpace X] (ψ : C(X, TotalSpace ℂ E)) {S : Set X} (hS : ∀ x ∉ S, (ψ x).snd ≠ 0)
+    (Φ : ∀ x, ℂ ≃L[ℝ] E (ψ x).proj)
+    (hΦ : Continuous fun q : X × ℂ ↦ TotalSpace.mk' ℂ (ψ q.1).proj (Φ q.1 q.2))
+    (hoΦ : ∀ x, Complex.orientation.map (Fin 2) (Φ x).toLinearEquiv = o (ψ x).proj)
+    (c : C(X, ℂ)) (hc : ∀ x, Φ x (c x) = (ψ x).snd) (hcS : ∀ x ∉ S, c x ≠ 0) :
+    TopPair.singularCohomologyMap (thomPairMapOfNeZero ψ hS) 2
+        (o.thomClass Complex.finrank_real_complex) =
+      c.zeroClass hcS := by
+  -- `ψ` factors as `J : x ↦ (x, c x)` followed by the frame `(x, w) ↦ Φ x w`, and `J` followed by
+  -- the projection to `ℂ` is `c`.
+  let J : TopPair.ofSubset (Sᶜ : Set (TopCat.of X)) ⟶ prodThomPair X ℂ :=
+    TopPair.ofSubsetMap (TopCat.ofHom ⟨fun x ↦ (x, c x), by fun_prop⟩) fun x hx ↦ hcS x hx
+  have hJΨ : J ≫ TopPair.ofSubsetMap (TopCat.ofHom ⟨_, hΦ⟩)
+      (fun q hq ↦ mem_zeroSectionCompl.2 ((Φ q.1).map_ne_zero_iff.2 hq)) =
+      thomPairMapOfNeZero ψ hS :=
+    (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq (g'' := TopCat.ofHom ψ) _ _
+      (fun x hx ↦ mem_zeroSectionCompl.2 (hS x hx)) (TopCat.ext fun x ↦
+        (congrArg (TotalSpace.mk' ℂ (ψ x).proj) (hc x)).trans (TotalSpace.eta _))).trans
+      (TopPair.hom_ext_of_fst _ ((TopPair.ofSubsetMap_fst _ _).trans
+        (thomPairMapOfNeZero_fst ψ hS).symm))
+  have hJ : J ≫ prodThomPairSnd X ℂ = TopPair.ofSubsetMap (TopCat.ofHom c)
+      (c.mapsTo_compl_compl_zero hcS) :=
+    TopPair.hom_ext_of_fst _ (TopCat.ext fun x ↦ (prodThomPairSnd_fst_apply ℂ _).trans
+      ((congrArg Prod.snd (TopPair.ofSubsetMap_fst_apply (X := TopCat.of X) _ _ x)).trans
+        (TopPair.ofSubsetMap_fst_apply (X := TopCat.of X) _ _ x).symm))
+  rw [← hJΨ, TopPair.singularCohomologyMap_comp_apply,
+    o.singularCohomologyMap_frame_thomClass (fun x ↦ (ψ x).proj) Φ hΦ hoΦ,
+    ← TopPair.singularCohomologyMap_comp_apply, hJ, ContinuousMap.zeroClass_def]
 
 end VectorBundleOrientation
 
