@@ -61,7 +61,7 @@ theorem lie_ncoeff_field_eq_sum (B : A.WeakModule M) (a b : V) (m n : ℤ) {N : 
         (B.field (((A.field a)[[(i : ℤ)]]) b))[[m + n - i]] := by
   apply LinearMap.ext
   intro x
-  simp only [LieRing.of_associative_ring_bracket, LinearMap.sub_apply, Module.End.mul_apply,
+  simp only [LieRing.of_associative_ring_bracket, LinearMap.sub_apply, mul_apply_eq_comp,
     LinearMap.sum_apply, LinearMap.smul_apply]
   rw [ncoeff_field_comp_apply_sub_eq_finsum]
   exact TauCeti.finsum_eq_sum_range_of_forall_eq_zero (K := N) (fun i hi ↦ by
@@ -111,7 +111,7 @@ theorem lie_ncoeff_one_field (B : A.WeakModule M) (a b : V) (n : ℤ) :
         (B.field (((A.field a)[[1]]) b))[[n]] := by
   apply LinearMap.ext
   intro x
-  simp only [LieRing.of_associative_ring_bracket, LinearMap.sub_apply, Module.End.mul_apply,
+  simp only [LieRing.of_associative_ring_bracket, LinearMap.sub_apply, mul_apply_eq_comp,
     LinearMap.add_apply]
   rw [ncoeff_field_comp_apply_sub_eq_finsum B a b x 1 n,
     finsum_eq_sum_of_support_subset _ (s := ({0, 1} : Finset ℕ)) (by
