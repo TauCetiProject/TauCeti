@@ -403,11 +403,15 @@ theorem _root_.IsZLattice.relIndex_ne_zero_of_le {E : Type*} [NormedAddCommGroup
     [IsZLattice ℝ L₁] [DiscreteTopology L₂] (h : L₁ ≤ L₂) :
     L₁.toAddSubgroup.relIndex L₂.toAddSubgroup ≠ 0 := by
   have : IsZLattice ℝ L₂ := IsZLattice.of_le h
-  -- The quotient of `L₂` by `L₁`, as a `ℤ`-submodule of `L₂`, is the quotient defining the index.
   have hfin : Finite (L₂ ⧸ L₁.comap L₂.subtype) :=
     Submodule.finiteQuotientOfFreeOfRankEq _ <| by
       rw [(Submodule.comapSubtypeEquivOfLe h).finrank_eq, ZLattice.rank ℝ, ZLattice.rank ℝ]
-  exact AddSubgroup.index_ne_zero_of_finite (hH := hfin)
+  -- By definitional unfolding, `L₁.comap L₂.subtype` has underlying additive subgroup
+  -- `L₁.toAddSubgroup.addSubgroupOf L₂.toAddSubgroup`, and a `Submodule` quotient is the quotient
+  -- by the underlying additive subgroup; Mathlib's `Submodule.finite_quotient_smul` uses the same
+  -- identification. So `hfin` is finiteness of the quotient defining the relative index.
+  have : Finite (L₂.toAddSubgroup ⧸ L₁.toAddSubgroup.addSubgroupOf L₂.toAddSubgroup) := hfin
+  exact AddSubgroup.index_ne_zero_of_finite
 
 /-- **At most `dim E` vectors whose integer span contains a full lattice are independent.** If the
 integer span of a family of at most `dim E` vectors contains a full lattice `L`, the family spans
