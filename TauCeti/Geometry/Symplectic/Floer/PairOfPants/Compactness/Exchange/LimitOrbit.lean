@@ -85,7 +85,7 @@ public section
 open Complex Filter Function MeasureTheory Set Topology TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
 open scoped Manifold Real
-open TauCeti.Complex (realChart)
+open TauCeti.Complex (realChart realChart_ofReal_add_one_mul realChart_zero_add_one_mul)
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -114,25 +114,16 @@ private theorem exists_inputEnd_exchangePerturbation {c₀ : ℝ} (hc₀ : 0 ≤
         J (realChart (fun w ↦ 0 + 1 * w) (positiveEndChart q (s, t))) x = Jq t x := by
   -- Far out the end of `q` lies in `S \ Z`.
   obtain ⟨T, hT, U, -, hUS, -, hTU⟩ := exists_isOpen_subset_sdiff_forall_lt q Z (max T₀ 2)
-  have hid (z : ℝ × ℝ) : realChart (fun w : ℂ ↦ 0 + 1 * w) z = z := by
-    simp [TauCeti.Complex.realChart_apply]
   have hε := endSign_eq_one hq
   refine ⟨T, fun w x hw ↦ ContinuousLinearMap.ext fun z ↦ ?_, fun ζ hζ ↦ ?_, fun s t x hs ↦ ?_⟩
   · rw [zero_add, one_mul, ContinuousLinearMap.comp_apply, ContinuousLinearMap.mul_apply',
       one_mul, exchangePerturbation_eq_smul_endAngularForm hc₀ hc₁ hq
         (((le_max_right T₀ 2).trans hT).trans hw) x]
-  · rw [hid]
+  · rw [realChart_zero_add_one_mul]
     exact hUS (hTU ζ hζ)
   · have h := hJe s t x (((le_max_left T₀ 2).trans hT).trans hs)
     rw [endChart_eq_positiveEndChart, hε, one_mul] at h
-    rwa [hid]
-
-/-- The translation `w ↦ c₀ + 1 w`, read in real coordinates, adds `(c₀, 0)`. -/
-private theorem realChart_ofReal_add_one_mul (c₀ : ℝ) (z : ℝ × ℝ) :
-    realChart (fun w : ℂ ↦ c₀ + 1 * w) z = z + (c₀, 0) := by
-  apply equivRealProdCLM.symm.injective
-  rw [TauCeti.Complex.equivRealProdCLM_symm_realChart,
-    TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero, one_mul, add_comm]
+    rwa [realChart_zero_add_one_mul]
 
 omit [FiniteDimensional ℝ E] [IsManifold I ⊤ M] [CompactSpace M] in
 /-- The output end of the exchange family recentred at `c₀`, read through the translation

@@ -78,7 +78,7 @@ public section
 
 open Complex Filter Function MeasureTheory Set Topology TauCeti.ThricePuncturedSphere
 open scoped Manifold
-open TauCeti.Complex (realChart realChart_apply)
+open TauCeti.Complex (realChart realChart_zero_add_one_mul)
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -311,7 +311,6 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_of_floer
         ∀ t, Tendsto (fun n ↦ v (endChart .inf (-σ n, t))) atTop (𝓝 (y t)) := by
   set T' := max (max T₀ T) 1
   -- The output end is read through the identity `w ↦ 0 + 1 w`.
-  have hid (z : ℝ × ℝ) : realChart (fun w : ℂ ↦ 0 + 1 * w) z = z := by simp [realChart_apply]
   have hpos (s t : ℝ) : positiveEndChart .inf (s, t) = endChart .inf (-s, -t) := by
     rw [positiveEndChart_mk, Puncture.endSign_inf, neg_one_mul, neg_one_mul]
   obtain ⟨y, hy, σ, hσ, hconv, hpt⟩ :=
@@ -327,12 +326,12 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_of_floer
         ((le_max_left T₀ T).trans ((le_max_left _ 1).trans hw)) x)
       hH hHs he he_inj hde hU
       (fun ⟨s, t⟩ hζ ↦ by
-        rw [hid, hpos]
+        rw [realChart_zero_add_one_mul, hpos]
         exact hUT _ _ (((le_max_right T₀ T).trans (le_max_left _ 1)).trans_lt hζ)) hv
       (fun s t x hs ↦ by
-        rw [hid, hpos]
+        rw [realChart_zero_add_one_mul, hpos]
         exact hJe s (-t) x (((le_max_left T₀ T).trans (le_max_left _ 1)).trans hs)) hJc hfl hE
-  simp only [Puncture.endSign_inf, neg_one_mul, hid] at hconv hpt
+  simp only [Puncture.endSign_inf, neg_one_mul, realChart_zero_add_one_mul] at hconv hpt
   exact ⟨y, hy, σ, hσ, hconv, hpt⟩
 
 
