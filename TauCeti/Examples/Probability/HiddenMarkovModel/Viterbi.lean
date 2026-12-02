@@ -21,7 +21,8 @@ namespace TauCeti.Examples.HMMViterbi
 
 open scoped ENNReal
 
-/-- The six terminal-state scores of the binary symmetric example in roadmap §4.1.
+/-- The six terminal-state scores for a fair initial state, transition and emission error
+probabilities of one quarter, and observations `false, false, true`.
 The observation sequence beyond time two can be arbitrary. -/
 theorem viterbi_binary_symmetric (M : HMM Bool Bool) (y : ℕ → Bool)
     (hinit : ∀ s, M.init s = ENNReal.ofReal (1 / 2))

@@ -53,13 +53,6 @@ theorem jointDensity_le_viterbi (x : ℕ → S) (n : ℕ) :
     exact (mul_le_mul_left ih _).trans
       (le_iSup (fun r ↦ M.viterbi y n r * M.trans r (x (n + 1))) (x n))
 
-private theorem jointDensity_update_succ (x : ℕ → S) (s : S) (n : ℕ) :
-    M.jointDensity (Function.update x (n + 1) s) y (n + 1) =
-      M.jointDensity x y n * M.trans (x n) s * M.dens s (y (n + 1)) := by
-  rw [jointDensity_succ, M.jointDensity_congr (x' := x) (y' := y)
-    (fun t ht ↦ Function.update_of_ne (by omega) _ _) (fun _ _ ↦ rfl)]
-  simp
-
 /-- Maximizing over the paths with a fixed terminal state gives its Viterbi score. -/
 theorem viterbi_eq_iSup_jointDensity (n : ℕ) (s : S) :
     M.viterbi y n s = ⨆ x : {x : ℕ → S // x n = s}, M.jointDensity x.val y n := by
@@ -98,9 +91,14 @@ theorem exists_jointDensity_eq_viterbi [Finite S] (n : ℕ) (s : S) :
       le_antisymm (iSup_le hr) (le_iSup (fun i ↦ M.viterbi y n i * M.trans i s) r)]
 
 /-- On finite state spaces a Viterbi score is finite, including for unbounded emission densities. -/
+@[simp, aesop (rule_sets := [finiteness]) safe apply]
 theorem viterbi_ne_top [Finite S] (n : ℕ) (s : S) : M.viterbi y n s ≠ ∞ := by
   obtain ⟨x, _, hx⟩ := M.exists_jointDensity_eq_viterbi y n s
   exact hx ▸ M.jointDensity_ne_top x y n
+
+/-- A finite-state Viterbi score is strictly below infinity. -/
+theorem viterbi_lt_top [Finite S] (n : ℕ) (s : S) : M.viterbi y n s < ∞ :=
+  (M.viterbi_ne_top y n s).lt_top
 
 /-- The extended-real max-sum recursion, with logarithmic initial, transition and emission
 weights. An impossible state or transition has logarithmic weight `⊥`. -/
