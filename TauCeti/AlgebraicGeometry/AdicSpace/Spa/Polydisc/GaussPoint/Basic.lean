@@ -634,7 +634,7 @@ theorem gaussPoint_inj {s : ℝ} (hr₀ : 0 < r) (hr₁ : r ≤ 1) (hs₀ : 0 < 
   by_contra hne
   wlog hlt : r < s generalizing r s
   · exact this hs₀ hs₁ hr₀ hr₁ h.symm (Ne.symm hne) ((not_lt.mp hlt).lt_of_ne (Ne.symm hne))
-  obtain ⟨m, c, hrm, hcs⟩ := NormedField.exists_pow_lt_norm_lt_pow K hr₀ hlt
+  obtain ⟨m, c, hrm, hcs⟩ := NormedField.exists_pow_lt_norm_lt_pow K hr₀.le hlt
   have key := congrArg (fun p : closedPolydisc 1 K ↦ p.val.toValuativeRel.vle
     (weightedX (fun _ : Fin 1 ↦ ({1} : Set K)) isWeightFamily_one_weight 0 ^ m)
     (weightedC _ isWeightFamily_one_weight c)) h
@@ -964,7 +964,7 @@ theorem gaussPointAbove_inj {s : ℝ} (hr₀ : 0 < r) (hr₁ : r < 1) (hs₀ : 0
   by_contra hne
   wlog hlt : r < s generalizing r s
   · exact this hs₀ hs₁ hr₀ hr₁ h.symm (Ne.symm hne) ((not_lt.mp hlt).lt_of_ne (Ne.symm hne))
-  obtain ⟨m, c, hrm, hcs⟩ := NormedField.exists_pow_lt_norm_lt_pow K hr₀ hlt
+  obtain ⟨m, c, hrm, hcs⟩ := NormedField.exists_pow_lt_norm_lt_pow K hr₀.le hlt
   have key := congrArg (fun p : closedPolydisc 1 K ↦ p.val.toValuativeRel.vle
     (weightedX (fun _ : Fin 1 ↦ ({1} : Set K)) isWeightFamily_one_weight 0 ^ m)
     (weightedC _ isWeightFamily_one_weight c)) h
@@ -983,7 +983,7 @@ theorem gaussPointBelow_inj {s : ℝ} (hr₀ : 0 < r) (hr₁ : r ≤ 1) (hs₀ :
   by_contra hne
   wlog hlt : r < s generalizing r s
   · exact this hs₀ hs₁ hr₀ hr₁ h.symm (Ne.symm hne) ((not_lt.mp hlt).lt_of_ne (Ne.symm hne))
-  obtain ⟨m, c, hrm, hcs⟩ := NormedField.exists_pow_lt_norm_lt_pow K hr₀ hlt
+  obtain ⟨m, c, hrm, hcs⟩ := NormedField.exists_pow_lt_norm_lt_pow K hr₀.le hlt
   have key := congrArg (fun p : closedPolydisc 1 K ↦ p.val.toValuativeRel.vle
     (weightedX (fun _ : Fin 1 ↦ ({1} : Set K)) isWeightFamily_one_weight 0 ^ m)
     (weightedC _ isWeightFamily_one_weight c)) h
