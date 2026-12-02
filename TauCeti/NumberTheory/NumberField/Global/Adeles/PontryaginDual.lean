@@ -14,7 +14,7 @@ import TauCeti.Algebra.Group.AddChar.Prod
 import TauCeti.Analysis.Fourier.Archimedean.PontryaginDual
 import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.NumberTheory.NumberField.Countable
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Infinite
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Infinite.Basic
 import TauCeti.Topology.Algebra.RestrictedProduct.PontryaginDual
 
 /-!
