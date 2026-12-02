@@ -294,10 +294,8 @@ private theorem restrictCLM_re_inner_quantizeDistribution_eq [SigmaCompactSpace 
         (sectionPseudodifferentialDualCLM P hP (smulLeftDualCLM ρ T)) (eV.symm v)) := by
   -- `Op(b)` is the formal adjoint of `Op(a')`, and `Op(b)* = Op(a')`.
   have hadj : Symbol.adjointTestFunctionCLM hb = Symbol.quantizeTestFunctionCLM ha' := by
-    rw [← Symbol.quantizeTestFunctionCLM_properAdjoint hb (lt_add_one _)]
-    refine ContinuousLinearMap.ext fun φ ↦ TestFunction.ext fun y ↦ ?_
-    simp only [Symbol.quantizeTestFunctionCLM_apply, ClassicalSymbol.toSymbol_properAdjoint]
-    rw [Symbol.properAdjoint_properAdjoint ha' (lt_add_one R)]
+    simpa only [ClassicalSymbol.toSymbol_properAdjoint] using
+      Symbol.adjointTestFunctionCLM_properAdjoint ha' (lt_add_one R)
   ext φ'
   set φ : 𝓓(⟨c.target, c.open_target⟩, ℝ) := TestFunction.monoCLM ℝ φ'
   have hχφ (y : CoordinateSpace n) (hy : y ∈ tsupport φ) : χ y = 1 :=
@@ -340,17 +338,12 @@ private theorem notMem_characteristicSet_properAdjoint_map
     (c x, (toDual ℝ (CoordinateSpace n)).symm
       (ξ ∘L mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c.symm (c x))) ∉
         ((a.map Φ).properAdjoint ha').toSymbol.characteristicSet := by
-  have hc₁ : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
-    IsManifold.maximalAtlas_subset_of_le (by simp) hc
   -- `ξ` is `⟪η, ·⟫ ∘ dc_x` for its reading `η` in the chart.
   have hξη : (innerSL ℝ ((toDual ℝ (CoordinateSpace n)).symm
       (ξ ∘L mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c.symm (c x)))).comp
-        (mvfderiv 𝓘(ℝ, CoordinateSpace n) c x) = ξ := by
-    ext v
-    simp only [ContinuousLinearMap.comp_apply, innerSL_apply_apply, toDual_symm_apply]
-    exact congrArg ξ (c.mfderiv_symm_apply_mfderiv_apply hxc
-      (mdifferentiableAt_of_mem_maximalAtlas hc₁ hxc)
-      (mdifferentiableAt_symm_of_mem_maximalAtlas hc₁ (c.map_source hxc)) v)
+        (mvfderiv 𝓘(ℝ, CoordinateSpace n) c x) = ξ :=
+    c.toDual_toDual_symm_comp_mfderiv_symm_comp_mfderiv (contMDiffOn_of_mem_maximalAtlas hc)
+      (contMDiffOn_symm_of_mem_maximalAtlas hc) hxc ξ
   rw [← hξη, mk_mem_sectionClassicalCharacteristicSet_iff_mem_characteristicSet hP hcF ha hxc
     hΘχ] at hξ
   -- The principal symbol of `b` is the adjoint of `eW ∘ a_m ∘ eV⁻¹`.
@@ -1083,14 +1076,8 @@ theorem exists_sectionPseudodifferentialDualCLM_of_notMem_waveFrontSet
       (f := ContinuousLinearEquiv.refl ℂ (EuclideanSpace ℂ (Fin (Module.finrank ℂ W))))
   -- Step 6. The reading `η₀` of `ξ` reads back as `ξ`, so `Q` is characteristic neither at `ξ`
   -- nor at `-ξ`.
-  have hc₁ : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
-    IsManifold.maximalAtlas_subset_of_le (by simp) hc
-  have hξη : (innerSL ℝ η₀).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c x) = ξ := by
-    ext v
-    simp only [ContinuousLinearMap.comp_apply, innerSL_apply_apply, toDual_symm_apply, η₀]
-    exact congrArg ξ (c.mfderiv_symm_apply_mfderiv_apply hxc
-      (mdifferentiableAt_of_mem_maximalAtlas hc₁ hxc)
-      (mdifferentiableAt_symm_of_mem_maximalAtlas hc₁ (c.map_source hxc)) v)
+  have hξη : (innerSL ℝ η₀).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) c x) = ξ :=
+    c.toDual_toDual_symm_comp_mfderiv_symm_comp_mfderiv hcd hcs hxc ξ
   refine ⟨Q, hQ, hξη ▸ hQη η₀ (Submodule.mem_span_singleton_self η₀), ?_, ?_⟩
   · have h := hQη (-η₀) (Submodule.neg_mem _ (Submodule.mem_span_singleton_self η₀))
     rwa [map_neg, ContinuousLinearMap.neg_comp, hξη] at h
@@ -1108,8 +1095,9 @@ theorem exists_sectionPseudodifferentialDualCLM_of_notMem_waveFrontSet
   have htest := quantizeTestFunctionCLM_map_eq_smulLeftCLM eW hc hcF hφ₁F hψ₁F hΨ ha hΘφ₁ hχψ₁
     hΦ ha' hcE'
   have hWF : (Symbol.quantizeDistribution hb U).vectorWaveFrontSet = ∅ := by
-    rw [ClassicalSymbol.quantizeDistribution_properAdjoint_eq_smulLeftCLM ha' hb hcE
-      (half_lt_self hr) hcE' φ₁.contDiff ψ₁.contDiff htest U]
+    simp only [ClassicalSymbol.toSymbol_properAdjoint] at htest ⊢
+    rw [Symbol.quantizeDistribution_properAdjoint_eq_smulLeftCLM ha' (lt_add_one R) hcE
+      (half_lt_self hr) φ₁.contDiff ψ₁.contDiff htest U]
     refine eq_empty_of_subset_empty ((Distribution.vectorWaveFrontSet_smulLeftCLM_subset _ _).trans
       (inter_subset_left.trans (hcET _ fun y hy η hη h ↦ ?_).subset))
     exact hU₀Γ y hy η hη (Distribution.vectorWaveFrontSet_smulLeftCLM_subset _ _ h).1

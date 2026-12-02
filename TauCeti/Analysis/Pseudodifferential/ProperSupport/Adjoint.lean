@@ -80,12 +80,11 @@ triple integral.
 * `TauCeti.Symbol.isAsymptoticSum_properAdjoint`: the adjoint expansion.
 * `TauCeti.Symbol.quantizeDistribution_properAdjoint_apply`: on distributions, the adjoint symbol
   `a*` of a scalar symbol acts as the transpose of `Op(a)`, `Op(a*) T (φ) = T (conj (Op(a) φ))`.
+* `TauCeti.Symbol.quantizeDistribution_properAdjoint_eq_smulLeftCLM`: if `Op(a') = φ Op(c*) ψ` on
+  test functions, then the adjoint of `a'` acts on distributions by `ψ Op(c) (φ ·)`.
 * `TauCeti.ClassicalSymbol.properAdjoint`: the adjoint of a properly supported classical symbol,
   with `TauCeti.ClassicalSymbol.principal_properAdjoint` and
   `TauCeti.ClassicalSymbol.isElliptic_properAdjoint_iff`.
-* `TauCeti.ClassicalSymbol.quantizeDistribution_properAdjoint_eq_smulLeftCLM`: if
-  `Op(a') = φ Op(c*) ψ` on test functions, then the adjoint of `a'` acts on distributions by
-  `ψ Op(c) (φ ·)`.
 * `TauCeti.Symbol.adjointKernelCutoff a χ hχ`: the explicit adjoint symbol of a properly cut-off
   symbol, identified with `TauCeti.Symbol.properAdjoint` by
   `TauCeti.Symbol.properAdjoint_kernelCutoff_eq`, with
@@ -440,6 +439,27 @@ theorem quantizeDistribution_properAdjoint_apply {a : Symbol n ℂ ℂ m}
   rw [quantizeDistribution_apply,
     ← quantizeTestFunctionCLM_properAdjoint (ha.properAdjoint hR) (lt_add_one R'), h]
 
+/-- **The adjoint of a localized adjoint.** If `Op(a') = φ₁ Op(c*) ψ₁` on test functions, then on
+distributions the adjoint `a'*` of `a'` acts by `Op(a'*) U = ψ₁ Op(c) (φ₁ U)`. -/
+theorem quantizeDistribution_properAdjoint_eq_smulLeftCLM [FiniteDimensional ℂ V]
+    [FiniteDimensional ℂ W] {m' : ℝ} {a' : Symbol n V W m} {c : Symbol n W V m'} {R' ε r : ℝ}
+    (ha' : a'.HasNearDiagonalKernel R) (hR : R < R') (hc : c.HasNearDiagonalKernel ε)
+    (hεr : ε < r) {φ₁ ψ₁ : CoordinateSpace n → ℝ} (hφ₁ : ContDiff ℝ ∞ φ₁)
+    (hψ₁ : ContDiff ℝ ∞ ψ₁)
+    (htest : ∀ g, quantizeTestFunctionCLM ha' g = TestFunction.smulLeftCLM hφ₁
+      (quantizeTestFunctionCLM (hc.properAdjoint hεr) (TestFunction.smulLeftCLM hψ₁ g)))
+    (U : 𝓓'((⊤ : Opens (CoordinateSpace n)), W)) :
+    quantizeDistribution (ha'.properAdjoint hR) U = Distribution.smulLeftCLM hψ₁
+      (quantizeDistribution hc (Distribution.smulLeftCLM hφ₁ U)) := by
+  ext1 φ
+  refine ext_inner_left ℂ fun v ↦ ?_
+  rw [inner_quantizeDistribution_apply, adjointTestFunctionCLM_properAdjoint ha' hR, htest,
+    Distribution.smulLeftCLM_apply, inner_quantizeDistribution_apply,
+    ← quantizeTestFunctionCLM_properAdjoint hc hεr, Distribution.innerPairing_smulLeftCLM]
+  congr 3
+  refine TestFunction.ext fun y ↦ ?_
+  simp [TestFunction.smulLeftCLM_apply, smul_smul]
+
 end Transpose
 
 end Symbol
@@ -486,38 +506,6 @@ theorem principal_properAdjoint : (a.properAdjoint ha).principal = a.principal.a
 theorem isElliptic_properAdjoint_iff : (a.properAdjoint ha).IsElliptic ↔ a.IsElliptic := by
   rw [isElliptic_def, isElliptic_def, principal_properAdjoint,
     HomogeneousSymbol.isElliptic_adjoint_iff]
-
-/-- **The adjoint of a localized adjoint.** If `Op(a') = φ₁ Op(cE*) ψ₁` on test functions, then on
-distributions the adjoint `b` of `a'` acts by `Op(b) U = ψ₁ Op(cE) (φ₁ U)`. -/
-theorem quantizeDistribution_properAdjoint_eq_smulLeftCLM {X : Type*}
-    [NormedAddCommGroup X] [InnerProductSpace ℂ X] [CompleteSpace X] [FiniteDimensional ℂ X]
-    {a' cE : ClassicalSymbol n X X 0} {R ε r : ℝ} (ha' : a'.toSymbol.HasNearDiagonalKernel R)
-    (hb : (a'.properAdjoint ha').toSymbol.HasNearDiagonalKernel (R + 1))
-    (hcE : cE.toSymbol.HasNearDiagonalKernel ε) (hεr : ε < r)
-    (hcE' : (cE.properAdjoint hcE).toSymbol.HasNearDiagonalKernel r)
-    {φ₁ ψ₁ : CoordinateSpace n → ℝ} (hφ₁ : ContDiff ℝ ∞ φ₁) (hψ₁ : ContDiff ℝ ∞ ψ₁)
-    (htest : ∀ g, Symbol.quantizeTestFunctionCLM ha' g = TestFunction.smulLeftCLM hφ₁
-      (Symbol.quantizeTestFunctionCLM hcE' (TestFunction.smulLeftCLM hψ₁ g)))
-    (U : 𝓓'((⊤ : Opens (CoordinateSpace n)), X)) :
-    Symbol.quantizeDistribution hb U = Distribution.smulLeftCLM hψ₁
-      (Symbol.quantizeDistribution hcE (Distribution.smulLeftCLM hφ₁ U)) := by
-  -- `Op(b)` and `Op(cE)` are the formal adjoints of `Op(a')` and `Op(cE*)`.
-  have hadj : Symbol.adjointTestFunctionCLM hb = Symbol.quantizeTestFunctionCLM ha' := by
-    rw [← Symbol.quantizeTestFunctionCLM_properAdjoint hb (lt_add_one _)]
-    refine ContinuousLinearMap.ext fun φ ↦ TestFunction.ext fun y ↦ ?_
-    simp only [Symbol.quantizeTestFunctionCLM_apply, toSymbol_properAdjoint]
-    rw [Symbol.properAdjoint_properAdjoint ha' (lt_add_one R)]
-  have hadjE : Symbol.adjointTestFunctionCLM hcE = Symbol.quantizeTestFunctionCLM hcE' := by
-    rw [← Symbol.quantizeTestFunctionCLM_properAdjoint hcE hεr]
-    refine ContinuousLinearMap.ext fun φ ↦ TestFunction.ext fun y ↦ ?_
-    simp only [Symbol.quantizeTestFunctionCLM_apply, toSymbol_properAdjoint]
-  ext1 φ
-  refine ext_inner_left ℂ fun v ↦ ?_
-  rw [Symbol.inner_quantizeDistribution_apply, hadj, htest, Distribution.smulLeftCLM_apply,
-    Symbol.inner_quantizeDistribution_apply, hadjE, Distribution.innerPairing_smulLeftCLM]
-  congr 3
-  refine TestFunction.ext fun y ↦ ?_
-  simp [TestFunction.smulLeftCLM_apply, smul_smul]
 
 end ClassicalSymbol
 
