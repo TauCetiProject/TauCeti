@@ -95,7 +95,7 @@ theorem InternalGrading.IsRightKoszul.adjoin_eq_top {G : InternalGrading k A ℤ
       change ((z.val.val : Aᵐᵒᵖ).unop) ∈ B
       refine Submodule.smul_induction_on hz (fun a ha y hy => ?_) (fun a b ha hb => ?_)
       · -- The kernel inherits left multiplication in the opposite, which unop reverses.
-        change y.val.val.unop * a.unop ∈ B
+        rw [Submodule.coe_smul, Submodule.coe_smul, smul_eq_mul, MulOpposite.unop_mul]
         exact B.mul_mem (Algebra.subset_adjoin (Or.inr ((G.mem_opposite_piece_iff _ _).1
           ((mem_oppositeHeadKernel_piece_iff y 1).1 hy)))) (ih a ha)
       · exact B.add_mem ha hb

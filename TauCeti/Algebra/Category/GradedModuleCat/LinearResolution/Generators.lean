@@ -59,7 +59,6 @@ theorem GradedProjectiveResolution.IsLinear.isGeneratedInDegree_one_kernelObj
   let π := gradedPositiveMulQuotientπ (SetLike.one_mem_graded 𝒜)
   let K := kernelObj π
   let _ := K.gradedSMul
-  change K.grading.IsGeneratedInDegree A 1
   refine (K.grading.isGeneratedInDegree_iff_piece_le_positive_smul_top 𝒜
     hneg 0 (fun _ hp => headKernel_piece_eq_bot hneg hp.le) 1).2 fun p hp => ?_
   by_cases hp₀ : p = 0
