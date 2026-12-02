@@ -105,8 +105,10 @@ theorem index_comap_unitsMap_maximalRealSubfield_eq (K : Type*) [Field K]
     (H.comap (Units.map (algebraMap (𝓞 (maximalRealSubfield K)) (𝓞 K) :
           𝓞 (maximalRealSubfield K) →* 𝓞 K))).index =
       H.index := by
-  rw [Subgroup.index_eq_card, Subgroup.index_eq_card]
-  exact Nat.card_congr (quotientRealUnitsEquiv K H h).toEquiv
+  have h' : (Units.map (algebraMap (𝓞 (maximalRealSubfield K)) (𝓞 K) :
+      𝓞 (maximalRealSubfield K) →* 𝓞 K)).range ⊔ H = ⊤ := by
+    simpa only [realUnits, RingHom.toMonoidHom_eq_coe] using h
+  rw [Subgroup.index_comap, ← Subgroup.relIndex_sup_right, h', Subgroup.relIndex_top_right]
 
 end Quotient
 
