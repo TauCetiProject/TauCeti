@@ -112,7 +112,7 @@ theorem momentCocycle_fundamental_multiplicative
         (ω (tangentSpaceCastModel 𝓘(ℝ, V) (1 : Multiplicative V) ξ)
           (tangentSpaceCastModel 𝓘(ℝ, V) (1 : Multiplicative V) η)) := by
   rw [InfinitesimalAction.fundamental_multiplicative, momentCocycle_translation,
-    LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv]
+    LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]
 
 /-- **The equivariance defect of the translation moment map.** For the action of `Multiplicative V`
 by translations on `(V, ω)`, the coadjoint action is trivial and the moment map
@@ -161,7 +161,7 @@ theorem not_isEquivariantMomentMap_multiplicative [Nontrivial V]
   have hθ := (momentDefect_eq_zero_iff.2 (h.apply_smul (.ofAdd η) 0)).symm.trans
     (ω.momentDefect_eq_translationMomentMap_of_isMomentMap h.toIsMomentMap (.ofAdd η) 0)
   have hξη := congr($hθ ((tangentSpaceCastModel 𝓘(ℝ, V) (1 : Multiplicative V)).symm ξ))
-  rw [LinearMap.zero_apply, translationMomentMap_apply, LinearEquiv.coe_coe,
+  rw [LinearMap.zero_apply, translationMomentMap_apply, LinearEquiv.coe_toLinearMap,
     ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.apply_symm_apply,
     toAdd_ofAdd] at hξη
   exact zero_ne_one (hξη.trans hη)

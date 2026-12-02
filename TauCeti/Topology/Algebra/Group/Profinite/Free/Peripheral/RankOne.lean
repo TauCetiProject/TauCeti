@@ -121,8 +121,8 @@ theorem exponent_bijective_rank_one : Function.Bijective (exponent hF e one_pos)
   refine ⟨fun φ ψ h ↦ Subtype.ext <| ContinuousMulEquiv.ext fun y ↦ ?_,
     exponent_surjective hF e one_pos⟩
   -- two continuous endomorphisms agreeing on the basis agree everywhere
-  refine DFunLike.congr_fun (hom_ext_basis (f := ((φ : ContinuousAut F) : F →ₜ* F))
-    (g := ((ψ : ContinuousAut F) : F →ₜ* F)) e fun i ↦ ?_) y
+  refine DFunLike.congr_fun (hom_ext_basis (f := (φ : ContinuousAut F).toContinuousMonoidHom)
+    (g := (ψ : ContinuousAut F).toContinuousMonoidHom) e fun i ↦ ?_) y
   rw [Subsingleton.elim i 0]
   exact (apply_basis_exponent_rank_one hF e φ).trans
     (h ▸ (apply_basis_exponent_rank_one hF e ψ).symm)

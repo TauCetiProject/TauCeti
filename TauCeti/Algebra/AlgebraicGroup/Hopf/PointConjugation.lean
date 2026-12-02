@@ -175,15 +175,14 @@ noncomputable def pointConjugationBialgEquiv (g : WithConv (H →ₐ[R] R)) :
 /-- The bialgebra equivalence underlying point conjugation has the expected algebra map. -/
 @[simp]
 theorem pointConjugationBialgEquiv_toAlgHom (g : WithConv (H →ₐ[R] R)) :
-    ((pointConjugationBialgEquiv g : H →ₐc[R] H) : H →ₐ[R] H) =
+    ((pointConjugationBialgEquiv g).toBialgHom : H →ₐ[R] H) =
       pointConjugationAlgHom g := by
-  rw [← BialgEquiv.toBialgHom_eq_coe]
   rfl
 
 /-- The bialgebra homomorphism underlying point conjugation is surjective. -/
 theorem pointConjugationBialgEquiv_surjective (g : WithConv (H →ₐ[R] R)) :
     Function.Surjective (pointConjugationBialgEquiv g).toBialgHom := by
-  simpa only [BialgEquiv.toBialgHom_eq_coe, BialgEquiv.coe_toBialgHom] using
+  simpa only [BialgEquiv.coe_toBialgHom] using
     EquivLike.surjective (pointConjugationBialgEquiv g)
 
 /-- Pulling back an algebra-valued point by the bialgebra automorphism of point conjugation
@@ -219,7 +218,6 @@ point-conjugation bialgebra equivalence. -/
 theorem pointConjugationFiniteTypeIso_hom (g : WithConv (H →ₐ[R] R)) :
     FiniteTypeCommHopfAlgCat.toBialgHom (pointConjugationFiniteTypeIso g).hom =
       (pointConjugationBialgEquiv g).toBialgHom := by
-  rw [BialgEquiv.toBialgHom_eq_coe]
   simp only [pointConjugationFiniteTypeIso, ObjectProperty.isoMk_hom,
     _root_.CommHopfAlgCat.isoMk_hom, FiniteTypeCommHopfAlgCat.toBialgHom_ofHom]
 

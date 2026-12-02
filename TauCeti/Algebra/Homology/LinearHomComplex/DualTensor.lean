@@ -396,7 +396,7 @@ private lemma vLinearMap_linearHomComplexDualTensor {p q n : ℤ} (h : p + q = n
   | tmul b φ =>
     rw [Cochain.vLinearMap_apply, linearHomComplexDualTensor_ιTensorObj_tmul_v A B h b φ hi]
     ext a
-    simp only [TensorProduct.map_tmul, LinearMap.id_coe, id_eq, LinearEquiv.coe_coe,
+    simp only [TensorProduct.map_tmul, LinearMap.id_coe, id_eq, LinearEquiv.coe_toLinearMap,
       TensorProduct.comm_tmul, dualTensorHom_apply, ModuleCat.hom_comp, ModuleCat.hom_ofHom,
       LinearMap.comp_apply, cochainToTensorUnitLinearEquiv_apply]
     exact LinearMap.toSpanSingleton_apply ..
@@ -475,7 +475,7 @@ private lemma linearHomComplexDualTensor_dualTensorInv (S : Finset ℤ)
   rw [dualTensorInv, LinearMap.sum_apply, map_sum, map_sum, Finset.sum_eq_single i]
   · rw [LinearMap.comp_apply, LinearMap.comp_apply,
       vLinearMap_linearHomComplexDualTensor_eq A B _ (add_neg_cancel i),
-      LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   · intro k _ hki
     rw [LinearMap.comp_apply, LinearMap.comp_apply,
       vLinearMap_linearHomComplexDualTensor_eq_zero A B _ rfl (by omega)]

@@ -203,7 +203,8 @@ theorem ext {σ τ : SmoothSimplex I M p} (h : ∀ x, σ.toContinuousMap x = τ.
 /-- The smooth singular simplex given by a continuous map on `Δᵖ` that is smooth in the sense of
 maps on arbitrary subsets. -/
 def mk (f : C(fullSimplex p, M)) (hf : ContMDiffOnSubset I ∞ f) : SmoothSimplex I M p :=
-  ⟨((TopCat.of M).toSSetObjEquiv _).symm (f.comp (fullSimplexEquivStdSimplex p).symm),
+  ⟨((TopCat.of M).toSSetObjEquiv _).symm
+      (f.comp (fullSimplexEquivStdSimplex p).symm.toContinuousMap),
     by simpa [mem_smoothSingularSubcomplex_iff, Function.comp_def] using hf⟩
 
 /-- The smooth simplex given by a map on `Δᵖ` induces that map. -/

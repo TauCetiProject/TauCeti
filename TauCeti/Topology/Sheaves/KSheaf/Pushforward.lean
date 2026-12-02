@@ -22,19 +22,20 @@ K-presheaf `f_* P` on `Y` with
 
 `(f_* P)(K) = P(f⁻¹(K))`
 
-(`TopCat.KPresheaf.pushforward`). This file proves that pushforward preserves K-sheaves when `X`
-and `Y` are Hausdorff and `Y` is locally compact (`TopCat.KPresheaf.IsKSheaf.pushforward`), which
-is the K-sheaf case of Pardon's Lemma A.3.3. Taking preimages preserves `⊥`, `⊔` and `⊓`, so
-the first two K-sheaf axioms for `f_* P` are those of `P` at the preimages. The third, that
-`(f_* P)(K)` is the colimit of `(f_* P)(L)` over the compact neighbourhoods `L` of `K`, rests on
-the preimages of these `L` being cofinal among the compact neighbourhoods of `f⁻¹(K)`
-(`TopologicalSpace.Compacts.exists_comap_le_of_mem_compactNhds`).
+(`TopCat.KPresheaf.pushforwardComap`; Mathlib's `TopCat.KPresheaf.pushforward` is the same functor,
+built from `TopologicalSpace.Compacts.properPreimage`). This file proves that pushforward preserves
+K-sheaves when `X` and `Y` are Hausdorff and `Y` is locally compact
+(`TopCat.KPresheaf.IsKSheaf.pushforward`), which is the K-sheaf case of Pardon's Lemma A.3.3. Taking
+preimages preserves `⊥`, `⊔` and `⊓`, so the first two K-sheaf axioms for `f_* P` are those of `P`
+at the preimages. The third, that `(f_* P)(K)` is the colimit of `(f_* P)(L)` over the compact
+neighbourhoods `L` of `K`, rests on the preimages of these `L` being cofinal among the compact
+neighbourhoods of `f⁻¹(K)` (`TopologicalSpace.Compacts.exists_comap_le_of_mem_compactNhds`).
 
 Local compactness of `Y` is needed. In `ℚ` the compact set `{0}` has no compact neighbourhood,
 so the third axiom at `{0}` asks for an initial object; but the inclusion `{0} → ℚ` is proper,
 and the pushforward along it of a K-sheaf on the point takes its value at the point there.
 
-Pushforward of K-sheaves is the functor `TopCat.KSheaf.pushforward`.
+Pushforward of K-sheaves is the functor `TopCat.KSheaf.pushforwardComap`.
 
 **Homotopy K-sheaves.** The same argument applies to K-presheaves of cochain complexes: the
 pushforward of a homotopy K-sheaf (Pardon, Definition A.2.5) along a proper map is a homotopy
@@ -75,25 +76,25 @@ namespace KPresheaf
 
 /-- The pushforward of K-presheaves along a proper map `f : X ⟶ Y`: the value of the pushforward
 of `P` on a compact `K ⊆ Y` is the value of `P` on the compact preimage `f⁻¹(K)`. -/
-def pushforward (f : X ⟶ Y) (hf : IsProperMap f) : KPresheaf A X ⥤ KPresheaf A Y :=
+def pushforwardComap (f : X ⟶ Y) (hf : IsProperMap f) : KPresheaf A X ⥤ KPresheaf A Y :=
   (Functor.whiskeringLeft _ _ A).obj (Compacts.comap_mono f hf).functor.op
 
 variable (f : X ⟶ Y) (hf : IsProperMap f)
 
 @[simp]
-lemma pushforward_obj_obj (P : KPresheaf A X) (K : (Compacts Y)ᵒᵖ) :
-    ((pushforward f hf).obj P).obj K = P.obj (op (Compacts.comap f hf K.unop)) :=
+lemma pushforwardComap_obj_obj (P : KPresheaf A X) (K : (Compacts Y)ᵒᵖ) :
+    ((pushforwardComap f hf).obj P).obj K = P.obj (op (Compacts.comap f hf K.unop)) :=
   (rfl)
 
 @[simp]
-lemma pushforward_obj_map (P : KPresheaf A X) {K L : (Compacts Y)ᵒᵖ} (g : K ⟶ L) :
-    ((pushforward f hf).obj P).map g =
+lemma pushforwardComap_obj_map (P : KPresheaf A X) {K L : (Compacts Y)ᵒᵖ} (g : K ⟶ L) :
+    ((pushforwardComap f hf).obj P).map g =
       P.map (opHomOfLE (Compacts.comap_mono f hf (leOfHom g.unop))) :=
   (rfl)
 
 @[simp]
-lemma pushforward_map_app {P Q : KPresheaf A X} (φ : P ⟶ Q) (K : (Compacts Y)ᵒᵖ) :
-    ((pushforward f hf).map φ).app K = φ.app (op (Compacts.comap f hf K.unop)) :=
+lemma pushforwardComap_map_app {P Q : KPresheaf A X} (φ : P ⟶ Q) (K : (Compacts Y)ᵒᵖ) :
+    ((pushforwardComap f hf).map φ).app K = φ.app (op (Compacts.comap f hf K.unop)) :=
   (rfl)
 
 /-- The preimages under a proper map `f` of the compact neighbourhoods of `K`, as compact
@@ -121,9 +122,9 @@ private instance initial_comapCompactNhds [LocallyCompactSpace Y] (K : Compacts 
 `Y` are Hausdorff, `Y` is locally compact and `P` is a K-sheaf on `X`, then its pushforward
 `K ↦ P(f⁻¹(K))` along a proper map `f : X ⟶ Y` is a K-sheaf on `Y`. -/
 theorem IsKSheaf.pushforward [LocallyCompactSpace Y] {P : KPresheaf A X} (hP : P.IsKSheaf) :
-    ((KPresheaf.pushforward f hf).obj P).IsKSheaf where
+    ((KPresheaf.pushforwardComap f hf).obj P).IsKSheaf where
   nonempty_isTerminal := by
-    simpa only [pushforward_obj_obj, unop_op, Compacts.comap_bot] using hP.nonempty_isTerminal
+    simpa only [pushforwardComap_obj_obj, unop_op, Compacts.comap_bot] using hP.nonempty_isTerminal
   -- The square of the pushforward is, by definition, the square of `P` at the preimages.
   isPullback {K₁ K₂ K₃ K₄} h :=
     hP.isPullback (K₁ := Compacts.comap f hf K₁) (K₄ := Compacts.comap f hf K₄)
@@ -142,20 +143,20 @@ variable [T2Space X] [T2Space Y] [LocallyCompactSpace Y]
 
 /-- The pushforward of K-sheaves along a proper map `f : X ⟶ Y` of Hausdorff spaces with `Y`
 locally compact: the K-sheaf `K ↦ P(f⁻¹(K))` (`TopCat.KPresheaf.IsKSheaf.pushforward`). -/
-def pushforward (f : X ⟶ Y) (hf : IsProperMap f) : KSheaf A X ⥤ KSheaf A Y :=
-  ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ KPresheaf.pushforward f hf)
+def pushforwardComap (f : X ⟶ Y) (hf : IsProperMap f) : KSheaf A X ⥤ KSheaf A Y :=
+  ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ KPresheaf.pushforwardComap f hf)
     fun P ↦ P.property.pushforward f hf
 
 variable (f : X ⟶ Y) (hf : IsProperMap f)
 
 @[simp]
-lemma pushforward_obj_obj (P : KSheaf A X) :
-    ((pushforward f hf).obj P).obj = (KPresheaf.pushforward f hf).obj P.obj :=
+lemma pushforwardComap_obj_obj (P : KSheaf A X) :
+    ((pushforwardComap f hf).obj P).obj = (KPresheaf.pushforwardComap f hf).obj P.obj :=
   (rfl)
 
 @[simp]
-lemma pushforward_map_hom {P Q : KSheaf A X} (φ : P ⟶ Q) :
-    ((pushforward f hf).map φ).hom = (KPresheaf.pushforward f hf).map φ.hom :=
+lemma pushforwardComap_map_hom {P Q : KSheaf A X} (φ : P ⟶ Q) :
+    ((pushforwardComap f hf).map φ).hom = (KPresheaf.pushforwardComap f hf).map φ.hom :=
   (rfl)
 
 end KSheaf
@@ -183,9 +184,9 @@ on `X`, then its pushforward `K ↦ F(f⁻¹(K))` along a proper map `f : X ⟶ 
 K-sheaf on `Y`. -/
 theorem IsHomotopyKSheaf.pushforward [LocallyCompactSpace Y]
     {F : KPresheaf (CochainComplex C ℤ) X} (hF : F.IsHomotopyKSheaf) :
-    ((KPresheaf.pushforward f hf).obj F).IsHomotopyKSheaf where
+    ((KPresheaf.pushforwardComap f hf).obj F).IsHomotopyKSheaf where
   acyclic_bot := by
-    simpa only [pushforward_obj_obj, unop_op, Compacts.comap_bot] using hF.acyclic_bot
+    simpa only [pushforwardComap_obj_obj, unop_op, Compacts.comap_bot] using hF.acyclic_bot
   quasiIso_mayerVietorisDesc {K₁ K₂ K₃ K₄} h := by
     have := hF.quasiIso_mayerVietorisDesc (K₁ := Compacts.comap f hf K₁)
       (K₂ := Compacts.comap f hf K₂) (K₃ := Compacts.comap f hf K₃)
@@ -205,7 +206,7 @@ theorem IsHomotopyKSheaf.pushforward [LocallyCompactSpace Y]
     let hc' :=
       (Functor.Final.isColimitWhiskerEquiv (comapCompactNhds_mono f hf K).functor.op c).symm hc
     refine ⟨_, hc', ?_⟩
-    rwa [← hc'.uniq (((KPresheaf.pushforward f hf).obj F).coconeOfCompacts K)
+    rwa [← hc'.uniq (((KPresheaf.pushforwardComap f hf).obj F).coconeOfCompacts K)
       (hc.desc (F.coconeOfCompacts (Compacts.comap f hf K))) fun L ↦ hc.fac _ _]
 
 end KPresheaf
@@ -267,7 +268,7 @@ private lemma kGerm_toKPresheafPushforwardIsoApp_hom (P : Presheaf C X) (K : Com
 `f : X ⟶ Y`, the germs of the pushforward `f_* P` along a compact `K ⊆ Y` are the germs of `P`
 along `f⁻¹(K)`: the K-presheaf of `f_* P` is the pushforward of the K-presheaf of `P`. -/
 noncomputable def toKPresheafPushforwardIso (P : Presheaf C X) :
-    ((pushforward C f).obj P).toKPresheaf ≅ (KPresheaf.pushforward f hf).obj P.toKPresheaf :=
+    ((pushforward C f).obj P).toKPresheaf ≅ (KPresheaf.pushforwardComap f hf).obj P.toKPresheaf :=
   NatIso.ofComponents (fun K ↦ toKPresheafPushforwardIsoApp f hf P K.unop)
     -- both composites send the germ of a section of `f_* P` along `K` to its germ along `f⁻¹(L)`
     fun {K L} g ↦ toKPresheaf_hom_ext _ fun U hU ↦
@@ -303,7 +304,7 @@ K-presheaves of presheaves pushed forward along `f` is, naturally, pushing forwa
 K-presheaves along `f`. -/
 noncomputable def pushforwardToKPresheafFunctorIso :
     pushforward C f ⋙ toKPresheafFunctor C Y ≅
-      toKPresheafFunctor C X ⋙ KPresheaf.pushforward f hf :=
+      toKPresheafFunctor C X ⋙ KPresheaf.pushforwardComap f hf :=
   NatIso.ofComponents (fun P ↦ P.toKPresheafPushforwardIso f hf) fun {P Q} φ ↦
     NatTrans.ext <| funext fun ⟨K⟩ ↦ toKPresheaf_hom_ext _ fun U hU ↦
       -- both composites send the germ of a section of `f_* P` along `K` to the germ of its image
@@ -341,7 +342,7 @@ sheaf forward along `f` and then taking its K-sheaf is, naturally, taking its K-
 pushing that forward along `f`. -/
 noncomputable def pushforwardSheafEquivKSheafFunctorIso :
     pushforward C f ⋙ (sheafEquivKSheaf C Y).functor ≅
-      (sheafEquivKSheaf C X).functor ⋙ KSheaf.pushforward f hf :=
+      (sheafEquivKSheaf C X).functor ⋙ KSheaf.pushforwardComap f hf :=
   NatIso.ofComponents
     (fun P ↦ ObjectProperty.isoMk _ (Presheaf.toKPresheafPushforwardIso f hf P.obj))
     fun φ ↦ ObjectProperty.hom_ext _

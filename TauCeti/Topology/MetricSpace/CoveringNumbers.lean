@@ -76,7 +76,7 @@ theorem IsSeparated.pairwiseDisjoint_closedBall {X : Type*} [PseudoMetricSpace X
   intro x hx y hy hxy
   refine closedBall_disjoint_closedBall ?_
   have h : (ε : ℝ≥0∞) < edist x y := hC hx hy hxy
-  rw [edist_nndist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nndist] at h
+  rw [eDist_nnDist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnDist] at h
   linarith
 
 /-- The external covering number of `A` at radius `ε` is at most a natural number `k` if and only
@@ -118,7 +118,7 @@ theorem div_two_le_of_externalCoveringNumber_lt_card {X : Type*} [PseudoMetricSp
   by_contra! h
   have hsep' : IsSeparated (2 * ε : ℝ≥0) (s : Set X) := by
     intro x hx y hy hxy
-    rw [edist_nndist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nndist, NNReal.coe_mul,
+    rw [eDist_nnDist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnDist, NNReal.coe_mul,
       NNReal.coe_ofNat]
     linarith [hsep hx hy hxy]
   have hle : (s.card : ℕ∞) ≤ externalCoveringNumber ε A := by

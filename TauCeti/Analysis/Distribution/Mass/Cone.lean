@@ -297,7 +297,7 @@ theorem mass_cone_comp_evalCLM_le (x₀ p : E) (ℓ : (E [⋀^Fin k]→L[ℝ] F)
       _ = dist p x₀ / (k + 1) * ‖ℓ‖ := by rw [dist_eq_norm]; ring
   · have hzero : δp = 0 := by
       ext φ
-      simp [δp, φ.zero_on_compl hp]
+      simp [δp, φ.zero_on_compl hp, TestFunction.coe_toBoundedContinuousFunction]
     simp [hzero]
 
 /-- **Two-point difference filling on an open set.** In contrast to a single nonzero point

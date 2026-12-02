@@ -15,6 +15,7 @@ public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 -- Non-public: `Nat.card_units` counts the units of a group with zero, in one proof only.
 import Mathlib.Algebra.GroupWithZero.Units.Fintype
+import Mathlib.Algebra.GroupWithZero.Units.Equiv
 
 /-!
 # Units and powers in groups with zero

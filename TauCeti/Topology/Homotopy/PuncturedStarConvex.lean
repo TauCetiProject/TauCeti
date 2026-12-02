@@ -282,7 +282,7 @@ variable {V : Set ℂ} {p : ℂ} {r R : ℝ}
 /-- The direction `(z - p) / ‖z - p‖` of a point `z` of `V \ {p}` seen from `p`, as a point of the
 unit circle: the normalization `TauCeti.normalizeToSphere` of `z - p`, read in `Circle`. -/
 def _root_.Complex.directionFrom (p : ℂ) (V : Set ℂ) : C(↥(V \ {p}), Circle) :=
-  (sphereCircleHomeomorph 0 one_pos : C(sphere (0 : ℂ) 1, Circle)).comp
+  (sphereCircleHomeomorph 0 one_pos).toContinuousMap.comp
     (normalizeToSphere (fun z : ↥(V \ {p}) ↦ (z : ℂ) - p) (by fun_prop)
       fun z ↦ sub_ne_zero.2 z.property.2)
 

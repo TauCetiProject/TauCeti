@@ -834,29 +834,30 @@ instance instContinuousMapClass : ContinuousMapClass (DSmoothMap X Y) X Y where
 /-- Coercing `DSmoothMap.id` to `C(X, X)` yields `ContinuousMap.id X`. -/
 @[simp]
 theorem toContinuousMap_id :
-    ((DSmoothMap.id : DSmoothMap X X) : C(X, X)) = ContinuousMap.id X :=
+    ContinuousMap.ofClass (DSmoothMap.id : DSmoothMap X X) = ContinuousMap.id X :=
   (rfl)
 
 /-- Coercing `DSmoothMap.const y` to `C(X, Y)` yields `ContinuousMap.const X y`. -/
 @[simp]
 theorem toContinuousMap_const (y : Y) :
-    ((const y : DSmoothMap X Y) : C(X, Y)) = ContinuousMap.const X y :=
+    ContinuousMap.ofClass (const y : DSmoothMap X Y) = ContinuousMap.const X y :=
   (rfl)
 
 /-- Coercing `g.comp f` to `C(X, Z)` commutes with composition. -/
 @[simp]
 theorem toContinuousMap_comp [TopologicalSpace Z] [_root_.Diffeology.IsDTopologyCompatible Z]
     (g : DSmoothMap Y Z) (f : DSmoothMap X Y) :
-    ((g.comp f : DSmoothMap X Z) : C(X, Z)) = (g : C(Y, Z)).comp (f : C(X, Y)) :=
+    ContinuousMap.ofClass (g.comp f : DSmoothMap X Z) =
+      (ContinuousMap.ofClass g).comp (ContinuousMap.ofClass f) :=
   (rfl)
 
 /-- Forgetting smoothness `DSmoothMap X Y → C(X, Y)` is continuous from the functional D-topology
 to the compact-open topology, without any local compactness assumption on `X`. -/
 theorem continuous_toContinuousMap :
     @Continuous (DSmoothMap X Y) C(X, Y) _root_.Diffeology.dTopology inferInstance
-      (fun f : DSmoothMap X Y ↦ (f : C(X, Y))) := by
+      (fun f : DSmoothMap X Y ↦ ContinuousMap.ofClass f) := by
   refine continuous_dTopology_dom_iff.mpr fun n p hp ↦ ?_
-  refine ContinuousMap.continuous_of_continuous_uncurry (fun u ↦ (p u : C(X, Y))) ?_
+  refine ContinuousMap.continuous_of_continuous_uncurry (fun u ↦ ContinuousMap.ofClass (p u)) ?_
   exact (isPlot_iff.mp hp).continuous'
 
 /-- When `X` is locally compact and `X`, `Y` carry topologies compatible with their D-topologies,

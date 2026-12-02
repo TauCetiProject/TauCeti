@@ -589,7 +589,7 @@ theorem IsMorseSmale.tensorSignLocalSystemFiberEquiv_twistedMorseBoundaryMap_neg
     have hy := hX.mem_morseTrajectorySlice.1 y.property
     have hP := hX.neg_trajectoryPathClass hf y
       ⟨y, (Set.ext_iff.1 (hX.neg_morseTrajectorySlice hf p q) y).2 y.property⟩ rfl
-    rw [LinearMap.smul_apply, LinearEquiv.coe_coe]
+    rw [LinearMap.smul_apply, LinearEquiv.coe_toLinearMap]
     -- The fibres are read at the points `Set.equivOfEq criticalPoints_neg p` of `f` and `p` of
     -- `-f`, equal only after unfolding, so each step is applied by `Eq.trans` rather than `rw`.
     -- Pull out the sign of the trajectory for `-f`.

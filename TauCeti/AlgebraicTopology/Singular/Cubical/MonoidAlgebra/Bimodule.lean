@@ -490,7 +490,7 @@ def cubicalChainModuleLeftPhantomEquiv :
     cubicalChainModule Y H R ≃ₗ[normalizedCubicalChainAlgebra G R] cubicalChainModule Y H' R :=
   { cubicalChainModulePhantomEquiv Y H H' R with
     map_smul' a x := by
-      rw [LinearMap.toFun_eq_coe, LinearEquiv.coe_coe, cubicalChainModulePhantomEquiv_apply,
+      rw [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, cubicalChainModulePhantomEquiv_apply,
         cubicalChainModulePhantomEquiv_apply]
       exact cubicalChainModuleLinearMap_smul (ContinuousMap.id Y) (fun _ _ ↦ rfl) a x }
 

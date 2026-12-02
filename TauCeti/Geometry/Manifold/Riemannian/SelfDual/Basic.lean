@@ -1150,8 +1150,8 @@ theorem selfDualPart_wedge_zero_right (φ : SmoothForm I M ℝ k) (f : SmoothFor
   funext x
   ext v
   simp only [coe_selfDualPart, RoughForm.selfDualPart_apply, wedge_apply_zero_right,
-    Pi.smul_apply, Pi.add_apply, ContinuousAlternatingMap.smul_apply,
-    ContinuousAlternatingMap.add_apply, smul_eq_mul]
+    Pi.smul_apply, Pi.add_apply, _root_.smul_apply,
+    _root_.add_apply, smul_eq_mul]
   have hh := congrArg (fun ψ : SmoothForm I M ℝ k ↦ ψ.val x v)
     (hodgeStar_wedge_zero_right o rfl φ f)
   simp only [coe_hodgeStar, wedge_apply_zero_right] at hh
@@ -1255,7 +1255,7 @@ theorem integralTopForm_wedge_self (hk : Even k) {α : SmoothForm I M ℝ k}
     funext x
     ext v
     simp only [RoughForm.wedge_self_apply o hk, coe_selfDualPart, coe_antiSelfDualPart,
-      Pi.add_apply, ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+      Pi.add_apply, _root_.add_apply, _root_.smul_apply,
       smul_eq_mul]
     ring
   have hw := (mem_compactlySupportedForms I).mp (wedge_mem_compactlySupportedForms α hα)

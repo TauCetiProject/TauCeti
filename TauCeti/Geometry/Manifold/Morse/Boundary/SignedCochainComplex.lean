@@ -314,6 +314,7 @@ noncomputable def signedMorseCochainComplexIso :
 theorem signedMorseCochainComplexIso_hom_f_apply_single {n : ℕ}
     (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ℤ) →ₗ[ℤ] R)
     (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n}) (r : R) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, CategoryTheory.linearYoneda_obj_obj_carrier]
     (ConcreteCategory.hom (X := ModuleCat.of R (_ →₀ R)) (Y := ModuleCat.of R (ULift.{u} R))
       ((hX.signedMorseCochainComplexIso hsq R).hom.f n a) (Finsupp.single p r)).down =
       r * a (Finsupp.single p 1) :=
@@ -331,6 +332,7 @@ theorem signedMorseCochainComplexIso_inv_f_apply_single {n : ℕ}
         ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ R) ⟶
       ModuleCat.of R (ULift.{u} R))
     (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n}) (k : ℤ) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, CategoryTheory.linearYoneda_obj_obj_carrier]
     ConcreteCategory.hom (Y := ModuleCat.of R (_ →ₗ[ℤ] R))
       ((hX.signedMorseCochainComplexIso hsq R).inv.f n) φ (Finsupp.single p k) =
       k • (φ (Finsupp.single p 1)).down :=
@@ -553,10 +555,11 @@ theorem signedMorseCochainExtension_comp_signReversal (i : ℕ)
           ↑p ∈ S}).toLinearMap) =
       signedMorseCochainExtension f R i a ∘ₗ (Finsupp.signReversal R S).toLinearMap := by
   refine Finsupp.lhom_ext fun q r ↦ ?_
-  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, Finsupp.signReversal_single]
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.signReversal_single]
   by_cases hq : manifoldMorseIndex 𝓘(ℝ, E) f q = i
   · rw [signedMorseCochainExtension_single_of_eq _ _ hq,
-      signedMorseCochainExtension_single_of_eq _ _ hq, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      signedMorseCochainExtension_single_of_eq _ _ hq, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap,
       Finsupp.signReversal_single]
     by_cases hS : q ∈ S <;> simp [hS]
   · rw [signedMorseCochainExtension_single_of_ne _ _ hq,
@@ -572,9 +575,9 @@ theorem signedMorseCochainRestriction_comp_signReversal (n : ℕ)
         {p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} |
           ↑p ∈ S}).toLinearMap :=
   Finsupp.lhom_ext fun p k ↦ by
-    rw [LinearMap.comp_apply, LinearEquiv.coe_coe, Finsupp.signReversal_single,
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.signReversal_single,
       signedMorseCochainRestriction_single, signedMorseCochainRestriction_single,
-      LinearMap.comp_apply, LinearEquiv.coe_coe, Finsupp.signReversal_single]
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.signReversal_single]
     by_cases hS : ↑p ∈ S <;> simp [hS]
 
 end SignReversal

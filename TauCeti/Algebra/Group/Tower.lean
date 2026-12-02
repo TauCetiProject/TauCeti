@@ -321,13 +321,13 @@ lemma Hom.limOneMap_one (f : Hom r s) : f.limOneMap 1 = 1 := by
 @[simp]
 lemma Hom.limOneMap_id : (Hom.id r).limOneMap = _root_.id := by
   ext x
-  induction x using Quotient.inductionOn'
+  induction x using Quotient.inductionOn
   rfl
 
 lemma Hom.limOneMap_comp (f : Hom r s) (f' : Hom s t) :
     (f.comp f').limOneMap = f'.limOneMap ∘ f.limOneMap := by
   ext x
-  induction x using Quotient.inductionOn'
+  induction x using Quotient.inductionOn
   rfl
 
 end GroupTower

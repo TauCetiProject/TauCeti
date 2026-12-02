@@ -117,10 +117,9 @@ The forward map is the canonical map on algebraic tensors, as a `C`-algebra isom
 the natural `C`-module topology. -/
 noncomputable def baseChangeEquiv (h : IsNaturallyComplete C (C ⊗[A] B)) :
     C ⊗[A] B ≃ₐ[C] CompletedTensor A C B :=
-  { RingEquiv.ofBijective (toCompletion A C B)
-      (toCompletion_bijective_of_isNaturallyComplete A C B h) with
-    commutes' := fun c ↦ by
-      simp [Algebra.TensorProduct.algebraMap_apply, algebraMap_leftAlgebra] }
+  .ofCommutes (RingEquiv.ofBijective (toCompletion A C B)
+      (toCompletion_bijective_of_isNaturallyComplete A C B h)) fun c ↦ by
+    simp [Algebra.TensorProduct.algebraMap_apply, algebraMap_leftAlgebra]
 
 /-- The base-change equivalence is the canonical tensor map on every element. -/
 @[simp]

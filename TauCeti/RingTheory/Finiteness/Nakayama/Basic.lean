@@ -173,7 +173,7 @@ theorem exists_algebraMap_ne_zero_and_smul_eq_zero (h : Subsingleton (F ⊗[R] M
       (AlgebraTensorModule.cancelBaseChange R p.ResidueField F F M).nontrivial_congr,
       not_nontrivial_iff_subsingleton]
     exact h
-  rw [Module.mem_support_iff_of_finite, IsConcreteLE.not_le_iff_exists] at hp
+  rw [Module.mem_support_iff_of_finite, not_le_iff_exists_mem_notMem] at hp
   obtain ⟨r, hr, hrp⟩ := hp
   exact ⟨r, hrp, fun x ↦ Module.mem_annihilator.mp hr x⟩
 

@@ -74,7 +74,7 @@ theorem pow_mul_mem_minorsIdeal_of_length_map_mkQ_le {ϖ : O} (hϖ : Irreducible
     · rw [sup_eq_left.2 (span_le.2 fun x hx ↦ by simpa using hPN hx)] at hd
       exact Ideal.mul_mem_left _ _ hd
     -- A nonzero class of the image of `P` killed by `ϖ`, lifted to `u ∈ P`.
-    obtain ⟨u₀, hu₀P, hu₀N⟩ := IsConcreteLE.not_le_iff_exists.1 hPN
+    obtain ⟨u₀, hu₀P, hu₀N⟩ := not_le_iff_exists_mem_notMem.1 hPN
     have htors : Module.IsTorsion O (P.map (N.restrictScalars O).mkQ) :=
       isTorsion_of_length_ne_top (ne_top_of_le_ne_top (by simp) hP)
     obtain ⟨m, hy0, hϖy⟩ := TauCeti.exists_pow_smul_ne_zero_and_smul_eq_zero

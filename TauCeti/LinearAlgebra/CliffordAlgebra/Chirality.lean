@@ -319,7 +319,7 @@ theorem bivectorExterior_hodgeStar (hkl : 2 + 2 = finrank ℝ V) (x : ⋀[ℝ]^2
   have hcomm : A * chirality Q o = chirality Q o * A := by
     have h := (commute_chirality_bivectorExterior (Q := Q) o (b.toBasis.exteriorPower 2 s)).eq.symm
     rwa [bivectorExterior_exteriorPower_basis] at h
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.mulLeft_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.mulLeft_apply]
   rw [o.hodgeStar_basis b (frame_orientation o) hkl s, map_zsmul_unit,
     bivectorExterior_exteriorPower_basis, bivectorExterior_exteriorPower_basis]
   -- `C = -(A A) C = -A (A C) = ε A Γ`, and `ε² = 1`.
@@ -702,7 +702,7 @@ def positiveHalfSpinorsEquiv (U : W ≃ₗ[K] W')
   U.ofSubmodules _ _ <| by
     ext w'
     have h := LinearMap.congr_fun hU (U.symm w')
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at h
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at h
     simp only [Submodule.mem_map_equiv, mem_positiveHalfSpinors]
     rw [← h, U.eq_symm_apply]
 
@@ -778,7 +778,7 @@ def eigenspaceChiralityConjEquiv {ε ε' : ℂ} (hε : starRingEnd ℂ ε = ε')
   invFun ψ := ⟨j.symm ψ, (by rw [← hε, Complex.conj_conj] : starRingEnd ℂ ε' = ε) ▸
     map_mem_eigenspace_chirality (fun r ↦ Complex.conj_ofReal r)
       (U := j.symm.toLinearEquiv.toLinearMap)
-      (fun v w ↦ by rw [LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv,
+      (fun v w ↦ by rw [LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
         j.symm_apply_eq, hj, j.apply_symm_apply]) ψ.property⟩
   map_add' ψ φ := Subtype.ext <| by simp
   map_smul' c ψ := Subtype.ext <| by simp [map_smulₛₗ]

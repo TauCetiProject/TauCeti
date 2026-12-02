@@ -104,7 +104,7 @@ theorem isFullLattice_map_equivMapPiSemilinear_iff {E : Type*} [Ring E] [Algebra
       (M.restrictScalars ℤ).map (c.toLinearMap.restrictScalars ℤ) := by
     have h_apply (x : ι → D) : a.toLinearMap x = c.toLinearMap x := by
       funext i
-      simp only [a, c, LinearEquiv.coe_coe, equivMapPiSemilinear_apply,
+      simp only [a, c, LinearEquiv.coe_toLinearMap, equivMapPiSemilinear_apply,
         LinearEquiv.piCongrRight_apply,
         AlgEquiv.toLinearEquiv_apply, AlgEquiv.restrictScalars_apply]
     ext x

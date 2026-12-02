@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Algebra.Module.Submodule.Union
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas

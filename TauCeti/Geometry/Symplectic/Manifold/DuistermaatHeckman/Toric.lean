@@ -324,7 +324,7 @@ private theorem volumeForm_angleMap (h : σ.HamiltonianTorusData μ) {U : Set (S
     (fun i j ↦ by
       rw [← SmoothBundleForm.eval₂_apply, hb0, hb1, ← hRD]
       exact eval₂_fundamentalVectorField_mfderiv_smul_section h hU hs hμs hw _ _ _)
-  rw [SmoothTwoForm.volumeForm_apply, ContinuousAlternatingMap.smul_apply, hval, smul_eq_mul,
+  rw [SmoothTwoForm.volumeForm_apply, smul_apply, hval, smul_eq_mul,
     inv_mul_cancel₀ (by positivity)]
 
 /-! ### The angle map over a fundamental box -/

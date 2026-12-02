@@ -52,14 +52,7 @@ variable {R : Type*} [CommSemiring R]
 automorphism. It multiplies the coefficient of `Xⁿ` by `a ^ n`, and the automorphisms for `a`
 and `b` compose to the one for `a * b`. -/
 noncomputable def rescale : Rˣ →* (R⸨X⸩ ≃ₐ[R] R⸨X⸩) where
-  toFun a := .ofRingEquiv
-    (f := @AlgEquiv.toRingEquiv _ _ _ _ _ _
-      (HahnSeries.instAlgebra (Γ := ℤ)) (HahnSeries.instAlgebra (Γ := ℤ))
-      (twistEquiv (zpowersHom Rˣ a))) fun r ↦ by
-    -- Laurent series inherit their algebra structure from power series; Hahn twists use
-    -- the coefficientwise algebra structure. Both send scalars to the same constant series.
-    ext n
-    simp +contextual [HahnSeries.algebraMap_apply', PowerSeries.algebraMap_eq, coeff_single]
+  toFun a := twistEquiv (zpowersHom Rˣ a)
   map_one' := AlgEquiv.ext fun f ↦ by
     ext n
     simp

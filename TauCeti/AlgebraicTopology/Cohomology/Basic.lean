@@ -81,6 +81,7 @@ degree-`n` component of the induced chain map. -/
 @[simp]
 lemma cochainComplexMap_f_apply {X Y : SSet.{w}} (f : X ⟶ Y) (n : ℕ)
     (g : ((Y.chainComplex R).linearYonedaObj k M).X n) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, CategoryTheory.linearYoneda_obj_obj_carrier]
     (cochainComplexMap (R := R) (k := k) (M := M) f).f n g = (chainComplexMap f R).f n ≫ g :=
   rfl
 
@@ -120,6 +121,7 @@ degree-`n` component of the induced singular chain map. -/
 @[simp]
 lemma singularCochainComplexMap_f_apply {X Y : TopCat.{w}} (f : X ⟶ Y) (n : ℕ)
     (g : (Y.singularCochainComplex R k M).X n) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, CategoryTheory.linearYoneda_obj_obj_carrier]
     (singularCochainComplexMap (R := R) (k := k) (M := M) f).f n g =
       (SSet.chainComplexMap (toSSet.map f) R).f n ≫ g :=
   SSet.cochainComplexMap_f_apply _ n g
@@ -360,6 +362,7 @@ def constSingularCocycle (X : TopCat.{w}) (k : Type*) [Ring k] [Linear k C] (e :
 @[simp]
 lemma iCycles_constSingularCocycle (X : TopCat.{w}) (k : Type*) [Ring k] [Linear k C]
     (e : R ⟶ M) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, CategoryTheory.linearYoneda_obj_obj_carrier]
     (X.singularCochainComplex R k M).iCycles 0 (X.constSingularCocycle k e) =
       (toSSet.obj X).constCochain e :=
   HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _

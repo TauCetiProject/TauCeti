@@ -93,7 +93,7 @@ open NormedSpace
 section Factorization
 
 variable {A : Type*} [NormedRing A] [StarRing A] [NormedAlgebra ℝ A] [PartialOrder A]
-  [StarOrderedRing A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint] [NonnegSpectrumClass ℝ A]
+  [StarOrderedRing A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
 
 /-- The exponential of a self-adjoint element is strictly positive. -/
 @[aesop safe apply (rule_sets := [CStarAlgebra])]
@@ -144,7 +144,7 @@ section Continuity
 
 variable {A : Type*} [NormedRing A] [StarRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
   [PartialOrder A] [StarOrderedRing A] [IsometricContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
-  [NonnegSpectrumClass ℝ A] [ContinuousStar A]
+  [ContinuousStar A]
 
 namespace Units
 
@@ -182,7 +182,7 @@ namespace TauCeti
 
 variable {A : Type*} [NormedRing A] [StarRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
   [PartialOrder A] [StarOrderedRing A] [IsometricContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
-  [NonnegSpectrumClass ℝ A] [ContinuousStar A]
+  [ContinuousStar A]
 
 variable (A) in
 /-- **The Cartan decomposition** of the group of units: the map `(u, x) ↦ u * exp x` is a

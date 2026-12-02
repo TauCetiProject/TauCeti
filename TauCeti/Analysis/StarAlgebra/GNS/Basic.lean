@@ -227,7 +227,7 @@ def nullSubmodule : Submodule ℂ A :=
 theorem mem_nullSubmodule_iff_norm_eq_zero (a : A) :
     a ∈ φ.nullSubmodule ↔ ‖φ.toPreGNS a‖ = 0 := by
   rw [nullSubmodule, Submodule.mem_comap, _root_.mem_nullSubmodule_iff,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
 
 /-- The null space is precisely the zero set of the quadratic form. -/
 @[simp]

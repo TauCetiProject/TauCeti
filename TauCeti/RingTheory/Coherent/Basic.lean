@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Noetherian.Basic
 
 import Mathlib.Algebra.Module.LocalizedModule.Submodule
+import Mathlib.LinearAlgebra.LeftExact
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.Algebra.Module.FinitePresentation

@@ -36,7 +36,7 @@ theorem of_smul_of_algebraMap_mem_span {R S A M : Type*} [Semiring R] [CommSemir
     LinearIndependent S β := by
   rw [← linearIndependent_equiv' (.prodComm ..) (g := fun p : ι × κ ↦ γ p.2 • β p.1) rfl,
     LinearIndependent, linearCombination_smul] at h
-  simp only [LinearMap.coe_comp, LinearMap.coe_restrictScalars, LinearEquiv.coe_coe,
+  simp only [LinearMap.coe_comp, LinearMap.coe_restrictScalars, LinearEquiv.coe_toLinearMap,
     ← Function.comp_assoc] at h
   -- `linearCombination A β` is injective on coefficient families with entries in `span R γ`
   have hinj : Set.InjOn (linearCombination A β)

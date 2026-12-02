@@ -121,7 +121,7 @@ theorem _root_.CoxeterSystem.basisTw_repr_eq_coeff_groupAlgebraEquiv (hq : q = q
     intro w
     have hw : groupAlgebraEquiv cs hq ((basisTw q cs) w) =
         MonoidAlgebra.single w 1 := by simp [coe_basisTw]
-    simp only [LinearEquiv.coe_coe, Module.Basis.repr_self, LinearMap.comp_apply,
+    simp only [LinearEquiv.coe_toLinearMap, Module.Basis.repr_self, LinearMap.comp_apply,
       AlgEquiv.toLinearMap_apply, MonoidAlgebra.coeffLinearEquiv_apply, hw,
       MonoidAlgebra.coeff_single]
   exact LinearMap.congr_fun h x

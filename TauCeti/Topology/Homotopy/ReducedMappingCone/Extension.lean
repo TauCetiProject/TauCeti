@@ -157,7 +157,7 @@ theorem exists_homotopicRel_comp_collapse_iff :
       (fun ⟨_, y, hy'⟩ ↦ hy' ▸ hy y)
     let e := quotientTargetHomeomorph f
     let k : Hom (reducedSuspension.obj X) Z :=
-      ⟨d.hom.comp (e.symm : C(ReducedSuspension X.carrier X.basepoint, P.ordinaryPairQuotient)),
+      ⟨d.hom.comp e.symm.toContinuousMap,
         (congrArg d (quotientTargetHomeomorph_symm_basepoint f)).trans
           (P.ordinaryPairQuotientDesc_basepoint _ _ _)⟩
     refine ⟨k, ⟨L.cast rfl (ContinuousMap.ext fun z ↦ ?_)⟩⟩

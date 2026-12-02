@@ -784,7 +784,7 @@ noncomputable def deligneToCone (p : ℤ) : X.deligneComplex p ⟶ X.deligneCone
       ext x
       simp only [deligneComplex, deligneCone, CochainComplex.of_d, ModuleCat.hom_comp,
         ModuleCat.hom_ofHom]
-      exact Subtype.ext (deligneConeDiff_deligneToConeMap x.property)
+      exact Subtype.ext (deligneConeDiff_deligneToConeMap x.property).symm
 
 /-- The projection `K ⟶ D(A, p)` of the Deligne cone onto the Deligne complex: in each degree,
 the restriction of `TauCeti.Hodge.DolbeaultComplex.coneToDeligneMap`. -/
@@ -796,7 +796,7 @@ noncomputable def coneToDeligne (p : ℤ) : X.deligneCone p ⟶ X.deligneComplex
       ext x
       simp only [deligneComplex, deligneCone, CochainComplex.of_d, ModuleCat.hom_comp,
         ModuleCat.hom_ofHom]
-      exact Subtype.ext (coneToDeligneMap_deligneConeDiff x.property).symm
+      exact Subtype.ext (coneToDeligneMap_deligneConeDiff x.property)
 
 /-- In each degree, the inclusion into the Deligne cone is
 `TauCeti.Hodge.DolbeaultComplex.deligneToConeMap`. -/
@@ -941,7 +941,7 @@ noncomputable def deligneConeMap (f : Hom X Y) (p : ℤ) : X.deligneCone p ⟶ Y
     fun n ↦ by
       ext x
       simp only [deligneCone, CochainComplex.of_d, ModuleCat.hom_comp, ModuleCat.hom_ofHom]
-      exact Subtype.ext (f.map_deligneConeDiff x.val).symm
+      exact Subtype.ext (f.map_deligneConeDiff x.val)
 
 /-- In each degree, the map of Deligne cones induced by a morphism applies the morphism in each
 coordinate. -/

@@ -108,13 +108,13 @@ variable (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (k :
 private def morseFiberwiseBase :
     C({x | f x ≤ c - ε}, PUnit.{u + 1} × {y : {x | f x ≤ c + ε} | f y ≤ c - ε}) :=
   (ContinuousMap.const _ PUnit.unit).prodMk
-    (sublevelInclusionHomeomorph f (c - ε) (c + ε) (by linarith) : C(_, _))
+    (sublevelInclusionHomeomorph f (c - ε) (c + ε) (by linarith)).toContinuousMap
 
 /-- The projection of `PUnit × M_{c-ε}`, with `M_{c-ε}` viewed inside `M_{c+ε}`, to the lower
 sublevel `M_{c-ε}`: the inverse of `TauCeti.morseFiberwiseBase`. -/
 private def morseFiberwiseBaseInv :
     C(PUnit.{u + 1} × {y : {x | f x ≤ c + ε} | f y ≤ c - ε}, {x | f x ≤ c - ε}) :=
-  ((sublevelInclusionHomeomorph f (c - ε) (c + ε) (by linarith)).symm : C(_, _)).comp
+  (sublevelInclusionHomeomorph f (c - ε) (c + ε) (by linarith)).symm.toContinuousMap.comp
     ContinuousMap.snd
 
 private theorem morseFiberwiseBase_apply (x : {x | f x ≤ c - ε}) :

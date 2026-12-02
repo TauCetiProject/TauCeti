@@ -50,8 +50,9 @@ Via the varying-space Cramér–Wold theorem
 one dimension along every projection `z ↦ ⟪z, t⟫`. In each direction `t`, Cauchy–Schwarz transfers
 the Euclidean Lindeberg condition to the scalar Lindeberg condition at threshold `δ` via radius
 `δ / (2 ‖t‖)`, `TauCeti.variance_inner_eq_inner_covMatrix_map` identifies the projected variance as
-`⟪t, (covMatrix …).toEuclideanLin t⟫`, and `ProbabilityTheory.HasLaw.inner_multivariateGaussian`
-identifies the projected Gaussian limit even when `S` is singular (`⟪t, S.toEuclideanLin t⟫ = 0`).
+`⟪t, (covMatrix …).toEuclideanLin t⟫`, and
+`ProbabilityTheory.HasLaw.inner_multivariateGaussian_toEuclideanLin` identifies the projected
+Gaussian limit even when `S` is singular (`⟪t, S.toEuclideanLin t⟫ = 0`).
 
 ## References
 
@@ -148,7 +149,8 @@ theorem tendstoInDistribution_sum_of_lindeberg [DecidableEq κ]
   simp_rw [sum_inner]
   have hZt : HasLaw (fun ω' ↦ ⟪Z ω', t⟫)
       (gaussianReal 0 (⟪t, S.toEuclideanLin t⟫).toNNReal) μ' := by
-    simpa only [real_inner_comm t, inner_zero_right] using hZ.inner_multivariateGaussian hS t
+    simpa only [real_inner_comm t, inner_zero_right] using
+      hZ.inner_multivariateGaussian_toEuclideanLin hS t
   refine hZt.tendstoInDistribution_sum_of_lindeberg
     (fun n ↦ (hindep n).comp (fun _ z ↦ ⟪z, t⟫)
       fun _ ↦ (continuous_id.inner continuous_const).measurable)
@@ -329,7 +331,7 @@ theorem tendstoInDistribution_inv_sqrt_smul_sum_sub_euclidean
     variance_inner_eq_inner_covMatrix_map hL2 t
   have hZt : HasLaw (fun ω' ↦ ⟪Z ω', t⟫) (gaussianReal 0 Var[U 0; μ].toNNReal) μ' := by
     simpa only [real_inner_comm t, inner_zero_right, hU_var] using
-      hZ.inner_multivariateGaussian hS t
+      hZ.inner_multivariateGaussian_toEuclideanLin hS t
   have hclt := ProbabilityTheory.tendstoInDistribution_inv_sqrt_mul_sum_sub hZt
     (hL2.const_inner t)
     (hindep.comp (fun _ z ↦ ⟪t, z⟫) fun _ ↦ (continuous_const.inner continuous_id).measurable)

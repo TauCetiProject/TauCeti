@@ -72,7 +72,7 @@ theorem ideleNormMap_smul (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L) :
     simp only [ideleExtension_ideleNormMap, ← idele_smul_def, smul_smul]
     exact Fintype.prod_equiv (Equiv.mulRight ρ) _ _ fun _ ↦ rfl
   -- `σ` fixes `F`, so it is also an `F`-automorphism, acting on ideles in the same way.
-  let σ' : L ≃ₐ[F] L := { σ.toRingEquiv with commutes' := fun r ↦ r.property σ }
+  let σ' : L ≃ₐ[F] L := AlgEquiv.ofCommutes σ.toRingEquiv fun r ↦ r.property σ
   have hσ : σ • x = σ' • x := Units.ext <| by
     -- Both actions are transport of adeles along the same ring automorphism of `L`.
     rw [coe_idele_smul, coe_idele_smul, adeleGaloisAction_apply, adeleGaloisAction_apply]

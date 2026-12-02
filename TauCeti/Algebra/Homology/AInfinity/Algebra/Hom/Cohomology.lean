@@ -498,9 +498,9 @@ theorem cohomologyMapInv_mem_cohomologyGrading_piece {f : AInfinityHom AA BB}
       AA.cohomologyGrading.piece BB.cohomologyGrading.piece 0 := by
     rw [LinearMap.isHomogeneous_def]
     intro q x hx
-    rw [add_zero, LinearEquiv.coe_coe, cohomologyLinearEquiv_apply]
+    rw [add_zero, LinearEquiv.coe_toLinearMap, cohomologyLinearEquiv_apply]
     exact f.cohomologyMap_mem_cohomologyGrading_piece hx
-  simpa only [cohomologyMapInv_apply, add_zero, LinearEquiv.coe_coe] using
+  simpa only [cohomologyMapInv_apply, add_zero, LinearEquiv.coe_toLinearMap] using
     he.linearEquiv_symm.map_mem hc
 
 /-- A quasi-isomorphism `AA ⟶ BB` identifies the cohomology `A∞` algebras; this is the strict

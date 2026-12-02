@@ -16,8 +16,8 @@ public import TauCeti.RepresentationTheory.Spin.Polarization.TypeD.Borel
 
 For the standard split type-`Dₙ` Lie basis, the all-coordinate exterior vector and the vector
 obtained by erasing the final coordinate are highest-weight vectors. Their weights are the dual
-basis vectors at the terminal and penultimate fork nodes, respectively. Thus they are the two
-spin fundamental weights in Bourbaki numbering.
+basis vectors at the fork nodes `0` and `1` of `CartanMatrix.D n`, respectively. Thus they are
+the two spin fundamental weights.
 
 The parity of `n` determines which restricted half-spin representation contains each vector. The
 all-coordinate vector belongs to `S⁺` in even rank and to `S⁻` in odd rank; erasing one coordinate
@@ -92,22 +92,22 @@ private theorem typeDWeightEquiv_spinWeight_eq_dualBasis
   rw [hcartan, typeDWeightEquiv_spinWeight_apply_cartanGenerator hn, hs, Pi.single_apply]
   simp
 
-/-- The all-coordinate spin weight is the dual Cartan basis vector at the terminal fork node. -/
+/-- The all-coordinate spin weight is the dual Cartan basis vector at the fork node `0`. -/
 theorem typeDWeightEquiv_spinWeight_univ (hn : 4 ≤ n) :
     typeDWeightEquiv (spinWeight K (Finset.univ : Finset (Fin n))) =
       (TypeDStd.lieBasis (K := K) n hn).cartanBasis.dualBasis
-        (⟨n - 1, by omega⟩ : Fin n) := by
+        (⟨0, by omega⟩ : Fin n) := by
   apply typeDWeightEquiv_spinWeight_eq_dualBasis hn
   exact DynkinType.typeDSpinWeight_univ_eq_single (by omega)
 
-/-- Erasing the final coordinate gives the dual Cartan basis vector at the penultimate fork
-node. -/
+/-- Erasing the final coordinate gives the dual Cartan basis vector at the fork node
+`1`. -/
 theorem typeDWeightEquiv_spinWeight_univ_erase_last (hn : 4 ≤ n) :
     typeDWeightEquiv
         (spinWeight K ((Finset.univ : Finset (Fin n)).erase
           (⟨n - 1, by omega⟩ : Fin n))) =
       (TypeDStd.lieBasis (K := K) n hn).cartanBasis.dualBasis
-        (⟨n - 2, by omega⟩ : Fin n) := by
+        (⟨1, by omega⟩ : Fin n) := by
   apply typeDWeightEquiv_spinWeight_eq_dualBasis hn
   exact DynkinType.typeDSpinWeight_univ_erase_last_eq_single (by omega)
 
@@ -122,8 +122,8 @@ variable {K : Type u} [Field K] [CharZero K]
   {Q : QuadraticForm K V} (P : SpinPolarizationData Q)
   {n : ℕ} (b : Module.Basis (Fin n) K P.W) [Invertible (2 : K)]
 
-/-- The all-coordinate exterior vector is a highest-weight vector of terminal fork weight for the
-full type-`D` spin representation. -/
+/-- The all-coordinate exterior vector is a highest-weight vector of fork weight at node `0` for
+the full type-`D` spin representation. -/
 theorem isHighestWeightVector_typeDSpinLieRep_exteriorBasis_univ
     (hn : 4 ≤ n) (hline : P.line = ⊥) :
     letI := TypeDStd.isKilling_typeD (K := K) n hn
@@ -137,7 +137,7 @@ theorem isHighestWeightVector_typeDSpinLieRep_exteriorBasis_univ
       LieModule.compLieHom _ (P.typeDSpinLieRep b hline)
     IsHighestWeightVector (TypeDStd.lieBasis (K := K) n hn).base
       ((TypeDStd.lieBasis (K := K) n hn).cartanBasis.dualBasis
-        (⟨n - 1, by omega⟩ : Fin n))
+        (⟨0, by omega⟩ : Fin n))
       (b.ExteriorAlgebra (Finset.univ : Finset (Fin n))) := by
   let _ := TypeDStd.isKilling_typeD (K := K) n hn
   let _ := (TypeDStd.lieBasis (K := K) n hn).isCartanSubalgebra
@@ -157,7 +157,7 @@ theorem isHighestWeightVector_typeDSpinLieRep_exteriorBasis_univ
     exact P.typeDSpinLieRep_lieBasis_e_exteriorBasis_univ_eq_zero b hn hline i
 
 /-- The exterior vector obtained by erasing the final coordinate is a highest-weight vector of
-penultimate fork weight for the full type-`D` spin representation. -/
+fork weight at node `1` for the full type-`D` spin representation. -/
 theorem isHighestWeightVector_typeDSpinLieRep_exteriorBasis_univ_erase_last
     (hn : 4 ≤ n) (hline : P.line = ⊥) :
     letI := TypeDStd.isKilling_typeD (K := K) n hn
@@ -171,7 +171,7 @@ theorem isHighestWeightVector_typeDSpinLieRep_exteriorBasis_univ_erase_last
       LieModule.compLieHom _ (P.typeDSpinLieRep b hline)
     IsHighestWeightVector (TypeDStd.lieBasis (K := K) n hn).base
       ((TypeDStd.lieBasis (K := K) n hn).cartanBasis.dualBasis
-        (⟨n - 2, by omega⟩ : Fin n))
+        (⟨1, by omega⟩ : Fin n))
       (b.ExteriorAlgebra
         ((Finset.univ : Finset (Fin n)).erase (⟨n - 1, by omega⟩ : Fin n))) := by
   let _ := TypeDStd.isKilling_typeD (K := K) n hn
@@ -193,7 +193,8 @@ theorem isHighestWeightVector_typeDSpinLieRep_exteriorBasis_univ_erase_last
 
 /-! ## Highest vectors in the half-spin modules -/
 
-/-- In even rank, the all-coordinate vector is the terminal-fork highest vector in `S⁺`. -/
+/-- In even rank, the all-coordinate vector is the highest vector of fork weight at node `0` in
+`S⁺`. -/
 theorem isHighestWeightVector_typeDSpinPlusLieRep_exteriorBasis_univ_of_even
     (hn : 4 ≤ n) (hline : P.line = ⊥) (heven : Even n) :
     letI := TypeDStd.isKilling_typeD (K := K) n hn
@@ -205,7 +206,7 @@ theorem isHighestWeightVector_typeDSpinPlusLieRep_exteriorBasis_univ_of_even
       LieModule.compLieHom _ (P.typeDSpinPlusLieRep b hline)
     IsHighestWeightVector (TypeDStd.lieBasis (K := K) n hn).base
       ((TypeDStd.lieBasis (K := K) n hn).cartanBasis.dualBasis
-        (⟨n - 1, by omega⟩ : Fin n))
+        (⟨0, by omega⟩ : Fin n))
       (⟨b.ExteriorAlgebra (Finset.univ : Finset (Fin n)),
         (basis_mem_spinPlus_iff P b _).mpr (by simpa using heven)⟩ : spinPlus Q P) := by
   let _ := TypeDStd.isKilling_typeD (K := K) n hn
@@ -233,7 +234,8 @@ theorem isHighestWeightVector_typeDSpinPlusLieRep_exteriorBasis_univ_of_even
     rw [P.coe_typeDSpinPlusLieRep_apply]
     exact hv.2.2 x hx
 
-/-- In odd rank, the all-coordinate vector is the terminal-fork highest vector in `S⁻`. -/
+/-- In odd rank, the all-coordinate vector is the highest vector of fork weight at node `0` in
+`S⁻`. -/
 theorem isHighestWeightVector_typeDSpinMinusLieRep_exteriorBasis_univ_of_odd
     (hn : 4 ≤ n) (hline : P.line = ⊥) (hodd : Odd n) :
     letI := TypeDStd.isKilling_typeD (K := K) n hn
@@ -245,7 +247,7 @@ theorem isHighestWeightVector_typeDSpinMinusLieRep_exteriorBasis_univ_of_odd
       LieModule.compLieHom _ (P.typeDSpinMinusLieRep b hline)
     IsHighestWeightVector (TypeDStd.lieBasis (K := K) n hn).base
       ((TypeDStd.lieBasis (K := K) n hn).cartanBasis.dualBasis
-        (⟨n - 1, by omega⟩ : Fin n))
+        (⟨0, by omega⟩ : Fin n))
       (⟨b.ExteriorAlgebra (Finset.univ : Finset (Fin n)),
         (basis_mem_spinMinus_iff P b _).mpr (by simpa using hodd)⟩ : spinMinus Q P) := by
   let _ := TypeDStd.isKilling_typeD (K := K) n hn
@@ -273,8 +275,8 @@ theorem isHighestWeightVector_typeDSpinMinusLieRep_exteriorBasis_univ_of_odd
     rw [P.coe_typeDSpinMinusLieRep_apply]
     exact hv.2.2 x hx
 
-/-- In odd rank, erasing the final coordinate gives the penultimate-fork highest vector in
-`S⁺`. -/
+/-- In odd rank, erasing the final coordinate gives the highest vector of fork weight at node
+`1` in `S⁺`. -/
 theorem isHighestWeightVector_typeDSpinPlusLieRep_exteriorBasis_univ_erase_last_of_odd
     (hn : 4 ≤ n) (hline : P.line = ⊥) (hodd : Odd n) :
     letI := TypeDStd.isKilling_typeD (K := K) n hn
@@ -286,7 +288,7 @@ theorem isHighestWeightVector_typeDSpinPlusLieRep_exteriorBasis_univ_erase_last_
       LieModule.compLieHom _ (P.typeDSpinPlusLieRep b hline)
     IsHighestWeightVector (TypeDStd.lieBasis (K := K) n hn).base
       ((TypeDStd.lieBasis (K := K) n hn).cartanBasis.dualBasis
-        (⟨n - 2, by omega⟩ : Fin n))
+        (⟨1, by omega⟩ : Fin n))
       (⟨b.ExteriorAlgebra
           ((Finset.univ : Finset (Fin n)).erase (⟨n - 1, by omega⟩ : Fin n)),
         (basis_mem_spinMinus_iff_basis_erase_mem_spinPlus P b (Finset.mem_univ _)).mp
@@ -316,8 +318,8 @@ theorem isHighestWeightVector_typeDSpinPlusLieRep_exteriorBasis_univ_erase_last_
     rw [P.coe_typeDSpinPlusLieRep_apply]
     exact hv.2.2 x hx
 
-/-- In even rank, erasing the final coordinate gives the penultimate-fork highest vector in
-`S⁻`. -/
+/-- In even rank, erasing the final coordinate gives the highest vector of fork weight at node
+`1` in `S⁻`. -/
 theorem isHighestWeightVector_typeDSpinMinusLieRep_exteriorBasis_univ_erase_last_of_even
     (hn : 4 ≤ n) (hline : P.line = ⊥) (heven : Even n) :
     letI := TypeDStd.isKilling_typeD (K := K) n hn
@@ -329,7 +331,7 @@ theorem isHighestWeightVector_typeDSpinMinusLieRep_exteriorBasis_univ_erase_last
       LieModule.compLieHom _ (P.typeDSpinMinusLieRep b hline)
     IsHighestWeightVector (TypeDStd.lieBasis (K := K) n hn).base
       ((TypeDStd.lieBasis (K := K) n hn).cartanBasis.dualBasis
-        (⟨n - 2, by omega⟩ : Fin n))
+        (⟨1, by omega⟩ : Fin n))
       (⟨b.ExteriorAlgebra
           ((Finset.univ : Finset (Fin n)).erase (⟨n - 1, by omega⟩ : Fin n)),
         (basis_mem_spinPlus_iff_basis_erase_mem_spinMinus P b (Finset.mem_univ _)).mp

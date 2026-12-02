@@ -211,7 +211,7 @@ theorem IsDemushkin.existsUnique_hasPrescriptionProperty :
     (by rw [Nat.card_ulift, Nat.card_eq_fintype_card, Fintype.card_fin])
   obtain ⟨χ, hχ, huniq⟩ := existsUnique_hasPrescriptionProperty_presentedProP_of_nondegenerate hr
     (hG.nondegenerate_degreeOneForm hr e)
-  refine ⟨χ.comp (e.symm : G →ₜ* _), hχ.comp_equiv, fun χ' hχ' ↦ ?_⟩
+  refine ⟨χ.comp e.symm.toContinuousMonoidHom, hχ.comp_equiv, fun χ' hχ' ↦ ?_⟩
   have h := huniq _ (hχ'.comp_equiv (e := e))
   refine ContinuousMonoidHom.ext fun g ↦ ?_
   have := DFunLike.congr_fun h (e.symm g)
@@ -260,7 +260,7 @@ variable {H : Type w} [Group H] [TopologicalSpace H]
 not change its image. The group `H` may live in any universe and need not be known to be
 Demushkin. -/
 theorem range_demushkinCharacter_comp_equiv (e : H ≃ₜ* G) :
-    ((demushkinCharacter hG).comp (e : H →ₜ* G)).toMonoidHom.range =
+    ((demushkinCharacter hG).comp e.toContinuousMonoidHom).toMonoidHom.range =
       (demushkinCharacter hG).toMonoidHom.range :=
   MonoidHom.range_comp_of_surjective _ _ e.surjective
 
@@ -282,7 +282,7 @@ variable [IsTopologicalGroup H] [CompactSpace H] [TotallyDisconnectedSpace H]
 the canonical character of `H` is the canonical character of `G` pulled back along `e⁻¹`. The two
 groups may live in different universes. -/
 theorem demushkinCharacter_of_equiv (e : G ≃ₜ* H) :
-    demushkinCharacter hH = (demushkinCharacter hG).comp (e.symm : H →ₜ* G) :=
+    demushkinCharacter hH = (demushkinCharacter hG).comp e.symm.toContinuousMonoidHom :=
   (((hasPrescriptionProperty_demushkinCharacter hG).comp_equiv (e := e.symm)).eq_demushkinCharacter
     hH).symm
 

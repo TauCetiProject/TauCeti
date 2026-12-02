@@ -209,8 +209,8 @@ private theorem det_realify_complex [Fintype ι] [DecidableEq ι] (A : Matrix ι
     cases i <;> cases j <;>
       simp [b, e, finTwoEquiv, LinearMap.toMatrix_apply, Module.Basis.smulTower'_repr,
         Module.Basis.smulTower'_apply, Complex.mul_re, Complex.mul_im]
-  rw [← h, LinearMap.det_toMatrix, LinearMap.det_restrictScalars_eq_normSq, ← Matrix.toLin'_apply',
-    LinearMap.det_toLin']
+  rw [← h, LinearMap.det_toMatrix, LinearMap.det_restrictScalars_eq_normSq,
+    Matrix.det_mulVecLin]
 
 /-- The determinant of a matrix's realification is the squared modulus of its determinant,
 including singular matrices and empty index types. -/

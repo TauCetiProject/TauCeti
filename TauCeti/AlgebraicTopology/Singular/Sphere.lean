@@ -244,7 +244,7 @@ lemma reducedSingularHomologySphereIsoOfFinrankEq_hom [FiniteDimensional ℝ E] 
     (hEF : finrank ℝ E = finrank ℝ F) (k : ℕ) :
     (reducedSingularHomologySphereIsoOfFinrankEq R hEF k).hom =
       (reducedSingularHomologyFunctor R k).map
-        (TopCat.ofHom (sphereHomeomorphOfFinrankEq hEF : C(sphere (0 : E) 1, sphere (0 : F) 1))) :=
+        (TopCat.ofHom (sphereHomeomorphOfFinrankEq hEF).toContinuousMap) :=
   (rfl)
 
 end Normed

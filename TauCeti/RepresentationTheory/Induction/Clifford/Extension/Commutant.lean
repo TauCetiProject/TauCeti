@@ -87,13 +87,13 @@ noncomputable def implementerConj (p : implementers A) : End A ≃ₐ[k] End A w
     change p.val.2 (f.asHom.hom.hom.hom (p.val.2.symm x) +
       g.asHom.hom.hom.hom (p.val.2.symm x)) = _
     exact p.val.2.map_add _ _
-  commutes' r := by
+  map_smul' r f := by
     apply End.ext
     ext x
-    rw [Algebra.algebraMap_eq_smul_one]
-    -- Scalar multiplication and identity morphisms reduce through the full subcategory.
-    change p.val.2 (r • p.val.2.symm x) = r • x
-    simp
+    -- Scalar multiplication reduces through the full subcategory.
+    change p.val.2 (r • f.asHom.hom.hom.hom (p.val.2.symm x)) =
+      r • p.val.2 (f.asHom.hom.hom.hom (p.val.2.symm x))
+    exact p.val.2.map_smul _ _
 
 /-- The conjugation formula on underlying vectors. -/
 @[simp]

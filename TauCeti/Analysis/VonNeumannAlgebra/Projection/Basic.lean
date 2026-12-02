@@ -289,7 +289,7 @@ theorem closedRangeOrderIso_symm_apply (U : closedProjectionSublattice M) :
 noncomputable def closedRangeHom (M : VonNeumannAlgebra H) :
     CompleteLatticeHom M.Projection (ClosedSubmodule ℂ H) :=
   (closedProjectionSublattice M).subtype.comp
-    (CompleteLatticeHom.OrderIso.toCompleteLatticeHom (closedRangeOrderIso M))
+    (OrderIso.toCompleteLatticeHom (closedRangeOrderIso M))
 
 @[simp]
 theorem closedRangeHom_apply (M : VonNeumannAlgebra H) (p : M.Projection) :

@@ -163,8 +163,7 @@ theorem realSpinThreeHomeomorphQuaternionSphere_symm_apply
       realSpinThreeEquivQuaternionUnitary.symm
         (Quaternion.unitaryHomeomorphSphere.symm q) := by
   rw [realSpinThreeHomeomorphQuaternionSphere, Homeomorph.symm_trans_apply]
-  rw [ContinuousMulEquiv.toHomeomorph_eq_coe,
-    ContinuousMulEquiv.coe_toHomeomorph_symm]
+  rw [ContinuousMulEquiv.symm_toHomeomorph]
   exact realSpinThreeContinuousMulEquivQuaternionUnitary_symm_apply
     (Quaternion.unitaryHomeomorphSphere.symm q)
 

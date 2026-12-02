@@ -104,8 +104,7 @@ the inclusion `PSU(2) → PSL(2, ℂ)`. -/
 theorem pslHomotopyEquivSO3_symm_apply (R : specialOrthogonalGroup (Fin 3) ℝ) :
     pslHomotopyEquivSO3.symm R =
       (SU2.psuEquivSO3.symm R : ProjectiveSpecialLinearGroup (Fin 2) ℂ) := by
-  simp [pslHomotopyEquivSO3, ← Homeomorph.symm_toHomotopyEquiv,
-    ContinuousMulEquiv.toHomeomorph_eq_coe]
+  simp [pslHomotopyEquivSO3, ← Homeomorph.symm_toHomotopyEquiv]
 
 /-- The homotopy inverse of `PSL(2, ℂ) ≃ₕ SO(3)` sends the rotation `toSO3 k` of `k ∈ SU(2)` to the
 class of `k`. -/

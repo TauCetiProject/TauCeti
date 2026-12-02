@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Finsupp
 public import Mathlib.Algebra.Order.Group.Nat
 public import Mathlib.Data.Fin.Basic
 public import Mathlib.Order.Preorder.Finsupp
+import Mathlib.Data.Finsupp.SMulWithZero
 import TauCeti.Data.Nat.ModEq
 
 /-!

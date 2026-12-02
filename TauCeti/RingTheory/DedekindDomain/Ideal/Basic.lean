@@ -231,7 +231,8 @@ theorem span_singleton_sup_eq {I Q : Ideal B} (hI : I ≠ ⊥) [hQ : Q.IsPrime]
         (by rwa [Ideal.dvd_span_singleton])
     have h2 : 1 ≤ Multiset.count P (normalizedFactors I) :=
       Multiset.one_le_count_iff_mem.mpr ((Ideal.mem_normalizedFactors_iff hI).mpr ⟨hQ, hIQ⟩)
-    simp [h1, h2]
+    rw [h1, ite_eq_left rfl]
+    omega
   simp only [hPQ, ↓reduceIte]
   by_cases hP : P ∈ normalizedFactors I
   · obtain ⟨hPp, hle⟩ := (Ideal.mem_normalizedFactors_iff hI).mp hP
@@ -604,15 +605,12 @@ theorem exists_eq_prod_pow (hI : I ≠ ⊥) :
   -- Mathlib's `finprod_heightOneSpectrum_factorization` is the same product over *all* height-one
   -- primes; its multiplicative support is finite, and restricting to it gives a `Finset` product.
   have hI0 : I ≠ 0 := by simpa using hI
-  have hfin : (Function.mulSupport fun 𝔭 : HeightOneSpectrum R ↦
-      𝔭.asIdeal ^ (Associates.mk 𝔭.asIdeal).count (Associates.mk I).factors).Finite :=
-    Ideal.hasFiniteMulSupport hI0
+  have hfin : (Function.mulSupport fun 𝔭 : HeightOneSpectrum R ↦ 𝔭.maxPowDividing I).Finite :=
+    Ideal.hasFiniteMulSupport I
   have hprod := finprod_eq_finsetProd_of_mulSupport_subset
-    (fun 𝔭 : HeightOneSpectrum R ↦
-      𝔭.asIdeal ^ (Associates.mk 𝔭.asIdeal).count (Associates.mk I).factors)
-    (s := hfin.toFinset) (by simp)
-  exact ⟨hfin.toFinset, fun 𝔭 ↦ (Associates.mk 𝔭.asIdeal).count (Associates.mk I).factors,
-    by rw [← hprod]; exact (Ideal.finprod_heightOneSpectrum_factorization hI0).symm⟩
+    (fun 𝔭 : HeightOneSpectrum R ↦ 𝔭.maxPowDividing I) (s := hfin.toFinset) (by simp)
+  exact ⟨hfin.toFinset, fun 𝔭 ↦ multiplicity 𝔭.asIdeal I,
+    (Ideal.finprod_heightOneSpectrum_factorization hI0).symm.trans hprod⟩
 
 /-- **Splitting off one allowed prime.** An ideal all of whose prime factors lie in `insert 𝔭 S`
 is a power of `𝔭` times an ideal all of whose prime factors lie in `S`. -/

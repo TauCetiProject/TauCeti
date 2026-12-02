@@ -71,7 +71,7 @@ variable {O L Y G σ N : Type*} [CommRing O] [CommRing L] [Algebra O L] [Monoid 
 /-- The family `u` as one representation of `O[G]` over the ring of functions `Y → L`. -/
 private noncomputable def familyAlgHom (u : Y → MonoidAlgebra O G →ₐ[O] Matrix σ σ O) :
     MonoidAlgebra O G →ₐ[O] Matrix σ σ (Y → L) :=
-  (piAlgEquiv O).symm.toAlgHom.comp
+  (piAlgEquiv O (β := fun _ : Y ↦ L) (n := σ)).symm.toAlgHom.comp
     (AlgHom.pi fun x ↦ (Algebra.ofId O L).mapMatrix.comp (u x))
 
 @[simp]

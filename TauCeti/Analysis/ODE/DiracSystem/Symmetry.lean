@@ -85,7 +85,8 @@ theorem IsDiracSolution.mulVec_of_mul_eq {X : ℝ → Fin 2 → ℂ} (hX : IsDir
   let L : (Fin 2 → ℂ) ≃L[ℝ] (Fin 2 → ℂ) :=
     (toLinearEquiv' S this).toContinuousLinearEquiv.restrictScalars ℝ
   have hL (v : Fin 2 → ℂ) : L v = S *ᵥ v :=
-    (LinearMap.congr_fun (toLinearEquiv'_apply S this) v).trans (toLin'_apply S v)
+    (LinearMap.congr_fun (toLinearEquiv'_apply S this) v).trans
+      ((congrArg (· v) (toLin'_apply' S)).trans (mulVecLin_apply S v))
   simpa only [hL] using
     hX.continuousLinearEquiv_comp L fun s hs v ↦ by simp only [hL, mulVec_mulVec, h s hs]
 

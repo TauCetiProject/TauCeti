@@ -237,7 +237,7 @@ private theorem torsionBracket_towerBoundaryBasis {i j k : ι} (hi : cs.prev j =
         towerVec β c e j fun l ↦ (chosenBoundaryBasis C c i j l : C.X j) :=
       funext (coe_towerBoundaryBasis hd i j)
     simp only [Function.comp_apply, hb, append_towerVec j hn hnm,
-      semilinearMap_towerBasis, LinearEquiv.coe_coe, Equiv.symm_apply_apply, V]
+      semilinearMap_towerBasis, LinearEquiv.coe_toLinearMap, Equiv.symm_apply_apply, V]
   rw [torsionBracket_eq_det_append e _ _ _ _ _ _ _ hnm,
     torsionBracket_eq_det_append c _ _ _ _ _ _ _ hn,
     hfam, Basis.det_comp_semilinearMap, RingHom.id_apply, towerBasis, Basis.det_reindex,

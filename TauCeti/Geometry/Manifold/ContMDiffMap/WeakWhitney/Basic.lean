@@ -133,9 +133,9 @@ compact-open topology on continuous maps. This is the order-zero derivative proj
 by the canonical identification of zero-linear maps with their values. -/
 theorem continuous_toContinuousMap :
     Continuous (fun f : C^n⟮𝓘(𝕜, E), E; 𝓘(𝕜, F), F⟯ ↦
-      (f : C(E, F))) := by
+      f.toContinuousMap) := by
   refine ((ContinuousMap.continuous_postcomp
-    (continuousMultilinearCurryFin0 𝕜 E F : C(E [×0]→L[𝕜] F, F))).comp
+    (ContinuousMap.ofClass (continuousMultilinearCurryFin0 𝕜 E F))).comp
       (continuous_iteratedFDerivContinuousMap 0 (by simp))).congr fun f ↦ ?_
   ext x
   simp

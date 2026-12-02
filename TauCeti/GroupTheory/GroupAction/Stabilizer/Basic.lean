@@ -319,7 +319,7 @@ distinct from `a` has the same stabilizer as `a`. -/
 theorem normalizer_stabilizer_eq_self_iff (a : α) :
     Subgroup.normalizer (stabilizer G a : Set G) = stabilizer G a ↔
       ∀ g : G, stabilizer G (g • a) = stabilizer G a → g • a = a := by
-  rw [le_antisymm_iff, and_iff_left Subgroup.le_normalizer, IsConcreteLE.le_iff]
+  rw [le_antisymm_iff, and_iff_left Subgroup.le_normalizer, IsMemLE.le_iff_mem_imp_mem]
   simp only [mem_normalizer_stabilizer_iff, mem_stabilizer_iff]
 
 end MulAction
@@ -394,7 +394,7 @@ theorem cardStabilizerOnOrbit_mk (a : α) :
 /-- The stabiliser order of an orbit divides the order of the group. -/
 theorem cardStabilizerOnOrbit_dvd_card (q : MulAction.orbitRel.Quotient G α) :
     cardStabilizerOnOrbit q ∣ Nat.card G := by
-  induction q using Quotient.inductionOn' with | h a => ?_
+  induction q using Quotient.inductionOn with | h a => ?_
   rw [cardStabilizerOnOrbit_mk]
   exact Subgroup.card_subgroup_dvd_card _
 
@@ -445,7 +445,7 @@ theorem card_stabilizer_congr (φ : G ≃* H) {f : α → β} (a : α)
 theorem cardStabilizerOnOrbit_orbitRelQuotientCongr (φ : G ≃* H) (e : α ≃ β)
     (he : ∀ (g : G) (a : α), e (g • a) = φ g • e a) (q : MulAction.orbitRel.Quotient G α) :
     cardStabilizerOnOrbit (MulAction.orbitRelQuotientCongr φ e he q) = cardStabilizerOnOrbit q :=
-  Quotient.inductionOn' q fun a ↦ by simpa only [MulAction.orbitRelQuotientCongr_mk,
+  Quotient.inductionOn q fun a ↦ by simpa only [MulAction.orbitRelQuotientCongr_mk,
     cardStabilizerOnOrbit_mk] using card_stabilizer_congr φ a (he · a) fun _ h ↦ e.injective h
 
 end Congr
@@ -471,7 +471,7 @@ theorem cardStabilizerOnOrbit_orbitRelQuotientSumEquiv_symm
     (s : MulAction.orbitRel.Quotient G α ⊕ MulAction.orbitRel.Quotient G β) :
     cardStabilizerOnOrbit (MulAction.orbitRelQuotientSumEquiv.symm s) =
       s.elim cardStabilizerOnOrbit cardStabilizerOnOrbit := by
-  rcases s with (q | q) <;> induction q using Quotient.inductionOn' <;>
+  rcases s with (q | q) <;> induction q using Quotient.inductionOn <;>
     simp only [MulAction.orbitRelQuotientSumEquiv_symm_inl_mk,
       MulAction.orbitRelQuotientSumEquiv_symm_inr_mk, cardStabilizerOnOrbit_mk, Sum.elim_inl,
       Sum.elim_inr] <;>

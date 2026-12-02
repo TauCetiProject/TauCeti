@@ -40,7 +40,7 @@ theorem toLin'_transvection_single {n A : Type*} [Fintype n] [DecidableEq n] [Co
     (i j a : n) (c : A) :
     toLin' (transvection i j c) (Pi.single a 1) =
       Pi.single a 1 + if a = j then c • Pi.single i 1 else 0 := by
-  rw [toLin'_apply]
+  rw [toLin'_apply', mulVecLin_apply]
   ext r
   by_cases h : a = j <;>
     simp [transvection, Matrix.single_apply, Matrix.one_apply, h, Pi.single_apply]

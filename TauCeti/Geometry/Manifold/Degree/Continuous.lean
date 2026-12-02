@@ -313,7 +313,7 @@ has continuous degree of absolute value `1`. -/
 @[simp]
 theorem natAbs_continuousDegree_of_homeomorph [I.Boundaryless]
     (o : Manifold.Orientation I M (Fin k)) (o' : Manifold.Orientation J N (Fin k)) (e : M ≃ₜ N) :
-    (continuousDegree o o' (e : C(M, N))).natAbs = 1 := by
+    (continuousDegree o o' (ContinuousMap.ofClass e)).natAbs = 1 := by
   have := e.compactSpace
   exact natAbs_continuousDegree_of_homotopyEquiv o o' e.toHomotopyEquiv
 

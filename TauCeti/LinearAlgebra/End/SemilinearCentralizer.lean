@@ -119,14 +119,15 @@ theorem map_conjAlgEquiv_semilinearCentralizer (u : V ≃ₗ[E] W) :
         ((u : V →ₗ[E] W) ∘ₛₗ φ ∘ₛₗ (u.symm : W →ₗ[E] V)) := by
   ext g
   simp only [Subalgebra.mem_map, mem_semilinearCentralizer_iff, LinearMap.coe_comp,
-    Function.comp_apply, LinearEquiv.coe_coe]
+    Function.comp_apply, LinearEquiv.coe_toLinearMap]
   constructor
   · rintro ⟨f, hf, rfl⟩ w
     simp [LinearEquiv.conjAlgEquiv_apply, hf]
   · intro hg
     refine ⟨(u.conjAlgEquiv F).symm g, fun v ↦ ?_, by simp⟩
     simp only [LinearEquiv.symm_conjAlgEquiv, LinearEquiv.conjAlgEquiv_apply, LinearMap.coe_comp,
-      LinearEquiv.coe_coe, Function.comp_apply, LinearEquiv.symm_symm, LinearEquiv.symm_apply_eq]
+      LinearEquiv.coe_toLinearMap, Function.comp_apply, LinearEquiv.symm_symm,
+          LinearEquiv.symm_apply_eq]
     simpa using hg (u v)
 
 end Semiring

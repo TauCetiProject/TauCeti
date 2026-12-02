@@ -46,7 +46,7 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 @[simp] theorem integral_cube_sub (hB : IsPreBrownianReal B P) (s t : ℝ≥0) :
     ∫ ω, (B t ω - B s ω) ^ 3 ∂P = 0 := by
   have h := TauCeti.Probability.integral_sub_pow_two_mul_add_one_gaussianReal 0
-    (nndist (t : ℝ) (s : ℝ)) 1
+    (nnDist (t : ℝ) (s : ℝ)) 1
   norm_num at h
   simpa using ((hB.hasLaw_sub t s).integral_comp (f := fun x : ℝ => x ^ 3) (by fun_prop)).trans h
 
@@ -61,7 +61,7 @@ theorem integral_pow_six_sub (hB : IsPreBrownianReal B P) {s t : ℝ≥0} (hst :
 /-- The cubic increments on a deterministic grid are square-integrable. -/
 theorem memLp_cube_sub (hB : IsPreBrownianReal B P) (s t : ℝ≥0) :
     MemLp (fun ω => (B t ω - B s ω) ^ 3) 2 P := by
-  have h := TauCeti.memLp_two_eval_gaussianReal 0 (nndist (t : ℝ) (s : ℝ))
+  have h := TauCeti.memLp_two_eval_gaussianReal 0 (nnDist (t : ℝ) (s : ℝ))
     (Polynomial.X ^ 3)
   simp_rw [Polynomial.eval_X_pow] at h
   exact (hB.hasLaw_sub t s).memLp_comp h

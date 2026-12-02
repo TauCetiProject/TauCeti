@@ -224,6 +224,7 @@ degree-`n` component of the induced relative singular chain map. -/
 @[simp]
 lemma singularCochainComplexMap_f_apply {P P' : TopPair.{w}} (f : P ⟶ P') (n : ℕ)
     (g : (P'.singularCochainComplex R k M).X n) :
+    dsimp% only [ChainComplex.linearYonedaObj_X, CategoryTheory.linearYoneda_obj_obj_carrier]
     (singularCochainComplexMap (R := R) (k := k) (M := M) f).f n g =
       (singularChainComplexMap f R).f n ≫ g := rfl
 

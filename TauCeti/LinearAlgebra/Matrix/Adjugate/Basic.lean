@@ -197,15 +197,15 @@ theorem adjugate_apply_self_eq_det_submatrix {n : Type*} [Fintype n] [DecidableE
     A.adjugate i i = (A.submatrix ((↑) : {j // j ≠ i} → n) (↑)).det := by
   rw [adjugate_apply, twoBlockTriangular_det _ (· ≠ i) fun k hk j hj ↦ by
     simp [not_not.1 hk, hj]]
-  have hblock : toSquareBlockProp (A.updateRow i (Pi.single i 1)) (fun k ↦ ¬k ≠ i) = 1 := by
+  have hblock : toBlock (A.updateRow i (Pi.single i 1)) (fun k ↦ ¬k ≠ i) (fun k ↦ ¬k ≠ i) = 1 := by
     ext ⟨a, ha⟩ ⟨b, hb⟩
     obtain rfl := not_not.1 ha
     obtain rfl := not_not.1 hb
-    simp [toSquareBlockProp_def]
+    simp
   rw [hblock, det_one, mul_one]
   congr 1
   ext a b
-  simp [toSquareBlockProp_def, updateRow_ne a.property]
+  simp [updateRow_ne a.property]
 
 /-- If every row of `A` other than row `j` sums to `0`, then column `j` of the adjugate is
 constant: `adj A i j = adj A j j` for every `i`. -/

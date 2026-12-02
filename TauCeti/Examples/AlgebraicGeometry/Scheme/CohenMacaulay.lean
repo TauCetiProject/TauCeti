@@ -277,11 +277,11 @@ example : ¬ (Spec (CommRingCat.of (Cone k))).IsCohenMacaulay := by
   have hPQ : RingHom.ker (coneLine k) ≤ Q := ker_le_ker_of_eq_comp (g := Polynomial.aeval 0)
     (cone_algHom_ext fun i ↦ by fin_cases i <;> simp [ε, coneEval_coneX])
   -- The chain `P₁ < P₂ < Q` gives `ht Q ≥ 2`.
-  have h₁₂ : P₁ < P₂ := IsConcreteLE.lt_iff_le_and_exists.2
+  have h₁₂ : P₁ < P₂ := lt_iff_le_and_exists_mem_notMem.2
     ⟨ker_le_ker_of_eq_comp (g := aeval ![Polynomial.X, 0])
       (cone_algHom_ext fun i ↦ by fin_cases i <;> simp [ψ₁, ψ₂, coneEval_coneX]),
       coneX k 1, by simp [P₂, ψ₂, coneEval_coneX], by simp [P₁, ψ₁, coneEval_coneX, X_ne_zero]⟩
-  have h₂Q : P₂ < Q := IsConcreteLE.lt_iff_le_and_exists.2
+  have h₂Q : P₂ < Q := lt_iff_le_and_exists_mem_notMem.2
     ⟨ker_le_ker_of_eq_comp (g := Polynomial.aeval 0)
       (cone_algHom_ext fun i ↦ by fin_cases i <;> simp [ε, ψ₂, coneEval_coneX]),
       coneX k 0, by simp [Q, ε, coneEval_coneX],

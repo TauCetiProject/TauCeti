@@ -85,7 +85,7 @@ private theorem trace_ind_eq_sum_rightCosets [S.FiniteIndex] [Fintype (RightCose
     have he : Representation.indVEquivPi A.ρ (e.symm x) = x := by
       simpa only [e] using e.apply_symm_apply x
     rw [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     rw [Representation.indVEquivPi_ind_apply]
     exact congrArg (A.ρ (rightCosetFactor (S := S) (q.out * g)))
       (congrFun he (Quotient.mk'' (q.out * g)))

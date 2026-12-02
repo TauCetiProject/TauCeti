@@ -60,7 +60,7 @@ def homogeneousProj (η : ι) : M →ₗ[R] ℳ η :=
 @[simp]
 theorem homogeneousProj_apply (η : ι) (a : M) :
     homogeneousProj ℳ η a = DirectSum.decompose ℳ a η := by
-  rw [homogeneousProj, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [homogeneousProj, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     DirectSum.decomposeLinearEquiv_apply, ← DirectSum.apply_eq_component]
 
 /-- `homogeneousProj` returns a homogeneous input of its own degree bundled in `ℳ η`. -/

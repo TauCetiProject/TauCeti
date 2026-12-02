@@ -108,16 +108,16 @@ theorem norm_map_cutoffPullbackCLM_sub_le {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[
     (hgL : ∀ x ∈ dsupport T, ‖fderiv ℝ g x‖ ≤ L) (ω : 𝓓(Ω', E' [⋀^Fin (k + 1)]→L[ℝ] F)) :
     ‖T (cutoffPullbackCLM χ g hg ω) - T (cutoffPullbackCLM χ f hf ω)‖ ≤
       ε * (L ^ (k + 1) * (mass T).toReal *
-          ‖(extDerivCLM ω : E' →ᵇ E' [⋀^Fin (k + 1 + 1)]→L[ℝ] F)‖ +
+          ‖(extDerivCLM ω).toBoundedContinuousFunction‖ +
         L ^ k * (mass (T ∘L extDerivCLM)).toReal *
-          ‖(ω : E' →ᵇ E' [⋀^Fin (k + 1)]→L[ℝ] F)‖) := by
+          ‖ω.toBoundedContinuousFunction‖) := by
   -- The difference is `R ω + S (dω)` for the homotopy decomposition
   -- `ContinuousLinearMap.exists_comp_cutoffPullbackCLM_sub_eq_add_comp_extDerivCLM` of the
   -- straight-line homotopy `(1 - t) f + t g`, whose hypotheses are on the support of the cutoff.
   -- It suffices to prove the bound with `ε + η` and `L + η` for every `η > 0`.
   refine ge_of_tendsto (f := fun η : ℝ ↦ (ε + η) * ((L + η) ^ (k + 1) * (mass T).toReal *
-      ‖(extDerivCLM ω : E' →ᵇ E' [⋀^Fin (k + 1 + 1)]→L[ℝ] F)‖ +
-    (L + η) ^ k * (mass (T ∘L extDerivCLM)).toReal * ‖(ω : E' →ᵇ E' [⋀^Fin (k + 1)]→L[ℝ] F)‖))
+      ‖(extDerivCLM ω).toBoundedContinuousFunction‖ +
+    (L + η) ^ k * (mass (T ∘L extDerivCLM)).toReal * ‖ω.toBoundedContinuousFunction‖))
     (tendsto_nhdsWithin_of_tendsto_nhds (Continuous.tendsto' (by fun_prop) 0 _ (by simp)))
     (eventually_nhdsWithin_of_forall (s := Ioi 0) fun η (hη : 0 < η) ↦ ?_)
   -- Near the support of `T`, the hypotheses hold up to `η`; cut off there.
@@ -147,9 +147,9 @@ theorem norm_map_cutoffPullbackCLM_sub_le {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[
   rw [hcut, hcut, hX]
   refine (norm_add_le _ _).trans ?_
   calc _ ≤ ((ε + η.toNNReal) * (L + η.toNNReal) ^ k : ℝ≥0) *
-          (mass (T ∘L extDerivCLM)).toReal * ‖(ω : E' →ᵇ E' [⋀^Fin (k + 1)]→L[ℝ] F)‖ +
+          (mass (T ∘L extDerivCLM)).toReal * ‖ω.toBoundedContinuousFunction‖ +
         ((ε + η.toNNReal) * (L + η.toNNReal) ^ (k + 1) : ℝ≥0) * (mass T).toReal *
-          ‖(extDerivCLM ω : E' →ᵇ E' [⋀^Fin (k + 1 + 1)]→L[ℝ] F)‖ :=
+          ‖(extDerivCLM ω).toBoundedContinuousFunction‖ :=
         add_le_add
           (norm_apply_le_mul_toReal_mul_of_mass_le R hT.comp_extDerivCLM.mass_ne_top
             (by simpa using hR) ω)
@@ -165,10 +165,10 @@ theorem norm_map_cutoffPullbackCLM_sub_le_finZero {T : 𝓓(Ω, E [⋀^Fin 0]→
     (hf : ContDiffOn ℝ (⊤ : ℕ∞) f Ω) (hg : ContDiffOn ℝ (⊤ : ℕ∞) g Ω) {ε : ℝ≥0}
     (hε : ∀ x ∈ dsupport T, ‖g x - f x‖ ≤ ε) (ω : 𝓓(Ω', E' [⋀^Fin 0]→L[ℝ] F)) :
     ‖T (cutoffPullbackCLM χ g hg ω) - T (cutoffPullbackCLM χ f hf ω)‖ ≤
-      ε * (mass T).toReal * ‖(extDerivCLM ω : E' →ᵇ E' [⋀^Fin (0 + 1)]→L[ℝ] F)‖ := by
+      ε * (mass T).toReal * ‖(extDerivCLM ω).toBoundedContinuousFunction‖ := by
   -- It suffices to prove the bound with `ε + η` for every `η > 0`.
   refine ge_of_tendsto (f := fun η : ℝ ↦ (ε + η) * (mass T).toReal *
-      ‖(extDerivCLM ω : E' →ᵇ E' [⋀^Fin (0 + 1)]→L[ℝ] F)‖)
+      ‖(extDerivCLM ω).toBoundedContinuousFunction‖)
     (tendsto_nhdsWithin_of_tendsto_nhds (Continuous.tendsto' (by fun_prop) 0 _ (by simp)))
     (eventually_nhdsWithin_of_forall (s := Ioi 0) fun η (hη : 0 < η) ↦ ?_)
   have hη' : ((η.toNNReal : ℝ≥0) : ℝ) = η := Real.coe_toNNReal _ hη.le
@@ -208,7 +208,7 @@ private theorem exists_norm_map_cutoffPullbackCLM_sub_le (hT : IsNormal T) {χ :
       ‖T (cutoffPullbackCLM χ g hg ω) - T (cutoffPullbackCLM χ f hf ω)‖ ≤ ε * C := by
   cases k with
   | zero =>
-    exact ⟨(mass T).toReal * ‖(extDerivCLM ω : E' →ᵇ E' [⋀^Fin (0 + 1)]→L[ℝ] F)‖,
+    exact ⟨(mass T).toReal * ‖(extDerivCLM ω).toBoundedContinuousFunction‖,
       fun f g hf hg ε hε _ _ ↦
         (norm_map_cutoffPullbackCLM_sub_le_finZero hT.mass_ne_top hχ hf hg hε ω).trans_eq (by ring)⟩
   | succ k =>

@@ -12,9 +12,9 @@ public import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.Basic
 /-!
 # Numbered signed root orbits of D₄ triality
 
-The twelve positive roots are listed in Bourbaki simple-root coordinates, with the central
-vertex at index `1`. Together with their negatives they enumerate the entire norm-two shell.
-The numbered triality `(0 2 3)` has six orbits on the positive roots.
+The twelve positive roots are listed in simple-root coordinates numbered as in `CartanMatrix.D`,
+with the central vertex at index `2`. Together with their negatives they enumerate the entire
+norm-two shell. The numbered triality `(0 3 1)` has six orbits on the positive roots.
 
 `TauCeti.D4Triality.rootEquiv` proves completeness of the enumeration using
 `TauCeti.typeDNormTwoShellEquiv`. `TauCeti.D4Triality.sameCycle_next_iff` identifies exactly
@@ -40,10 +40,10 @@ open _root_.Matrix
 
 /-- The positive roots of D₄ in simple-root coordinates, grouped into triality orbits. -/
 @[expose] def positiveRoot : Fin 12 → Fin 4 → ℤ :=
-  ![![1, 0, 0, 0], ![0, 0, 1, 0], ![0, 0, 0, 1], ![0, 1, 0, 0],
-    ![1, 1, 0, 0], ![0, 1, 1, 0], ![0, 1, 0, 1],
-    ![1, 1, 1, 0], ![0, 1, 1, 1], ![1, 1, 0, 1],
-    ![1, 1, 1, 1], ![1, 2, 1, 1]]
+  ![![0, 0, 0, 1], ![0, 1, 0, 0], ![1, 0, 0, 0], ![0, 0, 1, 0],
+    ![0, 0, 1, 1], ![0, 1, 1, 0], ![1, 0, 1, 0],
+    ![0, 1, 1, 1], ![1, 1, 1, 0], ![1, 0, 1, 1],
+    ![1, 1, 1, 1], ![1, 1, 2, 1]]
 
 /-- `false` selects a positive root and `true` its negative. -/
 def root (negative : Bool) (i : Fin 12) : (CartanMatrix.D 4).normTwoShell :=

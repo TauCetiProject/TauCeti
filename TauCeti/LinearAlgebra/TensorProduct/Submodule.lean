@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
 import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 
@@ -114,13 +115,9 @@ section Map
 variable {R A M N : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
   [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
 
-/-- Extension of scalars commutes with taking the image of a submodule under a linear map. -/
-@[simp]
-theorem baseChange_map (f : M →ₗ[R] N) (p : Submodule R M) :
-    (p.map f).baseChange A = (p.baseChange A).map (f.baseChange A) := by
-  rw [baseChange_eq_span, baseChange_eq_span, map_span, map_coe, map_coe, map_coe,
-    Set.image_image, Set.image_image]
-  simp
+-- Extension of scalars commuting with `Submodule.map` is now Mathlib's `Submodule.baseChange_map`;
+-- TauCeti keeps it a simp lemma, as its own copy was.
+attribute [simp] baseChange_map
 
 /-- Extension of scalars commutes with taking the range of a linear map. -/
 @[simp]

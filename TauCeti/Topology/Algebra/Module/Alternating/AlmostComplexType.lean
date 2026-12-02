@@ -257,7 +257,7 @@ theorem IsOfType.alternatingDerivation_alternatingDerivation_of_anticomm {X : V 
   have h := ContinuousLinearMap.alternatingDerivation_alternatingDerivation_sub J X ω
   have hJX : (J ∘L X).alternatingDerivation ω = -(X ∘L J).alternatingDerivation ω := by
     ext v
-    simp only [ContinuousLinearMap.alternatingDerivation_apply, ContinuousAlternatingMap.neg_apply,
+    simp only [ContinuousLinearMap.alternatingDerivation_apply, neg_apply,
       ContinuousLinearMap.comp_apply, hX, ← Finset.sum_neg_distrib]
     exact Finset.sum_congr rfl fun i _ ↦
       neg_eq_iff_eq_neg.1 (ω.toAlternatingMap.map_update_neg v i (J (X (v i)))).symm
@@ -494,9 +494,9 @@ theorem typeProjection_one_zero (J : V →L[ℝ] V) :
   simp only [Lagrange.basisDivisor, typeEigenvalue, Nat.cast_one, CharP.cast_eq_zero, sub_zero,
     one_mul, zero_sub, neg_mul, sub_neg_eq_add, map_neg, map_mul, aeval_C, map_add, aeval_X,
     mul_apply_eq_comp, LinearMap.add_apply, Module.algebraMap_end_apply,
-    ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.coe_smul, Pi.smul_apply,
+    add_apply, FunLike.coe_smul, Pi.smul_apply,
     LinearMap.smul_apply, LinearMap.sub_apply, one_apply_eq_self,
-    ContinuousAlternatingMap.coe_sub, Pi.sub_apply]
+    FunLike.coe_sub, Pi.sub_apply]
   rw [← two_mul, mul_inv, inv_I]
   match_scalars <;> ring_nf
   norm_num
@@ -511,9 +511,9 @@ theorem typeProjection_zero_one (J : V →L[ℝ] V) :
   ext ω v
   simp only [Lagrange.basisDivisor, typeEigenvalue, CharP.cast_eq_zero, Nat.cast_one, zero_sub,
     neg_mul, one_mul, sub_zero, map_mul, aeval_C, aeval_sub, aeval_X, mul_apply_eq_comp,
-    LinearMap.sub_apply, Module.algebraMap_end_apply, ContinuousAlternatingMap.coe_smul,
-    ContinuousAlternatingMap.coe_sub, Pi.smul_apply, Pi.sub_apply, smul_add, LinearMap.add_apply,
-    LinearMap.smul_apply, one_apply_eq_self, ContinuousAlternatingMap.add_apply]
+    LinearMap.sub_apply, Module.algebraMap_end_apply, FunLike.coe_smul,
+    FunLike.coe_sub, Pi.smul_apply, Pi.sub_apply, smul_add, LinearMap.add_apply,
+    LinearMap.smul_apply, one_apply_eq_self, add_apply]
   rw [← neg_add', ← two_mul, inv_neg, mul_inv, inv_I]
   match_scalars <;> ring_nf
   norm_num
@@ -549,8 +549,8 @@ theorem typeProjection_two_zero_apply (hJ : ∀ v, J (J v) = -v) (β : V [⋀^Fi
     Nat.cast_one, sub_self, zero_mul, mul_inv_rev, inv_I, neg_mul, map_neg, map_mul, map_zero,
     zero_sub, sub_neg_eq_add, aeval_C, aeval_X, map_add, LinearMap.neg_apply,
     mul_apply_eq_comp, LinearMap.add_apply, Module.algebraMap_end_apply, map_smul, smul_add,
-    neg_add_rev, ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.coe_neg,
-    ContinuousAlternatingMap.coe_smul, Pi.neg_apply, Pi.smul_apply,
+    neg_add_rev, add_apply, FunLike.coe_neg,
+    FunLike.coe_smul, Pi.neg_apply, Pi.smul_apply,
     alternatingDerivation_apply_vecCons_fin_two,
     alternatingDerivation_alternatingDerivation_apply_vecCons_fin_two hJ]
   match_scalars <;> field_simp <;> ring_nf
@@ -567,8 +567,8 @@ theorem typeProjection_one_one_apply (hJ : ∀ v, J (J v) = -v) (β : V [⋀^Fin
     neg_neg, map_mul, sub_neg_eq_add, zero_add, map_neg, mul_neg, aeval_C, aeval_sub,
     aeval_X, map_add, LinearMap.neg_apply, mul_apply_eq_comp, LinearMap.add_apply,
     Module.algebraMap_end_apply, map_smul, smul_add, LinearMap.sub_apply,
-    ContinuousAlternatingMap.coe_neg, ContinuousAlternatingMap.coe_smul,
-    ContinuousAlternatingMap.coe_sub, ContinuousAlternatingMap.coe_add, Pi.neg_apply, Pi.smul_apply,
+    FunLike.coe_neg, FunLike.coe_smul,
+    FunLike.coe_sub, FunLike.coe_add, Pi.neg_apply, Pi.smul_apply,
     Pi.sub_apply, Pi.add_apply,
     alternatingDerivation_alternatingDerivation_apply_vecCons_fin_two hJ,
     alternatingDerivation_apply_vecCons_fin_two]
@@ -585,8 +585,8 @@ theorem typeProjection_zero_two_apply (hJ : ∀ v, J (J v) = -v) (β : V [⋀^Fi
   simp only [Lagrange.basisDivisor, typeEigenvalue, CharP.cast_eq_zero, Nat.cast_ofNat, zero_sub,
     neg_mul, sub_zero, map_mul, Nat.cast_one, sub_self, zero_mul, inv_neg, mul_inv_rev, inv_I,
     neg_neg, map_zero, aeval_C, aeval_sub, aeval_X, mul_apply_eq_comp,
-    Module.algebraMap_end_apply, map_smul, LinearMap.sub_apply, ContinuousAlternatingMap.coe_smul,
-    ContinuousAlternatingMap.coe_sub, Pi.smul_apply, Pi.sub_apply,
+    Module.algebraMap_end_apply, map_smul, LinearMap.sub_apply, FunLike.coe_smul,
+    FunLike.coe_sub, Pi.smul_apply, Pi.sub_apply,
     alternatingDerivation_alternatingDerivation_apply_vecCons_fin_two hJ,
     alternatingDerivation_apply_vecCons_fin_two, smul_add]
   match_scalars <;> field_simp <;> ring_nf
@@ -673,7 +673,7 @@ private lemma interior_alternatingDerivation (J : V →L[ℝ] V) (v : V)
         curryLeftTopologicalLinear ℂ (J v) ω := by
   ext w
   simp only [curryLeftTopologicalLinear_apply, curryLeftTopological_apply_apply,
-    alternatingDerivation_apply, ContinuousAlternatingMap.add_apply, Fin.sum_univ_succ,
+    alternatingDerivation_apply, add_apply, Fin.sum_univ_succ,
     Matrix.vecCons, Fin.update_cons_zero, Fin.cons_zero, Fin.cons_succ, ← Fin.cons_update]
   exact add_comm _ _
 
@@ -989,7 +989,7 @@ theorem IsOfType.eq_zero_of_forall_apply_orderEmbOfFin {ι : Type*} [LinearOrder
     ω = 0 := by
   cases nonempty_fintype ι
   ext v
-  rw [h.apply_eq_sum_prod_conj_smul, coe_zero, Pi.zero_apply]
+  rw [h.apply_eq_sum_prod_conj_smul, FunLike.coe_zero, Pi.zero_apply]
   refine Finset.sum_eq_zero fun f _ ↦ ?_
   by_cases hf : Function.Injective f
   · -- Sorting the injective family `f` gives the increasing enumeration of its image.
@@ -1046,8 +1046,8 @@ theorem isOfType_conjCoordForm (e : Fin k → ι) :
     · simp [M, Function.update_of_ne ha, Matrix.updateRow_ne ha]
   simp only [ContinuousLinearMap.alternatingDerivation_apply, conjCoordForm_apply, hrow,
     Matrix.det_updateRow_smul, Matrix.updateRow_eq_self, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, smul_apply]
-  simp [M, nsmul_eq_mul]
+    Fintype.card_fin]
+  simp [M, nsmul_eq_mul, conjCoordForm_apply]
   ring
 
 /-- For injective `e`, the form `d(conj z_(e 0)) ∧ ⋯ ∧ d(conj z_(e (k - 1)))` takes the value `1`

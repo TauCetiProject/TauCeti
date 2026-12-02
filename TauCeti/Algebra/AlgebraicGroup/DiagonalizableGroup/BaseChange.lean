@@ -193,8 +193,7 @@ theorem baseChangePointsMulEquiv_mapDomain_scalarTensorBialgEquiv
     (f : WithConv (MonoidAlgebra K G →ₐ[K] A)) :
     baseChangePointsMulEquiv (k := k) (K := K) (A := A) (G := G)
         (BialgHom.mapDomain (A := A)
-          (MonoidAlgebra.scalarTensorBialgEquiv k K (G := G) :
-            K ⊗[k] MonoidAlgebra k G →ₐc[K] MonoidAlgebra K G) f) =
+          (MonoidAlgebra.scalarTensorBialgEquiv k K (G := G)).toBialgHom f) =
       pointsMulEquiv (R := K) (A := A) (G := G) f := by
   ext g
   simp

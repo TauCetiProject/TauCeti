@@ -115,9 +115,9 @@ theorem IsLocallyOrientable.prod {𝒜₁ : ImplicitAtlas Γ₁ E₁ ρ₁ T₁ 
     have := sum_finrank_sumElim (E₁ := E₁) (E₂ := E₂) I
     omega
   -- The action of `g` is the product of the actions of its two parts.
-  have hmap : ((prodAct act₁ act₂ I g : _ ≃ₜ _) : C(_, _)) =
-      (act₁ I.toLeft (e g).1 : C(T₁ I.toLeft, T₁ I.toLeft)).prodMap
-        (act₂ I.toRight (e g).2 : C(T₂ I.toRight, T₂ I.toRight)) :=
+  have hmap : (prodAct act₁ act₂ I g).toContinuousMap =
+      (act₁ I.toLeft (e g).1).toContinuousMap.prodMap
+        (act₂ I.toRight (e g).2).toContinuousMap :=
     ContinuousMap.ext fun p ↦ prodAct_apply act₁ act₂ I g p
   -- The sign of the determinant of `g` is the product of the signs of its two parts.
   have hdet := (congrArg (fun r : ℝ ↦ ((SignType.sign r : SignType) : ℤ))

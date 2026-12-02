@@ -93,7 +93,7 @@ theorem mul_star_self_mem_iff_of_isClosed {A : Type*} [NonUnitalCStarAlgebra A]
 theorem exists_isSelfAdjoint_mem_notMem {A : Type*} [NonUnitalCStarAlgebra A]
     (I : TwoSidedIdeal A) [IsClosed (I : Set A)] {J : TwoSidedIdeal A} (hJI : ¬ J ≤ I) :
     ∃ b ∈ J, b ∉ I ∧ IsSelfAdjoint b := by
-  obtain ⟨a, haJ, haI⟩ := IsConcreteLE.not_le_iff_exists.mp hJI
+  obtain ⟨a, haJ, haI⟩ := not_le_iff_exists_mem_notMem.mp hJI
   exact ⟨star a * a, J.mul_mem_left (star a) a haJ,
     mt I.star_mul_self_mem_iff_of_isClosed.mp haI, IsSelfAdjoint.star_mul_self a⟩
 

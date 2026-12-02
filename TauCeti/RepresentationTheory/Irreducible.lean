@@ -187,7 +187,7 @@ theorem isIrreducible_of_linearEquiv {W : Type*} [AddCommGroup W] [Module k W]
   let τ' : Subrepresentation ρ :=
     { toSubmodule := τ.toSubmodule.comap (e : V →ₗ[k] W)
       apply_mem_toSubmodule g v hv := by
-        simp only [Submodule.mem_comap, LinearEquiv.coe_coe] at hv ⊢
+        simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap] at hv ⊢
         rw [he]
         exact τ.apply_mem_toSubmodule g hv }
   have hmap : (τ'.toSubmodule).map (e : V →ₗ[k] W) = τ.toSubmodule :=
@@ -341,7 +341,7 @@ theorem asAlgebraHom_surjective_of_algebraMap_intertwiningMap_surjective [Finite
   refine ⟨a, LinearMap.ext fun x ↦ ?_⟩
   have hx := congrArg ρ.asModuleEquiv (LinearMap.congr_fun ha (ρ.asModuleEquiv.symm x))
   simpa only [Algebra.lsmul_apply, Representation.asModuleEquiv_map_smul, T',
-    LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] using hx
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] using hx
 
 /-- **Density for a scalar commutant, spanning form.** Over any field, the image of a
 finite-dimensional irreducible representation whose equivariant endomorphisms are all scalars

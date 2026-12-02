@@ -170,26 +170,26 @@ image of the torus class of the loop. -/
 theorem torusClassHom_symm_ofMul_map_symmHomeomorph (γ : SeamedPath φ)
     (a : Additive (HomotopyGroup (Fin 1) (SeamedPath φ) γ)) :
     torusClassHom φ.symm (symmHomeomorph φ γ) (Additive.ofMul (HomotopyGroup.map
-        (symmHomeomorph φ : C(SeamedPath φ, SeamedPath φ.symm)) rfl a.toMul)) =
+        (symmHomeomorph φ).toContinuousMap rfl a.toMul)) =
       -ContinuousMap.singularHomologyMap ℤ 2
-        (MappingTorus.symmHomeomorph φ : C(MappingTorus φ, MappingTorus φ.symm))
+        (MappingTorus.symmHomeomorph φ).toContinuousMap
         (torusClassHom φ γ a) := by
   induction a using Additive.rec with | ofMul a =>
   induction a using Quotient.inductionOn with | h p =>
   obtain ⟨ℓ, hℓ⟩ := GenLoop.exists_unitAddCircle_apply_eq p
   -- The reversed loop is traced by the reversed circle of seamed paths.
   have hℓ' : ∀ t : unitInterval,
-      ((symmHomeomorph φ : C(SeamedPath φ, SeamedPath φ.symm)).comp ℓ) (t : ℝ) =
-        GenLoop.map (symmHomeomorph φ : C(SeamedPath φ, SeamedPath φ.symm)) rfl p
+      ((symmHomeomorph φ).toContinuousMap.comp ℓ) (t : ℝ) =
+        GenLoop.map (symmHomeomorph φ).toContinuousMap rfl p
           (fun _ ↦ t) := fun t ↦ by
     rw [ContinuousMap.comp_apply, hℓ, GenLoop.map_apply]
   -- Its swept torus is the swept torus of `ℓ` with the first circle reversed, carried to `Y_{φ⁻¹}`.
   have hswept : (sectionFamily φ.symm
-      ((symmHomeomorph φ : C(SeamedPath φ, SeamedPath φ.symm)).comp ℓ)).comp
+      ((symmHomeomorph φ).toContinuousMap.comp ℓ)).comp
         ContinuousMap.prodSwap =
-      ((MappingTorus.symmHomeomorph φ : C(MappingTorus φ, MappingTorus φ.symm)).comp
+      ((MappingTorus.symmHomeomorph φ).toContinuousMap.comp
         ((sectionFamily φ ℓ).comp ContinuousMap.prodSwap)).comp
-          ((Homeomorph.neg UnitAddCircle : C(UnitAddCircle, UnitAddCircle)).prodMap
+          ((Homeomorph.neg UnitAddCircle).toContinuousMap.prodMap
             (ContinuousMap.id UnitAddCircle)) := by
     rw [sectionFamily_symmHomeomorph_comp]
     ext ⟨t, s⟩

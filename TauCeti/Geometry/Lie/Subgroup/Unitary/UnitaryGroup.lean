@@ -134,7 +134,7 @@ theorem coadjointRepresentation_comp_unitaryLieAlgebraEquiv (U : unitary (Matrix
       unitaryCoadjointRepresentation ι U ν ∘ₗ
         (unitaryLieAlgebraEquiv ι).toLinearEquiv.toLinearMap := by
   ext ξ
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
     Lie.coadjointRepresentation_apply, unitaryCoadjointRepresentation_apply_apply]
   rw [← Lie.adjointRepresentation_apply, unitaryLieAlgebraEquiv_adjointRepresentation]
 

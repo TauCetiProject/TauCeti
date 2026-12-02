@@ -75,7 +75,7 @@ theorem smul_mem_hodgeTateMaps_iff (a : Γ → R) {v : ℤ} {y : ℂ_[p]} (hy : 
   have h_rhs : twist (-(u + v)) (j g).toRingEquiv * j g • (y • f) x =
       c * (twist (-u) (j g).toRingEquiv * j g • f x) := by
     rw [neg_add_rev, twist_add]
-    simp only [c, LinearMap.smul_apply, smul_eq_mul, smul_mul']
+    simp only [c, LinearMap.smul_apply, smul_eq_mul, algEquiv_smul_mul]
     ring
   rw [h_lhs, h_rhs, mul_right_inj' hc_ne]
 

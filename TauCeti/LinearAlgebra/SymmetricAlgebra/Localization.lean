@@ -43,7 +43,7 @@ def symmetricPowerEquiv (h : IsBaseChange A f) (n : ℕ) :
     ((SymmetricAlgebra.mapEquiv A h.equiv).toLinearEquiv.ofSubmodules _ _ (by
       apply le_antisymm
       · rintro y ⟨x, hx, rfl⟩
-        simpa only [LinearEquiv.coe_coe, AlgEquiv.toLinearEquiv_apply,
+        simpa only [LinearEquiv.coe_toLinearMap, AlgEquiv.toLinearEquiv_apply,
           SymmetricAlgebra.mapEquiv_apply, SetLike.mem_coe] using
           map_mem_homogeneousSubmodule h.equiv.toLinearMap hx
       · intro y hy
@@ -115,7 +115,7 @@ theorem symmetricPowerEquiv_naturality (h : IsBaseChange A f) (h' : IsBaseChange
   have hc : g' ∘ₗ h.equiv.toLinearMap = h'.equiv.toLinearMap ∘ₗ g.baseChange A := by
     apply TensorProduct.AlgebraTensorModule.ext
     intro a m
-    simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, IsBaseChange.equiv_tmul,
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, IsBaseChange.equiv_tmul,
       LinearMap.baseChange_tmul, LinearMap.restrictScalars_apply, map_smul] using
       congrArg (a • ·) (LinearMap.congr_fun comm m)
   apply LinearMap.ext
@@ -124,7 +124,7 @@ theorem symmetricPowerEquiv_naturality (h : IsBaseChange A f) (h' : IsBaseChange
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul a x =>
     apply Subtype.ext
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       coe_homogeneousSubmoduleMapₛₗ_apply, coe_symmetricPowerEquiv_apply,
       LinearMap.baseChange_tmul, Submodule.subtype_apply, SymmetricAlgebra.mapₛₗ_eq_map,
       RingHom.coe_coe]

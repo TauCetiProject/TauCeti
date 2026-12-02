@@ -106,7 +106,7 @@ theorem rowFiniteIndexGradedPieceComplexXEquiv_rowFiniteIndexGradedPieceSingleX
     (rowFiniteIndexGradedPieceComplexXEquiv hM p n
         (rowFiniteIndexGradedPieceSingleX hM ind x n α) : {x // ind x = p} →₀ M) =
       Finsupp.single x (shiftedModuleComplexXEquiv hM p n α : M) := by
-  simp only [rowFiniteIndexGradedPieceSingleX, LinearMap.coe_comp, LinearEquiv.coe_coe,
+  simp only [rowFiniteIndexGradedPieceSingleX, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     Function.comp_apply, LinearEquiv.apply_symm_apply]
   -- The remaining equation holds by unfolding the corestriction of the codomain.
   rfl

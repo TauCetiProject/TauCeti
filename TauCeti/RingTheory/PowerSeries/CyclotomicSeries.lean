@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Inverse
+import Mathlib.Algebra.Ring.GeomSum
 
 /-!
 # The cyclotomic series `f_a` and the smoothing series `F_a`

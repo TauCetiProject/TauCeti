@@ -62,7 +62,7 @@ def cohomologyZeroTrivialSpecLinearEquiv :
     (((Spec A).baseRingToStructurePresheaf R).app (op ⊤)).hom.toAlgebra
   ((trivialCohomologyBaseLinearEquiv R _ 0).trans ((cohomologyZeroBaseLinearEquiv R _ _).trans
     (structureSheafSectionsBaseLinearEquiv R _))).trans
-    (AlgEquiv.ofRingEquiv (f := (Scheme.ΓSpecIso A).commRingCatIsoToRingEquiv) fun r ↦ by
+    (AlgEquiv.ofCommutes (e := (Scheme.ΓSpecIso A).commRingCatIsoToRingEquiv) fun r ↦ by
       rw [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_Spec_app_apply]
       exact (Scheme.ΓSpecIso A).inv_hom_id_apply (algebraMap R A r)).toLinearEquiv
 

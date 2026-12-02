@@ -310,9 +310,9 @@ noncomputable def lift (f : D →ₐ[k] R) (u : G → R)
       (basis c).repr.toLinearMap.restrictScalars k)
     (by
       rw [LinearMap.comp_apply, one_def, ← one_smul D (basis c 1),
-        LinearMap.restrictScalars_apply, LinearEquiv.coe_coe, hsb, map_one, hu₁, mul_one])
+        LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap, hsb, map_one, hu₁, mul_one])
     fun a b ↦ by
-      simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_coe]
+      simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap]
       induction a using induction_on with
       | zero => simp
       | add a a' ha ha' => simp only [add_mul, map_add, ha, ha']

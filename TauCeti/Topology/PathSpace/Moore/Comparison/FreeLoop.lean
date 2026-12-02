@@ -113,13 +113,13 @@ theorem toClosedUnitPath_ofClosedUnitPath (p : ClosedUnitPath X) :
 /-- Send a free Moore loop to a circle map via `toClosedUnitPath` and
 `circleMapHomeomorphClosedUnitPath.symm`. -/
 def toCircleMap : C(MooreFreeLoopSpace X, C(Circle, X)) :=
-  ((circleMapHomeomorphClosedUnitPath (Q := X)).symm : C(ClosedUnitPath X, C(Circle, X))).comp
+  (circleMapHomeomorphClosedUnitPath (Q := X)).symm.toContinuousMap.comp
     toClosedUnitPath
 
 @[simp]
 theorem toCircleMap_unitToCircle (γ : MooreFreeLoopSpace X) (t : I) :
     toCircleMap γ (unitToCircle t) = γ.toMoorePath.toUnitPath t := by
-  rw [toCircleMap, ContinuousMap.comp_apply, ContinuousMap.coe_ofClass,
+  rw [toCircleMap, ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap,
     circleMapHomeomorphClosedUnitPath_symm_unitToCircle, coe_toClosedUnitPath]
 
 @[simp]
@@ -150,7 +150,7 @@ theorem toCircleMap_map {Y : Type*} [TopologicalSpace Y] (f : C(X, Y)) (γ : Moo
 /-- Regard a circle map as a free Moore loop of duration one by precomposing with `unitToCircle`. -/
 def ofCircleMap : C(C(Circle, X), MooreFreeLoopSpace X) :=
   ofClosedUnitPath.comp
-    (circleMapHomeomorphClosedUnitPath (Q := X) : C(C(Circle, X), ClosedUnitPath X))
+    (circleMapHomeomorphClosedUnitPath (Q := X)).toContinuousMap
 
 @[simp]
 theorem toMoorePath_ofCircleMap (f : C(Circle, X)) :

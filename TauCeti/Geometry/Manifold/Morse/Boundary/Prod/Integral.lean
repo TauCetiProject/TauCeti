@@ -705,7 +705,7 @@ theorem signedMorseBoundary_comp_signedMorseBoundary_prod (hXs : hX.IsMorseSmale
     (morseChainProdEquiv f g R hX.mdifferentiable hY.mdifferentiable).injective ?_
   have h₁ := LinearMap.congr_fun h c
   have h₂ := LinearMap.congr_fun h (dP c)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h₁ h₂
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h₁ h₂
   rw [LinearMap.comp_apply, LinearMap.zero_apply, map_zero, h₂, h₁, ← LinearMap.comp_apply, hD,
     LinearMap.zero_apply]
 

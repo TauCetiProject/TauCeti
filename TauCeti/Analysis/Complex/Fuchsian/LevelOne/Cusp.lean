@@ -44,7 +44,7 @@ def cuspDatumInfty : psl2zToPSL2R.range.CuspDatum := by
         (UpperHalfPlane.psl2zToPSL2R_smul _ z).trans
           (UpperHalfPlane.pslMk_smul _ z)
       _ = upperRightHom (1 : ℝ) • z := by
-        rw [upperRightHom_smul]
+        rw [TauCeti.UpperHalfPlane.upperRightHom_smul]
         apply UpperHalfPlane.ext
         simpa [coe_vadd, add_comm] using
           (_root_.ModularGroup.coe_T_zpow_smul_eq z (n := 1))

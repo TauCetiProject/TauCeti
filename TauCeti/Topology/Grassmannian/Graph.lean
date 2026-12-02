@@ -95,7 +95,8 @@ theorem map_piFinAppend_graph (A : Matrix (Fin r) (Fin q) 𝕜) :
   ext p
   obtain ⟨v, rfl⟩ := (LinearEquiv.piFinAppend 𝕜 𝕜 r q).surjective p
   simp only [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
-  simpa only [LinearMap.mem_graph_iff, Matrix.toLin'_apply, Matrix.mulVec_transpose,
+  simpa only [LinearMap.mem_graph_iff, Matrix.toLin'_apply', Matrix.mulVecLin_apply,
+      Matrix.mulVec_transpose,
     LinearEquiv.piFinAppend_apply] using mem_graph_iff A v
 
 /-- Graph coordinates determine their plane uniquely. -/

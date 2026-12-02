@@ -79,8 +79,7 @@ local notation "G_p" => PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p
 private theorem eval_monomial_twist (g : G_p) (d : ι →₀ ℕ) (c : ℂ_[p]) :
     eval (fun i ↦ twist (-κ i) g.toRingEquiv * g • x i) (monomial d c) =
       c * (twist (-Finsupp.weight κ d) g.toRingEquiv * g • eval x (monomial d 1)) := by
-  rw [eval_monomial, eval_monomial, one_mul, ← MulSemiringAction.toRingHom_apply,
-    map_finsuppProd]
+  rw [eval_monomial, eval_monomial, one_mul, algEquiv_smul_eq_toRingHom, map_finsuppProd]
   simp only [mul_pow, Finsupp.prod_mul, map_pow, MulSemiringAction.toRingHom_apply]
   congr 2
   simp only [Finsupp.prod, ← twist_nsmul, ← twist_sum, Finsupp.weight_apply, Finsupp.sum,
@@ -112,16 +111,17 @@ private theorem eventually_eventually_dotProduct_twist_smul_eq_zero {s : Type*} 
       ((fun d ↦ twist (u d) h.toRingEquiv * h • b d) ⬝ᵥ
           fun d ↦ twist (-u d) g.toRingEquiv * g • y d) =
         h • (b ⬝ᵥ fun d ↦ twist (-u d) (h⁻¹ * g).toRingEquiv * (h⁻¹ * g) • y d) := by
-    rw [← MulSemiringAction.toRingHom_apply, RingHom.map_dotProduct]
+    rw [algEquiv_smul_eq_toRingHom h, RingHom.map_dotProduct]
     simp only [dotProduct, Function.comp_apply, MulSemiringAction.toRingHom_apply, smul_mul',
-      smul_twist, smul_smul, mul_inv_cancel_left, twist_algEquiv_mul, hinv, twist_inv, neg_neg]
+      smul_twist, ← algEquiv_mul_smul, mul_inv_cancel_left, twist_algEquiv_mul, hinv,
+      twist_inv, neg_neg]
     exact Finset.sum_congr rfl fun d _ ↦ by ring
   have ht : Tendsto (fun q : G_p × G_p ↦ q.1⁻¹ * q.2) (𝓝 1 ×ˢ 𝓝 1) (𝓝 1) := by
     rw [← nhds_prod_eq]
     exact (continuous_fst.inv.mul continuous_snd).tendsto' _ _ (by simp)
   filter_upwards [(ht.eventually hb).curry] with h hh
   filter_upwards [hh] with g hg
-  rw [htrans, hg, smul_zero]
+  rw [htrans, hg, algEquiv_smul_zero]
 
 /-- **The Hodge–Tate cocharacter in coordinates**, graded form. Let `x i ∈ ℂ_p` and `κ i ∈ ℤ`. If
 the polynomial `F` vanishes at `(χ(g) ^ (-κ i) · g(x i))_i` for every `g` near `1` in

@@ -685,13 +685,15 @@ theorem isSymmetricGauge_piLp [Fintype ι] (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     ((normSeminorm ℝ (PiLp p fun _ : ι ↦ ℝ)).comp
       (WithLp.linearEquiv p ℝ (ι → ℝ)).symm.toLinearMap).IsSymmetricGauge where
   map_comp_perm σ x := by
-    simp only [comp_apply, coe_normSeminorm, LinearEquiv.coe_coe, WithLp.coe_symm_linearEquiv]
+    simp only [comp_apply, coe_normSeminorm, LinearEquiv.coe_toLinearMap,
+        WithLp.coe_symm_linearEquiv]
     rw [← (LinearIsometryEquiv.piLpCongrLeft p ℝ ℝ σ).norm_map]
     congr 1
     ext i
     simp [Equiv.piCongrLeft']
   map_update_neg x i := by
-    simp only [comp_apply, coe_normSeminorm, LinearEquiv.coe_coe, WithLp.coe_symm_linearEquiv]
+    simp only [comp_apply, coe_normSeminorm, LinearEquiv.coe_toLinearMap,
+        WithLp.coe_symm_linearEquiv]
     -- Changing the sign of the `i`-th coordinate is an isometry of `ℓᵖ`.
     rw [← (LinearIsometryEquiv.piLpCongrRight p <| Function.update
       (fun _ ↦ LinearIsometryEquiv.refl ℝ ℝ) i (LinearIsometryEquiv.neg ℝ)).norm_map]

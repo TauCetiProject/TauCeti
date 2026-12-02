@@ -166,7 +166,8 @@ theorem funSMulₗ_timeForm_sub_smul_timeForm_mem_exactForms (g : C^∞⟮𝓘(�
   rw [hR]
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
   simp only [mextDerivₗ_apply, SmoothForm.coe_ofFunction, mextDeriv_ofFunction,
-    hG, ContinuousAlternatingMap.smul_apply, timeForm_apply]
+    hG, _root_.smul_apply]
+  erw [timeForm_apply]
   -- Tangent vectors of `AddCircle p` are real numbers: the left side is `(1 (v 0)) • f s`, that is
   -- `v 0 * f s`, by the definitions of `ofSubsingleton` and `smulRight`.
   exact mul_comm (G := ℝ) (v 0) (f s)
