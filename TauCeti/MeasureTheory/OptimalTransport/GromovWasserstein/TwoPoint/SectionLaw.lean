@@ -43,17 +43,19 @@ theorem kernelSectionLaw_twoPointKernel (μ : Measure (Fin 2)) (a : ℝ) (i : Fi
     Measure.map_dirac' (measurable_of_countable _)]
   fin_cases i <;> simp [add_comm]
 
+local notation "uniformTwo" => Measure.uniformOfFinset (Finset.univ : Finset (Fin 2))
+
 /-- Each outgoing section of the uniform two-point kernel has half its mass at zero and half
 at the off-diagonal value. This also covers coincident atoms. -/
 @[simp] theorem kernelSectionLaw_uniformOfFinset_twoPointKernel (a : ℝ) (i : Fin 2) :
-    kernelSectionLaw (Measure.uniformOfFinset (.univ : Finset (Fin 2))) (twoPointKernel a) i =
+    kernelSectionLaw uniformTwo (twoPointKernel a) i =
       (2 : ℝ≥0∞)⁻¹ • (Measure.dirac 0 + Measure.dirac a) := by
   simp [kernelSectionLaw_twoPointKernel, smul_add]
 
 /-- The uniform two-point kernel has the same Lᵖ size about zero as the eccentricity of either
 label. The formula includes infinite exponent. -/
 theorem gromovWassersteinSize_twoPointKernel (a : ℝ) {p : ℝ≥0∞} (hp : p ≠ 0) :
-    gromovWassersteinSize p (Measure.uniformOfFinset (.univ : Finset (Fin 2)))
+    gromovWassersteinSize p uniformTwo
       (twoPointKernel a) 0 =
       (2 : ℝ≥0∞) ^ (-1 / p.toReal) * ENNReal.ofReal |a| := by
   have hz (q : Fin 2 × Fin 2) : twoPointKernel 0 q = 0 := by
@@ -64,23 +66,19 @@ theorem gromovWassersteinSize_twoPointKernel (a : ℝ) {p : ℝ≥0∞} (hp : p 
 /-- At every label the extended Lᵖ eccentricity about zero is the off-diagonal magnitude
 multiplied by the Lᵖ norm of an event of probability one half. -/
 theorem kernelEccentricity_twoPointKernel (a : ℝ) (i : Fin 2) {p : ℝ≥0∞} (hp : p ≠ 0) :
-    kernelEccentricity p (Measure.uniformOfFinset (.univ : Finset (Fin 2))) (twoPointKernel a) 0 i =
+    kernelEccentricity p uniformTwo (twoPointKernel a) 0 i =
       (2 : ℝ≥0∞) ^ (-1 / p.toReal) * ENNReal.ofReal |a| := by
-  let μ := Measure.uniformOfFinset (.univ : Finset (Fin 2))
-  have : IsProbabilityMeasure μ :=
-    inferInstanceAs (IsProbabilityMeasure (Measure.uniformOfFinset _))
-  have hrow (j : Fin 2) : kernelEccentricity p μ (twoPointKernel a) 0 j =
+  have hrow (j : Fin 2) : kernelEccentricity p uniformTwo (twoPointKernel a) 0 j =
       eLpNorm (fun z : ℝ ↦ edist z 0) p ((2 : ℝ≥0∞)⁻¹ • (Measure.dirac 0 + Measure.dirac a)) := by
     rw [← kernelSectionLaw_uniformOfFinset_twoPointKernel a j, kernelSectionLaw_def,
       eLpNorm_map_measure (by fun_prop) (measurable_of_countable _).aemeasurable]
-    rw [kernelEccentricity_def]
-    rfl
-  have hconst : kernelEccentricity p μ (twoPointKernel a) 0 =
-      fun _ ↦ kernelEccentricity p μ (twoPointKernel a) 0 i :=
+    simp only [kernelEccentricity_def, Function.comp_def]
+  have hconst : kernelEccentricity p uniformTwo (twoPointKernel a) 0 =
+      fun _ ↦ kernelEccentricity p uniformTwo (twoPointKernel a) 0 i :=
     funext fun j ↦ (hrow j).trans (hrow i).symm
-  have hnorm := eLpNorm_kernelEccentricity (p := p) (μ := μ)
+  have hnorm := eLpNorm_kernelEccentricity (p := p) (μ := uniformTwo)
     (measurable_of_countable (twoPointKernel a)).aestronglyMeasurable (0 : ℝ)
-  rw [hconst, eLpNorm_const _ hp (NeZero.ne μ), measure_univ, ENNReal.one_rpow,
+  rw [hconst, eLpNorm_const _ hp (NeZero.ne uniformTwo), measure_univ, ENNReal.one_rpow,
     mul_one, eNorm_eq_self] at hnorm
   exact hnorm.trans (gromovWassersteinSize_twoPointKernel a hp)
 
@@ -88,11 +86,11 @@ theorem kernelEccentricity_twoPointKernel (a : ℝ) (i : Fin 2) {p : ℝ≥0∞}
 Gromov–Wasserstein distance for every exponent at least one, including infinity. -/
 theorem edist_gromovWassersteinSize_twoPointKernel {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
     {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    edist (gromovWassersteinSize p (Measure.uniformOfFinset (.univ : Finset (Fin 2)))
+    edist (gromovWassersteinSize p uniformTwo
       (twoPointKernel a) 0) (gromovWassersteinSize p
-      (Measure.uniformOfFinset (.univ : Finset (Fin 2))) (twoPointKernel b) 0) =
-      gromovWassersteinEDist p (Measure.uniformOfFinset (.univ : Finset (Fin 2))) (twoPointKernel a)
-        (Measure.uniformOfFinset (.univ : Finset (Fin 2))) (twoPointKernel b) := by
+      uniformTwo (twoPointKernel b) 0) =
+      gromovWassersteinEDist p uniformTwo (twoPointKernel a)
+        uniformTwo (twoPointKernel b) := by
   have hp0 := (zero_lt_one.trans_le hp).ne'
   rw [gromovWassersteinSize_twoPointKernel a hp0, gromovWassersteinSize_twoPointKernel b hp0,
     gromovWassersteinEDist_twoPoint ha hb hp, ENNReal.edist_mul_left _ _ (by finiteness),
