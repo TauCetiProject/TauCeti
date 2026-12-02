@@ -710,7 +710,7 @@ theorem integral_comp_sin_sq_add_int_mul_pi {E : Type*} [NormedAddCommGroup E] [
   Function.Periodic.intervalIntegral_add_int_mul_eq_add_of_even
     (f := fun θ ↦ G (Real.sin θ ^ 2))
     (fun θ ↦ by simp only [Real.sin_add_pi, neg_sq])
-    (fun θ ↦ by simp only [Real.sin_neg, neg_sq]) hG 0 x n
+    (.of_forall fun θ ↦ by simp only [Real.sin_neg, neg_sq]) hG 0 x n
 
 /-- The integral from `0` to `n π` of an integrand depending only on `sin² θ` is `2 n` times its
 integral over `[0, π/2]`, without any integrability assumption. -/
@@ -720,7 +720,7 @@ theorem integral_comp_sin_sq_int_mul_pi {E : Type*} [NormedAddCommGroup E] [Norm
       (2 * (n : ℝ)) • ∫ θ in (0 : ℝ)..Real.pi / 2, G (Real.sin θ ^ 2) := by
   simpa only [zero_add] using Function.Periodic.intervalIntegral_add_int_mul_eq_of_even
     (f := fun θ ↦ G (Real.sin θ ^ 2)) (fun θ ↦ by simp only [Real.sin_add_pi, neg_sq])
-    (fun θ ↦ by simp only [Real.sin_neg, neg_sq]) 0 n
+    (.of_forall fun θ ↦ by simp only [Real.sin_neg, neg_sq]) 0 n
 
 /-- For `S < -1`, the integral of `(r + s) ^ S` over `[0, β]` is at most `r ^ (S + 1) / -(S + 1)`,
 uniformly in `β`. -/
