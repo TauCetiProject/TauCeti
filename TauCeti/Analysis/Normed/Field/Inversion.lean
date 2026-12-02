@@ -71,6 +71,8 @@ estimates that describe a Cauchy-type integral far from its data.
   not containing `w`, `‖(w - z)⁻¹‖ ≤ (‖w - c‖ - r)⁻¹`,
   `‖((w - z) ^ n)⁻¹‖ ≤ ((‖w - c‖ - r) ^ n)⁻¹` and
   `‖(w - z)⁻¹ - (w - c)⁻¹‖ ≤ r / ((‖w - c‖ - r) ‖w - c‖)`.
+* `TauCeti.max_one_norm_inv_one_sub_le`: on a closed ball about `0` of radius `r < 1`,
+  both `1` and `‖(1 - z)⁻¹‖` are bounded by `(1 - r)⁻¹`.
 -/
 
 public section
@@ -196,6 +198,15 @@ theorem norm_inv_sub_le_of_mem_closedBall {c w z : 𝕜} {r : ℝ} (hz : z ∈ c
   rw [norm_inv]
   exact inv_anti₀ (sub_pos.mpr hw)
     (by linarith [norm_sub_le_norm_sub_add_norm_sub w z c, mem_closedBall_iff_norm.mp hz])
+
+/-- If `‖z‖ ≤ r < 1`, then `(1 - r)⁻¹` bounds both `1` and `‖(1 - z)⁻¹‖`. -/
+theorem max_one_norm_inv_one_sub_le {z : 𝕜} {r : ℝ} (hz : ‖z‖ ≤ r) (hr : r < 1) :
+    max 1 ‖(1 - z)⁻¹‖ ≤ (1 - r)⁻¹ := by
+  have hr' : r < ‖(1 : 𝕜) - 0‖ := by simpa only [sub_zero, norm_one] using hr
+  refine max_le ?_ ?_
+  · exact (one_le_inv₀ (sub_pos.mpr hr)).2 (sub_le_self _ ((norm_nonneg z).trans hz))
+  · simpa only [sub_zero, norm_one] using
+      norm_inv_sub_le_of_mem_closedBall (mem_closedBall_zero_iff.mpr hz) hr'
 
 /-- On a closed ball `closedBall c r` not containing `w`, the powers of the inversion about `w`
 are bounded: `‖((w - z) ^ n)⁻¹‖ ≤ ((‖w - c‖ - r) ^ n)⁻¹`. -/
