@@ -22,6 +22,10 @@ directly to a vector family, including one with zero terms: the span of a zero v
 subspace. The normed hypothesis is needed there because Mathlib's `OrthogonalFamily` lemmas ask
 each subspace to be a `NormedAddCommGroup`, which a cyclic span is only when the space is normed.
 
+For the vectors themselves, completeness is enough: finite Pythagoras gives
+`summable_iff_summable_norm_sq_of_pairwise_inner_eq_zero`, the summability criterion in terms of
+squared norms, without requiring the seminorm to separate points.
+
 Normalizing the nonzero vectors of a pairwise orthogonal family gives an orthonormal family.
 
 The residue classes modulo `L` give the almost-orthogonal version: if `⟪v i, v j⟫ = 0` whenever
@@ -71,6 +75,22 @@ theorem hasSum_norm_sq_of_pairwise_inner_eq_zero {v : ι → E}
     HasSum (fun i ↦ ‖v i‖ ^ 2) (‖y‖ ^ 2) :=
   ((Filter.Tendsto.norm hy).pow 2).congr fun _ ↦
     norm_sum_sq_eq_sum_norm_sq_of_pairwise_inner_eq_zero (hv.set_pairwise _)
+
+/-- In a complete seminormed inner product space, a pairwise orthogonal family `v` is summable
+if and only if its squared norms `‖v i‖ ^ 2` are summable. -/
+theorem summable_iff_summable_norm_sq_of_pairwise_inner_eq_zero [CompleteSpace E] {v : ι → E}
+    (hv : Pairwise fun i j ↦ ⟪v i, v j⟫_𝕜 = 0) :
+    Summable v ↔ Summable (fun i ↦ ‖v i‖ ^ 2) := by
+  refine ⟨fun h ↦ (hasSum_norm_sq_of_pairwise_inner_eq_zero hv h.hasSum).summable, ?_⟩
+  intro h
+  refine summable_iff_vanishing_norm.2 fun ε hε ↦ ?_
+  obtain ⟨s, hs⟩ := summable_iff_vanishing_norm.1 h (ε ^ 2) (by positivity)
+  refine ⟨s, fun t ht ↦ ?_⟩
+  have hnonneg : 0 ≤ ∑ i ∈ t, ‖v i‖ ^ 2 := Finset.sum_nonneg fun i _ ↦ sq_nonneg ‖v i‖
+  have hsq : ‖∑ i ∈ t, v i‖ ^ 2 < ε ^ 2 := by
+    rw [norm_sum_sq_eq_sum_norm_sq_of_pairwise_inner_eq_zero (hv.set_pairwise t)]
+    simpa only [Real.norm_of_nonneg hnonneg] using hs t ht
+  exact (pow_lt_pow_iff_left₀ (norm_nonneg _) hε.le two_ne_zero).1 hsq
 
 /-- **Almost orthogonal vectors.** If `⟪v i, v j⟫ = 0` for `i, j ∈ s` with `i + L ≤ j`, then
 `‖∑ i ∈ s, v i‖² ≤ L ∑ i ∈ s, ‖v i‖²`: the vectors whose indices have a fixed residue modulo `L`
