@@ -41,7 +41,8 @@ All declarations are in the namespace `TauCeti`.
 
 * `sub_one_sq_lt_two_mul_eulerianNumber_one_right_sub_one`,
   `mul_sub_one_lt_eulerianNumber_one_right_sub_one`,
-  `mul_sub_one_le_eulerianNumber_one_right`, `le_eulerianNumber_one_right`:
+  `mul_sub_one_le_eulerianNumber_one_right`,
+  `two_hundred_forty_seven_le_eulerianNumber_one_right`:
   comparisons of `A₁` with `n`.
 * `mul_eulerianNumber_two_right_lt_mul_eulerianNumber_one_right_sub_one_sq`,
   `mul_eulerianNumber_two_right_lt_sq_eulerianNumber_one_right`,
@@ -172,7 +173,8 @@ theorem mul_sub_one_le_eulerianNumber_one_right {n : ℕ} (hn : 6 ≤ n) :
   omega
 
 /-- `247 ≤ A(n, 1)` for `n ≥ 8`, with equality at `n = 8`. -/
-theorem le_eulerianNumber_one_right {n : ℕ} (hn : 8 ≤ n) : 247 ≤ eulerianNumber n 1 := by
+theorem two_hundred_forty_seven_le_eulerianNumber_one_right {n : ℕ} (hn : 8 ≤ n) :
+    247 ≤ eulerianNumber n 1 := by
   have h2 : n + 248 ≤ 2 ^ n := by
     induction n, hn using Nat.le_induction with
     | base => norm_num
