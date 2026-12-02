@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.ChainMap
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Digon
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Digon.Basic
 public import TauCeti.Geometry.Manifold.Morse.Boundary.ParametrizedPair
 
 /-!
