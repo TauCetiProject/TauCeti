@@ -92,7 +92,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 
 /-- The complex structures `L w` of a normal Cauchy–Riemann operator depend Lipschitz
 continuously on the fibre coordinate `w`, with constant `2 (‖ν‖ + ‖μ‖)`. -/
-theorem norm_sub_le_of_apply_eq {L : ℂ → V × ℂ →L[ℝ] V × ℂ} {ν μ : V →L⋆[ℂ] ℂ}
+private theorem norm_sub_le_of_apply_eq {L : ℂ → V × ℂ →L[ℝ] V × ℂ} {ν μ : V →L⋆[ℂ] ℂ}
     (hL₁ : ∀ w v, L w (v, 0) = (I • v, 2 * I * (ν v * w + μ v * conj w)))
     (hL₂ : ∀ w n, L w (0, n) = (0, I * n)) (w w' : ℂ) :
     ‖L w - L w'‖ ≤ 2 * (‖ν‖ + ‖μ‖) * ‖w - w'‖ := by
@@ -121,6 +121,17 @@ theorem norm_sub_le_of_apply_eq {L : ℂ → V × ℂ →L[ℝ] V × ℂ} {ν μ
         nlinarith [norm_nonneg ν, norm_nonneg μ, mul_le_mul_of_nonneg_left hv this,
           mul_nonneg (norm_nonneg ν) this, mul_nonneg (norm_nonneg μ) this]
 
+/-- The complex structures `L w` of a normal Cauchy–Riemann operator are Lipschitz in the fibre
+coordinate `w`, with constant `2 (‖ν‖ + ‖μ‖)`. -/
+theorem lipschitzWith_of_normalCauchyRiemann {L : ℂ → V × ℂ →L[ℝ] V × ℂ} {ν μ : V →L⋆[ℂ] ℂ}
+    (hL₁ : ∀ w v, L w (v, 0) = (I • v, 2 * I * (ν v * w + μ v * conj w)))
+    (hL₂ : ∀ w n, L w (0, n) = (0, I * n)) :
+    LipschitzWith (2 * (‖ν‖₊ + ‖μ‖₊)) L :=
+  .of_dist_le_mul fun w w' ↦ by
+    rw [dist_eq_norm, dist_eq_norm]
+    push_cast
+    exact norm_sub_le_of_apply_eq hL₁ hL₂ w w'
+
 /-- Twice the anti-invariant part `w ↦ T(z, w) - L(w)^* T(z, w)` of a continuous form `T`, for the
 complex structures of a normal Cauchy–Riemann operator, is continuous along the fibre. -/
 private theorem continuous_sub_compContinuousLinearMap (hTc : Continuous T) (z : V)
@@ -128,10 +139,7 @@ private theorem continuous_sub_compContinuousLinearMap (hTc : Continuous T) (z :
     (hL₁ : ∀ w v, L w (v, 0) = (I • v, 2 * I * (ν v * w + μ v * conj w)))
     (hL₂ : ∀ w n, L w (0, n) = (0, I * n)) :
     Continuous fun w ↦ T (z, w) - (T (z, w)).compContinuousLinearMap (L w) := by
-  have hL : Continuous L :=
-    (LipschitzWith.of_dist_le_mul (K := (2 * (‖ν‖ + ‖μ‖)).toNNReal) fun w w' ↦ by
-      rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal _ (by positivity)]
-      exact norm_sub_le_of_apply_eq hL₁ hL₂ w w').continuous
+  have hL : Continuous L := (lipschitzWith_of_normalCauchyRiemann hL₁ hL₂).continuous
   have hTz : Continuous fun w ↦ T (z, w) := hTc.comp (Continuous.prodMk_right z)
   refine hTz.sub ?_
   have := (ContinuousAlternatingMap.continuous_compContinuousLinearMapCLM.comp hL).clm_apply hTz

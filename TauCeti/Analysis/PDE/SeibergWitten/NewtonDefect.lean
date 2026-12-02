@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.DifferentialForm.NewtonRemainder
 public import TauCeti.Analysis.PDE.SeibergWitten.CutoffCurrent
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
+import TauCeti.Analysis.Normed.Module.Alternating.Basic
 import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
 
 /-!
@@ -240,8 +241,8 @@ theorem norm_cutoffCurrent_sub_compContinuousLinearMap_le_of_norm_sub_le {α : E
       have hN : 0 ≤ N := (norm_nonneg L).trans hL
       have hmδ := mul_le_mul hmax hδ (norm_nonneg _) hN
       refine h.trans ?_
-      norm_num
-      calc ‖F‖ * 2 * max ‖Jc‖ ‖L‖ * ‖L - Jc‖ = 2 * ‖F‖ * (max ‖Jc‖ ‖L‖ * ‖L - Jc‖) := by ring
+      calc ‖F‖ * (2 : ℕ) * max ‖Jc‖ ‖L‖ ^ (2 - 1) * ‖L - Jc‖
+          = 2 * ‖F‖ * (max ‖Jc‖ ‖L‖ * ‖L - Jc‖) := by norm_num; ring
         _ ≤ 2 * ‖F‖ * (N * δ) := by gcongr
         _ = 2 * N * δ * ‖F‖ := by ring
     calc ‖F - F.compContinuousLinearMap L‖
@@ -266,7 +267,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
   {α : V × ℂ → ℂ} {b : V × ℂ → (V × ℂ) [⋀^Fin 1]→L[ℝ] ℝ} {χ : ℝ → ℝ} {K : Set ℂ} {R : ℝ}
 
 /-- The pointwise bound of the anti-invariant part of the cutoff current along the fibre over `z`,
-for the structures `L(z, w)`, written as a function of `w`. It is continuous for a `C²` cutoff,
+for the structures `L(z, w)`, written as a function of `w`. It is continuous for a `C¹` cutoff,
 a `C¹` section and a `C¹` connection form. -/
 private theorem continuous_defectBound (hα : ContDiff ℝ 1 α) (hb : ContDiff ℝ 1 b)
     (hχ : ContDiff ℝ 1 χ) {z : V} {L : ℂ → V × ℂ →L[ℝ] V × ℂ} (hL : Continuous L) :
@@ -339,9 +340,7 @@ theorem norm_sum_newtonCoeff_sliceMoment_cutoffCurrent_smul_le (hα : ContDiff �
     have hB0 : 0 ≤ B := (integral_nonneg fun _ ↦ abs_nonneg _).trans hB
     positivity
   have hLc : Continuous fun w ↦ L (z, w) :=
-    (LipschitzWith.of_dist_le_mul (K := (2 * (‖ν z‖ + ‖μ z‖)).toNNReal) fun w w' ↦ by
-      rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal _ (by positivity)]
-      exact norm_sub_le_of_apply_eq hL₁ hL₂ w w').continuous
+    (lipschitzWith_of_normalCauchyRiemann (L := fun w ↦ L (z, w)) hL₁ hL₂).continuous
   have hg := continuous_defectBound (hα.of_le (by norm_num)) (hb.of_le (by norm_num))
     (hχ.of_le (by norm_num)) (z := z) hLc
   -- The integrand vanishes off `K`, where it is bounded by the pointwise bound.

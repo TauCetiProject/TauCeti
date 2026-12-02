@@ -30,9 +30,6 @@ of bilinear maps has a smooth alternatization. As in Mathlib's `alternatizeUncur
   `(L u, L w)`.
 * `ContinuousAlternatingMap.nondegenerate_compContinuousLinearEquiv`: a two-form with trivial left
   kernel keeps a trivial left kernel when pulled back along a continuous linear equivalence.
-* `ContinuousAlternatingMap.norm_compContinuousLinearMap_sub_compContinuousLinearMap_le`: the
-  pullbacks of a continuous alternating map along two continuous linear maps `L`, `L'` differ by
-  at most a multiple of `‖L - L'‖`.
 -/
 
 public section
@@ -106,48 +103,6 @@ theorem nondegenerate_compContinuousLinearEquiv (a : V [⋀^Fin 2]→L[𝕜] W) 
   refine e.injective ((hnd (e v) fun w ↦ ?_).trans e.map_zero.symm)
   simpa [-compContinuousLinearMap_apply, compContinuousLinearMap_apply_vecCons_two] using
     hv (e.symm w)
-
-/-- The pullbacks of a continuous alternating map in `n` arguments along two continuous linear maps
-`L` and `L'` differ in norm by at most `‖a‖ n max (‖L‖, ‖L'‖)^(n - 1) ‖L - L'‖`. -/
-theorem norm_compContinuousLinearMap_sub_compContinuousLinearMap_le {ι : Type*} [Fintype ι]
-    (a : V [⋀^ι]→L[𝕜] W) (L L' : F →L[𝕜] V) :
-    ‖a.compContinuousLinearMap L - a.compContinuousLinearMap L'‖ ≤
-      ‖a‖ * Fintype.card ι * max ‖L‖ ‖L'‖ ^ (Fintype.card ι - 1) * ‖L - L'‖ := by
-  classical
-  refine opNorm_le_bound _ (by positivity) fun m ↦ ?_
-  rw [sub_apply, compContinuousLinearMap_apply, compContinuousLinearMap_apply]
-  refine (a.norm_image_sub_le' _ _).trans ?_
-  -- Each term of the sum is at most `max (‖L‖, ‖L'‖)^(n - 1) ‖L - L'‖ ∏ⱼ ‖m j‖`.
-  have hterm (i : ι) :
-      ∏ j, (if j = i then ‖(L ∘ m) i - (L' ∘ m) i‖ else max ‖(L ∘ m) j‖ ‖(L' ∘ m) j‖) ≤
-        max ‖L‖ ‖L'‖ ^ (Fintype.card ι - 1) * ‖L - L'‖ * ∏ j, ‖m j‖ := by
-    calc ∏ j, (if j = i then ‖(L ∘ m) i - (L' ∘ m) i‖ else max ‖(L ∘ m) j‖ ‖(L' ∘ m) j‖)
-        ≤ ∏ j, ((if j = i then ‖L - L'‖ else max ‖L‖ ‖L'‖) * ‖m j‖) := by
-          refine Finset.prod_le_prod₀ (fun j _ ↦ by split_ifs <;> positivity) fun j _ ↦ ?_
-          split_ifs with h
-          · subst h
-            simpa using (L - L').le_opNorm (m j)
-          · exact (max_le_max (L.le_opNorm _) (L'.le_opNorm _)).trans
-              (max_mul_of_nonneg _ _ (norm_nonneg _)).ge
-      _ = max ‖L‖ ‖L'‖ ^ (Fintype.card ι - 1) * ‖L - L'‖ * ∏ j, ‖m j‖ := by
-          have hc : ∏ j ∈ Finset.univ \ {i}, (if j = i then ‖L - L'‖ else max ‖L‖ ‖L'‖) =
-              ∏ _j ∈ Finset.univ \ {i}, max ‖L‖ ‖L'‖ :=
-            Finset.prod_congr rfl fun j hj ↦
-              ite_eq_right fun h ↦ (Finset.mem_sdiff.1 hj).2 (Finset.mem_singleton.2 h)
-          rw [Finset.prod_mul_distrib,
-            Finset.prod_eq_mul_prod_sdiff_singleton_of_mem (Finset.mem_univ i), hc,
-            Finset.prod_const, Finset.card_sdiff_of_subset (by simp), Finset.card_singleton,
-            Finset.card_univ]
-          simp only [ite_true]
-          ring
-  calc ‖a‖ * ∑ i, ∏ j,
-        (if j = i then ‖(L ∘ m) i - (L' ∘ m) i‖ else max ‖(L ∘ m) j‖ ‖(L' ∘ m) j‖)
-      ≤ ‖a‖ * ∑ _i : ι, max ‖L‖ ‖L'‖ ^ (Fintype.card ι - 1) * ‖L - L'‖ * ∏ j, ‖m j‖ := by
-        gcongr with i
-        exact hterm i
-    _ = _ := by
-        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-        ring
 
 end ContinuousAlternatingMap
 
