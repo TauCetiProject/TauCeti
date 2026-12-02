@@ -117,14 +117,7 @@ private lemma isCountablyPresented_coproduct {J : Type v} [Countable J]
   let d := eR.hom ≫ g ≫ eG.inv
   refine ⟨Σ s : S, ι (eJ.symm s), Σ s : S, κ (eJ.symm s), inferInstance, inferInstance,
     fun p ↦ Y (eJ.symm p.1) p.2, fun p ↦ Z (eJ.symm p.1) p.2, d, ⟨?_⟩⟩
-  let eCok : cokernel d ≅ cokernel g :=
-    IsColimit.coconePointUniqueUpToIso (cokernelIsCokernel d)
-      (CokernelCofork.IsColimit.ofπ (eG.hom ≫ cokernel.π g) (by simp [d])
-        (fun s hs ↦ cokernel.desc g (eG.inv ≫ s) (by
-          rw [← cancel_epi eR.hom, ← Category.assoc, ← Category.assoc]
-          simpa [d] using hs))
-        (fun _ _ ↦ by simp)
-        (fun _ _ _ hm ↦ coequalizer.hom_ext (by simpa using eG.inv ≫= hm)))
+  let eCok : cokernel d ≅ cokernel g := cokernel.mapIso d g eR eG (by simp [d])
   let φc (s : S) : cokernel (f (eJ.symm s)) ⟶ cokernel g :=
     cokernel.desc (f (eJ.symm s)) (Sigma.ι G s ≫ cokernel.π g) (by
       have h := Sigma.ι R s ≫= cokernel.condition g

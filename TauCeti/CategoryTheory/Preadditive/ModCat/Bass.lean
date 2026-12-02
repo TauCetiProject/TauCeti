@@ -111,8 +111,14 @@ private theorem bassDiagram_factors_at_stage {i : ℕ}
 theorem isFactorizable_of_projective_bassModule [Projective (bassModule c f)] :
     (Functor.ofSequence f).IsFactorizable := by
   let F := bassDiagram c f
-  have : Epi (Sigma.desc (colimit.ι F)) :=
-    (shortExact_telescopeShortComplex F (colimit.isColimit F)).epi_g
+  have : Epi (Sigma.desc (colimit.ι F)) := by
+    have := (shortExact_telescopeShortComplex F (colimit.isColimit F)).epi_g
+    have h : eqToHom (telescopeShortComplex_X₂ F (colimit.cocone F)).symm ≫
+        (telescopeShortComplex F (colimit.cocone F)).g ≫
+        eqToHom (telescopeShortComplex_X₃ F (colimit.cocone F)) = Sigma.desc (colimit.ι F) := by
+      simp [telescopeShortComplex_g]
+    rw [← h]
+    exact epi_comp _ _
   have : Projective (colimit F) := ‹Projective (bassModule c f)›
   let s := Projective.factorThru (𝟙 (colimit F)) (Sigma.desc (colimit.ι F))
   have hs : s ≫ Sigma.desc (colimit.ι F) = 𝟙 (colimit F) := Projective.factorThru_comp _ _

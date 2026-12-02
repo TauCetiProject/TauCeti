@@ -69,8 +69,8 @@ theorem Cardinal.fact_isRegular_aleph_one : Fact (Cardinal.aleph.{u} 1).IsRegula
 /-- A type has cardinality strictly less than `ℵ₁` if and only if it is countable. -/
 theorem hasCardinalLT_aleph_one_iff (α : Type*) :
     HasCardinalLT α (Cardinal.aleph.{u} 1) ↔ Countable α := by
-  rw [HasCardinalLT, ← Cardinal.succ_aleph0, Cardinal.lift_succ, Cardinal.lift_aleph0,
-    Order.lt_succ_iff, ← Cardinal.lift_aleph0.{u, _}, Cardinal.lift_le, Cardinal.mk_le_aleph0_iff]
+  rw [HasCardinalLT, ← Cardinal.succ_aleph0]
+  simp [Cardinal.mk_le_aleph0_iff]
 
 /-- **A countable set of countable ordinals is bounded below `ω₁`.** If `r` takes values below
 `ω₁` on a countable set `s`, some single countable ordinal strictly bounds `r` on `s`. -/

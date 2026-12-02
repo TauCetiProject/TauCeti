@@ -14,6 +14,7 @@ public import TauCeti.SetTheory.Cardinal.AlephOne
 
 import Mathlib.CategoryTheory.Functor.OfSequence
 import Mathlib.Data.Set.FiniteExhaustion
+import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Factorization
 import TauCeti.CategoryTheory.Preadditive.ModCat.Telescope
@@ -26,9 +27,9 @@ Every countably presented flat module over a preadditive category is a retract o
 colimit of finite free modules (`Flat.exists_retract_colimit_isFiniteFree`), constructed
 recursively using finite-free factorization (`Flat.exists_factorization_of_comp_eq_zero`) to
 absorb each finite batch of generators and kill each finite batch of relations along the chain.
-Since the telescope short exact sequence (`TauCeti.ModCat.shortExact_telescopeShortComplex`)
-presents any sequential colimit of projectives by projective coproducts, any countably presented
-flat module has projective dimension at most `1`
+Since the telescope dimension shift (`TauCeti.ModCat.hasProjectiveDimensionLT_succ_of_isColimit'`)
+gives projective dimension at most `1` for any sequential colimit of projectives, any countably
+presented flat module has projective dimension at most `1`
 (`TauCeti.ModCat.Flat.hasProjectiveDimensionLE_one_of_cokernel`).
 
 Over an essentially small preadditive category, combining this with
@@ -132,9 +133,12 @@ private lemma Exhaustion.inc_comp_j (E : Exhaustion Y Z f) {m n : ℕ} (h : m �
     E.inc h ≫ E.j n = E.j m :=
   Sigma.hom_ext _ _ fun i ↦ by simp [Exhaustion.inc, Exhaustion.j]
 
-private lemma Exhaustion.inc_comp_inc (E : Exhaustion Y Z f) {l m n : ℕ} (h1 : l ≤ m)
-    (h2 : m ≤ n) : E.inc h1 ≫ E.inc h2 = E.inc (h1.trans h2) :=
-  Sigma.hom_ext _ _ fun i ↦ by simp [Exhaustion.inc]
+private noncomputable abbrev Exhaustion.GDiagram (E : Exhaustion Y Z f) : ℕ ⥤ ModCat.{v} C :=
+  Functor.ofSequence fun n ↦ E.inc n.le_succ
+
+private noncomputable def Exhaustion.jNatTrans (E : Exhaustion Y Z f) :
+    E.GDiagram ⟶ (Functor.const ℕ).obj (∐ fun i : ι ↦ (yoneda C).obj (Z i)) :=
+  NatTrans.ofSequence E.j fun n ↦ by simpa [Exhaustion.GDiagram] using E.inc_comp_j n.le_succ
 
 private structure Stage (E : Exhaustion Y Z f) (F : ModCat.{v} C)
     (p : (∐ fun i : ι ↦ (yoneda C).obj (Z i)) ⟶ F) (n : ℕ) where
@@ -193,27 +197,11 @@ private noncomputable def buildChain {F : ModCat.{v} C} [F.Flat] (E : Exhaustion
   inc_fromGen n := (exists_nextStage E hp n (buildStage E hp n)).choose_spec.choose_spec.2.1
   fn_fromGen n := (exists_nextStage E hp n (buildStage E hp n)).choose_spec.choose_spec.2.2
 
-private lemma Chain.map_toTarget {F : ModCat.{v} C} {E : Exhaustion Y Z f}
-    {p : (∐ fun i ↦ (yoneda C).obj (Z i)) ⟶ F} (ch : Chain E F p) {m n : ℕ} (h : m ≤ n) :
-    (Functor.ofSequence ch.u).map (homOfLE h) ≫ (ch.st n).toTarget = (ch.st m).toTarget := by
-  induction n, h using Nat.le_induction with
-  | base => simp
-  | succ k hmk ih =>
-    rw [← homOfLE_comp hmk k.le_succ, Functor.map_comp, Category.assoc]
-    simpa [Functor.ofSequence_map_homOfLE_succ, ch.u_toTarget k] using ih
-
-private lemma Chain.inc_fromGen_le {F : ModCat.{v} C} {E : Exhaustion Y Z f}
-    {p : (∐ fun i ↦ (yoneda C).obj (Z i)) ⟶ F} (ch : Chain E F p) {m n : ℕ} (h : m ≤ n) :
-    E.inc h ≫ (ch.st n).fromGen =
-      (ch.st m).fromGen ≫ (Functor.ofSequence ch.u).map (homOfLE h) := by
-  induction n, h using Nat.le_induction with
-  | base =>
-    refine Sigma.hom_ext _ _ fun i ↦ ?_
-    simp [Exhaustion.inc]
-  | succ k hmk ih =>
-    rw [← E.inc_comp_inc hmk k.le_succ, Category.assoc, ch.inc_fromGen k, reassoc_of% ih,
-      ← Functor.ofSequence_map_homOfLE_succ ch.u k, ← Functor.map_comp]
-    rfl
+private noncomputable def Chain.fromGenNatTrans {F : ModCat.{v} C} {E : Exhaustion Y Z f}
+    {p : (∐ fun i ↦ (yoneda C).obj (Z i)) ⟶ F} (ch : Chain E F p) :
+    E.GDiagram ⟶ Functor.ofSequence ch.u :=
+  NatTrans.ofSequence (fun n ↦ (ch.st n).fromGen) fun n ↦ by
+    simpa [Exhaustion.GDiagram] using ch.inc_fromGen n
 
 private noncomputable def Chain.genToColimit {F : ModCat.{v} C} {E : Exhaustion Y Z f}
     {p : (∐ fun i ↦ (yoneda C).obj (Z i)) ⟶ F} (ch : Chain E F p) :
@@ -234,8 +222,19 @@ private lemma Chain.j_comp_genToColimit {F : ModCat.{v} C} {E : Exhaustion Y Z f
         (ch.st a).fromGen ≫ colimit.ι (Functor.ofSequence ch.u) a =
       Sigma.ι (fun x : E.S b ↦ (yoneda C).obj (Z x.val)) ⟨i, E.monoS hab ha⟩ ≫
         (ch.st b).fromGen ≫ colimit.ι (Functor.ofSequence ch.u) b := by
-    rw [← colimit.w (Functor.ofSequence ch.u) (homOfLE hab), ← reassoc_of% (ch.inc_fromGen_le hab)]
-    simp [Exhaustion.inc]
+    have : IsSplitMono (E.j b) := isSplitMono_sigmaMap' _ Subtype.val Subtype.val_injective
+    have hinc : Sigma.ι (fun x : E.S a ↦ (yoneda C).obj (Z x.val)) ⟨i, ha⟩ ≫
+          E.GDiagram.map (homOfLE hab) =
+        Sigma.ι (fun x : E.S b ↦ (yoneda C).obj (Z x.val)) ⟨i, E.monoS hab ha⟩ := by
+      rw [← cancel_mono (E.j b), Category.assoc]
+      have hj := Sigma.ι (fun x : E.S a ↦ (yoneda C).obj (Z x.val)) ⟨i, ha⟩ ≫=
+        E.jNatTrans.naturality (homOfLE hab)
+      simpa [Exhaustion.jNatTrans, Exhaustion.j] using hj
+    have hnat : E.GDiagram.map (homOfLE hab) ≫ (ch.st b).fromGen =
+        (ch.st a).fromGen ≫ (Functor.ofSequence ch.u).map (homOfLE hab) :=
+      ch.fromGenNatTrans.naturality (homOfLE hab)
+    rw [← colimit.w (Functor.ofSequence ch.u) (homOfLE hab), ← reassoc_of% hnat,
+      ← Category.assoc, hinc]
   simp only [Exhaustion.j, Sigma.ι_comp_map'_assoc, Category.id_comp, Chain.genToColimit,
     Sigma.ι_comp_desc]
   exact (hcomp (le_max_right n m) hm).trans (hcomp (le_max_left n m) hi).symm
@@ -252,12 +251,8 @@ theorem Flat.exists_retract_colimit_isFiniteFree {F : ModCat.{v} C} [F.Flat]
   let ch := buildChain E hp
   let D : ℕ ⥤ ModCat.{v} C := Functor.ofSequence ch.u
   let q : colimit D ⟶ F := colimit.desc D
-    { pt := F
-      ι :=
-        { app n := (ch.st n).toTarget
-          naturality m n g := by
-            rw [Subsingleton.elim g (homOfLE (leOfHom g))]
-            simpa [D] using ch.map_toTarget (leOfHom g) } }
+    ⟨F, NatTrans.ofSequence (G := (Functor.const ℕ).obj F) (fun n ↦ (ch.st n).toTarget)
+      fun n ↦ by simp [D, ch.u_toTarget n]⟩
   have hfσ : f ≫ ch.genToColimit = 0 := by
     refine Sigma.hom_ext _ _ fun j ↦ ?_
     obtain ⟨n, hn⟩ := E.covT j
@@ -277,7 +272,8 @@ theorem Flat.exists_retract_colimit_isFiniteFree {F : ModCat.{v} C} [F.Flat]
         Sigma.ι (fun a : E.S n ↦ (yoneda C).obj (Z a.val)) ⟨i, hn⟩ ≫ E.j n := by
       simp [Exhaustion.j]
     rw [hi, Category.assoc, Category.assoc, reassoc_of% hps,
-      reassoc_of% ch.j_comp_genToColimit n, colimit.ι_desc, (ch.st n).fromGen_comp, Category.assoc]
+      reassoc_of% ch.j_comp_genToColimit n, colimit.ι_desc]
+    simp only [NatTrans.ofSequence_app, (ch.st n).fromGen_comp, Category.assoc]
   exact ⟨D, fun n ↦ (ch.st n).isFiniteFree, ⟨Retract.mk s q hsq⟩⟩
 
 /-- Any countably presented flat module has projective dimension at most `1` (with no smallness
@@ -287,12 +283,8 @@ theorem Flat.hasProjectiveDimensionLE_one_of_cokernel {F : ModCat.{v} C} [F.Flat
   obtain ⟨D, hD, ⟨r⟩⟩ := Flat.exists_retract_colimit_isFiniteFree e
   have (n : ℕ) : Projective (D.obj n) := projective_of_isFiniteFree (hD n)
   have : Projective (∐ D.obj) := Projective.of_isColimit_cofan (coproductIsCoproduct D.obj)
-  -- Use the telescope directly rather than `hasProjectiveDimensionLT_succ_of_isColimit` to avoid
-  -- requiring `EnoughProjectives`.
   have : HasProjectiveDimensionLE (colimit D) 1 :=
-    (shortExact_telescopeShortComplex D (colimit.isColimit D)).hasProjectiveDimensionLT_X₃ 1
-      (inferInstanceAs (HasProjectiveDimensionLT (∐ D.obj) 1))
-      (inferInstanceAs (HasProjectiveDimensionLT (∐ D.obj) 2))
+    hasProjectiveDimensionLT_succ_of_isColimit' D (colimit.isColimit D) 1
   exact r.hasProjectiveDimensionLT 2
 
 end CountableFlatRetract
