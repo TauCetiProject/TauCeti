@@ -41,6 +41,7 @@ generated `C' ≤ C`, and one inside `I • N` lies in `I • W` for a finitely 
   over a compatible semiring implies finiteness of the ambient module.
 * `Module.Finite.of_isCompl`: a complement of a submodule of a finitely generated module is
   finitely generated.
+* `Module.Finite.span_image`: the span of the image of a finite set is finitely generated.
 * `iSupIndep.finite_ne_bot_of_fg`: an independent family of submodules with finitely generated
   supremum has finite support.
 * `Submodule.FG.exists_fg_map_eq_of_le_range`, `Submodule.FG.exists_fg_le_sup`,
@@ -116,6 +117,11 @@ image of the finitely generated module under the projection onto it. -/
 theorem Module.Finite.of_isCompl {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
     [Module.Finite R M] {T T' : Submodule R M} (hcompl : IsCompl T T') : Module.Finite R T :=
   Module.Finite.of_surjective (T.projectionOnto T' hcompl) (T.projectionOnto_surjective hcompl)
+
+/-- The vectors `f i` with `i` in a finite set `s` span a finitely generated submodule. -/
+instance Module.Finite.span_image {ι R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (f : ι → M) (s : Set ι) [Finite s] : Module.Finite R (Submodule.span R (f '' s)) :=
+  Module.Finite.span_of_finite R ((Set.toFinite s).image f)
 
 namespace Submodule
 

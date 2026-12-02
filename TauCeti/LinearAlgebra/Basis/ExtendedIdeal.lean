@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
@@ -50,6 +51,14 @@ determinant of an `A`-valued matrix coordinatewise.
 * `Module.Basis.quotient_repr_mk`: the coordinates of a class are the classes of the coordinates.
 * `Module.Basis.quotientEquiv_symm_single_mk`: a single residue coordinate represents a scalar
   multiple of a basis vector, including in noncommutative algebras.
+* `Module.Basis.linearIndependent_mk_smul_top`: for a module `M` with a basis, not necessarily
+  an algebra, the classes of the basis vectors are linearly independent over `R ⧸ J` in
+  `M ⧸ J M`.
+* `Module.Basis.span_mk_smul_top`: the classes of the basis vectors span `M ⧸ J M` over
+  `R ⧸ J`.
+* `Submodule.Quotient.mk_linearCombination_eq_linearCombination_mapRange`: reducing a linear
+  combination modulo `J M` gives the combination over `R ⧸ J` of the reductions, with the
+  coefficients reduced modulo `J`.
 * `LinearMap.toMatrix_quotient`: the coefficient matrix of a reduction of `φ` is the entrywise
   reduction of the coefficient matrix of `φ`.
 
@@ -163,7 +172,64 @@ theorem quotient_apply (b : Basis ι R A) (J : Ideal R) (i : ι) :
 
 end Quotient
 
+section QuotientSMulTop
+
+variable {M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+
+/-- The classes of a basis of a module `M` over `R` are linearly independent over `R ⧸ J` in
+`M ⧸ J M`, for every two-sided ideal `J` of `R`. -/
+theorem linearIndependent_mk_smul_top (b : Basis ι R M) (J : Ideal R) [J.IsTwoSided] :
+    LinearIndependent (R ⧸ J)
+      (fun i ↦ Submodule.Quotient.mk (p := J • (⊤ : Submodule R M)) (b i)) := by
+  classical
+  refine linearIndependent_iff'.2 fun s g hg i hi ↦ ?_
+  -- Lift the coefficients to `R`; the relation then says that a combination lies in `J M`.
+  let r := Function.surjInv (Ideal.Quotient.mk_surjective (I := J))
+  have hr (j : ι) : Ideal.Quotient.mk J (r (g j)) = g j :=
+    Function.surjInv_eq (Ideal.Quotient.mk_surjective (I := J)) (g j)
+  have hmem : ∑ j ∈ s, r (g j) • b j ∈ J • (⊤ : Submodule R M) := by
+    rw [← Submodule.Quotient.mk_eq_zero, ← hg, ← Submodule.mkQ_apply, map_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [Submodule.mkQ_apply, ← Module.Quotient.mk_smul_mk, hr]
+  -- Coordinate `i` of `∑ j ∈ s, r (g j) • b j` is `r (g i)`, so `r (g i) ∈ J`.
+  have hi' : r (g i) ∈ J := by
+    simpa [Finsupp.single_apply, hi] using b.mem_smul_top_iff.1 hmem i
+  rw [← hr i]
+  exact Ideal.Quotient.eq_zero_iff_mem.2 hi'
+
+/-- The classes of a basis of a module `M` over `R` span `M ⧸ J M` over `R ⧸ J`, for every
+two-sided ideal `J` of `R`. -/
+theorem span_mk_smul_top (b : Basis ι R M) (J : Ideal R) [J.IsTwoSided] :
+    Submodule.span (R ⧸ J)
+      (Set.range fun i ↦ Submodule.Quotient.mk (p := J • (⊤ : Submodule R M)) (b i)) = ⊤ := by
+  refine eq_top_iff.2 fun x _ ↦ Submodule.span_le_restrictScalars R (R ⧸ J) _ ?_
+  -- Over `R`, the classes span the image of the span of `b`, which is everything.
+  have hrange : (Set.range fun i ↦ Submodule.Quotient.mk (p := J • (⊤ : Submodule R M)) (b i)) =
+      (J • ⊤ : Submodule R M).mkQ '' Set.range b := by
+    rw [← Set.range_comp]
+    simp [Function.comp_def, Submodule.mkQ_apply]
+  rw [hrange, ← Submodule.map_span, b.span_eq, Submodule.map_top, Submodule.range_mkQ]
+  trivial
+
+end QuotientSMulTop
+
 end Module.Basis
+
+namespace Submodule.Quotient
+
+variable {S M ι : Type*} [CommRing S] [AddCommGroup M] [Module S M] {J : Ideal S}
+
+/-- Reducing a linear combination of `v` modulo `J M` gives the linear combination over `S ⧸ J`
+of the reductions `b` of `v`, with the coefficients reduced modulo `J`. -/
+theorem mk_linearCombination_eq_linearCombination_mapRange {v : ι → M}
+    {b : ι → M ⧸ J • (⊤ : Submodule S M)} (hv : ∀ i, Submodule.Quotient.mk (v i) = b i)
+    (c : ι →₀ S) :
+    Submodule.Quotient.mk (Finsupp.linearCombination S v c) =
+      Finsupp.linearCombination (S ⧸ J) b (c.mapRange (Ideal.Quotient.mk J) (map_zero _)) := by
+  simp [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index, ← mkQ_apply, map_finsuppSum,
+    ← hv]
+
+end Submodule.Quotient
 
 namespace LinearMap
 

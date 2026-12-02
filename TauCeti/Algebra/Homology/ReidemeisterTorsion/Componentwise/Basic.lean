@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Artinian.Module
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Ambiguity
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.MatrixBaseChange
-import TauCeti.RingTheory.Artinian.EquivPi
+public import TauCeti.RingTheory.Artinian.EquivPi
 
 /-!
 # Componentwise torsion over a finite product of fields
@@ -78,7 +78,11 @@ monomials. So the componentwise torsion is well defined as a class modulo signed
 (`TauCeti.TorsionClass`): if every determinant `[c'ᵢ / cᵢ]` has trivial class, the torsions in
 the two bases have the same class, whether or not some of their components vanish
 (`TauCeti.TorsionClass.mk_componentwiseParityTorsion_eq_of_mk_det_eq_one`,
-`TauCeti.TorsionClass.mk_componentwiseReidemeisterTorsion_eq_of_mk_det_eq_one`).
+`TauCeti.TorsionClass.mk_componentwiseReidemeisterTorsion_eq_of_mk_det_eq_one`). The
+componentwise inverse `a ↦ a⁺` of `Q` (`IsArtinianRing.componentwiseInv`), which inverts each
+nonzero field component and keeps the zero ones, descends to these classes, since it sends
+`± m g * a` to `± m g⁻¹ * a⁺` (`TauCeti.TorsionClass.componentwiseInv`), and it commutes with
+transporting classes along ring homomorphisms (`TauCeti.TorsionClass.map_componentwiseInv`).
 
 ## Main definitions
 
@@ -86,6 +90,8 @@ the two bases have the same class, whether or not some of their components vanis
   reduced Artinian ring.
 * `HomologicalComplex.componentwiseParityTorsion c f`: the componentwise torsion of a based
   two-periodic complex in a reduced Artinian ring.
+* `TauCeti.TorsionClass.componentwiseInv`: the componentwise inverse of `Q`, on classes modulo
+  signed deck monomials.
 
 ## Main results
 
@@ -112,6 +118,8 @@ the two bases have the same class, whether or not some of their components vanis
   `TauCeti.TorsionClass.mk_componentwiseParityTorsion_eq_of_mk_det_eq_one`: the class of the
   componentwise torsion modulo signed deck monomials does not change when the bases change by
   signed deck monomials.
+* `TauCeti.TorsionClass.map_componentwiseInv`: naturality of the componentwise inverse of torsion
+  classes.
 
 ## References
 
@@ -422,6 +430,42 @@ open HomologicalComplex
 
 variable {G A Q : Type*} [Group G] [CommRing A] [CommRing Q] [IsArtinianRing Q] [IsReduced Q]
   {m : G →* Aˣ} {m' : G →* Qˣ} {f : A →+* Q}
+
+variable (m') in
+/-- **The componentwise inverse of torsion classes.** The componentwise inverse of the reduced
+Artinian ring `Q` (`IsArtinianRing.componentwiseInv`), `a ↦ a⁺`, which inverts each nonzero
+field component and keeps the zero components, descends to classes modulo signed deck monomials,
+since it sends `± m g * a` to `± m g⁻¹ * a⁺`. -/
+noncomputable def componentwiseInv : TorsionClass m' →*₀ TorsionClass m' where
+  __ := lift m' ((mk m').comp IsArtinianRing.componentwiseInv.toMonoidHom) (by simp)
+    fun g a ↦ by simp [← map_inv]
+  map_zero' := by
+    rw [← mk_zero m']
+    exact (lift_mk ..).trans (congrArg (mk m') (map_zero IsArtinianRing.componentwiseInv))
+
+/-- The componentwise inverse of the class of `a` is the class of the componentwise inverse of
+`a`. -/
+@[simp]
+theorem componentwiseInv_mk (a : Q) :
+    componentwiseInv m' (mk m' a) = mk m' (IsArtinianRing.componentwiseInv a) :=
+  lift_mk ..
+
+/-- The componentwise inverse of torsion classes is an involution. -/
+@[simp]
+theorem componentwiseInv_componentwiseInv (a : TorsionClass m') :
+    componentwiseInv m' (componentwiseInv m' a) = a := by
+  obtain ⟨a, rfl⟩ := mk_surjective m' a
+  simp
+
+/-- **Naturality of the componentwise inverse of torsion classes**: transporting classes along a
+ring homomorphism `g : Q →+* Q'` between reduced Artinian rings that respects deck monomials
+commutes with the componentwise inverses (`IsArtinianRing.map_componentwiseInv`). -/
+theorem map_componentwiseInv {Q' : Type*} [CommRing Q'] [IsArtinianRing Q'] [IsReduced Q']
+    {n' : G →* Q'ˣ} (g : Q →+* Q') (hg : ∀ h, Units.map g (m' h) = n' h)
+    (a : TorsionClass m') :
+    map g hg (componentwiseInv m' a) = componentwiseInv n' (map g hg a) := by
+  obtain ⟨a, rfl⟩ := mk_surjective m' a
+  simp [IsArtinianRing.map_componentwiseInv]
 
 /-- **Torsion classes do not depend on bases chosen up to signed deck monomials.** If the
 determinant of each `c' i` with respect to `c i` has trivial class, that is, is a signed deck

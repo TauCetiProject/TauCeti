@@ -15,7 +15,7 @@ import TauCeti.NumberTheory.LSeries.Quadratic.ZeroFreePrime
 
 The quadratic-twist density estimate allows the twisting prime in Landau's criterion to be
 chosen after the threshold and height are fixed. On the parametrized classes of moduli
-`18480 * N`, the resulting criterion gives zero-freeness right of the critical line at all
+`1680 * N`, the resulting criterion gives zero-freeness right of the critical line at all
 levels, provided the signed remainders have the asserted one-sided power decay.
 
 The criterion and modulus reduction follow `New.LFunction_ne_zero_of_primeRemainder_le` and
@@ -44,11 +44,11 @@ theorem LFunction_ne_zero_of_eventually_primeRemainder_le {q : ℕ} [NeZero q] {
   intro d hd hda
   exact ⟨ha₈ hd hda, ((ZMod.isUnit_iff_coprime d q).mp (hda ▸ ha)).symm⟩
 
-/-- At a positive multiple `q` of `18480`, one-sided remainder bounds for the parameters of
+/-- At a positive multiple `q` of `1680`, one-sided remainder bounds for the parameters of
 modulus `q` imply zero-freeness right of the critical line for every Dirichlet character
 of modulus `q`. -/
 theorem forall_zeroFreeRightOf_LFunction_of_primeRemainder_le_at_level {q : ℕ} [NeZero q]
-    (hq : 18480 ∣ q)
+    (hq : 1680 ∣ q)
     (hR : ∀ (P : Parameters), P.q₀ = q → ∀ ε : ℝ, 0 < ε →
       ∀ᶠ y : ℝ in atTop, primeRemainder P.d P.q₀ y ≤ y ^ (-(1 / 2) + ε)) :
     ∀ χ : DirichletCharacter ℂ q, ZeroFreeRightOf (1 / 2) χ.LFunction := by
@@ -56,7 +56,8 @@ theorem forall_zeroFreeRightOf_LFunction_of_primeRemainder_le_at_level {q : ℕ}
   refine (χ.zeroFreeRightOf_LFunction_iff_LFunction_ne_zero (1 / 2)).mpr fun ρ hρ hreg ↦ ?_
   obtain ⟨β, hβ, hβρ⟩ := exists_between hρ
   have ha : IsUnit ((q / 2 - 1 : ℕ) : ZMod q) :=
-    (ZMod.isUnit_iff_coprime _ _).mpr (coprime_div_two_sub_one_of_dvd (NeZero.ne q) hq)
+    (ZMod.isUnit_iff_coprime _ _).mpr (Nat.coprime_div_two_sub_one_of_four_dvd (NeZero.ne q)
+      ((by norm_num : 4 ∣ 1680).trans hq))
   refine LFunction_ne_zero_of_eventually_primeRemainder_le ha ?_ χ hβ hβρ hreg.symm ?_
   · intro d hd hda
     have hdmod := (ZMod.natCast_eq_natCast_iff _ _ _).mp hda

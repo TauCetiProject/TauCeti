@@ -51,10 +51,12 @@ operators `Op(T(z)) : H^s → H^{s + N}` are bounded uniformly in `z ∈ Λ`
 These identities only involve `P` near the support of `ψ`: the Laplace-type hypothesis is needed
 only on `U`, while the coefficients must be smooth on all of `ℝⁿ`. So they apply to the reading of
 an operator of Laplace type on a manifold in each chart of a finite atlas, with its coefficients
-extended smoothly to `ℝⁿ` and `φ` running over a partition of unity subordinate to the atlas. The
-intended use, not made here, is to sum them over such an atlas into a right parametrix of the
-operator minus `z` with a remainder bounded uniformly in `z`, the input to the comparison of the
-resolvent with the parametrix in Seeley's construction of the complex powers.
+extended smoothly to `ℝⁿ` and `φ` running over a partition of unity subordinate to the atlas.
+Summed over such an atlas, they give a right parametrix of the operator minus `z` with a remainder
+bounded uniformly in `z`, the input to the comparison of the resolvent with the parametrix in
+Seeley's construction of the complex powers: one chart is
+`TauCeti.exists_complexifyLinearMap_rightParametrix_sub_smul_eq_add` and the sum over a finite
+atlas is `TauCeti.exists_complexifyLinearMap_sum_rightParametrix_sub_smul_eq_add`.
 
 ## Main results
 
@@ -165,30 +167,6 @@ private theorem exists_differentialSymbol_blend_eq_smul {U : Set (CoordinateSpac
     push_cast
     ring
 
-/-- The symbol of the blend minus `z` is a polynomial of degree `2` in the frequency: its frequency
-derivatives of order `3` vanish. -/
-private theorem coordinateDeriv_blend_sub_spectralParameter_eq_zero {Λ : Opens ℂ}
-    (hb' : ∀ i ∈ s.disjSum (univ : Finset (Fin n)), ContDiff ℝ ∞ (blendCoeff χ b i))
-    (hk' : ∀ i ∈ s.disjSum (univ : Finset (Fin n)), blendOrder n k i ≤ 2) (x : CoordinateSpace n)
-    {z : ℂ} (hz : z ∈ Λ) {w : List (Fin n)} (hw : w.length = 3) :
-    coordinateDeriv w (fun η => (ofDifferentialSymbol 2 (s.disjSum univ) (blendDirection v)
-      (blendCoeff χ b) hb' hk' - spectralParameter V : ParameterSymbol n Λ V V 2).coefficient
-        ((x, η), z)) = 0 := by
-  have hslice : (fun η => (ofDifferentialSymbol 2 (s.disjSum univ) (blendDirection v)
-      (blendCoeff χ b) hb' hk' - spectralParameter V : ParameterSymbol n Λ V V 2).coefficient
-        ((x, η), z)) = (fun η => differentialSymbol (s.disjSum univ) (blendDirection v)
-          (blendCoeff χ b) (x, η)) + fun _ => -(z • ContinuousLinearMap.id ℂ V) := by
-    funext η
-    simp [hz, sub_eq_add_neg]
-  have hsmooth : ContDiff ℝ ∞ fun η => differentialSymbol (s.disjSum univ) (blendDirection v)
-      (blendCoeff χ b) (x, η) :=
-    (contDiff_differentialSymbol _ _ hb').comp (contDiff_const.prodMk contDiff_id)
-  rw [hslice, coordinateDeriv_add w (hsmooth.of_le (by exact_mod_cast le_top)) contDiff_const,
-    coordinateDeriv_const _ (List.ne_nil_of_length_pos (by omega)), add_zero]
-  funext η
-  simpa [mixedDeriv_def] using mixedDeriv_nil_differentialSymbol_eq_zero (blendDirection v)
-    (blendCoeff χ b) (β := w) (fun i hi => (hk' i hi).trans_lt (by omega)) x η
-
 /-- On Schwartz functions supported in a set `K` where `χ = 1`, the blend minus `z` quantizes to
 `P - z`: near `K` the blend is `P`, and away from `K` the input vanishes with all its
 derivatives. -/
@@ -287,7 +265,8 @@ theorem exists_isElliptic_eq_sub_spectralParameter_of_laplaceType [CompleteSpace
     (exists_differentialSymbol_blend_eq_smul (fun x => hχr ⟨x, rfl⟩) hχU hprin) hlow
   refine ⟨R, fun Λ hΛ => ⟨ofDifferentialSymbol 2 (s.disjSum univ) (blendDirection v)
     (blendCoeff χ b) hb' hk' - spectralParameter V, hR Λ hΛ,
-    fun x z hz w hw => coordinateDeriv_blend_sub_spectralParameter_eq_zero hb' hk' x hz hw, ?_,
+    fun x z hz w hw => coordinateDeriv_ofDifferentialSymbol_sub_spectralParameter_eq_zero _ _ _
+      hb' hk' x hz (by omega), ?_,
     fun z hz u hu x => quantizeSchwartzValue_blend_sub_spectralParameter hb' hk'
       (fun x hx => (hχ1 x hx).self_of_nhds) hz hu x⟩⟩
   -- Near `K` the cutoff is `1`, so the blend is `P`.

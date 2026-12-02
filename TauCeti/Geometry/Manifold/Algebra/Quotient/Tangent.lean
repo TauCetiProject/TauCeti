@@ -26,6 +26,9 @@ the tangent bundle of `E ⧸ N` is canonically trivial:
 * consequently an `F`-valued one-form on `E ⧸ N` is just a function `g : E ⧸ N → (E →L[𝕜] F)`, and
   it is a `C^n` section of `Hom(T(E ⧸ N), F)` exactly when `g` is `C^n`
   (`AddSubgroup.contMDiffAt_oneForm_quotient_iff`);
+* likewise a vector field on `E ⧸ N` is just a function `V : E ⧸ N → E`, and it is a `C^n` section
+  of the tangent bundle exactly when `V` is `C^n`
+  (`AddSubgroup.contMDiffAt_vectorField_quotient_iff`);
 * the differential of a function `σ` on `E ⧸ N` at the class of `z` is the derivative of its lift
   `σ ∘ (↑)` at `z`, with no differentiability hypothesis
   (`AddSubgroup.mvfderiv_quotientMk_apply`).
@@ -99,6 +102,26 @@ theorem contMDiffAt_oneForm_quotient_iff {n : ℕ∞ω} {g : E ⧸ N → E →L[
   -- The identity acts on `TangentSpace 𝓘(𝕜, E) x`, which is `E` only by definition, so
   -- `ContinuousLinearMap.comp_id` does not match syntactically; the composite is `g x` by `rfl`.
   rfl
+
+/-- **Vector fields on `E ⧸ N` are functions.** Every tangent space of `E ⧸ N` is `E`, so a vector
+field is a function `V : E ⧸ N → E`; it is a `C^n` section of the tangent bundle at a point exactly
+when `V` is `C^n` there, since the tangent trivializations are the identity
+(`AddSubgroup.symmL_trivializationAt_quotient`). -/
+theorem contMDiffAt_vectorField_quotient_iff {n : ℕ∞ω}
+    {V : (x : E ⧸ N) → TangentSpace 𝓘(𝕜, E) x} {x₀ : E ⧸ N} :
+    ContMDiffAt 𝓘(𝕜, E) 𝓘(𝕜, E).tangent n
+        (fun x ↦ (⟨x, V x⟩ : TangentBundle 𝓘(𝕜, E) (E ⧸ N))) x₀ ↔
+      ContMDiffAt 𝓘(𝕜, E) 𝓘(𝕜, E) n (fun x ↦ (V x : E)) x₀ := by
+  rw [contMDiffAt_section_iff]
+  refine Filter.EventuallyEq.contMDiffAt_iff ?_
+  filter_upwards [(chartAt E x₀).open_source.mem_nhds (mem_chart_source E x₀)] with x hx
+  have hb : x ∈ (trivializationAt E (TangentSpace 𝓘(𝕜, E)) x₀).baseSet := by simpa using hx
+  -- The trivialization undoes its inverse, which is the identity of `E`.
+  have h := (trivializationAt E (TangentSpace 𝓘(𝕜, E)) x₀).continuousLinearMapAt_symmL
+    (R := 𝕜) hb (V x)
+  rw [symmL_trivializationAt_quotient hx,
+    Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) _ hb] at h
+  exact h
 
 /-- **Differentials on `E ⧸ N` are derivatives of lifts.** The differential of a function `σ` on
 `E ⧸ N` at the class of `z` is the derivative of its lift `σ ∘ (↑)` at `z`. There is no

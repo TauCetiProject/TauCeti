@@ -29,12 +29,12 @@ open scoped NNReal
 namespace TauCeti.OneSidedBound
 
 /-- Suppose the aggregate prime-sum inequality holds for all admissible data at sufficiently
-large cutoffs for each parameter pair of modulus `q`, a positive multiple of `18480`. Then
+large cutoffs for each parameter pair of modulus `q`, a positive multiple of `1680`. Then
 Dirichlet L-functions at every divisor level of `q` are zero-free right of `1/2`. The vacuum
 bound and starting cutoff can depend on the parameter pair. In particular, to treat all
-characters of level `N` it suffices to take `q = 18480 * N`. -/
+characters of level `N` it suffices to take `q = 1680 * N`. -/
 theorem forall_zeroFreeRightOf_LFunction_of_main_inequality {q : ℕ} [NeZero q]
-    (hq : 18480 ∣ q)
+    (hq : 1680 ∣ q)
     (hmain : ∀ (P : Parameters), P.q₀ = q → ∃ vacuumBound : ℝ≥0,
       ∀ᶠ x : ℕ in atTop, ∀ D : AdmissibleData P vacuumBound x,
         (2 : ℝ) ^ D.e *
