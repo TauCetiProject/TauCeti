@@ -84,9 +84,10 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {r : ℝ≥0∞}
 
-/-- The dispersive estimate in the form of the abstract endpoint theorem: the time pairings
-`S(s) S(t)* = S(s - t)` decay from `L¹` to `L^∞` like `(4π|s - t|)^{-n/2}`. -/
-private theorem eLpNorm_schrodingerPropagator_adjoint_le_top {s t : ℝ} (hst : s ≠ t)
+/-- **The dispersive estimate for the Schrödinger propagator**, in the form of the hypothesis of
+the abstract Strichartz theorems of `TauCeti.Analysis.PDE.Strichartz.Admissible`: the time
+pairings `S(s) S(t)* = S(s - t)` decay from `L¹` to `L^∞` like `(4π|s - t|)^{-n/2}`. -/
+theorem eLpNorm_schrodingerPropagator_adjoint_le_top {s t : ℝ} (hst : s ≠ t)
     (g : Lp ℂ 2 (volume : Measure E)) :
     eLpNorm (schrodingerPropagator ℂ s (((schrodingerPropagator ℂ t)†) g)) ∞ volume ≤
       ENNReal.ofReal ((4 * Real.pi) ^ (-((Module.finrank ℝ E : ℝ) / 2))) *

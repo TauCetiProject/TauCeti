@@ -167,6 +167,26 @@ theorem two_le_of_admissible (hq : 0 < q) (hr0 : r ≠ 0)
   exact ENNReal.two_le_of_toReal_inv_le hr0 (by nlinarith)
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- In dimension `n ≥ 1`, the spatial exponent `r ≠ 0` of an admissible pair
+`2 / q + n / r = n / 2`, with any time exponent `q`, including `q = ∞`, satisfies `2 ≤ r`. -/
+theorem two_le_of_admissible_of_finrank_pos {q : ℝ≥0∞} (hE : 0 < Module.finrank ℝ E)
+    (hr0 : r ≠ 0)
+    (hqr : 2 * (q⁻¹).toReal + Module.finrank ℝ E * (r⁻¹).toReal = Module.finrank ℝ E / 2) :
+    2 ≤ r := by
+  have hn0 : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hE
+  exact ENNReal.two_le_of_toReal_inv_le hr0 (by nlinarith [ENNReal.toReal_nonneg (a := q⁻¹)])
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- Admissibility `2 / q + n / r = n / 2` with `0 < q` forces `n > 0`. -/
+theorem finrank_pos_of_admissible (hq : 0 < q)
+    (hqr : 2 / (q : ℝ) + Module.finrank ℝ E * (r⁻¹).toReal = Module.finrank ℝ E / 2) :
+    0 < Module.finrank ℝ E := by
+  refine Nat.pos_of_ne_zero fun h ↦ ?_
+  have hq0 : (0 : ℝ) < 2 / q := div_pos two_pos (by exact_mod_cast hq)
+  simp only [h, Nat.cast_zero, zero_mul, add_zero, zero_div] at hqr
+  linarith
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The Hölder conjugate `r'` of the space exponent of an admissible pair `2 / q + n / r = n / 2`
 with `0 < q` is finite, since `2 ≤ r`. -/
 theorem ne_top_of_admissible (hq : 0 < q)
