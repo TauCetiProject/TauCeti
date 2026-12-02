@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.GroupTheory.Solvable
 public import TauCeti.Algebra.Group.Prod
+public import TauCeti.Algebra.Group.Hom.TwistedNorm
 
 /-!
 # Semidirect products and multiplication of normalizing subgroups
@@ -32,6 +33,10 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
 * `SemidirectProduct.inr_mul_inl_pow`: when `a` fixes `t`, powers of `inr a * inl t` are computed
   coordinatewise; `SemidirectProduct.inr_mul_inl_pow_of_pow_eq_one`: if moreover `t ^ n = 1`, the
   `n`-th power is `inr (a ^ n)`.
+* `TauCeti.inl_mul_inr_pow`: the powers of `inl n * inr g` are given by the twisted norms of `n`
+  under `φ g`.
+* `TauCeti.inl_mul_inl_mul_inr_mul_inv`: conjugating `inl a * inr g` by `inl x` replaces
+  `a` by `x * a * (φ g x)⁻¹`.
 * `SemidirectProduct.commute_inr_iff`: commuting with `inr a` in coordinates.
 * `SemidirectProduct.mul_inl_mul_inv_of_comm`: when the normal factor is commutative, conjugating
   a translation applies the action of the acting component.
@@ -640,3 +645,27 @@ theorem prodActionMulEquiv_inr (e : E) :
 end ProductAction
 
 end MonoidHom
+
+namespace TauCeti
+
+open SemidirectProduct
+
+/-- The powers of `inl n * inr g` are given by the twisted norms of `n` under `φ g`:
+`(inl n * inr g) ^ k = inl (n * φ g n * ⋯ * (φ g)^(k - 1) n) * inr (g ^ k)`. -/
+theorem inl_mul_inr_pow {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} (n : N) (g : Q)
+    (k : ℕ) :
+    (inl n * inr g : N ⋊[φ] Q) ^ k = inl ((φ g).toMonoidHom.twistedNorm k n) * inr (g ^ k) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ', ih]
+    ext <;> simp [MonoidHom.twistedNorm_succ, pow_succ', mul_assoc, -map_pow]
+
+/-- Conjugating `inl a * inr g` by `inl x` twists `a` by `x`:
+`inl x * (inl a * inr g) * (inl x)⁻¹ = inl (x * a * (φ g x)⁻¹) * inr g`. -/
+theorem inl_mul_inl_mul_inr_mul_inv {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
+    (x a : N) (g : Q) :
+    (inl x * (inl a * inr g) * (inl x)⁻¹ : N ⋊[φ] Q) = inl (x * a * (φ g x)⁻¹) * inr g := by
+  ext <;> simp [mul_assoc]
+
+end TauCeti

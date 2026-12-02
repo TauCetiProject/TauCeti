@@ -153,7 +153,7 @@ theorem repeatedIntegralAtTop_sub {g₁ g₂ : ℝ → E} {t : ℝ} {j : ℕ}
 
 /-- If `(τ - t)^j g(τ)` is integrable on `(t, ∞)`, then the repeated integral of order `j` is
 integrable on `(t, ∞)`. -/
-theorem integrableOn_repeatedIntegralAtTop [CompleteSpace E] {g : ℝ → E} {t : ℝ} {j : ℕ}
+theorem integrableOn_repeatedIntegralAtTop {g : ℝ → E} {t : ℝ} {j : ℕ}
     (hg : IntegrableOn (fun τ ↦ (τ - t) ^ j • g τ) (Ioi t)) :
     IntegrableOn (repeatedIntegralAtTop g j) (Ioi t) := by
   cases j with
@@ -166,7 +166,7 @@ theorem integrableOn_repeatedIntegralAtTop [CompleteSpace E] {g : ℝ → E} {t 
 /-- **Repeated integration** (Cauchy's formula, from `+∞`): if `(τ - t)^j g(τ)` is integrable on
 `(t, ∞)`, then the repeated integral of order `j + 1` at `t` is `-∫_t^∞` of the one of order
 `j`. -/
-theorem repeatedIntegralAtTop_succ_eq_neg_integral [CompleteSpace E] {g : ℝ → E} {t : ℝ} {j : ℕ}
+theorem repeatedIntegralAtTop_succ_eq_neg_integral {g : ℝ → E} {t : ℝ} {j : ℕ}
     (hg : IntegrableOn (fun τ ↦ (τ - t) ^ j • g τ) (Ioi t)) :
     repeatedIntegralAtTop g (j + 1) t = -∫ s in Ioi t, repeatedIntegralAtTop g j s := by
   cases j with

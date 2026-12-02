@@ -412,6 +412,13 @@ theorem map_trans {P : Type*} [AddCommMonoid P] [Module R P]
   intro x
   simp
 
+/-- Transporting a finitely generated homogeneous piece across a linear equivalence preserves finite
+generation. -/
+instance finite_map_piece (G : InternalGrading R M ι) (e : M ≃ₗ[R] N) (p : ι)
+    [Module.Finite R (G.piece p)] : Module.Finite R ((G.map e).piece p) := by
+  rw [map_piece]
+  infer_instance
+
 end Map
 
 section RangeCoe

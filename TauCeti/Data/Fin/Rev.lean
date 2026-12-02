@@ -23,6 +23,9 @@ restated over the natural numbers `m ≤ n` with `m = n - j`: `Fin.forall_imp_su
 Cast into an additive commutative group with one, the reversal of `i : Fin n` is `n - 1 - i`:
 `Fin.natCast_val_rev`.
 
+The transposition of an index `a` and its reverse commutes with the reversal:
+`Fin.rev_swap_rev_apply`.
+
 `Fin.neg_one_pow_rev_add_rev_add_one` shows that reversing both indices preserves the sign
 `(-1) ^ (i + j + 1)`. This is the parity identity used by signed graph automorphisms.
 `Fin.neg_one_pow_val_rev_mul` compares the signs `(-1) ^ j` and `(-1) ^ (n - j)` with the
@@ -54,6 +57,11 @@ theorem natCast_val_rev {R : Type*} [AddCommGroupWithOne R] {n : ℕ} (i : Fin n
   rw [Fin.val_rev, Nat.cast_sub i.isLt]
   push_cast
   abel
+
+/-- The transposition of `a` and `rev a` commutes with `rev`. -/
+theorem rev_swap_rev_apply {n : ℕ} (a i : Fin n) :
+    (Equiv.swap a a.rev i).rev = Equiv.swap a a.rev i.rev := by
+  rw [rev_injective.map_swap, rev_rev, Equiv.swap_comm]
 
 /-- Reversing both indices of a pair in `Fin n` preserves the parity of their sum, so the sign
 `(-1) ^ (i + j + 1)` attached to a root `ε_i - ε_j` is unchanged by the reversal. -/

@@ -32,6 +32,7 @@ other zero lies in the open critical strip `0 < Re s < 1`.
 
 * `TauCeti.meromorphic_riemannZeta`: `riemannZeta` is meromorphic on `ℂ`.
 * `TauCeti.meromorphicOrderAt_riemannZeta_one`: `meromorphicOrderAt riemannZeta 1 = -1`.
+* `TauCeti.not_analyticAt_riemannZeta_one`: `riemannZeta` is not analytic at `1`.
 * `TauCeti.meromorphicOrderAt_riemannZeta_pos_iff`:
   `0 < meromorphicOrderAt riemannZeta s ↔ riemannZeta s = 0`.
 * `TauCeti.zeroFreeRightOf_riemannZeta_iff`:
@@ -83,6 +84,12 @@ theorem meromorphicOrderAt_riemannZeta_one :
     meromorphicOrderAt riemannZeta 1 = -1 := by
   simpa using (meromorphic_riemannZeta 1).meromorphicOrderAt_eq_neg_one_of_tendsto_sub_smul
     one_ne_zero riemannZeta_residue_one
+
+/-- The Riemann zeta function is not analytic at its pole `1`. -/
+theorem not_analyticAt_riemannZeta_one : ¬ AnalyticAt ℂ riemannZeta 1 := fun h ↦ by
+  have h0 := h.meromorphicOrderAt_nonneg
+  rw [meromorphicOrderAt_riemannZeta_one] at h0
+  exact absurd h0 (by decide)
 
 /-- The Riemann zeta function has positive meromorphic order at `s` if and only if
 `riemannZeta s = 0`. -/
