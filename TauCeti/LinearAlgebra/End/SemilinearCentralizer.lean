@@ -44,9 +44,6 @@ endomorphisms as the image of the endomorphism ring of `D`.
   lies in `Z(σ)` exactly when `σ a = a`.
 * `TauCeti.map_conjAlgEquiv_semilinearCentralizer`: conjugating by a linear equivalence `u`
   identifies `Z(φ)` with `Z(u φ u⁻¹)`.
-* `TauCeti.linearIndependent_of_intertwining`: `E`-linear maps `V → W` intertwining `φ` with a
-  `σ`-semilinear map of `W` that are linearly independent over `F` are linearly independent over
-  `E`.
 * `TauCeti.linearIndependent_of_semilinearCentralizer`: linear independence over `F` in `Z(φ)`
   implies linear independence over `E`.
 * `TauCeti.finrank_semilinearCentralizer_le`: `dim_F Z(φ) ≤ (dim_E V)²`, with its rank form
@@ -136,36 +133,9 @@ end Semiring
 
 section Descent
 
-variable {F E V W : Type*} [CommRing F] [Field E] [Algebra F E] [AddCommGroup V] [Module E V]
-  [AddCommGroup W] [Module E W] [Module F W] [IsScalarTower F E W] {σ : E →+* E} {φ : V →ₛₗ[σ] V}
-
-/-- **Descent for semilinear intertwiners.** If every element of `E` fixed by `σ` comes from `F`
-and `φ` is surjective, a family of `E`-linear maps `f i : V → W` intertwining `φ` with a
-`σ`-semilinear map `ψ` (`f i ∘ φ = ψ ∘ f i`) that is linearly independent over `F` is linearly
-independent over `E`. -/
-theorem linearIndependent_of_intertwining
-    (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range) (hφ : Function.Surjective φ)
-    {ψ : W →ₛₗ[σ] W} {ι : Type*} {f : ι → V →ₗ[E] W} (hf : ∀ i v, f i (φ v) = ψ (f i v))
-    (hli : LinearIndependent F f) : LinearIndependent E f := by
-  -- `g ↦ ψ ∘ g` is `σ`-semilinear, `g ↦ g ∘ φ` is linear and injective, and they agree on the
-  -- intertwiners.
-  let P : (V →ₗ[E] W) →ₛₗ[σ] V → W :=
-    { toFun g := ψ ∘ g
-      map_add' g h := by ext; simp
-      map_smul' a g := by ext; simp }
-  let Q : (V →ₗ[E] W) →ₗ[E] V → W :=
-    { toFun g := g ∘ φ
-      map_add' g h := by ext; simp
-      map_smul' a g := by ext; simp }
-  have hQ : Function.Injective Q := fun g h hgh ↦
-    LinearMap.ext fun v ↦ by
-      obtain ⟨w, rfl⟩ := hφ v
-      exact congr_fun hgh w
-  exact LinearIndependent.extend_scalars_of_semilinear_eq hfix P Q hQ
-    (fun i ↦ funext fun v ↦ (hf i v).symm) hli
-
-variable [Module F V] [IsScalarTower F E V]
-  {hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E a}
+variable {F E V : Type*} [CommRing F] [Field E] [Algebra F E]
+  [AddCommGroup V] [Module E V] [Module F V] [IsScalarTower F E V]
+  {σ : E →+* E} {hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E a} {φ : V →ₛₗ[σ] V}
 
 /-- **Descent for the semilinear centralizer.** If every element of `E` fixed by `σ` comes from
 `F` and `φ` is surjective, a family in `Z(φ)` that is linearly independent over `F` is linearly
@@ -192,9 +162,8 @@ bound on the rank. -/
 theorem rank_semilinearCentralizer_le [FiniteDimensional E V]
     (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range) (hφ : Function.Surjective φ) :
     Module.rank F (semilinearCentralizer F σ hσ φ) ≤ (Module.finrank E V ^ 2 : ℕ) := by
-  refine rank_le fun s hs ↦ ?_
-  have h := (linearIndependent_of_semilinearCentralizer hfix hφ hs).fintype_card_le_finrank
-  rwa [Fintype.card_coe, Module.finrank_linearMap, ← sq] at h
+  rw [sq, ← Subalgebra.rank_toSubmodule]
+  exact rank_le_of_intertwining hfix hφ fun _ ↦ (mem_semilinearCentralizer_iff (hσ := hσ)).1
 
 /-- The semilinear centralizer is finite-dimensional over `F` when `V` is finite-dimensional over
 `E`, every element of `E` fixed by `σ` comes from `F` and `φ` is surjective. -/

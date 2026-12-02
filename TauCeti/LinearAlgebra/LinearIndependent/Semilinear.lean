@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Tower
+public import Mathlib.LinearAlgebra.Dimension.Finite
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
@@ -21,8 +24,10 @@ over `F`: `LinearIndependent.extend_scalars_of_semilinear_eq`.
 Taking `P` to be a `σ`-semilinear endomorphism of `M` and `Q` the identity recovers the
 injectivity half of Galois descent for vector spaces (Speiser's lemma): vectors fixed by `P`
 that are linearly independent over `F` stay linearly independent over `E`. The equalizer
-form also covers endomorphisms commuting with a semilinear map `φ`, taking `P g = φ ∘ g` and
-`Q g = g ∘ φ`, where only surjectivity of `φ` is needed.
+form also covers `E`-linear maps `f : V → W` intertwining a surjective `σ`-semilinear map `φ`
+of `V` with a `σ`-semilinear map `ψ` of `W` (`f ∘ φ = ψ ∘ f`), taking `P g = ψ ∘ g` and
+`Q g = g ∘ φ`: `TauCeti.linearIndependent_of_intertwining`. Hence an `F`-subspace of such
+intertwiners has dimension at most `dim_E V · dim_E W` (`TauCeti.rank_le_of_intertwining`).
 
 The proof is the minimal-relation argument of Artin's proof of Dedekind's independence of
 characters (Mathlib's `linearIndependent_monoidHom`), also used by Mathlib for
@@ -80,3 +85,60 @@ theorem LinearIndependent.extend_scalars_of_semilinear_eq {F E M N ι : Type*} [
     rw [← hl', linearCombination_apply, Finsupp.sum]
     exact Finset.sum_congr rfl fun j _ ↦ by rw [← ha j, algebraMap_smul]
   simpa [ha0, hl'i] using ha i
+
+namespace TauCeti
+
+section Descent
+
+variable {F E V W : Type*} [CommRing F] [Field E] [Algebra F E] [AddCommGroup V] [Module E V]
+  [AddCommGroup W] [Module E W] [Module F W] [IsScalarTower F E W] {σ : E →+* E} {φ : V →ₛₗ[σ] V}
+
+/-- **Descent for semilinear intertwiners.** If every element of `E` fixed by `σ` comes from `F`
+and `φ` is surjective, a family of `E`-linear maps `f i : V → W` intertwining `φ` with a
+`σ`-semilinear map `ψ` (`f i ∘ φ = ψ ∘ f i`) that is linearly independent over `F` is linearly
+independent over `E`. -/
+theorem linearIndependent_of_intertwining
+    (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range) (hφ : Function.Surjective φ)
+    {ψ : W →ₛₗ[σ] W} {ι : Type*} {f : ι → V →ₗ[E] W} (hf : ∀ i v, f i (φ v) = ψ (f i v))
+    (hli : LinearIndependent F f) : LinearIndependent E f := by
+  -- `g ↦ ψ ∘ g` is `σ`-semilinear, `g ↦ g ∘ φ` is linear and injective, and they agree on the
+  -- intertwiners.
+  let P : (V →ₗ[E] W) →ₛₗ[σ] V → W :=
+    { toFun g := ψ ∘ g
+      map_add' g h := by ext; simp
+      map_smul' a g := by ext; simp }
+  let Q : (V →ₗ[E] W) →ₗ[E] V → W :=
+    { toFun g := g ∘ φ
+      map_add' g h := by ext; simp
+      map_smul' a g := by ext; simp }
+  have hQ : Function.Injective Q := fun g h hgh ↦
+    LinearMap.ext fun v ↦ by
+      obtain ⟨w, rfl⟩ := hφ v
+      exact congr_fun hgh w
+  exact LinearIndependent.extend_scalars_of_semilinear_eq hfix P Q hQ
+    (fun i ↦ funext fun v ↦ (hf i v).symm) hli
+
+end Descent
+
+section Dimension
+
+variable {F E V W : Type*} [Field F] [Field E] [Algebra F E] [AddCommGroup V] [Module E V]
+  [AddCommGroup W] [Module E W] [Module F W] [IsScalarTower F E W] {σ : E →+* E} {φ : V →ₛₗ[σ] V}
+
+/-- **Dimension of a space of semilinear intertwiners.** If every element of `E` fixed by `σ`
+comes from `F` and `φ` is surjective, an `F`-subspace `S` of `V →ₗ[E] W` whose members intertwine
+`φ` with a `σ`-semilinear map `ψ` has `dim_F S ≤ dim_E V · dim_E W`, as a bound on the rank. -/
+theorem rank_le_of_intertwining [FiniteDimensional E V] [FiniteDimensional E W]
+    (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range) (hφ : Function.Surjective φ)
+    {ψ : W →ₛₗ[σ] W} {S : Submodule F (V →ₗ[E] W)}
+    (hS : ∀ f ∈ S, ∀ v, f (φ v) = ψ (f v)) :
+    Module.rank F S ≤ (Module.finrank E V * Module.finrank E W : ℕ) := by
+  refine rank_le fun s hs ↦ ?_
+  have h := (linearIndependent_of_intertwining hfix hφ (f := fun i : s ↦ ((i : S) : V →ₗ[E] W))
+    (fun i ↦ hS _ (i : S).property) (hs.map' S.subtype (Submodule.ker_subtype _))
+    ).fintype_card_le_finrank
+  rwa [Fintype.card_coe, Module.finrank_linearMap] at h
+
+end Dimension
+
+end TauCeti

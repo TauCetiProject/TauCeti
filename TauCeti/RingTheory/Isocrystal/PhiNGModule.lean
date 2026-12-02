@@ -44,10 +44,10 @@ map `L ⊗[F] Hom(D, D') → Hom_L(D, D')` is injective
 `dim_F End(D) ≤ (dim_L D)²` (`TauCeti.PhiNGModule.finrank_endSubalgebra_le`). The proof uses only
 the Frobenius, and the action of `G` alone would not suffice. On the unit module `L`, with
 `φ = σ` and `N = 0`, multiplication by `a` is an endomorphism exactly when `a` is fixed by `σ` and
-by `G` (`TauCeti.PhiNGModule.mulLeft_mem_endSubalgebra_unit_iff`). For `K` a quadratic unramified
-extension of `ℚ_p`, the elements of `ℚ_p^nr` fixed by `G_K` form `K`, of dimension `2` over
-`ℚ_p`, and only the condition with `σ` cuts them down to `ℚ_p`. In general the unit module has
-endomorphism algebra `F` (`TauCeti.PhiNGModule.endSubalgebra_unit_eq_bot`).
+by `G` (`TauCeti.PhiNGModule.mulLeft_mem_endSubalgebra_tensorUnit_iff`). For `K` a quadratic
+unramified extension of `ℚ_p`, the elements of `ℚ_p^nr` fixed by `G_K` form `K`, of dimension
+`2` over `ℚ_p`, and only the condition with `σ` cuts them down to `ℚ_p`. In general the unit
+module has endomorphism algebra `F` (`TauCeti.PhiNGModule.endSubalgebra_tensorUnit_eq_bot`).
 
 A `(φ, N, G)`-module restricts along any monoid homomorphism `H →* G`, for instance to a subgroup
 of `G`, keeping its Frobenius and monodromy (`TauCeti.PhiNGModule.restrict`); morphisms restrict
@@ -60,7 +60,7 @@ to morphisms.
 * `TauCeti.PhiNGModule.endSubalgebra M`: the `F`-subalgebra of endomorphisms in
   `Module.End L D`.
 * `TauCeti.PhiNGModule.restrict M f hD`: the restriction of `M` along `f : H →* G`.
-* `TauCeti.PhiNGModule.unit`: the unit object `L`, with `φ = σ`, `N = 0` and the given action.
+* `TauCeti.PhiNGModule.tensorUnit`: the unit object `L`, with `φ = σ`, `N = 0` and the given action.
 
 ## Main results
 
@@ -72,7 +72,8 @@ to morphisms.
   `L ⊗[F] End(D) → End_L(D)`, by `TauCeti.PhiNGModule.endSubalgebra_toSubmodule`.
 * `TauCeti.PhiNGModule.finrank_homSubmodule_le`, `TauCeti.PhiNGModule.finrank_endSubalgebra_le`:
   `dim_F Hom(D, D') ≤ dim_L D · dim_L D'` and `dim_F End(D) ≤ (dim_L D)²`.
-* `TauCeti.PhiNGModule.endSubalgebra_unit_eq_bot`: the unit object has endomorphism algebra `F`.
+* `TauCeti.PhiNGModule.endSubalgebra_tensorUnit_eq_bot`: the unit object has endomorphism
+  algebra `F`.
 
 ## References
 
@@ -240,10 +241,8 @@ theorem injective_liftBaseChange_homSubmodule
 `dim_F Hom(D, D') ≤ dim_L D · dim_L D'`, as a bound on the rank. -/
 theorem rank_homSubmodule_le [FiniteDimensional L D] [FiniteDimensional L D']
     (hfix : ∀ x : L, σ x = x → x ∈ (algebraMap F L).range) :
-    Module.rank F (M.homSubmodule M') ≤ (finrank L D * finrank L D' : ℕ) := by
-  refine rank_le fun s hs ↦ ?_
-  have h := (M.linearIndependent_of_homSubmodule M' hfix hs).fintype_card_le_finrank
-  rwa [Fintype.card_coe, Module.finrank_linearMap] at h
+    Module.rank F (M.homSubmodule M') ≤ (finrank L D * finrank L D' : ℕ) :=
+  rank_le_of_intertwining hfix M.frobenius_bijective.surjective fun _ hf ↦ hf.1
 
 /-- The morphisms between finite-dimensional `(φ, N, G)`-modules form a finite-dimensional
 `F`-vector space when every element of `L` fixed by `σ` comes from `F`. -/
@@ -319,14 +318,14 @@ theorem homSubmodule_le_homSubmodule_restrict [SMulCommClass G F L] [SMulCommCla
 
 end Restrict
 
-section Unit
+section TensorUnit
 
 variable {F : Type*} [CommRing F] [Algebra F L] {σ : L ≃ₐ[F] L}
 variable (c)
 
 /-- The **unit** `(φ, N, G)`-module: `L` itself with Frobenius `σ`, monodromy `0` and the given
 action of `G`, which has to commute with `σ`. -/
-def unit (hσ : ∀ (g : G) (a : L), g • σ a = σ (g • a)) : PhiNGModule σ c G L where
+def tensorUnit (hσ : ∀ (g : G) (a : L), g • σ a = σ (g • a)) : PhiNGModule σ c G L where
   frobenius := (σ : L →+* L).toSemilinearMap
   frobenius_bijective := σ.bijective
   monodromy := 0
@@ -337,19 +336,19 @@ def unit (hσ : ∀ (g : G) (a : L), g • σ a = σ (g • a)) : PhiNGModule σ
 variable {c} (hσ : ∀ (g : G) (a : L), g • σ a = σ (g • a))
 
 @[simp]
-theorem unit_frobenius_apply (a : L) : (unit c hσ).frobenius a = σ a := (rfl)
+theorem tensorUnit_frobenius_apply (a : L) : (tensorUnit c hσ).frobenius a = σ a := (rfl)
 
 @[simp]
-theorem unit_monodromy : (unit c hσ).monodromy = 0 := (rfl)
+theorem tensorUnit_monodromy : (tensorUnit c hσ).monodromy = 0 := (rfl)
 
 variable [SMulCommClass G F L]
 
 /-- Multiplication by `a` is an endomorphism of the unit `(φ, N, G)`-module exactly when `a` is
 fixed by `σ` and by `G`. -/
-theorem mulLeft_mem_endSubalgebra_unit_iff (a : L) :
-    LinearMap.mulLeft L a ∈ (unit c hσ).endSubalgebra ↔ σ a = a ∧ ∀ g : G, g • a = a := by
-  simp only [mem_endSubalgebra_iff, LinearMap.mulLeft_apply, unit_frobenius_apply, map_mul,
-    unit_monodromy, LinearMap.zero_apply, mul_zero, implies_true, smul_mul', true_and]
+theorem mulLeft_mem_endSubalgebra_tensorUnit_iff (a : L) :
+    LinearMap.mulLeft L a ∈ (tensorUnit c hσ).endSubalgebra ↔ σ a = a ∧ ∀ g : G, g • a = a := by
+  simp only [mem_endSubalgebra_iff, LinearMap.mulLeft_apply, tensorUnit_frobenius_apply, map_mul,
+    tensorUnit_monodromy, LinearMap.zero_apply, mul_zero, implies_true, smul_mul', true_and]
   refine ⟨fun ⟨h₁, h₂⟩ ↦ ⟨?_, fun g ↦ ?_⟩, fun ⟨h₁, h₂⟩ ↦ ⟨fun x ↦ by rw [h₁], fun g x ↦ ?_⟩⟩
   · simpa using (h₁ 1).symm
   · simpa using (h₂ g 1).symm
@@ -358,16 +357,14 @@ theorem mulLeft_mem_endSubalgebra_unit_iff (a : L) :
 /-- **The unit object has endomorphism algebra `F`.** If every element of `L` fixed by `σ` comes
 from `F`, the endomorphisms of the unit `(φ, N, G)`-module are the multiplications by elements
 of `F`. -/
-theorem endSubalgebra_unit_eq_bot (hfix : ∀ x : L, σ x = x → x ∈ (algebraMap F L).range) :
-    (unit c hσ).endSubalgebra = ⊥ := by
+theorem endSubalgebra_tensorUnit_eq_bot (hfix : ∀ x : L, σ x = x → x ∈ (algebraMap F L).range) :
+    (tensorUnit c hσ).endSubalgebra = ⊥ := by
   refine eq_bot_iff.2 fun f hf ↦ ?_
   have hf₁ : σ (f 1) = f 1 := by simpa using ((mem_endSubalgebra_iff.1 hf).1 1).symm
   obtain ⟨a, ha⟩ := hfix _ hf₁
-  refine Algebra.mem_bot.2 ⟨a, LinearMap.ext fun x ↦ ?_⟩
-  rw [Module.algebraMap_end_apply, ← algebraMap_smul L a x, ha, smul_eq_mul, mul_comm,
-    ← smul_eq_mul, ← f.map_smul, smul_eq_mul, mul_one]
+  exact Algebra.mem_bot.2 ⟨a, LinearMap.ext_ring (by simp [← ha, Algebra.smul_def])⟩
 
-end Unit
+end TensorUnit
 
 end PhiNGModule
 
