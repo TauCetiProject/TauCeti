@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Hodge.IntegralCategory
 public import TauCeti.Geometry.Hodge.WeilOperator
 
 /-!
@@ -35,6 +36,8 @@ The convention follows Voisin, *Hodge Theory and Complex Algebraic Geometry I*, 
 * `TauCeti.Hodge.HodgeStructureOn.tateTwist_weilOperator`: a Tate twist has the same Weil
   operator.
 * `TauCeti.Hodge.HodgeStructure.Hom.tateTwist`: the induced operation on Hodge morphisms.
+* `TauCeti.Hodge.HodgeStructureCat.tateTwist`: the Tate twist as a faithful additive functor
+  between categories of integral pure Hodge structures.
 * `TauCeti.Hodge.IsPolarization.tateTwist`: a polarizing form remains polarizing after twisting.
 * `TauCeti.Hodge.IsPolarization.of_F_eq_F_add`: the same for a structure that is a Tate twist only
   up to the identification of propositionally equal weights.
@@ -47,7 +50,7 @@ namespace TauCeti.Hodge
 
 open scoped ComplexOrder
 
-universe u v u₁ v₁ u₂ v₂ u₃ v₃
+universe u v u₁ v₁ u₂ v₂
 
 namespace HodgeStructureOn
 
@@ -160,17 +163,15 @@ end HodgeStructureOn
 
 namespace HodgeStructure.Hom
 
-variable {V₁ : Type u₁} {V₂ : Type u₂} {V₃ : Type u₃}
-variable {W₁ : Type v₁} {W₂ : Type v₂} {W₃ : Type v₃}
-variable [AddCommGroup V₁] [AddCommGroup V₂] [AddCommGroup V₃]
+variable {V₁ : Type u₁} {V₂ : Type u₂}
+variable {W₁ : Type v₁} {W₂ : Type v₂}
+variable [AddCommGroup V₁] [AddCommGroup V₂]
 variable [AddCommGroup W₁] [Module ℂ W₁]
 variable [AddCommGroup W₂] [Module ℂ W₂]
-variable [AddCommGroup W₃] [Module ℂ W₃]
-variable {ι₁ : V₁ →ₗ[ℤ] W₁} {ι₂ : V₂ →ₗ[ℤ] W₂} {ι₃ : V₃ →ₗ[ℤ] W₃}
-variable {h₁ : IsBaseChange ℂ ι₁} {h₂ : IsBaseChange ℂ ι₂} {h₃ : IsBaseChange ℂ ι₃}
+variable {ι₁ : V₁ →ₗ[ℤ] W₁} {ι₂ : V₂ →ₗ[ℤ] W₂}
+variable {h₁ : IsBaseChange ℂ ι₁} {h₂ : IsBaseChange ℂ ι₂}
 variable {n : ℤ}
 variable {source : HodgeStructure h₁ n} {target : HodgeStructure h₂ n}
-variable {third : HodgeStructure h₃ n}
 
 /-- A Hodge morphism induces a morphism between the same Tate twists of its source and target. -/
 noncomputable def tateTwist (f : Hom source target) (m : ℤ) :
@@ -194,21 +195,50 @@ theorem tateTwist_apply (f : Hom source target) (m : ℤ) (x : W₁) :
     simp
   exact LinearMap.congr_fun hmaps x
 
-/-- Tate twist preserves identity morphisms. -/
-@[simp]
-theorem tateTwist_id (source : HodgeStructure h₁ n) (m : ℤ) :
-    (id source).tateTwist m = id (source.tateTwist m) := by
-  ext x
-  simp
-
-/-- Tate twist preserves composition of Hodge morphisms. -/
-@[simp]
-theorem tateTwist_comp (g : Hom target third) (f : Hom source target) (m : ℤ) :
-    (g.comp f).tateTwist m = (g.tateTwist m).comp (f.tateTwist m) := by
-  ext x
-  simp
-
 end HodgeStructure.Hom
+
+namespace HodgeStructureCat
+
+open CategoryTheory
+
+variable {n : ℤ}
+
+/-- The `m`-th Tate twist as a functor from integral pure Hodge structures of weight `n` to those
+of weight `n - 2m`. It keeps the lattice, the complexification and the underlying integral maps,
+and shifts the Hodge filtration by `m`. -/
+@[expose]
+noncomputable def tateTwist (m : ℤ) : HodgeStructureCat.{u} n ⥤ HodgeStructureCat.{u} (n - 2 * m)
+    where
+  obj X := of X.isBaseChangeComplex (X.hs.tateTwist m)
+  map f := HodgeStructure.Hom.tateTwist f m
+  map_id _ := HodgeStructure.Hom.ext fun _ ↦ by simp
+  map_comp _ _ := HodgeStructure.Hom.ext fun _ ↦ by simp
+
+/-- The Tate twist of an object twists its Hodge structure and keeps its carriers. -/
+@[simp]
+theorem tateTwist_obj (m : ℤ) (X : HodgeStructureCat.{u} n) :
+    (tateTwist m).obj X = of X.isBaseChangeComplex (X.hs.tateTwist m) :=
+  rfl
+
+/-- The Tate twist of a morphism is the twisted Hodge morphism. -/
+@[simp]
+theorem tateTwist_map (m : ℤ) {X Y : HodgeStructureCat.{u} n} (f : X ⟶ Y) :
+    (tateTwist m).map f = HodgeStructure.Hom.tateTwist f m :=
+  rfl
+
+noncomputable instance (m : ℤ) : (tateTwist (n := n) m).Faithful where
+  map_injective {_ _ f g} h := by
+    have h' : f.tateTwist m = g.tateTwist m := h
+    exact hom_ext (by simpa using congrArg HodgeStructure.Hom.toIntLinearMap h')
+
+noncomputable instance (m : ℤ) : (tateTwist (n := n) m).Additive where
+  map_add {_ _ f g} := by
+    apply hom_ext
+    rw [add_toIntLinearMap ((tateTwist m).map f)]
+    simp
+    rfl
+
+end HodgeStructureCat
 
 variable {V : Type u} {Vℂ : Type v}
 variable [AddCommGroup V] [AddCommGroup Vℂ] [Module ℂ Vℂ]
