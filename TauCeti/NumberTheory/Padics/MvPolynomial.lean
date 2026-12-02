@@ -8,12 +8,12 @@ module
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 
-import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Analysis.Normed.Group.Ultra
 import Mathlib.Data.Nat.Prime.Infinite
 import Mathlib.Topology.Algebra.Module.PerfectSpace
 import Mathlib.Topology.Algebra.MvPolynomial
 import Mathlib.Topology.Baire.CompleteMetrizable
+import TauCeti.Algebra.MvPolynomial.Funext
 import TauCeti.Topology.Algebra.MvPolynomial.AlgebraicIndependent
 
 /-!
@@ -38,9 +38,7 @@ theorem exists_injective_aeval_padicInt_isUnit {ι : Type*} [Finite ι]
       Function.Injective (aeval b : MvPolynomial ι ℤ →ₐ[ℤ] ℤ_[p]) ∧ IsUnit (aeval b P) := by
   classical
   let := Fintype.ofFinite ι
-  obtain ⟨a, ha⟩ : ∃ a : ι → ℤ, eval a P ≠ 0 := by
-    by_contra! h
-    exact hP (MvPolynomial.funext fun a ↦ by simpa only [map_zero] using h a)
+  obtain ⟨a, ha⟩ := MvPolynomial.exists_eval_ne_zero hP
   obtain ⟨p, hp, hprime⟩ := Nat.exists_infinite_primes ((eval a P).natAbs + 1)
   have : Fact p.Prime := ⟨hprime⟩
   have ha' : ‖((eval a P : ℤ) : ℚ_[p])‖ = 1 := by
