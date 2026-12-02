@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.Morse.NormalForm
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Analysis.Calculus.Morse.NormalForm
 import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
@@ -132,22 +132,20 @@ theorem exists_contMDiffOn_apply_symm_apply_eq {Ω : ∀ x, V x →L[ℝ] V x �
       ((tendsto_morseCongruence hβ₀).comp hT).eventually h1.eventually_nhds,
       hT.eventually (eventually_morseCongruence_apply_of_eq_mul hβ₀ ε)] with y hy hyd hyi hyc
     exact ⟨hy, hyd, hyi, hyc (hβsymm hy) (hβsymm hx₀)⟩
-  set U := interior {y | y ∈ e.baseSet ∧
-      ContDiffAt ℝ n (fun p : (F →L[ℝ] F →L[ℝ] ℝ) × (F →L[ℝ] F →L[ℝ] ℝ) ↦
-        morseCongruence p.1 p.2) (β y, β x₀) ∧ (P y).IsInvertible ∧
-      ∀ u v, β y (P y u) (P y v) = β x₀ u v}
-  have hUS {y : B} (hy : y ∈ U) := interior_subset hy
+  obtain ⟨U, hUS, hUo, hx₀U⟩ := eventually_nhds_iff.mp hS
   -- On `U`, `P` is `C^n` as the composite of the smooth congruence with the `C^n` forms.
-  have hP {y : B} (hy : y ∈ U) : ContMDiffAt IB 𝓘(ℝ, F →L[ℝ] F) n P y :=
-    ContDiffAt.comp_contMDiffAt (f := fun y ↦ (β y, β x₀)) (x := y) (hUS hy).2.1
-      (((hβ y (hUS hy).1).contMDiffAt (e.open_baseSet.mem_nhds (hUS hy).1)).prodMk_space
-        contMDiffAt_const)
-  refine ⟨U, isOpen_interior, mem_interior_iff_mem_nhds.mpr hS,
-    fun y hy ↦ (hUS hy).1, P, morseCongruence_self hβ₀, fun y hy ↦ (hP hy).contMDiffWithinAt,
-    fun y hy ↦ ?_, fun y hy ↦ (hUS hy).2.2.1, fun y hy u v ↦ ?_⟩
-  · exact (ContDiffAt.comp_contMDiffAt (hUS hy).2.2.1.contDiffAt_map_inverse
-      (hP hy)).contMDiffWithinAt
-  · rw [← hβ_apply (hUS hy).1, ← hβ_apply hx₀]
-    exact (hUS hy).2.2.2 u v
+  have hP {y : B} (hy : y ∈ U) : ContMDiffAt IB 𝓘(ℝ, F →L[ℝ] F) n P y := by
+    obtain ⟨hyb, hyd, -, -⟩ := hUS y hy
+    exact ContDiffAt.comp_contMDiffAt (f := fun y ↦ (β y, β x₀)) (x := y) hyd
+      (((hβ y hyb).contMDiffAt (e.open_baseSet.mem_nhds hyb)).prodMk_space contMDiffAt_const)
+  refine ⟨U, hUo, hx₀U, fun y hy ↦ (hUS y hy).1, P, morseCongruence_self hβ₀,
+    fun y hy ↦ (hP hy).contMDiffWithinAt, fun y hy ↦ ?_, fun y hy ↦ ?_, fun y hy u v ↦ ?_⟩
+  · obtain ⟨-, -, hyi, -⟩ := hUS y hy
+    exact (ContDiffAt.comp_contMDiffAt hyi.contDiffAt_map_inverse (hP hy)).contMDiffWithinAt
+  · obtain ⟨-, -, hyi, -⟩ := hUS y hy
+    exact hyi
+  · obtain ⟨hyb, -, -, hyc⟩ := hUS y hy
+    rw [← hβ_apply hyb, ← hβ_apply hx₀]
+    exact hyc u v
 
 end Bundle.Trivialization

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Symplectic
-public import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Frame
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal.Subbundle
+import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Frame
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Polar
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
