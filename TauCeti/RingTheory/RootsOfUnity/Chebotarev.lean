@@ -59,6 +59,16 @@ private abbrev binomMat {n : ℕ} (α β r : Fin n → ℕ) : Matrix (Fin n) (Fi
 private noncomputable abbrev shiftPowMat {n : ℕ} (α β : Fin n → ℕ) : Matrix (Fin n) (Fin n) ℚ[X] :=
   Matrix.of fun i j => (X + 1 : ℚ[X]) ^ (α j * β i)
 
+private lemma binomMat_eq_eval {n : ℕ} (α β r : Fin n → ℕ) :
+    binomMat α β r = Matrix.of fun i j =>
+      ((Polynomial.preHilbertPoly ℚ (r i) (r i)).comp (C (β i : ℚ) * X)).eval (α j : ℚ) := by
+  ext i j
+  simp only [binomMat, Matrix.of_apply, Polynomial.eval_comp, Polynomial.eval_mul,
+    Polynomial.eval_C, Polynomial.eval_X]
+  rw [← Nat.cast_mul, mul_comm (β i),
+    Polynomial.preHilbertPoly_eq_choose_add_sub ℚ (r i) (Nat.le_add_left (r i) _),
+    Nat.add_sub_cancel]
+
 private lemma det_choose_eq_zero_of_sum_le {n : ℕ} (α β r : Fin n → ℕ)
     (hsum : ∑ i, r i ≤ n * (n - 1) / 2)
     (hnot : ¬ ∃ σ : Equiv.Perm (Fin n), (fun i => (σ i : ℕ)) = r) :
@@ -72,14 +82,7 @@ private lemma det_choose_eq_zero_of_sum_le {n : ℕ} (α β r : Fin n → ℕ)
         ((Polynomial.natDegree_comp_C_mul_X_le _ _).trans_eq
           (Polynomial.natDegree_preHilbertPoly ℚ _ _))
         (Finset.mem_filter.1 hi).2⟩)
-  have hmat : binomMat α β r = Matrix.of fun i j => (Q i).eval (α j : ℚ) := by
-    ext i j
-    simp only [binomMat, Q, Matrix.of_apply, Polynomial.eval_comp, Polynomial.eval_mul,
-      Polynomial.eval_C, Polynomial.eval_X]
-    rw [← Nat.cast_mul, mul_comm (β i),
-      Polynomial.preHilbertPoly_eq_choose_add_sub ℚ (r i) (Nat.le_add_left (r i) _),
-      Nat.add_sub_cancel]
-  rw [hmat]
+  rw [binomMat_eq_eval]
   exact TauCeti.det_eq_zero_of_lt_card_natDegree_lt (fun j => (α j : ℚ)) Q hkQ
 
 private lemma det_choose_perm {n : ℕ} (α β : Fin n → ℕ) (σ : Equiv.Perm (Fin n)) :
@@ -98,13 +101,9 @@ private lemma det_choose_perm {n : ℕ} (α β : Fin n → ℕ) (σ : Equiv.Perm
       ((Equiv.Perm.sign σ : ℤ) : ℚ) * (binomMat α β fun i => (σ i : ℕ)).det := by
     have hmat : (Matrix.of fun j d : Fin n => (p d).eval (α j : ℚ)) =
         ((binomMat α β fun i => (σ i : ℕ)).submatrix σ.symm id)ᵀ := by
+      rw [binomMat_eq_eval]
       ext j d
-      simp only [Matrix.transpose_apply, Matrix.submatrix_apply, id_eq, Matrix.of_apply,
-        binomMat, p, Polynomial.eval_comp, Polynomial.eval_mul, Polynomial.eval_C,
-        Polynomial.eval_X, Equiv.apply_symm_apply]
-      rw [← Nat.cast_mul, mul_comm (β (σ.symm d)),
-        Polynomial.preHilbertPoly_eq_choose_add_sub ℚ (d : ℕ) (Nat.le_add_left _ _),
-        Nat.add_sub_cancel]
+      simp [p]
     rw [hmat, Matrix.det_transpose, Matrix.det_permute, Equiv.Perm.sign_symm]
   have hrhs : (∏ d : Fin n, (p d).coeff d) =
       (∏ d : Fin n, ((d : ℕ).factorial : ℚ)⁻¹) * ∏ i : Fin n, (β i : ℚ) ^ (σ i : ℕ) := by
@@ -208,7 +207,7 @@ private lemma det_X_add_one_pow_coeff {n : ℕ} (α β : Fin n → ℕ) :
           (Matrix.vandermonde fun i => (β i : ℚ)).det *
             (Matrix.vandermonde fun j => (α j : ℚ)).det := by
   set K := n * (n - 1) / 2
-  set M := max K (Finset.univ.sup fun p : Fin n × Fin n => α p.2 * β p.1)
+  set M := max n (Finset.univ.sup fun p : Fin n × Fin n => α p.2 * β p.1)
   have hM : ∀ i j, α j * β i ≤ M := fun i j =>
     (Finset.le_sup (f := fun p : Fin n × Fin n => α p.2 * β p.1)
       (Finset.mem_univ (i, j))).trans (le_max_right _ _)
@@ -220,11 +219,7 @@ private lemma det_X_add_one_pow_coeff {n : ℕ} (α β : Fin n → ℕ) :
     rw [← (Finset.mem_filter.1 hr).2, Equiv.sum_comp σ fun k : Fin n => (k : ℕ),
       Fin.sum_val_eq_choose_two, Nat.choose_two_right] at hm
     exact hm.false
-  · have hnk : n ≤ K + 1 := by
-      cases n with
-      | zero => omega
-      | succ k => dsimp only [K]; rw [Nat.triangle_succ]; omega
-    have hn_le : n ≤ M + 1 := hnk.trans (Nat.succ_le_succ (le_max_left _ _))
+  · have hn_le : n ≤ M + 1 := (le_max_left _ _).trans (Nat.le_succ _)
     rw [det_X_add_one_pow_coeff_eq α β M hM K, sum_det_choose_eq_perm_sum α β M hn_le,
       sum_det_choose_perm_eq_vandermonde]
 
@@ -243,21 +238,21 @@ private lemma dvd_vandermonde_of_det_pow_mul_eq_zero {K : Type*} [CommRing K] [I
       (Matrix.vandermonde fun j => (α j : ℤ)).det := by
   let f : ℤ[X] := (Matrix.of fun i j => (X : ℤ[X]) ^ (α j * β i)).det
   let f₁ : ℤ[X] := f.comp (X + 1)
-  set K := n * (n - 1) / 2
+  set m₀ := n * (n - 1) / 2
   have hcoeff : ∀ m : ℕ, (f₁.coeff m : ℚ) = (shiftPowMat α β).det.coeff m := fun m => by
     rw [← map_det_comp_X_add_one α β, Polynomial.coeff_map, eq_intCast]
-  have hf₁_van : ∀ m < K, f₁.coeff m = 0 := fun m hm =>
+  have hf₁_van : ∀ m < m₀, f₁.coeff m = 0 := fun m hm =>
     Int.cast_eq_zero.1 ((hcoeff m).trans ((det_X_add_one_pow_coeff α β).1 m hm))
-  have hp_dvd_f₁ : (p : ℤ) ∣ f₁.coeff K :=
-    f.dvd_coeff_comp_X_add_one_of_aeval_eq_zero hp hζ K hf₁_van hzero
-  have hprod_eq : (f₁.coeff K : ℚ) * (∏ d : Fin n, ((d : ℕ).factorial : ℚ)) =
+  have hp_dvd_f₁ : (p : ℤ) ∣ f₁.coeff m₀ :=
+    f.dvd_coeff_comp_X_add_one_of_aeval_eq_zero hp hζ m₀ hf₁_van hzero
+  have hprod_eq : (f₁.coeff m₀ : ℚ) * (∏ d : Fin n, ((d : ℕ).factorial : ℚ)) =
       (Matrix.vandermonde fun i => (β i : ℚ)).det *
         (Matrix.vandermonde fun j => (α j : ℚ)).det := by
     have hne : (∏ d : Fin n, ((d : ℕ).factorial : ℚ)) ≠ 0 :=
       Finset.prod_ne_zero_iff.2 fun d _ => Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
-    rw [hcoeff K, (det_X_add_one_pow_coeff α β).2, Finset.prod_inv_distrib]
+    rw [hcoeff m₀, (det_X_add_one_pow_coeff α β).2, Finset.prod_inv_distrib]
     field_simp [hne]
-  have hprod_int : f₁.coeff K * (∏ d : Fin n, ((d : ℕ).factorial : ℤ)) =
+  have hprod_int : f₁.coeff m₀ * (∏ d : Fin n, ((d : ℕ).factorial : ℤ)) =
       (Matrix.vandermonde fun i => (β i : ℤ)).det *
         (Matrix.vandermonde fun j => (α j : ℤ)).det := by
     apply Int.cast_injective (α := ℚ)
