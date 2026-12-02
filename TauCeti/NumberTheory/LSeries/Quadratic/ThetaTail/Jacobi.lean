@@ -228,6 +228,9 @@ theorem exists_sum_norm_sq_gaussianThetaSeries_mul_jacobiSym_le {δ : ℝ} (hδ 
   have ho' : u * u ^ (-3 - 2 * δ) = u ^ (-2 * δ) * u⁻¹ ^ 2 := by
     rw [mul_comm, ← Real.rpow_add_one hu.ne', show -3 - 2 * δ + 1 = -2 * δ - 2 by ring,
       Real.rpow_sub hu, Real.rpow_two, div_eq_mul_inv, inv_pow]
+  -- Fold the explicit moment sums and their coefficient into the local let-bindings d, o, K.
+  -- These abbreviations have no separate evaluation lemmas; definitional folding puts the
+  -- bound in the polynomial form needed by linear_combination below.
   change u * ((D ^ 2 * u ^ (-2 * (1 / 2 + δ)) * _) * d + K * u ^ (-3 - 2 * δ) * o) ≤ _
   calc
     _ = (D ^ 2 * d * (⌊T ^ 2⌋₊ : ℝ) + K * o * u⁻¹ ^ 2) * u ^ (-2 * δ) := by
