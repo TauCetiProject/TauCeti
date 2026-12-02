@@ -409,8 +409,7 @@ theorem range_steinbergRootSubgroup_neg_simpleIndex_le_normalizer_steinbergPunct
     · -- Otherwise `(j - 1)(-αᵢ) + kγ = 0`, contradicting linear independence.
       rw [Set.mem_singleton_iff.mp hδi, root_rationalRootSystem_reflectionPerm_self] at hδ
       have h0 := LinearIndependent.pair_iff.mp hlin ((j : ℚ) - 1) k (by
-        rw [sub_smul, one_smul, Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul, sub_add_eq_add_sub,
-          ← hδ, sub_self])
+        rw [← sub_eq_zero.mpr hδ.symm]; module)
       exact hk.ne' (by exact_mod_cast h0.2)
 
 /-- **Steinberg's simple Weyl element `W_{αᵢ}(s)` normalizes `Û⁻⁽ⁱ⁾`**, for every unit `s`. -/
