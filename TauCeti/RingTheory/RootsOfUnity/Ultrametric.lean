@@ -36,6 +36,17 @@ from `Algebra.norm`, which the unprimed names `IsPrimitiveRoot.norm_sub_one_*` r
 * `IsPrimitiveRoot.norm'_sub_one_pow_totient_prime_pow`: `‖ζ - 1‖ ^ φ(p ^ (n + 1)) = ‖p‖`.
 * `IsPrimitiveRoot.norm'_pow_sub_one_eq_pow`: `‖ζ ^ j - 1‖ = ‖ζ - 1‖ ^ (p ^ j.factorization p)`
   for a primitive `p ^ (h + 1)`-th root `ζ` (`p` prime), `j ≠ 0`, and `j.factorization p ≤ h`.
+* `TauCeti.le_norm_pow_sub_one_of_pow_prime_pow_eq_one`: `c ≤ ‖ζ ^ j - 1‖` whenever `p` is
+  prime, `ζ ^ p ^ h = 1`, `1 ≤ j ≤ m`, and `‖(p : K)‖ < c ≤ ‖ζ - 1‖ ^ m`.
+
+## Provenance
+
+`IsPrimitiveRoot.norm'_pow_sub_one_eq_pow` and
+`TauCeti.le_norm_pow_sub_one_of_pow_prime_pow_eq_one` are adapted from
+`New.Selmer.ellVal_pow_sub_one_of_isPrimitiveRoot` and `New.Selmer.ellVal_pow_sub_one_le` in
+`grh/src/Lib/General/NumberTheory/GaussValuation.lean` of https://github.com/lsernau/grh-lean
+(commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+generalized from `intQpBar ℓ` to arbitrary ultrametric normed fields and stated with norms.
 
 ## References
 
@@ -110,3 +121,38 @@ theorem norm'_pow_sub_one_eq_pow {p h j : ℕ} (hp : p.Prime)
     (Nat.totient_pos.2 (pow_pos hp.pos _)).ne').1 hpow
 
 end IsPrimitiveRoot
+
+variable {K : Type*} [NormedField K] [IsUltrametricDist K]
+
+/-- In an ultrametric normed field, if `ζ ^ p ^ h = 1` (`p` prime) and
+`‖(p : K)‖ < c ≤ ‖ζ - 1‖ ^ m`, then `c ≤ ‖ζ ^ j - 1‖` for every `1 ≤ j ≤ m`. -/
+theorem TauCeti.le_norm_pow_sub_one_of_pow_prime_pow_eq_one {p h m j : ℕ} (hp : p.Prime) {ζ : K}
+    (hζ : ζ ^ p ^ h = 1) (hj : 1 ≤ j) (hjm : j ≤ m) {c : ℝ}
+    (hc : ‖(p : K)‖ < c) (hζc : c ≤ ‖ζ - 1‖ ^ m) :
+    c ≤ ‖ζ ^ j - 1‖ := by
+  have : Fact p.Prime := ⟨hp⟩
+  obtain ⟨k, -, hk⟩ : ∃ k ≤ h, orderOf ζ = p ^ k :=
+    (Nat.dvd_prime_pow hp).1 (orderOf_dvd_of_pow_eq_one hζ)
+  rcases k with _ | k
+  · have h1 : ζ = 1 := orderOf_eq_one_iff.1 (hk.trans (pow_zero p))
+    have hm0 : m ≠ 0 := by omega
+    rw [h1, sub_self, norm_zero, zero_pow hm0] at hζc
+    exact absurd ((norm_nonneg (p : K)).trans_lt (hc.trans_le hζc)) (lt_irrefl 0)
+  have hord : IsPrimitiveRoot ζ (p ^ (k + 1)) := hk ▸ IsPrimitiveRoot.orderOf ζ
+  have hle1 : ‖ζ - 1‖ ≤ 1 := by
+    have hζ1 : ‖ζ‖ = 1 := (hord.isOfFinOrder (pow_ne_zero _ hp.ne_zero)).norm_eq_one
+    simpa only [sub_eq_add_neg, hζ1, norm_neg, norm_one, max_self] using
+      IsUltrametricDist.norm_add_le_max ζ (-1)
+  have hm_lt : m < (p ^ (k + 1)).totient := by
+    by_contra hge
+    have hle : ‖ζ - 1‖ ^ m ≤ ‖(p : K)‖ := by
+      rw [← hord.norm'_sub_one_pow_totient_prime_pow]
+      exact pow_le_pow_of_le_one (norm_nonneg _) hle1 (Nat.le_of_not_lt hge)
+    exact (hc.trans_le (hζc.trans hle)).false
+  have hpow_le : p ^ j.factorization p ≤ m :=
+    (Nat.le_of_dvd hj (Nat.ordProj_dvd j p)).trans hjm
+  have hval_le : j.factorization p ≤ k :=
+    Nat.le_of_lt_succ ((Nat.pow_lt_pow_iff_right hp.one_lt).1
+      (hpow_le.trans_lt (hm_lt.trans_le (Nat.totient_le _))))
+  rw [hord.norm'_pow_sub_one_eq_pow hp (by omega) hval_le]
+  exact hζc.trans (pow_le_pow_of_le_one (norm_nonneg _) hle1 hpow_le)
