@@ -584,6 +584,12 @@ theorem coe_block (u : BesovSpace F φ s p q) (j : ℕ) :
   rw [block, Lp.toTemperedDistribution_smul, coe_weightedBlocks_apply,
     inv_smul_smul₀ (Complex.ofReal_ne_zero.2 (by positivity))]
 
+/-- The block `u.block j` vanishes exactly when the Littlewood–Paley block `Δⱼ u` does. -/
+theorem block_eq_zero_iff {u : BesovSpace F φ s p q} {j : ℕ} :
+    u.block j = 0 ↔ littlewoodPaleyBlock F φ j u.toDistr = 0 := by
+  rw [← coe_block, ← Lp.toTemperedDistribution_zero (F := F) (p := p) (μ := volume),
+    Lp.toTemperedDistribution_injective.eq_iff]
+
 theorem weightedBlocks_apply (u : BesovSpace F φ s p q) (j : ℕ) :
     u.weightedBlocks j = (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) • u.block j := by
   rw [block, smul_inv_smul₀ (Complex.ofReal_ne_zero.2 (by positivity))]
