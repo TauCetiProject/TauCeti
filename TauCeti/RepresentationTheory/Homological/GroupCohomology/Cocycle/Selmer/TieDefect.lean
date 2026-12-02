@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.RingTheory.Length
+public import TauCeti.Algebra.Module.ScalarDifference
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
 public import TauCeti.RingTheory.DiscreteValuationRing.KernelLength
 import Mathlib.LinearAlgebra.Quotient.Basic
@@ -104,56 +105,10 @@ theorem linearCombination_cocycleTieRelation {V : Type*} [AddCommGroup V] [Modul
 
 end Relations
 
-section Commutation
+section SelmerMembership
 
-variable {A V : Type*} [Ring A] [AddCommGroup V] [Module A V]
-
-/-- From the cocycle commutation identity `u + Φ • v = v + Γ • u`, deduce
-`(Φ - 1) • v = (Γ - 1) • u`. -/
-theorem sub_one_smul_eq_of_cocycle_comm {Φ Γ : A} {u v : V} (h : u + Φ • v = v + Γ • u) :
-    (Φ - 1) • v = (Γ - 1) • u := by
-  rw [sub_smul, sub_smul, one_smul, one_smul]
-  exact sub_eq_sub_iff_add_eq_add.2 (by rw [add_comm _ u, h, add_comm])
-
-/-- If `c` is a `ρ`-cocycle on a group `G`, `ρ φ⁻¹` commutes with `ρ γ`, and
-`(ρ φ - 1) • c γ = (ρ γ - 1) • c φ`, then `(ρ φ⁻¹ - 1) • c γ = (ρ γ - 1) • c φ⁻¹`. -/
-theorem inv_sub_one_smul_eq_of_commute {G : Type*} [Group G] {ρ : G →* A} {c : G → V}
-    (hc : ∀ g h : G, c (g * h) = c g + ρ g • c h) {φ γ : G} (hcomm : Commute (ρ φ⁻¹) (ρ γ))
-    (hrel : (ρ φ - 1) • c γ = (ρ γ - 1) • c φ) :
-    (ρ φ⁻¹ - 1) • c γ = (ρ γ - 1) • c φ⁻¹ := by
-  have hinv : ρ φ⁻¹ * ρ φ = 1 := by rw [← map_mul, inv_mul_cancel, map_one]
-  have hc1 : c 1 = 0 := by simpa using hc 1 1
-  have hcinv : c φ⁻¹ = -(ρ φ⁻¹ • c φ) := by
-    have h0 : 0 = c φ⁻¹ + ρ φ⁻¹ • c φ := by simpa [hc1] using hc φ⁻¹ φ
-    exact eq_neg_of_add_eq_zero_left h0.symm
-  have hcomm_sub : ρ φ⁻¹ * (ρ γ - 1) = (ρ γ - 1) * ρ φ⁻¹ := by
-    rw [mul_sub, sub_mul, mul_one, one_mul, hcomm.eq]
-  calc (ρ φ⁻¹ - 1) • c γ
-      = -(ρ φ⁻¹ • ((ρ φ - 1) • c γ)) := by simp [sub_smul, smul_sub, ← mul_smul, hinv]
-    _ = -(ρ φ⁻¹ • ((ρ γ - 1) • c φ)) := by rw [hrel]
-    _ = (ρ γ - 1) • c φ⁻¹ := by
-        rw [hcinv, smul_neg, ← mul_smul, hcomm_sub, mul_smul]
-
-/-- If `(Φ - 1) • u = (Γ - 1) • v`, `Γ • v = (1 + s * y) • v`, and either `s = 0` or
-`Φ • v = (1 + y) • v`, then `(Φ - 1) • (u - s • v) = 0`. -/
-theorem sub_one_smul_sub_smul_eq_zero {O : Type*} [CommSemiring O] [Algebra O A] [Module O V]
-    [IsScalarTower O A V] {Φ Γ : A} {u v : V} {s y : O}
-    (hrel : (Φ - 1) • u = (Γ - 1) • v) (hΓ : Γ • v = (1 + s * y) • v)
-    (hΦ : s = 0 ∨ Φ • v = (1 + y) • v) :
-    (Φ - 1) • (u - s • v) = 0 := by
-  have hcomm : (Φ - 1) • u = (s * y) • v := by simp [hrel, hΓ, sub_smul, add_smul]
-  have hslope : (s * y) • v = s • ((Φ - 1) • v) := by
-    rcases hΦ with rfl | hΦ
-    · simp
-    · simp [hΦ, sub_smul, add_smul, mul_smul]
-  rw [smul_sub, hcomm, smul_algebra_smul_comm, hslope, sub_self]
-
-end Commutation
-
-section SelmerLength
-
-variable {G O A V : Type*} [TopologicalSpace G] [Mul G] [CommRing O] [Ring A] [Algebra O A]
-  [AddCommGroup V] [Module O V] [Module A V] [IsScalarTower O A V]
+variable {G O A V : Type*} [TopologicalSpace G] [Mul G] [CommSemiring O] [Ring A] [Algebra O A]
+  [AddCommMonoid V] [Module O V] [Module A V] [IsScalarTower O A V]
 
 /-- A function `c : G → V` lies in the cocycle Selmer module obtained by adjoining the tie
 relations `cocycleTieRelation A (γ i) (φ i) (s i)` if and only if it lies in the original
@@ -163,6 +118,7 @@ theorem mem_cocycleSelmerModule_union_range_cocycleTieRelation_iff {I : Type*}
     c ∈ cocycleSelmerModule O V ρ X
         (L ∪ Set.range fun i : I ↦ cocycleTieRelation A (γ i) (φ i) (s i)) ↔
       c ∈ cocycleSelmerModule O V ρ X L ∧ ∀ i : I, c (γ i) = s i • c (φ i) := by
+  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup A
   simp only [mem_cocycleSelmerModule_iff, Set.mem_union, Set.mem_range]
   constructor
   · rintro ⟨hloc, hmul, hX, hrel⟩
@@ -174,6 +130,13 @@ theorem mem_cocycleSelmerModule_union_range_cocycleTieRelation_iff {I : Type*}
     rintro R (hR | ⟨i, rfl⟩)
     · exact hrel R hR
     · rw [linearCombination_cocycleTieRelation, htie i, sub_self]
+
+end SelmerMembership
+
+section SelmerLength
+
+variable {G O A V : Type*} [TopologicalSpace G] [Mul G] [CommRing O] [Ring A] [Algebra O A]
+  [AddCommGroup V] [Module O V] [Module A V] [IsScalarTower O A V]
 
 /-- **Tie-defect colength bound for cocycle Selmer modules.** Let `I` be a finite index set,
 `γ φ : I → G`, `s : I → O`, and `T : I → V →ₗ[O] V`. If every cocycle `c` in
