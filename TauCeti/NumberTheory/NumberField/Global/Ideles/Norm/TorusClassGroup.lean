@@ -7,16 +7,16 @@ module
 
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
-import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
 
 /-!
-# Unramified classes of norm-one ideles in a quadratic extension
+# Unramified classes of norm-one ideles in a cyclic extension
 
-The unramified class group of the norm-one torus is a quotient of the ordinary ideal
-class group of the quadratic field. Hilbert 90 on finite ideles supplies a preimage
+The unramified class group of the norm-one torus of a cyclic Galois extension is a quotient
+of the ordinary ideal class group. Hilbert 90 on finite ideles supplies a preimage
 of the finite component of a norm-one idele, which suffices modulo integral ideles.
 
 The class-group comparison is that of `New.card_u1_classGroup_dvd_classNumber` in
@@ -115,20 +115,22 @@ theorem _root_.AlgEquiv.normOneClassGroupHom_apply (σ : L ≃ₐ[K] L) (x : I) 
     AlgEquiv.normOneClassGroupHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     QuotientGroup.quotientKerEquivOfSurjective_symm_apply, QuotientGroup.map_mk]
 
-/-- For the nontrivial automorphism of a quadratic extension, the ideal class group surjects
-onto the unramified class group of the norm-one torus. -/
-theorem normOneClassGroupHom_surjective [Algebra.IsQuadraticExtension K L]
-    {σ : L ≃ₐ[K] L} (hσ : σ ≠ 1) : Function.Surjective σ.normOneClassGroupHom := by
+/-- For a generator of a cyclic Galois group, the ideal class group surjects onto the
+unramified class group of the norm-one torus. -/
+theorem normOneClassGroupHom_surjective [IsGalois K L]
+    {σ : L ≃ₐ[K] L} (hσ : ∀ τ, τ ∈ Subgroup.zpowers σ) :
+    Function.Surjective σ.normOneClassGroupHom := by
   intro q
   obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
-  have hx := (ideleNormMap_eq_one_iff_mul_smul_eq_one hσ (x : I)).mp
-    (mem_normOneIdeles_iff.mp x.property)
+  have hx := mem_normOneIdeles_iff.mp x.property
   let f := IdeleGroup.toFiniteIdele (𝓞 L) L
   obtain ⟨a, ha⟩ := (σ.exists_finiteIdele_div_map_finiteAdeleGaloisAction_eq_iff_prod_range_orderOf
       (f x)).mpr (by
-    rw [Algebra.IsQuadraticExtension.orderOf_algEquiv_eq_two K L hσ,
-      Finset.prod_range_succ, Finset.prod_range_one, pow_zero, pow_one,
-      ← toFiniteIdele_smul, ← toFiniteIdele_smul, one_smul, ← map_mul, hx, map_one])
+    rw [prod_range_orderOf_eq_prod σ hσ (fun τ ↦
+      Units.map (finiteAdeleGaloisAction K L τ :
+        FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L) (f x))]
+    simpa only [f, hx, map_one, map_prod, ← idele_smul_def, toFiniteIdele_smul] using
+      (congrArg f (ideleExtension_ideleNormMap K L (x : I))).symm)
   let y := IdeleGroup.ofFiniteIdele (𝓞 L) L a
   refine ⟨classOfIdele y, ?_⟩
   rw [MonoidHom.comp_apply, toClassGroup_apply, σ.normOneClassGroupHom_apply]
@@ -143,16 +145,16 @@ theorem normOneClassGroupHom_surjective [Algebra.IsQuadraticExtension K L]
     σ.coe_normOneIdeleDivSmul_apply, map_mul, map_inv, hy, inv_mul_cancel, Units.val_one]
   exact map_one _
 
-/-- The unramified norm-one class group of a quadratic extension is finite. -/
-instance [Algebra.IsQuadraticExtension K L] : Finite (N ⧸ normOneClassSubgroup K L) := by
-  obtain ⟨σ, hσ⟩ := Algebra.IsQuadraticExtension.exists_algEquiv_ne_one K L
+/-- The unramified norm-one class group of a cyclic Galois extension is finite. -/
+instance [IsGalois K L] [IsCyclic (L ≃ₐ[K] L)] : Finite (N ⧸ normOneClassSubgroup K L) := by
+  obtain ⟨σ, hσ⟩ := IsCyclic.exists_generator (α := L ≃ₐ[K] L)
   exact Finite.of_surjective _ (normOneClassGroupHom_surjective hσ)
 
-/-- The order of the unramified norm-one class group divides the ideal class number of
-its quadratic field. -/
-theorem card_normOneClassGroup_dvd_classNumber [Algebra.IsQuadraticExtension K L] :
+/-- For a cyclic Galois extension `L/K`, the order of the unramified norm-one class group
+of `L/K` divides the ideal class number of `L`. -/
+theorem card_normOneClassGroup_dvd_classNumber [IsGalois K L] [IsCyclic (L ≃ₐ[K] L)] :
     Nat.card (N ⧸ normOneClassSubgroup K L) ∣ classNumber L := by
-  obtain ⟨σ, hσ⟩ := Algebra.IsQuadraticExtension.exists_algEquiv_ne_one K L
+  obtain ⟨σ, hσ⟩ := IsCyclic.exists_generator (α := L ≃ₐ[K] L)
   rw [classNumber, ← Nat.card_eq_fintype_card]
   exact Subgroup.card_dvd_of_surjective (normOneClassGroupHom_surjective hσ)
 
