@@ -183,6 +183,19 @@ local instance instIsContMDiffRiemannianBundleOneTangentSpaceComplexRoughLaplaci
     IsContMDiffRiemannianBundle I 1 EM (fun x : M ↦ TangentSpace I x) :=
   IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
 
+omit [I.Boundaryless] [T2Space M] [FiniteDimensional ℂ V] [ContMDiffVectorBundle ∞ V E I] in
+include hE in
+/-- The Hermitian inner product `x ↦ ⟪a x, b x⟫` of two smooth sections is integrable for the
+Riemannian volume of the closed manifold `M`, when the real part of the Hermitian metric is a smooth
+Riemannian metric. -/
+private theorem integrable_inner_complex_riemannianVolume (a b : Cₛ^∞⟮I; V, E⟯) :
+    Integrable (fun x ↦ ⟪a x, b x⟫_ℂ) (riemannianVolume I M) :=
+  ContMDiffSection.integrable_inner_complex (by
+    let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+    have := hE
+    exact IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞))
+    (.inl a.isClosed_tsupport.isCompact)
+
 include hJ hE hcov in
 /-- **The rough Laplacian is formally self-adjoint for the Hermitian metric.** For a complex-linear
 connection `∇` on a Hermitian bundle over a closed Riemannian manifold, metric for the real part of
@@ -193,12 +206,7 @@ theorem integral_inner_complexSmoothRoughLaplacian_left_eq_right (u v : Cₛ^∞
       ∫ x, ⟪u x, cov.complexSmoothRoughLaplacian (leviCivitaConnection I M) hJ v x⟫_ℂ
         ∂riemannianVolume I M := by
   set L := cov.complexSmoothRoughLaplacian (leviCivitaConnection I M) hJ
-  have hint (a b : Cₛ^∞⟮I; V, E⟯) : Integrable (fun x ↦ ⟪a x, b x⟫_ℂ) (riemannianVolume I M) :=
-    ContMDiffSection.integrable_inner_complex (by
-      let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-      have := hE
-      exact IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞))
-      (.inl a.isClosed_tsupport.isCompact)
+  have hint := integrable_inner_complex_riemannianVolume hE
   let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
   -- The real parts of the Hermitian inner products are the real inner products, for which `∇*∇`
   -- is formally self-adjoint.
@@ -226,12 +234,7 @@ metric for the real part of the Hermitian metric. -/
 theorem re_integral_inner_complexSmoothRoughLaplacian_nonneg (u : Cₛ^∞⟮I; V, E⟯) :
     0 ≤ RCLike.re (∫ x, ⟪cov.complexSmoothRoughLaplacian (leviCivitaConnection I M) hJ u x, u x⟫_ℂ
       ∂riemannianVolume I M) := by
-  have hint (a b : Cₛ^∞⟮I; V, E⟯) : Integrable (fun x ↦ ⟪a x, b x⟫_ℂ) (riemannianVolume I M) :=
-    ContMDiffSection.integrable_inner_complex (by
-      let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-      have := hE
-      exact IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞))
-      (.inl a.isClosed_tsupport.isCompact)
+  have hint := integrable_inner_complex_riemannianVolume hE
   let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
   rw [← integral_re (hint _ _)]
   simp only [← real_inner_eq_re_inner ℂ, complexSmoothRoughLaplacian_apply]
@@ -245,12 +248,7 @@ theorem integral_inner_id_add_complexSmoothRoughLaplacian_left_eq_right (u v : C
         Cₛ^∞⟮I; V, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; V, E⟯) u x, v x⟫_ℂ ∂riemannianVolume I M =
       ∫ x, ⟪u x, (LinearMap.id + cov.complexSmoothRoughLaplacian (leviCivitaConnection I M) hJ :
         Cₛ^∞⟮I; V, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; V, E⟯) v x⟫_ℂ ∂riemannianVolume I M := by
-  have hint (a b : Cₛ^∞⟮I; V, E⟯) : Integrable (fun x ↦ ⟪a x, b x⟫_ℂ) (riemannianVolume I M) :=
-    ContMDiffSection.integrable_inner_complex (by
-      let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-      have := hE
-      exact IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞))
-      (.inl a.isClosed_tsupport.isCompact)
+  have hint := integrable_inner_complex_riemannianVolume hE
   simp only [LinearMap.add_apply, LinearMap.id_apply, ContMDiffSection.coe_add, Pi.add_apply,
     inner_add_left, inner_add_right]
   rw [integral_add (hint _ _) (hint _ _), integral_add (hint _ _) (hint _ _),
