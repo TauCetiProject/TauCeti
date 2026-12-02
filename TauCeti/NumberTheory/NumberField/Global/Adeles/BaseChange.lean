@@ -210,7 +210,6 @@ theorem adeleBaseChangeAlgEquiv_one_tmul (x : L) :
 
 /-- The infinite component of the base change of adeles `L ⊗_K 𝔸_K ≃ 𝔸_L`, with its tensor
 factors swapped, is the base change of infinite adeles of the infinite component. -/
-@[simp]
 theorem fst_adeleBaseChangeAlgEquiv_ofCommRight (y : L ⊗[K] AdeleRing (𝓞 K) K) :
     ((adeleBaseChangeAlgEquiv K L).ofCommRight (adeleBaseChangeAlgEquiv_one_tmul K L) y).1 =
       (infiniteAdeleBaseChangeAlgEquiv K L).ofCommRight
@@ -230,7 +229,6 @@ theorem fst_adeleBaseChangeAlgEquiv_ofCommRight (y : L ⊗[K] AdeleRing (𝓞 K)
 
 /-- The finite component of the base change of adeles `L ⊗_K 𝔸_K ≃ 𝔸_L`, with its tensor
 factors swapped, is the base change of finite adeles of the finite component. -/
-@[simp]
 theorem snd_adeleBaseChangeAlgEquiv_ofCommRight (y : L ⊗[K] AdeleRing (𝓞 K) K) :
     ((adeleBaseChangeAlgEquiv K L).ofCommRight (adeleBaseChangeAlgEquiv_one_tmul K L) y).2 =
       (finiteAdeleBaseChangeAlgEquiv K L).ofCommRight
