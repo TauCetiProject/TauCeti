@@ -30,8 +30,8 @@ character sum of modulus at least `|A|² / |G| - 1`.
 * `ThreeAPFree.threeAPCount_eq_card` and `Finset.threeAPCount_eq_card_iff`: `threeAPCount A = #A`
   characterizes `ThreeAPFree` sets in left-cancellative additive monoids.
 * `Finset.card_mul_threeAPCount`: `|G| · N₃(A) = ∑ ψ, charSum A ψ ^ 2 * ∑ y ∈ A, ψ (-(y + y))`.
-* `Finset.card_pow_three_le`: if `‖charSum A ψ‖ ≤ M` for all `ψ ≠ 0` and `0 ≤ M`, then
-  `|A|³ ≤ |G| (N₃(A) + M |A|)`.
+* `Finset.card_pow_three_le_card_mul_threeAPCount_add`: if `‖charSum A ψ‖ ≤ M` for all `ψ ≠ 0` and
+  `0 ≤ M`, then `|A|³ ≤ |G| (N₃(A) + M |A|)`.
 * `Finset.exists_ne_zero_norm_charSum_ge`: every `ThreeAPFree` subset `A` of a nontrivial finite
   abelian group has a nontrivial character `ψ` with `|A|² / |G| - 1 ≤ ‖charSum A ψ‖`.
 
@@ -151,8 +151,9 @@ theorem card_mul_threeAPCount {G : Type*} [AddCommGroup G] [Fintype G] [Decidabl
 
 /-- **The counting lemma**: if every nontrivial character sum of `A` has modulus at most `M ≥ 0`,
 then `|A|³ ≤ |G| (N₃(A) + M |A|)`. -/
-theorem card_pow_three_le {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G] (A : Finset G)
-    {M : ℝ} (hM₀ : 0 ≤ M) (hM : ∀ ψ : AddChar G ℂ, ψ ≠ 0 → ‖charSum A ψ‖ ≤ M) :
+theorem card_pow_three_le_card_mul_threeAPCount_add {G : Type*} [AddCommGroup G] [Fintype G]
+    [DecidableEq G] (A : Finset G) {M : ℝ} (hM₀ : 0 ≤ M)
+    (hM : ∀ ψ : AddChar G ℂ, ψ ≠ 0 → ‖charSum A ψ‖ ≤ M) :
     (#A : ℝ) ^ 3 ≤ Fintype.card G * (threeAPCount A + M * #A) := by
   have hre := congrArg Complex.re (card_mul_threeAPCount A)
   rw [← Nat.cast_mul, Complex.natCast_re, Complex.re_sum] at hre
@@ -216,7 +217,7 @@ theorem exists_ne_zero_norm_charSum_ge {G : Type*} [AddCommGroup G] [Fintype G] 
   rcases A.eq_empty_or_nonempty with rfl | hAne
   · simp
   have hM : (#A : ℝ) ^ 3 ≤ Fintype.card G * (#A + ‖charSum A ψ‖ * #A) := by
-    have h := card_pow_three_le A (norm_nonneg (charSum A ψ))
+    have h := card_pow_three_le_card_mul_threeAPCount_add A (norm_nonneg (charSum A ψ))
       fun φ hφ ↦ hψ_max φ (mem_erase.mpr ⟨hφ, mem_univ φ⟩)
     rwa [hA.threeAPCount_eq_card] at h
   have hApos : (0 : ℝ) < #A := Nat.cast_pos.mpr hAne.card_pos
