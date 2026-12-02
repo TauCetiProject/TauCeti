@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Bounds
 public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import TauCeti.Analysis.PDE.HeatKernel.Basic
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -262,14 +263,6 @@ theorem isLeast_heatKernel_le_mul_rpow_mul_exp :
     rw [neg_div, neg_div, neg_le_neg_iff]
     exact div_le_div_of_nonneg_left (sq_nonneg _) (by positivity) (by linarith)
   · simpa [heatKernel_apply] using hC 1 one_pos 0
-
-/-- `s exp(-s² / 2) ≤ exp(-1/2)` for every real `s`, with equality at `s = 1`. -/
-private theorem mul_exp_neg_sq_div_two_le (s : ℝ) : s * exp (-(s ^ 2 / 2)) ≤ exp (-(1 / 2)) := by
-  -- `s ≤ (s² + 1) / 2 ≤ exp ((s² - 1) / 2)`.
-  have h : s ≤ exp ((s ^ 2 - 1) / 2) := by
-    nlinarith [add_one_le_exp ((s ^ 2 - 1) / 2), sq_nonneg (s - 1)]
-  calc s * exp (-(s ^ 2 / 2)) ≤ exp ((s ^ 2 - 1) / 2) * exp (-(s ^ 2 / 2)) := by gcongr
-    _ = exp (-(1 / 2)) := by rw [← exp_add]; ring_nf
 
 variable [CompleteSpace E]
 

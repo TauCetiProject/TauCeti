@@ -31,6 +31,7 @@ is bounded on `x ≥ 0`.
 ## Main results
 
 * `TauCeti.mul_exp_one_sub_lt_one`: `x exp (1 - x) < 1` for `x ≠ 1`.
+* `TauCeti.mul_exp_neg_sq_div_two_le`: `s exp (-(s² / 2)) ≤ exp (-(1 / 2))` for every real `s`.
 * `Real.one_add_le_exp_sub_sq_div_four`: `1 + v ≤ exp (v - v² / 4)` for `0 ≤ v ≤ 1 / 8`.
 * `TauCeti.eventually_mul_add_lt_exp_mul`: `A x + B < exp (a x)` eventually, for `0 < a`.
 * `TauCeti.tendsto_mul_add_mul_exp_neg_mul_atTop_nhds_zero`: `(A x + B) exp (-(a x)) → 0` as
@@ -120,6 +121,15 @@ theorem mul_exp_one_sub_lt_one {x : ℝ} (hx : x ≠ 1) : x * exp (1 - x) < 1 :=
   rw [sub_add_cancel] at h
   calc x * exp (1 - x) < exp (x - 1) * exp (1 - x) := by gcongr
     _ = 1 := by rw [← exp_add, sub_add_sub_cancel, sub_self, exp_zero]
+
+/-- `s exp (-(s² / 2)) ≤ exp (-(1 / 2))` for every real `s`, with equality at `s = 1`: the
+maximum of `s ↦ s exp (-(s² / 2))`. -/
+theorem mul_exp_neg_sq_div_two_le (s : ℝ) : s * exp (-(s ^ 2 / 2)) ≤ exp (-(1 / 2)) := by
+  -- `s ≤ (s² + 1) / 2 ≤ exp ((s² - 1) / 2)`.
+  have h : s ≤ exp ((s ^ 2 - 1) / 2) := by
+    nlinarith [add_one_le_exp ((s ^ 2 - 1) / 2), sq_nonneg (s - 1)]
+  calc s * exp (-(s ^ 2 / 2)) ≤ exp ((s ^ 2 - 1) / 2) * exp (-(s ^ 2 / 2)) := by gcongr
+    _ = exp (-(1 / 2)) := by rw [← exp_add]; ring_nf
 
 /-- For `0 ≤ v ≤ 1 / 8`, `1 + v ≤ exp (v - v² / 4)`, from the alternating series of
 `log (1 + v)` (`Real.abs_log_sub_add_sum_range_le`). -/

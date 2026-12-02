@@ -198,9 +198,8 @@ theorem hasGradientAt_heatKernel [CompleteSpace E] (t : ℝ) (x : E) :
 theorem norm_fderiv_heatKernel [CompleteSpace E] {t : ℝ} (ht : 0 ≤ t) (x : E) :
     ‖fderiv ℝ (heatKernel t) x‖ = ‖x‖ / (2 * t) * heatKernel t x := by
   have hK : 0 ≤ heatKernel t x := by rw [heatKernel_apply]; positivity
-  rw [(hasGradientAt_heatKernel t x).hasFDerivAt.fderiv, LinearIsometryEquiv.norm_map,
-    norm_smul, norm_smul, norm_neg, norm_inv, Real.norm_of_nonneg (by positivity : 0 ≤ 2 * t),
-    Real.norm_of_nonneg hK]
+  rw [(hasGradientAt_heatKernel t x).hasFDerivAt.fderiv]
+  simp [norm_smul, abs_of_nonneg hK, abs_of_nonneg ht]
   ring
 
 section Laplacian
