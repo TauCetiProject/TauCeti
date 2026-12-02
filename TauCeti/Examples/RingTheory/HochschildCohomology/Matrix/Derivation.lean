@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Central.Basic
 public import TauCeti.RingTheory.HochschildCohomology.Matrix.Derivation
 
 /-!
@@ -63,10 +64,7 @@ example :
 
 /-- `HH⁰(k, k) = k` is one-dimensional. -/
 example : Module.finrank k (hochschildBimoduleCohomology k k k 0) = 1 := by
-  have h := (isSeparabilityIdempotent_one_tmul_one k
-    ).finrank_hochschildBimoduleCocycles_one_add_finrank_zero k
-  rw [hochschildBimoduleCocycles_one_self_eq_bot, finrank_bot, zero_add,
-    Module.finrank_self] at h
-  rw [← (hochschildBimoduleCohomology.zeroEquiv k k k).finrank_eq, h]
+  rw [← (hochschildBimoduleCohomology.zeroEquiv k k k).finrank_eq]
+  exact finrank_hochschildBimoduleCocycles_zero_self_of_isCentral k k
 
 end TauCeti.Examples.MatrixDerivations
