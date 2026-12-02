@@ -127,7 +127,8 @@ theorem setOf_tanh_mul_eq_self (β : ℝ) :
 
 /-- **No spontaneous magnetisation at high temperature.** For `β ≤ 1`, `m*(β) = 0`: a positive
 solution `m` would give `artanh m = β m ≤ m < artanh m`. -/
-theorem spontaneousMagnetization_of_le_one (hβ : β ≤ 1) : spontaneousMagnetization β = 0 := by
+theorem spontaneousMagnetization_eq_zero_of_le_one (hβ : β ≤ 1) :
+    spontaneousMagnetization β = 0 := by
   refine (spontaneousMagnetization_nonneg β).eq_or_lt'.resolve_right fun hs ↦ ?_
   exact (mul_lt_artanh_of_le_one hβ (spontaneousMagnetization_mem_Ioo hs)).ne
     (artanh_spontaneousMagnetization hs).symm
@@ -135,8 +136,8 @@ theorem spontaneousMagnetization_of_le_one (hβ : β ≤ 1) : spontaneousMagneti
 /-- **Uniqueness of the solution of the mean-field equation at high temperature.** For `β ≤ 1`
 the only real solution of `tanh (β m) = m` is `m = 0`. -/
 theorem setOf_tanh_mul_eq_self_of_le_one (hβ : β ≤ 1) : {m : ℝ | tanh (β * m) = m} = {0} := by
-  rw [setOf_tanh_mul_eq_self, spontaneousMagnetization_of_le_one hβ, neg_zero, insert_eq_of_mem
-    (mem_insert _ _), pair_eq_singleton]
+  rw [setOf_tanh_mul_eq_self, spontaneousMagnetization_eq_zero_of_le_one hβ, neg_zero,
+    insert_eq_of_mem (mem_insert _ _), pair_eq_singleton]
 
 /-! ### Low temperature -/
 
@@ -188,7 +189,7 @@ theorem spontaneousMagnetization_pos (hβ : 1 < β) : 0 < spontaneousMagnetizati
 theorem spontaneousMagnetization_pos_iff : 0 < spontaneousMagnetization β ↔ 1 < β := by
   refine ⟨fun h ↦ ?_, spontaneousMagnetization_pos⟩
   by_contra hβ
-  exact h.ne' (spontaneousMagnetization_of_le_one (not_lt.1 hβ))
+  exact h.ne' (spontaneousMagnetization_eq_zero_of_le_one (not_lt.1 hβ))
 
 /-- **The spontaneous magnetisation near the critical point.** For `β ≥ 1`,
 `m*(β)² ≤ 3 (β - 1)`, from `β m*(β) = artanh m*(β) ≥ m*(β) + m*(β)³ / 3`. -/
@@ -276,7 +277,7 @@ theorem isMinOn_freeEnergy_iff {m : ℝ} (hm : m ∈ Icc (-1) 1) :
 minimiser of the free energy on `[-1, 1]`. -/
 theorem isMinOn_freeEnergy_iff_of_le_one (hβ : β ≤ 1) {m : ℝ} (hm : m ∈ Icc (-1) 1) :
     IsMinOn (freeEnergy β) (Icc (-1) 1) m ↔ m = 0 := by
-  rw [isMinOn_freeEnergy_iff hm, spontaneousMagnetization_of_le_one hβ, neg_zero, or_self]
+  rw [isMinOn_freeEnergy_iff hm, spontaneousMagnetization_eq_zero_of_le_one hβ, neg_zero, or_self]
 
 /-! ### The pressure and the rate function at zero field -/
 

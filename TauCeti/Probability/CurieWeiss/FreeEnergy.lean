@@ -196,12 +196,9 @@ private theorem mul_sub_freeEnergy_zero_left (h m : ℝ) :
     h * m - freeEnergy 0 m =
       log (2 * cosh h) - klBin ((1 + m) / 2) ((1 + tanh h) / 2) := by
   have hb : (1 + tanh h) / 2 = exp h / (2 * cosh h) := by
-    rw [tanh_eq_sinh_div_cosh, ← cosh_add_sinh]
-    field_simp
+    rw [one_add_tanh, div_div, mul_comm]
   have hb' : 1 - (1 + tanh h) / 2 = exp (-h) / (2 * cosh h) := by
-    rw [tanh_eq_sinh_div_cosh, ← cosh_sub_sinh]
-    field_simp
-    ring
+    rw [show 1 - (1 + tanh h) / 2 = (1 - tanh h) / 2 by ring, one_sub_tanh, div_div, mul_comm]
   have h₀ : (1 + tanh h) / 2 ≠ 0 := by
     rw [hb]
     positivity
