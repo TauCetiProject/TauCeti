@@ -165,8 +165,8 @@ private theorem periodic_diagonal_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1)
       have ht' : t ∈ S ∧ cls t = a := mem_cosetPivots.mp ht
       rw [hper t ht'.1 (r a) (hr a ha).1 (ht'.2.trans (hr a ha).2.symm)]
     _ = F (∑ t ∈ A.image r, J t) := by rw [map_sum, Finset.sum_image hr_inj]
-    -- Applying `hF` to the positive semidefinite matrix `hsum` gives for the representatives
-    -- closes the bound.
+    -- Applying `hF` to the positive semidefinite matrix that `hsum` gives for the
+    -- representatives closes the bound.
     _ ≤ _ := by
       have h := hF _ (hsum _ hsub hcls)
       have hsmul : ((1 + D.error i : ℝ) : ℂ) • ((D.kernel j).submatrix (↑) (↑) : Matrix Y Y ℂ) =
