@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
+import Mathlib.Analysis.InnerProductSpace.Dual
 
 /-!
 # Metric trace of a bilinear map
@@ -192,6 +193,24 @@ theorem metricTrace_inner : metricTrace (innerₗ W) = Module.finrank ℝ W := b
   simp
 
 end LinearMap.BilinMap
+
+/-- The squared norm of a real linear functional is its inverse Gram contraction in any basis. -/
+theorem Module.Basis.norm_dual_sq_eq_sum_inv_gram
+    {V ι : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    [Fintype ι] [DecidableEq ι] (b : Module.Basis ι ℝ V) (L : V →L[ℝ] ℝ) :
+    ‖L‖ ^ 2 = ∑ i, ∑ j, (Matrix.gram ℝ b)⁻¹ i j * (L (b i) * L (b j)) := by
+  let := b.finiteDimensional_of_finite
+  let B := (LinearMap.mul ℝ ℝ).compl₁₂ L.toLinearMap L.toLinearMap
+  calc
+    _ = LinearMap.BilinMap.metricTrace B := by
+      rw [(stdOrthonormalBasis ℝ V).norm_dual,
+        LinearMap.BilinMap.metricTrace_eq_sum _ (stdOrthonormalBasis ℝ V)]
+      simp only [B, LinearMap.compl₁₂_apply, LinearMap.mul_apply',
+        ContinuousLinearMap.coe_coe, pow_two]
+    _ = _ := by
+      rw [LinearMap.BilinMap.metricTrace_eq_sum_inv_gram B b]
+      simp only [B, LinearMap.compl₁₂_apply, LinearMap.mul_apply',
+        ContinuousLinearMap.coe_coe, smul_eq_mul]
 
 namespace LinearMap
 
