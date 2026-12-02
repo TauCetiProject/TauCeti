@@ -68,6 +68,10 @@ spaces of index-two trajectories, is not proved here; the mod-two statement is
 ## Main results
 
 * `TauCeti.IsAdaptedPseudoGradient.nonempty_morseOrientation`: orientation data exist.
+* `TauCeti.IsAdaptedPseudoGradient.exists_morseOrientation_trajectorySign_eq`: given Morse charts
+  in which `X` is linear and orientations at two critical points `p` and `q` of consecutive index,
+  there exist global `MorseOrientation` data with the same trajectory signs and signed count from
+  `p` to `q`.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_eq_finsum_mem`: the boundary
   coefficient as a sum of trajectory signs over the trajectory slice.
 * `TauCeti.IsAdaptedPseudoGradient.morseIndex_eq_add_one_of_signedMorseBoundaryCoeff_ne_zero`:
@@ -420,6 +424,69 @@ theorem nonempty_morseOrientation (hX : IsAdaptedPseudoGradient f X) :
   choose φ hφ using fun p : criticalPoints 𝓘(ℝ, E) f ↦
     hX.exists_morseChart p (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property)
   exact ⟨⟨φ, hφ, fun p ↦ (φ p).negativeOrientation⟩⟩
+
+private structure ChartOrient {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
+    [IsManifold 𝓘(ℝ, E) ∞ M] (f : M → ℝ) (X : (x : M) → TangentSpace 𝓘(ℝ, E) x)
+    (r : criticalPoints 𝓘(ℝ, E) f) where
+  chart : MorseChart E f r
+  coord : ∀ y ∈ chart.toChart.source,
+    chart.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) chart.toChart y (X y)) =
+      fun i ↦ -(chart.weight i * chart.coord (chart.toChart y) i)
+  orient : Orientation ℝ ({i // chart.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f r))
+
+/-- Given Morse charts in which `X` is linear and orientations at two critical points `p` and `q`
+of consecutive index, there exist global `MorseOrientation` data with the same trajectory signs and
+signed count from `p` to `q`. -/
+theorem exists_morseOrientation_trajectorySign_eq (hX : IsAdaptedPseudoGradient f X) {p q : M}
+    {φp : MorseChart E f p} {φq : MorseChart E f q}
+    (hφp : ∀ y ∈ φp.toChart.source,
+      φp.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φp.toChart y (X y)) =
+        fun i ↦ -(φp.weight i * φp.coord (φp.toChart y) i))
+    (hφq : ∀ y ∈ φq.toChart.source,
+      φq.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φq.toChart y (X y)) =
+        fun i ↦ -(φq.weight i * φq.coord (φq.toChart y) i))
+    (op : Orientation ℝ ({i // φp.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f p)))
+    (oq : Orientation ℝ ({i // φq.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f q)))
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1) :
+    let pc : criticalPoints 𝓘(ℝ, E) f := ⟨p, φp.mem_criticalPoints⟩
+    let qc : criticalPoints 𝓘(ℝ, E) f := ⟨q, φq.mem_criticalPoints⟩
+    ∃ 𝔬 : MorseOrientation f X,
+      (∀ z, hX.trajectorySign φp φq op oq hpq z =
+        hX.trajectorySign (𝔬.chart pc) (𝔬.chart qc) (𝔬.orientation pc) (𝔬.orientation qc)
+          hpq z) ∧
+      hX.signedTrajectoryCount φp φq op oq hpq = hX.signedMorseBoundaryCoeff 𝔬 pc qc := by
+  classical
+  intro pc qc
+  have hpne : pc ≠ qc := fun h ↦ by
+    have : p = q := congrArg Subtype.val h
+    rw [this] at hpq
+    omega
+  obtain ⟨𝔬₀⟩ := hX.nonempty_morseOrientation
+  let d₀ : (r : criticalPoints 𝓘(ℝ, E) f) → ChartOrient f X r :=
+    fun r ↦ ⟨𝔬₀.chart r, 𝔬₀.coord_mfderiv_chart r, 𝔬₀.orientation r⟩
+  let d : (r : criticalPoints 𝓘(ℝ, E) f) → ChartOrient f X r :=
+    Function.update (Function.update d₀ qc ⟨φq, hφq, oq⟩) pc ⟨φp, hφp, op⟩
+  let 𝔬 : MorseOrientation f X :=
+    ⟨fun r ↦ (d r).chart, fun r ↦ (d r).coord, fun r ↦ (d r).orient⟩
+  have hdp : d pc = ⟨φp, hφp, op⟩ := Function.update_self pc _ _
+  have hdq : d qc = ⟨φq, hφq, oq⟩ :=
+    (Function.update_of_ne hpne.symm _ _).trans (Function.update_self qc _ _)
+  have hsign (z : M) : hX.trajectorySign φp φq op oq hpq z =
+      hX.trajectorySign (𝔬.chart pc) (𝔬.chart qc) (𝔬.orientation pc) (𝔬.orientation qc)
+        hpq z := by
+    -- Unfold `𝔬` so `𝔬.chart` and `𝔬.orientation` reduce to `(d ·).chart` and `(d ·).orient`.
+    dsimp only [𝔬]
+    have hcongr : ∀ {dp : ChartOrient f X pc} {dq : ChartOrient f X qc},
+        dp = ⟨φp, hφp, op⟩ → dq = ⟨φq, hφq, oq⟩ →
+          hX.trajectorySign φp φq op oq hpq z =
+            hX.trajectorySign dp.chart dq.chart dp.orient dq.orient hpq z := by
+      rintro dp dq rfl rfl; rfl
+    exact hcongr hdp hdq
+  refine ⟨𝔬, hsign, ?_⟩
+  rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one (𝔬 := 𝔬) (p := pc) (q := qc) hpq,
+    signedTrajectoryCount_def, signedTrajectoryCount_def]
+  exact finsum_mem_congr rfl fun z _ ↦ hsign z
 
 end IsAdaptedPseudoGradient
 

@@ -48,6 +48,13 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `ncard_unstableSet_inter_stableSet_inter_level_eq_two`: if the stable manifold of a critical
   point `q` of index `n - 1` lies, away from `q`, in the unstable manifold of `p`, then each
   intermediate level meets `W^u(p) ∩ W^s(q)` in exactly two points.
+* `ncard_morseTrajectorySlice_eq_two_of_mem_unstableSet` and
+  `ncard_morseTrajectorySlice_eq_two_of_mem_stableSet`: under `W^s(q) - {q} ⊆ W^u(p)` at index
+  `n - 1` or `W^u(q) - {q} ⊆ W^s(m)` at index `1`, the middle-level trajectory slice has
+  cardinality two.
+* `IsMorseSmale.mem_stableSet_of_unique_index_zero` and
+  `IsMorseSmale.mem_unstableSet_of_unique_index_finrank`: trajectories out of index `1` go to a
+  unique index-`0` point, and trajectories into index `n - 1` come from a unique index-`n` point.
 * `IsMorseSmale.ncard_morseTrajectorySlice_eq_two_of_unique_index_finrank` and
   `IsMorseSmale.ncard_morseTrajectorySlice_eq_two_of_unique_index_zero`: there are exactly two
   trajectories from the only critical point of index `n` to a critical point of index `n - 1`, and
@@ -140,32 +147,14 @@ theorem ncard_unstableSet_inter_stableSet_inter_level_eq_two
     · exact ⟨hmem _ (hne s₁ hu), hs₁⟩
     · exact ⟨hmem _ (hne s₂ (neg_ne_zero.2 hu)), hs₂⟩
 
-namespace IsMorseSmale
-
-variable {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
-include h hf
-
-/-- **Two trajectories from the only critical point of top index.** Under the Morse–Smale
-condition, if `p` is the only critical point of index `n`, then there are exactly two
-trajectories from `p` to each critical point `q` of index `n - 1`: the two halves of `W^s(q) - {q}`
-both come from a critical point of index `n`. -/
-theorem ncard_morseTrajectorySlice_eq_two_of_unique_index_finrank {p q : M}
+/-- **Two trajectories on the middle level into a critical point of index `n - 1`.** If every point
+of `W^s(q)` other than `q` lies in `W^u(p)` and `ind q = n - 1`, then the middle-level slice of
+trajectories from `p` to `q` consists of two points. -/
+theorem ncard_morseTrajectorySlice_eq_two_of_mem_unstableSet {p q : M}
     (hq : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0)
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f q + 1 = Module.finrank ℝ E)
-    (huniq : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 →
-      manifoldMorseIndex 𝓘(ℝ, E) f y = Module.finrank ℝ E → y = p) :
+    (hW : ∀ y ∈ hX.flow.stableSet q, y ≠ q → y ∈ hX.flow.unstableSet p) :
     (hX.morseTrajectorySlice p q).ncard = 2 := by
-  -- Every trajectory into `q` comes from a critical point of index `n`, hence from `p`.
-  have hW (y : M) (hys : y ∈ hX.flow.stableSet q) (hyq : y ≠ q) : y ∈ hX.flow.unstableSet p := by
-    obtain ⟨p', hp', hyp'⟩ := hX.exists_mem_unstableSet y
-    have hp'q : p' ≠ q := by
-      rintro rfl
-      exact hyq (hX.eq_of_mem_unstableSet_inter_stableSet ⟨hyp', hys⟩)
-    have hlt := h.manifoldMorseIndex_lt hf hp'q ⟨y, hyp', hys⟩
-    have hle : manifoldMorseIndex 𝓘(ℝ, E) f p' ≤ Module.finrank ℝ E :=
-      manifoldMorseIndex_le_finrank
-    rwa [← huniq p' hp' (by omega)]
-  -- Some trajectory runs from `p` to `q`, so the middle level lies strictly between their values.
   obtain ⟨y, hys, hyq⟩ := hX.exists_mem_stableSet_ne hq (by omega)
   have hpq : p ≠ q := by
     rintro rfl
@@ -178,6 +167,32 @@ theorem ncard_morseTrajectorySlice_eq_two_of_unique_index_finrank {p q : M}
   rw [heq]
   exact hX.ncard_unstableSet_inter_stableSet_inter_level_eq_two hq hind hW
     (by linarith [hy.1, hy.2]) (by linarith [hy.1, hy.2])
+
+/-- **Two trajectories on the middle level out of a critical point of index `1`.** If every point
+of `W^u(q)` other than `q` lies in `W^s(m)` and `ind q = 1`, then the middle-level slice of
+trajectories from `q` to `m` consists of two points. -/
+theorem ncard_morseTrajectorySlice_eq_two_of_mem_stableSet (hf : IsMorse 𝓘(ℝ, E) f) {q m : M}
+    (hq : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0) (hind : manifoldMorseIndex 𝓘(ℝ, E) f q = 1)
+    (hW : ∀ y ∈ hX.flow.unstableSet q, y ≠ q → y ∈ hX.flow.stableSet m) :
+    (hX.morseTrajectorySlice q m).ncard = 2 := by
+  set hXn := hX.neg hf
+  have hqn : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) (-f) q = 0 := mfderiv_neg_eq_zero_iff.2 hq
+  have hindn : manifoldMorseIndex 𝓘(ℝ, E) (-f) q + 1 = Module.finrank ℝ E := by
+    have := (hf.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero hq
+      ).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+    omega
+  have hWn (y : M) (hys : y ∈ hXn.flow.stableSet q) (hyq : y ≠ q) :
+      y ∈ hXn.flow.unstableSet m := by
+    rw [← hX.unstableSet_eq_stableSet_neg hf] at hys
+    rw [← hX.stableSet_eq_unstableSet_neg hf]
+    exact hW y hys hyq
+  rw [← hX.neg_morseTrajectorySlice hf]
+  exact hXn.ncard_morseTrajectorySlice_eq_two_of_mem_unstableSet hqn hindn hWn
+
+namespace IsMorseSmale
+
+variable {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+include h hf
 
 /-- **Trajectories out of index one go to the only critical point of index zero.** Under the
 Morse–Smale condition, if `m` is the only critical point of index `0`, then every point of the
@@ -194,6 +209,42 @@ theorem mem_stableSet_of_unique_index_zero {q m : M}
   have hlt := h.manifoldMorseIndex_lt hf hqm' ⟨y, hyu, hym'⟩
   rwa [← huniq m' hm' (by omega)]
 
+/-- Every point of `W^s(q) - {q}` at a critical point `q` of index `n - 1` comes from the unique
+critical point of index `n`. -/
+theorem mem_unstableSet_of_unique_index_finrank {p q : M}
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f q + 1 = Module.finrank ℝ E)
+    (huniq : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 →
+      manifoldMorseIndex 𝓘(ℝ, E) f y = Module.finrank ℝ E → y = p)
+    {y : M} (hys : y ∈ hX.flow.stableSet q) (hyq : y ≠ q) :
+    y ∈ hX.flow.unstableSet p := by
+  have hq : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0 := hX.mfderiv_eq_zero_of_mem_stableSet hys
+  have hqn : manifoldMorseIndex 𝓘(ℝ, E) (-f) q = 1 := by
+    have := (hf.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero hq
+      ).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+    omega
+  have huniqn (z : M) (hz : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) (-f) z = 0)
+      (hz0 : manifoldMorseIndex 𝓘(ℝ, E) (-f) z = 0) : z = p := by
+    have hz' : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z = 0 := mfderiv_neg_eq_zero_iff.1 hz
+    have := (hf.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero hz'
+      ).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+    exact huniq z hz' (by omega)
+  rw [hX.unstableSet_eq_stableSet_neg hf]
+  exact (h.neg hf).mem_stableSet_of_unique_index_zero hf.neg hqn huniqn
+    ((hX.stableSet_eq_unstableSet_neg hf q).subset hys) hyq
+
+/-- **Two trajectories from the only critical point of top index.** Under the Morse–Smale
+condition, if `p` is the only critical point of index `n`, then there are exactly two
+trajectories from `p` to each critical point `q` of index `n - 1`: the two halves of `W^s(q) - {q}`
+both come from a critical point of index `n`. -/
+theorem ncard_morseTrajectorySlice_eq_two_of_unique_index_finrank {p q : M}
+    (hq : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0)
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f q + 1 = Module.finrank ℝ E)
+    (huniq : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 →
+      manifoldMorseIndex 𝓘(ℝ, E) f y = Module.finrank ℝ E → y = p) :
+    (hX.morseTrajectorySlice p q).ncard = 2 :=
+  hX.ncard_morseTrajectorySlice_eq_two_of_mem_unstableSet hq hind fun _ ↦
+    h.mem_unstableSet_of_unique_index_finrank hf hind huniq
+
 /-- **Two trajectories to the only critical point of index zero.** Under the Morse–Smale
 condition, if `m` is the only critical point of index `0`, then there are exactly two
 trajectories to `m` from each critical point `q` of index `1`: the two halves of `W^u(q) - {q}`
@@ -201,43 +252,9 @@ both go to a critical point of index `0`. -/
 theorem ncard_morseTrajectorySlice_eq_two_of_unique_index_zero {q m : M}
     (hq : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0) (hind : manifoldMorseIndex 𝓘(ℝ, E) f q = 1)
     (huniq : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → manifoldMorseIndex 𝓘(ℝ, E) f y = 0 → y = m) :
-    (hX.morseTrajectorySlice q m).ncard = 2 := by
-  -- Reverse the flow: `-X` is adapted to `-f`, for which `q` has index `n - 1`.
-  set hXn := hX.neg hf
-  have hqn : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) (-f) q = 0 := mfderiv_neg_eq_zero_iff.2 hq
-  have hindn : manifoldMorseIndex 𝓘(ℝ, E) (-f) q + 1 = Module.finrank ℝ E := by
-    have := (hf.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero hq
-      ).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-    omega
-  have hu (x : M) : hX.flow.unstableSet x = hXn.flow.stableSet x :=
-    hX.unstableSet_eq_stableSet_neg hf x
-  have hs (x : M) : hX.flow.stableSet x = hXn.flow.unstableSet x :=
-    hX.stableSet_eq_unstableSet_neg hf x
-  -- Every trajectory out of `q` goes to a critical point of index `0`, hence to `m`.
-  have hW (y : M) (hyu : y ∈ hXn.flow.stableSet q) (hyq : y ≠ q) :
-      y ∈ hXn.flow.unstableSet m := by
-    rw [← hu] at hyu
-    rw [← hs]
-    exact h.mem_stableSet_of_unique_index_zero hf hind huniq hyu hyq
-  -- Some trajectory runs from `q` to `m`, so the middle level lies strictly between their values.
-  obtain ⟨y, hys, hyq⟩ := hXn.exists_mem_stableSet_ne hqn (by omega)
-  have hym := hW y hys hyq
-  rw [← hu] at hys
-  rw [← hs] at hym
-  have hqm : q ≠ m := by
-    rintro rfl
-    exact hyq (hX.eq_of_mem_unstableSet_inter_stableSet ⟨hys, hym⟩)
-  have hy := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hqm ⟨hys, hym⟩
-  have heq : hX.morseTrajectorySlice q m = hXn.flow.unstableSet m ∩ hXn.flow.stableSet q ∩
-      {z | (-f) z = -((f q + f m) / 2)} := by
-    ext z
-    simp only [mem_morseTrajectorySlice, mem_inter_iff, mem_ofPred_eq, hu, hs, Pi.neg_apply,
-      neg_inj]
-    tauto
-  rw [heq]
-  exact hXn.ncard_unstableSet_inter_stableSet_inter_level_eq_two hqn hindn hW
-    (by simp only [Pi.neg_apply]; linarith [hy.1, hy.2])
-    (by simp only [Pi.neg_apply]; linarith [hy.1, hy.2])
+    (hX.morseTrajectorySlice q m).ncard = 2 :=
+  hX.ncard_morseTrajectorySlice_eq_two_of_mem_stableSet hf hq hind fun _ ↦
+    h.mem_stableSet_of_unique_index_zero hf hind huniq
 
 /-- At the only critical point `p` of index `n`, every coefficient of the mod-two Morse boundary
 vanishes. -/
