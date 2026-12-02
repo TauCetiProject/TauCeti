@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Primitive
 import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Autonomous differential equations for formal power series
@@ -23,7 +24,7 @@ namespace PowerSeries
 
 variable {R : Type*} [CommRing R]
 
-/-- Over an additively torsion-free ring, two zero-constant solutions of `y' = g(y)` agree. -/
+/-- Over an additively torsion-free ring, two zero-constant solutions of `y' = h(y)` agree. -/
 theorem eq_of_derivative_eq_subst [HasUniqueDiv R] {f g h : R⟦X⟧}
     (hf : constantCoeff f = 0) (hg : constantCoeff g = 0)
     (hdf : derivative f = h.subst f) (hdg : derivative g = h.subst g) : f = g := by
@@ -44,7 +45,7 @@ is computed using only the coefficients through degree `n`. -/
 private noncomputable def odeCoeff [Algebra ℚ R] (g : R⟦X⟧) : ℕ → R
   | 0 => 0
   | n + 1 => coeff (n + 1) (primitive (g.subst
-      (∑ i : Fin (n + 1), monomial (i : ℕ) (odeCoeff g i))))
+      (∑ i : Fin (n + 1), C (odeCoeff g i) * X ^ (i : ℕ))))
 termination_by n => n
 
 /-- The autonomous differential equation `y' = g(y)` has a unique formal solution
@@ -57,15 +58,10 @@ theorem existsUnique_zero_constant_derivative_eq_subst [Algebra ℚ R] (g : R⟦
     ext n
     rcases n with _ | n
     · simp [hy]
-    let t : R⟦X⟧ := ∑ i : Fin (n + 1), monomial (i : ℕ) (odeCoeff g i)
+    let t : R⟦X⟧ := ∑ i : Fin (n + 1), C (odeCoeff g i) * X ^ (i : ℕ)
     -- Substitution in degree `n` depends only on the truncation through degree `n`.
     have ht : X ^ (n + 1) ∣ y - t := X_pow_dvd_iff.mpr fun k hk ↦ by
-      simp only [t, map_sub, sub_eq_zero, map_sum]
-      rw [Finset.sum_eq_single (⟨k, hk⟩ : Fin (n + 1))]
-      · simp [y]
-      · intro i _ hi
-        rw [coeff_monomial, ite_eq_right (fun he ↦ hi (Fin.ext he.symm))]
-      · simp
+      simp only [t, map_sub, coeff_sum_C_mul_X_pow, dite_eq_left hk, y, coeff_mk, sub_self]
     have h := X_pow_dvd_iff.mp (X_pow_dvd_subst_sub_subst hy ht g) n n.lt_succ_self
     rw [map_sub, sub_eq_zero] at h
     have he : coeff (n + 1) y = coeff (n + 1) (primitive (g.subst t)) := by
