@@ -21,9 +21,10 @@ the complex algebraic tensor product `E ⊗[ℂ] F` with the `A`-valued form
 
 `⟨x ⊗ y, x' ⊗ y'⟩ = ⟨y, φ (⟨x, x'⟩_B) y'⟩_A`
 
-(HilbertModules §3.1; Raeburn–Williams, Chapter 2). This file constructs the form and proves that
-it is a positive semidefinite inner product: conjugate-linear in the first variable, linear in the
-second, conjugate symmetric, and positive. Positivity is the Gram-matrix argument of
+(Raeburn–Williams, Chapter 2). This file constructs the form and proves that it is a
+conjugate-symmetric positive `A`-valued sesquilinear form: conjugate-linear in the first variable,
+linear in the second, conjugate symmetric, and positive. Compatibility with a right `A`-action is
+not established in this file. Positivity is the Gram-matrix argument of
 Raeburn–Williams, Lemma 2.65: for `t = ∑ᵢ xᵢ ⊗ yᵢ` the Gram matrix `(⟨xᵢ, xⱼ⟩_B)` is positive
 (`CStarMatrix.gram_nonneg`), so it is `R⋆R`, and then
 `⟨t, t⟩ = ∑ₖ ⟨zₖ, zₖ⟩_A` with `zₖ = ∑ⱼ φ (R k j) yⱼ`. The form also satisfies the balancing
@@ -36,7 +37,8 @@ identity `⟨x b ⊗ y, t⟩ = ⟨x ⊗ φ b y, t⟩`, so `x b ⊗ y - x ⊗ φ 
   `innerForm_sum_tmul_sum_tmul`.
 * `TauCeti.InteriorTensor.star_innerForm`: conjugate symmetry.
 * `TauCeti.InteriorTensor.innerForm_self_nonneg`: positivity.
-* `TauCeti.InteriorTensor.innerForm_smul_tmul_left`, `innerForm_smul_tmul_sub_tmul_apply_left`:
+* `TauCeti.InteriorTensor.innerForm_smul_tmul_left`, `innerForm_smul_tmul_right`,
+  `innerForm_smul_tmul_sub_tmul_apply_left`, `innerForm_smul_tmul_sub_tmul_apply_right`:
   the balancing identity.
 
 ## References
@@ -87,8 +89,10 @@ private theorem rightLift_smul_right (c : ℂ) (x : E) (y : F) :
     rightLift φ x (c • y) = star c • rightLift φ x y :=
   TensorProduct.ext' fun _ _ => by simp [CStarModule.inner_smul_left_complex]
 
-/-- The `A`-valued inner product `⟨x ⊗ y, x' ⊗ y'⟩ = ⟨y, φ (⟨x, x'⟩_B) y'⟩_A` on the algebraic
-tensor product `E ⊗[ℂ] F`, conjugate-linear in the first variable and linear in the second. -/
+/-- The conjugate-symmetric positive `A`-valued sesquilinear form
+`⟨x ⊗ y, x' ⊗ y'⟩ = ⟨y, φ (⟨x, x'⟩_B) y'⟩_A` on the algebraic tensor product `E ⊗[ℂ] F`,
+conjugate-linear in the first variable and linear in the second. Compatibility with a right
+`A`-action is not established here. -/
 noncomputable def innerForm : E ⊗[ℂ] F →ₗ⋆[ℂ] E ⊗[ℂ] F →ₗ[ℂ] A :=
   TensorProduct.lift <| LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (starRingEnd ℂ) (rightLift φ)
     (rightLift_add_left φ) (rightLift_smul_left φ) (rightLift_add_right φ)
@@ -98,6 +102,8 @@ noncomputable def innerForm : E ⊗[ℂ] F →ₗ⋆[ℂ] E ⊗[ℂ] F →ₗ[�
     innerForm φ (x ⊗ₜ y) (x' ⊗ₜ y') = inner A y (φ (unop (inner Bᵐᵒᵖ x x')) y') := by
   simp [innerForm]
 
+/-- The form on finite sums of elementary tensors:
+`⟨∑ᵢ xᵢ ⊗ yᵢ, ∑ⱼ x'ⱼ ⊗ y'ⱼ⟩ = ∑ᵢ ∑ⱼ ⟨yᵢ, φ (⟨xᵢ, x'ⱼ⟩_B) y'ⱼ⟩_A`. -/
 theorem innerForm_sum_tmul_sum_tmul {m n : Type*} [Fintype m] [Fintype n] (x : m → E) (y : m → F)
     (x' : n → E) (y' : n → F) :
     innerForm φ (∑ i, x i ⊗ₜ y i) (∑ j, x' j ⊗ₜ y' j) =
@@ -105,23 +111,16 @@ theorem innerForm_sum_tmul_sum_tmul {m n : Type*} [Fintype m] [Fintype n] (x : m
   simp only [map_sum, LinearMap.sum_apply, innerForm_tmul_tmul]
   exact Finset.sum_comm
 
-omit [PartialOrder B] in
-/-- The left action of `B` is by adjoints: `⟨φ b y, y'⟩ = ⟨y, φ (star b) y'⟩`. -/
-theorem inner_map_apply_left (b : B) (y y' : F) :
-    inner A (φ b y) y' = inner A y (φ (star b) y') := by
-  rw [map_star]
-  exact (AdjointableMap.inner_star_right (φ b) y y').symm
-
 /-- Conjugate symmetry `star ⟨t, t'⟩ = ⟨t', t⟩`. -/
-theorem star_innerForm (t t' : E ⊗[ℂ] F) : star (innerForm φ t t') = innerForm φ t' t := by
+@[simp] theorem star_innerForm (t t' : E ⊗[ℂ] F) : star (innerForm φ t t') = innerForm φ t' t := by
   induction t using TensorProduct.inductionOn with
   | add t₁ t₂ h₁ h₂ => rw [map_add, LinearMap.add_apply, star_add, h₁, h₂, map_add]
   | tmul x y =>
     induction t' using TensorProduct.inductionOn with
     | add t₁ t₂ h₁ h₂ => rw [map_add, star_add, h₁, h₂, map_add, LinearMap.add_apply]
     | tmul x' y' =>
-      rw [innerForm_tmul_tmul, innerForm_tmul_tmul, CStarModule.star_inner, inner_map_apply_left,
-        ← unop_star, CStarModule.star_inner]
+      -- `← unop_star` turns `star (unop ⟨x, x'⟩)` back into `unop ⟨x', x⟩` via `star_inner`.
+      simp [CStarModule.star_inner, AdjointableMap.inner_map_apply_left, ← unop_star]
 
 variable [StarOrderedRing A] [StarOrderedRing B] in
 /-- Positivity of the interior tensor product form (Raeburn–Williams, Lemma 2.65). -/
@@ -136,7 +135,7 @@ theorem innerForm_self_nonneg (t : E ⊗[ℂ] F) : 0 ≤ innerForm φ t t := by
     rw [innerForm_sum_tmul_sum_tmul]
     simp_rw [hG, map_sum, sum_apply, CStarModule.inner_sum_left, CStarModule.inner_sum_right,
       map_mul, mul_apply_eq_comp]
-    simp_rw [← inner_map_apply_left]
+    simp_rw [← AdjointableMap.inner_map_apply_left]
     exact (Finset.sum_congr rfl fun _ _ => Finset.sum_comm).trans Finset.sum_comm
   rw [h]
   exact Finset.sum_nonneg fun k _ => CStarModule.inner_self_nonneg
@@ -147,8 +146,7 @@ theorem innerForm_smul_tmul_left (b : B) (x : E) (y : F) (t : E ⊗[ℂ] F) :
   induction t using TensorProduct.inductionOn with
   | add t₁ t₂ h₁ h₂ => rw [map_add, map_add, h₁, h₂]
   | tmul x' y' =>
-    rw [innerForm_tmul_tmul, innerForm_tmul_tmul, CStarModule.inner_op_smul_left, unop_mul,
-      unop_star, unop_op, map_mul, mul_apply_eq_comp, inner_map_apply_left]
+    simp [CStarModule.inner_op_smul_left, mul_apply_eq_comp, AdjointableMap.inner_map_apply_left]
 
 /-- The balancing identity: `x b ⊗ y - x ⊗ φ b y` is orthogonal to every vector, in particular it
 is a null vector of the form. -/
@@ -156,6 +154,13 @@ theorem innerForm_smul_tmul_sub_tmul_apply_left (b : B) (x : E) (y : F) (t : E �
     innerForm φ ((op b • x) ⊗ₜ y - x ⊗ₜ φ b y) t = 0 := by
   rw [map_sub, LinearMap.sub_apply, innerForm_smul_tmul_left, sub_self]
 
+/-- The balancing identity in the second variable: `⟨t, x b ⊗ y⟩ = ⟨t, x ⊗ φ b y⟩`. -/
+theorem innerForm_smul_tmul_right (b : B) (x : E) (y : F) (t : E ⊗[ℂ] F) :
+    innerForm φ t ((op b • x) ⊗ₜ y) = innerForm φ t (x ⊗ₜ φ b y) := by
+  rw [← star_innerForm, innerForm_smul_tmul_left, star_innerForm]
+
+/-- The balancing identity in the second variable: `x b ⊗ y - x ⊗ φ b y` is orthogonal to every
+vector. -/
 theorem innerForm_smul_tmul_sub_tmul_apply_right (b : B) (x : E) (y : F) (t : E ⊗[ℂ] F) :
     innerForm φ t ((op b • x) ⊗ₜ y - x ⊗ₜ φ b y) = 0 := by
   rw [← star_innerForm, innerForm_smul_tmul_sub_tmul_apply_left, star_zero]

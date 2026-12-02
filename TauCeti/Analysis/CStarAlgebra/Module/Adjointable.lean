@@ -899,6 +899,13 @@ theorem inner_star_right (T : AdjointableMap A E E) (x y : E) :
     inner A x (star T y) = inner A (T x) y :=
   T.adjoint_inner_right x y
 
+/-- A star-preserving action `φ` of a star monoid `B` by adjointable operators acts by adjoints:
+`⟪φ b x, y⟫_A = ⟪x, φ (star b) y⟫_A`. -/
+theorem inner_map_apply_left {B G : Type*} [Star B] [FunLike G B (AdjointableMap A E E)]
+    [StarHomClass G B (AdjointableMap A E E)] (φ : G) (b : B) (x y : E) :
+    inner A (φ b x) y = inner A x (φ (star b) y) := by
+  rw [map_star, inner_star_right]
+
 /-- An endomorphism `T : AdjointableMap A E E` is self-adjoint if and only if
 `⟪T x, y⟫_A = ⟪x, T y⟫_A` for all `x, y : E`. -/
 theorem isSelfAdjoint_iff_forall_inner_eq (T : AdjointableMap A E E) :
