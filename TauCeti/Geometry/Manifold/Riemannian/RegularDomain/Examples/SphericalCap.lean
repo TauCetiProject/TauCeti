@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Sign
 import TauCeti.Geometry.Manifold.Morse.Sphere.GradientFlow
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Gradient
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Laplacian
 
 /-!
@@ -349,13 +350,6 @@ theorem boundarySecondFundamentalForm_sphericalCap_arccos_one_div_four
     field_simp
   rw [boundarySecondFundamentalForm_sphericalCap p hR₀ hRπ q, hcot]
 
-omit [Fact (finrank ℝ E = n + 1 + 1)] in
-/-- `⟪y, 2e⟫ - 1/2 = 2 ⟪y, e⟫ - 1/2`. -/
-private theorem inner_two_smul_sub_eq (e y : sphere (0 : E) 1) :
-    ⟪(y : E), (2 : ℝ) • (e : E)⟫ - 1 / 2 = (2 : ℝ) * sphereHeight e y + (-1 / 2) := by
-  rw [sphereHeight_apply, real_inner_smul_right]
-  ring
-
 /-- **Check: a non-unit centre, gradient.** On the boundary `{⟪x, 2e⟫ = 1/2}` of the cap of
 `setOf_inner_two_smul_ge_eq_sphericalCap`, the defining function `ρ = ⟪x, 2e⟫ - 1/2` has
 `|dρ| = √15/2 = 2 sin (arccos (1/4))` (`Real.sin_arccos`), not the value `sin (π/3) = √3/2`
@@ -365,21 +359,17 @@ theorem norm_mgradient_inner_two_smul_sub_of_eq (e : sphere (0 : E) 1) {x : sphe
     (hx : ⟪(x : E), (2 : ℝ) • (e : E)⟫ = 1 / 2) :
     ‖Manifold.mgradient (𝓡 (n + 1))
         (fun y : sphere (0 : E) 1 ↦ ⟪(y : E), (2 : ℝ) • (e : E)⟫ - 1 / 2) x‖ = √15 / 2 := by
-  have hh : sphereHeight e x = 1 / 4 := by
-    rw [sphereHeight_apply]
-    rw [real_inner_smul_right] at hx
-    linarith
-  have hn := norm_mgradient_sphereHeight_sq (n := n + 1) e x
-  rw [hh] at hn
-  have hg : ‖Manifold.mgradient (𝓡 (n + 1)) (sphereHeight e) x‖ = √15 / 4 := by
-    rw [← sqrt_one_sub_one_div_four_sq, ← hn, Real.sqrt_sq (norm_nonneg _)]
+  -- `|d⟪2e, ·⟫|² = ‖2e‖² - ⟪2e, x⟫² = 4 - 1/4` (`norm_mgradient_inner_coe_sphere_sq`).
+  have hn := norm_mgradient_inner_coe_sphere_sq (n := n + 1) ((2 : ℝ) • (e : E)) x
+  rw [norm_smul, Real.norm_two, norm_eq_of_mem_sphere, real_inner_comm, hx] at hn
   have hf : (fun y : sphere (0 : E) 1 ↦ ⟪(y : E), (2 : ℝ) • (e : E)⟫ - 1 / 2) =
-      fun y ↦ ((2 : ℝ) • sphereHeight e) y + (-1 / 2) := by
+      fun y : sphere (0 : E) 1 ↦ ⟪(2 : ℝ) • (e : E), (y : E)⟫ + (-1 / 2) := by
     funext y
-    rw [inner_two_smul_sub_eq, Pi.smul_apply, smul_eq_mul]
-  rw [hf, Manifold.mgradient_add_const, Manifold.mgradient_smul, Pi.smul_apply, norm_smul, hg,
-    Real.norm_two]
-  ring
+    rw [real_inner_comm]
+    ring
+  rw [hf, Manifold.mgradient_add_const, ← Real.sqrt_sq (norm_nonneg _), hn,
+    show (2 * 1 : ℝ) ^ 2 - (1 / 2) ^ 2 = 15 / 2 ^ 2 by norm_num, Real.sqrt_div (by norm_num),
+    Real.sqrt_sq (by norm_num)]
 
 /-- **Check: radius one.** The cap of geodesic radius `1` has `II = cot 1 · h`, where
 `0 < cot 1 < 1` (`Real.cot_one_pos`, `Real.cot_one_lt_one`): a smaller boundary second fundamental
