@@ -48,6 +48,13 @@ the statements of positive order are vacuous, since the configuration filter is 
   finite sets off finite sets along `cocompact Γ` are mixing of every order.
 * `TauCeti.Probability.isMixingOfOrderSMul_arrowAction_self_infinitePi_const`: the Bernoulli
   action of a group on `Γ → S` is mixing of every order.
+
+## References
+
+* M. Einsiedler and T. Ward, *Ergodic Theory with a view towards Number Theory*, Springer, 2011,
+  §2.7 (mixing of Bernoulli shifts and mixing of all orders).
+* Peter Walters, *An Introduction to Ergodic Theory*, Graduate Texts in Mathematics 79, Springer,
+  1982, Chapter 1 (mixing of Bernoulli shifts, by approximation with cylinders).
 -/
 
 public section
