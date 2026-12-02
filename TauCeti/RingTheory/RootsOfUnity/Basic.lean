@@ -65,9 +65,8 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
 * `TauCeti.card_rootsOfUnity_dvd`: in a domain, the number of `n`-th roots of unity divides `n`.
 * `Subgroup.eq_rootsOfUnity_natCard`: in a domain, a finite group of `N` units is the group of
   `N`-th roots of unity.
-* `TauCeti.exponent_pi_rootsOfUnity_cast_ne_zero`: in a nontrivial commutative semiring without
-  zero divisors, the exponent of a finite product of groups `μ_{n i}` is nonzero as soon as each
-  `n i` is.
+* `TauCeti.exponent_pi_rootsOfUnity_cast_ne_zero`: in a domain, the exponent of a finite product
+  of groups `μ_{n i}` is nonzero as soon as each `n i` is.
 * `IsPrimitiveRoot.neg_one_of_two_ne_zero`: when `2 ≠ 0`, `-1` is a primitive square root of
   unity.
 * `IsPrimitiveRoot.neg_of_odd`: when `2 ≠ 0`, the negative of a primitive root of unity of odd
@@ -222,18 +221,36 @@ theorem exponent_pi_rootsOfUnity_dvd_prod {K ι : Type*} [CommMonoid K] [Fintype
   refine Finset.lcm_dvd fun i _ ↦ dvd_trans ?_ (Finset.dvd_prod_of_mem n (Finset.mem_univ i))
   exact Monoid.exponent_dvd_of_forall_pow_eq_one fun g ↦ OneMemClass.coe_eq_one.mp g.prop
 
-/-- The exponent of the product of the groups of `n i`-th roots of unity is nonzero in a nontrivial
-commutative semiring `K` without zero divisors when each `n i` is. -/
-theorem exponent_pi_rootsOfUnity_cast_ne_zero {K ι : Type*} [CommSemiring K] [NoZeroDivisors K]
-    [Nontrivial K] [Finite ι] (n : ι → ℕ) (hncast : ∀ i, (n i : K) ≠ 0) :
+/-- In a domain `K`, the exponent of the product of the groups of `n i`-th roots of unity is
+nonzero in `K` when each `n i` is nonzero. -/
+theorem exponent_pi_rootsOfUnity_cast_ne_zero {K ι : Type*} [CommRing K] [IsDomain K] [Finite ι]
+    (n : ι → ℕ) (hn : ∀ i, n i ≠ 0) :
     (Monoid.exponent (∀ i, rootsOfUnity (n i) K) : K) ≠ 0 := by
   have := Fintype.ofFinite ι
-  have hprodcast : ((∏ i, n i : ℕ) : K) ≠ 0 := by
-    simpa using Finset.prod_ne_zero_iff.mpr (fun i _ ↦ hncast i)
   obtain ⟨d, hd⟩ := exponent_pi_rootsOfUnity_dvd_prod (K := K) n
-  intro h
-  apply hprodcast
-  simp [hd, h]
+  have he : Monoid.exponent (∀ i, rootsOfUnity (n i) K) ≠ 0 := fun h ↦
+    Finset.prod_ne_zero_iff.2 (fun i _ ↦ hn i) (by rw [hd, h, zero_mul])
+  intro hcast
+  -- The characteristic `p` of `K` divides the exponent `p * m`, so it is a prime.
+  obtain ⟨m, hm⟩ := ringChar.dvd hcast
+  have hp : (ringChar K).Prime := (CharP.char_is_prime_or_zero K _).resolve_right
+    fun h0 ↦ he (by rw [hm, h0, zero_mul])
+  have : Fact (ringChar K).Prime := ⟨hp⟩
+  have hm0 : m ≠ 0 := by rintro rfl; exact he (by rw [hm, mul_zero])
+  -- A domain of characteristic `p` has no nontrivial `p`-th root of unity, so an element whose
+  -- order is the exponent `p * m` would have order dividing `m`.
+  obtain ⟨g, hg⟩ := Monoid.exists_orderOf_eq_exponent (Monoid.exponent_ne_zero.1 he)
+  have hgm : g ^ m = 1 := by
+    have h1 : g ^ (ringChar K ^ 1 * m) = 1 := by
+      rw [pow_one, ← hm, Monoid.pow_exponent_eq_one]
+    refine funext fun i ↦ Subtype.ext <| Units.ext ?_
+    have h := congrArg (fun x : ∀ i, rootsOfUnity (n i) K ↦ ((x i : Kˣ) : K)) h1
+    simp only [Pi.pow_apply, SubgroupClass.coe_pow, Units.val_pow_eq_pow_val, Pi.one_apply,
+      OneMemClass.coe_one, Units.val_one] at h
+    simpa using (ExpChar.pow_prime_pow_mul_eq_one_iff (ringChar K) 1 m _).1 h
+  have hdvd := orderOf_dvd_of_pow_eq_one hgm
+  rw [hg, hm] at hdvd
+  nlinarith [Nat.le_of_dvd (Nat.pos_of_ne_zero hm0) hdvd, hp.two_le, Nat.pos_of_ne_zero hm0]
 
 /-- In a commutative ring in which `2 ≠ 0`, the negative of a primitive `n`-th root of unity of
 odd order `n` is a primitive `2n`-th root of unity. -/
