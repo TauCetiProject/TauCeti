@@ -79,7 +79,9 @@ For nonnegative bases and exponents, `ofReal a ^ p * ofReal b ^ q` is the image 
 `ENNReal.ofReal` of the real product `a ^ p * b ^ q`; this transfers weighted geometric means
 of nonnegative real functions to `ℝ≥0∞`. For a positive base `r`, `ofReal (r ^ (a + b))` splits
 as `ofReal (r ^ a) * ofReal (r ^ b)` for all real exponents; this rescales radii in power-law
-weights such as `r ^ (-λ)`. For `0 ≤ x` and an arbitrary real exponent `p`,
+weights such as `r ^ (-λ)`. In particular `ofReal x = ofReal (x ^ a) * ofReal (x ^ (1 - a))`
+for `x > 0`, which splits a Lebesgue weight `x` between two factors of a Schur kernel.
+For `0 ≤ x` and an arbitrary real exponent `p`,
 `ENNReal.ofReal (x ^ p) ≤ ENNReal.ofReal x ^ p`, extending `ENNReal.ofReal_rpow_of_pos` across
 `x = 0` where negative powers send `0` to `∞` in `ℝ≥0∞`.
 
@@ -132,6 +134,8 @@ On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every 
 * `ENNReal.ofReal_rpow_mul_ofReal_rpow`: `ofReal a ^ p * ofReal b ^ q = ofReal (a ^ p * b ^ q)`
   for nonnegative `a`, `b`, `p`, `q`.
 * `ENNReal.ofReal_rpow_add`: `ofReal (r ^ (a + b)) = ofReal (r ^ a) * ofReal (r ^ b)` for `0 < r`.
+* `ENNReal.ofReal_eq_ofReal_rpow_mul_ofReal_rpow`:
+  `ofReal x = ofReal (x ^ a) * ofReal (x ^ (1 - a))` for `0 < x`.
 * `ENNReal.ofReal_rpow_le`: `ofReal (x ^ p) ≤ ofReal x ^ p` for `0 ≤ x` and any real `p`.
 * `ENNReal.min_le_rpow_one_sub_mul_rpow`: `min x y ≤ x ^ (1 - p) * y ^ p` for `p ∈ [0, 1]`.
 * `ENNReal.rpow_le_rpow_of_nonpos`: `x ≤ y` gives `y ^ z ≤ x ^ z` for `z ≤ 0`.
@@ -334,6 +338,12 @@ powers. -/
 theorem ofReal_rpow_add {r : ℝ} (hr : 0 < r) (a b : ℝ) :
     ENNReal.ofReal (r ^ (a + b)) = ENNReal.ofReal (r ^ a) * ENNReal.ofReal (r ^ b) := by
   rw [← ofReal_mul (by positivity), Real.rpow_add hr]
+
+/-- For a positive real base, `ENNReal.ofReal x = ofReal (x ^ a) * ofReal (x ^ (1 - a))` for every
+real exponent `a`. -/
+theorem ofReal_eq_ofReal_rpow_mul_ofReal_rpow {x : ℝ} (hx : 0 < x) (a : ℝ) :
+    ENNReal.ofReal x = ENNReal.ofReal (x ^ a) * ENNReal.ofReal (x ^ (1 - a)) := by
+  rw [← ofReal_rpow_add hx, add_sub_cancel, Real.rpow_one]
 
 /-- For any nonnegative real base `x` and any real exponent `p`,
 `ENNReal.ofReal (x ^ p) ≤ ENNReal.ofReal x ^ p`. Equality holds except when `x = 0` and `p < 0`,
