@@ -11,10 +11,10 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Symmetric
 /-!
 # Aggregate weights of bounded semistandard tableaux
 
-Across all tableaux of a fixed shape, each letter occurs equally often. The same holds for
-families of tableaux, allowing a different shape in each member of the family. This computes
-the total degree in one row of variables across the standard bideterminant coordinates,
-including when those coordinates are replicated over classes of algebraic modular forms.
+Across all tableaux of a fixed shape, each letter occurs equally often. The same holds when
+summing over all choices of a tableau for each shape in a finite indexed family, with an extra
+arbitrary finite index. `TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.RowDegree`
+uses these counts to compute row-degree sums of standard bideterminants.
 
 The argument uses the Bender–Knuth involution via `TauCeti.BoundedSSYT.weight_benderKnuth`.
 -/
