@@ -37,7 +37,8 @@ The corrections telescope along juxtapositions, so the refined grading is multip
 construction of the grading sets carries over. The refined gradings of the periodic domains at a
 generator `x` form the subgroup `P_ψ(x) = ψ(o(x)) P(x) ψ(o(x))⁻¹` of `G(Z)`
 (`TauCeti.BorderedHeegaardRegionSystem.refinedPeriodicGradings`,
-`TauCeti.BorderedHeegaardRegionSystem.refinedPeriodicGradings_le`), whatever the size of the
+`TauCeti.BorderedHeegaardRegionSystem.refinedPeriodicGradings_le_gPrime_inf_matchedSubgroup`),
+whatever the size of the
 occupancies, since a periodic domain has a border class cancelling along every matched pair. The
 refined grading of a generator `x` in the `ε`-class of a base generator `x₀` is the right coset
 `P_ψ(x₀) g(B)` for any domain `B` from `x₀` to `x` with basepoint multiplicity zero
@@ -72,7 +73,7 @@ In the namespace `TauCeti.BorderedHeegaardRegionSystem`:
   multiplicative under juxtaposition and inverted by reversal.
 * `IsDomainBetween.refinedDomainGrading_mem_gPrime_inf_matchedSubgroup`: the refined grading of a
   domain lies in `G(Z)`.
-* `refinedPeriodicGradings_le`: `P_ψ(x)` is a subgroup of `G(Z)`, and
+* `refinedPeriodicGradings_le_gPrime_inf_matchedSubgroup`: `P_ψ(x)` is a subgroup of `G(Z)`, and
   `IsDomainBetween.refinedPeriodicGradings_eq`: a domain `D` from `x` to `y` conjugates `P_ψ(x)`
   into `P_ψ(y) = g(D)⁻¹ P_ψ(x) g(D)`.
 * `IsDomainBetween.rightRel_refinedDomainGrading`, `IsDomainBetween.refinedGeneratorGrading_eq`:
@@ -148,6 +149,16 @@ theorem refinedDomainGrading_eq_mul_refinedDomainGrading_mul_inv (x y : H.Genera
   simp only [refinedDomainGrading_def]
   group
 
+/-- `M_*` sends the boundary of the refined grading of a domain `D` from `x` to `y` to
+`M_*(∂ψ(o(x))) + M_*(∂^∂ D) - M_*(∂ψ(o(y)))`. -/
+theorem pushBoundary_boundary_refinedDomainGrading (x y : H.Generator) (D : Region → ℤ) :
+    pushBoundary H.matching (H.refinedDomainGrading ψ χ x y D).boundary =
+      pushBoundary H.matching (ψ.shift (H.occupied x)).boundary +
+        pushBoundary H.matching (H.borderClass D) -
+          pushBoundary H.matching (ψ.shift (H.occupied y)).boundary := by
+  rw [refinedDomainGrading_def, mul_boundary, mul_boundary, inv_boundary, domainGrading_boundary,
+    map_add, map_add, map_neg, sub_eq_add_neg]
+
 variable {H ψ χ} {x y w : H.Generator} {D E : Region → ℤ}
 
 /-- **The refined grading of domains is multiplicative.** If `D` connects `x` to `y` and `E`
@@ -179,11 +190,10 @@ theorem IsDomainBetween.refinedDomainGrading_mem_gPrime_inf_matchedSubgroup
     have := H.card_occupied_add_card y
     omega
   refine ⟨hD.refinedDomainGrading_mem_gPrime, mem_matchedSubgroup.2 ?_⟩
-  rw [refinedDomainGrading_def, mul_boundary, mul_boundary, inv_boundary,
-    domainGrading_boundary, map_add, map_add, map_neg, ψ.pushBoundary_boundary_shift hx,
+  rw [pushBoundary_boundary_refinedDomainGrading, ψ.pushBoundary_boundary_shift hx,
     ψ.pushBoundary_boundary_shift hy, hD.pushBoundary_borderClass]
   ext a
-  simp only [Pi.add_apply, Pi.sub_apply, Pi.neg_apply, Pi.zero_apply]
+  simp only [Pi.add_apply, Pi.sub_apply, Pi.zero_apply]
   ring
 
 /-! ### The refined gradings of periodic domains -/
@@ -215,15 +225,14 @@ theorem mem_refinedPeriodicGradings_iff {a : StrandGradingGroup (Fin n)} :
 domains at a generator `x` form a subgroup of `G'(n) ⊓ matchedSubgroup M`, whatever the size of
 `o(x)`: the border class of a periodic domain cancels along every matched pair, and conjugation
 does not change the boundary. -/
-theorem refinedPeriodicGradings_le (x : H.Generator) :
+theorem refinedPeriodicGradings_le_gPrime_inf_matchedSubgroup (x : H.Generator) :
     H.refinedPeriodicGradings ψ χ x ≤ gPrime ⊓ matchedSubgroup H.matching := by
   intro _ h
   obtain ⟨P, hP, rfl⟩ := mem_refinedPeriodicGradings_iff.1 h
   refine ⟨(isDomainBetween_self_iff.mpr hP).1.refinedDomainGrading_mem_gPrime,
     mem_matchedSubgroup.2 ?_⟩
-  rw [refinedDomainGrading_def, mul_boundary, mul_boundary, inv_boundary,
-    domainGrading_boundary, map_add, map_add, map_neg,
-    H.pushBoundary_borderClass_of_mem_periodicDomains hP, add_zero, add_neg_cancel]
+  rw [pushBoundary_boundary_refinedDomainGrading,
+    H.pushBoundary_borderClass_of_mem_periodicDomains hP, add_zero, sub_self]
 
 /-- **Changing the generator conjugates the refined periodic gradings.** For a domain `D` from
 `x` to `y`, `P_ψ(y) = g(D)⁻¹ P_ψ(x) g(D)`. -/
@@ -245,6 +254,17 @@ theorem refinedPeriodicGradings_eq_smul_refinedPeriodicGradings (x : H.Generator
   rw [refinedPeriodicGradings_def, refinedPeriodicGradings_def, smul_smul, ← map_mul,
     inv_mul_cancel_right]
 
+/-- Multiplying by `c` on the left and by `d` on the right carries the right coset relation of a
+subgroup `K` to that of its conjugate `c K c⁻¹`. -/
+private theorem rightRel_conj_smul_mul_mul_iff {G : Type*} [Group G] {K : Subgroup G}
+    {a b c d : G} :
+    QuotientGroup.rightRel (MulAut.conj c • K) (c * a * d) (c * b * d) ↔
+      QuotientGroup.rightRel K a b := by
+  rw [QuotientGroup.rightRel_apply, QuotientGroup.rightRel_apply,
+    show c * b * d * (c * a * d)⁻¹ = MulAut.conj c • (b * a⁻¹) by
+      rw [MulAut.smul_def, MulAut.conj_apply]; group,
+    Subgroup.smul_mem_pointwise_smul_iff]
+
 /-- **The refined relative grading is well defined.** Two domains from `x` to `y` with the same
 basepoint multiplicity have refined gradings in the same right coset of `P_ψ(x)`. -/
 theorem IsDomainBetween.rightRel_refinedDomainGrading {D' : Region → ℤ}
@@ -252,11 +272,8 @@ theorem IsDomainBetween.rightRel_refinedDomainGrading {D' : Region → ℤ}
     (h₀ : D' (H.borderRegion 0) = D (H.borderRegion 0)) :
     QuotientGroup.rightRel (H.refinedPeriodicGradings ψ χ x) (H.refinedDomainGrading ψ χ x y D)
       (H.refinedDomainGrading ψ χ x y D') := by
-  have h := QuotientGroup.rightRel_apply.1 (hD.rightRel_domainGrading χ hD' h₀)
-  rw [QuotientGroup.rightRel_apply, refinedPeriodicGradings_def]
-  convert Subgroup.smul_mem_pointwise_smul _ (MulAut.conj (ψ.shift (H.occupied x))) _ h using 1
-  rw [MulAut.smul_def, MulAut.conj_apply, refinedDomainGrading_def, refinedDomainGrading_def]
-  group
+  rw [refinedPeriodicGradings_def, refinedDomainGrading_def, refinedDomainGrading_def]
+  exact rightRel_conj_smul_mul_mul_iff.2 (hD.rightRel_domainGrading χ hD' h₀)
 
 /-! ### The refined gradings of generators -/
 
@@ -309,14 +326,10 @@ theorem refinedGeneratorGrading_eq_mk_of_generatorGrading_eq_mk {x₀ : H.Genera
       Quotient.mk _ (ψ.shift (H.occupied x₀) * a * (ψ.shift (H.occupied x))⁻¹) := by
   obtain ⟨D, hD, hD₀⟩ := (epsilon_eq_zero_iff_exists_basepoint_eq 0).mp h
   rw [hD.generatorGrading_eq χ hD₀] at ha
-  have hrel := QuotientGroup.rightRel_apply.mp (Quotient.exact ha)
   rw [hD.refinedGeneratorGrading_eq hD₀]
-  refine Quotient.sound <| QuotientGroup.rightRel_apply.mpr ?_
-  rw [refinedPeriodicGradings_def]
-  convert Subgroup.smul_mem_pointwise_smul _ (MulAut.conj (ψ.shift (H.occupied x₀))) _ hrel
-    using 1
-  rw [MulAut.smul_def, MulAut.conj_apply, refinedDomainGrading_def]
-  group
+  refine Quotient.sound ?_
+  rw [refinedPeriodicGradings_def, refinedDomainGrading_def]
+  exact rightRel_conj_smul_mul_mul_iff.2 (Quotient.exact ha)
 
 variable (ψ) in
 /-- **Changing the grading refinement data on the refined gradings of generators.** If the
@@ -330,15 +343,11 @@ theorem refinedGeneratorGrading_eq_mk_of_refinedGeneratorGrading_eq_mk {x₀ : H
         (ψ'.shift (H.occupied x) * (ψ.shift (H.occupied x))⁻¹)⁻¹) := by
   obtain ⟨D, hD, hD₀⟩ := (epsilon_eq_zero_iff_exists_basepoint_eq 0).mp h
   rw [hD.refinedGeneratorGrading_eq hD₀] at ha
-  have hrel := QuotientGroup.rightRel_apply.mp (Quotient.exact ha)
   rw [hD.refinedGeneratorGrading_eq hD₀]
-  refine Quotient.sound <| QuotientGroup.rightRel_apply.mpr ?_
-  rw [refinedPeriodicGradings_eq_smul_refinedPeriodicGradings ψ]
-  convert Subgroup.smul_mem_pointwise_smul _
-    (MulAut.conj (ψ'.shift (H.occupied x₀) * (ψ.shift (H.occupied x₀))⁻¹)) _ hrel using 1
-  rw [MulAut.smul_def, MulAut.conj_apply,
+  refine Quotient.sound ?_
+  rw [refinedPeriodicGradings_eq_smul_refinedPeriodicGradings ψ,
     H.refinedDomainGrading_eq_mul_refinedDomainGrading_mul_inv ψ ψ' χ]
-  group
+  exact rightRel_conj_smul_mul_mul_iff.2 (Quotient.exact ha)
 
 end BorderedHeegaardRegionSystem
 
