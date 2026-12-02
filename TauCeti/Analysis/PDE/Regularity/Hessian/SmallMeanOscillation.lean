@@ -218,10 +218,10 @@ the `W^{2,γ}` estimate on balls. -/
 private noncomputable def forcingConstRpow (n : ℕ) (lam Lam γ C : ℝ) : ℝ :=
   2 ^ γ * 2 ^ (γ - 1) * (oscConstRpow n lam Lam ^ γ * 2 ^ (γ - 1) + 1) * (C ^ γ * 2 ^ (γ - 1))
 
-/-- **Splitting on one ball.** Let `u ∈ W^{2,s}(ℝ^{n+1})`, `1 < γ ≤ s`, let `C ≥ 0` be a constant
+/-- **Splitting on one ball.** Let `u ∈ W^{2,s}(Ω)`, `1 < γ ≤ s`, let `C ≥ 0` be a constant
 of the `W^{2,γ}` estimate for constant coefficients on balls, and let `A` be elliptic. On a ball
-`B_r` the Hessian of `u` splits as `D²u = D²h + D²w` with `h, w ∈ W^{2,γ}(B_r)`, where `h` solves
-the homogeneous equation `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼh = 0` and `w` solves the Dirichlet problem with datum
+`B_r ⊆ Ω` the Hessian of `u` splits as `D²u = D²h + D²w` with `h, w ∈ W^{2,γ}(B_r)`, where `h`
+solves the homogeneous equation `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼh = 0` and `w` solves the Dirichlet problem with datum
 `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu`, so that `⨍_{B_r} ‖D²w‖^γ ≤ C^γ ⨍_{B_r} |∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu|^γ`. -/
 theorem exists_iteratedGradient_ae_eq_add {lam Lam C γ : ℝ} (hC0 : 0 ≤ C) (hγ : 1 < γ)
     [Fact (1 ≤ ENNReal.ofReal γ)]
@@ -241,11 +241,12 @@ theorem exists_iteratedGradient_ae_eq_add {lam Lam C γ : ℝ} (hC0 : 0 ≤ C) (
               EuclideanSpace.single j 1⟫_ℝ = f x) ∧
           ‖Wkp.iteratedGradient 1 u‖ ≤ C * ‖f‖)
     {s : ℝ≥0∞} [Fact (1 ≤ s)] (hγs : ENNReal.ofReal γ ≤ s)
-    (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ s 2)
+    {Omega : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+    (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Omega s 2)
     {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (hlow : ∀ ξ : EuclideanSpace ℝ (Fin (n + 1)), lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ)
     (hAΛ : ‖matrixBilinearForm A‖ ≤ Lam) (c : EuclideanSpace ℝ (Fin (n + 1))) {r : ℝ}
-    (hr : 0 < r) :
+    (hr : 0 < r) (hcr : ball c r ⊆ Omega) :
     ∃ h w : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⟨ball c r, isOpen_ball⟩
         (ENNReal.ofReal γ) 2,
       (∀ᵐ x ∂volume.restrict (ball c r), Wkp.iteratedGradient 1 u x =
@@ -264,10 +265,10 @@ theorem exists_iteratedGradient_ae_eq_add {lam Lam C γ : ℝ} (hC0 : 0 ≤ C) (
   have : IsFiniteMeasure (volume.restrict (B : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   set v : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) B (ENNReal.ofReal γ) 2 :=
-    Wkp.ofExponentLEL hγs 2 (Wkp.restrictL (le_top : B ≤ ⊤) 2 u)
+    Wkp.ofExponentLEL hγs 2 (Wkp.restrictL (show B ≤ Omega from hcr) 2 u)
   have hvH : ⇑(Wkp.iteratedGradient 1 v) =ᵐ[volume.restrict (ball c r)] H :=
     (Wkp.iteratedGradient_ofExponentLEL_ae hγs 1 _).trans
-      (Wkp.iteratedGradient_restrictL_ae (le_top : B ≤ ⊤) 1 u)
+      (Wkp.iteratedGradient_restrictL_ae (show B ≤ Omega from hcr) 1 u)
   -- The Dirichlet problem with the frozen datum `F = ∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu` on `B_r`, and `h = v - w`.
   set F : Lp ℝ (ENNReal.ofReal γ) (volume.restrict (B : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
     (Matrix.contraction A).compLp (Wkp.iteratedGradient 1 v)
@@ -407,7 +408,7 @@ private theorem setAverage_norm_iteratedGradient_sub_rpow_le
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   -- Split `D²u = D²h + D²w` on `B_r`; `D²h` has decaying mean oscillation in `L^γ`.
   obtain ⟨h, w, hsplit, heqh, hw⟩ := exists_iteratedGradient_ae_eq_add hC0 hγ hC hγs u
-    (hA.lower_bound (mem_ball_self hr)) hAΛ c hr
+    (hA.lower_bound (mem_ball_self hr)) hAΛ c hr fun _ _ => trivial
   have hint : Integrable (fun x => ‖Wkp.iteratedGradient 1 h x - 0‖ ^ γ)
       (volume.restrict (ball c r)) := by
     simpa [ENNReal.toReal_ofReal hγ0.le] using

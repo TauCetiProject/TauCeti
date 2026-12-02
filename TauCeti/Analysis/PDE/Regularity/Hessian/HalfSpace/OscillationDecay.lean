@@ -1175,6 +1175,7 @@ private theorem exists_setAverage_ball_inter_le_of_reflection_of_forcing {p : �
     (memLp_iteratedGradient_ball_inter hγp) hsR
   -- Split `D²V = D²h + D²v` on `B(z, R)`.
   obtain ⟨h, v, hsplit, heqh, hv⟩ := exists_iteratedGradient_ae_eq_add hC0 hγ hC hγp V hB hBΛ z hR
+    fun _ _ => trivial
   have hW : ⨍ x in ball z R, ‖Wkp.iteratedGradient 1 v x‖ ^ γ ≤
       C ^ γ * ⨍ x in ball z R ∩ H, ‖G x‖ ^ γ := by
     refine hv.trans_eq ?_
