@@ -68,6 +68,8 @@ end and the boundary orientation on the second
 * `TauCeti.HomologicalOrientation.end_eq_negOnePow_smul_boundary`: the end condition at an interior
   point of an end, when the orientation of the end along its inclusion is a sign times the boundary
   orientation.
+* `TauCeti.HomologicalOrientation.face_eq_boundary`,
+  `TauCeti.HomologicalOrientation.end_eq_boundary`: the same conditions when there is no sign.
 * `TauCeti.TwistingChainSystem.exists_isRepresenting_of_boundaryOrientation`: integral
   representing twisting chain systems of the relative fundamental classes exist when the boundary
   orientation of each face is `(-1) ^ (ind x - ind z)` times its product orientation.
@@ -394,6 +396,49 @@ theorem face_eq_negOnePow_smul_boundary (X : Type) [TopologicalSpace X] [T2Space
   rw [map_zsmul_unit, homologyMap_cubicalHomologyδ_cubicalFundamentalClassRel (E := E),
     Iso.hom_inv_id_apply]
 
+/-- **The face condition at an interior point of a face, from orientations, without a sign.** The
+case `e = 0` of `TauCeti.HomologicalOrientation.face_eq_negOnePow_smul_boundary`: when the product
+orientation of `N₁ × N₂` is the boundary orientation along `φ`, the cross product of the cubical
+relative fundamental classes of `X₁` and `X₂`, carried by `f` to the local homology of `∂X` at `a`,
+is the image of the boundary of the cubical relative fundamental class of `X`. -/
+theorem face_eq_boundary (X : Type) [TopologicalSpace X] [T2Space X]
+    [CompactSpace X] {N : Type} [TopologicalSpace N] [T2Space N] {F : Type} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [FiniteDimensional ℝ F] [ChartedSpace F N] {n m : ℕ}
+    (o : HomologicalOrientation N F n) (hn : finrank ℝ F = n) {ι : N → X} (hι : IsOpenEmbedding ι)
+    (hcol : IsCollared (Subtype.val : ↥(range ι)ᶜ → X)) (hnm : m + 1 = n)
+    {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [ChartedSpace E ↥(range ι)ᶜ] (hpq : p + q = m)
+    (f : C(X₁ × X₂, X)) (hf : ∀ r, f r ∈ (range ι)ᶜ)
+    (hφ : IsOpenEmbedding fun r : N₁ × N₂ ↦ f.codRestrict (range ι)ᶜ hf (ι₁ r.1, ι₂ r.2))
+    (hor : ∀ r : N₁ × N₂, (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hφ r
+        (p + q)).hom (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
+          singleton_prod_singleton.ge (p + q)
+          (localHomologyCross {r.1} {r.2} p q ((o₁ r.1).val ⊗ₜ (o₂ r.2).val))) =
+      (o.boundary hn hι (by rw [Subtype.range_coe, compl_compl]) hcol (m := p + q)
+        (by omega) (F := E) (f.codRestrict (range ι)ᶜ hf (ι₁ r.1, ι₂ r.2))).val)
+    {a : ↥(range ι)ᶜ} (ha : (a : X) ∈ range fun r : N₁ × N₂ ↦ f (ι₁ r.1, ι₂ r.2))
+    (h : MapsTo (TopCat.ofHom (X := ↑((TopPair.ofSubset ((range ι₁)ᶜ : Set (TopCat.of X₁))).fst ⊗
+        (TopPair.ofSubset ((range ι₂)ᶜ : Set (TopCat.of X₂))).fst)) (f.codRestrict (range ι)ᶜ hf))
+      ((TopPair.ofSubset ((range ι₁)ᶜ : Set (TopCat.of X₁))).prodSubspace
+        (TopPair.ofSubset ((range ι₂)ᶜ : Set (TopCat.of X₂))))
+      ({a}ᶜ : Set ↥(range ι)ᶜ)) :
+    (homologyMap (TopPair.cubicalChainComplexMap ℤ (TopPair.ofSubsetMap _ h)) m).hom
+        ((homologyMap (TopPair.cubicalChainComplexProdComparison ℤ
+          (TopPair.ofSubset ((range ι₁)ᶜ : Set (TopCat.of X₁)))
+            (TopPair.ofSubset ((range ι₂)ᶜ : Set (TopCat.of X₂)))) m).hom
+          ((GradedObject.Monoidal.ιTensorObj _ _ _ _ _ hpq ≫ cubicalHomologyKunnethPair ℤ _ _ _).hom
+            (o₁.cubicalFundamentalClassRel hp hι₁ (by rw [Subtype.range_coe, compl_compl])
+                hcol₁ ⊗ₜ
+              o₂.cubicalFundamentalClassRel hq hι₂ (by rw [Subtype.range_coe, compl_compl])
+                hcol₂))) =
+      (homologyMap (cokernel.π ((normalizedCubicalChainComplex ℤ).map
+          (TopPair.ofSubset ({a}ᶜ : Set ↥(range ι)ᶜ)).map)) m).hom
+        (((TopPair.ofSubset ((range ι)ᶜ : Set (TopCat.of X))).cubicalHomologyδ ℤ n m hnm).hom
+          (o.cubicalFundamentalClassRel hn hι (by rw [Subtype.range_coe, compl_compl]) hcol)) := by
+  simpa only [Int.negOnePow_zero, one_smul] using
+    face_eq_negOnePow_smul_boundary o₁ o₂ hp hq hι₁ hι₂ hcol₁ hcol₂ X o hn hι hcol hnm hpq f hf hφ 0
+      (fun r ↦ by simpa only [Int.negOnePow_zero, one_smul] using hor r) ha h
+
 /-- **The end condition at an interior point of an end, from orientations.** Let `X₁` and `X` be
 compact Hausdorff spaces containing oriented manifolds `N₁` and `N`, of dimensions `p` and
 `n = p + 1`, as open subsets with collared complements, and let `∂X` be a manifold of dimension
@@ -455,6 +500,36 @@ theorem end_eq_negOnePow_smul_boundary (X : Type) [TopologicalSpace X] [T2Space 
   -- composite `ContinuousMap.comp` and once as the bundled map `fun r ↦ f (ι₁ r)` of `hφ`; these
   -- agree by unfolding `ContinuousMap.comp`.
   rfl
+
+/-- **The end condition at an interior point of an end, from orientations, without a sign.** The
+case `e = 0` of `TauCeti.HomologicalOrientation.end_eq_negOnePow_smul_boundary`: when the
+orientation of `N₁` is the boundary orientation along `φ`, the cubical relative fundamental class
+of `X₁`, carried by `f` to the local homology of `∂X` at `a`, is the image of the boundary of the
+cubical relative fundamental class of `X`. -/
+theorem end_eq_boundary (X : Type) [TopologicalSpace X] [T2Space X]
+    [CompactSpace X] {N : Type} [TopologicalSpace N] [T2Space N] {F : Type} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [FiniteDimensional ℝ F] [ChartedSpace F N] {n : ℕ}
+    (o : HomologicalOrientation N F n) (hn : finrank ℝ F = n) {ι : N → X} (hι : IsOpenEmbedding ι)
+    (hcol : IsCollared (Subtype.val : ↥(range ι)ᶜ → X)) (hpn : p + 1 = n)
+    {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [ChartedSpace E ↥(range ι)ᶜ] (f : C(X₁, X)) (hf : ∀ r, f r ∈ (range ι)ᶜ)
+    (hφ : IsOpenEmbedding fun r : N₁ ↦ f.codRestrict (range ι)ᶜ hf (ι₁ r))
+    (hor : ∀ r : N₁, (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hφ r p).hom
+        (o₁ r).val =
+      (o.boundary hn hι (by rw [Subtype.range_coe, compl_compl]) hcol hpn (F := E)
+        (f.codRestrict (range ι)ᶜ hf (ι₁ r))).val)
+    {a : ↥(range ι)ᶜ} (ha : (a : X) ∈ range fun r : N₁ ↦ f (ι₁ r))
+    (h : MapsTo (TopCat.ofHom (X := X₁) (f.codRestrict (range ι)ᶜ hf)) (range ι₁)ᶜ
+      ({a}ᶜ : Set ↥(range ι)ᶜ)) :
+    (homologyMap (TopPair.cubicalChainComplexMap ℤ (TopPair.ofSubsetMap _ h)) p).hom
+        (o₁.cubicalFundamentalClassRel hp hι₁ (by rw [Subtype.range_coe, compl_compl]) hcol₁) =
+      (homologyMap (cokernel.π ((normalizedCubicalChainComplex ℤ).map
+          (TopPair.ofSubset ({a}ᶜ : Set ↥(range ι)ᶜ)).map)) p).hom
+        (((TopPair.ofSubset ((range ι)ᶜ : Set (TopCat.of X))).cubicalHomologyδ ℤ n p hpn).hom
+          (o.cubicalFundamentalClassRel hn hι (by rw [Subtype.range_coe, compl_compl]) hcol)) := by
+  simpa only [Int.negOnePow_zero, one_smul] using
+    end_eq_negOnePow_smul_boundary o₁ hp hι₁ hcol₁ X o hn hι hcol hpn f hf hφ 0
+      (fun r ↦ by simpa only [Int.negOnePow_zero, one_smul] using hor r) ha h
 
 end Face
 
@@ -700,15 +775,12 @@ theorem ContinuationChainSystem.exists_isRepresenting_of_boundaryOrientation
     hU'κ hU'κ' hUB hU'B (fun x z y hyz hzx a ha ↦ ?_) fun x w y hyw hwx a ha ↦ ?_
   · -- On a left face there is no sign.
     rw [hμ x z hzx, hν z y hyz, hν x y (by omega)]
-    refine (HomologicalOrientation.face_eq_negOnePow_smul_boundary (σ x z hzx) (τ z y hyz)
+    exact HomologicalOrientation.face_eq_boundary (σ x z hzx) (τ z y hyz)
       (hF x z hzx) (hG z y hyz) (ho x z) (hj z y) (hcolO x z hzx) (hcol z y hyz) (N x y)
       (τ x y (by omega)) (hG x y (by omega)) (hj x y) (hcol x y (by omega))
       (m := (ind x - indQ y - 1).toNat)
-      (by omega) (E := E x y) (by omega) (κ x z y) (hκB x z y hyz hzx) (hκj x z y hyz hzx) 0
-      (fun r ↦ ?_) ha _).trans ?_
-    · rw [Int.negOnePow_zero, one_smul]
-      exact hor x z y hyz hzx r
-    · rw [Int.negOnePow_zero, one_smul]
+      (by omega) (E := E x y) (by omega) (κ x z y) (hκB x z y hyz hzx) (hκj x z y hyz hzx)
+      (hor x z y hyz hzx) ha _
   · rw [hμ' w y hyw, hν x w hwx, hν x y (by omega)]
     exact HomologicalOrientation.face_eq_negOnePow_smul_boundary (τ x w hwx) (σ' w y hyw)
       (hG x w hwx) (hF' w y hyw) (hj x w) (ho' w y) (hcol x w hwx) (hcolO' w y hyw) (N x y)
@@ -811,14 +883,11 @@ theorem CellChainSystem.exists_isRepresenting_of_boundaryOrientation
     fun x y h₀ hyx a ha ↦ ?_
   -- On a face there is no sign.
   rw [hμ x y hyx, hν y h₀, hν x (by omega)]
-  refine (HomologicalOrientation.face_eq_negOnePow_smul_boundary (σ x y hyx) (τ y h₀)
+  exact HomologicalOrientation.face_eq_boundary (σ x y hyx) (τ y h₀)
     (hF x y hyx) (hG y h₀) (ho x y) (hj y) (hcolO x y hyx) (hcol y h₀) (U x)
     (τ x (by omega)) (hG x (by omega)) (hj x) (hcol x (by omega)) (m := (ind x - 1).toNat)
-    (by omega) (E := E x) (by omega) (κ x y) (hκB x y h₀ hyx) (hκj x y h₀ hyx) 0
-    (fun r ↦ ?_) ha _).trans ?_
-  · rw [Int.negOnePow_zero, one_smul]
-    exact hor x y h₀ hyx r
-  · rw [Int.negOnePow_zero, one_smul]
+    (by omega) (E := E x) (by omega) (κ x y) (hκB x y h₀ hyx) (hκj x y h₀ hyx)
+    (hor x y h₀ hyx) ha _
 
 /-- **Representing parametrized chain systems of oriented fundamental classes.** Let `S` and `S'`
 be twisting chain systems with integral coefficients representing the relative fundamental classes
@@ -1039,10 +1108,10 @@ theorem ParametrizedChainSystem.exists_isRepresenting_of_boundaryOrientation
     (hor₀ : ∀ x y (hxy : indQ y ≤ ind x) (r : O₀ x y),
       (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) (hj₀j x y hxy) r
           (ind x - indQ y).toNat).hom (τ₀ x y hxy r).val =
-        ((-(ρ x y (Int.le_add_one hxy)).boundary (hG x y (Int.le_add_one hxy)) (hj x y)
-          (by rw [Subtype.range_coe, compl_compl]) (hcol x y (Int.le_add_one hxy))
+        (1 : ℤ).negOnePow • ((ρ x y (Int.le_add_one hxy)).boundary (hG x y (Int.le_add_one hxy))
+          (hj x y) (by rw [Subtype.range_coe, compl_compl]) (hcol x y (Int.le_add_one hxy))
           (m := (ind x - indQ y).toNat)
-          (Int.toNat_add_nat (sub_nonneg.2 hxy) 1).symm (F := E x y))
+          (Int.toNat_add_nat (sub_nonneg.2 hxy) 1).symm (F := E x y)
           ((j₀ x y).codRestrict _ (hj₀C x y hxy) (o₀ x y r))).val)
     (hor₁ : ∀ x y (hxy : indQ y ≤ ind x) (r : O₁ x y),
       (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) (hj₁j x y hxy) r
@@ -1094,19 +1163,13 @@ theorem ParametrizedChainSystem.exists_isRepresenting_of_boundaryOrientation
     refine (HomologicalOrientation.end_eq_negOnePow_smul_boundary (τ₀ x y hxy) (hF₀ x y hxy)
       (ho₀ x y) (hcolO₀ x y hxy) (H x y) (ρ x y (by omega)) (hG x y (by omega)) (hj x y)
       (hcol x y (by omega)) (by omega) (E := E x y) (j₀ x y) (hj₀C x y hxy) (hj₀j x y hxy) 1
-      (fun r ↦ ?_) ha _).trans ?_
-    · rw [Int.negOnePow_one, Units.smul_def, Units.val_neg, Units.val_one, neg_one_zsmul,
-        ← LocalOrientation.coe_neg, ← HomologicalOrientation.neg_apply]
-      exact hor₀ x y hxy r
-    · rw [Int.negOnePow_one, Units.smul_def, Units.val_neg, Units.val_one, neg_one_zsmul]
+      (hor₀ x y hxy) ha _).trans ?_
+    simp [Units.smul_def]
   · rw [hν₁ x y hxy, hθ x y (by omega)]
-    refine (HomologicalOrientation.end_eq_negOnePow_smul_boundary (τ₁ x y hxy) (hF₁ x y hxy)
+    exact HomologicalOrientation.end_eq_boundary (τ₁ x y hxy) (hF₁ x y hxy)
       (ho₁ x y) (hcolO₁ x y hxy) (H x y) (ρ x y (by omega)) (hG x y (by omega)) (hj x y)
-      (hcol x y (by omega)) (by omega) (E := E x y) (j₁ x y) (hj₁C x y hxy) (hj₁j x y hxy) 0
-      (fun r ↦ ?_) ha _).trans ?_
-    · rw [Int.negOnePow_zero, one_smul]
-      exact hor₁ x y hxy r
-    · rw [Int.negOnePow_zero, one_smul]
+      (hcol x y (by omega)) (by omega) (E := E x y) (j₁ x y) (hj₁C x y hxy) (hj₁j x y hxy)
+      (hor₁ x y hxy) ha _
   · rw [hμ x z hzx, hθ z y hyz, hθ x y (by omega)]
     exact HomologicalOrientation.face_eq_negOnePow_smul_boundary (σ x z hzx) (ρ z y hyz)
       (hF x z hzx) (hG z y hyz) (ho x z) (hj z y) (hcolO x z hzx) (hcol z y hyz) (H x y)
