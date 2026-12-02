@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation
 
+import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.ModuleCovolume
 
 /-!
@@ -118,33 +119,6 @@ private theorem mem_span_piBasis
   exact h.symm
 
 open scoped Classical in
-/-- The fundamental parallelepiped of the product basis is the product of the parallelepipeds. -/
-private theorem fundamentalDomain_piBasis
-    (L : ι → Submodule ℤ (mixedSpace K)) [∀ i, DiscreteTopology (L i)]
-    [∀ i, IsZLattice (E := mixedSpace K) ℝ (L i)] :
-    ZSpan.fundamentalDomain (piBasis L) =
-      Set.univ.pi fun i ↦ ZSpan.fundamentalDomain
-        (Basis.ofZLatticeBasis ℝ (L i) (Free.chooseBasis ℤ (L i))) := by
-  ext x
-  simp only [ZSpan.mem_fundamentalDomain, Set.mem_pi, Set.mem_univ, true_implies, Sigma.forall,
-    piBasis, Pi.basis_repr]
-
-open scoped Classical in
-omit [Fintype ι] in
-/-- The covolume of a full lattice of the mixed space is the volume of the parallelepiped of the
-`ℝ`-basis given by a `ℤ`-basis of it. -/
-private theorem covolume_eq_measureReal
-    (L : ι → Submodule ℤ (mixedSpace K)) [∀ i, DiscreteTopology (L i)]
-    [∀ i, IsZLattice (E := mixedSpace K) ℝ (L i)] (i : ι) :
-    ZLattice.covolume (L i) = volume.real (ZSpan.fundamentalDomain
-      (Basis.ofZLatticeBasis ℝ (L i) (Free.chooseBasis ℤ (L i)))) := by
-  set b := Free.chooseBasis ℤ (L i)
-  have hb : Subtype.val ∘ b = Basis.ofZLatticeBasis ℝ (L i) b :=
-    funext fun j ↦ (Basis.ofZLatticeBasis_apply ℝ (L i) b j).symm
-  rw [ZLattice.covolume_eq_det_mul_measureReal (L i) volume b (Basis.ofZLatticeBasis ℝ (L i) b), hb,
-    Basis.det_self, abs_one, one_mul]
-
-open scoped Classical in
 /-- The product lattice `∏ᵢ Lᵢ`, pulled back to the Euclidean model. -/
 private noncomputable abbrev piLattice
     (L : ι → Submodule ℤ (mixedSpace K)) [∀ i, DiscreteTopology (L i)]
@@ -249,9 +223,10 @@ private theorem covolume_piLattice
     (piToMixed K ι).continuous.measurable.measurePreserving _
   rw [ZLattice.covolume_comap _ _ _ he, ZLattice.covolume_eq_measure_fundamentalDomain _ _
     (ZSpan.isAddFundamentalDomain (piBasis L) _), map_volume_piToMixed,
-    measureReal_nnreal_smul_apply,
-    fundamentalDomain_piBasis, measureReal_def, volume_pi, Measure.pi_pi, ENNReal.toReal_prod]
-  simp_rw [covolume_eq_measureReal L, measureReal_def]
+    measureReal_nnreal_smul_apply, piBasis, ZSpan.fundamentalDomain_pi_basis, measureReal_def,
+    volume_pi, Measure.pi_pi, ENNReal.toReal_prod]
+  simp_rw [ZLattice.covolume_eq_measure_fundamentalDomain (L _) volume
+    (ZLattice.isAddFundamentalDomain (Free.chooseBasis ℤ (L _)) volume), measureReal_def]
 
 open scoped Classical in
 /-- The Euclidean transform read on `(mixedSpace K)^ι`: the change of variables carries the volume

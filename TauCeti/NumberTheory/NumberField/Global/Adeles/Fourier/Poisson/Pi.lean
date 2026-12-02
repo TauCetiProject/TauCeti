@@ -244,8 +244,7 @@ private theorem prod_mul_covolume_idealLattice (I : ι → (FractionalIdeal (�
   rw [← Finset.card_univ, ← Finset.prod_const, ← Finset.prod_mul_distrib,
     ← Finset.prod_mul_distrib]
   refine Finset.prod_eq_one fun i _ ↦ ?_
-  have hs : (√|(discr K : ℝ)| : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2
-    (Real.sqrt_pos.2 (abs_pos.2 (Int.cast_ne_zero.2 (discr_ne_zero K)))).ne'
+  have hs : (√|(discr K : ℝ)| : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 sqrt_abs_discr_ne_zero
   have hc : (ZLattice.covolume (idealLattice K (I i)) : ℂ) ≠ 0 :=
     Complex.ofReal_ne_zero.2 (ZLattice.covolume_ne_zero _ _)
   have h2 : (2 : ℂ) ^ nrComplexPlaces K ≠ 0 := pow_ne_zero _ two_ne_zero

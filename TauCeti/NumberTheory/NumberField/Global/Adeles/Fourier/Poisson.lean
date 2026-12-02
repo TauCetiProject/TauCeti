@@ -91,7 +91,7 @@ theorem coe_mk0_dual_one_mul_inv (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
     ← FractionalIdeal.dual_eq_mul_inv]
 
 /-- `|d_K|^(1/2) ≠ 0`. -/
-private theorem sqrt_abs_discr_ne_zero : √|(discr K : ℝ)| ≠ 0 :=
+theorem sqrt_abs_discr_ne_zero : √|(discr K : ℝ)| ≠ 0 :=
   (Real.sqrt_pos.2 (abs_pos.2 (Int.cast_ne_zero.2 (discr_ne_zero K)))).ne'
 
 open scoped Classical in
