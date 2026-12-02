@@ -67,7 +67,7 @@ def sqrtTwoHalfPi : Ioo 0 Real.pi :=
 /-- The diameters `δ = π / 2` return after two bounces. -/
 example (θ : AddCircle (2 * Real.pi * R)) :
     IsPeriodicPt (circle R).billiardHomeomorph 2 (θ, halfPi) :=
-  (isPeriodicPt_billiardHomeomorph_circle_iff R).2 ⟨1, by simp [halfPi]; ring⟩
+  (isPeriodicPt_billiardHomeomorph_circle_iff R).2 ⟨1, by simp only [halfPi]; push_cast; ring⟩
 
 /-- The diameters `δ = π / 2` are not fixed. -/
 example (θ : AddCircle (2 * Real.pi * R)) :
@@ -85,7 +85,7 @@ example (θ : AddCircle (2 * Real.pi * R)) :
 /-- The angle `δ = 2π / 3` returns after three bounces. -/
 example (θ : AddCircle (2 * Real.pi * R)) :
     IsPeriodicPt (circle R).billiardHomeomorph 3 (θ, twoThirdsPi) :=
-  (isPeriodicPt_billiardHomeomorph_circle_iff R).2 ⟨2, by simp [twoThirdsPi]; ring⟩
+  (isPeriodicPt_billiardHomeomorph_circle_iff R).2 ⟨2, by simp only [twoThirdsPi]; push_cast; ring⟩
 
 /-- On the circle the angle `δ = π / 3` advances the parameter by `2Rπ / 3`. -/
 example (s : ℝ) :
@@ -100,7 +100,8 @@ example (s : ℝ) :
 example (θ : AddCircle (2 * Real.pi * R)) :
     IsPeriodicPt (circle R).billiardHomeomorph 3 (θ, thirdPi) ∧
       ∀ n ∈ ({1, 2} : Set ℕ), ¬IsPeriodicPt (circle R).billiardHomeomorph n (θ, thirdPi) := by
-  refine ⟨(isPeriodicPt_billiardHomeomorph_circle_iff R).2 ⟨1, by simp [thirdPi]; ring⟩, ?_⟩
+  refine ⟨(isPeriodicPt_billiardHomeomorph_circle_iff R).2
+    ⟨1, by simp only [thirdPi]; push_cast; ring⟩, ?_⟩
   rintro n hn
   rw [isPeriodicPt_billiardHomeomorph_circle_iff]
   rintro ⟨m, hm⟩
