@@ -451,13 +451,14 @@ interior of `U`, the `W^{k+1,p}(U)` norm of `f` is at most its `Lᵖ(U)` norm pl
 of the maps `L₁`, `L₂` that reassemble `D` from them
 (`ContinuousLinearMap.fun_eq_smulRightL_reCLM_add_smulRightL_imCLM`). This is the norm form of
 `TauCeti.memWkpLoc_succ_iff_apply_one_apply_I`. -/
-theorem eLpNormWkp_succ_le_eLpNorm_add_apply_one_add_apply_I [CompleteSpace F] (hp : 1 ≤ p)
+theorem eLpNormWkp_succ_le_eLpNorm_add_apply_one_add_apply_I (hp : 1 ≤ p)
     {D : ℂ → ℂ →L[ℝ] F} (hD : HasWeakFDerivOn volume (Opens.interior U) f D) :
     eLpNormWkp p U (k + 1) f ≤ eLpNorm f p (volume.restrict U) +
       (‖ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℂ F Complex.reCLM‖ₑ *
           eLpNormWkp p U k (fun z => D z 1) +
         ‖ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℂ F Complex.imCLM‖ₑ *
           eLpNormWkp p U k (fun z => D z Complex.I)) := by
+  have := hD.completeSpace
   refine (eLpNormWkp_succ_le hD).trans ?_
   gcongr
   conv_lhs => rw [ContinuousLinearMap.fun_eq_smulRightL_reCLM_add_smulRightL_imCLM D]
