@@ -675,15 +675,23 @@ private lemma ofSubsetMap_torusFiberChart_comp_pontryaginThomCollapsePairMap (y�
     TopPair.ofSubsetMap (TopCat.ofHom ⟨torusFiberChart y₀,
         (isOpenEmbedding_torusFiberChart y₀).continuous⟩) (mapsTo_torusFiberChart_compl y₀) ≫
       torusFiberCirclePairMap y₀ x₀ ≫ (isFramedTube_torusTube y₀).pontryaginThomCollapsePairMap =
-      onePointThomPairIncl ℝ :=
-  TopPair.hom_ext_of_fst _ <| ConcreteCategory.hom_ext _ _ fun v ↦ by
-    have h₂ : TopPair.Hom.fst (onePointThomPairIncl ℝ) v = (show ℝ from v : OnePoint ℝ) :=
-      TopPair.ofSubsetMap_fst_apply _ _ _
-    rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp, TopPair.ofSubsetMap_fst,
-      torusFiberCirclePairMap_fst, IsFramedTube.pontryaginThomCollapsePairMap_fst, h₂]
-    -- The point `(x₀, chart v)` is `τ (x₀, v)` by definition of the tube.
-    exact (congrFun (coe_pontryaginThomCollapseMap _) _).trans
-      (pontryaginThomCollapse_apply (isFramedTube_torusTube y₀).isOpenEmbedding.injective x₀ v)
+      onePointThomPairIncl ℝ := by
+  -- On the ambient spaces, the composite sends `v` to `c (τ (x₀, v)) = v`.
+  have hc : TopCat.ofHom ⟨torusFiberChart y₀, (isOpenEmbedding_torusFiberChart y₀).continuous⟩ ≫
+      TopCat.ofHom (torusFiberCircle x₀) ≫
+        TopCat.ofHom (pontryaginThomCollapseMap (isFramedTube_torusTube y₀).isOpenEmbedding) =
+      TopCat.ofHom ⟨((↑) : ℝ → OnePoint ℝ), OnePoint.continuous_coe⟩ :=
+    ConcreteCategory.hom_ext _ _ fun v ↦ by
+      simp only [ConcreteCategory.comp_apply, TopCat.hom_ofHom, ContinuousMap.coe_mk,
+        torusFiberCircle_apply, coe_pontryaginThomCollapseMap]
+      rw [← torusTube_apply y₀ (x₀, v)]
+      exact pontryaginThomCollapse_apply (isFramedTube_torusTube y₀).isOpenEmbedding.injective x₀ v
+  refine TopPair.hom_ext_of_fst _ ?_
+  rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp, TopPair.ofSubsetMap_fst,
+    torusFiberCirclePairMap_fst, IsFramedTube.pontryaginThomCollapsePairMap_fst]
+  -- The ambient spaces of the two pairs are `ℝ` and `ℝ⁺` only up to unfolding, so `hc` closes the
+  -- goal by unification rather than by `rw`.
+  exact hc.trans (TopPair.ofSubsetMap_fst _ _).symm
 
 /-- **The pulled-back class on the fibre circle**: `⟨c^* u, b⟩ = ⟨u, o⟩` for the class
 `b = [pt × S¹]` of the fibre circle `y ↦ (x₀, y)`, which crosses the tube once, in the direction of

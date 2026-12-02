@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Cap.AbsoluteRelative
 public import TauCeti.Geometry.Manifold.PontryaginThom.FundamentalClass
 public import TauCeti.Geometry.Manifold.PontryaginThom.ThomCollapse
 import TauCeti.AlgebraicTopology.Cohomology.Cap.CrossRel
+import TauCeti.AlgebraicTopology.Singular.Homotopy.IntoSubspace
 
 /-!
 # The shriek map of a framed submanifold and Poincaré duality
@@ -262,7 +263,7 @@ theorem shriek_map_eq_zero_of_homotopic {g : C(S, M)}
           (TopCat.ofHom ⟨f, h.continuous⟩) x) = 0 := by
   rw [shriek_apply]
   exact (congrArg _ ((ConcreteCategory.comp_apply _ _ x).symm.trans
-    ((ConcreteCategory.congr_hom (h.map_comp_singularHomologyπ_eq_zero_of_homotopic H hg
+    ((ConcreteCategory.congr_hom (TopPair.map_comp_singularHomologyπ_eq_zero_of_homotopic H hg
       (𝟙_ (ModuleCat.{w} k) ⊗ L) n) x).trans (LinearMap.zero_apply _)))).trans (map_zero _)
 
 end ShriekMap
