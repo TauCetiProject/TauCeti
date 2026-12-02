@@ -46,7 +46,8 @@ applied on a compact neighbourhood of `(p₀, z)` in `W` on which the structures
 and the Hamiltonian vector fields bounded
 (`exists_pos_closedBall_prod_subset_forall_exists_rescale_of_concentration_parametric`, in the
 same namespace); the quantum at `(p, z)` depends only on the frozen structure `J_p(z, ·)`. The
-upper bound by the mass is `TauCeti.le_ofReal_of_tendsto_setIntegral_ball`.
+upper bound by the mass is
+`TauCeti.SmoothTwoForm.le_ofReal_of_tendsto_setIntegral_floerEnergyDensity_ball`.
 
 On a truncation `S_R` of the pair of pants, which is compact, the bubble at an energy concentration
 point applies directly, with the quanta fixed on `S_R`: every point of an open `Ω ⊆ S_R` at which
@@ -262,9 +263,7 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_
   refine ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hhol,
     by simpa [hq.1, hq.2] using hκw, ?_⟩
   -- The area of the bubble is at most the mass lost at `z`.
-  obtain ⟨r₀, hr₀, -, hr₀S⟩ :=
-    exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hS Z.finite_toSet (hZ hz)
-  exact le_ofReal_of_tendsto_setIntegral_ball hS (hZ hz) hr₀ (hint_v.mono_set hr₀S)
+  exact le_ofReal_of_tendsto_setIntegral_floerEnergyDensity_ball hS (hZ hz) hint_v
     (fun n ↦ hint _) (fun n ↦ hρ0 _) ((hm z hz).mono fun ρ h ↦ h.comp hψ.tendsto_atTop) hwle
 
 /-- **Gromov–Floer compactness for families of Floer pairs of pants cylindrical in the fixed end
