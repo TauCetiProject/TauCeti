@@ -29,8 +29,12 @@ map of pairs (`TopPair.sectionHomologyMap`), and it commutes with the maps from 
 relative homology (`TopPair.singularHomologyπ_comp_sectionHomologyMap`), with the connecting
 morphisms of pairs (`TopPair.singularHomologyδ_comp_sectionHomologyMap`) and of triples
 (`TauCeti.TopTriple.singularHomologyδ_comp_sectionHomologyMap`), the flat section being restricted
-to the subspace, and with changes of coefficients
-(`TopPair.sectionHomologyMap_comp_twistedHomologyCoefficientMap`).
+to the subspace, with changes of coefficients
+(`TopPair.sectionHomologyMap_comp_twistedHomologyCoefficientMap`), and with maps of pairs into the
+source, the section being pulled back along them
+(`TopPair.singularHomologyMap_comp_sectionHomologyMap`). Precomposed with a right inverse along
+which the section becomes constant, it is a change of coefficients of ordinary homology
+(`TopPair.singularHomologyMap_comp_sectionHomologyMap_of_comp_eq_id`).
 
 For a Serre fibration `p : E → B` and `K` the local system `b ↦ H₀(p⁻¹(b); R)`, the classes of
 the points of `E` in their fibres form such a section; the resulting map relates the homology of
@@ -42,6 +46,7 @@ the points of `E` in their fibres form such a section; the resulting map relates
   of `f*K`.
 * `TopPair.sectionHomologyMap`: its relative form, for a map of pairs.
 * `TopPair.subspaceSection`: the restriction of a flat section to the subspace of a pair.
+* `TopPair.pullbackSection`: the pullback of a flat section along a map of pairs.
 
 ## References
 
@@ -152,6 +157,86 @@ lemma subspaceSection_app (x : FundamentalGroupoid P.snd) :
       s.app ((FundamentalGroupoid.map P.map.hom).obj x) ≫
         (subspaceSystemPullbackIso f K).hom.app x := by
   simp [subspaceSection]
+
+section Pullback
+
+variable {P' : TopPair.{v}} (g : P' ⟶ P)
+
+/-- The pullback of a flat section `s` of `f*K` over `P` along a map of pairs `g : P' ⟶ P`: a flat
+section of `(g ≫ f)*K` over `P'`, taking at `x` the value of `s` at `g x`. -/
+def pullbackSection :
+    (constantFunctor P'.fst).obj M ⟶ (pullback (Hom.fst (g ≫ f)).hom).obj K :=
+  (pullbackConstantIso (Hom.fst g).hom M).inv ≫ (pullback (Hom.fst g).hom).map s ≫
+    (fstPullbackCompIso g f K).inv
+
+/-- The pullback of a flat section along a map of pairs takes at a point the value of the section
+at its image. -/
+@[simp]
+lemma pullbackSection_app (x : FundamentalGroupoid P'.fst) :
+    (pullbackSection f K s g).app x = s.app ((FundamentalGroupoid.map (Hom.fst g).hom).obj x) := by
+  simp only [pullbackSection, NatTrans.comp_app, fstPullbackCompIso_inv_app,
+    LocalCoefficientSystem.pullbackConstantIso_inv_app, LocalCoefficientSystem.pullback_map_app]
+  -- What remains composes with the identities of the constant module and of the fibre of `K`,
+  -- written through definitionally equal pullbacks, which the simp set cannot rewrite.
+  exact (Category.id_comp _).trans
+    (Category.comp_id (s.app ((FundamentalGroupoid.map (Hom.fst g).hom).obj x)))
+
+/-- **Pushing forward along a flat section is natural in the source pair.** For a map of pairs
+`g : P' ⟶ P`, the map induced by `g` on ordinary relative homology followed by the pushforward along
+a flat section `s` over `P` is the pushforward, along the composite map of pairs, of the pullback of
+`s` to `P'`. -/
+@[reassoc]
+lemma singularHomologyMap_comp_sectionHomologyMap (k : ℕ) :
+    P'.singularHomologyMap g M k ≫ sectionHomologyMap f K s k =
+      sectionHomologyMap (g ≫ f) K (pullbackSection f K s g) k := by
+  -- The comparison of constant twisted coefficients with ordinary coefficients is natural in `g`.
+  have hc : P'.singularHomologyMap g M k ≫ (P.twistedHomologyConstantIso M k).inv =
+      (P'.twistedHomologyConstantIso M k).inv ≫
+        P'.twistedHomologyCoefficientMap (pullbackConstantIso (Hom.fst g).hom M).inv k ≫
+        twistedHomologyMap g ((constantFunctor P.fst).obj M) k := by
+    rw [Iso.comp_inv_eq, Category.assoc, Category.assoc,
+      twistedHomologyConstantIso_hom_pair_naturality, ← Category.assoc
+        (P'.twistedHomologyCoefficientMap _ k), ← twistedHomologyCoefficientMap_comp,
+      Iso.inv_hom_id, twistedHomologyCoefficientMap_id, Category.id_comp, Iso.inv_hom_id_assoc]
+  rw [sectionHomologyMap_def, sectionHomologyMap_def, reassoc_of% hc,
+    twistedHomologyMap_naturality_assoc, twistedHomologyMap_comp, pullbackSection,
+    twistedHomologyCoefficientMap_comp, twistedHomologyCoefficientMap_comp]
+  simp only [Category.assoc, ← twistedHomologyCoefficientMap_comp_assoc, Iso.inv_hom_id,
+    twistedHomologyCoefficientMap_id, Category.id_comp]
+
+end Pullback
+
+/-- **Pushing forward along a flat section, precomposed with a right inverse.** Let `g : Q ⟶ P` be
+a right inverse of the map of pairs `f : P ⟶ Q`, `s` a flat section of `f*K` over `P`, and
+`ι : K ⟶ N` a morphism to a constant system on `Q`. If the section, read at `g x` and carried by
+`ι`, is the same map `c : M ⟶ N` at every point `x` of `Q`, then the map induced by `g`, followed by
+the pushforward along `s` and the change of coefficients along `ι`, is the change of coefficients
+of ordinary relative homology along `c`. -/
+lemma singularHomologyMap_comp_sectionHomologyMap_of_comp_eq_id (g : Q ⟶ P) (hgf : g ≫ f = 𝟙 Q)
+    {N : ModuleCat.{max v w} R} (ι : K ⟶ (constantFunctor Q.fst).obj N) (c : M ⟶ N)
+    (hc : ∀ x, s.app ((FundamentalGroupoid.map (Hom.fst g).hom).obj x) ≫
+      ι.app ((FundamentalGroupoid.map (Hom.fst f).hom).obj
+        ((FundamentalGroupoid.map (Hom.fst g).hom).obj x)) = c) (n : ℕ) :
+    Q.singularHomologyMap g M n ≫ sectionHomologyMap f K s n ≫
+        Q.twistedHomologyCoefficientMap ι n ≫ (Q.twistedHomologyConstantIso N n).hom =
+      HomologicalComplex.homologyMap
+        (((SSetPair.chainComplexFunctor (ModuleCat.{max v w} R)).map c).app
+          (toSSetPair.obj Q)) n := by
+  have hid : Q.singularHomologyMap (g ≫ f) N n = 𝟙 _ := by
+    rw [hgf]
+    exact singularHomologyMap_id _ _ _
+  rw [singularHomologyMap_comp_sectionHomologyMap_assoc, sectionHomologyMap_def,
+    Category.assoc, Category.assoc, twistedHomologyMap_naturality_assoc,
+    twistedHomologyConstantIso_hom_pair_naturality, hid, Category.comp_id]
+  simp only [← twistedHomologyCoefficientMap_comp_assoc]
+  -- The coefficient maps compose to the constant map `c`.
+  have hs : pullbackSection f K s g ≫ (pullback (Hom.fst (g ≫ f)).hom).map ι ≫
+      (pullbackConstantIso (Hom.fst (g ≫ f)).hom N).hom = (constantFunctor Q.fst).map c := by
+    refine NatTrans.ext (funext fun x ↦ ?_)
+    simp only [NatTrans.comp_app, pullbackSection_app, LocalCoefficientSystem.pullback_map_app,
+      LocalCoefficientSystem.pullbackConstantIso_hom_app]
+    exact (Category.comp_id _).trans (hc x)
+  rw [hs, twistedHomologyConstantIso_hom_naturality, Iso.inv_hom_id_assoc]
 
 /-- The pushforward along a flat section commutes with the connecting morphisms of pairs, the
 section being restricted to the subspaces (`TopPair.subspaceSection`). -/
