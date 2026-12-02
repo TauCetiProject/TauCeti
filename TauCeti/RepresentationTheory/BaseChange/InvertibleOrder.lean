@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.GroupTheory.Index.Basic
 
 /-!
 # Scalar extension of representations of finite groups of invertible order
@@ -150,11 +151,6 @@ private theorem isComplemented_invariants (hG : IsUnit (Nat.card G : R))
 
 end Comparison
 
-/-- The order of a subgroup divides that of the group, so it is a unit with it. -/
-private theorem isUnit_natCard_subgroup (hG : IsUnit (Nat.card G : R)) (H : Subgroup G) :
-    IsUnit (Nat.card H : R) :=
-  isUnit_of_dvd_unit (Nat.cast_dvd_cast H.card_subgroup_dvd_card) hG
-
 section LocalRing
 
 variable [Finite G] [IsLocalRing R] [Module.Free R V] [Module.Finite R V]
@@ -190,7 +186,8 @@ theorem finrank_invariants_comp_subtype_baseChange [Nontrivial A]
     Module.finrank A (invariants ((baseChange A ρ).comp H.subtype)) =
       Module.finrank R (invariants (ρ.comp H.subtype)) := by
   rw [← baseChange_comp]
-  exact finrank_invariants_baseChange_of_isUnit (isUnit_natCard_subgroup hG H) (ρ.comp H.subtype)
+  exact finrank_invariants_baseChange_of_isUnit (TauCeti.isUnit_natCard_subgroup H hG)
+    (ρ.comp H.subtype)
 
 /-- **Scalar extension keeps the kernel.** Over a local ring in which `|G|` is invertible, an
 element of `G` acting trivially on the scalar extension of a finite free representation to a
@@ -209,7 +206,8 @@ theorem ker_baseChange_of_isUnit [Nontrivial A] (hG : IsUnit (Nat.card G : R))
   have hrank : Module.finrank R (invariants (ρ.comp H.subtype)) = Module.finrank R V := by
     rw [← ρ.finrank_invariants_comp_subtype_baseChange (A := A) hG, htop, finrank_top,
       Module.finrank_baseChange]
-  have ⟨_, h⟩ := isComplemented_invariants (isUnit_natCard_subgroup hG H) (ρ.comp H.subtype)
+  have ⟨_, h⟩ :=
+    isComplemented_invariants (TauCeti.isUnit_natCard_subgroup H hG) (ρ.comp H.subtype)
   have hV := Submodule.eq_top_of_isCompl_of_finrank_eq h hrank
   rw [MonoidHom.mem_ker]
   ext v
