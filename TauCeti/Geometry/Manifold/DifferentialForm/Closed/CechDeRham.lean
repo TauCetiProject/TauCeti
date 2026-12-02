@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ModPresheaf
 import TauCeti.GroupTheory.QuotientGroup.Basic
+import TauCeti.Topology.PartitionOfUnity.CechSplitting
 
 /-!
 # Every Čech cocycle of closed one-forms is a primitive cocycle
@@ -166,26 +167,22 @@ private theorem contMDiffOn_weightedCovector (hρ : ρ.IsSubordinate fun i ↦ (
 
 /-- **The combinations differ by the cocycle**: where both `ρ i` and `ρ j` are nonzero,
 `∑ₖ ρ k • c k j - ∑ₖ ρ k • c k i = c i j`, by the cocycle identity `c k j = c k i + c i j` and
-`∑ₖ ρ k = 1`. -/
+`∑ₖ ρ k = 1`. This is the partition of unity splitting identity
+`PartitionOfUnity.IsSubordinate.eq_finsum_smul_sub_smul_finsum_smul` for the family
+`(a, b) ↦ c b a`. -/
 private theorem weightedCovector_sub_weightedCovector
     (hz : z ∈ Topology.CechOne.cocycles₁
       (closedFormModPresheaf J fun b ↦ (⊥ : AddSubgroup (TangentSpace J b →L[ℝ] ℝ))) U)
     (hρ : ρ.IsSubordinate fun i ↦ (U i : Set B)) {i j : ι} {y : B} (hi : y ∈ U i)
     (hj : y ∈ U j) :
     weightedCovector z ρ j y - weightedCovector z ρ i y = covector z i j y := by
-  have hfin : (Function.support fun k ↦ ρ k y).Finite := ρ.locallyFinite.point_finite y
-  rw [weightedCovector, weightedCovector,
-    ← finsum_sub_distrib (f := fun k ↦ ρ k y • covector z k j y)
-      (g := fun k ↦ ρ k y • covector z k i y) (hfin.subset fun k hk ↦ left_ne_zero_of_smul hk)
-      (hfin.subset fun k hk ↦ left_ne_zero_of_smul hk)]
-  calc ∑ᶠ k, (ρ k y • covector z k j y - ρ k y • covector z k i y)
-      = ∑ᶠ k, ρ k y • covector z i j y := finsum_congr fun k ↦ by
-        by_cases hk : ρ k y = 0
-        · simp [hk]
-        · rw [covector_eq_add z hz (hρ k (subset_tsupport _ hk)) hi hj, smul_add,
-            add_sub_cancel_left]
-    _ = (∑ᶠ k, ρ k y) • covector z i j y := (finsum_smul' hfin _).symm
-    _ = covector z i j y := by rw [ρ.sum_eq_one (mem_univ y), one_smul]
+  have h := hρ.toPartitionOfUnity.eq_finsum_smul_sub_smul_finsum_smul (F := F →L[ℝ] ℝ)
+    (ψ := fun _ _ _ ↦ (1 : ℝ)) (ξ := fun a b y ↦ covector z b a y)
+    (fun a b k y hy ↦ (congrArg (covector z b a y + ·) (one_smul ℝ (covector z k b y))).trans
+      ((add_comm _ _).trans (covector_eq_add z hz hy.2 hy.1.2 hy.1.1).symm))
+    (mem_univ y) ⟨hj, hi⟩
+  rw [one_smul] at h
+  exact h.symm
 
 /-! ### Global primitives and the glued two-form -/
 
