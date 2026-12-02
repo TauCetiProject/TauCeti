@@ -73,29 +73,35 @@ private theorem componentConst_of_ne {i j : ι} (h : P.componentOf i ≠ P.compo
     componentConst Q e c i j = 0 := by
   simp [componentConst, Ne.symm h]
 
+omit [Finite ι] in
+/-- Either two roots lie in one component, where `componentConst` is the model entry, or they lie
+in different components, where it is zero. -/
+private theorem componentConst_cases (i j : ι) :
+    (∃ (C : P.Component) (i' j' : C.supp), ↑i' = i ∧ ↑j' = j ∧
+      componentConst Q e c i j = (c C).structConst (e C i') (e C j')) ∨
+    (P.componentOf i ≠ P.componentOf j ∧ componentConst Q e c i j = 0) := by
+  by_cases h : P.componentOf j = P.componentOf i
+  · exact .inl ⟨P.componentOf i, ⟨i, rfl⟩, ⟨j, h⟩, rfl, rfl,
+      componentConst_of_mem Q e c (P.componentOf i) ⟨i, rfl⟩ ⟨j, h⟩⟩
+  · exact .inr ⟨Ne.symm h, componentConst_of_ne Q e c (Ne.symm h)⟩
+
 include he in
 private theorem componentConst_eq_zero_of_notMem {i j : ι}
     (h : P.root i + P.root j ∉ range P.root) : componentConst Q e c i j = 0 := by
-  by_cases hij : P.componentOf j = P.componentOf i
-  · let C := P.componentOf i
-    let i' : C.supp := ⟨i, rfl⟩
-    let j' : C.supp := ⟨j, hij⟩
-    rw [componentConst_of_mem Q e c C i' j']
+  obtain ⟨C, i, j, rfl, rfl, hc⟩ | ⟨-, hc⟩ := componentConst_cases Q e c i j
+  · rw [hc]
     simpa only [componentTable_structConst] using
-      (componentTable Q e he c C).structConst_eq_zero_of_notMem_range i' j'
-        (mt (P.ambientComponentPairing_root_add_mem_range_iff C i' j').mp h)
-  · exact componentConst_of_ne Q e c (Ne.symm hij)
+      (componentTable Q e he c C).structConst_eq_zero_of_notMem_range i j
+        (mt (P.ambientComponentPairing_root_add_mem_range_iff C i j).mp h)
+  · exact hc
 
 omit [Finite ι] in
 private theorem componentConst_swap (i j : ι) :
     componentConst Q e c j i = -componentConst Q e c i j := by
-  by_cases hij : P.componentOf j = P.componentOf i
-  · let C := P.componentOf i
-    let i' : C.supp := ⟨i, rfl⟩
-    let j' : C.supp := ⟨j, hij⟩
-    rw [componentConst_of_mem Q e c C j' i', componentConst_of_mem Q e c C i' j']
+  obtain ⟨C, i, j, rfl, rfl, hc⟩ | ⟨hij, hc⟩ := componentConst_cases Q e c i j
+  · rw [hc, componentConst_of_mem]
     exact (c C).structConst_swap _ _
-  · rw [componentConst_of_ne Q e c hij, componentConst_of_ne Q e c (Ne.symm hij), neg_zero]
+  · rw [hc, componentConst_of_ne Q e c hij.symm, neg_zero]
 
 include he in
 private theorem natAbs_componentConst {i j k : ι} (hk : P.root k = P.root i + P.root j) :
@@ -113,18 +119,13 @@ include he in
 private theorem componentConst_reflectionPerm (i j : ι) :
     componentConst Q e c (P.reflectionPerm i i) (P.reflectionPerm j j) =
       -componentConst Q e c i j := by
-  by_cases hij : P.componentOf j = P.componentOf i
-  · let C := P.componentOf i
-    let i' : C.supp := ⟨i, rfl⟩
-    let j' : C.supp := ⟨j, hij⟩
-    rw [← P.coe_ambientComponentPairing_reflectionPerm C i' i',
-      ← P.coe_ambientComponentPairing_reflectionPerm C j' j',
-      componentConst_of_mem Q e c C _ _, componentConst_of_mem Q e c C i' j']
+  obtain ⟨C, i, j, rfl, rfl, hc⟩ | ⟨hij, hc⟩ := componentConst_cases Q e c i j
+  · rw [hc, ← P.coe_ambientComponentPairing_reflectionPerm C i i,
+      ← P.coe_ambientComponentPairing_reflectionPerm C j j, componentConst_of_mem]
     simpa only [componentTable_structConst] using
-      (componentTable Q e he c C).structConst_reflectionPerm i' j'
-  · rw [componentConst_of_ne Q e c (by
-      simpa only [P.componentOf_reflectionPerm] using Ne.symm hij),
-      componentConst_of_ne Q e c (Ne.symm hij), neg_zero]
+      (componentTable Q e he c C).structConst_reflectionPerm i j
+  · rw [hc, componentConst_of_ne Q e c (by simpa only [P.componentOf_reflectionPerm] using hij),
+      neg_zero]
 
 include he in
 private theorem componentConst_coroot_jacobi {i j k : ι}
@@ -210,20 +211,14 @@ private theorem componentConst_root_jacobi (i j k l : ι) :
       P.tripleRootCoeff (componentConst Q e c) j k i l +
       P.tripleRootCoeff (componentConst Q e c) k i j l = 0 := by
   by_cases h : P.componentOf i = P.componentOf j ∧ P.componentOf j = P.componentOf k
-  · let C := P.componentOf i
-    let i' : C.supp := ⟨i, rfl⟩
-    let j' : C.supp := ⟨j, h.1.symm⟩
-    let k' : C.supp := ⟨k, h.2.symm.trans h.1.symm⟩
-    by_cases hl : P.componentOf l = C
-    · let l' : C.supp := ⟨l, hl⟩
-      rw [tripleRootCoeff_componentConst Q e he c C i' j' k' l',
-        tripleRootCoeff_componentConst Q e he c C j' k' i' l',
-        tripleRootCoeff_componentConst Q e he c C k' i' j' l']
-      exact (componentTable Q e he c C).root_jacobi _ _ _ _
-    · rw [tripleRootCoeff_componentConst_eq_zero_of_outside Q e c C i' j' k' hl,
-        tripleRootCoeff_componentConst_eq_zero_of_outside Q e c C j' k' i' hl,
-        tripleRootCoeff_componentConst_eq_zero_of_outside Q e c C k' i' j' hl]
-      simp
+  · obtain ⟨C, i, j, rfl, rfl, -⟩ | ⟨hij, -⟩ := componentConst_cases Q e c i j
+    · lift k to C.supp using h.2.symm.trans j.property
+      by_cases hl : P.componentOf l = C
+      · lift l to C.supp using hl
+        simp only [tripleRootCoeff_componentConst Q e he c C]
+        exact (componentTable Q e he c C).root_jacobi _ _ _ _
+      · simp only [tripleRootCoeff_componentConst_eq_zero_of_outside Q e c C _ _ _ hl, add_zero]
+    · exact absurd h.1 hij
   · have h' : ¬ (P.componentOf j = P.componentOf k ∧ P.componentOf k = P.componentOf i) :=
       fun h' ↦ h ⟨h'.2.symm.trans h'.1.symm, h'.1⟩
     have h'' : ¬ (P.componentOf k = P.componentOf i ∧ P.componentOf i = P.componentOf j) :=

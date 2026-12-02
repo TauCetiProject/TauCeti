@@ -240,9 +240,7 @@ theorem componentOf_eq_of_root_eq_add_smul {i j k : ι} {r : R}
         (P.root_mem_componentSpace_iff.mpr hij))
   · have hpij := (P.isOrthogonal_of_componentOf_ne hij).1
     have hkj : P.pairing k j = 2 := by
-      rw [← P.root_coroot'_eq_pairing, h, map_add, map_smul,
-        P.root_coroot'_eq_pairing, P.root_coroot'_eq_pairing,
-        P.pairing_same, hpij, smul_zero, add_zero]
+      simpa [hpij] using congrArg (P.coroot' j) h
     exact P.componentOf_eq_of_pairing_ne_zero (hkj ▸ two_ne_zero)
 
 /-- Every root on an integer root string belongs to the component of the root it passes through. -/
