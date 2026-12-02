@@ -15,7 +15,7 @@ import TauCeti.RingTheory.RootsOfUnity.Basic
 `omegaUnit` lifts the distinguished generator `ω` of `QuadraticAlgebra R (-1) b` to a unit
 using `QuadraticAlgebra.mem_unitary`; `omegaUnit_coe_inv` computes its inverse as `star ω`.
 If `2 ≠ 0` in the base ring,
-`isPrimitiveRoot_omega_neg_one_zero` and `isPrimitiveRoot_omega_neg_one_one` give its orders
+`isPrimitiveRoot_omegaUnit_zero` and `isPrimitiveRoot_omegaUnit_one` give its orders
 at `b = 0` and `b = 1`, respectively, using the `IsPrimitiveRoot` API.
 -/
 
@@ -34,8 +34,7 @@ def omegaUnit (b : R) : (QuadraticAlgebra R (-1) b)ˣ :=
 /-- The underlying element of `omegaUnit b` is the generator `ω`. -/
 @[simp]
 theorem omegaUnit_coe (b : R) : (omegaUnit b : QuadraticAlgebra R (-1) b) = ω := by
-  rw [omegaUnit, Unitary.toUnits]
-  simp only [MonoidHom.coe_mk, OneHom.coe_mk, Units.val_mk]
+  rw [omegaUnit, Unitary.val_toUnits_apply]
 
 /-- The inverse of `omegaUnit b` coerces to the conjugate `star ω`. -/
 @[simp]
@@ -43,7 +42,7 @@ theorem omegaUnit_coe_inv (b : R) : (↑((omegaUnit b)⁻¹) : QuadraticAlgebra 
   rw [omegaUnit, Unitary.val_inv_toUnits_apply, ← Unitary.star_eq_inv, Unitary.coe_star]
 
 /-- If `2 ≠ 0` in the base ring, the unit `ω` with `ω² = -1` has order four. -/
-theorem isPrimitiveRoot_omega_neg_one_zero [NeZero (2 : R)] :
+theorem isPrimitiveRoot_omegaUnit_zero [NeZero (2 : R)] :
     IsPrimitiveRoot (omegaUnit (0 : R)) 4 := by
   rw [← IsPrimitiveRoot.coe_units_iff, omegaUnit_coe, IsPrimitiveRoot.iff_orderOf]
   let w : QuadraticAlgebra R (-1) 0 := ω
@@ -61,8 +60,7 @@ theorem isPrimitiveRoot_omega_neg_one_zero [NeZero (2 : R)] :
   exact orderOf_eq_prime_pow (p := 2) (n := 1) hnot hfour
 
 /-- If `2 ≠ 0` in the base ring, the unit `ω` with `ω² = ω - 1` has order six. -/
-theorem isPrimitiveRoot_omega_neg_one_one [NeZero (2 : R)] :
-    IsPrimitiveRoot (omegaUnit (1 : R)) 6 := by
+theorem isPrimitiveRoot_omegaUnit_one [NeZero (2 : R)] : IsPrimitiveRoot (omegaUnit (1 : R)) 6 := by
   rw [← IsPrimitiveRoot.coe_units_iff, omegaUnit_coe]
   let w : QuadraticAlgebra R (-1) 1 := ω
   have hsq : w ^ 2 = ⟨-1, 1⟩ := by rw [pow_two, omega_mul_omega_eq_mk]
