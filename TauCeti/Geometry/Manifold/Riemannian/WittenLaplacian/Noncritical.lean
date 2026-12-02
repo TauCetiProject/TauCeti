@@ -119,21 +119,15 @@ private theorem mul_integralTopForm_le_of_forall [NeZero m] (o : Manifold.Orient
         alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) • riemannianVolumeForm o x) ≤
       integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
         ((wittenLaplacian o f t hkl α).val x) (α.val x) • riemannianVolumeForm o x) := by
-  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
-    IsContinuousRiemannianBundle.toIsContMDiffZero
   let b := Module.finBasisOfFinrankEq ℝ E (by simpa using o.card_eq.symm)
   -- The top forms `⟨β, α⟩ vol` are integrable, being supported in that of `α`.
   have hint (β : SmoothForm I M ℝ k) : IntegrableTopForm fun x ↦
       alternatingFormInner (TangentSpace I x) k (β.val x) (α.val x) •
         riemannianVolumeForm o x := by
-    refine (isSmoothForm_smul_riemannianVolumeForm o
-      (β.isSmoothForm.contMDiff_alternatingFormInner α.isSmoothForm).continuous).integrableTopForm
-      ?_ b
     have hc := RoughForm.isCompact_tsupport_inner_smul_riemannianVolumeForm o α.val β.val
       ((mem_compactlySupportedForms I).1 hα)
-    simpa only [alternatingFormInner_comm] using hc
+    simp only [alternatingFormInner_comm (α.val _)] at hc
+    exact (SmoothForm.isSmoothForm_inner_smul_riemannianVolumeForm o hkl β α).integrableTopForm hc b
   have hq : IntegrableTopForm (fun x ↦ (a * alternatingFormInner (TangentSpace I x) k (α.val x)
       (α.val x)) • riemannianVolumeForm o x) := by
     convert (hint α).smul a using 1
