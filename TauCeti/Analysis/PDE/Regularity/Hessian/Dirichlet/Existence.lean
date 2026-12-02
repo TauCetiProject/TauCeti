@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.GraphPatch
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Basic
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Regularity
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
@@ -30,6 +31,10 @@ bounded, measurable and `c ≤ 0`. This file proves that the Dirichlet problem `
 (`TauCeti.existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq`).
 This is Gilbarg–Trudinger's Theorem 9.15 for zero boundary values. The solution is a strong
 solution: `u` has weak second derivatives in `Lᵖ(Ω)` and the equation holds almost everywhere.
+In particular, on a bounded open set `Ω ⊆ ℝ^{n+1}` with `C^{1,1}` graph boundary
+(`Set.HasC11GraphBoundary`), the Laplacian is onto `Lᵖ(Ω)` from `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`
+(in the `TauCeti` namespace,
+`exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_hasC11GraphBoundary`).
 
 ## The argument
 
@@ -54,6 +59,11 @@ solution: `u` has weak second derivatives in `Lᵖ(Ω)` and the equation holds a
   `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`
   (`TauCeti.Wkp.existsUnique_firstOrder_mem_w1p0Submodule_and_eq_of_forall_norm_le_lineMap`)
   carries the surjectivity of `Δ` to `L`, and the bound for `L` itself gives uniqueness.
+* **Graph boundaries in `ℝ^{n+1}`.** A linear isometry `g` of `ℝ^{n+1}` onto `ℝ × ℝⁿ`
+  (`TauCeti.prodEuclideanIsometry`) carries `Ω` to an open set whose boundary charts
+  (`Set.HasC11GraphBoundary.exists_chart_of_mem_frontier`) are those above, and transporting the
+  solution back along `g` keeps the trace of the Hessian
+  (`TauCeti.Wkp.exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_preimage`).
 
 ## References
 
@@ -363,6 +373,46 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_ad
     (existsUnique_firstOrder_mem_w1p0Submodule_and_eq_of_forall_norm_le_lineMap hC (fun g => ?_) f)
   obtain ⟨⟨u, hu0⟩, hu⟩ := hsurj₀ g
   exact ⟨u, mem_firstOrderW1p0Submodule.1 hu0, hu⟩
+
+/-- **The Dirichlet problem for the Laplacian in `W^{2,p}`.** On a bounded open set `Ω ⊆ ℝ^{n+1}`
+with `C^{1,1}` graph boundary, for `1 < p < ∞` every `f ∈ Lᵖ(Ω)` is `tr D²u = Δu` for some
+`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`. This is
+`TauCeti.existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq` for
+`A = I`, `b = 0`, `c = 0`, read on an isometric copy of `Ω` in `ℝ × ℝⁿ`. -/
+theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_hasC11GraphBoundary
+    {n : ℕ} (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+    (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hbdry : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC11GraphBoundary)
+    (f : Lp ℝ p (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :
+    ∃ u : Wkp volume Omega p 2, firstOrder 1 u ∈ w1p0Submodule volume Omega p ∧
+      ∀ᵐ x ∂volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+        LinearMap.trace ℝ (EuclideanSpace ℝ (Fin (n + 1))) (iteratedGradient 1 u x) = f x := by
+  set g : EuclideanSpace ℝ (Fin (n + 1)) ≃ₗᵢ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)) :=
+    (prodEuclideanIsometry (by rw [finrank_euclideanSpace_fin])).symm
+  set Ω' : Opens (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n))) :=
+    ⟨g.symm ⁻¹' Omega, Omega.isOpen.preimage g.symm.continuous⟩
+  have hΩΩ' : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) = g ⁻¹' Ω' := by
+    ext x
+    simp [Ω']
+  have hΩ' : Bornology.IsBounded (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)))) := by
+    have h := g.lipschitzWith.isBounded_image hΩ
+    rwa [LinearIsometryEquiv.image_eq_preimage_symm] at h
+  -- Solve `Δu' = f'` on `Ω'` by the theory for continuous coefficients, and transport back to `Ω`
+  -- along `g`.
+  refine exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_preimage
+    g.measurePreserving hΩΩ' (fun f' => ?_) f
+  obtain ⟨u', ⟨hu'0, hu'⟩, -⟩ :=
+    existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq hp hp_top
+      hΩ' (fun y hy => exists_affineIsometryEquiv_of_mem_frontier_preimage (g := g.symm)
+        (fun x hx => by
+          obtain ⟨e, γ, h₀, r₀, K, hex, hh₀, hr₀, hγ0, hγ, hK, hmem⟩ :=
+            hbdry.exists_chart_of_mem_frontier finrank_euclideanSpace_fin hx
+          exact ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ, hK.locallyLipschitz, hmem⟩) hy)
+      (A := fun _ => ContinuousLinearMap.id ℝ _) (fun _ _ => continuousWithinAt_const)
+      (fun _ _ => ⟨1, one_pos, fun ξ => by simp⟩) (b := 0) (β := 0) aestronglyMeasurable_const
+      (ae_of_all _ fun _ => by simp) (c := 0) (γ := 0) aestronglyMeasurable_const
+      (ae_of_all _ fun _ => by simp) (ae_of_all _ fun _ => le_rfl) f'
+  exact ⟨u', hu'0, hu'.mono fun y hy => by simpa using hy⟩
 
 end TauCeti
 

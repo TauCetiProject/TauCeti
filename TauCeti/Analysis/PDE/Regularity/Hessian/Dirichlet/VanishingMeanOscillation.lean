@@ -10,8 +10,6 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Existence
 import TauCeti.Analysis.InnerProductSpace.Positive.Definite
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.RellichKondrachov
-import TauCeti.Analysis.Sobolev.Wkp.LinearIsometry
-import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # The `W^{2,p}` Dirichlet problem for coefficients of vanishing mean oscillation
@@ -45,21 +43,17 @@ Theorem 9.15 (`TauCeti.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inne
   on `closure Ω` and `C¹` in `Ω`, vanishing on `∂Ω`, and the Aleksandrov–Bakelman–Pucci maximum
   principle with a drift
   (`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero`) gives `u = 0`.
-  It needs only that `Ω` is a Lipschitz domain, in any finite-dimensional real inner product
-  space, and ellipticity of `A` almost everywhere.
-  It applies since `det ((A + A†) / 2) ≥ λ^{n+1}`
-  (`ContinuousLinearMap.pow_finrank_le_det_two_inv_smul_add_adjoint`), so that `|b|^{n+1} / det`
-  is bounded. Neither continuity nor vanishing mean oscillation of `A` is used here.
+  It needs only that `Ω` is a Lipschitz domain and that `A` is elliptic almost everywhere
+  (in the `TauCeti` namespace,
+  `eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_isLipschitzDomain`).
+  Neither continuity nor vanishing mean oscillation of `A` is used here.
 * **The a priori estimate.** The global estimate `‖u‖ ≤ C (‖L u‖ + ‖u‖_{Lᵖ})`
   (`TauCeti.PDE.exists_norm_le_of_memVMO_of_lipschitzWith_fderiv_graph`), Rellich–Kondrachov on the
   Lipschitz domain `Ω` and uniqueness remove `‖u‖_{Lᵖ}` by Peetre's argument
   (`TauCeti.Wkp.exists_pos_mul_norm_le_of_mem_w1p0Submodule_of_isCompactOperator`).
-* **The Laplacian.** A linear isometry `g` of `ℝ^{n+1}` onto `ℝ × ℝⁿ`
-  (`TauCeti.prodEuclideanIsometry`) carries `Ω` to an open set
-  whose boundary charts (`Set.HasC11GraphBoundary.exists_chart_of_mem_frontier`) are those of the
-  `W^{2,p}` theory for continuous coefficients, where `Δ` is onto; transporting back along `g`
-  keeps the trace of the Hessian
-  (`TauCeti.Wkp.exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_preimage`).
+* **The Laplacian.** By the `W^{2,p}` theory for continuous coefficients, `Δ` is onto `Lᵖ(Ω)`
+  from `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` (in the `TauCeti` namespace,
+  `exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_hasC11GraphBoundary`).
 * **The method of continuity.** Along `L_t = (1 - t) Δ + t L`, `t ∈ [0, 1]`, the coefficients
   `(1 - t) I + t A`, `t b`, `t c` are of the same kind, so each `L_t` is bounded below on
   `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`, and the surjectivity of `Δ` passes to `L`
@@ -90,94 +84,6 @@ open Wkp
 variable {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
-
-/-- **The Dirichlet problem for the Laplacian in `W^{2,p}`.** On a bounded open set `Ω ⊆ ℝ^{n+1}`
-with `C^{1,1}` graph boundary, for `1 < p < ∞` every `f ∈ Lᵖ(Ω)` is `tr D²u = Δu` for some
-`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`. This is
-`TauCeti.existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq` for
-`A = I`, `b = 0`, `c = 0`, read on an isometric copy of `Ω` in `ℝ × ℝⁿ`. -/
-theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_hasC11GraphBoundary
-    (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens E} (hΩ : Bornology.IsBounded (Omega : Set E))
-    (hbdry : (Omega : Set E).HasC11GraphBoundary) (f : Lp ℝ p (volume.restrict (Omega : Set E))) :
-    ∃ u : Wkp volume Omega p 2, firstOrder 1 u ∈ w1p0Submodule volume Omega p ∧
-      ∀ᵐ x ∂volume.restrict (Omega : Set E),
-        LinearMap.trace ℝ E (iteratedGradient 1 u x) = f x := by
-  set g : E ≃ₗᵢ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)) :=
-    (prodEuclideanIsometry (by rw [finrank_euclideanSpace_fin])).symm
-  set Ω' : Opens (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n))) :=
-    ⟨g.symm ⁻¹' Omega, Omega.isOpen.preimage g.symm.continuous⟩
-  have hΩΩ' : (Omega : Set E) = g ⁻¹' Ω' := by
-    ext x
-    simp [Ω']
-  have hΩ' : Bornology.IsBounded (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)))) := by
-    have h := g.lipschitzWith.isBounded_image hΩ
-    rwa [LinearIsometryEquiv.image_eq_preimage_symm] at h
-  -- Solve `Δu' = f'` on `Ω'` by the theory for continuous coefficients, and transport back to `Ω`
-  -- along `g`.
-  refine exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_preimage
-    g.measurePreserving hΩΩ' (fun f' => ?_) f
-  obtain ⟨u', ⟨hu'0, hu'⟩, -⟩ :=
-    existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq hp hp_top
-      hΩ' (fun y hy => exists_affineIsometryEquiv_of_mem_frontier_preimage (g := g.symm)
-        (fun x hx => by
-          obtain ⟨e, γ, h₀, r₀, K, hex, hh₀, hr₀, hγ0, hγ, hK, hmem⟩ :=
-            hbdry.exists_chart_of_mem_frontier finrank_euclideanSpace_fin hx
-          exact ⟨e, γ, h₀, r₀, hex, hh₀, hr₀, hγ0, hγ, hK.locallyLipschitz, hmem⟩) hy)
-      (A := fun _ => ContinuousLinearMap.id ℝ _) (fun _ _ => continuousWithinAt_const)
-      (fun _ _ => ⟨1, one_pos, fun ξ => by simp⟩) (b := 0) (β := 0) aestronglyMeasurable_const
-      (ae_of_all _ fun _ => by simp) (c := 0) (γ := 0) aestronglyMeasurable_const
-      (ae_of_all _ fun _ => by simp) (ae_of_all _ fun _ => le_rfl) f'
-  exact ⟨u', hu'0, hu'.mono fun y hy => by simpa using hy⟩
-
-/-- **Uniqueness for the Dirichlet problem with measurable coefficients.** Let `Ω` be a bounded open
-set in a real inner product space `F` of dimension `n + 1` that is a Lipschitz domain modelled on a
-space `E'` of dimension `n`, for instance one with Lipschitz graph boundary
-(`Set.HasLipschitzGraphBoundary.isLipschitzDomain`). Let `n + 1 < p < ∞`, let `A` be elliptic with
-constant `λ > 0` almost everywhere on `Ω`, with no regularity in `x`, and let `b` be bounded and
-`c ≤ 0`. A solution `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` of `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = 0`
-vanishes. -/
-theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_isLipschitzDomain
-    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-    [MeasurableSpace F] [BorelSpace F] {E' : Type*} [NormedAddCommGroup E']
-    [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E'] (hF : finrank ℝ F = finrank ℝ E' + 1)
-    (hpn : (finrank ℝ F : ℝ≥0∞) < p) (hp_top : p ≠ ⊤) {Omega : Opens F}
-    (hΩ : Bornology.IsBounded (Omega : Set F)) (hL : (Omega : Set F).IsLipschitzDomain E')
-    {A : F → F →L[ℝ] F} {lam : ℝ} (hlam : 0 < lam)
-    (hell : ∀ᵐ x ∂volume.restrict (Omega : Set F), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
-    {b : F → F} {β : ℝ} (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set F), ‖b x‖ ≤ β) {c₀ : F → ℝ}
-    (hc0 : ∀ᵐ x ∂volume.restrict (Omega : Set F), c₀ x ≤ 0) {u : Wkp volume Omega p 2}
-    (hu0 : firstOrder 1 u ∈ w1p0Submodule volume Omega p)
-    (heq : ∀ᵐ x ∂volume.restrict (Omega : Set F),
-      traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) +
-        ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = 0) :
-    u = 0 := by
-  -- An isometric copy of `Ω` in the model space `ℝ × E'` is a Lipschitz domain.
-  borelize E'
-  set g : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × E') :=
-    (stdOrthonormalBasis ℝ F).repr.trans (prodEuclideanIsometry hF.symm).symm
-  obtain ⟨L, hLg⟩ : ∃ L, (g '' (Omega : Set F)).IsLipschitzDomainWith L := by
-    refine IsLipschitzDomain.exists_isLipschitzDomainWith (by
-      simpa using hL.image g.toAffineIsometryEquiv) ?_
-    rw [← g.coe_toHomeomorph, ← g.toHomeomorph.image_frontier]
-    exact hΩ.isCompact_frontier.image g.continuous
-  have hpos : ∀ᵐ x ∂volume.restrict (Omega : Set F), ∀ ξ, ξ ≠ 0 → 0 < ⟪A x ξ, ξ⟫_ℝ := by
-    filter_upwards [hell] with x hx ξ hξ
-    exact (mul_pos hlam (by positivity)).trans_le (hx ξ)
-  -- `|b|^{n+1} / det S ≤ β^{n+1} / λ^{n+1}` on `Ω`, since `det S ≥ λ^{n+1}`.
-  have hbound : ∀ᵐ x ∂volume.restrict (Omega : Set F),
-      ENNReal.ofReal (‖b x‖ ^ finrank ℝ F / ((2⁻¹ : ℝ) • (A x + (A x).adjoint)).det) ≤
-        ENNReal.ofReal (β ^ finrank ℝ F / lam ^ finrank ℝ F) := by
-    filter_upwards [hbβ, hell] with x hx hxA
-    have hdet := ContinuousLinearMap.pow_finrank_le_det_two_inv_smul_add_adjoint hlam.le hxA
-    exact ENNReal.ofReal_le_ofReal (div_le_div₀ (pow_nonneg ((norm_nonneg _).trans hx) _)
-      (pow_le_pow_left₀ (norm_nonneg _) hx _) (pow_pos hlam _) hdet)
-  have hbA : ∫⁻ x in (Omega : Set F), ENNReal.ofReal
-      (‖b x‖ ^ finrank ℝ F / ((2⁻¹ : ℝ) • (A x + (A x).adjoint)).det) ≠ ∞ := by
-    refine ne_top_of_le_ne_top ?_ (lintegral_mono_ae hbound)
-    rw [setLIntegral_const]
-    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hΩ.measure_lt_top.ne
-  exact eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero hp_top hpn g hLg hΩ
-    hpos hbA hc0 hu0 heq
 
 /-- **The a priori estimate for the Dirichlet problem with VMO coefficients.** Let
 `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,1}` graph boundary, and let `2 < p < ∞` with

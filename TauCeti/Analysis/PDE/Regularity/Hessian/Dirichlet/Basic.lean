@@ -19,6 +19,7 @@ import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
 import TauCeti.Analysis.PDE.Regularity.Hessian.CurvedBoundary.Regularity
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.ContDiff
 import TauCeti.Analysis.Sobolev.Wkp.Chain
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # The `W^{2,p}` Dirichlet problem with continuous coefficients: estimate and uniqueness
@@ -47,7 +48,12 @@ into the a priori estimates of the Dirichlet problem `L u = f` in `Ω`,
   space. Some sign condition on `c` is needed: `sin x` on `(0, π)` solves `u'' + u = 0`.
   With a drift `b` the same holds for `p > n` whenever `|b|ⁿ / det S` is integrable, `S` the
   symmetric part of `A`
-  (`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero`). For continuous
+  (`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero`). In particular
+  it holds for `A` measurable and uniformly elliptic almost everywhere and `b` bounded, on a bounded
+  Lipschitz domain in any finite-dimensional inner product space, since then `det S ≥ λⁿ` (in the
+  `TauCeti` namespace,
+  `eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_isLipschitzDomain`).
+  For continuous
   `A` and bounded `b` uniqueness holds for every `1 < p < ∞`
   (in the `TauCeti` namespace,
   `eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_locallyLipschitz_fderiv`,
@@ -283,6 +289,56 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero (hp_
         rw [ContinuousLinearMap.comp_neg, map_neg, inner_neg_right]
         linarith)
       le_rfl (fun z hz => by simp [hfr hz]) hx
+
+/-- **Uniqueness for the Dirichlet problem with measurable coefficients.** Let `Ω` be a bounded open
+set in a real inner product space `F` of dimension `n + 1` that is a Lipschitz domain modelled on a
+space `E'` of dimension `n`, for instance one with Lipschitz graph boundary
+(`Set.HasLipschitzGraphBoundary.isLipschitzDomain`). Let `n + 1 < p < ∞`, let `A` be elliptic with
+constant `λ > 0` almost everywhere on `Ω`, with no regularity in `x`, and let `b` be bounded and
+`c ≤ 0`. A solution `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` of `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = 0`
+vanishes. -/
+theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_isLipschitzDomain
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    [MeasurableSpace F] [BorelSpace F] {E' : Type*} [NormedAddCommGroup E']
+    [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E'] (hF : finrank ℝ F = finrank ℝ E' + 1)
+    (hpn : (finrank ℝ F : ℝ≥0∞) < p) (hp_top : p ≠ ⊤) {Omega : Opens F}
+    (hΩ : Bornology.IsBounded (Omega : Set F)) (hL : (Omega : Set F).IsLipschitzDomain E')
+    {A : F → F →L[ℝ] F} {lam : ℝ} (hlam : 0 < lam)
+    (hell : ∀ᵐ x ∂volume.restrict (Omega : Set F), ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A x ξ, ξ⟫_ℝ)
+    {b : F → F} {β : ℝ} (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set F), ‖b x‖ ≤ β) {c₀ : F → ℝ}
+    (hc0 : ∀ᵐ x ∂volume.restrict (Omega : Set F), c₀ x ≤ 0) {u : Wkp volume Omega p 2}
+    (hu0 : firstOrder 1 u ∈ w1p0Submodule volume Omega p)
+    (heq : ∀ᵐ x ∂volume.restrict (Omega : Set F),
+      traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) +
+        ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = 0) :
+    u = 0 := by
+  -- An isometric copy of `Ω` in the model space `ℝ × E'` is a Lipschitz domain.
+  borelize E'
+  set g : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × E') :=
+    (stdOrthonormalBasis ℝ F).repr.trans (prodEuclideanIsometry hF.symm).symm
+  obtain ⟨L, hLg⟩ : ∃ L, (g '' (Omega : Set F)).IsLipschitzDomainWith L := by
+    refine IsLipschitzDomain.exists_isLipschitzDomainWith (by
+      simpa using hL.image g.toAffineIsometryEquiv) ?_
+    rw [← g.coe_toHomeomorph, ← g.toHomeomorph.image_frontier]
+    exact hΩ.isCompact_frontier.image g.continuous
+  have hpos : ∀ᵐ x ∂volume.restrict (Omega : Set F), ∀ ξ, ξ ≠ 0 → 0 < ⟪A x ξ, ξ⟫_ℝ := by
+    filter_upwards [hell] with x hx ξ hξ
+    exact (mul_pos hlam (by positivity)).trans_le (hx ξ)
+  -- `|b|^{n+1} / det S ≤ β^{n+1} / λ^{n+1}` on `Ω`, since `det S ≥ λ^{n+1}`.
+  have hbound : ∀ᵐ x ∂volume.restrict (Omega : Set F),
+      ENNReal.ofReal (‖b x‖ ^ finrank ℝ F / ((2⁻¹ : ℝ) • (A x + (A x).adjoint)).det) ≤
+        ENNReal.ofReal (β ^ finrank ℝ F / lam ^ finrank ℝ F) := by
+    filter_upwards [hbβ, hell] with x hx hxA
+    have hdet := ContinuousLinearMap.pow_finrank_le_det_two_inv_smul_add_adjoint hlam.le hxA
+    exact ENNReal.ofReal_le_ofReal (div_le_div₀ (pow_nonneg ((norm_nonneg _).trans hx) _)
+      (pow_le_pow_left₀ (norm_nonneg _) hx _) (pow_pos hlam _) hdet)
+  have hbA : ∫⁻ x in (Omega : Set F), ENNReal.ofReal
+      (‖b x‖ ^ finrank ℝ F / ((2⁻¹ : ℝ) • (A x + (A x).adjoint)).det) ≠ ∞ := by
+    refine ne_top_of_le_ne_top ?_ (lintegral_mono_ae hbound)
+    rw [setLIntegral_const]
+    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hΩ.measure_lt_top.ne
+  exact eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero hp_top hpn g hLg hΩ
+    hpos hbA hc0 hu0 heq
 
 end Uniqueness
 
