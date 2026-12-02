@@ -54,6 +54,8 @@ coefficients of `P` become equations for `P` along a curve, and, at a root, for 
   `vᵐ + ∑ (-1)ʲ c_j v^(m-j) = ∏_{w ∈ s} (v - w)`.
 * `Multiset.prod_map_sub_eq_zero_iff`: over a domain, `v` is a root of `∏_{w ∈ s} (W - w)` exactly
   when `v ∈ s`.
+* `Multiset.mem_of_pow_add_sum_eq_zero`: over a domain, a root of `Wᵐ + ∑ (-1)ʲ c_j W^(m-j)` with
+  `c_j = e_j(s)` lies in `s`.
 * `Multiset.eq_zero_of_mem_of_forall_esymm_eq_zero`: over a reduced ring, a multiset whose
   elementary symmetric functions of positive degree vanish consists of zeros.
 * `Multiset.eval_derivative_prod_X_sub_C_eq_sum_esymm`: the derivative of the polynomial
@@ -62,6 +64,8 @@ coefficients of `P` become equations for `P` along a curve, and, at a root, for 
   `∑_{w ∈ s} ∏_{u ∈ s ∖ w} (v - u) = m v^(m-1) + ∑ (-1)ʲ (m - j) e_j(s) v^(m-j-1)`.
 * `Multiset.prod_map_sub_erase_eq_sum_esymm`: the derivative at a root,
   `∏_{w ∈ s ∖ v} (v - w) = m v^(m-1) + ∑ (-1)ʲ (m - j) e_j(s) v^(m-j-1)`.
+* `Multiset.mul_pow_add_sum_eq_prod_map_sub_erase`: the same with `c_j = e_j(s)`,
+  `m v^(m-1) + ∑ (-1)ʲ (m - j) c_j v^(m-j-1) = ∏_{w ∈ s ∖ v} (v - w)`.
 * `Multiset.sum_map_prod_map_sub_erase_of_mem`: at a root, the two forms of the derivative agree,
   `∑_{w ∈ s} ∏_{u ∈ s ∖ w} (v - u) = ∏_{u ∈ s ∖ v} (v - u)`.
 * `Multiset.prod_map_sub_erase_ne_zero`: it is nonzero at a simple root of a multiset over a
@@ -201,6 +205,14 @@ theorem pow_add_sum_eq_prod_map_sub (hs : card s = m) {c : ℕ → R}
 theorem prod_map_sub_eq_zero_iff [IsDomain R] : (s.map fun w ↦ v - w).prod = 0 ↔ v ∈ s := by
   simp [prod_eq_zero_iff, sub_eq_zero]
 
+/-- Over a domain, a root `v` of `Wᵐ + ∑_{j=1}^{m} (-1)ʲ c_j W^(m-j)`, where `c_j = e_j(s)` for
+`1 ≤ j ≤ m` and `s` has `m` elements, lies in `s`. -/
+theorem mem_of_pow_add_sum_eq_zero [IsDomain R] (hs : card s = m) {c : ℕ → R}
+    (hc : ∀ j ∈ Finset.Icc 1 m, c j = s.esymm j)
+    (h : v ^ m + ∑ j ∈ Finset.Icc 1 m, (-1) ^ j * c j * v ^ (m - j) = 0) : v ∈ s := by
+  rw [pow_add_sum_eq_prod_map_sub hs hc] at h
+  exact prod_map_sub_eq_zero_iff.1 h
+
 /-- Over a reduced ring, if the elementary symmetric functions of positive degree of `s` vanish,
 then every element of `s` is `0`: it is a root of `∏_{w ∈ s} (W - w) = Wᵐ`. -/
 theorem eq_zero_of_mem_of_forall_esymm_eq_zero [IsReduced R] (h : ∀ j, j ≠ 0 → s.esymm j = 0)
@@ -241,6 +253,16 @@ theorem prod_map_sub_erase_eq_sum_esymm (hs : card s = m) (hv : v ∈ s) :
         ∑ j ∈ Finset.Icc 1 m, (-1) ^ j * s.esymm j * ((m - j : ℕ) * v ^ (m - j - 1)) := by
   rw [← Polynomial.eval_multiset_prod_X_sub_C_derivative hv,
     eval_derivative_prod_X_sub_C_eq_sum_esymm hs]
+
+/-- If `c_j = e_j(s)` for `1 ≤ j ≤ m`, where `s` has `m` elements, and `v ∈ s`, the derivative
+`m v^(m-1) + ∑_{j=1}^{m} (-1)ʲ (m - j) c_j v^(m-j-1)` of `Wᵐ + ∑_{j=1}^{m} (-1)ʲ c_j W^(m-j)` at
+`W = v` is `∏_{w ∈ s ∖ v} (v - w)`. -/
+theorem mul_pow_add_sum_eq_prod_map_sub_erase (hs : card s = m) {c : ℕ → R}
+    (hc : ∀ j ∈ Finset.Icc 1 m, c j = s.esymm j) (hv : v ∈ s) :
+    m * v ^ (m - 1) + ∑ j ∈ Finset.Icc 1 m, (-1) ^ j * c j * ((m - j : ℕ) * v ^ (m - j - 1)) =
+      ((s.erase v).map fun w ↦ v - w).prod := by
+  rw [prod_map_sub_erase_eq_sum_esymm hs hv]
+  exact congrArg _ (Finset.sum_congr rfl fun j hj ↦ by rw [hc j hj])
 
 /-- **The derivative at any point.** If `s` has `m` elements, the derivative
 `∑_{w ∈ s} ∏_{u ∈ s ∖ w} (v - u)` of `∏_{w ∈ s} (W - w)` at `W = v` is

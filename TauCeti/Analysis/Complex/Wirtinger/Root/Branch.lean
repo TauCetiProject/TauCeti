@@ -79,24 +79,6 @@ open Finset Filter Topology ComplexConjugate
 
 namespace TauCeti
 
-/-- If `c_j = e_j(S)` for `1 ≤ j ≤ m` and `v ∈ S`, the derivative
-`m v^(m-1) + ∑_{j=1}^{m} (-1)ʲ (m - j) c_j v^(m-j-1)` of `Wᵐ + ∑_{j=1}^{m} (-1)ʲ c_j W^(m-j)` at
-`W = v` is `∏_{w ∈ S ∖ v} (v - w)`. -/
-private theorem mul_pow_add_sum_eq_prod_erase {S : Multiset ℂ} {m : ℕ}
-    (hS : Multiset.card S = m) {c : ℕ → ℂ} (hc : ∀ j ∈ Icc 1 m, c j = S.esymm j) {v : ℂ}
-    (hv : v ∈ S) :
-    m * v ^ (m - 1) + ∑ j ∈ Icc 1 m, (-1) ^ j * c j * ((m - j : ℕ) * v ^ (m - j - 1)) =
-      ((S.erase v).map fun w ↦ v - w).prod := by
-  rw [Multiset.prod_map_sub_erase_eq_sum_esymm hS hv]
-  exact congrArg _ (sum_congr rfl fun j hj ↦ by rw [hc j hj])
-
-/-- A root of `Wᵐ + ∑_{j=1}^{m} (-1)ʲ c_j W^(m-j)`, with `c_j = e_j(S)`, lies in `S`. -/
-private theorem mem_of_pow_add_sum_eq_zero {S : Multiset ℂ} {v : ℂ} {m : ℕ}
-    (hS : Multiset.card S = m) {c : ℕ → ℂ} (hc : ∀ j ∈ Icc 1 m, c j = S.esymm j)
-    (h : v ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * c j * v ^ (m - j) = 0) : v ∈ S := by
-  rw [Multiset.pow_add_sum_eq_prod_map_sub hS hc] at h
-  exact Multiset.prod_map_sub_eq_zero_iff.1 h
-
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 
 /-- **The `\bar∂`-equation of `P_y(v(y))`.** Let `b₁, …, b_m : V → ℂ` and `v : V → ℂ` be real
@@ -187,7 +169,7 @@ theorem prod_map_sub_smul_conjWirtingerDeriv_add_add_eq_sum {m : ℕ} {b : ℕ �
       ∑ j ∈ Icc 1 m, ((-1) ^ (j - 1) * v x ^ (m - j)) •
         (conjWirtingerDeriv (b j) x + (j * b j x) • ν +
           (R.map fun w ↦ conj w * (R.erase w).esymm (j - 1)).sum • μ) := by
-  have hvR : v x ∈ R := mem_of_pow_add_sum_eq_zero hR hbR hroot.self_of_nhds
+  have hvR : v x ∈ R := Multiset.mem_of_pow_add_sum_eq_zero hR hbR hroot.self_of_nhds
   have h := conjWirtingerDeriv_pow_add_sum_eq hb hv hR hbR ν μ
   -- At a root, `P_x(v) = 0`, `P_x'(v) = ∏_{w ∈ R ∖ v} (v - w)` and the `μ`-coefficient vanishes.
   have hroot' : (fun y ↦ v y ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * b j y * v y ^ (m - j)) =ᶠ[𝓝 x]
@@ -322,7 +304,7 @@ theorem exists_root_branch_conjWirtingerDeriv_add_add_eq_zero [CompleteSpace V]
   -- At a root `v(y) ∈ R(y)`, `G(y)` is `∏_{w ∈ R(y) ∖ v(y)} (v(y) - w)`.
   have hGprod : ∀ y, Multiset.card (R y) = m → (∀ j ∈ Icc 1 m, b j y = (R y).esymm j) →
       v y ∈ R y → G y = (((R y).erase (v y)).map fun w ↦ v y - w).prod :=
-    fun y hcard hbR hmem ↦ mul_pow_add_sum_eq_prod_erase hcard hbR hmem
+    fun y hcard hbR hmem ↦ Multiset.mul_pow_add_sum_eq_prod_map_sub_erase hcard hbR hmem
   have hGx : G x ≠ 0 := by
     have hmem : v x ∈ R x := hvx ▸ Multiset.count_pos.1 (by omega)
     rw [hGprod x hR.self_of_nhds.1 hR.self_of_nhds.2 hmem, hvx]
@@ -337,7 +319,7 @@ theorem exists_root_branch_conjWirtingerDeriv_add_add_eq_zero [CompleteSpace V]
   filter_upwards [hR, heq, hroot, hroot.eventually_nhds, hGc.eventually_ne hGx, hbd, hvd] with
     y ⟨hcard, hbR⟩ hy hry hry' hGy hby hvy
   -- At `y`, `P_y'(v(y)) ≠ 0` and the remainders vanish.
-  have hmem : v y ∈ R y := mem_of_pow_add_sum_eq_zero hcard hbR hry
+  have hmem : v y ∈ R y := Multiset.mem_of_pow_add_sum_eq_zero hcard hbR hry
   exact conjWirtingerDeriv_add_add_eq_zero_of_prod_ne_zero hby hvy hry' hcard hbR
     (hGprod y hcard hbR hmem ▸ hGy) (ν y) (μ y) hy
 
