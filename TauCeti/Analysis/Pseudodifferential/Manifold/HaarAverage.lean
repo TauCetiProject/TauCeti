@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Kernel
 public import TauCeti.Analysis.Pseudodifferential.Manifold.SmoothKernel
-public import TauCeti.Geometry.Diffeomorphism.PushforwardOperator
-public import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
+public import TauCeti.Geometry.Diffeomorphism.HaarAverage
 
 /-!
 # Averaging operators of order `-∞` over a compact group of diffeomorphisms
@@ -31,9 +30,9 @@ is preserved by the action, such as the Riemannian volume of an invariant metric
 * `TauCeti.exists_mem_smoothingPseudodifferentialOperators_apply_eq_integral_pushforwardOperator`:
   **the Haar average of an operator of order `-∞` is an operator of order `-∞`.**
 
-The invariance of the Haar average of any operator under the action, and the fact that averaging
-fixes invariant operators, hold for any manifold and are in
-`TauCeti.Geometry.Diffeomorphism.HaarAverage`.
+The invariance of the Haar average of any operator under the action, the fact that averaging
+fixes invariant operators, and the kernel of the Haar average of an integral operator and its
+smoothness hold for any manifold and are in `TauCeti.Geometry.Diffeomorphism.HaarAverage`.
 
 ## The argument
 
@@ -78,53 +77,9 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
     C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
 
 variable [TopologicalSpace G] [CompactSpace G] [MeasurableSpace G] [OpensMeasurableSpace G]
-  (ν : Measure G) [IsFiniteMeasure ν] {K : M × M → ℂ}
-
-/-- **The averaged kernel is smooth.** If `K` is a smooth function on `M × M` and the inverse
-action `(g, x) ↦ (ρ g)⁻¹ x` of a compact manifold `G` on `M` is smooth, then the average
-`(x, y) ↦ ∫ K((ρ g)⁻¹ x, (ρ g)⁻¹ y) dν(g)` is smooth, for every finite measure `ν` on `G`. -/
-theorem contMDiff_integral_symm_symm [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-    [ChartedSpace H G] [IsManifold I ∞ G] [T2Space G]
-    (hK : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ K)
-    (hρ : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
-      fun p : G × M ↦ (ρ p.1).symm p.2) :
-    ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
-      fun p : M × M ↦ ∫ g, K ((ρ g).symm p.1, (ρ g).symm p.2) ∂ν :=
-  ContMDiff.parametric_integral (f := fun (p : M × M) (g : G) ↦
-      K ((ρ g).symm p.1, (ρ g).symm p.2))
-    (hK.comp ((hρ.comp (contMDiff_snd.prodMk (contMDiff_fst.comp contMDiff_fst))).prodMk
-      (hρ.comp (contMDiff_snd.prodMk (contMDiff_snd.comp contMDiff_fst)))))
+  (ν : Measure G) [IsFiniteMeasure ν]
 
 variable [T2Space M] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
-
-/-- **The kernel of the Haar average.** Let `P u (x) = ∫ K(x, y) u(y) dμ(y)` be an integral
-operator with a continuous kernel on a compact manifold `M` with a finite measure `μ`. Let a
-compact space `G` act on `M` by diffeomorphisms `ρ g` preserving `μ`, with continuous inverse
-action `(g, x) ↦ (ρ g)⁻¹ x` on `G × M`, and let `ν` be a finite measure on `G`. Then the Haar
-average of `P` is the integral operator with the averaged kernel:
-
-`∫ ((ρ g)_* P) u (x) dν(g) = ∫ (∫ K((ρ g)⁻¹ x, (ρ g)⁻¹ y) dν(g)) u(y) dμ(y)`. -/
-theorem integral_pushforwardOperator_apply_eq_integral [CompactSpace M] [IsFiniteMeasure μ]
-    (hμρ : ∀ g, MeasurePreserving (ρ g) μ μ) (hK : Continuous K)
-    (hρ : Continuous fun p : G × M ↦ (ρ p.1).symm p.2)
-    (hP : ∀ u x, P u x = ∫ y, K (x, y) * u y ∂μ)
-    (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
-    ∫ g, (ρ g).pushforwardOperator P u x ∂ν =
-      ∫ y, (∫ g, K ((ρ g).symm x, (ρ g).symm y) ∂ν) * u y ∂μ := by
-  have : SecondCountableTopology M :=
-    ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
-  -- Since `ρ g` preserves `μ`, the pushforward has the kernel `K((ρ g)⁻¹ x, (ρ g)⁻¹ y)`.
-  have hg (g : G) : (ρ g).pushforwardOperator P u x =
-      ∫ y, K ((ρ g).symm x, (ρ g).symm y) * u y ∂μ := by
-    rw [pushforwardOperator_apply_apply, hP]
-    simpa using ((hμρ g).integral_comp (ρ g).toHomeomorph.measurableEmbedding
-      fun y ↦ K ((ρ g).symm x, (ρ g).symm y) * u y)
-  simp_rw [hg, ← integral_mul_const]
-  -- The integrand is continuous on the compact space `G × M`, so Fubini's theorem applies.
-  refine integral_integral_swap (Continuous.integrable_of_hasCompactSupport ?_
-    (.of_compactSpace _))
-  exact (hK.comp ((hρ.comp (continuous_fst.prodMk continuous_const)).prodMk hρ)).mul
-    (u.contMDiff.continuous.comp continuous_snd)
 
 /-- **The Haar average of an operator of order `-∞` has order `-∞`.** Let `M` be a compact
 manifold of positive dimension with a measure `μ` that has smooth nonvanishing densities in the
@@ -145,6 +100,8 @@ theorem exists_mem_smoothingPseudodifferentialOperators_apply_eq_integral_pushfo
     (hP : P ∈ smoothingPseudodifferentialOperators) :
     ∃ Q ∈ smoothingPseudodifferentialOperators, ∀ u x,
       Q u x = ∫ g, (ρ g).pushforwardOperator P u x ∂ν := by
+  have : SecondCountableTopology M :=
+    ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
   obtain ⟨K, hK, hPK⟩ :=
     exists_contMDiff_forall_apply_eq_integral_of_mem_smoothingPseudodifferentialOperators hμ hP
   have hKν := contMDiff_integral_symm_symm ν hK hρ
