@@ -38,9 +38,11 @@ source and target are both `x`. Its product `g * h` is `h ≫ g`, first `h` and 
 opposite product.
 
 It is a structure rather than the endpoint subtype
-`{g : Quiver.Total C // g.left = x ∧ g.right = x}` so that its group, topology and manifold
-structures are instances on a type of its own instead of on a `Subtype` of the total arrows;
-`TauCeti.Isotropy.equivSubtype` converts between the two. -/
+`{g : Quiver.Total C // g.left = x ∧ g.right = x}` so that its group and topology are instances
+on a type of its own instead of on a `Subtype` of the total arrows, and so that this dedicated
+type carries the manifold structure, the non-instance atlas
+`TauCeti.IsLieGroupoid.isotropyChartedSpace`. `TauCeti.Isotropy.equivSubtype` converts between
+this structure and the subtype. -/
 @[ext]
 structure Isotropy (C : Type*) [Category C] (x : C) where
   /-- The underlying total arrow. -/
