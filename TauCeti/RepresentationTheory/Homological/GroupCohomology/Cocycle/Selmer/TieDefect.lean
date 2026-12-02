@@ -49,6 +49,8 @@ coefficients `(O ⧸ (a)) ^ n` and `T i` given by square matrices `M i`, combini
 * `TauCeti.inv_sub_one_smul_eq_of_commute`: passes `(ρ φ - 1) • c γ = (ρ γ - 1) • c φ` from `φ`
   to `φ⁻¹` when `ρ φ⁻¹` commutes with `ρ γ`.
 * `TauCeti.sub_one_smul_sub_smul_eq_zero`: annihilates the tie defect `u - s • v` by `Φ - 1`.
+* `TauCeti.mem_cocycleSelmerModule_union_range_cocycleTieRelation_iff`: characterizes membership in
+  a cocycle Selmer module with tie relations adjoined.
 * `TauCeti.length_quotient_cocycleSelmerModule_tie_le`: bounds the colength of imposing a finite
   family of tie relations by the sum of the kernel lengths of the annihilating operators.
 * `TauCeti.length_quotient_cocycleSelmerModule_tie_le_sum_addVal_det` and
@@ -160,6 +162,26 @@ section SelmerLength
 variable {G O A V : Type*} [TopologicalSpace G] [Mul G] [CommRing O] [Ring A] [Algebra O A]
   [AddCommGroup V] [Module O V] [Module A V] [IsScalarTower O A V]
 
+/-- A function `c : G → V` lies in the cocycle Selmer module obtained by adjoining the tie
+relations `cocycleTieRelation A (γ i) (φ i) (s i)` if and only if it lies in the original
+cocycle Selmer module and satisfies `c (γ i) = s i • c (φ i)` for every `i`. -/
+theorem mem_cocycleSelmerModule_union_range_cocycleTieRelation_iff {I : Type*}
+    (ρ : G → A) (X : Set G) (L : Set (G →₀ A)) (γ φ : I → G) (s : I → O) (c : G → V) :
+    c ∈ cocycleSelmerModule O V ρ X
+        (L ∪ Set.range fun i : I ↦ cocycleTieRelation A (γ i) (φ i) (s i)) ↔
+      c ∈ cocycleSelmerModule O V ρ X L ∧ ∀ i : I, c (γ i) = s i • c (φ i) := by
+  simp only [mem_cocycleSelmerModule_iff, Set.mem_union, Set.mem_range]
+  constructor
+  · rintro ⟨hloc, hmul, hX, hrel⟩
+    refine ⟨⟨hloc, hmul, hX, fun R hR ↦ hrel R (Or.inl hR)⟩, fun i ↦ ?_⟩
+    exact sub_eq_zero.1 (by
+      simpa only [linearCombination_cocycleTieRelation] using hrel _ (Or.inr ⟨i, rfl⟩))
+  · rintro ⟨⟨hloc, hmul, hX, hrel⟩, htie⟩
+    refine ⟨hloc, hmul, hX, ?_⟩
+    rintro R (hR | ⟨i, rfl⟩)
+    · exact hrel R hR
+    · rw [linearCombination_cocycleTieRelation, htie i, sub_self]
+
 /-- **Tie-defect colength bound for cocycle Selmer modules.** Let `I` be a finite index set,
 `γ φ : I → G`, `s : I → O`, and `T : I → V →ₗ[O] V`. If every cocycle `c` in
 `cocycleSelmerModule O V ρ X L` has `T i (c (γ i) - s i • c (φ i)) = 0` for all `i : I`, then
@@ -182,19 +204,10 @@ theorem length_quotient_cocycleSelmerModule_tie_le {I : Type*} [Fintype I]
   have hker : LinearMap.ker evalTie = (cocycleSelmerModule O V ρ X L').comap Sel.subtype := by
     ext c
     simp only [LinearMap.mem_ker, funext_iff, Subtype.ext_iff, Pi.zero_apply, ZeroMemClass.coe_zero,
-      Submodule.mem_comap, Submodule.coe_subtype, mem_cocycleSelmerModule_iff, L', Set.mem_union,
-      Set.mem_range, evalTie, LinearMap.coe_mk, AddHom.coe_mk]
-    constructor
-    · intro h0
-      refine ⟨isLocallyConstant_of_mem_cocycleSelmerModule c.property,
-        apply_mul_of_mem_cocycleSelmerModule c.property,
-        fun g hg ↦ apply_eq_zero_of_mem_cocycleSelmerModule c.property hg, ?_⟩
-      rintro R (hR | ⟨i, rfl⟩)
-      · exact linearCombination_eq_zero_of_mem_cocycleSelmerModule c.property hR
-      · rw [linearCombination_cocycleTieRelation]
-        exact h0 i
-    · rintro ⟨_, _, _, hrel⟩ i
-      simpa only [linearCombination_cocycleTieRelation] using hrel _ (Or.inr ⟨i, rfl⟩)
+      Submodule.mem_comap, Submodule.coe_subtype, L', evalTie, LinearMap.coe_mk, AddHom.coe_mk,
+      sub_eq_zero]
+    rw [mem_cocycleSelmerModule_union_range_cocycleTieRelation_iff]
+    exact (and_iff_right c.property).symm
   calc Module.length O (Sel ⧸ (cocycleSelmerModule O V ρ X L').comap Sel.subtype)
       = Module.length O (Sel ⧸ LinearMap.ker evalTie) :=
         (Submodule.quotEquivOfEq _ _ hker.symm).length_eq

@@ -102,26 +102,18 @@ theorem length_ker_le_addVal_det (M : Matrix k k O) (a : O) :
   rcases eq_or_ne a 0 with rfl | ha
   · rcases eq_or_ne M.det 0 with hdet | hdet
     · simp [hdet]
-    · have hker_bot : M.ker (O ⧸ Ideal.span {(0 : O)}) = ⊥ := by
+    · rw [Ideal.span_singleton_zero]
+      have hker_bot : M.ker (O ⧸ (⊥ : Ideal O)) = ⊥ := by
         rw [Submodule.eq_bot_iff]
         intro u hu
-        let f := Ideal.Quotient.mk (Ideal.span {(0 : O)})
-        have hMu : (M.map f).mulVec u = 0 := by
+        let e := RingEquiv.quotientBot O
+        have hMu : M.mulVec (e ∘ u) = 0 := by
           ext r
-          simpa [Matrix.mulVec, dotProduct, Algebra.smul_def, f] using (Matrix.mem_ker.1 hu) r
-        have hdet_u : M.det • u = 0 := by
-          have h0 : (M.adjugate.map f).mulVec ((M.map f).mulVec u) = 0 := by rw [hMu, mulVec_zero]
-          rw [Matrix.mulVec_mulVec, ← Matrix.map_mul, Matrix.adjugate_mul] at h0
-          rw [Matrix.map_smul _ _ (fun a ↦ by simp [f, Algebra.smul_def]),
-            Matrix.map_one _ (map_zero f) (map_one f), smul_mulVec, one_mulVec] at h0
-          exact h0
+          have h0 := congrArg e ((Matrix.mem_ker.1 hu) r)
+          simpa [Matrix.mulVec, dotProduct, Algebra.smul_def, map_sum, map_mul, e] using h0
+        have heu : e ∘ u = 0 := Matrix.eq_zero_of_mulVec_eq_zero hdet hMu
         ext j
-        obtain ⟨v, hv⟩ := Ideal.Quotient.mk_surjective (u j)
-        have hv0 : f (M.det * v) = 0 := by
-          rw [map_mul, hv]
-          simpa [f, Algebra.smul_def] using congrFun hdet_u j
-        have hmul0 : M.det * v = 0 := by simpa [f] using Ideal.Quotient.eq_zero_iff_mem.1 hv0
-        rw [← hv, (mul_eq_zero.1 hmul0).resolve_left hdet, map_zero, Pi.zero_apply]
+        exact e.injective (by simpa using congrFun heu j)
       rw [hker_bot]
       simp
   · have hdet_mem : M.det ∈ M.rowLatticeMinors a := by
