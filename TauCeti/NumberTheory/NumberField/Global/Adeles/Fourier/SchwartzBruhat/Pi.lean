@@ -6,18 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-public import TauCeti.Analysis.Fourier.Pairing.SelfDual
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Infinite.Pi
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SelfDual
 
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Topology.Instances.RealVectorSpace
+import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Analysis.Complex.Circle.BigOperators
-import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
-import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.ModuleCovolume
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CosetExpansion
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.CosetDecomposition
 import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.LocallyConstant.Algebra
 
@@ -46,11 +43,8 @@ on `𝔸_f^ι` is a finite sum of products `∏ᵢ gᵢ (xᵢ)` of test function
 tensor the transform is `mixedPiFourier φ ⊗ ∏ᵢ |d_K|^(-1/2) 𝓕_f gᵢ`
 (`adelePiFourier_adelePiTensor_prod`): the finite part factors over the coordinates
 (`integral_fintype_prod_eq_prod`), and the infinite part is the
-transform `mixedPiFourier` for the pairing `-∑ᵢ ⟪uᵢ, T vᵢ⟫` (`mixedPiTraceForm`) of
-`(ℝ^{r₁} × ℂ^{r₂})^ι`. The product of the measures `μ_∞` there is the self-dual measure
-`LinearMap.BilinForm.selfDualMeasure` of that pairing, by its uniqueness
-(`LinearMap.BilinForm.eq_selfDualMeasure`) and inversion `mixedSchwartzFourier_mixedSchwartzFourier`
-for products in the coordinates. Hence:
+transform `mixedPiFourier` of `(ℝ^{r₁} × ℂ^{r₂})^ι` for the trace pairing, from
+`Fourier.Infinite.Pi` (`integral_pi_infiniteAdeleHaar_eq_mixedPiFourier`). Hence:
 
 * `𝓕` maps `S(𝔸_K^ι)` to itself (`adelePiFourier_mem_adelePiSchwartzBruhat`);
 * `𝓕 (𝓕 f) (x) = f (-x)` for `f ∈ S(𝔸_K^ι)` (`adelePiFourier_adelePiFourier`).
@@ -59,21 +53,20 @@ for products in the coordinates. Hence:
 
 * `TauCeti.GlobalNumberFields.adelePiTensor`: the pure tensor `φ ⊗ g` on `𝔸_K^ι`.
 * `TauCeti.GlobalNumberFields.adelePiSchwartzBruhat`: the Schwartz–Bruhat space `S(𝔸_K^ι)`.
-* `TauCeti.GlobalNumberFields.mixedPiTraceForm`: the trace pairing on `(ℝ^{r₁} × ℂ^{r₂})^ι`.
-* `TauCeti.GlobalNumberFields.mixedPiFourier`: its self-dual transform on Schwartz space.
 * `TauCeti.GlobalNumberFields.adelePiFourier`: the self-dual Fourier transform on `𝔸_K^ι`.
 
 ## Main results
 
+* `TauCeti.GlobalNumberFields.mem_adelePiSchwartzBruhat_iff`: the functions in `S(𝔸_K^ι)` are the
+  finite sums of tensors `φ ⊗ ∏ᵢ gᵢ`.
 * `TauCeti.GlobalNumberFields.continuous_of_mem_adelePiSchwartzBruhat`,
   `TauCeti.GlobalNumberFields.integrable_of_mem_adelePiSchwartzBruhat`: functions in `S(𝔸_K^ι)`
   are continuous and integrable for the product of the self-dual measures.
 * `TauCeti.GlobalNumberFields.comp_linearEquiv_mem_adelePiSchwartzBruhat`: `S(𝔸_K^ι)` is stable
   under `𝔸_K`-linear isomorphisms `𝔸_K^ι ≃ 𝔸_K^κ`.
-* `TauCeti.GlobalNumberFields.pi_map_infiniteAdeleHaar_eq_selfDualMeasure`,
-  `TauCeti.GlobalNumberFields.mixedPiFourier_apply`: the product of the measures `μ_∞` on
-  `(ℝ^{r₁} × ℂ^{r₂})^ι` is self-dual for the trace pairing, and `mixedPiFourier` is the integral
-  against it.
+* `TauCeti.GlobalNumberFields.comp_eval_mem_adelePiSchwartzBruhat_iff`,
+  `TauCeti.GlobalNumberFields.adelePiFourier_comp_eval`: for a single coordinate, `S(𝔸_K^ι)` and
+  its transform are `S(𝔸_K)` and `adeleSelfDualFourier` read at that coordinate.
 * `TauCeti.GlobalNumberFields.adelePiFourier_adelePiTensor_prod`: the transform acts factorwise.
 * `TauCeti.GlobalNumberFields.adelePiFourier_mem_adelePiSchwartzBruhat`,
   `TauCeti.GlobalNumberFields.adelePiFourier_adelePiFourier`: the transform preserves `S(𝔸_K^ι)`
@@ -118,6 +111,14 @@ theorem adelePiTensor_apply (φ : 𝓢(ι → mixedSpace K, ℂ)) (g : (ι → �
   (rfl)
 
 open scoped Classical in
+/-- Scalars on the Schwartz factor of a pure tensor pull out. -/
+@[simp]
+theorem adelePiTensor_smul (c : ℂ) (φ : 𝓢(ι → mixedSpace K, ℂ)) (g : (ι → 𝔸f) → ℂ) :
+    adelePiTensor K (c • φ) g = c • adelePiTensor K φ g := by
+  ext x
+  simp only [adelePiTensor_apply, smul_apply, smul_eq_mul, Pi.smul_apply, mul_assoc]
+
+open scoped Classical in
 variable (K ι) in
 /-- **The Schwartz–Bruhat space `S(𝔸_K^ι)`**: the `ℂ`-span of the pure tensors `φ ⊗ g`, with `φ`
 Schwartz on `(ℝ^{r₁} × ℂ^{r₂})^ι` and `g` locally constant with compact support on `𝔸_f^ι`. It is
@@ -131,8 +132,9 @@ open scoped Classical in
 /-- A pure tensor with a test function on `𝔸_f^ι` is Schwartz–Bruhat. -/
 theorem adelePiTensor_mem_adelePiSchwartzBruhat (φ : 𝓢(ι → mixedSpace K, ℂ))
     {g : (ι → 𝔸f) → ℂ} (hg : IsLocallyConstant g) (hgc : HasCompactSupport g) :
-    adelePiTensor K φ g ∈ adelePiSchwartzBruhat K ι :=
-  Submodule.subset_span ⟨φ, g, hg, hgc, rfl⟩
+    adelePiTensor K φ g ∈ adelePiSchwartzBruhat K ι := by
+  rw [adelePiSchwartzBruhat]
+  exact Submodule.subset_span ⟨φ, g, hg, hgc, rfl⟩
 
 open scoped Classical in
 /-- A pure tensor with a product of test functions on `𝔸_f` is Schwartz–Bruhat. -/
@@ -161,6 +163,7 @@ theorem adelePiSchwartzBruhat_induction
       motive f hf → motive (c • f) (Submodule.smul_mem _ c hf))
     {f : (ι → 𝔸[K]) → ℂ} (hf : f ∈ adelePiSchwartzBruhat K ι) : motive f hf := by
   suffices h : ∃ hf' : f ∈ adelePiSchwartzBruhat K ι, motive f hf' from h.elim fun _ h ↦ h
+  rw [adelePiSchwartzBruhat] at hf
   induction hf using Submodule.span_induction with
   | mem f hf =>
     obtain ⟨φ, g, hg, hgc, rfl⟩ := hf
@@ -195,13 +198,42 @@ theorem adelePiSchwartzBruhat_induction
     exact ⟨_, smul c f hf hFf⟩
 
 open scoped Classical in
+/-- **Membership in `S(𝔸_K^ι)` by finite tensor expansions**: `f ∈ S(𝔸_K^ι)` exactly when `f` is
+a finite sum `∑ⱼ φⱼ ⊗ ∏ᵢ gⱼᵢ` of tensors with test functions `gⱼᵢ` on `𝔸_f`. Scalar coefficients
+are absorbed into the Schwartz factors `φⱼ`. -/
+theorem mem_adelePiSchwartzBruhat_iff {f : (ι → 𝔸[K]) → ℂ} :
+    f ∈ adelePiSchwartzBruhat K ι ↔ ∃ (n : ℕ) (φ : Fin n → 𝓢(ι → mixedSpace K, ℂ))
+      (g : Fin n → ι → 𝔸f → ℂ), (∀ j i, IsLocallyConstant (g j i)) ∧
+        (∀ j i, HasCompactSupport (g j i)) ∧
+        f = ∑ j, adelePiTensor K (φ j) fun b ↦ ∏ i, g j i (b i) := by
+  refine ⟨fun hf ↦ ?_, ?_⟩
+  · induction hf using adelePiSchwartzBruhat_induction with
+    | tensor φ g hg hgc => exact ⟨1, fun _ ↦ φ, fun _ ↦ g, fun _ ↦ hg, fun _ ↦ hgc, by simp⟩
+    | zero => exact ⟨0, Fin.elim0, Fin.elim0, fun j ↦ j.elim0, fun j ↦ j.elim0, by simp⟩
+    | add f f' _ _ hf hf' =>
+      obtain ⟨n, φ, g, hg, hgc, rfl⟩ := hf
+      obtain ⟨m, φ', g', hg', hgc', rfl⟩ := hf'
+      refine ⟨n + m, Fin.append φ φ', Fin.append g g', fun j ↦ ?_, fun j ↦ ?_, ?_⟩
+      · exact Fin.addCases (motive := fun j ↦ ∀ i, IsLocallyConstant (Fin.append g g' j i))
+          (fun j ↦ by simpa using hg j) (fun j ↦ by simpa using hg' j) j
+      · exact Fin.addCases (motive := fun j ↦ ∀ i, HasCompactSupport (Fin.append g g' j i))
+          (fun j ↦ by simpa using hgc j) (fun j ↦ by simpa using hgc' j) j
+      · simp [Fin.sum_univ_add]
+    | smul c f _ hf =>
+      obtain ⟨n, φ, g, hg, hgc, rfl⟩ := hf
+      exact ⟨n, c • φ, g, hg, hgc, by simp [Finset.smul_sum]⟩
+  · rintro ⟨n, φ, g, hg, hgc, rfl⟩
+    exact sum_mem fun j _ ↦ adelePiTensor_prod_mem_adelePiSchwartzBruhat (φ j) (hg j) (hgc j)
+
+open scoped Classical in
 /-- Schwartz–Bruhat functions on `𝔸_K^ι` are continuous. -/
 theorem continuous_of_mem_adelePiSchwartzBruhat {f : (ι → 𝔸[K]) → ℂ}
     (hf : f ∈ adelePiSchwartzBruhat K ι) : Continuous f := by
+  rw [adelePiSchwartzBruhat] at hf
   induction hf using Submodule.span_induction with
   | mem f hf =>
     obtain ⟨φ, g, hg, -, rfl⟩ := hf
-    rw [show adelePiTensor K φ g = _ from funext (adelePiTensor_apply φ g)]
+    rw [funext (adelePiTensor_apply φ g)]
     exact (φ.continuous.comp (continuous_pi fun i ↦
       (eMixed).continuous.comp (continuous_fst.comp (continuous_apply i)))).mul
       (hg.continuous.comp (continuous_pi fun i ↦ continuous_snd.comp (continuous_apply i)))
@@ -374,6 +406,7 @@ the infinite parts and a homeomorphism of the finite parts, so it carries `φ �
 theorem comp_linearEquiv_mem_adelePiSchwartzBruhat (T : (ι → 𝔸[K]) ≃ₗ[𝔸[K]] (κ → 𝔸[K]))
     {f : (κ → 𝔸[K]) → ℂ} (hf : f ∈ adelePiSchwartzBruhat K κ) :
     f ∘ T ∈ adelePiSchwartzBruhat K ι := by
+  rw [adelePiSchwartzBruhat] at hf
   induction hf using Submodule.span_induction with
   | mem f hf =>
     obtain ⟨φ, g, hg, hgc, rfl⟩ := hf
@@ -387,150 +420,6 @@ theorem comp_linearEquiv_mem_adelePiSchwartzBruhat (T : (ι → 𝔸[K]) ≃ₗ[
   | zero => exact zero_mem _
   | add f g _ _ hf hg => exact add_mem hf hg
   | smul c f _ hf => exact Submodule.smul_mem _ c hf
-
-/-! ### The archimedean transform in the coordinates -/
-
-open scoped Classical in
-variable (K ι) in
-/-- **The trace pairing on `(ℝ^{r₁} × ℂ^{r₂})^ι`**, with the sign of the standard character:
-`(u, v) ↦ -∑ᵢ ⟪uᵢ, T vᵢ⟫`, where `T = traceToEuclidean K`, so that `⟪u, T v⟫` is the trace of the
-product `u v` (`infiniteAdeleTrace_mul`). With it `ψ_∞ (-∑ᵢ xᵢ yᵢ) = 𝐞 (-B (x, y))`. -/
-def mixedPiTraceForm : LinearMap.BilinForm ℝ (ι → mixedSpace K) :=
-  -∑ i, ((mixedInnerBilin K).compl₂ (traceToEuclidean K : mixedSpace K →ₗ[ℝ] mixedSpace K)).compl₁₂
-    (LinearMap.proj i) (LinearMap.proj i)
-
-open scoped Classical in
-theorem mixedPiTraceForm_apply (u v : ι → mixedSpace K) :
-    mixedPiTraceForm K ι u v = -∑ i, mixedInner K (u i) (traceToEuclidean K (v i)) := by
-  simp [mixedPiTraceForm, mixedInnerBilin_apply]
-
-open scoped Classical in
-/-- The trace pairing is symmetric. -/
-theorem mixedPiTraceForm_isSymm : (mixedPiTraceForm K ι).IsSymm :=
-  ⟨fun u v ↦ by simp only [mixedPiTraceForm_apply, mixedInner_traceToEuclidean_comm (u _)]⟩
-
-open scoped Classical in
-/-- The trace pairing is nondegenerate: `B (u, T⁻¹ u) = -∑ᵢ ⟪uᵢ, uᵢ⟫`. -/
-theorem mixedPiTraceForm_nondegenerate : (mixedPiTraceForm K ι).Nondegenerate := by
-  refine (mixedPiTraceForm_isSymm (K := K) (ι := ι)).isRefl.nondegenerate_iff_separatingLeft.2
-    fun u hu ↦ funext fun i ↦ ?_
-  have h := hu fun i ↦ (traceToEuclidean K).symm (u i)
-  simp only [mixedPiTraceForm_apply, ContinuousLinearEquiv.apply_symm_apply, neg_eq_zero] at h
-  by_contra hi
-  exact (Finset.sum_pos' (fun j _ ↦ mixedInner_self_nonneg K (u j))
-    ⟨i, Finset.mem_univ i, mixedInner_self_pos K hi⟩).ne' h
-
-open scoped Classical in
-variable (K ι) in
-/-- **The archimedean transform in the coordinates**: the transform
-`φ ↦ (v ↦ ∫ 𝐞 (-B (u, v)) φ u du)` of Schwartz functions on `(ℝ^{r₁} × ℂ^{r₂})^ι` for the trace
-pairing `B = mixedPiTraceForm K ι` and its self-dual measure. That measure is the product of the
-measures `μ_∞` of the coordinates (`pi_map_infiniteAdeleHaar_eq_selfDualMeasure`), so the transform
-is an integral on the mixed space (`mixedPiFourier_apply`) and, read on `K_∞^ι`, against the
-product of the measures `μ_∞` (`integral_pi_infiniteAdeleHaar_eq_mixedPiFourier`). -/
-def mixedPiFourier : 𝓢(ι → mixedSpace K, ℂ) →L[ℂ] 𝓢(ι → mixedSpace K, ℂ) :=
-  LinearMap.BilinForm.fourierTransformCLM (mixedPiTraceForm_nondegenerate (K := K) (ι := ι))
-
-open scoped Classical in
-/-- **Fourier inversion for `mixedPiFourier`**: `𝓕 (𝓕 φ) (u) = φ (-u)`, since the trace pairing
-is symmetric. -/
-theorem mixedPiFourier_mixedPiFourier (φ : 𝓢(ι → mixedSpace K, ℂ)) (u : ι → mixedSpace K) :
-    mixedPiFourier K ι (mixedPiFourier K ι φ) u = φ (-u) :=
-  LinearMap.BilinForm.fourierTransformCLM_fourierTransformCLM mixedPiTraceForm_nondegenerate
-    (τ := id)
-    (mixedPiTraceForm_isSymm (K := K) (ι := ι)).eq φ u
-
-open scoped Classical in
-private instance : ((infiniteAdeleHaar K).map eMixed).IsAddHaarMeasure :=
-  ContinuousAddEquiv.isAddHaarMeasure_map _ _
-
-open scoped Classical in
-private theorem measurePreserving_mixedHaar :
-    MeasurePreserving eMixed (infiniteAdeleHaar K) ((infiniteAdeleHaar K).map eMixed) :=
-  ⟨(eMixed).continuous.measurable, rfl⟩
-
-open scoped Classical in
-private instance : (Measure.pi fun _ : ι ↦ (infiniteAdeleHaar K).map eMixed).IsAddHaarMeasure :=
-  have : MeasurableAdd (mixedSpace K) := inferInstance
-  Measure.pi.isAddHaarMeasure _
-
-open scoped Classical in
-/-- Reading `K_∞^ι` in the mixed space carries the product of the measures `μ_∞` to the product of
-their images on the mixed space. -/
-private theorem measurePreserving_pi_mixedHaar :
-    MeasurePreserving (fun (x : ι → InfiniteAdeleRing K) i ↦ eMixed (x i))
-      (Measure.pi fun _ : ι ↦ infiniteAdeleHaar K)
-      (Measure.pi fun _ : ι ↦ (infiniteAdeleHaar K).map eMixed) :=
-  measurePreserving_pi _ _ fun _ ↦ measurePreserving_mixedHaar
-
-omit [Fintype ι] in
-private theorem measurableEmbedding_pi_eMixed [Finite ι] :
-    MeasurableEmbedding fun (x : ι → InfiniteAdeleRing K) i ↦ eMixed (x i) :=
-  (Homeomorph.piCongrRight fun _ : ι ↦ (eMixed).toHomeomorph).measurableEmbedding
-
-open scoped Classical in
-/-- The transform for the trace pairing and the product measure of a product of Schwartz functions
-in the coordinates is the product of the transforms `mixedSchwartzFourier`. -/
-private theorem fourierIntegral_pi_mixedHaar_prod (φ : ι → 𝓢(mixedSpace K, ℂ))
-    (v : ι → mixedSpace K) :
-    VectorFourier.fourierIntegral Real.fourierChar
-        (Measure.pi fun _ : ι ↦ (infiniteAdeleHaar K).map eMixed)
-        (mixedPiTraceForm K ι) (fun u ↦ ∏ i, φ i (u i)) v =
-      ∏ i, mixedSchwartzFourier K (φ i) (v i) := by
-  simp only [VectorFourier.fourierIntegral, mixedPiTraceForm_apply, neg_neg,
-    AddChar.map_sum_eq_prod, mixedSchwartzFourier_eq_integral]
-  rw [← integral_fintype_prod_eq_prod]
-  refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
-  simp only [Circle.smul_def, smul_eq_mul]
-  rw [Finset.prod_mul_distrib, Circle.coe_prod]
-
-open scoped Classical in
-/-- **The product of the measures `μ_∞` is self-dual for the trace pairing**: the product over `ι`
-of the images of `μ_∞` on the mixed space is the self-dual measure of `mixedPiTraceForm K ι`, by
-uniqueness of the self-dual measure and inversion for a product in the coordinates. -/
-theorem pi_map_infiniteAdeleHaar_eq_selfDualMeasure :
-    Measure.pi (fun _ : ι ↦ (infiniteAdeleHaar K).map eMixed) =
-      (mixedPiTraceForm K ι).selfDualMeasure := by
-  obtain ⟨φ, hφ⟩ := exists_apply_zero_ne_zero (mixedSpace K)
-  have hflip : (mixedPiTraceForm K ι).flip = mixedPiTraceForm K ι :=
-    LinearMap.ext₂ fun u v ↦ ((mixedPiTraceForm_isSymm (K := K) (ι := ι)).eq v u)
-  have hF := funext (fourierIntegral_pi_mixedHaar_prod (K := K) (ι := ι) fun _ ↦ φ)
-  refine LinearMap.BilinForm.eq_selfDualMeasure (mixedPiTraceForm_nondegenerate (K := K) (ι := ι))
-    _ (f := fun u ↦ ∏ i, φ (u i)) (x := 0) (Integrable.fintype_prod fun _ ↦ φ.integrable) ?_
-    (continuous_finsetProd _ fun i _ ↦ φ.continuous.comp (continuous_apply i)).continuousAt ?_ ?_
-  · rw [hF]
-    exact Integrable.fintype_prod fun _ ↦ (mixedSchwartzFourier K φ).integrable
-  · simp only [neg_zero, Pi.zero_apply]
-    exact Finset.prod_ne_zero_iff.2 fun _ _ ↦ hφ
-  · rw [hF, hflip, fourierIntegral_pi_mixedHaar_prod]
-    simp [mixedSchwartzFourier_mixedSchwartzFourier]
-
-open scoped Classical in
-/-- **`mixedPiFourier` as an integral on the mixed space**:
-`mixedPiFourier K ι φ v = ∫ 𝐞 (∑ᵢ ⟪uᵢ, T vᵢ⟫) φ u du` for `T = traceToEuclidean K` and `du` the
-product of the images of `μ_∞` on the mixed space. -/
-theorem mixedPiFourier_apply (φ : 𝓢(ι → mixedSpace K, ℂ)) (v : ι → mixedSpace K) :
-    mixedPiFourier K ι φ v =
-      ∫ u, Real.fourierChar (∑ i, mixedInner K (u i) (traceToEuclidean K (v i))) • φ u
-        ∂Measure.pi fun _ : ι ↦ (infiniteAdeleHaar K).map eMixed := by
-  rw [mixedPiFourier,
-    LinearMap.BilinForm.coe_fourierTransformCLM (mixedPiTraceForm_nondegenerate (K := K) (ι := ι)),
-    ← pi_map_infiniteAdeleHaar_eq_selfDualMeasure, VectorFourier.fourierIntegral]
-  simp only [mixedPiTraceForm_apply, neg_neg]
-
-open scoped Classical in
-/-- **The archimedean part of the transform on `𝔸_K^ι`**: for `φ` Schwartz on
-`(ℝ^{r₁} × ℂ^{r₂})^ι`, the integral over `K_∞^ι` of `ψ_∞ (-∑ᵢ xᵢ yᵢ) φ (x)` for the product of the
-measures `μ_∞` is `mixedPiFourier K ι φ (y)`. -/
-theorem integral_pi_infiniteAdeleHaar_eq_mixedPiFourier (φ : 𝓢(ι → mixedSpace K, ℂ))
-    (y : ι → InfiniteAdeleRing K) :
-    ∫ x, (∏ i, infiniteAdeleAddChar K (-(x i * y i))) • φ (fun i ↦ eMixed (x i))
-        ∂Measure.pi (fun _ : ι ↦ infiniteAdeleHaar K) =
-      mixedPiFourier K ι φ (fun i ↦ eMixed (y i)) := by
-  rw [mixedPiFourier_apply,
-    ← measurePreserving_pi_mixedHaar.integral_comp measurableEmbedding_pi_eMixed]
-  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  simp only [infiniteAdeleAddChar_neg_mul, AddChar.map_sum_eq_prod]
 
 /-! ### The transform on `𝔸_K^ι` -/
 
@@ -609,21 +498,13 @@ theorem adelePiFourier_adelePiTensor_prod (φ : 𝓢(ι → mixedSpace K, ℂ)) 
         rw [adelePiFourier_apply]
         exact integral_congr_ae (ae_of_all _ hint)
     _ = ∫ p, F p.1 * G p.2 ∂(Measure.pi fun _ : ι ↦ infiniteAdeleHaar K).prod
-          (Measure.pi fun _ : ι ↦ finiteAdeleSelfDualHaar K) :=
-        he.integral_comp' fun p ↦ F p.1 * G p.2
+          (Measure.pi fun _ : ι ↦ finiteAdeleSelfDualHaar K) := by
+        rw [← he.integral_comp' fun p ↦ F p.1 * G p.2]
+        simp only [MeasurableEquiv.arrowProdEquivProdArrow_apply]
     _ = _ := by
         rw [integral_prod_mul, integral_pi_infiniteAdeleHaar_eq_mixedPiFourier,
           integral_fintype_prod_eq_prod (fun i z ↦ finiteAdeleAddChar K (-(z * (y i).2)) • g i z)]
         simp only [integral_finiteAdeleSelfDualHaar_eq_mul_finiteAdeleFourier, adelePiTensor_apply]
-
-open scoped Classical in
-/-- A Schwartz function on `(ℝ^{r₁} × ℂ^{r₂})^ι`, read on `K_∞^ι`, is integrable for the product of
-the measures `μ_∞`. -/
-private theorem integrable_pi_infiniteAdeleHaar (φ : 𝓢(ι → mixedSpace K, ℂ)) :
-    Integrable (fun a : ι → InfiniteAdeleRing K ↦ φ fun i ↦ eMixed (a i))
-      (Measure.pi fun _ : ι ↦ infiniteAdeleHaar K) :=
-  (measurePreserving_pi_mixedHaar.integrable_comp_emb measurableEmbedding_pi_eMixed).2
-    φ.integrable
 
 /-- Schwartz–Bruhat functions on `𝔸_K^ι` are integrable for the product of the self-dual
 measures. -/
@@ -636,8 +517,11 @@ theorem integrable_of_mem_adelePiSchwartzBruhat {f : (ι → 𝔸[K]) → ℂ}
     have hG : Integrable (fun b : ι → 𝔸f ↦ ∏ i, g i (b i))
         (Measure.pi fun _ : ι ↦ finiteAdeleSelfDualHaar K) :=
       Integrable.fintype_prod fun i ↦ (hg i).continuous.integrable_of_hasCompactSupport (hgc i)
-    exact (he.integrable_comp_emb (MeasurableEquiv.measurableEmbedding _)).2
-      ((integrable_pi_infiniteAdeleHaar φ).mul_prod hG)
+    refine ((he.integrable_comp_emb (MeasurableEquiv.measurableEmbedding _)).2
+      ((integrable_comp_pi_continuousAddEquivMixedSpace φ).mul_prod hG)).congr
+      (ae_of_all _ fun x ↦ ?_)
+    simp only [Function.comp_apply, MeasurableEquiv.arrowProdEquivProdArrow_apply,
+      adelePiTensor_apply]
   | zero => exact integrable_zero _ _ _
   | add f g _ _ hf hg => exact hf.add hg
   | smul c f _ hf => exact hf.smul c
@@ -689,5 +573,55 @@ theorem adelePiFourier_adelePiFourier {f : (ι → 𝔸[K]) → ℂ} (hf : f ∈
       Pi.add_apply, hFf, hFg, Pi.add_apply]
   | smul c f _ hFf =>
     rw [adelePiFourier_smul, adelePiFourier_smul, Pi.smul_apply, hFf, Pi.smul_apply]
+
+/-! ### A single coordinate -/
+
+open scoped Classical in
+/-- **`S(𝔸_K^ι)` for a single coordinate**: for `ι` with one element, `f` read at that coordinate
+lies in `S(𝔸_K^ι)` exactly when `f ∈ S(𝔸_K)`. -/
+theorem comp_eval_mem_adelePiSchwartzBruhat_iff [Unique ι] {f : 𝔸[K] → ℂ} :
+    (fun x : ι → 𝔸[K] ↦ f (x default)) ∈ adelePiSchwartzBruhat K ι ↔
+      f ∈ adeleSchwartzBruhat K := by
+  let eM := ContinuousLinearEquiv.funUnique ι ℝ (mixedSpace K)
+  refine ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩
+  · suffices h : ∀ F ∈ adelePiSchwartzBruhat K ι, (fun a ↦ F fun _ ↦ a) ∈ adeleSchwartzBruhat K from
+      h _ hf
+    intro F hF
+    rw [adelePiSchwartzBruhat] at hF
+    induction hF using Submodule.span_induction with
+    | mem F hF =>
+      obtain ⟨φ, g, hg, hgc, rfl⟩ := hF
+      convert adeleTensor_mem_adeleSchwartzBruhat (compCLMOfContinuousLinearEquiv ℂ eM.symm φ)
+        (hg.comp_continuous (Homeomorph.funUnique ι 𝔸f).symm.continuous)
+        (hgc.comp_homeomorph (Homeomorph.funUnique ι 𝔸f).symm) using 1
+      ext a
+      rw [adelePiTensor_apply, adeleTensor_apply, compCLMOfContinuousLinearEquiv_apply,
+        comp_apply, comp_apply]
+      exact congr_arg₂ (· * ·) (congrArg φ (funext fun i ↦ by simp [eM]))
+        (congrArg g (funext fun i ↦ by simp))
+    | zero => exact zero_mem _
+    | add F G _ _ hF hG => exact add_mem hF hG
+    | smul c F _ hF => exact Submodule.smul_mem _ c hF
+  · induction hf using adeleSchwartzBruhat_induction with
+    | tensor φ L a hL =>
+      convert adelePiTensor_mem_adelePiSchwartzBruhat (compCLMOfContinuousLinearEquiv ℂ eM φ)
+        ((L.isLocallyConstant_indicator_sub a).comp_continuous (continuous_apply default))
+        ((hL.hasCompactSupport_indicator_sub 1 a).comp_homeomorph (Homeomorph.funUnique ι 𝔸f))
+        using 1
+      ext x
+      simp [eM]
+    | zero => exact zero_mem _
+    | add f g _ _ hf hg => exact add_mem hf hg
+    | smul c f _ hf => exact Submodule.smul_mem _ c hf
+
+/-- **The transform on `𝔸_K^ι` for a single coordinate**: for `ι` with one element, the transform
+of `f` read at that coordinate is the self-dual transform `adeleSelfDualFourier` of `f` read at
+that coordinate. No hypothesis on `f` is needed. -/
+theorem adelePiFourier_comp_eval [Unique ι] (f : 𝔸[K] → ℂ) (y : ι → 𝔸[K]) :
+    adelePiFourier K ι (fun x ↦ f (x default)) y = adeleSelfDualFourier K f (y default) := by
+  rw [adelePiFourier_apply, adeleSelfDualFourier_apply,
+    ← (measurePreserving_funUnique (adeleSelfDualHaar K) ι).integral_comp']
+  simp only [MeasurableEquiv.funUnique_apply, Fintype.sum_unique]
+  congr!
 
 end TauCeti.GlobalNumberFields

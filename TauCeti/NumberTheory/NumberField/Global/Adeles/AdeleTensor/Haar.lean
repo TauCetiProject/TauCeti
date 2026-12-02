@@ -97,12 +97,13 @@ instance countable_adeleTensorPrincipalSubgroup [FiniteDimensional K V] :
 variable {K V}
 
 /-- **A fundamental domain of `V` in `V_𝔸`**: the adelic vectors whose coordinates in the basis
-`b ⊗ 1` all lie in the fundamental domain `F × Ô` of `K` in `𝔸` (`adeleFundamentalDomain`). -/
+`b.baseChange 𝔸[K]` (with vectors `1 ⊗ b i`) all lie in the fundamental domain `F × Ô` of `K` in
+`𝔸` (`adeleFundamentalDomain`). -/
 def adeleTensorFundamentalDomain {ι : Type*} [Finite ι] (b : Basis ι K V) : Set (𝔸[K] ⊗[K] V) :=
   (b.baseChange 𝔸[K]).equivFun ⁻¹' Set.univ.pi fun _ ↦ adeleFundamentalDomain K
 
-/-- Membership in `adeleTensorFundamentalDomain b`: every coordinate in `b ⊗ 1` lies in
-`adeleFundamentalDomain K`. -/
+/-- Membership in `adeleTensorFundamentalDomain b`: every coordinate in `b.baseChange 𝔸[K]` lies
+in `adeleFundamentalDomain K`. -/
 @[simp]
 theorem mem_adeleTensorFundamentalDomain {ι : Type*} [Finite ι] {b : Basis ι K V}
     {x : 𝔸[K] ⊗[K] V} :
