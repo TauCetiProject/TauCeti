@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Exponential
+public import TauCeti.Analysis.ODE.Gronwall.Forcing
 public import TauCeti.Dynamics.Flow.TimeDependent
 import TauCeti.Analysis.ODE.Gronwall.IntegralCurve
 import TauCeti.Analysis.ODE.VariationalEquation
@@ -20,6 +21,14 @@ exponential distance bounds in both time directions. These bounds give joint con
 the interval and control the distortion of each time map and its inverse. When the field is
 also continuous in time, the speed of each trajectory grows at most affinely in its starting
 point.
+
+The flows of two fields drift apart at a rate controlled by their difference: if `w` is
+continuous in time and `K`-Lipschitz in space, and `s ↦ u s (φ s x)` is continuous on `[a, b]`
+(for instance when `u` is jointly continuous), the distance between the flows of `u` and `w`
+at time `t` is at most `∫ s in a..t, exp (K (t - s)) ‖u s (φ s x) - w s (φ s x)‖`, the difference
+of the fields being measured along the trajectory of the flow `φ` of `u`
+(`TauCeti.IsFlowOn.dist_le_integral`). This is the pathwise sampling error of replacing an exact
+field by an approximate one.
 
 On a Banach space, a field continuous in time and uniformly Lipschitz in space on `[a, b]`
 admits a jointly continuous flow with bijective time maps. The existence proof extends the
@@ -128,6 +137,27 @@ theorem continuousOn (hφ : IsFlowOn v φ a b) (hLip : ∀ s ∈ Icc a b, Lipsch
     (Real.exp (K * (b - a))).toNNReal (fun t ht ↦ ?_)
     fun x _ ↦ (hφ.isIntegralCurveOn x).continuousOn
   exact (hφ.lipschitzWith_uniform hLip ht).lipschitzOnWith
+
+/-- **Comparison of two flows.** Let `φ` be a flow of `u` and `ψ` a flow of `w` on `[a, b]`,
+with `w` continuous in time and `K`-Lipschitz in space. If `s ↦ u s (φ s x)` is continuous on
+`[a, b]`, for instance when `u` is jointly continuous on `[a, b] × E`, then for `t ∈ [a, b]` the
+distance `dist (φ t x) (ψ t x)` is at most the difference `u - w` along the trajectory `φ · x`,
+integrated against the weight `exp (K (t - s))`. No Lipschitz condition is placed on `u`. -/
+theorem dist_le_integral {u w : ℝ → E → E} (hφ : IsFlowOn u φ a b) (hψ : IsFlowOn w ψ a b)
+    (hwc : ∀ y, ContinuousOn (w · y) (Icc a b)) (hLip : ∀ s ∈ Icc a b, LipschitzWith K (w s))
+    {x : E} (hu : ContinuousOn (fun s ↦ u s (φ s x)) (Icc a b)) {t : ℝ} (ht : t ∈ Icc a b) :
+    dist (φ t x) (ψ t x) ≤
+      ∫ s in a..t, Real.exp (K * (t - s)) * ‖u s (φ s x) - w s (φ s x)‖ := by
+  have hw : ContinuousOn (uncurry w) (Icc a b ×ˢ univ) :=
+    continuousOn_prod_of_continuousOn_lipschitzOnWith' (uncurry w) K
+      (fun s hs ↦ (hLip s hs).lipschitzOnWith) fun y _ ↦ hwc y
+  have hwφ : ContinuousOn (fun s ↦ w s (φ s x)) (Icc a b) :=
+    hw.comp (continuousOn_id.prodMk (hφ.isIntegralCurveOn x).continuousOn)
+      fun s hs ↦ ⟨hs, mem_univ _⟩
+  have h := (hφ.isIntegralCurveOn x).dist_le_mul_exp_add_integral (hψ.isIntegralCurveOn x)
+    (fun s hs ↦ hLip s (Ico_subset_Icc_self hs)) (hu.sub hwφ).norm
+    (fun s _ ↦ (dist_eq_norm _ _).le) ht
+  simpa only [hφ.initial, hψ.initial, dist_self, zero_mul, zero_add, Pi.sub_apply] using h
 
 end IsFlowOn
 

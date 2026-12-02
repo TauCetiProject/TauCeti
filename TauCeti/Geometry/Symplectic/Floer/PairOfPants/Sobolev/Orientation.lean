@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Homotopy
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Orientation
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Invariance
-import TauCeti.Analysis.Calculus.ContDiff.Prod
 
 /-!
 # Orientation transport for the pair-of-pants operator along paths of data and maps
@@ -56,15 +55,13 @@ solve the Floer equation over the core. Transport along paths of data and maps w
 and the same maps at the endpoints again depends only on the endpoints
 (`detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_fun_add_congr`), and
 transport around a loop of data and maps is trivial
-(`detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_fun_add_eq_map`). Moving the
-map is moving the data
-(`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`): the operator
-along `u + d(μ, ·)` is that along `u` of the data read at the target point moved by `d(μ, z)`, with
-`K_t` corrected by `-ω(∂t d(μ, z), ·)`. These moved data are as regular along `u` as the original
-data along `u + d(μ, ·)`, because `d` is `C³`, and they are the original data far out on the ends,
-where `d` vanishes. So the two paths of operators are paths of operators along
-`u` for the moved paths of data, and transport along paths of operators which agree on the
-interval of transport agrees (`TauCeti.detLineOrientationTransport_comp_map_eq_of_eqOn`).
+(`detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_fun_add_eq_map`). These are
+again the case `c = 0` of the statements for a recentred output end
+(`detLineOrientationTransport_floerConformalSobolevOperator_recentered_fun_add_congr`,
+`detLineOrientationTransport_floerConformalSobolevOperator_recentered_fun_add_eq_map`), which move
+the map into the data: the operator along `u + d(μ, ·)` is that along `u` of the data read at the
+target point moved by `d(μ, z)`, with `K_t` corrected by `-ω(∂t d(μ, z), ·)`
+(`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_moved`).
 
 ## Main results
 
@@ -293,96 +290,6 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_eq
 
 /-! ### Paths of data and maps -/
 
-/-- **Moving the maps of a path is moving its data.** Let `μ ↦ (J_μ, K_{s,μ}, K_{t,μ})` be a path
-of pair-of-pants data and `d` a family of maps, jointly `C³`, with every `d(μ, ·)` vanishing beyond
-the height `R₀` of every end. Along `u`, the data read at the target point moved by `d(μ, z)`, with
-`K_t` corrected by `-ω(∂t d(μ, z), ·)`, have the operators of the original data along
-`u + d(μ, ·)` (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`).
-They are the original data beyond the height `max R₁ (max R₀ 0 + 1)` of every end, and they are
-as regular and as compatible along `u` as the original data along `u + d(μ, ·)`: these are the
-hypotheses of `detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_congr` on the
-moved path, except the Floer equation on the ends. -/
-private theorem pairOfPants_moved (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ}
-    {Je : Puncture → ℝ → V → AlmostComplexStructure V}
-    {J : ℝ × (ℝ × ℝ) → V → AlmostComplexStructure V} {Ks Kt : ℝ × (ℝ × ℝ) → V → ℝ} {R₁ : ℝ}
-    {u : ℝ × ℝ → V} {d : ℝ × (ℝ × ℝ) → V} {R₀ : ℝ} {I : Set ℝ}
-    (hJeq : ∀ μ ∈ I, ∀ q (ζ : ℝ × ℝ), R₁ ≤ ζ.1 → J (μ, positiveEndChart q ζ) = Je q ζ.2)
-    (hK : ∀ μ ∈ I, ∀ q, ∀ z ∈ thricePuncturedSphereReal, R₁ ≤ (positiveEndCoord q z).1 →
-      Ks (μ, z) = (fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
-        Kt (μ, z) = fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
-    (hd : ∀ μ ∈ I, ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 3 d (μ, z))
-    (hd₀ : ∀ μ ∈ I, ∀ q, ∀ z ∈ thricePuncturedSphereReal, R₀ ≤ (positiveEndCoord q z).1 →
-      d (μ, z) = 0)
-    (hJ : ∀ μ ∈ I, ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1
-      (fun p : (ℝ × (ℝ × ℝ)) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-        ((μ, z), u z + d (μ, z)))
-    (hKs : ∀ μ ∈ I, ∀ z ∈ thricePuncturedSphereReal,
-      ContDiffAt ℝ 2 (uncurry Ks) ((μ, z), u z + d (μ, z)))
-    (hKt : ∀ μ ∈ I, ∀ z ∈ thricePuncturedSphereReal,
-      ContDiffAt ℝ 2 (uncurry Kt) ((μ, z), u z + d (μ, z)))
-    (hc : ∀ μ ∈ I, ∀ z ∈ thricePuncturedSphereReal, ω.Compatible (J (μ, z) (u z + d (μ, z))))
-    (hu : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1 u z) :
-    (∀ μ ∈ I, ∀ q, ∀ z ∈ thricePuncturedSphereReal,
-      max R₁ (max R₀ 0 + 1) ≤ (positiveEndCoord q z).1 →
-      movedAlmostComplex J d (μ, z) = J (μ, z) ∧ movedHamiltonian Ks d (μ, z) = Ks (μ, z) ∧
-        movedTimeHamiltonian ω Kt d (μ, z) = Kt (μ, z)) ∧
-    (∀ μ ∈ I, ∀ q (ζ : ℝ × ℝ), max R₁ (max R₀ 0 + 1) ≤ ζ.1 →
-      movedAlmostComplex J d (μ, positiveEndChart q ζ) = Je q ζ.2) ∧
-    (∀ μ ∈ I, ∀ q, ∀ z ∈ thricePuncturedSphereReal,
-      max R₁ (max R₀ 0 + 1) ≤ (positiveEndCoord q z).1 →
-      movedHamiltonian Ks d (μ, z) =
-          (fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
-        movedTimeHamiltonian ω Kt d (μ, z) =
-          fun x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) ∧
-    (∀ μ ∈ I, ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1
-      (fun p : (ℝ × (ℝ × ℝ)) × V ↦
-        (movedAlmostComplex J d p.1 p.2).toLinearMap.toContinuousLinearMap) ((μ, z), u z)) ∧
-    (∀ μ ∈ I, ∀ z ∈ thricePuncturedSphereReal,
-      ContDiffAt ℝ 2 (uncurry (movedHamiltonian Ks d)) ((μ, z), u z)) ∧
-    (∀ μ ∈ I, ∀ z ∈ thricePuncturedSphereReal,
-      ContDiffAt ℝ 2 (uncurry (movedTimeHamiltonian ω Kt d)) ((μ, z), u z)) ∧
-    (∀ μ ∈ I, ∀ z ∈ thricePuncturedSphereReal,
-      ω.Compatible (movedAlmostComplex J d (μ, z) (u z))) ∧
-    (∀ μ ∈ I, ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-        (fun z y ↦ (J (μ, z) y).toLinearMap.toContinuousLinearMap)
-        (fun z ↦ Ks (μ, z)) (fun z ↦ Kt (μ, z)) (fun w ↦ u w + d (μ, w)) =
-      ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-        (fun z y ↦ (movedAlmostComplex J d (μ, z) y).toLinearMap.toContinuousLinearMap)
-        (fun z ↦ movedHamiltonian Ks d (μ, z)) (fun z ↦ movedTimeHamiltonian ω Kt d (μ, z)) u) := by
-  set R₁' := max R₁ (max R₀ 0 + 1)
-  -- Beyond the height `R₁'` of an end, `d(μ, ·)` vanishes near `z`, with its derivative: there
-  -- the moved data are the original data.
-  have hdata (μ : ℝ) (hμ : μ ∈ I) (q : Puncture) (z : ℝ × ℝ)
-      (hz : z ∈ thricePuncturedSphereReal) (hzR : R₁' ≤ (positiveEndCoord q z).1) :
-      movedAlmostComplex J d (μ, z) = J (μ, z) ∧ movedHamiltonian Ks d (μ, z) = Ks (μ, z) ∧
-        movedTimeHamiltonian ω Kt d (μ, z) = Kt (μ, z) := by
-    obtain ⟨hd₂, hd₁⟩ := eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord
-      (d := fun w ↦ d (μ, w)) (hd₀ μ hμ q) hz
-      (by linarith [le_max_left R₀ 0, le_max_right R₁ (max R₀ 0 + 1)])
-    exact ⟨movedAlmostComplex_eq_of_eq_zero J hd₂, movedHamiltonian_eq_of_eq_zero Ks hd₂,
-      ω.movedTimeHamiltonian_eq_of_eq_zero_of_fderiv_eq_zero Kt hd₂ hd₁⟩
-  refine ⟨hdata, fun μ hμ q ζ hζ ↦ ?_, fun μ hμ q z hz hzR ↦ ?_, fun μ hμ z hz ↦ ?_,
-    fun μ hμ z hz ↦ ?_, fun μ hμ z hz ↦ ?_, fun μ hμ z hz ↦ ?_, fun μ hμ ↦ ?_⟩
-  · have hpos : 0 < ζ.1 := by linarith [le_max_right R₀ 0, le_max_right R₁ (max R₀ 0 + 1)]
-    rw [(hdata μ hμ q _ (positiveEndChart_mem_thricePuncturedSphereReal hpos)
-      (by rwa [fst_positiveEndCoord_positiveEndChart])).1,
-      hJeq μ hμ q ζ ((le_max_left _ _).trans hζ)]
-  · rw [(hdata μ hμ q z hz hzR).2.1, (hdata μ hμ q z hz hzR).2.2]
-    exact hK μ hμ q z hz ((le_max_left _ _).trans hzR)
-  · exact contDiffAt_movedAlmostComplex (hJ μ hμ z hz) ((hd μ hμ z hz).of_le (by norm_num))
-  · exact contDiffAt_movedHamiltonian (hKs μ hμ z hz) ((hd μ hμ z hz).of_le (by norm_num))
-  · exact ω.contDiffAt_movedTimeHamiltonian (hKt μ hμ z hz) ((hd μ hμ z hz).of_le (by norm_num))
-  · rw [movedAlmostComplex_apply]
-    exact hc μ hμ z hz
-  · -- Along `u + d(μ, ·)` the operator is that of the moved data along `u`.
-    exact ω.floerConformalSobolevOperator_fun_add_eq_moved
-      isOpen_thricePuncturedSphereReal.measurableSet _ _ _ μ
-      (fun z hz ↦ (hu z hz).differentiableAt one_ne_zero)
-      (fun z hz ↦ ((hd μ hμ z hz).comp z (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt
-        (by norm_num)) fun z hz ↦ (((hKt μ hμ z hz).comp (u z + d (μ, z))
-          (contDiffAt_const.prodMk contDiffAt_id)).eventually (by simp)).mono
-            fun y hy ↦ hy.differentiableAt (by norm_num)
-
 /-- **Orientation transport for the pair-of-pants operator depends only on the endpoints of the
 path of data and maps.** Let `H_q`, `J_q(t)`, `u` and the orbits `x_q` be as in
 `detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_congr`, and let
@@ -400,11 +307,8 @@ along the first path, and along the second path, gives the same orientation of t
 line of the operator at `b`, once the determinant lines of the equal operators of the two paths
 at `a` and at `b` are identified by `LinearMap.detLineCongrOfEq`.
 
-Moving the map is moving the data
-(`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`): along
-`u + d(μ, ·)` the operator is that along `u` of the data read at the target point moved by
-`d(μ, z)`, with `K_t` corrected by `-ω(∂t d(μ, z), ·)`. So this is the statement along `u` for
-the two moved paths of data. -/
+This is the case `c = 0` of
+`detLineOrientationTransport_floerConformalSobolevOperator_recentered_fun_add_congr`. -/
 theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_fun_add_congr
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) {L : Puncture → ℝ≥0}
@@ -487,27 +391,35 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_fu
         Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJa, hKsa, hKta, hda])) =
       Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJb, hKsb, hKtb, hdb])) ∘
         detLineOrientationTransport a b hT₁ hFr₁ := by
-  obtain ⟨hdata₁, hJeq₁', hK₁', hJ₁', hKs₁', hKt₁', hc₁', heq₁⟩ :=
-    pairOfPants_moved ω hJeq₁ hK₁ hd₁ hd₁₀ hJ₁ hKs₁ hKt₁ hc₁ hu
-  obtain ⟨-, hJeq₂', hK₂', hJ₂', hKs₂', hKt₂', hc₂', heq₂⟩ :=
-    pairOfPants_moved ω hJeq₂ hK₂ hd₂ hd₂₀ hJ₂ hKs₂ hKt₂ hc₂ hu
-  -- Along `u`, transport along the two moved paths of data agrees.
-  have key := detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_congr ω hH hHs
-    hX hx hnd hJe hJex hJeq₁' hJeq₂' hK₁' hK₂' hJ₁' hJ₂' hKs₁' hKt₁' hKs₂' hKt₂'
-    (fun p y ↦ by rw [movedAlmostComplex_apply]; exact hJt₁ p _)
-    (fun p y ↦ by rw [movedAlmostComplex_apply]; exact hJt₂ p _) hc₁' hc₂' hu
-    (fun μ hμ q z hz hzR ↦ isComplexLinearMap_movedAlmostComplex_of_eq (hdata₁ μ hμ q z hz hzR)
-      (hF₁ μ hμ q z hz ((le_max_left _ _).trans hzR))) hux hδ
-    (fun w ↦ funext fun y ↦ by simp only [movedAlmostComplex_apply, hJa, hda])
-    (fun w ↦ funext fun y ↦ by simp only [movedHamiltonian_apply, hKsa, hda])
-    (fun w ↦ funext fun y ↦ by simp only [movedTimeHamiltonian_apply, hKta, hda])
-    (fun w ↦ funext fun y ↦ by simp only [movedAlmostComplex_apply, hJb, hdb])
-    (fun w ↦ funext fun y ↦ by simp only [movedHamiltonian_apply, hKsb, hdb])
-    (fun w ↦ funext fun y ↦ by simp only [movedTimeHamiltonian_apply, hKtb, hdb])
-    (hT₁.congr fun μ hμ ↦ (heq₁ μ hμ).symm) (fun μ hμ ↦ heq₁ μ hμ ▸ hFr₁ μ hμ)
-    (hT₂.congr fun μ hμ ↦ (heq₂ μ hμ).symm) (fun μ hμ ↦ heq₂ μ hμ ▸ hFr₂ μ hμ)
-  -- Transport along each path of maps is transport along its moved path of data.
-  exact detLineOrientationTransport_comp_map_eq_of_eqOn heq₁ heq₂ hT₁ hFr₁ hT₂ hFr₂ _ _ key
+  -- The end data are recentred at `c = 0`, read beyond the positive heights `max R₁ 1` and
+  -- `max R₂ 1`, and the maps `d_i(μ, ·)` vanish beyond the positive height `max R₀ 1`.
+  exact detLineOrientationTransport_floerConformalSobolevOperator_recentered_fun_add_congr ω hH
+    hHs (c := 0) le_rfl zero_le_one hX hx hnd hJe hJex (R₁ := max R₁ 1) (R₂ := max R₂ 1)
+    (R₀ := max R₀ 1)
+    (hJeq₁ := fun μ hμ ↦
+      (forall_positiveEndChart_eq_recentered_zero (f := fun w ↦ J₁ (μ, w)) (hJeq₁ μ hμ)).1)
+    (hJeq_inf₁ := fun μ hμ ↦
+      (forall_positiveEndChart_eq_recentered_zero (f := fun w ↦ J₁ (μ, w)) (hJeq₁ μ hμ)).2)
+    (hK₁ := fun μ hμ ↦ (forall_eq_and_eq_recentered_zero (hK₁ μ hμ)).1)
+    (hK_inf₁ := fun μ hμ ↦ (forall_eq_and_eq_recentered_zero (hK₁ μ hμ)).2)
+    (hJeq₂ := fun μ hμ ↦
+      (forall_positiveEndChart_eq_recentered_zero (f := fun w ↦ J₂ (μ, w)) (hJeq₂ μ hμ)).1)
+    (hJeq_inf₂ := fun μ hμ ↦
+      (forall_positiveEndChart_eq_recentered_zero (f := fun w ↦ J₂ (μ, w)) (hJeq₂ μ hμ)).2)
+    (hK₂ := fun μ hμ ↦ (forall_eq_and_eq_recentered_zero (hK₂ μ hμ)).1)
+    (hK_inf₂ := fun μ hμ ↦ (forall_eq_and_eq_recentered_zero (hK₂ μ hμ)).2)
+    (hd₁₀ := fun μ hμ ↦ (forall_positiveEndCoord_recentered_zero (hd₁₀ μ hμ)).1)
+    (hd₁₀_inf := fun μ hμ ↦ (forall_positiveEndCoord_recentered_zero (hd₁₀ μ hμ)).2)
+    (hd₂₀ := fun μ hμ ↦ (forall_positiveEndCoord_recentered_zero (hd₂₀ μ hμ)).1)
+    (hd₂₀_inf := fun μ hμ ↦ (forall_positiveEndCoord_recentered_zero (hd₂₀ μ hμ)).2)
+    (hF₁ := fun μ hμ ↦ (forall_positiveEndCoord_recentered_zero (hF₁ μ hμ)).1)
+    (hF_inf₁ := fun μ hμ ↦ (forall_positiveEndCoord_recentered_zero (hF₁ μ hμ)).2)
+    (hux := (tendstoUniformlyOn_positiveEndChart_recentered_zero hux).1)
+    (hux_inf := (tendstoUniformlyOn_positiveEndChart_recentered_zero hux).2)
+    (hδ := (tendstoUniformlyOn_sliceDefect_recentered_zero hδ).1)
+    (hδ_inf := (tendstoUniformlyOn_sliceDefect_recentered_zero hδ).2)
+    hd₁ hd₂ hJ₁ hJ₂ hKs₁ hKt₁ hKs₂ hKt₂ hJt₁ hJt₂ hc₁ hc₂ hu hJa hKsa hKta hda hJb hKsb hKtb hdb
+    hT₁ hFr₁ hT₂ hFr₂
 
 /-- **Orientation transport around a loop of pair-of-pants data and maps is trivial.** Under the
 hypotheses of `detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_fun_add_congr`
@@ -567,41 +479,24 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_fu
       (fun z ↦ Ks (μ, z)) (fun z ↦ Kt (μ, z)) fun w ↦ u w + d (μ, w)).IsFredholm) :
     ∀ o, detLineOrientationTransport a b hT hFr o =
       Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJab, hKsab, hKtab, hdab])) o := by
-  intro o
-  have ha : a ∈ uIcc a b := left_mem_uIcc
-  -- Compare the path with the constant path at the data and the map at `a`, along which
-  -- transport is the identity. Its data and map at `(μ, z)` are those at `(a, z)` composed with the
-  -- maps `g` and `g'`; the empty ascriptions `(e :)` elaborate each composite `F ∘ g` on its own
-  -- first, and the result then matches the required map because `Function.comp` unfolds
-  -- definitionally.
-  have hconst (μ : ℝ) :
-      ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-          (fun z y ↦ (J (a, (μ, z).2) y).toLinearMap.toContinuousLinearMap)
-          (fun z ↦ Ks (a, (μ, z).2)) (fun z ↦ Kt (a, (μ, z).2)) (fun w ↦ u w + d (a, (μ, w).2)) =
-        ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-          (fun z y ↦ (J (a, z) y).toLinearMap.toContinuousLinearMap)
-          (fun z ↦ Ks (a, z)) (fun z ↦ Kt (a, z)) fun w ↦ u w + d (a, w) := by
-    simp only
-  have hg : ContDiff ℝ ⊤ fun p : ℝ × (ℝ × ℝ) ↦ (a, p.2) := contDiff_const.prodMk contDiff_snd
-  have hg' : ContDiff ℝ ⊤ fun p : (ℝ × (ℝ × ℝ)) × V ↦ ((a, p.1.2), p.2) :=
-    (contDiff_const.prodMk contDiff_fst.snd).prodMk contDiff_snd
-  have key := detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_fun_add_congr ω
-    hH hHs hX hx hnd hJe hJex (J₂ := fun p ↦ J (a, p.2)) (Ks₂ := fun p ↦ Ks (a, p.2))
-    (Kt₂ := fun p ↦ Kt (a, p.2)) (d₂ := fun p ↦ d (a, p.2)) hJeq (fun _ _ ↦ hJeq a ha) hK
-    (fun _ _ ↦ hK a ha) hd
-    (fun μ _ z hz ↦ ((hd a ha z hz).comp (μ, z) (hg.of_le le_top).contDiffAt :)) hd₀
-    (fun _ _ ↦ hd₀ a ha) hJ
-    (fun μ _ z hz ↦
-      ((hJ a ha z hz).comp ((μ, z), u z + d (a, z)) (hg'.of_le le_top).contDiffAt :)) hKs hKt
-    (fun μ _ z hz ↦
-      ((hKs a ha z hz).comp ((μ, z), u z + d (a, z)) (hg'.of_le le_top).contDiffAt :))
-    (fun μ _ z hz ↦
-      ((hKt a ha z hz).comp ((μ, z), u z + d (a, z)) (hg'.of_le le_top).contDiffAt :))
-    hJt (fun p ↦ hJt (a, p.2)) hc (fun _ _ ↦ hc a ha) hu hF hux hδ (fun _ ↦ rfl) (fun _ ↦ rfl)
-    (fun _ ↦ rfl) (fun _ ↦ rfl) (fun w ↦ (hJab w).symm) (fun w ↦ (hKsab w).symm)
-    (fun w ↦ (hKtab w).symm) (fun w ↦ (hdab w).symm) hT hFr
-    (continuousOn_const.congr fun μ _ ↦ hconst μ) (fun μ _ ↦ by rw [hconst μ]; exact hFr a ha)
-  exact detLineOrientationTransport_eq_map_of_comp_eq_of_forall_eq hT hFr _ _
-    (fun μ _ ↦ (hconst μ).trans (hconst a).symm) _ _ key o
+  -- The end data are recentred at `c = 0`, read beyond the positive height `max R₁ 1`, and the
+  -- maps `d(μ, ·)` vanish beyond the positive height `max R₀ 1`.
+  exact detLineOrientationTransport_floerConformalSobolevOperator_recentered_fun_add_eq_map ω hH
+    hHs (c := 0) le_rfl zero_le_one hX hx hnd hJe hJex (R₁ := max R₁ 1) (R₀ := max R₀ 1)
+    (hJeq := fun μ hμ ↦
+      (forall_positiveEndChart_eq_recentered_zero (f := fun w ↦ J (μ, w)) (hJeq μ hμ)).1)
+    (hJeq_inf := fun μ hμ ↦
+      (forall_positiveEndChart_eq_recentered_zero (f := fun w ↦ J (μ, w)) (hJeq μ hμ)).2)
+    (hK := fun μ hμ ↦ (forall_eq_and_eq_recentered_zero (hK μ hμ)).1)
+    (hK_inf := fun μ hμ ↦ (forall_eq_and_eq_recentered_zero (hK μ hμ)).2)
+    (hd₀ := fun μ hμ ↦ (forall_positiveEndCoord_recentered_zero (hd₀ μ hμ)).1)
+    (hd₀_inf := fun μ hμ ↦ (forall_positiveEndCoord_recentered_zero (hd₀ μ hμ)).2)
+    (hF := fun μ hμ ↦ (forall_positiveEndCoord_recentered_zero (hF μ hμ)).1)
+    (hF_inf := fun μ hμ ↦ (forall_positiveEndCoord_recentered_zero (hF μ hμ)).2)
+    (hux := (tendstoUniformlyOn_positiveEndChart_recentered_zero hux).1)
+    (hux_inf := (tendstoUniformlyOn_positiveEndChart_recentered_zero hux).2)
+    (hδ := (tendstoUniformlyOn_sliceDefect_recentered_zero hδ).1)
+    (hδ_inf := (tendstoUniformlyOn_sliceDefect_recentered_zero hδ).2)
+    hd hJ hKs hKt hJt hc hu hJab hKsab hKtab hdab hT hFr
 
 end TauCeti.SymplecticForm

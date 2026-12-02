@@ -81,7 +81,7 @@ supporting sets.
 * `MeasureTheory.MemLp.toLp_indicator_eq_indicatorConstLp`: the cut-off to `s` of a function that is
   a.e. equal to a constant `c` on `s` is the indicator class of `c`.
 * `TauCeti.norm_sum_indicatorConstLp_one`: the `L¹` norm of a sum of indicator classes of pairwise
-  disjoint sets.
+  disjoint sets; `TauCeti.norm_sum_indicatorConstLp_le` bounds the `Lᵖ` norm of such a sum.
 * `TauCeti.tendsto_indicatorConstLp_of_monotone`: for a finite exponent, the indicator classes of
   an increasing family of measurable sets converge to the class of their union of finite measure.
 * `TauCeti.indicatorConstLp_sdiff`, `TauCeti.sum_indicatorConstLp`,
@@ -331,6 +331,33 @@ theorem norm_sum_indicatorConstLp_one (hs : ∀ i, MeasurableSet (s i)) (hμs : 
   rw [integral_congr_ae hae, integral_finsetSum _ fun i _ ↦
     (integrableOn_const (hμs i)).integrable_indicator (hs i)]
   exact Finset.sum_congr rfl fun i _ ↦ by rw [integral_indicator_const _ (hs i), smul_eq_mul]
+
+/-- A sum of indicator classes `c i 𝟙_{s i}` of pairwise disjoint sets contained in a set `t` of
+finite measure, with constants of norm at most `C`, has `Lᵖ` norm at most `C μ(t) ^ (1 / p)`. -/
+theorem norm_sum_indicatorConstLp_le (hs : ∀ i, MeasurableSet (s i)) (hμs : ∀ i, μ (s i) ≠ ∞)
+    (hd : Pairwise (Function.onFun Disjoint s)) {t : Set α} (ht : MeasurableSet t)
+    (hμt : μ t ≠ ∞) (hst : ∀ i, s i ⊆ t) {c : ι → E} {C : ℝ} (hC : 0 ≤ C) (hc : ∀ i, ‖c i‖ ≤ C) :
+    ‖∑ i, indicatorConstLp p (hs i) (hμs i) (c i)‖ ≤ C * μ.real t ^ (1 / p.toReal) := by
+  calc ‖∑ i, indicatorConstLp p (hs i) (hμs i) (c i)‖
+      ≤ ‖indicatorConstLp p ht hμt C‖ := by
+        refine Lp.norm_le_norm_of_ae_le ?_
+        filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
+            fun i ↦ indicatorConstLp p (hs i) (hμs i) (c i),
+          ae_all_iff.2 fun i ↦ indicatorConstLp_coeFn (p := p) (hs := hs i) (hμs := hμs i)
+            (c := c i),
+          indicatorConstLp_coeFn (p := p) (hs := ht) (hμs := hμt) (c := C)] with x h₁ h₂ h₃
+        rw [h₁, h₃]
+        simp only [h₂]
+        by_cases hx : ∃ k, x ∈ s k
+        · obtain ⟨k, hk⟩ := hx
+          have hne (i : ι) (hi : i ≠ k) : x ∉ s i := fun hxi ↦ Set.disjoint_left.1 (hd hi) hxi hk
+          rw [Finset.sum_eq_single k (fun i _ hi ↦ by simp [hne i hi]) (by simp)]
+          simpa [hk, hst k hk, abs_of_nonneg hC] using hc k
+        · simp only [not_exists] at hx
+          simp [hx]
+    _ ≤ C * μ.real t ^ (1 / p.toReal) := by
+        simpa only [Real.norm_of_nonneg hC] using
+          norm_indicatorConstLp_le (p := p) (hs := ht) (hμs := hμt) (c := C)
 
 /-- An `Lᵖ` class that is almost everywhere `φ ∘ G`, for a simple function `G`, is the sum over a
 finite set `S` of values of `G` of the indicator classes of the fibres `G ⁻¹' {w}` with constants

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Charpoly.BaseChange
+public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.LinearAlgebra.Determinant.SMul
+import TauCeti.LinearAlgebra.Basis.Semilinear
 
 /-!
 # The determinant of a commuting scalar action after base change
@@ -33,6 +35,10 @@ reflex norm of a CM type this is Milne's `N_{k,Φ} : (k ⊗_ℚ R)ˣ → (E ⊗_
   finite rank over `E`.
 * `TauCeti.smulDetBaseChange_map`: it is natural in `R`, for `V` free of finite rank over `E`: an
   `F`-algebra homomorphism `R → S` intertwines the determinants over `R` and over `S`.
+* `TauCeti.smulDetBaseChange_prod`: on a product `V × W` of free modules of finite rank it is the
+  product of the determinants on `V` and on `W`.
+* `TauCeti.smulDetBaseChange_eq_map_symm_of_map_smul`: twisting the action of `E` by an
+  automorphism `σ` changes the determinant by `σ⁻¹ ⊗ id`.
 -/
 
 public section
@@ -151,5 +157,75 @@ theorem smulDetBaseChange_map [Module.Free E V] [Module.Finite E V]
       simp [ψ, Matrix.mul_apply, Matrix.scalar_apply, Matrix.diagonal_apply]
   rw [smulDetBaseChange_apply, smulDetBaseChange_apply, ← LinearMap.det_toMatrix bR,
     ← LinearMap.det_toMatrix bS, AlgHom.map_det, hM]
+
+/-- **The determinant after base change on a product.** For `V` and `W` free of finite rank over
+`E`, the determinant of `a ∈ k ⊗_F R` on `(E ⊗_F R) ⊗_E (V × W)` is the product of its
+determinants on `(E ⊗_F R) ⊗_E V` and `(E ⊗_F R) ⊗_E W`. -/
+theorem smulDetBaseChange_prod {W : Type*} [AddCommGroup W] [Module E W] [Module k W]
+    [SMulCommClass E k W] [Module F W] [IsScalarTower F E W] [IsScalarTower F k W]
+    [Module.Free E V] [Module.Finite E V] [Module.Free E W] [Module.Finite E W]
+    (a : k ⊗[F] R) :
+    smulDetBaseChange F E k (V × W) R a =
+      smulDetBaseChange F E k V R a * smulDetBaseChange F E k W R a := by
+  -- Conjugating by `(E ⊗_F R) ⊗_E (V × W) ≃ ((E ⊗_F R) ⊗_E V) × ((E ⊗_F R) ⊗_E W)` turns the
+  -- action of `a` into the product of its actions on the two factors.
+  let e := TensorProduct.prodRight E (E ⊗[F] R) (E ⊗[F] R) V W
+  rw [smulDetBaseChange_apply, smulDetBaseChange_apply, smulDetBaseChange_apply,
+    ← LinearMap.det_prodMap, ← LinearMap.det_conj _ e]
+  congr 1
+  induction a with
+  | add x y hx hy =>
+    simp only [map_add, LinearMap.add_comp, LinearMap.comp_add, hx, hy]
+    ext <;> simp
+  | tmul x r =>
+    refine LinearMap.ext fun z ↦ ?_
+    obtain ⟨y, rfl⟩ := e.surjective z
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+      LinearEquiv.symm_apply_apply]
+    induction y with
+    | add y₁ y₂ h₁ h₂ => simp only [map_add, h₁, h₂]
+    | tmul t v => simp [e]
+
+/-- **A semilinear twist changes the determinant after base change by `σ⁻¹ ⊗ id`.** If `V` is
+free of finite rank over `E` and a `k`-linear isomorphism `e : V' ≃ V` satisfies
+`e (c • v) = σ c • e v` for an `F`-algebra automorphism `σ` of `E`, then the determinants after
+base change satisfy `N_{V'}(a) = (σ⁻¹ ⊗ id)(N_V(a))` for every `a ∈ k ⊗_F R`. On `R = F` this is
+`TauCeti.smulDet_eq_symm_apply_of_map_smul`. -/
+theorem smulDetBaseChange_eq_map_symm_of_map_smul {V' : Type*} [AddCommGroup V'] [Module E V']
+    [Module k V'] [SMulCommClass E k V'] [Module F V'] [IsScalarTower F E V']
+    [IsScalarTower F k V'] [Module.Free E V] [Module.Finite E V] (σ : E ≃ₐ[F] E)
+    (e : V' ≃ₗ[k] V) (he : ∀ (c : E) (v : V'), e (c • v) = σ c • e v) (a : k ⊗[F] R) :
+    smulDetBaseChange F E k V' R a =
+      Algebra.TensorProduct.map (σ.symm : E →ₐ[F] E) (AlgHom.id F R)
+        (smulDetBaseChange F E k V R a) := by
+  classical
+  have : SMulCommClass k E V := .symm E k V
+  have : SMulCommClass k E V' := .symm E k V'
+  let τ : E ≃+* E := σ.toRingEquiv
+  have := RingHomInvPair.of_ringEquiv τ
+  have := RingHomInvPair.of_ringEquiv_symm τ
+  -- `e⁻¹` is `σ⁻¹`-semilinear over `E`; it carries a basis `b` of `V` to a basis `b'` of `V'`.
+  let eE : V ≃ₛₗ[(τ.symm : E →+* E)] V' :=
+    { e.symm.toAddEquiv with
+      map_smul' c v := e.injective (by simp [he, τ]) }
+  have hk (x : k) (v : V) : eE (x • v) = x • eE v := e.symm.map_smul x v
+  let b := Module.Free.chooseBasis E V
+  let b' := b.mapₛₗ eE
+  -- The matrix of `x ∈ k` on `V'` in `b'` is that on `V` in `b`, with `σ⁻¹` applied.
+  have hM (x : k) : LinearMap.toMatrix b' b' (Algebra.lsmul F E V' x) =
+      (LinearMap.toMatrix b b (Algebra.lsmul F E V x)).map τ.symm := by
+    ext i j
+    simp [LinearMap.toMatrix_apply, b', ← hk]
+  let bR := Algebra.TensorProduct.basis (E ⊗[F] R) b
+  let bR' := Algebra.TensorProduct.basis (E ⊗[F] R) b'
+  rw [smulDetBaseChange_apply, smulDetBaseChange_apply, ← LinearMap.det_toMatrix bR',
+    ← LinearMap.det_toMatrix bR, AlgHom.map_det]
+  congr 1
+  induction a with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul x r =>
+    rw [toMatrix_baseChangeSMulAlgHom_tmul, toMatrix_baseChangeSMulAlgHom_tmul, hM]
+    ext i j
+    simp [Matrix.mul_apply, Matrix.scalar_apply, Matrix.diagonal_apply, τ]
 
 end TauCeti

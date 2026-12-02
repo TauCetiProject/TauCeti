@@ -15,6 +15,7 @@ public import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Measure.LocallyNull
 
 /-!
 # Change of variables: pushforward bounds, `Lᵖ` bounds and affine invariance of set integrals
@@ -80,6 +81,9 @@ a permutation of the vertices of a simplex, acts on integrals over it.
 * `MeasureTheory.lintegral_image_ofReal_le_of_abs_det_mul_le`: a pointwise bound
   `|det f'| * F ∘ f ≤ G` on `s` bounds the lower integral of `F` over `f '' s` by that of `G`
   over `s`.
+* `MeasureTheory.setIntegral_le_sum_setIntegral_add_setIntegral_of_subset_union_iUnion_image`:
+  the integral of `F` over a set covered by a remainder `K` and the images of finitely many charts
+  is bounded by the integrals of the pointwise bounds on `K` and on the charts' domains.
 * `MeasureTheory.map_restrict_le_smul_restrict_image`: the pushforward of `μ` on `s` is at most
   `c⁻¹ μ` on `f '' s`.
 * `MeasureTheory.map_restrict_le_smul_restrict_of_differentiableOn`: the same for `f`
@@ -155,6 +159,45 @@ theorem lintegral_image_ofReal_le_of_abs_det_mul_le (hs : NullMeasurableSet s μ
   refine lintegral_mono_ae ((ae_restrict_iff'₀ hs).2 (ae_of_all _ fun x hx ↦ ?_))
   rw [← ENNReal.ofReal_mul (abs_nonneg _)]
   exact ENNReal.ofReal_le_ofReal (h x hx)
+
+/-- **Integrals over a set covered by a remainder and chart images.** Let `U` be covered by a
+measurable set `K` and the images `φ i '' s` of finitely many maps, each injective and
+differentiable on a null-measurable set `s ⊆ t`. Let `0 ≤ F`, with `F ≤ D` on `K` and
+`|det φ_i'| * F ∘ φ_i ≤ G_i` on `s`, where `D` is integrable on `K` and each `G_i` is
+nonnegative and integrable on `t`. Then `∫_U F ≤ ∑ i ∫_t G_i + ∫_K D`. -/
+theorem setIntegral_le_sum_setIntegral_add_setIntegral_of_subset_union_iUnion_image
+    {ι : Type*} [Fintype ι] {U K : Set E} {φ : ι → E → E} {φ' : ι → E → E →L[ℝ] E} {F D : E → ℝ}
+    {G : ι → E → ℝ} (hU : U ⊆ K ∪ ⋃ i, φ i '' s) (hK : MeasurableSet K)
+    (hs : NullMeasurableSet s μ) (hst : s ⊆ t)
+    (hφ' : ∀ i, ∀ x ∈ s, HasFDerivWithinAt (φ i) (φ' i x) s x) (hφ : ∀ i, InjOn (φ i) s)
+    (hF0 : ∀ x, 0 ≤ F x) (hFD : ∀ x ∈ K, F x ≤ D x) (hD : IntegrableOn D K μ)
+    (hFG : ∀ i, ∀ x ∈ s, |(φ' i x).det| * F (φ i x) ≤ G i x) (hG0 : ∀ i x, 0 ≤ G i x)
+    (hG : ∀ i, IntegrableOn (G i) t μ) :
+    ∫ x in U, F x ∂μ ≤ ∑ i, ∫ x in t, G i x ∂μ + ∫ x in K, D x ∂μ := by
+  have hD0 : ∀ᵐ x ∂μ.restrict K, 0 ≤ D x :=
+    ae_restrict_of_forall_mem hK fun x hx ↦ (hF0 x).trans (hFD x hx)
+  have hGs : 0 ≤ ∑ i, ∫ x in t, G i x ∂μ :=
+    Finset.sum_nonneg fun i _ ↦ integral_nonneg (hG0 i)
+  have hDs : 0 ≤ ∫ x in K, D x ∂μ := integral_nonneg_of_ae hD0
+  -- Without integrability the left side vanishes.
+  by_cases hF : IntegrableOn F U μ
+  swap
+  · rw [integral_undef hF]
+    exact add_nonneg hGs hDs
+  -- Compare lower integrals over the cover.
+  rw [← ENNReal.ofReal_le_ofReal_iff (add_nonneg hGs hDs),
+    ofReal_integral_eq_lintegral_ofReal hF (ae_of_all _ hF0), add_comm,
+    ENNReal.ofReal_add hDs hGs, ENNReal.ofReal_sum_of_nonneg fun i _ ↦ integral_nonneg (hG0 i),
+    ofReal_integral_eq_lintegral_ofReal hD hD0]
+  refine (lintegral_mono_set hU).trans <| (lintegral_union_le _ _ _).trans
+    (add_le_add ?_ ((lintegral_iUnion_le _ _).trans ?_))
+  · exact lintegral_mono_ae ((ae_restrict_iff' hK).2
+      (ae_of_all _ fun x hx ↦ ENNReal.ofReal_le_ofReal (hFD x hx)))
+  · rw [tsum_fintype]
+    refine Finset.sum_le_sum fun i _ ↦
+      (lintegral_image_ofReal_le_of_abs_det_mul_le μ hs (hφ' i) (hφ i) (hFG i)).trans ?_
+    rw [ofReal_integral_eq_lintegral_ofReal (hG i) (ae_of_all _ (hG0 i))]
+    exact lintegral_mono_set hst
 
 /-- **Pushforward bound from a Jacobian lower bound.** If `f` is injective and differentiable on
 a null-measurable set `s`, and `c ≤ |det f'|` on `s` with `c > 0`, then `f` pushes `μ` restricted to
@@ -304,12 +347,11 @@ theorem ae_restrict_comp_of_leftInvOn {P : E → Prop} {g : E → E} (hs : Measu
     (ht : MeasurableSet t) (hg : DifferentiableOn ℝ g t) (hmaps : MapsTo f s t)
     (hinv : ∀ x ∈ s, g (f x) = x) (h : ∀ᵐ y ∂μ.restrict t, P y) :
     ∀ᵐ x ∂μ.restrict s, P (f x) := by
-  rw [ae_iff, Measure.restrict_apply' ht] at h
-  rw [ae_iff, Measure.restrict_apply' hs]
-  refine measure_mono_null ?_
-    (addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero μ (hg.mono inter_subset_right) h)
-  rintro x ⟨hP, hx⟩
-  exact ⟨f x, ⟨hP, hmaps hx⟩, hinv x hx⟩
+  rw [ae_restrict_iff' ht] at h
+  rw [ae_restrict_iff' hs]
+  exact ae_comp_of_leftInvOn_of_image_null (fun N hN h0 ↦
+    addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero μ (hg.mono hN) h0) hmaps
+    (fun x hx ↦ hinv x hx) h
 
 /-! ### Jacobian bounds on compact sets and `Lᵖ` bounds for precomposition -/
 

@@ -10,6 +10,8 @@ public import TauCeti.Analysis.PDE.SeibergWitten.SelfDualSplitting
 public import TauCeti.Analysis.PDE.SeibergWitten.UnitaryLift
 public import TauCeti.Topology.VectorBundle.SpinStructure.AlmostComplex.Anticanonical
 public import TauCeti.Topology.VectorBundle.SpinStructure.HalfSpinorSplitting
+import TauCeti.Topology.FiberBundle.Prod
+import TauCeti.Topology.VectorBundle.Hom
 
 /-!
 # The canonical spinor of the canonical `Spinᶜ` structure
@@ -43,6 +45,11 @@ lifting the rotation with the complex determinant, and such a lift is unique
 `TauCeti.OrthonormalFrameBundle.canonicalSpinor`, a section of `W⁺` built from `J` alone. It has
 the norm of `u` (`TauCeti.OrthonormalFrameBundle.norm_canonicalSpinor`), so it is a unit section
 for a unit `u`, and it is continuous (`TauCeti.OrthonormalFrameBundle.continuous_canonicalSpinor`).
+In the preferred chart of `W⁺` at `x₀` it has the constant coordinate `u` on the base set
+(`TauCeti.OrthonormalFrameBundle.trivializationAt_canonicalSpinor_snd`): the chart of the principal
+bundle `P ×_σ Spinᶜ(4)` of `𝔰` reads `[p, 1]` as `σ` of the coordinate of `p` in the chart of the
+unitary frames `P` (`TauCeti.PrincipalBundle.Extend.trivializationAt_inl`), so the frame `p` with
+coordinate `1` gives `u₀(y) = [[p, 1], u]` the coordinate `σ(1) • u = u`.
 Since a unitary frame carries `J₀` to `J`, the vector frame of `[p, 1]` carries `J` to `JV`
 (`TauCeti.OrthonormalFrameBundle.vectorFrame_canonicalSpinCStructureInl_apply_apply`), hence the
 Kähler two-vector `ω` of `J` to that of `JV`
@@ -74,16 +81,27 @@ decomposition `ψ = α u₀(x) + β` of a positive spinor with `α = ⟪u₀(x),
 complement of `u₀(x)` identified with `K⁻¹_x`
 (`TauCeti.OrthonormalFrameBundle.smul_canonicalSpinor_add_canonicalHalfSpinorEquivProd_symm_zero`).
 
-Only the forward components of the fibrewise splitting are shown continuous: the bundle
-isomorphism `W⁺ ≃ 1 ⊕ K⁻¹` (continuity of the inverse) and the subbundle `K⁻¹ ⊂ W⁺` are not
-constructed here, nor are the canonical connection `A₀` and the identity `D_{A₀} u₀ = 0` on a
-manifold.
+**The bundle splitting.** The fibrewise splittings form an isomorphism of topological vector
+bundles `W⁺ ≃ 1 ⊕ K⁻¹` onto the sum of the trivial line bundle and the anticanonical line
+(`TauCeti.OrthonormalFrameBundle.canonicalHalfSpinorProdHomeomorph`): the forward map is continuous
+by the continuity of its components, and its inverse is continuous because the fibres are
+finite-dimensional. So a section `ψ` of `W⁺` is continuous exactly when its components
+`⟪u₀, ψ⟫` and `ω(u₀, ψ)` are
+(`TauCeti.OrthonormalFrameBundle.continuous_totalSpaceMk_iff_canonicalHalfSpinorEquivProd`), and a
+continuous function `a` and a continuous section `β` of `K⁻¹` give the continuous section of `W⁺`
+with these components, `(a / ‖u‖²) u₀` plus the section of the complement of `u₀` corresponding to
+`β` (`TauCeti.OrthonormalFrameBundle.continuous_canonicalHalfSpinorEquivProd_symm`).
+
+The canonical connection `A₀` and the identity `D_{A₀} u₀ = 0` on a manifold are not constructed
+here.
 
 ## Main definitions
 
 * `TauCeti.OrthonormalFrameBundle.canonicalSpinor`: the canonical spinor `u₀ = [[p, 1], u]`.
 * `TauCeti.OrthonormalFrameBundle.canonicalHalfSpinorEquivProd`: the fibrewise splitting
   `W⁺_x ≃ ℂ × K⁻¹_x`, `ψ ↦ (⟪u₀(x), ψ⟫, ω(u₀(x), ψ))`.
+* `TauCeti.OrthonormalFrameBundle.canonicalHalfSpinorProdHomeomorph`: the bundle isomorphism
+  `W⁺ ≃ 1 ⊕ K⁻¹`.
 
 ## Main results
 
@@ -95,6 +113,8 @@ manifold.
 * `TauCeti.OrthonormalFrameBundle.norm_canonicalSpinor`,
   `TauCeti.OrthonormalFrameBundle.continuous_canonicalSpinor`: `u₀` has the norm of `u` and is
   continuous.
+* `TauCeti.OrthonormalFrameBundle.trivializationAt_canonicalSpinor_snd`: in the preferred chart of
+  `W⁺` at `x₀`, `u₀` has the constant coordinate `u` on the base set.
 * `TauCeti.OrthonormalFrameBundle.cliffordRestriction_kahlerForm_canonicalSpinor`,
   `TauCeti.OrthonormalFrameBundle.quadraticTwoForm_canonicalSpinor`: `C(iω) u₀ = 2 u₀` and
   `q(u₀) = (‖u‖² / 4) ω`.
@@ -107,6 +127,12 @@ manifold.
 * `TauCeti.OrthonormalFrameBundle.continuous_fst_canonicalHalfSpinorEquivProd`,
   `TauCeti.OrthonormalFrameBundle.continuous_snd_canonicalHalfSpinorEquivProd`: continuity of its
   components on total spaces.
+* `TauCeti.OrthonormalFrameBundle.continuous_totalSpaceMk_canonicalHalfSpinorEquivProd`:
+  continuity of the splitting from the total space of `W⁺` to that of `1 ⊕ K⁻¹`.
+* `TauCeti.OrthonormalFrameBundle.continuous_totalSpaceMk_iff_canonicalHalfSpinorEquivProd`,
+  `TauCeti.OrthonormalFrameBundle.continuous_canonicalHalfSpinorEquivProd_symm`: a section of `W⁺`
+  is continuous exactly when its components are, and continuous components give a continuous
+  section.
 
 ## References
 
@@ -199,6 +225,32 @@ theorem canonicalSpinor_eq_mk {x : X} (p : (unitaryFrameLift hJ hJ₂ hJ₀ hF).
       h₂ hQ b hJV (b.ne_zero_of_neg_norm_sq hQ) _) _ ?_).symm
   have h := bivectorExterior_apply_of_cliffordProjection_apply_eq_self o ρ hu
   rwa [coe_toPositiveHalfSpinors] at h
+
+include hJV hu in
+/-- **The canonical spinor in a preferred chart.** In the preferred chart of the positive
+half-spinor bundle at `x₀`, the canonical spinor `u₀` over every point `y` of the base set of the
+chart has coordinate `u`, when `u` lies on the canonical line of the model. -/
+theorem trivializationAt_canonicalSpinor_snd {x₀ y : X}
+    (hy : y ∈ (trivializationAt SpinC (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P
+      x₀).baseSet) :
+    (trivializationAt (o.HalfSpinModel hQ b ρ hρ 1)
+        ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorBundle o hQ b ρ hρ 1) x₀
+        ⟨y, canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u y⟩).2 = u := by
+  -- `Trivialization.symm` takes a `Zero` instance on the fibres for its value off the base set;
+  -- the unitary frames have none, and the value off the base set is never used below.
+  let : ∀ y, Zero ((unitaryFrameLift hJ hJ₂ hJ₀ hF).P y) := fun _ ↦ ⟨Classical.arbitrary _⟩
+  set t := trivializationAt (Subgroup.centralizer {J₀}) (unitaryFrameLift hJ hJ₂ hJ₀ hF).P x₀
+  -- The principal bundle of the canonical `Spinᶜ` structure is the extension of the unitary
+  -- frames along `σ`, with the charts of `TauCeti.PrincipalBundle.Extend`.
+  have hyU : y ∈ t.baseSet :=
+    (PrincipalBundle.Extend.baseSet_trivializationAt (P := (unitaryFrameLift hJ hJ₂ hJ₀ hF).P)
+      (unitarySpinCLift hJ₀ e h₀ h₂) (continuous_unitarySpinCLift hJ₀ e h₀ h₂) x₀).le hy
+  have hinl := PrincipalBundle.Extend.trivializationAt_inl (unitarySpinCLift hJ₀ e h₀ h₂)
+    (continuous_unitarySpinCLift hJ₀ e h₀ h₂) hyU (t.symm y 1)
+  rw [t.apply_mk_symm hyU, map_one] at hinl
+  rw [canonicalSpinor_eq_mk hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu (t.symm y 1),
+    AssociatedBundle.trivializationAt_mk_snd hy, canonicalSpinCStructureInl]
+  exact (congrArg (fun q ↦ q.2 • u) hinl).trans (one_smul _ u)
 
 /-- **The canonical spinor has the norm of the model spinor**: `‖u₀(x)‖ = ‖u‖` at every point. -/
 @[simp]
@@ -369,8 +421,9 @@ When `u` lies on the canonical line, `u₀` does not depend on the unitary frame
 and the components of the splitting are continuous on total spaces
 (`TauCeti.OrthonormalFrameBundle.continuous_fst_canonicalHalfSpinorEquivProd`,
 `TauCeti.OrthonormalFrameBundle.continuous_snd_canonicalHalfSpinorEquivProd`); for any other `u`
-the section `u₀` is read in a chosen frame. Only these forward components are shown continuous; no
-bundle isomorphism `W⁺ ≃ 1 ⊕ K⁻¹` is constructed. -/
+the section `u₀` is read in a chosen frame. The bundle isomorphism `W⁺ ≃ 1 ⊕ K⁻¹` they assemble
+into, with continuous inverse, is
+`TauCeti.OrthonormalFrameBundle.canonicalHalfSpinorProdHomeomorph`. -/
 def canonicalHalfSpinorEquivProd (x : X) :
     (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorBundle o hQ b ρ hρ 1 x ≃L[ℂ]
       ℂ × DetBundle ℂ G Jc.Fiber x :=
@@ -488,5 +541,89 @@ theorem continuous_snd_canonicalHalfSpinorEquivProd :
     (SpinCStructure.continuous_snd_halfSpinorEquivProd hω
       (canonicalSpinor_ne_zero hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hu₀)
       (continuous_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu))
+
+include hJV hu in
+/-- **The fibrewise splitting `W⁺_x ≃ ℂ × K⁻¹_x` is continuous on total spaces**: the map sending
+`ψ ∈ W⁺_x` to `(⟪u₀(x), ψ⟫, ω(u₀(x), ψ))` in the fibre of the sum of the trivial line bundle and
+the anticanonical line is continuous from the total space of `W⁺` to that of `1 ⊕ K⁻¹`, when the
+model spinor lies on the canonical line. -/
+theorem continuous_totalSpaceMk_canonicalHalfSpinorEquivProd :
+    Continuous fun z : TotalSpace (o.HalfSpinModel hQ b ρ hρ 1)
+        ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorBundle o hQ b ρ hρ 1) ↦
+      (⟨z.proj, canonicalHalfSpinorEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ z.proj
+        z.snd⟩ : TotalSpace (ℂ × ℂ) (Trivial X ℂ ×ᵇ DetBundle ℂ G Jc.Fiber)) :=
+  FiberBundle.Prod.continuous_trivial_prod_iff.2 ⟨FiberBundle.continuous_proj _ _,
+    continuous_fst_canonicalHalfSpinorEquivProd (G := G) hJc hrank hω hu₀ hJV hu,
+    continuous_snd_canonicalHalfSpinorEquivProd (G := G) hJc hrank hω hu₀ hJV hu⟩
+
+variable (hJ hJ₂ hJ₀ hF e h₀ h₂) in
+include hJV hu in
+/-- **The splitting `W⁺ ≃ 1 ⊕ K⁻¹` of the positive half-spinors of the canonical `Spinᶜ`
+structure**, as an isomorphism of topological vector bundles: the homeomorphism of total spaces
+that sends `ψ ∈ W⁺_x` to its image `(⟪u₀(x), ψ⟫, ω(u₀(x), ψ))` under the fibrewise splitting
+`W⁺_x ≃ ℂ × K⁻¹_x` (`TauCeti.OrthonormalFrameBundle.canonicalHalfSpinorEquivProd`), in the fibre
+of the sum of the trivial line bundle and the anticanonical line `K⁻¹ = Λ²_ℂ (E, J)`. Here the model
+spinor lies on the canonical line, so that the canonical spinor `u₀` is continuous; the inverse is
+continuous because the fibres are finite-dimensional. -/
+def canonicalHalfSpinorProdHomeomorph :
+    TotalSpace (o.HalfSpinModel hQ b ρ hρ 1)
+        ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorBundle o hQ b ρ hρ 1) ≃ₜ
+      TotalSpace (ℂ × ℂ) (Trivial X ℂ ×ᵇ DetBundle ℂ G Jc.Fiber) :=
+  bundleHomeomorph (canonicalHalfSpinorEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀)
+    (continuous_totalSpaceMk_canonicalHalfSpinorEquivProd (G := G) hJc hrank hω hu₀ hJV hu)
+
+/-- The bundle isomorphism `W⁺ ≃ 1 ⊕ K⁻¹` is the fibrewise splitting `W⁺_x ≃ ℂ × K⁻¹_x`. -/
+@[simp]
+theorem canonicalHalfSpinorProdHomeomorph_apply
+    (z : TotalSpace (o.HalfSpinModel hQ b ρ hρ 1)
+      ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorBundle o hQ b ρ hρ 1)) :
+    canonicalHalfSpinorProdHomeomorph (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ hJV hu z =
+      ⟨z.proj, canonicalHalfSpinorEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ z.proj
+        z.snd⟩ :=
+  bundleHomeomorph_apply _ _ z
+
+/-- The inverse of the bundle isomorphism `W⁺ ≃ 1 ⊕ K⁻¹` is the inverse of the fibrewise splitting
+`W⁺_x ≃ ℂ × K⁻¹_x`. -/
+@[simp]
+theorem canonicalHalfSpinorProdHomeomorph_symm_apply
+    (z : TotalSpace (ℂ × ℂ) (Trivial X ℂ ×ᵇ DetBundle ℂ G Jc.Fiber)) :
+    (canonicalHalfSpinorProdHomeomorph (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ hJV hu).symm
+        z =
+      ⟨z.proj, (canonicalHalfSpinorEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀
+        z.proj).symm z.snd⟩ :=
+  bundleHomeomorph_symm_apply _ _ z
+
+include hJV hu in
+/-- **A positive spinor field is continuous exactly when its components are**: a section `ψ` of
+`W⁺` is continuous if and only if its trivial component `x ↦ ⟪u₀(x), ψ x⟫` is continuous and its
+component `x ↦ ω(u₀(x), ψ x)` is a continuous section of `K⁻¹`, when the model spinor lies on the
+canonical line. -/
+theorem continuous_totalSpaceMk_iff_canonicalHalfSpinorEquivProd
+    {ψ : ∀ x, (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorBundle o hQ b ρ hρ 1 x} :
+    Continuous (fun x ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) x (ψ x)) ↔
+      Continuous (fun x ↦
+        (canonicalHalfSpinorEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ x (ψ x)).1) ∧
+        Continuous (fun x ↦ TotalSpace.mk' ℂ x
+          (canonicalHalfSpinorEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ x
+            (ψ x)).2) :=
+  (continuous_totalSpaceMk_iff_bundleHomeomorph _
+    (continuous_totalSpaceMk_canonicalHalfSpinorEquivProd (G := G) hJc hrank hω hu₀ hJV
+      hu)).trans <|
+    FiberBundle.Prod.continuous_trivial_prod_iff.trans (and_iff_right continuous_id)
+
+include hJV hu in
+/-- **Continuous components give a continuous positive spinor field**: a continuous function `a`
+and a continuous section `β` of `K⁻¹` give the continuous section of `W⁺` with components
+`(a x, β x)` in the splitting `W⁺_x ≃ ℂ × K⁻¹_x`, that is, `(a / ‖u‖²) u₀` plus the section of
+the complement of `u₀` corresponding to `β`, when the model spinor lies on the canonical line. -/
+theorem continuous_canonicalHalfSpinorEquivProd_symm {a : X → ℂ}
+    {β : ∀ x, DetBundle ℂ G Jc.Fiber x} (ha : Continuous a)
+    (hβ : Continuous fun x ↦ TotalSpace.mk' ℂ x (β x)) :
+    Continuous fun x ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) x
+      ((canonicalHalfSpinorEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ x).symm
+        (a x, β x)) :=
+  continuous_totalSpaceMk_bundle_symm _
+    (continuous_totalSpaceMk_canonicalHalfSpinorEquivProd (G := G) hJc hrank hω hu₀ hJV hu)
+    (FiberBundle.Prod.continuous_trivial_prod_iff.2 ⟨continuous_id, ha, hβ⟩)
 
 end TauCeti.OrthonormalFrameBundle

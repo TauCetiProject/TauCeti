@@ -241,6 +241,17 @@ theorem sectionChartSobolevInclusion_comp_sectionChartSobolevInclusion {q : ℝ}
       sectionChartSobolevInclusion he ψ t ρ hρ b (h₂.trans h₁) :=
   LinearMap.rangeClosure_ext _ fun u ↦ by simp
 
+/-- The inclusions `H^s(M; E) ⊆ H^r(M; E) ⊆ H^q(M; E)`, applied in turn to `x`, give the inclusion
+`H^s(M; E) ⊆ H^q(M; E)` applied to `x`. -/
+@[simp]
+theorem sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply {q : ℝ} (h₁ : r ≤ s)
+    (h₂ : q ≤ r) (x : sectionChartSobolevSpace he ψ t ρ hρ b s) :
+    sectionChartSobolevInclusion he ψ t ρ hρ b h₂
+        (sectionChartSobolevInclusion he ψ t ρ hρ b h₁ x) =
+      sectionChartSobolevInclusion he ψ t ρ hρ b (h₂.trans h₁) x := by
+  rw [← ContinuousLinearMap.comp_apply,
+    sectionChartSobolevInclusion_comp_sectionChartSobolevInclusion]
+
 /-! ### The Rellich theorem -/
 
 /-- **The Rellich theorem.** For real orders `r < s`, the inclusion `H^s(M; E) ⊆ H^r(M; E)` is a

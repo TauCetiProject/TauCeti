@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.TensorProduct
-public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor
+public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 
 /-!

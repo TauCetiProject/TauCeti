@@ -45,6 +45,8 @@ differences of the remaining columns.
 * `Matrix.det_sum_unique`: the determinant of a matrix on `m ⊕ n`, for singletons `m` and `n`.
 * `Matrix.det_transpose_of_cons_cons`: the determinant of the `2 × 2` matrix with columns `u` and
   `v` is `u₀ v₁ - u₁ v₀`.
+* `Matrix.mulVec_area_fin_two`: a `2 × 2` matrix scales the area form `x₀ y₁ - x₁ y₀` by its
+  determinant.
 * `Matrix.sum_neg_one_pow_mul_det_submatrix_succAbove_eq_zero`: the alternating sum of the maximal
   minors of a matrix with `n + 2` rows and `n + 1` columns whose rows sum to `1` vanishes.
 * `Matrix.det_eq_det_of_col_zero_eq_one`: a square matrix whose first column is constant `1` has
@@ -111,6 +113,12 @@ theorem det_transpose_of_cons_cons (u v : Fin 2 → R) :
     (of ![u, v])ᵀ.det = u 0 * v 1 - u 1 * v 0 := by
   rw [det_transpose, det_fin_two]
   simp only [of_apply, cons_val_zero, cons_val_one]
+
+/-- A two-by-two matrix scales the area form `x₀ y₁ - x₁ y₀` on `R²` by its determinant. -/
+theorem mulVec_area_fin_two (g : Matrix (Fin 2) (Fin 2) R) (x y : Fin 2 → R) :
+    (g *ᵥ x) 0 * (g *ᵥ y) 1 - (g *ᵥ x) 1 * (g *ᵥ y) 0 = g.det * (x 0 * y 1 - x 1 * y 0) := by
+  simp only [mulVec, dotProduct, Fin.sum_univ_two, det_fin_two]
+  ring
 
 /-- **The alternating sum of the maximal minors of a matrix whose rows sum to one vanishes.** If
 every row of a matrix `B` with `n + 2` rows and `n + 1` columns sums to `1`, then deleting the row

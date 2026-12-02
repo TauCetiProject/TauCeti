@@ -711,40 +711,46 @@ variable {k A F P 𝔽 : Type*} [CommRing k] [CommRing A] [CommRing F] [Algebra 
   {γ : ℕ → k} {φ : V 0}
 
 omit [DecidableEq P] [Fintype 𝔽] in
-/-- Chains of lifts obeying the lift laws keep ramified vectors ramified. -/
-theorem isRamified_directChain
-    (hL : ∀ j, LiftLaw red (π j) (π (j + 1)) (D j) (D (j + 1)) (l j) (l (j + 1)) (L j) (γ j))
-    (hφ : IsRamified red (π 0) φ) (n : ℕ) : IsRamified red (π n) (directChain L l n φ) := by
+/-- The first `n` direct lifts keep ramified vectors ramified if these lifts obey the lift
+laws. -/
+theorem isRamified_directChain (n : ℕ)
+    (hL : ∀ j < n, LiftLaw red (π j) (π (j + 1)) (D j) (D (j + 1)) (l j) (l (j + 1)) (L j) (γ j))
+    (hφ : IsRamified red (π 0) φ) : IsRamified red (π n) (directChain L l n φ) := by
   induction n with
   | zero => simpa using hφ
-  | succ n ih => simpa using (hL n).isRamified_apply ih _
+  | succ n ih =>
+    simpa using (hL n n.lt_succ_self).isRamified_apply
+      (ih fun j hj ↦ hL j (Nat.lt_succ_of_lt hj)) _
 
 /-- **`Up` passes through a chain of direct lifts.** On a ramified vector, `Up` after the first
 `n` direct lifts is `γ_0 ⋯ γ_{n-1}` times the chain after `Up`, for `Up`-families `G j` at
-every level. -/
-theorem upOperator_directChain
-    (hL : ∀ j, LiftLaw red (π j) (π (j + 1)) (D j) (D (j + 1)) (l j) (l (j + 1)) (L j) (γ j))
-    {G : ∀ j, (m j → P → 𝔽) → GL (m j) A} (hG : ∀ j, IsUpFamily red (l j) (G j))
-    (hφ : IsRamified red (π 0) φ) (ψ : (P → 𝔽) → k) (n : ℕ) :
+levels `0` through `n`. -/
+theorem upOperator_directChain (n : ℕ)
+    (hL : ∀ j < n, LiftLaw red (π j) (π (j + 1)) (D j) (D (j + 1)) (l j) (l (j + 1)) (L j) (γ j))
+    {G : ∀ j, (m j → P → 𝔽) → GL (m j) A} (hG : ∀ j ≤ n, IsUpFamily red (l j) (G j))
+    (hφ : IsRamified red (π 0) φ) (ψ : (P → 𝔽) → k) :
     upOperator (π n) (D n) (l n) (G n) ψ (directChain L l n φ) =
       (∏ j ∈ range n, γ j) • directChain L l n (upOperator (π 0) (D 0) (l 0) (G 0) ψ φ) := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [directChain_succ, LinearMap.comp_apply, LinearMap.comp_apply,
-      (hL n).upOperator_directDatum (hG n) (hG (n + 1)) (isRamified_directChain hL hφ n), ih,
-      map_smul, smul_smul, prod_range_succ, mul_comm]
+    have hprefix (j : ℕ) (hj : j < n) := hL j (Nat.lt_succ_of_lt hj)
+    have hp := isRamified_directChain n hprefix hφ
+    have hUp := (hL n n.lt_succ_self).upOperator_directDatum (hG n n.le_succ) (hG (n + 1) le_rfl) hp
+    simp only [directChain_succ, LinearMap.comp_apply, hUp,
+      ih hprefix (fun j hj ↦ hG j (hj.trans n.le_succ)), map_smul, smul_smul, prod_range_succ_comm]
 
-/-- **Glued double lifts as direct lifts after a power of `Up`.** For a chain of lifts obeying the
-lift laws with factors `γ_j`, a ramified vector `φ` and an `Up`-family `g` at level `0`, the
-composite of the first `p` glued double lifts
+/-- **Glued double lifts as direct lifts after a power of `Up`.** Suppose the first `2 * p`
+lifts obey the lift laws with factors `γ_j`. Given a ramified vector `φ` and an `Up`-family `g`
+at level `0`, the composite of the first `p` glued double lifts
 `d_i · π(D) ∑_y L_{2i+1}(char_y) ∘ L_{2i}(lastCol_y)` takes `φ` to
 `∏_{i<p} (d_i · #prim_i · ∏_{j<2i+2} γ_j)` times the first `2p` direct lifts of `Up^p φ`, where
 `#prim_i` is the number of vectors of `m_{2i+1} → P → 𝔽` nonzero at every place. -/
-theorem gluedChain_eq_smul_directChain [IsLocalHom red] (hred : Function.Surjective red)
-    (hL : ∀ j, LiftLaw red (π j) (π (j + 1)) (D j) (D (j + 1)) (l j) (l (j + 1)) (L j) (γ j))
+theorem gluedChain_eq_smul_directChain [IsLocalHom red] (hred : Function.Surjective red) (p : ℕ)
+    (hL : ∀ j < 2 * p,
+      LiftLaw red (π j) (π (j + 1)) (D j) (D (j + 1)) (l j) (l (j + 1)) (L j) (γ j))
     {g : (m 0 → P → 𝔽) → GL (m 0) A} (hg : IsUpFamily red (l 0) g)
-    (hφ : IsRamified red (π 0) φ) (ψ : (P → 𝔽) → k) (d : ℕ → k) (p : ℕ) :
+    (hφ : IsRamified red (π 0) φ) (ψ : (P → 𝔽) → k) (d : ℕ → k) :
     gluedChain π D L l ψ d p φ =
       (∏ i ∈ range p, (d i * #(piNonzeroVectors (m (2 * i + 1)) P 𝔽) *
         ∏ j ∈ range (2 * i + 2), γ j)) •
@@ -761,12 +767,13 @@ theorem gluedChain_eq_smul_directChain [IsLocalHom red] (hred : Function.Surject
   induction p with
   | zero => simp
   | succ p ih =>
+    have hprefix (j : ℕ) (hj : j < 2 * p) := hL j (by omega)
     have hp := hφ.upOperator_pow (D 0) (l 0) g ψ p
-    have h := (hL (2 * p)).gluedLift_apply_eq_smul hred (hL (2 * p + 1)) (hG' (2 * p))
-      (isRamified_directChain hL hp (2 * p)) ψ
-    rw [upOperator_directChain hL hG' hp, hG'0] at h
-    rw [gluedChain_succ, LinearMap.smul_apply, LinearMap.comp_apply, ih, map_smul, h, pow_succ',
-      mul_apply_eq_comp]
+    have h := (hL (2 * p) (by omega)).gluedLift_apply_eq_smul hred (hL (2 * p + 1) (by omega))
+      (hG' (2 * p)) (isRamified_directChain (2 * p) hprefix hp) ψ
+    rw [upOperator_directChain (2 * p) hprefix (fun j _ ↦ hG' j) hp, hG'0] at h
+    rw [gluedChain_succ, LinearMap.smul_apply, LinearMap.comp_apply, ih hprefix, map_smul, h,
+      pow_succ', mul_apply_eq_comp]
     simp only [map_smul, smul_smul, prod_range_succ]
     congr 1
     ring

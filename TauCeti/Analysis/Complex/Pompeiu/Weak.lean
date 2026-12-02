@@ -268,24 +268,17 @@ theorem hasWeakConjWirtingerDerivOn_cauchyTransform_of_memLp [CompleteSpace F] {
 
 /-- The conjugate Wirtinger derivative of the test map `φ ξ`, for a real `C¹` function `φ` whose
 topological support lies in an open set on which `ξ` is `C¹`, is `φ bar∂ξ + (bar∂φ) ξ` with
-`bar∂φ` written through the directional derivatives of `φ`. Both sides vanish off the support
-of `φ`, so the identity holds on the whole plane. -/
+`bar∂φ` written through the directional derivatives of `φ`. This is
+`conjWirtingerDeriv_smul_apply_of_tsupport_subset` with `bar∂φ` expanded. -/
 private theorem conjWirtingerDeriv_ofReal_smul_apply_one {Ω : Set ℂ} (hΩ : IsOpen Ω)
     {φ : ℂ → ℝ} (hφ : ContDiff ℝ 1 φ) (hφΩ : tsupport φ ⊆ Ω) {ξ : ℂ → V}
     (hξ : ContDiffOn ℝ 1 ξ Ω) (z : ℂ) :
     conjWirtingerDeriv (fun z ↦ (φ z : ℂ) • ξ z) z 1 = (φ z : ℂ) • conjWirtingerDeriv ξ z 1 +
       ((2 : ℂ)⁻¹ * (((lineDeriv ℝ φ z 1 : ℝ) : ℂ) + I * ((lineDeriv ℝ φ z I : ℝ) : ℂ))) • ξ z := by
-  have hφz := hφ.differentiable one_ne_zero z
-  by_cases hz : z ∈ Ω
-  · rw [conjWirtingerDeriv_smul_apply hφz.ofReal_comp
-      ((hξ.differentiableOn one_ne_zero).differentiableAt (hΩ.mem_nhds hz)),
-      conjWirtingerDeriv_ofReal_comp_apply_eq_lineDeriv hφz, smul_eq_mul, mul_one]
-  · have hz' : z ∉ tsupport φ := fun h ↦ hz (hφΩ h)
-    have hzψ : z ∉ tsupport fun z ↦ (φ z : ℂ) • ξ z := fun h ↦
-      hz' (tsupport_comp_subset ofReal_zero φ (tsupport_smul_subset_left _ _ h))
-    rw [conjWirtingerDeriv_of_notMem_tsupport hzψ]
-    simp [image_eq_zero_of_notMem_tsupport hz', hφz.lineDeriv_eq_fderiv,
-      fderiv_of_notMem_tsupport ℝ hz']
+  simp_rw [Complex.coe_smul]
+  rw [conjWirtingerDeriv_smul_apply_of_tsupport_subset hΩ hφ hφΩ hξ,
+    conjWirtingerDeriv_ofReal_comp_apply_eq_lineDeriv (hφ.differentiable one_ne_zero z),
+    smul_eq_mul, mul_one]
 
 /-- The pointwise identity behind the Leibniz rule: against a continuous linear map `A`,
 `∂ₛφ • A ξ + i ∂ₜφ • A ξ = 2 A (bar∂ (φ ξ)) - 2 φ A (bar∂ξ)`. -/

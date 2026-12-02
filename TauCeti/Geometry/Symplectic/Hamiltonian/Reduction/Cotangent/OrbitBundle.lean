@@ -25,7 +25,9 @@ cotangent reduction identifies the reduced space `μ⁻¹(c) / G_c` with `T*(Q �
 (`TauCeti.CotangentBundle.magneticReducedSpaceDiffeomorph`). For a general value, the orbit space
 `Q ⧸ G_c` fibres over `Q ⧸ G` by the projection `σ : Q ⧸ G_c → Q ⧸ G`, `[q] ↦ [q]`
 (`Subgroup.orbitRelQuotientContinuousMap`), with fibre the coadjoint orbit of `c`: it is the orbit
-bundle `Q ×_G O_c`. This file identifies the reduced space with the pullback
+bundle `Q ×_G O_c`, by the diffeomorphism `Q ×_G (G ⧸ G_c) ≃ Q ⧸ G_c`, `[q, g G_c] ↦ [g⁻¹ • q]`,
+over `Q ⧸ G` (`Subgroup.balancedProductQuotientDiffeomorph`). This file identifies the reduced
+space with the pullback
 
 `σ^* T*(Q ⧸ G) = T*(Q ⧸ G) ×_{Q ⧸ G} Q ⧸ G_c`
 

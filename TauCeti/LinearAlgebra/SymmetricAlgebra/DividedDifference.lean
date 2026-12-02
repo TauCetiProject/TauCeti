@@ -161,8 +161,8 @@ theorem dividedDifference_mul_of_map_eq {a : SymmetricAlgebra R M} (ha : map R �
 theorem dividedDifference_mem_homogeneousSubmodule {n : ℕ} {p : SymmetricAlgebra R M}
     (hp : p ∈ homogeneousSubmodule R M (n + 1)) :
     dividedDifference σ ℓ hσ hℓ p ∈ homogeneousSubmodule R M n := by
-  refine TauCeti.GradedAlgebra.mem_of_mul_mem_add_of_isLeftRegular (homogeneousSubmodule R M)
-    (ι_mem_homogeneousSubmodule R M ℓ) hℓ ?_
+  refine TauCeti.GradedAlgebra.mem_of_mul_mem_add_of_mem_nonZeroDivisorsLeft
+    (homogeneousSubmodule R M) (ι_mem_homogeneousSubmodule R M ℓ) hℓ.mem_nonZeroDivisorsLeft ?_
   rw [ι_mul_dividedDifference, add_comm 1 n]
   exact Submodule.sub_mem _ hp (map_mem_homogeneousSubmodule σ hp)
 

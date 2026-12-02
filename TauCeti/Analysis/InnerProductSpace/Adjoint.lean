@@ -101,7 +101,9 @@ Two families of adjoints of linear maps between finite-dimensional inner product
 
 Finally, a pointwise bound `‖C x‖ ≤ c * ‖x‖` passes to the adjoint
 (`LinearMap.norm_adjoint_apply_le`). This is the operator-norm bound `‖C†‖ ≤ ‖C‖` in pointwise
-form for algebraic linear maps, deduced from Mathlib's isometry `ContinuousLinearMap.adjoint`.
+form for algebraic linear maps, deduced from Mathlib's isometry `ContinuousLinearMap.adjoint`;
+for bounded operators, an extended operator-norm bound `‖T‖ₑ ≤ M` gives `‖T† v‖ ≤ M * ‖v‖`
+(`ContinuousLinearMap.norm_adjoint_apply_le_of_enorm_le`).
 Similarly, if `‖e⁻¹ x‖ ≤ ‖x‖ / √λ`, then `‖M‖ ≤ λ⁻¹ ‖e† ∘ M ∘ e‖`
 (`ContinuousLinearEquiv.norm_le_inv_mul_norm_adjoint_comp_comp`).
 If a linear map vanishes on `Tᗮ`, its adjoint takes values in `T`
@@ -386,6 +388,13 @@ theorem norm_adjoint_comp_comp_le {G H : Type*} [SeminormedAddCommGroup G] [Norm
   calc ‖P† ∘L T ∘L Q‖ ≤ ‖P†‖ * (‖T‖ * ‖Q‖) := (opNorm_comp_le _ _).trans <|
         mul_le_mul_of_nonneg_left (opNorm_comp_le _ _) (norm_nonneg _)
     _ = ‖P‖ * ‖T‖ * ‖Q‖ := by rw [adjoint.norm_map]; ring
+
+/-- An extended operator-norm bound `‖T‖ₑ ≤ M` bounds the adjoint pointwise:
+`‖T† v‖ ≤ M * ‖v‖`. -/
+theorem norm_adjoint_apply_le_of_enorm_le [CompleteSpace E] [CompleteSpace F] {T : E →L[𝕜] F}
+    {M : NNReal} (hT : ‖T‖ₑ ≤ M) (v : F) : ‖(T†) v‖ ≤ M * ‖v‖ := by
+  rw [← adjoint.eNorm_map, eNorm_le_coe] at hT
+  exact (T†).le_of_opNorm_le (by exact_mod_cast hT) v
 
 section SkewAdjointLieSubalgebra
 

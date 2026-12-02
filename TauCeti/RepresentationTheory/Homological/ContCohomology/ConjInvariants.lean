@@ -39,7 +39,8 @@ pro-`p` group by a free pro-`p` group, the transgression is an isomorphism, and 
 
 * `TauCeti.ContCohomology.mem_H1ConjInvariants_iff_of_smul_eq_self`: for trivial coefficients, a
   class in `H¹(N, M)` is conjugation-invariant exactly when the continuous homomorphism `N → M` it
-  represents is constant on the conjugacy classes of `G` in `N`.
+  represents is constant on the conjugacy classes of `G` in `N`; in particular every class is
+  invariant when `N` is central (`mem_H1ConjInvariants_of_smul_eq_self_of_le_center`).
 * `TauCeti.ContCohomology.mem_range_explicitResConj1_iff_exists_extension`: an invariant
   character of `N` is a restriction from `H¹(G, M)` exactly when it extends to a continuous
   character of `G`.
@@ -94,6 +95,14 @@ theorem mem_H1ConjInvariants_iff_of_smul_eq_self {x : H1 N M} :
   | _ c =>
     rw [mk_mem_H1ConjInvariants_iff_of_smul_eq_self htriv]
     simp only [H1EquivOfSmulEqSelf_mk, Z1EquivOfSmulEqSelf_apply, EmbeddingLike.apply_eq_iff_eq]
+
+/-- For trivial coefficients, every class in `H¹(N, M)` is conjugation-invariant when `N` is central
+in `G`, for instance when `G` is commutative: conjugation by `G` fixes `N` pointwise. -/
+theorem mem_H1ConjInvariants_of_smul_eq_self_of_le_center (hN : N ≤ Subgroup.center G)
+    (x : H1 N M) : x ∈ H1ConjInvariants G M N :=
+  (mem_H1ConjInvariants_iff_of_smul_eq_self htriv).2 fun g n ↦ congrArg _ <| Subtype.ext <| by
+    rw [MulAut.conjNormal_apply, Subgroup.mem_center_iff.1 (hN n.property) g,
+      mul_inv_cancel_right]
 
 /-- **Restrictions are the extendable characters.** For trivial coefficients, a
 conjugation-invariant class of `H¹(N, M)`, that is an invariant continuous character

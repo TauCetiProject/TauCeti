@@ -433,6 +433,21 @@ theorem ReferenceCylinderCover.vsub_mk {γ : pathComponent γ₀}
       seamedPeriodClass γ₀ Iω Ic (Additive.ofMul a) :=
   deckAdditiveKerEquiv_vsub_mk _ _ (seamedPeriodClass_surjective γ₀) a e h₁ h₂
 
+/-- The difference of two points of a fibre of the reference-cylinder cover is the period class of a
+loop `a` as soon as the point of the universal cover over the first is the translate by `a` of the
+point over the second. -/
+theorem ReferenceCylinderCover.vsub_mk_of_eq_smul {γ : pathComponent γ₀}
+    (a : HomotopyGroup (Fin 1) (pathComponent γ₀) (pathComponentSelf γ₀))
+    {e e' : UniversalCover (pathComponentSelf γ₀)}
+    (he : e' = HomotopyGroup.pi1MulEquivFundamentalGroup a • e)
+    (h₁ : (Quotient.mk'' e' : ReferenceCylinderCover γ₀ Iω Ic) ∈
+      referenceCylinderCoverProj γ₀ Iω Ic ⁻¹' {γ})
+    (h₂ : (Quotient.mk'' e : ReferenceCylinderCover γ₀ Iω Ic) ∈
+      referenceCylinderCoverProj γ₀ Iω Ic ⁻¹' {γ}) :
+    (⟨_, h₁⟩ : referenceCylinderCoverProj γ₀ Iω Ic ⁻¹' {γ}) -ᵥ ⟨_, h₂⟩ =
+      seamedPeriodClass γ₀ Iω Ic (Additive.ofMul a) :=
+  deckAdditiveKerEquiv_vsub_mk_of_eq_smul _ _ (seamedPeriodClass_surjective γ₀) a he h₁ h₂
+
 end Covering
 
 /-! ### Reversal of seamed paths -/

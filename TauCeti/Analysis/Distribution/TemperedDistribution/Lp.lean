@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 public import TauCeti.MeasureTheory.Function.Lp.One
 import Mathlib.Analysis.Normed.Operator.Extend
@@ -74,6 +75,8 @@ function by a function of temperate growth multiplies the function pointwise
   `MeasureTheory.Lp.toTemperedDistribution_add_toTemperedDistribution_eq_iff`: functions in `Lᵖ`
   spaces for different exponents have the same tempered distribution, or tempered distributions
   adding up, exactly when the same holds almost everywhere.
+* `MeasureTheory.Lp.toTemperedDistribution_smul_eq_smul_of_ae_eq`: products of almost everywhere
+  equal factors have the same tempered distribution, for any two Hölder triples of exponents.
 * `MeasureTheory.Lp.ae_eq_of_toTemperedDistribution_apply_eq`: an `Lᵖ` function whose pairings
   with Schwartz functions agree with those of a locally integrable `g` is almost everywhere
   equal to `g`.
@@ -244,6 +247,15 @@ theorem toTemperedDistribution_eq_toTemperedDistribution_iff {μ : Measure E}
   ext φ
   simp only [toTemperedDistribution_apply]
   exact integral_congr_ae (h.mono fun x hx ↦ congrArg (φ x • ·) hx)
+
+/-- Products of `Lᵖ` functions whose factors agree almost everywhere define the same tempered
+distribution, also when the factors and the products lie in different Lebesgue spaces. -/
+theorem toTemperedDistribution_smul_eq_smul_of_ae_eq {μ : Measure E} [μ.HasTemperateGrowth]
+    {p q r p' q' r' : ENNReal} [p.HolderTriple q r] [p'.HolderTriple q' r'] [Fact (1 ≤ r)]
+    [Fact (1 ≤ r')] {f : Lp ℂ p μ} {g : Lp F q μ} {f' : Lp ℂ p' μ} {g' : Lp F q' μ}
+    (hf : f =ᵐ[μ] f') (hg : g =ᵐ[μ] g') :
+    ((f • g : Lp F r μ) : 𝓢'(E, F)) = ((f' • g' : Lp F r' μ) : 𝓢'(E, F)) :=
+  toTemperedDistribution_eq_toTemperedDistribution_iff.2 (smul_ae_eq_smul_of_ae_eq hf hg)
 
 /-- For functions `u ∈ Lᵖ`, `v ∈ L^q` and `w ∈ L^r`, possibly for three different exponents, the
 tempered distributions satisfy `u + v = w` exactly when `u + v = w` almost everywhere. -/

@@ -43,6 +43,8 @@ critical points `x`, and also of their unstable sets `W^u(x)`.
 * `TauCeti.IsAdaptedPseudoGradient.strictAnti_flow_of_mfderiv_ne_zero` and
   `TauCeti.IsAdaptedPseudoGradient.apply_flow_lt_of_isRegularValue`: `f` strictly decreases along
   the orbit of a regular point, so an orbit through a regular level lies below it at positive times.
+* `TauCeti.IsAdaptedPseudoGradient.flow_eq_self_of_apply_flow_eq`: so a point of an orbit on the
+  level of its start is the start.
 * `TauCeti.IsAdaptedPseudoGradient.flow_apply_eq_of_isMIntegralCurve`: every integral curve is an
   orbit, and `TauCeti.IsAdaptedPseudoGradient.eqOn_flow_of_isMIntegralCurveOn`: so is every
   integral curve on an open interval, on that interval;
@@ -209,6 +211,17 @@ of `f` consists of regular points, along which `f` strictly decreases. -/
 theorem strictAnti_flow_of_mfderiv_ne_zero {y : M} (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) :
     StrictAnti fun t ↦ f (hX.flow t y) :=
   hX.strictAnti_comp (hX.isMIntegralCurve_flow y) (hX.mfderiv_flow_ne_zero hy)
+
+/-- **A point of an orbit on the level of its start is the start.** If the orbit of `y` returns to
+the level of `y` at the time `t`, then `flow t y = y`: the orbit is constant at a critical point,
+and `f` strictly decreases along it otherwise. -/
+theorem flow_eq_self_of_apply_flow_eq {y : M} {t : ℝ} (h : f (hX.flow t y) = f y) :
+    hX.flow t y = y := by
+  by_cases hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0
+  · rw [hX.flow_apply_of_mfderiv_eq_zero hy]
+  · have h0 : t = 0 := (hX.strictAnti_flow_of_mfderiv_ne_zero hy).injective
+      (by rw [h, Flow.map_zero_apply])
+    rw [h0, Flow.map_zero_apply]
 
 /-- The orbit of a point on a regular level `f⁻¹(c)` lies strictly below that level at every
 positive time. -/

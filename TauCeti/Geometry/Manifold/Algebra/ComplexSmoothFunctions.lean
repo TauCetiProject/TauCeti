@@ -181,6 +181,17 @@ theorem ofReal_apply (f : C^n⟮I, M; ℝ⟯) (x : M) :
     ofReal f x = (f x : ℂ) := by
   rfl
 
+/-- The inclusion of real functions into complex ones does not change the support. -/
+@[simp]
+theorem support_ofReal (f : C^n⟮I, M; ℝ⟯) : Function.support (ofReal f) = Function.support f := by
+  ext x
+  simp
+
+/-- The inclusion of real functions into complex ones does not change the topological support. -/
+@[simp]
+theorem tsupport_ofReal (f : C^n⟮I, M; ℝ⟯) : tsupport (ofReal f) = tsupport f := by
+  rw [tsupport, support_ofReal, tsupport]
+
 @[simp]
 theorem ofReal_re (f : C^n⟮I, M; ℝ⟯) : (ofReal f).re = f := by
   ext x
