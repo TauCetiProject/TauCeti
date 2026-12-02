@@ -179,6 +179,15 @@ generated persistence module is `q`-tame. -/
 theorem IsPFD.isQTame [StrongRankCondition R] (hV : IsPFD V) : IsQTame V :=
   fun s t _ => hV.rankInv_lt_top s t
 
+/-- Conjugating a linear map by isomorphisms of modules does not change its rank. -/
+private theorem rank_hom_inv_comp_comp_hom {A A' B B' : ModuleCat.{0} R} (e₁ : A ≅ A')
+    (e₂ : B ≅ B') (f : A ⟶ B) : (e₁.inv ≫ f ≫ e₂.hom).hom.rank = f.hom.rank := by
+  rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.rank, LinearMap.rank,
+    LinearMap.range_comp_of_range_eq_top _
+      (LinearMap.range_eq_top_of_surjective _ fun x ↦ ⟨e₁.hom x, by simp⟩),
+    LinearMap.range_comp]
+  exact e₂.toLinearEquiv.rank_map_eq _
+
 section Coproduct
 
 variable {ι : Type}
@@ -205,13 +214,8 @@ private theorem rank_map_sigma (F : ι → PersistenceModule R) (h : s ≤ t) :
         ModuleCat.ι_coprodIsoDirectSum_hom]
     refine LinearMap.ext fun x ↦ ?_
     simpa using congr(($hj).hom x)
-  -- conjugating by the linear equivalences `e s` and `e t` does not change the rank
   rw [← ModuleCat.hom_ofHom (lmap fun j ↦ ((F j).map (homOfLE h)).hom), ← key,
-    ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.rank, LinearMap.rank,
-    LinearMap.range_comp_of_range_eq_top _
-      (LinearMap.range_eq_top_of_surjective _ fun x ↦ ⟨(e s).hom x, by simp⟩),
-    LinearMap.range_comp]
-  exact ((e t).toLinearEquiv.rank_map_eq _).symm
+    rank_hom_inv_comp_comp_hom]
 
 /-- **Ranks are additive over coproducts.** The rank invariant of a coproduct of persistence
 modules is the sum of the ranks of the structure maps of the summands, when each of these maps has
@@ -234,19 +238,12 @@ variable {R : Type*} [Ring R] {V W : PersistenceModule R}
 
 /-- Isomorphic persistence modules have the same rank invariant. -/
 theorem rankInv_congr (e : V ≅ W) (s t : ℝ) : rankInv V s t = rankInv W s t := by
-  -- each structure map of `W` is a structure map of `V` composed with isomorphisms
-  suffices key : ∀ {V W : PersistenceModule R}, (V ≅ W) → rankInv W s t ≤ rankInv V s t from
-    le_antisymm (key e.symm) (key e)
-  intro V W e
   rw [rankInv_def, rankInv_def]
   split_ifs with h
-  · have hW : (W.map (homOfLE h)).hom =
-        ((e.hom.app t).hom ∘ₗ (V.map (homOfLE h)).hom) ∘ₗ (e.inv.app s).hom := by
-      simp [← ModuleCat.hom_comp]
-    rw [hW]
-    exact OrderHomClass.mono _ ((LinearMap.rank_comp_le_left _ _).trans
-      (LinearMap.rank_comp_le_right _ _))
-  · exact le_rfl
+  · -- each structure map of `W` is a structure map of `V` conjugated by isomorphisms
+    rw [← rank_hom_inv_comp_comp_hom (e.app s) (e.app t) (V.map (homOfLE h))]
+    simp
+  · rfl
 
 /-- Pointwise finite generation (`IsPFD`) is invariant under isomorphism. -/
 theorem isPFD_congr (e : V ≅ W) : IsPFD V ↔ IsPFD W :=

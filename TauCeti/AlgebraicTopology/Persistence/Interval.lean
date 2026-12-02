@@ -85,29 +85,45 @@ def intervalModuleObjEquiv (ht : t ∈ I) : (intervalModule R I hI).obj t ≃ₗ
   have : Unique {_u : Unit // t ∈ I} := ⟨⟨(), ht⟩, fun _ ↦ rfl⟩
   LinearEquiv.funUnique {_u : Unit // t ∈ I} R R
 
+/-- Inside the interval, `intervalModuleObjEquiv` evaluates a function on
+`{_u : Unit // t ∈ I}` at its unique point. -/
+private theorem intervalModuleObjEquiv_apply (ht : t ∈ I) (x : (intervalModule R I hI).obj t) :
+    intervalModuleObjEquiv ht x = (x : {_u : Unit // t ∈ I} → R) ⟨(), ht⟩ :=
+  -- `LinearEquiv.funUnique` evaluates at `default`, which is `⟨(), ht⟩` for the `Unique` instance
+  -- built in `intervalModuleObjEquiv`
+  rfl
+
 /-- Inside the interval, the structure maps of an interval module are the identity of `R`. -/
 @[simp]
 theorem intervalModuleObjEquiv_map_hom_apply (f : s ⟶ t) (hs : s ∈ I) (ht : t ∈ I)
     (x : (intervalModule R I hI).obj s) :
     intervalModuleObjEquiv ht (((intervalModule R I hI).map f).hom x) =
       intervalModuleObjEquiv hs x := by
-  simp [intervalModuleObjEquiv, intervalModule, hs]
-  -- both sides evaluate `x` at the unique point `⟨(), hs⟩` of `{_u : Unit // s ∈ I}`
-  rfl
-
-/-- A structure map of an interval module out of a point outside the interval is zero. -/
-@[simp]
-theorem intervalModule_map_of_notMem (f : s ⟶ t) (hs : s ∉ I) :
-    (intervalModule R I hI).map f = 0 :=
-  -- the defining `dite` takes its zero branch; the two zeros differ only in how the objects
-  -- `(intervalModule R I hI).obj s` and `(intervalModule R I hI).obj t` are written
-  dite_eq_right hs
+  rw [intervalModuleObjEquiv_apply, intervalModuleObjEquiv_apply]
+  simp only [intervalModule, hs, dite_true, ModuleCat.hom_ofHom]
+  exact LinearMap.pi_apply _ _ _
 
 /-- Outside the interval, the space of an interval module is zero. -/
 theorem subsingleton_intervalModule_obj (ht : t ∉ I) :
     Subsingleton ((intervalModule R I hI).obj t) :=
   have : IsEmpty {_u : Unit // t ∈ I} := ⟨fun u ↦ ht u.property⟩
   inferInstanceAs (Subsingleton ({_u : Unit // t ∈ I} → R))
+
+/-- A structure map of an interval module out of a point outside the interval is zero. -/
+@[simp]
+theorem intervalModule_map_of_notMem_left (f : s ⟶ t) (hs : s ∉ I) :
+    (intervalModule R I hI).map f = 0 :=
+  -- the defining `dite` takes its zero branch; the two zeros differ only in how the objects
+  -- `(intervalModule R I hI).obj s` and `(intervalModule R I hI).obj t` are written
+  dite_eq_right hs
+
+/-- A structure map of an interval module into a point outside the interval is zero. -/
+@[simp]
+theorem intervalModule_map_of_notMem_right (f : s ⟶ t) (ht : t ∉ I) :
+    (intervalModule R I hI).map f = 0 := by
+  have := subsingleton_intervalModule_obj (R := R) (hI := hI) ht
+  ext
+  exact Subsingleton.elim _ _
 
 /-- Every interval module is pointwise finitely generated (over a field, pointwise
 finite-dimensional). -/
@@ -126,7 +142,7 @@ private theorem subsingleton_range_intervalModule_map (f : s ⟶ t)
     (hst : s ∉ I ∨ t ∉ I) :
     Subsingleton (LinearMap.range ((intervalModule R I hI).map f).hom) := by
   rcases hst with hs | ht
-  · rw [intervalModule_map_of_notMem f hs, ModuleCat.hom_zero, LinearMap.range_zero]
+  · rw [intervalModule_map_of_notMem_left f hs, ModuleCat.hom_zero, LinearMap.range_zero]
     infer_instance
   · have := subsingleton_intervalModule_obj (R := R) (hI := hI) ht
     infer_instance

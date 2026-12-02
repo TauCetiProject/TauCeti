@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Dimension.LinearMap
 
 /-!
-# The dimension of an internal direct sum
+# Ranks and direct sums
 
 A module that is the internal direct sum of a finite family of finite free submodules has the sum
 of their ranks, `TauCeti.finrank_eq_sum_finrank_of_isInternal`. Finiteness is asked of the
@@ -29,15 +29,15 @@ an arbitrary type in which all but finitely many summands vanish, written with `
 decomposition is usually indexed by `ℤ` even when only finitely many degrees occur, so this is the
 form such a decomposition meets.
 
-For the *external* direct sum, `DirectSum.rank_lmap` says that the rank of the direct sum
-`DirectSum.lmap f` of a family of linear maps is the sum of their ranks, when every `f i` has a free
-range (automatic over a division ring). It is the rank count behind a direct sum of persistence
-modules, whose structure maps are such direct sums.
-
 Mathlib has `Module.finrank_directSum` for the *external* direct sum `⨁ i, M i` and
 `DirectSum.IsInternal` for an internal decomposition, but not the rank count that combining
 them gives; the bridge is the canonical map `DirectSum.coeLinearMap V`, an isomorphism onto `M`
 for an internal decomposition and injective with range `⨆ i, V i` for an independent family.
+
+For the *external* direct sum, `DirectSum.rank_lmap` says that the rank of the direct sum
+`DirectSum.lmap f` of a family of linear maps is the sum of their ranks, when every `f i` has a free
+range (automatic over a division ring). It is the rank count behind a direct sum of persistence
+modules, whose structure maps are such direct sums.
 -/
 
 public section
