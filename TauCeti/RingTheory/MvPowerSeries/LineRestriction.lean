@@ -52,7 +52,9 @@ theorem substLine_eq_rename_rescale [CommSemiring R] (v : σ → R) (f : MvPower
 theorem substLine_eq_subst [CommRing R] (v : σ → R) (f : MvPowerSeries σ R) :
     substLine v f = f.subst (fun i ↦ v i • (PowerSeries.X : PowerSeries R)) := by
   rw [substLine_eq_rename_rescale, rename_eq_subst, subst_rescale v f (HasSubst.X_comp _)]
-  rfl
+  refine congrArg (fun w : σ → PowerSeries R ↦ f.subst w) ?_
+  funext i
+  simp only [Pi.smul_apply', Function.comp_apply, PowerSeries.X_apply]
 
 /-- The `i`-th variable restricts to the univariate variable scaled by `v i`. -/
 @[simp]
@@ -94,8 +96,7 @@ theorem coeff_substLine [CommSemiring R] (v : σ → R) (f : MvPowerSeries σ R)
       (Finsupp.finite_of_degree_eq (σ := σ) n).toFinset := by
     intro d hd
     apply (Set.Finite.mem_toFinset _).mpr
-    change d.degree = n
-    simpa only [Finsupp.degree_apply, Finsupp.sum] using
+    simpa only [Set.mem_ofPred_eq, Finsupp.degree_apply, Finsupp.sum] using
       ((isHomogeneous_homogeneousComponentPolynomial n f).degree_eq_sum_deg_support hd).symm
   refine Eq.trans ?_ (Finset.sum_subset (f := fun d ↦
     (homogeneousComponentPolynomial n f).coeff d * ∏ i ∈ d.support, v i ^ d i) hs
