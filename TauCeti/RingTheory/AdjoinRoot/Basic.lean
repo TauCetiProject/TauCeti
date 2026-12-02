@@ -96,6 +96,8 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
 * `Algebra.IsIntegral.adjoinRoot`: adjoining a root of a nonzero polynomial to a field integral
   over `R` gives a ring integral over `R`; `AdjoinRoot.instIsIntegral` and
   `AdjoinRoot.instIsIntegralRat` are the instances for irreducible polynomials.
+* `AdjoinRoot.instFinite`: adjoining a root of an irreducible polynomial to a field gives a
+  finite-dimensional extension.
 * `AdjoinRoot.free_X_pow`, `AdjoinRoot.finite_X_pow`: the truncated polynomial algebra
   `R[X]/(X ^ N)` is a finite free `R`-module.
 * `AdjoinRoot.tensorXPowAlgEquiv k R N`: for a `k`-algebra `R`, the `k`-algebra isomorphism
@@ -610,6 +612,12 @@ instance instIsIntegralRat {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegra
   convert Algebra.IsIntegral.adjoinRoot (R := ℚ) (Fact.out : Irreducible P).ne_zero
   -- The two `ℚ`-algebra structures agree, as `ℚ`-algebra structures are unique.
   exact Subsingleton.elim _ _
+
+/-- Adjoining a root of an irreducible polynomial to a field gives a finite-dimensional
+extension. -/
+instance instFinite {K : Type*} [Field K] {p : K[X]} [Fact (Irreducible p)] :
+    Module.Finite K (AdjoinRoot p) :=
+  (powerBasis (Fact.out : Irreducible p).ne_zero).finite
 
 variable {R : Type*} [CommRing R]
 

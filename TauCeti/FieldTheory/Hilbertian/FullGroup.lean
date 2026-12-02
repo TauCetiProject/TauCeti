@@ -93,16 +93,15 @@ private theorem mk_map_X : AdjoinRoot.mk (g.map (regularEval t)) ((X : (regularS
     (regularEval t)) = AdjoinRoot.root _ := by
   rw [Polynomial.map_X, AdjoinRoot.mk_X]
 
-/-- The specialized minimal polynomial vanishes at the specialization of `H` whenever `H(θ)` is a
-conjugate `σ θ` of `θ`. -/
+/-- The specialization of `p` vanishes at the specialization of `q` modulo the specialized minimal
+polynomial of `θ` whenever `p(q(θ)) = 0`. -/
 private theorem aeval_mk_map_eq_zero (hθ : IsIntegral (RatFunc K) θ)
-    (hg : g.map (regularSubring t).subtype = minpoly (RatFunc K) θ) (σ : L ≃ₐ[RatFunc K] L)
-    {H : (regularSubring t)[X]} (hH : aeval θ (H.map (regularSubring t).subtype) = σ θ) :
-    aeval (AdjoinRoot.mk (g.map (regularEval t)) (H.map (regularEval t))) (g.map (regularEval t)) =
+    (hg : g.map (regularSubring t).subtype = minpoly (RatFunc K) θ) {p q : (regularSubring t)[X]}
+    (h : aeval θ ((p.comp q).map (regularSubring t).subtype) = 0) :
+    aeval (AdjoinRoot.mk (g.map (regularEval t)) (q.map (regularEval t))) (p.map (regularEval t)) =
       0 := by
-  rw [aeval_mk_map, mk_map_eq_of_aeval_eq hθ hg (q := 0), Polynomial.map_zero, map_zero]
-  rw [Polynomial.map_comp, aeval_comp, hH, Polynomial.map_zero, map_zero, hg, aeval_algEquiv,
-    AlgHom.comp_apply, minpoly.aeval, map_zero]
+  rw [aeval_mk_map, mk_map_eq_of_aeval_eq hθ hg (q := 0) (by rw [h, Polynomial.map_zero, map_zero]),
+    Polynomial.map_zero, map_zero]
 
 /-- The endomorphism `Y ↦ H(t, Y)` of `K[Y]/(g(t, Y))` specializing a conjugation `θ ↦ σ θ`. -/
 private def specAlgHom (hθ : IsIntegral (RatFunc K) θ)
@@ -111,7 +110,9 @@ private def specAlgHom (hθ : IsIntegral (RatFunc K) θ)
     AdjoinRoot (g.map (regularEval t)) →ₐ[K] AdjoinRoot (g.map (regularEval t)) :=
   AdjoinRoot.liftAlgHom _ (Algebra.ofId _ _) _ (by
     rw [Algebra.toRingHom_ofId, ← aeval_def]
-    exact aeval_mk_map_eq_zero hθ hg σ hH)
+    refine aeval_mk_map_eq_zero hθ hg (q := H) ?_
+    rw [Polynomial.map_comp, aeval_comp, hH, hg, aeval_algEquiv, AlgHom.comp_apply, minpoly.aeval,
+      map_zero])
 
 /-- The specialized endomorphism acts on specializations as `σ` acts on values at `θ`. -/
 private theorem specAlgHom_mk (hθ : IsIntegral (RatFunc K) θ)
@@ -127,6 +128,13 @@ private theorem specAlgHom_mk (hθ : IsIntegral (RatFunc K) θ)
   refine mk_map_eq_of_aeval_eq hθ hg ?_
   rw [hpq, Polynomial.map_comp, aeval_comp, hH, aeval_algEquiv, AlgHom.comp_apply,
     AlgEquiv.coe_toAlgHom]
+
+/-- The specialized endomorphism sends the root `θ_t` to the specialization of `H`. -/
+private theorem specAlgHom_root (hθ : IsIntegral (RatFunc K) θ)
+    (hg : g.map (regularSubring t).subtype = minpoly (RatFunc K) θ) (σ : L ≃ₐ[RatFunc K] L)
+    {H : (regularSubring t)[X]} (hH : aeval θ (H.map (regularSubring t).subtype) = σ θ) :
+    specAlgHom hθ hg σ H hH (AdjoinRoot.root _) = AdjoinRoot.mk _ (H.map (regularEval t)) := by
+  rw [specAlgHom, AdjoinRoot.liftAlgHom_root]
 
 variable (hθ : IsIntegral (RatFunc K) θ)
   (hg : g.map (regularSubring t).subtype = minpoly (RatFunc K) θ)
@@ -151,15 +159,13 @@ private def specAut : (L ≃ₐ[RatFunc K] L) →* (AdjoinRoot (g.map (regularEv
     (specAlgHom_comp_inv hθ hg H hH _ _ (inv_mul_cancel σ))
   map_one' := by
     refine AlgEquiv.coe_toAlgHom_injective (AdjoinRoot.algHom_ext ?_)
-    rw [AlgEquiv.coe_toAlgHom, AlgEquiv.coe_toAlgHom, AlgEquiv.ofAlgHom_apply, ← mk_map_X,
-      specAlgHom_mk (q := X), AlgEquiv.one_apply]
-    simp
+    simp only [AlgEquiv.coe_toAlgHom, AlgEquiv.ofAlgHom_apply, specAlgHom_root, AlgEquiv.one_apply]
+    rw [← mk_map_X]
+    exact mk_map_eq_of_aeval_eq hθ hg (by simp [hH])
   map_mul' σ τ := by
     refine AlgEquiv.coe_toAlgHom_injective (AdjoinRoot.algHom_ext ?_)
-    rw [AlgEquiv.coe_toAlgHom, AlgEquiv.coe_toAlgHom, AlgEquiv.mul_apply, AlgEquiv.ofAlgHom_apply,
-      AlgEquiv.ofAlgHom_apply, AlgEquiv.ofAlgHom_apply, ← mk_map_X,
-      specAlgHom_mk (q := H (σ * τ)), specAlgHom_mk (q := H τ), specAlgHom_mk (q := H (σ * τ))]
-    all_goals simp [hH, AlgEquiv.mul_apply]
+    simp only [AlgEquiv.coe_toAlgHom, AlgEquiv.mul_apply, AlgEquiv.ofAlgHom_apply, specAlgHom_root]
+    exact (specAlgHom_mk hθ hg σ (hH σ) (by simp [hH, AlgEquiv.mul_apply])).symm
 
 include hH in
 /-- The specialized automorphism of `σ` acts on specializations as `σ` acts on values at `θ`. -/
@@ -175,11 +181,6 @@ end Specialize
 /-! ### The specialized field is the splitting field of the specialization -/
 
 section SplittingField
-
-/-- The field obtained by adjoining a root of an irreducible polynomial is finite-dimensional. -/
-private instance finite_adjoinRoot {p : K[X]} [Fact (Irreducible p)] :
-    Module.Finite K (AdjoinRoot p) :=
-  (AdjoinRoot.powerBasis (Fact.out : Irreducible p).ne_zero).finite
 
 variable {f : (RatFunc K)[X]} {θ : f.SplittingField} {g fl : (regularSubring t)[X]}
   (hθ : IsIntegral (RatFunc K) θ)
@@ -283,9 +284,8 @@ private theorem separable_and_isSplittingField (hf : f.Separable)
     simp_rw [RF, rootSet_def, Finset.coe_sort_coe, Fintype.card_coe]
   have hroot (α) (hα : α ∈ f.rootSet f.SplittingField) :
       aeval (AdjoinRoot.mk (g.map (regularEval t)) ((P α).map (regularEval t))) ft = 0 := by
-    rw [aeval_mk_map, mk_map_eq_of_aeval_eq hθ hg (q := 0), Polynomial.map_zero, map_zero]
-    rw [Polynomial.map_comp, aeval_comp, hP α hα, hfl, Polynomial.map_zero, map_zero,
-      (mem_rootSet.mp hα).2]
+    refine aeval_mk_map_eq_zero hθ hg (q := P α) ?_
+    rw [Polynomial.map_comp, aeval_comp, hP α hα, hfl, (mem_rootSet.mp hα).2]
   have hSroot (x) (hx : x ∈ S) : aeval x ft = 0 := by
     obtain ⟨α, hα, rfl⟩ := Finset.mem_image.mp hx
     exact hroot α ((hRF α).mp hα)
@@ -315,15 +315,6 @@ section FullGroup
 
 variable {f : (RatFunc K)[X]}
 
-private theorem exists_map_subtype_eq {p : (RatFunc K)[X]}
-    (hp : ∀ n, (p.coeff n).denom.eval t ≠ 0) :
-    ∃ q : (regularSubring t)[X], q.map (regularSubring t).subtype = p :=
-  (mem_lifts _).mp (mem_lifts_subtype_regularSubring_iff.mpr hp)
-
-private theorem specialize_eq_map_regularEval {p : (RatFunc K)[X]} {q : (regularSubring t)[X]}
-    (hq : q.map (regularSubring t).subtype = p) : specialize t p = q.map (regularEval t) := by
-  rw [← hq, specialize_map_subtype]
-
 /-- The parameters `t` at which the full-group condition holds: the minimal polynomial `g` of a
 primitive element `θ` of the splitting field is in the Hilbert set at `t`, the guard of `f` does not
 vanish, the polynomials expressing the conjugates of `θ` and the roots of `f` in terms of `θ` have
@@ -343,14 +334,14 @@ private theorem full_group_of_mem_hilbertSet (hf : f.Separable) {θ : f.Splittin
   have hθ : IsIntegral (RatFunc K) θ := .of_finite _ _
   obtain ⟨hgreg, hgdeg, hgirr⟩ := mem_hilbertSet.mp hgt _ rfl
   -- Lift all polynomials involved to polynomials over the ring `Rₜ` of functions regular at `t`.
-  obtain ⟨g, hg⟩ := exists_map_subtype_eq hgreg
-  obtain ⟨fl, hfl⟩ :=
-    exists_map_subtype_eq (eval_denom_coeff_ne_zero_of_eval_specializationGuard_ne_zero hft)
-  choose H' hH' using fun σ ↦ exists_map_subtype_eq (hHt σ)
+  obtain ⟨g, hg⟩ := exists_map_subtype_eq_of_eval_denom_coeff_ne_zero hgreg
+  obtain ⟨fl, hfl⟩ := exists_map_subtype_eq_of_eval_denom_coeff_ne_zero
+    (eval_denom_coeff_ne_zero_of_eval_specializationGuard_ne_zero hft)
+  choose H' hH' using fun σ ↦ exists_map_subtype_eq_of_eval_denom_coeff_ne_zero (hHt σ)
   have hP' (α) : ∃ q : (regularSubring t)[X],
       α ∈ f.rootSet f.SplittingField → q.map (regularSubring t).subtype = P α := by
     by_cases hα : α ∈ f.rootSet f.SplittingField
-    · obtain ⟨q, hq⟩ := exists_map_subtype_eq (hPt α hα)
+    · obtain ⟨q, hq⟩ := exists_map_subtype_eq_of_eval_denom_coeff_ne_zero (hPt α hα)
       exact ⟨q, fun _ ↦ hq⟩
     · exact ⟨0, fun h ↦ (hα h).elim⟩
   choose P' hP' using hP'

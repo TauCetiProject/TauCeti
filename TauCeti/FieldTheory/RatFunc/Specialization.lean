@@ -126,6 +126,13 @@ theorem mem_lifts_subtype_regularSubring_iff {t : K} {p : (RatFunc K)[X]} :
     p ∈ lifts (regularSubring t).subtype ↔ ∀ n, (p.coeff n).denom.eval t ≠ 0 := by
   simp [lifts_iff_coeff_lifts]
 
+/-- A polynomial over `K(T)` whose coefficients are regular at `t` lifts to a polynomial over
+`Rₜ`. -/
+theorem exists_map_subtype_eq_of_eval_denom_coeff_ne_zero {t : K} {p : (RatFunc K)[X]}
+    (hp : ∀ n, (p.coeff n).denom.eval t ≠ 0) :
+    ∃ q : (regularSubring t)[X], q.map (regularSubring t).subtype = p :=
+  (mem_lifts _).mp (mem_lifts_subtype_regularSubring_iff.mpr hp)
+
 /-! ### Evaluation on the regular subring -/
 
 /-- Evaluation at `t` as a ring map on the functions regular at `t`. It is the restriction of
@@ -251,14 +258,20 @@ theorem specialize_map_subtype (t : K) (q : (regularSubring t)[X]) :
   ext n
   simp
 
+/-- The specialization of a lift `q` over `Rₜ` of `p` is the coefficient map of `q` along
+`regularEval t`. -/
+theorem specialize_eq_map_regularEval {t : K} {p : (RatFunc K)[X]} {q : (regularSubring t)[X]}
+    (hq : q.map (regularSubring t).subtype = p) : specialize t p = q.map (regularEval t) := by
+  rw [← hq, specialize_map_subtype]
+
 /-- **Specialization preserves addition** of polynomials whose coefficients are regular at `t`.
 The hypotheses cannot be dropped: at `t = 0`, `C T⁻¹ + C (1 - T⁻¹) = 1` specializes to `1`, while
 both summands specialize to `0`. -/
 theorem specialize_add {t : K} {p q : (RatFunc K)[X]}
     (hp : ∀ n, (p.coeff n).denom.eval t ≠ 0) (hq : ∀ n, (q.coeff n).denom.eval t ≠ 0) :
     specialize t (p + q) = specialize t p + specialize t q := by
-  obtain ⟨p, rfl⟩ := (mem_lifts _).mp (mem_lifts_subtype_regularSubring_iff.mpr hp)
-  obtain ⟨q, rfl⟩ := (mem_lifts _).mp (mem_lifts_subtype_regularSubring_iff.mpr hq)
+  obtain ⟨p, rfl⟩ := exists_map_subtype_eq_of_eval_denom_coeff_ne_zero hp
+  obtain ⟨q, rfl⟩ := exists_map_subtype_eq_of_eval_denom_coeff_ne_zero hq
   simp only [← Polynomial.map_add, specialize_map_subtype]
 
 /-- **Specialization preserves multiplication** of polynomials whose coefficients are regular at
@@ -267,8 +280,8 @@ theorem specialize_add {t : K} {p q : (RatFunc K)[X]}
 theorem specialize_mul {t : K} {p q : (RatFunc K)[X]}
     (hp : ∀ n, (p.coeff n).denom.eval t ≠ 0) (hq : ∀ n, (q.coeff n).denom.eval t ≠ 0) :
     specialize t (p * q) = specialize t p * specialize t q := by
-  obtain ⟨p, rfl⟩ := (mem_lifts _).mp (mem_lifts_subtype_regularSubring_iff.mpr hp)
-  obtain ⟨q, rfl⟩ := (mem_lifts _).mp (mem_lifts_subtype_regularSubring_iff.mpr hq)
+  obtain ⟨p, rfl⟩ := exists_map_subtype_eq_of_eval_denom_coeff_ne_zero hp
+  obtain ⟨q, rfl⟩ := exists_map_subtype_eq_of_eval_denom_coeff_ne_zero hq
   simp only [← Polynomial.map_mul, specialize_map_subtype]
 
 /-! ### Denominators and the specialization guard -/
@@ -435,8 +448,8 @@ theorem specialize_map_ratFunc {L : Type*} [Field L] [Algebra K L]
 theorem specialize_comp {t : K} {p q : (RatFunc K)[X]}
     (hp : ∀ n, (p.coeff n).denom.eval t ≠ 0) (hq : ∀ n, (q.coeff n).denom.eval t ≠ 0) :
     specialize t (p.comp q) = (specialize t p).comp (specialize t q) := by
-  obtain ⟨p, rfl⟩ := (mem_lifts _).mp (mem_lifts_subtype_regularSubring_iff.mpr hp)
-  obtain ⟨q, rfl⟩ := (mem_lifts _).mp (mem_lifts_subtype_regularSubring_iff.mpr hq)
+  obtain ⟨p, rfl⟩ := exists_map_subtype_eq_of_eval_denom_coeff_ne_zero hp
+  obtain ⟨q, rfl⟩ := exists_map_subtype_eq_of_eval_denom_coeff_ne_zero hq
   simp only [← map_comp, specialize_map_subtype]
 
 end TauCeti.RationalSpecialization
