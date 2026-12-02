@@ -463,6 +463,48 @@ theorem sectionChartSobolevRealization_one :
       (y := ⟨f, hf⟩) (hJ₀ f), hext]
     simp [J₀]
 
+/-- **The realization of `1 + S`.** For a classical pseudodifferential operator `S : Γ(E) → Γ(E)`
+of order `r ≥ 0`, the realizations in `L²(E, μ)` of `1 + S` and of `S`, both with domain
+`H^r(M; E)`, satisfy `(1 + S) f = f + S f`. -/
+theorem sectionChartSobolevRealization_id_add_apply
+    {S : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {r : ℝ}
+    (hr : 0 ≤ r) (hS : S ∈ sectionClassicalPseudodifferentialOperators r)
+    (f : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+      (LinearMap.id + S) hr).domain) :
+    ∃ hf : (f : LpSection ℂ V E 2 μ) ∈ (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ
+        he ψ t ρ hρ b hψ hρψ S hr).domain,
+      sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+          (LinearMap.id + S) hr f =
+        f + sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ S hr
+          ⟨f, hf⟩ := by
+  obtain ⟨x, hx⟩ := (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he ψ t
+    ρ hρ b hψ hρψ _ hr).1 f.property
+  have hf : (f : LpSection ℂ V E 2 μ) ∈ (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ
+      he ψ t ρ hρ b hψ hρψ S hr).domain := by
+    rw [← hx]
+    exact sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b
+      hψ hρψ he ψ t ρ hρ b hψ hρψ S hr x
+  refine ⟨hf, ?_⟩
+  -- The extension of the identity from `H^r(M; E)` to `H⁰(M; E)` is the inclusion.
+  have hid : sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b LinearMap.id r 0 =
+      sectionChartSobolevInclusion he ψ t ρ hρ b hr := by
+    have h := sectionChartSobolevExtension_comp_sectionChartSobolevInclusion_of_mem
+      (e' := e) (he' := he) (φ := ψ) (t := t) (hρ := hρ) (b := b) (t' := t) (hχ := hρ) (b' := b)
+      (s := 0) (s' := r) (q := 0) (q' := 0) id_mem_sectionClassicalPseudodifferentialOperators hψ
+      hρψ hr le_rfl (by simp) (by simpa)
+    have h0 : sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b LinearMap.id 0 0 = 1 :=
+      LinearMap.rangeClosureExtension_id_self
+    rw [h0, sectionChartSobolevInclusion_self, ContinuousLinearMap.one_def,
+      ContinuousLinearMap.id_comp, ContinuousLinearMap.id_comp] at h
+    exact h.symm
+  rw [sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ _ hr
+      (y := f) hx,
+    sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ S hr
+      (y := ⟨f, hf⟩) hx,
+    sectionChartSobolevExtension_add_of_mem id_mem_sectionClassicalPseudodifferentialOperators hS
+      hψ hρψ (by linarith) (by linarith),
+    add_apply, map_add, hid, ← sectionChartSobolevToLpSection_apply, hx]
+
 section Comp
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [FiniteDimensional ℂ X]
