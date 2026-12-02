@@ -326,7 +326,6 @@ def projContinuousMap (hqc : Continuous q) : C(BalancedProduct G E A, X) :=
 
 variable (A) in
 /-- As a function, the continuous projection `E ×_G A → X` is `TauCeti.BalancedProduct.proj`. -/
-@[simp]
 theorem coe_projContinuousMap (hqc : Continuous q) : ⇑(projContinuousMap A hq hqc) = proj A hq :=
   (rfl)
 
