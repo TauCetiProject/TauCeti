@@ -48,20 +48,18 @@ Hodge–Tate maps of weights `k i` computes the jumps: they form the multiset of
 
 ## Main definitions
 
-* `PadicComplex.twistSpace j m`: the `PadicAlgCl p`-subspace of elements `c : ℂ_[p]` satisfying
-  `j g • c = χ(j g) ^ m · c` near `1`, together with `PadicComplex.twistSpaceEquivNeg`.
 * `PadicComplex.hodgeTateMaps j ρ γ u`: the Hodge–Tate maps of weight `u` at `γ`.
 * `PadicComplex.hodgeTateMaps.pull`: pulling back Hodge–Tate maps along a `φ`-semilinear map
   `i : T' →ₛₗ[φ] T` that is eventually equivariant near `1` for compatible scalar maps
   `γ' = γ.comp φ` (`RingHomCompTriple φ γ γ'`).
+* `PadicComplex.hodgeTateMapsEquivPi`: given a finite `ℂ_p`-basis `b` of `T →ₛₗ[γ] ℂ_p` of
+  Hodge–Tate maps of weights `k`, the `PadicAlgCl p`-linear equivalence
+  `hodgeTateMaps j ρ γ v ≃ₗ[PadicAlgCl p] ∀ i, twistSpace j (v - k i)`.
 * `PadicComplex.hodgeTateJump j ρ γ u`: their dimension over `PadicAlgCl p`.
 * `PadicComplex.HasHodgeTateJumps j ρ γ J`: `J` is the multiset of Hodge–Tate jumps at `γ`.
 
 ## Main results
 
-* `PadicComplex.mul_mem_twistSpace`, `PadicComplex.inv_mem_twistSpace`, and
-  `PadicComplex.finrank_twistSpace_neg`: weight additivity, negation, and dimension symmetry for
-  `PadicComplex.twistSpace`.
 * `PadicComplex.mem_span_image_of_mem_hodgeTateMaps`: a Hodge–Tate map of weight `u` in the
   `ℂ_p`-span of Hodge–Tate maps lies in the `PadicAlgCl p`-span of those of weight `u`.
 * `PadicComplex.hodgeTateJump_eq_zero_iff`: when a weight space is finite-dimensional over
@@ -77,6 +75,9 @@ Hodge–Tate maps of weights `k i` computes the jumps: they form the multiset of
   suffices whenever every scalar `γ r` is eventually fixed near `1`.
 * `PadicComplex.hasHodgeTateJumps_of_basis`: a finite `ℂ_p`-basis of Hodge–Tate maps computes the
   jumps.
+* `PadicComplex.mem_hodgeTateMaps_iff_repr`: in a finite `ℂ_p`-basis `b` of Hodge–Tate maps of
+  weights `k`, a semilinear map `f` lies in `hodgeTateMaps j ρ γ v` iff each coordinate
+  `b.repr f i` lies in `twistSpace j (v - k i)`.
 * `PadicComplex.hasHodgeTateJumps_trivial`: when `Set.range j ∈ 𝓝 1` and `T` is a finite free
   `R`-module with eventually fixed scalars `γ r`, the trivial representation has jump `0` with
   multiplicity `Module.finrank R T`.
@@ -115,114 +116,6 @@ open Topology Filter Module
 
 namespace PadicComplex
 
-section TwistSpace
-
-variable {p : ℕ} [Fact p.Prime] {Γ : Type*} [Monoid Γ]
-
-private theorem eventually_smul_comm (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p))
-    (a : PadicAlgCl p) (c : ℂ_[p]) :
-    ∀ᶠ g in comap j (𝓝 1), j g • (a • c) = a • (j g • c) := by
-  filter_upwards [(mem_range_coe_iff_eventually_smul_eq.1 ⟨a, rfl⟩).comap j] with g ha
-  simp only [Algebra.smul_def, smul_mul', ← coe_eq, ha]
-
-/-- The `PadicAlgCl p`-subspace of elements `c : ℂ_[p]` transforming by the `m`-th power of the
-cyclotomic character near `1` along `j`: `j g • c = twist m (j g).toRingEquiv * c` for `g` in
-`comap j (𝓝 1)`. -/
-noncomputable def twistSpace (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (m : ℤ) :
-    Submodule (PadicAlgCl p) ℂ_[p] where
-  carrier := {c | ∀ᶠ g in comap j (𝓝 1), j g • c = twist m (j g).toRingEquiv * c}
-  zero_mem' := by simp
-  add_mem' ha hb := by
-    simp only [Set.mem_ofPred_eq] at ha hb ⊢
-    filter_upwards [ha, hb] with g ha hb
-    simp [ha, hb, mul_add]
-  smul_mem' a x hx := by
-    simp only [Set.mem_ofPred_eq] at hx ⊢
-    filter_upwards [hx, eventually_smul_comm j a x] with g hx ha
-    rw [ha, hx, mul_smul_comm]
-
-/-- Membership characterization of `twistSpace j m`. -/
-theorem mem_twistSpace {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {m : ℤ} {c : ℂ_[p]} :
-    c ∈ twistSpace j m ↔ ∀ᶠ g in comap j (𝓝 1), j g • c = twist m (j g).toRingEquiv * c :=
-  Iff.rfl
-
-/-- The product of elements in `twistSpace j m` and `twistSpace j n` lies in
-`twistSpace j (m + n)`. -/
-theorem mul_mem_twistSpace {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {m n : ℤ}
-    {c d : ℂ_[p]} (hc : c ∈ twistSpace j m) (hd : d ∈ twistSpace j n) :
-    c * d ∈ twistSpace j (m + n) := by
-  rw [mem_twistSpace] at hc hd ⊢
-  filter_upwards [hc, hd] with g hgc hgd
-  rw [smul_mul', hgc, hgd, twist_add]
-  ring
-
-/-- The inverse of an element in `twistSpace j m` lies in `twistSpace j (-m)`. -/
-theorem inv_mem_twistSpace {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {m : ℤ} {c : ℂ_[p]}
-    (hc : c ∈ twistSpace j m) : c⁻¹ ∈ twistSpace j (-m) := by
-  rw [mem_twistSpace] at hc ⊢
-  filter_upwards [hc] with g hg
-  rw [smul_inv'', hg, mul_inv, ← twist_neg]
-
-/-- Given a nonzero element `c₀ ∈ twistSpace j m`, multiplication by `c₀⁻¹ * c₀⁻¹` defines a
-canonical `PadicAlgCl p`-linear equivalence `twistSpace j m ≃ₗ[PadicAlgCl p] twistSpace j (-m)`,
-with inverse given by multiplication by `c₀ * c₀`. -/
-noncomputable def twistSpaceEquivNeg
-    {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {m : ℤ} {c₀ : ℂ_[p]}
-    (hc₀ : c₀ ≠ 0) (hmem : c₀ ∈ twistSpace j m) :
-    twistSpace j m ≃ₗ[PadicAlgCl p] twistSpace j (-m) :=
-  have hinv : c₀⁻¹ ∈ twistSpace j (-m) := inv_mem_twistSpace hmem
-  have hinv2 : c₀⁻¹ * c₀⁻¹ ∈ twistSpace j (-m + -m) := mul_mem_twistSpace hinv hinv
-  have hmem2 : c₀ * c₀ ∈ twistSpace j (m + m) := mul_mem_twistSpace hmem hmem
-  LinearEquiv.ofLinearMap
-    { toFun := fun x ↦ ⟨x.val * (c₀⁻¹ * c₀⁻¹),
-        by convert mul_mem_twistSpace x.property hinv2 using 2; ring⟩
-      map_add' := fun x y ↦ Subtype.ext (add_mul x.val y.val _)
-      map_smul' := fun a x ↦ Subtype.ext (by simp [Algebra.smul_def, mul_assoc]) }
-    { toFun := fun y ↦ ⟨y.val * (c₀ * c₀),
-        by convert mul_mem_twistSpace y.property hmem2 using 2; ring⟩
-      map_add' := fun x y ↦ Subtype.ext (add_mul x.val y.val _)
-      map_smul' := fun a x ↦ Subtype.ext (by simp [Algebra.smul_def, mul_assoc]) }
-    (by ext y; simp [mul_assoc, hc₀]) (by ext x; simp [mul_assoc, hc₀])
-
-@[simp]
-theorem twistSpaceEquivNeg_apply
-    {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {m : ℤ} {c₀ : ℂ_[p]}
-    (hc₀ : c₀ ≠ 0) (hmem : c₀ ∈ twistSpace j m) (x : twistSpace j m) :
-    ((twistSpaceEquivNeg hc₀ hmem x : twistSpace j (-m)) : ℂ_[p]) = x.val * (c₀⁻¹ * c₀⁻¹) := by
-  rfl
-
-@[simp]
-theorem twistSpaceEquivNeg_symm_apply
-    {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {m : ℤ} {c₀ : ℂ_[p]}
-    (hc₀ : c₀ ≠ 0) (hmem : c₀ ∈ twistSpace j m) (y : twistSpace j (-m)) :
-    (((twistSpaceEquivNeg hc₀ hmem).symm y : twistSpace j m) : ℂ_[p]) = y.val * (c₀ * c₀) := by
-  rfl
-
-/-- For every weight `m : ℤ`, `twistSpace j m` and `twistSpace j (-m)` are isomorphic as
-`PadicAlgCl p`-vector spaces. -/
-theorem nonempty_twistSpace_equiv_neg
-    (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (m : ℤ) :
-    Nonempty (twistSpace j m ≃ₗ[PadicAlgCl p] twistSpace j (-m)) := by
-  by_cases hne : ∃ c₀ : ℂ_[p], c₀ ≠ 0 ∧ c₀ ∈ twistSpace j m
-  · obtain ⟨c₀, hc₀, hmem⟩ := hne
-    exact ⟨twistSpaceEquivNeg hc₀ hmem⟩
-  · have hbot1 : twistSpace j m = ⊥ :=
-      (Submodule.eq_bot_iff _).mpr fun c hc ↦ by_contra fun hne0 ↦ hne ⟨c, hne0, hc⟩
-    have hbot2 : twistSpace j (-m) = ⊥ :=
-      (Submodule.eq_bot_iff _).mpr fun c hc ↦ by_contra fun hne0 ↦
-        hne ⟨c⁻¹, inv_ne_zero hne0, by simpa only [neg_neg] using inv_mem_twistSpace hc⟩
-    exact ⟨(LinearEquiv.ofEq _ _ hbot1).trans (LinearEquiv.ofEq _ _ hbot2).symm⟩
-
-/-- For every weight `m : ℤ`, `twistSpace j (-m)` and `twistSpace j m` have the same
-`PadicAlgCl p`-dimension. -/
-theorem finrank_twistSpace_neg
-    (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (m : ℤ) :
-    finrank (PadicAlgCl p) (twistSpace j (-m)) = finrank (PadicAlgCl p) (twistSpace j m) :=
-  let ⟨e⟩ := nonempty_twistSpace_equiv_neg j m
-  e.symm.finrank_eq
-
-end TwistSpace
-
 variable {p : ℕ} [Fact p.Prime] {Γ R T : Type*} [Monoid Γ] [CommSemiring R] [AddCommMonoid T]
   [Module R T] (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (ρ : Representation R Γ T)
   (γ : R →+* ℂ_[p])
@@ -238,7 +131,7 @@ noncomputable def hodgeTateMaps (u : ℤ) : Submodule (PadicAlgCl p) (T →ₛ�
     filter_upwards [hf x, hf' x] with g h h'
     simp [h, h', mul_add, algEquiv_smul_add]
   smul_mem' a f hf x := by
-    filter_upwards [hf x, eventually_smul_comm j a (f x)] with g h ha
+    filter_upwards [hf x, (eventually_smul_comm a (f x)).comap j] with g h ha
     rw [LinearMap.smul_apply, LinearMap.smul_apply, ha, h, mul_smul_comm a]
 
 variable {j ρ γ} in
@@ -376,13 +269,15 @@ theorem HasHodgeTateJumps.unique {J J' : Multiset ℤ} (h : HasHodgeTateJumps j 
     (h' : HasHodgeTateJumps j ρ γ J') : J = J' :=
   Multiset.ext.2 fun u ↦ (h u).symm.trans (h' u)
 
-/-- The coefficients of a Hodge–Tate map of weight `u` in a `ℂ_p`-independent finite family of
-Hodge–Tate maps of weights `k i`: a nonzero coefficient has `k i = u` and is algebraic. -/
-private theorem weight_eq_and_mem_range_of_linearIndependent (hj : Set.range j ∈ 𝓝 1)
+/-- If `f` is a `ℂ_p`-linearly independent finite family of Hodge–Tate maps of weights `k i` and
+`∑ i, c i • f i` has weight `u`, then each coefficient `c i` satisfies
+`χ(j g) ^ (-u) · (j g) (c i) = χ(j g) ^ (-k i) · c i` near `1`. -/
+private theorem eventually_twist_mul_smul_eq_of_linearIndependent
     {ι : Type*} [Fintype ι] {k : ι → ℤ} {f : ι → T →ₛₗ[γ] ℂ_[p]}
     (hli : LinearIndependent ℂ_[p] f) (hf : ∀ i, f i ∈ hodgeTateMaps j ρ γ (k i)) {u : ℤ}
-    {c : ι → ℂ_[p]} (hc : ∑ i, c i • f i ∈ hodgeTateMaps j ρ γ u) {i : ι} (hci : c i ≠ 0) :
-    k i = u ∧ c i ∈ Set.range ((↑) : PadicAlgCl p → ℂ_[p]) := by
+    {c : ι → ℂ_[p]} (hc : ∑ i, c i • f i ∈ hodgeTateMaps j ρ γ u) (i : ι) :
+    ∀ᶠ g in comap j (𝓝 1),
+      twist (-u) (j g).toRingEquiv * j g • c i = twist (-k i) (j g).toRingEquiv * c i := by
   -- The maps `f i`, as functions on `T`, stay independent on a finite set `s` of points.
   let L : (T →ₛₗ[γ] ℂ_[p]) →ₗ[ℂ_[p]] T → ℂ_[p] :=
     { toFun := (⇑), map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
@@ -393,31 +288,37 @@ private theorem weight_eq_and_mem_range_of_linearIndependent (hj : Set.range j �
       (∑ i, c i • f i) (ρ g x) = twist (-u) (j g).toRingEquiv * j g • (∑ i, c i • f i) x ∧
         ∀ i, f i (ρ g x) = twist (-k i) (j g).toRingEquiv * j g • f i x :=
     s.eventually_all.2 fun x _ ↦ (hc x).and (eventually_all.2 fun i ↦ hf i x)
-  have hkey : ∀ᶠ g in comap j (𝓝 1),
-      twist (-u) (j g).toRingEquiv * j g • c i = twist (-k i) (j g).toRingEquiv * c i := by
-    filter_upwards [hev] with g hg
-    set σ := j g
-    -- Comparing the two expressions for `(∑ i, c i • f i) (ρ g x)` and applying `σ⁻¹` gives a
-    -- relation among the `f i` on `s`, whose coefficients therefore vanish.
-    have hrel : ∀ x ∈ s, ∑ i, σ⁻¹ • (twist (-u) σ.toRingEquiv * σ • c i -
-        twist (-k i) σ.toRingEquiv * c i) * f i x = 0 := fun x hx ↦ by
-      obtain ⟨h₁, h₂⟩ := hg x hx
-      simp only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, h₂,
-        algEquiv_smul_sum, algEquiv_smul_mul] at h₁
-      rw [← algEquiv_smul_eq_zero_iff σ, algEquiv_smul_sum]
-      simp only [algEquiv_smul_mul, algEquiv_smul_inv_smul]
-      calc _ = twist (-u) σ.toRingEquiv * ∑ i, σ • c i * σ • f i x -
-            ∑ i, c i * (twist (-k i) σ.toRingEquiv * σ • f i x) := by
-            simp only [sub_mul, Finset.sum_sub_distrib, Finset.mul_sum]
-            congr 1 <;> exact Finset.sum_congr rfl fun i _ ↦ by ring
-        _ = 0 := by rw [h₁]; ring
-    have := Fintype.linearIndependent_iff.1 hs _ (funext fun x : s ↦ by
-      simpa [L, Finset.sum_apply] using hrel x x.property) i
-    rwa [algEquiv_smul_eq_zero_iff, sub_eq_zero] at this
+  filter_upwards [hev] with g hg
+  set σ := j g
+  -- Comparing the two expressions for `(∑ i, c i • f i) (ρ g x)` and applying `σ⁻¹` gives a
+  -- relation among the `f i` on `s`, whose coefficients therefore vanish.
+  have hrel : ∀ x ∈ s, ∑ i, σ⁻¹ • (twist (-u) σ.toRingEquiv * σ • c i -
+      twist (-k i) σ.toRingEquiv * c i) * f i x = 0 := fun x hx ↦ by
+    obtain ⟨h₁, h₂⟩ := hg x hx
+    simp only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, h₂,
+      algEquiv_smul_sum, algEquiv_smul_mul] at h₁
+    rw [← algEquiv_smul_eq_zero_iff σ, algEquiv_smul_sum]
+    simp only [algEquiv_smul_mul, algEquiv_smul_inv_smul]
+    calc _ = twist (-u) σ.toRingEquiv * ∑ i, σ • c i * σ • f i x -
+          ∑ i, c i * (twist (-k i) σ.toRingEquiv * σ • f i x) := by
+          simp only [sub_mul, Finset.sum_sub_distrib, Finset.mul_sum]
+          congr 1 <;> exact Finset.sum_congr rfl fun i _ ↦ by ring
+      _ = 0 := by rw [h₁]; ring
+  have := Fintype.linearIndependent_iff.1 hs _ (funext fun x : s ↦ by
+    simpa [L, Finset.sum_apply] using hrel x x.property) i
+  rwa [algEquiv_smul_eq_zero_iff, sub_eq_zero] at this
+
+/-- The coefficients of a Hodge–Tate map of weight `u` in a `ℂ_p`-independent finite family of
+Hodge–Tate maps of weights `k i`: a nonzero coefficient has `k i = u` and is algebraic. -/
+private theorem weight_eq_and_mem_range_of_linearIndependent (hj : Set.range j ∈ 𝓝 1)
+    {ι : Type*} [Fintype ι] {k : ι → ℤ} {f : ι → T →ₛₗ[γ] ℂ_[p]}
+    (hli : LinearIndependent ℂ_[p] f) (hf : ∀ i, f i ∈ hodgeTateMaps j ρ γ (k i)) {u : ℤ}
+    {c : ι → ℂ_[p]} (hc : ∑ i, c i • f i ∈ hodgeTateMaps j ρ γ u) {i : ι} (hci : c i ≠ 0) :
+    k i = u ∧ c i ∈ Set.range ((↑) : PadicAlgCl p → ℂ_[p]) := by
   have hkey' : ∀ᶠ σ in 𝓝 (1 : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p),
       twist (-u) σ.toRingEquiv * σ • c i = twist (-k i) σ.toRingEquiv * c i := by
     rw [← map_comap_of_mem hj]
-    exact hkey
+    exact eventually_twist_mul_smul_eq_of_linearIndependent hli hf hc i
   by_cases hki : k i = u
   · refine ⟨hki, mem_range_coe_iff_eventually_smul_eq.2 ?_⟩
     filter_upwards [hkey'] with σ hσ
@@ -531,6 +432,73 @@ theorem hasHodgeTateJumps_of_basis (hj : Set.range j ∈ 𝓝 1) {ι : Type*} [F
   rw [hodgeTateJump_eq_card_of_basis hj b hb, Multiset.count_map, Finset.card_def,
     Finset.filter_val]
   simp_rw [eq_comm]
+
+/-- Given a finite `ℂ_[p]`-basis `b` of `T →ₛₗ[γ] ℂ_[p]` with `b i ∈ hodgeTateMaps j ρ γ (k i)`,
+a semilinear map `f : T →ₛₗ[γ] ℂ_[p]` lies in `hodgeTateMaps j ρ γ v` iff each coordinate
+`b.repr f i` lies in `twistSpace j (v - k i)`. -/
+theorem mem_hodgeTateMaps_iff_repr {ι : Type*} [Finite ι]
+    {b : Basis ι ℂ_[p] (T →ₛₗ[γ] ℂ_[p])} {k : ι → ℤ}
+    (hb : ∀ i : ι, b i ∈ hodgeTateMaps j ρ γ (k i)) {v : ℤ} {f : T →ₛₗ[γ] ℂ_[p]} :
+    f ∈ hodgeTateMaps j ρ γ v ↔ ∀ i : ι, b.repr f i ∈ twistSpace j (v - k i) := by
+  have : Fintype ι := Fintype.ofFinite ι
+  constructor
+  · intro hf i
+    have hsum : ∑ r, b.repr f r • b r ∈ hodgeTateMaps j ρ γ v := by
+      rwa [b.sum_repr f]
+    rw [mem_twistSpace]
+    filter_upwards [eventually_twist_mul_smul_eq_of_linearIndependent
+      b.linearIndependent hb hsum i] with g hg
+    rw [sub_eq_add_neg, twist_add]
+    linear_combination -(j g • b.repr f i) * twist_mul_twist_neg v (j g).toRingEquiv +
+      twist v (j g).toRingEquiv * hg
+  · intro hc
+    refine mem_hodgeTateMaps.mpr fun x ↦ ?_
+    have hfx (y : T) : f y = ∑ i, b.repr f i * b i y := by
+      conv_lhs => rw [← b.sum_repr f]
+      simp [-Basis.sum_repr]
+    filter_upwards [Filter.eventually_all.mpr fun i ↦ (mem_hodgeTateMaps.mp (hb i)) x,
+      Filter.eventually_all.mpr fun i ↦ mem_twistSpace.mp (hc i)] with g hbg hcg
+    rw [hfx (ρ g x), hfx x, Finset.smul_sum, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [hbg i, smul_mul', hcg i, sub_eq_add_neg, twist_add]
+    linear_combination -(b.repr f i * twist (-k i) (j g).toRingEquiv * j g • b i x) *
+      twist_neg_mul_twist v (j g).toRingEquiv
+
+/-- Given a finite `ℂ_[p]`-basis `b` of `T →ₛₗ[γ] ℂ_[p]` with `b i ∈ hodgeTateMaps j ρ γ (k i)`,
+sending `f` to its `b`-coordinates gives a `PadicAlgCl p`-linear equivalence between
+`hodgeTateMaps j ρ γ v` and `∀ i : ι, twistSpace j (v - k i)`. -/
+noncomputable def hodgeTateMapsEquivPi {ι : Type*} [Finite ι]
+    {b : Basis ι ℂ_[p] (T →ₛₗ[γ] ℂ_[p])} {k : ι → ℤ}
+    (hb : ∀ i : ι, b i ∈ hodgeTateMaps j ρ γ (k i)) (v : ℤ) :
+    hodgeTateMaps j ρ γ v ≃ₗ[PadicAlgCl p] ∀ i : ι, twistSpace j (v - k i) where
+  toFun f i := ⟨b.repr f.val i, (mem_hodgeTateMaps_iff_repr hb).mp f.property i⟩
+  invFun g := ⟨b.repr.symm (Finsupp.equivFunOnFinite.symm fun i ↦ (g i).val),
+    (mem_hodgeTateMaps_iff_repr hb).mpr fun i ↦ by simp [(g i).property]⟩
+  left_inv f := Subtype.ext (by simp)
+  right_inv g := by ext i; simp
+  map_add' f g := by ext i; simp
+  map_smul' a f := by
+    ext i
+    simp only [Pi.smul_apply, RingHom.id_apply, SetLike.val_smul]
+    rw [← algebraMap_smul ℂ_[p] a f.val, map_smul, Finsupp.coe_smul, Pi.smul_apply,
+      algebraMap_smul]
+
+@[simp]
+theorem hodgeTateMapsEquivPi_apply {ι : Type*} [Finite ι]
+    {b : Basis ι ℂ_[p] (T →ₛₗ[γ] ℂ_[p])} {k : ι → ℤ}
+    (hb : ∀ i : ι, b i ∈ hodgeTateMaps j ρ γ (k i)) (v : ℤ)
+    (f : hodgeTateMaps j ρ γ v) (i : ι) :
+    ((hodgeTateMapsEquivPi hb v f i : twistSpace j (v - k i)) : ℂ_[p]) = b.repr f.val i := by
+  rfl
+
+@[simp]
+theorem hodgeTateMapsEquivPi_symm_apply {ι : Type*} [Finite ι]
+    {b : Basis ι ℂ_[p] (T →ₛₗ[γ] ℂ_[p])} {k : ι → ℤ}
+    (hb : ∀ i : ι, b i ∈ hodgeTateMaps j ρ γ (k i)) (v : ℤ)
+    (g : ∀ i : ι, twistSpace j (v - k i)) :
+    ((hodgeTateMapsEquivPi hb v).symm g : T →ₛₗ[γ] ℂ_[p]) =
+      b.repr.symm (Finsupp.equivFunOnFinite.symm fun i ↦ (g i : ℂ_[p])) := by
+  rfl
 
 /-- Let the image of `j` be a neighbourhood of `1`. If `T` is a finite free `R`-module (with
 `StrongRankCondition R`) and every scalar `γ r` is eventually fixed by `j g` near `1`, then the

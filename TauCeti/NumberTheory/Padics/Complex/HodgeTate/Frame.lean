@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
 import Mathlib.LinearAlgebra.Dual.Basis
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import TauCeti.LinearAlgebra.Basis.Semilinear
-import TauCeti.LinearAlgebra.LinearIndependent.Restrict
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
@@ -37,12 +36,6 @@ twisted-duality law for Hodge–Tate jumps under a perfect pairing:
   `γ r` is eventually fixed near `1`, a `ℂ_[p]`-basis `b` of `T →ₛₗ[γ] ℂ_[p]` with
   `b i ∈ hodgeTateMaps j ρ γ (k i)` and `b i (e l) = P⁻¹ i l`; when `Set.range j ∈ 𝓝 1`, the jump
   multiset is `Finset.univ.val.map k`.
-* `PadicComplex.mem_hodgeTateMaps_iff_repr` and `PadicComplex.hodgeTateMapsEquivPi`: given a
-  finite `ℂ_[p]`-basis `b` of `T →ₛₗ[γ] ℂ_[p]` of Hodge–Tate maps of weights `k`, a semilinear
-  map `f` lies in `hodgeTateMaps j ρ γ v` iff its `b`-coordinates lie in `twistSpace j (v - k i)`,
-  yielding a `PadicAlgCl p`-linear equivalence
-  `hodgeTateMaps j ρ γ v ≃ₗ[PadicAlgCl p] ∀ i, twistSpace j (v - k i)` without assuming
-  `Set.range j ∈ 𝓝 1`.
 * `PadicComplex.exists_basis_hodgeTateMaps_of_pairing`,
   `PadicComplex.hasHodgeTateJumps_of_pairing`, and `PadicComplex.hodgeTateJump_eq_of_pairing`:
   when `ρ` admits a column Hodge–Tate frame `P` of weights `k` in a finite `R`-basis `e`, scalars
@@ -181,98 +174,6 @@ theorem hasHodgeTateJumps_of_cols (hj : Set.range j ∈ 𝓝 1) {e : Basis ι R 
   exact hasHodgeTateJumps_of_basis hj b hb
 
 end Frame
-
-section BasisCoords
-
-variable {p : ℕ} [Fact p.Prime] {Γ R T ι : Type*} [Monoid Γ] [CommSemiring R] [AddCommMonoid T]
-  [Module R T] [Finite ι]
-  {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
-  {ρ : Representation R Γ T} {γ : R →+* ℂ_[p]}
-
-/-- Given a finite `ℂ_[p]`-basis `b` of `T →ₛₗ[γ] ℂ_[p]` with `b i ∈ hodgeTateMaps j ρ γ (k i)`,
-a semilinear map `f : T →ₛₗ[γ] ℂ_[p]` lies in `hodgeTateMaps j ρ γ v` iff each coordinate
-`b.repr f i` lies in `twistSpace j (v - k i)`. -/
-theorem mem_hodgeTateMaps_iff_repr {b : Basis ι ℂ_[p] (T →ₛₗ[γ] ℂ_[p])} {k : ι → ℤ}
-    (hb : ∀ i : ι, b i ∈ hodgeTateMaps j ρ γ (k i)) {v : ℤ} {f : T →ₛₗ[γ] ℂ_[p]} :
-    f ∈ hodgeTateMaps j ρ γ v ↔ ∀ i : ι, b.repr f i ∈ twistSpace j (v - k i) := by
-  have : Fintype ι := Fintype.ofFinite ι
-  have hfx (x : T) : f x = ∑ i, b.repr f i * b i x := by
-    conv_lhs => rw [← b.sum_repr f]
-    simp [-Basis.sum_repr]
-  constructor
-  · intro hf i
-    rw [mem_twistSpace]
-    let L : (T →ₛₗ[γ] ℂ_[p]) →ₗ[ℂ_[p]] T → ℂ_[p] :=
-      { toFun := (⇑), map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
-    obtain ⟨s, hs⟩ := (b.linearIndependent.map' L
-      (LinearMap.ker_eq_bot.mpr DFunLike.coe_injective)).exists_finset_linearIndependent_restrict
-    have hev := s.eventually_all.mpr fun x _ ↦
-      ((mem_hodgeTateMaps.mp hf) x).and
-        (Filter.eventually_all.mpr fun r ↦ (mem_hodgeTateMaps.mp (hb r)) x)
-    filter_upwards [hev] with g hg
-    set σ := j g
-    let α : ι → ℂ_[p] := fun r ↦
-      b.repr f r * twist (-k r) σ.toRingEquiv - twist (-v) σ.toRingEquiv * σ • b.repr f r
-    have hrel : ∀ x ∈ s, ∑ r, (σ⁻¹ • α r) * b r x = 0 := fun x hx ↦ by
-      obtain ⟨h₁, h₂⟩ := hg x hx
-      rw [← smul_eq_zero_iff_eq σ, Finset.smul_sum]
-      simp only [smul_mul', smul_inv_smul, α, sub_mul, Finset.sum_sub_distrib]
-      rw [hfx (ρ g x), hfx x, Finset.smul_sum, Finset.mul_sum] at h₁
-      simp only [h₂, smul_mul', mul_assoc] at h₁ ⊢
-      exact sub_eq_zero.mpr h₁
-    have heq : b.repr f i * twist (-k i) σ.toRingEquiv =
-        twist (-v) σ.toRingEquiv * σ • b.repr f i :=
-      sub_eq_zero.mp <| (smul_eq_zero_iff_eq σ⁻¹).mp <|
-        Fintype.linearIndependent_iff.mp hs (fun r ↦ σ⁻¹ • α r)
-          (funext fun x : s ↦ by simpa [L, Finset.sum_apply] using hrel x x.property) i
-    rw [sub_eq_add_neg, twist_add]
-    linear_combination -(σ • b.repr f i) * twist_mul_twist_neg v σ.toRingEquiv -
-      twist v σ.toRingEquiv * heq
-  · intro hc
-    refine mem_hodgeTateMaps.mpr fun x ↦ ?_
-    have hbx := Filter.eventually_all.mpr fun i ↦ (mem_hodgeTateMaps.mp (hb i)) x
-    filter_upwards [hbx, Filter.eventually_all.mpr fun i ↦ mem_twistSpace.mp (hc i)] with
-      g hbg hcg
-    rw [hfx (ρ g x), hfx x, Finset.smul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [hbg i, smul_mul', hcg i, sub_eq_add_neg, twist_add]
-    linear_combination -(b.repr f i * twist (-k i) (j g).toRingEquiv * j g • b i x) *
-      twist_neg_mul_twist v (j g).toRingEquiv
-
-/-- Given a finite `ℂ_[p]`-basis `b` of `T →ₛₗ[γ] ℂ_[p]` with `b i ∈ hodgeTateMaps j ρ γ (k i)`,
-sending `f` to its `b`-coordinates gives a `PadicAlgCl p`-linear equivalence between
-`hodgeTateMaps j ρ γ v` and `∀ i : ι, twistSpace j (v - k i)`. -/
-noncomputable def hodgeTateMapsEquivPi {b : Basis ι ℂ_[p] (T →ₛₗ[γ] ℂ_[p])} {k : ι → ℤ}
-    (hb : ∀ i : ι, b i ∈ hodgeTateMaps j ρ γ (k i)) (v : ℤ) :
-    hodgeTateMaps j ρ γ v ≃ₗ[PadicAlgCl p] ∀ i : ι, twistSpace j (v - k i) where
-  toFun f i := ⟨b.repr f.val i, (mem_hodgeTateMaps_iff_repr hb).mp f.property i⟩
-  invFun g := ⟨b.repr.symm (Finsupp.equivFunOnFinite.symm fun i ↦ (g i).val),
-    (mem_hodgeTateMaps_iff_repr hb).mpr fun i ↦ by simp [(g i).property]⟩
-  left_inv f := Subtype.ext (by simp)
-  right_inv g := by ext i; simp
-  map_add' f g := by ext i; simp
-  map_smul' a f := by
-    ext i
-    simp only [Pi.smul_apply, RingHom.id_apply, SetLike.val_smul]
-    rw [← algebraMap_smul ℂ_[p] a f.val, map_smul, Finsupp.coe_smul, Pi.smul_apply,
-      algebraMap_smul]
-
-@[simp]
-theorem hodgeTateMapsEquivPi_apply {b : Basis ι ℂ_[p] (T →ₛₗ[γ] ℂ_[p])} {k : ι → ℤ}
-    (hb : ∀ i : ι, b i ∈ hodgeTateMaps j ρ γ (k i)) (v : ℤ)
-    (f : hodgeTateMaps j ρ γ v) (i : ι) :
-    ((hodgeTateMapsEquivPi hb v f i : twistSpace j (v - k i)) : ℂ_[p]) = b.repr f.val i := by
-  rfl
-
-@[simp]
-theorem hodgeTateMapsEquivPi_symm_apply {b : Basis ι ℂ_[p] (T →ₛₗ[γ] ℂ_[p])} {k : ι → ℤ}
-    (hb : ∀ i : ι, b i ∈ hodgeTateMaps j ρ γ (k i)) (v : ℤ)
-    (g : ∀ i : ι, twistSpace j (v - k i)) :
-    ((hodgeTateMapsEquivPi hb v).symm g : T →ₛₗ[γ] ℂ_[p]) =
-      b.repr.symm (Finsupp.equivFunOnFinite.symm fun i ↦ (g i : ℂ_[p])) := by
-  rfl
-
-end BasisCoords
 
 section Pairing
 
