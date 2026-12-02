@@ -270,7 +270,7 @@ theorem integrableOn_image_iff_of_map_withDensity (hSm : MeasurableSet S)
   rw [IntegrableOn, ← map_domRestrict_comap_withDensity hSm hT hmap, hT.integrable_map_iff,
     Set.domRestrict_eq, ← Function.comp_assoc, ← integrableOn_iff_comap_subtypeVal hSm,
     IntegrableOn, restrict_withDensity hSm, integrable_withDensity_iff_integrable_smul₀' hJ hJ_lt]
-  rfl
+  simp only [IntegrableOn, Function.comp_apply]
 
 /-- Under the hypotheses of `setLIntegral_image_eq_of_map_withDensity`, Bochner integrals over
 `T '' S` against `σ` are integrals over `S` against `ρ` weighted by `J`. The integrand need not be

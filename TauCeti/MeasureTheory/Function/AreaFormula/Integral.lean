@@ -8,6 +8,8 @@ module
 public import TauCeti.MeasureTheory.Function.AreaFormula.Basic
 import TauCeti.Analysis.InnerProductSpace.NormDet
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.MeasureTheory.Measure.ChangeOfVariables
+import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
 # Weighted area integration on injective regular parametrizations
@@ -23,8 +25,11 @@ These results concern the regular injective case; singular derivatives and multi
 not treated here.
 
 The construction uses `MeasureTheory.lintegral_normDet_fderiv_eq_euclideanHausdorffMeasure_image`.
-The measure transport and integral proofs adapt Mathlib's determinant change of variables in
-`Mathlib.MeasureTheory.Function.Jacobian` to rectangular derivatives and `normDet`.
+The measure transport adapts Mathlib's determinant change of variables in
+`Mathlib.MeasureTheory.Function.Jacobian` to rectangular derivatives and `normDet`. The integral
+formulas follow from it by `MeasureTheory.setLIntegral_image_eq_of_map_withDensity`,
+`MeasureTheory.integrableOn_image_iff_of_map_withDensity` and
+`MeasureTheory.setIntegral_image_eq_of_map_withDensity`.
 
 ## References
 
@@ -72,6 +77,29 @@ theorem restrict_map_withDensity_normDet_fderiv_eq_euclideanHausdorffMeasure
   simp only [mem_image, mem_preimage, domRestrict_apply, mem_inter_iff]
   aesop
 
+/-- The pushforward identity of
+`restrict_map_withDensity_normDet_fderiv_eq_euclideanHausdorffMeasure`, written with the
+parametrization itself in place of its subtype restriction. -/
+private theorem map_withDensity_normDet_fderiv_eq_euclideanHausdorffMeasure
+    (hs : MeasurableSet s) (hd : ∀ x ∈ s, DifferentiableAt ℝ f x)
+    (hinj : ∀ x ∈ s, Injective (fderiv ℝ f x)) (hf : InjOn f s) :
+    ((volume.restrict s).withDensity fun x ↦ ENNReal.ofReal (fderiv ℝ f x).normDet).map f =
+      (μHE[finrank ℝ U]).restrict (f '' s) := by
+  have hcont : ContinuousOn f s := fun x hx ↦ (hd x hx).continuousAt.continuousWithinAt
+  have hF : AEMeasurable f ((volume.withDensity fun x ↦
+      ENNReal.ofReal (fderiv ℝ f x).normDet).restrict s) := by
+    rw [restrict_withDensity hs]
+    exact (hcont.aemeasurable hs).mono_ac (withDensity_absolutelyContinuous _ _)
+  rw [← restrict_withDensity hs, ← Measure.map_domRestrict_comap_subtypeVal _ hs hF,
+    restrict_map_withDensity_normDet_fderiv_eq_euclideanHausdorffMeasure hs hd hinj hf]
+
+omit [MeasurableSpace V] [BorelSpace V] in
+/-- The Jacobian density `x ↦ ENNReal.ofReal (fderiv ℝ f x).normDet` is measurable. -/
+private theorem aemeasurable_ofReal_normDet_fderiv (μ : Measure U) :
+    AEMeasurable (fun x ↦ ENNReal.ofReal (fderiv ℝ f x).normDet) μ :=
+  (ENNReal.measurable_ofReal.comp
+    (ContinuousLinearMap.continuous_normDet.measurable.comp (measurable_fderiv ℝ f))).aemeasurable
+
 /-- Weighted area integration for an injective regular parametrization, with normalized
 Hausdorff measure in the target. The weight need not be measurable. -/
 theorem lintegral_image_eq_lintegral_normDet_fderiv_mul
@@ -80,15 +108,9 @@ theorem lintegral_image_eq_lintegral_normDet_fderiv_mul
     ∫⁻ y in f '' s, g y ∂μHE[finrank ℝ U] =
       ∫⁻ x in s, ENNReal.ofReal (fderiv ℝ f x).normDet * g (f x) := by
   have hcont : ContinuousOn f s := fun x hx ↦ (hd x hx).continuousAt.continuousWithinAt
-  rw [← restrict_map_withDensity_normDet_fderiv_eq_euclideanHausdorffMeasure hs hd hinj hf,
-    (hcont.measurableEmbedding hs hf).lintegral_map]
-  simp only [domRestrict_apply, ← Function.comp_apply (f := g)]
-  rw [← (MeasurableEmbedding.subtypeVal hs).lintegral_map, map_comap_subtypeVal hs,
-    setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀ _ _ _ hs]
-  · rfl
-  · exact Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top
-  · exact (ENNReal.measurable_ofReal.comp
-      (ContinuousLinearMap.continuous_normDet.measurable.comp (measurable_fderiv ℝ f))).aemeasurable
+  exact setLIntegral_image_eq_of_map_withDensity hs (hcont.measurableEmbedding hs hf)
+    (aemeasurable_ofReal_normDet_fderiv _) (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)
+    (map_withDensity_normDet_fderiv_eq_euclideanHausdorffMeasure hs hd hinj hf) g
 
 /-- The weighted injective area formula written with a weight on the parameter space.
 The inverse on the image is unambiguous by injectivity on `s`. -/
@@ -110,17 +132,10 @@ theorem integrableOn_image_iff_integrableOn_normDet_fderiv_smul
     IntegrableOn g (f '' s) μHE[finrank ℝ U] ↔
       IntegrableOn (fun x ↦ (fderiv ℝ f x).normDet • g (f x)) s := by
   have hcont : ContinuousOn f s := fun x hx ↦ (hd x hx).continuousAt.continuousWithinAt
-  rw [IntegrableOn,
-    ← restrict_map_withDensity_normDet_fderiv_eq_euclideanHausdorffMeasure hs hd hinj hf,
-    (hcont.measurableEmbedding hs hf).integrable_map_iff]
-  simp only [domRestrict_eq, ← Function.comp_assoc]
-  rw [← (MeasurableEmbedding.subtypeVal hs).integrable_map_iff, map_comap_subtypeVal hs,
-    restrict_withDensity hs, integrable_withDensity_iff_integrable_smul₀']
-  · simp only [ENNReal.toReal_ofReal (LinearMap.normDet_nonneg _), Function.comp_apply,
-      IntegrableOn]
-  · exact (ENNReal.measurable_ofReal.comp
-      (ContinuousLinearMap.continuous_normDet.measurable.comp (measurable_fderiv ℝ f))).aemeasurable
-  · exact Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top
+  simpa only [ENNReal.toReal_ofReal (LinearMap.normDet_nonneg _)] using
+    integrableOn_image_iff_of_map_withDensity hs (hcont.measurableEmbedding hs hf)
+      (aemeasurable_ofReal_normDet_fderiv _) (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)
+      (map_withDensity_normDet_fderiv_eq_euclideanHausdorffMeasure hs hd hinj hf) g
 
 /-- Bochner area integration for an injective regular parametrization. Integrability can be
 checked by `integrableOn_image_iff_integrableOn_normDet_fderiv_smul`. -/
@@ -130,15 +145,9 @@ theorem integral_image_eq_integral_normDet_fderiv_smul
     ∫ y in f '' s, g y ∂μHE[finrank ℝ U] =
       ∫ x in s, (fderiv ℝ f x).normDet • g (f x) := by
   have hcont : ContinuousOn f s := fun x hx ↦ (hd x hx).continuousAt.continuousWithinAt
-  rw [← restrict_map_withDensity_normDet_fderiv_eq_euclideanHausdorffMeasure hs hd hinj hf,
-    (hcont.measurableEmbedding hs hf).integral_map]
-  simp only [domRestrict_apply, ← Function.comp_apply (f := g)]
-  rw [← (MeasurableEmbedding.subtypeVal hs).integral_map, map_comap_subtypeVal hs,
-    setIntegral_withDensity_eq_setIntegral_toReal_smul₀]
-  · simp only [ENNReal.toReal_ofReal (LinearMap.normDet_nonneg _)]
-  · exact (ENNReal.measurable_ofReal.comp
-      (ContinuousLinearMap.continuous_normDet.measurable.comp (measurable_fderiv ℝ f))).aemeasurable
-  · exact Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top
-  · exact hs
+  simpa only [ENNReal.toReal_ofReal (LinearMap.normDet_nonneg _)] using
+    setIntegral_image_eq_of_map_withDensity hs (hcont.measurableEmbedding hs hf)
+      (aemeasurable_ofReal_normDet_fderiv _) (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)
+      (map_withDensity_normDet_fderiv_eq_euclideanHausdorffMeasure hs hd hinj hf) g
 
 end TauCeti
