@@ -454,7 +454,7 @@ theorem intervalIntegral_add_zsmul_eq' (hper : Periodic f T) (n : ℤ) (t : ℝ)
 theorem intervalIntegral_eq_two_smul_of_even (hper : Periodic f T) (heven : Function.Even f) :
     ∫ x in (0 : ℝ)..T, f x = (2 : ℝ) • ∫ x in (0 : ℝ)..T / 2, f x := by
   rw [← hper.intervalIntegral_neg_div_two_eq, neg_div,
-    intervalIntegral.integral_eq_two_smul_of_even heven]
+    intervalIntegral.integral_eq_two_smul_of_even (.of_forall heven)]
 
 /-- An even `T`-periodic function integrates over `n` periods, from `t` to `t + n T`, to `2 n` times
 its integral from `0` to `T / 2`; no integrability hypothesis is needed. -/

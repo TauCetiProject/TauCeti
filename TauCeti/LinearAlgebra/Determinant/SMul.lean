@@ -192,12 +192,12 @@ noncomputable def baseChangeFinsuppEquiv {ι : Type*} [DecidableEq ι] (κ : Mod
     map_smul' c z := by
       induction z using TensorProduct.inductionOn with
       | add x y hx hy =>
-        simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe,
+        simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
           smul_add, map_add] at hx hy ⊢
         rw [hx, hy]
       | tmul x v =>
         ext i
-        simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe,
+        simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
           baseChangeModule_smul_tmul, TensorProduct.equivFinsuppOfBasisLeft_apply_tmul_apply,
           Finsupp.smul_apply, RingHom.id_apply]
         exact (smul_comm c (κ.repr x i) v).symm }

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.SurfaceMeasure
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GlobalExtension
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Kernel
+import TauCeti.Analysis.Sobolev.W1p.Locality
 import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -332,8 +333,7 @@ private theorem W1p.frontierTrace_contDiffSMul_restrictL_ofTestFunctionₗ_ae
 
 /-- **The trace commutes with smooth bounded multiplication.** On a bounded Lipschitz domain, for
 `1 ≤ p < ∞`, the trace of `ψ u` is `ψ` times the trace of `u`, for every smooth `ψ` bounded
-together with its gradient on `Ω`. The density argument is adapted from the flat version
-`TauCeti.W1p.hyperplaneTrace_contDiffSMul_ae` in `TauCeti.Analysis.Sobolev.Trace.Multiplication`. -/
+together with its gradient on `Ω`. -/
 theorem W1p.frontierTrace_contDiffSMul_ae (hp : p ≠ (∞ : ℝ≥0∞))
     (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hb : Bornology.IsBounded (Ω : Set (WithLp 2 (ℝ × E)))) (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
@@ -341,36 +341,11 @@ theorem W1p.frontierTrace_contDiffSMul_ae (hp : p ≠ (∞ : ℝ≥0∞))
     W1p.frontierTrace hp hΩ hb (W1p.contDiffSMul ψ hψ hM hψM hgM u) =ᵐ[
       (μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
         (frontier (Ω : Set (WithLp 2 (ℝ × E))))]
-      fun x => ψ x * W1p.frontierTrace hp hΩ hb u x := by
-  let σ := (μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
-    (frontier (Ω : Set (WithLp 2 (ℝ × E))))
-  -- The frontier lies in the closure of `Ω`, where `ψ` is still bounded by `M`.
-  have hB : MemLp ψ ∞ σ := memLp_top_of_bound hψ.continuous.aestronglyMeasurable M <|
-    (ae_restrict_mem isClosed_frontier.measurableSet).mono fun x hx =>
-      closure_minimal (fun y hy => (Real.norm_eq_abs _).trans_le (hψM y hy))
-        (isClosed_le hψ.continuous.norm continuous_const) (frontier_subset_closure hx)
-  let T : Lp ℝ p σ →L[ℝ] Lp ℝ p σ :=
-    (ContinuousLinearMap.lsmul ℝ ℝ).holderL σ ∞ p p (hB.toLp ψ)
-  have hT (f : Lp ℝ p σ) : T f =ᵐ[σ] fun x => ψ x * f x := by
-    filter_upwards [(ContinuousLinearMap.lsmul ℝ ℝ).coeFn_holder (r := p) (hB.toLp ψ) f,
-      hB.coeFn_toLp] with x hx hψx
-    simpa only [T, ContinuousLinearMap.holderL_apply_apply, hψx,
-      ContinuousLinearMap.lsmul_apply, smul_eq_mul] using hx
-  -- Both sides are continuous in `u`, so it suffices to check restrictions of test functions.
-  have heq : W1p.frontierTrace hp hΩ hb (W1p.contDiffSMul ψ hψ hM hψM hgM u) =
-      T (W1p.frontierTrace hp hΩ hb u) := by
-    refine (W1p.denseRange_restrictL_ofTestFunctionₗ_top hp hΩ hb).induction_on u
-      (isClosed_eq ?_ ?_) fun φ => ?_
-    · exact ((W1p.frontierTrace hp hΩ hb).continuous.comp
-        (W1p.contDiffSMulL ψ hψ hM hψM hgM).continuous).congr fun v =>
-          congrArg _ (W1p.contDiffSMulL_apply hψ hM hψM hgM v)
-    · exact T.continuous.comp (W1p.frontierTrace hp hΩ hb).continuous
-    have hφ := W1p.frontierTrace_ae_eq_of_continuousOn hp hΩ hb φ.continuous.continuousOn
-      (W1p.value_restrictL_ofTestFunctionₗ_ae le_top φ)
-    exact Lp.ext <| (W1p.frontierTrace_contDiffSMul_restrictL_ofTestFunctionₗ_ae hp hΩ hb hψ hM hψM
-      hgM φ).trans ((hT _).trans (Filter.EventuallyEq.rfl.mul hφ)).symm
-  exact (Filter.EventuallyEq.of_eq (congrArg (fun f : Lp ℝ p σ => (f : WithLp 2 (ℝ × E) → ℝ))
-    heq)).trans (hT _)
+      fun x => ψ x * W1p.frontierTrace hp hΩ hb u x :=
+  W1p.apply_contDiffSMul_ae_of_denseRange (W1p.denseRange_restrictL_ofTestFunctionₗ_top hp hΩ hb)
+    (fun _ _ hf hu => W1p.frontierTrace_ae_eq_of_continuousOn hp hΩ hb hf hu)
+    ((ae_restrict_mem isClosed_frontier.measurableSet).mono fun _ hx => frontier_subset_closure hx)
+    hψ hM hψM hgM u
 
 /-- **A local chart trace on the frontier is the trace of the cutoff product.** On a bounded
 Lipschitz domain, for `1 ≤ p < ∞`, the frontier version of the local trace through a Lipschitz

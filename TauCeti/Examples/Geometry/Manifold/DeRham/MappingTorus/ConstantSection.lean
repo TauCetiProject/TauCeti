@@ -198,7 +198,7 @@ theorem translationOrbit_apply (x : SeamedArea.T2) (t : unitInterval) :
 private def firstCoordinateCircleMap
     (γ : SeamedPath (Diffeomorph.refl (𝓘(ℝ).prod 𝓘(ℝ)) SeamedArea.T2 ∞).toHomeomorph.symm) :
     C(Circle, Circle) :=
-  (AddCircle.homeomorphCircle one_ne_zero : C(UnitAddCircle, Circle)).comp
+  (AddCircle.homeomorphCircle one_ne_zero).toContinuousMap.comp
     (circleMapHomeomorphClosedUnitPath.symm
       (SeamedPath.idHomeomorph UnitAddCircle
         (SeamedPath.map (ContinuousMap.fst) (fun _ ↦ rfl) γ)))
@@ -212,7 +212,7 @@ private theorem firstCoordinateCircleMap_unitToCircle
     (t : unitInterval) :
     firstCoordinateCircleMap γ (unitToCircle t) =
       AddCircle.homeomorphCircle one_ne_zero (γ.val t).1 := by
-  simp only [firstCoordinateCircleMap, ContinuousMap.comp_apply, ContinuousMap.coe_ofClass,
+  simp only [firstCoordinateCircleMap, ContinuousMap.comp_apply,
     circleMapHomeomorphClosedUnitPath_symm_unitToCircle, SeamedPath.coe_idHomeomorph]
   exact congrArg (AddCircle.homeomorphCircle one_ne_zero) (SeamedPath.map_apply _ _ γ t)
 
