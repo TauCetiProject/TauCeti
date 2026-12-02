@@ -741,6 +741,48 @@ end Tensor
 
 variable {n : ℕ}
 
+/-- **The arithmetic of the shifted estimate.** Suppose the zero-order bound
+`μ ‖v‖ ≤ 4 C₁ ‖f‖`, the Hessian bound `D ≤ C₂ (‖f + μ v‖ + ρ ‖v‖)` given by the estimate without
+shift with `ρ ≤ μ`, and the interpolation inequality `G ≤ ε D + (K / ε) ‖v‖` with the step
+`ε = 1 / √μ`. Then `μ ‖v‖ + √μ G + D ≤ (4 C₁ + 2 C₂ (1 + 8 C₁) + 4 K C₁) ‖f‖`. -/
+private theorem mul_norm_add_sqrt_mul_add_le {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {f v : E} {μ ρ K G D : ℝ} {C₁ C₂ : ℝ≥0} (hμ : 0 < μ) (hρ : ρ ≤ μ)
+    (hK : 0 ≤ K) (hU : μ * ‖v‖ ≤ 4 * C₁ * ‖f‖) (hD : D ≤ C₂ * (‖f + μ • v‖ + ρ * ‖v‖))
+    (hG : G ≤ (√μ)⁻¹ * D + K / (√μ)⁻¹ * ‖v‖) :
+    μ * ‖v‖ + √μ * G + D ≤ (4 * C₁ + 2 * C₂ * (1 + 8 * C₁) + 4 * K * C₁) * ‖f‖ := by
+  -- The Hessian, by `‖f + μ v‖ ≤ ‖f‖ + μ ‖v‖`, `ρ ≤ μ` and the zero-order bound.
+  have hD' : D ≤ C₂ * (1 + 8 * C₁) * ‖f‖ := by
+    have hfU : ‖f + μ • v‖ ≤ ‖f‖ + μ * ‖v‖ := by
+      refine (norm_add_le _ _).trans_eq ?_
+      rw [norm_smul, Real.norm_of_nonneg hμ.le]
+    have hr : ρ * ‖v‖ ≤ μ * ‖v‖ := mul_le_mul_of_nonneg_right hρ (norm_nonneg _)
+    calc D ≤ C₂ * (‖f + μ • v‖ + ρ * ‖v‖) := hD
+      _ ≤ C₂ * (‖f‖ + μ * ‖v‖ + μ * ‖v‖) := by gcongr
+      _ ≤ C₂ * (‖f‖ + 4 * C₁ * ‖f‖ + 4 * C₁ * ‖f‖) := by gcongr
+      _ = C₂ * (1 + 8 * C₁) * ‖f‖ := by ring
+  -- The gradient: multiply the interpolation inequality by `√μ`.
+  have hG' : √μ * G ≤ D + K * (μ * ‖v‖) := by
+    calc √μ * G ≤ √μ * ((√μ)⁻¹ * D + K / (√μ)⁻¹ * ‖v‖) := by gcongr
+      _ = D + K * (√μ * √μ * ‖v‖) := by field_simp
+      _ = _ := by rw [Real.mul_self_sqrt hμ.le]
+  have hU' := mul_le_mul_of_nonneg_left hU hK
+  calc μ * ‖v‖ + √μ * G + D ≤ μ * ‖v‖ + (D + K * (μ * ‖v‖)) + D := by gcongr
+    _ ≤ 4 * C₁ * ‖f‖ + (C₂ * (1 + 8 * C₁) * ‖f‖ + K * (4 * C₁ * ‖f‖)) +
+        C₂ * (1 + 8 * C₁) * ‖f‖ := by gcongr
+    _ = _ := by ring
+
+/-- A function `u ∈ W^{2,p}(Ω)` with `μ ‖u‖ + √μ ‖∇u‖ + ‖D²u‖ ≤ 0` for some `μ > 0` is zero. -/
+private theorem eq_zero_of_mul_norm_add_sqrt_mul_norm_add_norm_le_zero
+    {Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+    {u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Ω p 2} {μ : ℝ} (hμ : 0 < μ)
+    (h : μ * ‖Wkp.value 2 u‖ + √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ +
+      ‖Wkp.iteratedGradient 1 u‖ ≤ 0) : u = 0 := by
+  have hv : ‖Wkp.value 2 u‖ = 0 := by
+    have := mul_nonneg (Real.sqrt_nonneg μ) (norm_nonneg (Wkp.iteratedGradient 0
+      (Wkp.lowerOrder 1 u)))
+    nlinarith [norm_nonneg (Wkp.value 2 u), norm_nonneg (Wkp.iteratedGradient 1 u)]
+  exact Wkp.ext 2 (by rw [norm_eq_zero.1 hv, ← Wkp.valueL_apply, map_zero])
+
 /-- **The zero-order term of the shifted estimate.** For `1 < p < ∞` there is `C`, depending on
 `n`, `p`, `λ`, `Λ`, such that for every uniformly elliptic coefficient field `a` of vanishing mean
 oscillation there is `λ₀ > 0` with `μ ‖u‖ ≤ C ‖∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u‖` on `W^{2,p}(ℝ^{n+1})` for
@@ -807,43 +849,19 @@ theorem exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_sum_mul_inner_sub_mul_e
   obtain ⟨r₁, -, hest⟩ := hC₂ hvmo hell
   refine ⟨max lam₁ ((r₁ ^ 2)⁻¹), lt_max_of_lt_left hlam₁, fun μ hμ u f heq => ?_⟩
   have hμ0 : 0 < μ := hlam₁.trans_le ((le_max_left _ _).trans hμ)
-  have hU := hval μ ((le_max_left _ _).trans hμ) u f heq
-  set U := ‖Wkp.value 2 u‖
-  set D := ‖Wkp.iteratedGradient 1 u‖
-  -- The Hessian: the equation `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f + μ u` and the estimate without shift.
-  have hD : D ≤ C₂ * (1 + 8 * C₁) * ‖f‖ := by
-    have heq' : ∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x
-        (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ = (f + μ • Wkp.value 2 u) x := by
-      filter_upwards [heq, (Lp.coeFn_add f (μ • Wkp.value 2 u)).filter_mono
-        Measure.ae_le_ae_restrict_coe_opens_top, (Lp.coeFn_smul μ (Wkp.value 2 u)).filter_mono
-        Measure.ae_le_ae_restrict_coe_opens_top] with x hx h1 h2
-      rw [h1, Pi.add_apply, h2, Pi.smul_apply, smul_eq_mul, ← hx]
-      ring
-    have hr : (r₁ ^ 2)⁻¹ * U ≤ μ * U :=
-      mul_le_mul_of_nonneg_right ((le_max_right _ _).trans hμ) (norm_nonneg _)
-    have hfU : ‖f + μ • Wkp.value 2 u‖ ≤ ‖f‖ + μ * U := by
-      refine (norm_add_le _ _).trans_eq ?_
-      rw [norm_smul, Real.norm_of_nonneg hμ0.le]
-    calc D ≤ C₂ * (‖f + μ • Wkp.value 2 u‖ + (r₁ ^ 2)⁻¹ * U) := hest u _ heq'
-      _ ≤ C₂ * (‖f‖ + μ * U + μ * U) := by gcongr
-      _ ≤ C₂ * (‖f‖ + 4 * C₁ * ‖f‖ + 4 * C₁ * ‖f‖) := by gcongr
-      _ = C₂ * (1 + 8 * C₁) * ‖f‖ := by ring
-  -- The gradient, by the interpolation inequality with the step `1 / √μ`.
-  have hG : √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ ≤
-      D + ((n + 1 : ℕ) : ℝ) ^ 2 * (μ * U) := by
-    have hsq : 0 < √μ := Real.sqrt_pos.2 hμ0
-    have h := Wkp.norm_iteratedGradient_lowerOrder_le hp_top u (inv_pos.2 hsq)
-    rw [finrank_euclideanSpace_fin] at h
-    calc √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖
-        ≤ √μ * ((√μ)⁻¹ * D + ((n + 1 : ℕ) : ℝ) ^ 2 / (√μ)⁻¹ * U) := by gcongr
-      _ = D + ((n + 1 : ℕ) : ℝ) ^ 2 * (√μ * √μ * U) := by field_simp
-      _ = _ := by rw [Real.mul_self_sqrt hμ0.le]
-  have hU' := mul_le_mul_of_nonneg_left hU (sq_nonneg ((n + 1 : ℕ) : ℝ))
-  calc μ * U + √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ + D
-      ≤ μ * U + (D + ((n + 1 : ℕ) : ℝ) ^ 2 * (μ * U)) + D := by gcongr
-    _ ≤ 4 * C₁ * ‖f‖ + (C₂ * (1 + 8 * C₁) * ‖f‖ + ((n + 1 : ℕ) : ℝ) ^ 2 * (4 * C₁ * ‖f‖)) +
-        C₂ * (1 + 8 * C₁) * ‖f‖ := by gcongr
-    _ = _ := by push_cast; ring
+  have heq' : ∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x
+      (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ = (f + μ • Wkp.value 2 u) x := by
+    filter_upwards [heq, (Lp.coeFn_add f (μ • Wkp.value 2 u)).filter_mono
+      Measure.ae_le_ae_restrict_coe_opens_top, (Lp.coeFn_smul μ (Wkp.value 2 u)).filter_mono
+      Measure.ae_le_ae_restrict_coe_opens_top] with x hx h1 h2
+    rw [h1, Pi.add_apply, h2, Pi.smul_apply, smul_eq_mul, ← hx]
+    ring
+  have hG := Wkp.norm_iteratedGradient_lowerOrder_le hp_top u (inv_pos.2 (Real.sqrt_pos.2 hμ0))
+  rw [finrank_euclideanSpace_fin] at hG
+  refine (mul_norm_add_sqrt_mul_add_le hμ0 ((le_max_right _ _).trans hμ) (sq_nonneg _)
+    (hval μ ((le_max_left _ _).trans hμ) u f heq) (hest u _ heq') hG).trans_eq ?_
+  push_cast
+  ring
 
 /-- **Uniqueness for the shifted equation.** For `1 < p < ∞` and a uniformly elliptic coefficient
 field `a` of vanishing mean oscillation on `ℝ^{n+1}`, there is `λ₀ > 0` such that for `μ ≥ λ₀` the
@@ -867,12 +885,7 @@ theorem exists_forall_eq_zero_of_sum_mul_inner_sub_mul_eq_zero_of_memVMO (hp : 1
       with x hx h0
     rw [hx, h0, Pi.zero_apply])
   rw [norm_zero, mul_zero] at h
-  have hv : ‖Wkp.value 2 u‖ = 0 := by
-    have := mul_nonneg (Real.sqrt_nonneg μ) (norm_nonneg (Wkp.iteratedGradient 0
-      (Wkp.lowerOrder 1 u)))
-    nlinarith [norm_nonneg (Wkp.value 2 u), norm_nonneg (Wkp.iteratedGradient 1 u),
-      hlam₀.trans_le hμ]
-  exact Wkp.ext 2 (by rw [norm_eq_zero.1 hv, ← Wkp.valueL_apply, map_zero])
+  exact eq_zero_of_mul_norm_add_sqrt_mul_norm_add_norm_le_zero (hlam₀.trans_le hμ) h
 
 /-! ### The estimate on a half-space -/
 
@@ -1084,43 +1097,20 @@ theorem
   obtain ⟨r₁, -, hest⟩ := hC₂ hvmo hell
   refine ⟨max lam₁ ((r₁ ^ 2)⁻¹), lt_max_of_lt_left hlam₁, fun μ hμ H ν c₀ hν hH u hu f heq => ?_⟩
   have hμ0 : 0 < μ := hlam₁.trans_le ((le_max_left _ _).trans hμ)
-  have hU := hval μ ((le_max_left _ _).trans hμ) hν hH u hu f heq
-  set U := ‖Wkp.value 2 u‖
-  set D := ‖Wkp.iteratedGradient 1 u‖
-  -- The Hessian: the equation `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f + μ u` and the estimate without shift.
-  have hD : D ≤ C₂ * (1 + 8 * C₁) * ‖f‖ := by
-    have heq' : ∀ᵐ x ∂volume.restrict (H : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-        ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
-          EuclideanSpace.single j 1⟫_ℝ = (f + μ • Wkp.value 2 u) x := by
-      filter_upwards [heq, Lp.coeFn_add f (μ • Wkp.value 2 u), Lp.coeFn_smul μ (Wkp.value 2 u)]
-        with x hx h1 h2
-      rw [h1, Pi.add_apply, h2, Pi.smul_apply, smul_eq_mul, ← hx]
-      ring
-    have hr : (r₁ ^ 2)⁻¹ * U ≤ μ * U :=
-      mul_le_mul_of_nonneg_right ((le_max_right _ _).trans hμ) (norm_nonneg _)
-    have hfU : ‖f + μ • Wkp.value 2 u‖ ≤ ‖f‖ + μ * U := by
-      refine (norm_add_le _ _).trans_eq ?_
-      rw [norm_smul, Real.norm_of_nonneg hμ0.le]
-    calc D ≤ C₂ * (‖f + μ • Wkp.value 2 u‖ + (r₁ ^ 2)⁻¹ * U) := hest hν hH u hu _ heq'
-      _ ≤ C₂ * (‖f‖ + μ * U + μ * U) := by gcongr
-      _ ≤ C₂ * (‖f‖ + 4 * C₁ * ‖f‖ + 4 * C₁ * ‖f‖) := by gcongr
-      _ = C₂ * (1 + 8 * C₁) * ‖f‖ := by ring
-  -- The gradient, by the interpolation inequality on `H` with the step `1 / √μ`.
-  have hG : √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ ≤
-      D + 4 * ((n + 1 : ℕ) : ℝ) ^ 2 * (μ * U) := by
-    have hsq : 0 < √μ := Real.sqrt_pos.2 hμ0
-    have h := Wkp.norm_iteratedGradient_lowerOrder_le_of_inner_lt hp_top hν hH hu (inv_pos.2 hsq)
-    rw [finrank_euclideanSpace_fin] at h
-    calc √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖
-        ≤ √μ * ((√μ)⁻¹ * D + 4 * ((n + 1 : ℕ) : ℝ) ^ 2 / (√μ)⁻¹ * U) := by gcongr
-      _ = D + 4 * ((n + 1 : ℕ) : ℝ) ^ 2 * (√μ * √μ * U) := by field_simp
-      _ = _ := by rw [Real.mul_self_sqrt hμ0.le]
-  have hU' := mul_le_mul_of_nonneg_left hU (by positivity : (0 : ℝ) ≤ 4 * ((n + 1 : ℕ) : ℝ) ^ 2)
-  calc μ * U + √μ * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ + D
-      ≤ μ * U + (D + 4 * ((n + 1 : ℕ) : ℝ) ^ 2 * (μ * U)) + D := by gcongr
-    _ ≤ 4 * C₁ * ‖f‖ + (C₂ * (1 + 8 * C₁) * ‖f‖ +
-          4 * ((n + 1 : ℕ) : ℝ) ^ 2 * (4 * C₁ * ‖f‖)) + C₂ * (1 + 8 * C₁) * ‖f‖ := by gcongr
-    _ = _ := by push_cast; ring
+  have heq' : ∀ᵐ x ∂volume.restrict (H : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+      ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+        EuclideanSpace.single j 1⟫_ℝ = (f + μ • Wkp.value 2 u) x := by
+    filter_upwards [heq, Lp.coeFn_add f (μ • Wkp.value 2 u), Lp.coeFn_smul μ (Wkp.value 2 u)]
+      with x hx h1 h2
+    rw [h1, Pi.add_apply, h2, Pi.smul_apply, smul_eq_mul, ← hx]
+    ring
+  have hG := Wkp.norm_iteratedGradient_lowerOrder_le_of_inner_lt hp_top hν hH hu
+    (inv_pos.2 (Real.sqrt_pos.2 hμ0))
+  rw [finrank_euclideanSpace_fin] at hG
+  refine (mul_norm_add_sqrt_mul_add_le hμ0 ((le_max_right _ _).trans hμ) (by positivity)
+    (hval μ ((le_max_left _ _).trans hμ) hν hH u hu f heq) (hest hν hH u hu _ heq') hG).trans_eq ?_
+  push_cast
+  ring
 
 /-- **Uniqueness for the shifted equation on a half-space.** For `2 < p < ∞` and a uniformly
 elliptic coefficient field `a` of vanishing mean oscillation on `ℝ^{n+1}`, there is `λ₀ > 0` such
@@ -1151,12 +1141,7 @@ theorem exists_forall_eq_zero_of_sum_mul_inner_sub_mul_eq_zero_of_memVMO_of_inne
       (Fin (n + 1)))))] with x hx h0
     rw [hx, h0, Pi.zero_apply])
   rw [norm_zero, mul_zero] at h
-  have hv : ‖Wkp.value 2 u‖ = 0 := by
-    have := mul_nonneg (Real.sqrt_nonneg μ) (norm_nonneg (Wkp.iteratedGradient 0
-      (Wkp.lowerOrder 1 u)))
-    nlinarith [norm_nonneg (Wkp.value 2 u), norm_nonneg (Wkp.iteratedGradient 1 u),
-      hlam₀.trans_le hμ]
-  exact Wkp.ext 2 (by rw [norm_eq_zero.1 hv, ← Wkp.valueL_apply, map_zero])
+  exact eq_zero_of_mul_norm_add_sqrt_mul_norm_add_norm_le_zero (hlam₀.trans_le hμ) h
 
 end PDE
 
