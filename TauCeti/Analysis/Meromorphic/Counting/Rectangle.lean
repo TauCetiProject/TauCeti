@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Meromorphic.Counting.Basic
 public import Mathlib.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.Rectangle
 import TauCeti.Topology.Order.Interval.Basic
 import Mathlib.Topology.Algebra.Group.Order
 
@@ -25,9 +26,10 @@ As the upper height increases, the zero count is monotone and locally constant f
 right, even at a height carrying zeros. The symmetric closed-rectangle count has the same
 properties as both height bounds expand. In particular both counts are right-continuous.
 These facts allow an asymptotic zero-counting formula to pass from heights avoiding zeros to
-all heights. The lemma `zeroCount_reProdIm_Icc_eq_add_of_zero` splits a closed rectangle at a
-zero-free horizontal segment. The lemma `zeroCount_reProdIm_Ioc_eq_of_conj` compares a rectangle
-with its reflection when conjugation preserves the positive divisor multiplicities.
+all heights. The lemma `zeroCount_reProdIm_Icc_eq_add_of_zero` splits a product with a closed height
+interval at a zero-free height. The lemma `zeroCount_reProdIm_Ioc_eq_of_conj` uses
+`Complex.conj_bijOn_reProdIm_Ioc` to compare a product with its reflection when conjugation
+preserves the positive divisor multiplicities.
 -/
 
 public section
@@ -141,23 +143,23 @@ theorem zeroCount_reProdIm_Ioc_eq_add
   exact zeroCount_union hdisjoint (zeroCount_support_finite hfirst)
     (zeroCount_support_finite hsecond)
 
-/-- Split the `zeroCount` of a closed rectangle at an intermediate height with no zeros.
-The splitting segment is omitted from both pieces. -/
-theorem zeroCount_reProdIm_Icc_eq_add_of_zero
+/-- Split the `zeroCount` of a product with a closed height interval at a zero-free height.
+The slice at that height is omitted from both pieces. -/
+theorem zeroCount_reProdIm_Icc_eq_add_of_zero {S : Set ℝ}
     (ht12 : t₁ ≤ t₂) (ht23 : t₂ ≤ t₃)
-    (hfinite : ((Icc σ₁ σ₂ ×ℂ Icc t₁ t₃) ∩
+    (hfinite : ((S ×ℂ Icc t₁ t₃) ∩
       Function.support (fun z ↦ (MeromorphicOn.divisor f U z).toNat)).Finite)
-    (hzero : ∀ z ∈ Icc σ₁ σ₂ ×ℂ {t₂}, (MeromorphicOn.divisor f U z).toNat = 0) :
-    zeroCount f U (Icc σ₁ σ₂ ×ℂ Icc t₁ t₃) =
-      zeroCount f U (Icc σ₁ σ₂ ×ℂ Ico t₁ t₂) +
-        zeroCount f U (Icc σ₁ σ₂ ×ℂ Ioc t₂ t₃) := by
-  have hlower : Icc σ₁ σ₂ ×ℂ Ico t₁ t₂ ⊆ Icc σ₁ σ₂ ×ℂ Icc t₁ t₃ :=
+    (hzero : ∀ z ∈ S ×ℂ {t₂}, (MeromorphicOn.divisor f U z).toNat = 0) :
+    zeroCount f U (S ×ℂ Icc t₁ t₃) =
+      zeroCount f U (S ×ℂ Ico t₁ t₂) +
+        zeroCount f U (S ×ℂ Ioc t₂ t₃) := by
+  have hlower : S ×ℂ Ico t₁ t₂ ⊆ S ×ℂ Icc t₁ t₃ :=
     fun z hz ↦ ⟨hz.1, hz.2.1, hz.2.2.le.trans ht23⟩
-  have hupper : Icc σ₁ σ₂ ×ℂ Ioc t₂ t₃ ⊆ Icc σ₁ σ₂ ×ℂ Icc t₁ t₃ :=
+  have hupper : S ×ℂ Ioc t₂ t₃ ⊆ S ×ℂ Icc t₁ t₃ :=
     fun z hz ↦ ⟨hz.1, ht12.trans hz.2.1.le, hz.2.2⟩
   have hcount :
-      zeroCount f U ((Icc σ₁ σ₂ ×ℂ Ico t₁ t₂) ∪ (Icc σ₁ σ₂ ×ℂ Ioc t₂ t₃)) =
-        zeroCount f U (Icc σ₁ σ₂ ×ℂ Icc t₁ t₃) := by
+      zeroCount f U ((S ×ℂ Ico t₁ t₂) ∪ (S ×ℂ Ioc t₂ t₃)) =
+        zeroCount f U (S ×ℂ Icc t₁ t₃) := by
     refine (zeroCount_eq_iff_of_subset (union_subset hlower hupper) hfinite).mpr ?_
     intro z hz
     have him : z.im = t₂ := le_antisymm
@@ -177,16 +179,8 @@ theorem zeroCount_reProdIm_Ioc_eq_of_conj {S : Set ℝ} {a b : ℝ}
     (hconj : ∀ z ∈ S ×ℂ Ioc a b, (MeromorphicOn.divisor f U (conj z)).toNat =
       (MeromorphicOn.divisor f U z).toNat) :
     zeroCount f U (S ×ℂ Ioc a b) = zeroCount f U (S ×ℂ Ico (-b) (-a)) := by
-  have hmem (z : ℂ) : conj z ∈ S ×ℂ Ico (-b) (-a) ↔ z ∈ S ×ℂ Ioc a b := by
-    simp only [mem_reProdIm, conj_re, conj_im, mem_Ico, mem_Ioc, neg_le_neg_iff,
-      neg_lt_neg_iff, and_comm]
-  have hbij : BijOn (conj : ℂ → ℂ) (S ×ℂ Ioc a b) (S ×ℂ Ico (-b) (-a)) := by
-    refine ⟨fun z hz ↦ (hmem z).mpr hz, star_involutive.injective.injOn, ?_⟩
-    intro z hz
-    have hz' : conj (conj z) ∈ S ×ℂ Ico (-b) (-a) := by rwa [starRingEnd_self_apply]
-    exact ⟨conj z, (hmem (conj z)).mp hz', starRingEnd_self_apply z⟩
   simp only [zeroCount_def]
-  exact finsum_mem_eq_of_bijOn _ hbij fun z hz ↦ (hconj z hz).symm
+  exact finsum_mem_eq_of_bijOn _ conj_bijOn_reProdIm_Ioc fun z hz ↦ (hconj z hz).symm
 
 /-- Increasing the upper height cannot decrease the zero count. Only inclusion of the
 closed rectangle up to the larger height in `U` is required. -/
