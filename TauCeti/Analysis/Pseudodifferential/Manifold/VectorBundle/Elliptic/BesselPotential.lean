@@ -154,15 +154,11 @@ theorem exists_projection_sum_norm_toBesselPotentialSpaceCLM_le
         C * ∑ i, ∑ k, ‖SchwartzMap.toBesselPotentialSpaceCLM σ p
           ((e i).cutoffPushforwardSchwartz (he i) (ψ i)
             ((t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord k).toContinuousLinearMap u))‖ := by
-  obtain ⟨-, h₂⟩ := natCast_mul_inv_sub_inv_le_natCast (n := n) hp
-  set D := toSectionChartSobolevSpace he ψ t ρ hρ b (σ - n) with hD
+  obtain ⟨-, h₂⟩ := natCast_mul_inv_sub_inv_le_natCast (n := n) hp.le
+  set D := toSectionChartSobolevSpace he ψ t ρ hρ b (σ - n)
   -- `K` and the sections orthogonal to it are topological complements in `H^{σ - n}(M; E)`.
-  have hK : (K.map D).IsTopCompl
-      (⨅ v : K, (sectionChartSobolevPairing μ he ψ t ρ hρ b v (σ - n)).ker) := by
-    simpa using isTopCompl_map_iInf_ker (K := K) (D := D)
-      (B := sectionChartSobolevPairingₛₗ hμ hψ hρψ hE (σ - n)) fun v _ hv ↦
-        (sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero_iff hμ hψ hρψ).1
-          (by simpa using hv)
+  have hK := isTopCompl_map_toSectionChartSobolevSpace (t := t) (hρ := hρ) (b := b) hμ hE hψ hρψ K
+    (σ - n)
   set proj := (K.map D).projectionL _ hK
   -- On `K` the `H^{σ,p}` norms of the readings are bounded by the `H^{σ - n}` norm.
   choose A hA using fun (j : ν) (l : τ) ↦ LinearMap.exists_norm_le_mul_norm_of_injOn
@@ -175,22 +171,16 @@ theorem exists_projection_sum_norm_toBesselPotentialSpaceCLM_le
     he ψ t ρ hρ b hp hp_top (σ := σ) (τ := σ - n) (by linarith [Nat.cast_nonneg (α := ℝ) n])
     (by linarith)
   refine ⟨(∑ j, ∑ l, |A j l|) * ‖proj‖ * |G|, fun u ↦ ?_⟩
-  obtain ⟨w, hwK, hw⟩ : proj (D u) ∈ K.map D := Submodule.projectionL_apply_mem hK _
-  -- `u - w` is orthogonal to `K`.
-  have huw : D u - proj (D u) ∈
-      ⨅ v : K, (sectionChartSobolevPairing μ he ψ t ρ hρ b v (σ - n)).ker :=
-    Submodule.sub_projection_mem hK.isCompl _
-  refine ⟨w, hwK, fun v hv ↦ ?_, ?_⟩
-  · have h := (Submodule.mem_iInf _).1 huw ⟨v, hv⟩
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ← hw, ← map_sub, hD,
-      sectionChartSobolevPairing_toSectionChartSobolevSpace hμ hψ hρψ] at h
-    exact h
+  obtain ⟨w, hwK, huw, hw⟩ : ∃ w ∈ K, (∀ v ∈ K, ∫ x, complexInnerSection v (u - w) x ∂μ = 0) ∧
+      proj (D u) = D w :=
+    exists_projectionL_toSectionChartSobolevSpace_eq_of_le hμ hψ hρψ K le_rfl hK u
+  refine ⟨w, hwK, huw, ?_⟩
   set X := ∑ i, ∑ k, ‖SchwartzMap.toBesselPotentialSpaceCLM σ p
     ((e i).cutoffPushforwardSchwartz (he i) (ψ i)
       ((t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord k).toContinuousLinearMap u))‖
   have hX : 0 ≤ X := Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
   have hprojw : ‖D w‖ ≤ ‖proj‖ * (|G| * X) := by
-    rw [hw]
+    rw [← hw]
     exact (proj.le_opNorm _).trans (mul_le_mul_of_nonneg_left
       ((hG u).trans (mul_le_mul_of_nonneg_right (le_abs_self G) hX)) (norm_nonneg _))
   calc _ ≤ ∑ j, ∑ l, |A j l| * (‖proj‖ * (|G| * X)) :=
@@ -242,7 +232,7 @@ theorem exists_sum_norm_toBesselPotentialSpaceCLM_le_of_integral_inner_eq_zero
         C * ∑ j, ∑ k, ‖SchwartzMap.toBesselPotentialSpaceCLM s p
           ((e' j).cutoffPushforwardSchwartz (he' j) (φ j)
             ((t' j).cutoffFrameCoeff (χ j) (hχ j) (b'.coord k).toContinuousLinearMap (P u)))‖ := by
-  obtain ⟨h₁, h₂⟩ := natCast_mul_inv_sub_inv_le_natCast (n := n) hp
+  obtain ⟨h₁, h₂⟩ := natCast_mul_inv_sub_inv_le_natCast (n := n) hp.le
   -- A left parametrix `Q` with `Q P - 1` of order `-2n`.
   obtain ⟨Q, hQ, hN⟩ := hPe.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators hP
   have hQP : Q ∘ₗ P - LinearMap.id ∈

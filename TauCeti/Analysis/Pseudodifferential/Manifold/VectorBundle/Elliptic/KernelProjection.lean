@@ -74,6 +74,10 @@ for operators on functions.
 
 ## Main results
 
+* `TauCeti.isTopCompl_map_toSectionChartSobolevSpace`: a finite-dimensional space `K` of smooth
+  sections and the elements of `H^s(M; E)` orthogonal to it are topological complements.
+* `TauCeti.exists_projectionL_toSectionChartSobolevSpace_eq_of_le`: on smooth sections a projection
+  onto `K` along the elements orthogonal to `K` is the `L²`-orthogonal projection onto `K`.
 * `TauCeti.IsSectionClassicalElliptic.isTopCompl_ker_sectionChartSobolevExtension`: the kernel of
   `P_s` and the elements of `H^s(M; E)` orthogonal to the smooth kernel are topological complements.
 * `TauCeti.IsSectionClassicalElliptic.exists_projectionL_toSectionChartSobolevSpace_eq`: on smooth
@@ -138,6 +142,52 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
   (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1)
 
+include hμ hE hψ hρψ in
+/-- **A finite-dimensional space of smooth sections and its orthogonal complement.** On a compact
+manifold with a finite measure `μ` having a smooth positive density, let `E` carry a Hermitian
+metric whose real part is smooth, and `K` a finite-dimensional space of smooth sections of `E`. For
+every real `s`, the image of `K` in `H^s(M; E)` and the elements `x` of `H^s(M; E)` with
+`⟨v, x⟩ = 0` for every `v ∈ K` are topological complements in `H^s(M; E)`. -/
+theorem isTopCompl_map_toSectionChartSobolevSpace
+    (K : Submodule ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) [FiniteDimensional ℂ K] (s : ℝ) :
+    (K.map (toSectionChartSobolevSpace he ψ t ρ hρ b s)).IsTopCompl
+      (⨅ v : K, (sectionChartSobolevPairing μ he ψ t ρ hρ b v s).ker) := by
+  -- The pairing of a section in `K` with itself vanishes only at zero.
+  simpa using isTopCompl_map_iInf_ker (D := toSectionChartSobolevSpace he ψ t ρ hρ b s)
+    (B := sectionChartSobolevPairingₛₗ hμ hψ hρψ hE s) fun v _ hv ↦
+      (sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero_iff hμ hψ hρψ).1
+        (by simpa using hv)
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+include hμ hψ hρψ in
+/-- **Projections onto finite-dimensional spaces of smooth sections are `L²`-orthogonal
+projections.** On a compact manifold with a finite measure `μ` having a smooth positive density,
+let `K` be a space of smooth sections of `E`, `s` real, and `S` a subspace of `H^s(M; E)` contained
+in the image of `K` and topologically complementary to the elements `x` with `⟨v, x⟩ = 0` for every
+`v ∈ K`. For every smooth section `u`, the projection of `u ∈ H^s(M; E)` onto `S` along these
+elements is a `w ∈ K` with `∫ ⟪v, u - w⟫_ℂ dμ = 0` for every `v ∈ K`. -/
+theorem exists_projectionL_toSectionChartSobolevSpace_eq_of_le
+    (K : Submodule ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) {s : ℝ}
+    {S : Submodule ℂ (sectionChartSobolevSpace he ψ t ρ hρ b s)}
+    (hSK : S ≤ K.map (toSectionChartSobolevSpace he ψ t ρ hρ b s))
+    (hS : S.IsTopCompl (⨅ v : K, (sectionChartSobolevPairing μ he ψ t ρ hρ b v s).ker))
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    ∃ w ∈ K, (∀ v ∈ K, ∫ x, complexInnerSection v (u - w) x ∂μ = 0) ∧
+      S.projectionL _ hS (toSectionChartSobolevSpace he ψ t ρ hρ b s u) =
+        toSectionChartSobolevSpace he ψ t ρ hρ b s w := by
+  set k := S.projectionL _ hS (toSectionChartSobolevSpace he ψ t ρ hρ b s u)
+  obtain ⟨w, hw, hkw⟩ : k ∈ K.map (toSectionChartSobolevSpace he ψ t ρ hρ b s) :=
+    hSK (Submodule.projectionL_apply_mem hS _)
+  -- `u - k` is orthogonal to `K`.
+  have huk : toSectionChartSobolevSpace he ψ t ρ hρ b s u - k ∈
+      ⨅ v : K, (sectionChartSobolevPairing μ he ψ t ρ hρ b v s).ker :=
+    Submodule.sub_projection_mem hS.isCompl _
+  refine ⟨w, hw, fun v hv ↦ ?_, hkw.symm⟩
+  have h := (Submodule.mem_iInf _).1 huk ⟨v, hv⟩
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ← hkw, ← map_sub,
+    sectionChartSobolevPairing_toSectionChartSobolevSpace hμ hψ hρψ] at h
+  exact h
+
 include hμ hE hψ hρψ hφ hχφ
 
 namespace IsSectionClassicalElliptic
@@ -163,10 +213,7 @@ theorem isTopCompl_ker_sectionChartSobolevExtension
   have := finiteDimensional_ker_of_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators
     (hN 1).2 (by norm_num)
   rw [hPe.ker_sectionChartSobolevExtension hP hψ hρψ hφ hχφ s]
-  simpa using isTopCompl_map_iInf_ker (D := toSectionChartSobolevSpace he ψ t ρ hρ b s)
-    (B := sectionChartSobolevPairingₛₗ hμ hψ hρψ hE s) fun v _ hv ↦
-      (sectionChartSobolevPairing_toSectionChartSobolevSpace_self_eq_zero_iff hμ hψ hρψ).1
-        (by simpa using hv)
+  exact isTopCompl_map_toSectionChartSobolevSpace hμ hE hψ hρψ _ s
 
 /-- **The kernel projection on smooth sections is the `L²`-orthogonal projection.** On a compact
 manifold with a finite measure `μ` having a smooth positive density, let `P : Γ(E) → Γ(F)` be an
@@ -182,24 +229,11 @@ theorem exists_projectionL_toSectionChartSobolevSpace_eq
           (hPe.isTopCompl_ker_sectionChartSobolevExtension hμ hE hψ hρψ hφ hχφ hP s)
           (toSectionChartSobolevSpace he ψ t ρ hρ b s u) =
         toSectionChartSobolevSpace he ψ t ρ hρ b s w := by
-  set hs := hPe.isTopCompl_ker_sectionChartSobolevExtension (t := t) (hρ := hρ) (b := b)
-    (he' := he') (φ := φ) (t' := t') (hχ := hχ) (b' := b') hμ hE hψ hρψ hφ hχφ hP s
-  set k := (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m)).ker.projectionL
-    _ hs (toSectionChartSobolevSpace he ψ t ρ hρ b s u)
-  -- `k` lies in the kernel of `P_s`, which consists of smooth solutions.
-  have hk : k ∈ (LinearMap.ker P).map (toSectionChartSobolevSpace he ψ t ρ hρ b s) := by
-    rw [← hPe.ker_sectionChartSobolevExtension (t' := t') (hχ := hχ) (b' := b') hP hψ hρψ hφ hχφ s]
-    exact Submodule.projectionL_apply_mem hs _
-  obtain ⟨w, hw, hkw⟩ := hk
-  -- `u - k` is orthogonal to the smooth kernel.
-  have huk : toSectionChartSobolevSpace he ψ t ρ hρ b s u - k ∈
-      ⨅ v : LinearMap.ker P, (sectionChartSobolevPairing μ he ψ t ρ hρ b v s).ker :=
-    Submodule.sub_projection_mem hs.isCompl _
-  refine ⟨w, hw, fun v hv ↦ ?_, hkw.symm⟩
-  have h := (Submodule.mem_iInf _).1 huk ⟨v, hv⟩
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ← hkw, ← map_sub,
-    sectionChartSobolevPairing_toSectionChartSobolevSpace hμ hψ hρψ] at h
-  exact h
+  obtain ⟨w, hw, huw, hkw⟩ := exists_projectionL_toSectionChartSobolevSpace_eq_of_le hμ hψ hρψ
+    (LinearMap.ker P) (hPe.ker_sectionChartSobolevExtension (t := t) (hρ := hρ) (b := b) (t' := t')
+      (hχ := hχ) (b' := b') hP hψ hρψ hφ hχφ s).le
+    (hPe.isTopCompl_ker_sectionChartSobolevExtension hμ hE hψ hρψ hφ hχφ hP s) u
+  exact ⟨w, hw, huw, hkw⟩
 
 /-- **The kernel projections agree along the Sobolev scale.** On a compact manifold, let
 `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`, with `E`

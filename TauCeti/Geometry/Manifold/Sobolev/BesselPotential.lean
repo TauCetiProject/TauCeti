@@ -68,8 +68,8 @@ theorem exists_norm_toBesselPotentialSpaceCLM_cutoffPushforwardSchwartz_le
       hC _ (support_cutoffPushforwardSchwartz_subset he ψ u)
 
 /-- The exponent conditions under which the comparisons below lose `n` orders:
-`n (1 / 2 - 1 / p) ≤ n` and `n (1 / p - 1 / 2) ≤ n` for `1 < p`. -/
-theorem natCast_mul_inv_sub_inv_le_natCast {p : ℝ≥0∞} (hp : 1 < p) :
+`n (1 / 2 - 1 / p) ≤ n` and `n (1 / p - 1 / 2) ≤ n` for `1 ≤ p`. -/
+theorem natCast_mul_inv_sub_inv_le_natCast {p : ℝ≥0∞} (hp : 1 ≤ p) :
     (n : ℝ) * ((2 : ℝ≥0∞).toReal⁻¹ - p.toReal⁻¹) ≤ n ∧
       (n : ℝ) * (p.toReal⁻¹ - (2 : ℝ≥0∞).toReal⁻¹) ≤ n := by
   have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
@@ -77,7 +77,7 @@ theorem natCast_mul_inv_sub_inv_le_natCast {p : ℝ≥0∞} (hp : 1 < p) :
   have hp1 : p.toReal⁻¹ ≤ 1 := by
     rcases eq_or_ne p ⊤ with rfl | hp_top
     · simp
-    exact inv_le_one_of_one_le₀ (by simpa using ENNReal.toReal_mono hp_top hp.le)
+    exact inv_le_one_of_one_le₀ (by simpa using ENNReal.toReal_mono hp_top hp)
   rw [ENNReal.toReal_ofNat]
   constructor
   · nlinarith [mul_nonneg hn hp0]
