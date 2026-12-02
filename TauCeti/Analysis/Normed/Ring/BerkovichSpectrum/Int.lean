@@ -103,11 +103,13 @@ noncomputable def trivial : Spectrum ℤ where
 theorem coe_trivial : ⇑trivial = AbsoluteValue.trivial (R := ℤ) (S := ℝ) :=
   (rfl)
 
-theorem trivial_apply (n : ℤ) : trivial n = if n = 0 then 0 else 1 :=
-  (rfl)
+theorem trivial_apply_of_ne_zero {n : ℤ} (hn : n ≠ 0) : trivial n = 1 := by
+  rw [coe_trivial, AbsoluteValue.trivial_apply hn]
 
-theorem trivial_apply_of_ne_zero {n : ℤ} (hn : n ≠ 0) : trivial n = 1 :=
-  AbsoluteValue.trivial_apply hn
+theorem trivial_apply (n : ℤ) : trivial n = if n = 0 then 0 else 1 := by
+  split_ifs with hn
+  · rw [hn, map_zero]
+  · exact trivial_apply_of_ne_zero hn
 
 /-- A point of `M(ℤ)` is trivial exactly when it takes the value `1` at every nonzero integer. -/
 theorem eq_trivial_iff {x : Spectrum ℤ} : x = trivial ↔ ∀ n ≠ 0, x n = 1 := by
@@ -134,10 +136,13 @@ noncomputable def archimedean (t : I) : Spectrum ℤ where
             (le_one t)
       _ = ‖n‖ := Real.rpow_one _
 
+theorem toMulRingSeminorm_archimedean (t : I) :
+    (archimedean t).toMulRingSeminorm = (normPoint : Spectrum ℤ).toMulRingSeminorm.rpow t :=
+  (rfl)
+
 theorem archimedean_apply (t : I) (n : ℤ) :
     archimedean t n = if n = 0 then 0 else |(n : ℝ)| ^ (t : ℝ) := by
-  -- `archimedean t` is the `t`-th power of the norm point.
-  change (normPoint : Spectrum ℤ).toMulRingSeminorm.rpow t n = _
+  rw [← coe_toMulRingSeminorm, toMulRingSeminorm_archimedean]
   simp [MulRingSeminorm.rpow_apply, Int.norm_eq_abs]
 
 @[simp]
