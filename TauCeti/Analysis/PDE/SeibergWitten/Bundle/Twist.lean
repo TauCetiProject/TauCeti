@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordProjection
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.Spinor
 import Mathlib.LinearAlgebra.TensorProduct.Prod
+import TauCeti.Topology.FiberBundle.Prod
 
 /-!
 # The twisted canonical `Spinᶜ` structure `s_ω ⊗ E`
@@ -31,9 +32,15 @@ the twisted canonical structure `s_ω ⊗ E` used for the label `E` of the Seibe
 on a symplectic four-manifold:
 
 * `W⁺(s_ω ⊗ E)_x ≃ E_x × (K⁻¹_x ⊗ E_x)`, `φ ⊗ ε ↦ (⟪u₀(x), φ⟫ ε, ω(u₀(x), φ) ⊗ ε)`
-  (`TauCeti.OrthonormalFrameBundle.canonicalHalfSpinorTwistEquivProd`), with components
-  continuous on total spaces, so a positive spinor of the twist is `u₀ ⊗ α + β` with `α ∈ E_x`
-  and `β ∈ K⁻¹_x ⊗ E_x`;
+  (`TauCeti.OrthonormalFrameBundle.canonicalHalfSpinorTwistEquivProd`), so a positive spinor of
+  the twist is `u₀ ⊗ α + β` with `α ∈ E_x` and `β ∈ K⁻¹_x ⊗ E_x`. These splittings form an
+  isomorphism of topological vector bundles `W⁺(s_ω ⊗ E) ≃ E ⊕ K⁻¹ ⊗ E`
+  (`TauCeti.OrthonormalFrameBundle.canonicalHalfSpinorTwistProdHomeomorph`): the forward map is
+  continuous by the continuity of its components, and its inverse because the fibres are
+  finite-dimensional. So a positive spinor field of the twist is continuous exactly when its
+  components `α` and `β` are continuous sections of `E` and of `K⁻¹ ⊗ E`
+  (`TauCeti.OrthonormalFrameBundle.continuous_totalSpaceMk_iff_canonicalHalfSpinorTwistEquivProd`,
+  `TauCeti.OrthonormalFrameBundle.continuous_canonicalHalfSpinorTwistEquivProd_symm`);
 * `P_α = (1 + C(ω) / 2) / 2` of the twist is the projection onto the summand `E`, so the
   `-2i`-eigenbundle of `c₂(ω)` on `W⁺(s_ω ⊗ E)` is `u₀ ⊗ E`
   (`OrthonormalFrameBundle.canonicalHalfSpinorTwistEquivProd_cliffordProjection_kahlerForm`);
@@ -51,6 +58,8 @@ and is in `TauCeti.Topology.VectorBundle.SpinStructure.AlmostComplex.Twist`. The
 
 * `TauCeti.OrthonormalFrameBundle.canonicalHalfSpinorTwistEquivProd`: the splitting
   `W⁺(s_ω ⊗ E)_x ≃ E_x × (K⁻¹_x ⊗ E_x)`.
+* `TauCeti.OrthonormalFrameBundle.canonicalHalfSpinorTwistProdHomeomorph`: the bundle isomorphism
+  `W⁺(s_ω ⊗ E) ≃ E ⊕ K⁻¹ ⊗ E`.
 
 ## Main results
 
@@ -64,8 +73,13 @@ and is in `TauCeti.Topology.VectorBundle.SpinStructure.AlmostComplex.Twist`. The
   `TauCeti.OrthonormalFrameBundle.canonicalHalfSpinorTwistEquivProd_mk`: the twisted splitting
   on pure tensors and in frames.
 * `TauCeti.OrthonormalFrameBundle.continuous_fst_canonicalHalfSpinorTwistEquivProd`,
-  `TauCeti.OrthonormalFrameBundle.continuous_snd_canonicalHalfSpinorTwistEquivProd`: continuity
-  on total spaces.
+  `TauCeti.OrthonormalFrameBundle.continuous_snd_canonicalHalfSpinorTwistEquivProd`,
+  `TauCeti.OrthonormalFrameBundle.continuous_totalSpaceMk_canonicalHalfSpinorTwistEquivProd`:
+  continuity on total spaces.
+* `TauCeti.OrthonormalFrameBundle.continuous_totalSpaceMk_iff_canonicalHalfSpinorTwistEquivProd`,
+  `TauCeti.OrthonormalFrameBundle.continuous_canonicalHalfSpinorTwistEquivProd_symm`: a section of
+  `W⁺(s_ω ⊗ E)` is continuous exactly when its components are, and continuous components give a
+  continuous section.
 * `TauCeti.OrthonormalFrameBundle.cliffordProjection_twist_kahlerForm_apply_eq_self_iff`: a
   positive spinor of the twist lies on its canonical line exactly when its `K⁻¹ ⊗ E`-component
   vanishes.
@@ -258,7 +272,9 @@ and its components are continuous on total spaces when `u` lies on the canonical
 (`TauCeti.OrthonormalFrameBundle.continuous_fst_canonicalHalfSpinorTwistEquivProd`,
 `TauCeti.OrthonormalFrameBundle.continuous_snd_canonicalHalfSpinorTwistEquivProd`). So a positive
 spinor of the twist is `u₀ ⊗ α + β` with `α` a vector of `E_x` and `β` in
-`K⁻¹_x ⊗ E_x`. -/
+`K⁻¹_x ⊗ E_x`. The bundle isomorphism `W⁺(s_ω ⊗ E) ≃ E ⊕ K⁻¹ ⊗ E` these splittings assemble into,
+with continuous inverse, is `TauCeti.OrthonormalFrameBundle.canonicalHalfSpinorTwistProdHomeomorph`.
+-/
 def canonicalHalfSpinorTwistEquivProd (x : X) :
     ((𝔰).twist L).halfSpinorBundle o hQ b ρ hρ 1 x ≃L[ℂ]
       AssociatedBundle Circle L ℂ x ×
@@ -373,6 +389,119 @@ theorem continuous_snd_canonicalHalfSpinorTwistEquivProd :
       (M := o.HalfSpinModel hQ b ρ hρ 1) L (𝔰))
   exact hc.congr fun y ↦ congrArg (TotalSpace.mk _)
     (congrArg Prod.snd (canonicalHalfSpinorTwistEquivProd_mk (G := G) hJc hrank hω hu₀ L ..)).symm
+
+include hJV hu in
+/-- **The twisted splitting is continuous on total spaces**: the map sending
+`ψ ∈ W⁺(s_ω ⊗ E)_x` to its image under the splitting `W⁺(s_ω ⊗ E)_x ≃ E_x × (K⁻¹_x ⊗ E_x)`, in the
+fibre of the sum `E ⊕ K⁻¹ ⊗ E`, is continuous from the total space of `W⁺(s_ω ⊗ E)` to that of
+`E ⊕ K⁻¹ ⊗ E`, when the model spinor lies on the canonical line. -/
+theorem continuous_totalSpaceMk_canonicalHalfSpinorTwistEquivProd :
+    Continuous fun z : TotalSpace (o.HalfSpinModel hQ b ρ hρ 1)
+        (((𝔰).twist L).halfSpinorBundle o hQ b ρ hρ 1) ↦
+      (⟨z.proj, (σ' z.proj) z.snd⟩ : TotalSpace (ℂ × ProjectiveTensor ℂ ℂ ℂ)
+        (AssociatedBundle Circle L ℂ ×ᵇ
+          fun x ↦ DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x)) :=
+  FiberBundle.Prod.continuous_iff.2
+    ⟨continuous_fst_canonicalHalfSpinorTwistEquivProd (G := G) hJc hrank hω hu₀ L hJV hu,
+      continuous_snd_canonicalHalfSpinorTwistEquivProd (G := G) hJc hrank hω hu₀ L hJV hu⟩
+
+/-- The fibres `E_x × (K⁻¹_x ⊗ E_x)` of `E ⊕ K⁻¹ ⊗ E` as a family of additive groups. Instance
+search does not find this family under the binder `∀ x`, although it finds each fibre's
+structure at a given `x`. -/
+local instance addCommGroupTwistProdFiber (x : X) :
+    AddCommGroup (AssociatedBundle Circle L ℂ x ×
+      (DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x)) :=
+  inferInstance
+
+/-- The fibres `E_x × (K⁻¹_x ⊗ E_x)` of `E ⊕ K⁻¹ ⊗ E` as a family of complex vector spaces, for
+the same reason as `addCommGroupTwistProdFiber`. -/
+local instance moduleTwistProdFiber (x : X) :
+    Module ℂ (AssociatedBundle Circle L ℂ x ×
+      (DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x)) :=
+  inferInstance
+
+/-- The vector bundle structure of the sum `E ⊕ K⁻¹ ⊗ E` over the fibre families
+`addCommGroupTwistProdFiber` and `moduleTwistProdFiber`. -/
+local instance vectorBundleTwistProd :
+    VectorBundle ℂ (ℂ × ProjectiveTensor ℂ ℂ ℂ) (AssociatedBundle Circle L ℂ ×ᵇ
+      fun x ↦ DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x) :=
+  VectorBundle.prod ℂ ℂ (AssociatedBundle Circle L ℂ) (ProjectiveTensor ℂ ℂ ℂ)
+    fun x ↦ DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x
+
+variable (hJ hJ₂ hJ₀ hF e h₀ h₂) in
+include hJV hu in
+/-- **The splitting `W⁺(s_ω ⊗ E) ≃ E ⊕ K⁻¹ ⊗ E` of the positive half-spinors of the twisted
+canonical `Spinᶜ` structure**, as an isomorphism of topological vector bundles: the homeomorphism
+of total spaces that sends `ψ ∈ W⁺(s_ω ⊗ E)_x` to its image under the fibrewise splitting
+`W⁺(s_ω ⊗ E)_x ≃ E_x × (K⁻¹_x ⊗ E_x)`
+(`TauCeti.OrthonormalFrameBundle.canonicalHalfSpinorTwistEquivProd`), in the fibre of the sum of
+the line `E = L ×_{U(1)} ℂ` and the tensor product `K⁻¹ ⊗ E` of the anticanonical line with it.
+Here the model spinor lies on the canonical line, so that the canonical spinor `u₀` is continuous;
+the inverse is continuous because the fibres are finite-dimensional. -/
+def canonicalHalfSpinorTwistProdHomeomorph :
+    TotalSpace (o.HalfSpinModel hQ b ρ hρ 1) (((𝔰).twist L).halfSpinorBundle o hQ b ρ hρ 1) ≃ₜ
+      TotalSpace (ℂ × ProjectiveTensor ℂ ℂ ℂ) (AssociatedBundle Circle L ℂ ×ᵇ
+        fun x ↦ DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x) :=
+  bundleHomeomorph
+    (canonicalHalfSpinorTwistEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ L)
+    (continuous_totalSpaceMk_canonicalHalfSpinorTwistEquivProd (G := G) hJc hrank hω hu₀ L hJV hu)
+
+/-- The bundle isomorphism `W⁺(s_ω ⊗ E) ≃ E ⊕ K⁻¹ ⊗ E` is the fibrewise twisted splitting
+`W⁺(s_ω ⊗ E)_x ≃ E_x × (K⁻¹_x ⊗ E_x)`. -/
+@[simp]
+theorem canonicalHalfSpinorTwistProdHomeomorph_apply
+    (z : TotalSpace (o.HalfSpinModel hQ b ρ hρ 1)
+      (((𝔰).twist L).halfSpinorBundle o hQ b ρ hρ 1)) :
+    canonicalHalfSpinorTwistProdHomeomorph (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ L hJV
+        hu z =
+      ⟨z.proj, (σ' z.proj) z.snd⟩ :=
+  bundleHomeomorph_apply _ _ z
+
+/-- The inverse of the bundle isomorphism `W⁺(s_ω ⊗ E) ≃ E ⊕ K⁻¹ ⊗ E` is the inverse of the
+fibrewise twisted splitting `W⁺(s_ω ⊗ E)_x ≃ E_x × (K⁻¹_x ⊗ E_x)`. -/
+@[simp]
+theorem canonicalHalfSpinorTwistProdHomeomorph_symm_apply
+    (z : TotalSpace (ℂ × ProjectiveTensor ℂ ℂ ℂ) (AssociatedBundle Circle L ℂ ×ᵇ
+      fun x ↦ DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x)) :
+    (canonicalHalfSpinorTwistProdHomeomorph (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ L hJV
+        hu).symm z =
+      ⟨z.proj, (σ' z.proj).symm z.snd⟩ :=
+  bundleHomeomorph_symm_apply _ _ z
+
+include hJV hu in
+/-- **A positive spinor field of the twist is continuous exactly when its components are**: a
+section `ψ` of `W⁺(s_ω ⊗ E)` is continuous if and only if its components in the twisted splitting
+`W⁺(s_ω ⊗ E)_x ≃ E_x × (K⁻¹_x ⊗ E_x)` are continuous sections of `E` and of `K⁻¹ ⊗ E`, when the
+model spinor lies on the canonical line. -/
+theorem continuous_totalSpaceMk_iff_canonicalHalfSpinorTwistEquivProd
+    {ψ : ∀ x, ((𝔰).twist L).halfSpinorBundle o hQ b ρ hρ 1 x} :
+    Continuous (fun x ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) x (ψ x)) ↔
+      Continuous (fun x ↦ TotalSpace.mk' ℂ (E := AssociatedBundle Circle L ℂ) x
+        ((σ' x) (ψ x)).1) ∧
+        Continuous (fun x ↦ TotalSpace.mk' (ProjectiveTensor ℂ ℂ ℂ)
+          (E := fun x ↦ DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x) x
+          ((σ' x) (ψ x)).2) :=
+  (continuous_totalSpaceMk_iff_bundleHomeomorph
+    (canonicalHalfSpinorTwistEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ L)
+    (continuous_totalSpaceMk_canonicalHalfSpinorTwistEquivProd (G := G) hJc hrank hω hu₀ L hJV
+      hu)).trans FiberBundle.Prod.continuous_iff
+
+include hJV hu in
+/-- **Continuous components give a continuous positive spinor field of the twist**: a continuous
+section `α` of `E` and a continuous section `β` of `K⁻¹ ⊗ E` give the continuous section of
+`W⁺(s_ω ⊗ E)` with components `(α x, β x)` in the twisted splitting
+`W⁺(s_ω ⊗ E)_x ≃ E_x × (K⁻¹_x ⊗ E_x)`, that is, `u₀ ⊗ (α / ‖u‖²)` plus the section of the
+complement of `u₀ ⊗ E` corresponding to `β`, when the model spinor lies on the canonical line. -/
+theorem continuous_canonicalHalfSpinorTwistEquivProd_symm {α : ∀ x, AssociatedBundle Circle L ℂ x}
+    {β : ∀ x, DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x}
+    (hα : Continuous fun x ↦ TotalSpace.mk' ℂ (E := AssociatedBundle Circle L ℂ) x (α x))
+    (hβ : Continuous fun x ↦ TotalSpace.mk' (ProjectiveTensor ℂ ℂ ℂ)
+      (E := fun x ↦ DetBundle ℂ G Jc.Fiber x ⊗[ℂ] AssociatedBundle Circle L ℂ x) x (β x)) :
+    Continuous fun x ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) x ((σ' x).symm (α x, β x)) :=
+  continuous_totalSpaceMk_bundle_symm
+    (canonicalHalfSpinorTwistEquivProd (G := G) hJ hJ₂ hJ₀ hF e h₀ h₂ hJc hrank hω hu₀ L)
+    (continuous_totalSpaceMk_canonicalHalfSpinorTwistEquivProd (G := G) hJc hrank hω hu₀ L hJV hu)
+    (FiberBundle.Prod.continuous_iff.2 ⟨hα, hβ⟩)
 
 end Continuity
 
