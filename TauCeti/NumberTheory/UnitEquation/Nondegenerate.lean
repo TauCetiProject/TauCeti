@@ -175,17 +175,6 @@ section Semiring
 
 variable [Semiring R] {α x : ι → R}
 
-/-- Multiplying the terms of a vanishing subsum by a common right factor leaves the total sum
-unchanged. -/
-theorem sum_mul_ite_eq_of_subsum_eq_zero [DecidableEq ι] {f : ι → R} {I : Finset ι}
-    (t : R) (hI : ∑ i ∈ I, f i = 0) :
-    ∑ i, f i * (if i ∈ I then t else 1) = ∑ i, f i := by
-  calc
-    ∑ i, f i * (if i ∈ I then t else 1) = ∑ i ∈ Iᶜ, f i := by
-      simp only [mul_ite, mul_one, sum_ite, filter_mem_eq_inter, univ_inter,
-        filter_notMem_eq_sdiff, ← compl_eq_univ_sdiff, ← sum_mul, hI, zero_mul, zero_add]
-    _ = ∑ i, f i := by rw [← sum_add_sum_compl I, hI, zero_add]
-
 /-- Every solution of `∑ αᵢ xᵢ = 1` has a vanishing subsum over some `I` such that its
 restriction to `Iᶜ` is a nondegenerate solution. -/
 theorem exists_sum_eq_zero_and_isNondegenerateSolution_compl [DecidableEq ι]

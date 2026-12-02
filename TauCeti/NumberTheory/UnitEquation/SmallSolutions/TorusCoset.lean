@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.Coset.Basic
 public import TauCeti.NumberTheory.UnitEquation.Nondegenerate
 
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import TauCeti.Algebra.BigOperators.Ring.Finset
 
 /-!
 # Subgroup cosets in unit-equation hyperplanes
@@ -105,7 +106,7 @@ theorem isNondegenerateSolution_iff_forall_subgroup_eq_bot [Nontrivial Rˣ]
       rintro _ ⟨_, ⟨u, rfl⟩, rfl⟩
       simpa only [Set.mem_ofPred_eq, smul_eq_mul, Pi.mul_apply, Units.val_mul, hscale,
         apply_ite (fun v : Rˣ ↦ (v : R)), Units.val_one, mul_assoc] using
-        (sum_mul_ite_eq_of_subsum_eq_zero (u : R) hs).trans hx)
+        (I.sum_mul_ite_eq_of_subsum_eq_zero (u : R) hs).trans hx)
     obtain ⟨u, hu⟩ := exists_ne (1 : Rˣ)
     obtain ⟨i, hi⟩ := hI
     have hu' : scale u ∈ scale.range := ⟨u, rfl⟩

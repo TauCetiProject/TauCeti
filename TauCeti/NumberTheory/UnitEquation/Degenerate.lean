@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.UnitEquation.Nondegenerate
 
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.LinearAlgebra.Pi
+import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Algebra.Polynomial.Laurent.Detection
 
 /-!
@@ -136,7 +137,7 @@ theorem exists_ne_zero_forall_sum_mul_mul_zpow_eq_one (h1 : ∑ i, α i * x i = 
   -- Scale the coordinates in the vanishing subsum by `t` and keep the others.
   refine ⟨fun i ↦ if i ∈ I then 1 else 0, Function.ne_iff.mpr ⟨j, by simp [hj]⟩, fun t ↦ ?_⟩
   simpa only [apply_ite (fun k : ℤ ↦ t ^ k), zpow_one, zpow_zero, mul_assoc] using
-    (sum_mul_ite_eq_of_subsum_eq_zero t hI0).trans h1
+    (I.sum_mul_ite_eq_of_subsum_eq_zero t hI0).trans h1
 
 end DivisionSemiring
 
