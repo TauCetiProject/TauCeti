@@ -25,6 +25,9 @@ this file adds the square-zero law.
 
 ## Main results
 
+* `IsNonUnitalDGAlgebra.gradedOpposite`: the same construction for nonunital DG algebras.
+* `IsDGAlgebra.gradedOpposite_toIsNonUnitalDGAlgebra`: forgetting the unit of the graded
+  opposite agrees with the nonunital graded opposite.
 * `IsDGAlgebra.gradedOpposite`: the Koszul-signed opposite of a differential graded algebra is a
   differential graded algebra.
 
@@ -40,6 +43,25 @@ namespace TauCeti
 
 universe uR uA
 
+namespace IsNonUnitalDGAlgebra
+
+variable {R : Type uR} {A : Type uA} [CommRing R] [NonUnitalRing A] [Module R A]
+  [IsScalarTower R A A] [SMulCommClass R A A]
+  {G : InternalGrading R A ℤ} [SetLike.GradedMul G.piece] [decomp : DirectSum.Decomposition G.piece]
+  {d : A →ₗ[R] A}
+
+/-- The Koszul-signed graded opposite of a nonunital differential graded algebra, with the
+same differential on underlying elements. -/
+theorem gradedOpposite (h : IsNonUnitalDGAlgebra G.piece d) :
+    IsNonUnitalDGAlgebra (GradedOpposite.grading G).piece (GradedOpposite.differential G d) where
+  map_mem hx := GradedOpposite.differential_map_mem G h.map_mem hx
+  sq_zero x := by
+    rw [← GradedOpposite.op_unop G x, GradedOpposite.differential_op,
+      GradedOpposite.differential_op, h.sq_zero, GradedOpposite.op_zero]
+  leibniz hx y := GradedOpposite.differential_leibniz G h.map_mem h.leibniz hx y
+
+end IsNonUnitalDGAlgebra
+
 namespace IsDGAlgebra
 
 variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
@@ -48,13 +70,26 @@ variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
 /-- The Koszul-signed graded opposite of a differential graded algebra, with the same differential
 on underlying elements. -/
 theorem gradedOpposite (h : IsDGAlgebra G.piece d) :
-    IsDGAlgebra (GradedOpposite.grading G).piece (GradedOpposite.differential G d) where
-  map_mem hx := GradedOpposite.differential_map_mem G h.map_mem hx
-  sq_zero x := by
-    rw [← GradedOpposite.op_unop G x, GradedOpposite.differential_op,
-      GradedOpposite.differential_op, h.sq_zero, GradedOpposite.op_zero]
-  leibniz hx y := GradedOpposite.differential_leibniz G h.map_mem h.leibniz hx y
+    IsDGAlgebra (GradedOpposite.grading G).piece (GradedOpposite.differential G d) := by
+  have ho : IsNonUnitalDGAlgebra (GradedOpposite.grading G).piece
+      (GradedOpposite.differential G d) :=
+    h.toIsNonUnitalDGAlgebra.gradedOpposite (decomp := ‹GradedAlgebra G.piece›.toDecomposition)
+  exact ⟨ho.map_mem, ho.sq_zero, ho.leibniz⟩
+
+end IsDGAlgebra
+
+namespace IsDGAlgebra
+
+variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
+  {G : InternalGrading R A ℤ} [GradedAlgebra G.piece] {d : A →ₗ[R] A}
+
+/-- Forgetting the unit of the graded opposite agrees with the nonunital graded opposite. -/
+theorem gradedOpposite_toIsNonUnitalDGAlgebra (h : IsDGAlgebra G.piece d) :
+    h.gradedOpposite.toIsNonUnitalDGAlgebra =
+      h.toIsNonUnitalDGAlgebra.gradedOpposite (decomp := ‹GradedAlgebra G.piece›.toDecomposition) :=
+  Subsingleton.elim _ _
 
 end IsDGAlgebra
 
 end TauCeti
+
