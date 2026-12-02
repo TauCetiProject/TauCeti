@@ -31,6 +31,7 @@ and, over a field with `v ≠ 0`, with every scalar eigenvalue
 
 ## Main results
 
+* `Representation.apply_mul_eq_smul_of_apply_eq_smul`
 * `Representation.mem_eigenSubgroup_iff`, `Representation.mem_eigenSubgroup_of_apply_eq`,
   `Representation.eigenSubgroup_comp`, `Representation.mem_eigenSubgroup_iff_exists_smul`
 * `Representation.eigenCharacter_apply_smul`,
@@ -56,6 +57,13 @@ public section
 
 namespace Representation
 
+/-- If `ρ g` and `ρ h` act on `v` by scalars `c` and `d`, then `ρ (g * h)` acts on `v` by
+`c * d`. -/
+theorem apply_mul_eq_smul_of_apply_eq_smul {k G V : Type*} [CommSemiring k] [Monoid G]
+    [AddCommMonoid V] [Module k V] (ρ : Representation k G V) {v : V} {g h : G} {c d : k}
+    (hc : ρ g v = c • v) (hd : ρ h v = d • v) : ρ (g * h) v = (c * d) • v := by
+  simp [mul_apply_eq_comp, hc, hd, smul_smul, mul_comm d c]
+
 section EigenSubgroup
 
 variable {k G V : Type*} [CommSemiring k] [Group G] [AddCommMonoid V] [Module k V]
@@ -67,8 +75,7 @@ def eigenSubgroup (v : V) : Subgroup G where
   one_mem' := ⟨1, by simp⟩
   mul_mem' := by
     rintro g h ⟨c, hc⟩ ⟨d, hd⟩
-    refine ⟨c * d, ?_⟩
-    rw [map_mul, mul_apply_eq_comp, hd, map_smul, hc, Units.val_mul, mul_comm, smul_smul]
+    exact ⟨c * d, by simpa using ρ.apply_mul_eq_smul_of_apply_eq_smul hc hd⟩
   inv_mem' := by
     rintro g ⟨c, hc⟩
     refine ⟨c⁻¹, ?_⟩
@@ -102,9 +109,7 @@ noncomputable def eigenCharacter {v : V} (hv : Function.Injective (· • v : k 
   { toFun := c
     map_one' := Units.ext <| hv <| by simpa using (hc 1).symm
     map_mul' g h := Units.ext <| hv <| by
-      dsimp only
-      rw [← hc (g * h), Subgroup.coe_mul, map_mul, mul_apply_eq_comp, hc h, map_smul, hc g,
-        Units.val_mul, mul_comm, smul_smul] }
+      simpa [← hc (g * h)] using ρ.apply_mul_eq_smul_of_apply_eq_smul (hc g) (hc h) }
 
 /-- Every element of `ρ.eigenSubgroup v` acts on `v` through `ρ.eigenCharacter hv`. -/
 theorem eigenCharacter_apply_smul {v : V} (hv : Function.Injective (· • v : k → V))
