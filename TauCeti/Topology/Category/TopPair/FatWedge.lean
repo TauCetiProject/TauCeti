@@ -76,7 +76,7 @@ theorem fatWedgePair_ordinaryPairQuotientπ_eq_basepoint_iff {n : ℕ} {v : Fin 
         (fatWedgePair X x₀ n).ordinaryPairQuotientBasepoint ↔ ∃ i, v i = x₀ := by
   refine (TopPair.ordinaryPairQuotientπ_eq_basepoint_iff (fatWedgePair X x₀ n) v).trans ?_
   rw [TopPair.range_ofSubset_map]
-  exact Iff.rfl
+  exact mem_fatWedge_iff
 
 variable (x₀) in
 /-- The **smash** `x ∧ y` of two points of `X`: the image of `(x, y)` in the smash square
@@ -92,8 +92,28 @@ theorem smashMk_def (x y : X) :
 @[simp]
 theorem smashMk_eq_basepoint_iff {x y : X} :
     smashMk x₀ x y = (fatWedgePair X x₀ 2).ordinaryPairQuotientBasepoint ↔ x = x₀ ∨ y = x₀ := by
-  rw [smashMk_def, fatWedgePair_ordinaryPairQuotientπ_eq_basepoint_iff, Fin.exists_fin_two]
-  rfl
+  rw [smashMk_def]
+  simp [Fin.exists_fin_two]
+
+/-- Every point of the smash square is a smash `x ∧ y` of two points. -/
+theorem smashMk_surjective : Function.Surjective fun p : X × X => smashMk x₀ p.1 p.2 := by
+  intro z
+  obtain ⟨v : Fin 2 → X, rfl⟩ :=
+    (fatWedgePair X x₀ 2).isQuotientMap_ordinaryPairQuotientπ.surjective z
+  refine ⟨(v 0, v 1), (smashMk_def _ _).trans (congrArg _ ?_)⟩
+  ext i
+  fin_cases i <;> simp
+
+/-- Two smashes are equal exactly when they are the same pair of points or both are the
+basepoint. -/
+theorem smashMk_eq_smashMk_iff {x y x' y' : X} :
+    smashMk x₀ x y = smashMk x₀ x' y' ↔
+      x = x' ∧ y = y' ∨ (x = x₀ ∨ y = x₀) ∧ (x' = x₀ ∨ y' = x₀) := by
+  rw [smashMk_def, smashMk_def]
+  refine ((fatWedgePair X x₀ 2).ordinaryPairQuotientπ_eq_iff ![x, y] ![x', y']).trans ?_
+  rw [TopPair.range_ofSubset_map]
+  change ![x, y] = ![x', y'] ∨ ![x, y] ∈ fatWedge X x₀ 2 ∧ ![x', y'] ∈ fatWedge X x₀ 2 ↔ _
+  simp [Fin.exists_fin_two]
 
 @[simp]
 theorem smashMk_basepoint_left (y : X) :

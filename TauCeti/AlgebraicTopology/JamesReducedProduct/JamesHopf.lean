@@ -84,11 +84,20 @@ def jamesHopfWord :
         (by rw [Nat.choose_one_right]))
 
 /-- The word of ordered pairs of `x v` lists the pairs `x ∧ v j`, then the ordered pairs of `v`. -/
+theorem jamesHopfWord_cons {n : ℕ} (x : X) (v : Fin n → X) :
+    jamesHopfWord x₀ (Fin.cons x v) =
+      Fin.append (fun j => smashMk x₀ x (v j)) (jamesHopfWord x₀ v) ∘
+        Fin.cast ((Nat.choose_succ_succ' n 1).trans (by rw [Nat.choose_one_right])) := by
+  simp only [jamesHopfWord, Fin.cons_zero, Fin.cons_succ, Fin.tail_cons]
+
+/-- The reduced word of the ordered pairs of `x v` is the reduced word of the pairs `x ∧ v j`,
+followed by the reduced word of the ordered pairs of `v`. -/
+@[simp]
 theorem mk_jamesHopfWord_cons {n : ℕ} (x : X) (v : Fin n → X) :
     (mk (jamesHopfWord x₀ (Fin.cons x v)) :
         JamesReducedProduct _ (fatWedgePair X x₀ 2).ordinaryPairQuotientBasepoint) =
       mk (fun j => smashMk x₀ x (v j)) * mk (jamesHopfWord x₀ v) := by
-  simp [jamesHopfWord]
+  simp [jamesHopfWord_cons]
 
 /-- The word of ordered pairs depends continuously on the word. -/
 @[fun_prop]
