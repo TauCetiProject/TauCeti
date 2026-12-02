@@ -172,6 +172,12 @@ def HasContinuousRepresentatives (A : FiniteBundleAtlas E M F V) (μ : Measure E
   ∀ w : SobolevSection A μ p k, ∃ s : ∀ x, V x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) ∧
     ∀ i, A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] A.coord i s
 
+theorem hasContinuousRepresentatives_iff : HasContinuousRepresentatives A μ p k ↔
+    ∀ w : SobolevSection A μ p k, ∃ s : ∀ x, V x,
+      Continuous (fun x ↦ TotalSpace.mk' F x (s x)) ∧
+        ∀ i, A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] A.coord i s :=
+  Iff.rfl
+
 /-- The continuous representative of an element of `W^{k,p}(V)`: a continuous section whose chart
 expressions agree almost everywhere with the chart data, whenever there is one. It is then unique
 (`TauCeti.SobolevSection.eq_toSection`). -/
