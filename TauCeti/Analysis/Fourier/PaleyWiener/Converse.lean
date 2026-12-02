@@ -127,7 +127,7 @@ theorem _root_.MeasureTheory.MemLp.cexp_I_mul_ofReal_mul {p : ℝ≥0∞} {μ : 
     {f : ℝ → ℂ} (hf : MemLp f p μ) (a : ℝ) : MemLp (fun x : ℝ ↦ cexp (I * a * x) * f x) p μ :=
   hf.mono ((by fun_prop : Continuous (fun x : ℝ ↦ cexp (I * a * x))).aestronglyMeasurable.mul
     hf.aestronglyMeasurable) (.of_forall fun x ↦ by
-      rw [norm_mul, mul_assoc, ← ofReal_mul, norm_exp_I_mul_ofReal, one_mul])
+      simp [mul_assoc, ← ofReal_mul, norm_exp_I_mul_ofReal])
 
 /-- Multiplying a Paley–Wiener function of bandwidth `s` by `e^{iaz}` gives a Paley–Wiener
 function of bandwidth `s + |a|`. -/
@@ -149,15 +149,16 @@ theorem cexp_mul_mem_paleyWienerSpace {s : ℝ} (hs : 0 ≤ s) {F : ℂ → ℂ}
   refine ⟨C, fun z ↦ ?_⟩
   rw [norm_mul]
   calc
-    _ ≤ Real.exp (|a| * |z.im|) * (C * Real.exp (s * |z.im|)) :=
-      mul_le_mul (norm_cexp_I_mul_le le_rfl z) (norm_paleyWienerFunction_le hs φ z)
-        (norm_nonneg _) (Real.exp_nonneg _)
+    _ ≤ Real.exp (|a| * |z.im|) * (C * Real.exp (s * |z.im|)) := by
+      gcongr
+      · exact norm_cexp_I_mul_le le_rfl z
+      · exact norm_paleyWienerFunction_le hs φ z
     _ = C * Real.exp ((s + |a|) * |z.im|) := by
       rw [add_mul, Real.exp_add]
       ring
-    _ ≤ _ := by
-      refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) hC
-      exact (mul_le_mul_of_nonneg_left (Complex.abs_im_le_norm z) ht).trans
-        (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg z))
+    _ ≤ C * Real.exp ((s + |a| + ε) * ‖z‖) := by
+      gcongr ?_ * Real.exp (?_ * ?_)
+      · linarith
+      · exact Complex.abs_im_le_norm z
 
 end TauCeti

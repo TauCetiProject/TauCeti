@@ -59,8 +59,8 @@ private theorem norm_sq_spectralTestKernel_le (x : ℝ) :
   have h := Complex.norm_sin_le_exp_abs_im ((x : ℂ) + I)
   simp only [add_im, ofReal_im, I_im, zero_add, abs_one] at h
   calc ‖spectralTestKernel x‖ ^ 2 = ‖sin ((x : ℂ) + I)‖ ^ 2 / (Real.pi ^ 2 * (1 + x ^ 2)) := by
-        rw [spectralTestKernel_formula, norm_div, norm_mul, div_pow, mul_pow, hd,
-          Complex.norm_real, Real.norm_eq_abs, sq_abs]
+        rw [spectralTestKernel_formula]
+        simp [div_pow, mul_pow, hd]
     _ ≤ Real.exp 1 ^ 2 / (Real.pi ^ 2 * (1 + x ^ 2)) := by gcongr
     _ = (Real.exp 1 / Real.pi) ^ 2 / (1 + x ^ 2) := by rw [div_pow, div_div]
 
