@@ -20,7 +20,8 @@ isotropy arrow lies in the source fibre over `x` (`TauCeti.Isotropy.toSourceFibe
 
 ## Main definitions
 
-* `TauCeti.Isotropy C x`: the isotropy group of `C` at `x`, with its group structure.
+* `TauCeti.Isotropy C x`: the isotropy group of `C` at `x`, a monoid in any category and a group
+  in a groupoid.
 * `TauCeti.Isotropy.mulEquivAut`: its isomorphism with `CategoryTheory.Aut x`.
 * `TauCeti.Isotropy.equivSubtype`: its equivalence with the endpoint subtype of total arrows.
 -/
@@ -82,12 +83,25 @@ theorem arrow_equivSubtype_symm_apply (g : {g : Quiver.Total C // g.left = x ∧
   (rfl)
 
 /-- An isotropy arrow at `x`, as an arrow of the source fibre over `x`. -/
-@[expose] def toSourceFiber (g : Isotropy C x) : {a : Quiver.Total C // a.left = x} :=
+def toSourceFiber (g : Isotropy C x) : {a : Quiver.Total C // a.left = x} :=
   ⟨g.arrow, g.left_eq⟩
 
 @[simp]
 theorem coe_toSourceFiber (g : Isotropy C x) : (g.toSourceFiber : Quiver.Total C) = g.arrow :=
   (rfl)
+
+/-- Including an isotropy arrow into the source fibre and then into the total arrows is the
+underlying arrow map. -/
+theorem val_comp_toSourceFiber :
+    Subtype.val ∘ (toSourceFiber : Isotropy C x → {a : Quiver.Total C // a.left = x}) =
+      Isotropy.arrow :=
+  (rfl)
+
+/-- The isotropy arrows at `x` are the arrows of the source fibre over `x` whose target is `x`. -/
+theorem range_toSourceFiber :
+    Set.range (toSourceFiber : Isotropy C x → {a : Quiver.Total C // a.left = x}) =
+      {a | a.val.right = x} :=
+  Set.ext fun a ↦ ⟨fun ⟨g, hg⟩ ↦ hg ▸ g.right_eq, fun h ↦ ⟨⟨a.val, a.property, h⟩, rfl⟩⟩
 
 instance : One (Isotropy C x) :=
   ⟨⟨⟨x, x, 𝟙 x⟩, rfl, rfl⟩⟩
@@ -107,6 +121,12 @@ theorem arrow_mul (g h : Isotropy C x) :
     (g * h).arrow = h.arrow.comp g.arrow (h.right_eq.trans g.left_eq.symm) :=
   (rfl)
 
+/-- The isotropy arrows at `x` form a monoid in any category, as the endomorphisms of `x` do. -/
+instance : Monoid (Isotropy C x) where
+  mul_assoc g h k := Isotropy.ext (Quiver.Total.comp_assoc _ _ _ _ _ _ _).symm
+  one_mul g := g.induction_on fun _ ↦ Isotropy.ext (by simp)
+  mul_one g := g.induction_on fun _ ↦ Isotropy.ext (by simp)
+
 variable [IsGroupoid C]
 
 noncomputable instance : Inv (Isotropy C x) :=
@@ -118,9 +138,6 @@ theorem arrow_inv (g : Isotropy C x) :
   (rfl)
 
 noncomputable instance : Group (Isotropy C x) where
-  mul_assoc g h k := Isotropy.ext (Quiver.Total.comp_assoc _ _ _ _ _ _ _).symm
-  one_mul g := g.induction_on fun _ ↦ Isotropy.ext (by simp)
-  mul_one g := g.induction_on fun _ ↦ Isotropy.ext (by simp)
   inv_mul_cancel g := g.induction_on fun _ ↦ Isotropy.ext (by simp)
 
 /-- The isotropy group at `x` is the automorphism group `Aut x`: an arrow `g` with source and
