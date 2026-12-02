@@ -471,16 +471,10 @@ omit [FiniteDimensional ℝ V] in
 variable (e) in
 /-- The normal plane `span {e₂, e₃}` of the frame is two-dimensional. -/
 theorem finrank_span_normal : finrank ℝ (Submodule.span ℝ {e 2, e 3}) = 2 := by
-  have hli : LinearIndependent ℝ ![e 2, e 3] := by
-    have hinj : Function.Injective ![(2 : Fin 4), 3] := fun i j hij ↦ by
-      fin_cases i <;> fin_cases j <;> simp_all
-    convert e.orthonormal.linearIndependent.comp _ hinj using 1
-    ext i
-    fin_cases i <;> rfl
-  rw [show ({e 2, e 3} : Set V) = Set.range ![e 2, e 3] by
-      rw [Matrix.range_cons, Matrix.range_cons, Matrix.range_empty, Set.union_empty,
-        Set.singleton_union],
-    finrank_span_eq_card hli, Fintype.card_fin]
+  have hsub : ({e 2, e 3} : Set V) ⊆ Set.range e := by
+    simp [Set.insert_subset_iff]
+  rw [finrank_span_set_eq_ncard (e.orthonormal.linearIndependent.linearIndepOn_id.mono hsub),
+    Set.ncard_pair (e.orthonormal.linearIndependent.injective.ne (by decide))]
 
 omit [FiniteDimensional ℝ V] in
 /-- The base coordinate vanishes on the normal plane `span {e₂, e₃}`. -/

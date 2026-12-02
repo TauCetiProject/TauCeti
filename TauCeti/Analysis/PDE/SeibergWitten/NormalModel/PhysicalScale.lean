@@ -506,9 +506,7 @@ theorem rescaledFieldNormSq_scaledFamily_le (s : ℕ) (hh : 0 < h) (hh₁ : h �
   have := rescaledFieldNormSq_comp_normalDilation_inv_le (Submodule.span ℝ {e 2, e 3}) s hh hh₁
     (familyNormalModelConnection e Φ 0) (familyNormalModelSpinor e u₀ Φ 0)
   rwa [finrank_span_normal, ← funext (scaledFamilyConnection_eq_smul_comp_normalDilation h Φ),
-    show familyNormalModelSpinor e u₀ Φ 0 ∘ (Submodule.span ℝ {e 2, e 3}).normalDilation h⁻¹ =
-      scaledFamilySpinor e u₀ h Φ from
-        funext fun y ↦ (scaledFamilySpinor_eq_comp_normalDilation hh.ne' u₀ Φ y).symm] at this
+    Function.comp_def, ← funext (scaledFamilySpinor_eq_comp_normalDilation hh.ne' u₀ Φ)] at this
 
 /-- **The rescaled norm of a moving family at scale `h`, from below.** For `0 < h ≤ 1`, the
 normal model `(b, ζ)` of `Φ`, measured at the scale `h`, controls the pair of `Φ` at scale `h`
@@ -522,9 +520,7 @@ theorem sq_mul_rescaledFieldNormSq_le_rescaledFieldNormSq_scaledFamily (s : ℕ)
     (Submodule.span ℝ {e 2, e 3}) s hh hh₁ (familyNormalModelConnection e Φ 0)
     (familyNormalModelSpinor e u₀ Φ 0)
   rwa [finrank_span_normal, ← funext (scaledFamilyConnection_eq_smul_comp_normalDilation h Φ),
-    show familyNormalModelSpinor e u₀ Φ 0 ∘ (Submodule.span ℝ {e 2, e 3}).normalDilation h⁻¹ =
-      scaledFamilySpinor e u₀ h Φ from
-        funext fun y ↦ (scaledFamilySpinor_eq_comp_normalDilation hh.ne' u₀ Φ y).symm] at this
+    Function.comp_def, ← funext (scaledFamilySpinor_eq_comp_normalDilation hh.ne' u₀ Φ)] at this
 
 end RescaledNorm
 

@@ -45,7 +45,8 @@ the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuou
 * `MeasureTheory.Measure.eLpNorm_comp_continuousLinearEquiv`:
   `‖u ∘ e‖_p = |det e|^(-1 / p) * ‖u‖_p`.
 * `MeasureTheory.Measure.lpNorm_comp_continuousLinearEquiv`: the same identity for the real
-  `Lᵖ` norm.
+  `Lᵖ` norm, and `MeasureTheory.Measure.lpNorm_comp_continuousLinearEquiv_two_sq`, its squared
+  `L²` form `‖u ∘ e‖₂² = |det e|⁻¹ * ‖u‖₂²`.
 * `MeasureTheory.Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage`: the same identity
   for the `Lᵖ` seminorms on `e ⁻¹' s` and on `s`.
 * `MeasureTheory.Measure.eLpNorm_comp_smul_restrict_preimage`: the dilation case,
@@ -123,6 +124,15 @@ theorem lpNorm_comp_continuousLinearEquiv {G' : Type*} [NormedAddCommGroup G'] (
     lpNorm (u ∘ e) p μ = |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| ^ (1 / p).toReal * lpNorm u p μ := by
   rw [← toReal_eLpNorm, ← toReal_eLpNorm, eLpNorm_comp_continuousLinearEquiv, ENNReal.toReal_mul,
     ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (abs_nonneg _)]
+
+/-- **Linear change of variables in the squared `L²` norm:** composing with a linear automorphism
+`e` multiplies the squared `L²` norm against an additive Haar measure by `|det e|⁻¹`. -/
+theorem lpNorm_comp_continuousLinearEquiv_two_sq {G' : Type*} [NormedAddCommGroup G']
+    (u : E → G') (e : E ≃L[ℝ] E) :
+    lpNorm (u ∘ e) 2 μ ^ 2 = |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| * lpNorm u 2 μ ^ 2 := by
+  rw [lpNorm_comp_continuousLinearEquiv, mul_pow, ← Real.rpow_natCast,
+    ← Real.rpow_mul (abs_nonneg _)]
+  norm_num
 
 /-- **Dilation scaling of the `Lᵖ` seminorm on a set:** for `c ≠ 0` and any set `s`,
 `‖u (c • ·)‖_{Lᵖ((c • ·)⁻¹' s)} = |c| ^ (-n / p) * ‖u‖_{Lᵖ(s)}`, where `n` is the dimension of the

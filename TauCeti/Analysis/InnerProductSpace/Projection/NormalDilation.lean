@@ -42,6 +42,8 @@ the multiplication by `t` respectively (`Submodule.normalDilation_map_inrL2_toLp
   normal dilations.
 * `Submodule.det_normalDilation`: `det (normalDilation V t) = t ^ dim V`.
 * `Submodule.det_normalDilationEquiv`: the same as an automorphism.
+* `Submodule.abs_inv_det_normalDilationEquiv_inv`: the volume factor of the normal dilation by
+  `h⁻¹` is `h ^ dim V`.
 * `Submodule.norm_normalDilation_apply_le`, `Submodule.norm_normalDilation_le`: the normal
   dilation by `t` stretches norms by at most `max 1 |t|`.
 * `Submodule.normalDilation_comap_prod`: along a product subspace `p × q` of
@@ -205,7 +207,14 @@ theorem det_normalDilation [FiniteDimensional ℝ E] (t : ℝ) :
 theorem det_normalDilationEquiv [FiniteDimensional ℝ E] {t : ℝ} (ht : t ≠ 0) :
     LinearMap.det ((V.normalDilationEquiv ht : E ≃L[ℝ] E) : E →ₗ[ℝ] E) = t ^ finrank ℝ V := by
   rw [← V.det_normalDilation t]
-  rfl
+  exact congrArg LinearMap.det (LinearMap.ext fun x ↦ by simp)
+
+/-- The volume factor of the normal dilation by `h⁻¹`, `h > 0`, is `h ^ dim V`:
+`|det (normalDilation V h⁻¹)|⁻¹ = h ^ dim V`. -/
+theorem abs_inv_det_normalDilationEquiv_inv [FiniteDimensional ℝ E] {h : ℝ} (hh : 0 < h) :
+    |(LinearMap.det ((V.normalDilationEquiv (inv_ne_zero hh.ne') : E ≃L[ℝ] E) :
+      E →ₗ[ℝ] E))⁻¹| = h ^ finrank ℝ V := by
+  rw [V.det_normalDilationEquiv, inv_pow, inv_inv, abs_of_pos (pow_pos hh _)]
 
 /-- **The norm of a normally dilated vector**, by Pythagoras:
 `‖normalDilation V t x‖² = ‖P_{Vᗮ} x‖² + t² ‖P_V x‖²`. -/

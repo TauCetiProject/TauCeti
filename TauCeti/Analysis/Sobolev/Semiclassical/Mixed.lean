@@ -371,14 +371,11 @@ theorem lpNorm_comp_normalDilation {G : Type*} [NormedAddCommGroup G] [μ.IsAddH
     (u : E → G) {h : ℝ} (hh : 0 < h) :
     lpNorm (u ∘ V.normalDilation h) p μ =
       h ^ (-(finrank ℝ V : ℝ) / p.toReal) * lpNorm u p μ := by
-  have hc := Measure.eLpNorm_comp_continuousLinearEquiv μ u (V.normalDilationEquiv hh.ne') p
   have hval : |(h ^ finrank ℝ V)⁻¹| ^ (1 / p).toReal = h ^ (-(finrank ℝ V : ℝ) / p.toReal) := by
     rw [abs_of_pos (by positivity), ← Real.rpow_natCast, ← Real.rpow_neg hh.le,
       ← Real.rpow_mul hh.le, one_div, ENNReal.toReal_inv, div_eq_mul_inv]
-  rw [← toReal_eLpNorm, ← toReal_eLpNorm]
-  rw [V.det_normalDilationEquiv hh.ne'] at hc
-  rw [← V.coeFn_normalDilationEquiv hh.ne', hc,
-    ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (abs_nonneg _), hval]
+  rw [← V.coeFn_normalDilationEquiv hh.ne', Measure.lpNorm_comp_continuousLinearEquiv,
+    V.det_normalDilationEquiv hh.ne', hval]
 
 /-- **Integrability of the mixed derivatives under the normal dilation.** For `t ≠ 0` and an
 additive Haar measure, the mixed derivative of order `(a, n - a)` of `f ∘ normalDilation V t` is in
