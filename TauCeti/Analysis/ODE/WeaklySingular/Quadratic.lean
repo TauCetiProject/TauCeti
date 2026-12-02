@@ -364,7 +364,9 @@ end Existence
 
 variable {V : ℝ → X} {M δ : ℝ}
 
-/-- Quantitative comparison in a small weighted ball, for distinct free terms. -/
+/-- If two weighted solutions have norms at most `M` and `2 C Β(1 - 2κ, κ) K M ≤ 1/2`,
+a bound `δ` on the weighted difference of the free terms gives the bound `2δ` on the
+weighted difference of the solutions throughout the common interval. -/
 theorem norm_rpow_smul_sub_le_of_eq_add_integral_clm_apply_bilin
     (hκ : 0 < κ) (hκ' : κ < 1 / 2) (hS : ∀ y, ContinuousOn (S · y) (Ioi 0))
     (hSC : ∀ t, 0 < t → ‖S t‖ ≤ C * t ^ (-(1 - κ))) (hK : 0 ≤ K)
@@ -378,46 +380,52 @@ theorem norm_rpow_smul_sub_le_of_eq_add_integral_clm_apply_bilin
     (hsmall : 2 * (C * beta (1 - 2 * κ) κ * K) * M ≤ 1 / 2) :
     ∀ t ∈ Icc 0 T, ‖t ^ κ • (u t - v t)‖ ≤ 2 * δ := by
   intro t ht
-  let w := fun s ↦ u s - v s
-  have hw : ContinuousOn (fun s ↦ s ^ κ • w s) (Icc 0 T) := by
-    simp only [w, smul_sub]
-    exact hu.sub hv
-  obtain ⟨τ, hτ, hmax⟩ := isCompact_Icc.exists_isMaxOn ⟨t, ht⟩ hw.norm
-  let D := ‖τ ^ κ • w τ‖
-  have hD (s) (hs : s ∈ Icc 0 T) : ‖s ^ κ • w s‖ ≤ D := hmax hs
-  refine (hD t ht).trans ?_
-  rcases hτ.1.eq_or_lt with hzero | hpos
-  · have hδ := (norm_nonneg _).trans (hUV τ hτ)
-    simp [D, ← hzero, Real.zero_rpow hκ.ne', hδ]
-  let I := fun (x y : ℝ → X) ↦ ∫ s in 0..τ, S (τ - s) (B (x s) (y s))
-  have hdiff : w τ = U τ - V τ + (I u w + I w v) := by
-    have huw := intervalIntegrable_clm_apply_bilin (B := B) hκ hκ' hS hSC hu hw hτ
-    have hwv := intervalIntegrable_clm_apply_bilin (B := B) hκ hκ' hS hSC hw hv hτ
-    have huu := intervalIntegrable_clm_apply_bilin (B := B) hκ hκ' hS hSC hu hu hτ
-    have hvv := intervalIntegrable_clm_apply_bilin (B := B) hκ hκ' hS hSC hv hv hτ
-    change u τ - v τ = _
-    rw [hu_eq τ ⟨hpos, hτ.2⟩, hv_eq τ ⟨hpos, hτ.2⟩, add_sub_add_comm,
-      ← intervalIntegral.integral_sub huu hvv]
-    congr 1
-    dsimp only [I]
-    rw [← intervalIntegral.integral_add huw hwv]
-    apply intervalIntegral.integral_congr
-    intro s _
-    simp only [w, map_sub, sub_apply]
-    abel
-  have hsub : Icc 0 τ ⊆ Icc 0 T := Icc_subset_Icc_right hτ.2
-  have huw := norm_rpow_smul_integral_clm_apply_bilin_le hκ hκ' hSC hK hB hτ.1
-    (fun s hs ↦ huM s (hsub hs)) (fun s hs ↦ hD s (hsub hs))
-  have hwv := norm_rpow_smul_integral_clm_apply_bilin_le hκ hκ' hSC hK hB hτ.1
-    (fun s hs ↦ hD s (hsub hs)) (fun s hs ↦ hvM s (hsub hs))
-  have hbound : D ≤ δ + (C * beta (1 - 2 * κ) κ * K * M * D +
-      C * beta (1 - 2 * κ) κ * K * D * M) := by
-    calc
-      D = ‖τ ^ κ • (U τ - V τ) + (τ ^ κ • I u w + τ ^ κ • I w v)‖ := by
-        simp only [D, hdiff, smul_add]
-      _ ≤ _ := norm_add_le_of_le (hUV τ hτ) (norm_add_le_of_le huw hwv)
-  have hhalf := mul_le_mul_of_nonneg_right hsmall (norm_nonneg (τ ^ κ • w τ))
-  change _ * D ≤ _ * D at hhalf
-  linarith only [hbound, hhalf]
+  have hT := ht.1.trans ht.2
+  obtain ⟨D, hD, hDt⟩ := exists_duhamel_bilin hκ hκ' hS hSC hT hK hB
+  have hη : 0 ≤ C * beta (1 - 2 * κ) κ * K := by
+    have := nonneg_of_norm_le_rpow hSC
+    have := (beta_pos (α := 1 - 2 * κ) (by linarith) hκ).le
+    positivity
+  let x := weight hT hκ hu
+  let y := weight hT hκ hv
+  have hfree {f F : ℝ → X} (hf : ContinuousOn (fun s ↦ s ^ κ • f s) (Icc 0 T))
+      (heq : ∀ s ∈ Ioc 0 T, f s = F s + ∫ z in 0..s, S (s - z) (B (f z) (f z)))
+      (s : Icc 0 T) : inclₗᵢ (weight hT hκ hf - D (weight hT hκ hf) (weight hT hκ hf)) s =
+        (s : ℝ) ^ κ • F s := by
+    rw [map_sub, ContinuousMap.sub_apply, inclₗᵢ_weight, hDt]
+    rcases s.property.1.eq_or_lt with hzero | hpos
+    · simp [← hzero, Real.zero_rpow hκ.ne']
+    have he (z : ℝ) (hz : z ∈ Ioc 0 (s : ℝ)) : unweight κ (weight hT hκ hf) z = f z := by
+      let a : Icc 0 T := ⟨z, hz.1.le, hz.2.trans s.property.2⟩
+      exact smul_right_injective X (Real.rpow_pos_of_pos hz.1 κ).ne'
+        ((rpow_smul_unweight κ (weight hT hκ hf) a).trans (inclₗᵢ_weight hT hκ hf a))
+    have heI : (∫ z in 0..(s : ℝ), S (s - z)
+        (B (unweight κ (weight hT hκ hf) z) (unweight κ (weight hT hκ hf) z))) =
+        ∫ z in 0..(s : ℝ), S (s - z) (B (f z) (f z)) := by
+      apply intervalIntegral.integral_congr_ae_restrict
+      rw [uIoc_of_le s.property.1]
+      filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
+      simp only [he z hz]
+    rw [heI, ← smul_sub, sub_eq_iff_eq_add.mpr (heq _ ⟨hpos, s.property.2⟩)]
+  have hab : ‖(x - D x x) - (y - D y y)‖ ≤ δ := by
+    rw [← inclₗᵢ.norm_map]
+    apply (ContinuousMap.norm_le _ ((norm_nonneg _).trans (hUV t ht))).2
+    intro s
+    rw [map_sub, ContinuousMap.sub_apply, hfree hu hu_eq, hfree hv hv_eq, ← smul_sub]
+    exact hUV s s.property
+  have hcoeff : ‖D‖ * (‖x‖ + ‖y‖) ≤ 1 / 2 := calc
+    _ ≤ (C * beta (1 - 2 * κ) κ * K) * (M + M) :=
+      mul_le_mul (ContinuousLinearMap.opNorm_le_bound₂ D hη hD)
+        (add_le_add (norm_weight_le hT hκ hu huM) (norm_weight_le hT hκ hv hvM))
+        (by positivity) hη
+    _ ≤ _ := by linarith
+  have hcomp := (D.one_sub_mul_norm_sub_le_norm_sub
+    (sub_add_cancel x _) (sub_add_cancel y _)).trans hab
+  have hxy : ‖x - y‖ ≤ 2 * δ := by
+    nlinarith [mul_nonneg (sub_nonneg.mpr hcoeff) (norm_nonneg (x - y))]
+  have heval := (inclₗᵢ (x - y)).norm_coe_le_norm (⟨t, ht⟩ : Icc 0 T)
+  rw [inclₗᵢ.norm_map, map_sub, ContinuousMap.sub_apply, inclₗᵢ_weight, inclₗᵢ_weight,
+    ← smul_sub] at heval
+  exact heval.trans hxy
 
 end TauCeti

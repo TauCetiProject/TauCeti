@@ -421,15 +421,16 @@ private theorem exists_pos_forall_norm_rpow_smul_heatConvolutionL_le
   have hbase : ‖t ^ (1 / 4 : ℝ) • H t u₀‖ ≤ M / 2 := hsmall ⟨htime, ht.1⟩
   have hdiff : ‖t ^ (1 / 4 : ℝ) • H t (v₀ - u₀)‖ ≤ C * ‖v₀ - u₀‖ :=
     norm_rpow_smul_heatConvolutionL_mul_apply_le hd hν _ ht.1
+  -- Express the common heat operator in the goal using the same function as in the two bounds.
   change ‖t ^ (1 / 4 : ℝ) • H t v₀‖ ≤ M
   rw [← sub_add_cancel v₀ u₀, map_add, smul_add]
   calc _ ≤ _ := norm_add_le _ _
        _ ≤ C * ‖v₀ - u₀‖ + M / 2 := add_le_add hdiff hbase
        _ ≤ M := by linarith [((lt_div_iff₀ hC).mp hnear)]
 
-/-- **Local Lipschitz dependence in Kato's class.** On a ball about any critical datum there
-is a common positive existence time. At each time in this interval the weighted solution map
-has Lipschitz constant at most twice the constant in the linear heat estimate, uniformly in time. -/
+/-- On a ball of critical data, choose solutions on a common interval with continuous weighted
+paths and a uniform bound `R`. Their weighted differences are bounded by twice the heat
+estimate applied to the difference of the initial velocities. -/
 private theorem exists_bounded_solution_family
     (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) (hp : p ≠ ∞) (hν : 0 < ν)
     (u₀ : Lp E p (volume : Measure E)) :
@@ -443,6 +444,7 @@ private theorem exists_bounded_solution_family
   obtain ⟨⟨hSr, hSCr⟩, -⟩ := hS hν
   let A := C * ν ^ (-(3 / 4) : ℝ) * beta (1 - 2 * (1 / 4)) (1 / 4) * 1
   have hβ : 0 < beta (1 - 2 * (1 / 4)) (1 / 4) := beta_pos (by norm_num) (by norm_num)
+  have hA_def : C * ν ^ (-(3 / 4) : ℝ) * beta (1 - 2 * (1 / 4)) (1 / 4) * 1 = A := rfl
   have hA : 0 ≤ A := by dsimp [A]; positivity
   let M := (8 * (A + 1))⁻¹
   have hM : 0 < M := by dsimp [M]; positivity
@@ -454,7 +456,7 @@ private theorem exists_bounded_solution_family
   have hex (a : Metric.ball u₀ ε) := exists_eq_add_integral_clm_apply_bilin
     (by norm_num) (by norm_num) hSr hSCr zero_le_one norm_neg_tensorLpL_le
     ((continuousOn_rpow_smul_heatConvolutionL_mul_apply hd hν a.val).mono Icc_subset_Ici_self)
-    (hb a.val a.property) (show 4 * A * M < 1 by linarith)
+    (hb a.val a.property) (by rw [hA_def]; linarith)
   choose u hu hbound heq using hex
   refine ⟨T, hT, ε, hε, 2 * M, by positivity, u, fun a ↦
     ⟨(isNavierStokesMildSolution_iff_eq_add_integral hp hν).2 (heq a), hu a, hbound a⟩, ?_⟩
@@ -465,7 +467,7 @@ private theorem exists_bounded_solution_family
   · intro s hs
     rw [← map_sub]
     exact norm_rpow_smul_heatConvolutionL_mul_apply_le hd hν (a.val - b.val) hs.1
-  · change 2 * A * (2 * M) ≤ 1 / 2
+  · rw [hA_def]
     linarith
 
 /-- On a common weighted ball, the critical-space reconstructions of two paths differ by the
@@ -543,6 +545,7 @@ theorem exists_isNavierStokesMildSolution_lipschitzWith
     ⟨LipschitzWith.of_dist_le_mul fun a b ↦ ?_, LipschitzWith.of_dist_le_mul fun a b ↦ ?_⟩⟩
   · exact (hu a).1.criticalPath_spec hd hν (hu a).2.1
   · rw [Subtype.dist_eq, dist_eq_norm, dist_eq_norm]
+    -- Unfold the chosen critical path and the real value of its Lipschitz bound.
     change ‖w a t - w b t‖ ≤ (1 + 2 * C * ν ^ (-(1 / 2) : ℝ) * R * (2 * k)) *
       ‖a.val - b.val‖
     exact (hD hν a.val b.val (hu a).2.1 (hu b).2.1 (hu a).2.2 (hu b).2.2
