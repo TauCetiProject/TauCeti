@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Regular.RegularSequence
 import Mathlib.RingTheory.AdicCompletion.Functoriality
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.AdicCompletion.Map
 import TauCeti.RingTheory.Ideal.Span.Pair
 import TauCeti.RingTheory.Regular.Pair
 
@@ -45,8 +46,6 @@ separated and has rank `< ℵ₀` over `S`, then `M` is finite and free
 
 ## Main definitions and results
 
-* `TauCeti.exists_linearMap_comp_eq_of_comap_le`: extension of an `I`-adically continuous linear
-  map into an `I`-adically complete module along an `I`-adically dense linear map (`G ∘ₗ β = g`).
 * `TauCeti.AdicBasis`: structure bundling an `I`-adic topological basis indexed by `ι` and its
   coordinate forms.
 * `TauCeti.AdicBasis.linearIndependent`, `TauCeti.AdicBasis.coord_b_self`,
@@ -65,7 +64,7 @@ separated and has rank `< ℵ₀` over `S`, then `M` is finite and free
 
 ## Provenance
 
-Adapted from `New.exists_adic_extension`, `New.Lift.AdicBasis`, `New.Lift.exists_adicBasis`,
+Adapted from `New.Lift.AdicBasis`, `New.Lift.exists_adicBasis`,
 `New.free_finite_of_rank_le`, `New.Lift.AdicBasis.coord_sub_mem_pow`,
 `New.Lift.AdicBasis.eventually_sub_sum_mem`, `New.Lift.AdicBasis.mem_of_coord`, and
 `New.Lift.AdicBasis.eq_zero_of_coord` in `src/Lib/General/Algebra/AdicCompletion.lean` of
@@ -86,38 +85,6 @@ noncomputable section
 open Ideal Submodule Finsupp AdicCompletion SModEq Function Module
 
 namespace TauCeti
-
-/-! ### Extension of adically continuous linear maps -/
-
-/-- **Extension of an `I`-adically continuous linear map.** Let `C` be an `I`-adically complete
-`S`-module, let `β : F →ₗ[S] M` have `I`-adically dense image (surjective modulo `I • ⊤`), and
-let `g : F →ₗ[S] C` satisfy `∀ n, ∃ k, comap β (I ^ k • ⊤) ≤ comap g (I ^ n • ⊤)`. Then there
-exists an `S`-linear map `G : M →ₗ[S] C` with `G ∘ₗ β = g`. -/
-theorem exists_linearMap_comp_eq_of_comap_le {S F M C : Type*} [CommRing S]
-    [AddCommGroup F] [Module S F] [AddCommGroup M] [Module S M] [AddCommGroup C] [Module S C]
-    (I : Ideal S) [IsAdicComplete I C] (β : F →ₗ[S] M) (g : F →ₗ[S] C)
-    (hdense : Surjective (mkQ (I • ⊤) ∘ₗ β))
-    (hcont : ∀ n : ℕ, ∃ k : ℕ, Submodule.comap β (I ^ k • ⊤) ≤ Submodule.comap g (I ^ n • ⊤)) :
-    ∃ G : M →ₗ[S] C, G ∘ₗ β = g := by
-  have hsurj : Surjective (AdicCompletion.map I β) := map_surjective_of_mkQ_comp_surjective hdense
-  have hker : LinearMap.ker (AdicCompletion.map I β) ≤ LinearMap.ker (AdicCompletion.map I g) := by
-    refine (mk_surjective I F).forall.2 fun a ha ↦ AdicCompletion.ext fun n ↦ ?_
-    obtain ⟨k, hk⟩ := hcont n
-    let m : ℕ := max n k
-    have hβm : β (a m) ∈ I ^ m • (⊤ : Submodule S M) :=
-      (Submodule.Quotient.mk_eq_zero _).1 (congrArg (fun z : AdicCompletion I M ↦ z.val m) ha)
-    have hβk : β (a m) ∈ I ^ k • (⊤ : Submodule S M) :=
-      smul_mono_left (Ideal.pow_le_pow_right (le_max_right n k)) hβm
-    exact calc
-      g (a n) ≡ g (a m) [SMOD I ^ n • ⊤] := (a.map I g).property (le_max_left n k)
-      _ ≡ 0 [SMOD I ^ n • ⊤] := SModEq.zero.2 (Submodule.mem_comap.1 (hk hβk))
-  let e : (AdicCompletion I F ⧸ LinearMap.ker (AdicCompletion.map I β)) ≃ₗ[AdicCompletion I S]
-      AdicCompletion I M := LinearMap.quotKerEquivOfSurjective _ hsurj
-  let G : AdicCompletion I M →ₗ[AdicCompletion I S] AdicCompletion I C :=
-    liftQ _ (AdicCompletion.map I g) hker ∘ₗ e.symm.toLinearMap
-  refine ⟨(ofLinearEquiv I C).symm.toLinearMap ∘ₗ G.restrictScalars S ∘ₗ of I M, ?_⟩
-  ext f
-  simp [G, e, ← map_of, LinearEquiv.symm_apply_eq]
 
 /-! ### `I`-adic topological bases -/
 
