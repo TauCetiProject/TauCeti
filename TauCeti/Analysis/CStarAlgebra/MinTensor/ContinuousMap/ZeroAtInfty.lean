@@ -33,10 +33,11 @@ star isomorphism `C₀(X, ℂ) ⊗min B ≃⋆ₐ[ℂ] C₀(X, B)`:
   (`ZeroAtInftyContinuousMap.exists_compactlySupported_norm_sub_le`);
 * `TauCeti.MinTensorProduct.zeroAtInftyEquiv`: the star isomorphism, natural in `B`
   (`TauCeti.MinTensorProduct.zeroAtInftyEquiv_comp_map_right`);
-* `TauCeti.MinTensorProduct.zeroAtInftyProdEquiv`: for a topological space `Y`, composing with
-  uncurrying `ZeroAtInftyContinuousMap.uncurryStarAlgEquiv` gives
-  `C₀(X) ⊗min C₀(Y, B) ≅ C₀(X × Y, B)`, `f ⊗ g ↦ ((x, y) ↦ f x • g y)`; for `B = ℂ` this is
-  `C₀(X) ⊗min C₀(Y) ≅ C₀(X × Y)` (`TauCeti.MinTensorProduct.zeroAtInftyProdEquivComplex`), the
+* `TauCeti.MinTensorProduct.zeroAtInftyProdCoeffEquiv`: for a topological space `Y`, composing
+  with uncurrying `ZeroAtInftyContinuousMap.uncurryStarAlgEquiv` gives
+  `C₀(X) ⊗min C₀(Y, B) ≅ C₀(X × Y, B)`, `f ⊗ g ↦ ((x, y) ↦ f x • g y)`, with coefficients in `B`.
+  For `B = ℂ`, `zeroAtInftyProdCoeffEquiv X Y ℂ` is `C₀(X) ⊗min C₀(Y) ≅ C₀(X × Y)`,
+  `f ⊗ g ↦ ((x, y) ↦ f x * g y)` (`simpa using zeroAtInftyProdCoeffEquiv_of_tmul_apply f g p`), the
   locally compact form of `TauCeti.MinTensorProduct.continuousMapProdEquiv`.
 
 This is the locally compact, nonunital form of `TauCeti.MinTensorProduct.continuousMapEquiv`.
@@ -261,29 +262,17 @@ section Prod
 variable (X : Type u) [TopologicalSpace X] [LocallyCompactSpace X] [T2Space X] (Y : Type v)
   [TopologicalSpace Y] (B : Type w) [NonUnitalCStarAlgebra B]
 
-/-- **`C₀(X) ⊗min C₀(Y, B) ≅ C₀(X × Y, B)`**, `f ⊗ g ↦ ((x, y) ↦ f x • g y)`. -/
-def zeroAtInftyProdEquiv : MinTensorProduct C₀(X, ℂ) C₀(Y, B) ≃⋆ₐ[ℂ] C₀(X × Y, B) :=
-  (zeroAtInftyEquiv X C₀(Y, B)).trans (ZeroAtInftyContinuousMap.uncurryStarAlgEquiv X Y B)
+/-- **`C₀(X) ⊗min C₀(Y, B) ≅ C₀(X × Y, B)`** with coefficients in `B`,
+`f ⊗ g ↦ ((x, y) ↦ f x • g y)`. For `B = ℂ` it is `C₀(X) ⊗min C₀(Y) ≅ C₀(X × Y)`. -/
+def zeroAtInftyProdCoeffEquiv : MinTensorProduct C₀(X, ℂ) C₀(Y, B) ≃⋆ₐ[ℂ] C₀(X × Y, B) :=
+  (zeroAtInftyEquiv X C₀(Y, B)).trans (ZeroAtInftyContinuousMap.uncurryStarAlgEquiv ℂ X Y B)
 
 variable {X Y B}
 
-theorem zeroAtInftyProdEquiv_of_tmul_apply (f : C₀(X, ℂ)) (g : C₀(Y, B)) (p : X × Y) :
-    zeroAtInftyProdEquiv X Y B (of (minCStarTensorNorm C₀(X, ℂ) C₀(Y, B)) (f ⊗ₜ g)) p =
+theorem zeroAtInftyProdCoeffEquiv_of_tmul_apply (f : C₀(X, ℂ)) (g : C₀(Y, B)) (p : X × Y) :
+    zeroAtInftyProdCoeffEquiv X Y B (of (minCStarTensorNorm C₀(X, ℂ) C₀(Y, B)) (f ⊗ₜ g)) p =
       f p.1 • g p.2 := by
-  simp [zeroAtInftyProdEquiv]
-
-variable (X Y)
-
-/-- **`C₀(X) ⊗min C₀(Y) ≅ C₀(X × Y)`**, `f ⊗ g ↦ ((x, y) ↦ f x * g y)`. -/
-def zeroAtInftyProdEquivComplex : MinTensorProduct C₀(X, ℂ) C₀(Y, ℂ) ≃⋆ₐ[ℂ] C₀(X × Y, ℂ) :=
-  zeroAtInftyProdEquiv X Y ℂ
-
-variable {X Y}
-
-theorem zeroAtInftyProdEquivComplex_of_tmul_apply (f : C₀(X, ℂ)) (g : C₀(Y, ℂ)) (p : X × Y) :
-    zeroAtInftyProdEquivComplex X Y (of (minCStarTensorNorm C₀(X, ℂ) C₀(Y, ℂ)) (f ⊗ₜ g)) p =
-      f p.1 * g p.2 := by
-  simpa [zeroAtInftyProdEquivComplex] using zeroAtInftyProdEquiv_of_tmul_apply f g p
+  simp [zeroAtInftyProdCoeffEquiv]
 
 end Prod
 

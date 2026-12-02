@@ -19,12 +19,14 @@ of `C₀(Y, B)`. Conversely every `G : C₀(X × Y, B)` curries (`ZeroAtInftyCon
 `x ↦ G (x, ·)` is continuous for the supremum norm by the uniform continuity of `G` along the
 compact fibres (`IsCompact.mem_uniformity_of_prod`). Together they form the linear isometric
 equivalence `C₀(X × Y, B) ≃ₗᵢ[R] C₀(X, C₀(Y, B))` (`ZeroAtInftyContinuousMap.curryEquiv`). For
-C⋆-algebras, the star isomorphism `ZeroAtInftyContinuousMap.uncurryStarAlgEquiv` is in
-`TauCeti.Topology.ContinuousMap.ZeroAtInfty.Star`, which keeps C⋆-algebra imports out of this file.
+normed star rings, the star isomorphism `ZeroAtInftyContinuousMap.uncurryStarAlgEquiv` is in
+`TauCeti.Topology.ContinuousMap.ZeroAtInfty.Star`, with the other `⋆`-algebra maps on `C₀`.
 
 ## Main declarations
 
 * `ZeroAtInftyContinuousMap.uncurry`, `norm_uncurry`.
+* `ZeroAtInftyContinuousMap.exists_isCompact_norm_lt`: `G : C₀(X × Y, B)` is small outside a
+  product of compact sets.
 * `ZeroAtInftyContinuousMap.curry`, `uncurry_curry`, `curry_uncurry`.
 * `ZeroAtInftyContinuousMap.curryEquiv`, `curryEquiv_compLeft`.
 -/
@@ -96,25 +98,35 @@ end Uncurry
 
 section Curry
 
+/-- A function `G : C₀(X × Y, B)` is small outside a product of compact sets: for `ε > 0` there are
+compact `K₁ ⊆ X` and `K₂ ⊆ Y` with `‖G (x, y)‖ < ε` whenever `x ∉ K₁` or `y ∉ K₂`. -/
+theorem exists_isCompact_norm_lt (G : C₀(X × Y, B)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ K₁ : Set X, ∃ K₂ : Set Y, IsCompact K₁ ∧ IsCompact K₂ ∧
+      ∀ x y, x ∉ K₁ ∨ y ∉ K₂ → ‖G (x, y)‖ < ε := by
+  obtain ⟨K, hK, hKG⟩ := mem_cocompact.1 (Metric.tendsto_nhds.1 (zero_at_infty G) ε hε)
+  refine ⟨Prod.fst '' K, Prod.snd '' K, hK.image continuous_fst, hK.image continuous_snd,
+    fun x y hxy => ?_⟩
+  have h : (x, y) ∉ K := fun h => hxy.elim (· ⟨_, h, rfl⟩) (· ⟨_, h, rfl⟩)
+  simpa using hKG h
+
 /-- The section `y ↦ G (x, y)` of `G : C₀(X × Y, B)`. It vanishes at infinity because `G` is small
-outside a compact set `K`, hence on `{x} × (Prod.snd '' K)ᶜ`. -/
+outside a product of compact sets (`exists_isCompact_norm_lt`). -/
 def curryAt (G : C₀(X × Y, B)) (x : X) : C₀(Y, B) where
   toFun y := G (x, y)
   continuous_toFun := (map_continuous G).comp (Continuous.prodMk_right x)
   zero_at_infty' := by
     refine Metric.tendsto_nhds.2 fun ε hε => ?_
-    obtain ⟨K, hK, hKG⟩ := mem_cocompact.1 (Metric.tendsto_nhds.1 (zero_at_infty G) ε hε)
-    filter_upwards [(hK.image continuous_snd).compl_mem_cocompact] with y hy
-    exact hKG fun h => hy ⟨_, h, rfl⟩
+    obtain ⟨_, K, -, hK, hKG⟩ := exists_isCompact_norm_lt G hε
+    filter_upwards [hK.compl_mem_cocompact] with y hy
+    simpa using hKG x y (.inr hy)
 
 @[simp] theorem curryAt_apply (G : C₀(X × Y, B)) (x : X) (y : Y) : curryAt G x y = G (x, y) :=
   (rfl)
 
 theorem continuous_curryAt (G : C₀(X × Y, B)) : Continuous (curryAt G) := by
   refine continuous_iff_continuousAt.2 fun x₀ => Metric.tendsto_nhds.2 fun ε hε => ?_
-  obtain ⟨K, hK, hKG⟩ := mem_cocompact.1
-    (Metric.tendsto_nhds.1 (zero_at_infty G) (ε / 4) (by positivity))
-  obtain ⟨v, hv, hvK⟩ := (hK.image continuous_snd).mem_uniformity_of_prod
+  obtain ⟨_, K, -, hK, hKG⟩ := exists_isCompact_norm_lt G (show (0 : ℝ) < ε / 4 by positivity)
+  obtain ⟨v, hv, hvK⟩ := hK.mem_uniformity_of_prod
     (f := fun x y => G (x, y)) (map_continuous G).continuousOn (Set.mem_univ x₀)
     (dist_mem_uniformity (show (0 : ℝ) < ε / 2 by positivity))
   rw [nhdsWithin_univ] at hv
@@ -122,26 +134,20 @@ theorem continuous_curryAt (G : C₀(X × Y, B)) : Continuous (curryAt G) := by
   rw [dist_eq_norm]
   refine lt_of_le_of_lt ((norm_le (by positivity)).2 fun y => ?_) (half_lt_self hε)
   rw [_root_.sub_apply, curryAt_apply, curryAt_apply]
-  by_cases hy : y ∈ Prod.snd '' K
+  by_cases hy : y ∈ K
   · exact (show ‖G (x, y) - G (x₀, y)‖ < ε / 2 by simpa [dist_eq_norm] using hvK x hx y hy).le
-  · have h₁ : (x, y) ∉ K := fun h => hy ⟨_, h, rfl⟩
-    have h₂ : (x₀, y) ∉ K := fun h => hy ⟨_, h, rfl⟩
-    have e₁ : ‖G (x, y)‖ < ε / 4 := by simpa using hKG h₁
-    have e₂ : ‖G (x₀, y)‖ < ε / 4 := by simpa using hKG h₂
-    calc ‖G (x, y) - G (x₀, y)‖ ≤ ‖G (x, y)‖ + ‖G (x₀, y)‖ := norm_sub_le _ _
-      _ ≤ ε / 4 + ε / 4 := add_le_add e₁.le e₂.le
+  · calc ‖G (x, y) - G (x₀, y)‖ ≤ ‖G (x, y)‖ + ‖G (x₀, y)‖ := norm_sub_le _ _
+      _ ≤ ε / 4 + ε / 4 := add_le_add (hKG x y (.inr hy)).le (hKG x₀ y (.inr hy)).le
       _ = ε / 2 := by ring
 
 theorem tendsto_curryAt_cocompact (G : C₀(X × Y, B)) :
     Tendsto (curryAt G) (cocompact X) (𝓝 0) := by
   refine Metric.tendsto_nhds.2 fun ε hε => ?_
-  obtain ⟨K, hK, hKG⟩ := mem_cocompact.1
-    (Metric.tendsto_nhds.1 (zero_at_infty G) (ε / 2) (half_pos hε))
-  filter_upwards [(hK.image continuous_fst).compl_mem_cocompact] with x hx
+  obtain ⟨K, _, hK, -, hKG⟩ := exists_isCompact_norm_lt G (half_pos hε)
+  filter_upwards [hK.compl_mem_cocompact] with x hx
   rw [dist_zero_right]
   refine lt_of_le_of_lt ((norm_le (half_pos hε).le).2 fun y => ?_) (half_lt_self hε)
-  have h : ‖G (x, y)‖ < ε / 2 := by simpa using hKG (fun h => hx ⟨_, h, rfl⟩ : (x, y) ∉ K)
-  simpa using h.le
+  simpa using (hKG x y (.inl hx)).le
 
 /-- The curried function `x ↦ (y ↦ G (x, y))` of `G : C₀(X × Y, B)`. -/
 def curry (G : C₀(X × Y, B)) : C₀(X, C₀(Y, B)) where
