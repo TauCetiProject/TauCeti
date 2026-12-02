@@ -168,6 +168,51 @@ private theorem memLp_value_and_memLp_gradient_of_shearAlong (hν : ‖ν‖ = 1
     hgp
   exact ⟨hvp', hgp'⟩
 
+/-- **The flattened local problem.** Let `u ∈ H¹(Ω)` solve `-div(a ∇u) = -div G` weakly in `Ω`,
+with `a` bounded by `Λ`, and let `b` agree on `Φ⁻¹(B(x₀, ρ))` with the coefficient `a'` transformed
+by the shear `Φ = shearAlong γ ν`, `‖Dγ‖ ≤ K`. Some `v ∈ H¹(U')`, `U' = Φ⁻¹(Ω ∩ B(x₀, ρ))`, has
+value `u ∘ Φ` and gradient `DΦ* (∇u ∘ Φ)` and solves `-div(b ∇v) = -div G'` weakly in `U'`, for the
+transformed drift `G'`. If `u`, `∇u`, `G ∈ Lᵖ(Ω ∩ B(x₀, ρ))`, `2 ≤ p`, then `v`, `∇v`, `G' ∈ Lᵖ(t)`
+for every `t ⊆ U'`, with `‖G'‖_{Lᵖ(t)} ≤ (1 + K) ‖G‖_{Lᵖ(Ω ∩ B(x₀, ρ))}` and
+`‖∇v‖_{L²(t)} ≤ (1 + K) ‖∇u‖_{L²(Ω ∩ B(x₀, ρ))}`. -/
+private theorem exists_w1p_energyFormH1_eq_and_memLp_of_shearAlong (hν : ‖ν‖ = 1)
+    (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
+    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω U' : Opens E} {x₀ : E} {ρ : ℝ}
+    (hU' : (U' : Set E) = shearAlong γ ν ⁻¹' ((Ω : Set E) ∩ ball x₀ ρ)) {t : Set E} (ht : t ⊆ U')
+    {p : ℝ≥0∞} (hp : 2 ≤ p) {a b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    (ha : AEStronglyMeasurable a volume) {Lam : ℝ} (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam)
+    (hbeq : EqOn b (pullbackPrincipal (shearAlong γ ν) a) (shearAlong γ ν ⁻¹' ball x₀ ρ))
+    {u : W1p volume Ω 2} {G : E → E}
+    (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+      ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ)
+    (hvp : MemLp (W1p.value u) p (volume.restrict ((Ω : Set E) ∩ ball x₀ ρ)))
+    (hgp : MemLp (W1p.gradient u) p (volume.restrict ((Ω : Set E) ∩ ball x₀ ρ)))
+    (hGp : MemLp G p (volume.restrict ((Ω : Set E) ∩ ball x₀ ρ))) :
+    ∃ v : W1p volume U' 2,
+      (∀ᵐ y ∂volume.restrict U', W1p.value v y = W1p.value u (shearAlong γ ν y)) ∧
+      (∀ᵐ y ∂volume.restrict U', W1p.gradient v y =
+        (fderiv ℝ (shearAlong γ ν) y).adjoint (W1p.gradient u (shearAlong γ ν y))) ∧
+      (∀ φ : 𝓓(U', ℝ), energyFormH1 b 0 0 v (W1p.ofTestFunctionₗ volume U' 2 φ) =
+        ∫ y in U', ⟪pullbackDrift (shearAlong γ ν) G y, ∇ (φ : E → ℝ) y⟫_ℝ) ∧
+      MemLp (W1p.value v) p (volume.restrict t) ∧ MemLp (W1p.gradient v) p (volume.restrict t) ∧
+      MemLp (pullbackDrift (shearAlong γ ν) G) p (volume.restrict t) ∧
+      eLpNorm (pullbackDrift (shearAlong γ ν) G) p (volume.restrict t) ≤
+        ENNReal.ofReal (1 + K) * eLpNorm G p (volume.restrict ((Ω : Set E) ∩ ball x₀ ρ)) ∧
+      eLpNorm (W1p.gradient v) 2 (volume.restrict t) ≤ ENNReal.ofReal (1 + K) *
+        eLpNorm (W1p.gradient u) 2 (volume.restrict ((Ω : Set E) ∩ ball x₀ ρ)) := by
+  obtain ⟨v, hv_val, hv_grad, hv_eq, -, hG'p, hG', hgv₂⟩ :=
+    exists_w1p_value_gradient_and_energyFormH1_eq_of_shearAlong hν hγ hγν hK hU' ht hp
+      (abs_nonneg Lam) ha.restrict (fun x _ => (hbd x).trans (le_abs_self Lam)) hu hGp
+  obtain ⟨hvp', hgp'⟩ := memLp_value_and_memLp_gradient_of_shearAlong hν hγ hγν hK
+    (Ω.isOpen.measurableSet.inter measurableSet_ball) hU' ht hv_val hv_grad hvp hgp
+  refine ⟨v, hv_val, hv_grad, fun φ => ?_, hvp', hgp', hG'p, hG', hgv₂⟩
+  -- `b` is the transformed coefficient on `U'`.
+  rw [← hv_eq φ]
+  refine energyFormH1_congr_ae ((ae_restrict_mem U'.isOpen.measurableSet).mono fun y hy => ?_)
+    Filter.EventuallyEq.rfl Filter.EventuallyEq.rfl _ _
+  rw [hU'] at hy
+  exact hbeq hy.2
+
 end Shear
 
 /-- **The `W^{1,p}` estimate near a curved boundary portion for coefficients of small mean
@@ -227,7 +272,6 @@ theorem exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph {p : ℝ
   refine ⟨(1 + K) ^ 2 * C₀ * c₄ ^ (n + 1), δ₀ / D, min (1 / 2) 1 / (4 * (1 + K) ^ 2),
     div_pos hδ₀ hD, by positivity, ?_⟩
   intro a r₀ ha hbd hosc Ω ν x₀ γ ρ hν hγd hγν hK hx₀ hρ hρr₀ hΩ hγs u G hu hu0 hvp hgp hGp
-  have hK1 : (0 : ℝ) < 1 + K := by positivity
   -- The flat side: `y₀ = Ψ x₀` on the hyperplane `{⟪y, ν⟫ = 0}`, the radius `R = ρ / (4 (1 + K))`,
   -- and `U' = Φ⁻¹(Ω ∩ B(x₀, ρ))`, which is the half-space `H` inside `B(y₀, 2R)`.
   set y₀ := shearAlong (-γ) ν x₀
@@ -247,27 +291,17 @@ theorem exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph {p : ℝ
   -- oscillation below the radius `r₀ / (1 + K)`.
   obtain ⟨b, hbeq, hbm, hbbd, hbosc⟩ := exists_eqOn_pullbackPrincipal_and_forall_setAverage_le hν
     hγd hγν hK ha hbd (div_pos hδ₀ hD).le hosc hγs
-  -- The flattened solution `v`, with value `u ∘ Φ` and gradient `DΦ* (∇u ∘ Φ)` on `U'`, and its
-  -- norms on `t = U' ∩ B(y₀, R)`.
-  set t : Set E := (U' : Set E) ∩ ball y₀ R
-  obtain ⟨v, hv_val, hv_grad, hv_eq, -, hG'p, hG', hgv₂⟩ :=
-    exists_w1p_value_gradient_and_energyFormH1_eq_of_shearAlong hν hγd hγν hK (U' := U') rfl
-      (t := t) inter_subset_left hp.le (abs_nonneg Lam) ha.restrict
-      (fun x _ => (hbd x).trans (le_abs_self Lam)) hu hGp
-  obtain ⟨hvp', hgp'⟩ := memLp_value_and_memLp_gradient_of_shearAlong hν hγd hγν hK
-    (Ω.isOpen.measurableSet.inter measurableSet_ball) rfl inter_subset_left hv_val hv_grad hvp hgp
-  -- `v` solves the flattened equation with `b`, which is the transformed coefficient on `U'`.
-  have hvb (φ : 𝓓(U', ℝ)) : energyFormH1 b 0 0 v (W1p.ofTestFunctionₗ volume U' 2 φ) =
-      ∫ y in U', ⟪pullbackDrift (shearAlong γ ν) G y, ∇ (φ : E → ℝ) y⟫_ℝ := by
-    rw [← hv_eq φ]
-    exact energyFormH1_congr_ae ((ae_restrict_mem U'.isOpen.measurableSet).mono
-      fun y hy => hbeq hy.2) Filter.EventuallyEq.rfl Filter.EventuallyEq.rfl _ _
+  -- The flattened solution `v`, with value `u ∘ Φ` and gradient `DΦ* (∇u ∘ Φ)` on `U'`, solves the
+  -- flattened equation with `b`; its norms on `U' ∩ B(y₀, R)`.
+  obtain ⟨v, hv_val, hv_grad, hvb, hvp', hgp', hG'p, hG', hgv₂⟩ :=
+    exists_w1p_energyFormH1_eq_and_memLp_of_shearAlong hν hγd hγν hK (U' := U') rfl
+      (t := (U' : Set E) ∩ ball y₀ R) inter_subset_left hp.le ha hbd hbeq hu hvp hgp hGp
   -- The flat estimate on `B(y₀, R)`, below the radius `4R = ρ / (1 + K) ≤ r₀ / (1 + K)`.
   have hmain := hflat (a := b) (r₀ := r₀ / (1 + K)) hbm hbbd
     (fun c r hr hrr₀ => (hbosc c r hr hrr₀).imp fun _ h => ⟨h.1, h.2.trans_eq
       (mul_div_cancel₀ δ₀ hD.ne')⟩) (Ω := U') (H := H) (ν := ν) (y₀ := y₀) (c₀ := 0) (R := R)
     (fun h => by simp [h] at hν) (fun _ => Iff.rfl) (by simp [y₀, real_inner_shearAlong hν, hx₀])
-    hR ((le_div_iff₀ hK1).2 (h4R.trans_le hρr₀))
+    hR ((le_div_iff₀ (by positivity)).2 (h4R.trans_le hρr₀))
     hU'H v (pullbackDrift (shearAlong γ ν) G) hvb
     (fun χ hχ hχc hχs => exists_w1p0_value_ae_eq_mul_of_shearAlong hν hγd hγν hK hρ rfl hu0 hv_val
       h2R.le hχ hχc hχs) hvp' hgp' hG'p
@@ -275,8 +309,7 @@ theorem exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph {p : ℝ
   have hX := eLpNorm_gradient_inter_ball_le_of_shearAlong hν hγd hγν hK (U' := U') rfl
     (s := R / 2) hθ1 (hθR.trans_eq (by rw [one_div, inv_mul_eq_div])) hv_grad p
   -- The norms carried back, with the volume factor of `B(y₀, R)`.
-  exact (Internal.le_mul_add_add_mul_of_le_ball_div hc₄1 hρ x₀ y₀ hX (z := 0) (z' := 0)
-    (by rwa [mul_zero, add_zero]) hG' le_rfl hgv₂).trans_eq (by rw [mul_zero, add_zero])
+  exact Internal.le_mul_add_mul_of_le_ball_div hc₄1 hρ x₀ y₀ hX hmain hG' hgv₂
 
 end PDE
 

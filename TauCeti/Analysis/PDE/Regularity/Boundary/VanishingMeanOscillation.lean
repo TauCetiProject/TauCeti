@@ -13,6 +13,7 @@ import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.LpSeminorm.Absorption
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 
@@ -75,7 +76,7 @@ arbitrary.
   `B_t`, which carries half its volume, so the Sobolev–Poincaré inequality on the ball bounds `u`
   itself, not only its deviation from its mean:
   `‖u‖_{Lᵖ(Ω ∩ B_t)} ≲ t |B_t|^(-ε) ‖∇u‖_{L^q(Ω ∩ B_t)}`
-  (`TauCeti.PDE.eLpNorm_value_inter_ball_le_of_inter_ball_eq`). The term `(t - s)⁻¹ ‖u‖_{Lᵖ}` is
+  (`TauCeti.PDE.eLpNorm_value_inter_ball_le_of_inter_ball_subset`). The term `(t - s)⁻¹ ‖u‖_{Lᵖ}` is
   therefore of the same kind as the last one.
 * **Absorption** (Giaquinta, Lemma V.3.1). Interpolating the `L^q` norm of `∇u` between its `L²`
   and `Lᵖ` norms, the absorption between concentric balls
@@ -280,21 +281,21 @@ theorem exists_extendByZero_of_inter_ball_subset {Ω H : Opens E} {y₀ : E} {R 
       simp
     · rw [indicator_of_notMem fun h => hxΩ (mem_of_mem_inter_left h), indicator_of_notMem hxΩ]
 
-/-- **The Sobolev–Poincaré inequality at a flat boundary portion.** Let `Ω` agree with `H` inside
-`B(y₀, 2R)`, `y₀` on the boundary hyperplane of `H`, and let `u ∈ H¹(Ω)` vanish on the flat boundary
-portion. If `u`, `∇u ∈ Lᵖ(Ω ∩ B(y₀, t))`, `0 < t < 2R`, `p < ∞`, then for `q ≤ p` with
-`δ = 1/q - 1/p < 1/(n + 1)`,
+/-- **The Sobolev–Poincaré inequality at a flat boundary portion.** Let `Ω ∩ B(y₀, 2R)` lie in `H`,
+contained in the open half-space `{x | c₀ < ⟪x, ν⟫}` with `y₀` on its boundary hyperplane, and let
+`u ∈ H¹(Ω)` vanish on the flat boundary portion. If `u`, `∇u ∈ Lᵖ(Ω ∩ B(y₀, t))`, `0 < t < 2R`,
+`p < ∞`, then for `q ≤ p` with `δ = 1/q - 1/p < 1/(n + 1)`,
 
 `‖u‖_{Lᵖ(Ω ∩ B(y₀, t))} ≤ 3 K t |B(y₀, t)|^(-δ) ‖∇u‖_{L^q(Ω ∩ B(y₀, t))}`,
 
 with `K = TauCeti.sobolevPoincareConst (n + 1) δ`. No mean is subtracted: the extension of `u` by
 zero vanishes on the lower half of `B(y₀, t)`, which carries half its volume, so the
 Sobolev–Poincaré inequality on the ball controls `u` itself. -/
-theorem eLpNorm_value_inter_ball_le_of_inter_ball_eq {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-    (hp : p ≠ ⊤) (hqp : q ≤ p) {δ : ℝ} (hδ : q.toReal⁻¹ - p.toReal⁻¹ = δ)
+theorem eLpNorm_value_inter_ball_le_of_inter_ball_subset {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+    [Fact (1 ≤ q)] (hp : p ≠ ⊤) (hqp : q ≤ p) {δ : ℝ} (hδ : q.toReal⁻¹ - p.toReal⁻¹ = δ)
     (hδn : δ < (finrank ℝ E : ℝ)⁻¹) {Ω H : Opens E} {ν y₀ : E} {c₀ R t : ℝ} (hν : ν ≠ 0)
-    (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) (hy₀ : ⟪y₀, ν⟫_ℝ = c₀) (ht : 0 < t) (htR : t < 2 * R)
-    (hΩ : (Ω : Set E) ∩ ball y₀ (2 * R) = (H : Set E) ∩ ball y₀ (2 * R)) (u : W1p volume Ω 2)
+    (hH : ∀ x ∈ H, c₀ < ⟪x, ν⟫_ℝ) (hy₀ : ⟪y₀, ν⟫_ℝ = c₀) (ht : 0 < t) (htR : t < 2 * R)
+    (hΩH : (Ω : Set E) ∩ ball y₀ (2 * R) ⊆ H) (u : W1p volume Ω 2)
     (hu0 : ∀ χ : E → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ →
       tsupport χ ⊆ ball y₀ (2 * R) → ∃ v : W1p0 volume Ω 2,
         W1p.value (v : W1p volume Ω 2) =ᵐ[volume.restrict Ω] fun x => χ x * W1p.value u x)
@@ -305,9 +306,6 @@ theorem eLpNorm_value_inter_ball_le_of_inter_ball_eq {p q : ℝ≥0∞} [Fact (1
         volume (ball y₀ t) ^ (-δ) *
           eLpNorm (W1p.gradient u) q (volume.restrict ((Ω : Set E) ∩ ball y₀ t)) := by
   have hΩm : MeasurableSet (Ω : Set E) := Ω.isOpen.measurableSet
-  have hΩH : (Ω : Set E) ∩ ball y₀ (2 * R) ⊆ H := fun x hx => by
-    rw [hΩ] at hx
-    exact hx.1
   obtain ⟨w, hw0, hwv', hwg'⟩ := exists_extendByZero_of_inter_ball_subset hΩH ht.le htR u hu0
   have hvw : MemLp (W1p.value w) p (volume.restrict (ball y₀ t)) :=
     (memLp_indicator_of_memLp_restrict_inter hΩm (by rwa [inter_comm] at hv)).ae_eq hwv'.symm
@@ -324,7 +322,7 @@ theorem eLpNorm_value_inter_ball_le_of_inter_ball_eq {p q : ℝ≥0∞} [Fact (1
       ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top]
   have hw0S : ∀ᵐ x ∂volume.restrict S, W1p.value w x = 0 := by
     filter_upwards [ae_restrict_of_ae hw0, ae_restrict_mem hS] with x hx hxS
-    exact hx fun hxH => lt_asymm hxS.1 ((hH x).1 hxH)
+    exact hx fun hxH => lt_asymm hxS.1 (hH x hxH)
   have h3 := eLpNorm_restrict_le_three_mul_eLpNorm_sub_const_of_ae_eq_zero (p := p) Fact.out
     inter_subset_right hμS hw0S (⨍ y in ball y₀ t, W1p.value w y)
   have hK : ENNReal.ofReal (3 * sobolevPoincareConst (finrank ℝ E) δ * t) =
@@ -481,19 +479,6 @@ end Cutoff
 
 section Step
 
-/-- Hölder's inequality on a subset `V` of a set `T`: for `q ≤ p < ∞`, `1 < q` and
-`δ = 1/q - 1/p`, `‖G‖_{L^q(V)} ≤ ‖G‖_{Lᵖ(V)} |T|^δ`. -/
-private theorem eLpNorm_restrict_le_mul_measure_rpow_of_subset {p q : ℝ≥0∞} (hp_top : p ≠ ⊤)
-    (hq : 1 < q) (hqp : q ≤ p) {δ : ℝ} (hδ : q.toReal⁻¹ - p.toReal⁻¹ = δ) {V T : Set E}
-    (hVT : V ⊆ T) {G : E → E} (hG : AEStronglyMeasurable G (volume.restrict V)) :
-    eLpNorm G q (volume.restrict V) ≤ eLpNorm G p (volume.restrict V) * volume T ^ δ := by
-  have h := eLpNorm_le_eLpNorm_mul_rpow_measure_univ hqp hG
-  rw [Measure.restrict_apply_univ, one_div, one_div, hδ] at h
-  -- `δ = 1/q - 1/p ≥ 0` as `q ≤ p`.
-  have hδ0 : 0 ≤ δ := hδ ▸ sub_nonneg.2 (inv_anti₀ (ENNReal.toReal_pos (zero_lt_one.trans hq).ne'
-    (ne_top_of_le_ne_top hp_top hqp)) (ENNReal.toReal_mono hp_top hqp))
-  exact h.trans (by gcongr)
-
 /-- **The step between concentric half-balls.** Let `2 < p < ∞` and `1 < q ≤ p` with
 `δ = 1/q - 1/p < 1/(n + 1)`. There are `C` and `δ₀ > 0` such that, for coefficients of mean
 oscillation at most `δ₀` below the radius `r₀`, every local weak solution `u` of
@@ -505,7 +490,7 @@ oscillation at most `δ₀` below the radius `r₀`, every local weak solution `
 
 The lower-order term `(t - s)⁻¹ ‖u‖_{Lᵖ(Ω ∩ B_t)}` of the cutoff is absorbed into the last term by
 the Sobolev–Poincaré inequality at the flat boundary portion,
-`TauCeti.PDE.eLpNorm_value_inter_ball_le_of_inter_ball_eq`. -/
+`TauCeti.PDE.eLpNorm_value_inter_ball_le_of_inter_ball_subset`. -/
 private theorem exists_eLpNorm_indicator_gradient_ball_le_step {p q : ℝ≥0∞} [Fact (1 ≤ p)]
     [Fact (1 ≤ q)] (hp : 2 < p) (hp_top : p ≠ ⊤) (hq : 1 < q) (hqp : q ≤ p) {δ : ℝ}
     (hδ : q.toReal⁻¹ - p.toReal⁻¹ = δ) (hδn : δ < (finrank ℝ E : ℝ)⁻¹) (lam Lam : ℝ) :
@@ -549,8 +534,7 @@ private theorem exists_eLpNorm_indicator_gradient_ball_le_step {p q : ℝ≥0∞
     δ₀, hδ₀, fun {a r₀} ha hbd hosc {Ω H ν y₀ c₀ R} hν hH hy₀ hRr₀ hΩ u G hu hu0 hv hg hG
       {s t} hs hst htR => ?_⟩
   have hLam : 0 ≤ Lam := (ContinuousLinearMap.opNorm_nonneg _).trans (hbd 0)
-  have hs0 : 0 < s := by linarith
-  have ht : 0 < t := by linarith
+  obtain ⟨hs0, ht⟩ : 0 < s ∧ 0 < t := ⟨by linarith, by linarith⟩
   -- A cutoff between `B_s` and `B_t`.
   obtain ⟨ζ, hζ, hζc, hζr, hζ1, htsb, hgrad⟩ := hcut y₀ hs0.le hst
   have hζabs (x : E) : |ζ x| ≤ 1 :=
@@ -572,21 +556,22 @@ private theorem exists_eLpNorm_indicator_gradient_ball_le_step {p q : ℝ≥0∞
     (V := (Ω : Set E) ∩ ball y₀ t) (by rw [inter_assoc, inter_eq_right.2 (ball_subset_ball hst.le)])
     u hζ1 0 (by simpa only [sub_zero] using hwV)
   -- Hölder's inequality for `G` on `V`, and the norms of `g = 1_Ω ∇u` on balls.
-  have hHol := eLpNorm_restrict_le_mul_measure_rpow_of_subset hp_top hq hqp hδ
+  have hHol := hδ ▸ eLpNorm_restrict_le_mul_measure_rpow_of_subset hqp
     (inter_subset_right : V ⊆ ball y₀ t) (hG.mono_measure hle).aestronglyMeasurable
   have hεε' : volume (ball y₀ t) ^ (-δ) * volume (ball y₀ t) ^ δ = 1 := by
     rw [← ENNReal.rpow_add _ _ (measure_ball_pos volume y₀ ht).ne' measure_ball_lt_top.ne,
       neg_add_cancel, ENNReal.rpow_zero]
   -- The Sobolev–Poincaré inequality at the flat boundary portion bounds the lower-order term.
-  have hSP := eLpNorm_value_inter_ball_le_of_inter_ball_eq hp_top hqp hδ hδn hν hH hy₀ ht
-    (by linarith) hΩ u hu0 (hv.mono_measure hle) (hg.mono_measure hle)
+  have hSP := eLpNorm_value_inter_ball_le_of_inter_ball_subset hp_top hqp hδ hδn hν
+    (fun x hx => (hH x).1 hx) hy₀ ht (by linarith) (hΩ.subset.trans inter_subset_left) u hu0
+    (hv.mono_measure hle) (hg.mono_measure hle)
   rw [eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter Ω.isOpen.measurableSet (ball y₀ t) _ q]
   calc eLpNorm ((Ω : Set E).indicator (W1p.gradient u : E → E)) p (volume.restrict (ball y₀ s))
-      ≤ CW * eLpNorm F p volume :=
-        (hlow.trans hmain).trans
-          (mul_le_mul_right (eLpNorm_mono_measure _ Measure.restrict_le_self) _)
+      ≤ CW * eLpNorm F p volume := (hlow.trans hmain).trans
+        (mul_le_mul_right (eLpNorm_mono_measure _ Measure.restrict_le_self) _)
     _ ≤ _ := (mul_le_mul_right hFle _).trans
-        (Internal.step_bound_le hc₁ hLam hK hs0 hst (eLpNorm_mono_measure _ hle) hεε' hSP hHol)
+        (Internal.mul_add_add_le_mul_one_add_ofReal_div_sub_mul_add_ofReal_div_sub_mul
+          hc₁ hLam hK hs0 hst (eLpNorm_mono_measure _ hle) hεε' hSP hHol)
 
 end Step
 
