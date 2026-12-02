@@ -89,7 +89,7 @@ pole of `Λ_K` there), and has a simple pole at `s = 1` whose residue is Mathlib
   everywhere.
 * `TauCeti.LFunctions.tendsto_sub_one_mul_dedekindZetaC`: `(s - 1) ζ_K(s)` tends to
   `NumberField.dedekindZeta_residue K = 2 ^ r₁ (2π) ^ r₂ h R / (w √|d_K|)` as `s → 1`.
-* `TauCeti.LFunctions.residue_dedekindZetaC`: the complex residue at `1` is the same constant,
+* `TauCeti.LFunctions.residue_dedekindZetaC_one`: the complex residue at `1` is the same constant,
   by `TauCeti.Contour.residue_eq_of_tendsto_sub_mul`.
 
 ## References
@@ -617,7 +617,7 @@ theorem tendsto_sub_one_mul_dedekindZetaC :
 
 /-- The complex residue of `dedekindZetaC K` at `1` is the real class number
 formula constant `NumberField.dedekindZeta_residue K`, viewed in `ℂ`. -/
-@[simp] theorem residue_dedekindZetaC :
+@[simp] theorem residue_dedekindZetaC_one :
     Contour.residue (dedekindZetaC K) 1 = (dedekindZeta_residue K : ℂ) := by
   have hζ : MeromorphicAt (dedekindZetaC K) 1 := meromorphic_dedekindZetaC K 1
   exact Contour.residue_eq_of_tendsto_sub_mul hζ (tendsto_sub_one_mul_dedekindZetaC K)
