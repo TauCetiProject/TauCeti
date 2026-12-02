@@ -448,13 +448,10 @@ private theorem exists_homologyFunctor_map_homologyπ_eq_zero {k₀ n : ℤ}
     have hEΦx := ν.continuationHom_f_apply hM n x
     have hΦf : ∀ y, p + 1 < S.ind j y →
         (twistedCochainComplexXEquiv (S.m j).mem_graded (S.m j).twisting hM n Φx : S.P j → M) y =
-          0 := by
-      intro y hy
-      rw [hEΦx, continuationMap_apply]
-      refine Finset.sum_eq_zero fun z _ ↦ ?_
-      rcases lt_or_ge (p + 1) (S.ind i z) with hz | hz
-      · rw [hf z hz, smul_zero]
-      · rw [ν.ν_eq_zero_of_lt_of_nonpos h𝒜 (hz.trans_lt hy), MulOpposite.op_zero, zero_smul]
+          0 := fun y hy ↦ by
+      rw [hEΦx]
+      exact (mem_twistedIndexFiltration_iff _).1 (continuationMap_mem_twistedIndexFiltration ν.ν
+        (fun _ _ ↦ ν.ν_eq_zero_of_lt_of_nonpos h𝒜) ((mem_twistedIndexFiltration_iff _).2 hf)) y hy
     obtain ⟨x', hx', hf', hΦxx'⟩ := (S.m j).exists_homologyπ_eq_of_indexCohomologyD_eq hM Φx hΦx
       hΦf e (he.trans (TwistingCocycle.leadingFamily_eq_indexCohomologyHom hM h𝒜 ν _ hDf hf _
         ((twistedCochainComplex_d_eq_zero_iff _ _ _ rfl Φx).1 hΦx) hΦf hEΦx).symm)
