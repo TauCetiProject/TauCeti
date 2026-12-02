@@ -1340,10 +1340,9 @@ private theorem exists_hasLocalGradientLpEstimate_of_graph {p : ℝ≥0∞} (hp 
   obtain ⟨C₀, δ, θ, hδ, hθ, h⟩ :=
     exists_memLp_gradient_inter_ball_and_eLpNorm_le_of_norm_sub_le_of_graph (n := n) hp hp_top
       lam Lam K
-  have hxγ : γ x = ⟪x, ν⟫_ℝ :=
-    ((Set.ext_iff.1 (inter_frontier_eq_inter_setOf_inner_eq isOpen_ball
-      (norm_ne_zero_iff.1 (by rw [hν]; exact one_ne_zero)) hγ.continuous.continuousOn hγν hpatch)
-        x).1 ⟨mem_ball_self hr, hx⟩).2.symm
+  have hxγ : γ x = ⟪x, ν⟫_ℝ := apply_eq_inner_of_mem_frontier isOpen_ball
+    (norm_ne_zero_iff.1 (by rw [hν]; exact one_ne_zero)) hγ.continuous.continuousOn hγν hpatch
+    (mem_ball_self hr) hx
   have hε₁ : ∃ ε > 0, ∀ y : E, dist y x < ε → dist (fderiv ℝ γ y) (fderiv ℝ γ x) < δ :=
     Metric.continuous_iff.1 (hγ.continuous_fderiv one_ne_zero) x δ hδ
   obtain ⟨ε₁, hε₁, hε₁γ⟩ := hε₁
@@ -1354,11 +1353,8 @@ private theorem exists_hasLocalGradientLpEstimate_of_graph {p : ℝ≥0∞} (hp 
   have hρr : ρ ≤ r := min_le_left _ _
   have hρ₁ : ρ ≤ ε₁ := (min_le_right _ _).trans (min_le_left _ _)
   have hρ₂ : ρ ≤ ε₂ := (min_le_right _ _).trans (min_le_right _ _)
-  have hΩ (y : E) (hy : y ∈ ball x ρ) : y ∈ Ω ↔ γ y < ⟪y, ν⟫_ℝ := by
-    have hyr : y ∈ ball x r := ball_subset_ball hρr hy
-    have h' := congrArg (y ∈ ·) hpatch
-    simp only [mem_inter_iff, eq_iff_iff, and_iff_right hyr] at h'
-    exact h'
+  have hΩ (y : E) (hy : y ∈ ball x ρ) : y ∈ Ω ↔ γ y < ⟪y, ν⟫_ℝ :=
+    mem_iff_lt_inner_of_inter_eq hpatch (ball_subset_ball hρr hy)
   set W := volume (ball x ρ) ^ (p.toReal⁻¹ - 2⁻¹)
   have hW : W ≠ ⊤ :=
     ENNReal.rpow_ne_top_of_ne_zero (measure_ball_pos volume x hρ).ne' measure_ball_lt_top.ne
@@ -1454,7 +1450,9 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_g
     exists_eLpNorm_gradient_le_eLpNorm_two_of_contDiff_graph hp hp_top hΩ hbdry ha hcont hell
   -- The factor `|Ω|^(1/2 - 1/p) / λ` of the energy estimate is finite.
   set V : ℝ≥0∞ := volume (Ω : Set E) ^ (2⁻¹ - p.toReal⁻¹) * (ENNReal.ofReal lam)⁻¹
-  have hV : V ≠ ⊤ := ENNReal.rpow_mul_inv_ofReal_ne_top hΩ.measure_lt_top.ne hp.le hell.pos
+  have hV : V ≠ ⊤ := ENNReal.mul_ne_top
+    (by simpa using ENNReal.rpow_inv_sub_inv_ne_top hΩ.measure_lt_top.ne two_ne_zero hp.le)
+    (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hell.pos).ne')
   refine ⟨C₀ * (1 + V.toNNReal), fun u G hu0 hu hGp => ?_⟩
   -- The energy estimate `‖∇u‖_{L²(Ω)} ≤ ‖G‖_{L²(Ω)} / λ`, and Hölder's inequality on `Ω`.
   have hw : eLpNorm (W1p.gradient u) 2 (volume.restrict Ω) ≤ V * eLpNorm G p (volume.restrict Ω) :=

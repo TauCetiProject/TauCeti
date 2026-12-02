@@ -18,8 +18,7 @@ import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 
 /-!
-# The `W^{1,p}` estimate near a curved boundary and on `C¹` domains for coefficients of small
-mean oscillation
+# The `W^{1,p}` estimate up to a `C¹` boundary for coefficients of small mean oscillation
 
 Let `a` be a measurable coefficient matrix on `ℝ^{n+1}`, bounded by `Λ`, neither symmetric nor
 continuous in general, and of small mean oscillation below a radius `r₀`: on every ball `B` of
@@ -383,10 +382,9 @@ private theorem exists_hasLocalGradientLpBound_of_graph {p : ℝ≥0∞} (hp : 2
     exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph (n := n) hp hp_top lam Lam K
   obtain ⟨r₀, hr₀, hosc⟩ :=
     exists_pos_forall_exists_uniformlyEllipticOn_const_and_setAverage_le_of_memVMO hvmo hell hδ
-  have hxγ : γ x = ⟪x, ν⟫_ℝ :=
-    ((Set.ext_iff.1 (inter_frontier_eq_inter_setOf_inner_eq isOpen_ball
-      (norm_ne_zero_iff.1 (by rw [hν]; exact one_ne_zero)) hγ.continuous.continuousOn hγν hpatch)
-        x).1 ⟨mem_ball_self hr, hx⟩).2.symm
+  have hxγ : γ x = ⟪x, ν⟫_ℝ := apply_eq_inner_of_mem_frontier isOpen_ball
+    (norm_ne_zero_iff.1 (by rw [hν]; exact one_ne_zero)) hγ.continuous.continuousOn hγν hpatch
+    (mem_ball_self hr) hx
   obtain ⟨ε, hε, hεγ⟩ := Metric.continuous_iff.1 (hγ.continuous_fderiv one_ne_zero) x δ hδ
   -- The radius `ρ`: inside the patch, below `r₀`, and where `Dγ` is within `δ` of `Dγ(x)`.
   set ρ := min r (min r₀ ε)
@@ -394,10 +392,8 @@ private theorem exists_hasLocalGradientLpBound_of_graph {p : ℝ≥0∞} (hp : 2
   have hρr : ρ ≤ r := min_le_left _ _
   have hρr₀ : ρ ≤ r₀ := (min_le_right _ _).trans (min_le_left _ _)
   have hρε : ρ ≤ ε := (min_le_right _ _).trans (min_le_right _ _)
-  have hΩ (y : E) (hy : y ∈ ball x ρ) : y ∈ Ω ↔ γ y < ⟪y, ν⟫_ℝ := by
-    have h' := congrArg (y ∈ ·) hpatch
-    simp only [mem_inter_iff, eq_iff_iff, and_iff_right (ball_subset_ball hρr hy)] at h'
-    exact h'
+  have hΩ (y : E) (hy : y ∈ ball x ρ) : y ∈ Ω ↔ γ y < ⟪y, ν⟫_ℝ :=
+    mem_iff_lt_inner_of_inter_eq hpatch (ball_subset_ball hρr hy)
   set W := volume (ball x ρ) ^ (p.toReal⁻¹ - 2⁻¹)
   have hW : W ≠ ⊤ :=
     ENNReal.rpow_ne_top_of_ne_zero (measure_ball_pos volume x hρ).ne' measure_ball_lt_top.ne
@@ -496,7 +492,9 @@ theorem exists_eLpNorm_gradient_le_eLpNorm_value_of_memVMO_of_contDiff_graph {p 
     hbdry ham hvmo hell
   -- The factor `|Ω|^(1/2 - 1/p) / λ` of the energy estimate is finite.
   set V : ℝ≥0∞ := volume (Ω : Set E) ^ (2⁻¹ - p.toReal⁻¹) * (ENNReal.ofReal lam)⁻¹
-  have hV : V ≠ ⊤ := ENNReal.rpow_mul_inv_ofReal_ne_top hΩ.measure_lt_top.ne hp.le hell.pos
+  have hV : V ≠ ⊤ := ENNReal.mul_ne_top
+    (by simpa using ENNReal.rpow_inv_sub_inv_ne_top hΩ.measure_lt_top.ne two_ne_zero hp.le)
+    (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hell.pos).ne')
   refine ⟨C₀ * (1 + V.toNNReal) + 1, fun u G hu0 hu hgp => ?_⟩
   set Z := eLpNorm G p (volume.restrict Ω)
   set Y := eLpNorm (W1p.value u) p (volume.restrict Ω)
