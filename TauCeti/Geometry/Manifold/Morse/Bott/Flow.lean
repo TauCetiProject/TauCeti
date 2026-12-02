@@ -57,8 +57,8 @@ critical point `p` is the centre of the chart.
 ## Main declarations
 
 * `TauCeti.IsBottAdaptedPseudoGradient.flow`: the flow of an adapted pseudo-gradient on a compact
-  manifold, with `TauCeti.IsBottAdaptedPseudoGradient.neg_flow`: the flow of `-X` is the reversed
-  flow.
+  manifold, which depends only on the field (`TauCeti.IsBottAdaptedPseudoGradient.flow_congr`),
+  with `TauCeti.IsBottAdaptedPseudoGradient.neg_flow`: the flow of `-X` is the reversed flow.
 * `TauCeti.IsBottAdaptedPseudoGradient.isSliceChart_flowDiffeomorph_trans_restr`,
   `TauCeti.IsBottAdaptedPseudoGradient.exists_isSliceChart_of_flow_mem`: a chart composed with a
   time-`T` map of the flow is a slice chart for every flow-invariant set it flattens, used for the
@@ -86,6 +86,11 @@ critical point `p` is the centre of the chart.
   `TauCeti.IsBottAdaptedPseudoGradient.unstableEndpoint_eq_iff_mem_unstableSet`, constant along
   orbits (`TauCeti.IsBottAdaptedPseudoGradient.stableEndpoint_flow`) and fixing the critical
   points.
+* `TauCeti.IsBottAdaptedPseudoGradient.flow_zero`,
+  `TauCeti.IsBottAdaptedPseudoGradient.flow_zero_apply`,
+  `TauCeti.IsBottAdaptedPseudoGradient.stableSet_zero` and
+  `TauCeti.IsBottAdaptedPseudoGradient.stableEndpoint_zero`, with their unstable counterparts: the
+  zero field, adapted to a constant function, has the identity flow and endpoint maps.
 
 ## References
 
@@ -135,6 +140,11 @@ variable (hX : IsBottAdaptedPseudoGradient f X)
 /-- The flow at time `t` is the maximal integral curve of the pseudo-gradient at time `t`. -/
 theorem flow_apply (t : ℝ) (y : M) : hX.flow t y = maximalIntegralCurve X y t := by
   rw [flow, globalFlow_apply]
+
+/-- The flow depends only on the field: two proofs that `X` is adapted, possibly to different
+functions, give the same flow. -/
+theorem flow_congr {f' : M → ℝ} (hX' : IsBottAdaptedPseudoGradient f' X) : hX.flow = hX'.flow :=
+  Flow.ext fun t y ↦ by rw [hX.flow_apply, hX'.flow_apply]
 
 /-- The orbits of the flow are integral curves of the pseudo-gradient. -/
 theorem isMIntegralCurve_flow (y : M) : IsMIntegralCurve (fun t ↦ hX.flow t y) X :=
@@ -646,6 +656,37 @@ theorem neg_unstableEndpoint : hX.neg.unstableEndpoint = hX.stableEndpoint := by
   ext y
   rw [unstableEndpoint_eq_iff_mem_unstableSet, hX.neg_flow, Flow.unstableSet_reverse]
   exact Flow.mem_stableSet.2 (hX.tendsto_flow_stableEndpoint y)
+
+/-! ### The zero field -/
+
+/-- The flow of the zero field is the identity. -/
+@[simp]
+theorem flow_zero_apply (c t : ℝ) (y : M) : (zero E M c).flow t y = y :=
+  (zero E M c).flow_apply_of_mfderiv_eq_zero (mfderiv_const ..) t
+
+/-- The flow of the zero field is the identity flow. -/
+theorem flow_zero (c : ℝ) : (zero E M c).flow = _root_.Flow.id ℝ M :=
+  _root_.Flow.ext fun t y ↦ flow_zero_apply c t y
+
+/-- The stable set of a point for the zero field is the point itself. -/
+@[simp]
+theorem stableSet_zero (c : ℝ) (y : M) : (zero E M c).flow.stableSet y = {y} := by
+  rw [flow_zero, Flow.stableSet_id]
+
+/-- The unstable set of a point for the zero field is the point itself. -/
+@[simp]
+theorem unstableSet_zero (c : ℝ) (y : M) : (zero E M c).flow.unstableSet y = {y} := by
+  rw [flow_zero, Flow.unstableSet_id]
+
+/-- The forward endpoint map of the zero field is the identity. -/
+@[simp]
+theorem stableEndpoint_zero (c : ℝ) (y : M) : (zero E M c).stableEndpoint y = y :=
+  (zero E M c).stableEndpoint_eq_self_of_mfderiv_eq_zero (mfderiv_const ..)
+
+/-- The backward endpoint map of the zero field is the identity. -/
+@[simp]
+theorem unstableEndpoint_zero (c : ℝ) (y : M) : (zero E M c).unstableEndpoint y = y :=
+  (zero E M c).unstableEndpoint_eq_self_of_mfderiv_eq_zero (mfderiv_const ..)
 
 end IsBottAdaptedPseudoGradient
 
