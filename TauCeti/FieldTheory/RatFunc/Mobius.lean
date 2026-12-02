@@ -38,6 +38,7 @@ invertible `2 × 2` matrix over `k` has nonzero determinant, so the construction
 * `RatFunc.mobiusAutHom`: the group homomorphism `GL₂(k) →* Aut(k(X)/k)`.
 * `RatFunc.pglEquivAlgEquiv`: the isomorphism `PGL₂(k) ≃* Aut(k(X)/k)`, evaluated on a class of
   matrices by `Matrix.GeneralLinearGroup.pglEquivAlgEquiv_mk`.
+* `RatFunc.rescale`: the action of units by substitution of `q X` for `X`.
 * `RatFunc.translationAut`: the translation `X ↦ X + b`.
 * `RatFunc.branchPointAut`: the homomorphism `Perm (Fin 3) →* Aut(k(X)/k)` of the six
   substitutions `X`, `1 - X`, `X / (X - 1)`, `1 / X`, `(X - 1) / X` and `1 / (1 - X)` permuting
@@ -441,6 +442,23 @@ end Matrix.GeneralLinearGroup
 namespace RatFunc
 
 variable {K : Type*} [Field K]
+
+/-- The multiplicative family of automorphisms `f(X) ↦ f(q X)`. -/
+noncomputable def rescale : Kˣ →* (RatFunc K ≃ₐ[K] RatFunc K) where
+  toFun q := mobiusAutOf (a := (q : K)) (b := 0) (c := 0) (d := 1) (by simp)
+  map_one' := algEquiv_ext (by simp [mobiusOf_def])
+  map_mul' q r := algEquiv_ext (by
+    simp [mobiusOf_def, AlgEquiv.mul_apply, ← algebraMap_eq_C, mul_left_comm, mul_assoc])
+
+/-- Rescaling sends the rational coordinate to `q X`. -/
+@[simp]
+theorem rescale_X (q : Kˣ) : rescale q X = C (q : K) * X := by
+  simp [rescale, mobiusOf_def]
+
+/-- Rescaling fixes constant rational functions. -/
+@[simp]
+theorem rescale_C (q : Kˣ) (c : K) : rescale q (C c) = C c :=
+  (rescale q).commutes c
 
 section Translation
 
