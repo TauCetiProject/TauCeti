@@ -64,7 +64,8 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
 * `TauCeti.fundamentalVectorField_eq_mfderiv_apply`: for an action on a normed space `V` through
   `ρ : G → (V →L[𝕜] V)`, `ξ_V(v) = dρ₁(ξ) v`.
 * `TauCeti.mfderiv_fundamentalVectorField_of_map_smul`: an equivariant map `f : M → N` sends
-  `ξ_M` to `ξ_N`.
+  `ξ_M` to `ξ_N`, and `TauCeti.mfderiv_fundamentalVectorField_zero_of_map_smul`: a map
+  `f : M × N → N'` equivariant in its first argument sends `(ξ_M, 0)` to `ξ_N'`.
 * `TangentBundle.mfderiv_proj_fundamentalVectorField`: the fundamental vector field `ξ_{TM}` of the
   tangent-lifted action covers `ξ_M`.
 * `TauCeti.isMIntegralCurve_mulInvariantExp_smul_smul`: the curve `t ↦ exp(t ξ) • x` is an
@@ -220,6 +221,28 @@ theorem mfderiv_fundamentalVectorField_of_map_smul {E'' : Type*} [NormedAddCommG
   have hcomp : (f ∘ fun g : G => g • x) = fun g : G => g • f x := funext hfx
   rw [fundamentalVectorField_apply, fundamentalVectorField_apply, ← hcomp]
   exact (mfderiv_comp_apply_of_eq (1 : G) hf horbit (one_smul G x) ξ).symm
+
+/-- **Maps of a product equivariant in the first factor relate fundamental vector fields.** If
+`f : M × N → N'` satisfies `f (g • x, y) = g • f (x, y)` for every `g`, and `f` and the orbit map
+of `x` are differentiable, then the derivative of `f` at `(x, y)` sends `(ξ_M(x), 0)` to
+`ξ_N'(f (x, y))`. -/
+theorem mfderiv_fundamentalVectorField_zero_of_map_smul {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {K : Type*} [TopologicalSpace K] {J : ModelWithCorners 𝕜 F K}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace K N] {E'' : Type*} [NormedAddCommGroup E'']
+    [NormedSpace 𝕜 E''] {H'' : Type*} [TopologicalSpace H''] {I'' : ModelWithCorners 𝕜 E'' H''}
+    {N' : Type*} [TopologicalSpace N'] [ChartedSpace H'' N'] [MulAction G N'] {f : M × N → N'}
+    {x : M} {y : N} (hf : MDifferentiableAt (I'.prod J) I'' f (x, y))
+    (horbit : MDifferentiableAt I I' (fun g : G => g • x) 1)
+    (hfx : ∀ g : G, f (g • x, y) = g • f (x, y)) (ξ : GroupLieAlgebra I G) :
+    mfderiv (I'.prod J) I'' f (x, y) (fundamentalVectorField I' ξ x, 0) =
+      fundamentalVectorField I'' ξ (f (x, y)) := by
+  -- The slice `f (·, y)` is `f` composed with `z ↦ (z, y)`, whose differential is `v ↦ (v, 0)`.
+  have hslice := mfderiv_comp x hf (mdifferentiableAt_id.prodMk mdifferentiableAt_const)
+  simp only [id_eq] at hslice
+  rw [mfderiv_prod_left] at hslice
+  rw [← mfderiv_fundamentalVectorField_of_map_smul (f := fun z ↦ f (z, y))
+    (hf.comp x (mdifferentiableAt_id.prodMk mdifferentiableAt_const)) horbit hfx ξ]
+  exact (DFunLike.congr_fun hslice _).symm
 
 /-- The fundamental vector field of the tangent-lifted action covers the fundamental vector field
 of the action on the base: `dπ(ξ_{TM}(v)) = ξ_M(π v)`. -/

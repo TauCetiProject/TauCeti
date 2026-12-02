@@ -47,6 +47,8 @@ remains injective.
   sum to the identity.
 * `DirectSum.IsInternal.coe_ofBijective_coeLinearMap_symm_apply_eq_internalProjection`: the
   component supplied by the inverse direct-sum equivalence is the internal projection.
+* `Submodule.projection_apply_eq_of_mem_of_sub_mem`: if `s ∈ p` and `v - s ∈ q`, the projection
+  of `v` onto `p` along `q` is `s`.
 * `Submodule.projection_map_apply_of_mem`: an additive homomorphism preserving the two
   summands commutes with the projections.
 * `Submodule.apply_eq_sum_repr_projectionOnto`: a linear map vanishing on `F₀` is determined by
@@ -189,6 +191,14 @@ namespace Submodule
 
 variable {R : Type u} {V : Type v} {M : Type w} [Ring R] [AddCommGroup V] [Module R V]
   [AddCommGroup M] [Module R M]
+
+/-- A decomposition into the two complementary summands determines the first projection. -/
+theorem projection_apply_eq_of_mem_of_sub_mem {p q : Submodule R V} (h : IsCompl p q)
+    {v s : V} (hs : s ∈ p) (hu : v - s ∈ q) : p.projection q h v = s := by
+  calc
+    _ = p.projection q h ((v - s) + s) := by rw [sub_add_cancel]
+    _ = s := by
+      rw [map_add, projection_apply_of_mem_right _ hu, projection_apply_of_mem_left _ hs, zero_add]
 
 /-- An additive homomorphism sending each summand into the corresponding summand
 commutes with the projections onto the first summands. -/

@@ -120,6 +120,10 @@ says that no energy is created by the pieces together.
   density over small punctured balls tends to zero.
 * `TauCeti.le_of_tendsto_setIntegral_ball`: the mass at a concentration point of threshold `δ` is
   at least `δ`.
+* `TauCeti.le_ofReal_of_tendsto_setIntegral_ball`: a lower bound of the lower limits of the
+  energies of all balls about a point is at most the mass there.
+* `TauCeti.forall_eventually_le_setIntegral_ball_inter_of_subset`: energy concentrating at a point
+  relative to a set concentrates there relative to every open subset containing the point.
 * `TauCeti.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_concentration`:
   the masses along a subsequence, each at least `δ` at points where energy `δ` concentrates.
 * `TauCeti.exists_strictMono_forall_tendsto_setIntegral_ball_and_sum_setIntegral_add_sum_le`:
@@ -467,6 +471,58 @@ theorem le_of_tendsto_setIntegral_ball {e : ℕ → X → ℝ} {f : X → ℝ} {
     rwa [inter_eq_left.2 (ball_subset_closedBall.trans hεΩ)] at hn
   simpa using ge_of_tendsto (tendsto_const_nhds.add
     (tendsto_setIntegral_ball_sdiff_singleton_nhdsGT_zero hr hf)) hev
+
+/-- **Bounds by the mass at a point.** Let `e n ≥ 0` be densities integrable on an open set `Ω`,
+and suppose that the energy of the balls about `z ∈ Ω` converges to a mass `m` plus the energy of a
+density `f` on the punctured ball, as in
+`TauCeti.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le`, with `f`
+integrable on some punctured ball about `z`. If `a` is at most the lower limit of the energies
+`∫_{B_ε(z)} e n` for every `ε > 0`, then `a ≤ m`: the energy of `f` on the punctured balls tends to
+zero (`TauCeti.tendsto_setIntegral_ball_sdiff_singleton_nhdsGT_zero`). This bounds what is found at
+`z` after rescaling, such as the area of a bubble, by the mass lost there. -/
+theorem le_ofReal_of_tendsto_setIntegral_ball {e : ℕ → X → ℝ} {f : X → ℝ} {z : X} {m r : ℝ}
+    {a : ℝ≥0∞} (hΩ : IsOpen Ω) (hz : z ∈ Ω) (hr : 0 < r)
+    (hf : IntegrableOn f (ball z r \ {z}) μ) (he : ∀ n, IntegrableOn (e n) Ω μ)
+    (he0 : ∀ n, ∀ y ∈ Ω, 0 ≤ e n y)
+    (hm : ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, e n y ∂μ) atTop
+      (𝓝 (m + ∫ y in ball z ε \ {z}, f y ∂μ)))
+    (ha : ∀ ε > 0, a ≤ liminf (fun n ↦ ∫⁻ y in ball z ε, ENNReal.ofReal (e n y) ∂μ) atTop) :
+    a ≤ ENNReal.ofReal m := by
+  -- On small balls the lower limit is the limit of the energies, `m` plus the punctured energy.
+  have hle : ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      a ≤ ENNReal.ofReal (m + ∫ y in ball z ε \ {z}, f y ∂μ) := by
+    filter_upwards [hm, self_mem_nhdsWithin,
+      nhdsWithin_le_nhds (eventually_closedBall_subset (hΩ.mem_nhds hz))] with ε hε hε0 hεΩ
+    have hball : ball z ε ⊆ Ω := ball_subset_closedBall.trans hεΩ
+    have heq (n : ℕ) : ∫⁻ y in ball z ε, ENNReal.ofReal (e n y) ∂μ =
+        ENNReal.ofReal (∫ y in ball z ε, e n y ∂μ) :=
+      (ofReal_integral_eq_lintegral_ofReal ((he n).mono_set hball)
+        (ae_restrict_of_forall_mem measurableSet_ball fun y hy ↦ he0 n y (hball hy))).symm
+    refine (ha ε hε0).trans_eq ?_
+    simp_rw [heq]
+    exact ((ENNReal.continuous_ofReal.tendsto _).comp hε).liminf_eq
+  -- The punctured energy tends to zero with the radius.
+  refine ge_of_tendsto ((ENNReal.continuous_ofReal.tendsto _).comp ?_) hle
+  simpa using tendsto_const_nhds.add (tendsto_setIntegral_ball_sdiff_singleton_nhdsGT_zero hr hf)
+
+/-- **Concentration in a smaller open set.** If energy at least `δ` of densities `e i ≥ 0`,
+integrable on `Ω`, concentrates at `z` relative to `Ω`, that is, for every `ε > 0` eventually
+`δ ≤ ∫_{B_ε(z) ∩ Ω} e i`, then it concentrates at `z` relative to every open set `Ω' ⊆ Ω`
+containing `z`, since the small balls about `z` lie in `Ω'`. -/
+theorem forall_eventually_le_setIntegral_ball_inter_of_subset {ι : Type*} {l : Filter ι}
+    {e : ι → X → ℝ} {Ω' : Set X} {z : X} (hΩ' : IsOpen Ω') (hz : z ∈ Ω') (hΩ'Ω : Ω' ⊆ Ω)
+    (he : ∀ i, IntegrableOn (e i) Ω μ) (he0 : ∀ i, ∀ y ∈ Ω, 0 ≤ e i y)
+    (hconc : ∀ ε > 0, ∀ᶠ i in l, δ ≤ ∫ y in ball z ε ∩ Ω, e i y ∂μ) :
+    ∀ ε > 0, ∀ᶠ i in l, δ ≤ ∫ y in ball z ε ∩ Ω', e i y ∂μ := by
+  intro ε hε
+  obtain ⟨ε', hε', hε'Ω'⟩ := isOpen_iff.1 hΩ' z hz
+  have hsub : ball z (min ε ε') ⊆ ball z ε ∩ Ω' := subset_inter
+    (ball_subset_ball (min_le_left _ _)) ((ball_subset_ball (min_le_right _ _)).trans hε'Ω')
+  filter_upwards [hconc _ (lt_min hε hε')] with i hi
+  rw [inter_eq_left.2 (hsub.trans (inter_subset_right.trans hΩ'Ω))] at hi
+  exact hi.trans (setIntegral_mono_set ((he i).mono_set (inter_subset_right.trans hΩ'Ω))
+    (ae_restrict_of_forall_mem (measurableSet_ball.inter hΩ'.measurableSet)
+      fun y hy ↦ he0 i y (hΩ'Ω hy.2)) (Eventually.of_forall hsub))
 
 /-- **Energy masses only see the densities near the point.** If the energy of the balls about
 `z ∈ Ω` along `e'` converges to `m` plus the energy of `f'` on the punctured balls, the same holds

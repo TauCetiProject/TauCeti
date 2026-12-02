@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Closed
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Geometry.Symplectic.Floer.Compactness.EndWindow
 import TauCeti.Data.ENNReal.NatCastDiv
-import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.MeasureTheory.Measure.BubblingSet
@@ -304,24 +303,14 @@ private theorem exists_pos_window_data (hω : ω.IsNondegenerate) (p : PSSPlane)
       fun q hq ↦ ⟨mem_univ _, hq.2⟩
     exact (((contDiff_realChart positive.contDiff_cylindricalEndLift).comp
       (contDiff_const.prodMk contDiff_fst)).prodMk contDiff_snd).contDiffOn
-  -- One tameness constant serves the disc `D`, and with it the end.
-  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le hD isCompact_univ
-    (fun α _ ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
-    (fun z _ x _ ↦ hJt z x) he
-  -- The pushforwards of the Hamiltonian vector fields of the components are continuous jointly
-  -- in the point of the plane and the target point, so bounded on `D × M`.
-  have hcont (w : ℂ) : Continuous fun q : (ℝ × ℝ) × M ↦ mvfderiv I e q.2 (ω.hamiltonianVectorField
-      (fun y ↦ p.perturbation H (equivRealProdCLM.symm q.1) y w) q.2) :=
-    (he.contMDiff_mvfderiv_apply (m := 0) (by simp)).continuous.comp
-      (hω.continuous_hamiltonianVectorField_pssPlanePerturbation hH hHs w)
-  obtain ⟨Ls, hLs⟩ := (hD.prod isCompact_univ).exists_bound_of_continuousOn (hcont 1).continuousOn
-  obtain ⟨Lt, hLt⟩ :=
-    (hD.prod isCompact_univ).exists_bound_of_continuousOn (hcont Complex.I).continuousOn
-  refine ⟨c, hc, max Ls Lt, fun z hz x ↦ hJc z hz x (mem_univ x), fun z hz x ↦
-    ⟨(hLs (z, x) ⟨hz, mem_univ x⟩).trans (le_max_left _ _),
-      (hLt (z, x) ⟨hz, mem_univ x⟩).trans (le_max_right _ _)⟩, hJends,
-    fun t x ↦ by rw [hJend]; exact hJt _ x, fun t x v ↦ by
-      rw [hJend]; exact hJc _ (hmem t) x (mem_univ x) v, ?_⟩
+  -- One tameness constant serves the disc `D`, and with it the end; the pushforwards of the
+  -- Hamiltonian vector fields of the components are bounded over `D`.
+  obtain ⟨c, hc, L, hJc, hL⟩ :=
+    hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le_pssPlanePerturbation p hH hHs hD
+      (fun α ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
+      (fun z _ x ↦ hJt z x) he
+  refine ⟨c, hc, L, hJc, hL, hJends, fun t x ↦ by rw [hJend]; exact hJt _ x, fun t x v ↦ by
+      rw [hJend]; exact hJc _ (hmem t) x v, ?_⟩
   exact hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le
     (contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs) (p.periodic_endSign_mul hH) he
 

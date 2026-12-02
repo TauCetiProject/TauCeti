@@ -18,7 +18,7 @@ filtration of the abutment defined by the truncations of `Rf_* F[0]`. When `f_*`
 left adjoint `f⁻¹` and an isomorphism `ℤ ≅ f⁻¹ ℤ` of constant integral sheaves is given, the
 underlying abutment in degree `n` is naturally identified with `Hⁿ(F)` on the source site.
 
-The spectral object, its strong convergence and the page-two terms are the instance
+The spectral object, its strong convergence, the page-two terms and the abutment are the instance
 `H = hypercohomology` of `CategoryTheory.Functor.rightDerivedSpectralObject`.
 
 ## References
@@ -134,9 +134,10 @@ noncomputable def leraySpectralObjectCohomologyAbutmentIso (F : Sheaf K AddCommG
   letI := adj.isLeftAdjoint
   letI := pb.additive_of_preserves_binary_products
   letI := adj.right_adjoint_additive
-  TStructure.t.abutmentMapHomologicalFunctorSpectralObjectIso (hypercohomology (J := J)) _ n ≪≫
-    (pf.rightDerivedFunctorCompHypercohomologyShiftIso adj c n).app ((singleFunctor _ 0).obj F) ≪≫
-    (singleFunctorCompHypercohomologyShiftIso (J := K) n).app F
+  pf.rightDerivedSpectralObjectAbutmentIso F n
+    (isoWhiskerLeft (singleFunctor _ 0)
+        (pf.rightDerivedFunctorCompHypercohomologyShiftIso adj c n) ≪≫
+      singleFunctorCompHypercohomologyShiftIso (J := K) n)
 
 omit [pf.Additive] [HasInjectiveResolutions (Sheaf K AddCommGrpCat.{v})]
   [HasExt.{w} (Sheaf J AddCommGrpCat.{v})] in
@@ -153,8 +154,11 @@ lemma leraySpectralObjectCohomologyAbutmentIso_hom (F : Sheaf K AddCommGrpCat.{v
           n).hom ≫
         (pf.rightDerivedFunctorCompHypercohomologyShiftIso adj c n).hom.app
           ((singleFunctor _ 0).obj F) ≫
-        (singleFunctorCompHypercohomologyShiftIso (J := K) n).hom.app F := by
-  rfl
+        (singleFunctorCompHypercohomologyShiftIso (J := K) n).hom.app F :=
+  letI := adj.isLeftAdjoint
+  letI := pb.additive_of_preserves_binary_products
+  letI := adj.right_adjoint_additive
+  pf.rightDerivedSpectralObjectAbutmentIso_hom F n _
 
 omit [pf.Additive] [HasInjectiveResolutions (Sheaf K AddCommGrpCat.{v})]
   [HasExt.{w} (Sheaf J AddCommGrpCat.{v})] in
@@ -169,20 +173,11 @@ lemma leraySpectralObjectCohomologyAbutmentIso_hom_naturality
         (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
       (leraySpectralObjectCohomologyAbutmentIso pf adj c G n).hom =
     (leraySpectralObjectCohomologyAbutmentIso pf adj c F n).hom ≫
-      (Sheaf.functorH K n).map f := by
-  have := adj.isLeftAdjoint
-  have := pb.additive_of_preserves_binary_products
-  have := adj.right_adjoint_additive
-  have h₁ := TStructure.t.abutmentMapHomologicalFunctorSpectralObjectIso_hom_naturality
-    (hypercohomology (J := J))
-    (pf.rightDerivedFunctor.map ((singleFunctor _ 0).map f)) (n : ℤ)
-  have h₂ := (pf.rightDerivedFunctorCompHypercohomologyShiftIso adj c (n : ℤ)).hom.naturality
-    ((singleFunctor _ 0).map f)
-  have h₃ := (singleFunctorCompHypercohomologyShiftIso (J := K) n).hom.naturality f
-  simp only [Functor.comp_map] at h₂ h₃
-  simp only [leraySpectralObjectCohomologyAbutmentIso_hom, leraySpectralObjectFunctor,
-    rightDerivedSpectralObjectFunctor, Functor.comp_map, Category.assoc]
-  rw [reassoc_of% h₁, reassoc_of% h₂, h₃]
+      (Sheaf.functorH K n).map f :=
+  letI := adj.isLeftAdjoint
+  letI := pb.additive_of_preserves_binary_products
+  letI := adj.right_adjoint_additive
+  pf.rightDerivedSpectralObjectAbutmentIso_hom_naturality f n _
 
 end Abutment
 
