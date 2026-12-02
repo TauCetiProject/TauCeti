@@ -11,7 +11,10 @@ import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
 
 /-!
-# Exceptional pairs under change of modulus
+# Exceptional pairs under change of width or modulus
+
+At a fixed modulus `q`, `IsExceptionalPair.mono_width` widens the window because
+`Real.log q` is nonnegative.
 
 When a progression is refined from modulus `m` to a multiple `M`, a real zero at level `m`
 lying in the narrower exceptional window at level `M` must give an exceptional pair at `M`
@@ -42,6 +45,12 @@ structure IsExceptionalPair {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
   cutoff_lt : 1 - c / log q < β
   /-- The continued L-function vanishes at `β`. -/
   LFunction_eq_zero : χ.LFunction β = 0
+
+/-- An exceptional pair at width `c` remains exceptional at any width `c' ≥ c`. -/
+theorem IsExceptionalPair.mono_width {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
+    {c c' β : ℝ} (h : χ.IsExceptionalPair c β) (hc : c ≤ c') : χ.IsExceptionalPair c' β := by
+  have hcutoff : 1 - c' / log (q : ℝ) ≤ 1 - c / log (q : ℝ) := by gcongr
+  exact { h with cutoff_lt := hcutoff.trans_lt h.cutoff_lt }
 
 /-- The real zero of an exceptional pair is strictly below one. -/
 theorem IsExceptionalPair.lt_one {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q} {c β : ℝ}

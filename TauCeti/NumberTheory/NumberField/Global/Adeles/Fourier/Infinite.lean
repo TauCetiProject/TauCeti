@@ -45,6 +45,8 @@ give `𝓕 (𝓕 φ) (x) = φ (-x)`, the factor `(2 ^ r₂) ^ 2` cancelling the 
   `mixedInner K x (traceToEuclidean K y)`.
 * `TauCeti.GlobalNumberFields.infiniteAdeleFourier_comp_continuousAddEquivMixedSpace`: the
   transform of a Schwartz function read on `K_∞` is `mixedSchwartzFourier`.
+* `TauCeti.GlobalNumberFields.mixedSchwartzFourier_eq_integral`: `mixedSchwartzFourier` as an
+  integral on the mixed space against the image of `μ_∞`.
 * `TauCeti.GlobalNumberFields.mixedSchwartzFourier_mixedSchwartzFourier`: Fourier inversion,
   `𝓕 (𝓕 φ) (x) = φ (-x)`.
 
@@ -184,6 +186,20 @@ theorem infiniteAdeleFourier_comp_continuousAddEquivMixedSpace (φ : 𝓢(mixedS
   rw [← Complex.coe_smul]
   push_cast
   simp [smul_eq_mul]
+
+open scoped Classical in
+/-- **`mixedSchwartzFourier` as an integral on the mixed space**: it is the transform
+`v ↦ ∫ 𝐞 (⟪u, T v⟫) φ u du` for `T = traceToEuclidean K` and the image `du` of `μ_∞` under
+`InfiniteAdeleRing.continuousAddEquivMixedSpace`. -/
+theorem mixedSchwartzFourier_eq_integral (φ : 𝓢(mixedSpace K, ℂ)) (v : mixedSpace K) :
+    mixedSchwartzFourier K φ v =
+      ∫ u, Real.fourierChar (mixedInner K u (traceToEuclidean K v)) • φ u
+        ∂(infiniteAdeleHaar K).map eMixed := by
+  have h := infiniteAdeleFourier_comp_continuousAddEquivMixedSpace φ ((eMixed).symm v)
+  rw [ContinuousAddEquiv.apply_symm_apply, infiniteAdeleFourier_apply] at h
+  have he : MeasurableEmbedding eMixed := (eMixed).toHomeomorph.measurableEmbedding
+  rw [← h, he.integral_map]
+  simp only [infiniteAdeleAddChar_neg_mul, ContinuousAddEquiv.apply_symm_apply]
 
 open scoped Classical in
 /-- The automorphism `-traceToEuclidean K` read on the Euclidean model. -/
