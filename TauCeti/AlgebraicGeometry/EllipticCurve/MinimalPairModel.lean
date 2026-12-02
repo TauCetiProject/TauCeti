@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.NormalForms
-public import TauCeti.AlgebraicGeometry.EllipticCurve.ShortWeierstrass
+public import TauCeti.AlgebraicGeometry.EllipticCurve.ShortWeierstrass.Basic
 
 import Mathlib.Algebra.CharP.Invertible
 import Mathlib.Data.Int.Interval

@@ -7,7 +7,7 @@ module
 
 import Mathlib.Tactic.LinearCombination
 public import TauCeti.Combinatorics.Young.BetaNumbers
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Branching
 
 /-!

@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 
+import Mathlib.Algebra.MvPolynomial.Equiv
+
 /-!
 # Sending every variable to the same single variable
 
@@ -36,11 +38,16 @@ the variables, `Tᵢ ↦ aᵢ X`, the coefficient of `X` in the image of `p * T�
   coefficient.
 * `MvPolynomial.coeff_one_aeval_C_mul_X_mul_X`: the coefficient of `X` after substituting
   `Tᵢ ↦ aᵢ X` in `p * Tᵢ`.
+* `MvPolynomial.coeff_aeval_ite_X`: evaluating a multivariate polynomial by sending one variable
+  to `Polynomial.X` and all others to `0` extracts the univariate coefficients along that
+  variable.
 -/
 
 public section
 
 namespace MvPolynomial
+
+open scoped Polynomial
 
 variable {σ R : Type*} [CommSemiring R]
 
@@ -98,5 +105,24 @@ theorem coeff_one_aeval_C_mul_X_mul_X (a : σ → R) (p : MvPolynomial σ R) (i 
     simp [coeff_zero_aeval, ← eval_zero']
   -- `X i ↦ C (a i) * X`, and the coefficient of `X` in `q * C (a i) * X` is `q.coeff 0 * a i`
   simp [← mul_assoc, h0]
+
+/-- Evaluating an `MvPolynomial` by sending `j₀` to `Polynomial.X` and all other variables to `0`
+yields a univariate polynomial whose `X ^ k` coefficient is `P.coeff (Finsupp.single j₀ k)`. -/
+@[simp]
+theorem coeff_aeval_ite_X {A : Type*} [CommSemiring A] [DecidableEq σ]
+    (j₀ : σ) (P : MvPolynomial σ A) (k : ℕ) :
+    (aeval (fun j : σ ↦ if j = j₀ then (Polynomial.X : A[X]) else 0) P).coeff k =
+      P.coeff (Finsupp.single j₀ k) := by
+  let f : Unit → σ := fun _ ↦ j₀
+  have hf : Function.Injective f := fun _ _ _ ↦ rfl
+  have haeval : aeval (fun j : σ ↦ if j = j₀ then (Polynomial.X : A[X]) else 0) =
+      (uniqueAlgEquiv A Unit).toAlgHom.comp (killCompl hf) := by
+    refine algHom_ext fun j ↦ ?_
+    by_cases hj : j = j₀
+    · subst hj
+      simp [f, killCompl]
+    · simp [hj, killCompl, f]
+  rw [haeval, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, coeff_uniqueAlgEquiv, coeff_killCompl]
+  simp [f]
 
 end MvPolynomial

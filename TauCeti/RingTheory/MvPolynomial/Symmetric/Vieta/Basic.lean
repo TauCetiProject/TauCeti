@@ -27,8 +27,11 @@ characteristic polynomial are the coefficients of `∏ⱼ (T - Xⱼ)`.
 ## Main declarations
 
 * `MvPolynomial.vietaAlgHom`: `Xᵢ ↦` the coefficient of `T^i` in `∏ⱼ (T - Xⱼ)`.
-* `MvPolynomial.vietaAlgHom_injective`, `MvPolynomial.range_vietaAlgHom`: it is an isomorphism
-  onto the symmetric polynomials.
+* `MvPolynomial.vietaAlgHom_injective`, `MvPolynomial.range_vietaAlgHom`,
+  `MvPolynomial.vietaAlgEquiv`, `MvPolynomial.vietaAlgEquiv_X`,
+  `MvPolynomial.vietaAlgEquiv_symm_esymm`, `MvPolynomial.mem_range_vietaAlgHom_iff`,
+  `MvPolynomial.isLocalHom_vietaAlgHom`: it is an isomorphism onto the symmetric polynomials
+  and reflects units.
 -/
 
 public section
@@ -43,7 +46,6 @@ noncomputable def vietaAlgHom : MvPolynomial (Fin n) R →ₐ[R] MvPolynomial (F
     (∏ j : Fin n, (Polynomial.X - Polynomial.C (X j : MvPolynomial (Fin n) R))).coeff i
 
 /-- `vietaAlgHom` sends `Xᵢ` to the coefficient of `T^i` in `∏ⱼ (T - Xⱼ)`. -/
-@[simp]
 theorem vietaAlgHom_X (i : Fin n) :
     vietaAlgHom R n (X i) =
       (∏ j : Fin n, (Polynomial.X - Polynomial.C (X j : MvPolynomial (Fin n) R))).coeff i :=
@@ -94,5 +96,81 @@ theorem range_vietaAlgHom : (vietaAlgHom R n).range = symmetricSubalgebra (Fin n
       esymmAlgHom_surjective (σ := Fin n) (n := n) R (Fintype.card_fin n).le ⟨p, hp⟩
     refine (AlgHom.mem_range _).2 ⟨signRevInv R n q, ?_⟩
     simp [vietaAlgHom_eq, ← AlgHom.comp_apply (signRev R n), signRev_comp_signRevInv, hq]
+
+/-- Vieta's `R`-algebra isomorphism from `MvPolynomial (Fin n) R` onto
+`symmetricSubalgebra (Fin n) R`. -/
+noncomputable def vietaAlgEquiv :
+    MvPolynomial (Fin n) R ≃ₐ[R] symmetricSubalgebra (Fin n) R :=
+  (AlgEquiv.ofInjective (vietaAlgHom R n) (vietaAlgHom_injective R n)).trans
+    (Subalgebra.equivOfEq _ _ (range_vietaAlgHom R n))
+
+/-- The underlying symmetric polynomial of `MvPolynomial.vietaAlgEquiv R n p` is
+`MvPolynomial.vietaAlgHom R n p`. -/
+@[simp]
+theorem coe_vietaAlgEquiv_apply {R : Type*} [CommRing R] {n : ℕ} (p : MvPolynomial (Fin n) R) :
+    (vietaAlgEquiv R n p : MvPolynomial (Fin n) R) = vietaAlgHom R n p := by
+  simp [vietaAlgEquiv]
+
+/-- Every polynomial in the image of `MvPolynomial.vietaAlgHom` is symmetric. -/
+theorem isSymmetric_vietaAlgHom {R : Type*} [CommRing R] {n : ℕ}
+    (p : MvPolynomial (Fin n) R) : (vietaAlgHom R n p).IsSymmetric := by
+  rw [← coe_vietaAlgEquiv_apply]
+  exact (vietaAlgEquiv R n p).property
+
+/-- A polynomial in `MvPolynomial (Fin n) R` lies in the range of `MvPolynomial.vietaAlgHom` if
+and only if it is symmetric. -/
+theorem mem_range_vietaAlgHom_iff {R : Type*} [CommRing R] {n : ℕ}
+    {q : MvPolynomial (Fin n) R} :
+    q ∈ Set.range (vietaAlgHom R n) ↔ q.IsSymmetric := by
+  rw [Set.mem_range, ← AlgHom.mem_range, range_vietaAlgHom, mem_symmetricSubalgebra]
+
+/-- On variables, `MvPolynomial.vietaAlgHom` sends `X i` to the signed elementary symmetric
+polynomial `(-1) ^ (n - i) * esymm (Fin n) R (n - i)`. -/
+@[simp]
+theorem vietaAlgHom_X_eq_esymm {R : Type*} [CommRing R] {n : ℕ} (i : Fin n) :
+    vietaAlgHom R n (X i) =
+      (-1) ^ (n - (i : ℕ)) * esymm (Fin n) R (n - (i : ℕ)) := by
+  rw [vietaAlgHom_X, prod_X_sub_C_coeff R (Fin n) (by simp), Fintype.card_fin]
+
+/-- On variables, `MvPolynomial.vietaAlgEquiv` sends `X i` to the bundled signed elementary
+symmetric polynomial `(-1) ^ (n - i) * esymm (Fin n) R (n - i)` in
+`MvPolynomial.symmetricSubalgebra (Fin n) R`. -/
+@[simp]
+theorem vietaAlgEquiv_X {R : Type*} [CommRing R] {n : ℕ} (i : Fin n) :
+    vietaAlgEquiv R n (X i) =
+      ⟨(-1) ^ (n - (i : ℕ)) * esymm (Fin n) R (n - (i : ℕ)),
+        (vietaAlgHom_X_eq_esymm (R := R) i ▸ isSymmetric_vietaAlgHom (X i))⟩ :=
+  Subtype.ext ((coe_vietaAlgEquiv_apply (X i)).trans (vietaAlgHom_X_eq_esymm i))
+
+/-- The inverse of `MvPolynomial.vietaAlgEquiv` sends the bundled signed elementary symmetric
+generator `(-1) ^ (n - i) * esymm (Fin n) R (n - i)` in
+`MvPolynomial.symmetricSubalgebra (Fin n) R` to `X i`. -/
+@[simp]
+theorem vietaAlgEquiv_symm_esymm {R : Type*} [CommRing R] {n : ℕ} (i : Fin n)
+    (h : (-1) ^ (n - (i : ℕ)) * esymm (Fin n) R (n - (i : ℕ)) ∈
+      symmetricSubalgebra (Fin n) R) :
+    (vietaAlgEquiv R n).symm
+        ⟨(-1) ^ (n - (i : ℕ)) * esymm (Fin n) R (n - (i : ℕ)), h⟩ =
+      X i :=
+  (vietaAlgEquiv R n).symm_apply_eq.mpr (vietaAlgEquiv_X i).symm
+
+/-- `MvPolynomial.vietaAlgHom R n` reflects units. -/
+instance isLocalHom_vietaAlgHom {R : Type*} [CommRing R] {n : ℕ} :
+    IsLocalHom (vietaAlgHom R n) where
+  map_nonunit b hb := by
+    obtain ⟨c, hc⟩ := hb.exists_right_inv
+    have hc_symm : c.IsSymmetric := by
+      intro e
+      have h1 : vietaAlgHom R n b * rename e c = 1 := by
+        have h := congrArg (rename e) hc
+        rw [map_mul, map_one, isSymmetric_vietaAlgHom b e] at h
+        exact h
+      calc rename e c = (c * vietaAlgHom R n b) * rename e c := by
+            rw [mul_comm c, hc, one_mul]
+        _ = c * (vietaAlgHom R n b * rename e c) := mul_assoc _ _ _
+        _ = c := by rw [h1, mul_one]
+    obtain ⟨d, hd⟩ := mem_range_vietaAlgHom_iff.mpr hc_symm
+    have hbd : b * d = 1 := vietaAlgHom_injective R n (by rw [map_mul, map_one, hd, hc])
+    exact IsUnit.of_mul_eq_one d hbd
 
 end MvPolynomial

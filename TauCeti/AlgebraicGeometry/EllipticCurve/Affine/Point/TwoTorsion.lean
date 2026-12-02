@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Formula.TwoTorsion
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
-public import TauCeti.AlgebraicGeometry.EllipticCurve.ShortWeierstrass
+public import TauCeti.AlgebraicGeometry.EllipticCurve.ShortWeierstrass.Basic
 
 /-!
 # Translation by a point of order two, and the `x`-coordinate of a double

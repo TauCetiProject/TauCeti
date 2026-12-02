@@ -20,7 +20,7 @@ two-by-two determinants of the coefficient rows. Each determinant acquires a fac
 gives the covariance law over any commutative ring, including for singular matrices and
 when either the original or substituted form has roots at infinity. The pair-determinant
 formula starts from the existing `Polynomial.discr_prod_X_sub_C`; the specialization argument
-starts from `TauCeti.universalPoly`.
+starts from `Polynomial.freePoly`.
 
 ## References
 
@@ -84,10 +84,9 @@ private theorem formDiscr_homogSubst_of_splits {K : Type*} [Field K]
     hr', Multiset.map_map, ← Finset.prod_eq_multiset_prod]
   simp [sub_eq_add_neg]
 
-open TauCeti in
 private theorem formDiscr_homogSubst_universal (n : ℕ) :
     let U := MvPolynomial (Fin 2 × Fin 2) (MvPolynomial (Fin (n + 1)) ℤ)
-    let p : U[X] := (universalPoly n).map MvPolynomial.C
+    let p : U[X] := (freePoly ℤ n).map MvPolynomial.C
     let M : Matrix (Fin 2) (Fin 2) U := fun i j ↦ MvPolynomial.X (i, j)
     (p.homogSubst n M).formDiscr n = M.det ^ (n * (n - 1)) * p.formDiscr n := by
   intro U p M
@@ -99,13 +98,12 @@ private theorem formDiscr_homogSubst_universal (n : ℕ) :
   have hdeg : (p.map ι).natDegree = n := by
     rw [natDegree_map_eq_of_injective hι]
     exact (natDegree_map_eq_of_injective (MvPolynomial.C_injective _ _) _).trans
-      (natDegree_universalPoly n)
+      natDegree_freePoly
   apply hι
   simpa only [← formDiscr_map, map_homogSubst, map_mul, map_pow, RingHom.map_det,
     RingHom.mapMatrix_apply] using
     formDiscr_homogSubst_of_splits _ hdeg (IsAlgClosed.splits _) (M.map ι)
 
-open TauCeti in
 /-- Homogeneous substitution multiplies the fixed-degree binary discriminant by the
 `n * (n - 1)` power of the determinant. The formula holds for every matrix over a commutative
 ring, even if the substitution changes the affine degree. Only the first `n + 1` coefficients
@@ -117,11 +115,11 @@ theorem formDiscr_homogSubst (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2) R)
   let g : MvPolynomial (Fin (n + 1)) ℤ →+* R :=
     (MvPolynomial.aeval (fun i : Fin (n + 1) ↦ p.coeff i)).toRingHom
   let φ : U →+* R := MvPolynomial.eval₂Hom g (Function.uncurry M)
-  let P : U[X] := (universalPoly n).map MvPolynomial.C
+  let P : U[X] := (freePoly ℤ n).map MvPolynomial.C
   have hcoeff (i : ℕ) (hi : i ≤ n) : (P.map φ).coeff i = p.coeff i := by
     simp only [P, Polynomial.map_map]
     rw [MvPolynomial.eval₂Hom_comp_C]
-    exact coeff_map_universalPoly p hi
+    exact coeff_map_aeval_freePoly_of_le _ hi
   have hsub : (P.map φ).homogSubst n M = p.homogSubst n M := homogSubst_congr hcoeff M
   have hM : A.map φ = M := by
     ext i j
@@ -134,16 +132,16 @@ theorem formDiscr_homogSubst (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2) R)
   simpa only [← formDiscr_map, map_homogSubst, hsub, formDiscr_congr hcoeff, map_mul, map_pow,
     RingHom.map_det, RingHom.mapMatrix_apply, hM] using h
 
-open TauCeti in
 /-- **Invariance under inversion.** Reflecting at the formal degree preserves the binary-form
 discriminant, with no condition on the affine degree. This is covariance for the swap matrix. -/
 @[simp]
 theorem formDiscr_reflect (n : ℕ) (G : R[X]) : (G.reflect n).formDiscr n = G.formDiscr n := by
-  let q := (universalPoly n).map
+  let q := (freePoly ℤ n).map
     (MvPolynomial.aeval fun i : Fin (n + 1) ↦ G.coeff i).toRingHom
-  have hcoeff (i : ℕ) (hi : i ≤ n) : q.coeff i = G.coeff i := coeff_map_universalPoly G hi
-  have hdeg : q.natDegree ≤ n := by
-    exact natDegree_map_le.trans (natDegree_universalPoly n).le
+  have hcoeff (i : ℕ) (hi : i ≤ n) : q.coeff i = G.coeff i :=
+    coeff_map_aeval_freePoly_of_le _ hi
+  have hdeg : q.natDegree ≤ n :=
+    natDegree_map_le.trans natDegree_freePoly.le
   have hsub : q.homogSubst n !![0, 1; 1, 0] = q.reflect n := by
     rw [homogSubst_eq_aeval]
     simpa [aeval_homogenize_X_one _ (natDegree_reflect_le.trans (max_le le_rfl hdeg))] using

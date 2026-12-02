@@ -1,0 +1,245 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
+public import TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Basic
+
+import Mathlib.Algebra.MvPolynomial.Division
+import Mathlib.RingTheory.Prime
+import TauCeti.Algebra.MvPolynomial.AevalConstX
+import TauCeti.Algebra.MvPolynomial.Coeff
+import TauCeti.RingTheory.Localization.Defs
+import TauCeti.RingTheory.MvPolynomial.Quotient.Regular
+import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic.Basic
+import TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Tschirnhaus
+
+/-!
+# Primality of the generic depressed discriminant
+
+When `(m : R)` is invertible, the Tschirnhaus `R`-algebra equivalence
+`TauCeti.tschirnhausAlgEquiv : MvPolynomial (Fin m) R ≃ₐ[R] (MvPolynomial (Fin (m - 1)) R)[X]`
+carries `(Polynomial.freeMonic R m).discr` to `Polynomial.C (TauCeti.depressedDiscr R m)`
+(`TauCeti.tschirnhausAlgEquiv_discr_freeMonic` in
+`TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Tschirnhaus`). Over any commutative ring
+`R` with `IsUnit (m : R)`, this gives the primality transfer
+`Prime (TauCeti.depressedDiscr R m) ↔ Prime (Polynomial.freeMonic R m).discr`
+(`TauCeti.prime_depressedDiscr_iff_prime_discr_freeMonic_of_isUnit`). Over an integral domain `R`
+with `2 ≤ m` and `IsUnit (m : R)`, it gives `Prime (TauCeti.depressedDiscr R m) ↔ (2 : R) ≠ 0`
+(`TauCeti.prime_depressedDiscr_iff_of_isUnit`), and hence `TauCeti.depressedDiscr_prime` (covering
+any domain with `2 ≤ m`, `(2 : R) ≠ 0`, and `IsUnit (m : R)`, in particular fields `K` with
+`2 ≤ m`, `(2 : K) ≠ 0`, and `(m : K) ≠ 0` via `IsUnit.mk0`).
+
+For `3 ≤ m` over an integral domain `R` with `(2 : R) ≠ 0` and `(m : R) ≠ 0`, localizing away
+from `m` gives primality over `Rₘ`, and specializing `X ^ m + a_{m-1} X` modulo `m` exhibits a
+unit coefficient `±1` in `depressedDiscr (R ⧸ Ideal.span {(m : R)}) m`, which by McCoy's
+regularity lemma makes the discriminant ideal saturated with respect to `m`. Hence
+`TauCeti.depressedDiscr R m` is prime over any integral domain `R` with `(2 : R) ≠ 0` and
+`(m : R) ≠ 0` (`3 ≤ m`), without requiring unique factorization
+(`TauCeti.prime_depressedDiscr_of_three_le`).
+
+In low degrees, the quadratic (`m = 2`) discriminant `TauCeti.depressedDiscr R 2 = -4 X₀` is prime
+over an integral domain `R` if and only if `IsUnit (2 : R)`
+(`TauCeti.prime_depressedDiscr_two_iff`). Sharpness counterexamples are given in degree `2`
+(quadratic) when `(2 : R) = 0` (`TauCeti.not_prime_depressedDiscr_two_of_two_eq_zero`) and over `ℤ`
+(`TauCeti.not_prime_depressedDiscr_int_two`), and in degree `3` (cubic) when `(3 : R) = 0`
+(`TauCeti.not_prime_depressedDiscr_three_of_three_eq_zero`).
+
+## Main results
+
+* `TauCeti.prime_depressedDiscr_iff_prime_discr_freeMonic_of_isUnit`: over any commutative ring `R`
+  with `IsUnit (m : R)`, `depressedDiscr R m` is prime if and only if `(freeMonic R m).discr` is
+  prime.
+* `TauCeti.prime_depressedDiscr_iff_of_isUnit`: over an integral domain `R` with `2 ≤ m` and
+  `IsUnit (m : R)`, `depressedDiscr R m` is prime if and only if `(2 : R) ≠ 0`.
+* `TauCeti.depressedDiscr_prime`: over an integral domain `R` with `2 ≤ m`, `(2 : R) ≠ 0`, and
+  `IsUnit (m : R)`, `depressedDiscr R m` is prime.
+* `TauCeti.prime_depressedDiscr_of_three_le`: integral-domain primality of `depressedDiscr R m` for
+  `3 ≤ m` when `(2 : R) ≠ 0` and `(m : R) ≠ 0`.
+* `TauCeti.prime_depressedDiscr_two_iff`: degree-`2` primality criterion over an integral domain.
+* `TauCeti.not_prime_depressedDiscr_two_of_two_eq_zero`,
+  `TauCeti.not_prime_depressedDiscr_int_two`: quadratic (`m = 2`) sharpness counterexamples.
+* `TauCeti.not_prime_depressedDiscr_three_of_three_eq_zero`: cubic (`m = 3`) sharpness
+  counterexample.
+
+## References
+
+* S. Lang, *Algebra*, Revised Third Edition, GTM 211, Springer (2002), Chapter IV, §8.
+* I. M. Gelfand, M. M. Kapranov, A. V. Zelevinsky, *Discriminants, Resultants, and
+  Multidimensional Determinants*, Birkhäuser (1994), Chapter 12, §1.B.
+-/
+
+public section
+
+open Finset MvPolynomial Polynomial
+
+namespace TauCeti
+
+section Tschirnhaus
+
+/-- When `(m : R)` is a unit, `TauCeti.depressedDiscr R m` is prime in
+`MvPolynomial (Fin (m - 1)) R` if and only if `(Polynomial.freeMonic R m).discr` is prime in
+`MvPolynomial (Fin m) R`. -/
+theorem prime_depressedDiscr_iff_prime_discr_freeMonic_of_isUnit {R : Type*} [CommRing R] {m : ℕ}
+    (hmu : IsUnit (m : R)) :
+    Prime (depressedDiscr R m) ↔ Prime (freeMonic R m).discr := by
+  rw [← Polynomial.prime_C_iff, ← tschirnhausAlgEquiv_discr_freeMonic hmu,
+    MulEquiv.prime_iff (tschirnhausAlgEquiv hmu)]
+
+/-- Over an integral domain `R` with `2 ≤ m` and `IsUnit (m : R)`, the generic depressed
+discriminant is prime if and only if `(2 : R) ≠ 0`. -/
+theorem prime_depressedDiscr_iff_of_isUnit {R : Type*} [CommRing R] [IsDomain R]
+    {m : ℕ} (hm : 2 ≤ m) (hmu : IsUnit (m : R)) :
+    Prime (depressedDiscr R m) ↔ (2 : R) ≠ 0 :=
+  (prime_depressedDiscr_iff_prime_discr_freeMonic_of_isUnit hmu).trans
+    (prime_discr_freeMonic_iff hm)
+
+/-- **The generic depressed discriminant is prime.** Over a domain in which `2 ≠ 0` and `m ≥ 2` is
+invertible, in particular over a field of characteristic `0`, the discriminant of
+`Xᵐ + a₂ Xᵐ⁻² + ⋯ + aₘ` is a prime element of `R[a₂, …, aₘ]`. -/
+theorem depressedDiscr_prime {R : Type*} [CommRing R] [IsDomain R] {m : ℕ} (h2 : (2 : R) ≠ 0)
+    (hm : IsUnit (m : R)) (hm2 : 2 ≤ m) : Prime (depressedDiscr R m) :=
+  (prime_depressedDiscr_iff_of_isUnit hm2 hm).mpr h2
+
+/-- Over a quotient `R₀ = R ⧸ Ideal.span {(m : R)}` with `3 ≤ m`, `depressedDiscr R₀ m` has a
+unit coefficient and is therefore regular in `MvPolynomial (Fin (m - 1)) R₀`. -/
+private theorem isRegular_depressedDiscr_quotient {R : Type*} [CommRing R] {m : ℕ} (hm : 3 ≤ m) :
+    IsRegular (depressedDiscr (R ⧸ Ideal.span {(m : R)}) m) := by
+  let I : Ideal R := Ideal.span {(m : R)}
+  let R₀ := R ⧸ I
+  have hm0 : (m : R₀) = 0 := by
+    rw [← map_natCast (Ideal.Quotient.mk I) m]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_singleton _))
+  have hm1 : ((m - 1 : ℕ) : R₀) = -1 := by
+    rw [Nat.cast_sub (by omega : 1 ≤ m), Nat.cast_one, hm0, zero_sub]
+  let j₀ : Fin (m - 1) := ⟨m - 3, by omega⟩
+  have hgen : (genericDepressed R₀ m).map
+        (MvPolynomial.aeval fun j : Fin (m - 1) ↦
+          if j = j₀ then (Polynomial.X : R₀[X]) else 0).toRingHom =
+      Polynomial.X ^ m - Polynomial.C (-Polynomial.X : R₀[X]) * Polynomial.X := by
+    rw [map_aeval_ite_genericDepressed j₀ (Polynomial.X : R₀[X]), map_neg]
+    simp only [j₀]
+    rw [show m - 2 - (m - 3) = 1 by omega, pow_one]
+    ring
+  let u : R₀ˣ := (-1) ^ ((m - 1) * (m - 2) / 2 + (m - 1))
+  have hdiscr_val :
+      (MvPolynomial.aeval fun j : Fin (m - 1) ↦
+        if j = j₀ then (Polynomial.X : R₀[X]) else 0) (depressedDiscr R₀ m) =
+        Polynomial.monomial m (u : R₀) := by
+    rw [aeval_depressedDiscr, hgen, Polynomial.discr_X_pow_sub_C_mul_X (-Polynomial.X) (by omega)]
+    have hm1_cast : ((m - 1 : ℕ) : R₀[X]) = -1 := by
+      rw [← map_natCast (Polynomial.C : R₀ →+* R₀[X]), hm1, map_neg, map_one]
+    rw [hm1_cast, neg_neg, ← Polynomial.C_mul_X_pow_eq_monomial]
+    have hu : Polynomial.C (u : R₀) =
+        (-1 : R₀[X]) ^ ((m - 1) * (m - 2) / 2) * (-1) ^ (m - 1) := by
+      simp [u, pow_add]
+    rw [← hu]
+  have hunit : IsUnit ((depressedDiscr R₀ m).coeff (Finsupp.single j₀ m)) := by
+    rw [← MvPolynomial.coeff_aeval_ite_X j₀ (depressedDiscr R₀ m) m, hdiscr_val,
+      Polynomial.coeff_monomial_same]
+    exact u.isUnit
+  exact MvPolynomial.isRegular_of_isRegular_coeff (Finsupp.single j₀ m) hunit.isRegular
+
+/-- **Primality of the generic depressed discriminant over an integral domain for `3 ≤ m`.**
+Unlike degree `m = 2` (where `depressedDiscr ℤ 2 = -4 X 0` is divisible by `2`), for every `m ≥ 3`
+over any integral domain `R` with `(2 : R) ≠ 0` and `(m : R) ≠ 0`, `TauCeti.depressedDiscr R m`
+is prime in `MvPolynomial (Fin (m - 1)) R`. -/
+theorem prime_depressedDiscr_of_three_le {R : Type*} [CommRing R] [IsDomain R]
+    (h2 : (2 : R) ≠ 0) {m : ℕ} (hm : 3 ≤ m) (hm0 : (m : R) ≠ 0) :
+    Prime (depressedDiscr R m) := by
+  set D := depressedDiscr R m with hD
+  -- Step 1 (localization): over `Rₘ = Localization.Away (m : R)`, `(m : Rₘ)` is a unit so
+  -- `depressedDiscr Rₘ m` is prime.
+  let Rₘ := Localization.Away (m : R)
+  have hM : Submonoid.powers (m : R) ≤ nonZeroDivisors R := by
+    rintro _ ⟨k, rfl⟩
+    exact mem_nonZeroDivisors_of_ne_zero (pow_ne_zero k hm0)
+  have : IsDomain Rₘ := IsLocalization.isDomain_localization hM
+  have hinjM : Function.Injective (algebraMap R Rₘ) := IsLocalization.injective Rₘ hM
+  have h2M : (2 : Rₘ) ≠ 0 := by
+    rw [← map_ofNat (algebraMap R Rₘ) 2]
+    exact fun h ↦ h2 (hinjM (h.trans (map_zero _).symm))
+  have hmM : IsUnit (m : Rₘ) := by
+    rw [← map_natCast (algebraMap R Rₘ) m]
+    exact IsLocalization.Away.algebraMap_isUnit (m : R)
+  have hprimeM : Prime (MvPolynomial.map (algebraMap R Rₘ) D) := by
+    rw [hD, map_depressedDiscr]
+    exact depressedDiscr_prime h2M hmM (by omega)
+  -- Step 2 (saturation): regularity of `depressedDiscr (R ⧸ (m)) m` makes divisibility by `D`
+  -- `m`-saturated, so primality in `Rₘ` descends back to `R`.
+  have hreg_quot : IsRegular
+      (MvPolynomial.map (Ideal.Quotient.mk (Ideal.span {(m : R)})) D) := by
+    rw [hD, map_depressedDiscr]
+    exact isRegular_depressedDiscr_quotient hm
+  have hm_reg : IsRegular (m : R) :=
+    isRegular_iff_mem_nonZeroDivisors.mpr (mem_nonZeroDivisors_of_ne_zero hm0)
+  have hsat := MvPolynomial.dvd_of_C_pow_mul_dvd_of_isRegular_map_quotient hm_reg hreg_quot
+  let : Algebra (MvPolynomial (Fin (m - 1)) R) (MvPolynomial (Fin (m - 1)) Rₘ) :=
+    MvPolynomial.algebraMvPolynomial
+  exact IsLocalization.prime_of_prime_algebraMap
+    ((Submonoid.powers (m : R)).map (MvPolynomial.C : R →+* MvPolynomial (Fin (m - 1)) R))
+    hprimeM (by rintro _ ⟨_, ⟨k, rfl⟩, rfl⟩ f hf; exact hsat k f hf)
+
+end Tschirnhaus
+
+/-! ### Degree-two criterion and sharpness -/
+
+section LowDegree
+
+/-- Over an integral domain `R`, `depressedDiscr R 2 = -4 X₀` is prime if and only if
+`IsUnit (2 : R)`. -/
+theorem prime_depressedDiscr_two_iff {R : Type*} [CommRing R] [IsDomain R] :
+    Prime (depressedDiscr R 2) ↔ IsUnit (2 : R) := by
+  rw [depressedDiscr_two, show (-4 : MvPolynomial (Fin 1) R) * MvPolynomial.X 0 =
+    MvPolynomial.C (-4 : R) * MvPolynomial.X 0 by rw [map_neg, map_ofNat]]
+  have h4 : (-4 : R) = -(2 ^ 2) := by norm_num
+  constructor
+  · rw [prime_mul_iff]
+    rintro (⟨_, hu⟩ | ⟨hu, _⟩)
+    · exact absurd hu MvPolynomial.prime_X.not_isUnit
+    · have hu' : IsUnit (-4 : R) := by simpa using hu.map MvPolynomial.constantCoeff
+      rwa [h4, IsUnit.neg_iff, isUnit_pow_iff two_ne_zero] at hu'
+  · intro hu
+    have h4u : IsUnit (MvPolynomial.C (-4 : R) : MvPolynomial (Fin 1) R) := by
+      rw [h4]
+      exact ((hu.pow 2).neg).map MvPolynomial.C
+    exact (prime_isUnit_mul h4u).mpr MvPolynomial.prime_X
+
+/-- When `(2 : R) = 0`, `depressedDiscr R 2` is not prime. -/
+theorem not_prime_depressedDiscr_two_of_two_eq_zero {R : Type*} [CommRing R] (h2 : (2 : R) = 0) :
+    ¬ Prime (depressedDiscr R 2) := by
+  rw [depressedDiscr_two_of_two_eq_zero h2]
+  exact not_prime_zero
+
+/-- When `(3 : R) = 0`, `depressedDiscr R 3` is not prime. -/
+theorem not_prime_depressedDiscr_three_of_three_eq_zero {R : Type*} [CommRing R]
+    (h3 : (3 : R) = 0) : ¬ Prime (depressedDiscr R 3) := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · rw [Subsingleton.elim (depressedDiscr R 3) 0]
+    exact not_prime_zero
+  rw [depressedDiscr_three_of_three_eq_zero h3]
+  intro hp
+  have hp' : Prime (MvPolynomial.X 0 ^ 3 : MvPolynomial (Fin 2) R) := by
+    simpa using Prime.neg hp
+  have hdvd : (MvPolynomial.X 0 : MvPolynomial (Fin 2) R) ^ 3 ∣ MvPolynomial.X 0 :=
+    hp'.dvd_of_dvd_pow dvd_rfl
+  let ev : MvPolynomial (Fin 2) R →+* R[X] :=
+    MvPolynomial.eval₂Hom Polynomial.C ![Polynomial.X, 0]
+  have hdvd' : (Polynomial.X : R[X]) ^ 3 ∣ Polynomial.X := by
+    simpa [ev] using map_dvd ev hdvd
+  have hcoeff := (Polynomial.X_pow_dvd_iff.mp hdvd') 1 (by omega)
+  simp at hcoeff
+
+/-- Over `ℤ`, `depressedDiscr ℤ 2 = -4 X₀` is not prime because `2` is not a unit in `ℤ`
+(witnessing that at `m = 2`, replacing `IsUnit (m : R)` by `(m : R) ≠ 0` in
+`TauCeti.depressedDiscr_prime` fails even though the separate `(2 : R) ≠ 0` hypothesis holds over
+`ℤ`, unlike `3 ≤ m` in `TauCeti.prime_depressedDiscr_of_three_le`). -/
+theorem not_prime_depressedDiscr_int_two : ¬ Prime (depressedDiscr ℤ 2) :=
+  fun hp ↦ (Int.isUnit_iff.not.mpr (by decide)) (prime_depressedDiscr_two_iff.mp hp)
+
+end LowDegree
+
+end TauCeti

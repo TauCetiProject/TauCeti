@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.ClassFunction
 import TauCeti.RingTheory.MvPolynomial.LocalizationAwayProdX
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Vieta
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Vieta.Basic
 import TauCeti.RingTheory.Polynomial.Vieta
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
@@ -261,7 +261,8 @@ private theorem genericDiagonal_aeval (p : MvPolynomial (Fin n) R) :
       (IsScalarTower.toAlgHom R (MvPolynomial (Fin n) R) (DiagRing R n)).comp
         (MvPolynomial.vietaAlgHom R n) :=
     MvPolynomial.algHom_ext fun i ↦ by
-      simpa using genericDiagonal_coeff_charpoly (R := R) (n := n) i
+      simp only [AlgHom.coe_comp, Function.comp_def, MvPolynomial.aeval_X,
+        IsScalarTower.toAlgHom_apply, genericDiagonal_coeff_charpoly, MvPolynomial.vietaAlgHom_X]
   exact AlgHom.congr_fun h p
 
 private theorem specialize_algebraMap_rename (σ : Equiv.Perm (Fin n))
