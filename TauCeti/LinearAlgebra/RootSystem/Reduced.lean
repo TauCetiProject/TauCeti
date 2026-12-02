@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
+import Mathlib.LinearAlgebra.RootSystem.Finite.Lemmas
 import Mathlib.Tactic.Module
 
 /-!
-# A symmetry criterion for reduced root pairings
+# Criteria for reduced root pairings
 
 A root pairing over a domain in which `2 ≠ 0`, with torsion-free weight module, is reduced as
 soon as its pairing is symmetric on roots and coroots. Indeed, if the roots indexed by `i` and
@@ -22,9 +23,16 @@ This criterion is useful for root data presented in dual coordinate bases. Their
 coroots need not be equal as coordinate vectors, while the pairing can still visibly be the
 symmetric form of a simply-laced Cartan matrix.
 
+A finite crystallographic root pairing over a domain of characteristic zero is reduced as soon as
+no root is twice a root. Two linearly dependent roots have Coxeter weight `4`, so their integral
+pairings are `(2, 2)`, `(-2, -2)`, `(1, 4)`, `(4, 1)`, `(-1, -4)` or `(-4, -1)`; the first two say
+that the roots agree up to sign, and the others that one root is `±2` times the other.
+
 ## Main results
 
 * `RootPairing.isReduced_of_pairing_comm`: a root pairing with symmetric pairings is reduced.
+* `RootPairing.isReduced_of_forall_root_ne_two_smul`: a finite crystallographic root pairing in
+  which no root is twice a root is reduced.
 * `RootPairing.flip_isReduced`: a reduced root pairing on a finite index type has reduced coroots.
 * `RootPairing.ne_neg_of_root_eq_add_nsmul`: in a reduced root pairing, a root string through a
   root `j ≠ -s` in the direction `s` never reaches `-s`.
@@ -60,6 +68,32 @@ theorem isReduced_of_pairing_comm
   · exact .inl (smul_right_injective M two_ne_zero (htwo ▸ hi))
   · rw [hnegTwo, neg_smul, neg_eq_iff_eq_neg, ← smul_neg] at hi
     exact .inr (smul_right_injective M two_ne_zero hi)
+
+omit [NeZero (2 : R)] in
+/-- **No root is twice a root.** A finite crystallographic root pairing over a domain of
+characteristic zero, with torsion-free weight and coweight modules, is reduced as soon as no root
+is twice a root. -/
+theorem isReduced_of_forall_root_ne_two_smul [Finite ι] [CharZero R] [P.IsCrystallographic]
+    [Module.IsTorsionFree R N] (h : ∀ i j, P.root j ≠ (2 : R) • P.root i) : P.IsReduced := by
+  refine ⟨fun i j hij ↦ ?_⟩
+  have h4 := (P.coxeterWeightIn_eq_four_iff_not_linearIndependent ℤ).mpr hij
+  have hmem := P.pairingIn_pairingIn_mem_set_of_isCrystallographic i j
+  rw [coxeterWeightIn] at h4
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Prod.mk.injEq] at hmem
+  rcases hmem with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
+    ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
+    ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [h1, h2] at h4 <;> norm_num at h4
+  · exact absurd ((P.pairingIn_one_four_iff ℤ j i).mp ⟨h2, h1⟩) (h j i)
+  · exact absurd ((P.pairingIn_one_four_iff ℤ i j).mp ⟨h1, h2⟩) (h i j)
+  · -- `P.root i = -2 • P.root j` is twice the root `-P.root j`.
+    refine absurd ?_ (h (P.reflectionPerm j j) i)
+    rw [(P.pairingIn_neg_one_neg_four_iff ℤ j i).mp ⟨h2, h1⟩, root_reflectionPerm,
+      reflection_apply_self, neg_smul, smul_neg]
+  · refine absurd ?_ (h (P.reflectionPerm i i) j)
+    rw [(P.pairingIn_neg_one_neg_four_iff ℤ i j).mp ⟨h1, h2⟩, root_reflectionPerm,
+      reflection_apply_self, neg_smul, smul_neg]
+  · exact .inl (by rw [(P.pairingIn_two_two_iff ℤ i j).mp ⟨h1, h2⟩])
+  · exact .inr ((P.pairingIn_neg_two_neg_two_iff ℤ i j).mp ⟨h1, h2⟩)
 
 omit [IsDomain R] [NeZero (2 : R)] [Module.IsTorsionFree R M] in
 /-- A root `k = j + n • s` with `j ≠ -s` is not `-s`: otherwise `-j` would be a positive multiple
