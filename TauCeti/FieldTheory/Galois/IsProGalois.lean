@@ -351,27 +351,31 @@ def intermediateFieldEquivClosedSubgroup : IntermediateField K Ω ≃o (ClosedSu
     exact OrderDual.ofDual.injective <| ClosedSubgroup.toSubgroup_injective <|
       fixingSubgroup_fixedPoints (K := K) (OrderDual.ofDual H).toSubgroup
   map_rel_iff' {L₁ L₂} := by
-    constructor
-    · intro h
-      rw [← fixedPoints_fixingSubgroup (Γ := Γ) L₁, ← fixedPoints_fixingSubgroup (Γ := Γ) L₂]
-      intro x hx g
-      exact hx ⟨g.val, h g.property⟩
-    · intro h g hg x
-      exact hg ⟨x.val, h x.property⟩
+    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · rw [← fixedPoints_fixingSubgroup (Γ := Γ) L₁, ← fixedPoints_fixingSubgroup (Γ := Γ) L₂]
+      have hsub : fixingSubgroup Γ (L₂ : Set Ω) ≤ fixingSubgroup Γ (L₁ : Set Ω) :=
+        OrderDual.toDual_le_toDual.mp h
+      intro x hx
+      simp only [FixedPoints.mem_intermediateField_iff] at hx ⊢
+      exact fun g ↦ hx ⟨g.val, hsub g.property⟩
+    · have hsub : (⟨fixingSubgroup Γ (L₂ : Set Ω), isClosed_fixingSubgroup K (L₂ : Set Ω)⟩ :
+          ClosedSubgroup Γ) ≤
+          ⟨fixingSubgroup Γ (L₁ : Set Ω), isClosed_fixingSubgroup K (L₁ : Set Ω)⟩ := fun g hg ↦
+        (_root_.mem_fixingSubgroup_iff Γ).mpr fun x hx ↦
+          (_root_.mem_fixingSubgroup_iff Γ).mp hg x (h hx)
+      exact (OrderDual.toDual_le_toDual (α := ClosedSubgroup Γ)).mpr hsub
 
 /-- The forward map of `intermediateFieldEquivClosedSubgroup` sends `L` to its fixing subgroup. -/
 @[simp]
 theorem intermediateFieldEquivClosedSubgroup_apply (L : IntermediateField K Ω) :
     (OrderDual.ofDual (intermediateFieldEquivClosedSubgroup Γ K Ω L)).toSubgroup =
-      fixingSubgroup Γ (L : Set Ω) := by
-  rfl
+      fixingSubgroup Γ (L : Set Ω) := (rfl)
 
 /-- The inverse map of `intermediateFieldEquivClosedSubgroup` sends `H` to its fixed field. -/
 @[simp]
 theorem intermediateFieldEquivClosedSubgroup_symm_apply (H : (ClosedSubgroup Γ)ᵒᵈ) :
     (intermediateFieldEquivClosedSubgroup Γ K Ω).symm H =
-      FixedPoints.intermediateField (F := K) (E := Ω) (OrderDual.ofDual H).toSubgroup := by
-  rfl
+      FixedPoints.intermediateField (F := K) (E := Ω) (OrderDual.ofDual H).toSubgroup := (rfl)
 
 /-- The fixed field of a closed subgroup `H` of `Γ` has degree equal to the index of `H` (`0` if
 infinite). -/
