@@ -16,7 +16,8 @@ import TauCeti.Geometry.Manifold.Riemannian.Basic
 The Gram pairing of real differential forms has the regularity of the forms and the
 Riemannian metric. This is a scalar function on the manifold, without an orientation
 hypothesis. In particular, smooth forms have smooth pointwise squared lengths, as needed
-for their geometric integral pairing.
+for their geometric integral pairing. The pairing vanishes off the support of either form, so it
+has compact support when one of the forms does.
 
 The pairing is `TauCeti.alternatingFormInner` on the existing alternating tangent fibres.
 On a manifold with a continuous Riemannian metric it is a continuous fibre metric on the bundle
@@ -69,6 +70,25 @@ theorem formMetric_inner (x : M) (v w : TangentSpace I x [⋀^Fin k]→L[ℝ] �
   exact alternatingFormRiemannianMetric_inner (I := I) (V := (TangentSpace I : M → Type _)) x v w
 
 end Continuous
+
+omit [IsManifold I 1 M] in
+/-- The Gram pairing `x ↦ ⟨α x, β x⟩` of real forms vanishes off the support of `α`, so it has
+compact support when `α` does. -/
+theorem hasCompactSupport_alternatingFormInner_left {α : RoughForm I M ℝ k}
+    (hα : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) α)) (β : RoughForm I M ℝ k) :
+    HasCompactSupport fun x ↦ alternatingFormInner (TangentSpace I x) k (α x) (β x) :=
+  HasCompactSupport.mono' hα fun x hx ↦
+    subset_tsupport _ fun h ↦ hx (by simp only [h]; exact LinearMap.map_zero₂ _ _)
+
+omit [IsManifold I 1 M] in
+/-- The Gram pairing `x ↦ ⟨α x, β x⟩` of real forms vanishes off the support of `β`, so it has
+compact support when `β` does. -/
+theorem hasCompactSupport_alternatingFormInner_right (α : RoughForm I M ℝ k)
+    {β : RoughForm I M ℝ k}
+    (hβ : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) β)) :
+    HasCompactSupport fun x ↦ alternatingFormInner (TangentSpace I x) k (α x) (β x) :=
+  HasCompactSupport.mono' hβ fun x hx ↦
+    subset_tsupport _ fun h ↦ hx (by simp only [h]; exact map_zero _)
 
 variable {n : ℕ∞ω} [IsManifold I (n + 1) M]
   [IsContMDiffRiemannianBundle I n E (fun x : M ↦ TangentSpace I x)]
