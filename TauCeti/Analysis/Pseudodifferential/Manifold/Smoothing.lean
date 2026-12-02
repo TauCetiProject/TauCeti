@@ -290,12 +290,8 @@ theorem mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators {m : 
 /-! ### Order `-∞` is a local property -/
 
 /-- **Order `-∞` is local.** Let `e` be a family of charts of the maximal atlas whose sources cover
-`M`. A classical pseudodifferential operator `R` has order `-∞` as soon as, for every chart of the
-family and all cutoffs `φ`, `ψ` in it, the compression `u ↦ φ · R (ψ u)` has order `-∞`.
-
-Near a compact set `K`, a finite partition of unity `ρₖ` in charts of the family splits
-`R` as `∑ₖ ρₖ R χₖ + ∑ₖ ρₖ R (1 - χₖ)` for cutoffs `χₖ` equal to `1` near the supports of the `ρₖ`;
-the first terms have order `-∞` by assumption and the second by pseudolocality. -/
+`M`. A classical pseudodifferential operator `P` has order `-∞` as soon as, for every chart of the
+family and all cutoffs `φ`, `ψ` in it, the compression `u ↦ φ · P (ψ u)` has order `-∞`. -/
 theorem mem_smoothingPseudodifferentialOperators_of_forall_mulLeft_comp_comp_mulLeft_mem
     [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {m : ℝ}
     (hP : P ∈ classicalPseudodifferentialOperators m)
@@ -340,7 +336,8 @@ theorem mem_smoothingPseudodifferentialOperators_of_forall_mulLeft_comp_comp_mul
   · simp only [G, ContMDiffMap.coe_sum, Finset.sum_apply,
       OpenPartialHomeomorph.complexCutoffPullback_one_apply, hσ, ← Complex.ofReal_sum,
       hρ1 y hy, Complex.ofReal_one, Pi.one_apply]
-  -- `(∑ᵢ Gᵢ) R = ∑ᵢ Gᵢ R Xᵢ + ∑ᵢ Gᵢ R (1 - Xᵢ)`.
+  -- `(∑ᵢ Gᵢ) P = ∑ᵢ Gᵢ P Xᵢ + ∑ᵢ Gᵢ P (1 - Xᵢ)`: the first terms have order `-∞` by assumption
+  -- and the second by pseudolocality.
   have key : LinearMap.mulLeft ℂ (∑ i, G i) ∘ₗ P =
       ∑ i, (LinearMap.mulLeft ℂ (G i) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (X i) +
         LinearMap.mulLeft ℂ (G i) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (1 - X i)) := by

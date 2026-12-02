@@ -36,8 +36,8 @@ operator modulo order `-∞`, independently of the atlas, the partition of unity
 to patch it:
 
 * `TauCeti.mem_smoothingPseudodifferentialOperators_of_forall_mulLeft_comp_comp_mulLeft_mem`:
-  order `-∞` is local. A classical pseudodifferential operator `R` has order `-∞` as soon as all
-  its compressions `φ R ψ` by cutoffs in the charts of a family covering `M` do.
+  order `-∞` is local. A classical pseudodifferential operator `P` has order `-∞` as soon as all
+  its compressions `φ P ψ` by cutoffs in the charts of a family covering `M` do.
 * `TauCeti.sub_mem_smoothingPseudodifferentialOperators_iff_hasChartFullSymbol`: so an operator is
   determined modulo order `-∞` by its full symbols in the charts of a covering family.
 * `TauCeti.hasChartFullSymbol_patchedQuantization`: the patched quantization
@@ -259,8 +259,8 @@ variable {ι : Type*} {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
   (φ ψ : (i : ι) → 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) (a : ι → ClassicalSymbol n ℂ ℂ m)
   (hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i)))
 
-/-- The outputs of `ρ (φᵢ Op_{eᵢ}(aᵢ) ψᵢ) τ - φᵢ C` are supported in `eᵢ⁻¹(supp φᵢ)`, for any
-operator `C`. -/
+/-- The outputs of `ρ (φᵢ Op_{eᵢ}(aᵢ) ψᵢ) τ - φᵢ C` are supported in
+`eᵢ⁻¹(supp φᵢ ∪ supp ψᵢ)`, for any operator `C`. -/
 private theorem tsupport_mulLeft_comp_chartQuantization_comp_mulLeft_sub_subset (i : ι)
     (C : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
       C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
@@ -307,13 +307,7 @@ pullbacks to `M` add up to `1`, `ψᵢ` cutoffs equal to `1` near the supports o
 locally finite chart preimages, and `aᵢ` classical symbols of order `m`. If a symbol `b` in a chart
 `e` is compatible with every `aᵢ`, then `b` is a full symbol of the patched quantization
 `Q = ∑ᵢ φᵢ Op_{eᵢ}(aᵢ) ψᵢ` in `e`. In particular, if the `aᵢ` form a compatible family, then `Q`
-has the full symbol `aⱼ` in every chart `eⱼ` of the family.
-
-For cutoffs `ρ`, `τ` in `e`, with `C = ρ Op_e(b) τ`, compatibility makes each
-`ρ (φᵢ Op_{eᵢ}(aᵢ) ψᵢ) τ - φᵢ C ψᵢ` of order `-∞`, and pseudolocality makes `φᵢ C (1 - ψᵢ)` of
-order `-∞`. So `ρ Q τ - C = ∑ᵢ (ρ (φᵢ Op_{eᵢ}(aᵢ) ψᵢ) τ - φᵢ C)` is a locally finite sum of
-operators of order `-∞`, properly supported as the difference of two properly supported operators.
--/
+has the full symbol `aⱼ` in every chart `eⱼ` of the family. -/
 theorem hasChartFullSymbol_patchedQuantization
     (hφ : ∀ x, ∑ᶠ i, (e i).complexCutoffPullback (he i) (φ i) 1 x = 1)
     (hψ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ψ i y = 1)
