@@ -31,20 +31,7 @@ public section
 open Finset Matrix
 open scoped InnerProductSpace
 
-namespace TauCeti.PositiveType
-
--- Squaring keeps the comparison of the field-size exponents in natural numbers.
-private theorem pow_mul_sqrt_pow_le_of_rank_budget {q b : ℝ} {r l k : ℕ}
-    (hq₀ : 0 ≤ q) (hb : 1 ≤ b) (hq : q ≤ b ^ 11) (hr : 11 * (2 * l + r) ≤ 12 * k) :
-    q ^ l * √(q ^ r) ≤ b ^ (6 * k) := by
-  refine (sq_le_sq₀ (by positivity) (by positivity)).mp ?_
-  have hexp : 6 * k * 2 = 12 * k := by omega
-  rw [mul_pow, Real.sq_sqrt (pow_nonneg hq₀ _), ← pow_mul, ← pow_add, ← pow_mul]
-  rw [mul_comm l 2, hexp]
-  calc
-    q ^ (2 * l + r) ≤ (b ^ 11) ^ (2 * l + r) := pow_le_pow_left₀ hq₀ hq _
-    _ = b ^ (11 * (2 * l + r)) := (pow_mul _ _ _).symm
-    _ ≤ b ^ (12 * k) := pow_le_pow_right₀ hb hr
+namespace TauCeti.SecondMoment
 
 /-- At a field size between `b^10` and `b^11`, a leading principal minor accounts for
 at most `3 / b^10` of the mass when the two stabilizer masses are at most `1 / b^(6*k)` of
@@ -65,10 +52,20 @@ theorem sum_det_submatrix_castLE_eq_zero_le {G F H : Type*} [Group G] [Fintype G
   classical
   have hm : 0 ≤ ∑ s, Θ s := sum_nonneg fun s _ ↦ hΘ s
   have hbpos : 0 < b := zero_lt_one.trans_le hb
-  have h := card_mul_sum_det_submatrix_eq_zero_le π A B ⟨Fin.castLE hl, Fin.castLE_injective hl⟩
-    hΘ hu (div_nonneg hm (by positivity)) hcol hrow
+  have h := PositiveType.card_mul_sum_det_submatrix_eq_zero_le π A B
+    ⟨Fin.castLE hl, Fin.castLE_injective hl⟩ hΘ hu (div_nonneg hm (by positivity)) hcol hrow
   simp only [Function.Embedding.coeFn_mk, Fintype.card_fin] at h
-  have herr := pow_mul_sqrt_pow_le_of_rank_budget (Nat.cast_nonneg (Fintype.card F)) hb hq₂ hr
+  -- Squaring reduces the field-size estimate to the natural-number rank budget.
+  have herr : (Fintype.card F : ℝ) ^ l * √((Fintype.card F : ℝ) ^ r) ≤ b ^ (6 * k) := by
+    refine (sq_le_sq₀ (by positivity) (by positivity)).mp ?_
+    calc
+      _ = (Fintype.card F : ℝ) ^ (2 * l + r) := by
+        rw [mul_pow, Real.sq_sqrt (by positivity)]
+        ring
+      _ ≤ (b ^ 11) ^ (2 * l + r) := pow_le_pow_left₀ (Nat.cast_nonneg _) hq₂ _
+      _ = b ^ (11 * (2 * l + r)) := (pow_mul _ _ _).symm
+      _ ≤ b ^ (12 * k) := pow_le_pow_right₀ hb hr
+      _ = (b ^ (6 * k)) ^ 2 := by ring
   have hterm := mul_le_mul_of_nonneg_right herr (div_nonneg hm (by positivity : 0 ≤ b ^ (6 * k)))
   rw [mul_div_cancel₀ _ (pow_ne_zero _ hbpos.ne')] at hterm
   rw [div_mul_eq_mul_div, le_div_iff₀ (pow_pos hbpos 10), mul_comm]
@@ -120,4 +117,4 @@ theorem sum_exists_det_submatrix_castLE_eq_zero_le {G F H : Type*} [Group G] [Fi
           simpa only [one_div_mul_eq_div] using
             mul_le_mul_of_nonneg_right hcoeff (sum_nonneg fun s _ ↦ hΘ s))
 
-end TauCeti.PositiveType
+end TauCeti.SecondMoment
