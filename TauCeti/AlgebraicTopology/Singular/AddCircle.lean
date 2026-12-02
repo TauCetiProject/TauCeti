@@ -80,6 +80,13 @@ def circuitSimplex : (TopCat.toSSet.obj (TopCat.of (AddCircle p))) _⦋1⦌ :=
 theorem circuitSimplex_def :
     circuitSimplex p = TopCat.simplex₁ (zsmulLoop p 0 1).toContinuousMap := (rfl)
 
+/-- The two faces of the circuit simplex agree: both are the base point of the circle. -/
+theorem δ_zero_circuitSimplex_eq_δ_one :
+    (TopCat.toSSet.obj (TopCat.of (AddCircle p))).δ 0 (circuitSimplex p) =
+      (TopCat.toSSet.obj (TopCat.of (AddCircle p))).δ 1 (circuitSimplex p) := by
+  rw [circuitSimplex_def, TopCat.δ_zero_simplex₁, TopCat.δ_one_simplex₁]
+  simp
+
 /-- The circuit simplex sends the point of the standard `1`-simplex at parameter `t` of the unit
 interval to `[p t]`. -/
 theorem toSSetObjEquiv_circuitSimplex_apply (t : Convexity.StdSimplex ℝ (Fin 2)) :
@@ -110,7 +117,7 @@ theorem fundamentalClass_eq_homologyπ
 two faces are the base point. -/
 theorem ιHomology₁_circuitSimplex :
     (SSet.ιHomology₁ (ModuleCat.of ℤ ℤ) _ (circuitSimplex p)
-        (by rw [circuitSimplex, TopCat.δ_zero_simplex₁, TopCat.δ_one_simplex₁]; simp)).hom 1 =
+        (δ_zero_circuitSimplex_eq_δ_one p)).hom 1 =
       fundamentalClass p := by
   rw [SSet.ιHomology₁_def]
   refine (fundamentalClass_eq_homologyπ p _ ?_).symm

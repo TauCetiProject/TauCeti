@@ -240,27 +240,25 @@ end Generator
 section Path
 
 /-- A path `γ` of `X` whose endpoints lie in `B`, as the map of pairs `(I¹, ∂I¹) ⟶ (X, B)` sending
-the point of `I¹` with coordinate `t` to `γ t`. -/
+the point of `I¹` with coordinate `t` to `γ t`: the map of pairs `TauCeti.cubeBoundaryPairHom` of
+the singular `1`-cube `z ↦ γ (z 0)`. -/
 def pathPairHom {X : TopCat.{w}} {B : Set X} (γ : C(I, X)) (h₀ : γ 0 ∈ B) (h₁ : γ 1 ∈ B) :
     cubeBoundaryPair.{w} 1 ⟶ TopPair.ofSubset B :=
-  TopPair.ofSubsetMap
-    (X := TopCat.of (ULift.{w} (Fin 1 → I)))
-    (TopCat.ofHom (γ.comp ⟨fun z : ULift.{w} (Fin 1 → I) ↦ z.down 0, by fun_prop⟩))
-    (by
-      intro z hz
-      rcases Cube.boundary_fin_one_iff.1 hz with h | h
-      · simpa [h] using h₀
-      · simpa [h] using h₁)
+  cubeBoundaryPairHom (γ.comp ⟨fun z : Fin 1 → I ↦ z 0, by fun_prop⟩) (by
+    rw [TopPair.range_ofSubset_map]
+    intro z hz
+    change γ (z 0) ∈ B
+    rcases Cube.boundary_fin_one_iff.1 hz with h | h
+    · exact h ▸ h₀
+    · exact h ▸ h₁)
 
 /-- The ambient map of `TauCeti.pathPairHom γ h₀ h₁` sends the point with coordinate `t` to
 `γ t`. -/
 @[simp]
 lemma pathPairHom_fst_apply {X : TopCat.{w}} {B : Set X} (γ : C(I, X)) (h₀ : γ 0 ∈ B)
-    (h₁ : γ 1 ∈ B) (t : I) : TopPair.Hom.fst (pathPairHom γ h₀ h₁) (cubePoint t) = γ t := by
-  refine (TopPair.ofSubsetMap_fst_apply _ _ (cubePoint t)).trans ?_
-  simp only [cubePoint, TopCat.hom_ofHom, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
-  -- The two sides differ only in how the ambient space of the pair is named.
-  rfl
+    (h₁ : γ 1 ∈ B) (t : I) : TopPair.Hom.fst (pathPairHom γ h₀ h₁) (cubePoint t) = γ t :=
+  cubeBoundaryPairHom_fst_apply (P := TopPair.ofSubset B)
+    (γ.comp ⟨fun z : Fin 1 → I ↦ z 0, by fun_prop⟩) _ (cubePoint t)
 
 /-- The subspace map of `TauCeti.pathPairHom γ h₀ h₁` sends the endpoint `t` of `I¹` to `γ t`. -/
 @[simp]
@@ -277,7 +275,14 @@ lemma pathPairHom_comp_ofSubsetMap {X Y : TopCat.{w}} {B : Set X} {B' : Set Y} (
     (h₀ : γ 0 ∈ B) (h₁ : γ 1 ∈ B) (g : X ⟶ Y) (hg : Set.MapsTo g B B') :
     pathPairHom γ h₀ h₁ ≫ TopPair.ofSubsetMap g hg =
       pathPairHom ((ConcreteCategory.hom g).comp γ) (hg h₀) (hg h₁) :=
-  TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (by ext; simp)
+  TopPair.hom_ext_of_fst _ (by
+    ext z
+    -- Every point of `I¹` is the point `cubePoint t` of its coordinate `t`.
+    rw [show z = cubePoint (z.down 0) from
+      ULift.ext (funext fun i ↦ congrArg z.down (Subsingleton.elim i 0)),
+      TopPair.Hom.fst_comp, TopPair.ofSubsetMap_fst]
+    exact (congrArg g (pathPairHom_fst_apply γ h₀ h₁ _)).trans
+      (pathPairHom_fst_apply ((ConcreteCategory.hom g).comp γ) (hg h₀) (hg h₁) _).symm)
 
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
 

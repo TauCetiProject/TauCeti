@@ -177,9 +177,13 @@ private theorem coe_localOrientationEquiv_symm_circuitInterval :
       cubeRelClass R ≫ TopPair.singularHomologyMap
         (pathPairHom (X := TopCat.of ℝ) (B := {p / 2}ᶜ) γR (Set.mem_compl_singleton_iff.2 hγR₀.ne)
           (Set.mem_compl_singleton_iff.2 hγR₁.ne')) R 1 := by
+    have hγ : (ConcreteCategory.hom (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)).comp
+        (circuitLift p) = γR := by
+      ext t
+      simp [circuitLift, γR]
     rw [localHomologyIsoOfIsOpenEmbedding_hom, localHomologyMap_def,
       ← TopPair.singularHomologyMap_comp, pathPairHom_comp_ofSubsetMap]
-    rfl
+    simp only [hγ]
   rw [Topology.IsOpenEmbedding.coe_localOrientationEquiv_symm]
   rw [coe_localOrientationOfOrientedChart_refl_eq_neg_pathPairHom γR hγR₀ hγR₁]
   rw [← hg, ← Category.assoc, ConcreteCategory.comp_apply, ← map_neg, Iso.hom_inv_id_apply]
@@ -191,7 +195,7 @@ private theorem cubeRelClass_pathPairHom_circuitLift_localHomologyMap :
         (pathPairHom (circuitLift p) (circuitLift_zero_mem p) (circuitLift_one_mem p)) _ 1 ≫
         localHomologyMap _ (circuitIntervalMap p) (circuitIntervalMap_preimage p) 1 =
       SSet.ιHomology₁ (ModuleCat.of ℤ (ULift.{0} ℤ)) _ (circuitSimplex p)
-          (by rw [circuitSimplex_def, TopCat.δ_zero_simplex₁, TopCat.δ_one_simplex₁]; simp) ≫
+          (δ_zero_circuitSimplex_eq_δ_one p) ≫
         (TopPair.ofSubset ({((p / 2 : ℝ) : AddCircle p)}ᶜ :
           Set (TopCat.of (AddCircle p)))).singularHomologyπ _ 1 := by
   have hloop : ((ConcreteCategory.hom (TopCat.ofHom (circuitIntervalMap p))).comp
@@ -206,7 +210,7 @@ private theorem cubeRelClass_pathPairHom_circuitLift_localHomologyMap :
     simp [circuitLift, circuitIntervalMap, zsmulLoop]
   rw [localHomologyMap_def, ← TopPair.singularHomologyMap_comp, pathPairHom_comp_ofSubsetMap,
     cubeRelClass_singularHomologyMap_pathPairHom_of_eq _ _ _ _ hloop]
-  congr 2
+  simp only [hsimp]
 
 /-- At the point `[p / 2]`, the local orientation of the positive orientation of `ℝ / pℤ` is minus
 the image of the class of the circuit simplex. It is the image of the local orientation of `ℝ` at
@@ -215,7 +219,7 @@ private theorem coe_toHomologicalOrientation_orientation_apply_half :
     ((AddCircle.orientation p).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1)
         ((p / 2 : ℝ) : AddCircle p)).val =
       -(SSet.ιHomology₁ (ModuleCat.of ℤ (ULift.{0} ℤ)) _ (circuitSimplex p)
-          (by rw [circuitSimplex_def, TopCat.δ_zero_simplex₁, TopCat.δ_one_simplex₁]; simp) ≫
+          (δ_zero_circuitSimplex_eq_δ_one p) ≫
         (TopPair.ofSubset ({((p / 2 : ℝ) : AddCircle p)}ᶜ :
           Set (TopCat.of (AddCircle p)))).singularHomologyπ _ 1).hom (ULift.up 1) := by
   have h1 : finrank ℝ ℝ = 0 + 1 := by simp
@@ -248,11 +252,11 @@ theorem fundamentalClass_toHomologicalOrientation_orientation :
     ((AddCircle.orientation p).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1)
         ).fundamentalClass (by simp) =
       -(SSet.ιHomology₁ (ModuleCat.of ℤ (ULift.{0} ℤ)) _ (circuitSimplex p)
-          (by rw [circuitSimplex_def, TopCat.δ_zero_simplex₁, TopCat.δ_one_simplex₁]; simp)).hom
+          (δ_zero_circuitSimplex_eq_δ_one p)).hom
         (ULift.up 1) := by
   set o := (AddCircle.orientation p).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1)
   set c := (SSet.ιHomology₁ (ModuleCat.of ℤ (ULift.{0} ℤ)) _ (circuitSimplex p)
-    (by rw [circuitSimplex_def, TopCat.δ_zero_simplex₁, TopCat.δ_one_simplex₁]; simp)).hom
+    (δ_zero_circuitSimplex_eq_δ_one p)).hom
       (ULift.up 1)
   -- The class `c` is a multiple `m • [ℝ / pℤ]` of the fundamental class; at `[p / 2]` its image is
   -- minus the local orientation, so `m = -1`.
@@ -293,7 +297,7 @@ theorem intFundamentalClass_toHomologicalOrientation_orientation :
   rw [← ιHomology₁_circuitSimplex]
   congr 1
   have h := congr($(SSet.ιHomology₁_coefficient_naturality uliftIntIso.hom _ (circuitSimplex p)
-    (by rw [circuitSimplex_def, TopCat.δ_zero_simplex₁, TopCat.δ_one_simplex₁]; simp)).hom
+    (δ_zero_circuitSimplex_eq_δ_one p)).hom
     (ULift.up 1))
   refine h.trans ?_
   rw [ConcreteCategory.comp_apply]
