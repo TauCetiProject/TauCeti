@@ -19,6 +19,7 @@ import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # Sums over intervals of natural numbers and integers
@@ -488,3 +489,16 @@ theorem sum_Ioc_dist_le {R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing
   simpa using Nat.mono_cast (α := R) (hcard.trans card_le_two)
 
 end Finset
+
+namespace Nat
+
+/-- The first `z` odd numbers, written using natural subtraction, sum to `z ^ 2`. -/
+theorem sum_Icc_one_two_mul_sub_one (z : ℕ) :
+    ∑ j ∈ Finset.Icc 1 z, (2 * j - 1) = z ^ 2 := by
+  rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range, Nat.add_sub_cancel]
+  calc
+    _ = ∑ j ∈ Finset.range z, (0 + 2 * j + 1) :=
+      Finset.sum_congr rfl fun j _ ↦ by omega
+    _ = z ^ 2 := by simpa only [zero_add, pow_two] using Finset.sum_range_add_two_mul 0 z
+
+end Nat
