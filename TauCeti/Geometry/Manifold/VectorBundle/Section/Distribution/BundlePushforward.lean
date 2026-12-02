@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Pushforward
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.FrameCover
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.CompactSupport
 
 /-!
 # Pushforward of bundle-valued distribution densities along smooth maps
@@ -118,44 +118,15 @@ the test topologies. Its transpose is the pushforward of a functional cut off by
 def cutoffCompCLM (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ) (f : C^∞⟮I, X; J, Y⟯) :
     BundleTest J F V →L[ℝ] BundleTest I F ((f : C(X, Y)) *ᵖ V) where
   toLinearMap := cutoffCompLinearMap χ hχ f
-  cont := by
-    -- The frames of `f*V` pulled back from the preferred frames of `V`, over the preimages of
-    -- their base sets, cover `X`, so they give the frame topology of the preferred frames of `f*V`.
-    let e : Y → Trivialization F (π F V) := fun y ↦ trivializationAt F V y
-    let U : Y → Opens Y := fun y ↦ ⟨_, (e y).open_baseSet⟩
-    let eX := fun y ↦ (e y).pullback (f : C(X, Y))
-    let UX := fun y ↦ Opens.comap (f : C(X, Y)) (U y)
-    have hUX : ∀ y, (UX y : Set X) ⊆ (eX y).baseSet := fun _ _ hx ↦ hx
-    have hframe : frameTopology (I := I) (n := ∞) eX UX hUX =
-        frameTopology (I := I) (n := ∞)
-          (fun x : X ↦ trivializationAt F ((f : C(X, Y)) *ᵖ V) x)
-          (fun x ↦ ⟨_, (trivializationAt F ((f : C(X, Y)) *ᵖ V) x).open_baseSet⟩)
-          fun _ ↦ subset_rfl :=
-      frameTopology_eq_of_covers _ _ _ (fun x ↦ ⟨f x, mem_baseSet_trivializationAt F V (f x)⟩)
-        _ _ _ fun x ↦ ⟨x, mem_baseSet_trivializationAt _ _ x⟩
-    -- On sections, the map is `s ↦ χ • f^*s`, continuous for the frame topologies.
-    have hP : @Continuous _ _ (frameTopology (I := J) (n := ∞) e U fun _ ↦ subset_rfl)
-        (frameTopology (I := I) (n := ∞) eX UX hUX) fun s : Cₛ^∞⟮J; F, V⟯ ↦ χ • s.pullback f := by
-      let := frameTopology (I := J) (n := ∞) e U fun _ ↦ subset_rfl
-      let := frameTopology (I := I) (n := ∞) eX UX hUX
-      exact (continuous_smul_function_frameTopology eX UX hUX χ).comp
-        (continuous_pullback_frameTopology e U (fun _ ↦ subset_rfl) f)
-    rw [hframe] at hP
-    let := frameTopology (I := J) (n := ∞) e U fun _ ↦ subset_rfl
-    let := frameTopology (I := I) (n := ∞)
-      (fun x : X ↦ trivializationAt F ((f : C(X, Y)) *ᵖ V) x)
-      (fun x ↦ ⟨_, (trivializationAt F ((f : C(X, Y)) *ᵖ V) x).open_baseSet⟩) fun _ ↦ subset_rfl
-    refine (continuous_iff_continuous_comp _).2 fun K ↦ ?_
-    -- It sends the stage of tests supported in `K` into the stage of sections supported in
-    -- `tsupport χ`.
-    refine ((continuous_ofSupportedIn (F := F) ⟨tsupport χ, hχ⟩).comp
-      ((hP.comp continuous_subtypeVal).subtype_mk fun s ↦
-        mem_supportedIn.2 ((tsupport_smul_function_subset _ _).trans inter_subset_left))).congr
-      fun s ↦ ?_
-    ext x
-    simp only [ContinuousMap.coe_mk, comp_apply, LinearEquiv.symm_apply_apply,
-      ofSupportedIn_apply, ContMDiffSection.smul_apply, pullback_apply, cutoffCompLinearMap,
-      LinearMap.coe_mk, AddHom.coe_mk]
+  -- On sections, the map is the pullback along `f` followed by multiplication by `χ`, and it
+  -- sends every test into the tests supported in `tsupport χ`.
+  cont := continuous_of_apply_eq_pullback f (fun x v ↦ χ x • v)
+    ((χ.contMDiff.comp (contMDiff_proj _)).smul_totalSpace contMDiff_id)
+    (cutoffCompLinearMap χ hχ f) (fun s x ↦ by simp [cutoffCompLinearMap, pullback_apply])
+    fun _ ↦ ⟨⟨tsupport χ, hχ⟩, fun s _ ↦ by
+      change _ ⊆ tsupport χ
+      simpa [cutoffCompLinearMap, tsupport_def] using (tsupport_smul_function_subset χ
+        (((ofCompactlySupported J F V).symm s).val.pullback f)).trans inter_subset_left⟩
 
 -- Normalize the continuous-map coercion in the implicit pullback-bundle type.
 @[simp]

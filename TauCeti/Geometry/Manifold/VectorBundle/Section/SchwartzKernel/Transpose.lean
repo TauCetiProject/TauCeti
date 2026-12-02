@@ -327,22 +327,17 @@ theorem dsupport_transposeKernel_subset
       (image_subset_iff.2 fun _ h ↦ (hΦ h).2)
   let g' : C^∞⟮J, N; ℝ⟯ := ⟨g, hg⟩
   let f' : C^∞⟮I, M; ℝ⟯ := ⟨f, hf⟩
-  have hΦ' : smulLeftCLM (g'.mulProd f') Φ = Φ := by
-    refine BundleTest.ext fun w ↦ ?_
-    rw [smulLeftCLM_apply, ContMDiffMap.mulProd_apply]
-    by_cases hw : w ∈ closure {w | Φ w ≠ 0}
-    · have hgw : g' w.1 = 1 := hg1.self_of_nhdsSet _ (mem_image_of_mem _ hw)
-      have hfw : f' w.2 = 1 := hf1.self_of_nhdsSet _ (mem_image_of_mem _ hw)
-      rw [hgw, hfw, mul_one, one_smul]
-    · simp [Bundle.apply_eq_zero_of_notMem_closure hw]
+  have hΦ' : smulLeftCLM (g'.mulProd f') Φ = Φ := smulLeftCLM_eq_self fun w hw ↦ by
+    have hgw : g' w.1 = 1 := hg1.self_of_nhdsSet _ (mem_image_of_mem _ hw)
+    have hfw : f' w.2 = 1 := hf1.self_of_nhdsSet _ (mem_image_of_mem _ hw)
+    rw [ContMDiffMap.mulProd_apply, hgw, hfw, mul_one]
   -- `K` vanishes after multiplication by `(x, y) ↦ f x * g y`, supported in `U₁ × U₂`.
   have h0 : K.comp (smulLeftCLM (f'.mulProd g')) = 0 :=
     ContinuousLinearMap.ext fun Ψ ↦ isVanishingOn_iff.1 hKU _
       ((tsupport_smulLeftCLM_subset _ Ψ).trans (inter_subset_left.trans
         ((ContMDiffMap.tsupport_mulProd_subset f' g').trans ((prod_mono hfU hgU).trans hU₁₂))))
   rw [← hΦ', ← ContinuousLinearMap.comp_apply, transposeKernel_comp_smulLeftCLM_mulProd, h0,
-    transposeKernel_zero]
-  rfl
+    transposeKernel_zero, _root_.zero_apply]
 
 /-- **The support of the transposed kernel** is the swap of the support of `K`:
 `(y, x) ∈ supp Kᵗ` exactly when `(x, y) ∈ supp K`. -/
