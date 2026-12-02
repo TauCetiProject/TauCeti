@@ -47,7 +47,6 @@ the Künneth theorem for DG Morse homology over `ℤ`.
 
 In the namespace `TauCeti.TwistingCocycle`:
 
-* `twistedHomologyToTor`: the map `Hⁿ(ℳ ⊗ ⟨P⟩) ⟶ ⨁_{p + q = n + 1} Tor₁(Hᵖ(ℳ), H^q(𝒦_c))`.
 * `twistedHomologyKunnethShortComplex`: the Künneth short complex of the twisted complex.
 * `twistedHomologyKunnethShortComplexSplitting`: its splitting when the cycles of the coefficients
   split off their terms.
@@ -92,28 +91,6 @@ local notation "𝒞" => gradedCochainComplex ℳ dM hM.isHomogeneous fun _ x �
 /-- The complex of the graded matrix `c`, the generator `x` sitting in degree `-ind x`. -/
 local notation "𝒦" => gradedMatrixComplex (fun x ↦ -ind x) c hc hcc
 
-/-- The twisted complex of `m`. -/
-local notation "𝒯" => m.twistedCochainComplex dM hM
-
-/-- The map `Hⁿ(ℳ ⊗ ⟨P⟩) ⟶ ⨁_{p + q = n + 1} Tor₁(Hᵖ(ℳ), H^q(𝒦_c))` of the Künneth sequence of the
-twisted complex of a cocycle acting by scalars: the map in homology of the inverse of
-`twistedCochainComplexMatrixTensorIso`, followed by the map to `Tor₁` of the Künneth sequence of
-cochain complexes (`CochainComplex.homologyToTor`). -/
-def twistedHomologyToTor (hmc : ∀ x y (α : M), op (m.m x y) • α = c x y • α) (n : ℤ) :
-    (𝒯).homology n ⟶ CochainComplex.homologyTor 𝒞 𝒦 (n + 1) :=
-  homologyMap (twistedCochainComplexMatrixTensorIso hM m c hc hcc hmc).inv n ≫
-    CochainComplex.homologyToTor 𝒞 𝒦 n
-
-/-- The map in homology of `twistedCochainComplexMatrixTensorIso`, followed by
-`twistedHomologyToTor`, is the map to `Tor₁` of the Künneth sequence of `𝒞 ⊗ 𝒦_c`. -/
-@[reassoc (attr := simp)]
-theorem homologyMap_twistedCochainComplexMatrixTensorIso_hom_comp_twistedHomologyToTor
-    (hmc : ∀ x y (α : M), op (m.m x y) • α = c x y • α) (n : ℤ) :
-    homologyMap (twistedCochainComplexMatrixTensorIso hM m c hc hcc hmc).hom n ≫
-        twistedHomologyToTor hM m c hc hcc hmc n =
-      CochainComplex.homologyToTor 𝒞 𝒦 n :=
-  (homologyMapIso (twistedCochainComplexMatrixTensorIso hM m c hc hcc hmc) n).hom_inv_id_assoc _
-
 /-- The Künneth short complex of the twisted complex of a cocycle acting by scalars,
 
 `⨁_{p + q = n} Hᵖ(ℳ) ⊗ H^q(𝒦_c) ⟶ Hⁿ(ℳ ⊗ ⟨P⟩) ⟶ ⨁_{p + q = n + 1} Tor₁(Hᵖ(ℳ), H^q(𝒦_c))`.
@@ -122,8 +99,11 @@ It is the Künneth short complex of the cochain complexes `𝒞` and `𝒦_c` wi
 replaced along the isomorphism induced in homology by `twistedCochainComplexMatrixTensorIso`
 (`CategoryTheory.ShortComplex.transportX₂`). Its first map is the Künneth map
 `HomologicalComplex.homologyKunneth`, assembled from the cross products, followed by the map in
-homology of `twistedCochainComplexMatrixTensorIso`, and its second map is, by definition,
-`twistedHomologyToTor`. -/
+homology of `twistedCochainComplexMatrixTensorIso`, and its second map is the map in homology of the
+inverse of `twistedCochainComplexMatrixTensorIso`, followed by the map to `Tor₁` of the Künneth
+sequence of cochain complexes (`CochainComplex.homologyToTor`). The simp lemmas
+`CategoryTheory.ShortComplex.transportX₂_f` and `CategoryTheory.ShortComplex.transportX₂_g` compute
+both maps. -/
 abbrev twistedHomologyKunnethShortComplex (hmc : ∀ x y (α : M), op (m.m x y) • α = c x y • α)
     (n : ℤ) : ShortComplex (ModuleCat.{u} R) :=
   (CochainComplex.homologyKunnethShortComplex 𝒞 𝒦 n).transportX₂
