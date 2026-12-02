@@ -43,6 +43,8 @@ all of which a construction transporting a group of matrices along a change of s
   `[[1, b], [0, 1]]` to the unipotent matrix with entry `f b`.
 * `Matrix.GeneralLinearGroup.map_mem_glpos_iff`: a monotone ring hom preserves and reflects
   membership in the positive-determinant subgroups.
+* `TauCeti.glMapMulAut`: a group acting on a semiring `R` by ring automorphisms acts on `GL n R`
+  entrywise, by group automorphisms.
 * `Matrix.SpecialLinearGroup.map_mapGL_int`: over `ℤ`, applying any ring hom `S →+* T` after
   `mapGL S` is `mapGL T`; for instance reducing `SL(n, ℤ)` modulo `m` and then modulo `n ∣ m` is
   reducing modulo `n`.
@@ -194,6 +196,57 @@ theorem map_mem_glpos_iff {f : R →+* S} (hf : Monotone f) {g : GL n R} :
 end StrictOrdered
 
 end Matrix.GeneralLinearGroup
+
+namespace TauCeti
+
+open Matrix
+
+section MulSemiringAction
+
+variable (n R : Type*) [DecidableEq n] [Fintype n] (G : Type*) [Group G]
+
+section Semiring
+
+variable [Semiring R] [MulSemiringAction G R]
+
+/-- A group `G` acting on a semiring `R` by ring automorphisms acts on `GL n R` entrywise, by
+group automorphisms: `g` acts by the units map of `(MulSemiringAction.toRingEquiv G R g).mapMatrix`.
+-/
+def glMapMulAut : G →* MulAut (GL n R) where
+  toFun g := Units.mapEquiv (MulSemiringAction.toRingEquiv G R g).mapMatrix.toMulEquiv
+  map_one' := by ext; simp
+  map_mul' g h := by ext; simp
+
+variable {n R G}
+
+/-- The automorphism by which `g` acts is the units map of the entrywise action of `g`. -/
+theorem glMapMulAut_apply (g : G) (x : GL n R) :
+    glMapMulAut n R G g x =
+      Units.map
+        ((MulSemiringAction.toRingHom G R g).mapMatrix (m := n) : Matrix n n R →* Matrix n n R) x :=
+  (rfl)
+
+/-- `g` acts on an invertible matrix by acting on each entry. -/
+@[simp]
+theorem coe_glMapMulAut_apply (g : G) (x : GL n R) (i j : n) :
+    (glMapMulAut n R G g x : Matrix n n R) i j = g • (x : Matrix n n R) i j :=
+  (rfl)
+
+end Semiring
+
+variable {n R G} [CommRing R] [MulSemiringAction G R]
+
+/-- Over a commutative ring, the automorphism by which `g` acts is change of scalars along the
+action of `g` on `R`. -/
+@[simp]
+theorem toMonoidHom_glMapMulAut (g : G) :
+    (glMapMulAut n R G g : GL n R →* GL n R) =
+      GeneralLinearGroup.map (MulSemiringAction.toRingHom G R g) :=
+  (rfl)
+
+end MulSemiringAction
+
+end TauCeti
 
 namespace Matrix.SpecialLinearGroup
 
