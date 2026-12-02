@@ -29,7 +29,7 @@ projective and injective. This file computes it for four rings.
   `dom.dim T₂(k) < 2` holds over every nontrivial commutative ring `k`: the cokernel of the
   inclusion of the first column into the second is the simple module at the second vertex, which
   is killed by the first diagonal idempotent and by the upper matrix unit, and no nonzero element
-  of a projective module is. Consequently, over a field, `T₂(k)` is not the endomorphism ring of a
+  of a projective module is. Consequently `T₂(k)` is not the endomorphism ring of a
   generator-cogenerator of `mod A` for any Artin algebra `A` (a check of the Morita-Tachikawa
   correspondence).
 
@@ -113,6 +113,16 @@ theorem not_two_le_dominantDimension [Nontrivial k] : ¬ 2 ≤ dominantDimension
   -- The upper left entry of `e₀₁ t` is zero, while that of `e₀₀` is one.
   simpa [entry] using congrArg (entry k · 0 0) ht'
 
+/-- *not_ringEquiv_end_upperTriangular*: over any nontrivial commutative ring `k`, `T₂(k)` is not
+the endomorphism ring of a generator-cogenerator of `mod A` for any Artin algebra `A`, since such
+endomorphism rings have dominant dimension at least `2` (the forward Morita-Tachikawa
+direction). -/
+example [Nontrivial k] (R : Type*) [CommRing R] [IsArtinianRing R] (A : Type u) [Ring A]
+    [Algebra R A] [Module.Finite R A] (M : FGModuleCat.{u} A) (hM : IsGeneratorCogenerator M) :
+    IsEmpty (Module.End A M.obj ≃+* (T₂ k)) :=
+  ⟨fun e ↦ not_two_le_dominantDimension k
+    (e.dominantDimension_eq ▸ two_le_dominantDimension_end R M hM)⟩
+
 end CommRing
 
 variable (k : Type u) [Field k]
@@ -138,15 +148,6 @@ theorem dominantDimension_eq_one : dominantDimension (T₂ k) = 1 := by
   refine le_antisymm (not_lt.1 fun h ↦ not_two_le_dominantDimension k ?_)
     (one_le_dominantDimension k)
   simpa [one_add_one_eq_two] using Order.add_one_le_of_lt h
-
-/-- *not_ringEquiv_end_upperTriangular*: over a field `k`, `T₂(k)` is not the endomorphism ring of
-a generator-cogenerator of `mod A` for any Artin algebra `A`, since such endomorphism rings have
-dominant dimension at least `2` (the forward Morita-Tachikawa direction). -/
-example (R : Type*) [CommRing R] [IsArtinianRing R] (A : Type u) [Ring A] [Algebra R A]
-    [Module.Finite R A] (M : FGModuleCat.{u} A) (hM : IsGeneratorCogenerator M) :
-    IsEmpty (Module.End A M.obj ≃+* (T₂ k)) :=
-  ⟨fun e ↦ not_two_le_dominantDimension k
-    (e.dominantDimension_eq ▸ two_le_dominantDimension_end R M hM)⟩
 
 end UpperTriangularTwo
 
