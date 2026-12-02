@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Distance
-import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # Finite-ended asymptotically Euclidean manifolds
@@ -134,58 +133,6 @@ theorem mono_radius_of_completeSpace {M : Type*} [PseudoEMetricSpace M] [Charted
           (R' a)).closure, isClosed_closure.isComplete⟩,
       subset_closure⟩
 
-/-- For a positive-order end `φ` on a `C¹` Riemannian manifold (with extended Riemannian distance),
-the closure of the exterior image at radius `r + (k + 1)` is contained in the exterior image at
-radius `r + k`. -/
-private theorem closure_image_compl_closedBall_succ_subset
-    {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
-    [IsManifold I 1 M] {r : ℝ} {φ : EuclideanSpace ℝ (Fin n) → M}
-    (h : IsAsymptoticallyEuclideanEnd I t r φ) (ht : 0 < t) (k : ℕ) :
-    closure (φ '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) (r + ((k + 1 : ℕ) : ℝ)))ᶜ) ⊆
-      φ '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) (r + k))ᶜ := by
-  have : T1Space M := I.t1Space M
-  have : T2Space M := inferInstance
-  intro p hp
-  -- Choose `a ≥ r` so `‖dφ_z v‖ ≥ (1 / 2) ‖v‖` for `‖z‖ > a` and `p ∉ φ '' (closedBall 0 a)ᶜ`.
-  obtain ⟨a, ha, hpa, hc⟩ :=
-    h.exists_radius_mul_le_norm_mfderiv ht p (by norm_num : (1 / 2 : ℝ) < 1)
-  -- By the extended-distance lower bound, any `φ z ∈ eball p 1` has `‖z‖ ≤ a + 2`.
-  let R₀ : ℝ := a + 2
-  have hR₀ {z : EuclideanSpace ℝ (Fin n)} (hzb : φ z ∈ eball p 1) : ‖z‖ ≤ R₀ := by
-    have hed := (h.ofReal_mul_sub_le_riemannianEDist ha (by norm_num) hc hpa z).trans_eq
-      (IsRiemannianManifold.out (I := I) (φ z) p).symm
-    have hlt : ENNReal.ofReal ((1 / 2 : ℝ) * (‖z‖ - a)) < ENNReal.ofReal 1 := by
-      simpa only [ENNReal.ofReal_one] using hed.trans_lt (mem_eball.1 hzb)
-    linarith [(ENNReal.ofReal_lt_ofReal_iff one_pos).1 hlt]
-  -- Restrict to the compact annulus `A = {z | r + (k + 1) ≤ ‖z‖ ≤ R₀}`.
-  let A : Set (EuclideanSpace ℝ (Fin n)) :=
-    {z | r + ((k + 1 : ℕ) : ℝ) ≤ ‖z‖ ∧ ‖z‖ ≤ R₀}
-  have hA_comp : IsCompact A := by
-    simpa only [A, sub_zero] using
-      isCompact_setOf_le_norm_sub_le (0 : EuclideanSpace ℝ (Fin n)) (r + ((k + 1 : ℕ) : ℝ)) R₀
-  have hAk : A ⊆ (closedBall (0 : EuclideanSpace ℝ (Fin n)) (r + k))ᶜ := fun z hz ↦ by
-    simp only [mem_compl_iff, mem_closedBall_zero_iff, not_le]
-    have hk : (k : ℝ) < ((k + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.lt_succ_self k
-    linarith [hz.1]
-  have hAR : A ⊆ (closedBall (0 : EuclideanSpace ℝ (Fin n)) r)ᶜ :=
-    hAk.trans (compl_subset_compl.2 (closedBall_subset_closedBall
-      (le_add_of_nonneg_right (Nat.cast_nonneg k))))
-  -- Because `A` is compact and `φ` is continuous on `(closedBall 0 r)ᶜ`, `φ '' A` is closed.
-  have hφA_closed : IsClosed (φ '' A) :=
-    (hA_comp.image_of_continuousOn (h.contMDiffOn.continuousOn.mono hAR)).isClosed
-  -- Every neighbourhood of `p` meets `φ '' (closedBall 0 (r + k + 1))ᶜ` inside `eball p 1`,
-  -- whose preimages lie in `A`; hence `p ∈ closure (φ '' A) = φ '' A`.
-  have hp_cl : p ∈ closure (φ '' A) := by
-    rw [mem_closure_iff_nhds]
-    intro U hU
-    obtain ⟨q, ⟨hqU, hqb⟩, z, hz, rfl⟩ :=
-      mem_closure_iff_nhds.1 hp (U ∩ eball p 1) (inter_mem hU (eball_mem_nhds p one_pos))
-    have hz_gt : r + ((k + 1 : ℕ) : ℝ) < ‖z‖ := by simpa using hz
-    exact ⟨φ z, hqU, z, ⟨hz_gt.le, hR₀ hqb⟩, rfl⟩
-  rw [hφA_closed.closure_eq] at hp_cl
-  exact image_mono hAk hp_cl
-
 /-- A complete `C¹` finite-ended asymptotically Euclidean manifold (with extended Riemannian
 distance) of positive order admits a compact exhaustion whose `k`-th stage is the complement of
 the end exteriors at radii `R a + k`. -/
@@ -201,7 +148,9 @@ def compactExhaustion {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M]
     have := h.finite
     rw [interior_compl, compl_subset_compl, closure_iUnion_of_finite]
     exact iUnion_mono fun a ↦
-      closure_image_compl_closedBall_succ_subset (h.isAsymptoticallyEuclideanEnd a) ht k
+      ((h.isAsymptoticallyEuclideanEnd a).mono_radius
+        (le_add_of_nonneg_right (Nat.cast_nonneg k))).closure_image_compl_closedBall_subset
+        ht (by push_cast; linarith)
   iUnion_eq' := by
     classical
     have := h.finite

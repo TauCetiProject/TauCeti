@@ -61,6 +61,8 @@ normed spaces:
 * `TauCeti.norm_div_norm_smul_le`: for a bounded real scalar action, rescaling a vector `y` by
   `τ / ‖y‖` gives a vector of norm at most `‖τ‖`, for any real `τ` (exactly `‖τ‖` when `‖y‖ ≠ 0`
   and the action preserves norms; `0` when `‖y‖ = 0`).
+* `TauCeti.norm_div_norm_smul_sub`: rescaling a vector `x` with `‖x‖ ≠ 0` by `r / ‖x‖` moves `x`
+  by `|r - ‖x‖|`.
 * `Continuous.div_norm_smul`: for a continuous real scalar action and continuous `τ` and `y`, the
   radial rescaling `p ↦ (τ p / ‖y p‖) • y p` is continuous as long as `τ` vanishes on the frontier
   of the locus where `‖y‖` vanishes.
@@ -288,6 +290,14 @@ theorem norm_div_norm_smul_le {F : Type*} [SeminormedAddGroup F] [SMulZeroClass 
   (norm_smul_le _ _).trans <| by
     rw [norm_div, Real.norm_of_nonneg (norm_nonneg y), div_eq_mul_inv, mul_assoc]
     exact mul_le_of_le_one_right (norm_nonneg τ) inv_mul_le_one
+
+/-- Rescaling a vector `x` with `‖x‖ ≠ 0` by `r / ‖x‖` moves `x` by `|r - ‖x‖|`. -/
+theorem norm_div_norm_smul_sub {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {r : ℝ} {x : E} (hx : ‖x‖ ≠ 0) : ‖(r / ‖x‖) • x - x‖ = |r - ‖x‖| := by
+  have h : (r / ‖x‖) • x - x = ((r - ‖x‖) / ‖x‖) • x := by
+    rw [sub_div, div_self hx, sub_smul, one_smul]
+  rw [h, norm_smul, Real.norm_eq_abs, abs_div,
+    abs_of_pos ((norm_nonneg x).lt_of_ne' hx), div_mul_cancel₀ _ hx]
 
 /-- The norm of `x` is at most the sum of the norms of the midpoint `2⁻¹ • (x + y)` and the half
 difference `2⁻¹ • (x - y)`, which add up to `x`

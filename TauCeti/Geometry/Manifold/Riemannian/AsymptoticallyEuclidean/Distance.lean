@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Analysis.Convex.Segment
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
@@ -59,6 +60,9 @@ radial segments yields radial extended-distance estimates to spheres, which impl
 * `TauCeti.IsAsymptoticallyEuclideanEnd.totallyBounded_image_compl_inter_closedBall`: on an
   extended-metric Riemannian manifold, the image of any exterior collar
   `(closedBall 0 R)ᶜ ∩ closedBall 0 R'` under an asymptotically Euclidean end is totally bounded.
+* `TauCeti.IsAsymptoticallyEuclideanEnd.closure_image_compl_closedBall_subset`: on a `C¹`
+  extended-metric Riemannian manifold, the closure of the exterior image of a positive-order end
+  at any strictly larger radius `R' > R` is contained in the exterior image at radius `R`.
 
 ## References
 
@@ -331,11 +335,8 @@ private theorem edist_image_radial_le {M : Type*} [PseudoEMetricSpace M] [Charte
   have hdiff : ∀ z ∈ segment ℝ x y, ContMDiffAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I 1 φ z :=
     fun z hz ↦ (h.contMDiffOn.contMDiffAt
       (isClosed_closedBall.isOpen_compl.mem_nhds (by simpa using (hseg z hz).1))).of_le (by simp)
-  have hyx : y - x = (R₀ / ‖x‖ - 1) • x := by
-    simp only [y, sub_smul, one_smul]
-  have hnorm_yx : ‖y - x‖ = R₀ - ‖x‖ := by
-    rw [hyx, norm_smul, Real.norm_of_nonneg (sub_nonneg.2 h1), sub_mul,
-      div_mul_cancel₀ _ hx_pos.ne', one_mul]
+  have hnorm_yx : ‖y - x‖ = R₀ - ‖x‖ :=
+    (norm_div_norm_smul_sub hx_pos.ne').trans (abs_of_nonneg (sub_nonneg.2 hxR₀.le))
   refine IsRiemannianManifold.edist_le_of_norm_mfderiv_le hdiff fun z hz ↦ ?_
   have hz_gt : R < ‖z‖ := (hseg z hz).1
   have hz_le : ‖z‖ ≤ R₁ := (hseg z hz).2
@@ -406,8 +407,8 @@ theorem totallyBounded_image_compl_inter_closedBall {M : Type*} [PseudoEMetricSp
     have hRη_pos : 0 < R + η := by linarith [h.radius_pos]
     let y : EuclideanSpace ℝ (Fin n) := ((R + η) / ‖x‖) • x
     have hy_norm : ‖y‖ = R + η := by
-      rw [norm_smul, Real.norm_of_nonneg (div_nonneg hRη_pos.le hx_pos.le),
-        div_mul_cancel₀ _ hx_pos.ne']
+      simpa [y, div_eq_mul_inv] using
+        norm_smul_inv_norm' (𝕜 := ℝ) hRη_pos.le (norm_pos_iff.1 hx_pos)
     have hyA : y ∈ A := ⟨hy_norm.ge, hy_norm.le.trans (le_max_right _ _)⟩
     obtain ⟨p, hp, hyp⟩ := mem_iUnion₂.1 (ht₀_cov ⟨y, hyA, rfl⟩)
     have hed : edist (φ x) (φ y) < ε / 2 := by
@@ -420,6 +421,54 @@ theorem totallyBounded_image_compl_inter_closedBall {M : Type*} [PseudoEMetricSp
     rw [Metric.mem_eball] at hyp ⊢
     exact (edist_triangle _ (φ y) _).trans_lt
       ((ENNReal.add_lt_add hed hyp).trans_eq (ENNReal.add_halves ε))
+
+/-- For a positive-order end `φ` on a `C¹` extended-metric Riemannian manifold, the closure of the
+exterior image at any strictly larger radius `R' > R` is contained in the exterior image at radius
+`R`. -/
+theorem closure_image_compl_closedBall_subset {M : Type*} [PseudoEMetricSpace M]
+    [ChartedSpace H M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsRiemannianManifold I M] [IsManifold I 1 M] {R : ℝ} {φ : EuclideanSpace ℝ (Fin n) → M}
+    (h : IsAsymptoticallyEuclideanEnd I t R φ) (ht : 0 < t) {R' : ℝ} (hR' : R < R') :
+    closure (φ '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) R')ᶜ) ⊆
+      φ '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) R)ᶜ := by
+  have : T1Space M := I.t1Space M
+  have : T2Space M := inferInstance
+  intro p hp
+  -- Choose `a ≥ R` so `‖dφ_z v‖ ≥ (1 / 2) ‖v‖` for `‖z‖ > a` and `p ∉ φ '' (closedBall 0 a)ᶜ`.
+  obtain ⟨a, ha, hpa, hc⟩ :=
+    h.exists_radius_mul_le_norm_mfderiv ht p (by norm_num : (1 / 2 : ℝ) < 1)
+  -- By the extended-distance lower bound, any `φ z ∈ eball p 1` has `‖z‖ ≤ a + 2`.
+  let R₀ : ℝ := a + 2
+  have hR₀ {z : EuclideanSpace ℝ (Fin n)} (hzb : φ z ∈ eball p 1) : ‖z‖ ≤ R₀ := by
+    have hed := (h.ofReal_mul_sub_le_riemannianEDist ha (by norm_num) hc hpa z).trans_eq
+      (IsRiemannianManifold.out (I := I) (φ z) p).symm
+    have hlt : ENNReal.ofReal ((1 / 2 : ℝ) * (‖z‖ - a)) < ENNReal.ofReal 1 := by
+      simpa only [ENNReal.ofReal_one] using hed.trans_lt (mem_eball.1 hzb)
+    linarith [(ENNReal.ofReal_lt_ofReal_iff one_pos).1 hlt]
+  -- Restrict to the compact annulus `A = {z | R' ≤ ‖z‖ ≤ R₀}`.
+  let A : Set (EuclideanSpace ℝ (Fin n)) := {z | R' ≤ ‖z‖ ∧ ‖z‖ ≤ R₀}
+  have hA_comp : IsCompact A := by
+    simpa only [A, sub_zero] using
+      isCompact_setOf_le_norm_sub_le (0 : EuclideanSpace ℝ (Fin n)) R' R₀
+  have hAR : A ⊆ (closedBall (0 : EuclideanSpace ℝ (Fin n)) R)ᶜ := fun z hz ↦ by
+    simp only [mem_compl_iff, mem_closedBall_zero_iff, not_le]
+    exact hR'.trans_le hz.1
+  -- Because `A` is compact and `φ` is continuous on `(closedBall 0 R)ᶜ`, `φ '' A` is closed.
+  have hφA_closed : IsClosed (φ '' A) :=
+    (hA_comp.image_of_continuousOn (h.contMDiffOn.continuousOn.mono hAR)).isClosed
+  -- Every neighbourhood of `p` meets `φ '' (closedBall 0 R')ᶜ` inside `eball p 1`,
+  -- whose preimages lie in `A`; hence `p ∈ closure (φ '' A) = φ '' A`.
+  have hp_cl : p ∈ closure (φ '' A) := by
+    rw [mem_closure_iff_nhds]
+    intro U hU
+    obtain ⟨q, ⟨hqU, hqb⟩, z, hz, rfl⟩ :=
+      mem_closure_iff_nhds.1 hp (U ∩ eball p 1) (inter_mem hU (eball_mem_nhds p one_pos))
+    have hz_ge : R' ≤ ‖z‖ := by
+      simp only [mem_compl_iff, mem_closedBall_zero_iff, not_le] at hz
+      exact hz.le
+    exact ⟨φ z, hqU, z, ⟨hz_ge, hR₀ hqb⟩, rfl⟩
+  rw [hφA_closed.closure_eq] at hp_cl
+  exact image_mono hAR hp_cl
 
 /-! ### Asymptotics of the distance -/
 
@@ -465,18 +514,15 @@ private theorem exists_dist_le (h : IsAsymptoticallyEuclideanEnd I t R φ) (ht :
   have hx0 : 0 < ‖x‖ := ha0.trans hx
   -- The radial segment from `x₀ = (a / ‖x‖) x` on the sphere of radius `a` to `x`.
   set x₀ := (a / ‖x‖) • x
-  have hq0 : 0 ≤ a / ‖x‖ := div_nonneg ha0.le hx0.le
-  have hq1 : a / ‖x‖ ≤ 1 := (div_le_one hx0).2 hx.le
   have hx₀ : ‖x₀‖ = a := by
-    rw [norm_smul, Real.norm_of_nonneg hq0, div_mul_cancel₀ _ hx0.ne']
+    simpa [x₀, div_eq_mul_inv] using norm_smul_inv_norm' (𝕜 := ℝ) ha0.le (norm_pos_iff.1 hx0)
   have hseg {z} (hz : z ∈ segment ℝ x₀ x) : a ≤ ‖z‖ := by
     have hx_eq : x = (‖x‖ / a) • x₀ := by
       simp only [x₀, smul_smul, div_mul_div_cancel₀ ha0.ne', div_self hx0.ne', one_smul]
     rw [hx_eq] at hz
     exact hx₀ ▸ (norm_mem_Icc_of_mem_segment_smul ((one_le_div ha0).2 hx.le) hz).1
   have hnorm : ‖x - x₀‖ = ‖x‖ - a := by
-    rw [show x - x₀ = (1 - a / ‖x‖) • x by simp only [x₀]; module, norm_smul,
-      Real.norm_of_nonneg (by linarith), sub_mul, one_mul, div_mul_cancel₀ _ hx0.ne']
+    rw [norm_sub_rev, norm_div_norm_smul_sub hx0.ne', abs_of_nonpos (sub_nonpos.2 hx.le), neg_sub]
   have hseg_dist : dist (φ x₀) (φ x) ≤ (1 + ε) * ‖x‖ - (1 + ε) * a := by
     rw [dist_edist, ← mul_sub, ← hnorm, ← ENNReal.toReal_ofReal (by positivity :
       0 ≤ (1 + ε) * ‖x - x₀‖)]
