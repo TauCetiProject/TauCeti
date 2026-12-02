@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Graph.Matching.Coloring
-public import TauCeti.Combinatorics.Graph.Matching.Regular
+public import TauCeti.Combinatorics.Graph.Matching.EdgeColoring
+import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 import Mathlib.Tactic.FinCases
 import TauCeti.Combinatorics.Graph.Union
 
@@ -22,6 +22,8 @@ using the matching-decomposition and regular-completion interfaces.
 * The three-vertex path is irregular, but its regular-completion theorem embeds it in a finite
   `2`-regular bipartite multigraph. A perfect-matching decomposition of the completion gives a
   two-colouring which restricts to the original path.
+* The triangle has degree two but needs three edge colours, whereas the four-cycle has degree two
+  and admits a two-edge-colouring. This records the role of bipartiteness in Kőnig's theorem.
 * An isolated vertex has no perfect matching. Nevertheless its edgeless graph, and the empty
   graph, have empty perfect-matching decompositions and proper edge-colourings by `Fin 0`.
 
@@ -237,5 +239,75 @@ example :
   · exact ⟨Graph.EdgeColoring.mk (fun e ↦ e.val.elim) fun e ↦ e.val.elim⟩
   · exact empty_bipartition.exists_perfectMatching_decomposition empty_regular
   · exact ⟨Graph.EdgeColoring.mk (fun e ↦ e.val.elim) fun e ↦ e.val.elim⟩
+
+/-! ## Degree two: the triangle and the four-cycle -/
+
+private abbrev triangle : SimpleGraph (Fin 3) := SimpleGraph.cycleGraph 3
+
+private abbrev triangleEdge (x y : Fin 3) (hxy : x ≠ y) : triangle.edgeSet :=
+  ⟨s(x, y), by simp [triangle, SimpleGraph.cycleGraph_three_eq_top, hxy]⟩
+
+private abbrev triangleEdgeZeroOne : triangle.edgeSet :=
+  triangleEdge 0 1 (by decide)
+
+private abbrev triangleEdgeOneTwo : triangle.edgeSet :=
+  triangleEdge 1 2 (by decide)
+
+private abbrev triangleEdgeTwoZero : triangle.edgeSet :=
+  triangleEdge 2 0 (by decide)
+
+private theorem triangle_edgeSet_card : Fintype.card triangle.edgeSet = 3 := by
+  change Fintype.card (⊤ : SimpleGraph (Fin 3)).edgeSet = 3
+  rw [SimpleGraph.card_edgeSet,
+    SimpleGraph.card_edgeFinset_top_eq_card_choose_two]
+  decide
+
+-- Giving every edge its own colour produces a proper three-edge-colouring of the triangle.
+example : Nonempty (triangle.EdgeColoring (Fin 3)) := by
+  let e : triangle.edgeSet ≃ Fin 3 := Fintype.equivFinOfCardEq triangle_edgeSet_card
+  refine ⟨SimpleGraph.EdgeColoring.mk e ?_⟩
+  intro a b _ hab _ _
+  exact e.injective.ne hab
+
+-- Although every vertex of the triangle has degree two, its three mutually incident edges
+-- cannot be coloured by two colours.
+example : (∀ v, triangle.degree v = 2) ∧ ¬Nonempty (triangle.EdgeColoring (Fin 2)) := by
+  refine ⟨fun v ↦ SimpleGraph.cycleGraph_degree_three_le (n := 0) (v := v), ?_⟩
+  rintro ⟨c⟩
+  have h₀₁₁₂ : c triangleEdgeZeroOne ≠ c triangleEdgeOneTwo :=
+    c.ne_of_mem (x := (1 : Fin 3)) (by decide) (by simp [Sym2.mem_iff])
+      (by simp [Sym2.mem_iff])
+  have h₁₂₂₀ : c triangleEdgeOneTwo ≠ c triangleEdgeTwoZero :=
+    c.ne_of_mem (x := (2 : Fin 3)) (by decide) (by simp [Sym2.mem_iff])
+      (by simp [Sym2.mem_iff])
+  have h₂₀₀₁ : c triangleEdgeTwoZero ≠ c triangleEdgeZeroOne :=
+    c.ne_of_mem (x := (0 : Fin 3)) (by decide) (by simp [Sym2.mem_iff])
+      (by simp [Sym2.mem_iff])
+  have hv₀₁₁₂ : (c triangleEdgeZeroOne).val ≠ (c triangleEdgeOneTwo).val :=
+    fun h ↦ h₀₁₁₂ (Fin.ext h)
+  have hv₁₂₂₀ : (c triangleEdgeOneTwo).val ≠ (c triangleEdgeTwoZero).val :=
+    fun h ↦ h₁₂₂₀ (Fin.ext h)
+  have hv₂₀₀₁ : (c triangleEdgeTwoZero).val ≠ (c triangleEdgeZeroOne).val :=
+    fun h ↦ h₂₀₀₁ (Fin.ext h)
+  omega
+
+private abbrev fourCycle : SimpleGraph (Fin 4) := SimpleGraph.cycleGraph 4
+
+private theorem fourCycle_maxDegree : fourCycle.maxDegree = 2 := by
+  apply le_antisymm
+  · exact fourCycle.maxDegree_le_of_forall_degree_le 2 fun v ↦
+      (SimpleGraph.cycleGraph_degree_three_le (n := 1) (v := v)).le
+  · calc
+      2 = fourCycle.degree (0 : Fin 4) :=
+        (SimpleGraph.cycleGraph_degree_three_le (n := 1) (v := (0 : Fin 4))).symm
+      _ ≤ fourCycle.maxDegree := fourCycle.degree_le_maxDegree 0
+
+-- In contrast with the triangle, the degree-two four-cycle is bipartite and needs exactly two
+-- edge colours.
+example : fourCycle.chromaticIndex = 2 := by
+  have hB : fourCycle.IsBipartite :=
+    SimpleGraph.IsBipartite.cycleGraph_of_even ⟨2, by omega⟩
+  rw [hB.chromaticIndex_eq_maxDegree, fourCycle_maxDegree]
+  rfl
 
 end TauCeti.Examples.BipartiteEdgeColoring
