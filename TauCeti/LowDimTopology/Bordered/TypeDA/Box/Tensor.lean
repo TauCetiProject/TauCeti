@@ -15,8 +15,8 @@ gives a bordered three-manifold whose type `DA` bimodule is the box tensor produ
 theirs over the idempotents of the algebra of the glued boundary. The box tensor product `P ⊠ Q`
 of `TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDA` is taken over `R` on all the generator pairs
 `y ⊗ z`; this file passes to the tensor product over the idempotents, proves that the identity
-bimodule is a left unit for it, and compares the coefficients of `(P ⊠_I Q) ⊠ N` and
-`P ⊠ (Q ⊠_I N)` for a type `D` structure `N` on the generators whose idempotents match.
+bimodule is a left unit for it, and proves the associativity `(P ⊠_I Q) ⊠_I N = P ⊠_I (Q ⊠_I N)`
+for a type `D` structure `N`.
 
 Let `^B P_A` and `^A Q_C` be type `DA` bimodules (`TauCeti.TypeDAStructure`) over ungraded
 differential algebras and a ring of characteristic two, the operations of `P` vanishing from some
@@ -36,7 +36,11 @@ orthogonal. Each generator `z` of `Q` lies on the left in the summand of its ide
   (`TauCeti.TypeDAStructure.boxTensorTypeDA`). The other elementary tensors vanish in the tensor
   product over the idempotents. Its operations vanish from some arity on when those of `P` and
   `Q` do (`TauCeti.TypeDAStructure.exists_forall_ge_boxTensorTypeDA_coeff_eq_zero`), so that it
-  can be paired again over `R`.
+  can be paired again over `R`. If `Q` is compatible with right idempotents `idemC` of `C`, so is
+  `P ⊠_I Q` (`TauCeti.TypeDAStructure.IsRightIdemCompatible.boxTensorTypeDA`, from
+  `TauCeti.TypeDAStructure.IsRightIdemCompatible.boxTypeDA` and
+  `TauCeti.TypeDAStructure.IsRightIdemCompatible.restrict`), so that it can also be paired again
+  over the idempotents of `C`.
 * **The left identity law.** For the identity bimodule `[I]` of `A`
   (`TauCeti.TypeDAStructure.identity`), whose idempotents are orthogonal cycles summing to `1`,
   the coefficient of `[I] ⊠ Q` from `(s, z)` to `(s', z')` is the coefficient of `Q` from `z` to
@@ -55,17 +59,23 @@ orthogonal. Each generator `z` of `Q` lies on the left in the summand of its ide
   `TauCeti.TypeDAStructure.boxCoeff_boxTypeDA`, read on the generators with matching idempotents:
   the iterates of a restricted type `D` structure between such generators are those of the whole
   structure (`TauCeti.TypeDStructure.iteratedCoeff_restrict`).
+* **Associativity over the idempotents.** Both `(P ⊠_I Q) ⊠_I N` and `P ⊠_I (Q ⊠_I N)` have the
+  generators `y ⊗ z ⊗ x` whose idempotents match over `A` and over `C`, identified by the
+  reassociation `((y, z), x) ↦ (y, (z, x))` (`TauCeti.TypeDAStructure.boxTensorGeneratorsAssoc`).
+  Under it the two type `D` structures over `B` coincide
+  (`TauCeti.TypeDAStructure.reindex_boxTensorTypeD_boxTensorTypeDA`): they have the idempotents of
+  `P`, and their coefficients are those compared above.
 
-Two further laws are not proved here. The right identity law `P ⊠_I [I] = P` needs the operations
-of `P` to be balanced over the idempotents of `A` at every input, not only at the last one, which
-`TauCeti.TypeDAStructure.IsRightIdemCompatible` does not record. Pairing `P ⊠_I Q` with a type `D`
-structure over the idempotents of `C` needs `P ⊠_I Q` to be compatible with the right idempotents
-of `Q`; the comparison above is stated for `(P ⊠_I Q) ⊠ N`, over `R`, instead.
+The right identity law `P ⊠_I [I] = P` is not proved here: it needs the operations of `P` to be
+balanced over the idempotents of `A` at every input, not only at the last one, which
+`TauCeti.TypeDAStructure.IsRightIdemCompatible` does not record.
 
 ## Main definitions
 
 * `TauCeti.TypeDAStructure.boxTensorTypeDA`: the box tensor product `P ⊠_I Q` over the
   idempotents.
+* `TauCeti.TypeDAStructure.boxTensorGeneratorsAssoc`: the reassociation of the generators of
+  `(P ⊠_I Q) ⊠_I N` and `P ⊠_I (Q ⊠_I N)`.
 
 ## Main results
 
@@ -76,8 +86,12 @@ of `Q`; the comparison above is stated for `(P ⊠_I Q) ⊠ N`, over `R`, instea
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_identity`: the coefficients of `[I] ⊠ Q`.
 * `TauCeti.TypeDAStructure.boxTensorTypeDA_identity_idem`,
   `TauCeti.TypeDAStructure.boxTensorTypeDA_identity_coeff`: `[I] ⊠_I Q` is `Q`.
+* `TauCeti.TypeDAStructure.IsRightIdemCompatible.boxTensorTypeDA`: `P ⊠_I Q` is compatible with
+  the right idempotents of `Q`.
 * `TauCeti.TypeDAStructure.boxCoeff_boxTensorTypeDA`: the coefficients of `(P ⊠_I Q) ⊠ N` and
   `P ⊠ (Q ⊠_I N)` agree on the generators whose idempotents match over `A` and over `C`.
+* `TauCeti.TypeDAStructure.reindex_boxTensorTypeD_boxTensorTypeDA`: associativity
+  `(P ⊠_I Q) ⊠_I N = P ⊠_I (Q ⊠_I N)`.
 
 ## References
 
@@ -186,6 +200,17 @@ theorem exists_forall_ge_boxTensorTypeDA_coeff_eq_zero
   rw [boxTensorTypeDA_coeff, ← boxTypeDA_coeff (hP := hK), hK' k hk, zero_apply, Matrix.zero_apply,
     zero_apply, Matrix.zero_apply]
 
+variable {Q} in
+/-- **`P ⊠_I Q` is compatible with the right idempotents of `Q`.** If `Q` is compatible with right
+idempotents `idemC`, so is `P ⊠_I Q`, with the right idempotent `idemC z` at the generator
+`(y, z)`, so that `P ⊠_I Q` can in turn be paired over the idempotents of `C`
+(`TauCeti.TypeDAStructure.boxTensorTypeD`, `TauCeti.TypeDAStructure.boxTensorTypeDA`). -/
+theorem IsRightIdemCompatible.boxTensorTypeDA {U : Type*} {ιC : U → C} {idemC : Z → U}
+    (hQ : Q.IsRightIdemCompatible ιC idemC) :
+    (P.boxTensorTypeDA Q hP hιA hdB hK).IsRightIdemCompatible ιC fun p => idemC p.val.2 := by
+  rw [boxTensorTypeDA_eq_restrict]
+  exact (hQ.boxTypeDA P hdB hK).restrict _ _
+
 end BoxTensor
 
 /-! ### The left identity law -/
@@ -262,7 +287,7 @@ theorem boxTensorTypeDA_identity_idem (hdA : IsUngradedDGAlgebra dA) (hι : ∀ 
 
 end Identity
 
-/-! ### Coefficients of `(P ⊠_I Q) ⊠ N` and `P ⊠ (Q ⊠_I N)` on matching generators -/
+/-! ### Associativity with type `D` structures -/
 
 section Associativity
 
@@ -302,6 +327,78 @@ theorem boxCoeff_boxTensorTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngrade
     rw [boxTensorTypeD_eq_restrict, TypeDStructure.iteratedCoeff_restrict]
   rw [h₁, h₂]
   exact P.boxCoeff_boxTypeDA Q N hdA hdB hK hQN _ _ _ _ _ _
+
+variable {N} in
+/-- The **reassociation of generators** `((y, z), x) ↦ (y, (z, x))`, from those of
+`(P ⊠_I Q) ⊠_I N` to those of `P ⊠_I (Q ⊠_I N)`: both are the triples whose idempotents match over
+`A` and over `C`. -/
+def boxTensorGeneratorsAssoc (hQ : Q.IsRightIdemCompatible ιC idemC)
+    (hιC : ∀ s t, s ≠ t → ιC s * ιC t = 0) (hdA : IsUngradedDGAlgebra dA)
+    (hQN : N.IsBounded ∨ ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) :
+    {r : {p : Y × Z // idemA p.1 = Q.idem p.2} × X // idemC r.1.val.2 = N.idem r.2} ≃
+      {r : Y × {q : Z × X // idemC q.1 = N.idem q.2} //
+        idemA r.1 = (Q.boxTensorTypeD N hQ hιC hdA hQN).idem r.2} where
+  toFun r := ⟨(r.val.1.val.1, ⟨(r.val.1.val.2, r.val.2), r.property⟩), by
+    rw [boxTensorTypeD_idem]
+    exact r.val.1.property⟩
+  invFun r := ⟨(⟨(r.val.1, r.val.2.val.1), by
+    rw [← boxTensorTypeD_idem (hP := hQ) (hιA := hιC) (hdB := hdA) (h := hQN)]
+    exact r.property⟩, r.val.2.val.2), r.val.2.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+variable {N} {hQ : Q.IsRightIdemCompatible ιC idemC} {hιC : ∀ s t, s ≠ t → ιC s * ιC t = 0}
+  {hdA : IsUngradedDGAlgebra dA} {hQN : N.IsBounded ∨ ∃ L, ∀ l, L ≤ l → Q.coeff l = 0}
+
+omit [Fintype Y] [DecidableEq Y] [DecidableEq Z] [DecidableEq T] in
+@[simp]
+theorem coe_boxTensorGeneratorsAssoc_apply
+    (r : {r : {p : Y × Z // idemA p.1 = Q.idem p.2} × X // idemC r.1.val.2 = N.idem r.2}) :
+    (Q.boxTensorGeneratorsAssoc hQ hιC hdA hQN r : Y × {q : Z × X // idemC q.1 = N.idem q.2}) =
+      (r.val.1.val.1, ⟨(r.val.1.val.2, r.val.2), r.property⟩) :=
+  (rfl)
+
+omit [Fintype Y] [DecidableEq Y] [DecidableEq Z] [DecidableEq T] in
+@[simp]
+theorem coe_fst_boxTensorGeneratorsAssoc_symm_apply
+    (r : {r : Y × {q : Z × X // idemC q.1 = N.idem q.2} //
+      idemA r.1 = (Q.boxTensorTypeD N hQ hιC hdA hQN).idem r.2}) :
+    (((Q.boxTensorGeneratorsAssoc hQ hιC hdA hQN).symm r).val.1 : Y × Z) =
+      (r.val.1, r.val.2.val.1) :=
+  (rfl)
+
+omit [Fintype Y] [DecidableEq Y] [DecidableEq Z] [DecidableEq T] in
+@[simp]
+theorem snd_boxTensorGeneratorsAssoc_symm_apply
+    (r : {r : Y × {q : Z × X // idemC q.1 = N.idem q.2} //
+      idemA r.1 = (Q.boxTensorTypeD N hQ hιC hdA hQN).idem r.2}) :
+    ((Q.boxTensorGeneratorsAssoc hQ hιC hdA hQN).symm r).val.2 = r.val.2.val.2 :=
+  (rfl)
+
+/-- **Associativity of the box tensor product over the idempotents,
+`(P ⊠_I Q) ⊠_I N = P ⊠_I (Q ⊠_I N)`.** For type `DA` bimodules `^B P_A` and `^A Q_C` compatible with
+right idempotents `idemA` and `idemC`, over orthogonal idempotents of `A` and of `C`, and a type `D`
+structure `N` over `C`, the operations of `P` vanishing from some arity on and `N` bounded or the
+operations of `Q` vanishing from some arity on, the type `D` structures `(P ⊠_I Q) ⊠_I N` and
+`P ⊠_I (Q ⊠_I N)` over `B` agree once their generators are identified by the reassociation
+`((y, z), x) ↦ (y, (z, x))` (`TauCeti.TypeDAStructure.boxTensorGeneratorsAssoc`). The pairing
+`(P ⊠_I Q) ⊠_I N` is defined because `P ⊠_I Q` is compatible with the right idempotents of `Q`
+(`TauCeti.TypeDAStructure.IsRightIdemCompatible.boxTensorTypeDA`). -/
+theorem reindex_boxTensorTypeD_boxTensorTypeDA (hdA : IsUngradedDGAlgebra dA)
+    (hdB : IsUngradedDGAlgebra dB) (hP : P.IsRightIdemCompatible ιA idemA)
+    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hK : ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hQ : Q.IsRightIdemCompatible ιC idemC) (hιC : ∀ s t, s ≠ t → ιC s * ιC t = 0)
+    (hQN : N.IsBounded ∨ ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) :
+    ((P.boxTensorTypeDA Q hP hιA hdB hK).boxTensorTypeD N
+        (IsRightIdemCompatible.boxTensorTypeDA P hQ) hιC hdB
+        (hQN.imp_right (P.exists_forall_ge_boxTensorTypeDA_coeff_eq_zero Q))).reindex
+        (Q.boxTensorGeneratorsAssoc hQ hιC hdA hQN) =
+      P.boxTensorTypeD (Q.boxTensorTypeD N hQ hιC hdA hQN) hP hιA hdB (Or.inr hK) := by
+  refine TypeDStructure.ext (funext fun r => ?_) (Matrix.ext fun r r' => ?_)
+  · simp only [TypeDStructure.reindex_idem, boxTensorTypeD_idem, boxTensorTypeDA_idem,
+      coe_fst_boxTensorGeneratorsAssoc_symm_apply]
+  · rw [TypeDStructure.reindex_coeff, boxTensorTypeD_coeff, boxTensorTypeD_coeff]
+    exact P.boxCoeff_boxTensorTypeDA Q N hdA hdB hP hιA hK hQ hιC hQN _ _ _ _
 
 end Associativity
 

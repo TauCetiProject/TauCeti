@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # The matrices `1 - u ⊗ v`
@@ -22,7 +23,8 @@ group element and the action on row vectors hold over an arbitrary ring, where t
 product sits between the two vectors: `vecMulVec u (c • v)` has entries `u i * c * v j`. The
 quadratic relation, the determinant, the matrix inverse `⁻¹` and the induced linear automorphisms
 are stated over a commutative ring. The action of a scaled perturbation `1 - c • vecMulVec v w` on
-a column vector is computed for vectors in any algebra over a commutative ring.
+a column vector is computed for vectors in any algebra over a commutative ring. The file also
+computes leading block minors of rank-one perturbations of a diagonal matrix.
 
 ## Main definitions
 
@@ -42,6 +44,8 @@ a column vector is computed for vectors in any algebra over a commutative ring.
   vectors, and `TauCeti.vecMul_one_sub_vecMulVec` the vector-matrix product on row vectors.
 * `Matrix.one_sub_smul_vecMulVec_mulVec`: the matrix `1 - c v wᵀ`, such as a Householder
   reflection, sends `x` to `x - c v (w ⬝ᵥ x)`.
+* `Matrix.det_toSquareBlockProp_diagonal_sub_smul_vecMulVec`: leading block determinant of
+  `diagonal d - c • (diagonal d * vecMulVec v w * diagonal d)`.
 -/
 
 public section
@@ -198,5 +202,26 @@ the right of `v`. -/
 theorem one_sub_smul_vecMulVec_mulVec (c : R) (v w x : n → α) :
     (1 - c • vecMulVec v w) *ᵥ x = x - c • MulOpposite.op (w ⬝ᵥ x) • v := by
   rw [sub_mulVec, one_mulVec, smul_mulVec, vecMulVec_mulVec]
+
+/-- Leading block determinant of a rank-one diagonal perturbation
+`diagonal d - c • (diagonal d * vecMulVec v w * diagonal d)` on any predicate `P : n → Prop`. -/
+theorem det_toSquareBlockProp_diagonal_sub_smul_vecMulVec (d v w : n → R) (c : R) (P : n → Prop)
+    [DecidablePred P] :
+    ((diagonal d - c • (diagonal d * vecMulVec v w * diagonal d)).toSquareBlockProp P).det =
+      (∏ i : {i // P i}, d i) * (1 - c * ∑ l ∈ Finset.univ.filter P, w l * d l * v l) := by
+  let J_P : Matrix {i // P i} {i // P i} R := diagonal fun i ↦ d i
+  let v_P : {i // P i} → R := fun i ↦ v i
+  let w_P : {i // P i} → R := fun i ↦ w i * d i
+  have hblk : (diagonal d - c • (diagonal d * vecMulVec v w * diagonal d)).toSquareBlockProp P =
+      J_P * (1 + (-c) • vecMulVec v_P w_P) := by
+    ext i j
+    by_cases hij : i = j <;>
+      simp [J_P, v_P, w_P, toSquareBlockProp_eq_submatrix, vecMulVec_apply, Subtype.val_inj,
+        hij] <;> ring
+  have hdot : w_P ⬝ᵥ v_P = ∑ l ∈ Finset.univ.filter P, w l * d l * v l := by
+    simp only [w_P, v_P, dotProduct,
+      Finset.sum_subtype (Finset.univ.filter P) (fun _ ↦ Finset.mem_filter_univ _)]
+  rw [hblk, Matrix.det_mul, Matrix.det_diagonal, TauCeti.det_one_add_smul_vecMulVec, hdot]
+  ring
 
 end Matrix

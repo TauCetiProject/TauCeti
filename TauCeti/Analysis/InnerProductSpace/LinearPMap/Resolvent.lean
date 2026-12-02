@@ -64,16 +64,8 @@ map `A` satisfies `γ ‖x‖ ^ 2 ≤ re ⟪A x, x⟫` on its domain and `t < γ
 resolvent set of `A`. -/
 theorem _root_.IsSelfAdjoint.ofReal_mem_resolventSet_of_lt (hA : IsSelfAdjoint A) {γ t : ℝ}
     (hγ : ∀ x : A.domain, γ * ‖(x : E)‖ ^ 2 ≤ RCLike.re ⟪A x, (x : E)⟫_𝕜) (ht : t < γ) :
-    (t : 𝕜) ∈ A.resolventSet := by
-  refine hA.mem_resolventSet_of_norm_le (sub_pos.2 ht) fun x => ?_
-  have hle := re_inner_le_norm (𝕜 := 𝕜) (A x - (t : 𝕜) • (x : E)) (x : E)
-  rw [re_inner_apply_sub_smul_self, norm_sub_rev] at hle
-  have key : (γ - t) * ‖(x : E)‖ * ‖(x : E)‖ ≤ ‖(t : 𝕜) • (x : E) - A x‖ * ‖(x : E)‖ := by
-    nlinarith [hγ x]
-  rcases (norm_nonneg (x : E)).eq_or_lt with h0 | hpos
-  · rw [← h0, mul_zero]
-    exact norm_nonneg _
-  · exact le_of_mul_le_mul_right key hpos
+    (t : 𝕜) ∈ A.resolventSet :=
+  hA.mem_resolventSet_of_norm_le (sub_pos.2 ht) (sub_mul_norm_le_norm_smul_sub hγ t)
 
 /-- **Resolvent bound from a lower bound.** If the shift `x ↦ z • x - A x` of a self-adjoint
 partial linear map dominates `c * ‖x‖` on the domain for some `c > 0`, then the resolvent at `z`

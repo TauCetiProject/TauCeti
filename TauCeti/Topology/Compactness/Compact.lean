@@ -16,11 +16,13 @@ import TauCeti.Topology.Separation.InvFunOn
 /-!
 # Compactness utilities
 
-General lemmas about compact and σ-compact subsets of topological spaces, limits along ultrafilters
-of families eventually in a compact set, compact sets containing a whole sequence that eventually
-lies in a compact set (`IsCompact.exists_isCompact_forall_mem_of_eventually_mem`), families whose
-values tend to the cocompact filter, whose images therefore lie in no fixed compact set, and passing
-from constants valid near each point of a compact set to one constant valid on all of it, also for
+General lemmas about compact and σ-compact subsets of topological spaces, limits along
+ultrafilters of families eventually in a compact set, compact sets containing a whole sequence
+that eventually lies in a compact set (`IsCompact.exists_isCompact_forall_mem_of_eventually_mem`),
+cluster points over `b` of maps whose graph frequently meets a compact set along a filter
+`l ≤ 𝓝 b` (`IsCompact.exists_mem_mapClusterPt_of_frequently_prodMk_mem`), families whose values
+tend to the cocompact filter, whose images therefore lie in no fixed compact set, and passing from
+constants valid near each point of a compact set to one constant valid on all of it, also for
 eventual bounds along a filter (`IsCompact.exists_eventually_forall_le_of_forall`). Maps converging
 continuously on a compact set eventually map it into any open set containing the image under the
 limit (`IsCompact.eventually_forall_mem_of_tendsto_prod_nhds`), and the same holds for a family
@@ -248,6 +250,19 @@ theorem _root_.IsCompact.exists_isCompact_forall_mem_of_eventually_mem {u : ℕ 
   rcases lt_or_ge n N with h | h
   · exact Or.inl (mem_image_of_mem u h)
   · exact Or.inr (hN n h)
+
+/-- If the graph `t ↦ (t, γ t)` frequently meets a compact set `C` along a filter `l ≤ 𝓝 b` on a
+Hausdorff space, then `C` contains a point `(b, y)` at which `γ` accumulates along `l`. -/
+theorem _root_.IsCompact.exists_mem_mapClusterPt_of_frequently_prodMk_mem [T2Space X]
+    {Y : Type*} [TopologicalSpace Y] {C : Set (X × Y)} (hC : IsCompact C) {γ : X → Y}
+    {l : Filter X} {b : X} (hl : l ≤ 𝓝 b) (h : ∃ᶠ t in l, (t, γ t) ∈ C) :
+    ∃ y, (b, y) ∈ C ∧ MapClusterPt y l γ := by
+  obtain ⟨p, hpC, hp⟩ := hC.exists_mapClusterPt_of_frequently h
+  -- The cluster point lies over `b`, since the first coordinate tends to `b`.
+  have hb : ClusterPt p.1 (𝓝 b) :=
+    (hp.continuousAt_comp continuous_fst.continuousAt).clusterPt.mono (tendsto_id.mono_left hl)
+  have hp1 : p.1 = b := by_contra fun hne ↦ hb.ne (disjoint_nhds_nhds.2 hne).eq_bot
+  exact ⟨p.2, hp1 ▸ hpC, hp.continuousAt_comp (f := Prod.snd) continuous_snd.continuousAt⟩
 
 /-- If the values `u i z` at one point `z ∈ S` tend to the cocompact filter, then no compact set
 contains the images `u i '' S` for every `i`. -/

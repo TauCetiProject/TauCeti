@@ -26,6 +26,8 @@ import TauCeti.RingTheory.RootsOfUnity.Endomorphism
   additive left inverse of `x`, even over a monoid.
 * `AddChar.pow_char_eq_one`: every additive character on a ring of characteristic `p`, such as
   `ZMod p`, takes values in the `p`-th roots of unity.
+* `AddChar.pow_ringChar_eq_one`: the order of an additive character of a ring divides the
+  characteristic.
 * `AddChar.apply_mul_sum`: multiplying the sum of the values of a character by one value leaves
   it unchanged.
 * `AddChar.sum_eq_zero_of_isLeftRegular_sub_one`: the values of an additive character of a finite
@@ -34,6 +36,8 @@ import TauCeti.RingTheory.RootsOfUnity.Endomorphism
   integers.
 * `MonoidHom.compAddChar_eq_pow`: if `ψ ^ n = 1` and `σ` sends a primitive `n`-th root of unity
   `ζ` to `ζ ^ c`, then `σ ∘ ψ = ψ ^ c`.
+* `MonoidHom.orderOf_compAddChar`: composing with an injective monoid homomorphism preserves the
+  order of an additive character.
 -/
 
 public section
@@ -44,6 +48,12 @@ unity; for instance every additive character on `ZMod p` does. -/
 theorem AddChar.pow_char_eq_one {R M : Type*} [NonAssocSemiring R] (p : ℕ) [CharP R p]
     [Monoid M] (ψ : AddChar R M) (x : R) : ψ x ^ p = 1 := by
   simp [← AddChar.map_nsmul_eq_pow]
+
+/-- An additive character on a ring has order dividing the characteristic: `ψ ^ ringChar R = 1`. -/
+theorem AddChar.pow_ringChar_eq_one {R M : Type*} [NonAssocSemiring R] [CommMonoid M]
+    (ψ : AddChar R M) : ψ ^ ringChar R = 1 := by
+  ext x
+  rw [_root_.pow_apply, _root_.one_apply, AddChar.pow_char_eq_one]
 
 /-- An additive character turns a finite sum into the product of its values. -/
 theorem AddChar.map_sum_eq_prod {ι A M : Type*} [AddCommMonoid A] [CommMonoid M]
@@ -101,3 +111,12 @@ theorem MonoidHom.compAddChar_eq_pow {A S : Type*} [AddMonoid A] [CommRing S] [I
   ext x
   rw [MonoidHom.coe_compAddChar, Function.comp_apply, _root_.pow_apply]
   exact hζ.map_eq_pow σ hσ <| by rw [← _root_.pow_apply, hψ, _root_.one_apply]
+
+/-- Composing an additive character with an injective monoid homomorphism preserves its order. -/
+theorem MonoidHom.orderOf_compAddChar {A M N : Type*} [AddMonoid A] [CommMonoid M] [CommMonoid N]
+    {f : M →* N} (hf : Function.Injective f) (ψ : AddChar A M) :
+    orderOf (f.compAddChar ψ) = orderOf ψ := by
+  refine orderOf_eq_orderOf_iff.2 fun n ↦ ?_
+  simp only [AddChar.ext_iff, _root_.pow_apply, _root_.one_apply, MonoidHom.compAddChar_apply,
+    Function.comp_apply, ← map_pow]
+  exact forall_congr' fun x ↦ map_eq_one_iff f hf
