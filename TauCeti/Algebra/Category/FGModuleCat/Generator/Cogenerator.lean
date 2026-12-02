@@ -63,13 +63,13 @@ The Artin hypothesis is needed for the indecomposable description. Over `ℤ`, t
 not a coseparator of `mod ℤ`, since every morphism `ℤ/2ℤ ⟶ ℤ` is zero
 (`FGModuleCat.not_isCoseparator_int`). Yet `mod ℤ` has no nonzero injective object, and more
 generally neither has `mod R` for a domain `R` that is not a field
-(`FGModuleCat.subsingleton_of_injective`): an injective object `I` is divisible, so for a nonzero
-nonunit `p` Nakayama's lemma applied to `I = p I` gives a nonzero `r` killing `I`, and every
-element of `I` is a multiple of `r`. Over a principal ideal domain, every indecomposable projective
-object of `mod R` is isomorphic to `R` (`FGModuleCat.nonempty_iso_of_projective`), being free.
-So every
-indecomposable projective and every indecomposable injective object of `mod ℤ` is a direct summand
-of `ℤ`, which is not a generator-cogenerator.
+(`FGModuleCat.subsingleton_of_injective_of_not_isField`): an injective object `I` is divisible, so
+for a nonzero nonunit `p` Nakayama's lemma applied to `I = p I` gives a nonzero `r` killing `I`, and
+every element of `I` is a multiple of `r`. Over a principal ideal domain, every indecomposable
+projective object of `mod R` is isomorphic to `R`
+(`FGModuleCat.nonempty_iso_of_projective_of_indecomposable`), being free. So every indecomposable
+projective and every indecomposable injective object of `mod ℤ` is a direct summand of `ℤ`, which is
+not a generator-cogenerator.
 
 ## Main results
 
@@ -91,12 +91,12 @@ of `ℤ`, which is not a generator-cogenerator.
 * `FGModuleCat.not_isCoseparator_int`: `ℤ` is not a coseparator of `mod ℤ`.
 * `FGModuleCat.isAdditiveGenerator_of_nontrivial`: over a division ring, every nonzero object of
   `mod k` is an additive generator.
-* `FGModuleCat.subsingleton_of_injective`: over a domain that is not a field, such as `ℤ`, every
-  injective object of `mod R` is zero.
+* `FGModuleCat.subsingleton_of_injective_of_not_isField`: over a domain that is not a field, such
+  as `ℤ`, every injective object of `mod R` is zero.
 * `FGModuleCat.exists_smul_eq_of_injective`: an injective object of `mod R` is divisible by every
-  non-zero-divisor.
-* `FGModuleCat.nonempty_iso_of_projective`: over a principal ideal domain, an indecomposable
-  projective object of `mod R` is isomorphic to `R`.
+  right non-zero-divisor.
+* `FGModuleCat.nonempty_iso_of_projective_of_indecomposable`: over a principal ideal domain, an
+  indecomposable projective object of `mod R` is isomorphic to `R`.
 
 ## References
 
@@ -232,19 +232,21 @@ theorem _root_.FGModuleCat.isAdditiveGenerator_of_nontrivial {k : Type u} [Divis
     have := FGModuleCat.projective k X
     FGModuleCat.additiveClosure_of_isGenerator_of_projective M X
 
-/-- **An injective object of `mod R` is divisible by every non-zero-divisor** of a commutative
-ring `R`. -/
-theorem _root_.FGModuleCat.exists_smul_eq_of_injective {R : Type u} [CommRing R]
-    (I : FGModuleCat.{u} R) [Injective I] {n : R} (hn : n ∈ nonZeroDivisors R) (x : I) :
+/-- **An injective object of `mod R` is divisible by every right non-zero-divisor** of a ring
+`R`: every element is a multiple of `n` whenever right multiplication by `n` on `R` is
+injective. -/
+theorem _root_.FGModuleCat.exists_smul_eq_of_injective {R : Type u} [Ring R]
+    (I : FGModuleCat.{u} R) [Injective I] {n : R} (hn : n ∈ nonZeroDivisorsRight R) (x : I) :
     ∃ y : I, n • y = x := by
-  -- Extend `1 ↦ x` along the monomorphism `n : R ⟶ R` and evaluate at `1`.
-  let m : FGModuleCat.of R R ⟶ FGModuleCat.of R R := FGModuleCat.ofHom (LinearMap.lsmul R R n)
+  -- Extend `1 ↦ x` along the monomorphism `· * n : R ⟶ R` and evaluate at `1`.
+  let m : FGModuleCat.of R R ⟶ FGModuleCat.of R R := FGModuleCat.ofHom (LinearMap.mulRight R n)
   have : Mono m := (ObjectProperty.ι _).mono_of_mono_map ((ModuleCat.mono_iff_injective _).2
-    fun a b h ↦ (mul_cancel_left_mem_nonZeroDivisors hn).1 h)
+    fun a b h ↦ (mul_cancel_right_mem_nonZeroDivisorsRight hn).1 h)
   let g : FGModuleCat.of R R ⟶ I := FGModuleCat.ofHom (LinearMap.toSpanSingleton R I x)
   refine ⟨(Injective.factorThru g m).hom.hom 1, ?_⟩
-  -- `n • 1` is `m 1`, by the definition of `m` as `FGModuleCat.ofHom (LinearMap.lsmul R R n)`.
-  rw [← LinearMap.map_smul]
+  -- `n • 1 = 1 * n` is `m 1`, by the definition of `m` as
+  -- `FGModuleCat.ofHom (LinearMap.mulRight R n)`.
+  rw [← LinearMap.map_smul, smul_eq_mul, mul_one, ← one_mul n]
   exact congr(($(Injective.comp_factorThru g m)).hom.hom 1).trans
     (LinearMap.toSpanSingleton_apply_one R I x)
 
@@ -254,10 +256,11 @@ variable {R : Type u} [CommRing R] [IsDomain R]
 
 /-- **`mod R` has no nonzero injective object** when `R` is a domain that is not a field, such as
 `ℤ`. -/
-theorem _root_.FGModuleCat.subsingleton_of_injective (hR : ¬ IsField R) (I : FGModuleCat.{u} R)
-    [Injective I] : Subsingleton I := by
+theorem _root_.FGModuleCat.subsingleton_of_injective_of_not_isField (hR : ¬ IsField R)
+    (I : FGModuleCat.{u} R) [Injective I] : Subsingleton I := by
   have hdiv (n : R) (hn : n ≠ 0) (x : I) : ∃ y : I, n • y = x :=
-    FGModuleCat.exists_smul_eq_of_injective I (mem_nonZeroDivisors_of_ne_zero hn) x
+    FGModuleCat.exists_smul_eq_of_injective I
+      ((mem_nonZeroDivisorsRight_iff _).2 fun a ha ↦ (mul_eq_zero.1 ha).resolve_right hn) x
   obtain ⟨p, hp₀, hpu⟩ : ∃ p : R, p ≠ 0 ∧ ¬ IsUnit p := by
     by_contra! h
     exact hR ⟨exists_pair_ne R, mul_comm, fun hp ↦ (h _ hp).exists_right_inv⟩
@@ -284,8 +287,8 @@ variable {R : Type u} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
 
 /-- **An indecomposable projective object of `mod R` is isomorphic to `R`** when `R` is a principal
 ideal domain. -/
-theorem _root_.FGModuleCat.nonempty_iso_of_projective (P : FGModuleCat.{u} R) [Projective P]
-    (hP : Indecomposable P) : Nonempty (P ≅ FGModuleCat.of R R) := by
+theorem _root_.FGModuleCat.nonempty_iso_of_projective_of_indecomposable (P : FGModuleCat.{u} R)
+    [Projective P] (hP : Indecomposable P) : Nonempty (P ≅ FGModuleCat.of R R) := by
   -- `P` is projective, hence flat and torsion-free, and therefore free; an indecomposable free
   -- module is isomorphic to the ring.
   have := FGModuleCat.moduleProjective_of_projective P

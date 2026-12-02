@@ -17,12 +17,12 @@ import TauCeti.Algebra.Category.ModuleCat.End
 This file checks the statements of the Morita-Tachikawa correspondence on small examples.
 
 * For an Artin algebra `A`, `A ⊕ D A` is a generator-cogenerator of `mod A`.
-* The Artin hypothesis of the description of generator-cogenerators through indecomposable
-  objects (`TauCeti.isGeneratorCogenerator_iff_forall_indecomposable`) is needed. In `mod ℤ` every
+* The Artin hypothesis of the description of generator-cogenerators through indecomposable objects
+  (`TauCeti.isGeneratorCogenerator_iff_forall_indecomposable`) is needed. In `mod ℤ` every
   indecomposable projective object is isomorphic to `ℤ`
-  (`FGModuleCat.nonempty_iso_of_projective`), and there is no nonzero injective object
-  (`FGModuleCat.subsingleton_of_injective`, for domains that are not fields). But `ℤ` is not a
-  cogenerator of `mod ℤ`.
+  (`FGModuleCat.nonempty_iso_of_projective_of_indecomposable`), and there is no nonzero injective
+  object (`FGModuleCat.subsingleton_of_injective_of_not_isField`, for domains that are not fields).
+  But `ℤ` is not a cogenerator of `mod ℤ`.
 * The pairs `(k, k)` and `(k, k²)` are different classes for the correspondence, although both
   are generator-cogenerators with `add k = add k² = mod k`: their endomorphism algebras `k` and
   `Mat₂(k)` have dimensions `1` and `4`.
@@ -67,10 +67,10 @@ example : (∀ P : FGModuleCat.{0} ℤ, Projective P → Indecomposable P.obj �
     (∀ I : FGModuleCat.{0} ℤ, Injective I → Indecomposable I.obj →
       Nonempty (Retract I (FGModuleCat.of ℤ ℤ))) ∧
     ¬ IsGeneratorCogenerator (FGModuleCat.of ℤ ℤ) := by
-  refine ⟨fun P _ hP ↦ (FGModuleCat.nonempty_iso_of_projective P
+  refine ⟨fun P _ hP ↦ (FGModuleCat.nonempty_iso_of_projective_of_indecomposable P
     ((FGModuleCat.indecomposable_obj_iff P).1 hP)).map Retract.ofIso, fun I _ hI ↦ ?_,
     fun h ↦ FGModuleCat.not_isCoseparator_int h.isCoseparator⟩
-  have := FGModuleCat.subsingleton_of_injective Int.not_isField I
+  have := FGModuleCat.subsingleton_of_injective_of_not_isField Int.not_isField I
   exact absurd (FGModuleCat.isZero_iff_subsingleton.2 this)
     ((FGModuleCat.indecomposable_obj_iff I).1 hI).1
 
