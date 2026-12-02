@@ -810,17 +810,18 @@ private noncomputable def rescaleTuple (c : ι → Kˣ) :
   serre_e hij := by rw [serreSum_smul, serreE_eq_zero D q hij, smul_zero]
   serre_f hij := by rw [serreSum_smul, serreF_eq_zero D q hij, smul_zero]
 
+private noncomputable def rescaleAlgHom :
+    (ι → Kˣ) →* (QuantizedEnvelopingAlgebra D q →ₐ[K] QuantizedEnvelopingAlgebra D q) where
+  toFun c := lift (rescaleTuple D q c)
+  map_one' := by ext <;> simp [rescaleTuple]
+  map_mul' c₁ c₂ := by ext <;> simp [rescaleTuple, smul_smul, mul_comm]
+
 /-- Diagonal rescaling automorphisms of `QuantizedEnvelopingAlgebra D q`: for units `c : ι → Kˣ`,
 sends `Eᵢ ↦ cᵢ • Eᵢ`, `Fᵢ ↦ cᵢ⁻¹ • Fᵢ`, and `K_y ↦ K_y`, as a group homomorphism. -/
 noncomputable def rescale :
-    (ι → Kˣ) →* (QuantizedEnvelopingAlgebra D q ≃ₐ[K] QuantizedEnvelopingAlgebra D q) where
-  toFun c :=
-    AlgEquiv.ofAlgHom (lift (rescaleTuple D q c)) (lift (rescaleTuple D q c⁻¹))
-      (by ext i <;> simp [rescaleTuple, smul_smul, Units.ne_zero])
-      (by ext i <;> simp [rescaleTuple, smul_smul, Units.ne_zero])
-  map_one' := AlgEquiv.coe_toAlgHom_injective (by ext <;> simp [rescaleTuple])
-  map_mul' c₁ c₂ := AlgEquiv.coe_toAlgHom_injective (by
-    ext <;> simp [rescaleTuple, smul_smul, mul_comm])
+    (ι → Kˣ) →* (QuantizedEnvelopingAlgebra D q ≃ₐ[K] QuantizedEnvelopingAlgebra D q) :=
+  (AlgEquiv.algHomUnitsEquiv K (QuantizedEnvelopingAlgebra D q)).toMonoidHom.comp
+    (rescaleAlgHom D q).toHomUnits
 
 private theorem rescale_apply (c : ι → Kˣ) (x : QuantizedEnvelopingAlgebra D q) :
     rescale D q c x = lift (rescaleTuple D q c) x := rfl

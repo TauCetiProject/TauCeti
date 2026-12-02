@@ -38,9 +38,8 @@ With `qᵢ = q ^ D.symmetrizer i`, `Kᵢ = simpleK D q i`, and `Kᵢ⁻¹ = simp
 * `TauCeti.QuantizedEnvelopingAlgebra.instBialgebra`, `instHopfAlgebra`: canonical `Bialgebra` and
   `HopfAlgebra` instances selected automatically by `[Fact (IsGenericQuantumParameter q)]` (using
   `quantumFactorial_serreLength_ne_zero`) without supplying Serre-factorial proofs, with
-  `instBialgebra_isGroupLikeElem_k`, `antipode_antipode_eq_rescale`, and
-  `inverseAntipode_eq_antipodeLinearEquiv_symm` (linking `TauCeti.HopfAlgebra.inverseAntipode` to
-  `(antipodeLinearEquiv D q).symm.toLinearMap`).
+  `instBialgebra_isGroupLikeElem_k` and `inverseAntipode_eq_antipodeLinearEquiv_symm` (linking
+  `TauCeti.HopfAlgebra.inverseAntipode` to `(antipodeLinearEquiv D q).symm.toLinearMap`).
 * `TauCeti.QuantizedEnvelopingAlgebra.mapBialgHom`: functoriality under `CartanDatum.Hom`.
 
 ## References
@@ -387,16 +386,20 @@ theorem isGroupLikeElem_k (y : Y) :
       (antipodeLinearEquiv D q).toLinearMap := by
   let := hopfAlgebra D q hserre; ext x; exact (antipodeLinearEquiv_apply D q x).symm
 
-/-- Under `hopfAlgebra D q hserre`, for `q ≠ 0`, `S²` equals the diagonal rescaling
-`Eᵢ ↦ qᵢ⁻² • Eᵢ`, `Fᵢ ↦ qᵢ² • Fᵢ`. -/
-theorem hopfAlgebra_antipode_antipode_eq_rescale (hq : q ≠ 0)
-    (x : QuantizedEnvelopingAlgebra D q) :
+/-- Under `hopfAlgebra D q hserre`, for `q ≠ 0`, `S ∘ₗ S` equals the diagonal rescaling
+`Eᵢ ↦ qᵢ⁻² • Eᵢ`, `Fᵢ ↦ qᵢ² • Fᵢ`. For arbitrary `q : K` without a Hopf structure, see
+`antipodeSqEquiv` in `Antipode.lean`. -/
+theorem hopfAlgebra_antipode_antipode_eq_rescale (hq : q ≠ 0) :
     letI := hopfAlgebra D q hserre
-    HopfAlgebra.antipode K (HopfAlgebra.antipode K x) =
-      rescale D q (fun i ↦ (Units.mk0 (q ^ D.symmetrizer i) (pow_ne_zero _ hq))⁻¹ ^ 2) x := by
+    (HopfAlgebra.antipode K (A := QuantizedEnvelopingAlgebra D q)) ∘ₗ
+        HopfAlgebra.antipode K =
+      (rescale D q (fun i ↦ (Units.mk0 (q ^ D.symmetrizer i)
+        (pow_ne_zero _ hq))⁻¹ ^ 2)).toLinearMap := by
   let := hopfAlgebra D q hserre
-  rw [hopfAlgebra_antipode D q hserre, LinearEquiv.coe_toLinearMap,
-    antipodeLinearEquiv_antipodeLinearEquiv, antipodeSqEquiv_eq_rescale D q hq]
+  ext x
+  simp only [LinearMap.comp_apply, hopfAlgebra_antipode, LinearEquiv.coe_toLinearMap,
+    antipodeLinearEquiv_antipodeLinearEquiv, antipodeSqEquiv_eq_rescale D q hq,
+    AlgEquiv.toLinearMap_apply]
 
 /-- Under `hopfAlgebra D q hserre`, `TauCeti.HopfAlgebra.inverseAntipode` equals
 `(antipodeLinearEquiv D q).symm.toLinearMap`. -/
@@ -530,18 +533,6 @@ variable {D q}
 @[simp] theorem instBialgebra_isGroupLikeElem_k (y : Y) :
     IsGroupLikeElem K (k D q y) :=
   isGroupLikeElem_k D q (fun i j _ => quantumFactorial_serreLength_ne_zero D Fact.out i j) y
-
-/-- Under the canonical generic `instHopfAlgebra` instance (`[Fact (IsGenericQuantumParameter q)]`),
-on every Cartan datum `S²` equals the diagonal rescaling `Eᵢ ↦ qᵢ⁻² • Eᵢ`, `Fᵢ ↦ qᵢ² • Fᵢ`.
-For arbitrary `q : K` without genericity, see `hopfAlgebra_antipode_antipode_eq_rescale` and
-`antipodeSqEquiv` in `Antipode.lean`. -/
-theorem antipode_antipode_eq_rescale (x : QuantizedEnvelopingAlgebra D q) :
-    HopfAlgebra.antipode K (HopfAlgebra.antipode K x) =
-      rescale D q (fun i ↦ (Units.mk0 (q ^ D.symmetrizer i)
-        (pow_ne_zero _ (Fact.out : IsGenericQuantumParameter q).ne_zero))⁻¹ ^ 2) x :=
-  hopfAlgebra_antipode_antipode_eq_rescale D q
-    (fun i j _ => quantumFactorial_serreLength_ne_zero D Fact.out i j)
-    (Fact.out : IsGenericQuantumParameter q).ne_zero x
 
 /-- Under the canonical generic `instHopfAlgebra` instance (`[Fact (IsGenericQuantumParameter q)]`),
 `TauCeti.HopfAlgebra.inverseAntipode` equals `(antipodeLinearEquiv D q).symm.toLinearMap`. -/
