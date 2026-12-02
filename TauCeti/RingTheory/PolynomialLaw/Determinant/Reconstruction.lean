@@ -21,7 +21,7 @@ Two determinants of the same degree agree as polynomial laws if their characteri
 polynomials agree on a set spanning the algebra as a module. In particular the polynomials
 at the individual monoid elements determine a determinant on a monoid algebra, including
 its mixed coefficients in positive characteristic. By the integral Newton identities
-(`TauCeti.Determinant.mul_charCoeff_eq_sum_trace_pow`), `TauCeti.Determinant.trace_injective`
+(`TauCeti.Determinant.mul_charCoeff_eq_sum_trace_pow`), `TauCeti.Determinant.injective_trace`
 recovers a determinant from its trace when multiplication by the degree factorial is injective.
 
 At a nilpotent scalar `t`, the elements `1 + t • x` are products of elementary factors
@@ -131,7 +131,7 @@ theorem eq_of_charpoly_eq {G : Type*} [Monoid G] (D E : Determinant A (MonoidAlg
 
 /-- Degree-`d` determinants are determined by their trace if multiplication by `d!` in `A`
 is injective, in particular if `d!` is a unit. See Chenevier, Proposition 1.27. -/
-theorem trace_injective (hd : IsRegular (d.factorial : A)) :
+theorem injective_trace (hd : IsRegular (d.factorial : A)) :
     Function.Injective (trace : Determinant A R d → R →ₗ[A] A) := by
   intro D E htrace
   apply D.eq_of_charpoly_eq_of_span_eq_top E (s := Set.univ) Submodule.span_univ
