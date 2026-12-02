@@ -258,6 +258,12 @@ theorem squareClassCharacter_of_ne_zero {u : ℚ} (hu : u ≠ 0) :
       fundamentalDiscriminantChar _ (isFundamentalDiscr_squareClassDiscr hu) :=
   dite_eq_right hu
 
+/-- The character of the square class of `0` is the trivial character of level `0`, by
+convention. -/
+@[simp]
+theorem squareClassCharacter_zero : squareClassCharacter 0 = 1 :=
+  dite_eq_left rfl
+
 /-- The character of a square class at an integer `n` is the Kronecker symbol `(D / n)` of its
 discriminant. -/
 @[simp]
@@ -288,7 +294,7 @@ theorem conductor_squareClassCharacter {u : ℚ} (hu : u ≠ 0) :
 /-- The character of a square class is quadratic. -/
 theorem isQuadratic_squareClassCharacter (u : ℚ) : u.squareClassCharacter.IsQuadratic := by
   rcases eq_or_ne u 0 with rfl | hu
-  · rw [squareClassCharacter, dite_eq_left rfl]
+  · rw [squareClassCharacter_zero]
     exact MulChar.isQuadratic_one
   · rw [squareClassCharacter_of_ne_zero hu]
     exact fundamentalDiscriminantChar_isQuadratic _
@@ -345,13 +351,9 @@ Kronecker symbol `(num u * den u / n)`. -/
 theorem squareClassCharacter_intCast_eq_kroneckerSym_num_mul_den {u : ℚ} (hu : u ≠ 0) {n : ℤ}
     (hn : Odd n) (hcop : IsCoprime (u.num * u.den) n) :
     u.squareClassCharacter n = kroneckerSym (u.num * u.den) n := by
-  obtain ⟨b, hb, h⟩ := exists_intCast_eq_squarefreePart_mul_sq (u.num * u.den)
-  push_cast at h
-  rw [squarefreePart_num_mul_den] at h
-  have hbn : b.gcd n = 1 := Int.isCoprime_iff_gcd_eq_one.mp
-    (hcop.of_isCoprime_of_dvd_left (h ▸ dvd_mul_of_dvd_right (dvd_pow_self b two_ne_zero) _))
+  obtain ⟨b, hb, h⟩ := exists_num_mul_den_eq_squarefreePart_mul_sq u
   rw [squareClassCharacter_intCast_eq_kroneckerSym_squarefreePart hu hn, h,
-    kroneckerSym_mul_sq hb hbn]
+    kroneckerSym_mul_sq_of_isCoprime hb (h ▸ hcop)]
 
 /-- A prime `p` not dividing `num u * den u` is coprime to it. -/
 private theorem isCoprime_num_mul_den_of_not_dvd {u : ℚ} {p : ℕ} (hp : p.Prime)
@@ -405,32 +407,27 @@ theorem squareClassCharacter_mul_intCast {u v : ℚ} (hu : u ≠ 0) (hv : v ≠ 
   -- The product of the two squarefree parts is that of `u * v` times an integral square `s ^ 2`.
   obtain ⟨s, hs, h⟩ :=
     exists_intCast_eq_squarefreePart_mul_sq (u.squarefreePart * v.squarefreePart)
-  have hsq : ((u.squarefreePart * v.squarefreePart : ℤ) : ℚ).squarefreePart =
-      (u * v).squarefreePart := by
-    obtain ⟨c, hc, hcu⟩ := exists_eq_squarefreePart_mul_sq hu
-    obtain ⟨c', hc', hcv⟩ := exists_eq_squarefreePart_mul_sq hv
-    have huv : u * v = ((u.squarefreePart * v.squarefreePart : ℤ) : ℚ) * (c * c') ^ 2 := by
-      calc u * v = (u.squarefreePart * c ^ 2) * (v.squarefreePart * c' ^ 2) := by
-            rw [← hcu, ← hcv]
-        _ = _ := by push_cast; ring
-    rw [huv, squarefreePart_mul_sq _ (mul_ne_zero hc hc')]
-  rw [hsq] at h
-  -- Each squarefree part divides `num * den`, so `s` is prime to `n`.
-  have hdvd (w : ℚ) : w.squarefreePart ∣ w.num * w.den := by
-    have h := squarefreePart_intCast_dvd (w.num * w.den)
-    push_cast at h
-    rwa [squarefreePart_num_mul_den] at h
+  rw [← squarefreePart_mul] at h
+  -- Each squarefree part divides `num * den`, so their product is prime to `n`.
   have hcop : IsCoprime (u.squarefreePart * v.squarefreePart) n :=
-    (hun.of_isCoprime_of_dvd_left (hdvd u)).mul_left (hvn.of_isCoprime_of_dvd_left (hdvd v))
-  have hsn : s.gcd n = 1 := Int.isCoprime_iff_gcd_eq_one.mp
-    (hcop.of_isCoprime_of_dvd_left (h ▸ dvd_mul_of_dvd_right (dvd_pow_self s two_ne_zero) _))
-  rw [h, kroneckerSym_mul_sq hs hsn]
+    (hun.of_isCoprime_of_dvd_left (squarefreePart_dvd_num_mul_den u)).mul_left
+      (hvn.of_isCoprime_of_dvd_left (squarefreePart_dvd_num_mul_den v))
+  rw [h, kroneckerSym_mul_sq_of_isCoprime hs (h ▸ hcop)]
 
 end Rat
 
 /-! ### Uniqueness among primitive characters -/
 
 namespace DirichletCharacter.IsPrimitive
+
+/-- A character agreeing with `(num u * den u / p)` at almost all primes agrees there with the
+character of the square class of `u`. -/
+private theorem eventually_apply_prime_eq_squareClassCharacter {N : ℕ}
+    {χ : DirichletCharacter ℤ N} {u : ℚ} (hu : u ≠ 0)
+    (h : ∀ᶠ p : ℕ in cofinite, p.Prime → χ p = jacobiSym (u.num * u.den) p) :
+    ∀ᶠ p : ℕ in cofinite, p.Prime → χ p = u.squareClassCharacter p := by
+  filter_upwards [h, Rat.eventually_squareClassCharacter_natCast_eq_jacobiSym hu] with p hχp hup hp
+  rw [hχp hp, hup hp]
 
 variable {N : ℕ} [NeZero N] {χ : DirichletCharacter ℤ N} {u : ℚ}
 
@@ -441,9 +438,8 @@ theorem level_eq_natAbs_squareClassDiscr (hχ : χ.IsPrimitive) (hu : u ≠ 0)
     (h : ∀ᶠ p : ℕ in cofinite, p.Prime → χ p = jacobiSym (u.num * u.den) p) :
     N = u.squareClassDiscr.natAbs := by
   have : NeZero u.squareClassDiscr.natAbs := ⟨Rat.natAbs_squareClassDiscr_ne_zero hu⟩
-  refine hχ.level_eq_of_eventually_apply_prime_eq (Rat.isPrimitive_squareClassCharacter hu) ?_
-  filter_upwards [h, Rat.eventually_squareClassCharacter_natCast_eq_jacobiSym hu] with p hχp hup hp
-  rw [hχp hp, hup hp]
+  exact hχ.level_eq_of_eventually_apply_prime_eq (Rat.isPrimitive_squareClassCharacter hu)
+    (eventually_apply_prime_eq_squareClassCharacter hu h)
 
 /-- **Uniqueness of the character of a square class.** A primitive character of nonzero level
 agreeing with `(num u * den u / p)` at all but finitely many primes `p` is the character of the
@@ -452,9 +448,8 @@ theorem apply_eq_squareClassCharacter (hχ : χ.IsPrimitive) (hu : u ≠ 0)
     (h : ∀ᶠ p : ℕ in cofinite, p.Prime → χ p = jacobiSym (u.num * u.den) p) (a : ℤ) :
     χ a = u.squareClassCharacter a := by
   have : NeZero u.squareClassDiscr.natAbs := ⟨Rat.natAbs_squareClassDiscr_ne_zero hu⟩
-  refine hχ.apply_eq_of_eventually_apply_prime_eq (Rat.isPrimitive_squareClassCharacter hu) ?_ a
-  filter_upwards [h, Rat.eventually_squareClassCharacter_natCast_eq_jacobiSym hu] with p hχp hup hp
-  rw [hχp hp, hup hp]
+  exact hχ.apply_eq_of_eventually_apply_prime_eq (Rat.isPrimitive_squareClassCharacter hu)
+    (eventually_apply_prime_eq_squareClassCharacter hu h) a
 
 end DirichletCharacter.IsPrimitive
 
