@@ -47,6 +47,8 @@ it is shown to preserve the degree and to have trivial kernel;
 * `Polynomial.natDegree_expDerivFactor_le`: the degree does not grow.
 * `Polynomial.map_expDerivFactor` and `Polynomial.eval_expDerivFactor_map`: compatibility with
   ring homomorphisms of the coefficients.
+* `Polynomial.sum_coeff_mul_eval_expDerivFactor_zero`: extracting iterated derivatives of `W`
+  by evaluating `expDerivFactor c s (X ^ d)` at `0`.
 * `Polynomial.norm_coeff_expDerivFactor_mul_pow_le`, `Polynomial.norm_coeff_expDerivFactor_le`:
   over an ultrametric seminormed commutative ring, for `r > 0`, `r`-weighted (and unweighted,
   `r = 1`) coefficients bounded by `B` become coefficients bounded by `max r⁻¹ ‖c‖ ^ m * B` (resp.
@@ -190,6 +192,33 @@ theorem eval_expDerivFactor_map {S : Type*} [CommSemiring S] (f : R →+* S) (c 
     (P : R[X]) :
     (expDerivFactor (f c) m (P.map f)).eval (f x) = f ((expDerivFactor c m P).eval x) := by
   simp [← map_expDerivFactor, eval_map]
+
+/-- Evaluating `expDerivFactor c s (X ^ d)` at `0` against `W`'s coefficients recovers
+`(derivative^[d] W).eval c`. -/
+theorem sum_coeff_mul_eval_expDerivFactor_zero (W : R[X]) (c : R) (d : ℕ) :
+    ∑ s ∈ range (W.natDegree + 1), W.coeff s * (expDerivFactor c s (X ^ d)).eval 0 =
+      (derivative^[d] W).eval c := by
+  have heval (s : ℕ) :
+      (expDerivFactor c s (X ^ d)).eval 0 = (s.descFactorial d : R) * c ^ (s - d) := by
+    rw [eval_expDerivFactor_X_pow]
+    have hterm (j : ℕ) :
+        (s.choose j : R) * (d.descFactorial j : R) * c ^ (s - j) * (0 : R) ^ (d - j) =
+          if j = d then (s.descFactorial d : R) * c ^ (s - d) else 0 := by
+      rcases lt_trichotomy j d with hjd | rfl | hjd
+      · simp [hjd.ne, zero_pow (Nat.sub_ne_zero_of_lt hjd)]
+      · simp only [ite_true, Nat.sub_self, pow_zero, mul_one, Nat.descFactorial_self,
+          Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul]
+        ring
+      · simp [hjd.ne', Nat.descFactorial_eq_zero_iff_lt.mpr hjd]
+    simp_rw [hterm, Finset.sum_ite_eq', Finset.mem_range, Nat.lt_succ_iff]
+    split_ifs with hds
+    · rfl
+    · rw [Nat.descFactorial_eq_zero_iff_lt.mpr (not_le.mp hds), Nat.cast_zero, zero_mul]
+  simp_rw [heval]
+  conv_rhs =>
+    rw [W.as_sum_range_C_mul_X_pow, iterate_derivative_sum, ← coe_evalRingHom, map_sum]
+  refine Finset.sum_congr rfl fun s _ ↦ ?_
+  simp [coe_evalRingHom, iterate_derivative_C_mul, iterate_derivative_X_pow_eq_smul, smul_eq_C_mul]
 
 end CommSemiring
 
