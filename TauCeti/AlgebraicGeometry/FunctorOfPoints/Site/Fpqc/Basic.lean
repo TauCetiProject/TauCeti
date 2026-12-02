@@ -13,7 +13,6 @@ import Mathlib.RingTheory.RingHom.Flat
 import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
 import TauCeti.Algebra.Category.CommAlgCat.MorphismProperty
 import TauCeti.Algebra.Category.Ring.Pushout
-import TauCeti.CategoryTheory.Sites.Sieves.Basic
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -87,6 +86,16 @@ theorem mem_fpqcPrecoverage_iff {X : (CommAlgCat.{u} R)ᵒᵖ} {S : Presieve X} 
       (∀ i, S (f i).op) ∧ (RingHom.pi fun i ↦ (f i).hom.toRingHom).FaithfullyFlat :=
   Iff.rfl
 
+/-- An arrow of a family is, up to `eqToHom`, one of its members; on prime spectra this means
+every prime pulled back along the arrow is pulled back along that member. -/
+private theorem exists_comap_eq_of_ofArrows {ι : Type*} {S : (CommAlgCat.{u} R)ᵒᵖ}
+    {X : ι → (CommAlgCat.{u} R)ᵒᵖ} {f : ∀ i, X i ⟶ S} {Y : (CommAlgCat.{u} R)ᵒᵖ} {g : Y ⟶ S}
+    (hg : Presieve.ofArrows X f g) : ∃ i, ∀ q : PrimeSpectrum Y.unop,
+      ∃ q' : PrimeSpectrum (X i).unop,
+        q'.comap (f i).unop.hom.toRingHom = q.comap g.unop.hom.toRingHom := by
+  obtain ⟨i⟩ := hg
+  exact ⟨i, fun q ↦ ⟨q, rfl⟩⟩
+
 /-- **Covering families of the fpqc precoverage.** A family covers iff all its maps are flat and
 the maps on prime spectra of some finite subfamily are jointly surjective. -/
 theorem ofArrows_mem_fpqcPrecoverage_iff {ι : Type*} {S : (CommAlgCat.{u} R)ᵒᵖ}
@@ -99,19 +108,10 @@ theorem ofArrows_mem_fpqcPrecoverage_iff {ι : Type*} {S : (CommAlgCat.{u} R)ᵒ
   constructor
   · rintro ⟨hflat, n, B, g, hg, hff⟩
     refine ⟨fun i ↦ hflat ⟨i⟩, ?_⟩
-    -- Each member of the finite subfamily is, up to `eqToHom`, an arrow of the family, so it has
-    -- the same image on prime spectra.
-    choose a ha using fun k ↦ (hg k).exists_range_eq (T := fun Y ↦ PrimeSpectrum Y.unop)
-      fun (Y : (CommAlgCat.{u} R)ᵒᵖ) (g : Y ⟶ S) (q : PrimeSpectrum Y.unop) ↦
-        q.comap g.unop.hom.toRingHom
+    choose a ha using fun k ↦ exists_comap_eq_of_ofArrows (hg k)
     refine ⟨Finset.univ.image a, fun p ↦ ?_⟩
     obtain ⟨k, q, rfl⟩ := ((RingHom.faithfullyFlat_pi_iff _).mp hff).2 p
-    have hmem : q.comap (g k).hom.toRingHom ∈
-        Set.range fun q' : PrimeSpectrum (X (a k)).unop ↦
-          q'.comap (f (a k)).unop.hom.toRingHom := by
-      rw [← ha k]
-      exact ⟨q, rfl⟩
-    obtain ⟨q', hq'⟩ := hmem
+    obtain ⟨q', hq'⟩ := ha k q
     exact ⟨a k, Finset.mem_image_of_mem a (Finset.mem_univ k), q', hq'⟩
   · rintro ⟨hflat, s, hs⟩
     refine ⟨fun _ _ hg ↦ by obtain ⟨i⟩ := hg; exact hflat i, s.card,
