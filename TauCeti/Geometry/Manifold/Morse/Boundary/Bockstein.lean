@@ -45,7 +45,7 @@ sequence of the coefficient sequence reads
 
 `H^i_M(f; ℤ) --n--> H^i_M(f; ℤ) --ρ--> H^i_M(f; ℤ/n) --β--> H^{i+1}_M(f; ℤ) --n--> H^{i+1}_M(f; ℤ)`
 
-(`TauCeti.IsAdaptedPseudoGradient.exists_smul_eq_of_signedMorseCohomologyCoeffMap_eq_zero`,
+(`TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCoeffMap_eq_zero_iff`,
 `TauCeti.IsAdaptedPseudoGradient.signedMorseBockstein_eq_zero_iff` and
 `TauCeti.IsAdaptedPseudoGradient.exists_signedMorseBockstein_eq_iff`): the integral classes which
 reduce to zero are the multiples of `n`, the classes modulo `n` which are reductions of integral
@@ -70,7 +70,7 @@ counterpart of the Bockstein map of singular cohomology, `TopCat.singularCohomol
   on classes of cocycles.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseBockstein_homologyπ`: the Bockstein map on classes
   of cocycles.
-* `TauCeti.IsAdaptedPseudoGradient.exists_smul_eq_of_signedMorseCohomologyCoeffMap_eq_zero`,
+* `TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCoeffMap_eq_zero_iff`,
   `TauCeti.IsAdaptedPseudoGradient.signedMorseBockstein_eq_zero_iff` and
   `TauCeti.IsAdaptedPseudoGradient.exists_signedMorseBockstein_eq_iff`: the long exact cohomology
   sequence of the coefficient sequence.
@@ -130,9 +130,14 @@ noncomputable def signedMorseCochainComplexCoeffMap :
     exact ModuleCat.hom_ext (LinearMap.ext fun a ↦ LinearMap.ext fun c ↦ rfl)
 
 /-- The change of coefficients along `φ` sends a Morse cochain `a` to `φ ∘ a`. -/
+-- `simp` writes the terms of the restriction of scalars of a complex as the restrictions of scalars
+-- of its terms, so the target of the morphism applied is named in that form.
+@[simp]
 theorem signedMorseCochainComplexCoeffMap_f_apply (n : ℕ)
     (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ℤ) →ₗ[ℤ] R) :
-    (hX.signedMorseCochainComplexCoeffMap 𝔬 hf hsq φ).f n a =
+    ConcreteCategory.hom
+        (Y := (ModuleCat.restrictScalars φ).obj ((hX.signedMorseCochainComplex 𝔬 hf S hsq).X n))
+        ((hX.signedMorseCochainComplexCoeffMap 𝔬 hf hsq φ).f n) a =
       φ.toAddMonoidHom.toIntLinearMap ∘ₗ a :=
   (rfl)
 
@@ -200,19 +205,14 @@ noncomputable abbrev signedMorseBocksteinShortComplex :
     ShortComplex (CochainComplex (ModuleCat.{u} ℤ) ℕ) :=
   ShortComplex.mk ((n : ℤ) • 𝟙 (hX.signedMorseCochainComplex 𝔬 hf ℤ hsq))
     (hX.signedMorseCochainComplexCoeffMap 𝔬 hf hsq (Int.castRingHom (ZMod n))) <| by
-      refine HomologicalComplex.hom_ext _ _ fun k ↦
-        ModuleCat.hom_ext (LinearMap.ext fun a ↦ LinearMap.ext fun c ↦ ?_)
-      -- The reduction of `n • a` is `n • (ρ ∘ a) = 0`.
-      rw [HomologicalComplex.comp_f, HomologicalComplex.smul_f_apply, HomologicalComplex.id_f,
-        HomologicalComplex.zero_f, ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_smul,
-        ModuleCat.hom_id, ModuleCat.hom_zero, LinearMap.zero_apply, LinearMap.smul_apply,
-        LinearMap.id_apply]
-      -- The terms of the complexes are the modules of additive maps by definition.
-      have key (b : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = k} →₀ ℤ)
-          →ₗ[ℤ] ℤ) : ((Int.castRingHom (ZMod n)).toAddMonoidHom.toIntLinearMap ∘ₗ
-            ((n : ℤ) • b)) c = 0 := by
-        simp
-      exact key a
+      refine HomologicalComplex.hom_ext _ _ fun k ↦ ModuleCat.hom_ext (LinearMap.ext fun
+        (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = k} →₀ ℤ) →ₗ[ℤ] ℤ) ↦
+          ?_)
+      -- In degree `k` the composite sends a cochain `a` to the reduction `ρ ∘ (n • a)` of `n • a`
+      -- by definition of the composite, and this is `n • (ρ ∘ a) = 0`.
+      exact (signedMorseCochainComplexCoeffMap_f_apply hsq _ k ((n : ℤ) • a)).trans
+        (LinearMap.ext fun c ↦ by simp :
+          (Int.castRingHom (ZMod n)).toAddMonoidHom.toIntLinearMap ∘ₗ ((n : ℤ) • a) = 0)
 
 /-- The first map of the Bockstein sequence induces multiplication by `n` on cohomology. -/
 private theorem homologyMap_signedMorseBocksteinShortComplex_f_apply {i : ℕ}
@@ -220,7 +220,7 @@ private theorem homologyMap_signedMorseBocksteinShortComplex_f_apply {i : ℕ}
     HomologicalComplex.homologyMap (hX.signedMorseBocksteinShortComplex 𝔬 hf hsq n).f i y =
       n • y := by
   rw [HomologicalComplex.homologyMap_smul, HomologicalComplex.homologyMap_id, natCast_zsmul]
-  rfl
+  simp
 
 variable [NeZero n]
 
@@ -250,6 +250,8 @@ theorem shortExact_signedMorseBocksteinShortComplex :
       →ₗ[ℤ] ZMod n) : ∃ b, ρ ∘ₗ b = a :=
     ⟨Finsupp.linearCombination ℤ fun p ↦ ((a (Finsupp.single p 1)).cast : ℤ),
       Finsupp.lhom_ext' fun p ↦ LinearMap.ext_ring (by simp [ρ])⟩
+  -- By definition, the maps of the sequence in degree `k` are `a ↦ n • a` and `a ↦ ρ ∘ a`, so the
+  -- three facts above apply to them directly.
   refine ShortComplex.ShortExact.mk' ?_ ?_ ?_
   · -- A cochain reducing to zero modulo `n` is divisible by `n`.
     exact (ShortComplex.moduleCat_exact_iff _).2 fun a ha ↦ hexact a ha
@@ -307,6 +309,26 @@ private noncomputable abbrev restrictScalarsHomologyEquiv (i : ℕ) :=
     (ModuleCat.restrictScalars.{u} (Int.castRingHom (ZMod n))) (ComplexShape.up ℕ) i).app
       (hX.signedMorseCochainComplex 𝔬 hf (ZMod n) hsq)).toLinearEquiv
 
+omit [NeZero n] in
+/-- The change of coefficients modulo `n` is the map induced by the reduction, followed by the
+identification `restrictScalarsHomologyEquiv`. -/
+private theorem signedMorseCohomologyCoeffMap_eq_restrictScalarsHomologyEquiv {i : ℕ}
+    (y : (hX.signedMorseCochainComplex 𝔬 hf ℤ hsq).homology i) :
+    hX.signedMorseCohomologyCoeffMap 𝔬 hf hsq (Int.castRingHom (ZMod n)) i y =
+      restrictScalarsHomologyEquiv hsq n i
+        (HomologicalComplex.homologyMap (hX.signedMorseBocksteinShortComplex 𝔬 hf hsq n).g i y) :=
+  rfl
+
+/-- The Bockstein map is the connecting map after the inverse of the identification
+`restrictScalarsHomologyEquiv`. -/
+private theorem signedMorseBockstein_eq_δ {i j : ℕ} (hij : i + 1 = j)
+    (x : (ModuleCat.restrictScalars (Int.castRingHom (ZMod n))).obj
+      ((hX.signedMorseCochainComplex 𝔬 hf (ZMod n) hsq).homology i)) :
+    hX.signedMorseBockstein 𝔬 hf hsq n i j hij x =
+      (hX.shortExact_signedMorseBocksteinShortComplex hsq n).δ i j hij
+        ((restrictScalarsHomologyEquiv hsq n i).symm x) :=
+  rfl
+
 /-- **Exactness at `H^i_M(f; ℤ)` after multiplication by `n`.** An integral class reduces to zero
 modulo `n` exactly when it is divisible by `n`. -/
 theorem signedMorseCohomologyCoeffMap_eq_zero_iff {i : ℕ}
@@ -315,17 +337,13 @@ theorem signedMorseCohomologyCoeffMap_eq_zero_iff {i : ℕ}
       ∃ y', n • y' = y := by
   have hex := (ShortComplex.moduleCat_exact_iff _).1
     ((hX.shortExact_signedMorseBocksteinShortComplex hsq n).homology_exact₂ i)
-  -- The change of coefficients is the map induced by the reduction, followed by an isomorphism.
-  have hρ (y) : hX.signedMorseCohomologyCoeffMap 𝔬 hf hsq (Int.castRingHom (ZMod n)) i y =
-      restrictScalarsHomologyEquiv hsq n i
-        (HomologicalComplex.homologyMap (hX.signedMorseBocksteinShortComplex 𝔬 hf hsq n).g i y) :=
-    rfl
+  rw [signedMorseCohomologyCoeffMap_eq_restrictScalarsHomologyEquiv]
   constructor
   · intro h
-    obtain ⟨y', hy'⟩ := hex y ((LinearEquiv.map_eq_zero_iff _).1 ((hρ y).symm.trans h))
+    obtain ⟨y', hy'⟩ := hex y ((LinearEquiv.map_eq_zero_iff _).1 h)
     exact ⟨y', (homologyMap_signedMorseBocksteinShortComplex_f_apply hsq n y').symm.trans hy'⟩
   · rintro ⟨y', rfl⟩
-    rw [hρ, ← homologyMap_signedMorseBocksteinShortComplex_f_apply, ← ModuleCat.comp_apply,
+    rw [← homologyMap_signedMorseBocksteinShortComplex_f_apply, ← ModuleCat.comp_apply,
       ← HomologicalComplex.homologyMap_comp, ShortComplex.zero,
       HomologicalComplex.homologyMap_zero]
     simp
@@ -338,23 +356,17 @@ theorem signedMorseBockstein_eq_zero_iff {i j : ℕ} (hij : i + 1 = j)
     hX.signedMorseBockstein 𝔬 hf hsq n i j hij x = 0 ↔
       ∃ y, hX.signedMorseCohomologyCoeffMap 𝔬 hf hsq (Int.castRingHom (ZMod n)) i y = x := by
   have hS := hX.shortExact_signedMorseBocksteinShortComplex hsq n
-  -- The Bockstein map is the connecting map after an isomorphism, and the change of coefficients
-  -- is the map induced by the reduction followed by its inverse.
-  have hβ (x) : hX.signedMorseBockstein 𝔬 hf hsq n i j hij x =
-      hS.δ i j hij ((restrictScalarsHomologyEquiv hsq n i).symm x) :=
-    rfl
-  have hρ (y) : hX.signedMorseCohomologyCoeffMap 𝔬 hf hsq (Int.castRingHom (ZMod n)) i y =
-      restrictScalarsHomologyEquiv hsq n i
-        (HomologicalComplex.homologyMap (hX.signedMorseBocksteinShortComplex 𝔬 hf hsq n).g i y) :=
-    rfl
   constructor
   · intro h
     obtain ⟨y, hy⟩ := (ShortComplex.moduleCat_exact_iff _).1 (hS.homology_exact₃ i j hij) _
-      ((hβ x).symm.trans h)
-    exact ⟨y, (hρ y).trans (by rw [hy, LinearEquiv.apply_symm_apply])⟩
+      ((signedMorseBockstein_eq_δ hsq n hij x).symm.trans h)
+    refine ⟨y, ?_⟩
+    rw [signedMorseCohomologyCoeffMap_eq_restrictScalarsHomologyEquiv, hy,
+      LinearEquiv.apply_symm_apply]
   · rintro ⟨y, rfl⟩
-    rw [hβ, hρ, LinearEquiv.symm_apply_apply, ← ModuleCat.comp_apply, hS.comp_δ]
-    rfl
+    rw [signedMorseBockstein_eq_δ, signedMorseCohomologyCoeffMap_eq_restrictScalarsHomologyEquiv,
+      LinearEquiv.symm_apply_apply, ← ModuleCat.comp_apply, hS.comp_δ]
+    simp
 
 /-- **Exactness at `H^j_M(f; ℤ)` before multiplication by `n`.** The Bocksteins of classes modulo
 `n` are exactly the integral classes killed by `n`. -/
@@ -362,19 +374,16 @@ theorem exists_signedMorseBockstein_eq_iff {i j : ℕ} (hij : i + 1 = j)
     (y : (hX.signedMorseCochainComplex 𝔬 hf ℤ hsq).homology j) :
     (∃ x, hX.signedMorseBockstein 𝔬 hf hsq n i j hij x = y) ↔ n • y = 0 := by
   have hS := hX.shortExact_signedMorseBocksteinShortComplex hsq n
-  have hβ (x) : hX.signedMorseBockstein 𝔬 hf hsq n i j hij x =
-      hS.δ i j hij ((restrictScalarsHomologyEquiv hsq n i).symm x) :=
-    rfl
   constructor
   · rintro ⟨x, rfl⟩
-    rw [hβ, ← homologyMap_signedMorseBocksteinShortComplex_f_apply, ← ModuleCat.comp_apply,
-      hS.δ_comp]
-    rfl
+    rw [signedMorseBockstein_eq_δ, ← homologyMap_signedMorseBocksteinShortComplex_f_apply,
+      ← ModuleCat.comp_apply, hS.δ_comp]
+    simp
   · intro h
     obtain ⟨x, hx⟩ := (ShortComplex.moduleCat_exact_iff _).1 (hS.homology_exact₁ i j hij) y
       ((homologyMap_signedMorseBocksteinShortComplex_f_apply hsq n y).trans h)
     refine ⟨restrictScalarsHomologyEquiv hsq n i x, ?_⟩
-    rw [hβ, LinearEquiv.symm_apply_apply]
+    rw [signedMorseBockstein_eq_δ, LinearEquiv.symm_apply_apply]
     exact hx
 
 end Bockstein
