@@ -53,9 +53,11 @@ theorem homologyLinearEquiv_symm_mk {K L : CochainComplex C ℤ} {n : ℤ} (x : 
 
 /-- Applying `(linearHomComplex R K L).iCycles n` to the cycle
 `(linearLeftHomologyData R K L n).cyclesIso.inv.hom x` recovers the underlying cochain of `x`. -/
+@[simp]
 theorem iCycles_linearLeftHomologyData_cyclesIso_inv {K L : CochainComplex C ℤ} {n : ℤ}
     (x : Cocycle K L n) :
-    ((linearHomComplex R K L).iCycles n).hom
+    dsimp% only [linearHomComplex_X, linearLeftHomologyData_K_carrier]
+      ((linearHomComplex R K L).iCycles n).hom
         ((linearLeftHomologyData R K L n).cyclesIso.inv.hom x) =
       (x : Cochain K L n) := by
   have h := congr($((linearLeftHomologyData R K L n).cyclesIso_inv_comp_iCycles).hom x)

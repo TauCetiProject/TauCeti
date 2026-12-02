@@ -63,6 +63,9 @@ states (`TauCeti.OrientedPDCode.khovanovHomologyMirrorKronecker`).
   `TauCeti.OrientedPDCode.khovanovHomologyMirrorUniversalCoefficientEquiv`, and
   `TauCeti.OrientedPDCode.khovanovHomologyMirrorUniversalCoefficientSplitting`: the split short
   exact sequence over a hereditary ring.
+* `TauCeti.OrientedPDCode.khovanovHomologyMirrorEquivDualOfProjective` and
+  `TauCeti.OrientedPDCode.isZero_khovanovHomology_mirror_of_projective`: mirror duality and
+  cohomology vanishing over a hereditary ring when `Kh^{1-i,-j}(D; R)` is projective.
 
 ## References
 
@@ -244,6 +247,8 @@ lemma khovanovHomologyMirrorKroneckerSection_apply (i j : ℤ)
       (moduleCat_homologyMap_homologyπ _ i z).symm)
   rw [moduleCat_iCycles_cyclesMap_apply, hz]
 
+/-- `TauCeti.OrientedPDCode.khovanovHomologyMirrorKroneckerSection` is a right inverse of
+`TauCeti.OrientedPDCode.khovanovHomologyMirrorKronecker`. -/
 @[simp]
 theorem khovanovHomologyMirrorKronecker_khovanovHomologyMirrorKroneckerSection (i j : ℤ)
     (g : D.khovanovHomology hD R (-i) (-j) ⟶ ModuleCat.of R R) :
@@ -254,7 +259,9 @@ theorem khovanovHomologyMirrorKronecker_khovanovHomologyMirrorKroneckerSection (
     linearHomComplexSingleKronecker_linearHomComplexSingleKroneckerSection]
 
 /-- **The mirror universal coefficient short complex** in `ModuleCat R`:
-`Ext¹(Kh^{1-i,-j}(D; R), R) ⟶ Khⁱʲ(D.mirror; R) ⟶ (Kh^{-i,-j}(D; R) ⟶ R)`. -/
+`Ext¹(Kh^{1-i,-j}(D; R), R) ⟶ Khⁱʲ(D.mirror; R) ⟶ (Kh^{-i,-j}(D; R) ⟶ R)`. The body is
+exposed so that its `simps` lemmas and `khovanovHomologyMirrorUniversalCoefficientSplitting_s`
+typecheck under the module system. -/
 @[expose, simps X₁ X₂ X₃ f g]
 def khovanovHomologyMirrorUniversalCoefficientShortComplex (i j : ℤ) :
     ShortComplex (ModuleCat.{u} R) :=
@@ -299,6 +306,9 @@ def khovanovHomologyMirrorUniversalCoefficientEquiv (i j : ℤ) :
   (homologyMapIso (D.khovanovComplexMirrorIso hD R j hD') i).toLinearEquiv.trans
     (linearHomComplexSingleUniversalCoefficientEquiv R _ _ i)
 
+/-- The inverse of `TauCeti.OrientedPDCode.khovanovHomologyMirrorUniversalCoefficientEquiv` is
+the sum of `TauCeti.OrientedPDCode.khovanovHomologyMirrorExtToHomology` and
+`TauCeti.OrientedPDCode.khovanovHomologyMirrorKroneckerSection`. -/
 @[simp]
 lemma khovanovHomologyMirrorUniversalCoefficientEquiv_symm_apply (i j : ℤ)
     (e : Ext.{u} (D.khovanovHomology hD R (1 - i) (-j)) (ModuleCat.of R R) 1)
@@ -309,6 +319,8 @@ lemma khovanovHomologyMirrorUniversalCoefficientEquiv_symm_apply (i j : ℤ)
   simp [khovanovHomologyMirrorUniversalCoefficientEquiv, khovanovHomologyMirrorExtToHomology,
     khovanovHomologyMirrorKroneckerSection]
 
+/-- The second component of `TauCeti.OrientedPDCode.khovanovHomologyMirrorUniversalCoefficientEquiv`
+is the Kronecker map `TauCeti.OrientedPDCode.khovanovHomologyMirrorKronecker`. -/
 @[simp]
 lemma khovanovHomologyMirrorUniversalCoefficientEquiv_apply_snd (i j : ℤ)
     (x : D.mirror.khovanovHomology hD' R i j) :
@@ -326,6 +338,8 @@ def khovanovHomologyMirrorEquivDualOfProjective (i j : ℤ)
     (linearHomComplexSingleKroneckerEquivOfProjectiveHomology R _ _ i).trans
       ModuleCat.homLinearEquiv
 
+/-- The duality `TauCeti.OrientedPDCode.khovanovHomologyMirrorEquivDualOfProjective` is the
+Kronecker map, read as a linear form. -/
 @[simp]
 lemma khovanovHomologyMirrorEquivDualOfProjective_apply (i j : ℤ)
     [Module.Projective R (D.khovanovHomology hD R (1 - i) (-j))]

@@ -16,14 +16,9 @@ quasi-isomorphisms and sends a complex supported in one degree to the correspond
 supported in the negative degree.
 
 Mathlib's `ComplexShape.embeddingDownIntUpInt` embeds `ComplexShape.down ℤ` into
-`ComplexShape.up ℤ` via `n ↦ -n` (`Mathlib.Algebra.Homology.CochainComplexOpposite`). Because
-`ComplexShape.embeddingDownIntUpInt` is semireducible rather than `@[reducible]`,
-`Function.Surjective Neg.neg` is not definitionally equal to
-`Function.Surjective ComplexShape.embeddingDownIntUpInt.f` at `implicit` transparency. This file
-also exposes the surjectivity lemma with its explicit projection type, together with the index sum
-identity `embeddingDownIntUpInt.f i + i = 0`, for use with
-`HomologicalComplex.restrictionCyclesIsoOfSurjective` and
-`HomologicalComplex.restrictionHomologyIsoOfSurjective`.
+`ComplexShape.up ℤ` via `n ↦ -n` (`Mathlib.Algebra.Homology.CochainComplexOpposite`). Since
+negation is an involution, `ComplexShape.embeddingDownIntUpInt.f` is surjective and satisfies
+`embeddingDownIntUpInt.f i + i = 0`.
 
 ## Main results
 
@@ -31,8 +26,8 @@ identity `embeddingDownIntUpInt.f i + i = 0`, for use with
   `CochainComplex.quasiIso_opEquivalence_map_iff`,
   `CochainComplex.op_quasiIso_eq_inverseImage`, `CochainComplex.opEquivalenceSingleIso`:
   quasi-isomorphism and single-complex compatibility with `CochainComplex.opEquivalence`.
-* `ComplexShape.surjective_embeddingDownIntUpInt_f`: surjectivity of
-  `ComplexShape.embeddingDownIntUpInt.f`, typed directly with that projection.
+* `ComplexShape.surjective_embeddingDownIntUpInt_f`: surjectivity of `n ↦ -n` as the map
+  `ComplexShape.embeddingDownIntUpInt.f`.
 * `ComplexShape.embeddingDownIntUpInt_f_add_self`: the sum `embeddingDownIntUpInt.f i + i = 0`.
 -/
 
@@ -40,9 +35,7 @@ public section
 
 namespace ComplexShape
 
-/-- Surjectivity of `ComplexShape.embeddingDownIntUpInt.f` stated with that projection so
-`HomologicalComplex.restrictionCyclesIsoOfSurjective` and
-`HomologicalComplex.restrictionHomologyIsoOfSurjective` match without unfolding the embedding. -/
+/-- Surjectivity of `ComplexShape.embeddingDownIntUpInt.f` (`n ↦ -n`). -/
 lemma surjective_embeddingDownIntUpInt_f : Function.Surjective embeddingDownIntUpInt.f :=
   neg_surjective
 

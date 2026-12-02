@@ -390,6 +390,8 @@ def linearHomComplexSingleKroneckerEquivOfProjectiveHomology (i : ℤ)
   LinearEquiv.ofBijective (linearHomComplexSingleKronecker k K Y i)
     (linearHomComplexSingleKronecker_bijective_of_projective_homology i)
 
+/-- The equivalence `CochainComplex.linearHomComplexSingleKroneckerEquivOfProjectiveHomology`
+is the Kronecker map. -/
 @[simp]
 lemma linearHomComplexSingleKroneckerEquivOfProjectiveHomology_apply (i : ℤ)
     [IsSplitMono (K.iCycles (1 - i))] [IsSplitMono (K.iCycles (-i))]
@@ -671,6 +673,9 @@ def linearHomComplexSingleUniversalCoefficientEquiv (i : ℤ)
           (Iso.refl Y) 1).symm.prodCongr
         (Linear.homCongr k (restrictionDownHomologyIso K i) (Iso.refl Y))))
 
+/-- The inverse of `CochainComplex.linearHomComplexSingleUniversalCoefficientEquiv` is the sum of
+`CochainComplex.linearHomComplexSingleExtToHomology` and
+`CochainComplex.linearHomComplexSingleKroneckerSection`. -/
 @[simp]
 lemma linearHomComplexSingleUniversalCoefficientEquiv_symm_apply (i : ℤ)
     [Projective (K.cycles (1 - i))] [IsSplitMono (K.iCycles (1 - i))]
@@ -686,6 +691,8 @@ lemma linearHomComplexSingleUniversalCoefficientEquiv_symm_apply (i : ℤ)
     TauCeti.ChainComplex.universalCoefficientEquivOfRetraction_symm_apply,
     map_add, LinearMap.comp_apply, LinearEquiv.coe_coe]
 
+/-- The second component of `CochainComplex.linearHomComplexSingleUniversalCoefficientEquiv` is the
+Kronecker map `CochainComplex.linearHomComplexSingleKronecker`. -/
 @[simp]
 lemma linearHomComplexSingleUniversalCoefficientEquiv_apply_snd (i : ℤ)
     [Projective (K.cycles (1 - i))] [IsSplitMono (K.iCycles (1 - i))]
