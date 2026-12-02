@@ -58,6 +58,8 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
 * **Charts of the maximal atlas**:
   - `TauCeti.mdifferentiable_of_mem_maximalAtlas` and `TauCeti.isInvertible_mvfderiv_extend`:
     differentiability and invertibility of the differential for charts of the `C¹` maximal atlas.
+  - `ModelWithCorners.extendCoordChange_source_eq_target_inter_preimage`: the overlap domain of
+    a change of extended charts.
   - `ModelWithCorners.det_fderiv_extendCoordChange_ne_zero`,
     `OpenPartialHomeomorph.mdifferentiableAt_extend_symm_of_mem_interior`,
     `OpenPartialHomeomorph.mfderivWithin_extend_symm_of_mem_interior`, and
@@ -350,16 +352,23 @@ section MaximalAtlasExtend
 
 open scoped ContDiff
 
+omit [ChartedSpace H M] in
+/-- The domain of the change of extended charts from `φ'` to `φ` is the part of the target of
+`φ'.extend I` whose preimage lies in the source of `φ`. -/
+theorem ModelWithCorners.extendCoordChange_source_eq_target_inter_preimage
+    (I : ModelWithCorners 𝕜 E H) (φ' φ : OpenPartialHomeomorph M H) :
+    (I.extendCoordChange φ' φ).source =
+      (φ'.extend I).target ∩ (φ'.extend I).symm ⁻¹' φ.source := by
+  rw [ModelWithCorners.extendCoordChange, PartialEquiv.trans_source, PartialEquiv.symm_source,
+    φ.extend_source]
+
 /-- Nonvanishing Jacobian `det` of `φ.extend I ∘ (φ'.extend I).symm` on the overlap interior. -/
 theorem ModelWithCorners.det_fderiv_extendCoordChange_ne_zero (I : ModelWithCorners 𝕜 E H)
     {n : ℕ∞ω} (hn : n ≠ 0) {φ' φ : OpenPartialHomeomorph M H}
     (hφ' : φ' ∈ IsManifold.maximalAtlas I n M) (hφ : φ ∈ IsManifold.maximalAtlas I n M)
     {w : E} (hw : w ∈ interior ((φ'.extend I).target ∩ (φ'.extend I).symm ⁻¹' φ.source)) :
     (fderiv 𝕜 (φ.extend I ∘ (φ'.extend I).symm) w).det ≠ 0 := by
-  have hsrc : (I.extendCoordChange φ' φ).source =
-      (φ'.extend I).target ∩ (φ'.extend I).symm ⁻¹' φ.source := by
-    rw [ModelWithCorners.extendCoordChange, PartialEquiv.trans_source, PartialEquiv.symm_source,
-      φ.extend_source]
+  have hsrc := I.extendCoordChange_source_eq_target_inter_preimage φ' φ
   rcases I.isInvertible_fderivWithin_extendCoordChange hn hφ' hφ (hsrc ▸ interior_subset hw) with
     ⟨L, hL⟩
   rw [fderivWithin_of_mem_nhds (hsrc ▸ Filter.mem_of_superset (isOpen_interior.mem_nhds hw)
