@@ -24,8 +24,8 @@ the complex algebraic tensor product `E ⊗[ℂ] F` with the `A`-valued form
 (Raeburn–Williams, Chapter 2). This file constructs the form and proves that it is a
 conjugate-symmetric positive `A`-valued sesquilinear form: conjugate-linear in the first variable,
 linear in the second, conjugate symmetric, and positive. Compatibility with a right `A`-action is
-not established in this file. Positivity is the Gram-matrix argument of
-Raeburn–Williams, Lemma 2.65: for `t = ∑ᵢ xᵢ ⊗ yᵢ` the Gram matrix `(⟨xᵢ, xⱼ⟩_B)` is positive
+not established in this file. Positivity is deduced from Gram-matrix positivity
+(Raeburn–Williams, Lemma 2.65): for `t = ∑ᵢ xᵢ ⊗ yᵢ` the Gram matrix `(⟨xᵢ, xⱼ⟩_B)` is positive
 (`CStarMatrix.gram_nonneg`), so it is `R⋆R`, and then
 `⟨t, t⟩ = ∑ₖ ⟨zₖ, zₖ⟩_A` with `zₖ = ∑ⱼ φ (R k j) yⱼ`. The form also satisfies the balancing
 identity `⟨x b ⊗ y, t⟩ = ⟨x ⊗ φ b y, t⟩`, so `x b ⊗ y - x ⊗ φ b y` is a null vector.
@@ -44,7 +44,7 @@ identity `⟨x b ⊗ y, t⟩ = ⟨x ⊗ φ b y, t⟩`, so `x b ⊗ y - x ⊗ φ 
 ## References
 
 * Iain Raeburn and Dana P. Williams, *Morita Equivalence and Continuous-Trace C⋆-Algebras*,
-  Chapter 2, Lemma 2.65.
+  Chapter 2 (Lemma 2.65 for positivity of Gram matrices).
 -/
 
 public section
@@ -123,7 +123,8 @@ theorem innerForm_sum_tmul_sum_tmul {m n : Type*} [Fintype m] [Fintype n] (x : m
       simp [CStarModule.star_inner, AdjointableMap.inner_map_apply_left, ← unop_star]
 
 variable [StarOrderedRing A] [StarOrderedRing B] in
-/-- Positivity of the interior tensor product form (Raeburn–Williams, Lemma 2.65). -/
+/-- Positivity of the interior tensor product form, deduced from Gram-matrix positivity
+(Raeburn–Williams, Lemma 2.65). -/
 theorem innerForm_self_nonneg (t : E ⊗[ℂ] F) : 0 ≤ innerForm φ t t := by
   obtain ⟨n, x, y, rfl⟩ := TensorProduct.exists_sum_tmul_eq t
   obtain ⟨R, hR⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp (CStarMatrix.gram_nonneg (A := B) x)
