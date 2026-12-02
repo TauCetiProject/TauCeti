@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing
-import Mathlib.Analysis.SpecialFunctions.PolarCoord
-import Mathlib.MeasureTheory.Function.Jacobian
-import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Chart
+import TauCeti.Geometry.Symplectic.Floer.Plane.Linearization
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
-import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
@@ -41,16 +38,18 @@ pointwise bound in the end lift is
   (`TauCeti.SymplecticForm.floerOperator_preglueEndChart_comp_eq_zero`).
 * **On the end, the two Floer operators determine each other.** Since `φ` is holomorphic with
   `dφ = a + i b`, the Floer operator of the end data along `w ∘ φ` at `ζ` is `F' = a F - b J F`
-  for the Floer operator `F` of `w` at `φ ζ` (`TauCeti.SymplecticForm.floerOperator_comp_of_chart`).
-  Applying `a + b J` gives `(a² + b²) F`, and `a² + b²` is the Jacobian of `φ`, so the Jacobian
-  times `‖F‖²` is at most `((1 + M) ‖F'‖)²` where `‖J‖ ≤ M`
-  (`TauCeti.AlmostComplexStructure.mul_norm_le_mul_norm_smul_sub_smul`).
+  for the Floer operator `F` of `w` at `φ ζ`
+  (`TauCeti.SymplecticForm.floerOperator_comp_realChart_cylindricalEndLift`). Applying `a + b J`
+  gives `(a² + b²) F`, and `a² + b²` is the Jacobian of `φ`, so the Jacobian times `‖F‖²` is at
+  most `((1 + M) ‖F'‖)²` where `‖J‖ ≤ M`
+  (`TauCeti.SymplecticForm.det_mul_norm_floerOperator_sq_le_comp_realChart_cylindricalEndLift`).
 * **On the neck it is small.** On `[R - 1, R + 1] × [0, 1]` the pre-glued plane stays near the
   orbit, where the structures are bounded, and `F'` is at most a constant times `e^{-κ R}`.
 * **Changing variables.** The end lift maps the neck `[R - 1, R + 1] × [0, 1)` injectively onto
   the annulus on which `F(w_R)` is supported, so `∫ ‖F(w_R)‖²` is the integral over the neck of
-  the Jacobian times `‖F(w_R) ∘ φ‖²`, which is at most `2 ((1 + M) c)²` for the bound `c` of
-  `F'`.
+  the Jacobian times `‖F(w_R) ∘ φ‖²`
+  (`TauCeti.Floer.PSSPlane.setLIntegral_ofReal_comp_realChart_cylindricalEndLift_eq`), which is at
+  most `2 ((1 + M) c)²` for the bound `c` of `F'`.
 
 The target is a symplectic vector space. Every PSS plane is the positive plane for the Hamiltonian
 `ε H(ε t)` (`TauCeti.Floer.PSSPlane.perturbation_eq_positive`), so the estimate covers the
@@ -150,20 +149,17 @@ private theorem memLp_and_eLpNorm_le_of_eq_zero_of_notMem_image {F : ℝ × ℝ 
     rw [Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, Real.volume_Ico]
     norm_num
   have hlint : ∫⁻ z, ‖F z‖ₑ ^ 2 ≤ ENNReal.ofReal (2 * c ^ 2) := by
+    simp_rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
     rw [← setLIntegral_eq_of_support_subset (s := realChart positive.cylindricalEndLift '' N)
         fun z hz ↦ by_contra fun h ↦ hz (by simp [hvan z h]),
-      lintegral_image_eq_lintegral_abs_det_fderiv_mul (volume : Measure (ℝ × ℝ)) hN
-        (fun ζ _ ↦ ((contDiff_realChart positive.contDiff_cylindricalEndLift
-          (n := 1)).differentiable one_ne_zero ζ).hasFDerivAt.hasFDerivWithinAt)
-        ((injOn_realChart_cylindricalEndLift positive 0).mono
-          (prod_mono (subset_univ _) (by rw [zero_add])))]
-    calc ∫⁻ ζ in N, ENNReal.ofReal |(fderiv ℝ (realChart positive.cylindricalEndLift) ζ).det| *
-          ‖F (realChart positive.cylindricalEndLift ζ)‖ₑ ^ 2
-        ≤ ∫⁻ _ in N, ENNReal.ofReal (c ^ 2) := setLIntegral_mono' hN fun ζ hζ ↦ by
-          have hdet := det_fderiv_realChart_cylindricalEndLift_pos positive ζ
-          rw [abs_of_pos hdet, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
-            ← ENNReal.ofReal_mul hdet.le]
-          exact ENNReal.ofReal_le_ofReal (hbd ζ hζ)
+      ← positive.setLIntegral_ofReal_comp_realChart_cylindricalEndLift_eq (t₀ := 0) hN
+        (fun ζ hζ ↦ by simpa using hζ.2) (f := fun z ↦ ‖F z‖ ^ 2)
+        (g := fun ζ ↦ (fderiv ℝ (realChart positive.cylindricalEndLift) ζ).det *
+          ‖F (realChart positive.cylindricalEndLift ζ)‖ ^ 2) fun _ _ ↦ rfl]
+    calc ∫⁻ ζ in N, ENNReal.ofReal ((fderiv ℝ (realChart positive.cylindricalEndLift) ζ).det *
+          ‖F (realChart positive.cylindricalEndLift ζ)‖ ^ 2)
+        ≤ ∫⁻ _ in N, ENNReal.ofReal (c ^ 2) :=
+          setLIntegral_mono' hN fun ζ hζ ↦ ENNReal.ofReal_le_ofReal (hbd ζ hζ)
       _ = ENNReal.ofReal (2 * c ^ 2) := by
         rw [setLIntegral_const, hvolN, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat,
           mul_comm]
@@ -192,87 +188,6 @@ variable (ω : SymplecticForm V) (hH : Periodic H 1) (hHs : ContDiff ℝ 2 (uncu
       (Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)) y Complex.I))
 
 include hH hHs hJeq hK
-
-/-- **The Floer operator of the end, read in the end lift.** Beyond the height `r` of the end
-lift `φ`, where the structures are `J_e(t)` and the data are the perturbation of the positive plane,
-and from the height `2` on, where that perturbation pulls back to `H(t) dt`, the Floer operator of
-the end data `(J_e, 0, H)` along `w ∘ φ` at `ζ` is `a F(w) - b J F(w)` for the Floer operator
-`F(w)` at `φ ζ` and `(a, b) = dφ (1, 0)`. -/
-private theorem floerOperator_comp_realChart_eq {w : ℝ × ℝ → V} {ζ : ℝ × ℝ} (hr : r < ζ.1)
-    (h2 : 2 ≤ ζ.1) (hw : DifferentiableAt ℝ w (realChart positive.cylindricalEndLift ζ)) :
-    ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ H p.2) (w ∘ realChart positive.cylindricalEndLift) ζ =
-      (fderiv ℝ (realChart positive.cylindricalEndLift) ζ stdComplexLineReal).1 •
-          ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w
-            (realChart positive.cylindricalEndLift ζ) -
-        (fderiv ℝ (realChart positive.cylindricalEndLift) ζ stdComplexLineReal).2 •
-          Je ζ.2 (w (realChart positive.cylindricalEndLift ζ))
-            (ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w
-              (realChart positive.cylindricalEndLift ζ)) := by
-  obtain ⟨hKs, hKt⟩ := hK ζ hr
-  -- The pullback at `ζ` sees `Ks` and `Kt` only at `φ ζ`, where they are the components of the
-  -- perturbation of the plane.
-  have hpb (e : ℝ × ℝ) : perturbationPullback (realChart positive.cylindricalEndLift) Ks Kt e ζ =
-      perturbationPullback (realChart positive.cylindricalEndLift)
-        (fun z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y 1)
-        (fun z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y Complex.I) e ζ := by
-    funext y
-    simp only [perturbationPullback_apply, hKs, hKt]
-  have h := ω.floerOperator_comp_of_chart hHs
-    ((contDiff_realChart positive.contDiff_cylindricalEndLift (n := 1)).differentiable
-      one_ne_zero ζ)
-    (isComplexLinearMap_fderiv_realChart (positive.hasDerivAt_cylindricalEndLift _))
-    (TauCeti.Complex.fderiv_realChart_ne_zero (positive.hasDerivAt_cylindricalEndLift _)
-      (mul_ne_zero (by simp [Real.pi_ne_zero]) (positive.cylindricalEndLift_ne_zero _)))
-    (hJeq ζ hr)
-    (by rw [hpb, perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal]; rfl)
-    (by
-      rw [hpb, perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag positive hH]
-      funext y
-      simp [Real.smoothTransition.one_of_one_le (show 1 ≤ ζ.1 - 1 by linarith)])
-    hw
-  rwa [hJeq ζ hr] at h
-
-/-- **Solutions of the Floer equation solve the end equation.** If the Floer operator of `w`
-vanishes at `φ ζ`, beyond the heights `r` and `2`, then so does the Floer operator of the end data
-along `w ∘ φ` at `ζ`. -/
-private theorem floerOperator_comp_realChart_eq_zero {w : ℝ × ℝ → V} {ζ : ℝ × ℝ} (hr : r < ζ.1)
-    (h2 : 2 ≤ ζ.1) (hw : DifferentiableAt ℝ w (realChart positive.cylindricalEndLift ζ))
-    (hF : ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w
-      (realChart positive.cylindricalEndLift ζ) = 0) :
-    ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-      (fun p ↦ H p.2) (w ∘ realChart positive.cylindricalEndLift) ζ = 0 := by
-  rw [floerOperator_comp_realChart_eq ω hH hHs hJeq hK hr h2 hw, hF, smul_zero, map_zero,
-    smul_zero, sub_zero]
-
-/-- **Inverting the transformation law.** Beyond the heights `r` and `2`, the Jacobian of the end
-lift `φ` at `ζ` times `‖F(w)‖²` at `φ ζ` is at most `((1 + ‖J_e‖) ‖F'‖)²` for the Floer operator
-`F'` of the end data along `w ∘ φ` at `ζ`: the Jacobian is `a² + b²` for `(a, b) = dφ (1, 0)`, and
-`F' = a F(w) - b J_e F(w)` is inverted by
-`TauCeti.AlmostComplexStructure.mul_norm_le_mul_norm_smul_sub_smul`. -/
-private theorem det_mul_norm_floerOperator_sq_le {w : ℝ × ℝ → V} {ζ : ℝ × ℝ} (hr : r < ζ.1)
-    (h2 : 2 ≤ ζ.1) (hw : DifferentiableAt ℝ w (realChart positive.cylindricalEndLift ζ)) :
-    (fderiv ℝ (realChart positive.cylindricalEndLift) ζ).det *
-        ‖ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w
-          (realChart positive.cylindricalEndLift ζ)‖ ^ 2 ≤
-      ((1 + ‖LinearMap.toContinuousLinearMap
-          (Je ζ.2 (w (realChart positive.cylindricalEndLift ζ))).toLinearMap‖) *
-        ‖ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          (fun p ↦ H p.2) (w ∘ realChart positive.cylindricalEndLift) ζ‖) ^ 2 := by
-  have hD := det_fderiv_realChart_cylindricalEndLift_pos positive ζ
-  have hab := TauCeti.Complex.sq_add_sq_fderiv_realChart (w := ζ)
-    (positive.hasDerivAt_cylindricalEndLift _)
-  rw [← stdComplexLineReal_eq, ← Real.sq_sqrt hD.le] at hab
-  have h := AlmostComplexStructure.mul_norm_le_mul_norm_smul_sub_smul
-    (Je ζ.2 (w (realChart positive.cylindricalEndLift ζ))) hab (Real.sqrt_pos.2 hD)
-    (ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w
-      (realChart positive.cylindricalEndLift ζ))
-  rw [← floerOperator_comp_realChart_eq ω hH hHs hJeq hK hr h2 hw] at h
-  calc _ = (√(fderiv ℝ (realChart positive.cylindricalEndLift) ζ).det *
-        ‖ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w
-          (realChart positive.cylindricalEndLift ζ)‖) ^ 2 := by
-        rw [mul_pow, Real.sq_sqrt hD.le]
-    _ ≤ _ := pow_le_pow_left₀ (by positivity) h 2
 
 /-- **The pre-gluing error vanishes off the neck.** For `R ≥ max (r + 1) 2 + 2`, the Floer
 operator of the pre-glued plane vanishes at every point of the plane which is not the image under
@@ -314,11 +229,15 @@ private theorem floerOperator_preglueEnd_eq_zero_of_notMem {x : ℝ → V} (hx :
   rw [endSign_positive, one_mul] at hζ1
   have hN : ζ.1 ∉ Icc (R - 1) (R + 1) := fun hN ↦ hz ⟨ζ, ⟨hN, hζ2⟩, rfl⟩
   have hF' := floerOperator_preglueEndChart_comp_eq_zero ω isEndChart_realChart_positive hR1 hxp
-    hvp (fun ζ' hζ' ↦ floerOperator_comp_realChart_eq_zero ω hH hHs hJeq hK (by linarith)
-      (by linarith) (hu.differentiable one_ne_zero _) (huF _)) hvF hζ1.le hN
+    hvp (fun ζ' hζ' ↦ have hr : r < ζ'.1 := by linarith
+      ω.floerOperator_comp_realChart_cylindricalEndLift_eq_zero hH hHs (by simp; linarith)
+        (hJeq ζ' hr) (hK ζ' hr).1 (hK ζ' hr).2 (hu.differentiable one_ne_zero _) (huF _))
+    hvF hζ1.le hN
   rw [← preglueEnd_eq_preglueEndChart] at hF'
   -- Inverting the transformation law, the Jacobian times `‖F(w_R)‖²` is at most `0`.
-  have h := det_mul_norm_floerOperator_sq_le ω hH hHs hJeq hK (by linarith) (by linarith)
+  have hr : r < ζ.1 := by linarith
+  have h := ω.det_mul_norm_floerOperator_sq_le_comp_realChart_cylindricalEndLift hH hHs
+    (by simp; linarith) (hJeq ζ hr) (hK ζ hr).1 (hK ζ hr).2
     ((contDiff_preglueEnd hx hxp hu hv hvp hR1).differentiable one_ne_zero
       (realChart positive.cylindricalEndLift ζ))
   rw [hF', norm_zero, mul_zero, zero_pow two_ne_zero] at h
@@ -407,8 +326,9 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnd_le
   have hUF : ∀ ζ ∈ Ioi T ×ˢ Icc (0 : ℝ) 1, ω.floerOperator (fun p ↦ Je' p.2) (fun _ _ ↦ 0)
       (fun p ↦ H p.2) (u ∘ φ) ζ = 0 := fun ζ hζ ↦ by
     have hζ1 : T < ζ.1 := hζ.1
-    exact floerOperator_comp_realChart_eq_zero ω hH hHs hJeq hK (by linarith) (by linarith)
-      (hu.differentiable one_ne_zero _) (huF _)
+    have hr : r < ζ.1 := by linarith
+    exact ω.floerOperator_comp_realChart_cylindricalEndLift_eq_zero hH hHs (by simp; linarith)
+      (hJeq ζ hr) (hK ζ hr).1 (hK ζ hr).2 (hu.differentiable one_ne_zero _) (huF _)
   obtain ⟨C', hC'⟩ := ω.exists_eventually_norm_floerOperator_preglueEnd_comp_realChart_le
     (J := Je') (T := T) hHs hJe hx hxp hκ
     (.of_forall fun s t _ ↦
@@ -433,8 +353,10 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnd_le
     (continuousOn_floerOperator ω hH hHs hJeq hK hJe hw) hvan fun ζ hζ ↦ ?_).imp_right
     fun h ↦ h.trans_eq (by simp only [c]; ring)
   have hζT : T < ζ.1 := by linarith [hζ.1.1]
+  have hr : r < ζ.1 := by linarith
   have hζI : ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1 := ⟨hζ.1, Ico_subset_Icc_self hζ.2⟩
-  refine (det_mul_norm_floerOperator_sq_le ω hH hHs hJeq hK (by linarith) (by linarith)
+  refine (ω.det_mul_norm_floerOperator_sq_le_comp_realChart_cylindricalEndLift hH hHs
+    (by simp; linarith) (hJeq ζ hr) (hK ζ hr).1 (hK ζ hr).2
     (hw.differentiable one_ne_zero (φ ζ))).trans (pow_le_pow_left₀ (by positivity) ?_ 2)
   exact mul_le_mul (by gcongr; exact (hMR ζ hζI).trans (le_max_left M 0)) (hR ζ ⟨hζT, hζI.2⟩)
     (norm_nonneg _) (by positivity)
