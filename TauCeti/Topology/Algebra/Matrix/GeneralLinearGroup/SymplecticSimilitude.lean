@@ -90,7 +90,6 @@ theorem isClosed_GSp [IsTopologicalRing R] [T2Space R] :
   obtain _ | ⟨⟨i⟩⟩ := isEmpty_or_nonempty l
   · convert isClosed_univ
     exact Set.eq_univ_of_forall fun M ↦ GSp.mem_iff.2 ⟨1, Subsingleton.elim _ _⟩
-  have : Nonempty l := ⟨i⟩
   have hF : Continuous fun M : GL (l ⊕ l) R ↦
       (M : Matrix (l ⊕ l) (l ⊕ l) R) * J l R * (M : Matrix (l ⊕ l) (l ⊕ l) R)ᵀ :=
     (Units.continuous_val.matrix_mul continuous_const).matrix_mul
@@ -98,12 +97,8 @@ theorem isClosed_GSp [IsTopologicalRing R] [T2Space R] :
   have h : (GSp l R : Set (GL (l ⊕ l) R)) =
       {M : GL (l ⊕ l) R | (M : Matrix (l ⊕ l) (l ⊕ l) R) * J l R * (M : Matrix (l ⊕ l) (l ⊕ l) R)ᵀ =
         (-((M : Matrix (l ⊕ l) (l ⊕ l) R) * J l R * (M : Matrix (l ⊕ l) (l ⊕ l) R)ᵀ)
-          (Sum.inl i) (Sum.inr i)) • J l R} := by
-    ext M
-    refine ⟨fun hM ↦ ?_, fun hM ↦ GSp.mem_iff_exists_smul.2 ⟨_, hM⟩⟩
-    obtain ⟨d, hd⟩ := GSp.mem_iff_exists_smul.1 hM
-    have hJ : J l R (Sum.inl i) (Sum.inr i) = -1 := by simp [Matrix.J]
-    rw [Set.mem_ofPred_eq, hd, Matrix.smul_apply, hJ, smul_eq_mul, mul_neg, mul_one, neg_neg]
+          (Sum.inl i) (Sum.inr i)) • J l R} :=
+    Set.ext fun _ ↦ GSp.mem_iff_mul_J_mul_transpose_eq_neg_apply_smul i
   rw [h]
   exact isClosed_eq hF ((hF.matrix_elem _ _).neg.smul continuous_const)
 
@@ -267,15 +262,11 @@ theorem not_Gamma1_toZModPow_le_Gamma (n : ℕ) :
   obtain ⟨i⟩ := ‹Nonempty l›
   have hU : fromBlocks (1 : Matrix l l ℤ_[p]) 1 0 1 ∈ symplecticGroup l ℤ_[p] :=
     SymplecticGroup.fromBlocks_upper_mem transpose_one
-  obtain ⟨U, hUval⟩ : ∃ U : GSp l ℤ_[p],
-      ((U : GL (l ⊕ l) ℤ_[p]) : Matrix (l ⊕ l) (l ⊕ l) ℤ_[p]) = fromBlocks 1 1 0 1 :=
-    ⟨⟨_, GLSymplectic_le_GSp l ℤ_[p] (GLSymplectic.ofSymplecticGroup_mem l ℤ_[p] ⟨_, hU⟩)⟩,
-      GLSymplectic.coe_ofSymplecticGroup l ℤ_[p] _⟩
   intro h
-  have hU1 : U ∈ Gamma1 l (PadicInt.toZModPow (p := p) n) :=
-    mem_Gamma1_iff.2 (by simp [hUval])
+  have hU1 : ofSymplecticGroup l ℤ_[p] ⟨_, hU⟩ ∈ Gamma1 l (PadicInt.toZModPow (p := p) n) :=
+    mem_Gamma1_iff.2 (by simp)
   have hp := mem_Gamma_iff_forall_sub_one_mem_ker.1 (h hU1) (Sum.inl i) (Sum.inr i)
-  rw [hUval, RingHom.mem_ker, PadicInt.toZModPow_eq_zero_iff_dvd] at hp
+  rw [coe_ofSymplecticGroup, RingHom.mem_ker, PadicInt.toZModPow_eq_zero_iff_dvd] at hp
   exact PadicInt.irreducible_p.not_isUnit (isUnit_of_dvd_one (by simpa using hp))
 
 /-- **The `Γ₀`-levels are not cofinal**: no `Γ₀(pⁿ)` lies in the open subgroup `Γ(p)`. -/
@@ -289,19 +280,15 @@ theorem not_Gamma_toZModPow_le_Gamma0_succ (m : ℕ) :
   obtain ⟨i⟩ := ‹Nonempty l›
   have hL : fromBlocks (1 : Matrix l l ℤ_[p]) 0 ((p : ℤ_[p]) ^ m • 1) 1 ∈ symplecticGroup l ℤ_[p] :=
     SymplecticGroup.fromBlocks_lower_mem (by simp)
-  obtain ⟨L, hLval⟩ : ∃ L : GSp l ℤ_[p],
-      ((L : GL (l ⊕ l) ℤ_[p]) : Matrix (l ⊕ l) (l ⊕ l) ℤ_[p]) =
-        fromBlocks 1 0 ((p : ℤ_[p]) ^ m • 1) 1 :=
-    ⟨⟨_, GLSymplectic_le_GSp l ℤ_[p] (GLSymplectic.ofSymplecticGroup_mem l ℤ_[p] ⟨_, hL⟩)⟩,
-      GLSymplectic.coe_ofSymplecticGroup l ℤ_[p] _⟩
   intro h
-  have hLm : L ∈ Gamma l (PadicInt.toZModPow (p := p) m) := by
+  have hLm :
+      ofSymplecticGroup l ℤ_[p] ⟨_, hL⟩ ∈ Gamma l (PadicInt.toZModPow (p := p) m) := by
     refine mem_Gamma_iff_forall_sub_one_mem_ker.2 fun a b ↦ ?_
-    rw [hLval, RingHom.mem_ker, PadicInt.toZModPow_eq_zero_iff_dvd]
+    rw [coe_ofSymplecticGroup, RingHom.mem_ker, PadicInt.toZModPow_eq_zero_iff_dvd]
     rcases a with a | a <;> rcases b with b | b <;> by_cases hab : a = b <;>
       simp [hab]
   have hp := congrFun (congrFun (mem_Gamma0_iff.1 (h hLm)).1 i) i
-  simp only [hLval, toBlocks_fromBlocks₂₁, Matrix.map_apply, Matrix.smul_apply,
+  simp only [coe_ofSymplecticGroup, toBlocks_fromBlocks₂₁, Matrix.map_apply, Matrix.smul_apply,
     Matrix.one_apply_eq, smul_eq_mul, mul_one, Matrix.zero_apply,
     PadicInt.toZModPow_eq_zero_iff_dvd] at hp
   rw [pow_dvd_pow_iff PadicInt.irreducible_p.ne_zero PadicInt.irreducible_p.not_isUnit] at hp

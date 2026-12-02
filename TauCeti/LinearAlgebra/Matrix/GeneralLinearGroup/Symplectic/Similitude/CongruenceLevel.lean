@@ -116,8 +116,9 @@ theorem mem_Gamma_iff {f : R →+* S} {M : GSp l R} :
 theorem mem_Gamma_iff_forall_sub_one_mem_ker {f : R →+* S} {M : GSp l R} :
     M ∈ Gamma l f ↔
       ∀ i j, (((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) - 1) i j ∈ RingHom.ker f := by
-  rw [← Matrix.GeneralLinearGroup.mem_ker_map_iff, MonoidHom.mem_ker, Gamma, MonoidHom.mem_ker,
-    ← Subtype.coe_inj, coe_map, Subgroup.coe_one]
+  rw [mem_Gamma_iff, ← Matrix.GeneralLinearGroup.mem_ker_map_iff, MonoidHom.mem_ker,
+    Units.ext_iff]
+  simp
 
 /-- `Γ(f)` is normal, as a kernel. -/
 instance Gamma.normal (f : R →+* S) : (Gamma l f).Normal :=
