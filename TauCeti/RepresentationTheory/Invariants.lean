@@ -24,6 +24,7 @@ import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Finsupp
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.RepresentationTheory.Stabilizer
 
 /-!
 # Invariants of group representations
@@ -994,7 +995,42 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits
 
-universe u v
+universe w u v
+
+section InvariantsInclusion
+
+open _root_.Representation
+
+variable {k : Type u} {G : Type v} [CommRing k] [Group G] (A : Rep.{w} k G)
+  {U V W : Subgroup G}
+
+/-- Restriction of invariants along `V ≤ U`, as the inclusion `A^U ↪ A^V`. -/
+noncomputable def invariantsInclusion (hVU : V ≤ U) :
+    invariants (A.ρ.comp U.subtype) →ₗ[k] invariants (A.ρ.comp V.subtype) :=
+  Submodule.inclusion (A.ρ.invariants_comp_subtype_antitone hVU)
+
+/-- The inclusion `A^U ↪ A^V` moves no element of `A`. -/
+@[simp]
+theorem invariantsInclusion_apply_coe (hVU : V ≤ U) (m : invariants (A.ρ.comp U.subtype)) :
+    (invariantsInclusion A hVU m : A) = (m : A) :=
+  Submodule.coe_inclusion _ _
+
+/-- The inclusion of `A^U` into itself is the identity. -/
+@[simp]
+theorem invariantsInclusion_refl : invariantsInclusion A (le_refl U) = LinearMap.id := by
+  ext x : 1
+  exact Subtype.ext (invariantsInclusion_apply_coe A (le_refl U) x)
+
+/-- Inclusions of invariants compose: `A^U ↪ A^V ↪ A^W` is the inclusion `A^U ↪ A^W`. -/
+@[simp]
+theorem invariantsInclusion_comp (hWV : W ≤ V) (hVU : V ≤ U) :
+    (invariantsInclusion A hWV).comp (invariantsInclusion A hVU) =
+      invariantsInclusion A (hWV.trans hVU) := by
+  ext x : 1
+  apply Subtype.ext
+  simp only [LinearMap.comp_apply, invariantsInclusion_apply_coe]
+
+end InvariantsInclusion
 
 variable {k : Type u} {G : Type v} [Field k] [Group G] [NeZero (Nat.card G : k)]
 
