@@ -41,8 +41,8 @@ used by `D² × S¹` solid tori, so these graphs are the solid tori `S¹ × D²�
 * `TauCeti.hemisphereGraph_eq_of_norm_eq_one`: the hemispheres agree on the equator.
 * `TauCeti.norm_eq_one_of_hemisphereGraph_eq`: hemispheres of opposite signs meet only over the
   boundary of the disc.
-* `TauCeti.exists_hemisphereGraph_eq`: every point of `S²` lies on the hemisphere of the sign of
-  its last coordinate.
+* `TauCeti.exists_hemisphereGraph_eq_iff`: a point of `S²` lies on the hemisphere of sign `c`
+  exactly when `c` times its last coordinate is nonnegative.
 -/
 
 public section
@@ -157,13 +157,13 @@ theorem norm_eq_one_of_hemisphereGraph_eq {c c' : ℝ} {hc : c ^ 2 = 1} {hc' : c
     (h : hemisphereGraph hc u = hemisphereGraph hc' v) : ‖(v : ℂ)‖ = 1 :=
   norm_eq_one_of_prodHemisphereGraph_eq hcc' (Equiv.injective _ h)
 
-/-- Every point of `S²` whose last coordinate `x₂` has `0 ≤ c x₂` lies on the hemisphere of sign
-`c`, over the point `x₀ + i x₁` of the disc. -/
-theorem exists_hemisphereGraph_eq {c : ℝ} (hc : c ^ 2 = 1)
-    (x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
-    (hx : 0 ≤ c * (x : EuclideanSpace ℝ (Fin 3)) 2) : ∃ u, hemisphereGraph hc u = x := by
-  obtain ⟨u, hu⟩ := exists_prodHemisphereGraph_eq hc
-    (complexProdRealLinearIsometryEquiv.unitSphereEquiv.symm x) (by simpa using hx)
-  exact ⟨u, by rw [hemisphereGraph, hu, Equiv.apply_symm_apply]⟩
+/-- A point of `S²` lies on the hemisphere of sign `c` if and only if its last coordinate `x₂` has
+`0 ≤ c x₂`; it then lies over the point `x₀ + i x₁` of the disc. -/
+theorem exists_hemisphereGraph_eq_iff {c : ℝ} (hc : c ^ 2 = 1)
+    (x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
+    (∃ u, hemisphereGraph hc u = x) ↔ 0 ≤ c * (x : EuclideanSpace ℝ (Fin 3)) 2 := by
+  simp_rw [hemisphereGraph, ← Equiv.eq_symm_apply]
+  simpa using exists_prodHemisphereGraph_eq_iff hc
+    (complexProdRealLinearIsometryEquiv.unitSphereEquiv.symm x)
 
 end TauCeti
