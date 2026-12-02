@@ -32,19 +32,19 @@ when `S` generates the group. Every statement has its additive counterpart for `
 
 ## Main results
 
-* `SimpleGraph.mulCayley_adj_iff_of_inv_eq`: for `S⁻¹ = S` and `1 ∉ S`, `x` and `y` are adjacent
+* `TauCeti.mulCayley_adj_iff_of_inv_eq`: for `S⁻¹ = S` and `1 ∉ S`, `x` and `y` are adjacent
   exactly when `x⁻¹ * y ∈ S`.
-* `SimpleGraph.neighborSet_mulCayley`, `SimpleGraph.encard_neighborSet_mulCayley`: for every `S`,
+* `TauCeti.neighborSet_mulCayley`, `TauCeti.encard_neighborSet_mulCayley`: for every `S`,
   the neighbours of `x` are the `x * s` with `1 ≠ s ∈ S ∪ S⁻¹`, so every vertex has degree
   `|(S ∪ S⁻¹) \ {1}|` in `ℕ∞`.
-* `SimpleGraph.fintypeNeighborSetMulCayley`: the Cayley graph of a finset is locally finite, in
+* `TauCeti.fintypeNeighborSetMulCayley`: the Cayley graph of a finset is locally finite, in
   every group.
-* `SimpleGraph.isRegularOfDegree_mulCayley`: for a finite `S` with `S⁻¹ = S` and `1 ∉ S`, the
+* `TauCeti.isRegularOfDegree_mulCayley`: for a finite `S` with `S⁻¹ = S` and `1 ∉ S`, the
   Cayley graph is `|S|`-regular. The Lean statement takes a `LocallyFinite` instance on the
   Cayley graph; for a finset `S` the previous instance supplies it, also in an infinite group.
-* `SimpleGraph.mulCayley_reachable_iff`: `x` reaches `y` exactly when
+* `TauCeti.mulCayley_reachable_iff`: `x` reaches `y` exactly when
   `x⁻¹ * y ∈ Subgroup.closure S`.
-* `SimpleGraph.connected_mulCayley_iff`: the Cayley graph is connected exactly when
+* `TauCeti.connected_mulCayley_iff`: the Cayley graph is connected exactly when
   `Subgroup.closure S = ⊤`.
 
 ## References
@@ -61,9 +61,10 @@ the additive forms are new.
 
 public section
 
+open SimpleGraph
 open scoped Pointwise
 
-namespace SimpleGraph
+namespace TauCeti
 
 variable {Γ : Type*} [Group Γ]
 
@@ -106,9 +107,8 @@ instance fintypeNeighborSetMulCayley [DecidableEq Γ] (S : Finset Γ) (x : Γ) :
     Fintype ((mulCayley (S : Set Γ)).neighborSet x) :=
   Fintype.ofFinset (x • ((S ∪ S⁻¹) \ {1})) fun y ↦ by
     rw [neighborSet_mulCayley, ← Finset.mem_coe]
-    -- `push_cast` moves the coercion inside; both sides are then the same set up to unfolding.
-    push_cast
-    rfl
+    simp only [Finset.coe_smul_finset, Finset.coe_sdiff, Finset.coe_union, Finset.coe_inv,
+      Finset.coe_singleton]
 
 /-- **Cayley graphs are regular.** For a finite symmetric set `S` not containing `1`, the Cayley
 graph of `S` is regular of degree `|S|`: the neighbours of `x` are the elements `x * s` with
@@ -173,4 +173,4 @@ theorem connected_mulCayley_iff (S : Set Γ) :
   refine ⟨fun h g ↦ by simpa using (mulCayley_reachable_iff S 1 g).1 (h.preconnected 1 g),
     fun h ↦ (connected_iff _).2 ⟨fun x y ↦ (mulCayley_reachable_iff S x y).2 (h _), ⟨1⟩⟩⟩
 
-end SimpleGraph
+end TauCeti
