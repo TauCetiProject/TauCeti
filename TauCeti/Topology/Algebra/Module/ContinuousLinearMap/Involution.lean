@@ -40,7 +40,9 @@ with the boundary condition.
 * `ContinuousLinearMap.equivEigenspaceProd`: the splitting `X ≃L ker (σ - 1) × ker (σ + 1)` of a
   space by a continuous linear involution, and `ContinuousLinearMap.equivEigenspaceProd_comp`,
   which conjugates an intertwining operator to the product of its restrictions, with its
-  linear-map form `ContinuousLinearMap.prodMap_comp_equivEigenspaceProd`.
+  linear-map form `ContinuousLinearMap.prodMap_comp_equivEigenspaceProd`; so the operator is
+  bijective exactly when both restrictions are
+  (`ContinuousLinearMap.bijective_iff_bijective_restrictEigenspace_one_and_neg_one`).
 * `ContinuousLinearMap.eigenspaceNegEquiv`: a map `J` with `J² = -1` anticommuting with `σ`
   identifies the `μ`- and `-μ`-eigenspaces of `σ`, and
   `ContinuousLinearMap.restrictEigenspace_comp_eigenspaceNegEquiv` intertwines the restrictions.
@@ -162,6 +164,18 @@ theorem prodMap_comp_equivEigenspaceProd (T : X →L[𝕜] Y) {σX : X →L[𝕜
         (equivEigenspaceProd σX hσX).toLinearEquiv.toLinearMap =
       (equivEigenspaceProd σY hσY).toLinearEquiv.toLinearMap ∘ₗ (T : X →ₗ[𝕜] Y) :=
   congr(toLinearMap $(equivEigenspaceProd_comp T hσX hσY hT)).symm
+
+/-- An operator intertwining the involutions is bijective if and only if its restrictions to the
+`1`- and `-1`-eigenspaces are, since splitting conjugates it to their product. -/
+theorem bijective_iff_bijective_restrictEigenspace_one_and_neg_one (T : X →L[𝕜] Y)
+    {σX : X →L[𝕜] X} {σY : Y →L[𝕜] Y} (hσX : Function.Involutive σX)
+    (hσY : Function.Involutive σY) (hT : T.comp σX = σY.comp T) :
+    Function.Bijective T ↔ Function.Bijective (T.restrictEigenspace hT 1) ∧
+      Function.Bijective (T.restrictEigenspace hT (-1)) := by
+  have h := congr(⇑$(equivEigenspaceProd_comp T hσX hσY hT))
+  simp only [coe_comp, ContinuousLinearEquiv.coe_coe, coe_prodMap'] at h
+  rw [← (equivEigenspaceProd σY hσY).bijective.of_comp_iff', h,
+    Function.Bijective.of_comp_iff _ (equivEigenspaceProd σX hσX).bijective, Prod.map_bijective]
 
 end Involution
 
