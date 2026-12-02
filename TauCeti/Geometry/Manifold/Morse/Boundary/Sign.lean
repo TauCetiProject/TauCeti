@@ -90,6 +90,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 ## Main results
 
+* `surjective_trajectoryComparison`: under the Morse–Smale condition the comparison map is onto at
+  every point of a trajectory between distinct critical points.
 * `bijective_trajectoryComparison`: the comparison map is an isomorphism at the points of
   trajectories between critical points of consecutive index.
 * `trajectorySign_eq_one_or_eq_neg_one`: so the sign of such a trajectory is `±1`.
@@ -406,30 +408,59 @@ private theorem exists_unstableFrame_eq_smul (hMS : hX.IsMorseSmale) (hf : IsMor
   obtain ⟨c, hc⟩ := hu₃
   exact ⟨c, hu.trans (hc.symm.trans (congrArg (c • ·) hw.symm))⟩
 
+/-- **The comparison map is onto along a trajectory.** Let `X` be a Morse–Smale pseudo-gradient
+adapted to a Morse function, and `p ≠ q` critical points, with Morse charts in which `X` is
+linear. At every point `y` of `W^u(p) ∩ W^s(q)` the comparison map `Vp → ℝ × Vq` is onto,
+whatever the indices of `p` and `q`. The normal coordinates of `W^s(q)` are onto on the tangent
+space of `W^u(p)` by transversality, and the velocity `X y`, tangent to `W^u(p)` and to `W^s(q)`,
+has vanishing normal coordinates and `df_y (X y) < 0`. -/
+theorem surjective_trajectoryComparison (hMS : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+    (hpq : p ≠ q) {y : M} (hy : y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) :
+    Surjective (hX.trajectoryComparison φp φq y) := by
+  rintro ⟨t, w⟩
+  -- A vector of the unstable frame with the prescribed normal coordinates.
+  obtain ⟨u, rfl⟩ := hX.surjective_stableNormal_of_mem hφq hy.2 w
+  obtain ⟨u', hu'⟩ : ∃ u' : E, u = u' := ⟨_, rfl⟩
+  have hu : u' ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet p) y) ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet q) y) := by
+    rw [hMS.span_mtangentConeAt_sup_eq_top hy]
+    exact Submodule.mem_top
+  obtain ⟨u₁, hu₁, u₂, hu₂, hu₁₂⟩ := Submodule.mem_sup.1 hu
+  obtain ⟨v, hv⟩ := (Set.ext_iff.1 (hX.range_unstableFrame hφp hf hy.1) u₁).2 hu₁
+  have hNu₂ : hX.stableNormal φq y u₂ = 0 := (stableNormal_eq_zero_iff hφq hy.2 u₂).2 hu₂
+  have hN : hX.stableNormal φq y (hX.unstableFrame φp y v) = hX.stableNormal φq y u := by
+    rw [hv, hu', ← hu₁₂]
+    exact (((hX.stableNormal φq y).map_add u₁ u₂).trans (by rw [hNu₂, add_zero])).symm
+  -- The velocity, a vector of the unstable frame with vanishing normal coordinates.
+  have hXu : (X y : E) ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet p) y) :=
+    Submodule.subset_span (hX.mem_mtangentConeAt_of_isInvariant
+      (Flow.isInvariant_unstableSet hX.flow p) hy.1)
+  obtain ⟨v₀, hv₀⟩ := (Set.ext_iff.1 (hX.range_unstableFrame hφp hf hy.1) (X y)).2 hXu
+  have hN₀ : hX.stableNormal φq y (hX.unstableFrame φp y v₀) = 0 := by
+    rw [hv₀]
+    exact (stableNormal_eq_zero_iff hφq hy.2 _).2 (Submodule.subset_span
+      (hX.mem_mtangentConeAt_of_isInvariant (Flow.isInvariant_stableSet hX.flow q) hy.2))
+  have hd₀ : mvfderiv 𝓘(ℝ, E) f y (X y) ≠ 0 := (hX.mvfderiv_apply_lt_zero y
+    (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hpq hy)).ne
+  -- Correct the derivative of `f` along the velocity.
+  set c := (t - mvfderiv 𝓘(ℝ, E) f y (hX.unstableFrame φp y v)) / mvfderiv 𝓘(ℝ, E) f y (X y)
+  refine ⟨v + c • v₀, ?_⟩
+  rw [trajectoryComparison_apply, map_add, map_smul, map_add, map_smul, map_add, map_smul, hN,
+    hN₀, smul_zero, add_zero, hv₀, smul_eq_mul, Prod.mk.injEq]
+  exact ⟨by rw [div_mul_cancel₀ _ hd₀]; ring, rfl⟩
+
 /-- **The comparison map is an isomorphism along a trajectory.** Let `X` be a Morse–Smale
 pseudo-gradient adapted to a Morse function, and `p`, `q` critical points with
 `ind p = ind q + 1`. At every point `y` of a trajectory from `p` to `q`, the comparison map
-`Vp → ℝ × Vq` is bijective: the tangent spaces of `W^u(p)` and `W^s(q)` meet in the line spanned
-by `X y`, on which the differential of `f` does not vanish. -/
+`Vp → ℝ × Vq` is bijective: it is onto
+(`TauCeti.IsAdaptedPseudoGradient.surjective_trajectoryComparison`) between spaces of the same
+dimension. -/
 theorem bijective_trajectoryComparison (hMS : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
     (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1) {y : M}
     (hy : y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) :
     Bijective (hX.trajectoryComparison φp φq y) := by
-  have hne : p ≠ q := by rintro rfl; omega
-  have hcrit := hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hne hy
-  have hinj : Injective (hX.trajectoryComparison φp φq y) := by
-    refine (injective_iff_map_eq_zero (hX.trajectoryComparison φp φq y)).2 fun v hv ↦ ?_
-    rw [trajectoryComparison_apply, Prod.mk_eq_zero] at hv
-    -- `Fp v` is a multiple `c • X y` of the velocity, and along `X y` the differential of `f` is
-    -- nonzero, so `c = 0`.
-    obtain ⟨c, hc⟩ := exists_unstableFrame_eq_smul hφp hφq hMS hf hpq hy hv.2
-    have hc0 : c = 0 := by
-      have h := hv.1
-      rw [hc, map_smul, smul_eq_mul] at h
-      exact (mul_eq_zero.1 h).resolve_right (hX.mvfderiv_apply_lt_zero y hcrit).ne
-    rw [hc0, zero_smul] at hc
-    exact hX.injective_unstableFrame_of_mem hφp hf hy.1 (hc.trans (map_zero _).symm)
-  refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).1 hinj⟩
+  have hs := surjective_trajectoryComparison hφp hφq hMS hf (by rintro rfl; omega) hy
+  refine ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).2 hs, hs⟩
   rw [Module.finrank_prod, Module.finrank_self, φp.finrank_negativeWeight_fun,
     φq.finrank_negativeWeight_fun]
   omega
