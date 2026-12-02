@@ -35,9 +35,6 @@ Specializing `compLpₗᵢ` and `compLpL` to `RCLike.ofRealLI`, `RCLike.reCLM`, 
 defines the scalar inclusion `MeasureTheory.Lp.ofRealLI` and the real and imaginary coordinate
 operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ p μ` and `Lp 𝕜 p μ`.
 
-Convergence in `Lᵖ` gives convergence of the `Lᵖ` seminorms
-(`MeasureTheory.tendsto_eLpNorm_of_tendsto_eLpNorm_sub`).
-
 ## Main declarations
 
 * `MeasureTheory.MemLp.toLp_finsetSum'`: `hsum.toLp (∑ i ∈ s, f i) = ∑ i ∈ s, (hf i).toLp (f i)`.
@@ -335,27 +332,6 @@ theorem subsingleton_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
   exact or_congr_right (forall₂_congr fun _ _ ↦ not_imp_comm)
 
 end TauCeti
-
-namespace MeasureTheory
-
-open Filter Topology in
-/-- Convergence in the `Lᵖ` seminorm, `1 ≤ p`, gives convergence of the `Lᵖ` seminorms: if
-`‖v n - u‖ₚ → 0` then `‖v n‖ₚ → ‖u‖ₚ`. No measurability or integrability is needed, and the
-limit may be `∞`. -/
-theorem tendsto_eLpNorm_of_tendsto_eLpNorm_sub {α G ι : Type*} {m : MeasurableSpace α}
-    [NormedAddCommGroup G] {p : ℝ≥0∞} {μ : Measure α} {l : Filter ι} {v : ι → α → G} {u : α → G}
-    (hp : 1 ≤ p) (h : Tendsto (fun n ↦ eLpNorm (v n - u) p μ) l (𝓝 0)) :
-    Tendsto (fun n ↦ eLpNorm (v n) p μ) l (𝓝 (eLpNorm u p μ)) := by
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le
-    (g := fun n ↦ eLpNorm u p μ - eLpNorm (v n - u) p μ)
-    (h := fun n ↦ eLpNorm (v n - u) p μ + eLpNorm u p μ) ?_ ?_ (fun n ↦ ?_) (fun n ↦ ?_)
-  · simpa using ENNReal.Tendsto.sub tendsto_const_nhds h (Or.inr ENNReal.zero_ne_top)
-  · simpa using h.add_const (eLpNorm u p μ)
-  · rw [tsub_le_iff_right]
-    simpa using eLpNorm_sub_le (f := v n) (g := v n - u) (μ := μ) hp
-  · simpa using eLpNorm_add_le (f := v n - u) (g := u) (μ := μ) hp
-
-end MeasureTheory
 
 namespace MeasureTheory.Lp
 

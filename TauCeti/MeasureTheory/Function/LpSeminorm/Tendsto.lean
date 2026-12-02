@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
+import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Topology.UniformSpace.HeineCantor
 
 /-!
@@ -35,6 +36,9 @@ on its parameter in `L^∞`. More generally it suffices that `M ν` becomes unif
 off `K` as `ν → ν₀` within a set of parameters
 (`TauCeti.tendsto_eLpNorm_top_sub_of_continuousAt_of_norm_sub_le`), as for coefficient fields that
 also move on the noncompact part of the domain, but uniformly.
+
+For `1 ≤ p`, convergence in the `Lᵖ` seminorm gives convergence of the `Lᵖ` seminorms
+(`MeasureTheory.tendsto_eLpNorm_of_tendsto_eLpNorm_sub`).
 -/
 
 public section
@@ -131,3 +135,23 @@ theorem tendsto_eLpNorm_top_sub_of_continuousAt_of_eq {X α E : Type*} [Topologi
       heq.mono fun ν hν z hz hzK => by rw [hν z hz hzK, sub_self, norm_zero]; exact hε.le
 
 end TauCeti
+
+namespace MeasureTheory
+
+/-- Convergence in the `Lᵖ` seminorm, `1 ≤ p`, gives convergence of the `Lᵖ` seminorms: if
+`‖v n - u‖ₚ → 0` then `‖v n‖ₚ → ‖u‖ₚ`. No measurability or integrability is needed, and the
+limit may be `∞`. -/
+theorem tendsto_eLpNorm_of_tendsto_eLpNorm_sub {α G ι : Type*} {m : MeasurableSpace α}
+    [NormedAddCommGroup G] {p : ℝ≥0∞} {μ : Measure α} {l : Filter ι} {v : ι → α → G} {u : α → G}
+    (hp : 1 ≤ p) (h : Tendsto (fun n ↦ eLpNorm (v n - u) p μ) l (𝓝 0)) :
+    Tendsto (fun n ↦ eLpNorm (v n) p μ) l (𝓝 (eLpNorm u p μ)) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le
+    (g := fun n ↦ eLpNorm u p μ - eLpNorm (v n - u) p μ)
+    (h := fun n ↦ eLpNorm (v n - u) p μ + eLpNorm u p μ) ?_ ?_ (fun n ↦ ?_) (fun n ↦ ?_)
+  · simpa using ENNReal.Tendsto.sub tendsto_const_nhds h (Or.inr ENNReal.zero_ne_top)
+  · simpa using h.add_const (eLpNorm u p μ)
+  · rw [tsub_le_iff_right]
+    simpa using eLpNorm_sub_le (f := v n) (g := v n - u) (μ := μ) hp
+  · simpa using eLpNorm_add_le (f := v n - u) (g := u) (μ := μ) hp
+
+end MeasureTheory

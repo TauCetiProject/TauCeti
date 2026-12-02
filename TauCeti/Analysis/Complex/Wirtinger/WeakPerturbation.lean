@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Wirtinger.InteriorEstimate
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import TauCeti.Analysis.Sobolev.Mollification.Interior
-import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
