@@ -15,6 +15,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Group
 public import Mathlib.Topology.Algebra.Order.Floor
 public import Mathlib.Topology.UniformSpace.Real
 import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
+import Mathlib.Data.Int.Interval
 
 /-!
 # Finite real-cutoff carriers for Northcott functions
@@ -30,7 +31,8 @@ above a cutoff as the total sum minus `summatory`. In addition, shifted natural 
 `(N i : ℝ) + c ≤ x` select finitely many indices (`finite_setOf_natCast_add_le`), and for any
 Northcott function `f` into a linearly ordered topological space with the order topology, the
 sublevel sets `{i | f i ≤ t}` are eventually constant as `t → r⁺`
-(`Northcott.eventuallyEq_setOf_le_nhdsGE`).
+(`Northcott.eventuallyEq_setOf_le_nhdsGE`). Finally, `k ↦ 1 + k²` on `ℤ`, the eigenvalues of
+`1 - ∂²` on the circle of length `2π`, is Northcott (`TauCeti.northcott_one_add_sq`).
 -/
 
 public section
@@ -51,6 +53,17 @@ both `id` and `fun a ↦ a` at `.instances` transparency. -/
 instance instNorthcottId' {α : Type*} [Preorder α] [LocallyFiniteOrderBot α] :
     Northcott (fun a : α ↦ a) :=
   instNorthcottId
+
+/-- Only finitely many integers `k` have `1 + k² ≤ b`: the eigenvalues `1 + k²` of `1 - ∂²` on
+the circle of length `2π` have finite sublevel sets. -/
+theorem northcott_one_add_sq : Northcott fun k : ℤ ↦ 1 + (k : ℝ) ^ 2 where
+  finite_le b := by
+    -- `|k| ≤ k² ≤ b`, so `k` lies in `[-⌈b⌉, ⌈b⌉]`.
+    refine (Set.finite_Icc (-⌈b⌉) ⌈b⌉).subset fun k (hk : 1 + (k : ℝ) ^ 2 ≤ b) ↦ ?_
+    have hsq : ((|k| : ℤ) : ℝ) ≤ (k : ℝ) ^ 2 := by
+      exact_mod_cast Int.natCast_natAbs k ▸ Int.natAbs_le_self_sq k
+    have habs : ((|k| : ℤ) : ℝ) ≤ ⌈b⌉ := by linarith [Int.le_ceil b]
+    exact abs_le.1 (by exact_mod_cast habs)
 
 variable {ι : Type*} (N : ι → ℕ) [Northcott N]
 

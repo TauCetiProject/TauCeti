@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Homogeneous
 public import TauCeti.Analysis.Sobolev.Circle.SpectralPower
+public import TauCeti.Order.Northcott.Basic
 public import TauCeti.Order.Northcott.Prod
 
 /-!
@@ -36,18 +37,21 @@ on which that symbol is elliptic with parameter:
   lose them. The open half plane `Re λ < -1 / 2` is such a set `Λ`, and it contains `-1` and `-2`
   (`isElliptic_shiftedLaplacian_zero_halfPlane`).
 
-**The shifted Laplacian of a product of circles.** On the circle of length `2π`, `L = 1 - ∂²`
+**The circle factors of a product of circles.** On the circle of length `2π`, `L = 1 - ∂²`
 (`TauCeti.CircleSobolev.oneAddLaplacian`) has the eigenvalue `1 + k²` at the Fourier mode `e^{ikx}`
-(`oneAddLaplacian_two_pi_single`). On a product of two circles the connection Laplacian `∇*∇` is
-`∇₁*∇₁ ⊗ 1 + 1 ⊗ ∇₂*∇₂`, so `1 + ∇*∇ = L₁ ⊗ 1 + 1 ⊗ L₂ - 1`, with eigenvalue
-`(1 + k²) + (1 + l²) - 1 = 1 + k² + l²` at the mode `(k, l)`:
+(`TauCeti.CircleSobolev.oneAddLaplacian_two_pi_single`). On a product of two circles the
+connection Laplacian `∇*∇` is `∇₁*∇₁ ⊗ 1 + 1 ⊗ ∇₂*∇₂`, so `1 + ∇*∇ = L₁ ⊗ 1 + 1 ⊗ L₂ - 1`, with
+eigenvalue `(1 + k²) + (1 + l²) - 1 = 1 + k² + l²` at the mode `(k, l)`. No operator on the
+product is formalized here: these checks state the single-circle and integer facts that this
+eigenvalue computation rests on.
 
-* at `(k, l) = (1, 2)` it is `2 + 5 - 1 = 6`, not the eigenvalue `7` of `L₁ ⊗ 1 + 1 ⊗ L₂`, from
-  the eigenvalues `2` and `5` of `L` at the modes `1` and `2`
-  (`oneAddLaplacian_two_pi_single_one_two`);
-* only finitely many pairs `(k, l)` have `1 + k² + l² ≤ R²` (`finite_setOf_one_add_sq_add_sq_le`),
-  as the eigenvalues `1 + k² ≥ 1` of each factor have finite sublevel sets
-  (`northcott_one_add_sq`, combined by `Northcott.prod_add`).
+* `L` has the eigenvalues `2` and `5` at the modes `1` and `2`
+  (`oneAddLaplacian_two_pi_single_one_two`), the inputs of the product eigenvalue
+  `2 + 5 - 1 = 6` at `(k, l) = (1, 2)` (as opposed to `7` for `L₁ ⊗ 1 + 1 ⊗ L₂`); the product
+  eigenvalue itself is not formalized.
+* only finitely many integer pairs `(k, l)` have `1 + k² + l² ≤ R²`
+  (`finite_setOf_one_add_sq_add_sq_le`), as `k ↦ 1 + k²` has finite sublevel sets
+  (`TauCeti.northcott_one_add_sq`, combined by `Northcott.prod_add`).
 
 The eigenvalues `1, 1/√2, 1/√5` of `L^(-1/2)` at `k = 0, 1, 2` are
 `TauCeti.CircleSobolev.negPow_one_half_oneAddLaplacian_two_pi_single_zero_one_two`.
@@ -101,7 +105,8 @@ theorem not_isElliptic_shiftedLaplacian_of_le [Nontrivial V] (hn : n ≠ 0) {s r
   have hξ : ‖ξ‖ ^ 2 = r - s := by
     rw [PiLp.norm_single, Real.norm_eq_abs, sq_abs, Real.sq_sqrt (sub_nonneg.2 hsr)]
   have hinv := h.isInvertible 0 ξ r hr
-  rw [coefficient_shiftedLaplacian s 0 ξ hr, hξ, add_sub_cancel, sub_self, zero_smul,
+  rw [coefficient_shiftedLaplacian s 0 ξ hr, hξ] at hinv
+  simp only [add_sub_cancel, sub_self, zero_smul,
     ContinuousLinearMap.isInvertible_zero_iff] at hinv
   exact not_subsingleton V hinv.1
 
@@ -137,13 +142,18 @@ theorem coefficient_inverse_shiftedLaplacian_zero_zero_neg_two [CompleteSpace V]
 there: the low-frequency values of the resolvent symbol come from the spectral parameter. -/
 theorem not_isInvertible_normSq_zero_smul_id [Nontrivial V] :
     ¬((((‖(0 : CoordinateSpace n)‖ ^ 2 : ℝ)) : ℂ) • ContinuousLinearMap.id ℂ V).IsInvertible := by
-  rw [norm_zero, sq, mul_zero, Complex.ofReal_zero, zero_smul,
-    ContinuousLinearMap.isInvertible_zero_iff]
+  simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+    Complex.ofReal_zero, zero_smul, ContinuousLinearMap.isInvertible_zero_iff]
   exact fun h ↦ not_subsingleton V h.1
 
 /-- The open half plane `Re λ < -1 / 2` of spectral parameters. It contains `-1` and `-2`. -/
 def halfPlane : TopologicalSpace.Opens ℂ :=
   ⟨{z | z.re < -1 / 2}, isOpen_lt Complex.continuous_re continuous_const⟩
+
+/-- A spectral parameter lies in `halfPlane` exactly when its real part is below `-1 / 2`. -/
+@[simp]
+theorem mem_halfPlane {z : ℂ} : z ∈ halfPlane ↔ z.re < -1 / 2 :=
+  Iff.rfl
 
 /-- On the half plane `Re λ < -1 / 2` the symbol `‖ξ‖² - λ` of `-Δ - λ` is elliptic with
 parameter, and this half plane contains the spectral parameters `-1` and `-2` of the
@@ -152,12 +162,8 @@ theorem isElliptic_shiftedLaplacian_zero_halfPlane :
     (shiftedLaplacian V 0 : ParameterSymbol n halfPlane V V 2).IsElliptic ∧
       (-1 : ℂ) ∈ halfPlane ∧ (-2 : ℂ) ∈ halfPlane := by
   refine ⟨isElliptic_shiftedLaplacian_of_re_le (δ := 1 / 2) (by norm_num) fun z hz ↦ ?_, ?_, ?_⟩
-  · have hz' : z.re < -1 / 2 := hz
-    linarith
-  · change (-1 : ℂ).re < -1 / 2
-    norm_num
-  · change (-2 : ℂ).re < -1 / 2
-    norm_num
+  · linarith [mem_halfPlane.1 hz]
+  all_goals norm_num [mem_halfPlane]
 
 end Resolvent
 
@@ -169,17 +175,10 @@ open CircleSobolev
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
 
-/-- On the circle of length `2π`, `L = 1 - ∂²` multiplies the Fourier monomial `x e^{ikx}` by
-`1 + k²`. -/
-theorem oneAddLaplacian_two_pi_single (k : ℤ) (x : F) :
-    oneAddLaplacian F (2 * π) ⟨single k x, single_mem_domain_oneAddLaplacian k x⟩ =
-      ((1 + (k : ℝ) ^ 2 : ℝ) : ℂ) • single k x := by
-  rw [oneAddLaplacian_single, mul_div_cancel_left₀ _ two_pi_pos.ne']
-
 /-- **The eigenvalues at the modes `1` and `2`.** On the circle of length `2π`, `L = 1 - ∂²` has
-the eigenvalues `2` and `5` at the Fourier modes `k = 1` and `k = 2`. At the mode `(1, 2)` of a
-product of two such circles, `1 + ∇*∇ = L₁ ⊗ 1 + 1 ⊗ L₂ - 1` therefore has the eigenvalue
-`2 + 5 - 1 = 6`, not the eigenvalue `7` of `L₁ ⊗ 1 + 1 ⊗ L₂`. -/
+the eigenvalues `2` and `5` at the Fourier modes `k = 1` and `k = 2`. These are the inputs of the
+eigenvalue `2 + 5 - 1 = 6` of `1 + ∇*∇ = L₁ ⊗ 1 + 1 ⊗ L₂ - 1` at the mode `(1, 2)` of a product of
+two such circles; that product operator and its eigenvalue are not formalized here. -/
 theorem oneAddLaplacian_two_pi_single_one_two (x : F) :
     oneAddLaplacian F (2 * π) ⟨single 1 x, single_mem_domain_oneAddLaplacian 1 x⟩ =
         (2 : ℂ) • single 1 x ∧
@@ -187,33 +186,15 @@ theorem oneAddLaplacian_two_pi_single_one_two (x : F) :
         (5 : ℂ) • single 2 x := by
   refine ⟨?_, ?_⟩ <;> rw [oneAddLaplacian_two_pi_single] <;> norm_num
 
-/-- The eigenvalues `1 + k²` of `1 - ∂²` on the circle of length `2π` have finite sublevel sets:
-only finitely many `k` have `1 + k² ≤ b`. -/
-theorem northcott_one_add_sq : Northcott fun k : ℤ ↦ 1 + (k : ℝ) ^ 2 where
-  finite_le b := by
-    -- `|k| ≤ k² ≤ b`, so `k` lies in `[-⌈b⌉, ⌈b⌉]`.
-    refine (Set.finite_Icc (-⌈b⌉) ⌈b⌉).subset fun k (hk : 1 + (k : ℝ) ^ 2 ≤ b) ↦ ?_
-    have habs : |(k : ℝ)| ≤ ⌈b⌉ := by
-      have h1 : |(k : ℝ)| ≤ (k : ℝ) ^ 2 := by
-        rw [← sq_abs]
-        rcases eq_or_ne k 0 with rfl | hk0
-        · simp
-        · have : (1 : ℝ) ≤ |(k : ℝ)| := by
-            rw [← Int.cast_abs]
-            exact_mod_cast Int.one_le_abs hk0
-          nlinarith
-      linarith [Int.le_ceil b]
-    rw [← Int.cast_abs] at habs
-    exact abs_le.1 (by exact_mod_cast habs)
-
-/-- **Finitely many product modes below every level.** Only finitely many integer pairs
-`(k, l)` have `1 + k² + l² ≤ R²`, the eigenvalue of `1 + ∇*∇` on a product of two circles of
-length `2π` at the mode `(k, l)` being `1 + k² + l²`. -/
+/-- **Finitely many integer pairs below every level.** Only finitely many integer pairs `(k, l)`
+have `1 + k² + l² ≤ R²`. On a product of two circles of length `2π`, `1 + k² + l²` is the
+eigenvalue of `1 + ∇*∇` at the mode `(k, l)`; that link to the product operator is not
+formalized here. -/
 theorem finite_setOf_one_add_sq_add_sq_le (R : ℝ) :
     {p : ℤ × ℤ | 1 + (p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2 ≤ R ^ 2}.Finite := by
-  have := northcott_one_add_sq
-  refine ((Northcott.prod_add (fun k : ℤ ↦ 1 + (k : ℝ) ^ 2)
-    fun k : ℤ ↦ 1 + (k : ℝ) ^ 2).finite_le (R ^ 2 + 1)).subset fun p hp ↦ ?_
+  refine ((@Northcott.prod_add _ _ _ _ _ _ (fun k : ℤ ↦ 1 + (k : ℝ) ^ 2)
+    (fun k : ℤ ↦ 1 + (k : ℝ) ^ 2) northcott_one_add_sq northcott_one_add_sq).finite_le
+      (R ^ 2 + 1)).subset fun p hp ↦ ?_
   simp only [Set.mem_ofPred_eq] at hp ⊢
   linarith
 
