@@ -49,6 +49,29 @@ theorem prod_dvd_of_subset_primeFactors {n : ℕ} {s : Finset ℕ} (h : s ⊆ n.
     ∏ p ∈ s, p ∣ n :=
   (Finset.prod_dvd_prod_of_subset _ _ id h).trans (prod_primeFactors_dvd n)
 
+/-- A nonzero natural number with at most two distinct prime factors divides a product of two
+prime powers. -/
+theorem exists_dvd_prime_pow_mul_prime_pow_of_card_primeFactors_le_two {n : ℕ}
+    (hn : n ≠ 0) (h : n.primeFactors.card ≤ 2) :
+    ∃ p q a b : ℕ, p.Prime ∧ q.Prime ∧ n ∣ p ^ a * q ^ b := by
+  have htwo : 2 ≤ (n.primeFactors ∪ ({2, 3} : Finset ℕ)).card := calc
+    2 = ({2, 3} : Finset ℕ).card := (Finset.card_pair_eq_two_iff.mpr (by decide)).symm
+    _ ≤ _ := Finset.card_le_card Finset.subset_union_right
+  obtain ⟨t, hcontains, hsubset, hcard⟩ :=
+    Finset.exists_subsuperset_card_eq Finset.subset_union_left h htwo
+  obtain ⟨p, q, hpq, rfl⟩ := Finset.card_eq_two.mp hcard
+  have hprime (r : ℕ) (hr : r ∈ ({p, q} : Finset ℕ)) : r.Prime := by
+    rcases Finset.mem_union.mp (hsubset hr) with hr | hr
+    · exact prime_of_mem_primeFactors hr
+    · simp only [Finset.mem_insert, Finset.mem_singleton] at hr
+      rcases hr with rfl | rfl
+      · exact prime_two
+      · exact prime_three
+  have hdiv := (dvd_prod_primeFactors_pow_self hn).trans
+    (pow_dvd_pow_of_dvd (Finset.prod_dvd_prod_of_subset _ _ id hcontains) n)
+  refine ⟨p, q, n, n, hprime p (by simp), hprime q (by simp), ?_⟩
+  simpa only [Finset.prod_pair hpq, id_eq, mul_pow] using hdiv
+
 /-- **Coprimality only sees the prime factors.** For nonzero `L`, a number is coprime to the
 product of the prime factors of `L` exactly when it is coprime to `L`. -/
 @[simp]

@@ -26,7 +26,7 @@ namespace TauCeti
 example : Group.IsSolvable (alternatingGroup (Fin 4)) := by
   apply isSolvable_of_card_primeFactors_le_two
   simp only [alternatingGroup.card_of_card_eq_four (α := Fin 4) (by simp),
-    Nat.primeFactors, Nat.primeFactorsList_ofNat]
+    ← Nat.toFinset_factors, Nat.primeFactorsList_ofNat]
   decide
 
 example : Group.IsSolvable (DihedralGroup 6) := by
@@ -37,7 +37,7 @@ example : (Nat.card (alternatingGroup (Fin 5))).primeFactors.card = 3 := by
   have horder : Nat.card (alternatingGroup (Fin 5)) = 60 := by
     rw [nat_card_alternatingGroup, Nat.card_fin]
     decide
-  simp only [horder, Nat.primeFactors, Nat.primeFactorsList_ofNat]
+  simp only [horder, ← Nat.toFinset_factors, Nat.primeFactorsList_ofNat]
   decide
 
 example : ¬ Group.IsSolvable (alternatingGroup (Fin 5)) := by
