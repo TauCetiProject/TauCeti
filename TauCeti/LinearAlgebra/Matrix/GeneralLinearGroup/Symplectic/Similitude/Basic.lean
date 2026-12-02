@@ -50,6 +50,10 @@ commutes with it; this is the reduction map used to define congruence level subg
 
 * `TauCeti.GSp.mul_J_mul_transpose` and `TauCeti.GSp.transpose_mul_J_mul`: the defining
   identities `γ J γᵀ = c(γ) • J` and `γᵀ J γ = c(γ) • J`.
+* `TauCeti.GSp.mem_iff_exists_smul`: for nonempty `l`, an invertible matrix scaling `J` by any
+  scalar is a similitude.
+* `TauCeti.GSp.map_mem_iff`: along an injective ring morphism, similitudes are detected after
+  change of value ring.
 * `TauCeti.GSp.ker_multiplier`: the kernel of the multiplier is the symplectic group.
 * `TauCeti.GSp.multiplier_surjective`: the multiplier is surjective.
 * `TauCeti.GSp.det_eq_multiplier_pow`: `det γ = c(γ) ^ g`.
@@ -125,6 +129,23 @@ theorem star_mem [StarRing R] [TrivialStar R] {M : GL (l ⊕ l) R} (hM : M ∈ G
   refine ⟨c, ?_⟩
   rw [Units.coe_star, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
     transpose_transpose, hc]
+
+/-- **Membership with a scalar multiplier**: for nonempty `l`, an invertible matrix is a
+similitude as soon as it scales `J` by some scalar `d`, which is then automatically a unit. -/
+theorem mem_iff_exists_smul [Nonempty l] {M : GL (l ⊕ l) R} :
+    M ∈ GSp l R ↔ ∃ d : R,
+      (M : Matrix (l ⊕ l) (l ⊕ l) R) * J l R * (M : Matrix (l ⊕ l) (l ⊕ l) R)ᵀ = d • J l R := by
+  refine ⟨fun ⟨c, hc⟩ ↦ ⟨c, hc⟩, fun ⟨d, hd⟩ ↦ ?_⟩
+  -- Taking determinants, `d ^ (2g) * det J = (det γ) ^ 2 * det J`, and `det J` is a unit.
+  have hJ : IsUnit (J l R).det := .of_mul_eq_one _ (J_det_mul_J_det l R)
+  have hM : IsUnit (M : Matrix (l ⊕ l) (l ⊕ l) R).det :=
+    (Matrix.isUnit_iff_isUnit_det _).1 M.isUnit
+  have hpow : IsUnit (d ^ Fintype.card (l ⊕ l)) := by
+    have h := congrArg Matrix.det hd
+    rw [det_smul, det_mul, det_mul, det_transpose] at h
+    exact isUnit_of_mul_isUnit_left (h ▸ (hM.mul hJ).mul hM)
+  obtain ⟨u, hu⟩ := (isUnit_pow_iff Fintype.card_ne_zero).1 hpow
+  exact ⟨u, hu ▸ hd⟩
 
 variable (l R) in
 /-- Every symplectic matrix is a similitude, with multiplier `1`. -/
@@ -271,6 +292,28 @@ theorem map_mem (f : R →+* S) {M : GL (l ⊕ l) R} (hM : M ∈ GSp l R) :
     Matrix.GeneralLinearGroup.map f M ∈ GSp l S := by
   obtain ⟨c, hc⟩ := hM
   exact ⟨Units.map (f : R →* S) c, map_mul_J_mul_transpose_map_eq_smul f hc⟩
+
+/-- **Similitudes are detected after an injective change of value ring**: for injective `f`, an
+invertible matrix over `R` is a similitude exactly when its image over `S` is. -/
+theorem map_mem_iff {f : R →+* S} (hf : Function.Injective f) {M : GL (l ⊕ l) R} :
+    Matrix.GeneralLinearGroup.map f M ∈ GSp l S ↔ M ∈ GSp l R := by
+  refine ⟨fun hM ↦ ?_, map_mem f⟩
+  obtain _ | ⟨⟨i⟩⟩ := isEmpty_or_nonempty l
+  · exact ⟨1, Subsingleton.elim _ _⟩
+  -- The multiplier `c` of the image is `f` of minus the `(inl i, inr i)` entry of `γ J γᵀ`.
+  obtain ⟨c, hc⟩ := hM
+  have hN : ((M : Matrix (l ⊕ l) (l ⊕ l) R) * J l R * (M : Matrix (l ⊕ l) (l ⊕ l) R)ᵀ).map f =
+      (c : S) • J l S := by
+    simpa [Matrix.map_mul, Matrix.transpose_map] using hc
+  obtain ⟨d, hd_def⟩ : ∃ d : R, d = -((M : Matrix (l ⊕ l) (l ⊕ l) R) * J l R *
+      (M : Matrix (l ⊕ l) (l ⊕ l) R)ᵀ) (Sum.inl i) (Sum.inr i) := ⟨_, rfl⟩
+  have hd : (d • J l R).map f = (c : S) • J l S := by
+    have hJ : J l S (Sum.inl i) (Sum.inr i) = -1 := by simp [Matrix.J]
+    have h := congrFun (congrFun hN (Sum.inl i)) (Sum.inr i)
+    rw [Matrix.map_apply, Matrix.smul_apply, hJ, smul_eq_mul, mul_neg, mul_one] at h
+    rw [Matrix.map_smul' _ _ _ (map_mul f), map_J, hd_def, map_neg, h, neg_neg]
+  have : Nonempty l := ⟨i⟩
+  exact mem_iff_exists_smul.2 ⟨d, Matrix.map_injective hf (hN.trans hd.symm)⟩
 
 variable (l) in
 /-- The group morphism between similitude groups induced by a ring morphism of value rings: the

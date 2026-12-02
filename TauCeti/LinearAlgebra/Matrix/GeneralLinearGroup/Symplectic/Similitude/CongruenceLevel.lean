@@ -12,9 +12,10 @@ public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 -- Non-public, used only in the proofs: blocks of the identity and of entrywise images, the Levi
 -- embedding used to lift the upper-left block, lifting invertible matrices along a local ring
--- hom, and the locality of truncation modulo `p ^ m`.
+-- hom, the kernel of entrywise reduction, and the locality of truncation modulo `p ^ m`.
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Levi
 import TauCeti.NumberTheory.Padics.RingHoms
 
@@ -64,7 +65,8 @@ whole group.
 ## Main results
 
 * `TauCeti.GSp.mem_Gamma_iff`, `TauCeti.GSp.mem_Gamma1_iff`, `TauCeti.GSp.mem_Gamma0_iff`: the
-  congruence conditions.
+  congruence conditions; `TauCeti.GSp.mem_Gamma_iff_forall_sub_one_mem_ker` restates the first
+  through the kernel of `f`.
 * `TauCeti.GSp.Gamma_le_Gamma1`, `TauCeti.GSp.Gamma1_le_Gamma0`: `Γ(f) ⊆ Γ₁(f) ⊆ Γ₀(f)`.
 * `TauCeti.GSp.Gamma.normal`, `TauCeti.GSp.Gamma0.normal_Gamma1`: the two normalities.
 * `TauCeti.GSp.Gamma0.mem_ker_upperLeftHom_iff`: the kernel of the upper-left block on `Γ₀(f)`
@@ -109,6 +111,13 @@ variable {l}
 theorem mem_Gamma_iff {f : R →+* S} {M : GSp l R} :
     M ∈ Gamma l f ↔ ((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R).map f = 1 := by
   simp [Gamma, ← Subtype.coe_inj, Units.ext_iff]
+
+/-- Membership in `Γ(f)` depends only on the kernel of `f`: every entry of `γ - 1` lies in it. -/
+theorem mem_Gamma_iff_forall_sub_one_mem_ker {f : R →+* S} {M : GSp l R} :
+    M ∈ Gamma l f ↔
+      ∀ i j, (((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) - 1) i j ∈ RingHom.ker f := by
+  rw [← Matrix.GeneralLinearGroup.mem_ker_map_iff, MonoidHom.mem_ker, Gamma, MonoidHom.mem_ker,
+    ← Subtype.coe_inj, coe_map, Subgroup.coe_one]
 
 /-- `Γ(f)` is normal, as a kernel. -/
 instance Gamma.normal (f : R →+* S) : (Gamma l f).Normal :=
