@@ -31,7 +31,8 @@ file passes to the whole cylinder.
   energy of `u` over the strip `ℝ × [0, 1]` is `A₁ - A₂`
   (`SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_eq_of_tendsto_of_mextDeriv_eq`).
   The energy is a Lebesgue integral of the nonnegative energy density, so its finiteness is part
-  of the conclusion, not a hypothesis.
+  of the conclusion, not a hypothesis. Moreover `A₂ ≤ A₁`
+  (`SmoothTwoForm.IsNondegenerate.le_of_tendsto_of_mextDeriv_eq`).
 * If the loops `u(s, ·)` converge in `C¹` to loops `x₀` as `s → -∞` and `x₁` as `s → ∞`, in the
   sense that their points and `t`-velocities converge in the tangent bundle jointly in `(s, t)`,
   then these limits are the actions of `x₀` and `x₁`
@@ -52,6 +53,8 @@ here.
   converge to the action of the limit loop.
 * `SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_eq_of_tendsto_of_mextDeriv_eq`:
   the energy of a Floer cylinder is the difference of the limits of the actions of its loops.
+* `SmoothTwoForm.IsNondegenerate.le_of_tendsto_of_mextDeriv_eq`: the limit of the actions of the
+  loops of a Floer cylinder at `s = ∞` is at most that at `s = -∞`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_eq_sub_of_mextDeriv_eq`:
   the energy of a Floer cylinder is the difference of the actions of its asymptotic loops.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.neg_pathIntegral_sub_integral_le_of_mextDeriv_eq`: the
@@ -224,6 +227,37 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_sub_of_mextDeriv_eq
     (tendsto_neg_pathIntegral_sub_integral (α.isSmoothForm.of_le (by simp)) hH.continuous
       (.of_forall hloop) hlim₁)
 
+/-- **The action decreases along a Floer cylinder for an exact form, from the limits of the
+actions.** Under the hypotheses of
+`TauCeti.SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_eq_of_tendsto_of_mextDeriv_eq`,
+if the actions `A_H(u(s, ·)) = -∫_{u(s, ·)} α - ∫₀¹ H(t, u(s, t)) dt` tend to `A₁` as `s → -∞` and
+to `A₂` as `s → ∞`, then `A₂ ≤ A₁`. -/
+theorem IsNondegenerate.le_of_tendsto_of_mextDeriv_eq
+    (hω : ω.IsNondegenerate) (hα : mextDeriv α.val = ω.val)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u)
+    (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (H z.2) (u z)) = 0)
+    {A₁ A₂ : ℝ}
+    (hbot : Tendsto (fun s ↦ -pathIntegral α.val (fun t ↦ u (s, t)) 0 1 -
+      ∫ t in 0..1, H t (u (s, t))) atBot (𝓝 A₁))
+    (htop : Tendsto (fun s ↦ -pathIntegral α.val (fun t ↦ u (s, t)) 0 1 -
+      ∫ t in 0..1, H t (u (s, t))) atTop (𝓝 A₂)) :
+    A₂ ≤ A₁ := by
+  have hn : Tendsto (fun n : ℕ ↦ (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
+  -- On each rectangle `[-n, n] × [0, 1]` the energy is nonnegative and is the drop of the action.
+  refine le_of_tendsto_of_tendsto' (htop.comp hn) (hbot.comp (tendsto_neg_atTop_atBot.comp hn))
+    fun n ↦ ?_
+  have h := (hω.integral_floerEnergyDensity_Icc_neg_nonneg_and_lintegral_eq hH
+      (hu.of_le one_le_two) J hJ hfloer n).1
+  rw [hω.integral_floerEnergyDensity_eq_sub_of_mextDeriv_eq hα hH hu hper
+    (neg_le_self n.cast_nonneg)] at h
+  simp only [comp_apply]
+  linarith
+
 /-- **The action decreases along a Floer cylinder for an exact form.** Under the hypotheses of
 `TauCeti.SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_eq_sub_of_mextDeriv_eq`, the
 action `A_H(γ) = -∫_γ α - ∫₀¹ H(t, γ(t)) dt` of the asymptotic loop `x₁` at `s = ∞` is at most that
@@ -246,21 +280,13 @@ theorem IsNondegenerate.neg_pathIntegral_sub_integral_le_of_mextDeriv_eq
       (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x₁ t, Manifold.curveVelocity I x₁ t⟩)) :
     -pathIntegral α.val x₁ 0 1 - ∫ t in 0..1, H t (x₁ t) ≤
       -pathIntegral α.val x₀ 0 1 - ∫ t in 0..1, H t (x₀ t) := by
-  have hα₀ : IsSmoothForm I 0 α.val := α.isSmoothForm.of_le (by simp)
   have hloop (s : ℝ) : ContMDiff 𝓘(ℝ, ℝ) I 1 fun t ↦ u (s, t) :=
     (hu.of_le one_le_two).comp (contDiff_const.prodMk contDiff_id).contMDiff
-  have hbot := tendsto_neg_pathIntegral_sub_integral hα₀ hH.continuous (.of_forall hloop) hlim₀
-  have htop := tendsto_neg_pathIntegral_sub_integral hα₀ hH.continuous (.of_forall hloop) hlim₁
-  have hn : Tendsto (fun n : ℕ ↦ (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
-  -- On each rectangle `[-n, n] × [0, 1]` the energy is nonnegative and is the drop of the action.
-  refine le_of_tendsto_of_tendsto' (htop.comp hn) (hbot.comp (tendsto_neg_atTop_atBot.comp hn))
-    fun n ↦ ?_
-  have h := (hω.integral_floerEnergyDensity_Icc_neg_nonneg_and_lintegral_eq hH
-      (hu.of_le one_le_two) J hJ hfloer n).1
-  rw [hω.integral_floerEnergyDensity_eq_sub_of_mextDeriv_eq hα hH hu hper
-    (neg_le_self n.cast_nonneg)] at h
-  simp only [comp_apply]
-  linarith
+  exact hω.le_of_tendsto_of_mextDeriv_eq hα hH hu hper J hJ hfloer
+    (tendsto_neg_pathIntegral_sub_integral (α.isSmoothForm.of_le (by simp)) hH.continuous
+      (.of_forall hloop) hlim₀)
+    (tendsto_neg_pathIntegral_sub_integral (α.isSmoothForm.of_le (by simp)) hH.continuous
+      (.of_forall hloop) hlim₁)
 
 end SmoothTwoForm
 
