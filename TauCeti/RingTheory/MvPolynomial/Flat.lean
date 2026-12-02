@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.RingTheory.MvPolynomial.Basic
+import TauCeti.Algebra.MvPolynomial.Variables
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -36,7 +37,8 @@ Frobenius lifts of the shape `X i ↦ X i ^ p + p * X j`, as on free `δ`-rings.
   `MvPolynomial τ R →+* MvPolynomial σ R`.
 * `MvPolynomial.adjoinRootEquivOfNotMemVars`: for `i ∉ w.vars`, the ring isomorphism
   `R'[T] ⧸ (T ^ n + w - X i) ≃+* MvPolynomial σ R` over `R' = MvPolynomial σ R` sending `T` to
-  `X i`, under which the structure map is the substitution of `X i ^ n + w` for `X i`.
+  `X i`, under which the structure map is the substitution of `X i ^ n + w` for `X i`; its
+  inverse sends `X i` to `T` and fixes every other variable.
 * `MvPolynomial.faithfullyFlat_aeval_update_X_pow_add`: substituting `X i ^ n + w` for `X i`, with
   `0 < n` and `i ∉ w.vars`, is a faithfully flat endomorphism of `MvPolynomial σ R`.
 -/
@@ -81,18 +83,12 @@ section AdjoinRoot
 
 variable {R σ : Type*} [CommRing R] [DecidableEq σ] {i : σ} {w : MvPolynomial σ R}
 
-/-- If `w` does not involve the variable `X i`, then substituting any `v` for `X i` fixes `w`. -/
-private theorem aeval_update_eq_self (hw : i ∉ w.vars) (v : MvPolynomial σ R) :
-    aeval (Function.update X i v) w = w := by
-  simpa using hom_congr_vars (f₁ := (aeval (Function.update X i v)).toRingHom)
-    (f₂ := RingHom.id _) (by ext; simp)
-    (fun j hj _ ↦ by simp [Function.update_of_ne (show j ≠ i from fun h ↦ hw (h ▸ hj))]) rfl
-
 /-- `X i` is a root of `T ^ n + (w - X i)` after substituting `X i ^ n + w` for `X i`. -/
 private theorem eval₂_aeval_update_X_pow_add (hw : i ∉ w.vars) (n : ℕ) :
     (Polynomial.X ^ n + Polynomial.C (w - X i)).eval₂
       (aeval (Function.update X i (X i ^ n + w))).toRingHom (X i) = 0 := by
-  simp [aeval_update_eq_self hw]
+  simp [aeval_eq_self_of_forall_mem_vars (f := Function.update X i (X i ^ n + w)) fun j hj ↦
+    Function.update_of_ne (show j ≠ i from fun h ↦ hw (h ▸ hj)) _ _]
 
 /-- The ring homomorphism `MvPolynomial σ R →+* R'[T] ⧸ (T ^ n + w - X i)` over
 `R' = MvPolynomial σ R` sending `X i` to `T` and every other variable `X j` to `X j`. -/
@@ -174,6 +170,20 @@ theorem adjoinRootEquivOfNotMemVars_comp_algebraMap (hw : i ∉ w.vars) (n : ℕ
       (aeval (Function.update X i (X i ^ n + w)) :
         MvPolynomial σ R →ₐ[R] MvPolynomial σ R).toRingHom :=
   RingHom.ext (adjoinRootEquivOfNotMemVars_of hw n)
+
+/-- The inverse of `MvPolynomial.adjoinRootEquivOfNotMemVars` sends `X i` to the adjoined root
+`T`. -/
+@[simp]
+theorem adjoinRootEquivOfNotMemVars_symm_X_self (hw : i ∉ w.vars) (n : ℕ) :
+    (adjoinRootEquivOfNotMemVars hw n).symm (X i) = AdjoinRoot.root _ :=
+  toAdjoinRoot_X_self n
+
+/-- The inverse of `MvPolynomial.adjoinRootEquivOfNotMemVars` sends a variable `X j` with `j ≠ i`
+to the class of the constant `X j`. -/
+@[simp]
+theorem adjoinRootEquivOfNotMemVars_symm_X_of_ne (hw : i ∉ w.vars) (n : ℕ) {j : σ} (hj : j ≠ i) :
+    (adjoinRootEquivOfNotMemVars hw n).symm (X j) = AdjoinRoot.of _ (X j) :=
+  toAdjoinRoot_X_of_ne n hj
 
 end AdjoinRoot
 
