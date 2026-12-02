@@ -12,12 +12,13 @@ public import TauCeti.Analysis.Distribution.Rectifiable.Integral
 
 A locally integral current minimizes locally when compactly supported integral boundary
 perturbations cannot decrease its mass in the comparison region. This file defines that
-comparison and proves restriction to smaller minimization regions, vanishing of locally
-minimizing boundaries with compact integral fillings.
+homological comparison and proves that minimization restricts to smaller regions and that a
+locally minimizing boundary with a compactly supported integral filling vanishes.
 
 ## References
 
-* L. Simon, *Lectures on Geometric Measure Theory*, Definition 33.1 (local mass minimization).
+* L. Simon, *Lectures on Geometric Measure Theory*, Definition 33.1. We use a homological
+  variant allowing only boundaries of integral currents supported in the comparison region.
 * H. Federer, *Geometric Measure Theory*, §5.4 (mass-minimizing currents).
 -/
 
@@ -35,7 +36,9 @@ local notation "𝒞[" k "]" => 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] �
 
 /-- A locally integral current minimizes mass on `U` if adding the boundary of a compactly
 supported integral current in a relatively compact open comparison region cannot decrease mass
-there. -/
+there. This is a homological variant of Simon's Definition 33.1: the filling current itself
+must be supported in the comparison region, so arbitrary compactly supported cycles are not
+admissible perturbations. -/
 def IsLocallyMassMinimizingOn (T : 𝒞[k]) (U : Set E) : Prop :=
   IsLocallyIntegral T ∧
     ∀ W : Set E, IsOpen W → IsCompact (closure W) → closure W ⊆ U ∩ (Ω : Set E) →
@@ -71,6 +74,7 @@ theorem IsLocallyMassMinimizingOn.mono {T : 𝒞[k]} {U U' : Set E}
     hT.localMass_le hWo hWc (hW.trans (inter_subset_inter_left _ h)) hQ hQW
 
 /-- The zero locally integral current minimizes mass on every set. -/
+@[simp]
 theorem isLocallyMassMinimizingOn_zero (U : Set E) :
     IsLocallyMassMinimizingOn (0 : 𝒞[k]) U := by
   refine .of_le isLocallyIntegral_zero fun W _ _ _ Q _ _ ↦ ?_

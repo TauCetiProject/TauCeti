@@ -18,6 +18,16 @@ continuous real function with compact support in `U ∩ Ω`. The mass bounds are
 a countably generated filter; regional convergence is required only on open sets whose closures
 lie in `U ∩ Ω` and whose frontiers have zero limit mass. The layer-cake formula uses convergence
 at almost every superlevel set: only countably many levels can carry positive limit mass.
+
+This is a local version of the portmanteau criterion for continuity sets, analogous to
+condition (B) in Mathlib's `MeasureTheory.Measure.Portmanteau`. The proof follows the
+continuity-set-to-integral implication of Billingsley's portmanteau theorem, using layer cake
+and dominated convergence with a local mass bound.
+
+## References
+
+* P. Billingsley, *Convergence of Probability Measures*, second edition, Theorem 2.1
+  (the portmanteau theorem for probability measures; here adapted to locally finite mass measures).
 -/
 
 public section
