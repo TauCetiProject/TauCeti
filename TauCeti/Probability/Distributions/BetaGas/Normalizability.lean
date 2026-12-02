@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.BetaGas.Basic
-import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.SpecialFunctions.Log.Limits
+import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
+import TauCeti.MeasureTheory.Integral.Asymptotics
 
 /-!
 # Normalizability of the finite beta gas
@@ -14,8 +16,9 @@ import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 For a continuous potential, `0 < β ≤ β'`, and `1 < β'`, the weight is integrable if
 `2 * β' / β < liminf_{|x| → ∞} V x / log |x|`, where the liminf is in the extended reals.
 The Vandermonde product contributes a coordinate power `β * (n - 1)`; the growth assumption
-dominates it by a power with exponent below `-1`, uniformly in `n`. The partition function is
-then positive and the beta-gas measure is a probability. The Gaussian case is a specialization.
+dominates it by a power with exponent below `-1` for every positive `n`. The empty configuration
+at `n = 0` is handled separately. The partition function is then positive and the beta-gas
+measure is a probability. The Gaussian case is a specialization.
 For a fixed `n`, a separate result requires only the corresponding exponent to be below `-1`,
 allowing weaker growth than the uniform-in-size condition.
 
@@ -34,9 +37,9 @@ open MeasureTheory Real Set
 namespace TauCeti.Probability
 
 /-- Bound the Vandermonde interaction by a product of one-coordinate powers. -/
-theorem betaGasVandermonde_le_coord_prod (n : ℕ) {β : ℝ} (hβ : 0 ≤ β)
+theorem prod_abs_sub_rpow_le_coord_prod (n : ℕ) {β : ℝ} (hβ : 0 ≤ β)
     (x : Fin n → ℝ) :
-    (∏ z ∈ betaGasPairs n, |x z.1 - x z.2| ^ β) ≤
+    (∏ i : Fin n, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ β) ≤
       ∏ i : Fin n, (1 + |x i|) ^ (β * ((n - 1 : ℕ) : ℝ)) := by
   classical
   let f : Fin n → ℝ := fun i => 1 + |x i|
@@ -46,18 +49,22 @@ theorem betaGasVandermonde_le_coord_prod (n : ℕ) {β : ℝ} (hβ : 0 ≤ β)
     simp only [sub_zero, zero_sub, abs_neg] at h
     nlinarith [abs_nonneg (x i), abs_nonneg (x j)]
   calc
-    _ ≤ ∏ z ∈ betaGasPairs n, (f z.1 ^ β * f z.2 ^ β) := by
+    _ ≤ ∏ i : Fin n, ∏ j ∈ Finset.Ioi i, (f i ^ β * f j ^ β) := by
       apply Finset.prod_le_prod₀
-      · intro z _
+      · intro i _
         positivity
-      intro z _
+      intro i _
+      apply Finset.prod_le_prod₀
+      · intro j _
+        positivity
+      intro j _
       calc
-        |x z.1 - x z.2| ^ β ≤ (f z.1 * f z.2) ^ β :=
-          Real.rpow_le_rpow (abs_nonneg _) (hdiff z.1 z.2) hβ
-        _ = f z.1 ^ β * f z.2 ^ β :=
+        |x i - x j| ^ β ≤ (f i * f j) ^ β :=
+          Real.rpow_le_rpow (abs_nonneg _) (hdiff i j) hβ
+        _ = f i ^ β * f j ^ β :=
           Real.mul_rpow (by positivity) (by positivity)
     _ = ∏ i : Fin n, (f i ^ β) ^ (n - 1) :=
-      betaGasPairs_prod_mul n (fun i => f i ^ β)
+      prod_prod_Ioi_mul_eq_prod_pow n (fun i => f i ^ β)
     _ = ∏ i : Fin n, f i ^ (β * ((n - 1 : ℕ) : ℝ)) := by
       apply Finset.prod_congr rfl
       intro i _
@@ -73,9 +80,9 @@ theorem betaGasWeight_le_coord_prod (n : ℕ) {β : ℝ} (hβ : 0 ≤ β)
   classical
   let a : ℝ := β * (n : ℝ) / 2
   let p : ℝ := β * ((n - 1 : ℕ) : ℝ)
-  have hvander : (∏ z ∈ betaGasPairs n, |x z.1 - x z.2| ^ β) ≤
+  have hvander : (∏ i : Fin n, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ β) ≤
       ∏ i : Fin n, (1 + |x i|) ^ p :=
-    betaGasVandermonde_le_coord_prod n hβ x
+    prod_abs_sub_rpow_le_coord_prod n hβ x
   have hexp : exp (-(β * (n : ℝ) / 2) * ∑ i : Fin n, V (x i)) =
       ∏ i : Fin n, exp (-a * V (x i)) := by
     have hdistrib : -(β * (n : ℝ) / 2) * ∑ i : Fin n, V (x i) =
@@ -93,11 +100,13 @@ theorem betaGasWeight_le_coord_prod (n : ℕ) {β : ℝ} (hβ : 0 ≤ β)
       intro i _
       ring
 
-/-- The coordinate majorant is integrable when the logarithmic growth coefficient makes its
-exponent strictly smaller than `-1`. -/
-theorem integrable_betaGasWeight_of_eventually_le_div_log_of_exponent
+/-- A measurable potential with a locally integrable coordinate majorant has an integrable
+beta-gas weight when logarithmic growth makes the majorant's exponent smaller than `-1`. -/
+theorem integrable_betaGasWeight_of_exponent_lt_neg_one_of_eventually_le_div_log
     (n : ℕ) {β c : ℝ} (hβ : 0 ≤ β)
-    {V : ℝ → ℝ} (hV : Continuous V)
+    {V : ℝ → ℝ} (hV : Measurable V)
+    (hloc : LocallyIntegrable (fun x : ℝ =>
+      (1 + |x|) ^ (β * ((n - 1 : ℕ) : ℝ)) * exp (-(β * (n : ℝ) / 2) * V x)) volume)
     (hq : β * ((n - 1 : ℕ) : ℝ) - (β * (n : ℝ) / 2) * c < -1)
     (hRatio : ∀ᶠ x in Filter.comap (fun x : ℝ => |x|) Filter.atTop,
       c ≤ V x / log |x|) :
@@ -118,9 +127,9 @@ theorem integrable_betaGasWeight_of_eventually_le_div_log_of_exponent
     rw [volume_pi]
     exact Integrable.fintype_prod fun _ =>
       integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth
-        ha hq hV hGrowth
+        ha hq hloc hGrowth
   apply Integrable.mono' hmajor
-    ((continuous_betaGasWeight n hβ hV).aestronglyMeasurable)
+    ((measurable_betaGasWeight n β hV).aestronglyMeasurable)
   filter_upwards with x
   simpa only [Real.norm_eq_abs, abs_of_nonneg (betaGasWeight_nonneg n β V x),
     abs_of_nonneg (by positivity :
@@ -140,8 +149,14 @@ theorem integrable_betaGasWeight_of_eventually_le_div_log (n : ℕ) {β β' : �
   · subst n
     simp
   · have hnle : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr hn
-    apply integrable_betaGasWeight_of_eventually_le_div_log_of_exponent n
-      hβ.le hV _ hRatio
+    have hcoord : Continuous (fun x : ℝ =>
+        (1 + |x|) ^ (β * ((n - 1 : ℕ) : ℝ)) *
+          exp (-(β * (n : ℝ) / 2) * V x)) := by
+      have hbase : Continuous (fun x : ℝ => 1 + |x|) := by fun_prop
+      have hexp : Continuous (fun x : ℝ => exp (-(β * (n : ℝ) / 2) * V x)) := by fun_prop
+      exact (hbase.rpow_const (fun x => Or.inl (by positivity))).mul hexp
+    apply integrable_betaGasWeight_of_exponent_lt_neg_one_of_eventually_le_div_log n
+      hβ.le hV.measurable hcoord.locallyIntegrable _ hRatio
     have hq : β * ((n - 1 : ℕ) : ℝ) -
         (β * (n : ℝ) / 2) * (2 * β' / β) < -1 := by
       have hncast : (n : ℝ) = ((n - 1 : ℕ) : ℝ) + 1 := by
@@ -158,6 +173,26 @@ theorem integrable_betaGasWeight_of_eventually_le_div_log (n : ℕ) {β β' : �
         mul_nonpos_of_nonneg_of_nonpos (by positivity) hdiff
       linarith
     exact hq
+
+/-- For positive inverse temperature the quadratic beta-gas weight is integrable at every size. -/
+theorem integrable_betaGasWeight_quadratic (n : ℕ) {β : ℝ} (hβ : 0 < β) :
+    Integrable (betaGasWeight n β (fun t => t ^ 2 / 2))
+      (volume : Measure (Fin n → ℝ)) := by
+  let β' : ℝ := max β 2
+  have hβ' : 1 < β' := lt_of_lt_of_le one_lt_two (le_max_right _ _)
+  have hββ' : β ≤ β' := le_max_left _ _
+  have h := (TauCeti.Real.tendsto_rpow_div_log_atTop (r := 2) (by norm_num)).comp
+    (Filter.tendsto_comap (f := fun x : ℝ => |x|))
+  have h' := h.const_mul_atTop (by norm_num : (0 : ℝ) < 1 / 2)
+  have hlimit : Filter.Tendsto (fun x : ℝ => (x ^ 2 / 2) / log |x|)
+      (Filter.comap (fun x : ℝ => |x|) Filter.atTop) Filter.atTop := by
+    convert h' using 1
+    funext x
+    simp only [Function.comp_apply, Real.rpow_two, sq_abs]
+    ring
+  apply integrable_betaGasWeight_of_eventually_le_div_log n hβ hβ' hββ' (by fun_prop)
+  filter_upwards [hlimit.eventually_gt_atTop (2 * β' / β)] with x hx
+  exact hx.le
 
 /-- For a continuous potential and `0 < β ≤ β'` with `1 < β'`, the beta-gas weight is
 integrable if the liminf of `V x / log |x|` as `|x| → ∞` exceeds `2 * β' / β`.

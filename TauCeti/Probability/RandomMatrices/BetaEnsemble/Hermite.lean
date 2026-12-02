@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Probability.Distributions.BetaGas.Normalizability
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Integral.Pi
@@ -30,8 +31,9 @@ Ornstein–Uhlenbeck Dyson generator are in
 `TauCeti.Probability.DysonBrownianMotion.GeneratorSymmetry`.
 
 The weight is bounded by a product of one-dimensional Gaussians, because
-`|xᵢ - xⱼ| ^ β ≤ exp (β (|xᵢ| + |xⱼ|))`; so it is integrable, and it is continuous and positive off
-the collision hyperplanes, so its integral, the partition function, is positive. Dividing by it
+`|xᵢ - xⱼ| ^ β ≤ exp (β (|xᵢ| + |xⱼ|))`. The general beta-gas logarithmic-growth criterion
+proves its integrability, and it is continuous and positive off the collision hyperplanes, so its
+integral, the partition function, is positive. Dividing by it
 gives a probability density for every `β > 0` and every `n`, without the explicit value of the
 partition function (the Gaussian Selberg integral). The weight is the Gaussian factor times the
 `β`-th power of the absolute Vandermonde determinant, so it vanishes exactly on collisions when
@@ -85,12 +87,13 @@ variable {β : ℝ} {n : ℕ}
 /-- The **unnormalized Hermite beta weight** `exp (-(β n / 4) ∑ᵢ xᵢ²) ∏_{i<j} |xᵢ - xⱼ| ^ β` on
 `Fin n → ℝ`. -/
 def hermiteBetaWeight (β : ℝ) (n : ℕ) (x : Fin n → ℝ) : ℝ :=
-  rexp (-(β * n / 4) * ∑ i, x i ^ 2) * ∏ i, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ β
+  betaGasWeight n β (fun t => t ^ 2 / 2) x
 
 /-- Defining formula for `TauCeti.Probability.hermiteBetaWeight`. -/
 theorem hermiteBetaWeight_def (β : ℝ) (n : ℕ) (x : Fin n → ℝ) :
     hermiteBetaWeight β n x =
-      rexp (-(β * n / 4) * ∑ i, x i ^ 2) * ∏ i, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ β := (rfl)
+      rexp (-(β * n / 4) * ∑ i, x i ^ 2) * ∏ i, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ β :=
+  betaGasWeight_quadratic_eq_exp_mul_prod n β x
 
 /-- The Hermite beta weight is the Gaussian factor times the `β`-th power of the absolute
 Vandermonde determinant. -/
@@ -191,34 +194,25 @@ theorem hermiteBetaWeight_le (hβ : 0 ≤ β) (n : ℕ) (x : Fin n → ℝ) :
 
 /-- For `β > 0` the Hermite beta weight is integrable. -/
 theorem integrable_hermiteBetaWeight (hβ : 0 < β) (n : ℕ) :
-    Integrable (hermiteBetaWeight β n) := by
-  refine Integrable.mono' (Integrable.fintype_prod (f := fun _ y ↦
-      rexp (8 * β * n) * rexp (-(β * n / 8) * y ^ 2)) fun i ↦ ?_)
-    (measurable_hermiteBetaWeight β n).aestronglyMeasurable
-    (Filter.Eventually.of_forall fun x ↦ ?_)
-  · have := i.pos
-    exact (integrable_exp_neg_mul_sq (by positivity)).const_mul _
-  · rw [Real.norm_of_nonneg (hermiteBetaWeight_nonneg β n x)]
-    exact hermiteBetaWeight_le hβ.le n x
+    Integrable (hermiteBetaWeight β n) :=
+  integrable_betaGasWeight_quadratic n hβ
 
 /-! ### The partition function and the normalized density -/
 
 /-- The **partition function** of the Hermite beta ensemble, the integral of
 `TauCeti.Probability.hermiteBetaWeight` over `Fin n → ℝ`. -/
 def hermiteBetaPartition (β : ℝ) (n : ℕ) : ℝ :=
-  ∫ x, hermiteBetaWeight β n x
+  betaGasPartitionFunction n β (fun t => t ^ 2 / 2)
 
 /-- Defining formula for `TauCeti.Probability.hermiteBetaPartition`. -/
 theorem hermiteBetaPartition_def (β : ℝ) (n : ℕ) :
-    hermiteBetaPartition β n = ∫ x, hermiteBetaWeight β n x := (rfl)
+    hermiteBetaPartition β n = ∫ x, hermiteBetaWeight β n x := by
+  rw [hermiteBetaPartition, betaGasPartitionFunction_def]
+  rfl
 
 /-- For `β > 0` the partition function of the Hermite beta ensemble is positive. -/
 theorem hermiteBetaPartition_pos (hβ : 0 < β) (n : ℕ) : 0 < hermiteBetaPartition β n := by
-  rw [hermiteBetaPartition_def, integral_pos_iff_support_of_nonneg
-    (hermiteBetaWeight_nonneg β n) (integrable_hermiteBetaWeight hβ n)]
-  refine (continuous_hermiteBetaWeight hβ.le n).isOpen_support.measure_pos volume
-    ⟨fun i ↦ (i : ℝ), (hermiteBetaWeight_pos fun i j h ↦ ?_).ne'⟩
-  exact Fin.ext (Nat.cast_injective h)
+  exact betaGasPartitionFunction_pos_of_integrable n β _ (integrable_hermiteBetaWeight hβ n)
 
 /-- The one-point Hermite beta weight is the Gaussian factor `exp (-β x² / 4)`. -/
 @[simp]
@@ -237,11 +231,13 @@ theorem hermiteBetaPartition_one (β : ℝ) : hermiteBetaPartition β 1 = √(4 
 
 /-- The **normalized Hermite beta density**, the weight divided by the partition function. -/
 def hermiteBetaPDFReal (β : ℝ) (n : ℕ) (x : Fin n → ℝ) : ℝ :=
-  (hermiteBetaPartition β n)⁻¹ * hermiteBetaWeight β n x
+  betaGasPDFReal n β (fun t => t ^ 2 / 2) x
 
 /-- Defining formula for `TauCeti.Probability.hermiteBetaPDFReal`. -/
 theorem hermiteBetaPDFReal_def (β : ℝ) (n : ℕ) (x : Fin n → ℝ) :
-    hermiteBetaPDFReal β n x = (hermiteBetaPartition β n)⁻¹ * hermiteBetaWeight β n x := (rfl)
+    hermiteBetaPDFReal β n x = (hermiteBetaPartition β n)⁻¹ * hermiteBetaWeight β n x := by
+  simp [hermiteBetaPDFReal, betaGasPDFReal_def, hermiteBetaPartition, hermiteBetaWeight,
+    div_eq_mul_inv, mul_comm]
 
 /-- The `ℝ≥0∞`-valued normalized Hermite beta density. -/
 def hermiteBetaPDF (β : ℝ) (n : ℕ) (x : Fin n → ℝ) : ℝ≥0∞ :=
@@ -254,12 +250,11 @@ theorem hermiteBetaPDF_def (β : ℝ) (n : ℕ) (x : Fin n → ℝ) :
 /-- The normalized Hermite beta density is nonnegative. -/
 theorem hermiteBetaPDFReal_nonneg (β : ℝ) (n : ℕ) (x : Fin n → ℝ) :
     0 ≤ hermiteBetaPDFReal β n x :=
-  mul_nonneg (inv_nonneg.2 (integral_nonneg (hermiteBetaWeight_nonneg β n)))
-    (hermiteBetaWeight_nonneg β n x)
+  betaGasPDFReal_nonneg n β _ x
 
 /-- The normalized Hermite beta density is measurable. -/
 theorem measurable_hermiteBetaPDFReal (β : ℝ) (n : ℕ) : Measurable (hermiteBetaPDFReal β n) :=
-  (measurable_hermiteBetaWeight β n).const_mul _
+  measurable_betaGasPDFReal n β (by fun_prop)
 
 /-- The `ℝ≥0∞`-valued normalized Hermite beta density is measurable. -/
 theorem measurable_hermiteBetaPDF (β : ℝ) (n : ℕ) : Measurable (hermiteBetaPDF β n) :=
@@ -278,22 +273,25 @@ theorem hermiteBetaPDF_comp_perm (β : ℝ) (n : ℕ) (σ : Equiv.Perm (Fin n)) 
     hermiteBetaPDF β n (x ∘ σ) = hermiteBetaPDF β n x := by
   rw [hermiteBetaPDF_def, hermiteBetaPDFReal_comp_perm, hermiteBetaPDF_def]
 
-/-- For `β > 0` the normalized Hermite beta density is integrable. -/
-theorem integrable_hermiteBetaPDFReal (hβ : 0 < β) (n : ℕ) :
+/-- The Hermite beta density is integrable for every inverse temperature. -/
+theorem integrable_hermiteBetaPDFReal_all (β : ℝ) (n : ℕ) :
     Integrable (hermiteBetaPDFReal β n) :=
-  (integrable_hermiteBetaWeight hβ n).const_mul _
+  integrable_betaGasPDFReal n β _
+
+/-- For `β > 0` the normalized Hermite beta density is integrable. -/
+theorem integrable_hermiteBetaPDFReal (_hβ : 0 < β) (n : ℕ) :
+    Integrable (hermiteBetaPDFReal β n) :=
+  integrable_hermiteBetaPDFReal_all β n
 
 /-- For `β > 0` the normalized Hermite beta density integrates to `1`. -/
 theorem integral_hermiteBetaPDFReal (hβ : 0 < β) (n : ℕ) :
-    ∫ x, hermiteBetaPDFReal β n x = 1 := by
-  simp_rw [hermiteBetaPDFReal_def]
-  rw [integral_const_mul, ← hermiteBetaPartition_def,
-    inv_mul_cancel₀ (hermiteBetaPartition_pos hβ n).ne']
+    ∫ x, hermiteBetaPDFReal β n x = 1 :=
+  integral_betaGasPDFReal_eq_one n β _ (hermiteBetaPartition_pos hβ n)
 
 /-- For `β > 0` the `ℝ≥0∞`-valued Hermite beta density has total mass `1`. -/
 theorem lintegral_hermiteBetaPDF (hβ : 0 < β) (n : ℕ) : ∫⁻ x, hermiteBetaPDF β n x = 1 := by
   simp_rw [hermiteBetaPDF_def]
-  rw [← ofReal_integral_eq_lintegral_ofReal (integrable_hermiteBetaPDFReal hβ n)
+  rw [← ofReal_integral_eq_lintegral_ofReal (integrable_hermiteBetaPDFReal_all β n)
       (Filter.Eventually.of_forall (hermiteBetaPDFReal_nonneg β n)),
     integral_hermiteBetaPDFReal hβ n, ENNReal.ofReal_one]
 
@@ -304,17 +302,18 @@ density `TauCeti.Probability.hermiteBetaPDF β n` with respect to Lebesgue measu
 probability measure for `β > 0`
 (`TauCeti.Probability.isProbabilityMeasure_hermiteBetaEnsemble`). -/
 def hermiteBetaEnsemble (β : ℝ) (n : ℕ) : Measure (Fin n → ℝ) :=
-  volume.withDensity (hermiteBetaPDF β n)
+  betaGasMeasure n β (fun t => t ^ 2 / 2)
 
 /-- Defining formula for `TauCeti.Probability.hermiteBetaEnsemble`. -/
 theorem hermiteBetaEnsemble_def (β : ℝ) (n : ℕ) :
-    hermiteBetaEnsemble β n = volume.withDensity (hermiteBetaPDF β n) := (rfl)
+    hermiteBetaEnsemble β n = volume.withDensity (hermiteBetaPDF β n) := by
+  rw [hermiteBetaEnsemble, betaGasMeasure_def]
+  rfl
 
 /-- For `β > 0` the Hermite beta ensemble is a probability measure. -/
 theorem isProbabilityMeasure_hermiteBetaEnsemble (hβ : 0 < β) (n : ℕ) :
     IsProbabilityMeasure (hermiteBetaEnsemble β n) :=
-  ⟨by rw [hermiteBetaEnsemble_def, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-    lintegral_hermiteBetaPDF hβ n]⟩
+  isProbabilityMeasure_betaGasMeasure n β _ (integrable_hermiteBetaWeight hβ n)
 
 /-- For `β = 0` and `n ≠ 0` the weight is the constant `1`, which is not integrable, so the
 partition function takes the value `0` and the Hermite beta ensemble is the zero measure. -/

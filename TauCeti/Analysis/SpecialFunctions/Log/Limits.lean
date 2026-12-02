@@ -50,3 +50,16 @@ theorem tendsto_log_add_one_div_atTop :
   simp
 
 end Real
+
+namespace TauCeti
+
+/-- If `|x|` tends to infinity along `l`, an eventual lower bound on `V x / log |x|`
+implies the corresponding lower bound on `V x`. -/
+theorem eventually_mul_log_abs_le_of_eventually_le_div_log {l : Filter ℝ} {V : ℝ → ℝ} {c : ℝ}
+    (habs : Tendsto (fun x : ℝ ↦ |x|) l atTop)
+    (hV : ∀ᶠ x in l, c ≤ V x / Real.log |x|) :
+    ∀ᶠ x in l, c * Real.log |x| ≤ V x := by
+  filter_upwards [hV, habs.eventually_gt_atTop 1] with x hx hxlarge
+  exact (le_div_iff₀ (Real.log_pos hxlarge)).mp hx
+
+end TauCeti

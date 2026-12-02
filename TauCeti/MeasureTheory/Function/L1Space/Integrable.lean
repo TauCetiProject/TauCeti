@@ -68,6 +68,8 @@ nonnegative weight, the positive part of a function inherits integrability from 
 weighted function (`MeasureTheory.Integrable.pos_part_mul`). A function integrable for the
 measure `μ` weighted by `‖h‖ₑ` has an integrable scalar product with `h`
 (`MeasureTheory.integrable_smul_of_integrable_withDensity_enorm`).
+An integrable product with a multiplier bounded away from zero has an integrable
+unweighted factor (`MeasureTheory.Integrable.of_mul_lower_bound`).
 
 The reciprocal of a density over a finite base measure is integrable under the weighted measure,
 even when that measure is infinite (`AEMeasurable.integrable_inv_toReal_withDensity`).
@@ -78,6 +80,20 @@ public section
 open scoped ENNReal
 
 namespace MeasureTheory
+
+/-- A multiplier bounded below by a positive constant can be removed from an integrable
+real-valued product. The measure can in particular be a restricted measure. -/
+theorem Integrable.of_mul_lower_bound {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {f w : X → ℝ} {c : ℝ} (hc : 0 < c) (hf : AEStronglyMeasurable f μ)
+    (hw : ∀ᵐ x ∂μ, c ≤ w x) (h : Integrable (fun x => f x * w x) μ) :
+    Integrable f μ := by
+  have hscaled : Integrable (fun x => c * f x) μ := by
+    refine h.norm.mono' (hf.const_mul c) ?_
+    filter_upwards [hw] with x hx
+    rw [norm_mul, norm_mul, Real.norm_eq_abs c, abs_of_pos hc,
+      Real.norm_eq_abs (w x), abs_of_pos (hc.trans_le hx)]
+    simpa only [mul_comm] using mul_le_mul_of_nonneg_right hx (norm_nonneg (f x))
+  simpa only [integrable_const_mul_iff (isUnit_iff_ne_zero.mpr hc.ne')] using hscaled
 
 /-- Scalar multiplication by a finite product of multiplicative indicators preserves
 integrability, when each factor is a constant on a null-measurable set and `1` off it.

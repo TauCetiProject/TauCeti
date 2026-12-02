@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Integral.Gamma
+public import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
 public import TauCeti.Probability.Distributions.BetaGas.Basic
-public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite
 
-import TauCeti.Analysis.SpecialFunctions.Gaussian.Integral
+import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Measure.Lebesgue.DifferenceMidpoint
 
@@ -21,16 +20,18 @@ For inverse temperature `0 < β`, the unnormalized weight on `ℝ × ℝ` is
 `2 ^ (β + 1) * √π * β ^ (-(β + 2) / 2) * Γ ((β + 1) / 2)`.
 This is the `n = 2` Gaussian Selberg normalization for the unordered Hermite beta-ensemble; the
 choices `β = 1` and `β = 2` give the `2 × 2` GOE and GUE eigenvalue weights in the
-`1 / √2` scaling. The general-`n` Gaussian Selberg evaluation remains open.
+`1 / √2` scaling. The classical general-`n` Gaussian Selberg formula is not evaluated here.
+The two-particle calculation is adapted from TauCeti PR #30110.
 
 ## Main results
 
 * `betaGasPartitionFunction_two_quadratic_eq` evaluates the general beta-gas partition function
   for the quadratic potential at `n = 2` and `0 < β`.
-* `betaGasPartitionFunction_quadratic_eq_hermite` connects the quadratic specialization to the
-  existing Hermite beta-ensemble partition function for every size.
-* `betaGasPDFReal_quadratic_eq_hermite` and `betaGasMeasure_quadratic_eq_hermite` identify the
-  corresponding density and measure, including outside the positive-temperature regime.
+
+## References
+
+* I. Dumitriu, A. Edelman, *Matrix models for beta ensembles*, J. Math. Phys. 43 (2002),
+  5830–5847.
 -/
 
 public section
@@ -44,7 +45,8 @@ namespace TauCeti.Probability
 private def twoParticleGaussianBetaGasWeight (β : ℝ) (p : ℝ × ℝ) : ℝ :=
   exp (-β / 2 * (p.1 ^ 2 + p.2 ^ 2)) * |p.1 - p.2| ^ β
 
-private lemma betaGasUncenter_weight (β : ℝ) (p : ℝ × ℝ) :
+private lemma twoParticleGaussianBetaGasWeight_differenceMidpointEquiv_eq_mul
+    (β : ℝ) (p : ℝ × ℝ) :
     twoParticleGaussianBetaGasWeight β (TauCeti.MeasureTheory.differenceMidpointEquiv p) =
       (|p.1| ^ β * exp (-(β / 4) * p.1 ^ 2)) * exp (-(β * p.2 ^ 2)) := by
   simp only [twoParticleGaussianBetaGasWeight, TauCeti.MeasureTheory.differenceMidpointEquiv_apply]
@@ -55,10 +57,37 @@ private lemma betaGasUncenter_weight (β : ℝ) (p : ℝ × ℝ) :
   rw [hd, hexp, exp_add]
   ring
 
-private lemma betaGas_integral_algebra {β : ℝ} (hβ : 0 < β) :
-    (β / 4) ^ (-((β + 1) / 2)) * Gamma ((β + 1) / 2) *
-        (β ^ (-(1 : ℝ) / 2) * sqrt π) =
+private theorem twoParticleGaussianBetaGasWeight_integral_eq {β : ℝ} (hβ : 0 < β) :
+    (∫ p : ℝ × ℝ, twoParticleGaussianBetaGasWeight β p) =
       2 ^ (β + 1) * sqrt π * β ^ (-(β + 2) / 2) * Gamma ((β + 1) / 2) := by
+  rw [Measure.volume_eq_prod]
+  let f : ℝ × ℝ → ℝ := twoParticleGaussianBetaGasWeight β
+  let g : ℝ → ℝ := fun d => |d| ^ β * exp (-(β / 4) * d ^ 2)
+  let h : ℝ → ℝ := fun z => exp (-(β * z ^ 2))
+  have hpoint : ∀ p, f (TauCeti.MeasureTheory.differenceMidpointEquiv p) =
+      g p.1 * h p.2 := by
+    intro p
+    exact twoParticleGaussianBetaGasWeight_differenceMidpointEquiv_eq_mul β p
+  have hchange :
+      (∫ p : ℝ × ℝ, f p ∂(volume.prod volume)) =
+        ∫ p : ℝ × ℝ, g p.1 * h p.2 ∂(volume.prod volume) := by
+    have hpres := TauCeti.MeasureTheory.measurePreserving_differenceMidpointEquiv.integral_comp' f
+    rw [Measure.volume_eq_prod] at hpres
+    rw [← hpres]
+    exact integral_congr_ae (Filter.Eventually.of_forall hpoint)
+  have hg : ∫ d : ℝ, g d =
+      (β / 4) ^ (-((β + 1) / 2)) * Gamma ((β + 1) / 2) := by
+    simpa only [g, neg_div] using
+      integral_abs_rpow_mul_exp_neg_mul_sq (q := β) (b := β / 4)
+        (by linarith) (by positivity)
+  have hh : ∫ z : ℝ, h z = β ^ (-(1 : ℝ) / 2) * sqrt π := by
+    have hGaussian : (∫ x : ℝ, exp (-(β * x ^ 2))) = sqrt (π / β) := by
+      simpa only [neg_mul] using integral_gaussian β
+    rw [hGaussian, Real.sqrt_div Real.pi_pos.le, Real.sqrt_eq_rpow β,
+      neg_div, Real.rpow_neg hβ.le]
+    ring
+  dsimp only [f] at hchange
+  rw [hchange, integral_prod_mul, hg, hh]
   have h4 : (4 : ℝ) ^ ((β + 1) / 2) = 2 ^ (β + 1) := by
     calc
       _ = ((2 : ℝ) ^ (2 : ℝ)) ^ ((β + 1) / 2) := by norm_num
@@ -85,46 +114,17 @@ private lemma betaGas_integral_algebra {β : ℝ} (hβ : 0 < β) :
         (β ^ (-((β + 1) / 2)) * β ^ (-(1 : ℝ) / 2)) * Gamma ((β + 1) / 2) := by ring
     _ = _ := by rw [hβpow]; simp only [neg_div]
 
-private theorem twoParticleGaussianBetaGasWeight_integral_eq {β : ℝ} (hβ : 0 < β) :
-    (∫ p : ℝ × ℝ, twoParticleGaussianBetaGasWeight β p) =
-      2 ^ (β + 1) * sqrt π * β ^ (-(β + 2) / 2) * Gamma ((β + 1) / 2) := by
-  rw [Measure.volume_eq_prod]
-  let f : ℝ × ℝ → ℝ := twoParticleGaussianBetaGasWeight β
-  let g : ℝ → ℝ := fun d => |d| ^ β * exp (-(β / 4) * d ^ 2)
-  let h : ℝ → ℝ := fun z => exp (-(β * z ^ 2))
-  have hpoint : ∀ p, f (TauCeti.MeasureTheory.differenceMidpointEquiv p) =
-      g p.1 * h p.2 := by
-    intro p
-    exact betaGasUncenter_weight β p
-  have hchange :
-      (∫ p : ℝ × ℝ, f p ∂(volume.prod volume)) =
-        ∫ p : ℝ × ℝ, g p.1 * h p.2 ∂(volume.prod volume) := by
-    have hpres := TauCeti.MeasureTheory.measurePreserving_differenceMidpointEquiv.integral_comp' f
-    rw [Measure.volume_eq_prod] at hpres
-    rw [← hpres]
-    exact integral_congr_ae (Filter.Eventually.of_forall hpoint)
-  have hg : ∫ d : ℝ, g d =
-      (β / 4) ^ (-((β + 1) / 2)) * Gamma ((β + 1) / 2) := by
-    simpa only [g, neg_div] using
-      integral_abs_rpow_mul_exp_neg_mul_sq (q := β) (b := β / 4)
-        (by linarith) (by positivity)
-  have hh : ∫ z : ℝ, h z = β ^ (-(1 : ℝ) / 2) * sqrt π := by
-    exact integral_exp_neg_mul_sq_eq_rpow hβ
-  dsimp only [f] at hchange
-  rw [hchange, integral_prod_mul, hg, hh]
-  exact betaGas_integral_algebra hβ
-
 private theorem betaGasWeight_two_quadratic_eq (β : ℝ) (x : Fin 2 → ℝ) :
     betaGasWeight 2 β (fun t => t ^ 2 / 2) x =
       twoParticleGaussianBetaGasWeight β (x 0, x 1) := by
-  have hpairs : betaGasPairs 2 = {(0, 1)} := by
-    ext ⟨i, j⟩
-    simp only [mem_betaGasPairs, Finset.mem_singleton]
-    fin_cases i <;> fin_cases j <;> decide
-  rw [betaGasWeight_quadratic_eq_exp_mul_prod, twoParticleGaussianBetaGasWeight, hpairs]
-  simp only [Fin.sum_univ_two, Nat.cast_ofNat, Finset.prod_singleton]
-  congr 2
-  ring
+  rw [betaGasWeight_quadratic_eq_exp_mul_prod, twoParticleGaussianBetaGasWeight]
+  have hlast : Finset.Ioi (1 : Fin 2) = ∅ := by
+    ext i
+    simp only [Finset.mem_Ioi, Finset.notMem_empty, iff_false]
+    omega
+  have hExp : -(β * (2 : ℝ) / 4) * (x 0 ^ 2 + x 1 ^ 2) =
+      -β / 2 * (x 0 ^ 2 + x 1 ^ 2) := by ring
+  simp [Fin.sum_univ_two, Fin.prod_univ_two, hlast, hExp]
 
 private theorem betaGasPartitionFunction_two_quadratic_eq_pair (β : ℝ) :
     betaGasPartitionFunction 2 β (fun t => t ^ 2 / 2) =
@@ -135,33 +135,6 @@ private theorem betaGasPartitionFunction_two_quadratic_eq_pair (β : ℝ) :
   filter_upwards with x
   simpa only [MeasurableEquiv.finTwoArrow_apply, Function.comp_apply] using
     betaGasWeight_two_quadratic_eq β x
-
-/-- The quadratic beta-gas weight agrees with the Hermite beta-ensemble weight. -/
-theorem betaGasWeight_quadratic_eq_hermite (n : ℕ) (β : ℝ) (x : Fin n → ℝ) :
-    betaGasWeight n β (fun t => t ^ 2 / 2) x = hermiteBetaWeight β n x := by
-  rw [betaGasWeight_quadratic_eq_exp_mul_prod, hermiteBetaWeight_def]
-  rw [betaGasPairs_prod]
-
-/-- The quadratic beta-gas and Hermite beta-ensemble partition functions agree. -/
-theorem betaGasPartitionFunction_quadratic_eq_hermite (n : ℕ) (β : ℝ) :
-    betaGasPartitionFunction n β (fun t => t ^ 2 / 2) = hermiteBetaPartition β n := by
-  rw [betaGasPartitionFunction_def, hermiteBetaPartition_def]
-  exact integral_congr_ae (Filter.Eventually.of_forall (betaGasWeight_quadratic_eq_hermite n β))
-
-/-- The quadratic beta-gas density is the Hermite beta-ensemble density. -/
-theorem betaGasPDFReal_quadratic_eq_hermite (n : ℕ) (β : ℝ) (x : Fin n → ℝ) :
-    betaGasPDFReal n β (fun t => t ^ 2 / 2) x = hermiteBetaPDFReal β n x := by
-  rw [betaGasPDFReal_def, betaGasWeight_quadratic_eq_hermite,
-    betaGasPartitionFunction_quadratic_eq_hermite, hermiteBetaPDFReal_def]
-  ring
-
-/-- The quadratic beta-gas measure is the Hermite beta ensemble. -/
-theorem betaGasMeasure_quadratic_eq_hermite (n : ℕ) (β : ℝ) :
-    betaGasMeasure n β (fun t => t ^ 2 / 2) = hermiteBetaEnsemble β n := by
-  rw [betaGasMeasure_def, hermiteBetaEnsemble_def]
-  congr 1
-  funext x
-  rw [betaGasPDFReal_quadratic_eq_hermite, hermiteBetaPDF_def]
 
 /-- The quadratic-potential beta-gas partition function at `n = 2`, for positive inverse
 temperature. -/

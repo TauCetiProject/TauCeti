@@ -13,6 +13,7 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Algebra.Order.Floor.Semifield
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
 /-!
 # Elementary bounds on real powers
@@ -36,6 +37,9 @@ A negative power reverses a comparison up to a constant: if `0 < x ≤ a y` with
 `a` and `y` are positive), then `y ^ (-q) ≤ a ^ q x ^ (-q)` for `q ≥ 0`. This dominates a
 power `y ^ (-q)` by a shifted power such as `(T + |s|) ^ (-q)` when `T + |s|` is at most a
 multiple of `y`, as in splitting an integral of a decaying integrand.
+
+The pointwise bound `TauCeti.one_add_abs_rpow_mul_exp_neg_le` controls an exponential weight
+under a logarithmic lower bound by a real power of `1 + |x|`.
 
 For any `θ < 1` and any exponent `β`, some base `τ ∈ (0, 1)` has `θ < τ ^ β`. This is how a
 geometric ratio is chosen in iteration arguments, such as the absorption lemma.
@@ -582,6 +586,44 @@ theorem antitoneOn_rpow_inv_log_div_log (z : ℝ) :
 end Real
 
 namespace TauCeti
+
+open _root_.Real in
+/-- A logarithmic lower bound on a potential bounds its exponential weight by a power. -/
+theorem one_add_abs_rpow_mul_exp_neg_le {p a c x vx : ℝ}
+    (ha : 0 ≤ a)
+    (hx : 1 ≤ |x|) (hVx : c * log |x| ≤ vx) :
+    (1 + |x|) ^ p * exp (-a * vx) ≤
+      2 ^ max (a * c) 0 * (1 + |x|) ^ (p - a * c) := by
+  have hxabs : 0 < |x| := lt_of_lt_of_le zero_lt_one hx
+  have hexp : exp (-a * vx) ≤ |x| ^ (-(a * c)) := by
+    rw [Real.rpow_def_of_pos hxabs]
+    apply exp_le_exp.mpr
+    have hmul := mul_le_mul_of_nonpos_left hVx (by linarith : -a ≤ 0)
+    nlinarith [hmul]
+  have hbase : 0 < 1 + |x| := by positivity
+  have hpow : |x| ^ (-(a * c)) ≤
+      2 ^ max (a * c) 0 * (1 + |x|) ^ (-(a * c)) := by
+    by_cases hac : 0 ≤ a * c
+    · calc
+        _ ≤ ((1 + |x|) / 2) ^ (-(a * c)) :=
+          Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) (by linarith)
+        _ = _ := by
+          rw [max_eq_left hac, Real.div_rpow_eq_rpow_neg_mul_rpow hbase.le
+            (by norm_num : (0 : ℝ) < 2)]
+          simp only [neg_neg]
+    · calc
+        _ ≤ (1 + |x|) ^ (-(a * c)) :=
+          Real.rpow_le_rpow hxabs.le (by linarith) (by linarith)
+        _ = _ := by simp [max_eq_right (le_of_not_ge hac)]
+  calc
+    _ ≤ (1 + |x|) ^ p * |x| ^ (-(a * c)) :=
+      mul_le_mul_of_nonneg_left hexp (by positivity)
+    _ ≤ (1 + |x|) ^ p *
+        (2 ^ max (a * c) 0 * (1 + |x|) ^ (-(a * c))) :=
+      mul_le_mul_of_nonneg_left hpow (Real.rpow_nonneg hbase.le _)
+    _ = _ := by
+      rw [mul_left_comm, ← Real.rpow_add hbase]
+      congr 2
 
 /-- For `1 ≤ x`, `0 < ε`, and `0 ≤ p`, the `p`-th real power of `log x` is bounded by
 `(p / ε) ^ p * x ^ ε`. -/

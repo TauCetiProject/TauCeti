@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Integral.Pi
-public import TauCeti.Probability.Density
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Topology.Constructions.Pi
 
 /-!
@@ -22,6 +23,8 @@ For a potential `V : ℝ → ℝ`, the weight is
 The partition function is the integral of the weight over `Fin n → ℝ`; the real density divides
 the weight by this integral, and the measure is volume with this density. If the weight is not
 integrable, the Bochner integral is zero, so both the density and measure are zero.
+At collisions, Lean's real-power convention gives zero for every `β ≠ 0`, including negative `β`;
+it does not represent an infinite singularity there.
 The factor `β n / 2` corresponds to the `1 / √n` eigenvalue scaling for invariant ensembles
 and to the `n²` speed of empirical-measure large deviations.
 
@@ -39,53 +42,38 @@ open MeasureTheory Real
 
 namespace TauCeti.Probability
 
-/-- Distinct particle indices represented in increasing order. -/
-def betaGasPairs (n : ℕ) : Finset (Fin n × Fin n) :=
-  Finset.univ.filter fun p => p.1 < p.2
-
-/-- Membership in the ordered-pair index set. -/
-@[simp] theorem mem_betaGasPairs (n : ℕ) (p : Fin n × Fin n) :
-    p ∈ betaGasPairs n ↔ p.1 < p.2 := by
-  simp [betaGasPairs]
-
-/-- Reindex a product over ordered particle pairs by its first coordinate. -/
-theorem betaGasPairs_prod {M : Type*} [CommMonoid M] (n : ℕ) (f : Fin n × Fin n → M) :
-    (∏ z ∈ betaGasPairs n, f z) = ∏ i : Fin n, ∏ j ∈ Finset.Ioi i, f (i, j) := by
-  classical
-  exact Finset.prod_finset_product (betaGasPairs n) Finset.univ
-    (fun i => Finset.Ioi i) (by intro z; simp)
-
 /-- Each particle index occurs in exactly `n - 1` factors of the pairwise product. -/
-theorem betaGasPairs_prod_mul {M : Type*} [CommMonoid M] (n : ℕ) (f : Fin n → M) :
-    (∏ z ∈ betaGasPairs n, f z.1 * f z.2) = ∏ i : Fin n, f i ^ (n - 1) := by
+theorem prod_prod_Ioi_mul_eq_prod_pow {M : Type*} [CommMonoid M] (n : ℕ) (f : Fin n → M) :
+    (∏ i : Fin n, ∏ j ∈ Finset.Ioi i, f i * f j) = ∏ i : Fin n, f i ^ (n - 1) := by
   classical
-  have hfst :
-      (∏ z ∈ betaGasPairs n, f z.1) = ∏ i : Fin n, f i ^ (n - 1 - i.val) := by
-    rw [betaGasPairs_prod]
-    simp only [Finset.prod_const, Fin.card_Ioi]
-  have hsnd :
-      (∏ z ∈ betaGasPairs n, f z.2) = ∏ i : Fin n, f i ^ i.val := by
-    rw [Finset.prod_finset_product_right (betaGasPairs n) Finset.univ
-      (fun i => Finset.Iio i) (by intro z; simp)]
-    simp only [Finset.prod_const, Fin.card_Iio]
-  rw [Finset.prod_mul_distrib, hfst, hsnd, ← Finset.prod_mul_distrib]
-  apply Finset.prod_congr rfl
-  intro i _
-  rw [← pow_add]
-  congr 1
-  omega
+  calc
+    _ = ∏ i : Fin n, ∏ _j ∈ ({i} : Finset (Fin n))ᶜ, f i :=
+      Finset.prod_prod_Ioi_mul_eq_prod_prod_off_diag (fun _ j : Fin n => f j)
+    _ = _ := by
+      simp only [Finset.prod_const, Finset.card_compl, Finset.card_singleton, Fintype.card_fin]
 
 /-- The unnormalized beta-gas weight for a potential `V`. -/
 def betaGasWeight (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (x : Fin n → ℝ) : ℝ :=
   exp (-(β * (n : ℝ) / 2) * ∑ i, V (x i)) *
-    ∏ p ∈ betaGasPairs n, |x p.1 - x p.2| ^ β
+    ∏ i : Fin n, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ β
 
 /-- The defining formula for the beta-gas weight. -/
 theorem betaGasWeight_def (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (x : Fin n → ℝ) :
     betaGasWeight n β V x =
       exp (-(β * (n : ℝ) / 2) * ∑ i, V (x i)) *
-        ∏ p ∈ betaGasPairs n,
-          |x p.1 - x p.2| ^ β := (rfl)
+        ∏ i : Fin n, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ β := (rfl)
+
+/-- The interaction is the real power of the absolute Vandermonde determinant. -/
+theorem betaGasWeight_eq (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (x : Fin n → ℝ) :
+    betaGasWeight n β V x =
+      exp (-(β * (n : ℝ) / 2) * ∑ i, V (x i)) *
+        |(Matrix.vandermonde x).det| ^ β := by
+  rw [betaGasWeight_def, Matrix.det_vandermonde, Finset.abs_prod,
+    ← Real.finsetProd_rpow _ _ fun _ _ ↦ abs_nonneg _]
+  congr 1
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  rw [Finset.abs_prod, ← Real.finsetProd_rpow _ _ fun _ _ ↦ abs_nonneg _]
+  exact Finset.prod_congr rfl fun j _ ↦ by rw [abs_sub_comm]
 
 /-- The beta-gas weight is nonnegative. -/
 theorem betaGasWeight_nonneg (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
@@ -99,9 +87,30 @@ theorem betaGasWeight_pos (n : ℕ) (β : ℝ) (V : ℝ → ℝ) {x : Fin n → 
   rw [betaGasWeight_def]
   apply mul_pos (exp_pos _)
   apply Finset.prod_pos
-  intro z hz
-  have hne : z.1 ≠ z.2 := ne_of_lt ((mem_betaGasPairs n z).mp hz)
+  intro i _
+  apply Finset.prod_pos
+  intro j hj
+  have hne : i ≠ j := ne_of_lt (Finset.mem_Ioi.mp hj)
   exact Real.rpow_pos_of_pos (abs_pos.mpr (sub_ne_zero.mpr (fun h => hne (hx h)))) β
+
+/-- For nonzero inverse temperature, the weight vanishes exactly at collisions. -/
+theorem betaGasWeight_eq_zero_iff (n : ℕ) {β : ℝ} (hβ : β ≠ 0) (V : ℝ → ℝ)
+    {x : Fin n → ℝ} : betaGasWeight n β V x = 0 ↔ ¬Function.Injective x := by
+  refine ⟨fun h hx ↦ (betaGasWeight_pos n β V hx).ne' h, fun hx ↦ ?_⟩
+  have hdet : (Matrix.vandermonde x).det = 0 :=
+    by_contra fun h ↦ hx (Matrix.det_vandermonde_ne_zero_iff.1 h)
+  rw [betaGasWeight_eq, hdet, abs_zero, Real.zero_rpow hβ, mul_zero]
+
+/-- The beta-gas weight is invariant under relabeling the particles. -/
+@[simp] theorem betaGasWeight_comp_perm (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
+    (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ) :
+    betaGasWeight n β V (x ∘ σ) = betaGasWeight n β V x := by
+  have hV : Matrix.vandermonde (x ∘ σ) = (Matrix.vandermonde x).submatrix σ id := by
+    ext i j
+    simp [Matrix.vandermonde_apply]
+  rw [betaGasWeight_eq, betaGasWeight_eq, hV, Matrix.det_permute, abs_mul]
+  simp only [Function.comp_apply, Equiv.sum_comp σ fun i ↦ V (x i)]
+  rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
 
 /-- A continuous potential gives a continuous weight when `β` is nonnegative. -/
 @[fun_prop]
@@ -134,6 +143,12 @@ theorem betaGasPartitionFunction_nonneg (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
   rw [betaGasPartitionFunction_def]
   exact integral_nonneg (betaGasWeight_nonneg n β V)
 
+/-- A nonintegrable weight has zero partition function by the Bochner integral convention. -/
+@[simp] theorem betaGasPartitionFunction_eq_zero_of_not_integrable (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
+    (hint : ¬ Integrable (betaGasWeight n β V) (volume : Measure (Fin n → ℝ))) :
+    betaGasPartitionFunction n β V = 0 := by
+  rw [betaGasPartitionFunction_def, integral_undef hint]
+
 /-- Every integrable beta-gas weight has positive partition function. -/
 theorem betaGasPartitionFunction_pos_of_integrable (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
     (hint : Integrable (betaGasWeight n β V)
@@ -161,12 +176,18 @@ def betaGasPDFReal (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (x : Fin n → ℝ) : 
 theorem betaGasPDFReal_def (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (x : Fin n → ℝ) :
     betaGasPDFReal n β V x = betaGasWeight n β V x / betaGasPartitionFunction n β V := (rfl)
 
+/-- The beta-gas density is invariant under relabeling the particles. -/
+@[simp] theorem betaGasPDFReal_comp_perm (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
+    (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ) :
+    betaGasPDFReal n β V (x ∘ σ) = betaGasPDFReal n β V x := by
+  simp [betaGasPDFReal_def]
+
 private theorem betaGasPDFReal_eq (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
     betaGasPDFReal n β V =
       fun x => betaGasWeight n β V x / betaGasPartitionFunction n β V :=
   funext (betaGasPDFReal_def n β V)
 
-/-- A measurable potential gives a measurable normalized density. -/
+/-- A measurable potential gives a measurable density. -/
 @[fun_prop]
 theorem measurable_betaGasPDFReal (n : ℕ) (β : ℝ) {V : ℝ → ℝ}
     (hV : Measurable V) : Measurable (betaGasPDFReal n β V) := by
@@ -186,14 +207,14 @@ theorem betaGasPDFReal_nonneg (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
   rw [betaGasPDFReal_def]
   exact div_nonneg (betaGasWeight_nonneg n β V x) (betaGasPartitionFunction_nonneg n β V)
 
-/-- A nonintegrable weight has zero normalized density under the Bochner integral convention. -/
+/-- A nonintegrable weight has zero density under the Bochner integral convention. -/
 theorem betaGasPDFReal_eq_zero_of_not_integrable (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
     (hint : ¬ Integrable (betaGasWeight n β V) (volume : Measure (Fin n → ℝ))) :
     betaGasPDFReal n β V = 0 := by
   funext x
-  simp [betaGasPDFReal_def, betaGasPartitionFunction_def, integral_undef hint]
+  simp [betaGasPDFReal_def, betaGasPartitionFunction_eq_zero_of_not_integrable n β V hint]
 
-/-- The normalized density is integrable, including when a nonintegrable
+/-- The density is integrable, including when a nonintegrable
 weight makes its partition function and density zero. -/
 theorem integrable_betaGasPDFReal (n : ℕ) (β : ℝ) (V : ℝ → ℝ) :
     Integrable (betaGasPDFReal n β V)
@@ -234,6 +255,35 @@ theorem betaGasMeasure_apply (n : ℕ) (β : ℝ) (V : ℝ → ℝ) (s : Set (Fi
   rw [betaGasMeasure, withDensity_apply']
   exact (ofReal_integral_eq_lintegral_ofReal hdens.restrict
     (ae_of_all _ (betaGasPDFReal_nonneg n β V))).symm
+
+/-- A nonintegrable weight gives the zero measure. -/
+@[simp] theorem betaGasMeasure_eq_zero_of_not_integrable (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
+    (hint : ¬ Integrable (betaGasWeight n β V) (volume : Measure (Fin n → ℝ))) :
+    betaGasMeasure n β V = 0 := by
+  ext s
+  rw [betaGasMeasure_apply]
+  simp [betaGasPDFReal_eq_zero_of_not_integrable n β V hint]
+
+/-- Relabeling particles preserves the beta-gas measure. -/
+theorem measurePreserving_comp_perm_betaGasMeasure (n : ℕ) (β : ℝ) (V : ℝ → ℝ)
+    (σ : Equiv.Perm (Fin n)) :
+    MeasurePreserving (fun x : Fin n → ℝ ↦ x ∘ σ) (betaGasMeasure n β V)
+      (betaGasMeasure n β V) := by
+  let e : (Fin n → ℝ) ≃ᵐ (Fin n → ℝ) := MeasurableEquiv.arrowCongr' σ.symm (.refl ℝ)
+  have he : ⇑e = fun x ↦ x ∘ σ := by
+    ext x i
+    rw [← MeasurableEquiv.coe_toEquiv]
+    exact Equiv.arrowCongr'_apply σ.symm (Equiv.refl ℝ) x i
+  have hvol : MeasurePreserving e volume volume :=
+    volume_preserving_arrowCongr' σ.symm (.refl ℝ) (.id volume)
+  have hpdf : (fun x ↦ ENNReal.ofReal (betaGasPDFReal n β V x)) ∘ e =
+      fun x ↦ ENNReal.ofReal (betaGasPDFReal n β V x) := by
+    funext x
+    simp [he]
+  rw [← he]
+  refine ⟨e.measurable, ?_⟩
+  conv_lhs => rw [betaGasMeasure_def, ← hpdf]
+  rw [e.measurableEmbedding.map_withDensity_comp, hvol.map_eq, betaGasMeasure_def]
 
 /-- Integrals against the beta-gas measure are weighted integrals against product volume. -/
 theorem integral_betaGasMeasure_eq_integral_smul {E : Type*}
@@ -280,8 +330,7 @@ theorem integrable_betaGasMeasure_iff {E : Type*}
 theorem betaGasWeight_quadratic_eq_exp_mul_prod (n : ℕ) (β : ℝ) (x : Fin n → ℝ) :
     betaGasWeight n β (fun t => t ^ 2 / 2) x =
       exp (-(β * (n : ℝ) / 4) * ∑ i, x i ^ 2) *
-        ∏ p ∈ betaGasPairs n,
-          |x p.1 - x p.2| ^ β := by
+        ∏ i : Fin n, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ β := by
   unfold betaGasWeight
   rw [← Finset.sum_div]
   congr 2

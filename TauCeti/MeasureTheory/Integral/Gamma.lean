@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # Two-sided Gamma integrals on the real line
@@ -17,9 +18,10 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
 For `0 < p`, the even function `x ↦ |x| ^ q * exp (-|x| ^ p)` is Lebesgue integrable on `ℝ`
 exactly when `-1 < q`, and then its integral is `2 / p * Γ ((q + 1) / p)`.
 
-Mathlib's `integral_rpow_mul_exp_neg_rpow` evaluates the half-line integral; folding the line onto
-the positive half-line by `integral_comp_abs` doubles it. Below the threshold the integrand is
-comparable to `x ^ q` near the origin, which is not integrable there.
+Mathlib's `integral_rpow_mul_exp_neg_mul_rpow` evaluates the scaled half-line integral; folding
+the line onto the positive half-line by `integral_comp_abs` doubles it. The unscaled case follows
+by specialization. Below the threshold the integrand is comparable to `x ^ q` near the origin,
+which is not integrable there.
 
 These integrals normalize the generalized normal (exponential power) densities
 `exp (-|x| ^ p)` and compute all of their absolute moments.
@@ -37,15 +39,13 @@ private theorem integrableOn_rpow_of_exp_lower_bound {p q b c : ℝ} {s : Set �
     (hbound : ∀ x ∈ s, c ≤ Real.exp (-b * x ^ p))
     (hint : Integrable (fun x : ℝ => |x| ^ q * Real.exp (-b * |x| ^ p))) :
     IntegrableOn (fun x : ℝ => x ^ q) s := by
-  have hscaled : IntegrableOn (fun x : ℝ => c * x ^ q) s := by
-    refine Integrable.mono' hint.integrableOn (by fun_prop) ?_
+  have hprod : IntegrableOn (fun x : ℝ => x ^ q * Real.exp (-b * x ^ p)) s := by
+    refine hint.integrableOn.congr ?_
     filter_upwards [ae_restrict_mem hs] with x hx
-    have hxpos : 0 < x := hspos hx
-    have hxq : 0 ≤ x ^ q := Real.rpow_nonneg hxpos.le q
-    rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg hc.le hxq), abs_of_pos hxpos]
-    simpa only [mul_comm] using mul_le_mul_of_nonneg_right (hbound x hx) hxq
-  simpa only [IntegrableOn, integrable_const_mul_iff (isUnit_iff_ne_zero.mpr hc.ne')]
-    using hscaled
+    rw [abs_of_pos (hspos hx)]
+  apply hprod.of_mul_lower_bound hc (by fun_prop)
+  filter_upwards [ae_restrict_mem hs] with x hx
+  exact hbound x hx
 
 /-- **Integrability of the scaled two-sided Gamma integrand.** For `0 < p`, the function
 `x ↦ |x| ^ q * exp (-b * |x| ^ p)` is integrable on `ℝ` exactly when `-1 < q` and `0 < b`. -/
@@ -83,13 +83,6 @@ theorem integrable_abs_rpow_mul_exp_neg_mul_abs_rpow_iff {p q b : ℝ} (hp : 0 <
     linarith
   exact ⟨hq, hb⟩
 
-/-- The two-sided Gamma integrand with a scaled exponential is integrable for
-`0 < p`, `-1 < q`, and `0 < b`. -/
-theorem integrable_abs_rpow_mul_exp_neg_mul_abs_rpow {p q b : ℝ}
-    (hp : 0 < p) (hq : -1 < q) (hb : 0 < b) :
-    Integrable (fun x : ℝ => |x| ^ q * Real.exp (-b * |x| ^ p)) :=
-  (integrable_abs_rpow_mul_exp_neg_mul_abs_rpow_iff hp).mpr ⟨hq, hb⟩
-
 /-- The scaled two-sided Gamma integral for `0 < p`, `-1 < q`, and `0 < b`. -/
 theorem integral_abs_rpow_mul_exp_neg_mul_abs_rpow {p q b : ℝ}
     (hp : 0 < p) (hq : -1 < q) (hb : 0 < b) :
@@ -112,25 +105,5 @@ theorem integral_abs_rpow_mul_exp_neg_abs_rpow {p q : ℝ} (hp : 0 < p) (hq : -1
   simpa using
     (integral_abs_rpow_mul_exp_neg_mul_abs_rpow (p := p) (q := q) (b := 1)
       hp hq one_pos)
-
-/-- The scaled Gaussian Gamma integrand is integrable exactly when `-1 < q` and `0 < b`. -/
-theorem integrable_abs_rpow_mul_exp_neg_mul_sq_iff {q b : ℝ} :
-    Integrable (fun x : ℝ => |x| ^ q * Real.exp (-b * x ^ 2)) ↔ -1 < q ∧ 0 < b := by
-  simpa only [Real.rpow_two, sq_abs] using
-    (integrable_abs_rpow_mul_exp_neg_mul_abs_rpow_iff (p := 2) (q := q) (b := b) two_pos)
-
-/-- The two-sided Gamma integrand with a scaled Gaussian exponential is integrable when
-`-1 < q` and `0 < b`. -/
-theorem integrable_abs_rpow_mul_exp_neg_mul_sq {q b : ℝ} (hq : -1 < q) (hb : 0 < b) :
-    Integrable (fun x : ℝ => |x| ^ q * Real.exp (-b * x ^ 2)) :=
-  integrable_abs_rpow_mul_exp_neg_mul_sq_iff.mpr ⟨hq, hb⟩
-
-/-- The two-sided Gamma integral with a scaled Gaussian exponential, when `-1 < q` and `0 < b`. -/
-theorem integral_abs_rpow_mul_exp_neg_mul_sq {q b : ℝ} (hq : -1 < q) (hb : 0 < b) :
-    ∫ x : ℝ, |x| ^ q * Real.exp (-b * x ^ 2) =
-      b ^ (-(q + 1) / 2) * Real.Gamma ((q + 1) / 2) := by
-  have h := integral_abs_rpow_mul_exp_neg_mul_abs_rpow (p := 2) two_pos hq hb
-  simpa only [Real.rpow_two, sq_abs, div_self (by norm_num : (2 : ℝ) ≠ 0),
-    one_mul] using h
 
 end TauCeti

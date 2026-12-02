@@ -37,14 +37,6 @@ zero and one.
 * `TauCeti.one_div_sqrt_mul_sqrt_le_inv_min_sq_add_sq` and
   `TauCeti.integrable_one_div_sqrt_mul_sqrt`: the inverse product of two quadratic square
   roots is dominated by a Cauchy integrand and is integrable for positive radii.
-* `TauCeti.eventually_mul_log_abs_le_of_eventually_le_div_log`: an eventual lower bound on
-  `V x / log |x|` yields the corresponding lower bound on `V x`.
-
-* `TauCeti.integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth`: sufficient logarithmic
-  growth makes an exponentially weighted polynomial integrable.
-* `TauCeti.eventually_quadratic_div_log_abs_gt`: quadratic growth dominates logarithmic growth
-  as `|x| → ∞`.
-
 * `TauCeti.integrableOn_rpow_mul_sin` and `TauCeti.integral_Ioi_rpow_mul_sin`: integrability
   and the value of `∫ x in Ioi 0, x ^ (-(alpha + 1)) * sin x` for `0 < alpha < 1`.
 
@@ -86,109 +78,6 @@ namespace TauCeti
 
 open Asymptotics Filter MeasureTheory Real Set
 open scoped Topology
-
-/-- If `|x|` tends to infinity along `l`, an eventual lower bound on `V x / log |x|`
-implies the corresponding lower bound on `V x`. -/
-theorem eventually_mul_log_abs_le_of_eventually_le_div_log {l : Filter ℝ} {V : ℝ → ℝ} {c : ℝ}
-    (habs : Tendsto (fun x : ℝ ↦ |x|) l atTop)
-    (hV : ∀ᶠ x in l, c ≤ V x / Real.log |x|) :
-    ∀ᶠ x in l, c * Real.log |x| ≤ V x := by
-  filter_upwards [hV, habs.eventually_gt_atTop 1] with x hx hxlarge
-  exact (le_div_iff₀ (Real.log_pos hxlarge)).mp hx
-
-private theorem one_add_abs_rpow_mul_exp_neg_le {p a c x vx : ℝ}
-    (ha : 0 ≤ a)
-    (hx : 1 ≤ |x|) (hVx : c * log |x| ≤ vx) :
-    (1 + |x|) ^ p * exp (-a * vx) ≤
-      2 ^ max (a * c) 0 * (1 + |x|) ^ (p - a * c) := by
-  have hxabs : 0 < |x| := lt_of_lt_of_le zero_lt_one hx
-  have hexp : exp (-a * vx) ≤ |x| ^ (-(a * c)) := by
-    rw [Real.rpow_def_of_pos hxabs]
-    apply exp_le_exp.mpr
-    have hmul := mul_le_mul_of_nonpos_left hVx (by linarith : -a ≤ 0)
-    nlinarith [hmul]
-  have hbase : 0 < 1 + |x| := by positivity
-  have hpow : |x| ^ (-(a * c)) ≤
-      2 ^ max (a * c) 0 * (1 + |x|) ^ (-(a * c)) := by
-    by_cases hac : 0 ≤ a * c
-    · calc
-        _ ≤ ((1 + |x|) / 2) ^ (-(a * c)) :=
-          Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) (by linarith)
-        _ = _ := by
-          rw [max_eq_left hac, Real.div_rpow_eq_rpow_neg_mul_rpow hbase.le
-            (by norm_num : (0 : ℝ) < 2)]
-          simp only [neg_neg]
-    · calc
-        _ ≤ (1 + |x|) ^ (-(a * c)) :=
-          Real.rpow_le_rpow hxabs.le (by linarith) (by linarith)
-        _ = _ := by simp [max_eq_right (le_of_not_ge hac)]
-  calc
-    _ ≤ (1 + |x|) ^ p * |x| ^ (-(a * c)) :=
-      mul_le_mul_of_nonneg_left hexp (by positivity)
-    _ ≤ (1 + |x|) ^ p *
-        (2 ^ max (a * c) 0 * (1 + |x|) ^ (-(a * c))) :=
-      mul_le_mul_of_nonneg_left hpow (Real.rpow_nonneg hbase.le _)
-    _ = _ := by
-      rw [mul_left_comm, ← Real.rpow_add hbase]
-      congr 2
-
-/-- A continuous potential with sufficient logarithmic growth makes the exponentially
-weighted real-power factor integrable, including when the exponential coefficient is zero. -/
-theorem integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth {p a c : ℝ} {V : ℝ → ℝ}
-    (ha : 0 ≤ a) (hq : p - a * c < -1)
-    (hV : Continuous V)
-    (hGrowth : ∀ᶠ x in Filter.comap abs Filter.atTop, c * log |x| ≤ V x) :
-    Integrable (fun x : ℝ => (1 + |x|) ^ p * exp (-a * V x)) volume := by
-  let q : ℝ := p - a * c
-  have hmajor : Integrable (fun x : ℝ => (1 + |x|) ^ q) volume := by
-    have hdim : (Module.finrank ℝ ℝ : ℝ) < -q := by
-      simp only [Module.finrank_self, Nat.cast_one]
-      dsimp [q]
-      linarith
-    simpa only [Real.norm_eq_abs, neg_neg] using
-      (integrable_one_add_norm (E := ℝ) (μ := volume) hdim)
-  have hg : Continuous (fun x : ℝ => (1 + |x|) ^ p * exp (-a * V x)) := by
-    have hbase : Continuous (fun x : ℝ => 1 + |x|) := by fun_prop
-    have hexp : Continuous (fun x : ℝ => exp (-a * V x)) := by fun_prop
-    exact (hbase.rpow_const (fun x => Or.inl (by positivity))).mul hexp
-  have hbig : (fun x : ℝ => (1 + |x|) ^ p * exp (-a * V x)) =O[Filter.comap abs atTop]
-      (fun x : ℝ => (1 + |x|) ^ q) := by
-    apply Asymptotics.IsBigO.of_bound (2 ^ max (a * c) 0)
-    filter_upwards [hGrowth, Filter.tendsto_comap.eventually (Filter.eventually_ge_atTop 1)]
-      with x hxGrowth hx
-    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), Real.norm_eq_abs,
-      abs_of_nonneg (Real.rpow_nonneg (by positivity) q)]
-    exact one_add_abs_rpow_mul_exp_neg_le ha hx hxGrowth
-  rw [comap_abs_atTop, ← cocompact_eq_atBot_atTop] at hbig
-  exact hg.locallyIntegrable.integrable_of_isBigO_cocompact hbig
-    (hmajor.integrableAtFilter _)
-
-/-- The quadratic-to-logarithmic ratio tends to infinity as `|x|` tends to infinity. -/
-theorem tendsto_quadratic_div_log_abs_atTop :
-    Filter.Tendsto (fun x : ℝ => (x ^ 2 / 2) / log |x|)
-      (Filter.comap (fun x : ℝ => |x|) Filter.atTop) Filter.atTop := by
-  have hsmall : Filter.Tendsto (fun x : ℝ => log |x| / |x| ^ 2)
-      (Filter.comap (fun x : ℝ => |x|) Filter.atTop) (nhds 0) := by
-    have h := (isLittleO_log_rpow_atTop (r := 2) (by norm_num)).tendsto_div_nhds_zero.comp
-      (Filter.tendsto_comap (f := fun x : ℝ => |x|))
-    simpa only [Function.comp_def, Real.rpow_two] using h
-  have hpos : ∀ᶠ x in Filter.comap (fun x : ℝ => |x|) Filter.atTop,
-      0 < log |x| / |x| ^ 2 := by
-    filter_upwards [Filter.tendsto_comap.eventually_gt_atTop 1] with x hx
-    exact div_pos (Real.log_pos hx) (sq_pos_of_pos (lt_trans zero_lt_one hx))
-  have hinv := (tendsto_nhdsWithin_iff.mpr ⟨hsmall, hpos⟩).inv_tendsto_nhdsGT_zero
-  have h := hinv.const_mul_atTop (by norm_num : (0 : ℝ) < 1 / 2)
-  convert h using 1
-  funext x
-  simp only [Pi.inv_apply, div_eq_mul_inv, mul_inv_rev, inv_inv, sq_abs]
-  ring
-
-/-- Every fixed threshold is eventually below `x² / (2 log |x|)`
-as `|x|` tends to infinity. -/
-theorem eventually_quadratic_div_log_abs_gt (c : ℝ) :
-    ∀ᶠ x in Filter.comap (fun x : ℝ => |x|) Filter.atTop,
-      c < (x ^ 2 / 2) / log |x| :=
-  tendsto_quadratic_div_log_abs_atTop.eventually_gt_atTop c
 
 /-- For `0 < alpha < 1`, the function `x ↦ x ^ (-(alpha + 1)) * sin x` is integrable on the
 positive half-line. -/
