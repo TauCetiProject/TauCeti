@@ -32,7 +32,7 @@ whose split Grothendieck group is the projective `K₀`.
   between the two categories, which induces the transfer `K₀(S) → K₀(R)`.
 
 The module-level statements are the `Module.Finite` and `Module.Projective` instances on
-`TauCeti.BalancedExtension f P`, and `RingHom.isFG_restrictScalars_of_finite` together with
+`TauCeti.BalancedExtension f P`, and `RingHom.finite_restrictScalars_iff_of_finite` together with
 `RingHom.projective_restrictScalars_of_projective`.
 
 ## Main definitions
@@ -355,8 +355,7 @@ theorem finiteProjectiveModules_le_inverseImage_restrictScalars_iff :
       (finiteProjectiveModules_iff.mpr ⟨Module.Finite.self S, Module.Projective.of_free⟩))
   · obtain ⟨hMfin, _⟩ := finiteProjectiveModules_iff.mp hM
     exact finiteProjectiveModules_iff.mpr
-      ⟨(ModuleCat.isFG_iff _).mp (f.isFG_restrictScalars_of_finite hfin
-          ((ModuleCat.isFG_iff M).mpr hMfin)),
+      ⟨(f.finite_restrictScalars_iff_of_finite hfin M).mpr hMfin,
         f.projective_restrictScalars_of_projective hproj M⟩
 
 /-- **Restriction of scalars on finitely generated projective modules.** A ring homomorphism
