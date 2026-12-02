@@ -220,7 +220,7 @@ theorem ContinuousAut.compactSpace_ker_mapQuotient_proPFrattini
 omit [TotallyDisconnectedSpace G] in
 /-- Characteristic open normal subgroups inside the Frattini subgroup are cofinal among
 all open normal subgroups of a topologically finitely generated compact group. -/
-theorem IsTopologicallyFinitelyGenerated.exists_proPFrattini_index_le
+theorem IsTopologicallyFinitelyGenerated.exists_subtype_isTopCharacteristic_le_proPFrattini_le
     (hG : IsTopologicallyFinitelyGenerated G) (p : ℕ) (M : OpenNormalSubgroup G) :
     ∃ N : {N : OpenNormalSubgroup G //
         IsTopCharacteristic G N ∧ (N : Subgroup G) ≤ proPFrattini p G},
@@ -247,7 +247,8 @@ theorem ContinuousAut.isEmbedding_pi_mapQuotient_ker_proPFrattini
   exact (isEmbedding_pi_mapQuotient_of_forall_exists_le hG
     (N := fun N : {N : OpenNormalSubgroup G //
       IsTopCharacteristic G N ∧ (N : Subgroup G) ≤ proPFrattini p G} ↦ N.val)
-    (fun N ↦ N.property.1) fun M _ ↦ hG.exists_proPFrattini_index_le p M).comp
+    (fun N ↦ N.property.1) fun M _ ↦
+      hG.exists_subtype_isTopCharacteristic_le_proPFrattini_le p M).comp
       IsEmbedding.subtypeVal
 
 open ContinuousAut in
@@ -280,7 +281,8 @@ theorem IsProP.isClosedEmbedding_piMapQuotientToKerMapQuotientFrattini {p : ℕ}
       (N := fun N : J ↦ N.val) fun N ↦ N.property.1) := by
   intro J
   exact hG.isClosedEmbedding_piMapQuotientToKerMapQuotientFrattini_of_forall_exists_le hfg
-    (N := fun N : J ↦ N.val) (fun N ↦ N.property.1) fun M _ ↦ hfg.exists_proPFrattini_index_le p M
+    (N := fun N : J ↦ N.val) (fun N ↦ N.property.1) fun M _ ↦
+      hfg.exists_subtype_isTopCharacteristic_le_proPFrattini_le p M
 
 open ContinuousAut in
 /-- **The kernel on the Frattini quotient consists of compatible families in the finite kernels.**
@@ -316,7 +318,7 @@ theorem IsProP.range_pi_mapQuotient_ker_proPFrattini {p : ℕ} [Fact p.Prime] (h
       (N := fun N : {N : OpenNormalSubgroup G //
         IsTopCharacteristic G N ∧ (N : Subgroup G) ≤ proPFrattini p G} ↦ N.val)
       (fun N ↦ N.property.1)
-      (hfg.exists_proPFrattini_index_le p)
+      (hfg.exists_subtype_isTopCharacteristic_le_proPFrattini_le p)
       σ hσ
     -- Any single member of the family detects the kernel on the Frattini quotient.
     obtain ⟨N, hN, hΦ, -⟩ := hfg.exists_isTopCharacteristic_le_proPFrattini p ⊤
