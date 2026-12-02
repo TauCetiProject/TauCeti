@@ -178,19 +178,7 @@ private theorem quantizeSchwartzValue_blend_sub_spectralParameter [CompleteSpace
     quantizeSchwartzValue ((ofDifferentialSymbol 2 (s.disjSum univ) (blendDirection v)
       (blendCoeff χ b) hb' hk' - spectralParameter V : ParameterSymbol n Λ V V 2).toSymbol
         z).coefficient u x = ∑ i ∈ s, b i x (∂^{v i} u x) - z • u x := by
-  have hP : quantizeSchwartzValue ((ofDifferentialSymbol 2 (s.disjSum univ) (blendDirection v)
-      (blendCoeff χ b) hb' hk' : ParameterSymbol n Λ V V 2).toSymbol z).coefficient u x =
-      ∑ i ∈ s.disjSum univ, blendCoeff χ b i x (∂^{blendDirection v i} u x) := by
-    rw [quantizeSchwartzValue_congr_left (b := differentialSymbol (s.disjSum univ)
-      (blendDirection v) (blendCoeff χ b)) (fun ξ => by simp [hz]),
-      quantizeSchwartzValue_differentialSymbol]
-  have hz' : quantizeSchwartzValue ((spectralParameter V : ParameterSymbol n Λ V V 2).toSymbol
-      z).coefficient u x = z • u x := by
-    rw [quantizeSchwartzValue_congr_left (b := fun p => (fun _ => z • ContinuousLinearMap.id ℂ V)
-      p.1) (fun ξ => by simp [hz])]
-    simpa using TauCeti.quantizeSchwartzValue_comp_fst (W := V)
-      (fun _ => z • ContinuousLinearMap.id ℂ V) u x
-  rw [toSymbol_sub, Symbol.coefficient_sub, Symbol.quantizeSchwartzValue_coefficient_sub, hP, hz',
+  rw [quantizeSchwartzValue_toSymbol_ofDifferentialSymbol_sub_spectralParameter _ _ _ hb' hk' hz,
     sum_disjSum]
   congr 1
   by_cases hx : x ∈ K
