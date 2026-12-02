@@ -152,17 +152,30 @@ theorem distribHaarChar_diagGL (d : ι → Aˣ) :
   let eval (i : ι) : (ι → Aˣ) →* Aˣ := Pi.evalMonoidHom (fun _ : ι ↦ Aˣ) i
   let action (i : ι) : DistribMulAction (ι → Aˣ) A :=
     DistribMulAction.compHom A (eval i)
-  have action_cont (i : ι) : @ContinuousConstSMul (ι → Aˣ) A _ (action i).toSMul := by
+  have action_cont (i : ι) : let := action i; ContinuousConstSMul (ι → Aˣ) A := by
     let := action i
     exact ⟨fun g ↦ continuous_const_smul (eval i g)⟩
-  have hdiag : distribHaarChar (ι → A) (TauCeti.diagGL d) = distribHaarChar (ι → A) d := by
-    refine (ContinuousAddEquiv.refl (ι → A)).distribHaarChar_eq _ _ fun x ↦ ?_
-    funext i
-    simp only [ContinuousAddEquiv.refl_apply, Pi.smul_apply', Units.smul_def,
-      TauCeti.diagGL_coe, smul_eq_mulVec, Matrix.mulVec_diagonal, smul_eq_mul]
-  exact hdiag.trans <|
-    (@distribHaarChar_pi ι _ (fun _ ↦ A) (ι → Aˣ) _ _ _ _ _ _ action action_cont d).trans
-      (Finset.prod_congr rfl fun i _ ↦ distribHaarChar_compHom (A := A) (eval i) d)
+  -- Lean cannot infer the coordinate-action family from the constant fiber type.
+  let : DistribMulAction (ι → Aˣ) (ι → A) := by
+    apply (config := { allowSynthFailures := true }) Pi.distribMulAction
+    exact action
+  let : ContinuousConstSMul (ι → Aˣ) (ι → A) :=
+    ⟨fun g ↦ continuous_pi fun i ↦ (continuous_apply i).const_smul (eval i g)⟩
+  let coordChar (i : ι) : ℝ≥0 :=
+    let := action i
+    let := action_cont i
+    distribHaarChar A d
+  calc
+    distribHaarChar (ι → A) (TauCeti.diagGL d) = distribHaarChar (ι → A) d := by
+      refine (ContinuousAddEquiv.refl (ι → A)).distribHaarChar_eq _ _ fun x ↦ ?_
+      funext i
+      simp only [ContinuousAddEquiv.refl_apply, Pi.smul_apply, MulAction.compHom_smul_def,
+        eval, Pi.evalMonoidHom_apply, Units.smul_def, TauCeti.diagGL_coe, smul_eq_mulVec,
+        Matrix.mulVec_diagonal, smul_eq_mul]
+    _ = ∏ i, coordChar i := by
+      apply (config := { allowSynthFailures := true }) distribHaarChar_pi
+    _ = ∏ i, distribHaarChar A (d i) :=
+      Finset.prod_congr rfl fun i _ ↦ distribHaarChar_compHom (A := A) (eval i) d
 
 end Diagonal
 
