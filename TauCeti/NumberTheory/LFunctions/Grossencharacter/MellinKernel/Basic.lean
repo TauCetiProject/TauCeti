@@ -317,7 +317,7 @@ private theorem rpow_mul_mellinFactor_mul_integral_archWeight (χ : Grossenchara
 open scoped Classical in
 /-- Multiplying `χ.heckeMellinKernel D J u` by `u ^ (Tr(p) / (2n))` absorbs the `heckeScale`
 factor into `χ.archWeight (surfaceScale x (u / χ.heckeScale J))`. -/
-theorem heckeMellinKernel_eq_integral_archWeight_surfaceScale (χ : Grossencharacter K 𝔪)
+theorem cpow_mul_heckeMellinKernel_eq_integral_archWeight_surfaceScale (χ : Grossencharacter K 𝔪)
     (D : Set (realSpace K)) (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ) {u : ℝ} (hu : 0 ≤ u) :
     (u : ℂ) ^ ((χ.harmonicDegree : ℂ) / (2 * Module.finrank ℚ K)) *
         χ.heckeMellinKernel D J u =
