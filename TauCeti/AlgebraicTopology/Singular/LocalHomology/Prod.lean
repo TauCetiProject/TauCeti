@@ -865,15 +865,6 @@ theorem localHomologyCross_singularHomologyπ_tmul (S : Set M) (T : Set N) (m n 
           (TopCat.singularHomologyCrossBilinear ℤ (TopCat.of M) (TopCat.of N) m n (m + n) rfl
             ((uliftIntHomologyIso (TopCat.of M) m).hom a)
             ((uliftIntHomologyIso (TopCat.of N) n).hom b))) := by
-  -- Changing coefficients from `ULift ℤ` to `ℤ` commutes with the maps to relative homology.
-  have hπ (P : TopPair.{0}) (k : ℕ)
-      (x : ((TopCat.toSSet.obj P.fst).homology (ModuleCat.of ℤ (ULift.{0} ℤ)) k :
-        ModuleCat.{0} ℤ)) :
-      (P.uliftIntSingularHomologyIso k).hom
-          (P.singularHomologyπ (ModuleCat.of ℤ (ULift.{0} ℤ)) k x) =
-        P.singularHomologyπ (ModuleCat.of ℤ ℤ) k ((uliftIntHomologyIso P.fst k).hom x) := by
-    rw [uliftIntHomologyIso_hom, singularHomologyFunctor_map_app]
-    exact congrArg (fun f ↦ f.hom x) (singularHomologyπ_comp_uliftIntSingularHomologyIso_hom P k)
   apply (uliftIntSingularHomologyIso _ (m + n)).toLinearEquiv.injective
   have hL := congrArg (fun f ↦ f.hom
       ((ofSubset (Sᶜ : Set (TopCat.of M))).singularHomologyπ
@@ -884,8 +875,11 @@ theorem localHomologyCross_singularHomologyπ_tmul (S : Set M) (T : Set N) (m n 
   refine hL.trans ?_
   simp only [Iso.toLinearEquiv_apply, ModuleCat.hom_comp, LinearMap.comp_apply,
     ModuleCat.MonoidalCategory.tensorHom_tmul]
-  rw [congrArg₂ (TensorProduct.tmul ℤ) (hπ (ofSubset (Sᶜ : Set (TopCat.of M))) m a)
-    (hπ (ofSubset (Tᶜ : Set (TopCat.of N))) n b)]
+  -- Changing coefficients from `ULift ℤ` to `ℤ` commutes with the maps to relative homology.
+  rw [congrArg₂ (TensorProduct.tmul ℤ) (uliftIntSingularHomologyIso_hom_singularHomologyπ_apply
+    (ofSubset (Sᶜ : Set (TopCat.of M))) m a)
+    (uliftIntSingularHomologyIso_hom_singularHomologyπ_apply (ofSubset (Tᶜ : Set (TopCat.of N)))
+      n b)]
   -- The Künneth class of the images is the image of the cross product.
   refine (congrArg
     (TopPair.singularHomologyMap (prodPairIso S T).hom (ModuleCat.of ℤ ℤ) (m + n)).hom
@@ -894,7 +888,8 @@ theorem localHomologyCross_singularHomologyπ_tmul (S : Set M) (T : Set N) (m n 
       ((uliftIntHomologyIso (TopCat.of N) n).hom b))).trans ?_
   set c := TopCat.singularHomologyCrossBilinear ℤ (TopCat.of M) (TopCat.of N) m n (m + n) rfl
     ((uliftIntHomologyIso (TopCat.of M) m).hom a) ((uliftIntHomologyIso (TopCat.of N) n).hom b)
-  refine Eq.trans ?_ ((hπ (ofSubset ((S ×ˢ T)ᶜ : Set (TopCat.of (M × N)))) (m + n)
+  refine Eq.trans ?_ ((uliftIntSingularHomologyIso_hom_singularHomologyπ_apply
+    (ofSubset ((S ×ˢ T)ᶜ : Set (TopCat.of (M × N)))) (m + n)
     ((uliftIntHomologyIso (TopCat.of (M × N)) (m + n)).inv c)).trans
       (congrArg _ (Iso.inv_hom_id_apply (uliftIntHomologyIso (TopCat.of (M × N)) (m + n)) c))).symm
   -- The ambient map of `prodPairIso` is the identity of `M × N`.
