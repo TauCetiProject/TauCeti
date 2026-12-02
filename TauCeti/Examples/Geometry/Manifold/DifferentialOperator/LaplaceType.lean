@@ -84,9 +84,17 @@ example (x : C^∞⟮𝓘(ℝ, 𝕃), 𝕃; ℝ⟯) (hx : lineDerivation ℝ �
   refine LinearMap.ext fun f ↦ ?_
   simpa [hx, Nat.factorial] using (lineDerivation ℝ 𝐞).smulCommutator_pow_pow_apply x 2 f
 
--- `∂²` has order at most two, but not one: the double commutator `2 Id` is nonzero.
-example : ∂ ^ 2 ∈ Diff 2 := by
+/-- `∂²` has order at most two. -/
+private theorem sq_mem_two : ∂ ^ 2 ∈ Diff 2 := by
   simpa using SetLike.pow_mem_graded 2 (lineDerivation ℝ 𝐞).mem_differentialOperators_one
+
+/-- `-∂²` has order at most two. -/
+private theorem neg_sq_mem_two : -∂ ^ 2 ∈ Diff 2 :=
+  neg_mem sq_mem_two
+
+-- `∂²` has order at most two, but not one: the double commutator `2 Id` is nonzero.
+example : ∂ ^ 2 ∈ Diff 2 :=
+  sq_mem_two
 
 example (x : C^∞⟮𝓘(ℝ, 𝕃), 𝕃; ℝ⟯) (hx : lineDerivation ℝ 𝐞 x = 1) : ∂ ^ 2 ∉ Diff 1 :=
   (lineDerivation ℝ 𝐞).pow_succ_notMem_differentialOperators (a := x) (n := 1)
@@ -94,21 +102,17 @@ example (x : C^∞⟮𝓘(ℝ, 𝕃), 𝕃; ℝ⟯) (hx : lineDerivation ℝ �
 
 -- The third commutator of `∂²` vanishes.
 example (f g h : C^∞⟮𝓘(ℝ, 𝕃), 𝕃; ℝ⟯) :
-    smulCommutator ℝ f (smulCommutator ℝ g (smulCommutator ℝ h (∂ ^ 2))) = 0 := by
-  have h2 : ∂ ^ 2 ∈ Diff 2 := by
-    simpa using SetLike.pow_mem_graded 2 (lineDerivation ℝ 𝐞).mem_differentialOperators_one
-  exact smulCommutator_eq_zero_of_mem_differentialOperators_zero
-    (smulCommutator_mem_differentialOperators (smulCommutator_mem_differentialOperators h2 h) g) f
+    smulCommutator ℝ f (smulCommutator ℝ g (smulCommutator ℝ h (∂ ^ 2))) = 0 :=
+  smulCommutator_eq_zero_of_mem_differentialOperators_zero (smulCommutator_mem_differentialOperators
+    (smulCommutator_mem_differentialOperators sq_mem_two h) g) f
 
 -- Dividing `[[∂², x], x] 1 = 2` by `2!` gives the principal coefficient `1`: the principal symbol
 -- of `∂²` at the covector `dx` is `1`.
-example (x : C^∞⟮𝓘(ℝ, 𝕃), 𝕃; ℝ⟯) (hx : lineDerivation ℝ 𝐞 x = 1) (y : 𝕃)
-    (h2 : ∂ ^ 2 ∈ Diff 2) :
-    smoothPrincipalSymbol 𝓘(ℝ, 𝕃) (BoundarylessManifold.isInteriorPoint (x := y)) ⟨∂ ^ 2, h2⟩
-      (mvfderiv 𝓘(ℝ, 𝕃) x y) = 1 := by
-  rw [smoothPrincipalSymbol_mvfderiv, (lineDerivation ℝ 𝐞).smulCommutator_pow_pow_apply, hx,
-    one_pow, mul_one, ← ContMDiffMap.evalAlgHom_apply, map_nsmul, map_one, nsmul_eq_mul, mul_one]
-  simp [Nat.factorial]
+example (x : C^∞⟮𝓘(ℝ, 𝕃), 𝕃; ℝ⟯) (hx : lineDerivation ℝ 𝐞 x = 1) (y : 𝕃) :
+    smoothPrincipalSymbol 𝓘(ℝ, 𝕃) (BoundarylessManifold.isInteriorPoint (x := y))
+      ⟨∂ ^ 2, sq_mem_two⟩ (mvfderiv 𝓘(ℝ, 𝕃) x y) = 1 := by
+  rw [smoothPrincipalSymbol_mvfderiv, (lineDerivation ℝ 𝐞).smulCommutator_pow_pow_apply]
+  simp [hx, Nat.factorial, ← ContMDiffMap.evalAlgHom_apply, map_ofNat]
 
 -- The fourth commutator of `∂⁴` is `4! = 24`, so `∂⁴` does not have order three or two.
 example (x : C^∞⟮𝓘(ℝ, 𝕃), 𝕃; ℝ⟯) (hx : lineDerivation ℝ 𝐞 x = 1) :
@@ -143,25 +147,29 @@ example : (∂).formalTranspose volume * ∂ = -∂ ^ 2 := by
   rw [LinearMap.formalTranspose_lineDerivation, pow_two]
   exact neg_mul (∂) _
 
--- `D*D = -∂²` is of Laplace type with constant `1`.
-example (h : -∂ ^ 2 ∈ Diff 2) : IsLaplaceType (⟨-∂ ^ 2, h⟩ : Diff 2) 1 := by
+/-- `D*D = -∂²` is of Laplace type with constant `1`. -/
+private theorem isLaplaceType_neg_sq : IsLaplaceType (⟨-∂ ^ 2, neg_sq_mem_two⟩ : Diff 2) 1 := by
   convert isLaplaceType_neg_sum_lineDerivation_sq (EuclideanSpace.basisFun (Fin 1) ℝ) using 1
   ext1
   simp
 
+-- `D*D = -∂²` is of Laplace type with constant `1`.
+example : IsLaplaceType (⟨-∂ ^ 2, neg_sq_mem_two⟩ : Diff 2) 1 :=
+  isLaplaceType_neg_sq
+
 -- Its Fourier principal symbol at the covector `ξ = 2 dx` is `‖ξ‖² = 4`. Replacing `-∂²` by
 -- `-2∂²` changes the constant from `1` to `2`, and not `1`, and this value from `4` to `8`.
-example (h : -∂ ^ 2 ∈ Diff 2) (h' : (2 : ℝ) • -∂ ^ 2 ∈ Diff 2) (y : 𝕃)
-    (ξ : TangentSpace 𝓘(ℝ, 𝕃) y →L[ℝ] ℝ) (hξ : ξ 𝐞 = 2) :
+-- The covector `ξ` is read on the unit vector `𝐞` through the identification
+-- `NormedSpace.fromTangentSpace` of the tangent space at `y` with the line.
+example (y : 𝕃) (ξ : TangentSpace 𝓘(ℝ, 𝕃) y →L[ℝ] ℝ)
+    (hξ : ξ ((NormedSpace.fromTangentSpace (𝕜 := ℝ) y).symm 𝐞) = 2) :
     classicalPrincipalSymbol 2 (ContMDiffMap.complexifyLinearMap (-∂ ^ 2)) y ξ = 4 ∧
-      IsLaplaceType (⟨(2 : ℝ) • -∂ ^ 2, h'⟩ : Diff 2) 2 ∧
-      ¬IsLaplaceType (⟨(2 : ℝ) • -∂ ^ 2, h'⟩ : Diff 2) 1 ∧
+      IsLaplaceType (⟨(2 : ℝ) • -∂ ^ 2, Submodule.smul_mem _ 2 neg_sq_mem_two⟩ : Diff 2) 2 ∧
+      ¬IsLaplaceType (⟨(2 : ℝ) • -∂ ^ 2, Submodule.smul_mem _ 2 neg_sq_mem_two⟩ : Diff 2) 1 ∧
       classicalPrincipalSymbol 2 (ContMDiffMap.complexifyLinearMap ((2 : ℝ) • -∂ ^ 2)) y ξ = 8 := by
-  have h1 : IsLaplaceType (⟨-∂ ^ 2, h⟩ : Diff 2) 1 := by
-    convert isLaplaceType_neg_sum_lineDerivation_sq (EuclideanSpace.basisFun (Fin 1) ℝ) using 1
-    ext1
-    simp
-  have h2 : IsLaplaceType (⟨(2 : ℝ) • -∂ ^ 2, h'⟩ : Diff 2) 2 := by
+  have h1 := isLaplaceType_neg_sq
+  have h2 : IsLaplaceType
+      (⟨(2 : ℝ) • -∂ ^ 2, Submodule.smul_mem _ 2 neg_sq_mem_two⟩ : Diff 2) 2 := by
     simpa using h1.smul (t := 2) (by norm_num)
   -- A tangent vector `v` of the line is `v₀ 𝐞`, with norm `|v₀|`, so `‖ξ‖ = |ξ 𝐞| = 2`.
   have hξv (v : TangentSpace 𝓘(ℝ, 𝕃) y) : ‖ξ v‖ = 2 * ‖v‖ := by
@@ -173,9 +181,8 @@ example (h : -∂ ^ 2 ∈ Diff 2) (h' : (2 : ℝ) • -∂ ^ 2 ∈ Diff 2) (y : 
     have hv : v = (NormedSpace.fromTangentSpace (𝕜 := ℝ) y).symm (w 0 • 𝐞) := by
       rw [← hw]
       exact ((NormedSpace.fromTangentSpace y).symm_apply_apply v).symm
-    have he : ξ ((NormedSpace.fromTangentSpace (𝕜 := ℝ) y).symm 𝐞) = 2 := hξ
     rw [norm_tangentSpace_vectorSpace]
-    simp only [hv, map_smul, he, ContinuousLinearEquiv.apply_symm_apply, norm_smul,
+    simp only [hv, map_smul, hξ, ContinuousLinearEquiv.apply_symm_apply, norm_smul,
       PiLp.norm_single, norm_one, smul_eq_mul]
     norm_num
     ring
