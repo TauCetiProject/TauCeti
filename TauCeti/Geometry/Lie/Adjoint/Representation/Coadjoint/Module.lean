@@ -155,9 +155,8 @@ instance instContMDiffSMul :
     -- the model space `E` by definition.
     exact h.congr fun _ ↦ rfl
 
-instance instContinuousSMul : ContinuousSMul G (CoadjointModule I G) where
-  continuous_smul := (ContMDiffSMul.contMDiff_smul (I := I)
-    (I' := 𝓘(ℝ, CoadjointModule I G)) (n := ∞)).continuous
+instance instContinuousSMul : ContinuousSMul G (CoadjointModule I G) :=
+  ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, CoadjointModule I G)) ∞
 
 end CoadjointModule
 
