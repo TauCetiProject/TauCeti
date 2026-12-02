@@ -18,7 +18,9 @@ This file proves that nilpotence and semisimplicity are preserved by componentwi
 endomorphisms, identifies the eigenspaces of a product `f.prodMap g`, and describes the
 endomorphisms commuting with `f × g` when `f` and `g` have coprime minimal polynomials: they are
 themselves componentwise products. Since the minimal polynomial of `f × g` divides the product of
-those of `f` and `g`, this coprimality passes to iterated products.
+those of `f` and `g`, this coprimality passes to iterated products. For `f` nilpotent and `g`
+bijective, it also identifies the two summands of the Fitting decomposition of a conjugate of
+`f × g` with the images of the two factors.
 
 ## Main declarations
 
@@ -31,6 +33,10 @@ those of `f` and `g`, this coprimality passes to iterated products.
   and `b` commuting with `g`.
 * `Module.End.isCoprime_minpoly_prodMap`: a polynomial coprime to the minimal polynomials of `f`
   and `g` is coprime to the minimal polynomial of `f × g`.
+* `LinearEquiv.apply_mem_iSup_ker_pow_conj_prodMap_iff`,
+  `LinearEquiv.apply_mem_iInf_range_pow_conj_prodMap_iff`: for `f` nilpotent and `g` bijective,
+  the generalized kernel and the stable range of `e.conj (f.prodMap g)` are the images under `e`
+  of the first and the second factor.
 -/
 
 public section
@@ -85,6 +91,42 @@ theorem _root_.LinearEquiv.pow_apply_conj_prodMap {M : Type*} [AddCommMonoid M] 
   simpa only [LinearEquiv.conjRingEquiv_apply_apply, LinearEquiv.conj_apply_apply,
     e.symm_apply_apply, LinearMap.prodMap_apply] using
     congrArg (fun a : Module.End K M ↦ a (e x)) hp
+
+/-- **The generalized kernel of a conjugated product.** If `f` is nilpotent and `g` is injective,
+the generalized kernel `⨆ n, ker (h ^ n)` of `h = e.conj (f.prodMap g)` is the image under `e` of
+the first factor: it is the nilpotent summand of the Fitting decomposition of `h`. -/
+theorem _root_.LinearEquiv.apply_mem_iSup_ker_pow_conj_prodMap_iff {M : Type*}
+    [AddCommMonoid M] [Module K M] (e : (V × W) ≃ₗ[K] M) {f : Module.End K V}
+    {g : Module.End K W} (hf : IsNilpotent f) (hg : Function.Injective g) (x : V × W) :
+    e x ∈ ⨆ n, ker (e.conj (f.prodMap g) ^ n) ↔ x.2 = 0 := by
+  rw [Submodule.mem_iSup_of_directed (fun n ↦ ker (e.conj (f.prodMap g) ^ n))
+    (e.conj (f.prodMap g)).iterateKer.monotone.directed_le]
+  simp only [mem_ker, e.pow_apply_conj_prodMap, LinearEquiv.map_eq_zero_iff, Prod.mk_eq_zero]
+  refine ⟨fun ⟨n, _, hn⟩ ↦ ?_, fun hx ↦ ?_⟩
+  · rw [FunLike.coe_pow_eq_iterate] at hn
+    exact hg.iterate n (hn.trans (Function.iterate_fixed (map_zero g) n).symm)
+  · obtain ⟨n, hn⟩ := hf
+    exact ⟨n, by rw [hn, LinearMap.zero_apply], by rw [hx, map_zero]⟩
+
+/-- **The stable range of a conjugated product.** If `f` is nilpotent and `g` is surjective, the
+stable range `⨅ n, range (h ^ n)` of `h = e.conj (f.prodMap g)` is the image under `e` of the
+second factor: it is the invertible summand of the Fitting decomposition of `h`. -/
+theorem _root_.LinearEquiv.apply_mem_iInf_range_pow_conj_prodMap_iff {M : Type*}
+    [AddCommMonoid M] [Module K M] (e : (V × W) ≃ₗ[K] M) {f : Module.End K V}
+    {g : Module.End K W} (hf : IsNilpotent f) (hg : Function.Surjective g) (x : V × W) :
+    e x ∈ ⨅ n, range (e.conj (f.prodMap g) ^ n) ↔ x.1 = 0 := by
+  simp only [Submodule.mem_iInf, mem_range]
+  refine ⟨fun hx ↦ ?_, fun hx n ↦ ?_⟩
+  · obtain ⟨n, hn⟩ := hf
+    obtain ⟨y, hy⟩ := hx n
+    obtain ⟨z, rfl⟩ := e.surjective y
+    rw [e.pow_apply_conj_prodMap, e.injective.eq_iff] at hy
+    rw [← hy, hn, LinearMap.zero_apply]
+  · obtain ⟨w, hw⟩ : ∃ w, (g ^ n) w = x.2 := by
+      rw [FunLike.coe_pow_eq_iterate]
+      exact hg.iterate n x.2
+    refine ⟨e (0, w), ?_⟩
+    rw [e.pow_apply_conj_prodMap, map_zero, hw, ← hx]
 
 /-- Evaluating a polynomial at a componentwise product of endomorphisms is the componentwise
 product of the evaluations. -/

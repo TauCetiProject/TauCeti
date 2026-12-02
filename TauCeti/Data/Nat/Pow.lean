@@ -20,7 +20,9 @@ natural numbers with no prime divisor other than `p`.
 A difference `q ^ n - q ^ i` of two powers of one base `q` with `i ≤ n` factors as
 `q ^ i * (q ^ (n - i) - 1)`. For positive bases `b < a` and `n ≥ 3`, we also bound differences
 `a ^ n - b ^ n` of powers of two bases below by `(a + b) * a ^ (n - 2)`. Finally, a bound
-`p ^ (a * k) ≤ C * p ^ (b * k)` holding for every `k` forces `a ≤ b` when `1 < p`.
+`p ^ (a * k) ≤ C * p ^ (b * k)` holding for every `k` forces `a ≤ b` when `1 < p`. Sums of numbers
+below powers of two stay below the next power of two: `a < 2 ^ m` and `b < 2 ^ n` give
+`a + b + 1 < 2 ^ (max m n + 1)`.
 
 ## Main results
 
@@ -37,6 +39,8 @@ A difference `q ^ n - q ^ i` of two powers of one base `q` with `i ≤ n` factor
 * `Nat.add_mul_pow_sub_two_lt_pow_sub_pow`: the strict lower bound above.
 * `Nat.le_of_forall_pow_mul_le_mul_pow`: if `p ^ (a * k) ≤ C * p ^ (b * k)` for every `k`, where
   `1 < p`, then `a ≤ b`; exponential growth rates are compared by their exponents.
+* `Nat.add_add_one_lt_two_pow_max_add_one`: `a + b + 1 < 2 ^ (max m n + 1)` when `a < 2 ^ m` and
+  `b < 2 ^ n`.
 -/
 
 public section
@@ -117,5 +121,13 @@ theorem le_of_forall_pow_mul_le_mul_pow {p a b C : ℕ} (hp : 1 < p)
       _ = p ^ ((b + 1) * C) := by rw [← pow_add, add_mul, one_mul, add_comm]
       _ ≤ p ^ (a * C) := Nat.pow_le_pow_right (by omega) (Nat.mul_le_mul_right _ (by omega))
   exact (h C).not_gt hlt
+
+/-- If `a < 2 ^ m` and `b < 2 ^ n`, then `a + b + 1 < 2 ^ (max m n + 1)`. -/
+theorem add_add_one_lt_two_pow_max_add_one {a b m n : ℕ} (ha : a < 2 ^ m) (hb : b < 2 ^ n) :
+    a + b + 1 < 2 ^ (max m n + 1) := by
+  have := Nat.pow_le_pow_right Nat.two_pos (le_max_left m n)
+  have := Nat.pow_le_pow_right Nat.two_pos (le_max_right m n)
+  rw [pow_succ]
+  omega
 
 end Nat

@@ -90,6 +90,13 @@ theorem typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero :
   LinearMap.ext fun φ =>
     typeABoxTensorDifferential_typeABoxTensorDifferential_of_act_eq_zero hMm hι hK φ
 
+/-- The box tensor differential squares to zero on `M ⊗ N` when it squares to zero on all row
+vectors, whether or not `M` or `N` is bounded. -/
+theorem typeABoxTensorDifferential_comp_self_eq_zero_of_typeABoxDifferential_comp_self_eq_zero
+    (h : N.typeABoxDifferential Mm ∘ₗ N.typeABoxDifferential Mm = 0) :
+    N.typeABoxTensorDifferential hMm hι ∘ₗ N.typeABoxTensorDifferential hMm hι = 0 :=
+  LinearMap.ext fun φ => Subtype.ext (by simpa using LinearMap.congr_fun h φ)
+
 include hK in
 /-- **A homomorphism induces a chain map of box tensor products over the idempotents**, for a
 strictly unital bounded module: `T_F ∘ ∂ = ∂' ∘ T_F`. -/

@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
+import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # Extension by zero between restricted `Lᵖ` spaces
@@ -46,10 +47,20 @@ against `μ`, hence against every restriction of `μ`.
   integrating against the original function over `s`.
 * `MeasureTheory.MemLp.of_restrict_of_support_subset`: the unbundled form for the whole space, a
   function supported in `s` and in `Lᵖ(s)` is in `Lᵖ`.
+* `TauCeti.extendByZeroRestrict` and `TauCeti.coeFn_extendByZeroRestrict`: extension by zero
+  from `μ.restrict s` to `μ` as a linear isometry, and its almost-everywhere values.
 * `TauCeti.LpToLpRestrictCLM_castLpₗᵢ_extendByZeroLpₗᵢ` and
   `TauCeti.castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM_of_ae_compl_eq_zero`: extension by zero to
   the whole space and restriction (`LpToLpRestrictCLM`) undo each other, the second on functions
   vanishing off `s`.
+* `TauCeti.castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM`: in general, restricting to `s` and then
+  extending by zero to the whole space gives the class of `s.indicator f`.
+* `TauCeti.extendByZeroRestrict_LpToLpRestrictCLM_eq_self`,
+  `TauCeti.extendByZeroRestrict_surjective` and `TauCeti.extendByZeroRestrictEquiv`: for `p < ∞`,
+  if every measurable subset of `sᶜ` has measure `0` or `∞`, every `Lᵖ(μ)` function vanishes off
+  `s`, and extension by zero is a linear isometric equivalence `Lᵖ(μ.restrict s) ≃ Lᵖ(μ)` whose
+  inverse is restriction; `TauCeti.coeFn_extendByZeroRestrictEquiv` and
+  `TauCeti.coeFn_extendByZeroRestrictEquiv_symm` describe both directions almost everywhere.
 * `TauCeti.tendsto_sub_castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM`: along a directed monotone
   open cover `U k` of a locally compact space, `f - 1_{U k} f → 0` in `Lᵖ` for `p < ∞`.
 * `MeasureTheory.Lp.norm_le_of_ae_eq_indicator`: a representative of the zero extension from a
@@ -224,6 +235,28 @@ theorem coeFn_castLpₗᵢ_extendByZeroLpₗᵢ [Fact (1 ≤ p)] (hs : NullMeasu
     ((coeFn_extendByZeroLpₗᵢ 𝕜 hs (subset_univ s) f).filter_mono
       (ae_mono Measure.restrict_univ.ge))
 
+variable (μ) in
+/-- **Extension by zero from `Lᵖ(μ.restrict s)` to `Lᵖ(μ)`**, as a linear isometry. -/
+def extendByZeroRestrict [Fact (1 ≤ p)] (hs : NullMeasurableSet s μ) :
+    Lp F p (μ.restrict s) →ₗᵢ[𝕜] Lp F p μ :=
+  (castLpₗᵢ (𝕜 := 𝕜) Measure.restrict_univ).toLinearIsometry.comp
+    (extendByZeroLpₗᵢ 𝕜 μ hs (subset_univ s))
+
+/-- `TauCeti.extendByZeroRestrict` applies `TauCeti.extendByZeroLpₗᵢ` followed by
+`TauCeti.castLpₗᵢ`. -/
+theorem extendByZeroRestrict_apply [Fact (1 ≤ p)] (hs : NullMeasurableSet s μ)
+    (f : Lp F p (μ.restrict s)) :
+    extendByZeroRestrict 𝕜 μ hs f =
+      castLpₗᵢ (𝕜 := 𝕜) Measure.restrict_univ (extendByZeroLpₗᵢ 𝕜 μ hs (subset_univ s) f) := by
+  rw [extendByZeroRestrict]; rfl
+
+/-- **The extension by zero from `μ.restrict s` to `μ` is the indicator of the original
+representative.** -/
+theorem coeFn_extendByZeroRestrict [Fact (1 ≤ p)] (hs : NullMeasurableSet s μ)
+    (f : Lp F p (μ.restrict s)) :
+    (extendByZeroRestrict 𝕜 μ hs f : α → F) =ᵐ[μ] s.indicator (f : α → F) :=
+  coeFn_castLpₗᵢ_extendByZeroLpₗᵢ 𝕜 hs f
+
 /-- **Restricting the extension by zero to the whole space gives back the function.** -/
 theorem LpToLpRestrictCLM_castLpₗᵢ_extendByZeroLpₗᵢ [Fact (1 ≤ p)] (hs : NullMeasurableSet s μ)
     (f : Lp F p (μ.restrict s)) :
@@ -233,19 +266,91 @@ theorem LpToLpRestrictCLM_castLpₗᵢ_extendByZeroLpₗᵢ [Fact (1 ≤ p)] (hs
     ((coeFn_castLpₗᵢ_extendByZeroLpₗᵢ 𝕜 hs f).filter_mono (ae_mono Measure.restrict_le_self)).trans
       (indicator_ae_eq_restrict hs)
 
+/-- **Extending the restriction to `s` by zero cuts a function off to `s`.** For `f ∈ Lᵖ(μ)`, the
+extension by zero of the restriction of `f` to `s` is the class of `s.indicator f`. -/
+theorem castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM [Fact (1 ≤ p)] (hs : NullMeasurableSet s μ)
+    (f : Lp F p μ) :
+    castLpₗᵢ (𝕜 := 𝕜) Measure.restrict_univ
+      (extendByZeroLpₗᵢ 𝕜 μ hs (subset_univ s) (LpToLpRestrictCLM α F 𝕜 μ p s f)) =
+      ((Lp.memLp f).indicator hs).toLp (s.indicator f) :=
+  Lp.ext <| (coeFn_castLpₗᵢ_extendByZeroLpₗᵢ 𝕜 hs _).trans <|
+    ((ae_eq_restrict_iff_indicator_ae_eq₀ hs).1 (LpToLpRestrictCLM_coeFn 𝕜 s f)).trans
+      (MemLp.coeFn_toLp _).symm
+
 /-- **A function vanishing off `s` is the extension by zero of its restriction to `s`.** -/
 theorem castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM_of_ae_compl_eq_zero [Fact (1 ≤ p)]
     (hs : NullMeasurableSet s μ) {f : Lp F p μ} (hf : ∀ᵐ x ∂μ, x ∉ s → f x = 0) :
     castLpₗᵢ (𝕜 := 𝕜) Measure.restrict_univ
       (extendByZeroLpₗᵢ 𝕜 μ hs (subset_univ s) (LpToLpRestrictCLM α F 𝕜 μ p s f)) = f := by
-  refine Lp.ext ?_
-  filter_upwards [coeFn_castLpₗᵢ_extendByZeroLpₗᵢ 𝕜 hs (LpToLpRestrictCLM α F 𝕜 μ p s f),
-    (ae_eq_restrict_iff_indicator_ae_eq₀ hs).1 (LpToLpRestrictCLM_coeFn 𝕜 s f), hf]
-    with x h1 h2 h3
-  rw [h1, h2]
-  by_cases hx : x ∈ s
-  · rw [indicator_of_mem hx]
-  · rw [indicator_of_notMem hx, h3 hx]
+  rw [castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM 𝕜 hs f]
+  refine Lp.ext ((MemLp.coeFn_toLp _).trans ?_)
+  filter_upwards [hf] with x hx
+  by_cases hxs : x ∈ s
+  · rw [indicator_of_mem hxs]
+  · rw [indicator_of_notMem hxs, hx hxs]
+
+/-- **Extending the restriction to a set with purely infinite complement gives back the
+function.** For `p < ∞`, if every measurable subset of `sᶜ` has measure `0` or `∞`, then every
+`f ∈ Lᵖ(μ)` vanishes almost everywhere off `s`, so it is the extension by zero of its
+restriction to `s`. -/
+theorem extendByZeroRestrict_LpToLpRestrictCLM_eq_self [Fact (1 ≤ p)] (hp : p ≠ ∞)
+    (hs : NullMeasurableSet s μ) (h : ∀ t ⊆ sᶜ, MeasurableSet t → μ t = 0 ∨ μ t = ∞)
+    (f : Lp F p μ) : extendByZeroRestrict 𝕜 μ hs (LpToLpRestrictCLM α F 𝕜 μ p s f) = f := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  rw [extendByZeroRestrict_apply]
+  refine castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM_of_ae_compl_eq_zero 𝕜 hs ?_
+  exact ((ae_restrict_iff'₀ hs.compl).1
+    ((Lp.memLp f).ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top hp0 hp hs.compl h)).mono
+    fun _ hx hxs ↦ hx hxs
+
+/-- For `p < ∞`, extension by zero `Lᵖ(μ.restrict s) → Lᵖ(μ)` is onto when every measurable
+subset of `sᶜ` has measure `0` or `∞`. -/
+theorem extendByZeroRestrict_surjective [Fact (1 ≤ p)] (hp : p ≠ ∞) (hs : NullMeasurableSet s μ)
+    (h : ∀ t ⊆ sᶜ, MeasurableSet t → μ t = 0 ∨ μ t = ∞) :
+    Function.Surjective (extendByZeroRestrict (F := F) (p := p) 𝕜 μ hs) := fun f ↦
+  ⟨_, extendByZeroRestrict_LpToLpRestrictCLM_eq_self 𝕜 hp hs h f⟩
+
+variable (μ) in
+/-- **Restriction to a set with purely infinite complement is an isometric isomorphism of
+`Lᵖ`, `p < ∞`.** If every measurable subset of `sᶜ` has measure `0` or `∞`, then extension by zero
+`Lᵖ(μ.restrict s) → Lᵖ(μ)` is onto, so it is a linear isometric equivalence, whose inverse is
+restriction to `s` (`TauCeti.extendByZeroRestrictEquiv_symm_apply`). -/
+def extendByZeroRestrictEquiv [Fact (1 ≤ p)] (hp : p ≠ ∞) (hs : NullMeasurableSet s μ)
+    (h : ∀ t ⊆ sᶜ, MeasurableSet t → μ t = 0 ∨ μ t = ∞) :
+    Lp F p (μ.restrict s) ≃ₗᵢ[𝕜] Lp F p μ :=
+  .ofSurjective (extendByZeroRestrict 𝕜 μ hs) (extendByZeroRestrict_surjective 𝕜 hp hs h)
+
+/-- The value of `TauCeti.extendByZeroRestrictEquiv` is the extension by zero. -/
+@[simp]
+theorem extendByZeroRestrictEquiv_apply [Fact (1 ≤ p)] (hp : p ≠ ∞) (hs : NullMeasurableSet s μ)
+    (h : ∀ t ⊆ sᶜ, MeasurableSet t → μ t = 0 ∨ μ t = ∞) (f : Lp F p (μ.restrict s)) :
+    extendByZeroRestrictEquiv 𝕜 μ hp hs h f = extendByZeroRestrict 𝕜 μ hs f := by
+  rw [extendByZeroRestrictEquiv, LinearIsometryEquiv.coe_ofSurjective]
+
+/-- The inverse of `TauCeti.extendByZeroRestrictEquiv` is restriction to `s`. -/
+@[simp]
+theorem extendByZeroRestrictEquiv_symm_apply [Fact (1 ≤ p)] (hp : p ≠ ∞)
+    (hs : NullMeasurableSet s μ) (h : ∀ t ⊆ sᶜ, MeasurableSet t → μ t = 0 ∨ μ t = ∞)
+    (f : Lp F p μ) :
+    (extendByZeroRestrictEquiv 𝕜 μ hp hs h).symm f = LpToLpRestrictCLM α F 𝕜 μ p s f := by
+  rw [LinearIsometryEquiv.symm_apply_eq, extendByZeroRestrictEquiv_apply,
+    extendByZeroRestrict_LpToLpRestrictCLM_eq_self 𝕜 hp hs h]
+
+/-- `TauCeti.extendByZeroRestrictEquiv` sends a class to the indicator of its representative. -/
+theorem coeFn_extendByZeroRestrictEquiv [Fact (1 ≤ p)] (hp : p ≠ ∞) (hs : NullMeasurableSet s μ)
+    (h : ∀ t ⊆ sᶜ, MeasurableSet t → μ t = 0 ∨ μ t = ∞) (f : Lp F p (μ.restrict s)) :
+    (extendByZeroRestrictEquiv 𝕜 μ hp hs h f : α → F) =ᵐ[μ] s.indicator (f : α → F) := by
+  rw [extendByZeroRestrictEquiv_apply]
+  exact coeFn_extendByZeroRestrict 𝕜 hs f
+
+/-- The inverse of `TauCeti.extendByZeroRestrictEquiv` keeps the original representative, almost
+everywhere on `s`. -/
+theorem coeFn_extendByZeroRestrictEquiv_symm [Fact (1 ≤ p)] (hp : p ≠ ∞)
+    (hs : NullMeasurableSet s μ) (h : ∀ t ⊆ sᶜ, MeasurableSet t → μ t = 0 ∨ μ t = ∞)
+    (f : Lp F p μ) :
+    ((extendByZeroRestrictEquiv 𝕜 μ hp hs h).symm f : α → F) =ᵐ[μ.restrict s] f := by
+  rw [extendByZeroRestrictEquiv_symm_apply]
+  exact LpToLpRestrictCLM_coeFn 𝕜 s f
 
 /-- **Exhaustion in `Lᵖ`.** Along a monotone family of open sets `U k`, indexed by a directed
 order, that covers a locally compact space, the part `f - 1_{U k} f` of `f ∈ Lᵖ(μ)` outside `U k`
