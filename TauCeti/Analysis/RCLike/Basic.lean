@@ -109,7 +109,7 @@ theorem continuousSMul_of_continuousConstSMul {M : Type*} [AddCommMonoid M] [Top
 theorem re_mem_Ioo_of_mem_ball {z z₀ : K} {δ : ℝ} (hz : z ∈ Metric.ball z₀ δ) :
     re z ∈ Set.Ioo (re z₀ - δ) (re z₀ + δ) := by
   simpa only [Real.ball_eq_Ioo, NNReal.coe_one, one_mul] using
-    lipschitzWith_re.mapsTo_ball one_ne_zero z₀ δ hz
+    lipschitzWith_one_re.mapsTo_ball one_ne_zero z₀ δ hz
 
 /-- Off the real axis, the real part of `z⁻¹` is at most `(2 * |im z|)⁻¹`. -/
 theorem inv_re_le_two_mul_abs_im_inv {z : K} (hz : im z ≠ 0) :

@@ -409,7 +409,8 @@ theorem sum_sign_compound_mul_compound_compl (A : Matrix ι ι R) {k r : ℕ}
     (exteriorPower.wedge_compr₂_compl₁₂_exteriorPower_map_eq_det_smul rfl hkl
       (vol : ⋀[R]^(Module.finrank R (ι → R)) (ι → R) →ₗ[R] R) Aᵀ.toLin')
     (b.exteriorPower r S) (b.exteriorPower k (compl hk S'))
-  simp only [LinearMap.compl₁₂_apply, LinearMap.smul_apply, LinearMap.det_toLin',
+  simp only [LinearMap.compl₁₂_apply, LinearMap.smul_apply, Matrix.toLin'_apply',
+    Matrix.det_mulVecLin,
     det_transpose] at hdet
   -- Multiply `hdet` by `sign S'`, cancelling `(sign S') ^ 2 = 1` on the diagonal.
   have hmul := congrArg (Set.powersetCard.sign S' • ·) (hlhs.symm.trans hdet)
@@ -729,6 +730,6 @@ namespace Matrix
 theorem det_smul_mem_range_exteriorPower_map_toLin' {R ι : Type*} [CommRing R] [Fintype ι]
     [DecidableEq ι] (A : Matrix ι ι R) (r : ℕ) (z : ⋀[R]^r (ι → R)) :
     A.det • z ∈ LinearMap.range (exteriorPower.map r A.toLin') := by
-  simpa [LinearMap.det_toLin'] using LinearMap.det_smul_mem_range_exteriorPower_map A.toLin' r z
+  simpa [Matrix.det_mulVecLin] using LinearMap.det_smul_mem_range_exteriorPower_map A.toLin' r z
 
 end Matrix

@@ -56,8 +56,8 @@ namespace Circle
 homotopy between the identity of `ℝ` and a lift of `f` descends to an isotopy of the circle, which
 is ambient by compactness and invariance of domain. -/
 theorem mem_ambientIsotopicToIdSubgroup_of_circleDegree_eq_one (f : Circle ≃ₜ Circle)
-    (hd : (f : C(Circle, Circle)).circleDegree = 1) : f ∈ ambientIsotopicToIdSubgroup Circle := by
-  obtain ⟨F, hF, hFf⟩ := exists_lift_continuousMap (f : C(Circle, Circle))
+    (hd : f.toContinuousMap.circleDegree = 1) : f ∈ ambientIsotopicToIdSubgroup Circle := by
+  obtain ⟨F, hF, hFf⟩ := exists_lift_continuousMap f.toContinuousMap
   have hmono := strictMono_lift hd hF hFf
   have hper := lift_add_two_pi_of_circleDegree_eq_one hd hF hFf
   -- `θ ↦ F θ - θ` is `2π`-periodic, so it descends to a function `u` on the circle
@@ -80,25 +80,24 @@ theorem mem_ambientIsotopicToIdSubgroup_of_circleDegree_eq_one (f : Circle ≃�
     · nlinarith
     · simp only [ht, one_mul]
       linarith
-  let Φ : Isotopy ((Homeomorph.refl Circle : Circle ≃ₜ Circle) : C(Circle, Circle))
-      (f : C(Circle, Circle)) :=
+  let Φ : Isotopy (Homeomorph.refl Circle).toContinuousMap
+      f.toContinuousMap :=
     { toFun := fun p ↦ p.2 * exp (p.1 * u p.2)
       continuous_toFun := by fun_prop
       map_zero_left := fun z ↦ by simp
       map_one_left := fun z ↦ by
         obtain ⟨θ, rfl⟩ := exp_surjective z
-        simp only [Set.Icc.coe_one, one_mul, hu, ← exp_add, add_sub_cancel, hFf,
-          ContinuousMap.coe_ofClass]
+        simp only [Set.Icc.coe_one, one_mul, hu, ← exp_add, add_sub_cancel, hFf]
       prop' := fun t ↦ (Continuous.isClosedEmbedding (by fun_prop) (hinj t)).isEmbedding }
   obtain ⟨Ψ, hΨ⟩ := ambientIsotopic_def.1
     ((isotopic_iff_ambientIsotopic (E := EuclideanSpace ℝ (Fin 1)) (Homeomorph.refl Circle)
-      (f : C(Circle, Circle))).1 (Isotopic.of_isotopy Φ))
+      f.toContinuousMap).1 (Isotopic.of_isotopy Φ))
   exact mem_ambientIsotopicToIdSubgroup.2 ⟨Ψ, Homeomorph.ext fun z ↦ by
     simpa [AmbientIsotopy.finalHomeomorph_apply] using DFunLike.congr_fun hΨ z⟩
 
 /-- **`Homeo₀(S¹)` is the group of homeomorphisms of degree `1`.** -/
 theorem mem_ambientIsotopicToIdSubgroup_iff (f : Circle ≃ₜ Circle) :
-    f ∈ ambientIsotopicToIdSubgroup Circle ↔ (f : C(Circle, Circle)).circleDegree = 1 :=
+    f ∈ ambientIsotopicToIdSubgroup Circle ↔ f.toContinuousMap.circleDegree = 1 :=
   ⟨circleDegree_eq_one_of_mem_ambientIsotopicToIdSubgroup,
     mem_ambientIsotopicToIdSubgroup_of_circleDegree_eq_one f⟩
 

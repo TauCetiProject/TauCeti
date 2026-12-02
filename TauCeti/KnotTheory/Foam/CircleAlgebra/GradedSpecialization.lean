@@ -43,19 +43,29 @@ variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
 
 namespace Specialization
 
+/-- The Chern-presentation equivalence `baseChangeEquiv`, as an `R`-linear equivalence. -/
+def baseChangeLinearEquiv : S ⊗[MvPolynomial (Fin N) R] CircleAlgebra R N a ≃ₗ[R]
+    Specialization a (fun i : Fin N ↦ algebraMap (MvPolynomial (Fin N) R) S (X i)) where
+  __ := (baseChangeEquiv (R := R) (S := S) (N := N) (a := a)).toEquiv
+  map_add' := map_add baseChangeEquiv
+  map_smul' r x := by
+    -- `baseChangeEquiv` is `S`-linear, and `R` acts through `algebraMap R S` on both sides.
+    have h := map_smul baseChangeEquiv (algebraMap R S r) x
+    rw [algebraMap_smul, algebraMap_smul] at h
+    exact h
+
 /-- The total grading on a specialized Chern presentation along a graded coefficient map. -/
 def grading : InternalGrading R
     (Specialization a (fun i : Fin N ↦ algebraMap (MvPolynomial (Fin N) R) S (X i))) ℤ :=
   (GradedModuleCat.extendScalarsObj hf (CircleAlgebra.gradedModule R N a)).grading.map
-    ((baseChangeEquiv (R := R) (S := S) (N := N) (a := a)).toLinearEquiv.restrictScalars R)
+    (baseChangeLinearEquiv (R := R) (S := S) (N := N) (a := a))
 
 /-- The specialized degree pieces are the images of the scalar-extension degree pieces. -/
 theorem grading_piece (d : ℤ) :
     (grading (a := a) 𝒮 hf).piece d =
       ((GradedModuleCat.extendScalarsObj hf (CircleAlgebra.gradedModule R N a)).grading.piece d).map
-        ((baseChangeEquiv (R := R) (S := S) (N := N) (a := a)).toLinearMap.restrictScalars R) := by
+        (baseChangeLinearEquiv (R := R) (S := S) (N := N) (a := a)).toLinearMap := by
   rw [grading, InternalGrading.map_piece]
-  rfl
 
 /-- The Chern-presentation equivalence preserves and reflects total degree. -/
 @[simp] theorem baseChangeEquiv_mem_grading_iff (d : ℤ)
@@ -86,7 +96,7 @@ instance : SetLike.GradedSMul 𝒮 (grading (a := a) 𝒮 hf).piece where
     exact ⟨s • x,
       (GradedModuleCat.extendScalarsObj hf (CircleAlgebra.gradedModule R N a)).gradedSMul.smul_mem
         hs hx,
-      (baseChangeEquiv (R := R) (S := S) (N := N) (a := a)).toLinearMap.map_smul s x⟩
+      map_smul (baseChangeEquiv (R := R) (S := S) (N := N) (a := a)) s x⟩
 
 /-- The specialized circle presentation as a module over the graded coefficient ring. -/
 abbrev gradedModule : GradedModuleCat 𝒮 where
@@ -97,7 +107,7 @@ abbrev gradedModule : GradedModuleCat 𝒮 where
 def gradedBaseChangeIso :
     (GradedModuleCat.extendScalars hf).obj (CircleAlgebra.gradedModule R N a) ≅
       gradedModule (a := a) 𝒮 hf :=
-  GradedModuleCat.isoMk (baseChangeEquiv (R := R) (S := S) (N := N) (a := a)).toLinearEquiv
+  GradedModuleCat.isoMk (baseChangeSLinearEquiv (R := R) (S := S) (N := N) (a := a))
     (fun d z ↦ (baseChangeEquiv_mem_grading_iff 𝒮 hf d z).symm)
 
 /-- The graded comparison is the existing Chern-presentation equivalence on elements. -/

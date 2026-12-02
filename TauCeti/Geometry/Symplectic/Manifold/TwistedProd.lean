@@ -69,7 +69,7 @@ theorem twistedProd_apply (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N)
   simp only [Manifold.tangentSpaceProdEquiv_apply]
   simp only [twistedProd_def, sub_eq_add_neg, SmoothForm.add_toRoughForm,
     SmoothForm.neg_toRoughForm, Pi.add_apply, Pi.neg_apply,
-    ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.neg_apply,
+    _root_.add_apply, _root_.neg_apply,
     SmoothForm.mpullback_apply, mfderiv_fst, mfderiv_snd]
   rfl
 

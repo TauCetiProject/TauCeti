@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Determinant.Pencil
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # The reversed characteristic polynomial `det (1 - X A)` of a square matrix

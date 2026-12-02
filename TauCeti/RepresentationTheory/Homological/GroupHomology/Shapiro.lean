@@ -76,7 +76,7 @@ private theorem shapiroChains :
     inhomogeneousChainsIso, HomologicalComplex.Hom.isoOfComponents_hom_f,
     HomologicalComplex.Hom.isoOfComponents_inv_f, Iso.symm_hom, Iso.symm_inv,
     LinearEquiv.toModuleIso_inv, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
-    LinearEquiv.coe_coe, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap,
     Functor.mapHomologicalComplex_map_f,
     TauCeti.Rep.barComplex.resChainMap_f, NatIso.mapHomologicalComplex_hom_app_f,
     coinvariantsTensorIndNatIso_inv_app]

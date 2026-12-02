@@ -76,7 +76,7 @@ variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ] [
 /-- The continuous map `a ↦ φ a` from `ℤ_p` underlying a continuous homomorphism
 `φ : Multiplicative ℤ_[p] →ₜ* Γ`. -/
 private abbrev padicIntMap (φ : Multiplicative ℤ_[p] →ₜ* Γ) : C(ℤ_[p], Γ) :=
-  (φ : C(Multiplicative ℤ_[p], Γ)).comp ⟨Multiplicative.ofAdd, continuous_ofAdd⟩
+  φ.toContinuousMap.comp ⟨Multiplicative.ofAdd, continuous_ofAdd⟩
 
 /-- The image in `ℤ_p[[Γ]]` of the pushforward along `φ` of the measure with Amice transform `F`,
 as a `ℤ_p`-linear map of `F`. -/
@@ -148,7 +148,7 @@ integral measure `μ` on `ℤ_p`, the pushforward of `μ` along `φ` has image `
 theorem toCompletedGroupAlgebra_map_eq_aeval_amiceTransform (φ : Multiplicative ℤ_[p] →ₜ* Γ)
     (μ : D(ℤ_[p], ℤ_[p])) :
     toCompletedGroupAlgebra
-        (map ((φ : C(Multiplicative ℤ_[p], Γ)).comp ⟨Multiplicative.ofAdd, continuous_ofAdd⟩) μ) =
+        (map (φ.toContinuousMap.comp ⟨Multiplicative.ofAdd, continuous_ofAdd⟩) μ) =
       PowerSeries.aeval
         (isTopologicallyNilpotent_of_map (isProP_multiplicative_padicInt p) φ (.ofAdd 1))
         (amiceTransform μ) := by
@@ -170,7 +170,7 @@ theorem powerSeriesCoordinate_amiceTransformEquiv_of_apply (hΓ : IsProP p Γ) {
     (φ : Multiplicative ℤ_[p] →ₜ* Γ) (hφ : φ (.ofAdd 1) = γ) (μ : D(ℤ_[p], ℤ_[p])) :
     powerSeriesCoordinate hΓ hγ (amiceTransformEquiv μ) =
       completedGroupAlgebraEquiv
-        (map ((φ : C(Multiplicative ℤ_[p], Γ)).comp ⟨Multiplicative.ofAdd, continuous_ofAdd⟩)
+        (map (φ.toContinuousMap.comp ⟨Multiplicative.ofAdd, continuous_ofAdd⟩)
           μ) := by
   subst hφ
   rw [coe_powerSeriesCoordinate, completedGroupAlgebraEquiv_apply, amiceTransformEquiv_apply,
@@ -202,7 +202,8 @@ theorem powerSeriesCoordinate_unitsPrincipal_amiceTransformEquiv (μ : D(ℤ_[p]
       completedGroupAlgebraEquiv
         (map ⟨fun a ↦ (unitsPrincipalLogEquiv p).symm (.ofAdd a),
           (unitsPrincipalLogEquiv p).symm.continuous.comp continuous_ofAdd⟩ μ) := by
-  convert powerSeriesCoordinate_amiceTransformEquiv_of_apply (φ := (unitsPrincipalLogEquiv p).symm)
+  convert powerSeriesCoordinate_amiceTransformEquiv_of_apply (φ := (unitsPrincipalLogEquiv
+    p).symm.toContinuousMonoidHom)
     (isProP_unitsPrincipal p (padicUnitsDepth_pos p)) topologicallyGenerates_padicUnitsGenerator
     unitsPrincipalLogEquiv_symm_ofAdd_one μ using 4
   ext

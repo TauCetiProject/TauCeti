@@ -509,7 +509,7 @@ theorem cotangentMap_app_pullbackRelativeDifferentialsSectionsEquiv
       KaehlerDifferential.mapBaseChange R Γ(Y, V) Γ(X, U)
   suffices hL : L₁ = L₂ from fun ω ↦ congr($hL ω)
   refine TauCeti.kaehlerBaseChange_linearMap_ext fun b ↦ ?_
-  dsimp only [L₁, L₂, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  dsimp only [L₁, L₂, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [pullbackRelativeDifferentialsSectionsEquiv_tmul_D, one_smul,
     KaehlerDifferential.mapBaseChange_tmul, KaehlerDifferential.map_D, one_smul,
     relativeDifferentialsSectionsEquiv_D, RingHom.algebraMap_toAlgebra]
@@ -580,7 +580,7 @@ theorem isIso_relativeDifferentialsPullbackHom :
       e₁.symm.trans (e₃.trans e₂) := by
     ext x
     have hx := congrArg e₂ congr($hφ (e₁.symm x))
-    dsimp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply] at hx ⊢
+    dsimp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply] at hx ⊢
     rw [LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply] at hx
     exact hx
   rw [hfun]

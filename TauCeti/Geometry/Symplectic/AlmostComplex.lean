@@ -57,6 +57,8 @@ on tangent fibers rather than restating the linear algebra.
 * `TauCeti.AlmostComplexStructure.restrict`: the restriction of `J` to a `J`-invariant subspace.
 * `TauCeti.IsComplexLinearMap.restrict`: a complex-linear map preserving a `J`-invariant subspace
   restricts to a complex-linear map of the restricted structure.
+* `TauCeti.isComplexLinearMap_comp_iff_of_surjective`: along a complex-linear surjection `F`,
+  `G ∘ F` is complex-linear exactly when `G` is.
 * `TauCeti.IsComplexLinearMap.apply_apply_eq_of_apply_eq`: a complex-linear map acting on `v` by
   `a + b i` acts on `J v` by the same number.
 * `TauCeti.SymplecticForm.sq_add_sq_eq_one_of_apply_eq`: complex-linear symplectic maps rotate
@@ -578,6 +580,23 @@ lemma IsComplexLinearMap.comp {J : AlmostComplexStructure V} {J' : AlmostComplex
   (isComplexLinearMap_iff_isComplexLinear J J'' (G.comp F)).mpr
     (((isComplexLinearMap_iff_isComplexLinear J' J'' G).mp hG).comp
       ((isComplexLinearMap_iff_isComplexLinear J J' F).mp hF))
+
+/-- If `G ∘ F` is complex-linear and `F` is complex-linear and onto, then `G` is complex-linear. -/
+lemma IsComplexLinearMap.of_comp_of_surjective {J : AlmostComplexStructure V}
+    {J' : AlmostComplexStructure W} {J'' : AlmostComplexStructure X} {F : V →ₗ[ℝ] W}
+    {G : W →ₗ[ℝ] X} (hG : IsComplexLinearMap J J'' (G.comp F)) (hF : IsComplexLinearMap J J' F)
+    (hs : Function.Surjective F) : IsComplexLinearMap J' J'' G := by
+  refine (isComplexLinearMap_iff_apply _ _ _).2 fun w ↦ ?_
+  obtain ⟨v, rfl⟩ := hs w
+  rw [← (isComplexLinearMap_iff_apply _ _ _).1 hF v]
+  exact (isComplexLinearMap_iff_apply _ _ _).1 hG v
+
+/-- Along a complex-linear surjection `F`, `G ∘ F` is complex-linear exactly when `G` is. -/
+lemma isComplexLinearMap_comp_iff_of_surjective {J : AlmostComplexStructure V}
+    {J' : AlmostComplexStructure W} {J'' : AlmostComplexStructure X} {F : V →ₗ[ℝ] W}
+    {G : W →ₗ[ℝ] X} (hF : IsComplexLinearMap J J' F) (hs : Function.Surjective F) :
+    IsComplexLinearMap J J'' (G.comp F) ↔ IsComplexLinearMap J' J'' G :=
+  ⟨fun hG ↦ hG.of_comp_of_surjective hF hs, fun hG ↦ hG.comp hF⟩
 
 /-- The range of a complex-linear map is invariant under the target structure. -/
 theorem IsComplexLinearMap.apply_mem_range
