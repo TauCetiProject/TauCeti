@@ -38,6 +38,7 @@ power pre-envelope `TauCeti.rationalPDPreEnvelope T J`.
 
 * `TauCeti.rationalPDEnvelope.ofPreEnvelope_apply`,
   `TauCeti.rationalPDEnvelope.ofPreEnvelope_algebraMap`,
+  `TauCeti.rationalPDEnvelope.ofPreEnvelope_comp_toAlgHom`,
   `TauCeti.rationalPDEnvelope.of_algebraMap`: action of `ofPreEnvelope` and `AdicCompletion.of` on
   elements of the pre-envelope and on `T`.
 * `TauCeti.rationalPDEnvelope.isAdicComplete`: `rationalPDEnvelope T J n` is `n`-adically complete.
@@ -130,6 +131,15 @@ theorem ofPreEnvelope_algebraMap (S : Type*) [CommRing S] [Algebra S T] (t : T) 
       algebraMap T (rationalPDEnvelope T J n) t := by
   rw [ofPreEnvelope_apply, of_algebraMap]
 
+/-- Composing `ofPreEnvelope` with `T →ₐ[S] rationalPDPreEnvelope T J` yields
+`T →ₐ[S] rationalPDEnvelope T J n`. -/
+@[simp]
+theorem ofPreEnvelope_comp_toAlgHom (S : Type*) [CommRing S] [Algebra S T] :
+    (ofPreEnvelope (J := J) (n := n) S).comp
+        (IsScalarTower.toAlgHom S T (rationalPDPreEnvelope T J)) =
+      IsScalarTower.toAlgHom S T (rationalPDEnvelope T J n) :=
+  AlgHom.ext (ofPreEnvelope_algebraMap (J := J) (n := n) S)
+
 /-- Every `x ∈ J` maps into `TauCeti.factorialDvdPowIdeal (rationalPDEnvelope T J n)`. -/
 theorem algebraMap_mem_factorialDvdPowIdeal {x : T} (hx : x ∈ J) :
     algebraMap T (rationalPDEnvelope T J n) x ∈
@@ -147,14 +157,17 @@ theorem algHom_ext {S B : Type*} [CommRing S] [CommRing B] [Algebra S T] [Algebr
     (h : g₁.comp (IsScalarTower.toAlgHom S T (rationalPDEnvelope T J n)) =
       g₂.comp (IsScalarTower.toAlgHom S T (rationalPDEnvelope T J n))) :
     g₁ = g₂ := by
-  have hpre : g₁.comp (ofPreEnvelope S) = g₂.comp (ofPreEnvelope S) :=
-    rationalPDPreEnvelope.algHom_ext h
+  have hpre : g₁.comp (ofPreEnvelope S) = g₂.comp (ofPreEnvelope S) := by
+    apply rationalPDPreEnvelope.algHom_ext
+    rw [AlgHom.comp_assoc, AlgHom.comp_assoc, ofPreEnvelope_comp_toAlgHom]
+    exact h
   have hn : AdicCompletion.of (Ideal.span {(n : rationalPDPreEnvelope T J)}) _
       (n : rationalPDPreEnvelope T J) = (n : rationalPDEnvelope T J n) :=
-    map_natCast (ofPreEnvelope (T := T) (J := J) (n := n) S) n
+    (ofPreEnvelope_apply (J := J) (n := n) S _).symm.trans
+      (map_natCast (ofPreEnvelope (T := T) (J := J) (n := n) S) n)
   refine AdicCompletion.algHom_ext_span_singleton (R := rationalPDPreEnvelope T J)
     (a := (n : rationalPDPreEnvelope T J)) (J := Ideal.span {(n : B)}) ?_ ?_
-    (AlgHom.congr_fun hpre)
+    (fun r => by simpa using AlgHom.congr_fun hpre r)
   all_goals
     rw [hn, map_natCast]
     exact Ideal.mem_span_singleton_self (n : B)

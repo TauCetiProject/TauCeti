@@ -96,9 +96,8 @@ theorem AdicCompletion.isSMulRegular_of_isCoprime {a b : R} (h : IsCoprime a b) 
   rw [isSMulRegular_quotient_iff_mem_of_smul_mem]
   obtain ⟨u, v, huv⟩ := h.pow_right (n := j)
   intro x hx
-  have hb : b ^ j • (v • x) ∈ ((Ideal.span {b}) ^ j • ⊤ : Submodule R M) := by
-    rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
-    exact ⟨v • x, trivial, rfl⟩
+  have hb : b ^ j • (v • x) ∈ ((Ideal.span {b}) ^ j • ⊤ : Submodule R M) :=
+    Submodule.smul_mem_smul (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self b) j) trivial
   have heq : x = u • (a • x) + b ^ j • (v • x) := by
     calc x = (u * a + v * b ^ j) • x := by rw [huv, one_smul]
       _ = u • (a • x) + b ^ j • (v • x) := by rw [add_smul, mul_smul, mul_comm v, mul_smul]
