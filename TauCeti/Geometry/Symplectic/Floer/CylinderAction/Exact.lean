@@ -133,8 +133,6 @@ private theorem IsNondegenerate.integral_floerEnergyDensity_Icc_neg_nonneg_and_l
           ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
         ENNReal.ofReal (∫ z in Icc (-(n : ℝ)) n ×ˢ Icc 0 1,
           ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) := by
-  have hH' : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry fun (w : ℝ × ℝ) ↦ H w.2) :=
-    hH.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
   have hsub : Icc (-(n : ℝ)) n ×ˢ Icc (0 : ℝ) 1 ⊆ (univ : Set ℝ) ×ˢ Icc 0 1 :=
     prod_mono (subset_univ _) le_rfl
   have hnonneg : ∀ z ∈ Icc (-(n : ℝ)) n ×ˢ Icc (0 : ℝ) 1,
@@ -142,7 +140,8 @@ private theorem IsNondegenerate.integral_floerEnergyDensity_Icc_neg_nonneg_and_l
     fun z hz ↦ hω.floerEnergyDensity_zero_left_nonneg (hJ z (hsub hz)) (hfloer z (hsub hz))
   refine ⟨setIntegral_nonneg (measurableSet_Icc.prod measurableSet_Icc) hnonneg, ?_⟩
   exact (ofReal_integral_eq_lintegral_ofReal
-    ((hω.continuous_floerEnergyDensity_zero_left hH' hu).continuousOn
+    ((hω.continuous_floerEnergyDensity_zero_left
+      (Floer.contMDiff_uncurry_comp_snd hH) hu).continuousOn
       |>.integrableOn_compact (isCompact_Icc.prod isCompact_Icc))
     (ae_restrict_of_forall_mem (measurableSet_Icc.prod measurableSet_Icc) hnonneg)).symm
 
@@ -244,8 +243,6 @@ theorem IsNondegenerate.neg_pathIntegral_sub_integral_le_of_mextDeriv_eq
       (atTop ×ˢ 𝓝 t) (𝓝 ⟨x₁ t, Manifold.curveVelocity I x₁ t⟩)) :
     -pathIntegral α.val x₁ 0 1 - ∫ t in 0..1, H t (x₁ t) ≤
       -pathIntegral α.val x₀ 0 1 - ∫ t in 0..1, H t (x₀ t) := by
-  set A : ℝ → ℝ := fun s ↦ -pathIntegral α.val (fun t ↦ u (s, t)) 0 1 -
-    ∫ t in 0..1, H t (u (s, t))
   have hα₀ : IsSmoothForm I 0 α.val := α.isSmoothForm.of_le (by simp)
   have hbot := tendsto_neg_pathIntegral_sub_integral hα₀ hH.continuous (hu.of_le one_le_two) hlim₀
   have htop := tendsto_neg_pathIntegral_sub_integral hα₀ hH.continuous (hu.of_le one_le_two) hlim₁
