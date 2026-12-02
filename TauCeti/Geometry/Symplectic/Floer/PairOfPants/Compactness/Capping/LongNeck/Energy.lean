@@ -48,8 +48,9 @@ Finite energy of a limit off its bubbling points is what the removal of its punc
 convergence of its ends to periodic orbits require, and the masses bound the energy of the bubbles.
 
 The bound is stated on each piece separately: the energies of the two limits and all the masses
-together are not bounded here, and neither are the bubbles at the bubbling points nor the Floer
-cylinders that break off along the neck.
+together are not bounded here, and neither are the Floer cylinders that break off along the neck.
+The bubbles at the bubbling points are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LongNeck.Bubble`.
 
 ## Main results
 
