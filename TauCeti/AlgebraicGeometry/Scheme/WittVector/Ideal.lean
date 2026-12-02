@@ -60,6 +60,8 @@ sequences of sheaves of abelian groups.
 
 * P. Berthelot, S. Bloch and H. Esnault, *On Witt vector cohomology for singular varieties*,
   Compos. Math. 143 (2007), §2.
+* A. Chatzistamatiou and K. Rülling, *Hodge–Witt cohomology and Witt-rational singularities*,
+  Doc. Math. 17 (2012), Lemma 4.6.2, for the affine Witt ideals.
 -/
 
 public section
