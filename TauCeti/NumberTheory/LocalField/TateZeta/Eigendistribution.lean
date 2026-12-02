@@ -62,7 +62,8 @@ nonarchimedean local field.
   `TauCeti.TateZeta.evalₗ_zero_mem_eigendistributions_iff`: when `δ₀ ≠ 0`, `δ₀ ∈ S′(ω)` exactly
   for `ω = 1`.
 * `TauCeti.TateZeta.eigendistributionsSupportedAtZero_one`: `S′(1)₀ = ℂ δ₀`;
-  `TauCeti.TateZeta.eigendistributionsSupportedAtZero_eq_bot`: `S′(ω)₀ = 0` for `ω ≠ 1`.
+  `TauCeti.TateZeta.eigendistributionsSupportedAtZero_eq_bot`: `S′(ω)₀ = 0` for `ω ≠ 1`, so
+  restriction to `G₀ˣ` is injective on `S′(ω)` (`TauCeti.TateZeta.ker_restrictUnits_of_ne_one`).
 * `TauCeti.TateZeta.localZetaFunctional_mem_eigendistributions`: `z(s, ω) ∈ S′(ω ω_s)`, where
   `ω_s = |·| ^ s`; `TauCeti.TateZeta.localZetaFunctional_ne_zero`: `z(s, ω) ≠ 0`.
 
@@ -202,6 +203,13 @@ theorem eigendistributionsSupportedAtZero_eq_bot {ω : G₀ˣ →* ℂˣ} (hω :
   have := Submodule.smul_mem _ c⁻¹ hTω
   rw [smul_smul, inv_mul_cancel₀ hc, one_smul, evalₗ_zero_mem_eigendistributions_iff h0] at this
   exact absurd this hω
+
+/-- **Restriction to `G₀ˣ` is injective for a nontrivial character**: as `S′(ω)₀ = 0` for
+`ω ≠ 1`, an `ω`-eigendistribution is determined by its restriction to `C_c^∞(G₀ˣ)`. -/
+theorem ker_restrictUnits_of_ne_one {ω : G₀ˣ →* ℂˣ} (hω : ω ≠ 1) :
+    LinearMap.ker (restrictUnits ω) = ⊥ := by
+  rw [ker_restrictUnits, eigendistributionsSupportedAtZero_eq_bot hω, Submodule.comap_bot,
+    Submodule.ker_subtype]
 
 end Eigendistribution
 
