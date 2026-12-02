@@ -48,6 +48,8 @@ paths and chains: a path may pass through zero-weight pairs in many ways.
   nonzero weight on a path is the node of a visited interval of the cut.
 * `TauCeti.Multisegment.gridPathWeight_eq_sum_gridPathIntervals`: the weight of a path is the sum
   of the multiplicities of the intervals of the cut it visits.
+* `TauCeti.Multisegment.exists_image_gridNode_subset_nodes`: every inclusion chain of intervals in
+  the window `[1, r]` meeting the cut is visited by some grid path.
 * `TauCeti.Multisegment.gridPathWeight_le_chainWeight`: every grid path weighs at most the weighted
   inclusion-chain maximum.
 * `TauCeti.Multisegment.exists_gridPathWeight_eq_chainWeight`: in the window `[1, r]`, some grid
@@ -82,6 +84,11 @@ theorem inWindow_iff {m : Multisegment} {r : ℕ} :
 theorem inWindow_zero (r : ℕ) : InWindow 0 r := by
   simp [InWindow]
 
+/-- Every occurrence of a multisegment in the window `[1, r]` satisfies both endpoint bounds. -/
+theorem InWindow.bounds {m : Multisegment} {r : ℕ} (hm : InWindow m r) {s : IntInterval}
+    (hs : s ∈ m) : 1 ≤ s.fst ∧ s.snd ≤ r :=
+  hm s hs
+
 /-- The multiplicity in `m` of the interval `[i, j]` when `i ≤ j`, and `0` for a reversed pair of
 endpoints. -/
 def intervalWeight (m : Multisegment) (i j : ℤ) : ℕ :=
@@ -96,6 +103,12 @@ theorem intervalWeight_of_le (m : Multisegment) {i j : ℤ} (h : i ≤ j) :
 theorem intervalWeight_of_lt (m : Multisegment) {i j : ℤ} (h : j < i) :
     intervalWeight m i j = 0 := by
   simp [intervalWeight, not_le.2 h]
+
+/-- A pair of endpoints `i ≤ j` has weight zero when the interval `[i, j]` does not occur. -/
+theorem intervalWeight_eq_zero_of_notMem {m : Multisegment} {i j : ℤ} (h : i ≤ j)
+    (hm : (⟨(i, j), h⟩ : IntInterval) ∉ m) : intervalWeight m i j = 0 := by
+  rw [intervalWeight_of_le m h]
+  exact Multiset.count_eq_zero_of_notMem hm
 
 /-- The weight of the endpoints of an interval is its multiplicity. -/
 @[simp]
@@ -126,6 +139,31 @@ theorem gridPathWeight_def (m : Multisegment) (r a : ℕ) (p : GridPath 0 (r - a
     gridPathWeight m r a p =
       ∑ n ∈ p.nodes, intervalWeight m ((a : ℤ) + 1 - n.1) ((r : ℤ) - n.2) :=
   (rfl)
+
+/-- Every grid path has weight zero for the empty multisegment. -/
+@[simp]
+theorem gridPathWeight_zero (r a : ℕ) (p : GridPath 0 (r - a) a 0) :
+    gridPathWeight 0 r a p = 0 := by
+  simp [gridPathWeight]
+
+/-- A grid path at the cut `a ≤ r` visits exactly `r + 1` nodes. -/
+theorem card_nodes_of_le {r a : ℕ} (har : a ≤ r) (p : GridPath 0 (r - a) a 0) :
+    p.nodes.card = r + 1 := by
+  have := p.card_nodes
+  omega
+
+/-- On a grid path at the cut `a ≤ r`, the start node, read as the pair `(a + 1, a)`, is the only
+node whose endpoint pair is reversed. -/
+theorem sub_lt_add_one_sub_iff_eq_start {r a : ℕ} (har : a ≤ r) {p : GridPath 0 (r - a) a 0}
+    {n : ℕ × ℕ} (hn : n ∈ p.nodes) :
+    (r : ℤ) - n.2 < (a : ℤ) + 1 - n.1 ↔ n = (0, r - a) := by
+  have := GridPath.bounds_of_mem_nodes hn
+  constructor
+  · intro h
+    exact Prod.ext (by omega) (by omega)
+  · rintro rfl
+    simp only
+    omega
 
 /-- The node of the grid at the cut `a` in the window `[1, r]` corresponding to an interval: the
 inverse of the dictionary `(x, y) ↦ (a + 1 - x, r - y)` on intervals starting at most at `a + 1`
@@ -270,6 +308,23 @@ theorem gridPathWeight_le_chainWeight (m : Multisegment) {r a : ℕ} (har : a �
   rw [gridPathWeight_eq_sum_gridPathIntervals m har p]
   exact sum_count_le_chainWeight (isInclusionChain_gridPathIntervals m p)
 
+/-- An inclusion chain of intervals in the window `[1, r]` meeting the cut at `a` is visited by
+some grid path at that cut: the nodes of its intervals all lie on the path. -/
+theorem exists_image_gridNode_subset_nodes {r a : ℕ} {A : Finset IntInterval}
+    (hchain : IsInclusionChain A)
+    (hA : ∀ s ∈ A, 1 ≤ s.fst ∧ s.snd ≤ r ∧ ((a : ℤ) ∈ s ∨ (a : ℤ) + 1 ∈ s)) :
+    ∃ p : GridPath 0 (r - a) a 0, A.image (gridNode r a) ⊆ p.nodes := by
+  classical
+  refine GridPath.exists_subset_nodes ?_ ?_ (Nat.zero_le a) (Nat.zero_le _)
+  · rw [Finset.coe_image]
+    exact hchain.image_of_map_rel _ _ _ fun s t h ↦ gridNode_fst_le_and_snd_ge h
+  · simp only [Finset.mem_image]
+    rintro _ ⟨s, hs, rfl⟩
+    have h := hA s hs
+    simp only [NonemptyInterval.mem_def] at h
+    simp only [gridNode_fst, gridNode_snd]
+    omega
+
 /-- In the window `[1, r]`, some grid path at the cut `a ≤ r` attains the weighted inclusion-chain
 maximum `chainWeight m a`. -/
 theorem exists_gridPathWeight_eq_chainWeight {m : Multisegment} {r a : ℕ} (har : a ≤ r)
@@ -286,18 +341,9 @@ theorem exists_gridPathWeight_eq_chainWeight {m : Multisegment} {r a : ℕ} (har
     exact ⟨hw.1, by omega, by omega, hw.2⟩
   have hnode_inj : Set.InjOn (gridNode r a) A := fun s hs t ht ↦
     eq_of_gridNode_eq (hA s hs).2.1 (hA s hs).2.2.2 (hA t ht).2.1 (hA t ht).2.2.2
-  obtain ⟨p, hp⟩ : ∃ p : GridPath 0 (r - a) a 0, A.image (gridNode r a) ⊆ p.nodes :=
-    GridPath.exists_subset_nodes
-    (by
-      rw [Finset.coe_image]
-      exact hchain.image_of_map_rel _ _ _ fun s t h ↦ gridNode_fst_le_and_snd_ge h)
-    (by
-      simp only [Finset.mem_image]
-      rintro _ ⟨s, hs, rfl⟩
-      have h := hA s hs
-      simp only [gridNode_fst, gridNode_snd]
-      omega)
-    (Nat.zero_le a) (Nat.zero_le _)
+  obtain ⟨p, hp⟩ := exists_image_gridNode_subset_nodes hchain fun s hs ↦ by
+    obtain ⟨hsm, hcut⟩ := mem_cutPart_iff.1 (Multiset.mem_toFinset.1 (hAcut hs))
+    exact ⟨(hm.bounds hsm).1, (hm.bounds hsm).2, hcut⟩
   refine ⟨p, le_antisymm (gridPathWeight_le_chainWeight m har p) ?_⟩
   rw [← hweight, gridPathWeight_def]
   calc ∑ s ∈ A, (cutPart m a).count s
