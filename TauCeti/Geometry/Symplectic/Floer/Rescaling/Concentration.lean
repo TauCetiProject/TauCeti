@@ -410,7 +410,7 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_
   have hDU' (x : M) : D ×ˢ (extChartAt I x).target ⊆ U ×ˢ (extChartAt I x).target :=
     prod_mono hDU subset_rfl
   obtain ⟨κ, hκ, hbub⟩ :=
-    hω.exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_of_concentration hK he
+    hω.exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_concentration hK he
       he_inj (fun x hx ↦ ((hJ x hx).of_le one_le_two).mono (hDU' x))
       (fun x hx ↦ ((hXs x hx).of_le one_le_two).mono (hDU' x))
       (fun x hx ↦ ((hXt x hx).of_le one_le_two).mono (hDU' x)) hJt hc hJc hBs hBt hJ₀
@@ -419,17 +419,12 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_
     hmA⟩ := hacc hΩ hΩD hu huK hfl hcont hint hA
   refine ⟨φ, Z, v, m, hφ, hZΩ, hconc, hv, hvK, hconv, hpt, hdconv, hveq, hdens, hint_v, hδm, hm,
     hmA, fun z hz ↦ ?_⟩
-  obtain ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hwK, hhol, hκw, hwle⟩ :=
-    hbub hΩ hΩD (hZΩ hz) hδ (fun n ↦ hu (φ n)) (fun n ↦ huK _)
-      (fun n ↦ hcont _) (fun n ↦ hfl _) (hconc z hz)
-  refine ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hwK, hhol, hκw, ?_⟩
-  -- On small discs about `z`, the energies along `φ ∘ ψ` converge to `m z` plus the energy of `v`
-  -- on the punctured disc, which tends to zero with the radius.
+  -- On a punctured disc about `z` avoiding the other bubbling points, the energy density of `v`
+  -- is integrable, so the bubble at `z` has area at most the mass `m z`.
   obtain ⟨r₀, hr₀, -, hr₀S⟩ :=
     exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hΩ Z.finite_toSet (hZΩ hz)
-  exact le_ofReal_of_tendsto_setIntegral_ball hΩ (hZΩ hz) hr₀ (hint_v.mono_set hr₀S)
-    (fun n ↦ hint _) (fun n y hy ↦ floerEnergyDensity_nonneg hω (hJt y (hΩD hy) _) (hfl _ y hy))
-    ((hm z hz).mono fun r hr ↦ hr.comp hψ.tendsto_atTop) hwle
+  exact hbub hΩ hΩD (hZΩ hz) hδ (fun n ↦ hu (φ n)) (fun n ↦ huK _) (fun n ↦ hcont _)
+    (fun n ↦ hfl _) (hconc z hz) hr₀ (hint_v.mono_set hr₀S) (hm z hz)
 
 end IsNondegenerate
 
