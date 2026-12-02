@@ -40,6 +40,10 @@ Loewner order — equivalently by inclusion of ranges:
 
 ## Main declarations
 
+* `VonNeumannAlgebra.IsCentralProjection`,
+  `VonNeumannAlgebra.isCentralProjection_iff_commutes`: central projections and their
+  characterization via `VonNeumannAlgebra.mem_commutant_iff`.
+
 * `VonNeumannAlgebra.starProjection_iInf_mem`,
   `VonNeumannAlgebra.starProjection_topologicalClosure_iSup_mem`: lattice closure of orthogonal
   projections in `M`.
@@ -68,6 +72,28 @@ open scoped InnerProduct
 namespace VonNeumannAlgebra
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+
+/-- A central projection of `M` is a star projection `z` in both `M` and `M.commutant`. -/
+def IsCentralProjection (M : VonNeumannAlgebra H) (z : H →L[ℂ] H) : Prop :=
+  IsStarProjection z ∧ z ∈ M ∧ z ∈ M.commutant
+
+@[simp]
+theorem isCentralProjection_def (M : VonNeumannAlgebra H) (z : H →L[ℂ] H) :
+    M.IsCentralProjection z ↔ IsStarProjection z ∧ z ∈ M ∧ z ∈ M.commutant := by
+  rfl
+
+/-- An operator `z` is a central projection of `M` exactly when it is a star projection in `M`
+that commutes with every member of `M`. -/
+theorem isCentralProjection_iff_commutes (M : VonNeumannAlgebra H) (z : H →L[ℂ] H) :
+    M.IsCentralProjection z ↔ IsStarProjection z ∧ z ∈ M ∧ ∀ x ∈ M, Commute z x := by
+  constructor
+  · rintro ⟨hz, hzM, hzC⟩
+    refine ⟨hz, hzM, fun x hx ↦ ?_⟩
+    have h : Commute x z := mem_commutant_iff.mp hzC x hx
+    exact h.symm
+  · rintro ⟨hz, hzM, h⟩
+    have hzC : z ∈ M.commutant := mem_commutant_iff.mpr fun x hx ↦ (h x hx).symm.eq
+    exact ⟨hz, hzM, hzC⟩
 
 /-! ### Invariant closed subspaces and orthogonal projections in `M` -/
 
