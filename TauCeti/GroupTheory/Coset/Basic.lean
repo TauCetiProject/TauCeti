@@ -70,12 +70,10 @@ read the index, nonemptiness of `Fin n`, and `FiniteIndex` off a coset bijection
 and an index bound from a surjection from a finite type; `Subgroup.quotientEquivFin` constructs
 a coset bijection `G ⧸ H ≃ Fin n` from `H.index = n` when `n ≠ 0`; and
 `Subgroup.sum_twisted_eq_card_nsmul` reindexes a sum of `g ↦ f ((σ g)⁻¹ * g)` over the right
-cosets of a subgroup fixed pointwise by `σ`. For coset representatives and normalizers,
-`QuotientGroup.eq_of_out_inv_mul_out_mem`, `QuotientGroup.exists_out_inv_mul_mem`,
-`QuotientGroup.eq_of_inv_mul_mem`, `Subgroup.mul_inv_mem_iff_inv_mul_mem_of_mem_normalizer`,
-and `Subgroup.mul_mul_inv_mem_of_mem_normalizer` (all with additive versions) record coset
-equality in `U ⧸ K.subgroupOf U`, membership in `U * K`, right-`K`-invariance, and normalizer
-conjugation.
+cosets of a subgroup fixed pointwise by `σ`. For coset representatives,
+`QuotientGroup.eq_of_out_inv_mul_out_mem`, `QuotientGroup.exists_out_inv_mul_mem`, and
+`QuotientGroup.eq_of_inv_mul_mem` (all with additive versions) record coset equality in
+`U ⧸ K.subgroupOf U`, membership in `U * K`, and right-`K`-invariance.
 -/
 
 public section
@@ -621,19 +619,5 @@ theorem out_quotientEquivOfInvMemDoubleCoset_eq_mul {G : Type*} [Group G] (K : S
     ∃ k ∈ K, (K.quotientEquivOfInvMemDoubleCoset τ hτg q).out = τ q.out * k := by
   obtain ⟨⟨k, hk⟩, hq⟩ := QuotientGroup.mk_out_eq_mul K (τ q.out)
   exact ⟨k, hk, by rw [quotientEquivOfInvMemDoubleCoset_apply]; exact hq⟩
-
-/-- For `s` in the normalizer of `K`, `a * s⁻¹ ∈ K ↔ s⁻¹ * a ∈ K`. -/
-@[to_additive /-- For `s` in the normalizer of `K`, `a + -s ∈ K ↔ -s + a ∈ K`. -/]
-theorem mul_inv_mem_iff_inv_mul_mem_of_mem_normalizer {G : Type*} [Group G] {K : Subgroup G}
-    {s : G} (hs : s ∈ Subgroup.normalizer (K : Set G)) (a : G) :
-    a * s⁻¹ ∈ K ↔ s⁻¹ * a ∈ K :=
-  Subgroup.mem_normalizer_iff'.mp (inv_mem hs) a
-
-/-- For `s` in the normalizer of `K`, conjugation `s * k * s⁻¹` preserves membership in `K`. -/
-@[to_additive /-- For `s` in the normalizer of `K`, `s + k + -s` preserves membership in `K`. -/]
-theorem mul_mul_inv_mem_of_mem_normalizer {G : Type*} [Group G] {K : Subgroup G} {s k : G}
-    (hs : s ∈ Subgroup.normalizer (K : Set G)) (hk : k ∈ K) :
-    s * k * s⁻¹ ∈ K :=
-  (Subgroup.mem_normalizer_iff.mp hs k).mp hk
 
 end Subgroup
