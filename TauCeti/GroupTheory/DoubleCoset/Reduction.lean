@@ -75,18 +75,28 @@ theorem mackeySubgroup_eq_bot_of_le_ker {J : Subgroup G} (hle : J ≤ K) {r : K 
 
 /-- If the class has trivial stabilizer at a sublevel containing the reduction kernel, then
 reduction is injective on the level-side stabilizer at the original level. -/
-theorem injective_mackey_reduction_of_eq_bot {J : Subgroup G} {r : K →* B}
+theorem injective_mackey_reduction_of_eq_bot {J : Subgroup G} {r : K →* A}
     (hred : r.ker ≤ J.subgroupOf K) (hfree : mackeySubgroup g J Γ = ⊥) :
     Function.Injective (r.comp (mackeyToK g⁻¹ Γ K)) := by
   rw [← MonoidHom.ker_eq_bot_iff]
   refine (Subgroup.eq_bot_iff_forall _).mpr fun t ht ↦ ?_
+  rw [← MonoidHom.comap_ker] at ht
   have htJ : (t : G) ∈ J := by
-    simpa only [Subgroup.mem_subgroupOf, coe_mackeyToK_apply] using hred ht
-  have htΓ : g * (t : G) * g⁻¹ ∈ Γ := by
-    simpa only [inv_inv] using (mem_mackeySubgroup_iff.mp t.property).2
-  have ht' : g * (t : G) * g⁻¹ ∈ mackeySubgroup g J Γ :=
-    mem_mackeySubgroup_iff.mpr ⟨htΓ, by simpa [mul_assoc] using htJ⟩
-  rw [hfree, Subgroup.mem_bot] at ht'
-  exact Subtype.ext ((MulAut.conj g).injective (by simpa [MulAut.conj_apply] using ht'))
+    simpa only [Subgroup.mem_subgroupOf, coe_mackeyToK_apply] using
+      hred (Subgroup.mem_comap.mp ht)
+  let u : mackeySubgroup g⁻¹ Γ J :=
+    ⟨t, mem_mackeySubgroup_iff.mpr ⟨htJ, (mem_mackeySubgroup_iff.mp t.property).2⟩⟩
+  let e := mackeySubgroupInvEquiv Γ J g
+  have he : e u = 1 := Subtype.ext (by
+    simpa only [OneMemClass.coe_one] using (Subgroup.eq_bot_iff_forall _).mp hfree _ (e u).property)
+  have hu : u = 1 := e.injective (he.trans (map_one e).symm)
+  exact Subtype.ext (by simpa only [u, OneMemClass.coe_one] using congrArg Subtype.val hu)
+
+/-- An injective homomorphism from the level-side stabilizer into a group gives divisibility
+of `Nat.card` for the conjugate stabilizer in `Γ`. -/
+theorem natCard_mackeySubgroup_dvd_of_injective {f : mackeySubgroup g⁻¹ Γ K →* B}
+    (hf : Function.Injective f) : Nat.card (mackeySubgroup g K Γ) ∣ Nat.card B := by
+  rw [← Nat.card_congr (mackeySubgroupInvEquiv Γ K g).toEquiv]
+  exact Subgroup.card_dvd_of_injective f hf
 
 end TauCeti

@@ -13,10 +13,10 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 # Orders of class stabilizers at integral unitary levels
 
 If the class stabilizer becomes trivial at a principal level, reduction modulo that ideal is
-faithful on the integral class stabilizer. A sufficiently deep nonzero modulus therefore gives
-one finite group order that clears all the stabilizer denominators in an integral-level class sum.
-For a product of distinct primes one can use the product of the general linear groups over their
-residue fields.
+faithful on the integral class stabilizer. For a positive-definite framed Hermitian space, a
+nonzero modulus whose norm exceeds the trace bound therefore gives one finite group order that
+clears all the stabilizer denominators in an integral-level class sum. For a product of distinct
+primes one can use the product of the general linear group orders over their residue fields.
 
 The reduction argument follows Minkowski's congruence method and the calculation of
 `New.Data.card_classAut_dvd_chosenGroupOrder` in [lsernau/grh-lean][short-proof].
@@ -34,8 +34,11 @@ namespace TauCeti.FramedHermitianSpace
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- If the stabilizer at the principal level of `I` is trivial, the stabilizer at any integral
-level has order dividing the cardinality of the general linear group modulo the completed ideal. -/
+/-- If the stabilizer at the principal level of `I` is trivial, `Nat.card` of the stabilizer at
+any integral level divides `Nat.card` of the general linear group modulo the completed ideal.
+For `I ≠ ⊥` the reduction group and the stabilizer are finite, so this is divisibility of group
+orders. At `I = ⊥` the statement uses the `Nat.card` convention that infinite types have card `0`.
+-/
 theorem natCard_mackeySubgroup_dvd_card_GL_quotient_completedIdeal
     {signs : ι → ℤˣ} (V : FramedHermitianSpace E signs) {I : Ideal (𝓞 E)}
     {J : Subgroup (finiteAdelicUnitaryGroup E ι)} (hJ : J ≤ integralAdelicUnitaryGroup E ι)
@@ -44,26 +47,34 @@ theorem natCard_mackeySubgroup_dvd_card_GL_quotient_completedIdeal
     Nat.card (mackeySubgroup g J V.finiteRationalPoints) ∣
       Nat.card (GL ι (FiniteAdeleRing.integralAdeles (𝓞 E) E ⧸
         FiniteAdeleRing.completedIdeal E I)) := by
-  let e := (integralAdelicUnitaryGroupEquiv E ι).symm.toMonoidHom.comp (Subgroup.inclusion hJ)
-  let q := GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk (FiniteAdeleRing.completedIdeal E I))
-  let red := q.comp ((unitarySubgroup _).subtype.comp e)
-  have hred : red.ker ≤ (principalUnitaryLevel E ι I).subgroupOf J := by
-    intro k hk
-    have hq : (e k : GL ι _) ∈ q.ker := MonoidHom.mem_ker.mpr (MonoidHom.mem_ker.mp hk)
-    refine mem_principalUnitaryLevel_iff.mpr ⟨e k, ?_, ?_⟩
-    · rw [← coe_integralAdelicUnitaryGroupEquiv]
-      simp only [e, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply]
-      rfl
-    · exact (GeneralLinearGroup.mem_ker_map_quotientMk_iff _).mp hq
-  have hinj := injective_mackey_reduction_of_eq_bot hred hfree
-  rw [← natCard_mackeySubgroup_inv_subgroupOf V.finiteRationalPoints J g,
-    Nat.card_congr (Subgroup.subgroupOfEquivOfLe mackeySubgroup_le_right).toEquiv]
-  exact Subgroup.card_dvd_of_injective _ hinj
+  let red := (integralAdelicUnitaryReduction E ι I).comp (Subgroup.inclusion hJ)
+  have hker : red.ker = (principalUnitaryLevel E ι I).subgroupOf J := by
+    dsimp only [red]
+    rw [← MonoidHom.comap_ker, ker_integralAdelicUnitaryReduction,
+      Subgroup.comap_inclusion_subgroupOf]
+  exact natCard_mackeySubgroup_dvd_of_injective
+    (injective_mackey_reduction_of_eq_bot hker.le hfree)
 
-/-- If the norm of the intersection of a family of ideals exceeds the trace bound, the product
-of their general linear group orders is a common multiple of the stabilizer orders. The ideals
-need not be pairwise coprime: the quotient by their intersection embeds in the product of the
-individual quotients. -/
+/-- If the stabilizer is trivial at the principal level of the nonzero intersection of a family
+of ideals, its order at any integral level divides the product of the general linear group orders
+modulo the individual ideals. The ideals need not be pairwise coprime. -/
+theorem natCard_mackeySubgroup_dvd_prod_card_GL_of_eq_bot
+    {signs : ι → ℤˣ} (V : FramedHermitianSpace E signs) {W : Type*} [Fintype W]
+    (I : W → Ideal (𝓞 E)) (hne : (⨅ w, I w) ≠ ⊥)
+    {J : Subgroup (finiteAdelicUnitaryGroup E ι)} (hJ : J ≤ integralAdelicUnitaryGroup E ι)
+    (g : finiteAdelicUnitaryGroup E ι)
+    (hfree : mackeySubgroup g (principalUnitaryLevel E ι (⨅ w, I w)) V.finiteRationalPoints = ⊥) :
+    Nat.card (mackeySubgroup g J V.finiteRationalPoints) ∣ ∏ w, Nat.card (GL ι (𝓞 E ⧸ I w)) := by
+  refine (V.natCard_mackeySubgroup_dvd_card_GL_quotient_completedIdeal hJ g hfree).trans ?_
+  rw [← Nat.card_congr (GeneralLinearGroup.mapEquiv ι
+    (FiniteAdeleRing.quotientEquivQuotientCompletedIdeal E hne)).toEquiv,
+    ← Nat.card_pi, ← Nat.card_congr (GeneralLinearGroup.piEquiv _).toEquiv]
+  exact Subgroup.card_dvd_of_injective _
+    (GeneralLinearGroup.map_injective (Ideal.quotientInfToPiQuotient_inj I))
+
+/-- For a positive-definite framed Hermitian space, if the norm of the intersection of a family
+of ideals exceeds the trace bound, the product of their general linear group orders is a common
+multiple of the stabilizer orders at every integral level. The ideals may repeat. -/
 theorem natCard_mackeySubgroup_dvd_prod_card_GL
     (V : FramedHermitianSpace E (1 : ι → ℤˣ)) {W : Type*} [Fintype W] (I : W → Ideal (𝓞 E))
     (hI : (2 * Fintype.card ι) ^ finrank ℚ E < Ideal.absNorm (⨅ w, I w))
@@ -71,12 +82,7 @@ theorem natCard_mackeySubgroup_dvd_prod_card_GL
     (g : finiteAdelicUnitaryGroup E ι) :
     Nat.card (mackeySubgroup g J V.finiteRationalPoints) ∣ ∏ w, Nat.card (GL ι (𝓞 E ⧸ I w)) := by
   have hne : (⨅ w, I w) ≠ ⊥ := fun h ↦ by simp [h, Ideal.absNorm_bot] at hI
-  refine (V.natCard_mackeySubgroup_dvd_card_GL_quotient_completedIdeal hJ g
-    (V.mackeySubgroup_eq_bot_of_le_principalUnitaryLevel hI le_rfl g)).trans ?_
-  rw [← Nat.card_congr (GeneralLinearGroup.mapEquiv ι
-    (FiniteAdeleRing.quotientEquivQuotientCompletedIdeal E hne)).toEquiv,
-    ← Nat.card_pi, ← Nat.card_congr (GeneralLinearGroup.piEquiv _).toEquiv]
-  exact Subgroup.card_dvd_of_injective _
-    (GeneralLinearGroup.map_injective (Ideal.quotientInfToPiQuotient_inj I))
+  exact V.natCard_mackeySubgroup_dvd_prod_card_GL_of_eq_bot I hne hJ g
+    (V.mackeySubgroup_eq_bot_of_le_principalUnitaryLevel hI le_rfl g)
 
 end TauCeti.FramedHermitianSpace
