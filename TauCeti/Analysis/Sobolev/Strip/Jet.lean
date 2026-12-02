@@ -43,14 +43,19 @@ fundamental domain is the strip, in `TauCeti.Analysis.Sobolev.Cylinder`.
   A section that is bounded on a box `[-R, R] × [0, 1]` and vanishes outside it lies in every `Lᵖ`
   of the strip (`TauCeti.StripSobolev.memLp_stripMeasure_of_bound_of_eq_zero`), in particular a
   continuous section vanishing for `|s|` large
-  (`TauCeti.StripSobolev.memLp_stripMeasure_of_continuous`); so does `z ↦ Y (t, u z) (δ z)` for
-  `δ` in `Lᵖ`, `u` continuous and `Y (t, x)` a continuous field vanishing for `x` outside a compact
-  set (`TauCeti.StripSobolev.memLp_apply_of_eventually_eq_zero`).
+  (`TauCeti.StripSobolev.memLp_stripMeasure_of_continuous`), such as a product section `φ(s) ψ(t)`
+  with `φ` compactly supported (`TauCeti.StripSobolev.memLp_smul_of_hasCompactSupport`); so does
+  `z ↦ Y (t, u z) (δ z)` for `δ` in `Lᵖ`, `u` continuous and `Y (t, x)` a continuous field
+  vanishing for `x` outside a compact set
+  (`TauCeti.StripSobolev.memLp_apply_of_eventually_eq_zero`).
 * The **jet** of a section is `TauCeti.StripSobolev.jet ξ = (ξ, ∂s ξ, ∂t ξ)`. It is continuous for
   `C¹` maps, linear on differentiable maps, vanishes where the section vanishes near a point,
   bounds each of its components (`TauCeti.StripSobolev.norm_le_norm_jet`,
   `TauCeti.StripSobolev.norm_fderiv_one_zero_le_norm_jet`,
-  `TauCeti.StripSobolev.norm_fderiv_zero_one_le_norm_jet`), and is in `Lᵖ` on the strip for a
+  `TauCeti.StripSobolev.norm_fderiv_zero_one_le_norm_jet`), is bounded in turn by the section
+  plus the derivative (`TauCeti.StripSobolev.norm_jet_le_norm_add_norm_fderiv`), so that the jet
+  of a difference is bounded by `C¹` distances (`TauCeti.StripSobolev.norm_jet_sub_le`,
+  `TauCeti.StripSobolev.norm_jet_sub_le_add`), and is in `Lᵖ` on the strip for a
   `C¹` map vanishing for `|s|` large (`TauCeti.StripSobolev.memLp_jet_of_contDiff`). For a
   section vanishing for `s ∉ (a, b)`, a function vanishing wherever the jet does has the same
   integral over the strip and over `[a, b] × [0, 1]`
@@ -162,6 +167,42 @@ theorem norm_fderiv_le_two_mul_norm_jet (ξ : ℝ × ℝ → V) (z : ℝ × ℝ)
   linarith [(fderiv ℝ ξ z).opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one,
     norm_fderiv_one_zero_le_norm_jet ξ z, norm_fderiv_zero_one_le_norm_jet ξ z]
 
+/-- The jet is bounded by the section plus any common bound on the two partial derivatives. -/
+theorem norm_jet_le_norm_add_of_le {ξ : ℝ × ℝ → V} {z : ℝ × ℝ} {c : ℝ}
+    (h₁ : ‖fderiv ℝ ξ z (1, 0)‖ ≤ c) (h₂ : ‖fderiv ℝ ξ z (0, 1)‖ ≤ c) :
+    ‖jet ξ z‖ ≤ ‖ξ z‖ + c := by
+  rw [jet_apply, Prod.norm_mk, Prod.norm_mk]
+  exact max_le (le_add_of_nonneg_right ((norm_nonneg _).trans h₁))
+    (max_le (h₁.trans (le_add_of_nonneg_left (norm_nonneg _)))
+      (h₂.trans (le_add_of_nonneg_left (norm_nonneg _))))
+
+/-- The jet is bounded by the section plus the operator norm of the derivative; a converse to
+`norm_le_norm_jet` and `norm_fderiv_le_two_mul_norm_jet`. -/
+theorem norm_jet_le_norm_add_norm_fderiv (ξ : ℝ × ℝ → V) (z : ℝ × ℝ) :
+    ‖jet ξ z‖ ≤ ‖ξ z‖ + ‖fderiv ℝ ξ z‖ :=
+  norm_jet_le_norm_add_of_le
+    (((fderiv ℝ ξ z).le_opNorm_of_le (by simp)).trans_eq (mul_one _))
+    (((fderiv ℝ ξ z).le_opNorm_of_le (by simp)).trans_eq (mul_one _))
+
+/-- The jet of `f - g` at a point where both are differentiable is bounded by the `C¹` distance of
+`f` and `g` at that point. -/
+theorem norm_jet_sub_le {f g : ℝ × ℝ → V} {z : ℝ × ℝ} (hf : DifferentiableAt ℝ f z)
+    (hg : DifferentiableAt ℝ g z) :
+    ‖jet (f - g) z‖ ≤ ‖f z - g z‖ + ‖fderiv ℝ f z - fderiv ℝ g z‖ := by
+  simpa [fderiv_sub hf hg] using norm_jet_le_norm_add_norm_fderiv (f - g) z
+
+/-- The jet of `f - g` is bounded by the sum of the `C¹` distances of `f` and of `g` from a value
+`y` and a derivative `L`, such as those of a stationary cylinder. -/
+theorem norm_jet_sub_le_add {f g : ℝ × ℝ → V} {z : ℝ × ℝ} (hf : DifferentiableAt ℝ f z)
+    (hg : DifferentiableAt ℝ g z) (y : V) (L : ℝ × ℝ →L[ℝ] V) :
+    ‖jet (f - g) z‖ ≤
+      ‖f z - y‖ + ‖fderiv ℝ f z - L‖ + (‖g z - y‖ + ‖fderiv ℝ g z - L‖) := by
+  have h₁ := norm_sub_le_norm_sub_add_norm_sub (f z) y (g z)
+  have h₂ := norm_sub_le_norm_sub_add_norm_sub (fderiv ℝ f z) L (fderiv ℝ g z)
+  rw [norm_sub_rev y] at h₁
+  rw [norm_sub_rev L] at h₂
+  linarith [norm_jet_sub_le hf hg]
+
 variable {ξ η : ℝ × ℝ → V}
 
 /-- The jet of a `C¹` map is continuous. -/
@@ -259,6 +300,16 @@ theorem memLp_stripMeasure_of_continuous {u : ℝ × ℝ → V} (hu : Continuous
   obtain ⟨C, -, hC⟩ := exists_forall_mem_strip_norm_le hu hR
   exact memLp_stripMeasure_of_bound_of_eq_zero hu.aestronglyMeasurable
     (fun z hz ↦ hC z ⟨mem_univ _, hz.2⟩) hR p
+
+/-- A product section `φ(s) ψ(t)`, with `φ` continuous of compact support and `ψ` continuous,
+lies in every `Lᵖ` of the strip. -/
+theorem memLp_smul_of_hasCompactSupport {φ : ℝ → ℝ} (hφ : Continuous φ)
+    (hφc : HasCompactSupport φ) {ψ : ℝ → V} (hψ : Continuous ψ) (p : ℝ≥0∞) :
+    MemLp (fun z : ℝ × ℝ ↦ φ z.1 • ψ z.2) p stripMeasure := by
+  obtain ⟨R, -, hR⟩ := hφc.exists_pos_le_norm
+  exact memLp_stripMeasure_of_continuous (u := fun z : ℝ × ℝ ↦ φ z.1 • ψ z.2)
+    ((hφ.comp continuous_fst).smul (hψ.comp continuous_snd)) (R := R)
+    (fun z hz ↦ by rw [hR z.1 (by rw [Real.norm_eq_abs]; exact hz.le), zero_smul]) p
 
 omit [NormedSpace ℝ V] in
 /-- The variation `z ↦ Y (t, u z) (δ z)` of a continuous field `Y (t, x)` vanishing for `x` outside

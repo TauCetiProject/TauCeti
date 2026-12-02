@@ -352,8 +352,8 @@ end ContinuousMap
 /-- A homeomorphism is a proper homotopy equivalence, with constant homotopies: these are the
 projections `I × X → X` and `I × Y → Y`, which are proper as `I` is compact. -/
 theorem Homeomorph.hasProperHomotopyInverse {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] (e : X ≃ₜ Y) : (e : C(X, Y)).HasProperHomotopyInverse :=
-  ContinuousMap.HasProperHomotopyInverse.of_deformationRetraction (r := e.symm)
+    [TopologicalSpace Y] (e : X ≃ₜ Y) : e.toContinuousMap.HasProperHomotopyInverse :=
+  ContinuousMap.HasProperHomotopyInverse.of_deformationRetraction (r := e.symm.toContinuousMap)
     (fun x ↦ by simp)
     (K := (ContinuousMap.Homotopy.refl (ContinuousMap.id Y)).cast
       e.toContinuousMap_comp_symm.symm rfl)

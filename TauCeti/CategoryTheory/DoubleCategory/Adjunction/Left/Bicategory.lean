@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Representation
 public import TauCeti.CategoryTheory.DoubleCategory.Quintet.Bicategory
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Bicategory
@@ -169,75 +170,66 @@ private theorem preimage_whiskerLeft {a b c : B} (f : a ⟶ b) {g g' : b ⟶ c}
       @CategoryTheory.Bicategory.whiskerLeft (horizontalRepresentation B).GeneratorBicategory
         _ ⟨a⟩ ⟨b⟩ ⟨c⟩ f g g'
         ((fullyFaithfulGeneratorEvaluation B ⟨b⟩ ⟨c⟩).preimage (X := g) (Y := g') α) := by
-  apply ((generatorEvaluation B).mapFunctor _ _).map_injective
-  erw [(fullyFaithfulGeneratorEvaluation B _ _).map_preimage]
-  dsimp only [PrelaxFunctor.mapFunctor]
-  erw [(generatorEvaluation B).map₂_whisker_left]
-  have h := (fullyFaithfulGeneratorEvaluation B ⟨b⟩ ⟨c⟩).map_preimage (X := g) (Y := g') α
-  dsimp only [PrelaxFunctor.mapFunctor] at h
-  rw [h, generatorEvaluation_mapComp, generatorEvaluation_mapComp]
-  -- Normalize the object wrappers before cancelling the identity comparisons.
-  change f ◁ α = 𝟙 _ ≫ f ◁ α ≫ 𝟙 _
-  simp
+  have hp := Pseudofunctor.preimage_whiskerLeft
+    (generatorEvaluation B).toPseudofunctor (fullyFaithfulGeneratorEvaluation B)
+    (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩)
+    f (g := g) (g' := g') α
+  simp only [generatorEvaluation_mapComp, Iso.refl_hom, Iso.refl_inv] at hp
+  erw [Category.id_comp, Category.comp_id] at hp
+  exact hp
 
 private theorem preimage_whiskerRight {a b c : B} {f f' : a ⟶ b} (α : f ⟶ f') (g : b ⟶ c) :
     (fullyFaithfulGeneratorEvaluation B ⟨a⟩ ⟨c⟩).preimage (X := f ≫ g) (Y := f' ≫ g) (α ▷ g) =
       @CategoryTheory.Bicategory.whiskerRight (horizontalRepresentation B).GeneratorBicategory
         _ ⟨a⟩ ⟨b⟩ ⟨c⟩ f f'
         ((fullyFaithfulGeneratorEvaluation B ⟨a⟩ ⟨b⟩).preimage (X := f) (Y := f') α) g := by
-  apply ((generatorEvaluation B).mapFunctor _ _).map_injective
-  erw [(fullyFaithfulGeneratorEvaluation B _ _).map_preimage]
-  dsimp only [PrelaxFunctor.mapFunctor]
-  erw [(generatorEvaluation B).map₂_whisker_right]
-  have h := (fullyFaithfulGeneratorEvaluation B ⟨a⟩ ⟨b⟩).map_preimage (X := f) (Y := f') α
-  dsimp only [PrelaxFunctor.mapFunctor] at h
-  rw [h, generatorEvaluation_mapComp, generatorEvaluation_mapComp]
-  -- Normalize the object wrappers before cancelling the identity comparisons.
-  change α ▷ g = 𝟙 _ ≫ α ▷ g ≫ 𝟙 _
-  simp
+  have hp := Pseudofunctor.preimage_whiskerRight
+    (generatorEvaluation B).toPseudofunctor (fullyFaithfulGeneratorEvaluation B)
+    (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩)
+    (f := f) (f' := f') α g
+  simp only [generatorEvaluation_mapComp, Iso.refl_hom, Iso.refl_inv] at hp
+  erw [Category.id_comp, Category.comp_id] at hp
+  exact hp
 
 private theorem preimage_leftUnitor {a b : B} (f : a ⟶ b) :
     (fullyFaithfulGeneratorEvaluation B ⟨a⟩ ⟨b⟩).preimage
       (X := 𝟙 a ≫ f) (Y := f) (λ_ f).hom =
         (@CategoryTheory.Bicategory.leftUnitor (horizontalRepresentation B).GeneratorBicategory
           _ ⟨a⟩ ⟨b⟩ f).hom := by
-  apply ((generatorEvaluation B).mapFunctor _ _).map_injective
-  erw [(fullyFaithfulGeneratorEvaluation B _ _).map_preimage]
-  dsimp only [PrelaxFunctor.mapFunctor]
-  erw [(generatorEvaluation B).map₂_left_unitor]
-  rw [generatorEvaluation_mapComp, generatorEvaluation_mapId]
-  -- Normalize the object wrappers in the mapped identity constraint.
-  change (λ_ f).hom = 𝟙 _ ≫ 𝟙 _ ▷ f ≫ (λ_ f).hom
-  simp
+  have hp := Pseudofunctor.preimage_leftUnitor
+    (generatorEvaluation B).toPseudofunctor (fullyFaithfulGeneratorEvaluation B)
+    (a := ⟨a⟩) (b := ⟨b⟩)
+    f
+  simp only [generatorEvaluation_mapComp, generatorEvaluation_mapId, Iso.refl_hom] at hp
+  erw [CategoryTheory.Bicategory.id_whiskerRight, Category.id_comp, Category.id_comp] at hp
+  exact hp
 
 private theorem preimage_rightUnitor {a b : B} (f : a ⟶ b) :
     (fullyFaithfulGeneratorEvaluation B ⟨a⟩ ⟨b⟩).preimage
       (X := f ≫ 𝟙 b) (Y := f) (ρ_ f).hom =
         (@CategoryTheory.Bicategory.rightUnitor (horizontalRepresentation B).GeneratorBicategory
           _ ⟨a⟩ ⟨b⟩ f).hom := by
-  apply ((generatorEvaluation B).mapFunctor _ _).map_injective
-  erw [(fullyFaithfulGeneratorEvaluation B _ _).map_preimage]
-  dsimp only [PrelaxFunctor.mapFunctor]
-  erw [(generatorEvaluation B).map₂_right_unitor]
-  rw [generatorEvaluation_mapComp, generatorEvaluation_mapId]
-  -- Normalize the object wrappers in the mapped identity constraint.
-  change (ρ_ f).hom = 𝟙 _ ≫ f ◁ 𝟙 _ ≫ (ρ_ f).hom
-  simp
+  have hp := Pseudofunctor.preimage_rightUnitor
+    (generatorEvaluation B).toPseudofunctor (fullyFaithfulGeneratorEvaluation B)
+    (a := ⟨a⟩) (b := ⟨b⟩)
+    f
+  simp only [generatorEvaluation_mapComp, generatorEvaluation_mapId, Iso.refl_hom] at hp
+  erw [CategoryTheory.Bicategory.whiskerLeft_id, Category.id_comp, Category.id_comp] at hp
+  exact hp
 
 private theorem preimage_associator {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
     (fullyFaithfulGeneratorEvaluation B ⟨a⟩ ⟨d⟩).preimage
       (X := (f ≫ g) ≫ h) (Y := f ≫ g ≫ h) (α_ f g h).hom =
         (@CategoryTheory.Bicategory.associator (horizontalRepresentation B).GeneratorBicategory
           _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom := by
-  apply ((generatorEvaluation B).mapFunctor _ _).map_injective
-  erw [(fullyFaithfulGeneratorEvaluation B _ _).map_preimage]
-  dsimp only [PrelaxFunctor.mapFunctor]
-  erw [(generatorEvaluation B).map₂_associator]
-  rw [generatorEvaluation_mapComp, generatorEvaluation_mapComp,
-    generatorEvaluation_mapComp, generatorEvaluation_mapComp]
-  -- Normalize the object wrappers in the mapped composition constraints.
-  change (α_ f g h).hom = 𝟙 _ ≫ 𝟙 _ ▷ h ≫ (α_ f g h).hom ≫ f ◁ 𝟙 _ ≫ 𝟙 _
-  simp
+  have hp := Pseudofunctor.preimage_associator
+    (generatorEvaluation B).toPseudofunctor (fullyFaithfulGeneratorEvaluation B)
+    (a := ⟨a⟩) (b := ⟨b⟩) (c := ⟨c⟩) (d := ⟨d⟩)
+    f g h
+  simp only [generatorEvaluation_mapComp, Iso.refl_hom, Iso.refl_inv] at hp
+  erw [CategoryTheory.Bicategory.id_whiskerRight, CategoryTheory.Bicategory.whiskerLeft_id,
+    Category.id_comp, Category.id_comp, Category.comp_id, Category.comp_id] at hp
+  exact hp
 
 variable (B)
 

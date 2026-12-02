@@ -111,7 +111,7 @@ def zeroOneFormLinearEquiv {G : Type*} [AddCommGroup G] [Module ℝ G] [Module �
     exact (_root_.neg_neg _).symm
   let f : j.zeroOneFormSubmodule (V := V) x →ₗ[ℂ] (G →ₗ[ℂ] V x) :=
     { toFun := fun η ↦ (η.val.toLinearMap.comp φ.toLinearMap).complexOfMapISmul fun z ↦ by
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, ContinuousLinearMap.coe_coe]
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ContinuousLinearMap.coe_coe]
         rw [hφ, map_neg,
           (isZeroOneForm_iff.mp ((j.mem_zeroOneFormSubmodule_iff x η.val).mp η.property)) (φ z),
           _root_.neg_neg]
@@ -121,7 +121,7 @@ def zeroOneFormLinearEquiv {G : Type*} [AddCommGroup G] [Module ℝ G] [Module �
     ⟨LinearMap.toContinuousLinearMap ((L.restrictScalars ℝ).comp φ.symm.toLinearMap),
       (j.mem_zeroOneFormSubmodule_iff x _).mpr (isZeroOneForm_iff.mpr fun v ↦ by
         simp only [LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply,
-          LinearMap.restrictScalars_apply, LinearEquiv.coe_coe]
+          LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap]
         rw [hinv, map_neg, map_smul])⟩
   refine { f with invFun := g, left_inv := ?_, right_inv := ?_ }
   · intro η

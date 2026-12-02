@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
+import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Tactic.NormNum
 import TauCeti.Analysis.Normed.Module.Basic
@@ -28,7 +29,9 @@ integrable function whose norm is almost everywhere at least one is finite
 (`MeasureTheory.Integrable.isFiniteMeasure_of_one_le_norm`).
 
 For absolute moments, a real function in `Lᵖ` of positive real order has an integrable `p`-th
-power (`MeasureTheory.MemLp.integrable_rpow`), and when the function is almost everywhere
+power (`MeasureTheory.MemLp.integrable_rpow`); against a finite measure, the `p`-th power of the
+distance of an `Lᵖ` function from any constant is integrable
+(`MeasureTheory.MemLp.integrable_norm_sub_const_rpow`). When the function is almost everywhere
 nonnegative both its extended `p`-th moment and the `p`-th power of its `eLpNorm` agree with
 `ENNReal.ofReal` of its Bochner `p`-th moment
 (`MeasureTheory.MemLp.lintegral_ofReal_rpow_eq_ofReal_integral`,
@@ -71,6 +74,8 @@ measure `μ` weighted by `‖h‖ₑ` has an integrable scalar product with `h`
 
 The reciprocal of a density over a finite base measure is integrable under the weighted measure,
 even when that measure is infinite (`AEMeasurable.integrable_inv_toReal_withDensity`).
+An almost everywhere measurable real variable lies in `L²` if and only if its extended second
+moment is finite (`AEMeasurable.memLp_two_iff_lintegral_ofReal_sq_ne_top`).
 
 Mathlib's real-linear isometry `MeasureTheory.withDensitySMulLI`, multiplication by a weight
 `w : α → ℝ≥0` from `L¹(w μ)` to `L¹(μ)`, is `w • u` almost everywhere
@@ -197,6 +202,16 @@ theorem MemLp.integrable_rpow {X : Type*} [MeasurableSpace X] {μ : Measure X} {
     (Filter.Eventually.of_forall fun y => by
       simpa only [Real.norm_eq_abs, abs_abs] using Real.abs_rpow_le_abs_rpow (g y) p)
 
+/-- Against a finite measure, a function `g` in `Lᵖ` of positive real order `p` lies at an
+integrable `p`-th power distance from every constant: `‖g y - c‖ ^ p` is integrable. -/
+theorem MemLp.integrable_norm_sub_const_rpow {X F : Type*} [MeasurableSpace X] {μ : Measure X}
+    [IsFiniteMeasure μ] [NormedAddCommGroup F] {g : X → F} {p : ℝ}
+    (hg : MemLp g (ENNReal.ofReal p) μ) (hp : 0 < p) (c : F) :
+    Integrable (fun y => ‖g y - c‖ ^ p) μ := by
+  have h := (hg.sub (memLp_const c)).integrable_norm_rpow (ENNReal.ofReal_pos.2 hp).ne'
+    ENNReal.ofReal_ne_top
+  simpa only [ENNReal.toReal_ofReal hp.le, Pi.sub_apply] using h
+
 /-- For a positive real order `p` and an almost everywhere nonnegative `g` in `Lᵖ`, the lower
 integral of `ENNReal.ofReal (g y) ^ p` equals `ENNReal.ofReal` of the Bochner `p`-th moment. -/
 theorem MemLp.lintegral_ofReal_rpow_eq_ofReal_integral {X : Type*} {_ : MeasurableSpace X}
@@ -313,6 +328,15 @@ theorem integrable_smul_of_integrable_withDensity_enorm {α 𝕜 E : Type*} [Mea
   refine hf.mono (hfm.smul hh) (.of_forall fun x ↦ ?_)
   rw [norm_smul, NNReal.smul_def, norm_smul, coe_nnNorm, Real.norm_of_nonneg (norm_nonneg _),
     mul_comm]
+
+/-- An almost everywhere measurable real variable lies in `L²` if and only if its extended second
+moment is finite. -/
+theorem _root_.AEMeasurable.memLp_two_iff_lintegral_ofReal_sq_ne_top {Ω : Type*}
+    {_ : MeasurableSpace Ω} {μ : Measure Ω} {Y : Ω → ℝ} (hY : AEMeasurable Y μ) :
+    MemLp Y 2 μ ↔ ∫⁻ ω, ENNReal.ofReal (Y ω ^ 2) ∂μ ≠ ∞ :=
+  (memLp_two_iff_integrable_sq hY.aestronglyMeasurable).trans
+    (lintegral_ofReal_ne_top_iff_integrable
+      (hY.pow_const 2).aestronglyMeasurable (.of_forall fun ω ↦ sq_nonneg (Y ω))).symm
 
 /-! ### Multiplication by a weight between `L¹` spaces -/
 

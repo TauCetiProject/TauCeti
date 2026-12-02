@@ -11,6 +11,8 @@ import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.TangentialPart
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.Analysis.PDE.Ellipticity.Contraction
+import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.OscillationDecay
+import TauCeti.Analysis.PDE.Regularity.Hessian.OneBall
 import TauCeti.Analysis.Sobolev.W1p.TangentialDerivative
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
@@ -54,8 +56,26 @@ The frozen matrix `A` is arbitrary: nothing requires the coefficients near the b
 close to a matrix invariant under the reflection in the hyperplane, which coefficients of vanishing
 mean oscillation need not be.
 
+A variant holds in `L^γ` for `1 < γ ≤ p`, with no square integrability of `D²u`: for
+`u ∈ W^{2,p}(H)`, `p < ∞`, with first-order part in `W^{1,p}_0(H)`, and `D²u ∈ L^{γq}(B_r⁺)`,
+some real `t` has
+
+`⨍_{B_ρ⁺} ‖D²u τ - t ν‖^γ ≤ C (ρ / r)^γ ‖τ‖^γ ⨍_{B_r⁺} ‖D²u‖^γ`
+`  + C ‖τ‖^γ (r / ρ)^(n + 1) (⨍_{B_r⁺} |f|^γ + E)`
+
+with `E = (K^(γq' - 1) ⨍_{B_r⁺} θ)^(1/q') (⨍_{B_r⁺} ‖D²u‖^(γq))^(1/q)` and `C` depending only on
+`n`, `γ`, `λ` and `Λ`
+(`exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_le_of_holderConjugate`).
+It freezes the coefficients in the constant-coefficient estimate with a right-hand side (in the
+`TauCeti.PDE` namespace,
+`exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_le_of_sum_mul_inner_eq`)
+and bounds the frozen right-hand side by Hölder's inequality
+(`TauCeti.PDE.setAverage_norm_contraction_rpow_le`).
+
 These are the estimates on half-balls that Krylov's sharp function method needs for the `W^{2,p}`
-estimate up to a flat boundary. Only the tangential columns are compared with constants: their
+estimate up to a flat boundary; their right-hand sides have the form of its boundary hypothesis
+(`TauCeti.PDE.exists_eLpNorm_le_of_forall_setAverage_ball_inter_norm_sub_rpow_le`), which bounds
+the whole field. Only the tangential columns are compared with constants: their
 entries are all the second derivatives but `∂_ν∂_ν u`, which the equation expresses pointwise
 through them and `f` when `a` is uniformly elliptic.
 
@@ -103,7 +123,7 @@ public section
 noncomputable section
 
 open InnerProductSpace MeasureTheory Metric Set TopologicalSpace TauCeti.MeasureTheory
-open scoped Distributions Gradient InnerProductSpace
+open scoped Distributions ENNReal Gradient InnerProductSpace
 
 namespace TauCeti
 
@@ -629,6 +649,101 @@ theorem exists_setIntegral_ball_inter_norm_iteratedGradient_sub_setAverage_sq_le
   push_cast [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hsum
   refine final_bound hC₁0 hD.le hq ?_ ?_ ?_ hint' hsum hGt hG <;>
     exact setIntegral_nonneg hsm fun _ _ => by positivity
+
+/-! ### The estimate in `L^γ` -/
+
+/-- **The mean oscillation estimate in `L^γ` of the Hessian at a flat boundary, for variable
+coefficients.** Let `1 < γ`. There is `C > 0`, depending only on the dimension
+`n + 1`, `γ`, `λ` and `Λ`, with the following property. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`,
+let `z` lie on its boundary hyperplane, write `B_t⁺ = B(z, t) ∩ H`, and let `τ` be tangential,
+`⟪τ, ν⟫ = 0`. Let `A` be a constant matrix, uniformly elliptic with constants `λ, Λ`, and let `a`
+be measurable on `B_r⁺` with `θ(x) = ‖a(x) - A‖ ≤ K` there, in the operator norm of the attached
+bilinear forms; neither `a` nor `A` need be symmetric. Let `u ∈ W^{2,p}(H)`, `γ ≤ p < ∞`, with
+first-order part in `W^{1,p}_0(H)`, solve `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` almost everywhere on `B_r⁺`, with
+`f ∈ L^γ(B_r⁺)` and `D²u ∈ L^{γq}(B_r⁺)` for Hölder conjugate exponents `q, q'`. Then for
+`0 < ρ ≤ r` there is a real `t` with
+
+`⨍_{B_ρ⁺} ‖D²u τ - t ν‖^γ ≤ C (ρ / r)^γ ‖τ‖^γ ⨍_{B_r⁺} ‖D²u‖^γ`
+`  + C ‖τ‖^γ (r / ρ)^(n + 1) (⨍_{B_r⁺} |f|^γ + E)`
+
+with `E = (K^(γq' - 1) ⨍_{B_r⁺} θ)^(1/q') (⨍_{B_r⁺} ‖D²u‖^(γq))^(1/q)`. Every average is
+invariant under dilations about `z`, and the coefficients enter only through the mean deviation
+`⨍_{B_r⁺} θ`. This is the `L^γ` counterpart, `γ` close to `1`, of
+`exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_inner_setAverage_div_smul_sq_le`.
+Its right-hand side has the form of the boundary hypothesis of Krylov's sharp function method at a
+flat boundary (`TauCeti.PDE.exists_eLpNorm_le_of_forall_setAverage_ball_inter_norm_sub_rpow_le`),
+but its left-hand side only covers the tangential columns `D²u τ`: that hypothesis bounds
+`⨍_{B_s⁺} ‖g - P‖^γ` for the whole field `g`, with `T P = -P`, so the normal-normal entry
+`∂_ν∂_ν u` still has to be recovered from the equation before the method applies. -/
+theorem
+  exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_le_of_holderConjugate
+    {lam Lam γ : ℝ} (hγ : 1 < γ) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] {H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+      {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+      {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+      {ν z τ : EuclideanSpace ℝ (Fin (n + 1))} {c₀ r ρ K q q' : ℝ} {u : Wkp volume H p 2},
+      p ≠ ⊤ → ENNReal.ofReal γ ≤ p → UniformlyEllipticOn (ball z r) (fun _ => A) lam Lam →
+      AEStronglyMeasurable a (volume.restrict (ball z r ∩ H)) →
+      (∀ x ∈ ball z r ∩ H, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ K) → ν ≠ 0 →
+      (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) → ⟪z, ν⟫_ℝ = c₀ → ⟪τ, ν⟫_ℝ = 0 →
+      Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p →
+      (∀ᵐ x ∂volume.restrict (ball z r ∩ H), ∑ i, ∑ j, a x i j *
+        ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
+          f x) →
+      q.HolderConjugate q' →
+      MemLp (Wkp.iteratedGradient 1 u : EuclideanSpace ℝ (Fin (n + 1)) → _)
+        (ENNReal.ofReal (γ * q)) (volume.restrict (ball z r ∩ H)) →
+      MemLp f (ENNReal.ofReal γ) (volume.restrict (ball z r ∩ H)) → 0 < ρ → ρ ≤ r →
+      ∃ t : ℝ, ⨍ x in ball z ρ ∩ H, ‖Wkp.iteratedGradient 1 u x τ - t • ν‖ ^ γ ≤
+        C * (ρ / r) ^ γ * ‖τ‖ ^ γ * (⨍ x in ball z r ∩ H, ‖Wkp.iteratedGradient 1 u x‖ ^ γ) +
+          C * ‖τ‖ ^ γ * (r / ρ) ^ (n + 1) * ((⨍ x in ball z r ∩ H, ‖f x‖ ^ γ) +
+            (K ^ (γ * q' - 1) *
+                ⨍ x in ball z r ∩ H, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖) ^ q'⁻¹ *
+              (⨍ x in ball z r ∩ H, ‖Wkp.iteratedGradient 1 u x‖ ^ (γ * q)) ^ q⁻¹) := by
+  obtain ⟨C, hC, hest⟩ :=
+    exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_le_of_sum_mul_inner_eq
+      (n := n) (lam := lam) (Lam := Lam) hγ
+  have h2 : 1 ≤ (2 : ℝ) ^ (γ - 1) := Real.one_le_rpow one_le_two (by linarith)
+  have hn : 1 ≤ ((n : ℝ) + 1) ^ γ :=
+    Real.one_le_rpow (by linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]) (by linarith)
+  refine ⟨C * 2 ^ (γ - 1) * (n + 1) ^ γ, by positivity, ?_⟩
+  intro p _ H a A f ν z τ c₀ r ρ K q q' u hp hγp hA ha haK hν hH hz hτ hu0 heq hq hHq hf hρ hρr
+  have hr : 0 < r := hρ.trans_le hρr
+  -- The constant-coefficient estimate with the right-hand side `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu`.
+  obtain ⟨t, ht⟩ := hest (F := fun x => Matrix.contraction A (Wkp.iteratedGradient 1 u x)) hp hγp
+    hA hν hH hz hτ hu0 (ae_of_all _ fun x => (Matrix.contraction_apply _ _).symm) hρ hρr
+  refine ⟨t, ht.trans ?_⟩
+  -- The half-ball is not empty, so `K ≥ 0`.
+  have hpos := volume.addHaar_real_setOf_lt_inner_inter_ball_pos hν hz hr
+  obtain ⟨x, hx⟩ := nonempty_of_measureReal_ne_zero hpos.ne'
+  replace hx : x ∈ ball z r ∩ H := ⟨hx.2, (hH x).2 hx.1⟩
+  have hK : 0 ≤ K := (norm_nonneg (matrixBilinearForm (a x) - matrixBilinearForm A)).trans
+    (haK x hx)
+  -- Freeze the coefficients at `A`.
+  have hF := setAverage_norm_contraction_rpow_le (measurableSet_ball.inter H.isOpen.measurableSet)
+    (measure_inter_lt_top_of_left_ne_top measure_ball_lt_top.ne).ne ha haK heq hγ.le hq hHq hf hK
+    le_rfl
+  have hU : 0 ≤ ⨍ x in ball z r ∩ H, ‖Wkp.iteratedGradient 1 u x‖ ^ γ :=
+    average_nonneg fun _ => by positivity
+  have hFv : 0 ≤ ⨍ x in ball z r ∩ H, ‖f x‖ ^ γ := average_nonneg fun _ => by positivity
+  gcongr ?_ + ?_
+  · gcongr
+    rw [mul_assoc]
+    exact le_mul_of_one_le_right hC.le (one_le_mul_of_one_le_of_one_le h2 hn)
+  · -- `|f|^γ + (n + 1)^γ E ≤ (n + 1)^γ (|f|^γ + E)`, since `(n + 1)^γ ≥ 1`.
+    calc _ ≤ C * (r / ρ) ^ (n + 1) * ‖τ‖ ^ γ * (2 ^ (γ - 1) * ((⨍ x in ball z r ∩ H, ‖f x‖ ^ γ) +
+          ((n : ℝ) + 1) ^ γ * ((K ^ (γ * q' - 1) *
+            ⨍ x in ball z r ∩ H, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖) ^ q'⁻¹ *
+              (⨍ x in ball z r ∩ H, ‖Wkp.iteratedGradient 1 u x‖ ^ (γ * q)) ^ q⁻¹))) := by
+          gcongr
+      _ ≤ C * (r / ρ) ^ (n + 1) * ‖τ‖ ^ γ * (2 ^ (γ - 1) * (((n : ℝ) + 1) ^ γ *
+          ((⨍ x in ball z r ∩ H, ‖f x‖ ^ γ) + (K ^ (γ * q' - 1) *
+            ⨍ x in ball z r ∩ H, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖) ^ q'⁻¹ *
+              (⨍ x in ball z r ∩ H, ‖Wkp.iteratedGradient 1 u x‖ ^ (γ * q)) ^ q⁻¹))) := by
+          rw [mul_add (((n : ℝ) + 1) ^ γ)]
+          gcongr
+          exact le_mul_of_one_le_left hFv hn
+      _ = _ := by ring
 
 end PDE
 

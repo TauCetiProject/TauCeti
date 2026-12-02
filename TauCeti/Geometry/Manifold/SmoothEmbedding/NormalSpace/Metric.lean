@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Map
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Riemannian
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Pullback.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 
@@ -22,6 +24,17 @@ Without an ambient metric, the normal bundle of a smooth embedding of a σ-compa
 Hausdorff manifold still carries a smooth fibre metric
 (`SmoothEmbedding.nonempty_contMDiffRiemannianMetric_normalSpace`), by the existence of
 Riemannian metrics on smooth vector bundles.
+
+Normal metrics pull back along ambient maps. Let `f : M → N` and `g : M → N'` be smooth
+embeddings of the same manifold and `v : N → N'` a `C^(r + 1)` map with `v ∘ f = g` whose
+differential is invertible along `f`, such as a diffeomorphism carrying `f` to `g`. The normal maps
+induced by `dv` form a `C^r` diffeomorphism of the normal bundles
+(`SmoothEmbedding.normalBundleDiffeomorphOfComp`), so a `C^r` fibre metric `μ` on the normal
+bundle of `g` pulls back to a `C^r` fibre metric on the normal bundle of `f`
+(`SmoothEmbedding.comapNormalContMDiffRiemannianMetric`) for which these normal maps are isometries
+(`SmoothEmbedding.comapNormalContMDiffRiemannianMetric_inner`). Constructions on the normal bundle
+that depend on a fibre metric, such as the negative normal bundle of a Morse–Bott critical
+submanifold and its disc bundles, can then be compared along `v` for metrics that correspond.
 
 ## References
 
@@ -211,5 +224,80 @@ theorem nonempty_contMDiffRiemannianMetric_normalSpace [T2Space N] [SigmaCompact
   let := f.normalSpaceContMDiffVectorBundle (m := ∞) hn (by simp) hdim
   exact nonempty_contMDiffRiemannianMetric (IB := I) (n := ⊤) (F := P)
     (E := fun x ↦ f.isImmersion.NormalSpace x hn)
+
+end TauCeti.SmoothEmbedding
+
+/-! ### Pulling back normal metrics along an ambient map -/
+
+namespace TauCeti.SmoothEmbedding
+
+variable {E V V' P P' H G G' M N N' : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup V'] [NormedSpace ℝ V'] [FiniteDimensional ℝ V']
+  [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+  [NormedAddCommGroup P'] [NormedSpace ℝ P'] [FiniteDimensional ℝ P']
+  [TopologicalSpace H] [TopologicalSpace G] [TopologicalSpace G']
+  {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ V G} {J' : ModelWithCorners ℝ V' G'}
+  [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace G N]
+  [TopologicalSpace N'] [ChartedSpace G' N'] {n n' r : ℕ∞ω}
+  [IsManifold I (r + 1) M] [IsManifold J (r + 1) N] [IsManifold J' (r + 1) N']
+  (f : SmoothEmbedding I J n M N) (g : SmoothEmbedding I J' n' M N') (hn : n ≠ 0)
+  (hn' : n' ≠ 0) {v : N → N'} (hvi : ∀ x, (mfderiv J J' v (f x)).IsInvertible) (h : v ∘ f = g)
+  (hfn : r + 1 ≤ n) (hgn : r + 1 ≤ n')
+  (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E)
+  (hdim' : Module.finrank ℝ P' = Module.finrank ℝ V' - Module.finrank ℝ E)
+  (hv : ContMDiff J J' (r + 1) v)
+
+/-- **The pullback of a normal metric along an ambient map.** Let `f : M → N` and `g : M → N'` be
+smooth embeddings of the same manifold and `v : N → N'` a `C^(r + 1)` map with `v ∘ f = g` whose
+differential is invertible at every point of `f`. A `C^r` fibre metric `μ` on the normal bundle of
+`g` pulls back along the normal maps induced by `dv` (`normalSpaceEquivOfComp`) to a `C^r` fibre
+metric on the normal bundle of `f`, for which these normal maps are isometries
+(`comapNormalContMDiffRiemannianMetric_inner`). -/
+def comapNormalContMDiffRiemannianMetric
+    (μ : haveI : IsManifold I 1 M := .of_le (n := r + 1) le_add_self
+      haveI : IsManifold J' 1 N' := .of_le (n := r + 1) le_add_self
+      letI := g.normalSpaceFiberBundle hn' hdim'
+      letI := g.normalSpaceVectorBundle hn' hdim'
+      ContMDiffRiemannianMetric I r P' (fun x ↦ g.isImmersion.NormalSpace x hn')) :
+    haveI : IsManifold I 1 M := .of_le (n := r + 1) le_add_self
+    haveI : IsManifold J 1 N := .of_le (n := r + 1) le_add_self
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    ContMDiffRiemannianMetric I r P (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+  haveI : IsManifold I 1 M := .of_le (n := r + 1) le_add_self
+  haveI : IsManifold J 1 N := .of_le (n := r + 1) le_add_self
+  haveI : IsManifold J' 1 N' := .of_le (n := r + 1) le_add_self
+  letI := f.normalSpaceFiberBundle hn hdim
+  letI := f.normalSpaceVectorBundle hn hdim
+  letI := g.normalSpaceFiberBundle hn' hdim'
+  letI := g.normalSpaceVectorBundle hn' hdim'
+  μ.pullbackBundleEquiv (fun x ↦ f.normalSpaceEquivOfComp g hn hn' h x (hvi x)) <|
+    (TauCeti.contMDiff_hom_bundle_iff _).2 <|
+      (f.normalBundleDiffeomorphOfComp g hn hn' hvi h hfn hgn hdim hdim' hv).contMDiff.congr
+        fun p ↦ by simp
+
+/-- The pulled-back normal metric pairs two normal vectors of `f` by pairing their images under the
+normal map induced by `dv`: the normal maps are isometries from the pulled-back metric to `μ`. -/
+@[simp]
+theorem comapNormalContMDiffRiemannianMetric_inner
+    (μ : haveI : IsManifold I 1 M := .of_le (n := r + 1) le_add_self
+      haveI : IsManifold J' 1 N' := .of_le (n := r + 1) le_add_self
+      letI := g.normalSpaceFiberBundle hn' hdim'
+      letI := g.normalSpaceVectorBundle hn' hdim'
+      ContMDiffRiemannianMetric I r P' (fun x ↦ g.isImmersion.NormalSpace x hn'))
+    (x : M) (w w' : f.isImmersion.NormalSpace x hn) :
+    haveI : IsManifold I 1 M := .of_le (n := r + 1) le_add_self
+    haveI : IsManifold J 1 N := .of_le (n := r + 1) le_add_self
+    haveI : IsManifold J' 1 N' := .of_le (n := r + 1) le_add_self
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := g.normalSpaceFiberBundle hn' hdim'
+    letI := g.normalSpaceVectorBundle hn' hdim'
+    (f.comapNormalContMDiffRiemannianMetric g hn hn' hvi h hfn hgn hdim hdim' hv μ).inner x w w' =
+      μ.inner x (f.normalMap g (u := fun x ↦ x) hn hn' (.of_eq h) w)
+        (f.normalMap g (u := fun x ↦ x) hn hn' (.of_eq h) w') := by
+  simp [comapNormalContMDiffRiemannianMetric]
 
 end TauCeti.SmoothEmbedding

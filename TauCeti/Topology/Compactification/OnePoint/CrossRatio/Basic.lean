@@ -494,7 +494,7 @@ noncomputable def crossRatioEquiv :
       (MulAction.mem_orbit_iff.mp hxy)).symm
   invFun z := Quotient.mk'' (zeroOneInftyEmbedding z)
   left_inv q := by
-    induction q using Quotient.inductionOn' with | h x =>
+    induction q using Quotient.inductionOn with | h x =>
     refine Quotient.sound' (MulAction.mem_orbit_iff.mpr ((crossRatio_eq_crossRatio_iff x _).mp ?_))
     simp [zeroOneInftyEmbedding]
   right_inv z := Subtype.ext (by simp [zeroOneInftyEmbedding])

@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Subbundle
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 import TauCeti.Geometry.Manifold.Morse.Bott.Index.Basic
 import TauCeti.Geometry.Manifold.Morse.Bott.NegativeNormal
-import TauCeti.Geometry.Manifold.VectorBundle.ComplementarySubbundle
+import TauCeti.Geometry.Manifold.VectorBundle.Complementary.Subbundle
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity

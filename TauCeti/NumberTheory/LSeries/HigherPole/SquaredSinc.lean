@@ -36,9 +36,11 @@ only.
 
 ## Main results
 
-* `squaredSinc_nonneg`, `squaredSinc_le`, `abs_squaredSinc_le`, `squaredSinc_neg_right`,
-  `continuous_squaredSinc`, `integrable_squaredSinc`: positivity, the bounds `K_λ ≤ λ / π` and
-  `|K_λ| ≤ |λ| / π`, evenness, continuity and integrability.
+* `squaredSinc_nonneg`, `squaredSinc_le`, `abs_squaredSinc_le`, `continuous_squaredSinc`,
+  `integrable_squaredSinc`: positivity, the bounds `K_λ ≤ λ / π` and `|K_λ| ≤ |λ| / π`,
+  continuity and integrability.
+* `squaredSinc_neg_left`, `squaredSinc_abs_left`, `squaredSinc_neg_right`: oddness in the
+  bandwidth, the absolute-bandwidth formula `K_{|λ|} = |K_λ|`, and evenness in the kernel argument.
 * `squaredSinc_intCast_mul_pi_div`, `squaredSinc_pi_div`: `K_λ` vanishes at the nonzero multiples
   of `π / λ`.
 * `squaredSinc_mass`: `∫ v, K_λ v = 1` for `λ > 0`.
@@ -91,6 +93,11 @@ theorem squaredSinc_zero_right (ell : ℝ) : squaredSinc ell 0 = ell / π := by
 theorem squaredSinc_zero_left (v : ℝ) : squaredSinc 0 v = 0 := by
   simp [squaredSinc_def]
 
+/-- Reversing the bandwidth negates the squared-sinc kernel. -/
+@[simp]
+theorem squaredSinc_neg_left (ell v : ℝ) : squaredSinc (-ell) v = -squaredSinc ell v := by
+  simp only [squaredSinc_def, neg_mul, Real.sinc_neg, neg_div]
+
 /-- The kernel is even. -/
 @[simp]
 theorem squaredSinc_neg_right (ell v : ℝ) : squaredSinc ell (-v) = squaredSinc ell v := by
@@ -107,12 +114,18 @@ theorem squaredSinc_le (hell : 0 ≤ ell) (v : ℝ) : squaredSinc ell v ≤ ell 
   exact mul_le_of_le_one_right (by positivity)
     ((sq_le_one_iff_abs_le_one _).2 (abs_sinc_le_one _))
 
+/-- Taking the absolute bandwidth gives the absolute value of the `squaredSinc` kernel. -/
+@[simp]
+theorem squaredSinc_abs_left (ell v : ℝ) : squaredSinc |ell| v = |squaredSinc ell v| := by
+  rcases le_or_gt 0 ell with h | h
+  · rw [abs_of_nonneg h, abs_of_nonneg (squaredSinc_nonneg h v)]
+  · rw [abs_of_neg h, ← abs_neg (squaredSinc ell v), ← squaredSinc_neg_left,
+      abs_of_nonneg (squaredSinc_nonneg (neg_nonneg.mpr h.le) v)]
+
 /-- The kernel is bounded in absolute value by `|λ| / π` for every bandwidth. -/
 theorem abs_squaredSinc_le (ell v : ℝ) : |squaredSinc ell v| ≤ |ell| / π := by
-  have h : |squaredSinc ell v| = squaredSinc |ell| v := by
-    rcases abs_choice ell with h | h <;>
-      simp [h, squaredSinc_def, abs_mul, abs_div, abs_of_pos pi_pos, neg_mul, sinc_neg]
-  exact h ▸ squaredSinc_le (abs_nonneg ell) v
+  rw [← squaredSinc_abs_left]
+  exact squaredSinc_le (abs_nonneg ell) v
 
 /-- The kernel vanishes at every nonzero integer multiple of `π / λ`. -/
 theorem squaredSinc_intCast_mul_pi_div (ell : ℝ) {n : ℤ} (hn : n ≠ 0) :

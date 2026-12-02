@@ -327,11 +327,7 @@ private theorem exists_mono_pullback_snd {i : I}
     ∃ (j : I) (a : j ⟶ i), Mono (pullback.snd p (D.map a)) := by
   let g : Over.mk p ⟶ Over.mk (pullback.snd p p ≫ p) :=
     Over.homMk (pullback.diagonal p) (by simp)
-  have : LocallyOfFinitePresentation (pullback.diagonal p ≫ pullback.fst p p) := by
-    rw [pullback.diagonal_fst]
-    infer_instance
-  have : LocallyOfFinitePresentation g.left :=
-    locallyOfFinitePresentation_of_comp (pullback.diagonal p) (pullback.fst p p)
+  have : LocallyOfFinitePresentation g.left := locallyOfFinitePresentation_diagonal p
   have : Mono (pullback.fst (c.π.app i) p) := by
     rw [← pullbackSymmetry_hom_comp_snd (c.π.app i) p]
     infer_instance
