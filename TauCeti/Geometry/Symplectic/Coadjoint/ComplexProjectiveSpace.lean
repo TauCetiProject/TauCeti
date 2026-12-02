@@ -68,7 +68,11 @@ coadjoint orbit of `TauCeti.Geometry.Symplectic.Coadjoint.Orbit` onto `(CPⁿ, �
   `[g] ↦ g • [e₀]` is a diffeomorphism from the homogeneous coadjoint orbit
   `U(n + 1) ⧸ U(n + 1)_ν` of `ν = μ([e₀]) = ⟨diag(1, 0, …, 0), ·⟩` onto `CPⁿ` which pulls
   `σ = -2π ω_FS` back to the Kirillov–Kostant–Souriau form of `ν`
-  (`TauCeti.ComplexProjectiveSpace.exists_diffeomorph_mpullback_eq_coadjointOrbitForm`).
+  (`TauCeti.ComplexProjectiveSpace.exists_diffeomorph_mpullback_eq_coadjointOrbitForm`). The same
+  holds at every line `x₀`, with `[g] ↦ g • x₀` from the coadjoint orbit of `μ(x₀)`
+  (`TauCeti.ComplexProjectiveSpace.coadjointOrbitDiffeomorph`), whose coadjoint stabilizer is the
+  stabilizer of `x₀`
+  (`TauCeti.ComplexProjectiveSpace.stabilizer_coadjointRepresentation_unitaryGroupMomentMap`).
 
 ## Main results
 
@@ -81,6 +85,11 @@ coadjoint orbit of `TauCeti.Geometry.Symplectic.Coadjoint.Orbit` onto `(CPⁿ, �
   agrees with the KKS form.
 * `TauCeti.ComplexProjectiveSpace.isEquivariantMomentMap_unitaryGroupMomentMap`: the moment map of
   the Lie group `U(n + 1)` is a coadjoint-equivariant moment map.
+* `TauCeti.ComplexProjectiveSpace.coadjointOrbitDiffeomorph`: the diffeomorphism `[A] ↦ A • x₀`
+  from the coadjoint orbit of `μ(x₀)` onto `CPⁿ`, with `coadjointOrbitDiffeomorph_mk`,
+  `coadjointOrbitDiffeomorph_symm_smul` and `coadjointOrbitDiffeomorph_smul`.
+* `ComplexProjectiveSpace.mpullback_coadjointOrbitDiffeomorph_neg_two_pi_smul_fubiniStudyForm`, in
+  the namespace `TauCeti`: it pulls `-2π ω_FS` back to the KKS form.
 * `TauCeti.ComplexProjectiveSpace.exists_diffeomorph_mpullback_eq_coadjointOrbitForm`:
   `CPⁿ` with `-2π ω_FS` is the coadjoint orbit through `diag(1, 0, …, 0)` with its KKS form.
 
@@ -299,6 +308,82 @@ theorem isEquivariantMomentMap_unitaryGroupMomentMap :
       unitaryGroupMomentMap_apply, ← Lie.adjointRepresentation_apply,
       unitaryLieAlgebraEquiv_adjointRepresentation]
 
+/-- **The coadjoint stabilizer of `μ(x)` is the stabilizer of the line `x`**, for the moment map
+`μ` of the Lie group `U(n + 1)` read on its Lie algebra. -/
+theorem stabilizer_coadjointRepresentation_unitaryGroupMomentMap (x : ComplexProjectiveSpace n) :
+    (coadjointRepresentation ℝ (Unitary.model (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ))
+      (unitaryGroup (Fin (n + 1)) ℂ)).stabilizer (unitaryGroupMomentMap n x) =
+        MulAction.stabilizer (unitaryGroup (Fin (n + 1)) ℂ) x :=
+  isEquivariantMomentMap_unitaryGroupMomentMap.stabilizer_coadjointRepresentation_eq
+    unitaryGroupMomentMap_injective x
+
+variable (x₀ : ComplexProjectiveSpace n)
+
+/-- **Complex projective space is the coadjoint orbit of `U(n + 1)` through `μ(x₀)`.** For every
+line `x₀`, the map `[A] ↦ A • x₀` is a diffeomorphism from the homogeneous coadjoint orbit
+`U(n + 1) ⧸ U(n + 1)_ν` of `ν = μ(x₀)` onto `CPⁿ`. It pulls `-2π ω_FS` back to the
+Kirillov–Kostant–Souriau form of `ν`
+(`ComplexProjectiveSpace.mpullback_coadjointOrbitDiffeomorph_neg_two_pi_smul_fubiniStudyForm`, in
+the namespace `TauCeti`), and the orbit map `[A] ↦ Ad*_A ν` becomes the moment map
+(`TauCeti.ComplexProjectiveSpace.unitaryGroupMomentMap_coadjointOrbitDiffeomorph`). It is the
+instance `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.coadjointOrbitDiffeomorph` of the general
+theorem on homogeneous Hamiltonian spaces. -/
+def coadjointOrbitDiffeomorph :
+    Diffeomorph
+      𝓘(ℝ, Subgroup.QuotientModelSpace (Unitary.model (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ))
+        ((coadjointRepresentation ℝ (Unitary.model (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ))
+          (unitaryGroup (Fin (n + 1)) ℂ)).stabilizer (unitaryGroupMomentMap n x₀)))
+      𝓘(ℝ, Fin n → ℂ)
+      (unitaryGroup (Fin (n + 1)) ℂ ⧸
+        (coadjointRepresentation ℝ (Unitary.model (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ))
+          (unitaryGroup (Fin (n + 1)) ℂ)).stabilizer (unitaryGroupMomentMap n x₀))
+      (ComplexProjectiveSpace n) ∞ :=
+  isEquivariantMomentMap_unitaryGroupMomentMap.coadjointOrbitDiffeomorph
+    unitaryGroupMomentMap_injective x₀ (orbitTangent_fundamental_unitaryGroup x₀)
+
+/-- The diffeomorphism sends the coset of `A` to the line `A • x₀`. -/
+@[simp]
+theorem coadjointOrbitDiffeomorph_mk (A : unitaryGroup (Fin (n + 1)) ℂ) :
+    coadjointOrbitDiffeomorph x₀ A = A • x₀ :=
+  SmoothTwoForm.IsEquivariantMomentMap.coadjointOrbitDiffeomorph_mk _ _ _ _ A
+
+/-- The inverse of the diffeomorphism sends the line `A • x₀` to the coset of `A`. -/
+@[simp]
+theorem coadjointOrbitDiffeomorph_symm_smul (A : unitaryGroup (Fin (n + 1)) ℂ) :
+    (coadjointOrbitDiffeomorph x₀).symm (A • x₀) = A :=
+  SmoothTwoForm.IsEquivariantMomentMap.coadjointOrbitDiffeomorph_symm_smul _ _ _ _ A
+
+/-- The diffeomorphism is equivariant: it sends `B • y` to `B • coadjointOrbitDiffeomorph x₀ y`. -/
+@[simp]
+theorem coadjointOrbitDiffeomorph_smul (B : unitaryGroup (Fin (n + 1)) ℂ)
+    (y : unitaryGroup (Fin (n + 1)) ℂ ⧸
+      (coadjointRepresentation ℝ (Unitary.model (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ))
+        (unitaryGroup (Fin (n + 1)) ℂ)).stabilizer (unitaryGroupMomentMap n x₀)) :
+    coadjointOrbitDiffeomorph x₀ (B • y) = B • coadjointOrbitDiffeomorph x₀ y :=
+  SmoothTwoForm.IsEquivariantMomentMap.coadjointOrbitDiffeomorph_smul _ _ _ _ B y
+
+/-- **The diffeomorphism intertwines the orbit map with the moment map.** The point `y` of the
+coadjoint orbit is the value `μ(x)` of the moment map at its image `x` in `CPⁿ`: the orbit map
+`[A] ↦ Ad*_A ν` becomes the moment map `x ↦ ⟨Π_x, ·⟩`, read on the Lie algebra of `U(n + 1)`. -/
+theorem unitaryGroupMomentMap_coadjointOrbitDiffeomorph
+    (y : unitaryGroup (Fin (n + 1)) ℂ ⧸
+      (coadjointRepresentation ℝ (Unitary.model (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ))
+        (unitaryGroup (Fin (n + 1)) ℂ)).stabilizer (unitaryGroupMomentMap n x₀)) :
+    unitaryGroupMomentMap n (coadjointOrbitDiffeomorph x₀ y) =
+      (coadjointRepresentation ℝ (Unitary.model (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ))
+        (unitaryGroup (Fin (n + 1)) ℂ)).orbitMap (unitaryGroupMomentMap n x₀) y :=
+  isEquivariantMomentMap_unitaryGroupMomentMap.apply_coadjointOrbitDiffeomorph _ _ _ y
+
+/-- **`CPⁿ` with `-2π ω_FS` is the coadjoint orbit of `U(n + 1)` with its KKS form.** The
+diffeomorphism `[A] ↦ A • x₀` pulls `-2π ω_FS` back to the Kirillov–Kostant–Souriau form of
+`μ(x₀)`: it is a symplectomorphism `(U(n + 1) ⧸ U(n + 1)_ν, ω_ν) ≃ (CPⁿ, -2π ω_FS)`. -/
+theorem mpullback_coadjointOrbitDiffeomorph_neg_two_pi_smul_fubiniStudyForm :
+    SmoothForm.mpullback (coadjointOrbitDiffeomorph x₀) (coadjointOrbitDiffeomorph x₀).contMDiff
+        ((-(2 * Real.pi)) • fubiniStudyForm n) =
+      (unitaryGroupMomentMap n x₀).coadjointOrbitForm :=
+  SmoothTwoForm.IsEquivariantMomentMap.mpullback_coadjointOrbitDiffeomorph_coadjointOrbitForm
+    isEquivariantMomentMap_unitaryGroupMomentMap _ _ _
+
 /-- **`CPⁿ` is the coadjoint orbit of `U(n + 1)` through `diag(1, 0, …, 0)`, as a symplectic
 manifold.** Let `ν = μ([e₀])`, the covector `⟨diag(1, 0, …, 0), ·⟩` read on the Lie algebra of the
 Lie group `U(n + 1)` (`TauCeti.ComplexProjectiveSpace.unitaryGroupMomentMap_basePoint_apply`).
@@ -321,12 +406,9 @@ theorem exists_diffeomorph_mpullback_eq_coadjointOrbitForm :
       ∀ y, unitaryGroupMomentMap n (Φ y) =
         (coadjointRepresentation ℝ (Unitary.model (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ))
           (unitaryGroup (Fin (n + 1)) ℂ)).orbitMap (unitaryGroupMomentMap n (basePoint n)) y :=
-  ⟨isEquivariantMomentMap_unitaryGroupMomentMap.coadjointOrbitDiffeomorph
-      unitaryGroupMomentMap_injective (basePoint n) (orbitTangent_fundamental_unitaryGroup _),
-    isEquivariantMomentMap_unitaryGroupMomentMap.coadjointOrbitDiffeomorph_mk _ _ _,
-    SmoothTwoForm.IsEquivariantMomentMap.mpullback_coadjointOrbitDiffeomorph_coadjointOrbitForm
-      isEquivariantMomentMap_unitaryGroupMomentMap _ _ _,
-    isEquivariantMomentMap_unitaryGroupMomentMap.apply_coadjointOrbitDiffeomorph _ _ _⟩
+  ⟨coadjointOrbitDiffeomorph (basePoint n), coadjointOrbitDiffeomorph_mk _,
+    mpullback_coadjointOrbitDiffeomorph_neg_two_pi_smul_fubiniStudyForm _,
+    unitaryGroupMomentMap_coadjointOrbitDiffeomorph _⟩
 
 end LieGroup
 
