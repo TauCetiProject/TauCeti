@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.Subgroup.BalancedProduct
 public import TauCeti.Geometry.Lie.Subgroup.Quotient
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Quotient
 public import TauCeti.Geometry.Manifold.GroupAction.ExtDeriv
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Form
 public import TauCeti.Geometry.Manifold.Submersion.Split
@@ -46,6 +48,8 @@ over `Q ⧸ G` by copies of the coadjoint orbit of `c`.
 
 ## Main results
 
+* `Subgroup.principalBundle_orbitRelQuotient`: the homogeneous-space projection is a smooth
+  principal bundle by `ProperSMul.principalBundle_orbitRelFiber` applied to right translation.
 * `Subgroup.isSubmersion_orbitRelQuotientMap`, `Subgroup.ker_mfderiv_orbitRelQuotientMap`: the
   projection `M ⧸ K → M ⧸ G` is a submersion whose vertical vectors are the images of the orbit
   directions of `G`; `Subgroup.isSubmersion_orbitRelQuotientContinuousMap` is the same statement
@@ -75,7 +79,66 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+
+section PrincipalBundle
+
+open Bundle
+
+attribute [local instance] ContMDiffMul.boundarylessManifold
+
+/-- For a closed subgroup `K` of a finite-dimensional real Lie group `G` with boundaryless model,
+the orbit projection for `k • g = g k⁻¹` is a smooth principal `K`-bundle. Its total space is
+diffeomorphic to `G` over the orbit quotient, with right action by multiplication.
+The model of `K` is the one from the closed subgroup theorem. See Lee, Theorem 21.17. -/
+theorem principalBundle_orbitRelQuotient (K : Subgroup G) (hK : IsClosed (K : Set G)) :
+    haveI : T2Space G := I.t2Space_of_lieGroup ∞
+    haveI := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hK).chartedSpace
+    ∃ (_ : ChartedSpace (K.QuotientModelSpace I) (MulAction.orbitRel.Quotient K K.RightTranslation))
+      (_ : FiberBundle K (orbitRelFiber K K.RightTranslation)),
+      IsManifold 𝓘(ℝ, K.QuotientModelSpace I) ∞ (MulAction.orbitRel.Quotient K K.RightTranslation) ∧
+      PrincipalBundle K (orbitRelFiber K K.RightTranslation) ∧
+      ContMDiffFiberBundle ∞ K (orbitRelFiber K K.RightTranslation)
+        𝓘(ℝ, K.QuotientModelSpace I) 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) ∧
+      ∃ φ : ManifoldTotalSpace K (orbitRelFiber K K.RightTranslation) ≃ₘ^∞⟮
+          𝓘(ℝ, K.QuotientModelSpace I).prod
+            𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule), I⟯ G,
+        (∀ x, Quotient.mk _ (K.toRightTranslation (φ x)) =
+          ((ManifoldTotalSpace.homeomorph K (orbitRelFiber K K.RightTranslation)).symm x).proj) ∧
+        ∀ (k : K) x, φ (MulOpposite.op k • x) = φ x * (k : G) := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let _ : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  let _ : IsClosed (K : Set G) := hK
+  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hK
+  let _ := d.chartedSpace
+  have := d.lieGroup
+  have := d.finiteDimensional
+  have := d.contMDiffSMul (I'' := I) (M := G)
+  let IK := 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule)
+  let _ := ProperSMul.orbitRelQuotientChartedSpace IK K I K.RightTranslation
+  let _ := ProperSMul.orbitRelFiberBundle IK K I K.RightTranslation
+  let e : K.RightTranslation ≃ₘ^∞⟮I, I⟯ G :=
+    ⟨K.toRightTranslation.symm, RightTranslation.contMDiff_toRightTranslation_symm ∞,
+      RightTranslation.contMDiff_toRightTranslation ∞⟩
+  let ψ := ProperSMul.orbitRelFiberDiffeomorph IK K I K.RightTranslation
+  refine ⟨_, _, inferInstance,
+    ProperSMul.principalBundle_orbitRelFiber, ProperSMul.contMDiffFiberBundle_orbitRelFiber,
+    ψ.trans e, ?_, ?_⟩
+  · intro x
+    have h : K.toRightTranslation ((ψ.trans e) x) = ψ x :=
+      K.toRightTranslation.apply_symm_apply (ψ x)
+    rw [h]
+    exact ProperSMul.quotientMk_orbitRelFiberDiffeomorph (I := IK) (I' := I) x
+  · intro k x
+    have h : K.toRightTranslation.symm (ψ (MulOpposite.op k • x)) =
+        K.toRightTranslation.symm (k⁻¹ • ψ x) :=
+      congrArg K.toRightTranslation.symm
+        (ProperSMul.orbitRelFiberDiffeomorph_op_smul (I := IK) (I' := I) k x)
+    rw [RightTranslation.toRightTranslation_symm_smul, coe_inv, inv_inv] at h
+    exact h
+
+end PrincipalBundle
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
   [ContMDiffSMul I I' ∞ G M] [ProperSMul G M] [IsCancelSMul G M]
