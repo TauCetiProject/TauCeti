@@ -148,9 +148,24 @@ theorem brauerCharacter_trivial (g : C₃) :
     Units.val_one, TauCeti.rootsOfUnityLift_one]
 
 /-- The values `(1, 1, 1)` and `(2, −1, −1)` on `1, r, r²` of the Brauer characters of the trivial
-module and of `𝔽₄` (see `brauerCharacter_trivial`, `brauerCharacter_baseChange_mulAlphaRep`). -/
+module and of `𝔽₄` (see `brauerCharacters_zero`, `brauerCharacters_one`). -/
 def brauerCharacters : Fin 2 → C₃ → L :=
   ![fun _ ↦ 1, fun g ↦ if g = 1 then 2 else -1]
+
+omit [Algebra (ZMod 2) K] [HasEnoughRootsOfUnity K 3] [IsDomain L] in
+/-- The first of `brauerCharacters` is the Brauer character of the trivial module. -/
+theorem brauerCharacters_zero :
+    brauerCharacters 0 = (ofLinearCharacter (1 : C₃ →* Kˣ)).brauerCharacter 2 τ := by
+  ext g
+  rw [brauerCharacters, Matrix.cons_val_zero, brauerCharacter_trivial]
+
+/-- The second of `brauerCharacters` is the Brauer character of `𝔽₄`, read on its scalar
+extension to `K`. -/
+theorem brauerCharacters_one :
+    brauerCharacters 1 = (mulAlphaRep.baseChange K).brauerCharacter 2 τ := by
+  ext g
+  rw [brauerCharacters, Matrix.cons_val_one, Matrix.cons_val_zero,
+    brauerCharacter_baseChange_mulAlphaRep]
 
 /-- **The Brauer characters of the trivial module and of `𝔽₄` are linearly independent** when
 `3 ≠ 0` in `L`. -/
