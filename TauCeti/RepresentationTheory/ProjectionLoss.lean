@@ -75,6 +75,27 @@ theorem sq_frobenius_asAlgebraHom_comp_le_of_weighted_residual (ρ : Representat
   rw [ρ.sq_frobenius_asAlgebraHom_comp_eq_re_sum_trace hρ he P]
   simpa only [map_sum] using sub_le_iff_le_add'.mp h
 
+/-- A weighted model trace bounded by `ε * dim S` and a squared weighted residual bounded by
+`ε² * dim S` give a projection energy of at most `2 * ε * dim S` for `ε ≥ 0`. -/
+theorem sq_frobenius_asAlgebraHom_comp_le_two_mul_of_weighted_residual
+    (ρ : Representation 𝕜 G T) (hρ : ∀ g v w, ⟪ρ g v, ρ g w⟫_𝕜 = ⟪v, w⟫_𝕜)
+    {e : MonoidAlgebra 𝕜 G} (he : IsStarProjection e) (P : S →ₗ[𝕜] T) (R : G → End 𝕜 S)
+    {ε : ℝ} (hε : 0 ≤ ε)
+    (htrace : RCLike.re (∑ g, e.coeff g * trace 𝕜 S (R g)) ≤ ε * finrank 𝕜 S)
+    (hresidual : frobenius 𝕜 S S (∑ g, e.coeff g • (P.adjoint ∘ₗ ρ g ∘ₗ P - R g)) ^ 2 ≤
+      ε ^ 2 * finrank 𝕜 S) :
+    frobenius 𝕜 S T (ρ.asAlgebraHom e ∘ₗ P) ^ 2 ≤ 2 * ε * finrank 𝕜 S := by
+  let r := frobenius 𝕜 S S (∑ g, e.coeff g • (P.adjoint ∘ₗ ρ g ∘ₗ P - R g))
+  have hr : r ≤ ε * √(finrank 𝕜 S : ℝ) := by
+    simpa only [Real.sqrt_mul (sq_nonneg ε), Real.sqrt_sq hε] using
+      Real.le_sqrt_of_sq_le hresidual
+  have herr : √(finrank 𝕜 S : ℝ) * r ≤ ε * finrank 𝕜 S := calc
+    _ ≤ √(finrank 𝕜 S : ℝ) * (ε * √(finrank 𝕜 S : ℝ)) :=
+      mul_le_mul_of_nonneg_left hr (Real.sqrt_nonneg _)
+    _ = _ := by rw [mul_left_comm, ← sq, Real.sq_sqrt (Nat.cast_nonneg _)]
+  exact (ρ.sq_frobenius_asAlgebraHom_comp_le_of_weighted_residual hρ he P R).trans
+    (by linarith only [htrace, herr])
+
 /-- For a unitary representation and a self-adjoint idempotent `e` in the group algebra,
 `‖ρ(e) P‖_F²` is bounded by the `e`-weighted trace of any model `R g` for `P† ρ(g) P`, plus
 an error given by the compression error's second moment. This also applies to a representation

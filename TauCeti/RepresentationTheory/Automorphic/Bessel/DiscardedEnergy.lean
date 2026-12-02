@@ -43,19 +43,10 @@ theorem sq_frobenius_asAlgebraHom_comp_le_two_mul_inv_pow {𝕜 G S T : Type*}
     frobenius 𝕜 S T (ρ.asAlgebraHom e ∘ₗ P) ^ 2 ≤ 2 * (b ^ 4)⁻¹ * finrank 𝕜 S := by
   have hb₀ : 0 < b := zero_lt_one.trans_le hb
   have hpow : b ^ 8 ≤ b ^ 12 := pow_le_pow_right₀ hb (by norm_num)
-  have hinv := inv_anti₀ (pow_pos hb₀ 8) hpow
-  let r := frobenius 𝕜 S S (∑ g, e.coeff g • (P.adjoint ∘ₗ ρ g ∘ₗ P - R g))
-  have hres : r ^ 2 ≤ ((b ^ 4)⁻¹) ^ 2 * finrank 𝕜 S := by
+  have hinv : (b ^ 12)⁻¹ ≤ ((b ^ 4)⁻¹) ^ 2 := by
     rw [inv_pow, ← pow_mul]
-    exact hresidual.trans (mul_le_mul_of_nonneg_right hinv (Nat.cast_nonneg _))
-  have herr : √(finrank 𝕜 S : ℝ) * r ≤ (b ^ 4)⁻¹ * finrank 𝕜 S := by
-    refine le_of_pow_le_pow_left₀ (by decide : (2 : ℕ) ≠ 0) (by positivity) ?_
-    calc
-      (√(finrank 𝕜 S : ℝ) * r) ^ 2 = finrank 𝕜 S * r ^ 2 := by
-        rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
-      _ ≤ finrank 𝕜 S * (((b ^ 4)⁻¹) ^ 2 * finrank 𝕜 S) := by gcongr
-      _ = ((b ^ 4)⁻¹ * finrank 𝕜 S) ^ 2 := by ring
-  exact (ρ.sq_frobenius_asAlgebraHom_comp_le_of_weighted_residual hρ he P R).trans
-    (by linarith only [htrace, herr])
+    exact inv_anti₀ (pow_pos hb₀ 8) hpow
+  exact ρ.sq_frobenius_asAlgebraHom_comp_le_two_mul_of_weighted_residual hρ he P R
+    (by positivity) htrace (hresidual.trans (mul_le_mul_of_nonneg_right hinv (Nat.cast_nonneg _)))
 
 end Representation
