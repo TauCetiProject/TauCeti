@@ -116,6 +116,8 @@ orders (`LinearPMap.range_negPow_eq_of_le_one`).
   is the realization of `P^k` with domain `H^{k m}(M; E)`.
 * `TauCeti.IsSectionClassicalElliptic.sectionChartSobolevExtension_pow_bijective`: `P^k` is an
   isomorphism `H^s(M; E) → H^{s - k m}(M; E)`, without the positivity assumption.
+* `TauCeti.IsSectionClassicalElliptic.negPow_natCast_sectionChartSobolevToLpSection`: for
+  `s ≥ k m`, the inverse of this isomorphism is `A^{-k}`, read in `L²(E, μ)`.
 
 ## References
 
@@ -855,6 +857,52 @@ theorem IsSectionClassicalElliptic.sectionChartSobolevExtension_pow_bijective (k
     (by
       rw [sub_self]
       exact sectionChartSobolevExtension_bijective_of_ker_eq_bot hm hA h hker) k u
+
+include hpos in
+/-- **The inverse of `P^k` on the Sobolev scale is `A^{-k}`.** On a compact manifold, let
+`P : Γ(E) → Γ(E)` be an elliptic classical pseudodifferential operator of order `m ≥ 0` whose
+realization `A` in `L²(E, μ)` is self-adjoint with compact resolvent and strictly positive. For
+`k : ℕ` and real `r ≥ k m`, the inverse of the isomorphism `P^k : H^r(M; E) → H^{r - k m}(M; E)`
+agrees, read in `L²(E, μ)`, with the spectral power `A^{-k}`
+(`LinearPMap.negPow`). -/
+theorem IsSectionClassicalElliptic.negPow_natCast_sectionChartSobolevToLpSection
+    (k : ℕ) {r : ℝ} (hr : k * m ≤ r)
+    (x : sectionChartSobolevSpace he ψ t ρ hρ b (r - k * m)) :
+    (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm).negPow hA h
+        k (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ (sub_nonneg.2 hr) x) =
+      sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ
+        ((mul_nonneg k.cast_nonneg hm).trans hr)
+        ((sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P ^ k) r (r - k * m)).inverse
+          x) := by
+  have hkm : (0 : ℝ) ≤ k * m := mul_nonneg k.cast_nonneg hm
+  have hPk := pow_mem_sectionClassicalPseudodifferentialOperators hP k
+  set A := sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm
+  set Ext := sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P ^ k) r (r - k * m)
+  have hinv : Ext.IsInvertible := ContinuousLinearMap.isInvertible_iff_bijective.2
+    (hPe.sectionChartSobolevExtension_pow_bijective hP hm hA h hker k r)
+  set z := Ext.inverse x
+  -- `z ∈ H^r(M; E)` lies in `H^{k m}(M; E)`, the domain of the realization `A^k` of `P^k`.
+  set w := sectionChartSobolevInclusion he ψ t ρ hρ b hr z
+  have hpow := hPe.posPow_natCast_eq_sectionChartSobolevRealization_pow hP hm hA h hpos hker k
+  have hw : sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hkm w ∈
+      (A.posPow hA h k).domain := by
+    rw [hpow]
+    exact sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ
+      b hψ hρψ he ψ t ρ hρ b hψ hρψ _ hkm w
+  -- `A^k z` is the image of `P^k z = x`.
+  have happ : A.posPow hA h k ⟨_, hw⟩ =
+      sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ (sub_nonneg.2 hr) x := by
+    have hE := (LinearPMap.ext_iff.1 hpow).2
+    rw [@hE _ hw (sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he ψ
+        t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ _ hkm w),
+      sectionChartSobolevRealization_apply hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ _ hkm rfl,
+      sectionChartSobolevToLpSection_apply, ← ContinuousLinearMap.comp_apply
+        (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P ^ k) (k * m) 0),
+      sectionChartSobolevExtension_comp_sectionChartSobolevInclusion_of_mem hPk hψ hρψ hr
+        (sub_nonneg.2 hr) (by rw [sub_self]) le_rfl,
+      ContinuousLinearMap.comp_apply, hinv.self_apply_inverse]
+  rw [← happ, LinearPMap.negPow_posPow hpos hker]
+  simp [w]
 
 end RealizationPow
 
