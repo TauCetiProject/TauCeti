@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Excision
+public import TauCeti.Geometry.Manifold.Morse.DG.Diffeomorph
 public import TauCeti.Geometry.Manifold.Morse.DG.TwistedComplex
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing
 import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Manifold
@@ -65,6 +66,22 @@ representing chain systems of the fundamental classes are known to exist
 of a representing chain system does not depend on the chain system, up to isomorphism. This is the
 uniqueness half of Barraud and Cornea's representing chain systems.
 
+Representing chain systems of the fundamental classes are also natural under diffeomorphisms. Let
+`σ : M → M'` be a diffeomorphism intertwining a pseudo-gradient `X` adapted to `f' ∘ σ` with a
+pseudo-gradient `X'` adapted to `f'`. The homeomorphisms `L(x, y) ≃ₜ L'(σ x, σ y)` of trajectory
+spaces keep the boundaries, so they carry relative classes generating the local homology at every
+unbroken trajectory to classes with the same property
+(`TauCeti.span_singularHomologyMap_ofSubsetIso_hom_eq_top`), and representing chains to
+representing chains (`TauCeti.IsRepresentingChain.map`). So the pullback along `σ` of a twisting
+chain system of `X'` representing the fundamental classes
+(`TauCeti.IsAdaptedPseudoGradient.chainSystemPullback`) represents the fundamental classes of the
+trajectory spaces of `X` (`exists_isFundamentalClassRel_and_isRepresenting_chainSystemPullback`,
+in the namespace `TauCeti.IsAdaptedPseudoGradient`).
+In index differences at most two, with coefficients in a ring whose only unit is `1`, the DG Morse
+complex of `f' ∘ σ` of any representing chain system is therefore isomorphic to the DG Morse
+complex of `f'` of any representing chain system
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_dgMorseComplex_iso_of_diffeomorph`).
+
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
@@ -77,6 +94,14 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 * `nonempty_homotopy_of_subsingleton_units`, `nonempty_dgMorseComplex_iso`: in index differences
   at most two, with coefficients in a ring whose only unit is `1`, the same holds for chain systems
   representing the fundamental classes.
+* `nonempty_dgMorseComplex_iso_of_diffeomorph`: in the same range, the DG Morse complexes of
+  representing chain systems are invariant under diffeomorphisms.
+
+In the namespace `TauCeti.IsAdaptedPseudoGradient`:
+
+* `exists_isFundamentalClassRel_and_isRepresenting_chainSystemPullback`: the pullback along a
+  diffeomorphism of a chain system representing the fundamental classes represents the
+  fundamental classes.
 
 ## References
 
@@ -318,6 +343,179 @@ theorem nonempty_dgMorseComplex_iso [Fintype (criticalPoints 𝓘(ℝ, E) f)]
 end FundamentalClasses
 
 end IsMorseSmale
+
+/-! ### Pullbacks along diffeomorphisms -/
+
+section Diffeomorph
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M M' : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [CompactSpace M] [T2Space M]
+  [TopologicalSpace M'] [ChartedSpace E M'] [IsManifold 𝓘(ℝ, E) ∞ M']
+  [CompactSpace M'] [T2Space M']
+  {f' : M' → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+  {X' : (x : M') → TangentSpace 𝓘(ℝ, E) x} {σ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M'} {ι : Type}
+  (hX : IsAdaptedPseudoGradient (f' ∘ σ) X) (hX' : IsAdaptedPseudoGradient f' X')
+  (hσX : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) σ y (X y) = X' (σ y))
+  {c : ι → ℝ} (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f'), c i ≠ f' x)
+  [Fintype (criticalPoints 𝓘(ℝ, E) (f' ∘ σ))] [Fintype (criticalPoints 𝓘(ℝ, E) f')]
+
+/-- **The pullback of a representing chain system of the fundamental classes represents the
+fundamental classes.** Let `σ : M → M'` be a diffeomorphism intertwining a pseudo-gradient `X`
+adapted to `f' ∘ σ` with a pseudo-gradient `X'` adapted to `f'`. If a twisting chain system `S'`
+on the trajectory spaces of `X'` represents classes `μ' x y` of
+`H_{ind x - ind y - 1}(L'(x, y), ∂L'(x, y); k)` generating the local homology at every unbroken
+trajectory, then its pullback along `σ`
+(`TauCeti.IsAdaptedPseudoGradient.chainSystemPullback`) represents classes of
+`H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)` with the same property. The homeomorphisms of
+trajectory spaces induced by `σ` keep the boundaries, so they carry relative classes and local
+homology at unbroken trajectories to each other. -/
+theorem exists_isFundamentalClassRel_and_isRepresenting_chainSystemPullback
+    (k : Type) [CommRing k]
+    {μ' : ∀ x y : criticalPoints 𝓘(ℝ, E) f',
+      ((TopPair.ofSubset (X := TopCat.of (hX'.morseBrokenTrajectorySpace c x y))
+        (hX'.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
+        ((manifoldMorseIndex 𝓘(ℝ, E) f' x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f' y - 1).toNat}
+    (hμ' : ∀ x y : criticalPoints 𝓘(ℝ, E) f',
+      manifoldMorseIndex 𝓘(ℝ, E) f' y < manifoldMorseIndex 𝓘(ℝ, E) f' x →
+        hX'.IsFundamentalClassRel c k (μ' x y))
+    {S' : TwistingChainSystem
+      (M := fun x y : criticalPoints 𝓘(ℝ, E) f' ↦ TopCat.of (hX'.morseBrokenTrajectorySpace c x y))
+      (fun x : criticalPoints 𝓘(ℝ, E) f' ↦ (manifoldMorseIndex 𝓘(ℝ, E) f' x : ℤ))
+      (hX'.morseBrokenTrajectorySpaceComp hc) k}
+    (hS' : TwistingChainSystem.IsRepresenting
+      (M := fun x y : criticalPoints 𝓘(ℝ, E) f' ↦ TopCat.of (hX'.morseBrokenTrajectorySpace c x y))
+      (ι := hX'.morseBrokenTrajectorySpaceComp hc)
+      (fun x y ↦ hX'.morseBrokenTrajectorySpaceBoundary c x y) S' μ') :
+    ∃ μ : ∀ x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ),
+        ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+          (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
+          ((manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) x : ℤ) -
+            manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) y - 1).toNat,
+      (∀ x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ),
+        manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) y < manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) x →
+          hX.IsFundamentalClassRel c k (μ x y)) ∧
+      TwistingChainSystem.IsRepresenting
+        (M := fun x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ) ↦
+          TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+        (ι := hX.morseBrokenTrajectorySpaceComp (ne_apply_of_comp rfl hc))
+        (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y)
+        (hX.chainSystemPullback hX' hσX hc S') μ := by
+  have key : ∀ x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ),
+      ∃ ν : ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+          (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
+          ((manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) x : ℤ) -
+            manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) y - 1).toNat,
+        manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) y < manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) x →
+          hX.IsFundamentalClassRel c k ν ∧
+            IsRepresentingChain ((hX.chainSystemPullback hX' hσX hc S').chain x y) ν := by
+    intro x y
+    by_cases hyx : manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) y <
+      manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) x
+    · have hx := hX'.manifoldMorseIndex_criticalPointsEquivOfComp rfl x
+      have hy := hX'.manifoldMorseIndex_criticalPointsEquivOfComp rfl y
+      have hyx' : manifoldMorseIndex 𝓘(ℝ, E) f' (criticalPointsEquivOfComp rfl y) <
+          manifoldMorseIndex 𝓘(ℝ, E) f' (criticalPointsEquivOfComp rfl x) := by
+        rwa [hx, hy]
+      let g := hX.morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph hX' hσX c x y
+      have hmaps : Set.MapsTo (TopCat.ofHom (g.symm : C(_, _)))
+          (hX'.morseBrokenTrajectorySpaceBoundary c (criticalPointsEquivOfComp rfl x)
+            (criticalPointsEquivOfComp rfl y)) (hX.morseBrokenTrajectorySpaceBoundary c x y) :=
+        fun w ↦
+          (morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_symm_mem_boundary_iff
+            hX hX' hσX w).2
+      have hrep := (TwistingChainSystem.isRepresenting_iff _ _).1 hS' _ _ (by exact_mod_cast hyx')
+      have hgen := (isFundamentalClassRel_iff hX' c k _).1 (hμ' _ _ hyx')
+      simp only [isFundamentalClassRel_iff, chainSystemPullback_chain]
+      -- The Morse indices agree only propositionally across `σ`, so the degree is rewritten.
+      rw [← hx, ← hy]
+      refine ⟨_, fun _ ↦ ⟨fun r hr ↦ ?_, hrep.map _ hmaps⟩⟩
+      -- Through the cubical–singular comparison, the class is the push-forward along `g⁻¹`.
+      have hnat := congrArg (fun φ ↦ φ.hom (μ' _ _))
+        (TopPair.singularCubicalHomologyIso_inv_naturality (k := k) (TopPair.ofSubsetMap _ hmaps) _)
+      simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hnat
+      rw [hnat]
+      simpa only [TopPair.ofSubsetIso_hom] using
+        span_singularHomologyMap_ofSubsetIso_hom_eq_top g.symm
+          (fun w ↦
+            (morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_symm_mem_boundary_iff
+              hX hX' hσX w).symm) hgen r hr
+    · exact ⟨0, fun h ↦ absurd h hyx⟩
+  choose μ hμ using key
+  exact ⟨μ, fun x y hyx ↦ (hμ x y hyx).1, (TwistingChainSystem.isRepresenting_iff _ _).2
+    fun x y hyx ↦ (hμ x y (by exact_mod_cast hyx)).2⟩
+
+include hσX in
+/-- **The DG Morse complex is invariant under diffeomorphisms** in index differences at most two.
+Let `σ : M → M'` be a diffeomorphism intertwining a Morse–Smale pseudo-gradient `X` adapted to
+`f' ∘ σ` with a pseudo-gradient `X'` adapted to `f'`, where no two critical points of `f'` have
+Morse indices differing by more than two, and let `k` be a commutative ring whose only unit is
+`1`, such as `ZMod 2`. Then the DG Morse complex of `f' ∘ σ` of any twisting chain system `S`
+representing the fundamental classes, evaluated through `θ ∘ σ`, is isomorphic to the DG Morse
+complex of `f'` of any twisting chain system `S'` representing the fundamental classes, evaluated
+through `θ`, with coefficients in every DG local system `𝓕`. The isomorphism is the continuation
+isomorphism from `S` to the pullback of `S'`
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_dgMorseComplex_iso`), followed by
+`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexChainSystemPullbackIso`. -/
+theorem IsMorseSmale.nonempty_dgMorseComplex_iso_of_diffeomorph [Countable ι]
+    (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f')
+    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f', Ioo (f' y) (f' x) ⊆ closure (range c))
+    (k : Type) [CommRing k] [Subsingleton kˣ]
+    (hind : ∀ x y : criticalPoints 𝓘(ℝ, E) f',
+      manifoldMorseIndex 𝓘(ℝ, E) f' x ≤ manifoldMorseIndex 𝓘(ℝ, E) f' y + 2)
+    {μ : ∀ x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ),
+      ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+        (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
+        ((manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) x : ℤ) -
+          manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) y - 1).toNat}
+    (hμ : ∀ x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ),
+      manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) y < manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) x →
+        hX.IsFundamentalClassRel c k (μ x y))
+    {μ' : ∀ x y : criticalPoints 𝓘(ℝ, E) f',
+      ((TopPair.ofSubset (X := TopCat.of (hX'.morseBrokenTrajectorySpace c x y))
+        (hX'.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
+        ((manifoldMorseIndex 𝓘(ℝ, E) f' x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f' y - 1).toNat}
+    (hμ' : ∀ x y : criticalPoints 𝓘(ℝ, E) f',
+      manifoldMorseIndex 𝓘(ℝ, E) f' y < manifoldMorseIndex 𝓘(ℝ, E) f' x →
+        hX'.IsFundamentalClassRel c k (μ' x y))
+    {S : TwistingChainSystem
+      (M := fun x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ) ↦
+        TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+      (fun x : criticalPoints 𝓘(ℝ, E) (f' ∘ σ) ↦ (manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) x : ℤ))
+      (hX.morseBrokenTrajectorySpaceComp (ne_apply_of_comp rfl hc)) k}
+    (hS : TwistingChainSystem.IsRepresenting
+      (M := fun x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ) ↦
+        TopCat.of (hX.morseBrokenTrajectorySpace c x y))
+      (ι := hX.morseBrokenTrajectorySpaceComp (ne_apply_of_comp rfl hc))
+      (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S μ)
+    {S' : TwistingChainSystem
+      (M := fun x y : criticalPoints 𝓘(ℝ, E) f' ↦ TopCat.of (hX'.morseBrokenTrajectorySpace c x y))
+      (fun x : criticalPoints 𝓘(ℝ, E) f' ↦ (manifoldMorseIndex 𝓘(ℝ, E) f' x : ℤ))
+      (hX'.morseBrokenTrajectorySpaceComp hc) k}
+    (hS' : TwistingChainSystem.IsRepresenting
+      (M := fun x y : criticalPoints 𝓘(ℝ, E) f' ↦ TopCat.of (hX'.morseBrokenTrajectorySpace c x y))
+      (ι := hX'.morseBrokenTrajectorySpaceComp hc)
+      (fun x y ↦ hX'.morseBrokenTrajectorySpaceBoundary c x y) S' μ')
+    {Y : Type*} [TopologicalSpace Y] {θ : C(M', Y)} {y₀ : Y}
+    (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f', θ x = y₀) (𝓕 : DGLocalSystem Y y₀ k) :
+    Nonempty (hX.dgMorseComplex ((isMorse_comp_diffeomorph_iff σ).2 hf)
+        (Ioo_subset_closure_range_of_comp rfl hdense) (comp_apply_eq_of_comp rfl hθ)
+        (ne_apply_of_comp rfl hc) S 𝓕 ≅
+      hX'.dgMorseComplex hf hdense hθ hc S' 𝓕) := by
+  classical
+  have hind' : ∀ x y : criticalPoints 𝓘(ℝ, E) (f' ∘ σ),
+      manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) x ≤ manifoldMorseIndex 𝓘(ℝ, E) (f' ∘ σ) y + 2 :=
+    fun x y ↦ by
+      simpa only [hX'.manifoldMorseIndex_criticalPointsEquivOfComp rfl] using
+        hind (criticalPointsEquivOfComp rfl x) (criticalPointsEquivOfComp rfl y)
+  obtain ⟨ν, hν, hSν⟩ :=
+    exists_isFundamentalClassRel_and_isRepresenting_chainSystemPullback hX hX' hσX hc k hμ' hS'
+  exact (h.nonempty_dgMorseComplex_iso ((isMorse_comp_diffeomorph_iff σ).2 hf)
+    (ne_apply_of_comp rfl hc) (Ioo_subset_closure_range_of_comp rfl hdense) k hind' hμ hν hS hSν
+    (comp_apply_eq_of_comp rfl hθ) 𝓕).map
+    (· ≪≫ hX.dgMorseComplexChainSystemPullbackIso hX' hσX hf hdense hc hθ S' 𝓕)
+
+end Diffeomorph
 
 end IsAdaptedPseudoGradient
 
