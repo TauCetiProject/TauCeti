@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.Charpoly.Semisimple
 # Conjugacy of semisimple matrices
 
 `Matrix.isConj_iff_charpoly_eq_of_isSemisimple` applies the semisimple endomorphism
-classification to matrices. Its `Matrix.GeneralLinearGroup` version uses `Units.isConj_val_iff`.
+classification to matrices. Its `Matrix.GeneralLinearGroup` version uses `IsConj.units_val_iff`.
 -/
 
 public section
@@ -47,6 +47,6 @@ theorem GeneralLinearGroup.isConj_iff_charpoly_eq_of_isSemisimple {K n : Type*}
     [Field K] [Fintype n] [DecidableEq n] (A : GeneralLinearGroup n K) {B : GeneralLinearGroup n K}
     (hA : Module.End.IsSemisimple A.val.toLin') (hB : Module.End.IsSemisimple B.val.toLin') :
     IsConj A B ↔ A.val.charpoly = B.val.charpoly :=
-  Units.isConj_val_iff.symm.trans (A.val.isConj_iff_charpoly_eq_of_isSemisimple hA hB)
+  IsConj.units_val_iff.symm.trans (A.val.isConj_iff_charpoly_eq_of_isSemisimple hA hB)
 
 end Matrix

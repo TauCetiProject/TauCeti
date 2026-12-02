@@ -145,15 +145,14 @@ instance instInvolutiveInvConjClasses : InvolutiveInv (ConjClasses G) where
 
 end TauCeti
 
+namespace IsConj
+
 /-- Units are conjugate in the group of units exactly when they are conjugate in the
 underlying monoid. -/
 @[simp]
-theorem Units.isConj_val_iff {M : Type*} [Monoid M] {a b : Mˣ} :
-    IsConj (a : M) (b : M) ↔ IsConj a b :=
+theorem units_val_iff {M : Type*} [Monoid M] {a b : Mˣ} : IsConj (a : M) (b : M) ↔ IsConj a b :=
   ⟨fun ⟨c, hc⟩ ↦ ⟨toUnits c, SemiconjBy.units_val_iff.mp hc⟩,
     fun ⟨c, hc⟩ ↦ ⟨c.val, SemiconjBy.units_val_iff.mpr hc⟩⟩
-
-namespace IsConj
 
 /-- Conjugacy is preserved by integer powers in a group. -/
 theorem zpow {G : Type*} [Group G] {a b : G} (z : ℤ) : IsConj a b → IsConj (a ^ z) (b ^ z)
