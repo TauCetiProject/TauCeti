@@ -651,7 +651,7 @@ theorem commute_splitWeylElement {l : ℕ} (p : Fin ϱ → Rˣ) {s : unitaryGrou
     rcases k with a | x | a
     · by_cases ha : (a : ℕ) < l
       · exact .inr ⟨fun i ↦ (mem_floorFixingSubgroup ϱ T).1 hs i _ (by simpa using ha),
-          apply_inl_of_mem_floorFixingSubgroup hs ha⟩
+          apply_inl_row_of_mem_floorFixingSubgroup hs ha⟩
       · exact .inl ⟨splitWeylMatrix_apply_inl_of_not_lt l p ha,
           splitWeylMatrix_inl_apply_of_not_lt l p ha⟩
     · exact .inl ⟨fun i ↦ splitWeylMatrix_apply_middle l p i x, splitWeylMatrix_middle_apply l p x⟩
@@ -847,7 +847,7 @@ theorem apply_eq_or_of_mem_besselH {u h : unitaryGroupOf (splitGram ϱ T)} (hu :
   by_cases hj : besselFloor j < ϱ + 1
   · exact .inr ((mem_floorFixingSubgroup ϱ T).1 hh i j hj)
   rcases i with a | i | a
-  · exact .inr (apply_inl_of_mem_floorFixingSubgroup hh (by omega) j)
+  · exact .inr (apply_inl_row_of_mem_floorFixingSubgroup hh (by omega) j)
   · -- In a middle row, `u` agrees with `1` up to the columns `e*_b`, where `h` vanishes.
     refine .inl ?_
     rw [Subgroup.coe_mul, Units.val_mul, Matrix.mul_apply]

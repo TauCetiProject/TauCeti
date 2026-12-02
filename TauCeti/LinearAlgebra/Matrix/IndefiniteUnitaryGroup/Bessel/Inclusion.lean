@@ -183,7 +183,7 @@ theorem range_splitInclusion (hN : IsLeftRegular N) :
       subst hb; induction b using Fin.lastCases <;> simp)
   have hes a j : G (.inr (.inr a)) j = _ := apply_eStar_of_mem_frameFixingSubgroup hframe a j
   have hinl (a : Fin ϱ) (j : BesselIndex ϱ κ) : G (.inl a) j = _ :=
-    apply_inl_of_mem_floorFixingSubgroup hg (by omega) j
+    apply_inl_row_of_mem_floorFixingSubgroup hg (by omega) j
   have hz j : G (BesselIndex.z ϱ κ) j = _ := apply_z_row_of_mem_frameFixingSubgroup hN hframe j
   refine ⟨⟨_, xBlock_mem_unitaryGroup_of_mem_frameFixingSubgroup hN hframe⟩, ?_⟩
   -- `simp` writes the index `z` as `inr (inl (inr ()))`, so unfold the abbreviation.
