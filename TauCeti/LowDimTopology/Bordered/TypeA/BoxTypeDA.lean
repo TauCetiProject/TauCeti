@@ -53,6 +53,13 @@ the `A∞` relations are proved, with no bookkeeping of cuts:
   `aᵢ aᵢ₊₁` inside a block is a product in the contracted tuple, along a path that does not stop
   at `i + 1`.
 
+If `P` is compatible with right idempotents `idemA`
+(`TauCeti.TypeDAStructure.IsRightIdemCompatible`), the entries of the block matrix see them: an
+empty block, a coefficient of `δ¹₁`, vanishes between generators with different right idempotents
+(`TauCeti.TypeDAStructure.blockMatrix_self_apply_eq_zero`), and the entry to `y'` of a block ending
+at the last input `aₙ` only sees its summand `aₙ * ιA (idemA y')`
+(`TauCeti.TypeDAStructure.blockMatrix_update_last_mul_apply`).
+
 ## Main definitions
 
 * `TauCeti.TypeDAStructure.blockMatrix`: the block matrix of a tuple of inputs.
@@ -66,6 +73,9 @@ the `A∞` relations are proved, with no bookkeeping of cuts:
   a twisted differential along the block matrix.
 * `TauCeti.TypeDAStructure.blockMatrix_mul_blockMatrix_apply_of_le`: products of block matrices
   are the composite terms of the structure relations of `P`.
+* `TauCeti.TypeDAStructure.blockMatrix_self_apply_eq_zero` and
+  `TauCeti.TypeDAStructure.blockMatrix_update_last_mul_apply`: the block matrix of a bimodule
+  compatible with right idempotents.
 * `TauCeti.TypeDAStructure.typeABoxModule_toUngradedAInfinityRightModule`: for a differential module
   `M`, `M ⊠ P` is `TauCeti.TypeDAStructure.boxModule`.
 
@@ -129,7 +139,7 @@ theorem blockMatrix_apply_mul_idem {n : ℕ} (a : Fin n → A) (x x' : Fin (n + 
   · rw [Matrix.zero_apply, zero_mul]
 
 /-- Changing an input outside the block from `x` to `x'` does not change the entry. -/
-private theorem blockMatrix_update_of_not_le_lt {n : ℕ} (a : Fin n → A) {i : Fin n} (u : A)
+theorem blockMatrix_update_of_not_le_lt {n : ℕ} (a : Fin n → A) {i : Fin n} (u : A)
     {x x' : Fin (n + 1)} (h : ¬ ((x : ℕ) ≤ i ∧ (i : ℕ) < x')) :
     P.blockMatrix (Function.update a i u) x x' = P.blockMatrix a x x' := by
   simp only [blockMatrix_apply]
@@ -159,6 +169,46 @@ private theorem blockMatrix_update_of_le_lt {n : ℕ} (a : Fin n → A) {i : Fin
   · omega
   · omega
   · rfl
+
+/-- **Empty blocks preserve the right idempotents.** If `P` is compatible with right idempotents
+`idemA`, the entry of an empty block of the block matrix, a coefficient of `δ¹₁`, vanishes between
+generators with different right idempotents. -/
+theorem blockMatrix_self_apply_eq_zero {T : Type*} {ιA : T → A} {idemA : Y → T}
+    (hP : P.IsRightIdemCompatible ιA idemA) {n : ℕ} (a : Fin n → A) (x : Fin (n + 1)) {y y' : Y}
+    (h : idemA y ≠ idemA y') : P.blockMatrix a x x y y' = 0 := by
+  rw [P.blockMatrix_apply_of_le a le_rfl,
+    P.coeff_congr (Nat.sub_self _) (a := Fin.elim0) fun l => absurd l.isLt (by simp)]
+  exact hP.coeff_zero_eq_zero _ h
+
+/-- **The last block only sees the right idempotent summand of the last input.** If `P` is
+compatible with right idempotents `idemA`, the entry to `y'` of the block of the block matrix of
+`a₁, …, aₙ₊₁` from `x` to `n + 1` does not change when `aₙ₊₁` is replaced by
+`aₙ₊₁ * ιA (idemA y')`. -/
+theorem blockMatrix_update_last_mul_apply {T : Type*} {ιA : T → A} {idemA : Y → T}
+    (hP : P.IsRightIdemCompatible ιA idemA) {n : ℕ} (a : Fin (n + 1) → A) (x : Fin (n + 2))
+    (y y' : Y) :
+    P.blockMatrix (Function.update a (Fin.last n) (a (Fin.last n) * ιA (idemA y'))) x
+        (Fin.last (n + 1)) y y' =
+      P.blockMatrix a x (Fin.last (n + 1)) y y' := by
+  -- The empty block at `n + 1` does not contain the changed input.
+  by_cases hx : (x : ℕ) ≤ n
+  swap
+  · rw [P.blockMatrix_update_of_not_le_lt a _ (by simp only [Fin.val_last]; omega)]
+  have hlen : ((Fin.last (n + 1) : ℕ) - x) = n - x + 1 := by simp only [Fin.val_last]; omega
+  have hle : (x : ℕ) ≤ Fin.last (n + 1) := by simp only [Fin.val_last]; omega
+  -- The block is `a_{x+1}, …, a_{n+1}`, of length `(n - x) + 1`, ending at the changed input.
+  let f : Fin (n - x + 1) → A := fun l => a ⟨x + l, by omega⟩
+  rw [P.blockMatrix_apply_of_le _ hle, P.blockMatrix_apply_of_le _ hle,
+    P.coeff_congr hlen (a := Function.update f (Fin.last _) (f (Fin.last _) * ιA (idemA y'))),
+    P.coeff_congr hlen (a := f), hP.coeff_update_last_mul]
+  · exact fun _ => rfl
+  · intro l
+    simp only [f, Function.update_apply, Fin.ext_iff, Fin.val_last, Fin.val_cast]
+    split_ifs with h₁ h₂ h₂
+    · exact congrArg (· * ιA (idemA y')) (congrArg a (Fin.ext (by simp only [Fin.val_last]; omega)))
+    · omega
+    · omega
+    · rfl
 
 private theorem blockMatrix_update_add {n : ℕ} (a : Fin n → A) {i : Fin n} (u v : A)
     {x x' : Fin (n + 1)} (h : (x : ℕ) ≤ i ∧ (i : ℕ) < x') :
