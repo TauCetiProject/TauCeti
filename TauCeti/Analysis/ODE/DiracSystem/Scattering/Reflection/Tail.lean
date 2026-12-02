@@ -31,21 +31,6 @@ open scoped Interval
 
 namespace TauCeti
 
-/-- In the closed upper half-plane, the phased potential divided by `a(s,z)^2` is interval
-integrable on `[0, T]` for a potential integrable there. -/
-theorem intervalIntegrable_mul_cexp_div_diracScatteringA_sq {q : ℝ → ℂ} {T : ℝ} {z : ℂ}
-    (hq : IntegrableOn q (Icc 0 T)) (hT : 0 ≤ T) (hz : 0 ≤ z.im) :
-    IntervalIntegrable (fun s ↦ q s * exp (2 * I * (s * z)) / diracScatteringA q s z ^ 2)
-      volume 0 T := by
-  have hw : ContinuousOn (fun s : ℝ ↦ exp (2 * I * (s * z)) / diracScatteringA q s z ^ 2)
-      (uIcc 0 T) := by
-    rw [uIcc_of_le hT]
-    exact (Continuous.continuousOn (by fun_prop)).div
-      ((continuousOn_time_diracScatteringA hq hT z).pow 2) fun s hs ↦ pow_ne_zero _
-        (diracScatteringA_ne_zero_of_im_nonneg (hq.mono_set (Icc_subset_Icc_right hs.2)) hs.1 hz)
-  simpa only [mul_div_assoc] using
-    ((intervalIntegrable_iff_integrableOn_Icc_of_le hT).2 hq).mul_continuousOn hw
-
 /-- The difference between truncations of the integral of `q(s) exp(2 i s z) / a(s,z)^2`
 is bounded by the omitted `L²` norm of the potential times `exp(-2 Im z t) / (2 √(Im z))`. -/
 theorem norm_integral_sub_integral_div_diracScatteringA_sq_le {q : ℝ → ℂ} {t T : ℝ} {z : ℂ}
