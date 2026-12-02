@@ -296,27 +296,23 @@ theorem exists_norm_iteratedFDeriv_normalizedVortex_comp_le {m : ℕ} (hm : 0 < 
   set D := max 1 B
   have hD : 1 ≤ D := le_max_left _ _
   refine ⟨k.factorial * max C₁ 0 * D ^ k, fun σ hσ hσS hσB i hi p ↦ ?_⟩
-  have hik : (i : WithTop ℕ∞) ≤ k := by exact_mod_cast hi
   have hf : ContDiff ℝ k fun p : ℂ × ℂ ↦ (σ p.1, p.2) := (hσ.comp contDiff_fst).prodMk contDiff_snd
-  -- The derivatives of `p ↦ (σ p.1, p.2)` of order `j ≥ 1` are at most `D ^ j`.
-  have hfD (j : ℕ) (hj₁ : 1 ≤ j) (hj : j ≤ i) :
-      ‖iteratedFDeriv ℝ j (fun p : ℂ × ℂ ↦ (σ p.1, p.2)) p‖ ≤ D ^ j := by
-    have hjk : (j : WithTop ℕ∞) ≤ k := by exact_mod_cast hj.trans hi
+  -- The derivatives of `p ↦ (σ p.1, p.2)` of orders `1` through `k` are at most `D`.
+  have hfD (j : ℕ) (hj₁ : 1 ≤ j) (hj : j ≤ k) :
+      ‖iteratedFDeriv ℝ j (fun p : ℂ × ℂ ↦ (σ p.1, p.2)) p‖ ≤ D := by
+    have hjk : (j : WithTop ℕ∞) ≤ k := by exact_mod_cast hj
     rw [iteratedFDeriv_prodMk (f := fun p : ℂ × ℂ ↦ σ p.1) (g := fun p : ℂ × ℂ ↦ p.2)
       (hσ.comp contDiff_fst).contDiffAt contDiff_snd.contDiffAt hjk,
       ContinuousMultilinearMap.opNorm_prod]
-    have hDj : D ≤ D ^ j := le_self_pow₀ hD (by omega)
     refine max_le ?_ ?_
     · exact (Prod.norm_iteratedFDeriv_comp_fst (f := σ) p).le.trans
-        ((hσB j hj₁ (hj.trans hi) p.1).trans ((le_max_right _ _).trans hDj))
+        ((hσB j hj₁ hj p.1).trans (le_max_right _ _))
     · exact (Prod.norm_iteratedFDeriv_comp_snd (f := id) p).le.trans
-        ((norm_iteratedFDeriv_id_le_one hj₁ _).trans (hD.trans hDj))
-  have hcomp := norm_iteratedFDeriv_comp_le
+        ((norm_iteratedFDeriv_id_le_one hj₁ _).trans hD)
+  exact norm_iteratedFDeriv_comp_le_factorial_mul_pow
     (g := fun q : (Fin m → ℂ) × ℂ ↦ normalizedVortex q.1 q.2)
-    (contDiff_normalizedVortex_uncurry.of_le (by exact_mod_cast le_top)) hf hik p (C := max C₁ 0)
+    (contDiff_normalizedVortex_uncurry.of_le (by exact_mod_cast le_top)) hf hi p hD (A := max C₁ 0)
     (fun j hj ↦ ((hC ⟨j, by omega⟩ _ (hσS p.1) p.2).trans (hC₁ _)).trans (le_max_left _ _)) hfD
-  refine hcomp.trans ?_
-  gcongr
 
 end Joint
 
