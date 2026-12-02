@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Translation
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Torus
 public import TauCeti.Topology.Connected.TypeTags
+import TauCeti.Algebra.GroupAction.TypeTags
 
 /-!
 # The translation action of a symplectic vector space and the Heisenberg cocycle

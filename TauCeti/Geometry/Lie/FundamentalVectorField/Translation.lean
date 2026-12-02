@@ -82,13 +82,6 @@ theorem InfinitesimalAction.fundamental_multiplicative {V : Type*} [NormedAddCom
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {V : Type*} [NormedAddCommGroup V]
   [NormedSpace 𝕜 V] (W : Submodule 𝕜 V)
 
-/-- **Translations along a subspace.** An element `g` of `Multiplicative W` acts on `V` by the
-translation `x ↦ toAdd g + x`. -/
-@[simp]
-theorem _root_.Submodule.multiplicative_smul_eq_add (g : Multiplicative W) (x : V) :
-    g • x = (g.toAdd : V) + x :=
-  rfl
-
 /-- **The fundamental vector fields of translations along a subspace are constant.** For the
 action of `Multiplicative W` on `V` by translations, the fundamental vector field of `ξ` is the
 constant vector field `ξ`, read in `W ≤ V`. -/
