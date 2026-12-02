@@ -181,23 +181,12 @@ theorem exists_finiteHolomorphicMap_eq_comp_and_isSimpleSphere (hu : ContMDiff �
   let π := CoincidentBranchQuotient.finiteHolomorphicMap hu hJu hne
   have hπ : ⇑π = CoincidentBranchQuotient.mk I u :=
     CoincidentBranchQuotient.coe_finiteHolomorphicMap hu hJu hne
-  -- The biholomorphism `ψ` as a finite holomorphic map, of degree one and local multiplicity one.
-  have hψne : ∃ x x', ψ x ≠ ψ x' := by
-    obtain ⟨x₁, x₂, h⟩ := CoincidentBranchQuotient.exists_mk_ne_mk (I := I) hu.continuous hne
-    exact ⟨_, _, ψ.injective.ne h⟩
-  let ψ' := FiniteHolomorphicMap.ofMDifferentiable (ψ.contMDiff.mdifferentiable (by simp)) hψne
-  have hψ' : ⇑ψ' = ψ := FiniteHolomorphicMap.coe_ofMDifferentiable _ _
-  have hψ'1 : degree ψ' = 1 := by
-    obtain ⟨q⟩ : Nonempty (CoincidentBranchQuotient I u) := ⟨π ((0 : ℂ) : OnePoint ℂ)⟩
-    exact degree_eq_one_of_injOn ψ' (x := q) univ_mem (hψ' ▸ ψ.injective.injOn)
-      fun x h ↦ ψ.injective (hψ' ▸ h)
-  have hψ'lm (q : CoincidentBranchQuotient I u) : localMultiplicity ψ' q = 1 := by
-    have := localMultiplicity_le_degree ψ' q
-    have := localMultiplicity_pos ψ' q
-    omega
-  let φ := ψ'.comp π
+  have : Nontrivial (CoincidentBranchQuotient I u) :=
+    let ⟨_, _, h⟩ := CoincidentBranchQuotient.exists_mk_ne_mk (I := I) hu.continuous hne
+    ⟨_, _, h⟩
+  let φ := (ψ.toFiniteHolomorphicMap (by simp)).comp π
   have hφ (z : OnePoint ℂ) : φ z = ψ (CoincidentBranchQuotient.mk I u z) := by
-    rw [FiniteHolomorphicMap.coe_comp, comp_apply, hψ', hπ]
+    rw [FiniteHolomorphicMap.coe_comp, comp_apply, Diffeomorph.coe_toFiniteHolomorphicMap, hπ]
   have hfib (z ζ : OnePoint ℂ) : φ z = φ ζ ↔ (z, ζ) ∈ coincidentBranchClosure I u := by
     rw [hφ, hφ]
     exact ψ.injective.eq_iff.trans (CoincidentBranchQuotient.mk_eq_mk_iff hu hJu hne)
@@ -207,9 +196,11 @@ theorem exists_finiteHolomorphicMap_eq_comp_and_isSimpleSphere (hu : ContMDiff �
   refine ⟨φ, v, huv, (CoincidentBranchQuotient.continuous_curve _).comp ψ.symm.continuous,
     isSimpleSphere_of_eq_comp (hu.of_le one_le_two) hJu hne huv fun z hz ζ hzζ ↦ (hfib z ζ).2
       (mem_coincidentBranchClosure_of_germFactorsThrough hz hzζ), hfib, fun z ↦ ?_, fun z hz ↦ ?_⟩
-  · rw [localMultiplicity_comp, hψ'lm, one_mul, hπ]
+  · rw [localMultiplicity_comp, Diffeomorph.coe_toFiniteHolomorphicMap,
+      ψ.localMultiplicity_eq_one (by simp), one_mul, hπ]
     exact CoincidentBranchQuotient.localMultiplicity_mk hu hJu hne z
-  · rw [degree_comp, hψ'1, one_mul, hπ]
+  · rw [degree_comp, Diffeomorph.coe_toFiniteHolomorphicMap, ψ.degree_eq_one (by simp), one_mul,
+      hπ]
     exact CoincidentBranchQuotient.degree_mk_eq_ncard_setOf_germFactorsThrough hu hJu hne hz
 
 /-- **Branch degree one gives an injective point.** If the quotient map `π : S² → S² / Γ` of a
