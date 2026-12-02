@@ -266,6 +266,18 @@ theorem centralTensor_apply (x : PUnit × B) : c.centralTensor χ hχ x = x.2 :=
 theorem centralTensorInv_apply (x : B) : c.centralTensorInv χ hχ x = (PUnit.unit, x) := (rfl)
 
 @[simp]
+theorem coe_tensorCentral : ⇑(c.tensorCentral χ hχ) = Prod.fst := (rfl)
+
+@[simp]
+theorem coe_tensorCentralInv : ⇑(c.tensorCentralInv χ hχ) = fun x ↦ (x, PUnit.unit) := (rfl)
+
+@[simp]
+theorem coe_centralTensor : ⇑(c.centralTensor χ hχ) = Prod.snd := (rfl)
+
+@[simp]
+theorem coe_centralTensorInv : ⇑(c.centralTensorInv χ hχ) = fun x ↦ (PUnit.unit, x) := (rfl)
+
+@[simp]
 theorem tensorCentral_comp_tensorCentralInv :
     (c.tensorCentral χ hχ).comp (c.tensorCentralInv χ hχ) =
       StrictHom.id (c.weightTwist χ hχ) := by

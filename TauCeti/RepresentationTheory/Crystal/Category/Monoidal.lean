@@ -58,9 +58,7 @@ def leftUnitorHom (c : NormalCrystalCat.{x} P b) :
   toFun := Prod.snd
   wt_toFun x := by simp
   e_toFun i y := by
-    have h := (c.crystal.centralTensor 0 (by simp)).e_apply i y
-    rwa [show ⇑(c.crystal.centralTensor 0 (by simp)) = _ from
-      funext (c.crystal.centralTensor_apply 0 _), weightTwist_e] at h
+    simpa using (c.crystal.centralTensor 0 (by simp)).e_apply i y
 
 /-- The insertion `B → 𝟙 ⊗ B`. -/
 def leftUnitorInv (c : NormalCrystalCat.{x} P b) :
@@ -68,9 +66,7 @@ def leftUnitorInv (c : NormalCrystalCat.{x} P b) :
   toFun y := (PUnit.unit, y)
   wt_toFun x := by simp
   e_toFun i y := by
-    have h := (c.crystal.centralTensorInv 0 (by simp)).e_apply i y
-    rwa [show ⇑(c.crystal.centralTensorInv 0 (by simp)) = _ from
-      funext (c.crystal.centralTensorInv_apply 0 _), weightTwist_e] at h
+    simpa using (c.crystal.centralTensorInv 0 (by simp)).e_apply i y
 
 /-- The projection `B ⊗ 𝟙 → B`. -/
 def rightUnitorHom (c : NormalCrystalCat.{x} P b) :
@@ -78,19 +74,14 @@ def rightUnitorHom (c : NormalCrystalCat.{x} P b) :
   toFun := Prod.fst
   wt_toFun x := by simp
   e_toFun i y := by
-    have h := (c.crystal.tensorCentral 0 (by simp)).e_apply i y
-    rwa [show ⇑(c.crystal.tensorCentral 0 (by simp)) = _ from
-      funext (c.crystal.tensorCentral_apply 0 _), weightTwist_e] at h
+    simpa using (c.crystal.tensorCentral 0 (by simp)).e_apply i y
 
 /-- The insertion `B → B ⊗ 𝟙`. -/
 def rightUnitorInv (c : NormalCrystalCat.{x} P b) :
     StrictHom c.crystal (c.crystal.tensor (tensorUnitCrystal (P := P) (b := b))) where
   toFun y := (y, PUnit.unit)
   wt_toFun x := by simp
-  e_toFun i y := by
-    have h := (c.crystal.tensorCentralInv 0 (by simp)).e_apply i y
-    rwa [show ⇑(c.crystal.tensorCentralInv 0 (by simp)) = _ from
-      funext (c.crystal.tensorCentralInv_apply 0 _), weightTwist_e] at h
+  e_toFun i y := by simp
 
 @[simp]
 theorem leftUnitorHom_apply (c : NormalCrystalCat.{x} P b) (y : PUnit.{x + 1} × c) :
@@ -171,5 +162,19 @@ theorem hom_rightUnitor_hom : (ρ_ c).hom.hom = rightUnitorHom c := rfl
 
 @[simp]
 theorem hom_rightUnitor_inv : (ρ_ c).inv.hom = rightUnitorInv c := rfl
+
+@[simp]
+theorem tensorObj_carrier (c d : NormalCrystalCat.{x} P b) :
+    (c ⊗ d).carrier = (c.carrier × d.carrier) := (rfl)
+
+@[simp]
+theorem tensorObj_crystal (c d : NormalCrystalCat.{x} P b) :
+    (c ⊗ d).crystal = c.crystal.tensor d.crystal := (rfl)
+
+@[simp]
+theorem tensorUnit_carrier : (𝟙_ (NormalCrystalCat.{x} P b)).carrier = PUnit := (rfl)
+
+@[simp]
+theorem tensorUnit_crystal : (𝟙_ (NormalCrystalCat.{x} P b)).crystal = tensorUnitCrystal := (rfl)
 
 end TauCeti.NormalCrystalCat

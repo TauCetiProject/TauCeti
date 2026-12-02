@@ -62,6 +62,10 @@ def isColimitSigmaCofan : IsColimit (sigmaCofan F) :=
       ext ⟨k, y⟩
       simpa using ConcreteCategory.congr_hom (hm k) y)
 
+@[simp]
+theorem isColimitSigmaCofan_desc (s : Cofan F) :
+    (isColimitSigmaCofan F).desc s = sigmaDesc F s := (rfl)
+
 instance hasCoproducts : HasCoproducts.{x} (NormalCrystalCat.{x} P b) :=
   hasCoproducts_of_colimit_cofans sigmaCofan isColimitSigmaCofan
 

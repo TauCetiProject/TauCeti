@@ -120,12 +120,18 @@ variable {P : RootDatum ι X Y} {b : P.Base} {B B' : Type x}
   {c : NormalCrystal P b B} {d : NormalCrystal P b B'}
 
 /-- A strict isomorphism of normal crystals is an isomorphism in `TauCeti.NormalCrystalCat`. -/
-@[expose, simps]
 def toIso (ψ : StrictIso c d) : NormalCrystalCat.of c ≅ NormalCrystalCat.of d where
   hom := NormalCrystalCat.ofHom ψ.toStrictHom
   inv := NormalCrystalCat.ofHom ψ.symm.toStrictHom
   hom_inv_id := by ext x; simp
   inv_hom_id := by ext x; simp
+
+@[simp]
+theorem toIso_hom (ψ : StrictIso c d) : ψ.toIso.hom = NormalCrystalCat.ofHom ψ.toStrictHom := (rfl)
+
+@[simp]
+theorem toIso_inv (ψ : StrictIso c d) :
+    ψ.toIso.inv = NormalCrystalCat.ofHom ψ.symm.toStrictHom := (rfl)
 
 end NormalCrystal.StrictIso
 
@@ -139,7 +145,6 @@ variable {ι : Type u} {X : Type v} {Y : Type w} [AddCommGroup X] [AddCommGroup 
   {P : RootDatum ι X Y} {b : P.Base} {c d : NormalCrystalCat.{x} P b}
 
 /-- An isomorphism in `TauCeti.NormalCrystalCat` is a strict isomorphism of normal crystals. -/
-@[expose]
 def toStrictIso (e : c ≅ d) : NormalCrystal.StrictIso c.crystal d.crystal where
   toFun := e.hom.hom
   invFun := e.inv.hom
@@ -149,7 +154,7 @@ def toStrictIso (e : c ≅ d) : NormalCrystal.StrictIso c.crystal d.crystal wher
   e_toFun := e.hom.hom.e_apply
 
 @[simp]
-theorem toStrictIso_apply (e : c ≅ d) (x : c) : e.toStrictIso x = e.hom.hom x := rfl
+theorem toStrictIso_apply (e : c ≅ d) (x : c) : e.toStrictIso x = e.hom.hom x := (rfl)
 
 @[simp]
 theorem toStrictIso_symm_apply (e : c ≅ d) (y : d) : e.toStrictIso.symm y = e.inv.hom y :=
@@ -171,7 +176,9 @@ variable {ι : Type u} {X : Type v} {Y : Type w} [AddCommGroup X] [AddCommGroup 
 @[simp]
 theorem toIso_toStrictIso (ψ : StrictIso c d) : ψ.toIso.toStrictIso = ψ := by
   ext x
-  rw [CategoryTheory.Iso.toStrictIso_apply, toIso_hom, NormalCrystalCat.hom_ofHom,
-    coe_toStrictHom]
+  -- `simp` alone stops at `ψ.toIso.toStrictIso x = ψ x`: it does not fire
+  -- `Iso.toStrictIso_apply` on the coercion at the bundled objects `of c`, `of d`.
+  rw [CategoryTheory.Iso.toStrictIso_apply]
+  simp
 
 end TauCeti.NormalCrystal.StrictIso
