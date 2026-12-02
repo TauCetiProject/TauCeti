@@ -183,14 +183,15 @@ private theorem zero_cpow_mul_regularizedHGFun_zero (ν : ℂ) :
       if ν = -1 then (2 / π : ℂ) else 0 := by
   split_ifs with h
   · subst h
-    -- `Γ(3/2) Γ(1/2) = (√π / 2) π^(1/2) = π / 2`.
+    -- `Γ(3/2) Γ(1/2) = (√π / 2) √π = π / 2`, with `Γ(1/2) = √π` cast from `ℝ`.
+    have hπ : ((√π : ℝ) : ℂ) ^ 2 = π := by exact_mod_cast Real.sq_sqrt Real.pi_pos.le
     have hΓ : Gamma (3 / 2) * Gamma (1 / 2) = π / 2 := by
-      rw [Gamma_three_halves, Gamma_one_half_eq, Real.sqrt_eq_rpow, ofReal_cpow Real.pi_pos.le,
-        mul_comm, ← mul_div_assoc, ofReal_div, ofReal_one, ofReal_ofNat,
-        ← cpow_add _ _ (ofReal_ne_zero.2 Real.pi_ne_zero)]
-      norm_num
-    rw [regularizedHGFun_zero, regularizedHGFunCoeff_one_pair, Nat.cast_zero, zero_add, zero_add,
-      neg_add_cancel, cpow_zero, one_mul, show (-1 : ℂ) + 3 / 2 = 1 / 2 by norm_num, hΓ, inv_div]
+      have h := Gamma_ofReal (1 / 2)
+      rw [Real.Gamma_one_half_eq] at h
+      push_cast at h
+      rw [Gamma_three_halves, h, ← hπ]
+      ring
+    norm_num [regularizedHGFun_zero, regularizedHGFunCoeff_one_pair, hΓ]
   · rw [zero_cpow fun h' => h (by linear_combination h'), zero_mul]
 
 /-- `𝐇_ν(0)` is `2/π` for `ν = -1` and `0` otherwise. -/
