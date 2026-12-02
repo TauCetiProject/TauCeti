@@ -37,8 +37,8 @@ variation, while containing any prescribed sequence of finite subsets.
   `eVariationOn.comp_inter_Icc_eq_of_monotoneOn`.
 * `eVariationOn.comp_eq_of_edist_eq`: postcomposition with a map preserving the distances between
   the values of a function does not change its variation.
-* `eVariationOn_IccExtend` and `boundedVariationOn_IccExtend_iff`: constant extension from a
-  closed interval does not change the variation.
+* `TauCeti.eVariationOn_IccExtend` and `TauCeti.boundedVariationOn_IccExtend_iff`: constant
+  extension from a closed interval does not change the variation.
 * `TauCeti.eVariationOn_id_unitInterval` and `LipschitzOnWith.eVariationOn_unitInterval_le`: the
   identity of the unit interval has total variation `1`, so a map that is `C`-Lipschitz on a
   subset of the unit interval has total variation at most `C` there.
@@ -139,13 +139,15 @@ theorem comp_inter_Icc_eq_of_antitoneOn (f : α → E) {t : Set β} (φ : β →
 
 end eVariationOn
 
+namespace TauCeti
+
 section IccExtend
 
 variable {α E : Type*} [LinearOrder α] [TopologicalSpace E] [WeakPseudoEMetricSpace E]
   {a b : α}
 
 /-- Constant extension of a path outside a closed interval does not change its variation. -/
-theorem eVariationOn_IccExtend (f : α → E) (hab : a ≤ b) :
+@[simp] theorem eVariationOn_IccExtend (f : α → E) (hab : a ≤ b) :
     eVariationOn (IccExtend hab (f ∘ Subtype.val)) univ = eVariationOn f (Icc a b) := by
   have h := eVariationOn.comp_eq_of_monotoneOn f (IccExtend hab Subtype.val)
     (((Subtype.mono_coe _).IccExtend hab).monotoneOn univ)
@@ -155,12 +157,14 @@ theorem eVariationOn_IccExtend (f : α → E) (hab : a ≤ b) :
 
 /-- A path has bounded variation on a closed interval if and only if its constant extension
 outside the interval has bounded variation. -/
-theorem boundedVariationOn_IccExtend_iff {f : α → E} (hab : a ≤ b) :
+@[simp] theorem boundedVariationOn_IccExtend_iff {f : α → E} (hab : a ≤ b) :
     BoundedVariationOn (IccExtend hab (f ∘ Subtype.val)) univ ↔
       BoundedVariationOn f (Icc a b) := by
   rw [BoundedVariationOn, BoundedVariationOn, eVariationOn_IccExtend]
 
 end IccExtend
+
+end TauCeti
 
 section Congruence
 
