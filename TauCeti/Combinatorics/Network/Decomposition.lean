@@ -261,6 +261,11 @@ theorem cycleAssignment_def :
     D.cycleAssignment = (D.cycles.map WeightedClosedWalk.assignment).sum :=
   (rfl)
 
+/-- A decomposition with no cycle components has zero cycle assignment. -/
+theorem cycleAssignment_eq_zero_of_cycles_eq_nil (hcycles : D.cycles = []) :
+    D.cycleAssignment = 0 := by
+  simp [cycleAssignment_def, hcycles]
+
 /-- The path and cycle components of a decomposition sum to the decomposed assignment. -/
 @[simp]
 theorem pathAssignment_add_cycleAssignment : D.pathAssignment + D.cycleAssignment = f :=
@@ -434,7 +439,7 @@ theorem paths_eq_nil_and_cycles_eq_nil_iff : D.paths = [] ∧ D.cycles = [] ↔ 
   constructor
   · rintro ⟨hp, hc⟩
     rw [← D.pathAssignment_add_cycleAssignment, D.pathAssignment_eq_zero_of_paths_eq_nil hp,
-      cycleAssignment_def, hc]
+      D.cycleAssignment_eq_zero_of_cycles_eq_nil hc]
     simp
   · rintro rfl
     refine ⟨D.paths_eq_nil_iff.2 isCirculation_zero,
