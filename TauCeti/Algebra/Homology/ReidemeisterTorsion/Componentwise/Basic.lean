@@ -117,6 +117,8 @@ transporting classes along ring homomorphisms (`TauCeti.TorsionClass.map_compone
   `HomologicalComplex.map_componentwiseParityTorsion`: the same results for two-periodic complexes.
 * `HomologicalComplex.componentwiseParityTorsion_eq_one`: the zero two-periodic complex has
   componentwise torsion `1`.
+* `HomologicalComplex.componentwiseParityTorsion_eq_zero_of_ne`: a two-periodic complex whose even
+  and odd bases have different sizes has componentwise torsion `0`.
 * `HomologicalComplex.componentwiseReidemeisterTorsion_eq_mul_finprod_det`,
   `HomologicalComplex.componentwiseParityTorsion_eq_mul_det`: the change of the componentwise
   torsion under a change of the bases.
@@ -365,6 +367,13 @@ theorem componentwiseParityTorsion_eq_zero_iff :
 theorem componentwiseParityTorsion_eq_one (h₀ : n 0 = 0) (h₁ : n 1 = 0) :
     C.componentwiseParityTorsion c f = 1 :=
   (eq_componentwiseParityTorsion_iff.2 fun _ ↦ by rw [map_one, parityTorsion_eq_one h₀ h₁]).symm
+
+/-- A based two-periodic complex whose even and odd bases have different sizes has componentwise
+torsion `0`: no coordinate base change to a field is acyclic. -/
+theorem componentwiseParityTorsion_eq_zero_of_ne (h : n 0 ≠ n 1) :
+    C.componentwiseParityTorsion c f = 0 :=
+  componentwiseParityTorsion_eq_zero_iff.2 fun _ ↦
+    parityTorsion_eq_zero_iff.1 (parityTorsion_eq_zero_of_ne (c := C.matrixBaseChangeBasis c _) h)
 
 /-- In a field `F`, the componentwise torsion of a two-periodic complex along `f : A →+* F` is the
 torsion of the coordinate base change of `C` along `f`. -/
