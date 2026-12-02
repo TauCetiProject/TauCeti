@@ -139,6 +139,20 @@ theorem isPullback_pullback_map (g : T ⟶ S) :
   .of_right (by rw [w, F.w]; exact (IsPullback.of_hasPullback _ g).flip)
     (F.pullback_map_fst g) (IsPullback.of_hasPullback q g).flip
 
+/-- **A map whose base change along a surjection is constant is constant.** -/
+theorem subsingleton_range_map_of_pullback (g : T ⟶ S) [Surjective g]
+    (h : (Set.range (F.pullback g).map).Subsingleton) : (Set.range F.map).Subsingleton := by
+  have key (c : (F.pullback g).curve.total) :
+      F.map (Limits.pullback.fst F.curve.toBase g c) =
+        Limits.pullback.fst q g ((F.pullback g).map c) := by
+    have := congr($(F.pullback_map_fst g) c)
+    simp only [Scheme.Hom.comp_apply] at this
+    exact this.symm
+  rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
+  obtain ⟨a, rfl⟩ := (Limits.pullback.fst F.curve.toBase g).surjective a
+  obtain ⟨b, rfl⟩ := (Limits.pullback.fst F.curve.toBase g).surjective b
+  exact (key a).trans ((congrArg _ (h ⟨a, rfl⟩ ⟨b, rfl⟩)).trans (key b).symm)
+
 /-- The base-changed evaluations lie over the original evaluations. -/
 @[reassoc (attr := simp)]
 theorem pullback_ev_fst (g : T ⟶ S) (i : Fin n) :
