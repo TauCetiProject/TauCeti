@@ -202,7 +202,7 @@ theorem exists_ball_forall_le_tendstoLocallyUniformlyOn_of_isWeakPseudoholomorph
     (fun n _ hz ↦ ((hTail n).2.1 (ball_subset_closedBall hz)).2)
     (fun n ↦ (hChart n).1)
     (fun _ _ hW'W ↦ ⟨B, fun n ↦
-      ⟨_, (hChart n).2.1.mono (subset_closure.trans hW'W), (eLpNorm_mono_measure _
+      ⟨_, (hChart n).2.mono (subset_closure.trans hW'W), (eLpNorm_mono_measure _
         (Measure.restrict_mono (subset_closure.trans hW'W) le_rfl)).trans (hTail n).2.2⟩⟩)
     ((hcv.mono ball_subset_closedBall).tendstoLocallyUniformlyOn.comp_tendsto hShift)
     (hc.of_le (by exact_mod_cast le_top)) (fun z _ ↦ hεq (hcε z))
