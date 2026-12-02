@@ -7,15 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RepresentationTheory.FDRep
-import Mathlib.GroupTheory.Perm.Cycle.Type
 import Mathlib.RingTheory.Flat.Basic
-import TauCeti.LinearAlgebra.Determinant.FiniteOrder
-import TauCeti.RepresentationTheory.CharacterTable.Degree.Basic
 import TauCeti.RepresentationTheory.FDRep.Basic
 import TauCeti.RepresentationTheory.Irreducible
-import TauCeti.RepresentationTheory.Maschke
 import TauCeti.RepresentationTheory.Simple.Basic
-import TauCeti.RepresentationTheory.SplitRankTwo
 
 /-!
 # Vanishing of self-tensor Hom spaces in `FDRep`
@@ -24,19 +19,10 @@ Over an algebraically closed field, if a central element `g₀ : G` has no eigen
 then `Hom_G(X, V ⊗ X) = 0` for every simple `X : FDRep k G`
 (`FDRep.finrank_hom_tensor_self_eq_zero_of_central_of_not_hasEigenvalue_one`).
 
-In characteristic zero, every faithful `2`-dimensional representation `V` of determinant `1` of a
-nontrivial finite group admits such a central element (`-1` when `V` is simple, or any nontrivial
-element after splitting into two invariant lines when `V` is reducible), giving loop-freeness
-`dim_k Hom_G(X, V ⊗ X) = 0`
-(`FDRep.finrank_hom_tensor_self_eq_zero_of_finrank_eq_two_of_faithful_of_det_eq_one`).
-
 ## Main results
 
 * `FDRep.finrank_hom_tensor_self_eq_zero_of_central_of_not_hasEigenvalue_one`: vanishing of
   `dim_k Hom_G(X, V ⊗ X)` from a central element without eigenvalue `1` on `V`.
-* `FDRep.finrank_hom_tensor_self_eq_zero_of_finrank_eq_two_of_faithful_of_det_eq_one`:
-  loop-freeness for faithful `2`-dim determinant-`1` representations of nontrivial finite groups
-  over an algebraically closed field of char `0`.
 -/
 
 public section
@@ -85,39 +71,5 @@ theorem finrank_hom_tensor_self_eq_zero_of_central_of_not_hasEigenvalue_one [IsA
     rw [FDRep.zero_hom_hom_hom_apply]; exact hinj (hz0.trans (map_zero _).symm)
   have : Subsingleton (X ⟶ V ⊗ X) := ⟨fun φ ψ ↦ (hf0 φ).trans (hf0 ψ).symm⟩
   exact Module.finrank_zero_of_subsingleton
-
-/-- **Loop-freeness of the McKay graph.** For a nontrivial finite group `G` and a faithful
-two-dimensional representation `V : FDRep k G` of determinant `1` over an algebraically closed
-field `k` of characteristic zero, `dim_k Hom_G(X, V ⊗ X) = 0` for every simple `X`. -/
-theorem finrank_hom_tensor_self_eq_zero_of_finrank_eq_two_of_faithful_of_det_eq_one
-    [IsAlgClosed k] [CharZero k] [Finite G] [Nontrivial G]
-    (V : FDRep k G) (hdim : Module.finrank k V = 2) (hfaithful : Function.Injective V.ρ)
-    (hdet : ∀ g : G, LinearMap.det (V.ρ g) = 1) (X : FDRep k G) [Simple X] :
-    Module.finrank k (X ⟶ V ⊗ X) = 0 := by
-  by_cases hV : Simple V
-  · have := FDRep.isIrreducible_of_simple V; have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-    obtain ⟨g₀, hg₀⟩ := exists_prime_orderOf_dvd_card' 2 (hdim ▸ FDRep.finrank_dvd_card V)
-    have hg₀_ne : g₀ ≠ 1 := fun h1 ↦ by simp [h1] at hg₀
-    have hg₀_sq : V.ρ g₀ * V.ρ g₀ = 1 := by
-      rw [← map_mul, ← sq, ← hg₀, pow_orderOf_eq_one, map_one]
-    have hVg₀ : V.ρ g₀ = -1 :=
-      (LinearMap.eq_one_or_eq_neg_one_of_mul_self_eq_one_of_det_eq_one two_ne_zero hdim hg₀_sq
-        (hdet g₀)).resolve_left fun h1 ↦ hg₀_ne (hfaithful (h1.trans (map_one V.ρ).symm))
-    have hcomm (h : G) : g₀ * h = h * g₀ := hfaithful <| by
-      rw [map_mul, map_mul, hVg₀, neg_one_mul, mul_neg_one]
-    have hev : ¬ Module.End.HasEigenvalue (V.ρ g₀) 1 := fun hev ↦ by
-      obtain ⟨v, hv, hv0⟩ := hev.exists_hasEigenvector
-      have hv_fix : V.ρ g₀ v = v := by simpa using Module.End.mem_eigenspace_iff.mp hv
-      rw [hVg₀, LinearMap.neg_apply, Module.End.one_eq_id, LinearMap.id_apply,
-        neg_eq_iff_add_eq_zero, ← two_smul k v] at hv_fix
-      exact hv0 ((smul_eq_zero.mp hv_fix).resolve_left two_ne_zero)
-    exact finrank_hom_tensor_self_eq_zero_of_central_of_not_hasEigenvalue_one hcomm hev X
-  · have : NeZero (Nat.card G : k) := ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
-    obtain ⟨W, W', hWW', hW1, hW'1⟩ :=
-      _root_.Representation.exists_isCompl_finrank_eq_one_of_not_isIrreducible hdim
-        (mt (FDRep.simple_iff_isIrreducible V).mpr hV)
-    obtain ⟨g₀, hcomm, hev⟩ := (_root_.Subrepresentation.equivProdOfIsCompl
-      hWW').exists_central_not_hasEigenvalue_one_of_prod_finrank_eq_one hW1 hW'1 hfaithful hdet
-    exact finrank_hom_tensor_self_eq_zero_of_central_of_not_hasEigenvalue_one hcomm hev X
 
 end FDRep

@@ -9,7 +9,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
-public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SpecialLinear
+public import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.SpecialLinear
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Center

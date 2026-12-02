@@ -50,8 +50,6 @@ theorem Equiv.apply_eq_prod_det_smul_of_finrank_eq_one
     (hW₁ : Module.finrank k W₁ = 1) (hW₂ : Module.finrank k W₂ = 1)
     (g : G) (v : W₀) :
     e (ρ g v) = (LinearMap.det (ρ₁ g) • (e v).1, LinearMap.det (ρ₂ g) • (e v).2) := by
-  have : FiniteDimensional k W₁ := Module.finite_of_finrank_pos (by omega)
-  have : FiniteDimensional k W₂ := Module.finite_of_finrank_pos (by omega)
   have h := LinearMap.congr_fun (e.isIntertwining' g) v
   exact Prod.ext
     (by simpa [LinearMap.apply_eq_det_smul_of_finrank_eq_one hW₁] using congrArg Prod.fst h)

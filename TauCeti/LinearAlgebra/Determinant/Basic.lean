@@ -445,11 +445,11 @@ theorem apply_eq_det_smul_of_finrank_eq_one [Module.Free R M] (hM : Module.finra
   obtain ⟨c, rfl, -⟩ := f.existsUnique_eq_smul_id_of_finrank_eq_one hM
   rw [det_smul, det_id, mul_one, hM, pow_one, LinearMap.smul_apply, id_apply]
 
-/-- On a free module of rank one over a cancellative ring acting torsion-freely, an endomorphism
-whose determinant differs from `μ` has trivial `μ`-eigenspace. -/
+/-- On a free module of rank one over a cancellative ring, an endomorphism whose determinant
+differs from `μ` has trivial `μ`-eigenspace. -/
 theorem eigenspace_eq_bot_of_finrank_eq_one_of_det_ne [IsCancelMulZero R] [Module.Free R M]
-    [Module.IsTorsionFree R M] (hM : Module.finrank R M = 1) {f : M →ₗ[R] M} {μ : R}
-    (hc : LinearMap.det f ≠ μ) : Module.End.eigenspace f μ = ⊥ :=
+    (hM : Module.finrank R M = 1) {f : M →ₗ[R] M} {μ : R} (hc : LinearMap.det f ≠ μ) :
+    Module.End.eigenspace f μ = ⊥ :=
   (Submodule.eq_bot_iff _).mpr fun x hx ↦ by_contra fun hx0 ↦ hc <|
     smul_left_injective R hx0 <| by
       simpa [apply_eq_det_smul_of_finrank_eq_one hM] using

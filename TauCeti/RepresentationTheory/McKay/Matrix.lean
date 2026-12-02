@@ -15,15 +15,19 @@ public import TauCeti.RepresentationTheory.FDRep.Rigid
 public import TauCeti.RepresentationTheory.Maschke
 public import TauCeti.RepresentationTheory.Simple.Basic
 public import TauCeti.RepresentationTheory.Tensor.Power
+import Mathlib.GroupTheory.Perm.Cycle.Type
 import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
 import TauCeti.CategoryTheory.Action.Monoidal
 import TauCeti.Combinatorics.Quiver.Reachable
+import TauCeti.LinearAlgebra.Determinant.FiniteOrder
 import TauCeti.LinearAlgebra.Matrix.Communication
+import TauCeti.RepresentationTheory.CharacterTable.Degree.Basic
 import TauCeti.RepresentationTheory.CharacterTable.TensorGeneration
 import TauCeti.RepresentationTheory.FDRep.Semisimple
 import TauCeti.RepresentationTheory.FDRep.TensorHomVanishing
 import TauCeti.RepresentationTheory.InvariantForm.Determinant
 import TauCeti.RepresentationTheory.Simple.FDRepClasses
+import TauCeti.RepresentationTheory.SplitRankTwo
 
 /-!
 # The McKay matrix and tensor-power multiplicities
@@ -45,7 +49,8 @@ to the trivial class for finite `G` and faithful complex `V`.
 * `FDRep.mckayMatrix`: `(c₁, c₂) ↦ c₁.finrankHom (V ⊗ Y)` for `c₂ = [Y]`, with
   `mckayMatrix_apply_mk`, `mckayMatrix_mk_mk`, `mckayMatrix_apply_trivial`, `mckayMatrix_zero`,
   `mckayMatrix_biprod`, `mckayMatrix_tensorUnit`, `mckayMatrix_tensor`, and `mckayMatrix_res_apply`.
-* `FDRep.mckayMatrix_apply_self_eq_zero_of_finrank_eq_two_of_faithful_of_det_eq_one`:
+* `FDRep.finrank_hom_tensor_self_eq_zero_of_finrank_eq_two_of_faithful_of_det_eq_one` and
+  `FDRep.mckayMatrix_apply_self_eq_zero_of_finrank_eq_two_of_faithful_of_det_eq_one`:
   loop-freeness for faithful `2`-dim determinant-`1` representations of nontrivial finite groups
   over an alg. closed field of char `0`.
 * `FDRep.transpose_mckayMatrix`, `FDRep.isSymm_mckayMatrix_of_equiv_dual`, and
@@ -219,6 +224,40 @@ theorem isSymm_mckayMatrix_of_finrank_eq_two_of_det_eq_one [Group G] [Invertible
     (mckayMatrix V).IsSymm :=
   isSymm_mckayMatrix_of_equiv_dual
     (_root_.Representation.nonempty_equiv_dual_of_finrank_eq_two_of_det_eq_one V.ρ hdim hdet)
+
+/-- **Loop-freeness of the McKay graph.** For a nontrivial finite group `G` and a faithful
+two-dimensional representation `V : FDRep k G` of determinant `1` over an algebraically closed
+field `k` of characteristic zero, `dim_k Hom_G(X, V ⊗ X) = 0` for every simple `X`. -/
+theorem finrank_hom_tensor_self_eq_zero_of_finrank_eq_two_of_faithful_of_det_eq_one
+    [IsAlgClosed k] [CharZero k] [Group G] [Finite G] [Nontrivial G]
+    (V : FDRep k G) (hdim : Module.finrank k V = 2) (hfaithful : Function.Injective V.ρ)
+    (hdet : ∀ g : G, LinearMap.det (V.ρ g) = 1) (X : FDRep k G) [Simple X] :
+    Module.finrank k (X ⟶ V ⊗ X) = 0 := by
+  by_cases hV : Simple V
+  · have := FDRep.isIrreducible_of_simple V; have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+    obtain ⟨g₀, hg₀⟩ := exists_prime_orderOf_dvd_card' 2 (hdim ▸ FDRep.finrank_dvd_card V)
+    have hg₀_ne : g₀ ≠ 1 := fun h1 ↦ by simp [h1] at hg₀
+    have hg₀_sq : V.ρ g₀ * V.ρ g₀ = 1 := by
+      rw [← map_mul, ← sq, ← hg₀, pow_orderOf_eq_one, map_one]
+    have hVg₀ : V.ρ g₀ = -1 :=
+      (LinearMap.eq_one_or_eq_neg_one_of_mul_self_eq_one_of_det_eq_one two_ne_zero hdim hg₀_sq
+        (hdet g₀)).resolve_left fun h1 ↦ hg₀_ne (hfaithful (h1.trans (map_one V.ρ).symm))
+    have hcomm (h : G) : g₀ * h = h * g₀ := hfaithful <| by
+      rw [map_mul, map_mul, hVg₀, neg_one_mul, mul_neg_one]
+    have hev : ¬ Module.End.HasEigenvalue (V.ρ g₀) 1 := fun hev ↦ by
+      obtain ⟨v, hv, hv0⟩ := hev.exists_hasEigenvector
+      have hv_fix : V.ρ g₀ v = v := by simpa using Module.End.mem_eigenspace_iff.mp hv
+      rw [hVg₀, LinearMap.neg_apply, Module.End.one_eq_id, LinearMap.id_apply,
+        neg_eq_iff_add_eq_zero, ← two_smul k v] at hv_fix
+      exact hv0 ((smul_eq_zero.mp hv_fix).resolve_left two_ne_zero)
+    exact finrank_hom_tensor_self_eq_zero_of_central_of_not_hasEigenvalue_one hcomm hev X
+  · have : NeZero (Nat.card G : k) := ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
+    obtain ⟨W, W', hWW', hW1, hW'1⟩ :=
+      _root_.Representation.exists_isCompl_finrank_eq_one_of_not_isIrreducible hdim
+        (mt (FDRep.simple_iff_isIrreducible V).mpr hV)
+    obtain ⟨g₀, hcomm, hev⟩ := (_root_.Subrepresentation.equivProdOfIsCompl
+      hWW').exists_central_not_hasEigenvalue_one_of_prod_finrank_eq_one hW1 hW'1 hfaithful hdet
+    exact finrank_hom_tensor_self_eq_zero_of_central_of_not_hasEigenvalue_one hcomm hev X
 
 /-- **Diagonal vanishing of the McKay matrix** for a faithful two-dimensional representation of
 determinant `1` of a nontrivial finite group over an algebraically closed field of characteristic
