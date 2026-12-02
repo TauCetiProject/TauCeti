@@ -33,8 +33,9 @@ modulus at least `|A|² / |G| - 1`.
 * `Finset.card_mul_threeAPCount`: `|G| · N₃(A) = ∑ ψ, charSum A ψ ^ 2 * ∑ y ∈ A, ψ (-(y + y))`.
 * `Finset.card_pow_three_le_card_mul_threeAPCount_add`: if `‖charSum A ψ‖ ≤ M` for all `ψ ≠ 0` and
   `0 ≤ M`, then `|A|³ ≤ |G| (N₃(A) + M |A|)`.
-* `Finset.exists_ne_zero_norm_charSum_ge`: every `ThreeAPFree` subset `A` of a nontrivial finite
-  abelian group has a nontrivial character `ψ` with `|A|² / |G| - 1 ≤ ‖charSum A ψ‖`.
+* `Finset.exists_ne_zero_norm_charSum_ge_of_threeAPFree`: every `ThreeAPFree` subset `A` of a
+  nontrivial finite abelian group has a nontrivial character `ψ` with
+  `|A|² / |G| - 1 ≤ ‖charSum A ψ‖`.
 
 ## References
 
@@ -203,8 +204,8 @@ theorem card_pow_three_le_card_mul_threeAPCount_add {G : Type*} [AddCommGroup G]
 
 /-- A set without nontrivial three-term progressions in a nontrivial finite abelian group has a
 nontrivial character sum of modulus at least `|A|² / |G| - 1`. -/
-theorem exists_ne_zero_norm_charSum_ge {G : Type*} [AddCommGroup G] [Fintype G] [Nontrivial G]
-    (A : Finset G) (hA : ThreeAPFree (A : Set G)) :
+theorem exists_ne_zero_norm_charSum_ge_of_threeAPFree {G : Type*} [AddCommGroup G] [Fintype G]
+    [Nontrivial G] (A : Finset G) (hA : ThreeAPFree (A : Set G)) :
     ∃ ψ : AddChar G ℂ, ψ ≠ 0 ∧ (#A : ℝ) ^ 2 / Fintype.card G - 1 ≤ ‖charSum A ψ‖ := by
   classical
   obtain ⟨g, hg⟩ := exists_ne (0 : G)
