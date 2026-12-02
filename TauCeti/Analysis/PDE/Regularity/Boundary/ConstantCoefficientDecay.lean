@@ -924,11 +924,8 @@ private theorem exists_setIntegral_ball_inter_norm_gradient_sq_le_of_abs_le {lam
   intro U H A ν x₀ z c₀ R σ u hA hA' hν hH hball hu0 hu hz hσ hσR hzσ
   have hR : 0 < R := by linarith [dist_nonneg.trans_lt (mem_ball.1 hz)]
   -- The foot `z'` of the perpendicular from `z` lies on the hyperplane, within `σ` of `z`.
-  set z' := z - ((⟪z, ν⟫_ℝ - c₀) / ‖ν‖ ^ 2) • ν
-  have hzz' : dist z z' ≤ σ := by
-    rw [dist_eq_norm, sub_sub_cancel, norm_div_norm_sq_smul_self,
-      div_le_iff₀ (norm_pos_iff.2 hν)]
-    exact hzσ
+  obtain ⟨z', hz'ν, hzz'⟩ := exists_inner_eq_and_dist_eq hν z c₀
+  replace hzz' : dist z z' ≤ σ := hzz'.trans_le ((div_le_iff₀ (norm_pos_iff.2 hν)).2 hzσ)
   have hball' : ball z' (R / 2) ⊆ ball x₀ R := ball_subset_ball' (by
     linarith [dist_triangle z' z x₀, dist_comm z z', mem_ball.1 hz])
   have hint : IntegrableOn (fun x ↦ ‖W1p.gradient u x‖ ^ 2) (ball z' (2 * σ) ∩ H) := by
@@ -942,7 +939,7 @@ private theorem exists_setIntegral_ball_inter_norm_gradient_sq_le_of_abs_le {lam
             (inter_subset_inter_left _ (ball_subset_ball' (by linarith))))
     _ ≤ C₀ * (2 * σ / (R / 2)) ^ Fintype.card ι *
           ∫ x in ball z' (R / 2) ∩ H, ‖W1p.gradient u x‖ ^ 2 :=
-        hdecay hA hA' hν hH (real_inner_sub_div_norm_sq_smul_self_eq hν z c₀) (hball'.trans hball)
+        hdecay hA hA' hν hH hz'ν (hball'.trans hball)
           hu0 hu (by positivity) (by linarith)
     _ ≤ C₀ * (2 * σ / (R / 2)) ^ Fintype.card ι * ∫ x in ball x₀ R, ‖W1p.gradient u x‖ ^ 2 :=
         mul_le_mul_of_nonneg_left (setIntegral_norm_gradient_sq_le_of_subset_ball hball
