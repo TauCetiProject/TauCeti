@@ -15,7 +15,7 @@ public import Mathlib.Combinatorics.Quiver.Subquiver
 public import TauCeti.Combinatorics.Quiver.Prefunctor
 
 /-!
-# Composition of total arrows and sums over arrows with a given source
+# Composition and sums of total arrows, and total components of natural transformations
 
 The total arrows `Quiver.Total C` of a category form a space of their own, as for the arrows of a
 topological or étale groupoid. Two total arrows `a` and `b` are composable when the target of `a`
@@ -34,6 +34,13 @@ target over the arrows with source `x` depends only on the isomorphism class of 
 functions of étale groupoids. In a groupoid, inverting arrows turns it into the sum of the same
 function of the source over the arrows `Quiver.Costar x` with target `x`
 (`Quiver.Total.finsum_costar_eq_finsum_mem_preimage_left_singleton`).
+
+The component `α.app x` of a natural transformation `α : F ⟶ G` at `x` is the total arrow
+`CategoryTheory.NatTrans.totalApp α x` from `F.obj x` to `G.obj x`, so the components of `α` form
+a map `C → Quiver.Total D`. Composites, whiskerings and inverses of natural transformations act on
+these components through `Quiver.Total.comp` and `Prefunctor.mapTotal`. In a groupoid, naturality
+recovers the image of an arrow under `G` from its image under `F` by conjugating with the
+components at its endpoints (`CategoryTheory.NatTrans.mapTotal_eq_comp_comp`).
 
 ## Main declarations
 
@@ -278,6 +285,9 @@ theorem totalApp_left (α : F ⟶ G) (x : C) : (α.totalApp x).left = F.obj x :=
 @[simp]
 theorem totalApp_right (α : F ⟶ G) (x : C) : (α.totalApp x).right = G.obj x := (rfl)
 
+@[simp]
+theorem totalApp_hom (α : F ⟶ G) (x : C) : (α.totalApp x).hom = α.app x := (rfl)
+
 /-- The components of the identity transformation are units. -/
 @[simp]
 theorem id_totalApp (F : C ⥤ D) (x : C) :
@@ -302,6 +312,7 @@ theorem whiskerRight_totalApp (α : F ⟶ G) (L : D ⥤ E) (x : C) :
 
 /-- The components of a horizontal composite `α ◫ β` are the images of the components of `α`
 followed by the components of `β`. -/
+@[simp]
 theorem hcomp_totalApp {L L' : D ⥤ E} (α : F ⟶ G) (β : L ⟶ L') (x : C) :
     (α ◫ β).totalApp x =
       (L.toPrefunctor.mapTotal (α.totalApp x)).comp (β.totalApp (G.obj x)) rfl := by
