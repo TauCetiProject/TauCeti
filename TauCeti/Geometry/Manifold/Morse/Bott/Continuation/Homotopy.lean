@@ -529,6 +529,25 @@ private def cylinderPushforward : ∀ i j, N i →ₗ[R] N j
   | .inr _, .inl _ => 0
   | .inr E, .inr D => (Continuation.refl Q₁.cylinder).pushforward (.inr E) (.inr D)
 
+/-- Only the constant trajectories of `C × {0}` contribute to a sum over the pushforwards of the
+identity continuation out of `C × {0}` into `M × {0}`. -/
+private theorem sum_smul_comp_refl_pushforward_inl_inl (X : BottChainData R (ι ⊕ ι') N) (C : ι)
+    {P : Type*} [AddCommGroup P] [Module R P] (s : ι → ℤˣ) (g : ∀ E, N (.inl E) →ₗ[R] P) :
+    ∑ E, s E • (g E ∘ₗ (Continuation.refl X).pushforward (.inl C) (.inl E)) =
+      s C • (g C ∘ₗ (Continuation.refl X).pushforward (.inl C) (.inl C)) :=
+  Fintype.sum_eq_single C fun E hE ↦ by
+    rw [refl_pushforward_of_ne _ (Sum.inl_injective.ne (Ne.symm hE)), LinearMap.comp_zero,
+      smul_zero]
+
+/-- Only the constant trajectories of `D × {1}` contribute to a sum over the pushforwards of the
+identity continuation out of `M × {1}` into `D × {1}`. -/
+private theorem sum_smul_refl_pushforward_inr_inr_comp (X : BottChainData R (ι ⊕ ι') N) (D : ι')
+    {P : Type*} [AddCommGroup P] [Module R P] (s : ι' → ℤˣ) (g : ∀ E, P →ₗ[R] N (.inr E)) :
+    ∑ E, s E • ((Continuation.refl X).pushforward (.inr E) (.inr D) ∘ₗ g E) =
+      s D • ((Continuation.refl X).pushforward (.inr D) (.inr D) ∘ₗ g D) :=
+  Fintype.sum_eq_single D fun E hE ↦ by
+    rw [refl_pushforward_of_ne _ (Sum.inr_injective.ne hE), LinearMap.zero_comp, smul_zero]
+
 private theorem cylinderBoundary_comp_cylinderPushforward_inl_inr (C : ι) (D : ι') :
     Q₁.cylinder.boundary (.inr D) ∘ₗ K.cylinderPushforward (.inl C) (.inr D) =
       ((Q₀.cylinder.rank (.inl C) : ℤ) - Q₁.cylinder.rank (.inr D)).negOnePow •
@@ -544,16 +563,7 @@ private theorem cylinderBoundary_comp_cylinderPushforward_inl_inr (C : ι) (D : 
     cylinder_pushforward_inr_inr, Fintype.sum_sum_type]
   -- only the constant trajectories of `D × {1}` and of `C × {0}` contribute to the broken faces
   -- through `M × {1}` at the start and through `M × {0}` at the end: these are the two ends
-  rw [Finset.sum_eq_single D (fun E _ hE ↦ by
-      rw [refl_pushforward_of_ne _ (Sum.inr_injective.ne hE), LinearMap.zero_comp, smul_zero])
-      (by simp),
-    Finset.sum_eq_single (f := fun E ↦ (bottContinuationTargetFaceExponent
-      (bottCylinderRank B.rank B'.rank) (bottCylinderRank B.rank B'.rank) (Sum.elim B.dim B'.dim)
-      (Sum.elim B.dim B'.dim) (.inl C) (.inl E) (.inr D)).negOnePow •
-        (Q₁.pushforward E D ∘ₗ (Continuation.refl Q₀.cylinder).pushforward (.inl C) (.inl E))) C
-      (fun E _ hE ↦ by
-      rw [refl_pushforward_of_ne _ (Sum.inl_injective.ne (Ne.symm hE)), LinearMap.comp_zero,
-        smul_zero]) (by simp),
+  rw [sum_smul_refl_pushforward_inr_inr_comp, sum_smul_comp_refl_pushforward_inl_inl,
     refl_pushforward_self, refl_pushforward_self, K.boundary_comp_pushforward]
   have hin : ((bottCylinderRank B.rank B'.rank (.inl C) : ℤ) -
       bottCylinderRank B.rank B'.rank (.inr D)) = B.rank C + 1 - B'.rank D := by
@@ -718,17 +728,28 @@ private theorem chainMap_sub_chainMap :
 the homotopy map, from total degree `k` to total degree `k + 1`. -/
 noncomputable def chainHomotopy :
     _root_.Homotopy (Q₀.chainMap hboundary hpushforward hboundary' hpushforward' hQ₀)
-      (Q₁.chainMap hboundary hpushforward hboundary' hpushforward' hQ₁) :=
-  _root_.Homotopy.equivSubZero.symm <|
-    (_root_.Homotopy.ofEq (K.chainMap_sub_chainMap hboundary hpushforward hboundary' hpushforward'
-      hQ₀ hQ₁ hK)).trans (_root_.Homotopy.nullHomotopy' _)
+      (Q₁.chainMap hboundary hpushforward hboundary' hpushforward' hQ₁) where
+  hom i j := if hij : (ComplexShape.down ℤ).Rel j i then
+    K.chainHomotopyHom hboundary hpushforward hboundary' hpushforward' hK i j hij else 0
+  zero _ _ hij := dite_eq_right hij
+  comm k := by
+    have r₁₀ : (ComplexShape.down ℤ).Rel k (k - 1) := sub_add_cancel k 1
+    have r₂₁ : (ComplexShape.down ℤ).Rel (k + 1) k := rfl
+    rw [dNext_eq _ r₁₀, prevD_eq _ r₂₁, dite_eq_left r₁₀, dite_eq_left r₂₁,
+      ← sub_eq_iff_eq_add, ← HomologicalComplex.sub_f_apply,
+      K.chainMap_sub_chainMap hboundary hpushforward hboundary' hpushforward' hQ₀ hQ₁ hK,
+      _root_.Homotopy.nullHomotopicMap'_f r₂₁ r₁₀]
 
 /-- The chain homotopy from total degree `i` to total degree `j = i + 1` is the homotopy map. -/
 theorem chainHomotopy_hom_apply {i j : ℤ} (hij : i + 1 = j)
     (x : (B.chainComplex hboundary hpushforward).X i) :
     ((((K.chainHomotopy hboundary hpushforward hboundary' hpushforward' hQ₀ hQ₁ hK).hom i j).hom x :
         B'.totalDegree S' j)).val = K.map (x : B.totalDegree S i).val := by
-  simp [chainHomotopy, _root_.Homotopy.equivSubZero, hij, chainHomotopyHom_apply]
+  have h : (K.chainHomotopy hboundary hpushforward hboundary' hpushforward' hQ₀ hQ₁ hK).hom i j =
+      K.chainHomotopyHom hboundary hpushforward hboundary' hpushforward' hK i j hij :=
+    dite_eq_left hij
+  rw [h]
+  exact K.chainHomotopyHom_apply hboundary hpushforward hboundary' hpushforward' hK i j hij x
 
 include hK in
 /-- **Homotopic continuations induce the same map on homology**: if a homotopy `K` between `Q₀`
