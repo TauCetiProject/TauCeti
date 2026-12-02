@@ -58,8 +58,17 @@ inertia,
 
 The index formula `index_p(f_X) = 2 #{α ∈ Φ⁺ | α(p) ≠ 0, α(X) α(p) > 0}` is the one behind Bott's
 computation of the homology of flag manifolds. The decomposition, its positivity and the dimension
-of the planes are hypotheses here; the formulas themselves are linear algebra over an ordered
-field and use neither the invariance nor the symmetry of `B`.
+of the planes are hypotheses here; the height-Hessian formulas themselves are linear algebra over
+an ordered field and use neither the invariance nor the symmetry of `B`.
+
+For an invariant `B`, the same decomposition computes the Kirillov form `(Z, Z') ↦ B p ⁅Z, Z'⁆`
+of `B p`, `p ∈ t`, on the sum of the root planes: it is `Σ α_i(p) B(J_i u_i, v_i)` on `Σ u_i` and
+`Σ v_i` (`TauCeti.IsRootPlaneDecomposition.apply_lie_sum_sum`), it pairs `t` with the planes to
+zero (`TauCeti.IsRootPlaneDecomposition.apply_lie_eq_zero_of_mem_iSup`), and it is nondegenerate on
+the planes when `p` is regular, `α_i(p) ≠ 0` for every `i`
+(`TauCeti.IsRootPlaneDecomposition.eq_zero_of_forall_apply_lie_eq_zero`). This is the linear
+algebra of the symplectic cross-section of a Hamiltonian action, in
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection`.
 
 The decomposition of `so(3)` into a line and its orthogonal plane is worked out in
 `TauCeti.Algebra.Lie.Orthogonal.CrossProduct.RootPlane`. The descent of the Hessian to the
@@ -85,6 +94,9 @@ tangent model `L ⧸ L_ν` of the orbit, and the dimension of the orbit, are in
 * `TauCeti.IsRootPlaneDecomposition.ker_heightHessian_eq_ker_ad_iff`: nondegeneracy.
 * `TauCeti.IsRootPlaneDecomposition.exists_mem_apply_ne_zero`: with nonzero roots, a separating
   invariant form stays separating on `t`.
+* `TauCeti.IsRootPlaneDecomposition.apply_lie_sum_sum`,
+  `TauCeti.IsRootPlaneDecomposition.eq_zero_of_forall_apply_lie_eq_zero`: the Kirillov form of a
+  torus point on the root planes, nondegenerate when the point is regular.
 
 ## References
 
@@ -249,6 +261,36 @@ theorem exists_eq_add_sum [Fintype ι] (hD : IsRootPlaneDecomposition B t α E J
   obtain ⟨H, hH, y, hy, rfl⟩ := Submodule.mem_sup.mp hx
   obtain ⟨a, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum E y).mp hy
   exact ⟨H, hH, a, rfl⟩
+
+/-- **The Kirillov form of a torus point on the root planes.** For an invariant form, `p ∈ t` and
+`u_i, v_i ∈ E_i`, `B p ⁅Σ u_i, Σ v_i⁆ = Σ α_i(p) B(J_i u_i, v_i)`: distinct planes do not
+interact, and on `E_i` the form is `α_i(p) B(J_i ·, ·)` (`TauCeti.IsRootPlane.apply_lie`). -/
+theorem apply_lie_sum_sum [Fintype ι] (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (p : t) (u v : ∀ i, E i) :
+    B p ⁅∑ i, (u i : L), ∑ i, (v i : L)⁆ = ∑ i, α i p * B (J i (u i)) (v i) := by
+  classical
+  rw [sum_lie, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [(hD.isRootPlane i).apply_lie hB, map_sum,
+    Finset.sum_eq_single i (fun j _ hji ↦ hD.apply_eq_zero hji.symm (J i (u i)).property
+      (v j).property) (by simp)]
+
+/-- **The torus pairs to zero with the root planes in the Kirillov form.** For an invariant form,
+`B p ⁅H, Z⁆ = 0` for `p, H ∈ t` and `Z` in the sum of the root planes: `H` moves `Z` within the
+planes, which a nonzero root makes orthogonal to `p`, while a zero root kills `Z`. -/
+theorem apply_lie_eq_zero_of_mem_iSup [NoZeroDivisors R] (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) (p : t) {H : L} (hH : H ∈ t) {Z : L}
+    (hZ : Z ∈ ⨆ i, E i) : B p ⁅H, Z⁆ = 0 := by
+  lift H to t using hH
+  refine Submodule.iSup_induction E (motive := fun Z ↦ B p ⁅(H : L), Z⁆ = 0) hZ
+    (fun i v hv ↦ ?_) (by rw [lie_zero, map_zero])
+    fun Z Z' hZ hZ' ↦ by rw [lie_add, map_add, hZ, hZ', add_zero]
+  lift v to E i using hv
+  rw [(hD.isRootPlane i).lie_apply H v, map_smul]
+  rcases eq_or_ne (α i) 0 with hα | hα
+  · rw [hα, LinearMap.zero_apply, zero_smul]
+  · rw [(hD.isRootPlane i).apply_eq_zero_of_forall_lie_eq_zero hB hα
+      (fun H' ↦ hD.lie_eq_zero H'.property p.property), smul_zero]
 
 /-- **A separating invariant form stays separating on `t`.** In a root-plane decomposition with
 nonzero roots for a separating invariant form `B`, every nonzero `v ∈ t` pairs nontrivially with
@@ -461,6 +503,29 @@ theorem ker_heightHessian_eq_ker_ad_iff [Finite ι] (hD : IsRootPlaneDecompositi
   rw [h, LinearMap.mem_ker, LieAlgebra.ad_apply,
     (hD.isRootPlane i).lie_eq_zero_iff p ⟨v, hv⟩] at hker
   exact hker.elim hp fun h0 ↦ hv0 (congrArg Subtype.val h0)
+
+omit [Fintype ι] in
+/-- **The Kirillov form of a regular torus point is nondegenerate on the root planes.** For an
+invariant form and `p ∈ t` with `α_i(p) ≠ 0` for every `i`, an element `Z` of the sum of the root
+planes with `B p ⁅Z, Z'⁆ = 0` for every `Z'` there is zero: pairing `Z = Σ u_i` with
+`Σ α_i(p) J_i u_i` gives `Σ α_i(p)² B(u_i, u_i)`, positive unless `Z = 0`. -/
+theorem eq_zero_of_forall_apply_lie_eq_zero [Finite ι] (hD : IsRootPlaneDecomposition B t α E J)
+    (hB : B.lieInvariant L) {p : t} (hp : ∀ i, α i p ≠ 0) {Z : L} (hZ : Z ∈ ⨆ i, E i)
+    (h : ∀ Z' ∈ ⨆ i, E i, B p ⁅Z, Z'⁆ = 0) : Z = 0 := by
+  classical
+  have := Fintype.ofFinite ι
+  obtain ⟨u, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum (s := Finset.univ) E Z).1
+    (by simpa only [Finset.mem_univ, iSup_true] using hZ)
+  let v : ∀ i, E i := fun i ↦ α i p • J i (u i)
+  have hval := h (∑ i, (v i : L))
+    (Submodule.sum_mem _ fun i _ ↦ Submodule.mem_iSup_of_mem i (v i).property)
+  rw [hD.apply_lie_sum_sum hB] at hval
+  simp only [v, SetLike.val_smul, map_smul, smul_eq_mul, (hD.isRootPlane _).apply_map_map,
+    ← mul_assoc, ← pow_two] at hval
+  rw [Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦
+    mul_nonneg (sq_nonneg _) (hD.apply_self_nonneg (u i).property)] at hval
+  exact Finset.sum_eq_zero fun i hi ↦ hD.eq_zero_of_apply_self_eq_zero (u i).property <|
+    (mul_eq_zero.1 (hval i hi)).resolve_left (pow_ne_zero 2 (hp i))
 
 end IsRootPlaneDecomposition
 
