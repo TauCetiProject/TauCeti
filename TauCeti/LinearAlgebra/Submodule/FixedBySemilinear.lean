@@ -8,9 +8,11 @@ module
 public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.Order.Filter.Basic
+import Mathlib.Data.Finsupp.Indicator
 import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.Order.Filter.Finite
 import TauCeti.LinearAlgebra.Basis.FixedBySemilinear
+import TauCeti.LinearAlgebra.Finsupp.SupportMinimal
 
 /-!
 # Closure of submodules spanned by vectors fixed by semilinear maps
@@ -59,12 +61,11 @@ theorem exists_smul_eq_of_eventually_mapRange_eq
     simp only [Finsupp.smul_apply, Finsupp.mapRange_apply, smul_eq_mul] at hgi
     rw [mul_comm (ρ g (w i)), hgi, mul_comm]
   choose c hc using hdvd
-  let a : ι →₀ B := Finsupp.onFinset w.support (fun i ↦ if i ∈ w.support then c i else 0)
-    fun i hi ↦ by by_contra h; exact hi (by simp [h])
-  refine ⟨a, Finsupp.ext fun i ↦ ?_, Finsupp.support_onFinset_subset⟩
+  let a : ι →₀ B := Finsupp.indicator w.support fun i _ ↦ c i
+  refine ⟨a, Finsupp.ext fun i ↦ ?_, Finsupp.support_indicator_subset _ _⟩
   by_cases hi : i ∈ w.support
-  · simp only [a, Finsupp.smul_apply, Finsupp.onFinset_apply, smul_eq_mul, hi, ↓reduceIte, ← hc i]
-  · simp only [a, Finsupp.smul_apply, Finsupp.onFinset_apply, smul_eq_mul, hi, ↓reduceIte,
+  · simp only [a, Finsupp.smul_apply, Finsupp.indicator_of_mem hi, smul_eq_mul, ← hc i]
+  · simp only [a, Finsupp.smul_apply, Finsupp.indicator_of_notMem hi, smul_eq_mul,
       mul_zero, Finsupp.notMem_support_iff.mp hi]
 
 end Divisible
@@ -91,28 +92,24 @@ theorem le_of_fixed_mem_of_saturated
   | ind n ih =>
   by_cases hv0 : v = 0
   · exact hv0 ▸ W'.zero_mem
-  -- Choose a nonzero `u ∈ W` of minimal support cardinality inside `v.support`.
-  have hS : ∃ m : ℕ, ∃ u ∈ W, u ≠ 0 ∧ u.support ⊆ v.support ∧ u.support.card = m :=
-    ⟨v.support.card, v, hv, hv0, Finset.Subset.rfl, rfl⟩
-  obtain ⟨u, huW, hu0, husupp, hucard⟩ := Nat.find_spec hS
-  obtain ⟨k, hk⟩ := Finsupp.ne_iff.mp hu0
-  have hku : k ∈ u.support := Finsupp.mem_support_iff.mpr hk
-  -- By minimality of `u`, any `w ∈ W` supported in `u.support` is proportional to `u`.
+  -- Choose a support-minimal `u ∈ W` inside `v.support`.
+  obtain ⟨u, hu, husupp⟩ := Submodule.exists_isSupportMinimal_support_subset hv hv0
+  obtain ⟨k, hku⟩ := hu.support_nonempty
+  have hk : u k ≠ 0 := Finsupp.mem_support_iff.mp hku
+  -- By support minimality of `u`, any `w ∈ W` supported in `u.support` is proportional to `u`.
   have hprop : ∀ w ∈ W, w.support ⊆ u.support → u k • w = w k • u := fun w hw hwsupp ↦ by
     have hdsupp : (u k • w - w k • u).support ⊆ u.support.erase k :=
       Finset.subset_erase.mpr ⟨Finsupp.support_sub.trans <| Finset.union_subset
         (Finsupp.support_smul.trans hwsupp) Finsupp.support_smul, by simp [mul_comm]⟩
-    by_contra hne
-    exact Nat.find_min hS
-      ((Finset.card_le_card hdsupp).trans_lt (hucard ▸ Finset.card_erase_lt_of_mem hku))
-      ⟨_, W.sub_mem (W.smul_mem _ hw) (W.smul_mem _ huW), sub_ne_zero.mpr hne,
-        hdsupp.trans ((Finset.erase_subset _ _).trans husupp), rfl⟩
+    exact sub_eq_zero.mp <| hu.eq_zero_of_support_ssubset
+      (W.sub_mem (W.smul_mem _ hw) (W.smul_mem _ hu.mem))
+      (hdsupp.trans_ssubset (Finset.erase_ssubset hku))
   -- Factor `u = u k • a` via `hfrac`; saturation gives `a ∈ W`, `a k = 1`, so `hprop` fixes `a`.
   have hratio : ∀ᶠ g in F, u k • Finsupp.mapRange (ρ g) (map_zero _) u = ρ g (u k) • u :=
-    (hstable u huW).mono fun g hg ↦ by
+    (hstable u hu.mem).mono fun g hg ↦ by
       simpa only [Finsupp.mapRange_apply] using hprop _ hg Finsupp.support_mapRange
   obtain ⟨a, hua, hasupp⟩ := exists_smul_eq_of_eventually_mapRange_eq hfrac u hk hratio
-  have haW : a ∈ W := hsat hk (hua.symm ▸ huW)
+  have haW : a ∈ W := hsat hk (hua.symm ▸ hu.mem)
   have hak : a k = 1 := mul_left_cancel₀ hk (by
     simpa only [Finsupp.smul_apply, smul_eq_mul, mul_one] using DFunLike.congr_fun hua k)
   have hafix : ∀ᶠ g in F, Finsupp.mapRange (ρ g) (map_zero _) a = a :=
@@ -139,7 +136,7 @@ theorem span_fixed_eq_top_of_retraction {W κ : Type*} [Finite κ]
     {τ : ∀ i, (g : G) → M i →ₛₗ[ρ g] M i}
     (hfrac : ∀ ⦃b c : B⦄, c ≠ 0 → (∀ᶠ g in F, ρ g b * c = b * ρ g c) → c ∣ b)
     (hM : ∀ i, span B {x : M i | ∀ᶠ g in F, τ i g x = x} = ⊤)
-    (Φ : ∀ i, W →ₗ[B] M i) (hΦ : ∀ i, ∀ᶠ g in F, ∀ x : W, Φ i (σ g x) = τ i g (Φ i x))
+    (Φ : ∀ i, W →ₗ[B] M i) (hΦ : ∀ i x, ∀ᶠ g in F, Φ i (σ g x) = τ i g (Φ i x))
     (Ψ : (∀ i, M i) →ₗ[B] W) (hΨ : Function.LeftInverse Ψ (LinearMap.pi Φ)) :
     span B {x : W | ∀ᶠ g in F, σ g x = x} = ⊤ := by
   cases nonempty_fintype κ
@@ -152,10 +149,10 @@ theorem span_fixed_eq_top_of_retraction {W κ : Type*} [Finite κ]
     have hrepr : ∀ᶠ g in F, ∀ i,
         (b i).repr (τ i g (Φ i x)) = Finsupp.mapRange (ρ g) (map_zero _) ((b i).repr (Φ i x)) :=
       Filter.eventually_all.mpr fun i ↦ (b i).eventually_repr_apply_eq_mapRange (hb i) (Φ i x)
-    filter_upwards [Filter.eventually_all.mpr hΦ, hrepr] with g hgΦ hgr
+    filter_upwards [Filter.eventually_all.mpr fun i ↦ hΦ i x, hrepr] with g hgΦ hgr
     ext ⟨i, j⟩
     simp only [Θ, e, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.pi_apply,
-      Pi.basis_repr, Finsupp.mapRange_apply, hgΦ i x]
+      Pi.basis_repr, Finsupp.mapRange_apply, hgΦ i]
     exact DFunLike.congr_fun (hgr i) j
   -- Reduce to `le_of_fixed_mem_of_saturated` on `LinearMap.range Θ = Submodule.map Θ ⊤`.
   have hstable : ∀ y ∈ LinearMap.range Θ,
