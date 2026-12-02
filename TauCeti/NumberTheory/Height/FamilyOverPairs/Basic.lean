@@ -204,6 +204,20 @@ theorem HeightLe.rpow_mul (hy : HeightLe y c) (N : PrimePadicIso → ℕ) (e : P
     HeightLe (fun ι ↦ (((N ι : ℝ) ^ (e ι : ℝ) : ℝ) : ℂ) * y ι) c :=
   hy.mono le_rfl fun ι ↦ by rw [map_mul, norm_mul, norm_rpow_ratCast_eq_one ι (hN ι), one_mul]
 
+/-- A height bound is preserved when each nonzero value of the new family is the original value
+multiplied by an integer power of a natural number prime to the corresponding place. -/
+theorem HeightLe.of_ne_zero_exists_eq_zpow_mul {y y' : PrimePadicIso → ℂ} {c c' : ℝ}
+    (hy : HeightLe y c) (m : PrimePadicIso → ℕ) (hc : c ≤ c')
+    (hm : ∀ i : PrimePadicIso, i.prime.Coprime (m i))
+    (hy' : ∀ i, y' i ≠ 0 → ∃ k : ℤ, y' i = (m i : ℂ) ^ k * y i) :
+    HeightLe y' c' := by
+  refine hy.mono hc fun i ↦ ?_
+  by_cases hi : y' i = 0
+  · simp [hi]
+  · obtain ⟨k, hk⟩ := hy' i hi
+    rw [hk, map_mul, norm_mul, map_zpow₀, norm_zpow,
+      norm_natCast_eq_one i (hm i), one_zpow, one_mul]
+
 /-- A height bound from bounds `|ι(H y_ι)| ≤ e^{e_{ℓ(ι)}}` with real exponents `e_ℓ` of any sign:
 if `H ≠ 0`, `|σ(H)| ≤ e^α` for every `σ` and `α + ∑_{ℓ ∈ S} e_ℓ ≤ c` for every finite set `S` of
 primes, then `y` has height at most `c`. -/
