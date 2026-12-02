@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Quantitative Sobolev assembly from directional derivatives
@@ -16,12 +18,23 @@ In dimension `n`, the highest weak derivative is bounded by `n^k` times the sum 
 witness norms. The graph norm is bounded by the value norm plus that sum multiplied by
 `1 + n + ⋯ + n^k`. These bounds apply for `1 ≤ p ≤ ∞` and give the reconstruction
 estimate needed for uniform bounds on Sobolev products and quotients.
+
+At the exponent `2` the norms combine in square mean, with no factor depending on the dimension
+in front of the derivatives: along an orthonormal basis `(bᵢ)` the highest weak derivative
+satisfies
+
+`‖D^{k+1} u‖²_{L²} ≤ ∑ᵢ ‖∂_{bᵢ} u‖²_{W^{k,2}}`
+
+(`TauCeti.Wkp.norm_iteratedGradient_sq_le_sum_norm_lineDerivL_sq`), with equality at `k = 0`, where
+both sides are `‖∇u‖²_{L²}` (`TauCeti.Wkp.norm_iteratedGradient_zero_sq_eq_sum_norm_lineDerivL_sq`).
+These are the Sobolev halves of the Plancherel identity relating `W^{k,2}` to the Bessel-potential
+space `H^{k,2}`.
 -/
 
 public section
 
 open MeasureTheory TopologicalSpace
-open scoped ENNReal
+open scoped ENNReal InnerProductSpace
 
 namespace TauCeti.Wkp
 
@@ -104,5 +117,51 @@ theorem exists_value_eq_and_norm_le_of_forall_hasWeakLineDerivOn
   refine ⟨w, hw, ?_, ?_⟩
   · simpa only [heq] using norm_iteratedGradient_le_sum_norm_lineDerivL b k w
   · simpa only [heq, hw] using norm_le_norm_value_add_sum_norm_lineDerivL b k w
+
+/-! ### At exponent two -/
+
+/-- At exponent two, the squared `L²` norm of the weak gradient of `u ∈ W^{1,2}(Ω)` is the sum of
+the squared `L²` norms of its derivatives along an orthonormal basis. -/
+theorem norm_iteratedGradient_zero_sq_eq_sum_norm_lineDerivL_sq (b : OrthonormalBasis ι ℝ E)
+    (u : Wkp μ Ω 2 1) :
+    ‖iteratedGradient 0 u‖ ^ 2 = ∑ i, ‖lineDerivL (b i) 0 u‖ ^ 2 := by
+  -- The derivative along `bᵢ` is the `bᵢ`-component of the weak gradient.
+  have hd (i : ι) : (lineDerivL (b i) 0 u : Lp ℝ 2 (μ.restrict Ω)) = _ :=
+    lineDerivL_zero_apply (b i) u
+  simp only [hd, ← Lp.integral_norm_sq_eq_norm_sq]
+  rw [← integral_finsetSum _ fun i _ ↦ (Lp.memLp _).integrable_norm_pow two_ne_zero]
+  refine integral_congr_ae ?_
+  filter_upwards [ae_all_iff.2 fun i ↦ (innerSL ℝ (b i)).coeFn_compLp (iteratedGradient 0 u)]
+    with x hx
+  simp only [hx, innerSL_apply_apply, Real.norm_eq_abs, sq_abs, b.sum_sq_inner_right]
+
+/-- At exponent two, the squared `L²` norm of the highest weak derivative of `u ∈ W^{k+1,2}(Ω)` is
+at most the sum of the squared `W^{k,2}` norms of its derivatives along an orthonormal basis. -/
+theorem norm_iteratedGradient_sq_le_sum_norm_lineDerivL_sq (b : OrthonormalBasis ι ℝ E) :
+    ∀ (k : ℕ) (u : Wkp μ Ω 2 (k + 1)),
+      ‖iteratedGradient k u‖ ^ 2 ≤ ∑ i, ‖lineDerivL (b i) k u‖ ^ 2
+  | 0, u => (norm_iteratedGradient_zero_sq_eq_sum_norm_lineDerivL_sq b u).le
+  | k + 1, u => by
+      have hA (A : E →L[ℝ] IteratedGradient E k) : ‖A‖ ^ 2 ≤ ∑ i, ‖A (b i)‖ ^ 2 :=
+        A.opNorm_sq_le_sum_norm_apply_sq_orthonormalBasis b
+      have hG := (Lp.memLp (iteratedGradient (k + 1) u)).integrable_norm_pow two_ne_zero
+      have hD (i : ι) :=
+        (Lp.memLp (iteratedGradient k (lineDerivL (b i) (k + 1) u))).integrable_norm_pow two_ne_zero
+      -- The derivative along `bᵢ` has highest weak derivative `D^{k+2} u (bᵢ)`, and pointwise the
+      -- squared operator norm of `D^{k+2} u` is at most the sum of the squares of these.
+      calc ‖iteratedGradient (k + 1) u‖ ^ 2
+          ≤ ∫ x, ∑ i, ‖iteratedGradient k (lineDerivL (b i) (k + 1) u) x‖ ^ 2 ∂μ.restrict Ω := by
+            rw [← Lp.integral_norm_sq_eq_norm_sq]
+            refine integral_mono_ae hG (integrable_finsetSum _ fun i _ ↦ hD i) ?_
+            filter_upwards [ae_all_iff.2 fun i ↦ iteratedGradient_lineDerivL_ae (b i) k u]
+              with x hx
+            simp only [hx]
+            exact hA _
+        _ = ∑ i, ‖iteratedGradient k (lineDerivL (b i) (k + 1) u)‖ ^ 2 := by
+            rw [integral_finsetSum _ fun i _ ↦ hD i]
+            simp only [Lp.integral_norm_sq_eq_norm_sq]
+        _ ≤ ∑ i, ‖lineDerivL (b i) (k + 1) u‖ ^ 2 := by
+            gcongr with i
+            exact norm_iteratedGradient_le k _
 
 end TauCeti.Wkp
