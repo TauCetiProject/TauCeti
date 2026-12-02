@@ -85,9 +85,10 @@ theorem laplacian_add_sq_mul_of_mathieu {a : ℂ} {c k : ℝ} (hc : c ≠ 0) {X 
     intro w hw hf hfX
     have h₁ := laplacian_comp_eq_norm_deriv_sq_smul (m := fun w ↦ (c : ℂ) * Complex.cosh w) hf
       (hφ.analyticAt w).contDiffAt
-    rw [real_smul, Function.comp_def, (laplacian_congr_nhds hfX).self_of_nhds,
-      ((hasDerivAt_cosh w).const_mul (c : ℂ)).deriv, norm_mul, norm_real, Real.norm_eq_abs,
-      mul_pow, sq_abs] at h₁
+    have hd : ‖deriv (fun w ↦ (c : ℂ) * Complex.cosh w) w‖ ^ 2 =
+        c ^ 2 * ‖Complex.sinh w‖ ^ 2 := by
+      simp [((hasDerivAt_cosh w).const_mul _).deriv, mul_pow]
+    rw [hd, real_smul, Function.comp_def, (laplacian_congr_nhds hfX).self_of_nhds] at h₁
     have h₂ := laplacian_mul_mathieu hX hΘ w
     have hN : ((‖Complex.sinh w‖ ^ 2 : ℝ) : ℂ) ≠ 0 := by
       exact_mod_cast pow_ne_zero 2 (norm_ne_zero_iff.mpr hw)

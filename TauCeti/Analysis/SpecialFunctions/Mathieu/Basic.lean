@@ -152,7 +152,8 @@ theorem isModifiedMathieuSolution_comp_I_mul_iff :
   have h' := h.isMathieuSolution_comp_neg_I_mul
   have hw : (fun z ↦ w (I * (-I * z))) = w := by
     ext z
-    rw [← mul_assoc, mul_neg, I_mul_I, neg_neg, one_mul]
+    congr 1
+    linear_combination (-z) * I_sq
   rwa [hw] at h'
 
 /-- `z ↦ v (-i z)` solves Mathieu's equation if and only if `v` solves the modified Mathieu
@@ -165,7 +166,8 @@ theorem isMathieuSolution_comp_neg_I_mul_iff {v : ℂ → ℂ} :
   have h' := h.isModifiedMathieuSolution_comp_I_mul
   have hv : (fun z ↦ v (-I * (I * z))) = v := by
     ext z
-    rw [← mul_assoc, neg_mul, I_mul_I, neg_neg, one_mul]
+    congr 1
+    linear_combination (-z) * I_sq
   rwa [hv] at h'
 
 /-- **The algebraic form in `ζ = sin² z`** (DLMF 28.2.2). If `w` solves Mathieu's equation and `g`
