@@ -800,6 +800,11 @@ private theorem exp_coord_one_eq :
   funext x
   simp [EuclideanSpace.inner_single_left]
 
+/-- The derivative of `exp x₁` is `v ↦ exp x₁ * v₁`. -/
+private theorem fderiv_exp_coord_one_apply (x v : EuclideanSpace ℝ (Fin 2)) :
+    fderiv ℝ (fun x : EuclideanSpace ℝ (Fin 2) ↦ Real.exp (x 1)) x v = Real.exp (x 1) * v 1 := by
+  simp [exp_coord_one_eq, fderiv_comp_inner, EuclideanSpace.inner_single_left, mul_comm]
+
 /-- On a bounded open set of the plane, a function `u ∈ H¹(Ω)` represented by `exp x₁` has
 Dirichlet form `∫_Ω ∇u · ∇v = -∫_Ω exp x₁ v` against every `v ∈ H¹₀(Ω)`, since
 `Δ exp x₁ = exp x₁`. -/
@@ -810,8 +815,7 @@ private theorem energyFormH1_one_zero_zero_eq_setIntegral_neg_exp_mul
       ∫ x in Ω, -Real.exp (x 1) * W1p.value (v : W1p mu Ω 2) x ∂mu := by
   have hΔ : Δ (fun x : EuclideanSpace ℝ (Fin 2) ↦ Real.exp (x 1)) = fun x ↦ Real.exp (x 1) := by
     funext x
-    rw [exp_coord_one_eq, laplacian_comp_inner, Real.deriv_exp, Real.deriv_exp]
-    simp [EuclideanSpace.inner_single_left]
+    simp [exp_coord_one_eq, laplacian_comp_inner, EuclideanSpace.inner_single_left]
   have hw : ContDiff ℝ 2 fun x : EuclideanSpace ℝ (Fin 2) ↦ Real.exp (x 1) := by fun_prop
   have h := energyFormH1_one_zero_zero_eq_setIntegral_neg_laplacian_mul hw.contDiffOn hu ?_ v
   · rwa [hΔ] at h
@@ -843,10 +847,8 @@ theorem energyFormH1_one_add_coord_smul_skew_eq_zero_of_value_ae_eq_exp
     rw [energyFormH1_def]
     refine integral_congr_ae ?_
     filter_upwards [hgrad] with x hx
-    rw [jetField_apply, jetField_apply, Pi.zero_apply, Pi.zero_apply, energyIntegrand_apply, hx,
-      driftForm_apply, real_inner_comm, inner_gradient_left, exp_coord_one_eq, fderiv_comp_inner,
-      Real.deriv_exp]
-    simp [e, EuclideanSpace.inner_single_left]
+    simp [energyIntegrand_apply, jetField_apply, driftForm_apply, hx, real_inner_comm _ e,
+      inner_gradient_left, fderiv_exp_coord_one_apply, e]
   rw [energyFormH1_one_add_coord_smul_skew hΩ, hsplit, hdrift,
     energyFormH1_one_zero_zero_eq_setIntegral_neg_exp_mul hΩ hu]
   simp only [neg_mul, integral_neg, neg_add_cancel]

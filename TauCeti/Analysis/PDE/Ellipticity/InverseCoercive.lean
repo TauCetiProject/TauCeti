@@ -311,6 +311,17 @@ theorem dotProduct_mulVec_inv_one_add_smul_skew_self (k : ℝ) (ξ : EuclideanSp
   rw [inv_one_add_smul_skew, smul_mulVec, dotProduct_smul, sub_eq_add_neg, ← neg_smul,
     dotProduct_mulVec_one_add_smul_skew_self, smul_eq_mul]
 
+/-- If the inverse of `1 + k J` satisfies the inverse quadratic bound with upper constant `Λ > 0`,
+then `1 + k² ≤ Λ`: test it with `ξ = e₀`. -/
+private theorem one_add_sq_le_of_inverse_lower_bound {k Λ : ℝ} (hΛ : 0 < Λ)
+    (h : ∀ ξ : EuclideanSpace ℝ (Fin 2),
+      Λ⁻¹ * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ ((1 + k • !![(0 : ℝ), -1; 1, 0])⁻¹ *ᵥ ξ)) :
+    1 + k ^ 2 ≤ Λ := by
+  have h := h (EuclideanSpace.single 0 1)
+  rw [dotProduct_mulVec_inv_one_add_smul_skew_self] at h
+  simp only [PiLp.norm_single, norm_one, one_pow, mul_one] at h
+  exact (inv_le_inv₀ hΛ (by positivity)).1 h
+
 /-- **The operator constant of `1 + k J`.** On a nonempty set, the least upper constant `M` for
 which the constant coefficient `1 + k J` is uniformly elliptic with constants `(1, M)` in the
 operator-bound convention is `√(1 + k²)`, the operator norm of `1 + k J`. -/
@@ -346,10 +357,7 @@ theorem isLeast_isUniformlyEllipticAE_one_add_smul_skew [MeasurableSpace X] {mu 
   -- Test the inverse quadratic bound with `ξ = e₀` at some point of `s`.
   have : NeZero (mu.restrict s) := ⟨by rwa [Ne, Measure.restrict_eq_zero]⟩
   obtain ⟨_, hx⟩ := hΛ.ae_bounds.exists
-  have h := hx.2 (EuclideanSpace.single 0 1)
-  rw [dotProduct_mulVec_inv_one_add_smul_skew_self] at h
-  simp only [PiLp.norm_single, norm_one, one_pow, mul_one] at h
-  exact (inv_le_inv₀ (one_pos.trans_le hΛ.le) (by positivity)).1 h
+  exact one_add_sq_le_of_inverse_lower_bound (one_pos.trans_le hΛ.le) hx.2
 
 end Skew
 
@@ -364,6 +372,23 @@ divergence-form theory under inverse-coercive ellipticity sees is `2`, not `√2
 section CoordSkew
 
 open Metric Filter Topology
+
+/-- A point of the disc `B(0, r)` has `|x₀| ≤ r`. -/
+private theorem abs_apply_zero_le_of_mem_ball {r : ℝ} {x : EuclideanSpace ℝ (Fin 2)}
+    (hx : x ∈ ball 0 r) : |x 0| ≤ r :=
+  (PiLp.norm_apply_le x 0).trans (mem_ball_zero_iff.1 hx).le
+
+/-- A continuous `f : ℝ → ℝ` bounded by `C` at every `t` with `t e₀ ∈ B(0, r)`, `r > 0`, is bounded
+by `C` at `r`, the limit of such `t`. -/
+private theorem le_of_forall_single_zero_mem_ball {f : ℝ → ℝ} (hf : Continuous f) {r C : ℝ}
+    (hr : 0 < r)
+    (h : ∀ t, EuclideanSpace.single (0 : Fin 2) t ∈ ball (0 : EuclideanSpace ℝ (Fin 2)) r →
+      f t ≤ C) :
+    f r ≤ C := by
+  refine le_of_tendsto ((hf.tendsto r).mono_left nhdsWithin_le_nhds)
+    (eventually_of_mem (Ioo_mem_nhdsLT (neg_lt_self hr)) fun t ht ↦ h t ?_)
+  rw [mem_ball_zero_iff, PiLp.norm_single, Real.norm_eq_abs]
+  exact abs_lt.2 ht
 
 /-- On a set where `|x₀| ≤ r` almost everywhere, the variable coefficient `1 + x₀ J` is
 inverse-coercive with constants `(1, 1 + r²)`. -/
@@ -386,33 +411,17 @@ theorem isLeast_isUniformlyEllipticAE_one_add_coord_smul_skew_ball
     IsLeast {Λ | IsUniformlyEllipticAE mu (ball 0 r)
       (fun x ↦ 1 + x 0 • !![(0 : ℝ), -1; 1, 0]) 1 Λ} (1 + r ^ 2) := by
   refine ⟨isUniformlyEllipticAE_one_add_coord_smul_skew
-    (ae_restrict_of_forall_mem measurableSet_ball fun x hx ↦
-      (PiLp.norm_apply_le x 0).trans (mem_ball_zero_iff.1 hx).le), fun Λ hΛ ↦ ?_⟩
-  -- Testing the inverse quadratic bound with `ξ = e₀` gives `1 + x₀² ≤ Λ` almost everywhere.
-  have hae : ∀ᵐ x ∂mu.restrict (ball 0 r), 1 + x 0 ^ 2 ≤ Λ := by
+    (ae_restrict_of_forall_mem measurableSet_ball fun _ ↦ abs_apply_zero_le_of_mem_ball),
+    fun Λ hΛ ↦ ?_⟩
+  -- Testing the inverse quadratic bound with `ξ = e₀` gives `1 + x₀² ≤ Λ` almost everywhere, so
+  -- `min (1 + x₀²) Λ = 1 + x₀²` almost everywhere on the open disc, hence everywhere on it.
+  have hae : (fun x : EuclideanSpace ℝ (Fin 2) ↦ min (1 + x 0 ^ 2) Λ) =ᵐ[mu.restrict (ball 0 r)]
+      fun x ↦ 1 + x 0 ^ 2 := by
     filter_upwards [hΛ.ae_bounds] with x hx
-    have h := hx.2 (EuclideanSpace.single 0 1)
-    rw [dotProduct_mulVec_inv_one_add_smul_skew_self] at h
-    simp only [PiLp.norm_single, norm_one, one_pow, mul_one] at h
-    exact (inv_le_inv₀ (one_pos.trans_le hΛ.le) (by positivity)).1 h
-  -- If `Λ < 1 + r²`, the points `t e₀` with `t < r` close to `r` form a nonempty open set where
-  -- `Λ < 1 + x₀²`, which has positive measure.
-  by_contra hlt
-  set U := ball (0 : EuclideanSpace ℝ (Fin 2)) r ∩ {x | Λ < 1 + x 0 ^ 2}
-  have hUo : IsOpen U := isOpen_ball.inter (isOpen_lt continuous_const (by fun_prop))
-  have hUne : U.Nonempty := by
-    have hlim : Tendsto (fun t : ℝ ↦ 1 + t ^ 2) (𝓝[<] r) (𝓝 (1 + r ^ 2)) :=
-      ((continuous_const.add (continuous_pow 2)).tendsto r).mono_left nhdsWithin_le_nhds
-    obtain ⟨t, ht, htr⟩ := ((hlim.eventually (lt_mem_nhds (not_le.1 hlt))).and
-      (Ioo_mem_nhdsLT (neg_lt_self hr))).exists
-    refine ⟨EuclideanSpace.single 0 t, ?_, by simpa using ht⟩
-    rw [mem_ball_zero_iff, PiLp.norm_single, Real.norm_eq_abs]
-    exact abs_lt.2 htr
-  have : NeZero (mu.restrict U) :=
-    ⟨by rw [Ne, Measure.restrict_eq_zero]; exact (hUo.measure_pos mu hUne).ne'⟩
-  obtain ⟨x, hxΛ, hxU⟩ := ((ae_restrict_of_ae_restrict_of_subset inter_subset_left hae).and
-    (ae_restrict_mem hUo.measurableSet)).exists
-  exact (not_le.2 hxU.2) hxΛ
+    exact min_eq_left (one_add_sq_le_of_inverse_lower_bound (one_pos.trans_le hΛ.le) hx.2)
+  have hpt := mu.eqOn_open_of_ae_eq hae isOpen_ball (by fun_prop) (by fun_prop)
+  exact le_of_forall_single_zero_mem_ball (f := fun t ↦ 1 + t ^ 2) (by fun_prop) hr fun t ht ↦ by
+    simpa using min_eq_left_iff.1 (hpt ht)
 
 /-- **The operator constant of `1 + x₀ J` on a disc.** On the disc `B(0, r)`, `r > 0`, the least
 upper constant `M` for which the variable coefficient `1 + x₀ J` is uniformly elliptic with
@@ -425,22 +434,16 @@ theorem isLeast_uniformlyEllipticOn_one_add_coord_smul_skew_ball {r : ℝ} (hr :
   refine ⟨uniformlyEllipticOn_iff.2 ⟨one_pos, Real.one_le_sqrt.2 (by nlinarith [sq_nonneg r]),
     fun x hx ↦ ⟨fun ξ ↦ ?_, fun η ξ ↦ ?_⟩⟩, fun M hM ↦ ?_⟩
   · rw [Matrix.toQuadraticForm'_apply, dotProduct_mulVec_one_add_smul_skew_self, one_mul]
-  · have hx0 : |x 0| ≤ r := (PiLp.norm_apply_le x 0).trans (mem_ball_zero_iff.1 hx).le
+  · have hx0 := abs_apply_zero_le_of_mem_ball hx
     have hsq : x 0 ^ 2 ≤ r ^ 2 := sq_le_sq' (abs_le.1 hx0).1 (abs_le.1 hx0).2
     refine (abs_dotProduct_mulVec_one_add_smul_skew_le (x 0) η ξ).trans ?_
     gcongr ?_ * _ * _
     exact Real.sqrt_le_sqrt (by linarith)
   -- At the point `t e₀` of the disc, the mixed bound forces `√(1 + t²) ≤ M`; let `t → r`.
-  have hpt : ∀ t ∈ Ioo (-r) r, √(1 + t ^ 2) ≤ M := fun t ht ↦ by
-    have hx : EuclideanSpace.single (0 : Fin 2) t ∈ ball (0 : EuclideanSpace ℝ (Fin 2)) r := by
-      rw [mem_ball_zero_iff, PiLp.norm_single, Real.norm_eq_abs]
-      exact abs_lt.2 ht
-    refine (isLeast_uniformlyEllipticOn_one_add_smul_skew (singleton_nonempty 0) t).2 ?_
-    refine uniformlyEllipticOn_iff.2 ⟨one_pos, hM.le, fun _ _ ↦ ?_⟩
-    simpa using (uniformlyEllipticOn_iff.1 hM).2.2 hx
-  have hlim : Tendsto (fun t : ℝ ↦ √(1 + t ^ 2)) (𝓝[<] r) (𝓝 √(1 + r ^ 2)) :=
-    ((continuous_const.add (continuous_pow 2)).sqrt.tendsto r).mono_left nhdsWithin_le_nhds
-  exact le_of_tendsto hlim (eventually_of_mem (Ioo_mem_nhdsLT (neg_lt_self hr)) hpt)
+  refine le_of_forall_single_zero_mem_ball (f := fun t ↦ √(1 + t ^ 2)) (by fun_prop) hr
+    fun t hx ↦ (isLeast_uniformlyEllipticOn_one_add_smul_skew (singleton_nonempty 0) t).2 ?_
+  refine uniformlyEllipticOn_iff.2 ⟨one_pos, hM.le, fun _ _ ↦ ?_⟩
+  simpa using (uniformlyEllipticOn_iff.1 hM).2.2 hx
 
 end CoordSkew
 
