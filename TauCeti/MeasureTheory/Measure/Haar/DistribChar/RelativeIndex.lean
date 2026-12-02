@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Haar.DistribChar
 public import Mathlib.Algebra.Ring.Subring.Basic
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
@@ -45,30 +46,25 @@ theorem distribHaarChar_inv_eq_relIndex_div (g : G) (K : AddSubgroup A)
   have hUo : IsOpen (U : Set A) := by simpa only [U, AddSubgroup.coe_pointwise_smul] using ho.smul g
   have hUc : IsCompact (U : Set A) := by
     simpa only [U, AddSubgroup.coe_pointwise_smul] using hc.smul g
-  -- Use the additive counterpart of `Subgroup.relIndex_mul_measure_inf` in each subgroup.
-  -- Openness of the containing subgroup suffices for measurability, without Hausdorffness.
-  have hindex (S T : AddSubgroup A) (hS : IsOpen (S : Set A)) (hTo : IsOpen (T : Set A))
-      (hTc : IsCompact (T : Set A)) : (S.relIndex T : ℝ≥0∞) * μ (S ⊓ T : AddSubgroup A) = μ T := by
-    have he : MeasurableEmbedding T.subtype := .subtypeVal hTo.measurableSet
-    have : (S.addSubgroupOf T).FiniteIndex :=
-      ⟨AddSubgroup.relIndex_ne_zero_of_isOpen_of_isCompact hS hTc⟩
-    have : (μ.comap T.subtype).IsAddLeftInvariant := .comap _ he
-    have h := AddSubgroup.index_mul_measure (S.addSubgroupOf T) (he.measurable hS.measurableSet)
-      (μ.comap T.subtype)
-    rwa [he.comap_apply, he.comap_apply, ← AddSubgroup.coe_map,
-      AddSubgroup.addSubgroupOf_map_subtype, Set.image_univ, AddSubgroup.coe_subtype,
-      Subtype.range_coe] at h
-  have hK := hindex U K hUo ho hc
-  have hU := hindex K U ho hUo hUc
-  rw [inf_comm K U] at hU
-  have hI0 : μ (U ⊓ K : AddSubgroup A) ≠ 0 :=
-    (hUo.inter ho |>.measure_pos μ ⟨0, (U ⊓ K).zero_mem⟩).ne'
-  have hIt : μ (U ⊓ K : AddSubgroup A) ≠ ∞ :=
+  let I := U ⊓ K
+  have hIo : IsOpen (I : Set A) := hUo.inter ho
+  have : I.IsFiniteRelIndex K := ⟨AddSubgroup.relIndex_ne_zero_of_isOpen_of_isCompact hIo hc⟩
+  have : I.IsFiniteRelIndex U := ⟨AddSubgroup.relIndex_ne_zero_of_isOpen_of_isCompact hIo hUc⟩
+  have hK := AddSubgroup.relIndex_mul_measure_of_le (inf_le_right : I ≤ K) ho.measurableSet
+    hIo.measurableSet μ
+  have hU := AddSubgroup.relIndex_mul_measure_of_le (inf_le_left : I ≤ U) hUo.measurableSet
+    hIo.measurableSet μ
+  change ((U ⊓ K).relIndex K : ℝ≥0∞) * μ I = μ K at hK
+  change ((U ⊓ K).relIndex U : ℝ≥0∞) * μ I = μ U at hU
+  rw [AddSubgroup.inf_relIndex_right] at hK
+  rw [inf_comm U K, AddSubgroup.inf_relIndex_right] at hU
+  have hI0 : μ I ≠ 0 := (hIo.measure_pos μ ⟨0, I.zero_mem⟩).ne'
+  have hIt : μ I ≠ ∞ :=
     ne_top_of_le_ne_top hc.measure_ne_top (measure_mono inf_le_right)
   have hscaled : μ U = (distribHaarChar A g : ℝ≥0∞) * μ K := by
     simpa only [U, AddSubgroup.coe_pointwise_smul] using (distribHaarChar_mul μ g (K : Set A)).symm
   have hmul : (K.relIndex U : ℝ≥0) = distribHaarChar A g * (U.relIndex K : ℝ≥0) := by
-    have H := congrArg (fun z : ℝ≥0∞ ↦ (z / μ (U ⊓ K : AddSubgroup A)).toNNReal)
+    have H := congrArg (fun z : ℝ≥0∞ ↦ (z / μ I).toNNReal)
       (hU.trans (hscaled.trans (congrArg (_ * ·) hK.symm)))
     simpa only [← mul_assoc, ENNReal.mul_div_cancel_right hI0 hIt, ENNReal.toNNReal_mul,
       ENNReal.toNNReal_natCast, ENNReal.toNNReal_coe] using H
@@ -85,6 +81,22 @@ theorem distribHaarChar_inv_eq_relIndex_of_smul_le (g : G) (K : AddSubgroup A)
   rw [distribHaarChar_inv_eq_relIndex_div g K hc ho, AddSubgroup.relIndex_eq_one.mpr hle,
     Nat.cast_one, div_one]
 
+/-- An automorphism sending a compact open additive subgroup strictly into itself has Haar
+scaling factor at most `1/2`. -/
+theorem distribHaarChar_le_inv_two_of_smul_lt (g : G) (K : AddSubgroup A)
+    (hc : IsCompact (K : Set A)) (ho : IsOpen (K : Set A)) (hlt : g • K < K) :
+    distribHaarChar A g ≤ (2 : ℝ≥0)⁻¹ := by
+  have he := distribHaarChar_inv_eq_relIndex_of_smul_le g K hc ho hlt.le
+  have hp := distribHaarChar_pos (A := A) (g := g)
+  have hgo : IsOpen ((g • K : AddSubgroup A) : Set A) := by
+    simpa only [AddSubgroup.coe_pointwise_smul] using ho.smul g
+  have hne := AddSubgroup.relIndex_ne_zero_of_isOpen_of_isCompact hgo hc
+  have hone : (g • K).relIndex K ≠ 1 := mt AddSubgroup.relIndex_eq_one.mp hlt.not_ge
+  have htwo : 2 ≤ (g • K).relIndex K := by omega
+  have htwo' : (2 : ℝ≥0) ≤ ((g • K).relIndex K : ℝ≥0) := by exact_mod_cast htwo
+  have h := (inv_le_inv₀ (inv_pos.mpr hp) (by norm_num : (0 : ℝ≥0) < 2)).mpr (htwo'.trans he.ge)
+  simpa only [inv_inv] using h
+
 end MeasureTheory
 
 namespace Subring
@@ -92,7 +104,7 @@ namespace Subring
 /-- Multiplication by an integral scalar with nonintegral inverse shrinks the Haar measure
 of a compact open subring by a factor at most `1/2`. The scalar is a unit of the ambient ring,
 not of the subring. -/
-theorem distribHaarChar_le_inv_two_of_inv_not_mem {R : Type*} [Ring R] [TopologicalSpace R]
+theorem distribHaarChar_le_inv_two_of_inv_notMem {R : Type*} [Ring R] [TopologicalSpace R]
     [IsTopologicalAddGroup R] [SeparatelyContinuousMul R] [LocallyCompactSpace R]
     (O : Subring R) (hc : IsCompact (O : Set R)) (ho : IsOpen (O : Set R)) (u : Rˣ)
     (hu : (u : R) ∈ O) (hi : (↑(u⁻¹) : R) ∉ O) :
@@ -108,16 +120,6 @@ theorem distribHaarChar_le_inv_two_of_inv_not_mem {R : Type*} [Ring R] [Topologi
     have h1 : u⁻¹ • (1 : R) ∈ K := AddSubgroup.mem_pointwise_smul_iff_inv_smul_mem.mp (h O.one_mem)
     apply hi
     simpa only [K, Subring.mem_toAddSubgroup, Units.smul_def, smul_eq_mul, mul_one] using h1
-  have he := MeasureTheory.distribHaarChar_inv_eq_relIndex_of_smul_le u K hc ho hle
-  have hp := MeasureTheory.distribHaarChar_pos (A := R) (g := u)
-  have htwo : 2 ≤ (u • K).relIndex K := by
-    have hne : (u • K).relIndex K ≠ 0 := by
-      intro hzero
-      exact (inv_ne_zero hp.ne') (he.trans (by exact_mod_cast hzero))
-    have hone : (u • K).relIndex K ≠ 1 := mt AddSubgroup.relIndex_eq_one.mp hproper
-    omega
-  have htwo' : (2 : ℝ≥0) ≤ ((u • K).relIndex K : ℝ≥0) := by exact_mod_cast htwo
-  have h := (inv_le_inv₀ (inv_pos.mpr hp) (by norm_num : (0 : ℝ≥0) < 2)).mpr (htwo'.trans he.ge)
-  simpa only [inv_inv] using h
+  exact MeasureTheory.distribHaarChar_le_inv_two_of_smul_lt u K hc ho (lt_of_le_not_ge hle hproper)
 
 end Subring
