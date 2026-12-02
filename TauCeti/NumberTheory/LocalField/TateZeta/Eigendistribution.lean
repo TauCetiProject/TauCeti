@@ -287,9 +287,10 @@ theorem localZetaFunctional_mem_eigendistributions (ν : Measure Kˣ) [ν.IsHaar
     localZetaIntegral_comp_mul_left ν _ ω (fun x ↦ coe_normalizedAbsoluteValue_pos x)
       (fun x y ↦ by simp)]
   -- `|a⁻¹| ^ (-s) = ω_{-s}(a⁻¹) = ω_s(a)`, as `ω_{-s} = ω_s⁻¹`.
-  rw [← coe_normalizedAbsCpowCharacter_apply, normalizedAbsCpowCharacter_neg,
-    ContinuousMonoidHom.inv_apply, map_inv, map_inv, inv_inv, Units.val_inv_eq_inv_val, inv_inv]
-  rfl
+  rw [← coe_normalizedAbsCpowCharacter_apply, normalizedAbsCpowCharacter_neg]
+  -- Cancel the inverses on the left and expand `(ω ω_s)(a)` on the right.
+  simp only [MonoidHom.coe_ofClass, ContinuousMonoidHom.mul_apply, ContinuousMonoidHom.inv_apply,
+    map_inv, Units.val_mul, Units.val_inv_eq_inv_val, inv_inv]
 
 /-- The local zeta integral is a nonzero distribution: it takes the value `ν(U(K, c(ω))) ≠ 0` at
 Tate's test vector, the indicator of the unit subgroup on which `ω` is trivial. -/
