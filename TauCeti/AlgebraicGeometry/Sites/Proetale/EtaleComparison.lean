@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.Proetale
+public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Basic
 public import Mathlib.CategoryTheory.Sites.Pullback
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
+import TauCeti.CategoryTheory.Functor.KanExtension.Flat
 import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!
@@ -39,9 +41,12 @@ along the inclusion and pro-étale sheafification exist.
 * `AlgebraicGeometry.Scheme.toProEt`: the inclusion `X.Etale ⥤ X.ProEt`, fully faithful
   (`AlgebraicGeometry.Scheme.toProEtFullyFaithful`), with `toProEt_comp_forget`.
 * `AlgebraicGeometry.Scheme.preservesFiniteLimits_toProEt` and
-  `AlgebraicGeometry.Scheme.isContinuous_toProEt`: the inclusion is a morphism of sites.
+  `AlgebraicGeometry.Scheme.isContinuous_toProEt`: the inclusion is a morphism of sites; it is
+  final (`AlgebraicGeometry.Scheme.final_toProEt`).
 * `AlgebraicGeometry.Scheme.proetalePushforward`, `AlgebraicGeometry.Scheme.proetalePullback`,
   `AlgebraicGeometry.Scheme.proetaleAdjunction`: the direct and inverse images of `ν`.
+* `AlgebraicGeometry.Scheme.preservesFiniteLimits_proetalePullback`: left exactness of `ν^*`
+  for Grothendieck abelian coefficients.
 
 ## References
 
@@ -104,6 +109,11 @@ instance preservesFiniteLimits_toProEt : PreservesFiniteLimits (toProEt X) :=
 instance : RepresentablyFlat (toProEt X) :=
   flat_of_preservesFiniteLimits _
 
+/-- The inclusion of the small étale site into the small pro-étale site is final, as it is
+representably flat. -/
+instance final_toProEt : (toProEt X).Final :=
+  final_of_representablyFlat _
+
 /-- The small pro-étale topology is restricted from the big pro-étale topology on `X`-schemes
 along the forgetful functor. -/
 lemma ProEt.topology_eq_restrictedTopology :
@@ -136,6 +146,8 @@ instance isContinuous_toProEt :
   rw [Functor.isContinuous_iff_coverPreserving]
   exact coverPreserving_toProEt X
 
+section Images
+
 variable (A : Type u') [Category.{v'} A]
 
 /-- The direct image `ν_*` of the morphism of sites `ν : X_proét → X_ét`: the restriction of a
@@ -161,5 +173,25 @@ noncomputable abbrev proetalePullback :
 /-- The inverse image `ν^*` is left adjoint to the direct image `ν_*`. -/
 noncomputable abbrev proetaleAdjunction : proetalePullback X A ⊣ proetalePushforward X A :=
   (toProEt X).sheafAdjunctionContinuous A (smallEtaleTopology X) (ProEt.topology X)
+
+end Images
+
+section Exactness
+
+variable (A : Type u') [Category.{u + 1} A] [Abelian A]
+  [IsGrothendieckAbelian.{u + 1} A]
+local instance : HasColimitsOfSize.{u, u + 1} A :=
+  hasColimitsOfSizeShrink.{u, u + 1, u + 1, u + 1} A
+local instance : AB5OfSize.{u, u + 1} A := AB5OfSize_shrink.{u, u + 1, u + 1, u + 1} A
+variable [HasSheafify (smallEtaleTopology X) A] [HasSheafify (ProEt.topology X) A]
+/-- The inverse image from the étale site to the pro-étale site preserves finite limits
+with Grothendieck abelian coefficients. It is computed by a pointwise filtered colimit
+followed by sheafification. -/
+instance preservesFiniteLimits_proetalePullback : PreservesFiniteLimits (proetalePullback X A) := by
+  have : PreservesFiniteLimits
+      ((toProEt X).op.lan : (X.Etaleᵒᵖ ⥤ A) ⥤ X.ProEtᵒᵖ ⥤ A) :=
+    Functor.lanOp_preservesFiniteLimits_of_representablyFlat (toProEt X)
+  infer_instance
+end Exactness
 
 end AlgebraicGeometry.Scheme

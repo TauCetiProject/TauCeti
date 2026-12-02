@@ -23,10 +23,11 @@ coordinate evaluation (`lp.evalCLM_apply`, `lp.evalCLM_comp_singleContinuousLine
 `lp.leftInverse_evalCLM_singleContinuousLinearMap`, `lp.evalCLM_surjective`) let users compute
 with `lp.evalCLM` without unfolding its construction as a bounded linear map, and the ℓ¹ norm is
 the sum of the norms of the coordinates (`lp.hasSum_norm_one`, and `lp.hasSum_enorm_one` for
-extended norms); for `1 ≤ p` it bounds the `ℓ^p` norm (`lp.norm_le_tsum_norm`). Sequences whose
-coordinates have the same norms have the same `ℓᵖ` norm (`lp.norm_eq_of_forall_norm_eq`); in
-particular the sequence `i ↦ ‖f i‖` of coordinate norms of `f ∈ ℓᵖ` (`lp.normSeq`) has `ℓᵖ` norm
-`‖f‖` (`lp.norm_normSeq`). Coordinates pass to limits: if `fₙ → f` in `ℓᵖ` and each
+extended norms), and the squared ℓ² norm is the sum of their squares (`lp.hasSum_norm_sq`); for
+`1 ≤ p` the ℓ¹ norm bounds the `ℓ^p` norm (`lp.norm_le_tsum_norm`). Sequences whose coordinates
+have the same norms have the same `ℓᵖ` norm (`lp.norm_eq_of_forall_norm_eq`); in particular the
+sequence `i ↦ ‖f i‖` of coordinate norms of `f ∈ ℓᵖ` (`lp.normSeq`) has `ℓᵖ` norm `‖f‖`
+(`lp.norm_normSeq`). Coordinates pass to limits: if `fₙ → f` in `ℓᵖ` and each
 `e (fₙ i)` is `A xₙ` for continuous `e`, `A` and `xₙ → x`, then `e (f i) = A x`
 (`lp.map_apply_eq_of_tendsto`). For Hölder conjugate exponents `p` and `q`, including `1` and `∞`,
 every finite sum of `‖f i‖ ‖g i‖` is at most `‖f‖ ‖g‖` (`lp.sum_norm_mul_norm_le`). For `0 < p ≤ q`
@@ -34,7 +35,9 @@ the `ℓ^q` norm of a sequence is at most its `ℓᵖ` norm (`lp.norm_le_norm_of
 form of Mathlib's inclusion `Memℓp.of_exponent_ge`. A sequence indexed by `ℕ` whose terms are
 bounded by a geometric sequence `C rⁱ` with `0 ≤ r < 1` lies in every `ℓᵖ` with `p ≠ 0`
 (`Memℓp.of_norm_le_geometric`), and for `1 ≤ p` its `ℓᵖ` norm is at most `C (1 - r)⁻¹`
-(`lp.norm_le_of_norm_le_geometric`). Rescaling an infinite linearly independent sequence, an
+(`lp.norm_le_of_norm_le_geometric`). The same membership holds for a sequence indexed by `ℤ`
+bounded by `C r^{|i|}` (`Memℓp.of_norm_le_geometric_natAbs`). Rescaling an infinite linearly
+independent sequence, an
 infinite-dimensional normed space therefore contains, for each `p ≠ 0`, a linearly independent
 sequence in `ℓᵖ` (`lp.exists_linearIndependent`). Membership in `ℓᵖ` is unchanged by a unit scalar
 factor (`IsUnit.memℓp_smul_iff`), and conversely, for `p ≠ 0` the geometric sequence `rⁱ`, or a
@@ -161,6 +164,10 @@ theorem evalCLM_apply [Fact (1 ≤ p)] (i : ι) (x : lp E p) : evalCLM 𝕜 E p 
 /-- The ℓ¹ norm is the sum of the norms of the coordinates. -/
 theorem hasSum_norm_one (y : lp E 1) : HasSum (fun i ↦ ‖y i‖) ‖y‖ := by
   simpa using lp.hasSum_norm (p := 1) (by simp) y
+
+/-- The square of the ℓ² norm is the sum of the squared norms of the coordinates. -/
+theorem hasSum_norm_sq (y : lp E 2) : HasSum (fun i ↦ ‖y i‖ ^ 2) (‖y‖ ^ 2) := by
+  simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using lp.hasSum_norm (p := 2) (by simp) y
 
 /-- **The `ℓᵖ` norms decrease in the exponent.** For `0 < p ≤ q`, a sequence `f ∈ ℓᵖ` lies in
 `ℓ^q` (`Memℓp.of_exponent_ge`), and its `ℓ^q` norm is at most its `ℓᵖ` norm. More generally, the
@@ -705,6 +712,26 @@ theorem Memℓp.of_norm_le_geometric {f : ∀ i, E i} (hr0 : 0 ≤ r) (hr1 : r <
   rcases eq_or_ne p ∞ with rfl | hptop
   · exact (hgeom 1 (by simp)).of_exponent_ge le_top
   · exact hgeom p (ENNReal.toReal_pos hp hptop)
+
+/-- A two-sided sequence whose terms are bounded by `C r^{|i|}` with `0 ≤ r < 1` lies in every
+`ℓᵖ` with `p ≠ 0`. -/
+theorem Memℓp.of_norm_le_geometric_natAbs {G : ℤ → Type*} [∀ i, NormedAddCommGroup (G i)]
+    {f : ∀ i, G i} (hr0 : 0 ≤ r) (hr1 : r < 1) (hf : ∀ i, ‖f i‖ ≤ C * r ^ i.natAbs)
+    (hp : p ≠ 0) : Memℓp f p := by
+  -- Each half of the sequence is dominated by the geometric sequence `C rⁱ`.
+  have hnat := Memℓp.of_norm_le_geometric (f := fun i : ℕ ↦ f i) hr0 hr1 (fun i ↦ hf i) hp
+  have hneg := Memℓp.of_norm_le_geometric (f := fun i : ℕ ↦ f (-i)) hr0 hr1
+    (fun i ↦ (hf (-i)).trans_eq (by rw [Int.natAbs_neg, Int.natAbs_natCast])) hp
+  rcases p.trichotomy with rfl | rfl | hp'
+  · exact absurd rfl hp
+  · obtain ⟨A, hA⟩ := memℓp_infty_iff.1 hnat
+    obtain ⟨B, hB⟩ := memℓp_infty_iff.1 hneg
+    refine memℓp_infty ⟨max A B, ?_⟩
+    rintro _ ⟨i, rfl⟩
+    obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg i
+    · exact le_max_of_le_left (hA ⟨n, rfl⟩)
+    · exact le_max_of_le_right (hB ⟨n, rfl⟩)
+  · exact memℓp_gen (Summable.of_nat_of_neg (hnat.summable hp') (hneg.summable hp'))
 
 /-- For `1 ≤ p`, a sequence in `ℓᵖ` whose terms are bounded by a geometric sequence `C rⁱ` with
 `0 ≤ r < 1` has `ℓᵖ` norm at most `C (1 - r)⁻¹`. -/

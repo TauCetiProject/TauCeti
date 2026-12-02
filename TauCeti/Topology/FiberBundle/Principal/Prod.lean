@@ -204,15 +204,22 @@ variable [TopologicalSpace B] [TopologicalSpace G] [TopologicalSpace H]
   [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)] [FiberBundle G P]
   [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)] [FiberBundle H Q]
 
-/-- The fibre product of two fibre bundles with model fibres `G` and `H` is a fibre bundle with
-model fibre `G × H`: Mathlib's fibrewise product `FiberBundle.prod`, whose trivializations are
-the products of trivializations of `P` and `Q`. The junk values of the inverse trivializations
-outside their base sets are the points with coordinate `1` in the preferred trivializations. -/
-noncomputable instance instFiberBundle [One G] [One H] : FiberBundle (G × H) (FiberProd P Q) :=
-  letI : ∀ b, Zero (P b) := fun b ↦ ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
-  letI : ∀ b, Zero (Q b) := fun b ↦ ⟨(FiberBundle.homeomorphAt H Q b).symm 1⟩
-  FiberBundle.prod G P H Q
+/-- Use the point with coordinate `1` in `FiberBundle.homeomorphAt` as the off-domain
+value for inverse trivializations. This is not a global `Zero` instance. -/
+@[instance_reducible] noncomputable def zeroFromOne [One G] (b : B) : Zero (P b) :=
+  ⟨(FiberBundle.homeomorphAt G P b).symm 1⟩
 
+/-- The point chosen by `zeroFromOne` has coordinate `1` in the preferred trivialization. -/
+@[simp]
+theorem zeroFromOne_apply [One G] (b : B) :
+    (zeroFromOne (G := G) (P := P) b).zero = (FiberBundle.homeomorphAt G P b).symm 1 := by rfl
+
+/-- The fibre product is a fibre bundle via `FiberBundle.prod`, using `zeroFromOne`
+for the off-domain values of inverse trivializations. -/
+noncomputable instance instFiberBundle [One G] [One H] : FiberBundle (G × H) (FiberProd P Q) :=
+  letI : ∀ b, Zero (P b) := zeroFromOne (G := G)
+  letI : ∀ b, Zero (Q b) := zeroFromOne (G := H)
+  FiberBundle.prod G P H Q
 variable [Group G] [Group H] [∀ b, MulAction Gᵐᵒᵖ (P b)] [∀ b, MulAction Hᵐᵒᵖ (Q b)]
 
 /-- **The fibre product of principal bundles is principal**: for a principal `G`-bundle `P` and a

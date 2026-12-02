@@ -86,6 +86,10 @@ commutative exactly when `Γ` is (`isMulCommutative_iff`).
 * `TauCeti.completedGroupAlgebra.exists_mem_span_range_of_proj_eq`,
   `TauCeti.completedGroupAlgebra.dense_span_range_of`: every element agrees at any given level
   with an `R`-linear combination of group elements, so the span of the group elements is dense.
+* `TauCeti.completedGroupAlgebra.linearMap_ext_of_continuous`,
+  `TauCeti.completedGroupAlgebra.algHom_ext_of_continuous`: continuous linear maps and continuous
+  algebra homomorphisms out of `R[[Γ]]` into a Hausdorff space agree once they agree on the group
+  elements.
 * `TauCeti.completedGroupAlgebra.isUniformInducing_coeffFamily`: over a uniform coefficient ring,
   the uniformity of the completed group algebra is the one induced along the coefficient map,
   and the algebra is a uniform additive group when `R` is.
@@ -502,6 +506,27 @@ theorem dense_span_range_of :
     rw [← mapDomain_mapOfLE_proj (hV U hU) y, hyx, mapDomain_mapOfLE_proj]
   rw [coeffFamily_apply, this, ← coeffFamily_apply]
   exact mem_of_mem_nhds (hs U)
+
+variable {R Γ}
+
+/-- **Continuous linear maps out of `R[[Γ]]` are determined by the group elements.** Two
+continuous `R`-linear maps from the completed group algebra to a Hausdorff module agree once they
+agree on every group element, since the group elements span a dense submodule. -/
+theorem linearMap_ext_of_continuous {M : Type*} [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+    [T2Space M] {f g : completedGroupAlgebra R Γ →ₗ[R] M} (hf : Continuous f) (hg : Continuous g)
+    (h : ∀ γ : Γ, f (of R Γ γ) = g (of R Γ γ)) : f = g :=
+  LinearMap.coe_injective <| hf.ext_on (dense_span_range_of R Γ) hg <|
+    LinearMap.eqOn_span' (Set.forall_mem_range.2 h)
+
+/-- **Continuous algebra homomorphisms out of `R[[Γ]]` are determined by the group elements.**
+Two continuous `R`-algebra homomorphisms from the completed group algebra to a Hausdorff
+`R`-algebra agree once they agree on every group element. -/
+theorem algHom_ext_of_continuous {A : Type*} [Semiring A] [Algebra R A] [TopologicalSpace A]
+    [T2Space A] {f g : completedGroupAlgebra R Γ →ₐ[R] A} (hf : Continuous f) (hg : Continuous g)
+    (h : ∀ γ : Γ, f (of R Γ γ) = g (of R Γ γ)) : f = g :=
+  AlgHom.toLinearMap_injective (linearMap_ext_of_continuous hf hg h)
+
+variable (R Γ)
 
 section FiniteQuotients
 

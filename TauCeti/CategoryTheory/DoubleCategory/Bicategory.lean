@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.CatEnriched
 public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
-public import TauCeti.CategoryTheory.DoubleCategory.Globular
+public import TauCeti.CategoryTheory.DoubleCategory.Globular.Basic
 
 /-!
 # The globular strict bicategories of a double category
@@ -133,6 +133,16 @@ theorem whiskerLeft_cell (f : a ⟶ b) {g h : b ⟶ c} (α : g ⟶ h) :
 theorem whiskerRight_cell {f g : a ⟶ b} (α : f ⟶ g) (h : b ⟶ c) :
     (α ▷ h).cell = D.hComp α.cell (D.vId h.edge) :=
   (rfl)
+
+/-- Horizontal pasting of globular cells is horizontal composition in the associated
+bicategory. -/
+@[simp]
+theorem hComp_cell {f f' : a ⟶ b} {g g' : b ⟶ c} (α : f ⟶ f') (β : g ⟶ g') :
+    (α ▷ g ≫ f' ◁ β).cell = D.hComp α.cell β.cell := by
+  erw [HorizontalGlobular.comp_cell]
+  simp only [whiskerRight_cell, whiskerLeft_cell,
+    D.interchange, D.vComp_vId, D.vId_vComp, hComp_cast_cast, Cell.cast_cast]
+  rfl
 
 end HorizontalBicategory
 
@@ -262,3 +272,36 @@ theorem comp_mapHorizontalBicategory {O₃ : Type u₃} {H₃ : Category.{h₃} 
     exact (eqToIso_trans _ _).symm
 
 end TauCeti.StrictDoubleFunctor
+
+namespace CategoryTheory.StrictPseudofunctor
+
+open TauCeti TauCeti.StrictDoubleCategory TauCeti.DoubleCategoryStruct
+open scoped Bicategory
+
+universe s₁ s₂ u₁ u₂ h₁ h₂ v₁ v₂
+
+variable {O₁ : Type u₁} {H₁ : Category.{h₁} O₁} {V₁ : Category.{v₁} O₁}
+  {O₂ : Type u₂} {H₂ : Category.{h₂} O₂} {V₂ : Category.{v₂} O₂}
+  {D₁ : StrictDoubleCategory.{s₁} O₁ H₁ V₁} {D₂ : StrictDoubleCategory.{s₂} O₂ H₂ V₂}
+
+/-- A strict 2-functor on horizontal globular bicategories preserves horizontal pasting,
+with the boundary transport supplied by its strict composition law. -/
+@[simp]
+theorem map_hComp_cell (F : StrictPseudofunctor D₁.HorizontalBicategory D₂.HorizontalBicategory)
+    {a b c : D₁.HorizontalBicategory} {p r : a ⟶ b} {q t : b ⟶ c}
+    (α : p ⟶ r) (β : q ⟶ t) :
+    (F.map₂ (⟨D₁.hComp α.cell β.cell⟩ : p ≫ q ⟶ r ≫ t)).cell =
+      (D₂.hComp (F.map₂ α).cell (F.map₂ β).cell).cast
+        (congrArg (HorizontalGlobular.edge (D := D₂)) (F.map_comp p q)).symm
+        (congrArg (HorizontalGlobular.edge (D := D₂)) (F.map_comp r t)).symm rfl rfl := by
+  have h := F.map₂_comp (α ▷ q) (r ◁ β)
+  rw [F.map₂_whisker_right, F.map₂_whisker_left] at h
+  simp only [Category.assoc, Iso.inv_hom_id_assoc] at h
+  simp only [F.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv] at h
+  rw [← Category.assoc (F.map₂ α ▷ _) (_ ◁ F.map₂ β)] at h
+  have hc := congrArg HorizontalGlobular.Hom.cell h
+  erw [HorizontalGlobular.eqToHom_comp_eqToHom_cell, HorizontalBicategory.hComp_cell] at hc
+  rw [HorizontalGlobular.hom_ext (HorizontalBicategory.hComp_cell α β)] at hc
+  exact hc
+
+end CategoryTheory.StrictPseudofunctor

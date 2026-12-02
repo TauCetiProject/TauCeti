@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.Spectrum.Mixed.Basic
 public import TauCeti.Analysis.PDE.Spectrum.MinMax
 public import TauCeti.Analysis.PDE.Spectrum.Operator.Mixed
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
-import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 
 /-!
 # The min–max principle for the mixed eigenvalues
@@ -53,10 +52,10 @@ part**. Let the form be symmetric on `H¹_Γ(Ω)` and coercive there after a shi
 let `Γ'` miss `Ω`. Then `H¹_{Γ'}(Ω)` is a subspace of `H¹_Γ(Ω)`, so every subspace admissible in the
 min–max for `Γ'` is admissible for `Γ`, and since both infima are attained, `λₖ(Γ) ≤ λₖ(Γ')`
 (`TauCeti.PDE.mixedEigenvalue_mono`). For `-Δ`, again under the Rellich property on a nonempty
-domain, the eigenvalues for `Γ = ∅`, for `Γ` and for `∂Ω` are therefore ordered: `0 = λ₀(∅)`
-when `Ω` is moreover bounded (`TauCeti.PDE.mixedEigenvalue_laplacian_empty_zero`), and
-`λₖ(Γ) ≤ λₖ(∂Ω)` for every `Γ ⊆ ∂Ω`
-(`TauCeti.PDE.mixedEigenvalue_laplacian_le_dirichletEigenvalue`). For instance, on `(0, 1)` with
+domain, the eigenvalues for `Γ` and for `∂Ω` are therefore ordered: `λₖ(Γ) ≤ λₖ(∂Ω)` for every
+`Γ ⊆ ∂Ω` (`TauCeti.PDE.mixedEigenvalue_laplacian_le_dirichletEigenvalue`), while `λ₀(∅) = 0` on
+every nonempty bounded `Ω` (`TauCeti.PDE.mixedEigenvalue_laplacian_empty_zero`, in
+`TauCeti.Analysis.PDE.Spectrum.Mixed.ZeroEnergy`). For instance, on `(0, 1)` with
 `Γ = {0}` the least Neumann, mixed and Dirichlet eigenvalues are `0`, `π² / 4` and `π²`.
 
 The **bottom of the mixed spectrum** is identified as well. Under the Rellich property, on a
@@ -66,10 +65,11 @@ no shift, `λ₀(Γ)` is the first mixed eigenvalue `TauCeti.PDE.firstMixedEigen
 isometric to a bounded Lipschitz domain, and `Γ` missing `Ω` and meeting the boundary in a set of
 positive surface measure, `λ₀(Γ) > 0` and `1 / √λ₀(Γ)` is the optimal Poincaré–Friedrichs
 constant. Under the Rellich property, on a nonempty preconnected `Ω` of finite measure and for
-every `Γ` missing `Ω`, `λ₁(Γ) > 0` (`TauCeti.PDE.mixedEigenvalue_laplacian_one_pos`): the
-functions of zero energy are the constants, which span a single line. For `Γ = ∅` on a bounded
-`Ω` this gives `λ₀(∅) = 0 < λ₁(∅)`, so `0` occurs once in the min–max sequence; the
-identification of `λ₁(∅)` with the least Rayleigh quotient of mean zero is in
+every `Γ` missing `Ω`, `λ₁(Γ) > 0` (`TauCeti.PDE.mixedEigenvalue_laplacian_one_pos`, in
+`TauCeti.Analysis.PDE.Spectrum.Mixed.ZeroEnergy`): the functions of zero energy are the
+constants, which span a single line. For `Γ = ∅` on a bounded `Ω` this gives
+`λ₀(∅) = 0 < λ₁(∅)`, so `0` occurs once in the min–max sequence; the identification of `λ₁(∅)`
+with the least Rayleigh quotient of mean zero is in
 `TauCeti.Analysis.PDE.Neumann.SecondEigenvalue`.
 
 On a nonempty bounded Lipschitz domain the Rellich property holds
@@ -94,8 +94,7 @@ with no further hypothesis
 * `TauCeti.PDE.mixedEigenvalue_mono`: monotonicity in `Γ`.
 * `TauCeti.PDE.exists_hilbertBasis_mixedEigenvalue_laplacian`,
   `TauCeti.PDE.mixedEigenvalue_laplacian_nonneg`, `TauCeti.PDE.mixedEigenvalue_laplacian_mono`,
-  `TauCeti.PDE.mixedEigenvalue_laplacian_le_dirichletEigenvalue` and
-  `TauCeti.PDE.mixedEigenvalue_laplacian_empty_zero`,
+  `TauCeti.PDE.mixedEigenvalue_laplacian_le_dirichletEigenvalue`,
   `TauCeti.PDE.monotone_mixedEigenvalue_laplacian` and
   `TauCeti.PDE.spectrum_mixedOperator_laplacian_eq_range`: the mixed Laplacian `-Δ_Γ`.
 * `TauCeti.PDE.mixedEigenvalue_zero_eq_firstMixedEigenvalue`: `λ₀(Γ)` is the first mixed
@@ -104,7 +103,6 @@ with no further hypothesis
   `isLeast_norm_value_le_mul_norm_gradient_inv_sqrt_mixedEigenvalue_zero_of_isLipschitzDomainWith`:
   for `Γ` of positive surface measure, `λ₀(Γ) > 0` is the reciprocal of the square of the optimal
   Poincaré–Friedrichs constant.
-* `TauCeti.PDE.mixedEigenvalue_laplacian_one_pos`: `λ₁(Γ) > 0` on a preconnected domain.
 * `TauCeti.PDE.exists_hilbertBasis_mixedEigenvalue_laplacian_of_isLipschitzDomain`,
   `TauCeti.PDE.isLeast_mixedEigenvalue_laplacian_of_isLipschitzDomain` and
   `TauCeti.PDE.mixedEigenvalue_laplacian_spectrum_of_isLipschitzDomain`: the mixed Laplacian on a
@@ -522,7 +520,7 @@ section Laplacian
 variable [DecidableEq ι]
 
 /-- The mixed form of `-Δ` shifted by `1` is the inner product of `H¹(Ω)`, hence coercive. -/
-private theorem isCoercive_mixedForm_laplacian_one :
+theorem isCoercive_mixedForm_laplacian_one :
     IsCoercive (mixedForm (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
       (1 : Matrix ι ι ℝ)) Γ 1) :=
   isCoercive_mixedForm _ (lt_min one_pos one_pos)
@@ -547,17 +545,35 @@ theorem exists_hilbertBasis_mixedEigenvalue_laplacian [Nonempty ι] (hΓ : Disjo
     hOmega
   exact ⟨basis, u, hvalue, fun k v ↦ by rw [← energyFormH1_one_zero_zero_eq_inner, heq]⟩
 
-/-- **The mixed eigenvalues of `-Δ` are nonnegative**: `λₖ(Γ) = ∫_Ω |∇uₖ|²` for an eigenfunction
-`uₖ` of unit `L²` norm. -/
-theorem mixedEigenvalue_laplacian_nonneg [Nonempty ι] (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
-    (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) (k : ℕ) :
+/-- Every constant `C` admissible in the min–max of `-Δ` is nonnegative: an admissible subspace
+contains a function `v` with nonzero value, and `0 ≤ ‖∇v‖² ≤ C ‖v‖²`. -/
+theorem nonneg_of_mem_mixedEigenvalue_laplacian_set {k : ℕ} {C : ℝ}
+    (hC : ∃ W : Submodule ℝ (W1pVanishingOn mu Omega 2 Γ),
+      k + 1 ≤ Module.finrank ℝ
+        (W.map (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := 2) (Γ := Γ)).toLinearMap) ∧
+        ∀ v ∈ W, energyFormH1 (fun _ ↦ 1) 0 0 (v : W1p mu Omega 2) (v : W1p mu Omega 2) ≤
+          C * ‖W1p.value (v : W1p mu Omega 2)‖ ^ 2) :
+    0 ≤ C := by
+  obtain ⟨W, hW, hCW⟩ := hC
+  have hne : W.map (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := 2)
+      (Γ := Γ)).toLinearMap ≠ ⊥ := by
+    intro h
+    rw [h, finrank_bot] at hW
+    omega
+  obtain ⟨_, ⟨v, hv, rfl⟩, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
+  have hpos : 0 < ‖W1p.value (v : W1p mu Omega 2)‖ ^ 2 :=
+    pow_pos (norm_pos_iff.2 (by simpa [W1pVanishingOn.valueL_apply] using hv0)) 2
+  have h := hCW v hv
+  rw [energyFormH1_one_zero_zero_eq_inner, real_inner_self_eq_norm_sq] at h
+  exact nonneg_of_mul_nonneg_left ((sq_nonneg _).trans h) hpos
+
+/-- **The mixed eigenvalues of `-Δ` are nonnegative**, for every open set `Ω`, every `Γ` and every
+`k`, with no Rellich property: every admissible constant is nonnegative
+(`TauCeti.PDE.nonneg_of_mem_mixedEigenvalue_laplacian_set`), and an empty infimum is `0`. -/
+theorem mixedEigenvalue_laplacian_nonneg (k : ℕ) :
     0 ≤ mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0 k := by
-  obtain ⟨basis, u, hvalue, heq⟩ := exists_hilbertBasis_mixedEigenvalue_laplacian hΓ hK hOmega
-  have h := heq k (u k)
-  rw [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq, hvalue, basis.orthonormal.1 k,
-    one_pow, mul_one] at h
-  exact h ▸ sq_nonneg _
+  rw [mixedEigenvalue_def]
+  exact Real.sInf_nonneg fun _ hC ↦ nonneg_of_mem_mixedEigenvalue_laplacian_set hC
 
 /-- The mixed eigenvalues of `-Δ` are nondecreasing: `λ₀(Γ) ≤ λ₁(Γ) ≤ ⋯`. -/
 theorem monotone_mixedEigenvalue_laplacian [Nonempty ι] (hΓ : Disjoint Γ Omega)
@@ -596,50 +612,6 @@ theorem mixedEigenvalue_laplacian_le_dirichletEigenvalue [Nonempty ι]
     mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0 k ≤ dirichletEigenvalue mu Omega (fun _ ↦ 1) 0 0 k :=
   (mixedEigenvalue_laplacian_mono hΓ (disjoint_frontier_iff_isOpen.2 Omega.isOpen) hK hOmega
     k).trans_eq (mixedEigenvalue_frontier k)
-
-/-- **The least mixed eigenvalue of `-Δ` with `Γ = ∅` is `0`** (the Neumann eigenvalue where
-`H¹_∅(Ω) = H¹(Ω)`). On a nonempty bounded domain with the Rellich property, `λ₀(∅) = 0`, with the
-constants as eigenfunctions. -/
-theorem mixedEigenvalue_laplacian_empty_zero [Nonempty ι]
-    (hb : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
-    (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
-    mixedEigenvalue mu Omega ∅ (fun _ ↦ 1) 0 0 0 = 0 := by
-  obtain ⟨k, hk⟩ := spectrum_mixedOperator_laplacian_eq_range (empty_disjoint _) hK hOmega ▸
-    (isLeast_spectrum_mixedOperator_laplacian_empty hb hOmega).1
-  refine le_antisymm ?_ (mixedEigenvalue_laplacian_nonneg (empty_disjoint _) hK hOmega 0)
-  exact hk ▸ monotone_mixedEigenvalue_laplacian (empty_disjoint _) hK hOmega k.zero_le
-
-/-- **On a connected domain the second mixed eigenvalue of `-Δ` is positive.** On a nonempty
-preconnected open set of finite measure with the Rellich property, for every `Γ` missing `Ω`,
-`λ₁(Γ) > 0`. In particular, for `Γ = ∅` on a bounded `Ω`,
-`λ₀(∅) = 0 < λ₁(∅)` (`TauCeti.PDE.mixedEigenvalue_laplacian_empty_zero`), so `0` occurs once in
-the min–max sequence. -/
-theorem mixedEigenvalue_laplacian_one_pos [Nonempty ι]
-    [IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι)))] (hΓ : Disjoint Γ Omega)
-    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
-    (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
-    (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
-    0 < mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0 1 := by
-  refine (mixedEigenvalue_laplacian_nonneg hΓ hK hOmega 1).lt_of_ne' fun h ↦ ?_
-  obtain ⟨W, hW, hC⟩ := (isLeast_mixedEigenvalue _ isCoercive_mixedForm_laplacian_one hΓ
-    (fun _ _ ↦ energyFormH1_one_zero_zero_comm _ _) hK hOmega 1).1
-  -- A subspace on which `∫_Ω |∇v|² ≤ 0` consists of functions with vanishing gradient, which are
-  -- constant on the preconnected `Ω`, so its values lie on the line of the constants.
-  have hle : W.map (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := 2)
-      (Γ := Γ)).toLinearMap ≤ ℝ ∙ W1p.value (W1p.const 1 : W1p mu Omega 2) := by
-    rintro _ ⟨v, hv, rfl⟩
-    have hv' := hC v hv
-    rw [h, zero_mul, energyFormH1_one_zero_zero_eq_inner, real_inner_self_eq_norm_sq] at hv'
-    obtain ⟨c, hc⟩ := W1p.exists_eq_const_of_gradient_eq_zero hconn
-      (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm hv' (sq_nonneg _))))
-    -- `Lp.const` is linear, so the constant `c` is `c` times the constant `1`.
-    refine Submodule.mem_span_singleton.2 ⟨c, ?_⟩
-    simpa [hc] using ((Lp.constₗ 2 (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) ℝ).map_smul
-      c (1 : ℝ)).symm
-  have hrank := (Submodule.finrank_mono hle).trans (finrank_span_le_card _)
-  simp only [Set.toFinset_singleton, Finset.card_singleton] at hrank
-  omega
 
 section LipschitzDomainWith
 
@@ -780,7 +752,7 @@ theorem mixedEigenvalue_laplacian_spectrum_of_isLipschitzDomain :
   have hK := W1p.isCompactOperator_valueL_of_isLipschitzDomain (mu := mu) (p := 2) hΩ hb
   have hsymm (u v : W1pVanishingOn mu Omega 2 Γ) :=
     energyFormH1_one_zero_zero_comm (u : W1p mu Omega 2) v
-  exact ⟨mixedEigenvalue_laplacian_nonneg hΓ hK hOmega 0,
+  exact ⟨mixedEigenvalue_laplacian_nonneg 0,
     monotone_mixedEigenvalue _ isCoercive_mixedForm_laplacian_one hΓ hsymm hK hOmega,
     tendsto_mixedEigenvalue_atTop _ isCoercive_mixedForm_laplacian_one hΓ hsymm hK hOmega,
     exists_ne_zero_forall_energyFormH1_eq_iff_exists_mixedEigenvalue_eq _

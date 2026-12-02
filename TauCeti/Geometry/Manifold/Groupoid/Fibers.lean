@@ -16,7 +16,9 @@ every object `x : C` is a regular value of both the source projection `Quiver.To
 target projection `Quiver.Total.right`. Applying `TauCeti.regularFiberChartedSpace` equips every
 source fibre `{a : Quiver.Total C // a.left = x}` and every target fibre
 `{a : Quiver.Total C // a.right = x}` with an embedded smooth submanifold structure of dimension
-`d - m` whose tangent space inside `TangentSpace J a` is `ker(ds_a)` or `ker(dt_a)`.
+`d - m` whose tangent space inside `TangentSpace J a` is `ker(ds_a)` or `ker(dt_a)`; these kernels
+have dimension `d - m` (`IsLieGroupoid.finrank_ker_mfderiv_source_add`,
+`IsLieGroupoid.finrank_ker_mfderiv_target_add`).
 
 Even when the total-arrow manifold `Quiver.Total C` is non-Hausdorff:
 
@@ -123,6 +125,12 @@ theorem range_mfderiv_coe_sourceFiber (x : C) :
   range_mfderiv_coe_regularFiber (m := ∞) (by simp) (contMDiff_source I J C)
     BoundarylessManifold.isInteriorPoint (isRegularValue_source I J x)
 
+/-- The source kernel `ker ds_a` of a Lie groupoid has dimension `dim(arrows) - dim(objects)`. -/
+theorem finrank_ker_mfderiv_source_add (a : Quiver.Total C) :
+    finrank ℝ (mfderiv J I (Quiver.Total.left : Quiver.Total C → C) a).ker + finrank ℝ E =
+      finrank ℝ E' :=
+  (isRegularPoint_iff.2 (surjective_mfderiv_source I J C a)).finrank_ker_mfderiv_add_finrank
+
 include I J in
 /-- Every source fibre of a Lie groupoid is closed in `Quiver.Total C`, since `C` is Hausdorff. -/
 theorem isClosed_sourceFiber (x : C) : IsClosed {a : Quiver.Total C | a.left = x} :=
@@ -176,6 +184,12 @@ theorem range_mfderiv_coe_targetFiber (x : C) :
         (mfderiv J I (Quiver.Total.right : Quiver.Total C → C) a.val).ker :=
   range_mfderiv_coe_regularFiber (m := ∞) (by simp) (contMDiff_target I J C)
     BoundarylessManifold.isInteriorPoint (isRegularValue_target I J x)
+
+/-- The target kernel `ker dt_a` of a Lie groupoid has dimension `dim(arrows) - dim(objects)`. -/
+theorem finrank_ker_mfderiv_target_add (a : Quiver.Total C) :
+    finrank ℝ (mfderiv J I (Quiver.Total.right : Quiver.Total C → C) a).ker + finrank ℝ E =
+      finrank ℝ E' :=
+  (isRegularPoint_iff.2 (surjective_mfderiv_target I J C a)).finrank_ker_mfderiv_add_finrank
 
 include I J in
 /-- Every target fibre of a Lie groupoid is closed in `Quiver.Total C`, since `C` is Hausdorff. -/

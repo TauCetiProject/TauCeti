@@ -8,6 +8,8 @@ module
 public import TauCeti.Combinatorics.Tiling.Lozenge.Region.Basic
 public import Mathlib.Analysis.Convex.Topology
 public import Mathlib.Topology.LocallyFinite
+public import Mathlib.Topology.Connected.LocallyPathConnected
+import TauCeti.Analysis.Convex.PathConnected
 import TauCeti.Topology.Connected.Basic
 import Mathlib.Analysis.Convex.Combination
 import Mathlib.Topology.MetricSpace.ProperSpace.Real
@@ -26,7 +28,7 @@ integer data of two faces whose triangles meet differ by at most one in each of 
 two such faces share a vertex (`TauCeti.TriFace.exists_mem_vertices_of_triangle_inter_nonempty`).
 The triangles are compact and form a locally finite family (`TauCeti.TriFace.isCompact_triangle`,
 `TauCeti.TriFace.locallyFinite_triangle`), so the union of the faces of every region, finite or
-infinite, is closed (`TauCeti.isClosed_regionUnion`).
+infinite, is closed (`TauCeti.isClosed_regionUnion`) and locally path-connected.
 
 **Connectedness.** If the union of the faces of `R` is preconnected, then `R` is connected through
 its edges (`TauCeti.IsConnectedRegion.of_isPreconnected_regionUnion`): as the triangles are
@@ -34,7 +36,11 @@ closed and locally finite, any two faces of `R` are joined by a chain of faces o
 consecutive triangles meet (`IsPreconnected.transGen_of_iUnion_of_isClosed`), and consecutive
 faces of such a chain share a vertex
 (`TauCeti.TriFace.exists_mem_vertices_of_triangle_inter_nonempty`). This is the first step of
-the passage from topological to combinatorial simple connectivity.
+the passage from topological to combinatorial simple connectivity. Conversely, a walk in the
+region graph starting at a vertex of `regionVertices R` gives a path in the geometric union
+by joining adjacent vertices within a face.
+For a nonempty region, path connectedness of the union is therefore equivalent to graph
+connectedness (`TauCeti.isPathConnected_regionUnion_iff`).
 -/
 
 public section
@@ -159,6 +165,16 @@ theorem isClosed_regionUnion (R : Set TriFace) : IsClosed (regionUnion R) := by
   exact (TriFace.locallyFinite_triangle.comp_injective Subtype.val_injective).isClosed_iUnion
     fun f => (TriFace.isCompact_triangle f).isClosed
 
+/-- The geometric union of the faces of a lozenge region is locally path-connected, even for
+infinite regions. Near any point, the triangles meeting a sufficiently small neighbourhood all
+contain the point. -/
+instance instLocallyPathConnectedSpaceRegionUnion (R : Set TriFace) :
+    LocallyPathConnectedSpace (regionUnion R) := by
+  rw [regionUnion_def, biUnion_eq_iUnion]
+  exact (TriFace.locallyFinite_triangle.comp_injective
+    Subtype.val_injective).locallyPathConnectedSpace_iUnion_of_convex
+      (fun f ↦ (TriFace.isCompact_triangle f.val).isClosed) (fun f ↦ TriFace.convex_triangle f.val)
+
 /-- **A region whose union of faces is preconnected is connected.** If `F(R) ⊆ ℝ²` is
 preconnected, then any two vertices of `R` are joined by a path of edges of `R`. -/
 theorem IsConnectedRegion.of_isPreconnected_regionUnion {R : Set TriFace}
@@ -189,5 +205,45 @@ theorem IsConnectedRegion.of_isPreconnected_regionUnion {R : Set TriFace}
     | single h => exact step hf₀' h
     | tail _ h ih => exact step ih h
   exact key u (hg ▸ huf)
+
+/-- A walk in the region graph starting at a vertex of `regionVertices R` gives a path between
+the corresponding lattice points in the geometric union of faces. -/
+theorem joinedIn_regionUnion_of_reachable {R : Set TriFace} {u v : ℤ × ℤ}
+    (hu : u ∈ regionVertices R) (h : (regionGraph R).Reachable u v) :
+    JoinedIn (regionUnion R) (latticeToReal u) (latticeToReal v) := by
+  obtain ⟨p⟩ := h
+  induction p with
+  | nil => exact JoinedIn.refl (latticeToReal_mem_regionUnion hu)
+  | @cons a b c hab _ ih =>
+    obtain ⟨e, he, hend⟩ := regionGraph_adj.1 hab
+    obtain ⟨f, hf, hef⟩ := mem_regionEdges.1 he
+    have ha : a ∈ f.vertices :=
+      TriFace.mem_vertices_of_mem_endpoints hef (hend ▸ Sym2.mem_mk_left a b)
+    have hb : b ∈ f.vertices :=
+      TriFace.mem_vertices_of_mem_endpoints hef (hend ▸ Sym2.mem_mk_right a b)
+    have ha' := TriFace.latticeToReal_mem_triangle ha
+    have hb' := TriFace.latticeToReal_mem_triangle hb
+    have hp := ((TriFace.convex_triangle f).isPathConnected ⟨_, ha'⟩).joinedIn _ ha' _ hb'
+    exact (hp.mono fun z hz ↦ mem_regionUnion.2 ⟨f, hf, hz⟩).trans
+      (ih (mem_regionVertices.2 ⟨f, hf, hb⟩))
+
+/-- The geometric union is path connected exactly when the region is nonempty and the graph
+of its lattice vertices and edges is connected. -/
+theorem isPathConnected_regionUnion_iff {R : Set TriFace} :
+    IsPathConnected (regionUnion R) ↔ R.Nonempty ∧ IsConnectedRegion R := by
+  refine ⟨fun h ↦ ?_, fun ⟨⟨f, hf⟩, h⟩ ↦ ?_⟩
+  · obtain ⟨p, hp⟩ := h.nonempty
+    obtain ⟨f, hf, _⟩ := mem_regionUnion.1 hp
+    exact ⟨⟨f, hf⟩, IsConnectedRegion.of_isPreconnected_regionUnion h.isConnected.2⟩
+  · have hfv : f.v ∈ f.vertices := by obtain ⟨v, _ | _⟩ := f <;> simp
+    have hfR : f.v ∈ regionVertices R := mem_regionVertices.2 ⟨f, hf, hfv⟩
+    refine ⟨_, latticeToReal_mem_regionUnion hfR, fun y hy ↦ ?_⟩
+    obtain ⟨g, hg, hyg⟩ := mem_regionUnion.1 hy
+    have hgv : g.v ∈ g.vertices := by obtain ⟨v, _ | _⟩ := g <;> simp
+    have hgR : g.v ∈ regionVertices R := mem_regionVertices.2 ⟨g, hg, hgv⟩
+    have hg' := TriFace.latticeToReal_mem_triangle hgv
+    have hy' := ((TriFace.convex_triangle g).isPathConnected ⟨_, hyg⟩).joinedIn _ hg' _ hyg
+    exact (joinedIn_regionUnion_of_reachable hfR (isConnectedRegion_def.1 h _ hfR _ hgR)).trans
+      (hy'.mono fun z hz ↦ mem_regionUnion.2 ⟨g, hg, hz⟩)
 
 end TauCeti

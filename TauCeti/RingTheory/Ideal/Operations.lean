@@ -58,6 +58,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
 * `LinearMap.apply_mem_of_mem_smul_top`: a linear functional carries `I • M` into `I`.
 * `LinearMap.apply_mem_smul_top_of_mem_smul_top`: a linear map in `I • Hom(M, N)` has values in
   `I • N`.
+* `LinearMap.map_pow_smul_top_le`: a linear map with values in `I • N` raises the `I`-adic
+  filtration.
 * `LinearMap.smul_ker_le_map_ker_comp`, `LinearMap.smul_top_le_range_comp`: if `K` kills the
   cokernel of `φ`, it multiplies `ker l` into the image of `ker (l ∘ φ)`, and it kills the
   cokernel of `l ∘ φ` for surjective `l`.
@@ -600,6 +602,14 @@ theorem smul_ker_le_map_ker_comp {φ : P →ₗ[R] M} {K : Ideal R}
 theorem apply_mem_smul_top_of_mem_smul_top {I : Ideal R} {f : M →ₗ[R] N}
     (hf : f ∈ I • (⊤ : Submodule R (M →ₗ[R] N))) (x : M) : f x ∈ I • (⊤ : Submodule R N) :=
   smul_top_le_comap_smul_top I (applyₗ x) hf
+
+/-- **Maps divisible by `I` raise the `I`-adic filtration.** A linear map with values in `I • ⊤`
+sends `I ^ n • ⊤` into `I ^ (n + 1) • ⊤`. -/
+theorem map_pow_smul_top_le {I : Ideal R} (f : M →ₗ[R] N)
+    (hf : ∀ x, f x ∈ I • (⊤ : Submodule R N)) (n : ℕ) :
+    (I ^ n • ⊤ : Submodule R M).map f ≤ I ^ (n + 1) • ⊤ := by
+  rw [map_smul'', pow_succ', mul_comm, ← smul_eq_mul, Submodule.smul_assoc]
+  exact smul_mono le_rfl (map_le_iff_le_comap.2 fun x _ ↦ hf x)
 
 /-- Composing with a surjection keeps the cokernel killed by `K`. -/
 theorem smul_top_le_range_comp {φ : P →ₗ[R] M} {K : Ideal R}

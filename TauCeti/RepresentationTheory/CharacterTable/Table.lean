@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.Completeness
 public import TauCeti.RepresentationTheory.CharacterTable.Degree.Basic
 -- `FDRep.character_mem_irreducibleCharacters` is stated for a simple object of `FDRep k G`.
 public import TauCeti.RepresentationTheory.Simple.Basic
+import TauCeti.RepresentationTheory.CharacterTable.Complement
 import TauCeti.SetTheory.Cardinal.Finite
 import TauCeti.RepresentationTheory.FDRep.Basic
 -- Non-public: irreducibility transports along an equivariant linear equivalence, used to move an
@@ -75,7 +76,9 @@ take their familiar Hermitian form, because inversion conjugates character value
   (`TauCeti.exists_irreducibleCharacter_ne_characterDegree`).
 * `TauCeti.card_conjClass_mul_sum_characterTable_mul_characterTable_inv` and
   `TauCeti.sum_characterTable_mul_conj`: **second (column) orthogonality**, over `k` and in its
-  Hermitian form over `ℂ`.
+  Hermitian form over `ℂ`; at the identity column it gives
+  `TauCeti.sum_characterDegree_mul_sum_sum_mul_irreducibleCharacter_mul_inv`, **Plancherel's
+  identity** for functions on `G`.
 * `TauCeti.irreducibleCharacter_apply_mem_of_forall_pow_eq_one_mem`: the entries lie in every
   subring containing the `|G|`-th roots of unity.
 * `TauCeti.characterTable_one`: the identity-class column of the table lists the degrees, which are
@@ -598,6 +601,28 @@ theorem characterPairing_self_of_mem_irreducibleCharacters {f : ClassFunction k 
 
 end Orthonormal
 
+namespace ClassFunction
+
+/-- Over an algebraically closed field with invertible group order, the sum of a class function and
+its left translate equals `d` precisely when twice the trivial coefficient equals `d` and every
+nontrivial row of the canonical character table with nonzero coefficient acts as minus the identity
+at the translating element. -/
+theorem add_apply_mul_left_eq_const_iff_characterPairing_trivial_and_apply_eq_neg_one
+    {k G : Type*} [Field k] [Group G] [Fintype G] [IsAlgClosed k] [Invertible (Nat.card G : k)]
+    (f : ClassFunction k G) (c : G) (d : k) :
+    (∀ g, f.val g + f.val (c * g) = d) ↔
+      2 * characterPairing (ofCharacter (Representation.trivial k G k)) f = d ∧
+      ∀ i : Fin (Nat.card (ConjClasses G)),
+        irreducibleRepresentation k i ≠ Representation.trivial k G _ →
+        characterPairing (ofCharacter (irreducibleRepresentation k i)) f ≠ 0 →
+          irreducibleRepresentation k i c = -1 :=
+  add_apply_mul_left_eq_const_iff_characterPairing_trivial_and_apply_eq_neg_one_of_expansion f
+    (irreducibleRepresentation k)
+    (apply_eq_sum_characterPairing_mul_character _
+      (pairwise_isEmpty_equiv_irreducibleRepresentation k) (by simp) f) (Invertible.ne_zero _) c d
+
+end ClassFunction
+
 section Restriction
 
 variable {k : Type u} {G : Type v} [Field k] [Group G] [IsAlgClosed k]
@@ -722,6 +747,32 @@ theorem sum_characterTable_mul_characterTable_inv_of_ne {C D : ConjClasses G} (h
   rw [ConjClasses.inv_mk]
   exact (mul_eq_zero.1 hzero).resolve_left
     (ConjClasses.card_carrier_cast_ne_zero _ (Invertible.ne_zero (Nat.card G : k)))
+
+/-- **Plancherel's identity in character form**: for functions `f` and `f'` on `G`,
+`∑ᵢ χᵢ(1) ∑_{h,x} f(h) f'(x) χᵢ(h x⁻¹) = |G| ∑_h f(h) f'(h)`. For a representation `ρᵢ` affording
+`χᵢ`, the `i`-th inner sum is the trace of `(∑_h f(h) ρᵢ(h)) (∑_x f'(x) ρᵢ(x⁻¹))`. -/
+theorem sum_characterDegree_mul_sum_sum_mul_irreducibleCharacter_mul_inv [Fintype G]
+    (f f' : G → k) :
+    ∑ i : Fin (Nat.card (ConjClasses G)), (characterDegree k i : k) *
+        ∑ h : G, ∑ x : G, f h * f' x * irreducibleCharacter k i (h * x⁻¹) =
+      (Nat.card G : k) * ∑ h : G, f h * f' h := by
+  classical
+  -- Column orthogonality at the identity column: `∑ᵢ χᵢ(1) χᵢ(g)` is `|G|` at `g = 1`, else `0`.
+  have hreg (g : G) : ∑ i : Fin (Nat.card (ConjClasses G)),
+      (characterDegree k i : k) * irreducibleCharacter k i g =
+        if g = 1 then (Nat.card G : k) else 0 := by
+    simpa using sum_finrank_mul_character (irreducibleRepresentation k)
+      (pairwise_isEmpty_equiv_irreducibleRepresentation k) (by simp) g
+  calc _ = ∑ h : G, ∑ x : G, f h * f' x *
+        ∑ i : Fin (Nat.card (ConjClasses G)),
+          (characterDegree k i : k) * irreducibleCharacter k i (h * x⁻¹) := by
+        simp_rw [Finset.mul_sum]
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun h _ => ?_
+        rw [Finset.sum_comm]
+        exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun i _ => by ring
+    _ = _ := by
+        simp [hreg, mul_inv_eq_one, Finset.mul_sum, mul_comm]
 
 end ColumnOrthogonality
 

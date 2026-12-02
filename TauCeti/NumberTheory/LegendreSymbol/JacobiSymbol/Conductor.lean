@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.Char
 public import TauCeti.NumberTheory.DirichletCharacter.Conductor
 import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.Data.Nat.Squarefree
-import TauCeti.NumberTheory.DirichletCharacter.Quadratic
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
 # Conductors of Jacobi characters at odd level
@@ -21,6 +21,15 @@ a sum of Jacobi symbols. In particular, the nonprincipality test used in
 `New.dirichletCharacter_jacobiSym_ne_one` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh)
 follows here from the exact conductor.
+
+For `m ≠ 0` and odd squarefree `s` coprime to `m`, and again assuming `(-1 : R) ≠ 1`, if twisting a
+character `χ` modulo `m * s` by the lifted Jacobi character of modulus `s` makes it factor through
+`m`, then `s` is the quotient of the conductor of `χ` by its greatest common divisor with `m`
+(`DirichletCharacter.conductor_div_gcd_eq_of_mul_jacobiChar_factorsThrough`). Hence one primitive
+conductor can survive such a twist for at most one modulus `s`. This is the uniqueness of the
+exceptional short modulus in the Jacobi orthogonality argument of L. Alpöge's *Riemann hypothesis
+for Dirichlet L-functions* (<https://github.com/leanprover-community/riemann-hypothesis>); here the
+modulus is read off from the conductor rather than by comparing values on a common level.
 -/
 
 public section
@@ -51,7 +60,8 @@ theorem isPrimitive_jacobiChar_of_odd_squarefree {R : Type*} [CommRing R]
     let : Nontrivial R := nontrivial_of_ne _ _ hR
     apply (isPrimitive_def _).mp (isPrimitive_of_ne_one_of_prime hp ?_)
     rw [jacobiChar_eq_ringHomComp_quadraticChar]
-    exact quadraticChar_ringHomComp_ne_one (mt neg_one_eq_one_iff.mpr hR) hp₂
+    exact quadraticChar_ringHomComp_ne_one (by rwa [ZMod.ringChar_zmod_n])
+      (mt neg_one_eq_one_iff.mpr hR)
   | mul m n ihm ihn =>
     intro _
     obtain ⟨hcop, hsm, hsn⟩ := Nat.squarefree_mul_iff.mp hs
@@ -91,3 +101,24 @@ theorem jacobiChar_eq_one_iff_isSquare {R : Type*} [CommRing R] (hR : (-1 : R) �
     rw [jacobiChar_sq_mul R a 1, level_one (jacobiChar R 1), changeLevel_one]
 
 end TauCeti
+
+namespace DirichletCharacter
+
+open TauCeti
+
+/-- Let `m ≠ 0`, let `s` be odd, squarefree and coprime to `m`, and suppose `(-1 : R) ≠ 1`. If
+multiplying `χ` by the lifted Jacobi character of modulus `s` makes it factor through the level
+`m`, then `s` is the conductor of `χ` divided by its greatest common divisor with `m`. -/
+theorem conductor_div_gcd_eq_of_mul_jacobiChar_factorsThrough {R : Type*} [CommRing R]
+    {m s : ℕ} [NeZero m] [NeZero s] (χ : DirichletCharacter R (m * s))
+    (hR : (-1 : R) ≠ 1) (hs : _root_.Odd s) (hsq : Squarefree s) (hms : m.Coprime s)
+    (hχ : ((jacobiChar R s).changeLevel (dvd_mul_left s m) * χ).FactorsThrough m) :
+    χ.conductor / χ.conductor.gcd m = s := by
+  have hj : ((jacobiChar R s).changeLevel (dvd_mul_left s m)).conductor = s := by
+    rw [conductor_changeLevel]
+    exact (isPrimitive_def _).mp (isPrimitive_jacobiChar_of_odd_squarefree hR hs hsq)
+  have hcond := χ.conductor_eq_gcd_mul_of_mul_factorsThrough _ (hj ▸ hms) (mul_comm _ χ ▸ hχ)
+  rw [hj] at hcond
+  exact Nat.div_eq_of_eq_mul_right (Nat.gcd_pos_of_pos_right _ (NeZero.pos m)) hcond
+
+end DirichletCharacter

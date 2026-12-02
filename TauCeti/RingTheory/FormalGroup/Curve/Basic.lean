@@ -368,6 +368,21 @@ theorem coeff_add_congr {γ₁ γ₁' γ₂ γ₂' : F.Curve} {k : ℕ}
     ite_eq_right (Nat.ne_of_lt (Nat.lt_succ_self k)), _root_.add_zero, ← hu₂, hstep₂,
     ite_eq_right (Nat.ne_of_lt (Nat.lt_succ_self k)), _root_.add_zero]
 
+/-- Degree-`k` coefficients of finite formal-group sums depend only on the coefficients of the
+summands up to degree `k`. -/
+theorem coeff_sum_congr [F.IsComm] {ι : Type*} (I : Finset ι) {γ δ : ι → F.Curve} {k : ℕ}
+    (h : ∀ j ∈ I, ∀ i ≤ k,
+      PowerSeries.coeff i (γ j).toPowerSeries = PowerSeries.coeff i (δ j).toPowerSeries) :
+    PowerSeries.coeff k (∑ j ∈ I, γ j).toPowerSeries =
+      PowerSeries.coeff k (∑ j ∈ I, δ j).toPowerSeries := by
+  classical
+  induction I using Finset.induction_on generalizing k with
+  | empty => rfl
+  | insert a J haJ ih =>
+    rw [Finset.sum_insert haJ, Finset.sum_insert haJ]
+    exact coeff_add_congr (h a (Finset.mem_insert_self a J)) fun i hi ↦
+      ih fun j hj l hl ↦ h j (Finset.mem_insert_of_mem hj) l (hl.trans hi)
+
 /-- Degree-`k` coefficients of formal-group negatives depend only on coefficients up to degree
 `k`. -/
 theorem coeff_neg_congr {γ₁ γ₂ : F.Curve} {k : ℕ}

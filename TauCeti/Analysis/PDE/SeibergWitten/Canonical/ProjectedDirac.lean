@@ -50,8 +50,10 @@ every `v` with `v♭ = 2 ∂bar L`, `∑ᵢ L(bᵢ) c(bᵢ) u₀ = c(v) u₀`
 (`TauCeti.SeibergWitten.sum_smul_ι_apply_eq_ι_apply_of_zeroOneFlat_apply_eq`). This is a pointwise
 statement on the model space. It is the model of reading the Dirac symbol on `α u₀` as `2 ∂bar_a α`
 through the identification `W⁻ = Λ^(0,1)`, `c(v) u₀ ↦ v♭`, of
-`TauCeti.OrthonormalFrameBundle.canonicalNegativeHalfSpinorZeroOneEquiv`; that bundle-level
-comparison is not formalised here.
+`TauCeti.OrthonormalFrameBundle.canonicalNegativeHalfSpinorZeroOneEquiv`; the corresponding
+statements on the fibres of the canonical `Spinᶜ` structure are in
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.NegativeHalfSpinor`
+(`TauCeti.OrthonormalFrameBundle.sum_smul_cliffordMul_canonicalSpinor_eq_cliffordMul`).
 
 **The Dirac equation.** If `∑ᵢ c(bᵢ) (L(bᵢ) u₀ + wᵢ) = 0`, then
 `2 ‖∂bar L‖ ‖u₀‖ = ‖∑ᵢ c(bᵢ) wᵢ‖`
@@ -164,15 +166,13 @@ a real-linear `L : V → ℂ`, `v♭ w = L w + i L (J w)`, then in every orthono
 theorem sum_smul_ι_apply_eq_ι_apply_of_zeroOneFlat_apply_eq {ψ : positiveHalfSpinors o ρ}
     (hψ : cliffordProjection o ρ J.kahlerForm ψ = ψ) (L : V →L[ℝ] ℂ) {v : V}
     (hv : ∀ w, J.zeroOneFlat v w = L w + Complex.I * L (J w)) :
-    ∑ i, L (b i) • ρ (ι Q (b i)) ψ = ρ (ι Q v) ψ := by
-  -- `v` is `g₁ + J p` for the vectors `g₁` and `p` dual to the real and imaginary parts of `L`.
-  have hv' : v = L.reGradient + J L.imGradient := AlmostComplexStructure.zeroOneFlat_injective <| by
-    ext w
-    rw [hv, AlmostComplexStructure.zeroOneFlat_add_apply_apply hJ L.inner_reGradient
-      L.inner_imGradient]
-  rw [hv']
-  exact sum_smul_ι_apply_eq_ι_add_apply_of_cliffordProjection_apply_eq_self hQ hJ b
-    L.inner_reGradient L.inner_imGradient hψ
+    ∑ i, L (b i) • ρ (ι Q (b i)) ψ = ρ (ι Q v) ψ :=
+  -- Clifford multiplication on `ψ` is complex linear for `J`.
+  AlmostComplexStructure.sum_smul_apply_eq_apply_of_zeroOneFlat_apply_eq hJ b
+    { toFun w := ρ (ι Q w) ψ
+      map_add' w w' := by simp
+      map_smul' r w := by simp }
+    (ι_apply_apply_of_cliffordProjection_apply_eq_self hQ hJ hψ) L hv
 
 end Orthogonal
 

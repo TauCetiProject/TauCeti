@@ -17,7 +17,8 @@ transition matrices, for every iterate.
 Iterating a Markov kernel also preserves the probability normalization of every row.
 Every power of a kernel preserves each of its invariant measures.
 
-The powers of a deterministic kernel are the deterministic kernels of the iterates. Restricting
+The powers of a deterministic kernel are the deterministic kernels of the iterates, and a state
+that one step keeps fixed is kept fixed by every power. Restricting
 the Chapman–Kolmogorov integral to one intermediate state bounds `(κ ^ (m + n)) x s` below by
 `(κ ^ m) x {y} * (κ ^ n) y s`; this is how positivity of multi-step transition masses propagates
 along paths of states.
@@ -130,6 +131,13 @@ theorem deterministic_pow {f : α → α} (hf : Measurable f) (n : ℕ) :
   | succ n ih =>
     rw [pow_add, pow_one, ih, deterministic_comp_deterministic]
     simp_rw [Function.iterate_succ]
+
+/-- An absorbing state stays put: if one step of `κ` keeps `a` fixed, so does every power. -/
+theorem pow_apply_eq_dirac_of_apply_eq_dirac {κ : Kernel α α} {a : α}
+    (ha : κ a = Measure.dirac a) (n : ℕ) : (κ ^ n) a = Measure.dirac a := by
+  induction n with
+  | zero => rw [pow_zero, one_apply]
+  | succ n ih => rw [pow_succ, mul_def, comp_apply, ha, Measure.dirac_bind (κ ^ n).measurable, ih]
 
 /-- The constant kernel sending every state to `Measure.dirac b` is the deterministic kernel of
 the constant map `fun _ => b`. -/

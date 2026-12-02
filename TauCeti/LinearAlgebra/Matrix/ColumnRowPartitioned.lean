@@ -47,6 +47,8 @@ a combination of the gradients of the equations.
 * `Matrix.fromCols_add` and `Matrix.fromRows_add`: sums of partitioned matrices are blockwise.
 * `Matrix.fromRows_zero_one_submatrix_equiv`: reindexed along `e : ι ≃ n₁ ⊕ n₂`, the matrix
   `(0; 1)` is the frame of the standard basis columns `e⁻¹ (inr j)`.
+* `Matrix.eq_mulVec_mulVec_of_mulVec_eq_zero`: if `P` has a right inverse and `F` a left inverse
+  `L` with `P F = 0`, of complementary sizes, then every `u` with `P u = 0` is `F (L u)`.
 * `Matrix.mulVec_surjective_fromRows_replicateRow_iff`: if `A` has full row rank, the matrix
   `(A; r)` has full row rank exactly when `r` is not of the form `c ᵥ* A`.
 -/
@@ -112,6 +114,27 @@ theorem fromRows_zero_one_submatrix_equiv {R ι n₁ n₂ : Type*} [Zero R] [One
   ext i j
   obtain ⟨i, rfl⟩ := e.symm.surjective i
   rcases i with i | i <;> simp [Matrix.one_apply, Function.comp_def, id_eq]
+
+/-- **The kernel of a split frame.** Let `P : β × ν` have a right inverse `B`, and let `F : ν × α`
+have a left inverse `L` with `P F = 0`, where `e : β ⊕ α ≃ ν`. Then every `u` with `P u = 0` is
+`F (L u)`: the square matrix stacking `P` over `L` has the inverse `(B - F L B | F)`. -/
+theorem eq_mulVec_mulVec_of_mulVec_eq_zero {A ν β α : Type*} [Ring A] [IsStablyFiniteRing A]
+    [Fintype ν] [DecidableEq β] [Fintype α] [DecidableEq α] {P : Matrix β ν A} {B : Matrix ν β A}
+    {F : Matrix ν α A} {L : Matrix α ν A} (e : β ⊕ α ≃ ν) (hPB : P * B = 1) (hLF : L * F = 1)
+    (hPF : P * F = 0) {u : ν → A} (hu : P *ᵥ u = 0) : u = F *ᵥ (L *ᵥ u) := by
+  classical
+  have : Finite β := Finite.of_injective _ (e.injective.comp Sum.inl_injective)
+  cases nonempty_fintype β
+  have h₁ : P * (B - F * L * B) = 1 := by simp [Matrix.mul_sub, ← Matrix.mul_assoc, hPF, hPB]
+  have h₂ : L * (B - F * L * B) = 0 := by simp [Matrix.mul_sub, ← Matrix.mul_assoc, hLF]
+  have h : fromRows P L * fromCols (B - F * L * B) F = 1 := by
+    rw [fromRows_mul_fromCols, h₁, hPF, h₂, hLF, fromBlocks_one]
+  -- the square matrices are inverse on both sides
+  have h' := (mul_eq_one_comm_of_equiv e).1 h
+  rw [fromCols_mul_fromRows] at h'
+  calc u
+    _ = ((B - F * L * B) * P + F * L) *ᵥ u := by rw [h', one_mulVec]
+    _ = F *ᵥ (L *ᵥ u) := by simp [add_mulVec, ← mulVec_mulVec, hu]
 
 section Field
 

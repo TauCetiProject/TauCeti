@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Resolvent
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
 import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Analysis.InnerProductSpace.Positive.Definite
@@ -14,6 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.Trace.Free
 import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Linear
 import TauCeti.Analysis.Sobolev.Wkp.Chain
+import TauCeti.Analysis.Sobolev.Wkp.FixedPoint
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Measure.Haar.Unique
@@ -54,7 +54,8 @@ norms of the two inverses. The iterates `Φⁿ(0)` in the two spaces have the sa
 agree almost everywhere, because almost everywhere equal values have almost everywhere equal weak
 Hessians, and on every `Lˢ` the operator `(1 - Δ)⁻¹` is convolution with the same kernel `G₁`
 (`TauCeti.Wkp.value_oneSubLaplacianEquiv_symm_ae`). The iterates converge to `u` in `W^{2,p}` and
-to the fixed point `v` of `Φ` in `W^{2,r}`, so in measure to both values, which therefore agree.
+to the fixed point `v` of `Φ` in `W^{2,r}`, so in measure to both values, which therefore agree
+(`TauCeti.Wkp.value_ae_eq_of_contractingWith`).
 
 For a general `A`, write `(A + A†) / 2 = e e†` with `‖e⁻¹‖ ≤ λ^{-1/2}`
 (`ContinuousLinearMap.exists_continuousLinearEquiv_comp_adjoint_eq_two_inv_smul_add`). Since the
@@ -200,35 +201,6 @@ private theorem value_iterationMap_ae_eq {p r : ℝ≥0∞} [Fact (1 ≤ p)] [Fa
   rw [convolution_congr (ContinuousLinearMap.lsmul ℝ ℝ) (EventuallyEq.refl _ _) hdata]
   exact (Wkp.value_oneSubLaplacianEquiv_symm_ae hr hr_top _).symm
 
-/-- Two contractions of `W^{2,p}(E)` and `W^{2,r}(E)` which preserve almost everywhere equality of
-values have fixed points with almost everywhere equal values. -/
-private theorem exists_value_ae_eq_of_contractingWith {p r : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ r)]
-    {Φp : Wkp (volume : Measure E) ⊤ p 2 → Wkp (volume : Measure E) ⊤ p 2}
-    {Φr : Wkp (volume : Measure E) ⊤ r 2 → Wkp (volume : Measure E) ⊤ r 2} {Kp Kr : ℝ≥0}
-    (hΦp : ContractingWith Kp Φp) (hΦr : ContractingWith Kr Φr)
-    (hΦ : ∀ z₁ z₂, (Wkp.value 2 z₁ : E → ℝ) =ᵐ[volume] Wkp.value 2 z₂ →
-      (Wkp.value 2 (Φp z₁) : E → ℝ) =ᵐ[volume] Wkp.value 2 (Φr z₂))
-    {u : Wkp (volume : Measure E) ⊤ p 2} (hu : Function.IsFixedPt Φp u) :
-    ∃ v : Wkp (volume : Measure E) ⊤ r 2, (Wkp.value 2 v : E → ℝ) =ᵐ[volume] Wkp.value 2 u := by
-  -- The iterates from `0` have almost everywhere equal values.
-  have hiter : ∀ n, (Wkp.value 2 (Φp^[n] 0) : E → ℝ) =ᵐ[volume] Wkp.value 2 (Φr^[n] 0) := by
-    intro n
-    induction n with
-    | zero =>
-      simp only [Function.iterate_zero, id_eq, Wkp.value_zero']
-      exact ((Lp.coeFn_zero ℝ p _).filter_mono Measure.ae_le_ae_restrict_coe_opens_top).trans
-        ((Lp.coeFn_zero ℝ r _).filter_mono Measure.ae_le_ae_restrict_coe_opens_top).symm
-    | succ n ih =>
-      rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-      exact hΦ _ _ ih
-  have hlimp := hΦp.tendsto_iterate_fixedPoint 0
-  rw [← hΦp.fixedPoint_unique hu] at hlimp
-  have h₁ := tendstoInMeasure_of_tendsto_Lp (Wkp.tendsto_value hlimp)
-  have h₂ := tendstoInMeasure_of_tendsto_Lp (Wkp.tendsto_value (hΦr.tendsto_iterate_fixedPoint 0))
-  refine ⟨ContractingWith.fixedPoint Φr hΦr, ?_⟩
-  rw [← Measure.ae_restrict_coe_opens_top (volume : Measure E)]
-  exact tendstoInMeasure_ae_unique h₂ (h₁.congr_left fun n ↦ ae_restrict_of_ae (hiter n))
-
 /-- The smallness condition on `δ`: `K n δ ≤ 1 / 2` for `δ = 1 / (2 (Kp + Kr + 1) (n + 1))`
 and `K ≤ Kp + Kr`. -/
 private theorem mul_mul_inv_le_inv_two {Kp Kr n K : ℝ} (hKp : 0 ≤ Kp) (hKr : 0 ≤ Kr) (hn : 0 ≤ n)
@@ -282,13 +254,17 @@ theorem exists_wkp_value_ae_eq_of_trace_comp_iteratedGradient_eq_of_norm_sub_id_
   have hu : Function.IsFixedPt (iterationMap hp hp_top hb hδ gp) u := by
     rw [Function.IsFixedPt, iterationMap, hgp, sub_add_cancel,
       Wkp.oneSubLaplacianEquiv_symm_oneSubLaplacianL]
-  obtain ⟨v, hv⟩ := exists_value_ae_eq_of_contractingWith
+  have hΦr := contractingWith_iterationMap hr hr_top hb hδ (hfr.toLp _) hKr0 hKr
+    (mul_mul_inv_le_inv_two hKp0 hKr0 hn (by linarith))
+  have hv := Wkp.value_ae_eq_of_contractingWith
     (contractingWith_iterationMap hp hp_top hb hδ gp hKp0 hKp
-      (mul_mul_inv_le_inv_two hKp0 hKr0 hn (by linarith)))
-    (contractingWith_iterationMap hr hr_top hb hδ (hfr.toLp _) hKr0 hKr
-      (mul_mul_inv_le_inv_two hKp0 hKr0 hn (by linarith)))
-    (fun _ _ hz ↦ value_iterationMap_ae_eq hp hp_top hr hr_top hb hδ hg hz) hu
-  exact ⟨v, hv, iteratedGradient_ae_eq_of_value_ae_eq hv⟩
+      (mul_mul_inv_le_inv_two hKp0 hKr0 hn (by linarith))) hΦr
+    (fun _ _ hz ↦ by
+      rw [Measure.ae_restrict_coe_opens_top] at hz ⊢
+      exact value_iterationMap_ae_eq hp hp_top hr hr_top hb hδ hg hz) hu
+    (ContractingWith.fixedPoint_isFixedPt hΦr)
+  rw [Measure.ae_restrict_coe_opens_top] at hv
+  exact ⟨_, hv.symm, iteratedGradient_ae_eq_of_value_ae_eq hv.symm⟩
 
 /-! ### A general frozen coefficient -/
 

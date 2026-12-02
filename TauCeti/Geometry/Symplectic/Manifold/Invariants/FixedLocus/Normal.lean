@@ -110,11 +110,13 @@ theorem symplecticNormalRepresentative_fixedNormalRepresentation
       mfderiv J J (fun y : N ↦ k • y) (f x) (f.symplecticNormalRepresentative h x hn ν) := by
   refine (f.symplecticNormalRepresentative_eq_iff h x hn _ _).2 ⟨?_, ?_⟩
   · -- `d(k •)` fixes the tangent space and preserves `σ_(f x)`, so it preserves the complement.
+    rw [symplecticNormalSpace_def]
     simpa using SymplecticForm.apply_mem_orthogonal
       (hσ.symplecticFormAt_tangentRepresentationOfMemFixedPoints hσK
         (mem_fixedPoints.2 fun g ↦ hf g x) hd)
       (fun g _ hv ↦ f.tangentRange_le_comap_tangentRepresentationOfMemFixedPoints hf x hn hd g hv)
-      k (f.symplecticNormalRepresentative_mem_orthogonal h x hn ν)
+      k ((f.symplecticNormalSpace_def hσ x hn).le
+        (f.symplecticNormalRepresentative_mem_symplecticNormalSpace h x hn ν))
   · rw [← fixedNormalRepresentation_normalClass, normalClass_symplecticNormalRepresentative]
 
 include hσK in
@@ -156,7 +158,8 @@ theorem invariants_fixedNormalRepresentation_eq_bot
   -- It also lies in the symplectic complement of the tangent space, which meets it in zero.
   have hw0 : w = 0 := Submodule.disjoint_def.1 (SymplecticForm.isSymplectic_iff_disjoint.1
     (IsNondegenerate.hasSymplecticTangentImages_iff_forall.1 h x)) w hw
-      (f.symplecticNormalRepresentative_mem_orthogonal h x hn ν)
+      ((f.symplecticNormalSpace_def hσ x hn).le
+        (f.symplecticNormalRepresentative_mem_symplecticNormalSpace h x hn ν))
   have hνw : f.isImmersion.normalClass x hn w = ν :=
       f.normalClass_symplecticNormalRepresentative h x hn ν
   rw [← hνw, hw0, map_zero]

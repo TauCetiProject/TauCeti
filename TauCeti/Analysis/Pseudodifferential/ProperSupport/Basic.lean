@@ -51,6 +51,8 @@ spatial support, and they are the pieces that are patched together on manifolds.
 * `TauCeti.Symbol.quantizeSchwartzValue_kernelCutoff`: `Op(c) u (x) = Op(b)(χ(x - ·) u)(x)`.
 * `TauCeti.Symbol.quantizeSchwartzValue_kernelCutoff_congr`: `Op(c) u (x)` only depends on `u`
   on the set of `y` with `χ(x - y) ≠ 0`.
+* `TauCeti.Symbol.quantizeSchwartzValue_kernelCutoff_smulLeft`: the kernel cutoff of `φ b`
+  quantizes at `x` to `φ(x) Op(b) u (x)` if `χ(x - ·) = 1` on the support of `u`.
 * `TauCeti.Symbol.support_quantizeSchwartzValue_kernelCutoff_subset` and
   `TauCeti.Symbol.hasCompactSupport_quantizeSchwartzValue_kernelCutoff`: the support of
   `Op(c) u` lies in the sum of the supports of `u` and `χ`, so for compactly supported `χ` the
@@ -63,7 +65,9 @@ spatial support, and they are the pieces that are patched together on manifolds.
   (`TauCeti.Symbol.HasNearDiagonalKernel.tsupport_quantizeSchwartzValue_subset`). The kernel
   cutoff by a `χ` supported in that ball has this property
   (`TauCeti.Symbol.hasNearDiagonalKernel_kernelCutoff`), and so has `L ∘ a ∘ K` for constant
-  maps `L`, `K` of the fibres (`TauCeti.Symbol.HasNearDiagonalKernel.map`).
+  maps `L`, `K` of the fibres (`TauCeti.Symbol.HasNearDiagonalKernel.map`). For compact sets `K`,
+  `L` there is such a `χ` equal to `1` on `K - L`
+  (`IsCompact.exists_schwartzMap_support_subset_ball_and_eq_one`).
 * `TauCeti.Symbol.isSmoothing_kernelCutoff_sub`: if `χ = 1` near `0`, then `c - b` is smoothing.
 * `TauCeti.Symbol.HasNearDiagonalKernel.quantizeSchwartzValue_kernelCutoff_eq`: a cutoff
   equal to one on the full propagation ball preserves quantization.
@@ -658,6 +662,25 @@ theorem hasCompactSupport_quantizeSchwartzValue_kernelCutoff (hχ : HasCompactSu
   by_contra h
   exact hx (Set.add_subset_add (subset_tsupport _) (subset_tsupport _)
     (support_quantizeSchwartzValue_kernelCutoff_subset χ b u h))
+
+open scoped ContDiff in
+/-- **Kernel cutoff of a multiple of a symbol.** The kernel cutoff by `χ` of `φ b` quantizes at `x`
+to `φ(x) Op(b) u (x)`, if `χ(x - y) = 1` wherever `u(y) ≠ 0`. -/
+theorem quantizeSchwartzValue_kernelCutoff_smulLeft {φ : CoordinateSpace n → ℂ}
+    (hφ : ContDiff ℝ ∞ φ) (b : Symbol n V W m) (u : 𝓢(CoordinateSpace n, V))
+    {x : CoordinateSpace n} (h : φ x ≠ 0 → ∀ y, u y ≠ 0 → χ (x - y) = 1) :
+    quantizeSchwartzValue (kernelCutoff χ (smulLeft hφ b)).coefficient u x =
+      φ x • quantizeSchwartzValue b.coefficient u x := by
+  rw [quantizeSchwartzValue_kernelCutoff, quantizeSchwartzValue_smulLeft]
+  rcases eq_or_ne (φ x) 0 with hx | hx
+  · simp [hx]
+  congr 2
+  ext y
+  have hχx : (fun y ↦ χ (x - y)).HasTemperateGrowth := χ.hasTemperateGrowth.comp (by fun_prop)
+  rw [SchwartzMap.smulLeftCLM_apply_apply hχx]
+  rcases eq_or_ne (u y) 0 with hy | hy
+  · simp [hy]
+  · rw [h hx y hy, one_smul]
 
 /-- If `χ` is supported in the ball of radius `R` about `0`, the kernel `χ(x - y) K_b(x, y)` of the
 kernel cutoff is supported within distance `R` of the diagonal. -/

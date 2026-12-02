@@ -5,16 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.TotallySplit
 public import TauCeti.RingTheory.WeilRestriction.Basic
-public import TauCeti.RingTheory.Etale.Galois
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
-# Splitting of a Weil restriction over a separably closed field
+# Splitting of a Weil restriction over a splitting field
 
-Let `K` be a field, `B` a finite étale `K`-algebra (for instance a finite separable field
-extension `K'/K`), `C` an arbitrary `B`-algebra and `Ω` a separably closed field
-containing `K`. The points of the Weil restriction `Res_{B/K} C` with values in `Ω` are the
-`B`-algebra maps `C → B ⊗[K] Ω` (`WeilRestriction.homEquiv`). Over `Ω` the algebra `B` splits:
+Let `K` be a field, `B` a finite `K`-algebra, `C` an arbitrary `B`-algebra and `Ω` a field
+containing `K` such that `Ω ⊗[K] B` is totally split (`Algebra.IsFiniteSplit`). This applies, for
+example, when `B` is finite étale and `Ω` is separably closed. The points of the Weil restriction
+`Res_{B/K} C` with values in `Ω` are the `B`-algebra maps `C → B ⊗[K] Ω`
+(`WeilRestriction.homEquiv`). Over `Ω` the algebra `B` splits:
 `B ⊗[K] Ω` is the product of copies of `Ω` indexed by the `K`-algebra maps `τ : B → Ω`, through
 `b ⊗ ω ↦ (τ b * ω)_τ`. Hence
 
@@ -22,16 +24,17 @@ containing `K`. The points of the Weil restriction `Res_{B/K} C` with values in 
 
 where `C_τ(Ω)` is the set of `Ω`-points of `C` for the `B`-algebra structure on `Ω` given by `τ`,
 that is, of ring maps `f : C → Ω` with `f ∘ algebraMap B C = τ`. This is the statement on
-`Ω`-points that over `Ω` the Weil restriction is the product of the conjugates of `Spec C` by the
-embeddings of `B`; the corresponding isomorphism of `Ω`-algebras is not constructed here. An
-automorphism `σ` of `Ω` over `K` acts on both sides: on points of the Weil restriction by
-postcomposition, and on the tuples by permuting the factors and applying `σ`, the `τ`-component of
-the image of a point being `σ` composed with its `σ⁻¹ • τ`-component.
+`Ω`-points that over `Ω` the Weil restriction is the product of the conjugates of `Spec C` along the
+maps `B →ₐ[K] Ω`. The coordinate-algebra isomorphism is in
+`TauCeti.RingTheory.WeilRestriction.BaseChangeSplitting`. An automorphism `σ` of `Ω` over `K` acts
+on the points of the Weil restriction by postcomposition and on the tuples by permuting the
+factors and applying `σ`. The `τ`-component of the image of a point is `σ` composed with its
+`σ⁻¹ • τ`-component.
 
 Over a separable closure, this splitting compares a Weil restriction with the product of the
 conjugates of `C`, as needed for the dimension, the reductivity and the character lattices of Weil
-restrictions. Over a field an étale algebra is finite; the instance `Module.Finite K B` is
-the one through which the Weil restriction is formed.
+restrictions. The instance `Module.Finite K B` is the one through which the Weil restriction
+is formed.
 
 ## Main declarations
 
@@ -59,20 +62,25 @@ open scoped TensorProduct
 
 namespace TauCeti.Algebra.WeilRestriction
 
-variable (K B C Ω : Type*) [Field K] [CommRing B] [Algebra K B] [Module.Finite K B]
-  [Algebra.Etale K B] [CommRing C] [Algebra B C] [Field Ω]
-  [Algebra K Ω] [IsSepClosed Ω]
+open TauCeti.Algebra.IsFiniteSplit
 
-/-- **Splitting of a Weil restriction.** For a finite étale algebra `B` over a field `K`, a
-`B`-algebra `C` and a separably closed field `Ω` over `K`, the `Ω`-points of the
-Weil restriction `Res_{B/K} C` correspond to the families, indexed by the `K`-algebra maps
+variable (K B C Ω : Type*) [Field K] [CommRing B] [Algebra K B] [Module.Finite K B]
+  [CommRing C] [Algebra B C] [Field Ω] [Algebra K Ω]
+  [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] B)]
+
+/-- **Splitting of a Weil restriction.** For a finite algebra `B` over a field `K`, a
+`B`-algebra `C` and a field `Ω` over `K` such that `Ω ⊗[K] B` is totally split, the `Ω`-points
+of the Weil restriction `Res_{B/K} C` correspond to the families, indexed by the `K`-algebra maps
 `τ : B → Ω`, of `Ω`-points of `C` over `τ`, that is, of ring maps `C → Ω` extending `τ`. The
 `τ`-component of a point `x` is `homEquiv x` followed by `b ⊗ ω ↦ τ b * ω`
 (`splittingEquiv_apply`). -/
 noncomputable def splittingEquiv :
     (WeilRestriction K B C →ₐ[K] Ω) ≃
       ((τ : B →ₐ[K] Ω) → {f : C →+* Ω // f.comp (algebraMap B C) = τ}) :=
-  (homEquiv K B C Ω).trans (Algebra.Etale.algHomTensorProductEquivPi K Ω B C)
+  (homEquiv K B C Ω).trans <|
+    (algHomTensorProductEquivPi K Ω B C Ω).trans <|
+      Equiv.piCongrRight fun _ ↦ Equiv.subtypeEquivRight fun _ ↦ by
+        rw [_root_.Algebra.algebraMap_self, RingHom.id_comp]
 
 variable {K B C Ω}
 
@@ -82,7 +90,7 @@ variable {K B C Ω}
 theorem splittingEquiv_apply (x : WeilRestriction K B C →ₐ[K] Ω) (τ : B →ₐ[K] Ω) (c : C) :
     (splittingEquiv K B C Ω x τ : C →+* Ω) c =
       Algebra.TensorProduct.productMap τ (AlgHom.id K Ω) (homEquiv K B C Ω x c) := by
-  rw [splittingEquiv, Equiv.trans_apply, Algebra.Etale.algHomTensorProductEquivPi_apply]
+  simp [splittingEquiv]
 
 /-- The point of `Res_{B/K} C` attached to a family `f` of points has `τ`-component `f τ`:
 following `homEquiv` of it by `b ⊗ ω ↦ τ b * ω` gives `f τ`. This is not a `simp` lemma, since
@@ -113,7 +121,8 @@ theorem splittingEquiv_algEquiv_comp (σ : Ω ≃ₐ[K] Ω) (x : WeilRestriction
     (τ : B →ₐ[K] Ω) :
     (splittingEquiv K B C Ω ((σ : Ω →ₐ[K] Ω).comp x) τ : C →+* Ω) =
       (σ : Ω →+* Ω).comp (splittingEquiv K B C Ω x (σ⁻¹ • τ)) := by
-  rw [splittingEquiv, Equiv.trans_apply, homEquiv_comp]
-  exact Algebra.Etale.algHomTensorProductEquivPi_lTensor σ _ τ
+  simpa only [splittingEquiv, Equiv.trans_apply, Equiv.piCongrRight_apply, Pi.map_apply,
+    Equiv.subtypeEquivRight_apply, homEquiv_comp] using
+    algHomTensorProductEquivPi_lTensor σ (homEquiv K B C Ω x) τ
 
 end TauCeti.Algebra.WeilRestriction

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.WeilDeligne.FiniteInertia
 public import TauCeti.RepresentationTheory.WeilDeligne.Rescale
 
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Range
@@ -36,8 +37,6 @@ The proof has two steps.
 
 ## Main results
 
-* `TauCeti.WeilDeligneParameter.exists_zpow_commute_of_finite`: some nonzero power of `r(Φ)`
-  commutes with the inertia image.
 * `TauCeti.WeilDeligneParameter.nonempty_iso_rescale`: `(r, N) ≅ (r, a N)` for `a ≠ 0`.
 * `TauCeti.WeilDeligneParameter.nonempty_iso_rescale_of_ne_one`: the same in characteristic zero
   for `q ≠ 1`, in particular for `q ≥ 2`.
@@ -57,34 +56,6 @@ namespace WeilDeligneParameter
 
 variable {E W V : Type*} [Field E] [Group W] [TopologicalSpace W]
   [AddCommGroup V] [Module E V] {deg : W →* Multiplicative ℤ} {q : ℕ}
-
-/-- **A power of `r(Φ)` commuting with the inertia image.** If the image under `r` of the kernel
-of the degree is finite, then for every `Φ` some nonzero power `r(Φ ^ d)` commutes with every
-`r(i)`, `i ∈ ker deg`. -/
-theorem exists_zpow_commute_of_finite (D : WeilDeligneParameter E W V deg q)
-    (hI : (D.r '' (deg.ker : Set W)).Finite) (Φ : W) :
-    ∃ d : ℤ, d ≠ 0 ∧ ∀ i ∈ deg.ker, Commute (D.r (Φ ^ d)) (D.r i) := by
-  have : Finite (D.r '' (deg.ker : Set W)) := hI.to_subtype
-  let f : ℤ → D.r '' (deg.ker : Set W) → D.r '' (deg.ker : Set W) := fun n s ↦
-    ⟨D.r (Φ ^ n) * s * D.r (Φ ^ n)⁻¹, by
-      obtain ⟨i, hi, hs⟩ := s.property
-      refine ⟨Φ ^ n * i * (Φ ^ n)⁻¹, (MonoidHom.normal_ker deg).conj_mem i hi (Φ ^ n), ?_⟩
-      rw [map_mul, map_mul, hs]⟩
-  obtain ⟨n₁, n₂, hne, heq⟩ := Finite.exists_ne_map_eq_of_infinite f
-  refine ⟨n₂ - n₁, sub_ne_zero.mpr hne.symm, fun i hi ↦ ?_⟩
-  have h := congrArg Subtype.val (congrFun heq ⟨D.r i, i, hi, rfl⟩)
-  simp only [f, ← map_mul] at h
-  refine (commute_iff_eq _ _).mpr ?_
-  calc D.r (Φ ^ (n₂ - n₁)) * D.r i
-      = D.r (Φ ^ (-n₁)) * D.r (Φ ^ n₂ * i * (Φ ^ n₂)⁻¹) * D.r (Φ ^ n₂) := by
-        simp only [← map_mul]
-        congr 1
-        group
-    _ = D.r (Φ ^ (-n₁)) * D.r (Φ ^ n₁ * i * (Φ ^ n₁)⁻¹) * D.r (Φ ^ n₂) := by rw [h]
-    _ = D.r i * D.r (Φ ^ (n₂ - n₁)) := by
-        simp only [← map_mul]
-        congr 1
-        group
 
 /-- **`(r, N) ≅ (r, a N)` for finite inertia image.** A raw Weil–Deligne parameter on a
 finite-dimensional space with a nontrivial degree map and finite inertia image, and with `q` of
@@ -107,15 +78,7 @@ theorem nonempty_iso_rescale [FiniteDimensional E V] (D : WeilDeligneParameter E
     obtain ⟨w₀, hw₀⟩ := hdeg
     obtain ⟨k, hk⟩ := hgen w₀
     exact hw₀ (by rw [hk, ← ofAdd_toAdd (deg Φ), h0, ofAdd_zero, one_zpow])
-  obtain ⟨d, hd, hcomm⟩ := D.exists_zpow_commute_of_finite hI Φ
-  have hFr (w : W) : Commute (D.r (Φ ^ d)) (D.r w) := by
-    obtain ⟨k, hk⟩ := hgen w
-    have hi : (Φ ^ k)⁻¹ * w ∈ deg.ker := by
-      rw [MonoidHom.mem_ker, map_mul, map_inv, map_zpow, hk, inv_mul_cancel]
-    have hw : D.r w = D.r (Φ ^ k) * D.r ((Φ ^ k)⁻¹ * w) := by
-      rw [← map_mul, mul_inv_cancel_left]
-    rw [hw]
-    exact ((Commute.zpow_zpow_self Φ d k).map D.r).mul_right (hcomm _ hi)
+  obtain ⟨d, hd, hFr⟩ := D.exists_zpow_commute_r_of_range_eq_zpowers hI hrange
   have hFinj : Function.Injective (D.r (Φ ^ d)) := fun x y h ↦ by
     simpa using congrArg (D.r (Φ ^ d)⁻¹) h
   have ht : (deg (Φ ^ d)).toAdd ≠ 0 := by

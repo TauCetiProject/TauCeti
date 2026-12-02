@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 import Mathlib.Algebra.Field.Shrink
 import Mathlib.Algebra.Ring.Shrink
 import Mathlib.RingTheory.Finiteness.Small
@@ -25,7 +25,10 @@ extended to the finite adeles `𝔸_f` of `L` as the star structure
 (`NumberField.IsCMField.finiteAdeleConj`). Given a sign `ε_w ∈ {±1}` at every infinite place `w`
 of `L`, with `∏_w ε_w = 1`, there are `a ∈ Lˣ` such that `φ(a)` is real of sign `ε_w` for every
 complex embedding `φ` of `L` at `w`, and a finite idele `z` of `L` with `a · z · conj z = 1`
-(`TauCeti.NumberField.IsCMField.exists_sign_eq_and_algebraMap_mul_mul_star_eq_one`).
+(`TauCeti.NumberField.IsCMField.exists_sign_eq_and_algebraMap_mul_mul_star_eq_one`). The same
+holds with the signs prescribed along any finite family of complex embeddings inducing distinct
+infinite places, with product `1` over the family
+(`TauCeti.NumberField.IsCMField.exists_sign_eq_and_algebraMap_mul_mul_star_eq_one_of_injective`).
 
 This is the input of the change of signs for hermitian forms over `L`. Scaling a hermitian form
 `β` by `a` changes its signs at the infinite places by `ε`, and over the finite adeles the scaled
@@ -58,6 +61,8 @@ part `z` of `y` satisfies `a · z · conj z = 1`. The norm index theorem is avai
 
 * `TauCeti.NumberField.IsCMField.exists_sign_eq_and_algebraMap_mul_mul_star_eq_one`: sign
   prescription with a finite idele `z` such that `a · z · conj z = 1`.
+* `TauCeti.NumberField.IsCMField.exists_sign_eq_and_algebraMap_mul_mul_star_eq_one_of_injective`:
+  the same, with the signs prescribed along an injective family of infinite places.
 
 ## References
 
@@ -226,5 +231,22 @@ theorem exists_sign_eq_and_algebraMap_mul_mul_star_eq_one (ε : InfinitePlace L 
   · have h := congrArg f hz
     rw [map_mul, map_mul, e.finiteAdeleEquiv_star, finiteAdeleEquiv_algebraMap, map_one] at h
     rwa [Units.coe_map, Units.coe_map]
+
+/-- Prescribe signs along a finite family of embeddings inducing distinct infinite places,
+with a finite idele whose norm cancels the resulting principal idele. -/
+theorem exists_sign_eq_and_algebraMap_mul_mul_star_eq_one_of_injective
+    {ι : Type*} [Fintype ι] (ψ : ι → L →+* ℂ)
+    (hinj : Function.Injective fun i ↦ InfinitePlace.mk (ψ i)) {η : ι → SignType}
+    (hη : ∏ i, η i = 1) :
+    ∃ a : Lˣ, (∀ i, (ψ i a).im = 0 ∧ SignType.sign (ψ i a).re = η i) ∧
+      ∃ z : (FiniteAdeleRing (𝓞 L) L)ˣ,
+        algebraMap L (FiniteAdeleRing (𝓞 L) L) a * z * star (z : FiniteAdeleRing (𝓞 L) L) = 1 := by
+  classical
+  let s := Function.extend (fun i ↦ InfinitePlace.mk (ψ i)) η 1
+  have hs : ∏ v, s v = 1 := by
+    rw [Finset.prod_extend_one_of_injective _ hinj (fun _ ↦ Finset.mem_univ _), hη]
+  obtain ⟨a, ha, z, hz⟩ := exists_sign_eq_and_algebraMap_mul_mul_star_eq_one s hs
+  refine ⟨a, fun i ↦ ?_, z, hz⟩
+  simpa only [s, hinj.extend_apply] using ha (ψ i)
 
 end TauCeti.NumberField.IsCMField

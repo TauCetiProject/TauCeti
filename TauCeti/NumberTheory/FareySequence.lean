@@ -1,0 +1,195 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Order.Field.Rat
+public import Mathlib.Data.Nat.Totient
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Order.Field.Basic
+import Mathlib.Data.Rat.Lemmas
+import TauCeti.Data.Rat.NumDenDvd
+
+/-!
+# Farey sequences
+
+The *Farey sequence* `F_n` is the set of rational numbers `x` with `0 ≤ x ≤ 1` whose denominator
+in lowest terms is at most `n`, listed in increasing order. It is defined here as a finite set of
+rational numbers, `Nat.fareySeq n : Finset ℚ`; the order is the order of `ℚ`, and equal fractions
+such as `2 / 4` and `1 / 2` are one element. Both endpoints `0` and `1` belong to `F_n` for
+`n ≥ 1`, and `F_0 = ∅`.
+
+The elements of `F_n` with denominator exactly `k ≥ 2` are the `φ(k)` fractions `h / k` with
+`0 < h < k` prime to `k`, and those with denominator `1` are `0` and `1`. Hence
+`#F_n = 1 + ∑_{k = 1}^n φ(k)` for `n ≥ 1`.
+
+## Main definitions
+
+* `Nat.fareySeq n`: the Farey sequence `F_n`, as a `Finset ℚ`.
+
+## Main results
+
+* `Nat.mem_fareySeq`: `x ∈ F_n ↔ 0 ≤ x ∧ x ≤ 1 ∧ x.den ≤ n`.
+* `Nat.fareySeq_mono`: `F_m ⊆ F_n` for `m ≤ n`.
+* `Nat.one_sub_mem_fareySeq_iff`: `1 - x ∈ F_n ↔ x ∈ F_n`.
+* `Nat.card_fareySeq`: `#F_n = 1 + ∑ k ∈ Finset.Icc 1 n, φ k` for `n ≠ 0`.
+
+## References
+
+* A. Hatcher, *Topology of Numbers*, Section 1.2.
+* G. H. Hardy and E. M. Wright, *An Introduction to the Theory of Numbers*, Chapter III.
+-/
+
+public section
+
+open Finset
+
+namespace Nat
+
+variable {m n : ℕ} {x : ℚ}
+
+/-- The Farey sequence `F_n`: the finite set of rational numbers in `[0, 1]` whose denominator in
+lowest terms is at most `n`. -/
+def fareySeq (n : ℕ) : Finset ℚ :=
+  (Icc 1 n).biUnion fun k : ℕ ↦ (range (k + 1)).image fun h : ℕ ↦ (h : ℚ) / k
+
+/-- A rational number `x` in `[0, 1]` is the fraction `|x.num| / x.den`, and `|x.num| ≤ x.den`. -/
+private theorem natAbs_num_le_den_and_div_eq (h0 : 0 ≤ x) (h1 : x ≤ 1) :
+    x.num.natAbs ≤ x.den ∧ ((x.num.natAbs : ℕ) : ℚ) / x.den = x := by
+  have hnum0 : 0 ≤ x.num := Rat.num_nonneg.2 h0
+  have hle := Rat.num_le_denom_iff.2 h1
+  refine ⟨by omega, ?_⟩
+  rw [Nat.cast_natAbs, abs_of_nonneg hnum0, Rat.num_div_den]
+
+/-- A rational number belongs to `F_n` exactly when it lies in `[0, 1]` and its denominator is at
+most `n`. -/
+@[simp]
+theorem mem_fareySeq : x ∈ fareySeq n ↔ 0 ≤ x ∧ x ≤ 1 ∧ x.den ≤ n := by
+  simp only [fareySeq, mem_biUnion, mem_Icc, mem_image, mem_range]
+  constructor
+  · rintro ⟨k, ⟨hk1, hkn⟩, h, hh, rfl⟩
+    have hkpos : 0 < k := Nat.lt_of_succ_le hk1
+    have hk0 : (0 : ℚ) < k := Nat.cast_pos.2 hkpos
+    refine ⟨div_nonneg (Nat.cast_nonneg h) (Nat.cast_nonneg k),
+      (div_le_one hk0).2 (by exact_mod_cast Nat.lt_succ_iff.1 hh), ?_⟩
+    have hdvd : ((h : ℚ) / k).den ∣ k :=
+      (Rat.den_dvd_iff_exists_eq_intCast_div hkpos.ne').2
+        ⟨(h : ℤ), by rw [Int.cast_natCast]⟩
+    exact (Nat.le_of_dvd hkpos hdvd).trans hkn
+  · rintro ⟨h0, h1, hden⟩
+    obtain ⟨hle, hdiv⟩ := natAbs_num_le_den_and_div_eq h0 h1
+    exact ⟨x.den, ⟨Nat.succ_le_of_lt x.den_pos, hden⟩, x.num.natAbs, Nat.lt_succ_iff.2 hle, hdiv⟩
+
+/-- `F_0` is empty. -/
+@[simp]
+theorem fareySeq_zero : fareySeq 0 = ∅ := by
+  simp [fareySeq]
+
+/-- `0` belongs to `F_n` for `n ≠ 0`. -/
+theorem zero_mem_fareySeq (hn : n ≠ 0) : (0 : ℚ) ∈ fareySeq n := by
+  simpa using Nat.one_le_iff_ne_zero.2 hn
+
+/-- `1` belongs to `F_n` for `n ≠ 0`. -/
+theorem one_mem_fareySeq (hn : n ≠ 0) : (1 : ℚ) ∈ fareySeq n := by
+  simpa using Nat.one_le_iff_ne_zero.2 hn
+
+/-- The Farey sequences increase with `n`. -/
+theorem fareySeq_mono : Monotone fareySeq := by
+  intro m n hmn
+  rw [fareySeq, fareySeq]
+  exact biUnion_subset_biUnion_of_subset_left _ (Icc_subset_Icc_right hmn)
+
+/-- The Farey sequence is symmetric under `x ↦ 1 - x`. -/
+theorem one_sub_mem_fareySeq_iff : 1 - x ∈ fareySeq n ↔ x ∈ fareySeq n := by
+  simp [sub_nonneg, and_left_comm]
+
+/-- `F_1 = {0, 1}`. -/
+@[simp]
+theorem fareySeq_one : fareySeq 1 = {0, 1} := by
+  simp [fareySeq, range_add_one, pair_comm]
+
+/-- For `k ≥ 2`, the rational numbers in `[0, 1]` of denominator `k` are the fractions `h / k`
+with `0 ≤ h < k` prime to `k`. -/
+theorem exists_mem_filter_coprime_div_eq_iff {k : ℕ} (hk : 2 ≤ k) :
+    (∃ h ∈ (range k).filter k.Coprime, (h : ℚ) / k = x) ↔ 0 ≤ x ∧ x ≤ 1 ∧ x.den = k := by
+  have hk0 : (0 : ℚ) < k := by exact_mod_cast (by omega : 0 < k)
+  constructor
+  · rintro ⟨h, hh, rfl⟩
+    obtain ⟨hhk, hcop⟩ := mem_filter.1 hh
+    refine ⟨div_nonneg (Nat.cast_nonneg h) (Nat.cast_nonneg k),
+      (div_le_one hk0).2 (by exact_mod_cast (mem_range.1 hhk).le), ?_⟩
+    have hden := Rat.den_div_eq_of_coprime (a := h) (b := k) (by exact_mod_cast hk0)
+      (by simpa only [Int.natAbs_natCast] using hcop.symm)
+    rw [Int.cast_natCast, Int.cast_natCast] at hden
+    exact_mod_cast hden
+  · rintro ⟨h0, h1, rfl⟩
+    obtain ⟨hle, hdiv⟩ := natAbs_num_le_den_and_div_eq h0 h1
+    have hne : x.num.natAbs ≠ x.den := fun he ↦ by
+      have hred := x.reduced
+      rw [he, Nat.coprime_self] at hred
+      omega
+    exact ⟨x.num.natAbs, mem_filter.2 ⟨mem_range.2 (lt_of_le_of_ne hle hne), x.reduced.symm⟩, hdiv⟩
+
+/-- **The passage from `F_n` to `F_{n + 1}`.** For `n ≠ 0`, the terms of `F_{n + 1}` that are not
+in `F_n` are the fractions `h / (n + 1)` with `0 ≤ h < n + 1` prime to `n + 1`. -/
+theorem fareySeq_succ (hn : n ≠ 0) :
+    fareySeq (n + 1) = fareySeq n ∪
+      ((range (n + 1)).filter (n + 1).Coprime).image fun h : ℕ ↦ (h : ℚ) / ((n + 1 : ℕ) : ℚ) := by
+  have hn2 : 2 ≤ n + 1 := by omega
+  ext x
+  simp only [mem_union, mem_fareySeq, mem_image, exists_mem_filter_coprime_div_eq_iff hn2]
+  rw [Nat.le_iff_lt_or_eq, Nat.lt_succ_iff]
+  tauto
+
+/-- The fractions `h / k` with `0 ≤ h < k` prime to `k` are `φ(k)` in number. -/
+theorem card_image_filter_coprime_div (k : ℕ) :
+    #(((range k).filter k.Coprime).image fun h : ℕ ↦ (h : ℚ) / k) = φ k := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp
+  · have hinj : Function.Injective fun h : ℕ ↦ (h : ℚ) / k := fun a b hab ↦
+      Nat.cast_injective ((div_left_inj₀ (Nat.cast_ne_zero.2 hk)).1 hab)
+    rw [Finset.card_image_of_injective _ hinj, ← totient_eq_card_coprime]
+
+/-- For `n ≠ 0`, `F_{n + 1}` has `φ(n + 1)` more terms than `F_n`. -/
+theorem card_fareySeq_succ (hn : n ≠ 0) : #(fareySeq (n + 1)) = #(fareySeq n) + φ (n + 1) := by
+  have hdisj : Disjoint (fareySeq n)
+      (((range (n + 1)).filter (n + 1).Coprime).image
+        fun h : ℕ ↦ (h : ℚ) / ((n + 1 : ℕ) : ℚ)) := by
+    refine disjoint_left.2 fun x hx hx' ↦ ?_
+    have h1 := (mem_fareySeq.1 hx).2.2
+    have h2 := ((exists_mem_filter_coprime_div_eq_iff (by omega)).1 (mem_image.1 hx')).2.2
+    omega
+  rw [fareySeq_succ hn, card_union_of_disjoint hdisj, card_image_filter_coprime_div]
+
+/-- **The number of terms of a Farey sequence.** For `n ≠ 0`, `#F_n = 1 + ∑_{k = 1}^n φ(k)`. -/
+theorem card_fareySeq (hn : n ≠ 0) : #(fareySeq n) = 1 + ∑ k ∈ Icc 1 n, φ k := by
+  induction n, Nat.one_le_iff_ne_zero.2 hn using Nat.le_induction with
+  | base => simp
+  | succ n hn1 ih =>
+    rw [card_fareySeq_succ (by omega), ih (by omega), sum_Icc_succ_top (by omega), add_assoc]
+
+/-! ### Examples -/
+
+/-- `F_3 = {0, 1 / 3, 1 / 2, 2 / 3, 1}`. -/
+example : fareySeq 3 = {0, 1 / 3, 1 / 2, 2 / 3, 1} := by
+  decide +kernel
+
+/-- `2 / 4 = 1 / 2` is a single term of `F_2`: a Farey sequence is a set of rational numbers, not
+of pairs. -/
+example : (2 / 4 : ℚ) ∈ fareySeq 2 ∧ #(fareySeq 2) = 3 := by
+  decide +kernel
+
+/-- `F_7` has `19` terms. -/
+example : #(fareySeq 7) = 19 := by
+  rw [card_fareySeq (by norm_num)]
+  decide +kernel
+
+/-- There are `3003` reduced fractions strictly between `0` and `1` with denominator below
+`100`. -/
+example : #(fareySeq 99) - 2 = 3003 := by
+  rw [card_fareySeq (by norm_num)]
+  decide +kernel
+
+end Nat

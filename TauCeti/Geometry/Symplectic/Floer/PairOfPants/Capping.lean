@@ -87,6 +87,9 @@ negative planes and the output by a positive plane.
   the resulting energy bound, uniform in `R`.
 * `TauCeti.Floer.plumbedPerturbation_single_inf_eq_zero`: the capped datum vanishes on the disc of
   radius `exp (-2π(L - 1)) / 2` about the capped puncture.
+* `TauCeti.Floer.plumbedPerturbation_single_inf_eq_smul_endAngularForm`: beyond the height `L` of
+  each end of `ℂ ∖ {0, 1}`, the capped datum is cylindrical, with the Hamiltonian of the capped end
+  set to `0`.
 * `TauCeti.Floer.perturbationPullback_realChart_plumbedPerturbation_single_inf`: read in the
   inserted plane through the plumbing chart, the capped datum is the negative plane datum, outside
   the circle `s_∞ = -L/2` of the end of the plane and including its pole.
@@ -445,6 +448,32 @@ theorem plumbedPerturbation_single_inf_eq_zero (hq : q ≠ inf) (hL : 2 < L) {w 
       ContinuousLinearMap.zero_comp]
 
 omit [TopologicalSpace M] [ChartedSpace G M] in
+/-- **The capped datum is cylindrical on the three ends.** For `L > 2`, beyond the height `L` of
+each end `r` of `ℂ ∖ {0, 1}`, the datum obtained by plumbing the negative plane with Hamiltonian
+`Hb q` into the input end `q` is `H_r(t) dt` for the Hamiltonians `Hb` with the end `q` set to `0`:
+it vanishes on the capped end `q`, and it is the pair-of-pants datum `Hb r (t) dt` on the two other
+ends. -/
+theorem plumbedPerturbation_single_inf_eq_smul_endAngularForm (hq : q ≠ inf) (hL : 2 < L)
+    (r : Puncture) {w : ℂ} (hw : L ≤ r.endSign * (r.endCoord w).re) (x : M) :
+    plumbedPerturbation (Pi.single inf (Hb q)) Hb q L w x =
+      update Hb q 0 r (r.endCoord w).im x • r.endAngularForm w := by
+  rcases eq_or_ne r q with rfl | hrq
+  · -- Beyond the height `L` of the capped end lies the image of the pole disc of the plane.
+    rw [update_self, Pi.zero_apply, Pi.zero_apply, zero_smul]
+    rw [endSign_eq_one hq, one_mul] at hw
+    refine plumbedPerturbation_single_inf_eq_zero hq hL ?_ x
+    rcases eq_or_ne w r.endCenter with rfl | hw₀
+    · rw [sub_self, norm_zero]
+      positivity
+    · exact (not_le.1 ((re_endCoord_le_iff hq (r := L - 1) hw₀).not.1 (by linarith))).le
+  · -- On the other ends the longitudinal coordinate of the end `q` is nonpositive, where the
+    -- datum is that of the receiving pair of pants.
+    have h := endSign_mul_re_endCoord_nonpos hrq (w := w) (by linarith)
+    rw [endSign_eq_one hq, one_mul] at h
+    rw [plumbedPerturbation_of_re_endCoord_le hq (by simp) (by linarith),
+      pairOfPantsPerturbation_eq_smul_endAngularForm (by linarith), update_of_ne hrq]
+
+omit [TopologicalSpace M] [ChartedSpace G M] in
 /-- **The capped datum read in the inserted plane.** For neck length `L > 4`, the pullback of the
 capped datum along the plumbing chart `ψ_L` is the negative plane datum of `Hb q`, at every point of
 the plane outside the circle `s_∞ = -L/2` of its end, including the pole `0` and the point `1`,
@@ -524,6 +553,24 @@ theorem mdifferentiableAt_plumbedPerturbation_single_inf (hq : q ≠ inf)
   (((contMDiffAt_plumbedPerturbation_single_inf (n := 1) hq hHb hHbs hL hw x).comp x
     (contMDiffAt_const.prodMk contMDiffAt_id)).clm_apply contMDiffAt_const).mdifferentiableAt
     one_ne_zero
+
+/-- **The components of the capping family in real coordinates.** For period-one Hamiltonians `Hb`
+of class `C^n` on `ℝ × M`, every component of the datum obtained by plumbing the negative plane with
+Hamiltonian `Hb q` into the input end `q` is `C^n` jointly in the neck length `L > 4`, the domain
+point in real coordinates and the target point, at every domain point which is the capped puncture
+`c_q` or a point of `ℂ ∖ {0, 1}`. -/
+theorem contMDiffAt_uncurry_plumbedPerturbation_single_inf_apply {n : ℕ∞} (hq : q ≠ inf)
+    (hHb : ∀ r, Periodic (Hb r) 1)
+    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry (Hb r))) (v : ℂ)
+    {p : ℝ × (ℝ × ℝ)} (hpL : 4 < p.1)
+    (hp : Complex.equivRealProdCLM.symm p.2 = q.endCenter ∨
+      Complex.equivRealProdCLM.symm p.2 ≠ 0 ∧ Complex.equivRealProdCLM.symm p.2 ≠ 1) (x : M) :
+    ContMDiffAt (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) 𝓘(ℝ) n
+      (uncurry fun (p : ℝ × (ℝ × ℝ)) x ↦
+        plumbedPerturbation (Pi.single inf (Hb q)) Hb q p.1 (Complex.equivRealProdCLM.symm p.2) x
+          v) (p, x) :=
+  ((contMDiffAt_plumbedPerturbation_single_inf_family hq hHb hHbs hpL hp x).comp (p, x)
+    contMDiff_prodMk_equivRealProdCLM_symm.contMDiffAt).clm_apply contMDiffAt_const
 
 section VectorSpace
 
@@ -1034,9 +1081,8 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap_single_in
       (fun z x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm z) x Complex.I)
       (u ∘ realChart (q.plumbingMap L)) w).toLinearMap := by
   have htgt (v : ℂ) := mdifferentiableAt_plumbedPerturbation_single_inf hq hHb hHbs hL
-    (w := equivRealProdCLM.symm (realChart (q.plumbingMap L) w)) (by
-      rw [equivRealProdCLM_symm_realChart]
-      exact plumbingMap_eq_endCenter_or_of_endSign_mul_re_endCoord_le hq (by linarith) hwL)
+    (w := equivRealProdCLM.symm (realChart (q.plumbingMap L) w))
+    (equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or hq (by linarith) hwL)
     v (u (realChart (q.plumbingMap L) w))
   have h' := ω.isComplexLinearMap_perturbedMFDeriv_perturbationPullback
     ((contDiff_realChart_plumbingMap q L (n := 1)).differentiable one_ne_zero w) hu (htgt 1)
@@ -1077,9 +1123,8 @@ theorem integral_floerEnergyDensity_image_plumbingMap_single_inf (ω : SmoothTwo
         (u ∘ realChart (q.plumbingMap L)) w := by
   have htgt {w : ℝ × ℝ} (hw : w ∈ B) (v : ℂ) (x : M) :=
     mdifferentiableAt_plumbedPerturbation_single_inf hq hHb hHbs hL
-      (w := equivRealProdCLM.symm (realChart (q.plumbingMap L) w)) (by
-        rw [equivRealProdCLM_symm_realChart]
-        exact plumbingMap_eq_endCenter_or_of_endSign_mul_re_endCoord_le hq (by linarith) (hB w hw))
+      (w := equivRealProdCLM.symm (realChart (q.plumbingMap L) w))
+      (equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or hq (by linarith) (hB w hw))
       v x
   rw [ω.integral_floerEnergyDensity_image hBm
     (realChart_injective (q.plumbingMap_injective _)).injOn
@@ -1336,9 +1381,8 @@ private theorem differentiableAt_plumbedPerturbation_single_inf_realChart (hq : 
     DifferentiableAt ℝ (fun y ↦ plumbedPerturbation (Pi.single inf (Hb q)) Hb q L
       (equivRealProdCLM.symm (realChart (q.plumbingMap L) w)) y v) x := by
   have h := (contDiffAt_uncurry_plumbedPerturbation_single_inf (n := 1) hq hHb hHbs hL
-    (y := realChart (q.plumbingMap L) w) (by
-      rw [equivRealProdCLM_symm_realChart]
-      exact plumbingMap_eq_endCenter_or_of_endSign_mul_re_endCoord_le hq (by linarith) hwL)
+    (y := realChart (q.plumbingMap L) w)
+    (equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or hq (by linarith) hwL)
     x v).differentiableAt one_ne_zero
   exact h.comp x ((differentiableAt_const _).prodMk differentiableAt_id)
 
@@ -1412,18 +1456,9 @@ theorem integral_floerEnergyDensity_image_plumbingMap_single_inf (ω : Symplecti
         fun x ↦ negativePlanePerturbation (Hb q) (equivRealProdCLM.symm w) x v :=
     funext fun x ↦ by
       rw [perturbationPullback_realChart_plumbedPerturbation_single_inf hq hL (hB w hw), ha]
-  have hψ {w : ℝ × ℝ} (hw : w ∈ B) : realChart (q.plumbingMap L) w ∈ P := by
-    rw [mem_ofPred_eq, equivRealProdCLM_symm_realChart]
-    exact plumbingMap_eq_endCenter_or_of_endSign_mul_re_endCoord_le hq (by linarith) (hB w hw)
-  -- The capped plane is the complement of the finite set `{0, 1} ∖ {c_q}`.
-  have hP : IsOpen P := by
-    have hPc : P = equivRealProdCLM.symm ⁻¹' ({0, 1} \ {q.endCenter} : Set ℂ)ᶜ := by
-      ext z
-      simp only [P, mem_ofPred_eq, mem_preimage, mem_compl_iff, mem_sdiff, mem_insert_iff,
-        mem_singleton_iff]
-      tauto
-    rw [hPc]
-    exact ((toFinite _).isClosed.isOpen_compl).preimage equivRealProdCLM.symm.continuous
+  have hψ {w : ℝ × ℝ} (hw : w ∈ B) : realChart (q.plumbingMap L) w ∈ P :=
+    equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or hq (by linarith) (hB w hw)
+  have hP : IsOpen P := isOpen_setOf_eq_endCenter_or_ne_zero_and_ne_one q
   rw [ω.integral_floerEnergyDensity_image hBm
     (realChart_injective (q.plumbingMap_injective _)).injOn
     (fun w _ ↦ (contDiff_realChart_plumbingMap q L (n := 1)).differentiable one_ne_zero w)

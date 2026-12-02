@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 public import Mathlib.RingTheory.ZMod.UnitsCyclic
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 
 /-!
 # Order and cyclicity of a cyclotomic Galois group, and embeddings of cyclotomic extensions
@@ -74,7 +75,7 @@ group of an `n`-th cyclotomic extension of `K` has exactly `φ n` elements.
 At a prime `q` this reads `q - 1`, via `Nat.totient_prime`. -/
 theorem card_aut_eq_totient (h : Irreducible (cyclotomic n K)) :
     Nat.card Gal(L/K) = n.totient := by
-  have : NeZero n := ⟨by rintro rfl; simp at h⟩
+  have : NeZero n := ⟨ne_zero_of_irreducible_cyclotomic h⟩
   rw [Nat.card_congr (autEquivPow L h).toEquiv, Nat.card_eq_fintype_card,
     ZMod.card_units_eq_totient]
 
@@ -143,7 +144,7 @@ exactly one `K`-algebra map. -/
 theorem existsUnique_algHom_apply_eq (hζ : IsPrimitiveRoot ζ n)
     (hirr : Irreducible (cyclotomic n K)) {C : Type*} [CommRing C] [IsDomain C] [Algebra K C]
     {ω : C} (hω : IsPrimitiveRoot ω n) : ∃! ι : L →ₐ[K] C, ι ζ = ω := by
-  have : NeZero n := ⟨by rintro rfl; simp at hirr⟩
+  have : NeZero n := ⟨ne_zero_of_irreducible_cyclotomic hirr⟩
   simpa only [Subtype.ext_iff, embeddingsEquivPrimitiveRoots_apply_coe] using
     (hζ.embeddingsEquivPrimitiveRoots C hirr).bijective.existsUnique
       ⟨ω, (mem_primitiveRoots (NeZero.pos n)).mpr hω⟩

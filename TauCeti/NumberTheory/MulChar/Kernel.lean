@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.MulChar.Lemmas
+import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.NumberTheory.MulChar.Cyclic
 
 /-!
 # Kernels of characters on cyclic unit groups
 
-On a finite cyclic unit group, a character of order `m` has an image of size `m`. In particular,
+On a finite cyclic unit group, a character of order `m` has an image of size `m`. The same holds
+for any finite unit group when the character takes values in a domain, since its image is then a
+finite group of units of a domain and hence cyclic. In particular,
 the character kills every `d`-torsion unit exactly when `m * gcd(d, #Mˣ)` divides `#Mˣ`.
 
 For a finite field of cardinality `q` with `m² ∣ q - 1`, this constructs a character of order
@@ -57,6 +60,19 @@ theorem forall_apply_eq_one_of_pow_eq_one_iff [Finite Mˣ] (χ : MulChar M R) (d
     fun h u hu ↦ by simpa only [← coe_toUnitHom] using Units.val_eq_one.mpr (h hu)⟩
 
 end CyclicUnits
+
+section DomainValued
+
+variable {M R : Type*} [CommMonoid M] [CommRing R] [IsDomain R] [Finite Mˣ]
+
+/-- With values in a domain, the image on a finite unit group of a character has cardinality
+equal to the order of the character. -/
+theorem natCard_range_toUnitHom_of_isDomain (χ : MulChar M R) :
+    Nat.card χ.toUnitHom.range = orderOf χ := by
+  have : Finite χ.toUnitHom.range := .of_surjective _ χ.toUnitHom.rangeRestrict_surjective
+  exact ((orderOf_eq_exponent_range_toUnitHom χ).trans IsCyclic.exponent_eq_card).symm
+
+end DomainValued
 
 /-- If `m²` divides the size of the multiplicative group of a finite field, an `m`-th power of a
 character of order `m²` has order `m` and is trivial on every `d`-torsion unit for `d ∣ m`. -/

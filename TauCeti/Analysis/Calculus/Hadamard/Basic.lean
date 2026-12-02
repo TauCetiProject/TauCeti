@@ -22,9 +22,10 @@ The factor `hadamardFactor f x y`, the averaged derivative of `f` along the segm
 at `x`, it is invertible for all `x` and `y` near a point where the derivative of `f` is
 invertible (`ContDiff.exists_mem_nhds_isUnit_hadamardFactor`), and it stays within `C` of a linear
 map `A` when the derivative of `f` does along the segment (`norm_hadamardFactor_sub_le`).
-For a family `Φ : P × ℝ → F` it gives Hadamard division in the real variable,
-`Φ (p, h) - Φ (p, 0) = h • D (p, h)` with `D` jointly `C^k` when `Φ` is `C^(k + 1)`
-(`ContDiff.exists_contDiff_sub_eq_smul`).
+For a family `Φ : P × D → F` and a basis `b` of `D` it gives Hadamard division in the second
+variable: the difference `Φ (p, y) - Φ (p, 0)` is `∑ i, b.repr y i • G i (p, y)` with each `G i`
+jointly `C^k` when `Φ` is `C^(k + 1)` (`ContDiff.exists_contDiff_sub_eq_sum_smul`). For `D = ℝ`
+this reads `Φ (p, h) - Φ (p, 0) = h • D (p, h)` (`ContDiff.exists_contDiff_sub_eq_smul`).
 
 Its higher-order analogue is `TauCeti.taylorRemainderFactor n f x y`, the averaged `(n + 1)`-st
 derivative of `f` along the segment from `x` to `y` with the weight of Taylor's integral remainder.
@@ -113,6 +114,21 @@ theorem hadamardFactor_eq_integral_Icc (f : E → F) (x : E) :
   funext y
   simp only [hadamardFactor, segmentAverage_eq_integral_Icc, one_smul]
 
+/-- Write the Hadamard factor as the interval average of the derivative along the affine segment. -/
+theorem TauCeti.hadamardFactor_eq_intervalIntegral_lineMap (g : E → F) (A B : E) :
+    hadamardFactor g A B = ∫ t in (0 : ℝ)..1, fderiv ℝ g (AffineMap.lineMap A B t) := by
+  have h := congrFun (hadamardFactor_eq_integral_Icc g A) B
+  rw [h, intervalIntegral.integral_of_le zero_le_one, ← integral_Icc_eq_integral_Ioc]
+  simp only [AffineMap.lineMap_apply_module', add_comm A]
+
+/-- Evaluating the Hadamard factor on a direction commutes with averaging along the segment. -/
+theorem TauCeti.hadamardFactor_apply_eq_intervalIntegral {g : E → F} {A B H : E}
+    (hcont : ContinuousOn (fun t : ℝ ↦ fderiv ℝ g (AffineMap.lineMap A B t)) (Set.Icc 0 1)) :
+    hadamardFactor g A B H = ∫ t in (0 : ℝ)..1, fderiv ℝ g (AffineMap.lineMap A B t) H := by
+  rw [hadamardFactor_eq_intervalIntegral_lineMap]
+  exact ContinuousLinearMap.intervalIntegral_apply
+    (hcont.intervalIntegrable_of_Icc zero_le_one) H
+
 /-- At the basepoint, the averaged derivative is the ordinary derivative. -/
 @[simp]
 theorem hadamardFactor_self [CompleteSpace F] (f : E → F) (x : E) :
@@ -189,6 +205,24 @@ theorem ContDiff.contDiff_hadamardFactor_uncurry (f : E → F) (hf : ContDiff �
     ContDiff ℝ ∞ (fun p : E × E ↦ hadamardFactor f p.1 p.2) := by
   simpa using ContDiff.contDiff_hadamardFactor_uncurry_of_succ (⊤ : ℕ∞) f (by simpa using hf)
 
+/-- **Hadamard division in a vector variable, with parameters.** If `Φ : P × D → F` is
+`C^(k + 1)` and `b` is a basis of `D`, then `Φ (p, y) - Φ (p, 0) = ∑ i, b.repr y i • G i (p, y)`
+for functions `G i` that are `C^k` jointly in the parameter `p` and the variable `y`. -/
+theorem ContDiff.exists_contDiff_sub_eq_sum_smul [CompleteSpace F]
+    {P D : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddCommGroup D]
+    [NormedSpace ℝ D] {ι : Type*} [Fintype ι] (b : Module.Basis ι ℝ D) {k : ℕ∞} {Φ : P × D → F}
+    (hΦ : ContDiff ℝ (k + 1 : ℕ∞) Φ) :
+    ∃ G : ι → P × D → F, (∀ i, ContDiff ℝ k (G i)) ∧
+      ∀ p y, Φ (p, y) - Φ (p, 0) = ∑ i, b.repr y i • G i (p, y) := by
+  refine ⟨fun i q ↦ hadamardFactor Φ (q.1, 0) q ((0 : P), b i), fun i ↦ ?_, fun p y ↦ ?_⟩
+  · exact ((ContDiff.contDiff_hadamardFactor_uncurry_of_succ k Φ hΦ).comp
+      (by fun_prop : ContDiff ℝ k fun q : P × D ↦ ((q.1, (0 : D)), q))).clm_apply contDiff_const
+  · have hd : ((p, y) : P × D) - (p, 0) = ∑ i, b.repr y i • ((0 : P), b i) := by
+      ext <;> simp [Prod.fst_sum, Prod.snd_sum, b.sum_repr]
+    rw [ContDiff.sub_eq_hadamardFactor_apply Φ (hΦ.of_le (by exact_mod_cast le_add_self)) (p, 0)
+      (p, y), hd, map_sum]
+    simp_rw [map_smul]
+
 /-- **Hadamard division in a real variable, with parameters.** If `Φ : P × ℝ → F` is `C^(k + 1)`,
 then `Φ (p, h) - Φ (p, 0) = h • D (p, h)` for a function `D` that is `C^k` jointly in the parameter
 `p` and the variable `h`. -/
@@ -196,12 +230,8 @@ theorem ContDiff.exists_contDiff_sub_eq_smul [CompleteSpace F]
     {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] {k : ℕ∞} {Φ : P × ℝ → F}
     (hΦ : ContDiff ℝ (k + 1 : ℕ∞) Φ) :
     ∃ D : P × ℝ → F, ContDiff ℝ k D ∧ ∀ p h, Φ (p, h) - Φ (p, 0) = h • D (p, h) := by
-  refine ⟨fun q ↦ hadamardFactor Φ (q.1, 0) q ((0 : P), (1 : ℝ)), ?_, fun p h ↦ ?_⟩
-  · exact ((ContDiff.contDiff_hadamardFactor_uncurry_of_succ k Φ hΦ).comp
-      (by fun_prop : ContDiff ℝ k fun q : P × ℝ ↦ ((q.1, (0 : ℝ)), q))).clm_apply contDiff_const
-  · have hd : ((p, h) : P × ℝ) - (p, 0) = h • ((0 : P), (1 : ℝ)) := by ext <;> simp
-    rw [ContDiff.sub_eq_hadamardFactor_apply Φ (hΦ.of_le (by exact_mod_cast le_add_self)) (p, 0)
-      (p, h), hd, map_smul]
+  obtain ⟨G, hG, hΦG⟩ := hΦ.exists_contDiff_sub_eq_sum_smul (Module.Basis.singleton Unit ℝ)
+  exact ⟨G (), hG (), fun p h ↦ by simpa using hΦG p h⟩
 
 /-- Near a point where the derivative of a `C¹` map `f : E → E` is invertible, the averaged
 derivative `hadamardFactor f y x` is invertible for all basepoints `y` and endpoints `x`. -/

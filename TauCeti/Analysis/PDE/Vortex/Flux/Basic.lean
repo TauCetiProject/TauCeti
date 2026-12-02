@@ -17,7 +17,7 @@ import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Analysis.Calculus.ContDiff.Removable
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Cutoff
-import TauCeti.Analysis.Normed.Module.LocalFactorization
+import TauCeti.Topology.Algebra.Module.LocalFactorization
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 import TauCeti.Analysis.PDE.Vortex.DerivativeDecay
 import TauCeti.Analysis.PDE.Vortex.Divisor.Basic
@@ -76,8 +76,9 @@ continuous field of the affine Sobolev space `A_m^s` has this end framing, so ev
 `A_m^s` has flux `m` (`TauCeti.Vortex.integral_curvature_eq_of_mem_framedFieldSpace`).
 
 The multiplicities enter through any function `n` with the local factorization property. The
-similarity principle supplies one, and it is unique (`TauCeti.eq_of_eventually_sub_pow_smul_eq`).
-Smoothness `C²` of the connection is assumed so that the factor `v` is `C²`.
+similarity principle supplies one, and it is unique
+(`ContinuousAt.eq_of_eventually_sub_pow_smul_eq`). Smoothness `C²` of the connection is assumed
+so that the factor `v` is `C²`.
 
 ## References
 
@@ -125,8 +126,9 @@ private theorem exists_contDiffAt_eventuallyEq_log_normSq_add
     hb₁ hb₂ (hp.differentiable (by norm_num)) (hq.differentiable (by norm_num))
     (fun w ↦ ⟨by simp [hsol w], by simp [hsol w]⟩) hne z₀
   obtain ⟨v', hv', hv'₀, hfac'⟩ := hn z₀
-  have hk : n z₀ = k := eq_of_eventually_sub_pow_smul_eq hv' hv'₀ hv.continuousAt hv₀
-    (hfac'.and hfac |>.mono fun w hw ↦ by simpa only [smul_eq_mul] using hw.1.symm.trans hw.2)
+  have hk : n z₀ = k := hv'.eq_of_eventually_sub_pow_smul_eq hv'₀ hv.continuousAt hv₀
+    (nhdsWithin_le_nhds <| hfac'.and hfac |>.mono fun w hw ↦ by
+      simpa only [smul_eq_mul] using hw.1.symm.trans hw.2)
   refine ⟨fun w ↦ Real.log (‖v w‖ ^ 2) +
     4 * π * ∑ z ∈ S.erase z₀, (n z : ℝ) * planarNewtonianKernel (w - z), ?_, ?_⟩
   · exact ((hv.norm_sq ℝ).log (pow_ne_zero 2 (norm_ne_zero_iff.mpr hv₀))).add

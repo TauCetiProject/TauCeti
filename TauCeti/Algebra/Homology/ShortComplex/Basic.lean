@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.Basic
+public import Mathlib.CategoryTheory.Subobject.Limits
 
 /-!
-# The columns of a `3 × 3` diagram
+# Basic lemmas on short complexes and `3 × 3` diagrams
 
 A commutative `3 × 3` diagram is recorded as a short complex of short complexes
 `D : ShortComplex (ShortComplex C)`: its objects `D.X₁`, `D.X₂`, `D.X₃` are the rows, and its
@@ -21,6 +22,11 @@ opposite diagram `ShortComplex.mk (ShortComplex.opMap D.g) (ShortComplex.opMap D
 are `D.X₃.op`, `D.X₂.op`, `D.X₁.op`, the `i`-th column is `(D.map ShortComplex.π₄₋ᵢ).op`
 (`CategoryTheory.ShortComplex.opMap_map_π₁`, `CategoryTheory.ShortComplex.opMap_map_π₂`,
 `CategoryTheory.ShortComplex.opMap_map_π₃`).
+
+It also records that a morphism of short complexes `φ : S ⟶ S'` maps `kernelSubobject S.g` into
+`kernelSubobject S'.g` (`CategoryTheory.ShortComplex.exists_kernelSubobject_le`) and
+`imageSubobject S.f` into `imageSubobject S'.f`
+(`CategoryTheory.ShortComplex.exists_imageSubobject_le`).
 -/
 
 public section
@@ -28,6 +34,8 @@ public section
 namespace CategoryTheory.ShortComplex
 
 open Limits
+
+section ThreeByThree
 
 variable {C : Type*} [Category* C] [HasZeroMorphisms C] (D : ShortComplex (ShortComplex C))
 
@@ -57,5 +65,23 @@ theorem opMap_map_π₂ (w : opMap D.g ≫ opMap D.f = 0) : (mk _ _ w).map π₂
 column. -/
 theorem opMap_map_π₃ (w : opMap D.g ≫ opMap D.f = 0) : (mk _ _ w).map π₃ = (D.map π₁).op :=
   (rfl)
+
+end ThreeByThree
+
+/-- A morphism `φ : S ⟶ S'` maps `kernelSubobject S.g` into `kernelSubobject S'.g`. -/
+lemma exists_kernelSubobject_le {C : Type*} [Category* C] [HasZeroMorphisms C] [HasImages C]
+    {S S' : ShortComplex C} (φ : S ⟶ S') [HasKernel S.g] [HasKernel S'.g] :
+    (Subobject.exists φ.τ₂).obj (kernelSubobject S.g) ≤ kernelSubobject S'.g :=
+  Subobject.exists_le_of_comm φ.τ₂ (kernelSubobjectMap (Arrow.homMk φ.τ₂ φ.τ₃ φ.comm₂₃))
+    (kernelSubobjectMap_arrow _)
+
+/-- A morphism `φ : S ⟶ S'` maps `imageSubobject S.f` into `imageSubobject S'.f`. -/
+lemma exists_imageSubobject_le {C : Type*} [Category* C] [HasZeroMorphisms C] [HasImages C]
+    {S S' : ShortComplex C} (φ : S ⟶ S')
+    [HasImageMap (Arrow.homMk (f := Arrow.mk S.f) (g := Arrow.mk S'.f) φ.τ₁ φ.τ₂ φ.comm₁₂)] :
+    (Subobject.exists φ.τ₂).obj (imageSubobject S.f) ≤ imageSubobject S'.f :=
+  Subobject.exists_le_of_comm φ.τ₂
+    (imageSubobjectMap (Arrow.homMk (f := Arrow.mk S.f) (g := Arrow.mk S'.f) φ.τ₁ φ.τ₂ φ.comm₁₂))
+    (imageSubobjectMap_arrow _)
 
 end CategoryTheory.ShortComplex

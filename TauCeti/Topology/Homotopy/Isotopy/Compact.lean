@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.ChartedSpace
-public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-public import TauCeti.Topology.Homotopy.AmbientIsotopic.Basic
+public import TauCeti.Topology.Homotopy.Isotopy.Manifold
 
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 
@@ -26,23 +23,17 @@ is isotopy through homeomorphisms.
 
 There are two steps.
 
-* **Point-set topology.** If `Y` is compact Hausdorff and every time slice of an isotopy `F`
-  starting at `f₀` is onto, then `(t, y) ↦ F (t, f₀⁻¹ y)` is an ambient isotopy of `Y`
-  (`TauCeti.AmbientIsotopy.ofIsotopy`): its level-preserving total map is a continuous bijection of
-  the compact Hausdorff space `[0, 1] × Y`, hence a homeomorphism.
-* **Invariance of domain.** If `Y` is moreover a connected manifold, every time slice is onto
-  (`TauCeti.Isotopy.surjective_apply`): read through `f₀`, it is a continuous injection of `Y` into
-  itself, which is onto by invariance of domain (`Continuous.surjective_of_injective`).
-
-## Main definitions
-
-* `TauCeti.AmbientIsotopy.ofIsotopy`: the ambient isotopy traced by an isotopy of a homeomorphism
-  onto a compact Hausdorff space whose time slices are onto.
+* **Invariance of domain.** If `Y` is a compact connected manifold, every time slice of an isotopy
+  `F` starting at `f₀` is onto (`TauCeti.Isotopy.surjective_apply`): read through `f₀`, it is a
+  continuous injection of `Y` into itself, which is onto by invariance of domain
+  (`Continuous.surjective_of_injective`).
+* **Ambient isotopy.** An isotopy of a homeomorphism onto a finite-dimensional boundaryless
+  manifold through onto slices traces an ambient isotopy
+  (`TauCeti.Isotopy.ambientIsotopic_of_surjective`, in
+  `TauCeti.Topology.Homotopy.Isotopy.Manifold`).
 
 ## Main results
 
-* `TauCeti.AmbientIsotopy.final_ofIsotopy_apply`: it moves the initial homeomorphism to the end of
-  the isotopy.
 * `TauCeti.Isotopy.surjective_apply`: an isotopy of a homeomorphism onto a compact connected
   manifold is onto at every time.
 * `TauCeti.isotopic_iff_ambientIsotopic`: a map is isotopic to a homeomorphism `f₀` onto a
@@ -64,41 +55,6 @@ open Function Module Set unitInterval
 namespace TauCeti
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-
-namespace AmbientIsotopy
-
-variable [CompactSpace Y] [T2Space Y] (f₀ : X ≃ₜ Y) {f₁ : C(X, Y)}
-  (F : Isotopy (f₀ : C(X, Y)) f₁) (hF : ∀ t, Surjective fun x ↦ F (t, x))
-
-/-- The **ambient isotopy traced by an isotopy** `F` starting at a homeomorphism `f₀ : X ≃ₜ Y` onto
-a compact Hausdorff space, all of whose time slices are onto: it is `(t, y) ↦ F (t, f₀⁻¹ y)`. Its
-level-preserving total map is a continuous bijection of the compact Hausdorff space `[0, 1] × Y`,
-hence a homeomorphism. It carries `f₀` to the end `f₁` of the isotopy
-(`TauCeti.AmbientIsotopy.final_ofIsotopy_apply`). -/
-def ofIsotopy : AmbientIsotopy Y where
-  toFun p := F (p.1, f₀.symm p.2)
-  continuous_toFun := F.continuous.comp (by fun_prop)
-  isHomeomorph_total' := by
-    refine isHomeomorph_iff_continuous_bijective.2
-      ⟨(continuous_fst.prodMk (F.continuous.comp (by fun_prop))), ?_, ?_⟩
-    · rintro ⟨t, y⟩ ⟨t', y'⟩ h
-      obtain ⟨rfl, h⟩ := Prod.mk.inj h
-      exact Prod.ext rfl (f₀.symm.injective ((F.isEmbedding_apply t).injective h))
-    · rintro ⟨t, z⟩
-      obtain ⟨x, hx⟩ := hF t z
-      exact ⟨(t, f₀ x), by simpa using hx⟩
-  map_zero_left' y := by simp
-
-@[simp]
-theorem ofIsotopy_apply (p : I × Y) :
-    (ofIsotopy f₀ F hF).toContinuousMap p = F (p.1, f₀.symm p.2) :=
-  (rfl)
-
-/-- The ambient isotopy traced by an isotopy `F` from `f₀` to `f₁` carries `f₀` to `f₁`. -/
-theorem final_ofIsotopy_apply (x : X) : (ofIsotopy f₀ F hF).final (f₀ x) = f₁ x := by
-  simp
-
-end AmbientIsotopy
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [ChartedSpace E Y] [CompactSpace Y] [T2Space Y] [ConnectedSpace Y]
@@ -124,8 +80,6 @@ theorem isotopic_iff_ambientIsotopic (f₀ : X ≃ₜ Y) (f₁ : C(X, Y)) :
     Isotopic (f₀ : C(X, Y)) f₁ ↔ AmbientIsotopic (f₀ : C(X, Y)) f₁ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.isotopic f₀.isEmbedding⟩
   obtain ⟨F⟩ := isotopic_def.1 h
-  refine ambientIsotopic_def.2 ⟨AmbientIsotopy.ofIsotopy f₀ F (F.surjective_apply (E := E) f₀), ?_⟩
-  ext x
-  exact AmbientIsotopy.final_ofIsotopy_apply f₀ F _ x
+  exact F.ambientIsotopic_of_surjective (E := E) f₀ (F.surjective_apply (E := E) f₀)
 
 end TauCeti

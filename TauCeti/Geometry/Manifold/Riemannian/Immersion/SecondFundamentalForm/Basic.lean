@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Immersion.NormalBundle
+public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Normal.Bundle
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Torsion
 
 /-!
@@ -212,6 +212,14 @@ theorem immersionShapeOperator_mem (ν : Π x : M, TangentSpace J (f x))
     immersionShapeOperator cov f ν X x ∈ LinearMap.range (mfderiv I J f x).toLinearMap :=
   Submodule.neg_mem _ (Submodule.starProjection_apply_mem _ _)
 
+/-- The shape operator is orthogonal to every normal vector. -/
+theorem inner_immersionShapeOperator_eq_zero_of_mem (ν : Π x : M, TangentSpace J (f x))
+    (X : Π x : M, TangentSpace I x) {x : M} {w : TangentSpace J (f x)}
+    (hw : w ∈ orthogonalNormalSpace I J f x) :
+    inner ℝ (immersionShapeOperator cov f ν X x) w = 0 :=
+  Submodule.inner_right_of_mem_orthogonal (immersionShapeOperator_mem ν X x)
+    (orthogonalNormalSpace_def (I := I) (J := J) f x ▸ hw)
+
 /-- **The Weingarten decomposition.** The covariant derivative of a field `ν` along `f` is the sum
 of minus the shape operator and the normal connection. -/
 theorem neg_immersionShapeOperator_add_immersionNormalConnection (ν : Π x : M, TangentSpace J (f x))
@@ -221,6 +229,14 @@ theorem neg_immersionShapeOperator_add_immersionNormalConnection (ν : Π x : M,
   rw [immersionShapeOperator_def, neg_neg, immersionNormalConnection_def,
     starProjection_orthogonalNormalSpace]
   exact Submodule.starProjection_add_starProjection_orthogonal _
+
+/-- The shape operator is the normal connection minus the covariant derivative. -/
+theorem immersionShapeOperator_eq_immersionNormalConnection_sub
+    (ν : Π x : M, TangentSpace J (f x)) (X : Π x : M, TangentSpace I x) (x : M) :
+    immersionShapeOperator cov f ν X x =
+      immersionNormalConnection cov f ν X x - cov.alongMap I f ν x (X x) := by
+  rw [← neg_immersionShapeOperator_add_immersionNormalConnection ν X x]
+  abel
 
 /-- The shape operator is additive in its direction argument, which enters only through its value
 at the point. -/

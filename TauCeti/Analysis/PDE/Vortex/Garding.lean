@@ -561,7 +561,7 @@ private def energyIntegrand (x u : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ)
 
 /-- Where the vortex equation holds or the value `v` of a variation vanishes, the potential is
 at least `-(1 / 8 + |∇₁ α|) |v|²`. -/
-private theorem neg_mul_norm_sq_le_gaugeFixedPotential {z : ℂ} (hx : DifferentiableAt ℝ x z)
+theorem neg_mul_norm_sq_le_gaugeFixedPotential {z : ℂ} (hx : DifferentiableAt ℝ x z)
     {v : EuclideanSpace ℝ (Fin 4)} (hsol : v ≠ 0 → equation x z = 0) :
     -(1 / 8 + ‖covariantDerivative x z 1‖) * ‖v‖ ^ 2 ≤ gaugeFixedPotential x z v := by
   by_cases hv : v = 0

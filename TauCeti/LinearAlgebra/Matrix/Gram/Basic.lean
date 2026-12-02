@@ -31,6 +31,8 @@ determinant `det (A * Aᵀ)` of the rows of a matrix `A`.
   of `A`.
 * `Matrix.det_mul_transpose_ne_zero_iff`: over a linearly ordered commutative ring, the Gram
   determinant `det (A * Aᵀ)` is nonzero exactly when the rows of `A` are linearly independent.
+* `Matrix.transpose_mul_self_eq_card_smul_one_of_isEmpty`: with no rows or no columns,
+  `Aᵀ * A = (card m) • 1`.
 -/
 
 public section
@@ -85,5 +87,16 @@ theorem det_mul_transpose_ne_zero_iff [CommRing R] [LinearOrder R] [IsStrictOrde
     injective_iff_map_eq_zero]
   simp only [key, vecMulLinear_apply]
   grind
+
+omit [DecidableEq m] [Fintype n] in
+/-- With no rows or no columns, the Gram matrix `Aᵀ * A` of the columns of `A` is
+`(card m) • 1`. If `m` is empty, both sides are `0`; if `n` is empty, all `n × n` matrices are
+equal. -/
+theorem transpose_mul_self_eq_card_smul_one_of_isEmpty [Semiring R] [DecidableEq n]
+    (A : Matrix m n R) (h : IsEmpty m ∨ IsEmpty n) : Aᵀ * A = (Fintype.card m : R) • 1 := by
+  rcases h with h | h
+  · ext i j
+    simp [Matrix.mul_apply]
+  · exact Subsingleton.elim _ _
 
 end Matrix

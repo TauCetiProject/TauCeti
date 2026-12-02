@@ -210,7 +210,7 @@ theorem zmodChar_eq_one_of_transfer_eq_one (hp : p.Prime)
   -- It is the corestriction of a `p`-primary class of `H²(V, ℤ)`, the Bockstein of a character
   -- `ψ` of `V`; so it is the Bockstein of the transfer of `ψ`.
   obtain ⟨y, hy, hyx⟩ := corestriction_surjOn_primaryComponent_of_strictCohomologicalDimensionAt_le
-    hp h hV (ULift.{u} ℤ) hx
+    h hV (ULift.{u} ℤ) hx
   obtain ⟨m, d, rfl⟩ := (mem_primaryComponent_iff_exists_integralBockstein V p y).1 hy
   obtain ⟨ψ, rfl⟩ := (charClass V (p ^ m)).surjective d
   let ψT : G →ₜ* Multiplicative (ULift.{u} (ZMod (p ^ m))) :=

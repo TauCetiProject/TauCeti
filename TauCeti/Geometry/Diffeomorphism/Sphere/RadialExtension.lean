@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Manifold.Instances.ClosedBall.Basic
 public import TauCeti.Geometry.Manifold.Instances.Icc
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 import TauCeti.Geometry.Manifold.Instances.Sphere
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # Extending a diffeotopy of the unit sphere radially over the ball
@@ -188,8 +189,7 @@ theorem radialExtension_apply (x : E) :
 /-- On the ray through a unit vector `u`, the radial extension is `r • u ↦ r • Φ (τ r, u)`. -/
 theorem radialExtension_smul_coe {r : ℝ} (hr : 0 ≤ r) (u : sphere (0 : E) 1) :
     Φ.radialExtension hk (r • (u : E)) = r • (Φ (collaredSmoothTransitionUnit r, u) : E) := by
-  rw [radialExtension_apply, sphereCone_smul_coe hr, norm_smul, norm_eq_of_mem_sphere u, mul_one,
-    Real.norm_of_nonneg hr]
+  rw [radialExtension_apply, sphereCone_smul_coe hr, norm_smul_of_mem_sphere hr u]
 
 /-- The inverse of the radial extension of `Φ` is the radial extension of the inverse
 diffeotopy. -/

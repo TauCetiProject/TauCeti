@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Sphere.Hurewicz
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Chern
-public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Action
 public import TauCeti.Geometry.Symplectic.Floer.Examples.ComplexProjectiveSpace.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chern.Hurewicz

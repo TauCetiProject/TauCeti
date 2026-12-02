@@ -18,7 +18,9 @@ The Cauchy–Riemann defect is `du ∘ j - J(u) ∘ du`. Its zero set recovers
 J-holomorphicity when the map is differentiable. We differentiate this actual nonlinear
 operator for a jointly twice continuously differentiable family of maps and a differentiable
 family of target endomorphisms. The parameter derivative includes both the
-variation of the map and the variation of the target almost complex structure.
+variation of the map and the variation of the target almost complex structure. At a zero of
+the defect, the linearization for the half-normalized Cauchy–Riemann expression is obtained
+by postcomposing with half the target complex structure.
 
 These are local-coordinate formulas, without a Sobolev completion or a transversality
 assertion. The Leibniz rule identifies the first-order symbol, and the reparametrization
@@ -169,6 +171,100 @@ theorem _root_.Filter.EventuallyEq.cauchyRiemannLinearization_eq {j : U →L[ℝ
   ext v
   simp only [cauchyRiemannLinearization_apply, h.fderiv_eq, h.self_of_nhds]
 
+/-- The half-normalized Cauchy–Riemann linearization in coordinates, obtained
+by applying the target complex structure and dividing the defect linearization
+by two at a pseudoholomorphic map. -/
+noncomputable def normalizedCauchyRiemannLinearization
+    (j : U →L[ℝ] U) (J : V → V →L[ℝ] V) (u ξ : U → V) (x : U) : U →L[ℝ] V :=
+  (2⁻¹ : ℝ) • (J (u x)).comp (cauchyRiemannLinearization j J u ξ x)
+
+/-- The normalized operator is half the defect linearization postcomposed with the target
+complex structure. -/
+theorem normalizedCauchyRiemannLinearization_def
+    (j : U →L[ℝ] U) (J : V → V →L[ℝ] V) (u ξ : U → V) (x : U) :
+    normalizedCauchyRiemannLinearization j J u ξ x =
+      (2⁻¹ : ℝ) • (J (u x)).comp (cauchyRiemannLinearization j J u ξ x) := (rfl)
+
+/-- Pointwise evaluation of the half-normalized linearization. -/
+@[simp]
+theorem normalizedCauchyRiemannLinearization_apply
+    (j : U →L[ℝ] U) (J : V → V →L[ℝ] V) (u ξ : U → V) (x v : U) :
+    normalizedCauchyRiemannLinearization j J u ξ x v =
+      (2⁻¹ : ℝ) • J (u x) (cauchyRiemannLinearization j J u ξ x v) := by
+  rfl
+
+/-- The normalized linearization is additive on differentiable directions. -/
+@[simp]
+theorem normalizedCauchyRiemannLinearization_add (j : U →L[ℝ] U) (J : V → V →L[ℝ] V)
+    (u ξ η : U → V) (x : U) (hξ : DifferentiableAt ℝ ξ x) (hη : DifferentiableAt ℝ η x) :
+    normalizedCauchyRiemannLinearization j J u (ξ + η) x =
+      normalizedCauchyRiemannLinearization j J u ξ x +
+        normalizedCauchyRiemannLinearization j J u η x := by
+  ext v
+  simp only [normalizedCauchyRiemannLinearization_apply, _root_.add_apply,
+    cauchyRiemannLinearization_add j J u ξ η x hξ hη, map_add, smul_add]
+
+/-- The normalized linearization respects real scaling of the direction. -/
+@[simp]
+theorem normalizedCauchyRiemannLinearization_smul (j : U →L[ℝ] U) (J : V → V →L[ℝ] V)
+    (u ξ : U → V) (x : U) (c : ℝ) :
+    normalizedCauchyRiemannLinearization j J u (c • ξ) x =
+      c • normalizedCauchyRiemannLinearization j J u ξ x := by
+  ext v
+  simp only [normalizedCauchyRiemannLinearization_apply, cauchyRiemannLinearization_smul,
+    _root_.smul_apply, map_smul]
+  exact smul_comm _ _ _
+
+/-- The normalized linearization depends only on the germ of its direction. -/
+theorem _root_.Filter.EventuallyEq.normalizedCauchyRiemannLinearization_eq
+    {j : U →L[ℝ] U} {J : V → V →L[ℝ] V} {u ξ η : U → V} {x : U}
+    (h : ξ =ᶠ[𝓝 x] η) :
+    normalizedCauchyRiemannLinearization j J u ξ x =
+      normalizedCauchyRiemannLinearization j J u η x := by
+  rw [normalizedCauchyRiemannLinearization_def, normalizedCauchyRiemannLinearization_def,
+    h.cauchyRiemannLinearization_eq]
+
+/-- The normalized linearization is `C^n` at a point where the map, the direction, and the
+structure near the image of the point are `C^(n+1)`. -/
+theorem _root_.ContDiffAt.contDiffAt_normalizedCauchyRiemannLinearization {n : WithTop ℕ∞}
+    {j : U →L[ℝ] U} {J : V → V →L[ℝ] V} {u ξ : U → V} {x : U}
+    (hu : ContDiffAt ℝ (n + 1) u x) (hξ : ContDiffAt ℝ (n + 1) ξ x)
+    (hJ : ContDiffAt ℝ (n + 1) J (u x)) :
+    ContDiffAt ℝ n (normalizedCauchyRiemannLinearization j J u ξ) x := by
+  have hn : n ≤ n + 1 := le_self_add
+  have hJu := (hJ.of_le hn).comp x (hu.of_le hn)
+  have hdJ := (hJ.fderiv_right le_rfl).comp x (hu.of_le hn)
+  have hdu := hu.fderiv_right le_rfl
+  have hdξ := hξ.fderiv_right le_rfl
+  have hc := ((hdξ.clm_comp (contDiffAt_const (c := j))).sub (hJu.clm_comp hdξ)).sub
+    ((hdJ.clm_apply (hξ.of_le hn)).clm_comp hdu)
+  refine ((hJu.clm_comp hc).const_smul (2⁻¹ : ℝ)).congr_of_eventuallyEq
+    (Eventually.of_forall fun y ↦ ?_)
+  ext v
+  simp only [normalizedCauchyRiemannLinearization_apply, cauchyRiemannLinearization_apply,
+    smul_apply, sub_apply, ContinuousLinearMap.comp_apply, Function.comp_apply]
+
+/-- The coefficients of the coordinate linearization are `C^n` when the map, direction and
+target almost complex structure are `C^(n+1)` on their open domains. -/
+theorem contDiffOn_normalizedCauchyRiemannLinearization {n : WithTop ℕ∞}
+    (j : U →L[ℝ] U) {J : V → V →L[ℝ] V} {u ξ : U → V} {s : Set U} {t : Set V}
+    (hs : IsOpen s) (ht : IsOpen t) (hu : Set.MapsTo u s t)
+    (hJ : ContDiffOn ℝ (n + 1) J t) (hu' : ContDiffOn ℝ (n + 1) u s)
+    (hξ : ContDiffOn ℝ (n + 1) ξ s) :
+    ContDiffOn ℝ n (normalizedCauchyRiemannLinearization j J u ξ) s := fun _ hx ↦
+  ((hu'.contDiffAt (hs.mem_nhds hx)).contDiffAt_normalizedCauchyRiemannLinearization
+    (hξ.contDiffAt (hs.mem_nhds hx)) (hJ.contDiffAt (ht.mem_nhds (hu hx)))).contDiffWithinAt
+
+/-- The normalized linearization varies continuously at a point where the map, the
+structure near its image, and the direction have continuous first derivatives. -/
+theorem _root_.ContDiffAt.continuousAt_normalizedCauchyRiemannLinearization
+    {j : U →L[ℝ] U} {J : V → V →L[ℝ] V} {u ξ : U → V} {x : U}
+    (hu : ContDiffAt ℝ 1 u x) (hξ : ContDiffAt ℝ 1 ξ x)
+    (hJ : ContDiffAt ℝ 1 J (u x)) :
+    ContinuousAt (normalizedCauchyRiemannLinearization j J u ξ) x :=
+  (ContDiffAt.contDiffAt_normalizedCauchyRiemannLinearization (n := 0) (j := j)
+    (by simpa using hu) (by simpa using hξ) (by simpa using hJ)).continuousAt
+
 /-- The nonlinear defect is differentiable along jointly `C²` map families and differentiable
 endomorphism families. This is a derivative in the parameter normed space. -/
 theorem differentiableAt_cauchyRiemannOperator
@@ -226,6 +322,45 @@ theorem fderiv_cauchyRiemannOperator_apply
   rw [hsplit, map_add]
   simp only [_root_.add_apply]
   abel
+
+/-- The half-normalized linearization differentiates the half-normalized
+Cauchy–Riemann expression along a map family at a zero of the defect. -/
+theorem fderiv_normalizedCauchyRiemannOperator_apply
+    (j : U →L[ℝ] U) (J : V → V →L[ℝ] V) (u : P → U → V)
+    (p : P) (x : U) (hu : ContDiffAt ℝ 2 (Function.uncurry u) (p, x))
+    (hJ : DifferentiableAt ℝ J (u p x))
+    (hJ_sq : ∀ᶠ y in 𝓝 (u p x), ∀ w, J y (J y w) = -w)
+    (hhol : cauchyRiemannOperator j J (u p) x = 0) (h : P) (v : U) :
+    fderiv ℝ (fun q ↦ (2⁻¹ : ℝ) •
+      (fderiv ℝ (u q) x v + J (u q x) (fderiv ℝ (u q) x (j v)))) p h =
+      normalizedCauchyRiemannLinearization j J (u p) (fun y ↦ fderiv ℝ (u · y) p h) x v := by
+  have hu_p : DifferentiableAt ℝ (u · x) p := by
+    exact (hu.differentiableAt (by norm_num)).comp p
+      (hasFDerivAt_prodMk_left (𝕜 := ℝ) p x).differentiableAt
+  have hJ_p : DifferentiableAt ℝ (Function.uncurry fun _ : P ↦ J) (p, u p x) :=
+    hJ.comp (p, u p x) differentiableAt_snd
+  have h_defect := differentiableAt_cauchyRiemannOperator j (fun _ : P ↦ J) u p x hu hJ_p
+  have h_defect_eval : DifferentiableAt ℝ (fun q ↦ cauchyRiemannOperator j J (u q) x v) p :=
+    h_defect.clm_apply (differentiableAt_const v)
+  have h_eq : (fun q ↦ (2⁻¹ : ℝ) •
+      (fderiv ℝ (u q) x v + J (u q x) (fderiv ℝ (u q) x (j v)))) =ᶠ[𝓝 p]
+      (fun q ↦ (2⁻¹ : ℝ) • J (u q x) (cauchyRiemannOperator j J (u q) x v)) := by
+    filter_upwards [hu_p.continuousAt.eventually hJ_sq] with q hq
+    simp only [cauchyRiemannOperator_apply, map_sub, hq, sub_neg_eq_add, add_comm]
+  have h_eval :
+      fderiv ℝ (fun q ↦ cauchyRiemannOperator j J (u q) x v) p h =
+        fderiv ℝ (fun q ↦ cauchyRiemannOperator j J (u q) x) p h v := by
+    rw [fderiv_clm_apply h_defect (differentiableAt_const v)]
+    simp
+  rw [h_eq.fderiv_eq, normalizedCauchyRiemannLinearization_apply]
+  have h_Ju : DifferentiableAt ℝ (fun q ↦ J (u q x)) p := hJ.comp p hu_p
+  have h_prod := (h_Ju.hasFDerivAt.clm_apply h_defect_eval.hasFDerivAt
+    |>.const_smul (2⁻¹ : ℝ)).fderiv
+  rw [Pi.smul_def] at h_prod
+  rw [h_prod]
+  simp only [smul_apply, comp_apply, hhol, zero_apply, map_zero, add_zero]
+  rw [h_eval, fderiv_cauchyRiemannOperator_apply j (fun _ : P ↦ J) u p x hu hJ_p]
+  simp
 
 /-- Differentiating the holomorphicity identity in a source direction, for a source structure `j`
 that varies with the point. -/

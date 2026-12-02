@@ -10,7 +10,7 @@ public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicUnits
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Procyclic
 import TauCeti.GroupTheory.Commutator
-import TauCeti.Topology.Algebra.Group.Generation
+import TauCeti.Topology.Algebra.Group.Generation.Basic
 
 /-!
 # The kernel of a character with two marked generators

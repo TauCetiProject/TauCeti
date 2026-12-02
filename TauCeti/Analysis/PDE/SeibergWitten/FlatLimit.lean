@@ -587,12 +587,9 @@ theorem sum_covariantDeriv_smul_ι_apply_eq_zero_and_add_hodgeStar_eq_iff {r : �
       simp at hu₀₁
     simpa using hu
   have hω := AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂₃ hkl he
-  have hω₀ : J.kahlerForm ≠ 0 := by
-    intro h
-    have h2 := AlmostComplexStructure.norm_kahlerForm_sq_eq_two (J := J)
-      (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃)
-    rw [h, norm_zero] at h2
-    norm_num at h2
+  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ V = 4)
+  have hω₀ := AlmostComplexStructure.kahlerForm_ne_zero
+    (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃)
   -- The self-dual part of `c e₂ ∧ e₃` is `c ω`, since `⋆(e₂ ∧ e₃) = e₀ ∧ e₁`.
   have hsd (c : ℝ) : c • ιMulti ℝ 2 ![e 2, e 3] + o.hodgeStar hkl (c • ιMulti ℝ 2 ![e 2, e 3]) =
       c • J.kahlerForm := by

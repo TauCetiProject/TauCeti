@@ -12,7 +12,7 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.AcyclicResolution
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Sheafification
 import TauCeti.AlgebraicGeometry.Cohomology.Flasque
 public import TauCeti.AlgebraicGeometry.Modules.Pushforward.HomologicalComplex
-import TauCeti.CategoryTheory.Abelian.Injective.Resolution
+import TauCeti.CategoryTheory.Abelian.Injective.Resolution.Basic
 
 /-!
 # The module presheaf of higher direct images

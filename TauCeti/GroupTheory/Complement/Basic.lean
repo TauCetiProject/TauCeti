@@ -24,6 +24,8 @@ and deduces the multiplicative and conjugation-twisted product laws for the two 
 
 * `Subgroup.IsComplement'.normal_left_of_le_normalizer`: a subgroup complemented by a subgroup
   normalizing it is normal in the ambient group.
+* `Subgroup.IsComplement'.le_normalizer_of_le`: a subgroup `Q` normalized by a complement of the
+  normal subgroup `N` is normalized by every subgroup containing `Q` and meeting `N` trivially.
 * `Subgroup.IsComplement'.eq_of_le`: a complement of `N` contained in a subgroup disjoint from
   `N` is equal to it.
 * `Subgroup.IsComplement.leftQuotientEquiv_mk`: `leftQuotientEquiv` sends the coset of `g` to the
@@ -46,6 +48,28 @@ variable {G : Type*} [Group G] {N K H : Subgroup G}
 theorem IsComplement'.normal_left_of_le_normalizer (h : N.IsComplement' K)
     (hLE : K ≤ normalizer (N : Set G)) : N.Normal :=
   normal_of_le_normalizer_of_sup_eq_top hLE h.sup_eq_top
+
+/-- If a complement `H` of the normal subgroup `N` normalizes `Q`, then every subgroup `K`
+containing `Q` and meeting `N` trivially normalizes `Q`. -/
+theorem IsComplement'.le_normalizer_of_le [N.Normal] {Q : Subgroup G}
+    (hH : N.IsComplement' H) (hHQ : H ≤ normalizer (Q : Set G)) (hQK : Q ≤ K)
+    (hNK : Disjoint N K) : K ≤ normalizer (Q : Set G) := by
+  have key : ∀ k ∈ K, ∀ q ∈ Q, k * q * k⁻¹ ∈ Q := by
+    intro k hk q hq
+    obtain ⟨⟨n, h⟩, rfl⟩ := hH.surjective k
+    -- Write `k = n h`; then `h q h⁻¹ ∈ Q`, and `k q k⁻¹` differs from it by an element of
+    -- `N ⊓ K = ⊥`.
+    have hq' : (h : G) * q * (h : G)⁻¹ ∈ Q := (mem_normalizer_iff.mp (hHQ h.property) q).mp hq
+    have hmemN : (n : G) * h * q * (n * h : G)⁻¹ * ((h : G) * q * (h : G)⁻¹)⁻¹ ∈ N := by
+      have := (inferInstance : N.Normal).conj_mem _ (N.inv_mem n.property) ((h : G) * q * h⁻¹)
+      simpa [mul_assoc] using N.mul_mem n.property this
+    have hmemK : (n : G) * h * q * (n * h : G)⁻¹ * ((h : G) * q * (h : G)⁻¹)⁻¹ ∈ K :=
+      K.mul_mem (K.mul_mem (K.mul_mem hk (hQK hq)) (K.inv_mem hk)) (K.inv_mem (hQK hq'))
+    rw [disjoint_def.mp hNK hmemN hmemK |> mul_inv_eq_one.mp]
+    exact hq'
+  intro k hk
+  refine mem_normalizer_iff.mpr fun q => ⟨key k hk q, fun hq => ?_⟩
+  simpa [mul_assoc] using key k⁻¹ (K.inv_mem hk) _ hq
 
 /-- A complement of `N` contained in a subgroup disjoint from `N` is equal to that subgroup. -/
 theorem IsComplement'.eq_of_le (hK : N.IsComplement' K) (hH : Disjoint N H) (hKH : K ≤ H) :

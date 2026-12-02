@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Regular.RegularSequence
+import TauCeti.RingTheory.Finiteness.Action
 import TauCeti.RingTheory.Ideal.GoingUp
+import TauCeti.RingTheory.LocalRing.Quotient
 
 /-!
 # Depth along a finite ring map
@@ -27,6 +29,8 @@ has depth at least two.
   `n ≤ depth N_𝔫` for every maximal ideal `𝔫` of `S`.
 * `IsLocalRing.depth_eq_iInf_localization_maximal`: the depth of `N` over `R` is the infimum of
   the depths of the localizations `N_𝔫` (Stacks, Lemma 10.72.11 (0AUK)).
+* `TauCeti.depth_eq_depth_of_restrictScalars_finite`: restriction of scalars preserves
+  depth for a module finite over the local base.
 
 ## Proof
 
@@ -35,6 +39,11 @@ is an associated prime of `N` over `R` if and only if some maximal ideal of `S` 
 prime of `N` over `S`, which gives the case of depth zero. Otherwise some `x ∈ 𝔪` is `N`-regular,
 and dividing by `x` lowers both the depth over `R` and every depth `depth N_𝔫` by exactly one,
 which gives the general case by induction.
+
+For a nonzero module finite over `R`, its annihilator quotient of `S` is again local and is finite
+over `R` by `Module.isNoetherian_quotient_annihilator`. The finite-map and surjective depth
+comparisons then give the restriction-of-scalars equality. The zero module has infinite depth
+over both rings.
 
 ## References
 
@@ -48,6 +57,8 @@ universe u v w
 open IsLocalRing Pointwise
 
 namespace IsLocalRing
+
+section Semilocal
 
 variable {R : Type u} {S : Type v} [CommRing R] [CommRing S] [IsLocalRing R] [Algebra R S]
   [Module.Finite R S]
@@ -92,9 +103,7 @@ private theorem natCast_le_depth_iff (n : ℕ) :
       rw [h0]
       exact ⟨fun h ↦ absurd h (by simp), fun h ↦ absurd (h𝔫 ▸ h 𝔫) (by simp)⟩
     -- Otherwise the maximal ideal of `R` contains an `N`-regular element `x`.
-    obtain ⟨x, hx, reg⟩ := ((maximalIdeal R).exists_mem_isSMulRegular_iff (M := N)).2
-      fun p hp hle ↦ h0 <| depth_eq_zero_iff_maximalIdeal_mem_associatedPrimes.2 <|
-        le_antisymm (le_maximalIdeal hp.isPrime.ne_top) hle ▸ hp
+    obtain ⟨x, hx, reg⟩ := exists_isSMulRegular_of_depth_ne_zero h0
     let y := algebraMap R S x
     have regS : IsSMulRegular N y := fun a b hab ↦ reg (by simpa [y] using hab)
     -- Dividing by `x` over `R` and by its image `y` over `S` give the same `R`-module.
@@ -137,4 +146,44 @@ theorem depth_eq_iInf_localization_maximal :
     rw [le_depth_iff_forall_isMaximal (S := S), le_iInf_iff]
     exact ⟨fun h 𝔫 ↦ h 𝔫.asIdeal, fun h 𝔫 _ ↦ h ⟨𝔫, ‹_›⟩⟩
 
+end Semilocal
+
 end IsLocalRing
+
+namespace TauCeti
+
+/-- Let `S` be a local `R`-algebra over a Noetherian local ring `R`. An `S`-module `M`
+that is finite over `R` by restriction of scalars has equal depths over `R` and `S`,
+without assuming that `S` is finite over `R`.
+`IsLocalRing.depth_eq_depth_of_surjective` identifies the depths over `S` and over
+`S ⧸ Module.annihilator S M`. -/
+theorem depth_eq_depth_of_restrictScalars_finite {R : Type u} {S : Type v} {M : Type w}
+    [CommRing R] [CommRing S] [IsLocalRing R] [IsLocalRing S]
+    [IsNoetherianRing R] [Small.{w} R] [Small.{w} S]
+    [Algebra R S] [AddCommGroup M] [Module R M] [Module S M] [IsScalarTower R S M]
+    [Module.Finite R M] :
+    depth (ModuleCat.of R M) = depth (ModuleCat.of S M) := by
+  cases subsingleton_or_nontrivial M
+  · rw [depth_eq_top_of_subsingleton, depth_eq_top_of_subsingleton]
+  let B := S ⧸ Module.annihilator S M
+  have hAnn : Module.annihilator S M ≠ ⊤ :=
+    fun h ↦ (not_subsingleton M) (Module.annihilator_eq_top_iff.mp h)
+  have hSurj : Function.Surjective (algebraMap S B) := by
+    simpa only [B, Ideal.Quotient.algebraMap_eq] using
+      (Ideal.Quotient.mk_surjective (I := Module.annihilator S M))
+  have : IsLocalRing B := isLocalRing_quotient hAnn
+  let torsion := Module.isTorsionBySet_annihilator S M
+  let : Module B M := torsion.module
+  have : IsScalarTower S B M := torsion.isScalarTower
+  have : IsScalarTower R B M := .to₁₃₄ R S B M
+  have : IsNoetherian R B := Module.isNoetherian_quotient_annihilator R S M
+  have : Module.Finite R B := inferInstance
+  have : Module.Finite B M := Module.Finite.of_restrictScalars_finite R B M
+  have : IsNoetherianRing B := IsNoetherianRing.of_finite R B
+  calc
+    depth (ModuleCat.of R M) = depth (ModuleCat.of B M) :=
+      (depth_eq_iInf_localization_maximal (R := R) (S := B) (N := M)).trans
+        (depth_eq_iInf_localization_maximal (R := B) (S := B) (N := M)).symm
+    _ = depth (ModuleCat.of S M) := (depth_eq_depth_of_surjective hSurj).symm
+
+end TauCeti

@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.LinearAlgebra.Matrix.SiegelTransvection
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
+import Mathlib.Algebra.Ring.Invertible
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -76,6 +77,17 @@ theorem star_siegelTransvection_mul_mul_self (hJ : J.IsHermitian) (hx : star x �
   rw [hstar]
   exact transpose_map_siegelTransvection_mul_mul_self star_involutive hQ hx hxw
     (by rwa [one_mul, one_mul])
+
+omit [DecidableEq n] in
+/-- For a Hermitian form with invertible `2`, minus half the norm is an admissible
+scalar parameter for a Siegel transformation. -/
+theorem IsHermitian.neg_half_norm_add_star_add_norm [Invertible (2 : R)]
+    (hJ : J.IsHermitian) (w : n → R) :
+    -(⅟2 * (star w ⬝ᵥ J *ᵥ w)) + star (-(⅟2 * (star w ⬝ᵥ J *ᵥ w))) +
+      star w ⬝ᵥ J *ᵥ w = 0 := by
+  have h2 : star (⅟2 : R) = ⅟2 := ((IsSelfAdjoint.invOf_iff (2 : R)).2 (.ofNat 2)).star_eq
+  simp only [star_neg, star_mul', hJ.star_dotProduct_mulVec_comm w w, h2]
+  rw [← neg_add, ← smul_eq_mul, invOf_two_smul_add_invOf_two_smul R, neg_add_cancel]
 
 namespace unitaryGroupOf
 

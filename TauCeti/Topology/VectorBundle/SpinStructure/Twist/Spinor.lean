@@ -58,6 +58,8 @@ they form the tensor product vector bundles of `TauCeti.Topology.VectorBundle.Te
 * `TauCeti.SpinCStructure.continuous_twist_associatedBundleMk_fst_smul`,
   `TauCeti.SpinCStructure.continuous_twist_associatedBundleMk_snd_one`: on
   `((P ×_X Q) × Spinᶜ(n)) × M`, the classes `[p, h w]` and `[q, 1]` form continuous families.
+* `TauCeti.SpinCStructure.vectorFrame_twist_inl`: in rank four, the vector frame of `[(p, q), 1]`
+  is that of `p`.
 * `TauCeti.SpinCStructure.determinantLineTwistEquiv_mk`,
   `TauCeti.SpinCStructure.halfSpinorBundleTwistEquiv_mk`: the formulas in frames, and
   `TauCeti.SpinCStructure.determinantLineTwistEquiv_symm_tmul`,
@@ -314,6 +316,17 @@ local notation "SpinC₄" => spinCGroup (realCliffordForm 4 0) hpos
 /-- Multiplication by the central circle of `Spinᶜ(4)`. -/
 local notation "μ₄" => spinCGroup.mulCircle (realCliffordForm 4 0) hpos
 local notation "hμ₄" => spinCGroup.continuous_mulCircle (realCliffordForm 4 0) hpos
+
+omit [Fact (Module.finrank ℝ U = 4)] in
+variable {b} in
+/-- **The vector frame of `[(p, q), 1]`** in the twist of a `Spinᶜ` structure by `Q` is the
+vector frame of `p`. -/
+@[simp]
+theorem vectorFrame_twist_inl (s : SpinCStructure F V 4) {x : X} (p : s.P x) (q : Q x) :
+    (s.twist Q).vectorFrame b (Extend.inl μ₄ hμ₄ (FiberProd.mk p q)) = s.vectorFrame b p := by
+  have h := ((s.twist Q).toFrame_mk (Extend.inl μ₄ hμ₄ (FiberProd.mk p q))).symm.trans
+    ((OrthonormalFrameLift.toFrame_twist_inl s (Q := Q) _ _ _ _ _ x p q).trans (s.toFrame_mk p))
+  exact vectorFrame_eq_of_frameAt_eq (OrthonormalFrameBundle.mk_eq_mk_iff.1 h)
 
 /-- The comparison of half-spinor bundles read in the frames `[(p₀, q₀), 1]`, `p₀` and `q₀`:
 `[[(p₀, q₀), 1], ψ] ↦ [p₀, ψ] ⊗ [q₀, 1]`. -/

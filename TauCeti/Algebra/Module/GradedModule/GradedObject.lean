@@ -139,6 +139,20 @@ theorem ofGradedObject_piece (p : ι) :
     (ofGradedObject R X).piece p = gradedObjectPiece R X p :=
   (rfl)
 
+/-- Membership in a canonical homogeneous piece is membership in the image of its inclusion.
+This is not `@[simp]`: `simp` already normalizes it via `ofGradedObject_piece` and
+`LinearMap.mem_range`. -/
+theorem mem_ofGradedObject_piece_iff {p : ι} {x : ⨁ q : ι, X q} :
+    x ∈ (ofGradedObject R X).piece p ↔ ∃ y, DirectSum.lof R ι (fun q ↦ X q) p y = x := by
+  rw [ofGradedObject_piece, LinearMap.mem_range]
+
+/-- The canonical inclusion of a component lands in its homogeneous piece.
+For explicit use: `simp` already finds the inclusion witness after reducing membership to
+`LinearMap.mem_range`. -/
+theorem lof_mem_ofGradedObject_piece (p : ι) (y : X p) :
+    DirectSum.lof R ι (fun q ↦ X q) p y ∈ (ofGradedObject R X).piece p :=
+  (mem_ofGradedObject_piece_iff R X).2 ⟨y, rfl⟩
+
 variable (X : GradedObject ι (ModuleCat.{max v w} R))
 
 /-- Recovering the graded-object presentation of the canonical internal grading returns the

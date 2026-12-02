@@ -13,7 +13,7 @@ public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.Compactness.SigmaCompact
 import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.Compactness.LocallyCompact
-import TauCeti.LinearAlgebra.Dual.FiniteProjective
+import TauCeti.Topology.Algebra.Module.DualContinuity
 
 /-!
 # Module topology in coordinates and presentations
@@ -48,6 +48,10 @@ quotients (`LinearMap.presentationContinuousLinearEquiv`), and `moduleTopology A
 exactly when `ker q` is closed (`TauCeti.t2Space_moduleTopology_iff_isClosed_ker`). Finally, a
 linear map out of a module with the module topology is strict whenever its range carries the module
 topology for the subspace topology (`LinearMap.isStrictMap_of_isModuleTopology_range`).
+
+A submodule with a linear retraction carries the module topology as its subspace topology
+(`IsModuleTopology.submodule_of_retraction`); over a division ring every subspace does
+(`IsModuleTopology.instSubmodule`).
 
 Restriction of scalars along a finite algebra carrying the module topology preserves the
 module topology (`IsModuleTopology.restrictScalars`). No finiteness of the module is needed.
@@ -177,10 +181,8 @@ theorem continuous_iff_forall_dual (R : Type*) {M X : Type*} [Semiring R] [Topol
     {f : X → M} :
     Continuous f ↔ ∀ φ : Module.Dual R M, Continuous fun x => φ (f x) := by
   have := IsModuleTopology.toContinuousAdd R M
-  refine ⟨fun hf φ => (IsModuleTopology.continuous_of_linearMap φ).comp hf, fun h => ?_⟩
-  obtain ⟨n, b, φ, hb⟩ := TauCeti.exists_sum_dual_smul_eq (R := R) (M := M)
-  exact (continuous_finsetSum Finset.univ fun j _ => (h (φ j)).smul continuous_const).congr
-    fun x => hb (f x)
+  exact ⟨fun hf φ => (IsModuleTopology.continuous_of_linearMap φ).comp hf,
+    LinearMap.id.continuous_comp_of_forall_dual fun _ => continuous_id.smul continuous_const⟩
 
 /-- **Joint continuity from a dual-coordinate decomposition.** Over a topological semiring `R`, for
 a module `M` carrying its `R`-module topology and a topological `R`-module `N`, if `v : ι → M` and
@@ -252,6 +254,33 @@ theorem isOpen_smul_top {R M : Type*} [Ring R] [TopologicalSpace R] [IsTopologic
   rw [show Pi.single i (v i) = v i • Pi.single i (1 : R) by
     rw [← Pi.single_smul, smul_eq_mul, mul_one], map_smul]
   exact Submodule.smul_mem_smul (hv i (Set.mem_univ i)) Submodule.mem_top
+
+/-- **A retract carries the module topology.** If a submodule `P` of a module with the module
+topology admits a linear retraction `p : M → P`, then its subspace topology is the module
+topology: the inclusion is continuous out of the module topology of `P`, and the identity of `P`
+from the subspace topology factors as `p` after the inclusion. -/
+theorem submodule_of_retraction {R M : Type*} [Semiring R] [TopologicalSpace R]
+    [AddCommMonoid M] [Module R M] [TopologicalSpace M] [IsModuleTopology R M]
+    (P : Submodule R M) (p : M →ₗ[R] P) (hp : ∀ x : P, p x = x) : IsModuleTopology R P := by
+  have := toContinuousAdd R M
+  have : ContinuousAdd P := inferInstanceAs (ContinuousAdd P.toAddSubmonoid)
+  refine of_continuous_id ?_
+  have hp' : @Continuous M P _ (moduleTopology R P) p := by
+    let _ : TopologicalSpace P := moduleTopology R P
+    have := ModuleTopology.continuousAdd R P
+    have := ModuleTopology.continuousSMul R P
+    exact continuous_of_linearMap p
+  -- The identity from the subspace topology to the module topology is `p ∘ P.subtype`.
+  exact @Continuous.congr P P _ (moduleTopology R P) _ _
+    (@Continuous.comp P M P _ _ (moduleTopology R P) _ _ hp' continuous_subtypeVal) hp
+
+/-- **Subspaces carry the module topology.** Over a division ring, every subspace of a space with
+the module topology carries the module topology as its subspace topology, being a retract. -/
+instance instSubmodule {K V : Type*} [DivisionRing K] [TopologicalSpace K]
+    [AddCommGroup V] [Module K V] [TopologicalSpace V] [IsModuleTopology K V]
+    (P : Submodule K V) : IsModuleTopology K P :=
+  have ⟨p, hp⟩ := P.exists_isCompl
+  submodule_of_retraction P (P.projectionOnto p hp) (P.projectionOnto_apply_left hp)
 
 end IsModuleTopology
 
@@ -406,12 +435,21 @@ theorem t2Space (b : _root_.Module.Basis ι K V) [T2Space K] : T2Space V :=
 
 variable [Finite ι]
 
+/-- Coordinates through a finite basis are continuous for the module topology. -/
+theorem continuous_equivFun (b : _root_.Module.Basis ι K V) : Continuous b.equivFun :=
+  IsModuleTopology.continuous_of_linearMap b.equivFun.toLinearMap
+
+/-- The inverse of the coordinates through a finite basis is continuous for the module
+topology. -/
+theorem continuous_equivFun_symm (b : _root_.Module.Basis ι K V) : Continuous b.equivFun.symm :=
+  let _ : ContinuousAdd V := IsModuleTopology.toContinuousAdd K V
+  IsModuleTopology.continuous_of_linearMap b.equivFun.symm.toLinearMap
+
 /-- Coordinates through a finite basis give a homeomorphism for the module topology. -/
 noncomputable def equivFunHomeomorph (b : _root_.Module.Basis ι K V) : V ≃ₜ (ι → K) :=
-  let _ : ContinuousAdd V := IsModuleTopology.toContinuousAdd K V
   { b.equivFun with
-    continuous_toFun := IsModuleTopology.continuous_of_linearMap b.equivFun.toLinearMap
-    continuous_invFun := IsModuleTopology.continuous_of_linearMap b.equivFun.symm.toLinearMap }
+    continuous_toFun := continuous_equivFun b
+    continuous_invFun := continuous_equivFun_symm b }
 
 @[simp]
 theorem equivFunHomeomorph_apply (b : _root_.Module.Basis ι K V) (v : V) :

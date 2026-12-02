@@ -13,7 +13,7 @@ public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.RingTheory.Localization.AsSubring
 public import TauCeti.RingTheory.Valuation.Center
 import TauCeti.RingTheory.Frobenius
-import TauCeti.RingTheory.Valuation.RamificationGroup
+import TauCeti.RingTheory.Valuation.Ramification.Group
 
 /-!
 # Valuation subrings centred at a prime, and the localization at the centre

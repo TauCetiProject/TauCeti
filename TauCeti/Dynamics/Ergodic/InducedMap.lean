@@ -34,6 +34,7 @@ is, first entering `A` at time `n`, inside `B`. These sets are disjoint, so `μ 
 ## Main results
 
 * `TauCeti.inducedMap_mem`: points with finite return time return to `A`.
+* `TauCeti.exists_iterate_inducedMap_eq`: visits to `A` are iterates of the induced map.
 * `TauCeti.measurable_inducedMap`.
 * `TauCeti.measure_inter_inducedMap_preimage`: `μ (A ∩ inducedMap T A ⁻¹' B) = μ B` for
   measurable `B ⊆ A`.
@@ -78,6 +79,27 @@ theorem inducedMap_eq_self_of_positiveReturnTime_eq_top {T : X → X} {A : Set X
 theorem inducedMap_mem {T : X → X} {A : Set X} {x : X} (h : positiveReturnTime T A x ≠ ⊤) :
     inducedMap T A x ∈ A :=
   iterate_toNat_positiveReturnTime_mem h
+
+/-- **Visits to `A` are induced iterates.** If the orbit of `x` is in `A` at time `n`, then
+`T^[n] x` is an iterate of `x` under the induced map. -/
+theorem exists_iterate_inducedMap_eq {T : X → X} {A : Set X} {n : ℕ} {x : X}
+    (hx : T^[n] x ∈ A) : ∃ k, (inducedMap T A)^[k] x = T^[n] x := by
+  induction n using Nat.strong_induction_on generalizing x with
+  | _ n ih =>
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · exact ⟨0, rfl⟩
+    obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.1
+      (positiveReturnTime_ne_top_iff.2 ⟨n, hn, hx⟩)
+    have hmn : (m : ℕ∞) ≤ n := hm ▸ positiveReturnTime_le_of_mem hn hx
+    have hm0 : m ≠ 0 := by
+      rintro rfl
+      exact positiveReturnTime_ne_zero T A x (by simpa using hm.symm)
+    have hmn' : m ≤ n := by exact_mod_cast hmn
+    have hT : T^[n] x = T^[n - m] (inducedMap T A x) := by
+      rw [inducedMap_eq_iterate_of_positiveReturnTime_eq hm.symm, ← Function.iterate_add_apply,
+        Nat.sub_add_cancel hmn']
+    obtain ⟨k, hk⟩ := ih (n - m) (by omega) (hT ▸ hx)
+    exact ⟨k + 1, by rw [Function.iterate_succ_apply, hk, hT]⟩
 
 /-- **Check.** The induced map of the identity is the identity. -/
 @[simp]
@@ -198,10 +220,12 @@ theorem pairwise_disjoint_returnSet : Pairwise (Function.onFun Disjoint (returnS
   have := ENat.natCast_inj.1 (hm.1.2.symm.trans hn.1.2)
   omega
 
-/-- `μ B = ∑_{k < n} μ (returnSet k) + μ (firstEntrySet n)`. -/
-theorem measure_eq_sum_returnSet_add (hT : MeasurePreserving T μ μ) (hA : MeasurableSet A)
-    (hB : MeasurableSet B) (hBA : B ⊆ A) (n : ℕ) :
-    μ B = ∑ k ∈ Finset.range n, μ (returnSet T A B k) + μ (firstEntrySet T A B n) := by
+/-- Telescoping `μ B = μ (T⁻¹ B)` along the splitting by `A`:
+`μ B = ∑_{k < n} μ (T⁻¹ (firstEntrySet k) ∩ A) + μ (firstEntrySet n)`. -/
+theorem measure_eq_sum_preimage_firstEntrySet_inter_add (hT : MeasurePreserving T μ μ)
+    (hA : MeasurableSet A) (hB : MeasurableSet B) (n : ℕ) :
+    μ B = ∑ k ∈ Finset.range n, μ (T ⁻¹' firstEntrySet T A B k ∩ A) +
+      μ (firstEntrySet T A B n) := by
   induction n with
   | zero =>
     simp only [Finset.range_zero, Finset.sum_empty, zero_add]
@@ -211,8 +235,14 @@ theorem measure_eq_sum_returnSet_add (hT : MeasurePreserving T μ μ) (hA : Meas
   | succ n ih =>
     rw [ih, Finset.sum_range_succ, add_assoc, ← hT.measure_preimage
       (measurableSet_firstEntrySet hT.measurable hA hB n).nullMeasurableSet,
-      ← measure_inter_add_sdiff _ hA, preimage_firstEntrySet_inter hBA,
-      preimage_firstEntrySet_sdiff]
+      ← measure_inter_add_sdiff _ hA, preimage_firstEntrySet_sdiff]
+
+/-- `μ B = ∑_{k < n} μ (returnSet k) + μ (firstEntrySet n)`. -/
+theorem measure_eq_sum_returnSet_add (hT : MeasurePreserving T μ μ) (hA : MeasurableSet A)
+    (hB : MeasurableSet B) (hBA : B ⊆ A) (n : ℕ) :
+    μ B = ∑ k ∈ Finset.range n, μ (returnSet T A B k) + μ (firstEntrySet T A B n) := by
+  simpa only [preimage_firstEntrySet_inter hBA] using
+    measure_eq_sum_preimage_firstEntrySet_inter_add hT hA hB n
 
 /-- `μ B` is the sum of the measures of the return sets. -/
 theorem measure_eq_tsum_returnSet [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
