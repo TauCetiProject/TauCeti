@@ -273,20 +273,46 @@ theorem adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart {α x : X} {β : Y}
     ((mdifferentiable_scalarDensityChart β).symm.mdifferentiableAt
       ((scalarDensityChart J β).map_source hfx)) η
 
-omit [T2Space Y] in
-/-- At a point `y` of the source of the preferred chart `c_β` at `β`, every vector `ζ`, viewed as a
-covector in the chart, is the reading of a covector `η` at `y`. -/
-theorem exists_toDual_symm_comp_mfderiv_symm_eq {β y : Y}
-    (hy : y ∈ (scalarDensityChart J β).source) (ζ : E') :
-    ∃ η : TangentSpace J y →L[ℝ] ℝ, (toDual ℝ E').symm (η ∘L mfderiv 𝓘(ℝ, E') J
-      (scalarDensityChart J β).symm (scalarDensityChart J β y)) = ζ := by
-  obtain ⟨η, hη⟩ :=
-    ((mdifferentiable_scalarDensityChart β).comp_mfderiv_symm_bijective hy).2 (toDual ℝ E' ζ)
-  exact ⟨η, (congrArg (toDual ℝ E').symm hη).trans ((toDual ℝ E').symm_apply_apply ζ)⟩
-
 /-! ### Covectors read in a chart -/
 
 section ChartCone
+
+variable (J) in
+/-- The reading `ξ ∘ D(c_α⁻¹)(c_α y)` of a covector `ξ` at `y` in the preferred chart `c_α`,
+identified with a vector of `E'` through the inner product, as in
+`TauCeti.BundleDistribution.chartCone`. -/
+def readCovector (α y : Y) (ξ : TangentSpace J y →L[ℝ] ℝ) : E' :=
+  (toDual ℝ E').symm (ξ ∘L mfderiv 𝓘(ℝ, E') J (scalarDensityChart J α).symm
+    (scalarDensityChart J α y))
+
+omit [T2Space Y] in
+/-- The defining formula of `TauCeti.BundleDistribution.readCovector`. -/
+theorem readCovector_def (α y : Y) (ξ : TangentSpace J y →L[ℝ] ℝ) :
+    readCovector J α y ξ = (toDual ℝ E').symm (ξ ∘L mfderiv 𝓘(ℝ, E') J
+      (scalarDensityChart J α).symm (scalarDensityChart J α y)) := by
+  rw [readCovector]
+
+omit [T2Space Y] in
+/-- Reading covectors in a chart is additive. -/
+theorem readCovector_add (α y : Y) (ξ η : TangentSpace J y →L[ℝ] ℝ) :
+    readCovector J α y (ξ + η) = readCovector J α y ξ + readCovector J α y η := by
+  simp only [readCovector_def, ← map_add]
+  -- `add_comp` does not apply, since `D(c_α⁻¹)(c_α y)` takes values in the tangent space at
+  -- `c_α⁻¹ (c_α y)` rather than at `y`.
+  exact congrArg _ (ContinuousLinearMap.ext fun _ ↦ rfl)
+
+omit [T2Space Y] in
+/-- Reading covectors in a chart commutes with negation. -/
+theorem readCovector_neg (α y : Y) (ξ : TangentSpace J y →L[ℝ] ℝ) :
+    readCovector J α y (-ξ) = -readCovector J α y ξ :=
+  (AddMonoidHom.mk' (readCovector J α y) (readCovector_add α y)).map_neg ξ
+
+omit [T2Space Y] in
+/-- Reading covectors in a chart commutes with scalar multiplication. -/
+theorem readCovector_smul (α y : Y) (t : ℝ) (ξ : TangentSpace J y →L[ℝ] ℝ) :
+    readCovector J α y (t • ξ) = t • readCovector J α y ξ := by
+  simp only [readCovector_def]
+  exact (congrArg (toDual ℝ E').symm (ContinuousLinearMap.smul_comp _ _ _)).trans (map_smul _ _ _)
 
 variable (J) in
 /-- The **reading of a set `Γ` of covectors in the preferred chart** `c_α` at `α`: the pairs
@@ -295,16 +321,13 @@ the covector `ξ ∘ D(c_α⁻¹)(c_α y)` of `E'` being identified with a vecto
 product. This is how wave front sets are read in the chart
 (`TauCeti.BundleDistribution.waveFrontSet_chartReading_subset_chartCone`). -/
 def chartCone (Γ : Set (CotangentBundle J Y)) (α : Y) : Set (E' × E') :=
-  (fun p : CotangentBundle J Y ↦ (scalarDensityChart J α p.proj,
-      (toDual ℝ E').symm (p.snd ∘L mfderiv 𝓘(ℝ, E') J (scalarDensityChart J α).symm
-        (scalarDensityChart J α p.proj)))) ''
+  (fun p : CotangentBundle J Y ↦ (scalarDensityChart J α p.proj, readCovector J α p.proj p.snd)) ''
     {p ∈ Γ | p.proj ∈ (scalarDensityChart J α).source}
 
 omit [T2Space Y] in
 theorem mem_chartCone_iff {Γ : Set (CotangentBundle J Y)} {α : Y} {q : E' × E'} :
     q ∈ chartCone J Γ α ↔ ∃ p ∈ Γ, p.proj ∈ (scalarDensityChart J α).source ∧
-      (scalarDensityChart J α p.proj, (toDual ℝ E').symm (p.snd ∘L mfderiv 𝓘(ℝ, E') J
-        (scalarDensityChart J α).symm (scalarDensityChart J α p.proj))) = q := by
+      (scalarDensityChart J α p.proj, readCovector J α p.proj p.snd) = q := by
   simp [chartCone, and_assoc]
 
 omit [T2Space Y] in
@@ -312,30 +335,6 @@ omit [T2Space Y] in
 theorem chartCone_mono {Γ Γ' : Set (CotangentBundle J Y)} (h : Γ ⊆ Γ') (α : Y) :
     chartCone J Γ α ⊆ chartCone J Γ' α :=
   image_mono fun _ hp ↦ ⟨h hp.1, hp.2⟩
-
-variable (J) in
-/-- The reading `ξ ∘ D(c_α⁻¹)(c_α y)` of a covector `ξ` at `y` in the preferred chart `c_α`,
-identified with a vector of `E'` through the inner product, as in
-`TauCeti.BundleDistribution.chartCone`. -/
-abbrev readCovector (α y : Y) (ξ : TangentSpace J y →L[ℝ] ℝ) : E' :=
-  (toDual ℝ E').symm (ξ ∘L mfderiv 𝓘(ℝ, E') J (scalarDensityChart J α).symm
-    (scalarDensityChart J α y))
-
-omit [T2Space Y] in
-/-- Reading covectors in a chart is additive. -/
-theorem readCovector_add (α y : Y) (ξ η : TangentSpace J y →L[ℝ] ℝ) :
-    readCovector J α y (ξ + η) = readCovector J α y ξ + readCovector J α y η := by
-  simp only [readCovector, ← map_add]
-  -- `add_comp` does not apply, since `D(c_α⁻¹)(c_α y)` takes values in the tangent space at
-  -- `c_α⁻¹ (c_α y)` rather than at `y`.
-  exact congrArg _ (ContinuousLinearMap.ext fun _ ↦ rfl)
-
-omit [T2Space Y] in
-/-- Reading covectors in a chart commutes with negation. -/
-theorem readCovector_neg (α y : Y) (ξ : TangentSpace J y →L[ℝ] ℝ) :
-    readCovector J α y (-ξ) = -readCovector J α y ξ := by
-  simp only [readCovector, ← map_neg]
-  exact congrArg _ (ContinuousLinearMap.ext fun _ ↦ rfl)
 
 omit [T2Space Y] in
 /-- At a point of the chart domain, the reading of a covector vanishes only for the zero
@@ -348,10 +347,18 @@ theorem readCovector_eq_zero_iff {α y : Y} (hy : y ∈ (scalarDensityChart J α
 omit [T2Space Y] in
 /-- At a point of the chart domain, reading covectors in the chart is injective. -/
 theorem readCovector_injective {α y : Y} (hy : y ∈ (scalarDensityChart J α).source) :
-    Injective (readCovector J α y) := fun ξ η h ↦ by
-  have h0 := (readCovector_eq_zero_iff hy (ξ := ξ + -η)).1 (by
-    rw [readCovector_add, readCovector_neg, h, add_neg_cancel])
-  rwa [add_neg_eq_zero] at h0
+    Injective (readCovector J α y) :=
+  (injective_iff_map_eq_zero (AddMonoidHom.mk' (readCovector J α y) (readCovector_add α y))).2
+    fun _ ↦ (readCovector_eq_zero_iff hy).1
+
+omit [T2Space Y] in
+/-- At a point `y` of the source of the preferred chart `c_β` at `β`, every vector `ζ`, viewed as a
+covector in the chart, is the reading of a covector at `y`. -/
+theorem readCovector_surjective {β y : Y} (hy : y ∈ (scalarDensityChart J β).source) :
+    Surjective (readCovector J β y) := fun ζ ↦ by
+  obtain ⟨η, hη⟩ :=
+    ((mdifferentiable_scalarDensityChart β).comp_mfderiv_symm_bijective hy).2 (toDual ℝ E' ζ)
+  exact ⟨η, (congrArg (toDual ℝ E').symm hη).trans ((toDual ℝ E').symm_apply_apply ζ)⟩
 
 omit [T2Space Y] in
 /-- A vector of the reading of `Γ` in the preferred chart at `α`, at the image of a point `y` of
@@ -412,9 +419,8 @@ theorem exists_of_mem_chartCone {Γ : Set (CotangentBundle J Y)} {α : X} {β : 
     (hx : x ∈ (scalarDensityChart I α).source) (hfx : f x ∈ (scalarDensityChart J β).source)
     {η : E'} (hη : ((scalarDensityChart J β ∘ f ∘ (scalarDensityChart I α).symm)
       (scalarDensityChart I α x), η) ∈ chartCone J Γ β) :
-    ∃ ξ : TangentSpace J (f x) →L[ℝ] ℝ, TotalSpace.mk (f x) ξ ∈ Γ ∧
-      (toDual ℝ E').symm (ξ ∘L mfderiv 𝓘(ℝ, E') J (scalarDensityChart J β).symm
-        (scalarDensityChart J β (f x))) = η := by
+    ∃ ξ : TangentSpace J (f x) →L[ℝ] ℝ,
+      TotalSpace.mk (f x) ξ ∈ Γ ∧ readCovector J β (f x) ξ = η := by
   obtain ⟨⟨y, ξ⟩, hp, hys, hpq⟩ := mem_chartCone_iff.1 hη
   have hy : y = f x := (scalarDensityChart J β).injOn hys hfx (by
     simpa [(scalarDensityChart I α).left_inv hx] using congrArg Prod.fst hpq)
@@ -438,7 +444,7 @@ theorem adjoint_fderiv_apply_ne_zero_of_mem_chartCone {Γ : Set (CotangentBundle
     ⟨_, (scalarDensityChart I α).map_target hzc, (scalarDensityChart I α).right_inv hzc⟩
   rw [(scalarDensityChart I α).left_inv hx] at hfz
   obtain ⟨ξ, hξ, rfl⟩ := exists_of_mem_chartCone hx hfz hη
-  rw [adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart hx hfz]
+  rw [readCovector_def, adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart hx hfz]
   exact mt ((scalarDensityChart I α).toDual_symm_comp_mfderiv_symm_eq_zero_iff
     (contMDiffOn_baseSetChart _ α) (contMDiffOn_baseSetChart_symm _ α) hx).1 (hN _ hξ x rfl)
 
@@ -852,7 +858,8 @@ theorem isMicrolocallySmoothAt_pullback
     (mt ((scalarDensityChart I x).toDual_symm_comp_mfderiv_symm_eq_zero_iff
       (contMDiffOn_baseSetChart _ x) (contMDiffOn_baseSetChart_symm _ x) hx).1 hξ) fun ζ hζ ↦ ?_
   -- The covector `ζ` reads a covector `η` at `f x`, with `η ∘ D f(x) = ξ`.
-  obtain ⟨η, hζη⟩ := exists_toDual_symm_comp_mfderiv_symm_eq hfx ζ
+  obtain ⟨η, hζη⟩ := readCovector_surjective hfx ζ
+  rw [readCovector_def] at hζη
   have hηξ : η ∘L mfderiv I J f x = ξ := by
     have key := adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart hx hfx η
     rw [hζη, hζ] at key

@@ -168,7 +168,7 @@ theorem chartCone_productCone (α : M) :
       · exact exists_mem_source_of_mem_chartCone ha
     -- Write `a` and `b` as the readings of covectors `ξ` and `η` at `y`.
     have hread (b : E) : ∃ η : TangentSpace I y →L[ℝ] ℝ, readCovector I α y η = b :=
-      exists_toDual_symm_comp_mfderiv_symm_eq hy b
+      readCovector_surjective hy b
     obtain ⟨ξ, rfl⟩ := hread a
     obtain ⟨η, rfl⟩ := hread b
     rw [← readCovector_add] at hζ ⊢

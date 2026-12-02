@@ -96,17 +96,14 @@ theorem smul_mem_chartCone {Γ : Set (CotangentBundle I M)}
     (hcone : ∀ p ∈ Γ, ∀ t : ℝ, 0 < t → TotalSpace.mk p.proj (t • p.snd) ∈ Γ) {α : M} {q : E × E}
     (hq : q ∈ chartCone I Γ α) {t : ℝ} (ht : 0 < t) : (q.1, t • q.2) ∈ chartCone I Γ α := by
   obtain ⟨p, hp, hps, rfl⟩ := mem_chartCone_iff.1 hq
-  exact mem_chartCone_iff.2 ⟨_, hcone p hp t ht, hps,
-    Prod.ext rfl ((congrArg (toDual ℝ E).symm (ContinuousLinearMap.smul_comp _ _ _)).trans
-      (map_smul _ _ _))⟩
+  exact mem_chartCone_iff.2 ⟨_, hcone p hp t ht, hps, Prod.ext rfl (readCovector_smul _ _ _ _)⟩
 
 omit [T2Space M] in
 /-- The reading of a set of nonzero covectors consists of nonzero vectors. -/
 theorem ne_zero_of_mem_chartCone {Γ : Set (CotangentBundle I M)} (hΓ0 : ∀ p ∈ Γ, p.snd ≠ 0)
     {α : M} {q : E × E} (hq : q ∈ chartCone I Γ α) : q.2 ≠ 0 := by
   obtain ⟨p, hp, hps, rfl⟩ := mem_chartCone_iff.1 hq
-  exact fun h0 ↦ hΓ0 p hp (((mdifferentiable_scalarDensityChart α).comp_mfderiv_symm_eq_zero_iff
-    hps).1 ((toDual ℝ E).symm.map_eq_zero_iff.1 h0))
+  exact fun h0 ↦ hΓ0 p hp ((readCovector_eq_zero_iff hps).1 h0)
 
 omit [T2Space M] in
 /-- **The reading of a closed set of covectors is closed.** If `Γ` is closed in the complement of
@@ -121,12 +118,11 @@ theorem isOpen_diff_chartCone {Γ : Set (CotangentBundle I M)}
   obtain ⟨y₀, hy₀, hqy⟩ : ∃ y ∈ (scalarDensityChart I α).source, scalarDensityChart I α y = q.1 :=
     ⟨_, (scalarDensityChart I α).map_target hz₀, (scalarDensityChart I α).right_inv hz₀⟩
   -- The covector `ξ` at `y₀` read as `q.2` lies in the open set `O = T*M \ (0 ∪ Γ)`.
-  obtain ⟨ξ, hξ⟩ := exists_toDual_symm_comp_mfderiv_symm_eq hy₀ q.2
+  obtain ⟨ξ, hξ⟩ := readCovector_surjective hy₀ q.2
   have hξ' : ξ ∘L mfderiv 𝓘(ℝ, E) I (scalarDensityChart I α).symm (scalarDensityChart I α y₀) =
       toDual ℝ E q.2 :=
-    (toDual ℝ E).symm_apply_eq.1 hξ
-  have hread : (scalarDensityChart I α y₀, (toDual ℝ E).symm (ξ ∘L mfderiv 𝓘(ℝ, E) I
-      (scalarDensityChart I α).symm (scalarDensityChart I α y₀))) = q :=
+    (toDual ℝ E).symm_apply_eq.1 ((readCovector_def _ _ _).symm.trans hξ)
+  have hread : (scalarDensityChart I α y₀, readCovector I α y₀ ξ) = q :=
     Prod.ext hqy hξ
   have hmem : (TotalSpace.mk' (E →L[ℝ] ℝ) y₀ ξ : CotangentBundle I M) ∈
       zeroSectionCompl (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) \ Γ := by
@@ -154,11 +150,11 @@ theorem isOpen_diff_chartCone {Γ : Set (CotangentBundle I M)}
   obtain ⟨⟨y, η⟩, hp, hys, hpq⟩ := mem_chartCone_iff.1 hmem'
   obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 hpq
   have hpull : (TotalSpace.mk' (E →L[ℝ] ℝ) ((scalarDensityChart I α).symm
-      (scalarDensityChart I α y)) (toDual ℝ E ((toDual ℝ E).symm (η ∘L mfderiv 𝓘(ℝ, E) I
-        (scalarDensityChart I α).symm (scalarDensityChart I α y))) ∘L
+      (scalarDensityChart I α y)) (toDual ℝ E (readCovector I α y η) ∘L
           mfderiv I 𝓘(ℝ, E) (scalarDensityChart I α) ((scalarDensityChart I α).symm
             (scalarDensityChart I α y))) : CotangentBundle I M) = ⟨y, η⟩ := by
-    rw [LinearIsometryEquiv.apply_symm_apply, (scalarDensityChart I α).left_inv hys]
+    rw [readCovector_def, LinearIsometryEquiv.apply_symm_apply,
+      (scalarDensityChart I α).left_inv hys]
     congr 1
     ext v
     exact congr_arg η congr($(hc.symm_comp_deriv hys) v)
@@ -198,6 +194,7 @@ theorem continuousOn_chartReadingCovector (α : M) :
       ((continuous_snd.comp (CotangentBundle.modelSpaceDiffeomorph E).continuous).continuousAt.comp
         hcov)
     simp only [Function.comp_def, CotangentBundle.modelSpaceDiffeomorph_apply] at h
+    simp only [readCovector_def]
     exact h
   exact hg.prodMk hsnd
 
