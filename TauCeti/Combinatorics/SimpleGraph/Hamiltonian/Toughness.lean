@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Hamiltonian
+public import TauCeti.Combinatorics.SimpleGraph.Walk.Labels
 
 /-!
 # Component bounds after vertex deletion
@@ -27,37 +28,8 @@ namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V} {a b : V}
 
-/-- Along a walk labelled by `f`, if adjacent labelled vertices have equal labels, the distinct
-labels number at most the unlabelled visits plus one if the first vertex is labelled. -/
-theorem Walk.card_toFinset_filterMap_support_le {C : Type*} [DecidableEq C]
-    (p : G.Walk a b) (f : V → Option C)
-    (hf : ∀ ⦃u v c d⦄, G.Adj u v → f u = some c → f v = some d → c = d) :
-    (p.support.filterMap f).toFinset.card ≤
-      p.support.countP (fun v ↦ (f v).isNone) + (if (f a).isNone then 0 else 1) := by
-  induction p with
-  | @nil u =>
-    cases h : f u <;> simp [support_nil, h]
-  | @cons u v w huv p ih =>
-    rw [support_cons, List.countP_cons]
-    cases hu : f u with
-    | none =>
-      rw [List.filterMap_cons_none hu]
-      simp only [Option.isNone_none, ite_true, Nat.add_zero]
-      exact ih.trans (Nat.add_le_add_left (by split <;> omega) _)
-    | some c =>
-      rw [List.filterMap_cons_some hu, List.toFinset_cons]
-      simp only [Option.isNone_some, Bool.false_eq_true, ite_false, Nat.add_zero]
-      cases hv : f v with
-      | none =>
-        refine (Finset.card_insert_le _ _).trans (Nat.add_le_add_right ?_ 1)
-        simpa only [hv, Option.isNone_none, ite_true, Nat.add_zero] using ih
-      | some d =>
-        have hc : c ∈ (p.support.filterMap f).toFinset := List.mem_toFinset.mpr
-          (List.mem_filterMap.mpr ⟨v, p.start_mem_support, hf huv hu hv ▸ hv⟩)
-        simpa only [Finset.insert_eq_of_mem hc, hv, Option.isNone_some, Bool.false_eq_true,
-          ite_false] using ih
-
 variable [DecidableEq V]
+
 /-- After vertex deletion a Hamiltonian path gives at most one component per deleted vertex,
 with one additional component allowed if the initial vertex survives. -/
 theorem Walk.IsHamiltonian.card_connectedComponent_induce_compl_le {p : G.Walk a b}
@@ -66,22 +38,19 @@ theorem Walk.IsHamiltonian.card_connectedComponent_induce_compl_le {p : G.Walk a
       S.card + (if a ∈ S then 0 else 1) := by
   classical
   let H := G.induce ((S : Set V)ᶜ)
-  let f (v : V) : Option H.ConnectedComponent :=
-    if hv : v ∈ S then none else some (H.connectedComponentMk ⟨v, hv⟩)
+  let f (v : V) := if hv : v ∈ S then none else some (H.connectedComponentMk ⟨v, hv⟩)
   have hf : ∀ ⦃u v c d⦄, G.Adj u v → f u = some c → f v = some d → c = d := by
     intro u v c d huv hc hd
-    simp only [f] at hc hd
-    split at hc <;> split at hd <;> simp only [reduceCtorEq, Option.some.injEq] at hc hd
-    rename_i hu hv
+    by_cases hu : u ∈ S <;> by_cases hv : v ∈ S <;>
+      simp only [f, hu, hv, dite_true, dite_false, reduceCtorEq, Option.some.injEq] at hc hd
     exact hc.symm.trans ((ConnectedComponent.connectedComponentMk_eq_of_adj
       (G := H) (v := ⟨u, hu⟩) (w := ⟨v, hv⟩) huv).trans hd)
   let T := (p.support.filterMap f).toFinset
-  have hall (c : H.ConnectedComponent) : c ∈ T := by
-    refine ConnectedComponent.ind (fun v ↦ ?_) c
-    exact List.mem_toFinset.mpr (List.mem_filterMap.mpr
-      ⟨v.val, hp.mem_support _, dite_eq_right v.property⟩)
+  have hall (c : H.ConnectedComponent) : c ∈ T :=
+    ConnectedComponent.ind (fun v ↦ List.mem_toFinset.mpr (List.mem_filterMap.mpr
+      ⟨v.val, hp.mem_support _, dite_eq_right v.property⟩)) c
   let : Fintype H.ConnectedComponent := ⟨T, hall⟩
-  have hcard : Nat.card H.ConnectedComponent = T.card := Nat.card_eq_fintype_card
+  rw [Nat.card_eq_fintype_card, ← Finset.card_univ, ← Finset.eq_univ_of_forall hall]
   have hcount : p.support.countP (fun v ↦ (f v).isNone) = S.card := by
     have hfilter : p.support.toFinset.filter (fun v ↦ (f v).isNone) = S := by
       ext v
@@ -90,7 +59,7 @@ theorem Walk.IsHamiltonian.card_connectedComponent_induce_compl_le {p : G.Walk a
       (hp.isPath.support_nodup.card_eq_countP (P := fun v ↦ (f v).isNone)).symm
   have ha : (if (f a).isNone then 0 else 1) = (if a ∈ S then 0 else 1) := by
     by_cases h : a ∈ S <;> simp [f, h]
-  exact hcard.trans_le (by simpa only [hcount, ha] using p.card_toFinset_filterMap_support_le f hf)
+  simpa only [hcount, ha] using p.card_toFinset_filterMap_support_le f hf
 
 /-- Deleting `S` from a graph with a Hamiltonian path leaves at most `S.card + 1` components
 (Bondy–Murty, Exercise 4.2.3). -/
