@@ -46,7 +46,8 @@ theorem ι_rankSpecCover (r : Fin (d + 1)) :
     (rankLocallyConstant A Q)
     ⟨Fin.val, Fin.val_injective⟩ r
 
-/-- The canonical rank-factor cover is an isomorphism onto `Spec A`. -/
+/-- When `d` bounds the stalk ranks of `Q`, the canonical rank-factor cover is an isomorphism
+onto `Spec A`. -/
 theorem isIso_rankSpecCover
     (hd : ∀ p : PrimeSpectrum A, rankAtStalk Q p ≤ d) : IsIso (rankSpecCover A Q d) := by
   apply LocallyConstant.isIso_specCover
