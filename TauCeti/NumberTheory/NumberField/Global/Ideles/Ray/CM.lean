@@ -38,6 +38,12 @@ noncomputable def cmNormOneRaySubgroup (𝔪 : Modulus E) : Subgroup (cmNormOneI
   (ideleCongruenceSubgroup 𝔪).subgroupOf (cmNormOneIdeles E) ⊔
     (IdeleGroup.principalSubgroup (𝓞 E) E).subgroupOf (cmNormOneIdeles E)
 
+/-- The norm-one ray subgroup is the join of the norm-one congruence subgroup and
+the subgroup of rational norm-one points. -/
+theorem cmNormOneRaySubgroup_def (𝔪 : Modulus E) :
+    cmNormOneRaySubgroup 𝔪 = (ideleCongruenceSubgroup 𝔪).subgroupOf (cmNormOneIdeles E) ⊔
+      (IdeleGroup.principalSubgroup (𝓞 E) E).subgroupOf (cmNormOneIdeles E) := (rfl)
+
 /-- A norm-one idele represents the trivial ray class exactly when it is the product
 of a norm-one congruence idele and a principal norm-one idele. -/
 theorem mem_cmNormOneRaySubgroup_iff {𝔪 : Modulus E} {x : cmNormOneIdeles E} :
