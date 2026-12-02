@@ -36,7 +36,11 @@ such as the Whitney embedding, `|z - z₀| ‖d(e ∘ u)(z)‖ → 0`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.tendsto_dist_mul_norm_fderiv_comp_nhdsNE`). This is the
 first step of the removal of the puncture, the manifold counterpart of
 `TauCeti.tendsto_norm_sub_mul_norm_fderiv_nhdsNE` for a vector-space target. Balls of `ℝ × ℝ` are
-squares for its sup norm, and `|z - z₀|` is the sup distance.
+squares for its sup norm, and `|z - z₀|` is the sup distance. For a solution on a punctured disc
+`B_R(z₀) \ {z₀}`, with hypotheses on `B_R(z₀)`, these are
+`TauCeti.SmoothTwoForm.IsNondegenerate.tendsto_norm_sub_sq_mul_floerEnergyDensity_nhdsNE` and
+`TauCeti.SmoothTwoForm.IsNondegenerate.tendsto_norm_sub_mul_norm_fderiv_comp_nhdsNE`; the case of a
+`J₀`-holomorphic map is the zero perturbation with the domain-independent structure `J₀`.
 
 The proof has two steps, each local in the target through the closed-manifold estimates of
 `TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`.
@@ -64,7 +68,8 @@ perturbation. Its energy density `ρ = ω(∂ₛu, ∂ₜu)` is the Floer energy
 perturbation. This file proves the first step of the removal of singularities for such maps
 (McDuff and Salamon, Section 4.5) in a closed manifold, with no condition on where the map takes
 its values: near a puncture of finite energy the energy density blows up strictly slower than
-`1 / |z - z₀|²`.
+`1 / |z - z₀|²`, by the decay of Floer solutions above, and outside a disc of finite energy it
+decays strictly faster than `1 / |z|²` as `z → ∞`.
 
 * **The mean-value inequality without a constant term**
   (`IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_mul_setIntegral`). The
@@ -94,13 +99,6 @@ its values: near a puncture of finite energy the energy density blows up strictl
   maps of `TauCeti.SmoothTwoForm.IsNondegenerate.integrableOn_and_setIntegral_rescale_le`, says
   that if the energies over discs `B_{s a}(p a)` tend to zero along any filter, then so do the
   scaled densities `(s a)² ρ(p a)`.
-* **Decay at a puncture** (`IsNondegenerate.tendsto_norm_sub_sq_mul_floerEnergyDensity_nhdsNE`,
-  `IsNondegenerate.tendsto_norm_sub_mul_norm_fderiv_comp_nhdsNE`). For a `J₀`-holomorphic map of
-  finite energy on a punctured disc `B_R(z₀) \ {z₀}`, `|z - z₀|² ρ(z) → 0` and
-  `|z - z₀| ‖d (e ∘ u)(z)‖ → 0` as `z → z₀`. The disc of radius `|z - z₀| / 2` about `z` lies in
-  the punctured disc of radius `2 |z - z₀|`, whose energy tends to zero.
-  This is the zero-perturbation case of the decay of Floer solutions above, stated with
-  hypotheses only on the punctured disc and proved instead through the small-energy estimate.
 * **Decay at infinity** (`IsNondegenerate.tendsto_norm_sq_mul_floerEnergyDensity_cocompact`,
   `IsNondegenerate.tendsto_norm_mul_norm_fderiv_comp_cocompact`). For a `J₀`-holomorphic map of
   finite energy outside a disc, `|z|² ρ(z) → 0` and `|z| ‖d (e ∘ u)(z)‖ → 0` as `z → ∞`: the disc
@@ -515,6 +513,85 @@ theorem IsNondegenerate.tendsto_dist_mul_norm_fderiv_comp_nhdsNE
         mul_le_mul_of_nonneg_left hDz dist_nonneg
     _ = 2 * (dist z z₀ * √(ω.floerEnergyDensity Ks Kt u z / c) + B₀ * dist z z₀) := by ring
 
+/-- **Decay of the energy density at a finite-energy puncture.** Let `ω` be a nondegenerate
+two-form on a compact boundaryless manifold `M`, and let the structures `J(z, x)` and the
+Hamiltonian vector fields of `K_s` and `K_t`, read in the chart at every point, be `C²` on
+`B_R(z₀) × (extChartAt I α).target`, with `J(z, x)` tamed by `ω` for `z ∈ B_R(z₀)`, uniformly
+with respect to an injective differentiable map `e : M → F` with constant `c > 0`, and the
+pushforwards `d e (X_{K_s})`, `d e (X_{K_t})` at most `B`. Let `u` be a `C³` solution of the Floer
+equation `(du - X_K)^{0,1} = 0` on the punctured disc `B_R(z₀) \ {z₀}`, with integrable Floer
+energy density `ρ` on `B_R(z₀)`. Then `|z - z₀|² ρ(z) → 0` as `z → z₀`.
+
+This is `IsNondegenerate.tendsto_sq_dist_mul_floerEnergyDensity_nhdsNE` on the window
+`closedBall z₀ (R / 2)`. For a `J₀`-holomorphic map take `J(z, x) = J₀(x)` and the zero
+perturbation (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_const`,
+`TauCeti.SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt_zero`). -/
+theorem IsNondegenerate.tendsto_norm_sub_sq_mul_floerEnergyDensity_nhdsNE
+    (hω : ω.IsNondegenerate) (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e)
+    {R : ℝ} (hR : 0 < R)
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
+      (ball z₀ R ×ˢ (extChartAt I α).target))
+    (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Ks)
+      (ball z₀ R ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Kt)
+      (ball z₀ R ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ ball z₀ R, ∀ x, (hω.symplecticFormAt x).Tames (J z x)) {c B : ℝ} (hc : 0 < c)
+    (hJc : ∀ z ∈ ball z₀ R, ∀ x v,
+      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v))
+    (hBs : ∀ z ∈ ball z₀ R, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B)
+    (hBt : ∀ z ∈ ball z₀ R, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (ball z₀ R \ {z₀}))
+    (hfl : ∀ z ∈ ball z₀ R \ {z₀}, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J z (u z)) (ω.perturbedMFDeriv Ks Kt u z).toLinearMap)
+    (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt u) (ball z₀ R)) :
+    Tendsto (fun z ↦ ‖z - z₀‖ ^ 2 * ω.floerEnergyDensity Ks Kt u z) (𝓝[≠] z₀) (𝓝 0) := by
+  have hDR : closedBall z₀ (R / 2) ⊆ ball z₀ R := closedBall_subset_ball (half_lt_self hR)
+  have hΩR : ball z₀ (R / 2) \ {z₀} ⊆ ball z₀ R \ {z₀} :=
+    sdiff_subset_sdiff_left (ball_subset_ball (half_le_self hR.le))
+  simp only [← dist_eq_norm]
+  exact hω.tendsto_sq_dist_mul_floerEnergyDensity_nhdsNE he he_inj isOpen_ball
+    (isCompact_closedBall z₀ _) hDR hJ hXs hXt (fun z hz ↦ hJt z (hDR hz)) hc
+    (fun z hz ↦ hJc z (hDR hz)) (fun z hz ↦ hBs z (hDR hz)) (fun z hz ↦ hBt z (hDR hz))
+    (isOpen_ball.sdiff isClosed_singleton) (sdiff_subset.trans ball_subset_closedBall)
+    (hu.mono hΩR) (fun z hz ↦ hfl z (hΩR hz)) (hint.mono_set (hΩR.trans sdiff_subset))
+    (sdiff_mem_nhdsWithin_compl (ball_mem_nhds z₀ (half_pos hR)) _)
+
+/-- **Decay of the derivative at a finite-energy puncture.** Under the hypotheses of
+`IsNondegenerate.tendsto_norm_sub_sq_mul_floerEnergyDensity_nhdsNE`,
+`|z - z₀| ‖d (e ∘ u)(z)‖ → 0` as `z → z₀`: the images under `e` of the circles about the puncture
+have derivative `o(1)` in the angle. This is
+`IsNondegenerate.tendsto_dist_mul_norm_fderiv_comp_nhdsNE` on the window
+`closedBall z₀ (R / 2)`. -/
+theorem IsNondegenerate.tendsto_norm_sub_mul_norm_fderiv_comp_nhdsNE
+    (hω : ω.IsNondegenerate) (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e)
+    {R : ℝ} (hR : 0 < R)
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
+      (ball z₀ R ×ˢ (extChartAt I α).target))
+    (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Ks)
+      (ball z₀ R ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Kt)
+      (ball z₀ R ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ ball z₀ R, ∀ x, (hω.symplecticFormAt x).Tames (J z x)) {c B : ℝ} (hc : 0 < c)
+    (hJc : ∀ z ∈ ball z₀ R, ∀ x v,
+      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v))
+    (hBs : ∀ z ∈ ball z₀ R, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B)
+    (hBt : ∀ z ∈ ball z₀ R, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (ball z₀ R \ {z₀}))
+    (hfl : ∀ z ∈ ball z₀ R \ {z₀}, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J z (u z)) (ω.perturbedMFDeriv Ks Kt u z).toLinearMap)
+    (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt u) (ball z₀ R)) :
+    Tendsto (fun z ↦ ‖z - z₀‖ * ‖fderiv ℝ (e ∘ u) z‖) (𝓝[≠] z₀) (𝓝 0) := by
+  have hDR : closedBall z₀ (R / 2) ⊆ ball z₀ R := closedBall_subset_ball (half_lt_self hR)
+  have hΩR : ball z₀ (R / 2) \ {z₀} ⊆ ball z₀ R \ {z₀} :=
+    sdiff_subset_sdiff_left (ball_subset_ball (half_le_self hR.le))
+  simp only [← dist_eq_norm]
+  exact hω.tendsto_dist_mul_norm_fderiv_comp_nhdsNE he he_inj isOpen_ball
+    (isCompact_closedBall z₀ _) hDR hJ hXs hXt (fun z hz ↦ hJt z (hDR hz)) hc
+    (fun z hz ↦ hJc z (hDR hz)) (fun z hz ↦ hBs z (hDR hz)) (fun z hz ↦ hBt z (hDR hz))
+    (isOpen_ball.sdiff isClosed_singleton) (sdiff_subset.trans ball_subset_closedBall)
+    (hu.mono hΩR) (fun z hz ↦ hfl z (hΩR hz)) (hint.mono_set (hΩR.trans sdiff_subset))
+    (sdiff_mem_nhdsWithin_compl (ball_mem_nhds z₀ (half_pos hR)) _)
+
 end FloerSolution
 
 section Holomorphic
@@ -857,7 +934,7 @@ private theorem IsNondegenerate.tendsto_mul_norm_fderiv_comp_of_tendsto
         rw [mul_div_assoc, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (ht z)]
         ring
 
-/-- The common step of the two decay theorems: if `ρ` is integrable on `U` and the disc of radius
+/-- The step of the decay at infinity: if `ρ` is integrable on `U` and the disc of radius
 `t z / 2` about `z` eventually lies in `U` and in a set `S z` whose energy `∫_{S z} |ρ|` over `U`
 tends to `0`, then `(t z)² ρ(z) → 0`. -/
 private theorem IsNondegenerate.tendsto_sq_mul_floerEnergyDensity_of_tendsto_setIntegral_norm
@@ -896,75 +973,6 @@ private theorem IsNondegenerate.tendsto_sq_mul_floerEnergyDensity_of_tendsto_set
     _ ≤ ∫ y in S z, ‖ρ y‖ ∂volume.restrict U :=
         setIntegral_mono_set hint.norm.integrableOn
           (Eventually.of_forall fun _ ↦ norm_nonneg _) (Eventually.of_forall hzS)
-
-/-- **Decay of the energy density at a finite-energy puncture.** Let `ω` be a nondegenerate
-two-form on a compact boundaryless manifold `M` taming a smooth almost complex structure `J₀`,
-uniformly tame with respect to an injective differentiable map `e : M → F` with constant `c > 0`.
-Let `u` be `C³` and `J₀`-holomorphic on a punctured disc `B_R(z₀) \ {z₀}`, with integrable energy
-density `ρ = ω(∂ₛu, ∂ₜu)` on `B_R(z₀)`. Then `|z - z₀|² ρ(z) → 0` as `z → z₀`. -/
-theorem IsNondegenerate.tendsto_norm_sub_sq_mul_floerEnergyDensity_nhdsNE
-    (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
-    (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) {e : M → F}
-    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c : ℝ} (hc : 0 < c)
-    (hJc : ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
-      hω.symplecticFormAt x v (J₀.almostComplexStructureAt x v))
-    {u : ℝ × ℝ → M} {z₀ : ℝ × ℝ} {R : ℝ} (hR : 0 < R)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (ball z₀ R \ {z₀}))
-    (hhol : ∀ z ∈ ball z₀ R \ {z₀}, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J₀.almostComplexStructureAt (u z))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z).toLinearMap)
-    (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u) (ball z₀ R)) :
-    Tendsto (fun z ↦ ‖z - z₀‖ ^ 2 * ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z)
-      (𝓝[≠] z₀) (𝓝 0) := by
-  set U := ball z₀ R \ {z₀}
-  have hev : ∀ᶠ z in 𝓝[≠] z₀, z ∈ ball z₀ (R / 2) \ {z₀} :=
-    sdiff_mem_nhdsWithin_compl (ball_mem_nhds z₀ (half_pos hR)) _
-  -- The energy of the disc of radius `t` about `z₀` tends to `0` with `t`. Lebesgue measure on
-  -- `ℝ × ℝ` is an additive Haar measure, so it vanishes on points, and removing the puncture
-  -- does not change the restricted measure.
-  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
-  have hUR : volume.restrict U = volume.restrict (ball z₀ R) :=
-    Measure.restrict_congr_set (sdiff_null_ae_eq_self (measure_singleton z₀))
-  have hε := MeasureTheory.IntegrableOn.tendsto_setIntegral_ball_nhds_zero hint.norm z₀
-  have htend : Tendsto (fun z ↦ 2 * ‖z - z₀‖) (𝓝[≠] z₀) (𝓝 0) := by
-    have h0 : Continuous fun z : ℝ × ℝ ↦ 2 * ‖z - z₀‖ := by fun_prop
-    simpa using (h0.tendsto z₀).mono_left nhdsWithin_le_nhds
-  -- The disc of radius `|z - z₀| / 2` about `z` lies in `U` and in the disc of radius
-  -- `2 |z - z₀|` about `z₀`.
-  refine hω.tendsto_sq_mul_floerEnergyDensity_of_tendsto_setIntegral_norm J₀ hJ₀ he he_inj hc hJc
-    (isOpen_ball.sdiff isClosed_singleton) hu hhol (hint.mono_set sdiff_subset)
-    (hev.mono fun z hz ↦ norm_pos_iff.2 (sub_ne_zero.2 hz.2))
-    (hev.mono fun z hz ↦ (ball_half_norm_sub_subset hz).trans inter_subset_left)
-    (hev.mono fun z hz ↦ (ball_half_norm_sub_subset hz).trans inter_subset_right) ?_
-  rw [hUR]
-  exact hε.comp htend
-
-/-- **Decay of the derivative at a finite-energy puncture.** Under the hypotheses of
-`IsNondegenerate.tendsto_norm_sub_sq_mul_floerEnergyDensity_nhdsNE`,
-`|z - z₀| ‖d (e ∘ u)(z)‖ → 0` as `z → z₀`: the images under `e` of the circles about the puncture
-have derivative `o(1)` in the angle. -/
-theorem IsNondegenerate.tendsto_norm_sub_mul_norm_fderiv_comp_nhdsNE
-    (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
-    (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) {e : M → F}
-    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c : ℝ} (hc : 0 < c)
-    (hJc : ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
-      hω.symplecticFormAt x v (J₀.almostComplexStructureAt x v))
-    {u : ℝ × ℝ → M} {z₀ : ℝ × ℝ} {R : ℝ} (hR : 0 < R)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (ball z₀ R \ {z₀}))
-    (hhol : ∀ z ∈ ball z₀ R \ {z₀}, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J₀.almostComplexStructureAt (u z))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z).toLinearMap)
-    (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u) (ball z₀ R)) :
-    Tendsto (fun z ↦ ‖z - z₀‖ * ‖fderiv ℝ (e ∘ u) z‖) (𝓝[≠] z₀) (𝓝 0) := by
-  have hU : ball z₀ R \ {z₀} ∈ 𝓝[≠] z₀ :=
-    sdiff_mem_nhdsWithin_compl (ball_mem_nhds z₀ hR) _
-  have hU' : ∀ᶠ z in 𝓝[≠] z₀, ball z₀ R \ {z₀} ∈ 𝓝 z := by
-    filter_upwards [hU] with z hz using (isOpen_ball.sdiff isClosed_singleton).mem_nhds hz
-  exact hω.tendsto_mul_norm_fderiv_comp_of_tendsto J₀ he hc hJc (fun _ ↦ norm_nonneg _)
-    (by filter_upwards [hU'] with z hz' using
-      (hu.mdifferentiableOn (by norm_num)).mdifferentiableAt hz')
-    (by filter_upwards [hU] with z hz using hhol z hz)
-    (hω.tendsto_norm_sub_sq_mul_floerEnergyDensity_nhdsNE J₀ hJ₀ he he_inj hc hJc hR hu hhol hint)
 
 /-- **Decay of the energy density at infinity.** Let `ω` be a nondegenerate two-form on a compact
 boundaryless manifold `M` taming a smooth almost complex structure `J₀`, uniformly tame with

@@ -49,11 +49,11 @@ The proof localizes the map in a single chart and then applies the vector-space 
   on a closed ball about the point `(w₀, y₀)` of the puncture and the image of `q`. There the
   coordinate expression `v` of `u` solves the coordinate Floer equation
   `∂ₜv - X(w, v) i = J(w, v) (∂ₛv - X(w, v) 1)`.
-* **Decay.** By `IsNondegenerate.tendsto_sq_dist_mul_floerEnergyDensity_nhdsNE`,
+* **Decay.** By `IsNondegenerate.tendsto_norm_sub_sq_mul_floerEnergyDensity_nhdsNE`,
   `|z - z₀|² ρ(z) → 0` for the energy density `ρ`. Where the map lies in the chart, `ρ` controls
   `‖∂ₛv‖`, so `|w - w₀| ‖∂ₛv(w)‖ → 0` there
   (`TauCeti.eventually_norm_sub_mul_le_of_sq_le_mul_add`); and the images of small circles about
-  the puncture are small (`IsNondegenerate.tendsto_dist_mul_norm_fderiv_comp_nhdsNE`).
+  the puncture are small (`IsNondegenerate.tendsto_norm_sub_mul_norm_fderiv_comp_nhdsNE`).
 * **Small annuli have small image.** On an annulus about the puncture mapped into the chart, the
   rescaled graph `w ↦ (μ w, v w)` is pseudoholomorphic for Gromov's structure, tamed by the split
   form `σ ⊕ ω₀` for a large scale `μ` (`TauCeti.Floer.exists_graphStructure_of_isCompact`).
@@ -389,49 +389,6 @@ variable [I.Boundaryless] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace �
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {Ks Kt : ℝ × ℝ → M → ℝ}
   {e : M → F} {u : ℝ × ℝ → M} {z₀ : ℝ × ℝ} {R c B : ℝ}
 
-/-- **Decay at the puncture.** Under the hypotheses of
-`IsNondegenerate.exists_continuousOn_update_of_floer`, `‖z - z₀‖² ρ(z) → 0` and
-`‖z - z₀‖ ‖d(e ∘ u)(z)‖ → 0` as `z → z₀`, by the estimates of
-`IsNondegenerate.tendsto_sq_dist_mul_floerEnergyDensity_nhdsNE` on the window
-`closedBall z₀ (R / 2)`. -/
-private theorem IsNondegenerate.tendsto_scaled_floerEnergyDensity_and_fderiv_nhdsNE
-    (hω : ω.IsNondegenerate) (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e)
-    (hR : 0 < R)
-    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
-      (ball z₀ R ×ˢ (extChartAt I α).target))
-    (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Ks)
-      (ball z₀ R ×ˢ (extChartAt I α).target))
-    (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Kt)
-      (ball z₀ R ×ˢ (extChartAt I α).target))
-    (hJt : ∀ z ∈ ball z₀ R, ∀ x, (hω.symplecticFormAt x).Tames (J z x)) (hc : 0 < c)
-    (hJc : ∀ z ∈ ball z₀ R, ∀ x v,
-      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v))
-    (hBs : ∀ z ∈ ball z₀ R, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B)
-    (hBt : ∀ z ∈ ball z₀ R, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (ball z₀ R \ {z₀}))
-    (hfl : ∀ z ∈ ball z₀ R \ {z₀}, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J z (u z)) (ω.perturbedMFDeriv Ks Kt u z).toLinearMap)
-    (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt u) (ball z₀ R)) :
-    Tendsto (fun z ↦ ‖z - z₀‖ ^ 2 * ω.floerEnergyDensity Ks Kt u z) (𝓝[≠] z₀) (𝓝 0) ∧
-      Tendsto (fun z ↦ ‖z - z₀‖ * ‖fderiv ℝ (e ∘ u) z‖) (𝓝[≠] z₀) (𝓝 0) := by
-  have hDR : closedBall z₀ (R / 2) ⊆ ball z₀ R := closedBall_subset_ball (half_lt_self hR)
-  have hΩR : ball z₀ (R / 2) \ {z₀} ⊆ ball z₀ R \ {z₀} :=
-    sdiff_subset_sdiff_left (ball_subset_ball (half_le_self hR.le))
-  have hΩD : ball z₀ (R / 2) \ {z₀} ⊆ closedBall z₀ (R / 2) :=
-    sdiff_subset.trans ball_subset_closedBall
-  have hz₀Ω : ball z₀ (R / 2) \ {z₀} ∈ 𝓝[≠] z₀ :=
-    sdiff_mem_nhdsWithin_compl (ball_mem_nhds z₀ (half_pos hR)) _
-  have hΩ : IsOpen (ball z₀ (R / 2) \ {z₀}) := isOpen_ball.sdiff isClosed_singleton
-  simp only [← dist_eq_norm]
-  exact ⟨hω.tendsto_sq_dist_mul_floerEnergyDensity_nhdsNE he he_inj isOpen_ball
-      (isCompact_closedBall z₀ _) hDR hJ hXs hXt (fun z hz ↦ hJt z (hDR hz)) hc
-      (fun z hz ↦ hJc z (hDR hz)) (fun z hz ↦ hBs z (hDR hz)) (fun z hz ↦ hBt z (hDR hz)) hΩ hΩD
-      (hu.mono hΩR) (fun z hz ↦ hfl z (hΩR hz)) (hint.mono_set (hΩR.trans sdiff_subset)) hz₀Ω,
-    hω.tendsto_dist_mul_norm_fderiv_comp_nhdsNE he he_inj isOpen_ball
-      (isCompact_closedBall z₀ _) hDR hJ hXs hXt (fun z hz ↦ hJt z (hDR hz)) hc
-      (fun z hz ↦ hJc z (hDR hz)) (fun z hz ↦ hBs z (hDR hz)) (fun z hz ↦ hBt z (hDR hz)) hΩ hΩD
-      (hu.mono hΩR) (fun z hz ↦ hfl z (hΩR hz)) (hint.mono_set (hΩR.trans sdiff_subset)) hz₀Ω⟩
-
 /-- The main step of `IsNondegenerate.exists_continuousOn_update_of_floer`: the limit at the
 puncture exists. -/
 private theorem IsNondegenerate.exists_tendsto_nhdsNE_of_floer
@@ -462,8 +419,8 @@ private theorem IsNondegenerate.exists_tendsto_nhdsNE_of_floer
   `exists_pos_forall_mem_of_tendsto_diam` maps a punctured disc into the chart, where the
   vector-space theorem gives the limit. -/
   /- **Setup.** The domain is read in the complex coordinate `w`, with `z = L' w` and
-  `w₀ = L'⁻¹ z₀`; Euclidean discs about `w₀` lie in the sup-norm discs about `z₀`. The decay
-  estimates are applied on the window `closedBall z₀ (R / 2)`. -/
+  `w₀ = L'⁻¹ z₀`; Euclidean discs about `w₀` lie in the sup-norm discs about `z₀`. The graph
+  construction is applied on the window `closedBall z₀ (R / 2)`. -/
   have hecont : Continuous e := continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt
   have : T2Space M := T2Space.of_injective_continuous he_inj hecont
   set L' : ℂ ≃L[ℝ] ℝ × ℝ := equivRealProdCLM
@@ -483,8 +440,10 @@ private theorem IsNondegenerate.exists_tendsto_nhdsNE_of_floer
   set ρ := ω.floerEnergyDensity Ks Kt u
   have hρ0 {z : ℝ × ℝ} (hz : z ∈ ball z₀ R \ {z₀}) : 0 ≤ ρ z :=
     floerEnergyDensity_nonneg hω (hJt z hz.1 _) (hfl z hz)
-  obtain ⟨hdecay, hdecaye⟩ := hω.tendsto_scaled_floerEnergyDensity_and_fderiv_nhdsNE
-    he he_inj hR hJ hXs hXt hJt hc hJc hBs hBt hu hfl hint
+  have hdecay := hω.tendsto_norm_sub_sq_mul_floerEnergyDensity_nhdsNE he he_inj hR hJ hXs hXt hJt
+    hc hJc hBs hBt hu hfl hint
+  have hdecaye := hω.tendsto_norm_sub_mul_norm_fderiv_comp_nhdsNE he he_inj hR hJ hXs hXt hJt hc
+    hJc hBs hBt hu hfl hint
   /- **A limit point `q` of `u` at the puncture, and the chart at `q`.** In linear coordinates
   `L`, the structure `J(z₀, q)` read in the chart is an orthogonal complex structure `J_c`, and on a
   closed ball about `(w₀, y₀)` the structures `JW` read in the chart are tamed by `⟪J_c ·, ·⟫`. -/
