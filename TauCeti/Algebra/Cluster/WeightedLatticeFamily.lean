@@ -132,7 +132,7 @@ variable {N' : Type*} [AddCommGroup N'] {U' L' : Submodule ℤ N'}
 
 /-- Transport a weighted family along an ambient linear equivalence carrying its mutable
 and integral submodules onto the corresponding submodules. -/
-def transport : WeightedLatticeFamily U' L' K where
+def map : WeightedLatticeFamily U' L' K where
   vector i := e.ofSubmodules U U' hU (s.vector i)
   weight := s.weight
   weight_pos := s.weight_pos
@@ -142,20 +142,20 @@ def transport : WeightedLatticeFamily U' L' K where
 
 /-- The vector of the transported family is the restriction of the ambient image. -/
 @[simp]
-theorem transport_vector (i : K) :
-    (s.transport e hU hL).vector i = e.ofSubmodules U U' hU (s.vector i) :=
+theorem map_vector (i : K) :
+    (s.map e hU hL).vector i = e.ofSubmodules U U' hU (s.vector i) :=
   (rfl)
 
 /-- Transport of a weighted family preserves its weights. -/
 @[simp]
-theorem transport_weight (i : K) :
-    (s.transport e hU hL).weight i = s.weight i :=
+theorem map_weight (i : K) :
+    (s.map e hU hL).weight i = s.weight i :=
   (rfl)
 
 /-- The ambient identity acts as the identity on the weighted family. -/
 @[simp]
-theorem transport_refl :
-    s.transport (U' := U) (L' := L) (LinearEquiv.refl ℤ N) (by simp) (by simp) = s := by
+theorem map_refl :
+    s.map (U' := U) (L' := L) (LinearEquiv.refl ℤ N) (by simp) (by simp) = s := by
   apply WeightedLatticeFamily.ext
   · funext i
     apply Subtype.ext
@@ -166,10 +166,10 @@ theorem transport_refl :
 /-- Two consecutive transports of a weighted family equal transport by the composite
 ambient equivalence. -/
 @[simp]
-theorem transport_trans {N'' : Type*} [AddCommGroup N''] {U'' L'' : Submodule ℤ N''}
+theorem map_map {N'' : Type*} [AddCommGroup N''] {U'' L'' : Submodule ℤ N''}
     (e' : N' ≃ₗ[ℤ] N'') (hU' : U'.map e'.toLinearMap = U'') (hL' : L'.map e'.toLinearMap = L'') :
-    (s.transport e hU hL).transport e' hU' hL' =
-      s.transport (e.trans e')
+    (s.map e hU hL).map e' hU' hL' =
+      s.map (e.trans e')
         (by rw [LinearEquiv.coe_trans, Submodule.map_comp, hU, hU'])
         (by rw [LinearEquiv.coe_trans, Submodule.map_comp, hL, hL']) := by
   apply WeightedLatticeFamily.ext
@@ -181,8 +181,8 @@ theorem transport_trans {N'' : Type*} [AddCommGroup N''] {U'' L'' : Submodule �
 
 /-- Relabelling the mutable indices commutes with transport along an ambient equivalence. -/
 @[simp]
-theorem reindex_transport {K' : Type*} (eK : K ≃ K') :
-    reindex eK (s.transport e hU hL) = (reindex eK s).transport e hU hL := by
+theorem reindex_map {K' : Type*} (eK : K ≃ K') :
+    reindex eK (s.map e hU hL) = (reindex eK s).map e hU hL := by
   apply WeightedLatticeFamily.ext
   · funext i
     apply Subtype.ext
@@ -228,11 +228,11 @@ variable {N' : Type*} [AddCommGroup N'] {U' L' : Submodule ℤ N'}
   (hB' : ∀ x y, y ∈ U' ⊓ L' → ∃ n : ℤ, B' x y = n)
 
 /-- Transport preserving the rational forms preserves the integral weighted pairing. -/
-theorem weightedPairing_transport (he : ∀ x y, B' (e x) (e y) = B x y) (x : N) (k : K) :
-    (s.transport e hU hL).weightedPairing B' hB' (e x) k =
+theorem weightedPairing_map (he : ∀ x y, B' (e x) (e y) = B x y) (x : N) (k : K) :
+    (s.map e hU hL).weightedPairing B' hB' (e x) k =
       s.weightedPairing B hB x k := by
   apply Int.cast_injective (α := ℚ)
-  simp only [intCast_weightedPairing, transport_weight, transport_vector,
+  simp only [intCast_weightedPairing, map_weight, map_vector,
     LinearEquiv.ofSubmodules_apply, ← map_smul, he]
 
 end PairingTransport
@@ -321,9 +321,11 @@ private theorem weight_smul_signedPositivePart (hAlt : B.IsAlt) (sign : ℤ) (i 
     calc
       _ = sign * (s.weight i * s.weightedPairing B hB (s.vector i) k) := by ring
       _ = _ := by rw [s.weight_mul_weightedPairing B hB hAlt i k]; ring
-  rw [← mul_smul, ← mul_smul, mul_comm _ (s.weight k),
-    mul_max_of_nonneg _ _ (s.weight_pos i).le, mul_max_of_nonneg _ _ (s.weight_pos k).le,
-    mul_zero, mul_zero, hmul]
+  simp only [smul_smul]
+  congr 1
+  rw [mul_comm _ (s.weight k)]
+  simp only [mul_max_of_nonneg _ _ (s.weight_pos i).le,
+    mul_max_of_nonneg _ _ (s.weight_pos k).le, mul_zero, hmul]
 
 open scoped Classical in
 /-- Mutate the family at `k`, negating the chosen vector and adding the positive part of
@@ -379,37 +381,37 @@ theorem reindex_signedMutation {K' : Type*} (e : K ≃ K') (hAlt : B.IsAlt) (sig
     simp
 
 /-- Transport preserving the rational forms commutes with signed mutation. -/
-theorem transport_signedMutation {N' : Type*} [AddCommGroup N'] {U' L' : Submodule ℤ N'}
+theorem map_signedMutation {N' : Type*} [AddCommGroup N'] {U' L' : Submodule ℤ N'}
     (e : N ≃ₗ[ℤ] N') (hU : U.map e.toLinearMap = U') (hL : L.map e.toLinearMap = L')
     (B' : N' →ₗ[ℤ] N' →ₗ[ℤ] ℚ) (hB' : ∀ x y, y ∈ U' ⊓ L' → ∃ n : ℤ, B' x y = n)
     (he : ∀ x y, B' (e x) (e y) = B x y) (hAlt : B.IsAlt) (sign : ℤ) (k : K) :
     let hAlt' : B'.IsAlt := fun y ↦ by
       obtain ⟨x, rfl⟩ := e.surjective y
       exact (he x x).trans (hAlt.self_eq_zero x)
-    (s.signedMutation B hB hAlt sign k).transport e hU hL =
-      (s.transport e hU hL).signedMutation B' hB' hAlt' sign k := by
+    (s.signedMutation B hB hAlt sign k).map e hU hL =
+      (s.map e hU hL).signedMutation B' hB' hAlt' sign k := by
   intro hAlt'
   apply WeightedLatticeFamily.ext
   · funext i
     apply Subtype.ext
-    simp only [transport_vector, LinearEquiv.ofSubmodules_apply]
+    simp only [map_vector, LinearEquiv.ofSubmodules_apply]
     by_cases hi : i = k
     · subst i
       rw [s.signedMutation_vector_self B hB hAlt sign,
-        (s.transport e hU hL).signedMutation_vector_self B' hB' hAlt' sign]
+        (s.map e hU hL).signedMutation_vector_self B' hB' hAlt' sign]
       simp
     · rw [s.signedMutation_vector_of_ne B hB hAlt sign hi,
-        (s.transport e hU hL).signedMutation_vector_of_ne B' hB' hAlt' sign hi]
+        (s.map e hU hL).signedMutation_vector_of_ne B' hB' hAlt' sign hi]
       simp only [Submodule.coe_add, Submodule.coe_smul, map_add, map_smul,
-        transport_vector, LinearEquiv.ofSubmodules_apply,
-        s.weightedPairing_transport B hB e hU hL B' hB' he]
+        map_vector, LinearEquiv.ofSubmodules_apply,
+        s.weightedPairing_map B hB e hU hL B' hB' he]
   · funext i
-    rw [transport_weight, s.signedMutation_weight B hB hAlt sign,
-      (s.transport e hU hL).signedMutation_weight B' hB' hAlt' sign, transport_weight]
+    rw [map_weight, s.signedMutation_weight B hB hAlt sign,
+      (s.map e hU hL).signedMutation_weight B' hB' hAlt' sign, map_weight]
 
 /-- For every ambient vector, mutation negates the pairing against the weighted pivot. -/
 @[simp]
-theorem signedMutation_weightedPairing_self_index (hAlt : B.IsAlt) (sign : ℤ) (k : K)
+theorem weightedPairing_signedMutation_self (hAlt : B.IsAlt) (sign : ℤ) (k : K)
     (x : N) :
     (s.signedMutation B hB hAlt sign k).weightedPairing B hB x k =
       -s.weightedPairing B hB x k := by
@@ -427,7 +429,7 @@ theorem weightedPairing_signedMutation_vector (hAlt : B.IsAlt) (sign : ℤ) (i k
 
 /-- The pairing of a mutated vector against the mutated weighted pivot negates the original
 entry. The simplifier obtains this equation from the two changes separately. -/
-theorem signedMutation_weightedPairing_pivot (hAlt : B.IsAlt) (sign : ℤ) (i k : K) :
+theorem weightedPairing_signedMutation_pivot_col (hAlt : B.IsAlt) (sign : ℤ) (i k : K) :
     (s.signedMutation B hB hAlt sign k).weightedPairing B hB
       ((s.signedMutation B hB hAlt sign k).vector i) k =
       -s.weightedPairing B hB (s.vector i) k := by
@@ -436,21 +438,21 @@ theorem signedMutation_weightedPairing_pivot (hAlt : B.IsAlt) (sign : ℤ) (i k 
 /-- The pairing row of the pivot negates under signed mutation. This is the column
 negation identity in the transposed exchange-matrix convention. -/
 @[simp↓]
-theorem signedMutation_weightedPairing_pivot_row (hAlt : B.IsAlt) (sign : ℤ) (k i : K) :
+theorem weightedPairing_signedMutation_pivot_row (hAlt : B.IsAlt) (sign : ℤ) (k i : K) :
     (s.signedMutation B hB hAlt sign k).weightedPairing B hB
       ((s.signedMutation B hB hAlt sign k).vector k) i =
       -s.weightedPairing B hB (s.vector k) i := by
   apply mul_left_cancel₀ (s.weight_pos k).ne'
   calc
     _ = s.weight i * s.weightedPairing B hB (s.vector i) k := by
-      simpa only [signedMutation_weight, signedMutation_weightedPairing_pivot, mul_neg, neg_neg]
+      simpa only [signedMutation_weight, weightedPairing_signedMutation_pivot_col, mul_neg, neg_neg]
         using (s.signedMutation B hB hAlt sign k).weight_mul_weightedPairing B hB hAlt k i
     _ = _ := by rw [s.weight_mul_weightedPairing B hB hAlt i k, mul_neg]
 
 /-- Pairing an arbitrary ambient vector with a weighted column away from the pivot adds a
 multiple of its original weighted pivot pairing. -/
 @[simp]
-theorem signedMutation_weightedPairing_of_ne_index (hAlt : B.IsAlt) (sign : ℤ)
+theorem weightedPairing_signedMutation_of_ne (hAlt : B.IsAlt) (sign : ℤ)
     {j k : K} (hj : j ≠ k) (x : N) :
     (s.signedMutation B hB hAlt sign k).weightedPairing B hB x j =
       s.weightedPairing B hB x j +
@@ -463,14 +465,14 @@ theorem signedMutation_weightedPairing_of_ne_index (hAlt : B.IsAlt) (sign : ℤ)
 
 /-- Away from the pivot row and column, either mutation sign gives the exchange-matrix
 entry update in the convention of the family pairing. -/
-theorem signedMutation_weightedPairing_of_ne (hAlt : B.IsAlt) (sign : ℤ)
+theorem weightedPairing_signedMutation_vector_of_ne (hAlt : B.IsAlt) (sign : ℤ)
     (hsign : sign = 1 ∨ sign = -1) {i j k : K} (hi : i ≠ k) (hj : j ≠ k) :
     (s.signedMutation B hB hAlt sign k).weightedPairing B hB
       ((s.signedMutation B hB hAlt sign k).vector i) j =
       s.weightedPairing B hB (s.vector i) j +
         (s.weightedPairing B hB (s.vector i) k)⁺ * (s.weightedPairing B hB (s.vector k) j)⁺ -
         (s.weightedPairing B hB (s.vector i) k)⁻ * (s.weightedPairing B hB (s.vector k) j)⁻ := by
-  rw [s.signedMutation_weightedPairing_of_ne_index B hB hAlt sign hj,
+  rw [s.weightedPairing_signedMutation_of_ne B hB hAlt sign hj,
     s.weightedPairing_signedMutation_vector B hB hAlt sign i k,
     s.signedMutation_vector_of_ne B hB hAlt sign hi]
   simp only [Submodule.coe_add, Submodule.coe_smul, weightedPairing_add, weightedPairing_zsmul,
@@ -484,6 +486,20 @@ theorem signedMutation_weightedPairing_of_ne (hAlt : B.IsAlt) (sign : ℤ)
   · simp only [neg_one_mul, neg_neg, one_mul, posPart_neg]
     linear_combination -a⁻ * (posPart_sub_negPart b) - b⁺ * (posPart_sub_negPart a)
 
+/-- At a nonpivot index, two mutations at the same pivot add the difference of the
+two signed positive-part corrections in the original pivot direction. -/
+theorem signedMutation_signedMutation_vector_of_ne (hAlt : B.IsAlt) (sign sign' : ℤ)
+    {i k : K} (hik : i ≠ k) :
+    ((s.signedMutation B hB hAlt sign k).signedMutation B hB hAlt sign' k).vector i =
+      s.vector i +
+        (max (sign * s.weightedPairing B hB (s.vector i) k) 0 -
+          max (-sign' * s.weightedPairing B hB (s.vector i) k) 0) • s.vector k := by
+  rw [(s.signedMutation B hB hAlt sign k).signedMutation_vector_of_ne B hB hAlt sign' hik,
+    s.weightedPairing_signedMutation_pivot_col B hB hAlt sign i k,
+    s.signedMutation_vector_self B hB hAlt sign k,
+    s.signedMutation_vector_of_ne B hB hAlt sign hik, sub_smul]
+  simp only [mul_neg, neg_mul, smul_neg, sub_eq_add_neg, add_assoc]
+
 /-- Applying a signed mutation and then the opposite signed mutation at the same pivot
 recovers the original weighted family. -/
 @[simp]
@@ -493,11 +509,8 @@ theorem signedMutation_signedMutation_neg (hAlt : B.IsAlt) (sign : ℤ) (k : K) 
   · funext i
     rcases eq_or_ne i k with rfl | hik
     · simp
-    rw [(s.signedMutation B hB hAlt sign k).signedMutation_vector_of_ne B hB hAlt (-sign) hik,
-      s.signedMutation_weightedPairing_pivot B hB hAlt sign i k,
-      s.signedMutation_vector_self B hB hAlt sign k,
-      s.signedMutation_vector_of_ne B hB hAlt sign hik]
-    simp [smul_neg, add_assoc]
+    rw [s.signedMutation_signedMutation_vector_of_ne B hB hAlt sign (-sign) hik]
+    simp
   · funext i
     simp
 
@@ -516,12 +529,8 @@ theorem signedMutation_one_signedMutation_one_vector (hAlt : B.IsAlt) (k i : K) 
       s.vector i + s.weightedPairing B hB (s.vector i) k • s.vector k := by
   rcases eq_or_ne i k with rfl | hik
   · simp [hAlt]
-  · rw [(s.signedMutation B hB hAlt 1 k).signedMutation_vector_of_ne B hB hAlt 1 hik,
-      s.signedMutation_weightedPairing_pivot B hB hAlt 1 i k,
-      s.signedMutation_vector_self B hB hAlt 1 k,
-      s.signedMutation_vector_of_ne B hB hAlt 1 hik]
-    simp only [one_mul, smul_neg, add_assoc]
-    rw [← sub_eq_add_neg, ← sub_smul, max_zero_sub_max_neg_zero_eq_self]
+  · rw [s.signedMutation_signedMutation_vector_of_ne B hB hAlt 1 1 hik]
+    simp only [one_mul, neg_one_mul, max_zero_sub_max_neg_zero_eq_self]
 
 /-- The ambient integral transvection corresponding to two positive mutations at `k`.
 Its functional pairs with the weighted pivot and its direction is the unweighted pivot. -/
@@ -588,9 +597,9 @@ private theorem weightedPairing_smul_mem_integral (hAlt : B.IsAlt)
   obtain ⟨n, hn⟩ := hUL _ (s.vector k).property x hx
   have hcoeff : s.weightedPairing B hB x k = -n * s.weight k := by
     apply Int.cast_injective (α := ℚ)
-    rw [intCast_weightedPairing, map_zsmul, zsmul_eq_mul, Int.cast_mul, Int.cast_neg,
-      ← hAlt.neg (s.vector k : N) x, hn]
-    ring
+    simp only [intCast_weightedPairing, map_zsmul, zsmul_eq_mul, Int.cast_mul, Int.cast_neg]
+    linear_combination -(s.weight k : ℚ) * hAlt.neg (s.vector k : N) x -
+      (s.weight k : ℚ) * hn
   rw [hcoeff, mul_smul]
   exact L.smul_mem _ (s.weight_smul_mem k)
 
@@ -647,16 +656,16 @@ theorem mutationSquareEquiv_vector (hAlt : B.IsAlt) (k i : K) :
 
 /-- Twice positive mutation is transport of the whole weighted family by the pivot transvection
 when the mutable and integral submodules pair integrally. -/
-theorem signedMutation_one_signedMutation_one_eq_transport (hAlt : B.IsAlt)
+theorem signedMutation_one_signedMutation_one_eq_map (hAlt : B.IsAlt)
     (hUL : ∀ x ∈ U, ∀ y ∈ L, ∃ n : ℤ, B x y = n) (k : K) :
     (s.signedMutation B hB hAlt 1 k).signedMutation B hB hAlt 1 k =
-      s.transport (s.mutationSquareEquiv B hB hAlt k)
+      s.map (s.mutationSquareEquiv B hB hAlt k)
         (s.map_mutable_mutationSquareEquiv B hB hAlt k)
         (s.map_integral_mutationSquareEquiv B hB hAlt hUL k) := by
   apply WeightedLatticeFamily.ext
   · funext i
     apply Subtype.ext
-    simpa only [transport_vector, LinearEquiv.ofSubmodules_apply] using
+    simpa only [map_vector, LinearEquiv.ofSubmodules_apply] using
       (s.mutationSquareEquiv_vector B hB hAlt k i).symm
   · funext i
     simp
