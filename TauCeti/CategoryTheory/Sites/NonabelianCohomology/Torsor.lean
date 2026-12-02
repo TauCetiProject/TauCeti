@@ -302,12 +302,11 @@ lemma trivialHomEquiv_symm_apply_hom_app (P : Torsor G) (s : P.sheaf.obj.section
   rfl
 
 /-- A torsor with a section over a terminal object has a global section: the restrictions of the
-section. -/
+section, the section of the cone of restrictions from the initial object `op T` of `Cᵒᵖ`. -/
 lemma nonempty_sections_of_isTerminal (P : Torsor G) {T : C} (hT : IsTerminal T)
     (p : P.sheaf.obj.obj (op T)) : P.sheaf.obj.sections.Nonempty :=
-  ⟨fun W ↦ P.sheaf.obj.map (hT.from W.unop).op p, fun _ ↦
-    (Functor.map_comp_apply _ _ _ _).symm.trans
-      (congrArg (fun k ↦ P.sheaf.obj.map k p) (Quiver.Hom.unop_inj (hT.hom_ext _ _)))⟩
+  ⟨_, (Limits.Types.sectionOfCone
+    (Limits.coneOfDiagramInitial (Limits.initialOpOfTerminal hT) P.sheaf.obj) p).property⟩
 
 /-- A torsor with a section over a terminal object is isomorphic to the trivial torsor
 (`nonempty_sections_of_isTerminal`). -/

@@ -238,14 +238,9 @@ difference `Torsor.diff` of `p` and `q`. -/
 private def addDiff {U : Cᵒᵖ} (p q : P.sheaf.obj.obj U) : F.obj.obj U :=
   ((abelianSheafToGrpSheafObjEquiv F U).symm (P.diff p q)).toAdd
 
-private lemma addDiff_smul {U : Cᵒᵖ} (p q : P.sheaf.obj.obj U) :
-    abelianSheafToGrpSheafObjEquiv F U (.ofAdd (addDiff P p q)) • q = p := by
-  rw [addDiff, ofAdd_toAdd, MulEquiv.apply_symm_apply, diff_smul_self]
-
 private lemma addDiff_eq_of_smul {U : Cᵒᵖ} {p q : P.sheaf.obj.obj U} {a : F.obj.obj U}
     (h : abelianSheafToGrpSheafObjEquiv F U (.ofAdd a) • q = p) : addDiff P p q = a := by
-  have := P.smul_left_injective q ((addDiff_smul P p q).trans h.symm)
-  simpa using this
+  rw [addDiff, ← P.eq_diff_of_smul_eq h, MulEquiv.symm_apply_apply, toAdd_ofAdd]
 
 private lemma addDiff_add_addDiff {U : Cᵒᵖ} (p q r : P.sheaf.obj.obj U) :
     addDiff P p q + addDiff P q r = addDiff P p r := by

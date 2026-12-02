@@ -7,8 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Sites.Descent.IsGerbe
 public import TauCeti.CategoryTheory.Sites.Descent.PseudofunctorSheafOver
-public import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Over
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over
 
 /-!
 # The stack of torsors
@@ -16,7 +15,7 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Over
 Let `G` be a sheaf of groups on a site `(C, J)`. This file proves that the pseudofunctor of
 torsors `CategoryTheory.Sheaf.torsorPseudofunctor G`, whose fibre over `U` is the groupoid of
 torsors under the restriction `G.over U` of `G` to the slice site `J.over U`
-(`TauCeti.CategoryTheory.Sites.NonabelianCohomology.Over`), is a stack for `J`
+(`TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over`), is a stack for `J`
 (`CategoryTheory.Sheaf.isStack_torsorPseudofunctor`), and indeed a gerbe
 (`CategoryTheory.Sheaf.isGerbe_torsorPseudofunctor`): its fibres are groupoids, the trivial torsor
 is an object over every `U`, and any two torsors over `U` are isomorphic over the arrows of a
@@ -239,57 +238,44 @@ lemma coversTop_glue (hf : Sieve.ofArrows X f ∈ J S) :
     ⟨Over.homMk (𝟙 _) (by simp [hm])⟩⟩
 
 /-- For a covering family, the action of `G` on the glued sections over `T` is free: a section of
-`G` over `T.left` fixing a glued section fixes its values, so its restrictions to the arrows of
-the pullback of the covering sieve are trivial, and it is trivial since `G` is separated. -/
+`G` over `T.left` fixing a glued section fixes its values, so its restrictions along the covering
+family are trivial, and these restrictions determine it (`bijective_toGlue_app`, for the sheaf of
+sets underlying `G.over S`). -/
 lemma smulGlueSection_left_injective (hf : Sieve.ofArrows X f ∈ J S) {T : Over S}
     (s : GlueSection ((toSheafDescentData f).obj D) T) :
     Function.Injective fun g : (G.over S).obj.obj (op T) ↦ smulGlueSection D g s := by
-  have hG := (isSheaf_iff_isSheaf_of_type J _).1 ((sheafCompose J (forget GrpCat)).obj G).property _
-    (J.pullback_stable T.hom hf)
   intro g g' he
-  refine hG.isSeparatedFor.ext fun Y k hk ↦ ?_
-  rw [Sieve.pullback_apply] at hk
-  obtain ⟨i, m, hm⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 hk
-  have := congrArg (fun z : GlueSection ((toSheafDescentData f).obj D) T ↦
-    (show (torsorObj D i).sheaf.obj.obj (op (Over.mk m)) from z.val i (Over.mk m) k hm)) he
-  exact (torsorObj D i).smul_left_injective _ this
+  refine (bijective_toGlue_app (M := (sheafCompose (J.over S) (forget GrpCat.{max t u v w})).obj
+    (G.over S)) hf (op T)).1
+      (GlueSection.ext (funext fun i ↦ funext fun Z ↦ funext fun h ↦ funext fun hh ↦ ?_))
+  simp only [toGlue_app_apply, toGlueSection_val]
+  exact (torsorObj D i).smul_left_injective
+    (show (torsorObj D i).sheaf.obj.obj (op Z) from s.val i Z h hh)
+    (congrArg (fun z : GlueSection _ T ↦
+      (show (torsorObj D i).sheaf.obj.obj (op Z) from z.val i Z h hh)) he)
 
 /-- For a covering family, the action of `G` on the glued sections over `T` is transitive: two
 glued sections differ, at each `(i, Z, h)`, by a unique section of `G` over `Z.left`, and these
-differences glue to a section of `G` over `T.left` by the sheaf condition for the pullback of the
-covering sieve. -/
+differences form a glued section of the sheaf of sets underlying `G.over S`, which comes from a
+section of `G` over `T.left` (`bijective_toGlue_app`). -/
 lemma exists_smulGlueSection_eq (hf : Sieve.ofArrows X f ∈ J S) {T : Over S}
     (s t : GlueSection ((toSheafDescentData f).obj D) T) :
     ∃ g : (G.over S).obj.obj (op T), smulGlueSection D g s = t := by
-  have hG := (isSheaf_iff_isSheaf_of_type J _).1 ((sheafCompose J (forget GrpCat)).obj G).property _
-    (J.pullback_stable T.hom hf)
-  choose idx mor fac using fun (Y : C) (k : Y ⟶ T.left)
-    (hk : ((Sieve.ofArrows X f).pullback T.hom).arrows k) ↦
-      (Sieve.mem_ofArrows_iff X f (k ≫ T.hom)).1 hk
-  let x : Presieve.FamilyOfElements (G.obj ⋙ forget GrpCat)
-      ((Sieve.ofArrows X f).pullback T.hom).arrows := fun Y k hk ↦
-    (torsorObj D (idx Y k hk)).diff (U := op (Over.mk (mor Y k hk)))
-      (t.val _ (Over.mk (mor Y k hk)) k (fac Y k hk))
-      (s.val _ (Over.mk (mor Y k hk)) k (fac Y k hk))
-  have hx : x.Compatible := by
-    intro Y₁ Y₂ Z g₁ g₂ k₁ k₂ hk₁ hk₂ comm
-    have hh : (g₁ ≫ k₁) ≫ T.hom = (Over.mk (g₁ ≫ mor Y₁ k₁ hk₁)).hom ≫ f (idx Y₁ k₁ hk₁) := by
-      simp [fac Y₁ k₁ hk₁]
-    exact (map_diff_val s t (Over.mk (mor Y₁ k₁ hk₁)) (Over.mk (g₁ ≫ mor Y₁ k₁ hk₁)) _ _ _ hh
-      g₁ rfl).trans (map_diff_val s t (Over.mk (mor Y₂ k₂ hk₂))
-        (Over.mk (g₁ ≫ mor Y₁ k₁ hk₁)) _ _ _ hh g₂ comm.symm).symm
-  refine ⟨hG.amalgamate x hx,
-    GlueSection.ext (funext fun i ↦ funext fun Z ↦ funext fun h ↦ funext fun hh ↦ ?_)⟩
-  have hk : ((Sieve.ofArrows X f).pullback T.hom).arrows h := by
-    rw [Sieve.pullback_apply, hh]
-    exact Sieve.downward_closed _ (Sieve.ofArrows_mk X f i) _
-  have E : G.obj.map h.op (hG.amalgamate x hx) =
-      (torsorObj D i).diff (U := op Z) (t.val i Z h hh) (s.val i Z h hh) := by
-    refine (hG.valid_glue hx h hk).trans ?_
-    refine Eq.trans ?_ (map_diff_val s t (Over.mk (mor _ h hk)) Z h h (fac _ h hk) hh (𝟙 _)
-      (Category.id_comp h))
-    exact (Functor.map_id_apply G.obj _ _).symm
-  exact (smulGlueSection_val D _ s i Z h hh).trans
+  let M := (sheafCompose (J.over S) (forget GrpCat.{max t u v w})).obj (G.over S)
+  let x : GlueSection (((J.pseudofunctorOver (Type (max t u v w))).toDescentData f).obj M) T :=
+    { val i Z h hh := (torsorObj D i).diff (U := op Z) (t.val i Z h hh) (s.val i Z h hh)
+      map_val i Z Z' a h hh := map_diff_val s t Z Z' h _ hh _ a.left rfl
+      hom_val Y q i₁ i₂ f₁ f₂ hf₁ hf₂ W h hh :=
+        (ConcreteCategory.congr_hom
+          (pseudofunctorOver_toDescentData_obj_hom_hom_app f M q f₁ f₂ hf₁ hf₂ W) _).trans
+            (map_diff_val s t ((Over.map f₁).obj W) ((Over.map f₂).obj W) h h _ _ (𝟙 W.left)
+              (Category.id_comp h)) }
+  obtain ⟨g, hg⟩ := (bijective_toGlue_app (M := M) hf (op T)).2 x
+  refine ⟨g, GlueSection.ext (funext fun i ↦ funext fun Z ↦ funext fun h ↦ funext fun hh ↦ ?_)⟩
+  -- The restriction of `g` to `(i, Z, h)` is the difference of the values of `t` and `s` there.
+  have E := congrArg (fun y : GlueSection _ T ↦ y.val i Z h hh) hg
+  simp only [toGlue_app_apply, toGlueSection_val] at E
+  exact (smulGlueSection_val D g s i Z h hh).trans
     ((congrArg (fun y : (G.over (X i)).obj.obj (op Z) ↦
       y • (show (torsorObj D i).sheaf.obj.obj (op Z) from s.val i Z h hh)) E).trans
         (Torsor.diff_smul_self _ _ _))
@@ -380,6 +366,14 @@ def toDescentDataGlueTorsorIso :
 lemma toDescentDataGlueTorsorIso_hom_hom_hom (i : ι) :
     ((toDescentDataGlueTorsorIso D hf).hom.hom i).hom =
       (glueRestrictIso ((toSheafDescentData f).obj D) i).hom :=
+  (rfl)
+
+/-- The components of the inverse of `toDescentDataGlueTorsorIso` lie over the inverses of the
+isomorphisms `pseudofunctorOver.glueRestrictIso` of the glued sheaf. -/
+@[simp]
+lemma toDescentDataGlueTorsorIso_inv_hom_hom (i : ι) :
+    ((toDescentDataGlueTorsorIso D hf).inv.hom i).hom =
+      (glueRestrictIso ((toSheafDescentData f).obj D) i).inv :=
   (rfl)
 
 /-- For a covering family, the functor from torsors under `G.over S` to descent data of torsors is

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.CoverLifting
+public import TauCeti.CategoryTheory.Sites.CoversTop
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Pullback
 
 /-!
@@ -63,10 +64,7 @@ def restrict (Q : Torsor G) : Torsor ((u.sheafPushforwardContinuous GrpCat.{w} J
   sheaf := (u.sheafPushforwardContinuous (Type w) J K).obj Q.sheaf
   mulAction U := Q.mulAction (u.op.obj U)
   map_smul _ _ f g p := Q.map_smul (u.op.map f) g p
-  coversTop X := by
-    refine J.superset_covering ?_ (u.cover_lift J K (Q.coversTop (u.obj X)))
-    rintro Y f ⟨⟨W, ⟨q⟩⟩, ⟨a⟩⟩
-    exact ⟨⟨Y, ⟨Q.sheaf.obj.map a.op q⟩⟩, ⟨𝟙 Y⟩⟩
+  coversTop := Q.coversTop.of_isCocontinuous u Q.sheaf.obj
   bijective U := Q.bijective (u.op.obj U)
 
 @[simp]
@@ -82,8 +80,10 @@ lemma restrict_smul (Q : Torsor G) {U : Cᵒᵖ}
     g • p = (show G.obj.obj (u.op.obj U) from g) • (show Q.sheaf.obj.obj (u.op.obj U) from p) :=
   (rfl)
 
-/-- The restriction of a morphism of `G`-torsors. -/
-def restrictMap {Q R : Torsor G} (f : Q ⟶ R) : Q.restrict J u ⟶ R.restrict J u where
+/-- The restriction of a morphism of `G`-torsors. The body is exposed so that its underlying
+morphism of sheaves is the pushforward of that of `f` by definition, also where the restriction is
+a pullback functor of a pseudofunctor. -/
+@[expose] def restrictMap {Q R : Torsor G} (f : Q ⟶ R) : Q.restrict J u ⟶ R.restrict J u where
   hom := (u.sheafPushforwardContinuous (Type w) J K).map f.hom
   map_smul U g p := f.map_smul (u.op.obj U) g p
 

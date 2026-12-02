@@ -7,8 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
-public import TauCeti.CategoryTheory.Sites.CoversTop
-public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Restrict
 public import TauCeti.CategoryTheory.Sites.Over.Basic
 public import TauCeti.CategoryTheory.Sites.PseudofunctorSheafOver
 
@@ -18,11 +17,11 @@ public import TauCeti.CategoryTheory.Sites.PseudofunctorSheafOver
 Let `G` be a sheaf of groups on a site `(C, J)`. For `U : C`, the restriction `G.over U` of `G`
 (Mathlib's `CategoryTheory.Sheaf.over`) is a sheaf of groups on the slice site `J.over U`. This
 file restricts torsors under `G.over U` along a morphism `a : V ⟶ U` to torsors under `G.over V`
-(`CategoryTheory.Sheaf.Torsor.overMapPullback`): the sheaf is restricted along `Over.map a`, by
-Mathlib's `GrothendieckTopology.overMapPullback`, the sections of `G` act as before, since the
-sections of `G.over V` over `X` and those of `G.over U` over `(Over.map a).obj X` are both the
-sections of `G` over `X.left`, and the restriction stays locally nonempty because `Over.map a` is
-cocontinuous (`GrothendieckTopology.CoversTop.of_isCocontinuous`).
+(`CategoryTheory.Sheaf.Torsor.overMapPullback`). This is the restriction of torsors
+`CategoryTheory.Sheaf.Torsor.restrict` along the continuous and cocontinuous functor `Over.map a`:
+the sheaf is restricted by Mathlib's `GrothendieckTopology.overMapPullback`, and the restriction of
+`G.over U` along `Over.map a` is `G.over V` by definition, since the sections of `G.over V` over
+`X` and those of `G.over U` over `(Over.map a).obj X` are both the sections of `G` over `X.left`.
 
 The restrictions along identities and composites are identified, up to the identifications of
 `Over.mapId` and `Over.mapComp`, by the isomorphisms `Torsor.overMapPullbackId` and
@@ -65,27 +64,18 @@ variable {G : Sheaf J GrpCat.{w}}
 
 variable {U V W : C}
 
-/-- The restriction of a torsor under `G.over U` along `a : V ⟶ U`, a torsor under `G.over V`:
-its sections over `X : Over V` are the sections over `(Over.map a).obj X`, on which the sections
-of `G` over `X.left` act.
+/-- The restriction of torsors along `a : V ⟶ U`, from torsors under `G.over U` to torsors under
+`G.over V`: the restriction `Torsor.restrict` along the continuous and cocontinuous functor
+`Over.map a`, on which the sections of `G.over V` over `X`, which are by definition those of
+`G.over U` over `(Over.map a).obj X`, act. It lies over the restriction
+`J.overMapPullback (Type w) a` of sheaves.
 
 The body is exposed because the sheaf of the restriction is, by definition, the restriction of
 the sheaf, and its sections are acted on as sections of `P`; statements about the restriction
 apply the action of `P` to them. -/
-@[expose] def overMapPullbackObj (a : V ⟶ U) (P : Torsor (G.over U)) : Torsor (G.over V) where
-  sheaf := (J.overMapPullback (Type w) a).obj P.sheaf
-  mulAction X := P.mulAction (op ((Over.map a).obj X.unop))
-  map_smul _ _ f g p := P.map_smul ((Over.map a).map f.unop).op g p
-  coversTop := P.coversTop.of_isCocontinuous (Over.map a) P.sheaf.obj
-  bijective X := P.bijective (op ((Over.map a).obj X.unop))
-
-/-- The restriction of torsors along `a : V ⟶ U`, from torsors under `G.over U` to torsors under
-`G.over V`. It lies over the restriction `J.overMapPullback (Type w) a` of sheaves. The body is
-exposed for the same reason as that of `overMapPullbackObj`. -/
 @[expose] def overMapPullback (a : V ⟶ U) : Torsor (G.over U) ⥤ Torsor (G.over V) where
-  obj := overMapPullbackObj a
-  map φ := ⟨(J.overMapPullback (Type w) a).map φ.hom,
-    fun X g p ↦ φ.map_smul (op ((Over.map a).obj X.unop)) g p⟩
+  obj P := P.restrict (J.over V) (Over.map a)
+  map φ := restrictMap (J.over V) (Over.map a) φ
 
 /-- The sheaf of the restriction of a torsor is the restriction of its sheaf. -/
 @[simp]
@@ -193,51 +183,26 @@ lemma overMapPullbackComp_assoc {U₀ U₁ U₂ U₃ : C} (a : U₁ ⟶ U₀) (b
     (by rw [← hbc]; rfl) (by rw [← habc]; rfl) (by rw [← habc']; rfl) P.sheaf)
 
 /-- The unit law of the composition isomorphisms of the restriction of torsors for a composite
-`a ≫ 𝟙 U`. -/
+`a ≫ 𝟙 U`: the left unit law of the pseudofunctor of sheaves on slices. -/
 lemma overMapPullbackComp_comp_id (a : V ⟶ U) (h : a ≫ 𝟙 U = a) (P : Torsor (G.over U)) :
     (overMapPullbackComp G (𝟙 U) a a h).hom.app P ≫
-      (overMapPullback a).map ((overMapPullbackId G U).hom.app P) = 𝟙 _ := by
-  apply hom_ext
-  apply ObjectProperty.hom_ext
-  ext ⟨X⟩ p
-  have key := GrothendieckTopology.pseudofunctorOver_mapComp'_hom_app a (𝟙 U) a h P.sheaf X
-  -- The components of a composite of morphisms of sheaves of types are, by definition, the
-  -- composites of the components; `change` exhibits them so that `key` applies.
-  change ((J.overMapPullbackId (Type w) U).hom.app P.sheaf).hom.app _
-    ((((J.pseudofunctorOver (Type w)).mapComp' (𝟙 U).op.toLoc a.op.toLoc a.op.toLoc
-      (by simp)).hom.toNatTrans.app P.sheaf).hom.app (op X) p) = p
-  rw [key]
-  simp only [GrothendieckTopology.overMapPullbackId_hom_app_hom_app]
-  -- The two restrictions compose to the restriction along an identity.
-  refine (Functor.map_comp_apply P.sheaf.obj _
-    ((Over.mapId U).inv.app ((Over.map a).obj X)).op p).symm.trans
-      ((congrArg (P.sheaf.obj.map · p) (op_comp.symm.trans
-        ((congrArg Quiver.Hom.op ?_).trans op_id))).trans (Functor.map_id_apply P.sheaf.obj _ p))
-  ext
-  simp
+      (overMapPullback a).map ((overMapPullbackId G U).hom.app P) = 𝟙 _ :=
+  hom_ext (by
+    have := (J.pseudofunctorOver (Type w)).mapComp'_hom_app_comp_map_mapId'_hom_app
+      (𝟙 (⟨op U⟩ : LocallyDiscrete Cᵒᵖ)) rfl a.op.toLoc (by simp) P.sheaf
+    rw [Pseudofunctor.mapId'_eq_mapId] at this
+    exact this)
 
 /-- The unit law of the composition isomorphisms of the restriction of torsors for a composite
-`𝟙 V ≫ a`. -/
+`𝟙 V ≫ a`: the right unit law of the pseudofunctor of sheaves on slices. -/
 lemma overMapPullbackComp_id_comp (a : V ⟶ U) (h : 𝟙 V ≫ a = a) (P : Torsor (G.over U)) :
     (overMapPullbackComp G a (𝟙 V) a h).hom.app P ≫
-      (overMapPullbackId G V).hom.app ((overMapPullback a).obj P) = 𝟙 _ := by
-  apply hom_ext
-  apply ObjectProperty.hom_ext
-  ext ⟨X⟩ p
-  have key := GrothendieckTopology.pseudofunctorOver_mapComp'_hom_app (𝟙 V) a a h P.sheaf X
-  -- As in `overMapPullbackComp_comp_id`.
-  change ((J.overMapPullbackId (Type w) V).hom.app ((overMapPullback a).obj P).sheaf).hom.app _
-    ((((J.pseudofunctorOver (Type w)).mapComp' a.op.toLoc (𝟙 V).op.toLoc a.op.toLoc
-      (by simp)).hom.toNatTrans.app P.sheaf).hom.app (op X) p) = p
-  rw [key]
-  simp only [GrothendieckTopology.overMapPullbackId_hom_app_hom_app]
-  -- The two restrictions compose to the restriction along an identity.
-  refine (Functor.map_comp_apply P.sheaf.obj _
-    ((Over.map a).map ((Over.mapId V).inv.app X)).op p).symm.trans
-      ((congrArg (P.sheaf.obj.map · p) (op_comp.symm.trans
-        ((congrArg Quiver.Hom.op ?_).trans op_id))).trans (Functor.map_id_apply P.sheaf.obj _ p))
-  ext
-  simp
+      (overMapPullbackId G V).hom.app ((overMapPullback a).obj P) = 𝟙 _ :=
+  hom_ext (by
+    have := (J.pseudofunctorOver (Type w)).mapComp'_hom_app_comp_mapId'_hom_app
+      (𝟙 (⟨op V⟩ : LocallyDiscrete Cᵒᵖ)) rfl a.op.toLoc (by simp) P.sheaf
+    rw [Pseudofunctor.mapId'_eq_mapId] at this
+    exact this)
 
 end Torsor
 
