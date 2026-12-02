@@ -11,10 +11,12 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.Analysis.Matrix.Spectrum
 public import TauCeti.Analysis.SpecialFunctions.Complex.Arctan
 import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Topology.Instances.Matrix
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Cayley
 import TauCeti.LinearAlgebra.Matrix.OfReal
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+import TauCeti.Topology.Algebra.Ring.CayleyChart
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # The Cayley transform of a Hermitian matrix
@@ -294,24 +296,15 @@ theorem IsHermitian.inverseCayley_cayley {A : Matrix n n ℂ} (hA : A.IsHermitia
     inverseCayley (cayley A) = A :=
   Matrix.inverseCayley_cayley hA.isUnit_det_one_sub_I_smul
 
-/-- **The inverse Cayley transform of a unitary matrix is Hermitian.** Where `1 + W` is invertible,
-taking adjoints in `(1 + W) A = i (1 - W)` and multiplying by `W = (W⋆)⁻¹` on the right gives
-`Aᴴ (1 + W) = i (1 - W) = A (1 + W)`. -/
+/-- **The inverse Cayley transform of a unitary matrix is Hermitian.** -/
 theorem isHermitian_inverseCayley {W : Matrix n n ℂ} (hW : W ∈ unitaryGroup n ℂ) :
     (inverseCayley W).IsHermitian := by
-  by_cases h : IsUnit (1 + W).det
-  · have hWW : Wᴴ * W = 1 := by rw [← star_eq_conjTranspose]; exact mem_unitaryGroup_iff'.1 hW
-    refine ((isUnit_iff_isUnit_det _).2 h).mul_left_inj.1 ?_
-    rw [inverseCayley_mul_one_add h]
-    calc (inverseCayley W)ᴴ * (1 + W) = ((1 + W) * inverseCayley W)ᴴ * W := by
-          rw [conjTranspose_mul, conjTranspose_add, conjTranspose_one, Matrix.mul_assoc,
-            Matrix.add_mul, Matrix.one_mul, hWW, add_comm]
-      _ = I • (1 - W) := by
-          rw [one_add_mul_inverseCayley h, conjTranspose_smul, conjTranspose_sub,
-            conjTranspose_one, star_def, conj_I, Matrix.smul_mul,
-            Matrix.sub_mul, Matrix.one_mul, hWW, neg_smul, ← smul_neg, neg_sub]
-  · rw [inverseCayley_of_not_isUnit h]
-    exact isHermitian_zero
+  -- The Cayley coordinate of a unitary matrix is skew-Hermitian.
+  have h := star_cayleyCoord_one_mul_add_mul_cayleyCoord_one (A := 1) (g := W)
+    (by rw [Matrix.mul_one]; exact mem_unitaryGroup_iff'.1 hW)
+  rw [mul_one, one_mul] at h
+  rw [IsHermitian, inverseCayley_eq_smul_cayleyCoord_one, conjTranspose_smul, star_def, conj_I,
+    ← star_eq_conjTranspose, eq_neg_of_add_eq_zero_left h, neg_smul_neg]
 
 /-- The inverse Cayley transform of a symmetric matrix is symmetric. -/
 theorem transpose_inverseCayley {W : Matrix n n ℂ} (hW : Wᵀ = W) :
@@ -322,14 +315,10 @@ theorem transpose_inverseCayley {W : Matrix n n ℂ} (hW : Wᵀ = W) :
 
 /-- The inverse Cayley transform is continuous on the matrices `W` with `1 + W` invertible. -/
 theorem continuousOn_inverseCayley :
-    ContinuousOn inverseCayley {W : Matrix n n ℂ | IsUnit (1 + W).det} := by
-  intro W hW
-  have hinv : ContinuousAt (fun V : Matrix n n ℂ ↦ (1 + V)⁻¹) W :=
-    (continuousAt_matrix_inv _ (by
-      rw [Ring.inverse_eq_inv']
-      exact continuousAt_inv₀ hW.ne_zero)).comp (continuous_const.add continuous_id).continuousAt
-  exact (((continuous_const.sub continuous_id).continuousAt.mul hinv).const_smul I
-    ).continuousWithinAt
+    ContinuousOn inverseCayley {W : Matrix n n ℂ | IsUnit (1 + W).det} :=
+  ((TauCeti.continuousOn_cayleyCoord.const_smul I).mono
+    fun _ hW ↦ (isUnit_iff_isUnit_det _).2 hW).congr
+    fun W _ ↦ inverseCayley_eq_smul_cayleyCoord_one W
 
 /-! ### Real symmetric matrices
 

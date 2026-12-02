@@ -51,6 +51,8 @@ The general case reduces to it in three steps.
 
 * `Matrix.UnitaryGroup.souriau_eq_cayley_of_coe_eq_mul`: the frames `(1 + i A) M` of the graph
   of `A` have Souriau map `cayley A`.
+* `Matrix.UnitaryGroup.exists_realImage_eq_and_souriau_eq_cayley`: the graph of a real symmetric
+  matrix `A` has a unitary frame whose Souriau map is `cayley A`.
 * `Matrix.UnitaryGroup.exists_path_realImage_eq_and_souriau_eq_cayley`: a continuous path of real
   symmetric matrices has a continuous path of unitary frames of their graphs whose Souriau maps
   are the Cayley transforms, as the localization axiom requires.
@@ -132,6 +134,24 @@ theorem souriau_eq_cayley_of_coe_eq_mul {U : unitaryGroup n ℂ} {A M : Matrix n
     _ = X * (X⁻¹ * Y⁻¹) * X := by rw [hNN, Matrix.mul_inv_rev]
     _ = Y⁻¹ * X := by rw [mul_nonsing_inv_cancel_left _ _ hX]
     _ = cayley (A.map (↑)) := (cayley_eq_inv_mul _).symm
+
+/-- **Frames of a graph.** The graph `{x + i A x}` of a real symmetric matrix `A` has a unitary
+frame whose Souriau map is the Cayley transform of `A`: the real orthonormalization of
+`1 + i A`. -/
+theorem exists_realImage_eq_and_souriau_eq_cayley {A : Matrix n n ℝ} (hA : A.IsHermitian) :
+    ∃ V : unitaryGroup n ℂ,
+      (V : Matrix n n ℂ).realImage = (1 + Complex.I • A.map ((↑) : ℝ → ℂ)).realImage ∧
+      (souriau V : Matrix n n ℂ) = cayley (A.map ((↑) : ℝ → ℂ)) := by
+  have hdet : IsUnit (1 + Complex.I • A.map ((↑) : ℝ → ℂ)) :=
+    (isUnit_iff_isUnit_det _).2 hA.map_ofReal.isUnit_det_one_add_I_smul
+  have hF : (hdet.unit : Matrix n n ℂ) = 1 + Complex.I • A.map ((↑) : ℝ → ℂ) := hdet.unit_spec
+  have h := coe_realOrthonormalize hdet.unit
+  rw [hF] at h
+  refine ⟨⟨_, realOrthonormalize_mem_unitaryGroup (M := hdet.unit) (by
+    rw [hF]
+    exact hA.map_im_conjTranspose_mul_self_one_add_I_smul)⟩, ?_, ?_⟩
+  · rw [realImage_realOrthonormalize, hF]
+  · exact souriau_eq_cayley_of_coe_eq_mul hA h
 
 open scoped Matrix.Norms.L2Operator in
 /-- **Frames of a path of graphs.** A continuous path `t ↦ A t` of real symmetric matrices has a

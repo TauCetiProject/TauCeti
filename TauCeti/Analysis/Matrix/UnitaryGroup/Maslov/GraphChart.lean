@@ -91,10 +91,7 @@ theorem realImage_eq_realImage_iff_souriau_eq_cayley {U : unitaryGroup n ℂ} {A
     (hA : A.IsHermitian) :
     (U : Matrix n n ℂ).realImage = (1 + Complex.I • A.map ((↑) : ℝ → ℂ)).realImage ↔
       (souriau U : Matrix n n ℂ) = cayley (A.map (↑)) := by
-  -- The graph of `A` has a unitary frame `V` with Souriau map `cayley A`.
-  obtain ⟨_, _, δ, hδ⟩ := exists_path_realImage_eq_and_souriau_eq_cayley (A := fun _ ↦ A)
-    continuous_const fun _ ↦ hA
-  obtain ⟨hV, hVs⟩ := hδ 0
+  obtain ⟨V, hV, hVs⟩ := exists_realImage_eq_and_souriau_eq_cayley hA
   rw [← hV, realImage_eq_realImage_iff_souriau_eq, ← hVs, Subtype.ext_iff]
 
 /-! ### The graph chart -/
@@ -180,11 +177,8 @@ private theorem transpose_mulVec_eq_neg_of_souriau_mulVec_eq_neg {U : unitaryGro
     have := congrArg ((U : Matrix n n ℂ)ᴴ *ᵥ ·) hz
     simpa [coe_souriau, mulVec_mulVec, ← Matrix.mul_assoc, hUU, mulVec_neg] using this
   refine ⟨h, ?_⟩
-  have := congrArg star h
-  rw [star_neg, star_mulVec, star_mulVec, ← mulVec_transpose, ← mulVec_transpose,
-    conjTranspose_conjTranspose, conjTranspose_transpose_eq_transpose_conjTranspose,
-    transpose_transpose] at this
-  rw [this, neg_neg]
+  simpa [star_mulVec, ← mulVec_transpose, conjTranspose_transpose_eq_transpose_conjTranspose,
+    eq_neg_iff_add_eq_zero, add_comm] using congrArg star h
 
 /-- If `-1` is an eigenvalue of the Souriau map `U Uᵀ`, there is a nonzero real vector `x` with
 `Uᵀ x = -Uᴴ x`: one of the real vectors `w + conj w` and `i (w - conj w)` built from an
@@ -195,8 +189,9 @@ private theorem exists_star_eq_ne_zero_transpose_mulVec_eq_neg {U : unitaryGroup
       (U : Matrix n n ℂ)ᵀ *ᵥ x = -((U : Matrix n n ℂ)ᴴ *ᵥ x) := by
   obtain ⟨h₁, h₂⟩ := transpose_mulVec_eq_neg_of_souriau_mulVec_eq_neg hW
   by_cases hp : w + star w = 0
-  · refine ⟨Complex.I • (w - star w), by rw [star_smul, star_sub, star_star, Complex.star_def,
-      Complex.conj_I, neg_smul, ← smul_neg, neg_sub], fun h0 ↦ ?_, ?_⟩
+  · refine ⟨Complex.I • (w - star w), by
+      simp only [star_smul, star_sub, star_star, Complex.star_def, Complex.conj_I]
+      module, fun h0 ↦ ?_, ?_⟩
     · -- If `w + conj w` and `w - conj w` both vanish, so does `w`.
       have hm : w - star w = 0 := (smul_eq_zero.1 h0).resolve_left Complex.I_ne_zero
       refine hw0 ((smul_eq_zero.1 (?_ : (2 : ℂ) • w = 0)).resolve_left two_ne_zero)
@@ -215,8 +210,7 @@ private theorem toLp_I_smul_mem_realImage {U : unitaryGroup n ℂ} {x : n → �
     rw [← star_eq_conjTranspose]; exact Unitary.mul_star_self_of_mem U.property
   set y : n → ℂ := Complex.I • ((U : Matrix n n ℂ)ᴴ *ᵥ x) with hy
   have hys : star y = y := by
-    rw [hy, star_smul, star_mulVec, conjTranspose_conjTranspose, ← mulVec_transpose, hx, hxU,
-      Complex.star_def, Complex.conj_I, neg_smul, smul_neg, neg_neg]
+    simp [hy, star_mulVec, ← mulVec_transpose, hx, hxU]
   have hyre : (fun k ↦ ((y k).re : ℂ)) = y :=
     funext fun k ↦ Complex.conj_eq_iff_re.1 (congrFun hys k)
   refine mem_realImage_iff_exists_mulVec.2 ⟨fun k ↦ (y k).re, ?_⟩
@@ -305,7 +299,8 @@ theorem maslovIndex_eq_crossingForm_add_finsum_of_isUnit_det_one_add_souriau
   have h := maslovIndex_eq_crossingForm_add_finsum_of_souriau_eq_cayley γ
     (A := fun t ↦ graphChart (γ.extend t))
     (continuousOn_graphChart.comp_continuous γ.continuous_extend fun t ↦ by
-      simpa [Path.extend, IccExtend] using hγ (projIcc 0 1 zero_le_one t)).continuousOn
+      obtain ⟨s, hs⟩ : γ.extend t ∈ range γ := γ.extend_range ▸ mem_range_self t
+      exact hs ▸ hγ s).continuousOn
     (fun t _ ↦ isHermitian_graphChart _)
     (fun t ↦ by rw [Path.extend_extends', cayley_graphChart (hγ t)]) hd hreg
   rwa [γ.extend_zero, γ.extend_one] at h
