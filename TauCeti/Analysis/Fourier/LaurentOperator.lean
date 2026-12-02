@@ -20,7 +20,7 @@ operators in two ways.
 
 * `TauCeti.eLpNorm_top_le_of_forall_mem_span_fourier`: the **multiplier criterion**. If a
   function `a` satisfies `‖a q‖_p ≤ C ‖q‖_p` for every trigonometric polynomial `q`, for some
-  `1 ≤ p < ∞`, then `a` is essentially bounded with `‖a‖∞ ≤ C`. No integrability or measurability
+  `1 ≤ p ≤ ∞`, then `a` is essentially bounded with `‖a‖∞ ≤ C`. No integrability or measurability
   of `a` is assumed.
 * `TauCeti.commute_multiplicationOperator_fourierLp_one_iff`: a bounded operator on circle `L²`
   commutes with the bilateral shift, multiplication by `e_1`, if and only if it is the
@@ -49,12 +49,18 @@ variable {T : ℝ} [Fact (0 < T)]
 
 /-- **Multiplier criterion on the circle.** If multiplication by a function `a` on the circle
 satisfies `‖a q‖_p ≤ C ‖q‖_p` for every trigonometric polynomial `q`, for some exponent
-`1 ≤ p < ∞`, then `a` is essentially bounded by `C`. -/
-theorem eLpNorm_top_le_of_forall_mem_span_fourier {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
+`1 ≤ p ≤ ∞`, then `a` is essentially bounded by `C`. -/
+theorem eLpNorm_top_le_of_forall_mem_span_fourier {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {a : AddCircle T → ℂ} {C : ℝ≥0∞}
     (h : ∀ q ∈ span ℂ (range (AddCircle.fourier (T := T))),
       eLpNorm (a * ⇑q) p haarAddCircle ≤ C * eLpNorm (⇑q) p haarAddCircle) :
     eLpNorm a ∞ haarAddCircle ≤ C := by
+  rcases eq_or_ne p ∞ with rfl | hp
+  · -- For `p = ∞` the constant trigonometric polynomial `e_0 = 1` already gives the bound.
+    have h1 : ⇑(AddCircle.fourier (T := T) 0) = 1 := funext fun _ ↦ AddCircle.fourier_zero
+    have h0 := h _ (subset_span ⟨0, rfl⟩)
+    rw [h1, mul_one] at h0
+    simpa [Pi.one_def, eLpNorm_const _ ENNReal.top_ne_zero (NeZero.ne _)] using h0
   refine eLpNorm_top_le_of_dense_of_eLpNorm_mul_le (p := p)
     (D := span ℂ (range (AddCircle.fourierLp (T := T) p)))
     (dense_iff_topologicalClosure_eq_top.2 (AddCircle.span_fourierLp_closure_eq_top hp)) fun f hf ↦
@@ -167,8 +173,7 @@ theorem commute_multiplicationOperator_fourierLp_one_iff
   set b := W (AddCircle.fourierBasis 0)
   -- The multiplier criterion makes `b` essentially bounded by `‖W‖`.
   have hb : eLpNorm (⇑b) ∞ haarAddCircle ≤ ‖W‖ₑ := by
-    refine eLpNorm_top_le_of_forall_mem_span_fourier (p := 2) ENNReal.ofNat_ne_top
-      fun q hq ↦ ?_
+    refine eLpNorm_top_le_of_forall_mem_span_fourier (p := 2) fun q hq ↦ ?_
     rw [← eLpNorm_congr_ae (coeFn_apply_toLp_of_commute hW hq), ← Lp.eNorm_def,
       ← eLpNorm_congr_ae (ContinuousMap.coeFn_toLp (E := ℂ) (p := 2) (𝕜 := ℂ) haarAddCircle q),
       ← Lp.eNorm_def]

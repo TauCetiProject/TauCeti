@@ -46,6 +46,21 @@ namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞}
 
+/-- A function that is almost everywhere inseparable from `0` is almost everywhere strongly
+measurable: it agrees almost everywhere with a function all of whose values are inseparable from
+`0`, and that function is the pointwise limit of the zero simple function. -/
+private theorem aestronglyMeasurable_of_ae_inseparable_zero {F : Type*} [TopologicalSpace F]
+    [Zero F] {g : α → F} (h : ∀ᵐ x ∂μ, Inseparable (g x) 0) : AEStronglyMeasurable g μ := by
+  classical
+  refine ⟨fun x ↦ if Inseparable (g x) 0 then g x else 0, ⟨fun _ ↦ 0, fun x ↦ ?_⟩, ?_⟩
+  · simp only [FunLike.coe_zero, Pi.zero_apply]
+    split_ifs with hx
+    · rw [hx.nhds_eq]
+      exact tendsto_const_nhds
+    · exact tendsto_const_nhds
+  · filter_upwards [h] with x hx
+    simp [hx]
+
 /-- **Multiplication by an essentially bounded factor.** If `‖φ‖ ≤ C` almost everywhere, then
 multiplying by `φ` scales the `Lᵖ` seminorm by at most `C`. This is the easy converse of the
 multiplier criteria below. -/
@@ -64,24 +79,14 @@ theorem eLpNorm_smul_le_of_ae_norm_le {𝕜 F : Type*} [SeminormedAddGroup 𝕜]
   · rw [ENNReal.mul_top (ENNReal.ofReal_pos.2 hC0).ne']
     exact le_top
   -- For `C ≤ 0` the products are a.e. inseparable from `0`, so they are a.e. strongly measurable
-  -- (approximated by the zero function) and have vanishing seminorm.
+  -- and have vanishing seminorm.
   rw [ENNReal.ofReal_of_nonpos hC0] at hle ⊢
   have h0 : ∀ᵐ x ∂μ, Inseparable (φ x • f x) 0 := by
     filter_upwards [hle] with x hx
     rw [zero_mul, nonpos_iff_eq_zero, ← ofReal_norm, ENNReal.ofReal_eq_zero] at hx
     exact inseparable_zero_iff_norm.2 (hx.antisymm (norm_nonneg _))
-  classical
-  have hmeas : AEStronglyMeasurable (fun x ↦ φ x • f x) μ := by
-    refine ⟨fun x ↦ if Inseparable (φ x • f x) 0 then φ x • f x else 0,
-      ⟨fun _ ↦ 0, fun x ↦ ?_⟩, ?_⟩
-    · change Tendsto (fun _ ↦ (0 : F)) atTop
-        (𝓝 (if Inseparable (φ x • f x) 0 then φ x • f x else 0))
-      split_ifs with hx
-      · simpa [hx.nhds_eq] using tendsto_const_nhds
-      · exact tendsto_const_nhds
-    · filter_upwards [h0] with x hx
-      simp [hx]
-  simpa using eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p hmeas hle
+  simpa using eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p
+    (aestronglyMeasurable_of_ae_inseparable_zero h0) hle
 
 /-- **Multiplier criterion, indicator form.** On a sigma-finite measure space, if for some
 exponent `p ≠ 0` every set `s` of finite measure satisfies `‖a 𝟙_s‖_p ≤ C μ(s) ^ (1 / p)`,
