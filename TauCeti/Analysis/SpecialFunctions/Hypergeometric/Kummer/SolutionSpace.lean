@@ -395,6 +395,19 @@ theorem _root_.IsOpen.eq_and_eq_of_kummer_pair_combination_eq {a b : ℂ} {U : S
   exact ⟨sub_eq_zero.1 ((mul_eq_zero.1 e₁).resolve_right hW),
     sub_eq_zero.1 ((mul_eq_zero.1 e₂).resolve_right hW)⟩
 
+/-- Where `log` is continuous within `S` at `z₀`, it maps `S ∖ {z₀}` near `z₀` to points near
+`log z₀` other than `log z₀`, since `exp ∘ log` is the identity on nonzero numbers. -/
+private theorem tendsto_log_nhdsWithin_inter_compl {z₀ : ℂ} {S : Set ℂ}
+    (hS : ContinuousWithinAt log S z₀) : Tendsto log (𝓝[S ∩ {z₀}ᶜ] z₀) (𝓝[≠] (log z₀)) := by
+  refine tendsto_nhdsWithin_iff.2 ⟨(hS.mono inter_subset_left).tendsto, ?_⟩
+  -- near `z₀` and off it, `z` avoids every given point, in particular `0` and `exp (log z₀)`
+  have hne (w : ℂ) : ∀ᶠ z in 𝓝[S ∩ {z₀}ᶜ] z₀, z ≠ w := by
+    rcases eq_or_ne w z₀ with rfl | hw
+    · exact eventually_nhdsWithin_of_forall fun z hz => mem_compl_singleton_iff.1 hz.2
+    · exact eventually_nhdsWithin_of_eventually_nhds (eventually_ne_nhds hw.symm)
+  filter_upwards [hne 0, hne (exp (log z₀))] with z hz0 hz
+  exact mem_compl_singleton_iff.2 fun hlog => hz (by rw [← hlog, exp_log hz0])
+
 /-- **The coefficients in the regularized pair are unique** for `b ∉ ℤ`, from an accumulation
 point: if `c₁ 𝐌(a, b, z) + c₂ z^{1−b} 𝐌(a − b + 1, 2 − b, z)` and
 `d₁ 𝐌(a, b, z) + d₂ z^{1−b} 𝐌(a − b + 1, 2 − b, z)` agree on a set `U` that accumulates at a
@@ -434,29 +447,22 @@ theorem _root_.AccPt.eq_and_eq_of_kummer_pair_combination_eq {a b z₀ : ℂ} {U
     exact isOpen_slitPlane.eq_and_eq_of_kummer_pair_combination_eq hb ⟨1, one_mem_slitPlane⟩
       fun z hz => by
         rw [← hlift _ _ (slitPlane_ne_zero hz), ← hlift _ _ (slitPlane_ne_zero hz), hΛeq]
-  -- where `log` is continuous within `S`, it maps `S ∖ {z₀}` near `z₀` injectively near `log z₀`
-  have hinj {S : Set ℂ} (hS : ContinuousWithinAt log S z₀) :
-      Tendsto log (𝓝[S ∩ {z₀}ᶜ] z₀) (𝓝[≠] (log z₀)) :=
-    tendsto_nhdsWithin_iff.2 ⟨(hS.mono inter_subset_left).tendsto,
-      ((eventually_nhdsWithin_of_eventually_nhds (eventually_ne_nhds hz₀)).and
-        self_mem_nhdsWithin).mono fun z hz => mem_compl_singleton_iff.2 fun hlog =>
-          mem_compl_singleton_iff.1 hz.2.2 (by rw [← exp_log hz.1, hlog, exp_log hz₀])⟩
   by_cases hs : z₀ ∈ slitPlane
-  · refine key (hinj (S := univ) (continuousAt_clog hs).continuousWithinAt) ?_
+  · refine key (tendsto_log_nhdsWithin_inter_compl (S := univ)
+      (continuousAt_clog hs).continuousWithinAt) ?_
     rw [Set.univ_inter]
     exact accPt_iff_frequently_nhdsNE.1 hacc
   -- on the negative real axis, `U` accumulates at `z₀` from above or from below
   have him : z₀.im = 0 := im_eq_zero_of_notMem_slitPlane hs
   have hre : z₀.re < 0 := lt_of_le_of_ne (not_lt.1 fun h => hs (mem_slitPlane_iff.2 (Or.inl h)))
     fun h => hz₀ (Complex.ext (by simpa using h) (by simpa using him))
-  have hsplit : {z₀}ᶜ ⊆ ({z : ℂ | 0 ≤ z.im} ∩ {z₀}ᶜ) ∪ {z : ℂ | z.im < 0} := fun z hz => by
-    rcases le_or_gt 0 z.im with h | h
-    · exact Or.inl ⟨h, hz⟩
-    · exact Or.inr h
+  have hsplit : {z₀}ᶜ ⊆ ({z : ℂ | 0 ≤ z.im} ∩ {z₀}ᶜ) ∪ {z : ℂ | z.im < 0} := fun z hz =>
+    (le_or_gt 0 z.im).imp (fun h => ⟨h, hz⟩) id
   have hfreq := (accPt_iff_frequently_nhdsNE.1 hacc).filter_mono (nhdsWithin_mono _ hsplit)
   rw [nhdsWithin_union, frequently_sup] at hfreq
   rcases hfreq with hU | hU
-  · exact key (hinj (continuousWithinAt_log_of_re_neg_of_im_zero hre him)) hU
+  · exact key (tendsto_log_nhdsWithin_inter_compl
+      (continuousWithinAt_log_of_re_neg_of_im_zero hre him)) hU
   -- from below, `log z → log ‖z₀‖ - π i`, which `log` never reaches since `arg z > -π`
   refine key (tendsto_nhdsWithin_iff.2 ⟨tendsto_log_nhdsWithin_im_neg_of_re_neg_of_im_zero hre him,
     .of_forall fun z => mem_compl_singleton_iff.2 fun hz => ?_⟩) hU
