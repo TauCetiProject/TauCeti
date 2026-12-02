@@ -111,6 +111,22 @@ theorem padicCompletionUnitsNorm_apply (x : Additive ↑(padicCompletionUnits p 
   simpa only [padicCompletionUnitsNorm, LinearMap.coe_mk, AddHom.coe_mk, toMul_ofMul] using
     padicCompletionUnitsNormHom_apply p K L x.toMul m
 
+/-- The norm after inclusion on completions is multiplication by the extension degree. -/
+@[simp]
+theorem padicCompletionUnitsNorm_map_algebraMap (x : Additive ↑(padicCompletionUnits p K)) :
+    padicCompletionUnitsNorm p K L
+        (Additive.ofMul (padicCompletionUnitsMap p ((algebraMap K L) : K →* L) x.toMul)) =
+      Module.finrank K L • x := by
+  apply Additive.toMul.injective
+  ext m
+  obtain ⟨a, ha⟩ := _root_.QuotientGroup.mk'_surjective
+    ((powMonoidHom (p ^ m) : Kˣ →* Kˣ).range) (x.toMul.val m)
+  rw [padicCompletionUnitsNorm_apply, toMul_ofMul,
+    padicCompletionUnitsMap_apply_of_eq p ((algebraMap K L) : K →* L) ha.symm,
+    padicCompletionPowerClassNorm_mk]
+  -- Keep powers inside the quotient map so the unit norm identity rewrites the representative.
+  simp [← ha, ← QuotientGroup.mk_pow]
+
 /-- The norm of the canonical class of a unit is the canonical class of its norm. -/
 @[simp]
 theorem padicCompletionUnitsNorm_of (x : Lˣ) :

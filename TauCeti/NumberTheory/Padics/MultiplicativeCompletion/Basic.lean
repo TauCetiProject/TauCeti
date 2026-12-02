@@ -33,6 +33,7 @@ only the carrier, its `ℤ_p`-module structure, and its Galois action. Finite ge
 
 * `padicCompletionUnits`: the inverse-limit carrier `A(L)`.
 * `padicCompletionUnitsPadicModule`: its intrinsic `ℤ_p`-module structure.
+* `padicCompletionUnitsMap`: the map of completions induced by a monoid homomorphism.
 * `padicCompletionUnitsAut`: the coordinatewise Galois action.
 * `padicCompletionUnitsRepresentation`: the `ℤ_p`-linear Galois representation on `A(L)`.
 * `padicCompletionUnitsCongr`: the isomorphism `A(L) ≃* A(L')` induced by `L ≃* L'`.
@@ -213,6 +214,82 @@ end PadicModule
 
 end CommMonoid
 
+section Functoriality
+
+variable {K L : Type*} [CommMonoid K] [CommMonoid L] (f : K →* L)
+
+/-- The homomorphism on completed multiplicative groups induced by a monoid homomorphism.
+Its `m`-th coordinate is the map on `p^m`-power classes induced by `Kˣ → Lˣ`. -/
+def padicCompletionUnitsMap :
+    ↑(padicCompletionUnits p K) →* ↑(padicCompletionUnits p L) :=
+  padicCompletionUnitsLift p K L
+    (fun m ↦ _root_.QuotientGroup.map _ _ (Units.map f) (by
+      rintro _ ⟨a, rfl⟩
+      exact ⟨Units.map f a, by simp⟩))
+    (fun m x ↦ by
+      induction x using QuotientGroup.induction_on with
+      | H a => simp)
+
+/-- The induced map acts on every coordinate by the quotient map on power classes. -/
+@[simp]
+theorem padicCompletionUnitsMap_apply (x : ↑(padicCompletionUnits p K)) (m : ℕ) :
+    (padicCompletionUnitsMap p f x).val m =
+      _root_.QuotientGroup.map _ _ (Units.map f) (by
+        rintro _ ⟨a, rfl⟩
+        exact ⟨Units.map f a, by simp⟩) (x.val m) := by
+  simp [padicCompletionUnitsMap]
+
+/-- The coordinate of a mapped completed class is the class of the mapped unit. -/
+theorem padicCompletionUnitsMap_apply_of_eq {x : ↑(padicCompletionUnits p K)}
+    {m : ℕ} {a : Kˣ} (ha : x.val m = a) :
+    (padicCompletionUnitsMap p f x).val m =
+      (Units.map f a :
+        Lˣ ⧸ (powMonoidHom (p ^ m) : Lˣ →* Lˣ).range) := by
+  simp [ha]
+
+/-- A monoid homomorphism carries the canonical completed class of a unit to that of its image. -/
+@[simp]
+theorem padicCompletionUnitsMap_of (a : Kˣ) :
+    padicCompletionUnitsMap p f (padicCompletionUnitsOf p K a) =
+      padicCompletionUnitsOf p L (Units.map f a) := by
+  ext m
+  simpa only [padicCompletionUnitsOf_apply, QuotientGroup.mk'_apply] using
+    padicCompletionUnitsMap_apply_of_eq p f
+      (x := padicCompletionUnitsOf p K a) (a := a) (by simp)
+
+section Padic
+
+variable [Fact p.Prime]
+
+/-- The induced map on multiplicative completions is linear for the intrinsic p-adic actions. -/
+theorem padicCompletionUnitsMap_smul (a : ℤ_[p])
+    (x : Additive ↑(padicCompletionUnits p K)) :
+    Additive.ofMul (padicCompletionUnitsMap p f (a • x).toMul) =
+      a • Additive.ofMul (padicCompletionUnitsMap p f x.toMul) := by
+  apply Additive.toMul.injective
+  ext m
+  simp [padicCompletionUnits_smul_apply, map_pow]
+
+/-- The p-adic linear map of completed multiplicative groups induced by a monoid homomorphism. -/
+def padicCompletionUnitsMapLinear :
+    Additive ↑(padicCompletionUnits p K) →ₗ[ℤ_[p]]
+      Additive ↑(padicCompletionUnits p L) where
+  toFun x := Additive.ofMul (padicCompletionUnitsMap p f x.toMul)
+  map_add' x y := map_mul (padicCompletionUnitsMap p f) x.toMul y.toMul
+  map_smul' := padicCompletionUnitsMap_smul p f
+
+/-- The induced linear map has the underlying multiplicative map. -/
+@[simp]
+theorem padicCompletionUnitsMapLinear_apply
+    (x : Additive ↑(padicCompletionUnits p K)) :
+    padicCompletionUnitsMapLinear p f x =
+      Additive.ofMul (padicCompletionUnitsMap p f x.toMul) :=
+  (rfl)
+
+end Padic
+
+end Functoriality
+
 section GaloisAction
 
 variable [CommSemiring L] (K : Type*) [CommSemiring K] [Algebra K L]
@@ -230,13 +307,6 @@ theorem padicCompletionPowerClassMap_mk (σ : L ≃ₐ[K] L) (m : ℕ) (x : Lˣ)
         (x : Lˣ ⧸ (powMonoidHom (p ^ m) : Lˣ →* Lˣ).range) =
       (Units.map σ.toRingEquiv.toMonoidHom x : Lˣ ⧸ (powMonoidHom (p ^ m) : Lˣ →* Lˣ).range) :=
   QuotientGroup.congrRangePowMonoidHom_mk _ _ x
-
-private theorem padicCompletionPowerClassMap_transition (σ : L ≃ₐ[K] L) (m : ℕ)
-    (x : Lˣ ⧸ (powMonoidHom (p ^ (m + 1)) : Lˣ →* Lˣ).range) :
-    padicCompletionTransition p L m (padicCompletionPowerClassMap p L K σ (m + 1) x) =
-      padicCompletionPowerClassMap p L K σ m (padicCompletionTransition p L m x) := by
-  induction x using QuotientGroup.induction_on with
-  | H x => simp
 
 private theorem padicCompletionPowerClassMap_symm (σ : L ≃ₐ[K] L) (m : ℕ) :
     (padicCompletionPowerClassMap p L K σ m).symm =
@@ -265,24 +335,24 @@ private theorem padicCompletionPowerClassMap_mul (σ τ : L ≃ₐ[K] L) (m : �
     exact congrArg _ (Units.ext (by simp))
 
 /-- An algebra automorphism acts coordinatewise on the completed multiplicative group. -/
-private def padicCompletionUnitsMap (σ : L ≃ₐ[K] L) :
+private def padicCompletionUnitsAutMap (σ : L ≃ₐ[K] L) :
     ↑(padicCompletionUnits p L) →* ↑(padicCompletionUnits p L) :=
-  padicCompletionUnitsLift p L L
-    (fun m ↦ (padicCompletionPowerClassMap p L K σ m).toMonoidHom)
-    (padicCompletionPowerClassMap_transition p L K σ)
+  padicCompletionUnitsMap p σ.toRingEquiv.toMonoidHom
 
 @[simp]
-private theorem padicCompletionUnitsMap_apply (σ : L ≃ₐ[K] L)
+private theorem padicCompletionUnitsAutMap_apply (σ : L ≃ₐ[K] L)
     (x : ↑(padicCompletionUnits p L)) (m : ℕ) :
-    (padicCompletionUnitsMap p L K σ x).val m =
+    (padicCompletionUnitsAutMap p L K σ x).val m =
       padicCompletionPowerClassMap p L K σ m (x.val m) := by
-  simp [padicCompletionUnitsMap]
+  rw [padicCompletionUnitsAutMap, padicCompletionUnitsMap_apply]
+  induction x.val m using QuotientGroup.induction_on with
+  | H a => simp
 
 /-- An algebra automorphism acts on the completed multiplicative group by a group automorphism. -/
 private def padicCompletionUnitsMulEquiv (σ : L ≃ₐ[K] L) :
     ↑(padicCompletionUnits p L) ≃* ↑(padicCompletionUnits p L) :=
-  { padicCompletionUnitsMap p L K σ with
-    invFun := padicCompletionUnitsMap p L K σ.symm
+  { padicCompletionUnitsAutMap p L K σ with
+    invFun := padicCompletionUnitsAutMap p L K σ.symm
     left_inv x := by
       ext m
       simp [← padicCompletionPowerClassMap_symm]
@@ -293,7 +363,7 @@ private def padicCompletionUnitsMulEquiv (σ : L ≃ₐ[K] L) :
 @[simp]
 private theorem padicCompletionUnitsMulEquiv_apply (σ : L ≃ₐ[K] L)
     (x : ↑(padicCompletionUnits p L)) :
-    padicCompletionUnitsMulEquiv p L K σ x = padicCompletionUnitsMap p L K σ x :=
+    padicCompletionUnitsMulEquiv p L K σ x = padicCompletionUnitsAutMap p L K σ x :=
   (rfl)
 
 /-- The Galois action on the completed multiplicative group. -/
