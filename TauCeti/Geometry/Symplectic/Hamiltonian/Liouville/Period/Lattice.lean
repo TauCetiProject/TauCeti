@@ -47,7 +47,10 @@ subgroup (`IsLagrangianTorusFibration.discreteTopology_periodLattice`) spanning 
 (`IsLagrangianTorusFibration.isZLattice_periodLattice`), hence a full lattice of rank `n`
 (`IsLagrangianTorusFibration.finrank_periodLattice`), and the orbit map through any point of the
 fibre descends to a homeomorphism `T*_b B / Λ_b ≃ₜ π⁻¹(b)`
-(`IsLagrangianTorusFibration.quotientPeriodLatticeHomeomorph`).
+(`IsLagrangianTorusFibration.quotientPeriodLatticeHomeomorph`). So the fibre is a torsor of
+`T*_b B / Λ_b` (`IsLagrangianTorusFibration.fiberAddTorsor`), and two points `x` and `x'` of the
+fibre differ by a class `x -ᵥ x' ∈ T*_b B / Λ_b` (`IsLagrangianTorusFibration.fiberDiff`), the
+class of the covectors `ξ` with `x' = (-ξ) • x`.
 
 The proofs transport the corresponding facts for the Hamiltonian flow action of coordinates
 `κ ∘ π` near the fibre (`IsLagrangianTorusFibration.exists_coordinates`), in which the vector `v`
@@ -71,6 +74,8 @@ spanned by closed one-forms
 * `IsLagrangianTorusFibration.periodLattice`: the period lattice `Λ_b ⊆ T*_b B`.
 * `IsLagrangianTorusFibration.quotientPeriodLatticeHomeomorph`: the homeomorphism
   `T*_b B / Λ_b ≃ₜ π⁻¹(b)` given by the orbit map through a point of the fibre.
+* `IsLagrangianTorusFibration.fiberAddTorsor`: the fibre over `b` as a torsor of `T*_b B / Λ_b`.
+* `IsLagrangianTorusFibration.fiberDiff`: the difference of two points of a fibre, modulo `Λ_b`.
 
 ## Main results
 
@@ -628,6 +633,52 @@ theorem quotientPeriodLatticeHomeomorph_mk (x : π ⁻¹' {b}) (α : F →L[ℝ]
       ContinuousLinearEquiv.toContinuousAddEquiv_coe, coe_fiberAction, hamiltonianFlowActionComp]
     -- `Homeomorph.setCongr` does not change the underlying point.
     exact IsSymplectic.coe_quotientHamiltonianFlowStabilizerHomeomorph_mk _ _ _ _ _ _ _
+
+/-- **The fibre over `b` as a torsor of `T*_b B / Λ_b`.** The class of a covector `α` acts on the
+fibre by `fiberAction α`, and `x -ᵥ x'` is the class of the covectors `ξ` with
+`x = fiberAction ξ x'`, read through the homeomorphism `quotientPeriodLatticeHomeomorph` of the
+orbit map of `x'`. It depends on the hypotheses on `σ` and `π`, so it is not an instance; it makes
+Mathlib's torsor API available for the fibres. -/
+abbrev fiberAddTorsor : AddTorsor ((F →L[ℝ] ℝ) ⧸ h.periodLattice hσc b) (π ⁻¹' {b}) where
+  vadd q x := h.quotientPeriodLatticeHomeomorph hσc b x q
+  zero_vadd x :=
+    (h.quotientPeriodLatticeHomeomorph_mk hσc b x 0).trans (h.fiberAction_zero hσc b x)
+  add_vadd q r x := by
+    induction q using QuotientAddGroup.induction_on with | H α => ?_
+    induction r using QuotientAddGroup.induction_on with | H β => ?_
+    change h.quotientPeriodLatticeHomeomorph hσc b x (α + β : F →L[ℝ] ℝ) =
+      h.quotientPeriodLatticeHomeomorph hσc b (h.quotientPeriodLatticeHomeomorph hσc b x β) α
+    rw [quotientPeriodLatticeHomeomorph_mk, quotientPeriodLatticeHomeomorph_mk,
+      quotientPeriodLatticeHomeomorph_mk, fiberAction_add]
+  vsub x x' := (h.quotientPeriodLatticeHomeomorph hσc b x').symm x
+  nonempty := (h.isConnected_preimage_singleton b).nonempty.to_subtype
+  vsub_vadd' x x' := (h.quotientPeriodLatticeHomeomorph hσc b x').apply_symm_apply x
+  vadd_vsub' q x := (h.quotientPeriodLatticeHomeomorph hσc b x).symm_apply_apply q
+
+/-- The class of `α` acts on `x` for `fiberAddTorsor` by `fiberAction α x`. -/
+@[simp]
+theorem fiberAddTorsor_mk_vadd (α : F →L[ℝ] ℝ) (x : π ⁻¹' {b}) :
+    (letI := h.fiberAddTorsor hσc b
+     (QuotientAddGroup.mk α : (F →L[ℝ] ℝ) ⧸ h.periodLattice hσc b) +ᵥ x) =
+      h.fiberAction hσc b α x :=
+  h.quotientPeriodLatticeHomeomorph_mk hσc b x α
+
+/-- **The difference of two points of a fibre.** For points `x` and `x'` of the fibre over `b`,
+the difference `x -ᵥ x'` for `fiberAddTorsor`: the class modulo the period lattice `Λ_b` of the
+covectors `ξ` at `b` with `x' = (-ξ) • x`. With the sign of the section map, `x'` is `x` moved by
+`ξ`. -/
+@[expose]
+def fiberDiff {b : B} (x x' : π ⁻¹' {b}) : (F →L[ℝ] ℝ) ⧸ h.periodLattice hσc b :=
+  letI := h.fiberAddTorsor hσc b
+  x -ᵥ x'
+
+/-- The difference of `x` and its image under the action of `-ξ` is the class of `ξ`. -/
+@[simp]
+theorem fiberDiff_fiberAction {b : B} (x : π ⁻¹' {b}) (ξ : F →L[ℝ] ℝ) :
+    h.fiberDiff hσc x (h.fiberAction hσc b (-ξ) x) = QuotientAddGroup.mk ξ := by
+  let _ := h.fiberAddTorsor hσc b
+  rw [fiberDiff, ← fiberAddTorsor_mk_vadd, vsub_vadd_eq_vsub_sub, vsub_self, zero_sub,
+    QuotientAddGroup.mk_neg, neg_neg]
 
 end FiberAction
 
