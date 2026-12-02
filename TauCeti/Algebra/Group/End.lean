@@ -163,6 +163,14 @@ theorem restrictMulAut_apply_coe (φ : Q →* MulAut N) (H : Subgroup N)
     (φ.restrictMulAut H hH q x : N) = φ q x :=
   (rfl)
 
+/-- Evaluating the inverse of `MonoidHom.restrictMulAut` agrees with `(φ q).symm` on the
+underlying group `N`. -/
+@[simp]
+theorem restrictMulAut_symm_apply_coe (φ : Q →* MulAut N) (H : Subgroup N)
+    (hH : ∀ (q : Q) {x : N}, x ∈ H → φ q x ∈ H) (q : Q) (x : H) :
+    ((φ.restrictMulAut H hH q).symm x : N) = (φ q).symm x :=
+  (rfl)
+
 end MonoidHom
 
 namespace Monoid.End
