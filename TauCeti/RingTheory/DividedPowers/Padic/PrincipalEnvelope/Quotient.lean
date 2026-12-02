@@ -57,10 +57,7 @@ theorem augmentPeriodPDEnvelope_dp (f : A →+* B) (hξ : f ξ = 0)
     (hp : IsRegular (p : B)) {n : ℕ} (hn : n ≠ 0) :
     f.augmentPeriodPDEnvelope hξ hp (periodPDEnvelope.dp p A ξ n) = 0 := by
   let : Algebra ℤ_[p] B := (f.comp (algebraMap ℤ_[p] A)).toAlgebra
-  have hz : periodPDEnvelope.dp p B 0 n = 0 := by
-    apply Subtype.val_injective
-    simp [hn]
-  simp [augmentPeriodPDEnvelope, f.mapPeriodPDEnvelope_dp _ hξ n, hz]
+  simp [augmentPeriodPDEnvelope, f.mapPeriodPDEnvelope_dp _ hξ n, hn]
 
 /-- The positive divided power ideal lies in the kernel of the augmentation. -/
 theorem xiIdeal_le_ker_augmentPeriodPDEnvelope (f : A →+* B) (hξ : f ξ = 0)
@@ -101,7 +98,7 @@ For Fontaine's map this is `D/J₀ ≃+* O_C`. -/
 def quotientPeriodPDEnvelopeXiIdealEquiv (f : A →+* B) (hp : IsRegular (p : B))
     (hf : Function.Surjective f) (hker : RingHom.ker f = Ideal.span {ξ}) :
     (periodPDEnvelope p A ξ ⧸ periodPDEnvelope.xiIdeal p A ξ) ≃+* B :=
-  let hξ : f ξ = 0 := RingHom.mem_ker.mp (hker ▸ Ideal.mem_span_singleton_self ξ)
+  let hξ : f ξ = 0 := (Ideal.span_singleton_le_iff_mem (RingHom.ker f)).mp hker.ge
   (Ideal.quotEquivOfEq (f.ker_augmentPeriodPDEnvelope hξ hp hker).symm).trans
     (f.augmentPeriodPDEnvelope hξ hp |>.quotientKerEquivOfSurjective
       (f.augmentPeriodPDEnvelope_surjective hξ hp hf))
@@ -113,7 +110,7 @@ theorem quotientPeriodPDEnvelopeXiIdealEquiv_mk (f : A →+* B) (hp : IsRegular 
     (x : periodPDEnvelope p A ξ) :
     f.quotientPeriodPDEnvelopeXiIdealEquiv hp hf hker (Ideal.Quotient.mk _ x) =
       f.augmentPeriodPDEnvelope
-        (RingHom.mem_ker.mp (hker ▸ Ideal.mem_span_singleton_self ξ)) hp x := by
+        ((Ideal.span_singleton_le_iff_mem (RingHom.ker f)).mp hker.ge) hp x := by
   simp [quotientPeriodPDEnvelopeXiIdealEquiv]
 
 end RingHom
