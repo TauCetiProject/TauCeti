@@ -84,9 +84,11 @@ manifold modelled on a finite-dimensional space:
   (`TauCeti.SmoothTwoForm.IsMomentMap.bettiNumber_eq_sum`), and the odd Betti numbers of `M` over
   `K` vanish (`TauCeti.SmoothTwoForm.IsMomentMap.bettiNumber_eq_zero_of_odd_of_isMorseBottFamily`).
 
-These are the corresponding results for Morse–Bott families with oriented negative normal bundles
-and pieces of even index (`TauCeti.IsMorseBottFamily.eulerChar_eq_sum_eulerChar_of_even`,
-`TauCeti.IsMorseBottFamily.bettiNumber_eq_sum_of_orientation_of_even` and its odd-degree
+The Euler characteristic identity is the corresponding result for Morse–Bott families with pieces
+of even index (`TauCeti.IsMorseBottFamily.eulerChar_eq_sum_eulerChar_of_even`), as the sign
+`(-1)^λ_a` of every piece is `1`. The Betti number identities are the corresponding results for
+Morse–Bott families with oriented negative normal bundles and pieces of even index
+(`TauCeti.IsMorseBottFamily.bettiNumber_eq_sum_of_orientation_of_even` and its odd-degree
 companion), which follow from the lacunary principle for the Morse–Bott inequalities with oriented
 negative normal bundles: since every index is even, the counts `cₙ = ∑ b_{n - λ_a}(S a; K)` vanish
 in odd degrees. The hypothesis on the pieces cannot be dropped: a trivial action on a symplectic
