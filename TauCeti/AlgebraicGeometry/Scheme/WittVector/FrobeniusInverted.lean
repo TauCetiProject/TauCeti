@@ -19,10 +19,11 @@ the colimit `colim (WO_X →F WO_X →F ⋯)` of the sheaf `WO_X` of Witt vector
 Frobenius, in the category of sheaves of commutative rings on `X`
 (`AlgebraicGeometry.Scheme.frobeniusInvertedWittVectorSheaf`, the instance
 `TopCat.Sheaf.iterateColimit` of the general construction, whose colimit property is
-`TopCat.Sheaf.isColimitIterateColimitCocone`). For quasi-compact quasi-separated `X`, its
-cohomology is expected to be the Frobenius-inverted Witt vector cohomology of Bhatt and Scholze
-(BS17, Proposition 11.41), through the comparison `RΓ(X, W(𝒪_X)[1/F]) ≅ colim RΓ(X, WO_X)`; that
-comparison is not formalized here.
+`TopCat.Sheaf.isColimitIterateColimitCocone`; `frobeniusInvertedWittVectorSheaf_eq` and
+`toFrobeniusInvertedWittVectorSheaf_eq` identify the sheaf and its map from `WO_X` with that
+construction). For quasi-compact quasi-separated `X`, its cohomology is expected to be the
+Frobenius-inverted Witt vector cohomology of Bhatt and Scholze (BS17, Proposition 11.41), through
+the comparison `RΓ(X, W(𝒪_X)[1/F]) ≅ colim RΓ(X, WO_X)`; that comparison is not formalized here.
 
 Over an affine open `U` its sections are the ring `W(Γ(X, U))[1/F]` of Frobenius-inverted Witt
 vectors (`AlgebraicGeometry.Scheme.frobeniusInvertedWittVectorSheafAffineIso`), and the map
@@ -47,6 +48,9 @@ On a perfect scheme the Witt vector Frobenius of `WO_X` is an automorphism
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.frobeniusInvertedWittVectorSheaf_eq` and
+  `AlgebraicGeometry.Scheme.toFrobeniusInvertedWittVectorSheaf_eq`: `W(𝒪_X)[1/F]` and
+  `WO_X ⟶ W(𝒪_X)[1/F]` are the iterate colimit of `WO_X` along `F` and its stage-`0` map.
 * `frobeniusInvertedWittVectorSheafAffineIso_hom_toFrobeniusInvertedWittVectorSheaf_app`: over an
   affine open, `WO_X ⟶ W(𝒪_X)[1/F]` is the canonical map `W(A) → W(A)[1/F]`.
 * `AlgebraicGeometry.Scheme.frobeniusInvertedWittVectorSheafAffineIso_hom_naturality`: from an
@@ -81,6 +85,22 @@ def frobeniusInvertedWittVectorSheaf : TopCat.Sheaf CommRingCat.{u} X :=
 def toFrobeniusInvertedWittVectorSheaf :
     X.wittVectorSheaf p ⟶ X.frobeniusInvertedWittVectorSheaf p :=
   (X.wittVectorSheaf p).toIterateColimit (X.wittVectorSheafFrobenius p) 0
+
+/-- `W(𝒪_X)[1/F]` is the iterate colimit of `WO_X` along its Witt vector Frobenius, so the general
+API applies to it; for instance `TopCat.Sheaf.isColimitIterateColimitCocone` gives its colimit
+property. -/
+theorem frobeniusInvertedWittVectorSheaf_eq :
+    X.frobeniusInvertedWittVectorSheaf p =
+      (X.wittVectorSheaf p).iterateColimit (X.wittVectorSheafFrobenius p) :=
+  (rfl)
+
+/-- The map `WO_X ⟶ W(𝒪_X)[1/F]` is the stage-`0` map of the iterate colimit of `WO_X` along its
+Witt vector Frobenius, transported along `frobeniusInvertedWittVectorSheaf_eq`. -/
+theorem toFrobeniusInvertedWittVectorSheaf_eq :
+    X.toFrobeniusInvertedWittVectorSheaf p =
+      (X.wittVectorSheaf p).toIterateColimit (X.wittVectorSheafFrobenius p) 0 ≫
+        eqToHom (X.frobeniusInvertedWittVectorSheaf_eq p).symm :=
+  (Category.comp_id _).symm
 
 /-- Equal endomorphisms have the same iterate colimit; the identification is the identity on
 the stages. -/
