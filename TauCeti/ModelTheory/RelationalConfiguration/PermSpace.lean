@@ -7,6 +7,8 @@ module
 
 public import TauCeti.ModelTheory.RelationalConfiguration.BorelComplete
 public import TauCeti.ModelTheory.RelationalConfiguration.Universal
+import TauCeti.Topology.Algebra.MulAction.ULift
+import TauCeti.Topology.MetricSpace.Polish.ULift
 
 /-!
 # Borel completeness and orbit relations of `S∞`-spaces
@@ -80,11 +82,8 @@ theorem borelComplete_iff_forall_continuousSMul :
   refine ⟨fun hK X _ _ _ _ _ _ => hK.borelReducible_orbitRel_of_continuousSMul,
     fun h => borelComplete_iff_forall_isoSetoid.2 fun L' _ _ => ?_⟩
   let Y := RelationalConfiguration L' ℕ
-  have : PolishSpace (ULift.{w} Y) := Homeomorph.ulift.isClosedEmbedding.polishSpace
-  have : ContinuousSMul (Equiv.Perm ℕ) (ULift.{w} Y) :=
-    ⟨continuous_uliftUp.comp <| continuous_fst.smul (continuous_uliftDown.comp continuous_snd)⟩
   -- `ULift.up` is an equivariant measurable injection into the lifted coding space.
-  let up : Y →[Equiv.Perm ℕ] ULift.{w} Y := ⟨ULift.up, fun _ _ => rfl⟩
+  let up : Y →[Equiv.Perm ℕ] ULift.{w} Y := ⟨ULift.up, fun _ _ => ULift.ext (by simp)⟩
   rw [isoSetoid_eq_orbitRel]
   exact (borelReducible_orbitRel (f := up) measurable_up ULift.up_injective).trans (h _)
 

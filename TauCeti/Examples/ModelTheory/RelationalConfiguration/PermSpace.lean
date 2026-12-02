@@ -13,8 +13,8 @@ import TauCeti.ModelTheory.RelationalConfiguration.PermSpace
 
 * `graphClass` satisfies the graph criterion and receives the orbit relation of the evaluation
   action of `S∞` on `ℕ`, a Polish `S∞`-space with a single orbit.
-* The empty class fails the graph criterion, since `graphClass` is nonempty, and it receives the
-  orbit relation of no nonempty Polish `S∞`-space.
+* The empty class fails the graph criterion, since `graphClass` is nonempty, and it does not
+  receive the orbit relation of the evaluation action of `S∞` on `ℕ`.
 * For the trivial action of `S∞` on Cantor space, the orbit relation is equality, so a Borel
   complete class receives equality on Cantor space, as a continuous `S∞`-space.
 * The logic action on the codes of a countable relational language recovers isomorphism of those
@@ -38,7 +38,7 @@ example :
   rw [borelReducible_classIso_empty_iff]
   exact Set.ne_empty_iff_nonempty.2 ⟨_, toRelationalConfiguration_mem_graphClass ⊥⟩
 
--- The empty class receives the orbit relation of no nonempty space.
+-- The empty class does not receive the orbit relation of the evaluation action on `ℕ`.
 example : ¬ (MulAction.orbitRel (Equiv.Perm ℕ) ℕ).BorelReducible
     (classIso (∅ : Set (RelationalConfiguration Language.graph ℕ))) := by
   intro h
