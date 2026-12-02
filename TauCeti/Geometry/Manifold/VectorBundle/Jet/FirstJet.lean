@@ -31,8 +31,8 @@ derivatives of the coordinate maps (`TauCeti.SymmetricJet.oneEquiv_symmetricJetC
 Both bundles are indexed by the points of `M` with the same chart domains, so the fibrewise
 equivalences `TauCeti.JetBundle.firstJetBundleEquiv` form a vector bundle isomorphism: in the
 preferred trivializations of the two bundles it is the constant `oneEquiv`. It is a `C^n` bundle
-morphism in both directions when `M` and `V` are `C^(n+1)`
-(`TauCeti.JetBundle.contMDiff_firstJetBundleEquiv`,
+morphism in both directions for every `n`, with no regularity beyond the order one that both
+bundles need (`TauCeti.JetBundle.contMDiff_firstJetBundleEquiv`,
 `TauCeti.JetBundle.contMDiff_firstJetBundleEquiv_symm`).
 
 The isomorphism is compatible with the structure of both bundles: it sends the `1`-jet `j¹s(x)`
@@ -227,19 +227,15 @@ end Equiv
 
 /-! ### Smoothness -/
 
-/-- **`firstJetBundleEquiv` is a `C^n` bundle morphism.** For a `C^(n+1)` vector bundle over a
-`C^(n+1)` manifold, the fibre maps `J₁V → J¹V` form a `C^n` section of `Hom(J₁V, J¹V)`: in the
-preferred trivializations at any point they are the constant map `SymmetricJet.oneEquiv`. -/
-theorem contMDiff_firstJetBundleEquiv {n : ℕ∞ω} [IsManifold I (n + 1) M]
-    [ContMDiffVectorBundle (n + 1) F V I] :
-    haveI : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
-    haveI : ContMDiffVectorBundle 1 F V I := .of_le (n := n + 1) le_add_self
+/-- **`firstJetBundleEquiv` is a `C^n` bundle morphism.** For every `n`, the fibre maps
+`J₁V → J¹V` form a `C^n` section of `Hom(J₁V, J¹V)`: in the preferred trivializations at any point
+they are the constant map `SymmetricJet.oneEquiv`. -/
+theorem contMDiff_firstJetBundleEquiv {n : ℕ∞ω} [IsManifold I 1 M]
+    [ContMDiffVectorBundle 1 F V I] :
     ContMDiff I (I.prod 𝓘(𝕜, SymmetricJet 𝕜 E F 1 →L[𝕜] F × (E →L[𝕜] F))) n
       (fun x ↦ TotalSpace.mk' (SymmetricJet 𝕜 E F 1 →L[𝕜] F × (E →L[𝕜] F))
         (E := fun x ↦ JetBundle I F V 1 x →L[𝕜] FirstJetBundle I F V x) x
         (firstJetBundleEquiv I F V x : JetBundle I F V 1 x →L[𝕜] FirstJetBundle I F V x)) := by
-  have : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
-  have : ContMDiffVectorBundle 1 F V I := .of_le (n := n + 1) le_add_self
   refine (jetBundleCore I F V 1).contMDiff_hom_const_of_coordChange (I := I)
     (firstJetBundleCore I F V)
     (funext fun x ↦ by rw [firstJetBundleCore_indexAt, jetBundleCore_indexAt])
@@ -249,20 +245,15 @@ theorem contMDiff_firstJetBundleEquiv {n : ℕ∞ω} [IsManifold I (n + 1) M]
   rw [jetBundleCore_coordChange, firstJetBundleCore_coordChange]
   exact FirstJetBundle.coordChange_oneEquiv hi hj A
 
-/-- **The inverse of `firstJetBundleEquiv` is a `C^n` bundle morphism.** For a `C^(n+1)` vector
-bundle over a `C^(n+1)` manifold, the fibre maps `J¹V → J₁V` form a `C^n` section of
-`Hom(J¹V, J₁V)`. -/
-theorem contMDiff_firstJetBundleEquiv_symm {n : ℕ∞ω} [IsManifold I (n + 1) M]
-    [ContMDiffVectorBundle (n + 1) F V I] :
-    haveI : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
-    haveI : ContMDiffVectorBundle 1 F V I := .of_le (n := n + 1) le_add_self
+/-- **The inverse of `firstJetBundleEquiv` is a `C^n` bundle morphism.** For every `n`, the fibre
+maps `J¹V → J₁V` form a `C^n` section of `Hom(J¹V, J₁V)`. -/
+theorem contMDiff_firstJetBundleEquiv_symm {n : ℕ∞ω} [IsManifold I 1 M]
+    [ContMDiffVectorBundle 1 F V I] :
     ContMDiff I (I.prod 𝓘(𝕜, F × (E →L[𝕜] F) →L[𝕜] SymmetricJet 𝕜 E F 1)) n
       (fun x ↦ TotalSpace.mk' (F × (E →L[𝕜] F) →L[𝕜] SymmetricJet 𝕜 E F 1)
         (E := fun x ↦ FirstJetBundle I F V x →L[𝕜] JetBundle I F V 1 x) x
         ((firstJetBundleEquiv I F V x).symm :
           FirstJetBundle I F V x →L[𝕜] JetBundle I F V 1 x)) := by
-  have : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
-  have : ContMDiffVectorBundle 1 F V I := .of_le (n := n + 1) le_add_self
   refine (firstJetBundleCore I F V).contMDiff_hom_const_of_coordChange (I := I)
     (jetBundleCore I F V 1)
     (funext fun x ↦ by rw [firstJetBundleCore_indexAt, jetBundleCore_indexAt])
