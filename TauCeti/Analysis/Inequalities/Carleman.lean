@@ -29,7 +29,7 @@ possible.
 
 ## Main results
 
-* `Real.one_add_inv_pow_lt_exp_one`: `(1 + 1 / n) ^ n < e` for every natural number `n ≠ 0`.
+* `Real.one_add_inv_pow_lt_exp_one`: `(1 + 1 / n) ^ n < e` for every natural number `n`.
 * `TauCeti.carleman_sum_range_le_sum_one_add_inv_pow`: Pólya's bound for the finite sections
   `n < N`.
 * `TauCeti.carleman_le_tsum_one_add_inv_pow`: Pólya's bound
@@ -60,9 +60,12 @@ public section
 open Finset
 open scoped ENNReal NNReal
 
-/-- For every natural number `n ≠ 0`, `(1 + 1 / n) ^ n < e`. -/
-theorem Real.one_add_inv_pow_lt_exp_one {n : ℕ} (hn : n ≠ 0) :
+/-- For every natural number `n`, `(1 + 1 / n) ^ n < e`. At `n = 0` the left side is `1`. -/
+theorem Real.one_add_inv_pow_lt_exp_one (n : ℕ) :
     (1 + (n : ℝ)⁻¹) ^ n < Real.exp 1 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [pow_zero]
+    exact Real.one_lt_exp_iff.2 one_pos
   have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
   have hbase : 1 + (n : ℝ)⁻¹ < Real.exp (n : ℝ)⁻¹ := by
     linarith [Real.add_one_lt_exp (inv_ne_zero hn')]
@@ -224,7 +227,7 @@ theorem carleman_lt {a : ℕ → ℝ≥0∞} (ha : ∑' n, a n ≠ ⊤) (ha0 : a
     ∑' n : ℕ, (∏ k ∈ range (n + 1), a k) ^ ((n : ℝ) + 1)⁻¹ <
       ENNReal.ofReal (Real.exp 1) * ∑' n, a n := by
   have hcoef : ∀ n : ℕ, (1 + ((n : ℝ) + 1)⁻¹) ^ (n + 1) < Real.exp 1 := fun n ↦ by
-    simpa using Real.one_add_inv_pow_lt_exp_one n.succ_ne_zero
+    simpa using Real.one_add_inv_pow_lt_exp_one (n + 1)
   obtain ⟨i, hi⟩ : ∃ i, a i ≠ 0 := Function.ne_iff.1 ha0
   have hai : a i ≠ ⊤ := ne_top_of_le_ne_top ha (le_tsum a i)
   have hle : ∀ n : ℕ, ENNReal.ofReal ((1 + ((n : ℝ) + 1)⁻¹) ^ (n + 1)) * a n ≤
