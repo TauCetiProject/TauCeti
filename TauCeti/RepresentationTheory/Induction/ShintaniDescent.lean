@@ -70,18 +70,18 @@ variable {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} {σ : Q}
   {X : B.subgroupOf (fixedSubgroup (φ σ).toMonoidHom) → k}
 
 /-- The root of a fixed point `δ` lies in `P` exactly when `δ ∈ B`. -/
-private theorem inl_mul_inr_mem_iff (h : φ.IsTwistedRoot σ ρ) (hB : ∀ b ∈ B, φ σ b ∈ B)
+private theorem inl_mul_inr_mem_iff (h : φ.IsTwistedRoot σ ρ)
     (hρ : ∀ γ : fixedSubgroup (φ σ).toMonoidHom, (γ : N) ∈ B → ρ γ ∈ B)
     (hP : ∀ g, g ∈ P ↔ g.left ∈ B) (δ : fixedSubgroup (φ σ).toMonoidHom) :
     inl (ρ δ) * inr σ ∈ P ↔ (δ : N) ∈ B := by
   simp only [hP, mul_left, left_inl, left_inr, map_one, mul_one]
   refine ⟨fun hδ ↦ ?_, hρ δ⟩
   rw [← h.twistedNorm_eq δ]
-  exact (φ σ).toMonoidHom.twistedNorm_mem hB hδ _
+  exact (φ σ).toMonoidHom.twistedNorm_mem (fun _ ↦ map_mem_of_forall_mem_iff hP σ) hδ _
 
 /-- At a point `v` fixed by `φ σ`, the summand of the induction of `Ψ` at the root of `γ` is the
 summand of the induction of `X` at `γ`. -/
-private theorem indTerm_inl_mul_inr (h : φ.IsTwistedRoot σ ρ) (hB : ∀ b ∈ B, φ σ b ∈ B)
+private theorem indTerm_inl_mul_inr (h : φ.IsTwistedRoot σ ρ)
     (hρ : ∀ γ : fixedSubgroup (φ σ).toMonoidHom, (γ : N) ∈ B → ρ γ ∈ B)
     (hP : ∀ g, g ∈ P ↔ g.left ∈ B)
     (hX : ∀ (g : P) (γ : B.subgroupOf (fixedSubgroup (φ σ).toMonoidHom)),
@@ -98,7 +98,7 @@ private theorem indTerm_inl_mul_inr (h : φ.IsTwistedRoot σ ρ) (hB : ∀ b ∈
     exact h.inl_mul_mul_inv (v⁻¹ : fixedSubgroup (φ σ).toMonoidHom).property
       (by rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, inv_inv])
   rw [Function.indTerm_apply, Function.indTerm_apply]
-  simp only [hconj, inl_mul_inr_mem_iff h hB hρ hP, Subgroup.mem_subgroupOf]
+  simp only [hconj, inl_mul_inr_mem_iff h hρ hP, Subgroup.mem_subgroupOf]
   split_ifs with hδ
   · exact hX _ ⟨_, Subgroup.mem_subgroupOf.mpr hδ⟩ (by simp) (h.inl_mul_inr_pow_orderOf _)
   · rfl
@@ -106,7 +106,6 @@ private theorem indTerm_inl_mul_inr (h : φ.IsTwistedRoot σ ρ) (hB : ∀ b ∈
 /-- If the summand of the induction of `Ψ` at the root of `γ` attached to `inl n` is nonzero,
 then `n` is the product of a point fixed by `φ σ` and an element of `B`. -/
 private theorem mem_mul_of_indTerm_ne_zero [Finite N] (h : φ.IsTwistedRoot σ ρ)
-    (hB : ∀ b ∈ B, φ σ b ∈ B)
     (hρ : ∀ γ : fixedSubgroup (φ σ).toMonoidHom, (γ : N) ∈ B → ρ γ ∈ B)
     (hP : ∀ g, g ∈ P ↔ g.left ∈ B) (γ : fixedSubgroup (φ σ).toMonoidHom) {n : N}
     (hn : Function.indTerm Ψ (inl (ρ γ) * inr σ) (inl n) ≠ 0) :
@@ -118,7 +117,8 @@ private theorem mem_mul_of_indTerm_ne_zero [Finite N] (h : φ.IsTwistedRoot σ �
     exact hn (by simp [Function.indTerm_apply, t, hc])
   have htσ : t.right = σ := by simp [t]
   -- `t` is conjugate by an element `y` of `B` to the root of a fixed point `δ`
-  obtain ⟨y, hy, δ, -, hyδ⟩ := h.exists_mul_mul_inv_eq_of_mem hB hρ ((hP t).mp ht)
+  obtain ⟨y, hy, δ, -, hyδ⟩ := h.exists_mul_mul_inv_eq_of_mem
+    (fun _ ↦ map_mem_of_forall_mem_iff hP σ) hρ ((hP t).mp ht)
   have hy' : inl y * (inl (ρ δ) * inr σ) * (inl y)⁻¹ = t :=
     inl_mul_inl_mul_inr_mul_inv_eq_of_eq htσ hyδ
   -- so `inl (n * y)` conjugates the root of `δ` to the root of `γ`, and `n * y` is fixed
@@ -190,14 +190,13 @@ private theorem natCard_nsmul_sum_indTerm_inl [Fintype N]
       ∑ n : N, Function.indTerm Ψ (inl (ρ γ) * inr σ) (inl n) =
         Nat.card B • ∑ v, Function.indTerm X γ v := by
   classical
-  have hB (b : N) (hb : b ∈ B) : φ σ b ∈ B := map_mem_of_forall_mem_iff hP σ hb
   rw [← Subgroup.card_map_of_injective (fixedSubgroup _).subtype_injective,
     Subgroup.subgroupOf_map_subtype, inf_comm,
     ← Subgroup.sum_sum_mul_eq_natCard_inf_nsmul_sum _ _ _
-      fun n hn ↦ mem_mul_of_indTerm_ne_zero h hB hρ hP γ hn]
+      fun n hn ↦ mem_mul_of_indTerm_ne_zero h hρ hP γ hn]
   rw [← sum_nsmul]
   refine sum_congr rfl fun v _ ↦ ?_
-  rw [← indTerm_inl_mul_inr h hB hρ hP hX γ v, Nat.card_eq_fintype_card, ← card_univ,
+  rw [← indTerm_inl_mul_inr h hρ hP hX γ v, Nat.card_eq_fintype_card, ← card_univ,
     ← sum_const]
   refine sum_congr rfl fun b _ ↦ ?_
   have hb : (inl (b : N) : N ⋊[φ] Q) ∈ P := (hP _).mpr b.property

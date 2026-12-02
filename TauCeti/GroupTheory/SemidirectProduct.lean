@@ -187,7 +187,7 @@ elements. -/
 theorem natCard_eq_natCard_mul_natCard_of_forall_mem_iff {N Q : Type*} [Group N] [Group Q]
     {φ : Q →* MulAut N} {B : Subgroup N} {P : Subgroup (N ⋊[φ] Q)}
     (hP : ∀ g, g ∈ P ↔ g.left ∈ B) : Nat.card P = Nat.card B * Nat.card Q :=
-  (Nat.card_congr ((equivProd.subtypeEquiv fun g ↦ (hP g).trans Iff.rfl).trans
+  (Nat.card_congr ((equivProd.subtypeEquiv fun g ↦ by rw [hP, equivProd_apply]).trans
     Equiv.prodSubtypeFstEquivSubtypeProd)).trans (Nat.card_prod _ _)
 
 /-- The lift of compatible homomorphisms evaluates a pair by multiplying the images of its
