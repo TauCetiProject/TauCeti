@@ -236,6 +236,18 @@ lemma liftDGNerve_comp_mapDGNerve {A : SSet.{max u v}} (F : A ⟶ dgNerve R C)
     liftDGNerve F hF ≫ (inclusion (R := R) (P := P)).mapDGNerve = F := by
   rw [liftDGNerve, Category.assoc, dgNerveIso_inv_mapDGNerve, SSet.Subcomplex.lift_ι]
 
+variable {R P} in
+/-- If `F` restricts along `g` to the map classifying a dg simplex `x`, then the lift of `F`
+to the full dg subcategory restricts along `g` to the map classifying any simplex `y` lying
+over `x`. -/
+lemma comp_liftDGNerve_eq_yonedaEquiv_symm {A : SSet.{max u v}} {n : ℕ} {g : Δ[n] ⟶ A}
+    {F : A ⟶ dgNerve R C} (hF : ∀ a : A _⦋0⦌, P ((F.app _ a).obj 0))
+    {x : (dgNerve R C) _⦋n⦌} {y : (dgNerve R (DGFullSubcategory P)) _⦋n⦌}
+    (hy : (inclusion (R := R)).mapDGNerveSimplex y = x) (h : g ≫ F = SSet.yonedaEquiv.symm x) :
+    g ≫ liftDGNerve F hF = SSet.yonedaEquiv.symm y := by
+  rw [← cancel_mono (inclusion (R := R) (P := P)).mapDGNerve, Category.assoc,
+    liftDGNerve_comp_mapDGNerve, h, SSet.yonedaEquiv_symm_comp, EnrichedFunctor.mapDGNerve_app, hy]
+
 /-- The nerve of a full dg inclusion is fully faithful on right mapping spaces. -/
 instance isFullyFaithful_mapDGNerve_inclusion :
     SSet.IsFullyFaithful (inclusion (R := R) (P := P)).mapDGNerve := by

@@ -186,22 +186,20 @@ lemma mappingConeSquare_comp_inclusion :
 @[reassoc (attr := simp)]
 lemma ι_zero_mappingConeSquare :
     prodStdSimplex₁.ι 0 ≫ mappingConeSquare R f =
-      SSet.yonedaEquiv.symm (zeroTriangle R X (mappingCone f)) := by
-  rw [← cancel_mono (DGFullSubcategory.inclusion (R := R)).mapDGNerve, Category.assoc,
-    mappingConeSquare_comp_inclusion, dgNerve.ι_zero_mappingConeSquare,
-    SSet.yonedaEquiv_symm_comp, EnrichedFunctor.mapDGNerve_app,
-    mapDGNerveSimplex_inclusion_zeroTriangle]
+      SSet.yonedaEquiv.symm (zeroTriangle R X (mappingCone f)) :=
+  DGFullSubcategory.comp_liftDGNerve_eq_yonedaEquiv_symm _
+    (mapDGNerveSimplex_inclusion_zeroTriangle R X (mappingCone f))
+    (dgNerve.ι_zero_mappingConeSquare R f)
 
 /-- The lower triangle of the K-injective cone square is the lifted triangle through `Y`,
 with coherence `mappingCone.inl f`. -/
 @[reassoc (attr := simp)]
 lemma ι_one_mappingConeSquare :
     prodStdSimplex₁.ι 1 ≫ mappingConeSquare R f =
-      SSet.yonedaEquiv.symm (mappingConeTriangle R f) := by
-  rw [← cancel_mono (DGFullSubcategory.inclusion (R := R)).mapDGNerve, Category.assoc,
-    mappingConeSquare_comp_inclusion, dgNerve.ι_one_mappingConeSquare,
-    SSet.yonedaEquiv_symm_comp, EnrichedFunctor.mapDGNerve_app,
-    mapDGNerveSimplex_inclusion_mappingConeTriangle]
+      SSet.yonedaEquiv.symm (mappingConeTriangle R f) :=
+  DGFullSubcategory.comp_liftDGNerve_eq_yonedaEquiv_symm _
+    (mapDGNerveSimplex_inclusion_mappingConeTriangle R f)
+    (dgNerve.ι_one_mappingConeSquare R f)
 
 /-- The candidate mappingCocone square in the dg nerve of K-injective complexes: the lift of
 `TauCeti.dgNerve.mappingCoconeSquare`, all of whose vertices are K-injective. -/
@@ -227,21 +225,19 @@ lemma mappingCoconeSquare_comp_inclusion :
 @[reassoc (attr := simp)]
 lemma ι_zero_mappingCoconeSquare :
     prodStdSimplex₁.ι 0 ≫ mappingCoconeSquare R f =
-      SSet.yonedaEquiv.symm (zeroTriangle R (mappingCocone f) Y) := by
-  rw [← cancel_mono (DGFullSubcategory.inclusion (R := R)).mapDGNerve, Category.assoc,
-    mappingCoconeSquare_comp_inclusion, dgNerve.ι_zero_mappingCoconeSquare,
-    SSet.yonedaEquiv_symm_comp, EnrichedFunctor.mapDGNerve_app,
-    mapDGNerveSimplex_inclusion_zeroTriangle]
+      SSet.yonedaEquiv.symm (zeroTriangle R (mappingCocone f) Y) :=
+  DGFullSubcategory.comp_liftDGNerve_eq_yonedaEquiv_symm _
+    (mapDGNerveSimplex_inclusion_zeroTriangle R (mappingCocone f) Y)
+    (dgNerve.ι_zero_mappingCoconeSquare R f)
 
 /-- The lower triangle of the K-injective cocone square is the lifted triangle through `X`,
 with coherence `-mappingCocone.snd f`. -/
 @[reassoc (attr := simp)]
 lemma ι_one_mappingCoconeSquare :
     prodStdSimplex₁.ι 1 ≫ mappingCoconeSquare R f =
-      SSet.yonedaEquiv.symm (mappingCoconeTriangle R f) := by
-  rw [← cancel_mono (DGFullSubcategory.inclusion (R := R)).mapDGNerve, Category.assoc,
-    mappingCoconeSquare_comp_inclusion, dgNerve.ι_one_mappingCoconeSquare,
-    SSet.yonedaEquiv_symm_comp, EnrichedFunctor.mapDGNerve_app,
-    mapDGNerveSimplex_inclusion_mappingCoconeTriangle]
+      SSet.yonedaEquiv.symm (mappingCoconeTriangle R f) :=
+  DGFullSubcategory.comp_liftDGNerve_eq_yonedaEquiv_symm _
+    (mapDGNerveSimplex_inclusion_mappingCoconeTriangle R f)
+    (dgNerve.ι_one_mappingCoconeSquare R f)
 
 end TauCeti.KInjectiveDGCategory
