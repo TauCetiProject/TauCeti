@@ -7,20 +7,20 @@ module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Reflection.Limit
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.TransmissionLimit
-public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Subinterval
+public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Subinterval.Basic
 
 /-!
 # Infinite-time scattering data of a potential supported on a subinterval
 
 If the potential vanishes almost everywhere after time `T ≥ 0`, then in the closed upper
-half-plane the infinite-time reflection ratio `q⌃(z)` is the finite-time ratio
-`b(T, z) / a(T, z)` (`TauCeti.diracScatteringRhoLimit_eq_diracScatteringRho_of_ae_eq_zero`), as
+half-plane the infinite-time reflection ratio `ρ_q(z)` is the finite-time ratio
+`b(T, z) / a(T, z)` (`TauCeti.diracScatteringRhoLimit_eq_diracScatteringRho_of_ae_eq_zero`), and
 the transmission coefficient is `a(T, z)`
 (`TauCeti.diracScatteringALimit_eq_diracScatteringA_of_ae_eq_zero`).
 
-For the cut-off potential `q 1_{(s, t)}`, `0 ≤ s ≤ t`, this gives the scattering data of the
-subinterval: the transmission coefficient is `a_{s→t}` and the non-linear Fourier transform is
-`(q 1_{(s, t)})⌃(z) = e^{2isz} b_{s→t}(z) / a_{s→t}(z)`, where `a_{s→t}`, `b_{s→t}` are the
+For the cut-off potential `q 1_{(s, t)}`, `0 ≤ s ≤ t`, this file deduces the scattering data of
+the subinterval: the transmission coefficient is `a_{s→t}` and the non-linear Fourier transform is
+`ρ_{q 1_{(s, t)}}(z) = e^{2isz} b_{s→t}(z) / a_{s→t}(z)`, where `a_{s→t}`, `b_{s→t}` are the
 scattering functions of the translated potential `q(s + ·)` at time `t - s`
 (`TauCeti.diracScatteringALimit_indicator_Ioo`, `TauCeti.diracScatteringRhoLimit_indicator_Ioo`).
 
@@ -36,31 +36,7 @@ open Complex MeasureTheory Set Filter
 
 namespace TauCeti
 
-variable {q : ℝ → ℂ} {s t T : ℝ} {z : ℂ}
-
-/-- If the potential vanishes almost everywhere after time `T ≥ 0`, then in the closed upper
-half-plane the infinite-time reflection ratio is the reflection ratio at time `T`. -/
-theorem diracScatteringRhoLimit_eq_diracScatteringRho_of_ae_eq_zero
-    (hq : IntegrableOn q (Icc 0 T)) (hT : 0 ≤ T) (hz : 0 ≤ z.im)
-    (h0 : ∀ᵐ u ∂volume.restrict (Ioi T), q u = 0) :
-    diracScatteringRhoLimit q z = diracScatteringRho q T z := by
-  set f : ℝ → ℂ := fun u ↦ q u * exp (2 * I * (u * z)) / diracScatteringA q u z ^ 2 with hf
-  have hzero : f =ᵐ[volume.restrict (Ioi T)] 0 := by
-    filter_upwards [h0] with u hu
-    simp [hf, hu]
-  have hIoi : IntegrableOn f (Ioi T) := (integrable_zero _ _ _).congr hzero.symm
-  have hcont : ContinuousOn (fun u : ℝ ↦ exp (2 * I * (u * z)) / diracScatteringA q u z ^ 2)
-      (uIcc 0 T) := by
-    rw [uIcc_of_le hT]
-    refine (Continuous.continuousOn (by fun_prop)).div
-      ((continuousOn_time_diracScatteringA hq hT z).pow 2) fun u hu ↦ pow_ne_zero _
-        (diracScatteringA_ne_zero_of_im_nonneg (hq.mono_set (Icc_subset_Icc_right hu.2)) hu.1 hz)
-  have hIoc : IntervalIntegrable f volume 0 T := by
-    have h := ((intervalIntegrable_iff_integrableOn_Icc_of_le hT).2 hq).mul_continuousOn hcont
-    refine h.congr fun u _ ↦ ?_
-    simp only [hf, mul_div_assoc]
-  rw [diracScatteringRhoLimit_def, ← intervalIntegral.integral_interval_add_Ioi' hIoc hIoi,
-    integral_eq_zero_of_ae hzero, add_zero, diracScatteringRho_eq_integral hq hT hz]
+variable {q : ℝ → ℂ} {s t : ℝ} {z : ℂ}
 
 /-- The cut-off potential `q 1_{(s, t)}` is integrable on `[0, t]`. -/
 private theorem integrableOn_indicator_Ioo (hq : IntegrableOn q (Icc s t)) :
@@ -85,7 +61,7 @@ theorem diracScatteringALimit_indicator_Ioo (hq : IntegrableOn q (Icc s t)) (hs 
   exact (diracScatteringA_and_B_indicator_Ioo hq hs hst z).1
 
 /-- **The non-linear Fourier transform of a cut-off potential.** For `0 ≤ s ≤ t` and `Im z ≥ 0`,
-`(q 1_{(s, t)})⌃(z) = e^{2isz} b_{s→t}(z) / a_{s→t}(z)`, where `a_{s→t}`, `b_{s→t}` are the
+`ρ_{q 1_{(s, t)}}(z) = e^{2isz} b_{s→t}(z) / a_{s→t}(z)`, where `a_{s→t}`, `b_{s→t}` are the
 scattering functions of the translated potential `q(s + ·)` at time `t - s`. -/
 theorem diracScatteringRhoLimit_indicator_Ioo (hq : IntegrableOn q (Icc s t)) (hs : 0 ≤ s)
     (hst : s ≤ t) (hz : 0 ≤ z.im) :
