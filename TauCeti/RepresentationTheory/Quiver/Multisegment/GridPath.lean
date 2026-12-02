@@ -162,8 +162,9 @@ theorem eq_of_gridNode_eq {r a : ℕ} {s t : IntInterval} (hs₁ : s.fst ≤ (a 
   simp only [Prod.ext_iff, gridNode_fst, gridNode_snd] at h
   exact NonemptyInterval.ext (Prod.ext (by omega) (by omega))
 
-/-- Inclusion of intervals gives the path order on their nodes. -/
-theorem gridNode_le_gridNode {r a : ℕ} {s t : IntInterval} (h : s ≤ t) :
+/-- Inclusion of intervals gives the path order on their nodes: the first coordinate increases
+and the second decreases. -/
+theorem gridNode_fst_le_and_snd_ge {r a : ℕ} {s t : IntInterval} (h : s ≤ t) :
     (gridNode r a s).1 ≤ (gridNode r a t).1 ∧ (gridNode r a t).2 ≤ (gridNode r a s).2 := by
   rw [NonemptyInterval.le_def] at h
   simp only [gridNode_fst, gridNode_snd]
@@ -289,7 +290,7 @@ theorem exists_gridPathWeight_eq_chainWeight {m : Multisegment} {r a : ℕ} (har
     GridPath.exists_subset_nodes
     (by
       rw [Finset.coe_image]
-      exact hchain.image_of_map_rel _ _ _ fun s t h ↦ gridNode_le_gridNode h)
+      exact hchain.image_of_map_rel _ _ _ fun s t h ↦ gridNode_fst_le_and_snd_ge h)
     (by
       simp only [Finset.mem_image]
       rintro _ ⟨s, hs, rfl⟩
