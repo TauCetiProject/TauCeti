@@ -113,8 +113,10 @@ theorem free_of_isWeaklyRegular {M : Type*} [AddCommGroup M] [Module A M] [Modul
   have : IsRegularLocalRing Q := quotient_span_singleton hxm hx2
   have : IsDiscreteValuationRing Q :=
     isDiscreteValuationRing_iff_ringKrullDim_eq_one.mpr
-      (TauCeti.ringKrullDim_quotient_span_singleton_eq_one hdim hxm
-        (mem_nonZeroDivisors_of_ne_zero hx0))
+      (TauCeti.ringKrullDim_quotient_span_singleton_eq_one hdim
+        ((ringJacobson_eq_maximalIdeal A).ge hxm) fun _ hp hxp ↦
+          notMem_nonZeroDivisors_of_mem_mem_minimalPrimes hxp hp
+            (mem_nonZeroDivisors_of_ne_zero hx0))
   have hπ : Irreducible (Ideal.Quotient.mk (span {x}) y) := by
     rw [IsDiscreteValuationRing.irreducible_iff_uniformizer,
       ← map_maximalIdeal_of_surjective _ Ideal.Quotient.mk_surjective, ← hxy, Ideal.map_span,
