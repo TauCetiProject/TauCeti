@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cellular.AttachedToBase
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.MorseInequalities
 public import TauCeti.Geometry.Manifold.Morse.Deformation.Homology
 public import TauCeti.Geometry.Manifold.Morse.RelCWComplex
+public import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Relative homology across a critical level of a Morse function
@@ -316,12 +317,12 @@ theorem isIso_sigmaDesc_singularHomologyMap_morseCharacteristicPairMap
     {A : Type v} [Category.{w} A] [Abelian A] [HasCoproducts.{u} A] (R : A) (m : ℕ) :
     IsIso (Sigma.desc fun i : {i // k i = m} ↦ (diskBoundaryPair.{u} m).singularHomologyMap
       ((ψ i.val).toOpenPartialHomeomorph.morseCharacteristicPairMap (k := m)
-        ((closedBall_subset_closedBall (Real.sqrt_le_sqrt (by linarith))).trans (hball i.val))
+        ((hball i.val).trans' (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε)))
         (i.property ▸ hf i.val) (i.property ▸ hk i.val) hε.le) R m) := by
   obtain ⟨r, -, ⟨G⟩⟩ := exists_sublevel_union_cells_deformation hfs ψ hψ k hball hf hcompact hcrit
   exact isIso_sigmaDesc_singularHomologyMap_morseCharacteristicPairMap_of_homotopyRel
     hfs.continuous (fun i ↦ (ψ i).toOpenPartialHomeomorph) hψ hk hε
-    (fun i ↦ (closedBall_subset_closedBall (Real.sqrt_le_sqrt (by linarith))).trans (hball i)) hf
+    (fun i ↦ (hball i).trans' (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))) hf
     r G R m
 
 /-- **The cells of a critical level of a Morse function give its relative homology.** Let `f` be a

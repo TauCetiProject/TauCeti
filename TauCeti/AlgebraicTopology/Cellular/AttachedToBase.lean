@@ -261,8 +261,8 @@ private theorem isIso_singularHomologyMap_complexBasePair_ofInclusionMap {T : Se
     have : IsIso (TopPair.Hom.fst (TopPair.ofInclusionMap (X := TopCat.of X) (Y := TopCat.of X)
         (skeletonLT C 0).subset_complex (base_subset_complex (C := C)) (ContinuousMap.id C)
           hg')) := by
-      rw [TopPair.ofInclusionMap_fst]
-      exact (inferInstance : IsIso (𝟙 (TopCat.of C)))
+      rw [TopPair.ofInclusionMap_fst, TopCat.ofHom_id]
+      exact IsIso.id _
     refine TopPair.isIso_of_isIso_fst_of_surjective_snd _ fun y ↦
       ⟨⟨y.val, skeletonLT_zero_eq_base.symm.subset y.property⟩, Subtype.ext ?_⟩
     exact TopPair.ofInclusionMap_snd_apply _ _ _
