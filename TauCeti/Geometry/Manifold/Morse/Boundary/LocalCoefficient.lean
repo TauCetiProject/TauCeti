@@ -685,20 +685,46 @@ theorem twistedMorseComplex_hom_ext {C : CochainComplex (ModuleCat.{max v w} R) 
   ext n x
   exact (twistedMorseComplexXEquiv hf hsq n).injective (Subtype.ext (hφψ n x))
 
-/-- The Morse complex with coefficients in `L` vanishes in the cohomological degrees below minus
-the dimension of `M`, since no critical point has Morse index above the dimension. -/
-theorem isZero_twistedMorseComplex_X_of_lt_neg_finrank {n : ℤ}
-    (hn : n < -(Module.finrank ℝ E : ℤ)) :
+/-- The Morse complex with coefficients in `L` vanishes in every cohomological degree `n` such that
+no critical point has Morse index `-n`. -/
+theorem isZero_twistedMorseComplex_X_of_forall_ne {n : ℤ}
+    (hn : ∀ p : criticalPoints 𝓘(ℝ, E) f, (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) ≠ -n) :
     Limits.IsZero ((hX.twistedMorseComplex 𝔬 L hf hsq).X n) := by
   rw [ModuleCat.isZero_iff_subsingleton]
   refine ⟨fun x y ↦ (twistedMorseComplexXEquiv hf hsq n).injective
     (Subtype.ext (funext fun p ↦ ?_))⟩
-  have hp : (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) ≠ -n := by
+  rw [mem_twistedMorseGrading_iff.1 (twistedMorseComplexXEquiv hf hsq n x).property p (hn p),
+    mem_twistedMorseGrading_iff.1 (twistedMorseComplexXEquiv hf hsq n y).property p (hn p)]
+
+/-- The Morse complex with coefficients in `L` vanishes in the cohomological degrees below minus
+the dimension of `M`, since no critical point has Morse index above the dimension. -/
+theorem isZero_twistedMorseComplex_X_of_lt_neg_finrank {n : ℤ}
+    (hn : n < -(Module.finrank ℝ E : ℤ)) :
+    Limits.IsZero ((hX.twistedMorseComplex 𝔬 L hf hsq).X n) :=
+  isZero_twistedMorseComplex_X_of_forall_ne hf hsq fun p ↦ by
     have : manifoldMorseIndex 𝓘(ℝ, E) f (p : M) ≤ Module.finrank ℝ E :=
       manifoldMorseIndex_le_finrank
     omega
-  rw [mem_twistedMorseGrading_iff.1 (twistedMorseComplexXEquiv hf hsq n x).property p hp,
-    mem_twistedMorseGrading_iff.1 (twistedMorseComplexXEquiv hf hsq n y).property p hp]
+
+/-- The Morse complex with coefficients in `L` vanishes in positive cohomological degrees, since no
+critical point has negative Morse index. -/
+theorem isZero_twistedMorseComplex_X_of_pos {n : ℤ} (hn : 0 < n) :
+    Limits.IsZero ((hX.twistedMorseComplex 𝔬 L hf hsq).X n) :=
+  isZero_twistedMorseComplex_X_of_forall_ne hf hsq fun _ ↦ by omega
+
+/-- The homology of the Morse complex with coefficients in `L` vanishes in the cohomological
+degrees below minus the dimension of `M`, where the complex itself vanishes. -/
+theorem isZero_homology_twistedMorseComplex_of_lt_neg_finrank {n : ℤ}
+    (hn : n < -(Module.finrank ℝ E : ℤ)) :
+    Limits.IsZero ((hX.twistedMorseComplex 𝔬 L hf hsq).homology n) :=
+  ShortComplex.isZero_homology_of_isZero_X₂ _
+    (isZero_twistedMorseComplex_X_of_lt_neg_finrank hf hsq hn)
+
+/-- The homology of the Morse complex with coefficients in `L` vanishes in positive cohomological
+degrees, where the complex itself vanishes. -/
+theorem isZero_homology_twistedMorseComplex_of_pos {n : ℤ} (hn : 0 < n) :
+    Limits.IsZero ((hX.twistedMorseComplex 𝔬 L hf hsq).homology n) :=
+  ShortComplex.isZero_homology_of_isZero_X₂ _ (isZero_twistedMorseComplex_X_of_pos hf hsq hn)
 
 variable {hf} in
 /-- The term of degree `n` of the Morse complex with coefficients in `L`, read among all chains:

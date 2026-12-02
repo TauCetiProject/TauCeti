@@ -97,6 +97,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   local system is isomorphic to the Morse complex with coefficients in `θ^* L`.
 * `IsMorseSmale.dgMorseComplexClassicalIso_hom_naturality`: this isomorphism is natural in the
   local system.
+* `isZero_dgMorseComplex_X_classical_of_forall_ne`: the DG Morse complex with coefficients in a
+  classical local system vanishes in the degrees `n` such that no critical point has index `-n`.
+* `isZero_homology_dgMorseComplex_classical_of_lt_neg_finrank`,
+  `isZero_homology_dgMorseComplex_classical_of_pos`: so its homology vanishes outside the degrees
+  from minus the dimension of `M` to `0`, without the Morse–Smale condition or signs.
 
 In the namespace `TauCeti`:
 
@@ -639,6 +644,64 @@ theorem dgMorseComplexClassicalIso_hom_naturality {L' : LocalCoefficientSystem.{
 end Complex
 
 end IsMorseSmale
+
+/-! ### Vanishing of the DG Morse complex with classical coefficients -/
+
+section Vanishing
+
+variable {Y : TopCat.{u}} {θ : C(M, Y)} {y₀ : Y} {R : Type u} [CommRing R]
+  [Fintype (criticalPoints 𝓘(ℝ, E) f)] (hf : IsMorse 𝓘(ℝ, E) f)
+  (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+  (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
+  (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
+  (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+    (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R)
+  (L : LocalCoefficientSystem.{u, u, w} R Y)
+
+/-- **The DG Morse complex with classical coefficients vanishes away from the Morse indices.** With
+coefficients in a local system `L` on `Y`, concentrated in degree zero, the DG Morse complex
+vanishes in every degree `n` such that no critical point has Morse index `-n`: a chain of degree `n`
+takes at each critical point `x` a value of degree `n + ind x` in the fibre, which is zero unless
+`n + ind x = 0`. -/
+theorem isZero_dgMorseComplex_X_classical_of_forall_ne {n : ℤ}
+    (hn : ∀ p : criticalPoints 𝓘(ℝ, E) f, (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) ≠ -n) :
+    CategoryTheory.Limits.IsZero
+      ((hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L)).X n) := by
+  rw [ModuleCat.isZero_iff_subsingleton]
+  set e := twistedCochainComplexXEquiv (hX.barraudCorneaCocycle hf hdense hθ hc S).mem_graded
+    (hX.barraudCorneaCocycle hf hdense hθ hc S).twisting (isDGRightModule_fiber L) n
+  refine ⟨fun g g' ↦ e.injective (Subtype.ext (funext fun p ↦ ?_))⟩
+  -- At `p` every chain takes a value in the piece of degree `n + ind p ≠ 0` of the trivial grading.
+  have h₀ (g) : (e g : criticalPoints 𝓘(ℝ, E) f → L.obj (FundamentalGroupoid.mk y₀)) p = 0 :=
+    ((mem_trivialGrading_iff R _).1 (mem_twistedTotalGrading_iff.1 (e g).property p)).resolve_left
+      fun h ↦ hn p (by omega)
+  rw [h₀ g, h₀ g']
+
+/-- **DG Morse homology with classical coefficients vanishes below minus the dimension.** With
+coefficients in a local system `L` on `Y`, concentrated in degree zero, the DG Morse homology
+vanishes in the degrees below minus the dimension of `M`, where the complex itself vanishes since
+no critical point has Morse index above the dimension. -/
+theorem isZero_homology_dgMorseComplex_classical_of_lt_neg_finrank {n : ℤ}
+    (hn : n < -(Module.finrank ℝ E : ℤ)) :
+    CategoryTheory.Limits.IsZero
+      ((hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L)).homology n) :=
+  CategoryTheory.ShortComplex.isZero_homology_of_isZero_X₂ _
+    (isZero_dgMorseComplex_X_classical_of_forall_ne hf hdense hθ hc S L fun p ↦ by
+      have : manifoldMorseIndex 𝓘(ℝ, E) f (p : M) ≤ Module.finrank ℝ E :=
+        manifoldMorseIndex_le_finrank
+      omega)
+
+/-- **DG Morse homology with classical coefficients vanishes in positive degrees.** With
+coefficients in a local system `L` on `Y`, concentrated in degree zero, the DG Morse homology
+vanishes in positive degrees, where the complex itself vanishes since no critical point has
+negative Morse index. -/
+theorem isZero_homology_dgMorseComplex_classical_of_pos {n : ℤ} (hn : 0 < n) :
+    CategoryTheory.Limits.IsZero
+      ((hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L)).homology n) :=
+  CategoryTheory.ShortComplex.isZero_homology_of_isZero_X₂ _
+    (isZero_dgMorseComplex_X_classical_of_forall_ne hf hdense hθ hc S L fun _ ↦ by omega)
+
+end Vanishing
 
 end IsAdaptedPseudoGradient
 
