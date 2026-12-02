@@ -24,8 +24,8 @@ divergence.
 * `TauCeti.integrable_llr_of_ae_le`: for finite measures `μ ≪ ν`, the log-likelihood ratio
   `llr μ ν` is `μ`-integrable as soon as it is bounded above by a `μ`-integrable function.
 * `TauCeti.ae_llr_le_log_of_le_smul`, `TauCeti.klDiv_ne_top_of_le_smul`: for `μ ≤ c • ν`, the
-  log-likelihood ratio is at most `log c`, and for finite measures the relative entropy
-  `klDiv μ ν` is finite.
+  log-likelihood ratio is at most `log c` `μ`-almost everywhere, and for finite measures the
+  relative entropy `klDiv μ ν` is finite.
 * `TauCeti.klDiv_le_ofReal_log_of_le_smul`: for probability measures with `μ ≤ c • ν`, the
   relative entropy `klDiv μ ν` is at most `log c`.
 -/
@@ -91,8 +91,9 @@ theorem integrable_llr_of_ae_le [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμν
 
 /-- If `μ ≤ c • ν`, then `dμ/dν ≤ c`, so the log-likelihood ratio `llr μ ν` is at most `log c`
 almost everywhere for `μ`. For `c = 0` the measure `μ` is zero and the claim is vacuous. -/
-theorem ae_llr_le_log_of_le_smul [IsFiniteMeasure μ] [SigmaFinite ν] {c : ℝ≥0}
+theorem ae_llr_le_log_of_le_smul [SigmaFinite ν] {c : ℝ≥0}
     (h : μ ≤ c • ν) : ∀ᵐ x ∂μ, llr μ ν x ≤ log c := by
+  have : SigmaFinite μ := Measure.sigmaFinite_of_le (c • ν) h
   rcases eq_or_ne c 0 with rfl | hc0
   · have hμ : μ = 0 := le_antisymm (by simpa using h) (Measure.zero_le μ)
     simp [hμ]
@@ -105,7 +106,7 @@ theorem ae_llr_le_log_of_le_smul [IsFiniteMeasure μ] [SigmaFinite ν] {c : ℝ�
   have hrn : ∀ᵐ x ∂μ, μ.rnDeriv ν x ≤ c := by
     refine hac.ae_le ?_
     filter_upwards [Measure.rnDeriv_le_one_of_le hinv,
-      Measure.rnDeriv_smul_left_of_ne_top μ ν (ENNReal.inv_ne_top.2 hc0')] with x h1 h2
+      Measure.rnDeriv_smul_left_of_ne_top' μ ν (ENNReal.inv_ne_top.2 hc0')] with x h1 h2
     rw [h2, Pi.smul_apply, smul_eq_mul, ENNReal.inv_mul_le_iff hc0' ENNReal.coe_ne_top] at h1
     simpa using h1
   filter_upwards [hrn, Measure.rnDeriv_pos hac] with x hx hpos

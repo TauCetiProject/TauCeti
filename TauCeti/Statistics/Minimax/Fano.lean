@@ -38,7 +38,8 @@ measure `Q` from which every divergence is finite. The proof: with `a j` the pro
 to `Q` rules out the junk values of `klBin` at reference mass `0` or `1`.
 
 The **compensation identity** `M⁻¹ ∑ j, klDiv (P j) Q = I + klDiv Pbar Q`, valid in `ℝ≥0∞` for
-every probability measure `Q`, shows that the uniform mixture is the reference law that
+a nonempty family (`M ≥ 1`) of probability measures `P j` and every probability measure `Q`,
+shows that the uniform mixture is the reference law that
 minimizes the average divergence.
 
 With the reduction of estimation to testing (`TauCeti.Statistics.Minimax.ReductionToTesting`)
@@ -60,7 +61,7 @@ parameters by at least `s`.
   measures each divergence from the mixture, and hence their average, is finite.
 * `TauCeti.klDiv_uniformMixture_le_ofReal_log`, `TauCeti.mutualInfoUniform_le_ofReal_log`: each
   divergence from the mixture, and hence the mutual information, is at most `log M`.
-* `TauCeti.inv_mul_sum_klDiv_eq`: the compensation identity.
+* `TauCeti.inv_mul_sum_klDiv_eq`: the compensation identity, for a nonempty family.
 * `TauCeti.mutualInfoUniform_le`: the mutual information is at most the average divergence from
   any probability measure.
 * `TauCeti.fano_average_of_klDiv_ne_top`: Fano's inequality for the average error, with a
@@ -239,9 +240,10 @@ theorem mutualInfoUniform_const (μ : Measure X) [SigmaFinite μ] :
   have : NeZero M := ⟨hM.ne'⟩
   simp [mutualInfoUniform_def]
 
-/-- **Compensation identity.** For every probability measure `Q`, the average divergence of the
-laws from `Q` is the mutual information plus the divergence of the uniform mixture from `Q`. Both
-sides may be infinite. -/
+/-- **Compensation identity.** For a nonempty family (`1 ≤ M`) of probability measures `P j` and
+every probability measure `Q`, the average divergence of the laws from `Q` is the mutual
+information plus the divergence of the uniform mixture from `Q`. Both sides may be infinite. The
+family must be nonempty: for `M = 0` the left side is `0` but the right side is not. -/
 theorem inv_mul_sum_klDiv_eq (hM : 1 ≤ M) (Q : Measure X) [IsProbabilityMeasure Q] :
     (M : ℝ≥0∞)⁻¹ * ∑ j, klDiv (P j) Q = mutualInfoUniform P + klDiv (uniformMixture P) Q := by
   have : NeZero M := ⟨by omega⟩
@@ -320,7 +322,7 @@ theorem fano_average_of_klDiv_ne_top {M : ℕ} (hM : 2 ≤ M) (P : Fin M → Mea
       ((Measure.ofReal_klBin_le_klDiv _ _ {j}).trans (klDiv_comp_right_le _ _ ψ))
   have ha (j : Fin M) : a j ∈ Icc 0 1 := ⟨measureReal_nonneg, measureReal_le_one⟩
   have hdom (j : Fin M) : (a j, b j) ∈ Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} :=
-    Measure.mem_klBin_domain_of_absolutelyContinuous (hac j) (measurableSet_singleton j)
+    Measure.mem_klBin_domain_of_absolutelyContinuous (hac j) {j}
   have hb : ∑ j, b j = 1 := by
     rw [sum_measureReal_singleton]
     simp

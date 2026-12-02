@@ -385,12 +385,25 @@ theorem ofReal_klBin_le_klDiv {X : Type*} [MeasurableSpace X] (P Q : Measure X)
   rwa [hlaw P, hlaw Q, klDiv_bernoulliMeasure (measurableSet_singleton (1 : ℝ)) rfl
     (by norm_num) hp ⟨hq₀, hq₁⟩] at hle
 
-/-- For probability measures `μ ≪ ν` and a measurable set `s`, the pair of masses
+/-- For probability measures `μ ≪ ν` and any set `s`, the pair of masses
 `(μ.real s, ν.real s)` lies in the domain of joint convexity of `klBin` (`TauCeti.convexOn_klBin`):
-absolute continuity rules out a reference mass `0` or `1` unless the two masses agree. -/
+absolute continuity rules out a reference mass `0` or `1` unless the two masses agree. The set
+need not be measurable: its masses are those of a common measurable hull for `μ + ν`. -/
 theorem mem_klBin_domain_of_absolutelyContinuous {α : Type*} [MeasurableSpace α]
-    {μ ν : Measure α} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (h : μ ≪ ν) {s : Set α}
-    (hs : MeasurableSet s) : (μ.real s, ν.real s) ∈ Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} := by
+    {μ ν : Measure α} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (h : μ ≪ ν)
+    (s : Set α) : (μ.real s, ν.real s) ∈ Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} := by
+  have hfin : (μ + ν) s ≠ ∞ := measure_ne_top _ _
+  have hμ : μ.real s = μ.real (toMeasurable (μ + ν) s) := by
+    simpa [Measure.real] using
+      congrArg ENNReal.toReal
+        (Measure.measure_toMeasurable_add_inter_left MeasurableSet.univ hfin).symm
+  have hν : ν.real s = ν.real (toMeasurable (μ + ν) s) := by
+    simpa [Measure.real] using
+      congrArg ENNReal.toReal
+        (Measure.measure_toMeasurable_add_inter_right MeasurableSet.univ hfin).symm
+  rw [hμ, hν]
+  have hs : MeasurableSet (toMeasurable (μ + ν) s) := measurableSet_toMeasurable _ _
+  generalize toMeasurable (μ + ν) s = s at hs ⊢
   rcases (measureReal_nonneg : 0 ≤ ν.real s).eq_or_lt with hb0 | hb0
   · have h0 : μ.real s = 0 := by simp [Measure.real, h ((measureReal_eq_zero_iff).1 hb0.symm)]
     exact .inr (.inl (Prod.ext h0 hb0.symm))
