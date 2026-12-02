@@ -1033,27 +1033,6 @@ private theorem coe_typeABoxTensorTorusRho₂Rho₁TypeAEquiv_symm_apply (ψ : C
     ((typeABoxTensorTorusRho₂Rho₁TypeAEquiv C n).symm ψ : C.Gen n → R) = Sum.elim (0 : G → R) ψ :=
   rfl
 
-omit [CharP R 2] in
-/-- The rank argument behind both rank formulas for the filling with `M₀`. When a square-zero
-endomorphism `d`, transported along `e` to the row vectors on `X`, reads a row vector along an
-injection `t`, applies `D` and extends by zero along an injection `s`, its image has dimension
-`rank D`, so its homology has dimension `|X| - 2 rank D`. -/
-private theorem finrank_homology_add_two_mul_rank_of_conj {B X r c : Type*} [AddCommGroup B]
-    [Module R B] [Fintype X] [Fintype r] (d : B →ₗ[R] B) (hd : d ∘ₗ d = 0)
-    (e : B ≃ₗ[R] (X → R)) (D : Matrix r c R) {s : c → X} {t : r → X}
-    (hs : Function.Injective s) (ht : Function.Injective t)
-    (hconj : (e : B →ₗ[R] X → R) ∘ₗ d ∘ₗ (e.symm : (X → R) →ₗ[R] B) =
-      Function.ExtendByZero.linearMap R R s ∘ₗ D.vecMulLinear ∘ₗ LinearMap.funLeft R R t) :
-    Module.finrank R (d.homology hd) + 2 * D.rank = Fintype.card X := by
-  have : FiniteDimensional R B := e.symm.finiteDimensional
-  have : Finite c := Finite.of_injective s hs
-  have hR : Module.finrank R (LinearMap.range d) = D.rank := by
-    rw [LinearMap.finrank_range_eq_of_conj e d D.vecMulLinear (Function.extend_injective hs _)
-      (LinearMap.funLeft_surjective_of_injective R R _ ht) hconj, ← Matrix.mulVecLin_transpose,
-      Matrix.finrank_range_mulVecLin, Matrix.rank_transpose]
-  rw [← hR, LinearMap.finrank_homology_add_two_mul_finrank_range, e.finrank_eq,
-    Module.finrank_fintype_fun_eq_card]
-
 /-- **The homology of the filling with `M₀`.** Away from the framing `2τ`, and when the vertical and
 horizontal arrows have positive lengths, the homology of `M₀ ⊠ N` has dimension
 `∑ ℓ(v) + ∑ ℓ(h) + |n - 2τ| - 2 rank D`, for the matrix `D` of the filling
@@ -1085,8 +1064,10 @@ theorem finrank_homology_torusRho₂Rho₁TypeA_typeD_add_two_mul_rank (hn : n �
       funext (LinearMap.funLeft_apply R R _ ψ)
     simp [T, D, hf]
   -- So its image is the image of `D` under the injective extension `T`.
-  rw [finrank_homology_add_two_mul_rank_of_conj d _ e D (chainStart_injective C n hv hn)
-    (chainEnd_injective C n hh hn) hconj]
+  rw [← Matrix.rank_transpose, ← Matrix.finrank_range_mulVecLin, Matrix.mulVecLin_transpose,
+    LinearMap.finrank_homology_add_two_mul_finrank_range_of_conj d _ e D.vecMulLinear
+      (Function.extend_injective (chainStart_injective C n hv hn) _)
+      (LinearMap.funLeft_surjective_of_injective R R _ (chainEnd_injective C n hh hn)) hconj]
   simp [add_assoc]
 
 variable (R) in
@@ -1197,13 +1178,14 @@ theorem finrank_homology_torusRho₂Rho₁TypeA_boundedTypeD_add_two_mul_rank
     have hf : LinearMap.funLeft R R (boundedChainEnd C hh) ψ = ψ ∘ boundedChainEnd C hh :=
       funext (LinearMap.funLeft_apply R R _ ψ)
     rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe, he,
-      typeABoxDifferential_torusRho₂Rho₁TypeA_boundedTypeD_boundedLift C hv hh, boundedLift_comp,
-      LinearMap.comp_apply, LinearMap.comp_apply, hf]
-    -- Both sides extend `(ψ ∘ boundedChainEnd) ᵥ* D` by zero from the chain starts.
-    rfl
+      typeABoxDifferential_torusRho₂Rho₁TypeA_boundedTypeD_boundedLift C hv hh, boundedLift_comp]
+    funext y
+    simp [T, D, hf]
   -- So its image is the image of `D` under the injective extension `T`.
-  rw [finrank_homology_add_two_mul_rank_of_conj d _ e D (boundedChainStart_injective C hv)
-    (boundedChainEnd_injective C hh) hconj]
+  rw [← Matrix.rank_transpose, ← Matrix.finrank_range_mulVecLin, Matrix.mulVecLin_transpose,
+    LinearMap.finrank_homology_add_two_mul_finrank_range_of_conj d _ e D.vecMulLinear
+      (Function.extend_injective (boundedChainStart_injective C hv) _)
+      (LinearMap.funLeft_surjective_of_injective R R _ (boundedChainEnd_injective C hh)) hconj]
   simp [add_assoc]
 
 variable (R) in
