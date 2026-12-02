@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.TotalVariation
 import TauCeti.Analysis.Distribution.TestFunction.NormDuality
-import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 
 /-!
 # Multiplication of a function of bounded variation by a smooth function
@@ -23,7 +22,6 @@ bounded variation on `Ω` into one of bounded variation on the whole space.
 
 ## Main results
 
-* `TestFunction.exists_divergence_smul_eq`: the bounded test field for the divergence product rule.
 * `TauCeti.totalVariationOn_mul_le`: the variation of `χ u` for a smooth bounded `χ`.
 * `TauCeti.totalVariationOn_top_mul_le`: the variation on the whole space of `χ u` for a smooth
   cutoff `χ` supported in `Ω` with bounded derivative.
@@ -37,41 +35,6 @@ bounded variation on `Ω` into one of bounded variation on the whole space.
 public section
 
 noncomputable section
-
-namespace TestFunction
-
-open Function Set TopologicalSpace
-open scoped ContDiff Distributions
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-
-/-- A smooth bounded multiplier sends a test vector field to the specified open region,
-with pointwise value `χ x • φ x`, a controlled norm and the divergence product rule. -/
-theorem exists_divergence_smul_eq {W U : Opens E} (φ : 𝓓(W, E))
-    (hφ : ∀ x, ‖φ x‖ ≤ 1) {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ)
-    {c : ℝ} (hχc : ∀ x, |χ x| ≤ c) (hU : tsupport χ ∩ W ⊆ U) :
-    ∃ (ψ : 𝓓(U, E)) (η : 𝓓(U, ℝ)), (∀ x, ψ x = χ x • φ x) ∧
-      (∀ x, ‖ψ x‖ ≤ c) ∧
-      (∀ x, η x = fderiv ℝ χ x (φ x)) ∧
-      ∀ x, divergenceCLM ψ x = χ x * divergenceCLM φ x + η x := by
-  obtain ⟨ψ, hψ⟩ := TestFunction.exists_coe_eq_clm_apply_of_tsupport_inter_subset
-    (A := fun x ↦ χ x • ContinuousLinearMap.id ℝ E) (hχ.smul contDiff_const)
-    ((inter_subset_inter_left _ (tsupport_smul_subset_left χ fun _ ↦ ContinuousLinearMap.id ℝ E)
-      ).trans hU) φ
-  obtain ⟨η, hη⟩ := TestFunction.exists_coe_eq_clm_apply_of_tsupport_inter_subset
-    (hχ.fderiv_right le_rfl) ((inter_subset_inter_left _ (tsupport_fderiv_subset ℝ)).trans hU) φ
-  have hψ' : (ψ : E → E) = fun x ↦ χ x • φ x := by
-    funext x
-    simp [hψ]
-  refine ⟨ψ, η, fun x ↦ congrFun hψ' x, ?_, fun x ↦ congrFun hη x, fun x ↦ ?_⟩
-  · intro x
-    rw [hψ', norm_smul, Real.norm_eq_abs]
-    exact (mul_le_of_le_one_right (abs_nonneg _) (hφ x)).trans (hχc x)
-  · rw [divergenceCLM_apply, divergenceCLM_apply, hψ', hη,
-      TauCeti.trace_fderiv_smul (hχ.differentiable (by simp) x)
-        (φ.contDiff.differentiable (by simp) x)]
-
-end TestFunction
 
 namespace TauCeti
 
