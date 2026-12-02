@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Kernel.Invariance
+import TauCeti.Data.Set.Pi
+import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Kernel.Invariance
 
 /-!
@@ -107,6 +110,7 @@ instance isMarkovKernel_glauber [Nonempty V] {π : Measure (V → A)} [IsFiniteM
 /-- The Glauber dynamics satisfies detailed balance with respect to `π`. No finiteness of `π` is
 needed. -/
 theorem isReversible_glauber (π : Measure (V → A)) : π.glauber.IsReversible π := by
+  classical
   rw [Kernel.isReversible_iff_singleton]
   intro x y
   rcases eq_or_ne x y with rfl | hxy
@@ -117,22 +121,13 @@ theorem isReversible_glauber (π : Measure (V → A)) : π.glauber.IsReversible 
   simp_rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun v _ ↦ ?_
   -- `y` agrees with `x` off `v` exactly when `x` agrees with `y` off `v`.
-  have hmem (x y : V → A) :
-      y ∈ (({v}ᶜ : Set V).pi fun w ↦ {x w}) ↔ ∀ w ≠ v, y w = x w := by
-    simp [Set.mem_pi]
-  rw [cond_apply (to_countable _).measurableSet, cond_apply (to_countable _).measurableSet]
   by_cases hy : y ∈ (({v}ᶜ : Set V).pi fun w ↦ {x w})
   · -- Then both conditioning events are the same set, containing both configurations.
-    have hx : x ∈ (({v}ᶜ : Set V).pi fun w ↦ {y w}) :=
-      (hmem y x).2 fun w hw ↦ ((hmem x y).1 hy w hw).symm
-    have hB : (({v}ᶜ : Set V).pi fun w ↦ {y w}) = ({v}ᶜ : Set V).pi fun w ↦ {x w} :=
-      pi_congr rfl fun w hw ↦ by rw [(hmem x y).1 hy w hw]
-    rw [inter_singleton_of_mem hy, inter_singleton_of_mem hx, hB]
+    simp only [cond_apply_singleton, hy, mem_pi_singleton_comm.1 hy, ite_true]
+    rw [pi_singleton_eq_of_mem hy]
     ac_rfl
   · -- Otherwise neither configuration is reachable from the other through the site `v`.
-    have hx : x ∉ (({v}ᶜ : Set V).pi fun w ↦ {y w}) := fun hx ↦
-      hy <| (hmem x y).2 fun w hw ↦ ((hmem y x).1 hx w hw).symm
-    simp [inter_singleton_eq_empty.2 hy, inter_singleton_eq_empty.2 hx]
+    simp [cond_apply_singleton, hy, mem_pi_singleton_comm.not.1 hy]
 
 /-- For a finite measure `π` and at least one site, `π` is invariant under its Glauber
 dynamics. -/
@@ -157,15 +152,12 @@ dynamics exactly when every other configuration that agrees with `x` off a singl
 theorem glauber_apply_eq_dirac_iff [Nonempty V] (π : Measure (V → A)) [IsFiniteMeasure π]
     (x : V → A) : π.glauber x = dirac x ↔
       ∀ v, ∀ y ∈ ({v}ᶜ : Set V).pi (fun w ↦ {x w}), y ≠ x → π {y} = 0 := by
-  have hcard : (Fintype.card V : ℝ≥0∞)⁻¹ ≠ 0 := ENNReal.inv_ne_zero.2 (by simp)
+  classical
   constructor
   · intro h v y hy hyx
-    have hzero := glauber_apply_singleton_of_ne π hyx.symm
-    rw [h, dirac_apply, indicator_of_notMem (mem_singleton_iff.not.2 hyx.symm), eq_comm,
-      mul_eq_zero, or_iff_right hcard, Finset.sum_eq_zero_iff] at hzero
-    have hv := hzero v (Finset.mem_univ v)
-    rwa [cond_apply (to_countable _).measurableSet, inter_singleton_of_mem hy, mul_eq_zero,
-      or_iff_right (ENNReal.inv_ne_zero.2 (measure_ne_top π _))] at hv
+    have hzero : ∑ v, π[{y} | ({v}ᶜ : Set V).pi fun w ↦ {x w}] = 0 := by
+      simpa [h, hyx.symm] using (glauber_apply_singleton_of_ne π hyx.symm).symm
+    simpa [cond_apply_singleton, hy] using Finset.sum_eq_zero_iff.1 hzero v (Finset.mem_univ v)
   · intro h
     -- Every configuration other than `x` receives no mass from `x`.
     have hcompl : π.glauber x {x}ᶜ = 0 := by
@@ -173,12 +165,11 @@ theorem glauber_apply_eq_dirac_iff [Nonempty V] (π : Measure (V → A)) [IsFini
       intro y hy
       rw [glauber_apply_singleton_of_ne π (Ne.symm hy)]
       refine mul_eq_zero_of_right _ (Finset.sum_eq_zero fun v _ ↦ ?_)
-      rw [cond_apply (to_countable _).measurableSet]
-      by_cases hyv : y ∈ ({v}ᶜ : Set V).pi (fun w ↦ {x w})
-      · rw [inter_singleton_of_mem hyv, h v y hyv hy, mul_zero]
-      · rw [inter_singleton_of_notMem hyv, measure_empty, mul_zero]
-    rw [← restrict_eq_self_of_ae_mem (measure_eq_zero_iff_ae_notMem.1 hcompl |>.mono
-        fun y hy ↦ not_not.1 hy), restrict_singleton,
-      (prob_compl_eq_zero_iff (measurableSet_singleton x)).1 hcompl, one_smul]
+      rw [cond_apply_singleton]
+      split_ifs with hyv
+      · rw [h v y hyv hy, mul_zero]
+      · rfl
+    exact eq_dirac_of_measure_singleton_eq_one
+      ((prob_compl_eq_zero_iff (measurableSet_singleton x)).1 hcompl)
 
 end MeasureTheory.Measure
