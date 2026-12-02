@@ -218,4 +218,12 @@ instance instIsAbelianGaloisHostFieldRat (s : ℕ) : IsAbelianGalois ℚ (P.host
 instance instIsAbelianGaloisHostField (s : ℕ) : IsAbelianGalois P.baseField (P.hostField s) :=
   IsCyclotomicExtension.isAbelianGalois {P.q₁ s} P.baseField (P.hostField s)
 
+/-- Complex conjugation in the host negates the image of the quadratic generator. -/
+theorem complexConj_algebraMap_baseRoot (s : ℕ) :
+    IsCMField.complexConj (P.hostField s) (algebraMap P.baseField (P.hostField s) P.baseRoot) =
+      -(algebraMap P.baseField (P.hostField s) P.baseRoot) := by
+  apply (P.hostField s).val.injective
+  rw [IsCMField.complexEmbedding_complexConj _ (P.hostField s).val.toRingHom, map_neg]
+  exact P.conj_baseRoot
+
 end TauCeti.OneSidedBound.Parameters

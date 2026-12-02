@@ -193,6 +193,11 @@ theorem mul_complexConj_eq_one_of_pow_eq {β x : K} {n : ℕ} (hn : n ≠ 0) (h�
   rw [map_mul, complexEmbedding_complexConj, h, map_one,
     mul_inv_cancel₀ ((map_ne_zero φ).2 hβ0)]
 
+/-- Complex conjugation inverts roots of unity in a CM field. -/
+theorem complexConj_eq_inv_of_pow_eq_one {ζ : K} {n : ℕ} (hn : n ≠ 0) (hζ : ζ ^ n = 1) :
+    complexConj K ζ = ζ⁻¹ :=
+  eq_inv_of_mul_eq_one_right (mul_complexConj_eq_one_of_pow_eq hn hζ (by simp))
+
 /-- A root of unity `ζ` in the ring of integers of a CM field satisfies `ζ * conj ζ = 1`. -/
 theorem mul_ringOfIntegersComplexConj_eq_one_of_pow_eq_one {ζ : 𝓞 K} {n : ℕ} (hn : n ≠ 0)
     (hζ : ζ ^ n = 1) : ζ * ringOfIntegersComplexConj K ζ = 1 := by
