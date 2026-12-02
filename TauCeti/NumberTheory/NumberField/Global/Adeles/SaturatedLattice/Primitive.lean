@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.SaturatedLattice
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.SaturatedLattice.Basic
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FrameSaturation
 
@@ -27,7 +27,7 @@ namespace NumberField.FiniteAdeleRing
 
 /-- A basis matrix `B` for the saturation of `U` with respect to `H` has an integral left
 inverse after applying `H`. -/
-theorem exists_integral_leftInverse_mul_of_span_col_eq_saturatedLattice
+theorem exists_integral_mul_eq_one_of_span_col_eq_saturatedLattice
     {E κ ι n : Type*} [Field E] [NumberField E] [Fintype κ] [Fintype ι] [Finite n]
     [DecidableEq n] {U : Submodule E (κ → E)} {H : Matrix ι κ 𝔸ᶠ[E]}
     {B : Matrix κ n 𝔸ᶠ[E]} (hB : ∃ L : Matrix n κ 𝔸ᶠ[E], L * B = 1)
@@ -35,11 +35,9 @@ theorem exists_integral_leftInverse_mul_of_span_col_eq_saturatedLattice
     ∃ L : Matrix n ι 𝔸ᶠ[E], (∀ i j, L i j ∈ integralAdeles (𝓞 E) E) ∧ L * (H * B) = 1 := by
   let : Fintype n := Fintype.ofFinite n
   obtain ⟨L, hL⟩ := hB
-  have hcol j : B.col j ∈ saturatedLattice U H :=
-    hspan ▸ Submodule.subset_span (Set.mem_range_self j)
-  apply IsDedekindDomain.FiniteAdeleRing.exists_mul_eq_one_of_reflects_integrality (H * B)
-  · intro i j
-    simpa only [← col_mul_eq_mulVec_col, col_apply] using (mem_saturatedLattice.1 (hcol j)).2 i
+  have hcol := col_mem_saturatedLattice_of_span_col_le hspan.le
+  apply exists_integral_mul_eq_one_of_reflects_integrality (H * B)
+    (mul_apply_mem_integralAdeles_of_col_mem_saturatedLattice hcol)
   intro v hv
   let T : Submodule 𝔸ᶠ[E] (κ → 𝔸ᶠ[E]) := Submodule.span 𝔸ᶠ[E]
     ((fun (x : κ → E) i ↦ algebraMap E 𝔸ᶠ[E] (x i)) '' (U : Set (κ → E)))

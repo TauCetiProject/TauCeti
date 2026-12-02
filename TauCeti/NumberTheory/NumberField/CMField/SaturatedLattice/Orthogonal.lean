@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.SaturatedLattice
+public import TauCeti.NumberTheory.NumberField.CMField.SaturatedLattice.Basic
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.NumberTheory.NumberField.CMField.OrthogonalComplement
 import TauCeti.NumberTheory.NumberField.Global.Adeles.SaturatedLattice.Primitive
@@ -45,26 +45,17 @@ private theorem conjTranspose_mul_eq_zero_of_col_mem_saturatedLattice
   let X : Matrix κ (Fin (Module.finrank E U)) E := of fun i j ↦ (b j : κ → E) i
   let Y : Matrix κ (Fin (Module.finrank E W)) E := of fun i j ↦ (c j : κ → E) i
   let a := algebraMap E 𝔸ᶠ[E]
-  have hX : ∀ j, ∃ v, X.map a *ᵥ v = B.col j := by
-    intro j
-    have hj := (mem_saturatedLattice.1 (hB j)).1
-    rw [U.span_image_algebraMap_eq_range_mulVecLin b, LinearMap.mem_range] at hj
-    exact hj
-  have hY : ∀ j, ∃ v, Y.map a *ᵥ v = C.col j := by
-    intro j
-    have hj := (mem_saturatedLattice.1 (hC j)).1
-    rw [W.span_image_algebraMap_eq_range_mulVecLin c, LinearMap.mem_range] at hj
-    exact hj
-  choose u hu using hX
-  choose v hv using hY
-  have hBeq : X.map a * of (fun i j ↦ u j i) = B := funext₂ fun i j ↦ congrFun (hu j) i
-  have hCeq : Y.map a * of (fun i j ↦ v j i) = C := funext₂ fun i j ↦ congrFun (hv j) i
-  have hXY : (X.map a)ᴴ * Y.map a = 0 := by
+  obtain ⟨P, hBeq : X.map a * P = B⟩ :=
+    exists_mul_eq_of_range_le fun j ↦ ((mem_saturatedLattice_iff_mem_range_mulVecLin b).1 (hB j)).1
+  obtain ⟨Q, hCeq : Y.map a * Q = C⟩ :=
+    exists_mul_eq_of_range_le fun j ↦ ((mem_saturatedLattice_iff_mem_range_mulVecLin c).1 (hC j)).1
+  have hXY₀ : Xᴴ * Y = 0 := by
     refine Matrix.ext fun i j ↦ ?_
-    simpa only [Matrix.mul_apply, conjTranspose_apply, map_apply, X, Y, of_apply, dotProduct,
-      Function.comp_apply, map_sum, map_mul, map_zero, Matrix.zero_apply, a,
-      ← finiteAdeleConj_apply, finiteAdeleConj_algebraMap] using
-      congrArg a (horth (b i) (b i).property (c j) (c j).property)
+    rw [Matrix.mul_apply', Matrix.zero_apply]
+    exact horth (b i) (b i).property (c j) (c j).property
+  have hXY : (X.map a)ᴴ * Y.map a = 0 := by
+    rw [← conjTranspose_map a (algebraMap_star_comm (R := E) (A := 𝔸ᶠ[E])),
+      ← Matrix.map_mul, hXY₀, Matrix.map_zero _ (map_zero a)]
   rw [← hBeq, ← hCeq, conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (X.map a)ᴴ,
     hXY, Matrix.zero_mul, Matrix.mul_zero]
 
@@ -86,18 +77,15 @@ theorem latticeDiscriminant_saturatedLattice_eq_of_orthogonal [DecidableEq κ]
   have hB := exists_mul_map_mul_eq_one_of_linearIndependent_col hx a
   have hC := exists_mul_map_mul_eq_one_of_linearIndependent_col hy b
   obtain ⟨L, hLint, hL⟩ :=
-    exists_integral_leftInverse_mul_of_span_col_eq_saturatedLattice (B := B) hB hxspan
+    exists_integral_mul_eq_one_of_span_col_eq_saturatedLattice (B := B) hB hxspan
   obtain ⟨L', hL'int, hL'⟩ :=
-    exists_integral_leftInverse_mul_of_span_col_eq_saturatedLattice (B := C) hC hyspan
-  have hcol {V : Submodule E (κ → E)} {r : ℕ} {D : Matrix κ (Fin r) 𝔸ᶠ[E]}
-      (h : Submodule.span (integralAdeles (𝓞 E) E) (Set.range D.col) = saturatedLattice V H) (j) :
-      D.col j ∈ saturatedLattice V H := h ▸ Submodule.subset_span (Set.mem_range_self j)
-  have hint {V : Submodule E (κ → E)} {r : ℕ} {D : Matrix κ (Fin r) 𝔸ᶠ[E]}
-      (h : ∀ j, D.col j ∈ saturatedLattice V H) (i j) :
-      (H * D) i j ∈ integralAdeles (𝓞 E) E := by
-    simpa only [← col_mul_eq_mulVec_col, col_apply] using (mem_saturatedLattice.1 (h j)).2 i
+    exists_integral_mul_eq_one_of_span_col_eq_saturatedLattice (B := C) hC hyspan
+  have hBcol := col_mem_saturatedLattice_of_span_col_le hxspan.le
+  have hCcol := col_mem_saturatedLattice_of_span_col_le hyspan.le
+  have hBint := mul_apply_mem_integralAdeles_of_col_mem_saturatedLattice hBcol
+  have hCint := mul_apply_mem_integralAdeles_of_col_mem_saturatedLattice hCcol
   have hBC : Bᴴ * C = 0 :=
-    conjTranspose_mul_eq_zero_of_col_mem_saturatedLattice horth (hcol hxspan) (hcol hyspan)
+    conjTranspose_mul_eq_zero_of_col_mem_saturatedLattice horth hBcol hCcol
   have hgram {r s : ℕ} (D : Matrix κ (Fin r) 𝔸ᶠ[E]) (F : Matrix κ (Fin s) 𝔸ᶠ[E]) :
       (H * D)ᴴ * (1 : Matrix κ κ 𝔸ᶠ[E]) * (H * F) = Dᴴ * F := by
     rw [Matrix.mul_one, conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Hᴴ, hH,
@@ -105,11 +93,9 @@ theorem latticeDiscriminant_saturatedLattice_eq_of_orthogonal [DecidableEq κ]
   have hone (i j : κ) : (1 : Matrix κ κ 𝔸ᶠ[E]) i j ∈ integralAdeles (𝓞 E) E := by
     by_cases h : i = j <;> simp [Matrix.one_apply, h]
   have hJ := genIndex_det_eq_genIndex_det_mul_relIndex_sq hone ⟨1, hone, Matrix.one_mul 1⟩
-    (hint (hcol hyspan)) ⟨L', hL'int, hL'⟩ (hint (hcol hxspan))
-    ((hgram B C).trans hBC) (by simpa using hdim)
-    (Or.inl ⟨L, hL⟩)
+    hCint ⟨L', hL'int, hL'⟩ hBint ((hgram B C).trans hBC) (by simpa using hdim) (Or.inl ⟨L, hL⟩)
   have hidx := relIndex_comap_mulVecLin_eq_genIndex_det (F := H * B) (k := H * B)
-    (hint (hcol hxspan)) hLint (hint (hcol hxspan)) (by rw [hL, Matrix.mul_one])
+    hBint hLint hBint (by rw [hL, Matrix.mul_one])
     (by rw [hL, det_one]; exact isUnit_one)
   rw [hgram, hgram, hidx, hL, det_one, map_one, one_pow, mul_one] at hJ
   rw [← hxspan, ← hyspan, latticeDiscriminant_span_col hx, latticeDiscriminant_span_col hy]
