@@ -104,8 +104,16 @@ theorem HasCoeffNormProductGE.of_le_nnNorm_coeff_prod_rescale [IsUltrametricDist
     (H : Fin n → S) (a : Fin n → σ → R) (ha : ∀ i j, ‖a i j‖₊ ≤ 1) (hr : 0 < r)
     (h : r ≤ ‖coeff ν (∏ i, rescale (a i) ((H i : MvPowerSeries σ R) * Θ))‖₊) :
     Θ.HasCoeffNormProductGE S n ν r := by
-  obtain ⟨α, hα, hb⟩ := TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_rescale
-    (fun i ↦ (H i : MvPowerSeries σ R) * Θ) Finset.univ a (fun i _ ↦ ha i) hr h
-  exact hasCoeffNormProductGE_iff.mpr ⟨H, α, hα, hb⟩
+  classical
+  cases n with
+  | zero =>
+    rw [hasCoeffNormProductGE_zero_copies_iff]
+    by_cases hν : ν = 0
+    · exact ⟨hν, by simpa [hν, coeff_one] using h⟩
+    · exact (hr.not_ge (by simpa [coeff_one, hν] using h)).elim
+  | succ n =>
+    obtain ⟨α, hα, hb⟩ := TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_rescale
+      (fun i ↦ (H i : MvPowerSeries σ R) * Θ) Finset.univ_nonempty a (fun i _ ↦ ha i) h
+    exact hasCoeffNormProductGE_iff.mpr ⟨H, α, hα, hb⟩
 
 end MvPowerSeries
