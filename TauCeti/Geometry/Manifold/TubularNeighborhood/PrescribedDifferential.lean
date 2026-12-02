@@ -11,7 +11,7 @@ import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.Riemannian.Invariant
-import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Equivariant
+import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Invariant
 import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
@@ -56,16 +56,22 @@ neighbourhood of the zero section
 
 ## Equivariance
 
-Let a compact Lie group `Γ` act smoothly on `M` and `N`, fixing `i(Q)` and `g(Q)` pointwise, and
-let `A` intertwine the differentials of the action. Then `Ψ` can be chosen `Γ`-equivariant, with
+Let a compact Lie group `Γ` act smoothly on `M` and `N`, and on `Q`, let `i` and `g` be
+equivariant, `a • i q = i (a • q)` and `a • g q = g (a • q)`, so that their images are
+invariant submanifolds such as orbits, and let `A` intertwine the differentials of the action,
+`A (a • q) ∘ d(a •)_{i q} = d(a •)_{g q} ∘ A q`. Then `Ψ` can be chosen `Γ`-equivariant, with
 `Γ`-invariant source (`TauCeti.SmoothEmbedding.exists_equivariant_partialDiffeomorph_mfderiv_eq`).
-Take `Γ`-invariant metrics, obtained by averaging. The differentials of the action at `i q` are
-then isometries fixing the tangent space of `Q`, so the orthogonal representative of the image of
-a normal class under the isotropy representation is the image of its orthogonal representative,
-and isometries intertwine Riemannian exponential maps. Hence both `Φ_M` and `Φ_N` intertwine the
-isotropy representation on the normal bundle with the actions on `M` and `N`, `Φ_M` on the
-invariant disc bundle of an equivariant tubular neighbourhood. Their composite `Ψ` commutes with
-the action, and it is restricted to the largest invariant open subset of its source.
+Take `Γ`-invariant metrics, obtained by averaging. The action of `a` on the normal bundle of `i` is
+the bundle map of the square `(a •) ∘ i = i ∘ (a •)`. The differentials of the action are
+isometries carrying the tangent spaces of `Q` to tangent spaces of `Q`, so the orthogonal
+representative of the image of a normal class is the image of its orthogonal representative, and
+isometries intertwine Riemannian exponential maps. Hence both `Φ_M` and `Φ_N` intertwine the action
+on the normal bundle with the actions on `M` and `N`, `Φ_M` on the invariant disc bundle of an
+equivariant tubular neighbourhood
+(`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_normalExp_normalBundleMap_smul`). Their
+composite `Ψ` commutes with the action, and it is restricted to the largest invariant open subset
+of its source. When `Γ` fixes `i(Q)` and `g(Q)` pointwise, this is the case of the trivial action
+on `Q` (`TauCeti.SmoothEmbedding.exists_equivariant_partialDiffeomorph_mfderiv_eq_of_smul_eq_self`).
 
 ## Main results
 
@@ -74,8 +80,10 @@ the action, and it is restricted to the largest invariant open subset of its sou
 * `TauCeti.SmoothEmbedding.exists_partialDiffeomorph_mfderiv_eq_iff`: the restriction and
   differentials of partial diffeomorphisms along `i` are exactly such data `(g, A)`.
 * `TauCeti.SmoothEmbedding.exists_equivariant_partialDiffeomorph_mfderiv_eq`: for a compact Lie
-  group fixing `i(Q)` and `g(Q)` pointwise and equivariant data `A`, such a partial
-  diffeomorphism which commutes with the action and has invariant source.
+  group, equivariant maps `i` and `g` and equivariant data `A`, such a partial diffeomorphism
+  which commutes with the action and has invariant source.
+* `TauCeti.SmoothEmbedding.exists_equivariant_partialDiffeomorph_mfderiv_eq_of_smul_eq_self`: the
+  same when the group fixes `i(Q)` and `g(Q)` pointwise.
 
 ## References
 
@@ -504,32 +512,39 @@ section Equivariant
 
 variable [RiemannianBundle (fun y : N ↦ TangentSpace K y)]
   [IsContMDiffRiemannianBundle K ∞ F (fun y : N ↦ TangentSpace K y)]
-  {Γ : Type*} [Group Γ] [MulAction Γ M] [MulAction Γ N] [ContMDiffConstSMul K ∞ Γ N]
+  {Γ : Type*} [Group Γ] [MulAction Γ Q] [MulAction Γ M] [MulAction Γ N]
+  [ContMDiffConstSMul K ∞ Γ N]
 
 omit [FiniteDimensional ℝ E] [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   [IsManifold I ∞ Q] [IsManifold J ∞ M] in
-/-- If `Γ` acts by isometries of `M` and `N` fixing `i(Q)` and `g(Q)` pointwise, and `A`
+/-- If `Γ` acts by isometries of `M` and `N`, the maps `i` and `g` are equivariant, and `A`
 intertwines the differentials of the action, then the transported normal exponential intertwines
-the isotropy representation on the normal bundle of `i` with the action on `N`. -/
-private theorem transportedNormalExp_fixedNormalRepresentation
+the action on the normal bundle of `i`, by the maps of the squares `(a • ·) ∘ i = i ∘ (a • ·)`,
+with the action on `N`. -/
+private theorem transportedNormalExp_normalBundleMap_smul
     [RiemannianBundle (fun y : M ↦ TangentSpace J y)] (i : SmoothEmbedding I J ∞ Q M)
-    (hn : (∞ : ℕ∞ω) ≠ 0) (hi : ∀ (a : Γ) q, a • i q = i q) {g : Q → N}
-    (hgΓ : ∀ (a : Γ) q, a • g q = g q)
+    (hn : (∞ : ℕ∞ω) ≠ 0) (hi : ∀ (a : Γ) q, a • i q = i (a • q)) {g : Q → N}
+    (hgΓ : ∀ (a : Γ) q, a • g q = g (a • q))
     (A : ∀ q, TangentSpace J (i q) →L[ℝ] TangentSpace K (g q))
-    (hAΓ : ∀ (a : Γ) q v, A q (mfderiv J J (a • ·) (i q) v) = mfderiv K K (a • ·) (g q) (A q v))
+    (hAΓ : ∀ (a : Γ) q v,
+      A (a • q) (mfderiv J J (a • ·) (i q) v) = mfderiv K K (a • ·) (g q) (A q v))
     (hM : ∀ (a : Γ) (x : M) (v w : TangentSpace J x),
       inner ℝ (mfderiv J J (a • ·) x v) (mfderiv J J (a • ·) x w) = inner ℝ v w)
     (hN : ∀ (a : Γ) (y : N) (v w : TangentSpace K y),
       inner ℝ (mfderiv K K (a • ·) y v) (mfderiv K K (a • ·) y w) = inner ℝ v w)
-    (hd : ∀ (q : Q) (a : Γ), MDifferentiableAt J J (fun x : M ↦ a • x) (i q)) (a : Γ)
-    (p : TotalSpace P (fun q ↦ i.isImmersion.NormalSpace q hn)) :
-    transportedNormalExp (P := P) i hn A
-        ⟨p.proj, i.fixedNormalRepresentation hi p.proj hn (hd p.proj) a p.snd⟩ =
+    (a : Γ) (p : TotalSpace P (fun q ↦ i.isImmersion.NormalSpace q hn)) :
+    transportedNormalExp i hn A
+        (i.normalBundleMap (K' := P) i hn hn (u := fun q : Q ↦ a • q) (v := fun x : M ↦ a • x)
+          (funext (hi a)) p) =
       a • transportedNormalExp i hn A p := by
-  rw [transportedNormalExp, transportedNormalExp,
-    i.normalRepresentative_fixedNormalRepresentation hi p.proj hn (hd p.proj)
-      (fun b ↦ hM b (i p.proj)), hAΓ]
-  exact riemannianExp_mfderiv_smul_of_smul_eq (hN a) (hgΓ a p.proj) _
+  rw [transportedNormalExp, transportedNormalExp, normalBundleMap_apply,
+    i.normalRepresentative_normalMap_smul hi p.proj hn a (hM a (i p.proj))]
+  -- Move the argument of `A (a • q)` from the tangent space at `a • i q` to the one at `i (a • q)`.
+  rw [← apply_eq_of_tangentSpaceCast (fun y (w : TangentSpace J y) ↦
+    Manifold.riemannianExp K N (g (a • p.proj)) (A (a • p.proj) w)) (hi a p.proj) rfl, hAΓ]
+  refine (apply_eq_of_tangentSpaceCast (Manifold.riemannianExp K N) (hgΓ a p.proj) rfl).symm.trans
+    ?_
+  exact riemannianExp_mfderiv_smul (hN a) (g p.proj) _
 
 variable [RiemannianBundle (fun y : M ↦ TangentSpace J y)]
   [IsContMDiffRiemannianBundle J ∞ V (fun y : M ↦ TangentSpace J y)] in
@@ -537,14 +552,16 @@ variable [RiemannianBundle (fun y : M ↦ TangentSpace J y)]
 `M` and `N`. -/
 private theorem exists_equivariant_partialDiffeomorph_mfderiv_eq_of_riemannian [I.Boundaryless]
     [J.Boundaryless] [T2Space M] [Nonempty Q] [SecondCountableTopology M]
-    [SecondCountableTopology N] [TopologicalSpace Γ] [CompactSpace Γ] [ContinuousSMul Γ M]
-    [ContMDiffConstSMul J ∞ Γ M] (i : SmoothEmbedding I J ∞ Q M) (hi : ∀ (a : Γ) q, a • i q = i q)
-    {g : Q → N} (hg : ContMDiff I K ∞ g) (hgi : IsInducing g) (hgΓ : ∀ (a : Γ) q, a • g q = g q)
+    [SecondCountableTopology N] [TopologicalSpace Γ] [CompactSpace Γ] [ContinuousSMul Γ Q]
+    [ContinuousSMul Γ M] [ContMDiffConstSMul J ∞ Γ M] (i : SmoothEmbedding I J ∞ Q M)
+    (hi : ∀ (a : Γ) q, a • i q = i (a • q)) {g : Q → N} (hg : ContMDiff I K ∞ g)
+    (hgi : IsInducing g) (hgΓ : ∀ (a : Γ) q, a • g q = g (a • q))
     {A : ∀ q, TangentSpace J (i q) →L[ℝ] TangentSpace K (g q)}
     (hA : ∀ q, ContMDiffAt I 𝓘(ℝ, V →L[ℝ] F) ∞ (inTangentCoordinates J K i g A q) q)
     (hAinv : ∀ q, (A q).IsInvertible)
     (hAi : ∀ q, (A q).comp (mfderiv I J i q) = mfderiv I K g q)
-    (hAΓ : ∀ (a : Γ) q v, A q (mfderiv J J (a • ·) (i q) v) = mfderiv K K (a • ·) (g q) (A q v))
+    (hAΓ : ∀ (a : Γ) q v,
+      A (a • q) (mfderiv J J (a • ·) (i q) v) = mfderiv K K (a • ·) (g q) (A q v))
     (hM : ∀ (a : Γ) (x : M) (v w : TangentSpace J x),
       inner ℝ (mfderiv J J (a • ·) x v) (mfderiv J J (a • ·) x w) = inner ℝ v w)
     (hN : ∀ (a : Γ) (y : N) (v w : TangentSpace K y),
@@ -563,11 +580,9 @@ private theorem exists_equivariant_partialDiffeomorph_mfderiv_eq_of_riemannian [
   let := i.normalSpaceFiberBundle hn hdim
   let ν : Q → Type _ := fun q ↦ i.isImmersion.NormalSpace q hn
   let : RiemannianBundle ν := ⟨i.normalRiemannianMetric hn⟩
-  have hd (q : Q) (a : Γ) : MDifferentiableAt J J (fun x : M ↦ a • x) (i q) :=
-    ContMDiffConstSMul.mdifferentiable_const_smul (n := ∞) (by simp) a _
   -- `Φ_M`: the equivariant normal-exponential coordinates around the image of `i`, inside `O`.
-  obtain ⟨ΦM, r, hΦM, hr, hsource, hΦMO, -, -, -, hsymm⟩ :=
-    i.exists_partialDiffeomorph_normalExp_fixedNormalRepresentation hi hM hdim hO hiO
+  obtain ⟨ΦM, r, hΦM, -, hr, -, hsource, hΦMO, -, -, -, hsymm⟩ :=
+    i.exists_partialDiffeomorph_normalExp_normalBundleMap_smul hi hM hdim hO hiO
   have hΦMZ (q : Q) : zeroSection P ν q ∈ ΦM.source := by
     rw [hsource]
     exact (norm_zero (E := ν q)).trans_lt (hr q)
@@ -588,7 +603,7 @@ private theorem exists_equivariant_partialDiffeomorph_mfderiv_eq_of_riemannian [
     fun q ↦ ?_⟩
   · rw [hsource]
     rintro _ ⟨q, rfl⟩
-    exact Opens.mem_invariantCore.2 fun a ↦ (hi a q).symm ▸ hsrc (mem_range_self q)
+    exact Opens.mem_invariantCore.2 fun a ↦ (hi a q).symm ▸ hsrc (mem_range_self (a • q))
   · rw [hsource]
     exact hSΨ.trans (inter_subset_left.trans hΦMO)
   · rw [PartialDiffeomorph.restrOpen_target]
@@ -600,7 +615,7 @@ private theorem exists_equivariant_partialDiffeomorph_mfderiv_eq_of_riemannian [
     have hxM : x ∈ ΦM.target := (hSΨ hx).1
     rw [PartialDiffeomorph.coe_restrOpen, PartialDiffeomorph.coe_trans, Function.comp_apply,
       Function.comp_apply, hsymm a x hxM, hΦN]
-    exact transportedNormalExp_fixedNormalRepresentation i hn hi hgΓ A hAΓ hM hN hd a _
+    exact transportedNormalExp_normalBundleMap_smul i hn hi hgΓ A hAΓ hM hN a _
   · rw [PartialDiffeomorph.coe_restrOpen]
     exact hval q
   · rw [PartialDiffeomorph.coe_restrOpen]
@@ -610,17 +625,68 @@ end Equivariant
 
 /-- **Equivariant extension with a prescribed ambient differential.** Let a compact Lie group `Γ`
 act smoothly on finite-dimensional boundaryless real manifolds `M` and `N`, Hausdorff and second
-countable, let `i : Q → M` be a smooth embedding of a nonempty manifold whose image is fixed
-pointwise by `Γ`, and let `g : Q → N` be a smooth map inducing the topology of `Q` whose image is
-fixed pointwise. Let `A q : T_{i q} M → T_{g q} N` be linear isomorphisms, smooth in tangent
-coordinates, with `A q ∘ d i_q = d g_q`, which intertwine the differentials of the action:
-`A q ∘ d(a •)_{i q} = d(a •)_{g q} ∘ A q`. Then there is a smooth partial diffeomorphism `Ψ` from
-`M` to `N` with `Γ`-invariant source, containing the image of `i` and inside a prescribed open
+countable, and on a nonempty manifold `Q`. Let `i : Q → M` be an equivariant smooth embedding,
+`a • i q = i (a • q)`, so that its image is an invariant submanifold such as an orbit,
+and let `g : Q → N` be an equivariant smooth map inducing the topology of `Q`. Let
+`A q : T_{i q} M → T_{g q} N` be linear isomorphisms, smooth in tangent coordinates, with
+`A q ∘ d i_q = d g_q`, which intertwine the differentials of the action:
+`A (a • q) ∘ d(a •)_{i q} = d(a •)_{g q} ∘ A q`. Then there is a smooth partial diffeomorphism `Ψ`
+from `M` to `N` with `Γ`-invariant source, containing the image of `i` and inside a prescribed open
 neighbourhood `O` of it, with target inside a prescribed open neighbourhood `O'` of the image of
 `g`, which commutes with the action, `Ψ (a • x) = a • Ψ x`, and satisfies `Ψ (i q) = g q` and
 `d Ψ_{i q} = A q` for every `q`. -/
 theorem exists_equivariant_partialDiffeomorph_mfderiv_eq [I.Boundaryless] [J.Boundaryless]
     [T2Space M] [Nonempty Q] [SecondCountableTopology M] [SecondCountableTopology N]
+    {EΓ HΓ Γ : Type*} [NormedAddCommGroup EΓ] [NormedSpace ℝ EΓ] [TopologicalSpace HΓ]
+    (IΓ : ModelWithCorners ℝ EΓ HΓ) [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
+    [CompactSpace Γ] [T2Space Γ] [ChartedSpace HΓ Γ] [IsManifold IΓ ∞ Γ] [MulAction Γ Q]
+    [MulAction Γ M] [ContMDiffSMul IΓ J ∞ Γ M] [MulAction Γ N] [ContMDiffSMul IΓ K ∞ Γ N]
+    (i : SmoothEmbedding I J ∞ Q M) (hi : ∀ (a : Γ) q, a • i q = i (a • q)) {g : Q → N}
+    (hg : ContMDiff I K ∞ g) (hgi : IsInducing g) (hgΓ : ∀ (a : Γ) q, a • g q = g (a • q))
+    {A : ∀ q, TangentSpace J (i q) →L[ℝ] TangentSpace K (g q)}
+    (hA : ∀ q, ContMDiffAt I 𝓘(ℝ, V →L[ℝ] F) ∞ (inTangentCoordinates J K i g A q) q)
+    (hAinv : ∀ q, (A q).IsInvertible)
+    (hAi : ∀ q, (A q).comp (mfderiv I J i q) = mfderiv I K g q)
+    (hAΓ : ∀ (a : Γ) q v,
+      A (a • q) (mfderiv J J (a • ·) (i q) v) = mfderiv K K (a • ·) (g q) (A q v))
+    {O : Set M} (hO : IsOpen O) (hiO : range i ⊆ O)
+    {O' : Set N} (hO' : IsOpen O') (hgO' : range g ⊆ O') :
+    ∃ Ψ : PartialDiffeomorph J K M N ∞, range i ⊆ Ψ.source ∧ Ψ.source ⊆ O ∧
+      Ψ.target ⊆ O' ∧ (∀ (a : Γ) x, a • x ∈ Ψ.source ↔ x ∈ Ψ.source) ∧
+      (∀ (a : Γ), ∀ x ∈ Ψ.source, Ψ (a • x) = a • Ψ x) ∧
+      (∀ q, Ψ (i q) = g q) ∧ ∀ q, mfderiv J K Ψ (i q) = A q := by
+  have : ContMDiffConstSMul J ∞ Γ M := ContMDiffSMul.contMDiffConstSMul IΓ
+  have : ContMDiffConstSMul K ∞ Γ N := ContMDiffSMul.contMDiffConstSMul IΓ
+  have : ContinuousSMul Γ M := ContMDiffSMul.continuousSMul (I := IΓ) (I' := J) ∞
+  -- The action on `Q` is continuous, since `i` is an equivariant embedding.
+  have : ContinuousSMul Γ Q := ⟨i.isEmbedding.isInducing.continuous_iff.2 <| by
+    simp only [Function.comp_def, ← hi]
+    exact continuous_fst.smul (i.isEmbedding.continuous.comp continuous_snd)⟩
+  have : LocallyCompactSpace G := J.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace G M
+  have : LocallyCompactSpace H' := K.locallyCompactSpace
+  have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace H' N
+  -- Prove it for `Γ`-invariant smooth metrics on `M` and `N`, obtained by averaging.
+  refine of_forall_riemannianBundle_inner_mfderiv (I := J) (M := M) IΓ Γ fun hM ↦ ?_
+  refine of_forall_riemannianBundle_inner_mfderiv (I := K) (M := N) IΓ Γ fun hN ↦ ?_
+  exact exists_equivariant_partialDiffeomorph_mfderiv_eq_of_riemannian i hi hg hgi hgΓ hA hAinv
+    hAi hAΓ hM hN hO hiO hO' hgO'
+
+/-- **Equivariant extension with a prescribed ambient differential along fixed points.** The case
+of `exists_equivariant_partialDiffeomorph_mfderiv_eq` in which `Γ` fixes the images of `i` and `g`
+pointwise. Let a compact Lie group `Γ` act smoothly on finite-dimensional boundaryless real
+manifolds `M` and `N`, Hausdorff and second countable, let `i : Q → M` be a smooth embedding of a
+nonempty manifold whose image is fixed pointwise by `Γ`, and let `g : Q → N` be a smooth map
+inducing the topology of `Q` whose image is fixed pointwise. Let `A q : T_{i q} M → T_{g q} N` be
+linear isomorphisms, smooth in tangent coordinates, with `A q ∘ d i_q = d g_q`, which intertwine
+the differentials of the action: `A q ∘ d(a •)_{i q} = d(a •)_{g q} ∘ A q`. Then there is a smooth
+partial diffeomorphism `Ψ` from `M` to `N` with `Γ`-invariant source, containing the image of `i`
+and inside a prescribed open neighbourhood `O` of it, with target inside a prescribed open
+neighbourhood `O'` of the image of `g`, which commutes with the action, `Ψ (a • x) = a • Ψ x`, and
+satisfies `Ψ (i q) = g q` and `d Ψ_{i q} = A q` for every `q`. -/
+theorem exists_equivariant_partialDiffeomorph_mfderiv_eq_of_smul_eq_self [I.Boundaryless]
+    [J.Boundaryless] [T2Space M] [Nonempty Q] [SecondCountableTopology M]
+    [SecondCountableTopology N]
     {EΓ HΓ Γ : Type*} [NormedAddCommGroup EΓ] [NormedSpace ℝ EΓ] [TopologicalSpace HΓ]
     (IΓ : ModelWithCorners ℝ EΓ HΓ) [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
     [CompactSpace Γ] [T2Space Γ] [ChartedSpace HΓ Γ] [IsManifold IΓ ∞ Γ]
@@ -638,17 +704,10 @@ theorem exists_equivariant_partialDiffeomorph_mfderiv_eq [I.Boundaryless] [J.Bou
       Ψ.target ⊆ O' ∧ (∀ (a : Γ) x, a • x ∈ Ψ.source ↔ x ∈ Ψ.source) ∧
       (∀ (a : Γ), ∀ x ∈ Ψ.source, Ψ (a • x) = a • Ψ x) ∧
       (∀ q, Ψ (i q) = g q) ∧ ∀ q, mfderiv J K Ψ (i q) = A q := by
-  have : ContMDiffConstSMul J ∞ Γ M := ContMDiffSMul.contMDiffConstSMul IΓ
-  have : ContMDiffConstSMul K ∞ Γ N := ContMDiffSMul.contMDiffConstSMul IΓ
-  have : ContinuousSMul Γ M := ContMDiffSMul.continuousSMul (I := IΓ) (I' := J) ∞
-  have : LocallyCompactSpace G := J.locallyCompactSpace
-  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace G M
-  have : LocallyCompactSpace H' := K.locallyCompactSpace
-  have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace H' N
-  -- Prove it for `Γ`-invariant smooth metrics on `M` and `N`, obtained by averaging.
-  refine of_forall_riemannianBundle_inner_mfderiv (I := J) (M := M) IΓ Γ fun hM ↦ ?_
-  refine of_forall_riemannianBundle_inner_mfderiv (I := K) (M := N) IΓ Γ fun hN ↦ ?_
-  exact exists_equivariant_partialDiffeomorph_mfderiv_eq_of_riemannian i hi hg hgi hgΓ hA hAinv
-    hAi hAΓ hM hN hO hiO hO' hgO'
+  -- `Γ` acts trivially on `Q`, and `i` and `g` are equivariant for this action.
+  let : MulAction Γ Q :=
+    { smul := fun _ q ↦ q, one_smul := fun _ ↦ rfl, mul_smul := fun _ _ _ ↦ rfl }
+  exact i.exists_equivariant_partialDiffeomorph_mfderiv_eq IΓ hi hg hgi hgΓ hA hAinv hAi hAΓ hO
+    hiO hO' hgO'
 
 end TauCeti.SmoothEmbedding
