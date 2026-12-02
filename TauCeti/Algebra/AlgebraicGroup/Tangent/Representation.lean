@@ -368,7 +368,7 @@ noncomputable def adjointCoordinateBialgHom {n : ℕ}
 
 /-- In the basis `b`, `adjointCoordinateBialgHom` is `Comodule.coordinateBialgHom` for
 `adjointComodule`. -/
-theorem _root_.Module.Basis.adjointCoordinateBialgHom_def {n : ℕ}
+theorem adjointCoordinateBialgHom_def {n : ℕ}
     (b : Module.Basis (Fin n) R (Module.Dual R (Bialgebra.CotangentSpace R H))) :
     adjointCoordinateBialgHom b =
       (letI := adjointComodule (R := R) (H := H)

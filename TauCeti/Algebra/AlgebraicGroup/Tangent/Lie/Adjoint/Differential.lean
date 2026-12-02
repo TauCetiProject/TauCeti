@@ -102,7 +102,7 @@ theorem tangentMatrixLieHom_adjointCoordinateBialgHom {n : ℕ}
     GeneralLinear.tangentMatrixLieHom (B := R) (adjointCoordinateBialgHom b) d =
       LinearMap.toMatrix b b
         (LieAlgebra.ad R _ ((cotangentDualLieEquiv (R := R) (H := H)).symm d)) := by
-  rw [GeneralLinear.tangentMatrixLieHom_apply, Module.Basis.adjointCoordinateBialgHom_def,
+  rw [GeneralLinear.tangentMatrixLieHom_apply, Derivation.adjointCoordinateBialgHom_def,
     tangentMatrix_comp_coordinateBialgHom]
   exact congrArg (LinearMap.toMatrix b b) (LinearMap.ext (differential_adjointComodule d))
 
