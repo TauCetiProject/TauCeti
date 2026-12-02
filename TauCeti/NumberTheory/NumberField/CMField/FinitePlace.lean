@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
-import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.RingTheory.DedekindDomain.Factorization
 
 /-!
@@ -119,15 +118,12 @@ theorem map_asIdeal_of_conjPlace_eq {w : HeightOneSpectrum (𝓞 E)} (h : w.conj
 
 /-- At a finite place fixed by conjugation, an integer lies in `w.asIdeal` if and only if its
 complex conjugate does. -/
+@[simp]
 theorem ringOfIntegersComplexConj_mem_iff_of_conjPlace_eq (w : HeightOneSpectrum (𝓞 E))
     (hw : w.conjPlace = w) (x : 𝓞 E) :
     ringOfIntegersComplexConj E x ∈ w.asIdeal ↔ x ∈ w.asIdeal := by
-  have hmap : w.asIdeal.map (ringOfIntegersComplexConj E) = w.asIdeal :=
-    map_asIdeal_of_conjPlace_eq hw
-  refine ⟨fun hx ↦ ?_, fun hx ↦ hmap ▸ Ideal.mem_map_of_mem _ hx⟩
-  have hmem := Ideal.mem_map_of_mem (ringOfIntegersComplexConj E) hx
-  rw [hmap, ringOfIntegersComplexConj_apply_apply] at hmem
-  exact hmem
+  conv_lhs => rw [← map_asIdeal_of_conjPlace_eq hw]
+  exact Ideal.apply_mem_of_equiv_iff (f := (ringOfIntegersComplexConj E).toRingEquiv)
 
 /-- At a self-conjugate finite place of prime norm, complex conjugation acts trivially modulo the
 place: every residue class is the class of an integer, which conjugation fixes. -/
