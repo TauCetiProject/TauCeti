@@ -161,9 +161,11 @@ theorem norm_preglueEndChart_chart_sub_le (hφ : IsEndChart φ e) (hx : Periodic
     (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {s : ℝ} (hs : 0 < s) (t : ℝ) :
     ‖preglueEndChart φ e x u v R (φ (s, t)) - x t‖ ≤
       ‖u (φ (s, t)) - x t‖ + ‖v (s - 2 * R, t) - x t‖ := by
-  have h := norm_preglue_sub_le (x := x) (u := u ∘ φ) (v := v) (R := R) (z := (s - R, t))
-  rwa [Prod.mk_add_mk, Prod.mk_sub_mk, sub_add_cancel, add_zero, sub_zero, sub_sub, ← two_mul,
-    comp_apply, ← preglueEndChart_chart hφ hx hv hs t] at h
+  rw [preglueEndChart_chart hφ hx hv hs t]
+  have h₁ : (s - R, t) + (R, 0) = (s, t) := by ext <;> simp
+  have h₂ : (s - R, t) - (R, 0) = (s - 2 * R, t) := by ext <;> simp [sub_sub, two_mul]
+  simpa only [h₁, h₂, comp_apply] using
+    norm_preglue_sub_le (x := x) (u := u ∘ φ) (v := v) (R := R) (z := (s - R, t))
 
 /-- **The pre-glued map is smooth.** Let the end chart `φ` be smooth at `y` with invertible
 derivative there, `u ∘ φ` be `Cⁿ` at `y`, the loop `x` be `Cⁿ`, `x` and the map `v` have period

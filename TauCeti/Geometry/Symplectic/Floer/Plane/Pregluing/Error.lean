@@ -189,6 +189,37 @@ variable (ω : SymplecticForm V) (hH : Periodic H 1) (hHs : ContDiff ℝ 2 (uncu
 
 include hH hHs hJeq hK
 
+/-- **The end law beyond the height `max (r + 1) 2`.** There the Floer data are the end data, so
+if `F(w) = 0` at `φ ζ` then the Floer operator of the end data along `w ∘ φ` vanishes at `ζ`. -/
+private theorem floerOperator_comp_realChart_eq_zero_of_max_le {w : ℝ × ℝ → V} {ζ : ℝ × ℝ}
+    (hζ : max (r + 1) 2 ≤ ζ.1) (hw : DifferentiableAt ℝ w (realChart positive.cylindricalEndLift ζ))
+    (hF : ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w
+      (realChart positive.cylindricalEndLift ζ) = 0) :
+    ω.floerOperator (fun q y ↦ (Je q.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+      (fun q ↦ H q.2) (w ∘ realChart positive.cylindricalEndLift) ζ = 0 := by
+  have hr : r < ζ.1 := by linarith [le_max_left (r + 1) 2]
+  exact ω.floerOperator_comp_realChart_cylindricalEndLift_eq_zero hH hHs
+    (by rw [endSign_positive, one_mul]; linarith [le_max_right (r + 1) 2])
+    (hJeq ζ hr) (hK ζ hr).1 (hK ζ hr).2 hw hF
+
+/-- **The inverted end law beyond the height `max (r + 1) 2`.** There the Floer data are the end
+data, so the Jacobian of `φ` at `ζ` times `‖F(w)‖²` at `φ ζ` is at most `((1 + ‖J_e‖) ‖F'‖)²` for
+the Floer operator `F'` of the end data along `w ∘ φ` at `ζ`. -/
+private theorem det_mul_norm_floerOperator_sq_le_of_max_le {w : ℝ × ℝ → V} {ζ : ℝ × ℝ}
+    (hζ : max (r + 1) 2 ≤ ζ.1)
+    (hw : DifferentiableAt ℝ w (realChart positive.cylindricalEndLift ζ)) :
+    (fderiv ℝ (realChart positive.cylindricalEndLift) ζ).det *
+        ‖ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w
+          (realChart positive.cylindricalEndLift ζ)‖ ^ 2 ≤
+      ((1 + ‖LinearMap.toContinuousLinearMap
+          (Je ζ.2 (w (realChart positive.cylindricalEndLift ζ))).toLinearMap‖) *
+        ‖ω.floerOperator (fun q y ↦ (Je q.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          (fun q ↦ H q.2) (w ∘ realChart positive.cylindricalEndLift) ζ‖) ^ 2 := by
+  have hr : r < ζ.1 := by linarith [le_max_left (r + 1) 2]
+  exact ω.det_mul_norm_floerOperator_sq_le_comp_realChart_cylindricalEndLift hH hHs
+    (by rw [endSign_positive, one_mul]; linarith [le_max_right (r + 1) 2])
+    (hJeq ζ hr) (hK ζ hr).1 (hK ζ hr).2 hw
+
 /-- **The pre-gluing error vanishes off the neck.** For `R ≥ max (r + 1) 2 + 2`, the Floer
 operator of the pre-glued plane vanishes at every point of the plane which is not the image under
 the end lift `φ` of a point of the neck `[R - 1, R + 1] × [0, 1)`: below the neck `w_R` agrees with
@@ -204,7 +235,6 @@ private theorem floerOperator_preglueEnd_eq_zero_of_notMem {x : ℝ → V} (hx :
     (hz : z ∉ realChart positive.cylindricalEndLift '' (Icc (R - 1) (R + 1) ×ˢ Ico (0 : ℝ) 1)) :
     ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
       (preglueEnd x u v R) z = 0 := by
-  have hT₁ := le_max_left (r + 1) 2
   have hT₂ := le_max_right (r + 1) 2
   have hR1 : 1 ≤ R := by linarith
   rcases lt_or_ge ‖Complex.equivRealProdCLM.symm z‖ (Real.exp (2 * π * (R - 1))) with h | h
@@ -229,16 +259,11 @@ private theorem floerOperator_preglueEnd_eq_zero_of_notMem {x : ℝ → V} (hx :
   rw [endSign_positive, one_mul] at hζ1
   have hN : ζ.1 ∉ Icc (R - 1) (R + 1) := fun hN ↦ hz ⟨ζ, ⟨hN, hζ2⟩, rfl⟩
   have hF' := floerOperator_preglueEndChart_comp_eq_zero ω isEndChart_realChart_positive hR1 hxp
-    hvp (fun ζ' hζ' ↦ have hr : r < ζ'.1 := by linarith
-      ω.floerOperator_comp_realChart_cylindricalEndLift_eq_zero hH hHs
-        (by rw [endSign_positive, one_mul]; linarith)
-        (hJeq ζ' hr) (hK ζ' hr).1 (hK ζ' hr).2 (hu.differentiable one_ne_zero _) (huF _))
-    hvF hζ1.le hN
+    hvp (fun _ hζ' ↦ floerOperator_comp_realChart_eq_zero_of_max_le ω hH hHs hJeq hK hζ'
+      (hu.differentiable one_ne_zero _) (huF _)) hvF hζ1.le hN
   rw [← preglueEnd_eq_preglueEndChart] at hF'
   -- Inverting the transformation law, the Jacobian times `‖F(w_R)‖²` is at most `0`.
-  have hr : r < ζ.1 := by linarith
-  have h := ω.det_mul_norm_floerOperator_sq_le_comp_realChart_cylindricalEndLift hH hHs
-    (by rw [endSign_positive, one_mul]; linarith) (hJeq ζ hr) (hK ζ hr).1 (hK ζ hr).2
+  have h := det_mul_norm_floerOperator_sq_le_of_max_le ω hH hHs hJeq hK hζ1.le
     ((contDiff_preglueEnd hx hxp hu hv hvp hR1).differentiable one_ne_zero
       (realChart positive.cylindricalEndLift ζ))
   rw [hF', norm_zero, mul_zero, zero_pow two_ne_zero] at h
@@ -325,12 +350,9 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnd_le
   -- Beyond the height `T` the end of `u` solves the Floer equation of the end data, so the
   -- pre-gluing error read in `φ` is at most `C' e^{-κ R}` there.
   have hUF : ∀ ζ ∈ Ioi T ×ˢ Icc (0 : ℝ) 1, ω.floerOperator (fun p ↦ Je' p.2) (fun _ _ ↦ 0)
-      (fun p ↦ H p.2) (u ∘ φ) ζ = 0 := fun ζ hζ ↦ by
-    have hζ1 : T < ζ.1 := hζ.1
-    have hr : r < ζ.1 := by linarith
-    exact ω.floerOperator_comp_realChart_cylindricalEndLift_eq_zero hH hHs
-      (by rw [endSign_positive, one_mul]; linarith)
-      (hJeq ζ hr) (hK ζ hr).1 (hK ζ hr).2 (hu.differentiable one_ne_zero _) (huF _)
+      (fun p ↦ H p.2) (u ∘ φ) ζ = 0 := fun ζ hζ ↦
+    floerOperator_comp_realChart_eq_zero_of_max_le ω hH hHs hJeq hK hζ.1.le
+      (hu.differentiable one_ne_zero _) (huF _)
   obtain ⟨C', hC'⟩ := ω.exists_eventually_norm_floerOperator_preglueEnd_comp_realChart_le
     (J := Je') (T := T) hHs hJe hx hxp hκ
     (.of_forall fun s t _ ↦
@@ -355,10 +377,8 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnd_le
     (continuousOn_floerOperator ω hH hHs hJeq hK hJe hw) hvan fun ζ hζ ↦ ?_).imp_right
     fun h ↦ h.trans_eq (by simp only [c]; ring)
   have hζT : T < ζ.1 := by linarith [hζ.1.1]
-  have hr : r < ζ.1 := by linarith
   have hζI : ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1 := ⟨hζ.1, Ico_subset_Icc_self hζ.2⟩
-  refine (ω.det_mul_norm_floerOperator_sq_le_comp_realChart_cylindricalEndLift hH hHs
-    (by rw [endSign_positive, one_mul]; linarith) (hJeq ζ hr) (hK ζ hr).1 (hK ζ hr).2
+  refine (det_mul_norm_floerOperator_sq_le_of_max_le ω hH hHs hJeq hK hζT.le
     (hw.differentiable one_ne_zero (φ ζ))).trans (pow_le_pow_left₀ (by positivity) ?_ 2)
   exact mul_le_mul (by gcongr; exact (hMR ζ hζI).trans (le_max_left M 0)) (hR ζ ⟨hζT, hζI.2⟩)
     (norm_nonneg _) (by positivity)
