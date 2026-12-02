@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Basic
-public import TauCeti.Analysis.PDE.Parabolic.SeparatedSolution
+public import TauCeti.Analysis.PDE.Parabolic.DirichletProblem
+public import TauCeti.Analysis.PDE.Spectrum.Interval
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -295,31 +296,34 @@ theorem eqOn_valueL_sum_smul_of_galerkin_intervalDomain (hab : a < b)
     hasWeakLineDerivOn_of_hasLineDerivAt (hc.continuous.locallyIntegrable.locallyIntegrableOn _)
       (hc'.locallyIntegrable.locallyIntegrableOn _) fun t _ ↦ by
         simpa using (hc.differentiable one_ne_zero t).hasDerivAt.hasFDerivAt.hasLineDerivAt 1
-  have hweak := hcw.clm_comp (G := StrongDual ℝ (W1p0 volume (intervalDomain a b) 2)) L
+  -- `L ∘ c` is the composed Gelfand-dual curve `t ↦ ι* ι uₘ(t)` by the definition of `L`.
+  have hweak : HasWeakLineDerivOn volume ⟨Ioo t₀ t₁, isOpen_Ioo⟩
+      (fun t ↦ ι.gelfandDual (ι (trialL s (c t)))) (fun t ↦ L (deriv c t)) 1 := by
+    simpa only [L, Function.comp_def, ContinuousLinearMap.comp_apply] using
+      hcw.clm_comp (G := StrongDual ℝ (W1p0 volume (intervalDomain a b) 2)) L
   have h := eqOn_of_hasWeakLineDerivOn_gelfandDual_energyFormH1 (a := fun _ _ => 1)
     (b := fun _ => 0) (c := fun _ => 0) (f := fun _ => 0) (lam := 1) (Lam := 1) (beta := 0)
     (gamma := 0) (u₂ := fun t ↦ trialL s (c t)) (w₂ := fun t ↦ ι (trialL s (c t)))
-    ?_ ?_ ?_ ?_ ?_ ?_ hd hweak hu hu' ?_ ?_ ?_ ?_ hw hae ?_ ?_ ?_
-  · simpa only [trialL_apply] using h
-  · exact aestronglyMeasurable_const
-  · exact aestronglyMeasurable_const
-  · exact aestronglyMeasurable_const
-  · exact ae_of_all _ fun _ ↦ uniformlyEllipticOn_const_one_one _
-  · exact ae_of_all _ fun _ _ _ ↦ by simp
-  · exact ae_of_all _ fun _ _ _ ↦ by simp
-  · exact (((trialL s).continuous.comp hc.continuous).memLp_restrict_Ioc 2).mono_measure
-      (Measure.restrict_mono_set _ Ioo_subset_Ioc_self)
-  · exact (Continuous.memLp_restrict_Ioc (E := StrongDual ℝ (W1p0 volume (intervalDomain a b) 2))
-      (L.continuous.comp hc') 2).mono_measure (Measure.restrict_mono_set _ Ioo_subset_Ioc_self)
-  · exact heq.mono fun t ht v ↦ (ht v).trans (zero_apply v).symm
-  · refine ae_of_all _ fun t v ↦ ?_
-    have h := congr($(hsol t) v)
-    rw [add_apply, energyFormH1L0_apply, zero_apply] at h
-    -- `L (deriv c t) v` is `⟪uₘ'(t), v⟫` by the definition of `L`.
-    exact h.trans (zero_apply v).symm
-  · exact (ι.continuous.comp ((trialL s).continuous.comp hc.continuous)).continuousOn
-  · exact ae_of_all _ fun _ ↦ rfl
-  · rw [h₀, trialL_apply]
+    (ha := aestronglyMeasurable_const) (hb := aestronglyMeasurable_const)
+    (hc := aestronglyMeasurable_const)
+    (hell := ae_of_all _ fun _ ↦ uniformlyEllipticOn_const_one_one _)
+    (hb_bound := ae_of_all _ fun _ _ _ ↦ by simp) (hc_bound := ae_of_all _ fun _ _ _ ↦ by simp)
+    (h₁ := hd) (h₂ := hweak) (hu₁ := hu) (hu₁' := hu')
+    (hu₂ := (((trialL s).continuous.comp hc.continuous).memLp_restrict_Ioc 2).mono_measure
+      (Measure.restrict_mono_set _ Ioo_subset_Ioc_self))
+    (hu₂' := (Continuous.memLp_restrict_Ioc
+      (E := StrongDual ℝ (W1p0 volume (intervalDomain a b) 2)) (L.continuous.comp hc') 2
+      ).mono_measure (Measure.restrict_mono_set _ Ioo_subset_Ioc_self))
+    (heq₁ := heq.mono fun t ht v ↦ (ht v).trans (zero_apply v).symm)
+    (heq₂ := ae_of_all _ fun t v ↦ by
+      have h := congr($(hsol t) v)
+      rw [add_apply, energyFormH1L0_apply, zero_apply] at h
+      -- `L (deriv c t) v` is `⟪uₘ'(t), v⟫` by the definition of `L`.
+      exact h.trans (zero_apply v).symm)
+    (hw₁ := hw) (hae₁ := hae)
+    (hw₂ := (ι.continuous.comp ((trialL s).continuous.comp hc.continuous)).continuousOn)
+    (hae₂ := ae_of_all _ fun _ ↦ rfl) (h₀ := by rw [h₀, trialL_apply])
+  simpa only [trialL_apply] using h
 
 end Interval
 
