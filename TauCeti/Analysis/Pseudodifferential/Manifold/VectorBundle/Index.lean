@@ -87,9 +87,10 @@ are the bundle forms of the rules in `TauCeti.Analysis.Pseudodifferential.Manifo
   `dim ker P - dim (Γ(F) ⧸ P Γ(E))` on smooth sections
   (`TauCeti.IsSectionClassicalElliptic.index_sectionChartSobolevExtension_eq_index`), and on smooth
   sections the direct sum `[[P, 0], [0, P₂]] : Γ(E ×ᵇ E₂) → Γ(F ×ᵇ F₂)` of elliptic operators of
-  the same order is the product map `P × P₂` (`ContMDiffSection.blockLinearMap_zero₁₂_zero₂₁_eq`),
-  whose kernel and cokernel are the products of those of `P` and `P₂`. So the index of the direct
-  sum is the sum of the indices
+  the same order is the product map `P × P₂`
+  (`ContMDiffSection.blockLinearMap_zero₁₂_zero₂₁_eq_prodMap`), whose kernel and cokernel are the
+  products of those of `P` and `P₂` (`ContMDiffSection.index_blockLinearMap_zero₁₂_zero₂₁`). So the
+  index of the direct sum is the sum of the indices
   (`TauCeti.IsSectionClassicalElliptic.index_sectionChartSobolevExtension_blockLinearMap`), for any
   chart and frame data of the six bundles. Adding a summand `P₂` that is bijective on smooth
   sections keeps the index
@@ -760,19 +761,12 @@ theorem IsSectionClassicalElliptic.index_sectionChartSobolevExtension_blockLinea
   -- On smooth sections the direct sum is the product map, whose kernel and cokernel are finite.
   have := hPe.finiteDimensional_ker hP
   have := hP₂e.finiteDimensional_ker hP₂
-  have := (hPe.isFredholm_sectionChartSobolevExtension (t := t) (hρ := hρ) (b := b) (t' := t')
-    (hχ := hχ) (b' := b') hP hψ hρψ hφ hχφ s₁).finite_coker
-  have := (hPe.sectionChartSobolevCokerEquiv (t := t) (hρ := hρ) (b := b) (t' := t') (hχ := hχ)
-    (b' := b') hP hψ hρψ hφ hχφ s₁).symm.finiteDimensional
-  have := (hP₂e.isFredholm_sectionChartSobolevExtension (t := t₂) (hρ := hρ₂) (b := b₂)
-    (t' := t₂') (hχ := hχ₂) (b' := b₂') hP₂ hψ₂ hρψ₂ hφ₂ hχφ₂ s₂).finite_coker
-  have := (hP₂e.sectionChartSobolevCokerEquiv (t := t₂) (hρ := hρ₂) (b := b₂) (t' := t₂')
-    (hχ := hχ₂) (b' := b₂') hP₂ hψ₂ hρψ₂ hφ₂ hχφ₂ s₂).symm.finiteDimensional
+  have := hPe.finiteDimensional_coker hρ hχ hP hψ hρψ hφ hχφ
+  have := hP₂e.finiteDimensional_coker hρ₂ hχ₂ hP₂ hψ₂ hρψ₂ hφ₂ hχφ₂
   rw [hDe.index_sectionChartSobolevExtension_eq_index hD hψ₃ hρψ₃ hφ₃ hχφ₃ s,
     hPe.index_sectionChartSobolevExtension_eq_index hP hψ hρψ hφ hχφ s₁,
     hP₂e.index_sectionChartSobolevExtension_eq_index hP₂ hψ₂ hρψ₂ hφ₂ hχφ₂ s₂,
-    ContMDiffSection.blockLinearMap_zero₁₂_zero₂₁_eq, LinearMap.index_equiv_comp,
-    LinearMap.index_comp_equiv, LinearMap.index_prodMap]
+    ContMDiffSection.index_blockLinearMap_zero₁₂_zero₂₁]
 
 /-- **Stabilization keeps the index.** On a compact manifold, let `P : Γ(E) → Γ(F)` and
 `P₂ : Γ(E₂) → Γ(F₂)` be elliptic classical pseudodifferential operators of order `m`, with `P₂`
@@ -799,10 +793,7 @@ theorem IsSectionClassicalElliptic.index_sectionChartSobolevExtension_blockLinea
   have hDe := (isSectionClassicalElliptic_blockLinearMap_zero₁₂_zero₂₁_iff hP hP₂).2 ⟨hPe, hP₂e⟩
   -- On smooth sections the direct sum is the product of `P` and of the bijection `P₂`.
   have := hPe.finiteDimensional_ker hP
-  have := (hPe.isFredholm_sectionChartSobolevExtension (t := t) (hρ := hρ) (b := b) (t' := t')
-    (hχ := hχ) (b' := b') hP hψ hρψ hφ hχφ s₁).finite_coker
-  have := (hPe.sectionChartSobolevCokerEquiv (t := t) (hρ := hρ) (b := b) (t' := t') (hχ := hχ)
-    (b' := b') hP hψ hρψ hφ hχφ s₁).symm.finiteDimensional
+  have := hPe.finiteDimensional_coker hρ hχ hP hψ hρψ hφ hχφ
   have : FiniteDimensional ℂ (LinearMap.ker P₂) := by
     rw [LinearMap.ker_eq_bot.2 hb.1]
     infer_instance
@@ -812,8 +803,7 @@ theorem IsSectionClassicalElliptic.index_sectionChartSobolevExtension_blockLinea
     infer_instance
   rw [hDe.index_sectionChartSobolevExtension_eq_index hD hψ₃ hρψ₃ hφ₃ hχφ₃ s,
     hPe.index_sectionChartSobolevExtension_eq_index hP hψ hρψ hφ hχφ s₁,
-    ContMDiffSection.blockLinearMap_zero₁₂_zero₂₁_eq, LinearMap.index_equiv_comp,
-    LinearMap.index_comp_equiv, LinearMap.index_prodMap, LinearMap.index_of_bijective hb, add_zero]
+    ContMDiffSection.index_blockLinearMap_zero₁₂_zero₂₁, LinearMap.index_of_bijective hb, add_zero]
 
 end DirectSum
 

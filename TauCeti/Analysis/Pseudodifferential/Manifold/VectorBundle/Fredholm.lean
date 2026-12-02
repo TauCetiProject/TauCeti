@@ -65,8 +65,9 @@ to the other, so the index does not depend on the data either.
 themselves, included in `H^s(M; E)` and `H^{s - m}(M; F)` with dense range: the inclusion of the
 smooth sections of `F` identifies the cokernel `Γ(F) ⧸ P Γ(E)` of `P` on smooth sections with the
 cokernel of its extension
-(`TauCeti.IsSectionClassicalElliptic.sectionChartSobolevCokerEquiv`), and the index of the
-extension is the index `dim ker P - dim (Γ(F) ⧸ P Γ(E))` of `P` on smooth sections
+(`TauCeti.IsSectionClassicalElliptic.sectionChartSobolevCokerEquiv`), which is therefore
+finite-dimensional (`TauCeti.IsSectionClassicalElliptic.finiteDimensional_coker`), and the index
+of the extension is the index `dim ker P - dim (Γ(F) ⧸ P Γ(E))` of `P` on smooth sections
 (`TauCeti.IsSectionClassicalElliptic.index_sectionChartSobolevExtension_eq_index`), which involves
 neither `s` nor the chart and frame data. In particular the extension is bijective exactly when
 `P` is bijective on smooth sections
@@ -100,6 +101,8 @@ neither `s` nor the chart and frame data. In particular the extension is bijecti
   classical pseudodifferential operator does not depend on the chart and frame data.
 * `TauCeti.IsSectionClassicalElliptic.sectionChartSobolevCokerEquiv`: the cokernel of `P` on smooth
   sections is the cokernel of its extension.
+* `TauCeti.IsSectionClassicalElliptic.finiteDimensional_coker`: the cokernel of `P` on smooth
+  sections is finite-dimensional.
 * `TauCeti.IsSectionClassicalElliptic.index_sectionChartSobolevExtension_eq_index`: the index of
   the extension of `P` is the index of `P` on smooth sections.
 * `TauCeti.IsSectionClassicalElliptic.sectionChartSobolevExtension_bijective_iff`: the extension of
@@ -518,6 +521,27 @@ theorem IsSectionClassicalElliptic.sectionChartSobolevCokerEquiv_mk [CompactSpac
         hP hψ hρψ hφ hχφ s (Submodule.Quotient.mk f) =
       Submodule.Quotient.mk (toSectionChartSobolevSpace he' φ t' χ hχ b' (s - m) f) := by
   simp only [sectionChartSobolevCokerEquiv, LinearMap.cokerEquivOfRegularity_mk]
+
+variable (hρ hχ) in
+include hρ hχ in
+/-- **The cokernel of an elliptic operator is finite-dimensional.** On a compact manifold, the
+cokernel `Γ(F) ⧸ P Γ(E)` of an elliptic classical pseudodifferential operator `P : Γ(E) → Γ(F)`
+acting on smooth sections is finite-dimensional. The charts, cutoffs and trivializations of `E` and
+`F` taken as hypotheses only serve the proof: with them the cokernel is that of a Fredholm
+extension of `P`. -/
+theorem IsSectionClassicalElliptic.finiteDimensional_coker [CompactSpace M]
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) :
+    FiniteDimensional ℂ (Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ ⧸ LinearMap.range P) := by
+  -- Any frames of the model fibres complete the chart data.
+  have := (hPe.isFredholm_sectionChartSobolevExtension (t := t) (hρ := hρ)
+    (b := Module.finBasis ℂ V) (t' := t') (hχ := hχ) (b' := Module.finBasis ℂ W) hP hψ hρψ hφ
+    hχφ 0).finite_coker
+  exact (hPe.sectionChartSobolevCokerEquiv (t := t) (hρ := hρ) (b := Module.finBasis ℂ V)
+    (t' := t') (hχ := hχ) (b' := Module.finBasis ℂ W) hP hψ hρψ hφ hχφ 0).symm.finiteDimensional
 
 /-- **The index of an elliptic operator is its index on smooth sections.** On a compact manifold,
 the index of the extension `H^s(M; E) → H^{s - m}(M; F)` of an elliptic classical

@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LinearMap.Index
 public import TauCeti.Geometry.Manifold.VectorBundle.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
+
+import TauCeti.Algebra.Module.LinearMap.Index
 
 /-!
 # Sections of a direct-sum bundle
@@ -39,11 +42,12 @@ every operator is the block operator of its entries
 (`ContMDiffSection.blockLinearMap_entries`). Block operators add entrywise and compose by matrix
 multiplication (`ContMDiffSection.blockLinearMap_add`,
 `ContMDiffSection.blockLinearMap_comp_blockLinearMap`), and a diagonal block operator is the product
-of its diagonal entries (`ContMDiffSection.blockLinearMap_zero₁₂_zero₂₁_eq`). Operators of this form
-are the folded operators of index theory: the operator `[[0, P*], [P, 0]]` on `E₀ ⊕ E₁` built from
-an operator `P : Γ(E₀) → Γ(E₁)`, and the operator `d + d*` from the even to the odd terms of an
-elliptic complex with two even and two odd terms (longer complexes need iterated block
-decompositions).
+of its diagonal entries (`ContMDiffSection.blockLinearMap_zero₁₂_zero₂₁_eq_prodMap`), so its index
+is the sum of the indices of its diagonal entries
+(`ContMDiffSection.index_blockLinearMap_zero₁₂_zero₂₁`). Operators of this form are the folded
+operators of index theory: the operator `[[0, P*], [P, 0]]` on `E₀ ⊕ E₁` built from an operator
+`P : Γ(E₀) → Γ(E₁)`, and the operator `d + d*` from the even to the odd terms of an elliptic
+complex with two even and two odd terms (longer complexes need iterated block decompositions).
 
 ## Main definitions
 
@@ -353,11 +357,22 @@ theorem blockLinearMap_add (Q₁₁ : Cₛ^n⟮I; F₁, E₁⟯ →ₗ[𝕜'] C�
 
 /-- **Diagonal operators.** Through `ContMDiffSection.prodLinearEquiv` on both sides, the diagonal
 block operator `[[P₁₁, 0], [0, P₂₂]]` is the product map `P₁₁ × P₂₂`. -/
-theorem blockLinearMap_zero₁₂_zero₂₁_eq :
+theorem blockLinearMap_zero₁₂_zero₂₁_eq_prodMap :
     blockLinearMap P₁₁ 0 0 P₂₂ =
       ((prodLinearEquiv 𝕜' I G₁ G₂ n Z₁ Z₂).symm : _ →ₗ[𝕜'] _) ∘ₗ P₁₁.prodMap P₂₂ ∘ₗ
         (prodLinearEquiv 𝕜' I F₁ F₂ n E₁ E₂ : _ →ₗ[𝕜'] _) := by
   ext s x <;> simp
+
+/-- **The index of a diagonal operator.** When the diagonal entries `P₁₁` and `P₂₂` have
+finite-dimensional kernels and cokernels, the index of the diagonal block operator
+`[[P₁₁, 0], [0, P₂₂]]` is the sum of their indices. -/
+theorem index_blockLinearMap_zero₁₂_zero₂₁ [FiniteDimensional 𝕜' (LinearMap.ker P₁₁)]
+    [FiniteDimensional 𝕜' (LinearMap.ker P₂₂)]
+    [FiniteDimensional 𝕜' (Cₛ^n⟮I; G₁, Z₁⟯ ⧸ LinearMap.range P₁₁)]
+    [FiniteDimensional 𝕜' (Cₛ^n⟮I; G₂, Z₂⟯ ⧸ LinearMap.range P₂₂)] :
+    (blockLinearMap P₁₁ 0 0 P₂₂).index = P₁₁.index + P₂₂.index := by
+  rw [blockLinearMap_zero₁₂_zero₂₁_eq_prodMap, LinearMap.index_equiv_comp,
+    LinearMap.index_comp_equiv, LinearMap.index_prodMap]
 
 /-- Every operator between direct sums is the block operator of its four entries. -/
 theorem blockLinearMap_entries
