@@ -651,16 +651,24 @@ theorem rescaledTargetNormSq_comp_continuousLinearEquiv_le (s : ℕ) (N : V ≃L
       |(LinearMap.det (N : V →ₗ[ℝ] V))⁻¹| * rescaledTargetNormSq s 1 F := by
   rw [rescaledTargetNormSq, rescaledTargetNormSq, Finset.mul_sum]
   refine Finset.sum_le_sum fun j _ ↦ ?_
-  rw [one_pow, one_mul, ← Measure.lpNorm_comp_continuousLinearEquiv_two_sq, pow_mul', ← mul_pow]
-  refine pow_le_pow_left₀ (mul_nonneg (pow_nonneg hh j) lpNorm_nonneg) ?_ 2
-  -- Each derivative of `F ∘ N` gains at most the factor `‖N‖ ≤ h⁻¹`.
-  calc h ^ j * lpNorm (iteratedFDeriv ℝ j (F ∘ N)) 2 volume
-      ≤ h ^ j * (‖(N : V →L[ℝ] V)‖ ^ j * lpNorm (fun y ↦ iteratedFDeriv ℝ j F (N y)) 2 volume) :=
-        mul_le_mul_of_nonneg_left (N.lpNorm_iteratedFDeriv_comp_right_le F j) (pow_nonneg hh j)
-    _ = (h * ‖(N : V →L[ℝ] V)‖) ^ j * lpNorm (fun y ↦ iteratedFDeriv ℝ j F (N y)) 2 volume := by
-        ring
-    _ ≤ lpNorm (fun y ↦ iteratedFDeriv ℝ j F (N y)) 2 volume :=
-        mul_le_of_le_one_left lpNorm_nonneg (pow_le_one₀ (by positivity) hN)
+  -- Term by term, `h^(2j) ‖Dʲ (F ∘ N)‖₂² ≤ ‖Dʲ F ∘ N‖₂² = |det N|⁻¹ ‖Dʲ F‖₂²`.
+  calc h ^ (2 * j) * lpNorm (iteratedFDeriv ℝ j (F ∘ N)) 2 volume ^ 2
+      = (h ^ j * lpNorm (iteratedFDeriv ℝ j (F ∘ N)) 2 volume) ^ 2 := by ring
+    _ ≤ lpNorm (iteratedFDeriv ℝ j F ∘ N) 2 volume ^ 2 := by
+      refine pow_le_pow_left₀ (mul_nonneg (pow_nonneg hh j) lpNorm_nonneg) ?_ 2
+      -- Each derivative of `F ∘ N` gains at most the factor `‖N‖ ≤ h⁻¹`.
+      calc h ^ j * lpNorm (iteratedFDeriv ℝ j (F ∘ N)) 2 volume
+          ≤ h ^ j * (‖(N : V →L[ℝ] V)‖ ^ j * lpNorm (iteratedFDeriv ℝ j F ∘ N) 2 volume) :=
+            mul_le_mul_of_nonneg_left (N.lpNorm_iteratedFDeriv_comp_right_le F j)
+              (pow_nonneg hh j)
+        _ = (h * ‖(N : V →L[ℝ] V)‖) ^ j * lpNorm (iteratedFDeriv ℝ j F ∘ N) 2 volume := by
+            ring
+        _ ≤ lpNorm (iteratedFDeriv ℝ j F ∘ N) 2 volume :=
+            mul_le_of_le_one_left lpNorm_nonneg (pow_le_one₀ (by positivity) hN)
+    _ = |(LinearMap.det (N : V →ₗ[ℝ] V))⁻¹| *
+        (1 ^ (2 * j) * lpNorm (iteratedFDeriv ℝ j F) 2 volume ^ 2) := by
+      rw [Measure.lpNorm_comp_continuousLinearEquiv_two_sq]
+      ring
 
 /-- **The target norm under a linear change of variables, from below.** For a linear
 automorphism `N` of `V` with `‖N⁻¹‖ ≤ 1`, and every scale `h`,
@@ -686,17 +694,26 @@ theorem rescaledFieldNormSq_comp_continuousLinearEquiv_le (s : ℕ) (N : V ≃L[
     (hN : h * ‖(N : V →L[ℝ] V)‖ ≤ 1) (b : V → B) (ζ : V → S) :
     rescaledFieldNormSq s h (fun y ↦ h⁻¹ • b (N y)) (ζ ∘ N) ≤
       |(LinearMap.det (N : V →ₗ[ℝ] V))⁻¹| * rescaledFieldNormSq s 1 b ζ := by
-  rw [rescaledFieldNormSq_eq_rescaledTargetNormSq, rescaledFieldNormSq_eq_rescaledTargetNormSq,
-    one_pow, one_mul, fun_smul_apply_eq_smul_comp,
-    rescaledTargetNormSq_smul, ← mul_assoc, ← mul_pow, mul_add, mul_div_assoc']
-  have h1 : (h * h⁻¹) ^ 2 ≤ 1 := by
+  have hb := rescaledTargetNormSq_comp_continuousLinearEquiv_le (s + 1) N hh hN b
+  have hζ := rescaledTargetNormSq_comp_continuousLinearEquiv_le (s + 1) N hh hN ζ
+  -- The factor `h⁻¹` on the connection cancels its weight `h`, or both vanish at `h = 0`.
+  have hc : (h * h⁻¹) ^ 2 ≤ 1 := by
     rcases eq_or_ne h 0 with rfl | hh0
     · simp
     · rw [mul_inv_cancel₀ hh0, one_pow]
-  refine add_le_add ((mul_le_of_le_one_left (rescaledTargetNormSq_nonneg _ _ _) h1).trans
-    (rescaledTargetNormSq_comp_continuousLinearEquiv_le _ N hh hN b)) ?_
-  exact div_le_div_of_nonneg_right
-    (rescaledTargetNormSq_comp_continuousLinearEquiv_le _ N hh hN ζ) (by norm_num)
+  rw [rescaledFieldNormSq_eq_rescaledTargetNormSq, rescaledFieldNormSq_eq_rescaledTargetNormSq,
+    fun_smul_apply_eq_smul_comp, rescaledTargetNormSq_smul]
+  calc h ^ 2 * (h⁻¹ ^ 2 * rescaledTargetNormSq (s + 1) h (b ∘ N)) +
+        rescaledTargetNormSq (s + 1) h (ζ ∘ N) / 4
+      = (h * h⁻¹) ^ 2 * rescaledTargetNormSq (s + 1) h (b ∘ N) +
+        rescaledTargetNormSq (s + 1) h (ζ ∘ N) / 4 := by ring
+    _ ≤ rescaledTargetNormSq (s + 1) h (b ∘ N) + rescaledTargetNormSq (s + 1) h (ζ ∘ N) / 4 := by
+      gcongr ?_ + _
+      exact mul_le_of_le_one_left (rescaledTargetNormSq_nonneg _ _ _) hc
+    _ ≤ |(LinearMap.det (N : V →ₗ[ℝ] V))⁻¹| * rescaledTargetNormSq (s + 1) 1 b +
+        |(LinearMap.det (N : V →ₗ[ℝ] V))⁻¹| * rescaledTargetNormSq (s + 1) 1 ζ / 4 := by
+      gcongr
+    _ = _ := by ring
 
 /-- **The rescaled norm under a linear change of variables, from below.** For a linear
 automorphism `N` of `V` with `‖N⁻¹‖ ≤ 1` and `0 ≤ h ≤ 1`,
@@ -706,19 +723,31 @@ theorem mul_rescaledFieldNormSq_le_rescaledFieldNormSq_comp_continuousLinearEqui
     (ζ : V → S) :
     |(LinearMap.det (N : V →ₗ[ℝ] V))⁻¹| * rescaledFieldNormSq s h b ζ ≤
       rescaledFieldNormSq s h (fun y ↦ h⁻¹ • b (N y)) (ζ ∘ N) := by
+  have hb := mul_rescaledTargetNormSq_le_rescaledTargetNormSq_comp_continuousLinearEquiv (s + 1)
+    N hN h b
+  have hζ := mul_rescaledTargetNormSq_le_rescaledTargetNormSq_comp_continuousLinearEquiv (s + 1)
+    N hN h ζ
+  -- The weight `h² ≤ 1` of the connection is at most the factor `(h h⁻¹)²`, which is `1` for
+  -- `h > 0` and `0` at `h = 0`.
+  have hc : h ^ 2 ≤ (h * h⁻¹) ^ 2 := by
+    rcases hh.eq_or_lt with rfl | hh
+    · simp
+    · rw [mul_inv_cancel₀ hh.ne', one_pow]
+      exact pow_le_one₀ hh.le hh₁
   rw [rescaledFieldNormSq_eq_rescaledTargetNormSq, rescaledFieldNormSq_eq_rescaledTargetNormSq,
-    fun_smul_apply_eq_smul_comp, rescaledTargetNormSq_smul,
-    ← mul_assoc, ← mul_pow, mul_add, mul_div_assoc']
-  refine add_le_add ?_ (div_le_div_of_nonneg_right
-    (mul_rescaledTargetNormSq_le_rescaledTargetNormSq_comp_continuousLinearEquiv _ N hN h ζ)
-    (by norm_num))
-  -- At `h = 0` both connection terms vanish.
-  rcases hh.eq_or_lt with rfl | hh
-  · simp
-  rw [mul_inv_cancel₀ hh.ne', one_pow, one_mul, mul_left_comm]
-  exact (mul_le_of_le_one_left (mul_nonneg (abs_nonneg _) (rescaledTargetNormSq_nonneg _ _ _))
-    (pow_le_one₀ hh.le hh₁)).trans
-      (mul_rescaledTargetNormSq_le_rescaledTargetNormSq_comp_continuousLinearEquiv _ N hN h b)
+    fun_smul_apply_eq_smul_comp, rescaledTargetNormSq_smul]
+  calc |(LinearMap.det (N : V →ₗ[ℝ] V))⁻¹| *
+        (h ^ 2 * rescaledTargetNormSq (s + 1) h b + rescaledTargetNormSq (s + 1) h ζ / 4)
+      = h ^ 2 * (|(LinearMap.det (N : V →ₗ[ℝ] V))⁻¹| * rescaledTargetNormSq (s + 1) h b) +
+        |(LinearMap.det (N : V →ₗ[ℝ] V))⁻¹| * rescaledTargetNormSq (s + 1) h ζ / 4 := by ring
+    _ ≤ h ^ 2 * rescaledTargetNormSq (s + 1) h (b ∘ N) +
+        rescaledTargetNormSq (s + 1) h (ζ ∘ N) / 4 := by
+      gcongr
+    _ ≤ (h * h⁻¹) ^ 2 * rescaledTargetNormSq (s + 1) h (b ∘ N) +
+        rescaledTargetNormSq (s + 1) h (ζ ∘ N) / 4 := by
+      gcongr ?_ + _
+      exact mul_le_mul_of_nonneg_right hc (rescaledTargetNormSq_nonneg _ _ _)
+    _ = _ := by ring
 
 variable (K : Submodule ℝ V)
 
