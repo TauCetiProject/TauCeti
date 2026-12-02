@@ -56,7 +56,8 @@ those smooth maps into a little Hölder space sends all of `h^{k,α}` there.
   (`TauCeti.holderWith_norm_rpow`) but has difference quotient `1` between `0` and every other
   point, so no function agreeing with it near `0` is little Hölder. Truncated at height `1`, and
   taken along a unit vector of any nontrivial target (`TauCeti.HolderSpace.truncatedCusp`), it
-  is a bounded Hölder function outside `h^{0,α}`. So for `α < 1`, in positive dimension, the
+  is a bounded Hölder function with constant `1` (`TauCeti.HolderSpace.holderWith_truncatedCusp`)
+  outside `h^{0,α}`. So for `α < 1`, in positive dimension, the
   smooth Lipschitz functions are not dense in the full Hölder space.
 * `TauCeti.CkHolderSpace.isClosed_littleHolder`: `h^{k,α}` is closed in the `C^{k,α}` norm, hence
   a Banach space when `F` is complete.
@@ -438,14 +439,6 @@ section TruncatedCusp
 
 variable {α : ℝ≥0} {E Y : Type*} [NormedAddCommGroup E] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
 
-/-- Along a unit vector `v`, the cusp `x ↦ ‖x‖ ^ α`, `α ≤ 1`, truncated at height `1` is
-`α`-Hölder with constant `1`. -/
-private theorem holderWith_min_norm_rpow_smul (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) :
-    HolderWith 1 α fun x : E ↦ min (‖x‖ ^ (α : ℝ)) 1 • v := by
-  have h := (LipschitzWith.id.min_const 1).holderWith.comp (holderWith_norm_rpow (E := E) hα1)
-  rw [NNReal.one_rpow, mul_one, one_mul] at h
-  exact (LinearIsometry.toSpanSingleton ℝ Y hv).isometry.comp_holderWith h
-
 /-- The **truncated cusp** along a unit vector `v`: the bounded `α`-Hölder function
 `x ↦ min (‖x‖ ^ α) 1 • v`, for `0 < α ≤ 1`. -/
 def truncatedCusp (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) : HolderSpace α E Y :=
@@ -471,6 +464,11 @@ theorem eqOn_norm_truncatedCusp (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : 
     EqOn (fun x : E ↦ ‖truncatedCusp hα0 hα1 hv x‖) (fun x ↦ ‖x‖ ^ (α : ℝ)) (ball 0 1) :=
   fun x hx ↦ (norm_truncatedCusp_apply hα0 hα1 hv x).trans
     (min_eq_left (Real.rpow_le_one (norm_nonneg x) (mem_ball_zero_iff.1 hx).le α.coe_nonneg))
+
+/-- The truncated cusp is `α`-Hölder with constant `1`. -/
+theorem holderWith_truncatedCusp (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) :
+    HolderWith 1 α (truncatedCusp hα0 hα1 hv : E → Y) :=
+  funext (truncatedCusp_apply (E := E) hα0 hα1 hv) ▸ holderWith_min_norm_rpow_smul hα1 hv
 
 end TruncatedCusp
 
