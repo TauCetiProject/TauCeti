@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
+public import TauCeti.Analysis.Holder.Inclusion
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Basic
 import TauCeti.Analysis.Holder.OpenSet.Compact
 import TauCeti.Analysis.Normed.Operator.Compact.Pi
+import TauCeti.Geometry.Manifold.VectorBundle.Holder.Atlas
 
 /-!
 # Inclusions between the Hölder spaces of sections
@@ -20,7 +22,10 @@ in `C^{k,β}(V)`. This file constructs the inclusion as a bounded operator
 (`TauCeti.HolderSection.inclusionL`), which keeps the underlying section
 (`TauCeti.HolderSection.toSection_inclusionL`), and proves that for `k = 0`, `β < α` and a proper
 (for instance finite-dimensional) model fibre it is a compact operator
-(`TauCeti.HolderSection.isCompactOperator_inclusionL`).
+(`TauCeti.HolderSection.isCompactOperator_inclusionL`). For a `Cⁿ` vector bundle with
+finite-dimensional model fibre over a `Cⁿ` manifold modelled on a finite-dimensional space, it is
+compact for every `k` with `k + 1 ≤ n`, `β < α ≤ 1`
+(`TauCeti.HolderSection.isCompactOperator_inclusionL_of_le_one`).
 
 Compactness is chartwise: the chart images of a finite bundle atlas have compact closures, so they
 are totally bounded, and on a totally bounded open set the inclusion `C^{0,α} → C^{0,β}` is compact
@@ -29,6 +34,15 @@ finitely many charts, so the inclusion into the product of the chartwise spaces 
 (`IsCompactOperator.pi`), and `C^{0,β}(V)` is a closed subspace of that product
 (`TauCeti.FiniteBundleAtlas.isClosed_holderSections`).
 
+For `k ≥ 1` the chartwise inclusion `C^{k,α} → C^{k,β}` is compact only on chart images where the
+lower derivative fields are controlled by the next ones, for instance convex ones
+(`TauCeti.CkHolderSpaceOn.isCompactOperator_inclusionL_of_convex`). The chart images of an
+arbitrary atlas need not be convex, but there is always an atlas whose chart images are balls
+(`TauCeti.FiniteBundleAtlas.exists_image_eq_ball`), and for `α ≤ 1` the Hölder spaces of two
+atlases are isomorphic by the identity on sections (`TauCeti.HolderSection.atlasEquiv`). So the
+inclusion for any atlas is that for an atlas with round chart images, conjugated by these
+isomorphisms.
+
 This is the compactness of the Hölder embeddings on strict exponent margins: composed with a
 bounded operator into `C^{0,α}(V)`, such as Morrey's embedding of a Sobolev space, it gives a
 compact operator into `C^{0,β}(V)`.
@@ -36,7 +50,11 @@ compact operator into `C^{0,β}(V)`.
 ## Main declarations
 
 * `TauCeti.HolderSection.inclusionL`: the inclusion `C^{k,α}(V) → C^{k,β}(V)` for `β ≤ α`.
+* `TauCeti.HolderSection.isCompactOperator_inclusionL_of_forall`: it is compact when every
+  chartwise inclusion is.
 * `TauCeti.HolderSection.isCompactOperator_inclusionL`: it is compact for `k = 0` and `β < α`.
+* `TauCeti.HolderSection.isCompactOperator_inclusionL_of_le_one`: it is compact for every `k`,
+  for `β < α ≤ 1` and finite-dimensional model spaces.
 
 ## References
 
@@ -49,7 +67,7 @@ public section
 noncomputable section
 
 open Bundle Set
-open scoped NNReal
+open scoped NNReal Manifold
 
 namespace TauCeti
 
@@ -96,16 +114,51 @@ theorem toSection_inclusionL (hβα : β ≤ α) (w : HolderSection A k α) :
     rw [inclusionL, ContinuousLinearMap.coe_codRestrict_apply, componentsInclusionL_apply,
       CkHolderSpaceOn.inclusionL_apply, coord_toSection]
 
+/-- The inclusion `C^{k,α}(V) → C^{k,β}(V)` is a compact operator when every chartwise inclusion
+`C^{k,α} → C^{k,β}` on the chart images of the atlas is. -/
+theorem isCompactOperator_inclusionL_of_forall (hβα : β ≤ α)
+    (h : ∀ i, IsCompactOperator
+      (CkHolderSpaceOn.inclusionL (k := k) (Ω := A.image i) (F := F) hβα)) :
+    IsCompactOperator (inclusionL A (k := k) hβα) := by
+  have hc (i : Fin A.n) : IsCompactOperator fun w ↦ componentsInclusionL A hβα w i :=
+    (h i).comp_clm ((ContinuousLinearMap.proj i : (∀ i : Fin A.n,
+      CkHolderSpaceOn k α (A.image i) F) →L[ℝ] CkHolderSpaceOn k α (A.image i) F) ∘L
+        (A.holderSections k α).subtypeL)
+  exact (IsCompactOperator.pi hc).codRestrict _ (A.isClosed_holderSections k β)
+
 /-- **Compactness of the Hölder inclusion of sections.** For a proper model fibre and `β < α`, the
 inclusion `C^{0,α}(V) → C^{0,β}(V)` is a compact operator. -/
 theorem isCompactOperator_inclusionL [ProperSpace F] (hβα : β < α) :
-    IsCompactOperator (inclusionL A (k := 0) hβα.le) := by
-  have hc (i : Fin A.n) : IsCompactOperator fun w ↦ componentsInclusionL A hβα.le w i :=
-    (CkHolderSpaceOn.isCompactOperator_inclusionL
-      ((A.isCompact_closure_image i).totallyBounded.subset subset_closure) hβα).comp_clm
-      ((ContinuousLinearMap.proj i : (∀ i : Fin A.n, CkHolderSpaceOn 0 α (A.image i) F) →L[ℝ]
-        CkHolderSpaceOn 0 α (A.image i) F) ∘L (A.holderSections 0 α).subtypeL)
-  exact (IsCompactOperator.pi hc).codRestrict _ (A.isClosed_holderSections 0 β)
+    IsCompactOperator (inclusionL A (k := 0) hβα.le) :=
+  isCompactOperator_inclusionL_of_forall hβα.le fun i ↦
+    CkHolderSpaceOn.isCompactOperator_inclusionL
+      ((A.isCompact_closure_image i).totallyBounded.subset subset_closure) hβα
+
+/-- **Compactness of the Hölder inclusion of sections, every order.** For a `Cⁿ` vector bundle
+with finite-dimensional model fibre over a `Cⁿ` Hausdorff manifold modelled on a
+finite-dimensional space, the inclusion `C^{k,α}(V) → C^{k,β}(V)` is a compact operator whenever
+`k + 1 ≤ n` and `β < α ≤ 1`. -/
+theorem isCompactOperator_inclusionL_of_le_one [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
+    [T2Space M] {n : WithTop ℕ∞} [IsManifold 𝓘(ℝ, E) n M] [ContMDiffVectorBundle n F V 𝓘(ℝ, E)]
+    (hα : α ≤ 1) (hn : (k : WithTop ℕ∞) + 1 ≤ n) (hβα : β < α) :
+    IsCompactOperator (inclusionL A (k := k) hβα.le) := by
+  have := A.compactSpace
+  obtain ⟨B, hB⟩ := FiniteBundleAtlas.exists_image_eq_ball (E := E) (M := M) (F := F) (V := V)
+  -- For an atlas with balls as chart images, the inclusion is compact chartwise.
+  have hB' : IsCompactOperator (inclusionL B (k := k) hβα.le) :=
+    isCompactOperator_inclusionL_of_forall hβα.le fun i ↦ by
+      obtain ⟨r, hr⟩ := hB i
+      exact CkHolderSpaceOn.isCompactOperator_inclusionL_of_convex
+        ((B.isCompact_closure_image i).totallyBounded.subset subset_closure)
+        (hr ▸ convex_ball _ _) hα hβα
+  -- The inclusion for `A` is that for `B`, read through the isomorphisms of the two atlases.
+  have h : inclusionL A (k := k) hβα.le =
+      (atlasEquiv B A k β (hβα.le.trans hα) hn : HolderSection B k β →L[ℝ] HolderSection A k β) ∘L
+        inclusionL B hβα.le ∘L
+          (atlasEquiv A B k α hα hn : HolderSection A k α →L[ℝ] HolderSection B k α) :=
+    ContinuousLinearMap.ext fun w ↦ ext (by simp)
+  rw [h, ContinuousLinearMap.coe_comp]
+  exact (hB'.comp_clm _).clm_comp _
 
 end HolderSection
 
