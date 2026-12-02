@@ -72,6 +72,9 @@ Consequently:
   (`TauCeti.IsSectionClassicalElliptic.hasCompactResolvent_hodgeLaplacian`),
   so its Green operator inverts it on the orthogonal complement of the harmonic sections.
 
+The smooth Hodge theory of the complex, for a smooth Hermitian metric on `F`, is in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge`.
+
 **Weak solutions and other closed extensions.** The same analysis applies to sections that solve
 the equations only against smooth sections, and needs a smooth fibre metric on `F` alone. A section
 `f ∈ L²(F, μ)` with `P' f = g ∈ L²(E, μ)` and `Q f = h ∈ L²(G, μ)` weakly, that is with
@@ -319,7 +322,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 /-- If `P'` is a formal adjoint of `P`, the realization of `P` with domain `H^m(M; E)` lies in the
 adjoint of the realization of `P'`, the weak realization of `P`. -/
-private theorem sectionChartSobolevRealization_le_adjoint_of_integral_inner_eq
+theorem sectionChartSobolevRealization_le_adjoint_of_integral_inner_eq
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
     (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) (hm : 0 ≤ m) :
@@ -344,7 +347,7 @@ theorem dense_adjoint_domain_sectionChartSobolevRealization
 
 /-- If `P'` is a formal adjoint of `P`, the realization of `P'` lies in its double adjoint, the
 adjoint of the weak realization of `P`: both it and its adjoint are densely defined. -/
-private theorem sectionChartSobolevRealization_le_adjoint_adjoint
+theorem sectionChartSobolevRealization_le_adjoint_adjoint
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
     (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) (hm : 0 ≤ m) :

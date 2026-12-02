@@ -52,9 +52,7 @@ isomorphism on the abutment `H^n(⊥ ≤ ⊤)`. -/
 theorem isIso_hom_app_abutment {a b n : ℤ}
     (hXa : IsZero (X.abutmentFiltration a n)) (hYa : IsZero (Y.abutmentFiltration a n))
     (hXb : IsIso (X.abutmentFiltrationι b n)) (hYb : IsIso (Y.abutmentFiltrationι b n))
-    (hE : ∀ q : ℤ, a ≤ q → q < b → IsIso (EMap φ (homOfLE (bot_le : (⊥ : EInt) ≤ q))
-      (homOfLE (coe_le_coe_add_one q)) (homOfLE (le_top : ((q + 1 : ℤ) : EInt) ≤ ⊤))
-      (n - 1) n (n + 1) (sub_add_cancel n 1) rfl)) :
+    (hE : ∀ q : ℤ, a ≤ q → q < b → IsIso (EInftyMap φ q n)) :
     IsIso ((φ.hom n).app (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤)))) := by
   by_cases hab : a ≤ b
   swap

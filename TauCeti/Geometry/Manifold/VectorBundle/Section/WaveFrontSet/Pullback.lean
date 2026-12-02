@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
-import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 
 /-!
 # Pulling scalar distributions back along smooth maps of manifolds
@@ -30,6 +29,15 @@ When `f` is a submersion its normal set is empty, so every scalar distribution h
 lies in the pullback of that of `T` (`TauCeti.BundleDistribution.waveFrontSet_pullback_subset`):
 
 `WF(f^* T) ⊆ {(x, η ∘ D f(x)) | (f x, η) ∈ WF(T)}`.
+
+The pullback is functorial. Along the identity it is the identity
+(`TauCeti.BundleDistribution.pullback_id`), and for smooth maps `f : X → Y` and `g : Y → Z`,
+
+`(g ∘ f)^* T = f^* (g^* T)`
+
+whenever the three pullbacks are defined (`TauCeti.BundleDistribution.pullback_comp`, Hörmander I,
+Theorem 8.2.4). If `f` is a submersion, this holds for every `T` for which `g^* T` is defined
+(`TauCeti.BundleDistribution.pullback_comp_of_surjective`).
 
 ## The construction
 
@@ -70,8 +78,11 @@ pullback of the distribution of a function `g` is the distribution of `g ∘ f`.
 
 ## Main declarations
 
-* `TauCeti.BundleTest.IsMicrolocallySmoothAt.chartReading`: microlocal smoothness of a scalar
-  distribution is inherited by its chart readings.
+* `TauCeti.BundleDistribution.isMicrolocallySmoothAt_iff_chartReading`,
+  `TauCeti.BundleTest.IsMicrolocallySmoothAt.chartReading`: microlocal smoothness of a scalar
+  distribution is microlocal smoothness of its chart readings.
+* `TauCeti.BundleTest.mk_mem_waveFrontSet_of_mem_waveFrontSet_chartReading`: a covector of the
+  wave front set of a chart reading is read from a covector of the wave front set.
 * `TauCeti.BundleDistribution.adjoint_fderiv_apply_ne_zero_chartReading`: the wave front
   hypothesis for `f`, read in the preferred charts.
 * `TauCeti.BundleDistribution.comp_mfderiv_ne_zero_of_surjective`: submersions satisfy the wave
@@ -81,11 +92,15 @@ pullback of the distribution of a function `g` is the distribution of `g ∘ f`.
   `TauCeti.BundleDistribution.eq_pullback_iff`: `f^* T` is the scalar distribution whose readings
   are the Euclidean pullbacks of the readings of `T` along the coordinate expressions of `f`, up to
   the ratio of the Haar constants of the models.
+* `TauCeti.BundleDistribution.pullback_chartReading_eq_pullback_chartReading`: the Euclidean
+  pullbacks of the readings of `T` along `f` do not depend on the chart of `Y`.
 * `TauCeti.BundleDistribution.pullback_ofSection`: the pullback of the distribution of a
   continuous function `g` is the distribution of `g ∘ f`.
 * `TauCeti.BundleDistribution.isMicrolocallySmoothAt_pullback`,
   `TauCeti.BundleDistribution.waveFrontSet_pullback_subset`: the wave front set of `f^* T` lies in
   `{(x, η ∘ D f(x)) | (f x, η) ∈ WF(T)}`.
+* `TauCeti.BundleDistribution.pullback_id`, `TauCeti.BundleDistribution.pullback_comp`: the
+  pullback along the identity is the identity, and `(g ∘ f)^* T = f^* (g^* T)`.
 
 ## References
 
@@ -112,6 +127,28 @@ variable {E H X E' H' Y : Type*}
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
   [TopologicalSpace Y] [ChartedSpace H' Y] [T2Space Y] [IsManifold J ∞ Y]
 
+namespace TauCeti.BundleDistribution
+
+/-- **Microlocal smoothness of a scalar distribution, read in a preferred chart.** For `y` in the
+source of the preferred chart `c_α` at `α`, the scalar distribution `T` is microlocally smooth at a
+covector `ξ` at `y` exactly when its reading in `c_α` is microlocally smooth at `c_α y` in the
+direction of `ξ` read in the chart. -/
+theorem isMicrolocallySmoothAt_iff_chartReading (T : BundleDistribution J Y ℝ (Trivial Y ℝ))
+    (α : Y) {y : Y} (hy : y ∈ (scalarDensityChart J α).source) (ξ : TangentSpace J y →L[ℝ] ℝ) :
+    BundleTest.IsMicrolocallySmoothAt T y ξ ↔
+      (T.chartReading α).IsMicrolocallySmoothAt (scalarDensityChart J α y)
+        ((toDual ℝ E').symm (ξ ∘L mfderiv 𝓘(ℝ, E') J (scalarDensityChart J α).symm
+          (scalarDensityChart J α y))) := by
+  rw [BundleTest.isMicrolocallySmoothAt_iff T (contMDiffOn_baseSetChart _ α)
+    (contMDiffOn_baseSetChart_symm _ α) (baseSetChart_source_subset _ α) hy ξ]
+  -- The component along `v` is `v 1` times the reading, the component along `1`.
+  refine ⟨fun h ↦ by simpa [chartComponent_eq_smul_chartReading] using h (.id ℝ ℝ),
+    fun h v ↦ ?_⟩
+  rw [chartComponent_eq_smul_chartReading]
+  exact h.smul _
+
+end TauCeti.BundleDistribution
+
 namespace TauCeti.BundleTest
 
 /-- **Chart readings inherit microlocal smoothness.** If a scalar distribution `T` is
@@ -122,10 +159,28 @@ theorem IsMicrolocallySmoothAt.chartReading {T : BundleDistribution J Y ℝ (Tri
     (h : IsMicrolocallySmoothAt T y ξ) :
     (T.chartReading α).IsMicrolocallySmoothAt (scalarDensityChart J α y)
       ((toDual ℝ E').symm (ξ ∘L mfderiv 𝓘(ℝ, E') J (scalarDensityChart J α).symm
-        (scalarDensityChart J α y))) := by
-  rw [BundleDistribution.chartReading_eq_chartComponent]
-  exact (isMicrolocallySmoothAt_iff T (contMDiffOn_baseSetChart _ α)
-    (contMDiffOn_baseSetChart_symm _ α) (baseSetChart_source_subset _ α) hy ξ).1 h _
+        (scalarDensityChart J α y))) :=
+  (BundleDistribution.isMicrolocallySmoothAt_iff_chartReading T α hy ξ).1 h
+
+/-- **Covectors of the wave front set of a reading.** If `(c_α y, η)` lies in the wave front set of
+the reading of a scalar distribution `T` in the preferred chart `c_α`, then the covector
+`⟪η, ·⟫ ∘ D c_α(y)` at `y`, which the chart reads as `η`, lies in the wave front set of `T`. -/
+theorem mk_mem_waveFrontSet_of_mem_waveFrontSet_chartReading
+    {T : BundleDistribution J Y ℝ (Trivial Y ℝ)} {α y : Y}
+    (hy : y ∈ (scalarDensityChart J α).source) {η : E'}
+    (hη : (scalarDensityChart J α y, η) ∈ (T.chartReading α).waveFrontSet) :
+    TotalSpace.mk y (toDual ℝ E' η ∘L mfderiv J 𝓘(ℝ, E') (scalarDensityChart J α) y) ∈
+      waveFrontSet J T := by
+  have hread := (scalarDensityChart J α).toDual_symm_comp_mfderiv_symm_toDual_comp_mfderiv
+    (contMDiffOn_baseSetChart _ α) (contMDiffOn_baseSetChart_symm _ α) hy η
+  obtain ⟨-, hη0, hns⟩ := Distribution.mem_waveFrontSet_iff.1 hη
+  refine mem_waveFrontSet_iff.2 ⟨fun hξ ↦ hη0 ?_, fun hT ↦ hns ?_⟩
+  · -- `hξ` says that the covector of `TotalSpace.mk y _` is zero.
+    have hξ0 : toDual ℝ E' η ∘L mfderiv J 𝓘(ℝ, E') (scalarDensityChart J α) y = 0 := hξ
+    rw [← hread, hξ0]
+    exact (congrArg _ (zero_comp _)).trans (map_zero _)
+  · rw [← hread]
+    exact hT.chartReading hy
 
 end TauCeti.BundleTest
 
@@ -159,24 +214,10 @@ theorem adjoint_fderiv_apply_ne_zero_chartReading
   rw [c.left_inv hx] at hfz
   have hη' : (d (f x), η) ∈ (T.chartReading α).waveFrontSet := by
     simpa only [comp_apply, c.left_inv hx] using hη
-  -- The covector `ξ = ⟪η, ·⟫ ∘ D d(f x)` at `f x` is read in `d` as `η`.
-  set ξ : TangentSpace J (f x) →L[ℝ] ℝ := toDual ℝ E' η ∘L mfderiv J 𝓘(ℝ, E') d (f x)
-  have hread : (toDual ℝ E').symm (ξ ∘L mfderiv 𝓘(ℝ, E') J d.symm (d (f x))) = η := by
-    have hdiff : d.MDifferentiable J 𝓘(ℝ, E') :=
-      ⟨hd.mdifferentiableOn (by simp), hds.mdifferentiableOn (by simp)⟩
-    have key := hdiff.comp_mfderiv_comp_mfderiv_symm (d.map_source hfz) (toDual ℝ E' η)
-    rw [d.left_inv hfz] at key
-    exact (congrArg (toDual ℝ E').symm key).trans ((toDual ℝ E').symm_apply_apply η)
-  -- So `(f x, ξ)` lies in the wave front set of `T`.
-  obtain ⟨-, hη0, hns⟩ := Distribution.mem_waveFrontSet_iff.1 hη'
-  have hmem : TotalSpace.mk (f x) ξ ∈ BundleTest.waveFrontSet J T := by
-    refine BundleTest.mem_waveFrontSet_iff.2 ⟨fun hξ ↦ hη0 ?_, fun hT ↦ hns ?_⟩
-    · have hξ0 : ξ = 0 := hξ
-      rw [← hread, hξ0]
-      exact (congrArg _ (zero_comp _)).trans (map_zero _)
-    · convert hT.chartReading hfz using 1
-      exact hread.symm
-  have hne := h _ hmem x rfl
+  -- The covector `⟪η, ·⟫ ∘ D d(f x)` at `f x`, read in `d` as `η`, lies in the wave front set of
+  -- `T`.
+  have hread := d.toDual_symm_comp_mfderiv_symm_toDual_comp_mfderiv hd hds hfz η
+  have hne := h _ (BundleTest.mk_mem_waveFrontSet_of_mem_waveFrontSet_chartReading hfz hη') x rfl
   rw [← hread, OpenPartialHomeomorph.adjoint_fderiv_toDual_symm_comp_mfderiv_symm hx hfz
     ((hcs.contMDiffAt (c.open_target.mem_nhds (c.map_source hx))).mdifferentiableAt (by simp))
     (f.contMDiff.mdifferentiableAt (by simp))
@@ -341,6 +382,56 @@ private theorem isCompatibleChartFamily_pullbackReading :
     compCLMOfSubmersion_eq_compCLMOfOpenPartialHomeomorph volume hσ.1 hσ.2 hB hBσ]
 
 omit [T2Space X] in
+/-- **Independence of the chart in the target.** On an open set `B` of the target of the
+preferred chart `c_α` that `f`, read in charts, maps into the sources of the preferred charts
+`c_β₁` and `c_β₂` of `Y`, the Euclidean pullbacks of the readings of `T` in `c_β₁` and in `c_β₂`
+along the coordinate expressions `c_β₁ ∘ f ∘ c_α⁻¹` and `c_β₂ ∘ f ∘ c_α⁻¹` agree. -/
+theorem pullback_chartReading_eq_pullback_chartReading (α : X) (β₁ β₂ : Y) {B : Opens E}
+    (hB₁ : B ≤ f.chartPreimage (scalarDensityChart I α) (scalarDensityChart J β₁))
+    (hB₂ : B ≤ f.chartPreimage (scalarDensityChart I α) (scalarDensityChart J β₂)) :
+    (T.chartReading β₁).pullback (scalarDensityChart J β₁ ∘ f ∘ (scalarDensityChart I α).symm)
+        ((f.contDiffOn_chartPreimage (contMDiffOn_baseSetChart_symm _ α)
+          (contMDiffOn_baseSetChart _ β₁)).mono hB₁)
+        (f.mapsTo_chartPreimage.mono_left hB₁)
+        (fun z hz ↦ adjoint_fderiv_apply_ne_zero_chartReading h α β₁ z (hB₁ hz)) =
+      (T.chartReading β₂).pullback (scalarDensityChart J β₂ ∘ f ∘ (scalarDensityChart I α).symm)
+        ((f.contDiffOn_chartPreimage (contMDiffOn_baseSetChart_symm _ α)
+          (contMDiffOn_baseSetChart _ β₂)).mono hB₂)
+        (f.mapsTo_chartPreimage.mono_left hB₂)
+        (fun z hz ↦ adjoint_fderiv_apply_ne_zero_chartReading h α β₂ z (hB₂ hz)) := by
+  -- Read `f` in `c_β₂` as `ρ` after `f` read in `c_β₁`, for the transition `ρ = c_β₂ ∘ c_β₁⁻¹`.
+  set ρ := (scalarDensityChart J β₁).symm.trans (scalarDensityChart J β₂)
+  have hρ := contDiffOn_scalarDensityChart_symm_trans_and_symm (I := J) β₂ β₁
+  have hρsurj : ∀ z ∈ (⟨ρ.source, ρ.open_source⟩ : Opens E'), Surjective (fderiv ℝ ρ z) :=
+    fun _ hz ↦ (ρ.isInvertible_fderiv_of_contDiffOn hρ.1 hρ.2 (by simp) hz).surjective
+  have hf₁ (z : E) (hz : z ∈ B) :
+      f ((scalarDensityChart I α).symm z) ∈ (scalarDensityChart J β₁).source :=
+    (f.mem_chartPreimage.1 (hB₁ hz)).2
+  have hmapsρ : MapsTo (scalarDensityChart J β₁ ∘ f ∘ (scalarDensityChart I α).symm) B
+      (⟨ρ.source, ρ.open_source⟩ : Opens E') := fun z hz ↦ by
+    refine ⟨(scalarDensityChart J β₁).map_source (hf₁ z hz), ?_⟩
+    simpa [(scalarDensityChart J β₁).left_inv (hf₁ z hz)] using (f.mem_chartPreimage.1 (hB₂ hz)).2
+  have hρeq : EqOn (scalarDensityChart J β₂ ∘ f ∘ (scalarDensityChart I α).symm)
+      (ρ ∘ (scalarDensityChart J β₁ ∘ f ∘ (scalarDensityChart I α).symm)) B := fun z hz ↦ by
+    simp [ρ, (scalarDensityChart J β₁).left_inv (hf₁ z hz)]
+  -- On the source of `ρ`, the reading in `c_β₁` is the pullback along `ρ` of the reading in `c_β₂`.
+  have htarget : (Distribution.restrictCLM (T.chartReading β₁) :
+      𝓓'(⟨ρ.source, ρ.open_source⟩, ℂ)) =
+      compCLMOfSubmersion volume volume ρ hρ.1 (mapsTo_scalarDensityChart_symm_trans β₂ β₁)
+        hρsurj (T.chartReading β₂) := by
+    rw [compCLMOfSubmersion_eq_compCLMOfOpenPartialHomeomorph volume hρ.1 hρ.2 subset_rfl]
+    exact restrictCLM_chartReading_eq_compCLMOfOpenPartialHomeomorph T β₂ β₁ subset_rfl
+  have hρt : (⟨ρ.source, ρ.open_source⟩ : Opens E') ≤
+      ⟨(scalarDensityChart J β₁).target, (scalarDensityChart J β₁).open_target⟩ :=
+    fun z hz ↦ ((OpenPartialHomeomorph.trans_source _ _).subset hz).1
+  rw [pullback_eq_pullback_compCLMOfSubmersion
+      ((f.contDiffOn_chartPreimage (contMDiffOn_baseSetChart_symm _ α)
+        (contMDiffOn_baseSetChart _ β₁)).mono hB₁) hmapsρ hρ.1
+      (mapsTo_scalarDensityChart_symm_trans β₂ β₁) hρsurj _ _ hρeq,
+    ← pullback_restrictCLM _ hρt hmapsρ]
+  exact pullback_congr_left htarget
+
+omit [T2Space X] in
 /-- The Euclidean pullbacks of the readings of `T` are real distributions. -/
 private theorem mapCLM_conj_pullbackReading (x : X) :
     mapCLM Complex.conjCLE.toContinuousLinearMap (pullbackReading h x) = pullbackReading h x := by
@@ -390,6 +481,24 @@ theorem restrictCLM_chartReading_pullback (x : X) :
   restrictCLM_chartReading_ofChartReadings (fun _ ↦ f.chartPreimage_le)
     extChartAt_mem_chartPreimage (mapCLM_conj_pullbackReading h)
     (isCompatibleChartFamily_pullbackReading h) x
+
+/-- **The pullback in charts, on a smaller set.** On an open set `W` of the domain of the
+coordinate expression `κ_x = c_(f x) ∘ f ∘ c_x⁻¹` of `f`, the reading of `f^* T` at `x` is the
+Euclidean pullback `κ_x^* T_(f x)` on `W`, scaled as in
+`TauCeti.BundleDistribution.restrictCLM_chartReading_pullback`. -/
+theorem restrictCLM_chartReading_pullback_of_le (x : X) {W : Opens E}
+    (hW : W ≤ f.chartPreimage (scalarDensityChart I x) (scalarDensityChart J (f x))) :
+    (Distribution.restrictCLM ((T.pullback f h).chartReading x) : 𝓓'(W, ℂ)) =
+      ((Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume : ℝ) /
+          Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume) •
+        (T.chartReading (f x)).pullback
+          (scalarDensityChart J (f x) ∘ f ∘ (scalarDensityChart I x).symm)
+          ((f.contDiffOn_chartPreimage (contMDiffOn_baseSetChart_symm _ x)
+            (contMDiffOn_baseSetChart _ (f x))).mono hW)
+          (f.mapsTo_chartPreimage.mono_left hW)
+          fun z hz ↦ adjoint_fderiv_apply_ne_zero_chartReading h x (f x) z (hW hz) := by
+  rw [← Distribution.restrictCLM_restrictCLM hW f.chartPreimage_le,
+    restrictCLM_chartReading_pullback, map_smul, Distribution.restrictCLM_pullback _ _ hW]
 
 /-- **Characterization of the pullback.** A scalar distribution on `X` is `f^* T` exactly when its
 reading at every `x` restricts, on the domain of the coordinate expression
@@ -616,5 +725,172 @@ theorem pullback_ofSection [SigmaCompactSpace X] [SigmaCompactSpace Y] {g : Y �
   simpa [F] using congrArg g (d.left_inv hzd).symm
 
 end OfSection
+
+/-! ### The identity and composition -/
+
+section Comp
+
+variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
+
+/-- **The pullback along the identity** is the identity. Every scalar distribution satisfies the
+hypothesis of the pullback along the identity, a submersion
+(`TauCeti.BundleDistribution.comp_mfderiv_ne_zero_of_surjective`). -/
+@[simp]
+theorem pullback_id (S : BundleDistribution I X ℝ (Trivial X ℝ))
+    (h : ∀ p ∈ BundleTest.waveFrontSet I S, ∀ x, (ContMDiffMap.id : C^∞⟮I, X; I, X⟯) x = p.proj →
+      p.snd ∘L mfderiv I I (ContMDiffMap.id : C^∞⟮I, X; I, X⟯) x ≠ 0) :
+    S.pullback ContMDiffMap.id h = S := by
+  -- On the domain `D` of the coordinate expression `c_x ∘ c_x⁻¹` of the identity, which is the
+  -- identity of `D`, the pullback of the reading of `S` is its restriction.
+  -- The Haar constants of the source and of the target cancel.
+  refine ((eq_pullback_iff h).2 fun x ↦ ?_).symm
+  rw [div_self (by exact_mod_cast (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure
+    (Module.finBasis ℝ E).addHaar (volume : Measure E)).ne'), one_smul]
+  set ι : C^∞⟮I, X; I, X⟯ := ContMDiffMap.id
+  set c := scalarDensityChart I x
+  set D := ι.chartPreimage c c
+  have hid : ContDiffOn ℝ ∞ (id : E → E) D := contDiffOn_id
+  have hidΩ : MapsTo (id : E → E) D (⟨c.target, c.open_target⟩ : Opens E) := fun _ hz ↦
+    ι.chartPreimage_le hz
+  have hidsurj : ∀ z ∈ D, Surjective (fderiv ℝ (id : E → E) z) := fun _ _ ↦ by
+    simpa using surjective_id
+  have hread : (Distribution.restrictCLM (S.chartReading x) : 𝓓'(D, ℂ)) =
+      (S.chartReading x).pullback (c ∘ ι ∘ c.symm)
+        (ι.contDiffOn_chartPreimage (contMDiffOn_baseSetChart_symm _ x)
+          (contMDiffOn_baseSetChart _ x))
+        ι.mapsTo_chartPreimage (adjoint_fderiv_apply_ne_zero_chartReading h x x) := by
+    rw [Distribution.pullback_congr (f₂ := c ∘ ι ∘ c.symm) hid hidΩ
+      (fun z hz ↦ (c.right_inv (hidΩ hz)).symm)
+      (adjoint_fderiv_apply_ne_zero_of_surjective hidsurj _),
+      pullback_eq_compCLMOfSubmersion hid hidΩ hidsurj, compCLMOfSubmersion_id]
+  -- The goal reads `S` at `ι x`, which is `x` by definition (`ContMDiffMap.id`).
+  exact hread
+
+variable {E'' H'' Z : Type*} [NormedAddCommGroup E''] [InnerProductSpace ℝ E'']
+  [FiniteDimensional ℝ E''] [MeasurableSpace E''] [BorelSpace E''] [TopologicalSpace H'']
+  {K : ModelWithCorners ℝ E'' H''} [K.Boundaryless] [TopologicalSpace Z] [ChartedSpace H'' Z]
+  [T2Space Z] [IsManifold K ∞ Z]
+
+/-- **Composition of pullbacks** (Hörmander I, Theorem 8.2.4). Let `f : X → Y` and `g : Y → Z` be
+smooth maps and `T` a scalar distribution on `Z`. If the pullbacks `g^* T`, `(g ∘ f)^* T` and
+`f^* (g^* T)` are defined, that is, if the wave front set of `T` meets neither the normal set of
+`g` nor that of `g ∘ f`, and that of `g^* T` does not meet the normal set of `f`, then
+
+`(g ∘ f)^* T = f^* (g^* T)`.
+
+Neither map needs to be a submersion. The statement only asks for the three pullbacks to be
+defined; when `f` is a submersion, the last two conditions follow from the first
+(`TauCeti.BundleDistribution.pullback_comp_of_surjective`). -/
+theorem pullback_comp (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
+    {T : BundleDistribution K Z ℝ (Trivial Z ℝ)}
+    (hg : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ y, g y = p.proj → p.snd ∘L mfderiv J K g y ≠ 0)
+    (hgf : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ x, g.comp f x = p.proj →
+      p.snd ∘L mfderiv I K (g.comp f) x ≠ 0)
+    (hf : ∀ p ∈ BundleTest.waveFrontSet J (T.pullback g hg), ∀ x, f x = p.proj →
+      p.snd ∘L mfderiv I J f x ≠ 0) :
+    T.pullback (g.comp f) hgf = (T.pullback g hg).pullback f hf := by
+  -- Compare the readings at `x` on the open set `W` where the coordinate expressions
+  -- `κ_f = c_(f x) ∘ f ∘ c_x⁻¹` and `κ_(g ∘ f) = c_(g (f x)) ∘ (g ∘ f) ∘ c_x⁻¹` are both defined.
+  refine ext_restrictCLM_chartReading
+    (W := fun x ↦ f.chartPreimage (scalarDensityChart I x) (scalarDensityChart J (f x)) ⊓
+      (g.comp f).chartPreimage (scalarDensityChart I x) (scalarDensityChart K (g (f x))))
+    (fun x ↦ inf_le_left.trans f.chartPreimage_le)
+    (fun x ↦ ⟨extChartAt_mem_chartPreimage x, extChartAt_mem_chartPreimage (f := g.comp f) x⟩)
+    fun x ↦ ?_
+  set c := scalarDensityChart I x
+  set d := scalarDensityChart J (f x)
+  set e := scalarDensityChart K (g (f x))
+  set W := f.chartPreimage c d ⊓ (g.comp f).chartPreimage c e
+  have hWf : W ≤ f.chartPreimage c d := inf_le_left
+  have hWgf : W ≤ (g.comp f).chartPreimage c e := inf_le_right
+  have hκf : ContDiffOn ℝ ∞ (d ∘ f ∘ c.symm) (f.chartPreimage c d) :=
+    f.contDiffOn_chartPreimage (contMDiffOn_baseSetChart_symm _ x)
+      (contMDiffOn_baseSetChart _ (f x))
+  have hκg : ContDiffOn ℝ ∞ (e ∘ g ∘ d.symm) (g.chartPreimage d e) :=
+    g.contDiffOn_chartPreimage (contMDiffOn_baseSetChart_symm _ (f x))
+      (contMDiffOn_baseSetChart _ (g (f x)))
+  have hWg : MapsTo (d ∘ f ∘ c.symm) W (g.chartPreimage d e) :=
+    f.mapsTo_chartPreimage_inf_chartPreimage_comp g
+  have hEq : EqOn ((e ∘ g ∘ d.symm) ∘ (d ∘ f ∘ c.symm)) (e ∘ g.comp f ∘ c.symm) W :=
+    (f.eqOn_comp_chartPreimage g).mono hWf
+  -- The wave front hypotheses in charts.
+  have hNf := adjoint_fderiv_apply_ne_zero_chartReading hf x (f x)
+  have hNg := adjoint_fderiv_apply_ne_zero_chartReading hg (f x) (g (f x))
+  have hNgf := adjoint_fderiv_apply_ne_zero_chartReading hgf x (g (f x))
+  have hNcomp := adjoint_fderiv_apply_ne_zero_of_eqOn hEq.symm fun z hz ↦ hNgf z (hWgf hz)
+  -- The Haar constant of `Y` cancels between the scales of the two pullbacks.
+  set k' : ℝ := (Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume : ℝ)
+  have hk' : k' ≠ 0 := NNReal.coe_ne_zero.2 (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure
+    (Module.finBasis ℝ E').addHaar (volume : Measure E')).ne'
+  set r : ℝ := k' / Measure.addHaarScalarFactor (Module.finBasis ℝ E'').addHaar volume
+  have hr : (r : ℂ) ≠ 0 := by
+    refine Complex.ofReal_ne_zero.2 (div_ne_zero hk' ?_)
+    exact_mod_cast (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure
+      (Module.finBasis ℝ E'').addHaar (volume : Measure E'')).ne'
+  have hNfg := adjoint_fderiv_apply_ne_zero_of_comp ((hκf.mono hWf).differentiableOn (by simp)) hWg
+    hκg g.mapsTo_chartPreimage hNg hNcomp
+  -- On `W`, both readings are scaled Euclidean pullbacks of the reading of `T` at `(g ∘ f) x`,
+  -- which is `g (f x)` by definition (`ContMDiffMap.comp_apply`), and these agree by the
+  -- Euclidean composition of pullbacks.
+  calc (Distribution.restrictCLM ((T.pullback (g.comp f) hgf).chartReading x) : 𝓓'(W, ℂ))
+      = ((Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume : ℝ) /
+            Measure.addHaarScalarFactor (Module.finBasis ℝ E'').addHaar volume) •
+          (T.chartReading (g (f x))).pullback (e ∘ g.comp f ∘ c.symm) _ _ _ :=
+        restrictCLM_chartReading_pullback_of_le hgf x hWgf
+    _ = ((Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume : ℝ) / k') • (r : ℂ) •
+          ((T.chartReading (g (f x))).pullback (e ∘ g ∘ d.symm) hκg g.mapsTo_chartPreimage
+            hNg).pullback (d ∘ f ∘ c.symm) (hκf.mono hWf) hWg hNfg := by
+        rw [ofReal_smul_eq_smul, smul_smul, div_mul_div_cancel₀ hk',
+          ← Distribution.pullback_comp (hκf.mono hWf) hWg hκg g.mapsTo_chartPreimage hNg hNcomp]
+        exact congrArg _ (Distribution.pullback_congr _ _ hEq hNcomp)
+    _ = ((Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume : ℝ) / k') •
+          (Distribution.restrictCLM ((T.pullback g hg).chartReading (f x)) :
+            𝓓'(g.chartPreimage d e, ℂ)).pullback (d ∘ f ∘ c.symm) (hκf.mono hWf) hWg
+            (fun z hz η hη ↦ hNf z (hWf hz) η
+              ((Distribution.waveFrontSet_restrictCLM g.chartPreimage_le _).subset hη).1) := by
+        rw [Distribution.pullback_congr_left ((restrictCLM_chartReading_pullback hg (f x)).trans
+            (ofReal_smul_eq_smul r _).symm)
+            (hT := fun z hz η hη ↦ hNfg z hz η ((waveFrontSet_smul hr _).subset hη)),
+          pullback_smul_of_ne_zero _ _ hr]
+    _ = ((Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume : ℝ) / k') •
+          ((T.pullback g hg).chartReading (f x)).pullback (d ∘ f ∘ c.symm) (hκf.mono hWf)
+            (f.mapsTo_chartPreimage.mono_left hWf) fun z hz ↦ hNf z (hWf hz) := by
+        rw [Distribution.pullback_restrictCLM _ g.chartPreimage_le hWg _]
+    _ = Distribution.restrictCLM (((T.pullback g hg).pullback f hf).chartReading x) :=
+        (restrictCLM_chartReading_pullback_of_le hf x hWf).symm
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space X] [IsManifold I ∞ X]
+  [FiniteDimensional ℝ E'] [J.Boundaryless] [T2Space Y] [IsManifold J ∞ Y] [MeasurableSpace E]
+  [BorelSpace E] [MeasurableSpace E'] [BorelSpace E'] [FiniteDimensional ℝ E'']
+  [MeasurableSpace E''] [BorelSpace E''] [K.Boundaryless] [T2Space Z] [IsManifold K ∞ Z] in
+/-- **Composing with a submersion in the source keeps the hypothesis of the pullback.** If no
+covector of a set `Γ` lies in the normal set of `g` and `f` is a submersion, then no covector of
+`Γ` lies in the normal set of `g ∘ f`. -/
+theorem comp_mfderiv_comp_ne_zero_of_surjective (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
+    (hfsurj : ∀ x, Surjective (mfderiv I J f x)) {Γ : Set (CotangentBundle K Z)}
+    (hg : ∀ p ∈ Γ, ∀ y, g y = p.proj → p.snd ∘L mfderiv J K g y ≠ 0) :
+    ∀ p ∈ Γ, ∀ x, g.comp f x = p.proj → p.snd ∘L mfderiv I K (g.comp f) x ≠ 0 := by
+  refine fun p hp x hx h0 ↦ hg p hp (f x) hx (ContinuousLinearMap.ext fun v ↦ ?_)
+  obtain ⟨u, rfl⟩ := hfsurj x v
+  -- `D (g ∘ f)(x) = D g(f x) ∘ D f(x)`, so `p ∘ D g(f x)` vanishes on the range of `D f(x)`.
+  have hcomp : mfderiv I K (g.comp f) x = (mfderiv J K g (f x)).comp (mfderiv I J f x) :=
+    mfderiv_comp x (g.contMDiff.mdifferentiableAt (by simp))
+      (f.contMDiff.mdifferentiableAt (by simp))
+  rw [hcomp] at h0
+  exact congr($h0 u)
+
+/-- **Composition with a submersion in the source.** If `f : X → Y` is a submersion, the pullback
+along `g ∘ f` of a scalar distribution `T` for which `g^* T` is defined is defined as well
+(`TauCeti.BundleDistribution.comp_mfderiv_comp_ne_zero_of_surjective`), and
+
+`(g ∘ f)^* T = f^* (g^* T)`. -/
+theorem pullback_comp_of_surjective (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
+    (hfsurj : ∀ x, Surjective (mfderiv I J f x)) {T : BundleDistribution K Z ℝ (Trivial Z ℝ)}
+    (hg : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ y, g y = p.proj → p.snd ∘L mfderiv J K g y ≠ 0) :
+    T.pullback (g.comp f) (comp_mfderiv_comp_ne_zero_of_surjective g f hfsurj hg) =
+      (T.pullback g hg).pullback f (comp_mfderiv_ne_zero_of_surjective hfsurj) :=
+  pullback_comp g f hg _ _
+
+end Comp
 
 end TauCeti.BundleDistribution

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Continuity
 public import Mathlib.Analysis.Matrix.MeasurableSpace
+public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
@@ -15,6 +16,7 @@ import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Topology.MetricSpace.ThickenedIndicator
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Continuity
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
+import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Matrix.Polynomial
@@ -50,6 +52,10 @@ Hermitian matrix `B` with eigenvalues `bⱼ`, the trace of `cfc f A * cfc g B` i
 trace inequalities for noncommuting Hermitian matrices, such as the positivity of relative entropy,
 to scalar inequalities between eigenvalues.
 
+*Frobenius norms.* The squared Frobenius norm of `cfc f A` is `∑ᵢ f(aᵢ)²`. It depends only on the
+characteristic polynomial of `A`, so Hermitian matrices with the same characteristic polynomial
+have functional calculi of the same Frobenius norm.
+
 *Continuity.* For continuous `f`, the map `A ↦ cfc f A` is continuous on the Hermitian matrices
 for the entrywise topology. This is Mathlib's continuity of the isometric functional calculus in
 its operator variable, which is available for matrices under the scoped `ℓ²` operator norm.
@@ -80,6 +86,10 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
 * `Matrix.IsHermitian.trace_cfc`, `Matrix.IsHermitian.trace_cfc_eq_sum_eigenvalues₀`,
   `Matrix.IsHermitian.trace_cfc_mul_cfc` and `Matrix.IsHermitian.re_trace_cfc_mul_cfc` — the
   traces of `cfc f A` and of `cfc f A * cfc g B` in terms of eigenvalues and eigenvector overlaps;
+* `Matrix.IsHermitian.frobenius_norm_cfc_sq`,
+  `Matrix.IsHermitian.frobenius_norm_cfc_sq_eq_sum_roots` and
+  `Matrix.IsHermitian.frobenius_norm_cfc_eq_of_charpoly_eq` — the Frobenius norm of `cfc f A` in
+  terms of the eigenvalues of `A`, and its dependence on the characteristic polynomial alone;
 * `TauCeti.continuousOn_matrix_cfc` — for continuous `f`, `A ↦ cfc f A` is continuous on the
   Hermitian matrices;
 * `TauCeti.tendsto_matrix_cfc_fun` — pointwise convergence of functions gives convergence of
@@ -257,6 +267,35 @@ theorem IsHermitian.trace_cfc_eq_sum_eigenvalues₀ (hA : A.IsHermitian) (f : �
     (cfc f A).trace = ∑ i, (f (hA.eigenvalues₀ i) : 𝕜) := by
   rw [hA.trace_cfc]
   exact hA.sum_comp_eigenvalues fun x ↦ (f x : 𝕜)
+
+open scoped Matrix.Norms.Frobenius in
+/-- The squared Frobenius norm of `cfc f A` is the sum of the squares of the values of `f` at the
+eigenvalues of `A`, counted with multiplicity. -/
+theorem IsHermitian.frobenius_norm_cfc_sq (hA : A.IsHermitian) (f : ℝ → ℝ) :
+    ‖cfc f A‖ ^ 2 = ∑ i, f (hA.eigenvalues i) ^ 2 := by
+  have hfin := A.finite_real_spectrum
+  rw [← re_trace_conjTranspose_mul_self, ← star_eq_conjTranspose,
+    (cfc_predicate f A : IsSelfAdjoint (cfc f A)).star_eq,
+    ← _root_.cfc_mul f f A (hfin.continuousOn _) (hfin.continuousOn _), hA.trace_cfc, map_sum]
+  simp [sq]
+
+open scoped Matrix.Norms.Frobenius in
+/-- The squared Frobenius norm of `cfc f A` is the sum of `f (re z) ^ 2` over the roots `z` of the
+characteristic polynomial of `A`, counted with multiplicity. -/
+theorem IsHermitian.frobenius_norm_cfc_sq_eq_sum_roots (hA : A.IsHermitian) (f : ℝ → ℝ) :
+    ‖cfc f A‖ ^ 2 = (A.charpoly.roots.map fun z ↦ f (RCLike.re z) ^ 2).sum := by
+  rw [hA.frobenius_norm_cfc_sq, hA.roots_charpoly_eq_eigenvalues, Multiset.map_map,
+    Finset.sum_map_val]
+  simp
+
+open scoped Matrix.Norms.Frobenius in
+/-- Hermitian matrices with the same characteristic polynomial have functional calculi of the same
+Frobenius norm. -/
+theorem IsHermitian.frobenius_norm_cfc_eq_of_charpoly_eq {B : Matrix n n 𝕜} (hA : A.IsHermitian)
+    (hB : B.IsHermitian) (h : A.charpoly = B.charpoly) (f : ℝ → ℝ) :
+    ‖cfc f A‖ = ‖cfc f B‖ := by
+  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), hA.frobenius_norm_cfc_sq_eq_sum_roots,
+    hB.frobenius_norm_cfc_sq_eq_sum_roots, h]
 
 /-- The entrywise spectral expansion of the functional calculus of a Hermitian matrix: with
 `U = hA.eigenvectorUnitary` and `λ = hA.eigenvalues`,
