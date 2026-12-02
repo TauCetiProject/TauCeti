@@ -23,11 +23,13 @@ form on `Unit` to any subsingleton module.
 
 * `CliffordAlgebra.equivOfSubsingleton` identifies a zero-dimensional Clifford algebra with its
   coefficient ring.
+* `CliffordAlgebra.algebraMap_surjective_of_subsingleton` says that every element is a scalar.
 * `CliffordAlgebra.even_eq_top_of_subsingleton` says that every element is even.
 * `CliffordAlgebra.reverse_eq_self_of_subsingleton` says that reversal is the identity.
 * `CliffordAlgebra.unitsEquivOfSubsingleton` identifies Clifford units with scalar units.
 * `CliffordAlgebra.subsingleton_subalgebra_of_subsingleton`: a zero-dimensional Clifford algebra
-  has no proper subalgebras, so its algebra maps and equivalences are unique.
+  has no proper subalgebras, so there is at most one `R`-algebra map out of it and at most one
+  `R`-algebra equivalence into or out of it.
 -/
 
 public section
@@ -59,14 +61,19 @@ theorem equivOfSubsingleton_symm_apply [Subsingleton M] (r : R) :
 theorem ι_eq_zero_of_subsingleton [Subsingleton M] (x : M) : ι Q x = 0 := by
   rw [Subsingleton.elim x 0, map_zero]
 
+/-- Every element of a zero-dimensional Clifford algebra is a scalar. -/
+theorem algebraMap_surjective_of_subsingleton [Subsingleton M] :
+    Function.Surjective (algebraMap R (CliffordAlgebra Q)) := fun x ↦
+  ⟨equivOfSubsingleton Q x, by rw [← equivOfSubsingleton_symm_apply, AlgEquiv.symm_apply_apply]⟩
+
 /-- A zero-dimensional Clifford algebra has no proper subalgebras, since every element is a
 scalar. Through Mathlib's `AlgHom.subsingleton`, `AlgEquiv.subsingleton_left` and
 `AlgEquiv.subsingleton_right`, there is then at most one `R`-algebra map out of
 `CliffordAlgebra Q`, and at most one `R`-algebra equivalence into or out of it. -/
 instance subsingleton_subalgebra_of_subsingleton [Subsingleton M] :
     Subsingleton (Subalgebra R (CliffordAlgebra Q)) :=
-  subsingleton_of_bot_eq_top <| top_unique fun x _ ↦ Algebra.mem_bot.2
-    ⟨equivOfSubsingleton Q x, by rw [← equivOfSubsingleton_symm_apply, AlgEquiv.symm_apply_apply]⟩
+  subsingleton_of_bot_eq_top
+    (Algebra.surjective_algebraMap_iff.1 (algebraMap_surjective_of_subsingleton Q)).symm
 
 /-- Every element of a zero-dimensional Clifford algebra is even. -/
 theorem even_eq_top_of_subsingleton [Subsingleton M] : even Q = ⊤ :=
@@ -76,8 +83,8 @@ theorem even_eq_top_of_subsingleton [Subsingleton M] : even Q = ⊤ :=
 @[simp]
 theorem reverse_eq_self_of_subsingleton [Subsingleton M] (x : CliffordAlgebra Q) :
     reverse x = x := by
-  obtain ⟨r, rfl⟩ := (equivOfSubsingleton Q).symm.surjective x
-  rw [equivOfSubsingleton_symm_apply, reverse.commutes]
+  obtain ⟨r, rfl⟩ := algebraMap_surjective_of_subsingleton Q x
+  exact reverse.commutes r
 
 /-- Units of a zero-dimensional Clifford algebra are canonically scalar units. -/
 noncomputable def unitsEquivOfSubsingleton [Subsingleton M] :
