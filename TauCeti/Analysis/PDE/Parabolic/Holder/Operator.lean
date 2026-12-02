@@ -381,6 +381,22 @@ theorem euclideanParabolicOperatorL_apply
   simp [euclideanParabolicOperatorL]
 
 open Laplacian in
+/-- With the scalar coefficient matrix `θ I` and no lower-order terms, the Euclidean operator is
+the heat operator with diffusivity `θ`, `∂ₜu - θ Δu`, with the Laplacian taken on the time slice
+through `p`. -/
+theorem euclideanParabolicOperatorL_smul_one_apply (θ : ℝ)
+    (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht)
+    (p : slab (E := EuclideanSpace ℝ ι) t₀ t₁) :
+    euclideanParabolicOperatorL hα
+        (fun i j ↦ HolderSpace.const ((θ • (1 : Matrix ι ι ℝ)) i j)) 0 0 u p =
+      timeDerivL u p - θ * Δ (fun y ↦ u (slabMk y (slabTime p)))
+        (p : ParabolicSpaceTime (EuclideanSpace ℝ ι)).space := by
+  rw [euclideanParabolicOperatorL_apply,
+    InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _ (EuclideanSpace.basisFun ι ℝ)]
+  simp only [u.iteratedFDeriv_two_apply, slabMk_space_slabTime]
+  simp [Matrix.one_apply, Finset.mul_sum]
+
+open Laplacian in
 /-- With the identity coefficient matrix and no lower-order terms, the Euclidean operator is the
 heat operator `∂ₜu - Δu`, with the Laplacian taken on the time slice through `p`. -/
 theorem euclideanParabolicOperatorL_one_apply
@@ -389,10 +405,7 @@ theorem euclideanParabolicOperatorL_one_apply
     euclideanParabolicOperatorL hα (fun i j ↦ HolderSpace.const ((1 : Matrix ι ι ℝ) i j)) 0 0 u p =
       timeDerivL u p - Δ (fun y ↦ u (slabMk y (slabTime p)))
         (p : ParabolicSpaceTime (EuclideanSpace ℝ ι)).space := by
-  rw [euclideanParabolicOperatorL_apply,
-    InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _ (EuclideanSpace.basisFun ι ℝ)]
-  simp only [u.iteratedFDeriv_two_apply, slabMk_space_slabTime]
-  simp [Matrix.one_apply]
+  simpa using euclideanParabolicOperatorL_smul_one_apply hα 1 u p
 
 /-- The Euclidean parabolic operator is affine in its coefficients: on the segment between two
 coefficient triples it is the segment between the two operators. -/
