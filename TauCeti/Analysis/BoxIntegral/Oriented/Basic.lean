@@ -160,6 +160,17 @@ theorem HasHenstockIntervalIntegral.congr_ae (h : HasHenstockIntervalIntegral f 
   · rw [hasHenstockIntervalIntegral_iff_of_gt hba] at h ⊢
     exact h.congr_ae (ae_eq_intervalBox hba (by simpa only [uIoc_of_ge hba.le] using hfg)) rfl
 
+/-- If a property `p` holds almost everywhere on `uIoc a b` for the values of `f`, then `f` and
+its indicator on the set of points of `uIoc a b` where `p` holds have the same oriented Henstock
+integral. -/
+theorem HasHenstockIntervalIntegral.indicator_of_ae {p : E → Prop}
+    (h : HasHenstockIntervalIntegral f a b y) (hp : ∀ᵐ x, x ∈ uIoc a b → p (f x)) :
+    HasHenstockIntervalIntegral ({x | x ∈ uIoc a b ∧ p (f x)}.indicator f) a b y := by
+  refine h.congr_ae ?_
+  filter_upwards [(ae_restrict_iff' measurableSet_uIoc).2 hp, ae_restrict_mem measurableSet_uIoc]
+    with x hx hxs
+  exact (indicator_of_mem (s := {x | x ∈ uIoc a b ∧ p (f x)}) ⟨hxs, hx⟩ f).symm
+
 /-- Addition is valid without absolute or Bochner integrability. -/
 theorem HasHenstockIntervalIntegral.add (hf : HasHenstockIntervalIntegral f a b y)
     (hg : HasHenstockIntervalIntegral g a b z) : HasHenstockIntervalIntegral (fun t ↦ f t + g t)
@@ -254,18 +265,15 @@ theorem hasHenstockIntervalIntegral_zero (a b : ℝ) :
 private theorem norm_le_of_norm_le_const_ae_of_lt {C : ℝ} (hab : a < b)
     (h : HasHenstockIntervalIntegral f a b y) (hC : ∀ᵐ x, x ∈ uIoc a b → ‖f x‖ ≤ C) :
     ‖y‖ ≤ C * |b - a| := by
+  -- Changing `f` on a null set makes the bound hold at every point of the closed box.
+  set S := {x | x ∈ uIoc a b ∧ ‖f x‖ ≤ C}
+  have hg : HasHenstockIntervalIntegral (S.indicator f) a b y :=
+    h.indicator_of_ae (p := fun v ↦ ‖v‖ ≤ C) hC
   rw [uIoc_of_le hab.le, ← ae_restrict_iff' measurableSet_Ioc] at hC
   have : (ae (volume.restrict (Ioc a b))).NeBot := ae_restrict_neBot.2 (by simp [hab])
   have hC0 : 0 ≤ C := by
     obtain ⟨x, hx⟩ := hC.exists
     exact (norm_nonneg _).trans hx
-  -- Changing `f` on a null set makes the bound hold at every point of the closed box.
-  set S := {x | x ∈ Ioc a b ∧ ‖f x‖ ≤ C}
-  have hg : HasHenstockIntervalIntegral (S.indicator f) a b y := by
-    refine h.congr_ae ?_
-    rw [uIoc_of_le hab.le]
-    filter_upwards [hC, ae_restrict_mem measurableSet_Ioc] with x hx hxs
-    exact (indicator_of_mem (s := S) ⟨hxs, hx⟩ f).symm
   have hle (x : Fin 1 → ℝ) : ‖S.indicator f (x 0)‖ ≤ C := by
     by_cases hx : x 0 ∈ S
     · simpa only [indicator_of_mem hx] using hx.2
@@ -308,13 +316,9 @@ theorem HasHenstockIntervalIntegral.nonneg_of_ae (hab : a ≤ b)
   swap
   · exact (hasHenstockIntervalIntegral_same.mp h).ge
   -- Changing `f` on a null set makes it nonnegative at every point of the closed box.
-  set S := {x | x ∈ Ioc a b ∧ 0 ≤ f x}
-  have hS : HasHenstockIntervalIntegral (S.indicator f) a b y := by
-    refine h.congr_ae ?_
-    rw [uIoc_of_le hab.le]
-    filter_upwards [(ae_restrict_iff' measurableSet_Ioc).2 hf,
-      ae_restrict_mem measurableSet_Ioc] with x hx hxs
-    exact (indicator_of_mem (s := S) ⟨hxs, hx⟩ f).symm
+  set S := {x | x ∈ uIoc a b ∧ 0 ≤ f x}
+  have hS : HasHenstockIntervalIntegral (S.indicator f) a b y :=
+    h.indicator_of_ae (p := (0 ≤ ·)) (by rwa [uIoc_of_le hab.le])
   -- `BoxAdditiveMap.volume` is by definition `volume.toBoxAdditive.toSMul`, the form in which
   -- Mathlib's `integral_nonneg` is stated; naming the integrand and the measure lets the
   -- elaborator unfold it directly.
