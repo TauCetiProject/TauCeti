@@ -38,6 +38,9 @@ inequality constraints do not enter the linearized cone.
 
 * `TauCeti.NonlinearProgramming.posTangentConeAt_feasibleSet_subset_linearizedCone`: the tangent
   cone of the feasible set is contained in the linearized cone.
+* `TauCeti.NonlinearProgramming.convex_linearizedCone`,
+  `TauCeti.NonlinearProgramming.isClosed_linearizedCone`: the linearized cone is a closed convex
+  cone (see also `add_mem_linearizedCone` and `smul_mem_linearizedCone`).
 
 ## References
 
@@ -102,6 +105,33 @@ theorem mem_linearizedCone :
 
 theorem zero_mem_linearizedCone : (0 : E) ∈ linearizedCone g h x := by
   simp
+
+/-- The linearized cone is closed under addition. -/
+theorem add_mem_linearizedCone {d₁ d₂ : E} (hd₁ : d₁ ∈ linearizedCone g h x)
+    (hd₂ : d₂ ∈ linearizedCone g h x) : d₁ + d₂ ∈ linearizedCone g h x :=
+  ⟨fun i hi ↦ by rw [map_add]; exact add_nonpos (hd₁.1 i hi) (hd₂.1 i hi),
+    fun j ↦ by rw [map_add, hd₁.2 j, hd₂.2 j, add_zero]⟩
+
+/-- The linearized cone is closed under multiplication by nonnegative scalars. -/
+theorem smul_mem_linearizedCone {c : ℝ} (hc : 0 ≤ c) (hd : d ∈ linearizedCone g h x) :
+    c • d ∈ linearizedCone g h x :=
+  ⟨fun i hi ↦ by rw [map_smul, smul_eq_mul]; exact mul_nonpos_of_nonneg_of_nonpos hc (hd.1 i hi),
+    fun j ↦ by rw [map_smul, hd.2 j, smul_zero]⟩
+
+/-- The linearized cone is convex. -/
+theorem convex_linearizedCone (g : ι → E → ℝ) (h : κ → E → ℝ) (x : E) :
+    Convex ℝ (linearizedCone g h x) :=
+  fun _ hd₁ _ hd₂ _ _ ha hb _ ↦
+    add_mem_linearizedCone (smul_mem_linearizedCone ha hd₁) (smul_mem_linearizedCone hb hd₂)
+
+/-- The linearized cone is closed, since the derivatives `fderiv ℝ (g i) x` and
+`fderiv ℝ (h j) x` are continuous linear maps. -/
+theorem isClosed_linearizedCone (g : ι → E → ℝ) (h : κ → E → ℝ) (x : E) :
+    IsClosed (linearizedCone g h x) := by
+  simp only [linearizedCone, ofPred_and, ofPred_forall]
+  exact (isClosed_iInter fun i ↦ isClosed_iInter fun _ ↦
+      isClosed_le (fderiv ℝ (g i) x).continuous continuous_const).inter
+    (isClosed_iInter fun j ↦ isClosed_eq (fderiv ℝ (h j) x).continuous continuous_const)
 
 /-- Without constraints the linearized cone is the whole space. -/
 @[simp]
