@@ -35,6 +35,8 @@ The differentials assemble into a cochain complex of `R`-modules, whose cohomolo
 algebra cohomology of `L` with coefficients in `M` in every degree. In degrees one and two, the
 cochains are identified with Mathlib's low-degree cochains `oneCochain` and `twoCochain`, and
 the differential with `d₀₁`, Mathlib's `d₁₂` and, after forgetting alternation, `d₂₃`.
+In degree zero, `cohomologyZeroEquiv` identifies cohomology with `LieModule.maxTrivSubmodule`,
+using Mathlib's `CochainComplex.isoHomologyπ₀` and the low-degree cocycle API.
 
 ## Main definitions
 
@@ -426,5 +428,89 @@ theorem d₂₃_twoCochainEquiv (ω : L [⋀^Fin 2]→ₗ[R] M) (x y z : L) :
   have h₅ : Finset.Ici (1 : Fin 2) = {1} := by decide
   simp [d_succ_apply, Fin.sum_univ_succ, h₁, h₂, h₃, h₄, h₅]
   abel
+
+/-! ### Cohomology in degree zero -/
+
+open CategoryTheory
+
+variable (R L M)
+
+/-- Evaluating a Chevalley–Eilenberg `0`-cocycle on the empty tuple identifies the kernel of
+the first differential with the invariant submodule. -/
+def kerDZeroEquiv : (d R L M 0).ker ≃ₗ[R] LieModule.maxTrivSubmodule R L M :=
+  let e : (L [⋀^Fin 0]→ₗ[R] M) ≃ₗ[R] M := (constLinearEquivOfIsEmpty (R' := R) (ι := Fin 0)).symm
+  (e.ofSubmodules _ (zeroCocycle R L M) <| by
+    refine Submodule.ext fun m ↦ ?_
+    obtain ⟨ω, rfl⟩ := e.surjective m
+    rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, LinearMap.mem_ker,
+      ← (oneCochainEquiv R L M).map_eq_zero_iff, oneCochainEquiv_d_zero]
+    have hω : e ω = ω ![] := congrArg ω (Subsingleton.elim _ _)
+    rw [← hω, mem_zeroCocycle_iff, LinearMap.ext_iff]
+    simp only [d₀₁_apply, LinearMap.zero_apply]) ≪≫ₗ zeroCocycleEquiv R L M
+
+/-- The invariant vector of a Chevalley–Eilenberg `0`-cocycle is its value on the empty tuple. -/
+@[simp]
+theorem kerDZeroEquiv_apply_coe (z : (d R L M 0).ker) :
+    (kerDZeroEquiv R L M z : M) = (z : L [⋀^Fin 0]→ₗ[R] M) ![] := by
+  rw [kerDZeroEquiv, LinearEquiv.trans_apply, zeroCocycleEquiv_apply_coe,
+    LinearEquiv.ofSubmodules_apply]
+  exact congrArg z.val (Subsingleton.elim _ _)
+
+/-- The `0`-cocycle corresponding to an invariant vector is constant with that value. -/
+@[simp]
+theorem _root_.LieModule.maxTrivSubmodule.kerDZeroEquiv_symm_apply
+    (m : LieModule.maxTrivSubmodule R L M) (x : Fin 0 → L) :
+    ((kerDZeroEquiv R L M).symm m : L [⋀^Fin 0]→ₗ[R] M) x = (m : M) := by
+  rw [Subsingleton.elim x ![]]
+  rw [← kerDZeroEquiv_apply_coe, LinearEquiv.apply_symm_apply]
+
+/-- The degree-zero Chevalley–Eilenberg cohomology `H⁰(L, M)` is the module of
+`L`-invariant vectors in `M`. -/
+noncomputable def cohomologyZeroEquiv : cohomology R L M 0 ≃ₗ[R] LieModule.maxTrivSubmodule R L M :=
+  let K := cochainComplex R L M
+  let h := congrArg (fun (f : K.X 0 ⟶ K.X 1) ↦ f.hom.ker) (cochainComplex_d_succ R L M 0)
+  ((CochainComplex.isoHomologyπ₀ _).symm ≪≫
+      (cochainComplex R L M).cyclesIsoSc' 0 0 1 (by simp) (by simp) ≪≫
+      ((cochainComplex R L M).sc' 0 0 1).moduleCatCyclesIso).toLinearEquiv ≪≫ₗ
+    LinearEquiv.ofEq _ _ h ≪≫ₗ
+    kerDZeroEquiv R L M
+
+/-- The class of a Chevalley–Eilenberg `0`-cocycle corresponds to its value on the empty tuple. -/
+@[simp]
+theorem cohomologyZeroEquiv_homologyπ_apply (z : (cochainComplex R L M).cycles 0) :
+    (cohomologyZeroEquiv R L M ((cochainComplex R L M).homologyπ 0 z) : M) =
+      DFunLike.coe (F := L [⋀^Fin 0]→ₗ[R] M) (((cochainComplex R L M).iCycles 0).hom z) ![] := by
+  let K := cochainComplex R L M
+  let S := K.sc' 0 0 1
+  let e := K.cyclesIsoSc' 0 0 1 (by simp) (by simp)
+  let w : S.g.hom.ker := S.moduleCatCyclesIso.hom.hom (e.hom.hom z)
+  have hz : K.isoHomologyπ₀.inv.hom (K.homologyπ 0 z) = z :=
+    K.isoHomologyπ₀.hom_inv_id_apply z
+  have hw : w.val = (K.iCycles 0).hom z := by
+    have h₁ := S.moduleCatCyclesIso_hom_i_apply (e.hom.hom z)
+    have h₂ := congrArg (fun (f : K.cycles 0 ⟶ K.X 0) ↦ f.hom z)
+      (K.cyclesIsoSc'_hom_iCycles 0 0 1 (by simp) (by simp))
+    exact h₁.trans h₂
+  let h := congrArg (fun (f : K.X 0 ⟶ K.X 1) ↦ f.hom.ker) (cochainComplex_d_succ R L M 0)
+  let q := LinearEquiv.ofEq _ _ h
+  have happ :
+      cohomologyZeroEquiv R L M (K.homologyπ 0 z) =
+        kerDZeroEquiv R L M (q (S.moduleCatCyclesIso.hom.hom
+          (e.hom.hom (K.isoHomologyπ₀.inv.hom (K.homologyπ 0 z))))) := rfl
+  rw [happ, hz]
+  have hq : (q w).val = w.val := LinearEquiv.coe_ofEq_apply _ w
+  exact (kerDZeroEquiv_apply_coe R L M (q w)).trans
+    (congrArg (fun ω : L [⋀^Fin 0]→ₗ[R] M ↦ ω ![]) (hq.trans hw))
+
+/-- An invariant vector given by evaluating a `0`-cocycle corresponds to the class of that
+cocycle. -/
+@[simp]
+theorem cohomologyZeroEquiv_symm_apply_mk (z : (cochainComplex R L M).cycles 0)
+    (hz : DFunLike.coe (F := L [⋀^Fin 0]→ₗ[R] M)
+      (((cochainComplex R L M).iCycles 0).hom z) ![] ∈ LieModule.maxTrivSubmodule R L M) :
+    (cohomologyZeroEquiv R L M).symm ⟨_, hz⟩ = (cochainComplex R L M).homologyπ 0 z := by
+  apply (cohomologyZeroEquiv R L M).injective
+  rw [LinearEquiv.apply_symm_apply]
+  exact Subtype.ext (cohomologyZeroEquiv_homologyπ_apply R L M z).symm
 
 end TauCeti.LieModule.Cohomology
