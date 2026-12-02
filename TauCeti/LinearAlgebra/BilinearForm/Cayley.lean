@@ -26,7 +26,8 @@ So when `2` is a unit, `h` preserves `B` exactly when `C` is skew-adjoint for `B
 (`LinearMap.BilinForm.cayleyCoord_one_mem_skewAdjointLieSubalgebra_iff`). Conversely, for `X`
 skew-adjoint with `1 + X` invertible, `B ((1 - X) u) ((1 - X) u') = B ((1 + X) u) ((1 + X) u')`,
 so the Cayley transform of `X` preserves `B`, with no hypothesis on `2`
-(`LinearMap.BilinForm.forall_apply_cayleyCoord_one_apply_eq`). These are the basis-free forms of
+(`LinearMap.BilinForm.forall_apply_cayleyCoord_one_apply_eq`). These are the bilinear-form
+analogues, with trivial `star`, of the matrix lemmas
 `Matrix.star_cayleyCoord_one_mul_add_mul_cayleyCoord_one` and
 `Matrix.star_cayleyCoord_one_mul_mul_cayleyCoord_one`. For a symplectic form they say that the
 Cayley transform exchanges the linear symplectic maps `h` with `1 + h` invertible and the elements
@@ -55,11 +56,6 @@ namespace LinearMap.BilinForm
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : LinearMap.BilinForm R M}
   {h : Module.End R M}
-
-/-- The Cayley transform sends `(1 + h) u` to `(1 - h) u`. -/
-private lemma cayleyCoord_one_apply_add_apply (hh : IsUnit (1 + h)) (u : M) :
-    cayleyCoord 1 h (u + h u) = u - h u := by
-  simpa using congrArg (fun f : Module.End R M ↦ f u) (cayleyCoord_mul_add hh)
 
 /-- **Form-preserving endomorphisms are the Cayley transforms of skew-adjoint ones.** If `2` and
 `1 + h` are units, `h` preserves `B` exactly when its Cayley transform `(1 - h)(1 + h)⁻¹` is

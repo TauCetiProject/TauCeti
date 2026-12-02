@@ -49,15 +49,9 @@ theorem isLagrangian_cotangent_graph_iff :
 /-- A graph in the algebraic cotangent space is isotropic exactly when its defining map gives a
 symmetric bilinear pairing. No finite-dimensionality hypothesis is needed. -/
 theorem isIsotropic_cotangent_graph_iff :
-    (cotangentSymplecticForm (V := V)).IsIsotropic A.graph ↔ ∀ v w, A v w = A w v := by
-  rw [SymplecticForm.isIsotropic_iff]
-  refine ⟨fun h v w ↦ ?_, fun h x hx y hy ↦ ?_⟩
-  · have hvw := h (v, A v) (by simp [LinearMap.mem_graph_iff]) (w, A w)
-      (by simp [LinearMap.mem_graph_iff])
-    rw [cotangentSymplecticForm_apply] at hvw
-    exact (sub_eq_zero.1 hvw).symm
-  · rw [LinearMap.mem_graph_iff] at hx hy
-    rw [cotangentSymplecticForm_apply, hx, hy, h, sub_self]
+    (cotangentSymplecticForm (V := V)).IsIsotropic A.graph ↔ ∀ v w, A v w = A w v :=
+  SymplecticForm.isIsotropic_graph_iff_of_pairing cotangentSymplecticForm
+    (fun a v ↦ a v) (by simp) A
 
 end AlgebraicDual
 

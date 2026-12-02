@@ -59,6 +59,7 @@ sends the graph of `h` to the graph of `a ↦ -ω(ε Y a, ·) = ω(·, ε Y a)`.
 
 * `TauCeti.SymplecticForm.diagonalChart`: the linear isomorphism
   `(u, v) ↦ ((u + v) / 2, ω(·, v - u))` from `V × V` onto `V × V*`.
+* `TauCeti.SymplecticForm.rightDualEquiv`: the isomorphism `v ↦ ω(·, v)` of `V` with `V*`.
 
 ## Main results
 
@@ -69,8 +70,9 @@ sends the graph of `h` to the graph of `a ↦ -ω(ε Y a, ·) = ω(·, ε Y a)`.
   and the antidiagonal to the cotangent fibre.
 * `TauCeti.SymplecticForm.map_diagonalChart_graph`: the graph of `h` goes to the graph of
   `a ↦ ω(2 C a, ·)` for the Cayley transform `C` of `h`.
-* `TauCeti.SymplecticForm.diagonalChart_symm_apply`: the inverse chart sends `(a, α)` to
-  `(a - w / 2, a + w / 2)` for the vector `w` with `ω(·, w) = α`.
+* `TauCeti.SymplecticForm.diagonalChart_symm_apply`,
+  `TauCeti.SymplecticForm.diagonalChart_symm_apply_flip`: the inverse chart sends `(a, α)` to
+  `(a - w / 2, a + w / 2)` for the vector `w = ω.rightDualEquiv.symm α` with `ω(·, w) = α`.
 
 ## References
 
@@ -93,12 +95,25 @@ namespace SymplecticForm
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]
   (ω : SymplecticForm V)
 
-/-- The isomorphism `v ↦ ω(·, v)` of `V` with its dual, the covector part of the diagonal chart. -/
-private noncomputable abbrev rightDual : V ≃ₗ[ℝ] Module.Dual ℝ V :=
+/-- The isomorphism `v ↦ ω(·, v)` of `V` with its algebraic dual, contraction of `ω` in the
+second slot. It is the covector part of the diagonal chart. -/
+noncomputable def rightDualEquiv : V ≃ₗ[ℝ] Module.Dual ℝ V :=
   ω.toBilinForm.flip.toDual ω.nondegenerate.flip
 
-private lemma rightDual_apply (v : V) : ω.rightDual v = ω.toBilinForm.flip v :=
+/-- The covector `ω.rightDualEquiv v` is `ω(·, v)`. -/
+theorem rightDualEquiv_apply (v : V) : ω.rightDualEquiv v = ω.toBilinForm.flip v :=
   LinearMap.ext fun _ ↦ LinearMap.BilinForm.toDual_def _
+
+/-- The covector `ω.rightDualEquiv v` evaluates at `w` to `ω w v`. -/
+@[simp]
+theorem rightDualEquiv_apply_apply (v w : V) : ω.rightDualEquiv v w = ω w v := by
+  rw [rightDualEquiv_apply, LinearMap.BilinForm.flip_apply]
+
+/-- The vector `ω.rightDualEquiv.symm α` represents `α` through `ω(·, -)`. -/
+@[simp]
+theorem apply_rightDualEquiv_symm_apply (α : Module.Dual ℝ V) (w : V) :
+    ω w (ω.rightDualEquiv.symm α) = α w := by
+  rw [← rightDualEquiv_apply_apply, LinearEquiv.apply_symm_apply]
 
 /-- **The linear diagonal chart** `(u, v) ↦ ((u + v) / 2, ω(·, v - u))`, a linear isomorphism of
 `V × V` with the linear cotangent space `V × V*`. It is a symplectomorphism from the form
@@ -109,14 +124,15 @@ coordinates `(u, v) ↦ ((u - v) / 2, (u + v) / 2)` of `TauCeti.antidiagDiagEqui
 noncomputable def diagonalChart : (V × V) ≃ₗ[ℝ] V × Module.Dual ℝ V :=
   ((antidiagDiagEquiv ℝ V).symm.trans (LinearEquiv.prodComm ℝ V V)).trans
     ((LinearEquiv.refl ℝ V).prodCongr
-      ((LinearEquiv.smulOfNeZero ℝ V (-2) (by norm_num)).trans ω.rightDual))
+      ((LinearEquiv.smulOfNeZero ℝ V (-2) (by norm_num)).trans ω.rightDualEquiv))
 
 /-- The diagonal chart sends `(u, v)` to `((u + v) / 2, ω(·, v - u))`. -/
 theorem diagonalChart_apply (p : V × V) :
     ω.diagonalChart p = ((2 : ℝ)⁻¹ • (p.1 + p.2), ω.toBilinForm.flip (p.2 - p.1)) := by
   simp only [diagonalChart, LinearEquiv.trans_apply, antidiagDiagEquiv_symm_apply,
     LinearEquiv.prodComm_apply, LinearEquiv.prodCongr_apply, LinearEquiv.refl_apply,
-    LinearEquiv.smulOfNeZero_apply, rightDual_apply, invOf_eq_inv, Prod.swap_prod_mk, smul_smul]
+    LinearEquiv.smulOfNeZero_apply, rightDualEquiv_apply, invOf_eq_inv, Prod.swap_prod_mk,
+    smul_smul]
   congr 2
   module
 
@@ -132,23 +148,23 @@ theorem diagonalChart_apply_snd_apply (p : V × V) (w : V) :
     (ω.diagonalChart p).2 w = ω w (p.2 - p.1) := by
   rw [diagonalChart_apply, LinearMap.BilinForm.flip_apply]
 
-/-- The inverse of the diagonal chart sends `(a, α)` to `(a - w / 2, a + w / 2)`, where `w` is
-the vector with `ω(·, w) = α`, which exists and is unique since `ω` is nondegenerate and `V`
-finite-dimensional. -/
+/-- The inverse of the diagonal chart sends `(a, α)` to `(a - w / 2, a + w / 2)`, where
+`w = ω.rightDualEquiv.symm α` is the vector with `ω(·, w) = α`, which exists and is unique since
+`ω` is nondegenerate and `V` finite-dimensional. -/
 theorem diagonalChart_symm_apply (a : V) (α : Module.Dual ℝ V) :
     ω.diagonalChart.symm (a, α) =
-      (a - (2 : ℝ)⁻¹ • (ω.toBilinForm.flip.toDual ω.nondegenerate.flip).symm α,
-        a + (2 : ℝ)⁻¹ • (ω.toBilinForm.flip.toDual ω.nondegenerate.flip).symm α) := by
-  rw [LinearEquiv.symm_apply_eq, diagonalChart_apply, ← rightDual_apply]
+      (a - (2 : ℝ)⁻¹ • ω.rightDualEquiv.symm α, a + (2 : ℝ)⁻¹ • ω.rightDualEquiv.symm α) := by
+  rw [LinearEquiv.symm_apply_eq, diagonalChart_apply, ← rightDualEquiv_apply]
   congr 1
   · module
-  · rw [show a + (2 : ℝ)⁻¹ • ω.rightDual.symm α - (a - (2 : ℝ)⁻¹ • ω.rightDual.symm α) =
-        ω.rightDual.symm α by module, LinearEquiv.apply_symm_apply]
+  · set w := ω.rightDualEquiv.symm α
+    rw [show a + (2 : ℝ)⁻¹ • w - (a - (2 : ℝ)⁻¹ • w) = w by module, LinearEquiv.apply_symm_apply]
 
 /-- The inverse of the diagonal chart sends `(a, ω(·, w))` to `(a - w / 2, a + w / 2)`. -/
-private lemma diagonalChart_symm_apply_flip (a w : V) :
+@[simp]
+theorem diagonalChart_symm_apply_flip (a w : V) :
     ω.diagonalChart.symm (a, ω.toBilinForm.flip w) = (a - (2 : ℝ)⁻¹ • w, a + (2 : ℝ)⁻¹ • w) := by
-  rw [diagonalChart_symm_apply, ← rightDual_apply, LinearEquiv.symm_apply_apply]
+  rw [diagonalChart_symm_apply, ← rightDualEquiv_apply, LinearEquiv.symm_apply_apply]
 
 /-- **The diagonal chart is symplectic**: it pulls the canonical form `β(a) - α(b)` of `V × V*`
 back to `pr₂^* ω - pr₁^* ω`. -/
@@ -174,7 +190,7 @@ theorem isSymplectomorphism_diagonalChart :
     ring
 
 private lemma exists_flip_eq (α : Module.Dual ℝ V) : ∃ w, ω.toBilinForm.flip w = α :=
-  ⟨ω.rightDual.symm α, by rw [← rightDual_apply, LinearEquiv.apply_symm_apply]⟩
+  ⟨ω.rightDualEquiv.symm α, by rw [← rightDualEquiv_apply, LinearEquiv.apply_symm_apply]⟩
 
 /-- **The diagonal goes to the zero section.** -/
 theorem map_diagonalChart_graph_id :
