@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Integral
-public import TauCeti.Analysis.Pseudodifferential.Integral
+public import TauCeti.Analysis.Pseudodifferential.Integral.Basic
 public import TauCeti.Analysis.Pseudodifferential.LinearChange
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Map
 public import TauCeti.Topology.Algebra.Module.Equiv.AutomorphismGroup
