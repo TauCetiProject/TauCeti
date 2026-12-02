@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Sphere
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Symplectic
+public import TauCeti.Geometry.Manifold.Instances.Unitary
 public import TauCeti.Topology.ComplexProjectiveSpace.Homogeneous
 import TauCeti.Geometry.Diffeomorphism.Sphere
+import TauCeti.Geometry.Manifold.Instances.Unitary.Sphere.Action
 import TauCeti.Geometry.Manifold.Submersion.Basic
 
 /-!
@@ -21,7 +23,12 @@ the Fubini–Study form `ω_FS` (`TauCeti.ComplexProjectiveSpace.fubiniStudyForm
 * **Smoothness.** The action of `A` on the unit sphere `S²ⁿ⁺¹ ⊂ ℂⁿ⁺¹` is the restriction of a
   linear isometry, hence smooth, and the Hopf projection `mk : S²ⁿ⁺¹ → CPⁿ` is a surjective
   submersion intertwining the two actions. So `x ↦ A • x` is smooth on `CPⁿ`
-  (`TauCeti.ComplexProjectiveSpace.instContMDiffConstSMulUnitaryGroup`).
+  (`TauCeti.ComplexProjectiveSpace.instContMDiffConstSMulUnitaryGroup`). The action is jointly
+  smooth for the Lie group structure of `U(n + 1)`
+  (`TauCeti.ComplexProjectiveSpace.instContMDiffSMulUnitaryGroup`): `U(n + 1)` acts smoothly on
+  `S²ⁿ⁺¹`, and `id × mk` is a surjective submersion intertwining the two actions. For this Lie
+  group structure the matrices carry the `ℓ²` operator norm, through
+  `open scoped Matrix.Norms.L2Operator` and the local instance `Matrix.l2OpNormedAlgebraReal`.
 * **Invariance of `ω_FS`.** The form `ω_FS` is determined by its pullback `π⁻¹ Im ⟪·, ·⟫_ℂ` to
   the sphere (`TauCeti.ComplexProjectiveSpace.eq_fubiniStudyForm_iff`), and a unitary map
   preserves `Im ⟪·, ·⟫_ℂ`. Hence `A^* ω_FS = ω_FS`
@@ -44,7 +51,9 @@ public section
 noncomputable section
 
 open Matrix Metric
-open scoped ContDiff Manifold Topology
+open scoped ContDiff Manifold Topology Matrix.Norms.L2Operator
+
+attribute [local instance] Matrix.l2OpNormedAlgebraReal
 
 namespace TauCeti.ComplexProjectiveSpace
 
@@ -58,6 +67,21 @@ instance instContMDiffConstSMulUnitaryGroup {r : ℕ∞ω} :
   ⟨fun A ↦ ((isSubmersion_mk r).contMDiff_comp_iff (mk_surjective n) le_rfl).1 <|
     ((contMDiff_mk r).comp (contMDiff_const_smul (UnitaryGroup.toLinearIsometryEquiv A))).congr
       fun x ↦ smul_mk A x⟩
+
+/-- **`U(n + 1)` acts smoothly on `CPⁿ`**: the action `(A, x) ↦ A • x` is jointly smooth for the
+Lie group structure of `U(n + 1)`. Along the surjective submersion `id × mk` from
+`U(n + 1) × S²ⁿ⁺¹`, it is the Hopf projection of the smooth action of `U(n + 1)` on the sphere. -/
+instance instContMDiffSMulUnitaryGroup :
+    ContMDiffSMul (Unitary.model (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)) 𝓘(ℝ, Fin n → ℂ) ∞
+      (unitaryGroup (Fin (n + 1)) ℂ) (ComplexProjectiveSpace n) where
+  contMDiff_smul := by
+    have hq : Manifold.IsSubmersion ((Unitary.model (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)).prod
+        (𝓡 (2 * n + 1))) ((Unitary.model (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)).prod
+          𝓘(ℝ, Fin n → ℂ)) ∞ (Prod.map (id : unitaryGroup (Fin (n + 1)) ℂ → _) (mk n)) :=
+      Manifold.IsSubmersion.id.prodMap (isSubmersion_mk ∞)
+    refine (hq.contMDiff_comp_iff (Function.surjective_id.prodMap (mk_surjective n)) le_rfl).1 ?_
+    exact ((contMDiff_mk ∞).comp UnitaryGroup.contMDiff_toLinearIsometryEquiv_smul_unitSphere).congr
+      fun p ↦ smul_mk p.1 p.2
 
 /-- **Unitary matrices are symplectomorphisms of `CPⁿ`**: the pullback of the Fubini–Study form
 along `x ↦ A • x` is the Fubini–Study form. -/

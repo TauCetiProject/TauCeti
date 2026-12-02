@@ -47,6 +47,11 @@ The moment map identity `σ(ξ_M, w) = ⟨dμ(w), ξ⟩` kills the two cross ter
 tangent to the level, and infinitesimal equivariance gives `σ(ξ_M, η_M) = μ(z) ⁅ξ, η⁆ = c ⁅ξ, η⁆`
 (`TauCeti.SmoothTwoForm.IsMomentMap.eval₂_mfderiv_smul_add_fundamentalVectorField`).
 
+For `Z` a point, the action map is the orbit map `g ↦ g • x` of a point `x` of `M`, which
+therefore pulls `σ` back to the left-invariant Kirillov form of `μ(x)`
+(`TauCeti.SmoothTwoForm.IsMomentMap.mpullback_smul_const_eq_leftInvariantKirillovForm`). This is
+how an orbit `G • x` of a Hamiltonian action is compared with the coadjoint orbit of `μ(x)`.
+
 The quotient `Y_O = G ×_{G_c} Z` of `G × Z` by `h · (g, z) = (g h⁻¹, h • z)` maps to the reduced
 space `Q = Z / G_c` by `q_Y [g, z] = [z]`, to `M` by `i_Y [g, z] = g • z` and to `O` by
 `pr_Y [g, z] = [g]`. When `G_c` acts freely and properly on `Z`, the balanced product `Y_O` and the
@@ -69,6 +74,8 @@ All results are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 * `IsMomentMap.eval₂_mfderiv_smul_add_fundamentalVectorField`: the pointwise identity
   `σ(d(g •)(ξ_M + v), d(g •)(η_M + w)) = μ(x) ⁅ξ, η⁆ + σ(v, w)` for `v`, `w` in `ker dμ_x`,
   wherever the moment cocycle vanishes at `x`.
+* `IsMomentMap.mpullback_smul_const_eq_leftInvariantKirillovForm`: the orbit map `g ↦ g • x`
+  pulls `σ` back to the left-invariant Kirillov form of `μ(x)`.
 * `mpullback_smul_eq_prod_leftInvariantKirillovForm`: the shifting identity
   `a^* σ = pr_G^* σ_c + pr_Z^* (i^* σ)` on `G × Z`.
 * `mpullback_smul_prodMk_prod_neg_leftInvariantKirillovForm`: equivalently, the map
@@ -141,6 +148,30 @@ theorem eval₂_mfderiv_smul_add_fundamentalVectorField
     SmoothBundleForm.eval₂_add_left, SmoothBundleForm.eval₂_add_right,
     SmoothBundleForm.eval₂_add_right, horbit, hcross ξ hw,
     SmoothBundleForm.eval₂_swap σ x v, hcross η hv, neg_zero, add_zero, zero_add]
+
+/-- **The orbit map pulls `σ` back to the Kirillov form.** Let `G` act by symplectomorphisms of
+`(M, σ)` with moment map `μ`, whose moment cocycle vanishes at `x`, as it does everywhere for a
+coadjoint-equivariant moment map. Then the orbit map `g ↦ g • x` pulls `σ` back to the
+left-invariant Kirillov form `σ_c` of `c = μ(x)`, the pullback of the Kirillov–Kostant–Souriau
+form of the coadjoint orbit of `c` along `g ↦ Ad*_g c`: on the left translates of `ξ` and `η` at
+`g` both forms take the value `c ⁅ξ, η⁆`. -/
+theorem mpullback_smul_const_eq_leftInvariantKirillovForm
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    {x : M} (hc : σ.momentCocycle (InfinitesimalAction.fundamental I G I' M) μ x = 0) :
+    SmoothForm.mpullback (fun g : G ↦ g • x) (ContMDiffSMul.contMDiff_smul_const x) σ =
+      (μ x).leftInvariantKirillovForm := by
+  refine SmoothBundleForm.ext_eval₂ fun g v w ↦ ?_
+  obtain ⟨ξ, rfl⟩ := exists_mulInvariantVectorField_eq (I := I) (g := g) v
+  obtain ⟨η, rfl⟩ := exists_mulInvariantVectorField_eq (I := I) (g := g) w
+  -- The orbit map sends the left translate of `ξ` at `g` to `d(g •)(ξ_M)`.
+  have key := h.eval₂_mfderiv_smul_add_fundamentalVectorField (hG g) hc ξ η
+    (v := 0) (w := 0) (map_zero _) (map_zero _)
+  rw [add_zero, add_zero, SmoothBundleForm.eval₂_zero_left, add_zero] at key
+  rw [SmoothForm.eval₂_mpullback, mfderiv_smul_mulInvariantVectorField,
+    mfderiv_smul_mulInvariantVectorField, key,
+    Module.Dual.eval₂_leftInvariantKirillovForm_mulInvariantVectorField]
 
 variable {EZ HZ : Type*} [NormedAddCommGroup EZ] [NormedSpace ℝ EZ] [TopologicalSpace HZ]
   {IZ : ModelWithCorners ℝ EZ HZ} {Z : Type*} [TopologicalSpace Z] [ChartedSpace HZ Z]
