@@ -22,6 +22,8 @@ is how a characteristic polynomial is computed from a trace formula.
 
 * `LinearMap.charpoly_of_finrank_eq_two`: `f.charpoly = X ^ 2 - C (tr f) * X + C (det f)`.
 * `LinearMap.trace_mul_self_of_finrank_eq_two`: `tr (f * f) = tr f ^ 2 - 2 * det f`.
+* `LinearMap.det_mul_trace_mul_sub_trace_mul_trace_add_trace_mul_of_finrank_eq_two`: for
+  `f' * f = 1`, `det f * tr (f' g) - tr f * tr g + tr (f g) = 0`.
 -/
 
 public section
@@ -51,5 +53,22 @@ theorem trace_mul_self_of_finrank_eq_two (h : finrank R M = 2) (f : M →ₗ[R] 
     smul_mul_assoc, one_mul, map_smul, trace_one, h, smul_eq_mul, sq] at hCH
   push_cast at hCH
   linear_combination hCH
+
+/-- **The rank-two trace identity.** For endomorphisms `f`, `g` of a free module of rank two with
+`f' * f = 1`, `det f * tr (f' g) - tr f * tr g + tr (f g) = 0`: multiply the Cayley–Hamilton
+identity `f ^ 2 - tr(f) f + det(f) = 0` by `f'` on the left and by `g` on the right, and take
+traces. -/
+theorem det_mul_trace_mul_sub_trace_mul_trace_add_trace_mul_of_finrank_eq_two
+    (h : finrank R M = 2) {f f' : M →ₗ[R] M} (hf : f' * f = 1) (g : M →ₗ[R] M) :
+    LinearMap.det f * trace R M (f' * g) - trace R M f * trace R M g + trace R M (f * g) = 0 := by
+  have hCH := aeval_self_charpoly f
+  rw [charpoly_of_finrank_eq_two h] at hCH
+  simp only [map_add, map_sub, map_mul, aeval_C, aeval_X, Algebra.algebraMap_eq_smul_one,
+    map_pow] at hCH
+  have key := congrArg (fun x ↦ trace R M (f' * x * g)) hCH
+  simp only [mul_add, mul_sub, add_mul, sub_mul, mul_smul_comm, smul_mul_assoc, mul_one, sq,
+    ← mul_assoc, hf, one_mul, map_add, map_sub, map_smul, smul_eq_mul, mul_zero, zero_mul,
+    map_zero] at key
+  linear_combination key
 
 end LinearMap
