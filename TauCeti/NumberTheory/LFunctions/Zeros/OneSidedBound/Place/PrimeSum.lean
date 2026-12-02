@@ -30,7 +30,7 @@ both the full order and smaller nonnegative derivative orders by the order times
 For admissible data, `Parameters.primeSum` uses the full cutoff `x * b`.
 The two-cutoff estimate `sum_primeWeight_mul_max_mem_Icc_of_two_cutoffs` gives
 `Parameters.primeSum_le_log_bound`, and `AdmissibleData.four_mul_log_x₁_le_log_b`
-compares the two logarithmic scales.
+compares the two logarithmic scales in the admissible-data module.
 
 The convention is that of `New.Data.primeSum` in
 `grh/src/New/Reduction/Data/AdmissibleData.lean` of [grh-lean](https://github.com/lsernau/grh-lean)
@@ -137,6 +137,12 @@ noncomputable def primeSum (P : Parameters) {vacuumBound : ℝ≥0} {x : ℕ}
   P.placePrimeSum (22 * D.e) (x * D.b)
     (fun σ ↦ ↑(if σ ∈ D.bPlaces then D.b else x * D.b / D.x₁ : ℕ)) y τ
 
+/-- Express the admissible-data sum as a capped place prime sum. -/
+theorem primeSum_def (P : Parameters) {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) (y : ℝ) (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
+    P.primeSum D y τ = P.placePrimeSum (22 * D.e) (x * D.b)
+      (fun σ ↦ ↑(if σ ∈ D.bPlaces then D.b else x * D.b / D.x₁ : ℕ)) y τ := (rfl)
+
 /-- The finite prime sum for admissible data is nonnegative, even without restricting `y`. -/
 @[simp] theorem primeSum_nonneg (P : Parameters) {vacuumBound : ℝ≥0} {x : ℕ}
     (D : AdmissibleData P vacuumBound x) (y : ℝ) (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
@@ -157,21 +163,7 @@ theorem primeSum_le_log_bound (P : Parameters) {vacuumBound : ℝ≥0} {x : ℕ}
     (fun n σ ↦ P.placeOfInt (22 * D.e) (-(n : ℤ)) * σ) τ hxx₁ hdiv hy hyA'
   have hI : Icc (1 : ℕ) (x * D.b) = Ioc 0 (x * D.b) := by
     rw [← Icc_add_one_left_eq_Ioc, zero_add]
-  rw [primeSum, placePrimeSum_def, hI]
+  rw [primeSum_def, placePrimeSum_def, hI]
   exact hbound.2
 
 end TauCeti.OneSidedBound.Parameters
-
-namespace TauCeti.OneSidedBound.AdmissibleData
-
-/-- The separation of the two larger cutoffs gives `4 * Real.log x₁ ≤ Real.log b`. -/
-theorem four_mul_log_x₁_le_log_b {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
-    (D : AdmissibleData P vacuumBound x) : 4 * Real.log D.x₁ ≤ Real.log D.b := by
-  have hx₁ : (0 : ℝ) < D.x₁ := Nat.cast_pos.mpr D.x₁_pos
-  have hpow : (D.x₁ : ℝ) ^ 4 ≤ D.b := by
-    exact_mod_cast (pow_le_pow_right₀ D.x₁_pos (by decide : 4 ≤ 10 ^ 6)).trans D.pow_x₁_le_b
-  calc
-    4 * Real.log D.x₁ = Real.log ((D.x₁ : ℝ) ^ 4) := by rw [Real.log_pow]; norm_num
-    _ ≤ Real.log D.b := Real.log_le_log (pow_pos hx₁ _) hpow
-
-end TauCeti.OneSidedBound.AdmissibleData
