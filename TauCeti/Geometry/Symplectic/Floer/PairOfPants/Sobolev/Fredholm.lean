@@ -320,14 +320,10 @@ private theorem exists_endCutoff_pieces {M : ℝ × ℝ → V × V × V →L[ℝ
           (volume.restrict thricePuncturedSphereReal) M
               (endTransfer q (endCutoff q T) (Q h))) : ℝ × ℝ → V) =ᵐ[stripMeasure]
           fun ζ ↦ endCutoff q T (positiveEndChart q ζ) • h ζ + K h ζ + E h ζ := by
-  obtain ⟨L', hL'⟩ := smoothTransition.exists_forall_norm_deriv_le
   choose Q hQ using fun q ↦ (hasEndParametrixPiece_def q M).1 (hend q)
-  -- The bound `B` of the end cutoffs does not depend on the height.
-  set B := 3 + L' * (2 * ‖(Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)‖ * 3)
-  have hB : 0 < B := by
-    have : 0 ≤ L' := (norm_nonneg _).trans (hL' 0)
-    positivity
-  choose T₀ hT₀ using fun q ↦ hQ q (1 / (4 * B)) (by positivity)
+  -- The bound `B q` of the end cutoffs of `q` does not depend on the height.
+  choose B hB hBq using exists_endCutoff_bound
+  choose T₀ hT₀ using fun q ↦ hQ q (1 / (4 * B q)) (by have := hB q; positivity)
   refine ⟨1 + ∑ q, |T₀ q|, fun T hT q ↦ ?_⟩
   have hTq : T₀ q ≤ T - 1 := by
     have := (le_abs_self (T₀ q)).trans
@@ -338,10 +334,10 @@ private theorem exists_endCutoff_pieces {M : ℝ × ℝ → V × V × V →L[ℝ
     linarith
   obtain ⟨K, E, hKc, hE, hid⟩ := hT₀ q (β := endCutoff q T) (T₁ := T + 1) (contDiff_endCutoff q T)
     (fun z hz hc ↦ mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff q hT1 hz hc)
-    (fun z hc ↦ endCutoff_bound hL' q hT1 hc)
+    (fun z hc ↦ hBq q T hT1 z hc)
     (fun ζ hζ ↦ endCutoff_positiveEndChart_eq_zero q (hζ.trans hTq))
     (fun ζ hζ ↦ fderiv_endCutoff_positiveEndChart_eq_zero q (hζ.imp (·.trans hTq) id))
-  exact ⟨Q q, K, E, hKc, hE.trans_eq (by field_simp; ring), hid⟩
+  exact ⟨Q q, K, E, hKc, hE.trans_eq (by field_simp [(hB q).ne']), hid⟩
 
 end EndPieces
 
@@ -520,14 +516,14 @@ theorem isFredholm_floerConformalSobolevOperator_of_endParametrix (ω : Symplect
   -- The core pieces, in the end chart of `0`.
   obtain ⟨ι, _, γ, Qc, Kc, hγ, hγS, hγB, hγsum, hKc, hidc⟩ := exists_core_pieces (J := J) (u := u)
     (Ks := Ks) (Kt := Kt) ω hω hX₀ hH₀ hH₀p hx₀ hx₀p hnd₀ hJ hc hM hT1
-  obtain ⟨L', hL'⟩ := smoothTransition.exists_forall_norm_deriv_le
   -- Splicing the pieces gives a right parametrix modulo compact operators.
   have hcofg := cofg_range_jetOperator_comp_subtypeL_of_sum_eq_one (ι := Puncture ⊕ ι)
     (Sum.elim id fun _ ↦ zero) (β := Sum.elim (fun q ↦ endCutoff q T) γ)
     (fun i ↦ by rcases i with q | i; exacts [contDiff_endCutoff q T, hγ i])
     (fun i ↦ by rcases i with q | i; exacts [fun z hz hc ↦
       mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff q hT1 hz hc, hγS i])
-    (fun i ↦ by rcases i with q | i; exacts [⟨_, fun z hc ↦ endCutoff_bound hL' q hT1 hc⟩, hγB i])
+    (fun i ↦ by
+      rcases i with q | i; exacts [⟨_, (exists_endCutoff_bound q).choose_spec.2 T hT1⟩, hγB i])
     (fun z _ ↦ by simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, hγsum]; ring)
     (Sum.elim Qe Qc) (Sum.elim Ke Kc) (Sum.elim Ee fun _ ↦ 0)
     (fun i ↦ by rcases i with q | i; exacts [hKe q, hKc i])

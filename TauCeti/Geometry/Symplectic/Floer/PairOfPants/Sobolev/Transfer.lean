@@ -63,8 +63,8 @@ by multiplication by the **conformal scale** `r(ζ) = 2π |φ'_q(ζ) - c_q|`
   (`TauCeti.Floer.endCutoff`) is `ψ(a + b |w - c_q|²)`, radial around the center `c_q` of the end,
   for the smooth transition function `ψ`. Read in the end chart it vanishes below the height
   `T - 1` and is one beyond the height `T + 1`, for `T ≥ 1` it satisfies the bounds of
-  `TauCeti.Floer.endTransfer_mem_H1` uniformly in `T` (`TauCeti.Floer.endCutoff_bound`), and the
-  three end cutoffs sum to one outside the truncation `S_{T+1}`
+  `TauCeti.Floer.endTransfer_mem_H1` uniformly in `T` (`TauCeti.Floer.exists_endCutoff_bound`),
+  and the three end cutoffs sum to one outside the truncation `S_{T+1}`
   (`TauCeti.Floer.sum_endCutoff_eq_one`). The jet coefficients of the transfers with the end
   cutoffs at the heights `T ≥ 1` are bounded uniformly in `T`
   (`TauCeti.Floer.exists_forall_norm_endTransferCoeff_endCutoff_le`), and beyond the height
@@ -916,8 +916,8 @@ theorem mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff (q : Puncture) {
     (by linarith [sub_one_lt_fst_positiveEndCoord_of_mem_tsupport q hz hc])
 
 /-- The bounds on the end cutoffs required by the transfer along the end chart, uniformly in the
-height `T ≥ 1`. -/
-theorem endCutoff_bound {L : ℝ} (hL : ∀ x, ‖deriv smoothTransition x‖ ≤ L) (q : Puncture)
+height `T ≥ 1`, with an explicit constant. -/
+private theorem endCutoff_bound {L : ℝ} (hL : ∀ x, ‖deriv smoothTransition x‖ ≤ L) (q : Puncture)
     {T : ℝ} (hT : 1 ≤ T) {z : ℝ × ℝ} (hc : Complex.equivRealProdCLM.symm z ≠ q.endCenter) :
     |endCutoff q T z| ≤ 3 + L * (2 * ‖(Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ)‖ * 3) ∧
       ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ *
@@ -1029,23 +1029,22 @@ section EndCutoffTransfer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- One bound for the end cutoffs at every height `T ≥ 1`, in the form required by
-`endTransfer_mem_H1` (`endCutoff_bound`). -/
-private theorem exists_endCutoff_bound (q : Puncture) :
-    ∃ B : ℝ, ∀ T, 1 ≤ T → ∀ z, Complex.equivRealProdCLM.symm z ≠ q.endCenter →
+/-- **Bounds on the end cutoffs.** One positive bound for the end cutoffs at every height
+`T ≥ 1`, in the form required by the transfer along the end chart (`endTransfer_mem_H1`). -/
+theorem exists_endCutoff_bound (q : Puncture) :
+    ∃ B : ℝ, 0 < B ∧ ∀ T, 1 ≤ T → ∀ z, Complex.equivRealProdCLM.symm z ≠ q.endCenter →
       |endCutoff q T z| ≤ B ∧ ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ *
         (√(cylindricalWeight z) * |endCutoff q T z|) ≤ B ∧
-        ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ * ‖fderiv ℝ (endCutoff q T) z‖ ≤ B :=
-  let ⟨_, hL⟩ := smoothTransition.exists_forall_norm_deriv_le
-  ⟨_, fun _ hT _ hc ↦ endCutoff_bound hL q hT hc⟩
+        ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ * ‖fderiv ℝ (endCutoff q T) z‖ ≤ B := by
+  obtain ⟨L, hL⟩ := smoothTransition.exists_forall_norm_deriv_le
+  have hL0 : 0 ≤ L := (norm_nonneg _).trans (hL 0)
+  exact ⟨_, by positivity, fun _ hT _ hc ↦ endCutoff_bound hL q hT hc⟩
 
 /-- The jet coefficients of the transfers along an end chart with the end cutoffs at the heights
 `T ≥ 1` are bounded, uniformly in `T`. -/
 theorem exists_forall_norm_endTransferCoeff_endCutoff_le (q : Puncture) :
     ∃ τ : ℝ, 0 ≤ τ ∧ ∀ T, 1 ≤ T → ∀ ζ, ‖endTransferCoeff (V := V) q (endCutoff q T) ζ‖ ≤ τ := by
-  obtain ⟨B, hB⟩ := exists_endCutoff_bound q
-  have hB0 : 0 ≤ B :=
-    (abs_nonneg _).trans (hB 1 le_rfl _ (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q 0)).1
+  obtain ⟨B, hB0, hB⟩ := exists_endCutoff_bound q
   refine ⟨2 * π * B + 2 * π * B + 2 * B, by positivity, fun T hT ζ ↦ ?_⟩
   obtain ⟨h₁, h₂, h₃⟩ := hB T hT _ (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ)
   refine (norm_endTransferCoeff_le q _ ζ).trans ?_
@@ -1069,7 +1068,7 @@ theorem memLp_endTransferCoeff_endCutoff (q : Puncture) {T : ℝ} (hT : 1 ≤ T)
     MemLp (endTransferCoeff (V := V) q (endCutoff q T)) ∞ StripSobolev.stripMeasure :=
   memLp_endTransferCoeff q (contDiff_endCutoff q T)
     (fun _ hz hc ↦ mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff q hT hz hc)
-    ((exists_endCutoff_bound q).choose_spec T hT)
+    ((exists_endCutoff_bound q).choose_spec.2 T hT)
 
 /-- **The far-end transfer.** The transfer along the end chart of `q` with the end cutoff at the
 height `1`, which vanishes below the height `0` of the end chart and is `1` beyond the height `2`,
@@ -1079,7 +1078,7 @@ def farEndTransfer (q : Puncture) :
   ((endTransfer q (endCutoff q 1)).comp (CylinderSobolev.H1 V).subtypeL).codRestrict _
     fun x ↦ endTransfer_mem_H1 q (contDiff_endCutoff q 1)
       (fun _ hz hc ↦ mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff q le_rfl hz hc)
-      ((exists_endCutoff_bound q).choose_spec 1 le_rfl) x.property
+      ((exists_endCutoff_bound q).choose_spec.2 1 le_rfl) x.property
 
 /-- As an `L²` jet, the far-end transfer is the transfer with the end cutoff at the height `1`. -/
 @[simp]
