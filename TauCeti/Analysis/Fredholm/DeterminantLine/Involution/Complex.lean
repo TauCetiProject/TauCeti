@@ -211,17 +211,13 @@ theorem IsComplexLinearMap.canonicalDetLineOrientation_eq_rayOfNeZero_detLineEig
     {u' : (B.restrictEigenspace hBσ (-1) : eigenspace (σE : End ℝ E) (-1) →ₗ[ℝ]
       eigenspace (σF : End ℝ F) (-1)).detLine} (hu : u ≠ 0) (hu' : u' ≠ 0)
     (hou : rayOfNeZero ℝ u hu = (hA.restrictEigenspace hJE hJF hAσ 1).canonicalDetLineOrientation
-      ((isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one A hσE hσF hAσ).1 hAF).1
-      (hK.restrictEigenspace_sub hAσ hBσ 1))
+      (hAF.restrictEigenspace_one hσE hσF hAσ) (hK.restrictEigenspace_sub hAσ hBσ 1))
     (hou' : rayOfNeZero ℝ u' hu' =
       (hA.restrictEigenspace hJE hJF hAσ (-1)).canonicalDetLineOrientation
-        ((isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one A hσE hσF hAσ).1 hAF).2
-        (hK.restrictEigenspace_sub hAσ hBσ (-1))) :
+        (hAF.restrictEigenspace_neg_one hσE hσF hAσ) (hK.restrictEigenspace_sub hAσ hBσ (-1))) :
     hA.canonicalDetLineOrientation hAF hK =
       rayOfNeZero ℝ ((detLineEigenspaceEquiv B hσE hσF hBσ).symm (u ⊗ₜ u'))
         ((LinearEquiv.map_ne_zero_iff _).2 (tmul_ne_zero hu hu')) := by
-  obtain ⟨hAFp, hAFm⟩ :=
-    (isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one A hσE hσF hAσ).1 hAF
   obtain ⟨_, _⟩ := And.intro hAF.finite_ker hAF.finite_coker
   obtain ⟨_, _, _, _⟩ := hAF.finiteDimensional_restrictEigenspace hσE hσF hAσ
   -- The segment `P t = A + t (B - A)` intertwines the involutions, and its restrictions to the
@@ -235,9 +231,6 @@ theorem IsComplexLinearMap.canonicalDetLineOrientation_eq_rayOfNeZero_detLineEig
   have hPμ (μ t : ℝ) : (P t).restrictEigenspace (hPσ t) μ =
       A.restrictEigenspace hAσ μ + t • (B.restrictEigenspace hBσ μ - A.restrictEigenspace hAσ μ) :=
     ContinuousLinearMap.ext fun x ↦ Subtype.ext (by simp [hP])
-  have hPFμ (t : ℝ) (ht : t ∈ uIcc (0 : ℝ) 1) :=
-    (isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one (P t) hσE hσF (hPσ t)).1
-      (hPF t ht)
   -- Complex positive elements `z` and `z'` of the determinant lines of `A₊` and `A₋`.
   obtain ⟨z, hz, hz0⟩ := (hA.restrictEigenspace hJE hJF hAσ 1).exists_isComplexPositiveDetLine
   obtain ⟨z', hz', hz0'⟩ :=
@@ -249,11 +242,14 @@ theorem IsComplexLinearMap.canonicalDetLineOrientation_eq_rayOfNeZero_detLineEig
   -- On each eigenspace, transport along the restricted segment carries `z` to `u` and `z'` to
   -- `u'`, by the definition of the canonical orientations of `B₊` and `B₋`.
   have htr := IsComplexLinearMap.detLineOrientationTransport_eq_of_canonicalDetLineOrientation
-    (hA.restrictEigenspace hJE hJF hAσ 1) hAFp _ (hPμ 1) (hPc.restrictEigenspace hPσ 1)
-    (fun t ht ↦ (hPFμ t ht).1) hz hz0 hu hou (by simp [hPμ]) (by simp [hPμ])
+    (hA.restrictEigenspace hJE hJF hAσ 1) (hAF.restrictEigenspace_one hσE hσF hAσ) _ (hPμ 1)
+    (hPc.restrictEigenspace hPσ 1) (fun t ht ↦ (hPF t ht).restrictEigenspace_one hσE hσF (hPσ t))
+    hz hz0 hu hou (by simp [hPμ]) (by simp [hPμ])
   have htr' := IsComplexLinearMap.detLineOrientationTransport_eq_of_canonicalDetLineOrientation
-    (hA.restrictEigenspace hJE hJF hAσ (-1)) hAFm _ (hPμ (-1)) (hPc.restrictEigenspace hPσ (-1))
-    (fun t ht ↦ (hPFμ t ht).2) hz' hz0' hu' hou' (by simp [hPμ]) (by simp [hPμ])
+    (hA.restrictEigenspace hJE hJF hAσ (-1)) (hAF.restrictEigenspace_neg_one hσE hσF hAσ) _
+    (hPμ (-1)) (hPc.restrictEigenspace hPσ (-1))
+    (fun t ht ↦ (hPF t ht).restrictEigenspace_neg_one hσE hσF (hPσ t)) hz' hz0' hu' hou'
+    (by simp [hPμ]) (by simp [hPμ])
   -- So transport along the segment carries the split complex orientation of `A` to the split
   -- element of `u` and `u'`.
   have hsplit := detLineOrientationTransport_detLineEigenspaceEquiv_symm hσE hσF hPσ hPc hPF _ _ _ _
@@ -282,21 +278,19 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul
     (hBσ : B.comp σE = σF.comp B) :
     (hA.canonicalDetLineOrientation hAF hK).detLineSign =
       ((hA.restrictEigenspace hJE hJF hAσ 1).canonicalDetLineOrientation
-          ((isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one A hσE hσF hAσ).1 hAF).1
+          (hAF.restrictEigenspace_one hσE hσF hAσ)
           (hK.restrictEigenspace_sub hAσ hBσ 1)).detLineSign *
         ((hA.restrictEigenspace hJE hJF hAσ (-1)).canonicalDetLineOrientation
-          ((isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one A hσE hσF hAσ).1 hAF).2
+          (hAF.restrictEigenspace_neg_one hσE hσF hAσ)
           (hK.restrictEigenspace_sub hAσ hBσ (-1))).detLineSign := by
   have hBF : B.IsFredholm := by simpa using hAF.add_of_isCompactOperator hK
   obtain ⟨_, _, _, _⟩ := hBF.finiteDimensional_restrictEigenspace hσE hσF hBσ
   -- Split the canonical orientation of `B` through vectors of the canonical orientations of
   -- `B₊` and `B₋`.
   set o := (hA.restrictEigenspace hJE hJF hAσ 1).canonicalDetLineOrientation
-    ((isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one A hσE hσF hAσ).1 hAF).1
-    (hK.restrictEigenspace_sub hAσ hBσ 1)
+    (hAF.restrictEigenspace_one hσE hσF hAσ) (hK.restrictEigenspace_sub hAσ hBσ 1)
   set o' := (hA.restrictEigenspace hJE hJF hAσ (-1)).canonicalDetLineOrientation
-    ((isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one A hσE hσF hAσ).1 hAF).2
-    (hK.restrictEigenspace_sub hAσ hBσ (-1))
+    (hAF.restrictEigenspace_neg_one hσE hσF hAσ) (hK.restrictEigenspace_sub hAσ hBσ (-1))
   rw [hA.canonicalDetLineOrientation_eq_rayOfNeZero_detLineEigenspaceEquiv_symm hσE hσF hJE
     hJF hAF hK hAσ hBσ o.someVector_ne_zero o'.someVector_ne_zero o.someVector_ray
     o'.someVector_ray]
@@ -312,15 +306,9 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul
       detLineEquivOfBijective_detLineEigenspaceEquiv_symm_tmul, sign_mul, hp, hm]
   · -- If `B` is not bijective, neither is one of `B₊` and `B₋`, since `B` is conjugate to their
     -- direct sum.
-    have hpm : ¬ (Function.Bijective (B.restrictEigenspace hBσ 1) ∧
-        Function.Bijective (B.restrictEigenspace hBσ (-1))) := fun ⟨hp, hm⟩ ↦ hb <| by
-      have h := (hp.prodMap hm).comp (equivEigenspaceProd σE hσE).bijective
-      rw [← ContinuousLinearMap.coe_prodMap', ← ContinuousLinearEquiv.coe_coe,
-        ← ContinuousLinearMap.coe_comp, ← equivEigenspaceProd_comp B hσE hσF hBσ,
-        ContinuousLinearMap.coe_comp] at h
-      exact ((equivEigenspaceProd σF hσF).bijective.of_comp_iff' _).1 h
     rw [Module.Ray.detLineSign_of_not_bijective hb]
-    rcases not_and_or.1 hpm with h | h
+    rcases not_and_or.1 <|
+      (bijective_iff_bijective_restrictEigenspace_one_and_neg_one B hσE hσF hBσ).not.1 hb with h | h
     · rw [Module.Ray.detLineSign_of_not_bijective h, zero_mul]
     · rw [Module.Ray.detLineSign_of_not_bijective h, mul_zero]
 

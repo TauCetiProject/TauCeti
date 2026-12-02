@@ -310,22 +310,18 @@ theorem detLineOrientationTransport_detLineEigenspaceEquiv_symm (hσE : Function
       eigenspace (σF : End ℝ F) (-1)).detLine}
     (hv₀ : v₀ ≠ 0) (hv₀' : v₀' ≠ 0) (hu : u ≠ 0) (hu' : u' ≠ 0)
     (htr : detLineOrientationTransport a b (hT.restrictEigenspace hTσ 1)
-      (fun t ht ↦ ((isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one (T t) hσE hσF
-        (hTσ t)).1 (hF t ht)).1) (rayOfNeZero ℝ v₀ hv₀) = rayOfNeZero ℝ u hu)
+      (fun t ht ↦ (hF t ht).restrictEigenspace_one hσE hσF (hTσ t)) (rayOfNeZero ℝ v₀ hv₀) =
+        rayOfNeZero ℝ u hu)
     (htr' : detLineOrientationTransport a b (hT.restrictEigenspace hTσ (-1))
-      (fun t ht ↦ ((isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one (T t) hσE hσF
-        (hTσ t)).1 (hF t ht)).2) (rayOfNeZero ℝ v₀' hv₀') = rayOfNeZero ℝ u' hu') :
+      (fun t ht ↦ (hF t ht).restrictEigenspace_neg_one hσE hσF (hTσ t)) (rayOfNeZero ℝ v₀' hv₀') =
+        rayOfNeZero ℝ u' hu') :
     detLineOrientationTransport a b hT hF
         (rayOfNeZero ℝ ((detLineEigenspaceEquiv (T a) hσE hσF (hTσ a)).symm (v₀ ⊗ₜ v₀'))
           ((LinearEquiv.map_ne_zero_iff _).2 (tmul_ne_zero hv₀ hv₀'))) =
       rayOfNeZero ℝ ((detLineEigenspaceEquiv (T b) hσE hσF (hTσ b)).symm (u ⊗ₜ u'))
         ((LinearEquiv.map_ne_zero_iff _).2 (tmul_ne_zero hu hu')) := by
-  have hFp (t : ℝ) (ht : t ∈ uIcc a b) :=
-    ((isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one (T t) hσE hσF
-      (hTσ t)).1 (hF t ht)).1
-  have hFm (t : ℝ) (ht : t ∈ uIcc a b) :=
-    ((isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one (T t) hσE hσF
-      (hTσ t)).1 (hF t ht)).2
+  have hFp (t : ℝ) (ht : t ∈ uIcc a b) := (hF t ht).restrictEigenspace_one hσE hσF (hTσ t)
+  have hFm (t : ℝ) (ht : t ∈ uIcc a b) := (hF t ht).restrictEigenspace_neg_one hσE hσF (hTσ t)
   -- Orientation transport along the direct sum of the restrictions splits.
   have hsum := detLineOrientationTransport_prodMap (hT.restrictEigenspace hTσ 1)
     (hT.restrictEigenspace hTσ (-1)) hFp hFm hv₀ hv₀' hu hu' htr htr'
@@ -376,11 +372,11 @@ theorem sign_detLineEquivOfBijective_eq_mul_of_detLineOrientationTransport
       eigenspace (σF : End ℝ F) (-1)).detLine}
     (hv₀ : v₀ ≠ 0) (hv₀' : v₀' ≠ 0) (hu : u ≠ 0) (hu' : u' ≠ 0)
     (htr : detLineOrientationTransport a b (hT.restrictEigenspace hTσ 1)
-      (fun t ht ↦ ((isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one (T t) hσE hσF
-        (hTσ t)).1 (hF t ht)).1) (rayOfNeZero ℝ v₀ hv₀) = rayOfNeZero ℝ u hu)
+      (fun t ht ↦ (hF t ht).restrictEigenspace_one hσE hσF (hTσ t)) (rayOfNeZero ℝ v₀ hv₀) =
+        rayOfNeZero ℝ u hu)
     (htr' : detLineOrientationTransport a b (hT.restrictEigenspace hTσ (-1))
-      (fun t ht ↦ ((isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one (T t) hσE hσF
-        (hTσ t)).1 (hF t ht)).2) (rayOfNeZero ℝ v₀' hv₀') = rayOfNeZero ℝ u' hu')
+      (fun t ht ↦ (hF t ht).restrictEigenspace_neg_one hσE hσF (hTσ t)) (rayOfNeZero ℝ v₀' hv₀') =
+        rayOfNeZero ℝ u' hu')
     (hb : Function.Bijective (T b)) {x : (T b : E →ₗ[ℝ] F).detLine} (hx : x ≠ 0)
     (hxo : rayOfNeZero ℝ x hx = detLineOrientationTransport a b hT hF
       (rayOfNeZero ℝ ((detLineEigenspaceEquiv (T a) hσE hσF (hTσ a)).symm (v₀ ⊗ₜ v₀'))
