@@ -22,6 +22,43 @@ namespace TauCeti.AffineGrassmannian
 
 open TauCeti.HahnModule
 
+section CoefficientMaps
+
+variable (R : Type*) [Ring R] (n N : ℕ)
+
+/-- The upper projection from the middle plus top degrees to the old window. -/
+noncomputable abbrev windowTransitionProjection :
+    latticeQuotient R (Fin n → R) (-(N : ℤ)) ((N : ℤ) + 1) →ₗ[R]
+      latticeQuotient R (Fin n → R) (-(N : ℤ)) N :=
+  latticeQuotientProjection R (Fin n → R) _ (by omega)
+
+/-- The coefficient-linear section of the upper projection. It need not intertwine shifts. -/
+noncomputable def windowTransitionSection :
+    latticeQuotient R (Fin n → R) (-(N : ℤ)) N →ₗ[R]
+      latticeQuotient R (Fin n → R) (-(N : ℤ)) ((N : ℤ) + 1) :=
+  (latticeQuotientSplit R (Fin n → R)
+    (by omega : -(N : ℤ) ≤ N) (by omega : (N : ℤ) ≤ N + 1)).symm.toLinearMap ∘ₗ
+      LinearMap.inl R _ _
+
+/-- The coefficient section is a right inverse of the window projection. -/
+@[simp]
+theorem windowTransitionProjection_comp_section :
+    windowTransitionProjection R n N ∘ₗ windowTransitionSection R n N = LinearMap.id := by
+  apply LinearMap.ext
+  intro q
+  simp only [windowTransitionSection, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    LinearMap.inl_apply, LinearMap.id_apply, windowTransitionProjection]
+  rw [← latticeQuotientSplit_fst R (Fin n → R) (by omega : -(N : ℤ) ≤ N),
+    LinearEquiv.apply_symm_apply]
+
+/-- The inclusion of the middle plus top degrees in the next symmetric window. -/
+noncomputable abbrev windowTransitionInclusion :
+    latticeQuotient R (Fin n → R) (-(N : ℤ)) ((N : ℤ) + 1) →ₗ[R]
+      latticeQuotient R (Fin n → R) (-((N : ℤ) + 1)) ((N : ℤ) + 1) :=
+  latticeQuotientInclusion R (Fin n → R) (by omega) _
+
+end CoefficientMaps
+
 section FreeBoundary
 
 variable (R : Type*) [Ring R]
@@ -54,19 +91,19 @@ theorem latticeQuotientProjectionKerFinEquiv_symm_coe (N n : ℕ) (v : Fin n →
 
 /-- For the inclusion `[-N,N+1) → [-N-1,N+1)`, the cokernel is a copy of `Rⁿ`. -/
 noncomputable def latticeQuotientInclusionCokerFinEquiv (N n : ℕ) :
-    (latticeQuotient R (Fin n → R) (-(N : ℤ) - 1) (N + 1) ⧸
+    (latticeQuotient R (Fin n → R) (-((N : ℤ) + 1)) (N + 1) ⧸
       LinearMap.range (latticeQuotientInclusion R (Fin n → R)
-        (by omega : -(N : ℤ) - 1 ≤ -N) (N + 1))) ≃ₗ[R] (Fin n → R) := by
+        (by omega : -((N : ℤ) + 1) ≤ -N) (N + 1))) ≃ₗ[R] (Fin n → R) := by
   exact latticeQuotientInclusionCokerSingleEquiv R (Fin n → R)
-    (by omega : -(N : ℤ) - 1 + 1 = -N) (by omega : -(N : ℤ) ≤ N + 1)
+    (by omega : -((N : ℤ) + 1) + 1 = -N) (by omega : -(N : ℤ) ≤ N + 1)
 
 /-- The symmetric-window cokernel comparison reads degree `-N-1` on representatives. -/
 @[simp]
 theorem latticeQuotientInclusionCokerFinEquiv_mk (N n : ℕ)
-    (q : latticeQuotient R (Fin n → R) (-(N : ℤ) - 1) (N + 1)) :
+    (q : latticeQuotient R (Fin n → R) (-((N : ℤ) + 1)) (N + 1)) :
     latticeQuotientInclusionCokerFinEquiv R N n (Submodule.Quotient.mk q) =
-      latticeQuotientEquiv R (Fin n → R) (-(N : ℤ) - 1) (N + 1) q
-        ⟨-(N : ℤ) - 1, Finset.mem_Ico.mpr ⟨le_rfl, by omega⟩⟩ := by
+      latticeQuotientEquiv R (Fin n → R) (-((N : ℤ) + 1)) (N + 1) q
+        ⟨-((N : ℤ) + 1), Finset.mem_Ico.mpr ⟨le_rfl, by omega⟩⟩ := by
   simp [latticeQuotientInclusionCokerFinEquiv]
 
 /-- The inverse symmetric-window cokernel comparison inserts its bottom monomial. -/
@@ -74,7 +111,7 @@ theorem latticeQuotientInclusionCokerFinEquiv_mk (N n : ℕ)
 theorem latticeQuotientInclusionCokerFinEquiv_symm (N n : ℕ) (v : Fin n → R) :
     (latticeQuotientInclusionCokerFinEquiv R N n).symm v =
       Submodule.Quotient.mk (Submodule.Quotient.mk
-        ⟨_root_.HahnModule.of R (HahnSeries.single (-(N : ℤ) - 1) v),
+        ⟨_root_.HahnModule.of R (HahnSeries.single (-((N : ℤ) + 1)) v),
           of_single_mem_lattice R (Fin n → R) le_rfl v⟩) := by
   apply (latticeQuotientInclusionCokerFinEquiv R N n).injective
   simp
