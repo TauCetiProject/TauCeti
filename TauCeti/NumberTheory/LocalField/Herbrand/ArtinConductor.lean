@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.NumberTheory.LocalField.Herbrand.HasseArf.Abelian
 
 /-!
-# The Artin conductor exponent
+# Artin conductors
 
 Let `L/K` be a finite Galois extension of nonarchimedean local fields with group `G` and upper
 ramification groups `G^v`. The **Artin conductor exponent** `f(χ)` of a homomorphism
@@ -24,10 +25,17 @@ lower ramification groups `G_i`,
 since the last lower index `t` with `χ(G_t) ≠ 1` sits at the upper index
 `φ(t) = (#G_1 + ⋯ + #G_t) / #G_0`, an integer by Hasse–Arf, and `f(χ) = φ(t) + 1`.
 
+For an action on a local ring, `lowerArtinConductor` weights the codimensions of the
+`Representation.invariants` of each lower ramification group by its order relative to inertia.
+The ramification filtration is `TauCeti.IsLocalRing.ramificationGroup`, which also defines the
+lower numbering for local fields.
+
 ## Main definitions
 
 * `TauCeti.LocalFieldsRamification.artinConductorExponent K L χ`: the least `n : ℕ` such that `χ`
   is trivial on the upper ramification group `G^n`.
+* `TauCeti.LocalFieldsRamification.lowerArtinConductor S ρ`: the rational weighted sum for a
+  representation `ρ` of a group acting on the local ring `S`.
 
 ## Main results
 
@@ -39,6 +47,9 @@ since the last lower index `t` with `χ(G_t) ≠ 1` sits at the upper index
   for an abelian extension, as a sum over `i < n` for any `n` with `χ(G_n) = 1`.
 * `TauCeti.LocalFieldsRamification.artinConductorExponent_mul_card_lowerRamificationGroup_zero`:
   Serre's formula `f(χ) · #G_0 = ∑_{i ≥ 0, χ(G_i) ≠ 1} #G_i` for an abelian extension.
+* `TauCeti.LocalFieldsRamification.lowerArtinConductor_eq_inertia_codimension_of_tame`:
+  when the coefficient ring is nontrivial and `ρ` is trivial on `G₁`, only the
+inertia term contributes, provided inertia is finite.
 
 ## References
 
@@ -195,5 +206,49 @@ theorem artinConductorExponent_mul_card_lowerRamificationGroup_zero (χ : (L ≃
   simpa using not_le.1 fun h ↦ hi.1 (hNle i h)
 
 end Abelian
+
+section Representation
+
+open TauCeti.IsLocalRing (ramificationGroup ramificationGroup_antitone)
+open Representation (invariants)
+
+variable {G k V : Type*} [Group G] [CommRing k] [AddCommGroup V] [Module k V]
+
+/-- The lower Artin conductor of `ρ` for the action on `S` is the rational sum over the
+nonnegative lower ramification indices, weighted by `|Gᵢ| / |G₀|`. For a finite-dimensional
+representation over a field, each quotient finrank is the codimension of the `Gᵢ`-invariants.
+The sum uses `finsum`, so it is zero by convention if the summands have infinite support.
+See Serre, *Corps Locaux*, Chapter VI, §2. -/
+def lowerArtinConductor (S : Type*) [CommRing S] [IsLocalRing S] [MulSemiringAction G S]
+    (ρ : Representation k G V) : ℚ :=
+  ∑ᶠ i : ℕ, (Nat.card (ramificationGroup G S i) : ℚ) / Nat.card (ramificationGroup G S 0) *
+    Module.finrank k (V ⧸ invariants (ρ.comp (ramificationGroup G S i).subtype))
+
+/-- If inertia is finite and `ρ` is trivial on `G₁`, its lower Artin conductor is the
+codimension of its inertia invariants (the finrank of the quotient by those invariants).
+The coefficient ring `k` is nontrivial. By antitonicity, triviality on `G₁` is equivalent to
+triviality on every positive-index lower ramification group. -/
+@[simp]
+theorem lowerArtinConductor_eq_inertia_codimension_of_tame (S : Type*) [CommRing S] [IsLocalRing S]
+    [MulSemiringAction G S] [Nontrivial k] [Finite (ramificationGroup G S 0)]
+    (ρ : Representation k G V) (htame : ramificationGroup G S 1 ≤ ρ.ker) :
+    lowerArtinConductor S ρ =
+      Module.finrank k (V ⧸ invariants (ρ.comp (ramificationGroup G S 0).subtype)) := by
+  rw [lowerArtinConductor, finsum_eq_single _ 0]
+  · have hcard : (Nat.card (ramificationGroup G S 0) : ℚ) ≠ 0 := by
+      exact_mod_cast (Nat.card_ne_zero.mpr ⟨inferInstance, inferInstance⟩ :
+        Nat.card (ramificationGroup G S 0) ≠ 0)
+    simp only [Int.natCast_zero, div_self hcard, one_mul]
+  · intro i hi
+    have hi₁ : (1 : ℤ) ≤ i := by
+      exact_mod_cast Nat.one_le_iff_ne_zero.mpr hi
+    have hker : ramificationGroup G S i ≤ ρ.ker :=
+      (ramificationGroup_antitone G S hi₁).trans htame
+    have : Representation.IsTrivial (ρ.comp (ramificationGroup G S i).subtype) :=
+      ⟨fun g ↦ MonoidHom.mem_ker.mp (hker g.property)⟩
+    rw [Representation.invariants_eq_top, Module.finrank_zero_of_subsingleton,
+      Nat.cast_zero, mul_zero]
+
+end Representation
 
 end TauCeti.LocalFieldsRamification
