@@ -62,9 +62,10 @@ zero is a classical solution is elliptic regularity. On the cylinder, with `b = 
 `u = w + ξ`, with the weak derivatives of `ξ`; for finite-dimensional `V`, `p < ∞`, `ℓ ≥ 1` and
 periodic `w`, `A`, `G` of class `C^ℓ`, with `A(z, u z)² = -1`, elliptic regularity then makes `u`
 of class `C^ℓ` (`TauCeti.CylinderSobolev.contDiff_add_continuousValue_of_ae_eq_zero`); on the strip
-it is not proved here. For a reference map with `F(w)` in `Lᵖ`, such as a pre-glued map, the
-section plus the constant `F(w)` agrees with `ξ ↦ F(w + ξ)` on jets of differentiable sections, an
-affine shift with the same derivative.
+it makes `u` of class `C^ℓ` on the open strip `ℝ × (0, 1)`
+(`TauCeti.StripSobolev.contDiffOn_add_continuousValueIccExtend_of_ae_eq_zero`). For a reference
+map with `F(w)` in `Lᵖ`, such as a pre-glued map, the section plus the constant `F(w)` agrees with
+`ξ ↦ F(w + ξ)` on jets of differentiable sections, an affine shift with the same derivative.
 
 **The linearization.** At `x₀ = (ξ₀, ξ₀_s, ξ₀_t)`, with `u₀ = w + ξ₀`, the derivative of the
 section is the operator `TauCeti.quasilinearLinearization e A A' G' w b x₀`,
