@@ -47,7 +47,9 @@ The file also identifies the global sections of a free module on `Spec R` with a
 copies of `R`, and records the base-ring action on affine global sections, the additive
 identification `Scheme.Modules.moduleSpecΓAddEquiv` and `R`-linear identification
 `Scheme.Modules.globalSectionsModuleSpecΓLinearEquiv` of `Γ(N, ⊤)` with `moduleSpecΓFunctor.obj N`,
-and extensionality of sections by restriction to basic opens. On an affine scheme, a map of
+the resulting comparison of `moduleSpecΓFunctor` with `Scheme.Modules.sectionsFunctor ⊤` after
+forgetting scalars (`moduleSpecΓFunctorCompForget₂Iso`), and extensionality of sections by
+restriction to basic opens. On an affine scheme, a map of
 abelian presheaves into a sheaf of modules that is linear over global functions is linear over all
 functions (`Scheme.Modules.app_smul_of_isAffine`). For `Spec R` over `Spec k`, the `k`-algebra
 structure `Scheme.algebraOfOver` on sections factors through `R` (`Scheme.algebraMap_spec_eq`) and
@@ -73,13 +75,6 @@ instance (R : CommRingCat.{u}) : (moduleSpecΓFunctor (R := R)).IsRightAdjoint :
 /-- The global-section functor on `Spec A` is additive, as a right adjoint. -/
 instance (A : CommRingCat.{u}) : (moduleSpecΓFunctor (R := A)).Additive :=
   (moduleSpecΓFunctor (R := A)).additive_of_preserves_binary_products
-
-/-- After forgetting scalars, affine global sections valued in `R`-modules agree with sections
-valued in modules over the ring of global functions. -/
-lemma moduleSpecΓFunctor_comp_forget₂ (A : CommRingCat.{u}) :
-    moduleSpecΓFunctor (R := A) ⋙ forget₂ (ModuleCat.{u} A) AddCommGrpCat =
-      Scheme.Modules.sectionsFunctor (⊤ : (Spec A).Opens) ⋙
-        forget₂ (ModuleCat.{u} Γ(Spec A, ⊤)) AddCommGrpCat := (rfl)
 
 /-- An epimorphism between quasicoherent sheaves on an affine scheme is surjective on global
 sections. -/
@@ -261,6 +256,25 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.moduleSpecΓAddEquiv_symm_na
     (ψ.moduleSpecΓAddEquiv_naturality _).symm).trans
     (congrArg ((moduleSpecΓFunctor (R := A)).map ψ)
       (N₁.moduleSpecΓAddEquiv.symm_apply_apply y))
+
+/-- After forgetting scalars, affine global sections valued in `A`-modules are naturally isomorphic
+to sections valued in modules over the ring of global functions. On each sheaf of modules the
+isomorphism is `moduleSpecΓAddEquiv`. -/
+def moduleSpecΓFunctorCompForget₂Iso (A : CommRingCat.{u}) :
+    moduleSpecΓFunctor (R := A) ⋙ forget₂ (ModuleCat.{u} A) AddCommGrpCat ≅
+      Scheme.Modules.sectionsFunctor (⊤ : (Spec A).Opens) ⋙
+        forget₂ (ModuleCat.{u} Γ(Spec A, ⊤)) AddCommGrpCat :=
+  -- the additive group underlying `(sectionsFunctor ⊤).obj N` is `Γ(N, ⊤)` by definition
+  NatIso.ofComponents (fun N ↦ N.moduleSpecΓAddEquiv.toAddCommGrpIso) fun ψ ↦ by
+    ext x
+    exact ψ.moduleSpecΓAddEquiv_naturality x
+
+/-- On elements, `moduleSpecΓFunctorCompForget₂Iso` is `moduleSpecΓAddEquiv`. -/
+theorem moduleSpecΓFunctorCompForget₂Iso_hom_app_apply {A : CommRingCat.{u}}
+    (N : (Spec A).Modules) (x : (moduleSpecΓFunctor (R := A)).obj N) :
+    ((moduleSpecΓFunctorCompForget₂Iso A).hom.app N).hom x = N.moduleSpecΓAddEquiv x :=
+  -- the components of the natural isomorphism are `moduleSpecΓAddEquiv` by construction
+  (rfl)
 
 /-- On `M~`, `moduleSpecΓAddEquiv` leaves sections `tilde.toOpen M ⊤ m` unchanged. -/
 @[simp]

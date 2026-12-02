@@ -127,8 +127,8 @@ private lemma GoodTower.surjective_π_app {X : Scheme.{u}} {D : ℕᵒᵖ ⥤ Co
   obtain ⟨e, he⟩ := GoodTower.exists_iso hc
   have h : (G.map ((c.π.app (op n)).f i)).hom =
       ((ComplexTower.limComplexπ _ n).f i).hom ∘ₗ (e.hom.f i).hom := by
-    rw [← ModuleCat.hom_comp, ← HomologicalComplex.comp_f, he]
-    rfl
+    rw [← ModuleCat.hom_comp, ← HomologicalComplex.comp_f, he,
+      Functor.mapHomologicalComplex_map_f]
   -- the component over `⊤` is the image of the morphism under the sections functor
   change Function.Surjective (G.map ((c.π.app (op n)).f i)).hom
   rw [h, LinearMap.coe_comp, ComplexTower.limComplexπ_f_hom]

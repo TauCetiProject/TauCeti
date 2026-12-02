@@ -43,20 +43,19 @@ theorem isKInjective_of_isLimit_ofOpSequence {X : ℕ → CochainComplex C ℤ}
     {c : Cone (Functor.ofOpSequence p)} (hc : IsLimit c) :
     (∀ i, Injective (c.pt.X i)) ∧ c.pt.IsKInjective := by
   rw [← modelCategoryInjective.isFibrant_iff, HomotopicalAlgebra.isFibrant_iff,
-    HomotopicalAlgebra.fibration_iff, modelCategoryInjective.fibrations_eq]
+    HomotopicalAlgebra.fibration_iff, modelCategoryInjective.fibrations_eq,
+    ← modelCategoryInjective.trivialCofibrations_eq]
   intro A B i hi
+  obtain ⟨_, _⟩ := mem_trivialCofibrations_iff i |>.1 hi
   have (n : ℕ) : HasLiftingProperty i (p n) := by
     obtain ⟨d, _⟩ := hX (n + 1)
     have := modelCategoryInjective.fibration_of_degreewiseEpiWithInjectiveKernel (p n) (hp n) d
-    rw [HomotopicalAlgebra.fibration_iff, modelCategoryInjective.fibrations_eq] at this
-    exact this i hi
+    infer_instance
   have h₀ : HasLiftingProperty i (terminal.from (X 0)) := by
     obtain ⟨d, _⟩ := hX 0
     have : IsFibrant (X 0) :=
       (modelCategoryInjective.isFibrant_iff _).2 ⟨hX₀, isKInjective_of_injective _ d⟩
-    rw [HomotopicalAlgebra.isFibrant_iff, HomotopicalAlgebra.fibration_iff,
-      modelCategoryInjective.fibrations_eq] at this
-    exact this i hi
+    infer_instance
   -- state the source and target of the projection as `c.pt` and `X 0`, for instance search
   let q : c.pt ⟶ X 0 := c.π.app (op 0)
   have : HasLiftingProperty i q := hasLiftingProperty_π_app_zero_of_isLimit i p hc

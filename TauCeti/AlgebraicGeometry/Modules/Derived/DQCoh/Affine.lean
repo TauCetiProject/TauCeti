@@ -64,7 +64,7 @@ private lemma quasiIso_map_moduleSpecΓFunctor_iff {K L : CochainComplex (Spec A
   rw [← quasiIso_map_iff_of_preservesHomology _ (forget₂ (ModuleCat.{u} A) AddCommGrpCat),
     ← quasiIso_map_iff_of_preservesHomology _ (forget₂ (ModuleCat.{u} Γ(Spec A, ⊤)) AddCommGrpCat)]
   let e := Functor.mapHomologicalComplexCompIso
-    (eqToIso (moduleSpecΓFunctor_comp_forget₂ A)) (.up ℤ) ≪≫
+    (moduleSpecΓFunctorCompForget₂Iso A) (.up ℤ) ≪≫
     (Functor.mapHomologicalComplexCompIso
       (Iso.refl (Scheme.Modules.sectionsFunctor (⊤ : (Spec A).Opens) ⋙
         forget₂ (ModuleCat.{u} Γ(Spec A, ⊤)) AddCommGrpCat)) (.up ℤ)).symm
@@ -82,7 +82,7 @@ private lemma exactAt_map_moduleSpecΓFunctor_iff (K : CochainComplex (Spec A).M
   -- Mapping the short complex twice agrees with mapping the composite; the scalar comparison
   -- then identifies the composites, without unfolding either global-section functor.
   exact ShortComplex.exact_iff_of_iso
-    ((K.sc m).mapNatIso (eqToIso (moduleSpecΓFunctor_comp_forget₂ A)))
+    ((K.sc m).mapNatIso (moduleSpecΓFunctorCompForget₂Iso A))
 
 /-- **Global sections compute derived global sections on `M~`.** For a complex `P` of `A`-modules
 and a quasi-isomorphism `P~ ⟶ I` into a K-injective complex, the map `P = Γ(P~) ⟶ Γ(I)` is a
