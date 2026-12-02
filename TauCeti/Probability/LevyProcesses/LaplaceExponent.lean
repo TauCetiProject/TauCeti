@@ -12,7 +12,8 @@ public import TauCeti.Probability.InfinitelyDivisible.LevyTriplet
 # Subordinator Laplace exponent
 
 We define `laplaceExponent` from a `LevyTriplet` and identify its formula with
-`bernsteinLevyKhintchineExponent` after pushing the jump measure to `ℝ≥0`.
+`bernsteinLevyKhintchineExponent` using
+`MeasureTheory.Measure.integral_one_sub_exp_neg_mul_map_toNNReal` to transport the jump integral.
 -/
 
 public section
@@ -43,6 +44,19 @@ lemma laplaceExponent_apply (T : LevyTriplet) (s : ℝ) :
       (T.drift - ∫ x in Ioc 0 1, x ∂T.levyMeasure) * s +
         ∫ x, (1 - Real.exp (-(s * x))) ∂T.levyMeasure := (rfl)
 
+/-- For a measure carried by `Ici 0`, the jump integral equals the integral after
+pushing the measure forward along `Real.toNNReal`. -/
+lemma _root_.MeasureTheory.Measure.integral_one_sub_exp_neg_mul_map_toNNReal (ν : Measure ℝ)
+    (hν : ∀ᵐ x ∂ν, 0 ≤ x) (s : ℝ) :
+    (∫ x, (1 - Real.exp (-(s * x))) ∂ν) =
+      ∫ x : ℝ≥0, (1 - Real.exp (-(s * (x : ℝ)))) ∂(ν.map Real.toNNReal) := by
+  have hm : Continuous (fun x : ℝ≥0 ↦ 1 - Real.exp (-(s * (x : ℝ)))) := by
+    fun_prop
+  rw [integral_map measurable_real_toNNReal.aemeasurable hm.aestronglyMeasurable]
+  apply integral_congr_ae
+  filter_upwards [hν] with x hx
+  rw [Real.coe_toNNReal x hx]
+
 /-- If the jump measure of `T` is carried by `Ici 0`, its Laplace exponent formula agrees
 with the Bernstein Lévy–Khintchine formula with zero killing, the compensated drift, and
 the pushforward of the jump measure along `Real.toNNReal`. -/
@@ -51,16 +65,8 @@ theorem laplaceExponent_eq_bernsteinLevyKhintchineExponent (T : LevyTriplet)
     laplaceExponent T s =
       bernsteinLevyKhintchineExponent 0 (T.drift - ∫ x in Ioc 0 1, x ∂T.levyMeasure)
         (T.levyMeasure.map Real.toNNReal) s := by
-  have hm : Continuous (fun x : ℝ≥0 ↦ 1 - Real.exp (-(s * (x : ℝ)))) := by
-    fun_prop
-  have hjump :
-      (∫ x, (1 - Real.exp (-(s * x))) ∂T.levyMeasure) =
-        ∫ x : ℝ≥0, (1 - Real.exp (-(s * (x : ℝ)))) ∂(T.levyMeasure.map Real.toNNReal) := by
-    rw [integral_map measurable_real_toNNReal.aemeasurable hm.aestronglyMeasurable]
-    apply integral_congr_ae
-    filter_upwards [hν] with x hx
-    rw [Real.coe_toNNReal x hx]
   simp only [laplaceExponent_apply, bernsteinLevyKhintchineExponent_apply,
-    bernsteinLevyJumpExponent_apply, zero_add, hjump]
+    bernsteinLevyJumpExponent_apply, zero_add,
+    MeasureTheory.Measure.integral_one_sub_exp_neg_mul_map_toNNReal T.levyMeasure hν s]
 
 end TauCeti
