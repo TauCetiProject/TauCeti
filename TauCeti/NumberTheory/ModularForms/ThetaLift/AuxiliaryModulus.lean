@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.ModulusIdeal
 import Mathlib.RingTheory.Ideal.Norm.RelNorm
-import TauCeti.NumberTheory.NumberField.CMField.QuadraticNorm
 
 /-!
 # Finite moduli for auxiliary theta-lift grids
@@ -49,13 +48,8 @@ theorem auxiliaryIdeal_eq_span : D.auxiliaryIdeal =
  the degree of the host over the quadratic base. -/
 theorem absNorm_auxiliaryIdeal : D.auxiliaryIdeal.absNorm =
     (D.p₀ * D.p₁) ^ Module.finrank P.baseField E := by
-  have hn : Algebra.norm ℤ D.πM = (D.p₀ : ℤ) * D.p₁ := by
-    apply Int.cast_injective (α := 𝓞 P.baseField)
-    simpa only [Int.cast_mul, Int.cast_natCast] using
-      D.πM.intCast_norm_eq_mul_complexConj.trans D.πM_mul_conj
-  rw [auxiliaryIdeal, Ideal.absNorm_algebraMap, Ideal.absNorm_span_singleton, hn,
-    Int.natAbs_mul, Int.natAbs_natCast, Int.natAbs_natCast,
-    IsFractionRing.finrank_eq (𝓞 P.baseField) P.baseField (𝓞 E) E]
+  rw [auxiliaryIdeal, Ideal.absNorm_algebraMap, Ideal.absNorm_span_singleton, D.norm_πM]
+  simp [Int.natAbs_mul, IsFractionRing.finrank_eq (𝓞 P.baseField) P.baseField (𝓞 E) E]
 
 /-- The rational product of the two auxiliary primes belongs to the auxiliary ideal. -/
 private theorem natCast_mul_auxiliaryPrimes_mem : ((D.p₀ * D.p₁ : ℕ) : 𝓞 E) ∈ D.auxiliaryIdeal := by
