@@ -19,8 +19,8 @@ out of it are the natural maps out of `G` that are invariant under right multipl
 The image need not be normal, and `i` need not be injective. `G(X)` acts on the cosets on the
 left, naturally in `X`.
 
-The homogeneous quotients of affine groups by closed subgroups and the quotient of the loop group
-by the positive loops are both of this form, after sheafification.
+The homogeneous quotients of affine groups by closed subgroups are of this form, after
+sheafification.
 
 The cosets are lifted to a larger universe `w'`, as sheafification on a large site requires; the
 functor of cosets without a lift is the case `w' = 0`, up to `ULift`.
@@ -42,8 +42,6 @@ public section
 
 open CategoryTheory
 
-namespace TauCeti.CategoryTheory
-
 universe w' w v u
 
 noncomputable section
@@ -51,10 +49,13 @@ noncomputable section
 variable {D : Type u} [Category.{v} D] {N G : D ⥤ GrpCat.{w}} (i : N ⟶ G)
 
 /-- A functor map of `G` carries the image of `N` into the image of `N`. -/
-theorem map_mem_range_app {X Y : D} (f : X ⟶ Y) {g : G.obj X} (hg : g ∈ (i.app X).hom.range) :
+theorem CategoryTheory.NatTrans.map_mem_range_app {X Y : D} (f : X ⟶ Y) {g : G.obj X}
+    (hg : g ∈ (i.app X).hom.range) :
     (G.map f).hom g ∈ (i.app Y).hom.range := by
   obtain ⟨n, rfl⟩ := hg
   exact ⟨N.map f n, NatTrans.naturality_apply i f n⟩
+
+namespace TauCeti.CategoryTheory
 
 /-- The functor `X ↦ G(X)/i(N(X))` of left cosets of the image of `i : N ⟶ G`. -/
 def cosetPresheaf : D ⥤ Type (max w w') where
@@ -62,7 +63,7 @@ def cosetPresheaf : D ⥤ Type (max w w') where
   map f := ↾fun q ↦ ULift.up <| Quotient.map' (G.map f).hom (fun x y hxy ↦ by
     refine QuotientGroup.leftRel_apply.mpr ?_
     simpa only [map_mul, map_inv] using
-      map_mem_range_app i f (QuotientGroup.leftRel_apply.mp hxy)) q.down
+      i.map_mem_range_app f (QuotientGroup.leftRel_apply.mp hxy)) q.down
   map_id X := by
     ext ⟨q⟩
     induction q using Quotient.inductionOn' with | _ g => simp
@@ -273,6 +274,6 @@ theorem map_smul {X Y : D} (f : X ⟶ Y) (x : G.obj X) (q : (cosetPresheaf.{w'} 
 
 end cosetPresheaf
 
-end
-
 end TauCeti.CategoryTheory
+
+end

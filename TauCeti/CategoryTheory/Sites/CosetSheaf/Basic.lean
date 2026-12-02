@@ -23,9 +23,8 @@ separated and the word "locally" can be dropped. An invariant map from `G` to a 
 locally surjective, and whose fibres are the left cosets, identifies `G/N` with `F`.
 
 The construction applies to the homogeneous quotient of an affine group by a closed subgroup for
-the fppf topology (`CommHopfAlgCat.fppfHomogeneousQuotient`), and to the quotient of a loop group
-by the positive loops for the fpqc topology. It differs from `TauCeti.CategoryTheory.quotientSheaf`
-in that `G` and `N` need not be representable.
+the fppf topology (`CommHopfAlgCat.fppfHomogeneousQuotient`). It differs from
+`TauCeti.CategoryTheory.quotientSheaf` in that `G` and `N` need not be representable.
 
 ## Main declarations
 
@@ -39,7 +38,7 @@ in that `G` and `N` need not be representable.
 * `TauCeti.CategoryTheory.cosetSheaf.isLocallySurjective_π`: `π` is locally surjective.
 * `TauCeti.CategoryTheory.cosetSheaf.eq_of_forall_map_eq_π`: identities between sections of a
   sheaf can be checked where a given section of `G/N` is a coset.
-* `TauCeti.CategoryTheory.cosetSheaf.π_app_eq_iff_mem` and
+* `TauCeti.CategoryTheory.cosetSheaf.π_app_eq_iff_equalizerSieve_mem` and
   `TauCeti.CategoryTheory.cosetSheaf.π_app_eq_iff`: the fibres of `π`.
 * `TauCeti.CategoryTheory.cosetPresheaf.isSeparated_iff`: the coset presheaf is separated exactly
   when membership in the image of `N` is local.
@@ -243,7 +242,7 @@ theorem eq_of_forall_map_eq_π (F : Sheaf J (Type (max w w'))) {X : Cᵒᵖ}
 /-- **Fibres of the projection.** Two sections of `G` have the same class in `G/N` exactly when
 they have the same coset locally; by `cosetPresheaf.map_mk` and `cosetPresheaf.mk_eq_mk_iff` this
 means that they differ on the right by local sections of the image of `N`. -/
-theorem π_app_eq_iff_mem (X : Cᵒᵖ) (g g' : G.obj X) :
+theorem π_app_eq_iff_equalizerSieve_mem (X : Cᵒᵖ) (g g' : G.obj X) :
     (π.{w'} J i).app X (ULift.up g) = (π J i).app X (ULift.up g') ↔
       Presheaf.equalizerSieve (F := cosetPresheaf.{w'} i)
         (cosetPresheaf.mk i X g) (cosetPresheaf.mk i X g') ∈ J X.unop := by
@@ -262,7 +261,7 @@ theorem π_app_eq_iff (hi : Presieve.IsSeparated J (cosetPresheaf.{w'} i)) (X : 
     (g g' : G.obj X) :
     (π.{w'} J i).app X (ULift.up g) = (π J i).app X (ULift.up g') ↔
       g⁻¹ * g' ∈ (i.app X).hom.range := by
-  rw [π_app_eq_iff_mem, ← cosetPresheaf.mk_eq_mk_iff.{w'}]
+  rw [π_app_eq_iff_equalizerSieve_mem, ← cosetPresheaf.mk_eq_mk_iff.{w'}]
   refine ⟨fun hS ↦ (hi _ hS).ext fun Y f hf ↦ hf, fun h ↦ ?_⟩
   rw [h, Presheaf.equalizerSieve_self_eq_top]
   exact J.top_mem _

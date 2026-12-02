@@ -8,9 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Basic
 public import TauCeti.CategoryTheory.Sites.CosetSheaf.Action
 public import Mathlib.CategoryTheory.Monoidal.Closed.Types
--- The action is that of the general coset sheaf, so this file needs the definitions of the fppf
--- quotient and its projection as a coset sheaf and its projection.
-import all TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Basic
 
 /-!
 # The left action of an affine group on its fppf homogeneous quotients
@@ -98,9 +95,10 @@ image of `xg`. -/
 theorem smul_fppfHomogeneousQuotientProjection_app (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
     (x g : HopfAlgebra.points (R := R) (H := H) A.unop.unop) :
     dsimp% x • (fppfHomogeneousQuotientProjection H I).app A (ULift.up g) =
-      (fppfHomogeneousQuotientProjection H I).app A (ULift.up (x * g)) :=
-  cosetSheaf.smul_π_app.{u + 1} (CommAlgCat.fppfTopology R) (quotientPointsGroupPresheafHom H I)
-    A x g
+      (fppfHomogeneousQuotientProjection H I).app A (ULift.up (x * g)) := by
+  rw [fppfHomogeneousQuotientProjection_eq_cosetSheaf_π]
+  exact cosetSheaf.smul_π_app.{u + 1} (CommAlgCat.fppfTopology R)
+    (quotientPointsGroupPresheafHom H I) A x g
 
 /-- **Naturality of the action.** Changing the value algebra along `f` commutes with the action,
 the acting point being mapped along `f` as well. -/
