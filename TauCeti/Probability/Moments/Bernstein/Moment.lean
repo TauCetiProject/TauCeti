@@ -91,7 +91,7 @@ private theorem sum_lintegral_ofReal_exp_mul_sub_sub_one_le {ι : Type*} {X : ι
       ≤ ∑ i ∈ s, (ENNReal.ofReal (t ^ 2 / 2) * ∫⁻ ω, ENNReal.ofReal (X i ω ^ 2) ∂μ +
           ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
             ∫⁻ ω, ENNReal.ofReal (max (X i ω) 0 ^ (k + 3)) ∂μ) :=
-          Finset.sum_le_sum fun i hi ↦ (hX i hi).lintegral_ofReal_exp_mul_sub_sub_one_le ht
+          Finset.sum_le_sum fun i hi ↦ (hX i hi).lintegral_ofReal_exp_mul_sub_sub_one_le_add_tsum ht
     _ = ENNReal.ofReal (t ^ 2 / 2) * ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (X i ω ^ 2) ∂μ +
           ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
             ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (max (X i ω) 0 ^ (k + 3)) ∂μ := by

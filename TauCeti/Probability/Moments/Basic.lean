@@ -67,8 +67,8 @@ This file supplements Mathlib's basic API for moments and moment-generating func
 * `ProbabilityTheory.integrable_exp_mul_sub_const_iff`: shifting a variable by a constant preserves
   integrability of `exp (t * X)`.
 * `ProbabilityTheory.mgf_sub_const`: `mgf (fun ω ↦ X ω - c) μ t = exp (-(t * c)) * mgf X μ t`.
-* `AEMeasurable.lintegral_ofReal_exp_mul_sub_sub_one_le`: Lebesgue-integral exponential remainder
-  series bound for `0 ≤ t`.
+* `AEMeasurable.lintegral_ofReal_exp_mul_sub_sub_one_le_add_tsum`: Lebesgue-integral exponential
+  remainder series bound for `0 ≤ t`.
 * `TauCeti.mgf_sub_integral_le_exp_integral_exp_mul_sub_sub_one`: centred MGF bound by
   `exp (E (exp (t * Y) - t * Y - 1))`.
 -/
@@ -333,8 +333,8 @@ open scoped Nat ENNReal
 
 /-- Lebesgue-integral exponential remainder series bound for an almost everywhere measurable
 random variable at any `0 ≤ t`. -/
-theorem _root_.AEMeasurable.lintegral_ofReal_exp_mul_sub_sub_one_le (hX : AEMeasurable X μ)
-    {t : ℝ} (ht : 0 ≤ t) :
+theorem _root_.AEMeasurable.lintegral_ofReal_exp_mul_sub_sub_one_le_add_tsum
+    (hX : AEMeasurable X μ) {t : ℝ} (ht : 0 ≤ t) :
     ∫⁻ ω, ENNReal.ofReal (Real.exp (t * X ω) - t * X ω - 1) ∂μ ≤
       ENNReal.ofReal (t ^ 2 / 2) * ∫⁻ ω, ENNReal.ofReal (X ω ^ 2) ∂μ +
         ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
@@ -352,7 +352,7 @@ theorem _root_.AEMeasurable.lintegral_ofReal_exp_mul_sub_sub_one_le (hX : AEMeas
       ≤ ∫⁻ ω, ENNReal.ofReal (t ^ 2 / 2) * ENNReal.ofReal (X ω ^ 2) +
           ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
             ENNReal.ofReal (max (X ω) 0 ^ (k + 3)) ∂μ :=
-          lintegral_mono fun ω ↦ TauCeti.ofReal_exp_mul_sub_sub_one_le ht
+          lintegral_mono fun ω ↦ TauCeti.ofReal_exp_mul_sub_sub_one_le_add_tsum ht
     _ = ENNReal.ofReal (t ^ 2 / 2) * ∫⁻ ω, ENNReal.ofReal (X ω ^ 2) ∂μ +
           ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
             ∫⁻ ω, ENNReal.ofReal (max (X ω) 0 ^ (k + 3)) ∂μ := by

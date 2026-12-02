@@ -37,7 +37,7 @@ Mathlib records the lower bound `1 + x + x ^ 2 / 2 ≤ exp x` for `0 ≤ x`
   `m` (and specializations to degrees `2` and `3`).
 * `Real.exp_sub_sub_one_le_sq_div_two_add_tsum`: for every real `u`,
   `exp u - u - 1 ≤ u ^ 2 / 2 + ∑' k : ℕ, (max u 0) ^ (k + 3) / (k + 3)!`.
-* `TauCeti.ofReal_exp_mul_sub_sub_one_le`: pointwise `ENNReal.ofReal` series bound for
+* `TauCeti.ofReal_exp_mul_sub_sub_one_le_add_tsum`: pointwise `ENNReal.ofReal` series bound for
   `exp (t * x) - t * x - 1` when `0 ≤ t`.
 
 The Bernstein bound applied to `t X` for a centred random variable `X ≤ b` controls the
@@ -214,7 +214,7 @@ theorem one_sub_rpow_neg_half_le_exp {u : ℝ} (hu0 : 0 ≤ u) (hu : u ≤ 1 / 2
     mul_comm u 2, ← neg_neg (2 * u), exp_neg]
   exact inv_anti₀ (exp_pos _) hexp
 
-private theorem bennett_cubic_nonpos {x : ℝ} (hx : x ≤ 0) :
+private theorem sub_two_mul_exp_add_add_two_nonpos {x : ℝ} (hx : x ≤ 0) :
     (x - 2) * exp x + x + 2 ≤ 0 := by
   let h : ℝ → ℝ := fun y ↦ (y - 2) * exp y + y + 2
   let h' : ℝ → ℝ := fun y ↦ (y - 1) * exp y + 1
@@ -263,7 +263,8 @@ theorem monotoneOn_exp_sub_sub_one_div_sq :
       ring
     · intro x hx
       have hx0 : x < 0 := interior_subset hx
-      exact div_nonneg_of_nonpos (bennett_cubic_nonpos hx0.le) ((by decide : Odd 3).pow_neg hx0).le
+      exact div_nonneg_of_nonpos (sub_two_mul_exp_add_add_two_nonpos hx0.le)
+        ((by decide : Odd 3).pow_neg hx0).le
   intro x hx y hy hxy
   rcases lt_or_gt_of_ne hx with hxneg | hxpos <;> rcases lt_or_gt_of_ne hy with hyneg | hypos
   · exact hIio hxneg hyneg hxy
@@ -319,7 +320,7 @@ namespace TauCeti
 open Real
 
 /-- Pointwise `ENNReal.ofReal` series bound for `exp (t * x) - t * x - 1` when `0 ≤ t`. -/
-theorem ofReal_exp_mul_sub_sub_one_le {x t : ℝ} (ht : 0 ≤ t) :
+theorem ofReal_exp_mul_sub_sub_one_le_add_tsum {x t : ℝ} (ht : 0 ≤ t) :
     ENNReal.ofReal (exp (t * x) - t * x - 1) ≤
       ENNReal.ofReal (t ^ 2 / 2) * ENNReal.ofReal (x ^ 2) +
         ∑' k : ℕ, ENNReal.ofReal (t ^ (k + 3) / ((k + 3)! : ℝ)) *
