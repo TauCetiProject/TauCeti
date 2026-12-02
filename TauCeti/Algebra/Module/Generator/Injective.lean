@@ -44,16 +44,16 @@ variable {A : Type u} [Ring A] {M : Type v} [AddCommGroup M] [Module A M]
 
 /-- **Every map into `M` is an evaluation.** Let `M` be a generator over `A` that is injective over
 its endomorphism ring `Γ`, and let `K` be a finitely generated `A`-module. Then every `Γ`-linear
-map `Hom_A(K, M) → M` is evaluation at an element of `K`.
-
-Choose a surjection `q : Aᵃ → K`. By injectivity of `M` the map extends along the restriction
-`Hom_A(K, M) → Hom_A(Aᵃ, M) ≅ Mᵃ`. Each coordinate of the extension is a `Γ`-linear endomorphism
-of `M`, hence multiplication by an element of `A` by the double centralizer property, so the
-extension is evaluation at an element `c` of `Aᵃ`, and the given map is evaluation at `q c`. -/
+map `Hom_A(K, M) → M` is evaluation at an element of `K`. The elements of `K` arise from the double
+centralizer property `A ≅ Module.End Γ M` of a generator. -/
 theorem Module.IsGenerator.exists_forall_eq_apply [Module.IsGenerator A M]
     [Module.Injective (Module.End A M) M] {K : Type w} [AddCommGroup K] [Module A K]
     [Module.Finite A K] (h : (K →ₗ[A] M) →ₗ[Module.End A M] M) :
     ∃ z : K, ∀ f : K →ₗ[A] M, h f = f z := by
+  -- Choose a surjection `q : Aᵃ → K`. By injectivity of `M` over `Γ`, `h` extends to `h'` along
+  -- the restriction `Hom_A(K, M) → Hom_A(Aᵃ, M) ≅ Mᵃ`. Each coordinate of `h'` is a `Γ`-linear
+  -- endomorphism of `M`, hence multiplication by an element of `A` by the double centralizer
+  -- property, so `h'` is evaluation at some `c ∈ Aᵃ`, and `h` is evaluation at `q c`.
   obtain ⟨a, q, hq⟩ := Module.Finite.exists_fin' A K
   let e := LinearEquiv.piRing A M (Fin a) (Module.End A M)
   obtain ⟨h', hh'⟩ := Module.Injective.extension_property (Module.End A M) M _ _

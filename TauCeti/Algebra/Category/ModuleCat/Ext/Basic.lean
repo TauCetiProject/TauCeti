@@ -35,8 +35,11 @@ degree. This gives dimension shifting along a projective-injective embedding eve
 
 * `ModuleCat.subsingleton_ext_of_projective_of_injective`: `Ext T I i` vanishes when `T` has zero
   dual and `I` is projective-injective.
-* `ModuleCat.subsingleton_ext_cokernel_iff`: for such `T` and a monomorphism `f : M ⟶ I`,
-  vanishing of `Ext T (cokernel f) i` is equivalent to vanishing of `Ext T M (i + 1)`.
+* `ModuleCat.subsingleton_ext_iff_of_shortExact`: dimension shifting for such `T` along a short
+  exact sequence `0 → X → I → Z → 0` with `I` projective-injective: vanishing of `Ext T Z i` is
+  equivalent to vanishing of `Ext T X (i + 1)`, for every `i` including zero.
+* `ModuleCat.subsingleton_ext_cokernel_iff`: its case of the cokernel sequence of a monomorphism
+  `f : M ⟶ I`.
 * `CategoryTheory.Abelian.Ext.smul_eq_zero_of_mem_annihilator_left` and
   `CategoryTheory.Abelian.Ext.smul_eq_zero_of_mem_annihilator_right`: elements of the annihilator
   of either argument act by zero on `Ext N M n`.

@@ -129,16 +129,14 @@ theorem natCast_le_dominantDimension_iff_forall_subsingleton_ext [IsArtinianRing
 /-- **Dominant dimension along a projective-injective extension.** Over a left Artinian ring `A` of
 positive dominant dimension, let `0 → X → I → Z → 0` be short exact with `I` finitely generated,
 projective and injective. Then `X` has dominant dimension at least `n + 1` exactly when `Z` has
-dominant dimension at least `n`. The backward implication holds over any ring. For the forward
-one, `Extⁱ(T, Z) = 0` exactly when `Extⁱ⁺¹(T, X) = 0` for every `T` with `Hom(T, A) = 0`
-(`ModuleCat.subsingleton_ext_iff_of_shortExact`); the Ext criterion then transfers the bound from
-`X` to `Z`. -/
+dominant dimension at least `n`. The backward implication holds over any ring. -/
 theorem natCast_add_one_le_dominantDimension_iff_of_shortExact [IsArtinianRing A]
     (hA : 1 ≤ TauCeti.dominantDimension A) {S : ShortComplex (ModuleCat.{u} A)}
     (hS : S.ShortExact) [Projective S.X₂] [Injective S.X₂] [Module.Finite A S.X₂] (n : ℕ) :
     ((n + 1 : ℕ) : ℕ∞) ≤ dominantDimension S.X₁ ↔ (n : ℕ∞) ≤ dominantDimension S.X₃ := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have : Module.Finite A S.X₃ := Module.Finite.of_surjective S.g.hom hS.moduleCat_surjective_g
+  · -- By the Ext criterion, using `Extⁱ(T, Z) = 0 ↔ Extⁱ⁺¹(T, X) = 0` for `Hom(T, A) = 0`.
+    have : Module.Finite A S.X₃ := Module.Finite.of_surjective S.g.hom hS.moduleCat_surjective_g
     rw [natCast_le_dominantDimension_iff_forall_subsingleton_ext hA]
     intro T _ hT i hi
     exact (subsingleton_ext_iff_of_shortExact hS hT i).2
