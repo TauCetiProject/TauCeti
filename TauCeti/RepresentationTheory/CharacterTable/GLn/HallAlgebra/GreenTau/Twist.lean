@@ -9,11 +9,9 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.DetTwi
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenTau.Basic
 
 import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.LinearAlgebra.Charpoly.BaseChange
-import Mathlib.LinearAlgebra.Eigenspace.Charpoly
-import Mathlib.RingTheory.Polynomial.ScaleRoots
 import TauCeti.Algebra.GroupWithZero.Basic
-import TauCeti.FieldTheory.Finite.Irreducible
+import TauCeti.LinearAlgebra.Charpoly.Roots
+import TauCeti.RingTheory.Polynomial.ScaleRoots
 
 /-!
 # Determinant twisting and rank-one evaluation of Green's cuspidal functions `τ_P`
@@ -51,20 +49,7 @@ open Polynomial TauCeti.HallAlgebra TauCeti.SimilarityClass
 
 namespace MulChar
 
-variable {k : Type*} [Field k] {K : Type*} [Field K] [Algebra k K]
-
-/-- If the characteristic polynomial of an endomorphism `f` over `k` splits over an extension `K`,
-then the image of `f.det` in `K` equals the product of its roots in `K`. -/
-private theorem algebraMap_det_eq_prod_aroots_charpoly
-    {V : Type*} [AddCommGroup V] [Module k V] [Module.Finite k V]
-    (f : Module.End k V) (hs : (f.charpoly.map (algebraMap k K)).Splits) :
-    algebraMap k K (LinearMap.det f) = (f.charpoly.aroots K).prod := by
-  rw [← LinearMap.det_baseChange (A := K),
-    Module.End.det_eq_prod_roots_charpoly_of_splits
-      (by simpa [LinearMap.charpoly_baseChange] using hs),
-    LinearMap.charpoly_baseChange, ← aroots_def]
-
-variable [Finite k]
+variable {k : Type*} [Field k] [Finite k] {K : Type*} [Field K] [Algebra k K]
 
 /-- In degree `1`, Green's cuspidal function `τ_{X - a}` equals the rank-`1` part of `χ.detChar`
 for any multiplicative character `χ : MulChar k ℂ` agreeing with
@@ -88,15 +73,18 @@ theorem greenTau_X_sub_C (T : MulChar K ℂ) (a : k) (χ : MulChar k ℂ)
       (ofEnd g) (by simp [dim_ofEnd])
     simp only [mul_sub, mul_one, greenCuspidal_mul_constOne, sub_neg_eq_add,
       TauCeti.HallAlgebra.add_apply, add_eq_zero_iff_eq_neg] at h1
-    have h_roots : g.charpoly.aroots K = {algebraMap k K (LinearMap.det g)} := by
-      have hdeg : g.charpoly.natDegree = 1 := by
-        simpa [Module.finrank_fin_fun] using g.charpoly_natDegree
-      have hchar : g.charpoly = X - C (LinearMap.det g) := by
-        rw [g.charpoly_monic.eq_X_add_C hdeg, LinearMap.det_eq_sign_charpoly_coeff]
-        simp [sub_eq_add_neg]
-      rw [hchar, aroots, Polynomial.map_sub, map_X, map_C, roots_X_sub_C]
-    rw [h1, neg_neg, eigenvalueSum_ofEnd, h_roots, Multiset.map_singleton,
-      Multiset.sum_singleton, detChar_ofEnd, hχ]
+    have hdeg : (g.charpoly.map (algebraMap k K)).natDegree = 1 := by
+      rw [Polynomial.natDegree_map_eq_of_injective (algebraMap k K).injective,
+        g.charpoly_natDegree, Module.finrank_fin_fun]
+    have hsplits : (g.charpoly.map (algebraMap k K)).Splits :=
+      Polynomial.Splits.of_natDegree_le_one hdeg.le
+    have hcard : (g.charpoly.aroots K).card = 1 := by
+      rw [aroots_def, Polynomial.splits_iff_card_roots.mp hsplits, hdeg]
+    obtain ⟨μ, hμ⟩ := Multiset.card_eq_one.mp hcard
+    have hdet : algebraMap k K (LinearMap.det g) = μ := by
+      rw [g.algebraMap_det_eq_prod_aroots_charpoly hsplits, hμ, Multiset.prod_singleton]
+    rw [h1, neg_neg, eigenvalueSum_ofEnd, hμ, Multiset.map_singleton,
+      Multiset.sum_singleton, detChar_ofEnd, hχ, hdet]
 
 /-- In any rank `n`, multiplying an `(|k| ^ n - 1)`-th root of unity `y ∈ K` by a unit `a : kˣ`
 twists the rank-`n` part of `greenCuspidal K (T.thetaChar (|k| ^ n - 1) y)` by `χ.detTwist`,
@@ -140,7 +128,7 @@ theorem rankPart_greenCuspidal_thetaChar_mul (T : MulChar K ℂ) (n : ℕ) (a : 
           LinearMap.charpoly_natDegree]
         simp
       have hdet : algebraMap k K (LinearMap.det f) = z ^ ∑ i ∈ Finset.range m, Nat.card k ^ i := by
-        rw [algebraMap_det_eq_prod_aroots_charpoly f hsplits, h_aroots]
+        rw [f.algebraMap_det_eq_prod_aroots_charpoly hsplits, h_aroots]
         simp [← Finset.range_val, Finset.prod_pow_eq_pow_sum, Nat.card_eq_fintype_card]
       rw [T.thetaChar_mul hqd_sub ha_pow_m hy hz_pow, detChar_ofEnd, hχ, hdet]
       simpa only [pow_one] using congrArg (· * T.thetaChar (Nat.card k ^ m - 1) y z)
@@ -154,17 +142,13 @@ theorem greenTau_scaleRoots (T : MulChar K ℂ) (a : kˣ) (χ : MulChar k ℂ)
       χ x = T.thetaChar (Nat.card k - 1) (algebraMap k K (a : k)) (algebraMap k K x))
     {P : k[X]} (hP : Irreducible P) (hP0 : P.coeff 0 ≠ 0) (hPK : ∃ x : K, aeval x P = 0) :
     greenTau T (P.scaleRoots (a : k)) = χ.detTwist (greenTau T P) := by
-  have hP_scaled : Irreducible (P.scaleRoots (a : k)) :=
-    hP.map (MulEquiv.mk ⟨fun q : k[X] ↦ q.scaleRoots (a : k), fun q : k[X] ↦ q.scaleRoots a.inv,
-      fun q ↦ by simp [← scaleRoots_mul], fun q ↦ by simp [← scaleRoots_mul]⟩
-      fun p q ↦ mul_scaleRoots_of_noZeroDivisors p q a)
   obtain ⟨y, hy⟩ := hPK
   have hy_scaled : aeval (algebraMap k K (a : k) * y) (P.scaleRoots (a : k)) = 0 := by
     rw [aeval_def, scaleRoots_eval₂_mul, ← aeval_def, hy, mul_zero]
   have hy_pow : y ^ (Nat.card k ^ P.natDegree - 1) = 1 :=
     hP.pow_card_pow_natDegree_sub_one_eq_one hy hP0
-  rw [greenTau_eq T hP hy, greenTau_eq T hP_scaled hy_scaled, natDegree_scaleRoots, map_smul,
-    T.rankPart_greenCuspidal_thetaChar_mul P.natDegree a χ hχ hy_pow]
+  rw [greenTau_eq T hP hy, greenTau_eq T (hP.scaleRoots a.isUnit) hy_scaled, natDegree_scaleRoots,
+    map_smul, T.rankPart_greenCuspidal_thetaChar_mul P.natDegree a χ hχ hy_pow]
 
 /-- Restricting `τ_{P.scaleRoots a}` to `GL_n(k)` multiplies `τ_P` pointwise by `χ ∘ det`. -/
 theorem toClassFunction_greenTau_scaleRoots (T : MulChar K ℂ) (a : kˣ) (χ : MulChar k ℂ)
