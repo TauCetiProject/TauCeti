@@ -6,12 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Parabolic.EnergyEstimate.Basic
-public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Function.Lp.StrongOperatorConvergence
 
 /-!
 # Convergence of Galerkin approximations of linear parabolic equations
@@ -33,10 +29,11 @@ where `u_W'` is the weak derivative of `u_W` in the Gelfand triple `W ↪ H ↪ 
 finite-dimensional `W` and injective `ι ∘ S` it exists by
 `TauCeti.exists_hasWeakLineDerivOn_gelfandDual_of_finiteDimensional`.
 
-Let `Q : H →L[ℝ] H` and `P : V →L[ℝ] W` be the orthogonal projection of `H` onto `ι(S(W))` and a
-lift of it to `W`: `ι (S (P v)) = Q (ι v)` and `⟪Q h, ι (S k)⟫ = ⟪h, ι (S k)⟫` for `k ∈ W`. They
-exist for every finite-dimensional `W` (`ContinuousLinearMap.exists_apply_eq_and_inner_eq`). This
-file proves the **error estimate**
+Let `Q : H →L[ℝ] H` and `P : V →L[ℝ] W` be any maps with `ι (S (P v)) = Q (ι v)` and
+`⟪Q h, ι (S k)⟫ = ⟪h, ι (S k)⟫` for `k ∈ W`. For finite-dimensional `W` the orthogonal projection
+`Q` of `H` onto `ι(S(W))` with a lift `P` of it to `W` is an example
+(`ContinuousLinearMap.exists_apply_eq_and_inner_eq`); the two identities do not force `Q` to be
+this projection. This file proves the **error estimate**
 
 `‖Q w(t) - w_W(t)‖² + α ∫ₐᵗ ‖P u - u_W‖²`
 `  ≤ exp (2 β (t - a)) (‖Q w(a) - w_W(a)‖² + α⁻¹ Λ² ∫ₐᵗ ‖u - S P u‖²)`
@@ -68,12 +65,11 @@ Gelfand triple `W ↪ H ↪ W*`
 (`TauCeti.HasWeakLineDerivOn.norm_sq_add_mul_integral_le_of_gelfandDual`) bounds `e`, whose
 continuous representative is `Q w - w_W`; Gårding's inequality holds on `W` with the same
 constants since `S` is an isometry. For the convergence, the Banach–Steinhaus theorem bounds the
-norms of the projections uniformly, and dominated convergence gives `∫ ‖u - S m (P m u)‖² → 0`.
+norms of the projections uniformly, and dominated convergence gives `∫ ‖u - S m (P m u)‖² → 0`
+(`MeasureTheory.MemLp.tendsto_integral_norm_sub_sq_of_tendsto_pointwise`).
 
 ## Main declarations
 
-* `ContinuousLinearMap.exists_apply_eq_and_inner_eq`: the projections `P` and `Q` onto a
-  finite-dimensional Galerkin space.
 * `TauCeti.HasWeakLineDerivOn.norm_sq_add_mul_integral_le_of_galerkin`: the error estimate.
 * `TauCeti.HasWeakLineDerivOn.tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_of_galerkin`:
   convergence of the Galerkin approximations.
@@ -91,37 +87,6 @@ public section
 
 open MeasureTheory Filter Set Real Topology
 open scoped InnerProductSpace
-
-namespace ContinuousLinearMap
-
-variable {V W H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W]
-  [NormedSpace ℝ W] [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-
-/-- **Projections onto a finite-dimensional Galerkin space.** For `ι : V →L[ℝ] H` and
-`S : W →L[ℝ] V` with `W` finite-dimensional, there are `P : V →L[ℝ] W` and `Q : H →L[ℝ] H` with
-`ι (S (P v)) = Q (ι v)` for `v ∈ V` and `⟪Q h, ι (S k)⟫ = ⟪h, ι (S k)⟫` for `h ∈ H` and `k ∈ W`:
-the orthogonal projection `Q` of `H` onto `ι(S(W))` and a lift `P` of it to `W`. -/
-theorem exists_apply_eq_and_inner_eq [FiniteDimensional ℝ W] (ι : V →L[ℝ] H) (S : W →L[ℝ] V) :
-    ∃ (P : V →L[ℝ] W) (Q : H →L[ℝ] H), (∀ v, ι (S (P v)) = Q (ι v)) ∧
-      ∀ h k, ⟪Q h, ι (S k)⟫_ℝ = ⟪h, ι (S k)⟫_ℝ := by
-  set T : W →ₗ[ℝ] H := ((ι ∘L S : W →L[ℝ] H) : W →ₗ[ℝ] H)
-  set M : Submodule ℝ H := LinearMap.range T
-  -- `T` maps `W` onto `M`; a linear right inverse `s : M → W` is continuous, `M` being
-  -- finite-dimensional.
-  obtain ⟨s, hs⟩ := LinearMap.exists_rightInverse_of_surjective T.rangeRestrict
-    T.range_rangeRestrict
-  let sL : M →L[ℝ] W := ⟨s, s.continuous_of_finiteDimensional⟩
-  refine ⟨sL ∘L M.orthogonalProjectionOnto ∘L ι, M.starProjection, fun v ↦ ?_, fun h k ↦ ?_⟩
-  · set x := M.orthogonalProjectionOnto (ι v)
-    -- `T.rangeRestrict` is `T` with its codomain restricted to `M`.
-    calc ι (S (sL x)) = (T.rangeRestrict (s x) : H) := rfl
-      _ = x := by rw [← LinearMap.comp_apply, hs, LinearMap.id_apply]
-      _ = M.starProjection (ι v) := (Submodule.starProjection_apply _ _).symm
-  · have := Submodule.starProjection_inner_eq_zero h (ι (S k)) (LinearMap.mem_range_self T k)
-    rw [inner_sub_left, sub_eq_zero] at this
-    exact this.symm
-
-end ContinuousLinearMap
 
 namespace TauCeti
 
@@ -216,31 +181,6 @@ theorem HasWeakLineDerivOn.norm_sq_add_mul_integral_le_of_galerkin [NormedAddCom
   refine hest.trans (mul_le_mul_of_nonneg_left ?_ (exp_pos _).le)
   linarith [mul_le_mul_of_nonneg_left hFt (inv_nonneg.2 hα.le)]
 
-/-- Along linear isometries `S m` and maps `P m` with `S m (P m v) → v` for every `v` in the
-Banach space `V`, `∫ ‖u - S m (P m u)‖² → 0` for every `u ∈ L²(μ; V)`. -/
-private theorem tendsto_integral_norm_sub_sq {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    [CompleteSpace V] {W : ℕ → Type*} [∀ m, NormedAddCommGroup (W m)] [∀ m, NormedSpace ℝ (W m)]
-    {S : ∀ m, W m →ₗᵢ[ℝ] V} {P : ∀ m, V →L[ℝ] W m}
-    (hP : ∀ v, Tendsto (fun m ↦ S m (P m v)) atTop (𝓝 v)) {u : X → V} (hu : MemLp u 2 μ) :
-    Tendsto (fun m ↦ ∫ x, ‖u x - S m (P m (u x))‖ ^ 2 ∂μ) atTop (𝓝 0) := by
-  -- By the Banach–Steinhaus theorem, the maps `S m ∘ P m` are bounded uniformly.
-  obtain ⟨C, hC⟩ := ContinuousLinearMap.exists_norm_le_of_tendsto_pointwise
-    (T := fun m ↦ (S m).toContinuousLinearMap ∘L P m) (T₀ := ContinuousLinearMap.id ℝ V) hP
-  have hu2 := (memLp_two_iff_integrable_sq_norm hu.aestronglyMeasurable).1 hu
-  have key : Tendsto (fun m ↦ ∫ x, ‖u x - S m (P m (u x))‖ ^ 2 ∂μ) atTop (𝓝 (∫ _, (0 : ℝ) ∂μ)) :=
-    tendsto_integral_of_dominated_convergence _ (fun m ↦ (hu.aestronglyMeasurable.sub
-      ((S m).continuous.comp_aestronglyMeasurable ((P m).continuous.comp_aestronglyMeasurable
-        hu.aestronglyMeasurable))).norm.pow 2) (hu2.const_mul ((1 + C) ^ 2))
-      (fun m ↦ Eventually.of_forall fun x ↦ ?_)
-      (Eventually.of_forall fun x ↦ by
-        simpa using ((tendsto_const_nhds (x := u x)).sub (hP (u x))).norm.pow 2)
-  · simpa using key
-  -- `‖u - S m (P m u)‖ ≤ (1 + C) ‖u‖`.
-  have h₁ : ‖S m (P m (u x))‖ ≤ C * ‖u x‖ :=
-    ((S m).toContinuousLinearMap ∘L P m).le_of_opNorm_le (hC m) (u x)
-  rw [Real.norm_of_nonneg (by positivity), ← mul_pow]
-  exact pow_le_pow_left₀ (norm_nonneg _) ((norm_sub_le _ _).trans (by linarith)) 2
-
 /-- **Convergence of the Galerkin method for linear parabolic equations.** Let `A(t)` satisfy
 Gårding's inequality `α ‖v‖² - β ‖ι v‖² ≤ A(t) v v`, with `α > 0` and `β ≥ 0`, and `‖A(t)‖ ≤ Λ`
 for almost every `t ∈ (a, b)`, and let `u ∈ L²(a, b; V)` be a weak solution of `u' + A(t) u = f`,
@@ -279,7 +219,9 @@ theorem HasWeakLineDerivOn.tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_o
     Tendsto (fun m ↦ ∫ t in Ioo a b, ‖u t - S m (uW m t)‖ ^ 2) atTop (𝓝 0) ∧
       TendstoUniformlyOn (fun m t ↦ Q m (w t) - wW m t) 0 atTop (Icc a b) := by
   set r : ℕ → ℝ := fun m ↦ ∫ t in Ioo a b, ‖u t - S m (P m (u t))‖ ^ 2
-  have hr : Tendsto r atTop (𝓝 0) := tendsto_integral_norm_sub_sq hP hu
+  have hr : Tendsto r atTop (𝓝 0) := by
+    simpa using hu.tendsto_integral_norm_sub_sq_of_tendsto_pointwise
+      (T := fun m ↦ (S m).toContinuousLinearMap ∘L P m) (T₀ := ContinuousLinearMap.id ℝ V) hP
   set E : ℕ → ℝ := fun m ↦
     exp (2 * β * (b - a)) * (‖Q m (w a) - wW m a‖ ^ 2 + α⁻¹ * (Λ ^ 2 * r m))
   have hE : Tendsto E atTop (𝓝 0) := by
@@ -315,18 +257,16 @@ theorem HasWeakLineDerivOn.tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_o
       (hSP.sub ((S m).toContinuousLinearMap.comp_memLp' (huW m))) MemLp.zero
       (Eventually.of_forall fun t ↦ by simp)
     simp only [Pi.sub_apply, Function.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
-      ← map_sub, LinearIsometry.norm_map, Pi.zero_apply, norm_zero] at h3
+      ← map_sub, LinearIsometry.norm_map, Pi.zero_apply, norm_zero, ne_eq, OfNat.ofNat_ne_zero,
+      not_false_eq_true, zero_pow, integral_zero, add_zero] at h3
     have hq : ∫ t in Ioo a b, ‖P m (u t) - uW m t‖ ^ 2 ≤ E m / α := by
       rw [le_div_iff₀ hα]
       nlinarith [sq_nonneg ‖Q m (w b) - wW m b‖]
-    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, integral_zero,
-      add_zero] at h3
     linarith
   filter_upwards [hE.eventually (gt_mem_nhds (pow_pos hε 2))] with m hm t ht
-  have h₁ := key m ht
   have h₂ : 0 ≤ α * ∫ s in a..t, ‖P m (u s) - uW m s‖ ^ 2 :=
     mul_nonneg hα.le (intervalIntegral.integral_nonneg ht.1 fun _ _ ↦ sq_nonneg _)
   rw [Pi.zero_apply, dist_zero_left]
-  exact lt_of_pow_lt_pow_left₀ 2 hε.le (by linarith)
+  exact lt_of_pow_lt_pow_left₀ 2 hε.le (by linarith [key m ht])
 
 end TauCeti
