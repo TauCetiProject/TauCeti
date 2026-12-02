@@ -84,8 +84,9 @@ case the descent uses is `d = L N / p` with `p ∣ N` coprime to `L`, where the 
   to the level and congruent to `1` modulo `d`. This is how a divisibility of the conductor is
   read off the values of the Kronecker symbol at odd arguments.
 * `DirichletCharacter.changeLevel_mul`: raising the levels of the factors raises their common-level
-  product; `DirichletCharacter.changeLevel_trans_mul_toUnitHom` reads raising a product through an
-  intermediate level on unit homomorphisms.
+  product; `DirichletCharacter.changeLevel_mul_eq_mul_changeLevel` expresses this at any common
+  multiple of the two levels. `DirichletCharacter.changeLevel_trans_mul_toUnitHom` reads raising
+  a product through an intermediate level on unit homomorphisms.
 * `DirichletCharacter.mul_apply_neg_one`: the common-level product multiplies the values at `-1`.
 * `DirichletCharacter.changeLevel_apply_neg_one`,
   `DirichletCharacter.primitiveCharacter_apply_neg_one`, `DirichletCharacter.even_changeLevel_iff`,
@@ -635,6 +636,13 @@ theorem changeLevel_mul {R : Type*} [CommMonoidWithZero R] {m n m' n' : ℕ}
     (χ : DirichletCharacter R m) (ψ : DirichletCharacter R n) (hm : m ∣ m') (hn : n ∣ n') :
     (χ.mul ψ).changeLevel (Nat.lcm_dvd (hm.trans (Nat.dvd_lcm_left m' n'))
       (hn.trans (Nat.dvd_lcm_right m' n'))) = (χ.changeLevel hm).mul (ψ.changeLevel hn) := by
+  simp only [DirichletCharacter.mul, MonoidHom.map_mul, ← changeLevel_trans]
+
+/-- At a common multiple of the two levels, raising the common-level product agrees with
+multiplying the two raised characters. -/
+theorem changeLevel_mul_eq_mul_changeLevel {R : Type*} [CommMonoidWithZero R] {m n k : ℕ}
+    (χ : DirichletCharacter R m) (ψ : DirichletCharacter R n) (hm : m ∣ k) (hn : n ∣ k) :
+    (χ.mul ψ).changeLevel (Nat.lcm_dvd hm hn) = χ.changeLevel hm * ψ.changeLevel hn := by
   simp only [DirichletCharacter.mul, MonoidHom.map_mul, ← changeLevel_trans]
 
 /-- **Raising a product through an intermediate level.** If `a ∣ m`, `b ∣ m` and `m ∣ n`, the
