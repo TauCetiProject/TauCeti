@@ -62,6 +62,10 @@ the target are integrable.
 * `OpenPartialHomeomorph.integrable_of_support_subset_symm_image`: for such a measure, a function
   continuous on the chart source and supported in the preimage of a compact subset of the chart
   target is integrable.
+* `OpenPartialHomeomorph.map_restrict_source_eq_map_comap`: the chart pushforward of a measure
+  restricted to the chart source is the pushforward of its pullback to the source along the chart.
+* `OpenPartialHomeomorph.aestronglyMeasurable_comp_symm_map_iff`: a function read in a chart is
+  a.e.-strongly measurable for the chart pushforward exactly when it is on the chart source.
 * `OpenPartialHomeomorph.aestronglyMeasurable_comp_symm_restrict_target` and
   `OpenPartialHomeomorph.integrableOn_target_smul_comp_symm`: for such a measure with a positive
   density, a function a.e.-strongly measurable, respectively integrable, on the chart source reads
@@ -421,7 +425,7 @@ variable [BorelSpace M]
 
 /-- The chart pushforward of `μ` restricted to the source of `e` is the pushforward, along the
 restriction of `e` to its source, of `μ` pulled back to the source. -/
-private theorem map_restrict_source_eq_map_comap :
+theorem map_restrict_source_eq_map_comap :
     (μ.restrict e.source).map e = (μ.comap Subtype.val).map (e.source.domRestrict e) := by
   have hsrc : MeasurableSet e.source := e.open_source.measurableSet
   ext A hA
@@ -437,7 +441,7 @@ private theorem map_restrict_source_eq_map_comap :
 
 /-- A function read in a chart, `F ∘ e.symm`, is a.e.-strongly measurable for the chart pushforward
 of `μ` exactly when `F` is for `μ` restricted to the chart source. -/
-private theorem aestronglyMeasurable_comp_symm_map_iff {G' : Type*} [TopologicalSpace G']
+theorem aestronglyMeasurable_comp_symm_map_iff {G' : Type*} [TopologicalSpace G']
     {F : M → G'} :
     AEStronglyMeasurable (F ∘ e.symm) ((μ.restrict e.source).map e) ↔
       AEStronglyMeasurable F (μ.restrict e.source) := by

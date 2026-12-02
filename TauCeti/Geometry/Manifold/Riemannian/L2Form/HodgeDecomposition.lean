@@ -124,9 +124,8 @@ theorem harmonicSpace_eq_orthogonal (o : Manifold.Orientation I M (Fin m))
   rw [← Submodule.inf_orthogonal, ← ker_weakCodifferential, ← ker_weakExtDeriv, inf_comm,
     harmonicSpace_def]
 
-/-- An `L²` form in the harmonic space is orthogonal to the Hodge Laplacians of compactly supported
-smooth forms: `Δ = d d* + d* d`, and the harmonic space is orthogonal to `d` and `d*` of compactly
-supported smooth forms. -/
+/-- An `L²` form in the harmonic space is orthogonal to the Hodge Laplacian of every compactly
+supported smooth form. -/
 theorem inner_toL2Form_hodgeLaplacian_eq_zero (o : Manifold.Orientation I M (Fin m))
     (hkl : k + 1 + 1 + l = m) (hkl' : k + 1 + (l + 1) = m) {u : L2Form I M (k + 1)}
     (hu : u ∈ harmonicSpace o hkl) (α : compactlySupportedForms I M (k + 1)) :

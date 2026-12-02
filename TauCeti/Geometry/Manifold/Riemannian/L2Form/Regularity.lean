@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DifferentialOperator.Codifferential
+public import TauCeti.Geometry.Manifold.DifferentialOperator.BundleTest.Forms
 public import TauCeti.Geometry.Manifold.DifferentialOperator.LocalRegularity
 public import TauCeti.Geometry.Manifold.Measure.Chart
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.HodgeDecomposition
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartCutoffs
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Geometry.Manifold.IsManifold.MaximalAtlas
 
 /-!
 # Elliptic regularity of `L²` harmonic forms
@@ -48,15 +49,12 @@ differential operators between bundles
 
 ## Main definitions
 
-* `TauCeti.BundleTest.toCompactlySupportedForms`: a test form as a compactly supported smooth form.
 * `TauCeti.L2Form.testPairing`: the functional `β ↦ ⟪u, β⟫` on test forms of an `L²` form `u`.
 
 ## Main results
 
 * `TauCeti.L2Form.testPairing_apply`, `TauCeti.L2Form.testPairing_eq_inner`: its values.
 * `TauCeti.L2Form.testPairing_chartTestCLM`: its values on tests extended through a chart.
-* `TauCeti.BundleTest.toCompactlySupportedForms_localOperatorCLM_hodgeLaplacianSection`: the
-  Hodge Laplacian of sections acts on test forms as the Hodge Laplacian of forms.
 * `TauCeti.L2Form.localOperatorDualCLM_hodgeLaplacianSection_testPairing_eq_zero`: an `L²`
   harmonic form is a distributional solution of `Δ u = 0`.
 * `TauCeti.L2Form.isLocallySobolevAt_testPairing_of_mem_harmonicSpace`: **Weyl's lemma**, an `L²`
@@ -84,39 +82,6 @@ namespace TauCeti
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {k : ℕ}
 
-namespace BundleTest
-
-variable (M k) in
-/-- A bundle test of the bundle of `k`-forms as a compactly supported smooth `k`-form. -/
-def toCompactlySupportedForms :
-    BundleTest 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-        (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x) →ₗ[ℝ]
-      compactlySupportedForms 𝓘(ℝ, CoordinateSpace n) M k where
-  toFun β := ⟨SmoothBundleForm.ofContMDiffSection ((ofCompactlySupported _ _ _).symm β).val, by
-    rw [mem_compactlySupportedForms, SmoothBundleForm.coe_ofContMDiffSection]
-    exact β.isCompact_tsupport⟩
-  map_add' β γ := Subtype.ext (SmoothBundleForm.ofContMDiffSection_add _ _)
-  map_smul' a β := Subtype.ext (SmoothBundleForm.ofContMDiffSection_smul a _)
-
-/-- The form of a test form takes the values of the test form. -/
-@[simp]
-theorem toCompactlySupportedForms_apply
-    (β : BundleTest 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x))
-    (x : M) :
-    (toCompactlySupportedForms M k β).val.val x = β x := by
-  simp [toCompactlySupportedForms]
-
-/-- The form of a test form is the form of its underlying smooth section. -/
-theorem coe_toCompactlySupportedForms
-    (β : BundleTest 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)) :
-    (toCompactlySupportedForms M k β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k) =
-      SmoothBundleForm.ofContMDiffSection ((ofCompactlySupported _ _ _).symm β).val :=
-  (rfl)
-
-end BundleTest
-
 variable (M k) in
 /-- Chart cutoffs on `M` whose charts are charts of the maximal atlas, with each chart source in
 the base set of the preferred trivialization of the bundle of `k`-forms at the same point. -/
@@ -126,20 +91,17 @@ private theorem exists_chartCutoffs [T2Space M] [SecondCountableTopology M] :
       ∀ x, (A.chart x).source ⊆ (trivializationAt (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
         (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)
           x).baseSet := by
-  set t := trivializationAt (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)
-  set c : M → OpenPartialHomeomorph M (CoordinateSpace n) := fun x ↦
-    (chartAt (CoordinateSpace n) x).restr (t x).baseSet
-  have hcA (x : M) : c x ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M :=
-    restr_mem_maximalAtlas _ (IsManifold.chart_mem_maximalAtlas x) (t x).open_baseSet
-  have hsrc (x : M) : (c x).source = (chartAt (CoordinateSpace n) x).source ∩ (t x).baseSet := by
-    simp only [c, OpenPartialHomeomorph.restr_source, (t x).open_baseSet.interior_eq]
+  choose c hc hxc hct using fun x : M ↦
+    OpenPartialHomeomorph.exists_mem_maximalAtlas_source_subset (I := 𝓘(ℝ, CoordinateSpace n))
+      (n := ∞)
+      (trivializationAt (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+        (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)
+          x).open_baseSet (FiberBundle.mem_baseSet_trivializationAt' x)
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace (CoordinateSpace n) M
-  obtain ⟨A, hA⟩ := ChartCutoffs.exists_chart_eq c
-    (fun x ↦ contMDiffOn_of_mem_maximalAtlas (hcA x))
-    (fun x ↦ contMDiffOn_symm_of_mem_maximalAtlas (hcA x))
-    (fun x ↦ (hsrc x).symm ▸ ⟨mem_chart_source _ x, FiberBundle.mem_baseSet_trivializationAt' x⟩)
-  exact ⟨A, hA ▸ hcA, fun x ↦ hA ▸ (hsrc x).symm ▸ inter_subset_right⟩
+  obtain ⟨A, rfl⟩ := ChartCutoffs.exists_chart_eq c
+    (fun x ↦ contMDiffOn_of_mem_maximalAtlas (hc x))
+    (fun x ↦ contMDiffOn_symm_of_mem_maximalAtlas (hc x)) hxc
+  exact ⟨A, hc, hct⟩
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
@@ -170,18 +132,48 @@ private def testPairingₗ :
     BundleTest.toCompactlySupportedForms M k
 
 omit [T2Space M] in
+/-- The pairing of `u` with a test form `β` is the `L²` inner product of `u` with the class of
+`β`. -/
+private theorem testPairingₗ_eq_inner
+    (β : BundleTest 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)) :
+    testPairingₗ u β = ⟪u, compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k
+      (BundleTest.toCompactlySupportedForms M k β)⟫_ℝ := by
+  rw [testPairingₗ, LinearMap.comp_apply, LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
+    innerSL_apply_apply]
+
+omit [T2Space M] in
+/-- The pointwise inner product of `u` with the `L²` class of a test form `β` is a.e. the
+pointwise inner product of `u` with `β`. -/
+private theorem inner_toL2Form_toCompactlySupportedForms_ae_eq
+    (β : BundleTest 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)) :
+    (fun x ↦ ⟪u x, compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k
+        (BundleTest.toCompactlySupportedForms M k β) x⟫_ℝ) =ᵐ[riemannianVolume
+          𝓘(ℝ, CoordinateSpace n) M]
+      fun x ↦ ⟪u x, WithFiberMetric.toWithFiberMetric _ x (β x)⟫_ℝ := by
+  filter_upwards [compactlySupportedForms.coeFn_toL2Form
+    (BundleTest.toCompactlySupportedForms M k β)] with x hx
+  rw [hx, BundleTest.toCompactlySupportedForms_apply]
+
+omit [T2Space M] in
+/-- The pointwise inner product of `u` with a test form `β` is integrable. -/
+private theorem integrable_inner_bundleTest
+    (β : BundleTest 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
+      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)) :
+    Integrable (fun x ↦ ⟪u x, WithFiberMetric.toWithFiberMetric _ x (β x)⟫_ℝ)
+      (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M) :=
+  (LpSection.integrable_inner u _).congr (inner_toL2Form_toCompactlySupportedForms_ae_eq u β)
+
+omit [T2Space M] in
 /-- The pairing of `u` with a test form `β` is `∫ ⟨u x, β x⟩ d(vol_g)`. -/
 private theorem testPairingₗ_apply
     (β : BundleTest 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
       (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)) :
     testPairingₗ u β = ∫ x, ⟪u x, WithFiberMetric.toWithFiberMetric _ x (β x)⟫_ℝ
       ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M := by
-  rw [testPairingₗ, LinearMap.comp_apply, LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
-    innerSL_apply_apply, LpSection.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [compactlySupportedForms.coeFn_toL2Form
-    (BundleTest.toCompactlySupportedForms M k β)] with x hx
-  rw [hx, BundleTest.toCompactlySupportedForms_apply]
+  rw [testPairingₗ_eq_inner, LpSection.inner_def]
+  exact integral_congr_ae (inner_toL2Form_toCompactlySupportedForms_ae_eq u β)
 
 /-- The pairing in a chart: let `μ = vol_g` read in a smooth chart `c` as `w(y) dy` on the
 chart target. The pairing of an `L²` form `u` with the extension through `c` and a frame `t` of a
@@ -202,13 +194,8 @@ private theorem testPairingₗ_chartTestCLM
         (t.symmL ℝ (c.symm y) (φ y))⟫_ℝ := by
   set G : M → ℝ := fun x ↦ ⟪u x, WithFiberMetric.toWithFiberMetric _ x
     (t.chartTestCLM c hc hct φ x)⟫_ℝ
-  have hG : AEStronglyMeasurable G (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M) := by
-    have h := (LpSection.integrable_inner u (compactlySupportedForms.toL2Form _ M k
-      (BundleTest.toCompactlySupportedForms M k (t.chartTestCLM c hc hct φ)))).aestronglyMeasurable
-    refine h.congr ?_
-    filter_upwards [compactlySupportedForms.coeFn_toL2Form
-      (BundleTest.toCompactlySupportedForms M k (t.chartTestCLM c hc hct φ))] with x hx
-    rw [hx, BundleTest.toCompactlySupportedForms_apply]
+  have hG : AEStronglyMeasurable G (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M) :=
+    (integrable_inner_bundleTest u _).aestronglyMeasurable
   rw [testPairingₗ_apply, ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := c.source)
       fun x hx ↦ by simp [t.chartTestCLM_apply_of_notMem c hc hct φ hx],
     c.setIntegral_source_eq_setIntegral_target_smul hμ hw (fun y hy ↦ (hw0 y hy).le)
@@ -263,12 +250,8 @@ private theorem integrableOn_chartPairing {K : Set (CoordinateSpace n)} (hK : Is
   set β := t.chartTestCLM c hc hct
     (TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ v) χ)
   set G : M → ℝ := fun x ↦ ⟪u x, WithFiberMetric.toWithFiberMetric _ x (β x)⟫_ℝ
-  have hG : Integrable G (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M) := by
-    refine (LpSection.integrable_inner u (compactlySupportedForms.toL2Form _ M k
-      (BundleTest.toCompactlySupportedForms M k β))).congr ?_
-    filter_upwards [compactlySupportedForms.coeFn_toL2Form
-      (BundleTest.toCompactlySupportedForms M k β)] with x hx
-    rw [hx, BundleTest.toCompactlySupportedForms_apply]
+  have hG : Integrable G (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M) :=
+    integrable_inner_bundleTest u β
   refine ((c.integrableOn_target_smul_comp_symm hμ hw (fun y hy ↦ (hw0 y hy).le)
     hG.integrableOn).mono_set hKt).congr_fun (fun y hy ↦ ?_) hK.measurableSet
   have hy1 : χ y = 1 := hχ1.self_of_nhdsSet y hy
@@ -295,18 +278,6 @@ private theorem testPairingₗ_chartTestCLM_postcompCLM_eq_integralAgainstBilinC
       (f := fun y ↦ ContinuousLinearMap.lsmul ℝ ℝ (ψ y) (chartPairing u t c w v y)) fun y hy ↦ by
         simp [image_eq_zero_of_notMem_tsupport fun h ↦ hy (ψ.tsupport_subset h)]]
   simp
-
-/-- A test function with values in a finite-dimensional space is the sum of its coordinate test
-functions times the basis vectors. -/
-private theorem sum_postcompCLM_toSpanSingleton {Ω : Opens (CoordinateSpace n)}
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    (φ : 𝓓(Ω, F)) :
-    ∑ j, TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ (Module.finBasis ℝ F j))
-        (TestFunction.postcompCLM (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j))
-          φ) = φ := by
-  refine TestFunction.ext fun y ↦ ?_
-  conv_rhs => rw [← (Module.finBasis ℝ F).sum_repr (φ y)]
-  simp [TestFunction.postcompCLM_apply]
 
 /-- **Continuity of the pairing with an `L²` form.** On the bundle tests supported in a fixed
 compact set, the pairing is a finite sum, over chart cutoffs, of integrals of chart localizations
@@ -338,7 +309,7 @@ private theorem continuous_testPairingₗ : Continuous (testPairingₗ u) := by
         (BundleTest.tsupport_ofSupportedIn_subset K σ)]
     rw [map_sum]
     refine Finset.sum_congr rfl fun x _ ↦ ?_
-    conv_lhs => rw [← sum_postcompCLM_toSpanSingleton (A.localize _ ht x _)]
+    conv_lhs => rw [← TestFunction.sum_postcompCLM_toSpanSingleton_coord b (A.localize _ ht x _)]
     rw [map_sum, map_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     exact testPairingₗ_chartTestCLM_postcompCLM_eq_integralAgainstBilinCLM u
@@ -373,7 +344,7 @@ theorem testPairing_eq_inner
       (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)) :
     testPairing u β = ⟪u, compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M k
       (BundleTest.toCompactlySupportedForms M k β)⟫_ℝ :=
-  (rfl)
+  testPairingₗ_eq_inner u β
 
 /-- The pairing of `u` with a test form extended through a chart: let the Riemannian volume read
 in a smooth chart `c` as `w(y) dy` on the chart target, and let `t` be a frame of the bundle of
@@ -401,24 +372,6 @@ section Harmonic
 
 variable {m l : ℕ} (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin m))
 
-omit [MeasurableSpace M] [BorelSpace M] in
-/-- The Hodge Laplacian acting on a test form is the Hodge Laplacian of the compactly supported
-form. -/
-theorem _root_.TauCeti.BundleTest.toCompactlySupportedForms_localOperatorCLM_hodgeLaplacianSection
-    (hkl : k + l = m)
-    (β : BundleTest 𝓘(ℝ, CoordinateSpace n) (CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)) :
-    BundleTest.toCompactlySupportedForms M k
-        (BundleTest.localOperatorCLM (hodgeLaplacianSection o hkl)
-          (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq
-            (hodgeLaplacianSection_mem_differentialOperators_two o hkl)) β) =
-      compactlySupportedForms.hodgeLaplacian o hkl
-        (BundleTest.toCompactlySupportedForms M k β) := by
-  refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
-  rw [BundleTest.toCompactlySupportedForms_apply, BundleTest.localOperatorCLM_apply,
-    hodgeLaplacianSection_apply, compactlySupportedForms.coe_hodgeLaplacian,
-    BundleTest.coe_toCompactlySupportedForms]
-
 /-- An `L²` form in the harmonic space is annihilated, as a functional on test forms, by the
 transpose of the Hodge Laplacian: `⟪u, Δ β⟫ = 0` for every test form `β`. -/
 theorem localOperatorDualCLM_hodgeLaplacianSection_testPairing_eq_zero (hkl : k + 1 + 1 + l = m)
@@ -435,8 +388,7 @@ theorem localOperatorDualCLM_hodgeLaplacianSection_testPairing_eq_zero (hkl : k 
 /-- **Weyl's lemma for `L²` harmonic forms.** On an oriented Riemannian manifold without boundary,
 an `L²` form `u` that is weakly closed and weakly coclosed is `H^s` near every point, for every real
 `s`, as a distribution: the functional `β ↦ ⟪u, β⟫` on test forms has empty `H^s` singular support.
-Indeed it is annihilated by the transpose of the Hodge Laplacian, which is elliptic, and elliptic
-regularity gains two orders at every step. -/
+-/
 theorem isLocallySobolevAt_testPairing_of_mem_harmonicSpace (hkl : k + 1 + 1 + l = m)
     {u : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)} (hu : u ∈ harmonicSpace o hkl) (s : ℝ)
     (x : M) : BundleTest.IsLocallySobolevAt s (testPairing u) x := by
