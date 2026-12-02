@@ -10,18 +10,40 @@ public import TauCeti.Algebra.Lie.Cohomology.ChevalleyEilenberg
 public import TauCeti.Algebra.Lie.Cohomology.Map
 public import TauCeti.Geometry.Manifold.LieAlgebroid.ChevalleyEilenberg
 public import TauCeti.Geometry.Manifold.LieAlgebroid.LieAlgebraBundle.Basic
-import Mathlib.Algebra.Homology.ShortComplex.PreservesHomology
+import TauCeti.Algebra.Homology.CochainComplex.Basic
+import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
+import TauCeti.Geometry.Manifold.VectorBundle.ContinuousAlternatingMap
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
-# Chevalley–Eilenberg cohomology of a trivial Lie algebra bundle over a point
+# Chevalley–Eilenberg cohomology of a trivial Lie algebra bundle
 
-Over a one-point base manifold `[Unique M]`, sections of the trivial Lie algebra bundle
-algebroid `TauCeti.LieAlgebroid.trivialLieAlgebra I M 𝔤` identify Lie-algebra-linearly with `𝔤`
-via `TauCeti.LieAlgebroid.trivialLieAlgebraEvalEquiv`, smooth real functions `C^∞⟮I, M; ℝ⟯` identify
-with the trivial `𝔤`-module `TrivialLieModule ℝ 𝔤 ℝ` (`trivialLieAlgebraFunctionEquiv`), and every
-`ℝ`-multilinear alternating map on sections is automatically `C^∞(M)`-multilinear.
+Let `𝔤` be a finite-dimensional Hausdorff real topological Lie algebra. Over any charted space
+`M`, evaluating a degree-`k` smooth alternating-bundle section in
+`Cₛ^∞⟮I; TrivialModel ℝ 𝔤 [⋀^Fin k]→L[ℝ] ℝ, fun y ↦ Bundle.Trivial M 𝔤 y [⋀^Fin k]→L[ℝ] ℝ⟯`
+at a point `x : M` defines an `ℝ`-linear map `TauCeti.LieAlgebroid.trivialLieAlgebraEvalCochain`
+to ordinary Lie-algebra cochains `𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ`. Conversely,
+extending an alternating form on `𝔤` as a constant section gives a constant-cochain extension
+`TauCeti.LieAlgebroid.trivialLieAlgebraConstCochain`, which is a right inverse to evaluation at
+each `x : M` (`TauCeti.LieAlgebroid.trivialLieAlgebraEvalCochain_constCochain`, and in particular
+split injective once a point `x : M` is chosen).
 
-Consequently:
+When `M` is finite-dimensional, Hausdorff, and smooth, those sections are the degree-`k` cochains
+of the trivial Lie algebra bundle algebroid `TauCeti.LieAlgebroid.trivialLieAlgebra I M 𝔤`, both
+evaluation (`TauCeti.LieAlgebroid.trivialLieAlgebraEvalCochain_extDeriv`) and the constant-cochain
+extension (`TauCeti.LieAlgebroid.trivialLieAlgebraConstCochain_extDeriv`) commute with the
+Chevalley–Eilenberg differentials, and they assemble into cochain-complex morphisms
+`TauCeti.LieAlgebroid.trivialLieAlgebraEvalCochainComplexHom` and
+`TauCeti.LieAlgebroid.trivialLieAlgebraConstCochainComplexHom` satisfying
+`TauCeti.LieAlgebroid.trivialLieAlgebraConstCochainComplexHom_comp_eval`.
+
+Over a one-point base manifold `[Unique M]`, sections of `trivialLieAlgebra I M 𝔤` identify
+Lie-algebra-linearly with `𝔤` via `TauCeti.LieAlgebroid.trivialLieAlgebraEvalEquiv`, smooth real
+functions `C^∞⟮I, M; ℝ⟯` identify with the trivial `𝔤`-module `TrivialLieModule ℝ 𝔤 ℝ`
+(`trivialLieAlgebraFunctionEquiv`), and `trivialLieAlgebraEvalCochain` at `default` and
+`trivialLieAlgebraConstCochain` are mutually inverse.
+
+Consequently, under `[Unique M]`:
 * `TauCeti.LieAlgebroid.trivialLieAlgebraCochainEquiv`: degree-`k` cochains of
   `trivialLieAlgebra I M 𝔤` identify `ℝ`-linearly with the Chevalley–Eilenberg cochains
   `𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ`;
@@ -49,6 +71,124 @@ open Bundle CategoryTheory Function Manifold
 open scoped ContDiff
 
 namespace TauCeti.LieAlgebroid
+
+section GeneralManifold
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] (I : ModelWithCorners ℝ E H) (M : Type*) [TopologicalSpace M]
+  [ChartedSpace H M] (𝔤 : Type*) [LieRing 𝔤] [LieAlgebra ℝ 𝔤]
+  [TopologicalSpace 𝔤] [IsTopologicalAddGroup 𝔤] [ContinuousSMul ℝ 𝔤] [T2Space 𝔤]
+  [FiniteDimensional ℝ 𝔤]
+
+/-- Evaluating a smooth section of `fun y ↦ Bundle.Trivial M 𝔤 y [⋀^Fin k]→L[ℝ] ℝ` at a point
+`x : M` produces an ordinary Lie algebra Chevalley–Eilenberg `k`-cochain of `𝔤` with trivial
+coefficients `ℝ`; when `M` is finite-dimensional, Hausdorff, and smooth, these sections are the
+`k`-cochains of `trivialLieAlgebra I M 𝔤`. -/
+def trivialLieAlgebraEvalCochain (x : M) (k : ℕ) :
+    Cₛ^∞⟮I; TrivialModel ℝ 𝔤 [⋀^Fin k]→L[ℝ] ℝ,
+        fun y ↦ Bundle.Trivial M 𝔤 y [⋀^Fin k]→L[ℝ] ℝ⟯ →ₗ[ℝ]
+      (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) :=
+  ((TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight.symm.toLinearMap.comp
+    (ContinuousAlternatingMap.toAlternatingMapLinear (R := ℝ))).comp
+    (ContMDiffSection.evalLinearMap I (TrivialModel ℝ 𝔤 [⋀^Fin k]→L[ℝ] ℝ) ∞
+      (fun y ↦ Bundle.Trivial M 𝔤 y [⋀^Fin k]→L[ℝ] ℝ) x)
+
+/-- Evaluating `trivialLieAlgebraEvalCochain I M 𝔤 x k φ` on `v` sends `φ x v` into the trivial
+Lie module `TrivialLieModule ℝ 𝔤 ℝ`. -/
+@[simp]
+theorem trivialLieAlgebraEvalCochain_apply (x : M) (k : ℕ)
+    (φ : Cₛ^∞⟮I; TrivialModel ℝ 𝔤 [⋀^Fin k]→L[ℝ] ℝ,
+      fun y ↦ Bundle.Trivial M 𝔤 y [⋀^Fin k]→L[ℝ] ℝ⟯) (v : Fin k → 𝔤) :
+    trivialLieAlgebraEvalCochain I M 𝔤 x k φ v = (TrivialLieModule.equiv ℝ 𝔤 ℝ).symm (φ x v) :=
+  (TrivialLieModule.equiv ℝ 𝔤 ℝ).injective <| by
+    simp [trivialLieAlgebraEvalCochain, LinearEquiv.alternatingMapCongrRight_symm_apply_apply]
+
+/-- Extending an alternating `k`-form on `𝔤` as a constant section yields a smooth section of
+`fun y ↦ Bundle.Trivial M 𝔤 y [⋀^Fin k]→L[ℝ] ℝ` over the charted space `M`; when `M` is
+finite-dimensional, Hausdorff, and smooth, this is a `k`-cochain of `trivialLieAlgebra I M 𝔤`. -/
+def trivialLieAlgebraConstCochain (k : ℕ) :
+    (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) →ₗ[ℝ]
+      Cₛ^∞⟮I; TrivialModel ℝ 𝔤 [⋀^Fin k]→L[ℝ] ℝ,
+        fun y ↦ Bundle.Trivial M 𝔤 y [⋀^Fin k]→L[ℝ] ℝ⟯ :=
+  let toCont : (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) →ₗ[ℝ] (𝔤 [⋀^Fin k]→L[ℝ] ℝ) :=
+    AlternatingMap.toContinuousAlternatingMap.toLinearMap.comp
+      (TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight.toLinearMap
+  { toFun η :=
+      { toFun := fun _ ↦ toCont η
+        contMDiff_toFun :=
+          TauCeti.contMDiff_const_continuousAlternatingMap_trivialModel (toCont η) }
+    map_add' η₁ η₂ := ContMDiffSection.ext fun _ ↦ map_add toCont η₁ η₂
+    map_smul' c η := ContMDiffSection.ext fun _ ↦ map_smul toCont c η }
+
+/-- Evaluating `trivialLieAlgebraConstCochain I M 𝔤 k η` at any point `x` and tuple `v` sends
+`η v` back to `ℝ` via `TrivialLieModule.equiv`. -/
+@[simp]
+theorem trivialLieAlgebraConstCochain_apply (k : ℕ)
+    (η : 𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) (x : M) (v : Fin k → 𝔤) :
+    trivialLieAlgebraConstCochain I M 𝔤 k η x v = TrivialLieModule.equiv ℝ 𝔤 ℝ (η v) :=
+  (congrFun (AlternatingMap.coe_toContinuousAlternatingMap
+    ((TrivialLieModule.equiv ℝ 𝔤 ℝ).alternatingMapCongrRight η)) v).trans
+    (LinearEquiv.alternatingMapCongrRight_apply_apply _ _ _)
+
+/-- `trivialLieAlgebraConstCochain` is a right inverse to `trivialLieAlgebraEvalCochain` at every
+point `x : M`. -/
+@[simp]
+theorem trivialLieAlgebraEvalCochain_constCochain (x : M) (k : ℕ)
+    (η : 𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) :
+    trivialLieAlgebraEvalCochain I M 𝔤 x k (trivialLieAlgebraConstCochain I M 𝔤 k η) = η := by
+  ext v
+  simp
+
+/-- Evaluating at `x : M` intertwines the Chevalley–Eilenberg differential of
+`trivialLieAlgebra I M 𝔤` with the ordinary Lie algebra Chevalley–Eilenberg differential
+`TauCeti.LieModule.Cohomology.d` on `𝔤`. -/
+theorem trivialLieAlgebraEvalCochain_extDeriv [FiniteDimensional ℝ E] [T2Space M]
+    [IsManifold I ∞ M] (x : M) (k : ℕ)
+    (φ : Cₛ^∞⟮I; TrivialModel ℝ 𝔤 [⋀^Fin k]→L[ℝ] ℝ,
+      fun y ↦ Bundle.Trivial M 𝔤 y [⋀^Fin k]→L[ℝ] ℝ⟯) :
+    trivialLieAlgebraEvalCochain I M 𝔤 x (k + 1) ((trivialLieAlgebra I M 𝔤).extDeriv k φ) =
+      TauCeti.LieModule.Cohomology.d ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ) k
+        (trivialLieAlgebraEvalCochain I M 𝔤 x k φ) := by
+  let e : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ :=
+    (TrivialLieModule.equiv ℝ 𝔤 ℝ).symm.toLinearMap.comp
+      (ContMDiffMap.evalAlgHom x : C^∞⟮I, M; ℝ⟯ →ₐ[ℝ] ℝ).toLinearMap
+  have he (ξ : 𝔤) (f : C^∞⟮I, M; ℝ⟯) :
+      e ⁅trivialLieAlgebraConst I M 𝔤 ξ, f⁆ = ⁅ξ, e f⁆ := by
+    have h0 : ⁅trivialLieAlgebraConst I M 𝔤 ξ, f⁆ = 0 := by
+      rw [Sections.lie_def, sectionsEquiv_trivialLieAlgebraConst, trivialLieAlgebra_anchorDeriv]
+    rw [h0, map_zero, trivial_lie_zero]
+  have hcochain (n : ℕ)
+      (ψ : Cₛ^∞⟮I; TrivialModel ℝ 𝔤 [⋀^Fin n]→L[ℝ] ℝ,
+        fun y ↦ Bundle.Trivial M 𝔤 y [⋀^Fin n]→L[ℝ] ℝ⟯) :
+      TauCeti.LieModule.Cohomology.cochainMap e (trivialLieAlgebraConst I M 𝔤) n
+          (((trivialLieAlgebra I M 𝔤).cochainEquiv n ψ).restrictScalars ℝ) =
+        trivialLieAlgebraEvalCochain I M 𝔤 x n ψ := by
+    ext v
+    apply (TrivialLieModule.equiv ℝ 𝔤 ℝ).injective
+    simp [e]
+  have hd := TauCeti.LieModule.Cohomology.cochainMap_d e (trivialLieAlgebraConst I M 𝔤) he k
+    (((trivialLieAlgebra I M 𝔤).cochainEquiv k φ).restrictScalars ℝ)
+  rw [← (trivialLieAlgebra I M 𝔤).restrictScalars_cochainEquiv_extDeriv k φ,
+    hcochain (k + 1), hcochain k] at hd
+  exact hd
+
+/-- Extending a Lie algebra cochain as a constant section commutes with the Chevalley–Eilenberg
+differential. -/
+theorem trivialLieAlgebraConstCochain_extDeriv [FiniteDimensional ℝ E] [T2Space M]
+    [IsManifold I ∞ M] (k : ℕ) (η : 𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) :
+    (trivialLieAlgebra I M 𝔤).extDeriv k (trivialLieAlgebraConstCochain I M 𝔤 k η) =
+      trivialLieAlgebraConstCochain I M 𝔤 (k + 1)
+        (TauCeti.LieModule.Cohomology.d ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ) k η) := by
+  ext x v
+  apply (TrivialLieModule.equiv ℝ 𝔤 ℝ).symm.injective
+  have h := congrArg (fun ψ ↦ ψ v)
+    ((trivialLieAlgebraEvalCochain_extDeriv I M 𝔤 x k
+        (trivialLieAlgebraConstCochain I M 𝔤 k η)).trans
+      (congrArg (TauCeti.LieModule.Cohomology.d ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ) k)
+        (trivialLieAlgebraEvalCochain_constCochain I M 𝔤 x k η)))
+  simpa using h
+
+end GeneralManifold
 
 section Point
 
@@ -100,46 +240,39 @@ theorem trivialLieAlgebraFunctionEquiv_lie (ξ : 𝔤) (f : C^∞⟮I, M; ℝ⟯
     simp [Sections.lie_def]
   rw [h0, map_zero, trivial_lie_zero]
 
-omit [FiniteDimensional ℝ E] in
-/-- Over a one-point manifold, every `ℝ`-multilinear alternating map on sections of
-`trivialLieAlgebra I M 𝔤` is automatically `C^∞(M)`-multilinear. -/
-private theorem trivialLieAlgebra_map_update_smul {k : ℕ}
-    (α : (trivialLieAlgebra I M 𝔤).Sections [⋀^Fin k]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯)
-    (v : Fin k → (trivialLieAlgebra I M 𝔤).Sections) (i : Fin k)
-    (f : C^∞⟮I, M; ℝ⟯) (y : (trivialLieAlgebra I M 𝔤).Sections) :
-    α (update v i (f • y)) = f • α (update v i y) := by
-  have hf : f = algebraMap ℝ C^∞⟮I, M; ℝ⟯ (f default) := by
-    ext x
-    rw [Unique.eq_default x]
-    simp [ContMDiffMap.algebraMap_apply]
-  have hfy : f • y = (f default) • y := by
-    conv_lhs => rw [hf]
-    rw [algebraMap_smul]
-  rw [hfy, α.map_update_smul]
-  conv_rhs => rw [hf]
-  rw [algebraMap_smul]
-
-/-- Over a one-point manifold, scalar restriction from `C^∞⟮I, M; ℝ⟯` to `ℝ` is a linear
-equivalence on alternating cochains of `trivialLieAlgebra I M 𝔤`. -/
-private def trivialLieAlgebraRestrictEquiv (k : ℕ) :
-    ((trivialLieAlgebra I M 𝔤).Sections [⋀^Fin k]→ₗ[C^∞⟮I, M; ℝ⟯] C^∞⟮I, M; ℝ⟯) ≃ₗ[ℝ]
-      ((trivialLieAlgebra I M 𝔤).Sections [⋀^Fin k]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯) where
-  toLinearMap := AlternatingMap.restrictScalarsₗ ℝ ℝ
-  invFun α := α.ofRestrictScalars C^∞⟮I, M; ℝ⟯ (trivialLieAlgebra_map_update_smul I M 𝔤 α)
-  left_inv _ := by ext; simp
-  right_inv _ := by ext; simp
-
 /-- Over a one-point manifold, degree-`k` cochains of `trivialLieAlgebra I M 𝔤` identify
 `ℝ`-linearly with Chevalley–Eilenberg `k`-cochains of `𝔤` with trivial coefficients `ℝ`. -/
 def trivialLieAlgebraCochainEquiv (k : ℕ) :
     Cₛ^∞⟮I; TrivialModel ℝ 𝔤 [⋀^Fin k]→L[ℝ] ℝ,
         fun x ↦ Bundle.Trivial M 𝔤 x [⋀^Fin k]→L[ℝ] ℝ⟯ ≃ₗ[ℝ]
-      (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) :=
-  (((trivialLieAlgebra I M 𝔤).cochainEquiv k).restrictScalars ℝ).trans <|
-    (trivialLieAlgebraRestrictEquiv I M 𝔤 k).trans <|
-      TauCeti.LieModule.Cohomology.cochainEquiv
-        (trivialLieAlgebraFunctionEquiv I M 𝔤) (trivialLieAlgebraEvalEquiv I M 𝔤).symm k
+      (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) where
+  __ := trivialLieAlgebraEvalCochain I M 𝔤 default k
+  invFun := trivialLieAlgebraConstCochain I M 𝔤 k
+  left_inv φ := ContMDiffSection.ext fun x ↦ by
+    ext v
+    rw [Unique.eq_default x, trivialLieAlgebraConstCochain_apply, LinearMap.toFun_eq_coe,
+      trivialLieAlgebraEvalCochain_apply, LinearEquiv.apply_symm_apply]
+  right_inv := trivialLieAlgebraEvalCochain_constCochain I M 𝔤 default k
 
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
+/-- The forward linear map of `trivialLieAlgebraCochainEquiv I M 𝔤 k` is
+`trivialLieAlgebraEvalCochain I M 𝔤 default k`. -/
+@[simp]
+theorem trivialLieAlgebraCochainEquiv_toLinearMap (k : ℕ) :
+    (trivialLieAlgebraCochainEquiv I M 𝔤 k).toLinearMap =
+      trivialLieAlgebraEvalCochain I M 𝔤 default k :=
+  (rfl)
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
+/-- The inverse linear map of `trivialLieAlgebraCochainEquiv I M 𝔤 k` is
+`trivialLieAlgebraConstCochain I M 𝔤 k`. -/
+@[simp]
+theorem trivialLieAlgebraCochainEquiv_symm_toLinearMap (k : ℕ) :
+    (trivialLieAlgebraCochainEquiv I M 𝔤 k).symm.toLinearMap =
+      trivialLieAlgebraConstCochain I M 𝔤 k :=
+  (rfl)
+
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
 /-- Evaluating `trivialLieAlgebraCochainEquiv I M 𝔤 k φ` on `ξ : Fin k → 𝔤` evaluates `φ` at
 `default` on `ξ`. -/
 @[simp]
@@ -148,21 +281,18 @@ theorem trivialLieAlgebraCochainEquiv_apply (k : ℕ)
       fun x ↦ Bundle.Trivial M 𝔤 x [⋀^Fin k]→L[ℝ] ℝ⟯)
     (ξ : Fin k → 𝔤) :
     trivialLieAlgebraCochainEquiv I M 𝔤 k φ ξ =
-      (TrivialLieModule.equiv ℝ 𝔤 ℝ).symm (φ default fun i ↦ ξ i) := by
-  simp [trivialLieAlgebraCochainEquiv, trivialLieAlgebraRestrictEquiv]
+      (TrivialLieModule.equiv ℝ 𝔤 ℝ).symm (φ default fun i ↦ ξ i) :=
+  trivialLieAlgebraEvalCochain_apply I M 𝔤 default k φ ξ
 
+omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
 /-- The inverse of `trivialLieAlgebraCochainEquiv I M 𝔤 k` constructs the constant alternating
 section determined by a Lie-algebra cochain. -/
 @[simp]
 theorem trivialLieAlgebraCochainEquiv_symm_apply (k : ℕ)
     (α : 𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) (x : M) (v : Fin k → 𝔤) :
     ((trivialLieAlgebraCochainEquiv I M 𝔤 k).symm α) x v =
-      TrivialLieModule.equiv ℝ 𝔤 ℝ (α v) := by
-  have h2 := congrArg (fun ψ ↦ (TrivialLieModule.equiv ℝ 𝔤 ℝ) (ψ v))
-    ((trivialLieAlgebraCochainEquiv I M 𝔤 k).apply_symm_apply α)
-  rw [trivialLieAlgebraCochainEquiv_apply, LinearEquiv.apply_symm_apply,
-    ← Unique.eq_default x] at h2
-  exact h2
+      TrivialLieModule.equiv ℝ 𝔤 ℝ (α v) :=
+  trivialLieAlgebraConstCochain_apply I M 𝔤 k α x v
 
 /-- Under `trivialLieAlgebraCochainEquiv`, the algebroid exterior derivative on
 `trivialLieAlgebra I M 𝔤` corresponds to the Lie-algebra Chevalley–Eilenberg differential `d`. -/
@@ -171,21 +301,8 @@ theorem trivialLieAlgebraCochainEquiv_extDeriv (k : ℕ)
       fun x ↦ Bundle.Trivial M 𝔤 x [⋀^Fin k]→L[ℝ] ℝ⟯) :
     trivialLieAlgebraCochainEquiv I M 𝔤 (k + 1) ((trivialLieAlgebra I M 𝔤).extDeriv k φ) =
       TauCeti.LieModule.Cohomology.d ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ) k
-        (trivialLieAlgebraCochainEquiv I M 𝔤 k φ) := by
-  have h1 :
-      AlternatingMap.restrictScalars ℝ
-          ((trivialLieAlgebra I M 𝔤).cochainEquiv (k + 1)
-            ((trivialLieAlgebra I M 𝔤).extDeriv k φ)) =
-        TauCeti.LieModule.Cohomology.d ℝ (trivialLieAlgebra I M 𝔤).Sections C^∞⟮I, M; ℝ⟯ k
-          (AlternatingMap.restrictScalars ℝ ((trivialLieAlgebra I M 𝔤).cochainEquiv k φ)) :=
-    (trivialLieAlgebra I M 𝔤).restrictScalars_cochainEquiv_extDeriv k φ
-  have h2 := TauCeti.LieModule.Cohomology.cochainMap_d
-    (trivialLieAlgebraFunctionEquiv I M 𝔤).toLinearMap
-    (trivialLieAlgebraEvalEquiv I M 𝔤).symm.toLieHom
-    (trivialLieAlgebraFunctionEquiv_lie I M 𝔤) k
-    (AlternatingMap.restrictScalars ℝ ((trivialLieAlgebra I M 𝔤).cochainEquiv k φ))
-  simpa [trivialLieAlgebraCochainEquiv, trivialLieAlgebraRestrictEquiv,
-    TauCeti.LieModule.Cohomology.cochainEquiv_toLinearMap] using (congrArg _ h1).trans h2
+        (trivialLieAlgebraCochainEquiv I M 𝔤 k φ) :=
+  trivialLieAlgebraEvalCochain_extDeriv I M 𝔤 default k φ
 
 end Point
 
@@ -195,9 +312,26 @@ universe uM uG
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] (I : ModelWithCorners ℝ E H) (M : Type uM) [TopologicalSpace M]
-  [ChartedSpace H M] [Unique M] [IsManifold I ∞ M] (𝔤 : Type uG) [LieRing 𝔤] [LieAlgebra ℝ 𝔤]
+  [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M] (𝔤 : Type uG) [LieRing 𝔤] [LieAlgebra ℝ 𝔤]
   [TopologicalSpace 𝔤] [IsTopologicalAddGroup 𝔤] [ContinuousSMul ℝ 𝔤] [T2Space 𝔤]
   [FiniteDimensional ℝ 𝔤]
+
+private abbrev uliftLinearMap (𝔤 : Type uG) [LieRing 𝔤] [LieAlgebra ℝ 𝔤] (k : ℕ) :
+    (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) →ₗ[ℝ]
+      ULift.{uM, uG} (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) :=
+  ULift.moduleEquiv.symm.toLinearMap
+
+private abbrev downLinearMap (𝔤 : Type uG) [LieRing 𝔤] [LieAlgebra ℝ 𝔤] (k : ℕ) :
+    ULift.{uM, uG} (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) →ₗ[ℝ]
+      (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) :=
+  ULift.moduleEquiv.toLinearMap
+
+private abbrev uliftD (𝔤 : Type uG) [LieRing 𝔤] [LieAlgebra ℝ 𝔤] (k : ℕ) :
+    ULift.{uM, uG} (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) →ₗ[ℝ]
+      ULift.{uM, uG} (𝔤 [⋀^Fin (k + 1)]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ) :=
+  uliftLinearMap.{uM, uG} 𝔤 (k + 1) ∘ₗ
+    TauCeti.LieModule.Cohomology.d ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ) k ∘ₗ
+    downLinearMap.{uM, uG} 𝔤 k
 
 private def uliftCochainComplexXIso (𝔤 : Type uG) [LieRing 𝔤] [LieAlgebra ℝ 𝔤] (k : ℕ) :
     (((ModuleCat.uliftFunctor.{uM, uG} ℝ).mapHomologicalComplex (ComplexShape.up ℕ)).obj
@@ -205,95 +339,217 @@ private def uliftCochainComplexXIso (𝔤 : Type uG) [LieRing 𝔤] [LieAlgebra 
         ModuleCat.of ℝ (ULift.{uM, uG} (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ)) :=
   Iso.refl _
 
-private theorem uliftCochainComplexXIso_inv_apply (𝔤 : Type uG) [LieRing 𝔤] [LieAlgebra ℝ 𝔤]
-    (k : ℕ) (x : ULift.{uM, uG} (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ)) :
-    (uliftCochainComplexXIso.{uM, uG} 𝔤 k).inv x = x := rfl
+@[reassoc]
+private theorem uliftCochainComplex_d_succ (𝔤 : Type uG) [LieRing 𝔤] [LieAlgebra ℝ 𝔤] (k : ℕ) :
+    (((ModuleCat.uliftFunctor.{uM, uG} ℝ).mapHomologicalComplex (ComplexShape.up ℕ)).obj
+        (TauCeti.LieModule.Cohomology.cochainComplex ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ))).d k (k + 1) ≫
+      (uliftCochainComplexXIso.{uM, uG} 𝔤 (k + 1)).hom =
+      (uliftCochainComplexXIso.{uM, uG} 𝔤 k).hom ≫
+        ModuleCat.ofHom (uliftD.{uM, uG} 𝔤 k) := by
+  rw [Functor.mapHomologicalComplex_obj_d, ModuleCat.uliftFunctor_map]
+  simp only [uliftCochainComplexXIso, Iso.refl_hom,
+    TauCeti.LieModule.Cohomology.cochainComplex_d_succ]
+  -- `uliftCochainComplexXIso` is `Iso.refl _` and `cochainComplex.X` / `ModuleCat.ofHom` reduce
+  -- definitionally to `uliftD`.
+  rfl
+
+/-- Evaluating at `x : M` as a morphism of Chevalley–Eilenberg cochain complexes from
+`(trivialLieAlgebra I M 𝔤).cochainComplex` to the universe lift of the Lie-algebra
+Chevalley–Eilenberg cochain complex of `𝔤` with trivial coefficients `ℝ`. -/
+def trivialLieAlgebraEvalCochainComplexHom (x : M) :
+    (trivialLieAlgebra I M 𝔤).cochainComplex ⟶
+      ((ModuleCat.uliftFunctor.{uM, uG} ℝ).mapHomologicalComplex (ComplexShape.up ℕ)).obj
+        (TauCeti.LieModule.Cohomology.cochainComplex ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ)) :=
+  CochainComplex.ofHomOfIso
+    (trivialLieAlgebra I M 𝔤).cochainComplexXIso
+    (uliftCochainComplexXIso.{uM, uG} 𝔤)
+    (fun k ↦ ModuleCat.ofHom ((trivialLieAlgebra I M 𝔤).extDeriv k))
+    (fun k ↦ ModuleCat.ofHom (uliftD.{uM, uG} 𝔤 k))
+    (trivialLieAlgebra I M 𝔤).cochainComplex_d_succ
+    (uliftCochainComplex_d_succ.{uM, uG} 𝔤)
+    (fun k ↦ ModuleCat.ofHom
+      ((uliftLinearMap.{uM, uG} 𝔤 k).comp (trivialLieAlgebraEvalCochain I M 𝔤 x k)))
+    fun k ↦ by
+      ext φ : 2
+      exact congrArg ULift.up (trivialLieAlgebraEvalCochain_extDeriv I M 𝔤 x k φ).symm
+
+/-- On degree-`k` components, `(trivialLieAlgebraEvalCochainComplexHom I M 𝔤 x).f k` lifts
+`trivialLieAlgebraEvalCochain I M 𝔤 x k` applied to `cochainComplexXIso.hom`. -/
+@[simp]
+theorem trivialLieAlgebraEvalCochainComplexHom_f_apply (x : M) (k : ℕ)
+    (φ : (trivialLieAlgebra I M 𝔤).cochainComplex.X k) :
+    dsimp% only [Functor.mapHomologicalComplex_obj_X]
+      ((trivialLieAlgebraEvalCochainComplexHom I M 𝔤 x).f k φ =
+        ULift.up (trivialLieAlgebraEvalCochain I M 𝔤 x k
+          (((trivialLieAlgebra I M 𝔤).cochainComplexXIso k).hom φ))) := by
+  simp [trivialLieAlgebraEvalCochainComplexHom, uliftCochainComplexXIso]
+  rfl
+
+/-- Extending Lie algebra cochains as constant sections, as a morphism of Chevalley–Eilenberg
+cochain complexes from the universe lift of the Lie-algebra Chevalley–Eilenberg cochain complex of
+`𝔤` with trivial coefficients `ℝ` to `(trivialLieAlgebra I M 𝔤).cochainComplex`. -/
+def trivialLieAlgebraConstCochainComplexHom :
+    ((ModuleCat.uliftFunctor.{uM, uG} ℝ).mapHomologicalComplex (ComplexShape.up ℕ)).obj
+        (TauCeti.LieModule.Cohomology.cochainComplex ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ)) ⟶
+      (trivialLieAlgebra I M 𝔤).cochainComplex :=
+  CochainComplex.ofHomOfIso
+    (uliftCochainComplexXIso.{uM, uG} 𝔤)
+    (trivialLieAlgebra I M 𝔤).cochainComplexXIso
+    (fun k ↦ ModuleCat.ofHom (uliftD.{uM, uG} 𝔤 k))
+    (fun k ↦ ModuleCat.ofHom ((trivialLieAlgebra I M 𝔤).extDeriv k))
+    (uliftCochainComplex_d_succ.{uM, uG} 𝔤)
+    (trivialLieAlgebra I M 𝔤).cochainComplex_d_succ
+    (fun k ↦ ModuleCat.ofHom
+      ((trivialLieAlgebraConstCochain I M 𝔤 k).comp (downLinearMap.{uM, uG} 𝔤 k)))
+    fun k ↦ by
+      ext α : 2
+      exact trivialLieAlgebraConstCochain_extDeriv I M 𝔤 k α.down
+
+/-- On degree-`k` components, `(trivialLieAlgebraConstCochainComplexHom I M 𝔤).f k` inserts
+`trivialLieAlgebraConstCochain I M 𝔤 k α.down` via `cochainComplexXIso.inv`. -/
+@[simp]
+theorem trivialLieAlgebraConstCochainComplexHom_f_apply (k : ℕ)
+    (α : ULift.{uM, uG} (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ)) :
+    dsimp% only [Functor.mapHomologicalComplex_obj_X]
+      ((trivialLieAlgebraConstCochainComplexHom I M 𝔤).f k α =
+        ((trivialLieAlgebra I M 𝔤).cochainComplexXIso k).inv
+          (trivialLieAlgebraConstCochain I M 𝔤 k α.down)) := by
+  simp [trivialLieAlgebraConstCochainComplexHom, uliftCochainComplexXIso]
+  rfl
+
+/-- Evaluation at `x : M` is a left inverse to constant-cochain extension at the cochain-complex
+level. -/
+@[simp]
+theorem trivialLieAlgebraConstCochainComplexHom_comp_eval (x : M) :
+    trivialLieAlgebraConstCochainComplexHom I M 𝔤 ≫
+        trivialLieAlgebraEvalCochainComplexHom I M 𝔤 x =
+      𝟙 _ :=
+  HomologicalComplex.hom_ext _ _ fun k ↦
+    ModuleCat.hom_ext <| LinearMap.ext fun α ↦ by
+      let η : 𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ := α.down
+      have h1 :
+          (trivialLieAlgebraConstCochainComplexHom I M 𝔤).f k α =
+            ((trivialLieAlgebra I M 𝔤).cochainComplexXIso k).inv
+              (trivialLieAlgebraConstCochain I M 𝔤 k η) :=
+        trivialLieAlgebraConstCochainComplexHom_f_apply I M 𝔤 k α
+      have h2 := trivialLieAlgebraEvalCochainComplexHom_f_apply I M 𝔤 x k
+        (((trivialLieAlgebra I M 𝔤).cochainComplexXIso k).inv
+          (trivialLieAlgebraConstCochain I M 𝔤 k η))
+      rw [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+        HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_apply]
+      change (trivialLieAlgebraEvalCochainComplexHom I M 𝔤 x).f k
+          ((trivialLieAlgebraConstCochainComplexHom I M 𝔤).f k α) = α
+      rw [h1, h2, Iso.inv_hom_id_apply, trivialLieAlgebraEvalCochain_constCochain]
+      rfl
 
 /-- Over a one-point manifold, the Chevalley–Eilenberg cochain complex of `trivialLieAlgebra I M 𝔤`
 is canonically isomorphic to the universe lift of the Lie-algebra Chevalley–Eilenberg cochain
 complex of `𝔤` with trivial coefficients `ℝ`. -/
-def trivialLieAlgebraCochainComplexIso :
+def trivialLieAlgebraCochainComplexIso [Unique M] :
     (trivialLieAlgebra I M 𝔤).cochainComplex ≅
       ((ModuleCat.uliftFunctor.{uM, uG} ℝ).mapHomologicalComplex (ComplexShape.up ℕ)).obj
-        (TauCeti.LieModule.Cohomology.cochainComplex ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ)) :=
-  HomologicalComplex.Hom.isoOfComponents
-    (fun k ↦ (trivialLieAlgebra I M 𝔤).cochainComplexXIso k ≪≫
-      ((trivialLieAlgebraCochainEquiv I M 𝔤 k).trans ULift.moduleEquiv.symm).toModuleIso ≪≫
-      (uliftCochainComplexXIso.{uM, uG} 𝔤 k).symm) <| by
-    rintro k _ rfl
-    simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc]
-    rw [(trivialLieAlgebra I M 𝔤).cochainComplex_d_succ_assoc k]
-    simp only [Functor.mapHomologicalComplex_obj_d,
-      TauCeti.LieModule.Cohomology.cochainComplex_d_succ]
-    refine ModuleCat.hom_ext <| LinearMap.ext fun φ ↦ ?_
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
-      LinearEquiv.toModuleIso_hom, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
-      ULift.moduleEquiv_symm_apply]
-    have h := trivialLieAlgebraCochainEquiv_extDeriv I M 𝔤 k
-      (((trivialLieAlgebra I M 𝔤).cochainComplexXIso k).hom φ)
-    exact congrArg ULift.up h.symm
+        (TauCeti.LieModule.Cohomology.cochainComplex ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ)) where
+  hom := trivialLieAlgebraEvalCochainComplexHom I M 𝔤 default
+  inv := trivialLieAlgebraConstCochainComplexHom I M 𝔤
+  hom_inv_id := HomologicalComplex.hom_ext _ _ fun k ↦
+    ModuleCat.hom_ext <| LinearMap.ext fun φ ↦ by
+      simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+        Functor.mapHomologicalComplex_obj_X,
+        trivialLieAlgebraEvalCochainComplexHom_f_apply,
+        trivialLieAlgebraConstCochainComplexHom_f_apply, HomologicalComplex.id_f,
+        ModuleCat.hom_id, LinearMap.id_apply]
+      exact (congrArg ((trivialLieAlgebra I M 𝔤).cochainComplexXIso k).inv
+        ((trivialLieAlgebraCochainEquiv I M 𝔤 k).left_inv
+          (((trivialLieAlgebra I M 𝔤).cochainComplexXIso k).hom φ))).trans
+        (Iso.hom_inv_id_apply ((trivialLieAlgebra I M 𝔤).cochainComplexXIso k) φ)
+  inv_hom_id := trivialLieAlgebraConstCochainComplexHom_comp_eval I M 𝔤 default
 
-/-- On degree-`k` components, `(trivialLieAlgebraCochainComplexIso I M 𝔤).hom.f k` lifts
-`trivialLieAlgebraCochainEquiv I M 𝔤 k` applied to `cochainComplexXIso.hom`. -/
-theorem trivialLieAlgebraCochainComplexIso_hom_f_apply (k : ℕ)
-    (x : (trivialLieAlgebra I M 𝔤).cochainComplex.X k) :
-    (trivialLieAlgebraCochainComplexIso I M 𝔤).hom.f k x =
-      ULift.up (trivialLieAlgebraCochainEquiv I M 𝔤 k
-        (((trivialLieAlgebra I M 𝔤).cochainComplexXIso k).hom x)) := by
-  simp only [trivialLieAlgebraCochainComplexIso, HomologicalComplex.Hom.isoOfComponents_hom_f,
-    Iso.trans_hom, Iso.symm_hom]
-  rw [ModuleCat.comp_apply, ModuleCat.comp_apply, LinearEquiv.toModuleIso_hom,
-    ModuleCat.ofHom_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
-    ULift.moduleEquiv_symm_apply, uliftCochainComplexXIso_inv_apply]
+/-- The forward morphism of `trivialLieAlgebraCochainComplexIso I M 𝔤` is evaluation at
+`default`. -/
+@[simp]
+theorem trivialLieAlgebraCochainComplexIso_hom [Unique M] :
+    (trivialLieAlgebraCochainComplexIso I M 𝔤).hom =
+      trivialLieAlgebraEvalCochainComplexHom I M 𝔤 default :=
+  (rfl)
 
-/-- On degree-`k` components, `(trivialLieAlgebraCochainComplexIso I M 𝔤).inv.f k` inserts
-`(trivialLieAlgebraCochainEquiv I M 𝔤 k).symm α.down` via `cochainComplexXIso.inv`. -/
-theorem trivialLieAlgebraCochainComplexIso_inv_f_apply (k : ℕ)
-    (α : ULift.{uM, uG} (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ)) :
-    (trivialLieAlgebraCochainComplexIso I M 𝔤).inv.f k α =
-      ((trivialLieAlgebra I M 𝔤).cochainComplexXIso k).inv
-        ((trivialLieAlgebraCochainEquiv I M 𝔤 k).symm α.down) := by
-  have h1 :
-      (trivialLieAlgebraCochainComplexIso I M 𝔤).inv.f k α =
-        ((trivialLieAlgebra I M 𝔤).cochainComplexXIso k).inv
-          (((trivialLieAlgebraCochainEquiv I M 𝔤 k).trans
-            ULift.moduleEquiv.symm).toModuleIso.inv α) := by
-    simp only [trivialLieAlgebraCochainComplexIso, HomologicalComplex.Hom.isoOfComponents_inv_f,
-      Iso.trans_inv, Iso.symm_inv, Category.assoc]
-    -- `uliftCochainComplexXIso` is `Iso.refl _`, identifying `(...).X k` with `ULift`.
-    rfl
-  rw [h1, LinearEquiv.toModuleIso_inv, ModuleCat.ofHom_apply]
-  simp
-
-/-- Evaluating `(trivialLieAlgebraCochainComplexIso I M 𝔤).hom.f k` on a section inserted via
-`cochainComplexXIso` gives `ULift.up` of `trivialLieAlgebraCochainEquiv I M 𝔤 k`. -/
-theorem trivialLieAlgebraCochainComplexIso_hom_f_inv_apply (k : ℕ)
-    (φ : Cₛ^∞⟮I; TrivialModel ℝ 𝔤 [⋀^Fin k]→L[ℝ] ℝ,
-      fun x ↦ Bundle.Trivial M 𝔤 x [⋀^Fin k]→L[ℝ] ℝ⟯) :
-    (trivialLieAlgebraCochainComplexIso I M 𝔤).hom.f k
-        (((trivialLieAlgebra I M 𝔤).cochainComplexXIso k).inv φ) =
-      ULift.up (trivialLieAlgebraCochainEquiv I M 𝔤 k φ) := by
-  rw [trivialLieAlgebraCochainComplexIso_hom_f_apply, Iso.inv_hom_id_apply]
-
-/-- Reading `(trivialLieAlgebraCochainComplexIso I M 𝔤).inv.f k α` through `cochainComplexXIso.hom`
-gives `(trivialLieAlgebraCochainEquiv I M 𝔤 k).symm α.down`. -/
-theorem cochainComplexXIso_hom_trivialLieAlgebraCochainComplexIso_inv_f (k : ℕ)
-    (α : ULift.{uM, uG} (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ)) :
-    ((trivialLieAlgebra I M 𝔤).cochainComplexXIso k).hom
-        ((trivialLieAlgebraCochainComplexIso I M 𝔤).inv.f k α) =
-      (trivialLieAlgebraCochainEquiv I M 𝔤 k).symm α.down := by
-  rw [trivialLieAlgebraCochainComplexIso_inv_f_apply, Iso.inv_hom_id_apply]
+/-- The inverse morphism of `trivialLieAlgebraCochainComplexIso I M 𝔤` is constant-cochain
+extension. -/
+@[simp]
+theorem trivialLieAlgebraCochainComplexIso_inv [Unique M] :
+    (trivialLieAlgebraCochainComplexIso I M 𝔤).inv =
+      trivialLieAlgebraConstCochainComplexHom I M 𝔤 :=
+  (rfl)
 
 /-- Over a one-point manifold, the `k`-th Lie algebroid cohomology of `trivialLieAlgebra I M 𝔤`
 is canonically isomorphic to the universe lift of the `k`-th Lie algebra cohomology of `𝔤` with
 trivial coefficients `ℝ`. -/
-def trivialLieAlgebraCohomologyIso (k : ℕ) :
+def trivialLieAlgebraCohomologyIso [Unique M] (k : ℕ) :
     (trivialLieAlgebra I M 𝔤).cohomology k ≅
       (ModuleCat.uliftFunctor.{uM, uG} ℝ).obj
         (TauCeti.LieModule.Cohomology.cohomology ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ) k) :=
   (HomologicalComplex.homologyFunctor _ _ k).mapIso (trivialLieAlgebraCochainComplexIso I M 𝔤) ≪≫
     ((TauCeti.LieModule.Cohomology.cochainComplex ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ)).sc k).mapHomologyIso
       (ModuleCat.uliftFunctor.{uM, uG} ℝ)
+
+/-- `trivialLieAlgebraCohomologyIso I M 𝔤 k` sends the cohomology class of a cycle `z` to the
+universe lift of the Lie-algebra cohomology class of the transferred cycle. -/
+@[simp]
+theorem trivialLieAlgebraCohomologyIso_hom_homologyπ [Unique M] (k : ℕ)
+    (z : (trivialLieAlgebra I M 𝔤).cochainComplex.cycles k) :
+    (trivialLieAlgebraCohomologyIso I M 𝔤 k).hom
+        ((trivialLieAlgebra I M 𝔤).cochainComplex.homologyπ k z) =
+      ULift.up
+        ((TauCeti.LieModule.Cohomology.cochainComplex ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ)).homologyπ k
+          (((TauCeti.LieModule.Cohomology.cochainComplex ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ)).sc k
+            |>.mapCyclesIso (ModuleCat.uliftFunctor.{uM, uG} ℝ)).hom
+            (HomologicalComplex.cyclesMap
+              (trivialLieAlgebraEvalCochainComplexHom I M 𝔤 default) k z)).down) := by
+  let C := TauCeti.LieModule.Cohomology.cochainComplex ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ)
+  let F := ModuleCat.uliftFunctor.{uM, uG} ℝ
+  have hcomp :
+      (trivialLieAlgebra I M 𝔤).cochainComplex.homologyπ k ≫
+          (HomologicalComplex.homologyMap
+            (trivialLieAlgebraEvalCochainComplexHom I M 𝔤 default) k ≫
+          ((C.sc k).mapHomologyIso F).hom) =
+        HomologicalComplex.cyclesMap (trivialLieAlgebraEvalCochainComplexHom I M 𝔤 default) k ≫
+          ((C.sc k).mapCyclesIso F).hom ≫ F.map (C.homologyπ k) :=
+    (HomologicalComplex.homologyπ_naturality_assoc
+      (trivialLieAlgebraEvalCochainComplexHom I M 𝔤 default) k
+      ((C.sc k).mapHomologyIso F).hom).trans
+      (congrArg (HomologicalComplex.cyclesMap
+        (trivialLieAlgebraEvalCochainComplexHom I M 𝔤 default) k ≫ ·)
+        ((C.sc k).homologyπ_comp_mapHomologyIso_hom F))
+  exact ConcreteCategory.congr_hom hcomp z
+
+/-- The inverse of `trivialLieAlgebraCohomologyIso I M 𝔤 k` sends the universe lift of the
+cohomology class of a cycle `z` to the cohomology class of the transferred cycle. -/
+@[simp]
+theorem trivialLieAlgebraCohomologyIso_inv_homologyπ [Unique M] (k : ℕ)
+    (z : (TauCeti.LieModule.Cohomology.cochainComplex ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ)).cycles k) :
+    (trivialLieAlgebraCohomologyIso I M 𝔤 k).inv
+        (ULift.up
+          ((TauCeti.LieModule.Cohomology.cochainComplex ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ)).homologyπ k
+            z)) =
+      (trivialLieAlgebra I M 𝔤).cochainComplex.homologyπ k
+        (HomologicalComplex.cyclesMap (trivialLieAlgebraConstCochainComplexHom I M 𝔤) k
+          (((TauCeti.LieModule.Cohomology.cochainComplex ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ)).sc k
+            |>.mapCyclesIso (ModuleCat.uliftFunctor.{uM, uG} ℝ)).inv (ULift.up z))) := by
+  let C := TauCeti.LieModule.Cohomology.cochainComplex ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ)
+  let F := ModuleCat.uliftFunctor.{uM, uG} ℝ
+  have hcomp :
+      F.map (C.homologyπ k) ≫
+          (((C.sc k).mapHomologyIso F).inv ≫
+          HomologicalComplex.homologyMap (trivialLieAlgebraConstCochainComplexHom I M 𝔤) k) =
+        ((C.sc k).mapCyclesIso F).inv ≫
+          HomologicalComplex.cyclesMap (trivialLieAlgebraConstCochainComplexHom I M 𝔤) k ≫
+          (trivialLieAlgebra I M 𝔤).cochainComplex.homologyπ k := by
+    refine (Category.assoc _ _ _).symm.trans ?_
+    refine (congrArg (· ≫ HomologicalComplex.homologyMap
+      (trivialLieAlgebraConstCochainComplexHom I M 𝔤) k)
+      ((C.sc k).map_homologyπ_comp_mapHomologyIso_inv F)).trans ?_
+    exact (Category.assoc _ _ _).trans (congrArg (((C.sc k).mapCyclesIso F).inv ≫ ·)
+      (HomologicalComplex.homologyπ_naturality (trivialLieAlgebraConstCochainComplexHom I M 𝔤) k))
+  exact ConcreteCategory.congr_hom hcomp (ULift.up z)
 
 end Complex
 

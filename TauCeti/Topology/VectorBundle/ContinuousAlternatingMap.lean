@@ -9,6 +9,7 @@ public import Mathlib.Topology.VectorBundle.Constructions
 public import Mathlib.Topology.VectorBundle.ContinuousAlternatingMap
 public import Mathlib.Topology.VectorBundle.Hom
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
+public import TauCeti.Topology.VectorBundle.Pullback
 
 /-!
 # Composition and paired wedges in alternating-bundle coordinates
@@ -29,8 +30,10 @@ the paired wedge of their coordinates with the pairing expressed in coordinates
 
 When the codomain is a fixed space, a fibre alternating map read in the trivialization at `x₀`
 is precomposed with the inverse, at its base point, of the trivialization of the domain bundle at
-`x₀` (`FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd`). This holds everywhere,
-with no base-set hypothesis.
+`x₀` (`FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd`). Along a continuous map
+`g : C(N, B)`, the fibre coordinate of an alternating map on the pullback bundle `g *ᵖ V` agrees
+with its coordinate in the original alternating-map bundle at `g x₀`
+(`FiberBundle.trivializationAt_pullbackContinuousAlternating_snd`).
 
 The coordinate maps are Mathlib's `ContinuousAlternatingMap.inCoordinates` and
 `ContinuousLinearMap.inCoordinates`.
@@ -146,5 +149,40 @@ theorem trivializationAt_continuousAlternatingMap_apply_snd (x₀ : B) {x : B}
       ω.compContinuousLinearMap ((trivializationAt F₁ V x₀).symmL 𝕜 x) := by
   ext v
   simp [trivializationAt_continuousAlternatingMap_apply, ContinuousAlternatingMap.inCoordinates]
+
+/-- For a continuous map `g` and alternating maps valued in a fixed normed space `F`, reading a
+continuous alternating fibre map on the pullback bundle `(g : N → B) *ᵖ V` in the trivialization at
+`x₀` agrees with reading it in the trivialization of the original alternating-map bundle at
+`g x₀`. -/
+theorem trivializationAt_pullbackContinuousAlternating_snd {N K : Type*} [TopologicalSpace N]
+    [FunLike K N B] [ContinuousMapClass K N B] (g : K) {x₀ x : N}
+    (φx : ((g : N → B) *ᵖ V) x [⋀^ι]→L[𝕜] F) :
+    (trivializationAt (F₁ [⋀^ι]→L[𝕜] F) (fun m ↦ V m [⋀^ι]→L[𝕜] F) (g x₀)
+        (TotalSpace.mk' (F₁ [⋀^ι]→L[𝕜] F)
+          (E := fun m ↦ V m [⋀^ι]→L[𝕜] F) (g x) φx)).2 =
+      (trivializationAt (F₁ [⋀^ι]→L[𝕜] F)
+        (fun y ↦ ((g : N → B) *ᵖ V) y [⋀^ι]→L[𝕜] F) x₀
+        (TotalSpace.mk' (F₁ [⋀^ι]→L[𝕜] F)
+          (E := fun y ↦ ((g : N → B) *ᵖ V) y [⋀^ι]→L[𝕜] F) x φx)).2 := by
+  let φx' : V (g x) [⋀^ι]→L[𝕜] F := φx
+  calc
+    (trivializationAt (F₁ [⋀^ι]→L[𝕜] F) (fun m ↦ V m [⋀^ι]→L[𝕜] F) (g x₀)
+        (TotalSpace.mk' (F₁ [⋀^ι]→L[𝕜] F)
+          (E := fun m ↦ V m [⋀^ι]→L[𝕜] F) (g x) φx)).2
+      = φx'.compContinuousLinearMap
+          ((trivializationAt F₁ V (g x₀)).symmL 𝕜 (g x)) :=
+        trivializationAt_continuousAlternatingMap_apply_snd (g x₀) φx'
+    _ = φx.compContinuousLinearMap
+          ((trivializationAt F₁ ((g : N → B) *ᵖ V) x₀).symmL 𝕜 x) := by
+        ext v
+        rw [ContinuousAlternatingMap.compContinuousLinearMap_apply φx',
+          ContinuousAlternatingMap.compContinuousLinearMap_apply φx]
+        refine congrArg φx (funext fun i ↦ ?_)
+        exact ((trivializationAt F₁ V (g x₀)).pullback_symmL_apply g x (v i)).symm
+    _ = (trivializationAt (F₁ [⋀^ι]→L[𝕜] F)
+          (fun y ↦ ((g : N → B) *ᵖ V) y [⋀^ι]→L[𝕜] F) x₀
+          (TotalSpace.mk' (F₁ [⋀^ι]→L[𝕜] F)
+            (E := fun y ↦ ((g : N → B) *ᵖ V) y [⋀^ι]→L[𝕜] F) x φx)).2 :=
+        (trivializationAt_continuousAlternatingMap_apply_snd x₀ φx).symm
 
 end FiberBundle

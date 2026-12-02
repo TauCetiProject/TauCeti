@@ -9,6 +9,10 @@ public import Mathlib.Geometry.Manifold.VectorBundle.ContinuousAlternatingMap
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Analysis.Calculus.ContDiff.ContinuousAlternatingMap
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
+public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
+public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+public import TauCeti.Topology.Algebra.Module.Alternating.Curry
+import Mathlib.Analysis.Normed.Module.Alternating.Curry
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import TauCeti.Geometry.Manifold.ContMDiff.ContinuousAlternatingMap
 import TauCeti.Topology.VectorBundle.ContinuousAlternatingMap
@@ -35,7 +39,14 @@ Given a `C^n` fibrewise bilinear pairing of target bundles, the fibrewise paired
 alternating-bundle sections on an arbitrary source vector bundle is again `C^n`
 (`ContMDiffWithinAt.pairedWedge_bundle`, `ContMDiffOn.pairedWedge_bundle`,
 `ContMDiffAt.pairedWedge_bundle`), computed in coordinates by
-`ContinuousAlternatingMap.inCoordinates_pairedWedge`.
+`ContinuousAlternatingMap.inCoordinates_pairedWedge`. For a pullback along a continuous map `g`
+that is `C^n` at `x₀`, `TauCeti.contMDiffAt_pullbackContinuousAlternating_iff` identifies pointwise
+`C^n` regularity of a family into `g *ᵖ (fun m ↦ V m [⋀^ι]→L[𝕜] G)` with that into
+`fun y ↦ (g *ᵖ V) y [⋀^ι]→L[𝕜] G`. On trivial domain bundles with constant codomain `F₂`,
+constant alternating maps define `C^n` sections both for arbitrary normed fibres
+(`TauCeti.contMDiff_const_continuousAlternatingMap_trivial`) and, over a complete field `𝕜`, for
+Hausdorff finite-dimensional topological-module fibres modeled on `TauCeti.TrivialModel`
+(`TauCeti.contMDiff_const_continuousAlternatingMap_trivialModel`).
 
 The coordinate-change proof follows Floris van Doorn's smooth Hom-bundle construction
 in `Mathlib.Geometry.Manifold.VectorBundle.Hom`, using the topological alternating-map
@@ -206,6 +217,45 @@ theorem contMDiffAt_continuousAlternatingMap_bundle_of_bilinear
 
 end Bilinear
 
+section CurryLeft
+
+variable [∀ x, IsTopologicalAddGroup (E₂ x)] [∀ x, ContinuousSMul 𝕜 (E₂ x)]
+
+/-- Fibrewise contraction (`ContinuousAlternatingMap.curryLeftTopological`) of a `C^n` family of
+bundle-valued alternating maps with a `C^n` section of the domain bundle `E₁` is `C^n` at `x₀`. -/
+theorem _root_.ContMDiffAt.curryLeftTopological_bundle {k : ℕ}
+    {φ : ∀ x, E₁ x [⋀^Fin (k + 1)]→L[𝕜] E₂ x} {a : ∀ x, E₁ x} {x₀ : B}
+    (hφ : ContMDiffAt IB (IB.prod 𝓘(𝕜, F₁ [⋀^Fin (k + 1)]→L[𝕜] F₂)) n
+      (fun x ↦ TotalSpace.mk' (F₁ [⋀^Fin (k + 1)]→L[𝕜] F₂)
+        (E := fun y ↦ E₁ y [⋀^Fin (k + 1)]→L[𝕜] E₂ y) x (φ x)) x₀)
+    (ha : ContMDiffAt IB (IB.prod 𝓘(𝕜, F₁)) n
+      (fun x ↦ TotalSpace.mk' F₁ x (a x)) x₀) :
+    ContMDiffAt IB (IB.prod 𝓘(𝕜, F₁ [⋀^Fin k]→L[𝕜] F₂)) n
+      (fun x ↦ TotalSpace.mk' (F₁ [⋀^Fin k]→L[𝕜] F₂)
+        (E := fun y ↦ E₁ y [⋀^Fin k]→L[𝕜] E₂ y) x ((φ x).curryLeftTopological (a x))) x₀ := by
+  have hφ' := (contMDiffAt_continuousAlternatingMap_bundle (E₁ := E₁) (E₂ := E₂) _).1 hφ
+  have ha' := (contMDiffAt_section_iff x₀).1 ha
+  rw [contMDiffAt_continuousAlternatingMap_bundle]
+  refine ⟨contMDiffAt_id, ?_⟩
+  refine (((ContinuousAlternatingMap.curryLeftLI (𝕜 := 𝕜) (E := F₁) (F := F₂)
+    (n := k)).toContinuousLinearMap.contDiff.comp_contMDiffAt hφ'.2).clm_apply
+      ha').congr_of_eventuallyEq ?_
+  let e₁ := trivializationAt F₁ E₁ x₀
+  filter_upwards [e₁.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt F₁ E₁ x₀)]
+    with y hy
+  ext w
+  have hhead : e₁.symmL 𝕜 y (e₁ ⟨y, a y⟩).2 = a y := by
+    rw [Trivialization.symmL_apply e₁ hy, e₁.symm_apply_apply_mk hy]
+  have hcons :
+      (fun i : Fin (k + 1) ↦ e₁.symmL 𝕜 y (Matrix.vecCons (e₁ ⟨y, a y⟩).2 w i)) =
+        Matrix.vecCons (a y) (fun j ↦ e₁.symmL 𝕜 y (w j)) := by
+    unfold Matrix.vecCons
+    rw [← Function.comp_def (e₁.symmL 𝕜 y), Fin.comp_cons, hhead]
+    rfl
+  simp [ContinuousAlternatingMap.inCoordinates, Function.comp_def, e₁, hcons]
+
+end CurryLeft
+
 section PairedWedge
 
 variable {E H M F₀ F₁ F₂ F₃ : Type*}
@@ -309,5 +359,103 @@ theorem _root_.ContMDiffAt.pairedWedge_bundle
 end Regularity
 
 end PairedWedge
+
+section Pullback
+
+variable {E' H' N K : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
+  {I' : ModelWithCorners 𝕜 E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- A family of alternating maps along a continuous map `g : K` that is `C^n` at `x₀` is `C^n` at
+`x₀` as a section of the pullback bundle `(g : N → B) *ᵖ (fun m ↦ E₁ m [⋀^ι]→L[𝕜] G)` if and
+only if it is `C^n` at `x₀` as a section of `fun y ↦ ((g : N → B) *ᵖ E₁) y [⋀^ι]→L[𝕜] G`. -/
+theorem contMDiffAt_pullbackContinuousAlternating_iff
+    [FunLike K N B] [ContinuousMapClass K N B]
+    (g : K) (φ : ∀ x : N, ((g : N → B) *ᵖ E₁) x [⋀^ι]→L[𝕜] G) {x₀ : N}
+    (hg : ContMDiffAt I' IB n g x₀) :
+    ContMDiffAt I' (I'.prod 𝓘(𝕜, F₁ [⋀^ι]→L[𝕜] G)) n
+        (fun x ↦ TotalSpace.mk' (F₁ [⋀^ι]→L[𝕜] G)
+          (E := (g : N → B) *ᵖ (fun m ↦ E₁ m [⋀^ι]→L[𝕜] G)) x (φ x)) x₀ ↔
+      ContMDiffAt I' (I'.prod 𝓘(𝕜, F₁ [⋀^ι]→L[𝕜] G)) n
+        (fun x ↦ TotalSpace.mk' (F₁ [⋀^ι]→L[𝕜] G)
+          (E := fun y ↦ ((g : N → B) *ᵖ E₁) y [⋀^ι]→L[𝕜] G) x (φ x)) x₀ := by
+  have hlhs :
+      ContMDiffAt I' (I'.prod 𝓘(𝕜, F₁ [⋀^ι]→L[𝕜] G)) n
+          (fun x ↦ TotalSpace.mk' (F₁ [⋀^ι]→L[𝕜] G)
+            (E := (g : N → B) *ᵖ (fun m ↦ E₁ m [⋀^ι]→L[𝕜] G)) x (φ x)) x₀ ↔
+        ContMDiffAt I' 𝓘(𝕜, F₁ [⋀^ι]→L[𝕜] G) n
+          (fun x ↦ (trivializationAt (F₁ [⋀^ι]→L[𝕜] G) (fun m ↦ E₁ m [⋀^ι]→L[𝕜] G) (g x₀)
+            (TotalSpace.mk' (F₁ [⋀^ι]→L[𝕜] G)
+              (E := fun m ↦ E₁ m [⋀^ι]→L[𝕜] G) (g x) (φ x))).2) x₀ := by
+    rw [Bundle.Pullback.contMDiffAt_iff g hg]
+    refine ⟨fun h ↦ (contMDiffAt_totalSpace_iff.1 h.2).2,
+      fun h ↦ ⟨contMDiffAt_id, contMDiffAt_totalSpace_iff.2 ⟨hg, h⟩⟩⟩
+  have htriv :
+      (fun x ↦ (trivializationAt (F₁ [⋀^ι]→L[𝕜] G) (fun m ↦ E₁ m [⋀^ι]→L[𝕜] G) (g x₀)
+          (TotalSpace.mk' (F₁ [⋀^ι]→L[𝕜] G)
+            (E := fun m ↦ E₁ m [⋀^ι]→L[𝕜] G) (g x) (φ x))).2) =
+        (fun x ↦ (trivializationAt (F₁ [⋀^ι]→L[𝕜] G)
+          (fun y ↦ ((g : N → B) *ᵖ E₁) y [⋀^ι]→L[𝕜] G) x₀
+          (TotalSpace.mk' (F₁ [⋀^ι]→L[𝕜] G)
+            (E := fun y ↦ ((g : N → B) *ᵖ E₁) y [⋀^ι]→L[𝕜] G) x (φ x))).2) :=
+    funext fun x ↦ FiberBundle.trivializationAt_pullbackContinuousAlternating_snd g (φ x)
+  rw [hlhs, contMDiffAt_section_iff x₀, htriv]
+
+end Pullback
+
+section TrivialDomain
+
+private theorem contMDiff_const_continuousAlternatingMap_of_symmL_eq
+    {W : Type*} [AddCommGroup W] [Module 𝕜 W] [TopologicalSpace W]
+    [TopologicalSpace (TotalSpace F₁ (Bundle.Trivial B W))]
+    [FiberBundle F₁ (Bundle.Trivial B W)] [VectorBundle 𝕜 F₁ (Bundle.Trivial B W)]
+    (c : W [⋀^ι]→L[𝕜] F₂)
+    (hL : ∀ x₀ : B, ∃ L : F₁ →L[𝕜] W, ∀ y : B,
+      (trivializationAt F₁ (Bundle.Trivial B W) x₀).symmL 𝕜 y = L) :
+    ContMDiff IB (IB.prod 𝓘(𝕜, F₁ [⋀^ι]→L[𝕜] F₂)) n
+      (fun y : B ↦ TotalSpace.mk' (F₁ [⋀^ι]→L[𝕜] F₂)
+        (E := fun z ↦ Bundle.Trivial B W z [⋀^ι]→L[𝕜] F₂) y c) := by
+  intro x₀
+  rw [contMDiffAt_section_iff]
+  obtain ⟨L, hLy⟩ := hL x₀
+  have hconst : ∀ y : B,
+      (trivializationAt (F₁ [⋀^ι]→L[𝕜] F₂)
+        (fun z ↦ Bundle.Trivial B W z [⋀^ι]→L[𝕜] F₂) x₀ ⟨y, c⟩).2 =
+        c.compContinuousLinearMap L := fun y ↦ by
+    rw [FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd, hLy y]
+  simp_rw [hconst]
+  exact contMDiffAt_const
+
+/-- A constant alternating map on a trivial bundle `Bundle.Trivial B F₁` with constant codomain
+`F₂` defines a `C^n` section of the alternating-map bundle. -/
+theorem contMDiff_const_continuousAlternatingMap_trivial (c : F₁ [⋀^ι]→L[𝕜] F₂) :
+    ContMDiff IB (IB.prod 𝓘(𝕜, F₁ [⋀^ι]→L[𝕜] F₂)) n
+      (fun y : B ↦ TotalSpace.mk' (F₁ [⋀^ι]→L[𝕜] F₂)
+        (E := fun z ↦ Bundle.Trivial B F₁ z [⋀^ι]→L[𝕜] F₂) y c) := by
+  refine contMDiff_const_continuousAlternatingMap_of_symmL_eq c fun x₀ ↦
+    ⟨ContinuousLinearMap.id 𝕜 F₁, fun y ↦ ?_⟩
+  ext v
+  simp [Bundle.Trivial.fiberBundle_trivializationAt']
+
+/-- Over a complete nontrivially normed field `𝕜`, a constant alternating map on a trivial
+Hausdorff finite-dimensional topological-module bundle `Bundle.Trivial B W` (modeled on
+`TrivialModel 𝕜 W`) with constant codomain `F₂` defines a `C^n` section of the alternating-map
+bundle. -/
+theorem contMDiff_const_continuousAlternatingMap_trivialModel
+    [CompleteSpace 𝕜]
+    {W : Type*} [AddCommGroup W] [Module 𝕜 W] [TopologicalSpace W]
+    [IsTopologicalAddGroup W] [ContinuousSMul 𝕜 W] [T2Space W] [FiniteDimensional 𝕜 W]
+    (c : W [⋀^ι]→L[𝕜] F₂) :
+    ContMDiff IB (IB.prod 𝓘(𝕜, TrivialModel 𝕜 W [⋀^ι]→L[𝕜] F₂)) n
+      (fun y : B ↦ TotalSpace.mk' (TrivialModel 𝕜 W [⋀^ι]→L[𝕜] F₂)
+        (E := fun z ↦ Bundle.Trivial B W z [⋀^ι]→L[𝕜] F₂) y c) := by
+  refine contMDiff_const_continuousAlternatingMap_of_symmL_eq c fun x₀ ↦
+    ⟨(TrivialModel.equiv 𝕜 W).symm.toContinuousLinearMap, fun y ↦ ?_⟩
+  ext v
+  simp only [TrivialModel.trivializationAt_eq]
+  rw [(TrivialModel.trivialization 𝕜 B W).symmL_apply (by simp),
+    TrivialModel.trivialization_symm_apply, ContinuousLinearEquiv.coe_coe]
+
+end TrivialDomain
 
 end TauCeti

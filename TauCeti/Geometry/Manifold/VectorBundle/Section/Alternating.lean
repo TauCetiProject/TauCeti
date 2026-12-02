@@ -20,6 +20,7 @@ import TauCeti.LinearAlgebra.Alternating.RestrictScalars
 import TauCeti.Topology.Algebra.Module.Alternating.Curry
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Assoc
 import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.VectorBundle.ContinuousAlternatingMap
 
 /-!
 # Sections of bundles of continuous alternating maps
@@ -47,7 +48,11 @@ bundle `Bundle.Trivial M 𝕜`). This file provides the algebraic and calculus o
 * the tensoriality equivalence `ContMDiffSection.evalAlternatingEquiv` identifying `C^n` sections
   of `fun x ↦ V x [⋀^ι]→L[ℝ] ℝ` on a finite-rank `C^n` real vector bundle over a
   finite-dimensional Hausdorff `C^n` manifold (`n ≤ ∞`) with `C^n(M)`-multilinear alternating maps
-  `Cₛ^n⟮I; F, V⟯ [⋀^ι]→ₗ[C^n⟮I, M; ℝ⟯] C^n⟮I, M; ℝ⟯`.
+  `Cₛ^n⟮I; F, V⟯ [⋀^ι]→ₗ[C^n⟮I, M; ℝ⟯] C^n⟮I, M; ℝ⟯`;
+* the pullback identification `ContMDiffSection.pullbackContinuousAlternatingEquiv` identifying
+  `C^n` sections of the pullback of `fun m ↦ V m [⋀^ι]→L[𝕜] G` along `g : C^n⟮I', N; I, M⟯` with
+  `C^n` sections of `fun x ↦ ((g : C(N, M)) *ᵖ V) x [⋀^ι]→L[𝕜] G`, and the open-subset
+  restriction map `ContMDiffSection.restrictContinuousAlternatingLinearMap`.
 
 The coordinate-smoothness proof for `ContMDiffSection.wedgeWith` delegates directly to
 `ContMDiffAt.pairedWedge_bundle` from
@@ -257,26 +262,7 @@ theorem add_cast_smul_apply {k l : ℕ} (h : k = l) (φ : Ω₂[k]) (c : 𝕜) (
 with a `C^n` section `a` of `V`. -/
 def interior {k : ℕ} (φ : Ω₂[k + 1]) (a : Cₛ^n⟮I; F, V⟯) : Ω₂[k] where
   toFun x := (φ x).curryLeftTopological (a x)
-  contMDiff_toFun x₀ := by
-    have hφ := (contMDiffAt_continuousAlternatingMap_bundle
-      (E₁ := V) (E₂ := V₂) _).1 (φ.contMDiff x₀)
-    have ha := (contMDiffAt_section_iff x₀).1 (a.contMDiff x₀)
-    rw [contMDiffAt_continuousAlternatingMap_bundle]
-    refine ⟨contMDiffAt_id, ?_⟩
-    refine (((ContinuousAlternatingMap.curryLeftLI (𝕜 := 𝕜) (E := F) (F := F₂)
-      (n := k)).toContinuousLinearMap.contDiff.comp_contMDiffAt hφ.2).clm_apply
-        ha).congr_of_eventuallyEq ?_
-    let e₁ := FiberBundle.trivializationAt F V x₀
-    filter_upwards [e₁.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt F V x₀)]
-      with y hy
-    ext w
-    have hcons :
-        (fun i : Fin (k + 1) ↦ e₁.symmL 𝕜 y (Matrix.vecCons (e₁ ⟨y, a y⟩).2 w i)) =
-          Matrix.vecCons (a y) (fun j ↦ e₁.symmL 𝕜 y (w j)) := by
-      ext i
-      refine Fin.cases ?_ (fun _ ↦ rfl) i
-      simp [e₁, Trivialization.symmL_apply e₁ hy, e₁.symm_apply_apply_mk hy]
-    simp [ContinuousAlternatingMap.inCoordinates, Function.comp_def, e₁, hcons]
+  contMDiff_toFun x₀ := (φ.contMDiff x₀).curryLeftTopological_bundle (a.contMDiff x₀)
 
 @[simp]
 theorem interior_apply {k : ℕ} (φ : Ω₂[k + 1]) (a : Cₛ^n⟮I; F, V⟯) (x : M) (v : Fin k → V x) :
@@ -977,5 +963,160 @@ theorem interior_ofAlternating {k : ℕ} (Φ : Alt[Fin (k + 1)]) (a : Cₛ^n⟮I
   eq_of_evalAlternating_eq (by simp)
 
 end Tensoriality
+
+noncomputable section Pullback
+
+variable {𝕜 E H M E' H' N : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+  {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
+  [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
+  {I' : ModelWithCorners 𝕜 E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {n : ℕ∞ω} {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [VectorBundle 𝕜 F V]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+variable (I I' n V G) in
+/-- `C^n` sections of the pullback of `fun m ↦ V m [⋀^ι]→L[𝕜] G` along `g : C^n⟮I', N; I, M⟯`
+identify `C^n(N)`-linearly with `C^n` sections of the alternating-map bundle on the pullback
+bundle `fun x ↦ ((g : C(N, M)) *ᵖ V) x [⋀^ι]→L[𝕜] G`. -/
+def pullbackContinuousAlternatingEquiv (g : C^n⟮I', N; I, M⟯) (ι : Type*) [Fintype ι] :
+    Cₛ^n⟮I'; F [⋀^ι]→L[𝕜] G, (g : C(N, M)) *ᵖ (fun m ↦ V m [⋀^ι]→L[𝕜] G)⟯ ≃ₗ[C^n⟮I', N; 𝕜⟯]
+      Cₛ^n⟮I'; F [⋀^ι]→L[𝕜] G, fun x ↦ ((g : C(N, M)) *ᵖ V) x [⋀^ι]→L[𝕜] G⟯ where
+  toFun φ :=
+    { toFun := fun x ↦ φ x
+      contMDiff_toFun := fun x₀ ↦
+        (TauCeti.contMDiffAt_pullbackContinuousAlternating_iff (g : C(N, M)) φ
+          g.contMDiff.contMDiffAt).1 (φ.contMDiff x₀) }
+  invFun ψ :=
+    { toFun := fun x ↦ ψ x
+      contMDiff_toFun := fun x₀ ↦
+        (TauCeti.contMDiffAt_pullbackContinuousAlternating_iff (g : C(N, M)) ψ
+          g.contMDiff.contMDiffAt).2 (ψ.contMDiff x₀) }
+  map_add' _ _ := rfl
+  map_smul' f φ := by
+    ext x v
+    simp only [RingHom.id_apply, smul_apply, ContinuousAlternatingMap.smul_apply]
+    -- The remaining fibre evaluation on `((g : C(N, M)) *ᵖ V) x` is definitionally `V (g x)`.
+    rfl
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- Applying `pullbackContinuousAlternatingEquiv` leaves the underlying fibre maps unchanged. -/
+@[simp]
+theorem pullbackContinuousAlternatingEquiv_apply (g : C^n⟮I', N; I, M⟯)
+    {ι : Type*} [Fintype ι]
+    (φ : Cₛ^n⟮I'; F [⋀^ι]→L[𝕜] G, (g : C(N, M)) *ᵖ (fun m ↦ V m [⋀^ι]→L[𝕜] G)⟯) (x : N) :
+    dsimp% only [ContinuousMap.coe_ofClass]
+      (pullbackContinuousAlternatingEquiv I I' n V G g ι φ x = φ x) := (rfl)
+
+/-- Applying the inverse of `pullbackContinuousAlternatingEquiv` leaves the underlying fibre maps
+unchanged. -/
+@[simp]
+theorem pullbackContinuousAlternatingEquiv_symm_apply (g : C^n⟮I', N; I, M⟯)
+    {ι : Type*} [Fintype ι]
+    (ψ : Cₛ^n⟮I'; F [⋀^ι]→L[𝕜] G, fun x ↦ ((g : C(N, M)) *ᵖ V) x [⋀^ι]→L[𝕜] G⟯) (x : N) :
+    dsimp% only [ContinuousMap.coe_ofClass]
+      ((pullbackContinuousAlternatingEquiv I I' n V G g ι).symm ψ x = ψ x) := (rfl)
+
+variable (I F n V G) in
+/-- Restriction of a `C^n` alternating-bundle section to an open subset
+`U : TopologicalSpace.Opens M`, as a `𝕜`-linear map into sections over the restricted domain
+bundle. -/
+def restrictContinuousAlternatingLinearMap (U : TopologicalSpace.Opens M) (ι : Type*)
+    [Fintype ι] :
+    Cₛ^n⟮I; F [⋀^ι]→L[𝕜] G, fun x ↦ V x [⋀^ι]→L[𝕜] G⟯ →ₗ[𝕜]
+      Cₛ^n⟮I; F [⋀^ι]→L[𝕜] G,
+        fun x : U ↦ ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) x [⋀^ι]→L[𝕜] G⟯ :=
+  ((pullbackContinuousAlternatingEquiv I I n V G
+      (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯) ι).toLinearMap.restrictScalars
+      𝕜).comp
+    (restrictLinearMap I (F [⋀^ι]→L[𝕜] G) n (fun x ↦ V x [⋀^ι]→L[𝕜] G) U)
+
+/-- Applying `restrictContinuousAlternatingLinearMap` leaves the underlying fibre maps
+unchanged. -/
+@[simp]
+theorem restrictContinuousAlternatingLinearMap_apply (U : TopologicalSpace.Opens M)
+    {ι : Type*} [Fintype ι]
+    (φ : Cₛ^n⟮I; F [⋀^ι]→L[𝕜] G, fun x ↦ V x [⋀^ι]→L[𝕜] G⟯) (x : U) :
+    dsimp% only [ContinuousMap.coe_mk]
+      (restrictContinuousAlternatingLinearMap I F n V G U ι φ x = φ (x : M)) := by
+  simp only [restrictContinuousAlternatingLinearMap, LinearMap.comp_apply,
+    LinearMap.restrictScalars_apply, LinearEquiv.coe_coe,
+    pullbackContinuousAlternatingEquiv_apply
+      (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯)]
+  rw [restrictLinearMap_apply]
+  exact ContMDiffSection.restrict_apply φ U x
+
+/-- Restricting a scalar-function multiple of an alternating section restricts both the function
+and the section. -/
+@[simp]
+theorem restrictContinuousAlternatingLinearMap_smul_function
+    (U : TopologicalSpace.Opens M) {ι : Type*} [Fintype ι]
+    (f : C^n⟮I, M; 𝕜⟯)
+    (φ : Cₛ^n⟮I; F [⋀^ι]→L[𝕜] G, fun x ↦ V x [⋀^ι]→L[𝕜] G⟯) :
+    restrictContinuousAlternatingLinearMap I F n V G U ι (f • φ) =
+      f.comp (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯) •
+        restrictContinuousAlternatingLinearMap I F n V G U ι φ := by
+  ext x
+  simp only [restrictContinuousAlternatingLinearMap_apply, smul_apply, ContinuousMap.coe_mk]
+  -- Pullback fibres `((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) x` and `V (x : M)`
+  -- have definitionally equal `AddCommGroup`, `Module`, and `TopologicalSpace` instances.
+  rfl
+
+/-- Evaluating a restricted scalar alternating section on restricted sections agrees with
+precomposing the original evaluation by the open inclusion. -/
+@[simp]
+theorem evalAlternating_restrictContinuousAlternatingLinearMap
+    (U : TopologicalSpace.Opens M) {ι : Type*} [Fintype ι]
+    (φ : Cₛ^n⟮I; F [⋀^ι]→L[𝕜] 𝕜, fun x ↦ V x [⋀^ι]→L[𝕜] 𝕜⟯)
+    (s : ι → Cₛ^n⟮I; F, V⟯) :
+    dsimp% only [ContinuousMap.coe_mk]
+      ((restrictContinuousAlternatingLinearMap I F n V 𝕜 U ι φ).evalAlternating
+          (fun i ↦ (s i).restrict U) =
+        (φ.evalAlternating s).comp (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯)) := by
+  ext y
+  simp only [evalAlternating_apply, restrictContinuousAlternatingLinearMap_apply]
+  exact congrArg (φ (y : M)) (funext fun i ↦ restrict_apply (s i) U y)
+
+/-- Restricting a contraction with a section `a` restricts the alternating section and the
+contracting section. -/
+@[simp]
+theorem restrictContinuousAlternatingLinearMap_interior (U : TopologicalSpace.Opens M)
+    {k : ℕ}
+    (φ : Cₛ^n⟮I; F [⋀^Fin (k + 1)]→L[𝕜] G, fun x ↦ V x [⋀^Fin (k + 1)]→L[𝕜] G⟯)
+    (a : Cₛ^n⟮I; F, V⟯) :
+    restrictContinuousAlternatingLinearMap I F n V G U (Fin k) (φ.interior a) =
+      (restrictContinuousAlternatingLinearMap I F n V G U (Fin (k + 1)) φ).interior
+        (a.restrict U) := by
+  ext x
+  simp only [restrictContinuousAlternatingLinearMap_apply, interior_apply', ContinuousMap.coe_mk,
+    restrict_apply]
+  -- Pullback fibres `((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) x` and `V (x : M)`
+  -- have definitionally equal `AddCommGroup`, `Module`, and `TopologicalSpace` instances.
+  rfl
+
+/-- Restricting a scalar fibrewise wedge product is the wedge product of the restrictions. -/
+@[simp]
+theorem restrictContinuousAlternatingLinearMap_wedge
+    {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+    {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞ω} {V : M → Type*}
+    [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+    [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+    (U : TopologicalSpace.Opens M) {k l : ℕ}
+    (φ : Cₛ^n⟮I; F [⋀^Fin k]→L[ℝ] ℝ, fun x ↦ V x [⋀^Fin k]→L[ℝ] ℝ⟯)
+    (ψ : Cₛ^n⟮I; F [⋀^Fin l]→L[ℝ] ℝ, fun x ↦ V x [⋀^Fin l]→L[ℝ] ℝ⟯) :
+    restrictContinuousAlternatingLinearMap I F n V ℝ U (Fin (k + l)) (φ.wedge ψ) =
+      (restrictContinuousAlternatingLinearMap I F n V ℝ U (Fin k) φ).wedge
+        (restrictContinuousAlternatingLinearMap I F n V ℝ U (Fin l) ψ) := by
+  ext x
+  simp only [restrictContinuousAlternatingLinearMap_apply, wedge_apply]
+  -- Pullback fibres `((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) x` and `V (x : M)`
+  -- have definitionally equal `AddCommGroup`, `Module`, and `TopologicalSpace` instances.
+  rfl
+
+end Pullback
 
 end ContMDiffSection
