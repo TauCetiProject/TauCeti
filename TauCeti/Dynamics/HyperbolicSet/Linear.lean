@@ -23,14 +23,18 @@ a uniform exponential rate
 (`ContinuousLinearEquiv.isHyperbolicSet_singleton_zero_toContDiffDiffeomorph`).
 No nonempty set is hyperbolic when `A` has a real eigenvalue `±1`
 (`ContinuousLinearEquiv.not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_smul`): the orbit
-of an eigenvector under `A` and `A⁻¹` has constant norm.
+of an eigenvector under `A` and `A⁻¹` has constant norm. For every hyperbolic splitting of a set
+for `A`, a vector is stable exactly when its forward orbit under `A` is bounded, and unstable
+exactly when its backward orbit is bounded
+(`ContinuousLinearEquiv.mem_stable_iff_exists_bound_norm_iterate`,
+`ContinuousLinearEquiv.mem_unstable_iff_exists_bound_norm_iterate`).
 
 These are partial linear instances of the criterion that a fixed point `p` of a diffeomorphism `f`
 is hyperbolic exactly when `Df_p` has no eigenvalue of modulus `1`: the first produces a
 hyperbolic set from an invariant splitting with exponential bounds, the second rules out
 hyperbolicity for a real eigenvalue `±1`. Non-real eigenvalues of modulus `1` and the spectral form
 of the criterion are not covered here. The diagonal maps `diag(2, 1/2)` and `diag(2, 1)` of `ℝ²`
-are worked out in `TauCeti/Examples/Dynamics/HyperbolicSet/Linear.lean`.
+are worked out in `TauCeti/Examples/Dynamics/HyperbolicSet/Linear/`.
 
 ## References
 
@@ -51,11 +55,30 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
 /-- The norm of the derivative of an iterate of `A`, applied to a tangent vector, is the norm of
 the iterate in `F`. -/
-private theorem norm_mfderiv_iterate_apply (A : F ≃L[ℝ] F) (n : ℕ) (x : F)
+theorem norm_mfderiv_iterate_apply (A : F ≃L[ℝ] F) (n : ℕ) (x : F)
     (v : TangentSpace 𝓘(ℝ, F) x) :
     ‖mfderiv 𝓘(ℝ, F) 𝓘(ℝ, F) (⇑A)^[n] x v‖ = ‖(⇑A)^[n] v‖ := by
   rw [← coe_coe, norm_tangentSpace_vectorSpace, NormedSpace.fromTangentSpace_apply,
     ContinuousLinearMap.mfderiv_iterate_apply]
+
+/-- **The stable subspace of a linear map.** For every hyperbolic splitting of a set for `A`, a
+vector is stable exactly when its forward orbit under `A` is bounded. -/
+theorem mem_stable_iff_exists_bound_norm_iterate (A : F ≃L[ℝ] F) {Λ : Set F}
+    (S : HyperbolicSplitting 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) Λ) (x : Λ)
+    (v : TangentSpace 𝓘(ℝ, F) (x : F)) :
+    v ∈ S.stable x ↔ ∃ B : ℝ, ∀ n : ℕ, ‖(⇑A)^[n] v‖ ≤ B := by
+  rw [S.mem_stable_iff_exists_bound_norm_mfderiv_iterate, coe_toContDiffDiffeomorph]
+  simp only [norm_mfderiv_iterate_apply]
+
+/-- **The unstable subspace of a linear map.** For every hyperbolic splitting of a set mapped into
+itself by `A⁻¹`, a vector is unstable exactly when its backward orbit under `A` is bounded. -/
+theorem mem_unstable_iff_exists_bound_norm_iterate (A : F ≃L[ℝ] F) {Λ : Set F}
+    (S : HyperbolicSplitting 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) Λ) (hΛ : MapsTo A.symm Λ Λ)
+    (x : Λ) (v : TangentSpace 𝓘(ℝ, F) (x : F)) :
+    v ∈ S.unstable x ↔ ∃ B : ℝ, ∀ n : ℕ, ‖(⇑A.symm)^[n] v‖ ≤ B := by
+  rw [S.mem_unstable_iff_exists_bound_norm_mfderiv_iterate
+    (by rwa [coe_toContDiffDiffeomorph_symm]), coe_toContDiffDiffeomorph_symm]
+  simp only [norm_mfderiv_iterate_apply]
 
 /-- **Hyperbolic linear fixed points.** If `F` splits into complementary `A`-invariant subspaces
 `E^s` and `E^u` with `‖Aⁿ v‖ ≤ C λⁿ ‖v‖` on `E^s` and `‖A⁻ⁿ v‖ ≤ C λⁿ ‖v‖` on `E^u`, for some
