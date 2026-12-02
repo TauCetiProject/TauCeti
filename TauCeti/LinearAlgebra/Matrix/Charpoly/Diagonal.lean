@@ -24,7 +24,7 @@ entries of a diagonalisation are the characteristic roots of the matrix.
 
 ## Main results
 
-* `Matrix.eq_scalar_of_charpoly_eq_of_isSemisimple` — a semisimple matrix with the same
+* `Matrix.eq_scalar_of_charpoly_eq_of_isFinitelySemisimple` — a semisimple matrix with the same
   characteristic polynomial as a scalar matrix equals that scalar matrix.
 
 * `Matrix.roots_charpoly_diagonal` — the characteristic roots of a diagonal are its entries.
@@ -143,8 +143,9 @@ theorem eq_scalar_of_charpoly_eq_of_isFinitelySemisimple {A : Matrix ι ι R} {a
   have hn : IsNilpotent (A - scalar ι a) := by
     refine ⟨Fintype.card ι, ?_⟩
     simpa only [hc, aeval_X_pow] using aeval_self_charpoly (A - scalar ι a)
-  have he : toLinAlgEquiv' (scalar ι a) = algebraMap R (Module.End R (ι → R)) a :=
-    toLinAlgEquiv'.commutes a
+  have he : toLinAlgEquiv' (scalar ι a) = algebraMap R (Module.End R (ι → R)) a := by
+    change toLinAlgEquiv' (algebraMap R (Matrix ι ι R) a) = _
+    exact (toLinAlgEquiv' : Matrix ι ι R ≃ₐ[R] Module.End R (ι → R)).commutes a
   have hf : Module.End.IsFinitelySemisimple (toLinAlgEquiv' (A - scalar ι a)) := by
     rw [map_sub, he, Module.End.isFinitelySemisimple_sub_algebraMap_iff]
     exact hs
