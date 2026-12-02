@@ -11,6 +11,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Associated.Bilinear
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 import TauCeti.Geometry.Manifold.VectorBundle.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 
 /-!
 # The splitting of a half-spinor bundle by a smooth nonvanishing section
@@ -191,10 +192,9 @@ def halfSpinorProdDiffeomorph (hω : ω ≠ 0) (hu : ∀ x, u x ≠ 0)
       TotalSpace (ℂ × DeterminantModel 4) (Trivial X ℂ ×ᵇ s.determinantLine) :=
   -- The fibrewise splittings, read as real linear isomorphisms over the real base.
   bundleDiffeomorph (E₂ := Trivial X ℂ ×ᵇ s.determinantLine)
-    (fun x ↦ { (s.halfSpinorEquivProd h₂ hω (hu x)).toLinearEquiv.restrictScalars ℝ with
-      continuous_toFun := (s.halfSpinorEquivProd h₂ hω (hu x)).continuous
-      continuous_invFun := (s.halfSpinorEquivProd h₂ hω (hu x)).symm.continuous })
-    (contMDiff_totalSpaceMk_halfSpinorEquivProd (h₂ := h₂) hω hu hc)
+    (fun x ↦ (s.halfSpinorEquivProd h₂ hω (hu x)).restrictScalars' ℝ)
+    (by simpa only [ContinuousLinearEquiv.coe_restrictScalars'] using
+      contMDiff_totalSpaceMk_halfSpinorEquivProd (h₂ := h₂) hω hu hc)
 
 /-- The `C^n` bundle isomorphism `W^ε ≃ 1 ⊕ L` is the fibrewise splitting by the values of `u`. -/
 @[simp]
@@ -203,8 +203,9 @@ theorem halfSpinorProdDiffeomorph_apply (hω : ω ≠ 0) (hu : ∀ x, u x ≠ 0)
       fun x ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) x (u x))
     (z : TotalSpace (o.HalfSpinModel hQ b ρ hρ ε) (s.halfSpinorBundle o hQ b ρ hρ ε)) :
     s.halfSpinorProdDiffeomorph h₂ hω hu hc z =
-      ⟨z.proj, s.halfSpinorEquivProd h₂ hω (hu z.proj) z.snd⟩ :=
-  bundleDiffeomorph_apply _ _ z
+      ⟨z.proj, s.halfSpinorEquivProd h₂ hω (hu z.proj) z.snd⟩ := by
+  rw [halfSpinorProdDiffeomorph, bundleDiffeomorph_apply,
+    ContinuousLinearEquiv.coe_restrictScalars']
 
 /-- The inverse of the `C^n` bundle isomorphism `W^ε ≃ 1 ⊕ L` is the inverse of the fibrewise
 splitting by the values of `u`. -/
@@ -214,8 +215,9 @@ theorem halfSpinorProdDiffeomorph_symm_apply (hω : ω ≠ 0) (hu : ∀ x, u x �
       fun x ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) x (u x))
     (z : TotalSpace (ℂ × DeterminantModel 4) (Trivial X ℂ ×ᵇ s.determinantLine)) :
     (s.halfSpinorProdDiffeomorph h₂ hω hu hc).symm z =
-      ⟨z.proj, (s.halfSpinorEquivProd h₂ hω (hu z.proj)).symm z.snd⟩ :=
-  bundleDiffeomorph_symm_apply _ _ z
+      ⟨z.proj, (s.halfSpinorEquivProd h₂ hω (hu z.proj)).symm z.snd⟩ := by
+  rw [halfSpinorProdDiffeomorph, bundleDiffeomorph_symm_apply,
+    ContinuousLinearEquiv.coe_restrictScalars'_symm]
 
 /-- The underlying homeomorphism of the `C^n` bundle isomorphism `W^ε ≃ 1 ⊕ L` is the
 topological splitting `TauCeti.SpinCStructure.halfSpinorProdHomeomorph`. -/
