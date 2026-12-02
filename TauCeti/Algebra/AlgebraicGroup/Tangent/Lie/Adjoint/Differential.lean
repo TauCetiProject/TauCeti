@@ -24,7 +24,7 @@ the inclusion (`TauCeti.differential_corestrict_adjointComodule`).
 
 On the native counit-derivation Lie algebra, transport along `Derivation.cotangentDualLieEquiv`
 identifies the differential with `LieAlgebra.ad`
-(`TauCeti.Comodule.differential_adjointComodule_eq_ad`).
+(`TauCeti.differential_transport_adjointComodule_eq_ad`).
 
 ## References
 
@@ -118,17 +118,21 @@ theorem differential_adjointComodule_cotangentLinearEquiv
 /-- When the augmentation cotangent space is finite projective, the differentiated adjoint
 comodule, transported along `Derivation.cotangentDualLieEquiv` to the native counit-derivation
 Lie algebra, is `LieAlgebra.ad` (Milne, *Algebraic Groups*, Theorem 10.23). -/
-theorem Comodule.differential_adjointComodule_eq_ad :
+theorem differential_transport_adjointComodule_eq_ad :
     @Comodule.differential R H _ _ _ _ _ _
         (Comodule.Transport (C := H)
           (Derivation.cotangentDualLieEquiv (R := R) (H := H)).toLinearEquiv) =
       LieAlgebra.ad R (Derivation R H (Bialgebra.CounitAlgebra R H R)) := by
   refine DFunLike.ext _ _ fun d ↦ LinearMap.ext fun x ↦ ?_
   let e := Derivation.cotangentDualLieEquiv (R := R) (H := H)
-  have he : e ⁅e.symm d, e.symm x⁆ = ⁅d, x⁆ := by
-    rw [LieEquiv.map_lie, e.apply_symm_apply, e.apply_symm_apply]
-  rw [differential_transport, Derivation.differential_adjointComodule, LieAlgebra.ad_apply]
-  exact he
+  have hsymm : e.toLinearEquiv.symm x = e.symm x := by
+    rw [e.eq_symm_apply, ← LieEquiv.coe_toLinearEquiv, LinearEquiv.apply_symm_apply]
+  rw [Comodule.differential_transport, Derivation.differential_adjointComodule,
+    LieAlgebra.ad_apply]
+  calc
+    e.toLinearEquiv ⁅e.symm d, e.toLinearEquiv.symm x⁆ = e ⁅e.symm d, e.symm x⁆ := by
+      rw [LieEquiv.coe_toLinearEquiv, hsymm]
+    _ = ⁅d, x⁆ := by rw [LieEquiv.map_lie, e.apply_symm_apply, e.apply_symm_apply]
 
 /-- **The restricted adjoint representation differentiates to the bracket.** A tangent vector `d`
 of the closed subgroup cut out by `J` acts on `𝔤` by the bracket with its image in `𝔤` under the
