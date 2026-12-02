@@ -251,6 +251,12 @@ theorem ofContMDiff_apply {U : Opens X} (s : (x : U) → V x)
     (hs : ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : U ↦ TotalSpace.mk' F (x : X) (s x))) (x : U) :
     ofContMDiff s hs x = s x := (rfl)
 
+/-- The underlying section of `ofContMDiff s hs` is `s`. -/
+@[simp]
+theorem coe_ofContMDiff {U : Opens X} (s : (x : U) → V x)
+    (hs : ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : U ↦ TotalSpace.mk' F (x : X) (s x))) :
+    ⇑(ofContMDiff s hs) = s := (rfl)
+
 @[simp]
 theorem zero_apply {U : (Opens (TopCat.of X))ᵒᵖ} (x : ↥(unop U)) :
     (0 : (holomorphicSectionSheaf I F V).obj.obj U) x = 0 := (rfl)

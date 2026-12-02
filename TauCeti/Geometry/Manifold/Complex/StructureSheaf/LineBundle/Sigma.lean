@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Cech
-public import TauCeti.Geometry.Manifold.ContMDiff.Sigma
-public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
+public import TauCeti.Geometry.Manifold.VectorBundle.Pullback.Sigma
 public import TauCeti.Topology.Sheaves.Cech.DisjointUnion
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Opens
 
 /-!
 # Holomorphic sections over a disjoint union of complex manifolds
@@ -58,21 +58,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℂ E H)
   (F : Type*) [NormedAddCommGroup F] [NormedSpace ℂ F]
 
-/-- A section over an open set is holomorphic at a point exactly when any section of the whole
-bundle that agrees with it on the open set is holomorphic there. -/
-private theorem contMDiffAt_mk_subtype_iff {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-    {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
-    [FiberBundle F V] {U : Opens M} (s : (x : U) → V x) (σ : ∀ x, V x)
-    (hσ : ∀ x : U, σ x = s x) (x : U) :
-    ContMDiffAt I (I.prod 𝓘(ℂ, F)) ω (fun y : U ↦ TotalSpace.mk' F (y : M) (s y)) x ↔
-      ContMDiffAt I (I.prod 𝓘(ℂ, F)) ω (fun y ↦ TotalSpace.mk' F y (σ y)) x := by
-  have : (fun y : U ↦ TotalSpace.mk' F (y : M) (s y)) =
-      fun y : U ↦ TotalSpace.mk' F (y : M) (σ y) :=
-    funext fun y ↦ by rw [hσ]
-  rw [this]
-  exact contMDiffAt_subtype_iff (I := I) (I' := I.prod 𝓘(ℂ, F))
-    (f := fun y ↦ TotalSpace.mk' F y (σ y))
-
 variable {ι : Type} {X : ι → Type} [∀ i, TopologicalSpace (X i)] (V : (Σ i, X i) → Type)
 
 namespace holomorphicSectionSheaf
@@ -109,11 +94,6 @@ private def imageSection {i : ι} {W : Opens (X i)}
     (t : (x : W) → ((ContinuousMap.sigmaMk i : X i → Σ i, X i) *ᵖ V) x) (y : image i W) : V y :=
   imageValue V t y (exists_eq_and_mem y.property).1 (exists_eq_and_mem y.property).2
 
-private theorem imageSection_imageMk {i : ι} {W : Opens (X i)}
-    (t : (x : W) → ((ContinuousMap.sigmaMk i : X i → Σ i, X i) *ᵖ V) x) (x : W) :
-    imageSection V t (imageMk i W x) = t x :=
-  rfl
-
 private theorem restrictValue_imageSection {i : ι} {W : Opens (X i)}
     (t : (x : W) → ((ContinuousMap.sigmaMk i : X i → Σ i, X i) *ᵖ V) x) :
     restrictValue V (imageSection V t) = t :=
@@ -129,17 +109,6 @@ end holomorphicSectionSheaf
 variable [∀ i, ChartedSpace H (X i)] [TopologicalSpace (TotalSpace F V)]
   [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [∀ x, AddCommGroup (V x)]
 
-/-- A section of `V` over the whole disjoint union is holomorphic at `⟨i, x⟩` exactly when its
-pullback along the inclusion of `X i`, a section of `ι_i* V`, is holomorphic at `x`. -/
-private theorem contMDiffAt_section_sigma_iff_pullback {i : ι} {x : X i} {σ : ∀ y, V y} :
-    ContMDiffAt I (I.prod 𝓘(ℂ, F)) ω (fun y ↦ TotalSpace.mk' F y (σ y)) ⟨i, x⟩ ↔
-      ContMDiffAt I (I.prod 𝓘(ℂ, F)) ω (fun z ↦ (TotalSpace.mk' F z (σ ⟨i, z⟩) :
-        TotalSpace F ((ContinuousMap.sigmaMk i : X i → Σ i, X i) *ᵖ V))) x := by
-  rw [contMDiffAt_sigma_iff, Bundle.Pullback.contMDiffAt_iff _
-    ((contMDiff_sigmaMk (I := I) i).contMDiffAt)]
-  -- `Pullback.lift` sends `⟨z, σ ⟨i, z⟩⟩` to `⟨⟨i, z⟩, σ ⟨i, z⟩⟩` by definition.
-  exact (and_iff_right contMDiffAt_id).symm
-
 variable [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V]
 
 namespace holomorphicSectionSheaf
@@ -154,10 +123,10 @@ private theorem contMDiff_restrictValue {i : ι} {W : Opens (X i)}
   -- the section `s`, extended by zero to the whole disjoint union
   let σ : ∀ y, V y := fun y ↦ if h : y ∈ image i W then s ⟨y, h⟩ else 0
   intro x
-  refine (contMDiffAt_mk_subtype_iff I F (V := (ContinuousMap.sigmaMk i : X i → Σ i, X i) *ᵖ V) _
+  refine (contMDiffAt_mk_subtype_iff (V := (ContinuousMap.sigmaMk i : X i → Σ i, X i) *ᵖ V) _
     (fun z ↦ σ ⟨i, z⟩) (fun z ↦ dite_eq_left (imageMk i W z).property) x).2 ?_
-  refine (contMDiffAt_section_sigma_iff_pullback I F V).1 ?_
-  exact (contMDiffAt_mk_subtype_iff I F s σ (fun y ↦ dite_eq_left y.property) (imageMk i W x)).1
+  refine contMDiffAt_section_sigma_iff_pullback.1 ?_
+  exact (contMDiffAt_mk_subtype_iff s σ (fun y ↦ dite_eq_left y.property) (imageMk i W x)).1
     (contMDiff s _)
 
 /-- A section of `V` over `ι_i(W)` whose pullback along `ι_i` is holomorphic is holomorphic. -/
@@ -182,20 +151,11 @@ private theorem contMDiff_imageSection {i : ι} {W : Opens (X i)}
       -- the two zeros are the zero of `V ⟨i, z⟩`, the second seen as the fibre of `ι_i* V` at `z`
       rfl
   rintro ⟨_, x, hx, rfl⟩
-  refine (contMDiffAt_mk_subtype_iff I F _ σ (fun y ↦ dite_eq_left y.property) _).2 ?_
-  refine (contMDiffAt_section_sigma_iff_pullback I F V).2 ?_
+  refine (contMDiffAt_mk_subtype_iff _ σ (fun y ↦ dite_eq_left y.property) _).2 ?_
+  refine contMDiffAt_section_sigma_iff_pullback.2 ?_
   simp only [hστ]
-  exact (contMDiffAt_mk_subtype_iff I F t τ (fun z ↦ dite_eq_left z.property) ⟨x, hx⟩).1
+  exact (contMDiffAt_mk_subtype_iff t τ (fun z ↦ dite_eq_left z.property) ⟨x, hx⟩).1
     (contMDiff t _)
-
-omit [VectorBundle ℂ F V] in
-private theorem coe_ofContMDiff {M : Type} [TopologicalSpace M] [ChartedSpace H M]
-    {V : M → Type} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
-    [FiberBundle F V] [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V]
-    {U : Opens M} (s : (x : U) → V x)
-    (hs : ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : U ↦ TotalSpace.mk' F (x : M) (s x))) :
-    ⇑(ofContMDiff s hs) = s :=
-  funext (ofContMDiff_apply s hs)
 
 /-- The pullback along `ι_i` of holomorphic sections of `V` over `ι_i(W)`, as a linear
 equivalence with the holomorphic sections of `ι_i* V` over `W`. -/
@@ -207,9 +167,11 @@ private def sigmaRestrictEquiv (i : ι) (W : Opens (X i)) :
   invFun t := ofContMDiff (imageSection V t) (contMDiff_imageSection I F V t)
   map_add' _ _ := ext fun _ ↦ by
     simp only [ofContMDiff_apply, add_apply, restrictValue]
+    -- the addition of the fibre of `ι_i* V` at `x` is that of `V ⟨i, x⟩` by definition
     rfl
   map_smul' _ _ := ext fun _ ↦ by
     simp only [ofContMDiff_apply, smul_apply, restrictValue, RingHom.id_apply]
+    -- the scalar action on the fibre of `ι_i* V` at `x` is that on `V ⟨i, x⟩` by definition
     rfl
   left_inv s := ext fun y ↦ by
     simp only [ofContMDiff_apply, coe_ofContMDiff, imageSection_restrictValue]
