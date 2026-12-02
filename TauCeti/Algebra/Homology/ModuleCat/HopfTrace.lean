@@ -11,6 +11,8 @@ public import TauCeti.LinearAlgebra.Charpoly.Quotient
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Zeta
 public import TauCeti.LinearAlgebra.Trace.Exact
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.LinearAlgebra.Charpoly.Projective
 
 /-!
 # The Hopf trace formula and its determinant form
@@ -76,6 +78,19 @@ torsion of a mapping torus, agrees with the product over the homology. Together 
 trace–determinant formula on the homology (`LinearMap.subst_exp_mul_prod_even_eq_prod_odd`),
 this computes the homological zeta function `exp (∑ⱼ L j Xʲ / j)` of the action of `φ` on homology
 from the chain map alone (`ChainComplex.subst_exp_mul_prod_even_eq_prod_odd`).
+
+Evaluating the reversed polynomials at a scalar `t` gives
+`det (1 - t φₙ) = det (1 - t Hₙ(φ)) · det (1 - t φ | Bₙ) · det (1 - t φ | Bₘ)`
+(`HomologicalComplex.det_one_sub_smul_f_eq_mul`). For a bounded chain complex indexed by `ℤ` with
+`det (1 - t φᵢ) ≠ 0` in every degree, the boundary factors are nonzero and telescope in the
+alternating product, so
+
+```text
+∏ᵢ det (1 - t φᵢ) ^ (-1) ^ i = ∏ᵢ det (1 - t Hᵢ(φ)) ^ (-1) ^ i
+```
+
+(`ChainComplex.finprod_det_one_sub_smul_f_zpow_eq_finprod_homologyMap`), the form used for the
+torsion of the mapping cone of `1 - t φ`.
 
 ## References
 
@@ -237,6 +252,17 @@ theorem Hom.charpoly_boundaryMap_eq_one (φ : K ⟶ K) {i j : ι} [Module.Finite
     infer_instance
   exact charpoly_eq_one_of_subsingleton _
 
+/-- The determinant of `1 - t φ` on a finite-dimensional term `K.X n` is the product of those on
+the homology `Hₙ(K)`, on the boundaries `Bₙ = im (K.X p ⟶ K.X n)` and on the boundaries
+`Bₘ = im (K.X n ⟶ K.X m)`, where `p = c.prev n` and `m = c.next n`. -/
+theorem det_one_sub_smul_f_eq_mul (φ : K ⟶ K) {p n m : ι} (hp : c.prev n = p)
+    (hm : c.next n = m) [Module.Finite k (K.X n)] (t : k) :
+    LinearMap.det (1 - t • (φ.f n).hom) = LinearMap.det (1 - t • (homologyMap φ n).hom) *
+      LinearMap.det (1 - t • φ.boundaryMap p n) * LinearMap.det (1 - t • φ.boundaryMap n m) := by
+  simp only [← projectiveDet_eq_det, ← eval_projectiveCharpolyRev,
+    projectiveCharpolyRev_eq_reverse_charpoly, charpoly_f_eq_charpoly_homologyMap_mul φ hp hm,
+    reverse_mul_of_domain, eval_mul]
+
 end HomologicalComplex
 
 namespace ChainComplex
@@ -344,5 +370,55 @@ theorem subst_exp_mul_prod_even_eq_prod_odd [Algebra ℚ k] {n : ℕ} (hn : K.d 
       one_ne_zero)
   refine mul_right_cancel₀ hB' ?_
   linear_combination E * hC + B * hH
+
+end ChainComplex
+
+/-! ### Bounded complexes indexed by `ℤ` -/
+
+namespace ChainComplex
+
+open HomologicalComplex
+
+variable {k : Type u} [Field k] {K : ChainComplex (ModuleCat.{v} k) ℤ}
+  [∀ i, Module.Finite k (K.X i)]
+
+/-- **The Hopf trace formula for `det (1 - t φ)` on a bounded complex indexed by `ℤ`.** Let the
+terms of `K` be finite-dimensional, only finitely many of them nonzero, and let `φ` be a chain
+endomorphism with `det (1 - t φᵢ) ≠ 0` in every degree. Then the alternating products of the
+determinants of `1 - t φ` on the terms and on the homology of `K` agree:
+`∏ᵢ det (1 - t φᵢ) ^ (-1) ^ i = ∏ᵢ det (1 - t Hᵢ(φ)) ^ (-1) ^ i`. -/
+theorem finprod_det_one_sub_smul_f_zpow_eq_finprod_homologyMap (φ : K ⟶ K) (t : k)
+    (hK : {i | Module.finrank k (K.X i) ≠ 0}.Finite)
+    (ht : ∀ i, LinearMap.det (1 - t • (φ.f i).hom) ≠ 0) :
+    ∏ᶠ i : ℤ, LinearMap.det (1 - t • (φ.f i).hom) ^ (i.negOnePow : ℤ) =
+      ∏ᶠ i : ℤ, LinearMap.det (1 - t • (homologyMap φ i).hom) ^ (i.negOnePow : ℤ) := by
+  -- The factor of the boundaries `Bⱼ₋₁ = im (K.X j ⟶ K.X (j - 1))`.
+  set δ : ℤ → k := fun j ↦ LinearMap.det (1 - t • φ.boundaryMap j (j - 1))
+  have hδ' (j : ℤ) : LinearMap.det (1 - t • φ.boundaryMap (j + 1) j) = δ (j + 1) := by
+    -- The degrees `j + 1 - 1` and `j` are only propositionally equal.
+    have key : ∀ a, a = j → LinearMap.det (1 - t • φ.boundaryMap (j + 1) a) =
+        LinearMap.det (1 - t • φ.boundaryMap (j + 1) j) := by
+      rintro a rfl
+      rfl
+    exact (key _ (add_sub_cancel_right j 1)).symm
+  -- In degree `j` the determinant splits off the boundaries `Bⱼ` and `Bⱼ₋₁`, which telescope.
+  have hdeg (j : ℤ) : LinearMap.det (1 - t • (φ.f j).hom) =
+      LinearMap.det (1 - t • (homologyMap φ j).hom) * (δ (j + 1) * δ j) := by
+    rw [HomologicalComplex.det_one_sub_smul_f_eq_mul φ (p := j + 1) (m := j - 1) (by simp)
+      (by simp) t, hδ', mul_assoc]
+  have hsupp : Function.HasFiniteMulSupport δ :=
+    hK.subset <| Function.mulSupport_subset_iff'.2 fun j hj ↦ by
+      have : Subsingleton (K.X j) := (Module.finrank_eq_zero_iff_of_free k _).1 (by simpa using hj)
+      have : Subsingleton (LinearMap.range (K.d j (j - 1)).hom) := by
+        rw [Subsingleton.elim (K.d j (j - 1)).hom 0, LinearMap.range_zero]
+        infer_instance
+      exact LinearMap.det_eq_one_of_subsingleton _
+  have hδ₀ (j : ℤ) : δ j ≠ 0 := by
+    obtain ⟨j, rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by ring⟩
+    have := ht j
+    rw [hdeg] at this
+    exact (mul_ne_zero_iff.1 (mul_ne_zero_iff.1 this).2).1
+  simp only [hdeg]
+  exact TauCeti.finprod_mul_mul_add_one_zpow_negOnePow _ hsupp hδ₀
 
 end ChainComplex
