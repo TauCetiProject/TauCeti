@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Archimedean

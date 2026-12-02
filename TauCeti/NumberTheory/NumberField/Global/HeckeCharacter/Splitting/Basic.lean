@@ -119,6 +119,12 @@ theorem finiteComponent_apply_eq_one (hυ : υ.IsSplitting Φ) (v : HeightOneSpe
     exact FiniteAdeleRing.unitsOfAdicCompletion_mem_integralUnits_iff.2 hu)]
   simp
 
+/-- A splitting character has conductor exponent zero at every finite place. -/
+theorem conductorExponent_eq_zero (hυ : υ.IsSplitting Φ) (v : HeightOneSpectrum (𝓞 E)) :
+    υ.conductorExponent v = 0 :=
+  (conductorExponent_eq_zero_iff υ v).mpr fun _ hu ↦
+    hυ.finiteComponent_apply_eq_one v ((v.mem_unitFiltration_zero_adicCompletion_iff).mp hu)
+
 /-- **The component of a splitting character at an infinite place** `w` is `z ↦ Φ_w(z) / |z|`. -/
 theorem infiniteComponent_apply (hυ : υ.IsSplitting Φ) (w : InfinitePlace E)
     (z : w.Completionˣ) :
