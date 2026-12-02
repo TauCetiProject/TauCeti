@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
 
+import TauCeti.Algebra.Polynomial.Eval.Degree
+import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
 
 /-!
@@ -30,7 +32,8 @@ bialternant formula (`TauCeti.rootCoeffEval_monicSchurPoly_mul_det`) over any co
 `rootCoeffEval (univ.val.map r) (monicSchurPoly R₀ l) * (vandermonde r).det = det (r i ^ l j)`.
 
 Over a field `K`, multiplying by Lagrange interpolation basis polynomials and summing over `i`
-yields the scaling identity (`TauCeti.sum_lagrange_basis_mul_rootCoeffEval_monicSchurPoly`):
+yields the scaling identity
+(`TauCeti.sum_aeval_lagrangeBasis_mul_rootCoeffEval_monicSchurPoly`):
 
 `∑ i, aeval (X * C (r i)) (Lagrange.basis univ r i) * s_l(r₁, …, X rᵢ, …, rₐ) =
   C (s_l(r)) * ∑ j, X ^ l j`.
@@ -45,8 +48,8 @@ yields the scaling identity (`TauCeti.sum_lagrange_basis_mul_rootCoeffEval_monic
   to the multiset of roots.
 * `TauCeti.rootCoeffEval_monicSchurPoly_mul_det`: division-free bialternant formula over any
   commutative `R₀`-algebra `R`.
-* `TauCeti.sum_lagrange_basis_mul_rootCoeffEval_monicSchurPoly`: Lagrange–Schur scaling identity
-  in `K[X]` for distinct roots `r : Fin a ↪ K` over a field `K`.
+* `TauCeti.sum_aeval_lagrangeBasis_mul_rootCoeffEval_monicSchurPoly`: Lagrange–Schur scaling
+  identity in `K[X]` for distinct roots `r : Fin a ↪ K` over a field `K`.
 
 ## Provenance
 
@@ -80,8 +83,7 @@ def monicSchurPoly (R₀ : Type*) [CommRing R₀] {a : ℕ} (l : Fin a → ℕ) 
 /-- Definitional expansion of `monicSchurPoly R₀ l` as a determinant of remainder coefficients. -/
 theorem monicSchurPoly_def (R₀ : Type*) [CommRing R₀] {a : ℕ} (l : Fin a → ℕ) :
     monicSchurPoly R₀ l =
-      (Matrix.of fun k j : Fin a ↦ (X ^ l j %ₘ freeMonic R₀ a).coeff k.val).det := by
-  unfold monicSchurPoly; rfl
+      (Matrix.of fun k j : Fin a ↦ (X ^ l j %ₘ freeMonic R₀ a).coeff k.val).det := (rfl)
 
 /-- Evaluation of `MvPolynomial (Fin a) R₀` at the coefficients of degree `< a` of the monic
 polynomial `∏ t ∈ s, (X - C t)`. -/
@@ -93,8 +95,7 @@ def rootCoeffEval {a : ℕ} {R₀ R : Type*} [CommSemiring R₀] [CommRing R] [A
 theorem rootCoeffEval_def {a : ℕ} {R₀ R : Type*} [CommSemiring R₀] [CommRing R] [Algebra R₀ R]
     (s : Multiset R) :
     rootCoeffEval (a := a) (R₀ := R₀) s =
-      MvPolynomial.aeval fun i : Fin a ↦ (s.map fun t : R ↦ X - C t).prod.coeff i.val := by
-  unfold rootCoeffEval; rfl
+      MvPolynomial.aeval fun i : Fin a ↦ (s.map fun t : R ↦ X - C t).prod.coeff i.val := (rfl)
 
 /-- `rootCoeffEval s` sends the `i`-th variable to the `i`-th coefficient of
 `∏ t ∈ s, (X - C t)`. -/
@@ -110,24 +111,12 @@ theorem rootCoeffEval_map {a : ℕ} {R₀ R S F : Type*} [CommSemiring R₀] [Co
     [Algebra R₀ R] [Algebra R₀ S] [FunLike F R S] [AlgHomClass F R₀ R S] (f : F) (s : Multiset R)
     (q : MvPolynomial (Fin a) R₀) :
     rootCoeffEval (a := a) (R₀ := R₀) (s.map f) q = f (rootCoeffEval (a := a) (R₀ := R₀) s q) := by
-  let fAlg : R →ₐ[R₀] S := AlgHom.ofClass f
-  suffices rootCoeffEval (a := a) (R₀ := R₀) (s.map fAlg) q =
-      fAlg (rootCoeffEval (a := a) (R₀ := R₀) s q) from this
-  rw [rootCoeffEval_def, rootCoeffEval_def, MvPolynomial.aeval_eq_eval₂Hom,
-    MvPolynomial.aeval_eq_eval₂Hom, ← AlgHom.coe_toRingHom, MvPolynomial.map_eval₂Hom,
-    AlgHom.comp_algebraMap]
-  refine congrArg (fun g ↦ MvPolynomial.eval₂Hom (algebraMap R₀ S) g q) (funext fun i ↦ ?_)
-  rw [← Polynomial.coeff_map, Polynomial.map_multiset_prod, Multiset.map_map, Multiset.map_map]
-  refine congrArg (fun p : S[X] ↦ p.coeff i.val)
-    (congrArg Multiset.prod (Multiset.map_congr rfl fun t _ ↦ by simp [Polynomial.map_sub]))
-
-private theorem eval₂_eq_sum_fin {R₀ R : Type*} [Semiring R₀] [Semiring R]
-    (φ : R₀ →+* R) {a : ℕ} {p : R₀[X]} (hp : p.degree < a) (x : R) :
-    p.eval₂ φ x = ∑ k : Fin a, φ (p.coeff k.val) * x ^ k.val := by
-  by_cases h0 : p = 0
-  · simp [h0]
-  · rw [Polynomial.eval₂_eq_sum_range' φ ((natDegree_lt_iff_degree_lt h0).mpr hp),
-      ← Fin.sum_univ_eq_sum_range]
+  rw [← AlgHom.coe_ofClass (R := R₀) f, rootCoeffEval_def, rootCoeffEval_def,
+    ← AlgHom.comp_apply, MvPolynomial.comp_aeval]
+  congr 2
+  funext i
+  rw [← AlgHom.coe_toRingHom, ← Polynomial.coeff_map]
+  simp [Polynomial.map_multiset_prod, Multiset.map_map]
 
 /-- **Division-free bialternant formula in monic coefficients.** Over any commutative `R₀`-algebra
 `R`, evaluating `monicSchurPoly R₀ l` at the coefficients of `∏ i, (X - C (r i))` and multiplying
@@ -169,33 +158,19 @@ theorem rootCoeffEval_monicSchurPoly_mul_det {a : ℕ} {R₀ R : Type*} [CommRin
     rw [Matrix.of_apply, ← hrem i j, Matrix.mul_apply]
     have hdeg : (X ^ l j %ₘ freeMonic R₀ a).degree < a :=
       (degree_modByMonic_lt _ (monic_freeMonic R₀ a)).trans_eq (degree_freeMonic R₀ a)
-    rw [eval₂_eq_sum_fin φ.toRingHom hdeg (r i)]
+    rw [Polynomial.eval₂_eq_sum_fin φ.toRingHom hdeg (r i)]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp [vandermonde_apply, mul_comm]
   rw [monicSchurPoly_def, mul_comm, AlgHom.map_det, ← det_mul, hmul]
 
 /-! ### Lagrange–Schur scaling identity -/
 
-private theorem sum_aeval_lagrange_basis_mul_C_pow {a : ℕ} {K : Type*} [Field K]
-    (r : Fin a ↪ K) (t : K[X]) (j : Fin a) :
-    ∑ k : Fin a, aeval t (Lagrange.basis Finset.univ r k) * C (r k) ^ j.val = t ^ j.val := by
-  have hpow : (X : K[X]) ^ j.val =
-      ∑ k : Fin a, Lagrange.basis Finset.univ r k * C (r k) ^ j.val := by
-    have h := Lagrange.eq_interpolate (f := (X : K[X]) ^ j.val) (s := Finset.univ)
-      r.injective.injOn (by simp)
-    simp only [Lagrange.interpolate_apply, eval_pow, eval_X] at h
-    rw [h]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [map_pow C, mul_comm]
-  have hmap := congrArg (aeval t) hpow.symm
-  simpa only [map_sum, map_mul, map_pow, aeval_X, aeval_C, Polynomial.algebraMap_eq] using hmap
-
 /-- **Lagrange–Schur scaling identity.** For distinct elements `r : Fin a ↪ K` of a field `K`
 (an `R₀`-algebra) and exponents `l : Fin a → ℕ`, scaling one root `r i` by `X` in `K[X]` and
 summing against the Lagrange basis polynomials evaluated at `X * r i` yields
 `C (s_l(r)) * ∑ j, X ^ l j`. -/
-theorem sum_lagrange_basis_mul_rootCoeffEval_monicSchurPoly {a : ℕ} {R₀ K : Type*} [CommRing R₀]
-    [Field K] [Algebra R₀ K] (l : Fin a → ℕ) (r : Fin a ↪ K) :
+theorem sum_aeval_lagrangeBasis_mul_rootCoeffEval_monicSchurPoly {a : ℕ} {R₀ K : Type*}
+    [CommRing R₀] [Field K] [Algebra R₀ K] (l : Fin a → ℕ) (r : Fin a ↪ K) :
     ∑ i : Fin a, aeval (X * C (r i)) (Lagrange.basis Finset.univ r i) *
         rootCoeffEval (Finset.univ.val.map fun k : Fin a ↦ (if k = i then X else 1) * C (r k))
           (monicSchurPoly R₀ l) =
@@ -209,8 +184,7 @@ theorem sum_lagrange_basis_mul_rootCoeffEval_monicSchurPoly {a : ℕ} {R₀ K : 
         C (rootCoeffEval (Finset.univ.val.map r) (monicSchurPoly R₀ l)) := by
       have h := rootCoeffEval_map (R₀ := R₀) (Polynomial.CAlgHom (R := R₀) (A := K))
         (Finset.univ.val.map r) (monicSchurPoly R₀ l)
-      rw [Multiset.map_map] at h
-      exact h
+      simpa [Multiset.map_map, Function.comp_def, Polynomial.CAlgHom_apply] using h
     rw [← hmap]
     exact rootCoeffEval_monicSchurPoly_mul_det (R₀ := R₀) l (C ∘ r)
   have hreplace (i : Fin a) :
@@ -222,7 +196,8 @@ theorem sum_lagrange_basis_mul_rootCoeffEval_monicSchurPoly {a : ℕ} {R₀ K : 
     ext k j : 1
     by_cases hk : k = i
     · subst hk
-      simp [vandermonde_apply, Finset.sum_apply, sum_aeval_lagrange_basis_mul_C_pow]
+      simp [vandermonde_apply, Finset.sum_apply,
+        Lagrange.sum_aeval_lagrangeBasis_mul_C_pow r _ j.isLt]
     · simp [hk, vandermonde_apply]
   have hleft (i : Fin a) : aeval (X * C (r i)) (Lagrange.basis Finset.univ r i) *
       rootCoeffEval (Finset.univ.val.map fun k : Fin a ↦ (if k = i then X else 1) * C (r k))
