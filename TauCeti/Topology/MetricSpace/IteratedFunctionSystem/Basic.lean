@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.MetricSpace.Contracting
 
+import Mathlib.Algebra.BigOperators.Fin
+
 /-!
 # Iterated function systems and their attractors
 
@@ -164,6 +166,11 @@ theorem wordRatio_cons (i : ι) (w : List ι) : F.wordRatio (i :: w) = F.ratio i
 @[simp]
 theorem wordRatio_append (v w : List ι) : F.wordRatio (v ++ w) = F.wordRatio v * F.wordRatio w := by
   simp [wordRatio]
+
+/-- The ratio of the word `[v 0, …, v (n - 1)]` is the product of the ratios of its letters. -/
+theorem wordRatio_ofFn {n : ℕ} (v : Fin n → ι) :
+    F.wordRatio (List.ofFn v) = ∏ k, F.ratio (v k) := by
+  simp [wordRatio, List.map_ofFn, List.prod_ofFn]
 
 theorem wordRatio_pos (w : List ι) : 0 < F.wordRatio w := by
   induction w with

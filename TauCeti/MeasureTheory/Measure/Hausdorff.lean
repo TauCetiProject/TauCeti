@@ -19,7 +19,9 @@ zero, the fiber measures of a map continuous on a compact or σ-compact set are 
 countable covers by closed balls of small radii bound `μH[d]` from above. Inverse-Lipschitz
 control on a set gives a lower image-measure bound. Lipschitz and inverse-Lipschitz maps
 transport a.e. assertions forward and backward respectively, giving null-set and a.e.
-equivalences for bi-Lipschitz parametrizations in every nonnegative real dimension.
+equivalences for bi-Lipschitz parametrizations in every nonnegative real dimension. A map that
+multiplies all distances by the same factor `K ≠ 0`, a similarity of ratio `K`, multiplies
+`μH[d]` by `K ^ d`.
 No measurability of the parameter set or its image is required for these transport results.
 
 ## Zero-dimensional Hausdorff measure
@@ -59,6 +61,8 @@ diameter at most `2 r`.
   `LipschitzOnWith.ae_hausdorffMeasure_image`: one-sided a.e. transport.
 * `LipschitzOnWith.hausdorffMeasure_image_eq_zero_iff` and
   `LipschitzOnWith.ae_hausdorffMeasure_image_iff`: bi-Lipschitz null-set and a.e. transport.
+* `TauCeti.hausdorffMeasure_image_of_edist_eq`: a map scaling all distances by `K ≠ 0` scales
+  `μH[d]` by `K ^ d`.
 * `TauCeti.hausdorffMeasure_zero_eq_count`: zero-dimensional Hausdorff measure is counting
   measure, and `TauCeti.hausdorffMeasure_zero_apply`: it gives `encard` on every set.
 * `IsCompact.measurable_hausdorffMeasure_inter_preimage`: fiber measures of a continuous map on a
@@ -179,6 +183,26 @@ theorem hausdorffMeasure_zero_apply {X : Type*} [EMetricSpace X] [MeasurableSpac
   rcases s.finite_or_infinite with hfin | hinf
   · exact count_apply hfin.measurableSet
   · rw [count_apply_infinite hinf, hinf.encard_eq, ENat.toENNReal_top]
+
+/-- A map multiplying every extended distance by the same factor `K ≠ 0` multiplies the
+`d`-dimensional Hausdorff measure of every set by `K ^ d`, for `d ≥ 0`. -/
+theorem hausdorffMeasure_image_of_edist_eq {X Y : Type*} [EMetricSpace X] [MeasurableSpace X]
+    [BorelSpace X] [EMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] {f : X → Y} {K : ℝ≥0}
+    (hK : K ≠ 0) (hf : ∀ x y, edist (f x) (f y) = K * edist x y) {d : ℝ} (hd : 0 ≤ d)
+    (s : Set X) : μH[d] (f '' s) = (K : ℝ≥0∞) ^ d * μH[d] s := by
+  have hlip : LipschitzWith K f := fun x y ↦ (hf x y).le
+  have hanti : AntilipschitzWith K⁻¹ f := fun x y ↦ by
+    rw [ENNReal.coe_inv hK, hf, ← mul_assoc, ENNReal.inv_mul_cancel (by simpa using hK) (by simp),
+      one_mul]
+  refine le_antisymm (hlip.hausdorffMeasure_image_le hd s) ?_
+  have hKd : (K : ℝ≥0∞) ^ d * ((K⁻¹ : ℝ≥0) : ℝ≥0∞) ^ d = 1 := by
+    rw [← ENNReal.mul_rpow_of_nonneg _ _ hd, ← ENNReal.coe_mul, mul_inv_cancel₀ hK,
+      ENNReal.coe_one, ENNReal.one_rpow]
+  calc (K : ℝ≥0∞) ^ d * μH[d] s
+      ≤ (K : ℝ≥0∞) ^ d * (((K⁻¹ : ℝ≥0) : ℝ≥0∞) ^ d * μH[d] (f '' s)) := by
+        gcongr
+        exact hanti.le_hausdorffMeasure_image hd s
+    _ = μH[d] (f '' s) := by rw [← mul_assoc, hKd, one_mul]
 
 end TauCeti
 
