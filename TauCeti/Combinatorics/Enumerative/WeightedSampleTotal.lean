@@ -103,10 +103,10 @@ section CommSemiring
 variable {P Q R : Type*} [CommSemiring R]
 
 /-- **Weighted double counting of matched sample totals.** Let `a` and `b` be weighted sample
-totals for `(K, F)` on `P` and `(K', F')` on `Q` over a commutative semiring `R`, with weights
-`c` and `d`. Given `m : P → Q`, suppose `F' y = F x` whenever `F x ≠ 0` and `K' y (m x) ≠ 0`, and
-for each `y` with `F' y ≠ 0` there is `z : P` such that `K x z = K' y (m x)` when `F x ≠ 0` and
-`K x z = 0` when `F x = 0`. Then `b * c = d * a`. -/
+totals for `(K, F)` on `P` and `(K', F')` on `Q` over a commutative semiring `R`, with marginal
+constants `c` and `d`. Given `m : P → Q`, suppose `F' y = F x` whenever `F x ≠ 0` and
+`K' y (m x) ≠ 0`, and for each `y` with `F' y ≠ 0` there is `z : P` such that `K x z = K' y (m x)`
+when `F x ≠ 0` and `K x z = 0` when `F x = 0`. Then `b * c = d * a`. -/
 theorem IsWeightedSampleTotal.mul_eq_mul
     {K : P → P → R} {K' : Q → Q → R} {F : P → R} {F' : Q → R} {c d a b : R}
     (h_tot : IsWeightedSampleTotal K F c a) (h_tot' : IsWeightedSampleTotal K' F' d b)
