@@ -45,7 +45,7 @@ homogeneous; and, when `μ` is invariant under translation,
 `ω_r(f, m t)_p ^ ρ ≤ m ^ r ω_r(f, t)_p ^ ρ` for `m ≠ 0`. For `p < ∞` and `f ∈ Lᵖ`, the modulus of
 every positive order tends to zero with `t`, by the continuity of translation in `Lᵖ`.
 
-For a real dilation factor `a ≥ 0` the bound
+For an order `r ≠ 0` and a real dilation factor `a ≥ 0` the bound
 `ω_r(f, a t)_p ≤ r ^ (1/p - 1)₊ (1 + a) ^ (r + (1/p - 1)₊) ω_r(f, t)_p` holds, again on a real
 normed space and on the torus; in Lean the exponent `(1/p - 1)₊` is `(p⁻¹ - 1).toReal`. For
 `p < 1` its exponent of `1 + a` is `r - 1 + 1/p`, as in Kolomoitsev–Tikhonov, Section 2, rather
@@ -72,8 +72,8 @@ across distinct translates. Rounding `a` up to an integer `m ≤ 1 + a` then giv
   `‖Δ_{m h}^r f‖_p ≤ (r (m - 1) + 1) ^ (1/p - 1)₊ m ^ r ‖Δ_h^r f‖_p`, from the bound
   `TauCeti.eLpNorm_sum_comp_add_le` for sums of translates with few distinct shifts.
 * `MeasureTheory.Measure.modulusOfSmoothness_mul_le`: the dilation bound
-  `ω_r(f, a t)_p ≤ r ^ (1/p - 1)₊ (1 + a) ^ (r + (1/p - 1)₊) ω_r(f, t)_p` for real `a ≥ 0` on a real
-  normed space, from the general
+  `ω_r(f, a t)_p ≤ r ^ (1/p - 1)₊ (1 + a) ^ (r + (1/p - 1)₊) ω_r(f, t)_p` for `r ≠ 0` and real
+  `a ≥ 0` on a real normed space, from the general
   `MeasureTheory.Measure.modulusOfSmoothness_mul_le_of_forall_exists_nsmul_eq`.
 * `MeasureTheory.Measure.modulusOfSmoothness_mul_rpow_min_le_unitAddTorus` and
   `MeasureTheory.Measure.modulusOfSmoothness_mul_le_unitAddTorus`: both dilation bounds on the
