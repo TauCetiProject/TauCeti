@@ -193,13 +193,6 @@ section Grading
 
 variable {b c lam mu Γ}
 
-/-- The matrix coefficients of `Γ ⊗ 1` in the product basis. -/
-private theorem inner_tensorProduct_rTensorCompletion_tensorProduct (p q : ι × κ) :
-    ⟪b.tensorProduct c p, Γ.rTensorCompletion F (b.tensorProduct c q)⟫_𝕜 =
-      ⟪b p.1, Γ (b q.1)⟫_𝕜 * ⟪c p.2, c q.2⟫_𝕜 := by
-  rw [tensorProduct_apply' b c q, ContinuousLinearMap.rTensorCompletion_tmul, tensorProduct_apply',
-    Completion.inner_coe, inner_tmul]
-
 /-- If `Γ` only connects `b i` to `b k` with `λ k = -λ i`, then `Γ ⊗ 1` only connects `b i ⊗ c j`
 to `b k ⊗ c j` with `λ k = -λ i`. -/
 private theorem eq_of_inner_tensorProduct_rTensorCompletion_ne_zero
@@ -210,14 +203,25 @@ private theorem eq_of_inner_tensorProduct_rTensorCompletion_ne_zero
   refine ⟨hΓb _ _ (left_ne_zero_of_mul h), by_contra fun hpq ↦ right_ne_zero_of_mul h ?_⟩
   exact c.orthonormal.inner_eq_zero hpq
 
+/-- `Γ ⊗ 1` commutes with every diagonal operator in the product basis whose coefficients only
+depend on `λ i ²` and `j`. -/
+private theorem rTensorCompletion_mem_graph_diagonalPMap
+    (hΓb : ∀ i k, ⟪b k, Γ (b i)⟫_𝕜 ≠ 0 → lam k = -lam i) {f : ι × κ → 𝕜}
+    (hf : ∀ p q : ι × κ, lam p.1 ^ 2 = lam q.1 ^ 2 → p.2 = q.2 → f p = f q)
+    {u β : Completion (E ⊗[𝕜] F)} (h : (u, β) ∈ ((b.tensorProduct c).diagonalPMap f).graph) :
+    (Γ.rTensorCompletion F u, Γ.rTensorCompletion F β) ∈
+      ((b.tensorProduct c).diagonalPMap f).graph :=
+  (b.tensorProduct c).map_mem_graph_diagonalPMap _ (fun p q hpq ↦
+    have hpq' := eq_of_inner_tensorProduct_rTensorCompletion_ne_zero hΓb hpq
+    hf p q (by rw [hpq'.1, neg_sq]) hpq'.2) h
+
 /-- `Γ ⊗ 1` commutes with `1 ⊗ T`. -/
 private theorem rTensorCompletion_mem_graph_snd
     (hΓb : ∀ i k, ⟪b k, Γ (b i)⟫_𝕜 ≠ 0 → lam k = -lam i) {u β : Completion (E ⊗[𝕜] F)}
     (h : (u, β) ∈ ((b.tensorProduct c).diagonalPMap fun p ↦ (mu p.2 : 𝕜)).graph) :
     (Γ.rTensorCompletion F u, Γ.rTensorCompletion F β) ∈
       ((b.tensorProduct c).diagonalPMap fun p ↦ (mu p.2 : 𝕜)).graph :=
-  (b.tensorProduct c).map_mem_graph_diagonalPMap _ (fun _ _ hpq ↦ by
-    rw [(eq_of_inner_tensorProduct_rTensorCompletion_ne_zero hΓb hpq).2]) h
+  rTensorCompletion_mem_graph_diagonalPMap hΓb (fun _ _ _ h ↦ by simp only [h]) h
 
 /-- `Γ ⊗ 1` anticommutes with `S ⊗ 1`. -/
 private theorem rTensorCompletion_mem_graph_fst
@@ -229,51 +233,12 @@ private theorem rTensorCompletion_mem_graph_fst
     rw [mem_graph_diagonalPMap_iff] at h ⊢
     intro p
     rw [inner_neg_right, h, neg_mul]
-  simpa using (b.tensorProduct c).map_mem_graph_diagonalPMap _ (fun _ _ hpq ↦ by
-    rw [(eq_of_inner_tensorProduct_rTensorCompletion_ne_zero hΓb hpq).1, RCLike.ofReal_neg]) h'
-
-/-- Pairing the images of two vectors under two diagonal operators with real coefficients in
-opposite orders gives the same result: `⟪A u, B v⟫ = ⟪B u, A v⟫`. -/
-private theorem inner_eq_inner_of_mem_graph {ι H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace 𝕜 H] (d : HilbertBasis ι 𝕜 H) (e e' : ι → ℝ) {u v a β a' β' : H}
-    (ha : (u, a) ∈ (d.diagonalPMap fun p ↦ (e p : 𝕜)).graph)
-    (hβ : (u, β) ∈ (d.diagonalPMap fun p ↦ (e' p : 𝕜)).graph)
-    (ha' : (v, a') ∈ (d.diagonalPMap fun p ↦ (e p : 𝕜)).graph)
-    (hβ' : (v, β') ∈ (d.diagonalPMap fun p ↦ (e' p : 𝕜)).graph) :
-    ⟪a, β'⟫_𝕜 = ⟪β, a'⟫_𝕜 := by
-  rw [mem_graph_diagonalPMap_iff] at ha hβ ha' hβ'
-  rw [← d.tsum_inner_mul_inner a β', ← d.tsum_inner_mul_inner β a']
-  refine tsum_congr fun p ↦ ?_
-  rw [← inner_conj_symm, ha, ← inner_conj_symm β, hβ, hβ', ha', map_mul, map_mul,
-    RCLike.conj_ofReal, RCLike.conj_ofReal]
-  ring
-
-/-- The coefficients `λ i ² + μ j ²` vanish exactly on the product of the zero sets of `λ` and
-`μ`. -/
-private theorem setOf_ofReal_sq_add_sq_eq_zero :
-    {p : ι × κ | ((lam p.1 ^ 2 : ℝ) : 𝕜) + ((mu p.2 ^ 2 : ℝ) : 𝕜) = 0} =
-      {i | lam i = 0} ×ˢ {j | mu j = 0} := by
-  ext p
-  rw [Set.mem_ofPred_eq, Set.mem_prod, ← RCLike.ofReal_add, RCLike.ofReal_eq_zero,
-    add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _), sq_eq_zero_iff, sq_eq_zero_iff]
-  simp only [Set.mem_ofPred_eq]
+  have := (b.tensorProduct c).map_mem_graph_diagonalPMap (c := fun p ↦ (lam p.1 : 𝕜)) _
+    (fun _ _ hpq ↦ by
+      rw [(eq_of_inner_tensorProduct_rTensorCompletion_ne_zero hΓb hpq).1, RCLike.ofReal_neg]) h'
+  rwa [_root_.map_neg] at this
 
 variable [CompleteSpace E]
-
-/-- For a grading `Γ`, the amplification `Γ ⊗ 1` is an isometry. -/
-private theorem norm_rTensorCompletion_apply (hΓ : IsSelfAdjoint Γ) (hΓ2 : Γ * Γ = 1)
-    (u : Completion (E ⊗[𝕜] F)) : ‖Γ.rTensorCompletion F u‖ = ‖u‖ := by
-  refine ((Γ.rTensorCompletion F).norm_map_iff_adjoint_comp_self.2 ?_) u
-  rw [ContinuousLinearMap.adjoint_rTensorCompletion, hΓ.adjoint_eq,
-    ← ContinuousLinearMap.rTensorCompletion_comp, ← ContinuousLinearMap.mul_def, hΓ2,
-    ContinuousLinearMap.rTensorCompletion_one]
-
-/-- For a self-adjoint `Γ`, the amplification `Γ ⊗ 1` is symmetric. -/
-private theorem inner_rTensorCompletion_apply (hΓ : IsSelfAdjoint Γ)
-    (u v : Completion (E ⊗[𝕜] F)) :
-    ⟪Γ.rTensorCompletion F u, v⟫_𝕜 = ⟪u, Γ.rTensorCompletion F v⟫_𝕜 := by
-  rw [← ContinuousLinearMap.adjoint_inner_right, ContinuousLinearMap.adjoint_rTensorCompletion,
-    hΓ.adjoint_eq]
 
 /-- The cross term of `‖D u‖²` vanishes: `re ⟪(S ⊗ 1) u, (Γ ⊗ 1) (1 ⊗ T) u⟫ = 0`. -/
 private theorem re_inner_rTensorCompletion_eq_zero (hΓ : IsSelfAdjoint Γ)
@@ -282,11 +247,12 @@ private theorem re_inner_rTensorCompletion_eq_zero (hΓ : IsSelfAdjoint Γ)
     (hβ : (u, β) ∈ ((b.tensorProduct c).diagonalPMap fun p ↦ (mu p.2 : 𝕜)).graph) :
     RCLike.re ⟪a, Γ.rTensorCompletion F β⟫_𝕜 = 0 := by
   -- With `v = (Γ ⊗ 1) u`, `(S ⊗ 1) v = -(Γ ⊗ 1) a` and `(1 ⊗ T) v = (Γ ⊗ 1) β`.
-  have key := inner_eq_inner_of_mem_graph (b.tensorProduct c) (fun p ↦ lam p.1)
+  have key := (b.tensorProduct c).inner_eq_inner_of_mem_graph_diagonalPMap (fun p ↦ lam p.1)
     (fun p ↦ mu p.2) ha hβ (rTensorCompletion_mem_graph_fst hΓb ha)
     (rTensorCompletion_mem_graph_snd hΓb hβ)
   have h : ⟪β, Γ.rTensorCompletion F a⟫_𝕜 = starRingEnd 𝕜 ⟪a, Γ.rTensorCompletion F β⟫_𝕜 := by
-    rw [← inner_rTensorCompletion_apply hΓ, inner_conj_symm]
+    rw [← ContinuousLinearMap.adjoint_inner_left, hΓ.rTensorCompletion.adjoint_eq,
+      inner_conj_symm]
   rw [inner_neg_right, h] at key
   have := congrArg RCLike.re key
   rw [_root_.map_neg, RCLike.conj_re] at this
@@ -305,7 +271,9 @@ theorem norm_gradedTensorSum_apply_sq (u : (b.gradedTensorSum c lam mu Γ).domai
           ⟨u, mem_diagonalPMap_fst_domain_of_mem_gradedTensorSum_domain u.property⟩‖ ^ 2 +
         ‖(b.tensorProduct c).diagonalPMap (fun p ↦ (mu p.2 : 𝕜))
           ⟨u, mem_diagonalPMap_snd_domain_of_mem_gradedTensorSum_domain u.property⟩‖ ^ 2 := by
-  rw [gradedTensorSum_apply, @norm_add_sq 𝕜, norm_rTensorCompletion_apply hΓ hΓ2,
+  rw [gradedTensorSum_apply, @norm_add_sq 𝕜,
+    ContinuousLinearMap.norm_rTensorCompletion_apply_of_adjoint_comp_self
+      (by rw [hΓ.adjoint_eq, ← ContinuousLinearMap.mul_def, hΓ2]),
     re_inner_rTensorCompletion_eq_zero (mu := mu) hΓ hΓb
       (mem_graph ((b.tensorProduct c).diagonalPMap fun p ↦ (lam p.1 : 𝕜)) _)
       (mem_graph ((b.tensorProduct c).diagonalPMap fun p ↦ (mu p.2 : 𝕜))
@@ -334,7 +302,7 @@ theorem isFormalAdjoint_gradedTensorSum :
     (c := fun p ↦ (mu p.2 : 𝕜)) (funext fun _ ↦ RCLike.conj_ofReal _)).isFormalAdjoint
   intro u v
   rw [gradedTensorSum_apply, gradedTensorSum_apply, inner_add_left, inner_add_right,
-    inner_rTensorCompletion_apply hΓ]
+    ← ContinuousLinearMap.adjoint_inner_right, hΓ.rTensorCompletion.adjoint_eq]
   congr 1
   · exact hA _ ⟨v, mem_diagonalPMap_fst_domain_of_mem_gradedTensorSum_domain v.property⟩
   -- `(Γ ⊗ 1) (1 ⊗ T) v = (1 ⊗ T) (Γ ⊗ 1) v`, and `1 ⊗ T` is symmetric.
@@ -358,7 +326,8 @@ private theorem inner_adjoint_gradedTensorSum_apply (v : (b.gradedTensorSum c la
       ⟪(v : Completion (E ⊗[𝕜] F)), b.gradedTensorSum c lam mu Γ ⟨_, hdq⟩⟫_𝕜 :=
     adjoint_isFormalAdjoint (b.dense_gradedTensorSum_domain c lam mu Γ) v ⟨_, hdq⟩
   rw [← (image_iff hdq).2 hq, _root_.map_smul, inner_add_right, inner_smul_right,
-    inner_smul_right, ← inner_rTensorCompletion_apply hΓ] at key
+    inner_smul_right, ← ContinuousLinearMap.adjoint_inner_left,
+    hΓ.rTensorCompletion.adjoint_eq] at key
   rw [← inner_conj_symm, key, _root_.map_add, map_mul, map_mul, RCLike.conj_ofReal,
     RCLike.conj_ofReal, inner_conj_symm, inner_conj_symm]
 
@@ -388,24 +357,24 @@ private theorem exists_truncation (v : (b.gradedTensorSum c lam mu Γ)†.domain
     · simp only [hχ_def, h, ite_true, norm_one, one_pow, one_mul]
       gcongr
       exact h.trans (le_abs_self R)
-    · simp only [hχ_def, h, ite_false, norm_zero]
-      simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_mul, mul_zero]
+    · rw [show χ p = 0 by simp [hχ_def, h], norm_zero, zero_pow two_ne_zero, zero_mul, mul_zero]
       positivity
   refine ⟨⟨_, hwD⟩, hw, hasSum_le (fun q ↦ ?_) (d.hasSum_norm_inner_sq _)
     (d.hasSum_norm_inner_sq _)⟩
   -- The coordinates of `D w` are those of `D† v` multiplied by `χ`, since `Γ ⊗ 1` preserves the
   -- regions `λ i ² + μ j ² ≤ R`.
-  have hG := d.map_mem_graph_diagonalPMap (Γ.rTensorCompletion F) (c := χ) (d := χ)
-    (fun p q hpq ↦ by
-      obtain ⟨h1, h2⟩ := eq_of_inner_tensorProduct_rTensorCompletion_ne_zero hΓb hpq
-      simp only [hχ_def, h1, h2, neg_sq]) (mem_graph (d.diagonalPMap χ) ⟨v, hv⟩)
+  have hG := rTensorCompletion_mem_graph_diagonalPMap hΓb (f := χ)
+    (fun p q h1 h2 ↦ by simp only [hχ_def, h1, h2]) (mem_graph (d.diagonalPMap χ) ⟨v, hv⟩)
   have hGB := rTensorCompletion_mem_graph_snd hΓb
     (mem_graph ((b.tensorProduct c).diagonalPMap fun p ↦ (mu p.2 : 𝕜))
       ⟨_, mem_diagonalPMap_snd_domain_of_mem_gradedTensorSum_domain hwD⟩)
   rw [mem_graph_diagonalPMap_iff] at hG hGB
-  rw [gradedTensorSum_apply, inner_add_right, inner_diagonalPMap_apply, hGB, hw, hG,
-    inner_adjoint_gradedTensorSum_apply hΓ, ← mul_assoc, ← mul_assoc, mul_comm _ (χ q),
-    mul_comm _ (χ q), mul_assoc, mul_assoc, ← mul_add, norm_mul, mul_pow]
+  have hDw : ⟪d q, b.gradedTensorSum c lam mu Γ ⟨_, hwD⟩⟫_𝕜 =
+      χ q * ⟪d q, (b.gradedTensorSum c lam mu Γ)† v⟫_𝕜 := by
+    rw [gradedTensorSum_apply, inner_add_right, inner_diagonalPMap_apply, hGB, hw, hG,
+      inner_adjoint_gradedTensorSum_apply hΓ]
+    ring
+  rw [hDw, norm_mul, mul_pow]
   exact mul_le_of_le_one_left (by positivity) (pow_le_one₀ (norm_nonneg _) (hχ q))
 
 /-- The domain of `D†` is contained in the domain of `D = S ⊗ 1 + Γ ⊗ T`: the energies
@@ -440,8 +409,6 @@ has coordinates `⟪b i ⊗ c j, u⟫ ≠ 0` with `λ i = 0` and `μ j = 0`. -/
 theorem mem_ker_gradedTensorSum_iff {u : Completion (E ⊗[𝕜] F)} :
     u ∈ (b.gradedTensorSum c lam mu Γ).ker ↔
       ∀ p, ⟪b.tensorProduct c p, u⟫_𝕜 ≠ 0 → lam p.1 = 0 ∧ mu p.2 = 0 := by
-  have hzero (p : ι × κ) : lam p.1 ^ 2 + mu p.2 ^ 2 = 0 ↔ lam p.1 = 0 ∧ mu p.2 = 0 := by
-    rw [add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _), sq_eq_zero_iff, sq_eq_zero_iff]
   have hf (p : ι × κ) : 0 ≤ (lam p.1 ^ 2 + mu p.2 ^ 2) * ‖⟪b.tensorProduct c p, u⟫_𝕜‖ ^ 2 := by
     positivity
   rw [mem_ker_iff]
@@ -449,13 +416,13 @@ theorem mem_ker_gradedTensorSum_iff {u : Completion (E ⊗[𝕜] F)} :
   · rintro ⟨y, rfl, hy⟩ p hp
     have h := hasSum_norm_gradedTensorSum_apply_sq hΓ hΓ2 hΓb y
     rw [hy, norm_zero, zero_pow two_ne_zero, hasSum_zero_iff_of_nonneg hf] at h
-    exact (hzero p).1 ((mul_eq_zero.1 (congrFun h p)).resolve_right (by simpa using hp))
+    exact sq_add_sq_eq_zero.1 ((mul_eq_zero.1 (congrFun h p)).resolve_right (by simpa using hp))
   · intro h
     have hf0 : (fun p ↦ (lam p.1 ^ 2 + mu p.2 ^ 2) * ‖⟪b.tensorProduct c p, u⟫_𝕜‖ ^ 2) = 0 :=
       funext fun p ↦ by
         by_cases hp : ⟪b.tensorProduct c p, u⟫_𝕜 = 0
         · simp [hp]
-        · simp [(hzero p).2 (h p hp)]
+        · simp [sq_add_sq_eq_zero.2 (h p hp)]
     have hu : u ∈ (b.gradedTensorSum c lam mu Γ).domain := by
       rw [mem_gradedTensorSum_domain_iff, hf0]
       exact summable_zero
@@ -472,8 +439,7 @@ private theorem ker_gradedTensorSum_eq_ker_diagonalPMap :
   ext u
   rw [mem_ker_gradedTensorSum_iff hΓ hΓ2 hΓb, mem_ker_diagonalPMap_iff]
   refine forall_congr' fun p ↦ ?_
-  rw [not_imp_comm, ← RCLike.ofReal_add, RCLike.ofReal_ne_zero, ne_eq,
-    add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _), sq_eq_zero_iff, sq_eq_zero_iff]
+  rw [not_imp_comm, ← RCLike.ofReal_add, RCLike.ofReal_ne_zero, ne_eq, sq_add_sq_eq_zero]
 
 /-- **The kernel of the graded tensor sum** `D = S ⊗ 1 + Γ ⊗ T` is the closed span of the pure
 tensors `b i ⊗ c j` with `λ i = 0` and `μ j = 0`, that is `ker S ⊗ ker T`. -/
@@ -481,8 +447,11 @@ theorem ker_gradedTensorSum :
     (b.gradedTensorSum c lam mu Γ).ker =
       (Submodule.span 𝕜
         (b.tensorProduct c '' {i | lam i = 0} ×ˢ {j | mu j = 0})).topologicalClosure := by
-  rw [ker_gradedTensorSum_eq_ker_diagonalPMap hΓ hΓ2 hΓb, ker_diagonalPMap,
-    setOf_ofReal_sq_add_sq_eq_zero]
+  rw [ker_gradedTensorSum_eq_ker_diagonalPMap hΓ hΓ2 hΓb,
+    ker_diagonalPMap_tensorProduct b c (lam := fun i ↦ ((lam i ^ 2 : ℝ) : 𝕜))
+      (mu := fun j ↦ ((mu j ^ 2 : ℝ) : 𝕜)) (fun _ ↦ RCLike.ofReal_nonneg.2 (sq_nonneg _))
+      (fun _ ↦ RCLike.ofReal_nonneg.2 (sq_nonneg _))]
+  simp
 
 /-- **The dimension of the kernel of the graded tensor sum.**
 `dim ker (S ⊗ 1 + Γ ⊗ T) = dim ker S · dim ker T` for `S = b.diagonalPMap λ` and
@@ -492,10 +461,10 @@ theorem finrank_ker_gradedTensorSum :
       Module.finrank 𝕜 (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker *
         Module.finrank 𝕜 (c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker := by
   rw [ker_gradedTensorSum_eq_ker_diagonalPMap hΓ hΓ2 hΓb,
-    (b.tensorProduct c).finrank_ker_diagonalPMap, b.finrank_ker_diagonalPMap,
-    c.finrank_ker_diagonalPMap, setOf_ofReal_sq_add_sq_eq_zero,
-    Nat.card_congr (Equiv.Set.prod _ _), Nat.card_prod]
-  simp only [RCLike.ofReal_eq_zero]
+    finrank_ker_diagonalPMap_tensorProduct b c (lam := fun i ↦ ((lam i ^ 2 : ℝ) : 𝕜))
+      (mu := fun j ↦ ((mu j ^ 2 : ℝ) : 𝕜)) (fun _ ↦ RCLike.ofReal_nonneg.2 (sq_nonneg _))
+      (fun _ ↦ RCLike.ofReal_nonneg.2 (sq_nonneg _))]
+  simp [finrank_ker_diagonalPMap]
 
 /-! ### The square of the graded tensor sum -/
 
@@ -567,11 +536,10 @@ theorem mem_domainPow_two_gradedTensorSum {u : Completion (E ⊗[𝕜] F)} :
         (lam p.1 ^ 2 + mu p.2 ^ 2) ^ 2 * ‖⟪d p, x⟫_𝕜‖ ^ 2 := by
     rw [← RCLike.ofReal_add, norm_mul, RCLike.norm_ofReal, mul_pow, sq_abs]
   -- `(Γ ⊗ 1) u` also lies in the domain of the tensor sum, which `Γ ⊗ 1` preserves.
-  have hg := mem_domain_of_mem_graph <| d.map_mem_graph_diagonalPMap (Γ.rTensorCompletion F)
-    (c := fun p ↦ ((lam p.1 ^ 2 : ℝ) : 𝕜) + ((mu p.2 ^ 2 : ℝ) : 𝕜))
-    (d := fun p ↦ ((lam p.1 ^ 2 : ℝ) : 𝕜) + ((mu p.2 ^ 2 : ℝ) : 𝕜)) (fun p q hpq ↦ by
-      obtain ⟨h1, h2⟩ := eq_of_inner_tensorProduct_rTensorCompletion_ne_zero hΓb hpq
-      rw [h1, h2, neg_sq]) (mem_graph _ ⟨u, h⟩)
+  have hg : Γ.rTensorCompletion F u ∈
+      (d.diagonalPMap fun p ↦ ((lam p.1 ^ 2 : ℝ) : 𝕜) + ((mu p.2 ^ 2 : ℝ) : 𝕜)).domain :=
+    mem_domain_of_mem_graph <| rTensorCompletion_mem_graph_diagonalPMap hΓb
+      (fun _ _ h1 h2 ↦ by simp only [h1, h2]) (mem_graph _ ⟨u, h⟩)
   rw [mem_diagonalPMap_domain_iff] at h hg
   simp only [hκ] at h hg
   have hu : u ∈ (b.gradedTensorSum c lam mu Γ).domain := by
