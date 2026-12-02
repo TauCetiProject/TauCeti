@@ -25,7 +25,10 @@ The partial derivatives of such a polynomial are again polynomials in the variab
 The algebra endomorphism `MvPolynomial.restrictVars R s` keeps the variables of `s` and sends the
 other variables to zero. It keeps exactly the monomials all of whose variables lie in `s`
 (`MvPolynomial.coeff_restrictVars`), and it is a retraction onto `MvPolynomial.supported R s`
-(`MvPolynomial.restrictVars_eq_self_iff`). Polynomials given on the variables of each set of a
+(`MvPolynomial.restrictVars_eq_self_iff`). Setting a variable `X j` to zero kills `p` exactly
+when `X j` divides every monomial of `p`, and if this holds for every `j` in a finite set `t`,
+then `∏ j ∈ t, X j` divides `p` (`MvPolynomial.prod_X_dvd_of_forall_restrictVars_compl_eq_zero`).
+Polynomials given on the variables of each set of a
 family `A b`, which agree on the variables of every intersection `A b ∩ A b'`, are the restrictions
 of one polynomial when there are finitely many variables
 (`MvPolynomial.exists_forall_restrictVars_eq`). This is the gluing step used in
@@ -164,6 +167,26 @@ theorem restrictVars_eq_zero_iff {p : MvPolynomial σ R} :
   rw [← RingHom.mem_ker, restrictVars_eq_aeval_ite, ← hker, mem_ideal_span_X_image]
   simp only [Set.not_subset, Finset.mem_coe, Finsupp.mem_support_iff, Set.mem_compl_iff]
   exact forall₂_congr fun d _ ↦ ⟨fun ⟨i, his, hi⟩ ↦ ⟨i, hi, his⟩, fun ⟨i, hi, his⟩ ↦ ⟨i, his, hi⟩⟩
+
+/-- If setting each variable `X j`, `j ∈ t`, to zero kills `p`, then the product of these
+variables divides `p`: each of them occurs in every monomial of `p`. -/
+theorem prod_X_dvd_of_forall_restrictVars_compl_eq_zero {t : Finset σ} {p : MvPolynomial σ R}
+    (h : ∀ j ∈ t, restrictVars R {j}ᶜ p = 0) : ∏ j ∈ t, X j ∣ p := by
+  classical
+  have hprod : (∏ j ∈ t, X j : MvPolynomial σ R) = monomial (∑ j ∈ t, Finsupp.single j 1) 1 := by
+    rw [monomial_sum_one]
+    rfl
+  rw [hprod, ← Ideal.mem_span_singleton,
+    ← Set.image_singleton (f := fun d ↦ monomial d (1 : R)), mem_ideal_span_monomial_image]
+  refine fun d hd ↦ ⟨_, rfl, fun j ↦ ?_⟩
+  rw [Finsupp.finsetSum_apply]
+  simp only [Finsupp.single_apply, Finset.sum_ite_eq']
+  split_ifs with hj
+  · refine Nat.one_le_iff_ne_zero.2 fun hdj ↦ restrictVars_eq_zero_iff.1 (h j hj) d hd ?_
+    intro l hl hlj
+    rw [Set.mem_singleton_iff.1 hlj, Finset.mem_coe, Finsupp.mem_support_iff] at hl
+    exact hl hdj
+  · exact Nat.zero_le _
 
 /-- **Gluing polynomials along a family of sets of variables.** Suppose there are finitely many
 variables, let `A b` be any family of sets of variables, and let `f b` be a polynomial in the
