@@ -9,13 +9,19 @@ public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.Data.Nat.Log
 import Mathlib.Data.Nat.Choose.Factorization
+import TauCeti.GroupTheory.Perm.FiberSubgroup
 
 /-!
-# Multiplicities of primes in multinomial coefficients
+# Multiplicities of primes in multinomial coefficients, and fiber counts
 
 Successively choosing the parts of a multinomial coefficient lets us apply the binomial
 multiplicity bound from Kummer's theorem to each choice. The resulting size bound is useful
 for clearing multinomial denominators in a local ring.
+
+Orbit-stabilizer counting over fiber-preserving permutations
+(`TauCeti.sum_natCard_fiberSubgroup_smul`) counts functions `e : ι → α` whose fiber cardinalities
+equal a given tuple `k` with `∑ j, k j = Fintype.card ι`: there are
+`Nat.multinomial Finset.univ k` such functions (`TauCeti.card_filter_count_eq_multinomial`).
 -/
 
 public section
@@ -42,3 +48,37 @@ theorem factorization_multinomial_le_mul_log {ι : Type*} (s : Finset ι) (a : �
       _ = _ := by rw [← one_add_mul, Nat.add_comm 1, Nat.sub_add_cancel hcard]
 
 end Finset
+
+namespace TauCeti
+
+open Finset
+
+/-- The number of functions `e : ι → α` whose fiber cardinalities `j ↦ #{i | e i = j}` equal a
+given tuple `k ∈ piAntidiag Finset.univ (Fintype.card ι)` is `Nat.multinomial Finset.univ k`. -/
+theorem card_filter_count_eq_multinomial {ι α : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype α] [DecidableEq α] {k : α → ℕ}
+    (hk : k ∈ piAntidiag (univ : Finset α) (Fintype.card ι)) :
+    #{e : ι → α | (fun j : α => #{i : ι | e i = j}) = k} = Nat.multinomial univ k := by
+  have hsum := sum_natCard_fiberSubgroup_smul (α := ι) (ι := α) (M := ℕ)
+    fun d => if d = k then 1 else 0
+  have hlhs : ∑ e : ι → α,
+      Nat.card (fiberSubgroup e) • (if (fun j : α => #{i : ι | e i = j}) = k then 1 else 0) =
+      #{e : ι → α | (fun j : α => #{i : ι | e i = j}) = k} * ∏ j : α, (k j).factorial := by
+    have hterms : (∑ e : ι → α, Nat.card (fiberSubgroup e) •
+        (if (fun j : α => #{i : ι | e i = j}) = k then 1 else 0)) =
+        ∑ e : ι → α, (if (fun j : α => #{i : ι | e i = j}) = k then
+          ∏ j : α, (k j).factorial else 0) :=
+      sum_congr rfl fun e _ => by
+        split_ifs with he
+        · rw [natCard_fiberSubgroup]; simp [← congr_fun he]
+        · simp
+    rw [hterms, ← sum_filter, sum_const, smul_eq_mul]
+  have hrhs : (Fintype.card ι).factorial •
+      ∑ d ∈ piAntidiag univ (Fintype.card ι), (if d = k then 1 else 0) =
+      Nat.multinomial univ k * ∏ j : α, (k j).factorial := by
+    simp only [sum_ite_eq', hk, ↓reduceIte, smul_eq_mul, mul_one]
+    rw [← (mem_piAntidiag.mp hk).1, ← Nat.multinomial_spec, mul_comm]
+  exact Nat.mul_right_cancel (prod_pos fun j _ => Nat.factorial_pos _)
+    (hlhs.symm.trans (hsum.trans hrhs))
+
+end TauCeti

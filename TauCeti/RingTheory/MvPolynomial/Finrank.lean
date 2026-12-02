@@ -21,7 +21,10 @@ Changing the coefficients along a ring homomorphism, `TauCeti.mapHomogeneousSubm
 semilinear and sends this basis to the monomial basis over the new ring.
 Summing over the degrees, there are `(m + d choose d)` exponent vectors of degree at most `m` in
 `d` variables, so the polynomials of total degree at most `m` have dimension `(m + d choose d)`,
-the number of rows of an interpolation matrix built from them.
+the number of rows of an interpolation matrix built from them. Similarly, intersecting
+`restrictDegree σ R q` and `restrictTotalDegree σ R d` has dimension the number of bounded-box
+exponent vectors of total degree at most `d`
+(`TauCeti.finrank_restrictDegree_inf_restrictTotalDegree`).
 -/
 
 public section
@@ -150,5 +153,13 @@ theorem finrank_homogeneousSubmodule_fin_two (R : Type*) [CommSemiring R]
     [StrongRankCondition R] (w : ℕ) :
     Module.finrank R (homogeneousSubmodule (Fin 2) R w) = w + 1 := by
   rw [finrank_homogeneousSubmodule_eq_multichoose, Fintype.card_fin, Nat.multichoose_two]
+
+/-- The polynomials in `σ` of degree at most `q` in each variable and total degree at most `d`
+have dimension the number of exponent vectors `s : σ →₀ ℕ` satisfying both bounds. -/
+theorem finrank_restrictDegree_inf_restrictTotalDegree (σ R : Type*) [CommSemiring R]
+    [StrongRankCondition R] (q d : ℕ) :
+    Module.finrank R (↥(restrictDegree σ R q ⊓ restrictTotalDegree σ R d)) =
+      Nat.card ↥{s : σ →₀ ℕ | (∀ i, s i ≤ q) ∧ s.sum (fun _ e => e) ≤ d} := by
+  rw [restrictDegree_inf_restrictTotalDegree, finrank_restrictSupport]
 
 end TauCeti

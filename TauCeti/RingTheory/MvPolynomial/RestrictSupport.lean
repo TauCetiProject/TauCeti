@@ -42,6 +42,8 @@ with the native degree spaces.
 * `MvPolynomial.uniqueAlgEquiv_mem_degreeLT_iff`, `MvPolynomial.map_restrictSupport_uniqueAlgEquiv`:
   in one variable, the box `{μ | μ default < N}` corresponds to `Polynomial.degreeLT R N` under
   `MvPolynomial.uniqueAlgEquiv`.
+* `MvPolynomial.restrictDegree_inf_restrictTotalDegree`: the intersection of `restrictDegree`
+  and `restrictTotalDegree` as a `restrictSupport`.
 -/
 
 public section
@@ -182,6 +184,15 @@ theorem mem_restrictSupport_of_degreeOf_lt {n : σ} {d : ℕ} {F : MvPolynomial 
     (hF : F.degreeOf n < d) : F ∈ restrictSupport R {μ : σ →₀ ℕ | μ n < d} :=
   (mem_restrictSupport_iff (R := R)).mpr fun μ hμ ↦
     (degreeOf_lt_iff ((Nat.zero_le _).trans_lt hF)).mp hF μ hμ
+
+/-- Polynomials of degree at most `q` in each variable and total degree at most `d` are those
+supported on exponents `s` with `∀ i, s i ≤ q` and `s.sum (fun _ e ↦ e) ≤ d`. -/
+theorem restrictDegree_inf_restrictTotalDegree (σ R : Type*) [CommSemiring R] (q d : ℕ) :
+    restrictDegree σ R q ⊓ restrictTotalDegree σ R d =
+      restrictSupport R {s : σ →₀ ℕ | (∀ i, s i ≤ q) ∧ s.sum (fun _ e ↦ e) ≤ d} :=
+  Submodule.ext fun p ↦ by
+    simp only [Submodule.mem_inf, restrictDegree, restrictTotalDegree, mem_restrictSupport_iff,
+      Set.ofPred_and, Set.subset_inter_iff]
 
 /-! ### Examples -/
 

@@ -36,6 +36,8 @@ finitely generated algebra.
 * `MvPolynomial.totalDegree_eval₂_C_comp_le`: if every `f i` with `i ∈ p.vars` has total degree
   at most `D`, then `p.eval₂ (C.comp φ) f` has total degree at most `p.totalDegree * D`.
 * `MvPolynomial.totalDegree_aeval_le`: the same bound for `aeval f p`.
+* `MvPolynomial.totalDegree_eval₂_smul_add_smul_le`: linear substitution
+  `(α • X_inl + β • X_inr)` does not raise `totalDegree`.
 * `MvPolynomial.totalDegree_det_le`: a determinant of polynomials of total degree at most `d` has
   total degree at most `d` times the size of the matrix.
 -/
@@ -108,6 +110,21 @@ theorem totalDegree_aeval_le {σ τ R S : Type*} [CommSemiring R] [CommSemiring 
     (aeval f p).totalDegree ≤ p.totalDegree * D := by
   rw [aeval_def, IsScalarTower.algebraMap_eq R S (MvPolynomial τ S), algebraMap_eq]
   exact totalDegree_eval₂_C_comp_le p (algebraMap R S) hf
+
+/-- Linear substitution `fun i ↦ C α * X (Sum.inl i) + C β * X (Sum.inr i)` does not raise the
+total degree of a multivariate polynomial. -/
+theorem totalDegree_eval₂_smul_add_smul_le {σ R : Type*} [CommSemiring R]
+    (p : MvPolynomial σ R) (α β : R) :
+    (eval₂ C (fun i ↦ C α * X (Sum.inl i) + C β * X (Sum.inr i)) p).totalDegree ≤
+      p.totalDegree := by
+  have hCX (c : R) (v : σ ⊕ σ) : (C c * X v).totalDegree ≤ 1 :=
+    (totalDegree_mul _ _).trans (by simp [TauCeti.totalDegree_X_le])
+  have h : (aeval (fun i ↦ C α * X (Sum.inl i) + C β * X (Sum.inr i)) p).totalDegree ≤
+      p.totalDegree * 1 :=
+    totalDegree_aeval_le (D := 1) p fun i _ ↦
+      (totalDegree_add _ _).trans (max_le (hCX α _) (hCX β _))
+  rw [aeval_def, algebraMap_eq] at h
+  exact h.trans_eq (mul_one _)
 
 /-- The determinant of a square matrix of polynomials of total degree at most `d` has total
 degree at most `d` times the size of the matrix. -/

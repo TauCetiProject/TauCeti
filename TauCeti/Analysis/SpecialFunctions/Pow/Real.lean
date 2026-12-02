@@ -210,6 +210,8 @@ with the corresponding integral of `q`-th powers.
 * `Real.le_rpow_inv_mul_of_rpow_le`: `x ≤ r ^ r⁻¹ n` when `x ^ r ≤ (r - 1) y ^ r + z ^ r` with
   `1 ≤ r` and `0 ≤ y, z ≤ n`, the step turning an `Lʳ` trace inequality into a linear bound.
 * `Real.quasiconvexOn_rpow_Ioi`: `u ↦ u ^ t` is quasiconvex on `(0, ∞)`.
+* `Real.natCast_mul_rpow_le_sum_pow`: `q * x ^ ((q - 1) / 2) ≤ ∑ j : Fin q, x ^ (j : ℕ)` for
+  `0 ≤ x`.
 * `Finsupp.prod_pow_rpow`: `(μ.prod (c · ^ ·)) ^ a = μ.prod fun i k ↦ (c i ^ a) ^ k` for `c`
   nonnegative on `μ.support`.
 * `TauCeti.continuousOn_rpow_mul_comp_add`: continuity on `(0, ∞)` of
@@ -783,6 +785,48 @@ theorem quasiconvexOn_rpow_Ioi (t : ℝ) : QuasiconvexOn ℝ (Set.Ioi 0) fun u :
   · exact ((monotoneOn_rpow_Ici_of_exponent_nonneg ht).mono Set.Ioi_subset_Ici_self).quasiconvexOn
       (convex_Ioi 0)
   · exact (antitoneOn_rpow_Ioi_of_exponent_nonpos ht).quasiconvexOn (convex_Ioi 0)
+
+/-- Lower bound for a geometric sum: `(q : ℝ) * x ^ (((q : ℝ) - 1) / 2) ≤ ∑ j : Fin q, x ^ (j : ℕ)`
+for every `q : ℕ` and `0 ≤ x`. -/
+theorem natCast_mul_rpow_le_sum_pow (x : ℝ) (hx : 0 ≤ x) (q : ℕ) :
+    (q : ℝ) * x ^ (((q : ℝ) - 1) / 2) ≤ ∑ j : Fin q, x ^ (j : ℕ) := by
+  rcases q with _ | q
+  · simp
+  rcases hx.eq_or_lt with rfl | hx
+  · rcases eq_or_ne q 0 with rfl | hq0
+    · simp
+    · have hne : (((q + 1 : ℕ) : ℝ) - 1) / 2 ≠ 0 := by
+        have : (0 : ℝ) < q := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hq0)
+        push_cast
+        linarith
+      rw [zero_rpow hne, mul_zero]
+      exact Finset.sum_nonneg fun _ _ ↦ pow_nonneg le_rfl _
+  have hpair (j : Fin (q + 1)) :
+      2 * x ^ (((q + 1 : ℕ) - 1 : ℝ) / 2) ≤ x ^ (j : ℕ) + x ^ (j.rev : ℕ) := by
+    have hmul : x ^ ((j : ℝ) / 2) * x ^ ((j.rev : ℝ) / 2) = x ^ (((q + 1 : ℕ) - 1 : ℝ) / 2) := by
+      rw [← rpow_add hx]
+      congr 1
+      have hcast : (j : ℝ) + (j.rev : ℝ) = (q + 1 : ℕ) - 1 := by
+        rw [← Nat.cast_add, j.add_rev_cast]
+        push_cast
+        linarith
+      linarith
+    rw [← hmul, ← mul_assoc]
+    refine (two_mul_le_add_sq _ _).trans_eq ?_
+    simp only [rpow_div_two_sq hx.le, rpow_natCast]
+  have h2sum :
+      2 * (((q + 1 : ℕ) : ℝ) * x ^ (((q + 1 : ℕ) - 1 : ℝ) / 2)) ≤
+        2 * ∑ j : Fin (q + 1), x ^ (j : ℕ) := by
+    calc 2 * (((q + 1 : ℕ) : ℝ) * x ^ (((q + 1 : ℕ) - 1 : ℝ) / 2))
+        = ∑ _j : Fin (q + 1), 2 * x ^ (((q + 1 : ℕ) - 1 : ℝ) / 2) := by simp; ring
+      _ ≤ ∑ j : Fin (q + 1), (x ^ (j : ℕ) + x ^ (j.rev : ℕ)) :=
+          Finset.sum_le_sum fun j _ ↦ hpair j
+      _ = ∑ j : Fin (q + 1), x ^ (j : ℕ) + ∑ j : Fin (q + 1), x ^ (j.rev : ℕ) :=
+          Finset.sum_add_distrib
+      _ = 2 * ∑ j : Fin (q + 1), x ^ (j : ℕ) := by
+          rw [Fintype.sum_bijective Fin.rev Fin.rev_bijective (fun j ↦ x ^ (j.rev : ℕ))
+            (fun j ↦ x ^ (j : ℕ)) (fun _ ↦ rfl), two_mul]
+  linarith
 
 end Real
 
