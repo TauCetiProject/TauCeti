@@ -65,6 +65,8 @@ the input to the ray class number formula.
   `TauCeti.GlobalNumberFields.ker_residueSignRayClass` and
   `TauCeti.GlobalNumberFields.range_residueSignRayClass`: the three nontrivial exactness statements
   in the full sequence.
+* `TauCeti.GlobalNumberFields.card_residueSignRayClass_dvd_norm_sub_one`: at a purely finite
+  prime modulus, the order of the residue image divides the prime norm minus one.
 * `TauCeti.GlobalNumberFields.mulExact_unitsCongruenceSubgroup_unitsResidueSignHom`,
   `TauCeti.GlobalNumberFields.mulExact_unitsResidueSignHom_residueSignRayClass` and
   `TauCeti.GlobalNumberFields.mulExact_residueSignRayClass_rayClassToClassGroup`: their
@@ -393,6 +395,27 @@ theorem range_residueSignRayClass (𝔪 : Modulus K) :
   rw [ker_rayClassToClassGroup, ← residueSignRayClass_comp_residueSignHom, MonoidHom.range_comp,
     MonoidHom.range_eq_top.mpr (residueSignHom_surjective 𝔪), ← MonoidHom.range_eq_map]
 
+/-- For an empty infinite part, the image order divides the residue-unit group order. -/
+theorem card_residueSignRayClass_dvd_card_units {𝔪 : Modulus K}
+    (hempty : 𝔪.infinitePart = ∅) :
+    Nat.card (residueSignRayClass 𝔪).range ∣
+      Nat.card (𝓞 K ⧸ 𝔪.finitePart)ˣ := by
+  have : IsEmpty 𝔪.infinitePart := Finset.isEmpty_coe_sort.mpr hempty
+  simpa only [Nat.card_prod, Nat.card_unique, mul_one] using
+    Subgroup.card_range_dvd (residueSignRayClass 𝔪)
+
+/-- For a modulus with prime finite part and empty infinite part, the order of the image
+of `residueSignRayClass` divides the absolute norm of the prime minus one.
+This is the residue-unit order bound underlying the prime-modulus quotient in Rubin,
+*Euler Systems*, Chapter IV, §1. -/
+theorem card_residueSignRayClass_dvd_norm_sub_one {𝔪 : Modulus K}
+    (hprime : 𝔪.finitePart.IsPrime) (hempty : 𝔪.infinitePart = ∅) :
+    Nat.card (residueSignRayClass 𝔪).range ∣ Ideal.absNorm 𝔪.finitePart - 1 := by
+  have : 𝔪.finitePart.IsMaximal :=
+    Ring.DimensionLEOne.maximalOfPrime 𝔪.finitePart_ne_bot hprime
+  let _ := Ideal.Quotient.field 𝔪.finitePart
+  simpa only [Nat.card_units, ← Ideal.absNorm_eq_natCard] using
+    card_residueSignRayClass_dvd_card_units hempty
 /-- Exactness at the residue units and signs, as a `Function.MulExact` statement. -/
 theorem mulExact_unitsResidueSignHom_residueSignRayClass (𝔪 : Modulus K) :
     Function.MulExact (unitsResidueSignHom 𝔪) (residueSignRayClass 𝔪) :=
