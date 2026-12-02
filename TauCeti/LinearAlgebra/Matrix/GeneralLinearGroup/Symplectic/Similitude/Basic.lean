@@ -56,7 +56,8 @@ commutes with it; this is the reduction map used to define congruence level subg
   an entry of `γ J γᵀ`.
 * `TauCeti.GSp.map_mem_iff`: along an injective ring morphism, similitudes are detected after
   change of value ring.
-* `TauCeti.GSp.ker_multiplier`: the kernel of the multiplier is the symplectic group.
+* `TauCeti.GSp.ker_multiplier`: the kernel of the multiplier is the symplectic group;
+  `TauCeti.GSp.range_ofSymplecticGroup` states the same for `TauCeti.GSp.ofSymplecticGroup`.
 * `TauCeti.GSp.multiplier_surjective`: the multiplier is surjective.
 * `TauCeti.GSp.det_eq_multiplier_pow`: `det γ = c(γ) ^ g`.
 * `TauCeti.GSp.eq_top_of_unique` and `TauCeti.GSp.multiplier_eq_det`: in genus one every
@@ -243,6 +244,22 @@ theorem ker_multiplier :
     (multiplier l R).ker = (GLSymplectic l R).subgroupOf (GSp l R) := by
   ext M
   rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, mem_GLSymplectic_iff]
+
+/-- A symplectic matrix, read into the similitude group, has multiplier `1`. -/
+@[simp]
+theorem multiplier_ofSymplecticGroup (S : Matrix.symplecticGroup l R) :
+    multiplier l R (ofSymplecticGroup l R S) = 1 :=
+  (mem_GLSymplectic_iff _).1 (GLSymplectic.ofSymplecticGroup_mem l R S)
+
+variable (l R) in
+/-- **The symplectic group is the kernel of the multiplier**: the image of Mathlib's symplectic
+group in the similitude group is the kernel of the multiplier. -/
+@[simp]
+theorem range_ofSymplecticGroup : (ofSymplecticGroup l R).range = (multiplier l R).ker := by
+  ext M
+  rw [MonoidHom.mem_range, MonoidHom.mem_ker, ← mem_GLSymplectic_iff,
+    ← GLSymplectic.range_ofSymplecticGroup, MonoidHom.mem_range]
+  exact ⟨fun ⟨S, hS⟩ ↦ ⟨S, congrArg Subtype.val hS⟩, fun ⟨S, hS⟩ ↦ ⟨S, Subtype.ext hS⟩⟩
 
 end Multiplier
 
