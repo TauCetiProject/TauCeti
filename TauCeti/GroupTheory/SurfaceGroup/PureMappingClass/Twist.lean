@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SurfaceGroup.PureMappingClass
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.Group.End
 import TauCeti.Data.List.ProdOfFn
 
 /-!
@@ -67,40 +68,6 @@ namespace Orientable
 
 variable {g m : ℕ}
 
-/-! ### One-parameter families of automorphisms -/
-
-section Family
-
-variable {G : Type*} [Group G] (f : ℤ → G →* G)
-  (hf : ∀ k l, (f k).comp (f l) = f (k + l)) (h0 : f 0 = MonoidHom.id G)
-
-/-- A family of endomorphisms `f k` with `f k ∘ f l = f (k + l)` and `f 0 = id` consists of
-automorphisms, with `f (-k)` inverse to `f k`. All three twist families are built this way. -/
-private def autOfHomFamily (k : ℤ) : MulAut G :=
-  MonoidHom.toMulEquiv (f k) (f (-k)) (by rw [hf, neg_add_cancel, h0])
-    (by rw [hf, add_neg_cancel, h0])
-
-private theorem autOfHomFamily_apply (k : ℤ) (x : G) : autOfHomFamily f hf h0 k x = f k x := rfl
-
-private theorem autOfHomFamily_mul (k l : ℤ) :
-    autOfHomFamily f hf h0 k * autOfHomFamily f hf h0 l = autOfHomFamily f hf h0 (k + l) :=
-  MulEquiv.ext fun x ↦ DFunLike.congr_fun (hf k l) x
-
-private theorem autOfHomFamily_zero : autOfHomFamily f hf h0 0 = 1 :=
-  MulEquiv.ext fun x ↦ DFunLike.congr_fun h0 x
-
-private theorem autOfHomFamily_inv (k : ℤ) :
-    (autOfHomFamily f hf h0 k)⁻¹ = autOfHomFamily f hf h0 (-k) :=
-  inv_eq_of_mul_eq_one_right (by rw [autOfHomFamily_mul, add_neg_cancel, autOfHomFamily_zero])
-
-private theorem autOfHomFamily_pow (k : ℤ) (n : ℕ) :
-    autOfHomFamily f hf h0 k ^ n = autOfHomFamily f hf h0 (n * k) := by
-  induction n with
-  | zero => rw [pow_zero, Nat.cast_zero, zero_mul, autOfHomFamily_zero]
-  | succ n ih => rw [pow_succ, ih, autOfHomFamily_mul, Nat.cast_succ, add_one_mul]
-
-end Family
-
 /-! ### Twists inside a handle -/
 
 /-- The endomorphism of `S⁺(g, m)` sending `bᵢ` to `aᵢ ^ k * bᵢ` and fixing the other
@@ -126,40 +93,40 @@ private theorem twistAHom_zero (i : Fin g) : twistAHom (m := m) i 0 = MonoidHom.
 /-- **The twist about `aᵢ`**: the automorphism of `S⁺(g, m)` sending `bᵢ` to `aᵢ ^ k * bᵢ` and
 fixing every other generator. On the abelianization it adds `k [aᵢ]` to `[bᵢ]`. -/
 def twistA (i : Fin g) (k : ℤ) : MulAut (Orientable g m) :=
-  autOfHomFamily (twistAHom i) (twistAHom_comp i) (twistAHom_zero i) k
+  MulAut.ofHomFamily (twistAHom i) (twistAHom_comp i) (twistAHom_zero i) k
 
 @[simp]
 theorem twistA_a (i j : Fin g) (k : ℤ) : twistA i k (a g m j) = a g m j := by
-  simp [twistA, autOfHomFamily_apply, twistAHom]
+  simp [twistA, MulAut.ofHomFamily_apply, twistAHom]
 
 @[simp]
 theorem twistA_b_self (i : Fin g) (k : ℤ) : twistA i k (b g m i) = a g m i ^ k * b g m i := by
-  simp [twistA, autOfHomFamily_apply, twistAHom]
+  simp [twistA, MulAut.ofHomFamily_apply, twistAHom]
 
 @[simp]
 theorem twistA_b_of_ne {i j : Fin g} (h : j ≠ i) (k : ℤ) : twistA i k (b g m j) = b g m j := by
-  simp [twistA, autOfHomFamily_apply, twistAHom, Function.update_of_ne h]
+  simp [twistA, MulAut.ofHomFamily_apply, twistAHom, Function.update_of_ne h]
 
 @[simp]
 theorem twistA_peripheral (i : Fin g) (k : ℤ) (j : Fin m) :
     twistA i k (peripheral g m j) = peripheral g m j := by
-  simp [twistA, autOfHomFamily_apply, twistAHom]
+  simp [twistA, MulAut.ofHomFamily_apply, twistAHom]
 
 @[simp]
 theorem twistA_mul (i : Fin g) (k l : ℤ) : twistA (m := m) i k * twistA i l = twistA i (k + l) :=
-  autOfHomFamily_mul _ _ _ k l
+  MulAut.ofHomFamily_mul _ _ _ k l
 
 @[simp]
 theorem twistA_zero (i : Fin g) : twistA (m := m) i 0 = 1 :=
-  autOfHomFamily_zero _ _ _
+  MulAut.ofHomFamily_zero _ _ _
 
 @[simp]
 theorem twistA_inv (i : Fin g) (k : ℤ) : (twistA (m := m) i k)⁻¹ = twistA i (-k) :=
-  autOfHomFamily_inv _ _ _ k
+  MulAut.ofHomFamily_inv _ _ _ k
 
 @[simp]
 theorem twistA_pow (i : Fin g) (k : ℤ) (n : ℕ) : twistA (m := m) i k ^ n = twistA i (n * k) :=
-  autOfHomFamily_pow _ _ _ k n
+  MulAut.ofHomFamily_pow _ _ _ k n
 
 /-- The twist about `aᵢ` fixes every peripheral element, so it is pure. -/
 theorem twistA_mem_pureMappingClassAut (i : Fin g) (k : ℤ) :
@@ -189,40 +156,40 @@ private theorem twistBHom_zero (i : Fin g) : twistBHom (m := m) i 0 = MonoidHom.
 /-- **The twist about `bᵢ`**: the automorphism of `S⁺(g, m)` sending `aᵢ` to `bᵢ ^ k * aᵢ` and
 fixing every other generator. On the abelianization it adds `k [bᵢ]` to `[aᵢ]`. -/
 def twistB (i : Fin g) (k : ℤ) : MulAut (Orientable g m) :=
-  autOfHomFamily (twistBHom i) (twistBHom_comp i) (twistBHom_zero i) k
+  MulAut.ofHomFamily (twistBHom i) (twistBHom_comp i) (twistBHom_zero i) k
 
 @[simp]
 theorem twistB_a_self (i : Fin g) (k : ℤ) : twistB i k (a g m i) = b g m i ^ k * a g m i := by
-  simp [twistB, autOfHomFamily_apply, twistBHom]
+  simp [twistB, MulAut.ofHomFamily_apply, twistBHom]
 
 @[simp]
 theorem twistB_a_of_ne {i j : Fin g} (h : j ≠ i) (k : ℤ) : twistB i k (a g m j) = a g m j := by
-  simp [twistB, autOfHomFamily_apply, twistBHom, Function.update_of_ne h]
+  simp [twistB, MulAut.ofHomFamily_apply, twistBHom, Function.update_of_ne h]
 
 @[simp]
 theorem twistB_b (i j : Fin g) (k : ℤ) : twistB i k (b g m j) = b g m j := by
-  simp [twistB, autOfHomFamily_apply, twistBHom]
+  simp [twistB, MulAut.ofHomFamily_apply, twistBHom]
 
 @[simp]
 theorem twistB_peripheral (i : Fin g) (k : ℤ) (j : Fin m) :
     twistB i k (peripheral g m j) = peripheral g m j := by
-  simp [twistB, autOfHomFamily_apply, twistBHom]
+  simp [twistB, MulAut.ofHomFamily_apply, twistBHom]
 
 @[simp]
 theorem twistB_mul (i : Fin g) (k l : ℤ) : twistB (m := m) i k * twistB i l = twistB i (k + l) :=
-  autOfHomFamily_mul _ _ _ k l
+  MulAut.ofHomFamily_mul _ _ _ k l
 
 @[simp]
 theorem twistB_zero (i : Fin g) : twistB (m := m) i 0 = 1 :=
-  autOfHomFamily_zero _ _ _
+  MulAut.ofHomFamily_zero _ _ _
 
 @[simp]
 theorem twistB_inv (i : Fin g) (k : ℤ) : (twistB (m := m) i k)⁻¹ = twistB i (-k) :=
-  autOfHomFamily_inv _ _ _ k
+  MulAut.ofHomFamily_inv _ _ _ k
 
 @[simp]
 theorem twistB_pow (i : Fin g) (k : ℤ) (n : ℕ) : twistB (m := m) i k ^ n = twistB i (n * k) :=
-  autOfHomFamily_pow _ _ _ k n
+  MulAut.ofHomFamily_pow _ _ _ k n
 
 /-- The twist about `bᵢ` fixes every peripheral element, so it is pure. -/
 theorem twistB_mem_pureMappingClassAut (i : Fin g) (k : ℤ) :
@@ -333,62 +300,63 @@ handle `(a, b)` of `S⁺(g + 1, m)` and `t = b⁻¹ a b p₁ ⋯ pⱼ` (`handleP
 automorphism sending `b` to `b tᵏ`, conjugating each of `p₁, …, pⱼ` by `tᵏ` and fixing the other
 generators. It fixes `t`, and on the abelianization it adds `k ([a] + [p₁] + ⋯ + [pⱼ])` to `[b]`. -/
 def handlePeripheralTwist (j : ℕ) (k : ℤ) : MulAut (Orientable (g + 1) m) :=
-  autOfHomFamily (handlePeripheralTwistHom j) (handlePeripheralTwistHom_comp j)
+  MulAut.ofHomFamily (handlePeripheralTwistHom j) (handlePeripheralTwistHom_comp j)
     (handlePeripheralTwistHom_zero j) k
 
 @[simp]
 theorem handlePeripheralTwist_a (j : ℕ) (k : ℤ) (i : Fin (g + 1)) :
     handlePeripheralTwist j k (a (g + 1) m i) = a (g + 1) m i := by
-  simp [handlePeripheralTwist, autOfHomFamily_apply, handlePeripheralTwistHom]
+  simp [handlePeripheralTwist, MulAut.ofHomFamily_apply, handlePeripheralTwistHom]
 
 @[simp]
 theorem handlePeripheralTwist_b_last (j : ℕ) (k : ℤ) :
     handlePeripheralTwist j k (b (g + 1) m (Fin.last g)) =
       b (g + 1) m (Fin.last g) * handlePeripheralLoop j ^ k := by
-  simp [handlePeripheralTwist, autOfHomFamily_apply, handlePeripheralTwistHom]
+  simp [handlePeripheralTwist, MulAut.ofHomFamily_apply, handlePeripheralTwistHom]
 
 @[simp]
 theorem handlePeripheralTwist_b_castSucc (j : ℕ) (k : ℤ) (i : Fin g) :
     handlePeripheralTwist j k (b (g + 1) m i.castSucc) = b (g + 1) m i.castSucc := by
-  simp [handlePeripheralTwist, autOfHomFamily_apply, handlePeripheralTwistHom, Fin.castSucc_ne_last]
+  simp [handlePeripheralTwist, MulAut.ofHomFamily_apply, handlePeripheralTwistHom,
+    Fin.castSucc_ne_last]
 
 @[simp]
 theorem handlePeripheralTwist_peripheral_of_lt {j : ℕ} (k : ℤ) {l : Fin m} (hl : (l : ℕ) < j) :
     handlePeripheralTwist j k (peripheral (g + 1) m l) =
       (handlePeripheralLoop j ^ k)⁻¹ * peripheral (g + 1) m l * handlePeripheralLoop j ^ k := by
-  simp [handlePeripheralTwist, autOfHomFamily_apply, handlePeripheralTwistHom, hl]
+  simp [handlePeripheralTwist, MulAut.ofHomFamily_apply, handlePeripheralTwistHom, hl]
 
 @[simp]
 theorem handlePeripheralTwist_peripheral_of_le {j : ℕ} (k : ℤ) {l : Fin m} (hl : j ≤ l) :
     handlePeripheralTwist j k (peripheral (g + 1) m l) = peripheral (g + 1) m l := by
-  simp [handlePeripheralTwist, autOfHomFamily_apply, handlePeripheralTwistHom, hl.not_gt]
+  simp [handlePeripheralTwist, MulAut.ofHomFamily_apply, handlePeripheralTwistHom, hl.not_gt]
 
 /-- The twist fixes the loop `b⁻¹ a b p₁ ⋯ pⱼ` it is built from. -/
 @[simp]
 theorem handlePeripheralTwist_handlePeripheralLoop (j : ℕ) (k : ℤ) :
     handlePeripheralTwist j k (handlePeripheralLoop (g := g) (m := m) j) =
       handlePeripheralLoop j := by
-  rw [handlePeripheralTwist, autOfHomFamily_apply, handlePeripheralTwistHom_loop]
+  rw [handlePeripheralTwist, MulAut.ofHomFamily_apply, handlePeripheralTwistHom_loop]
 
 @[simp]
 theorem handlePeripheralTwist_mul (j : ℕ) (k l : ℤ) :
     handlePeripheralTwist (g := g) (m := m) j k * handlePeripheralTwist j l =
       handlePeripheralTwist j (k + l) :=
-  autOfHomFamily_mul _ _ _ k l
+  MulAut.ofHomFamily_mul _ _ _ k l
 
 @[simp]
 theorem handlePeripheralTwist_zero (j : ℕ) : handlePeripheralTwist (g := g) (m := m) j 0 = 1 :=
-  autOfHomFamily_zero _ _ _
+  MulAut.ofHomFamily_zero _ _ _
 
 @[simp]
 theorem handlePeripheralTwist_inv (j : ℕ) (k : ℤ) :
     (handlePeripheralTwist (g := g) (m := m) j k)⁻¹ = handlePeripheralTwist j (-k) :=
-  autOfHomFamily_inv _ _ _ k
+  MulAut.ofHomFamily_inv _ _ _ k
 
 @[simp]
 theorem handlePeripheralTwist_pow (j : ℕ) (k : ℤ) (n : ℕ) :
     handlePeripheralTwist (g := g) (m := m) j k ^ n = handlePeripheralTwist j (n * k) :=
-  autOfHomFamily_pow _ _ _ k n
+  MulAut.ofHomFamily_pow _ _ _ k n
 
 /-- The twist coupling the last handle to the boundary components sends each peripheral element
 to a conjugate, so it is pure. -/

@@ -153,9 +153,9 @@ group exactly when its image is finite. -/
 theorem hasFiniteConjugacyOrbitUnder_iff_finite_range (hg : g ≠ 0) :
     HasFiniteConjugacyOrbitUnder (pureMappingClassAut g m) χ ↔ Finite χ.range := by
   refine ⟨finite_range_of_hasFiniteConjugacyOrbitUnder hg, fun h ↦ ?_⟩
-  have : Finite (MonoidHom.mrange χ) := by
-    rwa [← SetLike.coe_sort_coe, MonoidHom.coe_mrange, ← MonoidHom.coe_range,
-      SetLike.coe_sort_coe]
+  have : Finite (MonoidHom.mrange χ) :=
+    Finite.of_equiv χ.range <|
+      Equiv.subtypeEquivRight fun _ ↦ MonoidHom.mem_range.trans MonoidHom.mem_mrange.symm
   exact hasFiniteConjugacyOrbitUnder_of_finite_range
 
 /-- In positive genus, the determinant of a representation of `S⁺(g, m)` with finite orbit under
