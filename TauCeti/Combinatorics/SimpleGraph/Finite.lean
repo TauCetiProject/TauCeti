@@ -29,6 +29,8 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
 * `SimpleGraph.Iso.sum_neighborFinset_comp` — neighbour sums commute with graph isomorphisms.
 * `SimpleGraph.sum_neighborFinset_comm` — swapping the order of summation in a double sum over
   neighbours.
+* `SimpleGraph.filter_neighborFinset_eq_filter_adj` — the neighbours of `v` satisfying `p` are
+  the vertices satisfying `p` that are adjacent to `v`.
 * `SimpleGraph.finite_setOf_exists_mem_and_mem` — in a locally finite graph only finitely many
   edges share a vertex with an edge of a finite set of edges.
 * `SimpleGraph.edgeSet_fromEdgeSet_of_subset` — a set of edges of `G` is the edge set of the
@@ -92,6 +94,14 @@ theorem sum_neighborFinset_comm (G : SimpleGraph V) [Fintype V] [G.LocallyFinite
   sum_comm' fun i j ↦ by
     simp only [mem_univ, true_and, and_true, mem_neighborFinset]
     exact ⟨Adj.symm, Adj.symm⟩
+
+/-- The neighbours of `v` satisfying `p` are the vertices satisfying `p` that are adjacent to
+`v`. -/
+theorem filter_neighborFinset_eq_filter_adj (G : SimpleGraph V) [Fintype V] [DecidableRel G.Adj]
+    (p : V → Prop) [DecidablePred p] (v : V) :
+    {w ∈ G.neighborFinset v | p w} = ({w | p w} : Finset V).filter (G.Adj v) := by
+  rw [neighborFinset_eq_filter, filter_filter, filter_filter]
+  simp_rw [and_comm]
 
 /-- For a locally finite graph, only finitely many edges share a vertex with an edge of a finite
 set `F`. -/

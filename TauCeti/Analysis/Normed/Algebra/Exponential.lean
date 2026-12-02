@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Exponential
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 import TauCeti.Topology.Algebra.Field
 
@@ -35,6 +36,8 @@ Baker--Campbell--Hausdorff expansion.
   exponential of its real part.
 * `IsIdempotentElem.exp_mul`: for an idempotent `P` commuting with `a`,
   `exp (P * a) = P * exp a + 1 - P`.
+* `IsIdempotentElem.exp_smul`: for an idempotent `e`, `exp (z • e) = exp z • e + (1 - e)`; in
+  particular `exp (2πi • e) = 1` (`IsIdempotentElem.exp_two_pi_I_smul`).
 * `NormedSpace.exp_real_smul_one`: the exponential of a real scalar multiple of the unit.
 * `NormedSpace.contDiff_exp`: the exponential is smooth of every order, including analytic.
 * `NormedSpace.tendsto_exp_nhds_zero_nhds_one`: the exponential tends to `1` at the origin.
@@ -188,6 +191,23 @@ theorem _root_.IsIdempotentElem.exp_mul [NormedAlgebra ℚ 𝔸] [CompleteSpace 
   rw [(exp_series_hasSum_exp' (𝕂 := ℚ) (P * a)).unique h]
   simp only [Nat.factorial_zero, Nat.cast_one, inv_one, pow_zero, one_smul, mul_one]
   abel
+
+/-- The exponential of a scalar multiple of an idempotent `e` is the scalar exponential on the
+range of `e` and the identity on the range of `1 - e`: `exp (z • e) = exp z • e + (1 - e)`. -/
+theorem _root_.IsIdempotentElem.exp_smul {𝕂 : Type*} [RCLike 𝕂] [NormedAlgebra 𝕂 𝔸]
+    [CompleteSpace 𝔸] {e : 𝔸} (he : IsIdempotentElem e) (z : 𝕂) :
+    exp (z • e) = exp z • e + (1 - e) := by
+  let +nondep : NormedAlgebra ℚ 𝔸 := .restrictScalars ℚ 𝕂 𝔸
+  calc exp (z • e) = exp (e * algebraMap 𝕂 𝔸 z) := by rw [Algebra.smul_def, Algebra.commutes]
+    _ = e * exp (algebraMap 𝕂 𝔸 z) + 1 - e := he.exp_mul (Algebra.commutes z e).symm
+    _ = exp z • e + (1 - e) := by
+      rw [← algebraMap_exp_comm, Algebra.smul_def, Algebra.commutes]
+      abel
+
+/-- The exponential of `2πi` times an idempotent is `1`. -/
+theorem _root_.IsIdempotentElem.exp_two_pi_I_smul [NormedAlgebra ℂ 𝔸] [CompleteSpace 𝔸] {e : 𝔸}
+    (he : IsIdempotentElem e) : exp ((2 * Real.pi * Complex.I) • e) = 1 := by
+  rw [he.exp_smul, ← Complex.exp_eq_exp_ℂ, Complex.exp_two_pi_mul_I, one_smul, add_sub_cancel]
 
 /-! ### Norm bounds by a scalar exponential -/
 

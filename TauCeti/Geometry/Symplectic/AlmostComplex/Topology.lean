@@ -149,6 +149,18 @@ theorem mul_norm_le_mul_norm_smul_sub_smul (J : AlmostComplexStructure V) {a b r
     _ ≤ ‖a • (a • v - b • J v)‖ + ‖b • J (a • v - b • J v)‖ := norm_add_le _ _
     _ ≤ _ := J.norm_smul_add_norm_smul_apply_le hab hr.le _
 
+/-- Inverting `a - b J`, as for the complex derivative `a + i b` of a holomorphic chart:
+`|b| ‖v‖ ≤ (1 + ‖J‖) ‖a v - b J v‖`, since `|b| ≤ √(a² + b²)`. -/
+theorem abs_mul_norm_le_mul_norm_smul_sub_smul (J : AlmostComplexStructure V) (a b : ℝ) (v : V) :
+    |b| * ‖v‖ ≤ (1 + ‖J.toLinearMap.toContinuousLinearMap‖) * ‖a • v - b • J v‖ := by
+  rcases eq_or_lt_of_le (add_nonneg (sq_nonneg a) (sq_nonneg b)) with h | hpos
+  · -- For `a = b = 0` there is nothing to invert.
+    have hb : b = 0 := pow_eq_zero_iff two_ne_zero |>.1 (by nlinarith [sq_nonneg a, sq_nonneg b])
+    rw [hb, abs_zero, zero_mul]
+    positivity
+  · exact (mul_le_mul_of_nonneg_right (Real.abs_le_sqrt (by nlinarith)) (norm_nonneg v)).trans
+      (J.mul_norm_le_mul_norm_smul_sub_smul (Real.sq_sqrt hpos.le).symm (Real.sqrt_pos.2 hpos) v)
+
 /-- Inverting `a - b J` for an almost complex structure `J`: if `B = (a - b J) A` and
 `a² + b² = r²` with `r > 0`, then `r ‖A‖ ≤ (1 + ‖J‖) ‖B‖`, since `(a + b J) (a - b J) = a² + b²`. -/
 theorem mul_opNorm_le_of_eq_smul_sub_smul (J : AlmostComplexStructure V)

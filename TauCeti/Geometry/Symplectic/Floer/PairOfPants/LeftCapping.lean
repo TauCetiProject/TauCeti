@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 
 /-!
@@ -50,8 +51,9 @@ the output datum translated by `c`. For `0 ≤ c ≤ 1`:
   `s > 0` of the input end at `1` lies in the disc `|w - 1| < 1/2`
   (`TauCeti.Floer.norm_sub_one_lt_of_pos_fst_positiveEndCoord_one`), the part `s > 0` of the
   output end recentred at `c` lies off the disc `|w - c| ≤ 2`
-  (`TauCeti.Floer.two_lt_norm_sub_of_pos_fst_positiveEndCoord_inf_sub`), and the coordinate of
-  that end is bounded above on every compact set
+  (`TauCeti.Floer.two_lt_norm_sub_of_pos_fst_positiveEndCoord_inf_sub`), hence off the point `1`
+  for `0 ≤ c ≤ 1` (`TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one`), and the
+  coordinate of that end is bounded above on every compact set
   (`TauCeti.Floer.exists_forall_fst_positiveEndCoord_inf_sub_le`), so a compact subset of `ℂ ∖ {1}`
   lies below some height of the input end and of the recentred output end
   (`TauCeti.Floer.exists_forall_notMem_of_isCompact_capped`);
@@ -311,6 +313,22 @@ theorem two_lt_norm_sub_of_pos_fst_positiveEndCoord_inf_sub {z : ℝ × ℝ}
     exact lt_irrefl _ hz
   have h := (lt_fst_positiveEndCoord_inf_iff h0).1 hz
   rwa [mul_zero, exp_zero, mul_one, TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero] at h
+
+/-- Beyond the height `0` of the output end recentred at `c ∈ [0, 1]`, points lie in the capped
+surface `ℂ ∖ {1}`: the chart `c + φ'_∞` maps the part `s > 0` off the point `1`. -/
+theorem equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
+    Complex.equivRealProdCLM.symm (positiveEndChart inf ζ + (c, 0)) ≠ 1 := by
+  have h := two_lt_norm_sub_of_pos_fst_positiveEndCoord_inf_sub (c := c)
+    (z := positiveEndChart inf ζ + (c, 0)) (by
+      rw [add_sub_cancel_right, fst_positiveEndCoord_positiveEndChart]
+      exact hζ)
+  have h₂ := Complex.norm_sub_ofReal_le_norm_sub_one_add_one hc₀ (by linarith)
+    (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ + (c, 0)))
+  intro h1
+  rw [h1] at h h₂
+  rw [sub_self, norm_zero] at h₂
+  linarith
 
 /-- The coordinate `-s` of the output end recentred at `c` is bounded above on every compact
 set. -/
