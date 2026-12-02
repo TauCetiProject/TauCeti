@@ -28,7 +28,9 @@ The file records the value of the operator at each test through its `Lᵖ` class
 (`TauCeti.scalarEvalLp_apply_eq_iff`), its invariance under almost-everywhere equality of the
 scalar tests, its linearity in `f`, the change of tests along a bounded linear map and
 compatibility with bounded linear maps on `X` through their adjoints. For `f ∈ Lᵖ(μ; X)` its norm
-is at most `‖ι‖ ‖f‖_p` (`TauCeti.norm_scalarEvalLp_le`).
+is at most `‖ι‖ ‖f‖_p` (`TauCeti.norm_scalarEvalLp_le`). Over a densely normed field, such as `ℝ`
+or `ℂ`, its norm is the supremum of the `Lᵖ` norms of the scalar tests `ι y ∘ f` over the closed
+unit ball of `Y` (`TauCeti.eNorm_scalarEvalLp`).
 
 At `p = ∞` the scalar tests determine the essential supremum. If `f` is a.e. strongly measurable
 with values a.e. in a separable subspace `E`, and the tests in `T` of norm at most one norm `E`,
@@ -280,6 +282,29 @@ theorem norm_scalarEvalLp_top (hf : AEStronglyMeasurable f μ) (hE : IsSeparable
 end Essup
 
 end NontriviallyNormedField
+
+section DenselyNormedField
+
+variable {𝕜 X Y S : Type*} [DenselyNormedField 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+  [CompleteSpace Y] {mS : MeasurableSpace S} {μ : Measure S} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {f : S → X} {ι : Y →L[𝕜] StrongDual 𝕜 X} {hf : ∀ y, MemLp (fun s ↦ ι y (f s)) p μ}
+
+/-- Over a densely normed field, the norm of the scalar-evaluation operator is the supremum of the
+`Lᵖ` norms of the scalar tests `ι y ∘ f` over the closed unit ball of `Y`. -/
+theorem eNorm_scalarEvalLp :
+    ‖scalarEvalLp f ι hf‖ₑ = ⨆ y : Y, ⨆ (_ : ‖y‖ ≤ 1), eLpNorm (fun s ↦ ι y (f s)) p μ := by
+  set T := scalarEvalLp f ι hf
+  have hT (y : Y) : eLpNorm (fun s ↦ ι y (f s)) p μ = ‖T y‖₊ := by
+    rw [scalarEvalLp_apply, ← Lp.eNorm_toLp (hf y), eNorm_eq_nnNorm]
+  have hb : BddAbove ((fun y ↦ ‖T y‖₊) '' Metric.closedBall (0 : Y) 1) :=
+    ⟨‖T‖₊, by
+      rintro - ⟨y, hy, rfl⟩
+      exact_mod_cast T.unit_le_opNorm y (mem_closedBall_zero_iff.1 hy)⟩
+  simp_rw [hT, eNorm_eq_nnNorm, ← T.sSup_unitClosedBall_eq_nnNorm, ENNReal.coe_sSup hb,
+    iSup_image, mem_closedBall_zero_iff]
+
+end DenselyNormedField
 
 section RCLike
 
