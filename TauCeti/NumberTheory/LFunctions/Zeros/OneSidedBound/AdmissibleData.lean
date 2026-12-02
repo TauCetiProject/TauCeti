@@ -29,9 +29,12 @@ auxiliary primes and the level prime. The level window uses the weights of the v
 sparse set and the product of the chosen auxiliary primes. Its integral norm witness lives
 in that tower's CM field, while the auxiliary norm witness lives in the quadratic base.
 
+`AdmissibleData.four_mul_log_x₁_le_log_b` compares the logarithmic cutoff scales.
+
 The data and the choice by logarithmic prime windows follow `New.Data` and
 `New.eventually_exists_data` in `grh/src/New/Reduction/Data/{AdmissibleData,Existence}.lean`
-of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1).
+of [grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1)
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public noncomputable section
@@ -128,6 +131,18 @@ structure AdmissibleData (P : Parameters) (vacuumBound : ℝ≥0) (x : ℕ) wher
       (𝔼 v : (ZMod (P.q₁ (22 * e)))ˣ, log (if v ∈ bPlaces then b else x * b / x₁ : ℕ))
       ((p₀ : ℝ) * p₁) (rootDiscr (P.hostField (22 * e))) (log b)
     log (N : ℝ) ∈ Icc U (U + √(log b))
+
+namespace AdmissibleData
+
+/-- The separation of the two larger cutoffs gives `4 * Real.log x₁ ≤ Real.log b`. -/
+theorem four_mul_log_x₁_le_log_b {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) : 4 * Real.log D.x₁ ≤ Real.log D.b := by
+  have hx₁ : (0 : ℝ) < D.x₁ := Nat.cast_pos.mpr D.x₁_pos
+  have hpow : (D.x₁ : ℝ) ^ 4 ≤ D.b := by
+    exact_mod_cast (pow_le_pow_right₀ D.x₁_pos (by decide : 4 ≤ 10 ^ 6)).trans D.pow_x₁_le_b
+  exact Real.le_log_of_pow_le hx₁ hpow
+
+end AdmissibleData
 
 namespace Parameters
 
