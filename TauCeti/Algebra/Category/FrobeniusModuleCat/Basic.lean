@@ -256,6 +256,14 @@ noncomputable def isoMkOfFrobenius {M N : FrobeniusModuleCat σ} (e : M.carrier 
 @[simp] theorem isoMkOfFrobenius_inv_hom_f {M N : FrobeniusModuleCat σ}
     (e : M.carrier ≅ N.carrier) (h) : (isoMkOfFrobenius e h).inv.hom.f = e.inv := (rfl)
 
+/-- A square of isomorphisms built by `isoMkOfFrobenius` commutes as soon as the square of
+underlying module maps does. -/
+theorem isoMkOfFrobenius_hom_naturality {M M' N N' : FrobeniusModuleCat σ}
+    (e : M.carrier ≅ N.carrier) (he) (e' : M'.carrier ≅ N'.carrier) (he') (φ : M ⟶ M')
+    (ψ : N ⟶ N') (hsq : φ.hom.f ≫ e'.hom = e.hom ≫ ψ.hom.f) :
+    φ ≫ (isoMkOfFrobenius e' he').hom = (isoMkOfFrobenius e he).hom ≫ ψ :=
+  hom_ext <| by simp only [comp_hom_f, isoMkOfFrobenius_hom_hom_f, hsq]
+
 end Frobenius
 
 section OfFrobenius
