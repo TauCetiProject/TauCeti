@@ -227,7 +227,16 @@ theorem abelianSheafToGrpSheaf_range_eq_ker [HasSheafify J AddCommGrpCat.{w}]
   -- Taking sections over `U` is left exact.
   have h := (hS.map_of_mono_of_preservesKernel (sheafToPresheaf J AddCommGrpCat.{w} ⋙
     (evaluation Cᵒᵖ AddCommGrpCat.{w}).obj U) inferInstance inferInstance).ab_range_eq_ker
-  exact SetLike.ext fun x ↦ SetLike.ext_iff.1 h x.toAdd
+  -- Transport the kernel and image of `S.g` and `S.f` on sections to multiplicative notation.
+  ext x
+  obtain ⟨b, rfl⟩ := (abelianSheafToGrpSheafObjEquiv S.X₂ U).surjective x
+  obtain ⟨b, rfl⟩ := Multiplicative.ofAdd.surjective b
+  have hb := SetLike.ext_iff.1 h b
+  rw [AddMonoidHom.mem_range, AddMonoidHom.mem_ker] at hb
+  rw [MonoidHom.mem_range, MonoidHom.mem_ker,
+    (abelianSheafToGrpSheafObjEquiv S.X₁ U).surjective.exists,
+    Multiplicative.ofAdd.surjective.exists]
+  simpa using hb
 
 end ShortComplex.Exact
 
