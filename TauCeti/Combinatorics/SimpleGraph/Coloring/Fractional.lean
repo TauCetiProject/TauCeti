@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import TauCeti.Combinatorics.SetFamily.FractionalCover
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 
 /-!
 # Fractional colourings
@@ -27,21 +28,21 @@ total weights `∑ s, w s` of the fractional colourings.
 
 * `SimpleGraph.isFractionalColoring_iff_isFractionalCover`: a fractional colouring is a
   fractional cover (`TauCeti.IsFractionalCover`) of the vertex sets supported on cocliques.
-* `SimpleGraph.Hom.isIndepSet_preimage`: a homomorphism pulls cocliques back to cocliques.
 * `SimpleGraph.isFractionalColoring_sum_fiber_of_cover`: a nonnegatively weighted family of
   cocliques, indexed by any finite type, that gives every vertex weight at least `1` yields the
   fractional colouring `s ↦ ∑_{i, S i = s} c i`;
   `SimpleGraph.exists_isFractionalColoring_sum_eq_of_cover` records that its total weight is
   `∑ i, c i`.
 * `SimpleGraph.Hom.exists_isFractionalColoring_sum_eq`: a homomorphism `G →g H` pulls a
-  fractional colouring of `H` back to one of `G` of the same total weight.
+  fractional colouring of `H` back to one of `G` of the same total weight, using
+  `SimpleGraph.Hom.isIndepSet_preimage`.
 * `SimpleGraph.fractionalChromaticNumber_le_sum`, `SimpleGraph.le_fractionalChromaticNumber_iff`,
   `SimpleGraph.fractionalChromaticNumber_nonneg`, `SimpleGraph.fractionalChromaticNumber_le_card`:
   `χ_f(G)` is at most the total weight of every fractional colouring, its lower bounds are the
   common lower bounds of these totals, and `0 ≤ χ_f(G) ≤ |V|`.
 * `SimpleGraph.fractionalChromaticNumber_eq_zero_of_isEmpty`: `χ_f = 0` on the empty vertex type.
-* `SimpleGraph.Hom.fractionalChromaticNumber_le`: a homomorphism `G →g H` gives
-  `χ_f(G) ≤ χ_f(H)`; hence `SimpleGraph.Iso.fractionalChromaticNumber_eq`.
+* `SimpleGraph.fractionalChromaticNumber_mono_of_hom`: a homomorphism `G →g H` gives
+  `χ_f(G) ≤ χ_f(H)`; hence `SimpleGraph.fractionalChromaticNumber_congr` for isomorphic graphs.
 
 The definitions and the cover lemma are adapted from the lean-ASGT project
 (<https://github.com/bjbraams/lean-ASGT>), `ASGT/CocliquesColouringsAndTheta/Colouring.lean`
@@ -121,12 +122,6 @@ theorem isFractionalColoring_iff_isFractionalCover :
     exact ⟨⟨h0, fun _ x _ ↦ h1 x⟩, hi⟩
   · rintro ⟨⟨h0, h1⟩, hi⟩
     exact ⟨h0, hi, fun x ↦ h1 {x} x (mem_singleton_self x)⟩
-
-omit [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W] in
-/-- A graph homomorphism pulls cocliques back to cocliques. -/
-theorem Hom.isIndepSet_preimage (f : G →g H) {s : Set W} (hs : H.IsIndepSet s) :
-    G.IsIndepSet (f ⁻¹' s) :=
-  fun _ hx _ hy _ hadj ↦ hs hx hy (f.map_adj hadj).ne (f.map_adj hadj)
 
 /-- **Fractional colourings from weighted families of cocliques.** If `S : ι → Finset V` is a
 family of vertex sets, indexed by a finite type, with nonnegative weights `c` such that every
@@ -233,15 +228,16 @@ theorem Hom.exists_isFractionalColoring_sum_eq (f : G →g H) {w : Finset W → 
 
 /-- **Monotonicity under homomorphisms** (Godsil–Royle, Corollary 7.4.2). A homomorphism
 `G →g H` gives `χ_f(G) ≤ χ_f(H)`. -/
-theorem Hom.fractionalChromaticNumber_le (f : G →g H) :
+theorem fractionalChromaticNumber_mono_of_hom (f : G →g H) :
     G.fractionalChromaticNumber ≤ H.fractionalChromaticNumber := by
   refine le_fractionalChromaticNumber fun w hw ↦ ?_
   obtain ⟨v, hv, hsum⟩ := f.exists_isFractionalColoring_sum_eq hw
   exact hsum ▸ fractionalChromaticNumber_le_sum hv
 
 /-- Isomorphic graphs have the same fractional chromatic number. -/
-theorem Iso.fractionalChromaticNumber_eq (e : G ≃g H) :
+theorem fractionalChromaticNumber_congr (e : G ≃g H) :
     G.fractionalChromaticNumber = H.fractionalChromaticNumber :=
-  le_antisymm e.toHom.fractionalChromaticNumber_le e.symm.toHom.fractionalChromaticNumber_le
+  le_antisymm (fractionalChromaticNumber_mono_of_hom e.toHom)
+    (fractionalChromaticNumber_mono_of_hom e.symm.toHom)
 
 end SimpleGraph
