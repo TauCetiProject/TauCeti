@@ -22,8 +22,6 @@ map of slices `X_{/x} ⟶ S_{/p x}` is a trivial fibration (`SSet.slice.rlp_map_
 since `∂Δ[n] ⋆ Δ[0] ⟶ Δ[n] ⋆ Δ[0]` is the horn `Λ[n + 1, n + 1]`; dually, for a left fibration,
 so is the map of coslices `X_{x/} ⟶ S_{p x/}` (`SSet.coslice.rlp_map_of_leftFibration`), which is
 the opposite of a map of slices of the right fibration `pᵒᵖ`.
-The vertex is the right join factor in the boundary-join inclusion; its right-anodyne property
-supplies the lifts for vertex slices of right fibrations.
 
 For a trivial fibration, both relative maps along a subcomplex are trivial fibrations
 (`SSet.slice.rlp_restrictionMap_of_rlp_monomorphisms` and
