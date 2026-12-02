@@ -59,13 +59,13 @@ Apart from `PowerSeries.eq_one_of_rescale_eq_pow`, no external source.
 Riemann hypothesis by Levent Alpöge with Claude, as published under Apache 2.0 at
 <https://github.com/leanprover-community/riemann-hypothesis/tree/3ad0b4b58709>. There it is applied
 over `ℂ` to the quotient of the theta series of two conjugate CM lattices, with `ω` a generator of
-the ring of integers of `ℚ(√-d)` and `N = ω ω̄`, and the contradiction `ω ^ n = ω ω̄` is drawn from
-`|ω| > 1` and `ω ∉ ℝ`. Here the argument is separated from that setting: it holds over every
-commutative semiring in which nonzero elements are right-cancellable (`IsRightCancelMulZero`), for
-any `ω` and `N` with `ω ^ n ≠ N` for `n ≠ 0`. It splits off `X ^ n` with Mathlib's
-`PowerSeries.order` and `PowerSeries.divXPowOrder` instead of a maximal power of `X` dividing
-`q - 1`, and it expands `q ^ N` by `geom_sum_mul_add` instead of `mul_geom_sum`, which needs
-subtraction.
+the ring of integers of `ℚ(√-d)` and `N` the norm of `ω`, the product of `ω` and its complex
+conjugate; the contradiction with `ω ^ n = N` is drawn from `|ω| > 1` and `ω ∉ ℝ`. Here the
+argument is separated from that setting: it holds over every commutative semiring in which nonzero
+elements cancel (`IsCancelMulZero`), for any `ω` and `N` with `ω ^ n ≠ N` for `n ≠ 0`. It
+splits off `X ^ n` with Mathlib's `PowerSeries.order` and `PowerSeries.divXPowOrder` instead of a
+maximal power of `X` dividing `q - 1`, and it expands `q ^ N` by `geom_sum_mul_add` instead of
+`mul_geom_sum`, which needs subtraction.
 -/
 
 public section
@@ -156,7 +156,7 @@ theorem norm_coeff_rescale_mul_pow {R : Type*} [CommSemiring R] [Norm R] (f : R�
 /-- A power series `q` with constant term `1` and `q(ω X) = q(X) ^ N` is `1`, provided no positive
 power of `ω` equals `N`. If `q ≠ 1`, write `q = 1 + X ^ n W` with `n ≥ 1` and `W(0) ≠ 0`: the
 coefficient of `X ^ n` is `ω ^ n W(0)` in `q(ω X)` and `N W(0)` in `q ^ N`. -/
-theorem eq_one_of_rescale_eq_pow {R : Type*} [CommSemiring R] [IsRightCancelMulZero R] {ω : R}
+theorem eq_one_of_rescale_eq_pow {R : Type*} [CommSemiring R] [IsCancelMulZero R] {ω : R}
     {N : ℕ} (hω : ∀ n ≠ 0, ω ^ n ≠ N) {q : R⟦X⟧} (hq : constantCoeff q = 1)
     (h : rescale ω q = q ^ N) : q = 1 := by
   -- Write `q = f + 1` with `f = X ^ n * W` and `W(0) ≠ 0`.
