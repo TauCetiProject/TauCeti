@@ -183,8 +183,7 @@ theorem span_fixed_eq_top_of_saturated_range {W M : Type*}
     refine ⟨w, subset_span ?_, rfl⟩
     exact ((hΘ_smul w).and hwf).mono fun g ⟨hg, hgf⟩ ↦ hΘ_inj (hg.trans hgf)
   have hrange : LinearMap.range Θ = (LinearMap.range f).comap b.repr.symm.toLinearMap := by
-    ext y
-    exact exists_congr fun _ ↦ b.repr.eq_symm_apply.symm
+    simp only [Θ, LinearMap.range_comp, Submodule.map_equiv_eq_comap_symm]
   have hsat : (LinearMap.range Θ).saturation (nonZeroDivisors B) = LinearMap.range Θ := by
     rw [hrange, ← Submodule.comap_saturation, hf_sat]
   refine top_unique ((Submodule.map_le_map_iff_of_injective hΘ_inj ⊤ _).mp ?_)
