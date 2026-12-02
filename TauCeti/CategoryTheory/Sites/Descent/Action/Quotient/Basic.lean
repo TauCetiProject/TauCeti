@@ -179,7 +179,8 @@ theorem homEquiv_pullback (x y : T ⟶ X) (f : V ⟶ T)
 
 /-- The canonical projection `X → [X/G]`, obtained by applying 2-Yoneda to the point
 of `𝟙 X` (Stacks, Lemmas 044R and 044S). -/
-def π : Pseudofunctor.ofPresheaf.{max (v + 1) u} (yoneda.obj X) ⟶ actionQuotient G X J :=
+-- Exposed so that its naturality isomorphisms unfold to those of `yonedaPullbackObj` downstream.
+@[expose] def π : Pseudofunctor.ofPresheaf.{max (v + 1) u} (yoneda.obj X) ⟶ actionQuotient G X J :=
   Pseudofunctor.yonedaPullbackObj (actionQuotient G X J) X (point J (G := G) (𝟙 X))
 
 /-- At `x : T ⟶ X`, the projection pulls back the point of `𝟙 X` along `x`. -/
