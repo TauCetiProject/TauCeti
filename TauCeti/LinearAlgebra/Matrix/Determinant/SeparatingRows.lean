@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.Adjugate
 
-import Mathlib.LinearAlgebra.Matrix.Adjugate
+import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import Mathlib.Order.WellFoundedSet
 
 /-!
@@ -34,6 +34,8 @@ and `R N.det ≠ 0` (`Matrix.exists_map_det_ne_zero_iff`).
 
 ## Main results
 
+* `Matrix.det_updateRow_eq_dotProduct_adjugate`: cofactor expansion of `det (A.updateRow k x)` as
+  the dot product of column `k` of `A.adjugate` with `x`.
 * `Matrix.exists_map_det_ne_zero_of_forall_dotProduct_eq_zero`: a separating set `X ⊆ d → S`
   modulo `R : S →+* D` contains the rows of a matrix `N` with `R N.det ≠ 0`.
 * `Matrix.exists_map_det_ne_zero_cols_of_forall_dotProduct_eq_zero`: the column version.
@@ -60,6 +62,13 @@ namespace Matrix
 
 variable {d S : Type*} [Fintype d] [DecidableEq d] [CommRing S]
 
+/-- Replacing row `k` of a square matrix `A` with `x` has determinant equal to the dot product of
+the `k`-th column of `A.adjugate` with `x`. -/
+theorem det_updateRow_eq_dotProduct_adjugate (A : Matrix d d S) (k : d) (x : d → S) :
+    (A.updateRow k x).det = (A.adjugate · k) ⬝ᵥ x := by
+  rw [← cramer_transpose_apply, cramer_eq_adjugate_mulVec, ← adjugate_transpose,
+    mulVec_transpose, vecMul, dotProduct_comm]
+
 /-- Let `R : S →+* D` be a homomorphism from a commutative ring to a nontrivial non-associative
 semiring and `X` a set of vectors over `S`. If `R (t ⬝ᵥ x) = 0` for all `x ∈ X` forces
 `R (t i) = 0` for all `i`, then some square matrix `N` with rows in `X` has `R N.det ≠ 0`. -/
@@ -76,8 +85,7 @@ theorem exists_map_det_ne_zero_of_forall_dotProduct_eq_zero {D : Type*} [NonAsso
   have hkill (x : d → S) (hx : x ∈ X) : R ((N.adjugate · k) ⬝ᵥ x) = 0 := by
     by_contra hne
     have hdet : R (N.updateRow k x).det ≠ 0 := by
-      simpa [← cramer_transpose_apply, cramer_eq_adjugate_mulVec, ← adjugate_transpose,
-        mulVec, transpose_apply] using hne
+      rwa [det_updateRow_eq_dotProduct_adjugate]
     have hsub : {l | N l ∈ X} ⊆ {l | N.updateRow k x l ∈ X} := fun l hl ↦ by
       by_cases hlk : l = k
       · exact hlk ▸ by simpa using hx
@@ -117,14 +125,11 @@ theorem forall_map_eq_zero_of_map_det_mem_nonZeroDivisors {D : Type*} [CommRing 
     {N : Matrix d d S} (hN : R N.det ∈ nonZeroDivisors D) {t : d → S}
     (ht : ∀ k : d, R (t ⬝ᵥ N k) = 0) (i : d) : R (t i) = 0 := by
   have hmul : N.map R *ᵥ (R ∘ t) = 0 := funext fun k ↦ by
-    calc (N.map R *ᵥ (R ∘ t)) k
-        = (R ∘ t) ⬝ᵥ fun j ↦ R (N k j) := by rw [mulVec, dotProduct_comm]; simp [map_apply]
-      _ = R (t ⬝ᵥ N k) := by simp [dotProduct, map_sum, map_mul]
-      _ = 0 := ht k
-  have hdet : R N.det * R (t i) = 0 := by
-    have h := congrFun (congrArg ((N.map R).adjugate *ᵥ ·) hmul) i
-    simpa [mulVec_mulVec, adjugate_mul, smul_mulVec, one_mulVec, RingHom.map_det] using h
-  exact (mem_nonZeroDivisors_iff_left.mp hN) _ hdet
+    rw [← RingHom.map_mulVec, mulVec, dotProduct_comm]
+    exact ht k
+  exact congrFun
+    (eq_zero_of_det_mem_nonZeroDivisors_of_mulVec_eq_zero
+      (by rwa [← RingHom.mapMatrix_apply, ← RingHom.map_det]) hmul) i
 
 /-- Over an integral domain `D`, a set `X` of vectors over `S` contains the rows of a square matrix
 `N` with `R N.det ≠ 0` if and only if `X` separates vectors modulo `R`. -/
