@@ -17,17 +17,15 @@ function of class `C^k` on `M`
 (`Manifold.IsSmoothEmbedding.exists_contMDiff_extension_hasCompactSupport`). The image need not be
 closed, and no finite-dimensionality assumption on the source is needed.
 
-Use these results to represent compactly supported test functions on a submanifold as ambient
+Use this result to represent compactly supported test functions on a submanifold as ambient
 test functions, with equality along the entire submanifold. The ambient manifold is assumed
 finite-dimensional, Hausdorff and of class `C^k`; σ-compactness is not required. The data may take
-values in any normed real vector space. Both unbundled and bundled forms are provided.
+values in any normed real vector space.
 
 ## Main statements
 
 * `Manifold.IsSmoothEmbedding.exists_contMDiff_extension_hasCompactSupport`: compactly supported
   data on an embedded submanifold extend to compactly supported data.
-* `Manifold.IsSmoothEmbedding.exists_contMDiffMap_extension_hasCompactSupport_comp_eq`: the same for
-  bundled smooth maps.
 -/
 
 public section
@@ -80,14 +78,5 @@ theorem exists_contMDiff_extension_hasCompactSupport
   by_cases hx : x ∈ tsupport f
   · rw [hρsum (i x) (mem_image_of_mem i hx), one_smul]
   · simp [image_eq_zero_of_notMem_tsupport hx]
-
-/-- **Compactly supported extension from an embedded submanifold**, for bundled smooth maps.
-The image need not be closed. -/
-theorem exists_contMDiffMap_extension_hasCompactSupport_comp_eq
-    {i : S → M} (hi : IsSmoothEmbedding I J k i)
-    (f : C^k⟮I, S; 𝓘(ℝ, V), V⟯) (hc : HasCompactSupport f) :
-    ∃ F : C^k⟮J, M; 𝓘(ℝ, V), V⟯, HasCompactSupport F ∧ F ∘ i = f := by
-  obtain ⟨F, hF, hFc, hFi⟩ := hi.exists_contMDiff_extension_hasCompactSupport f.contMDiff hc
-  exact ⟨⟨F, hF⟩, hFc, hFi⟩
 
 end Manifold.IsSmoothEmbedding
