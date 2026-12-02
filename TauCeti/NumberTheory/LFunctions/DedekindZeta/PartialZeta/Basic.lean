@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.DedekindZeta
+public import TauCeti.Analysis.Meromorphic.Continuation
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Counting
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Regroup
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Weight
@@ -49,11 +50,19 @@ The number of ideals of class `c` of norm at most `x` is `κ_𝔪 x + O(x ^ (1 -
 partial zeta function has a simple pole at `s = 1` with the common residue
 `κ_𝔪 = ρ_K * finiteEulerCorrection 𝔪 1 / #Cl_𝔪`, where `ρ_K = dedekindZeta_residue K`.
 
+The partial zeta function `partialZeta 𝔪 c` is the canonical meromorphic continuation of this
+series from `Re s > 1` (`TauCeti.meromorphicContinuation`). It agrees with the series on
+`Re s > 1` once a continuation to the whole plane is known to exist; at the trivial modulus this
+is proved from Hecke's completed partial zeta functions, in
+`TauCeti.NumberTheory.LFunctions.DedekindZeta.PartialZeta.ModulusOne`.
+
 ## Main definitions
 
 * `TauCeti.LFunctions.rayClassCoeff 𝔪 c`: the indicator of the ray class `c` on nonzero ideals.
 * `TauCeti.LFunctions.finiteEulerCorrection 𝔪 s`: the Euler factors
   `∏_{𝔭 ∣ 𝔪₀} (1 - N(𝔭) ^ (-s))` deleted by coprimality to `𝔪`.
+* `TauCeti.LFunctions.partialZeta 𝔪 c`: the partial zeta function of the ray class `c`, the
+  canonical meromorphic continuation of its Dirichlet series.
 
 ## Main results
 
@@ -82,6 +91,9 @@ partial zeta function has a simple pole at `s = 1` with the common residue
 * `TauCeti.LFunctions.tendsto_sub_one_mul_LSeries_rayClassCoeff`: the residue of
   `ζ(s, c)` at `s = 1` is `κ_𝔪`, and `ofReal_rayClassIdealMainTerm` writes it as
   `ρ_K * finiteEulerCorrection 𝔪 1 / #Cl_𝔪`.
+* `TauCeti.LFunctions.meromorphicNFOn_partialZeta` and
+  `TauCeti.LFunctions.analyticOnNhd_partialZeta`: the partial zeta function is in meromorphic
+  normal form on `ℂ` and holomorphic on `Re s > 1`.
 
 ## References
 
@@ -406,5 +418,37 @@ theorem tendsto_sub_one_mul_LSeries_rayClassCoeff (𝔪 : Modulus K) (c : RayCla
   refine ((tendsto_rayClassIdealCountingFunction_div 𝔪 c).comp
     tendsto_natCast_atTop_atTop).ofReal.congr fun n ↦ ?_
   simp [sum_Icc_normCoeff_rayClassCoeff]
+
+/-! ### The partial zeta function -/
+
+/-- **The partial zeta function of a ray class** `c` of `𝔪`: the canonical meromorphic
+continuation from `Re s > 1` of the Dirichlet series `ζ(s, c) = ∑_{𝔞 ∈ c} N(𝔞) ^ (-s)` of the
+class indicator `rayClassCoeff 𝔪 c`. It agrees with the series on `Re s > 1` once a continuation
+to the plane exists (`meromorphicContinuation_eqOn`), and is `0` otherwise. -/
+noncomputable def partialZeta (𝔪 : Modulus K) (c : RayClassGroup 𝔪) : ℂ → ℂ :=
+  meromorphicContinuation 1 (LSeries (normCoeff K (rayClassCoeff 𝔪 c)))
+
+/-- The defining equation of the partial zeta function, through which the general results on
+`meromorphicContinuation` apply to it. -/
+theorem partialZeta_def (𝔪 : Modulus K) (c : RayClassGroup 𝔪) :
+    partialZeta 𝔪 c = meromorphicContinuation 1 (LSeries (normCoeff K (rayClassCoeff 𝔪 c))) :=
+  (rfl)
+
+/-- The partial zeta function of a ray class is in meromorphic normal form on the plane. -/
+theorem meromorphicNFOn_partialZeta (𝔪 : Modulus K) (c : RayClassGroup 𝔪) :
+    MeromorphicNFOn (partialZeta 𝔪 c) Set.univ :=
+  meromorphicNFOn_meromorphicContinuation _ _
+
+/-- The partial zeta function of a ray class is meromorphic on the plane. -/
+@[fun_prop]
+theorem meromorphic_partialZeta (𝔪 : Modulus K) (c : RayClassGroup 𝔪) :
+    Meromorphic (partialZeta 𝔪 c) :=
+  meromorphicOn_univ.mp (meromorphicNFOn_partialZeta 𝔪 c).meromorphicOn
+
+/-- The partial zeta function of a ray class is holomorphic on `Re s > 1`. -/
+theorem analyticOnNhd_partialZeta (𝔪 : Modulus K) (c : RayClassGroup 𝔪) :
+    AnalyticOnNhd ℂ (partialZeta 𝔪 c) {s | 1 < s.re} :=
+  analyticOnNhd_meromorphicContinuation
+    (analyticOnNhd_LSeries_of_bounded (norm_rayClassCoeff_le_one 𝔪 c))
 
 end TauCeti.LFunctions
