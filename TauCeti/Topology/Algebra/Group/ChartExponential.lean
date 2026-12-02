@@ -448,8 +448,7 @@ private theorem exists_chartExp : ∃ (C : ℝ) (S : Set G),
     (∀ v, Tendsto (approxSum ψ · v) (hyperfilter ℕ) (𝓝 (chartExp ψ v))) ∧
     (∀ x ∈ S, ψ (φ x) = x ∧ ContinuousAt φ x) ∧
     ∀ᶠ v in 𝓝 (0 : V), chartExp ψ v ∈ S ∧ ‖φ (chartExp ψ v) - v‖ ≤ C * ‖v‖ ^ 2 := by
-  have := IsTopologicalAddGroup.t2Space_of_continuousAt_of_eventually_ne hφ.self_of_nhds <|
-    hψφ.mono fun x hx hx0 he ↦ hx0 (by rw [← hx, he, hψφ.self_of_nhds])
+  have := IsTopologicalAddGroup.t2Space_of_continuousAt_of_eventually_eq hφ.self_of_nhds hψφ
   obtain ⟨C₀, hC₀⟩ := hm
   obtain ⟨R, r, C, S, h⟩ := exists_good hφ0 hψφ hφ hψ hC₀
   have hU : ((hyperfilter ℕ : Ultrafilter ℕ) : Filter ℕ) ≤ atTop := Nat.hyperfilter_le_atTop
