@@ -28,11 +28,13 @@ open scoped InnerProductSpace
 
 namespace TauCeti.OneSidedBound
 
-/-- From a near-isometry error of `5/b⁴` and a relative second-moment error of `9/b⁴`,
-select translates whose images of a subspace of relative codimension at most `b⁻⁸` span
-at least `1 - 4/b²` of the good target. The cost of a translate is the dimension of the
-restricted source. `e` identifies the original source with the coordinates of the
-second-moment computation; `c` allows a nonzero change of normalization. -/
+/-- Suppose the source is nontrivial, `72 ≤ b²`, and `ρ` preserves norms and commutes with the
+orthogonal projection onto `T₀`. A projected near-isometry error of `5/b⁴` and a relative
+second-moment error of `9/b⁴` imply that `T₀` has positive dimension. If `U` has relative
+codimension at most `b⁻⁸`, there is a finite set `t` of translates whose projected images of `U`
+span at least `1 - 4/b²` of the dimension of `T₀`, with total cost `#t * finrank 𝕜 U` at most
+`5 * Real.log (1 + 2 * b ^ 2) * finrank 𝕜 T₀`. `e` identifies the original source with the
+coordinates of the second-moment computation; `c` allows a nonzero change of normalization. -/
 theorem exists_card_mul_finrank_le_and_le_finrank_biSup_map_of_second_moment
     {𝕜 V S T Γ : Type*} [RCLike 𝕜] [AddCommGroup V] [Module 𝕜 V]
     [NormedAddCommGroup S] [InnerProductSpace 𝕜 S] [FiniteDimensional 𝕜 S] [Nontrivial S]
