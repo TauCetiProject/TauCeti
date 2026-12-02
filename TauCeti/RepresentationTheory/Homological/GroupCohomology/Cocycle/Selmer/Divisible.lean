@@ -10,16 +10,11 @@ public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.S
 import TauCeti.RingTheory.DiscreteValuationRing.Length
 
 /-!
-# Torsion and divisible-coefficient lengths of cocycle Selmer modules
+# Divisible-coefficient lengths of cocycle Selmer modules
 
-Let `G` be a compact topological space with multiplication, `O` a commutative ring, `A` an
-`O`-algebra, `ρ : G → A`, `X ⊆ G`, and `L ⊆ G →₀ A`. Every element of
-`TauCeti.cocycleSelmerModule O V ρ X L` is locally constant on the compact space `G`, so it takes
-only finitely many values. Consequently, whenever `V` is a torsion `O`-module, the Selmer module
-`TauCeti.cocycleSelmerModule O V ρ X L` is also a torsion `O`-module
-(`TauCeti.isTorsion_cocycleSelmerModule`).
-
-Over a discrete valuation ring `O`, combining this with
+Let `G` be a compact topological space with multiplication, `O` a discrete valuation ring, `A` an
+`O`-algebra, `ρ : G → A`, `X ⊆ G`, and `L ⊆ G →₀ A`. Combining the torsion property of Selmer
+modules with torsion coefficients (`TauCeti.isTorsion_cocycleSelmerModule`) with
 `IsDiscreteValuationRing.length_eq_length_torsionBy_of_lt_addVal` and the torsion-identification
 lemma `TauCeti.length_cocycleSelmerModule_eq_length_torsionBy` shows that if an injective
 `A`-linear map `f : V →ₗ[A] W` identifies `V` with the `a`-torsion of a torsion `O`-module `W` and
@@ -32,8 +27,6 @@ coefficients `(K ⧸ O) ^ n` (`TauCeti.length_cocycleSelmerModule_divisible_eq_q
 
 ## Main results
 
-* `TauCeti.isTorsion_cocycleSelmerModule`: on a compact space `G`, a cocycle Selmer module with
-  values in a torsion `O`-module is a torsion `O`-module.
 * `TauCeti.length_cocycleSelmerModule_eq_of_lt_addVal`: over a discrete valuation ring `O`, if `V`
   embeds as the `a`-torsion of a torsion `O`-module `W` and the `V`-Selmer module has length
   `< addVal O a`, then the `W`-Selmer module has the same length.
@@ -43,12 +36,11 @@ coefficients `(K ⧸ O) ^ n` (`TauCeti.length_cocycleSelmerModule_divisible_eq_q
 
 ## Provenance
 
-Adapted from `New.Selmer.exists_smul_eq_zero_of_mem_selmerModule` and
-`New.Selmer.length_selmerModule_divisibleQuot_le` in `src/New/Congruences/Selmer/Line.lean` of
-https://github.com/lsernau/grh-lean (commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
-Apache 2.0, Copyright 2026 Anthropic, PBC), generalized here to arbitrary compact spaces `G`,
-arbitrary torsion `O`-modules `V, W`, `TauCeti.cocycleSelmerModule`, and upgraded to equality of
-lengths.
+Adapted from `New.Selmer.length_selmerModule_divisibleQuot_le` in
+`src/New/Congruences/Selmer/Line.lean` of https://github.com/lsernau/grh-lean (commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized
+here to arbitrary compact spaces `G`, arbitrary torsion `O`-modules `V, W`,
+`TauCeti.cocycleSelmerModule`, and upgraded to equality of lengths.
 -/
 
 public section
@@ -58,32 +50,6 @@ noncomputable section
 open IsDiscreteValuationRing Module Submodule
 
 namespace TauCeti
-
-section Torsion
-
-variable {G : Type*} [TopologicalSpace G] [CompactSpace G] [Mul G]
-  {O : Type*} [CommSemiring O] {A : Type*} [Semiring A] [Algebra O A]
-  {V : Type*} [AddCommMonoid V] [Module O V] [Module A V] [IsScalarTower O A V]
-
-/-- On a compact space `G`, every cocycle in `TauCeti.cocycleSelmerModule O V ρ X L` takes finitely
-many values, so the Selmer module is a torsion `O`-module whenever `V` is. -/
-theorem isTorsion_cocycleSelmerModule (ρ : G → A) (X : Set G) (L : Set (G →₀ A))
-    (hV : Module.IsTorsion O V) :
-    Module.IsTorsion O (cocycleSelmerModule O V ρ X L) := by
-  classical
-  rintro ⟨c, hc⟩
-  have hfin : (Set.range c).Finite := (mem_cocycleSelmerModule_iff.1 hc).1.range_finite
-  choose d hd using fun v : V ↦ @hV v
-  let a : nonZeroDivisors O := ∏ u ∈ hfin.toFinset, d u
-  refine ⟨a, Subtype.ext <| funext fun g ↦ ?_⟩
-  have hmem : c g ∈ hfin.toFinset := hfin.mem_toFinset.2 ⟨g, rfl⟩
-  obtain ⟨r, hr⟩ : (d (c g) : O) ∣ (a : O) := by
-    simpa [a] using Finset.dvd_prod_of_mem (fun u : V ↦ (d u : O)) hmem
-  rw [Submonoid.smul_def, Submodule.coe_smul_of_tower, Pi.smul_apply, hr]
-  rw [mul_comm, mul_smul, ← Submonoid.smul_def, hd (c g)]
-  rw [smul_zero, ZeroMemClass.coe_zero, Pi.zero_apply]
-
-end Torsion
 
 section Length
 
@@ -131,19 +97,12 @@ theorem length_cocycleSelmerModule_divisible_eq_quotient
         (cocycleSelmerModule O (n → K ⧸ LinearMap.range (Algebra.linearMap O K)) ρ X L) =
       Module.length O (cocycleSelmerModule O (n → O ⧸ Ideal.span {a}) ρ X L) := by
   have hW : Module.IsTorsion O (n → K ⧸ LinearMap.range (Algebra.linearMap O K)) := by
-    intro v
-    have hcoord (i : n) : ∃ d : nonZeroDivisors O, (d : O) • v i = 0 := by
-      obtain ⟨r, hr⟩ := Submodule.Quotient.mk_surjective _ (v i)
-      obtain ⟨d, s, hs⟩ := IsLocalization.exists_integer_multiple (nonZeroDivisors O) r
-      refine ⟨d, ?_⟩
-      rw [← hr, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
-      exact ⟨s, by simpa [Algebra.smul_def] using hs⟩
-    choose d hd using hcoord
-    refine ⟨∏ i : n, d i, funext fun i ↦ ?_⟩
-    obtain ⟨r, hr⟩ : (d i : O) ∣ (∏ j : n, d j : nonZeroDivisors O) := by
-      simpa using Finset.dvd_prod_of_mem (fun j : n ↦ (d j : O)) (Finset.mem_univ i)
-    rw [Submonoid.smul_def, Pi.smul_apply, hr, mul_comm]
-    rw [mul_smul, hd i, smul_zero, Pi.zero_apply]
+    refine Module.IsTorsion.pi fun _ v ↦ ?_
+    obtain ⟨r, hr⟩ := Submodule.Quotient.mk_surjective _ v
+    obtain ⟨d, s, hs⟩ := IsLocalization.exists_integer_multiple (nonZeroDivisors O) r
+    refine ⟨d, ?_⟩
+    rw [← hr, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
+    exact ⟨s, by simpa [Submonoid.smul_def, Algebra.smul_def] using hs⟩
   exact length_cocycleSelmerModule_eq_of_lt_addVal
     (LinearMap.mapMatrixModule_injective (divQuotient_injective (K := K) ha))
     (range_restrictScalars_mapMatrixModule (range_divQuotient (K := K) ha)) hW hlt
