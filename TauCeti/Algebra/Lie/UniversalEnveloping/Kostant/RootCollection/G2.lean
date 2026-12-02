@@ -59,29 +59,26 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Finite ι]
 local notation "e" => (fun i : ι ↦ _root_.UniversalEnvelopingAlgebra.ι ℚ
   ((1 : ℚ) ⊗ₜ[ℤ] root c i))
 
-private theorem ι_root_mul_ι_root_of_natAbs_eq (hγ : P.root γ = P.root α + P.root β) {n : ℕ}
-    (hn : (c.structConst α β).natAbs = n) :
-    e α * e β = e β * e α + n • ((c.structConst α β).sign • e γ) := by
-  rw [ι_root_mul_ι_root_of_root_eq_add c hγ, ← Nat.cast_smul_eq_nsmul ℤ, smul_smul, ← hn,
-    mul_comm, Int.sign_mul_natAbs]
-
 private theorem commute_ι_root_of_triple_chain (hγ : P.root γ = P.root α + P.root β)
     (hδ : P.root δ = P.root α + P.root γ) (hε : P.root ε = P.root α + P.root δ)
     (hζ : P.root ζ = P.root δ + P.root γ) :
     Commute (e α) (e ε) ∧ Commute (e α) (e ζ) ∧ Commute (e β) (e γ) ∧ Commute (e δ) (e ε) ∧
       Commute (e γ) (e ζ) ∧ Commute (e δ) (e ζ) ∧ Commute (e ε) (e ζ) := by
-  have h := root_add_root_notMem_range_root_and_ne_zero_of_triple_chain
-    hγ hδ hε hζ
-  simpa only [Set.forall_mem_insert, Set.mem_singleton_iff, forall_eq] using
-    fun p hp ↦ commute_ι_root_ι_root c (h p hp).1 (h p hp).2
+  have hcomm {i j : ι} := commute_ι_root_ι_root c (α := i) (β := j)
+  obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇⟩ :=
+    root_add_root_notMem_range_root_and_ne_zero_of_triple_chain hγ hδ hε hζ
+  exact ⟨hcomm h₁.1 h₁.2, hcomm h₂.1 h₂.2, hcomm h₃.1 h₃.2, hcomm h₄.1 h₄.2, hcomm h₅.1 h₅.2,
+    hcomm h₆.1 h₆.2, hcomm h₇.1 h₇.2⟩
 
 private theorem commute_ι_root_of_g2_short_pair (hγ : P.root γ = P.root α + P.root β)
     (hδ : P.root δ = P.root α + P.root γ) (hε : P.root ε = P.root γ + P.root β) :
     Commute (e α) (e δ) ∧ Commute (e α) (e ε) ∧ Commute (e β) (e δ) ∧ Commute (e β) (e ε) ∧
       Commute (e γ) (e δ) ∧ Commute (e γ) (e ε) ∧ Commute (e δ) (e ε) := by
-  have h := root_add_root_notMem_range_root_and_ne_zero_of_g2_short_pair hγ hδ hε
-  simpa only [Set.forall_mem_insert, Set.mem_singleton_iff, forall_eq] using
-    fun p hp ↦ commute_ι_root_ι_root c (h p hp).1 (h p hp).2
+  have hcomm {i j : ι} := commute_ι_root_ι_root c (α := i) (β := j)
+  obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇⟩ :=
+    root_add_root_notMem_range_root_and_ne_zero_of_g2_short_pair hγ hδ hε
+  exact ⟨hcomm h₁.1 h₁.2, hcomm h₂.1 h₂.2, hcomm h₃.1 h₃.2, hcomm h₄.1 h₄.2, hcomm h₅.1 h₅.2,
+    hcomm h₆.1 h₆.2, hcomm h₇.1 h₇.2⟩
 
 private theorem ι_root_mul_ι_root_of_triple_chain (hγ : P.root γ = P.root α + P.root β)
     (hδ : P.root δ = P.root α + P.root γ) (hε : P.root ε = P.root α + P.root δ)
@@ -89,7 +86,7 @@ private theorem ι_root_mul_ι_root_of_triple_chain (hγ : P.root γ = P.root α
     (e α * e γ = e γ * e α + 2 • ((c.structConst α γ).sign • e δ)) ∧
       (e α * e δ = e δ * e α + 3 • ((c.structConst α δ).sign • e ε)) ∧
       (e δ * e γ = e γ * e δ + 3 • ((c.structConst δ γ).sign • e ζ)) := by
-  obtain ⟨_, h₂, h₃, h₄⟩ := c.natAbs_structConst_of_triple_chain hγ hδ hε hζ
+  obtain ⟨_, h₂, h₃, h₄⟩ := c.natAbs_structConst_of_triple_chain hγ hδ hε
   exact ⟨ι_root_mul_ι_root_of_natAbs_eq c hδ h₂, ι_root_mul_ι_root_of_natAbs_eq c hε h₃,
     ι_root_mul_ι_root_of_natAbs_eq c hζ h₄⟩
 
@@ -140,8 +137,9 @@ theorem dividedPower_root_mul_dividedPower_root_eq_swap_add_of_triple_chain
     dividedPower_zero, one_smul]
 
 /-- Collection of the triple string in the reversed orientation, with the long root `β` first.
-The factors occur in the reversed order, and the coefficient bases at `α + β` and `3α + β` are
-negated, so a summand changes sign exactly when the sum of those two exponents is odd. -/
+The coefficient bases at `α + β` and `3α + β` are negated, so the scalar coefficient of a summand is
+multiplied by `-1` to the sum of those two exponents. Separately, the product of divided powers in
+each summand is taken in the reversed order. -/
 theorem dividedPower_root_mul_dividedPower_root_of_reverse_triple_chain
     (hγ : P.root γ = P.root α + P.root β) (hδ : P.root δ = P.root α + P.root γ)
     (hε : P.root ε = P.root α + P.root δ) (hζ : P.root ζ = P.root δ + P.root γ) (m n : ℕ) :
@@ -198,9 +196,10 @@ theorem dividedPower_root_mul_dividedPower_root_eq_swap_add_of_reverse_triple_ch
     dividedPower_zero, one_smul]
 
 /-- Collection for roots `α` and `β` such that `α + β`, `2α + β` and `α + 2β` are all roots; this
-makes `α` and `β` short roots of a G₂. The correction factors are at these three roots, and the
-powers of `2` and `3` are the absolute values of the structure constants. Exchanging `α` with `β`
-and `2α + β` with `α + 2β` gives the reversed orientation. -/
+makes `α` and `β` short roots of a G₂. The correction factors are at these three roots. The
+structure constants of `(α, β)`, `(α, α + β)` and `(α + β, β)` have absolute values `2`, `3` and
+`3`, whose powers contribute to the coefficient of each summand. Exchanging `α` with `β` and
+`2α + β` with `α + 2β` gives the reversed orientation. -/
 theorem dividedPower_root_mul_dividedPower_root_of_g2_short_pair
     (hγ : P.root γ = P.root α + P.root β) (hδ : P.root δ = P.root α + P.root γ)
     (hε : P.root ε = P.root γ + P.root β) (m n : ℕ) :

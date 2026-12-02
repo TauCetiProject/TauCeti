@@ -59,7 +59,8 @@ private theorem g2_short_pair_coefficients
     2 * (G2.structureConstant ht i j / 2) = G2.structureConstant ht i j ∧
       3 * (G2.structureConstant ht i k / 3) = G2.structureConstant ht i k ∧
       3 * (G2.structureConstant ht k j / 3) = G2.structureConstant ht k j := by
-  obtain ⟨h₁, h₂, h₃⟩ := RootPairing.chainBotCoeff_of_two_le_chainTopCoeff
+  obtain ⟨h₁, h₂, h₃⟩ :=
+    RootPairing.chainBotCoeff_of_two_le_chainTopCoeff_of_two_le_chainTopCoeff_swap
     (RootPairing.two_le_chainTopCoeff_of_root_eq_add_of_root_eq_add _ hij hik)
     (RootPairing.two_le_chainTopCoeff_of_root_eq_add_of_root_eq_add _
       (hij.trans (add_comm _ _)) (hkj.trans (add_comm _ _))) hij
@@ -87,9 +88,11 @@ private theorem g2_short_pair_vanishing_brackets
       ⁅G2.chevalleySystem ht k, G2.chevalleySystem ht l⁆ = 0 ∧
       ⁅G2.chevalleySystem ht k, G2.chevalleySystem ht m⁆ = 0 ∧
       ⁅G2.chevalleySystem ht l, G2.chevalleySystem ht m⁆ = 0 := by
-  have h := RootPairing.root_add_root_notMem_range_root_and_ne_zero_of_g2_short_pair hij hik hkj
-  simpa only [Set.forall_mem_insert, Set.mem_singleton_iff, forall_eq] using
-    fun p hp ↦ lie_chevalleySystem_eq_zero (h p hp).1 (h p hp).2
+  have hlie {p q : Fin G2.numRoots} := lie_chevalleySystem_eq_zero (ht := ht) (α := p) (β := q)
+  obtain ⟨h₁, h₂, h₃, h₄, h₅, h₆, h₇⟩ :=
+    RootPairing.root_add_root_notMem_range_root_and_ne_zero_of_g2_short_pair hij hik hkj
+  exact ⟨hlie h₁.1 h₁.2, hlie h₂.1 h₂.2, hlie h₃.1 h₃.2, hlie h₄.1 h₄.2, hlie h₅.1 h₅.2,
+    hlie h₆.1 h₆.2, hlie h₇.1 h₇.2⟩
 
 private theorem g2_short_pair_scaled_brackets
     (hij : (G2.simplyConnectedRootDatum ht).root k =
@@ -128,8 +131,9 @@ attribute [local instance high] Algebra.toModule
 
 /-- The three-factor product relation for any G₂ roots `i`, `j` such that `i+j`, `2i+j` and
 `i+2j` are roots (equivalently, short roots with short sum), on every Kostant-stable lattice
-over every commutative value ring. All bracket and nilpotence conditions are derived from the
-native root datum and simple generators. -/
+over every commutative value ring. The representation is assumed to act nilpotently on the
+generators `(G2.lieBasis ht).rootGenerator` (the hypothesis `hnil`); nilpotence of the operators of
+all root vectors, and all bracket relations, are derived. -/
 theorem chevalleyRootSubgroup_mul_of_g2_short_pair
     (hij : (G2.simplyConnectedRootDatum ht).root k =
       (G2.simplyConnectedRootDatum ht).root i + (G2.simplyConnectedRootDatum ht).root j)

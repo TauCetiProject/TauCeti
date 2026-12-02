@@ -17,9 +17,13 @@ of a finite crystallographic root pairing which need no reducedness assumption.
 
 * `RootPairing.linearIndependent_of_chainTopCoeff_ne_zero`: the direction and initial root of a
   string with nonzero ascending coefficient are linearly independent.
-* `RootPairing.chainBotCoeff_add_chainTopCoeff_le_three_of_isCrystallographic`: root strings have
-  at most four roots. This is Mathlib's `RootPairing.chainBotCoeff_add_chainTopCoeff_le_three`
-  without reducedness.
+* `RootPairing.chainBotCoeff_add_chainTopCoeff_le_three_of_isCrystallographic`: the descending and
+  ascending coefficients sum to at most three. This is Mathlib's
+  `RootPairing.chainBotCoeff_add_chainTopCoeff_le_three` without reducedness.
+* `RootPairing.chainBotCoeff_eq_zero_comm`: the string through `j` in direction `i` has descending
+  coefficient zero exactly when the string through `i` in direction `j` does.
+* `RootPairing.chainTopCoeff_eq_one_of_chainBotCoeff_eq_zero_of_chainTopCoeff_eq_two`: the reverse
+  of a root string with bottom coefficient zero and top coefficient two has top coefficient one.
 -/
 
 public section
@@ -36,14 +40,16 @@ theorem linearIndependent_of_chainTopCoeff_ne_zero {i j : ι} (h : P.chainTopCoe
     LinearIndependent R ![P.root i, P.root j] :=
   not_imp_comm.mp P.chainTopCoeff_of_not_linearIndependent h
 
-/-- A root string has at most four roots, even in a non-reduced root pairing.
+/-- The descending and ascending coefficients sum to at most three, even in a non-reduced root
+pairing. If the two roots are linearly independent, this says that their root string has at most
+four roots; for dependent roots both coefficients are zero by convention.
 
 This is Mathlib's `RootPairing.chainBotCoeff_add_chainTopCoeff_le_three` without the `IsReduced`
-assumption. The proof follows Mathlib's, with the table of Cartan integers of a reduced pairing
-replaced by the crystallographic one and the fact that independent roots do not have Coxeter
-weight four. -/
+assumption. -/
 theorem chainBotCoeff_add_chainTopCoeff_le_three_of_isCrystallographic (i j : ι) :
     P.chainBotCoeff i j + P.chainTopCoeff i j ≤ 3 := by
+  -- This follows Mathlib's proof, with the crystallographic table of Cartan integers and the fact
+  -- that independent roots do not have Coxeter weight four in place of the reduced table.
   by_cases h : LinearIndependent R ![P.root i, P.root j]
   swap
   · simp [chainTopCoeff_of_not_linearIndependent, chainBotCoeff_of_not_linearIndependent, h]
@@ -59,5 +65,31 @@ theorem chainBotCoeff_add_chainTopCoeff_le_three_of_isCrystallographic (i j : ι
     (P.pairingIn_pairingIn_mem_set_of_isCrystallographic i (P.chainTopIdx i j)) hw
   simp only [Set.forall_mem_insert, Set.mem_singleton_iff, forall_eq]
   decide
+
+/-- The root string through `j` in direction `i` has no descending root exactly when the string
+through `i` in direction `j` has none. -/
+theorem chainBotCoeff_eq_zero_comm {i j : ι} :
+    P.chainBotCoeff i j = 0 ↔ P.chainBotCoeff j i = 0 := by
+  rw [P.chainBotCoeff_eq_zero_iff, P.chainBotCoeff_eq_zero_iff,
+    LinearIndependent.pair_symm_iff, ← P.neg_mem_range_root_iff (x := P.root i - P.root j),
+    neg_sub]
+
+/-- If the `i`-string through `j` starts at `j` and has two further roots, the reverse
+`j`-string through `i` has top coefficient one. -/
+theorem chainTopCoeff_eq_one_of_chainBotCoeff_eq_zero_of_chainTopCoeff_eq_two {i j : ι}
+    (hbot : P.chainBotCoeff i j = 0) (htop : P.chainTopCoeff i j = 2) :
+    P.chainTopCoeff j i = 1 := by
+  have hli : LinearIndependent R ![P.root i, P.root j] :=
+    linearIndependent_of_chainTopCoeff_ne_zero (by omega)
+  have hbot' : P.chainBotCoeff j i = 0 := P.chainBotCoeff_eq_zero_comm.mp hbot
+  have hp := P.chainBotCoeff_sub_chainTopCoeff hli
+  have hp' := P.chainTopCoeff_sub_chainBotCoeff (LinearIndependent.pair_symm_iff.mp hli)
+  have hji : P.pairingIn ℤ j i = -2 := by omega
+  have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
+  have hw := (P.linearIndependent_iff_coxeterWeightIn_ne_four ℤ).mp hli
+  have hpair := P.pairingIn_pairingIn_mem_set_of_isCrystallographic i j
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Prod.mk.injEq] at hpair
+  rw [coxeterWeightIn, hji] at hw
+  omega
 
 end RootPairing

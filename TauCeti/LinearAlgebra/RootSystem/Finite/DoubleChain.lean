@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Chain
 import TauCeti.LinearAlgebra.RootSystem.Chain
-import TauCeti.LinearAlgebra.RootSystem.InvariantForm.RootString
 
 /-!
 # Double root chains

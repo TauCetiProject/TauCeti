@@ -17,10 +17,11 @@ the rational system, without importing the Lie-algebra or root-subgroup developm
 
 The native integral positivity results remain in `G2.Positive`, independently of the uniform
 assembly and rational base change. In the same table order, the sums of two positive roots are
-recorded by `TauCeti.DynkinType.index_pair_of_root_add_mem_range_root_g2`,
-`TauCeti.DynkinType.root_castAdd_eq_add_g2` (stated with the assembled integral datum) and
-`TauCeti.DynkinType.two_nsmul_add_notMem_range_root_g2`; these drive the collection of positive
-root subgroups in type `G₂`. The negative roots are the entries `6 + l`, with
+recorded by `TauCeti.DynkinType.index_pair_of_root_add_mem_range_root_g2` and
+`TauCeti.DynkinType.two_nsmul_add_notMem_range_root_g2`; together with
+`TauCeti.DynkinType.root_castAdd_eq_add_g2` from
+`TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Assembly`, these drive the collection
+of positive root subgroups in type `G₂`. The negative roots are the entries `6 + l`, with
 `TauCeti.DynkinType.root_natAdd_g2` recording that entry `6 + l` is the negative of entry `l`. The
 sums of a negative simple root with a positive root are recorded by
 `TauCeti.DynkinType.index_pair_of_root_natAdd_add_mem_range_root_g2`,

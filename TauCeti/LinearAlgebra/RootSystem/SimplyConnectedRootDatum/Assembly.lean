@@ -162,10 +162,8 @@ theorem root_castAdd_eq_add_g2 (ht : G2.Valid) :
       (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 5) =
         (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 1) +
           (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 4) := by
-  simp only [simplyConnectedRootDatum_G2, g2SimplyConnectedRootDatum_root]
-  dsimp +instances only [numRoots, rank]
-  simp only [g2Root_apply]
-  decide
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
+    exact (g2_root_add_iff _ _ _).mpr (by simp only [g2Root_apply]; decide)
 
 -- A base is indexed by its datum, so each base equation explicitly transports along the
 -- corresponding datum equation instead of exposing either dispatcher's implementation.

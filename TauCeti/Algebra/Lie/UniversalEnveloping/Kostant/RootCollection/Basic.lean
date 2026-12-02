@@ -69,6 +69,15 @@ theorem ι_root_mul_ι_root_of_root_eq_add {α β γ : ι}
   simp only [LieAlgebra.ExtendScalars.bracket_tmul, one_mul,
     root_lie_root_of_root_eq_add c hγ, TensorProduct.tmul_smul]
 
+/-- The Chevalley commutator relation of root vectors, with the structure constant written as its
+absolute value times its sign. -/
+theorem ι_root_mul_ι_root_of_natAbs_eq {α β γ : ι}
+    (hγ : P.root γ = P.root α + P.root β) {n : ℕ}
+    (hn : (c.structConst α β).natAbs = n) :
+    e α * e β = e β * e α + n • ((c.structConst α β).sign • e γ) := by
+  rw [ι_root_mul_ι_root_of_root_eq_add c hγ, ← Nat.cast_smul_eq_nsmul ℤ, smul_smul, ← hn,
+    mul_comm, Int.sign_mul_natAbs]
+
 /-- Root vectors in the rational enveloping algebra commute when the sum of their roots is
 neither a root nor zero. -/
 theorem commute_ι_root_ι_root {α β : ι}
