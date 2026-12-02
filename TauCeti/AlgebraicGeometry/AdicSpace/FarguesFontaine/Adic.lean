@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.IntervalChart
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.PreAdicSpace
-public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Adic
+public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyTate
 public import TauCeti.Analysis.SpecialFunctions.Pow.NNRat
 
 /-!
@@ -59,6 +59,9 @@ sheaf (`isSheaf_spaYPresheaf`).
   is a sheaf.
 * `TauCeti.FarguesFontaine.isLocallyAffinoid_spaXPreAdicSpace`: `𝒳` is locally affinoid.
 * `TauCeti.FarguesFontaine.isAdic_spaXPreAdicSpace`: `𝒳` is an adic space.
+* `TauCeti.FarguesFontaine.isAnalytic_spaYAdicSpace` and
+  `TauCeti.FarguesFontaine.isAnalytic_spaXAdicSpace`: `𝒴` and `𝒳` are analytic when `𝒪_𝒴` is a
+  sheaf, by the pointwise criterion on `𝒴` and the wandering-open cover of `𝒳`.
 * `TauCeti.FarguesFontaine.isColimitQuotientAdicCofork`: `𝒳` is the coequalizer of the identity
   and Frobenius on `𝒴` in `(Adic)`.
 
@@ -137,6 +140,19 @@ variable {P hI} in
 theorem spaYAdicSpace_obj (h : (spaYPresheaf P ϖ).IsSheaf) :
     (spaYAdicSpace P hI h).obj = spaYPreAdicSpace P hI :=
   (rfl)
+
+variable {P} in
+/-- The adic space `𝒴` is analytic whenever `𝒪_𝒴` is a sheaf. -/
+theorem isAnalytic_spaYAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
+    (spaYAdicSpace P hI h).IsAnalytic := by
+  rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, spaYAdicSpace_obj, Set.eq_univ_iff_forall]
+  intro y
+  have hy : spaYInclusion p ϖ y ∈ (spaPreAdicSpace P hI).analyticPoints := by
+    rw [analyticPoints_presentationLimitPreAdicSpace]
+    exact Set.mem_preimage.mpr ((spaYInclusion_apply_val ϖ y).symm ▸
+      spaY_subset_spaAnalytic hI y.property)
+  exact PreAdicSpace.preimage_analyticPoints_subset
+    ((spaPreAdicSpace P hI).ofRestrict (isOpenEmbedding_spaYInclusion p ϖ)) hy
 
 /-! ### Sheafiness of `𝒪_𝒴` -/
 
@@ -225,6 +241,23 @@ end SpaXAdicDef
 theorem spaXAdicSpace_obj (h : (spaYPresheaf P ϖ).IsSheaf) :
     (spaXAdicSpace P hI h).obj = spaXPreAdicSpace P hI h :=
   (rfl)
+
+/-- The quotient `𝒳` is analytic when `𝒪_𝒴` is a sheaf and `R` is perfect of characteristic `p`. -/
+theorem isAnalytic_spaXAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
+    (spaXAdicSpace P hI h).IsAnalytic := by
+  classical
+  choose V y himm hbase using exists_isOpenImmersion_ofRestrict_comp_quotientPreAdicHom h
+  let U (x : spaXPreAdicSpace P hI h) := (spaYAdicSpace P hI h).restrict (V x)
+  let f (x : spaXPreAdicSpace P hI h) : U x ⟶ spaXAdicSpace P hI h :=
+    ObjectProperty.homMk
+      ((spaYPreAdicSpace P hI).ofRestrict (V x).isOpenEmbedding ≫ quotientPreAdicHom P hI h)
+  let (x : spaXPreAdicSpace P hI h) : PreAdicSpace.IsOpenImmersion (f x).hom := himm x
+  exact AdicSpace.IsAnalytic.of_jointly_surjective f
+    (fun x ↦ by
+      let W : TopologicalSpace.Opens (spaYAdicSpace P hI h).obj := V x
+      exact AdicSpace.IsAnalytic.of_isOpenImmersion
+        ((spaYAdicSpace P hI h).ofRestrict W) (isAnalytic_spaYAdicSpace hI h))
+    (fun x ↦ ⟨x, y x, hbase x⟩)
 
 variable (P hI) in
 /-- **Witt Frobenius as an endomorphism of the adic space `𝒴`**: the morphism of pre-adic spaces
