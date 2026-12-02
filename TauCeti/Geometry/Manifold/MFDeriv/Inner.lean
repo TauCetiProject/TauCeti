@@ -27,6 +27,9 @@ at a zero of the map, this differential vanishes.
 * `TauCeti.mvfderiv_inner_apply`: the product rule for the inner product.
 * `TauCeti.mvfderiv_inner_const_apply`: the derivative of `⟪g, e⟫` for a constant vector `e`.
 * `TauCeti.mvfderiv_norm_sq_comp`: the chain rule for the squared norm.
+* `TauCeti.mvfderiv_norm_sq_model_space_apply`,
+  `TauCeti.mvfderiv_neg_norm_sq_model_space_apply`: on a real inner product space, the
+  differentials of `‖y‖ ^ 2` and `-‖y‖ ^ 2` at `x` are `v ↦ 2 ⟪x, v⟫` and `v ↦ -(2 ⟪x, v⟫)`.
 * `TauCeti.mvfderiv_norm_sq_comp_eq_zero_of_eq_zero`: the squared norm of a differentiable
   vector-valued map has vanishing differential at a zero.
 * `TauCeti.mvfderiv_norm_sq_sub_subtypeVal_eq_zero_iff`: along the inclusion of an open subset,
@@ -92,6 +95,20 @@ theorem mvfderiv_norm_sq_comp {f : M → G} (hf : MDiffAt f p) :
     ContinuousLinearMap.comp_apply] using
     mvfderiv_comp_apply_of_differentiableAt (φ := fun z : G ↦ ‖z‖ ^ 2)
       ((contDiff_norm_sq ℝ (n := 2)).differentiable (by norm_num)).differentiableAt hf v
+
+/-- The differential of the squared norm at `x` is `v ↦ 2 ⟪x, v⟫`; tangent vectors at `x` are
+vectors of `G`. Not `@[simp]`: `mvfderiv_eq_fderiv` already rewrites the left-hand side. -/
+theorem mvfderiv_norm_sq_model_space_apply (x : G) (v : TangentSpace 𝓘(ℝ, G) x) :
+    mvfderiv 𝓘(ℝ, G) (fun y : G ↦ ‖y‖ ^ 2) x v = 2 * inner ℝ x v := by
+  have h (u : G) : fderiv ℝ (fun y : G ↦ ‖y‖ ^ 2) x u = 2 * inner ℝ x u := by
+    simp [fderiv_norm_sq_apply]
+  exact (mvfderiv_eq_fderiv_apply _ x v).trans (h v)
+
+/-- The differential of the negated squared norm at `x` is `v ↦ -(2 ⟪x, v⟫)`. Not `@[simp]`:
+`mvfderiv_eq_fderiv` already rewrites the left-hand side. -/
+theorem mvfderiv_neg_norm_sq_model_space_apply (x : G) (v : TangentSpace 𝓘(ℝ, G) x) :
+    mvfderiv 𝓘(ℝ, G) (fun y : G ↦ -‖y‖ ^ 2) x v = -(2 * inner ℝ x v) := by
+  rw [mvfderiv_fun_neg, neg_apply, mvfderiv_norm_sq_model_space_apply]
 
 /-- A differentiable map with locally constant norm has differential orthogonal to its value. -/
 theorem inner_mvfderiv_eq_zero_of_eventually_norm_eq

@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.ConcaveLevelSet
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Inner
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.NormSq
 import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 
