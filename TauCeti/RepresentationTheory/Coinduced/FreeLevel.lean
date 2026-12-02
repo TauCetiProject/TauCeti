@@ -6,16 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Coinduced.Level
-public import TauCeti.GroupTheory.DoubleCoset.Mass
+public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 import TauCeti.GroupTheory.DoubleCoset.DeltaForm
 
 /-!
 # Coinduced character levels with trivial stabilizers
 
-At a free level, each class representative can be assigned an arbitrary coefficient vector.
-The delta form on that class extends the assignment equivariantly, even when the set of
-classes is infinite. This is the evaluation description used for free levels of algebraic
-modular forms (Gross, *Algebraic modular forms*, Israel J. Math. 113 (1999), §§4–6).
+When the inducing homomorphism is injective and the class stabilizers are trivial, each class
+representative can be assigned an arbitrary coefficient vector. The delta form on that class
+extends the assignment equivariantly, even when the set of classes is infinite. This is the
+evaluation description used for free levels of algebraic modular forms (Gross, *Algebraic modular
+forms*, Israel J. Math. 113 (1999), §§4–6).
 -/
 
 public section
@@ -38,15 +39,19 @@ theorem weightSpaceCoindEval_surjective (hφ : Function.Injective φ)
     Function.Surjective (weightSpaceCoindEval ρ φ χ c) := by
   let ρ' := ρ.comp (MonoidHom.ofInjective hφ).symm.toMonoidHom
   let : DistribMulAction φ.range V := .compHom V ρ'
-  let : SMulCommClass R φ.range V := ⟨fun r γ v ↦ ((ρ' γ).map_smul r v).symm⟩
+  have hsmul (a : φ.range) (w : V) : a • w = ρ' a w := by
+    rw [MulAction.compHom_smul_def ρ', Module.End.smul_def]
+  let : SMulCommClass R φ.range V := ⟨fun r a w ↦ by
+    simp only [hsmul, LinearMap.map_smul]⟩
   intro v
   let f (g : G) :=
     deltaForm φ.range χ (c (DoubleCoset.mk φ.range K g)) (v (DoubleCoset.mk φ.range K g)) g
   have hleft (h : H) (g : G) : f (φ h * g) = ρ h (f g) := by
     let a := MonoidHom.ofInjective hφ h
     have ha : (a : G) = φ h := MonoidHom.ofInjective_apply hφ
-    have hact : a • f g = ρ h (f g) :=
-      congrArg (fun t : H ↦ ρ t (f g)) ((MonoidHom.ofInjective hφ).symm_apply_apply h)
+    have hact : a • f g = ρ h (f g) := by
+      simp only [hsmul, ρ', a, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+        MulEquiv.symm_apply_apply]
     rw [← ha]
     simpa only [f, DoubleCoset.mk_mem_mul a g, deltaForm_mul_left] using hact
   have hright (u : K) (g : G) : f (g * u) = χ u • f g := by
@@ -61,8 +66,9 @@ theorem weightSpaceCoindEval_surjective (hφ : Function.Injective φ)
   rw [weightSpaceCoindEval_apply]
   exact hval
 
-/-- Evaluation on representatives identifies a free coinduced character level with the product
-of one copy of the coefficient module per double coset. -/
+/-- If the inducing homomorphism is injective and the class stabilizers are trivial, evaluation
+on representatives identifies the coinduced character level with one copy of the coefficient
+module per double coset, taken as a product. -/
 noncomputable def weightSpaceCoindEvalEquiv (hφ : Function.Injective φ)
     (hc : ∀ q, DoubleCoset.mk φ.range K (c q) = q)
     (hfree : ∀ q, mackeySubgroup (c q) K φ.range = ⊥) :
