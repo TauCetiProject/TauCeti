@@ -8,6 +8,11 @@ module
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
+
+import Mathlib.Algebra.MvPolynomial.Variables
+import TauCeti.RingTheory.MvPolynomial.Flat
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Free `δ`-rings
@@ -31,6 +36,14 @@ variable, coming from viewing it as the monoid algebra of its monomials (cf.
 `TauCeti.DeltaRing.monoidAlgebra`, via `Multiplicative`). The identification with the
 polynomial ring is `TauCeti.FreeDeltaRing.equivMvPolynomial`.
 
+The Frobenius of the free `δ`-ring is faithfully flat. Any finitely many elements involve only the
+variables `x_u` with `u` in a finite set `T`, on which the Frobenius is `x_u ↦ x_u ^ p + p * x_{u'}`
+with `u' = (u.1, u.2 + 1)`. Substituting `x_u ^ p + p * x_{u'}` for a single variable `x_u` is
+faithfully flat, being the structure map of the free algebra `R[T] ⧸ (T ^ p + p * x_{u'} - x_u)`
+over `R = ℤ[x_{s,n}]`; performing these substitutions in decreasing order of `u.2`, the variables
+`x_{u'}` are still untouched at each step. Faithful flatness of the Frobenius then follows from
+`RingHom.FaithfullyFlat.of_forall_finite_exists_restrict`.
+
 ## Main definitions
 
 * `TauCeti.FreeDeltaRing p S`: the free `δ`-ring on `S`, with generators
@@ -47,6 +60,8 @@ polynomial ring is `TauCeti.FreeDeltaRing.equivMvPolynomial`.
   `δ^[n] (f s)`.
 * `TauCeti.FreeDeltaRing.isDeltaMap_ext`: `δ`-maps out of `FreeDeltaRing p S` agreeing on every
   `x_{s,0}` are equal.
+* `TauCeti.FreeDeltaRing.faithfullyFlat_frobenius`: the Frobenius of the free `δ`-ring is
+  faithfully flat, and in particular injective (`TauCeti.FreeDeltaRing.frobenius_injective`).
 
 ## References
 
@@ -267,6 +282,109 @@ theorem lift_symm_apply (f : {f : FreeDeltaRing p S →+* B // IsDeltaMap p f}) 
   (rfl)
 
 end Lift
+
+section FaithfullyFlat
+
+/-! ### Faithful flatness of the Frobenius -/
+
+variable (p) in
+/-- The endomorphism of `ℤ[x_{s,n}]` acting as the Frobenius `x_u ↦ x_u ^ p + p * x_{u'}` of the
+free `δ`-ring on the variables `x_u` with `u ∈ T`, where `u' = (u.1, u.2 + 1)`, and fixing the
+other variables. -/
+private noncomputable def partialFrobenius [DecidableEq S] (T : Finset (S × ℕ)) :
+    MvPolynomial (S × ℕ) ℤ →+* MvPolynomial (S × ℕ) ℤ :=
+  (MvPolynomial.aeval fun u ↦ if u ∈ T then
+    MvPolynomial.X u ^ p + MvPolynomial.C (p : ℤ) * MvPolynomial.X (u.1, u.2 + 1)
+    else MvPolynomial.X u).toRingHom
+
+omit hp in
+private theorem partialFrobenius_X [DecidableEq S] (T : Finset (S × ℕ)) (u : S × ℕ) :
+    partialFrobenius p T (MvPolynomial.X u) = if u ∈ T then
+      MvPolynomial.X u ^ p + MvPolynomial.C (p : ℤ) * MvPolynomial.X (u.1, u.2 + 1)
+      else MvPolynomial.X u := by
+  simp [partialFrobenius]
+
+/-- `partialFrobenius p T` is faithfully flat. -/
+private theorem faithfullyFlat_partialFrobenius [DecidableEq S] (T : Finset (S × ℕ)) :
+    (partialFrobenius p T).FaithfullyFlat := by
+  -- Removing from `T` an index `a` with `a.2` maximal factors `partialFrobenius p T` as the
+  -- substitution `x_a ↦ x_a ^ p + p * x_{a'}`, which is faithfully flat, followed by
+  -- `partialFrobenius p (T.erase a)`, which fixes `x_{a'}` since `a' ∉ T`.
+  refine Finset.induction_on_max_value Prod.snd T ?_ fun a T ha hmax ih ↦ ?_
+  · have : partialFrobenius p (∅ : Finset (S × ℕ)) = RingHom.id _ :=
+      MvPolynomial.ringHom_ext (fun r ↦ by simp [partialFrobenius])
+        fun u ↦ by simp [partialFrobenius_X]
+    rw [this]
+    exact .of_bijective Function.bijective_id
+  · have hnext : (a.1, a.2 + 1) ∉ T := fun h ↦ by have := hmax _ h; omega
+    have hne : a ≠ (a.1, a.2 + 1) := fun h ↦ by simpa using congrArg Prod.snd h
+    have hw : a ∉ (MvPolynomial.C (p : ℤ) * MvPolynomial.X (a.1, a.2 + 1) :
+        MvPolynomial (S × ℕ) ℤ).vars := by
+      rw [MvPolynomial.vars_C_mul _ (by exact_mod_cast hp.out.ne_zero), MvPolynomial.vars_X]
+      simpa using hne
+    have heq : partialFrobenius p (insert a T) = (partialFrobenius p T).comp
+        (MvPolynomial.aeval (Function.update MvPolynomial.X a (MvPolynomial.X a ^ p +
+          MvPolynomial.C (p : ℤ) * MvPolynomial.X (a.1, a.2 + 1)))).toRingHom := by
+      refine MvPolynomial.ringHom_ext (fun r ↦ by simp [partialFrobenius]) fun u ↦ ?_
+      by_cases hu : u = a
+      · subst hu
+        simp [partialFrobenius_X, ha, hnext]
+      · simp [partialFrobenius_X, hu]
+    rw [heq]
+    exact (MvPolynomial.faithfullyFlat_aeval_update_X_pow_add hw hp.out.ne_zero).comp ih
+
+/-- The Frobenius of the free `δ`-ring is faithfully flat (Bhatt and Scholze, *Prisms and
+prismatic cohomology*, Lemma 2.11). -/
+theorem faithfullyFlat_frobenius : (frobenius p (FreeDeltaRing p S)).FaithfullyFlat := by
+  classical
+  refine RingHom.FaithfullyFlat.of_forall_finite_exists_restrict
+    (σA := Subring (FreeDeltaRing p S)) (σB := Subring (FreeDeltaRing p S)) fun s hs t _ ↦ ?_
+  -- The elements of `s` are polynomials in the finitely many variables indexed by `T`.
+  let T : Finset (S × ℕ) := hs.toFinset.biUnion fun x ↦ (equivMvPolynomial p S x).vars
+  let α : MvPolynomial T ℤ →+* FreeDeltaRing p S :=
+    (equivMvPolynomial p S).symm.toRingHom.comp
+      (MvPolynomial.rename (Subtype.val : T → _)).toRingHom
+  have hαinj : Function.Injective α :=
+    (equivMvPolynomial p S).symm.injective.comp
+      (MvPolynomial.rename_injective _ Subtype.val_injective)
+  -- On the variables indexed by `T`, the Frobenius is `partialFrobenius p T`.
+  have hα : (frobenius p (FreeDeltaRing p S)).comp α =
+      ((equivMvPolynomial p S).symm.toRingHom.comp (partialFrobenius p T)).comp
+        (MvPolynomial.rename (Subtype.val : T → _)).toRingHom := by
+    refine MvPolynomial.ringHom_ext (fun r ↦ by simp [α]) fun ⟨⟨s', n⟩, hu⟩ ↦ ?_
+    simp [α, partialFrobenius_X, hu]
+  have hff : ((frobenius p (FreeDeltaRing p S)).comp α).FaithfullyFlat := by
+    rw [hα]
+    exact (MvPolynomial.faithfullyFlat_rename Subtype.val_injective).comp
+      ((faithfullyFlat_partialFrobenius T).comp
+        (.of_bijective (equivMvPolynomial p S).symm.bijective))
+  -- Take `A' = α.range ⊇ s` and `B' = ⊤`.
+  refine ⟨α.range, ⊤, fun _ _ ↦ Subring.mem_top _, fun x hx ↦ ?_, fun _ _ ↦ Subring.mem_top _,
+    ?_⟩
+  · obtain ⟨q, hq⟩ := MvPolynomial.exists_rename_eq_of_vars_subset_range
+      (equivMvPolynomial p S x) (Subtype.val : T → _) Subtype.val_injective
+      fun u hu ↦ ⟨⟨u, Finset.mem_biUnion.2 ⟨x, hs.mem_toFinset.2 hx, hu⟩⟩, rfl⟩
+    exact ⟨q, by simp [α, hq]⟩
+  · -- The restriction is `hff` up to the isomorphisms `α.range ≃ MvPolynomial T ℤ` and `⊤ ≃ _`.
+    let e := RingEquiv.ofBijective α.rangeRestrict
+      ⟨fun _ _ h ↦ hαinj (congrArg Subtype.val h), α.rangeRestrict_surjective⟩
+    have : (frobenius p (FreeDeltaRing p S)).restrict α.range ⊤ (fun _ _ ↦ Subring.mem_top _) =
+        (((Subring.topEquiv : (⊤ : Subring (FreeDeltaRing p S)) ≃+* _).symm.toRingHom.comp
+          ((frobenius p (FreeDeltaRing p S)).comp α)).comp e.symm.toRingHom) := by
+      ext x
+      obtain ⟨y, rfl⟩ := α.rangeRestrict_surjective x
+      -- `e y` is `α.rangeRestrict y` by the definition of `RingEquiv.ofBijective`.
+      have hy : e.symm (α.rangeRestrict y) = y := e.symm_apply_apply y
+      simp [hy]
+    rw [this]
+    exact (RingHom.FaithfullyFlat.of_bijective e.symm.bijective).comp
+      (hff.comp (.of_bijective Subring.topEquiv.symm.bijective))
+
+/-- The Frobenius of the free `δ`-ring is injective. -/
+theorem frobenius_injective : Function.Injective (frobenius p (FreeDeltaRing p S)) :=
+  faithfullyFlat_frobenius.injective
+
+end FaithfullyFlat
 
 end Delta
 
