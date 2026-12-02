@@ -42,10 +42,13 @@ fibration `Y × F → Y`, the Künneth isomorphisms of the DG Morse complex then
 homology of `f` as second factor
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.dgMorseHomologyTrivialActionMorseKunnethIso`,
 `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.dgMorseHomologyFstMorseKunnethIso`): the DG Morse
-homology of the trivial fibration is `⨁_{p + q = n} Hᵖ(C_*(F)) ⊗ H_{-q}(f; ZMod 2)`. For `Y = M`
-and `θ` homotopic to the identity, this is the Künneth formula for `M × F` with the homology of the
-base read as mod-two Morse homology; the identification of Morse homology with singular homology is
-not made here.
+homology of the trivial fibration is `⨁_{p + q = n} Hᵖ(C_*(F)) ⊗ H^q(C)`, where `C` is the mod-two
+Morse complex of `f` extended along `n ↦ -n`. Its cohomology `H^q(C)` vanishes for `q > 0` and is
+the mod-two Morse homology `H_{-q}(f; ZMod 2)` for `q ≤ 0`
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.augmentedHomologyIsoMorseHomology`). This is a
+Künneth-type splitting of DG Morse homology. Neither the identification of the DG Morse homology of
+the trivial fibration with `H_*(Y × F)` nor that of Morse homology with singular homology is made
+here.
 
 ## Main definitions
 
@@ -56,8 +59,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 * `augmentedHomologyIsoMorseHomology`: its cohomology in degree `-n` is the mod-two Morse homology
   in degree `n`.
 * `dgMorseHomologyTrivialActionMorseKunnethIso`, `dgMorseHomologyFstMorseKunnethIso`: the Künneth
-  isomorphisms of the DG Morse complex with the mod-two Morse homology as second factor, for
-  coefficients acted on trivially and for the trivial fibration.
+  isomorphisms of the DG Morse complex with the cohomology of the extended mod-two Morse complex
+  as second factor, for coefficients acted on trivially and for the trivial fibration.
 
 ## Main results
 
@@ -65,6 +68,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   boundary coefficients.
 * `extendXIso_hom_augmentedCochainComplexIsoMorseComplex_hom_f_basis`: the isomorphism sends each
   critical point to itself.
+* `homologyπ_augmentedHomologyIsoMorseHomology_hom`: the isomorphism in homology sends the class of
+  a cocycle to the class of its image in the Morse complex.
+* `ι_dgMorseHomologyTrivialActionMorseKunnethIso_inv`,
+  `dgMorseHomologyFstMorseKunnethIso_inv_comp_homologyMap`: the inverses of the two Künneth
+  isomorphisms on each summand, in terms of those with the augmented complex as second factor.
 
 ## References
 
@@ -238,16 +246,18 @@ def augmentedCochainComplexIsoMorseComplex :
   asIso (augmentedToExtend h hf hdense hθ hc S hS)
 
 /-- The isomorphism `augmentedCochainComplexIsoMorseComplex` sends each critical point `x` of Morse
-index `n`, a generator of the augmented complex in degree `-n`, to the critical point `x` of the
+index `n`, a generator of the augmented complex in degree `j = -n`, to the critical point `x` of the
 Morse complex in degree `n`. -/
-theorem extendXIso_hom_augmentedCochainComplexIsoMorseComplex_hom_f_basis (n : ℕ)
-    (x : {x : criticalPoints 𝓘(ℝ, E) f //
-      -(manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) = (ComplexShape.embeddingUpIntLE 0).f n}) :
-    ((h.morseComplex hf).extendXIso (ComplexShape.embeddingUpIntLE 0) rfl).hom.hom
-        (((h.augmentedCochainComplexIsoMorseComplex hf hdense hθ hc S hS).hom.f _).hom
-          (gradedMatrixComplexBasis _ _ _ _ _ x)) =
-      Finsupp.single (⟨x, by simpa using x.property⟩ :
+@[simp]
+theorem extendXIso_hom_augmentedCochainComplexIsoMorseComplex_hom_f_basis {n : ℕ} {j : ℤ}
+    (hj : (ComplexShape.embeddingUpIntLE 0).f n = j)
+    (x : {x : criticalPoints 𝓘(ℝ, E) f // -(manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) = j}) :
+    ((h.morseComplex hf).extendXIso (ComplexShape.embeddingUpIntLE 0) hj).hom.hom
+        (((h.augmentedCochainComplexIsoMorseComplex hf hdense hθ hc S hS).hom.f j).hom
+          (gradedMatrixComplexBasis _ _ _ _ j x)) =
+      Finsupp.single (⟨x, by simpa [← hj] using x.property⟩ :
         {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n}) 1 := by
+  subst hj
   rw [augmentedCochainComplexIsoMorseComplex, asIso_hom, augmentedToExtend,
     ComplexShape.Embedding.liftExtend_f _ _ _ rfl]
   simp only [HomologicalComplex.restrictionXIso, augmentedRestrictionIso, eqToIso_refl,
@@ -268,16 +278,19 @@ def augmentedHomologyIsoMorseHomology (n : ℕ) :
       (-(n : ℤ)) ≪≫
     (h.morseComplex hf).extendHomologyIso (ComplexShape.embeddingUpIntLE 0) (by simp)
 
-include hS in
-/-- The cohomology of the augmented complex and of the extended Morse complex, as isomorphic graded
-objects. -/
-private def augmentedHomologyGradedIso :
-    (fun q ↦ ((hX.barraudCorneaCocycle hf hdense hθ hc S).augmentedCochainComplex
-        (loopChainAugmentation Y y₀ (ZMod 2))).homology q :
-        GradedObject ℤ (ModuleCat.{0} (ZMod 2))) ≅
-      fun q ↦ ((h.morseComplex hf).extend (ComplexShape.embeddingUpIntLE 0)).homology q :=
-  GradedObject.isoMk _ _ fun q ↦ HomologicalComplex.homologyMapIso
-    (h.augmentedCochainComplexIsoMorseComplex hf hdense hθ hc S hS) q
+/-- The isomorphism `augmentedHomologyIsoMorseHomology` sends the class of a cocycle of the
+augmented complex in degree `-n` to the class of its image in the Morse complex under
+`augmentedCochainComplexIsoMorseComplex`. -/
+@[reassoc (attr := simp)]
+theorem homologyπ_augmentedHomologyIsoMorseHomology_hom (n : ℕ) :
+    ((hX.barraudCorneaCocycle hf hdense hθ hc S).augmentedCochainComplex
+        (loopChainAugmentation Y y₀ (ZMod 2))).homologyπ (-(n : ℤ)) ≫
+        (h.augmentedHomologyIsoMorseHomology hf hdense hθ hc S hS n).hom =
+      HomologicalComplex.cyclesMap
+          (h.augmentedCochainComplexIsoMorseComplex hf hdense hθ hc S hS).hom (-(n : ℤ)) ≫
+        ((h.morseComplex hf).extendCyclesIso (ComplexShape.embeddingUpIntLE 0) (by simp)).hom ≫
+          (h.morseComplex hf).homologyπ n := by
+  simp [augmentedHomologyIsoMorseHomology]
 
 /-- **The Künneth theorem for the DG Morse complex with coefficients acted on trivially, through
 Morse homology.** If the chains on the loops act on a DG local system `𝓕` over `ZMod 2` through
@@ -297,7 +310,36 @@ def dgMorseHomologyTrivialActionMorseKunnethIso (𝓕 : DGLocalSystem.{0} Y y₀
         (fun q ↦ ((h.morseComplex hf).extend (ComplexShape.embeddingUpIntLE 0)).homology q) n :=
   hX.dgMorseHomologyTrivialActionKunnethIso hf hdense hθ hc S 𝓕 h𝓕 n ≪≫
     Pi.isoApp (GradedObject.Monoidal.tensorIso (Iso.refl _)
-      (augmentedHomologyGradedIso h hf hdense hθ hc S hS)) n
+      ((HomologicalComplex.gradedHomologyFunctor _ _).mapIso
+        (h.augmentedCochainComplexIsoMorseComplex hf hdense hθ hc S hS))) n
+
+/-- On the summand `Hᵖ(𝓕) ⊗ H^q(C)`, the inverse of `dgMorseHomologyTrivialActionMorseKunnethIso` is
+the map in cohomology of the inverse of `augmentedCochainComplexIsoMorseComplex` on the second
+factor, followed by the inverse of `dgMorseHomologyTrivialActionKunnethIso` on the summand
+`Hᵖ(𝓕) ⊗ H^q(𝒦)`, which `ι_dgMorseHomologyTrivialActionKunnethIso_inv` describes. -/
+@[reassoc (attr := simp)]
+theorem ι_dgMorseHomologyTrivialActionMorseKunnethIso_inv (𝓕 : DGLocalSystem.{0} Y y₀ (ZMod 2))
+    (h𝓕 : ∀ (a : loopChainAlgebra Y y₀ (ZMod 2)) (α : 𝓕),
+      op a • α = loopChainAugmentation Y y₀ (ZMod 2) a • α)
+    (p q n : ℤ) (hpq : p + q = n) :
+    GradedObject.Monoidal.ιTensorObj (fun p ↦ 𝓕.toCochainComplex.homology p)
+        (fun q ↦ ((h.morseComplex hf).extend (ComplexShape.embeddingUpIntLE 0)).homology q)
+        p q n hpq ≫
+        (h.dgMorseHomologyTrivialActionMorseKunnethIso hf hdense hθ hc S hS 𝓕 h𝓕 n).inv =
+      MonoidalCategory.whiskerLeft (𝓕.toCochainComplex.homology p) (HomologicalComplex.homologyMap
+          (h.augmentedCochainComplexIsoMorseComplex hf hdense hθ hc S hS).inv q) ≫
+        GradedObject.Monoidal.ιTensorObj (fun p ↦ 𝓕.toCochainComplex.homology p)
+          (fun q ↦ ((hX.barraudCorneaCocycle hf hdense hθ hc S).augmentedCochainComplex
+            (loopChainAugmentation Y y₀ (ZMod 2))).homology q) p q n hpq ≫
+          (hX.dgMorseHomologyTrivialActionKunnethIso hf hdense hθ hc S 𝓕 h𝓕 n).inv := by
+  simp only [dgMorseHomologyTrivialActionMorseKunnethIso, Iso.trans_inv, Pi.isoApp_inv,
+    GradedObject.Monoidal.tensorIso_inv, Iso.refl_inv, Functor.mapIso_inv,
+    GradedObject.Monoidal.ι_tensorHom_assoc, HomologicalComplex.gradedHomologyFunctor_obj,
+    GradedObject.categoryOfGradedObjects_id, HomologicalComplex.gradedHomologyFunctor_map,
+    MonoidalCategory.id_tensorHom]
+  -- The second factor of the summand inclusion is an object of `gradedHomologyFunctor`, which is
+  -- the cohomology of `𝒦` after unfolding the functor.
+  rfl
 
 /-- **The DG Morse homology of a trivial fibration, through Morse homology.** If `S` gives every
 trajectory between critical points of consecutive index the coefficient `1`, the homology over
@@ -308,9 +350,8 @@ projection `Y × F → Y` is
 
 where `C_*(F)` is the complex of chains on the fibre of the projection and `C` is the mod-two Morse
 chain complex of `f` extended along `n ↦ -n`, whose cohomology in degree `-k` is the mod-two Morse
-homology in degree `k` (`augmentedHomologyIsoMorseHomology`). For `Y = M` and a map `θ` homotopic to
-the identity, such as the collapse of a tree joining the critical points, this is the Künneth
-formula for `M × F` with the homology of the base read as mod-two Morse homology. -/
+homology in degree `k` (`augmentedHomologyIsoMorseHomology`). This is a Künneth-type splitting of
+DG Morse homology; its comparison with the homology of `Y × F` is not established here. -/
 def dgMorseHomologyFstMorseKunnethIso (F : Type) [TopologicalSpace F] (n : ℤ) :
     (hX.dgMorseComplex hf hdense hθ hc S
         (fibrationLocalSystem (ZMod 2) (ContinuousMap.fst : C(Y × F, Y)) y₀)).homology n ≅
@@ -320,7 +361,24 @@ def dgMorseHomologyFstMorseKunnethIso (F : Type) [TopologicalSpace F] (n : ℤ) 
         (fun q ↦ ((h.morseComplex hf).extend (ComplexShape.embeddingUpIntLE 0)).homology q) n :=
   hX.dgMorseHomologyFstKunnethIso hf hdense hθ hc S F n ≪≫
     Pi.isoApp (GradedObject.Monoidal.tensorIso (Iso.refl _)
-      (augmentedHomologyGradedIso h hf hdense hθ hc S hS)) n
+      ((HomologicalComplex.gradedHomologyFunctor _ _).mapIso
+        (h.augmentedCochainComplexIsoMorseComplex hf hdense hθ hc S hS))) n
+
+/-- The inverse of `dgMorseHomologyFstMorseKunnethIso`, followed by the map in homology of
+transport, is the inverse of `dgMorseHomologyTrivialActionMorseKunnethIso` for the chains on the
+fibre, which `ι_dgMorseHomologyTrivialActionMorseKunnethIso_inv` describes on each summand. -/
+@[reassoc]
+theorem dgMorseHomologyFstMorseKunnethIso_inv_comp_homologyMap (F : Type) [TopologicalSpace F]
+    (n : ℤ) :
+    (h.dgMorseHomologyFstMorseKunnethIso hf hdense hθ hc S hS F n).inv ≫
+        HomologicalComplex.homologyMap ((hX.dgMorseComplexFunctor hf hdense hθ hc S).map
+          (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)) n =
+      (h.dgMorseHomologyTrivialActionMorseKunnethIso hf hdense hθ hc S hS _
+        (fun a α ↦ op_smul_liftingLocalSystem_fst y₀ a α) n).inv := by
+  -- As for `dgMorseHomologyFstKunnethIso_inv_comp_homologyMap`, the source of the transport map is
+  -- an object of `dgMorseComplexFunctor`, so the composite is reassociated up to unfolding.
+  exact (Category.assoc _ _ _).trans <|
+    whisker_eq _ (hX.dgMorseHomologyFstKunnethIso_inv_comp_homologyMap hf hdense hθ hc S F n)
 
 end Complex
 
