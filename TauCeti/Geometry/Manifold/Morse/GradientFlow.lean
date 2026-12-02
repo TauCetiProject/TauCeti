@@ -506,10 +506,10 @@ theorem maximalIntegralCurve_neg_mgradient_eq_self (hf : ContMDiff I 𝓘(ℝ) 2
 
 section StableSet
 
-omit [T2Space M] [BoundarylessManifold I M]
+omit [T2Space M] [IsManifold I 2 M] [BoundarylessManifold I M]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
-variable {C : Set M}
+variable [IsManifold I 1 M] {C : Set M}
 
 variable (I) in
 /-- The **stable set** of a set `C` for the negative gradient flow of `f`: the points whose maximal
@@ -545,17 +545,15 @@ theorem tendsto_limUnder_of_mem_negGradientStableSet [Nonempty M]
   obtain ⟨-, p, -, hxp⟩ := hx
   exact tendsto_nhds_limUnder ⟨p, hxp⟩
 
+end StableSet
+
 /-- For a `C²` function and a `C¹` metric, a set of critical points of `f` lies in its own stable
 set: the trajectory through a critical point is constant. -/
-theorem subset_negGradientStableSet [T2Space M] [BoundarylessManifold I M]
-    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
-    (hf : ContMDiff I 𝓘(ℝ) 2 f) (hC : C ⊆ criticalPoints I f) :
-    C ⊆ negGradientStableSet I f C := fun p hp ↦
+theorem subset_negGradientStableSet (hf : ContMDiff I 𝓘(ℝ) 2 f) {C : Set M}
+    (hC : C ⊆ criticalPoints I f) : C ⊆ negGradientStableSet I f C := fun p hp ↦
   have hconv : Tendsto (maximalIntegralCurve (-mgradient I f) p) atTop (𝓝 p) :=
     tendsto_const_nhds.congr fun t ↦ (maximalIntegralCurve_neg_mgradient_eq_self hf (hC hp) t).symm
   ⟨Ici_subset_maximalIntegralCurveInterval_of_tendsto
     (neg_mgradient_eq_zero_of_mem_criticalPoints (hC hp)) hconv, p, hp, hconv⟩
-
-end StableSet
 
 end TauCeti

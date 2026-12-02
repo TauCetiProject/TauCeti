@@ -236,7 +236,7 @@ theorem IsMIntegralCurveOn.apply_eq_of_mem_criticalPoints_neg_mgradient
     (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Ici 0)) (hf : ContMDiff I 𝓘(ℝ) 2 f)
     {t₀ t : ℝ} (ht₀ : 0 ≤ t₀) (hcrit : γ t₀ ∈ criticalPoints I f) (ht : 0 ≤ t) : γ t = γ t₀ :=
   hγ.apply_eq_of_eq_zero isPreconnected_Ici ht₀ (contMDiff_neg_mgradient_one hf).contMDiffAt
-    (by rwa [Pi.neg_apply, neg_eq_zero, mgradient_eq_zero_iff, ← mem_criticalPoints]) ht
+    (neg_mgradient_eq_zero_of_mem_criticalPoints hcrit) ht
 
 /-- **Off the equilibria, `f` strictly decreases.** Along a prescribed forward negative-gradient
 curve that does not start at a critical point, `f` strictly decreases on `[0, ∞)`: the curve meets

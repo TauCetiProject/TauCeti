@@ -241,18 +241,19 @@ include hC hCb
 
 /-- The hypotheses of the results on Łojasiewicz critical sets for `f = ‖T ∘ μ‖²` near `C`: `f` is
 `C²`, `-grad f` is complete, and `f` satisfies a Łojasiewicz inequality with exponent `3 / 4` near
-`C`. -/
+`C`, in the one-sided form where `f ≥ b`. -/
 private theorem contMDiff_and_isCompleteVectorField_and_exists_lojasiewicz :
     ContMDiff I' 𝓘(ℝ) 2 (fun y ↦ ‖T (μ y)‖ ^ 2) ∧
       IsCompleteVectorField (-mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2)) ∧
-      ∃ c > 0, ∀ᶠ y in 𝓝ˢ C, c * |‖T (μ y)‖ ^ 2 - b| ^ (3 / 4 : ℝ) ≤
+      ∃ c > 0, ∀ᶠ y in 𝓝ˢ C, b ≤ ‖T (μ y)‖ ^ 2 → c * (‖T (μ y)‖ ^ 2 - b) ^ (3 / 4 : ℝ) ≤
         ‖mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2) y‖ := by
   have : IsContinuousRiemannianBundle E' (fun x : M ↦ TangentSpace I' x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 1)
   have hf : ContMDiff I' 𝓘(ℝ) 2 fun y ↦ ‖T (μ y)‖ ^ 2 :=
     (h.contMDiff_norm_apply_sq T).of_le (by simp)
-  exact ⟨hf, isCompleteVectorField_of_compactSpace (contMDiff_neg_mgradient_one hf),
-    h.exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet hσ hG T hC hCb⟩
+  obtain ⟨c, hc, hloj⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet hσ hG T hC hCb
+  exact ⟨hf, isCompleteVectorField_of_compactSpace (contMDiff_neg_mgradient_one hf), c, hc,
+    hloj.mono fun y hy hby ↦ by rwa [abs_of_nonneg (sub_nonneg.2 hby)] at hy⟩
 
 /-- **Trajectories of the norm square of a torus moment map converge locally uniformly on a
 stable stratum.** In the setting of `exists_tendsto_maximalIntegralCurve_neg_mgradient`, let `C`

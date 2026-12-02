@@ -25,9 +25,10 @@ gradient flow of `f` converges to a point of `C`. For a point `x` of it, write `
 of its trajectory, `limUnder atTop (γ_x)`, a point of `C`
 (`TauCeti.limUnder_mem_of_mem_negGradientStableSet`).
 
-Suppose that near `C` the function `f` satisfies a **Łojasiewicz gradient inequality**
+Suppose that near `C` the function `f` satisfies a **Łojasiewicz gradient inequality** where
+`f ≥ b`:
 
-`c |f y - b| ^ θ ≤ ‖grad f y‖`, with `c > 0` and `θ < 1`.
+`c (f y - b) ^ θ ≤ ‖grad f y‖` whenever `b ≤ f y`, with `c > 0` and `θ < 1`.
 
 The exponent `θ` may exceed `1 / 2`, so the critical points need not be nondegenerate in any
 sense, nor isolated, and `C` need not be a submanifold. Under this hypothesis:
@@ -129,13 +130,13 @@ private theorem antitone_negGradientFlow (x : M) :
   exact antitoneOn_comp_maximalIntegralCurve_neg_mgradient hf (by simp [huniv]) (by simp [huniv])
     hst
 
-/-- **Łojasiewicz's displacement bound.** If `c |f - b| ^ θ ≤ ‖grad f‖` along an orbit segment of
-the negative gradient flow, with `c > 0` and `θ < 1`, and `f ≥ b` at its end, then the segment
-moves by at most `(f x - b) ^ (1 - θ) / (c (1 - θ))` in Riemannian distance. -/
+/-- **Łojasiewicz's displacement bound.** If `c (f - b) ^ θ ≤ ‖grad f‖` wherever `f ≥ b` along an
+orbit segment of the negative gradient flow, with `c > 0` and `θ < 1`, and `f ≥ b` at its end, then
+the segment moves by at most `(f x - b) ^ (1 - θ) / (c (1 - θ))` in Riemannian distance. -/
 private theorem riemannianEDist_negGradientFlow_le {b c θ : ℝ} (hc : 0 < c) (hθ : θ < 1) {x : M}
     {T : ℝ} (hT : 0 ≤ T)
     (hloj : ∀ t ∈ Icc 0 T,
-      negGradientFlow hf hcomp t x ∈ {y | c * |f y - b| ^ θ ≤ ‖mgradient I f y‖})
+      negGradientFlow hf hcomp t x ∈ {y | b ≤ f y → c * (f y - b) ^ θ ≤ ‖mgradient I f y‖})
     (hb : b ≤ f (negGradientFlow hf hcomp T x)) :
     Manifold.riemannianEDist I (negGradientFlow hf hcomp T x) x ≤
       ENNReal.ofReal ((f x - b) ^ (1 - θ) / (c * (1 - θ))) := by
@@ -147,9 +148,7 @@ private theorem riemannianEDist_negGradientFlow_le {b c θ : ℝ} (hc : 0 < c) (
   simp only [negGradientFlow_apply] at hloj hb hbt ⊢
   -- The length of the segment bounds its displacement, and Łojasiewicz's inequality its length.
   have hlen := pathELength_maximalIntegralCurve_neg_mgradient_le_of_lojasiewicz hf hθ hc hT
-    (by simp [huniv]) hb fun t ht ↦ by
-      simpa [abs_of_nonneg (sub_nonneg.2 (hbt t (Ico_subset_Icc_self ht)))] using
-        hloj t (Ico_subset_Icc_self ht)
+    (by simp [huniv]) hb fun t ht ↦ hloj t (Ico_subset_Icc_self ht) (hbt t (Ico_subset_Icc_self ht))
   rw [h0] at hlen
   rw [Manifold.riemannianEDist_comm]
   calc Manifold.riemannianEDist I x (maximalIntegralCurve (-mgradient I f) x T)
@@ -169,7 +168,8 @@ private theorem forall_dist_negGradientFlow_le [MetricSpace M]
     (hd : ∀ x y : M, dist x y = (min (Manifold.riemannianEDist I x y) 1).toReal) :
     ∀ x T, 0 ≤ T →
       (∀ t ∈ Icc 0 T, negGradientFlow hf hcomp t x ∈
-        {y | c * |f y - b| ^ θ ≤ ‖mgradient I f y‖}) → b ≤ f (negGradientFlow hf hcomp T x) →
+        {y | b ≤ f y → c * (f y - b) ^ θ ≤ ‖mgradient I f y‖}) →
+      b ≤ f (negGradientFlow hf hcomp T x) →
       dist (negGradientFlow hf hcomp T x) x ≤ (f x - b) ^ (1 - θ) / (c * (1 - θ)) := by
   intro x T hT hloj hb
   rw [hd]
@@ -200,15 +200,15 @@ section Lojasiewicz
 
 variable (hf : ContMDiff I 𝓘(ℝ) 2 f) (hcomp : IsCompleteVectorField (-mgradient I f))
   (hC : IsCompact C) {b c θ : ℝ} (hCb : ∀ p ∈ C, f p = b) (hc : 0 < c) (hθ : θ < 1)
-  (hloj : ∀ᶠ y in 𝓝ˢ C, c * |f y - b| ^ θ ≤ ‖mgradient I f y‖)
+  (hloj : ∀ᶠ y in 𝓝ˢ C, b ≤ f y → c * (f y - b) ^ θ ≤ ‖mgradient I f y‖)
 include hf hcomp hC hCb hc hθ hloj
 
 /-- **Trajectories converge locally uniformly on the stable set of a Łojasiewicz critical set.**
 Let `M` be a boundaryless manifold with a `C¹` metric, `f` a `C²` function with complete negative
-gradient, and `C` a compact set on which `f = b`, near which `c |f y - b| ^ θ ≤ ‖grad f y‖` with
-`c > 0` and `θ < 1`. Near every point `x` of the stable set of `C`, relative to the stable set,
-the trajectories of `-grad f` are eventually within Riemannian distance `ε` of their limits, after
-one common time. -/
+gradient, and `C` a compact set on which `f = b`, near which `c (f y - b) ^ θ ≤ ‖grad f y‖` whenever
+`b ≤ f y`, with `c > 0` and `θ < 1`. Near every point `x` of the stable set of `C`, relative to
+the stable set, the trajectories of `-grad f` are eventually within Riemannian distance `ε` of
+their limits, after one common time. -/
 theorem exists_mem_nhdsWithin_eventually_forall_riemannianEDist_lt_of_lojasiewicz [Nonempty M]
     {x : M} (hx : x ∈ negGradientStableSet I f C) {ε : ℝ} (hε : 0 < ε) :
     ∃ V ∈ 𝓝[negGradientStableSet I f C] x, ∀ᶠ t in atTop, ∀ y ∈ V,
