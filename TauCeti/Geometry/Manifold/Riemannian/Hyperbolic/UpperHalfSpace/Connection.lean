@@ -134,8 +134,7 @@ The tangent-space identifications read the result in the Euclidean model. -/
   rw [inner_def] at h
   simp only [constantField, ContinuousLinearEquiv.apply_symm_apply] at h
   simp only [real_inner_smul_left, inner_sub_left]
-  have hz : inner ℝ (WithLp.toLp 2 (0, (1 : ℝ)) : P) w = w.snd := by simp
-  rw [hz]
+  rw [WithLp.inner_toLp_zero_one_left]
   rw [real_inner_comm u w] at h
   simp only [constantField]
   field_simp [(height_pos x).ne'] at h ⊢

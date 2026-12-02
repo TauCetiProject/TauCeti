@@ -87,7 +87,7 @@ theorem coshDistBase_eq_cosh_dist (y : UpperHalfSpace E) :
   rw [cosh_dist, height_basePoint, coe_basePoint, dist_eq_norm, coshDistBase_def]
   have hy := height_pos y
   have hn : ‖(y : P) - WithLp.toLp 2 (0, 1)‖ ^ 2 = ‖(y : P)‖ ^ 2 - 2 * height y + 1 := by
-    rw [@norm_sub_sq_real, inner_toLp_zero_one_right, snd_coe, norm_toLp_zero_one]
+    rw [@norm_sub_sq_real, WithLp.inner_toLp_zero_one_right, snd_coe, norm_toLp_zero_one]
     ring
   rw [hn]
   field_simp
@@ -178,7 +178,7 @@ private theorem modelDeriv_hessian {p : P} (hp : p.snd ≠ 0) (a b : P) :
       model p * (inner ℝ a b / p.snd ^ 2) := by
   simp only [modelDeriv_apply, sub_apply, smul_apply, coe_innerSL_apply, smul_eq_mul,
     WithLp.sndL_apply, WithLp.smul_snd, WithLp.sub_snd, WithLp.toLp_snd, mul_one,
-    real_inner_smul_right, inner_sub_right, inner_toLp_zero_one_right]
+    real_inner_smul_right, inner_sub_right, WithLp.inner_toLp_zero_one_right]
   rw [real_inner_comm b a]
   field_simp
   ring
@@ -225,7 +225,7 @@ theorem mgradient_coshDistBase (x : UpperHalfSpace E) :
   intro v
   rw [inner_def, mvfderiv_coshDistBase_apply, ContinuousLinearEquiv.apply_symm_apply,
     real_inner_smul_left, inner_sub_left, real_inner_smul_left]
-  rw [inner_toLp_zero_one_left]
+  rw [WithLp.inner_toLp_zero_one_left]
   field_simp [(height_pos x).ne']
 
 /-- `|du|² = u² - 1` for the hyperbolic metric. -/
@@ -233,8 +233,8 @@ theorem norm_mgradient_coshDistBase_sq (x : UpperHalfSpace E) :
     ‖mgradient J coshDistBase x‖ ^ 2 = coshDistBase x ^ 2 - 1 := by
   have key : ‖(x : P) - coshDistBase x • WithLp.toLp 2 ((0 : E), (1 : ℝ))‖ ^ 2 =
       coshDistBase x ^ 2 - 1 := by
-    rw [@norm_sub_sq_real, norm_smul, real_inner_smul_right, inner_toLp_zero_one_right, snd_coe,
-      norm_toLp_zero_one, Real.norm_eq_abs, mul_one, sq_abs]
+    rw [@norm_sub_sq_real, norm_smul, real_inner_smul_right, WithLp.inner_toLp_zero_one_right,
+      snd_coe, norm_toLp_zero_one, Real.norm_eq_abs, mul_one, sq_abs]
     linarith [two_mul_height_mul_coshDistBase x]
   rw [mgradient_coshDistBase, norm_def, ContinuousLinearEquiv.apply_symm_apply, norm_smul,
     Real.norm_eq_abs, abs_of_pos (height_pos x), mul_div_cancel_left₀ _ (height_pos x).ne', key]

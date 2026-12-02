@@ -92,8 +92,8 @@ private theorem connectionNumerator_curvature (u v w : P) :
     connectionNumerator u (connectionNumerator v w) - u.snd • connectionNumerator v w -
       (connectionNumerator v (connectionNumerator u w) - v.snd • connectionNumerator u w) =
       inner ℝ u w • v - inner ℝ v w • u := by
-  have hvert (a : P) : inner ℝ a (WithLp.toLp 2 (0, (1 : ℝ)) : P) = a.snd := by simp
-  simp only [connectionNumerator, inner_sub_right, real_inner_smul_right, hvert,
+  simp only [connectionNumerator, inner_sub_right, real_inner_smul_right,
+    WithLp.inner_toLp_zero_one_right,
     WithLp.sub_snd, WithLp.smul_snd, WithLp.toLp_snd, smul_eq_mul,
     mul_one, smul_sub, smul_smul]
   rw [real_inner_comm v u]

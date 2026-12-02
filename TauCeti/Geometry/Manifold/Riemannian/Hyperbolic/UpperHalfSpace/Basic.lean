@@ -474,13 +474,13 @@ variable [InnerProductSpace ℝ E]
 
 /-- Pairing with the vertical unit vector `(0, 1)`, the base point, reads off the last
 coordinate. -/
-theorem inner_toLp_zero_one_right (p : WithLp 2 (E × ℝ)) :
+theorem _root_.WithLp.inner_toLp_zero_one_right (p : WithLp 2 (E × ℝ)) :
     inner ℝ p (WithLp.toLp 2 ((0 : E), (1 : ℝ))) = p.snd := by
   simp
 
 /-- Pairing the vertical unit vector `(0, 1)`, the base point, with a vector reads off its last
 coordinate. -/
-theorem inner_toLp_zero_one_left (p : WithLp 2 (E × ℝ)) :
+theorem _root_.WithLp.inner_toLp_zero_one_left (p : WithLp 2 (E × ℝ)) :
     inner ℝ (WithLp.toLp 2 ((0 : E), (1 : ℝ))) p = p.snd := by
   simp
 
