@@ -50,6 +50,10 @@ subgroups.
   imaginary quadratic field in terms of its discriminant.
 * `TauCeti.NumberField.Units.eq_one_or_neg_one_of_isTotallyComplex`: apart from discriminants
   `-3` and `-4`, the only units of an imaginary quadratic field are `±1`.
+* `QuadraticAlgebra.isPrimitiveRoot_omega_neg_one` and
+  `QuadraticAlgebra.isPrimitiveRoot_omega_neg_three`: the coordinate generator `ω` is a primitive
+  root of order `4` in the Gaussian model and of order `6` in the Eisenstein model. The
+  corresponding units have the same orders by `IsPrimitiveRoot.isUnit_unit`.
 -/
 
 public section
@@ -175,3 +179,52 @@ theorem eq_one_or_neg_one_of_isTotallyComplex [IsTotallyComplex K] (hK : finrank
 end Units
 
 end TauCeti.NumberField
+
+namespace QuadraticAlgebra
+
+/-- The basis element `ω` of the Gaussian integer model is a primitive fourth root of unity. -/
+theorem isPrimitiveRoot_omega_neg_one : IsPrimitiveRoot (ω : QuadraticAlgebra ℤ (-1) 0) 4 := by
+  have hsq : (ω : QuadraticAlgebra ℤ (-1) 0) ^ 2 = -1 := by
+    rw [omega_pow_two_eq_add, neg_one_zsmul, zero_zsmul, add_zero]
+  have hnot : (ω : QuadraticAlgebra ℤ (-1) 0) ^ 2 ≠ 1 := by
+    rw [hsq]
+    intro h
+    simpa using congrArg re h
+  have hpow : (ω : QuadraticAlgebra ℤ (-1) 0) ^ 4 = 1 := by
+    have hfour : (4 : ℕ) = 2 * 2 := by norm_num
+    rw [hfour, pow_mul, hsq]
+    simp
+  exact IsPrimitiveRoot.iff_orderOf.mpr (orderOf_eq_prime_pow (p := 2) (n := 1) hnot hpow)
+
+/-- The basis element `ω` of the Eisenstein integer model, corresponding to `(1 + √(-3))/2`,
+is a primitive sixth root of unity. -/
+theorem isPrimitiveRoot_omega_neg_three : IsPrimitiveRoot (ω : QuadraticAlgebra ℤ (-1) 1) 6 := by
+  have hsq : (ω : QuadraticAlgebra ℤ (-1) 1) ^ 2 = -1 + ω := by
+    rw [omega_pow_two_eq_add, neg_one_zsmul, one_zsmul]
+  have hcube : (ω : QuadraticAlgebra ℤ (-1) 1) ^ 3 = -1 := by
+    calc
+      (ω : QuadraticAlgebra ℤ (-1) 1) ^ 3 = ω ^ 2 * ω := by rw [pow_succ]
+      _ = (-1 + ω) * ω := by rw [hsq]
+      _ = ω ^ 2 - ω := by ring
+      _ = -1 := by rw [hsq]; abel
+  have hpow : (ω : QuadraticAlgebra ℤ (-1) 1) ^ 6 = 1 := by
+    have hsix : (6 : ℕ) = 3 * 2 := by norm_num
+    rw [hsix, pow_mul, hcube]
+    simp
+  refine IsPrimitiveRoot.iff_orderOf.mpr (orderOf_eq_of_pow_and_pow_div_prime hpow ?_)
+  intro p hp hd
+  have hprod : p ∣ 2 * 3 := hd
+  have hcases : p = 2 ∨ p = 3 := by
+    simpa only [hp.dvd_mul, Nat.dvd_prime Nat.prime_two, Nat.dvd_prime Nat.prime_three,
+      hp.ne_one, false_or] using hprod
+  rcases hcases with rfl | rfl
+  · intro h
+    have hc : (ω : QuadraticAlgebra ℤ (-1) 1) ^ 3 = 1 := h
+    rw [hcube] at hc
+    simpa using congrArg re hc
+  · intro h
+    have hs : (ω : QuadraticAlgebra ℤ (-1) 1) ^ 2 = 1 := h
+    rw [hsq] at hs
+    simpa using congrArg im hs
+
+end QuadraticAlgebra
