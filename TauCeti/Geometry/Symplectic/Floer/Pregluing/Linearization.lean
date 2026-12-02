@@ -825,8 +825,7 @@ theorem eventually_exists_rightInverse_floerSobolevOperator_preglue (ω : Symple
       (norm_zero (E := Lp V q stripMeasure →L[ℝ] W1p V q)).trans_le (by positivity)⟩
   -- This is the case of the zero stabilizers on the zero space.
   have h0 (σ : Unit) : ∀ᵐ z ∂stripMeasure, (0 : Unit →L[ℝ] Lp V q stripMeasure) σ z = 0 := by
-    filter_upwards [Lp.coeFn_zero V q stripMeasure] with z hz
-    rw [zero_apply, hz, Pi.zero_apply]
+    rw [zero_apply]; exact Lp.coeFn_zero V q stripMeasure
   filter_upwards [ω.eventually_exists_rightInverse_coprod_floerSobolevOperator_preglue hJ hH hJp
     hHp hx hxp hu hv hux hdux hvx hdvx (memLp_floerJetCoeff_of_comp_eq_id ω hQu)
     (memLp_floerJetCoeff_of_comp_eq_id ω hQv) (T := 0) (fun σ ↦ (h0 σ).mono fun z hz _ ↦ hz)
@@ -834,10 +833,8 @@ theorem eventually_exists_rightInverse_floerSobolevOperator_preglue (ω : Symple
     (by rw [coprod_zero_comp_prod_zero, hQu]) (by rw [coprod_zero_comp_prod_zero, hQv])]
     with R ⟨Q, hQ, hQn⟩
   refine ⟨(ContinuousLinearMap.fst ℝ _ _).comp Q, ?_, ?_⟩
-  · have hj : gluedStabilizer (0 : Unit →L[ℝ] Lp V q stripMeasure)
-        (0 : Unit →L[ℝ] Lp V q stripMeasure) R = 0 := by
-      ext <;> simp
-    rw [← hQ, hj, coprod_zero_right, ← ContinuousLinearMap.comp_assoc]
+  · rw [← hQ, StripSobolev.gluedStabilizer_zero, coprod_zero_right,
+      ← ContinuousLinearMap.comp_assoc]
   · rw [← Qu.opNorm_prod_zero (G := Unit), ← Qv.opNorm_prod_zero (G := Unit)]
     exact Q.opNorm_fst_comp_le.trans hQn
 

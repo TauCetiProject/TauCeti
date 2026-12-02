@@ -557,6 +557,13 @@ theorem gluedStabilizer_apply (ι₁ : S₁ →L[ℝ] Lp W p stripMeasure)
     gluedStabilizer ι₁ ι₂ R σ = translateLp R (ι₁ σ.1) + translateLp (-R) (ι₂ σ.2) :=
   (rfl)
 
+/-- The glued stabilizer of the zero stabilizers is zero. -/
+@[simp]
+theorem gluedStabilizer_zero (R : ℝ) :
+    gluedStabilizer (0 : S₁ →L[ℝ] Lp W p stripMeasure) (0 : S₂ →L[ℝ] Lp W p stripMeasure) R =
+      0 := by
+  ext <;> simp
+
 /-- If the sections `ι σ` vanish for `s > T`, then their translates `(ι σ)(· + a, ·)` vanish for
 `s > T - a`. -/
 theorem ae_translateLp_eq_zero_of_sub_lt {U : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
@@ -773,10 +780,8 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_gluedCoeff
           (jetClosure p S).subtypeL).comp Q = ContinuousLinearMap.id ℝ _ ∧
         ‖Q‖ ≤ 4 * (‖Q₁‖ + ‖Q₂‖) := by
   -- The zero stabilizer on the zero space.
-  have h0 : ∀ σ : Unit, ∀ᵐ z ∂stripMeasure,
-      (0 : Unit →L[ℝ] Lp W p stripMeasure) σ z = 0 := fun σ ↦ by
-    filter_upwards [Lp.coeFn_zero W p stripMeasure] with z hz
-    rw [zero_apply, hz, Pi.zero_apply]
+  have h0 (σ : Unit) : ∀ᵐ z ∂stripMeasure, (0 : Unit →L[ℝ] Lp W p stripMeasure) σ z = 0 := by
+    rw [zero_apply]; exact Lp.coeFn_zero W p stripMeasure
   obtain ⟨R₀, hR₀⟩ := exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff hM₁ hM₂
     h₁ h₂ (T := 0) (fun σ ↦ (h0 σ).mono fun z hz _ ↦ hz) (fun σ ↦ (h0 σ).mono fun z hz _ ↦ hz)
     (Q₁ := Q₁.prod 0) (Q₂ := Q₂.prod 0)
@@ -785,10 +790,8 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_gluedCoeff
   refine ⟨R₀, fun R hR ↦ ?_⟩
   obtain ⟨Q, hQ, hQn⟩ := hR₀ R hR
   refine ⟨(ContinuousLinearMap.fst ℝ _ _).comp Q, ?_, ?_⟩
-  · have hj : gluedStabilizer (0 : Unit →L[ℝ] Lp W p stripMeasure)
-        (0 : Unit →L[ℝ] Lp W p stripMeasure) R = 0 := by
-      ext <;> simp
-    rw [← hQ, hj, ContinuousLinearMap.coprod_zero_right, ← ContinuousLinearMap.comp_assoc]
+  · rw [← hQ, gluedStabilizer_zero, ContinuousLinearMap.coprod_zero_right,
+      ← ContinuousLinearMap.comp_assoc]
   · rw [← Q₁.opNorm_prod_zero (G := Unit), ← Q₂.opNorm_prod_zero (G := Unit)]
     exact Q.opNorm_fst_comp_le.trans hQn
 
