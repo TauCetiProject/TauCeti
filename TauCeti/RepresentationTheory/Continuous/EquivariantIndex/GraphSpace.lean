@@ -50,29 +50,6 @@ public section
 open Filter LinearPMap Topology
 open scoped ContRepresentation
 
-namespace LinearPMap
-
-variable {𝕜 G H K : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [Monoid G]
-  [TopologicalSpace G] [NormedAddCommGroup H] [NormedSpace 𝕜 H] [NormedAddCommGroup K]
-  [NormedSpace 𝕜 K] {π : ContRepresentation 𝕜 G H} {ρ : ContRepresentation 𝕜 G K}
-
-/-- Equal equivariant operators have equal equivariant indices. Use this lemma to rewrite an
-operator defined in some other way, for instance the realization of an elliptic operator, as a
-`LinearMap.domainOperator`. -/
-theorem equivariantIndex_graphSndIntertwiningMap_congr {f f' : H →ₗ.[𝕜] K} (h : f = f')
-    (hf : f.IsEquivariant π ρ) (hf' : f'.IsEquivariant π ρ)
-    (hF : (graphSndIntertwiningMap hf).toContinuousLinearMap.IsFredholm)
-    (hF' : (graphSndIntertwiningMap hf').toContinuousLinearMap.IsFredholm)
-    (hπ : ∀ v, Continuous fun g ↦ π g v) (hρ : ∀ w, Continuous fun g ↦ ρ g w) :
-    (graphSndIntertwiningMap hf).equivariantIndex hF
-        (continuous_graphSpaceRepresentation_apply hf hπ hρ) hρ =
-      (graphSndIntertwiningMap hf').equivariantIndex hF'
-        (continuous_graphSpaceRepresentation_apply hf' hπ hρ) hρ := by
-  subst h
-  rfl
-
-end LinearPMap
-
 namespace ContinuousLinearMap
 
 variable {𝕜 G D H K : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
@@ -123,16 +100,11 @@ theorem equivariantIndex_graphSndIntertwiningMap_eq_of_isCompactOperator_sub
   have hC' : IsCompactOperator (T' - T).toContinuousLinearMap := by
     rw [ContIntertwiningMap.toContinuousLinearMap_sub, hT, hT', ← sub_comp]
     exact hC.comp_clm _
-  have hindex {S S' : (graphSpaceRepresentation _ π ρ hf) →ⁱL ρ} (hSS' : S = S')
-      (hS : S.toContinuousLinearMap.IsFredholm) (hS' : S'.toContinuousLinearMap.IsFredholm) :
-      S.equivariantIndex hS hπ₀ hρ = S'.equivariantIndex hS' hπ₀ hρ := by
-    subst hSS'
-    rfl
   calc (graphSndIntertwiningMap hf').equivariantIndex hF' _ hρ
       = T'.equivariantIndex (hF'.comp_equiv e.toContinuousLinearEquiv) hπ₀ hρ :=
         (ContIntertwiningMap.equivariantIndex_comp_equiv _ e hF' hπ₀ _ hρ).symm
     _ = (T + (T' - T)).equivariantIndex (hF.add_of_isCompactOperator hC') hπ₀ hρ :=
-        hindex (add_sub_cancel T T').symm _ _
+        ContIntertwiningMap.equivariantIndex_congr (add_sub_cancel T T').symm _ _ hπ₀ hρ
     _ = T.equivariantIndex hF hπ₀ hρ :=
         ContIntertwiningMap.equivariantIndex_add_of_isCompactOperator hπ₀ hρ
           (isUnitary_graphSpaceRepresentation hf hπu hρu) hρu hF hC'

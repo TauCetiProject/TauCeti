@@ -370,10 +370,14 @@ private theorem sectionChartSobolevEquivariantIndex_eq_domainOperator
     hφ hχφ hm hP
   rw [hdef] at hcl
   have hf : _ := hdef ▸ hR
-  refine ⟨hcl, hf, ?_, ?_⟩
-  · rw [LinearPMap.toContinuousLinearMap_graphSndIntertwiningMap, ← hdef]
+  have hF' : (LinearPMap.graphSndIntertwiningMap hf).toContinuousLinearMap.IsFredholm := by
+    rw [LinearPMap.toContinuousLinearMap_graphSndIntertwiningMap, ← hdef]
     exact hF
-  · exact LinearPMap.equivariantIndex_graphSndIntertwiningMap_congr hdef _ _ _ _ hcE hcF
+  refine ⟨hcl, hf, hF', ?_⟩
+  -- The realization is the domain operator, so the two equivariant indices agree.
+  revert hf hF'
+  rw [← hdef]
+  exact fun _ _ ↦ rfl
 
 variable [IsTopologicalGroup G] [CompactSpace G]
 
