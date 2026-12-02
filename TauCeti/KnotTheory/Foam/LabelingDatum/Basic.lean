@@ -95,13 +95,14 @@ theorem NeutralLabel.label_eq {L : LabelingDatum R} (z z' : L.NeutralLabel) :
   rw [← z'.zero_add z.label, z.add_zero]
 
 /-- A neutral label, including its scalar decoration comparison, is uniquely determined. -/
-@[ext] theorem NeutralLabel.ext {L : LabelingDatum R} (z z' : L.NeutralLabel) : z = z' := by
-  have h := z.label_eq z'
-  cases z
-  cases z'
-  cases h
-  congr 1
-  exact Subsingleton.elim _ _
+instance {L : LabelingDatum R} : Subsingleton L.NeutralLabel where
+  allEq z z' := by
+    have h := z.label_eq z'
+    cases z
+    cases z'
+    cases h
+    congr 1
+    exact Subsingleton.elim _ _
 
 /-- Restrict a labelling datum along an additive map of label semigroups.
 For example, positive labels are obtained by restricting natural labels. -/
@@ -205,7 +206,8 @@ abbrev baseChange (f : L.Hom M) (S : Type*) [CommRing S] [Algebra R S] :
 
 end Hom
 
-/-- The inclusion of a restricted family of labels into its original datum. -/
+/-- The canonical change of datum from `L.comap f` to `L`, acting by `f` on labels
+and by the identity on decorations. -/
 abbrev comapHom (L : LabelingDatum.{u, v, w} R) {Λ : Type v'} [AddSemigroup Λ]
     (f : Λ →ₙ+ L.Label) : (L.comap f).Hom L where
   label := f
@@ -235,7 +237,7 @@ abbrev Hom.comap {L : LabelingDatum.{u, v, w} R} {M : LabelingDatum.{u, v', w'} 
     (h : Λ →ₙ+ L.Label) (a : Λ) (x : L.Decoration (h a)) :
     (f.comap h).decoration a x = f.decoration (h a) x := (rfl)
 
-/-- A change of decorations commutes with the inclusions of restricted label families. -/
+/-- A change of decorations commutes with the canonical maps from restricted data. -/
 theorem Hom.comp_comapHom {L : LabelingDatum.{u, v, w} R}
     {M : LabelingDatum.{u, v', w'} R} (f : L.Hom M) {Λ : Type v''} [AddSemigroup Λ]
     (h : Λ →ₙ+ L.Label) :
@@ -265,6 +267,16 @@ abbrev NeutralLabel.baseChange {L : LabelingDatum.{u, v, w} R} (z : L.NeutralLab
   add_zero := z.add_zero
   decorationEquiv := (Algebra.TensorProduct.congr (AlgEquiv.refl : S ≃ₐ[S] S)
     z.decorationEquiv).trans (Algebra.TensorProduct.rid R S S)
+
+@[simp] theorem NeutralLabel.baseChange_label {L : LabelingDatum.{u, v, w} R}
+    (z : L.NeutralLabel) (S : Type*) [CommRing S] [Algebra R S] :
+    (z.baseChange S).label = z.label := (rfl)
+
+/-- The scalar comparison after coefficient extension acts on pure tensors by scalar action. -/
+@[simp] theorem NeutralLabel.baseChange_decorationEquiv_tmul
+    {L : LabelingDatum.{u, v, w} R} (z : L.NeutralLabel) (S : Type*) [CommRing S]
+    [Algebra R S] (s : S) (x : L.Decoration z.label) :
+    (z.baseChange S).decorationEquiv (s ⊗ₜ[R] x) = z.decorationEquiv x • s := (rfl)
 
 end LabelingDatum
 end TauCeti
