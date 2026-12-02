@@ -33,7 +33,9 @@ the Bessel function: `𝐉_n(z) = J_n(z)` (DLMF 11.10.29).
 
 * `Complex.angerJ_eq_regularizedHGFun`, `Complex.weberE_eq_regularizedHGFun`: the series
   DLMF 11.10.8–11.10.11.
-* `Complex.angerJ_intCast`: `𝐉_n(z) = J_n(z)` for `n ∈ ℤ` (DLMF 11.10.29).
+* `Complex.angerJ_intCast`: `𝐉_n(z) = J_n(z)` for `n ∈ ℤ` (DLMF 11.10.29), with the forms
+  `Complex.angerJ_natCast`, `Complex.angerJ_ofNat`, `Complex.angerJ_zero_left` and
+  `Complex.angerJ_one_left` for natural, numeral, zero and unit orders.
 
 ## Implementation notes
 
@@ -179,5 +181,26 @@ theorem angerJ_intCast (n : ℤ) (z : ℂ) : angerJ n z = besselJ n z := by
   rw [hcos, ec, cos_int_mul_two_pi, es, sin_int_mul_pi] at h3
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
   linear_combination (norm := (field_simp; ring)) -(2 * π : ℂ)⁻¹ * h3
+
+/-- At a natural order the Anger function is the Bessel function: `𝐉_n(z) = J_n(z)`. -/
+@[simp]
+theorem angerJ_natCast (n : ℕ) (z : ℂ) : angerJ n z = besselJ n z := by
+  exact_mod_cast angerJ_intCast n z
+
+/-- At a numeral order the Anger function is the Bessel function: `𝐉_n(z) = J_n(z)`. -/
+@[simp]
+theorem angerJ_ofNat (n : ℕ) [n.AtLeastTwo] (z : ℂ) :
+    angerJ ofNat(n) z = besselJ ofNat(n) z :=
+  angerJ_natCast n z
+
+/-- At order zero the Anger function is the Bessel function: `𝐉₀(z) = J₀(z)`. -/
+@[simp]
+theorem angerJ_zero_left (z : ℂ) : angerJ 0 z = besselJ 0 z := by
+  exact_mod_cast angerJ_natCast 0 z
+
+/-- At order one the Anger function is the Bessel function: `𝐉₁(z) = J₁(z)`. -/
+@[simp]
+theorem angerJ_one_left (z : ℂ) : angerJ 1 z = besselJ 1 z := by
+  exact_mod_cast angerJ_natCast 1 z
 
 end Complex

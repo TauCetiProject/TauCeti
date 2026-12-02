@@ -365,8 +365,8 @@ theorem weberE_zero {ν : ℂ} (hν : ν ≠ 0) : weberE ν 0 = (1 - cos (π * �
   rw [eq_div_iff (mul_ne_zero hπ hν)]
   linear_combination (norm := (field_simp; ring)) π / 2 * h
 
-/-- `𝐉_0(0) = π⁻¹ ∫₀^π dθ = 1`. -/
-@[simp]
+/-- `𝐉_0(0) = π⁻¹ ∫₀^π dθ = 1`. Not a simp lemma: `simp` rewrites `𝐉_0` to `J_0` by
+`Complex.angerJ_zero_left`. -/
 theorem angerJ_zero_zero : angerJ 0 0 = 1 := by
   simp [angerJ_def]
 
