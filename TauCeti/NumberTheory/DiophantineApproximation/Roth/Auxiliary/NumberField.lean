@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.Height.MvPolynomial
 public import TauCeti.RingTheory.MvPolynomial.IndexConditions
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.MeasureTheory.Measure.Lebesgue.SimplexVolume.Asymptotics
-import TauCeti.NumberTheory.Height.Arakelov.Comparison
 import TauCeti.NumberTheory.Height.Arakelov.RelativeSiegel
 
 /-!
@@ -36,15 +35,17 @@ The coefficients of `P` are the `M = ∏ j, (d j + 1)` coordinates of a vector o
 `∀ j, Fin (d j + 1)` (`MvPolynomial.ofBox`). The index condition at `α k` asks the Hasse
 derivatives `∂^μ P` with `μ` in the box and `∑ j, μ j / d j < t k` to vanish at `α k`, a linear
 condition over `F` with row `MvPolynomial.hasseDerivRow d (α k) μ`. Counting these conditions by the
-simplex volume (`TauCeti.exists_bound_ncard_le_simplexVolume_mul_prod`) shows that they are fewer
-than `M / r`, and Siegel's lemma relative to `F / K`
-(`Matrix.exists_ne_zero_mulVec_algebraMap_eq_zero_absHeight_le`) produces a nonzero solution in
-`𝓞_K^M` whose height is bounded by the product of the Arakelov heights of the rows, raised to the
-power `1 / (M - r · #rows)`. Each row has height at most `2 ^ ([F : ℚ] ∑ j, d j)` times
-`∏ j, H(α k j) ^ d j` (`MvPolynomial.mulHeight_hasseDerivRow_le`), and its Arakelov height exceeds
-its height by at most `√M ^ [F : ℚ]`. The three quantities that make the bound asymptotic, the
-lattice-point correction of the count, the `√M` of the Arakelov heights and the discriminant of
-`K` in Siegel's constant, are absorbed by `δ` once the `d j` are large.
+simplex volume (`TauCeti.exists_bound_ncard_lt_le_simplexVolume_mul_prod_add_one` and
+`TauCeti.exists_bound_sum_ncard_lt_prod`) shows that they are fewer than `M / r`, and Siegel's
+lemma relative to `F / K` in logarithmic heights
+(`Matrix.exists_ne_zero_mulVec_algebraMap_eq_zero_logHeight_le`) produces a nonzero solution in
+`𝓞_K^M` whose height is at most `log |disc K| / 2` plus the sum of the logarithmic Arakelov
+heights of the rows, divided by `M - r · #rows`. Each row has height at most
+`[F : ℚ] (∑ j, d j) log 2 + ∑ j, d j h(α k j)` (`MvPolynomial.logHeight_hasseDerivRow_le`), and its
+Arakelov height exceeds its height by at most `[F : ℚ] log M / 2`
+(`MvPolynomial.arakelovLogHeight_hasseDerivRow_le`). The three quantities that make the bound
+asymptotic, the lattice-point correction of the count, the `log M` of the Arakelov heights and the
+discriminant of `K` in Siegel's constant, are absorbed by `δ` once the `d j` are large.
 
 ## Main results
 
@@ -64,66 +65,6 @@ namespace TauCeti
 
 variable {K F : Type*} [Field K] [NumberField K] [Field F] [NumberField F] [Algebra K F]
   {κ : Type*} [Fintype κ] {m : ℕ}
-
-/-- The index conditions of threshold `t`, counted as the lattice points of the box below `t`. -/
-private theorem card_indexConditions (d : Fin m → ℕ) (t : ℝ) :
-    (indexConditions d t).card = {μ : ∀ j, Fin (d j + 1) | ∑ j, (μ j : ℝ) / d j < t}.ncard := by
-  rw [← Set.ncard_coe_finset]
-  congr 1
-  ext μ
-  simp
-
-/-- The logarithmic Arakelov height of a row of the vanishing conditions on the box of `M` points
-is at most `[F : ℚ] (log M / 2 + (∑ j, d j) log 2) + ∑ j, d j h(α j)`. -/
-private theorem log_arakelovMulHeight_hasseDerivRow_le (d : Fin m → ℕ) (α : Fin m → F)
-    (μ : Fin m →₀ ℕ) :
-    Real.log (arakelovMulHeight (hasseDerivRow d α μ)) ≤
-      finrank ℚ F * (Real.log (∏ j, (d j + 1) : ℕ) / 2 + (∑ j, d j) * Real.log 2) +
-        ∑ j, d j * logHeight₁ (α j) := by
-  have hM : Nat.card (∀ j, Fin (d j + 1)) = ∏ j, (d j + 1) := by simp [Nat.card_eq_fintype_card]
-  have hM0 : (0 : ℝ) < (∏ j, (d j + 1) : ℕ) := by positivity
-  have hrow := logHeight_hasseDerivRow_le d α μ
-  rw [totalWeight_eq_finrank] at hrow
-  calc Real.log (arakelovMulHeight (hasseDerivRow d α μ))
-      ≤ Real.log (√((∏ j, (d j + 1) : ℕ) : ℝ) ^ finrank ℚ F *
-          Height.mulHeight (hasseDerivRow d α μ)) := by
-        refine Real.log_le_log (arakelovMulHeight_pos _) ?_
-        simpa [hM] using arakelovMulHeight_le_sqrt_natCard_pow_mul_mulHeight (hasseDerivRow d α μ)
-    _ = finrank ℚ F * (Real.log (∏ j, (d j + 1) : ℕ) / 2) +
-          Height.logHeight (hasseDerivRow d α μ) := by
-        rw [Real.log_mul (by positivity) (Height.mulHeight_pos _).ne', Real.log_pow,
-          Real.log_sqrt hM0.le, Height.logHeight_eq_log_mulHeight]
-    _ ≤ _ := by linarith
-
-/-- Siegel's bound in absolute heights, read in the logarithmic height relative to `K`: if
-`H(y) ≤ (2 / π) ^ (r₂ / D) |disc K| ^ (1 / (2 D)) c ^ (1 / (D k'))` with `D = [K : ℚ]` and `r₂`
-the number of complex places, then `h(y) ≤ log |disc K| / 2 + log c / k'`. -/
-private theorem logHeight_le_of_absoluteProjectiveTupleHeight_le {ι : Type*} [Finite ι]
-    {y : ι → K} {c k' : ℝ} (hc : 0 < c) (hk' : 0 < k')
-    (h : absoluteProjectiveTupleHeight y ≤
-      (2 / Real.pi) ^ ((InfinitePlace.nrComplexPlaces K : ℝ) / finrank ℚ K) *
-        |(discr K : ℝ)| ^ (2 * finrank ℚ K : ℝ)⁻¹ * c ^ (finrank ℚ K * k' : ℝ)⁻¹) :
-    Height.logHeight y ≤ Real.log |(discr K : ℝ)| / 2 + Real.log c / k' := by
-  have hD : (0 : ℝ) < finrank ℚ K := Nat.cast_pos.2 finrank_pos
-  have hdisc : (0 : ℝ) < |(discr K : ℝ)| := abs_pos.2 (Int.cast_ne_zero.2 (discr_ne_zero K))
-  -- The relative height is `[K : ℚ]` times the logarithm of the absolute height.
-  have hy : Height.logHeight y = finrank ℚ K * Real.log (absoluteProjectiveTupleHeight y) := by
-    rw [Height.logHeight_eq_log_mulHeight, absoluteProjectiveTupleHeight_eq,
-      Real.log_rpow (Height.mulHeight_pos _), ← mul_assoc, mul_inv_cancel₀ hD.ne', one_mul]
-  have hlog := Real.log_le_log (absoluteProjectiveTupleHeight_pos _) h
-  rw [Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
-    Real.log_rpow (by positivity), Real.log_rpow hdisc, Real.log_rpow hc] at hlog
-  -- The factor `(2 / π) ^ r₂` is at most `1`.
-  have h2π : (InfinitePlace.nrComplexPlaces K : ℝ) * Real.log (2 / Real.pi) ≤ 0 :=
-    mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _)
-      (Real.log_nonpos (by positivity) ((div_le_one Real.pi_pos).2 Real.two_le_pi))
-  have := mul_le_mul_of_nonneg_left hlog hD.le
-  rw [hy]
-  calc _ ≤ InfinitePlace.nrComplexPlaces K * Real.log (2 / Real.pi) +
-        Real.log |(discr K : ℝ)| / 2 + Real.log c / k' := by
-        convert this using 1
-        field_simp
-    _ ≤ _ := by linarith
 
 /-- **The auxiliary polynomial for fixed partial degrees.** If `[F : K]` times the number of index
 conditions is less than the number `M` of points of the box, Siegel's lemma relative to `F / K`
@@ -148,7 +89,7 @@ private theorem exists_ne_zero_le_weightedIndex_logHeight_le_of_lt (α : κ → 
       ∑ k, (indexConditions d (t k)).card := by simp only [Fintype.card_sigma, Fintype.card_coe]
   have hbox : Fintype.card (∀ j, Fin (d j + 1)) = ∏ j, (d j + 1) := by simp
   obtain ⟨x, hx0, hAx, hxle⟩ :=
-    A.exists_ne_zero_mulVec_algebraMap_eq_zero_absHeight_le (K := K) (by rwa [hrows, hbox])
+    A.exists_ne_zero_mulVec_algebraMap_eq_zero_logHeight_le (K := K) (by rwa [hrows, hbox])
   rw [hrows, hbox] at hxle
   set y : (∀ j, Fin (d j + 1)) → K := fun I ↦ (x I : K)
   refine ⟨ofBox d y, fun hP ↦ hx0 (funext fun I ↦ ?_), degreeOf_ofBox_le y, fun k ↦ ?_, ?_⟩
@@ -160,34 +101,14 @@ private theorem exists_ne_zero_le_weightedIndex_logHeight_le_of_lt (α : κ → 
       funext fun μ ↦ ?_)) k
     rw [indexConditionMap_apply_eq_sum]
     simpa [A, Matrix.mulVec, dotProduct, y] using congrFun hAx ⟨k, μ⟩
-  · have hprod : 0 < ∏ i, arakelovMulHeight (A i) := prod_pos fun i _ ↦ arakelovMulHeight_pos _
-    rw [logHeight_ofBox]
-    refine (logHeight_le_of_absoluteProjectiveTupleHeight_le hprod
-      (Nat.cast_pos.2 (Nat.sub_pos_of_lt hU)) hxle).trans (add_le_add_right
-        (div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg _)) _)
-    -- The logarithm of the product of the Arakelov heights of the rows.
-    rw [Real.log_prod (f := fun i ↦ arakelovMulHeight (A i))
-      fun i _ ↦ (arakelovMulHeight_pos _).ne', Fintype.sum_sigma]
+  · rw [logHeight_ofBox]
+    refine hxle.trans (add_le_add_right (div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg _)) _)
+    -- The logarithmic Arakelov heights of the rows, grouped by point.
+    rw [Fintype.sum_sigma]
     refine sum_le_sum fun k _ ↦ ?_
     refine (sum_le_card_nsmul _ _ _ fun μ _ ↦
-      log_arakelovMulHeight_hasseDerivRow_le d (α k) _).trans_eq ?_
+      arakelovLogHeight_hasseDerivRow_le d (α k) _).trans_eq ?_
     rw [nsmul_eq_mul, card_univ, Fintype.card_coe]
-
-/-- The number of index conditions of threshold `t > 0` is eventually at most `(1 + ε) V_m(t) M`,
-with `M = ∏ j, (d j + 1)` the number of points of the box. -/
-private theorem exists_forall_card_indexConditions_le {t ε : ℝ} (ht : 0 < t) (hε : 0 < ε) :
-    ∃ D : ℕ, ∀ d : Fin m → ℕ, (∀ j, D ≤ d j) →
-      ((indexConditions d t).card : ℝ) ≤ (1 + ε) * simplexVolume m t * ∏ j, ((d j : ℝ) + 1) := by
-  obtain ⟨D, -, hD⟩ := exists_bound_ncard_le_simplexVolume_mul_prod (m := m) ht hε
-  refine ⟨D, fun d hd ↦ ?_⟩
-  rw [card_indexConditions]
-  have hV : 0 ≤ (1 + ε) * simplexVolume m t := mul_nonneg (by linarith) (simplexVolume_nonneg m t)
-  calc _ ≤ ({I : ∀ j, Fin (d j + 1) | ∑ j, (I j : ℝ) / d j ≤ t}.ncard : ℝ) :=
-        Nat.cast_le.2 (Set.ncard_le_ncard
-          (s := {I : ∀ j, Fin (d j + 1) | ∑ j, (I j : ℝ) / d j < t})
-          (fun I hI ↦ Set.mem_ofPred.2 (le_of_lt (Set.mem_ofPred.1 hI))))
-    _ ≤ (1 + ε) * simplexVolume m t * ∏ j, (d j : ℝ) := hD d hd
-    _ ≤ _ := mul_le_mul_of_nonneg_left (by gcongr with j; linarith) hV
 
 /-- The contribution of the conditions at one point to the height bound: if the share `c / k'`
 of the conditions at a point is at most `(1 + η) V / u`, then their rows, of logarithmic Arakelov
@@ -238,26 +159,22 @@ private theorem exists_forall_card_indexConditions_div_le (r : ℕ) {t : κ → 
     field_simp
     rw [hu_def]
     ring
-  have hgap : 0 < u - ε * r * S := by
-    have : 0 < (1 + η) * (u - ε * r * S) := hid ▸ by positivity
-    exact pos_of_mul_pos_right this (by positivity)
-  choose Dc hDc using fun k ↦ exists_forall_card_indexConditions_le (m := m) (ht k) hε
-  refine ⟨univ.sup Dc, fun d hd ↦ ?_⟩
+  choose Dc _ hDc using fun k ↦
+    exists_bound_ncard_lt_le_simplexVolume_mul_prod_add_one (m := m) (ht k) hε
+  obtain ⟨Du, -, hDu⟩ := exists_bound_sum_ncard_lt_prod r t ht hV
+  refine ⟨max Du (univ.sup Dc), fun d hd ↦ ?_⟩
+  have hU : r * ∑ k, (indexConditions d (t k)).card < ∏ j, (d j + 1) := by
+    simpa only [card_indexConditions] using hDu d fun j ↦ (le_max_left _ _).trans (hd j)
   set M : ℝ := ∏ j, ((d j : ℝ) + 1)
-  have hM : 0 < M := by positivity
-  have hc (k) : ((indexConditions d (t k)).card : ℝ) ≤ (1 + ε) * simplexVolume m (t k) * M :=
-    hDc k d fun j ↦ (le_sup (mem_univ k)).trans (hd j)
+  have hc (k) : ((indexConditions d (t k)).card : ℝ) ≤ (1 + ε) * simplexVolume m (t k) * M := by
+    rw [card_indexConditions]
+    exact hDc k d fun j ↦ (le_sup (mem_univ k)).trans ((le_max_right _ _).trans (hd j))
   have hsum : (r : ℝ) * ∑ k, ((indexConditions d (t k)).card : ℝ) ≤ (1 - (u - ε * r * S)) * M := by
     calc (r : ℝ) * ∑ k, ((indexConditions d (t k)).card : ℝ)
         ≤ r * ∑ k, (1 + ε) * simplexVolume m (t k) * M := by gcongr with k; exact hc k
       _ = (1 - (u - ε * r * S)) * M := by rw [← sum_mul, ← mul_sum, hu_def]; ring
-  have hlt : (r : ℝ) * ∑ k, ((indexConditions d (t k)).card : ℝ) < M := by nlinarith [hgap, hM]
-  have hU : r * ∑ k, (indexConditions d (t k)).card < ∏ j, (d j + 1) := by
-    rw [← Nat.cast_lt (α := ℝ)]
-    push_cast
-    exact hlt
   refine ⟨hU, fun k ↦ ?_⟩
-  rw [Nat.cast_sub hU.le, div_le_div_iff₀ (by push_cast; linarith) hu]
+  rw [Nat.cast_sub hU.le, div_le_div_iff₀ (sub_pos.2 (Nat.cast_lt.2 hU)) hu]
   push_cast
   calc ((indexConditions d (t k)).card : ℝ) * u ≤ (1 + ε) * simplexVolume m (t k) * M * u := by
         gcongr; exact hc k
