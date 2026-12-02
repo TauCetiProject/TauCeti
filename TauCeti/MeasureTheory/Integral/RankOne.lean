@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.RankOne
 
 /-!
 # Integrating rank-one operators
@@ -30,11 +31,8 @@ variable {𝕜 X V : Type*} [RCLike 𝕜] [MeasurableSpace X] [NormedAddCommGrou
 /-- The rank-one operator of a square-integrable vector field is integrable. -/
 theorem integrable_rankOne_self (hF : MemLp F 2 μ) :
     Integrable (fun x ↦ rankOne 𝕜 (F x) (F x)) μ := by
-  have hc : Continuous (fun v : V ↦ rankOne 𝕜 v v) := by
-    simp only [rankOne_def]
-    exact ((StrongDual.smulRightL 𝕜 V V).continuous.comp (innerSL 𝕜).continuous).clm_apply
-      continuous_id
-  refine (integrable_norm_iff (hc.comp_aestronglyMeasurable hF.aestronglyMeasurable)).mp ?_
+  refine (integrable_norm_iff
+    (hF.aestronglyMeasurable.rankOne (𝕜 := 𝕜) hF.aestronglyMeasurable)).mp ?_
   simpa [pow_two] using hF.integrable_norm_pow (p := 2) (by decide)
 
 /-- Matrix coefficients of the integral of rank-one operators are the integrated products of
@@ -44,6 +42,6 @@ theorem inner_integral_rankOne_self [NormedSpace ℝ V] [CompleteSpace V]
     ⟪v, (∫ x, rankOne 𝕜 (F x) (F x) ∂μ) w⟫_𝕜 = ∫ x, ⟪v, F x⟫_𝕜 * ⟪F x, w⟫_𝕜 ∂μ := by
   have hR := hF.integrable_rankOne_self (𝕜 := 𝕜)
   rw [ContinuousLinearMap.integral_apply hR, ← integral_inner (hR.apply_continuousLinearMap w) v]
-  simp only [rankOne_apply, inner_smul_right, mul_comm]
+  simp only [inner_right_rankOne_apply]
 
 end MeasureTheory.MemLp

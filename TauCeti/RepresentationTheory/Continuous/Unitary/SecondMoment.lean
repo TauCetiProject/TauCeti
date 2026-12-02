@@ -13,6 +13,7 @@ import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Topology.Algebra.Module.Trace
 import TauCeti.RepresentationTheory.Continuous.Schur
+import TauCeti.RepresentationTheory.Irreducible
 
 /-!
 # Second moments of equivariant functions
@@ -61,16 +62,12 @@ theorem integral_rankOne_eq_smul_id_of_equivariant (ρ : ContRepresentation ℂ 
     filter_upwards [heq g] with x hx
     obtain ⟨c, hc, hcx⟩ := hx
     have hc' : (starRingEnd ℂ) c * c = 1 := by
-      rw [← Complex.normSq_eq_conj_mul_self, Complex.normSq_eq_norm_sq, hc, one_pow]
-      norm_num
+      simpa only [hc, Complex.ofReal_one, one_pow] using Complex.conj_mul' c
     dsimp only [R]
     rw [hcx, rankOne_apply, rankOne_apply, inner_smul_left, hρ.inner_map_map, map_smul,
       smul_smul, mul_right_comm, hc', one_mul]
   let S : ContIntertwiningMap ρ ρ := ⟨T, fun g ↦ ContinuousLinearMap.ext (hcomm g)⟩
-  have hdim : (finrank ℂ V : ℂ) ≠ 0 := by
-    have := (Representation.irreducible_iff_isSimpleModule_asModule _).mp hirr
-    have : Nontrivial V := IsSimpleModule.nontrivial (MonoidAlgebra ℂ G) ρ.toRepresentation.asModule
-    exact_mod_cast (ne_of_gt (finrank_pos : 0 < finrank ℂ V))
+  have hdim : (finrank ℂ V : ℂ) ≠ 0 := hirr.natCast_finrank_ne_zero
   have htrace : TauCeti.traceCLM ℂ V T = (↑(∫ x, ‖F x‖ ^ 2 ∂μ : ℝ) : ℂ) := by
     rw [← (TauCeti.traceCLM ℂ V).integral_comp_comm hR]
     simp only [R, TauCeti.traceCLM_apply, trace_rankOne, inner_self_eq_norm_sq_to_K]
@@ -107,7 +104,7 @@ theorem integral_norm_inner_sq_le_of_equivariant (ρ : ContRepresentation ℂ G 
     (∫ x, ‖⟪v, F x⟫_ℂ‖ ^ 2 ∂μ) ≤ ‖v‖ ^ 2 := by
   have h := ρ.integral_mul_inner_eq_of_equivariant hρ hirr hτ hF heq v v
   have hprod (x : X) : ⟪v, F x⟫_ℂ * ⟪F x, v⟫_ℂ = (↑(‖⟪v, F x⟫_ℂ‖ ^ 2) : ℂ) := by
-    rw [← inner_conj_symm (F x) v, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+    rw [← inner_conj_symm (F x) v, Complex.mul_conj', Complex.ofReal_pow]
   simp only [hprod, integral_complex_ofReal, inner_self_eq_norm_sq_to_K] at h
   have hs : (∫ x, ‖⟪v, F x⟫_ℂ‖ ^ 2 ∂μ) =
       (∫ x, ‖F x‖ ^ 2 ∂μ) / finrank ℂ V * ‖v‖ ^ 2 := by
