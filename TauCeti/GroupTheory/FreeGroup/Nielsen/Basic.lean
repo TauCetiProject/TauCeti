@@ -251,12 +251,14 @@ elements. -/
 theorem permAut_mul_nielsenMulLeft_mul_inv (σ : Equiv.Perm α) {a b : α} (hab : a ≠ b) (n : ℤ) :
     permAut σ * nielsenMulLeft a b hab n * (permAut σ)⁻¹ =
       nielsenMulLeft (σ a) (σ b) (σ.injective.ne hab) n := by
-  have hcomm : Commute (permAut σ) (generatorInversion : MulAut (FreeGroup α)) := by
-    ext c
-    simp [MulAut.mul_apply]
-  rw [nielsenMulLeft, nielsenMulLeft, ← permAut_mul_nielsenMul_mul_inv σ hab n,
-    ← MulAut.conj_apply, ← MulAut.conj_apply, ← MulAut.mul_apply, ← MulAut.mul_apply,
-    ← _root_.map_mul, ← _root_.map_mul, hcomm.eq]
+  ext c
+  simp only [MulAut.mul_apply, MulAut.inv_apply, permAut_symm_of]
+  by_cases hc : c = σ a
+  · subst hc
+    simp [permAut_of]
+  · have : σ.symm c ≠ a := fun h ↦ hc (by rw [← h]; simp)
+    simp [permAut_of, nielsenMulLeft_of_ne _ _ _ hab n this,
+      nielsenMulLeft_of_ne _ _ _ (σ.injective.ne hab) n hc]
 
 section Invert
 
@@ -371,34 +373,23 @@ theorem lift_comp_permAut (σ : Equiv.Perm α) :
   rw [permAut_apply, show (freeGroupCongr σ).toMonoidHom = map σ from
     MonoidHom.ext (freeGroupCongr_apply σ), lift_comp_map]
 
-/-- Precomposition with an automorphism that fixes every basis element except `x_a` replaces
-`t a` by the value of the tuple's lift on the image of `x_a`. -/
-private theorem lift_comp_eq_lift_update [DecidableEq α] (φ : MulAut (FreeGroup α)) {a : α}
-    {v : G} (ha : FreeGroup.lift t (φ (of a)) = v) (hc : ∀ c, c ≠ a → φ (of c) = of c) :
-    (FreeGroup.lift t).comp φ.toMonoidHom = FreeGroup.lift (Function.update t a v) :=
-  FreeGroup.ext_hom _ _ fun c ↦ by
-    by_cases h : c = a
-    · subst h
-      simpa using ha
-    · simp [h, hc c h]
-
 /-- Precomposition with an inversion inverts one entry of the tuple. -/
 theorem lift_comp_invertAut [DecidableEq α] (a : α) :
     (FreeGroup.lift t).comp (invertAut a).toMonoidHom =
       FreeGroup.lift (Function.update t a (t a)⁻¹) :=
-  lift_comp_eq_lift_update t _ (by simp) fun _ hc ↦ invertAut_of_ne hc
+  FreeGroup.lift_comp_eq_lift_update t _ (by simp) fun _ hc ↦ invertAut_of_ne hc
 
 /-- Precomposition with a transvection replaces `t a` by `t a * t b ^ n`. -/
 theorem lift_comp_nielsenMul [DecidableEq α] {a b : α} (hab : a ≠ b) (n : ℤ) :
     (FreeGroup.lift t).comp (nielsenMul a b hab n).toMonoidHom =
       FreeGroup.lift (Function.update t a (t a * t b ^ n)) :=
-  lift_comp_eq_lift_update t _ (by simp) fun c hc ↦ nielsenMul_of_ne a b c hab n hc
+  FreeGroup.lift_comp_eq_lift_update t _ (by simp) fun c hc ↦ nielsenMul_of_ne a b c hab n hc
 
 /-- Precomposition with a left multiplication replaces `t a` by `t b ^ n * t a`. -/
 theorem lift_comp_nielsenMulLeft [DecidableEq α] {a b : α} (hab : a ≠ b) (n : ℤ) :
     (FreeGroup.lift t).comp (nielsenMulLeft a b hab n).toMonoidHom =
       FreeGroup.lift (Function.update t a (t b ^ n * t a)) :=
-  lift_comp_eq_lift_update t _ (by simp) fun c hc ↦ nielsenMulLeft_of_ne a b c hab n hc
+  FreeGroup.lift_comp_eq_lift_update t _ (by simp) fun c hc ↦ nielsenMulLeft_of_ne a b c hab n hc
 
 end Tuples
 
