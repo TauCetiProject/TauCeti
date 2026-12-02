@@ -66,7 +66,7 @@ The proof localizes the map in a single chart and then applies the vector-space 
 puncture included, already for `u` of class `C¹`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_contMDiffOn_update_of_finite_energy`). Off the
 puncture `u` is smooth by elliptic regularity
-(`TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv`), so the continuous
+(`TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero`), so the continuous
 filling above applies. Being continuous, the filling maps a disc about the puncture into the chart
 at its value `q` there, where the regularity of fillings in a vector space
 (`TauCeti.Floer.exists_contDiffOn_update_of_finite_energy`) makes its coordinate expression `C²`
@@ -532,6 +532,53 @@ private theorem exists_pos_forall_mem_of_tendsto_diam {X Y W : Type*} [Topologic
           norm_sub_le_norm_sub_add_norm_sub _ _ _
       _ ≤ 3 * r / 8 := by linarith
 
+/-- **The energy density bounds the derivative in a chart.** Let `u` be `C¹` and
+`J₀`-holomorphic on `B_R(z₀) \ {z₀}` with integrable energy density `ρ`, and let `b ≤ R`. For a
+compact set `K` inside the chart at `q`, read in linear coordinates `L`, there are `A, B ≥ 0` such
+that at every point `w` of the punctured disc `B_b(w₀) \ {w₀}` of the complex coordinate, `w₀`
+having real coordinates `z₀`, where `u` has coordinates in `K`, the coordinate expression
+`v = L ∘ φ ∘ u` read in `w` has `‖∂ₛv(w)‖² ≤ A ρ + B`, and `A ρ + B` is integrable on `B_b(w₀)`. -/
+private theorem IsNondegenerate.exists_sq_norm_fderiv_chart_le_and_integrableOn
+    (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
+    (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) (q : M)
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] (L : E ≃L[ℝ] W) {K : Set W}
+    (hK : IsCompact K) (hKt : K ⊆ L.symm ⁻¹' (extChartAt I q).target) {u : ℝ × ℝ → M}
+    {z₀ : ℝ × ℝ} {R b : ℝ} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u (ball z₀ R \ {z₀}))
+    (hhol : ∀ z ∈ ball z₀ R \ {z₀}, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J₀.almostComplexStructureAt (u z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z).toLinearMap)
+    (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u) (ball z₀ R))
+    (hbR : b ≤ R) :
+    ∃ A ≥ 0, ∃ B ≥ 0,
+      (∀ w ∈ ball (equivRealProdCLM.symm z₀) b \ {equivRealProdCLM.symm z₀},
+        u (equivRealProdCLM w) ∈ (extChartAt I q).source →
+        L (extChartAt I q (u (equivRealProdCLM w))) ∈ K →
+        ‖fderiv ℝ (fun w ↦ L (extChartAt I q (u (equivRealProdCLM w)))) w 1‖ ^ 2 ≤
+          A * ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u (equivRealProdCLM w) + B) ∧
+      IntegrableOn (fun w ↦
+          A * ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u (equivRealProdCLM w) + B)
+        (ball (equivRealProdCLM.symm z₀) b) := by
+  obtain ⟨A, hA, B, hB, hcmp⟩ := hω.exists_forall_norm_fderiv_chart_sq_le J₀ hJ₀ q L hK hKt
+    (isCompact_closedBall z₀ R)
+  refine ⟨A, hA, B, hB, fun w hw hsrc hwK ↦ ?_, ?_⟩
+  · have hz : equivRealProdCLM w ∈ ball z₀ R \ {z₀} :=
+      sdiff_subset_sdiff_left (ball_subset_ball hbR)
+        (mapsTo_equivRealProdCLM_ball_diff_singleton z₀ b hw)
+    have hmd : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (equivRealProdCLM w) :=
+      (hu.mdifferentiableOn one_ne_zero).mdifferentiableAt
+        ((isOpen_ball.sdiff isClosed_singleton).mem_nhds hz)
+    rw [show (fun w ↦ L (extChartAt I q (u (equivRealProdCLM w)))) =
+      (fun z ↦ L (extChartAt I q (u z))) ∘ equivRealProdCLM from rfl,
+      fderiv_comp_equivRealProdCLM_one]
+    exact hcmp (ball_subset_closedBall hz.1) hsrc hwK hmd (hhol _ hz)
+  · have h1 : IntegrableOn
+        (fun w ↦ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u (equivRealProdCLM w))
+        (ball (equivRealProdCLM.symm z₀) b) :=
+      ((volume_preserving_equiv_real_prod.integrableOn_comp_preimage
+        measurableEquivRealProd.measurableEmbedding).2 hint).mono_set fun w hw ↦
+          ball_subset_ball hbR (mapsTo_equivRealProdCLM_ball z₀ b hw)
+    exact (h1.const_mul A).add (integrableOn_const (C := B) measure_ball_lt_top.ne)
+
 /-- **Finite energy in a chart.** Let `u` be `C³` and `J₀`-holomorphic on `B_R(z₀) \ {z₀}` with
 integrable energy density, and let `b ≤ R`. If on the punctured disc `B_b(w₀) \ {w₀}` of the
 complex coordinate `w`, `w₀` having real coordinates `z₀`, the map `u` takes values in the chart at
@@ -556,27 +603,11 @@ private theorem IsNondegenerate.integrableOn_sq_norm_fderiv_chart (hω : ω.IsNo
     IntegrableOn
       (fun w ↦ ‖fderiv ℝ (fun w ↦ L (extChartAt I q (u (equivRealProdCLM w)))) w 1‖ ^ 2)
       (ball (equivRealProdCLM.symm z₀) b) := by
-  set L' : ℂ ≃L[ℝ] ℝ × ℝ := equivRealProdCLM
-  obtain ⟨Ac, -, Bc, -, hcmp⟩ := hω.exists_forall_norm_fderiv_chart_sq_le J₀ hJ₀ q L hK hKt
-    (isCompact_closedBall z₀ R)
-  have hsub (w : ℂ) (hw : w ∈ ball (L'.symm z₀) b) : L' w ∈ ball z₀ R :=
-    mem_ball_iff_norm.2 ((norm_equivRealProdCLM_sub_le w z₀).trans_lt
-      ((mem_ball_iff_norm.1 hw).trans_le hbR))
-  have h1 : IntegrableOn (fun w ↦ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u (L' w))
-      (ball (L'.symm z₀) b) :=
-    ((volume_preserving_equiv_real_prod.integrableOn_comp_preimage
-      measurableEquivRealProd.measurableEmbedding).2 hint).mono_set hsub
   -- The energy density bounds `‖∂ₛv‖²` in the chart.
-  refine integrableOn_sq_norm_fderiv_one_ball (fun w hw ↦ (hv w hw).contDiffWithinAt)
-    ((h1.const_mul Ac).add (integrableOn_const (C := Bc) measure_ball_lt_top.ne)) fun w hw ↦ ?_
-  have hz : L' w ∈ ball z₀ R \ {z₀} := ⟨hsub w hw.1, fun h ↦ hw.2 <| by
-    rw [mem_singleton_iff, ← mem_singleton_iff.1 h, L'.symm_apply_apply]⟩
-  have hmd : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (L' w) :=
-    (hu.mdifferentiableOn (by norm_num)).mdifferentiableAt
-      ((isOpen_ball.sdiff isClosed_singleton).mem_nhds hz)
-  rw [show (fun w ↦ L (extChartAt I q (u (L' w)))) = (fun z ↦ L (extChartAt I q (u z))) ∘ L'
-    from rfl, fderiv_comp_equivRealProdCLM_one]
-  exact hcmp (ball_subset_closedBall hz.1) (hloc w hw).1 (hloc w hw).2 hmd (hhol _ hz)
+  obtain ⟨A, -, B, -, hbound, hgint⟩ := hω.exists_sq_norm_fderiv_chart_le_and_integrableOn J₀ hJ₀
+    q L hK hKt (hu.of_le (by norm_num)) hhol hint hbR
+  exact integrableOn_sq_norm_fderiv_one_ball (fun w hw ↦ (hv w hw).contDiffWithinAt) hgint
+    fun w hw ↦ hbound w hw (hloc w hw).1 (hloc w hw).2
 
 /-- **Filling in a chart.** Let `u` be `C³` and `J₀`-holomorphic on `B_R(z₀) \ {z₀}` with
 integrable energy density, and let `b ≤ R`. Let `L` be linear coordinates in which `J₀`, read in
@@ -620,10 +651,8 @@ private theorem IsNondegenerate.exists_contDiffOn_update_chart [I.Boundaryless]
   set v : ℂ → EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := fun w ↦ L (φ (u (L' w)))
   -- The punctured disc about `w₀` lies in the punctured disc about `z₀`.
   have hpunct {w : ℂ} (hw : w ∈ ball w₀ b \ {w₀}) : L' w ∈ ball z₀ R \ {z₀} :=
-    ⟨mem_ball_iff_norm.2 ((norm_equivRealProdCLM_sub_le w z₀).trans_lt
-      ((mem_ball_iff_norm.1 hw.1).trans_le hbR)), fun h ↦ hw.2 <| by
-        rw [mem_singleton_iff, show w₀ = L'.symm z₀ from rfl, ← mem_singleton_iff.1 h,
-          L'.symm_apply_apply]⟩
+    sdiff_subset_sdiff_left (ball_subset_ball hbR)
+      (mapsTo_equivRealProdCLM_ball_diff_singleton z₀ b hw)
   have hvchart {w : ℂ} (hw : w ∈ ball w₀ b \ {w₀}) :
       ContDiffAt ℝ 3 v w ∧ fderiv ℝ v w Complex.I = chartStructure J₀ q L (v w) (fderiv ℝ v w 1) :=
     contDiffAt_and_fderiv_I_eq_chartStructure ω J₀ q L (isOpen_ball.sdiff isClosed_singleton) hu
@@ -692,12 +721,11 @@ private theorem IsNondegenerate.exists_contDiffOn_chart_update_of_finite_energy 
     ⟨(hb₀s (ball_subset_ball (min_le_left _ _) hz)).1,
       ball_subset_closedBall (hb₀s (ball_subset_ball (min_le_left _ _) hz)).2⟩
   -- Off `w₀`, the filling `u₁` is `u` in the complex coordinate.
-  have hu₁u {w : ℂ} (hw : w ≠ w₀) : u₁ (L' w) = u (L' w) := Function.update_of_ne (fun h ↦ hw <| by
-    rw [show w₀ = L'.symm z₀ from rfl, ← h, L'.symm_apply_apply]) _ _
-  have hball {w : ℂ} (hw : w ∈ ball w₀ (min b₀ R)) : L' w ∈ ball z₀ (min b₀ R) :=
-    mem_ball_iff_norm.2 ((norm_equivRealProdCLM_sub_le w z₀).trans_lt (mem_ball_iff_norm.1 hw))
+  have hu₁u {w : ℂ} (hw : w ≠ w₀) : u₁ (L' w) = u (L' w) :=
+    Function.update_of_ne (fun h ↦ hw (L'.eq_symm_apply.2 h)) _ _
   obtain ⟨q', hlim, hv2, hCR⟩ := hω.exists_contDiffOn_update_chart J₀ hJ₀ hJco hrsub htame hb
-    (min_le_right b₀ R) hu hhol hint fun w hw ↦ hu₁u hw.2 ▸ hloc (hball hw.1)
+    (min_le_right b₀ R) hu hhol hint fun w hw ↦
+      hu₁u hw.2 ▸ hloc (mapsTo_equivRealProdCLM_ball z₀ _ hw.1)
   /- The filling of `v` by `q'` is the coordinate expression of `u₁`: they agree off `w₀`, and at
   `w₀` both are the limit of `v`, by continuity of `u₁`. -/
   have h₀ : u₁ (L' w₀) = q := by
@@ -768,22 +796,6 @@ private theorem contMDiffAt_and_isComplexLinearMap_of_chart [I.Boundaryless] (ω
   -- The structure read in the chart does not depend on the domain point.
   rwa [Floer.almostComplexInChartAt_const _ z₀ 0]
 
-/-- A `C¹` map that is `J₀`-holomorphic on an open set is smooth there, by elliptic regularity:
-`J₀` and the zero perturbation are smooth in every chart. -/
-private theorem contMDiffOn_top_of_isComplexLinearMap_zero [I.Boundaryless] (ω : SmoothTwoForm I M)
-    (J₀ : SmoothAlmostComplexStructure I M) {U : Set (ℝ × ℝ)} {f : ℝ × ℝ → M} (hU : IsOpen U)
-    (hf : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 f U)
-    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J₀.almostComplexStructureAt (f z))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) f z).toLinearMap) :
-    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) f U :=
-  ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv
-    (J := fun _ x ↦ J₀.almostComplexStructureAt x) (ℓ := ⊤) hU
-    (fun α ↦ (Floer.contDiffOn_almostComplexInChartAt_const J₀ α).mono
-      (prod_mono (subset_univ U) subset_rfl))
-    (fun α ↦ ω.contDiffOn_hamiltonianVectorFieldInChartAt_zero α)
-    (fun α ↦ ω.contDiffOn_hamiltonianVectorFieldInChartAt_zero α) hf hfl
-
 open TauCeti.Complex (realChart) in
 /-- **The chart at infinity.** Let `u` be `C¹` and `J₀`-holomorphic on the exterior `‖z‖ > T` of a
 disc, in complex coordinates, with integrable energy density there. Then its expression
@@ -822,7 +834,7 @@ private theorem IsNondegenerate.contMDiffOn_comp_inv_and_integrableOn [I.Boundar
     have hιS : realChart (·⁻¹) y ∈ S := by
       rw [mem_preimage, TauCeti.Complex.equivRealProdCLM_symm_realChart]
       exact mapsTo_inv_ball_diff_singleton_compl_closedBall T ⟨hy.1, hy0⟩
-    exact (((contMDiffOn_top_of_isComplexLinearMap_zero ω J₀ hSo hu hhol).contMDiffAt
+    exact (((ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero J₀ hSo hu hhol).contMDiffAt
       (hSo.mem_nhds hιS)).comp y
         (TauCeti.Complex.contDiffAt_realChart_inv hy0).contMDiffAt).contMDiffWithinAt
   have hw1 := hws.of_le (WithTop.coe_le_coe.2 le_top : ((1 : ℕ∞) : WithTop ℕ∞) ≤ _)
@@ -870,12 +882,8 @@ private theorem IsNondegenerate.exists_tendsto_nhdsNE_of_finite_energy
   set L' : ℂ ≃L[ℝ] ℝ × ℝ := equivRealProdCLM
   set w₀ := L'.symm z₀
   have hmap : map L' (𝓝[≠] w₀) = 𝓝[≠] z₀ := map_equivRealProdCLM_nhdsNE z₀
-  have hle₁ (w : ℂ) : ‖L' w - z₀‖ ≤ ‖w - w₀‖ := norm_equivRealProdCLM_sub_le w z₀
-  have hpunct {w : ℂ} (hw : w ∈ ball w₀ R \ {w₀}) : L' w ∈ ball z₀ R \ {z₀} := by
-    refine ⟨?_, fun h ↦ hw.2 ?_⟩
-    · rw [mem_ball, dist_eq_norm]
-      exact (hle₁ w).trans_lt (mem_ball_iff_norm.1 hw.1)
-    · simpa [w₀] using congrArg L'.symm (mem_singleton_iff.1 h)
+  have hpunct {w : ℂ} (hw : w ∈ ball w₀ R \ {w₀}) : L' w ∈ ball z₀ R \ {z₀} :=
+    mapsTo_equivRealProdCLM_ball_diff_singleton z₀ R hw
   -- A limit point `q` of `u` at the puncture, and the chart at `q`.
   obtain ⟨q, hq⟩ := exists_clusterPt_of_compactSpace (map u (𝓝[≠] z₀))
   obtain ⟨Jc, hJco, L, r, B, hr, hrsub, hB, htame⟩ := exists_chartStructure_tames J₀ q
@@ -912,24 +920,11 @@ private theorem IsNondegenerate.exists_tendsto_nhdsNE_of_finite_energy
   set ρ := ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u
   have hρ0 {z : ℝ × ℝ} (hz : z ∈ ball z₀ R \ {z₀}) : 0 ≤ ρ z :=
     floerEnergyDensity_nonneg hω (hJ₀ _) (hhol z hz)
-  obtain ⟨Ac, hAc, Bc, hBc, hcmp⟩ := hω.exists_forall_norm_fderiv_chart_sq_le J₀ hJ₀ q L
-    (isCompact_closedBall y₀ r) hrsub (isCompact_closedBall z₀ R)
+  obtain ⟨Ac, hAc, Bc, hBc, hcmp, hgint⟩ := hω.exists_sq_norm_fderiv_chart_le_and_integrableOn J₀
+    hJ₀ q L (isCompact_closedBall y₀ r) hrsub (hu.of_le (by norm_num)) hhol hint le_rfl
   set g : ℂ → ℝ := fun w ↦ Ac * ρ (L' w) + Bc
   set T : Set ℂ := (ball w₀ R \ {w₀}) ∩ (fun w ↦ u (L' w)) ⁻¹' S r
-  have hbound {w : ℂ} (hw : w ∈ T) : ‖fderiv ℝ v w 1‖ ^ 2 ≤ g w := by
-    have hz := hpunct hw.1
-    have hmd : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (L' w) :=
-      (hu.mdifferentiableOn (by norm_num)).mdifferentiableAt
-        ((isOpen_ball.sdiff isClosed_singleton).mem_nhds hz)
-    have hv : v = (fun z ↦ L (φ (u z))) ∘ L' := rfl
-    rw [hv, fderiv_comp_equivRealProdCLM_one]
-    exact hcmp (ball_subset_closedBall hz.1) hw.2.1 hw.2.2 hmd (hhol _ hz)
-  have hgint : IntegrableOn g (ball w₀ R) := by
-    have h1 : IntegrableOn (fun w ↦ ρ (L' w)) (ball w₀ R) :=
-      ((volume_preserving_equiv_real_prod.integrableOn_comp_preimage
-        measurableEquivRealProd.measurableEmbedding).2 hint).mono_set fun w hw ↦
-          (mem_ball_iff_norm.2 ((hle₁ w).trans_lt (mem_ball_iff_norm.1 hw)) : L' w ∈ ball z₀ R)
-    exact (h1.const_mul Ac).add (integrableOn_const (C := Bc) measure_ball_lt_top.ne)
+  have hbound {w : ℂ} (hw : w ∈ T) : ‖fderiv ℝ v w 1‖ ^ 2 ≤ g w := hcmp w hw.1 hw.2.1 hw.2.2
   have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB y₀ (mem_closedBall_self hr.le))
   /- **Small annuli have small image in the chart.** Near `w₀` the scaled derivative of `v` and
   its energy on annuli in `T` are small, so the neck estimate bounds the image under `v` of every
@@ -1043,7 +1038,7 @@ theorem IsNondegenerate.exists_contMDiffOn_update_of_finite_energy
   theorem, so it is a `C¹` solution on the whole disc, smooth by elliptic regularity again. -/
   have hU : IsOpen (ball z₀ R \ {z₀}) := isOpen_ball.sdiff isClosed_singleton
   have hu3 : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (ball z₀ R \ {z₀}) :=
-    (contMDiffOn_top_of_isComplexLinearMap_zero ω J₀ hU hu hhol).of_le
+    (ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero J₀ hU hu hhol).of_le
       (WithTop.coe_le_coe.2 le_top)
   obtain ⟨q, hq, hcont⟩ :=
     hω.exists_continuousOn_update_of_finite_energy J₀ hJ₀ he he_inj hc hJc hR hu3 hhol hint
@@ -1060,8 +1055,8 @@ theorem IsNondegenerate.exists_contMDiffOn_update_of_finite_energy
     rcases eq_or_ne z z₀ with rfl | hne
     · exact hhol₀
     · exact ω.isComplexLinearMap_perturbedMFDeriv_of_eventuallyEq _ _ (hev hne) (hhol z ⟨hz, hne⟩)
-  refine ⟨q, hq, contMDiffOn_top_of_isComplexLinearMap_zero ω J₀ isOpen_ball (fun z hz ↦ ?_) hholu₁,
-    hholu₁⟩
+  refine ⟨q, hq, ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero J₀ isOpen_ball
+    (fun z hz ↦ ?_) hholu₁, hholu₁⟩
   rcases eq_or_ne z z₀ with rfl | hne
   · exact h₀.contMDiffWithinAt
   · exact ((hu.contMDiffAt (hU.mem_nhds ⟨hz, hne⟩)).congr_of_eventuallyEq
