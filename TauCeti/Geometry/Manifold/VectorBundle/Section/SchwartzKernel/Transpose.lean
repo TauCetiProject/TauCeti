@@ -63,8 +63,8 @@ forms). So an operator between bundle tests and bundle distributions whose kerne
 support takes compactly supported values, and so does its transpose. When `M = N` and `K` is
 supported on the diagonal, as the kernel of a differential operator is, the support of
 `s ↦ K (s ⊠ t)` lies in the support of `t`
-(`TauCeti.BundleTest.dsupport_subset_of_forall_eq_externalTensor_left`): such an operator does not
-enlarge supports.
+(`TauCeti.BundleTest.dsupport_subset_tsupport_of_dsupport_subset_diagonal_left`): such an operator
+does not enlarge supports.
 
 These are the manifold forms of the Euclidean statements for the kernel operators
 `Distribution.kernelOperator`: `Distribution.kernelOperator_transportCLM_prodComm` (the transposed
@@ -90,9 +90,9 @@ kernel) and `Distribution.dsupport_kernelOperator_subset` (the support of an out
   `TauCeti.BundleTest.isCompact_dsupport_of_forall_eq_externalTensor_left`,
   `TauCeti.BundleTest.isCompact_dsupport_of_forall_eq_externalTensor_right`: the support bounds and
   the proper-support criterion for kernels with coefficients in vector bundles.
-* `TauCeti.BundleTest.dsupport_subset_of_forall_eq_externalTensor_left`,
-  `TauCeti.BundleTest.dsupport_subset_of_forall_eq_externalTensor_right`: kernels supported on the
-  diagonal do not enlarge supports.
+* `TauCeti.BundleTest.dsupport_subset_tsupport_of_dsupport_subset_diagonal_left`,
+  `TauCeti.BundleTest.dsupport_subset_tsupport_of_dsupport_subset_diagonal_right`: kernels supported
+  on the diagonal do not enlarge supports.
 
 ## References
 
@@ -350,7 +350,7 @@ variable [T2Space M]
 of `V ⊠ W` over `M × M` is supported on the diagonal, as the kernel of a differential operator is,
 then for every bundle test `t` of `W` the map `s ↦ K (s ⊠ t)` on the bundle tests of `V` is
 supported in the support of `t`. -/
-theorem dsupport_subset_of_forall_eq_externalTensor_left (hK : dsupport K ⊆ diagonal M)
+theorem dsupport_subset_tsupport_of_dsupport_subset_diagonal_left (hK : dsupport K ⊆ diagonal M)
     {t : BundleTest I F' W} {T : BundleTest I F V → G} (hT : ∀ s, T s = K (s.externalTensor t)) :
     dsupport T ⊆ closure {x | t x ≠ 0} := by
   refine (dsupport_subset_image_fst_of_forall_eq_externalTensor hT).trans ?_
@@ -361,7 +361,7 @@ theorem dsupport_subset_of_forall_eq_externalTensor_left (hK : dsupport K ⊆ di
 the bundle tests of `V ⊠ W` over `M × M` is supported on the diagonal, then for every bundle test
 `s` of `V` the map `t ↦ K (s ⊠ t)` on the bundle tests of `W` is supported in the support of
 `s`. -/
-theorem dsupport_subset_of_forall_eq_externalTensor_right (hK : dsupport K ⊆ diagonal M)
+theorem dsupport_subset_tsupport_of_dsupport_subset_diagonal_right (hK : dsupport K ⊆ diagonal M)
     {s : BundleTest I F V} {T : BundleTest I F' W → G} (hT : ∀ t, T t = K (s.externalTensor t)) :
     dsupport T ⊆ closure {x | s x ≠ 0} := by
   refine (dsupport_subset_image_snd_of_forall_eq_externalTensor hT).trans ?_
