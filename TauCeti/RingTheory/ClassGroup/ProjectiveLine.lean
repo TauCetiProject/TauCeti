@@ -11,8 +11,8 @@ public import Mathlib.LinearAlgebra.Projectivization.Action
 public import Mathlib.RingTheory.ClassGroup.Basic
 public import TauCeti.RingTheory.FractionalIdeal.SpanFinset
 import Mathlib.RingTheory.DedekindDomain.Factorization
+import TauCeti.GroupTheory.DoubleCoset.Fiber
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
-import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Subgroup
 import TauCeti.RingTheory.ClassGroup.Basic
 
 /-!
@@ -244,11 +244,16 @@ theorem orbitRelQuotientEquivClassGroup_mk (Γ : Subgroup (GL (Fin 2) K))
 theorem finite_orbitRel_quotient_of_relIndex_range_map_ne_zero [Finite (ClassGroup A)]
     {Γ : Subgroup (GL (Fin 2) K)}
     (hΓ : Γ.relIndex (GeneralLinearGroup.map (algebraMap A K)).range ≠ 0) :
-    Finite (orbitRel.Quotient Γ (ℙ K (Fin 2 → K))) :=
-  have : Finite (orbitRel.Quotient (GeneralLinearGroup.map (algebraMap A K)).range
-      (ℙ K (Fin 2 → K))) :=
+    Finite (orbitRel.Quotient Γ (ℙ K (Fin 2 → K))) := by
+  set G : Subgroup (GL (Fin 2) K) := (GeneralLinearGroup.map (algebraMap A K)).range
+  have : Finite (orbitRel.Quotient G (ℙ K (Fin 2 → K))) :=
     .of_equiv _ (orbitRelQuotientEquivClassGroup A _
       (by rintro _ ⟨g, rfl⟩; exact ⟨_, rfl⟩) le_rfl).symm
-  MulAction.finite_orbitRel_quotient_of_relIndex_ne_zero hΓ
+  -- `Γ ⊓ G` has finitely many orbits as a finite-index subgroup of `G`, and each of its orbits
+  -- lies in a `Γ`-orbit.
+  have : (Γ ⊓ G).IsFiniteRelIndex G := ⟨by rwa [Subgroup.inf_relIndex_right]⟩
+  have := TauCeti.finite_orbitRelQuotient_of_le (X := ℙ K (Fin 2 → K)) (inf_le_right : Γ ⊓ G ≤ G)
+  exact .of_surjective _ (Setoid.map_of_le_surjective
+    (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := ℙ K (Fin 2 → K)) (inf_le_left : Γ ⊓ G ≤ Γ)))
 
 end Projectivization
