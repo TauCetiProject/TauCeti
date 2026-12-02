@@ -421,8 +421,8 @@ theorem transportAlong_fromPath_mk_eq_of_continuous {x : I → X} {γ₀ : ∀ �
     (Path.trans_continuous_family _ (Path.map_conjLoop_continuous_family _ hp d hd)
       (fun μ ↦ (F μ).basepointPath.conjLoopContraction)
       (Path.continuous_uncurry_iff.1 (Path.conjLoopContraction_continuous_family _ hp)))
-  exact Quotient.sound (Path.homotopic_of_continuous_square _ hQ (fun _ ↦ rfl) (fun _ ↦ rfl)
-    (fun _ ↦ Path.source _) (fun _ ↦ Path.target _))
+  exact congrArg _ (Path.Homotopic.Quotient.eq.2 (Path.homotopic_of_continuous_square _ hQ
+    (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ Path.source _) (fun _ ↦ Path.target _)))
 
 /-- **Transport of a fixed cap is constant along a continuous family of free homotopies of
 loops** from a fixed loop `γ₀` to a fixed loop `γ₁`. -/
@@ -430,7 +430,7 @@ theorem transportAlong_eq_of_continuous {x : X} {γ₀ : Ω X x}
     (F : I → HomotopyWith (γ₀ : C(I, X)) γ₁ fun g => g 0 = g 1)
     (hF : Continuous fun q : I × I × I ↦ F q.1 q.2) (D : RawCap γ₀) :
     transportAlong (F 0) D = transportAlong (F 1) D := by
-  induction D using Quotient.inductionOn with | h d =>
+  induction D using Path.Homotopic.Quotient.ind with | mk d =>
   exact transportAlong_fromPath_mk_eq_of_continuous (x := fun _ ↦ x) (fun _ ↦ d)
     ((Path.continuous_uncurry_iff.2 d.continuous).comp continuous_snd) F hF
 
