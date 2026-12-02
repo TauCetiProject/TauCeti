@@ -41,7 +41,8 @@ Kummer, and functoriality formulas.
   `TauCeti.Coleman.norm_one_add_frobeniusSubst_mul`,
   `TauCeti.Coleman.norm_frobeniusSubst_sub_one_add_X`, `TauCeti.Coleman.norm_one_add_X`,
   `TauCeti.Coleman.norm_X`, `TauCeti.Coleman.map_leftMulMatrix`, `TauCeti.Coleman.map_norm`,
-  `TauCeti.Coleman.map_trace`: matrix, trace, first-order, Kummer, and functoriality formulas.
+  `TauCeti.Coleman.map_normUnits`, `TauCeti.Coleman.map_trace`: matrix, trace, first-order,
+  Kummer, and functoriality formulas.
 
 ## References
 
@@ -73,27 +74,14 @@ private theorem isScalarTower_frobeniusAlgebra :
   @IsScalarTower.of_algebraMap_eq O O⟦X⟧ O⟦X⟧ _ _ _ _ (frobeniusAlgebra O p) _ fun c ↦ by
     rw [algebraMap_frobeniusAlgebra_apply, algebraMap_eq, frobeniusSubst_C]
 
-private def restrictLeftMulMatrix {O R B : Type*} [CommRing O] [CommRing R] [CommRing B]
-    [Algebra O R] [Algebra O B] (alg : Algebra R B) (st : @IsScalarTower O R B _ alg.toSMul _)
-    {ι : Type*} [Fintype ι] [DecidableEq ι] (b : @Module.Basis ι R B _ _ alg.toModule) :
-    B →ₐ[O] Matrix ι ι R :=
-  letI := alg
-  letI := st
-  AlgHom.restrictScalars O (Algebra.leftMulMatrix b)
-
-private def restrictTrace {O R B : Type*} [CommRing O] [CommRing R] [CommRing B]
-    [Algebra O R] [Algebra O B] (alg : Algebra R B) (st : @IsScalarTower O R B _ alg.toSMul _) :
-    B →ₗ[O] R :=
-  letI := alg
-  letI := st
-  LinearMap.restrictScalars O (Algebra.trace R B)
-
 /-- The `O`-algebra map `O⟦X⟧ →ₐ[O] Matrix (Fin p) (Fin p) O⟦X⟧` of left multiplication in
 `frobeniusBasis O p`: entry `(i, j)` is `c_{i - j}(f)` (`j ≤ i`) and `c_{p + i - j}(f) * (1 + X)`
 (`i < j`). -/
 def leftMulMatrix : O⟦X⟧ →ₐ[O] Matrix (Fin p) (Fin p) O⟦X⟧ :=
-  restrictLeftMulMatrix (frobeniusAlgebra O p) (isScalarTower_frobeniusAlgebra p O)
-    (frobeniusBasis O p)
+  @AlgHom.restrictScalars O O⟦X⟧ O⟦X⟧ (Matrix (Fin p) (Fin p) O⟦X⟧)
+    _ _ _ _ _ (frobeniusAlgebra O p) _ _ _ (isScalarTower_frobeniusAlgebra p O) inferInstance
+    (@Algebra.leftMulMatrix O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p) (Fin p) _ _
+      (frobeniusBasis O p))
 
 /-- Coleman's multiplicative norm `N : O⟦X⟧ →* O⟦X⟧` for prime `p` and `(p)`-adically complete `O`,
 defined as `@Algebra.norm O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p)`. -/
@@ -108,7 +96,12 @@ def normUnits : O⟦X⟧ˣ →* O⟦X⟧ˣ :=
 /-- Coleman's trace `τ : O⟦X⟧ →ₗ[O] O⟦X⟧` for prime `p` and `(p)`-adically complete `O`, defined
 as `@Algebra.trace O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p)` restricted to `O`. -/
 def trace : O⟦X⟧ →ₗ[O] O⟦X⟧ :=
-  restrictTrace (frobeniusAlgebra O p) (isScalarTower_frobeniusAlgebra p O)
+  @LinearMap.restrictScalars O O⟦X⟧ O⟦X⟧ O⟦X⟧
+    _ _ _ _ _ _ (frobeniusAlgebra O p).toModule inferInstance
+    (@LinearMap.IsScalarTower.compatibleSMul O⟦X⟧ O⟦X⟧ _ _ O O⟦X⟧ _ _
+      (frobeniusAlgebra O p).toModule _ inferInstance _ (isScalarTower_frobeniusAlgebra p O)
+      inferInstance)
+    (@Algebra.trace O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p))
 
 omit [Fact (Nat.Prime p)] [IsAdicComplete (Ideal.span {(p : O)}) O] in
 private theorem eval₂_ofId_X_pow_sub_C_one_add_X :
@@ -224,7 +217,7 @@ theorem trace_frobeniusSubst_mul (a f : O⟦X⟧) :
 
 private theorem leftMulMatrix_eq_frobeniusCoord_mul (f : O⟦X⟧) (i j : Fin p) :
     leftMulMatrix p O f i j = frobeniusCoord O p i (f * (1 + X) ^ (j : ℕ)) := by
-  rw [leftMulMatrix, restrictLeftMulMatrix, AlgHom.restrictScalars_apply,
+  rw [leftMulMatrix, AlgHom.restrictScalars_apply,
     @Algebra.leftMulMatrix_eq_repr_mul _ _ _ _ (frobeniusAlgebra O p) (Fin p) _ _
       (frobeniusBasis O p),
     frobeniusBasis_repr_apply, frobeniusBasis_apply]
@@ -249,8 +242,7 @@ theorem adjoinRootEquiv_of [Nontrivial O] (g : O⟦X⟧) :
 @[simp]
 theorem leftMulMatrix_frobeniusSubst (a : O⟦X⟧) :
     leftMulMatrix p O (frobeniusSubst O p a) = Matrix.diagonal fun _ ↦ a := by
-  rw [leftMulMatrix, restrictLeftMulMatrix, AlgHom.restrictScalars_apply,
-    ← algebraMap_frobeniusAlgebra_apply,
+  rw [leftMulMatrix, AlgHom.restrictScalars_apply, ← algebraMap_frobeniusAlgebra_apply,
     @AlgHom.commutes O⟦X⟧ O⟦X⟧ _ _ _ _ (frobeniusAlgebra O p)]
   ext i j; simp [Matrix.algebraMap_eq_diagonal, Pi.algebraMap_def]
 
@@ -430,6 +422,15 @@ theorem map_norm {O' : Type*} [CommRing O'] [IsAdicComplete (Ideal.span {(p : O'
     PowerSeries.map φ (norm p O f) = norm p O' (PowerSeries.map φ f) := by
   rw [norm_eq_det_leftMulMatrix, norm_eq_det_leftMulMatrix, RingHom.map_det,
     RingHom.mapMatrix_apply, map_leftMulMatrix]
+
+/-- Functoriality of Coleman's unit norm along any homomorphism between `(p)`-adically complete
+rings. -/
+@[simp]
+theorem map_normUnits {O' : Type*} [CommRing O'] [IsAdicComplete (Ideal.span {(p : O')}) O']
+    (φ : O →+* O') (f : O⟦X⟧ˣ) :
+    Units.map (PowerSeries.map φ : O⟦X⟧ →* O'⟦X⟧) (normUnits p O f) =
+      normUnits p O' (Units.map (PowerSeries.map φ : O⟦X⟧ →* O'⟦X⟧) f) :=
+  Units.ext <| by simp
 
 /-- Functoriality of Coleman's trace along any homomorphism of `(p)`-adically complete rings. -/
 @[simp]

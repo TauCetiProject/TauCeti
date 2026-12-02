@@ -39,6 +39,8 @@ complete and separated whenever `R` is `I`-adically complete.
 
 ## Main definitions
 
+* `PowerSeries.coeffProdEquiv`: the `R`-linear equivalence `(ι → R⟦X⟧) ≃ₗ[R] (ι × ℕ → R)` reading
+  off power series coefficients.
 * `PowerSeries.coeffIdealFiltration`: the coefficientwise `I`-adic filtration on `ι → R⟦X⟧`.
 
 ## Main results
@@ -53,6 +55,8 @@ complete and separated whenever `R` is `I`-adically complete.
   `PowerSeries.isAdicComplete_span_natCast`: for finitely generated `I`, `R⟦X⟧` inherits `I`-adic
   Hausdorffness, precompleteness and completeness for the extended ideal `I.map C`, and in
   particular for principal constant ideals `Ideal.span {C r}` and natural casts `(n)`.
+* `PowerSeries.coeffProdEquiv_apply`, `PowerSeries.coeffProdEquiv_symm_apply`: evaluation formulas
+  for `PowerSeries.coeffProdEquiv`.
 * `PowerSeries.mem_coeffIdealFiltration`, `PowerSeries.coeffIdealFiltration_zero`,
   `PowerSeries.isCompleteFiltration_coeffIdealFiltration`: membership, top step, and completeness
   and separatedness of the coefficientwise `I`-adic filtration on `ι → R⟦X⟧`.
@@ -180,8 +184,13 @@ instance isAdicComplete_span_natCast (n : ℕ) [IsAdicComplete (Ideal.span {(n :
     IsAdicComplete (Ideal.span {(n : R⟦X⟧)}) R⟦X⟧ :=
   (map_natCast (C : R →+* R⟦X⟧) n) ▸ isAdicComplete_span_C (n : R)
 
-variable (R) in
-private noncomputable def coeffProdEquiv (ι : Type*) : (ι → R⟦X⟧) ≃ₗ[R] (ι × ℕ → R) where
+section CoeffProdEquiv
+
+/-- The `R`-linear equivalence identifying families of power series `ι → R⟦X⟧` with coefficient
+families `ι × ℕ → R`. -/
+@[expose]
+noncomputable def coeffProdEquiv (R : Type*) [Semiring R] (ι : Type*) :
+    (ι → R⟦X⟧) ≃ₗ[R] (ι × ℕ → R) where
   toFun a x := coeff x.2 (a x.1)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -189,8 +198,18 @@ private noncomputable def coeffProdEquiv (ι : Type*) : (ι → R⟦X⟧) ≃ₗ
   left_inv _ := funext fun _ ↦ ext fun n ↦ coeff_mk n _
   right_inv _ := funext fun ⟨_, n⟩ ↦ coeff_mk n _
 
-private theorem coeffProdEquiv_apply {ι : Type*} (a : ι → R⟦X⟧) (x : ι × ℕ) :
+/-- Applying `coeffProdEquiv R ι` reads off the `(x.2)`-th coefficient of `a x.1`. -/
+@[simp]
+theorem coeffProdEquiv_apply {R : Type*} [Semiring R] {ι : Type*} (a : ι → R⟦X⟧) (x : ι × ℕ) :
     coeffProdEquiv R ι a x = coeff x.2 (a x.1) := rfl
+
+/-- Applying `(coeffProdEquiv R ι).symm` constructs the family of power series with the given
+coefficients. -/
+@[simp]
+theorem coeffProdEquiv_symm_apply {R : Type*} [Semiring R] {ι : Type*} (c : ι × ℕ → R)
+    (i : ι) : (coeffProdEquiv R ι).symm c i = mk fun n ↦ c (i, n) := rfl
+
+end CoeffProdEquiv
 
 /-- The coefficientwise `I`-adic filtration on `ι → R⟦X⟧`: the `m`-th step consists of families
 whose power series coefficients all lie in `I ^ m`. -/

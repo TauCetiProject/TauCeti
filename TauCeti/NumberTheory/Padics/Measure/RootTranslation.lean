@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.MvPowerSeries.LinearTopology
 public import TauCeti.NumberTheory.Padics.Complex.Basic
 public import TauCeti.RingTheory.PowerSeries.Evaluation
-public import TauCeti.RingTheory.PowerSeries.FrobeniusBasis
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.RingTheory.PowerSeries.PiTopology
 
@@ -146,16 +145,6 @@ theorem rootTranslation_zero_apply (ζ : 𝓞_ℂ_[p]) (hζ : ζ ^ p = 1)
     rootTranslation p ζ hζ 0 F = PowerSeries.map (integralCoefficientMap p) F := by
   rw [rootTranslation_eq_eval₂_map]
   simp [PowerSeries.eval₂_C_X]
-
-/-- Every `p`-th root translation fixes series in the image of `Φ`, up to `ℤ_[p] → 𝓞_ℂ_[p]`. -/
-@[simp]
-theorem rootTranslation_frobeniusSubst (ζ : 𝓞_ℂ_[p]) (hζ : ζ ^ p = 1)
-    (i : ℕ) (g : ℤ_[p]⟦X⟧) :
-    rootTranslation p ζ hζ i (frobeniusSubst ℤ_[p] p g) =
-      PowerSeries.map (integralCoefficientMap p) (frobeniusSubst ℤ_[p] p g) := by
-  rw [rootTranslation_eq_eval₂_map, map_frobeniusSubst,
-    PowerSeries.eval₂_frobeniusSubst hζ (PadicComplex.isTopologicallyNilpotent_sub_one p ζ hζ) i,
-    ← map_frobeniusSubst]
 
 /-! Sanity checks: the zeroth translation fixes `X`; the dyadic first translation retains its
 nonzero constant term and its root-of-unity scalar. -/

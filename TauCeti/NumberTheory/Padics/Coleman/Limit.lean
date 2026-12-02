@@ -49,8 +49,7 @@ For a prime `p` and `(p)`-adically complete commutative ring `O`, this file esta
 * `TauCeti.Coleman.continuous_correctedNorm`, `TauCeti.Coleman.tendsto_iterate_correctedNorm`,
   `TauCeti.Coleman.continuous_normProjectorToFixedUnits`,
   `TauCeti.Coleman.continuous_normProjector`, `TauCeti.Coleman.isClosed_fixedUnits`,
-  `TauCeti.Coleman.isCompact_fixedUnits`, `TauCeti.Coleman.correctedNorm_limit`: continuity,
-  convergence, closedness, compactness, and the bundled limit theorem.
+  `TauCeti.Coleman.isCompact_fixedUnits`: continuity, convergence, closedness, and compactness.
 
 ## References
 
@@ -304,12 +303,6 @@ theorem normProjector_correctedNorm (σ : O ≃+* O)
     exact Ideal.pow_le_pow_right (Nat.le_succ (n + 1))
       (normProjector_sub_iterate_mem_span_pow σ hσ f (n + 1))).symm
 
-/-- Every value of `normProjector` lies in `fixedUnits p O σ`. -/
-theorem normProjector_mem_fixedUnits (σ : O ≃+* O)
-    (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) (f : O⟦X⟧ˣ) :
-    normProjector p O σ hσ f ∈ fixedUnits p O σ :=
-  correctedNorm_normProjector σ hσ f
-
 /-- `normProjector` fixes every fixed point of `correctedNorm`. -/
 theorem normProjector_eq_self (σ : O ≃+* O)
     (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) {f : O⟦X⟧ˣ}
@@ -346,7 +339,7 @@ theorem range_normProjector (σ : O ≃+* O)
     (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) :
     Set.range (normProjector p O σ hσ) = (fixedUnits p O σ : Set O⟦X⟧ˣ) := by
   ext f
-  exact ⟨fun ⟨g, hg⟩ ↦ hg ▸ normProjector_mem_fixedUnits σ hσ g,
+  exact ⟨fun ⟨g, hg⟩ ↦ hg ▸ (mem_fixedUnits_iff σ _).mpr (correctedNorm_normProjector σ hσ g),
     fun hf ↦ ⟨f, normProjector_eq_self σ hσ hf⟩⟩
 
 private theorem coeff_normProjector_sub_iterate_mem (σ : O ≃+* O)
@@ -443,23 +436,6 @@ theorem continuous_normProjectorToFixedUnits (hAdic : IsAdic (Ideal.span {(p : O
     (σ : O ≃+* O) (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) :
     Continuous (normProjectorToFixedUnits p O σ hσ) :=
   (continuous_normProjector hAdic σ hσ).subtype_mk _
-
-/-- **Coleman's corrected-norm limit theorem** (Coleman Prop. 14; Sharifi Thm. 5.4.9; RJW
-Prop. 10.12 / Thm. 10.13): for a prime `p`, a `(p)`-adically complete topological ring `O`
-with the `(p)`-adic topology, and a Frobenius-lifting automorphism `σ : O ≃+* O`, there exists
-a continuous multiplicative retraction `L : O⟦X⟧ˣ →* O⟦X⟧ˣ` onto `fixedUnits p O σ` to which
-the iterates `(correctedNorm p O σ)^[n]` converge with uniform precision `p ^ (n + 1)`. -/
-theorem correctedNorm_limit (hAdic : IsAdic (Ideal.span {(p : O)})) (σ : O ≃+* O)
-    (hσ : ∀ c : O, σ c - c ^ p ∈ Ideal.span {(p : O)}) :
-    ∃ L : O⟦X⟧ˣ →* O⟦X⟧ˣ, Continuous L ∧
-      (∀ f, correctedNorm p O σ (L f) = L f) ∧
-      (∀ f, correctedNorm p O σ f = f → L f = f) ∧
-      (∀ f, Filter.Tendsto (fun n : ℕ ↦ ((correctedNorm p O σ)^[n]) f) Filter.atTop (𝓝 (L f))) ∧
-      (∀ f n, (L f : O⟦X⟧) - (((correctedNorm p O σ)^[n]) f : O⟦X⟧) ∈
-        Ideal.span {(p : O⟦X⟧)} ^ (n + 1)) :=
-  ⟨normProjector p O σ hσ, continuous_normProjector hAdic σ hσ,
-    correctedNorm_normProjector σ hσ, fun _ ↦ normProjector_eq_self σ hσ,
-    tendsto_iterate_correctedNorm hAdic σ hσ, normProjector_sub_iterate_mem_span_pow σ hσ⟩
 
 end Topology
 
