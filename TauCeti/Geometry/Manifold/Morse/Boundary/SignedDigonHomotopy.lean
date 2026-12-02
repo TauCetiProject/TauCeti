@@ -280,11 +280,9 @@ theorem surjective_parametrizedPairComparison (h : IsParametrizedMorseSmalePair 
   obtain ⟨⟨μ, v₁⟩, hv₁, hd⟩ := Submodule.mem_map.1 hu₁
   obtain ⟨v, rfl⟩ := (Set.ext_iff.1 (hX₀.range_unstableFrame hφp hf₀ hzu) v₁).2
     (Submodule.mem_prod.1 hv₁).2
-  have hNu₂ : hX₁.stableNormal φq (Φ z.1 z.2) u₂ = 0 :=
-    (stableNormal_eq_zero_iff hφq hzs u₂).2 hu₂
   have hN : hX₁.stableNormal φq (Φ z.1 z.2) u' = hX₁.stableNormal φq (Φ z.1 z.2) u₁ := by
     rw [← hu₁₂]
-    exact ((hX₁.stableNormal φq (Φ z.1 z.2)).map_add u₁ u₂).trans (by rw [hNu₂, add_zero])
+    exact stableNormal_add_of_mem_span hφq hzs u₁ hu₂
   refine ⟨(μ, v), ?_⟩
   rw [hu', hN, ← hd]
   exact parametrizedPairComparison_apply hX₀ hX₁ φp φq Φ z (μ, v)
