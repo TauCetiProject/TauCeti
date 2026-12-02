@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.Crystal.Basic
 # Direct sums of normal crystals
 
 The direct sum of a family of normal crystals is the disjoint union of the underlying types, on
-which the root operators act within each summand. It is the coproduct for strict morphisms.
+which the root operators act within each summand.
 
 ## Main definitions
 
@@ -20,10 +20,8 @@ which the root operators act within each summand. It is the coproduct for strict
 * `TauCeti.NormalCrystal.StrictHom.sigmaElim`: the strict morphism out of the sum induced by
   strict morphisms out of the summands.
 
-## Main results
-
-* `TauCeti.NormalCrystal.StrictHom.sigmaElim_comp_sigmaMk`,
-  `TauCeti.NormalCrystal.StrictHom.sigma_ext`: the universal property of the direct sum.
+The universal property of the direct sum is `TauCeti.NormalCrystalCat.isColimitSigmaCofan`: it
+is the coproduct in the category of normal crystals.
 
 ## References
 
@@ -115,16 +113,6 @@ def sigmaElim (ψ : ∀ k, StrictHom (c k) d) : StrictHom (sigma c) d where
 
 @[simp]
 theorem sigmaElim_apply (ψ : ∀ k, StrictHom (c k) d) : sigmaElim ψ ⟨k, x⟩ = ψ k x := (rfl)
-
-@[simp]
-theorem sigmaElim_comp_sigmaMk (ψ : ∀ k, StrictHom (c k) d) (k : κ) :
-    (sigmaElim ψ).comp (sigmaMk c k) = ψ k :=
-  ext fun _ => by simp
-
-/-- Strict morphisms out of a direct sum are determined by their restrictions to the summands. -/
-theorem sigma_ext {ψ χ : StrictHom (sigma c) d}
-    (h : ∀ k, ψ.comp (sigmaMk c k) = χ.comp (sigmaMk c k)) : ψ = χ :=
-  ext fun ⟨k, x⟩ => by simpa using DFunLike.congr_fun (h k) x
 
 end StrictHom
 
