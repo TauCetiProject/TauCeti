@@ -33,7 +33,11 @@ the degree `0` Čech cohomology of `P` for a connected system is `P(T)`
 
 For presheaves of modules, the file also records the structure maps and the induced maps on
 elements: over a nonempty directed order every class comes from some family of the system
-(`TauCeti.CategoryTheory.exists_cechCohomologyι_app_eq`).
+(`TauCeti.CategoryTheory.exists_cechCohomologyι_app_eq`), and linear, bilinear, and trilinear maps
+out of colimit Čech cohomology are determined on classes coming from individual families
+(`TauCeti.CategoryTheory.cechCohomology_linear_ext`,
+`TauCeti.CategoryTheory.cechCohomology_bilinear_ext`,
+`TauCeti.CategoryTheory.cechCohomology_trilinear_ext`).
 
 ## Main definitions
 
@@ -67,6 +71,10 @@ elements: over a nonempty directed order every class comes from some family of t
   Čech cohomology class of a presheaf of modules comes from some family of the system.
 * `TauCeti.CategoryTheory.cechCohomologyZeroIso_hom_apply`: for a presheaf of modules, the
   identification in degree `0` on elements, through any family of the system.
+* `TauCeti.CategoryTheory.cechCohomology_linear_ext`,
+  `TauCeti.CategoryTheory.cechCohomology_bilinear_ext`,
+  `TauCeti.CategoryTheory.cechCohomology_trilinear_ext`: extensionality for linear, bilinear, and
+  trilinear maps out of colimit Čech cohomology.
 
 ## References
 
@@ -391,6 +399,52 @@ theorem cechCohomologyZeroIso_hom_apply [IsConnected J] {T : C} (hT : IsTerminal
             (P.obj (op T))).inv.hom s)) := by
   rw [cechCohomologyZeroIso_hom E hE hT P h j]
   exact (ConcreteCategory.comp_apply _ _ s).trans (ConcreteCategory.comp_apply _ _ _)
+
+/-- Two `R`-linear maps out of colimit Čech cohomology agree if they agree on all classes coming
+from the individual families `E j`. -/
+theorem cechCohomology_linear_ext {P : Cᵒᵖ ⥤ ModuleCat.{w} R} {M : ModuleCat.{w} R} {p : ℕ}
+    {f g : (cechCohomology (ModuleCat.{w} R) E hE p).obj P →ₗ[R] M}
+    (h : ∀ j (x : ((cechComplexFunctor (E j).obj).obj P).homology p),
+      f ((cechCohomologyι E hE p j).app P x) = g ((cechCohomologyι E hE p j).app P x)) :
+    f = g :=
+  TauCeti.ModuleCat.colimit_linearMap_ext fun j x ↦ by rw [← cechCohomologyι_app]; exact h j x
+
+section MultilinearExt
+
+variable {R : Type*} [CommRing R] [HasColimitsOfShape J (ModuleCat.{w} R)] [IsDirectedOrder J]
+
+/-- Two `R`-bilinear maps out of colimit Čech cohomology agree if they agree on all pairs of
+classes coming from the same family `E j`. -/
+theorem cechCohomology_bilinear_ext {P Q : Cᵒᵖ ⥤ ModuleCat.{w} R} {M : ModuleCat.{w} R} {p q : ℕ}
+    {Φ Ψ : (cechCohomology (ModuleCat.{w} R) E hE p).obj P →ₗ[R]
+      (cechCohomology (ModuleCat.{w} R) E hE q).obj Q →ₗ[R] M}
+    (h : ∀ j (x : ((cechComplexFunctor (E j).obj).obj P).homology p)
+      (y : ((cechComplexFunctor (E j).obj).obj Q).homology q),
+      Φ ((cechCohomologyι E hE p j).app P x) ((cechCohomologyι E hE q j).app Q y) =
+        Ψ ((cechCohomologyι E hE p j).app P x) ((cechCohomologyι E hE q j).app Q y)) :
+    Φ = Ψ :=
+  TauCeti.ModuleCat.colimit_bilinear_ext fun j x y ↦ by
+    rw [← cechCohomologyι_app, ← cechCohomologyι_app]; exact h j x y
+
+/-- Two `R`-trilinear maps out of colimit Čech cohomology agree if they agree on all triples of
+classes coming from the same family `E j`. -/
+theorem cechCohomology_trilinear_ext {P₁ P₂ P₃ : Cᵒᵖ ⥤ ModuleCat.{w} R}
+    {M : ModuleCat.{w} R} {p q r : ℕ}
+    {Φ Ψ : (cechCohomology (ModuleCat.{w} R) E hE p).obj P₁ →ₗ[R]
+      (cechCohomology (ModuleCat.{w} R) E hE q).obj P₂ →ₗ[R]
+        (cechCohomology (ModuleCat.{w} R) E hE r).obj P₃ →ₗ[R] M}
+    (h : ∀ j (a : ((cechComplexFunctor (E j).obj).obj P₁).homology p)
+      (b : ((cechComplexFunctor (E j).obj).obj P₂).homology q)
+      (c : ((cechComplexFunctor (E j).obj).obj P₃).homology r),
+      Φ ((cechCohomologyι E hE p j).app P₁ a) ((cechCohomologyι E hE q j).app P₂ b)
+          ((cechCohomologyι E hE r j).app P₃ c) =
+        Ψ ((cechCohomologyι E hE p j).app P₁ a) ((cechCohomologyι E hE q j).app P₂ b)
+          ((cechCohomologyι E hE r j).app P₃ c)) :
+    Φ = Ψ :=
+  TauCeti.ModuleCat.colimit_trilinear_ext fun j a b c ↦ by
+    rw [← cechCohomologyι_app, ← cechCohomologyι_app, ← cechCohomologyι_app]; exact h j a b c
+
+end MultilinearExt
 
 end ModuleCat
 
