@@ -101,6 +101,13 @@ omit [TopologicalSpace B] in
 protected theorem smul_one (σ : B → 𝕜) : (σ • (1 : B → 𝕜) : Π y : B, Trivial B 𝕜 y) = σ :=
   funext fun _ ↦ mul_one _
 
+/-- A continuous linear map out of a fibre of the trivial line bundle is determined by its value
+on `1`. -/
+theorem clm_apply_eq_smul_apply_one {R B W : Type*} [Semiring R] [TopologicalSpace R]
+    [AddCommMonoid W] [Module R W] [TopologicalSpace W] {b : B} (φ : Trivial B R b →L[R] W)
+    (c : Trivial B R b) : φ c = (c : R) • φ (1 : R) := by
+  rw [← map_smul, smul_eq_mul, mul_one]
+
 /-- The underlying `F`-valued function of a smooth section of the trivial bundle is smooth. -/
 theorem _root_.ContMDiffSection.contMDiff_coe_trivial (s : Cₛ^n⟮I; F, Trivial B F⟯) :
     ContMDiff I 𝓘(𝕜, F) n (fun x ↦ (s x : F)) :=
