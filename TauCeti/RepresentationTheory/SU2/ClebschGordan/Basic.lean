@@ -157,6 +157,17 @@ theorem clebschGordanTerm_eq_zero {d₁ d₂ d i₁ i₂ z : ℕ}
     clebschGordanTerm d₁ d₂ d i₁ i₂ z = 0 :=
   ite_eq_right h
 
+/-- The summand of Racah's formula is nonzero exactly at the indices `z` where all arguments
+`z + i₁ - L`, `z + (d₂ - i₂) - L`, `d₁ - i₁ - z` and `i₂ - z` of its factorials are
+nonnegative, `L = (d₁ + d₂ - d) / 2`. -/
+theorem clebschGordanTerm_ne_zero_iff {d₁ d₂ d i₁ i₂ z : ℕ} :
+    clebschGordanTerm d₁ d₂ d i₁ i₂ z ≠ 0 ↔
+      (d₁ + d₂ - d) / 2 ≤ z + i₁ ∧ (d₁ + d₂ - d) / 2 ≤ z + (d₂ - i₂) ∧ z ≤ d₁ - i₁ ∧
+        z ≤ i₂ := by
+  refine ⟨fun hz ↦ not_not.1 (mt clebschGordanTerm_eq_zero hz), fun h ↦ ?_⟩
+  rw [clebschGordanTerm_eq rfl rfl rfl rfl rfl h]
+  exact div_ne_zero (pow_ne_zero _ (by norm_num)) (by positivity)
+
 /-- The factor under the square root in Racah's formula, with the arguments
 `a = (d₁ + d₂ - d) / 2`, `b = (d₁ + d - d₂) / 2`, `c = (d₂ + d - d₁) / 2` and
 `s = (d₁ + d₂ + d) / 2` of its factorials evaluated. -/

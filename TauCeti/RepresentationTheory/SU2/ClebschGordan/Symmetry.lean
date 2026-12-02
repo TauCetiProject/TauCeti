@@ -74,12 +74,15 @@ theorem clebschGordan_swap (d₁ d₂ d i₁ i₂ i : ℕ) :
   by_cases hs : IsTriad d₁ d₂ d ∧ i₁ ≤ d₁ ∧ i₂ ≤ d₂ ∧ i ≤ d ∧
       2 * i + d₁ + d₂ = 2 * i₁ + 2 * i₂ + d
   · obtain ⟨ht, h₁, h₂, hi, hm⟩ := hs
+    -- the two prefactors agree up to the order of their factors
+    have hP : clebschGordanPrefactor d₂ d₁ d i₂ i₁ i = clebschGordanPrefactor d₁ d₂ d i₁ i₂ i := by
+      rw [clebschGordanPrefactor_def, clebschGordanPrefactor_def, Nat.add_comm d₂ d₁]
+      push_cast
+      ring
     rw [clebschGordan_of_isTriad ht h₁ h₂ hi hm,
       clebschGordan_of_isTriad ((isTriad_comm _ _ _).1 ht) h₂ h₁ hi (by omega),
-      sum_clebschGordanTerm_swap h₁ h₂, clebschGordanPrefactor_def, clebschGordanPrefactor_def,
-      Nat.add_comm d₂ d₁]
-    push_cast
-    ring_nf
+      sum_clebschGordanTerm_swap h₁ h₂, hP]
+    ring
   · rw [clebschGordan_eq_zero_of_notMem_support hs, clebschGordan_eq_zero_of_notMem_support,
       mul_zero]
     exact fun h' ↦ hs ⟨(isTriad_comm _ _ _).2 h'.1, h'.2.2.1, h'.2.1, h'.2.2.2.1, by omega⟩
@@ -110,10 +113,15 @@ theorem clebschGordan_reflect {d₁ d₂ d i₁ i₂ i : ℕ} (h₁ : i₁ ≤ d
       clebschGordan_of_isTriad ht (Nat.sub_le _ _) (Nat.sub_le _ _) (Nat.sub_le _ _) (by omega),
       sum_clebschGordanTerm_swap h₁ h₂, Nat.add_comm d₂ d₁]
     simp only [clebschGordanTerm_swap_eq_reflect h₁ h₂]
-    rw [clebschGordanPrefactor_def, clebschGordanPrefactor_def, Nat.sub_sub_self h₁,
-      Nat.sub_sub_self h₂, Nat.sub_sub_self h]
-    push_cast
-    ring_nf
+    -- the two prefactors agree up to the order of their factors
+    have hP : clebschGordanPrefactor d₁ d₂ d (d₁ - i₁) (d₂ - i₂) (d - i) =
+        clebschGordanPrefactor d₁ d₂ d i₁ i₂ i := by
+      rw [clebschGordanPrefactor_def, clebschGordanPrefactor_def, Nat.sub_sub_self h₁,
+        Nat.sub_sub_self h₂, Nat.sub_sub_self h]
+      push_cast
+      ring
+    rw [hP]
+    ring
   · rw [clebschGordan_eq_zero_of_notMem_support (by tauto),
       clebschGordan_eq_zero_of_notMem_support, mul_zero]
     exact fun h' ↦ hs ⟨h'.1, by have := h'.2.2.2.2; omega⟩
@@ -155,19 +163,16 @@ private theorem sum_clebschGordanTerm_rotate {d₁ d₂ d i₁ i₂ i : ℕ} (ht
         clebschGordanTerm d₁ d d₂ i₁ (d - i) w := by
   have ht' := ht
   rw [isTriad_iff, Nat.even_iff] at ht'
-  have hsupp {d₁ d₂ d i₁ i₂ z : ℕ} (hz : clebschGordanTerm d₁ d₂ d i₁ i₂ z ≠ 0) :
-      (d₁ + d₂ - d) / 2 ≤ z + i₁ ∧ (d₁ + d₂ - d) / 2 ≤ z + (d₂ - i₂) ∧ z ≤ d₁ - i₁ ∧
-        z ≤ i₂ := not_not.1 (mt clebschGordanTerm_eq_zero hz)
   rw [mul_sum]
   refine sum_bij_ne_zero (fun z _ _ ↦ d₁ - i₁ - z) (fun z _ hz ↦ ?_) (fun z _ hz z' _ hz' he ↦ ?_)
     (fun w hw' hw ↦ ?_) (fun z hz' hz ↦ clebschGordanTerm_rotate ht h₁ h₂ h hm
-      (Nat.lt_succ_iff.1 (mem_range.1 hz')) (hsupp hz))
-  · have := hsupp hz
+      (Nat.lt_succ_iff.1 (mem_range.1 hz')) (clebschGordanTerm_ne_zero_iff.1 hz))
+  · have := clebschGordanTerm_ne_zero_iff.1 hz
     exact mem_range.2 (by omega)
-  · have := hsupp hz
-    have := hsupp hz'
+  · have := clebschGordanTerm_ne_zero_iff.1 hz
+    have := clebschGordanTerm_ne_zero_iff.1 hz'
     omega
-  · have hc := hsupp (right_ne_zero_of_mul hw)
+  · have hc := clebschGordanTerm_ne_zero_iff.1 (right_ne_zero_of_mul hw)
     have := Nat.lt_succ_iff.1 (mem_range.1 hw')
     have hz : d₁ - i₁ - (d₁ - i₁ - w) = w := by omega
     have hc' : (d₁ + d₂ - d) / 2 ≤ (d₁ - i₁ - w) + i₁ ∧
