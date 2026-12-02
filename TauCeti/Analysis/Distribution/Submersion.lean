@@ -32,7 +32,9 @@ the pullback of `T` along `f` on `U`. It commutes with multiplication by smooth 
 extension to complex test functions pairs `f^* T` with `φ` as `T` with the fibre integral of `φ`.
 Along a linear map `A`, the pullback has vanishing derivatives along `ker A`. The tensor product
 commutes with pullback along a product `k₁ × k₂` of submersions, by the identity
-`(k₁ × k₂)_♯ (φ ⊗ ψ) = k₁_♯ φ ⊗ k₂_♯ ψ` of fibre integrals.
+`(k₁ × k₂)_♯ (φ ⊗ ψ) = k₁_♯ φ ⊗ k₂_♯ ψ` of fibre integrals. The pullback along a projection of a
+product is the tensor product with the constant function `1`: `fst^* S = S ⊗ 1` and
+`snd^* T = 1 ⊗ T`.
 
 Typical submersions are the surjective linear maps
 (`ContinuousLinearMap.surjective_fderiv_of_surjective`), such as the projections of a product and
@@ -62,6 +64,8 @@ constant along parallel hyperplanes, and coordinate charts followed by projectio
   vanishing derivatives along `ker A`.
 * `Distribution.compCLMOfSubmersion_prodMap_tensorProduct`: the tensor product commutes with
   pullback along products of submersions, `(k₁ × k₂)^* (S ⊗ T) = k₁^* S ⊗ k₂^* T`.
+* `Distribution.compCLMOfSubmersion_fst`, `Distribution.compCLMOfSubmersion_snd`: the pullbacks
+  along the projections of a product, `fst^* S = S ⊗ 1` and `snd^* T = 1 ⊗ T`.
 
 ## References
 
@@ -310,6 +314,47 @@ theorem compCLMOfSubmersion_prodMap_tensorProduct
     fiberIntegralCLM_prodMap_prodSMulCLM μ₁ μ₂ ν₁ ν₂ hk₁ hk₁Ω hk₁s hk₂ hk₂O hk₂s hV₀.symm.subset
       hV.symm.subset,
     tensorProduct_prodSMulCLM]
+
+/-- **Pullback along the first projection** is the tensor product with the constant function `1`:
+`fst^* S = S ⊗ 1`, the pullback being taken with the product measure `μ.prod ν` on `E₀ × D₀` and
+`μ` on `E₀`, and `1` being the distribution of the constant function with respect to `ν`. -/
+theorem compCLMOfSubmersion_fst (μ : Measure E₀) [μ.IsAddHaarMeasure] (ν : Measure D₀)
+    [ν.IsAddHaarMeasure] (hV₀ : (V₀ : Set (E₀ × D₀)) = (Ω₀ : Set E₀) ×ˢ (O₀ : Set D₀))
+    {hf : ContDiffOn ℝ ∞ Prod.fst (V₀ : Set (E₀ × D₀))}
+    {hfΩ : MapsTo Prod.fst (V₀ : Set (E₀ × D₀)) Ω₀}
+    {hsurj : ∀ p ∈ V₀, Function.Surjective (fderiv ℝ Prod.fst p)} (S : 𝓓'(Ω₀, ℂ)) :
+    compCLMOfSubmersion (μ.prod ν) μ Prod.fst hf hfΩ hsurj S =
+      S.tensorProduct (ofFun O₀ (fun _ ↦ (1 : ℂ)) ν ⊤) hV₀.subset := by
+  refine (tensorProduct_eq _ _ hV₀ fun φ ψ ↦ ?_).symm
+  -- The fibre integral of `φ ⊗ ψ` along the first projection is `(∫ ψ) φ`.
+  have hφψ : fiberIntegralCLM (μ.prod ν) μ Prod.fst hf hfΩ hsurj
+      (prodSMulCLM ψ hV₀.symm.subset φ) = (∫ y, ψ y ∂ν) • φ := by
+    ext x
+    simp [integral_mul_const]
+  rw [compCLMOfSubmersion_apply, hφψ, map_smul,
+    ofFun_apply ((locallyIntegrable_const 1).locallyIntegrableOn _), integral_smul_const]
+  simp [mul_comm]
+
+/-- **Pullback along the second projection** is the tensor product of the constant function `1`
+with the distribution: `snd^* T = 1 ⊗ T`, the pullback being taken with the product measure
+`μ.prod ν` on `E₀ × D₀` and `ν` on `D₀`, and `1` being the distribution of the constant function
+with respect to `μ`. -/
+theorem compCLMOfSubmersion_snd (μ : Measure E₀) [μ.IsAddHaarMeasure] (ν : Measure D₀)
+    [ν.IsAddHaarMeasure] (hV₀ : (V₀ : Set (E₀ × D₀)) = (Ω₀ : Set E₀) ×ˢ (O₀ : Set D₀))
+    {hf : ContDiffOn ℝ ∞ Prod.snd (V₀ : Set (E₀ × D₀))}
+    {hfO : MapsTo Prod.snd (V₀ : Set (E₀ × D₀)) O₀}
+    {hsurj : ∀ p ∈ V₀, Function.Surjective (fderiv ℝ Prod.snd p)} (T : 𝓓'(O₀, ℂ)) :
+    compCLMOfSubmersion (μ.prod ν) ν Prod.snd hf hfO hsurj T =
+      (ofFun Ω₀ (fun _ ↦ (1 : ℂ)) μ ⊤).tensorProduct T hV₀.subset := by
+  refine (tensorProduct_eq _ _ hV₀ fun φ ψ ↦ ?_).symm
+  -- The fibre integral of `φ ⊗ ψ` along the second projection is `(∫ φ) ψ`.
+  have hφψ : fiberIntegralCLM (μ.prod ν) ν Prod.snd hf hfO hsurj
+      (prodSMulCLM ψ hV₀.symm.subset φ) = (∫ x, φ x ∂μ) • ψ := by
+    ext y
+    simp [integral_mul_const, mul_comm]
+  rw [compCLMOfSubmersion_apply, hφψ, map_smul,
+    ofFun_apply ((locallyIntegrable_const 1).locallyIntegrableOn _), integral_smul_const]
+  simp
 
 end Prod
 
