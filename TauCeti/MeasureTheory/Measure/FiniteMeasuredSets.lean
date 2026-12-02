@@ -62,8 +62,8 @@ The quotient is natural in the measure space:
   so is the induced map of the quotients
   (`TauCeti.FiniteMeasuredSets.lipschitzWith_map_restrict`); for
   measurable `A`, intersection with `A` embeds the quotient for `μ.restrict A` isometrically into
-  the quotient for `μ` (`TauCeti.FiniteMeasuredSets.inter`,
-  `TauCeti.FiniteMeasuredSets.isometry_map_inter`).
+  the quotient for `μ` (`TauCeti.FiniteMeasuredSets.ofRestrict`,
+  `TauCeti.FiniteMeasuredSets.isometry_map_ofRestrict`).
 * Completing the measure does not change the quotient: the inclusion of measurable sets into
   null-measurable sets induces an isometric equivalence
   `TauCeti.FiniteMeasuredSets.completionIsometryEquiv μ` with the quotient for `μ.completion`.
@@ -349,41 +349,44 @@ theorem dist_mk_bot (s : FiniteMeasuredSets μ) :
     dist (mk s : SeparationQuotient (FiniteMeasuredSets μ)) ⊥ = μ.real s := by
   rw [← mk_bot, dist_mk_mk, coe_bot, ← bot_eq_empty, symmDiff_bot]
 
-/-- The union of classes modulo null sets is non-expansive in each variable: the distance between
-`a ⊔ b` and `a' ⊔ b'` is at most the sum of the distances between `a` and `a'` and between `b` and
-`b'`. -/
-theorem dist_sup_sup_le (a b a' b' : SeparationQuotient (FiniteMeasuredSets μ)) :
-    dist (a ⊔ b) (a' ⊔ b') ≤ dist a a' + dist b b' := by
+/-- A binary operation on classes that is induced by an operation on representatives satisfying
+`edist (op s t) (op s' t') ≤ edist s s' + edist t t'` satisfies the same bound for the real
+distance of classes. -/
+private theorem dist_op_op_le
+    {op : FiniteMeasuredSets μ → FiniteMeasuredSets μ → FiniteMeasuredSets μ}
+    {op' : SeparationQuotient (FiniteMeasuredSets μ) → SeparationQuotient (FiniteMeasuredSets μ) →
+      SeparationQuotient (FiniteMeasuredSets μ)}
+    (hop : ∀ s t, op' (mk s) (mk t) = mk (op s t))
+    (h : ∀ s t s' t', edist (op s t) (op s' t') ≤ edist s s' + edist t t')
+    (a b a' b' : SeparationQuotient (FiniteMeasuredSets μ)) :
+    dist (op' a b) (op' a' b') ≤ dist a a' + dist b b' := by
   obtain ⟨s, rfl⟩ := surjective_mk a
   obtain ⟨t, rfl⟩ := surjective_mk b
   obtain ⟨s', rfl⟩ := surjective_mk a'
   obtain ⟨t', rfl⟩ := surjective_mk b'
-  simp only [← mk_sup, dist_edist, edist_mk]
-  exact ENNReal.toReal_le_add (edist_sup_sup_le s t s' t') (edist_ne_top _ _) (edist_ne_top _ _)
+  simp only [hop, dist_edist, edist_mk]
+  exact ENNReal.toReal_le_add (h s t s' t') (edist_ne_top _ _) (edist_ne_top _ _)
+
+/-- The union of classes modulo null sets is non-expansive in each variable: the distance between
+`a ⊔ b` and `a' ⊔ b'` is at most the sum of the distances between `a` and `a'` and between `b` and
+`b'`. -/
+theorem dist_sup_sup_le (a b a' b' : SeparationQuotient (FiniteMeasuredSets μ)) :
+    dist (a ⊔ b) (a' ⊔ b') ≤ dist a a' + dist b b' :=
+  dist_op_op_le (fun _ _ ↦ rfl) edist_sup_sup_le a b a' b'
 
 /-- The intersection of classes modulo null sets is non-expansive in each variable: the distance
 between `a ⊓ b` and `a' ⊓ b'` is at most the sum of the distances between `a` and `a'` and between
 `b` and `b'`. -/
 theorem dist_inf_inf_le (a b a' b' : SeparationQuotient (FiniteMeasuredSets μ)) :
-    dist (a ⊓ b) (a' ⊓ b') ≤ dist a a' + dist b b' := by
-  obtain ⟨s, rfl⟩ := surjective_mk a
-  obtain ⟨t, rfl⟩ := surjective_mk b
-  obtain ⟨s', rfl⟩ := surjective_mk a'
-  obtain ⟨t', rfl⟩ := surjective_mk b'
-  simp only [← mk_inf, dist_edist, edist_mk]
-  exact ENNReal.toReal_le_add (edist_inf_inf_le s t s' t') (edist_ne_top _ _) (edist_ne_top _ _)
+    dist (a ⊓ b) (a' ⊓ b') ≤ dist a a' + dist b b' :=
+  dist_op_op_le (fun _ _ ↦ rfl) edist_inf_inf_le a b a' b'
 
 /-- The difference of classes modulo null sets is non-expansive in each variable: the distance
 between `a \ b` and `a' \ b'` is at most the sum of the distances between `a` and `a'` and between
 `b` and `b'`. -/
 theorem dist_sdiff_sdiff_le (a b a' b' : SeparationQuotient (FiniteMeasuredSets μ)) :
-    dist (a \ b) (a' \ b') ≤ dist a a' + dist b b' := by
-  obtain ⟨s, rfl⟩ := surjective_mk a
-  obtain ⟨t, rfl⟩ := surjective_mk b
-  obtain ⟨s', rfl⟩ := surjective_mk a'
-  obtain ⟨t', rfl⟩ := surjective_mk b'
-  simp only [← mk_sdiff, dist_edist, edist_mk]
-  exact ENNReal.toReal_le_add (edist_sdiff_sdiff_le s t s' t') (edist_ne_top _ _) (edist_ne_top _ _)
+    dist (a \ b) (a' \ b') ≤ dist a a' + dist b b' :=
+  dist_op_op_le (fun _ _ ↦ rfl) edist_sdiff_sdiff_le a b a' b'
 
 /-- Union and intersection of classes of finite-measure sets are jointly continuous. -/
 instance : TopologicalLattice (SeparationQuotient (FiniteMeasuredSets μ)) where
@@ -408,9 +411,18 @@ theorem separableSpace_separationQuotient_iff :
 
 /-! ### Induced maps of the quotients -/
 
+/-- An isometry of pseudo-extended metric spaces induces an isometry of their separation
+quotients. -/
+private theorem isometry_separationQuotientMap {X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {f : X → Y} (hf : Isometry f) :
+    Isometry (SeparationQuotient.map f) :=
+  surjective_mk.forall₂.2 fun s t ↦ by
+    simp only [map_mk hf.uniformContinuous, edist_mk, hf.edist_eq]
+
 /-- A uniformly continuous map of finite-measure sets that preserves union induces a map of the
 classes modulo null sets that preserves union. -/
-theorem map_sup {f : FiniteMeasuredSets μ → FiniteMeasuredSets ν} (hf : UniformContinuous f)
+protected theorem map_sup {f : FiniteMeasuredSets μ → FiniteMeasuredSets ν}
+    (hf : UniformContinuous f)
     (h : ∀ s t, f (s ⊔ t) = f s ⊔ f t) (a b : SeparationQuotient (FiniteMeasuredSets μ)) :
     SeparationQuotient.map f (a ⊔ b) = SeparationQuotient.map f a ⊔ SeparationQuotient.map f b := by
   obtain ⟨s, rfl⟩ := surjective_mk a
@@ -419,7 +431,8 @@ theorem map_sup {f : FiniteMeasuredSets μ → FiniteMeasuredSets ν} (hf : Unif
 
 /-- A uniformly continuous map of finite-measure sets that preserves intersection induces a map of
 the classes modulo null sets that preserves intersection. -/
-theorem map_inf {f : FiniteMeasuredSets μ → FiniteMeasuredSets ν} (hf : UniformContinuous f)
+protected theorem map_inf {f : FiniteMeasuredSets μ → FiniteMeasuredSets ν}
+    (hf : UniformContinuous f)
     (h : ∀ s t, f (s ⊓ t) = f s ⊓ f t) (a b : SeparationQuotient (FiniteMeasuredSets μ)) :
     SeparationQuotient.map f (a ⊓ b) = SeparationQuotient.map f a ⊓ SeparationQuotient.map f b := by
   obtain ⟨s, rfl⟩ := surjective_mk a
@@ -428,7 +441,8 @@ theorem map_inf {f : FiniteMeasuredSets μ → FiniteMeasuredSets ν} (hf : Unif
 
 /-- A uniformly continuous map of finite-measure sets that preserves difference induces a map of
 the classes modulo null sets that preserves difference. -/
-theorem map_sdiff {f : FiniteMeasuredSets μ → FiniteMeasuredSets ν} (hf : UniformContinuous f)
+protected theorem map_sdiff {f : FiniteMeasuredSets μ → FiniteMeasuredSets ν}
+    (hf : UniformContinuous f)
     (h : ∀ s t, f (s \ t) = f s \ f t) (a b : SeparationQuotient (FiniteMeasuredSets μ)) :
     SeparationQuotient.map f (a \ b) = SeparationQuotient.map f a \ SeparationQuotient.map f b := by
   obtain ⟨s, rfl⟩ := surjective_mk a
@@ -437,7 +451,8 @@ theorem map_sdiff {f : FiniteMeasuredSets μ → FiniteMeasuredSets ν} (hf : Un
 
 /-- A uniformly continuous map of finite-measure sets that sends `∅` to `∅` induces a map of the
 classes modulo null sets that sends `⊥` to `⊥`. -/
-theorem map_bot {f : FiniteMeasuredSets μ → FiniteMeasuredSets ν} (hf : UniformContinuous f)
+protected theorem map_bot {f : FiniteMeasuredSets μ → FiniteMeasuredSets ν}
+    (hf : UniformContinuous f)
     (h : f ⊥ = ⊥) : SeparationQuotient.map f ⊥ = ⊥ := by
   rw [← mk_bot, map_mk hf, h, mk_bot]
 
@@ -485,9 +500,13 @@ theorem isometry_preimage {f : α → β} (hf : MeasurePreserving f μ ν) :
 modulo null sets. -/
 theorem isometry_map_preimage {f : α → β} (hf : MeasurePreserving f μ ν) :
     Isometry (SeparationQuotient.map fun t : FiniteMeasuredSets ν ↦ t.preimage hf) :=
-  surjective_mk.forall₂.2 fun s t ↦ by
-    simp only [map_mk (isometry_preimage hf).uniformContinuous, edist_mk,
-      (isometry_preimage hf).edist_eq]
+  isometry_separationQuotientMap (isometry_preimage hf)
+
+@[simp]
+theorem map_preimage_mk {f : α → β} (hf : MeasurePreserving f μ ν) (t : FiniteMeasuredSets ν) :
+    SeparationQuotient.map (fun t : FiniteMeasuredSets ν ↦ t.preimage hf) (mk t) =
+      mk (t.preimage hf) :=
+  map_mk (isometry_preimage hf).uniformContinuous t
 
 @[simp]
 theorem map_preimage_sup {f : α → β} (hf : MeasurePreserving f μ ν)
@@ -495,7 +514,7 @@ theorem map_preimage_sup {f : α → β} (hf : MeasurePreserving f μ ν)
     SeparationQuotient.map (fun t : FiniteMeasuredSets ν ↦ t.preimage hf) (a ⊔ b) =
       SeparationQuotient.map (fun t ↦ t.preimage hf) a ⊔
         SeparationQuotient.map (fun t ↦ t.preimage hf) b :=
-  map_sup (isometry_preimage hf).uniformContinuous (preimage_sup · · hf) a b
+  FiniteMeasuredSets.map_sup (isometry_preimage hf).uniformContinuous (preimage_sup · · hf) a b
 
 @[simp]
 theorem map_preimage_inf {f : α → β} (hf : MeasurePreserving f μ ν)
@@ -503,7 +522,7 @@ theorem map_preimage_inf {f : α → β} (hf : MeasurePreserving f μ ν)
     SeparationQuotient.map (fun t : FiniteMeasuredSets ν ↦ t.preimage hf) (a ⊓ b) =
       SeparationQuotient.map (fun t ↦ t.preimage hf) a ⊓
         SeparationQuotient.map (fun t ↦ t.preimage hf) b :=
-  map_inf (isometry_preimage hf).uniformContinuous (preimage_inf · · hf) a b
+  FiniteMeasuredSets.map_inf (isometry_preimage hf).uniformContinuous (preimage_inf · · hf) a b
 
 @[simp]
 theorem map_preimage_sdiff {f : α → β} (hf : MeasurePreserving f μ ν)
@@ -511,12 +530,12 @@ theorem map_preimage_sdiff {f : α → β} (hf : MeasurePreserving f μ ν)
     SeparationQuotient.map (fun t : FiniteMeasuredSets ν ↦ t.preimage hf) (a \ b) =
       SeparationQuotient.map (fun t ↦ t.preimage hf) a \
         SeparationQuotient.map (fun t ↦ t.preimage hf) b :=
-  map_sdiff (isometry_preimage hf).uniformContinuous (preimage_sdiff · · hf) a b
+  FiniteMeasuredSets.map_sdiff (isometry_preimage hf).uniformContinuous (preimage_sdiff · · hf) a b
 
 @[simp]
 theorem map_preimage_bot {f : α → β} (hf : MeasurePreserving f μ ν) :
     SeparationQuotient.map (fun t : FiniteMeasuredSets ν ↦ t.preimage hf) ⊥ = ⊥ :=
-  map_bot (isometry_preimage hf).uniformContinuous (preimage_bot hf)
+  FiniteMeasuredSets.map_bot (isometry_preimage hf).uniformContinuous (preimage_bot hf)
 
 /-! ### Restriction of the measure -/
 
@@ -565,107 +584,125 @@ theorem lipschitzWith_map_restrict (A : Set α) :
       one_mul] using (lipschitzWith_restrict A).edist_le_mul s t
 
 @[simp]
+theorem map_restrict_mk (A : Set α) (s : FiniteMeasuredSets μ) :
+    SeparationQuotient.map (fun s : FiniteMeasuredSets μ ↦ s.restrict A) (mk s) =
+      mk (s.restrict A) :=
+  map_mk (lipschitzWith_restrict A).uniformContinuous s
+
+@[simp]
 theorem map_restrict_sup (A : Set α) (a b : SeparationQuotient (FiniteMeasuredSets μ)) :
     SeparationQuotient.map (fun s : FiniteMeasuredSets μ ↦ s.restrict A) (a ⊔ b) =
       SeparationQuotient.map (fun s ↦ s.restrict A) a ⊔
         SeparationQuotient.map (fun s ↦ s.restrict A) b :=
-  map_sup (lipschitzWith_restrict A).uniformContinuous (restrict_sup · · A) a b
+  FiniteMeasuredSets.map_sup (lipschitzWith_restrict A).uniformContinuous (restrict_sup · · A) a b
 
 @[simp]
 theorem map_restrict_inf (A : Set α) (a b : SeparationQuotient (FiniteMeasuredSets μ)) :
     SeparationQuotient.map (fun s : FiniteMeasuredSets μ ↦ s.restrict A) (a ⊓ b) =
       SeparationQuotient.map (fun s ↦ s.restrict A) a ⊓
         SeparationQuotient.map (fun s ↦ s.restrict A) b :=
-  map_inf (lipschitzWith_restrict A).uniformContinuous (restrict_inf · · A) a b
+  FiniteMeasuredSets.map_inf (lipschitzWith_restrict A).uniformContinuous (restrict_inf · · A) a b
 
 @[simp]
 theorem map_restrict_sdiff (A : Set α) (a b : SeparationQuotient (FiniteMeasuredSets μ)) :
     SeparationQuotient.map (fun s : FiniteMeasuredSets μ ↦ s.restrict A) (a \ b) =
       SeparationQuotient.map (fun s ↦ s.restrict A) a \
         SeparationQuotient.map (fun s ↦ s.restrict A) b :=
-  map_sdiff (lipschitzWith_restrict A).uniformContinuous (restrict_sdiff · · A) a b
+  FiniteMeasuredSets.map_sdiff (lipschitzWith_restrict A).uniformContinuous
+    (restrict_sdiff · · A) a b
 
 @[simp]
 theorem map_restrict_bot (A : Set α) :
     SeparationQuotient.map (fun s : FiniteMeasuredSets μ ↦ s.restrict A) ⊥ = ⊥ :=
-  map_bot (lipschitzWith_restrict A).uniformContinuous (restrict_bot A)
+  FiniteMeasuredSets.map_bot (lipschitzWith_restrict A).uniformContinuous (restrict_bot A)
 
 /-- The trace on a measurable set `A` of a measurable set of finite `μ.restrict A`-measure, as a
 set of finite `μ`-measure. -/
-noncomputable def inter {A : Set α} (s : FiniteMeasuredSets (μ.restrict A)) (hA : MeasurableSet A) :
+noncomputable def ofRestrict {A : Set α} (s : FiniteMeasuredSets (μ.restrict A))
+    (hA : MeasurableSet A) :
     FiniteMeasuredSets μ :=
   .ofMeasurableSet ((s : Set α) ∩ A) (s.measurableSet.inter hA)
     ((Measure.restrict_apply s.measurableSet).symm.trans_ne s.measure_ne_top)
 
 @[simp]
-theorem coe_inter {A : Set α} (s : FiniteMeasuredSets (μ.restrict A)) (hA : MeasurableSet A) :
-    (s.inter hA : Set α) = (s : Set α) ∩ A :=
+theorem coe_ofRestrict {A : Set α} (s : FiniteMeasuredSets (μ.restrict A)) (hA : MeasurableSet A) :
+    (s.ofRestrict hA : Set α) = (s : Set α) ∩ A :=
   (rfl)
 
 @[simp]
-theorem inter_sup {A : Set α} (s t : FiniteMeasuredSets (μ.restrict A)) (hA : MeasurableSet A) :
-    (s ⊔ t).inter hA = s.inter hA ⊔ t.inter hA :=
+theorem ofRestrict_sup {A : Set α} (s t : FiniteMeasuredSets (μ.restrict A))
+    (hA : MeasurableSet A) :
+    (s ⊔ t).ofRestrict hA = s.ofRestrict hA ⊔ t.ofRestrict hA :=
   ext (union_inter_distrib_right _ _ _)
 
 @[simp]
-theorem inter_inf {A : Set α} (s t : FiniteMeasuredSets (μ.restrict A)) (hA : MeasurableSet A) :
-    (s ⊓ t).inter hA = s.inter hA ⊓ t.inter hA :=
+theorem ofRestrict_inf {A : Set α} (s t : FiniteMeasuredSets (μ.restrict A))
+    (hA : MeasurableSet A) :
+    (s ⊓ t).ofRestrict hA = s.ofRestrict hA ⊓ t.ofRestrict hA :=
   ext (inter_inter_distrib_right _ _ _)
 
 @[simp]
-theorem inter_sdiff {A : Set α} (s t : FiniteMeasuredSets (μ.restrict A)) (hA : MeasurableSet A) :
-    (s \ t).inter hA = s.inter hA \ t.inter hA :=
+theorem ofRestrict_sdiff {A : Set α} (s t : FiniteMeasuredSets (μ.restrict A))
+    (hA : MeasurableSet A) :
+    (s \ t).ofRestrict hA = s.ofRestrict hA \ t.ofRestrict hA :=
   ext (inf_sdiff_distrib_right _ _ _)
 
 @[simp]
-theorem inter_bot {A : Set α} (hA : MeasurableSet A) :
-    (⊥ : FiniteMeasuredSets (μ.restrict A)).inter hA = ⊥ :=
+theorem ofRestrict_bot {A : Set α} (hA : MeasurableSet A) :
+    (⊥ : FiniteMeasuredSets (μ.restrict A)).ofRestrict hA = ⊥ :=
   ext (empty_inter A)
 
 /-- Intersection with a measurable set `A` preserves the pseudo-distance between finite-measure sets
 of `μ.restrict A`, taken to finite-measure sets of `μ`. It need not be injective before passing to
-the separation quotient (`TauCeti.FiniteMeasuredSets.isometry_map_inter`). -/
-theorem isometry_inter {A : Set α} (hA : MeasurableSet A) :
-    Isometry fun s : FiniteMeasuredSets (μ.restrict A) ↦ s.inter hA := fun s t ↦ by
-  rw [edist_def, edist_def, coe_inter, coe_inter, ← inter_symmDiff_distrib_right,
+the separation quotient (`TauCeti.FiniteMeasuredSets.isometry_map_ofRestrict`). -/
+theorem isometry_ofRestrict {A : Set α} (hA : MeasurableSet A) :
+    Isometry fun s : FiniteMeasuredSets (μ.restrict A) ↦ s.ofRestrict hA := fun s t ↦ by
+  rw [edist_def, edist_def, coe_ofRestrict, coe_ofRestrict, ← inter_symmDiff_distrib_right,
     Measure.restrict_apply (s.measurableSet.symmDiff t.measurableSet)]
 
 /-- Intersection with a measurable set `A` induces an isometric embedding of the finite-measure
 sets of `μ.restrict A` modulo null sets into those of `μ`. -/
-theorem isometry_map_inter {A : Set α} (hA : MeasurableSet A) :
-    Isometry (SeparationQuotient.map fun s : FiniteMeasuredSets (μ.restrict A) ↦ s.inter hA) :=
-  surjective_mk.forall₂.2 fun s t ↦ by
-    simp only [map_mk (isometry_inter hA).uniformContinuous, edist_mk,
-      (isometry_inter hA).edist_eq]
+theorem isometry_map_ofRestrict {A : Set α} (hA : MeasurableSet A) :
+    Isometry
+      (SeparationQuotient.map fun s : FiniteMeasuredSets (μ.restrict A) ↦ s.ofRestrict hA) :=
+  isometry_separationQuotientMap (isometry_ofRestrict hA)
 
 @[simp]
-theorem map_inter_sup {A : Set α} (hA : MeasurableSet A)
+theorem map_ofRestrict_mk {A : Set α} (hA : MeasurableSet A)
+    (s : FiniteMeasuredSets (μ.restrict A)) :
+    SeparationQuotient.map (fun s : FiniteMeasuredSets (μ.restrict A) ↦ s.ofRestrict hA) (mk s) =
+      mk (s.ofRestrict hA) :=
+  map_mk (isometry_ofRestrict hA).uniformContinuous s
+
+@[simp]
+theorem map_ofRestrict_sup {A : Set α} (hA : MeasurableSet A)
     (a b : SeparationQuotient (FiniteMeasuredSets (μ.restrict A))) :
-    SeparationQuotient.map (fun s : FiniteMeasuredSets (μ.restrict A) ↦ s.inter hA) (a ⊔ b) =
-      SeparationQuotient.map (fun s ↦ s.inter hA) a ⊔
-        SeparationQuotient.map (fun s ↦ s.inter hA) b :=
-  map_sup (isometry_inter hA).uniformContinuous (inter_sup · · hA) a b
+    SeparationQuotient.map (fun s : FiniteMeasuredSets (μ.restrict A) ↦ s.ofRestrict hA) (a ⊔ b) =
+      SeparationQuotient.map (fun s ↦ s.ofRestrict hA) a ⊔
+        SeparationQuotient.map (fun s ↦ s.ofRestrict hA) b :=
+  FiniteMeasuredSets.map_sup (isometry_ofRestrict hA).uniformContinuous (ofRestrict_sup · · hA) a b
 
 @[simp]
-theorem map_inter_inf {A : Set α} (hA : MeasurableSet A)
+theorem map_ofRestrict_inf {A : Set α} (hA : MeasurableSet A)
     (a b : SeparationQuotient (FiniteMeasuredSets (μ.restrict A))) :
-    SeparationQuotient.map (fun s : FiniteMeasuredSets (μ.restrict A) ↦ s.inter hA) (a ⊓ b) =
-      SeparationQuotient.map (fun s ↦ s.inter hA) a ⊓
-        SeparationQuotient.map (fun s ↦ s.inter hA) b :=
-  map_inf (isometry_inter hA).uniformContinuous (inter_inf · · hA) a b
+    SeparationQuotient.map (fun s : FiniteMeasuredSets (μ.restrict A) ↦ s.ofRestrict hA) (a ⊓ b) =
+      SeparationQuotient.map (fun s ↦ s.ofRestrict hA) a ⊓
+        SeparationQuotient.map (fun s ↦ s.ofRestrict hA) b :=
+  FiniteMeasuredSets.map_inf (isometry_ofRestrict hA).uniformContinuous (ofRestrict_inf · · hA) a b
 
 @[simp]
-theorem map_inter_sdiff {A : Set α} (hA : MeasurableSet A)
+theorem map_ofRestrict_sdiff {A : Set α} (hA : MeasurableSet A)
     (a b : SeparationQuotient (FiniteMeasuredSets (μ.restrict A))) :
-    SeparationQuotient.map (fun s : FiniteMeasuredSets (μ.restrict A) ↦ s.inter hA) (a \ b) =
-      SeparationQuotient.map (fun s ↦ s.inter hA) a \
-        SeparationQuotient.map (fun s ↦ s.inter hA) b :=
-  map_sdiff (isometry_inter hA).uniformContinuous (inter_sdiff · · hA) a b
+    SeparationQuotient.map (fun s : FiniteMeasuredSets (μ.restrict A) ↦ s.ofRestrict hA) (a \ b) =
+      SeparationQuotient.map (fun s ↦ s.ofRestrict hA) a \
+        SeparationQuotient.map (fun s ↦ s.ofRestrict hA) b :=
+  FiniteMeasuredSets.map_sdiff (isometry_ofRestrict hA).uniformContinuous
+    (ofRestrict_sdiff · · hA) a b
 
 @[simp]
-theorem map_inter_bot {A : Set α} (hA : MeasurableSet A) :
-    SeparationQuotient.map (fun s : FiniteMeasuredSets (μ.restrict A) ↦ s.inter hA) ⊥ = ⊥ :=
-  map_bot (isometry_inter hA).uniformContinuous (inter_bot hA)
+theorem map_ofRestrict_bot {A : Set α} (hA : MeasurableSet A) :
+    SeparationQuotient.map (fun s : FiniteMeasuredSets (μ.restrict A) ↦ s.ofRestrict hA) ⊥ = ⊥ :=
+  FiniteMeasuredSets.map_bot (isometry_ofRestrict hA).uniformContinuous (ofRestrict_bot hA)
 
 /-! ### Completion of the measure -/
 
@@ -707,9 +744,7 @@ theorem isometry_toCompletion : Isometry (toCompletion (μ := μ)) := fun s t �
 spaces of finite-measure sets modulo null sets. -/
 theorem isometry_map_toCompletion :
     Isometry (SeparationQuotient.map (toCompletion (μ := μ))) :=
-  surjective_mk.forall₂.2 fun s t ↦ by
-    simp only [map_mk isometry_toCompletion.uniformContinuous, edist_mk,
-      isometry_toCompletion.edist_eq]
+  isometry_separationQuotientMap isometry_toCompletion
 
 /-- Every null-measurable set of finite measure agrees almost everywhere with a measurable one. -/
 theorem surjective_map_toCompletion :
@@ -741,24 +776,24 @@ theorem completionIsometryEquiv_mk (s : FiniteMeasuredSets μ) :
 theorem completionIsometryEquiv_sup (a b : SeparationQuotient (FiniteMeasuredSets μ)) :
     completionIsometryEquiv μ (a ⊔ b) =
       completionIsometryEquiv μ a ⊔ completionIsometryEquiv μ b :=
-  map_sup isometry_toCompletion.uniformContinuous toCompletion_sup a b
+  FiniteMeasuredSets.map_sup isometry_toCompletion.uniformContinuous toCompletion_sup a b
 
 @[simp]
 theorem completionIsometryEquiv_inf (a b : SeparationQuotient (FiniteMeasuredSets μ)) :
     completionIsometryEquiv μ (a ⊓ b) =
       completionIsometryEquiv μ a ⊓ completionIsometryEquiv μ b :=
-  map_inf isometry_toCompletion.uniformContinuous toCompletion_inf a b
+  FiniteMeasuredSets.map_inf isometry_toCompletion.uniformContinuous toCompletion_inf a b
 
 @[simp]
 theorem completionIsometryEquiv_sdiff (a b : SeparationQuotient (FiniteMeasuredSets μ)) :
     completionIsometryEquiv μ (a \ b) =
       completionIsometryEquiv μ a \ completionIsometryEquiv μ b :=
-  map_sdiff isometry_toCompletion.uniformContinuous toCompletion_sdiff a b
+  FiniteMeasuredSets.map_sdiff isometry_toCompletion.uniformContinuous toCompletion_sdiff a b
 
 @[simp]
 theorem completionIsometryEquiv_bot :
     completionIsometryEquiv μ (⊥ : SeparationQuotient (FiniteMeasuredSets μ)) = ⊥ :=
-  map_bot isometry_toCompletion.uniformContinuous toCompletion_bot
+  FiniteMeasuredSets.map_bot isometry_toCompletion.uniformContinuous toCompletion_bot
 
 end FiniteMeasuredSets
 
