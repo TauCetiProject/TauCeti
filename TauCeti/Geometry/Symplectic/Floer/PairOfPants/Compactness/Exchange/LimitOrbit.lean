@@ -123,8 +123,9 @@ private theorem exists_inputEnd_exchangePerturbation {c₀ : ℝ} (hc₀ : 0 ≤
         (((le_max_right T₀ 2).trans hT).trans hw) x]
   · rw [hid]
     exact hUS (hTU ζ hζ)
-  · rw [hid, positiveEndChart_mk, hε, one_mul, one_mul, ← one_mul s, ← hε]
-    exact hJe s t x (((le_max_left T₀ 2).trans hT).trans hs)
+  · have h := hJe s t x (((le_max_left T₀ 2).trans hT).trans hs)
+    rw [endChart_eq_positiveEndChart, hε, one_mul] at h
+    rwa [hid]
 
 /-- The translation `w ↦ c₀ + 1 w`, read in real coordinates, adds `(c₀, 0)`. -/
 private theorem realChart_ofReal_add_one_mul (c₀ : ℝ) (z : ℝ × ℝ) :

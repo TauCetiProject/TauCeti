@@ -94,7 +94,8 @@ omit [FiniteDimensional ℝ E] [CompactSpace M] in
 `exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart`. The end structures
 `J_q(t, x)` are uniformly tame with respect to `e` for every `t`, being the structures on one
 compact circle of the end, by periodicity in `t`. On the part `s > T` of the end of `q`, the
-reading `v ∘ A` solves the Floer equation for the datum read through `A`, with finite energy. -/
+reading `v ∘ A` is `C¹` and solves the Floer equation for the datum read through `A`, with finite
+energy. -/
 private theorem endData_realChart_add_mul (hω : ω.IsNondegenerate) {K : ℂ → M → ℂ →L[ℝ] ℝ}
     {H : Puncture → ℝ → M → ℝ} {q : Puncture} {c a : ℂ} (ha : a ≠ 0) {T : ℝ}
     (hKH : ∀ w x, T ≤ q.endSign * (q.endCoord w).re →
@@ -117,6 +118,7 @@ private theorem endData_realChart_add_mul (hω : ω.IsNondegenerate) {K : ℂ �
       (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) v z) ≠ ⊤) :
     (∃ κ > 0, ∀ t x w, κ * ‖mvfderiv I e x w‖ ^ 2 ≤ hω.symplecticFormAt x w (Jq t x w)) ∧
+      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v ∘ realChart fun w ↦ c + a * w) (endRegion q T) ∧
       (∀ z ∈ endRegion q T, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (J (realChart (fun w ↦ c + a * w) z) (v (realChart (fun w ↦ c + a * w) z)))
         (ω.perturbedMFDeriv
@@ -133,7 +135,7 @@ private theorem endData_realChart_add_mul (hω : ω.IsNondegenerate) {K : ℂ �
   set A := realChart fun w ↦ c + a * w
   have hHd (t : ℝ) : MDifferentiable I 𝓘(ℝ) (H q t) :=
     (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero
-  obtain ⟨hmaps, hd, -⟩ :=
+  obtain ⟨hmaps, hd, hcomp⟩ :=
     mapsTo_and_mdifferentiableAt_and_contMDiffOn_comp_realChart_add_mul ha hHd hKH hU hUq le_rfl hv
   -- One circle `s = T + 1` of the end, a compact subset of `U`, carries every structure of the end.
   have hcirc : Continuous fun t : ℝ ↦ A (positiveEndChart q (T + 1, t)) :=
@@ -144,7 +146,7 @@ private theorem endData_realChart_add_mul (hω : ω.IsNondegenerate) {K : ℂ �
   have hJqper : Periodic Jq 1 := fun t ↦ funext fun x ↦ by
     rw [← hJq (T + 1) (t + 1) x (by linarith), ← hJq (T + 1) t x (by linarith),
       positiveEndChart_add_one]
-  refine ⟨⟨κ, hκ, fun t x w ↦ ?_⟩, fun z hz ↦ ?_, ?_⟩
+  refine ⟨⟨κ, hκ, fun t x w ↦ ?_⟩, hcomp, fun z hz ↦ ?_, ?_⟩
   · rw [← hJqper.apply_fract t, ← hJq (T + 1) _ x (by linarith)]
     exact hκQ _ ⟨Int.fract t, ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩, rfl⟩ x w
   · -- On the end the reading solves the Floer equation for the datum read through `A`.
@@ -194,11 +196,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart
         ∀ t, Tendsto (fun n ↦ v (realChart (fun w ↦ c + a * w)
           (endChart q (q.endSign * σ n, t)))) atTop (𝓝 (y t)) := by
   set A := realChart fun w ↦ c + a * w
-  have hHd (t : ℝ) : MDifferentiable I 𝓘(ℝ) (H q t) :=
-    (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero
-  obtain ⟨-, -, hcomp⟩ :=
-    mapsTo_and_mdifferentiableAt_and_contMDiffOn_comp_realChart_add_mul ha hHd hKH hU hUq le_rfl hv
-  obtain ⟨⟨κ, hκ, hJκ⟩, hfl', hEU⟩ :=
+  obtain ⟨⟨κ, hκ, hJκ⟩, hcomp, hfl', hEU⟩ :=
     endData_realChart_add_mul hω ha hKH hHs hU hUq hv hJq hJc hfl hE
   -- On the end the structures are the end structures, which are uniformly tame.
   have htame (z : ℝ × ℝ) (hz : z ∈ endRegion q T) (x : M) (w : TangentSpace I x) :
@@ -386,9 +384,7 @@ private theorem halfCylinder_realChart_add_mul_positiveEndChart [I.Boundaryless]
   set A := realChart fun w ↦ c + a * w
   have hHd (t : ℝ) : MDifferentiable I 𝓘(ℝ) (H q t) :=
     (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable (by norm_num)
-  obtain ⟨-, -, hcomp⟩ :=
-    mapsTo_and_mdifferentiableAt_and_contMDiffOn_comp_realChart_add_mul ha hHd hKH hU hUq le_rfl hv
-  obtain ⟨hκ, hfl', hEU⟩ :=
+  obtain ⟨hκ, hcomp, hfl', hEU⟩ :=
     endData_realChart_add_mul hω ha hKH (hHs.of_le (by norm_num)) hU hUq hv hJq hJc hfl hE
   have hmem (z : ℝ × ℝ) (hz : z ∈ Ioi T ×ˢ (univ : Set ℝ)) :
       positiveEndChart q z ∈ endRegion q T :=
@@ -478,11 +474,9 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart
         hp x' hx' fun _ ↦ mem_univ _)
       hu hper hufl huE
   -- Read with the time `±t` of the end, the orbit of `H'_q` is an orbit of `H_q`.
-  refine ⟨_, mem_periodicSolutions_comp_endSign_mul hx, ?_, fun t ↦ ?_⟩
-  · rw [funext fun s ↦ comp_endChart_eq_comp_positiveEndChart
-      (fun z ↦ e (v (realChart (fun w ↦ c + a * w) z))) q s]
-    exact hconv.comp _
-  · simp only [endChart_eq_positiveEndChart]
-    exact hpt (q.endSign * t)
+  obtain ⟨hy, -, hconv', hpt'⟩ :=
+    mem_periodicSolutions_and_tendstoUniformly_endChart_of_positiveEndChart (σ := id) (B := univ)
+      hx (fun _ ↦ mem_univ _) hconv hpt
+  exact ⟨_, hy, hconv', hpt'⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

@@ -271,7 +271,7 @@ private theorem positiveEndChart_halfCylinder (q : Puncture)
 /-- Transfer a `1`-periodic orbit `x` of `H'_q` in `B` and uniform/pointwise convergence of
 `u(φ'_q(σ i, ·))` to `x` into a `1`-periodic orbit `t ↦ x(±t)` of `H_q` in `B` and convergence of
 the end loops `u(φ_q(±σ i, ·))`. -/
-private theorem mem_periodicSolutions_and_tendstoUniformly_endChart_of_positiveEndChart
+theorem mem_periodicSolutions_and_tendstoUniformly_endChart_of_positiveEndChart
     {ι α : Type*} [UniformSpace α] {f : M → α} {l : Filter ι} {σ : ι → ℝ} {B : Set M}
     {u : ℝ × ℝ → M} {q : Puncture} {x : ℝ → M}
     (hx : x ∈ periodicSolutions
