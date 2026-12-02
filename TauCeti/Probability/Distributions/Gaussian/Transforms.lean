@@ -15,6 +15,7 @@ import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.GeneratingFunction
 import TauCeti.Probability.Moments.Basic
+import TauCeti.Probability.Moments.Determinacy
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
@@ -28,6 +29,8 @@ and computes the corresponding cumulant-generating function. It also computes th
 moment-generating function of a linear combination of independent real Gaussian variables, in
 particular of a linear form `y ⬝ᵥ g` of a vector `g` with independent Gaussian coordinates; this
 is the auxiliary Gaussian integral in the decoupling proof of the Hanson–Wright inequality.
+Since the moment-generating function determines the law, such a linear form is itself a real
+Gaussian variable.
 
 The general results require no norm on the source space. Almost everywhere measurability of
 the functional suffices; the default proof handles continuous functionals when open sets are
@@ -60,6 +63,8 @@ measurable, including sigma algebras larger than the Borel sigma algebra.
   of `∑ i ∈ s, y i * X i` for independent real Gaussian variables `X i`, and
   `TauCeti.Probability.mgf_dotProduct_pi_gaussianReal` specializes it to a linear form under a
   finite product of real Gaussian laws.
+* `TauCeti.Probability.map_dotProduct_pi_gaussianReal` identifies the law of that linear form as
+  the real Gaussian law with the corresponding mean and variance.
 * `TauCeti.Probability.integrable_exp_mul_sum_mul_gaussianReal` says that such a linear
   combination has finite exponential moments of every order, even without independence.
 * `TauCeti.Probability.integral_exp_int_mul_sin_gaussianReal` shows that the sine at frequency
@@ -224,6 +229,19 @@ theorem mgf_dotProduct_pi_gaussianReal {γ : Type*} [Fintype γ] (y μ : γ → 
     iIndepFun_pi fun _ ↦ aemeasurable_id
   simpa only [dotProduct] using (hInd.restrict Finset.univ).mgf_sum_mul_gaussianReal
     (fun l _ ↦ (measurePreserving_eval (fun l ↦ gaussianReal (μ l) (v l)) l).hasLaw) y r
+
+/-- The law of a linear form `g ↦ y ⬝ᵥ g` under a finite product of real Gaussian laws
+`gaussianReal (μ l) (v l)`: a linear combination of independent Gaussian coordinates is Gaussian,
+with mean `y ⬝ᵥ μ` and variance `∑ l, v l * y l ^ 2`. -/
+theorem map_dotProduct_pi_gaussianReal {γ : Type*} [Fintype γ] (y μ : γ → ℝ) (v : γ → ℝ≥0) :
+    (Measure.pi fun l ↦ gaussianReal (μ l) (v l)).map (fun g ↦ y ⬝ᵥ g) =
+      gaussianReal (y ⬝ᵥ μ) (∑ l, v l * ‖y l‖₊ ^ 2) := by
+  -- Both laws have the same moment-generating function, finite on all of `ℝ`.
+  refine (TauCeti.Measure.ext_of_mgf (by simp) (Filter.Eventually.of_forall fun r ↦ ?_)).symm
+  rw [mgf_id_map (by fun_prop), mgf_dotProduct_pi_gaussianReal, mgf_id_gaussianReal]
+  push_cast
+  simp only [Real.norm_eq_abs, sq_abs]
+  ring_nf
 
 /-- The sine at frequency `2π` is orthogonal under the standard Gaussian law to every
 exponential with an integer exponent. -/
