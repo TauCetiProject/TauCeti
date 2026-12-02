@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import Mathlib.Topology.Algebra.Module.Complement
+public import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
 public import TauCeti.Analysis.Sobolev.Strip.Jet
 import Mathlib.Analysis.Normed.Lp.SmoothApprox
 import TauCeti.Analysis.Fredholm.Stabilization
@@ -33,6 +34,10 @@ every finite `p`.
   for `|s|` large are dense, as they contain the smooth compactly supported ones
   (`MeasureTheory.Lp.dense_hasCompactSupport_contDiff`), so this follows from the general
   `ContinuousLinearMap.IsFredholm.exists_le_isTopCompl_rightInverse_coprod_of_dense`.
+* **Gluing Fredholm pieces.** For two first-order operators `D₁`, `D₂` over the strip with
+  matching ends, Fredholm on `jetClosure p S`, such stabilizers `S₁` and `S₂` stabilize every glued
+  operator `D_R` with a long neck, with right inverses of `D_R ⊕ j_R` bounded independently of `R`
+  (`exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff_of_isFredholm`).
 
 ## References
 
@@ -157,3 +162,53 @@ theorem IsFredholm.exists_isTopCompl_forall_ae_eq_zero {D : E →L[ℝ] Lp W p s
   exact ⟨S, hS, inferInstance, ⟨T, fun η hη ↦ mem_vanishingLp_iff.1 (hT hη)⟩, Q, hQ⟩
 
 end ContinuousLinearMap
+
+namespace TauCeti.StripSobolev
+
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
+  [NormedAddCommGroup W] [NormedSpace ℝ W] [CompleteSpace W] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {S : Submodule ℝ (ℝ × ℝ → V)} [HasLpJets p S] [IsTranslationInvariant S] [IsCutoffInvariant S]
+
+/-- **Stabilized linear gluing of Fredholm pieces.** Let `D₁` and `D₂` be first-order operators
+over the strip, from `jetClosure p S` to `Lᵖ`, `p ≠ ∞`, with essentially bounded coefficient fields
+`M₁` and `M₂` whose ends match, and suppose that `D₁` and `D₂` are Fredholm. There are
+finite-dimensional stabilizers `S₁` and `S₂`, topological complements of the ranges of `D₁` and
+`D₂`, whose sections vanish for `s > T` and for `s < -T` respectively, such that the stabilized
+operators `(ξ, σ) ↦ Dᵢ ξ + σ` have bounded linear right inverses `Qᵢ`, and for every sufficiently
+long neck the glued operator `D_R`, stabilized by the translates `j_R` of `S₁` and `S₂` to the two
+ends of the neck (`TauCeti.StripSobolev.gluedStabilizer`), has a bounded linear right inverse of
+norm at most `4 (‖Q₁‖ + ‖Q₂‖)`. -/
+theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff_of_isFredholm
+    (hp : p ≠ ∞) {M₁ M₂ : ℝ × ℝ → V × V × V →L[ℝ] W}
+    {M : ℝ → V × V × V →L[ℝ] W} (hM₁ : MemLp M₁ ∞ stripMeasure) (hM₂ : MemLp M₂ ∞ stripMeasure)
+    (h₁ : TendstoUniformlyOn (Function.curry M₁) M atTop (Icc 0 1))
+    (h₂ : TendstoUniformlyOn (Function.curry M₂) M atBot (Icc 0 1))
+    (hD₁ : ((jetOperator p stripMeasure M₁).comp (jetClosure p S).subtypeL).IsFredholm)
+    (hD₂ : ((jetOperator p stripMeasure M₂).comp (jetClosure p S).subtypeL).IsFredholm) :
+    ∃ S₁ S₂ : Submodule ℝ (Lp W p stripMeasure),
+      S₁.IsTopCompl ((jetOperator p stripMeasure M₁).comp (jetClosure p S).subtypeL).range ∧
+      S₂.IsTopCompl ((jetOperator p stripMeasure M₂).comp (jetClosure p S).subtypeL).range ∧
+      FiniteDimensional ℝ S₁ ∧ FiniteDimensional ℝ S₂ ∧
+      ∃ T : ℝ, (∀ σ, ∀ᵐ z ∂stripMeasure, T < z.1 → S₁.subtypeL σ z = 0) ∧
+        (∀ σ, ∀ᵐ z ∂stripMeasure, z.1 < -T → S₂.subtypeL σ z = 0) ∧
+      ∃ (Q₁ : Lp W p stripMeasure →L[ℝ] jetClosure p S × S₁)
+        (Q₂ : Lp W p stripMeasure →L[ℝ] jetClosure p S × S₂),
+        (((jetOperator p stripMeasure M₁).comp (jetClosure p S).subtypeL).coprod
+            S₁.subtypeL).comp Q₁ = ContinuousLinearMap.id ℝ _ ∧
+        (((jetOperator p stripMeasure M₂).comp (jetClosure p S).subtypeL).coprod
+            S₂.subtypeL).comp Q₂ = ContinuousLinearMap.id ℝ _ ∧
+        ∃ R₀ : ℝ, ∀ R ≥ R₀, ∃ Q : Lp W p stripMeasure →L[ℝ] jetClosure p S × (S₁ × S₂),
+          (((jetOperator p stripMeasure
+              (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))).comp
+              (jetClosure p S).subtypeL).coprod (gluedStabilizer S₁.subtypeL S₂.subtypeL R)).comp
+              Q = ContinuousLinearMap.id ℝ _ ∧
+            ‖Q‖ ≤ 4 * (‖Q₁‖ + ‖Q₂‖) := by
+  obtain ⟨S₁, hc₁, hS₁, ⟨T₁, hT₁⟩, Q₁, hQ₁⟩ := hD₁.exists_isTopCompl_forall_ae_eq_zero hp
+  obtain ⟨S₂, hc₂, hS₂, ⟨T₂, hT₂⟩, Q₂, hQ₂⟩ := hD₂.exists_isTopCompl_forall_ae_eq_zero hp
+  have hι₁ := ae_subtypeL_eq_zero_of_lt hT₁ (le_max_left T₁ T₂)
+  have hι₂ := ae_subtypeL_eq_zero_of_lt_neg hT₂ (le_max_right T₁ T₂)
+  exact ⟨S₁, S₂, hc₁, hc₂, hS₁, hS₂, _, hι₁, hι₂, Q₁, Q₂, hQ₁, hQ₂,
+    exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff hM₁ hM₂ h₁ h₂ hι₁ hι₂ hQ₁
+      hQ₂⟩
+
+end TauCeti.StripSobolev

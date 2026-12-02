@@ -58,7 +58,10 @@ follows, since a surjective stabilization by a finite-dimensional space `Λ` has
 `ind D + dim Λ` and kernel `E`, so that `ind D = dim E - dim Λ`
 (`ContinuousLinearMap.index_eq_finrank_ker_coprod_sub_of_surjective`).
 Stabilizers complementing the range, whose sections vanish for `|s|` large, exist for every
-Fredholm piece (`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero`).
+Fredholm piece (`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero`), and their
+translates stabilize the glued operators of two Fredholm pieces with uniformly bounded right
+inverses
+(`exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff_of_isFredholm`).
 
 The two inequalities between `dim E_R` and `dim E₁ + dim E₂` come from two injective linear maps.
 Write `β = neckCutoff (-(2 / R))` for the cutoff equal to `1` on `s ≤ 0` and to `0` on `s ≥ R / 2`.
@@ -1280,10 +1283,9 @@ theorem exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq
           (jetClosure p S).subtypeL).index =
         ((jetOperator p stripMeasure M₁).comp (jetClosure p S).subtypeL).index +
           ((jetOperator p stripMeasure M₂).comp (jetClosure p S).subtypeL).index := by
-  obtain ⟨S₁, -, hS₁, ⟨T₁, hT₁⟩, Q₁, hQ₁⟩ := hD₁.exists_isTopCompl_forall_ae_eq_zero hp
-  obtain ⟨S₂, -, hS₂, ⟨T₂, hT₂⟩, Q₂, hQ₂⟩ := hD₂.exists_isTopCompl_forall_ae_eq_zero hp
-  have hι₁ := ae_subtypeL_eq_zero_of_lt hT₁ (le_max_left T₁ T₂)
-  have hι₂ := ae_subtypeL_eq_zero_of_lt_neg hT₂ (le_max_right T₁ T₂)
+  obtain ⟨S₁, S₂, -, -, hS₁, hS₂, T, hι₁, hι₂, Q₁, Q₂, hQ₁, hQ₂, R₁, hR₁⟩ :=
+    exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff_of_isFredholm hp hM₁ hM₂
+      h₁ h₂ hD₁ hD₂
   have := hD₁.finite_ker
   have := hD₂.finite_ker
   have := (hD₁.coprod_of_finiteDimensional S₁.subtypeL).finite_ker
@@ -1291,8 +1293,6 @@ theorem exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq
   obtain ⟨R₀, hR₀⟩ :=
     exists_forall_ge_finiteDimensional_and_finrank_ker_coprod_jetOperator_gluedCoeff_eq
       hp hM₁ hM₂ h₁ h₂ hι₁ hι₂ hQ₁ hQ₂
-  obtain ⟨R₁, hR₁⟩ := exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff hM₁ hM₂
-    h₁ h₂ hι₁ hι₂ hQ₁ hQ₂
   refine ⟨max R₀ R₁, fun R hR ↦ ?_⟩
   obtain ⟨hfin, hrank⟩ := hR₀ R (le_of_max_le_left hR)
   obtain ⟨Q, hQ, -⟩ := hR₁ R (le_of_max_le_right hR)
@@ -1337,12 +1337,9 @@ theorem exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_norm_sub_jetOpera
         P.index = ((jetOperator p stripMeasure M₁).comp (jetClosure p S).subtypeL).index +
           ((jetOperator p stripMeasure M₂).comp (jetClosure p S).subtypeL).index := by
   -- The stabilized glued operators have right inverses bounded by `C`, independently of `R`.
-  obtain ⟨S₁, -, hS₁, ⟨T₁, hT₁⟩, Q₁, hQ₁⟩ := hD₁.exists_isTopCompl_forall_ae_eq_zero hp
-  obtain ⟨S₂, -, hS₂, ⟨T₂, hT₂⟩, Q₂, hQ₂⟩ := hD₂.exists_isTopCompl_forall_ae_eq_zero hp
-  have hι₁ := ae_subtypeL_eq_zero_of_lt hT₁ (le_max_left T₁ T₂)
-  have hι₂ := ae_subtypeL_eq_zero_of_lt_neg hT₂ (le_max_right T₁ T₂)
-  obtain ⟨R₀, hR₀⟩ := exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff hM₁ hM₂
-    h₁ h₂ hι₁ hι₂ hQ₁ hQ₂
+  obtain ⟨S₁, S₂, -, -, _, _, -, -, -, Q₁, Q₂, -, -, R₀, hR₀⟩ :=
+    exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff_of_isFredholm hp hM₁ hM₂
+      h₁ h₂ hD₁ hD₂
   set C := 4 * (‖Q₁‖ + ‖Q₂‖)
   obtain ⟨R₁, hR₁⟩ :=
     exists_forall_ge_isFredholm_and_index_jetOperator_gluedCoeff_eq hp hM₁ hM₂ h₁ h₂ hD₁ hD₂
