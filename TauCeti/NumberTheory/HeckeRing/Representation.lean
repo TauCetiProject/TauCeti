@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Coset
-public import TauCeti.NumberTheory.HeckeRing.Basic
+public import TauCeti.NumberTheory.HeckeRing.Multiplication
+import TauCeti.NumberTheory.HeckeRing.Associativity
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Normalizer
 import TauCeti.RepresentationTheory.HeckeOperator
 
@@ -74,6 +76,8 @@ restricts to a map from `Γ₂`-invariants to `Γ₁`-invariants, sending `v` to
   `Γ`-invariant map is `q ∘ ρ(g)`.
 * `HeckeCoset.invariantsHecke_apply` and `HeckeCoset.invariantsHecke_eq_sum_of_isCosetSystem`:
   the sum formulas on invariants using canonical or arbitrary left coset representatives.
+* `HeckeCoset.invariantsHecke_comp`: composition on invariants is given by the mixed-level
+  product `HeckeCosetModule.mul`.
 
 ## References
 
@@ -103,7 +107,7 @@ variable {R G V : Type*} [CommRing R] [Group G] [AddCommGroup V] [Module R V]
 /-- For a finite decomposition `D = ⊔ᵢ bᵢΓ₂`, the Hecke operator sends a `Γ₂`-invariant
 vector `v` to the `Γ₁`-invariant sum of `ρ(bᵢ)v`. -/
 noncomputable def invariantsHecke (D : HeckeCoset Δ Γ₁ Γ₂)
-    [Finite (DecompQuotient Γ₁ Γ₂ (D.rep : G))] (ρ : Representation R G V) :
+    [hfin : Finite (DecompQuotient Γ₁ Γ₂ (D.rep : G))] (ρ : Representation R G V) :
     invariants (ρ.comp Γ₂.subtype) →ₗ[R] invariants (ρ.comp Γ₁.subtype) :=
   let f := (doubleCoset (D.rep : G) Γ₁ Γ₂).indicator (1 : G → R)
   ((ρ.heckeOperator Γ₂ f).comp (invariants (ρ.comp Γ₂.subtype)).subtype).codRestrict _
@@ -114,18 +118,11 @@ noncomputable def invariantsHecke (D : HeckeCoset Δ Γ₁ Γ₂)
       have hleft (k : Γ₁) (x : G) : (1 : Γ₁ →* R) k * f (k * x) = f x := by
         rw [MonoidHom.one_apply, one_mul]
         exact indicator_doubleCoset_mul_left (D.rep : G) x k.property
-      have h := Subgroup.isCosetSystem_out_mul Γ₁ Γ₂ (D.rep : G)
-      have hrange := (Subgroup.isCosetSystem_iff_injective_and_range_eq.mp h).2
-      have hfin : (Function.support fun q : G ⧸ Γ₂ ↦ f q.out).Finite := by
-        refine (Set.finite_range (fun i : DecompQuotient Γ₁ Γ₂ (D.rep : G) ↦
-          (((i.out : G) * D.rep : G) : G ⧸ Γ₂))).subset ?_
-        intro q hq
-        rw [hrange]
-        exact ⟨q.out, Set.mem_of_indicator_ne_zero hq, QuotientGroup.out_eq' q⟩
       have hv : (v : V) ∈ weightSpace (ρ.comp Γ₂.subtype) 1 := by
         simpa only [weightSpace_one] using v.property
       rw [← weightSpace_one (ρ.comp Γ₁.subtype)]
-      exact heckeOperator_apply_mem_weightSpace hright hfin hleft hv
+      exact heckeOperator_apply_mem_weightSpace hright
+        (Subgroup.finite_support_doubleCoset_indicator Γ₁ Γ₂ (D.rep : G)) hleft hv
 
 variable (D : HeckeCoset Δ Γ₁ Γ₂) (ρ : Representation R G V)
 
@@ -157,6 +154,56 @@ theorem invariantsHecke_apply [Fintype (DecompQuotient Γ₁ Γ₂ (D.rep : G))]
     (D.invariantsHecke ρ v : V) =
       ∑ i : DecompQuotient Γ₁ Γ₂ (D.rep : G), ρ ((i.out : G) * D.rep) (v : V) :=
   D.invariantsHecke_eq_sum_of_isCosetSystem ρ (Subgroup.isCosetSystem_out_mul Γ₁ Γ₂ _) v
+
+section Composition
+
+variable {Γ₃ : Subgroup G} [IsHeckeTriple Δ Γ₁ Γ₂] [IsHeckeTriple Δ Γ₂ Γ₃]
+
+/-- For composable Hecke cosets `D₁` and `D₂`, the mixed-level product acts on
+`Γ₃`-invariants by first applying `D₂.invariantsHecke ρ`, then `D₁.invariantsHecke ρ`.
+The coefficients of `HeckeCosetModule.mul` weight the output operators. -/
+theorem invariantsHecke_comp (D₁ : HeckeCoset Δ Γ₁ Γ₂) (D₂ : HeckeCoset Δ Γ₂ Γ₃)
+    (ρ : Representation R G V) :
+    (D₁.invariantsHecke ρ).comp (D₂.invariantsHecke ρ) =
+      (HeckeCosetModule.mul R (HeckeCosetModule.single R D₁ 1) (HeckeCosetModule.single R D₂ 1)).sum
+        (fun E c ↦ c • E.invariantsHecke (hfin := by
+          have : IsHeckeTriple Δ Γ₁ Γ₃ := IsHeckeTriple.trans (H₂ := Γ₂)
+          infer_instance) ρ) := by
+  classical
+  have : IsHeckeTriple Δ Γ₁ Γ₃ := IsHeckeTriple.trans (H₂ := Γ₂)
+  let a (i : DecompQuotient Γ₁ Γ₂ (D₁.rep : G)) : G := (i.out : G) * D₁.rep
+  let f (E : HeckeCoset Δ Γ₁ Γ₃) : G → R :=
+    (doubleCoset (E.rep : G) Γ₁ Γ₃).indicator (1 : G → R)
+  let g : G → R := (doubleCoset (D₂.rep : G) Γ₂ Γ₃).indicator (1 : G → R)
+  let P := HeckeCosetModule.mul R (HeckeCosetModule.single R D₁ 1) (HeckeCosetModule.single R D₂ 1)
+  have hg (x k : G) (hk : k ∈ Γ₃) : g (x * k) = g x :=
+    indicator_doubleCoset_mul_right (D₂.rep : G) x hk
+  have hgfin : (Function.support fun q : G ⧸ Γ₃ ↦ g q.out).Finite :=
+    Subgroup.finite_support_doubleCoset_indicator Γ₂ Γ₃ (D₂.rep : G)
+  ext v : 1
+  apply Subtype.ext
+  have hv : (v : V) ∈ weightSpace (ρ.comp Γ₃.subtype) 1 := by
+    simpa only [weightSpace_one] using v.property
+  have hconv : (fun x ↦ ∑ i, g ((a i)⁻¹ * x)) =
+      (fun x ↦ ∑ E ∈ P.support, P E * f E x) := funext (sum_indicator_mul D₁ D₂)
+  have hcomp : ((D₁.invariantsHecke ρ).comp (D₂.invariantsHecke ρ) v : V) =
+      ρ.heckeOperator Γ₃ (fun x ↦ ∑ i, g ((a i)⁻¹ * x)) v := by
+    have hsum : ρ.heckeOperator Γ₃ (fun x ↦ ∑ i, g ((a i)⁻¹ * x)) =
+        ∑ i, ρ.heckeOperator Γ₃ (fun x ↦ g ((a i)⁻¹ * x)) := by
+      simpa only [one_mul, one_smul] using
+        heckeOperator_sum (ρ := ρ) Finset.univ (fun _ ↦ (1 : R)) (fun i x ↦ g ((a i)⁻¹ * x))
+          (fun i _ ↦ QuotientGroup.finite_support_comp_inv_mul hg hgfin (a i))
+    rw [LinearMap.comp_apply, invariantsHecke_apply, hsum]
+    simp only [LinearMap.sum_apply,
+      heckeOperator_apply_comp_inv_mul hg hgfin hv, invariantsHecke,
+      LinearMap.codRestrict_apply, LinearMap.comp_apply, Submodule.subtype_apply, a, g]
+  rw [hcomp, hconv, heckeOperator_sum _ _ _ fun E _ ↦
+    Subgroup.finite_support_doubleCoset_indicator Γ₁ Γ₃ (E.rep : G)]
+  simp only [HeckeCosetModule.sum_def, LinearMap.sum_apply, LinearMap.smul_apply, Submodule.coe_sum,
+    Submodule.coe_smul, invariantsHecke, LinearMap.codRestrict_apply, LinearMap.comp_apply,
+    Submodule.subtype_apply, f, P]
+
+end Composition
 
 end Invariants
 
