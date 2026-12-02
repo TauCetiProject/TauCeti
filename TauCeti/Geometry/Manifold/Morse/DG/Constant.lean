@@ -30,7 +30,7 @@ integral Morse complex
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseComplexConstantIso`).
 
 So DG Morse homology with trivial coefficients `R` is integral Morse homology with coefficients in
-`R`, through the grading bridge `C^{-n} = C_n`: in degree `-n` it is the integral Morse homology of
+`R`, through the grading `C^{-n} = C_n`: in degree `-n` it is the integral Morse homology of
 degree `n` (`IsMorseSmale.dgMorseComplexConstantHomologyIso`). The integral Morse boundary squares
 to zero as soon as such a chain system exists
 (`IsMorseSmale.signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_twistingChainSystem`), so
@@ -41,7 +41,9 @@ the integral Morse complex is defined.
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
 * `dgMorseComplexConstantIso`: the DG Morse complex with trivial coefficients `R` is the integral
-  Morse complex extended along `n ↦ -n`.
+  Morse complex extended along `n ↦ -n`, with components described by
+  `dgMorseComplexConstantIso_hom_f` and
+  `twistedCochainComplexXEquiv_dgMorseComplexConstantIso_inv_f`.
 * `dgMorseComplexConstantHomologyIso`: its homology.
 * `signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_twistingChainSystem`: a signed twisting
   chain system makes the integral Morse boundary square to zero.
@@ -91,10 +93,7 @@ include hS in
 /-- **`∂² = 0` for the integral Morse boundary from a signed twisting chain system.** Under the
 Morse–Smale condition, if a twisting chain system `S` with coefficients in `R`, graded by the Morse
 index, gives each trajectory between critical points of consecutive index its sign for the
-orientations `𝔬`, then the integral Morse boundary with coefficients in `R` squares to zero. It is
-the Morse boundary with coefficients in the constant local system `R`, which is the twisted
-differential of the Barraud–Cornea cocycle of `S` evaluated into a point, and squares to zero by
-the twisting equation. -/
+orientations `𝔬`, then the integral Morse boundary with coefficients in `R` squares to zero. -/
 theorem signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_twistingChainSystem :
     hX.signedMorseBoundary 𝔬 hf R ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0 := by
   refine LinearMap.ext fun c ↦ Finsupp.ext fun q ↦ ?_
@@ -104,8 +103,10 @@ theorem signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_twistingChainSys
           ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj (ModuleCat.of R R)) hf
           (fun p ↦ c p) :=
     fun c ↦ funext fun q ↦ (h.twistedMorseBoundary_constant_eq_signedMorseBoundary hf c q).symm
-  -- The Morse boundary with constant coefficients is the one with coefficients in the pullback of
-  -- the constant system along the map to a point, which squares to zero.
+  -- The integral Morse boundary is the Morse boundary with constant coefficients, which is the one
+  -- with coefficients in the pullback of the constant system along the map to a point: the twisted
+  -- differential of the Barraud–Cornea cocycle of `S` evaluated into a point, which squares to zero
+  -- by the twisting equation.
   have h0 : hX.twistedMorseBoundary 𝔬
       ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj (ModuleCat.of R R)) hf
       (hX.twistedMorseBoundary 𝔬
@@ -135,6 +136,65 @@ noncomputable def dgMorseComplexConstantIso :
   -- The pullback along `θ` of the constant system is the constant system on `M`
   -- (`TauCeti.LocalCoefficientSystem.pullbackConstantIso` is the identity).
   h.dgMorseComplexClassicalIso hf hdense hθ hc S 𝔬 hS _ ≪≫ h.twistedMorseComplexConstantIso _
+
+/-- In degree `-n`, the inverse of `dgMorseComplexConstantIso` sends a function on the critical
+points of index `n`, in the term of degree `-n` of the extended integral Morse complex, to the chain
+of the DG Morse complex given by its values, extended by zero to the other critical points. -/
+theorem twistedCochainComplexXEquiv_dgMorseComplexConstantIso_inv_f (n : ℕ)
+    (g : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ R) :
+    (twistedCochainComplexXEquiv (hX.barraudCorneaCocycle hf hdense hθ hc S).mem_graded
+        (hX.barraudCorneaCocycle hf hdense hθ hc S).twisting (isDGRightModule_fiber _) (-(n : ℤ))
+        (((h.dgMorseComplexConstantIso hf hdense hθ hc S 𝔬 hS).inv.f (-(n : ℤ))).hom
+          ((((hX.signedMorseComplex 𝔬 hf R
+            (h.signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_twistingChainSystem hf
+              hdense hc S 𝔬 hS)).extendXIso ComplexShape.embeddingDownNat (i := n) rfl).inv).hom
+            g)) :
+        criticalPoints 𝓘(ℝ, E) f →
+          ((LocalCoefficientSystem.constantFunctor Y).obj (ModuleCat.of R R)).obj
+            (FundamentalGroupoid.mk y₀)) =
+      fun p ↦ g.mapDomain Subtype.val p := by
+  have key := h.twistedCochainComplexXEquiv_dgMorseComplexClassicalIso_inv_f hf hdense hθ hc S 𝔬
+    hS ((LocalCoefficientSystem.constantFunctor Y).obj (ModuleCat.of R R)) (-(n : ℤ))
+    (h.twistedMorseComplexConstantXEquiv
+      (h.signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_twistingChainSystem hf hdense hc S
+        𝔬 hS) n g)
+  rw [← twistedMorseComplexConstantIso_inv_f] at key
+  refine key.trans (funext fun p ↦ ?_)
+  rw [criticalPointsFiberTransportEquiv_symm_apply, twistedMorseComplexConstantIso_inv_f]
+  simp only [LocalCoefficientSystem.transport_constantFunctor]
+  -- The inverse of the transport `LinearEquiv.refl` in the constant system is the identity, and
+  -- the pullback along `θ` of the constant system is the constant system on `M`, both by
+  -- definition (`TauCeti.LocalCoefficientSystem.pullbackConstantIso` is the identity); the fibres
+  -- are `R` only up to unfolding `constantFunctor`, so this is applied in term mode.
+  exact (congrFun (twistedMorseComplexToChains_apply (-(n : ℤ)) _).symm p).trans
+    (congrFun (twistedMorseComplexToChains_twistedMorseComplexConstantXEquiv h _ n g) p)
+
+/-- In degree `-n`, the isomorphism `dgMorseComplexConstantIso` sends a chain of the DG Morse
+complex with trivial coefficients `R` whose family of values (`twistedCochainComplexXEquiv`) is a
+function `g` on the critical points of index `n`, extended by zero to the other critical points, to
+`g`, in the term of degree `-n` of the extended integral Morse complex. -/
+theorem dgMorseComplexConstantIso_hom_f (n : ℕ)
+    (x : (hX.dgMorseComplex hf hdense hθ hc S
+      (classicalDGLocalSystem y₀ ((LocalCoefficientSystem.constantFunctor Y).obj
+        (ModuleCat.of R R)))).X (-(n : ℤ)))
+    (g : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ R)
+    (hx : (twistedCochainComplexXEquiv (hX.barraudCorneaCocycle hf hdense hθ hc S).mem_graded
+        (hX.barraudCorneaCocycle hf hdense hθ hc S).twisting (isDGRightModule_fiber _) (-(n : ℤ))
+        x :
+        criticalPoints 𝓘(ℝ, E) f →
+          ((LocalCoefficientSystem.constantFunctor Y).obj (ModuleCat.of R R)).obj
+            (FundamentalGroupoid.mk y₀)) =
+      fun p ↦ g.mapDomain Subtype.val p) :
+    ((h.dgMorseComplexConstantIso hf hdense hθ hc S 𝔬 hS).hom.f (-(n : ℤ))).hom x =
+      (((hX.signedMorseComplex 𝔬 hf R
+        (h.signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_twistingChainSystem hf hdense
+          hc S 𝔬 hS)).extendXIso ComplexShape.embeddingDownNat (i := n) rfl).inv).hom g := by
+  -- The chain `x` is the image of `g` under the inverse isomorphism.
+  obtain rfl := (twistedCochainComplexXEquiv _ _ _ _).injective (Subtype.ext (hx.trans
+    (h.twistedCochainComplexXEquiv_dgMorseComplexConstantIso_inv_f hf hdense hθ hc S 𝔬 hS n
+      g).symm))
+  rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f, Iso.inv_hom_id,
+    HomologicalComplex.id_f, ModuleCat.id_apply]
 
 /-- **DG Morse homology with trivial coefficients is integral Morse homology.** Under the
 hypotheses of `dgMorseComplexConstantIso`, the DG Morse homology of degree `-n` with coefficients

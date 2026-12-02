@@ -28,7 +28,7 @@ complexes with coefficients in a ring `R` are defined from these data:
   index `n`, with the signed count of trajectories as differential.
 
 This file identifies the first, for the constant local system with fibre `R`, with the second
-extended along `n ↦ -n` (`ComplexShape.embeddingDownNat`), the grading bridge `C^{-n} = C_n`
+extended along `n ↦ -n` (`ComplexShape.embeddingDownNat`), the regrading `C^{-n} = C_n`
 between cohomological and homological degrees. The twisted boundary with constant coefficients is
 the signed boundary (`IsMorseSmale.twistedMorseBoundary_constant_eq_signedMorseBoundary`), so:
 
@@ -59,7 +59,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 * `twistedMorseComplexConstantXEquiv`: the chains of degree `-n` with constant coefficients are the
   `R`-valued functions on the critical points of index `n`.
 * `twistedMorseComplexConstantIso`: the Morse complex with constant coefficients is the extension of
-  the integral Morse complex along `n ↦ -n`.
+  the integral Morse complex along `n ↦ -n`, with components described by
+  `twistedMorseComplexConstantIso_hom_f` and `twistedMorseComplexConstantIso_inv_f`.
 * `twistedMorseComplexConstantHomologyIso`: its homology.
 
 ## References
@@ -115,6 +116,9 @@ theorem twistedMorseBoundary_comp_twistedMorseBoundary_constant_eq_zero
     hc ▸ funext (h.twistedMorseBoundary_constant_eq_signedMorseBoundary hf C)
   rw [LinearMap.comp_apply, hC, h.twistedMorseBoundary_constant_eq_signedMorseBoundary hf,
     ← LinearMap.comp_apply, hsq]
+  simp only [LinearMap.zero_apply, Finsupp.coe_zero, Pi.zero_apply]
+  -- The zero of `R` is the zero of the fibre `((constantFunctor _).obj (ModuleCat.of R R)).obj _`,
+  -- which is `R` by definition.
   rfl
 
 variable {hf}
@@ -199,7 +203,11 @@ noncomputable def twistedMorseComplexConstantXEquiv (n : ℕ) :
       simp only [LinearMap.toFun_eq_coe, LinearMap.coe_comp, Function.comp_apply,
         twistedMorseComplexToChains_ofChains, twistedMorseGradingProj_apply, neg_neg, Nat.cast_inj]
       split_ifs with hp
-      · exact (toConstantChains_apply_val _ ⟨p, hp⟩).trans rfl
+      · -- The right side of `toConstantChains_apply_val` is the value at `p` of the function
+        -- `fun p ↦ twistedMorseComplexToChains _ _ x p`, by `Finsupp.subtypeDomain_apply` and
+        -- `Finsupp.coe_equivFunOnFinite_symm`; these rewrite only up to the definitional
+        -- identification of the fibres of the constant system with `R`.
+        exact toConstantChains_apply_val _ ⟨p, hp⟩
       · refine (mem_twistedMorseGrading_iff.1 (twistedMorseComplexToChains_mem _ x) p ?_).symm
         rwa [neg_neg, Ne, Nat.cast_inj] }
 
@@ -213,7 +221,20 @@ theorem twistedMorseComplexToChains_twistedMorseComplexConstantXEquiv (n : ℕ)
   simp only [twistedMorseComplexConstantXEquiv, LinearEquiv.coe_mk, LinearMap.coe_comp,
     Function.comp_apply, twistedMorseComplexToChains_ofChains,
     twistedMorseGradingProj_of_mem (toConstantChains_mem g)]
-  rfl
+  exact funext (toConstantChains_apply n g)
+
+/-- At a critical point of index `n`, the function corresponding to a chain of degree `-n` with
+constant coefficients is the value of the chain. -/
+theorem twistedMorseComplexConstantXEquiv_symm_apply (n : ℕ)
+    (x : (hX.twistedMorseComplex 𝔬
+      ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj (ModuleCat.of R R)) hf
+      (h.twistedMorseBoundary_comp_twistedMorseBoundary_constant_eq_zero hf hsq)).X (-(n : ℤ)))
+    (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n}) :
+    (h.twistedMorseComplexConstantXEquiv hsq n).symm x p =
+      twistedMorseComplexToChains _ (-(n : ℤ)) x p := by
+  obtain ⟨g, rfl⟩ := (h.twistedMorseComplexConstantXEquiv hsq n).surjective x
+  rw [LinearEquiv.symm_apply_apply, twistedMorseComplexToChains_twistedMorseComplexConstantXEquiv]
+  exact (Finsupp.mapDomain_apply_of_injective Subtype.val_injective g p).symm
 
 /-! ### The complex and its homology -/
 
@@ -245,6 +266,11 @@ private noncomputable def restrictionIso :
         twistedMorseComplexToChains_twistedMorseComplexConstantXEquiv h hsq n]
       exact (congrArg _ (twistedMorseComplexToChains_twistedMorseComplexConstantXEquiv h hsq
         (n + 1) g)).trans (h.twistedMorseBoundary_toConstantChains n g)
+    -- The goal is `key g` by definition: the components of `isoOfComponents` are the
+    -- `LinearEquiv.toModuleIso` of `twistedMorseComplexConstantXEquiv`, and the differential
+    -- `(K.restriction e).d (n + 1) n` of the restriction is `K.d (e.f (n + 1)) (e.f n)`, where
+    -- `ComplexShape.embeddingDownNat.f k = -k` (`HomologicalComplex.restriction_d_eq` with
+    -- `restrictionXIso` the identity).
     exact key g
 
 /-- The degrees `-n` contain the degrees below them, so the inverse of `restrictionIso` lifts to the
@@ -305,6 +331,18 @@ theorem twistedMorseComplexConstantIso_hom_f (n : ℕ)
     ModuleCat.hom_comp, LinearMap.comp_apply]
   -- The component of the inverse of `restrictionIso` is the inverse of the equivalence of chains.
   exact congrArg _ ((h.twistedMorseComplexConstantXEquiv hsq n).symm_apply_apply g)
+
+/-- In degree `-n`, the inverse of `twistedMorseComplexConstantIso` sends a function on the
+critical points of index `n`, in the term of degree `-n` of the extended integral Morse complex, to
+its chain (`twistedMorseComplexConstantXEquiv`). -/
+theorem twistedMorseComplexConstantIso_inv_f (n : ℕ)
+    (g : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ R) :
+    ((h.twistedMorseComplexConstantIso hsq).inv.f (-(n : ℤ))).hom
+        ((((hX.signedMorseComplex 𝔬 hf R hsq).extendXIso ComplexShape.embeddingDownNat
+          (i := n) rfl).inv).hom g) =
+      h.twistedMorseComplexConstantXEquiv hsq n g := by
+  rw [← h.twistedMorseComplexConstantIso_hom_f hsq n g, ← ModuleCat.comp_apply,
+    ← HomologicalComplex.comp_f, Iso.hom_inv_id, HomologicalComplex.id_f, ModuleCat.id_apply]
 
 /-- **Morse homology with constant coefficients.** Under the Morse–Smale condition, when the
 integral Morse boundary with coefficients in `R` squares to zero, the homology in degree `-n` of

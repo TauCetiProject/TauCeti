@@ -21,9 +21,10 @@ unstable manifolds, and evaluate its Barraud–Cornea cocycle into the Moore loo
 `y₀` through a map `θ` sending the three critical points to `y₀`.
 
 This file computes the DG Morse homology of `ℝℙ²` with coefficients in the trivial DG local system
-on `(Y, y₀)`, the classical local system with constant fibre. Through the grading bridge
-`C^{-n} = C_n`, it is the singular homology of `ℝℙ²`. In the namespace
-`TauCeti.IsAdaptedPseudoGradient`:
+on `(Y, y₀)`, the classical local system with constant fibre. Through the grading
+`C^{-n} = C_n`, the groups computed match the singular homology of `ℝℙ²`, which is `ℤ, ℤ/2, 0` in
+degrees `0, 1, 2`; no comparison isomorphism with singular homology is proved here. In the
+namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * in degree `0` it is `R`, with coefficients in any commutative ring `R`
   (`nonempty_linearEquiv_homology_zero_dgMorseComplex_projectiveMomentFunction_real`);
@@ -34,7 +35,7 @@ on `(Y, y₀)`, the classical local system with constant fibre. Through the grad
   and `0` in degree `-2`
   (`isZero_homology_neg_two_dgMorseComplex_projectiveMomentFunction_real`);
 * in every other degree it vanishes, with coefficients in any commutative ring
-  (`isZero_homology_dgMorseComplex_projectiveMomentFunction_real`).
+  (`isZero_homology_dgMorseComplex_projectiveMomentFunction_real_of_lt_neg_two_or_pos`).
 
 With trivial coefficients the DG Morse complex is the integral Morse complex extended along
 `n ↦ -n` (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.dgMorseComplexConstantIso`), whose
@@ -53,7 +54,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `nonempty_linearEquiv_homology_neg_one_dgMorseComplex_projectiveMomentFunction_real`:
   `H₁ = ℤ/2`.
 * `isZero_homology_neg_two_dgMorseComplex_projectiveMomentFunction_real`: `H₂ = 0`.
-* `isZero_homology_dgMorseComplex_projectiveMomentFunction_real`: the other degrees vanish.
+* `isZero_homology_dgMorseComplex_projectiveMomentFunction_real_of_lt_neg_two_or_pos`: the other
+  degrees vanish.
 
 ## References
 
@@ -125,8 +127,8 @@ include hS in
 pseudo-gradient adapted to the moment function on the real projective plane, and a twisting chain
 system giving each trajectory between consecutive indices its sign, the DG Morse homology with
 coefficients in the trivial DG local system `R` vanishes in degrees below `-2` and in positive
-degrees, over any commutative ring `R`: there are no critical points of index above `2`. -/
-theorem isZero_homology_dgMorseComplex_projectiveMomentFunction_real {n : ℤ}
+degrees, over any commutative ring `R`: `ℝℙ²` has dimension `2`. -/
+theorem isZero_homology_dgMorseComplex_projectiveMomentFunction_real_of_lt_neg_two_or_pos {n : ℤ}
     (hn : n < -2 ∨ 0 < n) :
     IsZero ((hX.dgMorseComplex hf hdense hθ hc S
       (classicalDGLocalSystem y₀ ((LocalCoefficientSystem.constantFunctor Y).obj
@@ -134,14 +136,9 @@ theorem isZero_homology_dgMorseComplex_projectiveMomentFunction_real {n : ℤ}
   have h := hX.isMorseSmale_projectiveMomentFunction_real
     (isMorse_projectiveMomentFunction_iff.1 hf)
   rcases hn with hn | hn
-  · -- In degree `-k` with `k > 2`, the integral Morse homology of degree `k` vanishes.
-    obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = -(k : ℤ) := ⟨(-n).toNat, by omega⟩
-    exact (isZero_homology_signedMorseComplex_of_finrank_lt _
-      (by rw [Module.finrank_fin_fun]; omega)).of_iso
-        (h.dgMorseComplexConstantHomologyIso hf hdense hθ hc S 𝔬 hS k)
-  · -- In positive degrees the Morse complex with local coefficients vanishes.
-    exact (isZero_homology_twistedMorseComplex_of_pos hf _ hn).of_iso
-      (HomologicalComplex.homologyMapIso (h.dgMorseComplexClassicalIso hf hdense hθ hc S 𝔬 hS _) n)
+  · exact h.isZero_homology_dgMorseComplex_classical_of_lt_neg_finrank hf hdense hθ hc S 𝔬 hS _
+      (by rw [Module.finrank_fin_fun]; omega)
+  · exact h.isZero_homology_dgMorseComplex_classical_of_pos hf hdense hθ hc S 𝔬 hS _ hn
 
 end CommRing
 

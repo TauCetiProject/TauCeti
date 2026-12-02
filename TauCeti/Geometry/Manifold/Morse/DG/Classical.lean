@@ -97,6 +97,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   local system is isomorphic to the Morse complex with coefficients in `θ^* L`.
 * `IsMorseSmale.dgMorseComplexClassicalIso_hom_naturality`: this isomorphism is natural in the
   local system.
+* `IsMorseSmale.isZero_homology_dgMorseComplex_classical_of_lt_neg_finrank`,
+  `IsMorseSmale.isZero_homology_dgMorseComplex_classical_of_pos`: DG Morse homology with
+  coefficients in a classical local system vanishes outside the degrees from minus the dimension
+  of `M` to `0`.
 
 In the namespace `TauCeti`:
 
@@ -590,6 +594,27 @@ theorem twistedCochainComplexXEquiv_dgMorseComplexClassicalIso_inv_f (n : ℤ)
   -- The component of the isomorphism undoes that of its inverse.
   rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f, CategoryTheory.Iso.inv_hom_id,
     HomologicalComplex.id_f, ModuleCat.id_apply]
+
+/-- **DG Morse homology with classical coefficients vanishes below minus the dimension.** Under the
+hypotheses of `dgMorseComplexClassicalIso`, the DG Morse homology with coefficients in a local
+system `L` on `Y`, read in degree zero, vanishes in the degrees below minus the dimension of `M`,
+since no critical point has Morse index above the dimension. -/
+theorem isZero_homology_dgMorseComplex_classical_of_lt_neg_finrank {n : ℤ}
+    (hn : n < -(Module.finrank ℝ E : ℤ)) :
+    CategoryTheory.Limits.IsZero
+      ((hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L)).homology n) :=
+  (isZero_homology_twistedMorseComplex_of_lt_neg_finrank hf _ hn).of_iso
+    (HomologicalComplex.homologyMapIso (h.dgMorseComplexClassicalIso hf hdense hθ hc S 𝔬 hS L) n)
+
+/-- **DG Morse homology with classical coefficients vanishes in positive degrees.** Under the
+hypotheses of `dgMorseComplexClassicalIso`, the DG Morse homology with coefficients in a local
+system `L` on `Y`, read in degree zero, vanishes in positive degrees, since no critical point has
+negative Morse index. -/
+theorem isZero_homology_dgMorseComplex_classical_of_pos {n : ℤ} (hn : 0 < n) :
+    CategoryTheory.Limits.IsZero
+      ((hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L)).homology n) :=
+  (isZero_homology_twistedMorseComplex_of_pos hf _ hn).of_iso
+    (HomologicalComplex.homologyMapIso (h.dgMorseComplexClassicalIso hf hdense hθ hc S 𝔬 hS L) n)
 
 open CategoryTheory in
 /-- **Classical recovery is natural in the local system.** For a morphism `η : L ⟶ L'` of local
