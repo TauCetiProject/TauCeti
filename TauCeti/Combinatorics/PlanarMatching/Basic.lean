@@ -360,17 +360,10 @@ theorem noncrossingPairingEquiv_rotate {k : ℕ} (D : PlanarMatching k) :
         NoncrossingPartition.isPairing_rotate (noncrossingPairingEquiv D).prop⟩ := by
   apply Subtype.ext
   apply Subtype.ext
-  apply Finpartition.ext_of_part
-  intro a _
-  apply Finset.ext
-  intro b
-  obtain ⟨i, rfl⟩ := (finRotate k).surjective a
-  obtain ⟨j, rfl⟩ := (finRotate k).surjective b
-  have h : (PlanarMatching.rotate k D).val.val (finRotate k i) = finRotate k (D.val.val i) :=
-    PlanarMatching.rotate_apply_val_apply D i
-  simp only [noncrossingPairingEquiv_apply_coe, NoncrossingPartition.mem_part_rotate,
-    Equiv.symm_apply_apply, part_toFinpartition, h, Finset.mem_insert, Finset.mem_singleton,
-    Equiv.apply_eq_iff_eq]
+  rw [noncrossingPairingEquiv_apply_coe, PlanarMatching.coe_rotate_apply, toFinpartition_congr]
+  apply Finpartition.ext
+  simp only [Finpartition.parts_comap_copy_equiv, NoncrossingPartition.parts_rotate,
+    noncrossingPairingEquiv_apply_coe, Equiv.symm_symm]
 
 /-- The equivalence `noncrossingPairingEquiv` takes reflection of a planar matching to
 `NoncrossingPartition.reverse` of its noncrossing pair partition. -/
@@ -381,16 +374,10 @@ theorem noncrossingPairingEquiv_reflect {k : ℕ} (D : PlanarMatching k) :
         NoncrossingPartition.isPairing_reverse_iff.mpr (noncrossingPairingEquiv D).prop⟩ := by
   apply Subtype.ext
   apply Subtype.ext
-  apply Finpartition.ext_of_part
-  intro a _
-  apply Finset.ext
-  intro b
-  obtain ⟨i, rfl⟩ := Fin.rev_surjective a
-  obtain ⟨j, rfl⟩ := Fin.rev_surjective b
-  have hmatch : (PlanarMatching.reflect k D).val.val i.rev = (D.val.val i).rev := by
-    simpa only [Fin.revPerm_apply] using PlanarMatching.reflect_apply_val_apply D i
-  simp only [NoncrossingPartition.mem_part_reverse_iff, noncrossingPairingEquiv_apply_coe,
-    part_toFinpartition, hmatch, Finset.mem_insert, Finset.mem_singleton, Fin.rev_inj, Fin.rev_rev]
+  rw [noncrossingPairingEquiv_apply_coe, PlanarMatching.coe_reflect_apply, toFinpartition_congr]
+  apply Finpartition.ext
+  simp only [Finpartition.parts_comap_copy_equiv, NoncrossingPartition.parts_reverse,
+    noncrossingPairingEquiv_apply_coe, Equiv.symm_symm]
 
 end PerfectMatching
 
