@@ -120,10 +120,13 @@ theorem isEllipticAbove_decaySymbol (R : ℝ) : (decaySymbol n).IsEllipticAbove 
   rw [coefficient_decaySymbol, decayWeight]
   refine ⟨ContinuousLinearMap.isInvertible_smul_id_iff.2
     (Complex.ofReal_ne_zero.2 hpos.ne'), ?_⟩
-  suffices ‖1 + (‖x‖ : ℂ) ^ 2‖ ≤ 1 + M ^ 2 by
-    simpa [ContinuousLinearMap.inverse_smul, Real.rpow_neg_one, norm_smul] using this
-  refine (norm_add_le _ _).trans ?_
-  simpa using pow_le_pow_left₀ (norm_nonneg x) (hM x hx) 2
+  -- The inverse of multiplication by `(1 + ‖x‖²)⁻¹` has norm `1 + ‖x‖²`.
+  have hinv : ‖((((1 + ‖x‖ ^ 2) ^ (-1 : ℝ) : ℝ) : ℂ))⁻¹‖ = 1 + ‖x‖ ^ 2 := by
+    rw [norm_inv, Complex.norm_real, Real.norm_of_nonneg hpos.le, Real.rpow_neg_one, inv_inv]
+  rw [ContinuousLinearMap.inverse_smul, ContinuousLinearMap.inverse_id, norm_smul, hinv,
+    ContinuousLinearMap.norm_id, mul_one, neg_zero, zero_div, Real.rpow_zero, mul_one]
+  gcongr
+  exact hM x hx
 
 /-- The quantization of `decaySymbol n` is multiplication by the weight `(1 + ‖x‖²)⁻¹`. -/
 theorem quantizeUniformCLM_decaySymbol_apply (u : 𝓢(CoordinateSpace n, ℂ))
