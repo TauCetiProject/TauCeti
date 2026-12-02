@@ -7,9 +7,7 @@ module
 
 public import Mathlib.RingTheory.DividedPowers.DPMorphism
 public import TauCeti.RingTheory.DividedPowers.FactorialDvdPowIdeal
-import Mathlib.Combinatorics.Enumerative.Bell
 import TauCeti.RingTheory.DividedPowers.DPMorphism
-import TauCeti.RingTheory.DividedPowers.Induced
 import TauCeti.RingTheory.DividedPowers.RegularFactorial
 
 /-!
