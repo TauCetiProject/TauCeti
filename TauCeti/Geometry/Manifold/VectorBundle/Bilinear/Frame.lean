@@ -23,7 +23,7 @@ which `Ω` has constant coefficients.
 Read in a trivialization `e` of the atlas of `V` whose base set contains `x₀`, the fibre forms
 become the `C^n` family `β y = Ω y (e.symm y ·) (e.symm y ·)` of bilinear forms on `F`
 (`Bundle.Trivialization.contMDiffOn_compl₁₂_symmₗ`). The theorem
-`Bundle.Trivialization.exists_contMDiffOn_apply_symm_apply_eq` produces a `C^n` family `P y` of
+`Bundle.Trivialization.exists_contMDiffOn_bilinear_symm_apply_eq` produces a `C^n` family `P y` of
 invertible operators on `F`, equal to the identity at `x₀` and with `C^n` inverses, such that
 
 `Ω y (e.symm y (P y u)) (e.symm y (P y v)) = Ω x₀ (e.symm x₀ u) (e.symm x₀ v)`
@@ -45,7 +45,7 @@ single trivialization is computed.
 
 ## Main results
 
-* `Bundle.Trivialization.exists_contMDiffOn_apply_symm_apply_eq`: a `C^n` field of bilinear forms
+* `Bundle.Trivialization.exists_contMDiffOn_bilinear_symm_apply_eq`: a `C^n` field of bilinear forms
   with a common symmetry on a `C^n` vector bundle with finite-dimensional fibres, nondegenerate at
   `x₀`, has constant coefficients near `x₀` in a `C^n` local frame obtained from any
   trivialization at `x₀` by a `C^n` family of invertible operators equal to the identity at `x₀`.
@@ -85,7 +85,7 @@ base set. Then there are an open neighbourhood `U` of `x₀` in the base set and
 operators on `F`, equal to the identity at `x₀`, `C^n` on `U` together with its inverses,
 invertible on `U`, in which `Ω` has constant coefficients:
 `Ω y (e.symm y (P y u)) (e.symm y (P y v)) = Ω x₀ (e.symm x₀ u) (e.symm x₀ v)` for `y ∈ U`. -/
-theorem exists_contMDiffOn_apply_symm_apply_eq {Ω : ∀ x, V x →L[ℝ] V x →L[ℝ] ℝ}
+theorem exists_contMDiffOn_bilinear_symm_apply_eq {Ω : ∀ x, V x →L[ℝ] V x →L[ℝ] ℝ}
     (e : Trivialization F (π F V)) [MemTrivializationAtlas e]
     (hΩ : ContMDiffOn IB (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n (fun x ↦
       TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) (E := fun y ↦ V y →L[ℝ] V y →L[ℝ] ℝ) x (Ω x))

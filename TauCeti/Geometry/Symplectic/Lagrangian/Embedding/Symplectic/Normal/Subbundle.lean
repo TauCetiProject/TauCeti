@@ -83,7 +83,7 @@ of normal frame is used.
   `TauCeti.SmoothEmbedding.symplecticNormalSpaceFlat_injective`: the fibre form is a smooth
   nondegenerate section.
 * `TauCeti.SmoothEmbedding.exists_contMDiffOn_symplecticNormalSpaceFlat_symm_apply_eq`: near every
-  point, `TM^σ` has a smooth local frame in which its fibre form has constant coefficients.
+  point, `TM^σ` has a `C^m` local frame in which its fibre form has constant coefficients.
 
 ## References
 
@@ -520,22 +520,22 @@ theorem contMDiff_symplecticNormalSpaceFlat {r : ℕ} (f : SmoothEmbedding I J n
   exact σ.contMDiff_precomp_comp_flat_comp (fun x ↦ (f.symplecticNormalSpace hσ x hn).subtypeL)
     (f.contMDiff_symplecticNormalSpace_inclusion_tangentBundle h hn hm hm' hr)
 
-/-- **Local symplectic frames of the symplectic normal bundle.** For a smooth embedding of a
-symplectic submanifold with `dim N = dim M + r`, every point `x₀` has an open neighbourhood `U`
-in the base set of the preferred trivialization `e` of the symplectic normal bundle `TM^σ` at
-`x₀`, and a smooth family `P` of invertible operators on `ℝʳ`, equal to the identity at `x₀` and
-with smooth inverses, in whose frame `u ↦ e.symm y (P y u)` the restriction of `σ` to the fibres
-of `TM^σ` has the constant coefficients it has at `x₀` in `e`. -/
+/-- **Local symplectic frames of the symplectic normal bundle.** For a `C^n` embedding of a
+symplectic submanifold with `dim N = dim M + r`, `m + 1 ≤ n` and `m + 1 ≤ ∞`, every point `x₀` has
+an open neighbourhood `U` in the base set of the preferred trivialization `e` of the symplectic
+normal bundle `TM^σ` at `x₀`, and a `C^m` family `P` of invertible operators on `ℝʳ`, equal to the
+identity at `x₀` and with `C^m` inverses, in whose frame `u ↦ e.symm y (P y u)` the restriction of
+`σ` to the fibres of `TM^σ` has the constant coefficients it has at `x₀` in `e`. -/
 theorem exists_contMDiffOn_symplecticNormalSpaceFlat_symm_apply_eq {r : ℕ}
     (f : SmoothEmbedding I J n M N) (h : hσ.HasSymplecticTangentImages I f) (hn : n ≠ 0)
-    (hn' : ∞ ≤ n) (hr : finrank ℝ V = finrank ℝ E + r) (x₀ : M) :
-    letI := f.symplecticNormalFiberBundle h hn (m := ∞) (by simpa using hn') (by simp) hr
-    letI := f.symplecticNormalVectorBundle h hn (m := ∞) (by simpa using hn') (by simp) hr
+    (hm : m + 1 ≤ n) (hm' : m + 1 ≤ ∞) (hr : finrank ℝ V = finrank ℝ E + r) (x₀ : M) :
+    letI := f.symplecticNormalFiberBundle h hn hm hm' hr
+    letI := f.symplecticNormalVectorBundle h hn hm hm' hr
     ∃ U : Set M, IsOpen U ∧ x₀ ∈ U ∧
       U ⊆ (trivializationAt (Fin r → ℝ) (fun x ↦ f.symplecticNormalSpace hσ x hn) x₀).baseSet ∧
       ∃ P : M → (Fin r → ℝ) →L[ℝ] (Fin r → ℝ), P x₀ = 1 ∧
-        ContMDiffOn I 𝓘(ℝ, (Fin r → ℝ) →L[ℝ] (Fin r → ℝ)) ∞ P U ∧
-        ContMDiffOn I 𝓘(ℝ, (Fin r → ℝ) →L[ℝ] (Fin r → ℝ)) ∞ (fun y ↦ (P y).inverse) U ∧
+        ContMDiffOn I 𝓘(ℝ, (Fin r → ℝ) →L[ℝ] (Fin r → ℝ)) m P U ∧
+        ContMDiffOn I 𝓘(ℝ, (Fin r → ℝ) →L[ℝ] (Fin r → ℝ)) m (fun y ↦ (P y).inverse) U ∧
         (∀ y ∈ U, (P y).IsInvertible) ∧
         ∀ y ∈ U, ∀ u v, f.symplecticNormalSpaceFlat hσ y hn
             ((trivializationAt (Fin r → ℝ) (fun x ↦ f.symplecticNormalSpace hσ x hn) x₀).symm y
@@ -546,13 +546,12 @@ theorem exists_contMDiffOn_symplecticNormalSpaceFlat_symm_apply_eq {r : ℕ}
             ((trivializationAt (Fin r → ℝ) (fun x ↦ f.symplecticNormalSpace hσ x hn) x₀).symm x₀ u)
             ((trivializationAt (Fin r → ℝ) (fun x ↦ f.symplecticNormalSpace hσ x hn) x₀).symm x₀
               v) := by
-  have hm : (∞ : ℕ∞ω) + 1 ≤ n := by simpa using hn'
-  let := f.symplecticNormalFiberBundle h hn hm (by simp) hr
-  let := f.symplecticNormalVectorBundle h hn hm (by simp) hr
-  let := f.symplecticNormalContMDiffVectorBundle h hn hm (by simp) hr
-  exact Bundle.Trivialization.exists_contMDiffOn_apply_symm_apply_eq
+  let := f.symplecticNormalFiberBundle h hn hm hm' hr
+  let := f.symplecticNormalVectorBundle h hn hm hm' hr
+  let := f.symplecticNormalContMDiffVectorBundle h hn hm hm' hr
+  exact Bundle.Trivialization.exists_contMDiffOn_bilinear_symm_apply_eq
     (trivializationAt (Fin r → ℝ) (fun x ↦ f.symplecticNormalSpace hσ x hn) x₀)
-    (f.contMDiff_symplecticNormalSpaceFlat h hn hm _ hr).contMDiffOn (-1)
+    (f.contMDiff_symplecticNormalSpaceFlat h hn hm hm' hr).contMDiffOn (-1)
     (fun x _ u v ↦ by simpa using ((f.symplecticNormalSpaceForm h x hn).neg_eq v u).symm)
     (mem_baseSet_trivializationAt _ _ x₀) (f.symplecticNormalSpaceFlat_injective h x₀ hn)
 

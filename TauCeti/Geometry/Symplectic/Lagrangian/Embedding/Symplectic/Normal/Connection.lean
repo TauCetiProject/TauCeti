@@ -46,7 +46,7 @@ minimal coupling form `TauCeti.minimalCouplingForm` of a connection is computed.
 near every point
 (`TauCeti.SmoothEmbedding.exists_contMDiffOn_symplecticNormalSpaceFlat_symm_apply_eq`): the
 preferred trivialization of `TM^σ`, corrected by a smooth family of operators on `ℝʳ`, an instance
-of `Bundle.Trivialization.exists_contMDiffOn_apply_symm_apply_eq`.
+of `Bundle.Trivialization.exists_contMDiffOn_bilinear_symm_apply_eq`.
 
 Both structures are constructed on `TM^σ` itself, inside the ambient tangent bundle. The complex
 structure is the counterpart, on this complement of the tangent spaces, of the compatible complex
