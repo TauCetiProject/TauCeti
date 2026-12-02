@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dual.Defs
+public import TauCeti.LinearAlgebra.Dual.Contragredient.Basic
 
 /-!
 # Contragredients for bilinear pairings
@@ -28,7 +28,7 @@ variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 module, using `p` to identify it with the dual of the first. -/
 noncomputable def pairingContragredient (g : M ≃ₗ[R] M) : N ≃ₗ[R] N :=
   let e := LinearEquiv.ofBijective p.flip hp
-  (e.trans g.symm.dualMap).trans e.symm
+  (e.trans (LinearEquiv.contragredientHom R M g)).trans e.symm
 
 /-- An automorphism and its contragredient acting in the two arguments preserve the pairing. -/
 @[simp]
@@ -46,5 +46,42 @@ theorem eq_pairingContragredient_iff (g : M ≃ₗ[R] M) (h : N ≃ₗ[R] N) :
   ext x
   simpa only [LinearEquiv.apply_symm_apply, flip_apply] using
     (he (g.symm x) y).trans (p.apply_pairingContragredient hp g (g.symm x) y).symm
+
+/-- The contragredient of the identity is the identity. -/
+@[simp]
+theorem pairingContragredient_refl :
+    p.pairingContragredient hp (LinearEquiv.refl R M) = LinearEquiv.refl R N := by
+  symm
+  exact (p.eq_pairingContragredient_iff hp _ _).2 fun _ _ ↦ rfl
+
+/-- The contragredient preserves the order of composition. -/
+@[simp]
+theorem pairingContragredient_trans (g h : M ≃ₗ[R] M) :
+    p.pairingContragredient hp (g.trans h) =
+      (p.pairingContragredient hp g).trans (p.pairingContragredient hp h) := by
+  symm
+  apply (p.eq_pairingContragredient_iff hp _ _).2
+  intro x y
+  simp only [LinearEquiv.trans_apply, apply_pairingContragredient]
+
+/-- The contragredient of the inverse is the inverse contragredient. -/
+@[simp]
+theorem pairingContragredient_symm (g : M ≃ₗ[R] M) :
+    p.pairingContragredient hp g.symm = (p.pairingContragredient hp g).symm := by
+  symm
+  apply (p.eq_pairingContragredient_iff hp _ _).2
+  intro x y
+  simpa only [LinearEquiv.apply_symm_apply] using
+    (p.apply_pairingContragredient hp g (g.symm x) ((p.pairingContragredient hp g).symm y)).symm
+
+/-- The contragredient of multiplication by a unit is multiplication by its inverse. -/
+@[simp]
+theorem pairingContragredient_smulOfUnit (a : Rˣ) :
+    p.pairingContragredient hp (LinearEquiv.smulOfUnit a) = LinearEquiv.smulOfUnit a⁻¹ := by
+  symm
+  apply (p.eq_pairingContragredient_iff hp _ _).2
+  intro x y
+  change p (a • x) (a⁻¹ • y) = p x y
+  simp [Units.smul_def]
 
 end LinearMap

@@ -45,9 +45,8 @@ theorem map_linearEquiv_addHaar_adeleTensor (μ : Measure (𝔸[K] ⊗[K] V)) [�
     rw [← Matrix.mulVecLin_apply, ← Matrix.GeneralLinearGroup.toLin_apply,
       MulEquiv.apply_symm_apply, LinearMap.GeneralLinearGroup.coe_ofLinearEquiv]
   have hdet : Matrix.GeneralLinearGroup.det M = LinearEquiv.det g := by
-    -- The value field of the bundled matrix determinant is the ordinary determinant.
-    have hval : (GeneralLinearGroup.det M : 𝔸[K]) = (M : Matrix ι ι 𝔸[K]).det := rfl
-    rw [← Units.val_inj, LinearEquiv.coe_det, hval, ← LinearMap.det_toLin']
+    rw [← Units.val_inj, LinearEquiv.coe_det, Matrix.GeneralLinearGroup.val_det_apply,
+      ← LinearMap.det_toLin']
     have hlin : Matrix.toLin' (M : Matrix ι ι 𝔸[K]) = G.toLinearMap := LinearMap.ext hM
     rw [hlin, ← LinearEquiv.coe_det, LinearEquiv.det_conj, LinearEquiv.coe_det]
   let ν := μ.map E
