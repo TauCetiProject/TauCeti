@@ -18,6 +18,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Li
 -- `Matrix.exists_blockUnitriangular_mul_blockTriangular` is block row reduction.
 public import TauCeti.LinearAlgebra.Matrix.LDU
 
+import Mathlib.LinearAlgebra.Matrix.Adjugate
+
 /-!
 # Upper-triangular congruence subgroups
 
@@ -58,6 +60,9 @@ clears the entries of `g` above the diagonal by an upper-unitriangular matrix ac
   `I ≤ J.comap f` maps `U(I)` into `U(J)`.
 * `TauCeti.exists_mem_upperUnitriangularCongruenceSubgroup_coe_eq`: for `I` in the Jacobson
   radical, a matrix that is upper unitriangular modulo `I` is invertible and lies in `U(I)`.
+* `TauCeti.exists_mem_upperTriangularCongruenceSubgroup_updateCol_one`: replacing column `j` of
+  the identity matrix by a column `c` with a unit at `j` and entries in `I` below `j` gives an
+  element of `B(I)`.
 * `TauCeti.UpperTriangularCongruenceSubgroup.diag`: the diagonal modulo `I`, with kernel `U(I)`
   (`TauCeti.UpperTriangularCongruenceSubgroup.ker_diag`).
 * `TauCeti.UpperTriangularCongruenceSubgroup.quotientEquiv`: `B(I) ⧸ U(I) ≃* (m → (R ⧸ I)ˣ)`
@@ -381,6 +386,24 @@ theorem exists_mem_upperUnitriangularCongruenceSubgroup_coe_eq (hI : I ≤ Ring.
   refine ⟨GeneralLinearGroup.mk'' M hunit, ?_, hval⟩
   rw [mem_upperUnitriangularCongruenceSubgroup_iff, hval]
   exact ⟨hlow, hdiag⟩
+
+/-- Over a commutative ring `R` with an ideal `I`, replacing column `j` of the identity matrix by
+a column `c` whose `j`-th entry is a unit and whose entries below `j` lie in `I` produces an
+element of `upperTriangularCongruenceSubgroup m I`.
+
+Adapted from `src/Lib/LocalGL/Iwahori/SphericalExponents.lean` in `lsernau/grh-lean`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC). -/
+theorem exists_mem_upperTriangularCongruenceSubgroup_updateCol_one {c : m → R} {j : m}
+    (hcj : IsUnit (c j)) (hc_below : ∀ r > j, c r ∈ I) :
+    ∃ u ∈ upperTriangularCongruenceSubgroup m I, (u : Matrix m m R) = Matrix.updateCol 1 j c := by
+  have hdet : IsUnit (Matrix.updateCol (1 : Matrix m m R) j c).det := by
+    simpa [← Matrix.cramer_apply, Matrix.one_apply] using hcj
+  refine ⟨GeneralLinearGroup.mk'' (Matrix.updateCol 1 j c) hdet, ?_, rfl⟩
+  rw [mem_upperTriangularCongruenceSubgroup_iff]
+  intro i l hli
+  by_cases hlj : l = j
+  · subst hlj; simpa [Matrix.updateCol_self] using hc_below i hli
+  · simp [Matrix.updateCol_ne hlj, Matrix.one_apply_ne hli.ne']
 
 open OrderDual in
 /-- **The Iwahori factorization.** If `I` lies in the Jacobson radical, every element `g` of the
