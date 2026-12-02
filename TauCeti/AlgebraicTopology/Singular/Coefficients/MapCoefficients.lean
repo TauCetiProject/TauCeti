@@ -139,12 +139,19 @@ lemma singularHomologyFunctorObjCompIso_inv_naturality_coeff
         (singularHomologyFunctorObjCompIso F R₂ n).inv.app X =
       (singularHomologyFunctorObjCompIso F R₁ n).inv.app X ≫
         F.map (((singularHomologyFunctor C n).map φ).app X) := by
-  change HomologicalComplex.homologyMap
-        (((singularChainComplexFunctor D).map (F.map φ)).app X) n ≫
-      (SSet.homologyFunctorObjCompIso F R₂ n).inv.app (TopCat.toSSet.obj X) =
-    (SSet.homologyFunctorObjCompIso F R₁ n).inv.app (TopCat.toSSet.obj X) ≫
-      F.map (HomologicalComplex.homologyMap (((singularChainComplexFunctor C).map φ).app X) n)
-  rw [TauCeti.singularChainComplexFunctor_map_app, TauCeti.singularChainComplexFunctor_map_app]
+  -- Both `singularHomologyFunctor` and `singularHomologyFunctorObjCompIso` are whiskered from
+  -- `SSet`, whereas `singularHomologyFunctorObjCompIso_inv_app` expands past
+  -- `SSet.homologyFunctorObjCompIso`.
+  have hL : ((singularHomologyFunctor D n).map (F.map φ)).app X =
+      HomologicalComplex.homologyMap
+        (((singularChainComplexFunctor D).map (F.map φ)).app X) n := rfl
+  have hR : ((singularHomologyFunctor C n).map φ).app X =
+      HomologicalComplex.homologyMap
+        (((singularChainComplexFunctor C).map φ).app X) n := rfl
+  have hI (R : C) : (singularHomologyFunctorObjCompIso F R n).inv.app X =
+      (SSet.homologyFunctorObjCompIso F R n).inv.app (TopCat.toSSet.obj X) := rfl
+  rw [hL, hR, hI, hI, TauCeti.singularChainComplexFunctor_map_app,
+    TauCeti.singularChainComplexFunctor_map_app]
   exact SSet.homologyFunctorObjCompIso_inv_naturality_coeff F φ (TopCat.toSSet.obj X) n
 
 omit R in

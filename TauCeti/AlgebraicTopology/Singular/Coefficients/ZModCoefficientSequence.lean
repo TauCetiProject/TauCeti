@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Category.ModuleCat.ZModCoefficientSequence
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.Bockstein
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.MapCoefficients
+public import TauCeti.LinearAlgebra.BilinearMap.Lsmul
 public import TauCeti.RingTheory.QuotSMulTop
 
 import Mathlib.Data.Nat.Factorization.Induction
@@ -19,7 +20,6 @@ import Mathlib.Data.Nat.Prime.Basic
 import TauCeti.Algebra.Category.ModuleCat.AB
 import TauCeti.Algebra.Homology.Linear
 import TauCeti.AlgebraicTopology.Singular.Reduced
-import TauCeti.LinearAlgebra.BilinearMap.Lsmul
 
 /-!
 # Singular homology and the mod-`m` coefficient sequence
@@ -378,6 +378,26 @@ def singularHomologyOneZModLinearEquiv (X : TopCat.{u}) (m : ℕ) :
         ((e.toAddMonoidHom.map_zsmul r x).trans (int_smul_eq_zsmul _ r (e x)).symm) }
 
 open scoped Pointwise in
+/-- Evaluating `TopCat.singularHomologyOneZModLinearEquiv` agrees with the composite of
+`Submodule.quotEquivOfEq` and `LinearMap.quotKerEquivOfSurjective` (bridging the mismatch between
+`Submodule.Quotient.module` on `Submodule.quotEquivOfEq` and `AddCommGroup.toIntModule` on
+`≃ₗ[ℤ]`). -/
+theorem singularHomologyOneZModLinearEquiv_apply (X : TopCat.{u}) (m : ℕ)
+    (q : ((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
+        (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X ⧸
+      Ideal.span {(m : ℤ)} • (⊤ : Submodule ℤ (((singularHomologyFunctor
+        (ModuleCat.{u} ℤ) 1).obj (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X))) :
+    X.singularHomologyOneZModLinearEquiv m q =
+      ((Submodule.quotEquivOfEq _ _
+          ((Submodule.ideal_span_singleton_smul (m : ℤ) _).trans
+            ((TauCeti.range_lsmul_eq_smul_top (m : ℤ)).symm.trans
+              (X.ker_singularHomologyReductionMod m 1).symm))).trans
+        ((X.singularHomologyReductionMod m 1).hom.quotKerEquivOfSurjective
+          (X.surjective_singularHomologyReductionMod_one m))) q := by
+  dsimp [singularHomologyOneZModLinearEquiv]
+  rfl
+
+open scoped Pointwise in
 /-- The identification `H₁(X; ℤ) ⧸ (m) • H₁(X; ℤ) ≃ₗ[ℤ] H₁(X; ℤ/m)` sends the class of an
 integral class to its reduction modulo `m`. -/
 @[simp]
@@ -386,12 +406,8 @@ theorem singularHomologyOneZModLinearEquiv_mk (X : TopCat.{u}) (m : ℕ)
       (ModuleCat.of ℤ (ULift.{u} ℤ))).obj X) :
     X.singularHomologyOneZModLinearEquiv m (Submodule.Quotient.mk x) =
       X.singularHomologyReductionMod m 1 x := by
-  change ((Submodule.quotEquivOfEq _ _ _).trans
-      ((X.singularHomologyReductionMod m 1).hom.quotKerEquivOfSurjective
-        (X.surjective_singularHomologyReductionMod_one m)))
-      (Submodule.Quotient.mk x) = _
-  rw [LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
-    LinearMap.quotKerEquivOfSurjective_apply_mk]
+  rw [singularHomologyOneZModLinearEquiv_apply, LinearEquiv.trans_apply,
+    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
 
 open scoped Pointwise in
 /-- The inverse of `H₁(X; ℤ) ⧸ (m) • H₁(X; ℤ) ≃ₗ[ℤ] H₁(X; ℤ/m)` recovers the quotient class of
@@ -527,6 +543,8 @@ theorem isZero_singularHomology_zmod_succ_iff (X : TopCat.{u}) (m : ℕ) [NeZero
     have hfEpi : Epi (((singularHomologyFunctor (ModuleCat.{u} ℤ) (n + 1)).map
         (TauCeti.zmodCoefficientSequence.{u} m).f).app X) := by
       rw [ModuleCat.epi_iff_surjective]
+      -- `ModuleCat.epi_iff_surjective` uses `ConcreteCategory.hom` whereas the rewrite lemma
+      -- uses `ModuleCat.Hom.hom`.
       change Function.Surjective (((singularHomologyFunctor (ModuleCat.{u} ℤ) (n + 1)).map
         (TauCeti.zmodCoefficientSequence.{u} m).f).app X).hom
       rw [X.singularHomologyFunctor_map_zmodCoefficientSequence_f_app]
