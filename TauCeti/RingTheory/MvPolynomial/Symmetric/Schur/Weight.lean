@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
-import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
 # Evaluation of tableau weights
@@ -43,17 +43,24 @@ theorem prod_pow_weight_eq_prod_cells {M : Type*} [CommMonoid M]
 /-- At nonnegative decreasing inputs every tableau weight monomial is at most the monomial
 whose exponents are the row lengths. -/
 theorem prod_pow_weight_le_prod_pow_rowLen {R : Type*} [CommMonoidWithZero R] [Preorder R]
-    [ZeroLEOneClass R] [PosMulMono R] (T : BoundedSSYT N μ) {x : Fin N → R}
+    [PosMulMono R] (T : BoundedSSYT N μ) {x : Fin N → R}
     (hx : Antitone x) (h₀ : ∀ i, 0 ≤ x i) :
     ∏ i, x i ^ T.weight i ≤ ∏ i, x i ^ μ.rowLen i := by
-  let H : BoundedSSYT N μ := ⟨SemistandardYoungTableau.highestWeight μ, fun i j hij ↦ by
-    rw [SemistandardYoungTableau.highestWeight_apply, ite_eq_left hij]
-    exact (SemistandardYoungTableau.le_entry T.val hij).trans_lt (T.entry_lt hij)⟩
-  have hH (i : Fin N) : H.weight i = μ.rowLen i := by simp [H]
-  simp_rw [← hH, prod_pow_weight_eq_prod_cells]
-  refine prod_le_prod₀ (fun _ _ ↦ h₀ _) fun c _ ↦ hx ?_
-  have hc := (YoungDiagram.mem_cells _).mp c.property
-  exact Fin.le_def.mpr (by simpa [H, SemistandardYoungTableau.highestWeight_apply, hc] using
-    SemistandardYoungTableau.le_entry T.val hc)
+  have hcell (c : μ.cells) : (c.val.1, c.val.2) ∈ μ :=
+    (YoungDiagram.mem_cells _).mp c.property
+  let row (c : μ.cells) : Fin N :=
+    ⟨c.val.1, (SemistandardYoungTableau.le_entry T.val (hcell c)).trans_lt (T.entry_lt (hcell c))⟩
+  have hrow (i : Fin N) : (univ.filter fun c ↦ row c = i).card = μ.rowLen i := by
+    simp only [row, Fin.ext_iff]
+    rw [μ.rowLen_eq_card, YoungDiagram.row, univ_eq_attach,
+      filter_attach (fun c : ℕ × ℕ ↦ c.1 = ↑i), card_map, card_attach]
+  rw [prod_pow_weight_eq_prod_cells]
+  calc
+    _ ≤ ∏ c : μ.cells, x (row c) :=
+      prod_le_prod_of_nonneg_of_le (fun _ _ ↦ h₀ _) fun c _ ↦
+        hx (Fin.le_def.mpr (SemistandardYoungTableau.le_entry T.val (hcell c)))
+    _ = _ := by
+      rw [← prod_fiberwise' univ row x]
+      simp only [prod_const, hrow]
 
 end TauCeti.BoundedSSYT

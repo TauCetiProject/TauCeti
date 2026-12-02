@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
-import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Weight
 
 /-!
@@ -17,8 +16,8 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Weight
 
 The Schur matrix of a Hermitian matrix is similar to a diagonal matrix of weight monomials.
 For a positive semidefinite matrix its largest eigenvalue is the highest-weight monomial in the
-ordered eigenvalues. In particular this computes the spectral bound on the Schur image of the
-source Gram matrix of a rectangular map. The Schur norm application is discussed in
+ordered eigenvalues. One application is to take the positive semidefinite matrix to be the
+source Gram matrix `Fᴴ * F` of a rectangular map. The Schur norm application is discussed in
 `New.weylNormSq_schur_le` in `Lib/GLn/SchurModule/SchurNorm.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`.
 -/
@@ -32,23 +31,20 @@ namespace TauCeti.DualWeylModule
 
 variable {𝕜 : Type*} [RCLike 𝕜] {N : ℕ} {A : Matrix (Fin N) (Fin N) 𝕜}
 
-open scoped Classical in
 /-- The eigenvalues of the Schur matrix of a Hermitian matrix are its tableau weight monomials,
 read on the eigenvalues in decreasing order. The Schur matrix need not itself be Hermitian in
 its standard tableau coordinates. -/
-theorem spectrum_schurMatrix_eq_range (μ : YoungDiagram) (hA : A.IsHermitian) :
+theorem spectrum_schurMatrix_eq_range (μ : YoungDiagram) [DecidableEq (BoundedSSYT N μ)]
+    (hA : A.IsHermitian) :
     spectrum 𝕜 (schurMatrix μ A) = Set.range (fun T : BoundedSSYT N μ ↦
       ∏ i : Fin N, (hA.eigenvalues₀ (Fin.cast (Fintype.card_fin N).symm i) : 𝕜) ^ T.weight i) := by
   let D := diagonal fun i : Fin N ↦ (hA.eigenvalues₀ (Fin.cast (Fintype.card_fin N).symm i) : 𝕜)
   have hD : D.IsHermitian := by simp [D, Matrix.IsHermitian]
-  -- The matrix-indexed eigenvalue enumeration need not be decreasing, but it gives the same
-  -- characteristic polynomial as the sorted list.
+  -- The sorted list is indexed by `Fin (card (Fin N))`, while `D` uses `Fin N`.
   have hc : D.charpoly = A.charpoly := by
-    rw [Matrix.charpoly_diagonal, hA.charpoly_eq]
-    let e := (finCongr (Fintype.card_fin N).symm).trans
-      (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card (Fin N))))
-    refine Fintype.prod_equiv e _ _ fun i ↦ ?_
-    simp only [e, Equiv.trans_apply, finCongr_apply, hA.eigenvalues_apply_equivOfCardEq]
+    rw [Matrix.charpoly_diagonal, hA.charpoly_eq_prod_eigenvalues₀]
+    exact (finCongr (Fintype.card_fin N).symm).prod_comp
+      (fun i ↦ Polynomial.X - Polynomial.C (hA.eigenvalues₀ i : 𝕜))
   obtain ⟨U, hU, hUD⟩ := hD.exists_unitary_conj_of_eigenvalues₀_eq hA
     ((hD.eigenvalues₀_eq_eigenvalues₀_iff hA).2 hc)
   let u := Units.map (schurMatrixHom (R := 𝕜) (N := N) μ) (Unitary.toUnits ⟨U, hU⟩)
@@ -57,12 +53,11 @@ theorem spectrum_schurMatrix_eq_range (μ : YoungDiagram) (hA : A.IsHermitian) :
     simp [u]
   rw [h, spectrum.units_conjugate, schurMatrix_diagonal, spectrum_diagonal]
 
-open scoped Classical in
 /-- The largest real eigenvalue of the Schur matrix of a positive semidefinite matrix is
 `∏ i, λᵢ ^ μ.rowLen i`, where `λᵢ` are the eigenvalues in decreasing order. The shape must fit
 in the alphabet for the Schur space to have an eigenvalue. -/
-theorem isGreatest_spectrum_schurMatrix (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ N)
-    (hA : A.PosSemidef) :
+theorem isGreatest_spectrum_schurMatrix (μ : YoungDiagram) [DecidableEq (BoundedSSYT N μ)]
+    (hμ : μ.colLen 0 ≤ N) (hA : A.PosSemidef) :
     IsGreatest (spectrum ℝ (schurMatrix μ A))
       (∏ i : Fin N, hA.isHermitian.eigenvalues₀ (Fin.cast (Fintype.card_fin N).symm i) ^
         μ.rowLen i) := by
@@ -79,11 +74,11 @@ theorem isGreatest_spectrum_schurMatrix (μ : YoungDiagram) (hμ : μ.colLen 0 �
     rw [← (FaithfulSMul.algebraMap_injective ℝ 𝕜).eq_iff]
     simp [eig, map_prod]
   rw [hs]
-  let T : BoundedSSYT N μ := ⟨SemistandardYoungTableau.highestWeight μ, fun i j hij ↦ by
-    rw [SemistandardYoungTableau.highestWeight_apply, ite_eq_left hij]
-    exact (YoungDiagram.mem_iff_lt_colLen.mp hij).trans_le ((μ.colLen_anti 0 j
-      (Nat.zero_le j)).trans hμ)⟩
-  refine ⟨⟨T, Finset.prod_congr rfl fun i _ ↦ by simp [T, eig]⟩, ?_⟩
+  -- The diagonal Kostka number guarantees a tableau of the row-length weight.
+  have hw : Nat.card {T : BoundedSSYT N μ // T.weight = rowLenWeight N μ} = 1 := by
+    rw [BoundedSSYT.card_weight_eq, mapDomain_rowLenWeight hμ, diagramKostkaNumber_rowLen]
+  obtain ⟨⟨T, hT⟩⟩ := (Nat.card_ne_zero.mp (hw.trans_ne one_ne_zero)).1
+  refine ⟨⟨T, Finset.prod_congr rfl fun i _ ↦ by simp [hT, eig]⟩, ?_⟩
   rintro _ ⟨U, rfl⟩
   exact U.prod_pow_weight_le_prod_pow_rowLen heig heig₀
 
