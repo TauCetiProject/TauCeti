@@ -100,8 +100,7 @@ theorem IsMatching.symmDiffEdges (hM : M.IsMatching)
   have hmixed : ∀ ⦃v w w'⦄, M.Adj v w → ¬N.Adj v w → N.Adj v w' → ¬M.Adj v w' → False := by
     intro v w w' hMw hNw hNw' hMw'
     obtain ⟨w'', hne, hNw''⟩ := hend hNw' hMw' hMw.fst_mem
-    have := halt (Ne.symm hne) (by simpa using hNw') (by simpa using hNw'')
-    simp only [spanningCoe_adj] at this
+    have := halt.subgraph_adj_iff_not_adj (Ne.symm hne) hNw' hNw''
     have hMw'' : M.Adj v w'' := by tauto
     exact hNw (hM.eq_of_adj_left hMw'' hMw ▸ hNw'')
   intro v hv
@@ -113,8 +112,7 @@ theorem IsMatching.symmDiffEdges (hM : M.IsMatching)
   · exact (hmixed hMw hNw hNw' hMw').elim
   · exact (hmixed hMw' hNw' hNw hMw).elim
   · by_contra hne
-    have := halt hne (by simpa using hNw') (by simpa using hNw)
-    simp only [spanningCoe_adj] at this
+    have := halt.subgraph_adj_iff_not_adj hne hNw' hNw
     tauto
 
 /-- A vertex lying on no edge of `N` is a vertex of the edge symmetric difference of a matching `M`
@@ -134,8 +132,7 @@ vertex of `M` and of the edge symmetric difference of `M` and `N`. -/
 theorem mem_verts_and_mem_verts_symmDiffEdges_of_isAlternating
     (halt : N.spanningCoe.IsAlternating M.spanningCoe) {a b : V} (hab : a ≠ b) (ha : N.Adj v a)
     (hb : N.Adj v b) : v ∈ M.verts ∧ v ∈ (M.symmDiffEdges N).verts := by
-  have := halt hab (by simpa using ha) (by simpa using hb)
-  simp only [spanningCoe_adj] at this
+  have := halt.subgraph_adj_iff_not_adj hab ha hb
   by_cases hMa : M.Adj v a
   · exact ⟨hMa.fst_mem, mem_verts_symmDiffEdges.mpr ⟨b, xor_def.mpr (.inr ⟨hb, this.mp hMa⟩)⟩⟩
   · exact ⟨(not_not.mp (mt this.mpr hMa)).fst_mem,
@@ -275,8 +272,7 @@ theorem isAugmentingPath_iff_isAlternating {p : G.Walk u v} :
     have hne : p.getVert i ≠ p.getVert (i + 1 + 1) := fun h ↦ by
       have := hp.getVert_injOn (by simp; omega) (by simp; omega) h
       omega
-    have := halt hne (by simpa using h1) (by simpa using h2)
-    simp only [spanningCoe_adj] at this
+    have := halt.subgraph_adj_iff_not_adj hne h1 h2
     rw [Nat.odd_add_one, ← ih (by omega), M.adj_comm (p.getVert i)]
     tauto
 
@@ -377,6 +373,18 @@ private lemma eq_snd_of_symmDiffEdges_adj (hM : M.IsMatching) (hN : N.IsMatching
     have hqwz : q.toSubgraph.Adj w z := by rcases hza with rfl | rfl <;> assumption
     exact (hq.snd_of_toSubgraph_adj hqwz.symm).symm
 
+/-- If the edge from `z` to `s` lies in `M` but not in the matching `N`, and `s` is the only
+neighbour of `z` in the edge symmetric difference of the matching `M` and `N`, then `z` is missed
+by `N`. -/
+private lemma notMem_verts_of_forall_symmDiffEdges_adj (hM : M.IsMatching) (hN : N.IsMatching)
+    {z s : V} (hMz : M.Adj z s) (hNz : ¬N.Adj z s)
+    (huniq : ∀ w, (M.symmDiffEdges N).Adj z w → w = s) : z ∉ N.verts := by
+  intro hz
+  obtain ⟨t, hzt, -⟩ := hN hz
+  have hts : t ≠ s := fun h ↦ hNz (h ▸ hzt)
+  exact hts (huniq t (symmDiffEdges_adj.mpr
+    (xor_def.mpr (.inr ⟨hzt, fun h ↦ hts (hM.eq_of_adj_left h hMz)⟩))))
+
 variable [Finite V]
 
 /-- Let `M` and `N` be matchings of a finite graph and `x` a vertex matched by `N` and missed by
@@ -405,12 +413,7 @@ private lemma exists_isAugmentingPath_or_exists_isMatching (hM : M.IsMatching)
   rcases xor_def.mp (symmDiffEdges_adj.mp (hqH (q.toSubgraph_adj_snd hnil))) with
     ⟨hMz, hNz⟩ | ⟨hNz, hMz⟩
   · -- The path ends at `z` with an edge of `M`: exchange it in `N`.
-    have hzN : z ∉ N.verts := by
-      intro hz
-      obtain ⟨t, hzt, -⟩ := hN hz
-      have hts : t ≠ q.snd := fun h ↦ hNz (h ▸ hzt)
-      exact hts (huniq t (symmDiffEdges_adj.mpr
-        (xor_def.mpr (.inr ⟨hzt, fun h ↦ hts (hM.eq_of_adj_left h hMz)⟩))))
+    have hzN := notMem_verts_of_forall_symmDiffEdges_adj hM hN hMz hNz huniq
     have haltN : H.spanningCoe.IsAlternating N.spanningCoe := by
       rw [hH, symmDiffEdges_comm]
       exact hN.isAlternating_symmDiffEdges hM
@@ -421,12 +424,8 @@ private lemma exists_isAugmentingPath_or_exists_isMatching (hM : M.IsMatching)
     exact .inr ⟨z, hMz.fst_mem, hzN, _, hN.symmDiffEdges_toSubgraph hq haltq (absurd · hzN)
       fun _ ↦ hx, hN.verts_symmDiffEdges_toSubgraph hq hzx haltq hzN hx⟩
   · -- The path ends at `z` with an edge of `N`, so `z` is missed by `M`: the path is augmenting.
-    have hzM : z ∉ M.verts := by
-      intro hz
-      obtain ⟨t, hzt, -⟩ := hM hz
-      have hts : t ≠ q.snd := fun h ↦ hMz (h ▸ hzt)
-      exact hts (huniq t (symmDiffEdges_adj.mpr
-        (xor_def.mpr (.inl ⟨hzt, fun h ↦ hts (hN.eq_of_adj_left h hNz)⟩))))
+    have hzM := notMem_verts_of_forall_symmDiffEdges_adj hN hM hNz hMz
+      fun w hw ↦ huniq w (by rwa [symmDiffEdges_comm])
     exact .inl ⟨z, x, q, isAugmentingPath_iff_isAlternating.mpr
       ⟨hq, hzx, hzM, hxM, (hM.isAlternating_symmDiffEdges hN).mono hle⟩⟩
 
