@@ -75,6 +75,7 @@ arbitrary: it need not be adapted to the Morse charts of `f`.
   on which the gradient is bounded away from zero in bounded time.
 * `TauCeti.mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic`: a forward trajectory stays in
   the sublevel of its initial point.
+* `TauCeti.neg_mgradient_eq_zero_of_mem_criticalPoints`: critical points are zeros of `-grad f`.
 * `TauCeti.Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_tendsto`: a forward
   trajectory converging to a critical point exists for all positive time.
 * `TauCeti.le_comp_maximalIntegralCurve_neg_mgradient` and
@@ -366,6 +367,13 @@ omit hx hc
 
 omit [T2Space M] [IsManifold I 2 M] [BoundarylessManifold I M]
   [IsContMDiffRiemannianBundle I 1 E fun x : M ↦ TangentSpace I x] in
+/-- **Critical points are zeros of the negative gradient.** -/
+theorem neg_mgradient_eq_zero_of_mem_criticalPoints [IsManifold I 1 M] {p : M}
+    (hp : p ∈ criticalPoints I f) : (-mgradient I f) p = 0 := by
+  rwa [Pi.neg_apply, neg_eq_zero, mgradient_eq_zero_iff, ← mem_criticalPoints]
+
+omit [T2Space M] [IsManifold I 2 M] [BoundarylessManifold I M]
+  [IsContMDiffRiemannianBundle I 1 E fun x : M ↦ TangentSpace I x] in
 /-- **A forward trajectory converging to a critical point exists for all positive time.** If the
 maximal integral curve of `-grad f` through `x` converges to a critical point `p` of `f`, it is
 defined on `[0, ∞)`, since `p` is a zero of `-grad f`. -/
@@ -374,7 +382,7 @@ theorem Ici_subset_maximalIntegralCurveInterval_neg_mgradient_of_tendsto [IsMani
     (hconv : Tendsto (maximalIntegralCurve (-mgradient I f) x) atTop (𝓝 p)) :
     Ici 0 ⊆ maximalIntegralCurveInterval (-mgradient I f) x :=
   Ici_subset_maximalIntegralCurveInterval_of_tendsto
-    (by rwa [Pi.neg_apply, neg_eq_zero, mgradient_eq_zero_iff, ← mem_criticalPoints]) hconv
+    (neg_mgradient_eq_zero_of_mem_criticalPoints hp) hconv
 
 /-- **The value at an ω-limit point bounds `f` from below along the trajectory.** If the maximal
 integral curve `γ` of `-grad f` through `x` exists for all positive time and `z` is a cluster point
@@ -491,8 +499,8 @@ theorem maximalIntegralCurve_neg_mgradient_eq_self (hf : ContMDiff I 𝓘(ℝ) 2
     (hp : p ∈ criticalPoints I f) (t : ℝ) : maximalIntegralCurve (-mgradient I f) p t = p := by
   have : IsManifold I 1 M := IsManifold.of_le one_le_two
   rw [← flowOf_apply]
-  refine flowOf_eq_self_of_eq_zero (contMDiff_neg_mgradient_one hf) ?_ t
-  rwa [Pi.neg_apply, neg_eq_zero, mgradient_eq_zero_iff, ← mem_criticalPoints]
+  exact flowOf_eq_self_of_eq_zero (contMDiff_neg_mgradient_one hf)
+    (neg_mgradient_eq_zero_of_mem_criticalPoints hp) t
 
 /-! ### The stable set of a set for the negative gradient flow -/
 
@@ -546,8 +554,7 @@ theorem subset_negGradientStableSet [T2Space M] [BoundarylessManifold I M]
   have hconv : Tendsto (maximalIntegralCurve (-mgradient I f) p) atTop (𝓝 p) :=
     tendsto_const_nhds.congr fun t ↦ (maximalIntegralCurve_neg_mgradient_eq_self hf (hC hp) t).symm
   ⟨Ici_subset_maximalIntegralCurveInterval_of_tendsto
-    (by rw [Pi.neg_apply, neg_eq_zero, mgradient_eq_zero_iff, ← mem_criticalPoints]; exact hC hp)
-    hconv, p, hp, hconv⟩
+    (neg_mgradient_eq_zero_of_mem_criticalPoints (hC hp)) hconv, p, hp, hconv⟩
 
 end StableSet
 
