@@ -69,17 +69,15 @@ universe u
 variable {k : Type u} [Field k]
 
 /-- **The identity `ℙ¹_k → ℙ¹_k` with no markings is a stable map**, although its source is not a
-stable pointed curve: it contracts no component. The points `∞` and `0` of `ℙ¹_k` are distinct, so
-the identity is not constant. -/
+stable pointed curve: it contracts no component. -/
 example : (projectiveLineIdPrestableMap k).IsStableMap := by
-  refine PrestableMap.isStableMap_of_iso_projectiveLine _ (Iso.refl _) (Category.id_comp _) ?_
+  refine PrestableMap.isStableMap_of_iso_projectiveLine_of_not_subsingleton _ (Iso.refl _)
+    (Category.id_comp _) ?_
+  -- The points `∞` and `0` of `ℙ¹_k` are distinct, so the identity is not constant.
   intro h
   have h' := h ⟨polynomialChartι k 0 (Classical.arbitrary _), rfl⟩
     ⟨infinitySection k (Classical.arbitrary _), rfl⟩
-  have h0 : infinitySection k (Classical.arbitrary _) ∈ (Set.range (polynomialChartι k 0))ᶜ := by
-    rw [← range_infinitySection]
-    exact ⟨_, rfl⟩
-  exact h0 ⟨_, h'⟩
+  exact infinitySection_notMem_range_polynomialChartι k _ ⟨_, h'⟩
 
 /-- **The constant map from `ℙ¹_k` with no markings is not stable**: its only component is
 contracted and has log-canonical degree `-2`. -/
@@ -88,17 +86,6 @@ example : ¬ (PrestableMap.const (projectiveLinePointedPrestableFamily k) (infin
   rw [PrestableMap.isStableMap_const_iff_of_iso_projectiveLine _ (Iso.refl _)
     (Category.id_comp _)]
   omega
-
-/-- The point `[1 : a]` of the affine chart `D₊(X₀)` lies in the other chart `D₊(X₁)` exactly
-when `a ≠ 0`. -/
-theorem polynomialPoint_id_mem_range_polynomialChartι_one_iff (a : k) (x : Spec (.of k)) :
-    polynomialPoint k (RingHom.id k) 0 a x ∈ Set.range (polynomialChartι k 1) ↔ a ≠ 0 := by
-  rw [polynomialPoint_def, Scheme.Hom.comp_apply,
-    show (1 : Fin 2) = (0 : Fin 2).rev from rfl, polynomialChartι_mem_range_iff]
-  change Polynomial.X ∉ Ideal.comap (Polynomial.eval₂RingHom (RingHom.id k) a) x.asIdeal ↔ _
-  have : x.asIdeal.IsPrime := PrimeSpectrum.isPrime x
-  rw [Ideal.mem_comap, x.asIdeal.eq_bot_of_prime]
-  simp
 
 /-- The markings `0, 1, ∞` of `ℙ¹_k`. -/
 def zeroOneInfinity : Fin 3 → (Spec (.of k) ⟶ projectiveLine k) :=
@@ -111,25 +98,20 @@ def projectiveLineZeroOneInfinity : PointedPrestableFamily (Spec (.of k)) 3 :=
       refine Set.disjoint_left.2 ?_
       rintro _ ⟨x, rfl⟩ ⟨y, hy⟩
       obtain rfl : y = x := Subsingleton.elim _ _
-      have m0 (z : Spec (.of k)) :
-          polynomialPoint k (RingHom.id k) 0 0 z ∉ Set.range (polynomialChartι k 1) := by
-        simp only [polynomialPoint_id_mem_range_polynomialChartι_one_iff, ne_eq, not_not]
-      have m1 (z : Spec (.of k)) :
-          polynomialPoint k (RingHom.id k) 0 1 z ∈ Set.range (polynomialChartι k 1) :=
-        (polynomialPoint_id_mem_range_polynomialChartι_one_iff 1 z).2 one_ne_zero
-      have minf (z : Spec (.of k)) :
-          infinitySection k z ∉ Set.range (polynomialChartι k 0) := by
-        rw [← Set.mem_compl_iff, ← range_infinitySection]
-        exact ⟨z, rfl⟩
-      have maff (a : k) (z : Spec (.of k)) :
-          polynomialPoint k (RingHom.id k) 0 a z ∈ Set.range (polynomialChartι k 0) := by
-        rw [polynomialPoint_def, Scheme.Hom.comp_apply]
-        exact ⟨_, rfl⟩
+      -- `[1 : a]` lies in the chart `D₊(X₁)` exactly when `a ≠ 0`.
+      have m0 (z : Spec (.of k)) : polynomialPoint k (RingHom.id k) 0 0 z ∉
+          Set.range (polynomialChartι k (0 : Fin 2).rev) := fun h ↦
+        (polynomialPoint_mem_range_polynomialChartι_rev_iff k _ 0 0 z).1 h z.asIdeal.zero_mem
+      have m1 (z : Spec (.of k)) : polynomialPoint k (RingHom.id k) 0 1 z ∈
+          Set.range (polynomialChartι k (0 : Fin 2).rev) :=
+        (polynomialPoint_mem_range_polynomialChartι_rev_iff k _ 0 1 z).2
+          (z.asIdeal.ne_top_iff_one.1 z.isPrime.ne_top)
       fin_cases i <;> fin_cases j <;> simp only [zeroOneInfinity] at hy <;>
         first
           | exact absurd rfl hij
           | exact m0 y (hy ▸ m1 y)
-          | exact minf y (hy ▸ maff _ y)
+          | exact infinitySection_notMem_range_polynomialChartι k y
+              (hy ▸ polynomialPoint_mem_range_polynomialChartι k _ 0 _ y)
 
 /-- **The constant map from `(ℙ¹_k; 0, 1, ∞)` is stable.** -/
 example : (PrestableMap.const (projectiveLineZeroOneInfinity (k := k)) (infinitySection k)
