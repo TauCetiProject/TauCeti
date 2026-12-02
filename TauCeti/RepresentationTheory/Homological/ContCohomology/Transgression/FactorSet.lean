@@ -121,9 +121,8 @@ theorem discreteTransgression_eq_neg_factorSetCocycle (y : H1ConjInvariants G M 
   -- With trivial coefficients, `0` trivialises the conjugates of `c`.
   have hf := isTransgressionLift_sectionLift σ σ.mk_quotientExtension
     continuous_of_discreteTopology c.property continuous_zero fun g n => by
-      have hconj : N.inverseConjugationHom g n = MulAut.conjNormal g⁻¹ n :=
-        Subtype.ext (by simp [Subgroup.inverseConjugationHom_apply])
-      rw [hcχ, hcχ, htriv, hconj, hχ, sub_self, Pi.zero_apply, map_zero, Pi.zero_apply]
+      rw [hcχ, hcχ, htriv, Subgroup.inverseConjugationHom_apply_eq_conjNormal_inv, hχ, sub_self,
+        Pi.zero_apply, map_zero, Pi.zero_apply]
   rw [discreteTransgression_eq_mk_cocycle G M N y c hc hf, ← QuotientAddGroup.mk_neg]
   congr 1
   refine Subtype.ext (funext fun ⟨a, b⟩ => Subtype.ext ?_)
