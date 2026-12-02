@@ -214,11 +214,9 @@ variable [TopologicalSpace H] [IsTopologicalGroup H]
       f.toContinuousMap.pairThinClassifyingSpaceMap ≫ realizationProjection H := by
   apply thinClassifyingSpace.hom_ext
   intro n F t
-  let p := geometricRealization.ι (topologicalNerve (Codiscrete G)) n (F, t)
-  -- Evaluate the composites as functions on the same realized simplex.
-  change f.thinClassifyingSpaceMap (realizationProjection G p) =
-    realizationProjection H (f.toContinuousMap.pairThinClassifyingSpaceMap p)
-  dsimp only [p]
+  refine (TopCat.comp_app (realizationProjection G) f.thinClassifyingSpaceMap _).trans
+    (Eq.trans ?_ (TopCat.comp_app f.toContinuousMap.pairThinClassifyingSpaceMap
+      (realizationProjection H) _).symm)
   simp only [realizationProjection_ι, ContinuousMonoidHom.thinClassifyingSpaceMap_ι,
     ContinuousMap.pairThinClassifyingSpaceMap_ι]
   exact congrArg (fun Φ : Codiscrete G ⥤ SingleObj H ↦
