@@ -5,20 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 public import Mathlib.RingTheory.Valuation.ValuationRing
 
-import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.Valuation.IdempotentMaximalIdeal
 
 /-!
-# Flatness and torsion-freeness of `𝔪 ⊗ S` for valuation domains
+# Torsion-freeness of `𝔪 ⊗ S` for valuation domains
 
-Let `V` be a valuation domain with maximal ideal `𝔪`. Over any Bézout domain `R`, every
-torsion-free `R`-module is flat (`TauCeti.ValuationRing.flat_of_isBezout`); in particular, `𝔪` is
-a flat `V`-module.
+Let `V` be a valuation domain with maximal ideal `𝔪`. Since `V` is a Bézout domain and `𝔪` is
+torsion-free, `𝔪` is a flat `V`-module (`Module.Flat.of_isBezout`).
 
 When `𝔪` is not finitely generated (such as the tilt `O♭` of the ring of integers of `ℂ_p`), every
 element of `𝔪` factors as a single product of two elements of `𝔪`
@@ -33,7 +31,6 @@ for perfect `O♭`-algebras.
 
 ## Main results
 
-* `TauCeti.ValuationRing.flat_of_isBezout`: every torsion-free module over a Bézout domain is flat.
 * `TauCeti.ValuationRing.isSMulRegular_maximalIdeal_tensorProduct_of_isReduced` and
   `TauCeti.ValuationRing.isTorsionFree_maximalIdeal_tensorProduct_of_isReduced`: regularity of `t`
   and torsion-freeness of `𝔪 ⊗[V] S` for a valuation domain `V` with non-finitely-generated maximal
@@ -53,12 +50,6 @@ public section
 open IsLocalRing TensorProduct
 
 namespace TauCeti.ValuationRing
-
-/-- Every torsion-free module over a Bézout domain is flat. -/
-instance flat_of_isBezout {R M : Type*} [CommRing R] [IsDomain R] [IsBezout R]
-    [AddCommGroup M] [Module R M] [Module.IsTorsionFree R M] : Module.Flat R M :=
-  Module.Flat.flat_iff_torsion_eq_bot_of_isBezout.mpr
-    (Submodule.isTorsionFree_iff_torsion_eq_bot.mp inferInstance)
 
 section Reduced
 

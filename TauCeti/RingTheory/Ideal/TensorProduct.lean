@@ -509,16 +509,17 @@ theorem isSMulRegular_tensorProduct_of_isReduced (I : Ideal R) [Module.Flat R I]
     obtain ⟨n, hn⟩ := Ideal.mem_radical_iff.mp hs
     obtain ⟨d, hd⟩ := Ideal.mem_span_singleton.mp hn
     have htx : t • x = 0 := LinearMap.mem_ker.mp hx
-    have hsnx : s ^ n • x = 0 := by rw [hd, mul_comm, mul_smul, htx, smul_zero]
+    have hsnx : algebraMap R S s ^ n * x = 0 := by
+      have : s ^ n • x = 0 := by rw [hd, mul_comm, mul_smul, htx, smul_zero]
+      simpa [Algebra.smul_def] using this
     have hnil : (s • x) ^ (n + 1) = 0 := by
-      calc (s • x) ^ (n + 1) = s • (s ^ n • x * x ^ n) := by
-            rw [smul_pow, pow_succ', pow_succ', mul_smul, smul_mul_assoc]
-        _ = 0 := by rw [hsnx, zero_mul, smul_zero]
+      rw [Algebra.smul_def]
+      linear_combination algebraMap R S s * x ^ n * hsnx
     have hsx : s • x = 0 := IsReduced.eq_zero _ ⟨n + 1, hnil⟩
     have hm_eq : (⟨s * k, hm⟩ : I) = s • (⟨k, hk⟩ : I) :=
       Subtype.ext (Submodule.coe_smul s ⟨k, hk⟩).symm
-    rw [LinearMap.lTensor_tmul, Submodule.subtype_apply, hm_eq, smul_tmul, hsx, tmul_zero,
-      LinearMap.zero_apply]
+    rw [LinearMap.lTensor_tmul, hm_eq, smul_tmul]
+    simp [hsx]
   have h_inj : Function.Injective (LinearMap.lTensor I (LinearMap.lsmul R S t)) :=
     (LinearMap.injective_iff_eq_zero_of_exact
       (Module.Flat.lTensor_exact I (LinearMap.lsmul R S t).exact_subtype_ker_map)).mpr h_ker

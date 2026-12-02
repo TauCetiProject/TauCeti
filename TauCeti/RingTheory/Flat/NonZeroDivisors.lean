@@ -29,6 +29,7 @@ nonzero scalar becomes a nonzerodivisor.
   algebra is flat exactly when the structure map sends nonzero elements to nonzerodivisors.
 * `Module.Flat.of_algebraMap_injective_of_isBezout`: a domain is flat over a Bezout domain mapping
   injectively into it.
+* `Module.Flat.of_isBezout`: every torsion-free module over a Bezout domain is flat.
 * `Module.Flat.not_quotient_of_mem_nonZeroDivisors`: the quotient `R ⧸ I` by a proper ideal `I`
   containing a nonzerodivisor is not flat over `R`.
 -/
@@ -65,6 +66,12 @@ theorem of_algebraMap_injective_of_isBezout [IsBezout R] [IsDomain A]
   have : IsDomain R := h.isDomain (algebraMap R A)
   rwa [flat_iff_torsion_eq_bot_of_isBezout, ← Submodule.isTorsionFree_iff_torsion_eq_bot,
     isTorsionFree_iff_algebraMap_injective]
+
+/-- Every torsion-free module over a Bezout domain is flat. -/
+instance of_isBezout {R M : Type*} [CommRing R] [IsDomain R] [IsBezout R]
+    [AddCommGroup M] [Module R M] [Module.IsTorsionFree R M] : Flat R M :=
+  flat_iff_torsion_eq_bot_of_isBezout.mpr
+    (Submodule.isTorsionFree_iff_torsion_eq_bot.mp inferInstance)
 
 /-- The quotient `R ⧸ I` by a proper ideal `I` containing a nonzerodivisor `r` is not flat over
 `R`: the nonzerodivisor `r` would map to a nonzerodivisor of `R ⧸ I`, but it maps to zero in this
