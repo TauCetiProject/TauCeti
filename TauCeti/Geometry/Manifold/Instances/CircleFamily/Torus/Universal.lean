@@ -25,7 +25,9 @@ compares it with two other families.
   (`TauCeti.TorusFamily.fiberProductHomeomorph`), and in the smooth category a map into the family
   of `p` is `C^n` exactly when its base and its image in the universal family are
   (`TauCeti.TorusFamily.contMDiff_iff_comap_swap`). The classifying map is `C^n` when the periods
-  are (`TauCeti.TorusFamily.contMDiff_comap_swap`).
+  are (`TauCeti.TorusFamily.contMDiff_comap_swap`). Both comparisons are the classifying-map case
+  of the corresponding facts for base change along any continuous or `C^n` map
+  (`TauCeti.TorusFamily.comapFiberProductHomeomorph`, `TauCeti.TorusFamily.contMDiff_iff_comap`).
 * **A single period.** When `ι` has exactly one element, the family of `p` is the family of
   circles `TauCeti.CircleFamily.Pullback (p default)`: the coordinate `TauCeti.TorusFamily.coord`
   of the unique factor is a `C^n` diffeomorphism
@@ -77,51 +79,22 @@ variable [TopologicalSpace B]
 /-- **The family of `p` is the fiber product of its periods and the universal family.** For
 continuous periods, the map `z ↦ (z.base, comap Function.eval (Function.swap p) z)` is a
 homeomorphism onto the pairs `(b, w)` of a base point and a point of the universal family over
-the periods `(p i b)ᵢ`. -/
+the periods `(p i b)ᵢ`. This is `TauCeti.TorusFamily.comapFiberProductHomeomorph` for the
+classifying map `Function.swap p`. -/
 def fiberProductHomeomorph (hp : ∀ i, Continuous (p i)) :
     TorusFamily p ≃ₜ {w : B × TorusFamily (Function.eval (β := fun _ : ι ↦ PositivePeriod)) //
-      Function.swap p w.1 = w.2.base} where
-  toFun z := ⟨(z.base, comap (Function.eval (β := fun _ : ι ↦ PositivePeriod)) (Function.swap p) z),
-    (base_comap (Function.eval (β := fun _ : ι ↦ PositivePeriod)) (Function.swap p) z).symm⟩
-  invFun w := ⟨w.val.1, retraction (Function.eval (β := fun _ : ι ↦ PositivePeriod))
-    (Function.swap p w.val.1) w.val.2⟩
-  left_inv z := by
-    rcases z with ⟨b, x⟩
-    dsimp only
-    rw [comap_mk, retraction_mk]
-  right_inv w := by
-    obtain ⟨⟨b, ⟨c, x⟩⟩, rfl : Function.swap p b = c⟩ := w
-    refine Subtype.ext (Prod.ext rfl ?_)
-    dsimp only
-    rw [retraction_mk, comap_mk]
-  continuous_toFun := ((continuous_base p).prodMk
-    (continuous_comap (Function.eval (β := fun _ : ι ↦ PositivePeriod)) (Function.swap p)
-      (continuous_pi hp))).subtype_mk _
-  continuous_invFun := by
-    rw [← (normalizationHomeomorph p).comp_continuous_iff]
-    -- In normalized coordinates the inverse keeps the base point and the normalized angles of the
-    -- point of the universal family, which lies over the periods at that base point.
-    have h : normalizationHomeomorph p ∘
-        (fun w : {w : B × TorusFamily (Function.eval (β := fun _ : ι ↦ PositivePeriod)) //
-            Function.swap p w.1 = w.2.base} ↦
-          (⟨w.val.1, retraction (Function.eval (β := fun _ : ι ↦ PositivePeriod))
-            (Function.swap p w.val.1) w.val.2⟩ : TorusFamily p)) =
-        fun w ↦ (w.val.1, (normalizationHomeomorph _ w.val.2).2) := by
-      funext w
-      obtain ⟨⟨b, ⟨c, x⟩⟩, rfl : Function.swap p b = c⟩ := w
-      rw [Function.comp_apply, retraction_mk, normalizationHomeomorph_apply,
-        normalizationHomeomorph_apply]
-    rw [h]
-    exact (continuous_fst.comp continuous_subtypeVal).prodMk
-      (continuous_snd.comp ((normalizationHomeomorph _).continuous.comp
-        (continuous_snd.comp continuous_subtypeVal)))
+      Function.swap p w.1 = w.2.base} :=
+  comapFiberProductHomeomorph (Function.eval (β := fun _ : ι ↦ PositivePeriod)) (Function.swap p)
+    (continuous_pi hp)
 
 /-- The fiber-product homeomorphism records the base point and the image in the universal
 family. -/
 @[simp]
 theorem coe_fiberProductHomeomorph (hp : ∀ i, Continuous (p i)) (z : TorusFamily p) :
     (fiberProductHomeomorph p hp z).val =
-      (z.base, comap (Function.eval (β := fun _ : ι ↦ PositivePeriod)) (Function.swap p) z) := (rfl)
+      (z.base, comap (Function.eval (β := fun _ : ι ↦ PositivePeriod)) (Function.swap p) z) :=
+  coe_comapFiberProductHomeomorph (Function.eval (β := fun _ : ι ↦ PositivePeriod))
+    (Function.swap p) (continuous_pi hp) z
 
 /-- The inverse fiber-product homeomorphism keeps the base point and the point of the torus. -/
 @[simp]
@@ -130,7 +103,9 @@ theorem fiberProductHomeomorph_symm_apply (hp : ∀ i, Continuous (p i))
       Function.swap p w.1 = w.2.base}) :
     (fiberProductHomeomorph p hp).symm w =
       ⟨w.val.1, retraction (Function.eval (β := fun _ : ι ↦ PositivePeriod))
-            (Function.swap p w.val.1) w.val.2⟩ := (rfl)
+            (Function.swap p w.val.1) w.val.2⟩ :=
+  comapFiberProductHomeomorph_symm_apply (Function.eval (β := fun _ : ι ↦ PositivePeriod))
+    (Function.swap p) (continuous_pi hp) w
 
 end Topology
 
@@ -154,25 +129,16 @@ variable {EX HX X : Type*} [NormedAddCommGroup EX] [NormedSpace ℝ EX] [Topolog
   {g : X → TorusFamily p}
 
 /-- **The family of `p` is the smooth pullback of the universal family.** For `C^n` periods, a map
-into the family of `p` is `C^n` exactly when its base and its image in the universal family are. -/
+into the family of `p` is `C^n` exactly when its base and its image in the universal family are.
+This is `TauCeti.TorusFamily.contMDiff_iff_comap` for the classifying map `Function.swap p`. -/
 theorem contMDiff_iff_comap_swap (hp : ∀ i, ContMDiff IB 𝓘(ℝ) n (p i)) :
     ContMDiff IX (IB.prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))) n g ↔
       ContMDiff IX IB n (base ∘ g) ∧
         ContMDiff IX
           ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))) n
-          (comap (Function.eval (β := fun _ : ι ↦ PositivePeriod)) (Function.swap p) ∘ g) := by
-  refine ⟨fun hg ↦ ⟨(contMDiff_base p IB n).comp hg, (contMDiff_comap_swap p IB hp).comp hg⟩,
-    fun ⟨hb, hc⟩ ↦ ?_⟩
-  -- In normalized coordinates the map keeps the base and the normalized angles of its image in
-  -- the universal family.
-  have h : normalization p IB n ∘ g = fun x ↦ ((base ∘ g) x,
-      (normalization _ (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) n
-        ((comap (Function.eval (β := fun _ : ι ↦ PositivePeriod)) (Function.swap p) ∘ g)
-          x)).2) := by
-    funext x
-    ext <;> simp
-  rw [← (normalization p IB n).contMDiff_diffeomorph_comp_iff le_rfl, h]
-  exact hb.prodMk (contMDiff_snd.comp ((normalization _ _ n).contMDiff.comp hc))
+          (comap (Function.eval (β := fun _ : ι ↦ PositivePeriod)) (Function.swap p) ∘ g) :=
+  contMDiff_iff_comap (Function.eval (β := fun _ : ι ↦ PositivePeriod)) (Function.swap p) _
+    (contMDiff_pi_iff.2 hp)
 
 end Manifold
 
