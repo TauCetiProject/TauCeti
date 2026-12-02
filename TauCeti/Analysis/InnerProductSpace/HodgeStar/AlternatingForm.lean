@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Isometry
 public import TauCeti.Analysis.InnerProductSpace.Orientation
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
 
 /-!
 # The Hodge star of alternating forms
@@ -459,5 +460,70 @@ theorem alternatingFormInner_wedge_curryLeft_add_formHodgeStar (hkk : 2 + 2 = fi
   simp only [alternatingFormInner_alternatingFormEquiv,
     o.inner_ιMulti_twoVectorContraction_add_hodgeStar hkk hT x, inner_ιMulti_ιMulti]
   simp [real_inner_comm (o.hodgeStar hkk x), inner_hodgeStar_apply]
+
+section VolumeFormInterior
+
+open ContinuousAlternatingMap
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  {k : ℕ} [Fact (finrank ℝ E = k + 1)] (o : Orientation ℝ E (Fin (k + 1)))
+
+/-- Contraction of the oriented volume form by a vector has comass equal to its norm. -/
+theorem norm_volumeFormL_curryLeft (v : E) : ‖o.volumeFormL.curryLeft v‖ = ‖v‖ := by
+  have hupper : ‖o.volumeFormL.curryLeft v‖ ≤ ‖v‖ := by
+    apply ContinuousAlternatingMap.opNorm_le_bound _ (norm_nonneg v)
+    intro w
+    simpa only [curryLeft_apply_apply, volumeFormL_apply, Real.norm_eq_abs, Fin.prod_univ_succ,
+      Matrix.cons_val_zero, Matrix.cons_val_succ] using
+      o.abs_volumeForm_apply_le (Matrix.vecCons v w)
+  refine le_antisymm hupper ?_
+  by_cases hv : v = 0
+  · simp [hv]
+  let u := ‖v‖⁻¹ • v
+  have hu : ‖u‖ = 1 := by
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (norm_nonneg _)),
+      inv_mul_cancel₀ (norm_ne_zero_iff.mpr hv)]
+  obtain ⟨b, hb⟩ := TauCeti.exists_orthonormalBasis_fin_apply_zero_eq
+    (Fact.out : finrank ℝ E = k + 1) hu
+  let w : Fin k → E := Fin.tail b
+  have hbw : Matrix.vecCons u w = (b : Fin (k + 1) → E) := by
+    rw [← hb]
+    exact Fin.cons_self_tail b
+  have hprod : ∏ i, ‖w i‖ = 1 := by simp [w, Fin.tail, b.orthonormal.norm_eq_one]
+  have hval : ‖o.volumeFormL.curryLeft u w‖ = 1 := by
+    rw [curryLeft_apply_apply, hbw, volumeFormL_apply, Real.norm_eq_abs,
+      o.abs_volumeForm_apply_of_orthonormal]
+  have htest := (o.volumeFormL.curryLeft u).le_opNorm w
+  rw [hval, hprod, mul_one] at htest
+  have hscale : v = ‖v‖ • u := by
+    rw [smul_smul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr hv), one_smul]
+  calc
+    ‖v‖ = ‖v‖ * 1 := by ring
+    _ ≤ ‖v‖ * ‖o.volumeFormL.curryLeft u‖ := mul_le_mul_of_nonneg_left htest (norm_nonneg _)
+    _ = ‖o.volumeFormL.curryLeft v‖ := by
+      conv_rhs => rw [hscale]
+      simp only [map_smul, norm_smul, Real.norm_of_nonneg (norm_nonneg v)]
+
+/-- Contraction with the oriented volume form identifies vectors isometrically with
+continuous alternating forms of codimension one, equipped with the comass norm. -/
+def volumeFormInteriorLinearIsometryEquiv : E ≃ₗᵢ[ℝ] E [⋀^Fin k]→L[ℝ] ℝ := by
+  letI : FiniteDimensional ℝ E := FiniteDimensional.of_fact_finrank_eq_succ k
+  let P : E →ₗᵢ[ℝ] E [⋀^Fin k]→L[ℝ] ℝ :=
+    ⟨o.volumeFormL.curryLeft.toLinearMap, o.norm_volumeFormL_curryLeft⟩
+  have hdim : finrank ℝ E = finrank ℝ (E [⋀^Fin k]→L[ℝ] ℝ) := by
+    let e := (InnerProductSpace.toDual ℝ E).toLinearEquiv.trans
+      ((ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := ℝ) (0 : Fin 1)).toLinearEquiv.trans
+        (o.formHodgeStar (k := 1) (l := k) (by simpa [add_comm] using
+          (Fact.out : finrank ℝ E = k + 1).symm)))
+    exact e.finrank_eq
+  exact LinearIsometryEquiv.ofSurjective P
+    ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mp P.injective)
+
+/-- The volume-form isometry sends a vector to contraction by that vector. -/
+@[simp]
+theorem volumeFormInteriorLinearIsometryEquiv_apply (v : E) :
+    o.volumeFormInteriorLinearIsometryEquiv v = o.volumeFormL.curryLeft v := (rfl)
+
+end VolumeFormInterior
 
 end Orientation
