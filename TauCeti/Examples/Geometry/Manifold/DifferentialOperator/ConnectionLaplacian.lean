@@ -71,9 +71,8 @@ theorem roughLaplacian_trivial_clm_pow_coe (L : ℂ →L[ℝ] ℝ) (k : ℕ) (z 
     (trivial ℝ).roughLaplacian (leviCivitaConnection (𝓡 1) (sphere (0 : ℂ) 1))
         (fun q : sphere (0 : ℂ) 1 ↦ L ((q : ℂ) ^ k)) z =
       (k ^ 2 : ℝ) * L ((z : ℂ) ^ k) := by
-  have hf : ContMDiff (𝓡 1) 𝓘(ℝ) ∞ fun q : sphere (0 : ℂ) 1 ↦ L ((q : ℂ) ^ k) :=
-    (L.contDiff.comp (contDiff_id.pow k)).contMDiff.comp contMDiff_coe_sphere
-  rw [roughLaplacian_trivial hf, laplaceBeltrami_clm_pow_coe_circle, neg_mul, neg_neg]
+  rw [roughLaplacian_trivial (contMDiff_clm_pow_coe_circle L k), laplaceBeltrami_clm_pow_coe_circle,
+    neg_mul, neg_neg]
 
 /-- **`∇*∇ cos (kx) = k² cos (kx)`** on the circle, for the flat connection `d` on the trivial line
 bundle: the function `cos (kx)` is the real part of `z ^ k` at `z = e^(ix)`. -/
@@ -159,10 +158,8 @@ theorem quantizeSchwartzValue_neg_negLaplacian_one (u : 𝓢(CoordinateSpace 1, 
     (x : CoordinateSpace 1) :
     quantizeSchwartzValue (-ClassicalSymbol.negLaplacian 1 ℂ).toSymbol.coefficient u x =
       Δ u x := by
-  rw [ClassicalSymbol.toSymbol_neg, Symbol.coefficient_neg,
-    ← neg_one_smul ℂ (ClassicalSymbol.negLaplacian 1 ℂ).toSymbol.coefficient,
-    quantizeSchwartzValue_smul_left, ClassicalSymbol.quantizeSchwartzValue_negLaplacian,
-    neg_one_smul, neg_neg]
+  rw [ClassicalSymbol.toSymbol_neg, Symbol.coefficient_neg, quantizeSchwartzValue_neg_left,
+    ClassicalSymbol.quantizeSchwartzValue_negLaplacian, neg_neg]
 
 /-- **The Fourier principal symbol of `∂²`** on `ℝ¹` is `-‖ξ‖²`. -/
 theorem coefficient_principal_neg_negLaplacian_one (x : CoordinateSpace 1)

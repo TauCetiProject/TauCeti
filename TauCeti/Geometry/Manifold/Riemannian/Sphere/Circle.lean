@@ -58,9 +58,8 @@ and imaginary parts `cos (kx)` and `sin (kx)` are eigenfunctions of the Laplacia
 * `TauCeti.laplaceBeltrami_eq_vectorFieldDerivation_circleRotationField`: `Δ = ∂ₓ²` on the
   circle.
 * `TauCeti.mvfderiv_clm_pow_coe_circleRotationField`: `∂ₓ L (z ^ k) = L (i k z ^ k)`.
-* `TauCeti.laplaceBeltrami_clm_pow_coe_circle`, `TauCeti.laplaceBeltrami_re_pow_coe_circle`,
-  `TauCeti.laplaceBeltrami_im_pow_coe_circle`: `Δ L (z ^ k) = -k² L (z ^ k)`, in particular
-  `Δ cos (kx) = -k² cos (kx)` and `Δ sin (kx) = -k² sin (kx)`.
+* `TauCeti.laplaceBeltrami_clm_pow_coe_circle`: `Δ L (z ^ k) = -k² L (z ^ k)`, in particular
+  `Δ cos (kx) = -k² cos (kx)` and `Δ sin (kx) = -k² sin (kx)` for the real and imaginary parts.
 
 ## References
 
@@ -220,6 +219,13 @@ theorem laplaceBeltrami_eq_vectorFieldDerivation_circleRotationField
 
 /-! ### The Fourier modes `e^(ikx)` -/
 
+/-- A Fourier mode `z ↦ L (z ^ k)`, read through a real-linear map `L` on `ℂ`, is smooth on the
+circle. -/
+theorem contMDiff_clm_pow_coe_circle {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (L : ℂ →L[ℝ] F) (k : ℕ) :
+    ContMDiff (𝓡 1) 𝓘(ℝ, F) ∞ fun q : sphere (0 : ℂ) 1 ↦ L ((q : ℂ) ^ k) :=
+  (L.contDiff.comp (contDiff_id.pow k)).contMDiff.comp contMDiff_coe_sphere
+
 /-- **The derivative of a Fourier mode along the rotation field.** For a real-linear map `L` on
 `ℂ`, the derivative of `z ↦ L (z ^ k)` along the rotation field is `z ↦ L (i k z ^ k)`. In the
 angle `z = e^(ix)` this is `∂ₓ e^(ikx) = i k e^(ikx)`, read through `L`. -/
@@ -246,9 +252,9 @@ theorem mvfderiv_clm_pow_coe_circleRotationField {F : Type*} [NormedAddCommGroup
 /-- **Fourier modes are eigenfunctions of the Laplacian of the circle.** For a real-linear form
 `L` on `ℂ`, `Δ (L (z ^ k)) = -k² L (z ^ k)`. Taking for `L` the real and imaginary parts, in the
 angle `z = e^(ix)` this is `Δ cos (kx) = -k² cos (kx)` and `Δ sin (kx) = -k² sin (kx)`
-(`TauCeti.laplaceBeltrami_re_pow_coe_circle`, `TauCeti.laplaceBeltrami_im_pow_coe_circle`). These
-are the spherical harmonics of degree `k` of the circle, here computed on the unit sphere of `ℂ`
-from `Δ = ∂ₓ²`; the round spheres of `EuclideanSpace ℝ σ` are treated in general by
+(with `L` equal to `Complex.reCLM` and `Complex.imCLM`). These are the spherical harmonics of
+degree `k` of the circle, here computed on the unit sphere of `ℂ` from `Δ = ∂ₓ²`; the round
+spheres of `EuclideanSpace ℝ σ` are treated in general by
 `TauCeti.laplaceBeltrami_harmonicSphereRestriction`. -/
 theorem laplaceBeltrami_clm_pow_coe_circle (L : ℂ →L[ℝ] ℝ) (k : ℕ) (z : sphere (0 : ℂ) 1) :
     laplaceBeltrami (𝓡 1) (fun q : sphere (0 : ℂ) 1 ↦ L ((q : ℂ) ^ k)) z =
@@ -259,8 +265,7 @@ theorem laplaceBeltrami_clm_pow_coe_circle (L : ℂ →L[ℝ] ℝ) (k : ℕ) (z 
       (circleRotationField y)) = fun q : sphere (0 : ℂ) 1 ↦ L' ((q : ℂ) ^ k) :=
     funext fun y ↦ mvfderiv_clm_pow_coe_circleRotationField L k y
   have hL' : MDifferentiableAt (𝓡 1) 𝓘(ℝ) (fun q : sphere (0 : ℂ) 1 ↦ L' ((q : ℂ) ^ k)) z :=
-    ((L'.contDiff.comp (contDiff_id.pow k)).contMDiff.comp
-      contMDiff_coe_sphere).mdifferentiableAt (n := 1) one_ne_zero
+    (contMDiff_clm_pow_coe_circle L' k).mdifferentiableAt (by simp)
   rw [laplaceBeltrami_eq_mvfderiv_circleRotationField_add _ z (hd ▸ hL'),
     divergence_circleRotationField, mul_zero, add_zero, hd,
     mvfderiv_clm_pow_coe_circleRotationField]
@@ -270,19 +275,5 @@ theorem laplaceBeltrami_clm_pow_coe_circle (L : ℂ →L[ℝ] ℝ) (k : ℕ) (z 
     linear_combination (k : ℂ) ^ 2 * (z : ℂ) ^ k * Complex.I_sq
   simp only [L', ContinuousLinearMap.coe_comp, Function.comp_apply,
     ContinuousLinearMap.mul_apply', h, map_smul, smul_eq_mul]
-
-/-- `Δ cos (kx) = -k² cos (kx)` on the circle, with `cos (kx)` the real part of `z ^ k` at
-`z = e^(ix)`. -/
-theorem laplaceBeltrami_re_pow_coe_circle (k : ℕ) (z : sphere (0 : ℂ) 1) :
-    laplaceBeltrami (𝓡 1) (fun q : sphere (0 : ℂ) 1 ↦ ((q : ℂ) ^ k).re) z =
-      -(k ^ 2 : ℝ) * ((z : ℂ) ^ k).re :=
-  laplaceBeltrami_clm_pow_coe_circle Complex.reCLM k z
-
-/-- `Δ sin (kx) = -k² sin (kx)` on the circle, with `sin (kx)` the imaginary part of `z ^ k` at
-`z = e^(ix)`. -/
-theorem laplaceBeltrami_im_pow_coe_circle (k : ℕ) (z : sphere (0 : ℂ) 1) :
-    laplaceBeltrami (𝓡 1) (fun q : sphere (0 : ℂ) 1 ↦ ((q : ℂ) ^ k).im) z =
-      -(k ^ 2 : ℝ) * ((z : ℂ) ^ k).im :=
-  laplaceBeltrami_clm_pow_coe_circle Complex.imCLM k z
 
 end TauCeti
