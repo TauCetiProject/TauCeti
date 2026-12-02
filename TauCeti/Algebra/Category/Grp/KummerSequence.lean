@@ -32,7 +32,7 @@ identifying `Hom(ℚ/ℤ, G)`), forming the short complex
 
 ## Main results
 
-* `CategoryTheory.Functor.tateShortComplex_isLimitKernelFork`: `G.tateFunctor` is unconditionally
+* `CategoryTheory.Functor.tateShortComplexIsLimitKernelFork`: `G.tateFunctor` is unconditionally
   the kernel of `G.evalOneNatTrans`.
 * `CategoryTheory.Functor.tateFunctor_hasFlatValues`: `G.tateFunctor` always has flat values
   over `ℤ`.
@@ -74,7 +74,7 @@ variable {C : Type u} [Category.{v} C]
 @[simp]
 theorem homRatFunctor_obj (G : C ⥤ AddCommGrpCat.{w}) (c : C) :
     G.homRatFunctor.obj c = AddCommGrpCat.of (ℚ →+ G.obj c) :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem homRatFunctor_map_apply (G : C ⥤ AddCommGrpCat.{w}) {c₁ c₂ : C} (f : c₁ ⟶ c₂)
@@ -111,7 +111,7 @@ of evaluation at `1 : ℚ` on `ℚ →+ G.obj c` (identifying `Hom(ℚ/ℤ, G.ob
 theorem tateFunctor_obj (G : C ⥤ AddCommGrpCat.{w}) (c : C) :
     G.tateFunctor.obj c =
       AddCommGrpCat.of (AddMonoidHom.eval (1 : ℚ) : (ℚ →+ G.obj c) →+ G.obj c).ker :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem tateFunctor_map_apply_val (G : C ⥤ AddCommGrpCat.{w}) {c₁ c₂ : C} (f : c₁ ⟶ c₂)
@@ -150,6 +150,7 @@ theorem tateShortComplex_X₃ (G : C ⥤ AddCommGrpCat.{w}) :
     G.tateShortComplex.X₃ = G :=
   (rfl)
 
+@[simp]
 theorem tateShortComplex_f_app (G : C ⥤ AddCommGrpCat.{w}) (c : C) :
     G.tateShortComplex.f.app c =
       eqToHom (congrArg (fun F ↦ F.obj c) (tateShortComplex_X₁ G)) ≫
@@ -158,6 +159,7 @@ theorem tateShortComplex_f_app (G : C ⥤ AddCommGrpCat.{w}) (c : C) :
         eqToHom (congrArg (fun F ↦ F.obj c) (tateShortComplex_X₂ G)).symm :=
   (rfl)
 
+@[simp]
 theorem tateShortComplex_g (G : C ⥤ AddCommGrpCat.{w}) :
     G.tateShortComplex.g =
       eqToHom (tateShortComplex_X₂ G) ≫ G.evalOneNatTrans ≫
@@ -165,7 +167,7 @@ theorem tateShortComplex_g (G : C ⥤ AddCommGrpCat.{w}) :
   (rfl)
 
 /-- `G.tateFunctor` is unconditionally the kernel of `G.evalOneNatTrans : G.homRatFunctor ⟶ G`. -/
-noncomputable def tateShortComplex_isLimitKernelFork (G : C ⥤ AddCommGrpCat.{w}) :
+noncomputable def tateShortComplexIsLimitKernelFork (G : C ⥤ AddCommGrpCat.{w}) :
     Limits.IsLimit (Limits.KernelFork.ofι G.tateShortComplex.f G.tateShortComplex.zero) :=
   Limits.evaluationJointlyReflectsLimits _ fun c ↦
     (Limits.KernelFork.isLimitMapConeEquiv _ _).symm <|
@@ -203,12 +205,16 @@ theorem tateShortComplex_shortExact_iff (G : C ⥤ AddCommGrpCat.{w}) :
     have : Epi G.evalOneNatTrans := hS.epi_g
     have hsurj : Function.Surjective (G.evalOneNatTrans.app c) :=
       (AddCommGrpCat.epi_iff_surjective _).mp inferInstance
-    obtain ⟨(χ : ℚ →+ G.obj c), hχ⟩ := hsurj x
-    refine ⟨χ (n : ℚ)⁻¹, ?_⟩
-    dsimp only
-    rw [← _root_.map_nsmul, nsmul_eq_mul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hn)]
-    rw [evalOneNatTrans_app] at hχ
-    exact hχ
+    have hmul : ∀ z : Multiplicative (G.obj c),
+        ∃ r : Multiplicative ℚ →* Multiplicative (G.obj c), r (Multiplicative.ofAdd 1) = z := by
+      intro z
+      obtain ⟨(χ : ℚ →+ G.obj c), hχ⟩ := hsurj z.toAdd
+      rw [evalOneNatTrans_app] at hχ
+      exact ⟨χ.toMultiplicative, congrArg Multiplicative.ofAdd hχ⟩
+    obtain ⟨y, hy⟩ :=
+      (TauCeti.forall_exists_monoidHom_rat_apply_ofAdd_one_iff.mp hmul n hn)
+        (Multiplicative.ofAdd x)
+    exact ⟨y.toAdd, congrArg Multiplicative.toAdd hy⟩
   · intro hdiv
     refine ShortComplex.shortExact_of_forall_function_exact
       (fun _ ↦ Subtype.val_injective)
