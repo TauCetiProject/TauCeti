@@ -89,8 +89,8 @@ instance quasiCompact_toImageOver (f : G ⟶ H) [QuasiCompact f.left] :
   rw [toImageOver_left]
   infer_instance
 
-/-- The map to the image of a quasi-compact morphism is schematically dominant. -/
-instance isSchemeTheoreticallyDominant_toImageOver (f : G ⟶ H) [QuasiCompact f.left] :
+/-- The map to the image is scheme-theoretically dominant. -/
+instance isSchemeTheoreticallyDominant_toImageOver (f : G ⟶ H) :
     IsSchemeTheoreticallyDominant f.toImageOver.left := by
   rw [toImageOver_left]
   infer_instance
