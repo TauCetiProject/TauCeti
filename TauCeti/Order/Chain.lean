@@ -11,21 +11,27 @@ public import Mathlib.Data.Finset.Basic
 public import Mathlib.Order.Preorder.Finite
 
 /-!
-# Greatest and least elements of finite chains
+# Finite chains: extrema and injectivity
 
 A chain need not have a greatest element, and a finite set need not have one either, but a finite
 chain always does: comparability upgrades a maximal element to a greatest one. Dually, a minimal
 element of a finite chain is least.
 
-The order is an arbitrary reflexive transitive `≤` rather than a `Preorder`, matching the level of
-`Set.Finite.exists_maximal` and `Set.Finite.exists_minimal`, so these results also apply to a
-relation carrying no `Preorder` instance. Every preorder supplies both instances.
+For these extremum results (`IsChain.exists_isGreatest`, `IsChain.exists_isLeast` and
+`Finset.exists_max_image_of_forall_comparable`) the order is an arbitrary reflexive transitive `≤`
+rather than a `Preorder`, matching the level of `Set.Finite.exists_maximal` and
+`Set.Finite.exists_minimal`, so they also apply to a relation carrying no `Preorder` instance.
+Every preorder supplies both instances.
+
+The file also records that a function strictly monotone on a chain is injective on it; this
+lemma assumes a partial order on the domain.
 
 ## Main results
 
 * `IsChain.exists_isGreatest`: a nonempty finite chain has a greatest element.
 * `IsChain.exists_isLeast`: a nonempty finite chain has a least element.
 * `IsChain.decidableFinset`: being a chain for a decidable relation is decidable on finite sets.
+* `IsChain.injOn_of_strictMonoOn`: a strictly monotone function is injective on a chain.
 * `Finset.exists_max_image_of_forall_comparable`: a nonempty finite set on which a function to a
   reflexive transitive order takes pairwise comparable values has a point where the value is
   greatest.
@@ -55,6 +61,14 @@ theorem exists_isLeast (hchain : IsChain (· ≤ ·) s) (hfin : s.Finite) (hne :
   exact ⟨a, hmin.prop, fun b hb => (hchain.total hmin.prop hb).elim id (hmin.le_of_le hb)⟩
 
 end IsChain
+
+/-- A function that is strictly monotone on a chain is injective on it. -/
+theorem IsChain.injOn_of_strictMonoOn {α β : Type*} [PartialOrder α] [Preorder β] {s : Set α}
+    {f : α → β} (hs : IsChain (· ≤ ·) s) (hf : StrictMonoOn f s) : s.InjOn f := by
+  intro x hx y hy hxy
+  rcases hs.total hx hy with h | h
+  · exact h.eq_of_not_lt fun h' ↦ (hf hx hy h').ne hxy
+  · exact (h.eq_of_not_lt fun h' ↦ (hf hy hx h').ne hxy.symm).symm
 
 namespace Finset
 
