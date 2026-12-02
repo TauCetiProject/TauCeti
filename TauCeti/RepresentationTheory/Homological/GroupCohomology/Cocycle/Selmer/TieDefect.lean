@@ -129,9 +129,7 @@ theorem inv_sub_one_smul_eq_of_commute {G : Type*} [Group G] {ρ : G →* A} {c 
   have hcomm_sub : ρ φ⁻¹ * (ρ γ - 1) = (ρ γ - 1) * ρ φ⁻¹ := by
     rw [mul_sub, sub_mul, mul_one, one_mul, hcomm.eq]
   calc (ρ φ⁻¹ - 1) • c γ
-      = -(ρ φ⁻¹ • ((ρ φ - 1) • c γ)) := by
-        rw [← mul_smul, mul_sub, hinv, mul_one]
-        rw [← neg_smul, neg_sub]
+      = -(ρ φ⁻¹ • ((ρ φ - 1) • c γ)) := by simp [sub_smul, smul_sub, ← mul_smul, hinv]
     _ = -(ρ φ⁻¹ • ((ρ γ - 1) • c φ)) := by rw [hrel]
     _ = (ρ γ - 1) • c φ⁻¹ := by
         rw [hcinv, smul_neg, ← mul_smul, hcomm_sub, mul_smul]
@@ -143,14 +141,11 @@ theorem sub_one_smul_sub_smul_eq_zero {O : Type*} [CommSemiring O] [Algebra O A]
     (hrel : (Φ - 1) • u = (Γ - 1) • v) (hΓ : Γ • v = (1 + s * y) • v)
     (hΦ : s = 0 ∨ Φ • v = (1 + y) • v) :
     (Φ - 1) • (u - s • v) = 0 := by
-  have hcomm : (Φ - 1) • u = (s * y) • v := by
-    rw [hrel, sub_smul, one_smul, hΓ]
-    rw [add_smul, one_smul, add_sub_cancel_left]
+  have hcomm : (Φ - 1) • u = (s * y) • v := by simp [hrel, hΓ, sub_smul, add_smul]
   have hslope : (s * y) • v = s • ((Φ - 1) • v) := by
     rcases hΦ with rfl | hΦ
     · simp
-    · rw [sub_smul, one_smul, hΦ]
-      rw [add_smul, one_smul, add_sub_cancel_left, mul_smul]
+    · simp [hΦ, sub_smul, add_smul, mul_smul]
   rw [smul_sub, hcomm, smul_algebra_smul_comm, hslope, sub_self]
 
 end Commutation
@@ -236,12 +231,7 @@ theorem length_quotient_cocycleSelmerModule_tie_le_sum_addVal_det
           (cocycleSelmerModule O (n → O ⧸ Ideal.span {a}) ρ X L).subtype) ≤
       ∑ i : I, addVal O (M i).det := by
   let B := O ⧸ Ideal.span {a}
-  let T (i : I) : (n → B) →ₗ[O] (n → B) :=
-    { toFun u := M i • u
-      map_add' u v := smul_add (M i) u v
-      map_smul' r u := by
-        simp only [RingHom.id_apply]
-        exact smul_algebra_smul_comm r (M i) u }
+  let T (i : I) : (n → B) →ₗ[O] (n → B) := Algebra.lsmul O O (n → B) (M i)
   refine (length_quotient_cocycleSelmerModule_tie_le ρ X L γ φ s T hM).trans ?_
   refine Finset.sum_le_sum fun i _ ↦ ?_
   have hker_eq : LinearMap.ker (T i) = (M i).ker B := by
