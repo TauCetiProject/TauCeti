@@ -726,7 +726,7 @@ theorem re_mem_Icc_of_norm_sub_le (w : ℂ) {c : ℂ} {ρ : ℝ} (h : ‖w - c�
   -- the real part is `1`-Lipschitz, so it maps `closedBall c ρ` into `closedBall c.re ρ`
   rw [← Real.closedBall_eq_Icc]
   simpa only [RCLike.re_to_complex, NNReal.coe_one, one_mul] using
-    (RCLike.lipschitzWith_re (K := ℂ)).mapsTo_closedBall c ρ
+    (RCLike.lipschitzWith_one_re (K := ℂ)).mapsTo_closedBall c ρ
       (by rwa [Metric.mem_closedBall, dist_eq])
 
 /-- A point `w` with `normSq (w - c) ≤ ρ ^ 2`, for `0 ≤ ρ`, has real part in

@@ -77,7 +77,7 @@ variable {Q : Type} [TopologicalSpace Q]
 first and the parameter `s` of the circle of free loops second. -/
 def freeLoopTorusMap (ℓ : C(UnitAddCircle, C(Circle, Q))) : C(UnitAddCircle × UnitAddCircle, Q) :=
   (freeLoopEval Q).comp
-    ((AddCircle.homeomorphCircle one_ne_zero : C(UnitAddCircle, Circle)).prodMap ℓ)
+    ((AddCircle.homeomorphCircle one_ne_zero).toContinuousMap.prodMap ℓ)
 
 @[simp]
 theorem freeLoopTorusMap_apply (ℓ : C(UnitAddCircle, C(Circle, Q))) (t s : UnitAddCircle) :

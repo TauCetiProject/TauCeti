@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Liouville
 public import Mathlib.Analysis.Complex.TaylorSeries
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Analysis.Polynomial.Basic
 
 /-!
 # Liouville's theorem and affine rigidity

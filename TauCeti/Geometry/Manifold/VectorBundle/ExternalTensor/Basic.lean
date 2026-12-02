@@ -329,9 +329,9 @@ def externalTensor (s : Cₛ^n⟮I; F, V⟯) (t : Cₛ^n⟮J; G, W⟯) :
   contMDiff_toFun := ContMDiff.tmul_section (E₁ := (ContinuousMap.fst : C(M × N, M)) *ᵖ V)
     (E₂ := (ContinuousMap.snd : C(M × N, N)) *ᵖ W)
     ((s.pullback (ContMDiffMap.fst : C^n⟮I.prod J, M × N; I, M⟯)).contMDiff.congr fun p ↦ by
-      rw [pullback_apply]; rfl)
+      erw [pullback_apply]; rfl)
     ((t.pullback (ContMDiffMap.snd : C^n⟮I.prod J, M × N; J, N⟯)).contMDiff.congr fun p ↦ by
-      rw [pullback_apply]; rfl)
+      erw [pullback_apply]; rfl)
 
 /-- The external tensor product of sections is `(x, y) ↦ s x ⊗ t y`. -/
 @[simp]

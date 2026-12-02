@@ -203,7 +203,7 @@ theorem terminal_from_Spec_ulift {R : Type v} [CommRing R] [Algebra ℤ R] (n : 
     [Algebra.IsStandardSmoothOfRelativeDimension n ℤ R] :
     SmoothOfRelativeDimension n (terminal.from (Spec (.of (ULift.{u} R)))) := by
   have : Algebra.IsStandardSmoothOfRelativeDimension n ℤ (ULift.{u} R) :=
-    .of_algEquiv n ULift.algEquiv.symm
+    .of_algEquiv n (.ofCommutes ULift.ringEquiv.symm fun _ ↦ by simp only [eq_intCast, map_intCast])
   exact terminal_from_Spec (.of (ULift.{u} R)) n
 
 end AlgebraicGeometry.SmoothOfRelativeDimension

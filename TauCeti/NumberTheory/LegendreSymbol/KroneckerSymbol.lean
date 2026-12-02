@@ -471,7 +471,7 @@ private theorem kroneckerSym_eq_jacobiSym_emod {D : ℤ} (hD : D % 4 = 0) (hD₀
   rcases Int.eq_nat_or_neg m with ⟨k, rfl | rfl⟩
   · have hk : Odd k := (Int.odd_natCast k).mp hm
     have hmod : ((k : ℤ) % D).toNat = k % D.natAbs := by
-      rw [← Int.emod_abs, ← Int.natCast_natAbs, ← Int.natCast_mod, Int.toNat_natCast]
+      rw [← Int.emod_abs, ← Int.natCast_natAbs, ← Int.natCast_emod, Int.toNat_natCast]
     rw [kroneckerSym_eq_jacobiSym D hk, hmod, jacobiSym_mod_natAbs_of_emod_four_eq_zero hD hk]
   · have hk : Odd k := (Int.odd_natCast k).mp (by simpa using hm)
     have hdvd : D.natAbs ∣ k + (-(k : ℤ) % D).toNat := by

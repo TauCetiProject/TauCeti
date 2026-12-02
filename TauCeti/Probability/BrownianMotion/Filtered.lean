@@ -207,14 +207,14 @@ theorem hasLaw_sub_of_le (hB : IsPreBrownianReal B P) {s t : ℝ≥0} (hst : s �
     HasLaw (B t - B s) (gaussianReal 0 (t - s)) P := by
   convert hB.hasLaw_sub t s using 2
   ext
-  simp [Real.nndist_eq, hst]
+  simp [Real.nnDist_eq, hst]
 
 /-- Every natural power of a pre-Brownian increment is integrable, in either time order. -/
 theorem integrable_pow_sub (hB : IsPreBrownianReal B P) (s t : ℝ≥0) (n : ℕ) :
     Integrable (fun ω ↦ (B t ω - B s ω) ^ n) P := by
   simpa only [Function.comp_def, Pi.sub_apply] using
     (hB.hasLaw_sub t s).integrable_comp
-      (TauCeti.integrable_pow_gaussianReal 0 (nndist (t : ℝ) (s : ℝ)) n)
+      (TauCeti.integrable_pow_gaussianReal 0 (nnDist (t : ℝ) (s : ℝ)) n)
 
 /-- The second moment of a Brownian increment is the elapsed time. -/
 theorem integral_sq_sub_of_le (hB : IsPreBrownianReal B P) {s t : ℝ≥0} (hst : s ≤ t) :

@@ -19,6 +19,7 @@ import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
 import TauCeti.Analysis.PDE.Regularity.Hessian.CurvedBoundary.Regularity
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.ContDiff
 import TauCeti.Analysis.Sobolev.Wkp.Chain
+import TauCeti.Data.ENNReal.Mul
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -45,7 +46,16 @@ into the a priori estimates of the Dirichlet problem `L u = f` in `Ω`,
   (`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero`). This needs neither the
   continuity of `A`, only its positive definiteness almost everywhere, nor more than a bounded
   Lipschitz domain, which may also be an isometric copy of one in another inner product
-  space. Some sign condition on `c` is needed: `sin x` on `(0, π)` solves `u'' + u = 0`.
+  space, or one given intrinsically
+  (`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_isLipschitzDomain`).
+  Some sign condition on `c` is needed: `sin x` on `(0, π)` solves `u'' + u = 0`.
+  More generally, for `n < 2p` it suffices that the solution lie in `W^{2,q}`, `q ≥ n`, near every
+  compact subset of `Ω`
+  (`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_wkpLoc`). For `p < n`,
+  where `u` need not lie in `W^{2,n}(Ω)`, interior regularity supplies this when `A` has vanishing
+  mean oscillation (in the `TauCeti` namespace,
+  `eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_memVMO`), but not for discontinuous
+  `A` in general.
   With a drift `b` the same holds for `p > n` whenever `|b|ⁿ / det S` is integrable, `S` the
   symmetric part of `A`
   (`TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero`). In particular
@@ -69,13 +79,14 @@ into the a priori estimates of the Dirichlet problem `L u = f` in `Ω`,
 
 ## The arguments
 
-For uniqueness, `u ∈ W^{2,p}(Ω) ⊆ W^{2,n}(Ω)` has a representative `ū` continuous on `closure Ω`,
-by Morrey's embedding on Lipschitz domains, which vanishes on `frontier Ω` since
-`u ∈ W^{1,p}_0(Ω)` (`TauCeti.Wkp.exists_continuousOn_closure_ae_eq_and_eqOn_frontier`). The weak
-maximum principle for strong subsolutions
-(`TauCeti.PDE.le_of_traceCLM_comp_iteratedGradient_add_mul_nonneg_le_frontier`), applied to `u`
-and `-u`, gives `ū = 0`. With a drift, Morrey's embedding for `p > n` makes `ū` moreover `C¹` in
-`Ω`, which the weak maximum principle with a drift
+For uniqueness, `n < 2p` makes `u` have a representative `ū` continuous on `closure Ω`, by
+Morrey's embedding on Lipschitz domains, which vanishes on `frontier Ω` since `u ∈ W^{1,p}_0(Ω)`
+(`TauCeti.Wkp.exists_continuousOn_closure_ae_eq_and_eqOn_frontier`). The weak maximum principle
+for strong subsolutions in `W^{2,n}_loc`
+(`TauCeti.PDE.le_of_traceCLM_comp_iteratedGradient_add_mul_nonneg_le_frontier_of_wkpLoc`), applied
+to `u` and `-u`, gives `ū = 0`. For `p ≥ n` the hypothesis in `W^{2,n}_loc` holds with `V = Ω` and
+`u` itself. With a drift, Morrey's embedding for `p > n` makes `ū` moreover `C¹` in `Ω`, which the
+weak maximum principle with a drift
 (`TauCeti.PDE.le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_nonneg_le_frontier`) asks for.
 On a `C^{1,1}` domain, Gilbarg–Trudinger's Lemma 9.16 (in the `TauCeti` namespace,
 `exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq`)
@@ -165,42 +176,130 @@ section Uniqueness
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   [MeasurableSpace F] [BorelSpace F]
 
-/-- The frame of the uniqueness theorems below. Let `Ω ⊆ F` be a bounded open set of dimension
-`n` whose image under a linear isometry `e : F ≃ₗᵢ[ℝ] ℝ × E` is a Lipschitz domain, let
-`n ≤ p < ∞` and let `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`. Then `u` has a representative `ū` continuous on
-`closure Ω` and vanishing on `frontier Ω`, and `u` lies in `W^{2,n}(Ω)`, as some `v` with the same
-value and Hessian. If `ū ≤ 0` and `-ū ≤ 0` on `Ω` for all such `ū` and `v`, as the weak maximum
-principle applied to `v` and `-v` gives, then `u = 0`. -/
-private theorem eq_zero_of_forall_le_zero_and_neg_le_zero (hp_top : p ≠ ⊤)
-    (hpn : (finrank ℝ F : ℝ≥0∞) ≤ p) (e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × E)) {Omega : Opens F}
-    {L : ℝ≥0} (hΩ : (e '' (Omega : Set F)).IsLipschitzDomainWith L)
-    (hb : Bornology.IsBounded (Omega : Set F)) {u : Wkp (volume : Measure F) Omega p 2}
-    (hu0 : firstOrder 1 u ∈ w1p0Submodule volume Omega p)
-    (h : ∀ [Fact (1 ≤ (finrank ℝ F : ℝ≥0∞))] (ū : F → ℝ)
-      (v : Wkp (volume : Measure F) Omega (finrank ℝ F) 2),
-      ContinuousOn ū (closure (Omega : Set F)) →
-      ⇑(value 2 u) =ᵐ[volume.restrict (Omega : Set F)] ū →
-      EqOn ū 0 (frontier (Omega : Set F)) →
+/-- A Sobolev function whose value is almost everywhere a function `ū` with `ū ≤ 0` and `-ū ≤ 0`
+on `Ω` vanishes. This closes the uniqueness theorems below, where the weak maximum principle,
+applied to `u` and to `-u`, gives the two inequalities. -/
+private theorem eq_zero_of_value_ae_eq_of_le_zero_of_neg_le_zero {Omega : Opens F}
+    {u : Wkp (volume : Measure F) Omega p 2} {ū : F → ℝ}
+    (huū : ⇑(value 2 u) =ᵐ[volume.restrict (Omega : Set F)] ū)
+    (hle : ∀ x ∈ Omega, ū x ≤ 0) (hge : ∀ x ∈ Omega, -ū x ≤ 0) : u = 0 := by
+  refine Wkp.ext 2 (Lp.ext (huū.trans ?_ |>.trans (value_zero_ae 2).symm))
+  filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
+  exact le_antisymm (hle x hx) (neg_nonpos.1 (hge x hx))
+
+/-- The frame of the uniqueness theorem with a drift below. Let `Ω ⊆ F` be a bounded open set of
+dimension `n > 0`, let `n ≤ p` and let `u ∈ W^{2,p}(Ω)` agree almost everywhere with a function
+`ū`, as Morrey's embedding gives, for `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` on a Lipschitz domain, with
+`ū` continuous on `closure Ω` and vanishing on `frontier Ω`. Then `u` lies in `W^{2,n}(Ω)`, as some
+`v` with the same value and Hessian. If `ū ≤ 0` and `-ū ≤ 0` on `Ω` for all such `v`, as the weak
+maximum principle applied to `v` and `-v` gives, then `u = 0`. -/
+private theorem eq_zero_of_forall_le_zero_and_neg_le_zero (hn : 0 < finrank ℝ F)
+    (hpn : (finrank ℝ F : ℝ≥0∞) ≤ p) {Omega : Opens F} (hb : Bornology.IsBounded (Omega : Set F))
+    {u : Wkp (volume : Measure F) Omega p 2} {ū : F → ℝ}
+    (huū : ⇑(value 2 u) =ᵐ[volume.restrict (Omega : Set F)] ū)
+    (h : ∀ [Fact (1 ≤ (finrank ℝ F : ℝ≥0∞))] (v : Wkp (volume : Measure F) Omega (finrank ℝ F) 2),
       ⇑(value 2 v) =ᵐ[volume.restrict (Omega : Set F)] ⇑(value 2 u) →
       ⇑(iteratedGradient 1 v) =ᵐ[volume.restrict (Omega : Set F)] ⇑(iteratedGradient 1 u) →
       (∀ x ∈ Omega, ū x ≤ 0) ∧ ∀ x ∈ Omega, -ū x ≤ 0) :
     u = 0 := by
-  have hpn' : (finrank ℝ F : ℝ≥0∞) < 2 * p := hpn.trans_lt (by
-    rw [two_mul]
-    exact ENNReal.lt_add_right hp_top (zero_lt_one.trans_le Fact.out).ne')
-  obtain ⟨ū, hcont, huū, hfr⟩ :=
-    exists_continuousOn_closure_ae_eq_and_eqOn_frontier_of_isLipschitzDomainWith_image hp_top hpn'
-      e hΩ hb hu0
   -- `v = u ∈ W^{2,n}(Ω)`.
-  have : Fact (1 ≤ (finrank ℝ F : ℝ≥0∞)) := ⟨Nat.one_le_cast.2 (e.toLinearEquiv.finrank_eq ▸
-    Module.finrank_pos)⟩
+  have : Fact (1 ≤ (finrank ℝ F : ℝ≥0∞)) := ⟨Nat.one_le_cast.2 hn⟩
   have : IsFiniteMeasure (volume.restrict (Omega : Set F)) :=
     isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
-  obtain ⟨hle, hge⟩ := h ū (ofExponentLEL hpn 2 u) hcont huū hfr (value_ofExponentLEL_ae hpn 2 u)
+  obtain ⟨hle, hge⟩ := h (ofExponentLEL hpn 2 u) (value_ofExponentLEL_ae hpn 2 u)
     (iteratedGradient_ofExponentLEL_ae hpn 1 u)
-  refine Wkp.ext 2 (Lp.ext (huū.trans ?_ |>.trans (value_zero_ae 2).symm))
-  filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
-  exact le_antisymm (hle x hx) (neg_nonpos.1 (hge x hx))
+  exact eq_zero_of_value_ae_eq_of_le_zero_of_neg_le_zero huū hle hge
+
+/-- The weak maximum principle step of the uniqueness theorems without drift: let `Ω ⊆ F` be a
+bounded open set of dimension `n > 0` and let `q ≥ n`. If `u ∈ W^{2,p}(Ω)` solves
+`tr (A ∘ D²u) + c u = 0` almost everywhere on `Ω`, lies in `W^{2,q}` near every compact subset of
+`Ω`, and agrees almost everywhere with a function `ū` continuous on `closure Ω` and vanishing on
+`frontier Ω`, then `u = 0`. -/
+private theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_continuousOn
+    (hn : 0 < finrank ℝ F) {q : ℝ≥0∞} [Fact (1 ≤ q)] (hqn : (finrank ℝ F : ℝ≥0∞) ≤ q)
+    {Omega : Opens F} (hb : Bornology.IsBounded (Omega : Set F)) {A : F → F →L[ℝ] F}
+    (hA : ∀ᵐ x ∂volume.restrict (Omega : Set F), ∀ ξ, ξ ≠ 0 → 0 < ⟪A x ξ, ξ⟫_ℝ)
+    {c : F → ℝ} (hc : ∀ᵐ x ∂volume.restrict (Omega : Set F), c x ≤ 0)
+    {u : Wkp (volume : Measure F) Omega p 2} {ū : F → ℝ}
+    (hcont : ContinuousOn ū (closure (Omega : Set F)))
+    (huū : ⇑(value 2 u) =ᵐ[volume.restrict (Omega : Set F)] ū)
+    (hfr : EqOn ū 0 (frontier (Omega : Set F)))
+    (heq : ∀ᵐ x ∂volume.restrict (Omega : Set F),
+      traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) + c x * value 2 u x = 0)
+    (hloc : ∀ K ⊆ (Omega : Set F), IsCompact K →
+      ∃ V : Opens F, K ⊆ V ∧ V ≤ Omega ∧ ∃ v : Wkp (volume : Measure F) V q 2,
+        ⇑(value 2 v) =ᵐ[volume.restrict (V : Set F)] ⇑(value 2 u)) :
+    u = 0 := by
+  have : Fact (1 ≤ (finrank ℝ F : ℝ≥0∞)) := ⟨Nat.one_le_cast.2 hn⟩
+  -- Near each compact subset of `Ω`, `u` is some `w ∈ W^{2,n}(V)` solving the equation on `V`.
+  have hloc' : ∀ K ⊆ (Omega : Set F), IsCompact K →
+      ∃ (V : Opens F) (w : Wkp (volume : Measure F) V (finrank ℝ F) 2),
+        K ⊆ V ∧ ⇑(value 2 w) =ᵐ[volume.restrict (V : Set F)] ū ∧
+        ∀ᵐ y ∂volume.restrict (V : Set F),
+          traceCLM ℝ F (A y ∘L iteratedGradient 1 w y) + c y * value 2 w y = 0 := by
+    intro K hK hKc
+    obtain ⟨V, hKV, hVΩ, v, hv⟩ := hloc K hK hKc
+    have : IsFiniteMeasure (volume.restrict (V : Set F)) :=
+      isFiniteMeasure_restrict.2 (hb.subset hVΩ).measure_lt_top.ne
+    have hVsub {P : F → Prop} (h : ∀ᵐ y ∂volume.restrict (Omega : Set F), P y) :
+        ∀ᵐ y ∂volume.restrict (V : Set F), P y :=
+      ae_restrict_of_ae_restrict_of_subset hVΩ h
+    have hw : ⇑(value 2 (ofExponentLEL hqn 2 v)) =ᵐ[volume.restrict (V : Set F)]
+        ⇑(value 2 (restrictL hVΩ 2 u)) :=
+      (value_ofExponentLEL_ae hqn 2 v).trans (hv.trans (value_restrictL_ae hVΩ 2 u).symm)
+    refine ⟨V, ofExponentLEL hqn 2 v, hKV,
+      hw.trans ((value_restrictL_ae hVΩ 2 u).trans (hVsub huū)), ?_⟩
+    filter_upwards [hVsub heq, iteratedGradient_ae_eq_of_value_ae_eq 1 hw,
+      iteratedGradient_restrictL_ae hVΩ 1 u, hw, value_restrictL_ae hVΩ 2 u]
+      with y hy hD hDu hvy hvu
+    rw [hD, hDu, hvy, hvu, hy]
+  -- The weak maximum principle in `W^{2,n}_loc`, applied to `w` and to `-w`, gives `ū = 0`.
+  have hle (x : F) (hx : x ∈ Omega) : ū x ≤ 0 :=
+    PDE.le_of_traceCLM_comp_iteratedGradient_add_mul_nonneg_le_frontier_of_wkpLoc hb rfl hcont
+      (fun K hK hKc => by
+        obtain ⟨V, w, hKV, hw, hL⟩ := hloc' K hK hKc
+        exact ⟨V, w, hKV, hw, hL.mono fun y hy => hy.ge⟩)
+      hA hc le_rfl (fun z hz => (hfr hz).le) hx
+  have hge (x : F) (hx : x ∈ Omega) : -ū x ≤ 0 :=
+    PDE.le_of_traceCLM_comp_iteratedGradient_add_mul_nonneg_le_frontier_of_wkpLoc (ū := -ū) hb rfl
+      hcont.neg
+      (fun K hK hKc => by
+        obtain ⟨V, w, hKV, hw, hL⟩ := hloc' K hK hKc
+        refine ⟨V, -w, hKV, (value_neg_ae 2 w).trans hw.neg, ?_⟩
+        filter_upwards [hL, value_neg_ae 2 w, iteratedGradient_neg_ae 1 w] with y hy hnv hnD
+        simp only [hnD, hnv, Pi.neg_apply]
+        rw [ContinuousLinearMap.comp_neg, map_neg]
+        linarith)
+      hA hc le_rfl (fun z hz => by simp [hfr hz]) hx
+  exact eq_zero_of_value_ae_eq_of_le_zero_of_neg_le_zero huū hle hge
+
+/-- **Uniqueness for the Dirichlet problem with strong solutions in `W^{2,n}_loc`.** Let `Ω ⊆ F`
+be a bounded open set of dimension `n` whose image under a linear isometry `e : F ≃ₗᵢ[ℝ] ℝ × E` is
+a Lipschitz domain (for `F = ℝ × E`, take `e` the identity), let `n < 2p` and `p < ∞`, and let
+`q ≥ n`. Let `A(x)` be positive definite, `⟪A(x) ξ, ξ⟫ > 0` for `ξ ≠ 0`, and let `c(x) ≤ 0`, for
+almost every `x ∈ Ω`. If `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solves `tr (A ∘ D²u) + c u = 0` almost
+everywhere on `Ω` and lies in `W^{2,q}` near every compact subset of `Ω`, then `u = 0`. -/
+theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_wkpLoc (hp_top : p ≠ ⊤)
+    (hpn : (finrank ℝ F : ℝ≥0∞) < 2 * p) {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    (hqn : (finrank ℝ F : ℝ≥0∞) ≤ q) (e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × E)) {Omega : Opens F}
+    {L : ℝ≥0} (hΩ : (e '' (Omega : Set F)).IsLipschitzDomainWith L)
+    (hb : Bornology.IsBounded (Omega : Set F)) {A : F → F →L[ℝ] F}
+    (hA : ∀ᵐ x ∂volume.restrict (Omega : Set F), ∀ ξ, ξ ≠ 0 → 0 < ⟪A x ξ, ξ⟫_ℝ)
+    {c : F → ℝ} (hc : ∀ᵐ x ∂volume.restrict (Omega : Set F), c x ≤ 0)
+    {u : Wkp (volume : Measure F) Omega p 2}
+    (hu0 : firstOrder 1 u ∈ w1p0Submodule volume Omega p)
+    (heq : ∀ᵐ x ∂volume.restrict (Omega : Set F),
+      traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) + c x * value 2 u x = 0)
+    (hloc : ∀ K ⊆ (Omega : Set F), IsCompact K →
+      ∃ V : Opens F, K ⊆ V ∧ V ≤ Omega ∧ ∃ v : Wkp (volume : Measure F) V q 2,
+        ⇑(value 2 v) =ᵐ[volume.restrict (V : Set F)] ⇑(value 2 u)) :
+    u = 0 := by
+  -- By Morrey's embedding `u` has a representative `ū`, continuous on `closure Ω`, zero on `∂Ω`.
+  obtain ⟨ū, hcont, huū, hfr⟩ :=
+    exists_continuousOn_closure_ae_eq_and_eqOn_frontier_of_isLipschitzDomainWith_image hp_top hpn
+      e hΩ hb hu0
+  exact eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_continuousOn
+    (e.toLinearEquiv.finrank_eq ▸ Module.finrank_pos) hqn hb hA hc hcont huū hfr heq hloc
 
 /-- **Uniqueness for the Dirichlet problem with strong solutions.** Let `Ω ⊆ F` be a bounded open
 set of dimension `n` whose image under a linear isometry `e : F ≃ₗᵢ[ℝ] ℝ × E` is a Lipschitz domain
@@ -219,23 +318,39 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero (hp_top : p �
     (heq : ∀ᵐ x ∂volume.restrict (Omega : Set F),
       traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) + c x * value 2 u x = 0) :
     u = 0 := by
-  -- Apply the weak maximum principle to `v = u ∈ W^{2,n}(Ω)` and to `-v`.
-  refine eq_zero_of_forall_le_zero_and_neg_le_zero hp_top hpn e hΩ hb hu0
-    fun ū v hcont huū hfr hv hD => ⟨fun x hx => ?_, fun x hx => ?_⟩
-  · exact PDE.le_of_traceCLM_comp_iteratedGradient_add_mul_nonneg_le_frontier hb rfl v hcont
-      (hv.trans huū) hA hc
-      (by
-        filter_upwards [heq, hD, hv] with y hy hDy hvy
-        rw [hDy, hvy, hy]) le_rfl (fun z hz => (hfr hz).le) hx
-  · exact PDE.le_of_traceCLM_comp_iteratedGradient_add_mul_nonneg_le_frontier (ū := -ū) hb rfl
-      (-v) hcont.neg ((value_neg_ae 2 v).trans (hv.trans huū).neg) hA hc
-      (by
-        filter_upwards [heq, hD, hv, value_neg_ae 2 v,
-          iteratedGradient_neg_ae 1 v] with y hy hDy hvy hnv hnD
-        simp only [hnD, hnv, Pi.neg_apply, hDy, hvy]
-        rw [ContinuousLinearMap.comp_neg, map_neg]
-        linarith)
-      le_rfl (fun z hz => by simp [hfr hz]) hx
+  -- By Morrey's embedding, `n < 2 p`, `u` has a continuous representative vanishing on the
+  -- frontier.
+  obtain ⟨ū, hcont, huū, hfr⟩ :=
+    exists_continuousOn_closure_ae_eq_and_eqOn_frontier_of_isLipschitzDomainWith_image hp_top
+      (ENNReal.lt_two_mul_of_le (zero_lt_one.trans_le Fact.out).ne' hp_top hpn) e hΩ hb hu0
+  exact eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_continuousOn
+    (e.toLinearEquiv.finrank_eq ▸ Module.finrank_pos) hpn hb hA hc hcont huū hfr heq
+    fun _ hK _ => ⟨Omega, hK, le_rfl, u, .rfl⟩
+
+/-- **Uniqueness for the Dirichlet problem with strong solutions on a Euclidean Lipschitz domain.**
+Let `Ω` be a bounded Lipschitz domain in a nontrivial finite-dimensional real inner product space
+`F` of dimension `n`, modelled on `E` (`Set.IsLipschitzDomain`), and let `n ≤ p < ∞`. Let `A(x)` be
+positive definite, `⟪A(x) ξ, ξ⟫ > 0` for `ξ ≠ 0`, and let `c(x) ≤ 0`, for almost every `x ∈ Ω`.
+If `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solves `tr (A ∘ D²u) + c u = 0` almost everywhere on `Ω`, then
+`u = 0`. This is `TauCeti.eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero` for domains
+given intrinsically rather than through an isometry onto the model space `ℝ × E`. -/
+theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_isLipschitzDomain
+    [Nontrivial F] (hp_top : p ≠ ⊤) (hpn : (finrank ℝ F : ℝ≥0∞) ≤ p) {Omega : Opens F}
+    (hΩ : (Omega : Set F).IsLipschitzDomain E) (hb : Bornology.IsBounded (Omega : Set F))
+    {A : F → F →L[ℝ] F}
+    (hA : ∀ᵐ x ∂volume.restrict (Omega : Set F), ∀ ξ, ξ ≠ 0 → 0 < ⟪A x ξ, ξ⟫_ℝ)
+    {c : F → ℝ} (hc : ∀ᵐ x ∂volume.restrict (Omega : Set F), c x ≤ 0)
+    {u : Wkp (volume : Measure F) Omega p 2} (hu0 : firstOrder 1 u ∈ w1p0Submodule volume Omega p)
+    (heq : ∀ᵐ x ∂volume.restrict (Omega : Set F),
+      traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) + c x * value 2 u x = 0) :
+    u = 0 := by
+  -- By Morrey's embedding, `n < 2 p`, `u` has a continuous representative vanishing on the
+  -- frontier.
+  obtain ⟨ū, hcont, huū, hfr⟩ :=
+    exists_continuousOn_closure_ae_eq_and_eqOn_frontier_of_isLipschitzDomain hp_top
+      (ENNReal.lt_two_mul_of_le (zero_lt_one.trans_le Fact.out).ne' hp_top hpn) hΩ hb hu0
+  exact eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_continuousOn
+    Module.finrank_pos hpn hb hA hc hcont huū hfr heq fun _ hK _ => ⟨Omega, hK, le_rfl, u, .rfl⟩
 
 /-- **Uniqueness for the Dirichlet problem with strong solutions and a drift.** Let `Ω ⊆ F` be a
 bounded open set of dimension `n` whose image under a linear isometry `e : F ≃ₗᵢ[ℝ] ℝ × E` is a
@@ -259,9 +374,12 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero (hp_
       traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) +
         ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c x * value 2 u x = 0) :
     u = 0 := by
+  obtain ⟨ū, hcont, huū, hfr⟩ :=
+    exists_continuousOn_closure_ae_eq_and_eqOn_frontier_of_isLipschitzDomainWith_image hp_top
+      (ENNReal.lt_two_mul_of_le (zero_lt_one.trans_le Fact.out).ne' hp_top hpn.le) e hΩ hb hu0
   -- Apply the weak maximum principle with drift to `v = u ∈ W^{2,n}(Ω)` and to `-v`.
-  refine eq_zero_of_forall_le_zero_and_neg_le_zero hp_top hpn.le e hΩ hb hu0
-    fun ū v hcont huū hfr hv hD => ?_
+  refine eq_zero_of_forall_le_zero_and_neg_le_zero
+    (e.toLinearEquiv.finrank_eq ▸ Module.finrank_pos) hpn.le hb huū fun v hv hD => ?_
   -- By Morrey's embedding, `ū` is `C¹` in `Ω`.
   have hdiff : ContDiffOn ℝ 1 ū Omega := by
     obtain ⟨q, rfl⟩ : ∃ q : ℝ≥0, (q : ℝ≥0∞) = p := ⟨p.toNNReal, ENNReal.coe_toNNReal hp_top⟩

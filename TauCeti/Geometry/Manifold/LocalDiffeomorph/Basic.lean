@@ -876,6 +876,26 @@ theorem isLocalDiffeomorphAt_of_injective_mfderiv [FiniteDimensional 𝕂 E]
       hdim).toContinuousLinearEquiv)
     (ContinuousLinearMap.ext fun w ↦ LinearMap.linearEquivOfInjective_apply hinj hdim w)
 
+/-- A `C^m` map (`1 ≤ m`) from a manifold modeled on `ℝ` to a manifold modeled on a
+one-dimensional real space is a `C^m` local diffeomorphism if at each point `x` its derivative is
+`t ↦ t • v x` for a nonzero tangent vector `v x`. -/
+theorem isLocalDiffeomorph_of_hasMFDerivAt_smulRight
+    {F' H' P M' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [TopologicalSpace H']
+    {J' : ModelWithCorners ℝ F' H'} [TopologicalSpace P] [ChartedSpace ℝ P]
+    [TopologicalSpace M'] [ChartedSpace H' M'] {m : WithTop ℕ∞}
+    [IsManifold 𝓘(ℝ) m P] [IsManifold J' m M'] {f : P → M'}
+    {v : (x : P) → TangentSpace J' (f x)}
+    (hf : ContMDiff 𝓘(ℝ) J' m f) (hm : 1 ≤ m) (hdim : Module.finrank ℝ F' = 1)
+    (hv : ∀ x, v x ≠ 0)
+    (hderiv : ∀ x, HasMFDerivAt 𝓘(ℝ) J' f x ((1 : ℝ →L[ℝ] ℝ).smulRight (v x))) :
+    IsLocalDiffeomorph 𝓘(ℝ) J' m f := by
+  let : FiniteDimensional ℝ F' := .of_finrank_eq_succ hdim
+  intro x
+  apply isLocalDiffeomorphAt_of_injective_mfderiv hf.contMDiffOn isOpen_univ (mem_univ x)
+    BoundarylessManifold.isInteriorPoint hm _ ((Module.finrank_self ℝ).trans hdim.symm)
+  rw [(hderiv x).mfderiv]
+  exact smul_left_injective ℝ (hv x)
+
 /-- **Descending a local diffeomorphism.** If `Φ ∘ Ψ = κ` on an open set `s` containing an interior
 point `x`, where `Ψ` is a `C^n` local diffeomorphism at `x` and `κ` is `C^n` on `s` (`1 ≤ n`) with
 injective differential at `x` between spaces of the same finite dimension, then `Φ` is a `C^n` local

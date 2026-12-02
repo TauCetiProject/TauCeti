@@ -124,7 +124,7 @@ theorem _root_.Homeomorph.homeomorphOuterAction_apply (f : X ≃ₜ X) (δ : Pat
 
 /-- Homotopic self-homeomorphisms have the same outer action. -/
 theorem _root_.ContinuousMap.Homotopy.homeomorphOuterAction_eq_of_homotopy {f g : X ≃ₜ X}
-    (H : (f : C(X, X)).Homotopy (g : C(X, X))) (x : X) :
+    (H : f.toContinuousMap.Homotopy g.toContinuousMap) (x : X) :
     TauCeti.homeomorphOuterAction x f = TauCeti.homeomorphOuterAction x g := by
   let δ := PathConnectedSpace.somePath x (f x)
   rw [Homeomorph.homeomorphOuterAction_apply f δ,
@@ -133,9 +133,9 @@ theorem _root_.ContinuousMap.Homotopy.homeomorphOuterAction_eq_of_homotopy {f g 
 
 /-- The action is trivial on a self-homeomorphism isotopic to the identity. -/
 theorem _root_.Homeomorph.homeomorphOuterAction_eq_one_of_isotopic (f : X ≃ₜ X)
-    (h : Isotopic (f : C(X, X)) (ContinuousMap.id X)) :
+    (h : Isotopic f.toContinuousMap (ContinuousMap.id X)) :
     TauCeti.homeomorphOuterAction x f = 1 := by
-  let H : (f : C(X, X)).Homotopy ((1 : X ≃ₜ X) : C(X, X)) := h.homotopic.some
+  let H : f.toContinuousMap.Homotopy (1 : X ≃ₜ X).toContinuousMap := h.homotopic.some
   exact (ContinuousMap.Homotopy.homeomorphOuterAction_eq_of_homotopy H x).trans (map_one _)
 
 /-- The action induced by isotopy classes of homeomorphisms on outer automorphisms. -/
@@ -177,18 +177,22 @@ theorem _root_.Path.outerAutMulEquivOfPath_homeomorphOuterAction (σ : Path x x'
   simp only [QuotientGroup.mk'_apply, Path.outerAutMulEquivOfPath_mk]
   apply congrArg (fun g : MulAut (FundamentalGroup X x') ↦ (g : OuterAut (FundamentalGroup X x')))
   refine MulEquiv.ext fun a ↦ ?_
-  have h := map_fundamentalGroupMulEquivOfPath (f : C(X, X)) σ
+  have h := map_fundamentalGroupMulEquivOfPath f.toContinuousMap σ
     ((fundamentalGroupMulEquivOfPath σ).symm a)
-  have h' : (fundamentalGroupMulEquivOfPath σf).symm (map (f : C(X, X)) x' a) =
-      map (f : C(X, X)) x ((fundamentalGroupMulEquivOfPath σ).symm a) := by
-    simpa only [σf, MulEquiv.apply_symm_apply, MulEquiv.symm_apply_apply] using
-      congrArg (fundamentalGroupMulEquivOfPath σf).symm h
+  have h' : (fundamentalGroupMulEquivOfPath σf).symm (map f.toContinuousMap x' a) =
+      map f.toContinuousMap x ((fundamentalGroupMulEquivOfPath σ).symm a) := by
+    have h'' := congrArg (fundamentalGroupMulEquivOfPath σf).symm h
+    simp only [σf, MulEquiv.apply_symm_apply] at h''
+    -- The two group structures on the target agree only up to unfolding, so `erw` is needed.
+    erw [MulEquiv.symm_apply_apply] at h''
+    exact h''
   -- Evaluate the transported automorphism using the image and inverse of the basepoint path.
   change fundamentalGroupMulEquivOfPath σ
       (Homeomorph.homeomorphMulAutOfPath f δ ((fundamentalGroupMulEquivOfPath σ).symm a)) =
     Homeomorph.homeomorphMulAutOfPath f ε a
   simp only [Homeomorph.homeomorphMulAutOfPath_apply, ε, fundamentalGroupMulEquivOfPath_trans,
-    fundamentalGroupMulEquivOfPath_symm, MulEquiv.symm_trans_apply, MulEquiv.symm_symm, h']
+    fundamentalGroupMulEquivOfPath_symm]
+  erw [MulEquiv.symm_trans_apply, MulEquiv.symm_trans_apply, MulEquiv.symm_symm, h']
 
 /-- The mapping class outer action is compatible with change of basepoint. -/
 theorem _root_.Path.outerAutMulEquivOfPath_mappingClassOuterAction (σ : Path x x')
