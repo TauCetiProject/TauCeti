@@ -20,43 +20,14 @@ lattices over a discrete valuation ring and its completion, by
 `Submodule.IsFullLattice.comap_span_image_completion` and
 `Submodule.IsFullLattice.span_image_comap_completion`.
 `Submodule.IsFullLattice.isFullLattice_comap_completion` shows that the intersection
-is again full. The span result uses `IsBaseChange.denseRange_completion`, obtained
-from the singleton case of `DenseRange.pi_one_tmul`. See Voight, §9.5, Lemma 9.5.3.
+is again full. The span result uses `IsBaseChange.denseRange` and the density of the
+completion embedding. See Voight, §9.5, Lemma 9.5.3.
 -/
 
 public section
 
 open Module Set UniformSpace ValuativeRel
 open scoped Pointwise TensorProduct
-
-namespace IsBaseChange
-
-/-- A finite-dimensional completion base-change map has dense range in any topology
-on the target for which addition and scalar multiplication are continuous. -/
-theorem denseRange_completion {K V W : Type*} [Field K] [ValuativeRel K] [UniformSpace K]
-    [IsUniformAddGroup K] [IsValuativeTopology K] [AddCommGroup V] [Module K V]
-    [AddCommGroup W] [Module K W] [Module (Completion K) W]
-    [IsScalarTower K (Completion K) W] [Module.Finite (Completion K) W]
-    [TopologicalSpace W] [IsTopologicalAddGroup W] [ContinuousSMul (Completion K) W]
-    {f : V →ₗ[K] W} (hf : IsBaseChange (Completion K) f) : DenseRange f := by
-  let b := Module.Free.chooseBasis K V
-  have : Finite (Module.Free.ChooseBasisIndex K V) := Module.Finite.finite_basis (hf.basis b)
-  have : Module.Finite K V := Module.Finite.of_basis b
-  let : TopologicalSpace (Completion K ⊗[K] V) :=
-    moduleTopology (Completion K) (Completion K ⊗[K] V)
-  have : IsModuleTopology (Completion K) (Completion K ⊗[K] V) := ⟨rfl⟩
-  let e := Homeomorph.funUnique Unit (Completion K)
-  have hcoe : DenseRange (fun a : K => fun _ : Unit => algebraMap K (Completion K) a) :=
-    e.symm.surjective.denseRange.comp Completion.denseRange_coe e.symm.continuous
-  have hpi := DenseRange.pi_one_tmul (A := fun _ : Unit => Completion K) hcoe V
-  let ev := Homeomorph.funUnique Unit (Completion K ⊗[K] V)
-  have htmul : DenseRange (fun x : V => (1 : Completion K) ⊗ₜ[K] x) :=
-    ev.surjective.denseRange.comp hpi ev.continuous
-  have he : Continuous hf.equiv := IsModuleTopology.continuous_of_linearMap hf.equiv.toLinearMap
-  simpa only [Function.comp_def, hf.equiv_tmul, one_smul] using
-    hf.equiv.surjective.denseRange.comp htmul he
-
-end IsBaseChange
 
 namespace Submodule.IsFullLattice
 
@@ -106,8 +77,8 @@ theorem span_image_comap_completion (N : Submodule 𝒪[Completion K] W)
       (f.restrictScalars 𝒪[K])) : Set V)) ≤ N := span_le.mpr (by rintro _ ⟨x, hx, rfl⟩; exact hx)
   let : TopologicalSpace W := moduleTopology (Completion K) W
   let : IsTopologicalAddGroup W := IsModuleTopology.isTopologicalAddGroup (Completion K) W
-  have : Module.Finite (Completion K) W := Module.Finite.of_isFullLattice (A := Completion K) N
-  have hf_dense : DenseRange f := IsBaseChange.denseRange_completion hf
+  have hf_dense : DenseRange f :=
+    hf.denseRange Completion.denseRange_coe (fun _ => continuous_id.smul continuous_const)
   obtain ⟨_, π, _, _, hπ⟩ :=
     Submodule.exists_units_maximalIdeal_smul_eq 𝒪[Completion K] (Completion K) W
   let m := IsLocalRing.maximalIdeal 𝒪[Completion K]
