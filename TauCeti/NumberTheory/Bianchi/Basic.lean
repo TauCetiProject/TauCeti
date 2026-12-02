@@ -68,9 +68,15 @@ noncomputable def gaussianEmbedding : GaussianField →+* ℂ :=
 noncomputable def gaussianI : 𝓞 GaussianField :=
   (IsCyclotomicExtension.zeta_spec 4 ℚ GaussianField).toInteger
 
+/-- The chosen integral root `gaussianI` is the ring-of-integers lift of the cyclotomic root. -/
+theorem gaussianI_eq :
+    gaussianI = (IsCyclotomicExtension.zeta_spec 4 ℚ GaussianField).toInteger := by
+  rw [gaussianI]
+
 /-- The Gaussian integer `gaussianI` squares to `-1`. -/
-@[simp] theorem gaussianI_sq : gaussianI ^ 2 = -1 :=
-  (IsCyclotomicExtension.zeta_spec 4 ℚ GaussianField).toInteger_isPrimitiveRoot.sq_eq_neg_one
+@[simp] theorem gaussianI_sq : gaussianI ^ 2 = -1 := by
+  rw [gaussianI_eq]
+  exact (IsCyclotomicExtension.zeta_spec 4 ℚ GaussianField).toInteger_isPrimitiveRoot.sq_eq_neg_one
 
 /-- The Eisenstein field `ℚ(ω)`, modeled as the third cyclotomic field over `ℚ`. -/
 abbrev EisensteinField := CyclotomicField 3 ℚ
@@ -93,12 +99,19 @@ noncomputable def eisensteinEmbedding : EisensteinField →+* ℂ :=
 noncomputable def eisensteinOmega : 𝓞 EisensteinField :=
   (IsCyclotomicExtension.zeta_spec 3 ℚ EisensteinField).toInteger
 
+/-- The root `eisensteinOmega` is the ring-of-integers lift of the chosen cyclotomic root. -/
+theorem eisensteinOmega_eq :
+    eisensteinOmega = (IsCyclotomicExtension.zeta_spec 3 ℚ EisensteinField).toInteger := by
+  rw [eisensteinOmega]
+
 /-- The Eisenstein integer `eisensteinOmega` is a root of `X ^ 2 + X + 1`. -/
 @[simp] theorem eisensteinOmega_sq_add_eisensteinOmega_add_one :
     eisensteinOmega ^ 2 + eisensteinOmega + 1 = 0 := calc
   _ = 1 + eisensteinOmega + eisensteinOmega ^ 2 := by ac_rfl
-  _ = 0 :=
-    (IsCyclotomicExtension.zeta_spec 3 ℚ EisensteinField).toInteger_isPrimitiveRoot.one_add_add_sq
+  _ = 0 := by
+    rw [eisensteinOmega_eq]
+    exact
+      (IsCyclotomicExtension.zeta_spec 3 ℚ EisensteinField).toInteger_isPrimitiveRoot.one_add_add_sq
 
 variable (F : Type*) [Field F] (ι : F →+* ℂ)
 
