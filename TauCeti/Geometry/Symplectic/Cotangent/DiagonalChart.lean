@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Ring.CayleyChart
 public import TauCeti.LinearAlgebra.Prod
 public import TauCeti.Geometry.Symplectic.Cotangent.Basic
+public import TauCeti.Geometry.Symplectic.Duality
 public import TauCeti.Geometry.Symplectic.Prod.Basic
 public import TauCeti.Geometry.Symplectic.Rescale
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
@@ -59,7 +60,6 @@ sends the graph of `h` to the graph of `a ↦ -ω(ε Y a, ·) = ω(·, ε Y a)`.
 
 * `TauCeti.SymplecticForm.diagonalChart`: the linear isomorphism
   `(u, v) ↦ ((u + v) / 2, ω(·, v - u))` from `V × V` onto `V × V*`.
-* `TauCeti.SymplecticForm.rightDualEquiv`: the isomorphism `v ↦ ω(·, v)` of `V` with `V*`.
 
 ## Main results
 
@@ -94,26 +94,6 @@ namespace SymplecticForm
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]
   (ω : SymplecticForm V)
-
-/-- The isomorphism `v ↦ ω(·, v)` of `V` with its algebraic dual, contraction of `ω` in the
-second slot. It is the covector part of the diagonal chart. -/
-noncomputable def rightDualEquiv : V ≃ₗ[ℝ] Module.Dual ℝ V :=
-  ω.toBilinForm.flip.toDual ω.nondegenerate.flip
-
-/-- The covector `ω.rightDualEquiv v` is `ω(·, v)`. -/
-theorem rightDualEquiv_apply (v : V) : ω.rightDualEquiv v = ω.toBilinForm.flip v :=
-  LinearMap.ext fun _ ↦ LinearMap.BilinForm.toDual_def _
-
-/-- The covector `ω.rightDualEquiv v` evaluates at `w` to `ω w v`. -/
-@[simp]
-theorem rightDualEquiv_apply_apply (v w : V) : ω.rightDualEquiv v w = ω w v := by
-  rw [rightDualEquiv_apply, LinearMap.BilinForm.flip_apply]
-
-/-- The vector `ω.rightDualEquiv.symm α` represents `α` through `ω(·, -)`. -/
-@[simp]
-theorem apply_rightDualEquiv_symm_apply (α : Module.Dual ℝ V) (w : V) :
-    ω w (ω.rightDualEquiv.symm α) = α w := by
-  rw [← rightDualEquiv_apply_apply, LinearEquiv.apply_symm_apply]
 
 /-- **The linear diagonal chart** `(u, v) ↦ ((u + v) / 2, ω(·, v - u))`, a linear isomorphism of
 `V × V` with the linear cotangent space `V × V*`. It is a symplectomorphism from the form
