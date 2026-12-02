@@ -53,15 +53,10 @@ theorem discreteTopology_range_projectiveMap_intCast {R : Type*} [CommRing R]
     [TopologicalSpace R] [IsTopologicalRing R] (hR : IsEmbedding ((↑) : ℤ → R)) :
     DiscreteTopology (SpecialLinear.projectiveMap 2 (Int.castRingHom R)).range := by
   let f : SL(2, ℤ) →* SL(2, R) := Matrix.SpecialLinearGroup.map (Int.castRingHom R)
-  let m : Matrix (Fin 2) (Fin 2) ℤ →+* Matrix (Fin 2) (Fin 2) R :=
-    (Int.castRingHom R).mapMatrix
+  let m := (Int.castRingHom R).mapMatrix (m := Fin 2)
   let q : SL(2, R) →* PSL(2, R) := QuotientGroup.mk' (Subgroup.center SL(2, R))
-  -- Multiplying a lift by its top-left entry removes the central-scalar ambiguity,
-  -- since central scalars in dimension two have square one.
   let v (g : SL(2, R)) : Matrix (Fin 2) (Fin 2) R := g 0 0 • (g : Matrix _ _ R)
-  have hv : Continuous v := by
-    dsimp only [v]
-    fun_prop
+  have hv : Continuous v := by dsimp only [v]; fun_prop
   obtain ⟨U, hU, hpre⟩ := (hR.matrix_map (m := Fin 2) (n := Fin 2)).isInducing.isOpen_iff.mp
     (isOpen_discrete ({1} : Set (Matrix (Fin 2) (Fin 2) ℤ)))
   rw [← MonoidHom.range_comp_of_surjective _ _ (QuotientGroup.mk'_surjective
@@ -72,31 +67,16 @@ theorem discreteTopology_range_projectiveMap_intCast {R : Type*} [CommRing R]
   constructor
   · rintro ⟨g, hg, heq⟩
     obtain ⟨_, ⟨a, rfl⟩, ha⟩ := x.property
-    have hc : g / f a ∈ Subgroup.center SL(2, R) :=
-      QuotientGroup.eq_iff_div_mem.mp (heq.trans ha.symm)
-    obtain ⟨t, ht, htmat⟩ := Matrix.SpecialLinearGroup.mem_center_iff.mp hc
-    have hgmat : (g : Matrix _ _ R) = t • m (a : Matrix _ _ ℤ) := by
-      have h := congrArg (fun b : SL(2, R) => (b : Matrix (Fin 2) (Fin 2) R))
-        (div_mul_cancel g (f a))
-      rw [coe_mul, ← htmat, Matrix.scalar_apply, ← Matrix.smul_eq_diagonal_mul] at h
-      exact h.symm
-    have hvg : v g = m (a 0 0 • (a : Matrix _ _ ℤ)) := by
-      ext i j
-      simp only [v, hgmat, Matrix.smul_apply, smul_eq_mul, m, RingHom.mapMatrix_apply,
-        Matrix.map_apply, map_mul]
-      simp only [Fintype.card_fin, pow_two] at ht
-      linear_combination ((a 0 0 : ℤ) : R) * ((a i j : ℤ) : R) * ht
-    have hgU : v g ∈ U := hg
-    have haU : a 0 0 • (a : Matrix (Fin 2) (Fin 2) ℤ) ∈ m ⁻¹' U :=
-      Set.mem_preimage.mpr (hvg ▸ hgU)
-    have haI := Set.mem_singleton_iff.mp (hpre ▸ haU)
-    have ha00 := congrArg (fun A : Matrix (Fin 2) (Fin 2) ℤ => A 0 0) haI
-    simp only [Matrix.smul_apply, smul_eq_mul, Matrix.one_apply_eq] at ha00
+    have hvg : v g = m (a 0 0 • (a : Matrix (Fin 2) (Fin 2) ℤ)) := calc
+      v g = v (f a) := zero_zero_smul_eq_of_div_mem_center
+        (QuotientGroup.eq_iff_div_mem.mp (heq.trans ha.symm))
+      _ = _ := by
+        simp only [v, f, m, map_apply_coe, RingHom.mapMatrix_apply, Matrix.map_apply,
+          Matrix.map_smul' _ _ _ (map_mul (Int.castRingHom R))]
     have haz : a ∈ Subgroup.center SL(2, ℤ) := by
-      refine Matrix.SpecialLinearGroup.mem_center_iff.mpr
-        ⟨a 0 0, by simpa only [Fintype.card_fin, pow_two] using ha00, ?_⟩
-      rw [Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal, ← haI]
-      simp only [smul_smul, ha00, one_smul]
+      have haU : a 0 0 • (a : Matrix (Fin 2) (Fin 2) ℤ) ∈ m ⁻¹' U :=
+        Set.mem_preimage.mpr (hvg ▸ (hg : v g ∈ U))
+      exact mem_center_of_zero_zero_smul_eq_one (Set.mem_singleton_iff.mp (hpre ▸ haU))
     exact Set.mem_singleton_iff.mpr (Subtype.ext
       (ha.symm.trans ((QuotientGroup.eq_one_iff (f a)).mpr
         (SpecialLinear.map_center_le_comap_center 2 _ haz))))
