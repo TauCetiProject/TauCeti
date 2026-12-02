@@ -386,31 +386,22 @@ theorem range_steinbergRootSubgroup_neg_simpleIndex_le_normalizer_steinbergPunct
   let Q := t.rationalRootSystem ht
   let b := t.rationalBase ht
   refine range_steinbergRootSubgroup_le_normalizer_steinbergSubsystemSubgroup (fun γ hγ h => ?_)
-    fun γ hγ hlin δ j k _ hk hδ => ?_
+    fun γ hγ hlin δ j k hj hk hδ => ?_
   · -- The sum is not zero as `γ` is negative while `αᵢ` is positive.
     rw [RootPairing.root_reflectionPerm_self] at h
     obtain rfl := R.root.injective (neg_add_eq_zero.mp h).symm
     exact (mem_negRoots Q b _).mp hγ.1 ((mem_posRoots Q b _).mp (simpleIndex_mem_posRoots i))
-  · rw [mem_negRoots_diff_singleton_iff_reflectionPerm_self_mem_posRoots] at hγ
-    rw [root_rationalRootSystem_reflectionPerm_self] at hlin hδ
-    refine ⟨?_, fun hδi => ?_⟩
-    · -- `-δ = jαᵢ + k(-γ)` is a nonnegative combination of positive roots.
-      have hδneg : (t.rationalRootSystem ht).root (R.reflectionPerm δ δ) =
-          j • (t.rationalRootSystem ht).root (t.simpleIndex ht i) +
-            k • (t.rationalRootSystem ht).root (R.reflectionPerm γ γ) := by
-        rw [root_rationalRootSystem_reflectionPerm_self,
-          root_rationalRootSystem_reflectionPerm_self, hδ]
-        module
-      rw [← reflectionPerm_self_mem_posRoots_iff_mem_negRoots, reflectionPerm_rationalRootSystem,
-        mem_posRoots_iff_root_mem_posRootCone, hδneg]
-      exact add_mem
-        (nsmul_mem (root_mem_posRootCone_of_mem_posRoots Q b (simpleIndex_mem_posRoots i)) j)
-        (nsmul_mem (root_mem_posRootCone_of_mem_posRoots Q b hγ.1) k)
-    · -- Otherwise `(j - 1)(-αᵢ) + kγ = 0`, contradicting linear independence.
-      rw [Set.mem_singleton_iff.mp hδi, root_rationalRootSystem_reflectionPerm_self] at hδ
-      have h0 := LinearIndependent.pair_iff.mp hlin ((j : ℚ) - 1) k (by
-        rw [← sub_eq_zero.mpr hδ.symm]; module)
-      exact hk.ne' (by exact_mod_cast h0.2)
+  · -- `-δ = jαᵢ + k(-γ)` is a positive root other than `αᵢ`.
+    rw [mem_negRoots_diff_singleton_iff_reflectionPerm_self_mem_posRoots] at hγ ⊢
+    have hlin' : LinearIndependent ℚ
+        ![Q.root (t.simpleIndex ht i), Q.root (R.reflectionPerm γ γ)] := by
+      simpa [Q, R, root_rationalRootSystem_reflectionPerm_self] using hlin
+    have hδ' : Q.root (R.reflectionPerm δ δ) =
+        j • Q.root (t.simpleIndex ht i) + k • Q.root (R.reflectionPerm γ γ) := by
+      simp only [Q, R, root_rationalRootSystem_reflectionPerm_self, hδ]
+      module
+    exact ⟨(mem_posRoots_and_max_height_lt (simpleIndex_mem_posRoots i) hγ.1 hj hk hδ').1,
+      ne_of_root_eq_nsmul_add hlin' hk hδ'⟩
 
 /-- **Steinberg's simple Weyl element `W_{αᵢ}(s)` normalizes `Û⁻⁽ⁱ⁾`**, for every unit `s`. -/
 theorem steinbergWeylElement_simpleIndex_mem_normalizer_steinbergPuncturedNegativeSubgroup

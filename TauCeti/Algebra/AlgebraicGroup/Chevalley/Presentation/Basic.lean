@@ -305,7 +305,9 @@ theorem steinbergWeylElement_conj_steinbergRootSubgroup_self (γ : Fin t.numRoot
         (ofAdd (-(((s⁻¹ : Aˣ) : A) ^ 2 * u))) := by
   have h := PresentedGroup.mk_eq_mk_of_mul_inv_mem
     ((t.mem_steinbergRelators ht A).mpr (IsSteinbergRelator.weyl_conj γ s u))
-  rwa [map_mul, map_mul, map_inv] at h
+  rw [map_mul, map_mul, map_inv, ← steinbergWeylElement, ← steinbergRootSubgroup_ofAdd,
+    ← steinbergRootSubgroup_ofAdd] at h
+  exact h
 
 /-- **Steinberg's rank-one relation at the opposite root**:
 `W_γ(s) X_{-γ}(u) W_γ(s)⁻¹ = X_γ(-s² u)` for every root `γ` and unit `s`. It is the relation at

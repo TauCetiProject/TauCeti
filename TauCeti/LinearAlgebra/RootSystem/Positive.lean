@@ -66,7 +66,9 @@ positive root is a nonnegative integer combination of the simple coroots.
   positive root `γ ≠ αᵢ` and `n > 0`,
   `TauCeti.mem_posRoots_of_root_eq_nsmul_reflectionPerm_self_add` and
   `TauCeti.ne_of_root_eq_nsmul_reflectionPerm_self_add` say a root `m(-αᵢ) + nγ` is positive and
-  different from `αᵢ`, when `-αᵢ` and `γ` are linearly independent.
+  different from `αᵢ`, when `-αᵢ` and `γ` are linearly independent, and
+  `TauCeti.ne_of_root_eq_nsmul_add` says a root `mα + nγ` with `n > 0` is not `α`, when `α` and
+  `γ` are linearly independent.
 * `TauCeti.mem_support_iff_isPos_and_forall_ne_add` says the simple roots are exactly the
   indecomposable positive roots: those that are not the sum of two positive roots.
 * `RootPairing.Base.isPos_flip_iff` says a root is positive for a base exactly when its
@@ -904,6 +906,16 @@ theorem ne_of_root_eq_nsmul_reflectionPerm_self_add {i γ δ : ι}
   have h := (LinearIndependent.pair_iff.mp hlin) (m + 1 : R) n (by
     rw [add_smul, one_smul, Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul, add_right_comm, ← hδ,
       RootPairing.root_reflectionPerm_self, add_neg_cancel])
+  exact hn.ne' (by exact_mod_cast h.2)
+
+variable {P} in
+/-- A root `mα + nγ` with `n > 0` is not `α`, when `α` and `γ` are linearly independent. -/
+theorem ne_of_root_eq_nsmul_add {i γ δ : ι} (hlin : LinearIndependent R ![P.root i, P.root γ])
+    {m n : ℕ} (hn : 0 < n) (hδ : P.root δ = m • P.root i + n • P.root γ) :
+    δ ≠ i := by
+  rintro rfl
+  have h := (LinearIndependent.pair_iff.mp hlin) ((m : R) - 1) n (by
+    rw [← sub_eq_zero.mpr hδ.symm]; module)
   exact hn.ne' (by exact_mod_cast h.2)
 
 variable [Finite ι] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
