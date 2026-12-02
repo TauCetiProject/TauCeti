@@ -10,9 +10,13 @@ public import TauCeti.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 /-!
 # Character sums of finite subsets of a finite abelian group
 
-For a finite subset `A` of an additive commutative group `G` and a complex character
-`ψ : AddChar G ℂ`, the character sum `Finset.charSum A ψ = ∑ a ∈ A, ψ a` is the unnormalized
-Fourier coefficient of the indicator of `A` at `-ψ`.
+For a finite subset `A` of an additive monoid `G` and a complex character `ψ : AddChar G ℂ`,
+the character sum `Finset.charSum A ψ = ∑ a ∈ A, ψ a` sums `ψ` over `A`. Using the conjugate
+Fourier convention `f̂(χ) = ∑ x, f x * conj (χ x)`, when `G` is a finite abelian group this equals
+the unnormalized Fourier coefficient of the indicator of `A` at `-ψ`; working unnormalized keeps
+character-sum counts integral and avoids `|G|⁻¹` factors when establishing Parseval's identity
+and the nontrivial Parseval mass used to bound character-sum contributions in additive
+combinatorics, such as counting three-term arithmetic progressions.
 
 ## Main definitions
 
@@ -21,7 +25,8 @@ Fourier coefficient of the indicator of `A` at `-ψ`.
 ## Main results
 
 * `Finset.charSum_def`: defining formula `charSum A ψ = ∑ a ∈ A, ψ a`.
-* `Finset.norm_charSum_sq_eq_sum`: `‖charSum A ψ‖ ^ 2 = ∑ a ∈ A, ∑ b ∈ A, ψ (a - b)` in `ℂ`.
+* `Finset.norm_charSum_sq_eq_sum`: for a finite additive group `G`,
+  `‖charSum A ψ‖ ^ 2 = ∑ a ∈ A, ∑ b ∈ A, ψ (a - b)` in `ℂ`.
 * `Finset.sum_norm_charSum_sq`: Parseval's identity for a finite set,
   `∑ ψ : AddChar G ℂ, ‖charSum A ψ‖ ^ 2 = |G| · |A|`.
 * `Finset.sum_erase_zero_norm_charSum_sq`: nontrivial Parseval mass,
@@ -39,8 +44,9 @@ open scoped ComplexConjugate
 
 namespace Finset
 
-/-- The character sum `∑ a ∈ A, ψ a` of a finite set `A` at an additive character `ψ`, the
-unnormalized Fourier coefficient of the indicator of `A` at `-ψ`. -/
+/-- The character sum `∑ a ∈ A, ψ a` of a finite set `A` at an additive character `ψ`; when `G`
+is a finite abelian group, this is the unnormalized Fourier coefficient of the indicator of `A` at
+`-ψ` under the conjugate convention `f̂(χ) = ∑ x, f x * conj (χ x)`. -/
 def charSum {G : Type*} [AddMonoid G] (A : Finset G) (ψ : AddChar G ℂ) : ℂ :=
   ∑ a ∈ A, ψ a
 
@@ -75,7 +81,7 @@ theorem charSum_zero {G : Type*} [AddMonoid G] (A : Finset G) :
   rw [charSum_def]
   simp
 
-/-- Negating the character conjugates the character sum. -/
+/-- For a finite abelian group `G`, negating the character conjugates the character sum. -/
 @[simp]
 theorem charSum_neg {G : Type*} [AddCommGroup G] [Finite G] (A : Finset G) (ψ : AddChar G ℂ) :
     charSum A (-ψ) = conj (charSum A ψ) := by
@@ -83,8 +89,8 @@ theorem charSum_neg {G : Type*} [AddCommGroup G] [Finite G] (A : Finset G) (ψ :
   refine sum_congr rfl fun a _ ↦ ?_
   rw [AddChar.neg_apply, AddChar.map_neg_eq_conj]
 
-/-- The squared modulus of `charSum A ψ` expands as the double sum
-`∑ a ∈ A, ∑ b ∈ A, ψ (a - b)`. -/
+/-- For a finite additive group `G`, the squared modulus of `charSum A ψ` expands as the double
+sum `∑ a ∈ A, ∑ b ∈ A, ψ (a - b)`. -/
 theorem norm_charSum_sq_eq_sum {G : Type*} [AddGroup G] [Finite G] (A : Finset G)
     (ψ : AddChar G ℂ) :
     (‖charSum A ψ‖ : ℂ) ^ 2 = ∑ a ∈ A, ∑ b ∈ A, ψ (a - b) := by

@@ -11,12 +11,13 @@ public import TauCeti.Combinatorics.Additive.Fourier.CharSum
 /-!
 # Fourier counting of three-term arithmetic progressions
 
-For a finite subset `A` of a finite abelian group `G`, `Finset.threeAPCount A` counts the triples
-`(x, y, z) ∈ A³` with `x + z = y + y` (including the trivial triples `x = y = z`). Expressing the
-indicator of `x + z - (y + y) = 0` via character orthogonality gives the counting identity, from
-which an upper bound `M` on nontrivial character sums forces `|A|³ ≤ |G| (N₃(A) + M |A|)`.
-Consequently, in a nontrivial finite abelian group, any `ThreeAPFree` subset `A` has a nontrivial
-character sum of modulus at least `|A|² / |G| - 1`.
+For a finite subset `A` of a finite abelian group `G`, `Finset.threeAPCount A` (written
+`N₃(A)`) counts the triples `(x, y, z) ∈ A³` with `x + z = y + y` (including the trivial
+triples `x = y = z`). Expressing the indicator of `x + z - (y + y) = 0` via character
+orthogonality gives the counting identity, from which a nonnegative upper bound `M ≥ 0` on the
+modulus of nontrivial character sums forces `|A|³ ≤ |G| (N₃(A) + M |A|)`. Consequently, in a
+nontrivial finite abelian group, any `ThreeAPFree` subset `A` has a nontrivial character sum of
+modulus at least `|A|² / |G| - 1`.
 
 ## Main definitions
 
@@ -125,7 +126,7 @@ theorem threeAPCount_eq_card_iff {G : Type*} [AddMonoid G] [IsLeftCancelAdd G] [
   exact h1.symm.trans h2
 
 /-- **The counting identity for three-term progressions**:
-`|G| · N₃(A) = ∑ ψ, charSum A ψ ^ 2 * ∑ y ∈ A, ψ (-(y + y))`. -/
+`|G| · threeAPCount A = ∑ ψ, charSum A ψ ^ 2 * ∑ y ∈ A, ψ (-(y + y))`. -/
 theorem card_mul_threeAPCount {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
     (A : Finset G) :
     (Fintype.card G : ℂ) * threeAPCount A =
@@ -150,7 +151,7 @@ theorem card_mul_threeAPCount {G : Type*} [AddCommGroup G] [Fintype G] [Decidabl
   simp only [sub_eq_zero]
 
 /-- **The counting lemma**: if every nontrivial character sum of `A` has modulus at most `M ≥ 0`,
-then `|A|³ ≤ |G| (N₃(A) + M |A|)`. -/
+then `|A|³ ≤ |G| (threeAPCount A + M |A|)`. -/
 theorem card_pow_three_le_card_mul_threeAPCount_add {G : Type*} [AddCommGroup G] [Fintype G]
     [DecidableEq G] (A : Finset G) {M : ℝ} (hM₀ : 0 ≤ M)
     (hM : ∀ ψ : AddChar G ℂ, ψ ≠ 0 → ‖charSum A ψ‖ ≤ M) :
