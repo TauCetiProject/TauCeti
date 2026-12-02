@@ -166,6 +166,26 @@ lemma coe_characteristicCellBasePairMap_fst_apply {n : ℕ} (j : cell C n)
   rw [characteristicCellBasePairMap, TopPair.Hom.fst_comp, skeletonBasePairToComplex_fst]
   exact coe_cellDiskHom_apply j z
 
+/-- On the ambient spaces, `TauCeti.characteristicCellBasePairMap` is the characteristic map
+`TauCeti.cellDiskHom` of the cell followed by the inclusion of the `n`-skeleton. -/
+lemma characteristicCellBasePairMap_fst {n : ℕ} (j : cell C n) (hj : cellFrontier n j ⊆ D) :
+    TopPair.Hom.fst (characteristicCellBasePairMap C j hj) =
+      cellDiskHom j ≫ TopCat.ofHom (ContinuousMap.inclusion (skeletonLT C _).subset_complex) := by
+  rw [characteristicCellBasePairMap, TopPair.Hom.fst_comp, skeletonBasePairToComplex_fst]
+  rfl
+
+/-- On the boundary sphere, `TauCeti.characteristicCellBasePairMap` is the attaching map
+`TauCeti.cellAttachingMap` of the cell, with values in the base. -/
+@[simp]
+lemma coe_characteristicCellBasePairMap_snd_apply {n : ℕ} (j : cell C n)
+    (hj : cellFrontier n j ⊆ D) (z : TopCat.diskBoundary.{w} n) :
+    (ConcreteCategory.hom (X := TopCat.diskBoundary.{w} n) (Y := TopCat.of (skeletonLT C 0))
+      (TopPair.Hom.snd (characteristicCellBasePairMap C j hj)) z).val =
+      cellAttachingMap j z :=
+  (congrArg Subtype.val (ConcreteCategory.congr_hom
+    (TopPair.Hom.w (characteristicCellBasePairMap C j hj)) z)).trans <|
+    (coe_characteristicCellBasePairMap_fst_apply j hj _).trans (coe_cellAttachingMap_apply j z).symm
+
 variable (C)
 
 /-- **The characteristic maps of a complex attached along its base give its relative homology.**
@@ -228,14 +248,13 @@ isomorphisms on relative homology. -/
 private theorem isIso_singularHomologyMap_complexBasePair_ofInclusionMap {T : Set X}
     (hDT : D ⊆ T) (hCT : C ⊆ T) (r : C(T, C))
     (G : ((ContinuousMap.inclusion hCT).comp r).HomotopyRel (ContinuousMap.id T)
-      {x | (x : X) ∈ C})
-    (hg : ∀ x : C, (x : X) ∈ (skeletonLT C 0 : Set X) →
-      ((ContinuousMap.inclusion hCT x : T) : X) ∈ D) (n : ℕ) :
+      {x | (x : X) ∈ C}) (n : ℕ) :
     IsIso ((complexBasePair C).singularHomologyMap (TopPair.ofInclusionMap (X := TopCat.of X)
-      (Y := TopCat.of X) _ hDT (ContinuousMap.inclusion hCT) hg) R n) := by
+      (Y := TopCat.of X) _ hDT (ContinuousMap.inclusion hCT)
+        fun _ hx ↦ skeletonLT_zero_eq_base.subset hx) R n) := by
   have hg' (x : C) (hx : (x : X) ∈ (skeletonLT C 0 : Set X)) :
-      ((ContinuousMap.id C x : C) : X) ∈ D := by
-    rwa [skeletonLT_zero_eq_base] at hx
+      ((ContinuousMap.id C x : C) : X) ∈ D :=
+    skeletonLT_zero_eq_base.subset hx
   -- The identity of `C` is an isomorphism of pairs from `(C, skeletonLT C 0)` to `(C, D)`.
   have : IsIso (TopPair.ofInclusionMap (X := TopCat.of X) (Y := TopCat.of X)
       (skeletonLT C 0).subset_complex (base_subset_complex (C := C)) (ContinuousMap.id C) hg') := by
@@ -245,7 +264,7 @@ private theorem isIso_singularHomologyMap_complexBasePair_ofInclusionMap {T : Se
       rw [TopPair.ofInclusionMap_fst]
       exact (inferInstance : IsIso (𝟙 (TopCat.of C)))
     refine TopPair.isIso_of_isIso_fst_of_surjective_snd _ fun y ↦
-      ⟨⟨y.val, by rw [skeletonLT_zero_eq_base]; exact y.property⟩, Subtype.ext ?_⟩
+      ⟨⟨y.val, skeletonLT_zero_eq_base.symm.subset y.property⟩, Subtype.ext ?_⟩
     exact TopPair.ofInclusionMap_snd_apply _ _ _
   have hfac := TopPair.ofInclusionMap_comp (X := TopCat.of X) (Y := TopCat.of X)
     (Z := TopCat.of X) (hst := (skeletonLT C 0).subset_complex)
@@ -291,9 +310,9 @@ theorem isIso_sigmaDesc_singularHomologyMap_of_homotopyRel {n : ℕ}
       (congrArg Subtype.val (TopPair.Hom.w_apply (χ j) z)).symm)]
     exact (TopPair.Hom.snd (χ j) z).property
   have hg (x : C) (hx : (x : X) ∈ (skeletonLT C 0 : Set X)) :
-      ((ContinuousMap.inclusion hCT x : T) : X) ∈ D := by
-    rwa [skeletonLT_zero_eq_base] at hx
-  have := isIso_singularHomologyMap_complexBasePair_ofInclusionMap C R hDT hCT r G hg n
+      ((ContinuousMap.inclusion hCT x : T) : X) ∈ D :=
+    skeletonLT_zero_eq_base.subset hx
+  have := isIso_singularHomologyMap_complexBasePair_ofInclusionMap C R hDT hCT r G n
   have := isIso_sigmaDesc_singularHomologyMap_characteristicCellBasePairMap C R h h'
   -- Each `χ j` is the characteristic map of `j` followed by the inclusion of `(C, D)` into
   -- `(T, D)`.

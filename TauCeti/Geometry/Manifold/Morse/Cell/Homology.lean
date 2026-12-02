@@ -260,7 +260,7 @@ private theorem isIso_sigmaDesc_singularHomologyMap_morseCharacteristicPairMap_o
     IsIso (Sigma.desc fun i : {i // k i = m} ↦ (diskBoundaryPair.{u} m).singularHomologyMap
       ((ψ i.val).morseCharacteristicPairMap (k := m) (hball i.val) (i.property ▸ hf i.val)
         (i.property ▸ hk i.val) hε.le) R m) := by
-  have hS := sublevel_union_morseCells_subset_sublevel ψ hk hε hball hf
+  have hS := sublevel_union_cells_subset_sublevel ψ hk hε hball hf
   let := morseRelCWComplex hfc ψ hψ k hk hε hball hf
   have := finite_morseRelCWComplex hfc ψ hψ k hk hε hball hf
   have : ∀ m, HasExactColimitsOfShape
@@ -292,14 +292,8 @@ private theorem isIso_sigmaDesc_singularHomologyMap_morseCharacteristicPairMap_o
         ((coe_cellDiskHom_morseRelCWComplex hfc ψ hψ k hk hε hball hf m j w).symm.trans
           (coe_cellDiskHom_apply j w))
   -- Reindex the cells by the charts.
-  have key {Y : A} (F : {i // k i = m} → ((diskBoundaryPair.{u} m).singularHomology R m ⟶ Y))
-      (hF : IsIso (Sigma.desc fun j ↦ F (e j))) : IsIso (Sigma.desc F) := by
-    have h : (Sigma.reindex e _).hom ≫ Sigma.desc F = Sigma.desc fun j ↦ F (e j) := by
-      ext j
-      simp only [Sigma.ι_reindex_hom_assoc, Sigma.ι_comp_desc]
-    have : IsIso ((Sigma.reindex e _).hom ≫ Sigma.desc F) := h ▸ hF
-    exact IsIso.of_isIso_comp_left (Sigma.reindex e _).hom _
-  exact key _ this
+  refine (Sigma.isIso_desc_comp_equiv_iff e _).1 ?_
+  exact this
 
 /-- **The characteristic maps of Morse cells give the relative homology across a level.** Let `f`
 be smooth on a Hausdorff, finite-dimensional, boundaryless manifold, and let `ψ i`, for `i` in a

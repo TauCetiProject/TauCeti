@@ -244,26 +244,6 @@ def morseRelCWComplex (hfc : Continuous f)
       · rintro ⟨i, hx⟩
         exact ⟨k i, ⟨i, rfl⟩, (image_morseCellPartialEquiv_closedBall (hball i) hε _).symm ▸ hx⟩)
 
-omit [Finite ι] in
-/-- The lower sublevel `{f ≤ c - ε}` with the cells of normal-form charts attached lies in the
-sublevel `{f ≤ c + ε}`: on the cell of `φ i`, `f = c - ε ‖w‖² ≤ c`. -/
-theorem sublevel_union_morseCells_subset_sublevel
-    (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) {k : ι → ℕ}
-    (hk : ∀ i, k i ≤ n) (hε : 0 < ε) (hball : ∀ i, closedBall 0 √ε ⊆ (φ i).target)
-    (hf : ∀ i, ∀ y ∈ (φ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ i y j ^ 2) :
-    {x | f x ≤ c - ε} ∪
-        ⋃ i, (φ i).source ∩ φ i ⁻¹' {y | ‖y‖ ^ 2 ≤ ε ∧ ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆
-      {x | f x ≤ c + ε} := by
-  rintro x (hx | hx)
-  · rw [mem_ofPred_eq] at hx ⊢
-    linarith
-  obtain ⟨i, hx⟩ := mem_iUnion.1 hx
-  rw [← OpenPartialHomeomorph.morseCellMap_image_closedBall (hball i) (hk i) hε] at hx
-  obtain ⟨w, hw, rfl⟩ := hx
-  rw [mem_ofPred_eq, OpenPartialHomeomorph.apply_morseCellMap_eq_sub_mul_norm_sq (f := f)
-    (hball i) (hf i) (hk i) hε.le (mem_closedBall_zero_iff.1 hw)]
-  nlinarith [sq_nonneg ‖w‖]
-
 variable (hfc : Continuous f) (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
   (hφ : Pairwise (Disjoint on fun i ↦ (φ i).source)) (k : ι → ℕ) (hk : ∀ i, k i ≤ n)
   (hε : 0 < ε) (hball : ∀ i, closedBall 0 √ε ⊆ (φ i).target)
@@ -354,7 +334,7 @@ theorem IsMorse.exists_relCWComplex_sublevel_deformation (hf : IsMorse I f) (hδ
     (closedBall_subset_closedBall (Real.sqrt_le_sqrt (by linarith))).trans (hψp p).2.2.1
   have : Finite ↥(criticalPoints I f ∩ f ⁻¹' {c}) :=
     (hf.finite_criticalPoints_inter_level hδ.le hcompact).to_subtype
-  have hS := sublevel_union_morseCells_subset_sublevel (fun p ↦ (ψ p).toOpenPartialHomeomorph)
+  have hS := sublevel_union_cells_subset_sublevel (fun p ↦ (ψ p).toOpenPartialHomeomorph)
     hk hε hball fun p ↦ (hψp p).2.2.2
   refine ⟨ε, hε, hεδ, _, morseRelCWComplex hf.contMDiff.continuous
     (fun p ↦ (ψ p).toOpenPartialHomeomorph) hψ (manifoldMorseIndex I f ·) hk hε hball

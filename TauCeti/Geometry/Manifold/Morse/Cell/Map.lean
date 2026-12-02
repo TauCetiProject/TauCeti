@@ -91,6 +91,8 @@ charts `φ i` not depending on `p` has jointly continuous inverses
   restriction of the characteristic map to the boundary sphere.
 * `TauCeti.continuousOn_morseCellMap_family`: for a family of charts whose inverses are jointly
   continuous, the cells depend continuously on the parameter.
+* `TauCeti.sublevel_union_cells_subset_sublevel`: the lower sublevel with the cells attached lies in
+  the upper sublevel.
 * `TauCeti.mapsTo_range_diskBoundaryInclusion_of_morseCharacteristicMap_le`,
   `TauCeti.mapsTo_range_diskBoundaryInclusion_of_homotopy_morseCharacteristicMap`: for `0 < ε`, a
   self-map `h` of the disc such that `χ ∘ h` sends the boundary sphere into the lower sublevel, for
@@ -469,6 +471,31 @@ theorem continuousOn_morseCellMap_family
     fun q _ ↦ OpenPartialHomeomorph.morseCellMap_def hk q.2
 
 end Family
+
+section Sublevel
+
+variable {M : Type u} [TopologicalSpace M] {n : ℕ} {ι : Type*} {f : M → ℝ} {c ε : ℝ}
+
+/-- The lower sublevel `{f ≤ c - ε}` with the cells of normal-form charts attached lies in the
+sublevel `{f ≤ c + ε}`: on the cell of `φ i`, `f = c - ε ‖w‖² ≤ c`. -/
+theorem sublevel_union_cells_subset_sublevel
+    (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) {k : ι → ℕ}
+    (hk : ∀ i, k i ≤ n) (hε : 0 < ε) (hball : ∀ i, closedBall 0 √ε ⊆ (φ i).target)
+    (hf : ∀ i, ∀ y ∈ (φ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ i y j ^ 2) :
+    {x | f x ≤ c - ε} ∪
+        ⋃ i, (φ i).source ∩ φ i ⁻¹' {y | ‖y‖ ^ 2 ≤ ε ∧ ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆
+      {x | f x ≤ c + ε} := by
+  rintro x (hx | hx)
+  · rw [mem_ofPred_eq] at hx ⊢
+    linarith
+  obtain ⟨i, hx⟩ := mem_iUnion.1 hx
+  rw [← OpenPartialHomeomorph.morseCellMap_image_closedBall (hball i) (hk i) hε] at hx
+  obtain ⟨w, hw, rfl⟩ := hx
+  rw [mem_ofPred_eq, OpenPartialHomeomorph.apply_morseCellMap_eq_sub_mul_norm_sq (f := f)
+    (hball i) (hf i) (hk i) hε.le (mem_closedBall_zero_iff.1 hw)]
+  nlinarith [sq_nonneg ‖w‖]
+
+end Sublevel
 
 section Boundary
 
