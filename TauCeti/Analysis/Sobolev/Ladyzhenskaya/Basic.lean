@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-public import TauCeti.Analysis.Sobolev.W1p.Density
+public import TauCeti.Analysis.Sobolev.W1p.Basic
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.Sobolev.GraphStep.Density
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
@@ -38,6 +40,8 @@ classical statement carries the constant `2`, which the inequality above improve
 * `TauCeti.eLpNorm_four_sq_le_of_finrank_eq_two` and
   `TauCeti.integral_norm_pow_four_le_of_finrank_eq_two`: Ladyzhenskaya's inequality for compactly
   supported `C¹` maps, in `eLpNorm` and in integral form.
+* `TauCeti.HasWeakFDerivOn.eLpNorm_four_sq_le_of_finrank_eq_two`: the inequality for fields in
+  `L²`, with values in a real Hilbert space, that have a weak derivative in `L²`.
 * `TauCeti.W1p.eLpNorm_value_four_sq_le_of_finrank_eq_two` and
   `TauCeti.W1p.memLp_value_four_of_finrank_eq_two`: the inequality on `W^{1,2}(E)`, so
   `W^{1,2}(E)` embeds in `L⁴(E)`.
@@ -50,9 +54,10 @@ the vertical line through a point of the coordinate plane, `‖u (s, t)‖² ≤
 `‖u (s, t)‖² ≤ B s`, where `A t` and `B s` integrate `‖u‖ ‖∂₁u‖` and `‖u‖ ‖∂₂u‖` along these
 lines. Multiplying and integrating by Tonelli's theorem gives the product form, which transfers to
 `E` through an orthonormal basis. Hölder's inequality `∫ ‖u‖ ‖∇u‖ ≤ ‖u‖₂ ‖∇u‖₂`
-(`TauCeti.lintegral_enorm_mul_enorm_le`) bounds each factor. On `W^{1,2}(E)` the inequality
-follows from the density of test functions and Fatou's lemma along an almost everywhere convergent
-subsequence.
+(`TauCeti.lintegral_enorm_mul_enorm_le`) bounds each factor. The inequality extends to fields with
+a weak derivative by the density of smooth compactly supported fields
+(`TauCeti.HasWeakFDerivOn.eLpNorm_le_mul_rpow_mul_rpow_of_forall_contDiff`), and `W^{1,2}(E)` is
+the real-valued case.
 
 ## References
 
@@ -63,7 +68,7 @@ subsequence.
 public section
 
 open MeasureTheory Set Filter Topology Module TopologicalSpace
-open scoped ENNReal Distributions
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -199,21 +204,19 @@ theorem integral_norm_pow_four_le_of_finrank_eq_two (hE : finrank ℝ E = 2) {u 
   simp only [ENNReal.toReal_pow, ENNReal.toReal_mul, toReal_eLpNorm] at hreal
   rwa [mul_pow, h4, h2, h2'] at hreal
 
-/-- Ladyzhenskaya's inequality for a test function embedded in `W^{1,2}(E)`. -/
-private theorem eLpNorm_value_ofTestFunctionₗ_four_sq_le (hE : finrank ℝ E = 2)
-    (φ : 𝓓((⊤ : Opens E), ℝ)) :
-    eLpNorm (W1p.value (W1p.ofTestFunctionₗ volume ⊤ 2 φ)) 4 volume ^ 2 ≤
-      eLpNorm (W1p.value (W1p.ofTestFunctionₗ volume ⊤ 2 φ)) 2 volume *
-        eLpNorm (W1p.gradient (W1p.ofTestFunctionₗ volume ⊤ 2 φ)) 2 volume := by
-  have hv := W1p.value_ofTestFunctionₗ_top_ae (mu := (volume : Measure E)) (p := 2) φ
-  have hg := W1p.gradient_ofTestFunctionₗ_top_ae (mu := (volume : Measure E)) (p := 2) φ
-  have hφ1 : ContDiff ℝ 1 φ := φ.contDiff.of_le (by simp)
-  have hD := hφ1.continuous_fderiv one_ne_zero
-  rw [eLpNorm_congr_ae hv, eLpNorm_congr_ae hv, eLpNorm_congr_ae hg,
-    eLpNorm_congr_norm_ae ((W1p.memLp_gradient _).aestronglyMeasurable.congr hg)
-      hD.aestronglyMeasurable (Eventually.of_forall fun x ↦ by
-        rw [← toDual_gradient, LinearIsometryEquiv.norm_map])]
-  exact eLpNorm_four_sq_le_of_finrank_eq_two hE φ.hasCompactSupport hφ1
+/-- **Ladyzhenskaya's inequality for weak derivatives.** On a two-dimensional real inner product
+space, a field `u ∈ L²` with values in a real Hilbert space and with a weak derivative `U ∈ L²`
+satisfies `‖u‖₄² ≤ ‖u‖₂ ‖U‖₂`. -/
+theorem HasWeakFDerivOn.eLpNorm_four_sq_le_of_finrank_eq_two (hE : finrank ℝ E = 2) {u : E → F}
+    {U : E → E →L[ℝ] F} (hu : HasWeakFDerivOn volume ⊤ u U) (hu2 : MemLp u 2) (hU : MemLp U 2) :
+    eLpNorm u 4 volume ^ 2 ≤ eLpNorm u 2 volume * eLpNorm U 2 volume := by
+  have hsqrt {a b c : ℝ≥0∞} : a ≤ (1 : ℝ≥0) * b ^ (1 - 1 / 2 : ℝ) * c ^ (1 / 2 : ℝ) ↔
+      a ^ 2 ≤ b * c := by
+    rw [ENNReal.coe_one, one_mul, sub_half, one_div, ENNReal.sq_le_mul_iff]
+  exact hsqrt.1 <| hu.eLpNorm_le_mul_rpow_mul_rpow_of_forall_contDiff one_le_two
+    ENNReal.ofNat_ne_top ⟨by norm_num, by norm_num⟩ (fun φ hφ hφc ↦ hsqrt.2 <|
+      TauCeti.eLpNorm_four_sq_le_of_finrank_eq_two hE hφc
+        (hφ.of_le (by exact_mod_cast le_top))) hu2 hU
 
 /-- **Ladyzhenskaya's inequality on `W^{1,2}(E)`.** On a two-dimensional real inner product
 space, every `u ∈ W^{1,2}(E)` satisfies `‖u‖₄² ≤ ‖u‖₂ ‖∇u‖₂`. -/
@@ -221,43 +224,16 @@ theorem W1p.eLpNorm_value_four_sq_le_of_finrank_eq_two (hE : finrank ℝ E = 2)
     (u : W1p (volume : Measure E) ⊤ 2) :
     eLpNorm (W1p.value u) 4 volume ^ 2 ≤
       eLpNorm (W1p.value u) 2 volume * eLpNorm (W1p.gradient u) 2 volume := by
-  -- Approximate `u` in `W^{1,2}` by test functions `φ n`.
-  obtain ⟨U, hU, hlim⟩ := mem_closure_iff_seq_limit.1
-    (W1p.denseRange_ofTestFunctionₗ_top (mu := (volume : Measure E)) (p := 2)
-      ENNReal.ofNat_ne_top u)
-  have happrox (n : ℕ) : eLpNorm (W1p.value (U n)) 4 volume ^ 2 ≤
-      eLpNorm (W1p.value (U n)) 2 volume * eLpNorm (W1p.gradient (U n)) 2 volume := by
-    obtain ⟨φ, hφ⟩ := hU n
-    exact hφ ▸ eLpNorm_value_ofTestFunctionₗ_four_sq_le hE φ
-  have hval : Tendsto (fun n ↦ W1p.value (U n)) atTop (𝓝 (W1p.value u)) :=
-    by simpa only [Function.comp_def, W1p.valueL_apply] using
-      (W1p.valueL.continuous.tendsto u).comp hlim
-  have hgrad : Tendsto (fun n ↦ W1p.gradient (U n)) atTop (𝓝 (W1p.gradient u)) :=
-    by simpa only [Function.comp_def, W1p.gradientL_apply] using
-      (W1p.gradientL.continuous.tendsto u).comp hlim
-  -- The right-hand sides converge.
-  have hc : Tendsto (fun n ↦ eLpNorm (W1p.value (U n)) 2 volume *
-      eLpNorm (W1p.gradient (U n)) 2 volume) atTop
-      (𝓝 (eLpNorm (W1p.value u) 2 volume * eLpNorm (W1p.gradient u) 2 volume)) := by
-    have h1 := (continuous_eNorm.tendsto _).comp hval
-    have h2 := (continuous_eNorm.tendsto _).comp hgrad
-    simp only [Function.comp_def, Lp.eNorm_def, Opens.coe_top, Measure.restrict_univ] at h1 h2
-    exact ENNReal.Tendsto.mul h1 (Or.inr (W1p.memLp_gradient u).eLpNorm_ne_top) h2
-      (Or.inr (W1p.memLp_value u).eLpNorm_ne_top)
-  -- The left-hand side is lower semicontinuous along an almost everywhere convergent subsequence.
-  obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hval).exists_seq_tendsto_ae
-  simp only [Opens.coe_top, Measure.restrict_univ] at hae
-  have hfatou := Lp.eLpNorm_lim_le_liminf_eLpNorm (p := 4)
-    (fun n ↦ (W1p.memLp_value (U (ns n))).aestronglyMeasurable) _
-    (W1p.memLp_value u).aestronglyMeasurable hae
-  calc eLpNorm (W1p.value u) 4 volume ^ 2
-      ≤ (liminf (fun n ↦ eLpNorm (W1p.value (U (ns n))) 4 volume) atTop) ^ 2 := by gcongr
-    _ = liminf (fun n ↦ eLpNorm (W1p.value (U (ns n))) 4 volume ^ 2) atTop :=
-      (pow_left_mono 2).map_liminf_of_continuousAt _ (ENNReal.continuous_pow 2).continuousAt
-    _ ≤ liminf (fun n ↦ eLpNorm (W1p.value (U (ns n))) 2 volume *
-          eLpNorm (W1p.gradient (U (ns n))) 2 volume) atTop :=
-      liminf_le_liminf (Eventually.of_forall fun n ↦ happrox (ns n))
-    _ = _ := (hc.comp hns.tendsto_atTop).liminf_eq
+  have hg : MemLp (fun x ↦ innerSL ℝ (W1p.gradient u x)) 2 volume :=
+    (innerSL ℝ).comp_memLp' (Lp.memLp_of_restrict_coe_opens_top _)
+  have hnorm : eLpNorm (fun x ↦ innerSL ℝ (W1p.gradient u x)) 2 volume =
+      eLpNorm (W1p.gradient u) 2 volume :=
+    eLpNorm_congr_norm_ae hg.aestronglyMeasurable
+      (Lp.memLp_of_restrict_coe_opens_top _).aestronglyMeasurable
+      (Eventually.of_forall fun x ↦ innerSL_apply_norm ℝ _)
+  rw [← hnorm]
+  exact (W1p.hasWeakFDerivOn u).eLpNorm_four_sq_le_of_finrank_eq_two hE
+    (Lp.memLp_of_restrict_coe_opens_top _) hg
 
 /-- On a two-dimensional real inner product space, `W^{1,2}(E)` embeds in `L⁴(E)`. -/
 theorem W1p.memLp_value_four_of_finrank_eq_two (hE : finrank ℝ E = 2)
