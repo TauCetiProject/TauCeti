@@ -52,8 +52,8 @@ variable {A : Type u} {R : Type w} {B : Type v} [CommRing A] [CommRing R] [CommR
   [Algebra A R] [Algebra A B]
 
 /-- The `A`-algebra homomorphism `R ⧸ (ker θ)² →ₐ[A] B` induced by `θ : R →ₐ[A] B`. -/
-def quotientSqProj (θ : R →ₐ[A] B) : R ⧸ RingHom.ker θ.toRingHom ^ 2 →ₐ[A] B :=
-  Ideal.Quotient.liftₐ (RingHom.ker θ.toRingHom ^ 2) θ fun _ ha ↦
+def quotientSqProj (θ : R →ₐ[A] B) : R ⧸ RingHom.ker θ ^ 2 →ₐ[A] B :=
+  Ideal.Quotient.liftₐ (RingHom.ker θ ^ 2) θ fun _ ha ↦
     Ideal.pow_le_self (by decide : 2 ≠ 0) ha
 
 @[simp]
@@ -68,8 +68,8 @@ theorem quotientSqProj_surjective {θ : R →ₐ[A] B} (hθ : Function.Surjectiv
 
 /-- The kernel of `R ⧸ (ker θ)² → B` has square zero. -/
 theorem ker_quotientSqProj_sq (θ : R →ₐ[A] B) :
-    RingHom.ker (quotientSqProj θ).toRingHom ^ 2 = ⊥ := by
-  rw [eq_bot_iff, pow_two (RingHom.ker (quotientSqProj θ).toRingHom), Ideal.mul_le]
+    RingHom.ker (quotientSqProj θ) ^ 2 = ⊥ := by
+  rw [eq_bot_iff, pow_two (RingHom.ker (quotientSqProj θ)), Ideal.mul_le]
   intro a ha b hb
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective a
   obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective b
@@ -83,13 +83,13 @@ section Mul
 variable (θ : R →ₐ[A] B) (hθ : Function.Surjective θ) (μ : R) (hμ : θ μ = 0)
 
 /-- For surjective `θ : R →ₐ[A] B` and `μ ∈ ker θ`, the map `B →+ R ⧸ (ker θ)²`, `θ x ↦ ⟦μ * x⟧`. -/
-def quotientSqMul : B →+ R ⧸ RingHom.ker θ.toRingHom ^ 2 :=
+def quotientSqMul : B →+ R ⧸ RingHom.ker θ ^ 2 :=
   θ.toAddMonoidHom.liftOfSurjective hθ
-    ⟨(Ideal.Quotient.mkₐ A (RingHom.ker θ.toRingHom ^ 2)).toAddMonoidHom.comp
+    ⟨(Ideal.Quotient.mkₐ A (RingHom.ker θ ^ 2)).toAddMonoidHom.comp
       (AddMonoidHom.mulLeft μ), fun _ hx ↦ by
       rw [AddMonoidHom.mem_ker]
       exact Ideal.Quotient.eq_zero_iff_mem.mpr
-        (pow_two (RingHom.ker θ.toRingHom) ▸ Ideal.mul_mem_mul (RingHom.mem_ker.mpr hμ)
+        (pow_two (RingHom.ker θ) ▸ Ideal.mul_mem_mul (RingHom.mem_ker.mpr hμ)
           (RingHom.mem_ker.mpr hx))⟩
 
 @[simp]
@@ -104,7 +104,7 @@ theorem quotientSqProj_quotientSqMul (t : B) :
   rw [quotientSqMul_apply, quotientSqProj_mk, map_mul, hμ, zero_mul]
 
 /-- Multiplication in `R ⧸ (ker θ)²` acts on `quotientSqMul` through `quotientSqProj`. -/
-theorem mul_quotientSqMul (b : R ⧸ RingHom.ker θ.toRingHom ^ 2) (t : B) :
+theorem mul_quotientSqMul (b : R ⧸ RingHom.ker θ ^ 2) (t : B) :
     b * quotientSqMul θ hθ μ hμ t = quotientSqMul θ hθ μ hμ (quotientSqProj θ b * t) := by
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective b
   obtain ⟨y, rfl⟩ := hθ t
@@ -116,26 +116,25 @@ end Mul
 /-- When `ker θ = (ξ)` with `ξ` regular, `quotientSqMul` for `ξ * τ` sends `a` to the class of
 `ξ * y` if and only if `θ τ * a = θ y`. -/
 theorem quotientSqMul_eq_mk_mul_iff {θ : R →ₐ[A] B} (hθ : Function.Surjective θ) {ξ τ : R}
-    (hker : RingHom.ker θ.toRingHom = Ideal.span {ξ}) (hξ : IsRegular ξ) (y : R) (a : B) :
+    (hker : RingHom.ker θ = Ideal.span {ξ}) (hξ : IsRegular ξ) (y : R) (a : B) :
     quotientSqMul θ hθ (ξ * τ)
         (by rw [map_mul, RingHom.mem_ker.mp (hker.symm ▸ Ideal.mem_span_singleton_self ξ),
           zero_mul]) a = Ideal.Quotient.mk _ (ξ * y) ↔ θ τ * a = θ y := by
   obtain ⟨x, rfl⟩ := hθ a
   rw [quotientSqMul_apply, Ideal.Quotient.eq, hker, Ideal.span_singleton_pow,
     Ideal.mem_span_singleton, pow_two, mul_assoc, ← mul_sub, hξ.left.dvd_cancel_left,
-    ← Ideal.mem_span_singleton, ← hker, RingHom.mem_ker, AlgHom.toRingHom_eq_coe,
-    RingHom.coe_coe, map_sub, map_mul, sub_eq_zero]
+    ← Ideal.mem_span_singleton, ← hker, RingHom.mem_ker, map_sub, map_mul, sub_eq_zero]
 
 section Principal
 
 variable (θ : R →ₐ[A] B) (hθ : Function.Surjective θ) {ξ τ : R}
-  (hker : RingHom.ker θ.toRingHom = Ideal.span {ξ}) (hξ : IsRegular ξ) (hτ : IsUnit (θ τ))
+  (hker : RingHom.ker θ = Ideal.span {ξ}) (hξ : IsRegular ξ) (hτ : IsUnit (θ τ))
 
 /-- If `θ : R →ₐ[A] B` is surjective with `ker θ = (ξ)` for a regular `ξ` and `IsUnit (θ τ)`,
 then `R ⧸ (ker θ)²` is a square-zero extension of `B` by `B` over `A` via `ξ * τ`. -/
 @[expose]
 def ofPrincipalKer : SquareZeroExtension.{w} A B B where
-  Ring := R ⧸ RingHom.ker θ.toRingHom ^ 2
+  Ring := R ⧸ RingHom.ker θ ^ 2
   π := quotientSqProj θ
   π_surjective := quotientSqProj_surjective hθ
   ι := quotientSqMul θ hθ (ξ * τ)
