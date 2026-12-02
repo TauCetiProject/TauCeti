@@ -251,7 +251,7 @@ private theorem hasDerivAt_cauchyPairing (u : 𝓓'(Ω, ℂ)) (χ : 𝓓(Ω, ℝ
   obtain ⟨g, hgs, hgc, d, hd, hS, hgw, hgd⟩ := exists_contDiff_slice_eq_cauchyKernel χ hz
   have hz' : ‖z - z‖ < d := by simpa using hd
   let K : Compacts ℝ := ⟨tsupport χ, χ.hasCompactSupport.isCompact⟩
-  obtain ⟨N, C, -, hu⟩ := u.exists_norm_complexPairing_le (K := K) χ.tsupport_subset
+  obtain ⟨N, C, -, -, hu⟩ := u.exists_norm_complexPairing_le (K := K) χ.tsupport_subset
   -- For `z + h` near `z`, the Taylor remainder of the kernels; its pairing with `u` is `o(|h|)`.
   let R (h : ℂ) : 𝓓(Ω, ℂ) := if hzh : z + h ∉ ((↑) : ℝ → ℂ) '' tsupport χ then
     cauchyKernel χ 1 hzh - cauchyKernel χ 1 hz - h • cauchyKernel χ 2 hz else 0
