@@ -373,7 +373,7 @@ variable {f}
 
 /-- The operations of `P` vanish from any arity on from which those of the mapping cone of `f`
 vanish. -/
-theorem coeff_eq_zero_of_cone_coeff_eq_zero {K : ℕ} (hK : ∀ k, K ≤ k → f.cone.coeff k = 0)
+theorem source_coeff_eq_zero_of_cone_coeff_eq_zero {K : ℕ} (hK : ∀ k, K ≤ k → f.cone.coeff k = 0)
     (k : ℕ) (hk : K ≤ k) : P.coeff k = 0 :=
   MultilinearMap.ext fun a => by
     ext y y'
@@ -381,7 +381,7 @@ theorem coeff_eq_zero_of_cone_coeff_eq_zero {K : ℕ} (hK : ∀ k, K ≤ k → f
 
 /-- The operations of `P'` vanish from any arity on from which those of the mapping cone of `f`
 vanish. -/
-theorem coeff_eq_zero_of_cone_coeff_eq_zero' {K : ℕ} (hK : ∀ k, K ≤ k → f.cone.coeff k = 0)
+theorem target_coeff_eq_zero_of_cone_coeff_eq_zero {K : ℕ} (hK : ∀ k, K ≤ k → f.cone.coeff k = 0)
     (k : ℕ) (hk : K ≤ k) : P'.coeff k = 0 :=
   MultilinearMap.ext fun a => by
     ext y y'

@@ -115,7 +115,7 @@ private theorem boxTypeDACoeff_cone_inl_inl (n : ℕ) (c : Fin n → C) (y y' : 
     f.cone.boxTypeDACoeff Q hdB n c (.inl y, z) (.inl y', z') =
       P.boxTypeDACoeff Q hdB n c (y, z) (y', z') := by
   rw [TypeDAStructure.boxTypeDACoeff_eq_sum _ Q hdB hK,
-    TypeDAStructure.boxTypeDACoeff_eq_sum _ Q hdB (coeff_eq_zero_of_cone_coeff_eq_zero hK)]
+    TypeDAStructure.boxTypeDACoeff_eq_sum _ Q hdB (source_coeff_eq_zero_of_cone_coeff_eq_zero hK)]
   simp
 
 /-- The block of `cone f ⊠ Q` on the generators of `P'` is `P' ⊠ Q`. -/
@@ -123,7 +123,7 @@ private theorem boxTypeDACoeff_cone_inr_inr (n : ℕ) (c : Fin n → C) (y y' : 
     f.cone.boxTypeDACoeff Q hdB n c (.inr y, z) (.inr y', z') =
       P'.boxTypeDACoeff Q hdB n c (y, z) (y', z') := by
   rw [TypeDAStructure.boxTypeDACoeff_eq_sum _ Q hdB hK,
-    TypeDAStructure.boxTypeDACoeff_eq_sum _ Q hdB (coeff_eq_zero_of_cone_coeff_eq_zero' hK)]
+    TypeDAStructure.boxTypeDACoeff_eq_sum _ Q hdB (target_coeff_eq_zero_of_cone_coeff_eq_zero hK)]
   simp
 
 /-- The corner of `cone f ⊠ Q`: the sum over cuts and paths of the coefficients of `f`. -/
