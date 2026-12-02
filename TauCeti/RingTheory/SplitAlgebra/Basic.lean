@@ -9,8 +9,8 @@ public import Mathlib.Algebra.Field.Rat
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.Ideal.Maps
-public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.TensorProduct.Basic
+public import Mathlib.RingTheory.TensorProduct.Quotient
 public import TauCeti.LinearAlgebra.Dual.BaseChange
 
 import Mathlib.Tactic.NormNum
@@ -221,21 +221,12 @@ section Quotient
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 
 /-- Splittings pass to quotients: if `S` is split over `R`, then `S ⧸ I S` is split over `R ⧸ I`
-for every ideal `I` of `R`. A splitting maps `I S` into `I`, so it descends to the quotients. -/
+for every ideal `I` of `R`. This is base change along `R → R ⧸ I`, since `S ⧸ I S` is
+`(R ⧸ I) ⊗[R] S`. -/
 theorem SplitAlgebra.quotient (h : SplitAlgebra R S) (I : Ideal R) :
-    SplitAlgebra (R ⧸ I) (S ⧸ I.map (algebraMap R S)) := by
-  obtain ⟨ρ, hρ⟩ := h
-  have hle : (I.map (algebraMap R S)).restrictScalars R ≤ Submodule.comap ρ I := by
-    rw [← Ideal.smul_top_eq_map, Submodule.smul_le]
-    intro a ha s _
-    simpa using I.mul_mem_right (ρ s) ha
-  let σ : S ⧸ I.map (algebraMap R S) →ₗ[R] R ⧸ I :=
-    Submodule.mapQ _ I ρ hle ∘ₗ (Submodule.Quotient.restrictScalarsEquiv R _).symm.toLinearMap
-  refine ⟨σ.extendScalarsOfSurjective Ideal.Quotient.mk_surjective, ?_⟩
-  rw [LinearMap.extendScalarsOfSurjective_apply, ← map_one (Ideal.Quotient.mk _),
-    ← Ideal.Quotient.mk_eq_mk, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.mapQ_apply, hρ,
-    Ideal.Quotient.mk_eq_mk, map_one]
+    SplitAlgebra (R ⧸ I) (S ⧸ I.map (algebraMap R S)) :=
+  (h.baseChange (R ⧸ I)).of_algHom
+    (Algebra.TensorProduct.quotIdealMapEquivQuotTensor S I).toAlgHom
 
 end Quotient
 
