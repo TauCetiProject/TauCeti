@@ -297,19 +297,25 @@ theorem eLpNorm_le_of_exponent_le
   exact h
 
 /-- The restriction of `f` to a set `s` satisfies `‖1_s f‖_p ≤ μ(s) ^ (1 / p) ‖f‖_∞`, on any
-measure space. -/
-theorem eLpNorm_indicator_le_measure_rpow_mul_eLpNorm_top (f : α → E) {s : Set α}
-    (hs : NullMeasurableSet s μ) (hf : AEStronglyMeasurable f μ) (p : ℝ≥0∞) :
+measure space, as long as `1_s f` is almost everywhere strongly measurable. -/
+theorem eLpNorm_indicator_le_measure_rpow_mul_eLpNorm_top {ε : Type*} [TopologicalSpace ε]
+    [ESeminormedAddMonoid ε] {f : α → ε} {s : Set α}
+    (hf : AEStronglyMeasurable (s.indicator f) μ) (p : ℝ≥0∞) :
     eLpNorm (s.indicator f) p μ ≤ μ s ^ (1 / p.toReal) * eLpNorm f ∞ μ := by
-  rw [eLpNorm_indicator_eq_eLpNorm_restrict hs, mul_comm]
-  calc eLpNorm f p (μ.restrict s)
-      ≤ eLpNorm f ∞ (μ.restrict s) *
-          μ.restrict s Set.univ ^ (1 / p.toReal - 1 / (∞ : ℝ≥0∞).toReal) :=
-        eLpNorm_le_eLpNorm_mul_rpow_measure_univ le_top hf.restrict
-    _ ≤ eLpNorm f ∞ μ * μ s ^ (1 / p.toReal) := by
-        simp only [ENNReal.toReal_top, div_zero, sub_zero, Measure.restrict_apply_univ]
-        gcongr
-        exact Measure.restrict_le_self
+  -- Compare `‖1_s f‖ₑ` with the constant `‖f‖_∞` on a measurable hull of `s`.
+  calc eLpNorm (s.indicator f) p μ
+      ≤ eLpNorm ((toMeasurable μ s).indicator fun _ ↦ eLpNorm f ∞ μ) p μ := by
+        refine eLpNorm_mono_eNorm_ae hf ?_
+        filter_upwards [ae_le_eLpNormEssSup (f := f) (μ := μ)] with x hx
+        by_cases hxs : x ∈ s
+        · rw [Set.indicator_of_mem hxs, Set.indicator_of_mem (subset_toMeasurable μ s hxs),
+            eNorm_eq_self]
+          exact hx.trans eLpNormEssSup_le_eLpNorm_top
+        · simp [hxs]
+    _ ≤ ‖eLpNorm f ∞ μ‖ₑ * μ (toMeasurable μ s) ^ (1 / p.toReal) :=
+        eLpNorm_indicator_const_le _ p (measurableSet_toMeasurable μ s).nullMeasurableSet
+    _ = μ s ^ (1 / p.toReal) * eLpNorm f ∞ μ := by
+        rw [measure_toMeasurable, eNorm_eq_self, mul_comm]
 
 /-- On a finite measure space, the `Lᵖ` seminorm is bounded by a constant multiple of the `Lᵠ`
 seminorm for `p ≤ q`, with a constant independent of the function. -/
