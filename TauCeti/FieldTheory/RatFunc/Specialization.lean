@@ -60,7 +60,8 @@ irreducibility of the specializations: `Y² − T` is regular of degree two at e
 * `TauCeti.RationalSpecialization.natDegree_specialize_of_eval_specializationGuard_ne_zero` and
   `TauCeti.RationalSpecialization.finite_setOf_exists_eval_denom_coeff_eq_zero_or_natDegree_ne`:
   away from the finitely many roots of the guard, specialization has regular coefficients and
-  preserves the degree.
+  preserves the degree; it is then also nonzero
+  (`TauCeti.RationalSpecialization.specialize_ne_zero_of_eval_specializationGuard_ne_zero`).
 * `TauCeti.RationalSpecialization.exists_notMem_forall_eval_denom_coeff_ne_zero_and_natDegree_eq`:
   over an infinite field, a finite family of polynomials has a common such parameter
   outside a prescribed finite set.
@@ -354,16 +355,30 @@ theorem eval_denom_coeff_ne_zero_of_eval_specializationGuard_ne_zero {t : K}
   rw [specializationGuard_def, eval_mul] at h
   exact eval_denomProduct_ne_zero_iff.mp (left_ne_zero_of_mul h) n
 
-/-- **The specialization guard.** Away from the roots of the guard, specialization preserves the
-degree. -/
-theorem natDegree_specialize_of_eval_specializationGuard_ne_zero {t : K}
+/-- Away from the roots of the guard, the leading coefficient has a nonzero value. -/
+theorem eval_leadingCoeff_ne_zero_of_eval_specializationGuard_ne_zero {t : K}
     {p : (RatFunc K)[X]} (h : (specializationGuard p).eval t ≠ 0) :
-    (specialize t p).natDegree = p.natDegree := by
-  apply natDegree_specialize_of_eval_leadingCoeff_ne_zero
+    RatFunc.eval (RingHom.id K) t p.leadingCoeff ≠ 0 := by
   have hden := eval_denom_coeff_ne_zero_of_eval_specializationGuard_ne_zero h p.natDegree
   rw [specializationGuard_def, eval_mul] at h
   rw [RatFunc.eval_id_eq_div]
   exact div_ne_zero (right_ne_zero_of_mul h) hden
+
+/-- **The specialization guard.** Away from the roots of the guard, specialization preserves the
+degree. -/
+theorem natDegree_specialize_of_eval_specializationGuard_ne_zero {t : K}
+    {p : (RatFunc K)[X]} (h : (specializationGuard p).eval t ≠ 0) :
+    (specialize t p).natDegree = p.natDegree :=
+  natDegree_specialize_of_eval_leadingCoeff_ne_zero
+    (eval_leadingCoeff_ne_zero_of_eval_specializationGuard_ne_zero h)
+
+/-- Away from the roots of the guard, the specialization is nonzero. Preservation of the degree
+alone does not give this: `C T` keeps degree `0` at `t = 0`, where it specializes to `0`. -/
+theorem specialize_ne_zero_of_eval_specializationGuard_ne_zero {t : K}
+    {p : (RatFunc K)[X]} (h : (specializationGuard p).eval t ≠ 0) : specialize t p ≠ 0 := by
+  intro h0
+  apply eval_leadingCoeff_ne_zero_of_eval_specializationGuard_ne_zero h
+  rw [leadingCoeff, ← coeff_specialize, h0, coeff_zero]
 
 /-- **Finiteness of bad specialization parameters.** For every `p ∈ K(T)[Y]`, the parameters
 `t` at which some coefficient of `p` has a pole, or specialization changes the degree, form a
