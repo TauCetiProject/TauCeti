@@ -56,6 +56,17 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
 * `MulSemiringAction.continuous_toAlgAut`: for a group `Γ` with continuous left multiplication
   acting by `K`-algebra automorphisms with open stabilizers at integral elements, `Γ →* Gal(L/K)`
   is continuous for the Krull topology.
+
+## Provenance
+
+`MulSemiringAction.continuous_toAlgAut` is generalized from
+`IsProfiniteGaloisGroup.continuous_toAlgAut` in the formalization by Levent Alpöge (with Luke
+Sernau) in `lsernau/grh-lean` at commit `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), file `grh/src/Lib/ClassField/Places/ProfiniteGalois.lean`, together
+with path, module, and import updates from `leanprover-community/riemann-hypothesis`
+(`47fcde57c49eedd5a6352f4c8745d30bebbe4b0b`, `dba5aded4bf78456fb1df3d46e7c73a1c0d009d6`,
+`481bcab76c4f9e841bf6d88b2a21ab93098e69ee`, `5164fa12d2df4dc68508d4ab7238aa5f66c94370`, and
+`b729dcfe9f0cd78aebcc448c214d1d634e7152f6`).
 -/
 
 public section
