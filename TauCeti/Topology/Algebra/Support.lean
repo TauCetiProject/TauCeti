@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.MetricSpace.ProperSpace
+import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 import Mathlib.Topology.Algebra.Group.Pointwise
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.ProjIcc
@@ -72,6 +73,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 * `TauCeti.hasCompactSupport_pi_iff`: a function with values in a finite product is compactly
   supported exactly when every coordinate is, with multiplicative version
   `TauCeti.hasCompactMulSupport_pi_iff`.
+* `HasCompactSupport.fintype_prod`: a product `x ↦ ∏ᵢ gᵢ (xᵢ)` of compactly supported functions
+  of the coordinates is compactly supported on the product space.
 * `TauCeti.sum_eventuallyEq_of_notMem_tsupport`: near a point outside the topological supports
   of all summands but one, a finite sum agrees with that summand, with multiplicative version
   `TauCeti.prod_eventuallyEq_of_notMem_mulTSupport`.
@@ -305,6 +308,17 @@ theorem IsCompact.hasCompactSupport_indicator_sub {G M : Type*} [AddGroup G] [To
     fun x hx ↦ ⟨x - a, ?_, sub_add_cancel x a⟩
   by_contra h
   exact hx (Set.indicator_of_notMem h _)
+
+/-- A product `x ↦ ∏ᵢ gᵢ (xᵢ)` of compactly supported functions of the coordinates is compactly
+supported on the product space: it vanishes off the compact set `∏ᵢ tsupport gᵢ`. -/
+theorem HasCompactSupport.fintype_prod {ι : Type*} [Fintype ι] {X : ι → Type*}
+    [∀ i, TopologicalSpace (X i)] {M : Type*} [CommMonoidWithZero M] {g : ∀ i, X i → M}
+    (hg : ∀ i, HasCompactSupport (g i)) :
+    HasCompactSupport fun x : ∀ i, X i ↦ ∏ i, g i (x i) := by
+  refine .intro' (isCompact_univ_pi hg) (isClosed_set_pi fun i _ ↦ isClosed_tsupport (g i))
+    fun x hx ↦ ?_
+  obtain ⟨i, hi⟩ := not_forall.1 fun h ↦ hx (Set.mem_univ_pi.2 h)
+  exact Finset.prod_eq_zero (Finset.mem_univ i) (image_eq_zero_of_notMem_tsupport hi)
 
 namespace TauCeti
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.HeatKernel.Fourier
 public import TauCeti.Analysis.Sobolev.Homogeneous
+import TauCeti.Analysis.SpecialFunctions.Exp.RpowMul
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 
@@ -21,6 +22,8 @@ file proves, for every `s ≥ 0`:
 * the energy identity `∫₀^∞ |e^{νtΔ} f|²_{\dot H^{s+1}} dt = |f|²_{\dot H^s} / (2ν)`
   (`TauCeti.lintegral_eHomogeneousSobolevNorm_heatSemigroup_sq_eq`, in dimension at least one;
   the inequality `≤` holds in every dimension);
+* the smoothing estimate `|e^{tΔ} f|_{\dot H^{s+r}} ≤ (r / (2et))^{r/2} |f|_{\dot H^s}` for
+  `r ≥ 0` (`TauCeti.eHomogeneousSobolevNorm_heatSemigroup_add_le`);
 * the `L⁴`-in-time estimate `∫₀^∞ |e^{νtΔ} f|⁴_{\dot H^{s+1/2}} dt ≤ |f|⁴_{\dot H^s} / (4ν)`
   (`TauCeti.lintegral_eHomogeneousSobolevNorm_heatSemigroup_pow_four_le`).
 
@@ -90,6 +93,36 @@ theorem eHomogeneousSobolevNorm_heatSemigroup_le (s : ℝ) (t : ℝ≥0)
   filter_upwards [coeFn_fourier_heatSemigroup t f] with ξ hξ
   rw [hξ, smul_comm, norm_smul, Real.norm_of_nonneg (exp_pos _).le]
   exact mul_le_of_le_one_left (norm_nonneg _) (exp_le_one_iff.2 (neg_nonpos.2 (by positivity)))
+
+/-- **Smoothing of the heat flow in homogeneous seminorms.** For `s, r ≥ 0` and `t > 0`,
+`|e^{tΔ} f|_{\dot H^{s+r}} ≤ (r / (2et))^{r/2} |f|_{\dot H^s}`. The constant is the maximum over
+`ρ ≥ 0` of the Fourier weight `ρ^r exp(-tρ²)`
+(`TauCeti.isGreatest_rpow_mul_exp_neg_mul_sq`). At `s = 0` and `r = 1` this is
+`‖∇e^{tΔ} f‖₂ ≤ (2et)^{-1/2} ‖f‖₂`. -/
+theorem eHomogeneousSobolevNorm_heatSemigroup_add_le {s r : ℝ} (hs : 0 ≤ s) (hr : 0 ≤ r)
+    {t : ℝ≥0} (ht : t ≠ 0) (f : Lp F 2 (volume : Measure E)) :
+    Lp.eHomogeneousSobolevNorm (heatSemigroup (p := 2) ENNReal.ofNat_ne_top t f) (s + r) ≤
+      ENNReal.ofReal ((r / (2 * exp 1 * t)) ^ (r / 2)) * Lp.eHomogeneousSobolevNorm f s := by
+  have hconst : ((r / (2 * exp 1 * t)) ^ (r / 2)) ^ 2 = (r / (exp 1 * (2 * t))) ^ r := by
+    rw [← rpow_natCast, ← rpow_mul (by positivity)]
+    congr 1
+    · ring
+    · push_cast
+      ring
+  rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow, ← ENNReal.ofReal_pow (by positivity),
+    hconst, eHomogeneousSobolevNorm_heatSemigroup_sq (by positivity),
+    Lp.eHomogeneousSobolevNorm_sq hs, ← lintegral_const_mul' _ _ (by finiteness)]
+  refine lintegral_mono fun ξ ↦ ?_
+  -- The weight gained from `r` derivatives is `y^r exp(-2ty)` at `y = (2π‖ξ‖)²`.
+  have hexp : 8 * π ^ 2 * t * ‖ξ‖ ^ 2 = 2 * t * (2 * π * ‖ξ‖) ^ 2 := by ring
+  have hpow : (2 * π * ‖ξ‖) ^ (2 * r) = ((2 * π * ‖ξ‖) ^ 2) ^ r := by
+    rw [rpow_mul (by positivity), rpow_two]
+  rw [← mul_assoc, mul_add, ENNReal.rpow_add_of_nonneg _ _ (by positivity) (by positivity),
+    mul_assoc (_ ^ (2 * s)), mul_comm (_ ^ (2 * s)), hexp,
+    ENNReal.ofReal_rpow_of_nonneg (p := 2 * r) (by positivity) (by positivity), hpow,
+    ← ENNReal.ofReal_mul (by positivity)]
+  gcongr
+  exact rpow_mul_exp_neg_mul_le (by positivity) hr (by positivity)
 
 /-- The time integral of the Fourier weight of `|e^{νtΔ} f|²_{\dot H^{s+1}}` at a frequency of size
 `r > 0`: `∫₀^∞ (2πr)^{2(s+1)} exp(-8π²νtr²) dt = (2πr)^{2s} / (2ν)`. -/

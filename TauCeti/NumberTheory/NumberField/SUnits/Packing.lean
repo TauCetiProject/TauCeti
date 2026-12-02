@@ -7,9 +7,13 @@ module
 
 public import TauCeti.Analysis.Normed.Module.CoveringNumber
 public import TauCeti.NumberTheory.NumberField.SUnits.ScalarHeightNorm
+
+import Mathlib.Basic.Rel.Cover
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Basic.Rel.Separated
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.NumberTheory.NumberField.Global.Places.Height
+import TauCeti.NumberTheory.NumberField.SUnits.FinitelyGenerated
 
 /-!
 # Packing groups of `S`-unit tuples of finite rank by the scalar height
@@ -32,11 +36,18 @@ of at most `(16 n³ q) ^ r` centres in `Γ`. This is the small-height regime in 
 solutions of unit equations in groups of finite rank, where the centres translate the equation
 to one with solutions of small height.
 
+The same scalar-height bounds hold for algebraic tuples in a group of tuples of units of any field
+of characteristic zero, of rank at most `r`: each finite test family descends to tuples of
+`S`-units of one number field. The ambient group may have infinitely many generators, and only the
+tuples in the set under consideration need to be algebraic. Centres come from a maximal separated
+subset, and torsion does not enlarge the bound, since two tuples with torsion quotient cannot be
+separated at positive distance.
+
 For positive affine height, the degree-normalized local logarithms `log (normAbs v (x i))`
 divided by the absolute affine logarithmic height lie in the ball of radius `2n` in the real span
 of the logarithmic image.
 For `q > 0`, `TauCeti.exists_finset_isCover_of_subset_closedBall` selects at most
-`(1 + 2 q n) ^ r` centers from these directions with total absolute error at most `2 / q`.
+`(1 + 2 q n) ^ r` centres from these directions with total absolute error at most `2 / q`.
 At `q = 4n` with `n > 0`, this gives error `h / (2n)` before dividing by the height `h`.
 This is twice the error printed in (9.6) of Evertse, Schlickewei and Schmidt at that value of `q`.
 The product formula bounds each of the positive and negative error sums by `h / q`.
@@ -50,12 +61,16 @@ The product formula bounds each of the positive and negative error sums by `h / 
   at most `(16 n³ q) ^ r` centres for the tuples of affine height at most `4 n log n`.
 * `TauCeti.NumberField.SUnit.exists_finset_cover_log_normAbs_div_absoluteLogHeightAff`:
   a finite cover of the height-normalized logarithms over all places.
+* `TauCeti.encard_le_floor_of_scalarSumHeight_le`: the packing bound for separated sets of
+  algebraic tuples in a group of tuples of units of rank at most `r`.
+* `TauCeti.exists_finset_scalarSumHeight_div_lt`: at most `(1 + 2 C / δ) ^ r` centres drawn from
+  a set of algebraic tuples of such a group with `h_s ≤ C`.
 
 ## References
 
 * J.-H. Evertse, H. P. Schlickewei and W. M. Schmidt, *Linear equations in variables
-  which lie in a multiplicative group*, Annals of Mathematics 155 (2002), Corollary 8.2,
-  equations (9.2)–(9.6), and §11.
+  which lie in a multiplicative group*, Annals of Mathematics 155 (2002), §§6–8,
+  equations (9.2)–(9.6), and Lemma 11.2.
 -/
 
 public section
@@ -230,7 +245,7 @@ private theorem log_normAbs_inl_eq_zero_of_notMem
     (x : (S : Set (HeightOneSpectrum (𝓞 K))).unit K)
     {v : HeightOneSpectrum (𝓞 K)} (hv : v ∉ S) :
     Real.log (normAbs (.inl v) ((x : Kˣ) : K)) = 0 := by
-  simp [adicAbv_eq_one_of_notMem x hv]
+  rw [log_normAbs_eq_div, normalizedAbsValue_inl_eq_one_of_notMem S x hv, Real.log_one, zero_div]
 
 /-- The degree-normalized tuple logarithms have norm twice the scalar-sum height. -/
 private theorem norm_localLogMap
@@ -365,3 +380,83 @@ theorem exists_finset_cover_log_normAbs_div_absoluteLogHeightAff
 end LogarithmicCover
 
 end TauCeti.NumberField.SUnit
+
+namespace TauCeti
+
+variable {ι F : Type*} [Fintype ι] [Field F] [CharZero F]
+
+/-- A separated set of algebraic tuples of scalar-sum height at most `C` in a group of rank at
+most `r` has at most `(1 + 2 C / δ) ^ r` elements, where `δ > 0` bounds the height of every
+quotient of distinct tuples from below. -/
+theorem encard_le_floor_of_scalarSumHeight_le {Γ : Subgroup (ι → Fˣ)} {r : ℕ}
+    (hr : Module.rank ℤ (Additive Γ) ≤ r) {s : Set (ι → Fˣ)} (hsΓ : s ⊆ Γ)
+    (hsalg : ∀ x ∈ s, ∀ i, IsAlgebraic ℚ (x i : F)) {C δ : ℝ} (hδ : 0 < δ)
+    (hsC : ∀ x ∈ s, scalarSumHeight (fun i ↦ (x i : F)) ≤ C)
+    (hsδ : s.Pairwise fun x y ↦ δ ≤ scalarSumHeight (fun i ↦ ((x / y) i : F))) :
+    s.encard ≤ ⌊(1 + 2 * C / δ) ^ r⌋₊ := by
+  classical
+  let k := ⌊(1 + 2 * C / δ) ^ r⌋₊
+  by_contra! h
+  have hk : ((k + 1 : ℕ) : ℕ∞) ≤ s.encard := by
+    rw [Nat.cast_add, Nat.cast_one, ENat.add_one_le_iff (ENat.natCast_ne_top k)]
+    exact h
+  obtain ⟨x, hxs, hxi⟩ := (Set.le_encard_iff_exists_fin_injective s _).mp hk
+  have hC : 0 ≤ C := (scalarSumHeight_nonneg _).trans (hsC _ (hxs 0))
+  -- Descend the finite test family without increasing the rank.
+  obtain ⟨E, hE, S, Δ, x', _, _, hΔr, hΔ, hx', _⟩ :=
+    Γ.exists_numberField_subgroup_pi_unit_rank_le (z := (Empty.elim : Empty → ι → Fˣ))
+      (fun j ↦ hsΓ (hxs j)) (fun j ↦ hsalg _ (hxs j)) (fun j ↦ j.elim)
+  have hx'i : Function.Injective x' := by
+    intro a b hab
+    apply hxi
+    funext i
+    apply Units.ext
+    rw [← hx' a i, ← hx' b i, hab]
+  have hcard := NumberField.SUnit.card_le_of_scalarSumHeight_le S (hΔr.trans hr)
+    (s := Finset.univ.image x') (fun y hy ↦ by
+      obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hy
+      rw [hΔ]
+      exact Subgroup.subset_closure (Set.mem_range_self j)) hC hδ (by
+      rintro y hy
+      obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hy
+      rw [← scalarSumHeight_comp (algebraMap E F)]
+      simpa only [Function.comp_def, hx'] using hsC _ (hxs j)) (by
+      rintro y hy z hz hyz
+      obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hy
+      obtain ⟨b, _, rfl⟩ := Finset.mem_image.mp hz
+      rw [← scalarSumHeight_comp (algebraMap E F)]
+      simpa only [Function.comp_def, Pi.div_apply, Subgroup.coe_div, Units.val_div_eq_div_val,
+        map_div₀, hx'] using hsδ (hxs a) (hxs b) (hxi.ne fun hab ↦ hyz (congrArg x' hab)))
+  rw [Finset.card_image_of_injective _ hx'i, Finset.card_univ, Fintype.card_fin] at hcard
+  exact (Nat.not_succ_le_self k) (Nat.le_floor hcard)
+
+/-- A set of algebraic tuples of scalar-sum height at most `C` in a group of rank at most `r`
+admits a set of at most `(1 + 2 C / δ) ^ r` centres drawn from it. Every tuple of the original
+set has quotient height strictly less than `δ` from one of these centres. -/
+theorem exists_finset_scalarSumHeight_div_lt {Γ : Subgroup (ι → Fˣ)} {r : ℕ}
+    (hr : Module.rank ℤ (Additive Γ) ≤ r) {s : Set (ι → Fˣ)} (hsΓ : s ⊆ Γ)
+    (hsalg : ∀ x ∈ s, ∀ i, IsAlgebraic ℚ (x i : F)) {C δ : ℝ} (hC : 0 ≤ C) (hδ : 0 < δ)
+    (hsC : ∀ x ∈ s, scalarSumHeight (fun i ↦ (x i : F)) ≤ C) :
+    ∃ B : Finset (ι → Fˣ), (B : Set (ι → Fˣ)) ⊆ s ∧ (B.card : ℝ) ≤ (1 + 2 * C / δ) ^ r ∧
+      ∀ x ∈ s, ∃ b ∈ B, scalarSumHeight (fun i ↦ ((x / b) i : F)) < δ := by
+  let R : SetRel (ι → Fˣ) (ι → Fˣ) := {p | scalarSumHeight (fun i ↦ ((p.1 / p.2) i : F)) < δ}
+  have hdiag (a : ι → Fˣ) : (fun i ↦ ((a / a) i : F)) = 1 := funext fun i ↦ by simp
+  have : R.IsRefl := ⟨fun a ↦ by
+    simpa only [R, Set.mem_ofPred_eq, hdiag, scalarSumHeight_one] using hδ⟩
+  have : R.IsSymm := ⟨fun a b hab ↦ by
+    have heq : (fun i ↦ ((b / a) i : F)) = (fun i ↦ ((a / b) i : F))⁻¹ := by
+      funext i
+      simp
+    simpa only [R, Set.mem_ofPred_eq, heq, scalarSumHeight_inv] using hab⟩
+  obtain ⟨B, -, hB⟩ := SetRel.IsSeparated.empty.exists_le_maximal (R := R) (Set.empty_subset s)
+  have hcard := encard_le_floor_of_scalarSumHeight_le hr (hB.1.1.trans hsΓ)
+    (fun x hx ↦ hsalg x (hB.1.1 hx)) hδ (fun x hx ↦ hsC x (hB.1.1 hx))
+    (fun x hx y hy hxy ↦ le_of_not_gt (hB.1.2 hx hy hxy))
+  have hfin := Set.finite_of_encard_le_coe hcard
+  rw [hfin.encard_eq_coe_toFinset_card, Nat.cast_le] at hcard
+  refine ⟨hfin.toFinset, by simpa using hB.1.1, (Nat.le_floor_iff (by positivity)).mp hcard, ?_⟩
+  intro x hx
+  obtain ⟨b, hb, hxb⟩ := SetRel.IsCover.of_maximal_isSeparated hB hx
+  exact ⟨b, hfin.mem_toFinset.mpr hb, hxb⟩
+
+end TauCeti

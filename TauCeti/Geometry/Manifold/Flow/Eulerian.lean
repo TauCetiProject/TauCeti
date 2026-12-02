@@ -119,6 +119,15 @@ theorem eulerianField_const (e : M ≃ M) : eulerianField I (fun _ ↦ e) = 0 :=
   funext t y
   exact curveVelocity_const _
 
+/-- The Eulerian velocity field vanishes at a point fixed by every map of the family. -/
+theorem eulerianField_eq_zero_of_forall_apply_eq {x : M} (h : ∀ u, φ u x = x) :
+    eulerianField I φ t x = 0 := by
+  have hcurve : (fun u ↦ φ u ((φ t).symm x)) = fun _ ↦ x := by
+    rw [(φ t).symm_apply_eq.2 (h t).symm]
+    exact funext h
+  rw [eulerianField_def, hcurve]
+  exact curveVelocity_const _
+
 /-! ### Products and inverses of families -/
 
 /-- **The product velocity identity.** The Eulerian field of the pointwise composition

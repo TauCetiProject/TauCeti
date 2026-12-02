@@ -183,6 +183,21 @@ theorem Convex.ball_add_smul_sub_subset {E : Type*} [SeminormedAddCommGroup E] [
   (TauCeti.ball_add_smul_sub_subset_interior_of_forall_starConvex
     (fun _ hz => hs.starConvex (hball hz)) (subset_closure hy) ht₀ ht).trans interior_subset
 
+/-- A convex combination stays in the set when the weighted displacement of one
+point fits inside the weighted ball around the other point. -/
+theorem Convex.smul_add_smul_mem_of_norm_sub_lt {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {S : Set E} (hS : Convex ℝ S) {f x z : E} {a r : ℝ}
+    (hf : f ∈ S) (hball : Metric.ball z r ⊆ S) (ha : 0 ≤ a) (ha₁ : a ≤ 1)
+    (herror : (1 - a) * ‖x - f‖ < a * r) :
+    (1 - a) • x + a • z ∈ S := by
+  apply hS.ball_add_smul_sub_subset hball hf (sub_nonneg.mpr ha₁) (sub_le_self _ ha)
+  rw [Metric.mem_ball, dist_eq_norm, sub_sub_cancel]
+  have heq : (1 - a) • x + a • z - (z + (1 - a) • (f - z)) =
+      (1 - a) • (x - f) := by
+    rw [smul_sub]
+    module
+  rwa [heq, norm_smul, Real.norm_of_nonneg (sub_nonneg.mpr ha₁)]
+
 /-- Let `s` be a convex set containing `ball z ρ`, and let `x ∈ closure s`. For
 `‖z - x‖ + ρ ≤ R` and `0 ≤ r ≤ R`, the image of `ball z ρ` under the homothety with centre `x` and
 ratio `r / R` is a ball in `interior s ∩ ball x r`. -/
