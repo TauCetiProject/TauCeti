@@ -16,10 +16,10 @@ import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 
 If two roots have the same `p ^ e`-th power, then the `p ^ e`-th power of their
 difference belongs to `(p)`. This includes pairs whose ratio has order dividing
-`p ^ e`, and gives topological nilpotence in the `(p)`-adic topology. In the other
-direction, if `ω` solves a cyclotomic equation of order other than one or a prime
-power, then `1 - ω` is a unit. Such a shift is excluded by an adic topology with
-a proper ideal of definition.
+`p ^ e`, and gives topological nilpotence in any adic topology whose ideal of
+definition contains `p`. If `ω` solves a cyclotomic equation of order other than
+one or a prime power, then `1 - ω` is a unit. Such a shift is excluded by an adic
+topology with a proper ideal of definition.
 
 ## References
 
@@ -62,13 +62,14 @@ namespace IsAdic
 
 variable {B : Type*} [CommRing B] [TopologicalSpace B]
 
-/-- In a `(p)`-adic ring, two elements with equal `p ^ e`-th powers have a
-topologically nilpotent difference. -/
+/-- For an adic topology whose ideal of definition contains `p`, two elements with equal
+`p ^ e`-th powers have a topologically nilpotent difference. -/
 theorem isTopologicallyNilpotent_sub_of_pow_prime_pow_eq {p e : ℕ}
-    (hI : IsAdic (Ideal.span {(p : B)})) (hp : p.Prime) {a b : B}
-    (hab : a ^ p ^ e = b ^ p ^ e) : IsTopologicallyNilpotent (a - b) :=
-  hI.isTopologicallyNilpotent_iff_mem_radical.mpr
-    (Ideal.mem_radical_iff.mpr ⟨p ^ e, TauCeti.sub_pow_prime_pow_mem_span hp hab⟩)
+    {I : Ideal B} (hI : IsAdic I) (hpI : (p : B) ∈ I) (hp : p.Prime) {a b : B}
+    (hab : a ^ p ^ e = b ^ p ^ e) : IsTopologicallyNilpotent (a - b) := by
+  have hle : Ideal.span {(p : B)} ≤ I := Ideal.span_le.mpr (Set.singleton_subset_iff.mpr hpI)
+  exact hI.isTopologicallyNilpotent_iff_mem_radical.mpr
+    (Ideal.mem_radical_iff.mpr ⟨p ^ e, hle (TauCeti.sub_pow_prime_pow_mem_span hp hab)⟩)
 
 end IsAdic
 

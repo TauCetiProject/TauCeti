@@ -40,10 +40,11 @@ example : IsAdic (Ideal.span {PowerSeries.C ((2 : ℕ) : ℤ_[2]), PowerSeries.X
     (Huber.PadicInt.isAdic_maximalIdeal (p := 2))
 
 private theorem hasEval_neg_two : PowerSeries.HasEval (-(2 : ℤ_[2])) := by
-  have hI : IsAdic (Ideal.span {((2 : ℕ) : ℤ_[2])}) :=
-    PadicInt.maximalIdeal_eq_span_p (p := 2) ▸ Huber.PadicInt.isAdic_maximalIdeal
+  have h₂ : ((2 : ℕ) : ℤ_[2]) ∈ IsLocalRing.maximalIdeal ℤ_[2] :=
+    PadicInt.p_nonunit
+  have hI := Huber.PadicInt.isAdic_maximalIdeal (p := 2)
   have h := hI.isTopologicallyNilpotent_sub_of_pow_prime_pow_eq (e := 1)
-    Nat.prime_two (a := (-1 : ℤ_[2])) (b := 1) (by simp [pow_two])
+    h₂ Nat.prime_two (a := (-1 : ℤ_[2])) (b := 1) (by simp [pow_two])
   have he : (-1 : ℤ_[2]) - 1 = -2 := by ring
   exact he ▸ h
 

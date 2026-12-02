@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Evaluation
 public import TauCeti.RingTheory.PowerSeries.Taylor
+public import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 import Mathlib.RingTheory.MvPowerSeries.LinearTopology
 import TauCeti.RingTheory.PowerSeries.PiTopology
 
@@ -29,18 +30,23 @@ namespace PowerSeries
 
 open scoped Polynomial PowerSeries.WithPiTopology
 
+private theorem hasEval_X_add_C {B : Type*} [CommRing B] [TopologicalSpace B]
+    [IsLinearTopology B B] {c : B} (hc : HasEval c) : HasEval (X + C c : B⟦X⟧) := by
+  apply MvPowerSeries.LinearTopology.isTopologicallyNilpotent_of_constantCoeff
+  simpa only [← constantCoeff_eq, map_add, constantCoeff_X, constantCoeff_C, zero_add] using hc
+
 variable {B : Type*} [CommRing B] [UniformSpace B] [IsUniformAddGroup B]
   [IsTopologicalRing B] [IsLinearTopology B B] [CompleteSpace B] [T2Space B]
 
 /-- Continuous translation by a topologically nilpotent constant, sending `X` to `X + C c`. -/
 noncomputable def taylorAlgHom {c : B} (hc : HasEval c) : B⟦X⟧ →ₐ[B] B⟦X⟧ :=
-  aeval (HasEval.X.add (hc.map WithPiTopology.continuous_C))
+  aeval (hasEval_X_add_C hc)
 
 /-- Translation is continuous in the coefficientwise topology. -/
 @[fun_prop]
 theorem continuous_taylorAlgHom {c : B} (hc : HasEval c) :
     Continuous (taylorAlgHom hc) :=
-  continuous_aeval (HasEval.X.add (hc.map WithPiTopology.continuous_C))
+  continuous_aeval (hasEval_X_add_C hc)
 
 /-- Translation fixes constant series. -/
 @[simp]
@@ -68,7 +74,7 @@ the original degrees `i + j`. -/
 theorem hasSum_coeff_taylorAlgHom {c : B} (hc : HasEval c) (f : B⟦X⟧) (j : ℕ) :
     HasSum (fun i : ℕ ↦ ((i + j).choose j : B) * coeff (i + j) f * c ^ i)
       (coeff j (taylorAlgHom hc f)) := by
-  have h := (hasSum_aeval (HasEval.X.add (hc.map WithPiTopology.continuous_C)) f).map
+  have h := (hasSum_aeval (hasEval_X_add_C hc) f).map
     (coeff j) (WithPiTopology.continuous_coeff B j)
   have hbinom (i : ℕ) :
       coeff j ((X + C c : B⟦X⟧) ^ i) = c ^ (i - j) * (i.choose j : B) := by
@@ -121,22 +127,30 @@ theorem taylorAlgHom_comp {c d : B} (hc : HasEval c) (hd : HasEval d) :
   simpa only [Function.comp_apply, AlgHom.comp_apply, taylorAlgHom_coe] using
     congrArg (fun p : B[X] ↦ (p : B⟦X⟧)) (Polynomial.taylor_taylor p d c)
 
+/-- On each series, successive translations act as translation by the sum of their shifts. -/
+@[simp]
+theorem taylorAlgHom_taylorAlgHom {c d : B} (hc : HasEval c) (hd : HasEval d) (f : B⟦X⟧) :
+    taylorAlgHom hd (taylorAlgHom hc f) = taylorAlgHom (hd.add hc) f :=
+  AlgHom.congr_fun (taylorAlgHom_comp hc hd) f
+
 /-- Translation by a topologically nilpotent constant is an algebra automorphism, with inverse
 translation by the negative constant. -/
-noncomputable def taylorAlgEquiv {c : B} (hc : HasEval c) : B⟦X⟧ ≃ₐ[B] B⟦X⟧ := by
-  have hneg : HasEval (-c) := by simpa only [neg_one_mul] using hc.mul_left (-1)
-  exact AlgEquiv.ofAlgHom (taylorAlgHom hc) (taylorAlgHom hneg)
-    (by simpa using taylorAlgHom_comp hneg hc)
-    (by simpa using taylorAlgHom_comp hc hneg)
+noncomputable def taylorEquiv {c : B} (hc : HasEval c) : B⟦X⟧ ≃ₐ[B] B⟦X⟧ :=
+  AlgEquiv.ofAlgHom (taylorAlgHom hc) (taylorAlgHom (IsTopologicallyNilpotent.neg hc))
+    (by simpa using taylorAlgHom_comp (IsTopologicallyNilpotent.neg hc) hc)
+    (by simpa using taylorAlgHom_comp hc (IsTopologicallyNilpotent.neg hc))
 
 /-- The forward map is continuous Taylor translation. -/
-theorem taylorAlgEquiv_apply {c : B} (hc : HasEval c) (f : B⟦X⟧) :
-    taylorAlgEquiv hc f = taylorAlgHom hc f := (rfl)
+@[simp]
+theorem taylorEquiv_apply {c : B} (hc : HasEval c) (f : B⟦X⟧) :
+    taylorEquiv hc f = taylorAlgHom hc f := by
+  rw [taylorEquiv, AlgEquiv.ofAlgHom_apply]
 
 /-- The inverse translates by the negative shift. -/
-theorem taylorAlgEquiv_symm_apply {c : B} (hc : HasEval c) (f : B⟦X⟧) :
-    (taylorAlgEquiv hc).symm f = taylor (-c) f :=
-  taylorAlgHom_eq_taylor (by simpa only [neg_one_mul] using hc.mul_left (-1)) f
+@[simp]
+theorem taylorEquiv_symm_apply {c : B} (hc : HasEval c) (f : B⟦X⟧) :
+    (taylorEquiv hc).symm f = taylorAlgHom (IsTopologicallyNilpotent.neg hc) f := by
+  rw [taylorEquiv, AlgEquiv.ofAlgHom_symm_apply]
 
 /-- A continuous coefficient homomorphism commutes with translating the series and the shift. -/
 theorem taylorAlgHom_map {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
