@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Basic
-public import TauCeti.Geometry.Toric.Algebraic.Fan.Equiv
+public import TauCeti.Geometry.Toric.Algebraic.Fan.Basic
 
 /-!
 # The category of finite toric fans
 
 `TauCeti.Toric.FanCat` bundles a finite fan together with its integral lattice, its ambient real
-vector space and the lattice map, so that fans and fan morphisms form a category. A fan
-equivalence gives an isomorphism in this category.
+vector space and the lattice map, so that fans and fan morphisms form a category.
 
 This is not the category of cones of a single fan, which is the face poset `Φ.cones` used to index
 the affine charts of a toric realization.
@@ -25,29 +24,27 @@ the affine charts of a toric realization.
   morphisms and fan morphisms, with `hom_id`, `hom_comp`, `hom_ofHom`, `ofHom_hom` and `hom_ext`.
 * `TauCeti.Toric.FanCat.forgetLattice`: the faithful functor to abelian groups taking a fan to its
   integral lattice.
-* `TauCeti.Toric.FanEquiv.toIso`: the isomorphism of bundled fans given by a fan equivalence.
 
 ## Implementation notes
 
-Both types in an object live in the same universe, so that `FanCat.{u}` is a large category with
-morphisms in `Type u`.
+The lattice and the ambient space of an object of `FanCat.{u, v}` live in the universes `u` and
+`v`, as in the fan scheme API, which allows a small lattice in an ambient space of any universe.
 
-There is no `ConcreteCategory` instance: a fan morphism is determined by its map of integral
-vectors, but not every map of integral vectors is a fan morphism, so the conversion back that a
-concrete category requires does not exist. The faithful functor `FanCat.forgetLattice` records the
-underlying lattice maps instead.
+No `ConcreteCategory` instance is provided. The faithful functor `FanCat.forgetLattice` records
+the underlying additive maps of the integral lattices.
 
 ## References
 
 Fan morphisms follow §1.4 of W. Fulton, *Introduction to Toric Varieties*, and §3.3 of D. Cox,
-J. Little and H. Schenck, *Toric Varieties*.
+J. Little and H. Schenck, *Toric Varieties*. The bundled morphism API follows
+`TauCeti.Algebra.Category.LieAlgCat.Basic`.
 -/
 
-@[expose] public section
+public section
 
 open CategoryTheory
 
-universe u
+universe u v
 
 namespace TauCeti.Toric
 
@@ -57,7 +54,7 @@ structure FanCat where
   /-- The integral lattice. -/
   N : Type u
   /-- The ambient real vector space. -/
-  V : Type u
+  V : Type v
   /-- The additive group structure on the integral lattice. -/
   [addCommGroupN : AddCommGroup N]
   /-- The additive group structure on the ambient space. -/
@@ -73,23 +70,23 @@ attribute [instance] FanCat.addCommGroupN FanCat.addCommGroupV FanCat.moduleV
 
 namespace FanCat
 
-variable {N V : Type u} [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N →+ V}
+variable {N : Type u} {V : Type v} [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N →+ V}
 
 /-- Bundle a finite fan as an object of `FanCat`. -/
-abbrev of (Φ : Fan i) : FanCat.{u} := ⟨N, V, i, Φ⟩
+abbrev of (Φ : Fan i) : FanCat.{u, v} := ⟨N, V, i, Φ⟩
 
 /-- A morphism of bundled fans. -/
 @[ext]
-structure Hom (X Y : FanCat.{u}) where
+structure Hom (X Y : FanCat.{u, v}) where
   /-- The underlying fan morphism. Use `Hom.hom` to access it. -/
   hom' : FanHom X.fan Y.fan
 
-instance : Category FanCat.{u} where
+instance : Category FanCat.{u, v} where
   Hom X Y := Hom X Y
   id X := ⟨FanHom.id X.fan⟩
   comp f g := ⟨g.hom'.comp f.hom'⟩
 
-variable {X Y Z : FanCat.{u}}
+variable {X Y Z : FanCat.{u, v}}
 
 /-- The fan morphism underlying a categorical morphism. -/
 def Hom.hom (f : X ⟶ Y) : FanHom X.fan Y.fan := Hom.hom' f
@@ -128,8 +125,8 @@ theorem hom_ext {f g : X ⟶ Y} (h : f.hom = g.hom) : f = g := Hom.ext h
 
 /-- The functor taking a fan to its integral lattice and a fan morphism to its map of integral
 vectors. -/
-@[simps obj]
-def forgetLattice : FanCat.{u} ⥤ AddCommGrpCat.{u} where
+@[expose, simps obj]
+def forgetLattice : FanCat.{u, v} ⥤ AddCommGrpCat.{u} where
   obj X := AddCommGrpCat.of X.N
   map f := AddCommGrpCat.ofHom f.hom.latticeMap
 
@@ -138,36 +135,9 @@ def forgetLattice : FanCat.{u} ⥤ AddCommGrpCat.{u} where
 theorem forgetLattice_map_hom (f : X ⟶ Y) : (forgetLattice.map f).hom = f.hom.latticeMap := (rfl)
 
 /-- A fan morphism is determined by its map of integral vectors, so `forgetLattice` is faithful. -/
-instance : forgetLattice.{u}.Faithful where
+instance : forgetLattice.{u, v}.Faithful where
   map_injective h := hom_ext <| FanHom.ext <| congrArg AddCommGrpCat.Hom.hom h
 
 end FanCat
-
-/-! ### Fan equivalences as isomorphisms -/
-
-namespace FanEquiv
-
-variable {N N' V V' : Type u} [AddCommGroup N] [AddCommGroup N'] [AddCommGroup V]
-  [AddCommGroup V'] [Module ℝ V] [Module ℝ V'] {i : N →+ V} {i' : N' →+ V'}
-  {Φ : Fan i} {Ψ : Fan i'}
-
-/-- A fan equivalence gives an isomorphism of bundled fans. -/
-def toIso (e : FanEquiv Φ Ψ) : FanCat.of Φ ≅ FanCat.of Ψ where
-  hom := FanCat.ofHom e.toFanHom
-  inv := FanCat.ofHom e.symm.toFanHom
-  hom_inv_id := by
-    rw [← FanCat.ofHom_comp, ← toFanHom_trans, self_trans_symm, toFanHom_refl, FanCat.ofHom_id]
-  inv_hom_id := by
-    rw [← FanCat.ofHom_comp, ← toFanHom_trans, symm_trans_self, toFanHom_refl, FanCat.ofHom_id]
-
-/-- The forward morphism of the isomorphism of a fan equivalence is its fan morphism. -/
-@[simp]
-theorem toIso_hom_hom (e : FanEquiv Φ Ψ) : e.toIso.hom.hom = e.toFanHom := (rfl)
-
-/-- The inverse morphism of the isomorphism of a fan equivalence is the inverse fan morphism. -/
-@[simp]
-theorem toIso_inv_hom (e : FanEquiv Φ Ψ) : e.toIso.inv.hom = e.symm.toFanHom := (rfl)
-
-end FanEquiv
 
 end TauCeti.Toric
