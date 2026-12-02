@@ -89,6 +89,15 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
   {X : ℝ → (x : M) → TangentSpace I x} {α : RoughForm I M F k}
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I 2 M] in
+variable (X) in
+/-- The time-dependent flow from a time to itself is the identity, so it pulls every form back to
+itself: `φ_{s,s}^* α = α`. -/
+theorem mpullback_timeDependentFlowOf_self (s : ℝ) (α : RoughForm I M F k) :
+    mpullback I I (timeDependentFlowOf X s s) α = α := by
+  rw [funext (timeDependentFlowOf_self X s)]
+  exact mpullback_id α
+
 variable (hc : IsCompleteVectorField (timeDependentSuspensionField X))
   (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
     (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
@@ -180,9 +189,7 @@ theorem mpullback_timeDependentFlowOf_apply_of_mextDeriv_interior_eq_zero
   have hconst := (convex_uIcc s t).norm_image_sub_le_of_norm_hasDerivWithin_le
     (f' := fun _ ↦ 0) (C := 0) hd (fun _ _ ↦ by simp) left_mem_uIcc right_mem_uIcc
   rw [zero_mul, norm_le_zero_iff, sub_eq_zero] at hconst
-  have hid : timeDependentFlowOf X s s = id := funext (timeDependentFlowOf_self X s)
-  exact hconst.trans ((congrArg (fun f ↦ mpullback I I f β x) hid).trans
-    (congrFun (mpullback_id β) x))
+  exact hconst.trans (congrFun (mpullback_timeDependentFlowOf_self X s β) x)
 
 /-- **Time-dependent flows rescale forms whose Lie derivatives are proportional to them.** Let `X`
 be a jointly `C¹` time-dependent vector field and `α` a differentiable form with
@@ -212,9 +219,7 @@ theorem mpullback_timeDependentFlowOf_apply_eq_exp_integral_smul {g : ℝ → M 
     hg.comp_continuousOn (continuousOn_id.prodMk
       ((contMDiffOn_timeDependentFlowOf (n := 1) le_rfl hX).continuousOn.comp
         (by fun_prop : Continuous fun u : ℝ ↦ ((s, u), x)).continuousOn fun _ hu ↦ hJ hu))
-  have hid : timeDependentFlowOf X s s = id := funext (timeDependentFlowOf_self X s)
-  have hP0 : P s = α x :=
-    (congrArg (fun f ↦ mpullback I I f α x) hid).trans (congrFun (mpullback_id α) x)
+  have hP0 : P s = α x := congrFun (mpullback_timeDependentFlowOf_self X s α) x
   rw [← hP0]
   exact eq_exp_integral_smul_of_hasDerivWithinAt_smul (V := E [⋀^Fin k]→L[ℝ] F) ordConnected_uIcc
     hcont hP left_mem_uIcc right_mem_uIcc
@@ -244,9 +249,6 @@ theorem mpullback_timeDependentFlowOf_eq_self_iff
       (fun z ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) z (α z))) :
     (∀ s t, mpullback I I (timeDependentFlowOf X s t) α = α) ↔
       ∀ t, mlieDerivForm (X t) α = 0 := by
-  have hid (s : ℝ) : mpullback I I (timeDependentFlowOf X s s) α = α := by
-    have h : timeDependentFlowOf X s s = id := funext (timeDependentFlowOf_self X s)
-    rw [h, mpullback_id]
   constructor
   · -- The pullbacks by the flow from `t` are constant, so their velocity at `t` vanishes.
     intro h t
@@ -259,7 +261,8 @@ theorem mpullback_timeDependentFlowOf_eq_self_iff
   · -- With vanishing Lie derivatives, the pullbacks by the flow from `s` are constant.
     intro h s t
     rw [mpullback_eq_of_forall_mlieDerivForm_eq_zero
-      (fun u x ↦ hasDerivAt_mpullback_timeDependentFlowOf hc hX s u x (hα _)) h t s, hid s]
+      (fun u x ↦ hasDerivAt_mpullback_timeDependentFlowOf hc hX s u x (hα _)) h t s,
+      mpullback_timeDependentFlowOf_self]
 
 /-- **Time-dependent flows preserve closed forms with closed contractions.** For a jointly `C¹`
 time-dependent vector field `X` with complete suspension and a differentiable closed form `β`
