@@ -50,6 +50,8 @@ isomorphisms and by reindexing.
   `MvPolynomial.specializeExcept_injective` gives an injectivity criterion.
 * `MvPolynomial.pow_mul_eval_mem`: `c ^ T p(x)` lies in a subsemiring containing `c`, the
   coefficients of `p` and the `c xᵢ`, when `p` has total degree at most `T`.
+* `MvPolynomial.comp_aeval_apply_int`: a ring homomorphism commutes with evaluating an integer
+  polynomial.
 * `MvPolynomial.eval_sub_eval_mem`, `MvPolynomial.eval_sub_eval_mem_of_vars`: values at points
   whose coordinates everywhere (or on the variables of `p`) are congruent modulo an ideal `I` are
   congruent modulo `I`.
@@ -108,6 +110,13 @@ theorem pow_mul_eval_mem {s : subS} {p : MvPolynomial σ S} (hp : ∀ m, p.coeff
     ring
   rw [h]
   exact mul_mem (mul_mem (pow_mem hc _) (hp m)) (prod_mem fun i _ ↦ pow_mem (hx i) _)
+
+/-- A ring homomorphism commutes with evaluating an integer polynomial: the version of Mathlib's
+`MvPolynomial.comp_aeval_apply` for ring homomorphisms, which are automatically `ℤ`-linear. -/
+theorem comp_aeval_apply_int {A B : Type*} [CommRing A] [CommRing B] (φ : A →+* B) (y : σ → A)
+    (P : MvPolynomial σ ℤ) : φ (aeval y P) = aeval (φ ∘ y) P := by
+  simpa only [RingHom.toIntAlgHom_apply, Function.comp_def] using
+    comp_aeval_apply y φ.toIntAlgHom P
 
 /-- The values of a polynomial at points that agree modulo an ideal `I` agree modulo `I`. -/
 theorem eval_sub_eval_mem {R : Type*} [CommRing R] (p : MvPolynomial σ R) {I : Ideal R}

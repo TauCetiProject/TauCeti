@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Defs
 
 import Mathlib.Algebra.MvPolynomial.SchwartzZippel
 import Mathlib.Data.Nat.Factorization.Induction
+import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Data.ZMod.LocalRing
 import TauCeti.Data.ZMod.MulCastHom
@@ -102,7 +103,7 @@ noncomputable def singularZeroCount (p k : ℕ) : ℕ :=
 
 /-- The zeros of `Q` modulo `p ^ (k + 1)` that reduce to `x` modulo `p ^ k`. -/
 def zeroLifts (p k : ℕ) (x : σ → ZMod (p ^ k)) : Set (σ → ZMod (p ^ (k + 1))) :=
-  {y | ZMod.castHom (pow_dvd_pow p (Nat.le_add_right k 1)) (ZMod (p ^ k)) ∘ y = x ∧ aeval y Q = 0}
+  {y | ZMod.castHom (Dvd.intro_left p (pow_succ' p k).symm) (ZMod (p ^ k)) ∘ y = x ∧ aeval y Q = 0}
 
 /-- The corrected local density `ρ'_Q`: at a prime power `p ^ k` with `k ≥ 1` it counts the zeros
 of `Q` modulo `p ^ k` that are smooth, or have no zero of `Q` modulo `p ^ (k + 1)` above them; it
@@ -116,20 +117,15 @@ noncomputable def correctedZeroCount : ArithmeticFunction ℕ where
 @[simp]
 theorem mem_zeroLifts {p k : ℕ} {x : σ → ZMod (p ^ k)} {y : σ → ZMod (p ^ (k + 1))} :
     y ∈ Q.zeroLifts p k x ↔
-      ZMod.castHom (pow_dvd_pow p (Nat.le_add_right k 1)) (ZMod (p ^ k)) ∘ y = x ∧
+      ZMod.castHom (Dvd.intro_left p (pow_succ' p k).symm) (ZMod (p ^ k)) ∘ y = x ∧
         aeval y Q = 0 :=
   Iff.rfl
-
-/-- Reducing a value of `P` modulo a divisor reduces its argument. -/
-private theorem castHom_aeval {m n : ℕ} (h : m ∣ n) (y : σ → ZMod n) (P : MvPolynomial σ ℤ) :
-    ZMod.castHom h (ZMod m) (aeval y P) = aeval (ZMod.castHom h (ZMod m) ∘ y) P := by
-  simpa [Function.comp_def] using comp_aeval_apply y (ZMod.castHom h (ZMod m)).toIntAlgHom P
 
 /-- A point with a zero lift is a zero. -/
 theorem aeval_eq_zero_of_mem_zeroLifts {p k : ℕ} {x : σ → ZMod (p ^ k)}
     {y : σ → ZMod (p ^ (k + 1))} (hy : y ∈ Q.zeroLifts p k x) : aeval x Q = 0 := by
   obtain ⟨rfl, hy⟩ := hy
-  rw [← castHom_aeval, hy, map_zero]
+  rw [← comp_aeval_apply_int, hy, map_zero]
 
 /-- For `n ≠ 0`, `ρ_Q(n)` is the number of zeros of `Q` in `(ℤ / n ℤ)^σ`. -/
 theorem zmodZeroCount_apply {n : ℕ} (hn : n ≠ 0) :
@@ -154,6 +150,7 @@ theorem correctedZeroCount_apply_prime_pow {p k : ℕ} (hp : p.Prime) (hk : k �
     Finsupp.single_eq_same]
 
 /-- `ρ'_Q(1) = 1`: the corrected count is an empty product at `1`. -/
+@[simp]
 theorem correctedZeroCount_one : Q.correctedZeroCount 1 = 1 := by
   rw [correctedZeroCount_apply Q one_ne_zero, Nat.factorization_one, Finsupp.prod_zero_index]
 
@@ -167,6 +164,7 @@ theorem isMultiplicative_correctedZeroCount : Q.correctedZeroCount.IsMultiplicat
       hmn.disjoint_primeFactors)]
 
 /-- `ρ_Q(1) = 1`: there is a single point modulo `1`, and it is a zero. -/
+@[simp]
 theorem zmodZeroCount_one : Q.zmodZeroCount 1 = 1 := by
   rw [zmodZeroCount_apply Q one_ne_zero, Nat.card_eq_one_iff_unique]
   exact ⟨⟨fun a b ↦ Subtype.ext (Subsingleton.elim _ _)⟩,
@@ -229,6 +227,9 @@ theorem mul_zmodZeroCount_le [Fintype σ] {p : ℕ} [Fact p.Prime]
     rw [zmodZeroCount_apply Q hp.ne_zero, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
     refine Nat.card_congr ((Equiv.arrowCongr e (Equiv.refl _)).symm.subtypeEquiv fun f ↦ ?_)
     simp only [Q', eval_rename, eval_map, aeval_def, algebraMap_int_eq]
+    -- The point `(e.arrowCongr (Equiv.refl _)).symm f` is `f ∘ e` by definition; Mathlib's
+    -- simp lemma `Equiv.arrowCongr_apply` only rewrites fully applied functions, so it cannot
+    -- turn the unapplied point into `f ∘ e` here.
     exact Iff.rfl
   have hdeg : Q'.totalDegree ≤ Q.totalDegree :=
     (totalDegree_rename_le _ _).trans (Finset.sup_mono (support_map_subset _ _))
@@ -249,25 +250,23 @@ section Lifts
 
 variable {p k : ℕ}
 
+/-- The reduction `ℤ / p^(k+1) → ℤ / p^k`. -/
+private abbrev reduceHom (p k : ℕ) : ZMod (p ^ (k + 1)) →+* ZMod (p ^ k) :=
+  ZMod.castHom (Dvd.intro_left p (pow_succ' p k).symm) (ZMod (p ^ k))
+
 /-- The kernel of the coordinatewise reduction `(ℤ / p^(k+1))^σ → (ℤ / p^k)^σ`. -/
 private def reduceKer (σ : Type*) (p k : ℕ) : AddSubgroup (σ → ZMod (p ^ (k + 1))) :=
-  ((ZMod.castHom (pow_dvd_pow p (Nat.le_add_right k 1)) (ZMod (p ^ k))).toAddMonoidHom.compLeft
-    σ).ker
+  ((reduceHom p k).toAddMonoidHom.compLeft σ).ker
 
 private theorem mem_reduceKer {v : σ → ZMod (p ^ (k + 1))} : v ∈ reduceKer σ p k ↔
-    ∀ i, ZMod.castHom (pow_dvd_pow p (Nat.le_add_right k 1)) (ZMod (p ^ k)) (v i) = 0 := by
-  rw [reduceKer, AddMonoidHom.mem_ker, funext_iff]
-  rfl
+    ∀ i, reduceHom p k (v i) = 0 := by
+  simp only [reduceKer, AddMonoidHom.mem_ker, funext_iff, AddMonoidHom.compLeft_apply,
+    Function.comp_apply, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, Pi.zero_apply]
 
 private theorem natCard_reduceKer [Fintype σ] [Fact p.Prime] :
-    Nat.card (reduceKer σ p k) = p ^ Fintype.card σ := by
-  have e : reduceKer σ p k ≃ (σ → RingHom.ker
-      (ZMod.castHom (Dvd.intro_left p (pow_succ' p k).symm) (ZMod (p ^ k)))) :=
-    (Equiv.subtypeEquivRight fun v ↦ mem_reduceKer.trans
-      (forall_congr' fun i ↦ RingHom.mem_ker.symm)).trans Equiv.subtypePiEquivPi
-  rw [Nat.card_congr e, Nat.card_fun, Nat.card_eq_fintype_card (α := σ),
-    ZMod.natCard_ker_castHom (p ^ k) (pow_succ' p k).symm
-      (pow_ne_zero k (Fact.out : p.Prime).ne_zero)]
+    Nat.card (reduceKer σ p k) = p ^ Fintype.card σ :=
+  ZMod.natCard_ker_compLeft_castHom (p ^ k) (pow_succ' p k).symm σ
+    (pow_ne_zero k (Fact.out : p.Prime).ne_zero)
 
 /-- The linear form `v ↦ ∑ⱼ ∂ⱼQ(y) vⱼ` given by the gradient of `Q` at `y`. -/
 private noncomputable def gradientPairing [Fintype σ] {n : ℕ} (y : σ → ZMod n) :
@@ -285,7 +284,7 @@ zero. -/
 private theorem aeval_add_of_mem_reduceKer [Fintype σ] (hk : k ≠ 0) (y : σ → ZMod (p ^ (k + 1)))
     {v : σ → ZMod (p ^ (k + 1))} (hv : v ∈ reduceKer σ p k) :
     aeval (y + v) Q = aeval y Q + Q.gradientPairing y v := by
-  set I := RingHom.ker (ZMod.castHom (Dvd.intro_left p (pow_succ' p k).symm) (ZMod (p ^ k)))
+  set I := RingHom.ker (reduceHom p k)
   have hI : I * I = ⊥ := by
     rw [← pow_two]
     exact ZMod.ker_castHom_sq_eq_bot (p ^ k) (pow_succ' p k).symm (dvd_pow_self p hk)
@@ -301,28 +300,23 @@ private theorem aeval_add_of_mem_reduceKer [Fintype σ] (hk : k ≠ 0) (y : σ �
 
 /-- Singularity modulo `p` only depends on the reduction modulo `p ^ k`, for `k ≥ 1`. -/
 private theorem isSingularMod_castHom_comp_iff (hk : k ≠ 0) (y : σ → ZMod (p ^ (k + 1))) :
-    Q.IsSingularMod p (ZMod.castHom (pow_dvd_pow p (Nat.le_add_right k 1)) (ZMod (p ^ k)) ∘ y) ↔
-      Q.IsSingularMod p y := by
-  have hc (a : ZMod (p ^ (k + 1))) :
-      ((ZMod.castHom (pow_dvd_pow p (Nat.le_add_right k 1)) (ZMod (p ^ k)) a).cast : ZMod p) =
-        a.cast := by
+    Q.IsSingularMod p (reduceHom p k ∘ y) ↔ Q.IsSingularMod p y := by
+  have hc (a : ZMod (p ^ (k + 1))) : ((reduceHom p k a).cast : ZMod p) = a.cast := by
     have := congr($(ZMod.castHom_comp (dvd_pow_self p hk)
-      (pow_dvd_pow p (Nat.le_add_right k 1))) a)
+      (Dvd.intro_left p (pow_succ' p k).symm)) a)
     simpa only [RingHom.comp_apply, ZMod.castHom_apply] using this
   simp only [IsSingularMod, Function.comp_apply, hc]
 
 /-- The zero lifts of `x` above a lift `y₀` correspond to the kernel vectors `v` at which the
 gradient pairing at `y₀` takes the value `-Q(y₀)`. -/
 private theorem natCard_zeroLifts_eq [Fintype σ] (hk : k ≠ 0) (y₀ : σ → ZMod (p ^ (k + 1))) :
-    Nat.card (Q.zeroLifts p k
-      (ZMod.castHom (pow_dvd_pow p (Nat.le_add_right k 1)) (ZMod (p ^ k)) ∘ y₀)) =
+    Nat.card (Q.zeroLifts p k (reduceHom p k ∘ y₀)) =
       Nat.card {v : reduceKer σ p k //
         (Q.gradientPairing y₀).comp (reduceKer σ p k).subtype v = -aeval y₀ Q} := by
-  set red := ZMod.castHom (pow_dvd_pow p (Nat.le_add_right k 1)) (ZMod (p ^ k))
-  have hfib (y : σ → ZMod (p ^ (k + 1))) : red ∘ y = red ∘ y₀ ↔ y - y₀ ∈ reduceKer σ p k := by
+  have hfib (y : σ → ZMod (p ^ (k + 1))) :
+      reduceHom p k ∘ y = reduceHom p k ∘ y₀ ↔ y - y₀ ∈ reduceKer σ p k := by
     rw [mem_reduceKer, funext_iff]
     simp only [Function.comp_apply, Pi.sub_apply, map_sub, sub_eq_zero]
-    exact Iff.rfl
   refine Nat.card_congr
     { toFun := fun y ↦ ⟨⟨y.val - y₀, (hfib _).mp (Q.mem_zeroLifts.mp y.property).1⟩, ?_⟩
       invFun := fun v ↦ ⟨y₀ + v.val.val, Q.mem_zeroLifts.mpr ⟨(hfib _).mpr (by simp), ?_⟩⟩
@@ -342,7 +336,7 @@ of the reduction modulo `p ^ k` onto the residues that vanish modulo `p ^ k`. -/
 private theorem mem_range_gradientPairing_iff [Fintype σ] {y : σ → ZMod (p ^ (k + 1))} {j : σ}
     (hj : IsUnit (aeval y (pderiv j Q))) (w : ZMod (p ^ (k + 1))) :
     w ∈ ((Q.gradientPairing y).comp (reduceKer σ p k).subtype).range ↔
-      ZMod.castHom (pow_dvd_pow p (Nat.le_add_right k 1)) (ZMod (p ^ k)) w = 0 := by
+      reduceHom p k w = 0 := by
   constructor
   · rintro ⟨v, rfl⟩
     simp only [AddMonoidHom.coe_comp, AddSubgroup.coe_subtype, Function.comp_apply,
@@ -366,9 +360,8 @@ private theorem mem_range_gradientPairing_iff [Fintype σ] {y : σ → ZMod (p ^
 theorem natCard_zeroLifts_of_not_isSingularMod [Fintype σ] [Fact p.Prime] (hk : k ≠ 0)
     {x : σ → ZMod (p ^ k)} (hx : aeval x Q = 0) (hsing : ¬Q.IsSingularMod p x) :
     Nat.card (Q.zeroLifts p k x) = p ^ (Fintype.card σ - 1) := by
-  set red := ZMod.castHom (pow_dvd_pow p (Nat.le_add_right k 1)) (ZMod (p ^ k))
   have hp : p.Prime := Fact.out
-  obtain ⟨y₀, rfl⟩ : ∃ y₀, red ∘ y₀ = x :=
+  obtain ⟨y₀, rfl⟩ : ∃ y₀, reduceHom p k ∘ y₀ = x :=
     ⟨fun i ↦ (ZMod.castHom_surjective _ (x i)).choose,
       funext fun i ↦ (ZMod.castHom_surjective _ (x i)).choose_spec⟩
   rw [Q.natCard_zeroLifts_eq hk y₀]
@@ -380,7 +373,7 @@ theorem natCard_zeroLifts_of_not_isSingularMod [Fintype σ] [Fact p.Prime] (hk :
     obtain ⟨j, hj⟩ := hsing
     refine ⟨j, (ZMod.isUnit_prime_pow_iff_castHom_ne_zero p (k + 1) (Nat.add_one_ne_zero k)
       _).mpr ?_⟩
-    rw [castHom_aeval]
+    rw [comp_aeval_apply_int]
     simpa only [Function.comp_def, ZMod.castHom_apply] using hj
   -- The values of `Φ` are exactly the residues killed by the reduction.
   have hrange := Q.mem_range_gradientPairing_iff hj
@@ -390,7 +383,7 @@ theorem natCard_zeroLifts_of_not_isSingularMod [Fintype σ] [Fact p.Prime] (hk :
       (ZMod.natCard_ker_castHom (p ^ k) (pow_succ' p k).symm (pow_ne_zero k hp.ne_zero))
   -- The fibre of `Φ` over `-Q(y₀)` is nonempty, so it has as many points as the kernel of `Φ`.
   have hmem : -aeval y₀ Q ∈ Φ.range := by
-    rw [hrange, map_neg, castHom_aeval, hx, neg_zero]
+    rw [hrange, map_neg, comp_aeval_apply_int, hx, neg_zero]
   obtain ⟨v₀, hv₀⟩ := hmem
   rw [Φ.card_fiber_eq_card_ker hv₀]
   have hlag := AddSubgroup.card_ker_mul_card_range Φ
@@ -419,13 +412,9 @@ theorem natCard_zeroLifts_of_isSingularMod [Fintype σ] [Fact p.Prime] (hk : k �
     refine Finset.sum_eq_zero fun j _ ↦ ?_
     have hg : ZMod.castHom (dvd_pow_self p (Nat.add_one_ne_zero k)) (ZMod p)
         (aeval y₀ (pderiv j Q)) = 0 := by
-      rw [castHom_aeval]
+      rw [comp_aeval_apply_int]
       simpa only [Function.comp_def, ZMod.castHom_apply] using hsing j
-    obtain ⟨c, hc⟩ : (p : ZMod (p ^ (k + 1))) ∣ aeval y₀ (pderiv j Q) := by
-      have := NeZero.of_pos (pow_pos hp.pos (k + 1))
-      rw [ZMod.castHom_apply, ZMod.cast_eq_val, ZMod.natCast_eq_zero_iff] at hg
-      obtain ⟨c, hc⟩ := hg
-      exact ⟨c, by rw [← ZMod.natCast_zmod_val (aeval y₀ (pderiv j Q)), hc, Nat.cast_mul]⟩
+    obtain ⟨c, hc⟩ := (ZMod.castHom_eq_zero_iff_natCast_dvd p (pow_succ p k).symm _).mp hg
     have hv := (ZMod.natCast_mul_eq_zero_iff (p ^ k) (pow_succ' p k).symm hp.ne_zero _).mpr
       (mem_reduceKer.mp v.property j)
     rw [hc, mul_right_comm, hv, zero_mul]
@@ -440,10 +429,9 @@ theorem singularZeroCount_succ_eq [Fintype σ] [Fact p.Prime] (hk : k ≠ 0) :
   have hp : p.Prime := Fact.out
   have : NeZero (p ^ k) := ⟨pow_ne_zero k hp.ne_zero⟩
   have : NeZero (p ^ (k + 1)) := ⟨pow_ne_zero (k + 1) hp.ne_zero⟩
-  set red := ZMod.castHom (pow_dvd_pow p (Nat.le_add_right k 1)) (ZMod (p ^ k))
   rw [singularZeroCount, Nat.card_eq_fintype_card, Fintype.card_subtype, Nat.card_eq_fintype_card,
     Fintype.card_subtype,
-    Finset.card_eq_sum_card_fiberwise (f := (red ∘ ·)) (t := Finset.univ)
+    Finset.card_eq_sum_card_fiberwise (f := (reduceHom p k ∘ ·)) (t := Finset.univ)
       fun _ _ ↦ Finset.mem_univ _, Finset.card_filter, Finset.mul_sum]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [mul_ite, mul_one, mul_zero]
