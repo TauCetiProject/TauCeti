@@ -30,7 +30,8 @@ scalar tests, its linearity in `f`, the change of tests along a bounded linear m
 compatibility with bounded linear maps on `X` through their adjoints. For `f ∈ Lᵖ(μ; X)` its norm
 is at most `‖ι‖ ‖f‖_p` (`TauCeti.norm_scalarEvalLp_le`). Over a densely normed field, such as `ℝ`
 or `ℂ`, its norm is the supremum of the `Lᵖ` norms of the scalar tests `ι y ∘ f` over the closed
-unit ball of `Y` (`TauCeti.eNorm_scalarEvalLp`).
+unit ball of `Y` (`TauCeti.eNorm_scalarEvalLp`; for `p = 1`, the integrals of `|ι y ∘ f|`,
+`TauCeti.eNorm_scalarEvalLp_one`).
 
 At `p = ∞` the scalar tests determine the essential supremum. If `f` is a.e. strongly measurable
 with values a.e. in a separable subspace `E`, and the tests in `T` of norm at most one norm `E`,
@@ -303,6 +304,12 @@ theorem eNorm_scalarEvalLp :
       exact_mod_cast T.unit_le_opNorm y (mem_closedBall_zero_iff.1 hy)⟩
   simp_rw [hT, eNorm_eq_nnNorm, ← T.sSup_unitClosedBall_eq_nnNorm, ENNReal.coe_sSup hb,
     iSup_image, mem_closedBall_zero_iff]
+
+/-- Over a densely normed field, the norm of the scalar-evaluation operator into `L¹` is the
+supremum of the integrals of `|ι y ∘ f|` over the closed unit ball of `Y`. -/
+theorem eNorm_scalarEvalLp_one (hf : ∀ y, MemLp (fun s ↦ ι y (f s)) 1 μ) :
+    ‖scalarEvalLp f ι hf‖ₑ = ⨆ y : Y, ⨆ (_ : ‖y‖ ≤ 1), ∫⁻ s, ‖ι y (f s)‖ₑ ∂μ := by
+  simp_rw [eNorm_scalarEvalLp, fun y ↦ eLpNorm_one_eq_lintegral_eNorm (hf y).aestronglyMeasurable]
 
 end DenselyNormedField
 

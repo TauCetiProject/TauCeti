@@ -47,7 +47,7 @@ The semivariation on a measurable set `A` is therefore comparable with the scala
 `f` over `A`. With `σ(A)` the supremum of `∫_A |x' ∘ f| dμ` over the functionals `x'` of norm at
 most one, `m.semivariation A ≤ 2 σ(A)` and `σ(A) ≤ 4 m.semivariation A`, over `ℝ` or `ℂ`. The
 quantity `σ(A)` is the norm of the scalar-evaluation operator `x' ↦ [x' ∘ f]` from `X⋆` to
-`L¹(μ|_A)` (`TauCeti.eNorm_scalarEvalLp`), so the semivariation on `A` is equivalent to the norm
+`L¹(μ|_A)` (`TauCeti.eNorm_scalarEvalLp_one`), so the semivariation on `A` is equivalent to the norm
 of this operator. The constants come from comparing the semivariation with the norms of the values
 of the measure on measurable subsets of `A`, and, over `ℂ`, from splitting a functional into its
 real and imaginary parts.
@@ -191,15 +191,18 @@ theorem _root_.MeasureTheory.Integrable.pettisVectorMeasure_eq_withDensityᵥ [N
   refine (eq_pettisVectorMeasure_iff.2 fun A hA x' ↦ ?_).symm
   rw [withDensityᵥ_apply hf hA, x'.integral_comp_comm hf.integrableOn]
 
-/-- The norm of the Pettis set integral over a measurable set `A` is at most the supremum, over the
+/-- The norm of the Pettis set integral over a set `A` is at most the supremum, over the
 functionals `x'` of norm at most one, of the integrals of `|x' ∘ f|` over `A`. -/
-theorem eNorm_pettisVectorMeasure_apply_le_iSup (hA : MeasurableSet A) :
+theorem eNorm_pettisVectorMeasure_apply_le_iSup :
     ‖pettisVectorMeasure f μ hw hP A‖ₑ ≤
       ⨆ x' : StrongDual 𝕜 X, ⨆ (_ : ‖x'‖ ≤ 1), ∫⁻ s in A, ‖x' (f s)‖ₑ ∂μ := by
+  by_cases hA : MeasurableSet A; swap
+  · simp [VectorMeasure.not_measurable _ hA]
   obtain ⟨x', hx', hx'A⟩ := exists_dual_vector'' 𝕜 (pettisVectorMeasure f μ hw hP A)
+  have hnorm : ‖x' (pettisVectorMeasure f μ hw hP A)‖ₑ = ‖pettisVectorMeasure f μ hw hP A‖ₑ := by
+    simp [hx'A]
   refine le_iSup₂_of_le x' hx' ?_
-  rw [← ofReal_norm, ← abs_norm, ← RCLike.norm_ofReal (K := 𝕜), ← hx'A, ofReal_norm,
-    hA.strongDual_pettisVectorMeasure_apply]
+  rw [← hnorm, hA.strongDual_pettisVectorMeasure_apply]
   exact eNorm_integral_le_lintegral_eNorm _
 
 section Semivariation
@@ -214,10 +217,10 @@ theorem semivariation_pettisVectorMeasure_le_two_mul_iSup (hA : MeasurableSet A)
     (pettisVectorMeasure f μ hw hP).semivariation A ≤
       2 * ⨆ x' : StrongDual 𝕜 X, ⨆ (_ : ‖x'‖ ≤ 1), ∫⁻ s in A, ‖x' (f s)‖ₑ ∂μ := by
   refine le_of_forall_lt fun a ha ↦ ?_
-  obtain ⟨t, htA, ht, hat⟩ := VectorMeasure.exists_subset_lt_eNorm_apply_of_lt_semivariation hA ha
+  obtain ⟨t, htA, -, hat⟩ := VectorMeasure.exists_subset_lt_eNorm_apply_of_lt_semivariation hA ha
   refine hat.trans_le ?_
   gcongr
-  exact (eNorm_pettisVectorMeasure_apply_le_iSup ht).trans
+  exact eNorm_pettisVectorMeasure_apply_le_iSup.trans
     (iSup₂_mono fun x' _ ↦ lintegral_mono_set htA)
 
 /-- The semivariation of the Pettis vector measure on a measurable set `A` is at most twice the
@@ -226,15 +229,8 @@ theorem semivariation_pettisVectorMeasure_le_two_mul_eNorm_scalarEvalLp (hA : Me
     (hfA : ∀ x' : StrongDual 𝕜 X, MemLp (fun s ↦ x' (f s)) 1 (μ.restrict A)) :
     (pettisVectorMeasure f μ hw hP).semivariation A ≤
       2 * ‖scalarEvalLp f (ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 X)) hfA‖ₑ := by
-  calc (pettisVectorMeasure f μ hw hP).semivariation A
-      ≤ 2 * ⨆ x' : StrongDual 𝕜 X, ⨆ (_ : ‖x'‖ ≤ 1), ∫⁻ s in A, ‖x' (f s)‖ₑ ∂μ :=
-        semivariation_pettisVectorMeasure_le_two_mul_iSup hA
-    _ = 2 * ‖scalarEvalLp f (ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 X)) hfA‖ₑ := by
-        rw [eNorm_scalarEvalLp (f := f) (ι := ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 X))
-          (μ := μ.restrict A) (p := 1) (hf := hfA)]
-        simp only [ContinuousLinearMap.id_apply]
-        congr! with x' _
-        exact (eLpNorm_one_eq_lintegral_eNorm (hfA x').aestronglyMeasurable).symm
+  rw [eNorm_scalarEvalLp_one hfA]
+  exact semivariation_pettisVectorMeasure_le_two_mul_iSup hA
 
 end Semivariation
 
@@ -351,11 +347,9 @@ four times the semivariation of the Pettis vector measure on the measurable set 
 theorem eNorm_scalarEvalLp_le_four_mul_semivariation_pettisVectorMeasure (hA : MeasurableSet A)
     (hfA : ∀ x' : StrongDual 𝕜 X, MemLp (fun s ↦ x' (f s)) 1 (μ.restrict A)) :
     ‖scalarEvalLp f (ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 X)) hfA‖ₑ ≤
-      4 * (pettisVectorMeasure f μ hw hP).semivariation A := by
-  refine (eNorm_scalarEvalLp (f := f) (ι := ContinuousLinearMap.id 𝕜 (StrongDual 𝕜 X))
-    (μ := μ.restrict A) (p := 1) (hf := hfA)).trans_le (iSup₂_le fun x' hx' ↦ ?_)
-  rw [ContinuousLinearMap.id_apply, eLpNorm_one_eq_lintegral_eNorm (hfA x').aestronglyMeasurable]
-  exact setLIntegral_eNorm_le_four_mul_semivariation_pettisVectorMeasure hA hx'
+      4 * (pettisVectorMeasure f μ hw hP).semivariation A :=
+  (eNorm_scalarEvalLp_one hfA).trans_le <| iSup₂_le fun _ hx' ↦
+    setLIntegral_eNorm_le_four_mul_semivariation_pettisVectorMeasure hA hx'
 
 end Real
 
