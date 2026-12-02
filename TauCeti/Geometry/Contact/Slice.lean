@@ -11,6 +11,9 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Flow
 public import TauCeti.Geometry.Manifold.Flow.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Opens
 
 /-!
 # The local Reeb flow out of a transverse slice
@@ -43,6 +46,9 @@ On this domain:
   (`TauCeti.SmoothForm.IsContactForm.nondegenerate_bilinFormAt_mextDerivₗ_mpullback`). So the local
   Reeb flow map out of a hypersurface transverse to `R_α` is a local diffeomorphism at every point
   of `D` (`TauCeti.SmoothForm.IsContactForm.isLocalDiffeomorphAt_flowOf_reebVectorField_comp`).
+  On an open subset of a normed space, choosing the affine slice along the contact hyperplane
+  yields a smooth local chart around any point flattening `α` into `dt + β` with `dβ`
+  nondegenerate at the slice origin (`TauCeti.exists_reebSliceChart_opens`).
 
 This Reeb normal form `α = dt + β` reduces Darboux's theorem for a contact form to Darboux's
 theorem for the symplectic form `dβ` on the slice: once `dβ` is standard, `β` differs from a
@@ -60,6 +66,8 @@ standard primitive by an exact form on a ball, which is absorbed into `t`.
   hypersurface transverse to the Reeb vector field, `d(ι^* α)` is nondegenerate.
 * `TauCeti.SmoothForm.IsContactForm.isLocalDiffeomorphAt_flowOf_reebVectorField_comp`: the local
   Reeb flow map out of a transverse hypersurface is a local diffeomorphism.
+* `TauCeti.exists_reebSliceChart_opens`: local Reeb-slice chart on an open subset of a normed
+  space flattening a contact form into `(-β).contactization`.
 
 ## Acknowledgements
 
@@ -82,6 +90,8 @@ open Set Bundle Filter Module
 open scoped Manifold ContDiff Topology
 
 namespace TauCeti
+
+section Flow
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
@@ -290,5 +300,105 @@ theorem IsContactForm.isLocalDiffeomorphAt_flowOf_reebVectorField_comp [FiniteDi
     (hα.nondegenerate_bilinFormAt_mextDerivₗ_mpullback hι hdim hιs hR) hp
 
 end SmoothForm
+
+end Flow
+
+section NormedSpace
+
+open TopologicalSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- Given a smooth contact form `α₀` on an open subset `W₀ : Opens E` and a point `p₀ : W₀`, there
+exist a codimension-one subspace `K` of `E`, an open subset `S_K : Opens K`, a point `s₀ : S_K`,
+and a smooth map `ι_K : S_K → W₀` sending `s₀` to `p₀` whose differential at `s₀` is injective and
+does not contain `α₀.reebVectorField (ι_K s₀)` in its range. -/
+private theorem exists_slice_transverse_to_reebVectorField {W₀ : Opens E} (p₀ : W₀)
+    {α₀ : SmoothForm 𝓘(ℝ, E) W₀ ℝ 1} (hα₀ : α₀.IsContactForm) :
+    ∃ (K : Submodule ℝ E) (S_K : Opens K) (s₀ : S_K) (ι_K : S_K → W₀),
+      finrank ℝ K + 1 = finrank ℝ E ∧
+      ContMDiff 𝓘(ℝ, K) 𝓘(ℝ, E) ∞ ι_K ∧
+      ι_K s₀ = p₀ ∧
+      Function.Injective (mfderiv 𝓘(ℝ, K) 𝓘(ℝ, E) ι_K s₀) ∧
+      α₀.reebVectorField (ι_K s₀) ∉ (mfderiv 𝓘(ℝ, K) 𝓘(ℝ, E) ι_K s₀).range := by
+  let e_at (x : W₀) : TangentSpace 𝓘(ℝ, E) x ≃L[ℝ] E :=
+    (Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, E)) x).trans (NormedSpace.fromTangentSpace x.val)
+  let L_at (x : W₀) : E →ₗ[ℝ] ℝ :=
+    ((SmoothForm.degreeOneEquiv α₀ x).comp (e_at x).symm.toContinuousLinearMap).toLinearMap
+  have hL_apply (x : W₀) (u : TangentSpace 𝓘(ℝ, E) x) : L_at x (e_at x u) = α₀.val x ![u] := by
+    simp [L_at]
+  -- Define the codimension-one subspace `K = ker α₀(p₀)` and the affine slice `ι_K : S_K → W₀`.
+  let K : Submodule ℝ E := LinearMap.ker (L_at p₀)
+  have hL_ne : L_at p₀ ≠ 0 := fun h0 ↦
+    (SmoothForm.isContactForm_iff_forall_isContactFormAt.1 hα₀ p₀).ne_zero <|
+      ContinuousAlternatingMap.ext_fin_one fun u ↦ by simp [← hL_apply p₀ u, h0]
+  have hdimK : finrank ℝ K + 1 = finrank ℝ E := Module.Dual.finrank_ker_add_one_of_ne_zero hL_ne
+  let S_K : Opens K := ⟨{w : K | (p₀ : E) + K.subtypeL w ∈ W₀},
+    (continuous_const.add K.subtypeL.continuous).isOpen_preimage _ W₀.isOpen⟩
+  let s₀ : S_K := ⟨0, by simp [S_K, p₀.property]⟩
+  let ι_K : S_K → W₀ := fun w ↦ ⟨(p₀ : E) + K.subtypeL w.val, w.property⟩
+  have hι_K : ContMDiff 𝓘(ℝ, K) 𝓘(ℝ, E) ∞ ι_K := (ContMDiff.subtypeVal_comp_iff W₀ _).1 <|
+    contMDiff_const.add (K.subtypeL.contDiff.contMDiff.comp contMDiff_subtypeVal)
+  have hι_s₀ : ι_K s₀ = p₀ := Subtype.ext (by simp [ι_K, s₀])
+  -- Compute `d ι_K` at `s₀` to verify injectivity and transversality to the Reeb vector field.
+  let e_s₀ : TangentSpace 𝓘(ℝ, K) s₀ ≃L[ℝ] K :=
+    (Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, K)) s₀).trans (NormedSpace.fromTangentSpace s₀.val)
+  have hdι (v : TangentSpace 𝓘(ℝ, K) s₀) :
+      e_at (ι_K s₀) (mfderiv 𝓘(ℝ, K) 𝓘(ℝ, E) ι_K s₀ v) = K.subtypeL (e_s₀ v) :=
+    Manifold.fromTangentSpace_tangentSpaceOpenEquiv_mfderiv_of_hasFDerivAt ι_K (fun _ ↦ rfl)
+      (K.subtypeL.hasFDerivAt.const_add (p₀ : E)) v
+  have hι_inj : Function.Injective (mfderiv 𝓘(ℝ, K) 𝓘(ℝ, E) ι_K s₀) := fun v w hvw ↦ by
+    have h1 := congrArg (e_at (ι_K s₀)) hvw
+    rw [hdι, hdι] at h1
+    exact e_s₀.injective (Subtype.ext h1)
+  have hR : α₀.reebVectorField (ι_K s₀) ∉ (mfderiv 𝓘(ℝ, K) 𝓘(ℝ, E) ι_K s₀).range := by
+    rintro ⟨v, hv⟩
+    have h1 : α₀.val (ι_K s₀) ![α₀.reebVectorField (ι_K s₀)] = 1 := hα₀.apply_reebVectorField _
+    have h0 : α₀.val (ι_K s₀) ![mfderiv 𝓘(ℝ, K) 𝓘(ℝ, E) ι_K s₀ v] = 0 := by
+      rw [← hL_apply (ι_K s₀), hdι v, hι_s₀]
+      exact LinearMap.mem_ker.1 (e_s₀ v).property
+    exact zero_ne_one (h0.symm.trans (hv ▸ h1))
+  exact ⟨K, S_K, s₀, ι_K, hdimK, hι_K, hι_s₀, hι_inj, hR⟩
+
+/-- **Reeb-slice chart on an open subset of a normed space.** Given a smooth contact form `α₀` on
+an open subset `W₀ : Opens E` and a point `p₀ : W₀`, there exist a codimension-one subspace `K` of
+`E`, an open subset `S_K : Opens K`, a point `s₀ : S_K`, a smooth one-form `β` on `S_K` whose
+exterior derivative is nondegenerate at `s₀`, and a smooth partial diffeomorphism `Ψ : W₀ → S_K × ℝ`
+sending `p₀` to `(s₀, 0)` that pulls `(-β).contactization` back to `α₀` on `Ψ.source`. -/
+theorem exists_reebSliceChart_opens {W₀ : Opens E} (p₀ : W₀)
+    {α₀ : SmoothForm 𝓘(ℝ, E) W₀ ℝ 1} (hα₀ : α₀.IsContactForm) :
+    ∃ (K : Submodule ℝ E) (S_K : Opens K) (s₀ : S_K) (β : SmoothForm 𝓘(ℝ, K) S_K ℝ 1)
+      (Ψ : PartialDiffeomorph 𝓘(ℝ, E) (𝓘(ℝ, K).prod 𝓘(ℝ)) W₀ (S_K × ℝ) ∞),
+      finrank ℝ K + 1 = finrank ℝ E ∧
+      ((mextDerivₗ 𝓘(ℝ, K) 1 β).bilinFormAt s₀).Nondegenerate ∧
+      p₀ ∈ Ψ.source ∧ Ψ p₀ = (s₀, 0) ∧
+      ∀ p ∈ Ψ.source, ∀ v : TangentSpace 𝓘(ℝ, E) p,
+        (-β).contactization.val (Ψ p) ![mfderiv 𝓘(ℝ, E) (𝓘(ℝ, K).prod 𝓘(ℝ)) Ψ p v] =
+          α₀.val p ![v] := by
+  obtain ⟨K, S_K, s₀, ι_K, hdimK, hι_K, hι_s₀, hι_inj, hR⟩ :=
+    exists_slice_transverse_to_reebVectorField p₀ hα₀
+  let β : SmoothForm 𝓘(ℝ, K) S_K ℝ 1 := SmoothForm.mpullback ι_K hι_K α₀
+  have hnd₀ : ((mextDerivₗ 𝓘(ℝ, K) 1 β).bilinFormAt s₀).Nondegenerate :=
+    hα₀.nondegenerate_bilinFormAt_mextDerivₗ_mpullback hι_K hdimK hι_inj hR
+  have h0_dom : ((0 : ℝ), ι_K s₀) ∈ flowDomain α₀.reebVectorField :=
+    mem_flowDomain_zero (hα₀.contMDiff_reebVectorField.contMDiffAt.of_le (by simp))
+  let F : S_K × ℝ → W₀ := fun q ↦ flowOf α₀.reebVectorField q.snd (ι_K q.fst)
+  have hloc : IsLocalDiffeomorphAt (𝓘(ℝ, K).prod 𝓘(ℝ)) 𝓘(ℝ, E) ∞ F (s₀, 0) :=
+    hα₀.isLocalDiffeomorphAt_flowOf_reebVectorField_comp hι_K hdimK (p := (s₀, 0)) hι_inj hR h0_dom
+  let D : Set (S_K × ℝ) := {q | (q.snd, ι_K q.fst) ∈ flowDomain α₀.reebVectorField}
+  have hD : IsOpen D := isOpen_setOf_mem_flowDomain
+    (hα₀.contMDiff_reebVectorField.of_le (by simp)) continuous_snd
+    (hι_K.continuous.comp continuous_fst)
+  have hfω : ∀ᶠ q in 𝓝 (s₀, (0 : ℝ)),
+      mpullback (𝓘(ℝ, K).prod 𝓘(ℝ)) 𝓘(ℝ, E) F α₀.val q = (-β).contactization.val q := by
+    filter_upwards [hD.mem_nhds h0_dom] with q hq
+    exact mpullback_flowOf_comp_apply_eq_contactization hα₀.contMDiff_reebVectorField hι_K
+      hα₀.apply_reebVectorField hα₀.interior_mextDeriv_reebVectorField hq
+  obtain ⟨Ψ, hsrc, hΨ, hpull⟩ := hloc.exists_partialDiffeomorph_mpullback_eq (by simp) hfω
+  have hF0 : F (s₀, 0) = p₀ := by dsimp [F]; rw [flowOf_zero, hι_s₀]
+  refine ⟨K, S_K, s₀, β, Ψ, hdimK, hnd₀, hF0 ▸ hsrc, hF0 ▸ hΨ, fun p hp v ↦ ?_⟩
+  rw [← mpullback_apply_one, hpull p hp]
+
+end NormedSpace
 
 end TauCeti

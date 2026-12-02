@@ -72,7 +72,7 @@ theorem IsRegularPoint.exists_partialDiffeomorph_normalForm (hreg : IsRegularPoi
   have hqΦ : q ∈ Φ.source := by
     rw [OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas_source]
     exact mem_scalarSubmersionChartAt_source hf1 hregf
-  obtain ⟨e, hpe, heU, heq, het, hesymm⟩ := Φ.exists_ambient_of_opens hqΦ
+  obtain ⟨e, hpe, heU, heq, het, hesymm, -⟩ := Φ.exists_ambient_of_opens hqΦ
   refine ⟨e, hpe, heU, ?_, fderiv ℝ (f ∘ (extChartAt I q).symm) (extChartAt I q q),
     fun h ↦ ?_, fun z hz ↦ ?_⟩
   · rw [heq, OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas_apply]

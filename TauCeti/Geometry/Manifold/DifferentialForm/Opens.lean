@@ -39,8 +39,9 @@ supported (`TauCeti.RoughForm.isCompact_tsupport_extendByZero`). Likewise, the r
 outside the open set (`TauCeti.IsSmoothForm.indicator`).
 
 The exterior derivative is local, so, without any regularity assumption, it commutes with
-restriction to an open subset (`TauCeti.mpullback_inclusion_mextDeriv`) and with extension by zero
-whenever the extension vanishes near every point of `W` outside `U`
+restriction to an open subset (`TauCeti.mpullback_inclusion_mextDeriv`,
+`TauCeti.mpullback_subtype_val_mextDeriv`, `TauCeti.mextDeriv_mpullback_subtype_val_apply`) and with
+extension by zero whenever the extension vanishes near every point of `W` outside `U`
 (`TauCeti.RoughForm.mextDeriv_extendByZero`).
 
 These are the gluing and cut-off steps of the Mayer–Vietoris sequence of de Rham cohomology, and
@@ -54,12 +55,13 @@ also when `U` is empty (`TauCeti.exists_partialDiffeomorph_mpullback_apply_eq_of
 diffeomorphism, viewed as a diffeomorphism between its source and target, pulls back the restriction
 of a form to its target as it pulls back the form itself
 (`TauCeti.mpullback_toDiffeomorphSourceTarget_apply`), and the restriction to open subsets of a
-diffeomorphism pulls back restricted forms as the diffeomorphism pulls back the forms themselves
-(`TauCeti.mpullback_subtype_mpullback_subtype_val`). So a construction carried out on an open
-submanifold, such as a flow defined only where some condition on the forms holds, transfers to the
-ambient manifold. In particular, a partial diffeomorphism of the source of a partial
-diffeomorphism `Ψ` fixing a set `K` corrects `Ψ` to a partial diffeomorphism agreeing with `Ψ` on
-`K` (`PartialDiffeomorph.exists_eqOn_mpullback_apply_eq_of_opens`).
+diffeomorphism pulls back restricted forms as the
+diffeomorphism pulls back the forms themselves (`TauCeti.mpullback_subtype_mpullback_subtype_val`).
+So a construction carried out on an open submanifold, such as a flow defined only where some
+condition on the forms holds, transfers to the ambient manifold. In particular, a partial
+diffeomorphism of the source of a partial diffeomorphism `Ψ` fixing a set `K` corrects `Ψ` to a
+partial diffeomorphism agreeing with `Ψ` on `K`
+(`PartialDiffeomorph.exists_eqOn_mpullback_apply_eq_of_opens`).
 
 On a product `U × M` with an open subset `U` of a normed space, the differential of the first
 coordinate reads the first coordinate of a tangent vector
@@ -323,35 +325,89 @@ theorem mextDeriv_ofFunction_coe_fst_apply {U : Opens F} (z : U × M)
 
 variable [IsManifold I 1 M]
 
+/-- Shared helper for coordinate-expression agreement under restriction to an open subset or
+ambient manifold. -/
+private theorem RoughForm.inChartAt_mpullback_eventuallyEq_of_symm {M₁ M₂ : Type*}
+    [TopologicalSpace M₁] [ChartedSpace H M₁] [IsManifold I 1 M₁]
+    [TopologicalSpace M₂] [ChartedSpace H M₂]
+    {f : M₁ → M₂} (γ : RoughForm I M₂ F k) (x : M₁) (hf : MDifferentiable I I f)
+    (hev : ∀ᶠ z in 𝓝[range I] (extChartAt I x x),
+      (extChartAt I (f x)).symm =ᶠ[𝓝[range I] z] f ∘ (extChartAt I x).symm) :
+    (mpullback I I f γ).inChartAt x =ᶠ[𝓝[range I] (extChartAt I x x)]
+      γ.inChartAt (f x) := by
+  filter_upwards [extChartAt_target_mem_nhdsWithin x, hev, self_mem_nhdsWithin] with z hz hevz hzr
+  have heq : (extChartAt I (f x)).symm z = f ((extChartAt I x).symm z) :=
+    hevz.self_of_nhdsWithin hzr
+  have hmf : mfderivWithin 𝓘(ℝ, E) I (f ∘ (extChartAt I x).symm) (range I) z =
+      mfderivWithin 𝓘(ℝ, E) I (extChartAt I (f x)).symm (range I) z :=
+    hevz.symm.mfderivWithin_eq heq.symm
+  rw [inChartAt_mpullback γ _ x hz (hf _), hmf, ← heq]
+  ext v
+  exact (inChartAt_apply γ (f x) z v).symm
+
+/-- Shared helper for commutation of exterior differentiation with restriction. -/
+private theorem mpullback_mextDeriv_of_inChartAt_eventuallyEq {M₁ M₂ : Type*}
+    [TopologicalSpace M₁] [ChartedSpace H M₁] [TopologicalSpace M₂] [ChartedSpace H M₂]
+    {f : M₁ → M₂} (γ : RoughForm I M₂ F k) (x : M₁)
+    (heq : (mpullback I I f γ).inChartAt x =ᶠ[𝓝[range I] (extChartAt I x x)] γ.inChartAt (f x))
+    (hpt : extChartAt I x x = extChartAt I (f x) (f x))
+    (happly : mpullback I I f (mextDeriv γ) x = mextDeriv γ (f x)) :
+    mpullback I I f (mextDeriv γ) x = mextDeriv (mpullback I I f γ) x := by
+  rw [happly, mextDeriv_def, mextDeriv_def, ← hpt]
+  exact (heq.extDerivWithin_eq (heq.self_of_nhdsWithin (mem_range_self _))).symm
+
 /-- Near the chart image of a point of an open subset `U ≤ W`, the coordinate expression of the
 restriction of a form on `W` agrees with that of the form itself. -/
 theorem RoughForm.inChartAt_mpullback_inclusion_eventuallyEq {U W : Opens M} (h : U ≤ W)
     (γ : RoughForm I W F k) (x : U) :
     (mpullback I I (Opens.inclusion h) γ).inChartAt x =ᶠ[𝓝[range I] (extChartAt I x x)]
       γ.inChartAt (Opens.inclusion h x) := by
-  filter_upwards [extChartAt_target_mem_nhdsWithin x,
-    nhdsWithin_le_nhds (extChartAt_inclusion_symm_eventuallyEq (I := I) h x).eventually_nhds]
-    with z hz hev
-  have hev' : (extChartAt I (Opens.inclusion h x)).symm =ᶠ[𝓝 z]
-      Opens.inclusion h ∘ (extChartAt I x).symm := hev
-  have hmf : mfderivWithin 𝓘(ℝ, E) I (Opens.inclusion h ∘ (extChartAt I x).symm) (range I) z =
-      mfderivWithin 𝓘(ℝ, E) I (extChartAt I (Opens.inclusion h x)).symm (range I) z :=
-    (hev'.filter_mono nhdsWithin_le_nhds).symm.mfderivWithin_eq hev'.self_of_nhds.symm
-  rw [inChartAt_mpullback γ _ x hz ((contMDiff_inclusion h).mdifferentiableAt one_ne_zero), hmf,
-    ← Function.comp_apply (f := Opens.inclusion h), ← hev'.self_of_nhds]
-  ext v
-  exact (inChartAt_apply γ (Opens.inclusion h x) z v).symm
+  refine RoughForm.inChartAt_mpullback_eventuallyEq_of_symm γ x
+    ((contMDiff_inclusion h).mdifferentiable one_ne_zero) ?_
+  filter_upwards [nhdsWithin_le_nhds
+    (extChartAt_inclusion_symm_eventuallyEq (I := I) h x).eventually_nhds] with z hev
+  exact hev.filter_mono nhdsWithin_le_nhds
 
 /-- Restriction to a smaller open subset commutes with the exterior derivative, with no regularity
 assumption: near every point of the smaller subset both are computed from the same coordinate
 expression. -/
 theorem mpullback_inclusion_mextDeriv {U W : Opens M} (h : U ≤ W) (γ : RoughForm I W F k) :
     mpullback I I (Opens.inclusion h) (mextDeriv γ) =
-      mextDeriv (mpullback I I (Opens.inclusion h) γ) := by
-  funext x
-  have heq := RoughForm.inChartAt_mpullback_inclusion_eventuallyEq h γ x
-  rw [mpullback_inclusion_apply, mextDeriv_def, mextDeriv_def, extChartAt_inclusion_self]
-  exact (heq.extDerivWithin_eq (heq.self_of_nhdsWithin (mem_range_self _))).symm
+      mextDeriv (mpullback I I (Opens.inclusion h) γ) :=
+  funext fun x ↦ mpullback_mextDeriv_of_inChartAt_eventuallyEq γ x
+    (RoughForm.inChartAt_mpullback_inclusion_eventuallyEq h γ x)
+    (extChartAt_inclusion_self h x) (mpullback_inclusion_apply h _ x)
+
+/-- Near the chart image of a point of an open subset `U`, the coordinate expression of the
+restriction of a form on `M` agrees with that of the form itself. -/
+theorem RoughForm.inChartAt_mpullback_subtype_val_eventuallyEq {U : Opens M}
+    (γ : RoughForm I M F k) (x : U) :
+    (mpullback I I (Subtype.val : U → M) γ).inChartAt x =ᶠ[𝓝[range I] (extChartAt I x x)]
+      γ.inChartAt (x : M) := by
+  refine RoughForm.inChartAt_mpullback_eventuallyEq_of_symm γ x
+    (contMDiff_subtypeVal.mdifferentiable one_ne_zero) ?_
+  filter_upwards [extChartAt_target_mem_nhdsWithin x] with z hz
+  exact Filter.eventuallyEq_of_mem (extChartAt_target_mem_nhdsWithin_of_mem hz) fun w hw ↦
+    (U.coe_extChartAt_symm_apply x hw).symm
+
+/-- Restricting a form on `M` to an open subset commutes with the exterior derivative, with no
+regularity assumption: near every point of the subset both are computed from the same coordinate
+expression. -/
+theorem mpullback_subtype_val_mextDeriv {U : Opens M} (γ : RoughForm I M F k) :
+    mpullback I I (Subtype.val : U → M) (mextDeriv γ) =
+      mextDeriv (mpullback I I (Subtype.val : U → M) γ) :=
+  funext fun x ↦ mpullback_mextDeriv_of_inChartAt_eventuallyEq γ x
+    (RoughForm.inChartAt_mpullback_subtype_val_eventuallyEq γ x)
+    (U.extChartAt_apply x x) (mpullback_subtype_val_apply _ x)
+
+/-- Exterior derivative of the pullback of a form along `Subtype.val` on an open subset
+evaluates through `Manifold.tangentSpaceOpenEquiv`. -/
+theorem mextDeriv_mpullback_subtype_val_apply {U : Opens M} (γ : RoughForm I M F k) (x : U)
+    (v : Fin (k + 1) → TangentSpace I x) :
+    mextDeriv (mpullback I I (Subtype.val : U → M) γ) x v =
+      mextDeriv γ x.val (fun i ↦ Manifold.tangentSpaceOpenEquiv (I := I) x (v i)) := by
+  rw [← mpullback_subtype_val_mextDeriv, mpullback_apply, Manifold.mfderiv_subtype_val,
+    ContinuousLinearEquiv.coe_coe]
 
 /-- The exterior derivative commutes with extension by zero from an open subset `U ≤ W`, provided
 the extension vanishes near every point of `W` outside `U`. No regularity is needed. -/
