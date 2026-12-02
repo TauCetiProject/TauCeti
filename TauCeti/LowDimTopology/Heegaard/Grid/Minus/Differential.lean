@@ -8,6 +8,7 @@ module
 public import TauCeti.KnotTheory.Grid.Filtered.Basic
 public import TauCeti.LowDimTopology.Heegaard.Grid.Hat.Differential
 public import TauCeti.LowDimTopology.Heegaard.Knot.Full.Basic
+import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # The filtered and unblocked grid differentials are Heegaard Floer domain counts
@@ -62,6 +63,12 @@ exactly one holomorphic disk modulo translation is analytic and is not formalize
 * `TauCeti.GridDiagram.mapRange_aeval_sumElim_X_one_fullDifferential` and
   `TauCeti.GridDiagram.mapRange_aeval_sumElim_X_zero_fullDifferential`: the same for the
   differentials.
+* `TauCeti.GridDiagram.aevalFullDifferential_sumElim_X_one_comp_domLCongr` and
+  `TauCeti.GridDiagram.aevalFullDifferential_sumElim_X_zero_comp_domLCongr`: as linear maps, the
+  specializations of the full differential (`TauCeti.HeegaardRegionSystem.aevalFullDifferential`)
+  are the filtered and the unblocked grid differentials; hence both square to zero
+  (`TauCeti.GridDiagram.aevalFullDifferential_sumElim_X_one_comp_self_eq_zero`,
+  `TauCeti.GridDiagram.aevalFullDifferential_sumElim_X_zero_comp_self_eq_zero`).
 
 ## References
 
@@ -322,6 +329,75 @@ theorem mapRange_aeval_sumElim_X_zero_fullDifferential
     G.aeval_sumElim_X_zero_fullCoefficient c
 
 end Differentials
+
+section Specialized
+
+local notation "𝔽" => ZMod 2
+
+local notation "A" => MvPolynomial (Fin n) (ZMod 2)
+
+/-- The identification of chains of grid states with chains of generators, over `𝔽₂[V]`. -/
+local notation "ι" => Finsupp.domLCongr (M := A) (R := A) (gridStateEquivGenerator G)
+
+/-- The values of the variables of the markings for the associated graded differential: `V_c` at
+the `O`-marking of column `c`, and `0` at every `X`-marking. -/
+local notation "g₀" => (Sum.elim MvPolynomial.X 0 : Fin n ⊕ Fin n → A)
+
+/-- The values of the variables of the markings for the filtered differential: `V_c` at the
+`O`-marking of column `c`, and `1` at every `X`-marking. -/
+local notation "g₁" => (Sum.elim MvPolynomial.X 1 : Fin n ⊕ Fin n → A)
+
+/-- **The unblocked grid differential is the full differential with `X = 0`.** Under the
+identification of grid states with generators, the full differential of the Heegaard diagram of a
+grid diagram, with the variable of each `O`-marking kept and those of the `X`-markings set to `0`,
+is the unblocked grid differential `∂⁻`. -/
+theorem aevalFullDifferential_sumElim_X_zero_comp_domLCongr :
+    G.heegaardRegionSystem.aevalFullDifferential 1 g₀ ∘ₗ (ι).toLinearMap =
+      (ι).toLinearMap ∘ₗ G.unblockedDifferential 𝔽 := by
+  refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring <| Finsupp.ext fun g => ?_
+  obtain ⟨y, rfl⟩ := G.gridStateEquivGenerator.surjective g
+  simp [Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply]
+
+/-- The inverse identification of chains of generators with chains of grid states intertwines the
+full differential with `X = 0` and the unblocked grid differential `∂⁻`. -/
+theorem domLCongr_symm_comp_aevalFullDifferential_sumElim_X_zero :
+    (ι).symm.toLinearMap ∘ₗ G.heegaardRegionSystem.aevalFullDifferential 1 g₀ =
+      G.unblockedDifferential 𝔽 ∘ₗ (ι).symm.toLinearMap := by
+  rw [LinearEquiv.toLinearMap_symm_comp_eq, ← LinearMap.comp_assoc,
+    LinearEquiv.eq_comp_toLinearMap_symm, G.aevalFullDifferential_sumElim_X_zero_comp_domLCongr]
+
+/-- **The filtered grid differential is the full differential with `X = 1`.** Under the
+identification of grid states with generators, the full differential of the Heegaard diagram of a
+grid diagram, with the variable of each `O`-marking kept and those of the `X`-markings set to `1`,
+is the filtered grid differential. -/
+theorem aevalFullDifferential_sumElim_X_one_comp_domLCongr :
+    G.heegaardRegionSystem.aevalFullDifferential 1 g₁ ∘ₗ (ι).toLinearMap =
+      (ι).toLinearMap ∘ₗ G.filteredDifferential 𝔽 := by
+  refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring <| Finsupp.ext fun g => ?_
+  obtain ⟨y, rfl⟩ := G.gridStateEquivGenerator.surjective g
+  simp [Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply]
+
+/-- **The full differential with `X = 0` squares to zero** for the Heegaard diagram of a grid
+diagram, by the unblocked grid complex
+(`TauCeti.GridDiagram.unblockedDifferential_comp_self_eq_zero`). -/
+theorem aevalFullDifferential_sumElim_X_zero_comp_self_eq_zero :
+    G.heegaardRegionSystem.aevalFullDifferential 1 g₀ ∘ₗ
+        G.heegaardRegionSystem.aevalFullDifferential 1 g₀ = 0 :=
+  ((ι).comp_self_eq_zero_iff_of_comp_eq
+    G.aevalFullDifferential_sumElim_X_zero_comp_domLCongr.symm).2
+      (G.unblockedDifferential_comp_self_eq_zero 𝔽)
+
+/-- **The full differential with `X = 1` squares to zero** for the Heegaard diagram of a grid
+diagram, by the filtered grid complex
+(`TauCeti.GridDiagram.filteredDifferential_comp_self_eq_zero`). -/
+theorem aevalFullDifferential_sumElim_X_one_comp_self_eq_zero :
+    G.heegaardRegionSystem.aevalFullDifferential 1 g₁ ∘ₗ
+        G.heegaardRegionSystem.aevalFullDifferential 1 g₁ = 0 :=
+  ((ι).comp_self_eq_zero_iff_of_comp_eq
+    G.aevalFullDifferential_sumElim_X_one_comp_domLCongr.symm).2
+      (G.filteredDifferential_comp_self_eq_zero 𝔽)
+
+end Specialized
 
 end GridDiagram
 

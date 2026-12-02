@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechClass
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Class
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Quotient
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Restrict
@@ -73,9 +74,18 @@ the Lagrangian class: the obstruction to a global Lagrangian section, and so to 
   `IsLagrangianTorusFibration.exists_isLagrangianMap_iff_toHomology_primitiveCocycle_eq_zero`,
   `IsLagrangianTorusFibration.exists_periodTorusBundle_iff_toHomology_primitiveCocycle_eq_zero`).
 
-All classes live in the degree one Čech cohomology of a fixed open cover. Independence of the
-cover, and the comparison of the connecting image in `H²(B; Λ)` with the Chern class, are not
-treated here.
+* **Independence of the cover.** The class of the primitive cocycle in the Čech cohomology of the
+  cover does not depend on the cover: its image in the Čech cohomology `H¹(B; Z¹/Λ)` of `B` is the
+  class `[s₀^* σ]_Λ` of the closed two-form `s₀^* σ` (`TauCeti.primitiveCechClass`), and since
+  `Z¹/Λ` is a sheaf, the map from the cohomology of a cover to `H¹(B; Z¹/Λ)` is injective. So when
+  `π` has a smooth section, the Lagrangian class is an element of `H¹(B; Z¹/Λ)`, and `π` has a
+  smooth Lagrangian section, equivalently is symplectomorphic over `B` to `T*B/Λ`, exactly when it
+  vanishes
+  (`IsLagrangianTorusFibration.exists_isLagrangianMap_iff_primitiveCechClass_eq_zero`,
+  `IsLagrangianTorusFibration.exists_periodTorusBundle_iff_primitiveCechClass_eq_zero`).
+
+The torsor class itself lives in the degree one Čech cohomology of a fixed open cover. The
+comparison of the connecting image in `H²(B; Λ)` with the Chern class is not treated here.
 
 ## Main definitions
 
@@ -100,6 +110,9 @@ treated here.
 * `IsLagrangianTorusFibration.exists_isLagrangianMap_iff_toHomology_primitiveCocycle_eq_zero`,
   `IsLagrangianTorusFibration.exists_periodTorusBundle_iff_toHomology_primitiveCocycle_eq_zero`:
   so the class of the primitive cocycle of a smooth section is the same obstruction.
+* `IsLagrangianTorusFibration.exists_isLagrangianMap_iff_primitiveCechClass_eq_zero`,
+  `IsLagrangianTorusFibration.exists_periodTorusBundle_iff_primitiveCechClass_eq_zero`: the same
+  for the class of `s₀^* σ` in the Čech cohomology `H¹(B; Z¹/Λ)` of `B`, independent of any cover.
 
 All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 
@@ -743,5 +756,43 @@ theorem exists_periodTorusBundle_iff_toHomology_primitiveCocycle_eq_zero {s₀ :
   exact h.exists_periodTorusBundle_iff_toHomology_torsorCocycle_eq_zero hσc hs' hU
 
 end Cohomology
+
+section CechCohomology
+
+variable {s₀ : B → M} (hs₀ : ∀ b, π (s₀ b) = b) (hs₀m : ContMDiff J I ∞ s₀)
+
+include hs₀ in
+/-- **The Lagrangian class in `H¹(B; Z¹/Λ)` is the obstruction to a Lagrangian section.** For a
+smooth section `s₀` of `π`, the class of the closed two-form `s₀^* σ` in the Čech cohomology of `B`
+with values in `Z¹/Λ`, which does not depend on a cover, vanishes if and only if `π` has a smooth
+Lagrangian section. -/
+theorem exists_isLagrangianMap_iff_primitiveCechClass_eq_zero :
+    (∃ s' : B → M, ContMDiff J I ∞ s' ∧ (∀ b, π (s' b) = b) ∧ hσ.IsLagrangianMap J s') ↔
+      primitiveCechClass (h.periodLattice hσc) (SmoothForm.mpullback s₀ hs₀m σ)
+        (hσc.mpullback s₀ hs₀m) = 0 := by
+  -- the class vanishes exactly when its representative on a cover with primitives does
+  obtain ⟨U, α, hU, hα⟩ := exists_isOpenCover_primitive (hσc.mpullback s₀ hs₀m)
+  exact (h.exists_isLagrangianMap_iff_toHomology_primitiveCocycle_eq_zero hσc hs₀ hs₀m
+    hU.exists_mem hα).trans (primitiveCechClass_eq_zero_iff hU hα _).symm
+
+include hs₀ in
+/-- **The Lagrangian class in `H¹(B; Z¹/Λ)` vanishes exactly when the fibration is its model
+`T*B/Λ`.** For a smooth section `s₀` of `π`, the class of `s₀^* σ` in the Čech cohomology of `B`
+with values in `Z¹/Λ` vanishes if and only if there is a diffeomorphism `T*B/Λ ≃ M` over `B` from
+the period torus bundle pulling `σ` back to the symplectic form of `T*B/Λ`. -/
+theorem exists_periodTorusBundle_iff_primitiveCechClass_eq_zero :
+    (∃ Ψ : h.periodTorusBundle hσc ≃ₘ⟮J.prod 𝓘(ℝ, F →L[ℝ] ℝ), I⟯ M,
+        (∀ y, π (Ψ y) = CotangentBundle.TorusBundle.proj _ y) ∧
+          SmoothForm.mpullback Ψ Ψ.contMDiff σ =
+            CotangentBundle.TorusBundle.symplecticForm _
+              (h.isClosedLatticeFamily_periodLatticeFamily hσc)) ↔
+      primitiveCechClass (h.periodLattice hσc) (SmoothForm.mpullback s₀ hs₀m σ)
+        (hσc.mpullback s₀ hs₀m) = 0 := by
+  -- the class vanishes exactly when its representative on a cover with primitives does
+  obtain ⟨U, α, hU, hα⟩ := exists_isOpenCover_primitive (hσc.mpullback s₀ hs₀m)
+  exact (h.exists_periodTorusBundle_iff_toHomology_primitiveCocycle_eq_zero hσc hs₀ hs₀m
+    hU.exists_mem hα).trans (primitiveCechClass_eq_zero_iff hU hα _).symm
+
+end CechCohomology
 
 end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
