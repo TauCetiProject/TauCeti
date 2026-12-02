@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.SetLike.Fintype
 public import Mathlib.GroupTheory.QuotientGroup.Defs
+public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.GroupTheory.Subgroup.Simple
 public import Mathlib.Order.Atoms.Finite
 public import Mathlib.Order.CompleteSublattice
@@ -42,6 +43,13 @@ subgroups with simple quotient.
 * `Subgroup.IsMinimalNormal.map_mulEquiv`: minimal normality is transported by isomorphisms.
 * `Subgroup.IsMinimalNormal.disjoint_of_ne`, `Subgroup.IsMinimalNormal.commute_of_ne`: two distinct
   minimal normal subgroups intersect trivially and commute elementwise.
+* `Subgroup.IsMinimalNormal.le_or_le_centralizer`: a normal subgroup contains a given minimal
+  normal subgroup or centralizes it.
+* `Subgroup.IsMinimalNormal.le_centralizer_of_ne`: two distinct minimal normal subgroups centralize
+  each other.
+* `Subgroup.IsMinimalNormal.le_of_centralizer_le`, `Subgroup.IsMinimalNormal.eq_of_centralizer_le`:
+  a minimal normal subgroup containing its centralizer lies in every nontrivial normal subgroup,
+  and is the only minimal normal subgroup.
 * `TauCeti.NormalSubgroup.instIsModularLattice`: the normal subgroups form a modular lattice.
 * `TauCeti.NormalSubgroup.isAtom_iff_isMinimalNormal`: the atoms of `NormalSubgroup G` are the
   minimal normal subgroups.
@@ -110,6 +118,31 @@ theorem disjoint_of_ne (hN : N.IsMinimalNormal) (hM : M.IsMinimalNormal) (hne : 
 theorem commute_of_ne (hN : N.IsMinimalNormal) (hM : M.IsMinimalNormal) (hne : N ≠ M) {x y : G}
     (hx : x ∈ N) (hy : y ∈ M) : Commute x y :=
   commute_of_normal_of_disjoint N M hN.normal hM.normal (hN.disjoint_of_ne hM hne) x y hx hy
+
+/-- A minimal normal subgroup `N` lies in every normal subgroup `M` that does not centralize it. -/
+theorem le_or_le_centralizer {M : Subgroup G} (hN : N.IsMinimalNormal) (hM : M.Normal) :
+    N ≤ M ∨ M ≤ centralizer (N : Set G) :=
+  (hN.le_or_disjoint hM).imp_right fun hd _ hm ↦ mem_centralizer_iff.mpr fun _ hn ↦
+    (commute_of_normal_of_disjoint N M hN.normal hM hd _ _ hn hm).eq
+
+/-- Two distinct minimal normal subgroups centralize each other. -/
+theorem le_centralizer_of_ne {M : Subgroup G} (hN : N.IsMinimalNormal) (hM : M.IsMinimalNormal)
+    (hne : N ≠ M) : M ≤ centralizer (N : Set G) :=
+  fun _ hm ↦ mem_centralizer_iff.mpr fun _ hn ↦ (hN.commute_of_ne hM hne hn hm).eq
+
+/-- A minimal normal subgroup `N` that contains its centralizer lies in every nontrivial normal
+subgroup. -/
+theorem le_of_centralizer_le {M : Subgroup G} (hN : N.IsMinimalNormal)
+    (hC : centralizer (N : Set G) ≤ N) (hM : M.Normal) (hM' : M ≠ ⊥) : N ≤ M :=
+  (hN.le_or_le_centralizer hM).elim id fun h ↦
+    ((hN.eq_bot_or_eq hM (h.trans hC)).resolve_left hM').ge
+
+/-- A minimal normal subgroup `N` that contains its centralizer is the only minimal normal
+subgroup. -/
+theorem eq_of_centralizer_le {M : Subgroup G} (hN : N.IsMinimalNormal)
+    (hC : centralizer (N : Set G) ≤ N) (hM : M.IsMinimalNormal) : M = N :=
+  ((hM.eq_bot_or_eq hN.normal (hN.le_of_centralizer_le hC hM.normal hM.ne_bot)).resolve_left
+    hN.ne_bot).symm
 
 end Subgroup.IsMinimalNormal
 
