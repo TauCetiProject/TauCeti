@@ -120,8 +120,8 @@ private def coeff : HeckeAlgebraLevel G U A →ₗ[A] 𝕋 (⊤ : Submonoid G) U
 private theorem coeff_apply (h : HeckeAlgebraLevel G U A)
     (D : HeckeCoset (⊤ : Submonoid G) U U) :
     coeff G U A h D =
-      (h : (G ⧸ U) × (G ⧸ U) → A) (((1 : G) : G ⧸ U), ((D.rep : G) : G ⧸ U)) :=
-  rfl
+      (h : (G ⧸ U) × (G ⧸ U) → A) (((1 : G) : G ⧸ U), ((D.rep : G) : G ⧸ U)) := by
+  simp [coeff, Finsupp.ofSupportFinite_coe]
 
 /-- An element of `H(G, U; A)` is determined by its coefficients, since every pair of cosets lies
 in the diagonal orbit of `(U, rep D · U)` for some double coset `D`. -/
