@@ -123,7 +123,7 @@ theorem exists_rationalSubset_eq_insert_pow_of_isPseudoUniformizer {Aplus : Subr
     exact Submodule.mem_top
   obtain ⟨c, -, hc⟩ := Submodule.mem_span_finset.mp h1
   have hϖev : ∀ᶠ N : ℕ in atTop, ϖ ^ N ∈ Aplus := by
-    simpa only [one_mul] using
+    simpa only [one_mul, SetLike.mem_coe] using
       eventually_mul_pow_mem_of_isTopologicallyNilpotent hϖ.isTopologicallyNilpotent
         (hAplus.mem_nhds Aplus.zero_mem) 1
   have hcev : ∀ᶠ N : ℕ in atTop, ∀ t ∈ T, c t * ϖ ^ N ∈ Aplus :=
