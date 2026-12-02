@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.PDE.Parabolic.Holder.CauchyPotential
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Restriction
 import TauCeti.Analysis.PDE.HeatKernel.BoundedContinuous
-import TauCeti.Analysis.Calculus.MeanValue.SecondDerivative
-import TauCeti.Analysis.PDE.HeatKernel.TraceExamples
 
 /-!
 # The heat flow of a Hölder datum at positive times
@@ -34,16 +32,11 @@ For a Lipschitz datum, `β = 1`, it is `δ^(-(1 + α) / 2)`.
 
 ## The Lipschitz datum `min ‖x‖ 1`
 
-For `g(x) = min ‖x‖ 1`, which is `1`-Lipschitz and bounded by `1`:
-
-* the restriction `v` of the flow to `E × [δ, T]` has `‖v‖ ≤ C δ^(-(1 + α) / 2)`
-  (`TauCeti.exists_parabolicC2HolderSpace_heatCauchyPotential_min_norm_one`), so the weighted norm
-  `δ^(1 + α/2) ‖v‖` is at most `C √δ` and tends to `0`
-  (`TauCeti.exists_rpow_mul_norm_parabolicC2HolderSpace_heatCauchyPotential_min_norm_one_le`);
-* the supremum of `‖D²u(t)‖` is of order exactly `t^(-1/2)`: at most `C t^(-1/2)` for all `t > 0`
-  (`TauCeti.exists_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one_le`) and at least
-  `c t^(-1/2)` for small `t`
-  (`TauCeti.exists_le_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one`).
+For `g(x) = min ‖x‖ 1`, which is `1`-Lipschitz and bounded by `1`, the restriction `v` of the flow
+to `E × [δ, T]` has `‖v‖ ≤ C δ^(-(1 + α) / 2)`
+(`TauCeti.exists_parabolicC2HolderSpace_heatCauchyPotential_min_norm_one`), so the weighted norm
+`δ^(1 + α/2) ‖v‖` is at most `C √δ` and tends to `0`
+(`TauCeti.exists_rpow_mul_norm_parabolicC2HolderSpace_heatCauchyPotential_min_norm_one_le`).
 
 ## The argument
 
@@ -56,12 +49,6 @@ law (`TauCeti.heatCauchyPotentialBCF_add`), the flow from `g` is the flow from t
 `TauCeti.heatCauchyPotentialL` of `u(δ / 2)` on `E × [δ / 2, T - δ / 2]`, moved forward in time by
 two time reversals (`TauCeti.exists_parabolicC2HolderSpace_heatCauchyPotential_sub`), whose norm is
 at most `(1 + dim E) (1 + M_α) ‖u(δ / 2)‖`.
-
-For the lower bound on `D²u(t)`, the flow of `min ‖x‖ 1` is within `M₁ √t` of the datum, where
-`M₁ = ∫ ‖y‖ K_1(y) dy` (`TauCeti.abs_heatCauchyPotential_min_norm_one_sub_le`), so its second
-difference
-`u(h) + u(-h) - 2 u(0)` at `‖h‖ = a √t` is at least `2 a √t - 4 M₁ √t`, while it is at most
-`sup ‖D²u(t)‖ ‖h‖²` (`ContDiff.abs_add_sub_two_mul_le_of_norm_iteratedFDeriv_two_le`).
 
 ## References
 
@@ -145,13 +132,13 @@ theorem exists_ckHolderSpace_heatCauchyPotential (α β : ℝ≥0) (hα : α ≤
 
 /-! ### The heat flow on a slab away from the initial time -/
 
-/-- **The Cauchy potential started at time `s`.** For `G ∈ C_b^{2,α}(E)` and `s < δ < T`, the
+/-- **The Cauchy potential started at time `s`.** For `G ∈ C_b^{2,α}(E)` and `s ≤ δ < T`, the
 map `(x, t) ↦ (K_{t - s} ⋆ G)(x)` on the slab `E × [δ, T]` is an element `v` of
 `C_b^{2+α,1+α/2}(E × [δ, T])` with `‖v‖ ≤ (1 + dim E) (1 + M_α) ‖G‖`, where
 `M_α = ∫ ‖y‖^α K_1(y) dy` is `TauCeti.heatKernelMoment`. It is the Cauchy potential
 `TauCeti.heatCauchyPotentialL` on `E × [δ - s, T - s]`, moved forward in time by `s`. -/
 theorem exists_parabolicC2HolderSpace_heatCauchyPotential_sub {α : ℝ≥0}
-    (G : CkHolderSpace 2 α E F) {s δ T : ℝ} (hsδ : s < δ) (hδT : δ < T) :
+    (G : CkHolderSpace 2 α E F) {s δ T : ℝ} (hsδ : s ≤ δ) (hδT : δ < T) :
     ∃ v : ParabolicC2HolderSpace α E F hδT,
       (∀ p, v p = heatCauchyPotential G ((p : ParabolicSpaceTime E).time - s)
         (p : ParabolicSpaceTime E).space) ∧
@@ -202,7 +189,7 @@ theorem exists_parabolicC2HolderSpace_heatCauchyPotential [CompleteSpace F] (α 
   -- The flow from the slice `G = u(δ / 2) ∈ C_b^{2,α}`, started at time `δ / 2`.
   obtain ⟨G, hGc, hGn⟩ := hG hM hH (half_pos hδ)
   obtain ⟨v, hv, hvn⟩ := exists_parabolicC2HolderSpace_heatCauchyPotential_sub G
-    (half_lt_self hδ) hδT
+    (half_lt_self hδ).le hδT
   refine ⟨v, fun p => ?_, hvn.trans ?_⟩
   · -- It is the flow from `g` by the semigroup law.
     set g' : E →ᵇ F := BoundedContinuousFunction.ofNormedAddCommGroup g hg M hM
@@ -239,83 +226,6 @@ theorem exists_parabolicC2HolderSpace_heatCauchyPotential [CompleteSpace F] (α 
 
 section MinNormOne
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The datum `min ‖x‖ 1` is bounded by `1`. -/
-private theorem norm_min_norm_one_le (y : E) : ‖min ‖y‖ 1‖ ≤ 1 := by
-  rw [Real.norm_of_nonneg (le_min (norm_nonneg y) zero_le_one)]
-  exact min_le_right _ _
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The datum `min ‖x‖ 1` is `1`-Lipschitz. -/
-private theorem holderWith_min_norm_one : HolderWith 1 1 fun y : E ↦ min ‖y‖ 1 :=
-  (lipschitzWith_one_norm.min_const 1).holderWith
-
-/-- **The second derivatives of the heat flow of `min ‖x‖ 1` are `O(t^(-1/2))`.** -/
-theorem exists_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one_le :
-    ∃ C ≥ 0, ∀ {t : ℝ}, 0 < t → ∀ x : E,
-      ‖iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t) x‖ ≤
-        C * t ^ (-(1 / 2 : ℝ)) := by
-  obtain ⟨C, hC, h⟩ := exists_norm_iteratedFDeriv_heatCauchyPotential_le (E := E) (F := ℝ) 1
-    two_ne_zero
-  refine ⟨C, hC, fun {t} ht x => ?_⟩
-  have := h norm_min_norm_one_le holderWith_min_norm_one ht x
-  norm_num at this ⊢
-  linarith
-
-/-- **The rate `t^(-1/2)` is attained.** For the heat flow `u(t)` of `min ‖x‖ 1` on a nontrivial
-space, `sup ‖D²u(t)‖ ≥ c t^(-1/2)` for all small `t > 0`. Together with
-`TauCeti.exists_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one_le`, the supremum of the
-second derivatives is of order exactly `t^(-1/2)`. -/
-theorem exists_le_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one [Nontrivial E] :
-    ∃ c > 0, ∃ t₀ > 0, ∀ {t : ℝ}, 0 < t → t ≤ t₀ → ∃ x : E,
-      c * t ^ (-(1 / 2 : ℝ)) ≤
-        ‖iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t) x‖ := by
-  -- With `A = ∫ ‖y‖ K_1(y) dy`, the heat flow is within `A √t` of the datum.
-  set A : ℝ := (heatKernelMoment E 1 : ℝ)
-  set a : ℝ := 2 * A + 1
-  have ha : 0 < a := by positivity
-  refine ⟨1 / a ^ 2, by positivity, 1 / a ^ 2, by positivity, fun {t} ht ht₀ => ?_⟩
-  by_contra! hlt
-  set u := heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t
-  have hu : ContDiff ℝ 2 u :=
-    (contDiff_heatCauchyPotential norm_min_norm_one_le ht).of_le (WithTop.coe_le_coe.2 le_top)
-  set N : ℝ := 1 / a ^ 2 * t ^ (-(1 / 2 : ℝ))
-  -- Test the second difference at `0` along `h = r e`, `‖e‖ = 1`, `r = a √t ≤ 1`.
-  obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
-  set r : ℝ := a * √t
-  have hr : 0 ≤ r := by positivity
-  have hr₁ : r ≤ 1 := by
-    have : √t ≤ 1 / a := by
-      rw [show 1 / a = √(1 / a ^ 2) by rw [Real.sqrt_div' _ (sq_nonneg a), Real.sqrt_one,
-        Real.sqrt_sq ha.le]]
-      exact Real.sqrt_le_sqrt ht₀
-    calc r ≤ a * (1 / a) := by simp only [r]; gcongr
-      _ = 1 := by field_simp
-  have hnorm : ‖r • e‖ = r := by rw [norm_smul, he, mul_one, Real.norm_of_nonneg hr]
-  have hnorm' : ‖-(r • e)‖ = r := by rw [norm_neg, hnorm]
-  -- If `‖D²u‖ ≤ N = t^(-1/2) / a²`, the second difference is at most `N r² = √t`.
-  have hT := hu.abs_add_sub_two_mul_le_of_norm_iteratedFDeriv_two_le (fun y ↦ (hlt y).le) 0
-    (r • e)
-  rw [zero_add, zero_sub, hnorm] at hT
-  have hNr : N * r ^ 2 = √t := by
-    have ht' : t ^ (-(1 / 2 : ℝ)) * t = √t := by
-      rw [Real.rpow_neg ht.le, ← Real.sqrt_eq_rpow]
-      nth_rewrite 2 [← Real.mul_self_sqrt ht.le]
-      field_simp
-    calc N * r ^ 2 = t ^ (-(1 / 2 : ℝ)) * √t ^ 2 := by simp only [N, r]; field_simp
-      _ = √t := by rw [Real.sq_sqrt ht.le, ht']
-  -- But the datum makes it at least `2 a √t - 4 A √t = 2 √t`.
-  have happ := abs_heatCauchyPotential_min_norm_one_sub_le (E := E) ht.le
-  have h₁ := abs_le.1 (happ (r • e))
-  have h₂ := abs_le.1 (happ (-(r • e)))
-  have h₀ := abs_le.1 (happ 0)
-  rw [hnorm, min_eq_left hr₁] at h₁
-  rw [hnorm', min_eq_left hr₁] at h₂
-  rw [norm_zero, min_eq_left zero_le_one] at h₀
-  have hs : 0 < √t := Real.sqrt_pos.2 ht
-  have hra : r = 2 * A * √t + √t := by simp only [r, a]; ring
-  linarith [h₁.1, h₂.1, h₀.2, (abs_le.1 hT).2, hra]
-
 /-- **The heat flow of `min ‖x‖ 1` on `E × [δ, T]`.** For `α ≤ 1` and a horizon `T`, there is a
 constant `C` such that for every `0 < δ < T` the heat flow `u(t) = K_t ⋆ min ‖·‖ 1` restricted to
 `E × [δ, T]` is an element `v` of `C_b^{2+α,1+α/2}(E × [δ, T])` with
@@ -329,8 +239,11 @@ theorem exists_parabolicC2HolderSpace_heatCauchyPotential_min_norm_one (α : ℝ
   obtain ⟨C₀, hC₀, h⟩ := exists_parabolicC2HolderSpace_heatCauchyPotential (E := E) (F := ℝ) α 1 hα
   refine ⟨C₀ * (2 * |T| ^ ((1 + (α : ℝ)) / 2) + |T| ^ ((α : ℝ) / 2) + 1), by positivity,
     fun {δ} hδ hδT => ?_⟩
-  obtain ⟨v, hv, hn⟩ := h (continuous_norm.min continuous_const)
-    norm_min_norm_one_le holderWith_min_norm_one hδ hδT
+  have hM (y : E) : ‖min ‖y‖ 1‖ ≤ 1 := by
+    rw [Real.norm_of_nonneg (le_min (norm_nonneg y) zero_le_one)]
+    exact min_le_right _ _
+  obtain ⟨v, hv, hn⟩ := h (continuous_norm.min continuous_const) hM
+    (lipschitzWith_one_norm.min_const 1).holderWith hδ hδT
   refine ⟨v, hv, hn.trans ?_⟩
   push_cast
   rw [show ((1 : ℝ) - 1) / 2 = 0 by norm_num,
