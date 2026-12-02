@@ -128,11 +128,8 @@ theorem pow_reducedExponent {F : Type*} [Field F] (t : F) (k : ℕ) :
       · have hpow : t ^ (Nat.card F - 1) = 1 := by
           rw [Nat.card_eq_fintype_card]
           exact FiniteField.pow_card_sub_one_eq_one t ht
-        have hk_eq : k = (Nat.card F - 1) * ((k - 1) / (Nat.card F - 1)) +
-            ((k - 1) % (Nat.card F - 1) + 1) := by
-          have hdm := Nat.div_add_mod (k - 1) (Nat.card F - 1)
-          omega
-        conv_rhs => rw [hk_eq, pow_add, pow_mul, hpow]; simp only [one_pow, one_mul]
+        rw [pow_succ, ← pow_eq_pow_mod (k - 1) hpow, ← pow_succ,
+          Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hk)]
   | inr _ =>
     rw [Nat.card_eq_zero_of_infinite, reducedExponent_zero_left]
 

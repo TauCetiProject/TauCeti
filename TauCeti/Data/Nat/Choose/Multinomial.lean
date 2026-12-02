@@ -91,9 +91,9 @@ private lemma card_fiber_count_cons_fiber_ext {ι α : Type*} [DecidableEq ι] [
   · intro j hj
     rcases mem_insert.mp hj with rfl | hj
     · rw [← hAc]
-      exact card_bij (fun x _ => x.val) (fun x hx => (ha_eq x).mp (mem_filter.mp hx).2)
-        (fun _ _ _ _ h => Subtype.ext h) fun i hi => ⟨⟨i, hAt hi⟩, mem_filter.mpr
-          ⟨mem_univ _, (ha_eq ⟨i, hAt hi⟩).mpr hi⟩, rfl⟩
+      simp_rw [ha_eq]
+      rw [univ_eq_attach, filter_attach (· ∈ A) t, card_map, card_attach]
+      rw [filter_mem_eq_inter, inter_eq_right.mpr hAt]
     · rw [card_filter_eq_sdiff ha t A e e' (fun x => by
           dsimp only [e]; simp [(mem_sdiff.mp x.property).2]) ha_eq hj]
       exact hk' j hj
@@ -184,10 +184,7 @@ private lemma card_fiber_count_aux {ι α : Type*} [DecidableEq ι] [DecidableEq
     have hmaps : ∀ e ∈ E, f e ∈ t.powersetCard (k a) := fun e he => by
       rw [mem_powersetCard]; refine ⟨filter_subset _ _, ?_⟩
       rw [← (mem_filter.mp he).2 a (mem_insert_self _ _)]
-      exact card_bij (fun i hi => ⟨i, (mem_filter.mp hi).1⟩)
-        (fun i hi => mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hi).2.choose_spec⟩)
-        (fun _ _ _ _ h => congrArg Subtype.val h) fun x hx =>
-          ⟨x.val, mem_filter.mpr ⟨x.property, x.property, (mem_filter.mp hx).2⟩, rfl⟩
+      rw [univ_eq_attach, filter_attach' t (fun x => e x = a), card_map, card_attach]
     rw [card_eq_sum_card_fiberwise hmaps]
     have hconst : ∀ A ∈ t.powersetCard (k a), #{e ∈ E | f e = A} = Nat.multinomial s k := by
       intro A hA
