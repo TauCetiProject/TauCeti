@@ -49,7 +49,8 @@ transforms by the adjoint action, `F_{Φ_u^* A} = Ad(u⁻¹) F_A`
 (`TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_mpullback_gaugeMap_apply`): the vertical
 part of the derivative of `Φ_u` is killed by the horizontality of the curvature, and right
 translation by `u(x)` acts by `Ad(u(x)⁻¹)` by equivariance. For a commutative group the curvature
-is gauge invariant (`TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_mpullback_gaugeMap`).
+is gauge invariant
+(`TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_mpullback_gaugeMap_of_isMulCommutative`).
 
 This is the pullback action, a right action. Applied to `u⁻¹`, these formulas describe the left
 action `u · A = (Φ_{u⁻¹})^* A = Ad(u) A + (u⁻¹)^* θ`, which for a matrix group is
@@ -438,7 +439,7 @@ theorem gaugeCurvature_mpullback_gaugeMap_apply
     (Lie.adjointContinuousLinearMap (I := IG) (u x)⁻¹) _ x ![v, w]
 
 /-- **The curvature is gauge invariant for a commutative group**: `F_{Φ_u^* A} = F_A`. -/
-theorem gaugeCurvature_mpullback_gaugeMap [IsMulCommutative G]
+theorem gaugeCurvature_mpullback_gaugeMap_of_isMulCommutative [IsMulCommutative G]
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     {u : ManifoldTotalSpace G P → G} (hu : ContMDiff (IB.prod IG) IG ∞ u) :
     gaugeCurvature β (SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap hu) A) =
