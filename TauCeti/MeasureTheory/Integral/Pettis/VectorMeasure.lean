@@ -103,6 +103,14 @@ private theorem hasSum_iUnion_of_forall_strongDual_apply_eq_setIntegral
   refine hasSum_of_forall_hasSum_strongDual_indicator (𝕜 := 𝕜) (fun B ↦ ⟨_, key B⟩) fun x' ↦ ?_
   simpa using key univ x'
 
+/-- A weakly integrable function whose set integrals over measurable sets are represented in `X`
+is Pettis integrable. -/
+private theorem pettisIntegrable_of_forall_exists
+    (hw : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ)
+    (hP : ∀ A, MeasurableSet A → ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ) :
+    PettisIntegrable 𝕜 f μ :=
+  pettisIntegrable_iff.2 ⟨weaklyIntegrable_iff.2 hw, hP⟩
+
 open Classical in
 /-- The vector measure `A ↦ (P)∫_A f dμ` of Pettis set integrals. Here `f` is weakly integrable
 (`hw`), and the set integral of `f` over each measurable set is represented by a vector of `X`
@@ -112,7 +120,7 @@ def pettisVectorMeasure (f : S → X) (μ : Measure S)
     (hw : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ)
     (hP : ∀ A, MeasurableSet A → ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ) :
     VectorMeasure S X :=
-  have hf : PettisIntegrable 𝕜 f μ := pettisIntegrable_iff.2 ⟨weaklyIntegrable_iff.2 hw, hP⟩
+  have hf : PettisIntegrable 𝕜 f μ := pettisIntegrable_of_forall_exists hw hP
   have hv (B : Set S) (hB : MeasurableSet B) (x' : StrongDual 𝕜 X) :
       x' (if MeasurableSet B then pettisIntegral 𝕜 (μ.restrict B) f else 0) =
         ∫ s in B, x' (f s) ∂μ := by
@@ -139,7 +147,7 @@ scalar tests over `A`. -/
 theorem _root_.MeasurableSet.strongDual_pettisVectorMeasure_apply (hA : MeasurableSet A)
     (x' : StrongDual 𝕜 X) :
     x' (pettisVectorMeasure f μ hw hP A) = ∫ s in A, x' (f s) ∂μ := by
-  have hf : PettisIntegrable 𝕜 f μ := pettisIntegrable_iff.2 ⟨weaklyIntegrable_iff.2 hw, hP⟩
+  have hf : PettisIntegrable 𝕜 f μ := pettisIntegrable_of_forall_exists hw hP
   rw [hA.pettisVectorMeasure_apply,
     hf.strongDual_apply_pettisIntegral_restrict hA.nullMeasurableSet]
 
@@ -148,9 +156,9 @@ tests are the set integrals of the scalar tests of `f` over `A`. -/
 theorem _root_.MeasurableSet.pettisVectorMeasure_apply_eq_iff (hA : MeasurableSet A) {x : X} :
     pettisVectorMeasure f μ hw hP A = x ↔
       ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ := by
-  refine ⟨fun h x' ↦ h ▸ hA.strongDual_pettisVectorMeasure_apply x', fun h ↦ ?_⟩
-  refine (SeparatingDual.eq_iff_forall_dual_eq (R := 𝕜)).2 fun x' ↦ ?_
-  rw [hA.strongDual_pettisVectorMeasure_apply, h]
+  rw [hA.pettisVectorMeasure_apply]
+  exact ((pettisIntegrable_of_forall_exists hw hP).restrict
+    hA.nullMeasurableSet).pettisIntegral_eq_iff
 
 /-- A vector measure is the Pettis vector measure of `f` exactly when its scalar tests on every
 measurable set are the set integrals of the scalar tests of `f`. -/
