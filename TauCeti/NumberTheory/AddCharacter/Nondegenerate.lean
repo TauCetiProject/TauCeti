@@ -142,8 +142,7 @@ theorem IsNondegenerate.exists_apply_eq [PreconnectedSpace (PrimeSpectrum Λ)]
     rw [h1, mul_one] at h
     simp only [χ, φ, mul_apply, inv_apply, mulShift_apply, zmodChar_apply, ZMod.val_one,
       pow_one, mul_neg, mul_one] at h
-    have hj : ψ j * ψ (-j) = 1 := by rw [← map_add_eq_mul, add_neg_cancel, map_zero_eq_one]
-    linear_combination η * hj - ψ j * h
+    linear_combination η * AddChar.map_mul_map_neg ψ j - ψ j * h
   have : Subsingleton Λ := subsingleton_of_zero_eq_one <| by
     simpa only [hzero, sum_const_zero] using hsum
   exact hne 0 (Subsingleton.elim _ _)

@@ -19,7 +19,10 @@ of the integral group ring `ℤ[(ZMod m)ˣ]`, where `a₀` is the least nonnegat
 `a`. Its coefficients are natural-number quotients, hence nonnegative. When `b` is prime to `m`,
 its image in the rational group ring is `(b - [b]) θ_m`, so `s_{m,b}` lies in the integral
 Stickelberger ideal. These are the elements of the Stickelberger ideal whose action on ideal
-classes is computed from Gauss sums in the proof of Stickelberger's theorem.
+classes is computed from Gauss sums in the proof of Stickelberger's theorem. When `b` is prime
+to `m`, the value of `s_{m,b}` at a nontrivial Dirichlet character `χ` modulo `m` with values in
+a domain is `(b - χ(b)) B_{1, χ⁻¹}`: this is the scalar by which `s_{m,b}` acts on the
+`χ`-component of a class group.
 
 The sign is the opposite of that of the generators `[b] - b` of the denominator ideal: it makes the
 coefficients nonnegative. At `m = 5`, `b = 2` the coefficients at `[3]` and `[2]` are `0` and `1`.
@@ -35,6 +38,9 @@ coefficients nonnegative. At `m = 5`, `b = 2` the coefficients at `[3]` and `[2]
 * `TauCeti.mapRingHom_smoothedStickelberger_self`: `s_{m,m} = m θ_m`.
 * `TauCeti.smoothedStickelberger_mem_stickelbergerIdeal`: for `b` prime to `m`, `s_{m,b}` lies in
   the integral Stickelberger ideal.
+* `TauCeti.lift_smoothedStickelberger_eq_generalizedBernoulli`: for `b` prime to `m` and a
+  nontrivial Dirichlet character `χ` modulo `m` with values in a domain, evaluating `s_{m,b}` at `χ`
+  gives `(b - χ(b)) B_{1, χ⁻¹}`.
 * `TauCeti.smoothedStickelberger_zero`, `TauCeti.smoothedStickelberger_one`: `s_{m,0} = 0` and
   `s_{m,1} = 0`.
 * `TauCeti.smoothedStickelberger_add_self`: `s_{m,b+m} = s_{m,b} + s_{m,m}`.
@@ -133,6 +139,21 @@ theorem smoothedStickelberger_mem_stickelbergerIdeal {b : ℕ} (hb : b.Coprime m
     smoothedStickelberger m b ∈ stickelbergerIdeal m :=
   mem_stickelbergerIdeal.2 ⟨(b : MonoidAlgebra ℤ (ZMod m)ˣ) - single (ZMod.unitOfCoprime b hb) 1,
     by simp [mapRingHom_smoothedStickelberger hb]⟩
+
+/-- **Character value of the positive smoothing.** Let `χ` be a nontrivial Dirichlet character
+modulo `m` with values in a domain `R` that is a `ℚ`-algebra, and let `b` be prime to `m`.
+Evaluating `s_{m,b}` at `χ` gives `(b - χ(b)) B_{1, χ⁻¹}`, where `B_{1, χ⁻¹}` is the first
+generalized Bernoulli number of the inverse character at modulus `m`. Explicitly,
+`∑_a ⌊b a₀ / m⌋ χ⁻¹(a) = (b - χ(b)) m⁻¹ ∑_a a₀ χ⁻¹(a)`. -/
+theorem lift_smoothedStickelberger_eq_generalizedBernoulli {R : Type*} [CommRing R]
+    [Algebra ℚ R] [IsDomain R] {χ : DirichletCharacter R m} (hχ : χ ≠ 1) {b : ℕ}
+    (hb : b.Coprime m) :
+    lift ℤ R (ZMod m)ˣ ((χ : ZMod m →* R).comp (Units.coeHom (ZMod m)))
+        (smoothedStickelberger m b) =
+      (b - χ b) * χ⁻¹.generalizedBernoulli 1 := by
+  rw [← lift_mapRingHom_algebraMap (S := ℚ), algebraMap_int_eq,
+    mapRingHom_smoothedStickelberger hb, map_mul, lift_stickelberger_eq_generalizedBernoulli m hχ]
+  simp
 
 /-- **Product relation for smoothings.** For `d` prime to `m` and every natural number `b`,
 `s_{m,bd} = b s_{m,d} + [d] s_{m,b}`. -/
