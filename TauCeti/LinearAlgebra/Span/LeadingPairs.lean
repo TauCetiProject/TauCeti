@@ -39,6 +39,13 @@ def PairOccursInColumnsAt (v w : ι → V) (j : ι) (a b : K) : Prop :=
   ∃ x y : ι → K,
     (∑ i ∈ Iio j, x i • v i) + a • v j = (∑ i ∈ Iio j, y i • w i) + b • w j
 
+/-- A leading pair occurs exactly when the two leading terms can be completed to the same
+vector using coefficients at indices strictly below `j`. -/
+theorem pairOccursInColumnsAt_iff {v w : ι → V} {j : ι} {a b : K} :
+    PairOccursInColumnsAt v w j a b ↔
+      ∃ x y : ι → K,
+        (∑ i ∈ Iio j, x i • v i) + a • v j = (∑ i ∈ Iio j, y i • w i) + b • w j := .rfl
+
 end Semiring
 
 section Ring
@@ -137,10 +144,10 @@ theorem pairOccursInColumnsAt_iff_forall_dual_apply_eq {v w : ι → V} {j : ι}
 
 variable {n : ℕ} {v w : Fin (n + 1) → V} {a b : K}
 
-/-- Leading pairs propagate to the next position if shifting a common relation by one
-produces equal values under the linear forms that kill both prefixes through `j`. The
-shift drops the coefficient at the last index, which is zero for a relation supported
-through `j.castSucc`. -/
+/-- A pair occurring at `j.castSucc` also occurs at `j.succ` if, for every common relation
+supported through `j.castSucc`, shifting it by one gives equal values under every linear form
+vanishing on both prefixes through `j.castSucc`. The shift drops the zero coefficient at the
+last index. -/
 theorem PairOccursInColumnsAt.succ_of_forall_dual_apply_shift_eq {j : Fin n}
     (h : PairOccursInColumnsAt v w j.castSucc a b)
     (hshift : ∀ (x y : Fin (n + 1) → K), (∑ i, x i • v i) = (∑ i, y i • w i) →
