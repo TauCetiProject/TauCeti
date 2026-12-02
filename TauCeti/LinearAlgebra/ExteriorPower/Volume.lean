@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.LinearAlgebra.ExteriorPower.SesquilinearForm
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # The volume of a sesquilinear form
@@ -142,12 +143,7 @@ theorem mul_sesqVolume_of_apply_eq_mul (B : M →ₛₗ[σ] M →ₗ[R] R) {d d'
 theorem mul_sesqVolume_eq_prod (B : M →ₛₗ[σ] M →ₗ[R] R) (d : ⋀[R]^n M ≃ₗ[R] R)
     {b : Module.Basis (Fin n) R M} (hb : B.IsOrthoᵢ b) :
     σ (d (ιMulti R n b)) * d (ιMulti R n b) * B.sesqVolume d = ∏ i, B (b i) (b i) := by
-  have hdiag : toMatrix₂ b b B = Matrix.diagonal fun i ↦ B (b i) (b i) := by
-    ext i j
-    rcases eq_or_ne i j with rfl | hij
-    · simp [toMatrix₂_apply]
-    · simp [toMatrix₂_apply, hij, hb hij]
-  rw [mul_sesqVolume_eq_det_toMatrix₂, hdiag, Matrix.det_diagonal]
+  rw [mul_sesqVolume_eq_det_toMatrix₂, hb.toMatrix₂_eq_diagonal, Matrix.det_diagonal]
 
 /-- The volume is a unit exactly when the Gram matrix of a basis indexed by `Fin n` is
 invertible. -/

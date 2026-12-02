@@ -6,20 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.SMul
+public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 
 /-!
-# Rescaling orthogonal families
+# Orthogonal families
 
 An indexed family `v` is orthogonal for a sesquilinear map `B` when `B (v i) (v j) = 0` for
 `i ≠ j`. Rescaling each member of the family by a scalar keeps it orthogonal; in particular
 rescaling the members of a basis by units, as in `Module.Basis.unitsSMul`, gives an orthogonal
-basis.
+basis. The Gram matrix of `B` in an orthogonal basis `b` is the diagonal matrix of the values
+`B (b i) (b i)`.
 
 ## Main results
 
 * `LinearMap.IsOrthoᵢ.smul`: rescaling the members of an orthogonal family keeps it orthogonal.
 * `LinearMap.IsOrthoᵢ.unitsSMul`: rescaling an orthogonal basis by units keeps it orthogonal.
+* `LinearMap.IsOrthoᵢ.toMatrix₂_eq_diagonal`: the Gram matrix in an orthogonal basis is diagonal.
 -/
 
 public section
@@ -45,5 +48,21 @@ theorem unitsSMul {b : Basis ι R₁ M₁} (hb : B.IsOrthoᵢ b) (c : ι → R�
     funext fun i => by rw [Basis.unitsSMul_apply, Units.smul_def]
   rw [h]
   exact hb.smul _
+
+section toMatrix₂
+
+variable {R M N ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] {σ₁ σ₂ : R →+* R} [Fintype ι] [DecidableEq ι]
+
+/-- The Gram matrix of a sesquilinear map in an orthogonal basis `b` is the diagonal matrix of the
+values `B (b i) (b i)`. -/
+theorem toMatrix₂_eq_diagonal {B : M →ₛₗ[σ₁] M →ₛₗ[σ₂] N} {b : Basis ι R M}
+    (hb : B.IsOrthoᵢ b) : toMatrix₂ b b B = Matrix.diagonal fun i ↦ B (b i) (b i) := by
+  ext i j
+  rcases eq_or_ne i j with rfl | hij
+  · simp
+  · simp [hij, hb hij]
+
+end toMatrix₂
 
 end LinearMap.IsOrthoᵢ
