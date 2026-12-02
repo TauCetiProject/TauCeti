@@ -33,7 +33,8 @@ A property which is local on the target and descends along single fppf coverings
 along fppf covering families
 (`CategoryTheory.MorphismProperty.of_pullback_snd_of_fppfCover`): the members `Uᵢ ⟶ S` of the
 family assemble into the single fppf covering `∐ Uᵢ ⟶ S`, over whose open pieces `Uᵢ` the base
-change is the base change to `Uᵢ`.
+change is the base change to `Uᵢ`. The same argument works for covers by any property local on
+the source (`CategoryTheory.MorphismProperty.of_pullback_snd_of_cover`).
 
 ## References
 
@@ -84,6 +85,32 @@ namespace CategoryTheory.MorphismProperty
 
 open AlgebraicGeometry Limits
 
+/-- **Descent along covering families.** Let `Q` be a property of morphisms of schemes which is
+local on the source, and `P` one which is local on the target and descends along surjective
+morphisms with `Q`. If the base changes of `g : X ⟶ S` to the members of a `Q`-cover of `S` have
+`P`, then so does `g`. -/
+theorem of_pullback_snd_of_cover {P Q : MorphismProperty Scheme.{u}} [IsZariskiLocalAtTarget P]
+    [IsZariskiLocalAtSource Q] [P.DescendsAlong (@Surjective ⊓ @Q)] {X S : Scheme.{u}}
+    (g : X ⟶ S) (𝒰 : Scheme.Cover.{u} (Scheme.precoverage Q) S)
+    (h : ∀ i, P (pullback.snd g (𝒰.f i))) : P g := by
+  -- The members of the cover assemble into a single surjective morphism `q : ∐ Uᵢ ⟶ S` with `Q`.
+  let q : ∐ 𝒰.X ⟶ S := Sigma.desc 𝒰.f
+  have hq : (@Surjective ⊓ @Q) q := ⟨inferInstance, IsZariskiLocalAtSource.sigmaDesc 𝒰.map_prop⟩
+  refine of_pullback_snd_of_descendsAlong hq <|
+    IsZariskiLocalAtTarget.of_openCover (sigmaOpenCover 𝒰.X) fun (i : 𝒰.I₀) ↦ ?_
+  -- Over the open piece `Uᵢ` of `∐ Uᵢ`, the base change along `q` is the base change to `Uᵢ`.
+  have hpb := (IsPullback.of_hasPullback (pullback.snd g q) (Sigma.ι 𝒰.X i)).paste_horiz
+    (IsPullback.of_hasPullback g q)
+  rw [show Sigma.ι 𝒰.X i ≫ q = 𝒰.f i from Sigma.ι_comp_desc _ _] at hpb
+  have key : P (pullback.snd (pullback.snd g q) (Sigma.ι 𝒰.X i)) := by
+    rw [← hpb.isoPullback_hom_snd, P.cancel_left_of_respectsIso]
+    exact h i
+  -- The goal is `key` up to unfolding: `Scheme.Cover.pullbackHom` is the second projection, and
+  -- the member `(sigmaOpenCover 𝒰.X).f i` is `Sigma.ι 𝒰.X i` (`sigmaOpenCover_f`, proved by
+  -- `rfl`). That lemma cannot be used by `rw` here, because the index of the open cover only
+  -- agrees with `𝒰.I₀` up to unfolding, so the motive would not typecheck.
+  exact key
+
 /-- **Descent along fppf covering families.** Let `P` be a property of morphisms of schemes which
 is local on the target and descends along surjective, flat morphisms locally of finite
 presentation. If the base changes of `g : X ⟶ S` to the members of an fppf cover of `S` have `P`,
@@ -96,24 +123,14 @@ theorem of_pullback_snd_of_fppfCover {P : MorphismProperty Scheme.{u}} [IsZarisk
     HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
   have : IsZariskiLocalAtSource @LocallyOfFinitePresentation.{u} :=
     HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.FinitePresentation)
+  have : IsZariskiLocalAtSource
+      (@Flat ⊓ @LocallyOfFinitePresentation : MorphismProperty Scheme.{u}) :=
+    IsLocalAtSource.inf _ _
+  have : P.DescendsAlong (@Surjective ⊓ (@Flat ⊓ @LocallyOfFinitePresentation)) :=
+    (inf_assoc (@Surjective : MorphismProperty Scheme.{u}) @Flat @LocallyOfFinitePresentation) ▸
+      inferInstance
   -- `Scheme.fppfPrecoverage` is the precoverage of jointly surjective families of flat morphisms
   -- locally of finite presentation.
-  let 𝒱 : Scheme.Cover.{u} (Scheme.precoverage (@Flat ⊓ @LocallyOfFinitePresentation)) S := 𝒰
-  -- The members of the cover assemble into a single fppf covering `q : ∐ Uᵢ ⟶ S`.
-  let q : ∐ 𝒰.X ⟶ S := Sigma.desc 𝒰.f
-  have hq : (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation : MorphismProperty Scheme.{u}) q :=
-    ⟨⟨Surjective.sigmaDesc_of_union_range_eq_univ (Set.eq_univ_of_forall fun s ↦
-        Set.mem_iUnion.2 (let ⟨i, x, hx⟩ := 𝒱.exists_eq s; ⟨i, x, hx⟩)),
-      IsZariskiLocalAtSource.sigmaDesc fun i ↦ (𝒱.map_prop i).1⟩,
-      IsZariskiLocalAtSource.sigmaDesc fun i ↦ (𝒱.map_prop i).2⟩
-  refine of_pullback_snd_of_descendsAlong hq <|
-    IsZariskiLocalAtTarget.of_openCover (sigmaOpenCover 𝒰.X) fun i ↦ ?_
-  -- Over the open piece `Uᵢ` of `∐ Uᵢ`, the base change along `q` is the base change to `Uᵢ`.
-  have hpb := (IsPullback.of_hasPullback (pullback.snd g q) (Sigma.ι 𝒰.X i)).paste_horiz
-    (IsPullback.of_hasPullback g q)
-  rw [show Sigma.ι 𝒰.X i ≫ q = 𝒰.f i from Sigma.ι_comp_desc _ _] at hpb
-  change P (pullback.snd (pullback.snd g q) (Sigma.ι 𝒰.X i))
-  rw [← hpb.isoPullback_hom_snd, P.cancel_left_of_respectsIso]
-  exact h i
+  exact of_pullback_snd_of_cover (Q := @Flat ⊓ @LocallyOfFinitePresentation) g 𝒰 h
 
 end CategoryTheory.MorphismProperty

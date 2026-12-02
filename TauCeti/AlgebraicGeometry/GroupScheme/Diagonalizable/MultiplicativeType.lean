@@ -44,7 +44,8 @@ group scheme, a group of multiplicative type is also surjective over the base
 
 * `TauCeti.GroupScheme.IsDiagonalizable`, `TauCeti.GroupScheme.IsSplitTorus`,
   `TauCeti.GroupScheme.IsMultiplicativeType` and `TauCeti.GroupScheme.IsTorus`: the four
-  predicates on group schemes over `S`.
+  predicates on group schemes over `S`, unfolded by `TauCeti.GroupScheme.isDiagonalizable_iff`,
+  `isSplitTorus_iff`, `isMultiplicativeType_iff` and `isTorus_iff`.
 * `TauCeti.GroupScheme.IsMultiplicativeType.baseChange` and
   `TauCeti.GroupScheme.IsTorus.baseChange`: stability under base change.
 * `TauCeti.GroupScheme.isMultiplicativeType_iff_of_cover` and
@@ -94,6 +95,35 @@ members of an fppf cover of `S`. -/
 def IsTorus (G : Grp (Over S)) : Prop :=
   ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S,
     ∀ i, IsSplitTorus ((Over.pullback (𝒰.f i)).mapGrp.obj G)
+
+/-- Unfolding `IsDiagonalizable`: `G` is isomorphic to `D_S(M)` for some finitely generated
+abelian group `M`. -/
+theorem isDiagonalizable_iff {G : Grp (Over S)} :
+    IsDiagonalizable G ↔
+      ∃ (M : Type u) (_ : AddCommGroup M) (_ : AddGroup.FG M), Nonempty (G ≅ diagonalizable S M) :=
+  Iff.rfl
+
+/-- Unfolding `IsSplitTorus`: `G` is isomorphic to `D_S(M)` for some finitely generated free
+abelian group `M`. -/
+theorem isSplitTorus_iff {G : Grp (Over S)} :
+    IsSplitTorus G ↔
+      ∃ (M : Type u) (_ : AddCommGroup M) (_ : AddGroup.FG M), Module.Free ℤ M ∧
+        Nonempty (G ≅ diagonalizable S M) :=
+  Iff.rfl
+
+/-- Unfolding `IsMultiplicativeType`: `G` becomes diagonalizable after base change to the members
+of some fppf cover of `S`. -/
+theorem isMultiplicativeType_iff {G : Grp (Over S)} :
+    IsMultiplicativeType G ↔ ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S,
+      ∀ i, IsDiagonalizable ((Over.pullback (𝒰.f i)).mapGrp.obj G) :=
+  Iff.rfl
+
+/-- Unfolding `IsTorus`: `G` becomes a split torus after base change to the members of some fppf
+cover of `S`. -/
+theorem isTorus_iff {G : Grp (Over S)} :
+    IsTorus G ↔ ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S,
+      ∀ i, IsSplitTorus ((Over.pullback (𝒰.f i)).mapGrp.obj G) :=
+  Iff.rfl
 
 section FppfLocal
 
@@ -295,32 +325,36 @@ theorem isTorus_iff_of_cover (𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S) 
   ⟨fun hG _ ↦ hG.baseChange _,
     exists_cover_of_cover (P := IsSplitTorus) (fun e hG ↦ hG.of_iso e) 𝒰⟩
 
-/-- A property of morphisms, local on the target and satisfying fppf descent, which holds for the
-structure morphism of every `D_T(M)`, holds for the structure morphism of every group of
-multiplicative type. -/
-private theorem IsMultiplicativeType.hom_mem {P : MorphismProperty Scheme.{u}}
+/-- A property of morphisms, local on the target and satisfying fppf descent, holds for the
+structure morphism of `G` if `G` becomes, after base change to the members of an fppf cover, a
+group whose structure morphism has it. -/
+private theorem hom_mem_of_exists_cover {P : MorphismProperty Scheme.{u}}
     [IsZariskiLocalAtTarget P]
     [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)]
-    (hG : IsMultiplicativeType G)
-    (hP : ∀ {T : Scheme.{u}} (M : Type u) [AddCommGroup M] [AddGroup.FG M],
-      P (diagonalizable T M).X.hom) :
-    P G.X.hom :=
-  let ⟨𝒰, h⟩ := hG
-  -- The structure morphism of the base change of `G` along `𝒰.f i` is, by the definition of
-  -- `Over.pullback`, the second projection `pullback.snd G.X.hom (𝒰.f i)`.
-  MorphismProperty.of_pullback_snd_of_fppfCover G.X.hom 𝒰 fun i ↦ (h i).hom_mem hP
+    {R : ∀ {T : Scheme.{u}}, Grp (Over T) → Prop}
+    (hR : ∀ {T : Scheme.{u}} {H : Grp (Over T)}, R H → P H.X.hom)
+    (hG : ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S,
+      ∀ i, R ((Over.pullback (𝒰.f i)).mapGrp.obj G)) :
+    P G.X.hom := by
+  obtain ⟨𝒰, h⟩ := hG
+  refine MorphismProperty.of_pullback_snd_of_fppfCover G.X.hom 𝒰 fun i ↦ ?_
+  have := hR (h i)
+  rw [Functor.mapGrp_obj_X] at this
+  simpa only [Over.pullback_obj_hom] using this
 
 /-- **A group of multiplicative type is affine over the base** (SGA 3, Exp. IX, 2.1 a)). -/
 theorem IsMultiplicativeType.isAffineHom (hG : IsMultiplicativeType G) : IsAffineHom G.X.hom :=
   have := MorphismProperty.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation
     @IsAffineHom.{u}
-  hG.hom_mem (P := @IsAffineHom) fun _ _ _ ↦ inferInstance
+  hom_mem_of_exists_cover (P := @IsAffineHom) (R := IsDiagonalizable)
+    IsDiagonalizable.isAffineHom (isMultiplicativeType_iff.mp hG)
 
 /-- **A group of multiplicative type is flat over the base** (SGA 3, Exp. IX, 2.1 a)). -/
 theorem IsMultiplicativeType.flat (hG : IsMultiplicativeType G) : Flat G.X.hom :=
   have : IsZariskiLocalAtTarget @Flat.{u} :=
     HasRingHomProperty.instIsZariskiLocalAtTarget @Flat
-  hG.hom_mem (P := @Flat) fun _ _ _ ↦ inferInstance
+  hom_mem_of_exists_cover (P := @Flat) (R := IsDiagonalizable) IsDiagonalizable.flat
+    (isMultiplicativeType_iff.mp hG)
 
 /-- **A group of multiplicative type is locally of finite presentation over the base**
 (SGA 3, Exp. IX, 2.1 b)). -/
@@ -328,17 +362,16 @@ theorem IsMultiplicativeType.locallyOfFinitePresentation (hG : IsMultiplicativeT
     LocallyOfFinitePresentation G.X.hom :=
   have : IsZariskiLocalAtTarget @LocallyOfFinitePresentation.{u} :=
     HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyOfFinitePresentation
-  hG.hom_mem (P := @LocallyOfFinitePresentation) fun _ _ _ ↦ inferInstance
+  hom_mem_of_exists_cover (P := @LocallyOfFinitePresentation) (R := IsDiagonalizable)
+    IsDiagonalizable.locallyOfFinitePresentation (isMultiplicativeType_iff.mp hG)
 
 /-- **A torus is smooth over the base** (SGA 3, Exp. IX, 2.1 e)). -/
-theorem IsTorus.smooth (hG : IsTorus G) : Smooth G.X.hom := by
+theorem IsTorus.smooth (hG : IsTorus G) : Smooth G.X.hom :=
   have : IsZariskiLocalAtTarget @Smooth.{u} :=
     HasRingHomProperty.instIsZariskiLocalAtTarget @Smooth
   have := MorphismProperty.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation
     @Smooth.{u}
-  obtain ⟨𝒰, h⟩ := hG
-  -- As in `IsMultiplicativeType.hom_mem`, the structure morphism of the base change of `G` along
-  -- `𝒰.f i` is `pullback.snd G.X.hom (𝒰.f i)` by the definition of `Over.pullback`.
-  exact MorphismProperty.of_pullback_snd_of_fppfCover G.X.hom 𝒰 fun i ↦ (h i).smooth
+  hom_mem_of_exists_cover (P := @Smooth) (R := IsSplitTorus) IsSplitTorus.smooth
+    (isTorus_iff.mp hG)
 
 end TauCeti.GroupScheme
