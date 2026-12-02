@@ -11,8 +11,9 @@ import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
 import Mathlib.Tactic.Linarith
 
 /-!
-# The higher-prime-power remainder of the Riemann zeta logarithmic derivative
+# The Riemann zeta logarithmic derivative in the half-plane of convergence
 
+The logarithmic derivative on `Re s ≥ σ > 1` is bounded in norm by `-Re (ζ′/ζ)(σ)`.
 On the real half-line greater than one, subtracting the prime sum from `-ζ′/ζ` leaves the
 exact geometric higher-prime-power tail.
 -/
@@ -22,6 +23,13 @@ public section
 open Complex DirichletCharacter ArithmeticFunction LSeries
 
 namespace TauCeti
+
+/-- On the half-plane `Re s ≥ σ > 1`, the norm of `ζ′/ζ` is bounded by the negative real
+part of `ζ′/ζ` at `σ`. -/
+theorem norm_logDeriv_riemannZeta_le_of_le_re {s : ℂ} {σ : ℝ}
+    (hσ : 1 < σ) (hs : σ ≤ s.re) : ‖logDeriv riemannZeta s‖ ≤ -(logDeriv riemannZeta σ).re := by
+  simpa only [DirichletCharacter.LFunction_modOne_eq] using
+    (1 : DirichletCharacter ℂ 1).norm_logDeriv_LFunction_le_of_le_re hσ hs
 
 /-- The difference between minus zeta's logarithmic derivative and its prime sum is the
 exact geometric higher-prime-power tail. -/

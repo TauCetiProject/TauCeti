@@ -22,7 +22,7 @@ inside `GL(2, R)`.
 * `TauCeti.JFin_one_eq`: the alternating form `JFin 1` written out.
 * `TauCeti.submatrix_mul_JFin_mul_transpose`: reindexing `M J Mᵀ` along `finSumFinEquiv` gives the
   same product with Mathlib's `Matrix.J`.
-* `TauCeti.mul_JFin_one_mul_transpose_eq_det_smul`: a `2 × 2` matrix `M` satisfies
+* `Matrix.mul_JFin_one_mul_transpose_eq_det_smul`: a `2 × 2` matrix `M` satisfies
   `M J Mᵀ = det(M) J`.
 * `Matrix.SpecialLinearGroup.toGL_mem_GLSymplecticFin`: `SL(2, R)` lies in `Sp(2, R)`.
 -/
@@ -59,7 +59,8 @@ theorem submatrix_mul_JFin_mul_transpose {m : ℕ} (M : Matrix (Fin (m + m)) (Fi
 /-- A `2 × 2` matrix scales the transported alternating form by its determinant:
 `M J Mᵀ = det(M) J`. This is `Matrix.transpose_mul_J_mul_eq_det_smul` read through the
 reindexing. -/
-theorem mul_JFin_one_mul_transpose_eq_det_smul (M : Matrix (Fin (1 + 1)) (Fin (1 + 1)) R) :
+theorem _root_.Matrix.mul_JFin_one_mul_transpose_eq_det_smul
+    (M : Matrix (Fin (1 + 1)) (Fin (1 + 1)) R) :
     M * JFin 1 R * Mᵀ = M.det • JFin 1 R := by
   -- Apply the `Fin 1 ⊕ Fin 1` statement to `Mᵀ` read in those coordinates, then compare both
   -- sides after reindexing along `finSumFinEquiv`.
@@ -80,6 +81,6 @@ theorem _root_.Matrix.SpecialLinearGroup.toGL_mem_GLSymplecticFin
     (g : Matrix.SpecialLinearGroup (Fin 2) R) :
     Matrix.SpecialLinearGroup.toGL g ∈ GLSymplecticFin 1 R := by
   rw [GLSymplecticFin.mem_iff, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
-    mul_JFin_one_mul_transpose_eq_det_smul, g.det_coe, one_smul]
+    Matrix.mul_JFin_one_mul_transpose_eq_det_smul, g.det_coe, one_smul]
 
 end TauCeti

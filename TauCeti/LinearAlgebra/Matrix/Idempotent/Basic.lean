@@ -65,6 +65,8 @@ modules exactly when the matrices are equivalent.
   `Matrix.idempotentEquivalent_self_iff`, `Matrix.idempotentEquivalent_single_one`,
   `Matrix.idempotentEquivalent_fromBlocks_one_sub`: zero matrices, zero-block padding,
   self-equivalence, diagonal matrix units, and `f ⊕ (1 - f) ∼ 1`.
+* `Matrix.isIdempotentElem_diagonal_indicator_one`: the coordinate projector onto the coordinates
+  in a set of indices is idempotent.
 * `IsIdempotentElem.mem_range_vecMulLinear_iff`: the range of an idempotent matrix consists of its
   fixed row vectors.
 * `Matrix.BlockTriangular.bijOn_range_blockDiagonalPart`: a block triangular idempotent matrix
@@ -118,6 +120,16 @@ theorem IsIdempotentElem.matrix_map_piSingle {J : Type*} [DecidableEq J] {R : J 
   simpa using he.matrix_map (NonUnitalRingHom.single R j)
 
 end NonUnitalNonAssocSemiring
+
+/-- The coordinate projector `diagonal (s.indicator 1)`, with diagonal entries `1` at the indices
+in `s` and `0` elsewhere, is idempotent. -/
+theorem Matrix.isIdempotentElem_diagonal_indicator_one {A ι : Type*} [NonAssocSemiring A]
+    [Fintype ι] [DecidableEq ι] (s : Set ι) :
+    IsIdempotentElem (diagonal (s.indicator 1) : Matrix ι ι A) := by
+  rw [IsIdempotentElem, diagonal_mul_diagonal]
+  congr 1
+  ext i
+  by_cases hi : i ∈ s <;> simp [hi]
 
 section Idempotent
 

@@ -14,8 +14,8 @@ Mathlib characterises equality of complex exponentials by `Complex.exp_eq_exp_if
 `exp x = exp y` if and only if `x - y ∈ 2 π i ℤ`. This file records the forms of the sufficient
 condition used for the factors `exp (π i x)` of theta series and modular forms, where the
 period is `2` in the variable `x`, and for the additive character `e(x) = exp (2 π i x)`, where
-the period is `1`. Conversely, if `exp (π x i)` is an integer for a real number `x`, then `x` is
-an integer, and the parity of `x` is the sign of `exp (π x i)`.
+the period is `1`. Conversely, if `exp (π x i)` is real for a real number `x`, then `x` is an
+integer, and the parity of `x` is the sign of `exp (π x i)`.
 
 Two logarithms of the same number differ by `2 π i k` for an integer `k`, so dividing them by
 `2 π i` and using them as coefficients of a vector `v` changes the result by `k • v`. Near
@@ -26,7 +26,8 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
 
 * `Complex.exp_pi_mul_I_mul_eq_of_sub_eq`: `exp (π i a) = exp (π i b)` whenever `a - b` is an
   even integer.
-* `Complex.exists_int_eq_of_exp_pi_mul_I_eq`: if `exp (π x i)` is an integer for real `x`, then
+* `Complex.neg_one_zpow_eq_exp_intCast_mul_pi_mul_I`: `(-1) ^ n = exp (n π i)` for an integer `n`.
+* `Complex.exists_int_eq_of_exp_pi_mul_I_eq`: if `exp (π x i)` is real for real `x`, then
   `x` is an integer `k` and `exp (π x i) = (-1) ^ k`.
 * `Complex.exp_two_pi_mul_I_mul_add_intCast`: `exp (2 π i (z + k)) = exp (2 π i z)` for an
   integer `k`.
@@ -38,11 +39,13 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
 * `Complex.exp_neg_two_pi_mul_I_mul_eq_one_iff`: `exp (-2 π i z) = 1` iff `z` is an integer.
 * `Complex.exp_neg_two_pi_mul_I_mul_ne_one_of_im_ne_zero`,
   `Complex.exp_neg_two_pi_mul_I_mul_ne_one_of_re_mem_Ioo`,
-  `Complex.exp_neg_two_pi_mul_I_mul_intCast_add_ne_one_of_norm_lt_one`: pole-exclusion lemmas for
-  `exp (-2 π i z) - 1` off the real axis, strictly between integers, and near an integer.
+  `Complex.exp_neg_two_pi_mul_I_mul_intCast_add_ne_one_of_abs_re_lt_one`: pole-exclusion lemmas
+  for `exp (-2 π i z) - 1` off the real axis, strictly between integers, and near an integer.
 * `Complex.exp_two_pi_mul_I_mul_pow`: `(exp (2π i a)) ^ n = exp (2π i n a)` for `a : ℂ` and `n : ℕ`.
 * `Complex.norm_exp_two_pi_mul_I_mul_ofReal`: `‖exp (2 π i x)‖ = 1` for real `x`.
 * `Complex.norm_exp_two_pi_mul_ofReal_mul_I`: the same with the factors ordered `2 π x i`.
+* `Complex.exp_two_pi_mul_I_mul_ofReal_eq_one_iff`: `exp (2 π i x) = 1` for real `x` if and
+  only if `x` is an integer.
 * `Complex.exists_div_two_pi_I_smul_eq_add_zsmul`: if `exp a = exp b`, then
   `(a / 2πi) • v = (b / 2πi) • v + k • v` for an integer `k`.
 * `Complex.exp_log_add_inv_mul_log_div_pow`: `exp (log z₀ + (1 / m) log (t / z₀ ^ m))` is an
@@ -62,12 +65,16 @@ theorem exp_pi_mul_I_mul_eq_of_sub_eq {a b : ℂ} {m : ℤ} (h : a - b = 2 * m) 
     cexp (π * I * a) = cexp (π * I * b) :=
   exp_eq_exp_iff_exists_int.mpr ⟨m, by linear_combination (π * I) * h⟩
 
-/-- If `exp (π x i)` is an integer `u` for a real number `x`, then `x` is an integer `k` with
+/-- The sign `(-1) ^ n` as an exponential: `(-1) ^ n = exp (n π i)` for an integer `n`. -/
+theorem neg_one_zpow_eq_exp_intCast_mul_pi_mul_I (n : ℤ) : (-1 : ℂ) ^ n = cexp (n * (π * I)) := by
+  rw [exp_intCast_mul, exp_pi_mul_I]
+
+/-- If `exp (π x i)` is a real number `u` for a real number `x`, then `x` is an integer `k` with
 `(-1) ^ k = u`. -/
-theorem exists_int_eq_of_exp_pi_mul_I_eq {x : ℝ} {u : ℤ} (h : cexp (↑(π * x) * I) = u) :
-    ∃ k : ℤ, x = k ∧ (k.negOnePow : ℤ) = u := by
+theorem exists_int_eq_of_exp_pi_mul_I_eq {x u : ℝ} (h : cexp (↑(π * x) * I) = u) :
+    ∃ k : ℤ, x = k ∧ ((k.negOnePow : ℤ) : ℝ) = u := by
   have hsin : Real.sin (π * x) = 0 := by
-    rw [← exp_ofReal_mul_I_im, h, intCast_im]
+    rw [← exp_ofReal_mul_I_im, h, ofReal_im]
   obtain ⟨k, hk⟩ := Real.sin_eq_zero_iff.1 hsin
   have hx : x = k := by
     have := Real.pi_pos.ne'
@@ -135,17 +142,16 @@ theorem exp_neg_two_pi_mul_I_mul_ne_one_of_re_mem_Ioo {z : ℂ} (j : ℤ)
   have : m < j + 1 := by exact_mod_cast h2
   omega
 
-/-- If `0 < ‖w‖ < 1`, `w` cannot be a nonzero integer, so `exp (-2 π i (k + w)) ≠ 1`. -/
-theorem exp_neg_two_pi_mul_I_mul_intCast_add_ne_one_of_norm_lt_one (k : ℤ) {w : ℂ}
-    (hw0 : 0 < ‖w‖) (hw1 : ‖w‖ < 1) : cexp (-2 * π * I * ((k : ℂ) + w)) ≠ 1 := by
+/-- If `w ≠ 0` and `|Re w| < 1`, then `w` is not an integer, so `exp (-2 π i (k + w)) ≠ 1`. In
+particular this holds for `0 < ‖w‖ < 1`. -/
+theorem exp_neg_two_pi_mul_I_mul_intCast_add_ne_one_of_abs_re_lt_one (k : ℤ) {w : ℂ}
+    (hw0 : w ≠ 0) (hw1 : |w.re| < 1) : cexp (-2 * π * I * ((k : ℂ) + w)) ≠ 1 := by
   simp only [add_comm (k : ℂ), neg_mul, exp_neg_two_pi_mul_I_mul_add_intCast]
   simp only [← neg_mul]
   intro h
   obtain ⟨m, rfl⟩ := exp_neg_two_pi_mul_I_mul_eq_one_iff.mp h
-  rw [norm_intCast] at hw0 hw1
-  have : (0 : ℤ) < |m| := by exact_mod_cast hw0
-  have : |m| < (1 : ℤ) := by exact_mod_cast hw1
-  omega
+  rw [intCast_re] at hw1
+  exact hw0 (by exact_mod_cast Int.abs_lt_one_iff.mp (by exact_mod_cast hw1))
 
 /-- Raising `e^{2π i a}` to a natural power `n` multiplies the exponent by `n`. -/
 theorem exp_two_pi_mul_I_mul_pow (a : ℂ) (n : ℕ) :
@@ -163,6 +169,12 @@ theorem norm_exp_two_pi_mul_I_mul_ofReal (x : ℝ) : ‖cexp (2 * π * I * x)‖
 the order of the holonomies `exp (2 π θ i)` of flat lines. -/
 theorem norm_exp_two_pi_mul_ofReal_mul_I (x : ℝ) : ‖cexp (2 * π * x * I)‖ = 1 := by
   rw [mul_right_comm, norm_exp_two_pi_mul_I_mul_ofReal]
+
+/-- `exp (2 π i x) = 1` for real `x` if and only if `x` is an integer. -/
+theorem exp_two_pi_mul_I_mul_ofReal_eq_one_iff (x : ℝ) :
+    cexp (2 * π * I * x) = 1 ↔ ∃ n : ℤ, x = n := by
+  rw [exp_two_pi_mul_I_mul_eq_one_iff (z := (x : ℂ))]
+  exact_mod_cast Iff.rfl
 
 /-- Two logarithms of the same number, divided by `2πi`, differ by an integer; so the vectors
 `(a / 2πi) • v` and `(b / 2πi) • v` differ by an integer multiple of `v`. -/

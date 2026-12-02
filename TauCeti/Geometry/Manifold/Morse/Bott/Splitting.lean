@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Spectral.Relative
 public import TauCeti.Geometry.Manifold.Morse.Bott.Index.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.Basic
+import TauCeti.LinearAlgebra.Projection
 import TauCeti.Topology.VectorBundle.Riemannian.FiniteDimensional
 
 /-!
@@ -71,7 +72,10 @@ In the namespace `TauCeti.SmoothEmbedding`:
 * `IsNondegenerateCriticalSubmanifold.negativeNormalProjection`: the projection onto the negative
   normal space along the positive one, along which the normal Hessian and the fibre metric split
   (`normalHessian_apply_eq_normalHessian_negativeNormalProjection_add` and
-  `inner_eq_inner_negativeNormalProjection_add`, in the same namespace).
+  `inner_eq_inner_negativeNormalProjection_add`, in the same namespace). Shrinking the positive
+  component of a normal vector, in particular projecting it onto the negative normal space, does
+  not raise the normal Hessian (`normalHessian_negativeNormalProjection_add_smul_apply_self_le`
+  and `normalHessian_negativeNormalProjection_apply_self_le`).
 * `IsNondegenerateCriticalSubmanifold.finrank_negativeNormalSpace` and
   `IsNondegenerateCriticalSubmanifold.finrank_positiveNormalSpace`: their dimensions are the
   Morse indices of `f` and of `-f`.
@@ -376,10 +380,8 @@ positive normal space. -/
 theorem negativeNormalProjection_apply_eq_of_mem_of_sub_mem {s : S}
     {v x : i.isImmersion.NormalSpace s hn}
     (hx : x ∈ h.negativeNormalSpace hn g s) (hvx : v - x ∈ h.positiveNormalSpace hn g s) :
-    h.negativeNormalProjection hn g s v = x := by
-  conv_lhs => rw [← add_sub_cancel x v]
-  rw [map_add, h.negativeNormalProjection_apply_of_mem hn g hx,
-    h.negativeNormalProjection_apply_eq_zero_of_mem hn g hvx, add_zero]
+    h.negativeNormalProjection hn g s v = x :=
+  Submodule.projection_apply_eq_of_mem_of_sub_mem _ hx hvx
 
 /-- **The normal Hessian splits along the negative and positive normal spaces**: it is the sum of
 its values on the negative components and on the positive components, the cross terms vanishing
@@ -400,6 +402,71 @@ theorem normalHessian_apply_eq_normalHessian_negativeNormalProjection_add {s : S
   conv_lhs => rw [← add_sub_cancel (P v) v, ← add_sub_cancel (P w) w]
   simp only [map_add, LinearMap.add_apply, h₁, h₂]
   ring
+
+/-- **Shrinking the positive component does not raise the normal Hessian.** For every normal
+vector `w` and every `τ` with `τ² ≤ 1`, the vector `P⁻ w + τ (w - P⁻ w)`, whose negative component
+is that of `w` and whose positive component is `τ` times that of `w`, has normal Hessian at most
+`Hessₛ (w, w)`. -/
+theorem normalHessian_negativeNormalProjection_add_smul_apply_self_le {s : S} {τ : ℝ}
+    (hτ : τ ^ 2 ≤ 1) (w : i.isImmersion.NormalSpace s hn) :
+    h.normalHessian hn s
+        (h.negativeNormalProjection hn g s w + τ • (w - h.negativeNormalProjection hn g s w))
+        (h.negativeNormalProjection hn g s w + τ • (w - h.negativeNormalProjection hn g s w)) ≤
+      h.normalHessian hn s w w := by
+  set a := h.negativeNormalProjection hn g s w
+  -- The cross terms vanish: the two components are orthogonal for the normal Hessian.
+  have h₁ : h.normalHessian hn s a (w - a) = 0 :=
+    h.normalHessian_eq_zero_of_mem_negativeNormalSpace hn g
+      (h.negativeNormalProjection_apply_mem hn g w)
+      (h.sub_negativeNormalProjection_apply_mem hn g w)
+  have h₂ : h.normalHessian hn s (w - a) a = 0 := by
+    rw [(h.isSymm_normalHessian hn s).eq]
+    exact h₁
+  have hpos : 0 ≤ h.normalHessian hn s (w - a) (w - a) :=
+    h.normalHessian_apply_self_nonneg_of_mem_positiveNormalSpace hn g
+      (h.sub_negativeNormalProjection_apply_mem hn g w)
+  have hsplit := h.normalHessian_apply_eq_normalHessian_negativeNormalProjection_add hn g w w
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, h₁, h₂,
+    mul_zero, add_zero, zero_add]
+  nlinarith
+
+/-- **Projecting onto the negative normal space does not raise the normal Hessian.** -/
+theorem normalHessian_negativeNormalProjection_apply_self_le {s : S}
+    (w : i.isImmersion.NormalSpace s hn) :
+    h.normalHessian hn s (h.negativeNormalProjection hn g s w)
+        (h.negativeNormalProjection hn g s w) ≤ h.normalHessian hn s w w := by
+  simpa using h.normalHessian_negativeNormalProjection_add_smul_apply_self_le hn g
+    (τ := 0) (by norm_num) w
+
+/-- Rescaling the negative and positive components of a normal vector by `a` and `b` rescales
+their normal Hessians by `a ^ 2` and `b ^ 2`, and these add up to the normal Hessian of the
+rescaled vector. -/
+theorem normalHessian_smul_add_smul {s : S} (a b : ℝ) (w : i.isImmersion.NormalSpace s hn) :
+    h.normalHessian hn s (a • h.negativeNormalProjection hn g s w +
+        b • (w - h.negativeNormalProjection hn g s w))
+      (a • h.negativeNormalProjection hn g s w + b • (w - h.negativeNormalProjection hn g s w)) =
+      a ^ 2 * h.normalHessian hn s (h.negativeNormalProjection hn g s w)
+          (h.negativeNormalProjection hn g s w) +
+        b ^ 2 * h.normalHessian hn s (w - h.negativeNormalProjection hn g s w)
+          (w - h.negativeNormalProjection hn g s w) := by
+  have hu := h.negativeNormalProjection_apply_mem hn g w
+  have hr := h.sub_negativeNormalProjection_apply_mem hn g w
+  have h₁ := h.normalHessian_eq_zero_of_mem_negativeNormalSpace hn g hu hr
+  have h₂ := h.normalHessian_eq_zero_of_mem_negativeNormalSpace hn g hu hr
+  rw [(h.isSymm_normalHessian hn s).eq] at h₂
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, h₁, h₂]
+  ring
+
+/-- The normal Hessian of the negative component of a normal vector is at most that of the
+vector: the components are orthogonal for the normal Hessian, which is nonnegative on the positive
+normal space. -/
+theorem normalHessian_apply_self_negativeNormalProjection_le {s : S}
+    (w : i.isImmersion.NormalSpace s hn) :
+    h.normalHessian hn s (h.negativeNormalProjection hn g s w)
+      (h.negativeNormalProjection hn g s w) ≤ h.normalHessian hn s w w := by
+  rw [h.normalHessian_apply_eq_normalHessian_negativeNormalProjection_add hn g w w]
+  linarith [h.normalHessian_apply_self_nonneg_of_mem_positiveNormalSpace hn g
+    (h.sub_negativeNormalProjection_apply_mem hn g w)]
 
 /-- **The fibre metric splits along the negative and positive normal spaces**: it is the sum of
 its values on the negative components and on the positive components, the cross terms vanishing

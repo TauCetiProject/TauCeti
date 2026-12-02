@@ -45,6 +45,10 @@ No normalization `‖1‖ = 1` of the norm is assumed.
 * `TauCeti.Contour.Cycle.integral_resolvent`: `∫_Γ (z1 - a)⁻¹ dz = 2πi · 1`.
 * `TauCeti.Contour.Cycle.integral_pow_smul_resolvent`: `∫_Γ zⁿ (z1 - a)⁻¹ dz = 2πi · aⁿ`.
 * `TauCeti.Contour.Cycle.integral_eval_smul_resolvent`: `∫_Γ p(z) (z1 - a)⁻¹ dz = 2πi · p(a)`.
+* `TauCeti.circleIntegral_pow_smul_resolvent` and
+  `TauCeti.circleIntegral_pow_succ_smul_resolvent_sq`: over a circle `|z| = R` enclosing the
+  spectrum, `∮ zⁿ (z1 - a)⁻¹ dz = 2πi · aⁿ` and, integrating by parts,
+  `∮ zⁿ⁺¹ (z1 - a)⁻² dz = 2πi (n + 1) · aⁿ`.
 * `TauCeti.Contour.Cycle.integral_smul_resolvent_mul_integral_smul_resolvent`: multiplicativity
   over nested cycles.
 * `Commute.integral_smul_resolvent_right`: elements commuting with `a` commute with the resolvent
@@ -346,3 +350,48 @@ theorem Commute.integral_smul_resolvent_right {A : Type*} [NormedRing A] [Normed
   rw [Commute, SemiconjBy, ← hl, ← hr]
   exact Cycle.integral_congr fun z _ ↦ by
     rw [mul_smul_comm, smul_mul_assoc, (hb.resolvent_right z).eq]
+
+namespace TauCeti
+
+variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A] {a : A}
+
+/-- **The resolvent integral of a power over a circle.** If the spectrum of `a` lies in the open
+disc of radius `R` about `0`, then `∮_{|z| = R} zⁿ (z1 - a)⁻¹ dz = 2πi · aⁿ`. -/
+theorem circleIntegral_pow_smul_resolvent {R : ℝ} (hR : spectrum ℂ a ⊆ ball 0 R) (n : ℕ) :
+    (∮ z in C(0, R), z ^ n • resolvent a z) = (2 * π * I) • a ^ n := by
+  rw [← Contour.Cycle.integral_circleCycle]
+  refine Contour.Cycle.integral_pow_smul_resolvent ?_ (fun z hz ↦ ?_) n
+  · rw [Contour.Cycle.isIn_iff, Contour.Cycle.trace_circleCycle]
+    exact spectrum.sphere_subset_resolventSet hR (le_abs_self R)
+  · exact Contour.Cycle.windingNumber_circleCycle_eq_one_of_dist_lt (hR hz)
+
+/-- **The squared-resolvent integral of a power over a circle.** If the spectrum of `a` lies in
+the open disc of radius `R` about `0`, then
+`∮_{|z| = R} zⁿ⁺¹ (z1 - a)⁻² dz = 2πi (n + 1) · aⁿ`. This is `circleIntegral_pow_smul_resolvent`
+integrated by parts, since `z ↦ -(z1 - a)⁻²` is the derivative of the resolvent. -/
+theorem circleIntegral_pow_succ_smul_resolvent_sq {R : ℝ} (hR : spectrum ℂ a ⊆ ball 0 R)
+    (n : ℕ) :
+    (∮ z in C(0, R), z ^ (n + 1) • resolvent a z ^ 2) = (2 * π * I * (n + 1)) • a ^ n := by
+  have hS : sphere (0 : ℂ) |R| ⊆ resolventSet ℂ a :=
+    spectrum.sphere_subset_resolventSet hR (le_abs_self R)
+  have hres : ContinuousOn (resolvent a) (sphere (0 : ℂ) |R|) :=
+    (spectrum.differentiableOn_resolvent a).continuousOn.mono hS
+  -- The integrand is `(n + 1) zⁿ (z1 - a)⁻¹` minus the derivative of `zⁿ⁺¹ (z1 - a)⁻¹`.
+  have hderiv : (∮ z in C(0, R),
+      (((n + 1 : ℂ) * z ^ n) • resolvent a z - z ^ (n + 1) • resolvent a z ^ 2)) = 0 :=
+    circleIntegral.integral_eq_zero_of_hasDerivWithinAt' fun z hz ↦ by
+      convert ((hasDerivAt_pow (n + 1) z).smul
+        (spectrum.hasDerivAt_resolvent_const_left (hS hz))).hasDerivWithinAt using 1
+      simp only [Nat.cast_add, Nat.cast_one, add_tsub_cancel_right, smul_neg]
+      abel
+  rw [circleIntegral.integral_sub (f := fun z ↦ ((n + 1 : ℂ) * z ^ n) • resolvent a z)
+    (g := fun z ↦ z ^ (n + 1) • resolvent a z ^ 2)
+    (((continuous_const.mul (continuous_pow n)).continuousOn.smul hres).circleIntegrable')
+    (((continuous_pow (n + 1)).continuousOn.smul (hres.pow 2)).circleIntegrable'),
+    sub_eq_zero] at hderiv
+  rw [← hderiv]
+  simp_rw [mul_smul]
+  rw [circleIntegral.integral_smul, circleIntegral_pow_smul_resolvent hR]
+  module
+
+end TauCeti

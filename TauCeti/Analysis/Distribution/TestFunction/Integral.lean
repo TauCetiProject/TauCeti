@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.Topology.ContinuousMap.CompactlySupported
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import Mathlib.MeasureTheory.Integral.CompactlySupported
 import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.MeasureTheory.Function.Holder
@@ -65,6 +66,8 @@ by these integrals.
 * `TestFunction.norm_integral_le_measureReal_mul_norm`: `‖∫ φ dν‖ ≤ ν(K) ‖φ‖_∞` for a test
   function `φ` supported in a compact `K ⊆ Ω`.
 
+* `TestFunction.integrable_subtype`: a test function on `Ω` is integrable against every measure
+  on `Ω` that is finite on compact sets.
 * `TestFunction.integrable_bilin_subtype`: `x ↦ B (φ x) (g x)` is integrable for `g` locally
   integrable for a measure on `Ω`.
 
@@ -72,6 +75,12 @@ by these integrals.
   right-hand side `-(f + ∑ᵢⱼ Gᵢⱼ)` of a weak derivative equation.
 
 * `TestFunction.integral_smul_congr_of_eqOn`: `∫ φ • g₁ ∂μ = ∫ φ • g₂ ∂μ` whenever `g₁ = g₂` on `Ω`.
+
+* `TestFunction.integralAgainstBilinCLM_congr_ae`: Mathlib's pairing
+  `TestFunction.integralAgainstBilinCLM B μ g` only depends on `g` almost everywhere on `Ω`.
+
+* `TestFunction.integrable_smul_of_continuousOn`: `x ↦ φ x • f x` is integrable for `f` continuous
+  on a set containing the support of `φ`.
 
 * `TestFunction.integrable_inner_subtype`: the pairing `⟪φ x, v x⟫` of a test vector field with a
   locally integrable field is integrable.
@@ -165,6 +174,12 @@ theorem norm_integral_le_measureReal_mul_norm (φ : 𝓓(Ω, F)) {K : Set E} (hK
   exact norm_setIntegral_le_of_norm_le_const hK'.measure_lt_top fun x _ => by
     simpa using (φ : E →ᵇ F).norm_coe_le_norm x
 
+/-- A test function on `Ω` is integrable against every measure on the subspace `Ω` that is finite
+on compact sets. -/
+theorem integrable_subtype [OpensMeasurableSpace E] (φ : 𝓓^{n}(Ω, F)) {ν : Measure Ω}
+    [IsFiniteMeasureOnCompacts ν] : Integrable (fun x : Ω => φ x) ν :=
+  φ.toCompactlySupportedContinuousMap.integrable
+
 /-- A test function on `Ω` pairs integrably, through a continuous bilinear map `B`, with every
 function `g` that is locally integrable for a measure on the subspace `Ω`. -/
 theorem integrable_bilin_subtype [OpensMeasurableSpace E] {F₂ F₃ : Type*} [NormedAddCommGroup F₂]
@@ -210,6 +225,40 @@ theorem integral_smul_congr_of_eqOn (φ : 𝓓^{n}(Ω, ℝ)) {μ : Measure E} {g
   by_cases hx : x ∈ (Ω : Set E)
   · simp only [h hx]
   · simp [φ.zero_on_compl hx]
+
+section CongrAE
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [Algebra ℝ 𝕜] [NormedSpace 𝕜 F]
+  [IsScalarTower ℝ 𝕜 F] {F₂ F₃ : Type*} [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂]
+  [NormedAddCommGroup F₃] [NormedSpace 𝕜 F₃] [NormedSpace ℝ F₃] [IsScalarTower ℝ 𝕜 F₃]
+
+/-- Integration against a function `g` through a continuous bilinear map `B` only depends on `g`
+almost everywhere on `Ω`. This is Mathlib's `Distribution.ofFun_congr_ae` for the general pairing
+`TestFunction.integralAgainstBilinCLM`. -/
+theorem integralAgainstBilinCLM_congr_ae [OpensMeasurableSpace E] (B : F →L[𝕜] F₂ →L[𝕜] F₃)
+    {μ : Measure E} {g₁ g₂ : E → F₂} (h : g₁ =ᵐ[μ.restrict Ω] g₂) :
+    (integralAgainstBilinCLM B μ g₁ : 𝓓^{n}(Ω, F) →L[𝕜] F₃) = integralAgainstBilinCLM B μ g₂ := by
+  by_cases hg : LocallyIntegrableOn g₁ Ω μ
+  · ext φ
+    rw [integralAgainstBilinCLM_eq_integral hg, integralAgainstBilinCLM_eq_integral (hg.congr h)]
+    refine integral_congr_ae ?_
+    filter_upwards [(ae_restrict_iff' Ω.isOpen.measurableSet).1 h] with x hx
+    by_cases hxΩ : x ∈ (Ω : Set E)
+    · rw [hx hxΩ]
+    · simp [φ.zero_on_compl hxΩ]
+  · rw [integralAgainstBilinCLM_eq_zero hg,
+      integralAgainstBilinCLM_eq_zero fun h' ↦ hg (h'.congr h.symm)]
+
+end CongrAE
+
+/-- A real test function times a function continuous on a set containing its support is integrable
+for a measure finite on compact sets. -/
+theorem integrable_smul_of_continuousOn [OpensMeasurableSpace E] (φ : 𝓓^{n}(Ω, ℝ))
+    {μ : Measure E} [IsFiniteMeasureOnCompacts μ] {f : E → F} {U : Set E} (hf : ContinuousOn f U)
+    (hφ : tsupport φ ⊆ U) : Integrable (fun x => φ x • f x) μ :=
+  ((φ.continuous.continuousOn.smul (hf.mono hφ)).integrableOn_compact
+    φ.hasCompactSupport.isCompact).integrable_of_forall_notMem_eq_zero
+    fun x hx => by simp [image_eq_zero_of_notMem_tsupport hx]
 
 section InnerPairing
 

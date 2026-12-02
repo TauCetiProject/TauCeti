@@ -207,6 +207,14 @@ module-topology goal in every file that transitively imports this one, each atte
 search for `IsTateRing`, `BaireSpace` and `Module.Finite`. Call it explicitly, as
 `have := IsTateRing.isModuleTopology (A := A) (M := M)`.
 
+For a finite complete normed module with continuous scalar action, import
+`Mathlib.Analysis.Normed.Group.Uniform` and `Mathlib.Topology.Baire.CompleteMetrizable`
+to supply the topological additive group and Baire hypotheses by instance.
+After obtaining the witness as above, `eq_moduleTopology A M` identifies the norm topology
+with `moduleTopology A M`. This is the topology comparison used in Johansson–Newton,
+*Extended eigenvarieties for overconvergent cohomology*, §2.1; see also Bosch–Güntzer–Remmert,
+*Non-Archimedean Analysis*, §3.7.3.
+
 The **continuity conjunct** of Wedhorn Proposition 6.18(2) is the immediate consequence: with that
 in scope, `IsModuleTopology.continuous_of_linearMap f` gives `Continuous f` for every linear
 `f : M →ₗ[A] N` into every topological `A`-module `N`, with no continuity hypothesis on `f` —

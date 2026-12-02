@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Category.ModuleCat.RepresentationFinite
 public import TauCeti.RepresentationTheory.Quiver.Representation.FiniteDimensional
 public import TauCeti.RepresentationTheory.Quiver.FiniteRepType.Gabriel
 import TauCeti.CategoryTheory.Preadditive.Indecomposable
-import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 
 /-!
 # Finite representation type of a quiver and of its path algebra
@@ -51,26 +50,15 @@ theorem isFiniteRepType_iff_isRepresentationFinite_pathAlgebra :
     IsFiniteRepType.{u, v, w, t} k Q ↔ IsRepresentationFinite.{t} (pathAlgebra k Q) := by
   let E := quiverRepEquivalence.{u, v, w, t} k Q
   let P : ObjectProperty (ModuleCat.{t} (pathAlgebra k Q)) :=
-    fun M ↦ Module.Finite (pathAlgebra k Q) M ∧ Indecomposable M
+    fun M ↦ Module.Finite (pathAlgebra k Q) M
   have : P.IsClosedUnderIsomorphisms :=
-    ⟨fun e h ↦ have := h.1; ⟨Module.Finite.equiv e.toLinearEquiv, h.2.of_iso e⟩⟩
-  have h : P.inverseImage E.functor = fun M ↦ IsFinDim k Q M ∧ Indecomposable M := by
-    funext M
-    apply propext
-    constructor
-    · rintro ⟨hfin, hI⟩
-      have : Module.Finite k (E.functor.obj M) := Module.Finite.trans (pathAlgebra k Q) _
-      have hF := isFinDim_quiverRepFunctor_obj k Q (E.functor.obj M) inferInstance
-      rw [← quiverRepEquivalence_inverse] at hF
-      exact ⟨hF.of_iso (E.unitIso.app M).symm,
-        (E.inverse.indecomposable_obj_of_map_bijective hI
-          (E.fullyFaithfulInverse.map_bijective _ _)).of_iso (E.unitIso.app M).symm⟩
-    · rintro ⟨hM, hI⟩
-      exact ⟨module_finite_pathAlgebra_quiverRepEquivalenceFunctorObj_of_isFinDim k Q M hM,
-        E.functor.indecomposable_obj_of_map_bijective hI
-          (E.fullyFaithfulFunctor.map_bijective _ _)⟩
+    ⟨fun e (h : Module.Finite _ _) ↦ Module.Finite.equiv e.toLinearEquiv⟩
+  have hfin (M : QuiverRep.{u, v, w, t} k Q) : P (E.functor.obj M) ↔ IsFinDim k Q M := by
+    dsimp only [P]
+    rw [← isFinDim_quiverRepFunctor_obj_iff, ← quiverRepEquivalence_inverse]
+    exact ⟨fun hF ↦ hF.of_iso (E.unitIso.app M).symm, fun hM ↦ hM.of_iso (E.unitIso.app M)⟩
   rw [isFiniteRepType_iff, isRepresentationFinite_iff]
-  exact (E.congrFullSubcategory h).skeletonIsoCat.objEquiv.finite_iff
+  exact (E.indecomposableEquivalence hfin).skeletonIsoCat.objEquiv.finite_iff
 
 /-- **Gabriel's theorem for path algebras.** For a finite connected quiver with finitely many paths,
 the path algebra is representation-finite exactly when the Tits form is positive definite. -/

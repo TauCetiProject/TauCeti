@@ -13,6 +13,7 @@ import TauCeti.NumberTheory.LocalField.MassFormula.Fibre
 import TauCeti.NumberTheory.LocalField.RootCount.Ball
 import TauCeti.RingTheory.DiscreteValuationRing.RootPartition
 import TauCeti.RingTheory.DiscreteValuationRing.Sphere
+import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
 
 /-!
 # The integral of the root count
@@ -213,7 +214,7 @@ theorem lintegral_rootCount_eq_of_measure_eq
       ((IntermediateField.isTotallyRamified_iff L).1 hL'.2).inertiaDegree_eq_one, pow_one]
   have hmass := card_finset_div_pow_of_addVal_eq_biUnion hr1 C hcover hdisj
   rw [hq] at hmass
-  have hq0 : (Nat.card 𝓀[K] : ℝ≥0∞) ≠ 0 := by simp [Nat.card_pos.ne']
+  have hq0 : (Nat.card 𝓀[K] : ℝ≥0∞) ≠ 0 := natCard_residueField_ne_zero K
   have hqt : (Nat.card 𝓀[K] : ℝ≥0∞) ≠ ∞ := ENNReal.natCast_ne_top _
   rw [L.lintegral_rootCount_eq_sum_measure hL μ hr C hcover.subset hdisj,
     Finset.sum_congr rfl fun c hc ↦ hμ c (hC c hc), Finset.sum_const, nsmul_eq_mul]

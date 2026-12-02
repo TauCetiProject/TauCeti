@@ -27,9 +27,9 @@ Its continuity comes from the closed graph theorem rather than from a norm compu
 continuous as soon as its composite with this embedding is
 (`BesselPotentialSpace.continuous_of_continuous_toDistr`). The same argument restricts every
 continuous linear operator `A` on tempered distributions that maps `H^{s,p}(E, G)` into
-`H^{r,p}(E, G')` to a bounded operator between these spaces (`BesselPotentialSpace.mapCLM`); the
-inclusion is the restriction of the identity. Taking `r = 0` gives the continuous
-inclusion `H^{s,p}(E, G) ⊆ H^{0,p}(E, G) = Lᵖ(E, G)` for `0 ≤ s`.
+`H^{r,q}(E, G')` to a bounded operator between these spaces (`BesselPotentialSpace.mapCLM`), for
+any two exponents `p` and `q`; the inclusion is the restriction of the identity. Taking `r = 0`
+gives the continuous inclusion `H^{s,p}(E, G) ⊆ H^{0,p}(E, G) = Lᵖ(E, G)` for `0 ≤ s`.
 
 For `p = 2` and a complex Hilbert space `F` the inclusion `H^s(E, F) ⊆ H^r(E, F)` has norm at most
 `1`. This is Plancherel's theorem: the `H^s` norm of `u` is the `L²` norm of `⟨ξ⟩ ^ s 𝓕 u`
@@ -49,8 +49,8 @@ common compact support, are statements about this map.
   complex structure acts on the underlying tempered distribution.
 * `BesselPotentialSpace.continuous_of_continuous_toDistr`: the closed graph criterion for linear
   maps into `H^{s,p}`.
-* `BesselPotentialSpace.mapCLM`: the restriction `H^{s,p}(E, G) →L[ℂ] H^{r,p}(E, G')` of an
-  operator on tempered distributions that maps `H^{s,p}` into `H^{r,p}`.
+* `BesselPotentialSpace.mapCLM`: the restriction `H^{s,p}(E, G) →L[ℂ] H^{r,q}(E, G')` of an
+  operator on tempered distributions that maps `H^{s,p}` into `H^{r,q}`.
 * `BesselPotentialSpace.inclusion`: the inclusion `H^{s,p}(E, G) →L[ℂ] H^{r,p}(E, G)` for
   `r ≤ s`.
 * `BesselPotentialSpace.toDistr_inclusion`: it does not change the tempered distribution, and
@@ -141,16 +141,17 @@ theorem continuous_of_continuous_toDistr {X : Type*} [NormedAddCommGroup X]
 section mapCLM
 
 variable {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℂ G'] [CompleteSpace G']
+  {q : ℝ≥0∞} [Fact (1 ≤ q)]
 
 /-- **Restriction of an operator on tempered distributions to Bessel-potential spaces.** A
 continuous linear map `A : 𝓢'(E, G) →L[ℂ] 𝓢'(E, G')` that maps `H^{s,p}(E, G)` into
-`H^{r,p}(E, G')` restricts to a bounded operator between these spaces; its continuity is the
-closed graph theorem. The restriction keeps the action of `A` on the underlying tempered
-distributions (`BesselPotentialSpace.toDistr_mapCLM`). -/
+`H^{r,q}(E, G')` restricts to a bounded operator between these spaces; its continuity is the
+closed graph theorem. The exponents `p` and `q` may differ. The restriction keeps the action of
+`A` on the underlying tempered distributions (`BesselPotentialSpace.toDistr_mapCLM`). -/
 def mapCLM (A : 𝓢'(E, G) →L[ℂ] 𝓢'(E, G'))
-    (hA : ∀ u : H^{s, p}(E, G), MemSobolev r p (A u.toDistr)) :
-    H^{s, p}(E, G) →L[ℂ] H^{r, p}(E, G') :=
-  let L : H^{s, p}(E, G) →ₗ[ℂ] H^{r, p}(E, G') :=
+    (hA : ∀ u : H^{s, p}(E, G), MemSobolev r q (A u.toDistr)) :
+    H^{s, p}(E, G) →L[ℂ] H^{r, q}(E, G') :=
+  let L : H^{s, p}(E, G) →ₗ[ℂ] H^{r, q}(E, G') :=
     { toFun u := (hA u).toBesselPotentialSpace
       map_add' u v := ext (by simp)
       map_smul' c u := ext (by simp) }
@@ -161,7 +162,7 @@ def mapCLM (A : 𝓢'(E, G) →L[ℂ] 𝓢'(E, G'))
 /-- `mapCLM A hA` acts on the underlying tempered distributions by `A`. -/
 @[simp]
 theorem toDistr_mapCLM (A : 𝓢'(E, G) →L[ℂ] 𝓢'(E, G'))
-    (hA : ∀ u : H^{s, p}(E, G), MemSobolev r p (A u.toDistr)) (u : H^{s, p}(E, G)) :
+    (hA : ∀ u : H^{s, p}(E, G), MemSobolev r q (A u.toDistr)) (u : H^{s, p}(E, G)) :
     (mapCLM A hA u).toDistr = A u.toDistr :=
   MemSobolev.toBesselPotentialSpace_toDistr _
 
@@ -327,6 +328,18 @@ theorem coeFn_inclusionLp_smul_ae_eq (hs : 0 ≤ s) (c : ℂ) {u : H^{s, p}(E, G
   rw [map_smul]
   exact (Lp.coeFn_smul _ _).trans (hu.const_smul c)
 
+/-- If the `Lᵖ` function of each `u i`, `i ∈ S`, is almost everywhere `F i`, then that of
+`∑ i ∈ S, u i` is almost everywhere `∑ i ∈ S, F i`. -/
+theorem coeFn_inclusionLp_sum_ae_eq {ι : Type*} (hs : 0 ≤ s) (S : Finset ι)
+    {u : ι → H^{s, p}(E, G)} {F : ι → E → G}
+    (hu : ∀ i ∈ S, ⇑(inclusionLp hs (u i)) =ᵐ[volume] F i) :
+    ⇑(inclusionLp hs (∑ i ∈ S, u i)) =ᵐ[volume] fun z ↦ ∑ i ∈ S, F i z := by
+  rw [map_sum]
+  filter_upwards [Lp.coeFn_fun_finsetSum S fun i ↦ inclusionLp hs (u i),
+    (Filter.eventually_all_finset S).2 hu] with z hz hz'
+  rw [hz]
+  exact Finset.sum_congr rfl hz'
+
 /-- **Elements of `H^{s,p}`, `s ≥ 0`, are `Lᵖ` functions.** The `Lᵖ` function underlying the
 inclusion of `u ∈ H^{s,p}(E, G)` into `H^{0,p}(E, G)` has the tempered distribution `u`. -/
 theorem toTemperedDistribution_toLp_inclusion (h : 0 ≤ s) (u : H^{s, p}(E, G)) :
@@ -406,11 +419,13 @@ theorem norm_le_of_toDistr_eq_fourierMultiplierCLM {g : E → ℂ} (hg : g.HasTe
     rw [mul_left_comm, ← Complex.ofReal_mul, ← TauCeti.one_add_norm_sq_rpow_add]
     congr 3
     ring
+  have hs : (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
+    Complex.hasTemperateGrowth_ofReal.comp (Function.hasTemperateGrowth_one_add_norm_sq_rpow E _)
   have hfourier : smulLeftCLM F (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (r / 2) : ℝ) : ℂ))
       (𝓕 v.toDistr) = hmem.toLp := by
     rw [huv, fourierMultiplierCLM_apply, fourier_fourierInv_eq,
       smulLeftCLM_smulLeftCLM_apply hg (by fun_prop), hweight,
-      ← smulLeftCLM_smulLeftCLM_apply (by fun_prop) hw, hG₀]
+      ← smulLeftCLM_smulLeftCLM_apply hs hw, hG₀]
     ext φ
     rw [Lp.smulLeftCLM_toTemperedDistribution_apply hw, Lp.toTemperedDistribution_apply]
     exact integral_congr_ae (hmem.coeFn_toLp.mono fun x hx ↦ by simp only [hx])

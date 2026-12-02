@@ -7,17 +7,22 @@ module
 
 public import Mathlib.Algebra.Algebra.Basic
 
+import Mathlib.Tactic.LinearCombination
+
 /-!
-# Roots of nonzero integers in a ring of characteristic zero
+# Integer casts in a ring of characteristic zero
 
 In a ring of characteristic zero the integers embed injectively, so the image of a nonzero integer
 is nonzero. Consequently an `n`-th root (`n ≠ 0`) of a nonzero integer is itself nonzero; for
-example, a square root of a nonzero integer in a number field.
+example, a square root of a nonzero integer in a number field. In a domain of characteristic zero,
+a nonzero element `x` is not an integer multiple of `2 x`, since `2 k - 1` is never zero; for
+example, `π ∉ 2π ℤ`.
 
 ## Main results
 
 * `TauCeti.ne_zero_of_pow_eq_intCast`: in characteristic zero, an `n`-th root (`n ≠ 0`) of a
   nonzero integer is nonzero.
+* `TauCeti.self_ne_two_mul_self_mul_intCast`: a nonzero `x` is not an integer multiple of `2 x`.
 -/
 
 public section
@@ -28,5 +33,13 @@ namespace TauCeti
 theorem ne_zero_of_pow_eq_intCast {K : Type*} [Ring K] [CharZero K] {x : K} {n : ℕ} {c : ℤ}
     (hn : n ≠ 0) (hx : x ^ n = algebraMap ℤ K c) (hc : c ≠ 0) : x ≠ 0 :=
   ne_zero_pow hn <| by rwa [hx, eq_intCast, Int.cast_ne_zero]
+
+/-- In a domain of characteristic zero, a nonzero element `x` is not an integer multiple of
+`2 x`. -/
+theorem self_ne_two_mul_self_mul_intCast {R : Type*} [CommRing R] [IsDomain R] [CharZero R]
+    {x : R} (hx : x ≠ 0) (k : ℤ) : x ≠ 2 * x * k := fun h ↦ by
+  have h₁ : x * ((2 * k - 1 : ℤ) : R) = 0 := by push_cast; linear_combination -h
+  have h₂ : (2 * k - 1 : ℤ) = 0 := by exact_mod_cast (mul_eq_zero.1 h₁).resolve_left hx
+  omega
 
 end TauCeti

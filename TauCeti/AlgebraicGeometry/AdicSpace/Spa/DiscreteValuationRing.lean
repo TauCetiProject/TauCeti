@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Points
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.RingTheory.Valuation.LtAddSubgroup
-import TauCeti.RingTheory.Valuation.ValuationRing
+import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
@@ -77,8 +77,8 @@ theorem ofValuation_intValuation_ne_trivialSection_top :
     ofValuation (_root_.IsDiscreteValuationRing.maximalIdeal R).intValuation ≠
       trivialSection (⊤ : PrimeSpectrum R) := fun h ↦ by
   have := congrArg supp h
-  rw [supp_ofValuation, HeightOneSpectrum.supp_intValuation, ← suppFun_asIdeal,
-    suppFun_trivialSection, PrimeSpectrum.asIdeal_top] at this
+  rw [supp_ofValuation, HeightOneSpectrum.supp_intValuation, supp_trivialSection,
+    PrimeSpectrum.asIdeal_top] at this
   exact _root_.IsDiscreteValuationRing.not_a_field R this.symm
 
 /-- **The point of the `𝔪`-adic valuation specializes to the trivial valuation of the maximal
@@ -181,8 +181,7 @@ theorem spaAnalytic_top_eq (hR : IsAdic (maximalIdeal R)) :
   rintro ⟨rfl | rfl, h⟩
   · rfl
   · -- the support of the trivial valuation is the maximal ideal, which is open
-    rw [isAnalyticPoint_def, ← suppFun_asIdeal, suppFun_trivialSection,
-      PrimeSpectrum.asIdeal_top] at h
+    rw [isAnalyticPoint_def, supp_trivialSection, PrimeSpectrum.asIdeal_top] at h
     exact absurd (by simpa using hR.isOpen_pow 1) h
 
 end TauCeti.IsDiscreteValuationRing

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
+public import TauCeti.Algebra.CharP.Frobenius.Fixed
 
 import Mathlib.Algebra.Polynomial.Lifts
 import Mathlib.NumberTheory.Real.Irrational
@@ -39,6 +40,9 @@ be stable under the quotients and localizations used to cut a valuation ring int
   and only if every monic polynomial over `A` is a product of monic linear factors.
 * `TauCeti.IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq`: every element has `n`-th roots for
   all `n > 0`.
+* `TauCeti.IsAbsolutelyIntegrallyClosed.natCard_frobeniusFixedSubring`: in an absolutely
+  integrally closed domain of characteristic `p`, the subring fixed by the `p ^ n`-power
+  Frobenius, `n ≠ 0`, has exactly `p ^ n` elements.
 * `TauCeti.isAbsolutelyIntegrallyClosed_iff_isAlgClosed`: for a field, the notion is
   `IsAlgClosed`.
 * `TauCeti.IsAbsolutelyIntegrallyClosed.of_surjective` and
@@ -53,8 +57,14 @@ be stable under the quotients and localizations used to cut a valuation ring int
   absolutely integrally closed local ring is algebraically closed.
 * `Subfield.isAbsolutelyIntegrallyClosed_comap`: the trace of an integrally closed domain on an
   algebraically closed subfield of its fraction field is absolutely integrally closed.
+* `TauCeti.IsAbsolutelyIntegrallyClosed.isIntegrallyClosedIn`: an absolutely integrally closed ring
+  is integrally closed in any integral domain into which it embeds faithfully.
 * `TauCeti.not_isAbsolutelyIntegrallyClosed_rat`: `ℚ` is not absolutely integrally closed, as
   `X ^ 2 - 2` has no rational root.
+* `TauCeti.IsAbsolutelyIntegrallyClosed.exists_isRoot_of_eval₂_eq_zero`: over an absolutely
+  integrally closed ring `A`, if a monic polynomial `p : A[X]` satisfies `p.eval₂ f x = 0` along a
+  ring homomorphism `f : A →+* B` into an integral domain `B`, then `p` has a root `a : A` with
+  `f a = x`.
 
 ## References
 
@@ -105,6 +115,16 @@ theorem exists_pow_nat_eq [IsAbsolutelyIntegrallyClosed A] (x : A) {n : ℕ} (hn
   obtain ⟨z, hz⟩ := exists_root (X ^ n - C x) (monic_X_pow_sub_C x hn.ne')
     (by rwa [natDegree_X_pow_sub_C])
   exact ⟨z, by simpa [sub_eq_zero] using hz⟩
+
+/-- **The field of `q` elements inside an absolutely integrally closed domain.** In an absolutely
+integrally closed domain of characteristic `p` and for `n ≠ 0`, the subring of elements fixed by the
+`p ^ n`-power Frobenius has exactly `p ^ n` elements, since `X ^ p ^ n - X` splits. -/
+theorem natCard_frobeniusFixedSubring [IsAbsolutelyIntegrallyClosed A] [IsDomain A] (p : ℕ)
+    [Fact p.Prime] [CharP A p] {n : ℕ} (hn : n ≠ 0) :
+    Nat.card ↥(frobeniusFixedSubring A p n) = p ^ n :=
+  natCard_frobeniusFixedSubring_of_splits A p hn <| splits <| monic_X_pow_sub <| by
+    rw [degree_X]
+    exact_mod_cast Nat.one_lt_pow hn (Fact.out : p.Prime).one_lt
 
 /-- The zero ring is absolutely integrally closed: no polynomial over it has positive degree. -/
 theorem of_subsingleton [Subsingleton A] : IsAbsolutelyIntegrallyClosed A where
@@ -186,18 +206,33 @@ theorem isAbsolutelyIntegrallyClosed_iff_isAlgClosed {K : Type*} [Field K] :
   ⟨fun _ ↦ IsAlgClosed.of_exists_root K fun p hp hirr ↦
     IsAbsolutelyIntegrallyClosed.exists_root p hp hirr.natDegree_pos, fun _ ↦ inferInstance⟩
 
-/-- An absolutely integrally closed domain is integrally closed. -/
-instance (priority := 100) IsAbsolutelyIntegrallyClosed.isIntegrallyClosed [IsDomain A]
-    [IsAbsolutelyIntegrallyClosed A] : IsIntegrallyClosed A := by
-  -- An integral element of the fraction field is a root of a monic polynomial over `A`, which is
-  -- a product of linear factors over `A`.
-  refine (isIntegrallyClosed_iff (FractionRing A)).mpr fun {x} ⟨p, hp, hpx⟩ ↦ ?_
+/-- Over an absolutely integrally closed ring `A`, if a monic polynomial `p : A[X]` evaluates to
+`0` at `x : B` along a ring homomorphism `f : A →+* B` into an integral domain `B`, then `p` has a
+root `a : A` with `f a = x`. -/
+theorem IsAbsolutelyIntegrallyClosed.exists_isRoot_of_eval₂_eq_zero
+    [IsAbsolutelyIntegrallyClosed A] [IsDomain B] (f : A →+* B) {p : A[X]} (hp : p.Monic) {x : B}
+    (hx : p.eval₂ f x = 0) : ∃ a : A, p.IsRoot a ∧ f a = x := by
   obtain ⟨m, hm⟩ := splits_iff_exists_multiset.mp (IsAbsolutelyIntegrallyClosed.splits hp)
   rw [hp.leadingCoeff, map_one, one_mul] at hm
-  simp only [hm, eval₂_multiset_prod, Multiset.prod_eq_zero_iff, Multiset.map_map,
-    Multiset.mem_map] at hpx
-  obtain ⟨a, -, ha⟩ := hpx
-  exact ⟨a, (sub_eq_zero.mp (by simpa using ha)).symm⟩
+  have h0 := congrArg (eval₂ f x) hm
+  rw [hx, eval₂_multiset_prod] at h0
+  simp only [Multiset.map_map, Function.comp_def, eval₂_sub, eval₂_X, eval₂_C] at h0
+  obtain ⟨a, ha, hax⟩ := Multiset.mem_map.mp (Multiset.prod_eq_zero_iff.mp h0.symm)
+  refine ⟨a, ?_, (sub_eq_zero.mp hax).symm⟩
+  rw [IsRoot, hm, eval_multiset_prod]
+  exact Multiset.prod_eq_zero (Multiset.mem_map.mpr
+    ⟨X - C a, Multiset.mem_map.mpr ⟨a, ha, rfl⟩, by simp⟩)
+
+/-- An absolutely integrally closed ring is integrally closed in any integral domain into which it
+embeds via an injective algebra map. -/
+instance (priority := 100) IsAbsolutelyIntegrallyClosed.isIntegrallyClosedIn
+    [IsAbsolutelyIntegrallyClosed A] [IsDomain B] [Algebra A B] [FaithfulSMul A B] :
+    IsIntegrallyClosedIn A B := by
+  rw [isIntegrallyClosedIn_iff]
+  refine ⟨FaithfulSMul.algebraMap_injective A B, fun {x} ⟨p, hp, hpx⟩ ↦ ?_⟩
+  obtain ⟨a, -, ha⟩ :=
+    IsAbsolutelyIntegrallyClosed.exists_isRoot_of_eval₂_eq_zero (algebraMap A B) hp hpx
+  exact ⟨a, ha⟩
 
 section FractionRing
 

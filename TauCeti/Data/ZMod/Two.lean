@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Group.TypeTags.Finite
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.ZMod.Basic
+import Mathlib.Algebra.CharP.Two
 import Mathlib.Tactic.Ring
 import TauCeti.Data.ZMod.Nilpotent
 
@@ -33,6 +35,7 @@ and an isomorphism onto `C₂` is unique, since it must send every non-identity 
 * `ZMod.natCast_gcd_two`: `gcd(2, n)` and `n` agree modulo two.
 * `ZMod.eq_zero_or_eq_one`: every element of `ZMod 2` is `0` or `1`.
 * `ZMod.ne_zero_iff_eq_one`: a residue in `ZMod 2` is nonzero if and only if it equals `1`.
+* `ZMod.add_one_eq_iff_ne`: two residues in `ZMod 2` differ if and only if `a + 1 = b`.
 * `ZMod.val_eq_ite_mod_two`: `a.val = if a ≠ 0 then 1 else 0` for `a : ZMod 2`.
 * `ZMod.sum_univ_two`: a sum over `ZMod 2` is the sum of the values at `0` and at `1`.
 * `ZMod.isUnit_two_mul_add`: `2c + u` is a unit in `ℤ/2^n` when `u` is.
@@ -41,6 +44,8 @@ and an isomorphism onto `C₂` is unique, since it must send every non-identity 
 * `Multiplicative.eq_one_or_eq_ofAdd_one`: every element of `C₂` is `1` or `σ`.
 * `AddMonoidHom.exists_eq_one_of_ne_zero`: a nonzero sign character `G →+ ZMod 2` takes the
   value `1` somewhere.
+* `AddMonoidHom.add_self_mem_ker_zmod_two`: twice any element lies in the kernel of a sign
+  character.
 * `MulEquiv.apply_eq_ofAdd_one_of_ne_one`: an isomorphism onto `C₂` sends every non-identity
   element to `σ`, so there is at most one such isomorphism.
 * `TauCeti.sum_cyclicTwo`: a sum over `C₂` is the sum of the values at `1` and at `σ`.
@@ -63,6 +68,11 @@ theorem eq_zero_or_eq_one (a : ZMod 2) : a = 0 ∨ a = 1 := by
 /-- A residue modulo two is nonzero if and only if it equals `1`. -/
 theorem ne_zero_iff_eq_one {a : ZMod 2} : a ≠ 0 ↔ a = 1 := by
   rcases a.eq_zero_or_eq_one with rfl | rfl <;> decide
+
+/-- Two residues modulo two differ if and only if the second is the first plus `1`. -/
+theorem add_one_eq_iff_ne {a b : ZMod 2} : a + 1 = b ↔ a ≠ b := by
+  revert a b
+  decide
 
 /-- **The representative of a residue modulo two is the indicator of being nonzero.** -/
 theorem val_eq_ite_mod_two (a : ZMod 2) : a.val = if a ≠ 0 then 1 else 0 := by
@@ -114,6 +124,11 @@ theorem exists_eq_one_of_ne_zero {G : Type*} [AddZeroClass G] {f : G →+ ZMod 2
     ∃ g, f g = 1 := by
   obtain ⟨g, hg⟩ := DFunLike.ne_iff.mp hf
   exact ⟨g, ZMod.ne_zero_iff_eq_one.mp hg⟩
+
+/-- Twice any element lies in the kernel of a homomorphism to `ℤ/2`. -/
+theorem add_self_mem_ker_zmod_two {G : Type*} [AddGroup G] (ι : G →+ ZMod 2) (g : G) :
+    g + g ∈ ι.ker := by
+  rw [mem_ker, map_add, CharTwo.add_self_eq_zero]
 
 end AddMonoidHom
 

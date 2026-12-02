@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.CartanCollection
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.CartanLattice
 public import TauCeti.Algebra.Lie.Sl2.Straightening
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootNormalization
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.MixedBasis
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.MixedBasis.Basic
 public import TauCeti.RingTheory.Binomial.IntegralSpan
 
 /-!
