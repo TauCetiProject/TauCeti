@@ -32,7 +32,8 @@ does not increase,
 * `TauCeti.SolenoidalW1p.lerayProjectionL`: the Leray projection `H¹(E; E) →L[ℝ] H¹_σ(E)`.
 * `TauCeti.SolenoidalW1p.topBaseL_subtypeₗᵢ_lerayProjectionL`: its field is the Leray projection
   of the field, and `TauCeti.SolenoidalW1p.apply_compLpL_weakFDerivL_lerayProjectionL`: its weak
-  derivative in each direction is the Leray projection of that of the field.
+  derivative in each direction is the Leray projection of that of the field, which follows from
+  `TauCeti.SolenoidalW1p.hasWeakFDerivOn_lerayProjectionL`.
 * `TauCeti.SolenoidalW1p.lerayProjectionL_subtypeₗᵢ`: it is the identity on `H¹_σ(E)`, so
   `TauCeti.SolenoidalW1p.surjective_lerayProjectionL`: `ℙ` maps `H¹(E; E)` onto `H¹_σ(E)`.
 
@@ -144,6 +145,15 @@ theorem topBaseL_subtypeₗᵢ_lerayProjectionL
   rw [← coe_toLpL_apply]
   exact coe_toLpL_lerayProjectionₗ u
 
+/-- **`ℙu` has the weak derivative of its `H¹_σ` class:** the Leray projection of the field of
+`u ∈ H¹(E; E)` has the weak derivative `∇ℙu = weakFDerivL (ℙu)`. -/
+theorem hasWeakFDerivOn_lerayProjectionL
+    (u : WeakDerivStep μ ⊤ 2 (ContinuousLinearMap.id ℝ (Lp E 2 (μ.restrict (⊤ : Opens E))))) :
+    HasWeakFDerivOn μ ⊤ (lerayProjection μ (WeakDerivStep.topBaseL _ u))
+      (weakFDerivL E 2 μ (lerayProjectionL μ u)) := by
+  have h := WeakDerivStep.hasWeakFDerivOn_topBaseL _ (subtypeₗᵢ E 2 μ (lerayProjectionL μ u))
+  rwa [topBaseL_subtypeₗᵢ_lerayProjectionL, ← weakFDerivL_apply] at h
+
 /-- **The weak derivative of `ℙu` is the Leray projection of the weak derivative of `u`**, in each
 direction `w`: `∂_w ℙu = ℙ ∂_w u`. -/
 theorem apply_compLpL_weakFDerivL_lerayProjectionL
@@ -153,9 +163,8 @@ theorem apply_compLpL_weakFDerivL_lerayProjectionL
       lerayProjection μ ((ContinuousLinearMap.apply ℝ E w).compLpL 2 μ
         (WeakDerivStep.topWeakFDerivL _ u)) := by
   obtain ⟨D, hD, hDw⟩ := (WeakDerivStep.hasWeakFDerivOn_topBaseL _ u).exists_lerayProjection
-  have h := WeakDerivStep.hasWeakFDerivOn_topBaseL _ (subtypeₗᵢ E 2 μ (lerayProjectionL μ u))
-  rw [topBaseL_subtypeₗᵢ_lerayProjectionL, ← weakFDerivL_apply] at h
-  have hae : ⇑(weakFDerivL E 2 μ (lerayProjectionL μ u)) =ᵐ[μ] D := by simpa using h.ae_eq hD
+  have hae : ⇑(weakFDerivL E 2 μ (lerayProjectionL μ u)) =ᵐ[μ] D := by
+    simpa using (hasWeakFDerivOn_lerayProjectionL u).ae_eq hD
   rw [← hDw, Lp.ext hae]
 
 /-- **The Leray projection does not increase the gradient energy on `H¹`:**
@@ -164,10 +173,8 @@ theorem integral_sq_hilbertSchmidtNorm_weakFDerivL_lerayProjectionL_le
     (u : WeakDerivStep μ ⊤ 2 (ContinuousLinearMap.id ℝ (Lp E 2 (μ.restrict (⊤ : Opens E))))) :
     ∫ x, (weakFDerivL E 2 μ (lerayProjectionL μ u) x).hilbertSchmidtNorm ^ 2 ∂μ ≤
       ∫ x, (WeakDerivStep.topWeakFDerivL _ u x).hilbertSchmidtNorm ^ 2 ∂μ := by
-  have h := WeakDerivStep.hasWeakFDerivOn_topBaseL _ (subtypeₗᵢ E 2 μ (lerayProjectionL μ u))
-  rw [topBaseL_subtypeₗᵢ_lerayProjectionL, ← weakFDerivL_apply] at h
   exact HasWeakFDerivOn.integral_sq_hilbertSchmidtNorm_lerayProjection_le
-    (WeakDerivStep.hasWeakFDerivOn_topBaseL _ u) h
+    (WeakDerivStep.hasWeakFDerivOn_topBaseL _ u) (hasWeakFDerivOn_lerayProjectionL u)
 
 /-- **The Leray projection is the identity on `H¹_σ`.** -/
 theorem lerayProjectionL_subtypeₗᵢ (v : SolenoidalW1p E 2 μ) :

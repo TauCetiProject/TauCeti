@@ -220,19 +220,16 @@ turn**: `A - A† = -(trace (J A)) J`. In the frame `(e, J e)` the coefficient
 theorem sub_adjoint_eq_neg_trace_smul_rightAngleRotation (A : E →L[ℝ] E) :
     A - ContinuousLinearMap.adjoint A =
       -LinearMap.trace ℝ E ((J : E →L[ℝ] E) ∘L A : E →L[ℝ] E) • (J : E →L[ℝ] E) := by
-  obtain ⟨e, he⟩ : ∃ e : E, ‖e‖ = 1 :=
-    ⟨_, (o.finOrthonormalBasis two_pos Fact.out).orthonormal.1 0⟩
-  have he0 : e ≠ 0 := by rintro rfl; simp at he
-  rw [o.trace_eq_inner_add_inner he]
-  obtain ⟨a, c, h₁⟩ : ∃ a c : ℝ, A e = a • e + c • J e :=
-    ⟨_, _, o.eq_inner_smul_add_inner_smul he _⟩
-  obtain ⟨b, d, h₂⟩ : ∃ b d : ℝ, A (J e) = b • e + d • J e :=
-    ⟨_, _, o.eq_inner_smul_add_inner_smul he _⟩
-  refine ContinuousLinearMap.coe_injective (o.ext_inner_frame he0 ?_)
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq]
-  simp [inner_sub_left, ContinuousLinearMap.adjoint_inner_left, h₁, h₂, inner_add_left,
-    inner_add_right, inner_smul_left, inner_smul_right, he, real_inner_comm e (J e),
-    neg_add_eq_sub]
+  -- Apply the previous identity to `J A`, using `J J = -1` and `(J A)† J = A†`.
+  have h := o.rightAngleRotation_comp_add_adjoint_comp_eq_trace_smul_rightAngleRotation
+    ((J : E →L[ℝ] E) ∘L A)
+  have hJJ : (J : E →L[ℝ] E) ∘L (J : E →L[ℝ] E) ∘L A = -A := by ext x; simp
+  have hadj : ContinuousLinearMap.adjoint ((J : E →L[ℝ] E) ∘L A) ∘L (J : E →L[ℝ] E) =
+      ContinuousLinearMap.adjoint A := by
+    refine ContinuousLinearMap.ext fun x ↦ ext_inner_left ℝ fun y ↦ ?_
+    simp [ContinuousLinearMap.adjoint_inner_right]
+  rw [hJJ, hadj, neg_add_eq_sub] at h
+  rw [neg_smul, ← h, neg_sub]
 
 end Frame
 
