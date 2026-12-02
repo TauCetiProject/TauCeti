@@ -38,7 +38,9 @@ The `W^{1,p}` norm of such a section is controlled by a pointwise bound on its j
 `‖g‖_{Lᵖ}` (`TauCeti.CylinderSobolev.exists_mem_W1p_norm_le`), since `[0, 1]` has length one
 (`TauCeti.StripSobolev.eLpNorm_le_eLpNorm_of_norm_le`). This is how pointwise exponential
 estimates of a difference of maps of the cylinder, such as a Floer cylinder and a pre-glued map,
-become estimates in `W^{1,p}`.
+become estimates in `W^{1,p}`. Likewise, `C²` sections of period one whose jets tend to zero in
+`Lᵖ` are eventually as small as required in `W^{1,p}`
+(`TauCeti.CylinderSobolev.eventually_exists_ae_eq_jet_and_norm_le`).
 
 The sections are cut off by functions `ρ(s)` equal to `1` on `[-R, R]` and to `0` off
 `[-2 R, 2 R]`, whose derivatives are `O(1 / R)`. Since `D (ρ ξ) = ρ D ξ + ρ' M (0, ξ, 0)`, the
@@ -289,6 +291,22 @@ theorem exists_mem_W1p_norm_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ �
   refine ⟨hj, toLp_jet_mem_W1p hpt hξ hper hj, ?_⟩
   rw [Lp.norm_toLp]
   exact ENNReal.toReal_mono hg.eLpNorm_ne_top hle
+
+/-- **Sections whose jets tend to zero in `Lᵖ` are eventually small in `W^{1,p}`.** Let `f k` be
+`C²` sections of period one in `t` whose jets eventually lie in `Lᵖ` on the strip, `1 ≤ p < ∞`, with
+`Lᵖ` norms tending to zero. Then for every `r > 0`, eventually the class of the jet of `f k` is an
+element of `W^{1,p}(ℝ × S¹, V)` (`TauCeti.CylinderSobolev.toLp_jet_mem_W1p`) of norm at most `r`. -/
+theorem eventually_exists_ae_eq_jet_and_norm_le {ι : Type*} {l : Filter ι} {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (hpt : p ≠ ∞) {f : ι → ℝ × ℝ → V} (hf : ∀ k, ContDiff ℝ 2 (f k))
+    (hper : ∀ k s t, f k (s, t + 1) = f k (s, t))
+    (hj : ∀ᶠ k in l, MemLp (jet (f k)) p stripMeasure)
+    (htend : Tendsto (fun k ↦ eLpNorm (jet (f k)) p stripMeasure) l (𝓝 0)) {r : ℝ} (hr : 0 < r) :
+    ∀ᶠ k in l, ∃ x : W1p V p,
+      (x : Lp (V × V × V) p stripMeasure) =ᵐ[stripMeasure] jet (f k) ∧ ‖x‖ ≤ r := by
+  filter_upwards [hj, htend.eventually (Iio_mem_nhds (ENNReal.ofReal_pos.2 hr))] with k hk hkr
+  refine ⟨⟨hk.toLp _, toLp_jet_mem_W1p hpt (hf k) (hper k) hk⟩, hk.coeFn_toLp, ?_⟩
+  rw [← Submodule.norm_coe, Submodule.coe_mk, Lp.norm_toLp]
+  exact ENNReal.toReal_le_of_le_ofReal hr.le hkr.le
 
 /-- **The continuous representative of a section in `W^{1,p}`.** For `2 < p < ∞`, if the
 value of an element `x` of `W^{1,p}(ℝ × S¹, V)` agrees almost everywhere on the strip with a
