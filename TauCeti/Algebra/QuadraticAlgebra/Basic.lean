@@ -9,11 +9,13 @@ public import Mathlib.Algebra.QuadraticAlgebra.Basic
 import Mathlib.Algebra.Ring.Parity
 
 /-!
-# Powers of the generator of a quadratic algebra
+# Powers and units of the generator of a quadratic algebra
 
 For the quadratic algebra `R[√r]` over any commutative semiring, powers of the generator
 alternate between scalars at even exponents and scalar multiples of the generator at odd
 exponents. These formulas include exponent zero and do not require finite-field hypotheses.
+For `QuadraticAlgebra R (-1) b`, the generator is the unit `omegaUnit b`.
+The square formulas for `b = 0` and `b = 1` specialize `omega_pow_two_eq_add`.
 -/
 
 public section
@@ -32,5 +34,34 @@ theorem omega_pow_of_even {R : Type*} [CommSemiring R] {r : R} {n : ℕ} (hn : E
     (ω : QuadraticAlgebra R r 0) ^ n = algebraMap R _ (r ^ (n / 2)) := by
   conv_lhs => rw [← Nat.two_mul_div_two_of_even hn]
   rw [pow_mul, sq, omega_mul_omega_eq_algebraMap, map_zero, zero_mul, add_zero, ← map_pow]
+
+/-- The generator `ω` as a unit of `QuadraticAlgebra R (-1) b`, with inverse `⟨b, -1⟩`. -/
+def omegaUnit {R : Type*} [CommRing R] (b : R) : (QuadraticAlgebra R (-1) b)ˣ :=
+  have h : (ω : QuadraticAlgebra R (-1) b) * ⟨b, -1⟩ = 1 := by
+    rw [omega_mul_mk]
+    ext <;> simp
+  ⟨ω, ⟨b, -1⟩, h, mul_eq_one_symm h⟩
+
+/-- The underlying element of `omegaUnit b` is `ω`. -/
+@[simp] theorem val_omegaUnit {R : Type*} [CommRing R] (b : R) :
+    ↑(omegaUnit b) = (ω : QuadraticAlgebra R (-1) b) := by
+  rw [omegaUnit]
+
+/-- The inverse of `omegaUnit b` has coordinates `⟨b, -1⟩`. -/
+@[simp] theorem val_inv_omegaUnit {R : Type*} [CommRing R] (b : R) :
+    ↑((omegaUnit b)⁻¹) = (⟨b, -1⟩ : QuadraticAlgebra R (-1) b) := by
+  rw [omegaUnit, Units.inv_mk]
+
+/-- In the Gaussian coordinate model, the generator satisfies `ω² = -1`. -/
+@[simp] theorem omega_sq_eq_neg_one_neg_one_zero {R : Type*} [CommRing R] :
+    (ω : QuadraticAlgebra R (-1) 0) ^ 2 = -1 := by
+  rw [omega_pow_two_eq_add]
+  simp
+
+/-- In the Eisenstein coordinate model, the generator satisfies `ω² = ω - 1`. -/
+@[simp] theorem omega_sq_eq_omega_sub_one_neg_one_one {R : Type*} [CommRing R] :
+    (ω : QuadraticAlgebra R (-1) 1) ^ 2 = ω - 1 := by
+  rw [omega_pow_two_eq_add]
+  simp [sub_eq_add_neg, add_comm]
 
 end QuadraticAlgebra

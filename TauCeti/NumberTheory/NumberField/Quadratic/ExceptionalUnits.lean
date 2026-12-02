@@ -5,43 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.QuadraticAlgebra.Basic
 public import TauCeti.NumberTheory.NumberField.Quadratic.Model
 public import TauCeti.NumberTheory.NumberField.Quadratic.Units
 
 /-!
-# Units in the Gaussian and Eisenstein coordinate rings
+# Exceptional unit groups in the Gaussian and Eisenstein coordinate rings
 
-The integral generator `ω` is a unit in `QuadraticAlgebra R (-1) b`. Over `ℤ`, it generates
-all units when `b = 0` (Gaussian integers) or `b = 1` (Eisenstein integers), as shown by
-`zpowers_omegaUnit_neg_one_zero` and `zpowers_omegaUnit_neg_one_one`. The unit counts use
-`ringOfIntegersEquiv`, `ringOfIntegersEquivHalf`, and `card_units_of_isTotallyComplex`.
+The unit `omegaUnit` generates all units of `QuadraticAlgebra ℤ (-1) b` when `b = 0`
+(Gaussian integers) or `b = 1` (Eisenstein integers), as shown by
+`zpowers_omegaUnit_neg_one_zero` and `zpowers_omegaUnit_neg_one_one`. Its orders `4` and `6`
+are given by `isPrimitiveRoot_omegaUnit_neg_one_zero` and `isPrimitiveRoot_omegaUnit_neg_one_one`.
+The unit counts use `ringOfIntegersEquiv`, `ringOfIntegersEquivHalf`, and
+`card_units_of_isTotallyComplex`.
 -/
 
 public section
 
 namespace QuadraticAlgebra
-
-/-- The generator `ω` as a unit of `QuadraticAlgebra R (-1) b`, with inverse `b - ω`. -/
-def omegaUnit {R : Type*} [CommRing R] (b : R) : (QuadraticAlgebra R (-1) b)ˣ :=
-  Units.mkOfMulEqOne ω ⟨b, -1⟩ (by
-    rw [omega_mul_mk]
-    ext <;> simp)
-
-/-- The underlying coordinate of `omegaUnit b` is `ω`. -/
-@[simp] theorem omegaUnit_coe {R : Type*} [CommRing R] (b : R) :
-    ↑(omegaUnit b) = (ω : QuadraticAlgebra R (-1) b) := by
-  rw [omegaUnit, Units.val_mkOfMulEqOne]
-
-/-- The inverse of `omegaUnit b` has coordinates `⟨b, -1⟩`. -/
-@[simp] theorem omegaUnit_inv_coe {R : Type*} [CommRing R] (b : R) :
-    ↑((omegaUnit b)⁻¹) = (⟨b, -1⟩ : QuadraticAlgebra R (-1) b) := by
-  rw [omegaUnit, Units.mkOfMulEqOne, Units.inv_mk]
-
-/-- In the Eisenstein coordinate model, the generator satisfies `ω² = ω - 1`. -/
-@[simp] theorem omega_sq_eq_omega_sub_one_neg_one_one {R : Type*} [CommRing R] :
-    (ω : QuadraticAlgebra R (-1) 1) ^ 2 = ω - 1 := by
-  rw [sq, omega_mul_omega_eq_mk]
-  ext <;> simp
 
 /-- The Gaussian integers have exactly `4` units. -/
 theorem natCard_units_neg_one_zero : Nat.card (QuadraticAlgebra ℤ (-1) 0)ˣ = 4 := by
@@ -67,55 +48,45 @@ theorem natCard_units_neg_one_one : Nat.card (QuadraticAlgebra ℤ (-1) 1)ˣ = 6
   norm_num [TauCeti.NumberField.Units.card_units_of_isTotallyComplex
     (finrank_eq_two _ _) minpoly_integralSqrt_omega hsf]
 
-/-- The unit `ω` generates the unit group of the Gaussian integers. -/
-theorem orderOf_omegaUnit_neg_one_zero : orderOf (omegaUnit (0 : ℤ)) = 4 := by
-  rw [← orderOf_units]
-  simp only [omegaUnit_coe]
+/-- The unit `ω` of the Gaussian integers is a primitive fourth root of unity. -/
+theorem isPrimitiveRoot_omegaUnit_neg_one_zero : IsPrimitiveRoot (omegaUnit (0 : ℤ)) 4 := by
+  rw [IsPrimitiveRoot.iff_orderOf, ← orderOf_units, val_omegaUnit]
   let w : QuadraticAlgebra ℤ (-1) 0 := ω
-  have hsq : w ^ 2 = -1 := by
-    rw [sq, omega_mul_omega_eq_mk]
-    ext <;> simp
-  have hfour : w ^ 4 = 1 := by
-    have hfactor : (4 : ℕ) = 2 * 2 := by decide
-    rw [hfactor, pow_mul, hsq]
-    norm_num
+  have hsq : w ^ 2 = -1 := omega_sq_eq_neg_one_neg_one_zero
   have h₂ : w ^ 2 ≠ 1 := by
     rw [hsq]
     intro h
     have hre := congrArg re h
     norm_num at hre
-  apply orderOf_eq_of_pow_and_pow_div_prime hfour
-  intro p hp hpd
-  have hle : p ≤ 4 := Nat.le_of_dvd (by decide) hpd
-  interval_cases p <;> first
-    | exact h₂
-    | exact ((by decide : ¬ Nat.Prime _) hp).elim
-    | exact ((by decide : ¬ _ ∣ _) hpd).elim
+  have h₄ : w ^ (2 * 2) = 1 := by
+    rw [pow_mul, hsq]
+    norm_num
+  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  exact orderOf_eq_prime_pow (p := 2) (n := 1) h₂ h₄
 
+/-- The unit `ω` generates the unit group of the Gaussian integers. -/
 theorem zpowers_omegaUnit_neg_one_zero : Subgroup.zpowers (omegaUnit (0 : ℤ)) = ⊤ := by
   have : Finite (QuadraticAlgebra ℤ (-1) 0)ˣ :=
     Nat.finite_of_card_ne_zero (natCard_units_neg_one_zero.trans_ne (by decide))
   exact Subgroup.eq_top_of_card_eq _ (by
-    rw [Nat.card_zpowers, orderOf_omegaUnit_neg_one_zero, natCard_units_neg_one_zero])
+    rw [Nat.card_zpowers, ← isPrimitiveRoot_omegaUnit_neg_one_zero.eq_orderOf,
+      natCard_units_neg_one_zero])
 
-/-- The unit group of the Gaussian integers is cyclic, with generator `ω`. -/
+/-- The unit group of the Gaussian integers is cyclic. -/
 theorem isCyclic_units_neg_one_zero : IsCyclic (QuadraticAlgebra ℤ (-1) 0)ˣ :=
   isCyclic_iff_exists_zpowers_eq_top.mpr ⟨_, zpowers_omegaUnit_neg_one_zero⟩
 
 /-- The unit `ω` of the Eisenstein integers is a primitive sixth root of unity. -/
-theorem isPrimitiveRoot_units_neg_one_one_omega : IsPrimitiveRoot (omegaUnit (1 : ℤ)) 6 := by
-  rw [IsPrimitiveRoot.iff_orderOf, ← orderOf_units]
-  simp only [omegaUnit_coe]
+theorem isPrimitiveRoot_omegaUnit_neg_one_one : IsPrimitiveRoot (omegaUnit (1 : ℤ)) 6 := by
+  rw [IsPrimitiveRoot.iff_orderOf, ← orderOf_units, val_omegaUnit]
   let w : QuadraticAlgebra ℤ (-1) 1 := ω
   have hsq : w ^ 2 = w - 1 := omega_sq_eq_omega_sub_one_neg_one_one
   have hcube : w ^ 3 = -1 := by
-    calc
-      w ^ 3 = (w - 1) * w := by rw [pow_succ, hsq]
-      _ = w ^ 2 - w := by ring
-      _ = -1 := by rw [hsq]; ring
-  have hsix : w ^ 6 = 1 := by
-    have hfactor : (6 : ℕ) = 3 * 2 := by decide
-    rw [hfactor, pow_mul, hcube]
+    rw [pow_succ, hsq, sub_mul, one_mul, ← pow_two]
+    rw [hsq]
+    ring
+  have hsix : w ^ (3 * 2) = 1 := by
+    rw [pow_mul, hcube]
     norm_num
   have h₂ : w ^ 2 ≠ 1 := by
     intro h
@@ -140,10 +111,10 @@ theorem zpowers_omegaUnit_neg_one_one : Subgroup.zpowers (omegaUnit (1 : ℤ)) =
   have : Finite (QuadraticAlgebra ℤ (-1) 1)ˣ :=
     Nat.finite_of_card_ne_zero (natCard_units_neg_one_one.trans_ne (by decide))
   exact Subgroup.eq_top_of_card_eq _ (by
-    rw [Nat.card_zpowers, ← isPrimitiveRoot_units_neg_one_one_omega.eq_orderOf,
+    rw [Nat.card_zpowers, ← isPrimitiveRoot_omegaUnit_neg_one_one.eq_orderOf,
       natCard_units_neg_one_one])
 
-/-- The unit group of the Eisenstein integers is cyclic, with generator `ω`. -/
+/-- The unit group of the Eisenstein integers is cyclic. -/
 theorem isCyclic_units_neg_one_one : IsCyclic (QuadraticAlgebra ℤ (-1) 1)ˣ :=
   isCyclic_iff_exists_zpowers_eq_top.mpr ⟨_, zpowers_omegaUnit_neg_one_one⟩
 
