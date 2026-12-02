@@ -182,8 +182,10 @@ theorem smul_mem_closure_setOf_contMDiff (s : Cₛ^N⟮I; F, V⟯) {ψ : C^N⟮I
   have : IsTopologicalAddGroup Cₛ^N⟮I; F, V⟯ := isTopologicalAddGroup_frameTopology e U hU
   let S : AddSubmonoid Cₛ^N⟮I; F, V⟯ :=
     { carrier := {s | ContMDiff I (I.prod 𝓘(ℝ, F)) ∞ fun x ↦ TotalSpace.mk' F x (s x)}
-      add_mem' := fun {a b} ha hb ↦ (⟨_, ha⟩ + ⟨_, hb⟩ : Cₛ^∞⟮I; F, V⟯).contMDiff
-      zero_mem' := (0 : Cₛ^∞⟮I; F, V⟯).contMDiff }
+      add_mem' := fun {a b} ha hb ↦ by
+        simpa only [mem_ofPred_eq, coe_add, coeFn_mk] using
+          (⟨_, ha⟩ + ⟨_, hb⟩ : Cₛ^∞⟮I; F, V⟯).contMDiff
+      zero_mem' := by simpa only [mem_ofPred_eq, coe_zero] using (0 : Cₛ^∞⟮I; F, V⟯).contMDiff }
   -- Finitely many smooth functions, subordinate to the base sets of the trivializations, summing
   -- to one on the compact support of `ψ`.
   obtain ⟨J, ρ, hρ, -, -, -, hρ1⟩ := hψc.isCompact.exists_finset_contMDiff_sum_eq_one I
