@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Radical
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.LinearAlgebra.Matrix.Submatrix
 import TauCeti.RepresentationTheory.Character.CosetAverage
+import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Frobenius
 
 /-!
 # Unipotent radical sums for Hall-cuspidal characters
@@ -65,12 +66,10 @@ theorem IsCuspidal.sum_radicalHom_eq_zero {F : HallAlgebra k} (hF : F.IsCuspidal
     simpa only [C, e, A, B, R, submatrixLinearMap_apply] using submatrix_sumCompl_radicalHom T Z
   have havg : (𝔼 Z : Matrix n n k, (F.toClassFunction n).val (C Z)) =
       blockAverage F (ofEnd (toLin' A)) (ofEnd (toLin' B)) := by
-    simp_rw [toClassFunction_apply, ← ofEnd_toLin'_submatrix e, hblock, ofEnd_toLin'_fromBlocks]
-    have := Fintype.ofEquiv (Matrix T (Tᶜ : Set n) k) Matrix.toLin'.toEquiv
-    rw [blockAverage_ofEnd]
-    exact (R.toAddMonoidHom.expect_comp_of_surjective hR
-      (fun X ↦ F (ofEnd (End.blockTriangular (toLin' A) (toLin' B) (toLin' X))))).trans
-        (Fintype.expect_equiv Matrix.toLin'.toEquiv _ _ fun _ ↦ rfl)
+    rw [blockAverage_toLin' F A B]
+    simp_rw [toClassFunction_apply, ← ofEnd_toLin'_submatrix e, hblock]
+    exact R.toAddMonoidHom.expect_comp_of_surjective hR
+      (fun X ↦ F (ofEnd (toLin' (fromBlocks A X 0 B))))
   have : Nonempty T := hT.to_subtype
   have : Nonempty (Tᶜ : Set n) := hTc.to_subtype
   have hz := havg.trans (hF.blockAverage_eq_zero

@@ -31,7 +31,8 @@ theorem submatrix_sumCompl_radicalHom {R n : Type*} [Ring R] [Fintype n] [Decida
       e e = fromBlocks 1 (Z.submatrix Subtype.val Subtype.val) 0 1 := by
   intro e
   let L := reindexRingEquiv R e.symm
-  have hL (M : Matrix n n R) : L M = M.submatrix e e := (rfl)
+  have hL (M : Matrix n n R) : L M = M.submatrix e e := by
+    simp only [L, coe_reindexRingEquiv, reindex_apply, Equiv.symm_symm]
   have hId : (1 : Matrix (T ⊕ (Tᶜ : Set n)) (T ⊕ (Tᶜ : Set n)) R) =
       fromBlocks 1 0 0 1 := fromBlocks_one.symm
   have hp : L (diagonal (T.indicator 1)) = fromBlocks 1 0 0 0 := by
@@ -47,10 +48,13 @@ theorem submatrix_sumCompl_radicalHom {R n : Type*} [Ring R] [Fintype n] [Decida
   have hpc : L (1 - diagonal (T.indicator 1)) = fromBlocks 0 0 0 1 := by
     rw [map_sub, map_one, hp, hId, sub_eq_iff_eq_add, fromBlocks_add]
     simp
+  have hZ : (Z.submatrix e e).toBlocks₁₂ = Z.submatrix Subtype.val Subtype.val := by
+    ext i j
+    simp only [toBlocks₁₂, of_apply, submatrix_apply, e, Equiv.Set.sumCompl_apply_inl,
+      Equiv.Set.sumCompl_apply_inr]
   rw [← hL, IsIdempotentElem.coe_radicalHom, toAdd_ofAdd, map_add, map_one, map_mul, map_mul,
     hp, hpc, hL Z, ← fromBlocks_toBlocks (Z.submatrix e e), hId]
   simp only [fromBlocks_multiply, Matrix.one_mul, Matrix.mul_one, Matrix.zero_mul,
-    Matrix.mul_zero, add_zero, zero_add, fromBlocks_add]
-  rfl
+    Matrix.mul_zero, add_zero, zero_add, fromBlocks_add, hZ]
 
 end Matrix
