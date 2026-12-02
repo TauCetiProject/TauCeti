@@ -246,20 +246,6 @@ theorem span_singleton_exteriorFlagVector_eq_iff {k : Type u} {V : Type v} [Fiel
     have hιv₀ : Module.IsUnimodular k (_root_.exteriorPower.ιMulti k (r + 1) v) :=
       Module.isUnimodular_iff.mpr (Module.Projective.exists_dual_eq_one k
         ((_root_.exteriorPower.ιMulti_ne_zero_iff v).mpr hv))
-    have hι :
-        (k ∙ _root_.exteriorPower.ιMulti k (r + 1) u =
-            k ∙ _root_.exteriorPower.ιMulti k (r + 1) v) ↔
-          Submodule.span k (Set.range u) = Submodule.span k (Set.range v) := by
-      constructor
-      · intro h
-        obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp
-          (h ▸ Submodule.mem_span_singleton_self _)
-        have hc0 : c ≠ 0 := fun h0 ↦
-          ((_root_.exteriorPower.ιMulti_ne_zero_iff u).mpr hu) (by rw [← hc, h0, zero_smul])
-        exact (_root_.exteriorPower.span_range_eq_of_ιMulti_eq_smul hv hc0 hc.symm).2
-      · intro hspan
-        obtain ⟨c, hc⟩ := _root_.exteriorPower.exists_units_smul_ιMulti_of_span_eq hu hv hspan
-        rw [hc, Units.smul_def, Submodule.span_singleton_smul_eq c.isUnit]
     have hcomp (w : Fin (r + 1) → V) (i : Fin r) :
         (w ∘ Fin.castSucc) ∘ Fin.castLE i.isLt = w ∘ Fin.castLE i.castSucc.isLt := by
       funext x
@@ -267,7 +253,8 @@ theorem span_singleton_exteriorFlagVector_eq_iff {k : Type u} {V : Type v} [Fiel
     have hlast (w : Fin (r + 1) → V) :
         Set.range (w ∘ Fin.castLE (Fin.last r).isLt) = Set.range w :=
       Set.ext fun _ ↦ by simp
-    rw [heq, hfv₀.span_singleton_tmul_eq_iff hιv₀, ih hu' hv', hι, Fin.forall_fin_succ']
+    rw [heq, hfv₀.span_singleton_tmul_eq_iff hιv₀, ih hu' hv',
+      _root_.exteriorPower.span_singleton_ιMulti_eq_iff hu hv, Fin.forall_fin_succ']
     simp only [hcomp, hlast]
 
 /-- Over a field, for two linearly independent `d`-tuples `u` and `v`, `exteriorFlagVector k d u`

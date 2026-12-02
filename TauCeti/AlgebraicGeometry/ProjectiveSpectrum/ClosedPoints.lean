@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.HomogeneousLocalization
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous.Localization
 
 /-!
 # Closed points of projective space

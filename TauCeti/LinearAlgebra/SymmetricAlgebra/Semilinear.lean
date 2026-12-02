@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous.Basic
 
 /-!
 # Semilinear functoriality of symmetric algebras

@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Functoriality
 public import TauCeti.LinearAlgebra.TensorProduct.Filtration.Basic
 public import TauCeti.Algebra.Lie.Reductive.Enveloping.Filtration
 import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
-import TauCeti.LinearAlgebra.SymmetricAlgebra.HomogeneousBasis
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Filtration.Basis
 
 /-!

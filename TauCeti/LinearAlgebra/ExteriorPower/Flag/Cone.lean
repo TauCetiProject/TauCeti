@@ -7,11 +7,11 @@ module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.Flag.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.LinearAlgebra.ExteriorPower.Decomposable
-import TauCeti.LinearAlgebra.SymmetricAlgebra.HomogeneousTwo
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous.Two
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 import TauCeti.LinearAlgebra.TensorProduct.Segre
 

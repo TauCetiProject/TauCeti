@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Dimension
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.IntegerGrading
 public import TauCeti.LinearAlgebra.SignedSymmetricAlgebra.WordLength
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous.Basic
 import TauCeti.Algebra.CharP.Invertible
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 

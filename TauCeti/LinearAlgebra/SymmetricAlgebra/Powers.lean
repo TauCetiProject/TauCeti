@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous.Basic
 public import Mathlib.Data.Nat.Factorial.NatCast
 import TauCeti.LinearAlgebra.Multilinear.Polarization
 

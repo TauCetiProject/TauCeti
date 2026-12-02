@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
-import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous.Basic
 import TauCeti.LinearAlgebra.Trace.Nilpotent
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.RingTheory.Derivation.Determinant

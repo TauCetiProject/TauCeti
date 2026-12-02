@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
+import TauCeti.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
 import TauCeti.LinearAlgebra.Multilinear.Span
 
@@ -112,6 +113,8 @@ and moving the remaining factors by vectors of that subspace does not change the
 * `exteriorPower.span_range_eq_of_ιMulti_eq_smul`: over a field, if one exterior product is a
   nonzero multiple of that of a linearly independent family, both families are linearly independent
   and span the same subspace.
+* `exteriorPower.span_singleton_ιMulti_eq_iff`: over a field, two linearly independent `n`-tuples
+  generate the same line in `⋀[K]^n V` iff they span the same subspace.
 * `TauCeti.exteriorPower.span_singleton_ιMulti_eq_top_of_span_eq_top`: the wedge of a spanning
   family of `n` vectors spans `⋀ⁿ M`; over a field, `n` vectors of an `n`-dimensional space span
   it exactly when their wedge spans its top exterior power
@@ -842,6 +845,23 @@ theorem _root_.exteriorPower.span_range_eq_of_ιMulti_eq_smul {n : ℕ} {u v : F
     exact smul_ne_zero hc ((_root_.exteriorPower.ιMulti_ne_zero_iff v).mpr hv)
   exact ⟨hu, le_antisymm (hle hv hc h)
     (hle hu (inv_ne_zero hc) (by rw [h, inv_smul_smul₀ hc]))⟩
+
+/-- Over a field, two linearly independent `n`-tuples generate the same line in `⋀[K]^n V` if and
+only if they span the same subspace. -/
+theorem _root_.exteriorPower.span_singleton_ιMulti_eq_iff {n : ℕ} {u v : Fin n → V}
+    (hu : LinearIndependent K u) (hv : LinearIndependent K v) :
+    K ∙ _root_.exteriorPower.ιMulti K n u = K ∙ _root_.exteriorPower.ιMulti K n v ↔
+      Submodule.span K (Set.range u) = Submodule.span K (Set.range v) := by
+  constructor
+  · intro h
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp
+      (h ▸ Submodule.mem_span_singleton_self _)
+    have hc0 : c ≠ 0 := fun h0 ↦
+      ((_root_.exteriorPower.ιMulti_ne_zero_iff u).mpr hu) (by rw [← hc, h0, zero_smul])
+    exact (_root_.exteriorPower.span_range_eq_of_ιMulti_eq_smul hv hc0 hc.symm).2
+  · intro hspan
+    obtain ⟨c, hc⟩ := _root_.exteriorPower.exists_units_smul_ιMulti_of_span_eq hu hv hspan
+    rw [hc, Units.smul_def, Submodule.span_singleton_smul_eq c.isUnit]
 
 /-- If `v₁, …, vₙ` span `M`, then the wedge `v₁ ∧ ⋯ ∧ vₙ` spans `⋀ⁿ M`. -/
 theorem span_singleton_ιMulti_eq_top_of_span_eq_top [CommRing R] [AddCommGroup M] [Module R M]

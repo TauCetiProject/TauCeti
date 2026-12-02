@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Grassmannian.Chart.Transition
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.HomogeneousLocalization
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous.Localization
 
 /-!
 # Rank-one charts of the Grassmannian are standard charts of `Proj (Sym M)`

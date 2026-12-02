@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 public import Mathlib.RingTheory.DualNumber
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous.Basic
 public import TauCeti.RingTheory.Regular.AssociatedGraded
 public import TauCeti.RingTheory.Regular.Cotangent
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
