@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Parabolic.EnergyEstimate.Basic
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.StrongOperatorConvergence
 
@@ -227,6 +228,9 @@ theorem HasWeakLineDerivOn.tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_o
   have hE : Tendsto E atTop (𝓝 0) := by
     simpa using ((h₀.norm.pow 2).add ((hr.const_mul (Λ ^ 2)).const_mul α⁻¹)).const_mul
       (exp (2 * β * (b - a)))
+  have i₁ (m : ℕ) : Integrable (fun t ↦ ‖u t - S m (P m (u t))‖ ^ 2) (volume.restrict (Ioo a b)) :=
+    (hu.sub ((S m).toContinuousLinearMap.comp_memLp' ((P m).comp_memLp' hu))).integrable_norm_pow
+      two_ne_zero
   -- The error estimate on `[a, t] ⊆ [a, b]`, with its right side enlarged to `E m`.
   have key (m : ℕ) {t : ℝ} (ht : t ∈ Icc a b) :
       ‖Q m (w t) - wW m t‖ ^ 2 + α * ∫ s in a..t, ‖P m (u s) - uW m s‖ ^ 2 ≤ E m := by
@@ -234,39 +238,36 @@ theorem HasWeakLineDerivOn.tendsto_integral_norm_sub_sq_and_tendstoUniformlyOn_o
       hw hae (hW m) (huW m) (huW' m) (heqW m) (hwW m) (haeW m) ht).trans ?_
     have hrt : ∫ s in a..t, ‖u s - S m (P m (u s))‖ ^ 2 ≤ r m := by
       rw [intervalIntegral.integral_of_le ht.1, integral_Ioc_eq_integral_Ioo]
-      have hd := hu.sub ((S m).toContinuousLinearMap.comp_memLp' ((P m).comp_memLp' hu))
-      exact setIntegral_mono_set ((memLp_two_iff_integrable_sq_norm hd.aestronglyMeasurable).1 hd)
-        (Eventually.of_forall fun _ ↦ by positivity)
+      exact setIntegral_mono_set (i₁ m) (Eventually.of_forall fun _ ↦ by positivity)
         (Eventually.of_forall (Ioo_subset_Ioo_right ht.2))
-    have hΛr := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hrt (sq_nonneg Λ))
-      (inv_nonneg.2 hα.le)
-    refine mul_le_mul (exp_le_exp.2 (by nlinarith [mul_nonneg hβ (sub_nonneg.2 ht.2)]))
-      (by linarith) ?_ (exp_pos _).le
-    exact add_nonneg (sq_nonneg _) (mul_nonneg (inv_nonneg.2 hα.le) (mul_nonneg (sq_nonneg _)
-      (intervalIntegral.integral_nonneg ht.1 fun _ _ ↦ sq_nonneg _)))
+    have : 0 ≤ ∫ s in a..t, ‖u s - S m (P m (u s))‖ ^ 2 :=
+      intervalIntegral.integral_nonneg ht.1 fun _ _ ↦ sq_nonneg _
+    dsimp only [E]
+    gcongr
+    exact ht.2
   refine ⟨?_, Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_⟩
   · rcases le_or_gt b a with hba | hab
     · simp [Ioo_eq_empty_of_le hba]
-    -- `∫ ‖u - S m u_m‖² ≤ 3 (∫ ‖u - S m (P m u)‖² + ∫ ‖P m u - u_m‖²) ≤ 3 (r m + E m / α)`.
+    -- `∫ ‖u - S m u_m‖² ≤ 2 (∫ ‖u - S m (P m u)‖² + ∫ ‖P m u - u_m‖²) ≤ 2 (r m + E m / α)`.
     refine squeeze_zero (fun m ↦ integral_nonneg fun _ ↦ by positivity) (fun m ↦ ?_)
-      (g := fun m ↦ 3 * (r m + E m / α)) (by simpa using ((hr.add (hE.div_const α)).const_mul 3))
+      (g := fun m ↦ 2 * (r m + E m / α)) (by simpa using ((hr.add (hE.div_const α)).const_mul 2))
     have hb := key m (right_mem_Icc.2 hab.le)
     rw [intervalIntegral.integral_of_le hab.le, integral_Ioc_eq_integral_Ioo] at hb
-    have hSP := (S m).toContinuousLinearMap.comp_memLp' ((P m).comp_memLp' hu)
-    have h3 := integral_norm_sq_le_three_mul (f := fun t ↦ u t - S m (uW m t)) (hu.sub hSP)
-      (hSP.sub ((S m).toContinuousLinearMap.comp_memLp' (huW m))) MemLp.zero
-      (Eventually.of_forall fun t ↦ by simp)
-    simp only [Pi.sub_apply, Function.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
-      ← map_sub, LinearIsometry.norm_map, Pi.zero_apply, norm_zero, ne_eq, OfNat.ofNat_ne_zero,
-      not_false_eq_true, zero_pow, integral_zero, add_zero] at h3
-    have hq : ∫ t in Ioo a b, ‖P m (u t) - uW m t‖ ^ 2 ≤ E m / α := by
-      rw [le_div_iff₀ hα]
-      nlinarith [sq_nonneg ‖Q m (w b) - wW m b‖]
+    have i₂ : Integrable (fun t ↦ ‖P m (u t) - uW m t‖ ^ 2) (volume.restrict (Ioo a b)) :=
+      (((P m).comp_memLp' hu).sub (huW m)).integrable_norm_pow two_ne_zero
+    have h2 : ∫ t in Ioo a b, ‖u t - S m (uW m t)‖ ^ 2 ≤ 2 * ((∫ t in Ioo a b,
+        ‖u t - S m (P m (u t))‖ ^ 2) + ∫ t in Ioo a b, ‖P m (u t) - uW m t‖ ^ 2) := by
+      rw [← integral_add (i₁ m) i₂, ← integral_const_mul]
+      refine integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ by positivity)
+        (((i₁ m).add i₂).const_mul 2) (Eventually.of_forall fun t ↦ ?_)
+      simpa only [← map_sub, LinearIsometry.norm_map, norm_sub_rev (uW m t)] using
+        norm_sub_sq_le_two_mul (u t) (S m (uW m t)) (S m (P m (u t)))
+    have hq : ∫ t in Ioo a b, ‖P m (u t) - uW m t‖ ^ 2 ≤ E m / α :=
+      (le_div_iff₀ hα).2 (by nlinarith [sq_nonneg ‖Q m (w b) - wW m b‖])
     linarith
   filter_upwards [hE.eventually (gt_mem_nhds (pow_pos hε 2))] with m hm t ht
-  have h₂ : 0 ≤ α * ∫ s in a..t, ‖P m (u s) - uW m s‖ ^ 2 :=
-    mul_nonneg hα.le (intervalIntegral.integral_nonneg ht.1 fun _ _ ↦ sq_nonneg _)
   rw [Pi.zero_apply, dist_zero_left]
-  exact lt_of_pow_lt_pow_left₀ 2 hε.le (by linarith [key m ht])
+  exact lt_of_pow_lt_pow_left₀ 2 hε.le ((le_of_add_le_of_nonneg_left (key m ht) (mul_nonneg hα.le
+    (intervalIntegral.integral_nonneg ht.1 fun _ _ ↦ sq_nonneg _))).trans_lt hm)
 
 end TauCeti

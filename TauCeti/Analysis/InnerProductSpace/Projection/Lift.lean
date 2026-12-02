@@ -41,8 +41,7 @@ theorem exists_apply_eq_and_inner_eq [FiniteDimensional ℝ W] (ι : V →L[ℝ]
     ∃ (P : V →L[ℝ] W) (Q : H →L[ℝ] H), (∀ v, ι (S (P v)) = Q (ι v)) ∧
       ∀ h k, ⟪Q h, ι (S k)⟫_ℝ = ⟪h, ι (S k)⟫_ℝ := by
   set T : W →ₗ[ℝ] H := ((ι ∘L S : W →L[ℝ] H) : W →ₗ[ℝ] H) with hT
-  have hTv (k : W) : T k = ι (S k) := by
-    rw [hT, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply]
+  have hTv (k : W) : T k = ι (S k) := by simp [hT]
   set M : Submodule ℝ H := LinearMap.range T
   -- `T` maps `W` onto `M`; a linear right inverse `s : M → W` is continuous, `M` being
   -- finite-dimensional.
@@ -52,11 +51,7 @@ theorem exists_apply_eq_and_inner_eq [FiniteDimensional ℝ W] (ι : V →L[ℝ]
   refine ⟨sL ∘L M.orthogonalProjectionOnto ∘L ι, M.starProjection, fun v ↦ ?_, fun h k ↦ ?_⟩
   · set x := M.orthogonalProjectionOnto (ι v)
     -- `T` factors as the inclusion of `M` after `T.rangeRestrict`, and `T.rangeRestrict ∘ s = id`.
-    calc ι (S (sL x)) = T (s x) := by simp only [hsL, ContinuousLinearMap.coe_mk', hTv]
-      _ = (T.rangeRestrict ∘ₗ s) x := by
-          rw [LinearMap.comp_apply, ← Submodule.subtype_apply,
-            ← LinearMap.comp_apply T.range.subtype, T.subtype_comp_rangeRestrict]
-      _ = x := by rw [hs, LinearMap.id_apply]
+    calc ι (S (sL x)) = x := by simpa [hsL, hTv] using congr(($hs x : H))
       _ = M.starProjection (ι v) := (Submodule.starProjection_apply _ _).symm
   · have := Submodule.starProjection_inner_eq_zero h (ι (S k)) (LinearMap.mem_range_self T k)
     rw [inner_sub_left, sub_eq_zero] at this
