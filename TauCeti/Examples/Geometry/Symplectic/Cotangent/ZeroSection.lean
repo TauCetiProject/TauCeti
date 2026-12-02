@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.AddCircle
+public import TauCeti.Geometry.Manifold.Morse.Examples.Circle
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Graph
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Intersection
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import TauCeti.Geometry.Manifold.Morse.AddCircle
 
 /-!
 # Examples: graphs of one-forms meeting the zero section
@@ -20,9 +19,9 @@ smooth function meets the zero section of the cotangent bundle at least twice
 examples show that the count two is attained and that neither compactness nor exactness of the
 one-form can be dropped. Unqualified names below are in `TauCeti.Examples.CotangentZeroSection`.
 
-* **Two is sharp.** On the circle `ℝ / 2πℤ`, the critical points of the cosine (`circleCos`) are
-  `θ = 0` and `θ = π` (`criticalPoints_circleCos`), so the graph of `d cos θ = -sin θ dθ` meets the
-  zero section exactly over these two points
+* **Two is sharp.** On the circle `ℝ / 2πℤ`, the critical points of the cosine
+  (`TauCeti.circleCos`) are `θ = 0` and `θ = π` (`TauCeti.mem_criticalPoints_circleCos_iff`), so
+  the graph of `d cos θ = -sin θ dθ` meets the zero section exactly over these two points
   (`encard_range_section_mextDerivₗ_circleCos_inter_range_zeroSection`).
 * **Compactness is needed.** On the noncompact line `ℝ`, the graph of `dx`, the differential of the
   coordinate `x`, misses the zero section, since `x` has no critical point
@@ -53,47 +52,30 @@ namespace TauCeti.Examples.CotangentZeroSection
 
 local instance : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
 
-/-- The cosine `θ ↦ cos θ` on the circle `ℝ / 2πℤ`, as a smooth function. -/
-def circleCos : C^∞⟮𝓘(ℝ), AddCircle (2 * π); ℝ⟯ :=
-  ⟨cos_periodic.lift, cos_periodic.contMDiff_lift contDiff_cos⟩
-
-/-- The cosine on the circle takes the value `cos θ` at the class of `θ`. -/
-@[simp]
-theorem circleCos_coe (θ : ℝ) : circleCos (θ : AddCircle (2 * π)) = cos θ :=
-  cos_periodic.lift_coe θ
-
-/-- The cosine on the circle is the lift of the `2π`-periodic function `cos`. -/
-theorem coe_circleCos : ⇑circleCos = cos_periodic.lift :=
-  ContMDiffMap.coeFn_mk _ _
-
-/-- **The critical points of the cosine on the circle** are the classes of `0` and `π`. -/
-theorem criticalPoints_circleCos :
-    criticalPoints 𝓘(ℝ) circleCos = {0, (π : AddCircle (2 * π))} := by
-  ext x
-  obtain ⟨θ, rfl⟩ := QuotientAddGroup.mk_surjective x
-  rw [coe_circleCos, cos_periodic.coe_mem_criticalPoints_lift_iff, Real.deriv_cos, neg_eq_zero,
-    ← Real.Angle.sin_coe, Real.Angle.sin_eq_zero_iff]
-  -- `Real.Angle` is by definition `AddCircle (2 * π)`, with the same coercion from `ℝ`.
-  exact Iff.rfl
-
 /-- **The graph of `d cos θ` meets the zero section over `0` and `π`.** On the circle `ℝ / 2πℤ`,
 the graph of the differential of the cosine meets the zero section of the cotangent bundle exactly
 in the zero covectors over the classes of `0` and `π`. -/
 theorem range_section_mextDerivₗ_circleCos_inter_range_zeroSection :
     range (fun x ↦ TotalSpace.mk' (ℝ →L[ℝ] ℝ) x
-          (SmoothForm.degreeOneEquiv (mextDerivₗ 𝓘(ℝ) 0 (SmoothForm.ofFunction circleCos)) x)) ∩
+          (SmoothForm.degreeOneEquiv (mextDerivₗ 𝓘(ℝ) 0 (SmoothForm.ofFunction
+            (⟨circleCos, contMDiff_circleCos⟩ : C^∞⟮𝓘(ℝ), AddCircle (2 * π); ℝ⟯))) x)) ∩
         range (zeroSection (ℝ →L[ℝ] ℝ)
           (fun x : AddCircle (2 * π) ↦ TangentSpace 𝓘(ℝ) x →L[ℝ] ℝ)) =
       zeroSection (ℝ →L[ℝ] ℝ) (fun x : AddCircle (2 * π) ↦ TangentSpace 𝓘(ℝ) x →L[ℝ] ℝ) ''
         {0, (π : AddCircle (2 * π))} := by
-  rw [range_section_mextDerivₗ_inter_range_zeroSection, SmoothForm.ofFunction_apply_zero,
-    criticalPoints_circleCos]
+  -- The function underlying the `0`-form is the cosine on the circle.
+  have hf : (fun y ↦ (SmoothForm.ofFunction
+      (⟨circleCos, contMDiff_circleCos⟩ : C^∞⟮𝓘(ℝ), AddCircle (2 * π); ℝ⟯)).val y 0) = circleCos :=
+    (SmoothForm.ofFunction_apply_zero _).trans (ContMDiffMap.coeFn_mk _ _)
+  rw [range_section_mextDerivₗ_inter_range_zeroSection, hf]
+  exact congrArg _ (Set.ext fun _ ↦ mem_criticalPoints_circleCos_iff)
 
 /-- **The lower bound two is sharp.** On the circle `ℝ / 2πℤ`, the graph of `d cos θ` meets the
 zero section of the cotangent bundle in exactly two points. -/
 theorem encard_range_section_mextDerivₗ_circleCos_inter_range_zeroSection :
     (range (fun x ↦ TotalSpace.mk' (ℝ →L[ℝ] ℝ) x
-          (SmoothForm.degreeOneEquiv (mextDerivₗ 𝓘(ℝ) 0 (SmoothForm.ofFunction circleCos)) x)) ∩
+          (SmoothForm.degreeOneEquiv (mextDerivₗ 𝓘(ℝ) 0 (SmoothForm.ofFunction
+            (⟨circleCos, contMDiff_circleCos⟩ : C^∞⟮𝓘(ℝ), AddCircle (2 * π); ℝ⟯))) x)) ∩
         range (zeroSection (ℝ →L[ℝ] ℝ)
           (fun x : AddCircle (2 * π) ↦ TangentSpace 𝓘(ℝ) x →L[ℝ] ℝ))).encard = 2 := by
   rw [range_section_mextDerivₗ_circleCos_inter_range_zeroSection,
