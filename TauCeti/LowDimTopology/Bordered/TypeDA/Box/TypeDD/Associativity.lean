@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.Tensor
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDD
-import TauCeti.Algebra.BigOperators.Group.List.Cut
+import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.LinearAlgebra.Multilinear.TensorProduct
 import TauCeti.RingTheory.Idempotents.Corner.Peirce
 
@@ -112,11 +112,10 @@ variable (hιo : ∀ u v, u ≠ v → ιE u * ιE v = 0)
 include hιo in
 /-- **`(P ⊠ Q) ⊗ [I_E] = (P ⊗ [I_E]) ⊠ (Q ⊗ [I_E])`.** Extending the box tensor product of type `DA`
 bimodules `^B P_A` and `^A Q_C` by the identity bimodule of a differential algebra `E`, whose
-idempotents are orthogonal cycles summing to `1`, gives the box tensor product of the extensions:
-the coefficient of `(P ⊠ Q) ⊗ [I_E]` from `(y ⊗ z) ⊗ u` to `(y' ⊗ z') ⊗ u'` is that of
-`(P ⊗ [I_E]) ⊠ (Q ⊗ [I_E])` from `(y ⊗ u) ⊗ (z ⊗ u)` to `(y' ⊗ u') ⊗ (z' ⊗ u')`. On pure tensors, a
-cut of the inputs and a path of generators of `Q ⊗ [I_E]` carry the idempotents of `E` along the
-blocks, and summing over these paths of idempotents restores the product of the `E` entries. -/
+idempotents are orthogonal cycles summing to `1`, gives the box tensor product of the extensions,
+when the operations of `P` vanish from some arity on: the coefficient of `(P ⊠ Q) ⊗ [I_E]` from
+`(y ⊗ z) ⊗ u` to `(y' ⊗ z') ⊗ u'` is that of `(P ⊗ [I_E]) ⊠ (Q ⊗ [I_E])` from
+`(y ⊗ u) ⊗ (z ⊗ u)` to `(y' ⊗ u') ⊗ (z' ⊗ u')`. -/
 theorem rTensor_boxTypeDA_coeff_apply (hdB : IsUngradedDGAlgebra dB)
     (hK : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ) (c : Fin n → C ⊗[R] E) (y y' : Y) (z z' : Z)
     (u u' : U) :
@@ -125,15 +124,15 @@ theorem rTensor_boxTypeDA_coeff_apply (hdB : IsUngradedDGAlgebra dB)
         (hdB.tensorProduct hE) n c ((y, u), (z, u)) ((y', u'), (z', u')) := by
   obtain ⟨K, hK'⟩ := hK
   -- Both sides are multilinear in the inputs, so it suffices to compare them on pure tensors.
-  have hext := MultilinearMap.ext_tmul
-    (f := (Matrix.entryLinearMap R (B ⊗[R] E) ((y, z), u) ((y', z'), u')).compMultilinearMap
-      (((P.boxTypeDA Q hdB ⟨K, hK'⟩).rTensor ιE hE hι hιι hsum).coeff n))
-    (g := (Matrix.entryLinearMap R (B ⊗[R] E) ((y, u), (z, u))
-      ((y', u'), (z', u'))).compMultilinearMap
-      ((P.rTensor ιE hE hι hιι hsum).boxTypeDACoeff (Q.rTensor ιE hE hι hιι hsum)
-        (hdB.tensorProduct hE) n)) fun a e => by
-    simp only [LinearMap.compMultilinearMap_apply, Matrix.entryLinearMap_apply,
-      rTensor_coeff_tmul_apply, boxTypeDA_coeff, P.boxTypeDACoeff_eq_sum Q hdB hK',
+  have hext := MultilinearMap.map_apply_eq_map_apply_of_tmul
+    (f := ((P.boxTypeDA Q hdB ⟨K, hK'⟩).rTensor ιE hE hι hιι hsum).coeff n)
+    (g := (P.rTensor ιE hE hι hιι hsum).boxTypeDACoeff (Q.rTensor ιE hE hι hιι hsum)
+      (hdB.tensorProduct hE) n)
+    (Matrix.entryLinearMap R (B ⊗[R] E) ((y, z), u) ((y', z'), u'))
+    (Matrix.entryLinearMap R (B ⊗[R] E) ((y, u), (z, u)) ((y', u'), (z', u')))
+    (m := c) fun a e => by
+    simp only [Matrix.entryLinearMap_apply, rTensor_coeff_tmul_apply, boxTypeDA_coeff,
+      P.boxTypeDACoeff_eq_sum Q hdB hK',
       (P.rTensor ιE hE hι hιι hsum).boxTypeDACoeff_eq_sum (Q.rTensor ιE hE hι hιι hsum)
         (hdB.tensorProduct hE) (fun k hk => P.rTensor_coeff_eq_zero (hK' k hk)),
       TensorProduct.sum_tmul]
@@ -156,7 +155,7 @@ theorem rTensor_boxTypeDA_coeff_apply (hdB : IsUngradedDGAlgebra dB)
     · rw [ite_eq_right hc, TensorProduct.zero_tmul]
       refine (Finset.sum_eq_zero fun v _ => ite_eq_right fun h => hc ?_).symm
       exact ⟨h.1, h.2.1, h.2.2.1.1, h.2.2.2.1⟩
-  simpa using congrArg (· c) hext
+  simpa only [Matrix.entryLinearMap_apply] using hext
 
 end RTensorBox
 
@@ -175,14 +174,10 @@ private theorem rTensor_coeff_apply_congr {Y' : Type*} [Fintype Y']
     (i j : Y') (u u' : U) :
     (P.rTensor ιE hE hι hιι hsum).coeff n c (e i, u) (e j, u') =
       (P'.rTensor ιE hE hι hιι hsum).coeff n c (i, u) (j, u') := by
-  have hext := MultilinearMap.ext_tmul
-    (f := (Matrix.entryLinearMap R (B ⊗[R] E) (e i, u) (e j, u')).compMultilinearMap
-      ((P.rTensor ιE hE hι hιι hsum).coeff n))
-    (g := (Matrix.entryLinearMap R (B ⊗[R] E) (i, u) (j, u')).compMultilinearMap
-      ((P'.rTensor ιE hE hι hιι hsum).coeff n)) fun a e => by
-    simp only [LinearMap.compMultilinearMap_apply, Matrix.entryLinearMap_apply,
-      rTensor_coeff_tmul_apply, h]
-  simpa using congrArg (· c) hext
+  simpa only [Matrix.entryLinearMap_apply] using MultilinearMap.map_apply_eq_map_apply_of_tmul
+    (Matrix.entryLinearMap R (B ⊗[R] E) (e i, u) (e j, u'))
+    (Matrix.entryLinearMap R (B ⊗[R] E) (i, u) (j, u'))
+    (fun a b => by simp only [Matrix.entryLinearMap_apply, rTensor_coeff_tmul_apply, h]) c
 
 /-- The **reassociation of generators** `((y, z), x) ↦ (y, (z, x))`, from those of `(P ⊠_I Q) ⊠ N`
 to those of `P ⊠ (Q ⊠ N)`, for a type `DD` structure `N`: both are the triples whose idempotents
@@ -316,8 +311,9 @@ theorem reindex_boxTensorTypeDD_boxTensorTypeDA (hdA : IsUngradedDGAlgebra dA)
       P.boxTensorTypeDD (Q.boxTensorTypeDD N hQ hιC hdA hE hι hιι hsum hιo hQN) hP hιA hdB hE hι
         hιι hsum hιo (Or.inr hK) := by
   refine TypeDStructure.ext (funext fun r => ?_) (Matrix.ext fun r r' => ?_)
-  · simp only [TypeDStructure.reindex_idem, boxTensorTypeDD_idem, boxTensorTypeDA_idem]
-    rfl
+  · simp only [TypeDStructure.reindex_idem, boxTensorTypeDD_idem, boxTensorTypeDA_idem,
+      coe_fst_boxTensorTypeDDGeneratorsAssoc_symm_apply,
+      snd_boxTensorTypeDDGeneratorsAssoc_symm_apply]
   · rw [TypeDStructure.reindex_coeff, boxTensorTypeDD_coeff, boxTensorTypeDD_coeff]
     simp only [boxTensorTypeDD_idem]
     exact boxCoeff_rTensor_boxTensorTypeDA P Q N hdA hdB hP hιA hK hQ hιC hιo hQN _ _ _ _

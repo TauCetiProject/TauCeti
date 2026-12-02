@@ -38,6 +38,9 @@ decomposition `M = ⨁ᵢ eᵢ M` of a module, is `TauCeti.isInternal_smul_top`.
   decomposition** `A = ⨁_{(i, j)} eᵢ A eⱼ`.
 * `CompleteOrthogonalIdempotents.coe_ofBijective_coeLinearMap_cornerSubmodule_symm_apply`: the
   component of `x` at `(i, j)` is `eᵢ x eⱼ`.
+* `TauCeti.sum_ite_idem_mul_prod_ofFn`: for idempotents summing to `1`, summing over the paths of
+  idempotents ending at `u'` the products of the blocks of `f₀, …, fₖ₋₁` along the path gives
+  `f₀ ⋯ fₖ₋₁ e u'`.
 * `CompleteOrthogonalIdempotents.sum_ite_mul_prod_ofFn_mul`: summing over paths of idempotents,
   the products of the blocks of `f₀, …, fₖ₋₁` along the path give the block of `f₀ ⋯ fₖ₋₁`.
 
@@ -170,16 +173,14 @@ theorem blockLinear_mul_blockLinear [Fintype S] (hιι : ∀ s, ι s * ι s = ι
         simp only [Finset.mul_sum, Finset.sum_mul, mul_assoc]
     _ = ι s * (a * a') * ι t := by simp only [hιι, hsum, mul_one, mul_assoc]
 
-end TauCeti
-
-namespace CompleteOrthogonalIdempotents
+section PathSum
 
 variable {A ι : Type*} [Semiring A] [Fintype ι] [DecidableEq ι] {e : ι → A}
 
-/-- Summing over the paths `v₀ → v₁ → ⋯ → v_k = u'` of idempotents, the products
-`e v₀ (e v₀ f₀ e v₁) ⋯ (e vₖ₋₁ fₖ₋₁ e vₖ)` add up to `f₀ ⋯ fₖ₋₁ e u'`, for idempotents
-summing to `1`. -/
-private theorem sum_ite_idem_mul_prod_ofFn (hιι : ∀ u, e u * e u = e u)
+/-- **Summing over paths of idempotents ending at `u'`.** Summing over the paths
+`v₀ → v₁ → ⋯ → v_k = u'` of idempotents, the products `e v₀ (e v₀ f₀ e v₁) ⋯ (e vₖ₋₁ fₖ₋₁ e vₖ)`
+add up to `f₀ ⋯ fₖ₋₁ e u'`, for idempotents summing to `1`; orthogonality is not needed. -/
+theorem sum_ite_idem_mul_prod_ofFn (hιι : ∀ u, e u * e u = e u)
     (hsum : ∑ u, e u = 1) (u' : ι) :
     ∀ {k : ℕ} (f : Fin k → A),
       ∑ v : Fin (k + 1) → ι, (if v (Fin.last k) = u' then
@@ -205,6 +206,14 @@ private theorem sum_ite_idem_mul_prod_ofFn (hιι : ∀ u, e u * e u = e u)
           · rw [mul_zero]
       _ = _ := by
           rw [ih, ← Finset.sum_mul, ← Finset.sum_mul, hsum, one_mul, mul_assoc]
+
+end PathSum
+
+end TauCeti
+
+namespace CompleteOrthogonalIdempotents
+
+variable {A ι : Type*} [Semiring A] [Fintype ι] [DecidableEq ι] {e : ι → A}
 
 /-- **Summing over paths of idempotents.** For a complete family of orthogonal idempotents `e`,
 the sum over the paths `u = v₀ → v₁ → ⋯ → v_k = u'` of the products
@@ -232,8 +241,7 @@ theorem sum_ite_mul_prod_ofFn_mul (he : CompleteOrthogonalIdempotents e) {k : �
         · simp only [hv, false_and, ite_false, ← mul_assoc, he.ortho (Ne.symm hv), zero_mul,
             mul_ite, mul_zero, ite_self]
     _ = _ := by
-        rw [sum_ite_idem_mul_prod_ofFn (fun u => (he.idem u).eq) he.complete u' f, mul_assoc,
-          mul_assoc, (he.idem u').eq, mul_assoc]
-
+        rw [TauCeti.sum_ite_idem_mul_prod_ofFn (fun u => (he.idem u).eq) he.complete u' f,
+          mul_assoc, mul_assoc, (he.idem u').eq, mul_assoc]
 
 end CompleteOrthogonalIdempotents
