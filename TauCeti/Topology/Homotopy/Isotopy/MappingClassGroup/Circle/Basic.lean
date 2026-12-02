@@ -38,7 +38,7 @@ namespace Circle
 
 /-- **Homeomorphisms ambient isotopic to the identity have degree `1`.** -/
 theorem circleDegree_eq_one_of_mem_ambientIsotopicToIdSubgroup {f : Circle ≃ₜ Circle}
-    (hf : f ∈ ambientIsotopicToIdSubgroup Circle) : (f : C(Circle, Circle)).circleDegree = 1 := by
+    (hf : f ∈ ambientIsotopicToIdSubgroup Circle) : f.toContinuousMap.circleDegree = 1 := by
   obtain ⟨Φ, rfl⟩ := mem_ambientIsotopicToIdSubgroup.1 hf
   rw [AmbientIsotopy.ofClass_finalHomeomorph,
     ← ContinuousMap.Homotopic.circleDegree_eq ⟨Φ.toHomotopy⟩, ContinuousMap.circleDegree_id]

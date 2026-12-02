@@ -148,6 +148,20 @@ theorem IsNondegenerate.apply_ne_zero [Nontrivial E] (h : form.IsNondegenerate) 
   rw [ne_eq, ← SmoothForm.bilinFormAt_eq_zero_iff]
   exact (h x).ne_zero
 
+/-- On a manifold of positive dimension, a fiberwise nondegenerate smooth two-form is positive on
+some pair of tangent vectors at every point. -/
+theorem IsNondegenerate.exists_pos_eval₂ [Nontrivial E] (h : form.IsNondegenerate) (x : M) :
+    ∃ v w : TangentSpace I x, 0 < SmoothBundleForm.eval₂ form x v w := by
+  -- `TangentSpace I x` is the model space `E` by definition
+  have : Nontrivial (TangentSpace I x) := ‹Nontrivial E›
+  obtain ⟨v, hv⟩ := exists_ne (0 : TangentSpace I x)
+  obtain ⟨w, hw⟩ : ∃ w, SmoothBundleForm.eval₂ form x v w ≠ 0 := by
+    by_contra! h'
+    exact hv (isNondegenerate_iff_separatingLeft.mp h x v h')
+  rcases hw.lt_or_gt with hw | hw
+  · exact ⟨v, -w, by rw [SmoothBundleForm.eval₂_neg_right]; linarith⟩
+  · exact ⟨v, w, hw⟩
+
 /-- The negative of a fiberwise nondegenerate smooth two-form is fiberwise nondegenerate. -/
 theorem IsNondegenerate.neg (h : form.IsNondegenerate) : (-form).IsNondegenerate := by
   rw [isNondegenerate_iff_separatingLeft] at h ⊢

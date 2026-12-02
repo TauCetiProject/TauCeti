@@ -83,6 +83,13 @@ theorem norm_gridPoint_single (h : ℝ) (i : Fin n) :
     ‖gridPoint h (Pi.single i 1)‖ = |h| := by
   rw [gridPoint_single, EuclideanSpace.single, PiLp.norm_single, Real.norm_eq_abs]
 
+/-- Grid points two steps apart in a coordinate direction are at distance `2h`. -/
+theorem norm_gridPoint_add_single_sub_gridPoint_sub_single {h : ℝ} (hh : 0 ≤ h)
+    (j : Fin n → ℤ) (i : Fin n) :
+    ‖gridPoint h (j + Pi.single i 1) - gridPoint h (j - Pi.single i 1)‖ = 2 * h := by
+  rw [gridPoint_add, gridPoint_sub, gridPoint_single, add_sub_sub_cancel, ← two_smul ℝ]
+  simp [norm_smul, abs_of_nonneg hh]
+
 /-- A lattice index whose grid point has `i`-th coordinate at most `R` in absolute value satisfies
 `|jᵢ| ≤ ⌊R/h⌋`. -/
 private theorem abs_le_floor_of_abs_gridPoint_apply_le {h R : ℝ} (hh : 0 < h)
