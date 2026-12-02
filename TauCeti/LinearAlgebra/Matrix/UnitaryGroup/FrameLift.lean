@@ -50,12 +50,16 @@ theorem exists_mem_unitaryGroup_map_eq_of_ker_sq_eq_bot [CommRing S] [StarRing S
     simp only [C, Matrix.map_apply, Matrix.smul_apply, smul_eq_mul, map_mul, Matrix.zero_apply]
       at hij ⊢
     rw [hij, mul_zero]
-  have hCh : Cᴴ.map f = 0 := by rw [conjTranspose_map f hf, hC, conjTranspose_zero]
   have hsum : C + Cᴴ = E := by
     rw [conjTranspose_smul, hEh, ← add_smul, hc, one_smul]
-  have hmul {A B : Matrix n n R} (ha : A.map f = 0) (hb : B.map f = 0) : A * B = 0 :=
-    mul_eq_zero_of_mul_eq_bot (by rwa [← pow_two])
-      (forall_mem_ker_iff_map_eq_zero.mpr ha) (forall_mem_ker_iff_map_eq_zero.mpr hb)
+  rw [pow_two] at hker
+  have hEk := forall_mem_ker_iff_map_eq_zero.mpr hE
+  have hCk := forall_mem_ker_iff_map_eq_zero.mpr hC
+  have hChk : ∀ i j, Cᴴ i j ∈ RingHom.ker f := by
+    rw [forall_mem_ker_iff_map_eq_zero, conjTranspose_map f hf, hC, conjTranspose_zero]
+  have hCE := mul_eq_zero_of_mul_eq_bot hker hChk hEk
+  have hEC := mul_eq_zero_of_mul_eq_bot hker hEk hCk
+  have hCC := mul_eq_zero_of_mul_eq_bot hker hChk hCk
   -- Every product of two error terms vanishes, so this cancels precisely the linear error.
   let u := g * (1 - C)
   have hu : uᴴ * u = 1 := calc
@@ -64,10 +68,11 @@ theorem exists_mem_unitaryGroup_map_eq_of_ker_sq_eq_bot [CommRing S] [StarRing S
       rw [← Matrix.mul_assoc gᴴ g]
       congr 2
       simp [E]
-    _ = (1 + E - Cᴴ) * (1 - C) := by rw [sub_mul, one_mul, mul_add, mul_one, hmul hCh hE, add_zero]
     _ = 1 := by
-      rw [mul_sub, mul_one, sub_mul, add_mul, one_mul, hmul hE hC, hmul hCh hC, add_zero, sub_zero,
-        sub_sub, add_comm Cᴴ, hsum, add_sub_cancel_right]
+      simp only [mul_sub, sub_mul, add_mul, mul_add, one_mul, mul_one, hCE, hEC, hCC,
+        add_zero, sub_zero]
+      rw [← hsum]
+      abel
   refine ⟨u, mem_unitaryGroup_iff'.mpr hu, ?_⟩
   simp only [u, Matrix.map_mul, Matrix.map_sub f (map_sub f),
     Matrix.map_one f (map_zero f) (map_one f), hC, sub_zero, mul_one]
@@ -77,7 +82,7 @@ variable [Finite k] [DecidableEq k]
 /-- Congruent left-invertible frames with equal Gram matrices are carried to one another by a
 unitary matrix reducing to the identity across a square-zero kernel. No trace-one element is
 needed when the desired transport already reduces to the identity. -/
-theorem exists_unitary_mul_eq_of_map_eq_of_ker_sq_eq_bot [Ring S]
+theorem exists_mem_unitaryGroup_map_eq_one_and_mul_eq_of_map_eq_of_ker_sq_eq_bot [Ring S]
     (f : R →+* S) (hstar : ∀ a : R, f a = 0 → f (star a) = 0) (hker : RingHom.ker f ^ 2 = ⊥)
     {X Y : Matrix n k R} (hXY : X.map f = Y.map f) (hGram : Xᴴ * X = Yᴴ * Y)
     {L : Matrix k n R} (hL : L * X = 1) :
@@ -87,14 +92,16 @@ theorem exists_unitary_mul_eq_of_map_eq_of_ker_sq_eq_bot [Ring S]
   have hD : D.map f = 0 := by
     simp only [D, Matrix.map_sub f (map_sub f), hXY, sub_self]
   have hDh : Dᴴ.map f = 0 := Matrix.ext fun i j ↦ hstar _ (congr_fun₂ hD j i)
-  have hnil : RingHom.ker f * RingHom.ker f = ⊥ := by simpa only [pow_two] using hker
-  have hDD : Dᴴ * D = 0 := mul_eq_zero_of_mul_eq_bot hnil
+  rw [pow_two] at hker
+  have hDD : Dᴴ * D = 0 := mul_eq_zero_of_mul_eq_bot hker
     (forall_mem_ker_iff_map_eq_zero.mpr hDh) (forall_mem_ker_iff_map_eq_zero.mpr hD)
-  have hskew : Xᴴ * D + Dᴴ * X = 0 := by
-    have heq : X + D = Y := by simp [D]
-    rw [← heq, conjTranspose_add, Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, hDD, add_zero]
-      at hGram
-    exact add_left_cancel (a := Xᴴ * X) (by rw [← add_assoc, add_zero, ← hGram])
+  have hskew : Xᴴ * D + Dᴴ * X = 0 := calc
+    _ = (X + D)ᴴ * (X + D) - Xᴴ * X := by
+      simp only [conjTranspose_add, Matrix.add_mul, Matrix.mul_add, hDD, add_zero]
+      abel
+    _ = 0 := by
+      have heq : X + D = Y := by simp [D]
+      rw [heq, hGram, sub_self]
   have hskew' : Xᴴ * D = -(Dᴴ * X) := eq_neg_of_add_eq_zero_left hskew
   -- Start with the map `D * L` on the source frame, then add the terms that make it skew.
   let B := D * L - (D * L)ᴴ + Lᴴ * (Dᴴ * X) * L
@@ -110,9 +117,9 @@ theorem exists_unitary_mul_eq_of_map_eq_of_ker_sq_eq_bot [Ring S]
     simp only [B, Matrix.add_mul, Matrix.sub_mul, conjTranspose_mul, Matrix.mul_assoc, hL,
       Matrix.mul_one]
     abel
-  have hBB : Bᴴ * B = 0 := mul_eq_zero_of_mul_eq_bot hnil
-    (forall_mem_ker_iff_map_eq_zero.mpr (Matrix.ext fun i j ↦ hstar _ (congr_fun₂ hB j i)))
-    (forall_mem_ker_iff_map_eq_zero.mpr hB)
+  have hBk := forall_mem_ker_iff_map_eq_zero.mpr hB
+  have hBB : Bᴴ * B = 0 := by
+    rw [hBh, neg_mul, mul_eq_zero_of_mul_eq_bot hker hBk hBk, neg_zero]
   have hu : (1 + B)ᴴ * (1 + B) = 1 := by
     simp only [conjTranspose_add, conjTranspose_one, add_mul, mul_add, one_mul, mul_one, hBB,
       add_zero]
@@ -126,7 +133,7 @@ theorem exists_unitary_mul_eq_of_map_eq_of_ker_sq_eq_bot [Ring S]
 /-- Lift a unitary transport of frames through a square-zero kernel. The input matrix `g` is
 any lift of the desired transport, and need not be invertible a priori. The source frame has a
 left inverse, and the two Gram matrices must agree over the original ring. -/
-theorem exists_unitary_lift_mul_eq_of_square_zero [CommRing S] [StarRing S]
+theorem exists_mem_unitaryGroup_map_eq_and_mul_eq_of_ker_sq_eq_bot [CommRing S] [StarRing S]
     (f : R →+* S) (hf : ∀ a : R, f (star a) = star (f a)) (hker : RingHom.ker f ^ 2 = ⊥)
     (g : Matrix n n R) (hg : g.map f ∈ unitaryGroup n S)
     (c : R) (hc : c + star c = 1) {X Y : Matrix n k R}
@@ -143,7 +150,7 @@ theorem exists_unitary_lift_mul_eq_of_square_zero [CommRing S] [StarRing S]
     rw [Matrix.mul_assoc, ← Matrix.mul_assoc vᴴ v, hvv, Matrix.one_mul, hL]
   have hstar (a : R) (ha : f a = 0) : f (star a) = 0 := by rw [hf, ha, star_zero]
   obtain ⟨w, hw, hw₁, hwX⟩ :=
-    exists_unitary_mul_eq_of_map_eq_of_ker_sq_eq_bot f hstar hker hvX hG hLv
+    exists_mem_unitaryGroup_map_eq_one_and_mul_eq_of_map_eq_of_ker_sq_eq_bot f hstar hker hvX hG hLv
   refine ⟨w * v, (unitaryGroup n R).mul_mem hw hv, ?_, ?_⟩
   · rw [Matrix.map_mul, hw₁, hvg, one_mul]
   · rwa [Matrix.mul_assoc]
