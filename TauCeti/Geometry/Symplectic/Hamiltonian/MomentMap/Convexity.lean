@@ -264,7 +264,7 @@ theorem coord_mfderiv_fundamentalVectorField_eq_zero
 omit [I'.Boundaryless] [I.Boundaryless] in
 /-- The derivative at a point `z` of the target of a chart of the moment map read through the
 inverse of the chart, `μ ∘ chart⁻¹`, is `dμ_y ∘ d(chart⁻¹)_z` for `y = chart⁻¹ z`. -/
-theorem fderiv_comp_symm_apply_of_mem_target
+theorem fderiv_comp_symm_apply_apply_of_mem_target
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
     {z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)} (hz : z ∈ chart.target) {y : M}
     (hzy : chart.symm z = y) (w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
@@ -292,8 +292,8 @@ theorem fderiv_comp_symm_apply_apply
         w ξ =
       h.differential x (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) I'
         chart.symm 0 w) ξ :=
-  fderiv_comp_symm_apply_of_mem_target h (zero_mem_chart_target hx hcx) (chart_symm_zero hx hcx)
-    w ξ
+  fderiv_comp_symm_apply_apply_of_mem_target h (zero_mem_chart_target hx hcx)
+    (chart_symm_zero hx hcx) w ξ
 
 omit [I'.Boundaryless] [I.Boundaryless] in
 /-- In a symplectic chart at `x` with `chart x = 0`, the derivative at `0` of the moment map read
