@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Cayley
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Vertical.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
@@ -52,6 +53,15 @@ No `φ`-invariant almost complex structure on `M` and no path of structures acro
 satisfying the seam identity, by
 `TauCeti.SmoothMappingTorus.exists_suspensionAlmostComplexStructure_eq_iff`.
 
+For smooth complex structures `J₀` and `J₁` on `V`, both compatible with `ω_v`, the Cayley path
+`J_t` of `TauCeti.Bundle.ContinuousComplexStructure.cayleyPath` from `J₀` to `J₁` consists of
+smooth `ω_v`-compatible complex structures on `V`. Their block structures are therefore
+`Ω`-compatible at every time
+(`TauCeti.SmoothMappingTorus.compatible_suspensionForm_blockAlmostComplexStructure_cayleyPath`),
+and they are the block structure of `J₀` for `t ≤ 0` and that of `J₁` for `t ≥ 1`
+(`TauCeti.SmoothMappingTorus.blockAlmostComplexStructure_cayleyPath_of_nonpos`,
+`TauCeti.SmoothMappingTorus.blockAlmostComplexStructure_cayleyPath_of_one_le`).
+
 ## Main definitions
 
 * `TauCeti.SmoothMappingTorus.blockAlmostComplexStructure φ J hJ`: the block almost complex
@@ -69,6 +79,9 @@ satisfying the seam identity, by
 * `TauCeti.SmoothMappingTorus.exists_compatible_suspensionForm`: for a σ-compact symplectic
   manifold, `X_φ` carries an `Ω`-compatible almost complex structure sending `∂_s` to `T` and
   preserving `V`.
+* `TauCeti.SmoothMappingTorus.compatible_suspensionForm_blockAlmostComplexStructure_cayleyPath`:
+  the block structures along the Cayley path between two `ω_v`-compatible complex structures on
+  `V` are `Ω`-compatible.
 
 ## Implementation notes
 
@@ -590,6 +603,72 @@ theorem compatible_suspensionForm_blockAlmostComplexStructure_iff (hσn : σ.IsN
         nlinarith [sq_nonneg a, sq_nonneg b]
 
 end Block
+
+/-! ### Cayley paths of compatible block structures -/
+
+section CayleyPath
+
+open Bundle.ContinuousComplexStructure
+
+variable {J₀ J₁ : Bundle.ContinuousComplexStructure (Fin (finrank ℝ E) → ℝ)
+      (fun q : UnitAddCircle × SmoothMappingTorus φ ↦ suspensionVerticalSubspace φ q)}
+  (hJ₀ : ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod
+        𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
+      (fun q ↦ TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
+        (E := fun q ↦ suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q) q
+        (J₀ q)))
+  (hJ₁ : ContMDiff (𝓘(ℝ).prod (𝓘(ℝ).prod I))
+      ((𝓘(ℝ).prod (𝓘(ℝ).prod I)).prod
+        𝓘(ℝ, (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))) ∞
+      (fun q ↦ TotalSpace.mk' ((Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ))
+        (E := fun q ↦ suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q) q
+        (J₁ q)))
+  {hσn : σ.IsNondegenerate}
+  (h₀ : ∀ q, (SmoothTwoForm.restrictSymplecticForm
+    (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)) q _
+    (nondegenerate_restrict_bilinFormAt_mpullback_snd_fiberForm hσn q)).Compatible
+      (J₀.almostComplexStructureAt q))
+  (h₁ : ∀ q, (SmoothTwoForm.restrictSymplecticForm
+    (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)) q _
+    (nondegenerate_restrict_bilinFormAt_mpullback_snd_fiberForm hσn q)).Tames
+      (J₁.almostComplexStructureAt q))
+
+/-- **Compatible block structures along a Cayley path.** Let `J₀` and `J₁` be smooth complex
+structures on the vertical bundle of `X_φ`, both compatible with `ω_v` on every fibre. Every
+complex structure `J_t` on the Cayley path from `J₀` to `J₁` is smooth and compatible with `ω_v`,
+so its block structure is an almost complex structure on `X_φ` compatible with
+`Ω = ds ∧ dt + σ_v`. -/
+theorem compatible_suspensionForm_blockAlmostComplexStructure_cayleyPath
+    (h₁ : ∀ q, (SmoothTwoForm.restrictSymplecticForm
+      (SmoothForm.mpullback Prod.snd contMDiff_snd (fiberForm φ σ hσ)) q _
+      (nondegenerate_restrict_bilinFormAt_mpullback_snd_fiberForm hσn q)).Compatible
+        (J₁.almostComplexStructureAt q)) (t : ℝ) :
+    (suspensionForm φ σ hσ).Compatible (blockAlmostComplexStructure φ
+      (cayleyPath h₀ (fun q ↦ (h₁ q).tames) t)
+      (contMDiff_cayleyPath_apply h₀ (fun q ↦ (h₁ q).tames) hJ₀ hJ₁ t)) :=
+  (compatible_suspensionForm_blockAlmostComplexStructure_iff _ _ hσn).2
+    (compatible_cayleyPath h₀ h₁ t)
+
+/-- On the incoming collar `t ≤ 0`, the block structures along the Cayley path from `J₀` to a
+tame `J₁` are the block structure of `J₀`. -/
+theorem blockAlmostComplexStructure_cayleyPath_of_nonpos {t : ℝ} (ht : t ≤ 0) :
+    blockAlmostComplexStructure φ (cayleyPath h₀ h₁ t)
+        (contMDiff_cayleyPath_apply h₀ h₁ hJ₀ hJ₁ t) =
+      blockAlmostComplexStructure φ J₀ hJ₀ := by
+  congr 1
+  exact cayleyPath_of_nonpos h₀ _ ht
+
+/-- On the outgoing collar `1 ≤ t`, the block structures along the Cayley path from `J₀` to a
+tame `J₁` are the block structure of `J₁`. -/
+theorem blockAlmostComplexStructure_cayleyPath_of_one_le {t : ℝ} (ht : 1 ≤ t) :
+    blockAlmostComplexStructure φ (cayleyPath h₀ h₁ t)
+        (contMDiff_cayleyPath_apply h₀ h₁ hJ₀ hJ₁ t) =
+      blockAlmostComplexStructure φ J₁ hJ₁ := by
+  congr 1
+  exact cayleyPath_of_one_le h₀ _ ht
+
+end CayleyPath
 
 /-- **Compatible block structures exist.** For a diffeomorphism `φ` of a σ-compact manifold
 preserving a nondegenerate two-form `σ`, the space `X_φ = (ℝ / ℤ) × Y_φ` carries a smooth almost
