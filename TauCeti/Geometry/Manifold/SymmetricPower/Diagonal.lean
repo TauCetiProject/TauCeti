@@ -12,9 +12,10 @@ public import TauCeti.Geometry.Manifold.SymmetricPower
 import Mathlib.Algebra.MvPolynomial.Rename
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Polynomial
-import Mathlib.Topology.Compactness.Compact
 import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Discriminant
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
+import TauCeti.Topology.Codiscrete
+import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.Sym.Incidence
 
 /-!
@@ -38,9 +39,11 @@ each parameter, along the zero set of one holomorphic function. This gives the d
 identity theorem: near each parameter, either every tuple `f t` has a repeated point, or the tuples
 `f t` at the other nearby parameters have none
 (`TauCeti.eventually_not_nodup_or_eventually_nodup`). Along a connected parameter set it becomes
-global: if one tuple of the curve has no repeated point, then the parameters at which the curve
-meets the diagonal are isolated (`TauCeti.eventually_nodup_of_isPreconnected`), and a compact
-parameter set contains only finitely many of them
+global through the general identity principle for a closed set with this dichotomy
+(`IsPreconnected.mapsTo_of_eventually_mem`): if one tuple of the curve has no repeated point,
+then the parameters at which the curve meets the diagonal are isolated
+(`TauCeti.eventually_nodup_of_isPreconnected`), and a compact parameter set contains only finitely
+many of them
 (`TauCeti.finite_inter_setOf_not_nodup_of_isPreconnected`).
 
 For a holomorphic disk `v` in the symmetric product `Sym^g(Σ)` of a Heegaard surface, these are the
@@ -187,30 +190,11 @@ theorem not_nodup_of_isPreconnected_of_eventually_not_nodup (hU : IsPreconnected
     (ha : ∀ w ∈ U, ¬ (f w : Multiset α).Nodup →
       AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (f w) (f t)) w)
     {w : ℂ} (hw : w ∈ U) (hev : ∀ᶠ t in 𝓝 w, ¬ (f t : Multiset α).Nodup) {t : ℂ} (ht : t ∈ U) :
-    ¬ (f t : Multiset α).Nodup := by
-  -- the parameters near which every tuple has a repeated point form an open set `S`; it suffices
-  -- to show that `S` is relatively closed in `U`, since `U` is preconnected and meets `S` at `w`
-  set S : Set ℂ := {t | ∀ᶠ s in 𝓝 t, ¬ (f s : Multiset α).Nodup}
-  have hSD (s : ℂ) (hs : s ∈ S) : ¬ (f s : Multiset α).Nodup := hs.self_of_nhds
-  suffices hsub : U ⊆ S from hSD t (hsub ht)
-  refine hU.subset_of_closure_inter_subset isOpen_setOfPred_eventually_nhds ⟨w, hw, hev⟩ ?_
-  rintro u ⟨huS, huU⟩
-  -- a closure point `u ∈ U` of `S` is sent into the diagonal, which is closed
-  have huD : ¬ (f u : Multiset α).Nodup := by
-    have hcl : IsClosed {s : Sym α n | ¬ (s : Multiset α).Nodup} :=
-      Sym.isOpen_setOf_nodup.isClosed_compl
-    exact hcl.closure_subset_iff.mpr (image_subset_iff.mpr hSD)
-      (mem_closure_image (hf u huU) huS)
-  -- either `u ∈ S`, or the tuples near `u` other than `f u` are reduced, which fails since the
-  -- parameters of `S` accumulate at `u`
-  rcases eventually_not_nodup_or_eventually_nodup (hf u huU) (ha u huU huD) with hu | hiso
-  · exact hu
-  by_contra huS'
-  have hfreq : ∃ᶠ s in 𝓝[≠] u, s ∈ S :=
-    frequently_nhdsWithin_iff.mpr <| (mem_closure_iff_frequently.mp huS).mono fun s hs =>
-      ⟨hs, fun hsu => huS' (mem_singleton_iff.mp hsu ▸ hs)⟩
-  obtain ⟨s, hsS, hsN⟩ := (hfreq.and_eventually hiso).exists
-  exact hSD s hsS hsN
+    ¬ (f t : Multiset α).Nodup :=
+  hU.mapsTo_of_eventually_mem (D := {s : Sym α n | ¬ (s : Multiset α).Nodup})
+    Sym.isOpen_setOf_nodup.isClosed_compl hf
+    (fun u hu huD => (eventually_not_nodup_or_eventually_nodup (hf u hu) (ha u hu huD)).imp_right
+      fun h => h.mono fun _ hnd hnd' => hnd' hnd) hw hev ht
 
 /-- If a curve with analytic chart coordinates leaves the diagonal at some parameter of a
 preconnected set `U`, then it meets the diagonal at isolated parameters of `U`: near each parameter
@@ -220,14 +204,12 @@ theorem eventually_nodup_of_isPreconnected (hU : IsPreconnected U)
     (ha : ∀ w ∈ U, ¬ (f w : Multiset α).Nodup →
       AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (f w) (f t)) w)
     (hnodup : ∃ t ∈ U, (f t : Multiset α).Nodup) {w : ℂ} (hw : w ∈ U) :
-    ∀ᶠ t in 𝓝[≠] w, (f t : Multiset α).Nodup := by
-  by_cases hwD : (f w : Multiset α).Nodup
-  · -- the reduced tuples form an open set
-    exact nhdsWithin_le_nhds <| (hf w hw).eventually_mem (Sym.isOpen_setOf_nodup.mem_nhds hwD)
-  refine (eventually_not_nodup_or_eventually_nodup (hf w hw) (ha w hw hwD)).resolve_left
-    fun hev => ?_
-  obtain ⟨t, htU, ht⟩ := hnodup
-  exact not_nodup_of_isPreconnected_of_eventually_not_nodup hU hf ha hw hev htU ht
+    ∀ᶠ t in 𝓝[≠] w, (f t : Multiset α).Nodup :=
+  (hU.eventually_notMem_of_exists_notMem (D := {s : Sym α n | ¬ (s : Multiset α).Nodup})
+    Sym.isOpen_setOf_nodup.isClosed_compl hf
+    (fun u hu huD => (eventually_not_nodup_or_eventually_nodup (hf u hu) (ha u hu huD)).imp_right
+      fun h => h.mono fun _ hnd hnd' => hnd' hnd)
+    (hnodup.imp fun _ ht => ⟨ht.1, not_not_intro ht.2⟩) hw).mono fun _ => not_not.mp
 
 /-- **Finitely many diagonal parameters in a compact set.** A curve with analytic chart
 coordinates on a preconnected parameter set `U`, leaving the diagonal at some parameter of `U`,
@@ -238,15 +220,11 @@ theorem finite_inter_setOf_not_nodup_of_isPreconnected (hU : IsPreconnected U) (
     (ha : ∀ w ∈ U, ¬ (f w : Multiset α).Nodup →
       AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (f w) (f t)) w)
     (hnodup : ∃ t ∈ U, (f t : Multiset α).Nodup) :
-    (K ∩ {t | ¬ (f t : Multiset α).Nodup}).Finite := by
-  by_contra hfinite
-  -- an infinite subset of the compact set `K` accumulates at a parameter `w ∈ K`
-  obtain ⟨w, hwK, hacc⟩ :=
-    (Set.not_finite.mp hfinite).exists_accPt_of_subset_isCompact hK inter_subset_left
-  -- but the diagonal parameters are isolated at `w`, a contradiction
-  obtain ⟨v, hv, hvN⟩ := ((accPt_iff_frequently_nhdsNE.mp hacc).and_eventually
-    (eventually_nodup_of_isPreconnected hU hf ha hnodup (hKU hwK))).exists
-  exact hv.2 hvN
+    (K ∩ {t | ¬ (f t : Multiset α).Nodup}).Finite :=
+  -- the diagonal parameters are isolated at each parameter of `U`
+  hK.finite_inter_of_compl_mem_codiscreteWithin hKU <|
+    eventually_codiscreteWithin_iff_forall_eventually_nhdsNE.mpr fun _ hw =>
+      (eventually_nodup_of_isPreconnected hU hf ha hnodup hw).mono fun _ hnd _ hnd' => hnd' hnd
 
 end Curve
 
