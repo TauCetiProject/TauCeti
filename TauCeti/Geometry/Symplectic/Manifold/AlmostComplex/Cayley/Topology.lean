@@ -42,6 +42,9 @@ base structure `J₀` and in the section or the structure they are applied to
 * `TauCeti.ContMDiffAlmostComplexStructure.continuous_cayleyParam_frameTopology`,
   `TauCeti.ContMDiffAlmostComplexStructure.continuous_cayleyCoord_frameTopology`: the Cayley
   parametrization and the Cayley coordinate are jointly continuous.
+* `TauCeti.ContMDiffAlmostComplexStructure.isHomeomorph_frameTopology_of_coe_eq_cayley`: an
+  equivalence of subsets given by the Cayley parametrization and the Cayley coordinate is a
+  homeomorphism.
 * `TauCeti.ContMDiffAlmostComplexStructure.isHomeomorph_cayleyEquiv_frameTopology`: the Cayley
   chart is a homeomorphism.
 * `TauCeti.ContMDiffAlmostComplexStructure.isHomeomorph_tameCayleyEquiv_frameTopology`,
@@ -124,25 +127,44 @@ theorem continuous_cayleyCoord_frameTopology (hcover : ∀ x, ∃ i, x ∈ U i)
 
 /-! ### The Cayley charts are homeomorphisms -/
 
+/-- **A restricted Cayley chart is a homeomorphism.** An equivalence `Φ` between a set of `Cⁿ`
+sections `η` of `End(TM)` with `1 + η` invertible everywhere and a set of `Cⁿ` almost complex
+structures `J` with `J₀ + J` invertible everywhere, given by the Cayley parametrization and with
+inverse the Cayley coordinate, is a homeomorphism for the `Cⁿ` topologies of a covering frame
+system of `End(TM)`, on a manifold with finite-dimensional model. -/
+theorem isHomeomorph_frameTopology_of_coe_eq_cayley (hcover : ∀ x, ∃ i, x ∈ U i)
+    (J₀ : ContMDiffAlmostComplexStructure I n M)
+    {P : ContMDiffSection I (E →L[ℝ] E) n (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) →
+      Prop}
+    {Q : ContMDiffAlmostComplexStructure I n M → Prop} (Φ : {η // P η} ≃ {J // Q J})
+    (hP : ∀ (η : {η // P η}) x, IsUnit (1 + η.val x))
+    (hQ : ∀ (J : {J // Q J}) x, IsUnit (J₀.toEndomorphism x + J.val.toEndomorphism x))
+    (hΦ : ∀ η, (Φ η : ContMDiffAlmostComplexStructure I n M) = J₀.cayleyParam η (hP η))
+    (hΦsymm : ∀ J, (Φ.symm J : ContMDiffSection I (E →L[ℝ] E) n
+      fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) = J₀.cayleyCoord J (hQ J)) :
+    let _ := ContMDiffSection.frameTopology (I := I) (n := n) e U hU
+    let _ := frameTopology (n := n) e U hU
+    IsHomeomorph Φ := by
+  intro _ _
+  have h₁ : Continuous fun η ↦ (Φ η : ContMDiffAlmostComplexStructure I n M) :=
+    (continuous_cayleyParam_frameTopology e U hU hcover (J₀ := fun _ ↦ J₀) (η := Subtype.val)
+      hP continuous_const continuous_subtypeVal).congr fun η ↦ (hΦ η).symm
+  have h₂ : Continuous fun J ↦ (Φ.symm J : ContMDiffSection I (E →L[ℝ] E) n
+      fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) :=
+    (continuous_cayleyCoord_frameTopology e U hU hcover (J₀ := fun _ ↦ J₀) (J := Subtype.val)
+      hQ continuous_const continuous_subtypeVal).congr fun J ↦ (hΦsymm J).symm
+  exact (Homeomorph.mk Φ (h₁.subtype_mk fun η ↦ (Φ η).property)
+    (h₂.subtype_mk fun J ↦ (Φ.symm J).property)).isHomeomorph
+
 /-- **The Cayley chart is a homeomorphism** for the `Cⁿ` topologies of a covering frame system of
 `End(TM)`, on a manifold with finite-dimensional model. -/
 theorem isHomeomorph_cayleyEquiv_frameTopology (hcover : ∀ x, ∃ i, x ∈ U i)
     (J₀ : ContMDiffAlmostComplexStructure I n M) :
     let _ := ContMDiffSection.frameTopology (I := I) (n := n) e U hU
     let _ := frameTopology (n := n) e U hU
-    IsHomeomorph J₀.cayleyEquiv := by
-  intro _ _
-  have h₁ : Continuous fun η ↦ (J₀.cayleyEquiv η : ContMDiffAlmostComplexStructure I n M) :=
-    (continuous_cayleyParam_frameTopology e U hU hcover (J₀ := fun _ ↦ J₀) (η := Subtype.val)
-      (fun η ↦ η.property.2) continuous_const continuous_subtypeVal).congr
-        fun η ↦ (coe_cayleyEquiv_apply η).symm
-  have h₂ : Continuous fun J ↦ (J₀.cayleyEquiv.symm J : ContMDiffSection I (E →L[ℝ] E) n
-      fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) :=
-    (continuous_cayleyCoord_frameTopology e U hU hcover (J₀ := fun _ ↦ J₀) (J := Subtype.val)
-      (fun J ↦ J.property) continuous_const continuous_subtypeVal).congr
-        fun J ↦ (coe_cayleyEquiv_symm_apply J).symm
-  exact (Homeomorph.mk J₀.cayleyEquiv (h₁.subtype_mk fun η ↦ (J₀.cayleyEquiv η).property)
-    (h₂.subtype_mk fun J ↦ (J₀.cayleyEquiv.symm J).property)).isHomeomorph
+    IsHomeomorph J₀.cayleyEquiv :=
+  isHomeomorph_frameTopology_of_coe_eq_cayley e U hU hcover J₀ J₀.cayleyEquiv
+    (fun η ↦ η.property.2) (fun J ↦ J.property) coe_cayleyEquiv_apply coe_cayleyEquiv_symm_apply
 
 variable {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate)
 
@@ -153,21 +175,11 @@ theorem isHomeomorph_tameCayleyEquiv_frameTopology (hcover : ∀ x, ∃ i, x ∈
     (h₀ : ∀ x, (hσ.symplecticFormAt x).Compatible (J₀.almostComplexStructureAt x)) :
     let _ := ContMDiffSection.frameTopology (I := I) (n := n) e U hU
     let _ := frameTopology (n := n) e U hU
-    IsHomeomorph (J₀.tameCayleyEquiv hσ h₀) := by
-  intro _ _
-  have h₁ : Continuous fun η ↦
-      (J₀.tameCayleyEquiv hσ h₀ η : ContMDiffAlmostComplexStructure I n M) := by
-    refine Continuous.congr ?_ fun η ↦ (coe_tameCayleyEquiv_apply hσ h₀ η).symm
-    exact continuous_cayleyParam_frameTopology e U hU hcover _ continuous_const
-      continuous_subtypeVal
-  have h₂ : Continuous fun J ↦ ((J₀.tameCayleyEquiv hσ h₀).symm J : ContMDiffSection I
-      (E →L[ℝ] E) n fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) := by
-    refine Continuous.congr ?_ fun J ↦ (coe_tameCayleyEquiv_symm_apply hσ h₀ J).symm
-    exact continuous_cayleyCoord_frameTopology e U hU hcover _ continuous_const
-      continuous_subtypeVal
-  exact (Homeomorph.mk (J₀.tameCayleyEquiv hσ h₀)
-    (h₁.subtype_mk fun η ↦ (J₀.tameCayleyEquiv hσ h₀ η).property)
-    (h₂.subtype_mk fun J ↦ ((J₀.tameCayleyEquiv hσ h₀).symm J).property)).isHomeomorph
+    IsHomeomorph (J₀.tameCayleyEquiv hσ h₀) :=
+  isHomeomorph_frameTopology_of_coe_eq_cayley e U hU hcover J₀ (J₀.tameCayleyEquiv hσ h₀)
+    (fun η x ↦ isUnit_one_add_of_mem_cayleyBall hσ (η.property x))
+    (fun J x ↦ isUnit_add_of_tames hσ (h₀ x).tames (J.property x))
+    (coe_tameCayleyEquiv_apply hσ h₀) (coe_tameCayleyEquiv_symm_apply hσ h₀)
 
 /-- **The Cayley chart of compatible structures is a homeomorphism** for the `Cⁿ` topologies of a
 covering frame system of `End(TM)`, on a manifold with finite-dimensional model. -/
@@ -176,21 +188,11 @@ theorem isHomeomorph_compatibleCayleyEquiv_frameTopology (hcover : ∀ x, ∃ i,
     (h₀ : ∀ x, (hσ.symplecticFormAt x).Compatible (J₀.almostComplexStructureAt x)) :
     let _ := ContMDiffSection.frameTopology (I := I) (n := n) e U hU
     let _ := frameTopology (n := n) e U hU
-    IsHomeomorph (J₀.compatibleCayleyEquiv hσ h₀) := by
-  intro _ _
-  have h₁ : Continuous fun η ↦
-      (J₀.compatibleCayleyEquiv hσ h₀ η : ContMDiffAlmostComplexStructure I n M) := by
-    refine Continuous.congr ?_ fun η ↦ (coe_compatibleCayleyEquiv_apply hσ h₀ η).symm
-    exact continuous_cayleyParam_frameTopology e U hU hcover _ continuous_const
-      continuous_subtypeVal
-  have h₂ : Continuous fun J ↦ ((J₀.compatibleCayleyEquiv hσ h₀).symm J : ContMDiffSection I
-      (E →L[ℝ] E) n fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) := by
-    refine Continuous.congr ?_ fun J ↦ (coe_compatibleCayleyEquiv_symm_apply hσ h₀ J).symm
-    exact continuous_cayleyCoord_frameTopology e U hU hcover _ continuous_const
-      continuous_subtypeVal
-  exact (Homeomorph.mk (J₀.compatibleCayleyEquiv hσ h₀)
-    (h₁.subtype_mk fun η ↦ (J₀.compatibleCayleyEquiv hσ h₀ η).property)
-    (h₂.subtype_mk fun J ↦ ((J₀.compatibleCayleyEquiv hσ h₀).symm J).property)).isHomeomorph
+    IsHomeomorph (J₀.compatibleCayleyEquiv hσ h₀) :=
+  isHomeomorph_frameTopology_of_coe_eq_cayley e U hU hcover J₀ (J₀.compatibleCayleyEquiv hσ h₀)
+    (fun η x ↦ isUnit_one_add_of_mem_compatibleCayleyBall hσ (η.property x))
+    (fun J x ↦ isUnit_add_of_tames hσ (h₀ x).tames (J.property x).tames)
+    (coe_compatibleCayleyEquiv_apply hσ h₀) (coe_compatibleCayleyEquiv_symm_apply hσ h₀)
 
 end ContMDiffAlmostComplexStructure
 

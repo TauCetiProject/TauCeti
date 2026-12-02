@@ -22,12 +22,10 @@ Composing with the continuity of postcomposition gives the continuity of superpo
 whose outer map is only defined on an open set. For maps between normed spaces this reads: if
 `g : F → G` is `C^n` on an open set `O`, then `f ↦ g ∘ f` is continuous for the weak Whitney
 topologies on the `C^n` maps `f : M → F` with values in `O`, when the model of `M` is locally
-compact (`ContMDiffMap.continuous_of_apply_eq_of_contDiffOn`). This is the continuity of Nemytskii
-operators in the compact `C^n` topology. It applies for instance to inversion, which is analytic on
-the open set of units of a complete normed algebra, acting on the `C^n` maps with invertible values.
-Pairs of vector-valued maps are handled by the continuity of pairing
-(`ContMDiffMap.continuous_prodMkSpace_manifoldWeakWhitney`), whose target is the product normed
-space with its own model.
+compact (`ContMDiffMap.continuous_manifoldWeakWhitney_of_apply_eq_of_contDiffOn`). This is the
+continuity of Nemytskii operators in the compact `C^n` topology. It applies for instance to
+inversion, which is analytic on the open set of units of a complete normed algebra, acting on the
+`C^n` maps with invertible values.
 
 ## Main declarations
 
@@ -36,10 +34,8 @@ space with its own model.
   continuous.
 * `ContMDiffMap.continuous_comp_codRestrictOpens_manifoldWeakWhitney`: postcomposition with a
   `C^n` map defined on an open subset is continuous.
-* `ContMDiffMap.continuous_of_apply_eq_of_contDiffOn`: the same for a map of normed spaces that is
-  `C^n` on an open set, in the form of a continuous family of maps.
-* `ContMDiffMap.prodMkSpace`, `ContMDiffMap.continuous_prodMkSpace_manifoldWeakWhitney`: the pair
-  of two vector-valued maps, into the product normed space, depends continuously on them.
+* `ContMDiffMap.continuous_manifoldWeakWhitney_of_apply_eq_of_contDiffOn`: the same for a map of
+  normed spaces that is `C^n` on an open set, in the form of a continuous family of maps.
 
 ## References
 
@@ -127,7 +123,8 @@ omit [IsManifold J n N] in
 `f p` be a continuous family of `C^n` maps `M → F` with values in `O`, for a locally compact model
 of `M`. Then a family of `C^n` maps `s p` with `s p x = g (f p x)` is continuous for the weak
 Whitney topologies. -/
-theorem continuous_of_apply_eq_of_contDiffOn {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+theorem continuous_manifoldWeakWhitney_of_apply_eq_of_contDiffOn {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace 𝕜 G]
     {O : Set F} (hO : IsOpen O) {g : F → G} (hg : ContDiffOn 𝕜 n g O)
     {X : Type*} [TopologicalSpace X] {f : X → C^n⟮I, M; 𝓘(𝕜, F), F⟯} (hf : Continuous f)
     (hfO : ∀ p x, f p x ∈ O) {s : X → C^n⟮I, M; 𝓘(𝕜, G), G⟯}
@@ -140,45 +137,5 @@ theorem continuous_of_apply_eq_of_contDiffOn {G : Type*} [NormedAddCommGroup G] 
   have hc := (continuous_comp_codRestrictOpens_manifoldWeakWhitney I M O' g').comp
     (hf.subtype_mk fun p ↦ hfO p)
   exact hc.congr fun p ↦ ContMDiffMap.ext fun x ↦ (hs p x).symm
-
-/-! ### Pairing of vector-valued maps -/
-
-variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
-
-omit [IsManifold I n M] [LocallyCompactSpace E] in
-/-- The pair `x ↦ (f x, f' x)` of two vector-valued `C^n` maps, as a map into the normed space
-`F × F'` with its own model `𝓘(𝕜, F × F')`, rather than into the product manifold with the product
-model as for `ContMDiffMap.prodMk`. -/
-def prodMkSpace (f : C^n⟮I, M; 𝓘(𝕜, F), F⟯) (f' : C^n⟮I, M; 𝓘(𝕜, F'), F'⟯) :
-    C^n⟮I, M; 𝓘(𝕜, F × F'), F × F'⟯ :=
-  ⟨fun x ↦ (f x, f' x), f.contMDiff.prodMk_space f'.contMDiff⟩
-
-omit [IsManifold I n M] [LocallyCompactSpace E] in
-@[simp]
-theorem prodMkSpace_apply (f : C^n⟮I, M; 𝓘(𝕜, F), F⟯) (f' : C^n⟮I, M; 𝓘(𝕜, F'), F'⟯) (x : M) :
-    f.prodMkSpace f' x = (f x, f' x) :=
-  (rfl)
-
-variable (I M) in
-/-- **Pairing into the product normed space is continuous.** The pair `x ↦ (f x, f' x)` of two
-vector-valued `C^n` maps, as a map into the normed space `F × F'`, depends continuously on the two
-maps in the weak Whitney topologies, when the model of `M` is locally compact. -/
-theorem continuous_prodMkSpace_manifoldWeakWhitney :
-    Continuous (fun f : C^n⟮I, M; 𝓘(𝕜, F), F⟯ × C^n⟮I, M; 𝓘(𝕜, F'), F'⟯ ↦
-      f.1.prodMkSpace f.2) := by
-  -- The pair is `inl ∘ f - (-inr) ∘ f'`, built from postcompositions and a difference.
-  let L₁ : C^n⟮𝓘(𝕜, F), F; 𝓘(𝕜, F × F'), F × F'⟯ :=
-    ⟨ContinuousLinearMap.inl 𝕜 F F', (ContinuousLinearMap.inl 𝕜 F F').contDiff.contMDiff⟩
-  let L₂ : C^n⟮𝓘(𝕜, F'), F'; 𝓘(𝕜, F × F'), F × F'⟯ :=
-    ⟨-ContinuousLinearMap.inr 𝕜 F F', (-ContinuousLinearMap.inr 𝕜 F F').contDiff.contMDiff⟩
-  have hc := continuous_sub_manifoldWeakWhitney.comp
-    (((continuous_postcomp_manifoldWeakWhitney (I := I) (M := M) L₁).comp continuous_fst).prodMk
-      ((continuous_postcomp_manifoldWeakWhitney (I := I) (M := M) L₂).comp continuous_snd))
-  refine hc.congr fun f ↦ ContMDiffMap.ext fun x ↦ ?_
-  -- The values of the postcompositions by `L₁` and `L₂` are those of the linear maps; `simp` does
-  -- not see through the subtype coercions of the bundled maps.
-  change ContinuousLinearMap.inl 𝕜 F F' (f.1 x) - -ContinuousLinearMap.inr 𝕜 F F' (f.2 x) =
-    (f.1 x, f.2 x)
-  simp
 
 end ContMDiffMap

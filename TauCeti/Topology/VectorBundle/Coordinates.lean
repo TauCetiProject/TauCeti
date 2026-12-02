@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.VectorBundle.Basic
+public import Mathlib.Topology.VectorBundle.Hom
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.Topology.Algebra.Module.Determinant
 
@@ -26,7 +27,9 @@ to smoothness of inversion of continuous linear maps.
 `ContinuousLinearMap.inCoordinates_eq_conjContinuousAlgEquiv` reads an endomorphism of a fibre
 in coordinates as its conjugate by the fibre equivalence of the trivialization, an algebra
 isomorphism, so that coordinate expressions of algebraic expressions in fibre endomorphisms are
-the same algebraic expressions in their coordinate expressions.
+the same algebraic expressions in their coordinate expressions;
+`ContinuousLinearMap.hom_trivializationAt_apply_snd_eq_conjContinuousAlgEquiv` says the same of
+the preferred trivialization of Mathlib's Hom bundle `End(V)`.
 `ContinuousLinearMap.isInvertible_inCoordinates_iff` reads invertibility of a fibre map
 off its coordinate expression, and `ContinuousLinearMap.hasLeftInverse_inCoordinates_iff` reads
 split injectivity (a continuous linear left inverse) the same way.
@@ -482,6 +485,16 @@ theorem inCoordinates_eq_conjContinuousAlgEquiv {x₀ x : B}
     inCoordinates F V F V x₀ x x₀ x A =
       ((trivializationAt F V x₀).continuousLinearEquivAt 𝕜 x hx).conjContinuousAlgEquiv A := by
   simp only [inCoordinates_eq hx hx, ContinuousLinearEquiv.conjContinuousAlgEquiv_apply]
+
+/-- The preferred trivialization at `x₀` of the endomorphism bundle `End(V)` reads an endomorphism
+of `V x` as its conjugate by the fibre equivalence of the preferred trivialization of `V` at
+`x₀`. -/
+theorem hom_trivializationAt_apply_snd_eq_conjContinuousAlgEquiv [∀ x, ContinuousSMul 𝕜 (V x)]
+    {x₀ x : B} (hx : x ∈ (trivializationAt F V x₀).baseSet) (A : V x →L[𝕜] V x) :
+    (trivializationAt (F →L[𝕜] F) (fun x ↦ V x →L[𝕜] V x) x₀ ⟨x, A⟩).2 =
+      ((trivializationAt F V x₀).continuousLinearEquivAt 𝕜 x hx).conjContinuousAlgEquiv A := by
+  rw [hom_trivializationAt_apply]
+  exact inCoordinates_eq_conjContinuousAlgEquiv hx A
 
 end Conj
 
