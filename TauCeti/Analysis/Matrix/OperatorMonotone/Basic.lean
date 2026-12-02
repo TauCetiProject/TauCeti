@@ -545,9 +545,11 @@ theorem smul {c : ℝ} (hc : 0 ≤ c) (hf : IsMatrixConvexOn n f I) :
   fun A B hA hB hAI hBI t ht ↦ by
     have hcfc : ∀ X : Matrix (Fin n) (Fin n) ℂ, cfc (fun x ↦ c • f x) X = c • cfc f X :=
       fun X ↦ cfc_smul c f X (X.finite_real_spectrum.continuousOn _)
-    rw [hcfc, hcfc, hcfc, smul_smul, smul_smul, mul_comm (1 - t), mul_comm t, ← smul_smul,
-      ← smul_smul, ← smul_add]
-    exact smul_le_smul_of_nonneg_left (hf hA hB hAI hBI ht) hc
+    rw [hcfc, hcfc, hcfc]
+    calc c • cfc f ((1 - t) • A + t • B)
+        ≤ c • ((1 - t) • cfc f A + t • cfc f B) :=
+          smul_le_smul_of_nonneg_left (hf hA hB hAI hBI ht) hc
+      _ = (1 - t) • c • cfc f A + t • c • cfc f B := by module
 
 end IsMatrixConvexOn
 
@@ -657,7 +659,7 @@ theorem add (hf : IsOperatorConcaveOn f I) (hg : IsOperatorConcaveOn g I) :
     ext x
     exact neg_add (f x) (g x)
   rw [isOperatorConcaveOn_iff, h]
-  exact IsOperatorConvexOn.add hf hg
+  exact (isOperatorConcaveOn_iff.1 hf).add (isOperatorConcaveOn_iff.1 hg)
 
 /-- A nonnegative multiple of an operator concave function on `I` is operator concave. -/
 theorem smul {c : ℝ} (hc : 0 ≤ c) (hf : IsOperatorConcaveOn f I) :
@@ -666,7 +668,7 @@ theorem smul {c : ℝ} (hc : 0 ≤ c) (hf : IsOperatorConcaveOn f I) :
     ext x
     simp
   rw [isOperatorConcaveOn_iff, h]
-  exact IsOperatorConvexOn.smul hc hf
+  exact (isOperatorConcaveOn_iff.1 hf).smul hc
 
 end IsOperatorConcaveOn
 

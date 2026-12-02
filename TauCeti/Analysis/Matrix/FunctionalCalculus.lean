@@ -209,8 +209,8 @@ theorem cfc_fromBlocks_zero₁₂_zero₂₁ {m : Type*} [Fintype m] [DecidableE
       = cfc f (fromBlocks A 0 0 D) * fromCols (fromRows 1 0) (fromRows 0 1) := by
         rw [fromCols_fromRows_eq_fromBlocks, fromBlocks_one, mul_one]
     _ = fromBlocks (cfc f A) 0 0 (cfc f D) := by
-        rw [mul_fromCols, h₁, h₂, fromRows_mul, fromRows_mul, Matrix.one_mul, Matrix.one_mul,
-          Matrix.zero_mul, Matrix.zero_mul, fromCols_fromRows_eq_fromBlocks]
+        rw [mul_fromCols, h₁, h₂]
+        simp [fromRows_mul, fromCols_fromRows_eq_fromBlocks]
 
 /-- For symmetric `C` and positive `ε`, `(C² + ε I)⁻¹ C` is the functional calculus of
 `x ↦ x / (x² + ε)` at `C`, including when `C` is singular. -/
