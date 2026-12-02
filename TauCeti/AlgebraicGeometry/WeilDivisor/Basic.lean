@@ -29,7 +29,8 @@ support is finite.
 * `WeilDivisor X`: finite formal integer sums of points of `X`, with `coeff` and `ofPoint`.
 * Effective divisors are those with `0 ≤ D` in the coefficientwise order (`nonneg_iff`); they
   form the submonoid `AddSubmonoid.nonneg (WeilDivisor X)`.
-* `pushforward`, `pullback`: change of the point set along a map, respectively an injective map.
+* `pushforward`, `pullback`: change of the point set along a map, respectively an injective map;
+  `pushforward_pullback_of_support_subset` recovers divisors supported in the range of the map.
 * `degree`, `weightedDegree`, `degreeZeroSubgroup`, `weightedDegreeZeroSubgroup`: the degrees and
   their kernels.
 * `pointDifference`, `weightedPointBaseDifference`: the divisors `[x] - [y]` and
@@ -250,6 +251,17 @@ lemma coeff_pullback {f : X → Y} (hf : Function.Injective f) (D : WeilDivisor 
 lemma pullback_pushforward {f : X → Y} (hf : Function.Injective f) (D : WeilDivisor X) :
     pullback hf (pushforward f D) = D := by
   simp [pullback, pushforward_apply, Finsupp.comapDomain_mapDomain f hf]
+
+/-- Pulling back a divisor supported in the range of an injective map `f` and pushing it
+forward along `f` recovers the divisor. -/
+lemma pushforward_pullback_of_support_subset {f : X → Y} (hf : Function.Injective f)
+    (D : WeilDivisor Y) (hD : ↑D.support ⊆ Set.range f) :
+    pushforward f (pullback hf D) = D := by
+  have hPullback : pullback hf D = Finsupp.comapDomain f D hf.injOn := by
+    apply WeilDivisor.ext
+    intro x
+    rw [coeff_pullback, coeff_eq_apply, coeff_eq_apply, Finsupp.comapDomain_apply]
+  rw [pushforward_apply, hPullback, Finsupp.mapDomain_comapDomain f hf D hD]
 
 @[simp]
 lemma pullback_ofPoint {f : X → Y} (hf : Function.Injective f) (x : X) :
