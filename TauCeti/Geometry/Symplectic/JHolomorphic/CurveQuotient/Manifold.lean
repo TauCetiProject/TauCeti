@@ -61,6 +61,7 @@ removal of its singularities at the finitely many points of `π(B)`, is not trea
 ## Main definitions
 
 * `TauCeti.CoincidentBranchQuotient.chartedSpace`: the atlas of branch charts of `S / Γ`.
+* `TauCeti.CoincidentBranchQuotient.finiteHolomorphicMap`: `π` as a finite holomorphic map.
 
 ## Main results
 
@@ -183,9 +184,7 @@ connected Hausdorff Riemann surface into a Hausdorff almost complex manifold and
 is a chart `e` of the quotient `S / Γ` by the coincident branches of `u`, and a chart `χ` of `S`
 centred at `z`, such that the domain of `e` is the image under `π` of the domain of `χ` and
 `e ∘ π = χ ^ e_z` there, where `e_z` is the local multiplicity
-`TauCeti.coincidentBranchMultiplicity` of `u` at `z`. The chart `e` is the local product of a
-coordinate over the points of the fibres near `z`
-(`TauCeti.CoincidentBranchQuotient.branchProduct`). -/
+`TauCeti.coincidentBranchMultiplicity` of `u` at `z`. -/
 theorem exists_openPartialHomeomorph_apply_mk_eq_pow (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) (z : S) :
     ∃ (e : OpenPartialHomeomorph (CoincidentBranchQuotient I u) ℂ)
@@ -330,8 +329,8 @@ private theorem differentiableAt_symm_trans (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u
 /-- **The atlas of branch charts of `S / Γ`**, for a nonconstant `C²` pseudoholomorphic map `u`
 from a compact connected Hausdorff Riemann surface into a Hausdorff almost complex manifold: the
 charts `e` of `S / Γ` such that, for a chart `χ` of the maximal holomorphic atlas of `S` and some
-`m ≥ 1`, the domain of `e` is `π(dom χ)` and `e ∘ π = χ ^ m` there. The preferred chart at `π z` is
-a branch chart with exponent the local multiplicity `e_z`
+`m ≥ 1`, the domain of `e` is `π(dom χ)` and `e ∘ π = χ ^ m` there. The preferred chart at `q` is
+a branch chart centred at a chosen preimage `z` of `q`, with exponent the local multiplicity `e_z`
 (`TauCeti.CoincidentBranchQuotient.exists_openPartialHomeomorph_apply_mk_eq_pow`). With these
 charts `S / Γ` is a Riemann surface (`TauCeti.CoincidentBranchQuotient.isManifold`). -/
 @[instance_reducible]
@@ -402,9 +401,36 @@ theorem mdifferentiable_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
       with y hy
     exact mdifferentiableAt_comp_mk hu hJu hne hχ hes hep hy
 
+/-- **The quotient map `π : S → S / Γ` as a finite holomorphic map**, for the atlas of branch charts
+`TauCeti.CoincidentBranchQuotient.chartedSpace`: it is holomorphic
+(`TauCeti.CoincidentBranchQuotient.mdifferentiable_mk`) and takes two distinct values
+(`TauCeti.CoincidentBranchQuotient.exists_mk_ne_mk`). Its underlying map is `π`
+(`TauCeti.CoincidentBranchQuotient.coe_finiteHolomorphicMap`), so its local multiplicities and
+degree are given by `TauCeti.CoincidentBranchQuotient.localMultiplicity_mk` and
+`TauCeti.CoincidentBranchQuotient.degree_mk`. -/
+noncomputable def finiteHolomorphicMap (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
+    letI := chartedSpace hu hJu hne
+    FiniteHolomorphicMap S (CoincidentBranchQuotient I u) :=
+  letI := chartedSpace hu hJu hne
+  haveI := isManifold hu hJu hne
+  .ofMDifferentiable (mdifferentiable_mk hu hJu hne) (exists_mk_ne_mk hu.continuous hne)
+
+/-- The underlying map of `TauCeti.CoincidentBranchQuotient.finiteHolomorphicMap` is `π`. -/
+@[simp]
+theorem coe_finiteHolomorphicMap (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
+    letI := chartedSpace hu hJu hne
+    ⇑(finiteHolomorphicMap hu hJu hne) = mk I u :=
+  letI := chartedSpace hu hJu hne
+  haveI := isManifold hu hJu hne
+  FiniteHolomorphicMap.coe_ofMDifferentiable _ _
+
 /-- **The local multiplicity of `π` at `z` is `e_z`**, the local multiplicity
 `TauCeti.coincidentBranchMultiplicity` of the coincident-branch relation of `u` at `z`: in a chart
-of `S` centred at `z` and the branch chart at `π z`, the map `π` is `x ↦ x ^ e_z`. -/
+of `S` centred at `z` and the branch chart at `π z`, the map `π` is `x ↦ x ^ e_z`. By
+`TauCeti.CoincidentBranchQuotient.coe_finiteHolomorphicMap` this is also the local multiplicity of
+`TauCeti.CoincidentBranchQuotient.finiteHolomorphicMap`. -/
 theorem localMultiplicity_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) (z : S) :
     letI := chartedSpace hu hJu hne
@@ -425,7 +451,8 @@ theorem localMultiplicity_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
 pseudoholomorphic map `u` from a compact connected Hausdorff Riemann surface into a Hausdorff almost
 complex manifold: the local multiplicities at the points off `B = u⁻¹(u(Crit u))` are `1`. By
 `TauCeti.CoincidentBranchQuotient.exists_pos_forall_ncard_preimage_mk_eq` these numbers are all the
-same `d ≥ 1`. -/
+same `d ≥ 1`. By `TauCeti.CoincidentBranchQuotient.coe_finiteHolomorphicMap` this is also the degree
+of `TauCeti.CoincidentBranchQuotient.finiteHolomorphicMap`. -/
 theorem degree_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
     {q : CoincidentBranchQuotient I u} (hq : q ∉ mk I u '' criticalValuePreimage I u) :
@@ -436,12 +463,8 @@ theorem degree_mk (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
   have := t2Space hu hJu hne
   have : PreconnectedSpace (CoincidentBranchQuotient I u) :=
     mk_surjective.denseRange.preconnectedSpace continuous_mk
-  have hmk : ∃ x x', mk I u x ≠ mk I u x' := by
-    obtain ⟨x₁, x₂, h⟩ := hne
-    exact ⟨x₁, x₂, fun h' ↦ h (apply_eq_of_mk_eq hu.continuous h')⟩
   have hnc (x : S) : ¬ EventuallyConst (mk I u) (𝓝 x) := by
-    simpa using (FiniteHolomorphicMap.ofMDifferentiable (mdifferentiable_mk hu hJu hne)
-      hmk).not_eventuallyConst x
+    simpa using (finiteHolomorphicMap hu hJu hne).not_eventuallyConst x
   rw [← fiberMultiplicitySum_eq_degree (mdifferentiable_mk hu hJu hne) hnc q,
     fiberMultiplicitySum_def, ← finsum_one]
   refine finsum_mem_congr rfl fun x hx ↦ ?_

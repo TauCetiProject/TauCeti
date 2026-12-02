@@ -273,6 +273,14 @@ theorem apply_eq_of_mk_eq [T2Space N] (hu : Continuous u) {z ζ : S}
     (h : mk I u z = mk I u ζ) : u z = u ζ :=
   congrArg (curve I hu) h
 
+omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
+/-- If a continuous map `u` into a Hausdorff space takes two distinct values, so does the quotient
+map `π : S → S / Γ`. -/
+theorem exists_mk_ne_mk [T2Space N] (hu : Continuous u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
+    ∃ x₁ x₂, mk I u x₁ ≠ mk I u x₂ :=
+  let ⟨x₁, x₂, h⟩ := hne
+  ⟨x₁, x₂, fun h' ↦ h (apply_eq_of_mk_eq hu h')⟩
+
 /-- **The fibres of `π` are finite**, for a nonconstant `C¹` pseudoholomorphic map from a compact
 connected Riemann surface into a Hausdorff almost complex manifold: they lie in the fibres of
 `u`. -/
