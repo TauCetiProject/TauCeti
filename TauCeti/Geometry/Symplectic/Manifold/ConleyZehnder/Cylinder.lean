@@ -367,21 +367,14 @@ private theorem isSymplecticFrame_seam
   simp only [ContinuousLinearEquiv.trans_apply]
   rw [hDσ, hΨ.apply_apply]
 
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
-/-- Two frames along maps that agree pointwise, carrying a subspace `L₀` of the model onto the same
-family `V` of subspaces of the tangent spaces, differ by a family of automorphisms of the model
-preserving `L₀`. -/
-private theorem map_trans_symm_eq_of_forall_eq {Y : Type*} {f g : Y → M} (hfg : ∀ y, f y = g y)
-    {V : ∀ x : M, Submodule ℝ (TangentSpace I x)} {L₀ : Submodule ℝ W}
-    {φ : ∀ y, W ≃L[ℝ] TangentSpace I (f y)} {ψ : ∀ y, W ≃L[ℝ] TangentSpace I (g y)}
-    (hφ : ∀ y, L₀.map (φ y : W →ₗ[ℝ] TangentSpace I (f y)) = V (f y))
-    (hψ : ∀ y, L₀.map (ψ y : W →ₗ[ℝ] TangentSpace I (g y)) = V (g y)) (y : Y) :
-    L₀.map (((φ y).trans (ψ y).symm : W ≃L[ℝ] W) : W →ₗ[ℝ] W) = L₀ := by
-  obtain rfl : f = g := funext hfg
-  rw [show (((φ y).trans (ψ y).symm : W ≃L[ℝ] W) : W →ₗ[ℝ] W) =
-      ((ψ y).symm : TangentSpace I (f y) →ₗ[ℝ] W).comp (φ y : W →ₗ[ℝ] TangentSpace I (f y)) from
-    rfl, Submodule.map_comp, hφ]
-  exact (Submodule.map_symm_eq_iff (ψ y).toLinearEquiv).2 (hψ y)
+/-- The image of a subspace under a composite `e' ∘ e` of continuous linear equivalences is its
+image under `e`, then under `e'`. -/
+private theorem map_coe_trans {A B C : Type*} [AddCommGroup A] [Module ℝ A] [TopologicalSpace A]
+    [AddCommGroup B] [Module ℝ B] [TopologicalSpace B] [AddCommGroup C] [Module ℝ C]
+    [TopologicalSpace C] (e : A ≃L[ℝ] B) (e' : B ≃L[ℝ] C) (L : Submodule ℝ A) :
+    L.map ((e.trans e' : A ≃L[ℝ] C) : A →ₗ[ℝ] C) =
+      (L.map (e : A →ₗ[ℝ] B)).map (e' : B →ₗ[ℝ] C) := by
+  rw [ContinuousLinearEquiv.trans_toLinearEquiv, LinearEquiv.coe_trans, Submodule.map_comp]
 
 /-- The correction `p ↦ d(r) d(1)⁻¹ b(t)` of a frame of a cylinder preserves every subspace of
 the model that the families `d` and `b` preserve. -/
@@ -392,10 +385,7 @@ private theorem map_cylinderFrameCorrection_eq {d b : unitInterval → W ≃L[�
       W →ₗ[ℝ] W) = L₀ := by
   have hd₁ : L₀.map ((d 1).symm : W →ₗ[ℝ] W) = L₀ :=
     (Submodule.map_symm_eq_iff (d 1).toLinearEquiv).2 (hd 1)
-  rw [show (((b p.2).trans ((d 1).symm.trans (d (cylinderFrameParam p))) : W ≃L[ℝ] W) :
-      W →ₗ[ℝ] W) = (d (cylinderFrameParam p) : W →ₗ[ℝ] W).comp
-        (((d 1).symm : W →ₗ[ℝ] W).comp (b p.2 : W →ₗ[ℝ] W)) from rfl,
-    Submodule.map_comp, Submodule.map_comp, hb, hd₁, hd]
+  rw [map_coe_trans, map_coe_trans, hb, hd₁, hd]
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
 /-- The defect `Ψ(s, 1)⁻¹ D(u(s, 0)) Ψ(s, 0)` of a frame `Ψ` along the seam of a seamed cylinder
@@ -408,16 +398,8 @@ private theorem map_seamDefect_eq (hu : IsSmoothSeamedCylinder I f γ γ₀ u)
     (hΨV : ∀ z, L₀.map (Ψ z : W →ₗ[ℝ] TangentSpace I (u z)) = V (u z)) (s : unitInterval) :
     L₀.map ((((Ψ ((s : ℝ), 0)).trans (D (u ((s : ℝ), 0)))).trans (Ψ ((s : ℝ), 1)).symm :
       W ≃L[ℝ] W) : W →ₗ[ℝ] W) = L₀ :=
-  map_trans_symm_eq_of_forall_eq (fun s : unitInterval ↦ (hu.seam s s.property).symm)
-    (V := V) (φ := fun s : unitInterval ↦ (Ψ ((s : ℝ), 0)).trans (D (u ((s : ℝ), 0))))
-    (ψ := fun s : unitInterval ↦ Ψ ((s : ℝ), 1)) (fun s ↦ by
-      rw [show (((Ψ ((s : ℝ), 0)).trans (D (u ((s : ℝ), 0))) :
-          W ≃L[ℝ] TangentSpace I (f (u ((s : ℝ), 0)))) :
-            W →ₗ[ℝ] TangentSpace I (f (u ((s : ℝ), 0)))) =
-          (D (u ((s : ℝ), 0)) : TangentSpace I (u ((s : ℝ), 0)) →ₗ[ℝ]
-            TangentSpace I (f (u ((s : ℝ), 0)))).comp
-            (Ψ ((s : ℝ), 0) : W →ₗ[ℝ] TangentSpace I (u ((s : ℝ), 0))) from rfl,
-        Submodule.map_comp, hΨV, hDV]) (fun s ↦ hΨV _) s
+  map_trans_symm_eq_of_map_eq (hu.seam s s.property).symm (V := V)
+    (φ := (Ψ ((s : ℝ), 0)).trans (D (u ((s : ℝ), 0)))) (by rw [map_coe_trans, hΨV, hDV]) (hΨV _)
 
 /-- The correction of a symplectic frame `Ψ` along a smooth seamed cylinder into a frame of the
 seamed cylinder extending `φ₀`: a continuous family `A` of linear symplectic automorphisms of the
@@ -493,8 +475,7 @@ private theorem IsSmoothSeamedCylinder.exists_seamedCylinderFrameCorrection
     rw [hbj, hdj₁, hdj]
   · -- Both defects preserve `L₀`.
     exact map_cylinderFrameCorrection_eq (map_seamDefect_eq hu hDV hΨV)
-      (map_trans_symm_eq_of_forall_eq (fun t : unitInterval ↦ (hu.apply_one t t.property).symm)
-        (V := V) hφ₀V (ψ := fun t : unitInterval ↦ Ψ (1, (t : ℝ))) fun t ↦ hΨV _) p
+      (fun t ↦ map_trans_symm_eq_of_map_eq (hu.apply_one t t.property).symm (hφ₀V t) (hΨV _)) p
 
 /-- A symplectic frame `Ψ` along a smooth seamed cylinder, corrected by its defect along the seam
 and its defect from `φ₀`, into a symplectic frame along the cylinder on the whole plane whose
@@ -538,10 +519,7 @@ private theorem IsSmoothSeamedCylinder.exists_isSeamedCylinderFrame_of_isSymplec
     exact hA₁ t v
   · simp only [ContinuousLinearEquiv.trans_apply]
     rw [hAj j K hDK hΨK hφ₀K, hΨK]
-  · rw [show (((A (cl z)).trans (Ψ z) : W ≃L[ℝ] TangentSpace I (u z)) :
-        W →ₗ[ℝ] TangentSpace I (u z)) =
-          (Ψ z : W →ₗ[ℝ] TangentSpace I (u z)).comp (A (cl z) : W →ₗ[ℝ] W) from rfl,
-      Submodule.map_comp, hAL L₀ V hDV hΨV hφ₀V, hΨV]
+  · rw [map_coe_trans, hAL L₀ V hDV hΨV hφ₀V, hΨV]
 
 /-- **Frames of a seamed cylinder from a frame along it.** Let `u` be a smooth `f`-seamed cylinder
 from `γ` to `γ₀`, `D x : T_x M ≃ T_(f x) M` a seam map preserving `σ` and continuous on the tangent

@@ -215,6 +215,22 @@ private theorem finrank_euclideanSpace_complex_eq_finrank_prod :
     ContinuousLinearMap.dual_finrank_eq]
   ring
 
+omit [FiniteDimensional ℝ W] in
+/-- A subspace `L₀` of the model that a symplectic frame along a map into `T*M` carries onto the
+vertical tangent space at one point is Lagrangian, and the model has the dimension of `T*M`. -/
+private theorem isLagrangian_and_finrank_eq_of_map_eq_ker_mfderiv_proj {Y : Type*}
+    [TopologicalSpace Y] {f : Y → CotangentBundle I M}
+    {χ : ∀ y, W ≃L[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (f y)}
+    (hχ : SmoothTwoForm.IsSymplecticFrame (symplecticForm I M) ω₀ f χ) (y : Y)
+    (hL : L₀.map (χ y : W →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (f y)) =
+      (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) (f y)).ker) :
+    ω₀.IsLagrangian L₀ ∧ finrank ℝ W = 2 * finrank ℝ E := by
+  refine ⟨(hχ.isLagrangian_map_iff isSymplectic_symplecticForm.isNondegenerate y).1
+    (hL ▸ isLagrangian_ker_mfderiv_proj (f y)), (χ y).toLinearEquiv.finrank_eq.trans ?_⟩
+  -- The tangent spaces of `T*M` are the model space `E × (E →L[ℝ] ℝ)`.
+  exact (by rw [Module.finrank_prod, ContinuousLinearMap.dual_finrank_eq]; ring :
+    finrank ℝ (E × (E →L[ℝ] ℝ)) = 2 * finrank ℝ E)
+
 omit [FiniteDimensional ℝ E] in
 /-- At equal points `p = q` of `T*M`, the differentials of the projection agree. Their domains are
 the same model space only definitionally, so they are compared on vectors of the model. -/
@@ -431,15 +447,8 @@ theorem frameConleyZehnderIndex_eq_comp_of_map_eq_ker_mfderiv_proj {Y : Type*}
       (symplecticForm I M).eval₂ (u (β 0)) v w) :
     SmoothTwoForm.frameConleyZehnderIndex ω₀ hχ hΦ hΦσ =
       SmoothTwoForm.frameConleyZehnderIndex ω' (hφ.comp β.continuous) hΦ hΦσ := by
-  have hσ := (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate
   -- `L₀` is Lagrangian, as the preimage of the vertical tangent space under `χ 0`.
-  have hL₀ : ω₀.IsLagrangian L₀ :=
-    (hχ.isLagrangian_map_iff hσ 0).1 (hL 0 ▸ isLagrangian_ker_mfderiv_proj (u (β 0)))
-  have hW : finrank ℝ W = 2 * finrank ℝ E := by
-    refine (χ 0).toLinearEquiv.finrank_eq.trans ?_
-    -- The tangent spaces of `T*M` are the model space `E × (E →L[ℝ] ℝ)`.
-    exact (by rw [Module.finrank_prod, ContinuousLinearMap.dual_finrank_eq]; ring :
-      finrank ℝ (E × (E →L[ℝ] ℝ)) = 2 * finrank ℝ E)
+  obtain ⟨hL₀, hW⟩ := isLagrangian_and_finrank_eq_of_map_eq_ker_mfderiv_proj hχ 0 (hL 0)
   -- A vertical frame `ψ` over the whole cap, restricted along `β`, is periodic and vertical.
   have hu : Continuous u :=
     (FiberBundle.continuous_proj (E × (E →L[ℝ] ℝ)) _).comp
@@ -883,8 +892,9 @@ variable [T2Space M] [SigmaCompactSpace M] {γ γ₀ : ℝ → CotangentBundle I
   {φ₀ φ₀' : ∀ t : unitInterval, W ≃L[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ₀ t)}
 
 /-- Over a smooth cylinder `u` from `γ` to `γ₀`, a periodic vertical reference frame along `γ₀`
-extends to a frame of the cylinder that carries the same model subspace onto the vertical tangent
-spaces at every point of the unit square. -/
+extends to a frame of the cylinder whose restriction to `γ` is a periodic frame carrying the same
+model subspace onto the vertical tangent spaces. The model subspace is Lagrangian, and the model
+has the dimension of `T*M`. -/
 private theorem exists_isCylinderFrame_map_eq_ker_mfderiv_proj
     (hu : IsSmoothCylinder (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) γ γ₀ u)
     (hφ₀ : SmoothTwoForm.IsSymplecticFrame (symplecticForm I M) ω₀
@@ -894,29 +904,26 @@ private theorem exists_isCylinderFrame_map_eq_ker_mfderiv_proj
       L₀.map (φ₀ t : W →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ₀ t)) =
         (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M)
           (γ₀ t)).ker) :
-    ∃ χ : ∀ z : unitInterval × unitInterval,
-        W ≃L[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (u ((z.1 : ℝ), (z.2 : ℝ))),
-      SmoothTwoForm.IsCylinderFrame (symplecticForm I M) ω₀ u φ₀ χ ∧
-        ∀ z, L₀.map (χ z : W →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
-          (u ((z.1 : ℝ), (z.2 : ℝ)))) =
-          (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M)
-            (u ((z.1 : ℝ), (z.2 : ℝ)))).ker := by
-  -- The model subspace is Lagrangian, since `φ₀` carries it onto vertical tangent spaces, and the
-  -- model has the dimension of `T*M`, so vertical frames along the whole cylinder exist.
-  have hL₀ : ω₀.IsLagrangian L₀ :=
-    (hφ₀.isLagrangian_map_iff isSymplectic_symplecticForm.isNondegenerate 0).1
-      (hφ₀L 0 ▸ isLagrangian_ker_mfderiv_proj _)
-  have hW : finrank ℝ W = 2 * finrank ℝ E := by
-    have h : finrank ℝ W = finrank ℝ (E × (E →L[ℝ] ℝ)) := (φ₀ 0).toLinearEquiv.finrank_eq
-    rw [h, Module.finrank_prod, ContinuousLinearMap.dual_finrank_eq]
-    ring
+    ω₀.IsLagrangian L₀ ∧ finrank ℝ W = 2 * finrank ℝ E ∧
+      ∃ χ : ∀ z : unitInterval × unitInterval,
+          W ≃L[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (u ((z.1 : ℝ), (z.2 : ℝ))),
+        SmoothTwoForm.IsCylinderFrame (symplecticForm I M) ω₀ u φ₀ χ ∧
+          (∀ v, χ (0, 0) v = χ (0, 1) v) ∧
+          ∀ t : unitInterval,
+            L₀.map (χ (0, t) : W →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (u (0, (t : ℝ)))) =
+              (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M)
+                (γ t)).ker := by
+  -- The model subspace is Lagrangian and the model has the dimension of `T*M`, so vertical frames
+  -- along the whole cylinder exist.
+  obtain ⟨hL₀, hW⟩ := isLagrangian_and_finrank_eq_of_map_eq_ker_mfderiv_proj hφ₀ 0 (hφ₀L 0)
   obtain ⟨Ψ, hΨ, hΨL⟩ := exists_isSymplecticFrame_map_eq_ker_mfderiv_proj
     hu.contMDiff.continuous hL₀ hW
   obtain ⟨χ, -, hχ, hχL⟩ := hu.exists_isCylinderFrame_of_isSymplecticFrame_of_map_eq hΨ hφ₀ hφ₀₁
     (V := fun p ↦
       (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) p).ker)
     hΨL hφ₀L
-  exact ⟨_, hχ, fun z ↦ hχL _⟩
+  exact ⟨hL₀, hW, _, hχ, fun v ↦ (hχ.periodic 0 v).symm,
+    fun t ↦ (hχL _).trans (ker_mfderiv_proj_congr (hu.apply_zero t))⟩
 
 /-- **Loops joined by a cylinder to a loop with a periodic vertical frame carry the canonical
 grading.** If a smooth cylinder `u` runs from the loop `γ` to a loop `γ₀` along which `T(T*M)` has a
@@ -935,15 +942,9 @@ theorem _root_.TauCeti.IsSmoothCylinder.exists_frame_proj_of_map_eq_ker_mfderiv_
     ∃ ψ : ∀ t : unitInterval, E ≃L[ℝ] TangentSpace I (γ t).proj,
       (Continuous fun q : unitInterval × E ↦ TotalSpace.mk' E (γ q.1).proj (ψ q.1 q.2)) ∧
         ∀ v, ψ 0 v = ψ 1 v := by
-  obtain ⟨χ, hχ, hχL⟩ := exists_isCylinderFrame_map_eq_ker_mfderiv_proj hu hφ₀ hφ₀₁ hφ₀L
-  have hL₀ : ω₀.IsLagrangian L₀ :=
-    (hφ₀.isLagrangian_map_iff isSymplectic_symplecticForm.isNondegenerate 0).1
-      (hφ₀L 0 ▸ isLagrangian_ker_mfderiv_proj _)
-  have hW : finrank ℝ W = 2 * finrank ℝ E := by
-    have h : finrank ℝ W = finrank ℝ (E × (E →L[ℝ] ℝ)) := (φ₀ 0).toLinearEquiv.finrank_eq
-    rw [h, Module.finrank_prod, ContinuousLinearMap.dual_finrank_eq]
-    ring
   -- The frame of the cylinder restricts to a periodic vertical frame along `γ`.
+  obtain ⟨hL₀, hW, χ, hχ, hχ₀₁, hχL⟩ :=
+    exists_isCylinderFrame_map_eq_ker_mfderiv_proj hu hφ₀ hφ₀₁ hφ₀L
   have hγ : Continuous fun t : unitInterval ↦ γ t :=
     (hu.contMDiff.continuous.comp (continuous_const.prodMk continuous_subtypeVal)).congr
       fun t ↦ hu.apply_zero t
@@ -951,8 +952,7 @@ theorem _root_.TauCeti.IsSmoothCylinder.exists_frame_proj_of_map_eq_ker_mfderiv_
     rw [← hu.apply_zero, ← hu.apply_zero, (isSmoothSeamedCylinder_id_iff.2 hu).seam 0
       (Set.left_mem_Icc.2 zero_le_one), id]
   exact (exists_isSymplecticFrame_loop_map_eq_ker_mfderiv_proj_iff hγ hγ₀₁ hL₀ hW).1
-    ⟨_, hχ.isSymplecticFrame_apply_zero hu, fun v ↦ (hχ.periodic 0 v).symm,
-      fun t ↦ (hχL (0, t)).trans (ker_mfderiv_proj_congr (hu.apply_zero t))⟩
+    ⟨_, hχ.isSymplecticFrame_apply_zero hu, hχ₀₁, hχL⟩
 
 /-- **The canonical grading is the grading through cylinders from a vertical reference frame.**
 Let `u` be a smooth cylinder from a loop `γ` to a reference loop `γ₀` in `T*M`, and `φ₀` a periodic
@@ -983,11 +983,10 @@ theorem _root_.TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_verticalConleyZehn
     hu.conleyZehnderIndex isSymplectic_symplecticForm.isNondegenerate hφ₀ hφ₀₁ hΦ hΦσ =
       verticalConleyZehnderIndex (γ := fun t : unitInterval ↦ γ t) hγ hγ₀₁ hT hΦ hΦσ := by
   -- A frame of the cylinder extending `φ₀` that is vertical everywhere reads both indices.
-  obtain ⟨χ, hχ, hχL⟩ := exists_isCylinderFrame_map_eq_ker_mfderiv_proj hu hφ₀ hφ₀₁ hφ₀L
+  obtain ⟨-, -, χ, hχ, hχ₀₁, hχL⟩ :=
+    exists_isCylinderFrame_map_eq_ker_mfderiv_proj hu hφ₀ hφ₀₁ hφ₀L
   rw [hu.conleyZehnderIndex_eq _ hφ₀ hφ₀₁ hχ hΦ hΦσ,
-    verticalConleyZehnderIndex_eq hγ hγ₀₁ hT (hχ.isSymplecticFrame_apply_zero hu)
-      (fun v ↦ (hχ.periodic 0 v).symm)
-      (fun t ↦ (hχL (0, t)).trans (ker_mfderiv_proj_congr (hu.apply_zero t))) hΦ hΦσ]
+    verticalConleyZehnderIndex_eq hγ hγ₀₁ hT (hχ.isSymplecticFrame_apply_zero hu) hχ₀₁ hχL hΦ hΦσ]
 
 /-- **The grading through cylinders from any reference frame.** Under the hypotheses of
 `TauCeti.IsSmoothCylinder.conleyZehnderIndex_eq_verticalConleyZehnderIndex`, the
