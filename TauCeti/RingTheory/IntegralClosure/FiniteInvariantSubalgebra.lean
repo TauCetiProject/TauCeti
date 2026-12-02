@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.Invariant.Defs
 import Mathlib.FieldTheory.AlgebraicClosure
 import Mathlib.FieldTheory.Galois.GaloisClosure
 import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
-import Mathlib.RingTheory.Invariant.Galois
 import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.RingTheory.Invariant.Galois
 
@@ -63,6 +62,7 @@ theorem exists_subalgebra_finite_isInvariant_of_isIntegral {A L : Type*} [CommRi
     Set.range fun x : s ↦ (⟨x.val, (hint x.val x.property).tower_top⟩ : algebraicClosure K L)
   have : Finite s := hs.to_subtype
   have : Finite s' := (Set.finite_range _).to_subtype
+  have : IsGalois K (algebraicClosure K L) := ⟨⟩
   let N : IntermediateField K (algebraicClosure K L) :=
     (FiniteGaloisIntermediateField.adjoin K s').toIntermediateField
   let ι : N →ₐ[A] L :=
@@ -100,6 +100,6 @@ theorem exists_subalgebra_finite_isInvariant_of_isIntegral {A L : Type*} [CommRi
   refine ⟨B, fun x hx ↦ ⟨⟨f ⟨x, hx⟩, Algebra.subset_adjoin (Set.mem_iUnion.mpr ⟨1, ⟨x, hx⟩, rfl⟩)⟩,
     rfl⟩, inferInstance, Finite.of_injective (fun τ : B ≃ₐ[A] B ↦ B.val.comp τ.toAlgHom)
       fun _ _ h ↦ AlgEquiv.ext fun x ↦ Subtype.ext (AlgHom.congr_fun h x),
-    TauCeti.Algebra.IsInvariant.of_algEquiv e⟩
+    e.isInvariant⟩
 
 end TauCeti

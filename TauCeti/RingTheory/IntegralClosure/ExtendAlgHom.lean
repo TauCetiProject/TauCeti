@@ -7,7 +7,6 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
-import Mathlib.FieldTheory.AlgebraicClosure
 import Mathlib.RingTheory.Ideal.GoingUp
 
 /-!
@@ -24,10 +23,10 @@ The proof combines lying over (`Ideal.exists_ideal_over_prime_of_isIntegral`) fo
 
 ## Main results
 
-* `TauCeti.exists_ringHom_comp_eq_of_isIntegral`: extends `ψ : A →+* L` along an integral
+* `RingHom.exists_ringHom_comp_eq_of_isIntegral`: extends `ψ : A →+* L` along an integral
   `φ : A →+* C` with `ker φ ≤ ker ψ`.
-* `TauCeti.exists_algHom_comp_eq_of_isIntegral`: the `k`-algebra version of
-  `exists_ringHom_comp_eq_of_isIntegral`.
+* `AlgHom.exists_algHom_comp_eq_of_isIntegral`: the `k`-algebra version of
+  `RingHom.exists_ringHom_comp_eq_of_isIntegral`.
 
 ## References
 
@@ -44,7 +43,7 @@ The general `RingHom` and `AlgHom` statements are adapted from `grh-lean`
 
 public section
 
-namespace TauCeti
+namespace RingHom
 
 /-- **Extending a ring homomorphism along an integral map.** Let `φ : A →+* C` be an integral ring
 homomorphism and `ψ : A →+* L` a ring homomorphism into an algebraically closed field `L` with
@@ -73,6 +72,10 @@ theorem exists_ringHom_comp_eq_of_isIntegral {A C L : Type*} [CommRing A] [CommR
     IsScalarTower.algebraMap_apply A C (C ⧸ q), Ideal.Quotient.algebraMap_eq,
     RingHom.algebraMap_toAlgebra] using hcomm
 
+end RingHom
+
+namespace AlgHom
+
 /-- **Extending an algebra homomorphism along an integral map.** Let `φ : A →ₐ[k] C` be an integral
 `k`-algebra homomorphism and `ψ : A →ₐ[k] L` a `k`-algebra homomorphism into an algebraically
 closed field `L` with `ker φ ≤ ker ψ`. Then `ψ` extends along `φ` to a `k`-algebra homomorphism
@@ -82,10 +85,10 @@ theorem exists_algHom_comp_eq_of_isIntegral {k A C L : Type*} [CommSemiring k] [
     (φ : A →ₐ[k] C) (ψ : A →ₐ[k] L) (hφ : φ.toRingHom.IsIntegral)
     (hker : RingHom.ker φ ≤ RingHom.ker ψ) :
     ∃ χ : C →ₐ[k] L, χ.comp φ = ψ := by
-  obtain ⟨χ, hχ⟩ := exists_ringHom_comp_eq_of_isIntegral φ.toRingHom ψ.toRingHom hφ hker
+  obtain ⟨χ, hχ⟩ := φ.toRingHom.exists_ringHom_comp_eq_of_isIntegral ψ.toRingHom hφ hker
   refine ⟨{ χ with commutes' := fun r ↦ ?_ }, AlgHom.ext fun a ↦ RingHom.congr_fun hχ a⟩
   calc χ (algebraMap k C r) = χ (φ (algebraMap k A r)) := congrArg χ (φ.commutes r).symm
     _ = ψ (algebraMap k A r) := RingHom.congr_fun hχ (algebraMap k A r)
     _ = algebraMap k L r := ψ.commutes r
 
-end TauCeti
+end AlgHom
