@@ -33,7 +33,9 @@ This file proves:
   preservation under precomposition with maps of dense range;
 * that an eventually norm-bounded filter converging to the identity on generators `M a w`
   converges to the identity on `M.essentialSubmodule`, and that pointwise convergence along a proper
-  filter implies membership in `M.essentialSubmodule` (and essentiality of a restricted action);
+  filter implies membership in `M.essentialSubmodule` (and essentiality of a restricted action),
+  and that an invariant submodule on which the restricted action is essential lies in
+  `M.essentialSubmodule`;
 * that a bounded one-sided approximate identity converges to the identity pointwise on the
   corresponding essential submodule, that for a proper filter the essential submodule consists
   exactly of the points where it does, and that the restriction of an action to an invariant
@@ -65,9 +67,12 @@ This file proves:
   `ContinuousLinearMap.apply_right_mem_essentialBimoduleSubmodule_of_mem_left`: generator
   membership, invariance, and one-sided-to-two-sided entry.
 * `ContinuousLinearMap.tendsto_apply_of_mem_essentialSubmodule_of_tendsto_apply`,
-  `ContinuousLinearMap.mem_essentialSubmodule_of_tendsto_apply`, and
-  `ContinuousLinearMap.essentialSubmodule_restrictAction_eq_top_of_tendsto`: generator-to-closure
-  convergence, limit-to-membership, and restriction essentiality without multiplication on `A`.
+  `ContinuousLinearMap.mem_essentialSubmodule_of_tendsto_apply`,
+  `ContinuousLinearMap.essentialSubmodule_restrictAction_eq_top_of_tendsto`, and
+  `ContinuousLinearMap.le_essentialSubmodule_of_restrictAction_eq_top`: generator-to-closure
+  convergence, limit-to-membership, restriction essentiality, and the bound
+  `p ≤ M.essentialSubmodule` for an essential restriction to `p`, all without multiplication on
+  `A`.
 * `ContinuousLinearMap.tendsto_apply_of_mem_essentialSubmodule` and
   `ContinuousLinearMap.tendsto_apply_iff_mem_essentialSubmodule`: convergence and characterization
   on the left essential submodule.
@@ -471,6 +476,14 @@ theorem map_subtype_essentialSubmodule_restrictAction_le (M : A →L[𝕜] E →
   map_le_iff_le_comap.2 <| (essentialSubmodule_le_iff
     ((isClosed_essentialSubmodule M).preimage continuous_subtypeVal)).2 fun a y ↦ by simp
 
+/-- If the restriction of `M` to an `M`-invariant submodule `p` is essential, then
+`p ≤ M.essentialSubmodule`. -/
+theorem le_essentialSubmodule_of_restrictAction_eq_top (M : A →L[𝕜] E →L[𝕜] E)
+    (p : Submodule 𝕜 E) (hMp : ∀ a x, x ∈ p → M a x ∈ p)
+    (h : (M.restrictAction p hMp).essentialSubmodule = ⊤) :
+    p ≤ M.essentialSubmodule :=
+  fun x hx ↦ map_subtype_essentialSubmodule_restrictAction_le M p hMp ⟨⟨x, hx⟩, by simp [h], rfl⟩
+
 section ApproximateIdentity
 
 variable [Mul A]
@@ -521,8 +534,7 @@ theorem essentialSubmodule_restrictAction_eq_top_iff (L : A →L[𝕜] E →L[�
     (hC : ∀ᶠ e in l, ‖e‖ ≤ C) (hl : ∀ a, Tendsto (· * a) l (𝓝 a))
     (p : Submodule 𝕜 E) (hLp : ∀ a x, x ∈ p → L a x ∈ p) :
     (L.restrictAction p hLp).essentialSubmodule = ⊤ ↔ p ≤ L.essentialSubmodule :=
-  ⟨fun h x hx ↦ map_subtype_essentialSubmodule_restrictAction_le L p hLp
-      ⟨⟨x, hx⟩, h ▸ Submodule.mem_top, rfl⟩,
+  ⟨le_essentialSubmodule_of_restrictAction_eq_top L p hLp,
     fun hp ↦ essentialSubmodule_restrictAction_eq_top_of_tendsto L p hLp fun _ hx ↦
       tendsto_apply_of_mem_essentialSubmodule L hL hC hl (hp hx)⟩
 
@@ -533,8 +545,7 @@ theorem essentialSubmodule_restrictAction_eq_top_iff_right (R : A →L[𝕜] E �
     (hC : ∀ᶠ e in l, ‖e‖ ≤ C) (hl : ∀ a, Tendsto (a * ·) l (𝓝 a))
     (p : Submodule 𝕜 E) (hRp : ∀ a x, x ∈ p → R a x ∈ p) :
     (R.restrictAction p hRp).essentialSubmodule = ⊤ ↔ p ≤ R.essentialSubmodule :=
-  ⟨fun h x hx ↦ map_subtype_essentialSubmodule_restrictAction_le R p hRp
-      ⟨⟨x, hx⟩, h ▸ Submodule.mem_top, rfl⟩,
+  ⟨le_essentialSubmodule_of_restrictAction_eq_top R p hRp,
     fun hp ↦ essentialSubmodule_restrictAction_eq_top_of_tendsto R p hRp fun _ hx ↦
       tendsto_apply_of_mem_essentialSubmodule_right R hR hC hl (hp hx)⟩
 
