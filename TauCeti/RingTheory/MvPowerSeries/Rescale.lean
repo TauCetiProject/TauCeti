@@ -44,17 +44,15 @@ variable {σ R : Type*} {r s : σ → ℝ}
 coefficient norm. -/
 theorem nnNorm_coeff_rescale_le [SeminormedCommRing R] (f : MvPowerSeries σ R) (a : σ → R)
     (ha : ∀ i, ‖a i‖₊ ≤ 1) (α : σ →₀ ℕ) : ‖coeff α (rescale a f)‖₊ ≤ ‖coeff α f‖₊ := by
-  obtain rfl | hα := eq_or_ne α 0
-  · simp [coeff_rescale]
-  rw [coeff_rescale]
-  refine (nnNorm_mul_le _ _).trans ?_
-  suffices h : ‖α.prod (fun i k ↦ a i ^ k)‖₊ ≤ 1 by
-    simpa only [one_mul] using mul_le_mul' h (le_refl ‖coeff α f‖₊)
-  apply NNReal.coe_le_coe.mp
-  rw [Finsupp.prod, NNReal.coe_one]
-  refine norm_prod_le_one_of_nonempty (Finsupp.support_nonempty_iff.mpr hα) fun i hi ↦ ?_
-  exact (norm_pow_le' _ (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi))).trans
-    (pow_le_one₀ (norm_nonneg _) (ha i))
+  classical
+  have ha' (i : σ) : ‖a i‖ ≤ 1 := by exact_mod_cast ha i
+  have hnorm : ‖coeff α (rescale a f)‖ ≤ ‖coeff α f‖ := by
+    rw [coeff_rescale, Finsupp.prod, mul_comm]
+    refine (Finset.norm_mul_prod_pow_le α.support a α (coeff α f)).trans ?_
+    exact mul_le_of_le_one_right (norm_nonneg _)
+      (Finset.prod_le_one₀ (fun _ _ ↦ by positivity)
+        fun i _ ↦ pow_le_one₀ (norm_nonneg _) (ha' i))
+  exact_mod_cast hnorm
 
 /-- Rescaling by elements `u i` by which left multiplication scales every norm by `‖u i‖` (for
 instance multiplicative units, `TauCeti.IsNormMulUnit`) preserves weighted coefficient norms when
