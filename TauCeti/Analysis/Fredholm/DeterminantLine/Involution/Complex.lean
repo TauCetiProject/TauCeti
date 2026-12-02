@@ -20,10 +20,9 @@ its determinant line splits as `det T ≃ det T₊ ⊗ det T₋`
 (`ContinuousLinearMap.detLineEigenspaceEquiv`). This file shows that the complex and canonical
 orientations split in the same way.
 
-* **Eigenspaces are complex.** `J` preserves the eigenspaces of an endomorphism commuting with it,
-  and restricts to an almost complex structure on each
-  (`TauCeti.AlmostComplexStructure.restrictEigenspace`). An operator intertwining `J` and `J'`
-  restricts to operators intertwining these
+* **Eigenspaces are complex.** `J` restricts to an almost complex structure on each eigenspace of
+  an endomorphism commuting with it (`TauCeti.AlmostComplexStructure.restrictEigenspace`). An
+  operator intertwining `J` and `J'` restricts to operators intertwining these
   (`TauCeti.IsComplexLinearMap.restrictEigenspace`).
 * **Complex orientations split.** For an operator `A` intertwining `J` and `J'` whose
   restrictions have finite-dimensional kernels and cokernels, the element of `det A`
@@ -60,11 +59,6 @@ eigenspaces are the sections twisted by two sign characters of `C`. With the dec
 as the involution, the last result is the algebraic input for comparing the determinant sign on
 the cover with the product of the two twisted determinant signs on `C`.
 
-## Main definitions
-
-* `TauCeti.AlmostComplexStructure.restrictEigenspace`: an almost complex structure on an
-  eigenspace of an endomorphism commuting with it.
-
 ## Main results
 
 * `TauCeti.IsComplexLinearMap.isComplexPositiveDetLine_detLineEigenspaceEquiv_symm_tmul`: complex
@@ -91,32 +85,11 @@ open Module Module.End TensorProduct Set ContinuousLinearMap
 
 namespace TauCeti
 
-/-! ### Almost complex structures on eigenspaces -/
-
-namespace AlmostComplexStructure
-
-variable {V : Type*} [AddCommGroup V] [Module ℝ V]
-
-/-- An almost complex structure `J` commuting with an endomorphism `σ` preserves the eigenspaces of
-`σ`; this is its restriction to the `μ`-eigenspace. -/
-def restrictEigenspace (J : AlmostComplexStructure V) {σ : End ℝ V}
-    (hσ : ∀ x, σ (J x) = J (σ x)) (μ : ℝ) : AlmostComplexStructure (eigenspace σ μ) :=
-  J.restrict _ fun x hx ↦ by
-    rw [mem_eigenspace_iff] at hx ⊢
-    rw [hσ, hx, J.apply_smul]
-
-/-- The restriction of `J` to an eigenspace acts as `J`. -/
-@[simp]
-theorem coe_restrictEigenspace_apply (J : AlmostComplexStructure V) {σ : End ℝ V}
-    (hσ : ∀ x, σ (J x) = J (σ x)) (μ : ℝ) (x : eigenspace σ μ) :
-    (J.restrictEigenspace hσ μ x : V) = J x :=
-  J.coe_restrict_apply _ _ x
-
-end AlmostComplexStructure
-
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {J : AlmostComplexStructure E} {J' : AlmostComplexStructure F}
   {σE : E →L[ℝ] E} {σF : F →L[ℝ] F}
+
+/-! ### Operators between eigenspaces -/
 
 /-- An operator `A` intertwining almost complex structures `J` and `J'`, and continuous linear
 endomorphisms `σE` and `σF` commuting with them, restricts to an operator between the
@@ -192,7 +165,10 @@ theorem IsComplexLinearMap.isComplexPositiveDetLine_detLineEigenspaceEquiv_symm_
     hsq
     (fun p ↦ by simp)
     (fun p ↦ by simp)
-  -- Read `A₊ ⊕ A₋` as the direct sum of the realifications of its complex-linear summands.
+  -- Read `A₊ ⊕ A₋` as the direct sum of the realifications of its complex-linear summands. These
+  -- agree by `rfl`: `LinearMap.prodMap` acts componentwise and `LinearMap.restrictScalars` keeps
+  -- the underlying function, so `hf` holds and `hsq` serves as the square for both. Both squares
+  -- end at the same map, so `hg` is a syntactic `rfl`, removed by `LinearMap.detLineCongrOfEq_rfl`.
   have key := LinearMap.detLineCongrOfEq_detLineCongr
     (f := (f.restrictScalars ℝ).prodMap (g.restrictScalars ℝ))
     (f' := (f.prodMap g).restrictScalars ℝ) (hf := rfl)
@@ -206,25 +182,14 @@ theorem IsComplexLinearMap.isComplexPositiveDetLine_detLineEigenspaceEquiv_symm_
     f.even_finrank_quotient_range_restrictScalars
   rw [hA.isComplexPositiveDetLine_iff, detLineEigenspaceEquiv_symm_tmul,
     (heven.mul_right _).neg_one_pow, one_smul, LinearMap.detLineCongr_symm]
+  -- The real maps underlying `f` and `hA.toComplexLinearMap` are `A₊` and `A` by definition (as in
+  -- `TauCeti.IsComplexLinearMap.restrictScalars_toComplexLinearMap`), so `z ⊗ z'` and the goal
+  -- live in the determinant lines that `hsplit` uses.
   exact hsplit
 
 /-! ### Canonical orientations -/
 
 variable [CompleteSpace E] [CompleteSpace F]
-
-include hσE hσF in
-omit [CompleteSpace E] [CompleteSpace F] in
-/-- The restrictions to the eigenspaces of a Fredholm operator intertwining the involutions have
-finite-dimensional kernels and cokernels. -/
-private theorem finiteDimensional_restrictEigenspace {T : E →L[ℝ] F} (hT : T.IsFredholm)
-    (hTσ : T.comp σE = σF.comp T) :
-    FiniteDimensional ℝ (T.restrictEigenspace hTσ 1).ker ∧
-      FiniteDimensional ℝ (T.restrictEigenspace hTσ (-1)).ker ∧
-      FiniteDimensional ℝ (eigenspace (σF : End ℝ F) 1 ⧸ (T.restrictEigenspace hTσ 1).range) ∧
-      FiniteDimensional ℝ
-        (eigenspace (σF : End ℝ F) (-1) ⧸ (T.restrictEigenspace hTσ (-1)).range) :=
-  have h := (isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one T hσE hσF hTσ).1 hT
-  ⟨h.1.finite_ker, h.2.finite_ker, h.1.finite_coker, h.2.finite_coker⟩
 
 /-- **Canonical orientations split along the eigenspaces.** Let `A` be a Fredholm operator
 intertwining the almost complex structures `J` and `J'`, and `B` an operator with `B - A`
@@ -258,7 +223,7 @@ theorem IsComplexLinearMap.canonicalDetLineOrientation_eq_rayOfNeZero_detLineEig
   obtain ⟨hAFp, hAFm⟩ :=
     (isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one A hσE hσF hAσ).1 hAF
   obtain ⟨_, _⟩ := And.intro hAF.finite_ker hAF.finite_coker
-  obtain ⟨_, _, _, _⟩ := finiteDimensional_restrictEigenspace hσE hσF hAF hAσ
+  obtain ⟨_, _, _, _⟩ := hAF.finiteDimensional_restrictEigenspace hσE hσF hAσ
   -- The segment `P t = A + t (B - A)` intertwines the involutions, and its restrictions to the
   -- eigenspaces are the segments from `A₊` to `B₊` and from `A₋` to `B₋`.
   set P : ℝ → E →L[ℝ] F := fun t ↦ A + t • (B - A) with hP
@@ -277,8 +242,10 @@ theorem IsComplexLinearMap.canonicalDetLineOrientation_eq_rayOfNeZero_detLineEig
   obtain ⟨z, hz, hz0⟩ := (hA.restrictEigenspace hJE hJF hAσ 1).exists_isComplexPositiveDetLine
   obtain ⟨z', hz', hz0'⟩ :=
     (hA.restrictEigenspace hJE hJF hAσ (-1)).exists_isComplexPositiveDetLine
-  obtain ⟨_, _, _, _⟩ := finiteDimensional_restrictEigenspace hσE hσF (hPF 0 left_mem_uIcc) (hPσ 0)
-  obtain ⟨_, _, _, _⟩ := finiteDimensional_restrictEigenspace hσE hσF (hPF 1 right_mem_uIcc) (hPσ 1)
+  obtain ⟨_, _, _, _⟩ :=
+    (hPF 0 left_mem_uIcc).finiteDimensional_restrictEigenspace hσE hσF (hPσ 0)
+  obtain ⟨_, _, _, _⟩ :=
+    (hPF 1 right_mem_uIcc).finiteDimensional_restrictEigenspace hσE hσF (hPσ 1)
   -- On each eigenspace, transport along the restricted segment carries `z` to `u` and `z'` to
   -- `u'`, by the definition of the canonical orientations of `B₊` and `B₋`.
   have htr := IsComplexLinearMap.detLineOrientationTransport_eq_of_canonicalDetLineOrientation
@@ -301,10 +268,7 @@ theorem IsComplexLinearMap.canonicalDetLineOrientation_eq_rayOfNeZero_detLineEig
       ((LinearEquiv.map_ne_zero_iff _).2 hu) ((LinearEquiv.map_ne_zero_iff _).2 hu')
       (by simp [hPμ]) (by simp [hPμ])]
   -- Reading `u` and `u'` at `P 1` and back is the identity.
-  congr 2
-  rw [← LinearEquiv.trans_apply, LinearMap.detLineCongrOfEq_trans, LinearMap.detLineCongrOfEq_rfl,
-    LinearEquiv.refl_apply, ← LinearEquiv.trans_apply, LinearMap.detLineCongrOfEq_trans,
-    LinearMap.detLineCongrOfEq_rfl, LinearEquiv.refl_apply]
+  simp only [LinearMap.detLineCongrOfEq_apply_detLineCongrOfEq]
 
 /-- **Determinant signs multiply along the eigenspaces.** Let `A` be a Fredholm operator
 intertwining the almost complex structures `J` and `J'`, and `B` an operator with `B - A`
@@ -324,7 +288,7 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul
           ((isFredholm_iff_isFredholm_restrictEigenspace_one_and_neg_one A hσE hσF hAσ).1 hAF).2
           (hK.restrictEigenspace_sub hAσ hBσ (-1))).detLineSign := by
   have hBF : B.IsFredholm := by simpa using hAF.add_of_isCompactOperator hK
-  obtain ⟨_, _, _, _⟩ := finiteDimensional_restrictEigenspace hσE hσF hBF hBσ
+  obtain ⟨_, _, _, _⟩ := hBF.finiteDimensional_restrictEigenspace hσE hσF hBσ
   -- Split the canonical orientation of `B` through vectors of the canonical orientations of
   -- `B₊` and `B₋`.
   set o := (hA.restrictEigenspace hJE hJF hAσ 1).canonicalDetLineOrientation

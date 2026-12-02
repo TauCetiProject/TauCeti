@@ -186,9 +186,7 @@ theorem IsComplexLinearMap.detLineOrientationTransport_eq_of_canonicalDetLineOri
   -- Read both sides back at `B`.
   apply (Module.Ray.map (LinearMap.detLineCongrOfEq h1.symm)).injective
   rw [← hox, Module.Ray.map_apply]
-  congr 1
-  rw [← LinearEquiv.trans_apply, LinearMap.detLineCongrOfEq_trans, LinearMap.detLineCongrOfEq_rfl,
-    LinearEquiv.refl_apply]
+  simp only [LinearMap.detLineCongrOfEq_apply_detLineCongrOfEq]
 
 /-- The canonical orientation of `A` itself, with no compact part, is its complex orientation. -/
 theorem IsComplexLinearMap.canonicalDetLineOrientation_self
