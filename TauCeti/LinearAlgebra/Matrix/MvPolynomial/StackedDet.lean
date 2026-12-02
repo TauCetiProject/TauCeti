@@ -18,9 +18,10 @@ stacked over the generic variable matrix `Matrix.mvPolynomialX N L R`, with colu
 `Matrix.mvPolynomialSubst A G` (`X ↦ A * X * G`) sends `stackedDet (B * G) e` to
 `(A.det * G.det) • stackedDet B e` (`Matrix.mvPolynomialSubst_stackedDet`).
 
-Across a family of variable matrices indexed by `τ : Φ`, products of stacked determinants
-(`TauCeti.stackedDetProd`) transform under `TauCeti.familyMvPolynomialSubst A G` by
-`∏ τ, ((A τ).det * (G τ).det) ^ Fintype.card (ι τ)`
+Across a family of variable matrices indexed by `τ : Φ`, for `e : a ⊕ N ≃ L` and
+`M : (τ : Φ) → ι τ → Matrix a L R`, `TauCeti.familyMvPolynomialSubst A G` sends
+`TauCeti.stackedDetProd e (fun τ k ↦ M τ k * G τ)` to
+`(∏ τ, ((A τ).det * (G τ).det) ^ Fintype.card (ι τ)) • TauCeti.stackedDetProd e M`
 (`TauCeti.familyMvPolynomialSubst_stackedDetProd`).
 
 ## Main definitions
@@ -73,18 +74,25 @@ theorem stackedDet_def [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N]
     stackedDet B j = (((B.map C).fromRows (mvPolynomialX N L R)).submatrix id j).det :=
   (rfl)
 
+/-- Applying any ring homomorphism `φ : MvPolynomial (N × L) R →+* S` to `stackedDet B j`
+pushes `φ` inside the stacked matrix determinant. -/
+private theorem ringHom_stackedDet [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N]
+    {S : Type*} [CommRing S] (φ : MvPolynomial (N × L) R →+* S)
+    (B : Matrix a L R) (j : a ⊕ N → L) :
+    φ (stackedDet B j) =
+      (((B.map (⇑φ ∘ ⇑C)).fromRows ((mvPolynomialX N L R).map φ)).submatrix id j).det := by
+  rw [stackedDet_def, RingHom.map_det, RingHom.mapMatrix_apply, ← submatrix_map, fromRows_map,
+    Matrix.map_map]
+
 /-- Mapping coefficients of `stackedDet B j` along a ring homomorphism `f : R →+* S` maps the
 constant matrix `B` entrywise by `f`. -/
 theorem map_stackedDet [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N]
     {S : Type*} [CommRing S] (f : R →+* S) (B : Matrix a L R) (j : a ⊕ N → L) :
     MvPolynomial.map f (stackedDet B j) = stackedDet (B.map f) j := by
-  rw [stackedDet_def, stackedDet_def, RingHom.map_det, RingHom.mapMatrix_apply, ← submatrix_map,
-    fromRows_map, Matrix.map_map]
-  congr 3
-  · ext i k
-    simp
-  · ext i k
-    simp [mvPolynomialX_apply]
+  have hC : ⇑(MvPolynomial.map f) ∘ ⇑(C (σ := N × L)) = ⇑C ∘ ⇑f := funext (map_C f)
+  have hX : (mvPolynomialX N L R).map (MvPolynomial.map f) = mvPolynomialX N L S :=
+    Matrix.ext fun _ _ ↦ by simp [mvPolynomialX_apply]
+  rw [ringHom_stackedDet (MvPolynomial.map f), stackedDet_def, Matrix.map_map, hC, hX]
 
 /-- Evaluating `stackedDet B j` at a matrix `M` over an `R`-algebra `S` gives the determinant of
 `B` stacked over `M` with columns selected by `j`. -/
@@ -93,13 +101,11 @@ theorem aeval_stackedDet [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N]
     (B : Matrix a L R) (j : a ⊕ N → L) (M : Matrix N L S) :
     aeval (Function.uncurry M) (stackedDet B j) =
       (((B.map (algebraMap R S)).fromRows M).submatrix id j).det := by
-  rw [stackedDet_def, AlgHom.map_det, AlgHom.mapMatrix_apply, ← submatrix_map, fromRows_map,
-    Matrix.map_map]
-  congr 2
-  congr 1
-  · exact Matrix.ext fun i k ↦ by simp
-  · convert mvPolynomialX_map_eval₂ (algebraMap R S) M using 2
-    exact funext fun p ↦ aeval_def (Function.uncurry M) p
+  have hC : ⇑(aeval (Function.uncurry M)) ∘ ⇑(C (σ := N × L)) = ⇑(algebraMap R S) :=
+    funext (aeval_C _)
+  have hX : (mvPolynomialX N L R).map (aeval (Function.uncurry M)) = M :=
+    Matrix.ext fun _ _ ↦ by simp [mvPolynomialX_apply, Function.uncurry]
+  rw [← AlgHom.coe_toRingHom, ringHom_stackedDet, AlgHom.coe_toRingHom, hC, hX]
 
 /-- Matrix factorization underlying `mvPolynomialSubst_stackedDet`: applying `mvPolynomialSubst A G`
 entrywise to `(B * G; X)` (with columns ordered by `e`) produces
@@ -170,11 +176,9 @@ theorem stackedDetAt_eq_det [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq
     stackedDetAt τ B j =
       (((B.map C).fromRows ((mvPolynomialX N L R).map (rename (Prod.mk τ)))).submatrix id j).det :=
   by
-  rw [stackedDetAt_def, stackedDet_def, AlgHom.map_det, AlgHom.mapMatrix_apply, ← submatrix_map,
-    fromRows_map, Matrix.map_map]
-  congr 2
-  congr 1
-  exact Matrix.ext fun i k ↦ rename_C (Prod.mk τ) (B i k)
+  have hC : ⇑(rename (R := R) (Prod.mk τ)) ∘ ⇑(C (σ := N × L)) = ⇑C :=
+    funext (rename_C (Prod.mk τ))
+  rw [stackedDetAt_def, ← AlgHom.coe_toRingHom, ringHom_stackedDet, AlgHom.coe_toRingHom, hC]
 
 /-- Mapping coefficients of `stackedDetAt τ B j` along a ring homomorphism `f : R →+* S` maps the
 constant matrix `B` entrywise by `f`. -/

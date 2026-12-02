@@ -102,25 +102,27 @@ theorem mvPolynomialSubst_one_one [DecidableEq m] [DecidableEq n] :
     Matrix.one_mul, Matrix.mul_one]
   simp
 
+private theorem map_map_C_mvPolynomialSubst {k l : Type*} (A : Matrix m m R) (B : Matrix n n R)
+    (M : Matrix k l R) :
+    (M.map (C (σ := m × n))).map (mvPolynomialSubst A B) = M.map C :=
+  Matrix.ext fun _ _ ↦ by simp
+
 /-- Substituting `A' * X * B'` and then `A * X * B` substitutes `A' * A * X * B * B'`. -/
 theorem mvPolynomialSubst_comp_mvPolynomialSubst (A : Matrix m m R) (B : Matrix n n R)
     (A' : Matrix m m R) (B' : Matrix n n R) :
     (mvPolynomialSubst A B).comp (mvPolynomialSubst A' B') =
       mvPolynomialSubst (A' * A) (B * B') := by
   refine algHom_ext fun p ↦ ?_
-  have hA : (A'.map (C (σ := m × n))).map (mvPolynomialSubst A B) =
-      A'.map C := by ext i j; simp
-  have hB : (B'.map (C (σ := m × n))).map (mvPolynomialSubst A B) =
-      B'.map C := by ext i j; simp
   have hmat :
       (A'.map (C (σ := m × n)) * mvPolynomialX m n R * B'.map (C (σ := m × n))).map
-          (mvPolynomialSubst A B).toRingHom =
+          (mvPolynomialSubst A B) =
         (A' * A).map C * mvPolynomialX m n R * (B * B').map C := by
-    rw [Matrix.map_mul, Matrix.map_mul, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-      hA, hB, mvPolynomialX_map_mvPolynomialSubst, Matrix.map_mul, Matrix.map_mul]
+    rw [← AlgHom.coe_toRingHom, Matrix.map_mul, Matrix.map_mul, AlgHom.coe_toRingHom,
+      map_map_C_mvPolynomialSubst, map_map_C_mvPolynomialSubst,
+      mvPolynomialX_map_mvPolynomialSubst, Matrix.map_mul, Matrix.map_mul]
     simp only [Matrix.mul_assoc]
-  rw [AlgHom.comp_apply, mvPolynomialSubst_X, mvPolynomialSubst_X]
-  exact congrFun (congrFun hmat p.1) p.2
+  rw [AlgHom.comp_apply, mvPolynomialSubst_X, mvPolynomialSubst_X,
+    ← Matrix.map_apply (f := mvPolynomialSubst A B), hmat]
 
 end Matrix
 
