@@ -6,14 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
+public import TauCeti.RingTheory.MarkedIdeal.Basic
 
 /-!
 # Stalk-order threshold loci of ideal sheaves for marked ideals
 
 `IdealSheafData.cosupport` extends the positive-mark threshold condition of the
 ring-level `TauCeti.MarkedIdeal.cosupport` to arbitrary schemes and also allows mark zero.
-On an affine chart, `IdealSheafData.stalkOrder_eq_orderAt` identifies the stalk order
-with the order of the ideal of sections at the corresponding prime
+On an affine chart, `IdealSheafData.mem_cosupport_iff_orderAt` computes membership using
+the order of the ideal of sections at the corresponding prime, and
+`IdealSheafData.mem_cosupport_iff_mem_cosupport_of_mem` identifies it with ring-level
+cosupport membership for positive marks
 (cf. Bierstone–Milman, *Canonical desingularization in characteristic zero*, §§4.1–4.2).
 -/
 
@@ -30,14 +33,36 @@ The zero mark imposes no order condition. -/
 def cosupport (I : X.IdealSheafData) (d : ℕ) : Set X :=
   {x | (d : ℕ∞) ≤ I.stalkOrder x}
 
+/-- The defining stalk-order threshold locus of `IdealSheafData.cosupport`.
+Use the membership and special-mark equations for simplification without unfolding. -/
+theorem cosupport_def (I : X.IdealSheafData) (d : ℕ) :
+    I.cosupport d = {x | (d : ℕ∞) ≤ I.stalkOrder x} := (rfl)
+
 /-- Membership in `I.cosupport d` is the stalk order inequality with threshold `d`. -/
 @[simp]
 theorem mem_cosupport_iff (I : X.IdealSheafData) (d : ℕ) (x : X) :
-    x ∈ I.cosupport d ↔ (d : ℕ∞) ≤ I.stalkOrder x :=
-  Iff.rfl
+    x ∈ I.cosupport d ↔ (d : ℕ∞) ≤ I.stalkOrder x := (Iff.rfl)
+
+/-- On an affine chart `U`, membership in `I.cosupport d` is the order inequality
+for the ideal of sections at the corresponding prime. This is not `@[simp]` because
+the chart `U` cannot be inferred from the left-hand side. -/
+theorem mem_cosupport_iff_orderAt (I : X.IdealSheafData) (d : ℕ) (U : X.affineOpens)
+    {x : X} (hxU : x ∈ U.val) :
+    x ∈ I.cosupport d ↔ (d : ℕ∞) ≤ (I.ideal U).orderAt (U.property.primeIdealOf ⟨x, hxU⟩) := by
+  rw [mem_cosupport_iff, I.stalkOrder_eq_orderAt U x hxU]
+
+/-- At a positive mark, cosupport membership on an affine chart agrees with
+membership in the `TauCeti.MarkedIdeal.cosupport` of the ideal of sections.
+This is not `@[simp]` because the chart `U` cannot be inferred from the left-hand side. -/
+theorem mem_cosupport_iff_mem_cosupport_of_mem (I : X.IdealSheafData) {d : ℕ}
+    (hd : 0 < d) (U : X.affineOpens) {x : X} (hxU : x ∈ U.val) :
+    x ∈ I.cosupport d ↔
+      U.property.primeIdealOf ⟨x, hxU⟩ ∈
+        (⟨I.ideal U, d, hd⟩ : TauCeti.MarkedIdeal _).cosupport := by
+  rw [I.mem_cosupport_iff_orderAt d U hxU, TauCeti.MarkedIdeal.mem_cosupport_iff]
 
 /-- Increasing the mark can only shrink the cosupport of an ideal sheaf. -/
-theorem cosupport_antitone (I : X.IdealSheafData) : Antitone I.cosupport := by
+theorem antitone_cosupport (I : X.IdealSheafData) : Antitone I.cosupport := by
   intro d e hde x hx
   have hdeENat : (d : ℕ∞) ≤ e := by exact_mod_cast hde
   exact (I.mem_cosupport_iff d x).2 (hdeENat.trans ((I.mem_cosupport_iff e x).1 hx))
