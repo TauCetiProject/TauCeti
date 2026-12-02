@@ -120,6 +120,11 @@ theorem summable_norm_expLaurentCoeff_mul_zpow (u v : ℂ) {z : ℂ} (hz : z ≠
     (hasLaurentSeriesOnAnnulus_expLaurentCoeff u v).summable_norm_mul_zpow (norm_pos_iff.2 hz)
       ENNReal.ofReal_lt_top
 
+/-- The Laurent coefficients of `exp (u z + v / z)` are absolutely summable over `ℤ`. -/
+theorem summable_norm_expLaurentCoeff (u v : ℂ) :
+    Summable (fun n : ℤ => ‖expLaurentCoeff u v n‖) := by
+  simpa using summable_norm_expLaurentCoeff_mul_zpow u v one_ne_zero
+
 /-- Rescaling `z` by `t ≠ 0` multiplies the `n`-th Laurent coefficient of `exp (u z + v / z)` by
 `t ^ n`. -/
 theorem expLaurentCoeff_mul_mul_inv (u v : ℂ) {t : ℂ} (ht : t ≠ 0) (n : ℤ) :
@@ -137,10 +142,9 @@ theorem hasSum_expLaurentCoeff_mul_expLaurentCoeff (u v u' v' : ℂ) (n : ℤ) :
     HasSum (fun m : ℤ => expLaurentCoeff u v (n - m) * expLaurentCoeff u' v' m)
       (expLaurentCoeff (u + u') (v + v') n) := by
   have hconv : ∀ k : ℤ, Summable fun m : ℤ =>
-      expLaurentCoeff u v (k - m) * expLaurentCoeff u' v' m := fun k => by
-    have h1 : ∀ a b : ℂ, Summable fun n : ℤ => ‖expLaurentCoeff a b n‖ := fun a b => by
-      simpa using summable_norm_expLaurentCoeff_mul_zpow a b one_ne_zero
-    exact ((h1 u' v').mul_sub_of_summable_norm (h1 u v) k).congr fun m => mul_comm _ _
+      expLaurentCoeff u v (k - m) * expLaurentCoeff u' v' m := fun k =>
+    ((summable_norm_expLaurentCoeff u' v').mul_sub_of_summable_norm
+      (summable_norm_expLaurentCoeff u v) k).congr fun m => mul_comm _ _
   suffices hc : (fun k => ∑' m : ℤ, expLaurentCoeff u v (k - m) * expLaurentCoeff u' v' m) =
       expLaurentCoeff (u + u') (v + v') by
     rw [← hc]
