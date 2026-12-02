@@ -43,6 +43,16 @@ private theorem mfderiv_conj_apply (z w : ℂ) :
     mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (starRingEnd ℂ) z w = starRingEnd ℂ w :=
   congrArg (fun L : ℂ →L[ℝ] ℂ ↦ L w) ((Complex.conjCLE : ℂ →L[ℝ] ℂ).mfderiv_eq (x := z))
 
+/-- Conjugation is antiholomorphic: its derivative anticommutes with multiplication by `I`. -/
+private theorem mfderiv_conj_apply_stdJ (z v : ℂ) :
+    @Eq ℂ (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (starRingEnd ℂ) z (stdJ.toEndomorphism z v))
+      (-(stdJ.toEndomorphism (starRingEnd ℂ z) (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (starRingEnd ℂ) z v))) := by
+  have hJ (w u : ℂ) : stdJ.toEndomorphism w u = Complex.I * u :=
+    SmoothAlmostComplexStructure.ofComplexManifold_apply (E := ℂ) (M := ℂ) w u
+  simp only [mfderiv_conj_apply, hJ, map_mul, Complex.conj_I, neg_mul]
+  -- The two sides differ only in whether the multiplication is typed in `ℂ` or in a tangent space.
+  rfl
+
 /-- The reflection on the trivial complex line over `ℂ` given by conjugation. -/
 public def conjReflection :
     CauchyRiemannReflection (SmoothAlmostComplexStructure.ofComplexManifold ℂ ℂ)
@@ -50,10 +60,7 @@ public def conjReflection :
   base := starRingEnd ℂ
   base_involutive := star_involutive
   contMDiff_base := (Complex.conjCLE : ℂ →L[ℝ] ℂ).contMDiff
-  mfderiv_apply_j z v := by
-    have hJ (w u : ℂ) : stdJ.toEndomorphism w u = Complex.I * u :=
-      SmoothAlmostComplexStructure.ofComplexManifold_apply (E := ℂ) (M := ℂ) w u
-    simp only [mfderiv_conj_apply, hJ, map_mul, Complex.conj_I, neg_mul]
+  mfderiv_apply_j := mfderiv_conj_apply_stdJ
   fiberMap _ := (Complex.conjCLE : ℂ →L[ℝ] ℂ)
   fiberMap_smul _ a v := map_mul (starRingEnd ℂ) a v
   lift_involutive z := by
