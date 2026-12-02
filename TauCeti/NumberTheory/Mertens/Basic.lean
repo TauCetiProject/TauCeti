@@ -61,6 +61,8 @@ bounds when any finite set of primes is removed from the product.
 * `TauCeti.mertensConstant_rat`: `LFunctions.mertensConstant ℚ = meisselMertensConstant`.
 * `TauCeti.meisselMertensConstant_lt_eulerMascheroniConstant`:
   `meisselMertensConstant < Real.eulerMascheroniConstant`.
+* `TauCeti.sum_primesLE_one_div_le_log_log_add_log_two`: for `x ≥ exp 50`,
+  `∑_{p ≤ x} 1 / p ≤ log log x + log 2`, from the explicit form of Mertens's second theorem.
 * `TauCeti.exists_abs_sum_primesLE_inv_sub_log_log_sub_le`: Mertens's second theorem uniformly on
   `x ≥ 2`, `|∑_{p ≤ x} p⁻¹ - log log x - B| ≤ C / log x`.
 * `TauCeti.exists_abs_sum_sdiff_primesLE_inv_sub_log_div_le`: uniform interval estimate
@@ -232,6 +234,31 @@ theorem exists_abs_sum_primesLE_inv_sub_log_log_sub_le :
       rw [abs_of_nonneg hsum_nonneg]
       exact add_le_add hsum_le hll_abs
   exact ⟨C, by simpa only [Real.norm_eq_abs] using hC⟩
+
+/-- For real `x ≥ exp 50`, `∑_{p ≤ x} 1 / p ≤ log log x + log 2`, the sum running over the primes
+in `Nat.primesLE ⌊x⌋₊`. -/
+theorem sum_primesLE_one_div_le_log_log_add_log_two {x : ℝ} (hx : Real.exp 50 ≤ x) :
+    ∑ p ∈ Nat.primesLE ⌊x⌋₊, (1 : ℝ) / p ≤ Real.log (Real.log x) + Real.log 2 := by
+  have hx0 : 0 < x := (Real.exp_pos 50).trans_le hx
+  have hlog : 50 ≤ Real.log x := (Real.le_log_iff_exp_le hx0).2 hx
+  have htwo : 2 ≤ x := by
+    have h50 : (2 : ℝ) ≤ Real.exp 50 :=
+      Real.exp_one_gt_two.le.trans (Real.exp_le_exp.mpr (by norm_num))
+    exact h50.trans hx
+  -- Mertens's second theorem with its explicit error, and `B ≤ γ + 1 / 2 - log 2`.
+  have hM := LFunctions.abs_sum_primesLE_one_div_sub_log_log_sub_mertensConstant_le htwo
+  rw [mertensConstant_rat] at hM
+  have hB := meisselMertensConstant_le_add_half_sub_log_two
+  have hγ := Real.eulerMascheroniConstant_lt_two_thirds
+  have hl2 := Real.log_two_gt_d9
+  have hl2' := Real.log_two_lt_d9
+  -- The error term is at most `(4 log 2 + 8) / 50`.
+  have herr : 2 * (Real.log 4 + 4) / Real.log x ≤ (4 * Real.log 2 + 8) / 50 := by
+    rw [Real.log_four_eq]
+    apply div_le_div_of_nonneg_left (by linarith) (by norm_num) hlog |>.trans_eq
+    ring
+  have hupper := (abs_le.1 hM).2
+  linarith
 
 /-- For `x ≥ 1`, the inclusive reciprocal-prime sum `∑_{p ≤ x} p⁻¹` exceeds the strict-cutoff sum
 `∑_{p < x} p⁻¹` by a nonnegative amount bounded by `1 / log x`. -/
