@@ -44,6 +44,28 @@ private noncomputable def rankOneIndices (s : Fin 2 ≃ ι) : Fin (r + 2) ≃ (F
             (Equiv.sumAssoc (Fin r) (Fin 1) (Fin 1)).trans <|
               (Equiv.refl (Fin r)).sumCongr (finSumFinEquiv.trans s)
 
+omit [Finite ι] in
+private theorem rankOneIndices_symm_inl (s : Fin 2 ≃ ι) (j : Fin r) :
+    (rankOneIndices s).symm (.inl j) = j.castSucc.succ := by
+  ext
+  simp [rankOneIndices]
+
+omit [Finite ι] in
+private theorem rankOneIndices_symm_inr_zero (s : Fin 2 ≃ ι) :
+    (rankOneIndices (r := r) s).symm (.inr (s 0)) = 0 := by
+  have h : (finSumFinEquiv (m := 1) (n := 1)).symm 0 = .inl 0 :=
+    finSumFinEquiv_symm_apply_castAdd 0
+  ext
+  simp [rankOneIndices, h]
+
+omit [Finite ι] in
+private theorem rankOneIndices_symm_inr_one (s : Fin 2 ≃ ι) :
+    (rankOneIndices (r := r) s).symm (.inr (s 1)) = Fin.last (r + 1) := by
+  have h : (finSumFinEquiv (m := 1) (n := 1)).symm 1 = .inr 0 :=
+    finSumFinEquiv_symm_apply_natAdd 0
+  ext
+  simp [rankOneIndices, h]
+
 /-- The scalar-extended Chevalley basis in lowering, full cocharacter basis, raising order.
 The root enumeration labels the lowering root by `0` and the raising root by `1`. -/
 private noncomputable def rankOneLieBasis (bY : Basis (Fin r) ℤ Y) (s : Fin 2 ≃ ι) :
@@ -53,20 +75,20 @@ private noncomputable def rankOneLieBasis (bY : Basis (Fin r) ℤ Y) (s : Fin 2 
 @[simp]
 private theorem rankOneLieBasis_zero (bY : Basis (Fin r) ℤ Y) (s : Fin 2 ≃ ι) :
     rankOneLieBasis c bY s 0 = 1 ⊗ₜ[ℤ] root c (s 0) := by
-  simp [rankOneLieBasis, rankOneIndices, finSumFinEquiv, Equiv.sumAssoc, Fin.addCases,
-    Fin.castLT, Fin.subNat, Fin.castAdd]
+  rw [← rankOneIndices_symm_inr_zero s]
+  simp [rankOneLieBasis]
 
 @[simp]
 private theorem rankOneLieBasis_middle (bY : Basis (Fin r) ℤ Y) (s : Fin 2 ≃ ι) (j : Fin r) :
     rankOneLieBasis c bY s j.castSucc.succ = 1 ⊗ₜ[ℤ] cartan c (bY j) := by
-  simp [rankOneLieBasis, rankOneIndices, finSumFinEquiv, Equiv.sumAssoc, Fin.addCases,
-    Fin.castLT, Fin.subNat, Fin.castAdd]
+  rw [← rankOneIndices_symm_inl s]
+  simp [rankOneLieBasis]
 
 @[simp]
 private theorem rankOneLieBasis_last (bY : Basis (Fin r) ℤ Y) (s : Fin 2 ≃ ι) :
     rankOneLieBasis c bY s (Fin.last (r + 1)) = 1 ⊗ₜ[ℤ] root c (s 1) := by
-  simp [rankOneLieBasis, rankOneIndices, finSumFinEquiv, Equiv.sumAssoc, Fin.addCases,
-    Fin.castLT, Fin.subNat, Fin.castAdd, ← Fin.succ_last]
+  rw [← rankOneIndices_symm_inr_one s]
+  simp [rankOneLieBasis]
 
 open TauCeti.UniversalEnvelopingAlgebra
 
@@ -97,15 +119,27 @@ private theorem rankOneForm_eq (bY : Basis (Fin r) ℤ Y) (s : Fin 2 ≃ ι) :
   exact kostantForm_comp (fun i => (1 : ℚ) ⊗ₜ[ℤ] root c i)
     (fun j => (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j)) _ id hsurj Function.surjective_id
 
+omit [Finite ι] in
+/-- With exactly two roots, the first is the opposite of the second. -/
+private theorem rankOne_lowering_eq_reflectionPerm (s : Fin 2 ≃ ι) :
+    s 0 = P.reflectionPerm (s 1) (s 1) := by
+  obtain ⟨j, hj⟩ := s.surjective (P.reflectionPerm (s 1) (s 1))
+  fin_cases j
+  · exact hj
+  · let _ := P.indexNeg
+    exact (P.ne_neg (s 1) hj).elim
+
 /-- **Full-toral rank-one Kostant PBW basis.** For a root datum with exactly one root
 and its opposite, the ordered lowering divided powers, binomials in a basis of the whole
 cocharacter lattice, and raising divided powers form an integral basis of the subring they
-generate in the rational enveloping algebra of its Chevalley Lie algebra. -/
-noncomputable def rankOneKostantBasis (bY : Basis (Fin r) ℤ Y) (s : Fin 2 ≃ ι)
-    (hs : s 0 = P.reflectionPerm (s 1) (s 1)) :
+generate in the rational enveloping algebra of its Chevalley Lie algebra.
+The enumeration `s` chooses `s 0` as the lowering root and `s 1` as the raising root; with
+only two roots they are automatically opposite. -/
+noncomputable def rankOneKostantBasis (bY : Basis (Fin r) ℤ Y) (s : Fin 2 ≃ ι) :
     Basis ((ℕ × (Fin r → ℕ)) × ℕ) ℤ
       (kostantForm (fun i => (1 : ℚ) ⊗ₜ[ℤ] root c i)
         (fun j => (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j))) := by
+  have hs := rankOne_lowering_eq_reflectionPerm (P := P) s
   refine ((rankOneLieBasis c bY s).rankOneKostantFormBasis
     ((1 : ℚ) ⊗ₜ[ℤ] cartan c (P.coroot (s 1)))
     (fun j => P.toLinearMap (P.root (s 1)) (bY j)) ?_ ?_ ?_ ?_ ?_ ?_ ?_).map
@@ -126,8 +160,8 @@ noncomputable def rankOneKostantBasis (bY : Basis (Fin r) ℤ Y) (s : Fin 2 ≃ 
 /-- The full-toral rank-one integral PBW basis consists of the stated ordered monomials. -/
 @[simp]
 theorem coe_rankOneKostantBasis (bY : Basis (Fin r) ℤ Y) (s : Fin 2 ≃ ι)
-    (hs : s 0 = P.reflectionPerm (s 1) (s 1)) (p : (ℕ × (Fin r → ℕ)) × ℕ) :
-    (rankOneKostantBasis c bY s hs p :
+    (p : (ℕ × (Fin r → ℕ)) × ℕ) :
+    (rankOneKostantBasis c bY s p :
       _root_.UniversalEnvelopingAlgebra ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c)) =
       rankOneKostantMonomial (fun j => (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j))
         (1 ⊗ₜ[ℤ] root c (s 1)) (1 ⊗ₜ[ℤ] root c (s 0)) p.1.1 p.1.2 p.2 := by
@@ -140,7 +174,6 @@ theorem coe_rankOneKostantBasis (bY : Basis (Fin r) ℤ Y) (s : Fin 2 ≃ ι)
 integer expansion in the ordered monomials. -/
 theorem mem_kostantForm_iff_existsUnique_rankOneKostantMonomial
     (bY : Basis (Fin r) ℤ Y) (s : Fin 2 ≃ ι)
-    (hs : s 0 = P.reflectionPerm (s 1) (s 1))
     (x : _root_.UniversalEnvelopingAlgebra ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c)) :
     x ∈ kostantForm (fun i => (1 : ℚ) ⊗ₜ[ℤ] root c i)
         (fun j => (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j)) ↔
@@ -148,24 +181,17 @@ theorem mem_kostantForm_iff_existsUnique_rankOneKostantMonomial
         a.sum (fun p z => z • rankOneKostantMonomial
           (fun j => (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j))
           (1 ⊗ₜ[ℤ] root c (s 1)) (1 ⊗ₜ[ℤ] root c (s 0)) p.1.1 p.1.2 p.2) = x := by
-  let b := rankOneKostantBasis c bY s hs
-  have hcoe (a : ((ℕ × (Fin r → ℕ)) × ℕ) →₀ ℤ) :
-      (Finsupp.linearCombination ℤ b a :
-        _root_.UniversalEnvelopingAlgebra ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c)) =
-        a.sum (fun p z => z • rankOneKostantMonomial
-          (fun j => (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j))
-          (1 ⊗ₜ[ℤ] root c (s 1)) (1 ⊗ₜ[ℤ] root c (s 0)) p.1.1 p.1.2 p.2) := by
-    simp [Finsupp.linearCombination_apply, Finsupp.sum, b]
-  constructor
-  · intro hx
-    refine ⟨b.repr ⟨x, hx⟩, ?_, ?_⟩
-    · simpa only [hcoe] using congrArg Subtype.val (b.linearCombination_repr ⟨x, hx⟩)
-    · intro a ha
-      apply b.repr.symm.injective
-      apply Subtype.ext
-      simpa only [b.repr_symm_apply, hcoe, b.linearCombination_repr] using ha
-  · rintro ⟨a, ha, _⟩
-    rw [← ha, ← hcoe]
-    exact (Finsupp.linearCombination ℤ b a).property
+  let b := rankOneKostantBasis c bY s
+  let f := (kostantForm (fun i => (1 : ℚ) ⊗ₜ[ℤ] root c i)
+    (fun j => (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j))).toAddSubgroup.subtype.toIntLinearMap
+  have hf : LinearMap.ker f = ⊥ := LinearMap.ker_eq_bot.mpr Subtype.val_injective
+  have hspan : x ∈ Submodule.span ℤ (Set.range (f ∘ b)) ↔
+      x ∈ kostantForm (fun i => (1 : ℚ) ⊗ₜ[ℤ] root c i)
+        (fun j => (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j)) := by
+    rw [Set.range_comp, ← Submodule.map_span, b.span_eq, Submodule.map_top]
+    simp only [LinearMap.mem_range, f, AddMonoidHom.coe_toIntLinearMap, AddSubgroup.subtype_apply,
+      Subtype.exists, Subring.mem_toAddSubgroup, exists_prop, exists_eq_right]
+  have hfb (p) : (f ∘ b) p = _ := coe_rankOneKostantBasis c bY s p
+  simpa only [hspan, hfb] using (b.linearIndependent.map' f hf).mem_span_range_iff_existsUnique x
 
 end RootPairing.ChevalleyLieAlgebra

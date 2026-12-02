@@ -55,7 +55,7 @@ theorem nonempty_basis_kostantForm_glTwo
       (kostantForm (fun i => (1 : ℚ) ⊗ₜ[ℤ] root c i)
         (fun j => (1 : ℚ) ⊗ₜ[ℤ] cartan c
           ((Pi.basisFun ℤ (ULift (Fin 2))).reindex Equiv.ulift j)))) :=
-  ⟨rankOneKostantBasis c glTwoCocharacters glTwoRoots glTwoRoots_opposite⟩
+  ⟨rankOneKostantBasis c glTwoCocharacters glTwoRoots⟩
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
