@@ -100,7 +100,7 @@ theorem support_series_subset (a : ℕ → ℂ) :
 
 omit [Fintype d] in
 /-- Lacunary series are subtracted coefficientwise. -/
-theorem series_sub (a b : ℕ → ℂ) : series i a - series i b = series i (a - b) := by
+theorem series_sub (a b : ℕ → ℂ) : series i (a - b) = series i a - series i b := by
   funext n
   by_cases hn : ∃ j, frequency i j = n
   · obtain ⟨j, rfl⟩ := hn
@@ -140,7 +140,7 @@ def partialSum (N : ℕ) (a : ℕ → ℂ) : BesovSpace (dyadicBump d) s p q :=
 theorem coeff_sub_partialSum {a : ℕ → ℂ} {u : BesovSpace (dyadicBump d) s p q}
     (hu : u.coeff = series i a) (N : ℕ) :
     (u - partialSum i s p q N a).coeff = series i fun j ↦ if j ≤ N then 0 else a j := by
-  rw [BesovSpace.coeff_sub, hu, partialSum, series_sub, sub_truncate]
+  rw [BesovSpace.coeff_sub, hu, partialSum, ← series_sub, sub_truncate]
 
 /-- The `B^s_{p,∞}` error of a partial sum of a lacunary series is the supremum of the weighted
 coefficients beyond `N`. -/
@@ -155,7 +155,7 @@ theorem norm_sub_partialSum_eq_ciSup {a : ℕ → ℂ} {u : BesovSpace (dyadicBu
 
 /-- The `B^s_{p,q}` error, `q < ∞`, of a partial sum of a lacunary series is the `ℓ^q` norm of the
 weighted coefficients beyond `N`. -/
-theorem norm_sub_partialSum_eq_tsum [Fact (1 ≤ q)] (hq : q ≠ ∞) {a : ℕ → ℂ}
+theorem norm_sub_partialSum_eq_tsum_rpow [Fact (1 ≤ q)] (hq : q ≠ ∞) {a : ℕ → ℂ}
     {u : BesovSpace (dyadicBump d) s p q} (hu : u.coeff = series i a) (N : ℕ) :
     ‖u - partialSum i s p q N a‖ =
       (∑' j : ℕ, (2 ^ (s * j) * ‖if j ≤ N then 0 else a j‖) ^ q.toReal) ^ (1 / q.toReal) := by
@@ -321,7 +321,7 @@ theorem norm_decaySeries_sub_partialSum_decayCoeff_of_ne_top [Fact (1 ≤ q)] (h
     (N : ℕ) :
     ‖decaySeries i p q - partialSum i 1 p q N decayCoeff‖ =
       ((2 : ℝ) ^ (N + 1))⁻¹ / (1 - 2 ^ (-q.toReal)) ^ (1 / q.toReal) := by
-  rw [norm_sub_partialSum_eq_tsum i hq rfl]
+  rw [norm_sub_partialSum_eq_tsum_rpow i hq rfl]
   set r := q.toReal
   have hr : 0 < r := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hq
   have hx1 : (2 : ℝ) ^ (-r) < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hr)
