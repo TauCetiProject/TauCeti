@@ -221,13 +221,13 @@ theorem twistedDifferential_mem_twistedIndexFiltration {p : ℤ} {f : P → M}
     twistingSum_eq_zero_of_mem_twistedIndexFiltration m hm hf hy.le,
     (mem_twistedIndexFiltration_iff (R := R) ind).mp hf y hy, map_zero, zero_add]
 
-/-- At index `p`, the differential of an element of `F_p` is its coefficient differential.
-Every twisting contribution has strictly smaller generator index. -/
+/-- At every index at least `p`, the differential of an element of `F_p` is its coefficient
+differential. Every twisting contribution has strictly smaller generator index. -/
 theorem twistedDifferential_apply_of_mem_twistedIndexFiltration
     {p : ℤ} {f : P → M} (hf : f ∈ twistedIndexFiltration (R := R) (M := M) ind p)
-    {y : P} (hy : ind y = p) : twistedDifferential m ℳ dM f y = dM (f y) := by
+    {y : P} (hy : p ≤ ind y) : twistedDifferential m ℳ dM f y = dM (f y) := by
   rw [twistedDifferential_apply,
-    twistingSum_eq_zero_of_mem_twistedIndexFiltration m hm hf hy.ge, add_zero]
+    twistingSum_eq_zero_of_mem_twistedIndexFiltration m hm hf hy, add_zero]
 
 /-- Restriction to generators of index `p` intertwines the differential on `F_p` with the
 coefficient differential, which is the twisted differential of the zero cocycle. -/
@@ -238,10 +238,42 @@ theorem twistedDifferential_funLeft_val {p : ℤ} {f : P → M}
       LinearMap.funLeft R M Subtype.val (twistedDifferential m ℳ dM f) := by
   funext y
   rw [LinearMap.funLeft_apply, twistedDifferential_apply_of_mem_twistedIndexFiltration m hm dM
-    ((mem_twistedIndexFiltration_iff ind).mpr hf) y.property]
+    ((mem_twistedIndexFiltration_iff ind).mpr hf) y.property.ge]
   simp
 
 end Differential
+
+section DifferentialBelowTop
+
+variable {R : Type uR} {A : Type uA} {M : Type uM} {P : Type uP}
+  [CommRing R] [Semiring A] [AddCommGroup M] [Module R M]
+  [Module Aᵐᵒᵖ M] [SMulCommClass R Aᵐᵒᵖ M] [Fintype P]
+  {ind : P → ℤ} {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
+  (m : P → P → A) (hm : ∀ x y, ind x ≤ ind y → m x y = 0) (dM : M →ₗ[R] M)
+
+include hm in
+/-- Just below the top index `q + 1` of a vector `f` of total degree `n`, the twisted differential
+only involves the generators of index `q + 1`, with the Koszul sign of their degree `n + (q + 1)`
+in `ℳ`. -/
+theorem twistedDifferential_apply_of_eq {n q : ℤ} {f : P → M}
+    (hfn : f ∈ twistedTotalGrading ℳ ind n) (hf : ∀ x, q + 1 < ind x → f x = 0) {y : P}
+    (hy : ind y = q) :
+    twistedDifferential m ℳ dM f y =
+      dM (f y) + ∑ x : {x // ind x = q + 1}, (n + (q + 1)).negOnePow • (op (m x y) • f x) := by
+  classical
+  rw [twistedDifferential_apply, ← Finset.sum_filter_of_ne (p := fun x ↦ ind x = q + 1) ?_,
+    Finset.sum_subtype (p := fun x ↦ ind x = q + 1) _ (fun x ↦ by simp)]
+  · refine congrArg _ (Finset.sum_congr rfl fun x _ ↦ ?_)
+    have hx := mem_twistedTotalGrading_iff.1 hfn x
+    rw [x.property] at hx
+    rw [koszulTwist_one_eq_negOnePow_smul (R := R) hx, smul_comm]
+  · intro x _ hx
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · exact hx (by rw [hm x y (by omega), MulOpposite.op_zero, zero_smul])
+    · exact hx (by rw [hf x hgt, map_zero, smul_zero])
+
+end DifferentialBelowTop
 
 section AssociatedGraded
 
@@ -388,7 +420,7 @@ theorem twistedIndexGradedEquiv_d
   | H f =>
     rw [twistedIndexGradedDifferential_mk, twistedIndexGradedEquiv_mk,
       twistedIndexGradedEquiv_mk]
-    exact twistedDifferential_apply_of_mem_twistedIndexFiltration m hm dM f.property x.property
+    exact twistedDifferential_apply_of_mem_twistedIndexFiltration m hm dM f.property x.property.ge
 
 /-- The induced associated graded differential squares to zero whenever the coefficient
 differential does. -/

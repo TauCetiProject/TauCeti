@@ -84,65 +84,11 @@ variable {R : Type uR} {A : Type uA} {M : Type uM}
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ] {dM : M →ₗ[R] M}
   (hM : IsDGRightModule h ℳ dM)
 
-/-! ### Classes of cycles acted on by cycles -/
-
-omit [SMulCommClass R Aᵐᵒᵖ M] in
-/-- A sum of classes of cycles `w i` of `ℳ`, each acted on by the class of a cycle `a i` of `A`, is
-the class of the sum of the `w i · a i`. -/
-private theorem sum_cohomologyAction_quotientMk {κ : Type*} (s : Finset κ) (a : κ → A)
-    (ha : ∀ i, a i ∈ h.cycles) (w : κ → M) (hw : ∀ i, w i ∈ hM.cycles) :
-    ∑ i ∈ s, (hM.cohomologyAction (Ideal.Quotient.mk h.boundaries.asIdeal ⟨a i, ha i⟩)).unop
-        (Submodule.Quotient.mk ⟨w i, hw i⟩) =
-      Submodule.Quotient.mk ⟨∑ i ∈ s, op (a i) • w i,
-        Submodule.sum_mem _ fun i _ ↦ hM.cycles.smul_mem (op ⟨a i, ha i⟩) (hw i)⟩ := by
-  have hmk (z : hM.cycles) : (Submodule.Quotient.mk z : hM.Cohomology) = hM.boundaries.mkQ z :=
-    (rfl)
-  simp only [IsDGRightModule.cohomologyAction_mk]
-  simp only [← Submodule.Quotient.mk_smul]
-  simp only [hmk, ← map_sum]
-  exact congrArg _ (Subtype.ext (by simp [IsDGAlgebra.cycles_op_smul_def]))
-
 /-! ### Cocycles vanishing above an index -/
 
 namespace TwistingCocycle
 
-variable {P : Type uP} [Fintype P] {ind : P → ℤ} (m : TwistingCocycle 𝒜 d P ind)
-
-omit [IsScalarTower R Aᵐᵒᵖ M] [GradedAlgebra 𝒜]
-  [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ] in
-/-- At and above the top index `p` of a vector `f`, the twisted differential is the differential of
-`ℳ`: every twisting term ending at a generator `y` starts at a generator of larger index, where `f`
-vanishes. -/
-private theorem twistedDifferential_apply_of_le {p : ℤ} {f : P → M}
-    (hf : ∀ x, p < ind x → f x = 0) {y : P} (hy : p ≤ ind y) :
-    twistedDifferential m.m ℳ dM f y = dM (f y) := by
-  rw [twistedDifferential_apply, twistingSum_eq_zero_of_mem_twistedIndexFiltration m.m
-    (fun _ _ ↦ m.m_eq_zero_of_le) ((mem_twistedIndexFiltration_iff ind).2 hf) hy, add_zero]
-
-omit [IsScalarTower R Aᵐᵒᵖ M] [GradedAlgebra 𝒜]
-  [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ] in
-/-- Just below the top index `q + 1` of a vector `f` of total degree `n`, the twisted differential
-only involves the generators of index `q + 1`, with the Koszul sign of their degree `n + (q + 1)`
-in `ℳ`. -/
-private theorem twistedDifferential_apply_of_eq {n q : ℤ} {f : P → M}
-    (hfn : f ∈ twistedTotalGrading ℳ ind n) (hf : ∀ x, q + 1 < ind x → f x = 0) {y : P}
-    (hy : ind y = q) :
-    twistedDifferential m.m ℳ dM f y =
-      dM (f y) + ∑ x : {x // ind x = q + 1}, (n + (q + 1)).negOnePow • (op (m.m x y) • f x) := by
-  classical
-  rw [twistedDifferential_apply, ← Finset.sum_filter_of_ne (p := fun x ↦ ind x = q + 1) ?_,
-    Finset.sum_subtype (p := fun x ↦ ind x = q + 1) _ (fun x ↦ by simp)]
-  · refine congrArg _ (Finset.sum_congr rfl fun x _ ↦ ?_)
-    have hx := mem_twistedTotalGrading_iff.1 hfn x
-    rw [x.property] at hx
-    rw [koszulTwist_one_eq_negOnePow_smul (R := R) hx, smul_comm]
-  · intro x _ hx
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · exact hx (by rw [m.m_eq_zero_of_le (by lia), MulOpposite.op_zero, zero_smul])
-    · exact hx (by rw [hf x hgt, map_zero, smul_zero])
-
-variable {m}
+variable {P : Type uP} [Fintype P] {ind : P → ℤ} {m : TwistingCocycle 𝒜 d P ind}
 
 omit [IsScalarTower R Aᵐᵒᵖ M] [GradedAlgebra 𝒜]
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ] in
@@ -151,7 +97,9 @@ omit [IsScalarTower R Aᵐᵒᵖ M] [GradedAlgebra 𝒜]
 private theorem dM_apply_eq_zero_of_le {p : ℤ} {f : P → M}
     (hDf : twistedDifferential m.m ℳ dM f = 0) (hf : ∀ x, p < ind x → f x = 0) {y : P}
     (hy : p ≤ ind y) : dM (f y) = 0 := by
-  rw [← m.twistedDifferential_apply_of_le (ℳ := ℳ) hf hy, hDf, Pi.zero_apply]
+  rw [← twistedDifferential_apply_of_mem_twistedIndexFiltration (ℳ := ℳ) m.m
+    (fun _ _ ↦ m.m_eq_zero_of_le) dM ((mem_twistedIndexFiltration_iff ind).2 hf) hy, hDf,
+    Pi.zero_apply]
 
 /-- The **leading family** of a cocycle `f` of total degree `n` vanishing above the index `q`: the
 classes in `H^{n + q}(ℳ)` of its components at the generators of index `q`. -/
@@ -181,11 +129,12 @@ private theorem indexCohomologyD_leadingFamily {n q : ℤ} {f : P → M}
   funext y
   refine Subtype.ext ?_
   have hy := congrFun hDf y
-  rw [m.twistedDifferential_apply_of_eq hfn hf y.property, Pi.zero_apply, ← Finset.smul_sum,
+  rw [twistedDifferential_apply_of_eq m.m (fun _ _ ↦ m.m_eq_zero_of_le) dM hfn hf y.property,
+    Pi.zero_apply, ← Finset.smul_sum,
     add_eq_zero_iff_neg_eq] at hy
   simp only [indexCohomologyD_apply, Submodule.coe_sum, coe_indexCohomologyEntry_apply,
     coe_leadingFamily_apply, indexClassicalClass_def, ← Finset.smul_sum,
-    sum_cohomologyAction_quotientMk, Pi.zero_apply, ZeroMemClass.coe_zero]
+    hM.sum_cohomologyAction_mk_quotientMk, Pi.zero_apply, ZeroMemClass.coe_zero]
   rw [← Submodule.Quotient.mk_smul, hM.quotientMk_eq_zero_iff, hM.mem_boundaries]
   exact ⟨-f y, by rw [map_neg, hy]; rfl⟩
 
@@ -208,7 +157,7 @@ private theorem leadingFamily_eq_indexCohomologyHom (h𝒜 : ∀ n, 0 < n → �
   refine Subtype.ext ?_
   simp only [coe_leadingFamily_apply, ContinuationCocycle.indexCohomologyHom_apply,
     Submodule.coe_sum, ContinuationCocycle.coe_indexCohomologyEntry_apply,
-    ContinuationCocycle.indexClassicalClass_def, sum_cohomologyAction_quotientMk]
+    ContinuationCocycle.indexClassicalClass_def, hM.sum_cohomologyAction_mk_quotientMk]
   refine congrArg _ (Subtype.ext ?_)
   -- Only the generators of index `q` contribute to the component at `y`, of index `q`.
   simp only [hff', continuationMap_apply]
@@ -241,7 +190,8 @@ private theorem exists_twistedDifferential_apply_eq {n q : ℤ} {f : P → M}
   · convert hβk y using 2
     have := y.property
     lia
-  rw [m.twistedDifferential_apply_of_le (fun z hz ↦ hb0 z (by lia)) (show q + 1 ≤ ind y by lia)]
+  rw [twistedDifferential_apply_of_mem_twistedIndexFiltration m.m (fun _ _ ↦ m.m_eq_zero_of_le) dM
+    ((mem_twistedIndexFiltration_iff ind).2 fun z hz ↦ hb0 z (by lia)) (show q + 1 ≤ ind y by lia)]
   rcases eq_or_lt_of_le (show q + 1 ≤ ind y by lia) with hy' | hy'
   · rw [indexExtend_apply_of_eq (R := R) _ hy'.symm, hβ]
   · rw [hb0 y hy'.ne', hf y hy', map_zero]
@@ -273,7 +223,8 @@ private theorem exists_sub_twistedDifferential_apply_mem_range {n q : ℤ} {f : 
   have hg : ∀ z, q + 1 + 1 < ind z → g z = 0 := fun z hz ↦ hg0 z (by lia)
   refine ⟨g, hgn, fun y hy ↦ ?_, fun y ↦ ?_⟩
   · -- Above the index `q + 1` the twisted differential of `g` is that of its cycles.
-    rw [m.twistedDifferential_apply_of_le hg (by lia)]
+    rw [twistedDifferential_apply_of_mem_twistedIndexFiltration m.m (fun _ _ ↦ m.m_eq_zero_of_le)
+      dM ((mem_twistedIndexFiltration_iff ind).2 hg) (by lia)]
     by_cases hz : ind y = q + 1 + 1
     · rw [hgz ⟨y, hz⟩]
       exact hM.mem_cycles.1 (w _).property
@@ -283,10 +234,11 @@ private theorem exists_sub_twistedDifferential_apply_mem_range {n q : ℤ} {f : 
   have hy := congrArg (fun c ↦ (c y : hM.Cohomology)) he
   simp only [indexCohomologyD_apply, Submodule.coe_sum, coe_indexCohomologyEntry_apply,
     coe_leadingFamily_apply, indexClassicalClass_def, ← hwe, ← Finset.smul_sum,
-    sum_cohomologyAction_quotientMk] at hy
+    hM.sum_cohomologyAction_mk_quotientMk] at hy
   rw [← Submodule.Quotient.mk_smul, eq_comm, Submodule.Quotient.eq] at hy
-  rw [m.twistedDifferential_apply_of_eq hgn hg y.property, hg0 y (by have := y.property; lia),
-    map_zero, zero_add, show n - 1 + (q + 1 + 1) = n + (q + 1) by lia]
+  rw [twistedDifferential_apply_of_eq m.m (fun _ _ ↦ m.m_eq_zero_of_le) dM hgn hg y.property,
+    hg0 y (by have := y.property; lia), map_zero, zero_add,
+    show n - 1 + (q + 1 + 1) = n + (q + 1) by lia]
   convert hM.mem_boundaries.1 hy using 1
   simp [hgz, Finset.smul_sum]
 
@@ -439,11 +391,15 @@ private theorem exists_indexCohomologyD_eq_indexCohomologyHom {k p : ℤ} (i : �
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hnat
     rw [← hnat] at hg
     exact (ModuleCat.mono_iff_injective _).1 inferInstance (hg.trans (map_zero _).symm)
-  -- The map of the functor is, by definition, the map induced by the classical continuation map.
+  -- The map of the functor is the map induced by the classical continuation map. Rewriting `hγ`
+  -- in place would leave the functor's objects as the implicit source and target of the map, so
+  -- the statement is restated on the homology objects themselves.
   have hγ' : (HomologicalComplex.homologyMap (ContinuationCocycle.indexCohomologyMap hM
       (fun _ _ ↦ (S.ν (leOfHom g)).ν_eq_zero_of_lt_of_nonpos h𝒜) k) (p + 1)).hom
         ((((S.m i).indexCohomologyComplex hM k).homologyπ (p + 1)).hom
-          (((S.m i).indexCohomologyComplex hM k).moduleCatCyclesMk c' p (by simp) hc')) = 0 := hγ
+          (((S.m i).indexCohomologyComplex hM k).moduleCatCyclesMk c' p (by simp) hc')) = 0 := by
+    rw [← indexCohomologyHomologyFunctor_map]
+    exact hγ
   rw [HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk,
     HomologicalComplex.moduleCat_homologyπ_eq_zero_iff _ (by simp : _ = p + 1 + 1)] at hγ'
   obtain ⟨e, he⟩ := hγ'
@@ -507,19 +463,22 @@ private theorem exists_homologyFunctor_map_homologyπ_eq_zero {k₀ n : ℤ}
         (((S.m i).twistedCochainComplex dM hM).homologyπ n
           (((S.m i).twistedCochainComplex dM hM).moduleCatCyclesMk x (n + 1) (by simp) hx)) =
         ((S.m j).twistedCochainComplex dM hM).homologyπ n
-          (((S.m j).twistedCochainComplex dM hM).moduleCatCyclesMk Φx (n + 1) (by simp) hΦx) :=
-      HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk _ x (n + 1) (by simp) hx
+          (((S.m j).twistedCochainComplex dM hM).moduleCatCyclesMk Φx (n + 1) (by simp) hΦx) := by
+      rw [homologyFunctor_map]
+      exact HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk _ x (n + 1) (by simp) hx
     refine ⟨l, g ≫ g', ?_⟩
     rw [Functor.map_comp]
     exact (congrArg ((S.homologyFunctor hM n).map g') (hmap.trans hΦxx')).trans hg'
 
 include h𝒜 in
-/-- **Every class of a continuation system dies in the limit when the second page does and the
-cohomology of `ℳ` is bounded below** (the vanishing case of Theorem 3.49(ii) of
-Barraud–Damian–Humilière–Oancea under condition (B)). Suppose that the cohomology of `ℳ` vanishes
-in every degree below `k₀`, and that in each degree `q` with `k₀ ≤ n + q`, every class of the
-classical homology in coefficient degree `n + q` is killed by some transition map. Then every
-cohomology class of degree `n` of the system is killed by some transition map. -/
+/-- **Every class of a continuation system is killed by a transition map when every class of its
+classical homology is and the cohomology of `ℳ` is bounded below** (the vanishing case of Theorem
+3.49(ii) of Barraud–Damian–Humilière–Oancea under condition (B)). Suppose that the cohomology of
+`ℳ` vanishes in every degree below `k₀`, and that in each degree `q` with `k₀ ≤ n + q`, every class
+of the classical homology in coefficient degree `n + q` is killed by some transition map. Then
+every cohomology class of degree `n` of the system is killed by some transition map. For directed
+`ι`, the hypothesis on the classical homology says that the second page vanishes in total degree
+`n`. -/
 theorem exists_homologyFunctor_map_eq_zero_of_cohomologyGrading_eq_bot {k₀ n : ℤ}
     (hk₀ : ∀ k < k₀, hM.cohomologyGrading k = ⊥)
     (hcl : ∀ q, k₀ ≤ n + q → ∀ i (c : (S.indexClassicalHomologyFunctor hM h𝒜 (n + q) q).obj i),
@@ -533,12 +492,13 @@ theorem exists_homologyFunctor_map_eq_zero_of_cohomologyGrading_eq_bot {k₀ n :
     absurd (hp (Set.mem_range_self y)) (not_le.2 hy)
 
 include h𝒜 in
-/-- **The direct limit of a continuation system vanishes when its second page does and the
-cohomology of `ℳ` is bounded below** (the vanishing case of Theorem 3.49(ii) of
-Barraud–Damian–Humilière–Oancea under condition (B)). If the cohomology of `ℳ` vanishes in every
-degree below `k₀`, and in each degree `q` with `k₀ ≤ n + q` every class of the classical homology in
-coefficient degree `n + q` is killed by some transition map, then every colimit of the cohomology
-of degree `n` of the system is zero. -/
+/-- **The direct limit of a continuation system vanishes when every class of its classical
+homology is killed by a transition map and the cohomology of `ℳ` is bounded below** (the vanishing
+case of Theorem 3.49(ii) of Barraud–Damian–Humilière–Oancea under condition (B)). If the cohomology
+of `ℳ` vanishes in every degree below `k₀`, and in each degree `q` with `k₀ ≤ n + q` every class of
+the classical homology in coefficient degree `n + q` is killed by some transition map, then every
+colimit of the cohomology of degree `n` of the system is zero. For directed `ι`, the hypothesis on
+the classical homology says that the second page vanishes in total degree `n`. -/
 theorem isZero_of_isColimit_homologyFunctor_of_cohomologyGrading_eq_bot {k₀ n : ℤ}
     (hk₀ : ∀ k < k₀, hM.cohomologyGrading k = ⊥)
     (hcl : ∀ q, k₀ ≤ n + q → ∀ i (c : (S.indexClassicalHomologyFunctor hM h𝒜 (n + q) q).obj i),
