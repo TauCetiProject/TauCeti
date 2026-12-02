@@ -16,9 +16,10 @@ the unit intervals `Set.Icc (0 : R) 1`, `Set.Ioc (0 : R) 1` and `Set.Ioo (0 : R)
 ring `R`, whose algebraic structure Mathlib provides in
 `Mathlib.Algebra.Order.Interval.Set.Instances`:
 
-* The tent map `TauCeti.tent : Icc 0 1 → Icc 0 1`, `t ↦ min (2 t) (2 - 2 t)`, which rises linearly
-  from `0` to `1` on `[0, 1 / 2]` and falls back to `0` on `[1 / 2, 1]`, together with its value
-  formula, continuity, and endpoint values.
+* The tent map `TauCeti.tent : Icc 0 1 → Icc 0 1`, `t ↦ min (2 t) (2 - 2 t)`, which is `2 t`
+  where `2 t ≤ 1` and `2 - 2 t` where `1 ≤ 2 t`, together with its value formula, continuity, and
+  vanishing at both endpoints. For `R = ℝ` it rises linearly from `0` to `1` on `[0, 1 / 2]` and
+  falls back to `0` on `[1 / 2, 1]`; for `R = ℤ`, where `Icc 0 1 = {0, 1}`, it is constantly `0`.
 * The endpoint `1` of `(0, 1]` maps to the endpoint `1` of `[0, 1]`.
 * The orientation-reversing involution `t ↦ 1 - t` on `(0, 1)`, counterpart to
   `unitInterval.symmHomeomorph`, and its compatibility with `unitInterval.symm` for `R = ℝ`.
@@ -48,8 +49,9 @@ section Tent
 
 variable {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
 
-/-- The tent map `t ↦ min (2 t) (2 - 2 t)` on the unit interval, which rises from `0` to `1` on
-`[0, 1/2]` and falls back to `0` on `[1/2, 1]`. -/
+/-- The tent map `t ↦ min (2 t) (2 - 2 t)` on the unit interval `Set.Icc (0 : R) 1`: it is `2 t`
+where `2 t ≤ 1` and `2 - 2 t` where `1 ≤ 2 t`. For `R = ℝ` it rises linearly from `0` to `1` on
+`[0, 1 / 2]` and falls back to `0` on `[1 / 2, 1]`. -/
 def tent (t : Icc (0 : R) 1) : Icc (0 : R) 1 :=
   ⟨min (2 * t) (2 - 2 * t),
     le_min (mul_nonneg zero_le_two t.property.1)
@@ -61,7 +63,8 @@ def tent (t : Icc (0 : R) 1) : Icc (0 : R) 1 :=
 @[simp]
 theorem coe_tent (t : Icc (0 : R) 1) : (tent t : R) = min (2 * (t : R)) (2 - 2 * t) := (rfl)
 
-/-- The tent map on the unit interval is continuous. -/
+/-- The tent map on the unit interval is continuous when subtraction and `min` are continuous
+on `R`. -/
 @[fun_prop]
 theorem continuous_tent [TopologicalSpace R] [ContinuousSub R] [ContinuousInf R] :
     Continuous (tent (R := R)) := by
