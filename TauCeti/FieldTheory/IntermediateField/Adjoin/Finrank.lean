@@ -36,6 +36,8 @@ result needs the algebraicity hypothesis. It is the step used in the tower law f
 * `IntermediateField.finrank_biSup_le_prod`, `IntermediateField.finrank_iSup_le_prod`:
   `[⨆ i, Eᵢ : K] ≤ ∏ i, [Eᵢ : K]` for finitely many intermediate fields `Eᵢ`.
 * `IntermediateField.finrank_adjoin_range_le_prod`: `[K(x₁, …, xₙ) : K] ≤ ∏ i, deg xᵢ`.
+* `IntermediateField.relfinrank_sup_le_finrank`: `[C(M) : C] ≤ [M : K]` for any intermediate
+  field `C` and finite `M`.
 * `IntermediateField.relfinrank_sup_le_of_le`: if `A ≤ B` with `[B : A]` finite, then
   `[B(M) : B] ≤ [A(M) : A]`.
 * `IntermediateField.exists_finrank_sup_eq_mul_finrank`: along a nested sequence `Eₙ`, eventually
@@ -91,6 +93,20 @@ theorem finrank_adjoin_range_le_prod [Fintype ι] (x : ι → L) :
 
 section Tower
 
+/-- Extending scalars from `C` to its compositum with `M` amounts to adjoining `M` to `C`. -/
+theorem extendScalars_sup_left_eq_adjoin (C M : IntermediateField K L) :
+    extendScalars (le_sup_left : C ≤ C ⊔ M) = adjoin C (M : Set L) :=
+  restrictScalars_injective K <| by
+    rw [extendScalars_restrictScalars, restrictScalars_adjoin_eq_sup, adjoin_self]
+
+/-- Adjoining a finite extension `M` to any intermediate field `C` gives an extension of `C` of
+degree at most `[M : K]`. Neither normality of `M` nor finiteness of `C` is needed. -/
+theorem relfinrank_sup_le_finrank (C M : IntermediateField K L) [FiniteDimensional K M] :
+    C.relfinrank (C ⊔ M) ≤ finrank K M := by
+  rw [relfinrank_eq_finrank_of_le le_sup_left, extendScalars_sup_left_eq_adjoin]
+  exact Cardinal.toNat_le_toNat (adjoin_rank_le_of_isAlgebraic_right C M)
+    (Module.rank_lt_aleph0 K M)
+
 /-- A finite enlargement of the base cannot increase the relative degree of a compositum. -/
 theorem relfinrank_sup_le_of_le {A B M : IntermediateField K L} (hAB : A ≤ B)
     (hpos : 0 < A.relfinrank B) : B.relfinrank (B ⊔ M) ≤ A.relfinrank (A ⊔ M) := by
@@ -135,11 +151,8 @@ theorem exists_finrank_sup_eq_mul_finrank (M : IntermediateField K L) [FiniteDim
     by_contra! hn
     have hz : f n₀ = 0 := Nat.lt_one_iff.mp hn
     simp [hdeg, hz] at hdim
-  have hbound : f n₀ ≤ Module.finrank K M := by
-    refine (relfinrank_sup_le_of_le (M := M) (bot_le : ⊥ ≤ E n₀) ?_).trans_eq ?_
-    · simpa using (Module.finrank_pos : 0 < Module.finrank K (E n₀))
-    · simp
-  exact ⟨f n₀, hpos, hbound, n₀, fun n hn ↦ by rw [hdeg, h₀ n hn, mul_comm]⟩
+  exact ⟨f n₀, hpos, relfinrank_sup_le_finrank (E n₀) M, n₀,
+    fun n hn ↦ by rw [hdeg, h₀ n hn, mul_comm]⟩
 
 end Tower
 

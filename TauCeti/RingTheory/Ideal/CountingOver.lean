@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Ideal.Contraction
-import Mathlib.Order.Preorder.Finite
+public import Mathlib.Data.Set.Card
+public import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
 # Bounds on the number of primes in towers
 
 A finite set of primes above a base ideal, together with a bound on the sizes of the fibres
-of contraction, bounds the number of primes at the top. In an increasing union of integral
-algebras, uniformly bounded finite prime counts let one compute the primes at a finite stage.
+of contraction, bounds the number of primes at the top.
 -/
 
 public section
@@ -47,27 +46,5 @@ theorem ncard_primesOver_le_mul_of_tower {R S T : Type*} [CommRing R] [CommRing 
       _ = _ := by simp
   · rw [Set.Infinite.ncard hfin]
     exact Nat.zero_le _
-
-/-- Uniformly bounded finite prime counts in an increasing union of integral algebras
-stabilize. Contraction to a stage attaining the largest count is bijective. -/
-theorem exists_bijOn_under_primesOver_of_bounded_ncard {R B : Type*} [CommRing R] [CommRing B]
-    [Algebra R B] [Algebra.IsIntegral R B] (p : Ideal R) (S : ℕ → Subalgebra R B)
-    (hmono : Monotone S) (hcover : ∀ x : B, ∃ n, x ∈ S n) {d : ℕ}
-    (hbound : ∀ n, (p.primesOver (S n)).Finite ∧ (p.primesOver (S n)).ncard ≤ d) :
-    ∃ n, Set.BijOn (under (S n)) (p.primesOver B) (p.primesOver (S n)) := by
-  let c (n : ℕ) := (p.primesOver (S n)).ncard
-  have hf : (Set.range c).Finite := (Set.finite_le_nat d).subset (by
-    rintro _ ⟨n, rfl⟩
-    exact (hbound n).2)
-  obtain ⟨_, ⟨n₀, rfl⟩, hn₀⟩ := hf.exists_maximal (Set.range_nonempty c)
-  refine ⟨n₀, p.bijOn_under_primesOver_of_stable_ncard S hmono hcover n₀ fun n hn ↦ ?_⟩
-  let f := Subalgebra.inclusion (hmono hn)
-  have himg := p.image_comap_primesOver f (Subalgebra.inclusion_injective _) <|
-    RingHom.IsIntegral.tower_top (f := algebraMap R (S n₀)) (g := (f : S n₀ →+* S n))
-      (by rw [f.comp_algebraMap]; exact Algebra.IsIntegral.isIntegral)
-  have hle : c n₀ ≤ c n := by
-    simp only [c, ← himg]
-    exact Set.ncard_image_le (hbound n).1
-  exact ⟨(hbound n).1, (hn₀ (Set.mem_range_self n) hle).antisymm hle⟩
 
 end Ideal
