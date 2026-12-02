@@ -32,8 +32,9 @@ connected, so `N` is, and every class of `Hₙ₊₂(T_φ; ℤ)` is a multiple `
 `[F] = δ (c [T_φ]) = c d [F]` gives `c d = 1`, so `d = ±1`.
 
 **The base class is dual to the fibre.** By the cap product formula for `δ`
-(`TauCeti.MappingTorus.exists_singularCupPairing_baseClass_apply`), the cup product with the base
-class `[dt] ∈ H¹(T_φ; ℤ)` (`TauCeti.MappingTorus.baseClass`) evaluates on `[T_φ]` through `δ`.
+(`TauCeti.MappingTorus.exists_singularCupPairing_baseClass_eq_of_wangδ_eq_zsmul`), the cup product
+with the base class `[dt] ∈ H¹(T_φ; ℤ)` (`TauCeti.MappingTorus.baseClass`) evaluates on `[T_φ]`
+through `δ`.
 Hence there is a sign `ε = ±1` with
 
 `⟨v ⌣ [dt], [T_φ]⟩ = ε ⟨v, i_*[F]⟩`
@@ -153,40 +154,11 @@ theorem exists_forall_singularCupPairing_baseClass_eq_evalFundamentalClass
           ε * o.evalFundamentalClass hn (𝟙_ (ModuleCat.{0} ℤ)) (incl φ)
             ((TopCat.of (MappingTorus φ)).singularCohomologyChainCoefficientMap ℤ
               (𝟙_ (ModuleCat.{0} ℤ)) uliftIntIso.hom (n + 1) v) := by
-  obtain ⟨s, hs, h⟩ := exists_singularCupPairing_baseClass_apply
-  -- `δ [T_φ] = d • [F]` with `d = ±1`
-  obtain ⟨d, hd₁, hd⟩ : ∃ d : ℤ, (d = 1 ∨ d = -1) ∧
-      (wangδ φ (𝟙_ (ModuleCat.{0} ℤ)) (n + 1)).hom
-        ((((singularHomologyFunctor (ModuleCat.{0} ℤ) (n + 2)).obj (𝟙_ (ModuleCat.{0} ℤ))).map
-          (TopCat.ofHom ⟨g, g.continuous⟩)).hom (o'.intFundamentalClass hn')) =
-        d • (uliftIntHomologyIso (TopCat.of F) (n + 1)).hom.hom (o.fundamentalClass hn) := by
-    rcases wangδ_map_intFundamentalClass_eq_or_eq_neg o hn o' hn' g hφ with h | h
-    exacts [⟨1, Or.inl rfl, h.trans (one_smul ℤ _).symm⟩,
-      ⟨-1, Or.inr rfl, h.trans (neg_one_zsmul _).symm⟩]
-  refine ⟨s * (-1) ^ (n + 1) * d, ?_, fun v ↦ ?_⟩
-  · rcases hs with rfl | rfl <;> rcases neg_one_pow_eq_or ℤ (n + 1) with h | h <;>
-      rcases hd₁ with rfl | rfl <;> simp [h]
-  -- `⟨i^* v, δ [T_φ]⟩ = d ⟨i^* v, [F]⟩ = d ⟨v, i_*[F]⟩`
-  have e : ((TopCat.of F).singularKronecker ℤ (n + 1)
-      (TopCat.singularCohomologyMap (TopCat.ofHom (incl φ)) (n + 1) v)).hom
-        ((wangδ φ (𝟙_ (ModuleCat.{0} ℤ)) (n + 1)).hom
-          ((((singularHomologyFunctor (ModuleCat.{0} ℤ) (n + 2)).obj (𝟙_ (ModuleCat.{0} ℤ))).map
-            (TopCat.ofHom ⟨g, g.continuous⟩)).hom (o'.intFundamentalClass hn'))) =
-      d * o.evalFundamentalClass hn (𝟙_ (ModuleCat.{0} ℤ)) (incl φ)
-        ((TopCat.of (MappingTorus φ)).singularCohomologyChainCoefficientMap ℤ
-          (𝟙_ (ModuleCat.{0} ℤ)) uliftIntIso.hom (n + 1) v) := by
-    rw [hd]
-    exact (map_zsmul _ d _).trans (congrArg (d • ·)
-      (o.evalFundamentalClass_singularCohomologyChainCoefficientMap hn _ (incl φ) v).symm)
-  refine (h φ (n + 1) _ v).trans ?_
-  -- the pairing of `TauCeti.MappingTorus.exists_singularCupPairing_baseClass_apply` scales through
-  -- the linear structure `ModuleCat.instLinear`, which gives the same Kronecker map
-  refine (congrArg (fun f ↦ s * (-1) ^ (n + 1) * ModuleCat.Hom.hom f
-    ((wangδ φ (𝟙_ (ModuleCat.{0} ℤ)) (n + 1)).hom
-      ((((singularHomologyFunctor (ModuleCat.{0} ℤ) (n + 2)).obj (𝟙_ (ModuleCat.{0} ℤ))).map
-        (TopCat.ofHom ⟨g, g.continuous⟩)).hom (o'.intFundamentalClass hn'))))
-    (TopCat.singularKronecker_instLinear _ _ _ _)).trans ?_
-  refine (congrArg (s * (-1) ^ (n + 1) * ·) e).trans ?_
-  ring
+  obtain ⟨ε, hε, h⟩ := exists_singularCupPairing_baseClass_eq_of_wangδ_eq_zsmul o hn (φ := φ)
+  -- `δ [T_φ] = d • [F]` with `d = ±1`, and the sign is `ε d`
+  rcases wangδ_map_intFundamentalClass_eq_or_eq_neg o hn o' hn' g hφ with hd | hd
+  · exact ⟨ε, hε, fun v ↦ (h _ 1 (hd.trans (one_smul ℤ _).symm) v).trans (by ring)⟩
+  · refine ⟨-ε, ?_, fun v ↦ (h _ (-1) (hd.trans (neg_one_zsmul _).symm) v).trans (by ring)⟩
+    rcases hε with rfl | rfl <;> simp
 
 end TauCeti.MappingTorus
