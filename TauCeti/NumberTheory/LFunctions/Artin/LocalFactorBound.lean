@@ -11,9 +11,9 @@ import TauCeti.Analysis.Normed.Ring.ProdSubProd
 /-!
 # Uniform bounds for finite Artin local factors
 
-`artinLocalFactor_inv_sub_one_bound` bounds reciprocal products of linear factors and their
-deviation from `1`. It uses the finite telescoping bound
-`TauCeti.norm_prod_sub_prod_le_pow_mul_sum_norm_sub`.
+The theorem `prod_one_sub_mul_ne_zero_and_norm_inv_le_and_norm_inv_sub_one_le` gives
+uniform control of the reciprocals of finite Artin Euler factors
+`∏ (1 - αⱼ p⁻ˢ)` with unit-modulus eigenvalues, yielding the local `1 + O(p⁻ˢ)` estimate.
 -/
 
 public section
@@ -22,19 +22,12 @@ open scoped BigOperators
 
 namespace TauCeti.LFunctions.Artin
 
-/-- The deviation of a one-factor inverse is its inverse norm times the norm of the factor. -/
-theorem norm_inv_sub_one_eq_mul_norm {K : Type*} [NormedField K] (x : K)
-    (hx : 1 - x ≠ 0) : ‖(1 - x)⁻¹ - 1‖ = ‖(1 - x)⁻¹‖ * ‖x‖ := by
-  have heq : (1 - x)⁻¹ - 1 = (1 - x)⁻¹ * x := by
-    field_simp
-    ring
-  rw [heq, norm_mul]
-
 /-- For at most `d` indices with `‖α i‖ ≤ 1`, the product of `1 - α i * z` is nonzero when
 `‖z‖ ≤ θ < 1`; its inverse and the inverse's deviation from `1` are bounded uniformly in `α`.
 This applies to unit-modulus Frobenius eigenvalues (Kedlaya, *Notes on analytic number theory*,
 §22.2). -/
-theorem artinLocalFactor_inv_sub_one_bound {ι K : Type*} [NormedField K]
+theorem prod_one_sub_mul_ne_zero_and_norm_inv_le_and_norm_inv_sub_one_le
+    {ι K : Type*} [NormedField K]
     (α : ι → K) (s : Finset ι) {d : ℕ} (hd : s.card ≤ d)
     (hα : ∀ i ∈ s, ‖α i‖ ≤ 1) {z : K} {θ : ℝ} (hz : ‖z‖ ≤ θ) (hθ : θ < 1) :
     (∏ i ∈ s, (1 - α i * z)) ≠ 0 ∧
@@ -47,9 +40,7 @@ theorem artinLocalFactor_inv_sub_one_bound {ι K : Type*} [NormedField K]
   have hsmall (i : ι) (hi : i ∈ s) : ‖α i * z‖ ≤ ‖z‖ := by
     simpa only [norm_mul] using mul_le_of_le_one_left (norm_nonneg z) (hα i hi)
   have hlower (i : ι) (hi : i ∈ s) : 1 - θ ≤ ‖1 - α i * z‖ := by
-    have h := norm_le_norm_sub_add (1 : K) (α i * z)
-    rw [norm_one] at h
-    linarith [hsmall i hi]
+    linarith only [hz, hsmall i hi, norm_le_norm_sub_add (1 : K) (α i * z), norm_one (α := K)]
   have hne (i : ι) (hi : i ∈ s) : 1 - α i * z ≠ 0 :=
     norm_pos_iff.mp (hpos.trans_le (hlower i hi))
   have hf (i : ι) (hi : i ∈ s) : ‖f i‖ ≤ B := by
@@ -64,10 +55,11 @@ theorem artinLocalFactor_inv_sub_one_bound {ι K : Type*} [NormedField K]
   rcases s.eq_empty_or_nonempty with hs | hs
   · simp only [hs, Finset.prod_empty, sub_self, norm_zero]; positivity
   have hdiff (i : ι) (hi : i ∈ s) : ‖f i - 1‖ ≤ B * ‖z‖ := by
-    have heq : ‖f i - 1‖ = ‖f i‖ * ‖α i * z‖ :=
-      norm_inv_sub_one_eq_mul_norm (α i * z) (hne i hi)
-    rw [heq]
-    exact mul_le_mul (hf i hi) (hsmall i hi) (norm_nonneg _) (zero_le_one.trans hB)
+    calc
+      ‖f i - 1‖ = ‖α i * z‖ * ‖f i‖ := by
+        simpa only [f, inv_one, dist_eq_norm, norm_one, mul_one, div_eq_mul_inv, ← norm_inv,
+          norm_sub_rev (1 - α i * z) 1, sub_sub_cancel] using dist_inv_inv₀ (hne i hi) one_ne_zero
+      _ ≤ B * ‖z‖ := by grw [hsmall i hi, hf i hi]; rw [mul_comm B]
   calc
     ‖∏ i ∈ s, f i - 1‖ ≤ B ^ (s.card - 1) * ∑ i ∈ s, ‖f i - 1‖ := by
       simpa only [Finset.prod_const_one] using
