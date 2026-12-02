@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
+public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Measure.Restrict
 
 import TauCeti.Analysis.InnerProductSpace.PiL2
@@ -24,7 +25,11 @@ constant coefficient `1 + k J` has least operator constant `√(1 + k²)`
 (`TauCeti.PDE.isLeast_uniformlyEllipticOn_one_add_smul_skew`) and least inverse-coercive constant
 `1 + k²` (`TauCeti.PDE.isLeast_isUniformlyEllipticAE_one_add_smul_skew`), both with lower
 constant `1`: the conversion from operator to inverse-coercive constants is exact on it, and the
-other one is not when `k ≠ 0`.
+other one is not when `k ≠ 0`. The variable coefficient `1 + x₀ J` on the disc `B(0, r)` has least
+operator constant `√(1 + r²)`
+(`TauCeti.PDE.isLeast_uniformlyEllipticOn_one_add_coord_smul_skew_ball`) and least inverse-coercive
+constant `1 + r²` (`TauCeti.PDE.isLeast_isUniformlyEllipticAE_one_add_coord_smul_skew_ball`): on
+the unit disc, `√2` and `2`.
 
 The inverse-coercive convention and the argument deriving the mixed bound follow
 S. Armstrong and J. Kempe, *Formalization of De Giorgi–Nash–Moser theory in Lean*
@@ -347,5 +352,96 @@ theorem isLeast_isUniformlyEllipticAE_one_add_smul_skew [MeasurableSpace X] {mu 
   exact (inv_le_inv₀ (one_pos.trans_le hΛ.le) (by positivity)).1 h
 
 end Skew
+
+/-! ### The planar coefficient `1 + x₀ J`
+
+The variable coefficient `1 + x₀ J` is the constant coefficient `1 + k J` at `k = x₀` at each
+point, so on a set where `|x₀| ≤ r` it is inverse-coercive with constants `(1, 1 + r²)` and
+uniformly elliptic with operator constants `(1, √(1 + r²))`. On the disc `B(0, r)` both are
+optimal. On the unit disc the pairs are `(1, 2)` and `(1, √2)`: the ellipticity ratio which the
+divergence-form theory under inverse-coercive ellipticity sees is `2`, not `√2`. -/
+
+section CoordSkew
+
+open Metric Filter Topology
+
+/-- On a set where `|x₀| ≤ r` almost everywhere, the variable coefficient `1 + x₀ J` is
+inverse-coercive with constants `(1, 1 + r²)`. -/
+theorem isUniformlyEllipticAE_one_add_coord_smul_skew {mu : Measure (EuclideanSpace ℝ (Fin 2))}
+    {s : Set (EuclideanSpace ℝ (Fin 2))} {r : ℝ} (hs : ∀ᵐ x ∂mu.restrict s, |x 0| ≤ r) :
+    IsUniformlyEllipticAE mu s (fun x ↦ 1 + x 0 • !![(0 : ℝ), -1; 1, 0]) 1 (1 + r ^ 2) := by
+  refine isUniformlyEllipticAE_iff.2 ⟨one_pos, by nlinarith [sq_nonneg r], ?_⟩
+  filter_upwards [hs] with x hx
+  refine ⟨fun ξ ↦ by rw [dotProduct_mulVec_one_add_smul_skew_self, one_mul], fun ξ ↦ ?_⟩
+  rw [dotProduct_mulVec_inv_one_add_smul_skew_self]
+  have hsq : x 0 ^ 2 ≤ r ^ 2 := sq_le_sq' (abs_le.1 hx).1 (abs_le.1 hx).2
+  gcongr ?_ * _
+  exact inv_anti₀ (by positivity) (by linarith)
+
+/-- **The inverse-coercive constant of `1 + x₀ J` on a disc.** On the disc `B(0, r)`, `r > 0`, the
+least upper constant `Λ` for which the variable coefficient `1 + x₀ J` is inverse-coercive with
+constants `(1, Λ)` is `1 + r²`. On the unit disc it is `2`. -/
+theorem isLeast_isUniformlyEllipticAE_one_add_coord_smul_skew_ball
+    {mu : Measure (EuclideanSpace ℝ (Fin 2))} [mu.IsOpenPosMeasure] {r : ℝ} (hr : 0 < r) :
+    IsLeast {Λ | IsUniformlyEllipticAE mu (ball 0 r)
+      (fun x ↦ 1 + x 0 • !![(0 : ℝ), -1; 1, 0]) 1 Λ} (1 + r ^ 2) := by
+  refine ⟨isUniformlyEllipticAE_one_add_coord_smul_skew
+    (ae_restrict_of_forall_mem measurableSet_ball fun x hx ↦
+      (PiLp.norm_apply_le x 0).trans (mem_ball_zero_iff.1 hx).le), fun Λ hΛ ↦ ?_⟩
+  -- Testing the inverse quadratic bound with `ξ = e₀` gives `1 + x₀² ≤ Λ` almost everywhere.
+  have hae : ∀ᵐ x ∂mu.restrict (ball 0 r), 1 + x 0 ^ 2 ≤ Λ := by
+    filter_upwards [hΛ.ae_bounds] with x hx
+    have h := hx.2 (EuclideanSpace.single 0 1)
+    rw [dotProduct_mulVec_inv_one_add_smul_skew_self] at h
+    simp only [PiLp.norm_single, norm_one, one_pow, mul_one] at h
+    exact (inv_le_inv₀ (one_pos.trans_le hΛ.le) (by positivity)).1 h
+  -- If `Λ < 1 + r²`, the points `t e₀` with `t < r` close to `r` form a nonempty open set where
+  -- `Λ < 1 + x₀²`, which has positive measure.
+  by_contra hlt
+  set U := ball (0 : EuclideanSpace ℝ (Fin 2)) r ∩ {x | Λ < 1 + x 0 ^ 2}
+  have hUo : IsOpen U := isOpen_ball.inter (isOpen_lt continuous_const (by fun_prop))
+  have hUne : U.Nonempty := by
+    have hlim : Tendsto (fun t : ℝ ↦ 1 + t ^ 2) (𝓝[<] r) (𝓝 (1 + r ^ 2)) :=
+      ((continuous_const.add (continuous_pow 2)).tendsto r).mono_left nhdsWithin_le_nhds
+    obtain ⟨t, ht, htr⟩ := ((hlim.eventually (lt_mem_nhds (not_le.1 hlt))).and
+      (Ioo_mem_nhdsLT (neg_lt_self hr))).exists
+    refine ⟨EuclideanSpace.single 0 t, ?_, by simpa using ht⟩
+    rw [mem_ball_zero_iff, PiLp.norm_single, Real.norm_eq_abs]
+    exact abs_lt.2 htr
+  have : NeZero (mu.restrict U) :=
+    ⟨by rw [Ne, Measure.restrict_eq_zero]; exact (hUo.measure_pos mu hUne).ne'⟩
+  obtain ⟨x, hxΛ, hxU⟩ := ((ae_restrict_of_ae_restrict_of_subset inter_subset_left hae).and
+    (ae_restrict_mem hUo.measurableSet)).exists
+  exact (not_le.2 hxU.2) hxΛ
+
+/-- **The operator constant of `1 + x₀ J` on a disc.** On the disc `B(0, r)`, `r > 0`, the least
+upper constant `M` for which the variable coefficient `1 + x₀ J` is uniformly elliptic with
+constants `(1, M)` in the operator-bound convention is `√(1 + r²)`. On the unit disc it is `√2`,
+the square root of the inverse-coercive constant
+`TauCeti.PDE.isLeast_isUniformlyEllipticAE_one_add_coord_smul_skew_ball`. -/
+theorem isLeast_uniformlyEllipticOn_one_add_coord_smul_skew_ball {r : ℝ} (hr : 0 < r) :
+    IsLeast {M | UniformlyEllipticOn (ball (0 : EuclideanSpace ℝ (Fin 2)) r)
+      (fun x ↦ 1 + x 0 • !![(0 : ℝ), -1; 1, 0]) 1 M} √(1 + r ^ 2) := by
+  refine ⟨uniformlyEllipticOn_iff.2 ⟨one_pos, Real.one_le_sqrt.2 (by nlinarith [sq_nonneg r]),
+    fun x hx ↦ ⟨fun ξ ↦ ?_, fun η ξ ↦ ?_⟩⟩, fun M hM ↦ ?_⟩
+  · rw [Matrix.toQuadraticForm'_apply, dotProduct_mulVec_one_add_smul_skew_self, one_mul]
+  · have hx0 : |x 0| ≤ r := (PiLp.norm_apply_le x 0).trans (mem_ball_zero_iff.1 hx).le
+    have hsq : x 0 ^ 2 ≤ r ^ 2 := sq_le_sq' (abs_le.1 hx0).1 (abs_le.1 hx0).2
+    refine (abs_dotProduct_mulVec_one_add_smul_skew_le (x 0) η ξ).trans ?_
+    gcongr ?_ * _ * _
+    exact Real.sqrt_le_sqrt (by linarith)
+  -- At the point `t e₀` of the disc, the mixed bound forces `√(1 + t²) ≤ M`; let `t → r`.
+  have hpt : ∀ t ∈ Ioo (-r) r, √(1 + t ^ 2) ≤ M := fun t ht ↦ by
+    have hx : EuclideanSpace.single (0 : Fin 2) t ∈ ball (0 : EuclideanSpace ℝ (Fin 2)) r := by
+      rw [mem_ball_zero_iff, PiLp.norm_single, Real.norm_eq_abs]
+      exact abs_lt.2 ht
+    refine (isLeast_uniformlyEllipticOn_one_add_smul_skew (singleton_nonempty 0) t).2 ?_
+    refine uniformlyEllipticOn_iff.2 ⟨one_pos, hM.le, fun _ _ ↦ ?_⟩
+    simpa using (uniformlyEllipticOn_iff.1 hM).2.2 hx
+  have hlim : Tendsto (fun t : ℝ ↦ √(1 + t ^ 2)) (𝓝[<] r) (𝓝 √(1 + r ^ 2)) :=
+    ((continuous_const.add (continuous_pow 2)).sqrt.tendsto r).mono_left nhdsWithin_le_nhds
+  exact le_of_tendsto hlim (eventually_of_mem (Ioo_mem_nhdsLT (neg_lt_self hr)) hpt)
+
+end CoordSkew
 
 end TauCeti.PDE
