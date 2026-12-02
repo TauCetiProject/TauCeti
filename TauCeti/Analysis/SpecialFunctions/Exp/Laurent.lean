@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import TauCeti.Analysis.Complex.Laurent.Series
 
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Analysis.Complex.Laurent.Expansion
 import TauCeti.Analysis.Normed.Module.InfiniteSum
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
@@ -65,14 +66,6 @@ noncomputable def expLaurentCoeff (u v : ℂ) (n : ℤ) : ℂ :=
 theorem expLaurentCoeff_def (u v : ℂ) (n : ℤ) :
     expLaurentCoeff u v n = ∑' s : ℕ, u ^ (s + n.toNat) * v ^ (s + (-n).toNat) /
       (((s + n.toNat)! : ℂ) * ((s + (-n).toNat)! : ℂ)) := (rfl)
-
-/-- For `t ≠ 0`, `t ^ n = t ^ (s + n⁺) / t ^ (s + n⁻)`. -/
-private lemma zpow_eq_pow_toNat_div {t : ℂ} (ht : t ≠ 0) (n : ℤ) (s : ℕ) :
-    t ^ n = t ^ (s + n.toNat) / t ^ (s + (-n).toNat) := by
-  rw [← zpow_natCast, ← zpow_natCast, ← zpow_sub₀ ht]
-  congr 1
-  push_cast
-  omega
 
 /-- The term `(u z) ^ p / p! * (v / z) ^ q / q!` at `(p, q) = (s + n⁺, s + n⁻)` is the
 `s`-th summand of `expLaurentCoeff u v n` times `z ^ n`. -/

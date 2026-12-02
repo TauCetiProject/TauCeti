@@ -111,6 +111,8 @@ end T3
 noncomputable def millerAction (ω m₀ : ℂ) (g : T3) (f : ℂ → ℂ) (z : ℂ) : ℂ :=
   exp (ω * g.b * z + ω * g.c / z + m₀ * g.τ) * f (exp g.τ * z)
 
+/-- Unfolding `millerAction` at a point. -/
+@[simp]
 theorem millerAction_apply (ω m₀ : ℂ) (g : T3) (f : ℂ → ℂ) (z : ℂ) :
     millerAction ω m₀ g f z = exp (ω * g.b * z + ω * g.c / z + m₀ * g.τ) * f (exp g.τ * z) :=
   (rfl)
@@ -172,7 +174,7 @@ theorem millerAction_mul (ω m₀ : ℂ) (g h : T3) (f : ℂ → ℂ) :
 @[simp]
 theorem millerAction_one (ω m₀ : ℂ) (f : ℂ → ℂ) : millerAction ω m₀ 1 f = f := by
   ext z
-  simp [millerAction_apply]
+  simp
 
 /-- **Generating function of Miller's matrix elements** (Miller (3.9)): for `z ≠ 0`,
 `exp (ω b z + ω c / z + (k + m₀) τ) = ∑_l A_{lk}(g) z ^ (l - k)`. -/
