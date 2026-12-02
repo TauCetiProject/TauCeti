@@ -102,6 +102,7 @@ theorem IsRealCauchyRiemannOperator.contMDiffOn_difference [VectorBundle ℝ F V
   refine ((hDs.contMDiff hτu).sub_section (hD's.contMDiff hτu)).congr fun y _ ↦ ?_
   rw [hD.difference_apply hD' ((hτ y).mdifferentiableAt (by simp)), Pi.sub_apply]
 
+omit [FiniteDimensional ℝ E] [T2Space M] in
 /-- The complex linear part `D^ℂ ξ = ½ (D ξ - i • D (i • ξ))` of an operator sending `C^(n + 1)`
 sections over `u` to `C^n` sections of `Hom(TM, V)` over `u` does the same. -/
 theorem contMDiffCovariantDerivativeOn_sectionComplexLinearPart (hn : n + 1 ≤ ∞)
@@ -113,7 +114,7 @@ theorem contMDiffCovariantDerivativeOn_sectionComplexLinearPart (hn : n + 1 ≤ 
     have hIσ : CMDiff[u] (n + 1) (T% (Complex.I • σ)) :=
       ContMDiffOn.smul_totalSpace (a := fun _ ↦ Complex.I) contMDiffOn_const hσ
     have h := ((hDs.contMDiff hσ).sub_section (Manifold.contMDiffOn_hom_const_smul
-      (le_self_add.trans hn) Complex.I (hDs.contMDiff hIσ))).const_smul_section (a := (2⁻¹ : ℝ))
+      Complex.I (hDs.contMDiff hIσ))).const_smul_section (a := (2⁻¹ : ℝ))
     exact h.congr fun y _ ↦ by
       simp only [sectionComplexLinearPart_apply, Pi.smul_apply, Pi.sub_apply]
 

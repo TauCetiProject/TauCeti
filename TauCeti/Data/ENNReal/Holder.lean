@@ -32,7 +32,7 @@ Leibniz expansion of order `k` form a Hölder triple with `p`.
   `((i / (k p))⁻¹, ((k - i) / (k p))⁻¹, p)`.
 * `ENNReal.natCast_mul_inv_inv_div`, `ENNReal.inv_natCast_mul_inv_div_eq_coe`: the exponent
   `q = (i / (k p))⁻¹` satisfies `k / q = i / p`, and equals the finite exponent `k p / i` for
-  `i, k, p ≠ 0`.
+  `i ≠ 0`.
 * `ENNReal.one_le_left_of_inv_add_inv_le_one`, `ENNReal.one_le_right_of_inv_add_inv_le_one`:
   `1/p + 1/q ≤ 1` forces `1 ≤ p` and `1 ≤ q`.
 * `ENNReal.one_lt_right_of_inv_add_inv_lt_one`: `1/p + 1/q < 1` forces `1 < q`.
@@ -40,8 +40,10 @@ Leibniz expansion of order `k` form a Hölder triple with `p`.
   conjugate exponent `p'` of `p`.
 * `ENNReal.inv_add_inv_lt_one_of_two_lt`: an exponent `p > 2` satisfies `1/p + 1/p < 1`.
 * `ENNReal.one_lt_conjExponent`, `ENNReal.conjExponent_ne_top`, `ENNReal.inv_toReal_conjExponent`,
-  `ENNReal.conjExponent_le_conjExponent`: the conjugate exponent `p'` of a finite `p` exceeds `1`,
-  is finite with `1/p' = 1 - 1/p` when `p > 1`, and decreases as `p` increases.
+  `ENNReal.conjExponent_le_conjExponent`: the conjugate exponent `p'` of a finite `p` exceeds `1`;
+  for `p > 1` it is finite, for `p ≥ 1` it satisfies `1/p' = 1 - 1/p`, and it decreases as `p`
+  increases.
+* `ENNReal.two_le_conjExponent`: the conjugate exponent of `p ≤ 2` is at least `2`.
 * `ENNReal.HolderConjugate.lt_two`: the conjugate of an exponent `p > 2` is less than `2`.
 * `ENNReal.HolderConjugate.le_two`: the conjugate of an exponent `p ≥ 2` is at most `2`.
 * `ENNReal.HolderConjugate.two_lt`: the conjugate of an exponent `p < 2` is greater than `2`.
@@ -63,9 +65,16 @@ theorem natCast_mul_inv_inv_div {p : ℝ≥0∞} {k : ℕ} (hk : k ≠ 0) (i : �
     (k : ℝ≥0∞) * (((i : ℝ≥0∞) * p⁻¹ / k)⁻¹)⁻¹ = i * p⁻¹ := by
   rw [inv_inv, ENNReal.mul_div_cancel (by exact_mod_cast hk) (by simp)]
 
-/-- For `i, j, p ≠ 0`, the exponent `(j p⁻¹ / i)⁻¹` is the finite exponent `i p / j`. -/
-theorem inv_natCast_mul_inv_div_eq_coe {p : ℝ≥0} (hp : p ≠ 0) {j : ℕ} (hj : j ≠ 0) {i : ℕ}
-    (hi : i ≠ 0) : ((j : ℝ≥0∞) * (p : ℝ≥0∞)⁻¹ / i)⁻¹ = ((i * p / j : ℝ≥0) : ℝ≥0∞) := by
+/-- For `j ≠ 0`, the exponent `(j p⁻¹ / i)⁻¹` is the finite exponent `i p / j`. This holds for all
+`p` and `i`: if `p = 0` or `i = 0` both sides are `0`. -/
+theorem inv_natCast_mul_inv_div_eq_coe {p : ℝ≥0} {j : ℕ} (hj : j ≠ 0) {i : ℕ} :
+    ((j : ℝ≥0∞) * (p : ℝ≥0∞)⁻¹ / i)⁻¹ = ((i * p / j : ℝ≥0) : ℝ≥0∞) := by
+  have hj' : (j : ℝ≥0∞) ≠ 0 := by exact_mod_cast hj
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp [ENNReal.mul_top hj', ENNReal.top_div]
+  rcases eq_or_ne i 0 with rfl | hi
+  · have : (j : ℝ≥0∞) * (p : ℝ≥0∞)⁻¹ ≠ 0 := by simp [hj']
+    simp [ENNReal.div_zero this]
   have hij : (j * p⁻¹ / i : ℝ≥0) ≠ 0 := by positivity
   have h : (j : ℝ≥0∞) * (p : ℝ≥0∞)⁻¹ / i = ((j * p⁻¹ / i : ℝ≥0) : ℝ≥0∞) := by
     simp [ENNReal.coe_div, ENNReal.coe_inv, hp, hi]
@@ -144,9 +153,14 @@ theorem conjExponent_ne_top (hp : 1 < p) : p.conjExponent ≠ ⊤ := by
     tsub_eq_zero_iff_le]
   exact ⟨ENNReal.one_ne_top, not_le.2 hp⟩
 
-/-- For a finite exponent `p > 1`, the reciprocal of its conjugate exponent is `1 - 1/p`. -/
-theorem inv_toReal_conjExponent (hp1 : 1 < p) (hp : p ≠ ⊤) :
+/-- For an exponent `p ≥ 1`, the reciprocal of its conjugate exponent is `1 - 1/p`, including for
+`p = ∞`, where both sides are `1`, and for `p = 1`, where both sides are `0`. -/
+theorem inv_toReal_conjExponent (hp1 : 1 ≤ p) :
     p.conjExponent.toReal⁻¹ = 1 - p.toReal⁻¹ := by
+  rcases eq_or_ne p ⊤ with rfl | hp
+  · simp [ENNReal.conjExponent]
+  rcases hp1.eq_or_lt with rfl | hp1
+  · simp [ENNReal.conjExponent]
   have : p.HolderConjugate p.conjExponent := .conjExponent hp1.le
   have h := (HolderConjugate.toReal_of_ne_top hp (conjExponent_ne_top hp1)
     (p := p) (q := p.conjExponent)).inv_add_inv_eq_one
@@ -156,6 +170,11 @@ theorem inv_toReal_conjExponent (hp1 : 1 < p) (hp : p ≠ ⊤) :
 theorem conjExponent_le_conjExponent (hpq : p ≤ q) : q.conjExponent ≤ p.conjExponent := by
   rw [ENNReal.conjExponent, ENNReal.conjExponent]
   gcongr
+
+/-- The exponent conjugate to `p ≤ 2` is at least `2`. -/
+theorem two_le_conjExponent (hp : p ≤ 2) : 2 ≤ p.conjExponent := by
+  have h := conjExponent_le_conjExponent hp
+  rwa [HolderConjugate.conjExponent_eq (p := 2) (q := 2)] at h
 
 /-- An exponent `p > 2` satisfies the strict Hölder condition `1/p + 1/p < 1` with itself. -/
 theorem inv_add_inv_lt_one_of_two_lt (hp : 2 < p) : p⁻¹ + p⁻¹ < 1 := by
