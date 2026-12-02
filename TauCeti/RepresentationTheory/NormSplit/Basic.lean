@@ -5,6 +5,7 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.RepresentationTheory.Maschke
 public import Mathlib.RepresentationTheory.Rep.Iso
 public import TauCeti.RepresentationTheory.RelativeNorm
 import TauCeti.RepresentationTheory.GroupAlgebra.TraceSplit
@@ -31,6 +32,8 @@ such prime `p` some subgroup of index prime to `p` has the identity as a norm, t
   `[G : H]` times the identity is a `G`-norm.
 * `Representation.id_mem_range_norm_linHom_of_forall_prime`: if for every prime divisor `p` of
   `|G|` the identity is a norm for a subgroup of index prime to `p`, then it is a `G`-norm.
+* `Representation.id_mem_range_norm_linHom_iff_exists_sumOfConjugates_eq_id`: the identity is a
+  norm exactly when the identity of the `k[G]`-module `ρ.asModule` is a sum of conjugates.
 * `Rep.projective_of_id_mem_range_norm_linHom`,
   `Rep.moduleProjective_of_id_mem_range_norm_linHom`: a representation that is projective over
   `k` and whose identity is a norm is projective, in `Rep k G` and as a `k[G]`-module.
@@ -118,6 +121,38 @@ theorem id_mem_range_norm_linHom_of_forall_prime
     exact hunit.dvd
   simpa using (hJ 1).1 h1
 
+section Ring
+
+variable {k G V : Type*} [CommRing k] [Group G] [Fintype G] [AddCommGroup V] [Module k V]
+  (ρ : Representation k G V)
+
+/-- The identity of `V` is a norm for the conjugation action exactly when the identity of the
+`k[G]`-module `ρ.asModule` is the sum of the conjugates of a `k`-linear endomorphism. -/
+theorem id_mem_range_norm_linHom_iff_exists_sumOfConjugates_eq_id :
+    LinearMap.id ∈ LinearMap.range (linHom ρ ρ).norm ↔
+      ∃ φ : ρ.asModule →ₗ[k] ρ.asModule, φ.sumOfConjugates G = LinearMap.id := by
+  let e := ρ.asModuleEquiv
+  -- Conjugating by `e` turns the sum of conjugates into the norm, reindexed by `g ↦ g⁻¹`.
+  have key (φ : ρ.asModule →ₗ[k] ρ.asModule) :
+      (linHom ρ ρ).norm (e.toLinearMap ∘ₗ φ ∘ₗ e.symm.toLinearMap) =
+        e.toLinearMap ∘ₗ φ.sumOfConjugates G ∘ₗ e.symm.toLinearMap := by
+    ext x
+    rw [norm_linHom_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+      LinearMap.sumOfConjugates_apply, map_sum]
+    refine Fintype.sum_equiv (Equiv.inv G) _ _ fun g ↦ ?_
+    simp only [LinearMap.conjugate_apply, asModuleEquiv_map_smul, asAlgebraHom_single_one,
+      LinearMap.comp_apply, LinearEquiv.coe_coe, asModuleEquiv_symm_map_rho, MonoidAlgebra.of_apply,
+      Equiv.inv_apply, inv_inv, e]
+  constructor
+  · rintro ⟨ψ, hψ⟩
+    refine ⟨e.symm.toLinearMap ∘ₗ ψ ∘ₗ e.toLinearMap, LinearMap.ext fun x ↦ e.injective ?_⟩
+    simpa [LinearMap.comp_assoc, hψ] using
+      (LinearMap.congr_fun (key (e.symm.toLinearMap ∘ₗ ψ ∘ₗ e.toLinearMap)) (e x)).symm
+  · rintro ⟨φ, hφ⟩
+    exact ⟨_, (key φ).trans (by ext; simp [hφ, e])⟩
+
+end Ring
+
 end Representation
 
 namespace Rep
@@ -130,19 +165,10 @@ theorem moduleProjective_of_id_mem_range_norm_linHom {k G : Type u} [CommRing k]
     [Fintype G] (A : Rep.{u} k G) [Module.Projective k A.V]
     (h : LinearMap.id ∈ LinearMap.range (Representation.linHom A.ρ A.ρ).norm) :
     Module.Projective (MonoidAlgebra k G) A.ρ.asModule := by
-  obtain ⟨φ, hφ⟩ := h
   have : Module.Projective k A.ρ.asModule := .of_equiv A.ρ.asModuleEquiv.symm
-  refine TauCeti.moduleProjective_of_sumOfConjugates_eq_id
-    (φ := A.ρ.asModuleEquiv.symm.toLinearMap ∘ₗ φ ∘ₗ A.ρ.asModuleEquiv.toLinearMap) ?_
-  refine LinearMap.ext fun x => A.ρ.asModuleEquiv.injective ?_
-  -- The sum of conjugates of `φ` is its norm, reindexed by `g ↦ g⁻¹`.
-  conv_rhs => rw [LinearMap.id_apply, ← LinearMap.id_apply (R := k) (A.ρ.asModuleEquiv x), ← hφ,
-    Representation.norm_linHom_apply]
-  rw [LinearMap.sumOfConjugates_apply, map_sum]
-  refine Fintype.sum_equiv (Equiv.inv G) _ _ fun g => ?_
-  simp only [LinearMap.conjugate_apply, Representation.asModuleEquiv_map_smul,
-    Representation.asAlgebraHom_single_one, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    LinearEquiv.apply_symm_apply, Equiv.inv_apply, inv_inv]
+  obtain ⟨φ, hφ⟩ :=
+    (Representation.id_mem_range_norm_linHom_iff_exists_sumOfConjugates_eq_id A.ρ).1 h
+  exact TauCeti.moduleProjective_of_sumOfConjugates_eq_id hφ
 
 /-- **A representation whose identity is a norm is projective.** If `A` is projective over `k` and
 `id_A = ∑ g, A.ρ g ∘ φ ∘ A.ρ g⁻¹` for a `k`-linear `φ`, then `A` is projective. -/

@@ -54,19 +54,9 @@ for some `k`-linear `α`. -/
 theorem id_mem_range_norm_linHom_of_projective (A : Rep.{max u v} k G) [Projective A] :
     LinearMap.id ∈ LinearMap.range (Representation.linHom A.ρ A.ρ).norm := by
   have := (projective_iff_moduleProjective A).1 ‹_›
-  obtain ⟨φ, hφ⟩ :=
-    TauCeti.exists_sumOfConjugates_eq_id_of_moduleProjective (k := k) (G := G) (V := A.ρ.asModule)
-  refine ⟨A.ρ.asModuleEquiv.toLinearMap ∘ₗ φ ∘ₗ A.ρ.asModuleEquiv.symm.toLinearMap,
-    LinearMap.ext fun x ↦ ?_⟩
-  -- The norm is the sum of conjugates of `φ`, reindexed by `g ↦ g⁻¹`.
-  conv_rhs => rw [LinearMap.id_apply, ← A.ρ.asModuleEquiv.apply_symm_apply x,
-    ← LinearMap.id_apply (R := k) (A.ρ.asModuleEquiv.symm x), ← hφ,
-    LinearMap.sumOfConjugates_apply, map_sum]
-  rw [Representation.norm_linHom_apply]
-  refine Fintype.sum_equiv (Equiv.inv G) _ _ fun g ↦ ?_
-  simp only [LinearMap.conjugate_apply, Representation.asModuleEquiv_map_smul,
-    Representation.asAlgebraHom_single_one, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    Representation.asModuleEquiv_symm_map_rho, MonoidAlgebra.of_apply, Equiv.inv_apply, inv_inv]
+  exact (Representation.id_mem_range_norm_linHom_iff_exists_sumOfConjugates_eq_id A.ρ).2
+    (TauCeti.exists_sumOfConjugates_eq_id_of_moduleProjective (k := k) (G := G)
+      (V := A.ρ.asModule))
 
 end
 
