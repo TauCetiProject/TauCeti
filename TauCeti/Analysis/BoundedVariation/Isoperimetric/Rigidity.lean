@@ -24,15 +24,17 @@ unique sets attaining equality in the sharp De Giorgi perimeter inequality
 `P(s)^n = n^n ω_n |s|^(n - 1)`
 
 (`MeasureTheory.NullMeasurableSet.perimeter_pow_eq_iff_exists_ae_eq_ball`), as well as in its
-extended-real and real-valued fractional-power formulations, where
+extended-real and real-valued fractional-power formulations:
 `MeasureTheory.NullMeasurableSet.ofReal_mul_volume_real_rpow_mul_eq_perimeter_iff_exists_ae_eq_ball`
-and
+characterizes open balls in `ℝ≥0∞`, and under the additional finite-perimeter hypothesis
+`perimeter volume ⊤ s ≠ ⊤`,
 `MeasureTheory.NullMeasurableSet.mul_volume_real_rpow_mul_eq_perimeter_toReal_iff_exists_ae_eq_ball`
-both characterize open balls. For positive dimension `n > 0`, these express the classical equality
-`n ω_n ^ (1 / n) |s| ^ (1 - 1 / n) = P(s)` (in `ℝ≥0∞` or `ℝ`); in dimension `n = 0`
-(`Subsingleton E`), Lean uses `0⁻¹ = 0`, so the equality reduces to `0 = P(s)` in the corresponding
-codomain and holds identically alongside `s = univ = ball 0 1`. In dimension `n ≥ 2`, dropping the
-positive-volume hypothesis adds only the null sets (see
+gives the real-valued characterization using `P(s).toReal`. For positive dimension `n > 0`, these
+express the classical equality `n ω_n ^ (1 / n) |s| ^ (1 - 1 / n) = P(s)` (in `ℝ≥0∞`, or
+`= P(s).toReal` in `ℝ`); in dimension `n = 0` (`Subsingleton E`), Lean uses `0⁻¹ = 0`, so the
+equality reduces to `0 = P(s)` in `ℝ≥0∞` (or `0 = P(s).toReal` in `ℝ`) and holds identically
+alongside `s = univ = ball 0 1`. In dimension `n ≥ 2`, dropping the positive-volume hypothesis adds
+only the null sets (see
 `MeasureTheory.NullMeasurableSet.perimeter_pow_eq_iff_volume_eq_zero_or_exists_ae_eq_ball_of_two_le`
 for `n ≥ 2`), whereas in dimension `n = 1` the exponent `n - 1 = 0` makes `1^1 ω_1 |s|^0 = 2`
 nonzero for null sets while `P(s) = 0`

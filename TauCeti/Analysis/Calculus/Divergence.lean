@@ -6,38 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
-public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.LinearAlgebra.Trace
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.FDeriv.Add
-import Mathlib.Analysis.Calculus.FDeriv.Linear
-import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.InnerProductSpace.Trace
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Tactic.Ring
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 
 /-!
-# Divergence calculus identities
+# Orthogonal-line decomposition of divergence
 
-This file develops pointwise identities for the divergence
-`x ↦ LinearMap.trace ℝ E (fderiv ℝ f x : E →ₗ[ℝ] E)` of a differentiable vector field on a
-finite-dimensional real normed or inner product space, without any test-function or measure-theory
-dependency.
+This file decomposes the pointwise divergence
+`x ↦ LinearMap.trace ℝ F (fderiv ℝ f x : F →ₗ[ℝ] F)` of a differentiable vector field on a
+finite-dimensional real inner product space along an orthogonal line splitting `y + t • e`,
+without any test-function or measure-theory dependency.
 
 ## Main results
 
-* `TauCeti.trace_fderiv_smul` and `TauCeti.trace_fderiv_smul_const`: the Leibniz rule
-  `div (χ φ) = χ div φ + Dχ φ` for the divergence `tr (D ·)` of a vector field multiplied by a
-  scalar function.
-* `TauCeti.trace_fderiv_eq_sum_fderiv_apply_single`: on `EuclideanSpace ℝ ι`, the divergence
-  `tr (D f)` is the sum `∑ⱼ ∂ⱼ fⱼ` of the coordinate derivatives.
-* `TauCeti.trace_fderiv_exp_neg_smul`: the weighted divergence
-  `div (e^{−W} φ) = (div φ − DW φ) e^{−W}`.
 * `TauCeti.trace_fderiv_orthogonalLine_eq`: decomposes the divergence `tr (Df)` in orthogonal line
   coordinates along a unit vector `e` into the hyperplane divergence of the transverse projection
   `(ℝ ∙ e)ᗮ.orthogonalProjectionOnto ∘ f` plus the longitudinal derivative `d/ds ⟪e, f (y + s • e)⟫`
@@ -47,52 +33,6 @@ dependency.
 public section
 
 namespace TauCeti
-
-section TraceFDeriv
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-
-/-- **Leibniz rule for the divergence**: `div (χ φ) = χ div φ + Dχ φ`, where the divergence of a
-vector field is the trace of its Fréchet derivative. -/
-theorem trace_fderiv_smul {χ : E → ℝ} {φ : E → E} {x : E} (hχ : DifferentiableAt ℝ χ x)
-    (hφ : DifferentiableAt ℝ φ x) :
-    LinearMap.trace ℝ E (fderiv ℝ (fun y => χ y • φ y) x : E →ₗ[ℝ] E) =
-      χ x * LinearMap.trace ℝ E (fderiv ℝ φ x : E →ₗ[ℝ] E) + fderiv ℝ χ x (φ x) := by
-  simp [fderiv_fun_smul hχ hφ, LinearMap.trace_smulRight]
-
-/-- **Divergence of a scalar function times a constant vector**: `div (χ v) = Dχ v`. -/
-theorem trace_fderiv_smul_const {χ : E → ℝ} {x : E} (hχ : DifferentiableAt ℝ χ x) (v : E) :
-    LinearMap.trace ℝ E (fderiv ℝ (fun y => χ y • v) x : E →ₗ[ℝ] E) = fderiv ℝ χ x v := by
-  simpa using trace_fderiv_smul hχ (differentiableAt_const v)
-
-/-- **The divergence in Euclidean coordinates**: the trace of the derivative of a map
-`f : ℝⁿ → ℝⁿ` is `∑ⱼ ∂ⱼ fⱼ`, the sum of the derivatives of its coordinates in the coordinate
-directions. -/
-theorem trace_fderiv_eq_sum_fderiv_apply_single {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {f : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {x : EuclideanSpace ℝ ι}
-    (hf : DifferentiableAt ℝ f x) :
-    LinearMap.trace ℝ _ (fderiv ℝ f x : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι) =
-      ∑ j, fderiv ℝ (fun y ↦ f y j) x (EuclideanSpace.single j 1) := by
-  rw [LinearMap.trace_eq_sum_inner _ (EuclideanSpace.basisFun ι ℝ)]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hd : HasFDerivAt (fun y ↦ f y j) ((EuclideanSpace.proj j).comp (fderiv ℝ f x)) x :=
-    (EuclideanSpace.proj (𝕜 := ℝ) j).hasFDerivAt.comp x hf.hasFDerivAt
-  rw [hd.fderiv]
-  simp [EuclideanSpace.inner_single_left]
-
-/-- **The weighted divergence.** For a differentiable weight `W` and vector field `X`,
-`div (e^{−W} X) = (div X − DW X) e^{−W}`, where `div = tr ∘ D`. -/
-theorem trace_fderiv_exp_neg_smul {W : E → ℝ} {X : E → E} {x : E}
-    (hW : DifferentiableAt ℝ W x) (hX : DifferentiableAt ℝ X x) :
-    LinearMap.trace ℝ E (fderiv ℝ (fun y => Real.exp (-W y) • X y) x : E →ₗ[ℝ] E) =
-      (LinearMap.trace ℝ E (fderiv ℝ X x : E →ₗ[ℝ] E) - fderiv ℝ W x (X x)) *
-        Real.exp (-W x) := by
-  have hW' : DifferentiableAt ℝ (fun y => -W y) x := hW.neg
-  rw [trace_fderiv_smul hW'.exp hX, fderiv_exp hW', fderiv_fun_neg]
-  simp only [smul_apply, neg_apply, smul_eq_mul]
-  ring
-
-end TraceFDeriv
 
 section OrthogonalLine
 

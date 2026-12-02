@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.Slicing.Basic
-import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.BoundedVariation.Real
 import TauCeti.Analysis.BoundedVariation.Slicing.Measurability
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Data.ENNReal.Mul
 
 /-!
 # Perimeter excess from noninterval line sections
@@ -135,59 +135,6 @@ theorem two_mul_volume_add_two_mul_volume_le_perimeter_of_noninterval_lineSectio
     hs hfin e he hA hbad (fun _ ↦ 1)
   simpa using h.trans (by simpa using lintegral_perimeter_lineSection_le hs hfin e he)
 
-/-- The joint slicing functional on a transverse test vector field `φ ∈ 𝓓(⊤, (ℝ ∙ e)ᗮ)`,
-combining the weighted transverse measure of positive-length line sections of `s` along `e` with
-the divergence pairing against section lengths. -/
-noncomputable def slicingFunctional (e : E) (s : Set E)
-    (φ : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ)) : ℝ≥0∞ :=
-  2 * (∫⁻ y in {y : (ℝ ∙ e)ᗮ | 0 < volume {t : ℝ | (y : E) + t • e ∈ s}},
-      ENNReal.ofReal √(1 - ‖φ y‖ ^ 2)) +
-    ENNReal.ofReal (∫ y : (ℝ ∙ e)ᗮ, divergenceCLM φ y *
-      volume.real {t : ℝ | (y : E) + t • e ∈ s})
-
-/-- Evaluation lemma for `TauCeti.slicingFunctional`. -/
-theorem slicingFunctional_def (e : E) (s : Set E)
-    (φ : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ)) :
-    slicingFunctional e s φ =
-      2 * (∫⁻ y in {y : (ℝ ∙ e)ᗮ | 0 < volume {t : ℝ | (y : E) + t • e ∈ s}},
-          ENNReal.ofReal √(1 - ‖φ y‖ ^ 2)) +
-        ENNReal.ofReal (∫ y : (ℝ ∙ e)ᗮ, divergenceCLM φ y *
-          volume.real {t : ℝ | (y : E) + t • e ∈ s}) :=
-  (rfl)
-
-/-- **The slicing supremum.** The `ℝ≥0∞`-supremum of `TauCeti.slicingFunctional e s φ` over
-transverse test vector fields `φ ∈ 𝓓(⊤, (ℝ ∙ e)ᗮ)` satisfying `∀ y, ‖φ y‖ ≤ 1`. -/
-noncomputable def slicingSup (e : E) (s : Set E) : ℝ≥0∞ :=
-  ⨆ (φ : 𝓓(⊤, (ℝ ∙ e)ᗮ)) (_ : ∀ y, ‖φ y‖ ≤ 1), slicingFunctional e s φ
-
-/-- Evaluation lemma for `TauCeti.slicingSup`. -/
-theorem slicingSup_def (e : E) (s : Set E) :
-    slicingSup e s =
-      ⨆ (φ : 𝓓(⊤, (ℝ ∙ e)ᗮ)) (_ : ∀ y, ‖φ y‖ ≤ 1), slicingFunctional e s φ :=
-  (rfl)
-
-/-- Introduction lemma for `TauCeti.slicingSup`: every transverse test field `φ` with
-`∀ y, ‖φ y‖ ≤ 1` satisfies `TauCeti.slicingFunctional e s φ ≤ TauCeti.slicingSup e s`. -/
-theorem slicingFunctional_le_slicingSup {e : E} {s : Set E}
-    (φ : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ)) (hφ : ∀ y, ‖φ y‖ ≤ 1) :
-    slicingFunctional e s φ ≤ slicingSup e s :=
-  le_iSup₂_of_le φ hφ le_rfl
-
-/-- Characterization of upper bounds on `TauCeti.slicingSup`: `slicingSup e s ≤ c` if and only
-if `TauCeti.slicingFunctional e s φ ≤ c` for every `φ` with `∀ y, ‖φ y‖ ≤ 1`. -/
-theorem slicingSup_le_iff {e : E} {s : Set E} {c : ℝ≥0∞} :
-    slicingSup e s ≤ c ↔
-      ∀ φ : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ), (∀ y, ‖φ y‖ ≤ 1) → slicingFunctional e s φ ≤ c :=
-  iSup₂_le_iff
-
-/-- Elimination lemma for `TauCeti.slicingSup`: to bound `slicingSup e s ≤ c`, it suffices to
-bound `TauCeti.slicingFunctional e s φ ≤ c` for every `φ` with `∀ y, ‖φ y‖ ≤ 1`. -/
-theorem slicingSup_le {e : E} {s : Set E} {c : ℝ≥0∞}
-    (h : ∀ φ : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ),
-      (∀ y, ‖φ y‖ ≤ 1) → slicingFunctional e s φ ≤ c) :
-    slicingSup e s ≤ c :=
-  slicingSup_le_iff.2 h
-
 end TauCeti
 
 section
@@ -279,50 +226,16 @@ theorem one_sub_mul_slicingSup_add_two_mul_sqrt_mul_volume_le_perimeter
     {τ : ℝ} (hτ₀ : 0 ≤ τ) (hτ₁ : τ ≤ 1) :
     ENNReal.ofReal (1 - τ) * slicingSup e s +
       2 * ENNReal.ofReal √(2 * τ - τ ^ 2) * volume A ≤ perimeter volume ⊤ s := by
-  rcases eq_or_ne (perimeter volume ⊤ s) ⊤ with hPtop | hPfin
-  · simp [hPtop]
-  have h0 := hs.one_sub_mul_slicingFunctional_add_two_mul_sqrt_mul_volume_le_perimeter
-    hfin e he hbad hτ₀ hτ₁ 0 (fun y ↦ by simp [zero_apply])
-  have hb : 2 * ENNReal.ofReal √(2 * τ - τ ^ 2) * volume A ≤ perimeter volume ⊤ s :=
-    le_trans le_add_self h0
-  rcases eq_or_lt_of_le hτ₁ with rfl | hτ₁'
-  · simpa only [sub_self, ENNReal.ofReal_zero, zero_mul, zero_add] using hb
-  have hb_top : 2 * ENNReal.ofReal √(2 * τ - τ ^ 2) * volume A ≠ ⊤ :=
-    ne_top_of_le_ne_top hPfin hb
-  have ha₀ : ENNReal.ofReal (1 - τ) ≠ 0 := (ENNReal.ofReal_pos.2 (sub_pos.2 hτ₁')).ne'
-  rw [← tsub_add_cancel_of_le hb]
-  gcongr
-  refine ENNReal.mul_le_of_le_div' (slicingSup_le fun φ hφ ↦ ?_)
-  rw [ENNReal.le_div_iff_mul_le (.inl ha₀) (.inl ENNReal.ofReal_ne_top), mul_comm]
-  exact ENNReal.le_sub_of_add_le_right hb_top
-    (hs.one_sub_mul_slicingFunctional_add_two_mul_sqrt_mul_volume_le_perimeter
-      hfin e he hbad hτ₀ hτ₁ φ hφ)
-
-/-- Convert a scaled `ℝ≥0∞` excess family `(1 - τ) a + 2 √(2 τ - τ²) b ≤ c` for finite `a, b, c`
-into the Pythagorean inequality `a² + 4 b² ≤ c²`. -/
-private theorem sq_add_four_mul_sq_le_of_forall_ofReal_mul_add_le {a b c : ℝ≥0∞}
-    (ha : a ≠ ⊤) (hb : b ≠ ⊤) (hc : c ≠ ⊤)
-    (h : ∀ {τ : ℝ}, 0 ≤ τ → τ ≤ 1 →
-      ENNReal.ofReal (1 - τ) * a + 2 * ENNReal.ofReal √(2 * τ - τ ^ 2) * b ≤ c) :
-    a ^ 2 + 4 * b ^ 2 ≤ c ^ 2 := by
-  lift a to NNReal using ha
-  lift b to NNReal using hb
-  lift c to NNReal using hc
-  have hreal : (a : ℝ) ^ 2 + 4 * (b : ℝ) ^ 2 ≤ (c : ℝ) ^ 2 := by
-    have hsq : (a : ℝ) ^ 2 + (2 * (b : ℝ)) ^ 2 ≤ (c : ℝ) ^ 2 := by
-      refine (TauCeti.sq_add_sq_le_sq_iff_forall_mul_add_mul_le a.coe_nonneg
-        (by positivity) c.coe_nonneg).2 fun c' s' hc0 hs'0 hcs ↦ ?_
-      have hc1 : c' ≤ 1 := by nlinarith [sq_nonneg s']
-      have hlt := h (sub_nonneg.2 hc1) (by linarith)
-      have h1 : 1 - (1 - c') = c' := by ring
-      have h2 : 2 * (1 - c') - (1 - c') ^ 2 = s' ^ 2 := by linarith
-      rw [h1, h2, Real.sqrt_sq hs'0, ENNReal.ofReal_eq_coe_nnreal hc0,
-        ENNReal.ofReal_eq_coe_nnreal hs'0] at hlt
-      norm_cast at hlt
-      have hltR : c' * (a : ℝ) + 2 * s' * (b : ℝ) ≤ (c : ℝ) := by exact_mod_cast hlt
-      linarith
-    linarith
-  norm_cast
+  have : Nonempty {φ : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ) // ∀ y, ‖φ y‖ ≤ 1} :=
+    ⟨⟨0, fun y ↦ by simp [zero_apply]⟩⟩
+  have hsup : slicingSup e s =
+      ⨆ φ : {φ : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ) // ∀ y, ‖φ y‖ ≤ 1},
+        slicingFunctional e s φ.val := by
+    rw [slicingSup_def, iSup_subtype']
+  rw [hsup, ENNReal.mul_iSup, ENNReal.iSup_add]
+  exact iSup_le fun φ ↦
+    hs.one_sub_mul_slicingFunctional_add_two_mul_sqrt_mul_volume_le_perimeter
+      hfin e he hbad hτ₀ hτ₁ φ.val φ.property
 
 /-- **Pythagorean noninterval excess in the slicing supremum.** For any null-measurable set `s` of
 finite volume, a unit vector `e`, and any family `A ⊆ (ℝ ∙ e)ᗮ` of line sections of `s` along `e`
@@ -343,13 +256,12 @@ theorem slicingSup_sq_add_four_mul_volume_sq_le_perimeter_sq
   have h2A : 2 * volume A ≤ P := by
     have h1 := hs.one_sub_mul_slicingSup_add_two_mul_sqrt_mul_volume_le_perimeter hfin e he hbad
       (τ := 1) zero_le_one le_rfl
-    rw [show (2 : ℝ) * 1 - 1 ^ 2 = 1 by norm_num] at h1
-    simp only [sub_self, ENNReal.ofReal_zero, zero_mul, zero_add, Real.sqrt_one,
-      ENNReal.ofReal_one, mul_one] at h1
-    exact h1
+    norm_num at h1
+    simpa only [ENNReal.ofReal_zero, zero_mul, zero_add, Real.sqrt_one,
+      ENNReal.ofReal_one, mul_one] using h1
   have hA_fin : volume A ≠ ⊤ := fun htop ↦
     hPfin (top_unique (by rwa [htop, ENNReal.mul_top (by norm_num)] at h2A))
-  exact sq_add_four_mul_sq_le_of_forall_ofReal_mul_add_le hP₀_fin hA_fin hPfin
+  exact ENNReal.sq_add_four_mul_sq_le_of_forall_ofReal_mul_add_le hP₀_fin hA_fin hPfin
     fun hτ0 hτ1 ↦ hs.one_sub_mul_slicingSup_add_two_mul_sqrt_mul_volume_le_perimeter hfin e he hbad
       hτ0 hτ1
 

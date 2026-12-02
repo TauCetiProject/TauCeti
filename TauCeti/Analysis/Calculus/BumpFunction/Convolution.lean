@@ -475,6 +475,17 @@ theorem ContDiffBump.norm_normed_convolution_le {G F : Type*} [NormedAddCommGrou
     TauCeti.norm_integral_kernel_smul_sub_le (μ := μ) ρ.integrable_normed
       ((μ.measurePreserving_sub_left x).quasiMeasurePreserving.ae hM)
 
+private theorem normed_convolution_lsmul_eq_zero {G F' : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [FiniteDimensional ℝ G] [MeasurableSpace G]
+    {μ : Measure G} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    (ρ : ContDiffBump (0 : G)) {f' : G → F'} {x : G}
+    (hn : ¬ (CompleteSpace F' ∧ ConvolutionExistsAt (ρ.normed μ) f' x (lsmul ℝ ℝ) μ)) :
+    (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f') x = 0 := by
+  rw [not_and_or] at hn
+  rcases hn with hc | he
+  · simp [convolution_eq_zero_of_not_completeSpace hc]
+  · rw [convolution_def, integral_undef he]
+
 /-- Convolution with a nonnegative normalized bump preserves an almost-everywhere `L²`-product bound
 `‖f₁ y‖² + ‖f₂ y‖² ≤ M`. -/
 theorem ContDiffBump.norm_normed_convolution_sq_add_norm_normed_convolution_sq_le
@@ -498,16 +509,10 @@ theorem ContDiffBump.norm_normed_convolution_sq_add_norm_normed_convolution_sq_l
       (Real.sq_sqrt hM0)
   by_cases h₁ : CompleteSpace F₁ ∧ ConvolutionExistsAt (ρ.normed μ) f₁ x (lsmul ℝ ℝ) μ
   swap
-  · rw [show (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₁) x = 0 from
-        (not_and_or.1 h₁).elim integral_of_not_completeSpace integral_undef,
-      norm_zero, zero_pow two_ne_zero, zero_add]
-    exact h2_le
+  · simpa [normed_convolution_lsmul_eq_zero ρ h₁] using h2_le
   by_cases h₂ : CompleteSpace F₂ ∧ ConvolutionExistsAt (ρ.normed μ) f₂ x (lsmul ℝ ℝ) μ
   swap
-  · rw [show (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] f₂) x = 0 from
-        (not_and_or.1 h₂).elim integral_of_not_completeSpace integral_undef,
-      norm_zero, zero_pow two_ne_zero, add_zero]
-    exact h1_le
+  · simpa [normed_convolution_lsmul_eq_zero ρ h₂] using h1_le
   rcases h₁ with ⟨_, hi₁⟩
   rcases h₂ with ⟨_, hi₂⟩
   let f : G → WithLp 2 (F₁ × F₂) := fun y => WithLp.toLp 2 (f₁ y, f₂ y)

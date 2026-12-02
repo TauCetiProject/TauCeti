@@ -18,9 +18,9 @@ import TauCeti.MeasureTheory.Constructions.UnitInterval
 If `f : H → ℝ → E` is jointly `C^n`, then so is its parametric primitive
 `(x, b) ↦ ∫ t in a₀..b, f x t` (`intervalIntegral.contDiff_parametric_primitive_of_contDiff`).
 This is the smooth counterpart of Mathlib's
-`intervalIntegral.continuous_parametric_primitive_of_continuous`. Composing with a `C^n` map
-`x ↦ (x, c x)` gives the smoothness of integrals `∫ t in a₀..c x, f x t` whose upper limit
-depends on the parameter.
+`intervalIntegral.continuous_parametric_primitive_of_continuous`. Composing with `C^n` maps
+`b, c : H → ℝ` gives the smoothness of integrals `∫ t in b x..c x, f x t` whose endpoints depend
+on the parameter (`intervalIntegral.contDiff_parametric_intervalIntegral_comp`).
 
 Smoothness also holds up to the boundary: if `f` is `C^n` on a product `s × t` of convex sets,
 with `a₀ ∈ t` and `s` having unique derivatives, then the primitive is `C^n` on `s × t`
@@ -35,12 +35,16 @@ fundamental theorem of calculus.
 The file also differentiates parametric primitives when the integrand is only continuous, with a
 jointly continuous derivative in the parameter
 (`intervalIntegral.hasStrictFDerivAt_parametric_primitive`).
-This is the **Leibniz integral rule** with a variable upper limit
-(`intervalIntegral.hasFDerivAt_parametric_primitive_comp`, and
-`intervalIntegral.hasDerivAt_parametric_primitive_comp` for a real parameter), and with both
-variable endpoints (`intervalIntegral.hasFDerivAt_parametric_intervalIntegral_comp`):
+This gives the **Leibniz integral rule**, both with a fixed lower endpoint `a₀` and variable upper
+limit `c` (`intervalIntegral.hasFDerivAt_parametric_primitive_comp`, and
+`intervalIntegral.hasDerivAt_parametric_primitive_comp` for a real parameter),
 
-`d/dx ∫ t in a₀..c x, f x t = c'(x) f(x, c x) + ∫ t in a₀..c x, ∂ₓf(x, t)`.
+`d/dx ∫ t in a₀..c x, f x t = c'(x) f(x, c x) + ∫ t in a₀..c x, ∂ₓf(x, t)`,
+
+and with both endpoints `b, c` depending on `x`
+(`intervalIntegral.hasFDerivAt_parametric_intervalIntegral_comp`),
+
+`d/dx ∫ t in b x..c x, f x t = c'(x) f(x, c x) - b'(x) f(x, b x) + ∫ t in b x..c x, ∂ₓf(x, t)`.
 
 The partial derivative in the parameter passes under the integral by Mathlib's
 `intervalIntegral.hasFDerivAt_integral_of_continuousOn_fderiv`, the partial derivative in the upper
@@ -92,6 +96,26 @@ theorem contDiff_parametric_primitive_of_contDiff {f : H → ℝ → E} {n : ℕ
     simpa only [univ_prod_univ, Function.uncurry_apply_pair] using
       Convex.contDiffOn_parametric_primitive convex_univ convex_univ uniqueDiffOn_univ
         (mem_univ a₀) (f := Function.uncurry f) (by simpa only [univ_prod_univ] using hf.contDiffOn)
+
+omit [NormedAddCommGroup H] [NormedSpace ℝ H] in
+private theorem intervalIntegral_eq_sub_primitive_zero {f : H → ℝ → E} {b c : H → ℝ}
+    (hf : ∀ x, Continuous (f x)) :
+    (fun x ↦ ∫ t in b x..c x, f x t) =
+      fun x ↦ (∫ t in (0 : ℝ)..c x, f x t) - ∫ t in (0 : ℝ)..b x, f x t := by
+  ext x
+  exact (integral_interval_sub_left ((hf x).intervalIntegrable _ _)
+    ((hf x).intervalIntegrable _ _)).symm
+
+/-- **Smoothness of a parametric integral with variable endpoints.** If `f : H → ℝ → E` is
+jointly `C^n` and `b, c : H → ℝ` are `C^n`, then `x ↦ ∫ t in b x..c x, f x t` is `C^n`. -/
+theorem contDiff_parametric_intervalIntegral_comp {f : H → ℝ → E} {n : ℕ∞} {b c : H → ℝ}
+    (hf : ContDiff ℝ n (Function.uncurry f)) (hb : ContDiff ℝ n b) (hc : ContDiff ℝ n c) :
+    ContDiff ℝ n fun x ↦ ∫ t in b x..c x, f x t := by
+  have hP : ContDiff ℝ n fun p : H × ℝ ↦ ∫ t in (0 : ℝ)..p.2, f p.1 t :=
+    contDiff_parametric_primitive_of_contDiff hf 0
+  rw [intervalIntegral_eq_sub_primitive_zero (f := f)
+    fun x ↦ hf.continuous.comp (Continuous.prodMk_right x)]
+  exact (hP.comp (contDiff_id.prodMk hc)).sub (hP.comp (contDiff_id.prodMk hb))
 
 /-- **Smoothness of a primitive.** If `f : ℝ → E` is `C^n`, then its primitive
 `b ↦ ∫ t in a₀..b, f t` is `C^{n+1}`. -/
@@ -165,17 +189,12 @@ theorem hasFDerivAt_parametric_intervalIntegral_comp [CompleteSpace E] {f : H �
         (c'.smulRight (f x₀ (c x₀)) - b'.smulRight (f x₀ (b x₀)))) x₀ := by
   have h1 := hasFDerivAt_parametric_primitive_comp 0 hf hf' hf'c hb
   have h2 := hasFDerivAt_parametric_primitive_comp 0 hf hf' hf'c hc
-  have heq : (fun x ↦ ∫ t in b x..c x, f x t) =
-      fun x ↦ (∫ t in (0 : ℝ)..c x, f x t) - ∫ t in (0 : ℝ)..b x, f x t := by
-    ext x
-    have hfx : Continuous (f x) := hf.comp (Continuous.prodMk_right x)
-    exact (integral_interval_sub_left (hfx.intervalIntegrable _ _)
-      (hfx.intervalIntegrable _ _)).symm
   have hGy : Continuous fun t : ℝ ↦ f' x₀ t := hf'c.comp (Continuous.prodMk_right x₀)
   have hint : (∫ t in (0 : ℝ)..c x₀, f' x₀ t) - ∫ t in (0 : ℝ)..b x₀, f' x₀ t =
       ∫ t in b x₀..c x₀, f' x₀ t :=
     integral_interval_sub_left (hGy.intervalIntegrable _ _) (hGy.intervalIntegrable _ _)
-  rw [heq]
+  rw [intervalIntegral_eq_sub_primitive_zero (f := f)
+    fun x ↦ hf.comp (Continuous.prodMk_right x)]
   refine (h2.sub h1).congr_fderiv ?_
   rw [add_sub_add_comm, hint]
 

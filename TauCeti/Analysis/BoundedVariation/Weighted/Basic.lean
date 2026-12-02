@@ -356,17 +356,13 @@ theorem integral_trace_fderiv_sub_fderiv_mul_exp_neg_eq_zero (hW : ContDiff ℝ 
       Real.exp (-W x) = 0 := by
   have hY : ContDiff ℝ 1 fun y => Real.exp (-W y) • X y := hW.neg.exp.smul hX
   have hYc : HasCompactSupport fun y => Real.exp (-W y) • X y := hXc.smul_left
-  have hint : Integrable (fderiv ℝ fun y => Real.exp (-W y) • X y) :=
-    (hY.continuous_fderiv one_ne_zero).integrable_of_hasCompactSupport (hYc.fderiv (𝕜 := ℝ))
   calc ∫ x, (LinearMap.trace ℝ E (fderiv ℝ X x : E →ₗ[ℝ] E) - fderiv ℝ W x (X x)) *
         Real.exp (-W x)
-      = ∫ x, traceCLM ℝ E (fderiv ℝ (fun y => Real.exp (-W y) • X y) x) := by
+      = ∫ x, LinearMap.trace ℝ E (fderiv ℝ (fun y => Real.exp (-W y) • X y) x : E →ₗ[ℝ] E) := by
         congr 1 with x
-        rw [traceCLM_apply, trace_fderiv_exp_neg_smul (hW.differentiable one_ne_zero x)
-          (hX.differentiable one_ne_zero x)]
-    _ = traceCLM ℝ E (∫ x, fderiv ℝ (fun y => Real.exp (-W y) • X y) x) :=
-        (traceCLM ℝ E).integral_comp_comm hint
-    _ = 0 := by rw [integral_fderiv_eq_zero_of_hasCompactSupport hY hYc, map_zero]
+        exact (trace_fderiv_exp_neg_smul (hW.differentiable one_ne_zero x)
+          (hX.differentiable one_ne_zero x)).symm
+    _ = 0 := (integrable_and_integral_trace_fderiv_eq_zero hY hYc).2
 
 /-- **The weighted divergence theorem for test vector fields.** For a `C¹` weight,
 `∫ div_μ X dμ = 0` for every test vector field `X`. -/

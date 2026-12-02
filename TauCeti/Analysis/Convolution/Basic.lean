@@ -103,8 +103,8 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
   `MeasureTheory.convolutionExistsAt_indicator_iff_of_forall_sub_mem`: replacing `f` by its
   indicator on a set containing every `t` with `x - t ∈ support g` changes neither `(f ⋆ g) x` nor
   its existence.
-* `MeasureTheory.integral_smul_convolution_eq_integral_smul_integral_comp_sub`: the Fubini identity
-  `∫ ψ • (ρ ⋆ u) = ∫ ρ(t) • (∫ ψ(x) • u(x - t) dx) dt` for compactly supported `ψ` and `ρ`.
+* `MeasureTheory.integral_mul_convolution_eq_integral_mul_integral_comp_sub`: the Fubini identity
+  `∫ ψ (ρ ⋆ u) = ∫ ρ(t) (∫ ψ(x) u(x - t) dx) dt` for compactly supported `ψ` and `ρ`.
 * `MeasureTheory.integral_smul_convolution_eq_integral_convolution_comp_neg_smul`: the adjoint
   pairing identity `∫ ψ • (ρ ⋆ w) = ∫ ((fun t ↦ ρ (-t)) ⋆ ψ) • w`.
 * `MeasureTheory.integral_mul_convolution_eq_integral_mul_integral_left_comp_sub`: the same
@@ -122,6 +122,9 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
 * `MeasureTheory.Integrable.setIntegral_convolution_lsmul_le_integral_norm_sub_add_mul`: for an
   integrable a.e.-nonnegative kernel `K` and `d ≤ᵐ g + e` with `e ≥ᵐ 0` and `g ≤ 0` a.e. on `s`,
   the set integral of `K ⋆ d` over `s` is at most `∫ ‖K ⋆ g - g‖ + (∫ K) * ∫ e`.
+* `MeasureTheory.integral_le_setIntegral_sqrt_add_err_of_convolution`: splits an integral `∫ d`
+  into a set integral over `D` controlled by `‖v‖² + (K ⋆ d)² ≤ 1` and a complement integral
+  bounded via `K ⋆ g - g` and the nonnegative remainder `e`.
 -/
 
 public section
@@ -520,13 +523,12 @@ variable {G : Type*} [NormedAddCommGroup G] [MeasurableSpace G] [BorelSpace G]
 /-- **Pairing a convolution with a test function.** For a continuous compactly supported `ψ`, an
 integrable compactly supported kernel `ρ` and a function `u` locally integrable on a set `s`
 containing `tsupport ψ - tsupport ρ`, Fubini gives
-`∫ ψ • (ρ ⋆ u) = ∫ ρ(t) • (∫ ψ(x) • u(x - t) dx) dt`. -/
-theorem integral_smul_convolution_eq_integral_smul_integral_comp_sub
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [SFinite μ] [μ.IsAddRightInvariant]
-    {ψ ρ : G → ℝ} {u : G → F} {s : Set G} (hψ : Continuous ψ) (hψc : HasCompactSupport ψ)
-    (hρ : Integrable ρ μ) (hρc : HasCompactSupport ρ) (hu : LocallyIntegrableOn u s μ)
-    (hs : ∀ t ∈ tsupport ρ, ∀ x ∈ tsupport ψ, x - t ∈ s) :
-    ∫ x, ψ x • (ρ ⋆[lsmul ℝ ℝ, μ] u) x ∂μ = ∫ t, ρ t • ∫ x, ψ x • u (x - t) ∂μ ∂μ := by
+`∫ ψ (ρ ⋆ u) = ∫ ρ(t) (∫ ψ(x) u(x - t) dx) dt`. -/
+theorem integral_mul_convolution_eq_integral_mul_integral_comp_sub [SFinite μ]
+    [μ.IsAddRightInvariant] {ψ ρ u : G → ℝ} {s : Set G} (hψ : Continuous ψ)
+    (hψc : HasCompactSupport ψ) (hρ : Integrable ρ μ) (hρc : HasCompactSupport ρ)
+    (hu : LocallyIntegrableOn u s μ) (hs : ∀ t ∈ tsupport ρ, ∀ x ∈ tsupport ψ, x - t ∈ s) :
+    ∫ x, ψ x * (ρ ⋆[lsmul ℝ ℝ, μ] u) x ∂μ = ∫ t, ρ t * ∫ x, ψ x * u (x - t) ∂μ ∂μ := by
   -- Only the values of `u` on the compact set `K = tsupport ψ - tsupport ρ ⊆ s` enter either
   -- side, and `u` is integrable there.
   set K := (fun p : G × G ↦ p.1 - p.2) '' (tsupport ψ ×ˢ tsupport ρ)
@@ -539,38 +541,58 @@ theorem integral_smul_convolution_eq_integral_smul_integral_comp_sub
   have hw : Integrable (K.indicator u) μ :=
     (hu.integrableOn_compact_subset hKs hK).integrable_indicator hK.measurableSet
   obtain ⟨C, hC⟩ := hψ.bounded_above_of_compact_support hψc
-  have hint : Integrable (fun p : G × G ↦ ψ p.1 • (ρ p.2 • K.indicator u (p.1 - p.2)))
+  have hint : Integrable (fun p : G × G ↦ ψ p.1 * (ρ p.2 * K.indicator u (p.1 - p.2)))
       (μ.prod μ) :=
-    (hρ.convolution_integrand (lsmul ℝ ℝ) hw).bdd_smul C
+    (hρ.convolution_integrand (lsmul ℝ ℝ) hw).bdd_mul
       (hψ.comp continuous_fst).aestronglyMeasurable (.of_forall fun p ↦ hC p.1)
-  calc ∫ x, ψ x • (ρ ⋆[lsmul ℝ ℝ, μ] u) x ∂μ
-      = ∫ x, ∫ t, ψ x • (ρ t • K.indicator u (x - t)) ∂μ ∂μ := by
+  calc ∫ x, ψ x * (ρ ⋆[lsmul ℝ ℝ, μ] u) x ∂μ
+      = ∫ x, ∫ t, ψ x * (ρ t * K.indicator u (x - t)) ∂μ ∂μ := by
         refine integral_congr_ae (.of_forall fun x ↦ ?_)
         dsimp only
         by_cases hx : ψ x = 0
         · simp [hx]
         rw [← convolution_indicator_eq_of_forall_sub_mem _ fun t ht ↦ hmem hx ht]
-        simp only [convolution_lsmul, ← integral_smul]
-    _ = ∫ t, ∫ x, ψ x • (ρ t • K.indicator u (x - t)) ∂μ ∂μ := integral_integral_swap hint
-    _ = ∫ t, ρ t • ∫ x, ψ x • u (x - t) ∂μ ∂μ := by
+        simp only [convolution_lsmul, smul_eq_mul, ← integral_const_mul]
+    _ = ∫ t, ∫ x, ψ x * (ρ t * K.indicator u (x - t)) ∂μ ∂μ := integral_integral_swap hint
+    _ = ∫ t, ρ t * ∫ x, ψ x * u (x - t) ∂μ ∂μ := by
         refine integral_congr_ae (.of_forall fun t ↦ ?_)
         dsimp only
-        rw [← integral_smul]
+        rw [← integral_const_mul]
         refine integral_congr_ae (.of_forall fun x ↦ ?_)
         dsimp only
         by_cases hx : ψ x = 0
         · simp [hx]
         by_cases ht : ρ t = 0
         · simp [ht]
-        rw [Set.indicator_of_mem (hmem hx ht), smul_comm]
+        rw [Set.indicator_of_mem (hmem hx ht), mul_left_comm]
 
-/-- **Adjoint pairing of a convolution against a scalar kernel.** For a continuous compactly
-supported scalar test function `ψ`, an integrable kernel `ρ`, and an integrable function
+/-- **Pairing a convolution with a test function, kernel inside.** For a continuous compactly
+supported `ψ`, a locally integrable `K` and an integrable compactly supported `g`, Fubini gives
+`∫ ψ (K ⋆ g) = ∫ g(t) (∫ ψ(x) K(x - t) dx) dt`, so the pairing moves onto the locally integrable
+factor `K`. -/
+theorem integral_mul_convolution_eq_integral_mul_integral_left_comp_sub [SFinite μ]
+    [μ.IsAddLeftInvariant] [μ.IsAddRightInvariant] [μ.IsNegInvariant] {ψ K g : G → ℝ}
+    (hψ : Continuous ψ) (hψc : HasCompactSupport ψ) (hK : LocallyIntegrable K μ)
+    (hg : Integrable g μ) (hgc : HasCompactSupport g) :
+    ∫ x, ψ x * (K ⋆[lsmul ℝ ℝ, μ] g) x ∂μ = ∫ t, g t * ∫ x, ψ x * K (x - t) ∂μ ∂μ := by
+  rw [convolution_symm (lsmul ℝ ℝ) (by ext; simp)]
+  exact integral_mul_convolution_eq_integral_mul_integral_comp_sub hψ hψc hg hgc
+    (hK.locallyIntegrableOn Set.univ) fun _ _ _ _ ↦ Set.mem_univ _
+
+end Fubini
+
+section Adjoint
+
+variable {G : Type*} [AddCommGroup G] [MeasurableSpace G] [MeasurableAdd₂ G] [MeasurableNeg G]
+  {μ : Measure G}
+
+/-- **Adjoint pairing of a convolution against a scalar kernel.** For an essentially bounded
+measurable scalar function `ψ`, an integrable kernel `ρ`, and an integrable function
 `w : G → F`, `∫ ψ • (ρ ⋆ w) = ∫ ((fun t ↦ ρ (-t)) ⋆ ψ) • w`. -/
 theorem integral_smul_convolution_eq_integral_convolution_comp_neg_smul
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [SFinite μ]
-    [μ.IsAddRightInvariant] [μ.IsNegInvariant] {ψ ρ : G → ℝ} {w : G → F}
-    (hψ : Continuous ψ) (hψc : HasCompactSupport ψ)
+    [μ.IsAddRightInvariant] [μ.IsNegInvariant] {ψ ρ : G → ℝ} {w : G → F} {C : ℝ}
+    (hψ : AEStronglyMeasurable ψ μ) (hψC : ∀ᵐ x ∂μ, ‖ψ x‖ ≤ C)
     (hρ : Integrable ρ μ) (hw : Integrable w μ) :
     ∫ y, ψ y • (ρ ⋆[lsmul ℝ ℝ, μ] w) y ∂μ =
       ∫ z, ((fun t ↦ ρ (-t)) ⋆[lsmul ℝ ℝ, μ] ψ) z • w z ∂μ := by
@@ -580,10 +602,10 @@ theorem integral_smul_convolution_eq_integral_convolution_comp_neg_smul
     let L := (lsmul ℝ ℝ (E := F)).flip
     have hL : ∀ (x : F) (y z : ℝ), L (L x y) z = L x (ContinuousLinearMap.mul ℝ ℝ y z) :=
       fun x y z ↦ by simp [L, mul_smul]
-    obtain ⟨C, hC⟩ := hψ.bounded_above_of_compact_support hψc
+    have hneg := (Measure.measurePreserving_neg μ).quasiMeasurePreserving
     have hassoc := congrArg (· (0 : G)) <|
       convolution_assoc_of_integrable_of_ae_norm_le L L L (ContinuousLinearMap.mul ℝ ℝ) hL
-        hw hρ (hψ.comp continuous_neg).aestronglyMeasurable (.of_forall fun x ↦ hC (-x))
+        hw hρ (hψ.comp_quasiMeasurePreserving hneg) (hneg.ae hψC)
     have hwρ : w ⋆[L, μ] ρ = ρ ⋆[lsmul ℝ ℝ, μ] w := convolution_flip (lsmul ℝ ℝ)
     have hlhs : ((w ⋆[L, μ] ρ) ⋆[L, μ] fun t ↦ ψ (-t)) 0 =
         ∫ y, ψ y • (ρ ⋆[lsmul ℝ ℝ, μ] w) y ∂μ := by
@@ -602,21 +624,7 @@ theorem integral_smul_convolution_eq_integral_convolution_comp_neg_smul
     exact hlhs.symm.trans (hassoc.trans hrhs)
   · simp only [integral_of_not_completeSpace hF]
 
-/-- **Pairing a convolution with a test function, kernel inside.** For a continuous compactly
-supported `ψ`, a locally integrable `K` and an integrable compactly supported `g`, Fubini gives
-`∫ ψ (K ⋆ g) = ∫ g(t) (∫ ψ(x) K(x - t) dx) dt`, so the pairing moves onto the locally integrable
-factor `K`. -/
-theorem integral_mul_convolution_eq_integral_mul_integral_left_comp_sub [SFinite μ]
-    [μ.IsAddLeftInvariant] [μ.IsAddRightInvariant] [μ.IsNegInvariant] {ψ K g : G → ℝ}
-    (hψ : Continuous ψ) (hψc : HasCompactSupport ψ) (hK : LocallyIntegrable K μ)
-    (hg : Integrable g μ) (hgc : HasCompactSupport g) :
-    ∫ x, ψ x * (K ⋆[lsmul ℝ ℝ, μ] g) x ∂μ = ∫ t, g t * ∫ x, ψ x * K (x - t) ∂μ ∂μ := by
-  rw [convolution_symm (lsmul ℝ ℝ) (by ext; simp)]
-  simpa only [smul_eq_mul] using
-    integral_smul_convolution_eq_integral_smul_integral_comp_sub hψ hψc hg hgc
-      (hK.locallyIntegrableOn Set.univ) fun _ _ _ _ ↦ Set.mem_univ _
-
-end Fubini
+end Adjoint
 
 section ZeroIntegral
 
@@ -718,7 +726,8 @@ theorem convolution_lsmul_mono_right_ae
     (hK0 : 0 ≤ᵐ[μ] K) (hgg' : g ≤ᵐ[μ] g') :
     (K ⋆[lsmul ℝ ℝ, μ] g) ≤ᵐ[μ] (K ⋆[lsmul ℝ ℝ, μ] g') := by
   filter_upwards [hKg, hKg'] with z hgz hg'z
-  refine integral_mono_ae hgz hg'z ?_
+  rw [convolution_def, convolution_def]
+  refine integral_mono_ae hgz.integrable hg'z.integrable ?_
   filter_upwards [hK0, (quasiMeasurePreserving_sub_left_of_right_invariant μ z).ae hgg']
     with t ht hle
   simpa only [lsmul_apply, smul_eq_mul] using mul_le_mul_of_nonneg_left hle ht
@@ -771,6 +780,40 @@ theorem Integrable.setIntegral_convolution_lsmul_le_integral_norm_sub_add_mul
         (hK.ae_convolution_exists (lsmul ℝ ℝ) he) hK0 he0
     rw [← hconv]
     exact setIntegral_le_integral hKe h0e
+  linarith
+
+/-- **Splitting an integral over `D` and `Dᶜ` via convolution with a normalized kernel.**
+If `K` is an integrable a.e.-nonnegative kernel of integral `1`, `d ≤ᵐ g + e` with `e ≥ᵐ 0` and
+`g ≤ 0` a.e. on `Dᶜ`, and `‖v z‖² + (K ⋆ d z)² ≤ 1` a.e. on `D`, then
+`∫ d ≤ ∫ z in D, √(1 - ‖v z‖²) + ∫ ‖K ⋆ g - g‖ + ∫ e`. -/
+theorem integral_le_setIntegral_sqrt_add_err_of_convolution
+    {G F' : Type*} [AddGroup G] [MeasurableSpace G] [MeasurableAdd₂ G] [MeasurableNeg G]
+    {μ : Measure G} [SFinite μ] [μ.IsAddRightInvariant] [NormedAddCommGroup F']
+    {K d g e : G → ℝ} (hK : Integrable K μ) (hK0 : 0 ≤ᵐ[μ] K) (hK1 : ∫ t, K t ∂μ = 1)
+    {D : Set G} (hDm : NullMeasurableSet D μ) {v : G → F'}
+    (hd : Integrable d μ) (hg : Integrable g μ) (he : Integrable e μ)
+    (hwi : IntegrableOn (fun z ↦ √(1 - ‖v z‖ ^ 2)) D μ)
+    (hφ_sq : ∀ᵐ z ∂μ.restrict D, ‖v z‖ ^ 2 + (K ⋆[lsmul ℝ ℝ, μ] d) z ^ 2 ≤ 1)
+    (he0 : 0 ≤ᵐ[μ] e) (hg0 : ∀ᵐ z ∂μ.restrict Dᶜ, g z ≤ 0)
+    (hde : ∀ᵐ y ∂μ, d y ≤ g y + e y) :
+    ∫ y, d y ∂μ ≤
+      (∫ z in D, √(1 - ‖v z‖ ^ 2) ∂μ) +
+        ((∫ z, ‖(K ⋆[lsmul ℝ ℝ, μ] g) z - g z‖ ∂μ) + ∫ y, e y ∂μ) := by
+  have hKd : Integrable (K ⋆[lsmul ℝ ℝ, μ] d) μ := hK.integrable_convolution (lsmul ℝ ℝ) hd
+  have htot : ∫ y, d y ∂μ =
+      (∫ z in D, (K ⋆[lsmul ℝ ℝ, μ] d) z ∂μ) + ∫ z in Dᶜ, (K ⋆[lsmul ℝ ℝ, μ] d) z ∂μ := by
+    have hconv := MeasureTheory.integral_convolution (lsmul ℝ ℝ) hK hd
+    rw [hK1, lsmul_apply, one_smul] at hconv
+    rw [← hconv, ← integral_add_compl₀ hDm hKd]
+  have hD_le : ∫ z in D, (K ⋆[lsmul ℝ ℝ, μ] d) z ∂μ ≤ ∫ z in D, √(1 - ‖v z‖ ^ 2) ∂μ :=
+    integral_mono_ae hKd.integrableOn hwi <|
+      hφ_sq.mono fun z hz ↦ Real.le_sqrt_of_sq_le
+        (by have : ‖v z‖ ^ 2 + (K ⋆[lsmul ℝ ℝ, μ] d) z ^ 2 ≤ 1 := hz; linarith)
+  have hDc : ∫ z in Dᶜ, (K ⋆[lsmul ℝ ℝ, μ] d) z ∂μ ≤
+      (∫ z, ‖(K ⋆[lsmul ℝ ℝ, μ] g) z - g z‖ ∂μ) + ∫ y, e y ∂μ := by
+    have h := hK.setIntegral_convolution_lsmul_le_integral_norm_sub_add_mul
+      hK0 hd hg he he0 hg0 hde
+    simpa only [hK1, one_mul, Pi.sub_apply] using h
   linarith
 
 end MeasureTheory

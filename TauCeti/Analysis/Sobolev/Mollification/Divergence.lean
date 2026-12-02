@@ -82,7 +82,8 @@ theorem integral_divergenceCLM_mollify_smul_eq_neg_integral_fderiv_normed_convol
       rw [mem_closedBall_zero_iff, ← dist_eq_norm x y]
       exact (Metric.mem_ball.1 hx).le
     refine Metric.mem_cthickening_of_dist_le _ ((x - y) + y₀) δ _ (Set.add_mem_add hxy hy₀) ?_
-    rw [dist_eq_norm, show x - ((x - y) + y₀) = y - y₀ by abel, ← dist_eq_norm]
+    have hsub : x - ((x - y) + y₀) = y - y₀ := by abel
+    rw [dist_eq_norm, hsub, ← dist_eq_norm]
     exact hdist.le
   have hrhs_eq : (∫ y, fderiv ℝ (ρ.normed mu ⋆[lsmul ℝ ℝ, mu] u) y (φ y) ∂mu) =
       ∫ y, fderiv ℝ (ρ.normed mu ⋆[lsmul ℝ ℝ, mu] w) y (φ y) ∂mu := by
@@ -115,8 +116,10 @@ theorem integral_divergenceCLM_mollify_smul_eq_neg_integral_fderiv_normed_convol
     hwρ_cd.contDiffOn.hasWeakFDerivOn_fderiv
   have hibp : -∫ y, fderiv ℝ wρ y (φ y) ∂mu = ∫ y, TestFunction.divergenceCLM φ y • wρ y ∂mu :=
     (hweak.integral_divergenceCLM_smul_eq_neg_integral φ).symm
+  obtain ⟨C, hC⟩ := (TestFunction.divergenceCLM φ).continuous.bounded_above_of_compact_support
+    (TestFunction.divergenceCLM φ).hasCompactSupport
   rw [hibp, integral_smul_convolution_eq_integral_convolution_comp_neg_smul
-    (TestFunction.divergenceCLM φ).continuous (TestFunction.divergenceCLM φ).hasCompactSupport
+    (TestFunction.divergenceCLM φ).continuous.aestronglyMeasurable (.of_forall hC)
     (ρ.integrable_normed (μ := mu)) hw]
   simp only [ρ.normed_neg, TestFunction.divergenceCLM_mollify φ mu ρ h, TestFunction.mollify_apply]
 

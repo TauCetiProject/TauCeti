@@ -90,6 +90,11 @@ on each such line (`TauCeti.totalVariationOn_le_liminf`) and Fatou's lemma concl
 * `TauCeti.lintegral_mul_perimeter_lineSection_add_ofReal_integral_le` and
   `TauCeti.totalVariationOn_measureReal_lineSection_le`: the joint inequality for sets, and bounded
   variation of the lengths of the line sections.
+* `TauCeti.slicingFunctional` and `TauCeti.slicingSup`: the joint slicing functional (adding the
+  positive part of the divergence pairing, converted to `ℝ≥0∞`) and its supremum over transverse
+  test vector fields `φ` with `‖φ‖ ≤ 1`, together with evaluation (`TauCeti.slicingFunctional_zero`)
+  and section-volume a.e. congruence (`TauCeti.slicingFunctional_congr_ae`,
+  `TauCeti.slicingSup_congr_ae`).
 
 ## References
 
@@ -392,5 +397,99 @@ theorem totalVariationOn_measureReal_lineSection_le {s : Set E} (hs : NullMeasur
       perimeter volume ⊤ s :=
   totalVariationOn_le_iff.mpr fun φ hφ => le_add_self.trans
     (lintegral_mul_perimeter_lineSection_add_ofReal_integral_le hs hfin e he φ hφ)
+
+/-- The joint slicing functional on a transverse test vector field `φ ∈ 𝓓(⊤, (ℝ ∙ e)ᗮ)`,
+combining twice the weighted transverse measure of positive-length line sections of `s` along `e`
+with the positive part of the divergence pairing against section lengths, converted to `ℝ≥0∞` via
+`ENNReal.ofReal`. -/
+noncomputable def slicingFunctional (e : E) (s : Set E)
+    (φ : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ)) : ℝ≥0∞ :=
+  2 * (∫⁻ y in {y : (ℝ ∙ e)ᗮ | 0 < volume {t : ℝ | (y : E) + t • e ∈ s}},
+      ENNReal.ofReal √(1 - ‖φ y‖ ^ 2)) +
+    ENNReal.ofReal (∫ y : (ℝ ∙ e)ᗮ, divergenceCLM φ y *
+      volume.real {t : ℝ | (y : E) + t • e ∈ s})
+
+/-- Evaluation lemma for `TauCeti.slicingFunctional`. -/
+theorem slicingFunctional_def (e : E) (s : Set E)
+    (φ : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ)) :
+    slicingFunctional e s φ =
+      2 * (∫⁻ y in {y : (ℝ ∙ e)ᗮ | 0 < volume {t : ℝ | (y : E) + t • e ∈ s}},
+          ENNReal.ofReal √(1 - ‖φ y‖ ^ 2)) +
+        ENNReal.ofReal (∫ y : (ℝ ∙ e)ᗮ, divergenceCLM φ y *
+          volume.real {t : ℝ | (y : E) + t • e ∈ s}) :=
+  (rfl)
+
+/-- Evaluating `TauCeti.slicingFunctional` at the zero test field yields twice the transverse
+measure of the positive-length line sections. -/
+@[simp]
+theorem slicingFunctional_zero (e : E) (s : Set E) :
+    slicingFunctional e s 0 =
+      2 * volume {y : (ℝ ∙ e)ᗮ | 0 < volume {t : ℝ | (y : E) + t • e ∈ s}} := by
+  simp [slicingFunctional_def]
+
+/-- `TauCeti.slicingFunctional` depends only on the line-section volumes almost everywhere on
+`(ℝ ∙ e)ᗮ`. -/
+theorem slicingFunctional_congr_ae {e : E} {s₁ s₂ : Set E}
+    (h : ∀ᵐ y : (ℝ ∙ e)ᗮ ∂volume,
+      volume {t : ℝ | (y : E) + t • e ∈ s₁} = volume {t : ℝ | (y : E) + t • e ∈ s₂})
+    (φ : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ)) :
+    slicingFunctional e s₁ φ = slicingFunctional e s₂ φ := by
+  have hD : ({y : (ℝ ∙ e)ᗮ | 0 < volume {t : ℝ | (y : E) + t • e ∈ s₁}} : Set (ℝ ∙ e)ᗮ) =ᵐ[volume]
+      {y : (ℝ ∙ e)ᗮ | 0 < volume {t : ℝ | (y : E) + t • e ∈ s₂}} :=
+    eventuallyEqSet_iff.2 (h.mono fun y hy ↦ by simp [hy])
+  have hint :
+      (fun y : (ℝ ∙ e)ᗮ ↦ divergenceCLM φ y * volume.real {t : ℝ | (y : E) + t • e ∈ s₁})
+        =ᵐ[volume]
+      fun y : (ℝ ∙ e)ᗮ ↦ divergenceCLM φ y * volume.real {t : ℝ | (y : E) + t • e ∈ s₂} :=
+    h.mono fun y hy ↦ by simp [measureReal_def, hy]
+  rw [slicingFunctional_def, slicingFunctional_def, setLIntegral_congr hD,
+    integral_congr_ae hint]
+
+/-- **The slicing supremum.** The `ℝ≥0∞`-supremum of `TauCeti.slicingFunctional e s φ` over
+transverse test vector fields `φ ∈ 𝓓(⊤, (ℝ ∙ e)ᗮ)` satisfying `∀ y, ‖φ y‖ ≤ 1`. -/
+noncomputable def slicingSup (e : E) (s : Set E) : ℝ≥0∞ :=
+  ⨆ (φ : 𝓓(⊤, (ℝ ∙ e)ᗮ)) (_ : ∀ y, ‖φ y‖ ≤ 1), slicingFunctional e s φ
+
+/-- Evaluation lemma for `TauCeti.slicingSup`. -/
+theorem slicingSup_def (e : E) (s : Set E) :
+    slicingSup e s =
+      ⨆ (φ : 𝓓(⊤, (ℝ ∙ e)ᗮ)) (_ : ∀ y, ‖φ y‖ ≤ 1), slicingFunctional e s φ :=
+  (rfl)
+
+/-- Introduction lemma for `TauCeti.slicingSup`: every transverse test field `φ` with
+`∀ y, ‖φ y‖ ≤ 1` satisfies `TauCeti.slicingFunctional e s φ ≤ TauCeti.slicingSup e s`. -/
+theorem slicingFunctional_le_slicingSup {e : E} {s : Set E}
+    (φ : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ)) (hφ : ∀ y, ‖φ y‖ ≤ 1) :
+    slicingFunctional e s φ ≤ slicingSup e s :=
+  le_iSup₂_of_le φ hφ le_rfl
+
+/-- Characterization of upper bounds on `TauCeti.slicingSup`: `slicingSup e s ≤ c` if and only
+if `TauCeti.slicingFunctional e s φ ≤ c` for every `φ` with `∀ y, ‖φ y‖ ≤ 1`. -/
+theorem slicingSup_le_iff {e : E} {s : Set E} {c : ℝ≥0∞} :
+    slicingSup e s ≤ c ↔
+      ∀ φ : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ), (∀ y, ‖φ y‖ ≤ 1) → slicingFunctional e s φ ≤ c :=
+  iSup₂_le_iff
+
+/-- Elimination lemma for `TauCeti.slicingSup`: to bound `slicingSup e s ≤ c`, it suffices to
+bound `TauCeti.slicingFunctional e s φ ≤ c` for every `φ` with `∀ y, ‖φ y‖ ≤ 1`. -/
+theorem slicingSup_le {e : E} {s : Set E} {c : ℝ≥0∞}
+    (h : ∀ φ : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ),
+      (∀ y, ‖φ y‖ ≤ 1) → slicingFunctional e s φ ≤ c) :
+    slicingSup e s ≤ c :=
+  slicingSup_le_iff.2 h
+
+/-- `TauCeti.slicingSup` depends only on the line-section volumes almost everywhere on
+`(ℝ ∙ e)ᗮ`. -/
+theorem slicingSup_congr_ae {e : E} {s₁ s₂ : Set E}
+    (h : ∀ᵐ y : (ℝ ∙ e)ᗮ ∂volume,
+      volume {t : ℝ | (y : E) + t • e ∈ s₁} = volume {t : ℝ | (y : E) + t • e ∈ s₂}) :
+    slicingSup e s₁ = slicingSup e s₂ :=
+  le_antisymm
+    (slicingSup_le fun φ hφ ↦ by
+      rw [slicingFunctional_congr_ae h]
+      exact slicingFunctional_le_slicingSup φ hφ)
+    (slicingSup_le fun φ hφ ↦ by
+      rw [← slicingFunctional_congr_ae h]
+      exact slicingFunctional_le_slicingSup φ hφ)
 
 end TauCeti

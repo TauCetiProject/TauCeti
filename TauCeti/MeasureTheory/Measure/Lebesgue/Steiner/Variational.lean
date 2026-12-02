@@ -61,7 +61,7 @@ of `ρ_k ⋆ d_k` and the slab-replacement error vanish in `L¹` as `k → ∞`.
 public noncomputable section
 
 open ContinuousLinearMap Filter MeasureTheory Metric Set TopologicalSpace TestFunction
-open scoped Convolution ContDiff Distributions ENNReal RealInnerProductSpace Topology
+open scoped Convolution ContDiff Distributions ENNReal NNReal RealInnerProductSpace Topology
 
 namespace TauCeti
 
@@ -94,7 +94,8 @@ private theorem exists_mollified_slabField (e : E) (he : ‖e‖ = 1) (ψ₀ : �
   set φ := B.mollify volume ρ (subset_univ _) with hφ_def
   set d : (ℝ ∙ e)ᗮ → ℝ := fun y => slabVerticalHalfDiff e ψ₀ y (L_ρ y)
   obtain ⟨-, hdi⟩ : Continuous d ∧ Integrable d volume :=
-    continuous_and_integrable_slabVerticalHalfDiff e he ψ₀ hLρ_s.continuous
+    continuous_and_integrable_slabVerticalHalfDiff e he ψ₀.continuous ψ₀.hasCompactSupport
+      hLρ_s.continuous
   refine ⟨φ, hdi, fun z => ?_, ?_⟩
   · rw [hφ_def, mollify_apply]
     simpa only [Real.norm_eq_abs, sq_abs] using
@@ -105,7 +106,9 @@ private theorem exists_mollified_slabField (e : E) (he : ‖e‖ = 1) (ψ₀ : �
           exact norm_sq_slabHorizontalAvg_add_slabVerticalHalfDiff_sq_le_one e he ψ₀ hψ1 hLρ_s y) z
   · have hLρ_1 : ContDiff ℝ 1 L_ρ := hLρ_s.of_le (by simp)
     have hslab := (integrable_and_integral_intervalIntegral_divergenceCLM_eq e he ψ₀ hLρ_1).2
-    have hB_coe (y : (ℝ ∙ e)ᗮ) : slabHorizontalAvg e he ψ₀ hLρ_1 y = B y := by simp [hB_def]
+    have hB_coe (y : (ℝ ∙ e)ᗮ) :
+        slabHorizontalAvg e he (monoCLM ℝ ψ₀ : 𝓓^{1}(⊤, E)) hLρ_1 y = B y := by
+      simp [hB_def, monoCLM_apply]
     simp_rw [hB_coe] at hslab
     have hibp := (ρ.integral_divergenceCLM_mollify_smul_eq_neg_integral_fderiv_normed_convolution
       (hLi.locallyIntegrable.locallyIntegrableOn _) B (subset_univ _)).symm
@@ -117,49 +120,17 @@ omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- Pointwise comparison bound for `slabVerticalHalfDiff` at nonnegative thickness `t` against a
 reference length `L`: `|slabVerticalHalfDiff e ψ₀ y t| ≤ min 1 (Mψ * L) + Mψ * |t - L|`. -/
 private theorem abs_slabVerticalHalfDiff_le_min_add_mul_abs_sub (e : E) (he : ‖e‖ = 1)
-    (ψ₀ : 𝓓(⊤, E)) (hψ1 : ∀ x, ‖ψ₀ x‖ ≤ 1) {Mψ : ℝ}
-    (hMψ : ∀ x, ‖fderiv ℝ (fun z : E => ⟪e, ψ₀ z⟫) x‖ ≤ Mψ)
+    (ψ₀ : 𝓓(⊤, E)) (hψ1 : ∀ x, ‖ψ₀ x‖ ≤ 1) {Mψ : ℝ≥0}
+    (hMψ : LipschitzWith Mψ (fun z : E => ⟪e, ψ₀ z⟫))
     (y : (ℝ ∙ e)ᗮ) {t : ℝ} (ht : 0 ≤ t) (L : ℝ) :
-    |slabVerticalHalfDiff e ψ₀ y t| ≤ min 1 (Mψ * L) + Mψ * |t - L| := by
-  have hM0 : 0 ≤ Mψ := (norm_nonneg _).trans (hMψ 0)
-  have hcore := abs_slabVerticalHalfDiff_le e he ψ₀ hψ1 hMψ y t
+    |slabVerticalHalfDiff e ψ₀ y t| ≤ min 1 ((Mψ : ℝ) * L) + (Mψ : ℝ) * |t - L| := by
+  have hcore := abs_slabVerticalHalfDiff_le e he hψ1 hMψ y t
   rw [abs_of_nonneg ht] at hcore
-  have hinf := norm_inf_sub_inf_le_norm (Mψ * t) (Mψ * L) (1 : ℝ)
+  have hinf := norm_inf_sub_inf_le_norm ((Mψ : ℝ) * t) ((Mψ : ℝ) * L) (1 : ℝ)
   simp only [Real.norm_eq_abs, inf_comm _ (1 : ℝ)] at hinf
-  have hcap : min 1 (Mψ * t) - min 1 (Mψ * L) ≤ Mψ * |t - L| := by
+  have hcap : min 1 ((Mψ : ℝ) * t) - min 1 ((Mψ : ℝ) * L) ≤ (Mψ : ℝ) * |t - L| := by
     refine (le_abs_self _).trans (hinf.trans_eq ?_)
-    rw [← mul_sub, abs_mul, abs_of_nonneg hM0]
-  linarith
-
-/-- Splitting an integral over `D` and `Dᶜ` via convolution with a normalized kernel. -/
-private theorem integral_le_setIntegral_sqrt_add_err_of_convolution
-    {G F' : Type*} [AddGroup G] [MeasurableSpace G] [MeasurableAdd₂ G] [MeasurableNeg G]
-    {μ : Measure G} [SFinite μ] [μ.IsAddRightInvariant] [NormedAddCommGroup F']
-    {K d g e : G → ℝ} (hK : Integrable K μ) (hK0 : 0 ≤ᵐ[μ] K) (hK1 : ∫ t, K t ∂μ = 1)
-    {D : Set G} (hDm : NullMeasurableSet D μ) {v : G → F'}
-    (hd : Integrable d μ) (hg : Integrable g μ) (he : Integrable e μ)
-    (hwi : IntegrableOn (fun z ↦ √(1 - ‖v z‖ ^ 2)) D μ)
-    (hφ_sq : ∀ᵐ z ∂μ.restrict D, ‖v z‖ ^ 2 + (K ⋆[lsmul ℝ ℝ, μ] d) z ^ 2 ≤ 1)
-    (he0 : 0 ≤ᵐ[μ] e) (hg0 : ∀ᵐ z ∂μ.restrict Dᶜ, g z ≤ 0)
-    (hde : ∀ᵐ y ∂μ, d y ≤ g y + e y) :
-    ∫ y, d y ∂μ ≤
-      (∫ z in D, √(1 - ‖v z‖ ^ 2) ∂μ) +
-        ((∫ z, ‖(K ⋆[lsmul ℝ ℝ, μ] g) z - g z‖ ∂μ) + ∫ y, e y ∂μ) := by
-  have hKd : Integrable (K ⋆[lsmul ℝ ℝ, μ] d) μ := hK.integrable_convolution (lsmul ℝ ℝ) hd
-  have htot : ∫ y, d y ∂μ =
-      (∫ z in D, (K ⋆[lsmul ℝ ℝ, μ] d) z ∂μ) + ∫ z in Dᶜ, (K ⋆[lsmul ℝ ℝ, μ] d) z ∂μ := by
-    have hconv := MeasureTheory.integral_convolution (lsmul ℝ ℝ) hK hd
-    rw [hK1, lsmul_apply, one_smul] at hconv
-    rw [← hconv, ← integral_add_compl₀ hDm hKd]
-  have hD_le : ∫ z in D, (K ⋆[lsmul ℝ ℝ, μ] d) z ∂μ ≤ ∫ z in D, √(1 - ‖v z‖ ^ 2) ∂μ :=
-    integral_mono_ae hKd.integrableOn hwi <|
-      hφ_sq.mono fun z hz ↦ Real.le_sqrt_of_sq_le
-        (by have : ‖v z‖ ^ 2 + (K ⋆[lsmul ℝ ℝ, μ] d) z ^ 2 ≤ 1 := hz; linarith)
-  have hDc : ∫ z in Dᶜ, (K ⋆[lsmul ℝ ℝ, μ] d) z ∂μ ≤
-      (∫ z, ‖(K ⋆[lsmul ℝ ℝ, μ] g) z - g z‖ ∂μ) + ∫ y, e y ∂μ := by
-    have h := hK.setIntegral_convolution_lsmul_le_integral_norm_sub_add_mul
-      hK0 hd hg he he0 hg0 hde
-    simpa only [hK1, one_mul, Pi.sub_apply] using h
+    rw [← mul_sub, abs_mul, abs_of_nonneg Mψ.coe_nonneg]
   linarith
 
 /-- Single-bump slab bound when `volume D ≠ ⊤`: integrating `div ψ₀` over `{|t| < L_ρ / 2}` is
@@ -168,7 +139,7 @@ private theorem intervalIntegral_le_variational_add_err (e : E) (he : ‖e‖ = 
     {s : Set E} (hs : NullMeasurableSet s volume) (hfin : volume s ≠ ⊤)
     (hDfin : volume {y : (ℝ ∙ e)ᗮ | 0 < volume {t : ℝ | (y : E) + t • e ∈ s}} ≠ ⊤)
     (ψ₀ : 𝓓(⊤, E)) (hψ1 : ∀ x, ‖ψ₀ x‖ ≤ 1)
-    {Mψ : ℝ} (hMψ : ∀ x, ‖fderiv ℝ (fun z : E => ⟪e, ψ₀ z⟫) x‖ ≤ Mψ)
+    {Mψ : ℝ≥0} (hMψ : LipschitzWith Mψ (fun z : E => ⟪e, ψ₀ z⟫))
     (ρ : ContDiffBump (0 : (ℝ ∙ e)ᗮ)) :
     ∃ (φ : 𝓓(⊤, (ℝ ∙ e)ᗮ)), (∀ y, ‖φ y‖ ≤ 1) ∧
       IntegrableOn (fun z : (ℝ ∙ e)ᗮ => √(1 - ‖φ z‖ ^ 2))
@@ -183,12 +154,11 @@ private theorem intervalIntegral_le_variational_add_err (e : E) (he : ‖e‖ = 
             √(1 - ‖φ z‖ ^ 2)) +
           (∫ z : (ℝ ∙ e)ᗮ, divergenceCLM φ z * volume.real {t : ℝ | (z : E) + t • e ∈ s}) +
           2 * ((∫ z : (ℝ ∙ e)ᗮ, ‖(ρ.normed volume ⋆[lsmul ℝ ℝ, volume] fun y : (ℝ ∙ e)ᗮ =>
-              min 1 (Mψ * volume.real {t : ℝ | (y : E) + t • e ∈ s})) z -
-              min 1 (Mψ * volume.real {t : ℝ | (z : E) + t • e ∈ s})‖) +
-            Mψ * ∫ y : (ℝ ∙ e)ᗮ, ‖(ρ.normed volume ⋆[lsmul ℝ ℝ, volume]
+              min 1 ((Mψ : ℝ) * volume.real {t : ℝ | (y : E) + t • e ∈ s})) z -
+              min 1 ((Mψ : ℝ) * volume.real {t : ℝ | (z : E) + t • e ∈ s})‖) +
+            (Mψ : ℝ) * ∫ y : (ℝ ∙ e)ᗮ, ‖(ρ.normed volume ⋆[lsmul ℝ ℝ, volume]
               fun y : (ℝ ∙ e)ᗮ => volume.real {t : ℝ | (y : E) + t • e ∈ s}) y -
               volume.real {t : ℝ | (y : E) + t • e ∈ s}‖) := by
-  have hM0 : 0 ≤ Mψ := (norm_nonneg _).trans (hMψ 0)
   set L : (ℝ ∙ e)ᗮ → ℝ := fun y => volume.real {t : ℝ | (y : E) + t • e ∈ s} with hL_def
   set D : Set (ℝ ∙ e)ᗮ := {y : (ℝ ∙ e)ᗮ | 0 < volume {t : ℝ | (y : E) + t • e ∈ s}}
   have hDm : NullMeasurableSet D volume :=
@@ -212,18 +182,18 @@ private theorem intervalIntegral_le_variational_add_err (e : E) (he : ‖e‖ = 
         (Real.sqrt_le_one.2 (sub_le_self _ (sq_nonneg _))))
   refine ⟨φ, hφ1, hwi, ?_⟩
   -- Step 2: split `∫ d` over `D` and `Dᶜ` using `min 1 (Mψ * L) + Mψ * |L_ρ - L|`.
-  have hgi : Integrable (fun y => min 1 (Mψ * L y)) volume :=
-    (hLi.const_mul Mψ).const_inf zero_le_one
-  have hL_err : Integrable (fun y => Mψ * ‖L_ρ y - L y‖) volume :=
+  have hgi : Integrable (fun y => min 1 ((Mψ : ℝ) * L y)) volume :=
+    (hLi.const_mul (Mψ : ℝ)).const_inf zero_le_one
+  have hL_err : Integrable (fun y => (Mψ : ℝ) * ‖L_ρ y - L y‖) volume :=
     (((ρ.integrable_normed (μ := volume)).integrable_convolution (lsmul ℝ ℝ) hLi).sub hLi).norm
-      |>.const_mul Mψ
-  have hg0 (z : (ℝ ∙ e)ᗮ) (hz : z ∈ Dᶜ) : min 1 (Mψ * L z) ≤ 0 := by
+      |>.const_mul (Mψ : ℝ)
+  have hg0 (z : (ℝ ∙ e)ᗮ) (hz : z ∈ Dᶜ) : min 1 ((Mψ : ℝ) * L z) ≤ 0 := by
     have hz0 : volume {t : ℝ | (z : E) + t • e ∈ s} = 0 := by simpa [D] using hz
     simp [hL_def, measureReal_def, hz0]
   have hd_le :=
     integral_le_setIntegral_sqrt_add_err_of_convolution (ρ.integrable_normed (μ := volume))
       (.of_forall ρ.nonneg_normed) ρ.integral_normed hDm hdi hgi hL_err hwi (.of_forall hφ_sq)
-      (.of_forall fun _ => mul_nonneg hM0 (norm_nonneg _))
+      (.of_forall fun _ => mul_nonneg Mψ.coe_nonneg (norm_nonneg _))
       ((ae_restrict_mem₀ hDm.compl).mono fun z hz => hg0 z hz)
       (.of_forall fun y => (le_abs_self _).trans
         (abs_slabVerticalHalfDiff_le_min_add_mul_abs_sub e he ψ₀ hψ1 hMψ y (hLρ0 y) (L y)))
@@ -297,6 +267,10 @@ private theorem ofReal_setIntegral_steinerSymmetrization_le_slicingSup
     ψ₀.hasCompactSupport.comp_left (inner_zero_right e)
   obtain ⟨M₀, hM₀⟩ := (hg_cd.continuous_fderiv (by simp)).bounded_above_of_compact_support
     (hg_cs.fderiv ℝ)
+  let M₀_nn : ℝ≥0 := ⟨M₀, (norm_nonneg _).trans (hM₀ 0)⟩
+  have hM₀_nn : LipschitzWith M₀_nn (fun z : E => ⟪e, ψ₀ z⟫) :=
+    lipschitzWith_of_nnNorm_fderiv_le (hg_cd.differentiable (by simp))
+      fun x => Subtype.mk_le_mk.mpr (hM₀ x)
   obtain ⟨Cψ, hCψ⟩ := (divergenceCLM ψ₀).continuous.bounded_above_of_compact_support
     (divergenceCLM ψ₀).hasCompactSupport
   -- All `L¹` mollification errors vanish as `k → ∞`.
@@ -313,7 +287,7 @@ private theorem ofReal_setIntegral_steinerSymmetrization_le_slicingSup
   -- Pass to the limit in `ℝ≥0∞` using the single-bump slab and approximation bounds.
   refine le_of_tendsto (ENNReal.tendsto_ofReal hlim) (.of_forall fun k => ?_)
   obtain ⟨φ, hφ1, hwi, hslab⟩ := intervalIntegral_le_variational_add_err e he hs hfin hDfin ψ₀
-    hψ1 hM₀ (ρ k)
+    hψ1 hM₀_nn (ρ k)
   have herr₀ : I₀ - _ ≤ _ := intervalIntegral_approx_sub_le e he hs hfin ψ₀ hCψ (ρ k)
   have hD_eq : ENNReal.ofReal (2 * ∫ z in
         {y : (ℝ ∙ e)ᗮ | 0 < volume {t : ℝ | (y : E) + t • e ∈ s}}, √(1 - ‖φ z‖ ^ 2)) =
@@ -324,26 +298,22 @@ private theorem ofReal_setIntegral_steinerSymmetrization_le_slicingSup
   refine le_trans ?_ (slicingFunctional_le_slicingSup φ hφ1)
   rw [slicingFunctional_def, ← hD_eq]
   refine (ENNReal.ofReal_le_ofReal ?_).trans ENNReal.ofReal_add_le
+  rw [show (M₀_nn : ℝ) = M₀ from rfl] at hslab
   linarith
 
 /-- `TauCeti.slicingFunctional` depends only on parallel section lengths, so it is invariant under
 Steiner symmetrization along the same direction. -/
 theorem slicingFunctional_steinerSymmetrization (e : E) (he : ‖e‖ = 1) (s : Set E)
     (φ : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ)) :
-    slicingFunctional e (steinerSymmetrization e he s) φ = slicingFunctional e s φ := by
-  simp only [slicingFunctional_def, measureReal_def, volume_lineSection_steinerSymmetrization]
+    slicingFunctional e (steinerSymmetrization e he s) φ = slicingFunctional e s φ :=
+  slicingFunctional_congr_ae
+    (.of_forall fun y => volume_lineSection_steinerSymmetrization e he s y) φ
 
 /-- `TauCeti.slicingSup` depends only on parallel section lengths, so it is invariant under Steiner
 symmetrization along the same direction. -/
 theorem slicingSup_steinerSymmetrization (e : E) (he : ‖e‖ = 1) (s : Set E) :
     slicingSup e (steinerSymmetrization e he s) = slicingSup e s :=
-  le_antisymm
-    (slicingSup_le fun φ hφ ↦ by
-      rw [slicingFunctional_steinerSymmetrization]
-      exact slicingFunctional_le_slicingSup φ hφ)
-    (slicingSup_le fun φ hφ ↦ by
-      rw [← slicingFunctional_steinerSymmetrization e he s φ]
-      exact slicingFunctional_le_slicingSup φ hφ)
+  slicingSup_congr_ae (.of_forall fun y => volume_lineSection_steinerSymmetrization e he s y)
 
 /-- **Variational formula for the perimeter of a Steiner symmetral.** For any null-measurable set
 `s` of finite volume and any unit vector `e`, the perimeter `P(S_e s)` in `ℝ≥0∞` equals
@@ -355,12 +325,7 @@ theorem perimeter_steinerSymmetrization_eq_slicingSup (e : E) (he : ‖e‖ = 1)
   · set D : Set (ℝ ∙ e)ᗮ := {y : (ℝ ∙ e)ᗮ | 0 < volume {t : ℝ | (y : E) + t • e ∈ s}}
     rcases eq_or_ne (volume D) ⊤ with hDtop | hDfin
     · have h0 : slicingFunctional e s (0 : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ)) = ⊤ := by
-        have h1 : (fun y : (ℝ ∙ e)ᗮ =>
-            ENNReal.ofReal √(1 - ‖(0 : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ)) y‖ ^ 2)) =
-            fun _ => 1 := by
-          ext y; simp only [FunLike.coe_zero, Pi.zero_apply, norm_zero]; norm_num
-        rw [slicingFunctional_def, h1, setLIntegral_one, hDtop, ENNReal.mul_top (by norm_num),
-          top_add]
+        rw [slicingFunctional_zero, hDtop, ENNReal.mul_top (by norm_num)]
       exact le_top.trans (h0 ▸ slicingFunctional_le_slicingSup
         (0 : 𝓓((⊤ : Opens (ℝ ∙ e)ᗮ), (ℝ ∙ e)ᗮ)) (fun y => by simp [zero_apply]))
     · rw [perimeter_eq_iSup (nullMeasurableSet_steinerSymmetrization e he hs)]
