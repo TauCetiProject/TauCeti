@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Wave.Classical
 public import TauCeti.Analysis.PDE.Wave.DAlembert.Basic
+import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
@@ -94,14 +95,6 @@ section L2
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
-/-- `‖2‖ₑ = 2` in `ℝ`. -/
-private theorem enorm_two : ‖(2 : ℝ)‖ₑ = 2 := by
-  rw [Real.eNorm_eq_ofReal zero_le_two, ENNReal.ofReal_ofNat]
-
-/-- `‖1 / 2‖ₑ * 2 = 1` in `ℝ`. -/
-private theorem enorm_inv_two_mul : ‖(2 : ℝ)⁻¹‖ₑ * 2 = 1 := by
-  rw [eNorm_inv two_ne_zero, enorm_two, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top]
-
 /-- **The wave propagators on the line are given by d'Alembert's formula.** For Schwartz data
 `f, g` on `ℝ`, `cos(tD) f + D⁻¹ sin(tD) g` is represented by `TauCeti.PDE.dAlembert f g t`. -/
 theorem waveCosPropagator_add_waveSinPropagator_ae_eq_dAlembert (f g : 𝓢(ℝ, F)) (t : ℝ) :
@@ -135,8 +128,6 @@ theorem coeFn_waveSinPropagator_toLp (g : 𝓢(ℝ, F)) (t : ℝ) :
 `‖cos(tD) f‖_r ≤ ‖f‖_r` for every Schwartz function `f` on `ℝ` and every time `t`. -/
 theorem eLpNorm_waveCosPropagator_toLp_le {r : ℝ≥0∞} (hr : 1 ≤ r) (f : 𝓢(ℝ, F)) (t : ℝ) :
     eLpNorm (waveCosPropagator F t (f.toLp 2)) r volume ≤ eLpNorm f r volume := by
-  have h₂ : eLpNorm (fun x ↦ f (x - t)) r volume = eLpNorm f r volume := by
-    simpa only [sub_eq_add_neg] using eLpNorm_comp_add_right (mu := volume) (p := r) f (-t)
   rw [eLpNorm_congr_ae (coeFn_waveCosPropagator_toLp f t)]
   calc eLpNorm (fun x ↦ (2 : ℝ)⁻¹ • (f (x + t) + f (x - t))) r volume
       = ‖(2 : ℝ)⁻¹‖ₑ * eLpNorm (fun x ↦ f (x + t) + f (x - t)) r volume :=
@@ -146,7 +137,8 @@ theorem eLpNorm_waveCosPropagator_toLp_le {r : ℝ≥0∞} (hr : 1 ≤ r) (f : �
         gcongr
         exact eLpNorm_add_le (f := fun x ↦ f (x + t)) (g := fun x ↦ f (x - t)) hr
     _ = eLpNorm f r volume := by
-        rw [eLpNorm_comp_add_right, h₂, ← two_mul, ← mul_assoc, enorm_inv_two_mul, one_mul]
+        rw [eLpNorm_comp_add_right, eLpNorm_comp_sub_right, ← two_mul, ← mul_assoc]
+        simp [ENNReal.inv_mul_cancel]
 
 /-- **The finite-time bound for `D⁻¹ sin(tD)` on the line**, for every `1 ≤ r ≤ ∞`:
 `‖D⁻¹ sin(tD) g‖_r ≤ |t| ‖g‖_r` for every Schwartz function `g` on `ℝ`. -/
@@ -154,16 +146,14 @@ theorem eLpNorm_waveSinPropagator_toLp_le {r : ℝ≥0∞} (hr : 1 ≤ r) (g : �
     eLpNorm (waveSinPropagator F t (g.toLp 2)) r volume ≤
       ENNReal.ofReal |t| * eLpNorm g r volume := by
   have hae := coeFn_waveSinPropagator_toLp g t
-  have key (x : ℝ) : ‖(2 : ℝ)⁻¹ • ∫ y in x - t..x + t, g y‖ₑ =
-      ‖(2 : ℝ)⁻¹ • ∫ s in Ι (-t) t, g (x + s)‖ₑ := by
-    rw [eNorm_smul, eNorm_smul, ← ofReal_norm (∫ y in x - t..x + t, g y),
-      ← ofReal_norm (∫ s in Ι (-t) t, g (x + s)),
-      ← intervalIntegral.norm_integral_eq_norm_integral_uIoc,
-      intervalIntegral.integral_comp_add_left, ← sub_eq_add_neg]
+  have key (x : ℝ) : ‖∫ y in x - t..x + t, g y‖ = ‖∫ s in Ι (-t) t, g (x + s)‖ := by
+    rw [← intervalIntegral.norm_integral_eq_norm_integral_uIoc,
+      intervalIntegral.integral_comp_add_left, sub_eq_add_neg]
   rw [eLpNorm_congr_ae hae]
   calc eLpNorm (fun x ↦ (2 : ℝ)⁻¹ • ∫ y in x - t..x + t, g y) r volume
       ≤ eLpNorm (fun x ↦ (2 : ℝ)⁻¹ • ∫ s in Ι (-t) t, g (x + s)) r volume :=
-        eLpNorm_mono_eNorm ((Lp.aestronglyMeasurable _).congr hae) fun x ↦ (key x).le
+        eLpNorm_mono_eNorm ((Lp.aestronglyMeasurable _).congr hae) fun x ↦ by
+          simp only [← ofReal_norm, norm_smul, key, le_refl]
     _ = ‖(2 : ℝ)⁻¹‖ₑ * eLpNorm (fun x ↦ ∫ s in Ι (-t) t, g (x + s)) r volume :=
         eLpNorm_const_smul (2 : ℝ)⁻¹ (fun x ↦ ∫ s in Ι (-t) t, g (x + s)) r volume
     _ ≤ ‖(2 : ℝ)⁻¹‖ₑ * ∫⁻ s in Ι (-t) t, eLpNorm (fun x ↦ g (x + s)) r volume := by
@@ -171,11 +161,10 @@ theorem eLpNorm_waveSinPropagator_toLp_le {r : ℝ≥0∞} (hr : 1 ≤ r) (g : �
         exact eLpNorm_integral_le_lintegral_eLpNorm (F := fun x s ↦ g (x + s))
           (g.continuous.comp continuous_add).aestronglyMeasurable
           (fun s ↦ g.continuous.comp (continuous_add_const s)) hr
+    _ = 2⁻¹ * (eLpNorm g r volume * (2 * ENNReal.ofReal |t|)) := by
+        simp [eLpNorm_comp_add_right, Real.volume_uIoc, ← two_mul, abs_mul, ENNReal.ofReal_mul]
     _ = ENNReal.ofReal |t| * eLpNorm g r volume := by
-        simp_rw [eLpNorm_comp_add_right, setLIntegral_const, Real.volume_uIoc,
-          sub_neg_eq_add, ← two_mul, abs_mul, abs_two, ENNReal.ofReal_mul zero_le_two,
-          ENNReal.ofReal_ofNat, mul_comm (eLpNorm _ r volume), ← mul_assoc, enorm_inv_two_mul,
-          one_mul]
+        rw [mul_left_comm, ENNReal.inv_mul_cancel_left two_ne_zero ENNReal.ofNat_ne_top, mul_comm]
 
 /-- **No dispersive decay on the line.** If the Schwartz function `f` vanishes outside `(-R, R)`
 and `|t| ≥ R`, then `‖f‖_r ≤ 2 ‖cos(tD) f‖_r` for every exponent `r`: the two translates in
@@ -186,21 +175,18 @@ theorem eLpNorm_le_two_mul_eLpNorm_waveCosPropagator_toLp {f : 𝓢(ℝ, F)} {R 
     eLpNorm f r volume ≤ 2 * eLpNorm (waveCosPropagator F t (f.toLp 2)) r volume := by
   have key (x : ℝ) : ‖f (x - t)‖ₑ ≤ ‖(2 : ℝ) • ((2 : ℝ)⁻¹ • (f (x + t) + f (x - t)))‖ₑ := by
     rcases lt_or_ge |x - t| R with hx | hx
-    · have h2t : R ≤ |x + t| := by
-        have := abs_sub_abs_le_abs_sub (2 * t) (-(x - t))
-        rw [abs_neg, abs_mul, abs_two, show 2 * t - -(x - t) = x + t by ring] at this
-        linarith
-      rw [hf _ h2t, zero_add, smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul]
+    · have h := PDE.dAlembert_zero_right_apply_add_of_abs_lt hf ht hx
+      rw [sub_add_cancel, PDE.dAlembert_zero_right] at h
+      rw [h, smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul]
     · rw [hf _ hx, eNorm_zero]
       positivity
-  calc eLpNorm f r volume = eLpNorm (fun x ↦ f (x - t)) r volume := by
-        simpa only [sub_eq_add_neg] using
-          (eLpNorm_comp_add_right (mu := volume) (p := r) f (-t)).symm
+  calc eLpNorm f r volume = eLpNorm (fun x ↦ f (x - t)) r volume :=
+        (eLpNorm_comp_sub_right f t).symm
     _ ≤ eLpNorm (fun x ↦ (2 : ℝ) • ((2 : ℝ)⁻¹ • (f (x + t) + f (x - t)))) r volume :=
         eLpNorm_mono_eNorm (f.continuous.comp (continuous_sub_right t)).aestronglyMeasurable key
     _ = ‖(2 : ℝ)‖ₑ * eLpNorm (fun x ↦ (2 : ℝ)⁻¹ • (f (x + t) + f (x - t))) r volume :=
         eLpNorm_const_smul (2 : ℝ) (fun x ↦ (2 : ℝ)⁻¹ • (f (x + t) + f (x - t))) r volume
-    _ = _ := by rw [eLpNorm_congr_ae (coeFn_waveCosPropagator_toLp f t), enorm_two]
+    _ = _ := by rw [eLpNorm_congr_ae (coeFn_waveCosPropagator_toLp f t), Real.eNorm_ofNat]
 
 /-- The `Lʳ` norms of `cos(tD) f` form an almost everywhere strongly measurable function of `t`, for
 every measure on the times. -/
