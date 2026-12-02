@@ -10,7 +10,7 @@ public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Regularit
 import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.Analysis.PDE.Regularity.Boundary.VanishingMeanOscillation
-import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement.Lp
+import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
 import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ZeroOrderShift.Basic
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import TauCeti.Data.ENNReal.Mul
