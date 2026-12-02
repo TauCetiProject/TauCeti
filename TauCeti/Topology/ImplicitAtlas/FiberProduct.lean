@@ -198,10 +198,14 @@ noncomputable def transverseCut (hJ : 𝒜.HasJointCharts hC hY hR V d) :
     have : Nonempty (C J) := ⟨x.val⟩
     -- Impose the normal coordinate `0`: on the source of `e`, `C_J` is read as `{0} × ℝⁿ × E`.
     let e' := e.subtypeFst (t := {(0 : V)}) fun y hy ↦ (he y hy).1.trans mem_singleton_iff.symm
-    refine ⟨n, hn, e'.transHomeomorph (Homeomorph.uniqueProd _ _), by simpa [e'] using hxe,
-      fun y hy ↦ ?_⟩
-    simp [e'] at hy
-    simp [e', (he y.val hy).2]
+    refine ⟨n, hn, e'.transHomeomorph (Homeomorph.uniqueProd _ _), ?_, fun y hy ↦ ?_⟩
+    · simpa only [e', OpenPartialHomeomorph.transHomeomorph_source,
+        OpenPartialHomeomorph.subtypeFst_source, mem_preimage] using hxe
+    simp only [e', OpenPartialHomeomorph.transHomeomorph_source,
+      OpenPartialHomeomorph.subtypeFst_source, mem_preimage] at hy
+    simp only [e', OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply,
+      Homeomorph.coe_uniqueProd, OpenPartialHomeomorph.snd_subtypeFst_apply, (he y.val hy).2,
+      kuranishi_restrictRegLocus, kuranishiSdiff_restrictThickening]
 
 /-- The data of the transverse cut other than its product charts are the restriction of those of
 `𝒜` to the subthickening, with the regular loci `R_I`. -/
@@ -391,7 +395,11 @@ theorem hasJointCharts_fiberThickening_of_subsingleton [Subsingleton M]
     (EuclideanSpace ℝ (Fin n) × ((α : ↥(J \ I)) → Sum.elim E₁ E₂ α))).symm
   refine ⟨n, by rw [hn]; push_cast; ring, e.transHomeomorph F, hxe, fun y hy ↦ ⟨?_, ?_⟩⟩
   · exact iff_of_true (Subsingleton.elim _ _) (Subsingleton.elim _ _)
-  · simpa [F, Homeomorph.prodUnique] using he y hy
+  · -- The second coordinate of `F z` is `z`, since `F` inverts the projection `uniqueProd`.
+    have hF := (Homeomorph.uniqueProd (EuclideanSpace ℝ (Fin 0)) _).apply_symm_apply (e y)
+    rw [Homeomorph.coe_uniqueProd] at hF
+    simpa only [F, OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply, hF,
+      Core.kuranishi_prod] using he y hy
 
 end FiberProduct
 
