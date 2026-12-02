@@ -80,13 +80,13 @@ theorem exists_isSelfAdjoint_along_periodicOrbits {α B : Type*} {A Y : α → T
   dsimp only at hb ⊢
   rw [T_eq, hb, r_f]
   refine ⟨(Units.isUnit _).mul T_succ_unit, ?_⟩
-  obtain h_eq | h_lt := Nat.eq_or_lt_of_le (j_lt a)
-  · have hj : j (f a) = 0 := by rw [j_succ, Nat.add_one, h_eq, Nat.mod_self]
-    have h_back : f a = r a := by rw [f_eq, Nat.add_one, h_eq, Function.iterate_minimalPeriod]
-    rw [ite_eq_left hj, hj, Nat.add_one, h_eq, h_back]
+  obtain h_eq | h_lt := (Nat.add_one_le_iff.mpr (j_lt a)).eq_or_lt
+  · have hj : j (f a) = 0 := by rw [j_succ, h_eq, Nat.mod_self]
+    have h_back : f a = r a := by rw [f_eq, h_eq, Function.iterate_minimalPeriod]
+    rw [ite_eq_left hj, hj, h_eq, h_back]
     exact b₀_adj (r a)
   · have hj : j (f a) = j a + 1 := by rw [j_succ, Nat.mod_eq_of_lt h_lt]
-    rw [hj, ite_eq_right (Nat.succ_ne_zero _), map_one, Units.val_one, one_mul]
+    rw [hj, ite_eq_right (Nat.add_one_ne_zero _), map_one, Units.val_one, one_mul]
     exact .star_mul_self _
 
 end TauCeti
