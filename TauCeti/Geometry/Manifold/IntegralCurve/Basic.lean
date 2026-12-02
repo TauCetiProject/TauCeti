@@ -40,6 +40,8 @@ the field.
   field.
 * `IsMIntegralCurve.comp_neg`: running an integral curve of `v` backwards gives an integral curve
   of `-v`.
+* `IsMIntegralCurve.of_comp_of_injective_mfderiv`: a differentiable curve whose image under a map
+  with injective differential is an integral curve of a related field is itself an integral curve.
 * `TauCeti.isMIntegralCurve_congr_vectorField`: being an integral curve only depends on the values
   of the vector field along the curve.
 * `TauCeti.isMIntegralCurveOn_iff_isIntegralCurveOn`: in a vector space, integral curves of a
@@ -169,6 +171,33 @@ theorem IsMIntegralCurve.comp_neg {M : Type*} [TopologicalSpace M] [ChartedSpace
     IsMIntegralCurve (fun t ↦ γ (-t)) (-v) := by
   rw [isMIntegralCurve_iff_isMIntegralCurveOn] at hγ ⊢
   simpa using hγ.comp_neg
+
+/-- **Integral curves lift through maps with injective differential.** Let `γ` be a
+differentiable curve, and let `f` have injective differential at every point of `γ` and carry the
+vector field `V` to `W` there. If `f ∘ γ` is an integral curve of `W`, then `γ` is an integral
+curve of `V`. This is the converse of `IsMIntegralCurveOn.map_of_mfderiv_eq`, for instance for the
+inclusion of an immersed submanifold to which `W` is tangent. -/
+theorem IsMIntegralCurve.of_comp_of_injective_mfderiv {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M'] {f : M → M'}
+    {V : (x : M) → TangentSpace I x} {W : (x : M') → TangentSpace I' x} {γ : ℝ → M}
+    (hγ : MDifferentiable 𝓘(ℝ) I γ) (hf : ∀ t, Injective (mfderiv I I' f (γ t)))
+    (hVW : ∀ t, mfderiv I I' f (γ t) (V (γ t)) = W (f (γ t)))
+    (h : IsMIntegralCurve (f ∘ γ) W) : IsMIntegralCurve γ V := by
+  intro t
+  have hγt := (hγ t).hasMFDerivAt
+  have hder : (mfderiv I I' f (γ t)).comp ((1 : ℝ →L[ℝ] ℝ).smulRight (V (γ t))) =
+      (1 : ℝ →L[ℝ] ℝ).smulRight (W (f (γ t))) := by
+    rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
+      ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
+      ContinuousLinearMap.comp_toSpanSingleton, hVW t]
+  -- The chain rule and the integral curve equation give two derivatives of `f ∘ γ` at `t`, so
+  -- the differential of `f` identifies the velocity of `γ` with `V`.
+  have heq := ((mdifferentiableAt_of_mfderiv_injective (hf t)).hasMFDerivAt.comp t
+    hγt).mfderiv.symm.trans ((h t).mfderiv.trans hder.symm)
+  exact hγt.congr_mfderiv
+    (ContinuousLinearMap.ext_ring (hf t (ContinuousLinearMap.ext_iff.1 heq (1 : ℝ))))
 
 namespace IsMIntegralCurveAt
 
