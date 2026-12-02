@@ -87,20 +87,10 @@ theorem mem_hopfIdealPointsSubgroup_iff_generalLinearToPoint
       ∀ x ∈ I, (generalLinearToPoint (R := R) n g).ofConv x = 0 := by
   rw [mem_hopfIdealPointsSubgroup_iff, pointsMulEquiv_symm_apply]
 
-/-- A general-linear point lying in the subgroup cut out by a Hopf ideal remains in that
-subgroup after transport to its matrix representation. -/
-theorem pointsMulEquiv_mem_hopfIdealPointsSubgroup
-    (I : HopfIdeal R (coordinateHopfAlgebra R n)) (A : Type w)
-    [CommRing A] [Algebra R A]
-    (q : HopfAlgebra.points
-      (R := R) (H := coordinateHopfAlgebra R n) (CommAlgCat.of R A))
-    (hq : q ∈ CommHopfAlgCat.quotientPointsSubgroup
-      (coordinateHopfAlgebra R n) I (CommAlgCat.of R A)) :
-    pointsMulEquiv n q ∈ hopfIdealPointsSubgroup n I A := by
-  exact ⟨q, hq, rfl⟩
-
 /-- A general-linear point has its matrix in the subgroup cut out by a Hopf ideal exactly when it
 lies in the closed subgroup cut out by that ideal. -/
+-- Not `@[simp]`: `simp` rewrites the left-hand side by `pointsMulEquiv_apply` and
+-- `mem_hopfIdealPointsSubgroup_iff` first, so the lemma would never fire.
 theorem pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff
     (I : HopfIdeal R (coordinateHopfAlgebra R n)) (A : Type w)
     [CommRing A] [Algebra R A] (q : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
@@ -124,7 +114,7 @@ theorem pointsMulEquiv_mapPointsFunctor_mem_hopfIdealPointsSubgroup
   let q : HopfAlgebra.points
       (R := R) (H := coordinateHopfAlgebra R n) (CommAlgCat.of R A) :=
     (CommHopfAlgCat.Hom.mapPointsFunctor φ).app (CommAlgCat.of R A) p
-  apply pointsMulEquiv_mem_hopfIdealPointsSubgroup n I A q
+  apply (pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff n I A q).mpr
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
   intro x hx
   dsimp only [q]
