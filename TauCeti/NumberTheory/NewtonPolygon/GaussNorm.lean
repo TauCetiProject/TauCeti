@@ -9,6 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import TauCeti.Analysis.Convex.Sequence.Face
 public import TauCeti.NumberTheory.NewtonPolygon.Slopes
 public import TauCeti.RingTheory.PowerSeries.GaussNorm
+public import TauCeti.RingTheory.PowerSeries.Radius
+import TauCeti.Analysis.Convex.Sequence.Regularity
 
 /-!
 # Gauss norms and Newton supporting values
@@ -59,6 +61,11 @@ an explicit hypothesis, so no normalisation is hidden in a typeclass instance.
   attaining the Gauss norm are the greatest and least contact indices.
 * `PowerSeries.exists_isSupportingLine_mem_supportingFace_of_isRestricted`: the coefficient
   heights of a nonzero series restricted at `b ^ σ` touch a supporting line of slope `σ`.
+
+* `PowerSeries.exists_finset_supportingValue_eq_inf'_of_lt_radius`: an upper radius strictly
+  inside convergence gives one finite set of coefficient indices computing the supporting
+  value at all smaller slopes, by `PowerSeries.isRestricted_of_lt_radius` and
+  `TauCeti.IsSupportingLine.exists_finset_supportingValue_eq_inf'_of_mem_supportingFace`.
 
 ## References
 
@@ -276,6 +283,24 @@ theorem supportingValue_newtonPolygon_ne_bot_of_isRestricted {σ : ℝ}
   have h := (hasGaussNorm_iff_supportingValue_ne_bot f v hb hv σ).mp
     (TauCeti.PowerSeries.hasGaussNorm_of_isRestricted hf)
   rwa [supportingValue_newtonPolygon (isAdmissible_iff_exists_supportingValue_ne_bot.mpr ⟨σ, h⟩)]
+
+/-- For a nonzero series and `b ^ τ` strictly inside its radius of convergence, the supporting
+value of its Newton polygon on `Set.Iic τ` is the minimum of finitely many tilted coefficient
+heights. In particular the same finite set works on any compact interval with upper endpoint
+`τ`. See Lazard, §1, (1.7)–(1.11). -/
+theorem exists_finset_supportingValue_eq_inf'_of_lt_radius {τ : ℝ} (hf : f ≠ 0)
+    (hτ : ‖b ^ τ‖ₑ < f.radius) :
+    ∃ (I : Finset ℕ) (hI : I.Nonempty),
+      (∀ n ∈ I, f.coeff n ≠ 0) ∧
+      ∀ σ ≤ τ, supportingValue (f.newtonPolygon v) σ =
+        ((I.inf' hI (fun n => (v (f.coeff n)).untop₀ - σ * n) : ℝ) : EReal) := by
+  have hr : f.IsRestricted (b ^ τ) := isRestricted_of_lt_radius hτ
+  obtain ⟨c, m, hc, hm⟩ :=
+    exists_isSupportingLine_mem_supportingFace_of_isRestricted f v hb hv hr hf
+  obtain ⟨I, hI, hmem, hval⟩ := hc.exists_finset_supportingValue_eq_inf'_of_mem_supportingFace hm
+  refine ⟨I, hI, fun n hn => v.ne_top_iff.mp ((hmem n).mp hn).2, fun σ hσ => ?_⟩
+  rw [supportingValue_newtonPolygon hc.isAdmissible]
+  exact hval σ hσ
 
 end PowerSeries
 
