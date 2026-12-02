@@ -93,9 +93,8 @@ theorem isometryLink_le_orthogonalBilin_doubled (B : V →ₛₗ[σ] V →ₗ[K]
   obtain ⟨u, v, huv, rfl⟩ := (B.mem_isometryLink_iff A r g.val).1 hw
   simp only [doubled_apply, hr u x, hr v y, ← hxy, ← huv, B.isometryGroup_map_app, sub_self]
 
-/-- Reduction by an isotropic subspace takes an isometry graph to a relation of half the
-ambient dimension. The two occurrences of the intersection of the original isotropic
-subspace with its translate cancel in rank-nullity. -/
+/-- For a left-separating form `B` and an isotropic subspace `A`, if `r` realizes `Aᗮ/A`
+as `X`, the link has dimension `finrank K X`. -/
 theorem finrank_isometryLink [FiniteDimensional K V] {τ : K ≃+* K}
     (B : V →ₛₗ[τ.toRingHom] V →ₗ[K] K) {A : Submodule K V}
     (r : A.orthogonalBilin B →ₗ[K] X) (g : B.isometryGroup)
@@ -135,6 +134,7 @@ theorem finrank_isometryLink [FiniteDimensional K V] {τ : K ≃+* K}
   rw [← hD] at hd
   rw [hc] at he
   dsimp only [D, E] at hd hl
+  -- The dimension of the intersection `E` cancels between the source and kernel dimensions.
   omega
 
 /-- When the middle form is the difference of two forms with anisotropic sum, exchange the
