@@ -108,9 +108,9 @@ weight. -/
 theorem log_shiftedWeight_cutoffWeight_le {x x₁ b m r i : ℕ} (large : Prop) [Decidable large]
     (hx : 3 ^ 8 ≤ x) (hxx₁ : x ≤ x₁) (hb : x ^ 42 * x₁ ≤ b)
     (hm : m ^ 2 ≤ 4 * x) (hr : r ≤ 3 * x ^ 5) (hi : i ≤ 4 * m) :
-    let κ := if large then b else x * b / x₁
-    Real.log ((κ + (i + 1) * r ^ 8 : ℕ) : ℝ) ≤ Real.log κ + 1 / (x : ℝ) := by
-  intro κ
+    Real.log (((if large then b else x * b / x₁) + (i + 1) * r ^ 8 : ℕ) : ℝ) ≤
+      Real.log ((if large then b else x * b / x₁ : ℕ) : ℝ) + 1 / (x : ℝ) := by
+  let κ := if large then b else x * b / x₁
   have hsmall : x ^ 43 ≤ x * b / x₁ := by
     apply (Nat.le_div_iff_mul_le (by omega : 0 < x₁)).2
     rw [pow_succ', mul_assoc]
@@ -121,6 +121,7 @@ theorem log_shiftedWeight_cutoffWeight_le {x x₁ b m r i : ℕ} (large : Prop) 
         (Nat.div_le_of_le_mul (Nat.mul_le_mul_right b hxx₁))
     · simpa only [κ, ite_eq_right h] using hsmall
   have hshift := (shiftedWeight_mem_Icc (κ := 0) hx hm hr hi).2
-  exact log_shiftedWeight_le hbase (by simpa only [Nat.zero_add] using hshift)
+  simpa only [κ] using
+    log_shiftedWeight_le hbase (by simpa only [Nat.zero_add] using hshift)
 
 end TauCeti.OneSidedBound
