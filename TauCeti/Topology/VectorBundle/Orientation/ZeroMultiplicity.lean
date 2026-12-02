@@ -32,21 +32,22 @@ lying near a given component.
   (`TauCeti.VectorBundleOrientation.singularCohomologyMap_thomClass_eq_nsmul_zeroClass`).
 
 **Globally.** Let the zeros of `s` lie in the union of finitely many pairwise disjoint closed sets
-`Z i`, each with an open neighbourhood `V i` meeting the zero set only in `Z i`, over which `s` has
-the local form `u i * g i ^ m i`. By excision the zero class of `g i` on `(V i, V i ∖ Z i)` is the
-restriction of a unique class `c i ∈ H²(B, B ∖ Z i; ℤ)`. Then the relative Euler class of `s` is
-`∑ i, m i • c i`
+`Z i`, each with an open neighbourhood `V i` meeting the union of the `Z j` only in `Z i`, over
+which `s` has the local form `u i * g i ^ m i`. By excision the zero class of `g i` on
+`(V i, V i ∖ Z i)` is the restriction of a unique class `c i ∈ H²(B, B ∖ Z i; ℤ)`. Then the
+relative Euler class of `s` is `∑ i, m i • c i`
 (`TauCeti.VectorBundleOrientation.singularCohomologyMap_thomClass_eq_sum_nsmul`), and the Euler
 class of `E` is the image of this sum in `H²(B; ℤ)`
 (`TauCeti.VectorBundleOrientation.eulerClass_eq_sum_nsmul`). The local pieces are added by the
 splitting of relative classes supported on disjoint closed sets
 (`TopCat.eq_sum_singularCohomologyComplRestrict_of_pairwise_disjoint`).
 
-This is the identification of a line bundle with the line bundle of the weighted zero divisor of a
-section, `E ≃ O(Σ mₐ Cₐ)`, equivalently of the first Chern class of `E` with the class dual to the
-weighted divisor `Σ mₐ Cₐ`, up to one comparison: near a component `Cₐ` cut out by `g`, the
-relative Euler class of `s` is `mₐ` times the class extending the zero class of the defining
-function `g` of `Cₐ`. Identifying this class with the class dual to `Cₐ` is not done here.
+So the Euler class of `E` is the weighted sum of the classes `c i` extending the zero classes of
+the defining functions `g i` of the components. This is one step towards the identity
+`c₁(E) = PD(Σ mₐ Cₐ)` for a complex line bundle with a section vanishing to order `mₐ` along
+components `Cₐ`. Two steps are not done here: identifying each class `c i` with the class dual
+to the corresponding component, and passing from the first Chern class to the identification
+`E ≃ O(Σ mₐ Cₐ)` of line bundles.
 
 The comparison with the zero class rests on the description of the Thom class over an oriented
 trivializing set as the pull-back of the generator of `H²(ℂ, ℂ ∖ {0}; ℤ)` along the fibre
@@ -94,16 +95,21 @@ theorem singularCohomologyMap_thomClass_eq_zeroClass_fiberCoord {Z : Set B}
         (fiberCoord_eq_zero_iff hs e hVe x).not.2 (hZ x.val (hVZ ⟨x.property, hx⟩)) := by
   have hVZ' : ∀ x ∉ (Subtype.val ⁻¹' Z' : Set V), s x.val ≠ 0 :=
     fun x hx ↦ hZ x.val (hVZ ⟨x.property, hx⟩)
+  -- The inclusion of `(V, V ∖ Z')` is the map of pairs induced by `Subtype.val`.
+  have hinc : TopPair.interPairMapOfSubset (X := TopCat.of B) hVZ =
+      TopPair.ofSubsetMap (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)
+        fun x hx ↦ hVZ ⟨x.property, hx⟩ :=
+    TopPair.hom_ext_of_fst _
+      ((TopPair.interPairMapOfSubset_fst hVZ).trans (TopPair.ofSubsetMap_fst _ _).symm)
   -- Restricted to `V`, the section is the section `s` on `V`, as a map of pairs into `(E, E₀)`.
   have hcomp : TopPair.interPairMapOfSubset (X := TopCat.of B) hVZ ≫
       thomPairMapOfNeZero ⟨_, hs⟩ hZ =
         thomPairMapOfNeZero ⟨fun x : V ↦ TotalSpace.mk' ℂ x.val (s x.val),
-          hs.comp continuous_subtypeVal⟩ hVZ' :=
-    TopPair.hom_ext_of_fst _ (TopCat.ext fun x ↦ by
-      rw [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
-        TopPair.interPairMapOfSubset_fst_apply, thomPairMapOfNeZero_fst_apply]
-      exact (thomPairMapOfNeZero_fst_apply (⟨fun x : V ↦ TotalSpace.mk' ℂ x.val (s x.val),
-        hs.comp continuous_subtypeVal⟩ : C(V, TotalSpace ℂ E)) hVZ' x).symm)
+          hs.comp continuous_subtypeVal⟩ hVZ' := by
+    rw [hinc]
+    exact ofSubsetMap_comp_thomPairMapOfNeZero_of_comp_eq ⟨_, hs⟩ hZ
+      ⟨Subtype.val, continuous_subtypeVal⟩ _ (f' := ⟨fun x : V ↦ TotalSpace.mk' ℂ x.val (s x.val),
+        hs.comp continuous_subtypeVal⟩) rfl hVZ'
   rw [← TopPair.singularCohomologyMap_comp_apply, hcomp,
     o.singularCohomologyMap_thomPairMapOfNeZero_thomClass Complex.finrank_real_complex hs e hVe ho
       hVZ', ContinuousMap.zeroClass_def]
@@ -134,9 +140,9 @@ theorem singularCohomologyMap_thomClass_eq_nsmul_zeroClass {Z : Set B}
 /-- **The relative Euler class of a section is the weighted sum of the zero classes of its
 components.** Let `s` be a continuous section of the oriented plane bundle `E`, nonzero off the
 union of finitely many pairwise disjoint closed sets `Z i`. Suppose that each `Z i` has an open
-neighbourhood `V i` meeting the zero set only in `Z i`, with a linear trivialization `e i` over
-`V i` reading the orientation as the complex one, in which the fibre coordinate of `s` is
-`u i * g i ^ m i`, for `u i` vanishing nowhere and `g i` nonzero off `Z i`. Let
+neighbourhood `V i` meeting the union of the `Z j` only in `Z i`, with a linear trivialization
+`e i` over `V i` reading the orientation as the complex one, in which the fibre coordinate of `s`
+is `u i * g i ^ m i`, for `u i` vanishing nowhere and `g i` nonzero off `Z i`. Let
 `c i ∈ H²(B, B ∖ Z i; ℤ)` be the class restricting to the zero class of `g i` on
 `(V i, V i ∖ Z i)`; it exists and is unique by excision
 (`TopPair.surjective_singularCohomologyMap_excisionMap_of_isClosed_subset`,
@@ -170,9 +176,9 @@ theorem singularCohomologyMap_thomClass_eq_sum_nsmul {ι : Type*} [Fintype ι] {
 /-- **The Euler class of a plane bundle is the weighted sum of the zero classes of a section.**
 Under the hypotheses of
 `TauCeti.VectorBundleOrientation.singularCohomologyMap_thomClass_eq_sum_nsmul`, the Euler class of
-`E` is `∑ i, m i • c i`, each `c i ∈ H²(B, B ∖ Z i; ℤ)` mapped to `H²(B; ℤ)`: the first Chern
-class of a complex line is computed by the zeros of a section, counted with their multiplicities,
-one component of the zero set at a time. -/
+`E` is `∑ i, m i • c i`, each `c i ∈ H²(B, B ∖ Z i; ℤ)` mapped to `H²(B; ℤ)`: the Euler class is
+computed by the zeros of a section, counted with their multiplicities, one component of the zero
+set at a time. -/
 theorem eulerClass_eq_sum_nsmul (hs : Continuous fun b ↦ TotalSpace.mk' ℂ b (s b)) {ι : Type*}
     [Fintype ι] {Z : ι → Set B} (hZc : ∀ i, IsClosed (Z i)) (hZd : Pairwise (Disjoint on Z))
     (hZ : ∀ b ∉ ⋃ i, Z i, s b ≠ 0)
