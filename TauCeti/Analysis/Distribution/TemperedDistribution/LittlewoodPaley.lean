@@ -478,6 +478,15 @@ theorem eLpNorm_fourierInv_littlewoodPaley_ne_zero [Nontrivial E] (j : ℤ) {r :
   rw [φ.eLpNorm_fourierInv_littlewoodPaley j]
   exact mul_ne_zero (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos (zpow_pos two_pos j) _)).ne' h0
 
+open MeasureTheory in
+open scoped ENNReal in
+/-- The pieces `ψⱼ` of the inhomogeneous partition, as complex symbols, are essentially bounded:
+they are continuous with compact support. This is what makes them `L²` Fourier multipliers. -/
+theorem memLp_top_ofReal_inhomogeneousLittlewoodPaley (j : ℕ) (μ : Measure E) :
+    MemLp (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) ∞ μ :=
+  ((φ.contDiff_inhomogeneousLittlewoodPaley j (n := 0)).continuous.memLp_top_of_hasCompactSupport
+    (φ.hasCompactSupport_inhomogeneousLittlewoodPaley j) μ).ofReal
+
 end ContDiffBump
 
 namespace TemperedDistribution
@@ -1346,10 +1355,7 @@ theorem exists_littlewoodPaleyBlock_eq_and_sum_norm_sq_le :
       (∀ j, littlewoodPaleyBlock H φ j (f : 𝓢'(E, H)) = g j) ∧
         ∀ t : Finset ℕ, ∑ j ∈ t, ‖g j‖ ^ 2 ≤ C * ‖f‖ ^ 2 := by
   obtain ⟨C, hC0, hC⟩ := TauCeti.exists_sum_norm_fourierMultiplierCLM_sq_le (F := H) φ
-  have hm : ∀ j, MemLp (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) ∞
-      (volume : Measure E) := fun j ↦
-    ((φ.contDiff_inhomogeneousLittlewoodPaley j (n := 0)).continuous.memLp_top_of_hasCompactSupport
-      (φ.hasCompactSupport_inhomogeneousLittlewoodPaley j) volume).ofReal
+  have hm := fun j ↦ φ.memLp_top_ofReal_inhomogeneousLittlewoodPaley j (volume : Measure E)
   refine ⟨C, hC0, fun f ↦ ⟨fun j ↦ Lp.fourierMultiplierCLM H ((hm j).toLp _) f, fun j ↦ ?_,
     hC _ (fun j ↦ (hm j).coeFn_toLp) f⟩⟩
   rw [littlewoodPaleyBlock_apply]
