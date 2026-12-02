@@ -20,7 +20,7 @@ import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.Ideal
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.GroupTheory.FreeGroup.PowersPartition
-import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal
+import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Basic
 
 /-!
 # Powers averaging, simplicity, and uniqueness of the trace
