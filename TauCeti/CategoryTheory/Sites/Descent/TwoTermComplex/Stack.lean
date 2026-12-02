@@ -105,33 +105,6 @@ structure IsLocalQuasiIso (J : GrothendieckTopology C) (φ : K ⟶ K') : Prop wh
     ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f → ∃ x : (K.obj (op V)).right,
       (K'.map f.op).right.hom y - (φ.app (op V)).right.hom x ∈ (K'.obj (op V)).hom.hom.range
 
-section Naturality
-
-variable {U V : Cᵒᵖ}
-
-/-- Restriction commutes with the differential. -/
-private lemma map_right_apply_hom (K : Cᵒᵖ ⥤ Arrow AddCommGrpCat.{w}) (f : U ⟶ V)
-    (a : (K.obj U).left) :
-    (K.map f).right.hom ((K.obj U).hom.hom a) = (K.obj V).hom.hom ((K.map f).left.hom a) :=
-  congr($((K.map f).w).hom a).symm
-
-/-- `φ¹` commutes with the differentials. -/
-private lemma app_right_apply_hom (φ : K ⟶ K') (U : Cᵒᵖ) (a : (K.obj U).left) :
-    (φ.app U).right.hom ((K.obj U).hom.hom a) = (K'.obj U).hom.hom ((φ.app U).left.hom a) :=
-  congr($((φ.app U).w).hom a).symm
-
-/-- `φ⁰` commutes with restriction. -/
-private lemma app_left_map_left (φ : K ⟶ K') (f : U ⟶ V) (a : (K.obj U).left) :
-    (φ.app V).left.hom ((K.map f).left.hom a) = (K'.map f).left.hom ((φ.app U).left.hom a) :=
-  congr($(congrArg Arrow.Hom.left (φ.naturality f)).hom a)
-
-/-- `φ¹` commutes with restriction. -/
-private lemma app_right_map_right (φ : K ⟶ K') (f : U ⟶ V) (x : (K.obj U).right) :
-    (φ.app V).right.hom ((K.map f).right.hom x) = (K'.map f).right.hom ((φ.app U).right.hom x) :=
-  congr($(congrArg Arrow.Hom.right (φ.naturality f)).hom x)
-
-end Naturality
-
 namespace IsLocalQuasiIso
 
 variable {J : GrothendieckTopology C} {φ : K ⟶ K'}
