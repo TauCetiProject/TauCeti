@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.Probability.Bandit.HalvingSchedule
-import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.SpecificLimits.Normed
 
 /-!
 # Median elimination: the length of the schedule
@@ -83,8 +83,7 @@ theorem medianEliminationPlays_le (c : ℝ≥0) (ε : ℝ) {δ : ℝ} (hδ : 0 �
     · simp only [div_zero, Real.log_zero, zero_add]
       positivity
     · rw [mul_div_right_comm, Real.log_mul (by positivity) (by positivity), Real.log_pow]
-      push_cast
-      rfl
+      exact le_of_eq (by push_cast; ring)
   have hcoef : 16 * (c : ℝ) / ((3 / 4) ^ ℓ * ε / 4) ^ 2 = 256 * c * (16 / 9) ^ ℓ / ε ^ 2 := by
     rcases eq_or_ne ε 0 with rfl | hε
     · simp
@@ -101,27 +100,6 @@ theorem medianEliminationPlays_le (c : ℝ≥0) (ε : ℝ) {δ : ℝ} (hδ : 0 �
         rw [medianEliminationPlays, hcoef]
         exact_mod_cast Nat.ceil_mono (mul_le_mul_of_nonneg_left hlog (by positivity))
     _ ≤ _ := (Nat.ceil_lt_add_one hy).le
-
-/-- The partial sums of `∑ (8/9)^ℓ = 9`. -/
-private theorem sum_range_eight_ninths_pow_le (L : ℕ) : ∑ ℓ ∈ range L, (8 / 9 : ℝ) ^ ℓ ≤ 9 := by
-  have h := geom_sum_Ico_le_of_lt_one (m := 0) (n := L) (x := (8 / 9 : ℝ)) (by norm_num)
-    (by norm_num)
-  rw [← range_eq_Ico] at h
-  norm_num at h
-  exact h
-
-/-- The partial sums of `∑ (ℓ + 1) (8/9)^ℓ = 81`. -/
-private theorem sum_range_succ_mul_eight_ninths_pow_le (L : ℕ) :
-    ∑ ℓ ∈ range L, ((ℓ : ℝ) + 1) * (8 / 9) ^ ℓ ≤ 81 := by
-  have hr : ‖(8 / 9 : ℝ)‖ < 1 := by norm_num [Real.norm_eq_abs, abs_of_pos]
-  have h1 := (summable_pow_mul_geometric_of_norm_lt_one 1 hr).sum_le_tsum (range L)
-    (fun ℓ _ ↦ by positivity)
-  simp only [pow_one] at h1
-  rw [tsum_coe_mul_geometric_of_norm_lt_one hr] at h1
-  have h2 := sum_range_eight_ninths_pow_le L
-  simp only [add_mul, one_mul, sum_add_distrib]
-  norm_num at h1
-  linarith
 
 /-- **The length of median elimination.** With `L` phases on at most `2 ^ L` arms and
 `0 ≤ δ ≤ 1`, the schedule of median elimination ends by round
@@ -140,9 +118,9 @@ theorem phaseStart_medianEliminationPlays_le (c : ℝ≥0) (ε : ℝ) {δ : ℝ}
       2 ^ L * (C * (Real.log (3 / δ) * (8 / 9) ^ ℓ +
         Real.log 2 * (((ℓ : ℝ) + 1) * (8 / 9) ^ ℓ)) + (1 / 2) ^ ℓ) := by
     intro ℓ hℓ
+    -- `2 ^ L (1/2)^ℓ = 2 ^ (L - ℓ)`, as `ℓ < L`.
     have hsize : (halvingSize K ℓ : ℝ) ≤ 2 ^ L * (1 / 2) ^ ℓ := by
-      have h := (pow_sub_mul_pow (2 : ℝ) (mem_range.1 hℓ).le)
-      rw [one_div_pow, ← h, mul_assoc, mul_one_div_cancel (by positivity), mul_one]
+      rw [one_div, inv_pow, ← pow_sub₀ _ two_ne_zero (mem_range.1 hℓ).le]
       exact_mod_cast halvingSize_le_two_pow_sub hK ℓ
     have hpow : (1 / 2 : ℝ) ^ ℓ * (16 / 9) ^ ℓ = (8 / 9) ^ ℓ := by
       rw [← mul_pow]
@@ -164,13 +142,16 @@ theorem phaseStart_medianEliminationPlays_le (c : ℝ≥0) (ε : ℝ) {δ : ℝ}
     _ = 2 ^ L * (C * (Real.log (3 / δ) * ∑ ℓ ∈ range L, (8 / 9 : ℝ) ^ ℓ +
           Real.log 2 * ∑ ℓ ∈ range L, ((ℓ : ℝ) + 1) * (8 / 9) ^ ℓ) +
           ∑ ℓ ∈ range L, (1 / 2 : ℝ) ^ ℓ) := by
-        rw [← mul_sum]
-        congr 1
-        rw [sum_add_distrib, ← mul_sum, sum_add_distrib, ← mul_sum, ← mul_sum]
+        simp only [mul_add, mul_sum, sum_add_distrib]
     _ ≤ 2 ^ L * (C * (Real.log (3 / δ) * 9 + Real.log 2 * 81) + 2) := by
         gcongr
-        · exact sum_range_eight_ninths_pow_le L
-        · exact sum_range_succ_mul_eight_ninths_pow_le L
+        · exact (sum_le_hasSum _ (fun _ _ ↦ by positivity)
+            (hasSum_geometric_of_lt_one (r := (8 / 9 : ℝ)) (by norm_num) (by norm_num))).trans_eq
+            (by norm_num)
+        · have h := hasSum_affine_mul_geometric_of_norm_lt_one (x := (8 / 9 : ℝ))
+            (by norm_num [Real.norm_eq_abs, abs_of_pos]) 1 1
+          simp only [one_mul, sub_self, zero_mul, add_zero] at h
+          exact (sum_le_hasSum _ (fun _ _ ↦ by positivity) h).trans_eq (by norm_num)
         · exact sum_geometric_two_le L
     _ = _ := by
         simp only [C]

@@ -24,7 +24,7 @@ trajectory `ω : ℕ → ι × ℝ`, whose round `t` played the arm `(ω t).1` a
 
 Starting from `k` arms, `ℓ` halvings leave `halvingSize k ℓ = ⌈k / 2 ^ ℓ⌉` arms
 (`eq_halvingSize`), so phase `ℓ` occupies the rounds from `phaseStart k T ℓ` to
-`phaseStart k T (ℓ + 1)`. When `k ≤ 2 ^ L`, the arms left after `L` halvings number exactly one
+`phaseStart k T (ℓ + 1)`. When `0 < k ≤ 2 ^ L`, exactly one arm is left after `L` halvings
 (`halvingSize_eq_one_iff`). Within a phase, `phaseSum a u v ω` is the sum of the rewards of arm
 `a` in the rounds `u ≤ s < v`, the statistic by which arms are compared, and `phaseCount a u t ω`
 the number of rounds `u ≤ s < t` in which `a` was played.
@@ -135,9 +135,8 @@ theorem halvingSize_two_pow (L ℓ : ℕ) : halvingSize (2 ^ L) ℓ = 2 ^ (L - �
   · refine Nat.le_of_mul_le_mul_left ?_ (pow_pos two_pos ℓ)
     rw [← pow_add, Nat.add_sub_cancel' h]
     exact le_two_pow_mul_halvingSize _ _
-  · rw [Nat.sub_eq_zero_of_le h, pow_zero, Nat.one_le_iff_ne_zero, ← Nat.pos_iff_ne_zero,
-      halvingSize_pos_iff]
-    positivity
+  · rw [Nat.sub_eq_zero_of_le h, pow_zero]
+    exact halvingSize_pos_iff.2 (by positivity)
 
 /-! ### Phases -/
 
