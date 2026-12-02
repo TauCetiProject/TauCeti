@@ -44,8 +44,10 @@ noncomputable def evalDerivation (c : ModuleConnection (KaehlerDifferential.D R 
 theorem evalDerivation_apply (c : ModuleConnection (KaehlerDifferential.D R A) M)
     (D : Derivation R A A) (m : M) :
     c.evalDerivation D m = TensorProduct.rid A M (D.liftKaehlerDifferential.lTensor M (c m)) := by
-  simp only [evalDerivation, LinearMap.comp_apply, LinearMap.lcomp_apply, toLinearMap_apply]
-  rfl
+  simp only [evalDerivation, LinearMap.comp_apply, LinearMap.lcomp_apply, toLinearMap_apply,
+    LinearMap.restrictScalarsₗ_apply, LinearMap.restrictScalars_apply, LinearMap.llcomp_apply,
+    LinearMap.coe_lTensorHom, LinearEquiv.coe_toLinearMap,
+    KaehlerDifferential.linearMapEquivDerivation_symm_apply]
 
 /-- The covariant derivative differentiates both the scalar and the section in a scalar product. -/
 @[simp]
