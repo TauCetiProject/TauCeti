@@ -23,6 +23,7 @@ import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Valuation.AbsolutelyIntegrallyClosed
+import TauCeti.RingTheory.Valuation.AdicSeparated
 
 /-!
 # Complete absolutely integrally closed valuation rings over primes
@@ -136,56 +137,8 @@ theorem isLocalHom_algebraMap_adicCompletion {R : Type*} [CommRing R] {I : Ideal
 divisors. -/
 theorem noZeroDivisors_of_isHausdorff_of_isRegular {R : Type*} [CommRing R] [PreValuationRing R]
     {t : R} [IsHausdorff (span {t}) R] (ht : IsRegular t) : NoZeroDivisors R :=
-  ⟨fun {x y} hxy ↦ or_iff_not_imp_right.mpr fun hy ↦
-    (IsHausdorff.eq_iff_smodEq (I := span {t})).mpr fun n ↦ by
-      rw [SModEq.zero, Ideal.mem_span_singleton_pow_smul_top_iff]
-      exact (ValuationRing.dvd_total (t ^ n) x).resolve_right fun ⟨d, hd⟩ ↦
-        hy ((ht.pow n).left (by dsimp only; rw [hd, mul_right_comm, hxy, zero_mul, mul_zero]))⟩
-
-/-- Any absolutely integrally closed `PreValuationRing` `U` with a regular element `u` admits a
-local ring homomorphism `ι : U →+* G` into an `(ι u)`-adically precomplete, absolutely integrally
-closed `PreValuationRing` `G` in the same universe such that `ι u` is regular. -/
-theorem exists_isPrecomplete_of_preValuationRing {U : Type u} [CommRing U] [PreValuationRing U]
-    [IsAbsolutelyIntegrallyClosed U] {u : U} (hu_reg : IsRegular u) :
-    ∃ (G : Type u) (_ : CommRing G) (_ : PreValuationRing G) (_ : IsAbsolutelyIntegrallyClosed G)
-      (ι : U →+* G), IsPrecomplete (span {ι u}) G ∧ IsRegular (ι u) ∧ IsLocalHom ι := by
-  have hι : algebraMap U ((hyperfilter ℕ).Germ U) u = (u : (hyperfilter ℕ).Germ U) := by
-    simp [Germ.algebraMap_eq, Germ.const]
-  exact ⟨(hyperfilter ℕ).Germ U, inferInstance, inferInstance, inferInstance,
-    algebraMap U ((hyperfilter ℕ).Germ U),
-    hι ▸ isPrecomplete_germ_of_le_atTop Nat.hyperfilter_le_atTop u,
-    hι ▸ isRegular_germ_const hu_reg, isLocalHom_algebraMap_germ⟩
-
-/-- Any absolutely integrally closed `PreValuationRing` `U` with a regular non-unit `u` admits a
-local ring homomorphism `φ : U →+* W` into a `(φ u)`-adically complete, absolutely integrally
-closed valuation domain `W` in the same universe with `φ u ≠ 0`. -/
-theorem exists_isAdicComplete_of_preValuationRing {U : Type u} [CommRing U] [PreValuationRing U]
-    [IsAbsolutelyIntegrallyClosed U] {u : U} (hu_reg : IsRegular u) (hu : ¬IsUnit u) :
-    ∃ (W : Type u) (_ : CommRing W) (_ : IsDomain W) (_ : ValuationRing W)
-      (_ : IsAbsolutelyIntegrallyClosed W) (φ : U →+* W),
-      IsAdicComplete (span {φ u}) W ∧ φ u ≠ 0 ∧ IsLocalHom φ := by
-  obtain ⟨G, _, _, _, ι, hG_prec, hG_reg, _⟩ := exists_isPrecomplete_of_preValuationRing hu_reg
-  let W : Type u := AdicCompletion (span {ι u}) G
-  let π : G →+* W := algebraMap G W
-  have hπ : Function.Surjective π := AdicCompletion.of_surjective_iff.mpr hG_prec
-  have : Nontrivial G :=
-    nontrivial_of_ne (ι u) 1 fun h ↦ hu (isUnit_of_map_unit ι u (h ▸ isUnit_one))
-  have : IsLocalHom π := isLocalHom_algebraMap_adicCompletion <|
-    (span_singleton_le_iff_mem _).mpr <|
-      (IsLocalRing.ringJacobson_eq_maximalIdeal G).symm ▸
-        (IsLocalRing.mem_maximalIdeal _).mpr fun h ↦ hu (isUnit_of_map_unit ι u h)
-  have : IsAdicComplete (span {π (ι u)}) W :=
-    (by rw [Ideal.map_span, Set.image_singleton] : (span {ι u}).map π = span {π (ι u)}) ▸
-      (IsAdicComplete.map_algebraMap_iff (span {ι u}) W).mpr
-        (AdicCompletion.isAdicComplete (Submodule.fg_span_singleton (ι u)))
-  have : Nontrivial W :=
-    nontrivial_of_ne (π (ι u)) 1 fun h ↦ hu (isUnit_of_map_unit (π.comp ι) u (h ▸ isUnit_one))
-  have : PreValuationRing W := hπ.preValuationRing π.toMulHom
-  have hW_reg : IsRegular (π (ι u)) := hG_reg.adicCompletion
-  have : NoZeroDivisors W := noZeroDivisors_of_isHausdorff_of_isRegular hW_reg
-  have : IsDomain W := NoZeroDivisors.to_isDomain W
-  exact ⟨W, inferInstance, inferInstance, hπ.valuationRing π, .of_surjective π hπ,
-    π.comp ι, inferInstance, hW_reg.ne_zero, inferInstance⟩
+  ⟨fun {x y} hxy ↦ or_iff_not_imp_left.mpr fun hx ↦
+    IsSMulRegular.of_isHausdorff ht.left.isSMulRegular hx (by simpa [smul_eq_mul] using hxy)⟩
 
 /-- Given a prime ideal `q` containing `a` such that `a` is not nilpotent in `B_q`, there exist an
 `a`-adically complete, absolutely integrally closed valuation domain `W` in the same universe as
@@ -197,31 +150,50 @@ theorem exists_isAdicComplete_valuationRing_of_not_isNilpotent {B : Type u} [Com
       (_ : IsAbsolutelyIntegrallyClosed W) (y : B →+* W),
       IsAdicComplete (span {y a}) W ∧ y a ≠ 0 ∧ ∀ z ∈ q, ¬IsUnit (y z) := by
   let L : Type u := Localization.AtPrime q
-  let A : Type u := Localization.Away (algebraMap B L a)
+  let aL : L := algebraMap B L a
+  let A : Type u := Localization.Away aL
   have : Nontrivial A := nontrivial_of_ne 1 0 fun h ↦ by
-    obtain ⟨⟨_, n, rfl⟩, hn⟩ := (IsLocalization.eq_iff_exists (Submonoid.powers (algebraMap B L a))
-      A).mp (by rw [map_one, map_zero, h] : algebraMap L A 1 = algebraMap L A 0)
+    obtain ⟨⟨_, n, rfl⟩, hn⟩ := (IsLocalization.eq_iff_exists (Submonoid.powers aL) A).mp
+      (by rw [map_one, map_zero, h] : algebraMap L A 1 = algebraMap L A 0)
     exact ha_nil ⟨n, by simpa only [mul_one, mul_zero] using hn⟩
   obtain ⟨P, _⟩ := Ideal.exists_maximal A
   let fLK : L →+* AlgebraicClosure P.ResidueField :=
     (algebraMap P.ResidueField _).comp ((algebraMap A P.ResidueField).comp (algebraMap L A))
   obtain ⟨U, hU, hU_loc⟩ := IsLocalRing.exists_factor_valuationRing fLK
   let φ₀ : B →+* U := (fLK.codRestrict U.toSubring hU).comp (algebraMap B L)
-  have hφ₀_ne : φ₀ a ≠ 0 := fun h0 ↦ by
-    have h1 : fLK (algebraMap B L a) = 0 := by
-      simpa [φ₀, RingHom.comp_apply, RingHom.codRestrict_apply] using congrArg Subtype.val h0
-    have h2 : IsUnit (fLK (algebraMap B L a)) := by
-      simpa [fLK, RingHom.comp_apply] using
-        ((IsLocalization.Away.algebraMap_isUnit (S := A) (algebraMap B L a)).map
-          (algebraMap A P.ResidueField)).map
-          (algebraMap P.ResidueField (AlgebraicClosure P.ResidueField))
-    exact h2.ne_zero h1
+  have hφ₀_ne : φ₀ a ≠ 0 := fun h0 ↦
+    (((IsLocalization.Away.algebraMap_isUnit (S := A) aL).map (algebraMap A P.ResidueField)).map
+      (algebraMap P.ResidueField (AlgebraicClosure P.ResidueField))).ne_zero <| by
+      simpa only [φ₀, fLK, aL, RingHom.comp_apply, RingHom.codRestrict_apply,
+        ZeroMemClass.coe_zero] using congrArg Subtype.val h0
   have hφ₀_nu (z : B) (hz : z ∈ q) : ¬IsUnit (φ₀ z) := fun hu ↦
     (IsLocalization.AtPrime.isUnit_to_map_iff L q z).mp (hU_loc.map_nonunit _ hu) hz
-  obtain ⟨W, _, _, _, _, ψ, hcomp, hne, _⟩ :=
-    exists_isAdicComplete_of_preValuationRing (isRegular_iff_ne_zero.mpr hφ₀_ne) (hφ₀_nu a ha)
-  exact ⟨W, inferInstance, inferInstance, inferInstance, inferInstance, ψ.comp φ₀, hcomp, hne,
-    fun z hz hu ↦ hφ₀_nu z hz (isUnit_of_map_unit ψ (φ₀ z) hu)⟩
+  let G : Type u := (hyperfilter ℕ).Germ U
+  let ι : U →+* G := algebraMap U G
+  let t : G := ι (φ₀ a)
+  have ht : t = (φ₀ a : G) := by simp [t, ι, G, Germ.algebraMap_eq, Germ.const]
+  have hG_reg : IsRegular t := ht ▸ isRegular_germ_const (isRegular_iff_ne_zero.mpr hφ₀_ne)
+  have : IsLocalHom ι := isLocalHom_algebraMap_germ
+  have ht_nu : ¬IsUnit t := fun h ↦ hφ₀_nu a ha (isUnit_of_map_unit ι _ h)
+  let W : Type u := AdicCompletion (span {t}) G
+  let π : G →+* W := algebraMap G W
+  have hπ : Function.Surjective π := AdicCompletion.of_surjective_iff.mpr <|
+    ht ▸ isPrecomplete_germ_of_le_atTop Nat.hyperfilter_le_atTop _
+  have : Nontrivial G := nontrivial_of_ne t 1 fun h ↦ ht_nu (h ▸ isUnit_one)
+  have : IsLocalHom π := isLocalHom_algebraMap_adicCompletion <| (span_singleton_le_iff_mem _).mpr
+    ((IsLocalRing.ringJacobson_eq_maximalIdeal G).symm ▸ (IsLocalRing.mem_maximalIdeal _).mpr ht_nu)
+  have hmap : (span {t}).map π = span {π t} := by rw [Ideal.map_span, Set.image_singleton]
+  have : IsAdicComplete (span {π t}) W := hmap ▸
+    (IsAdicComplete.map_algebraMap_iff (span {t}) W).mpr
+      (AdicCompletion.isAdicComplete (Submodule.fg_span_singleton _))
+  have : Nontrivial W :=
+    nontrivial_of_ne (π t) 1 fun h ↦ ht_nu (isUnit_of_map_unit π t (h ▸ isUnit_one))
+  have : PreValuationRing W := hπ.preValuationRing π.toMulHom
+  have : NoZeroDivisors W := noZeroDivisors_of_isHausdorff_of_isRegular hG_reg.adicCompletion
+  have : IsDomain W := NoZeroDivisors.to_isDomain W
+  exact ⟨W, inferInstance, inferInstance, hπ.valuationRing π, .of_surjective π hπ,
+    (π.comp ι).comp φ₀, inferInstance, hG_reg.adicCompletion.ne_zero,
+    fun z hz hu ↦ hφ₀_nu z hz (isUnit_of_map_unit (π.comp ι) (φ₀ z) hu)⟩
 
 /-- Given a regular element `a ∈ B` in a proper ideal `q`, there exist an `a`-adically complete,
 absolutely integrally closed valuation domain `W` in the same universe as `B` and a ring
@@ -239,5 +211,47 @@ theorem exists_isAdicComplete_valuationRing_of_isRegular {B : Type u} [CommRing 
   obtain ⟨W, h1, h2, h3, h4, y, hcomp, hne, hnu⟩ :=
     exists_isAdicComplete_valuationRing_of_not_isNilpotent (hqm ha) ha_nil
   exact ⟨W, h1, h2, h3, h4, y, hcomp, hne, fun z hz ↦ hnu z (hqm hz)⟩
+
+/-- Any `PreValuationRing` `U` with a regular non-unit `u` admits a local ring homomorphism
+`φ : U →+* W` into a `(φ u)`-adically complete, absolutely integrally closed valuation domain `W`
+in the same universe with `φ u ≠ 0`. -/
+theorem exists_isAdicComplete_of_preValuationRing {U : Type u} [CommRing U] [PreValuationRing U]
+    {u : U} (hu_reg : IsRegular u) (hu : ¬IsUnit u) :
+    ∃ (W : Type u) (_ : CommRing W) (_ : IsDomain W) (_ : ValuationRing W)
+      (_ : IsAbsolutelyIntegrallyClosed W) (φ : U →+* W),
+      IsAdicComplete (span {φ u}) W ∧ φ u ≠ 0 ∧ IsLocalHom φ := by
+  have : Nontrivial U := nontrivial_of_ne u 1 fun h ↦ hu (h ▸ isUnit_one)
+  obtain ⟨W, h1, h2, h3, h4, φ, hcomp, hne, hnu⟩ :=
+    exists_isAdicComplete_valuationRing_of_isRegular
+      (IsLocalRing.maximalIdeal.isMaximal U).ne_top hu_reg ((IsLocalRing.mem_maximalIdeal _).mpr hu)
+  exact ⟨W, h1, h2, h3, h4, φ, hcomp, hne,
+    ⟨fun z hz ↦ by_contra fun hzu ↦ hnu z ((IsLocalRing.mem_maximalIdeal _).mpr hzu) hz⟩⟩
+
+/-- Any `PreValuationRing` `U` with a regular element `u` admits a local ring homomorphism
+`ι : U →+* G` into an `(ι u)`-adically precomplete, absolutely integrally closed
+`PreValuationRing` `G` in the same universe such that `ι u` is regular. -/
+theorem exists_isPrecomplete_of_preValuationRing {U : Type u} [CommRing U] [PreValuationRing U]
+    {u : U} (hu_reg : IsRegular u) :
+    ∃ (G : Type u) (_ : CommRing G) (_ : PreValuationRing G) (_ : IsAbsolutelyIntegrallyClosed G)
+      (ι : U →+* G), IsPrecomplete (span {ι u}) G ∧ IsRegular (ι u) ∧ IsLocalHom ι := by
+  by_cases hu : IsUnit u
+  · by_cases hnt : Nontrivial U
+    · let f : U →+* AlgebraicClosure (IsLocalRing.ResidueField U) :=
+        (algebraMap (IsLocalRing.ResidueField U) _).comp (IsLocalRing.residue U)
+      obtain ⟨V, hV, hV_loc⟩ := IsLocalRing.exists_factor_valuationRing f
+      let ι : U →+* V := f.codRestrict V.toSubring hV
+      have hιu : IsUnit (ι u) := hu.map ι
+      have htop : span {ι u} = ⊤ := Ideal.span_singleton_eq_top.mpr hιu
+      exact ⟨V, inferInstance, inferInstance, inferInstance, ι,
+        htop ▸ ⟨fun _ _ ↦ ⟨0, fun _ ↦ by simp [SModEq.sub_mem, Ideal.top_pow]⟩⟩, hιu.isRegular,
+        hV_loc⟩
+    · have : Subsingleton U := not_nontrivial_iff_subsingleton.mp hnt
+      exact ⟨U, inferInstance, inferInstance, ⟨fun _ _ _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩,
+        RingHom.id U, ⟨fun _ _ ↦ ⟨0, fun _ ↦ by simp [Subsingleton.elim _ (0 : U)]⟩⟩,
+        hu_reg, inferInstance⟩
+  · obtain ⟨W, _, _, _, _, φ, hcomp, hne, hloc⟩ :=
+      exists_isAdicComplete_of_preValuationRing hu_reg hu
+    exact ⟨W, inferInstance, inferInstance, inferInstance, φ,
+      hcomp.toIsPrecomplete, isRegular_iff_ne_zero.mpr hne, hloc⟩
 
 end TauCeti
