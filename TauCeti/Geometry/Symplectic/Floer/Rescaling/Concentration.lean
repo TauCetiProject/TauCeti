@@ -307,10 +307,10 @@ theorem exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_of_c
 /-- **A bubble at a mass point, of area at most the mass.** In the setting of
 `exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_of_concentration`, there are
 quanta `κ z > 0` with the following property. Let `uₙ` be smooth solutions of the Floer equation on
-an open set `Ω ⊆ U`, with values in `K` and continuous energy densities integrable on `Ω`, and
-suppose that energy at least `δ > 0` concentrates at `z₀ ∈ Ω`. Suppose moreover that `z₀` carries
-a mass `m`: for small `ε > 0` the energies of the `uₙ` over `B_ε(z₀)` converge to `m` plus the
-energy over the punctured disc of a map `v` whose energy density is integrable on some punctured
+an open set `Ω ⊆ U`, with values in `K` and continuous energy densities, and suppose that energy
+at least `δ > 0` concentrates at `z₀ ∈ Ω`. Suppose moreover that `z₀` carries a mass `m`: for
+small `ε > 0` the energies of the `uₙ` over `B_ε(z₀)` converge to `m` plus the energy over the
+punctured disc of a map `v` whose energy density is integrable on some punctured
 disc about `z₀`. Then `z₀` carries a bubble, along a subsequence: a smooth plane `w : ℝ × ℝ → K`,
 holomorphic for `J(z₀, ·)`, which is the limit of the rescaled maps `y ↦ u_{φ n}(cₙ + εₙ y)` with
 `cₙ → z₀` and `εₙ → 0`, and whose area `∫ ω(∂ₛw, ∂ₜw)` lies between `κ z₀` and the mass `m`. The
@@ -335,7 +335,6 @@ theorem exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_ofReal_of_t
       IsOpen Ω → Ω ⊆ U → z₀ ∈ Ω → 0 < δ → 0 < r →
       (∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) Ω) → (∀ n, MapsTo (u n) Ω K) →
       (∀ n, ContinuousOn (ω.floerEnergyDensity Ks Kt (u n)) Ω) →
-      (∀ n, IntegrableOn (ω.floerEnergyDensity Ks Kt (u n)) Ω) →
       (∀ n, ∀ y ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (u n y))
         (ω.perturbedMFDeriv Ks Kt (u n) y).toLinearMap) →
       (∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z₀ ε ∩ Ω, ω.floerEnergyDensity Ks Kt (u n) y) →
@@ -357,15 +356,21 @@ theorem exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_ofReal_of_t
   obtain ⟨κ, hκ, hbub⟩ :=
     hω.exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_of_concentration hK he
       he_inj hJ hXs hXt hJt hc hJc hBs hBt hJ₀
-  refine ⟨κ, hκ, fun z₀ Ω u v δ m r hΩ hΩU hz₀ hδ hr hu huK hcont hint hfl hconc hv hm ↦ ?_⟩
+  refine ⟨κ, hκ, fun z₀ Ω u v δ m r hΩ hΩU hz₀ hδ hr hu huK hcont hfl hconc hv hm ↦ ?_⟩
   obtain ⟨φ, c', ε, w, hφ, hε, hc', hε0, hconv, hw, hwK, hhol, hκw, hwle⟩ :=
     hbub hΩ hΩU hz₀ hδ hu huK hcont hfl hconc
   refine ⟨φ, c', ε, w, hφ, hε, hc', hε0, hconv, hw, hwK, hhol, hκw, ?_⟩
-  -- The energies of the discs about `z₀` along `φ` still converge to `m` plus the punctured
-  -- energy of `v`, which bounds the area of the bubble.
-  exact le_ofReal_of_tendsto_setIntegral_ball hΩ hz₀ hr hv (fun n ↦ hint _)
-    (fun n y hy ↦ floerEnergyDensity_nonneg hω (hJt y (hΩU hy) _) (hfl _ y hy))
-    (hm.mono fun ρ h ↦ h.comp hφ.tendsto_atTop) hwle
+  -- On a disc whose closure lies in `Ω` the energy densities are continuous, hence integrable,
+  -- and nonnegative; their energies along `φ` still converge to `m` plus the punctured energy of
+  -- `v`, which bounds the area of the bubble.
+  obtain ⟨ρ, hρ, hρΩ⟩ := Metric.isOpen_iff.1 hΩ z₀ hz₀
+  have hcl : closedBall z₀ (ρ / 2) ⊆ Ω := (closedBall_subset_ball (half_lt_self hρ)).trans hρΩ
+  exact le_ofReal_of_tendsto_setIntegral_ball isOpen_ball (mem_ball_self (half_pos hρ)) hr hv
+    (fun n ↦ (ContinuousOn.integrableOn_compact (isCompact_closedBall _ _)
+      ((hcont (φ n)).mono hcl)).mono_set ball_subset_closedBall)
+    (fun n y hy ↦ floerEnergyDensity_nonneg hω (hJt y (hΩU (hcl (ball_subset_closedBall hy))) _)
+      (hfl (φ n) y (hcl (ball_subset_closedBall hy))))
+    (hm.mono fun ε hε ↦ hε.comp hφ.tendsto_atTop) hwle
 
 /-- **Quanta and bubbles on closed discs of an open domain, in a closed manifold.** Let `U` be an
 open subset of the domain, and let the structures `J(z, x)` and the Hamiltonian vector fields of
@@ -797,7 +802,7 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_
   obtain ⟨r₀, hr₀, -, hr₀S⟩ :=
     exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hΩ Z.finite_toSet (hZΩ hz)
   exact hbub hΩ hΩD (hZΩ hz) hδ hr₀ (fun n ↦ hu (φ n)) (fun n ↦ huK _) (fun n ↦ hcont _)
-    (fun n ↦ hint _) (fun n ↦ hfl _) (hconc z hz) (hint_v.mono_set hr₀S) (hm z hz)
+    (fun n ↦ hfl _) (hconc z hz) (hint_v.mono_set hr₀S) (hm z hz)
 
 end IsNondegenerate
 
