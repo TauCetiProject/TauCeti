@@ -23,19 +23,12 @@ public section
 
 namespace TauCeti.OneSidedBound.Parameters
 
-/-- The order `q₁(s)` is a multiple of `5040`. A primitive `q₁(s)`-th root therefore gives a
-primitive `5040`-th root by taking the `q₁(s) / 5040`-th power. -/
-theorem dvd_q₁_5040 (P : Parameters) (s : ℕ) : 5040 ∣ P.q₁ s := by
-  rw [q₁_def, towerDeg_def, mul_assoc 3]
-  exact (by decide : 5040 ∣ 18480 * 3).trans
-    (Nat.mul_dvd_mul P.dvd_q₀ (dvd_mul_right 3 _))
-
 /-- Every number field containing a primitive root of the host order has an even number
 of infinite places, independently of the choice of the base quadratic field. -/
 theorem even_card_infinitePlace (P : Parameters) {s : ℕ} {E : Type*} [Field E] [NumberField E]
     {ζ : E} (hζ : IsPrimitiveRoot ζ (P.q₁ s)) :
     Even (Fintype.card (NumberField.InfinitePlace E)) := by
-  have hdvd : 8 ∣ P.q₁ s := (by decide : 8 ∣ 5040).trans (P.dvd_q₁_5040 s)
+  have hdvd : 8 ∣ P.q₁ s := (by decide : 8 ∣ 5040).trans (P.five_thousand_forty_dvd_q₁ s)
   have h₈ := hζ.pow (P.q₁_pos s) (Nat.div_mul_cancel hdvd).symm
   rw [h₈.card_infinitePlace_eq_totient_div_two_mul_finrank (by decide)]
   have hφ : Nat.totient 8 = 4 := by
