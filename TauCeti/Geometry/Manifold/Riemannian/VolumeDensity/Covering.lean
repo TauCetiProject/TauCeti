@@ -301,8 +301,9 @@ theorem range_normalizedPullbackLp_eq_invariants (hq : IsQuotientCoveringMap q G
       (lpKoopman 𝕜 F p (riemannianVolume I M)
         (hq.measurePreserving_smul_riemannianVolume hinner)).invariants := by
   ext f
-  rw [mem_invariants_lpKoopman_iff, ← hq.mem_range_normalizedPullbackLp_iff (𝕜 := 𝕜) hinner]
-  rfl
+  rw [LinearMap.mem_range, mem_invariants_lpKoopman_iff,
+    ← hq.mem_range_normalizedPullbackLp_iff (𝕜 := 𝕜) hinner, Set.mem_range]
+  simp only [LinearIsometry.coe_toLinearMap]
 
 /-- **Deck invariance in `Lᵖ`.** The normalized pullback of `f ∈ Lᵖ(N)` is invariant under
 composition with the translation by every `g : G`. -/
