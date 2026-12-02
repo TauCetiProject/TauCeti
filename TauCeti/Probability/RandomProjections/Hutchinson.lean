@@ -14,7 +14,7 @@ import TauCeti.Analysis.Matrix.DotProduct
 /-!
 # Hutchinson variance for random signs
 
-For symmetric matrices, `iIndepFun.variance_rademacher_quadraticForm` computes the
+For symmetric matrices, `iIndepFun.variance_dotProduct_mulVec_rademacherMeasure` computes the
 variance of the trace estimator for independent coordinates with law `rademacherMeasure`.
 It uses `iIndepFun.integral_norm_sum_mul_star_mul_sq_of_distinct_unordered_pairs`.
 
@@ -37,7 +37,7 @@ variable {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {z : Ω → ι �
 
 /-- For symmetric `A`, Hutchinson's trace estimator with independent Rademacher coordinates
 has variance twice the sum of the squares of the off-diagonal entries (Avron–Toledo, Lemma 1). -/
-theorem variance_rademacher_quadraticForm [Fintype ι]
+theorem variance_dotProduct_mulVec_rademacherMeasure [Fintype ι]
     (hind : iIndepFun (fun i ω ↦ z ω i) μ)
     (hz : ∀ i, HasLaw (fun ω ↦ z ω i) rademacherMeasure μ)
     {A : Matrix ι ι ℝ} (hA : A.IsSymm) :
