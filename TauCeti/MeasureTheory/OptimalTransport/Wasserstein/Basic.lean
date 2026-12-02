@@ -79,6 +79,8 @@ gluing lemma consumes.
   other;
 * `TauCeti.wassersteinEDist_mono_exponent` — monotonicity in `p` when the first marginal is a
   probability measure;
+* `TauCeti.wassersteinEDist_le_ediam` — for a jointly measurable ground distance, the diameter of
+  the space bounds the Wasserstein distance between probability measures, for every exponent;
 * `TauCeti.wassersteinEDist_dirac_left`, `TauCeti.wassersteinEDist_dirac_right` and
   `TauCeti.wassersteinEDist_dirac_dirac` — the unique-coupling identity
   `W_p (δ_x, ν) = ‖edist x ·‖_{L^p (ν)}`, its mirror image, and the two-Dirac value `edist x y`;
@@ -677,6 +679,18 @@ theorem hasFiniteMoment_dirac [OpensMeasurableSpace X] (p : ℝ≥0∞) (x : X) 
     measurable_edist_right.aestronglyMeasurable ENNReal.zero_ne_top ?_⟩
   filter_upwards [ae_eq_dirac' (a := x) (measurable_edist_right (x := x))] with y hy
   simp only [eNorm_eq_self, hy, Function.const_apply, edist_self, le_refl]
+
+/-- For a jointly measurable ground distance, the Wasserstein distance between two probability
+measures is at most the diameter of the space, for every exponent: the product coupling moves no
+point by more than the diameter. -/
+theorem wassersteinEDist_le_ediam (hd : Measurable fun z : X × X ↦ edist z.1 z.2) (p : ℝ≥0∞)
+    (μ ν : Measure X) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
+    wassersteinEDist p μ ν ≤ Metric.ediam (univ : Set X) := by
+  refine (wassersteinEDist_le (isCoupling_prod μ ν) p).trans ?_
+  refine (eLpNorm_le_of_ae_eNorm_bound (C := Metric.ediam (univ : Set X)) hd.aestronglyMeasurable
+    (.of_forall fun z ↦ ?_)).trans (by simp)
+  rw [eNorm_eq_self]
+  exact Metric.edist_le_ediam_of_mem (mem_univ _) (mem_univ _)
 
 end EMetricMoment
 
