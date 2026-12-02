@@ -93,8 +93,9 @@ Agmon's device of an extra variable applies in the whole-space estimate with a z
   coefficients and right side the extension by zero of `ζ f + ∑ᵢⱼ aᵢⱼ Tᵢⱼ`.
 * **The half-space estimate.** The `W^{2,p}` estimate up to a flat boundary for coefficients of
   small mean oscillation (`TauCeti.PDE.exists_eLpNorm_iteratedGradient_le_of_setAverage_inter_le`)
-  bounds `D²(ζ u)` by that right side, and `ζ D²u = D²(ζ u) - T`. The range `2 < p < ∞` is that of
-  the half-space estimate.
+  bounds `D²(ζ u)` by that right side, and `ζ D²u = D²(ζ u) - T`. The half-space estimate holds
+  for every `1 < p < ∞`; here it is applied with `s = 2`, to the extension of `ζ u` in
+  `W^{2,2}(H)`, which uses `2 ≤ p`.
 
 ## References
 
@@ -241,7 +242,8 @@ private theorem exists_lpNorm_iteratedGradient_inter_ball_le_of_setAverage_le {p
         lpNorm (Wkp.iteratedGradient 1 w) p (volume.restrict ((Omega : Set E) ∩ ball x₀ R)) ≤
           C * lpNorm F p (volume.restrict ((Omega : Set E) ∩ ball x₀ R)) := by
   obtain ⟨C, δ, hδ, hSMO⟩ :=
-    exists_eLpNorm_iteratedGradient_le_of_setAverage_inter_le (n := n) hp hp_top lam Lam
+    exists_eLpNorm_iteratedGradient_le_of_setAverage_inter_le (n := n) (s := 2)
+      (ENNReal.one_lt_two.trans hp) hp_top ENNReal.one_lt_two ENNReal.ofNat_ne_top lam Lam
   refine ⟨C, δ / 2, half_pos hδ, fun {a} ham hell hosc {H ν c₀} hν hH {Omega x₀ R} hΩH
     {K} hK hKB w hw0 hwK {F} hF hwF => ?_⟩
   set S : Set E := (Omega : Set E) ∩ ball x₀ R with hSdef
