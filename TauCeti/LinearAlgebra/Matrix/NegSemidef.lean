@@ -266,13 +266,13 @@ theorem dotProduct_map_intCast_mulVec_nonpos_of_mulVec_eq_zero [LinearOrder K] [
     sum_nonneg fun i _ ↦ sum_nonneg fun j _ ↦ mul_sq_sub_nonneg (A := A.map Int.cast)
       (fun i j hij ↦ Int.cast_nonneg (hnonneg i j hij)) (m := fun i ↦ (m i : K))
       (fun i ↦ Int.cast_nonneg (hm i).le) y i j
-  have hscaled : (∏ k, m k) ^ 2 • (x ⬝ᵥ A.map (Int.cast : ℤ → K) *ᵥ x) ≤ 0 := by
-    by_contra! hpos
-    have h2 := add_pos hpos hpos
-    rw [← two_mul, h] at h2
-    exact (neg_nonpos.mpr hsum).not_gt h2
-  by_contra! hpos
-  exact hscaled.not_gt (zsmul_pos hpos (pow_pos (prod_pos fun k _ ↦ hm k) 2))
+  -- The integer `2 (∏ₖ mₖ)²` is positive, and a positive integer multiple of a positive element of
+  -- an ordered ring is positive, so this factor cancels without strictness of the order.
+  have hpos : (0 : ℤ) < 2 * (∏ k, m k) ^ 2 :=
+    mul_pos two_pos (pow_pos (prod_pos fun k _ ↦ hm k) 2)
+  refine (smul_nonpos_iff_nonpos_of_pos_left hpos).mp ?_
+  rw [mul_smul, two_smul, ← two_mul, h]
+  exact neg_nonpos.mpr hsum
 
 /-- Let `A` be a symmetric integer matrix with nonnegative off-diagonal entries and connected
 positive-entry graph, killing a vector `m` with positive entries. Then over every ring with a
