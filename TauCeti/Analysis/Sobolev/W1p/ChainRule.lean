@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.Local.Approximation
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 public import TauCeti.MeasureTheory.Function.Lp.L1Convergence
+public import TauCeti.MeasureTheory.Function.Lp.Order
 public import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 
 import Mathlib.Analysis.Calculus.MeanValue
@@ -74,7 +75,9 @@ by approximation, and the *order* of the two limits matters.
   level, assuming its value is globally in `Lᵖ`.
 * `TauCeti.W1p.posPartAbove`: the shifted truncation `(u - k)⁺` for `k ≥ 0`, and
   `TauCeti.W1p.posPartAbove_posPartAbove`: truncating twice adds the levels, and
-  `TauCeti.W1p.value_posPartAbove_nonneg_ae`: the truncation is nonnegative.
+  `TauCeti.W1p.value_posPartAbove_nonneg_ae`: the truncation is nonnegative, and
+  `TauCeti.W1p.value_posPartAbove`: its value is the `Lᵖ` truncation
+  `MeasureTheory.Lp.posPartAbove` of the value of `u`.
 * `TauCeti.W1p.posPart`: the positive part `u⁺` as an element of `W^{1,p}(Ω)`, with its value
   `TauCeti.W1p.value_posPart`, its nonnegativity `TauCeti.W1p.value_posPart_nonneg_ae` and its
   weak gradient `TauCeti.W1p.gradient_posPart_ae`.
@@ -818,6 +821,14 @@ theorem W1p.value_posPartAbove_ae (hp : p ≠ ∞) {k : ℝ} (hk : 0 ≤ k)
     ⇑(W1p.value (W1p.posPartAbove hp hk u)) =ᵐ[mu.restrict Omega]
       fun x => max (W1p.value u x - k) 0 := by
   exact W1p.value_posPartAboveOfMemLp_ae hp k u (W1p.memLp_posPartAbove hk u)
+
+/-- The value of `(u - k)⁺` is the `Lᵖ` truncation of the value of `u` above `k`. -/
+theorem W1p.value_posPartAbove (hp : p ≠ ∞) {k : ℝ} (hk : 0 ≤ k) (u : W1p mu Omega p) :
+    W1p.value (W1p.posPartAbove hp hk u) = Lp.posPartAbove hk (W1p.value u) := by
+  refine Lp.ext ?_
+  filter_upwards [W1p.value_posPartAbove_ae hp hk u, Lp.coeFn_posPartAbove hk (W1p.value u)]
+    with x h₁ h₂
+  rw [h₁, h₂]
 
 /-- The truncation `(u - k)⁺` is nonnegative almost everywhere. -/
 theorem W1p.value_posPartAbove_nonneg_ae (hp : p ≠ ∞) {k : ℝ} (hk : 0 ≤ k)
