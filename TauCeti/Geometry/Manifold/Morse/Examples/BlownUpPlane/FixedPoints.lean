@@ -124,13 +124,10 @@ theorem isClosed_projectiveBlownUpPlane : IsClosed projectiveBlownUpPlane := by
     continuous_subtypeVal.comp continuous_fst
   have h₂ : Continuous fun p : {v : Fin 3 → ℂ // v ≠ 0} × {w : Fin 2 → ℂ // w ≠ 0} ↦ p.2.val :=
     continuous_subtypeVal.comp continuous_snd
-  convert (isClosed_eq (((continuous_apply 0).comp h₁).mul ((continuous_apply 1).comp h₂))
-    (((continuous_apply 2).comp h₁).mul ((continuous_apply 0).comp h₂)) :
-    IsClosed {p : {v : Fin 3 → ℂ // v ≠ 0} × {w : Fin 2 → ℂ // w ≠ 0} |
-      p.1.val 0 * p.2.val 1 = p.1.val 2 * p.2.val 0}) using 1
+  convert isClosed_eq (((continuous_apply 0).comp h₁).mul ((continuous_apply 1).comp h₂))
+    (((continuous_apply 2).comp h₁).mul ((continuous_apply 0).comp h₂)) using 1
   ext ⟨⟨v, hv⟩, ⟨w, hw⟩⟩
-  simp only [mem_preimage, Prod.map_apply, mk'_eq_mk, mk_mem_projectiveBlownUpPlane_iff,
-    mem_blownUpPlane_iff, mem_ofPred_eq, ne_eq, hv, hw, not_false_eq_true, true_and]
+  simp [mem_blownUpPlane_iff, hv, hw]
 
 /-- **The blown-up plane is compact**, as a closed subset of the compact space `ℂP² × ℂP¹`. -/
 theorem isCompact_projectiveBlownUpPlane : IsCompact projectiveBlownUpPlane :=
@@ -303,17 +300,12 @@ private theorem eq_zero_of_smul_eq_quarterTurn {z : Fin 3 → ℂ} {a : ℂ}
   have h₂ : (a + I) * z 2 = 0 := by linear_combination e₂
   rcases mul_eq_zero.1 h₀ with ha | h₀
   · rw [sub_eq_zero.1 ha] at h₁ h₂
-    have : I - 1 ≠ 0 := fun h ↦ by simpa using congrArg re h
-    have : I + I ≠ 0 := by rw [← two_mul]; exact mul_ne_zero two_ne_zero I_ne_zero
-    exact Or.inl ⟨(mul_eq_zero.1 h₁).resolve_left ‹I - 1 ≠ 0›,
-      (mul_eq_zero.1 h₂).resolve_left ‹I + I ≠ 0›⟩
+    exact Or.inl ⟨(mul_eq_zero.1 h₁).resolve_left (by norm_num [Complex.ext_iff]),
+      (mul_eq_zero.1 h₂).resolve_left (by norm_num [Complex.ext_iff])⟩
   rcases mul_eq_zero.1 h₁ with ha | h₁
   · rw [sub_eq_zero.1 ha] at h₂
-    have : (1 : ℂ) + I ≠ 0 := by
-      intro h
-      have := congrArg re h
-      simp at this
-    exact Or.inr (Or.inl ⟨h₀, (mul_eq_zero.1 h₂).resolve_left this⟩)
+    exact Or.inr
+      (Or.inl ⟨h₀, (mul_eq_zero.1 h₂).resolve_left (by norm_num [Complex.ext_iff])⟩)
   · exact Or.inr (Or.inr ⟨h₀, h₁⟩)
 
 /-- A vector of `ℂ²` spanning a line fixed by the quarter turn `diag(i, -i)` has a single nonzero
@@ -326,8 +318,7 @@ private theorem eq_zero_of_smul_eq_quarterTurn' {w : Fin 2 → ℂ} {b : ℂ}
   have h₁ : (b + I) * w 1 = 0 := by linear_combination e₁
   rcases mul_eq_zero.1 h₀ with hb | h₀
   · rw [sub_eq_zero.1 hb] at h₁
-    have : I + I ≠ 0 := by rw [← two_mul]; exact mul_ne_zero two_ne_zero I_ne_zero
-    exact Or.inr ((mul_eq_zero.1 h₁).resolve_left this)
+    exact Or.inr ((mul_eq_zero.1 h₁).resolve_left (by norm_num [Complex.ext_iff]))
   · exact Or.inl h₀
 
 /-- **The quarter turn already has only the four fixed points.** A point of the blown-up plane is
@@ -418,7 +409,7 @@ private noncomputable def lineEmbedding : (Fin 2 → ℂ) →ₗ[ℂ] Fin 3 → 
 
 private theorem lineEmbedding_apply (w : Fin 2 → ℂ) : lineEmbedding w = ![w 0, 0, w 1] := by
   funext i
-  fin_cases i <;> rfl
+  fin_cases i <;> simp [lineEmbedding, LinearMap.pi_apply]
 
 private theorem injective_lineEmbedding : Injective lineEmbedding := fun u v h ↦ by
   rw [lineEmbedding_apply, lineEmbedding_apply] at h
