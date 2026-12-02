@@ -84,24 +84,12 @@ private noncomputable def hodgeTateMaps.restrictScalarsTensorAction (u : ℤ) :
           Algebra.compHom_algebraMap_apply, Module.algebraMap_end_apply]
         simp only [Submodule.coe_smul_of_tower, LinearMap.smul_apply, Algebra.smul_def,
           Algebra.algebraMap_self, RingHomCompTriple.comp_apply] }
-  let liftHom := Algebra.TensorProduct.lift
-    ((Algebra.ofId (PadicAlgCl p)
-      (Module.End (PadicAlgCl p) (hodgeTateMaps j (ρ.restrictScalars R₀) γ₀ u))).restrictScalars R₀)
-    toEnd fun a r ↦ LinearMap.ext fun f ↦ by
-      simp [AlgHom.restrictScalars_apply, Module.algebraMap_end_apply]
-  { toRingHom := liftHom.toRingHom
-    commutes' := fun a ↦ by
-      rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
-      exact (Algebra.TensorProduct.lift_tmul _ _ _ a 1).trans (by
-        simp [AlgHom.restrictScalars_apply]) }
+  AlgHom.liftEquiv R₀ (PadicAlgCl p) R _ toEnd
 
 private theorem hodgeTateMaps.restrictScalarsTensorAction_tmul (u : ℤ) (a : PadicAlgCl p) (r : R) :
     hodgeTateMaps.restrictScalarsTensorAction (R₀ := R₀) (j := j) (ρ := ρ) (γ₀ := γ₀) u
       (a ⊗ₜ[R₀] r) = a • hodgeTateMaps.restrictScalarsPrecomp (R₀ := R₀) u r := by
-  ext f t
-  simp only [hodgeTateMaps.restrictScalarsTensorAction, AlgHom.coe_mk, AlgHom.toRingHom_eq_coe,
-    RingHom.coe_coe, LinearMap.smul_apply]
-  rfl
+  simp [hodgeTateMaps.restrictScalarsTensorAction, AlgHom.liftEquiv_tmul]
 
 end TensorAction
 
