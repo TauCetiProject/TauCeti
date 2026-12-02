@@ -54,7 +54,7 @@ so `eulerianNumber 0 0 = 1` and `eulerianNumber 0 (q + 1) = 0`; for `1 ≤ n ≤
   `A(n + 1, q + 1) = (q + 2) * A(n, q + 1) + (n - q) * A(n, q)`.
 * `TauCeti.add_one_pow_eq_sum_eulerianNumber_mul_choose` — Worpitzky's identity
   `(q + 1) ^ n = ∑ j ∈ Finset.range (q + 1), A(n, j) * Nat.choose (n + q - j) n`.
-* `TauCeti.eulerianNumber_one_right`, `TauCeti.eulerianNumber_one_add_add_one` —
+* `TauCeti.eulerianNumber_one_right`, `TauCeti.eulerianNumber_one_right_add_add_one` —
   `A(n, 1) = 2 ^ n - n - 1`.
 * `TauCeti.cast_eulerianNumber_eq_sum` — the alternating-sum formula
   `A(n, q) = ∑ j ∈ Finset.range (q + 1), (-1) ^ j * Nat.choose (n + 1) j * (q + 1 - j) ^ n`
@@ -647,7 +647,7 @@ theorem eulerianNumber_one_right (n : ℕ) : eulerianNumber n 1 = 2 ^ n - n - 1 
   rw [h1, Nat.sub_sub]
 
 /-- The closed form of `A(n, 1)` without truncated subtraction: `A(n, 1) + n + 1 = 2 ^ n`. -/
-theorem eulerianNumber_one_add_add_one (n : ℕ) : eulerianNumber n 1 + n + 1 = 2 ^ n := by
+theorem eulerianNumber_one_right_add_add_one (n : ℕ) : eulerianNumber n 1 + n + 1 = 2 ^ n := by
   have h : n + 1 ≤ 2 ^ n := Nat.lt_two_pow_self
   rw [eulerianNumber_one_right]
   omega

@@ -24,28 +24,33 @@ proves the following explicit inequalities between `n` and `A₁, …, A₇`:
   for `n ≥ 2`, and `100 A₆ < (A₂ - 1)²` for `n ≥ 4`;
 * `(n - 1) A₁ / 2 + 4 A₃ / A₁ + 1 + √(2 A₅) + 1 < A₂` for `n ≥ 5`.
 
-In particular all of them hold for `n ≥ 8`; each range is the exact range of validity except that
-of `247 ≤ A₁`, which is the first `n` with `A(n, 1) ≥ 247`. These are the comparisons between
-Eulerian numbers that Lawrence and Sawin use, without proof, in their exclusion of exterior-power
-realizations of an Eulerian row (Appendix B, Lemmas B.11–B.31). Statements with a quotient are
-stated with the denominator cleared, in `ℕ`; the one statement with a square root is stated in `ℝ`.
+In particular all of them hold for `n ≥ 8`; each range is the exact range of validity except two:
+that of `247 ≤ A₁`, which is the first `n` with `A(n, 1) ≥ 247`, and that of `9 (n - 1) ≤ A₁`,
+which fails for `2 ≤ n ≤ 5` but also holds trivially for `n ≤ 1`, where `n - 1 = 0`. These are
+the comparisons between Eulerian numbers that Lawrence and Sawin use, without proof, in their
+exclusion of exterior-power realizations of an Eulerian row (Appendix B, Lemmas B.11–B.31).
+Statements with a quotient are stated with the denominator cleared, in `ℕ`; the one statement
+with a square root is stated in `ℝ`.
 
 ## Main results
 
-* `TauCeti.sq_sub_one_lt_two_mul_eulerianNumber_one_sub_one`,
-  `TauCeti.mul_sub_one_lt_eulerianNumber_one_sub_one`,
-  `TauCeti.mul_sub_one_le_eulerianNumber_one`, `TauCeti.le_eulerianNumber_one`:
+All declarations are in the namespace `TauCeti`.
+
+* `sq_sub_one_lt_two_mul_eulerianNumber_one_right_sub_one`,
+  `mul_sub_one_lt_eulerianNumber_one_right_sub_one`,
+  `mul_sub_one_le_eulerianNumber_one_right`, `le_eulerianNumber_one_right`:
   comparisons of `A₁` with `n`.
-* `TauCeti.mul_eulerianNumber_two_lt_mul_sq_eulerianNumber_one_sub_one`,
-  `TauCeti.mul_eulerianNumber_two_lt_sq_eulerianNumber_one`,
-  `TauCeti.add_mul_eulerianNumber_one_lt_two_mul_eulerianNumber_two`: comparisons of `A₂`
-  with `A₁`.
-* `TauCeti.mul_eulerianNumber_four_lt_pow_eulerianNumber_one_sub_one`,
-  `TauCeti.mul_eulerianNumber_five_lt_pow_eulerianNumber_one`,
-  `TauCeti.mul_eulerianNumber_four_lt_sq_eulerianNumber_one_mul_eulerianNumber_two`,
-  `TauCeti.mul_eulerianNumber_six_lt_sq_eulerianNumber_two_sub_one`,
-  `TauCeti.mul_eulerianNumber_seven_lt_pow_eulerianNumber_one`: upper bounds on `A₄, …, A₇`.
-* `TauCeti.sub_one_mul_eulerianNumber_one_div_two_add_sqrt_lt_eulerianNumber_two`: the
+* `mul_eulerianNumber_two_right_lt_mul_sq_eulerianNumber_one_right_sub_one`,
+  `mul_eulerianNumber_two_right_lt_sq_eulerianNumber_one_right`,
+  `add_mul_eulerianNumber_one_right_lt_two_mul_eulerianNumber_two_right`: comparisons of
+  `A₂` with `A₁`.
+* `mul_eulerianNumber_four_right_lt_pow_eulerianNumber_one_right_sub_one`,
+  `mul_eulerianNumber_five_right_lt_pow_eulerianNumber_one_right`,
+  `mul_eulerianNumber_four_right_lt_sq_eulerianNumber_one_right_mul_eulerianNumber_two_right`,
+  `mul_eulerianNumber_six_right_lt_sq_eulerianNumber_two_right_sub_one`,
+  `mul_eulerianNumber_seven_right_lt_pow_eulerianNumber_one_right`: upper bounds on
+  `A₄, …, A₇`.
+* `sub_one_mul_eulerianNumber_one_right_div_two_add_sqrt_lt_eulerianNumber_two_right`: the
   comparison with `√(2 A₅)`.
 
 ## Implementation notes
@@ -94,20 +99,35 @@ private lemma mul_five_pow_le_three_mul_two_pow_mul_three_pow {n : ℕ} (hn : 5 
     rw [pow_succ, pow_succ, pow_succ]
     nlinarith
 
+/-- A strict comparison `c aᵏ < d bᵏ` with `a ≤ b` and `0 < b` persists for all larger exponents. -/
+private lemma mul_pow_lt_mul_pow_of_le {a b c d k m : ℕ} (hab : a ≤ b) (hb : 0 < b) (hk : k ≤ m)
+    (h : c * a ^ k < d * b ^ k) : c * a ^ m < d * b ^ m := by
+  induction m, hk using Nat.le_induction with
+  | base => exact h
+  | succ m _ ih =>
+    rw [pow_succ, pow_succ, ← mul_assoc, ← mul_assoc]
+    exact (Nat.mul_le_mul_left _ hab).trans_lt (Nat.mul_lt_mul_of_pos_right ih hb)
+
 /-! ### Bounds on `A₁` and `A₂` for large `n` -/
 
 /-- `7 · 2ⁿ ≤ 8 (A₁ - 1)` for `n ≥ 6`. -/
-private lemma seven_mul_two_pow_le_eight_mul_eulerianNumber_one_sub_one {n : ℕ} (hn : 6 ≤ n) :
+private lemma seven_mul_two_pow_le_eight_mul_eulerianNumber_one_right_sub_one {n : ℕ} (hn : 6 ≤ n) :
     7 * 2 ^ n ≤ 8 * (eulerianNumber n 1 - 1) := by
   have h2 : 8 * (n + 2) ≤ 2 ^ n := by
     induction n, hn using Nat.le_induction with
     | base => norm_num
     | succ m _ ih => rw [pow_succ]; omega
-  have h1 := eulerianNumber_one_add_add_one n
+  have h1 := eulerianNumber_one_right_add_add_one n
+  omega
+
+/-- `7 · 2ⁿ ≤ 8 A₁` for `n ≥ 6`. -/
+private lemma seven_mul_two_pow_le_eight_mul_eulerianNumber_one_right {n : ℕ} (hn : 6 ≤ n) :
+    7 * 2 ^ n ≤ 8 * eulerianNumber n 1 := by
+  have := seven_mul_two_pow_le_eight_mul_eulerianNumber_one_right_sub_one hn
   omega
 
 /-- `7 · 3ⁿ ≤ 8 A₂` for `n ≥ 12`. -/
-private lemma seven_mul_three_pow_le_eight_mul_eulerianNumber_two {n : ℕ} (hn : 12 ≤ n) :
+private lemma seven_mul_three_pow_le_eight_mul_eulerianNumber_two_right {n : ℕ} (hn : 12 ≤ n) :
     7 * 3 ^ n ≤ 8 * eulerianNumber n 2 := by
   have h1 := add_one_pow_le_add_eulerianNumber n 2
   have h2 := eight_mul_add_one_mul_two_pow_le_three_pow hn
@@ -118,7 +138,7 @@ private lemma seven_mul_three_pow_le_eight_mul_eulerianNumber_two {n : ℕ} (hn 
 
 /-- `(n - 1)² / 2 < A(n, 1) - 1` for `n ≥ 3`, with the denominator cleared. It fails at
 `n = 2`. -/
-theorem sq_sub_one_lt_two_mul_eulerianNumber_one_sub_one {n : ℕ} (hn : 3 ≤ n) :
+theorem sq_sub_one_lt_two_mul_eulerianNumber_one_right_sub_one {n : ℕ} (hn : 3 ≤ n) :
     (n - 1) ^ 2 < 2 * (eulerianNumber n 1 - 1) := by
   rcases le_or_gt n 4 with h | h
   · rw [eulerianNumber_one_right]
@@ -129,7 +149,7 @@ theorem sq_sub_one_lt_two_mul_eulerianNumber_one_sub_one {n : ℕ} (hn : 3 ≤ n
     induction n, hn using Nat.le_induction with
     | base => norm_num
     | succ m hm ih => rw [pow_succ 2]; nlinarith
-  have h1 := eulerianNumber_one_add_add_one n
+  have h1 := eulerianNumber_one_right_add_add_one n
   have h3 : (n - 1) ^ 2 + 2 * n = n ^ 2 + 1 := by
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
     simp only [Nat.add_sub_cancel]
@@ -137,86 +157,79 @@ theorem sq_sub_one_lt_two_mul_eulerianNumber_one_sub_one {n : ℕ} (hn : 3 ≤ n
   omega
 
 /-- `6 (n - 1) < A(n, 1) - 1` for `n ≥ 5`. -/
-theorem mul_sub_one_lt_eulerianNumber_one_sub_one {n : ℕ} (hn : 5 ≤ n) :
+theorem mul_sub_one_lt_eulerianNumber_one_right_sub_one {n : ℕ} (hn : 5 ≤ n) :
     6 * (n - 1) < eulerianNumber n 1 - 1 := by
   have h2 : 7 * n < 2 ^ n + 4 := by
     induction n, hn using Nat.le_induction with
     | base => norm_num
     | succ m hm ih => rw [pow_succ]; omega
-  have h1 := eulerianNumber_one_add_add_one n
+  have h1 := eulerianNumber_one_right_add_add_one n
   omega
 
-/-- `9 (n - 1) ≤ A(n, 1)` for `n ≥ 6`. -/
-theorem mul_sub_one_le_eulerianNumber_one {n : ℕ} (hn : 6 ≤ n) :
+/-- `9 (n - 1) ≤ A(n, 1)` for `n ≥ 6`. It fails for `2 ≤ n ≤ 5` and holds trivially for
+`n ≤ 1`. -/
+theorem mul_sub_one_le_eulerianNumber_one_right {n : ℕ} (hn : 6 ≤ n) :
     9 * (n - 1) ≤ eulerianNumber n 1 := by
   have h2 : 10 * n ≤ 2 ^ n + 8 := by
     induction n, hn using Nat.le_induction with
     | base => norm_num
     | succ m hm ih => rw [pow_succ]; omega
-  have h1 := eulerianNumber_one_add_add_one n
+  have h1 := eulerianNumber_one_right_add_add_one n
   omega
 
 /-- `247 ≤ A(n, 1)` for `n ≥ 8`, with equality at `n = 8`. -/
-theorem le_eulerianNumber_one {n : ℕ} (hn : 8 ≤ n) : 247 ≤ eulerianNumber n 1 := by
+theorem le_eulerianNumber_one_right {n : ℕ} (hn : 8 ≤ n) : 247 ≤ eulerianNumber n 1 := by
   have h2 : n + 248 ≤ 2 ^ n := by
     induction n, hn using Nat.le_induction with
     | base => norm_num
     | succ m hm ih => rw [pow_succ]; omega
-  have h1 := eulerianNumber_one_add_add_one n
+  have h1 := eulerianNumber_one_right_add_add_one n
   omega
 
 /-! ### Comparisons of `A₂` with `A₁` -/
 
 /-- `28 A(n, 2) < 3 (A(n, 1) - 1)²` for `n ≥ 5`. -/
-theorem mul_eulerianNumber_two_lt_mul_sq_eulerianNumber_one_sub_one {n : ℕ} (hn : 5 ≤ n) :
+theorem mul_eulerianNumber_two_right_lt_mul_sq_eulerianNumber_one_right_sub_one {n : ℕ}
+    (hn : 5 ≤ n) :
     28 * eulerianNumber n 2 < 3 * (eulerianNumber n 1 - 1) ^ 2 := by
   rcases le_or_gt n 8 with h | h
   · have h1 : 1 ≤ eulerianNumber n 1 := eulerianNumber_pos_of_lt (by omega)
     zify [h1]
     rw [cast_eulerianNumber_eq_sum, cast_eulerianNumber_eq_sum]
     interval_cases n <;> norm_num [sum_range_succ, Nat.choose_eq_descFactorial_div_factorial]
-  · have hb := seven_mul_two_pow_le_eight_mul_eulerianNumber_one_sub_one (n := n) (by omega)
+  · have hb := seven_mul_two_pow_le_eight_mul_eulerianNumber_one_right_sub_one (n := n) (by omega)
     have hA := eulerianNumber_le_add_one_pow n 2
-    have hP : ∀ m, 9 ≤ m → 1792 * 3 ^ m < 147 * (2 ^ m * 2 ^ m) := by
-      intro m hm
+    have hP : 1792 * 3 ^ n < 147 * (2 ^ n * 2 ^ n) := by
       rw [← mul_pow]
-      induction m, hm using Nat.le_induction with
-      | base => norm_num
-      | succ m _ ih => rw [pow_succ, pow_succ]; omega
+      exact mul_pow_lt_mul_pow_of_le (k := 9) (by norm_num) (by norm_num) h (by norm_num)
     have hsq := Nat.mul_le_mul hb hb
-    have := hP n h
     norm_num at hA
     nlinarith
 
 /-- `10 A(n, 2) < A(n, 1)²` for `n ≥ 2`. -/
-theorem mul_eulerianNumber_two_lt_sq_eulerianNumber_one {n : ℕ} (hn : 2 ≤ n) :
+theorem mul_eulerianNumber_two_right_lt_sq_eulerianNumber_one_right {n : ℕ} (hn : 2 ≤ n) :
     10 * eulerianNumber n 2 < eulerianNumber n 1 ^ 2 := by
   rcases le_or_gt n 8 with h | h
   · zify
     rw [cast_eulerianNumber_eq_sum, cast_eulerianNumber_eq_sum]
     interval_cases n <;> norm_num [sum_range_succ, Nat.choose_eq_descFactorial_div_factorial]
-  · have hb := seven_mul_two_pow_le_eight_mul_eulerianNumber_one_sub_one (n := n) (by omega)
+  · have hb' := seven_mul_two_pow_le_eight_mul_eulerianNumber_one_right (n := n) (by omega)
     have hA := eulerianNumber_le_add_one_pow n 2
-    have hP : ∀ m, 9 ≤ m → 640 * 3 ^ m < 49 * (2 ^ m * 2 ^ m) := by
-      intro m hm
+    have hP : 640 * 3 ^ n < 49 * (2 ^ n * 2 ^ n) := by
       rw [← mul_pow]
-      induction m, hm using Nat.le_induction with
-      | base => norm_num
-      | succ m _ ih => rw [pow_succ, pow_succ]; omega
-    have hb' : 7 * 2 ^ n ≤ 8 * eulerianNumber n 1 := by omega
+      exact mul_pow_lt_mul_pow_of_le (k := 9) (by norm_num) (by norm_num) h (by norm_num)
     have hsq := Nat.mul_le_mul hb' hb'
-    have := hP n h
     norm_num at hA
     nlinarith
 
 /-- `n + 1 + (n - 1) A(n, 1) / 2 < A(n, 2)` for `n ≥ 5`, with the denominator cleared. -/
-theorem add_mul_eulerianNumber_one_lt_two_mul_eulerianNumber_two {n : ℕ} (hn : 5 ≤ n) :
+theorem add_mul_eulerianNumber_one_right_lt_two_mul_eulerianNumber_two_right {n : ℕ} (hn : 5 ≤ n) :
     2 * (n + 1) + (n - 1) * eulerianNumber n 1 < 2 * eulerianNumber n 2 := by
   rcases le_or_gt n 11 with h | h
   · zify [show 1 ≤ n by omega]
     rw [cast_eulerianNumber_eq_sum, cast_eulerianNumber_eq_sum]
     interval_cases n <;> norm_num [sum_range_succ, Nat.choose_eq_descFactorial_div_factorial]
-  · have h1 := eulerianNumber_one_add_add_one n
+  · have h1 := eulerianNumber_one_right_add_add_one n
     have h2 := add_one_pow_le_add_eulerianNumber n 2
     have h3 := eight_mul_add_one_mul_two_pow_le_three_pow (n := n) (by omega)
     have h4 : (n - 1) * eulerianNumber n 1 ≤ (n + 1) * 2 ^ n :=
@@ -228,23 +241,19 @@ theorem add_mul_eulerianNumber_one_lt_two_mul_eulerianNumber_two {n : ℕ} (hn :
 /-! ### Upper bounds on `A₄, …, A₇` -/
 
 /-- `78 n A(n, 4) < (A(n, 1) - 1)³` for `n ≥ 3`. -/
-theorem mul_eulerianNumber_four_lt_pow_eulerianNumber_one_sub_one {n : ℕ} (hn : 3 ≤ n) :
+theorem mul_eulerianNumber_four_right_lt_pow_eulerianNumber_one_right_sub_one {n : ℕ} (hn : 3 ≤ n) :
     78 * n * eulerianNumber n 4 < (eulerianNumber n 1 - 1) ^ 3 := by
   rcases le_or_gt n 20 with h | h
   · have h1 : 1 ≤ eulerianNumber n 1 := eulerianNumber_pos_of_lt (by omega)
     zify [h1]
     rw [cast_eulerianNumber_eq_sum, cast_eulerianNumber_eq_sum]
     interval_cases n <;> norm_num [sum_range_succ, Nat.choose_eq_descFactorial_div_factorial]
-  · have hb := seven_mul_two_pow_le_eight_mul_eulerianNumber_one_sub_one (n := n) (by omega)
+  · have hb := seven_mul_two_pow_le_eight_mul_eulerianNumber_one_right_sub_one (n := n) (by omega)
     have hA := eulerianNumber_le_add_one_pow n 4
     have h5 := mul_five_pow_le_three_mul_two_pow_mul_three_pow (n := n) (by omega)
-    have hP : ∀ m, 21 ≤ m → 119808 * 3 ^ m < 343 * (2 ^ m * 2 ^ m) := by
-      intro m hm
+    have hP' : 119808 * 3 ^ n < 343 * (2 ^ n * 2 ^ n) := by
       rw [← mul_pow]
-      induction m, hm using Nat.le_induction with
-      | base => norm_num
-      | succ m _ ih => rw [pow_succ, pow_succ]; omega
-    have hP' := hP n h
+      exact mul_pow_lt_mul_pow_of_le (k := 21) (by norm_num) (by norm_num) h (by norm_num)
     norm_num at hA
     set X := 2 ^ n
     set Y := 3 ^ n
@@ -260,26 +269,21 @@ theorem mul_eulerianNumber_four_lt_pow_eulerianNumber_one_sub_one {n : ℕ} (hn 
     nlinarith
 
 /-- `341 A(n, 5) < A(n, 1)³` for `n ≥ 2`. -/
-theorem mul_eulerianNumber_five_lt_pow_eulerianNumber_one {n : ℕ} (hn : 2 ≤ n) :
+theorem mul_eulerianNumber_five_right_lt_pow_eulerianNumber_one_right {n : ℕ} (hn : 2 ≤ n) :
     341 * eulerianNumber n 5 < eulerianNumber n 1 ^ 3 := by
   rcases le_or_gt n 21 with h | h
   · zify
     rw [cast_eulerianNumber_eq_sum, cast_eulerianNumber_eq_sum]
     interval_cases n <;> norm_num [sum_range_succ, Nat.choose_eq_descFactorial_div_factorial]
-  · have hb := seven_mul_two_pow_le_eight_mul_eulerianNumber_one_sub_one (n := n) (by omega)
+  · have hb' := seven_mul_two_pow_le_eight_mul_eulerianNumber_one_right (n := n) (by omega)
     have hA := eulerianNumber_le_add_one_pow n 5
-    have hP : ∀ m, 22 ≤ m → 174592 * 3 ^ m < 343 * (2 ^ m * 2 ^ m) := by
-      intro m hm
+    have hP' : 174592 * 3 ^ n < 343 * (2 ^ n * 2 ^ n) := by
       rw [← mul_pow]
-      induction m, hm using Nat.le_induction with
-      | base => norm_num
-      | succ m _ ih => rw [pow_succ, pow_succ]; omega
+      exact mul_pow_lt_mul_pow_of_le (k := 22) (by norm_num) (by norm_num) h (by norm_num)
     have h6 : (5 + 1) ^ n = 2 ^ n * 3 ^ n := by rw [← mul_pow]; norm_num
     rw [h6] at hA
-    have hP' := hP n h
     set X := 2 ^ n
     set Y := 3 ^ n
-    have hb' : 7 * X ≤ 8 * eulerianNumber n 1 := by omega
     have hX : 0 < X := by positivity
     have hcube : 343 * X ^ 3 ≤ 512 * eulerianNumber n 1 ^ 3 := by
       have := Nat.mul_le_mul (Nat.mul_le_mul hb' hb') hb'
@@ -288,15 +292,15 @@ theorem mul_eulerianNumber_five_lt_pow_eulerianNumber_one {n : ℕ} (hn : 2 ≤ 
     nlinarith
 
 /-- `6 n A(n, 4) < A(n, 1)² A(n, 2)` for `n ≥ 3`. -/
-theorem mul_eulerianNumber_four_lt_sq_eulerianNumber_one_mul_eulerianNumber_two {n : ℕ}
-    (hn : 3 ≤ n) :
+theorem mul_eulerianNumber_four_right_lt_sq_eulerianNumber_one_right_mul_eulerianNumber_two_right
+    {n : ℕ} (hn : 3 ≤ n) :
     6 * n * eulerianNumber n 4 < eulerianNumber n 1 ^ 2 * eulerianNumber n 2 := by
   rcases le_or_gt n 11 with h | h
   · zify
     rw [cast_eulerianNumber_eq_sum, cast_eulerianNumber_eq_sum, cast_eulerianNumber_eq_sum]
     interval_cases n <;> norm_num [sum_range_succ, Nat.choose_eq_descFactorial_div_factorial]
-  · have hb := seven_mul_two_pow_le_eight_mul_eulerianNumber_one_sub_one (n := n) (by omega)
-    have hc := seven_mul_three_pow_le_eight_mul_eulerianNumber_two (n := n) (by omega)
+  · have hb' := seven_mul_two_pow_le_eight_mul_eulerianNumber_one_right (n := n) (by omega)
+    have hc := seven_mul_three_pow_le_eight_mul_eulerianNumber_two_right (n := n) (by omega)
     have hA := eulerianNumber_le_add_one_pow n 4
     have h5 := mul_five_pow_le_three_mul_two_pow_mul_three_pow (n := n) (by omega)
     have hX4096 : 4096 ≤ 2 ^ n :=
@@ -304,7 +308,6 @@ theorem mul_eulerianNumber_four_lt_sq_eulerianNumber_one_mul_eulerianNumber_two 
     norm_num at hA
     set X := 2 ^ n
     set Y := 3 ^ n
-    have hb' : 7 * X ≤ 8 * eulerianNumber n 1 := by omega
     have hsq := Nat.mul_le_mul (Nat.mul_le_mul hb' hb') hc
     have hA' : 6 * n * eulerianNumber n 4 ≤ 18 * (X * Y) := by
       have := Nat.mul_le_mul_left (6 * n) hA
@@ -313,44 +316,39 @@ theorem mul_eulerianNumber_four_lt_sq_eulerianNumber_one_mul_eulerianNumber_two 
     nlinarith
 
 /-- `100 A(n, 6) < (A(n, 2) - 1)²` for `n ≥ 4`. -/
-theorem mul_eulerianNumber_six_lt_sq_eulerianNumber_two_sub_one {n : ℕ} (hn : 4 ≤ n) :
+theorem mul_eulerianNumber_six_right_lt_sq_eulerianNumber_two_right_sub_one {n : ℕ} (hn : 4 ≤ n) :
     100 * eulerianNumber n 6 < (eulerianNumber n 2 - 1) ^ 2 := by
   rcases le_or_gt n 20 with h | h
   · have h1 : 1 ≤ eulerianNumber n 2 := eulerianNumber_pos_of_lt (by omega)
     zify [h1]
     rw [cast_eulerianNumber_eq_sum, cast_eulerianNumber_eq_sum]
     interval_cases n <;> norm_num [sum_range_succ, Nat.choose_eq_descFactorial_div_factorial]
-  · have hc := seven_mul_three_pow_le_eight_mul_eulerianNumber_two (n := n) (by omega)
+  · have hc := seven_mul_three_pow_le_eight_mul_eulerianNumber_two_right (n := n) (by omega)
     have hA := eulerianNumber_le_add_one_pow n 6
-    have hP : ∀ m, 21 ≤ m → 1600 * 7 ^ m < 9 * (3 ^ m * 3 ^ m) := by
-      intro m hm
+    have hP : 1600 * 7 ^ n < 9 * (3 ^ n * 3 ^ n) := by
       rw [← mul_pow]
-      induction m, hm using Nat.le_induction with
-      | base => norm_num
-      | succ m _ ih => rw [pow_succ, pow_succ]; omega
+      exact mul_pow_lt_mul_pow_of_le (k := 21) (by norm_num) (by norm_num) h (by norm_num)
     have hY8 : 8 ≤ 3 ^ n :=
       (Nat.pow_le_pow_right (by norm_num) (by omega : 2 ≤ n)).trans' (by norm_num)
     norm_num at hA
     have hd : 6 * 3 ^ n ≤ 8 * (eulerianNumber n 2 - 1) := by omega
     have hsq := Nat.mul_le_mul hd hd
-    have := hP n h
     nlinarith
 
 /-- `140 A(n, 7) < A(n, 1)⁴` for `n ≥ 2`. -/
-theorem mul_eulerianNumber_seven_lt_pow_eulerianNumber_one {n : ℕ} (hn : 2 ≤ n) :
+theorem mul_eulerianNumber_seven_right_lt_pow_eulerianNumber_one_right {n : ℕ} (hn : 2 ≤ n) :
     140 * eulerianNumber n 7 < eulerianNumber n 1 ^ 4 := by
   rcases le_or_gt n 7 with h | h
   · zify
     rw [cast_eulerianNumber_eq_sum, cast_eulerianNumber_eq_sum]
     interval_cases n <;> norm_num [sum_range_succ, Nat.choose_eq_descFactorial_div_factorial]
   replace hn : 8 ≤ n := h
-  have hb := seven_mul_two_pow_le_eight_mul_eulerianNumber_one_sub_one (n := n) (by omega)
+  have hb' := seven_mul_two_pow_le_eight_mul_eulerianNumber_one_right (n := n) (by omega)
   have hA := eulerianNumber_le_add_one_pow n 7
   have h8 : (7 + 1) ^ n = (2 ^ n) ^ 3 := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
   have hX256 : 256 ≤ 2 ^ n := (Nat.pow_le_pow_right (by norm_num) hn).trans' (by norm_num)
   rw [h8] at hA
   set X := 2 ^ n
-  have hb' : 7 * X ≤ 8 * eulerianNumber n 1 := by omega
   have h4 : 2401 * X ^ 4 ≤ 4096 * eulerianNumber n 1 ^ 4 := by
     have := Nat.mul_le_mul (Nat.mul_le_mul hb' hb') (Nat.mul_le_mul hb' hb')
     nlinarith
@@ -401,7 +399,7 @@ private lemma sqrt_comparison_of_bounds {n X Y a1 a2 a3 a5 : ℤ} (hn : 12 ≤ n
   linarith
 
 /-- The integer form of
-`TauCeti.sub_one_mul_eulerianNumber_one_div_two_add_sqrt_lt_eulerianNumber_two`: with
+`TauCeti.sub_one_mul_eulerianNumber_one_right_div_two_add_sqrt_lt_eulerianNumber_two_right`: with
 `T = 2 A₁ A₂ - (n - 1) A₁² - 8 A₃ - 4 A₁`, both `0 < T` and `8 A₁² A₅ < T²` for `n ≥ 5`. -/
 private lemma eulerianNumber_sqrt_comparison_int {n : ℕ} (hn : 5 ≤ n) :
     0 < 2 * (eulerianNumber n 1 : ℤ) * eulerianNumber n 2 -
@@ -415,21 +413,22 @@ private lemma eulerianNumber_sqrt_comparison_int {n : ℕ} (hn : 5 ≤ n) :
   · rw [cast_eulerianNumber_eq_sum n 1, cast_eulerianNumber_eq_sum n 2,
       cast_eulerianNumber_eq_sum n 3, cast_eulerianNumber_eq_sum n 5]
     interval_cases n <;> norm_num [sum_range_succ, Nat.choose_eq_descFactorial_div_factorial]
-  · have h1 := eulerianNumber_one_add_add_one n
-    have hb := seven_mul_two_pow_le_eight_mul_eulerianNumber_one_sub_one (n := n) (by omega)
+  · have h1 := eulerianNumber_one_right_add_add_one n
+    have hb' := seven_mul_two_pow_le_eight_mul_eulerianNumber_one_right (n := n) (by omega)
     have h3 := eulerianNumber_le_add_one_pow n 3
     have h5 := eulerianNumber_le_add_one_pow n 5
     rw [show (3 + 1) ^ n = 2 ^ n * 2 ^ n by rw [← mul_pow]; norm_num] at h3
     rw [show (5 + 1) ^ n = 2 ^ n * 3 ^ n by rw [← mul_pow]; norm_num] at h5
     refine sqrt_comparison_of_bounds (X := 2 ^ n) (Y := 3 ^ n) (by exact_mod_cast h)
       (by exact_mod_cast Nat.one_le_two_pow) (by exact_mod_cast (by omega : _ ≤ 2 ^ n))
-      (by exact_mod_cast (by omega : 7 * 2 ^ n ≤ 8 * eulerianNumber n 1))
-      (by exact_mod_cast seven_mul_three_pow_le_eight_mul_eulerianNumber_two (n := n) h)
+      (by exact_mod_cast hb')
+      (by exact_mod_cast seven_mul_three_pow_le_eight_mul_eulerianNumber_two_right (n := n) h)
       (by exact_mod_cast h3) (by exact_mod_cast h5) (by positivity) ?_
     exact_mod_cast eight_mul_add_one_mul_two_pow_le_three_pow (n := n) h
 
 /-- `(n - 1) A(n, 1) / 2 + 4 A(n, 3) / A(n, 1) + 1 + √(2 A(n, 5)) + 1 < A(n, 2)` for `n ≥ 5`. -/
-theorem sub_one_mul_eulerianNumber_one_div_two_add_sqrt_lt_eulerianNumber_two {n : ℕ} (hn : 5 ≤ n) :
+theorem sub_one_mul_eulerianNumber_one_right_div_two_add_sqrt_lt_eulerianNumber_two_right {n : ℕ}
+    (hn : 5 ≤ n) :
     ((n : ℝ) - 1) * eulerianNumber n 1 / 2 + 4 * eulerianNumber n 3 / eulerianNumber n 1 + 1 +
         Real.sqrt (2 * eulerianNumber n 5) + 1 < eulerianNumber n 2 := by
   obtain ⟨hT, hT2⟩ := eulerianNumber_sqrt_comparison_int hn
