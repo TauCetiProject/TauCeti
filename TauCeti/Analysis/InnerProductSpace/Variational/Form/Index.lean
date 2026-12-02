@@ -25,8 +25,9 @@ minimal submanifold on a domain `D`: the number of negative Dirichlet eigenvalue
 operator.
 
 The index bound for an arbitrary supplied Hilbert basis is
-`TauCeti.negativeIndex_eq_card_of_hilbertBasis`. Its algebraic form only requires that the shifted
-form is nonnegative and that the set of negative modes is finite.
+`TauCeti.negativeIndex_eq_card_of_hilbertBasis`. Its algebraic form requires a symmetric
+nonnegative shifted form `B = Q + c ⟪J·, J·⟫`, a Hilbert basis `J uₓ` diagonalizing `Q`, and
+finitely many negative modes.
 
 ## The argument
 
