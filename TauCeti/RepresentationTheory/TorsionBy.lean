@@ -67,6 +67,12 @@ def torsionBySubrepresentation (ρ : Representation k G V) (r : k) : Subrepresen
     rw [Submodule.mem_torsionBy_iff] at hx ⊢
     rw [← map_smul, hx, map_zero]
 
+/-- The submodule underlying the `r`-torsion subrepresentation is `Submodule.torsionBy k V r`. -/
+@[simp]
+theorem toSubmodule_torsionBySubrepresentation (ρ : Representation k G V) (r : k) :
+    (ρ.torsionBySubrepresentation r).toSubmodule = Submodule.torsionBy k V r :=
+  (rfl)
+
 /-- A vector lies in the `r`-torsion subrepresentation exactly when `r` kills it. -/
 @[simp]
 theorem mem_torsionBySubrepresentation {ρ : Representation k G V} {r : k} {x : V} :

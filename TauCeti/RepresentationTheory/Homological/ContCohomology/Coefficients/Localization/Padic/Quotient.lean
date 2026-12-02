@@ -35,7 +35,8 @@ a colimit of the finite-level quotients `T/pⁿT`, along multiplication by `p`.
 * `TopRep.isColimitContinuousCohomologyQuotientPowTorsionBy`: `Hⁱ(G, V/T)` is the colimit of the
   `Hⁱ(G, (V/T)[pⁿ])`.
 * `TopRep.quotientPowSMulTopIso`: the isomorphism of representations `T/pⁿT ≅ (V/T)[pⁿ]`,
-  `t ↦ p⁻ⁿ t` (`TopRep.subrepresentationCocone_ι_app_quotientPowSMulTopIso_hom_apply_mk`).
+  `t ↦ p⁻ⁿ t` (`TopRep.coe_quotientPowSMulTopIso_hom_apply_mk`), with inverse `v ↦ pⁿ v`
+  (`TopRep.quotientPowSMulTopIso_inv_hom_apply_mk`).
 * `TopRep.subrepresentationDiagram_map_quotientPowSMulTopIso_hom_apply_mk`: under these isomorphisms
   the inclusion `(V/T)[pⁿ] ⊆ (V/T)[pⁿ⁺¹]` is multiplication by `p`.
 
@@ -185,17 +186,30 @@ noncomputable def quotientPowSMulTopIso [ContinuousSMul ℚ_[p] X.V] (n : ℕ) :
     hom_inv_id := by ext x; exact e.symm_apply_apply x
     inv_hom_id := by ext x; exact e.apply_symm_apply x }
 
-/-- The isomorphism `T/pⁿT ≅ (V/T)[pⁿ]`, followed by the inclusion of `(V/T)[pⁿ]` into `V/T`,
-sends the class of `t` to the class of `p⁻ⁿ t`. -/
-theorem subrepresentationCocone_ι_app_quotientPowSMulTopIso_hom_apply_mk [ContinuousSMul ℚ_[p] X.V]
-    (n : ℕ) (t : T) :
-    ((subrepresentationCocone (quotientSmoothDiscrete X T hT hTo hρ)
-        (powTorsionBy (quotientSmoothDiscrete X T hT hTo hρ) (p : ℤ_[p]))).ι.app n).hom.hom
-        ((quotientPowSMulTopIso X T hT hTo hρ n).hom.hom (Submodule.Quotient.mk t)) =
-      Submodule.Quotient.mk (((p : ℚ_[p]) ^ n)⁻¹ • (t : X.V)) := by
-  rw [subrepresentationCocone_ι_app_hom_apply]
+/-- The isomorphism `T/pⁿT ≅ (V/T)[pⁿ]` sends the class of `t` to the class of `p⁻ⁿ t`. -/
+@[simp]
+theorem coe_quotientPowSMulTopIso_hom_apply_mk [ContinuousSMul ℚ_[p] X.V] (n : ℕ) (t : T) :
+    ((quotientPowSMulTopIso X T hT hTo hρ n).hom.hom (Submodule.Quotient.mk t)).val =
+      Submodule.Quotient.mk (((p : ℚ_[p]) ^ n)⁻¹ • (t : X.V)) :=
   -- the underlying map of `quotientPowSMulTopIso` is `quotientPowSMulTopLinearEquiv` by definition
-  exact coe_quotientPowSMulTopLinearEquiv_mk X T hT hTo hρ n t
+  coe_quotientPowSMulTopLinearEquiv_mk X T hT hTo hρ n t
+
+/-- The inverse of the isomorphism `T/pⁿT ≅ (V/T)[pⁿ]` sends the class of `v`, killed by `pⁿ` in
+`V/T`, to the class of `pⁿ v ∈ T`. -/
+@[simp]
+theorem quotientPowSMulTopIso_inv_hom_apply_mk [ContinuousSMul ℚ_[p] X.V] (n : ℕ) (v : X.V)
+    (hv : (Submodule.Quotient.mk v : X.V ⧸ T) ∈
+      powTorsionBy (quotientSmoothDiscrete X T hT hTo hρ) (p : ℤ_[p]) n) :
+    (quotientPowSMulTopIso X T hT hTo hρ n).inv.hom ⟨Submodule.Quotient.mk v, hv⟩ =
+      Submodule.Quotient.mk (⟨(p : ℤ_[p]) ^ n • v, by
+        rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_smul]
+        exact mem_powTorsionBy.1 hv⟩ : T) := by
+  rw [← Iso.hom_inv_id_apply (quotientPowSMulTopIso X T hT hTo hρ n) (Submodule.Quotient.mk _)]
+  congr 1
+  apply Subtype.ext
+  rw [coe_quotientPowSMulTopIso_hom_apply_mk]
+  dsimp only
+  rw [padicInt_pow_smul_eq_padic_pow_smul, inv_smul_smul₀ (pow_ne_zero _ (NeZero.ne _))]
 
 /-- **The transition maps are multiplication by `p`.** Under the isomorphisms
 `T/pⁿT ≅ (V/T)[pⁿ]`, the inclusion `(V/T)[pⁿ] ⊆ (V/T)[pⁿ⁺¹]` is the map `T/pⁿT → T/pⁿ⁺¹T` induced
@@ -209,10 +223,8 @@ theorem subrepresentationDiagram_map_quotientPowSMulTopIso_hom_apply_mk [Continu
       (quotientPowSMulTopIso X T hT hTo hρ (n + 1)).hom.hom
         (Submodule.Quotient.mk ((p : ℤ_[p]) • t)) := by
   apply Subtype.ext
-  rw [coe_subrepresentationDiagram_map_hom_apply,
-    ← subrepresentationCocone_ι_app_hom_apply, ← subrepresentationCocone_ι_app_hom_apply,
-    subrepresentationCocone_ι_app_quotientPowSMulTopIso_hom_apply_mk,
-    subrepresentationCocone_ι_app_quotientPowSMulTopIso_hom_apply_mk, Submodule.coe_smul,
+  rw [coe_subrepresentationDiagram_map_hom_apply, coe_quotientPowSMulTopIso_hom_apply_mk,
+    coe_quotientPowSMulTopIso_hom_apply_mk, Submodule.coe_smul,
     ← pow_one (p : ℤ_[p]), padicInt_pow_smul_eq_padic_pow_smul, smul_smul]
   congr 2
   field_simp [NeZero.ne (p : ℚ_[p])]
