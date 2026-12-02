@@ -32,8 +32,6 @@ public section
 
 namespace TauCeti
 
-attribute [local instance 100] LieRing.ofAssociativeRing
-
 variable (K ι : Type*) [Fintype ι] [DecidableEq ι] [CommRing K]
 
 /-- The centre of `Matrix ι ι K` for nonempty `ι`, as the degree-zero Hochschild cocycles, is
@@ -57,20 +55,12 @@ theorem finrank_hochschildBimoduleCocycles_one_matrix :
       ⟨fun _ _ ↦ MultilinearMap.ext fun _ ↦ Subsingleton.elim _ _⟩
     simp [Module.finrank_zero_of_subsingleton]
   | inr h =>
-    let c := MultilinearMap.constLinearEquivOfIsEmpty K (RingHom.id K)
-      (fun _ : Fin 0 ↦ Matrix ι ι K) (Matrix ι ι K)
-    let φ := MultilinearMap.ofSubsingletonₗ K (RingHom.id K) (Matrix ι ι K) (Matrix ι ι K)
-      (0 : Fin 1)
-    have hc : hochschildBimoduleCoboundary K _ _ 0 ∘ₗ c.toLinearMap =
-        φ.toLinearMap ∘ₗ (-(LieAlgebra.ad K (Matrix ι ι K)).toLinearMap) := by
-      refine LinearMap.ext fun m ↦ MultilinearMap.ext fun a ↦ ?_
-      rw [LinearMap.comp_apply, LinearEquiv.coe_coe, MultilinearMap.constLinearEquivOfIsEmpty_apply,
-        hochschildBimoduleCoboundary_constOfIsEmpty]
-      simp [φ, Ring.lie_def]
     rw [(isSeparabilityIdempotent_matrix_sum_single K (Classical.arbitrary ι)
       ).hochschildBimoduleCocycles_one_eq_range (Matrix ι ι K),
-      ← LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range c), hc, LinearMap.range_comp,
-      LinearMap.range_neg, φ.finrank_map_eq]
+      ← LinearMap.range_comp_of_range_eq_top _ (MultilinearMap.constLinearEquivOfIsEmpty K
+        (RingHom.id K) (fun _ : Fin 0 ↦ Matrix ι ι K) (Matrix ι ι K)).range,
+      hochschildBimoduleCoboundary_zero_comp_constLinearEquivOfIsEmpty, LinearMap.range_comp,
+      LinearMap.range_neg, LinearEquiv.finrank_map_eq]
     exact Matrix.finrank_adRange K ι
 
 end TauCeti

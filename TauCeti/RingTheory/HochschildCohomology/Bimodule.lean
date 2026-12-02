@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.AlternatingCofaceMapComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Central.Defs
+public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Algebra.Subalgebra.Center
@@ -82,6 +83,8 @@ coboundaries the inner derivations `a ↦ a m - m a`.
 * `TauCeti.map_hochschildBimoduleCocycles_zero_self`: with coefficients in `A`, the degree-zero
   cocycles are the centre of `A`, so they are one-dimensional for a central algebra with faithful
   scalars (`TauCeti.finrank_hochschildBimoduleCocycles_zero_self_of_isCentral`).
+* `TauCeti.hochschildBimoduleCoboundary_zero_comp_constLinearEquivOfIsEmpty`: with coefficients in
+  `A`, the degree-zero coboundary is `m ↦ (a ↦ a m - m a)`, that is `-ad`.
 * `TauCeti.mem_hochschildBimoduleCocycles_one_iff`: the degree-one cocycles are the derivations.
 * `TauCeti.mem_hochschildBimoduleCocycles_two_iff`: the degree-two cocycle identity, explicitly.
 * `TauCeti.mem_hochschildBimoduleCoboundaries_one_iff`,
@@ -245,6 +248,26 @@ theorem finrank_hochschildBimoduleCocycles_zero_self_of_isCentral [FaithfulSMul 
   exact finrank_center_of_isCentral R A
 
 end Center
+
+section Inner
+
+variable (R A : Type*) [CommRing R] [Ring A] [Algebra R A]
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- With coefficients in `A` itself, the degree-zero Hochschild coboundary sends `m` to the inner
+derivation `a ↦ a m - m a`, that is to `-ad m`. -/
+theorem hochschildBimoduleCoboundary_zero_comp_constLinearEquivOfIsEmpty :
+    hochschildBimoduleCoboundary R A A 0 ∘ₗ (MultilinearMap.constLinearEquivOfIsEmpty R
+      (RingHom.id R) (fun _ : Fin 0 ↦ A) A).toLinearMap =
+      (MultilinearMap.ofSubsingletonₗ R (RingHom.id R) A A (0 : Fin 1)).toLinearMap ∘ₗ
+        (-(LieAlgebra.ad R A).toLinearMap) := by
+  refine LinearMap.ext fun m ↦ MultilinearMap.ext fun a ↦ ?_
+  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, MultilinearMap.constLinearEquivOfIsEmpty_apply,
+    hochschildBimoduleCoboundary_constOfIsEmpty]
+  simp [Ring.lie_def]
+
+end Inner
 
 section Cosimplicial
 
