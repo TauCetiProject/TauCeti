@@ -50,7 +50,8 @@ tangent to the level, and infinitesimal equivariance gives `σ(ξ_M, η_M) = μ(
 For `Z` a point, the action map is the orbit map `g ↦ g • x` of a point `x` of `M`, which
 therefore pulls `σ` back to the left-invariant Kirillov form of `μ(x)`
 (`TauCeti.SmoothTwoForm.IsMomentMap.mpullback_smul_const_eq_leftInvariantKirillovForm`). This is
-how an orbit `G • x` of a Hamiltonian action is compared with the coadjoint orbit of `μ(x)`.
+how an orbit `G • x` of a Hamiltonian action is compared with the coadjoint orbit of `μ(x)`
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mpullback_coadjointOrbitDiffeomorph`).
 
 The quotient `Y_O = G ×_{G_c} Z` of `G × Z` by `h · (g, z) = (g h⁻¹, h • z)` maps to the reduced
 space `Q = Z / G_c` by `q_Y [g, z] = [z]`, to `M` by `i_Y [g, z] = g • z` and to `O` by

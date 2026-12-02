@@ -34,8 +34,9 @@ symplectomorphism of `(CPⁿ, σ)` with the homogeneous orbit manifold of
   coadjoint orbit of `⟨diag(1, 0, …, 0), ·⟩`
   (`TauCeti.ComplexProjectiveSpace.range_unitaryMomentMap`). Injectivity and equivariance also
   identify the stabilizers: the coadjoint stabilizer of `μ(L)` is the stabilizer of the line `L`
-  (`TauCeti.ComplexProjectiveSpace.stabilizer_unitaryCoadjointRepresentation_unitaryMomentMap`),
-  which at `[e₀]` is the block subgroup `U(1) × U(n)`
+  (`TauCeti.ComplexProjectiveSpace.stabilizer_unitaryCoadjointRepresentation_unitaryMomentMap`,
+  and `TauCeti.ComplexProjectiveSpace.stabilizer_coadjointRepresentation_unitaryGroupMomentMap` for
+  the Lie group `U(n + 1)`), which at `[e₀]` is the block subgroup `U(1) × U(n)`
   (`TauCeti.ComplexProjectiveSpace.range_prodBlockSucc_eq_stabilizer`).
 * **The dimension.** The tangent model `𝔲(n + 1) ⧸ 𝔲(n + 1)_ν` of the orbit through
   `ν = ⟨diag(1, 0, …, 0), ·⟩` has real dimension `2 n`, the case `U(n + 1)` of
@@ -61,7 +62,8 @@ symplectomorphism of `(CPⁿ, σ)` with the homogeneous orbit manifold of
   `TauCeti.ComplexProjectiveSpace.unitaryGroupMomentMap_injective`: the moment map is injective.
 * `TauCeti.ComplexProjectiveSpace.range_unitaryMomentMap`: its image is the coadjoint orbit of
   `⟨diag(1, 0, …, 0), ·⟩`.
-* `TauCeti.ComplexProjectiveSpace.stabilizer_unitaryCoadjointRepresentation_unitaryMomentMap`: the
+* `TauCeti.ComplexProjectiveSpace.stabilizer_unitaryCoadjointRepresentation_unitaryMomentMap`,
+  `TauCeti.ComplexProjectiveSpace.stabilizer_coadjointRepresentation_unitaryGroupMomentMap`: the
   coadjoint stabilizer of `μ(L)` is the stabilizer of `L`.
 * `TauCeti.ComplexProjectiveSpace.eval₂_unitaryAction_eq_kksForm`: on the generators, `-2π ω_FS`
   agrees with the KKS form.
@@ -141,8 +143,20 @@ theorem unitaryGroupMomentMap_basePoint :
       unitaryTorusDualInclusion (Fin (n + 1)) (Pi.single 0 1) ∘ₗ
         (unitaryLieAlgebraEquiv (Fin (n + 1)) : _ →ₗ[ℝ] _) := by
   ext ξ
-  rw [unitaryGroupMomentMap_apply, unitaryMomentMap_basePoint]
-  rfl
+  rw [unitaryGroupMomentMap_apply, unitaryMomentMap_basePoint, LinearMap.comp_apply,
+    LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv]
+
+/-- **The coadjoint stabilizer of `μ(L)` is the stabilizer of `L`**, for the moment map of the Lie
+group `U(n + 1)`: since this moment map is injective and equivariant, a unitary matrix fixes the
+covector `μ(L)` exactly when it fixes the line `L`. -/
+theorem stabilizer_coadjointRepresentation_unitaryGroupMomentMap (x : ComplexProjectiveSpace n) :
+    (Lie.coadjointRepresentation ℝ (Unitary.model (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ))
+        (unitaryGroup (Fin (n + 1)) ℂ)).stabilizer (unitaryGroupMomentMap n x) =
+      MulAction.stabilizer (unitaryGroup (Fin (n + 1)) ℂ) x := by
+  ext A
+  rw [Representation.mem_stabilizer, MulAction.mem_stabilizer_iff,
+    ← isEquivariantMomentMap_unitaryGroupMomentMap.apply_smul,
+    unitaryGroupMomentMap_injective.eq_iff]
 
 end LieGroup
 

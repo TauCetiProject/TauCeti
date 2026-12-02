@@ -80,8 +80,8 @@ instance instContMDiffSMulUnitaryGroup :
           𝓘(ℝ, Fin n → ℂ)) ∞ (Prod.map (id : unitaryGroup (Fin (n + 1)) ℂ → _) (mk n)) :=
       Manifold.IsSubmersion.id.prodMap (isSubmersion_mk ∞)
     refine (hq.contMDiff_comp_iff (Function.surjective_id.prodMap (mk_surjective n)) le_rfl).1 ?_
-    exact ((contMDiff_mk ∞).comp UnitaryGroup.contMDiff_toLinearIsometryEquiv_smul_unitSphere).congr
-      fun p ↦ smul_mk p.1 p.2
+    exact ((contMDiff_mk ∞).comp (ContMDiffSMul.contMDiff_smul (I := Unitary.model _)
+      (I' := 𝓡 (2 * n + 1)))).congr fun p ↦ smul_mk p.1 p.2
 
 /-- **Unitary matrices are symplectomorphisms of `CPⁿ`**: the pullback of the Fubini–Study form
 along `x ↦ A • x` is the Fubini–Study form. -/

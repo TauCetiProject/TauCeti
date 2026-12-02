@@ -411,7 +411,7 @@ theorem fundamentalVectorField_eq_unitaryAction
   | h y =>
   -- The orbit map of `[y]` is the Hopf projection of the orbit map `s` of `y` in the sphere.
   set s : unitaryGroup (Fin (n + 1)) ℂ → sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 :=
-    fun A ↦ UnitaryGroup.toLinearIsometryEquiv A • y
+    fun A ↦ A • y
   have hs1 : s 1 = y := by simp [s]
   have hmk : MDifferentiableAt (𝓡 (2 * n + 1)) 𝓘(ℝ, Fin n → ℂ) (mk n) y :=
     ((contMDiff_mk ∞) y).mdifferentiableAt (by simp)
@@ -420,7 +420,7 @@ theorem fundamentalVectorField_eq_unitaryAction
     (contMDiff_coe_sphere (m := 1) y).mdifferentiableAt one_ne_zero
   have hsd : MDifferentiableAt (Unitary.model (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ))
       (𝓡 (2 * n + 1)) s 1 :=
-    (UnitaryGroup.contMDiff_toLinearIsometryEquiv_smul_unitSphere_const y 1).mdifferentiableAt
+    (ContMDiffSMul.contMDiff_smul_const (I := Unitary.model _) (n := ∞) y 1).mdifferentiableAt
       (by simp)
   have horbit : (fun A : unitaryGroup (Fin (n + 1)) ℂ ↦ A • mk n y) = mk n ∘ s :=
     funext fun A ↦ smul_mk A y
