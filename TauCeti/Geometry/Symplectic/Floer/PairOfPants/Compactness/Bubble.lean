@@ -232,8 +232,8 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_
       (fun n ↦ hint _) (fun n ↦ hfl _) ((hm z hz).mono fun ρ h ↦ h.comp hψ.tendsto_atTop) hwle⟩
 
 /-- **Bubbles of Floer pairs of pants on a truncation.** Let `J` be structures over the pair of
-pants, `C¹` read in the chart at every point of the closed manifold `M`, which over the truncation
-`S_R` are tamed by `ω`, uniformly tame with respect to an injective differentiable map
+pants which over the truncation `S_R` are `C¹` read in the chart at every point of the closed
+manifold `M`, tamed by `ω`, uniformly tame with respect to an injective differentiable map
 `e : M → F`, with frozen structures `J(z, ·)` that are smooth almost complex structures, and for
 which the pushforwards through `e` of the Hamiltonian vector fields of the pair-of-pants
 perturbation of `H` are bounded. There are quanta `κ z > 0` with the following property. Let `uₙ`
@@ -251,7 +251,7 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_of_subset_truncati
     (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H r))) (R : ℝ)
     {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hJ : ∀ α, ContDiffOn ℝ 1 (almostComplexInChartAt I α J)
-      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
+      ((equivRealProdCLM.symm ⁻¹' truncation R) ×ˢ (extChartAt I α).target))
     (hJt : ∀ z ∈ equivRealProdCLM.symm ⁻¹' truncation R, ∀ x,
       (hω.symplecticFormAt x).Tames (J z x))
     (hJ₀ : ∀ z ∈ equivRealProdCLM.symm ⁻¹' truncation R,
@@ -301,7 +301,7 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_of_subset_truncati
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤ ENNReal.ofReal m := by
   have : T2Space M :=
     .of_injective_continuous he_inj (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
-  -- On the truncation the structures and the Hamiltonian vector fields are `C¹` in the charts.
+  -- On the truncation the Hamiltonian vector fields are `C¹` in the charts.
   have hT (α : M) : (equivRealProdCLM.symm ⁻¹' truncation R) ×ˢ (extChartAt I α).target ⊆
       thricePuncturedSphereReal ×ˢ (extChartAt I α).target :=
     prod_mono (preimage_truncation_subset_thricePuncturedSphereReal R) subset_rfl
@@ -310,7 +310,7 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_of_subset_truncati
       one_le_two).mono (hT α)
   obtain ⟨κ, hκ, hbub⟩ :=
     hω.exists_forall_pos_forall_exists_rescale_ofReal_le_lintegral_eval₂_le_of_concentration
-      (K := univ) isCompact_univ (fun x _ ↦ he x) he_inj.injOn (fun α _ ↦ (hJ α).mono (hT α))
+      (K := univ) isCompact_univ (fun x _ ↦ he x) he_inj.injOn (fun α _ ↦ hJ α)
       (fun α _ ↦ hX 1 α) (fun α _ ↦ hX Complex.I α) hJt hc (fun z hz x _ v ↦ hJc z hz x v)
       (fun z hz x _ ↦ (hB z hz x).1) (fun z hz x _ ↦ (hB z hz x).2) hJ₀
   refine ⟨κ, hκ, fun Ω u Z v z δ m hΩ hΩT hz hδ hu hfl hconc hint hm ↦ ?_⟩

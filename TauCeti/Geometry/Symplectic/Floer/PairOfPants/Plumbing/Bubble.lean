@@ -247,12 +247,15 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_
     hω.exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_plumbedPerturbation hq
       hHa hHb hHas hHbs hab R hJ hJ' hJt hJ't he he_inj hc hJc hJ'c hBb hBa
   -- The quanta of the two pieces, whose data do not depend on the neck length.
+  have hT (α : M) : (equivRealProdCLM.symm ⁻¹' truncation R) ×ˢ (extChartAt I α).target ⊆
+      thricePuncturedSphereReal ×ˢ (extChartAt I α).target :=
+    prod_mono (preimage_truncation_subset_thricePuncturedSphereReal R) subset_rfl
   obtain ⟨κ, hκ, hbub⟩ :=
     hω.exists_pos_forall_exists_rescale_lintegral_eval₂_le_of_subset_truncation hHb hHbs R
-      (fun α ↦ (hJ α).of_le one_le_two) hJt hJ₀ he he_inj hc hJc hBb
+      (fun α ↦ ((hJ α).of_le one_le_two).mono (hT α)) hJt hJ₀ he he_inj hc hJc hBb
   obtain ⟨κ', hκ', hbub'⟩ :=
     hω.exists_pos_forall_exists_rescale_lintegral_eval₂_le_of_subset_truncation hHa hHas R
-      (fun α ↦ (hJ' α).of_le one_le_two) hJ't hJ'₀ he he_inj hc hJ'c hBa
+      (fun α ↦ ((hJ' α).of_le one_le_two).mono (hT α)) hJ't hJ'₀ he he_inj hc hJ'c hBa
   refine ⟨δ, hδ, κ, κ', hκ, hκ', fun Ω Ω' L u Jk E hΩ hΩT hΩ' hΩ'T hL4 hLR hu hfl hJΩ hJΩ' hE ↦ ?_⟩
   obtain ⟨σ, Z, Z', v, v', m, m', hσ, hZΩ, hZΩ', hconc, hv, hlim, hpt, hdconv, hvfl, hint, hδm, hm,
     hmE, hconc', hv', hlim', hpt', hdconv', hvfl', hint', hδm', hm', hmE'⟩ :=
