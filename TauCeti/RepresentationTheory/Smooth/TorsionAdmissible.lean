@@ -24,16 +24,20 @@ smooth `p`-power torsion representations of `p`-adic groups used by Colmez, Dosp
 It differs from `Representation.IsAdmissible`, which asks every `V^U` to be finitely generated:
 for a group with a compact open subgroup, the divisible module `ℚ_p/ℤ_p` with trivial action is
 torsion-admissible over `ℤ_p` (`Representation.isTorsionAdmissible_iff_of_isTrivial`) without
-being admissible. On representations killed by a fixed power `a^n` with `A ⧸ (a^n)` Artinian,
-such as the representations over `𝒪/p^n`, the two notions agree
-(`Representation.isTorsionAdmissible_iff_isAdmissible`), and so cyclic subrepresentations of
-`a`-power torsion representations are torsion-admissible exactly when the representation is
-locally admissible (`Representation.isLocallyAdmissible_iff_forall_isTorsionAdmissible`).
+being admissible. On smooth representations killed by a fixed power `a^n` with `A ⧸ (a^n)`
+Artinian, such as the smooth representations over `𝒪/p^n`, the two notions agree
+(`Representation.isTorsionAdmissible_iff_isAdmissible`). Hence, when every `A ⧸ (a^n)` is
+Artinian, the cyclic subrepresentations of a smooth `a`-power torsion representation are
+torsion-admissible exactly when the representation is locally admissible
+(`Representation.isLocallyAdmissible_iff_forall_isTorsionAdmissible`).
 
 ## Main definitions
 
 * `Representation.IsTorsionAdmissible a ρ`: every `V^U[a^j]`, for `U` compact open and `j : ℕ`,
   has finite length over `A`.
+* `Representation.IntertwiningMap.invariantsInfTorsionByMap`: the linear map `V^U[b] → W^U[b]`
+  induced by an intertwining map, injective when the intertwining map is
+  (`Representation.IntertwiningMap.invariantsInfTorsionByMap_injective`).
 
 ## Main results
 
@@ -91,19 +95,33 @@ class IsTorsionAdmissible : Prop where
     IsFiniteLength A ↥(invariants (ρ.comp (U : Subgroup G).subtype) ⊓
       Submodule.torsionBy A V (a ^ j))
 
+namespace IntertwiningMap
+
 omit [TopologicalSpace G] in
-/-- An `A`-linear map commuting with the actions sends `V^U[b]` into `W^U[b]`. -/
-private theorem mapsTo_invariants_inf_torsionBy {φ : V →ₗ[A] W} (hφ : IsIntertwiningMap ρ σ φ)
-    (U : Subgroup G) (b : A) {v : V}
-    (hv : v ∈ invariants (ρ.comp U.subtype) ⊓ Submodule.torsionBy A V b) :
-    φ v ∈ invariants (σ.comp U.subtype) ⊓ Submodule.torsionBy A W b := by
-  obtain ⟨h₁, h₂⟩ := Submodule.mem_inf.1 hv
-  refine Submodule.mem_inf.2 ⟨fun u ↦ ?_, ?_⟩
-  · have := congrArg φ (h₁ u)
-    rw [MonoidHom.comp_apply, Subgroup.coe_subtype] at this ⊢
-    rw [← hφ.isIntertwining, this]
-  · rw [Submodule.mem_torsionBy_iff] at h₂ ⊢
-    rw [← map_smul, h₂, map_zero]
+/-- The linear map `V^U[b] → W^U[b]` induced by an intertwining map `V → W`, for a subgroup `U`
+and `b : A`. -/
+noncomputable def invariantsInfTorsionByMap (f : ρ.IntertwiningMap σ) (U : Subgroup G) (b : A) :
+    ↥(invariants (ρ.comp U.subtype) ⊓ Submodule.torsionBy A V b) →ₗ[A]
+      ↥(invariants (σ.comp U.subtype) ⊓ Submodule.torsionBy A W b) :=
+  f.toLinearMap.restrict fun v hv ↦ Submodule.mem_inf.2
+    ⟨by simpa using ((f.res U.subtype).invariantsMap ⟨v, (Submodule.mem_inf.1 hv).1⟩).property,
+      (Submodule.mem_torsionBy_iff _ _).2 <| by
+        rw [← map_smul, (Submodule.mem_torsionBy_iff _ _).1 (Submodule.mem_inf.1 hv).2, map_zero]⟩
+
+omit [TopologicalSpace G] in
+@[simp]
+theorem coe_invariantsInfTorsionByMap_apply (f : ρ.IntertwiningMap σ) (U : Subgroup G) (b : A)
+    (x : ↥(invariants (ρ.comp U.subtype) ⊓ Submodule.torsionBy A V b)) :
+    (f.invariantsInfTorsionByMap U b x : W) = f (x : V) :=
+  (rfl)
+
+omit [TopologicalSpace G] in
+/-- The map induced on `V^U[b]` by an injective intertwining map is injective. -/
+theorem invariantsInfTorsionByMap_injective (f : ρ.IntertwiningMap σ) (hf : Injective f)
+    (U : Subgroup G) (b : A) : Injective (f.invariantsInfTorsionByMap U b) :=
+  fun _ _ h ↦ Subtype.ext (hf (by simpa using congrArg Subtype.val h))
+
+end IntertwiningMap
 
 /-! ### Testing on a family of subgroups -/
 
@@ -119,8 +137,7 @@ theorem IsTorsionAdmissible.of_forall_le {ι : Type*} {p : ι → Prop} {U : ι 
   obtain ⟨i, hi, hle⟩ := hU K hK
   have hinv : invariants (ρ.comp (K : Subgroup G).subtype) ⊓ Submodule.torsionBy A V (a ^ j) ≤
       invariants (ρ.comp (U i).subtype) ⊓ Submodule.torsionBy A V (a ^ j) :=
-    inf_le_inf_right _ fun v hv ↦
-      mem_invariants_comp_subtype_iff.2 (hle.trans (mem_invariants_comp_subtype_iff.1 hv))
+    inf_le_inf_right _ (invariants_comp_subtype_antitone hle)
   exact (hfin i hi j).of_injective (Submodule.inclusion_injective hinv)
 
 /-- **Torsion admissibility on a basis.** A representation is torsion-admissible as soon as
@@ -150,13 +167,9 @@ theorem isTorsionAdmissible_iff_of_hasBasis {ι : Type*} {p : ι → Prop} {U : 
 /-- Torsion admissibility passes back along an injective intertwining map; in particular a
 subrepresentation of a torsion-admissible representation is torsion-admissible. -/
 theorem IsTorsionAdmissible.of_injective [IsTorsionAdmissible a σ] (f : ρ.IntertwiningMap σ)
-    (hf : Injective f) : IsTorsionAdmissible a ρ := by
-  refine ⟨fun U hU j ↦ ?_⟩
-  have hmaps := fun v ↦ mapsTo_invariants_inf_torsionBy (ρ := ρ) (σ := σ) (φ := f.toLinearMap)
-    ⟨f.isIntertwining⟩ (U : Subgroup G) (a ^ j) (v := v)
-  refine (IsTorsionAdmissible.isFiniteLength (ρ := σ) U hU j).of_injective
-    (f := f.toLinearMap.restrict hmaps) fun v w h ↦ Subtype.ext (hf ?_)
-  simpa using congrArg Subtype.val h
+    (hf : Injective f) : IsTorsionAdmissible a ρ :=
+  ⟨fun U hU j ↦ (IsTorsionAdmissible.isFiniteLength (ρ := σ) U hU j).of_injective
+    (f.invariantsInfTorsionByMap_injective hf U (a ^ j))⟩
 
 /-- A subrepresentation of a torsion-admissible representation is torsion-admissible. -/
 instance _root_.Subrepresentation.isTorsionAdmissible_toRepresentation [IsTorsionAdmissible a ρ]
@@ -178,12 +191,9 @@ instance IsTorsionAdmissible.prod [IsTorsionAdmissible a ρ] [IsTorsionAdmissibl
   have h₂ := IsTorsionAdmissible.isFiniteLength (a := a) (ρ := σ) U hU j
   obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.1 h₁
   obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.1 h₂
-  have hfst := fun x ↦ mapsTo_invariants_inf_torsionBy (ρ := ρ.prod σ) (σ := ρ)
-    (φ := LinearMap.fst A V W) ⟨fun _ _ ↦ rfl⟩ (U : Subgroup G) (a ^ j) (v := x)
-  have hsnd := fun x ↦ mapsTo_invariants_inf_torsionBy (ρ := ρ.prod σ) (σ := σ)
-    (φ := LinearMap.snd A V W) ⟨fun _ _ ↦ rfl⟩ (U : Subgroup G) (a ^ j) (v := x)
   refine (isFiniteLength_iff_isNoetherian_isArtinian.2 ⟨inferInstance, inferInstance⟩).of_injective
-    (f := ((LinearMap.fst A V W).restrict hfst).prod ((LinearMap.snd A V W).restrict hsnd))
+    (f := ((IntertwiningMap.fst A ρ σ).invariantsInfTorsionByMap U (a ^ j)).prod
+      ((IntertwiningMap.snd A ρ σ).invariantsInfTorsionByMap U (a ^ j)))
     fun x y h ↦ Subtype.ext <| Prod.ext (by simpa using congrArg (fun z ↦ (z.1 : V)) h)
       (by simpa using congrArg (fun z ↦ (z.2 : W)) h)
 
@@ -198,14 +208,13 @@ instance IsTorsionAdmissible.directSum {ι : Type*} [Finite ι] {V : ι → Type
     (IsTorsionAdmissible.isFiniteLength (a := a) (ρ := ρ i) U hU j)
   have := fun i ↦ (h i).1
   have := fun i ↦ (h i).2
-  have hcomp := fun i x ↦ mapsTo_invariants_inf_torsionBy (ρ := Representation.directSum ρ)
-    (σ := ρ i) (φ := DirectSum.component A ι V i) ⟨fun g x ↦ by
-      simp only [← DirectSum.apply_eq_component, directSum_apply, DirectSum.lmap_apply]⟩
-    (U : Subgroup G) (a ^ j) (v := x)
+  let π i : (Representation.directSum ρ).IntertwiningMap (ρ i) :=
+    (DirectSum.component A ι V i).intertwiningMap_of_isIntertwiningMap _ _ fun g x ↦ by
+      simp only [← DirectSum.apply_eq_component, directSum_apply, DirectSum.lmap_apply]
   refine (isFiniteLength_iff_isNoetherian_isArtinian.2 ⟨inferInstance, inferInstance⟩).of_injective
-    (f := LinearMap.pi fun i ↦ (DirectSum.component A ι V i).restrict (hcomp i))
-    fun x y h ↦ Subtype.ext <| DirectSum.ext_component A fun i ↦ by
-      simpa using congrArg Subtype.val (congrFun h i)
+    (f := LinearMap.pi fun i ↦ (π i).invariantsInfTorsionByMap U (a ^ j))
+    fun x y h ↦ Subtype.ext <| DirectSum.ext_component A fun i ↦
+      congrArg Subtype.val (congrFun h i)
 
 /-- The restriction of a torsion-admissible representation along a continuous open homomorphism
 is torsion-admissible: the image of a compact open subgroup is a compact open subgroup of `G`. -/
