@@ -122,7 +122,7 @@ theorem conjWirtingerDeriv_prod_map_sub_apply_one_eq_of_isJHolomorphicAt (hU : I
   have hΦ : (fun t ↦ ((R (f t)).map fun a ↦ g t - a).prod) =ᶠ[𝓝 z]
       fun t ↦ g t ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * b j (f t) * g t ^ (m - j) := by
     filter_upwards [hf.continuousAt.preimage_mem_nhds (hU.mem_nhds hz)] with t ht
-    exact (pow_add_sum_eq_prod (hR _ ht).1 (hR _ ht).2 (g t)).symm
+    exact (Multiset.pow_add_sum_eq_prod_map_sub (hR _ ht).1 (hR _ ht).2 (g t)).symm
   -- The pulled-back forms `ν(f z) ∘ f'(z)`, `μ(f z) ∘ f'(z)` and the remainders, which vanish.
   set L : ℂ →L[ℂ] ℂ := fderiv ℂ f z
   have hbf (j : ℕ) (hj : j ∈ Icc 1 m) : DifferentiableAt ℝ (fun t ↦ b j (f t)) z :=
@@ -231,7 +231,8 @@ theorem zeroCharge_pos_of_isJHolomorphicOn_normalModelStructure {Y : Type*} [Top
         (ball 0 1) :=
       (hg.pow m).add (ContDiffOn.sum fun j hj ↦
         (contDiffOn_const.mul ((hb j hj).comp hfC huU)).mul (hg.pow _))
-    exact hΨ.congr fun t ht ↦ (pow_add_sum_eq_prod (hR _ (huU ht)).1 (hR _ (huU ht)).2 _).symm
+    exact hΨ.congr fun t ht ↦
+      (Multiset.pow_add_sum_eq_prod_map_sub (hR _ (huU ht)).1 (hR _ (huU ht)).2 _).symm
   refine ContinuousMap.zeroCharge_pos_of_norm_le h (fun z ↦ (hF z).symm) hΦC
     (M := fun z ↦ 2 * (m * ‖deriv f z‖ * (‖ν (f z)‖ + ‖μ (f z)‖))) (fun z hz ↦ ?_)
     (fun z hz ↦ ?_) hZ

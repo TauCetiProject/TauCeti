@@ -34,9 +34,6 @@ solutions of `D_C`. This file goes the other way: it shows that the roots themse
 where they are simple, so that away from the collisions of roots the root multigraph of `P` is a
 union of graphs of solutions of `D_C`, that is, of pseudoholomorphic sections of the normal line.
 
-* `TauCeti.pow_add_sum_eq_prod`: if `c_j = e_j(S)` for `1 ≤ j ≤ m`, the polynomial
-  `Wᵐ + ∑_{j=1}^{m} (-1)ʲ c_j W^(m-j)` is `∏_{w ∈ S} (W - w)`; with `c_j = b_j(y)` and `S` the
-  roots of `P_y`, this rewrites `P_y` as the product of its linear factors.
 * `TauCeti.conjWirtingerDeriv_pow_add_sum_eq`: for any real-differentiable `v`, the
   `\bar∂`-equation of `y ↦ P_y(v(y))`,
 
@@ -82,14 +79,6 @@ open Finset Filter Topology ComplexConjugate
 
 namespace TauCeti
 
-/-- If `c_j = e_j(S)` for `1 ≤ j ≤ m`, the polynomial `Wᵐ + ∑_{j=1}^{m} (-1)ʲ c_j W^(m-j)` is
-`∏_{w ∈ S} (W - w)`. -/
-theorem pow_add_sum_eq_prod {S : Multiset ℂ} {m : ℕ} (hS : Multiset.card S = m) {c : ℕ → ℂ}
-    (hc : ∀ j ∈ Icc 1 m, c j = S.esymm j) (w : ℂ) :
-    w ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * c j * w ^ (m - j) = (S.map fun u ↦ w - u).prod := by
-  rw [Multiset.prod_map_sub_eq_pow_add_sum_esymm hS]
-  exact congrArg _ (sum_congr rfl fun j hj ↦ by rw [hc j hj])
-
 /-- If `c_j = e_j(S)` for `1 ≤ j ≤ m` and `v ∈ S`, the derivative
 `m v^(m-1) + ∑_{j=1}^{m} (-1)ʲ (m - j) c_j v^(m-j-1)` of `Wᵐ + ∑_{j=1}^{m} (-1)ʲ c_j W^(m-j)` at
 `W = v` is `∏_{w ∈ S ∖ v} (v - w)`. -/
@@ -105,7 +94,7 @@ private theorem mul_pow_add_sum_eq_prod_erase {S : Multiset ℂ} {m : ℕ}
 private theorem mem_of_pow_add_sum_eq_zero {S : Multiset ℂ} {v : ℂ} {m : ℕ}
     (hS : Multiset.card S = m) {c : ℕ → ℂ} (hc : ∀ j ∈ Icc 1 m, c j = S.esymm j)
     (h : v ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * c j * v ^ (m - j) = 0) : v ∈ S := by
-  rw [pow_add_sum_eq_prod hS hc] at h
+  rw [Multiset.pow_add_sum_eq_prod_map_sub hS hc] at h
   exact Multiset.prod_map_sub_eq_zero_iff.1 h
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
@@ -262,10 +251,10 @@ theorem exists_contDiffAt_root_branch [CompleteSpace V] {n : WithTop ℕ∞} (hn
     funext w
     simp only [hF, hQ, Polynomial.eval_multiset_prod, Multiset.map_map, Function.comp_def,
       Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
-    exact pow_add_sum_eq_prod hR hbR w
+    exact Multiset.pow_add_sum_eq_prod_map_sub hR hbR w
   have hF0 : F (x, v₀) = 0 := by
     simp only [hF]
-    rw [pow_add_sum_eq_prod hR hbR]
+    rw [Multiset.pow_add_sum_eq_prod_map_sub hR hbR]
     exact Multiset.prod_eq_zero (Multiset.mem_map.2 ⟨v₀, hmem, sub_self v₀⟩)
   have hFc : ContDiffAt ℝ n F (x, v₀) := by
     refine (contDiffAt_snd.pow m).add (ContDiffAt.sum fun j hj ↦ ?_)
