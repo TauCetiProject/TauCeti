@@ -468,15 +468,14 @@ private theorem eventually_norm_mixedDeriv_sub_le_of_norm_le {α β : List (Fin 
         ε * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := by
   -- Divide the jets by the positive continuous weight, and use the tube lemma on the compact set
   -- `K × closedBall 0 R`.
-  obtain ⟨w, hw⟩ : ∃ w : CoordinateSpace n → ℝ,
-      w = fun ξ ↦ (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := ⟨_, rfl⟩
-  have hwpos (ξ : CoordinateSpace n) : 0 < w ξ := hw ▸ rpow_weight_pos ξ _
-  have hwc : Continuous w := hw ▸ (continuous_const.add (continuous_norm.pow 2)).rpow_const
+  set w : CoordinateSpace n → ℝ := fun ξ ↦ (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2)
+  have hwpos (ξ : CoordinateSpace n) : 0 < w ξ := rpow_weight_pos ξ _
+  have hwc : Continuous w := (continuous_const.add (continuous_norm.pow 2)).rpow_const
     fun ξ ↦ Or.inl (ne_of_gt (by positivity : (0 : ℝ) < 1 + ‖ξ‖ ^ 2))
-  obtain ⟨g, hg⟩ : ∃ g : Y × (CoordinateSpace n × CoordinateSpace n) → V →L[ℂ] W,
-      g = fun p ↦ (w p.2.2)⁻¹ • mixedDeriv α β (b p.1).coefficient p.2.1 p.2.2 := ⟨_, rfl⟩
+  set g : Y × (CoordinateSpace n × CoordinateSpace n) → V →L[ℂ] W :=
+    fun p ↦ (w p.2.2)⁻¹ • mixedDeriv α β (b p.1).coefficient p.2.1 p.2.2
   have hgc (q : CoordinateSpace n × CoordinateSpace n) : ContinuousAt g (y₀, q) :=
-    hg ▸ ((hwc.comp (continuous_snd.comp continuous_snd)).inv₀
+    ((hwc.comp (continuous_snd.comp continuous_snd)).inv₀
       fun p ↦ (hwpos p.2.2).ne').continuousAt.smul (hcont q)
   have hQ : IsCompact (K ×ˢ Metric.closedBall (0 : CoordinateSpace n) R) :=
     hK.prod (isCompact_closedBall 0 R)
@@ -493,10 +492,9 @@ private theorem eventually_norm_mixedDeriv_sub_le_of_norm_le {α β : List (Fin 
   rw [dist_eq_norm] at hd
   have heq : mixedDeriv α β (b y).coefficient x ξ - mixedDeriv α β (b y₀).coefficient x ξ =
       w ξ • (g (y, (x, ξ)) - g (y₀, (x, ξ))) := by
-    simp only [hg, ← smul_sub, smul_smul, mul_inv_cancel₀ (hwpos ξ).ne', one_smul]
-  have hwξ : w ξ = (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := by rw [hw]
-  rw [heq, norm_smul, Real.norm_of_nonneg (hwpos ξ).le, mul_comm, hwξ]
-  exact mul_le_mul_of_nonneg_right hd.le (hwξ ▸ hwpos ξ).le
+    simp only [g, ← smul_sub, smul_smul, mul_inv_cancel₀ (hwpos ξ).ne', one_smul]
+  rw [heq, norm_smul, Real.norm_of_nonneg (hwpos ξ).le, mul_comm]
+  exact mul_le_mul_of_nonneg_right hd.le (hwpos ξ).le
 
 /-- **Convergence in larger orders.** Let `b y` be symbols of order `m` depending on a parameter
 `y`. If every mixed derivative is jointly continuous in `y` and `(x, ξ)` at each point `(y₀, x, ξ)`,
