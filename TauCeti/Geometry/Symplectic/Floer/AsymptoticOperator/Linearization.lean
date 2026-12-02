@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Circle.NonlinearODE
 public import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
+import TauCeti.Topology.Instances.AddCircle.Coe
 
 /-!
 # The loop operator of an orbit as a linearization
@@ -72,23 +73,18 @@ theorem exists_continuousMap_eq_hamiltonianVectorField (hH : ContDiff ℝ 2 (unc
     ∃ (v : C(AddCircle (1 : ℝ) × E, E)) (D : C(AddCircle (1 : ℝ) × E, E →L[ℝ] E)),
       (∀ (t : ℝ) x, v (t, x) = ω.hamiltonianVectorField (H t) x) ∧
         ∀ (t : ℝ) x, D (t, x) = fderiv ℝ (ω.hamiltonianVectorField (H t)) x := by
-  have hq : Topology.IsQuotientMap (Prod.map ((↑) : ℝ → AddCircle (1 : ℝ)) (id : E → E)) :=
-    (QuotientAddGroup.isOpenQuotientMap_mk.prodMap IsOpenQuotientMap.id).isQuotientMap
-  have hXp : Periodic (fun t ↦ ω.hamiltonianVectorField (H t)) 1 := fun t ↦ by simp only [hHp t]
-  have hDp : Periodic (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t))) 1 := fun t ↦ by
+  have hXp (x : E) : Periodic (fun t ↦ ω.hamiltonianVectorField (H t) x) 1 := fun t ↦ by
     simp only [hHp t]
+  have hDp (x : E) : Periodic (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) x) 1 :=
+    fun t ↦ by simp only [hHp t]
   -- `(t, x) ↦ X_{H_t}(x)` is jointly `C¹`, so its spatial derivative is jointly continuous.
   have hX : ContDiff ℝ 1 fun p : ℝ × E ↦ ω.hamiltonianVectorField (H p.1) p.2 :=
     ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH
   have hD : Continuous fun p : ℝ × E ↦ fderiv ℝ (ω.hamiltonianVectorField (H p.1)) p.2 :=
     continuous_fderiv_slice_right (f := fun t ↦ ω.hamiltonianVectorField (H t)) hX
-  refine ⟨⟨fun p ↦ hXp.lift p.1 p.2, hq.continuous_iff.2 ?_⟩,
-    ⟨fun p ↦ hDp.lift p.1 p.2, hq.continuous_iff.2 ?_⟩, fun t x ↦ ?_, fun t x ↦ ?_⟩
-  · have hXc : Continuous fun p : ℝ × E ↦ ω.hamiltonianVectorField (H p.1) p.2 := hX.continuous
-    simpa only [comp_def, Prod.map_fst, Prod.map_snd, id_eq, hXp.lift_coe] using hXc
-  · simpa only [comp_def, Prod.map_fst, Prod.map_snd, id_eq, hDp.lift_coe] using hD
-  · simp [hXp.lift_coe]
-  · simp [hDp.lift_coe]
+  exact ⟨AddCircle.liftProd (fun t ↦ ω.hamiltonianVectorField (H t)) hX.continuous hXp,
+    AddCircle.liftProd (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t))) hD hDp,
+    AddCircle.liftProd_coe _ _ _, AddCircle.liftProd_coe _ _ _⟩
 
 /-- **The descended derivatives are the derivatives of the descended fields.** If `v` and `D` are
 the Hamiltonian vector fields `X_{H_t}` and their spatial derivatives, read on the circle, for a
