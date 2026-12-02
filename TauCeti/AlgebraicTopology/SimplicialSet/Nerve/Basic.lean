@@ -499,7 +499,7 @@ lemma nerve.edge_map_nerveMap {C D : Type u} [Category.{v} C] [Category.{v} D] (
 
 /-- The morphism represented by an edge of a nerve lifts a base morphism exactly when its image
 edge is the `1`-simplex of that morphism, allowing arbitrary endpoints in the base. -/
-lemma Functor.isHomLift_homEquiv_iff {C D : Type u} [Category.{v} C] [Category.{v} D]
+lemma Functor.isHomLift_nerveHomEquiv_iff {C D : Type u} [Category.{v} C] [Category.{v} D]
     (F : C ⥤ D) {R S : D} (f : R ⟶ S) {x y : (nerve C) _⦋0⦌} (e : (nerve C).Edge x y) :
     F.IsHomLift f (nerve.homEquiv e) ↔ (e.map (nerveMap F)).edge = ComposableArrows.mk₁ f := by
   rw [isHomLift_iff_arrow_mk_eq, nerve.edge_map_nerveMap]

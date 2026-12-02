@@ -38,12 +38,6 @@ namespace TauCeti
 
 namespace LM
 
-/-- A family of objects of `LM^⊗` of length one is determined by their colors. -/
-private lemma exists_eq_mk_one {ι : Type*} {c : ι → LM.{u}} (h : ∀ i, (c i).len = 1) :
-    ∃ col : ι → Color, c = fun i ↦ ⟨1, fun _ ↦ col i⟩ :=
-  ⟨fun i ↦ (c i).color (Fin.cast (h i).symm 0), funext fun i ↦ LM.ext (h i) fun j ↦
-    congrArg (c i).color (Fin.ext (by have := j.isLt; have := h i; simp; omega))⟩
-
 /-- **The `∞`-operad of left modules**: the nerve of the functor `LM^⊗ ⥤ Fin_*` from the category
 of operators of the operad `LM` is an `∞`-operad. Its colors are the algebra color `a` and the
 module color `m`. -/
@@ -53,7 +47,8 @@ instance infinityOperad : SSet.InfinityOperad.{u} (nerveMap toFinPointed.{u}) :=
       isStronglyCocartesian_ofInert x g hg⟩)
     (fun n c hc ↦ by
       -- The objects over `⟨1⟩` are the words of one color.
-      obtain ⟨col, rfl⟩ := exists_eq_mk_one fun i ↦ congrArg FinPointed.len (hc i)
+      choose col hcol using fun i ↦ len_eq_one_iff.1 (congrArg FinPointed.len (hc i))
+      obtain rfl := funext hcol
       exact ⟨⟨n.len, col⟩, fun i ↦ ρ (Y := ⟨n.len, col⟩) i, rfl, fun i ↦ by
         simpa using isStronglyCocartesian_of_isInert (ρ (Y := ⟨n.len, col⟩) i)
           (by simpa using FinPointed.isInert_ρ i)⟩)
@@ -61,8 +56,9 @@ instance infinityOperad : SSet.InfinityOperad.{u} (nerveMap toFinPointed.{u}) :=
       have hφ := fun i ↦ (hφ i).toIsHomLift
       -- The morphisms over the inert projections are the projections `LM.ρ`, so the
       -- postcomposition is the decomposition `LM.homLiftEquiv` into colored single-output lifts.
-      obtain ⟨col, rfl⟩ := exists_eq_mk_one fun i ↦
-        congrArg FinPointed.len (IsHomLift.codomain_eq toFinPointed (FinPointed.ρ i) (φ i))
+      choose col hcol using fun i ↦ len_eq_one_iff.1
+        (congrArg FinPointed.len (IsHomLift.codomain_eq toFinPointed (FinPointed.ρ i) (φ i)))
+      obtain rfl := funext hcol
       have hφ' (i : Fin y.len) : (φ i).toAssoc = Assoc.ρ (Y := y.toAssocObj) i :=
         Assoc.Hom.ext_of_isInert
           ((isHomLift_iff.1 (hφ i)).trans (Assoc.ρ_base (Y := y.toAssocObj) i).symm)

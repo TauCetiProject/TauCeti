@@ -109,7 +109,7 @@ private lemma bijective_segalMap_app_zero {x y : (nerve E) _⦋0⦌}
   obtain ⟨Φ, hΦ⟩ := segal
   let Ψ := ((Equiv.subtypeEquivRight fun g ↦ isHomLift_iff_map_eq.symm).trans Φ).trans
     (Equiv.piCongrRight fun i ↦ Equiv.subtypeEquivRight fun h ↦
-      (isHomLift_comp_iff_map_eq ((F.isHomLift_homEquiv_iff _ _).2 (L.map_edge i))).trans
+      (isHomLift_comp_iff_map_eq ((F.isHomLift_nerveHomEquiv_iff _ _).2 (L.map_edge i))).trans
         (Iff.of_eq (congrArg (F.map h = ·) (ht i).symm)))
   have hΨ : ⇑Ψ = fun g i ↦ ⟨g.val ≫ φ i,
       ((F.map_comp _ _).trans (congrArg (· ≫ F.map (φ i)) g.property)).trans (ht i).symm⟩ :=
@@ -174,7 +174,7 @@ theorem of_nerveMap
     have := isIso_of_bijective_app_zero (L.segalMap x e) (hdisc _ _)
       (surjective_piObj_map_const _ fun _ ↦ hdisc _ _)
       (bijective_segalMap_app_zero F L e (segal _ (fun i ↦ by
-        have := (F.isHomLift_homEquiv_iff _ _).2 (L.map_edge i)
+        have := (F.isHomLift_nerveHomEquiv_iff _ _).2 (L.map_edge i)
         exact nerve.isStronglyCocartesian_of_isCoCartesian_edgeMk F _ _
           ((L.isCoCartesian i).of_edge_eq (by
             exact congrArg Edge.edge (nerve.homEquiv.symm_apply_apply (L.edge i)).symm))) _))
