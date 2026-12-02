@@ -35,7 +35,7 @@ open scoped ContDiff Manifold Topology TauCeti.ComplexManifold
 
 namespace TauCeti
 
-variable {X E H M : Type*} [TopologicalSpace X] [LindelofSpace X]
+variable {X E H M : Type*} [TopologicalSpace X]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   [TopologicalSpace M] [ChartedSpace H M] {I : ModelWithCorners ℝ E H}
   [I.Boundaryless] [IsManifold I ∞ M] {ℓ : ℕ∞} {p : ENNReal} {u : X → M} {s : Set X}

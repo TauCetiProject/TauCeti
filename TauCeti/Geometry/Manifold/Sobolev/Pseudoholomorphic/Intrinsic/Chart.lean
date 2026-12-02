@@ -177,7 +177,7 @@ equivalent to the planar weak equations in those charts.
 The local Sobolev condition is measured on their full overlaps, including the boundary. -/
 theorem isWeakPseudoholomorphicOnGroupoid_iff_memWkpLocMapOnGroupoid_isWeakCauchyRiemannOn
     {G : StructureGroupoid HX}
-    [HasGroupoid X G] [LindelofSpace X] {p : ENNReal} (hs : IsOpen s)
+    [HasGroupoid X G] {p : ENNReal} (hs : IsOpen s)
     (hG : G.maximalAtlas X ⊆ IsManifold.maximalAtlas IX 1 X)
     (hj : ∀ φ ∈ G.maximalAtlas X, ∀ z ∈ interior (φ.extend IX).target,
       mfderivWithin 𝓘(ℝ, ℂ) IX (φ.extend IX).symm (range IX) z Complex.I =
