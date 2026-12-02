@@ -227,27 +227,6 @@ theorem hausdorffMeasure_image_eq_setLIntegral (hO : IsOpen O) (hγ : ContMDiffO
               (hγ.continuousOn.mono (inter_subset_left.trans hAO)) (hDinj n)
     _ ≤ μH[1] (γ '' A) := measure_mono (iUnion_subset fun n ↦ image_mono inter_subset_left)
 
-/-- **The area formula for injective curves, as an identity of measures.** For a `C¹` curve `γ`
-on an open parameter set `O` and a measurable `A ⊆ O` on which `γ` is injective, the restriction
-of `γ` to `A` carries Lebesgue measure on `A`, weighted by the speed of `γ`, to the
-one-dimensional Hausdorff measure restricted to `γ '' A`. -/
-theorem restrict_map_withDensity_enorm_curveVelocity_eq_hausdorffMeasure (hO : IsOpen O)
-    (hγ : ContMDiffOn 𝓘(ℝ) I 1 γ O) {A : Set ℝ} (hA : MeasurableSet A) (hAO : A ⊆ O)
-    (hinj : InjOn γ A) :
-    Measure.map (A.domRestrict γ)
-        (Measure.comap (↑) (volume.withDensity fun s ↦ ‖curveVelocity I γ s‖ₑ)) =
-      μH[1].restrict (γ '' A) := by
-  have hemb := ContinuousOn.measurableEmbedding hA (hγ.continuousOn.mono hAO) hinj
-  ext T hT
-  have hpre : ((↑) : A → ℝ) '' (A.domRestrict γ ⁻¹' T) = A ∩ γ ⁻¹' T :=
-    Subtype.image_preimage_coe A (γ ⁻¹' T)
-  have hmeas : MeasurableSet (A ∩ γ ⁻¹' T) := hpre ▸ hA.subtype_image (hemb.measurable hT)
-  rw [Measure.map_apply hemb.measurable hT, Measure.restrict_apply hT,
-    Measure.comap_apply _ Subtype.coe_injective (fun _ ↦ hA.subtype_image) _
-      (hemb.measurable hT), hpre, withDensity_apply _ hmeas,
-    ← hausdorffMeasure_image_eq_setLIntegral hO hγ hmeas (inter_subset_left.trans hAO)
-      (hinj.mono inter_subset_left), image_inter_preimage, inter_comm]
-
 /-- **The area formula for injective curves, as a pushforward.** For a `C¹` curve `γ` on an open
 parameter set `O` and a measurable `A ⊆ O` on which `γ` is injective, the pushforward along `γ` of
 Lebesgue measure on `A`, weighted by the speed of `γ`, is the one-dimensional Hausdorff measure
@@ -260,6 +239,20 @@ theorem map_withDensity_enorm_curveVelocity_eq_hausdorffMeasure (hO : IsOpen O)
   refine Measure.map_withDensity_eq_restrict_image _ _ hA
     (hγ.continuousOn.mono hAO).domRestrict.measurable fun t ht htA ↦ ?_
   exact hausdorffMeasure_image_eq_setLIntegral hO hγ ht (htA.trans hAO) (hinj.mono htA)
+
+/-- **The area formula for injective curves, as an identity of measures.** For a `C¹` curve `γ`
+on an open parameter set `O` and a measurable `A ⊆ O` on which `γ` is injective, the restriction
+of `γ` to `A` carries Lebesgue measure on `A`, weighted by the speed of `γ`, to the
+one-dimensional Hausdorff measure restricted to `γ '' A`. -/
+theorem restrict_map_withDensity_enorm_curveVelocity_eq_hausdorffMeasure (hO : IsOpen O)
+    (hγ : ContMDiffOn 𝓘(ℝ) I 1 γ O) {A : Set ℝ} (hA : MeasurableSet A) (hAO : A ⊆ O)
+    (hinj : InjOn γ A) :
+    Measure.map (A.domRestrict γ)
+        (Measure.comap (↑) (volume.withDensity fun s ↦ ‖curveVelocity I γ s‖ₑ)) =
+      μH[1].restrict (γ '' A) := by
+  rw [Measure.map_domRestrict_comap_withDensity _ hA
+    (hγ.continuousOn.mono hAO).domRestrict.measurable,
+    map_withDensity_enorm_curveVelocity_eq_hausdorffMeasure hO hγ hA hAO hinj]
 
 /-- **The weighted area formula for injective curves.** For a `C¹` curve `γ` on an open parameter
 set `O`, a measurable `A ⊆ O` on which `γ` is injective, and any weight `g`, the integral of `g`

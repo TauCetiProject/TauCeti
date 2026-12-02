@@ -19,7 +19,6 @@ import TauCeti.Geometry.Manifold.Polish
 import TauCeti.MeasureTheory.Covering.DisjointCover
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Measure.ChangeOfVariables
-import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
 # Change of variables for the Riemannian volume
@@ -643,11 +642,7 @@ theorem _root_.Module.Basis.restrict_map_withDensity_riemannianJacobian_of_injOn
         (riemannianJacobian (I := I) b f x))).comap (Subtype.val : s → F)) =
       (riemannianVolume I M).restrict (f '' s) := by
   have hc : ContinuousOn f s := fun x hx ↦ (hf x hx).continuousAt.continuousWithinAt
-  have hF : AEMeasurable f ((b.addHaar.withDensity fun x ↦ ENNReal.ofReal
-      (riemannianJacobian (I := I) b f x)).restrict s) := by
-    rw [restrict_withDensity hs]
-    exact (hc.aemeasurable hs).mono_ac (withDensity_absolutelyContinuous _ _)
-  rw [Measure.map_domRestrict_comap_subtypeVal _ hs hF, restrict_withDensity hs,
+  rw [Measure.map_domRestrict_comap_withDensity _ hs hc.domRestrict.measurable,
     b.map_withDensity_riemannianJacobian_of_injOn hdim hs hinj hf]
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
