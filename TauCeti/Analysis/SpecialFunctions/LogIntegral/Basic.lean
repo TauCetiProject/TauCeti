@@ -365,14 +365,22 @@ theorem neg_integral_div_log_sq_le_integral_div_mul_log_sq {f g : ℝ → ℝ} {
   exact neg_le.mp hneg
 
 /-- **Two-sided comparison of weighted integrals.**  If `|f t| ≤ t g t` on `[a, b]` with
-`1 < a ≤ b`, then `|∫ t in a..b, f t / (t log² t)| ≤ ∫ t in a..b, g t / log² t`. -/
+`1 < a ≤ b` and `g` is interval integrable, then
+`|∫ t in a..b, f t / (t log² t)| ≤ ∫ t in a..b, g t / log² t`.
+No integrability of `f` is assumed: otherwise its weighted integral is `0`. -/
 theorem abs_integral_div_mul_log_sq_le_integral_div_log_sq {f g : ℝ → ℝ} {a b : ℝ} (ha : 1 < a)
-    (hab : a ≤ b) (hf : IntervalIntegrable f volume a b) (hg : IntervalIntegrable g volume a b)
+    (hab : a ≤ b) (hg : IntervalIntegrable g volume a b)
     (h : ∀ t ∈ Icc a b, |f t| ≤ t * g t) :
-    |∫ t in a..b, f t / (t * Real.log t ^ 2)| ≤ ∫ t in a..b, g t / Real.log t ^ 2 :=
-  abs_le.mpr ⟨neg_integral_div_log_sq_le_integral_div_mul_log_sq ha hab hf hg
-    fun t ht ↦ (abs_le.mp (h t ht)).1, integral_div_mul_log_sq_le_integral_div_log_sq ha hab hf hg
-    fun t ht ↦ (le_abs_self (f t)).trans (h t ht)⟩
+    |∫ t in a..b, f t / (t * Real.log t ^ 2)| ≤ ∫ t in a..b, g t / Real.log t ^ 2 := by
+  by_cases hf : IntervalIntegrable f volume a b
+  · exact abs_le.mpr ⟨neg_integral_div_log_sq_le_integral_div_mul_log_sq ha hab hf hg
+      fun t ht ↦ (abs_le.mp (h t ht)).1, integral_div_mul_log_sq_le_integral_div_log_sq ha hab hf hg
+      fun t ht ↦ (le_abs_self (f t)).trans (h t ht)⟩
+  · rw [integral_div_mul_log_sq_eq_zero_of_not_intervalIntegrable ha (ha.trans_le hab) hf
+      Subset.rfl, abs_zero]
+    refine intervalIntegral.integral_nonneg hab fun t ht ↦ div_nonneg ?_ (sq_nonneg _)
+    exact (mul_nonneg_iff_of_pos_left (zero_lt_one.trans (ha.trans_le ht.1))).mp
+      ((abs_nonneg (f t)).trans (h t ht))
 
 /-- Splitting at a cutoff `T` beyond which `|f t| ≤ c t`, the weighted integral of `f` is bounded
 by its own initial segment plus `c` times the integral of `(log t ^ 2)⁻¹`. -/
@@ -388,7 +396,7 @@ private theorem abs_integral_div_mul_log_sq_le {f : ℝ → ℝ} {c T x : ℝ} (
   have htail : |∫ t in T..x, f t / (t * Real.log t ^ 2)| ≤
       c * ∫ t in T..x, (Real.log t ^ 2)⁻¹ := by
     simpa only [div_eq_mul_inv, intervalIntegral.integral_const_mul] using
-      abs_integral_div_mul_log_sq_le_integral_div_log_sq (g := fun _ ↦ c) (by linarith) hTx hint
+      abs_integral_div_mul_log_sq_le_integral_div_log_sq (g := fun _ ↦ c) (by linarith) hTx
         intervalIntegrable_const fun t ht ↦ (hbound t ht.1).trans_eq (mul_comm c t)
   have hJ : (∫ t in T..x, (Real.log t ^ 2)⁻¹) ≤ ∫ t in (2 : ℝ)..x, (Real.log t ^ 2)⁻¹ := by
     linarith [integral_inv_log_pow_nonneg 2 one_lt_two hT2,
@@ -472,17 +480,7 @@ theorem abs_integral_div_mul_log_sq_le_mul {f : ℝ → ℝ} {a b c : ℝ} (ha :
     (h : ∀ t ∈ Icc a b, |f t| ≤ c * t) :
     |∫ t in a..b, f t / (t * Real.log t ^ 2)| ≤
       c * (logIntegral b - b / Real.log b - (logIntegral a - a / Real.log a)) := by
-  by_cases hf : IntervalIntegrable f volume a b
-  swap
-  · -- If `f` is not integrable, neither is `f / (t * log t ^ 2)`, so the integral is `0`.
-    rw [integral_div_mul_log_sq_eq_zero_of_not_intervalIntegrable ha (ha.trans_le hab) hf
-      Subset.rfl, abs_zero,
-      ← integral_inv_log_sq_eq_logIntegral_sub_div_log_sub ha (ha.trans_le hab)]
-    refine mul_nonneg ?_ (intervalIntegral.integral_nonneg hab fun t _ ↦ ?_)
-    · have := (abs_nonneg (f a)).trans (h a ⟨le_rfl, hab⟩)
-      nlinarith
-    · exact inv_nonneg.2 (sq_nonneg _)
-  have hbound := abs_integral_div_mul_log_sq_le_integral_div_log_sq (g := fun _ ↦ c) ha hab hf
+  have hbound := abs_integral_div_mul_log_sq_le_integral_div_log_sq (g := fun _ ↦ c) ha hab
     intervalIntegrable_const fun t ht ↦ (h t ht).trans_eq (mul_comm c t)
   simp only [div_eq_mul_inv, intervalIntegral.integral_const_mul] at hbound
   rwa [integral_inv_log_sq_eq_logIntegral_sub_div_log_sub ha (ha.trans_le hab)] at hbound
