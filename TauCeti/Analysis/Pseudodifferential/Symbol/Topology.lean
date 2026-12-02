@@ -10,6 +10,8 @@ public import Mathlib.Topology.Algebra.UniformFilterBasis
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.Normed.Module.Seminorm.WeightedSup
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Topology.UniformSpace.HeineCantor
 
 /-!
 # The topology of the symbol classes `S^m_{1,0}`
@@ -57,6 +59,12 @@ The main results are:
   composition of two continuous parameter families is continuous (`Continuous.symbol_comp`);
   with one factor fixed it is a continuous linear map (`TauCeti.Symbol.compLeftCLM`,
   `TauCeti.Symbol.compRightCLM`).
+* `TauCeti.Symbol.continuousOn_inclusion_of_continuousOn_mixedDeriv`: a family of symbols of
+  order `m` with jointly continuous mixed derivatives and locally parameter-uniform estimates is
+  continuous into the symbols of every order `m' > m`. At large frequencies the gap `m' - m` makes
+  the difference of two members small, and at bounded frequencies the derivatives are uniformly
+  continuous in the parameter. This frequency split generalizes the proof that was given for
+  `TauCeti.ParameterSymbol.continuousOn_inclusion_toSymbol`, which is now derived from it.
 
 On a nonempty compact set, the constant symbol `T` has seminorm `‖T‖` without derivatives; with
 any derivative its seminorms vanish (`TauCeti.Symbol.seminorm_const_nil_nil`,
@@ -584,6 +592,119 @@ theorem _root_.Continuous.symbol_comp {X : Type*} [TopologicalSpace X] {b : X �
   continuous_comp.comp (hb.prodMk ha)
 
 end Comp
+
+/-! ### Continuity of families in a larger symbol class -/
+
+section FamilyContinuity
+
+open Filter Topology Set
+
+variable {Y : Type*} [TopologicalSpace Y]
+
+omit [TopologicalSpace Y] in
+/-- **High frequencies.** For `m < m'` and `ε > 0`, if the derivatives `∂ₓ^α ∂_ξ^β` of `a y₀` and,
+eventually along `l`, of `a y` are at most `C ⟨ξ⟩ ^ (m - |β|)` at the positions of `K`, then beyond
+some radius `R` they differ by at most `ε ⟨ξ⟩ ^ (m' - |β|)` there, eventually along `l`. -/
+private theorem exists_eventually_norm_sub_mixedDeriv_le_of_le_norm {a : Y → Symbol n V W m}
+    {l : Filter Y} {y₀ : Y} (h : m < m') {K : Set (CoordinateSpace n)} {α β : List (Fin n)}
+    {C : ℝ} (hC : ∀ᶠ y in l, ∀ x ∈ K, ∀ ξ,
+      ‖mixedDeriv α β (a y).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2))
+    (hC₀ : ∀ x ∈ K, ∀ ξ,
+      ‖mixedDeriv α β (a y₀).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2))
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ R : ℝ, ∀ᶠ y in l, ∀ x ∈ K, ∀ ξ : CoordinateSpace n, R ≤ ‖ξ‖ →
+      ‖mixedDeriv α β (a y).coefficient x ξ - mixedDeriv α β (a y₀).coefficient x ξ‖ ≤
+        ε * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := by
+  -- The factor `⟨ξ⟩ ^ (m - m')` tends to `0`.
+  have ht : Tendsto (fun R : ℝ ↦ 2 * C * (1 + R ^ 2) ^ ((m - m') / 2)) atTop (𝓝 0) := by
+    have h1 : Tendsto (fun R : ℝ ↦ 1 + R ^ 2) atTop atTop :=
+      tendsto_atTop_add_const_left _ _ (tendsto_pow_atTop two_ne_zero)
+    have h2 := (tendsto_rpow_neg_atTop (y := (m' - m) / 2) (by linarith)).comp h1
+    simpa [Function.comp_def, show -((m' - m) / 2) = (m - m') / 2 by ring] using
+      h2.const_mul (2 * C)
+  obtain ⟨R, hR⟩ := eventually_atTop.1 (ht.eventually (ge_mem_nhds hε))
+  refine ⟨R, ?_⟩
+  filter_upwards [hC] with y hy x hx ξ hξ
+  have hsplit : (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) =
+      (1 + ‖ξ‖ ^ 2) ^ ((m - m') / 2) * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := by
+    rw [← Real.rpow_add (by positivity)]
+    congr 1
+    ring
+  calc _ ≤ ‖mixedDeriv α β (a y).coefficient x ξ‖ + ‖mixedDeriv α β (a y₀).coefficient x ξ‖ :=
+        norm_sub_le _ _
+    _ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) + C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) :=
+        add_le_add (hy x hx ξ) (hC₀ x hx ξ)
+    _ = 2 * C * (1 + ‖ξ‖ ^ 2) ^ ((m - m') / 2) * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := by
+        rw [hsplit]
+        ring
+    _ ≤ ε * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) :=
+        mul_le_mul_of_nonneg_right (hR ‖ξ‖ hξ) (by positivity)
+
+/-- **Bounded frequencies.** If the derivatives `∂ₓ^α ∂_ξ^β (a y)(x, ξ)` are jointly continuous on
+`S × ℝⁿ × ℝⁿ`, then near `y₀ ∈ S` within `S` the derivatives of `a y` and `a y₀` differ by less than
+`ε ⟨ξ⟩ ^ (2 r)` at the positions of a compact set and the frequencies of a ball, by uniform
+continuity on a compact set. -/
+private theorem eventually_norm_sub_mixedDeriv_lt_of_norm_le {a : Y → Symbol n V W m}
+    {S : Set Y} {α β : List (Fin n)}
+    (hcont : ContinuousOn (fun q : Y × (CoordinateSpace n × CoordinateSpace n) ↦
+      mixedDeriv α β (a q.1).coefficient q.2.1 q.2.2) (S ×ˢ univ))
+    {y₀ : Y} (hy₀ : y₀ ∈ S) {K : Set (CoordinateSpace n)} (hK : IsCompact K) {ε : ℝ}
+    (hε : 0 < ε) (r R : ℝ) :
+    ∀ᶠ y in 𝓝[S] y₀, ∀ x ∈ K, ∀ ξ : CoordinateSpace n, ‖ξ‖ ≤ R →
+      ‖mixedDeriv α β (a y).coefficient x ξ - mixedDeriv α β (a y₀).coefficient x ξ‖ <
+        ε * (1 + ‖ξ‖ ^ 2) ^ r := by
+  -- The derivatives divided by `⟨ξ⟩ ^ (2 r)` are jointly continuous.
+  set G : Y → CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W := fun y q ↦
+    ((1 + ‖q.2‖ ^ 2) ^ r)⁻¹ • mixedDeriv α β (a y).coefficient q.1 q.2
+  have hG : ContinuousOn (Function.uncurry G) (S ×ˢ (K ×ˢ Metric.closedBall 0 R)) :=
+    (((Continuous.rpow_const (by fun_prop) fun _ ↦ Or.inl (by positivity)).inv₀
+      fun _ ↦ by positivity).continuousOn.smul hcont).mono (prod_mono le_rfl (subset_univ _))
+  obtain ⟨v, hv, hvG⟩ := (hK.prod (isCompact_closedBall 0 R)).mem_uniformity_of_prod hG hy₀
+    (Metric.dist_mem_uniformity hε)
+  filter_upwards [hv] with y hyv x hx ξ hξ
+  have hw : 0 < (1 + ‖ξ‖ ^ 2) ^ r := by positivity
+  have h' := hvG y hyv (x, ξ) ⟨hx, mem_closedBall_zero_iff.2 hξ⟩
+  rw [Set.mem_ofPred_eq, dist_eq_norm] at h'
+  have h'' : ((1 + ‖ξ‖ ^ 2) ^ r)⁻¹ *
+      ‖mixedDeriv α β (a y).coefficient x ξ - mixedDeriv α β (a y₀).coefficient x ξ‖ < ε := by
+    simpa only [G, ← smul_sub, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hw.le)] using h'
+  rwa [inv_mul_lt_iff₀ hw, mul_comm] at h''
+
+/-- **Continuity into a larger symbol class.** Let `y ↦ a y` be a family of symbols of order `m`
+whose mixed derivatives `∂ₓ^α ∂_ξ^β (a y)(x, ξ)` are jointly continuous on `S × ℝⁿ × ℝⁿ`, and whose
+estimates on each compact set of positions hold, near each point of `S` within `S`, with a constant
+independent of the parameter. Then for `m < m'` the family is continuous on `S` into the symbols of
+order `m'`. -/
+theorem continuousOn_inclusion_of_continuousOn_mixedDeriv {a : Y → Symbol n V W m} {S : Set Y}
+    (h : m < m')
+    (hcont : ∀ α β : List (Fin n), ContinuousOn
+      (fun q : Y × (CoordinateSpace n × CoordinateSpace n) ↦
+        mixedDeriv α β (a q.1).coefficient q.2.1 q.2.2) (S ×ˢ univ))
+    (hbound : ∀ y₀ ∈ S, ∀ K : Set (CoordinateSpace n), IsCompact K → ∀ α β : List (Fin n),
+      ∃ C : ℝ, ∀ᶠ y in 𝓝[S] y₀, ∀ x ∈ K, ∀ ξ,
+        ‖mixedDeriv α β (a y).coefficient x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2)) :
+    ContinuousOn (fun y ↦ inclusion h.le (a y)) S := by
+  intro y₀ hy₀
+  rw [ContinuousWithinAt, withSeminorms.tendsto_nhds]
+  rintro ⟨K, α, β⟩ ε hε
+  rw [seminormFamily_apply]
+  -- Split the frequencies at a radius `R` beyond which the order gap makes both terms small.
+  obtain ⟨C, hC⟩ := hbound y₀ hy₀ K K.isCompact α β
+  obtain ⟨R, hR⟩ := exists_eventually_norm_sub_mixedDeriv_le_of_le_norm h hC
+    (hC.self_of_nhdsWithin hy₀) (half_pos hε)
+  filter_upwards [hR, eventually_norm_sub_mixedDeriv_lt_of_norm_le (hcont α β) hy₀ K.isCompact
+    (half_pos hε) ((m' - β.length) / 2) R] with y hyR hy
+  refine (seminorm_le_bound K α β _ (half_pos hε).le fun x hx ξ ↦ ?_).trans_lt (half_lt_self hε)
+  have hsub : mixedDeriv α β (inclusion h.le (a y) - inclusion h.le (a y₀)).coefficient x ξ =
+      mixedDeriv α β (a y).coefficient x ξ - mixedDeriv α β (a y₀).coefficient x ξ := by
+    simpa using map_sub (mixedDerivCLM n V W m' α β x ξ) (inclusion h.le (a y))
+      (inclusion h.le (a y₀))
+  rw [hsub]
+  rcases le_or_gt R ‖ξ‖ with hξ | hξ
+  · exact hyR x hx ξ hξ
+  · exact (hy x hx ξ hξ.le).le
+
+end FamilyContinuity
 
 end Symbol
 
