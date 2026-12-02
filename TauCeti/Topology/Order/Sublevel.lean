@@ -413,11 +413,21 @@ theorem bandPairInclusion_fst {X : Type*} [TopologicalSpace X] {β : Type*} [Pre
 
 /-- The inclusion `({f ≤ b}, {f ≤ a}) ⟶ ({f ≤ b'}, {f ≤ a'})` of sublevel pairs of a function `f`,
 for `a ≤ a'` and `b ≤ b'`. -/
-@[expose] def sublevelPairInclusion {X : Type*} [TopologicalSpace X] {β : Type*} [Preorder β]
+def sublevelPairInclusion {X : Type*} [TopologicalSpace X] {β : Type*} [Preorder β]
     (f : X → β) {a b a' b' : β} (hab : a ≤ b) (ha'b' : a' ≤ b') (haa' : a ≤ a') (hbb' : b ≤ b') :
     sublevelPair f hab ⟶ sublevelPair f ha'b' :=
   TopPair.ofInclusionMap _ _ (ContinuousMap.inclusion (sublevel_mono f hbb'))
     fun _ hx ↦ sublevel_mono f haa' hx
+
+/-- The inclusion of sublevel pairs is the map of pairs induced by the inclusion of the sublevel
+`{f ≤ b}` into the sublevel `{f ≤ b'}`. -/
+theorem sublevelPairInclusion_eq_ofInclusionMap {X : Type*} [TopologicalSpace X] {β : Type*}
+    [Preorder β] (f : X → β) {a b a' b' : β} (hab : a ≤ b) (ha'b' : a' ≤ b') (haa' : a ≤ a')
+    (hbb' : b ≤ b') :
+    sublevelPairInclusion f hab ha'b' haa' hbb' =
+      TopPair.ofInclusionMap _ _ (ContinuousMap.inclusion (sublevel_mono f hbb'))
+        fun _ hx ↦ sublevel_mono f haa' hx :=
+  (rfl)
 
 /-- On ambient spaces, the inclusion of sublevel pairs is the inclusion of the sublevel `{f ≤ b}`
 into the sublevel `{f ≤ b'}`. -/

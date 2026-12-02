@@ -780,9 +780,10 @@ theorem
   have := hψ
   -- Piece by piece, the Thom-pair readings of the characteristic maps of the two sizes agree.
   exact singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_inv_comp_eq_inv_comp _ K o
-    _ _ _ d _ _ _ _ fun j _ ↦
-      (h j).inv_singularHomologyMap_comp_negativeDiscCharacteristicMap_comp_ofInclusionMap hk (hf j)
-        (hdim j) (hV j) hε' hεε' (hΘc j) (hΘf j) (ModuleCat.of K K) d
+    _ _ _ d _ _ _ _ fun j _ ↦ by
+      rw [sublevelPairInclusion_eq_ofInclusionMap, sublevelPairInclusion_eq_ofInclusionMap]
+      exact (h j).inv_singularHomologyMap_comp_negativeDiscCharacteristicMap_comp_ofInclusionMap hk
+        (hf j) (hdim j) (hV j) hε' hεε' (hΘc j) (hΘf j) (ModuleCat.of K K) d
 
 end Twisted
 
@@ -879,6 +880,8 @@ theorem isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap_of
             (hΘf j)) R d) ≫ TopPair.singularHomologyMap km R d := by
     refine biproduct.hom_ext' _ _ fun j ↦ ?_
     rw [biproduct.ι_desc_assoc, biproduct.ι_map_assoc, biproduct.ι_desc_assoc]
+    unfold jm km
+    rw [sublevelPairInclusion_eq_ofInclusionMap, sublevelPairInclusion_eq_ofInclusionMap]
     exact (h j).singularHomologyMap_negativeDiscCharacteristicMap_comp_ofInclusionMap (hdim j) hε'
       hεε' (hΘc j) (hΘf j) R d
   have : IsIso ((biproduct.desc fun j ↦ TopPair.singularHomologyMap (χ' j) R d) ≫

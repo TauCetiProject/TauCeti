@@ -565,13 +565,14 @@ lemma singularHomologySublevelPairIsoOfCollars_hom_comp_singularHomologyMap_subl
     (has.trans hst) htb hcompact₂ hreg₂ R n
   -- On `({f ≤ t}, {f ≤ a})`, the identification is induced by the inclusion into
   -- `({f ≤ t}, {f ≤ s})`: the naturality lemma for `K = {f ≤ t}` and `L = {f ≤ a}`, whose maps
-  -- of pairs are these inclusions of sublevel pairs by definition.
+  -- of pairs are these inclusions of sublevel pairs by `sublevelPairInclusion_eq_ofInclusionMap`.
   have h : TopPair.singularHomologyMap
         (sublevelPairInclusion f (has.trans hst) (has.trans (hst.trans htb)) le_rfl htb) R n ≫
       (singularHomologySublevelPairIsoOfCollars hf has hst htb hcompact₁ hcompact₂ hreg₁ hreg₂
         R n).hom =
-      TopPair.singularHomologyMap (sublevelPairInclusion f (has.trans hst) hst has le_rfl) R n :=
-    singularHomologyMap_comp_singularHomologySublevelPairIsoOfCollars_hom hf has hst htb
+      TopPair.singularHomologyMap (sublevelPairInclusion f (has.trans hst) hst has le_rfl) R n := by
+    rw [sublevelPairInclusion_eq_ofInclusionMap, sublevelPairInclusion_eq_ofInclusionMap]
+    exact singularHomologyMap_comp_singularHomologySublevelPairIsoOfCollars_hom hf has hst htb
       hcompact₁ hcompact₂ hreg₁ hreg₂ (sublevel_mono f (has.trans hst)) subset_rfl subset_rfl R n
   refine (cancel_epi (TopPair.singularHomologyMap
     (sublevelPairInclusion f (has.trans hst) (has.trans (hst.trans htb)) le_rfl htb) R n)).1 ?_
