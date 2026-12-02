@@ -8,6 +8,9 @@ module
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.Separation.Hausdorff
 
+import Mathlib.Topology.Connected.Clopen
+import Mathlib.Topology.LocalAtTarget
+
 /-!
 # Preconnected sets: disjoint open covers and compact injective images
 
@@ -20,7 +23,9 @@ nonempty members are joined by a chain of members in which consecutive sets meet
 (`IsPreconnected.transGen_of_iUnion_of_isClosed`). For instance, the irreducible components of a
 connected Noetherian space form a connected intersection graph. Likewise, open sets covering a
 preconnected set and each meeting it are joined by chains of members overlapping inside the set
-(`IsPreconnected.reflTransGen_of_subset_biUnion`). The fibres `V ∩ f ⁻¹' {v}` of a map in a set
+(`IsPreconnected.reflTransGen_of_subset_biUnion`). The preimage of a connected subset of the range
+of a closed continuous map with preconnected fibres is connected
+(`IsClosedMap.isConnected_preimage`). The fibres `V ∩ f ⁻¹' {v}` of a map in a set
 `V` are all preconnected once those over points of `f '' V` are, the others being empty
 (`TauCeti.isPreconnected_inter_preimage_singleton_of_forall_mem_image`).
 
@@ -220,6 +225,33 @@ theorem Topology.IsInducing.isConnected_image {β : Type*} [TopologicalSpace β]
     {s : Set α} (hf : IsInducing f) : IsConnected (f '' s) ↔ IsConnected s :=
   ⟨fun h ↦ ⟨h.nonempty.of_image, hf.isPreconnected_image.1 h.isPreconnected⟩,
     fun h ↦ h.image f hf.continuous.continuousOn⟩
+
+/-- **Preimages of connected sets under a closed map with preconnected fibres.** If a closed
+continuous map `f` has preconnected fibres over the points of a connected set `s` contained in its
+range, then `f ⁻¹' s` is connected: the restriction `f ⁻¹' s → s` is a closed continuous
+surjection, hence a quotient map, with preconnected fibres. -/
+theorem IsClosedMap.isConnected_preimage {β : Type*} [TopologicalSpace β] {f : α → β}
+    {s : Set β} (hcl : IsClosedMap f) (hf : Continuous f)
+    (hfib : ∀ y ∈ s, IsPreconnected (f ⁻¹' {y})) (hs : IsConnected s) (hsf : s ⊆ range f) :
+    IsConnected (f ⁻¹' s) := by
+  -- The restriction `r : f⁻¹(s) → s` is a quotient map, being a closed continuous surjection.
+  have hr : IsQuotientMap (s.restrictPreimage f) :=
+    (hcl.restrictPreimage s).isQuotientMap hf.restrictPreimage fun ⟨_, hv⟩ ↦ by
+      obtain ⟨y, rfl⟩ := hsf hv
+      exact ⟨⟨y, hv⟩, rfl⟩
+  -- Its fibres are the fibres of `f` over points of `s`, which are connected.
+  have hfib' (t : s) : IsConnected (s.restrictPreimage f ⁻¹' {t}) := by
+    obtain ⟨_, hv⟩ := t
+    obtain ⟨y, rfl⟩ := hsf hv
+    refine ⟨⟨⟨y, hv⟩, rfl⟩, ?_⟩
+    rw [← IsInducing.subtypeVal.isPreconnected_image, image_val_preimage_restrictPreimage,
+      image_singleton]
+    exact hfib _ hv
+  -- The whole of `s` is connected, hence so is its preimage, the whole of `f⁻¹(s)`.
+  have : ConnectedSpace s := isConnected_iff_connectedSpace.1 hs
+  have hc := hr.isCoinducing.isConnected_preimage_of_isClosed hfib' isClosed_univ isConnected_univ
+  rw [preimage_univ, ← connectedSpace_iff_univ] at hc
+  exact isConnected_iff_connectedSpace.2 hc
 
 namespace TauCeti
 

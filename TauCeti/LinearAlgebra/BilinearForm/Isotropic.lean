@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Basis
 import Mathlib.LinearAlgebra.Basis.Prod
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.WittExtension
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic
 
 /-!
@@ -45,6 +46,9 @@ Nothing here divides by two, so all results hold in characteristic two.
   subspaces of every dimension `r` with `2 * r ≤ dim V`.
 * `LinearMap.BilinForm.IsAlt.exists_basis_toMatrix_eq_J_inl_inl_eq`: a basis of an isotropic
   subspace extends to a symplectic basis.
+* `LinearMap.BilinForm.IsAlt.exists_isCompl_orthogonal_le_orthogonal`: the orthogonal of an
+  isotropic subspace has an isotropic complement, spanned by the partners of a basis of it in a
+  symplectic basis.
 * `LinearMap.BilinForm.IsAlt.exists_isometryEquiv_map_eq`: two isotropic subspaces of the same
   dimension are related by an isometry.
 
@@ -143,6 +147,39 @@ theorem IsAlt.exists_basis_toMatrix_eq_J_inl_inl_eq (hB : B.IsAlt) (hnd : B.Nond
   obtain ⟨b, hbJ, hb⟩ := hB.exists_basis_toMatrix_eq_J_inl_eq hnd bL hL
   refine ⟨b, hbJ, fun i ↦ ?_⟩
   simp [hb, bL, eU', ← comapSubtypeEquivOfLe_apply_coe hUL]
+
+/-- **The orthogonal of an isotropic subspace has an isotropic complement.** For a nondegenerate
+alternating form on a finite-dimensional space over any field, of any characteristic, the
+orthogonal `I^⊥` of an isotropic subspace `I` has a complement `I'` which is itself isotropic. -/
+theorem IsAlt.exists_isCompl_orthogonal_le_orthogonal (hB : B.IsAlt) (hnd : B.Nondegenerate)
+    {I : Submodule K V} (hI : I ≤ B.orthogonal I) :
+    ∃ I' : Submodule K V, IsCompl (B.orthogonal I) I' ∧ I' ≤ B.orthogonal I' := by
+  obtain ⟨m, hm⟩ := hB.even_finrank hnd
+  have hle := two_mul_finrank_le_finrank_of_le_orthogonal hnd hI
+  -- A symplectic basis `b` whose first vectors `b (inl (inl i))` form a basis of `I`.
+  obtain ⟨b, hbJ, hbe⟩ := hB.exists_basis_toMatrix_eq_J_inl_inl_eq hnd (κ := Fin (m - finrank K I))
+    (finBasisOfFinrankEq K I rfl) hI (by simp only [Fintype.card_fin]; omega)
+  have hbB (x y) : B (b x) (b y) = Matrix.J (Fin (finrank K I) ⊕ Fin (m - finrank K I)) K x y := by
+    rw [← hbJ, toMatrix_apply]
+  -- The partners of the basis of `I`.
+  let f : Fin (finrank K I) → V := fun i ↦ b (Sum.inr (Sum.inl i))
+  have hf : LinearIndependent K f :=
+    b.linearIndependent.comp _ (Sum.inr_injective.comp Sum.inl_injective)
+  refine ⟨span K (Set.range f), ?_, fun v hv ↦ mem_orthogonal_iff.mpr fun u hu ↦
+    apply_eq_zero_of_mem_span ?_ hu hv⟩
+  · rw [isCompl_iff_disjoint _ _ (by
+      rw [finrank_orthogonal hnd, finrank_span_eq_card hf, Fintype.card_fin]; omega),
+      disjoint_def]
+    intro v hv hvf
+    obtain ⟨c, rfl⟩ := (mem_span_range_iff_exists_fun K).mp hvf
+    -- Pairing with the `i`-th basis vector of `I` reads off the coefficient `-c i`.
+    have hc (i) : c i = 0 := by
+      have h := mem_orthogonal_iff.mp hv _ (finBasisOfFinrankEq K I rfl i).property
+      rw [← hbe i, map_sum] at h
+      simpa [f, hbB, Matrix.J, Matrix.one_apply] using h
+    simp [hc]
+  · rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
+    simp [f, hbB, Matrix.J]
 
 /-- **Isometries act transitively on isotropic subspaces of each dimension.** For a nondegenerate
 alternating form on a finite-dimensional space, any two isotropic subspaces of the same dimension

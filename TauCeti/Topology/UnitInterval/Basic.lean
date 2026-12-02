@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.UnitInterval
 import Mathlib.Topology.Algebra.Field
+import TauCeti.Order.Interval.Set.Inclusion
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Basic constructions on the unit interval
@@ -21,6 +23,9 @@ open and half-open subintervals `(0, 1)` and `(0, 1]`:
   to `1` on `[0, 1 / 2]` and falls back to `0` on `[1 / 2, 1]`, together with its real-value
   formula, continuity, and endpoint values.
 * The endpoint `1` of `(0, 1]` maps to the endpoint `1` of `[0, 1]`.
+* The inclusions `(0, 1] → [0, 1]` and `(0, 1) → (0, 1]` are open embeddings omitting exactly
+  the endpoints `0` and `1` respectively, and a continuous map on `[0, 1]` is determined by its
+  endpoint values and its values on `(0, 1)`.
 * The orientation-reversing involution `t ↦ 1 - t` on `(0, 1)`, counterpart to
   `unitInterval.symmHomeomorph`.
 
@@ -32,6 +37,14 @@ open and half-open subintervals `(0, 1)` and `(0, 1]`:
 * `TauCeti.coe_tent`, `TauCeti.continuous_tent`, `TauCeti.tent_zero`, `TauCeti.tent_one`: the
   coercion formula, continuity, and vanishing at `0` and `1` of `TauCeti.tent`.
 * `TauCeti.inclusion_Ioc_Icc_one`: the endpoint `1` of `(0, 1]` maps to `1 : unitInterval`.
+* `TauCeti.isOpenEmbedding_inclusion_Ioc_Icc_unitInterval`,
+  `TauCeti.notMem_range_inclusion_Ioc_Icc_unitInterval_iff`: the open embedding `(0, 1] → [0, 1]`
+  omits exactly `0`.
+* `TauCeti.isOpenEmbedding_inclusion_Ioo_Ioc_zero_one`,
+  `TauCeti.notMem_range_inclusion_Ioo_Ioc_zero_one_iff`: the open embedding `(0, 1) → (0, 1]`
+  omits exactly `1`.
+* `TauCeti.unitInterval_continuousMap_ext_of_eqOn_Ioo`: maps in `C(unitInterval, X)` agreeing at
+  `0`, at `1` and on `(0, 1)` are equal.
 * `TauCeti.iooSymmHomeomorph`, `TauCeti.coe_iooSymmHomeomorph`,
   `TauCeti.iooSymmHomeomorph_iooSymmHomeomorph`, `TauCeti.iooSymmHomeomorph_symm`,
   `TauCeti.inclusion_Ioo_Icc_iooSymmHomeomorph`: orientation-reversing involutive homeomorphism
@@ -40,7 +53,7 @@ open and half-open subintervals `(0, 1)` and `(0, 1]`:
 
 public section
 
-open Set
+open Set Topology
 open scoped unitInterval
 
 namespace TauCeti
@@ -83,6 +96,40 @@ theorem tent_one : tent 1 = 0 := by
 @[simp]
 theorem inclusion_Ioc_Icc_one : Set.inclusion Ioc_subset_Icc_self (1 : Ioc (0 : ℝ) 1) = (1 : I) :=
   Subtype.ext Set.Ioc.coe_one
+
+/-- The open embedding `(0, 1] → [0, 1]`. -/
+theorem isOpenEmbedding_inclusion_Ioc_Icc_unitInterval :
+    IsOpenEmbedding (Set.inclusion (Ioc_subset_Icc_self : Ioc (0 : ℝ) 1 ⊆ I)) :=
+  isOpenEmbedding_inclusion_Ioc_Icc isOpen_Ioi
+
+/-- The open embedding `(0, 1] → [0, 1]` omits exactly the endpoint `0`. -/
+theorem notMem_range_inclusion_Ioc_Icc_unitInterval_iff (t : I) :
+    t ∉ range (Set.inclusion (Ioc_subset_Icc_self : Ioc (0 : ℝ) 1 ⊆ I)) ↔ t = 0 := by
+  rw [notMem_range_inclusion_Ioc_Icc_iff, ← Subtype.coe_inj, Icc.coe_zero]
+
+/-- The open embedding `(0, 1) → (0, 1]`. -/
+theorem isOpenEmbedding_inclusion_Ioo_Ioc_zero_one :
+    IsOpenEmbedding (Set.inclusion (Ioo_subset_Ioc_self : Ioo (0 : ℝ) 1 ⊆ Ioc 0 1)) :=
+  isOpenEmbedding_inclusion_Ioo_Ioc isOpen_Iio
+
+/-- The open embedding `(0, 1) → (0, 1]` omits exactly the endpoint `1`. -/
+theorem notMem_range_inclusion_Ioo_Ioc_zero_one_iff (t : Ioc (0 : ℝ) 1) :
+    t ∉ range (Set.inclusion (Ioo_subset_Ioc_self : Ioo (0 : ℝ) 1 ⊆ Ioc 0 1)) ↔ t = 1 := by
+  rw [notMem_range_inclusion_Ioo_Ioc_iff, ← Subtype.coe_inj, Ioc.coe_one]
+
+/-- Two maps in `C(unitInterval, X)` are equal if they agree at `0`, at `1` and at every point of
+`(0, 1)`. -/
+theorem unitInterval_continuousMap_ext_of_eqOn_Ioo {X : Type*} [TopologicalSpace X]
+    {g₁ g₂ : C(I, X)} (h₀ : g₁ 0 = g₂ 0) (h₁ : g₁ 1 = g₂ 1)
+    (h : ∀ x : Ioo (0 : ℝ) 1, g₁ (Set.inclusion Ioo_subset_Icc_self x) =
+      g₂ (Set.inclusion Ioo_subset_Icc_self x)) : g₁ = g₂ := by
+  ext t
+  rcases eq_or_ne t 0 with rfl | ht0
+  · exact h₀
+  rcases eq_or_ne t 1 with rfl | ht1
+  · exact h₁
+  exact h ⟨t, lt_of_le_of_ne t.property.1 (fun h => ht0 (Subtype.ext h.symm)),
+    lt_of_le_of_ne t.property.2 (fun h => ht1 (Subtype.ext h))⟩
 
 /-- Orientation-reversing homeomorphism `t ↦ 1 - t` on `(0, 1)`. -/
 noncomputable def iooSymmHomeomorph : Ioo (0 : ℝ) 1 ≃ₜ Ioo (0 : ℝ) 1 :=
