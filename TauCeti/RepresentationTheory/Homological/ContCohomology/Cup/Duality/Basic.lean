@@ -1268,7 +1268,8 @@ theorem H2InternalHomZModEquiv_mk (c : Z2 G (InternalHom G (ZMod n) (ZMod n))) :
   refine ((explicitMap2Equiv_apply G (InternalHom G (ZMod n) (ZMod n)) G (ZMod n)
     (ContinuousMulEquiv.refl G) (InternalHom.zmodEquiv G) continuous_of_discreteTopology
     continuous_of_discreteTopology (InternalHom.zmodEquiv_smul htriv) c).trans
-    (explicitMap2_mk G (InternalHom G (ZMod n) (ZMod n)) G (ZMod n) (ContinuousMulEquiv.refl G)
+    (explicitMap2_mk G (InternalHom G (ZMod n) (ZMod n)) G (ZMod n)
+      (ContinuousMulEquiv.refl G).toContinuousMonoidHom
       (InternalHom.zmodEquiv G (n := n) (A := ZMod n)).toAddMonoidHom
       continuous_of_discreteTopology (fun g φ => InternalHom.zmodEquiv_smul htriv g φ) c)).trans ?_
   rfl

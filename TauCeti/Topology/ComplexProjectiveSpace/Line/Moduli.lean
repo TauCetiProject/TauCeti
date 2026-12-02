@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.CrossProduct
 public import TauCeti.Topology.ComplexProjectiveSpace.Line.Basic
 public import TauCeti.Topology.ComplexProjectiveSpace.Projectivization
 public import TauCeti.Topology.Grassmannian.Plucker
+import Mathlib.LinearAlgebra.Matrix.Dual
 
 /-!
 # The moduli space of lines of `CP²` is the dual projective plane

@@ -250,9 +250,9 @@ theorem extDerivCLM_smulLeftCLM (ρ : C^∞⟮I, M; ℝ⟯) (s : TestForm I M k)
   ext x v
   have h := mextDeriv_fun_smul (ρ.contMDiff.mdifferentiableAt (by simp))
     ((formEquiv s).contMDiff.mdifferentiableAt (by simp)) v
-  rw [map_add, BundleTest.add_apply, ContinuousAlternatingMap.add_apply]
+  rw [map_add, BundleTest.add_apply, add_apply]
   simp only [formEquiv_extDerivCLM_apply, formEquiv_smulLeftCLM, formEquiv_extDerivWedgeCLM_apply,
-    BundleTest.smulLeftCLM_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    BundleTest.smulLeftCLM_apply, smul_apply, smul_eq_mul]
   -- The two sides differ only in the differentiated form, `ρ s` against `y ↦ ρ y • s y`.
   rwa [funext (BundleTest.smulLeftCLM_apply ρ (formEquiv s))]
 
@@ -280,7 +280,7 @@ theorem boundaryCLM_boundaryCLM (T : Current I M (k + 2)) :
     boundaryCLM (boundaryCLM T) = 0 := by
   ext s
   rw [boundaryCLM_apply, boundaryCLM_apply, TestForm.extDerivCLM_extDerivCLM, map_zero]
-  exact (_root_.zero_apply _).symm
+  exact (_root_.zero_apply (F := Current I M k) s).symm
 
 /-- **`∂ ∘ ∂ = 0`** on currents, as an identity of continuous linear maps. -/
 @[simp]

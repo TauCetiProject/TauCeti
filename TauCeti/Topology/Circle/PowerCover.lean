@@ -95,7 +95,7 @@ Serre spectral sequence of a fibration over a sphere. For `n ≠ 0` it is an `n`
 (`Circle.isCoveringMap_powCoverSphere`). -/
 def powCoverSphere :
     TopCat.of Circle ⟶ TopCat.of (Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :=
-  powCover n ≫ TopCat.ofHom (TauCeti.EuclideanSpace.sphereHomeomorphCircle.symm : C(Circle, _))
+  powCover n ≫ TopCat.ofHom TauCeti.EuclideanSpace.sphereHomeomorphCircle.symm.toContinuousMap
 
 variable (n) in
 @[simp]

@@ -151,7 +151,7 @@ theorem natCard_topologicalAbelianization_eq_two_of_finite [Finite G] :
     (QuotientGroup.mk'_surjective _)).trans_eq hG.natCard_eq_two_of_finite) ?_
   have hsurj : Function.Surjective
       (TopologicalAbelianization.lift (A := Multiplicative (ZMod 2))
-        (ContinuousMonoidHom.toContinuousMonoidHom e)) := fun y ↦
+        (ContinuousMonoidHom.ofClass e)) := fun y ↦
     ⟨(e.symm y : G), (TopologicalAbelianization.lift_mk _ _).trans (e.apply_symm_apply y)⟩
   calc 2 = Nat.card (Multiplicative (ZMod 2)) := by
         rw [Nat.card_congr Multiplicative.toAdd, Nat.card_zmod]
