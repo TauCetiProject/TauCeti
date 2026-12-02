@@ -230,22 +230,6 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_of_forall_bij
 namespace IsComplexLinearMap
 
 omit [CompleteSpace E] [CompleteSpace F] in
-/-- An operator `A` intertwining `J` and `J'` is the real operator underlying a continuous
-complex-linear operator in the complex module structures of `J` and `J'`. -/
-private theorem exists_restrictScalars_eq (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) :
-    letI := J.complexModule
-    letI := J'.complexModule
-    letI := J.complexModule_isScalarTower
-    letI := J'.complexModule_isScalarTower
-    ∃ S : E →L[ℂ] F, S.restrictScalars ℝ = A := by
-  let := J.complexModule
-  let := J'.complexModule
-  let := J.complexModule_isScalarTower
-  let := J'.complexModule_isScalarTower
-  exact ⟨⟨hA.toComplexLinearMap, A.continuous⟩,
-    ContinuousLinearMap.ext fun v ↦ LinearMap.congr_fun hA.restrictScalars_toComplexLinearMap v⟩
-
-omit [CompleteSpace E] [CompleteSpace F] in
 /-- In the complex module structures of `J` and `J'`, the complex orientation of an operator `A`
 intertwining `J` and `J'` is `ContinuousLinearMap.IsFredholm.complexDetLineOrientation` of a
 complex-linear operator `S` with underlying real operator `A`, Fredholm as a real operator. -/
@@ -328,7 +312,8 @@ theorem detLineOrientationTransport_complexDetLineOrientation
   -- `S` of complex-linear operators, along which
   -- `TauCeti.detLineOrientationTransport_complexDetLineOrientation` transports complex
   -- orientations.
-  choose! S hS using fun t ht ↦ exists_restrictScalars_eq (hC t ht)
+  choose! S hS using fun t ht ↦ (⟨_, (hC t ht).restrictScalars_toComplexContinuousLinearMap⟩ :
+    ∃ S : E →L[ℂ] F, S.restrictScalars ℝ = T t)
   have hSc : ContinuousOn (fun t ↦ (S t).restrictScalars ℝ) (uIcc a b) := hT.congr hS
   have hSF (t : ℝ) (ht : t ∈ uIcc a b) : ((S t).restrictScalars ℝ).IsFredholm :=
     (hS t ht).symm ▸ hF t ht
@@ -367,7 +352,8 @@ theorem detLineOrientationTransport_canonicalDetLineOrientation
   -- `S` of complex-linear operators, and `B = S + (B - A)` is a path of compact perturbations of
   -- it, along which `TauCeti.detLineOrientationTransport_canonicalDetLineOrientation` transports
   -- canonical orientations.
-  choose! S hS using fun x hx ↦ exists_restrictScalars_eq (hC x hx)
+  choose! S hS using fun x hx ↦ (⟨_, (hC x hx).restrictScalars_toComplexContinuousLinearMap⟩ :
+    ∃ S : E →L[ℂ] F, S.restrictScalars ℝ = A x)
   have hSc : ContinuousOn (fun x ↦ (S x).restrictScalars ℝ) (uIcc a b) := hA.congr hS
   have hSF (x : ℝ) (hx : x ∈ uIcc a b) : ((S x).restrictScalars ℝ).IsFredholm :=
     (hS x hx).symm ▸ hAF x hx
@@ -406,8 +392,10 @@ theorem canonicalDetLineOrientation_congr (hJ : Continuous J)
   -- `S` and `S'`, and `S + (B - A) = S' + (B - A')` are two splittings of `B`, which give the
   -- same canonical orientation by
   -- `ContinuousLinearMap.IsFredholm.canonicalDetLineOrientation_congr`.
-  obtain ⟨S, hS⟩ := exists_restrictScalars_eq hA
-  obtain ⟨S', hS'⟩ := exists_restrictScalars_eq hA'
+  obtain ⟨S, hS⟩ : ∃ S : E →L[ℂ] F, S.restrictScalars ℝ = A :=
+    ⟨_, hA.restrictScalars_toComplexContinuousLinearMap⟩
+  obtain ⟨S', hS'⟩ : ∃ S' : E →L[ℂ] F, S'.restrictScalars ℝ = A' :=
+    ⟨_, hA'.restrictScalars_toComplexContinuousLinearMap⟩
   have hSF : (S.restrictScalars ℝ).IsFredholm := hS ▸ hAF
   have hS'F : (S'.restrictScalars ℝ).IsFredholm := hS' ▸ hA'F
   rw [canonicalDetLineOrientation_eq_complexModule hA hAF hK hS hSF,
