@@ -71,9 +71,10 @@ values that give the order of `GL_n` over a field with `Q` elements.
 * `Lagrange.eval_nodal_range_pow_at_zero` and `Lagrange.eval_derivative_nodal_range_pow_at_one`:
   for `p = ∏_{0 ≤ i < n} (X - Q ^ i)`, `p(0) = (-1) ^ n Q ^ binom(n, 2)`, and for `n = m + 1`,
   `p'(1) = (-1) ^ m ∏_{0 ≤ i < m} (Q ^ (i + 1) - 1)`.
-* `Lagrange.sum_aeval_basis_mul_algebraMap_eval` and `Lagrange.sum_aeval_basis_mul_C_pow`:
-  evaluating the Lagrange interpolation identity at an element `t` of a `K`-algebra, and its
-  monomial specialization `∑ k, aeval t (basis univ r k) * C (r k) ^ j = t ^ j` for `j < a`.
+* `Lagrange.sum_aeval_basis_mul_algebraMap_eval` and `Lagrange.sum_aeval_basis_mul_algebraMap_pow`:
+  evaluating the Lagrange interpolation identity at an element `t` of a `K`-algebra `A`, and its
+  monomial specialization `∑ i ∈ s, aeval t (basis s x i) * algebraMap K A (x i) ^ j = t ^ j`
+  for `j < #s`.
 
 ## References
 
@@ -359,13 +360,14 @@ theorem sum_aeval_basis_mul_algebraMap_eval {ι K A : Type*} [DecidableEq ι] [F
   have h := congrArg (aeval t) (eq_interpolate hx hf).symm
   simpa [Lagrange.interpolate_apply, mul_comm] using h
 
-/-- Specializing `Lagrange.sum_aeval_basis_mul_algebraMap_eval` to `f = X ^ j` (`j < a`):
-`∑ k : Fin a, aeval t (Lagrange.basis univ r k) * algebraMap K A (r k) ^ j = t ^ j`. -/
-theorem sum_aeval_basis_mul_algebraMap_pow {a : ℕ} {K A : Type*} [Field K] [CommSemiring A]
-    [Algebra K A] (r : Fin a ↪ K) (t : A) {j : ℕ} (hj : j < a) :
-    ∑ k : Fin a, aeval t (Lagrange.basis univ r k) * algebraMap K A (r k) ^ j = t ^ j := by
-  have h := sum_aeval_basis_mul_algebraMap_eval (A := A) (s := univ) (f := (X : K[X]) ^ j)
-    r.injective.injOn (by simpa [degree_X_pow] using hj) t
+/-- Specializing `Lagrange.sum_aeval_basis_mul_algebraMap_eval` to `f = X ^ j` (`j < #s`):
+`∑ i ∈ s, aeval t (Lagrange.basis s x i) * algebraMap K A (x i) ^ j = t ^ j`. -/
+theorem sum_aeval_basis_mul_algebraMap_pow {ι K A : Type*} [DecidableEq ι] [Field K]
+    [CommSemiring A] [Algebra K A] {s : Finset ι} {x : ι → K} (hx : Set.InjOn x s) (t : A)
+    {j : ℕ} (hj : j < #s) :
+    ∑ i ∈ s, aeval t (Lagrange.basis s x i) * algebraMap K A (x i) ^ j = t ^ j := by
+  have h := sum_aeval_basis_mul_algebraMap_eval (A := A) (f := (X : K[X]) ^ j)
+    hx (by simpa [degree_X_pow] using hj) t
   simpa [map_pow] using h
 
 end Aeval

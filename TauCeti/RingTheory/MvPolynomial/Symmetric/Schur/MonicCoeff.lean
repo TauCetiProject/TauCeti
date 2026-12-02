@@ -203,7 +203,8 @@ theorem sum_aeval_lagrangeBasis_mul_rootCoeffEval_monicAlternantQuotient {a : �
     ext k j : 1
     by_cases hk : k = i
     · subst hk
-      have hlag := Lagrange.sum_aeval_basis_mul_algebraMap_pow (A := K[X]) r (C (r k) * X) j.isLt
+      have hlag := Lagrange.sum_aeval_basis_mul_algebraMap_pow (A := K[X]) (s := Finset.univ)
+        r.injective.injOn (C (r k) * X) (j := j) (by simp)
       simp only [Polynomial.algebraMap_eq] at hlag
       simpa [vandermonde_apply, Finset.sum_apply] using hlag
     · simp [hk, vandermonde_apply]
