@@ -43,8 +43,9 @@ The torsor cocycle of arbitrary local Lagrangian sections, which needs no global
 in `TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Torsor`. Since the
 primitive cocycle is the torsor cocycle of the sections `Φ_s ∘ α i`, that file also derives that
 the Lagrangian class does not depend on the section `s` and that it is the obstruction to a
-Lagrangian section, equivalently to `π` being symplectomorphic over `B` to its model `T*B/Λ`. The
-comparison with the Chern class is not treated here.
+Lagrangian section, equivalently to `π` being symplectomorphic over `B` to its model `T*B/Λ`, also
+for the class `TauCeti.primitiveCechClass` of `s^* σ` in the Čech cohomology `H¹(B; Z¹/Λ)` of `B`,
+independent of any cover. The comparison with the Chern class is not treated here.
 
 ## Main results
 

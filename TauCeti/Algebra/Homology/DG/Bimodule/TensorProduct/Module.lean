@@ -31,6 +31,8 @@ input to a future derived construction using suitable resolutions and invariance
 * `TauCeti.DGRightModuleCat.tensorBimoduleAct`: the map `M ⊗_B N → M`, `m ⊗ x ↦ m · ρ(x)`, for a
   map `ρ : N → B` linear for the left action; `TauCeti.DGRightModuleCat.tmul_tensorBimoduleAct`
   makes `M ⊗_B N` a homotopy retract of `M` when `x ↦ ρ(x) · p` is homotopic to the identity.
+* `TauCeti.IsHomotopyEquivTmul M N n`: tensoring with `n : N`, `m ↦ m ⊗ n`, has a homotopy
+  inverse `M ⊗_B N → M` over the ground ring.
 
 ## References
 
@@ -142,6 +144,21 @@ instance [Subsingleton M] : Subsingleton (tensorBimoduleObj M N) :=
 /-- Tensoring with the zero bimodule gives the zero module. -/
 instance [Subsingleton N] : Subsingleton (tensorBimoduleObj M N) :=
   inferInstanceAs (Subsingleton (BalancedTensorProduct R B M N))
+
+/-- The right action of `C` on `M ⊗_B N`, which instance search does not see through the carrier of
+the bundled tensor product. -/
+instance : Module Cᵐᵒᵖ (tensorBimoduleObj M N) := (tensorBimoduleObj M N).moduleOp
+
+/-- The ground ring acts compatibly with the right action of `C` on `M ⊗_B N`. -/
+instance : IsScalarTower R Cᵐᵒᵖ (tensorBimoduleObj M N) := (tensorBimoduleObj M N).scalarTower
+
+/-- The right action of `C` on `M ⊗_B N` commutes with the ground ring. -/
+instance : SMulCommClass R Cᵐᵒᵖ (tensorBimoduleObj M N) := IsScalarTower.to_smulCommClass
+
+/-- The right action of `C` on `M ⊗_B N` is graded. -/
+instance : SetLike.GradedSMul (InternalGrading.ofDecomposition Cₙ).opposite.piece
+    (tensorBimoduleObj M N).grading :=
+  (tensorBimoduleObj M N).gradedSMul
 
 /-- The tensor map induced by a right-module morphism and a bimodule morphism. -/
 abbrev tensorBimoduleMap (f : M ⟶ M') (g : N ⟶ N') :
@@ -285,3 +302,46 @@ instance : (tensorBimoduleFunctor.{uR, uB, uC, uM, uN}
     exact tensorBimoduleMap_smul_left _ _ _
 
 end TauCeti.DGRightModuleCat
+
+namespace TauCeti
+
+open BalancedTensorProduct DGRightModuleCat
+
+universe uR uB uC uM uN
+
+variable {R : Type uR} {B : Type uB} {C : Type uC}
+  [CommRing R] [Ring B] [Ring C] [Algebra R B] [Algebra R C]
+  {Bₙ : ℤ → Submodule R B} {Cₙ : ℤ → Submodule R C}
+  [GradedAlgebra Bₙ] [GradedAlgebra Cₙ]
+  {dB : B →ₗ[R] B} {dC : C →ₗ[R] C}
+  {hB : IsDGAlgebra Bₙ dB} {hC : IsDGAlgebra Cₙ dC}
+  {N : DGBimoduleCat.{uR, uB, uC, uN} hB hC}
+
+/-- **Tensoring with `n` has a homotopy inverse**: there is a degree-preserving chain map
+`r : M ⊗_B N → M` over the ground ring with `r (m ⊗ n) = m + d K m + K d m` and
+`r t ⊗ n = t + d K' t + K' d t` for some linear maps `K` and `K'`. The homotopies need not be
+homogeneous. The map `m ↦ m ⊗ n` itself need not be a chain map or preserve degree, since `n` is
+not required to be a cycle of degree `0`; when it is, `m ↦ m ⊗ n` is a homotopy equivalence of
+complexes over the ground ring. -/
+def IsHomotopyEquivTmul (M : DGRightModuleCat.{uR, uB, uM} hB)
+    (N : DGBimoduleCat.{uR, uB, uC, uN} hB hC) (n : N) : Prop :=
+  ∃ r : tensorBimoduleObj M N →ₗ[R] M,
+    (∀ k t, t ∈ (tensorBimoduleObj M N).grading k → r t ∈ M.grading k) ∧
+    (∀ t, M.differential (r t) = r ((tensorBimoduleObj M N).differential t)) ∧
+    (∃ K : M →ₗ[R] M, ∀ m, r (tmul R B m n) = m + M.differential (K m) + K (M.differential m)) ∧
+    ∃ K' : tensorBimoduleObj M N →ₗ[R] tensorBimoduleObj M N, ∀ t,
+      tmul R B (r t) n = t + (tensorBimoduleObj M N).differential (K' t) +
+        K' ((tensorBimoduleObj M N).differential t)
+
+/-- Unfold `TauCeti.IsHomotopyEquivTmul`. -/
+theorem isHomotopyEquivTmul_iff {M : DGRightModuleCat.{uR, uB, uM} hB} {n : N} :
+    IsHomotopyEquivTmul M N n ↔ ∃ r : tensorBimoduleObj M N →ₗ[R] M,
+      (∀ k t, t ∈ (tensorBimoduleObj M N).grading k → r t ∈ M.grading k) ∧
+      (∀ t, M.differential (r t) = r ((tensorBimoduleObj M N).differential t)) ∧
+      (∃ K : M →ₗ[R] M, ∀ m, r (tmul R B m n) = m + M.differential (K m) + K (M.differential m)) ∧
+      ∃ K' : tensorBimoduleObj M N →ₗ[R] tensorBimoduleObj M N, ∀ t,
+        tmul R B (r t) n = t + (tensorBimoduleObj M N).differential (K' t) +
+          K' ((tensorBimoduleObj M N).differential t) :=
+  Iff.rfl
+
+end TauCeti

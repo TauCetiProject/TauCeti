@@ -33,6 +33,8 @@ it is the symmetrization of finite jets `TauCeti.symmetrizeJets`
   permutations.
 * `ContinuousMultilinearMap.symmetrize_apply_comp_perm`: its values are symmetric.
 * `ContinuousMultilinearMap.symmetrize_eq_self`: it fixes symmetric maps in characteristic zero.
+  Over any field it fixes every map of at most one argument
+  (`ContinuousMultilinearMap.symmetrize_eq_self_of_subsingleton`).
 * `ContinuousMultilinearMap.symmetrize_apply_const`: it keeps the values on the diagonal in
   characteristic zero.
 -/
@@ -83,6 +85,18 @@ theorem symmetrize_eq_self [CharZero 𝕜] {A : ContinuousMultilinearMap 𝕜 (f
   have hcard : (Fintype.card (Perm ι) : 𝕜) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   rw [symmetrize_apply, Finset.sum_congr rfl fun σ _ ↦ hA v σ, Finset.sum_const,
     Finset.card_univ, ← Nat.cast_smul_eq_nsmul 𝕜, smul_smul, inv_mul_cancel₀ hcard, one_smul]
+
+/-- The symmetrization fixes every map of at most one argument, over any field: there is only
+one permutation, and permuting at most one argument does nothing. -/
+@[simp]
+theorem symmetrize_eq_self_of_subsingleton [Subsingleton ι]
+    (A : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G) : symmetrize 𝕜 ι F G A = A := by
+  ext v
+  have hcard : Fintype.card (Perm ι) = 1 :=
+    Fintype.card_eq_one_iff.2 ⟨1, fun σ ↦ Subsingleton.elim σ 1⟩
+  rw [symmetrize_apply, Finset.sum_congr rfl (g := fun _ ↦ A v) fun σ _ ↦ by
+      rw [Subsingleton.elim σ 1, Perm.coe_one, Function.comp_id],
+    Finset.sum_const, Finset.card_univ, hcard, Nat.cast_one, inv_one, one_smul, one_smul]
 
 /-- **The symmetrization keeps the values on the diagonal** over a field of characteristic
 zero. -/
