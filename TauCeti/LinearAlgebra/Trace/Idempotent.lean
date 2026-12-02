@@ -254,9 +254,9 @@ matrix form of `LinearMap.trace_eq_finrank_range_of_isIdempotentElem`. -/
 theorem IsIdempotentElem.trace_eq_rank {ι A : Type*} [Fintype ι] [CommRing A] [IsLocalRing A]
     {e : Matrix ι ι A} (he : IsIdempotentElem e) : e.trace = (e.rank : A) := by
   classical
-  have h : IsIdempotentElem (toLin' e) := by
-    rw [IsIdempotentElem, Module.End.mul_eq_comp, ← toLin'_mul, he.eq]
-  rw [← trace_toLin'_eq, ← finrank_range_mulVecLin, ← toLin'_apply']
+  have h : IsIdempotentElem (mulVecLin e) := by
+    rw [IsIdempotentElem, Module.End.mul_eq_comp, ← mulVecLin_mul, he.eq]
+  rw [← trace_mulVecLin_eq, ← finrank_range_mulVecLin]
   exact LinearMap.trace_eq_finrank_range_of_isIdempotentElem h
 
 /-- Over a domain of characteristic zero, an idempotent matrix has trace zero if and only if it
@@ -272,7 +272,7 @@ theorem IsIdempotentElem.trace_eq_zero_iff {ι R : Type*} [Fintype ι] [CommRing
     refine toLinAlgEquiv'.injective ?_
     rw [map_zero]
     refine LinearMap.IsIdempotentElem.eq_zero_of_trace_eq_zero ((hA.map φ).map toLinAlgEquiv') ?_
-    exact (trace_toLin'_eq (φ A)).trans <| by
+    exact (trace_mulVecLin_eq (φ A)).trans <| by
       rw [RingHom.mapMatrix_apply, ← AddMonoidHom.map_trace, htr, map_zero]
   exact map_injective (IsFractionRing.injective R (FractionRing R))
     (hφ.trans (Matrix.map_zero _ (map_zero _)).symm)

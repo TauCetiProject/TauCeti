@@ -88,7 +88,7 @@ private def coindBotToCoindQuotient :
           map_add' := fun _ _ => DiscreteCoind.ext fun _ => by simp }
       isIntertwining' := fun g => LinearMap.ext fun f =>
         (congrArg (CoindQuotient.mk G ⊥ M) (DiscreteCoind.ext fun x => by
-          simpa using Representation.coind_apply_coe_apply _ _ f g x)).trans
+          simp)).trans
           (CoindQuotient.mk_smul g _) }
 
 /-- The projection reads a function `f : G → M` as the class of `f` in `Coind_1^G M ⧸ M`. -/

@@ -72,7 +72,7 @@ theorem sesqExteriorPower_sesqComplexification_equivBaseChange_symm (B : BilinFo
     refine LinearMap.ext_on_range (exteriorPower.ιMulti_span ℝ n V) fun v ↦ ?_
     simp only [TensorProduct.AlgebraTensorModule.curry_apply, TensorProduct.curry_apply,
       LinearMap.restrictScalars_apply, LinearMap.comp_apply, LinearMap.compl₂_apply, K, e,
-      TauCeti.tmulConj_tmul, map_one, LinearEquiv.coe_coe,
+      TauCeti.tmulConj_tmul, map_one, LinearEquiv.coe_toLinearMap,
       TauCeti.exteriorPower.equivBaseChange_symm_tmul_ιMulti, one_smul,
       LinearMap.sesqExteriorPower_ιMulti_ιMulti, sesqComplexification_tmul_tmul, one_mul]
     have hmat : (Matrix.of fun i j ↦ ((B (u i) (v j) : ℝ) : ℂ)) =

@@ -147,7 +147,7 @@ private theorem mextDeriv_funSMulₗ_angleFun_apply {g g' : ℝ → ℝ} (hg : C
     ((angleFun g hg).contMDiff.contMDiffAt.mdifferentiableAt (by simp))
     ((SmoothForm.const A).mdifferentiableAt p), hA, coe_angleFun, mvfderiv_comp_snd hg',
     mvfderiv_comp_snd hg']
-  simp only [SmoothForm.const_apply_one, Pi.zero_apply, ContinuousAlternatingMap.coe_zero,
+  simp only [SmoothForm.const_apply_one, Pi.zero_apply, FunLike.coe_zero,
     mul_zero, add_zero]
   ring
 
@@ -164,7 +164,7 @@ as `cos τ a + sin τ b`. -/
 theorem contactElementForm_apply (p : (ℝ × ℝ) × ℝ) (v : TangentSpace 𝓘(ℝ, (ℝ × ℝ) × ℝ) p) :
     contactElementForm.val p ![v] = cos p.2 * v.1.1 + sin p.2 * v.1.2 := by
   simp only [contactElementForm, SmoothForm.add_toRoughForm, SmoothForm.coe_funSMulₗ, coe_angleFun,
-    Pi.add_apply, ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+    Pi.add_apply, _root_.add_apply, _root_.smul_apply,
     SmoothForm.const_apply_one, coverDx_apply, coverDy_apply, smul_eq_mul]
 
 /-- The exterior derivative of `cos τ dx + sin τ dy` is
@@ -178,7 +178,7 @@ theorem mextDeriv_contactElementForm_apply (p : (ℝ × ℝ) × ℝ)
         mextDeriv (SmoothForm.funSMulₗ (angleFun sin contDiff_sin) (.const coverDy)).val := by
     rw [← mextDerivₗ_apply, contactElementForm, map_add, SmoothForm.add_toRoughForm,
       mextDerivₗ_apply, mextDerivₗ_apply]
-  rw [hsum, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+  rw [hsum, Pi.add_apply, _root_.add_apply,
     mextDeriv_funSMulₗ_angleFun_apply contDiff_cos hasDerivAt_cos,
     mextDeriv_funSMulₗ_angleFun_apply contDiff_sin hasDerivAt_sin]
   rw [coverDx_apply, coverDx_apply, coverDy_apply, coverDy_apply]
@@ -197,7 +197,7 @@ private theorem exists_contactElementForm_apply_eq_one (p : (ℝ × ℝ) × ℝ)
 theorem contactElementForm_apply_ne_zero (p : (ℝ × ℝ) × ℝ) : contactElementForm.val p ≠ 0 := by
   obtain ⟨e, he⟩ := exists_contactElementForm_apply_eq_one p
   intro h
-  rw [h, ContinuousAlternatingMap.coe_zero, Pi.zero_apply] at he
+  rw [h, FunLike.coe_zero, Pi.zero_apply] at he
   exact zero_ne_one he
 
 /-- **The form `cos τ dx + sin τ dy` is a contact form** on `ℝ² × ℝ`. -/
