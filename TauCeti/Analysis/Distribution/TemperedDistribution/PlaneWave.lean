@@ -58,6 +58,8 @@ basic example on which the dyadic decomposition can be computed exactly.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_toTemperedDistribution_volume`: the
   homogeneous blocks of the constant `1` vanish.
 * `TemperedDistribution.lineDerivOp_fourierInv_delta`: the derivatives of a plane wave.
+* `TemperedDistribution.smulLeftCLM_fourierChar_inner_fourierInv_delta`: modulation by `e_ξ` maps
+  the plane wave `e_η` to `e_{ξ + η}`.
 * `TauCeti.two_mul_pi_le_of_forall_lineDerivOp_eq_and_norm_le`: the constant of Bernstein's
   inequality for one derivative in `L^∞` is at least `2π`.
 
@@ -129,6 +131,17 @@ theorem lineDerivOp_fourierInv_delta (m ξ : E) :
   have hg : (fun x : E ↦ ((⟪x, m⟫ : ℝ) : ℂ)).HasTemperateGrowth := by fun_prop
   rw [lineDerivOp_fourierInv_eq, smulLeftCLM_delta hg, smul_smul,
     FourierTransform.fourierInv_smul]
+
+/-- **Modulation shifts the frequency of a plane wave.** Multiplying the plane wave `𝓕⁻ δ_η` by
+the plane wave `x ↦ 𝐞 ⟪x, ξ⟫` gives the plane wave `𝓕⁻ δ_{ξ + η}`. For `η = 0` this is the
+plane wave `e_ξ` as the product of `e_ξ` and the constant `1`. -/
+theorem smulLeftCLM_fourierChar_inner_fourierInv_delta (ξ η : E) :
+    smulLeftCLM ℂ (fun x : E ↦ (𝐞 ⟪x, ξ⟫ : ℂ)) (𝓕⁻ (delta η)) = 𝓕⁻ (delta (ξ + η)) := by
+  rw [fourierInv_delta, fourierInv_delta]
+  ext f
+  simp [smulLeftCLM_apply_apply,
+    SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_fourierChar_inner ξ), inner_add_right,
+    AddChar.map_add_eq_mul, mul_assoc, mul_left_comm]
 
 end TemperedDistribution
 
