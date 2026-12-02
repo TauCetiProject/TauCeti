@@ -7,15 +7,17 @@ module
 
 public import TauCeti.Algebra.Order.AbsoluteValue.FractionRing
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum
+public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm.Rpow
 public import Mathlib.NumberTheory.Ostrowski
 public import Mathlib.Topology.Connected.PathConnected
 public import Mathlib.Topology.UnitInterval
 
 import Mathlib.Analysis.Convex.PathConnected
-import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.Int.Basic
+import TauCeti.Analysis.Normed.Group.Seminorm
+import TauCeti.NumberTheory.Padics.PadicVal.Int
 
 /-!
 # The Berkovich spectrum of `ℤ`
@@ -117,49 +119,31 @@ theorem eq_trivial_iff {x : Spectrum ℤ} : x = trivial ↔ ∀ n ≠ 0, x n = 1
 /-! ### The archimedean branch -/
 
 /-- The archimedean branch of the Berkovich spectrum of `ℤ`: for `t ∈ [0, 1]`, the point
-`n ↦ |n| ^ t` for `n ≠ 0`. It is the trivial point for `t = 0` (`archimedean_zero`) and the usual
-absolute value for `t = 1` (`archimedean_one`). -/
+`n ↦ |n| ^ t` for `n ≠ 0`, the power `MulRingSeminorm.rpow` of the usual absolute value. It is the
+trivial point for `t = 0` (`archimedean_zero`) and the usual absolute value for `t = 1`
+(`archimedean_one`). -/
 noncomputable def archimedean (t : I) : Spectrum ℤ where
-  toMulRingSeminorm :=
-    { toFun n := if n = 0 then 0 else |(n : ℝ)| ^ (t : ℝ)
-      map_zero' := ite_eq_left rfl
-      add_le' a b := by
-        rcases eq_or_ne a 0 with rfl | ha
-        · simp
-        rcases eq_or_ne b 0 with rfl | hb
-        · simp
-        simp only [ha, hb, ↓reduceIte]
-        split_ifs with hab
-        · positivity
-        push_cast
-        exact (Real.rpow_le_rpow (abs_nonneg _) (abs_add_le _ _) (nonneg t)).trans
-          (Real.rpow_add_le_add_rpow (abs_nonneg _) (abs_nonneg _) (nonneg t) (le_one t))
-      neg' n := by simp
-      map_one' := by simp
-      map_mul' a b := by
-        rcases eq_or_ne a 0 with rfl | ha
-        · simp
-        rcases eq_or_ne b 0 with rfl | hb
-        · simp
-        simp [ha, hb, abs_mul, Real.mul_rpow (abs_nonneg _) (abs_nonneg _)] }
+  toMulRingSeminorm := (normPoint : Spectrum ℤ).toMulRingSeminorm.rpow t
   apply_le_norm' n := by
-    -- Unfold the anonymous seminorm above to its defining formula.
-    change (if n = 0 then 0 else |(n : ℝ)| ^ (t : ℝ)) ≤ ‖n‖
-    rw [Int.norm_eq_abs]
+    rw [MulRingSeminorm.rpow_apply, coe_toMulRingSeminorm, normPoint_apply]
     split_ifs with hn
-    · simp
-    calc |(n : ℝ)| ^ (t : ℝ) ≤ |(n : ℝ)| ^ (1 : ℝ) :=
-          Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast Int.one_le_abs hn) (le_one t)
-      _ = |(n : ℝ)| := Real.rpow_one _
+    · exact norm_nonneg n
+    calc ‖n‖ ^ (t : ℝ) ≤ ‖n‖ ^ (1 : ℝ) :=
+          Real.rpow_le_rpow_of_exponent_le
+            (by rw [Int.norm_eq_abs]; exact_mod_cast Int.one_le_abs (norm_ne_zero_iff.1 hn))
+            (le_one t)
+      _ = ‖n‖ := Real.rpow_one _
 
 theorem archimedean_apply (t : I) (n : ℤ) :
-    archimedean t n = if n = 0 then 0 else |(n : ℝ)| ^ (t : ℝ) :=
-  (rfl)
+    archimedean t n = if n = 0 then 0 else |(n : ℝ)| ^ (t : ℝ) := by
+  -- `archimedean t` is the `t`-th power of the norm point.
+  change (normPoint : Spectrum ℤ).toMulRingSeminorm.rpow t n = _
+  simp [MulRingSeminorm.rpow_apply, Int.norm_eq_abs]
 
 @[simp]
 theorem archimedean_apply_of_ne_zero (t : I) {n : ℤ} (hn : n ≠ 0) :
     archimedean t n = |(n : ℝ)| ^ (t : ℝ) :=
-  ite_eq_right hn
+  (archimedean_apply t n).trans (ite_eq_right hn)
 
 /-- Away from `t = 0` the archimedean branch is `n ↦ |n| ^ t` on all of `ℤ`. -/
 theorem archimedean_apply_of_pos {t : I} (ht : 0 < t) (n : ℤ) :
@@ -212,9 +196,7 @@ noncomputable def padic (c : I) : Spectrum ℤ where
         split_ifs with hab
         · exact add_nonneg (pow_nonneg (nonneg c) _) (pow_nonneg (nonneg c) _)
         -- The ultrametric inequality `min (v_p a) (v_p b) ≤ v_p (a + b)`, and `c ≤ 1`.
-        have hle := padicValRat.min_le_padicValRat_add (p := p) (q := a) (r := b)
-          (by exact_mod_cast hab)
-        rw [← Int.cast_add, padicValRat.of_int, padicValRat.of_int, padicValRat.of_int] at hle
+        have hle := padicValInt.min_le_padicValInt_add (p := p) hab
         rcases le_total (padicValInt p a) (padicValInt p b) with h | h
         · exact (pow_le_pow_of_le_one (nonneg c) (le_one c) (by omega)).trans
             (le_add_of_nonneg_right (pow_nonneg (nonneg c) _))
@@ -255,6 +237,12 @@ theorem padic_apply_of_not_dvd (c : I) {n : ℤ} (hn : ¬(p : ℤ) ∣ n) : padi
   rw [padic_apply_of_ne_zero p c (by rintro rfl; exact hn (dvd_zero _)),
     padicValInt.eq_zero_of_not_dvd hn, pow_zero]
 
+/-- Every point of the `p`-adic branch takes the value `1` at a prime `q ≠ p`. -/
+theorem padic_apply_prime_of_ne {q : ℕ} [hq : Fact q.Prime] (hqp : q ≠ p) (c : I) :
+    padic p c q = 1 :=
+  padic_apply_of_not_dvd p c
+    (by exact_mod_cast (Nat.prime_dvd_prime_iff_eq hp.out hq.out).not.2 hqp.symm)
+
 /-- The endpoint `c = 0` of the `p`-adic branch vanishes exactly on `pℤ`: it is the trivial
 absolute value of `𝔽_p` pulled back to `ℤ`. -/
 theorem padic_zero_apply (n : ℤ) : padic p 0 n = if (p : ℤ) ∣ n then 0 else 1 := by
@@ -282,7 +270,7 @@ theorem padic_apply_eq_padicNorm_rpow {c : I} {t : ℝ} (ht : 0 < t)
   rw [padic_apply_of_ne_zero p c hn, hc,
     padicNorm.eq_zpow_of_ne_zero (by exact_mod_cast hn), padicValRat.of_int]
   push_cast
-  rw [← Real.rpow_natCast, ← Real.rpow_mul hp0.le, ← Real.rpow_intCast, ← Real.rpow_mul hp0.le]
+  rw [← Real.rpow_mul_natCast hp0.le, ← Real.rpow_intCast_mul hp0.le]
   congr 1
   push_cast
   ring
@@ -323,11 +311,9 @@ theorem padic_eq_padic_iff {p q : ℕ} [hp : Fact p.Prime] [hq : Fact q.Prime] (
     {c d : I} : padic p c = padic q d ↔ c = 1 ∧ d = 1 := by
   refine ⟨fun h ↦ ⟨Subtype.ext ?_, Subtype.ext ?_⟩, fun ⟨hc, hd⟩ ↦ by simp [hc, hd]⟩
   · have := congr($h p)
-    rwa [padic_apply_self, padic_apply_of_not_dvd q d] at this
-    exact_mod_cast (Nat.prime_dvd_prime_iff_eq hq.out hp.out).not.2 (Ne.symm hpq)
+    rwa [padic_apply_self, padic_apply_prime_of_ne q hpq d] at this
   · have := congr($h q)
-    rwa [padic_apply_self, padic_apply_of_not_dvd p c, eq_comm] at this
-    exact_mod_cast (Nat.prime_dvd_prime_iff_eq hp.out hq.out).not.2 hpq
+    rwa [padic_apply_self, padic_apply_prime_of_ne p hpq.symm c, eq_comm] at this
 
 /-! ### Points with nontrivial kernel -/
 
@@ -352,23 +338,16 @@ theorem exists_prime_apply_eq_zero {n : ℤ} (hn : n ≠ 0) (hx : x n = 0) :
         exact hx
     · exact ih ha hx
 
+/-- A point of `M(ℤ)` vanishing at `m` is constant on residue classes mod `m`. -/
+theorem apply_eq_of_modEq {m a b : ℤ} (hx : x m = 0) (hab : a ≡ b [ZMOD m]) : x a = x b := by
+  obtain ⟨k, hk⟩ := hab.dvd
+  rw [show b = a + m * k by linarith, map_add_eq_left_of_map_eq_zero x a (by simp [hx])]
+
 /-- A point of `M(ℤ)` vanishing at a prime `p` is the endpoint `c = 0` of the `p`-adic branch. -/
 theorem eq_padic_zero_of_apply_eq_zero (p : ℕ) [hp : Fact p.Prime] (hx : x p = 0) :
     x = padic p 0 := by
   -- `x` is constant on residue classes mod `p`, so Fermat's little theorem gives
   -- `x n ^ (p - 1) = x 1 = 1` for `n` prime to `p`.
-  have hmod : ∀ a b : ℤ, a ≡ b [ZMOD p] → x a = x b := by
-    intro a b hab
-    obtain ⟨k, hk⟩ := (Int.ModEq.dvd hab.symm)
-    have hb : b = a + p * (-k) := by linarith
-    have h1 : x b ≤ x a := by
-      rw [hb]
-      exact (map_add_le_add x _ _).trans (by simp [hx])
-    have h2 : x a ≤ x b := by
-      have ha : a = b + p * k := by linarith
-      rw [ha]
-      exact (map_add_le_add x _ _).trans (by simp [hx])
-    exact le_antisymm h2 h1
   ext n
   rw [padic_zero_apply]
   split_ifs with hpn
@@ -376,7 +355,7 @@ theorem eq_padic_zero_of_apply_eq_zero (p : ℕ) [hp : Fact p.Prime] (hx : x p =
     simp [hx]
   · have hcop : IsCoprime n p :=
       ((Prime.coprime_iff_not_dvd (Nat.prime_iff_prime_int.1 hp.out)).2 hpn).symm
-    have hpow := hmod _ _ (Int.ModEq.pow_card_sub_one_eq_one hp.out hcop)
+    have hpow := apply_eq_of_modEq hx (Int.ModEq.pow_card_sub_one_eq_one hp.out hcop)
     rw [map_pow, map_one] at hpow
     exact (pow_eq_one_iff_of_nonneg (apply_nonneg x n)
       (Nat.sub_ne_zero_of_lt hp.out.one_lt)).1 hpow
@@ -400,12 +379,7 @@ theorem exists_eq_archimedean_or_exists_eq_padic (x : Spectrum ℤ) :
   -- A point with trivial kernel is an absolute value on `ℤ`; Ostrowski's theorem classifies its
   -- extension `f` to `ℚ`.
   have hx : ∀ n, x n = 0 → n = 0 := fun n h ↦ by_contra fun hn ↦ hker ⟨n, hn, h⟩
-  let v : AbsoluteValue ℤ ℝ :=
-    { toFun := x
-      map_mul' := map_mul x
-      nonneg' := apply_nonneg x
-      eq_zero' n := ⟨hx n, fun h ↦ h ▸ map_zero x⟩
-      add_le' := map_add_le_add x }
+  let v := MulRingNorm.toAbsoluteValue ⟨x.toMulRingSeminorm, hx⟩
   set f := fractionRingAbsoluteValue ℚ v
   have hf : ∀ n : ℤ, f n = x n := fun n ↦ by
     simpa [v] using fractionRingAbsoluteValue_algebraMap ℚ v n
@@ -446,9 +420,8 @@ theorem eq_padic_of_apply_lt_one {x : Spectrum ℤ} (p : ℕ) [hp : Fact p.Prime
     exact absurd h (not_lt.2 (Real.one_le_rpow (by exact_mod_cast Int.one_le_abs hp0) (nonneg t)))
   rcases eq_or_ne q p with rfl | hqp
   · exact congrArg (padic q) (Subtype.ext (padic_apply_self q c).symm)
-  rw [padic_apply_of_not_dvd q c] at h
-  · exact absurd h (lt_irrefl 1)
-  exact_mod_cast (Nat.prime_dvd_prime_iff_eq hq.out hp.out).not.2 hqp
+  rw [padic_apply_prime_of_ne q hqp.symm c] at h
+  exact absurd h (lt_irrefl 1)
 
 /-! ### Topology -/
 
