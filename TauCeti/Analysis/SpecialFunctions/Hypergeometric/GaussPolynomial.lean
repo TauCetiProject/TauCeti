@@ -119,6 +119,7 @@ theorem coeff_ordinaryHypergeometricPolynomial (N : ℕ) (b c : K) (k : ℕ) :
 
 /-- Mapping the coefficients of the terminating hypergeometric polynomial along a ring
 homomorphism `f` maps its parameters: `₂F₁(-N, b; c; X)` goes to `₂F₁(-N, f b; f c; X)`. -/
+@[simp]
 theorem map_ordinaryHypergeometricPolynomial {L : Type*} [Field L] (f : K →+* L) (N : ℕ)
     (b c : K) :
     (ordinaryHypergeometricPolynomial N b c).map f =
