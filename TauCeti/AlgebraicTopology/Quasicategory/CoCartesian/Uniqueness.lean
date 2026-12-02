@@ -343,14 +343,9 @@ theorem exists_isEquivalence_piFunctor [InnerFibration p] {ι : Type v} {r : ι 
     (Edge.isEquivalence_iff_forall_isEquivalence_map_evalAt _).2 fun x ↦
       (Edge.isEquivalence_iff_forall_isEquivalence_map_π _).2 fun i ↦
         (Edge.isEquivalence_iff_of_edge_eq ?_).1 ((hα i).map (evalAt x _))⟩
-  have hαi : (α i).edge = yonedaEquiv (curry (H i).h) := by
-    rw [← ihomEdgeEquiv_symm_apply_edge, Equiv.symm_apply_apply]
-  have hK : CartesianMonoidalCategory.lift (const x) (𝟙 Δ[1]) ≫ (H i).h =
-      (curry K.h ≫ evalAt x _) ≫ Pi.π _ i := by
-    rw [curry_evalAt, Category.assoc, Homotopy.mk'_h, Pi.lift_comp_π]
-  rw [Edge.map_edge, Edge.map_edge, Edge.map_edge, hαi, ihomEdgeEquiv_symm_apply_edge,
-    ← yonedaEquiv_comp, ← yonedaEquiv_comp, ← yonedaEquiv_comp, curry_evalAt]
-  exact congrArg yonedaEquiv (hK.trans (Category.assoc _ _ _))
+  rw [← (ihomEdgeEquiv _ _).symm_apply_apply (α i), Edge.map_edge (Edge.map _ _),
+    ihomEdgeEquiv_symm_map_evalAt_edge, ihomEdgeEquiv_symm_map_evalAt_edge, ← yonedaEquiv_comp,
+    Category.assoc, Homotopy.mk'_h, Pi.lift_comp_π]
 
 end CoCartesianTransport
 

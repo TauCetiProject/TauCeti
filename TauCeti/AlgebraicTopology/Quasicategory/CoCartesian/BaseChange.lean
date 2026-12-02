@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.CategoricalEquivalence
 public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 
 /-!
 # Change of base for coCartesian transports
@@ -23,10 +23,6 @@ of target fibres, as used by Segal conditions on categories of operators.
 * `SSet.CoCartesianTransport.baseChange_id` and `baseChange_paste_horiz`: compatibility
   with identity and iterated change of base.
 * `SSet.CoCartesianTransport.piFunctor_baseChange`: comparison of the product maps.
-* `SSet.CoCartesianTransport.isCategoricalEquivalence_piFunctor_baseChange_iff`:
-  preservation and reflection of the categorical-equivalence condition on those products.
-* `SSet.CoCartesianTransport.isCategoricalEquivalence_piFunctor_ofEdgeEq_baseChange_iff`:
-  the same for transports along edges only propositionally equal to the images of the new ones.
 
 ## References
 
@@ -103,26 +99,29 @@ lemma baseChange_homotopy_comp {s r : S' _⦋0⦌} {e : Edge s r}
       (fiber.isoOfIsPullback sq s).hom ▷ Δ[1] ≫ T.homotopy := by
   simp [baseChange_homotopy]
 
-/-- Changing base along the identity square leaves a chosen transport unchanged. -/
+/-- Changing base along the identity square only reindexes a chosen transport along the
+identity law for edges. -/
 @[simp]
-lemma baseChange_id {s r : S _⦋0⦌} {e : Edge s r} (T : CoCartesianTransport p e) :
-    T.baseChange (IsPullback.id_horiz p) = T := by
+lemma baseChange_id {s r : S _⦋0⦌} {e : Edge s r} (T : CoCartesianTransport p (e.map (𝟙 S))) :
+    T.baseChange (IsPullback.id_horiz p) = T.ofEdgeEq e.map_id_hom := by
   apply CoCartesianTransport.ext
   simpa using T.baseChange_homotopy_comp (IsPullback.id_horiz p)
 
-/-- Changing base twice agrees with changing base along the pasted pullback square. -/
+/-- Changing base along a pasted pullback square agrees with changing base twice, after
+reindexing along the composition law for edges. -/
 lemma baseChange_paste_horiz {X'' S'' : SSet.{u}} {t' : X'' ⟶ X'} {p'' : X'' ⟶ S''}
     {b' : S'' ⟶ S'} {s r : S'' _⦋0⦌} {e : Edge s r}
-    (T : CoCartesianTransport p ((e.map b').map b))
+    (T : CoCartesianTransport p (e.map (b' ≫ b)))
     (sq' : IsPullback t' p'' p' b') (sq : IsPullback t p' p b) :
-    T.baseChange (e := e) (sq'.paste_horiz sq) =
-      (T.baseChange (e := e.map b') sq).baseChange (e := e) sq' := by
+    T.baseChange (sq'.paste_horiz sq) =
+      ((T.ofEdgeEq (e.map_comp b' b)).baseChange sq).baseChange sq' := by
   apply CoCartesianTransport.ext
   apply sq'.hom_ext
   · apply sq.hom_ext
     · simp only [Category.assoc, baseChange_homotopy_comp_assoc]
-      rw [baseChange_homotopy_comp (e := e) T (sq'.paste_horiz sq)]
-      rw [fiber.isoOfIsPullback_paste_horiz sq' sq s]
+      rw [baseChange_homotopy_comp T (sq'.paste_horiz sq),
+        baseChange_homotopy_comp (e := e.map b') (T.ofEdgeEq (e.map_comp b' b)) sq,
+        ofEdgeEq_homotopy, fiber.isoOfIsPullback_paste_horiz sq' sq s]
       simp [comp_whiskerRight]
     · simp only [Category.assoc, sq'.w, homotopy_comp_assoc]
   · simp
@@ -152,75 +151,5 @@ lemma piFunctor_baseChange {ι : Type v} {s : S' _⦋0⦌} {r : ι → S' _⦋0�
   apply Pi.hom_ext
   intro i
   simp [baseChange_functor]
-
-/-- Change of base preserves and reflects the assertion that a family of chosen transports
-gives a categorical equivalence to the product of its target fibres. Only the fibres and
-products being compared need to be quasicategories; for an inner fibration `p` this holds, the
-pulled-back map being an inner fibration by `SSet.InnerFibration.of_isPullback`. -/
-lemma isCategoricalEquivalence_piFunctor_baseChange_iff
-    {ι : Type v} {s : S' _⦋0⦌} {r : ι → S' _⦋0⦌} {e : ∀ i, Edge s (r i)}
-    (T : ∀ i, CoCartesianTransport p ((e i).map b)) (sq : IsPullback t p' p b)
-    [HasProduct fun i ↦ (fiber p' (r i) : SSet)]
-    [HasProduct fun i ↦ (fiber p (b.app _ (r i)) : SSet)]
-    [Quasicategory (fiber p' s : SSet)] [Quasicategory (∏ᶜ fun i ↦ (fiber p' (r i) : SSet))]
-    [Quasicategory (fiber p (b.app _ s) : SSet)]
-    [Quasicategory (∏ᶜ fun i ↦ (fiber p (b.app _ (r i)) : SSet))] :
-    QCat.IsCategoricalEquivalence
-        (X := ⟨fiber p' s, inferInstance⟩)
-        (Y := ⟨∏ᶜ fun i ↦ (fiber p' (r i) : SSet), inferInstance⟩)
-        (ObjectProperty.homMk (piFunctor (fun i ↦ (T i).baseChange sq))) ↔
-      QCat.IsCategoricalEquivalence
-        (X := ⟨fiber p (b.app _ s), inferInstance⟩)
-        (Y := ⟨∏ᶜ fun i ↦ (fiber p (b.app _ (r i)) : SSet), inferInstance⟩)
-        (ObjectProperty.homMk (piFunctor T)) := by
-  let a : (⟨fiber p' s, inferInstance⟩ : QCat) ≅ ⟨fiber p (b.app _ s), inferInstance⟩ :=
-    ObjectProperty.isoMk _ (fiber.isoOfIsPullback sq s)
-  let d : (∏ᶜ fun i ↦ (fiber p' (r i) : SSet)) ≅ ∏ᶜ fun i ↦ (fiber p (b.app _ (r i)) : SSet) :=
-    HasLimit.isoOfNatIso (Discrete.natIso fun i ↦ fiber.isoOfIsPullback sq (r i.as))
-  have hd : d.inv = Limits.Pi.map fun i ↦ (fiber.isoOfIsPullback sq (r i)).inv :=
-    Pi.hom_ext _ _ fun i ↦ by
-      rw [Pi.map_π]
-      exact HasLimit.isoOfNatIso_inv_π _ (Discrete.mk i)
-  let c : (⟨∏ᶜ fun i ↦ (fiber p' (r i) : SSet), inferInstance⟩ : QCat) ≅
-      ⟨∏ᶜ fun i ↦ (fiber p (b.app _ (r i)) : SSet), inferInstance⟩ :=
-    ObjectProperty.isoMk _ d
-  let f := ObjectProperty.homMk (X := (⟨fiber p (b.app _ s), inferInstance⟩ : QCat))
-    (Y := ⟨∏ᶜ fun i ↦ (fiber p (b.app _ (r i)) : SSet), inferInstance⟩) (piFunctor T)
-  have hw : ObjectProperty.homMk (piFunctor (fun i ↦ (T i).baseChange sq)) =
-      a.hom ≫ f ≫ c.inv :=
-    ObjectProperty.hom_ext _ ((hd ▸ piFunctor_baseChange T sq :))
-  rw [hw]
-  constructor
-  · intro h
-    exact (QCat.IsCategoricalEquivalence.of_isIso c.inv).of_comp_right
-      ((QCat.IsCategoricalEquivalence.of_isIso a.hom).of_comp_left h)
-  · intro h
-    exact (QCat.IsCategoricalEquivalence.of_isIso a.hom).comp
-      (h.comp (QCat.IsCategoricalEquivalence.of_isIso c.inv))
-
-/-- When the edges of a family `e'` map to the edges `e` of a family of chosen transports, the
-transports reindexed along these equalities and pulled back to `e'` give a categorical
-equivalence to the product of the target fibres exactly when the original ones do. -/
-theorem isCategoricalEquivalence_piFunctor_ofEdgeEq_baseChange_iff
-    {ι : Type v} {s : S' _⦋0⦌} {r : ι → S' _⦋0⦌}
-    {e' : ∀ i, Edge s (r i)} {e : ∀ i, Edge (b.app _ s) (b.app _ (r i))}
-    (he : ∀ i, e i = (e' i).map b) (T : ∀ i, CoCartesianTransport p (e i))
-    (sq : IsPullback t p' p b) [HasProduct fun i ↦ (fiber p' (r i) : SSet)]
-    [HasProduct fun i ↦ (fiber p (b.app _ (r i)) : SSet)]
-    [Quasicategory (fiber p' s : SSet)] [Quasicategory (∏ᶜ fun i ↦ (fiber p' (r i) : SSet))]
-    [Quasicategory (fiber p (b.app _ s) : SSet)]
-    [Quasicategory (∏ᶜ fun i ↦ (fiber p (b.app _ (r i)) : SSet))] :
-    QCat.IsCategoricalEquivalence
-        (X := ⟨fiber p' s, inferInstance⟩)
-        (Y := ⟨∏ᶜ fun i ↦ (fiber p' (r i) : SSet), inferInstance⟩)
-        (ObjectProperty.homMk
-          (piFunctor fun i ↦ ((T i).ofEdgeEq (he i)).baseChange sq)) ↔
-      QCat.IsCategoricalEquivalence
-        (X := ⟨fiber p (b.app _ s), inferInstance⟩)
-        (Y := ⟨∏ᶜ fun i ↦ (fiber p (b.app _ (r i)) : SSet), inferInstance⟩)
-        (ObjectProperty.homMk (piFunctor T)) := by
-  have hV : piFunctor (fun i ↦ (T i).ofEdgeEq (he i)) = piFunctor T :=
-    Pi.hom_ext _ _ fun i ↦ by simp
-  rw [isCategoricalEquivalence_piFunctor_baseChange_iff (fun i ↦ (T i).ofEdgeEq (he i)) sq, hV]
 
 end SSet.CoCartesianTransport

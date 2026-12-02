@@ -255,6 +255,15 @@ lemma piFunctor_π {ι : Type v} {s : S _⦋0⦌} {r : ι → S _⦋0⦌}
     piFunctor T ≫ Pi.π _ i = (T i).functor := by
   simp [piFunctor]
 
+/-- Reindexing a family of transports along equalities of base edges does not change its map to
+the product of target fibres. -/
+@[simp]
+lemma piFunctor_ofEdgeEq {ι : Type v} {s : S _⦋0⦌} {r : ι → S _⦋0⦌}
+    {e e' : ∀ i, Edge s (r i)} (T : ∀ i, CoCartesianTransport p (e i)) (h : ∀ i, e i = e' i)
+    [HasProduct fun i ↦ (fiber p (r i) : SSet)] :
+    piFunctor (fun i ↦ (T i).ofEdgeEq (h i)) = piFunctor T :=
+  Pi.hom_ext _ _ fun i ↦ by simp
+
 /-- Along an isomorphism `p`, every edge `e` of the base has a coCartesian transport: the
 fibers are terminal, and the homotopy is `e` lifted along the inverse of `p`. -/
 noncomputable def ofIsIso (p : X ⟶ S) [IsIso p] {s t : S _⦋0⦌} (e : Edge s t) :
