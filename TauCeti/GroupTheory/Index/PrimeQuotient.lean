@@ -8,20 +8,18 @@ module
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.GroupTheory.Index
-import Mathlib.GroupTheory.Perm.Cycle.Type
+import Mathlib.GroupTheory.Nilpotent
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.Data.ZMod.MonoidHomEquiv
-import TauCeti.GroupTheory.ExponentPrime.Basic
 
 /-!
 # Prime-order quotients of finite abelian groups and finite-index subgroups
 
-Let `A` be a finite commutative group and `p` a prime dividing `Nat.card A`. Passing to the
-quotient of `A` by its `p`-th powers yields a nontrivial finite commutative group of exponent `p`
-(since Cauchy's theorem gives an element of order `p` in `A`, so the `p`-th power endomorphism is
-not injective, hence not surjective on the finite group `A`). Separating a nontrivial element by
-an index-`p` subgroup (`TauCeti.exists_index_eq_notMem_of_exponent_dvd`) produces a surjective
-homomorphism `A →* Multiplicative (ZMod p)`.
+Let `A` be a finite commutative group and `p` a prime dividing `Nat.card A`. Since every
+commutative group is nilpotent, `Group.IsNilpotent.exists_normal_index_eq_of_dvd_card` provides a
+subgroup `H ≤ A` of index `p`; the quotient `A ⧸ H` has prime cardinality `p`, hence is cyclic and
+isomorphic to `Multiplicative (ZMod p)`, yielding a surjective homomorphism
+`A →* Multiplicative (ZMod p)`.
 
 Applying this to the quotient `G ⧸ D` of a normal finite-index subgroup `D ≤ G` with commutative
 quotient yields a surjective homomorphism `G →* Multiplicative (ZMod p)` trivial on `D`, and
@@ -56,30 +54,12 @@ theorem TauCeti.exists_surjective_hom_zmod_of_prime_dvd_card {A : Type*} [CommGr
     {p : ℕ} (hp : p.Prime) (hp_dvd : p ∣ Nat.card A) :
     ∃ χ : A →* Multiplicative (ZMod p), Function.Surjective χ := by
   have : Fact p.Prime := ⟨hp⟩
-  -- Cauchy gives an element of order `p` in `A`, so the `p`-th power map is not surjective.
-  obtain ⟨q, hq⟩ := exists_prime_orderOf_dvd_card' (G := A) p hp_dvd
-  have hpow_not_inj : ¬Function.Injective (powMonoidHom p : A →* A) :=
-    fun hinj ↦ mt orderOf_eq_one_iff.mpr (hq ▸ hp.ne_one)
-      (hinj (by simp [powMonoidHom_apply, ← hq, pow_orderOf_eq_one]))
-  have hpow_not_surj : ¬Function.Surjective (powMonoidHom p : A →* A) :=
-    fun hsurj ↦ hpow_not_inj (Finite.injective_iff_surjective.mpr hsurj)
-  set P : Subgroup A := (powMonoidHom p : A →* A).range
-  obtain ⟨r₀, hr₀⟩ : ∃ r₀ : A ⧸ P, r₀ ≠ 1 := by
-    obtain ⟨y, hy⟩ := not_forall.mp hpow_not_surj
-    exact ⟨y, mt (QuotientGroup.eq_one_iff y).mp hy⟩
-  have hexp : Monoid.exponent (A ⧸ P) ∣ p :=
-    Monoid.exponent_dvd_iff_forall_pow_eq_one.mpr fun x ↦ by
-      obtain ⟨y, rfl⟩ := QuotientGroup.mk'_surjective P x
-      rw [← map_pow, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
-      exact ⟨y, rfl⟩
-  -- Separate `r₀ ≠ 1` by an index-`p` subgroup `H` of `A ⧸ P`.
-  obtain ⟨H, hH_idx, _⟩ := TauCeti.exists_index_eq_notMem_of_exponent_dvd hp hexp hr₀
-  have hcard : Nat.card ((A ⧸ P) ⧸ H) = p := by rwa [← H.index_eq_card]
-  have : IsCyclic ((A ⧸ P) ⧸ H) := isCyclic_of_prime_card hcard
-  let e : ((A ⧸ P) ⧸ H) ≃* Multiplicative (ZMod p) :=
-    mulEquivOfCyclicCardEq (by simp [hcard])
-  exact ⟨e.toMonoidHom.comp ((QuotientGroup.mk' H).comp (QuotientGroup.mk' P)),
-    e.surjective.comp ((QuotientGroup.mk'_surjective H).comp (QuotientGroup.mk'_surjective P))⟩
+  obtain ⟨H, hH_idx, _⟩ := Group.IsNilpotent.exists_normal_index_eq_of_dvd_card (G := A) hp_dvd
+  have hcard : Nat.card (A ⧸ H) = p := by rwa [← H.index_eq_card]
+  have : IsCyclic (A ⧸ H) := isCyclic_of_prime_card hcard
+  let e : (A ⧸ H) ≃* Multiplicative (ZMod p) := mulEquivOfCyclicCardEq (by simp [hcard])
+  exact ⟨e.toMonoidHom.comp (QuotientGroup.mk' H),
+    e.surjective.comp (QuotientGroup.mk'_surjective H)⟩
 
 open scoped IsMulCommutative in
 /-- If a prime `p` divides the finite index of a normal subgroup `D ≤ G` with commutative quotient
@@ -108,6 +88,7 @@ theorem Subgroup.exists_hom_of_prime_dvd_index {G M : Type*} [Group G] [Monoid M
   obtain ⟨x₀, hx₀⟩ := hφ_surj (.ofAdd (1 : ZMod p))
   refine ⟨ι.comp φ, x₀, ?_, fun y ↦ ?_, fun y hy ↦ ?_⟩
   · simp [ι, hx₀]
-  · rw [MonoidHom.comp_apply, ← map_pow, ← ofAdd_toAdd (φ y), ← ofAdd_nsmul,
-      nsmul_eq_mul, ZMod.natCast_self, zero_mul, ofAdd_zero, map_one]
+  · have : NeZero p := ⟨hp.ne_zero⟩
+    have hpow : φ y ^ p = 1 := by simpa using pow_card_eq_one' (x := φ y)
+    rw [MonoidHom.comp_apply, ← map_pow, hpow, map_one]
   · simp [MonoidHom.mem_ker, MonoidHom.mem_ker.mp (hφ_ker hy)]
