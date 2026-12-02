@@ -44,8 +44,8 @@ meromorphic order to every point of `closedBall c R`.
 * `AnalyticOnNhd.meromorphicOrderAt_ne_top_of_forall_mem_sphere_ne_zero`: an analytic function on
   a closed disc that does not vanish on the bounding sphere has finite meromorphic order throughout
   the closed disc.
-* `DifferentiableOn.neg_one_le_meromorphicOrderAt`: a function differentiable off a closed set of
-  at-worst-simple poles has meromorphic order at least `-1` throughout an open set.
+* `DifferentiableOn.neg_one_le_meromorphicOrderAt`: for a function differentiable off a closed
+  exceptional set, an order bound at a point need only be checked if the point is exceptional.
 * `AnalyticAt.meromorphicOrderAt_nonpos_iff`: at a point of analyticity the order is at most `0`
   exactly when the value is nonzero.
 * `AnalyticAt.meromorphicOrderAt_fun_sub_nonneg_iff`: subtracting `F` from a function analytic at
@@ -61,6 +61,9 @@ meromorphic order to every point of `closedBall c R`.
   `MeromorphicAt.meromorphicOrderAt_mul_nonpos`, `MeromorphicAt.meromorphicOrderAt_mul_nonpos_iff`,
   `MeromorphicAt.meromorphicOrderAt_mul_of_meromorphicOrderAt_eq_zero`: the same for a product of
   scalar functions.
+* `MeromorphicAt.meromorphicOrderAt_nonpos_of_mul_eventuallyEq`: `f` has no zero at `x` when,
+  for some `g` analytic at `x`, the product `f * g` agrees near `x` with a function analytic and
+  nonzero at `x`.
 * `le_meromorphicOrderAt_sum`: a common lower bound on the orders of finitely many meromorphic
   summands bounds the order of their sum.
 -/
@@ -134,17 +137,16 @@ theorem AnalyticOnNhd.meromorphicOrderAt_ne_top_of_forall_mem_sphere_ne_zero
         (hf ζ (sphere_subset_closedBall hζ)).analyticOrderAt_eq_zero.2 (hsphere ζ hζ)]
       exact WithTop.zero_ne_top) hz
 
-/-- **Simple poles on an open set.** If `f` is complex differentiable on `U \ S` for a closed set
-`S`, and has meromorphic order at least `-1` at each point of `S` in `U`, then it has order at
-least `-1` at every point of the open set `U`: at points off `S` by analyticity. -/
+/-- If `f` is complex differentiable on the complement of a closed set `S` in an open set `U`,
+then an order bound of `-1` at `w ∈ U` need only be checked when `w ∈ S`. At other points
+the bound follows from analyticity. -/
 theorem DifferentiableOn.neg_one_le_meromorphicOrderAt {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] [CompleteSpace E] {f : ℂ → E} {U S : Set ℂ} (hU : IsOpen U)
+    [NormedSpace ℂ E] [CompleteSpace E] {f : ℂ → E} {U S : Set ℂ} {w : ℂ} (hU : IsOpen U)
     (hS : IsClosed S) (hf : DifferentiableOn ℂ f (U \ S))
-    (h_simple : ∀ s ∈ S, s ∈ U → ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :
-    ∀ w ∈ U, ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f w := by
-  intro w hw
+    (hw : w ∈ U) (h_simple : w ∈ S → ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f w) :
+    ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f w := by
   by_cases hwS : w ∈ S
-  · exact h_simple w hwS hw
+  · exact h_simple hwS
   · have h_an : AnalyticAt ℂ f w := hf.analyticOnNhd (hU.sdiff hS) w ⟨hw, hwS⟩
     exact le_trans (by exact_mod_cast (by norm_num : (-1 : ℤ) ≤ 0))
       h_an.meromorphicOrderAt_nonneg
@@ -305,6 +307,17 @@ theorem MeromorphicAt.meromorphicOrderAt_mul_nonpos_iff {f g : 𝕜 → 𝕜} (h
     meromorphicOrderAt (f * g) x ≤ 0 ↔
       meromorphicOrderAt f x ≤ 0 ∧ meromorphicOrderAt g x ≤ 0 :=
   hf.meromorphicOrderAt_smul_nonpos_iff hg hfg hgf
+
+/-- If `f * g` agrees on a punctured neighbourhood of `x` with a function analytic and nonzero at
+`x`, where `f` is meromorphic and `g` analytic at `x`, then `f` has no zero at `x`. -/
+theorem MeromorphicAt.meromorphicOrderAt_nonpos_of_mul_eventuallyEq {f g h : 𝕜 → 𝕜}
+    (hf : MeromorphicAt f x) (hg : AnalyticAt 𝕜 g x) (hh : AnalyticAt 𝕜 h x) (hh0 : h x ≠ 0)
+    (hfg : f * g =ᶠ[𝓝[≠] x] h) : meromorphicOrderAt f x ≤ 0 := by
+  have h0 : meromorphicOrderAt (f * g) x ≤ 0 := by
+    rw [meromorphicOrderAt_congr hfg]
+    exact hh.meromorphicOrderAt_nonpos_iff.2 hh0
+  rw [meromorphicOrderAt_mul hf hg.meromorphicAt] at h0
+  exact (le_add_of_nonneg_right hg.meromorphicOrderAt_nonneg).trans h0
 
 end Mul
 

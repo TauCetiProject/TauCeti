@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Spectral.Relative
 public import TauCeti.Geometry.Manifold.Morse.Bott.Index.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.Basic
+import TauCeti.LinearAlgebra.Projection
 import TauCeti.Topology.VectorBundle.Riemannian.FiniteDimensional
 
 /-!
@@ -379,10 +380,8 @@ positive normal space. -/
 theorem negativeNormalProjection_apply_eq_of_mem_of_sub_mem {s : S}
     {v x : i.isImmersion.NormalSpace s hn}
     (hx : x ∈ h.negativeNormalSpace hn g s) (hvx : v - x ∈ h.positiveNormalSpace hn g s) :
-    h.negativeNormalProjection hn g s v = x := by
-  conv_lhs => rw [← add_sub_cancel x v]
-  rw [map_add, h.negativeNormalProjection_apply_of_mem hn g hx,
-    h.negativeNormalProjection_apply_eq_zero_of_mem hn g hvx, add_zero]
+    h.negativeNormalProjection hn g s v = x :=
+  Submodule.projection_apply_eq_of_mem_of_sub_mem _ hx hvx
 
 /-- **The normal Hessian splits along the negative and positive normal spaces**: it is the sum of
 its values on the negative components and on the positive components, the cross terms vanishing
@@ -438,6 +437,36 @@ theorem normalHessian_negativeNormalProjection_apply_self_le {s : S}
         (h.negativeNormalProjection hn g s w) ≤ h.normalHessian hn s w w := by
   simpa using h.normalHessian_negativeNormalProjection_add_smul_apply_self_le hn g
     (τ := 0) (by norm_num) w
+
+/-- Rescaling the negative and positive components of a normal vector by `a` and `b` rescales
+their normal Hessians by `a ^ 2` and `b ^ 2`, and these add up to the normal Hessian of the
+rescaled vector. -/
+theorem normalHessian_smul_add_smul {s : S} (a b : ℝ) (w : i.isImmersion.NormalSpace s hn) :
+    h.normalHessian hn s (a • h.negativeNormalProjection hn g s w +
+        b • (w - h.negativeNormalProjection hn g s w))
+      (a • h.negativeNormalProjection hn g s w + b • (w - h.negativeNormalProjection hn g s w)) =
+      a ^ 2 * h.normalHessian hn s (h.negativeNormalProjection hn g s w)
+          (h.negativeNormalProjection hn g s w) +
+        b ^ 2 * h.normalHessian hn s (w - h.negativeNormalProjection hn g s w)
+          (w - h.negativeNormalProjection hn g s w) := by
+  have hu := h.negativeNormalProjection_apply_mem hn g w
+  have hr := h.sub_negativeNormalProjection_apply_mem hn g w
+  have h₁ := h.normalHessian_eq_zero_of_mem_negativeNormalSpace hn g hu hr
+  have h₂ := h.normalHessian_eq_zero_of_mem_negativeNormalSpace hn g hu hr
+  rw [(h.isSymm_normalHessian hn s).eq] at h₂
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, h₁, h₂]
+  ring
+
+/-- The normal Hessian of the negative component of a normal vector is at most that of the
+vector: the components are orthogonal for the normal Hessian, which is nonnegative on the positive
+normal space. -/
+theorem normalHessian_apply_self_negativeNormalProjection_le {s : S}
+    (w : i.isImmersion.NormalSpace s hn) :
+    h.normalHessian hn s (h.negativeNormalProjection hn g s w)
+      (h.negativeNormalProjection hn g s w) ≤ h.normalHessian hn s w w := by
+  rw [h.normalHessian_apply_eq_normalHessian_negativeNormalProjection_add hn g w w]
+  linarith [h.normalHessian_apply_self_nonneg_of_mem_positiveNormalSpace hn g
+    (h.sub_negativeNormalProjection_apply_mem hn g w)]
 
 /-- **The fibre metric splits along the negative and positive normal spaces**: it is the sum of
 its values on the negative components and on the positive components, the cross terms vanishing
