@@ -841,6 +841,35 @@ theorem value_surjective (x : M) : Function.Surjective (value I F (V := V) x) :=
   ⟨((trivializationAt F V x ⟨x, v⟩).2, 0), (value_apply I F x _).trans
     (Trivialization.symm_apply_apply_mk _ (mem_baseSet_trivializationAt F V x) v)⟩
 
+/-- **First jets of sections which are affine in a chart.** Let `y` lie in the first-jet chart
+domain at `i`, and let `s` be a section which near `y` reads, in the chart `φ` and the
+trivialization of `V` at `i`, as the affine map `z ↦ w + A (φ z - φ y)`. Then the first jet of `s`
+at `y` has coordinates `(w, A)` in the first-jet chart at `i`. -/
+theorem trivializationAt_jet_of_eventuallyEq {s : ∀ x, V x} {i y : M}
+    (hy : y ∈ baseSet (H := H) F V i) {w : F} {A : E →L[𝕜] F}
+    (hs : ∀ᶠ z in 𝓝 y, (trivializationAt F V i ⟨z, s z⟩).2 =
+      w + A (extChartAt I i z - extChartAt I i y)) :
+    (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) i ⟨y, jet I F s y⟩).2 = (w, A) := by
+  have hy' := (mem_baseSet_iff F V).1 hy
+  have hyφ := mem_extChartAt_source_of_mem_baseSet I hy
+  -- The affine map `a z = w + A (z - φ y)` on the model space.
+  have hd : HasFDerivAt (fun z ↦ w + A (z - extChartAt I i y)) A (extChartAt I i y) := by
+    have h := (A.hasFDerivAt.comp (extChartAt I i y)
+      (hasFDerivAt_sub_const (extChartAt I i y))).const_add w
+    rwa [ContinuousLinearMap.comp_id] at h
+  have hsd : MDifferentiableAt I (I.prod 𝓘(𝕜, F)) (fun x ↦ TotalSpace.mk' F x (s x)) y := by
+    rw [(trivializationAt F V i).mdifferentiableAt_section_iff I _ hy'.1]
+    exact (hd.differentiableAt.mdifferentiableAt.comp y
+      (mdifferentiableAt_extChartAt (by simpa using hy'.2))).congr_of_eventuallyEq hs
+  rw [trivializationAt_jet I F hsd hy, hs.self_of_nhds, sub_self, map_zero, add_zero]
+  -- Near `φ y` within `range I`, the local representative is the affine map.
+  refine Prod.ext rfl ((hd.hasFDerivWithinAt.congr_of_eventuallyEq ?_ ?_).fderivWithin
+    (I.uniqueDiffOn _ (extChartAt_target_subset_range i ((extChartAt I i).map_source hyφ))))
+  · filter_upwards [mem_nhdsWithin_of_mem_nhds (extChartAt_preimage_mem_nhds' hyφ hs),
+      extChartAt_target_mem_nhdsWithin' hyφ] with z hz hzt
+    rw [localRep_apply, Set.mem_preimage.1 hz, (extChartAt I i).right_inv hzt]
+  · rw [localRep_extChartAt I F _ hy'.2, hs.self_of_nhds, sub_self, map_zero, add_zero]
+
 /-- **Every first jet is the first jet of a section that is `C^n` at the base point.** -/
 theorem exists_contMDiffAt_jet_eq {n : ℕ∞ω} (x : M) (j : FirstJetBundle I F V x) :
     ∃ s : ∀ y, V y, ContMDiffAt I (I.prod 𝓘(𝕜, F)) n (fun y ↦ TotalSpace.mk' F y (s y)) x ∧
@@ -851,29 +880,17 @@ theorem exists_contMDiffAt_jet_eq {n : ℕ∞ω} (x : M) (j : FirstJetBundle I F
   set a : E → F := fun z ↦ w + A (z - extChartAt I x x)
   have hx := mem_baseSet_self (H := H) F V x
   -- In the trivialization at `x`, the section `y ↦ e.symm y (a (φ y))` reads as `a ∘ φ`.
-  have hsg : ∀ y ∈ e.baseSet, (e ⟨y, e.symm y (a (extChartAt I x y))⟩).2 = a (extChartAt I x y) :=
-    fun y hy ↦ by rw [e.apply_mk_symm hy]
-  refine ⟨fun y ↦ e.symm y (a (extChartAt I x y)), ?_, Prod.ext ?_ ?_⟩
+  have hsg : ∀ᶠ y in 𝓝 x, (e ⟨y, e.symm y (a (extChartAt I x y))⟩).2 = a (extChartAt I x y) :=
+    eventually_of_mem (e.open_baseSet.mem_nhds hx.1) fun y hy ↦ by rw [e.apply_mk_symm hy]
+  refine ⟨fun y ↦ e.symm y (a (extChartAt I x y)), ?_, ?_⟩
   · rw [contMDiffAt_section_iff]
     have hacd : ContDiff 𝕜 n a :=
       contDiff_const.add (A.contDiff.comp (contDiff_id.sub contDiff_const))
-    exact (hacd.contMDiff.contMDiffAt.comp x contMDiffAt_extChartAt).congr_of_eventuallyEq
-      (eventually_of_mem (e.open_baseSet.mem_nhds hx.1) hsg)
-  · rw [jet_fst, hsg x hx.1]
-    simp [a]
-  · -- Near `φ x` within `range I`, the local representative is the affine map `a`.
-    have hd : HasFDerivWithinAt a A (range I) (extChartAt I x x) := by
-      have h := (A.hasFDerivAt.comp (extChartAt I x x)
-        (hasFDerivAt_sub_const (extChartAt I x x))).const_add w
-      rw [ContinuousLinearMap.comp_id] at h
-      exact h.hasFDerivWithinAt
-    rw [jet_snd]
-    refine (hd.congr_of_eventuallyEq ?_ ?_).fderivWithin
-      (I.uniqueDiffOn _ (extChartAt_target_subset_range x (mem_extChartAt_target x)))
-    · filter_upwards [eventually_extChartAt_symm_mem_baseSet I hx hx.2,
-        extChartAt_target_mem_nhdsWithin x] with z hz hzt
-      rw [localRep_apply, hsg _ hz.1, (extChartAt I x).right_inv hzt]
-    · rw [localRep_extChartAt I F _ hx.2, hsg x hx.1]
+    exact (hacd.contMDiff.contMDiffAt.comp x contMDiffAt_extChartAt).congr_of_eventuallyEq hsg
+  · -- The first-jet chart at `x` reads the fibre over `x` without change.
+    have h := trivializationAt_jet_of_eventuallyEq I F hx hsg
+    rw [trivializationAt_apply_snd] at h
+    exact (coordChange_self_apply hx _).symm.trans h
 
 end
 
