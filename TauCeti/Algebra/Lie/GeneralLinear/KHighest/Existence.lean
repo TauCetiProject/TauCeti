@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Complex.Basic
-public import TauCeti.Algebra.Lie.GeneralLinear.KHighest
+public import TauCeti.Algebra.Lie.GeneralLinear.KHighest.Basic
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
-import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 import TauCeti.Algebra.Lie.GeneralLinear.DiagonalCartan
 
 /-!
@@ -35,45 +35,19 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {n M : Type*} [Fintype n] [DecidableEq n] [AddCommGroup M] [Module ℂ M]
 
-omit [Fintype n] [DecidableEq n] in
-private theorem exists_joint_eigenvector_on (D : n → Module.End ℂ M)
-    (hcomm : ∀ a b, Commute (D a) (D b)) (s : Finset n)
-    (W : Submodule ℂ M) [Module.Finite ℂ W] (hW : W ≠ ⊥)
-    (hstable : ∀ a, Set.MapsTo (D a) (W : Set M) W) :
-    ∃ μ : n → ℂ, ∃ v ∈ W, v ≠ 0 ∧ ∀ a ∈ s, D a v = μ a • v := by
-  classical
-  induction s using Finset.induction_on generalizing W with
-  | empty =>
-    obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hW
-    exact ⟨0, v, hv, hv0, by simp⟩
-  | @insert a s ha ih =>
-    have : Nontrivial W := Submodule.nontrivial_iff_ne_bot.mpr hW
-    obtain ⟨c, hc⟩ := Module.End.exists_eigenvalue ((D a).restrict (hstable a))
-    obtain ⟨w, hw⟩ := hc.exists_hasEigenvector
-    let V := W ⊓ (D a).eigenspace c
-    have hwV : (w : M) ∈ V :=
-      ⟨w.property, mem_eigenspace_iff.mpr (congrArg Subtype.val hw.apply_eq_smul)⟩
-    have hV : V ≠ ⊥ := by
-      intro he
-      have hbot : (w : M) ∈ (⊥ : Submodule ℂ M) := he ▸ hwV
-      exact hw.2 (Subtype.ext (by simpa using hbot))
-    have : Module.Finite ℂ V :=
-      Module.Finite.of_injective (Submodule.inclusion (show V ≤ W from inf_le_left))
-        (Submodule.inclusion_injective _)
-    have hVstable (b : n) : Set.MapsTo (D b) (V : Set M) V := by
-      intro y hy
-      refine ⟨hstable b (Submodule.mem_inf.mp hy).1, ?_⟩
-      have he : Set.MapsTo (D b) ((D a).eigenspace c : Set M) ((D a).eigenspace c : Set M) := by
-        simpa only [genEigenspace_one] using mapsTo_genEigenspace_of_comm (hcomm a b) c 1
-      exact he (Submodule.mem_inf.mp hy).2
-    obtain ⟨μ, v, hv, hv0, heig⟩ := ih V hV hVstable
-    refine ⟨Function.update μ a c, v, (Submodule.mem_inf.mp hv).1, hv0, ?_⟩
-    intro b hb
-    rcases Finset.mem_insert.mp hb with rfl | hb
-    · simpa only [Function.update_self] using
-        (mem_eigenspace_iff.mp (Submodule.mem_inf.mp hv).2)
-    · rw [Function.update_of_ne (ne_of_mem_of_not_mem hb ha)]
-      exact heig b hb
+omit [DecidableEq n] in
+/-- The real part of a weight paired with the integer order labels. -/
+@[expose]
+def realWeightHeight (l : n → ℤ) (μ : n → ℂ) : ℝ :=
+  ∑ i, (l i : ℝ) * (μ i).re
+
+/-- A matrix-unit root changes real weight height by the difference of its labels. -/
+theorem realWeightHeight_add_root (l : n → ℤ) (μ : n → ℂ) (a b : n) :
+    realWeightHeight l (μ + (Pi.single a 1 - Pi.single b 1)) =
+      realWeightHeight l μ + ((l a : ℝ) - l b) := by
+  simp [realWeightHeight, Pi.add_apply, Pi.sub_apply, Complex.add_re, Complex.sub_re,
+    mul_add, mul_sub, sum_add_distrib, sum_sub_distrib, Pi.single_apply,
+    apply_ite Complex.re, mul_ite]
 
 /-- A nonzero finite-dimensional complex subspace preserved by the compact matrix units contains
 a nonzero `K`-highest vector. Its weight may have arbitrary complex coordinates, and the integer
@@ -98,22 +72,22 @@ theorem exists_isKHighest_of_stable {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.
     exact hasEigenvalue_of_hasEigenvector (x := ⟨v, hv⟩)
       ⟨mem_eigenspace_iff.mpr (Subtype.ext (hμ a)), fun h ↦ hv0 (congrArg Subtype.val h)⟩
   have hne : S.Nonempty := by
-    obtain ⟨μ, v, hv, hv0, heig⟩ := exists_joint_eigenvector_on D hD univ W hW
-      (fun a ↦ hstable a a rfl)
-    exact ⟨μ, v, hv, hv0, fun a ↦ heig a (mem_univ a)⟩
-  let height (μ : n → ℂ) : ℝ := ∑ i, (l i : ℝ) * (μ i).re
-  obtain ⟨μ, ⟨v, hv, hv0, hμ⟩, hmax⟩ := S.exists_max_image height hfin hne
+    have : Nontrivial W := Submodule.nontrivial_iff_ne_bot.mpr hW
+    obtain ⟨μ, v, hv, heig⟩ := exists_jointEigenvector_of_pairwise_commute_of_isAlgClosed
+      (fun a ↦ (D a).restrict (hstable a a rfl))
+      (fun a b _ ↦ LinearMap.restrict_commute (hD a b) (hstable a a rfl) (hstable b b rfl))
+    exact ⟨μ, v, v.property, Submodule.coe_eq_zero.not.mpr hv, fun a ↦
+      congrArg Subtype.val (mem_eigenspace_iff.mp (heig a))⟩
+  obtain ⟨μ, ⟨v, hv, hv0, hμ⟩, hmax⟩ := S.exists_max_image (realWeightHeight l) hfin hne
   refine ⟨μ, v, hv, hv0, isKHighest_iff.mpr ⟨hμ, fun a b hab hlt ↦ ?_⟩⟩
   by_contra hraise
   let μ' : n → ℂ := μ + (Pi.single a 1 - Pi.single b 1)
+  let _ := LieRingModule.compLieHom M ρ
+  let _ := LieModule.compLieHom M ρ
   have hm : μ' ∈ S := ⟨_, hstable a b hab hv, hraise,
-    map_single_self_map_single_eq_smul hμ a b⟩
-  have hshift : height μ' = height μ + ((l a : ℝ) - l b) := by
-    simp [height, μ', Pi.add_apply, Pi.sub_apply, Complex.add_re, Complex.sub_re,
-      mul_add, mul_sub, sum_add_distrib, sum_sub_distrib, Pi.single_apply,
-      apply_ite Complex.re, mul_ite]
+    lie_single_self_lie_single_eq_smul (R := ℂ) (M := M) (mu := μ) (v := v) hμ a b⟩
   have hle := hmax μ' hm
-  rw [hshift] at hle
+  rw [realWeightHeight_add_root] at hle
   exact (not_le_of_gt (lt_add_of_pos_right _ (sub_pos.mpr (by exact_mod_cast hlt)))) hle
 
 end TauCeti

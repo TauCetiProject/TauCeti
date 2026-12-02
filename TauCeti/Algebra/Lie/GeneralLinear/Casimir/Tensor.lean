@@ -11,6 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
+import TauCeti.Analysis.InnerProductSpace.LinearMap
 
 /-!
 # Compact Casimir expansion for factor actions
@@ -79,16 +80,12 @@ theorem le_eigenvalue_of_glRelationCasimir_slot_bounds {n ι H : Type*}
       (∀ i, RCLike.re ⟪z, Q (B i) z⟫_ℂ ≤ U * ‖z‖ ^ 2) →
       C + (Fintype.card ι : ℝ) * δ ≤ θ := by
   intro Q Bsum z C U δ θ hz hθ hC hrest hpair hslot
-  have hre (c : ℝ) : RCLike.re ⟪z, (c : ℂ) • z⟫_ℂ = c * ‖z‖ ^ 2 := by
-    rw [inner_smul_right]
-    change RCLike.re (RCLike.ofReal c * ⟪z, z⟫_ℂ) = c * ‖z‖ ^ 2
-    rw [RCLike.re_ofReal_mul, inner_self_eq_norm_sq]
   have hform := congrArg (fun f : Module.End ℂ H ↦ RCLike.re ⟪z, f z⟫_ℂ)
     (glRelationCasimir_sum_slots r A₀ B)
   change RCLike.re ⟪z, Q (A₀ + Bsum) z⟫_ℂ =
     RCLike.re ⟪z, (Q A₀ + Q Bsum + ∑ i, (Q (A₀ + B i) - Q A₀ - Q (B i))) z⟫_ℂ at hform
   simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.sum_apply, inner_add_right,
-    inner_sub_right, inner_sum, map_add, map_sub, map_sum, hθ, hC, hre] at hform
+    inner_sub_right, inner_sum, map_add, map_sub, map_sum, hθ, hC, re_inner_smul_real] at hform
   have hsum : (∑ _i : ι, δ * ‖z‖ ^ 2) ≤ ∑ i,
       (RCLike.re ⟪z, Q (A₀ + B i) z⟫_ℂ - C * ‖z‖ ^ 2 - RCLike.re ⟪z, Q (B i) z⟫_ℂ) :=
     sum_le_sum fun i _ ↦ by linarith only [hpair i, hslot i]

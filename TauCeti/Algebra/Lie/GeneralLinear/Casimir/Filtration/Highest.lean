@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.FiltrationFinite
-public import TauCeti.Algebra.Lie.GeneralLinear.KHighestExistence
+public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Filtration.Finite
+public import TauCeti.Algebra.Lie.GeneralLinear.KHighest.Existence
 
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.LinearAlgebra.Eigenspace.Basic
@@ -34,18 +34,9 @@ variable {n H : Type*} [Fintype n] [DecidableEq n]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H]
   {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H} {ε : n → Bool} {l : n → ℤ} {ν : n → ℂ} {x : H}
 
-/-- Each finite-dimensional filtration step admits an orthogonal projection from the ambient
-inner product space. -/
-theorem IsKHighest.hasOrthogonalProjection_glBlockFiltration (hx : IsKHighest ρ ε l ν x)
-    (hl : ∀ a b, ε a = ε b → l a = l b → a = b)
-    (hρ : IsSignatureAdjointOn ρ ε (fun a b ↦ ε a = ε b)) (s : ℕ) :
-    (glBlockFiltration ρ ε x s).HasOrthogonalProjection := by
-  let _ := hx.finite_glBlockFiltration hl hρ s
-  infer_instance
-
 /-- A nonzero compact Casimir eigenvector in a successive orthogonal layer yields a highest
 vector in that layer with the same compact Casimir eigenvalue. -/
-theorem IsKHighest.exists_isKHighest_in_glBlockFiltration_eigenlayer
+theorem IsKHighest.exists_isKHighest_mem_orthogonal_layer_of_glBlockCasimir_eq_smul
     (hx : IsKHighest ρ ε l ν x) (hl : ∀ a b, ε a = ε b → l a = l b → a = b)
     (hρ : IsSignatureAdjointOn ρ ε (fun a b ↦ ε a = ε b))
     {s : ℕ} {c : ℂ} {y : H}
@@ -66,12 +57,9 @@ theorem IsKHighest.exists_isKHighest_in_glBlockFiltration_eigenlayer
       inf_le_left.trans inf_le_left)) (inclusion_injective _)
   have hs (a b : n) (hab : ε a = ε b) : Set.MapsTo (ρ (single a b 1)) (W : Set H) W := by
     rintro v ⟨⟨hv, hperp⟩, hc⟩
-    refine ⟨⟨map_single_mem_glBlockFiltration hab hv, ?_⟩, ?_⟩
-    · intro u hu
-      have he := hρ.inner_eq hab.symm u v
-      rw [ite_eq_left hab.symm, one_mul] at he
-      rw [← he]
-      exact hperp _ (map_single_mem_glBlockFiltration hab.symm hu)
+    refine ⟨⟨map_single_mem_glBlockFiltration hab hv,
+      map_single_mem_orthogonal_of_compact_stable hρ hab
+        (fun _ hu ↦ map_single_mem_glBlockFiltration hab.symm hu) hperp⟩, ?_⟩
     · have he : Set.MapsTo (ρ (single a b 1))
           ((glBlockCasimir ρ ε).eigenspace c : Set H)
           ((glBlockCasimir ρ ε).eigenspace c : Set H) := by
@@ -125,7 +113,12 @@ theorem IsKHighest.exists_noncompact_root_shift_of_mem_glBlockFiltration_one
     have h := hρ.inner_eq (a := i) (b := i) rfl z z
     rw [ite_eq_left rfl, one_mul, hz.map_single_self_apply, inner_smul_left, inner_smul_right] at h
     exact mul_right_cancel₀ (inner_self_ne_zero.mpr hz0) h
-  have hw := map_single_self_map_single_eq_smul hx.map_single_self_apply a b i
+  let _ := LieRingModule.compLieHom H ρ
+  let _ := LieModule.compLieHom H ρ
+  have hw : ρ (single i i 1) (ρ (single a b 1) x) =
+      (ν + (Pi.single a 1 - Pi.single b 1) : n → ℂ) i • ρ (single a b 1) x :=
+    lie_single_self_lie_single_eq_smul (R := ℂ) (M := H) (mu := ν) (v := x)
+      hx.map_single_self_apply a b i
   have h := hρ.inner_eq (a := i) (b := i) rfl z (ρ (single a b 1) x)
   rw [ite_eq_left rfl, one_mul, hz.map_single_self_apply, hw, inner_smul_left, inner_smul_right,
     hreal] at h

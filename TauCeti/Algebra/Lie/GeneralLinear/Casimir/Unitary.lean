@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.Symmetric
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Relation
 
 import Mathlib.Tactic.Positivity
@@ -51,7 +52,7 @@ public section
 
 namespace TauCeti
 
-open Finset Matrix
+open Finset Matrix Submodule
 open scoped InnerProductSpace
 
 attribute [local instance 100] LieRing.ofAssociativeRing
@@ -118,5 +119,36 @@ theorem re_inner_glRelationCasimir_nonpos {ρ : Matrix n n 𝕜 →ₗ⁅𝕜⁆
   have hne : ε a ≠ ε b := hr a b (Finset.mem_filter.mp hb).2
   simp only [hne, ↓reduceIte, neg_one_mul, Left.neg_nonpos_iff]
   positivity
+
+omit [DecidableEq n] in
+/-- Transposed compact operators give a symmetric sum of their products. -/
+theorem isSymmetric_sum_compact_mul_transpose (ε : n → Bool) (T : n → n → Module.End 𝕜 H)
+    (h : ∀ a b, ε a = ε b → ∀ v w, ⟪T a b v, w⟫_𝕜 = ⟪v, T b a w⟫_𝕜) :
+    (∑ a, ∑ b ∈ univ.filter (fun b ↦ ε a = ε b), T a b * T b a).IsSymmetric := by
+  intro v w
+  simp only [LinearMap.sum_apply, mul_apply_eq_comp, sum_inner, inner_sum]
+  refine sum_congr rfl fun a _ ↦ sum_congr rfl fun b hb ↦ ?_
+  have hab := (mem_filter.mp hb).2
+  rw [h a b hab, h b a hab.symm]
+
+/-- In a signature-adjoint representation the compact Casimir is symmetric. -/
+theorem glBlockCasimir_isSymmetric {ρ : Matrix n n 𝕜 →ₗ⁅𝕜⁆ Module.End 𝕜 H}
+    {ε : n → Bool} (h : IsSignatureAdjointOn ρ ε (fun a b ↦ ε a = ε b)) :
+    (glBlockCasimir ρ ε).IsSymmetric := by
+  rw [glBlockCasimir_def, glRelationCasimir_def]
+  refine isSymmetric_sum_compact_mul_transpose ε _ fun a b hab v w ↦ ?_
+  simpa only [ite_eq_left hab, one_mul] using h.inner_eq hab v w
+
+/-- The orthogonal complement of a compact-stable submodule is compact-stable. -/
+theorem map_single_mem_orthogonal_of_compact_stable {ρ : Matrix n n 𝕜 →ₗ⁅𝕜⁆ Module.End 𝕜 H}
+    {ε : n → Bool} (h : IsSignatureAdjointOn ρ ε (fun a b ↦ ε a = ε b))
+    {S : Submodule 𝕜 H} {a b : n} (hab : ε a = ε b)
+    (hstable : ∀ u ∈ S, ρ (single b a 1) u ∈ S) {v : H} (hv : v ∈ Sᗮ) :
+    ρ (single a b 1) v ∈ Sᗮ := by
+  intro u hu
+  have he := h.inner_eq hab.symm u v
+  rw [ite_eq_left hab.symm, one_mul] at he
+  rw [← he]
+  exact hv _ (hstable u hu)
 
 end TauCeti

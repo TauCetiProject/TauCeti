@@ -237,4 +237,21 @@ theorem fg_glBlockFiltration_of_fg_span {ρ : Matrix n n R →ₗ⁅R⁆ Module.
     rw [glBlockFiltration_succ]
     exact ih.sup (Submodule.fg_iSup _ fun a ↦ Submodule.fg_iSup _ fun b ↦ ih.map _)
 
+/-- The compact Casimir preserves a submodule stable under the compact matrix units. -/
+theorem glBlockCasimir_mem_of_compact_stable {ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M}
+    {ε : n → Bool} {S : Submodule R M}
+    (hstable : ∀ a b, ε a = ε b → ∀ v ∈ S, ρ (single a b 1) v ∈ S)
+    {v : M} (hv : v ∈ S) : glBlockCasimir ρ ε v ∈ S := by
+  rw [glBlockCasimir_def, glRelationCasimir_apply]
+  refine Submodule.sum_mem _ fun a _ ↦ Submodule.sum_mem _ fun b hb ↦ ?_
+  have hab := (mem_filter.mp hb).2
+  exact hstable a b hab _ (hstable b a hab.symm v hv)
+
+/-- The compact Casimir preserves each step of the block filtration. -/
+theorem glBlockCasimir_mem_glBlockFiltration {ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M}
+    {ε : n → Bool} {x v : M} {s : ℕ} (hv : v ∈ glBlockFiltration ρ ε x s) :
+    glBlockCasimir ρ ε v ∈ glBlockFiltration ρ ε x s :=
+  glBlockCasimir_mem_of_compact_stable (fun _ _ hab _ hw ↦
+    map_single_mem_glBlockFiltration hab hw) hv
+
 end TauCeti
