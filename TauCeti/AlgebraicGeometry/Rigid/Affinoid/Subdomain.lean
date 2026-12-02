@@ -20,7 +20,7 @@ theorems as constructors of `TauCeti.AffinoidSubdomain`, requiring only algebrai
 
 * `TauCeti.AffinoidSubdomain.ofIsIdempotentElem`: clopen Zariski domains `D(e)` for idempotents
   `e ∈ A` (over any complete ultrametric field `K`).
-  The lemmas `isOpen_ofIsIdempotentElem` and `isClosed_ofIsIdempotentElem` give
+  The lemma `isClopen_ofIsIdempotentElem` gives
   Zariski clopenness, and `coe_ofIsIdempotentElem_one_sub_eq_compl` identifies the complement
   with `D(1 - e)`.
 * `TauCeti.AffinoidSubdomain.rational`: rational domains `R(f/g)` when `(g, f₁, …, fₘ) = ⊤`.
@@ -58,29 +58,19 @@ theorem coe_ofIsIdempotentElem (hA : IsAffinoidAlgebra K A) {e : A}
       MaximalSpectrum.basicOpen e :=
   coe_ofMap _
 
-/-- The underlying set of the idempotent affinoid subdomain `D(e)` is Zariski open. -/
-theorem isOpen_ofIsIdempotentElem (hA : IsAffinoidAlgebra K A) {e : A}
+/-- The underlying set of the idempotent affinoid subdomain `D(e)` is Zariski clopen. -/
+theorem isClopen_ofIsIdempotentElem (hA : IsAffinoidAlgebra K A) {e : A}
     (he : IsIdempotentElem e) :
-    IsOpen (ofIsIdempotentElem hA he : Set (MaximalSpectrum A)) := by
+    IsClopen (ofIsIdempotentElem hA he : Set (MaximalSpectrum A)) := by
   rw [coe_ofIsIdempotentElem]
-  exact (MaximalSpectrum.basicOpen e).isOpen
+  exact MaximalSpectrum.isClopen_basicOpen_of_isIdempotentElem he
 
 /-- The underlying set of `D(1 - e)` is the complement of `D(e)` for idempotent `e`. -/
 theorem coe_ofIsIdempotentElem_one_sub_eq_compl (hA : IsAffinoidAlgebra K A) {e : A}
-    (h₁ : IsIdempotentElem (1 - e)) :
-    (ofIsIdempotentElem hA h₁ : Set (MaximalSpectrum A)) =
-      (MaximalSpectrum.basicOpen e : Set (MaximalSpectrum A))ᶜ := by
-  rw [coe_ofIsIdempotentElem]
-  exact (MaximalSpectrum.isCompl_basicOpen_one_sub (R := A) (e := e) (by
-    simpa only [sub_sub_cancel] using h₁.one_sub)).compl_eq.symm
-
-/-- The underlying set of the idempotent affinoid subdomain `D(e)` is Zariski closed. -/
-theorem isClosed_ofIsIdempotentElem (hA : IsAffinoidAlgebra K A) {e : A}
     (he : IsIdempotentElem e) :
-    IsClosed (ofIsIdempotentElem hA he : Set (MaximalSpectrum A)) := by
-  rw [coe_ofIsIdempotentElem, ← isOpen_compl_iff,
-    ← coe_ofIsIdempotentElem_one_sub_eq_compl hA he.one_sub]
-  exact isOpen_ofIsIdempotentElem hA he.one_sub
+    (ofIsIdempotentElem hA he.one_sub : Set (MaximalSpectrum A)) =
+      (ofIsIdempotentElem hA he : Set (MaximalSpectrum A))ᶜ := by
+  simpa only [coe_ofIsIdempotentElem] using MaximalSpectrum.coe_basicOpen_one_sub he
 
 end Idempotent
 

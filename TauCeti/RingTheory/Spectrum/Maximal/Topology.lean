@@ -139,6 +139,14 @@ theorem isCompl_basicOpen_one_sub (he : IsIdempotentElem e) :
       basicOpen_sup_basicOpen_one_sub, TopologicalSpace.Opens.coe_top, Set.top_eq_univ]
   exact IsCompl.mk hdis hcov
 
+/-- For an idempotent `e`, the underlying set of `basicOpen (1 - e)` is the complement of
+`basicOpen e`. -/
+@[simp]
+theorem coe_basicOpen_one_sub (he : IsIdempotentElem e) :
+    (basicOpen (1 - e) : Set (MaximalSpectrum R)) =
+      (basicOpen e : Set (MaximalSpectrum R))ᶜ :=
+  (isCompl_basicOpen_one_sub he).compl_eq.symm
+
 /-- For an idempotent `e`, `basicOpen e` is empty if and only if `e = 0`. -/
 theorem basicOpen_eq_bot_iff_of_isIdempotentElem (he : IsIdempotentElem e) :
     basicOpen e = ⊥ ↔ e = 0 := by
