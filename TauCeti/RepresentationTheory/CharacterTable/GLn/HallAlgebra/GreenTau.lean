@@ -27,10 +27,11 @@ unspecified), and let `θ_x = T.thetaChar (q ^ d - 1) x` be the root-indexed cha
 the signed rank-`d` part of `TauCeti.HallAlgebra.greenCuspidal K θ_x`.
 
 This file defines `TauCeti.HallAlgebra.greenTau` and proves its basic structural properties:
-vanishing off degree `deg P` (`greenTau_eq_zero_of_dim_ne`), cuspidality (`isCuspidal_greenTau`),
-compatibility of `greenCuspidal` in any positive rank `n` with powering a `(q ^ n - 1)`-th root of
-unity (`rankPart_greenCuspidal_thetaChar_pow`), and independence of `τ_P` from the choice of root
-`x ∈ K` when `K` is algebraically closed and `P` is irreducible (`greenTau_eq`).
+vanishing off degree `deg P` (`greenTau_eq_zero_of_dim_ne`, `rankPart_greenTau`), cuspidality
+(`isCuspidal_greenTau`), compatibility of `greenCuspidal` in any positive rank `n` with powering a
+`(q ^ n - 1)`-th root of unity (`rankPart_greenCuspidal_thetaChar_pow`), and independence of `τ_P`
+from the choice of root `x ∈ K` when `K` is algebraically closed and `P` is irreducible
+(`greenTau_eq`).
 
 ## Main definitions
 
@@ -40,6 +41,7 @@ unity (`rankPart_greenCuspidal_thetaChar_pow`), and independence of `τ_P` from 
 
 * `TauCeti.HallAlgebra.greenTau_eq_zero_of_dim_ne`: `τ_P` vanishes on classes of
   dimension `≠ deg P`.
+* `TauCeti.HallAlgebra.rankPart_greenTau`: `τ_P` is supported on the classes of dimension `deg P`.
 * `TauCeti.HallAlgebra.isCuspidal_greenTau`: `τ_P` is cuspidal.
 * `TauCeti.HallAlgebra.rankPart_greenCuspidal_thetaChar_pow`: in rank `n ≠ 0`, for any
   `(q ^ n - 1)`-th root of unity `x ∈ K` and `a ≠ 0`, replacing `x` by `x ^ a` agrees with
@@ -86,6 +88,12 @@ noncomputable def greenTau (T : MulChar K ℂ) (P : k[X]) : HallAlgebra k :=
 theorem greenTau_eq_zero_of_dim_ne (T : MulChar K ℂ) (P : k[X]) {c : SimilarityClass k}
     (hc : c.dim ≠ P.natDegree) : greenTau T P c = 0 := by
   simp [greenTau, rankPart_apply, hc]
+
+/-- Green's cuspidal function `τ_P` is supported on the classes of dimension `deg P`. -/
+@[simp]
+theorem rankPart_greenTau (T : MulChar K ℂ) (P : k[X]) :
+    rankPart P.natDegree (greenTau T P) = greenTau T P :=
+  (rankPart_eq_self_iff _ _).mpr fun _ hc ↦ greenTau_eq_zero_of_dim_ne T P hc
 
 /-- Green's cuspidal function `τ_P` is cuspidal. -/
 theorem isCuspidal_greenTau [Fintype k] (T : MulChar K ℂ) (P : k[X]) :
