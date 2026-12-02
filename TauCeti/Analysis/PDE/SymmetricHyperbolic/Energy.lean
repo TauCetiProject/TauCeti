@@ -21,8 +21,9 @@ quadratic forms `⟪A⁰u, u⟫` and `⟪Aʲu, u⟫` satisfy the pointwise ident
 where `L u` is the differential expression `LinearSystem.apply` and `⟪v, w⟫ = v ⬝ᵥ w`.
 
 * `LinearSystem.energyMatrix S t x` is the matrix `K`;
-* `LinearSystem.energy_identity` is the identity at a point where the coefficients `A⁰`, `Aʲ`
-  and the unknown have the relevant partial derivatives and `A⁰`, `Aʲ` are symmetric;
+* `LinearSystem.energy_identity` is the identity at a point where `A⁰` is differentiable in
+  `t`, `Aʲ` is differentiable in `x`, the unknown is differentiable in `t` and in `x`, and
+  `A⁰`, `Aʲ` are symmetric;
 * `LinearSystem.IsClassicalSolution.energy_identity` is the identity with `L u = F` for a
   classical solution, at a point of the open slab where `A⁰`, `Aʲ` are symmetric and
   differentiable in `(t, x)`.
@@ -56,8 +57,9 @@ theorem LinearSystem.energyMatrix_def (S : LinearSystem n N) (t : ℝ)
 
 /-- **The energy identity** at a point:
 `∂ₜ⟪A⁰u, u⟫ + Σⱼ ∂ⱼ⟪Aʲu, u⟫ = ⟪K u, u⟫ + 2⟪L u, u⟫`, where `L u = S.apply u` and
-`K = S.energyMatrix`. It needs the time derivative of `A⁰` and the `xⱼ`-derivative of `Aʲ` at the
-point, the partial derivatives of `u`, and symmetry of `A⁰` and `Aʲ` at the point. -/
+`K = S.energyMatrix`. It needs, at the point, differentiability of `A⁰` in `t`, (Fréchet)
+differentiability of `Aʲ` in `x` (in all space directions), differentiability of `u` in `t` and
+(Fréchet) in `x`, and symmetry of `A⁰` and `Aʲ`. -/
 theorem LinearSystem.energy_identity (S : LinearSystem n N)
     {u : ℝ → EuclideanSpace ℝ (Fin n) → (Fin N → ℝ)} {t : ℝ} {x : EuclideanSpace ℝ (Fin n)}
     (hA0 : ∀ a b, DifferentiableAt ℝ (fun s ↦ S.A0 s x a b) t)
