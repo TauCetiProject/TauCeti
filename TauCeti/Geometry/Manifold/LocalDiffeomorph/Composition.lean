@@ -12,9 +12,9 @@ import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 /-!
 # Cancelling local diffeomorphisms from compositions
 
-A continuous map into a manifold is `C^n` if its composite with a `C^n` local diffeomorphism is
-`C^n`. This file provides pointwise-within, on-set, and global versions of this cancellation
-principle.
+A continuous map into a manifold is `C^n` exactly when its composite with a `C^n` local
+diffeomorphism is `C^n`. This file provides pointwise-within, on-set, and global versions of this
+cancellation principle.
 
 Dually, a map out of a manifold is `C^m` at the image of a point at which `p` is a `C^n` local
 diffeomorphism, for `m ≤ n`, exactly when its precomposite with `p` is `C^m` at that point. For a
@@ -26,7 +26,7 @@ open subset `U` of the target is `C^m` at `p x ∈ U` when, at each `p y ∈ U`,
 that is `C^m` at `x`.
 
 Precomposing a `C^n` local diffeomorphism out of a normed space `E` with a continuous linear
-automorphism of `E` gives again a `C^n` local diffeomorphism
+equivalence `E' ≃L[𝕜] E` gives again a `C^n` local diffeomorphism
 (`IsLocalDiffeomorph.comp_continuousLinearEquiv`); for open embeddings this is Mathlib's
 `Homeomorph.isOpenEmbedding_comp_iff`. For a linear isometry `R`, both facts are also stated for
 `e ∘ R` itself (`Topology.IsOpenEmbedding.comp_linearIsometryEquiv`,
@@ -36,9 +36,10 @@ apply to `e ∘ R`.
 
 ## Main results
 
-* `ContMDiffWithinAt.of_comp_isLocalDiffeomorph`: pointwise-within cancellation.
-* `ContMDiffOn.of_comp_isLocalDiffeomorph`: on-set cancellation.
-* `ContMDiff.of_comp_isLocalDiffeomorph`: global cancellation.
+* `IsLocalDiffeomorphAt.comp_contMDiffWithinAt_iff`: pointwise-within cancellation.
+* `IsLocalDiffeomorphOn.comp_contMDiffOn_iff`: on-set cancellation, for a map into a set on which
+  `p` is a local diffeomorphism.
+* `IsLocalDiffeomorph.comp_contMDiff_iff`: global cancellation.
 * `IsLocalDiffeomorphAt.contMDiffAt_comp_iff`: pointwise cancellation on the source side.
 * `IsLocalDiffeomorphAt.mdifferentiableAt_comp_iff`, `IsLocalDiffeomorphAt.mfderiv_comp`,
   `IsLocalDiffeomorphAt.isInvertible_mfderiv_comp_iff`: differentiability, chain rule, and
@@ -76,30 +77,34 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
   {p : M → B} {f : N → M}
 
-/-- A continuous map is `C^n` within a set at a point when its composite with a map that is a
-`C^n` local diffeomorphism at the image point is `C^n` there. -/
-theorem _root_.ContMDiffWithinAt.of_comp_isLocalDiffeomorph {s : Set N} {y : N}
-    (hp : IsLocalDiffeomorphAt I J n p (f y)) (hf : ContinuousWithinAt f s y)
-    (hpf : ContMDiffWithinAt I' J n (p ∘ f) s y) : ContMDiffWithinAt I' I n f s y := by
+/-- If `p` is a `C^n` local diffeomorphism at `f y` and `f` is continuous within `s` at `y`, then
+`p ∘ f` is `C^n` within `s` at `y` exactly when `f` is. -/
+theorem _root_.IsLocalDiffeomorphAt.comp_contMDiffWithinAt_iff {s : Set N} {y : N}
+    (hp : IsLocalDiffeomorphAt I J n p (f y)) (hf : ContinuousWithinAt f s y) :
+    ContMDiffWithinAt I' J n (p ∘ f) s y ↔ ContMDiffWithinAt I' I n f s y := by
+  refine ⟨fun hpf ↦ ?_, fun hf' ↦ hp.contMDiffAt.comp_contMDiffWithinAt y hf'⟩
+  -- near `y`, the map `f` agrees with `q ∘ (p ∘ f)` for the local inverse `q` of `p`
   have hcomp : ContMDiffWithinAt I' I n (hp.localInverse ∘ (p ∘ f)) s y :=
     hp.contMDiffAt_localInverse.comp_contMDiffWithinAt y hpf
-  have heq : Filter.EventuallyEq (nhdsWithin y s) (hp.localInverse ∘ (p ∘ f)) f := by
-    exact hp.localInverse_eventuallyEq_left.comp_tendsto hf
+  have heq : Filter.EventuallyEq (nhdsWithin y s) (hp.localInverse ∘ (p ∘ f)) f :=
+    hp.localInverse_eventuallyEq_left.comp_tendsto hf
   exact hcomp.congr_of_eventuallyEq heq.symm
     (hp.localInverse_left_inv hp.localInverse_mem_target).symm
 
-/-- A continuous map on a set is `C^n` there when its composite with a `C^n` local diffeomorphism
-is `C^n` on that set. -/
-theorem _root_.ContMDiffOn.of_comp_isLocalDiffeomorph (hp : IsLocalDiffeomorph I J n p)
-    {s : Set N} (hf : ContinuousOn f s) (hpf : ContMDiffOn I' J n (p ∘ f) s) :
-    ContMDiffOn I' I n f s :=
-  fun y hy ↦ (hpf y hy).of_comp_isLocalDiffeomorph (hp (f y)) (hf y hy)
+/-- If `p` is a `C^n` local diffeomorphism on `t`, and `f` is continuous on `s` and maps `s` into
+`t`, then `p ∘ f` is `C^n` on `s` exactly when `f` is. -/
+theorem _root_.IsLocalDiffeomorphOn.comp_contMDiffOn_iff {s : Set N} {t : Set M}
+    (hp : IsLocalDiffeomorphOn I J n p t) (hst : MapsTo f s t) (hf : ContinuousOn f s) :
+    ContMDiffOn I' J n (p ∘ f) s ↔ ContMDiffOn I' I n f s :=
+  forall₂_congr fun y hy ↦
+    IsLocalDiffeomorphAt.comp_contMDiffWithinAt_iff (f := f) (hp ⟨f y, hst hy⟩) (hf y hy)
 
-/-- A continuous map is `C^n` when its composite with a `C^n` local diffeomorphism is `C^n`. -/
-theorem _root_.ContMDiff.of_comp_isLocalDiffeomorph (hp : IsLocalDiffeomorph I J n p)
-    (hf : Continuous f) (hpf : ContMDiff I' J n (p ∘ f)) : ContMDiff I' I n f := by
-  rw [← contMDiffOn_univ]
-  exact hpf.contMDiffOn.of_comp_isLocalDiffeomorph hp hf.continuousOn
+/-- If `p` is a `C^n` local diffeomorphism and `f` is continuous, then `p ∘ f` is `C^n` exactly
+when `f` is. -/
+theorem _root_.IsLocalDiffeomorph.comp_contMDiff_iff (hp : IsLocalDiffeomorph I J n p)
+    (hf : Continuous f) : ContMDiff I' J n (p ∘ f) ↔ ContMDiff I' I n f := by
+  rw [← contMDiffOn_univ, ← contMDiffOn_univ]
+  exact (hp.isLocalDiffeomorphOn univ).comp_contMDiffOn_iff (mapsTo_univ f univ) hf.continuousOn
 
 /-- If `p` is a `C^n` local diffeomorphism at `x` and `m ≤ n`, a map `g` is `C^m` at `p x`
 exactly when `g ∘ p` is `C^m` at `x`. -/
@@ -241,10 +246,10 @@ end Prod
 section ContinuousLinearEquiv
 
 /-- A `C^n` local diffeomorphism out of a normed space `E` remains one when precomposed with a
-continuous linear automorphism of `E`. -/
+continuous linear equivalence `E' ≃L[𝕜] E`. -/
 theorem _root_.IsLocalDiffeomorph.comp_continuousLinearEquiv {e : E → M}
-    (d : IsLocalDiffeomorph 𝓘(𝕜, E) I n e) (L : E ≃L[𝕜] E) :
-    IsLocalDiffeomorph 𝓘(𝕜, E) I n (e ∘ L) := fun v ↦ by
+    (d : IsLocalDiffeomorph 𝓘(𝕜, E) I n e) (L : E' ≃L[𝕜] E) :
+    IsLocalDiffeomorph 𝓘(𝕜, E') I n (e ∘ L) := fun v ↦ by
   have hL := (L.toContDiffDiffeomorph n).isLocalDiffeomorph v
   rw [ContinuousLinearEquiv.coe_toContDiffDiffeomorph] at hL
   exact hL.comp (hg := d (L v))
@@ -259,8 +264,8 @@ theorem _root_.Topology.IsOpenEmbedding.comp_linearIsometryEquiv {X : Type*}
 /-- The special case of `IsLocalDiffeomorph.comp_continuousLinearEquiv` for a linear isometry `R`,
 stated for `e ∘ R` itself rather than for its continuous linear equivalence. -/
 theorem _root_.IsLocalDiffeomorph.comp_linearIsometryEquiv {e : E → M}
-    (d : IsLocalDiffeomorph 𝓘(𝕜, E) I n e) (R : E ≃ₗᵢ[𝕜] E) :
-    IsLocalDiffeomorph 𝓘(𝕜, E) I n (e ∘ R) :=
+    (d : IsLocalDiffeomorph 𝓘(𝕜, E) I n e) (R : E' ≃ₗᵢ[𝕜] E) :
+    IsLocalDiffeomorph 𝓘(𝕜, E') I n (e ∘ R) :=
   d.comp_continuousLinearEquiv R.toContinuousLinearEquiv
 
 end ContinuousLinearEquiv

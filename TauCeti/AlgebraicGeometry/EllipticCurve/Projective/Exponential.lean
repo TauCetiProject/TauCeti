@@ -421,8 +421,8 @@ theorem mvfderiv_eq_invariantDifferential_of_exp_comp_eventuallyEq_id {g : W.Poi
     have hcomp : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) 1 (W.exp ∘ g) Q :=
       contMDiffAt_id.congr_of_eventuallyEq hid
     have hi : ContMDiffWithinAt 𝓘(ℂ) 𝓘(ℂ) 1 g Set.univ Q :=
-      hcomp.contMDiffWithinAt.of_comp_isLocalDiffeomorph
-        (W.isLocalDiffeomorphAt_exp (n := 1) (g Q)) hg.continuousWithinAt
+      ((W.isLocalDiffeomorphAt_exp (n := 1) (g Q)).comp_contMDiffWithinAt_iff
+        hg.continuousWithinAt).1 hcomp.contMDiffWithinAt
     exact hi.contMDiffAt (by simp) |>.mdifferentiableAt one_ne_zero
   apply ContinuousLinearMap.ext
   intro v
