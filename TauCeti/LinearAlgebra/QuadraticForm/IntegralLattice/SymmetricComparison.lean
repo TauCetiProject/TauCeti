@@ -33,10 +33,7 @@ variable {Q : QuadraticForm ℚ V}
 
 /-- Equip the carrier of an integral quadratic lattice with its symmetric polar pairing. -/
 def toIntegralLattice (L : IntegralQuadraticLattice ℤ Q) : IntegralLattice V :=
-  IntegralLattice.ofSubmodule L.carrier Q.polarBilin
-    ⟨fun x y ↦ by
-      simp only [QuadraticMap.polarBilin_apply_apply]
-      exact QuadraticMap.polar_comm Q x y⟩
+  IntegralLattice.ofSubmodule L.carrier Q.polarBilin Q.isSymm_polarBilin
     (fun x hx ↦ by
       rw [LinearMap.BilinForm.mem_dualSubmodule]
       intro y hy
@@ -66,14 +63,20 @@ def toIntegralQuadraticLattice (L : IntegralLattice V) : IntegralQuadraticLattic
   IntegralQuadraticLattice.ofCarrier L.carrier fun x hx ↦
     ⟨L.integralNorm ⟨x, hx⟩, L.integralNorm_cast ⟨x, hx⟩⟩
 
+/-- The integral quadratic lattice of the norm has the same embedded integer carrier. -/
+@[simp]
+theorem toIntegralQuadraticLattice_carrier (L : IntegralLattice V) :
+    L.toIntegralQuadraticLattice.carrier = L.carrier :=
+  IntegralQuadraticLattice.carrier_ofCarrier ..
+
 /-- Taking the polar pairing of the norm preserves the carrier and doubles the pairing. -/
 @[simp]
 theorem toIntegralQuadraticLattice_toIntegralLattice (L : IntegralLattice V) :
-    L.toIntegralQuadraticLattice.toIntegralLattice = scale 2 L := by
+    L.toIntegralQuadraticLattice.toIntegralLattice = (2 : ℤ) • L := by
   apply IntegralLattice.ext
-  · simp only [IntegralQuadraticLattice.toIntegralLattice_carrier, toIntegralQuadraticLattice]
-  · have hscale : (scale 2 L).form = (2 : ℚ) • L.form := rfl
-    rw [IntegralQuadraticLattice.toIntegralLattice_form, norm_def, hscale]
+  · rw [IntegralQuadraticLattice.toIntegralLattice_carrier, toIntegralQuadraticLattice_carrier,
+      smul_carrier]
+  · rw [IntegralQuadraticLattice.toIntegralLattice_form, norm_def, smul_form, Int.cast_ofNat]
     exact LinearMap.BilinMap.polarBilin_toQuadraticMap_of_flip
       (LinearMap.ext₂ fun x y ↦ L.isSymm.eq y x)
 
