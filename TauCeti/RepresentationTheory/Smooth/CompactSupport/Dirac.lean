@@ -31,8 +31,8 @@ eigendistributions supported at `0`.
 * `TauCeti.dirac_mem_invariants_dual_compactlySupportedRep`: `δ_{x₀}` is invariant.
 * `TauCeti.dirac_mem_charEigenspace_dual_compactlySupportedRep_iff`: in an l-space, `δ_{x₀}` is a
   `χ`-eigenvector exactly when `χ = 1`.
-* `TauCeti.charEigenspace_dual_compactlySupportedRep_inf_span_dirac`: for `χ ≠ 1`, no nonzero
-  multiple of `δ_{x₀}` is a `χ`-eigenvector.
+* `TauCeti.charEigenspace_dual_compactlySupportedRep_inf_span_dirac_eq_bot_of_ne_one`: for `χ ≠ 1`,
+  no nonzero multiple of `δ_{x₀}` is a `χ`-eigenvector.
 
 ## References
 
@@ -62,8 +62,8 @@ variable [Field k]
 /-- **No eigendistribution with nontrivial character at a fixed point.** If every `g ∈ G` fixes
 `x` and `χ ≠ 1`, then the only multiple of `δ_x` that is a `χ`-eigenvector of the contragredient
 of the translation representation is `0`. -/
-theorem charEigenspace_dual_compactlySupportedRep_inf_span_dirac (hx : ∀ g : G, g • x = x)
-    {χ : G →* kˣ} (hχ : χ ≠ 1) :
+theorem charEigenspace_dual_compactlySupportedRep_inf_span_dirac_eq_bot_of_ne_one
+    (hx : ∀ g : G, g • x = x) {χ : G →* kˣ} (hχ : χ ≠ 1) :
     (compactlySupportedRep k G X k).dual.charEigenspace χ ⊓ (k ∙ dirac k k x) = ⊥ := by
   obtain ⟨g, hg⟩ := DFunLike.ne_iff.1 hχ
   refine (Submodule.eq_bot_iff _).2 fun T hT => ?_
@@ -87,7 +87,7 @@ theorem dirac_mem_charEigenspace_dual_compactlySupportedRep_iff [T2Space X]
     -- `δ_x ≠ 0`, as `δ_x` is surjective onto `k`.
     obtain ⟨f, hf⟩ := dirac_surjective (R := k) (M := k) x 1
     have h0 := (Submodule.eq_bot_iff _).1
-      (charEigenspace_dual_compactlySupportedRep_inf_span_dirac hx hχ) _
+      (charEigenspace_dual_compactlySupportedRep_inf_span_dirac_eq_bot_of_ne_one hx hχ) _
       (Submodule.mem_inf.2 ⟨h, Submodule.mem_span_singleton_self _⟩)
     simp [h0] at hf
   · rw [h, Representation.charEigenspace_one]

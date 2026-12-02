@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.TateZeta.FunctionalEquation
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport.Dirac
+public import TauCeti.RepresentationTheory.Smooth.CompactSupport.OpenClosed
 public import TauCeti.Topology.Algebra.GroupWithZero.UnitsHomeomorph
 
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -118,32 +119,33 @@ variable (R M : Type*) [Semiring R] [AddCommMonoid M] [Module R M]
 
 /-- **Extension by zero from `Kˣ` to `K`**: a test function `f` on the multiplicative group `Kˣ`
 extends to the test function on `K` equal to `f` on `Kˣ` and to `0` at `0`. It intertwines the
-translation representations of `Kˣ` on `C_c^∞(Kˣ, M)` and `C_c^∞(K, M)`. -/
+translation representations of `Kˣ` on `C_c^∞(Kˣ, M)` and `C_c^∞(K, M)`: it is the equivariant
+extension by zero `TauCeti.compactlySupportedExtendByZero` from the `Kˣ`-stable open set `{0}ᶜ`,
+after transport along `Kˣ ≃ₜ {0}ᶜ`. -/
 def unitsExtendByZero :
-    (compactlySupportedRep R Kˣ Kˣ M).IntertwiningMap (compactlySupportedRep R Kˣ K M) where
-  toLinearMap := extendByZero R M (isOpen_compl_singleton (x := (0 : K))) ∘ₗ
-    (congrLeft R M (unitsHomeomorphComplZero K)).toLinearMap
-  isIntertwining' a := LinearMap.ext fun f => compactlySupported.ext fun x => by
-    by_cases hx : x = 0
-    · subst hx
-      simp
-    · have hx' : a⁻¹ • x ∈ ({0}ᶜ : Set K) := (smul_ne_zero_iff_ne _).2 hx
-      lift x to ({0}ᶜ : Set K) using hx
-      simp only [LinearMap.coe_comp, comp_apply, compactlySupportedRep_apply_coe]
-      -- Both sides are values of `f` at points of `Kˣ`, as `a⁻¹ • x ≠ 0`.
-      rw [compactlySupported.extendByZero_apply_coe,
-        compactlySupported.extendByZero_apply_coe _ _ ⟨_, hx'⟩]
-      simp only [LinearEquiv.coe_coe, congrLeft_apply_coe, compactlySupportedRep_apply_coe]
-      congr 1
-      exact Units.ext (by simp [Units.smul_def])
+    (compactlySupportedRep R Kˣ Kˣ M).IntertwiningMap (compactlySupportedRep R Kˣ K M) :=
+  (compactlySupportedExtendByZero (R := R) (M := M)
+      ⟨{0}ᶜ, fun a _ hx => Set.mem_compl_singleton_iff.2 <|
+        (smul_ne_zero_iff_ne a).2 <| Set.mem_compl_singleton_iff.1 hx⟩
+      isOpen_compl_singleton).comp
+    { toLinearMap := (congrLeft R M (unitsHomeomorphComplZero K)).toLinearMap
+      isIntertwining' a := LinearMap.ext fun f => compactlySupported.ext fun x => by
+        simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, comp_apply, congrLeft_apply_coe,
+          compactlySupportedRep_apply_coe, smul_eq_mul]
+        -- Both sides evaluate `f` at the unit `a⁻¹ x`.
+        refine congr_arg _ (Units.ext ?_)
+        rw [Units.val_mul, coe_unitsHomeomorphComplZero_symm K x,
+          coe_unitsHomeomorphComplZero_symm K (a⁻¹ • x), SubMulAction.val_smul, Units.smul_def,
+          smul_eq_mul] }
 
 variable {R M}
 
 private theorem toLinearMap_unitsExtendByZero :
     (unitsExtendByZero K R M).toLinearMap =
       extendByZero R M (isOpen_compl_singleton (x := (0 : K))) ∘ₗ
-        (congrLeft R M (unitsHomeomorphComplZero K)).toLinearMap :=
-  (rfl)
+        (congrLeft R M (unitsHomeomorphComplZero K)).toLinearMap := by
+  rw [unitsExtendByZero, Representation.IntertwiningMap.comp_toLinearMap,
+    toLinearMap_compactlySupportedExtendByZero]
 
 @[simp]
 theorem unitsExtendByZero_apply_units (f : compactlySupported R Kˣ M) (u : Kˣ) :
@@ -161,10 +163,8 @@ theorem unitsExtendByZero_apply_zero (f : compactlySupported R Kˣ M) :
   exact compactlySupported.extendByZero_apply_of_notMem _ _ (by simp)
 
 /-- Extension by zero from `Kˣ` is injective. -/
-theorem unitsExtendByZero_injective : Injective (unitsExtendByZero K R M) := by
-  rw [← Representation.IntertwiningMap.coe_toLinearMap, toLinearMap_unitsExtendByZero,
-    LinearMap.coe_comp]
-  exact (extendByZero_injective _).comp (LinearEquiv.injective _)
+theorem unitsExtendByZero_injective : Injective (unitsExtendByZero K R M) :=
+  (compactlySupportedExtendByZero_injective _ _).comp (LinearEquiv.injective _)
 
 /-- **The test functions supported in `Kˣ`** are exactly those vanishing at `0`: the range of
 extension by zero from `Kˣ` is the kernel of the Dirac functional `δ₀`. -/
@@ -237,7 +237,7 @@ theorem ker_eigendistributionsRestrict_of_ne_one (hω : ω ≠ 1) :
     LinearMap.ker (eigendistributionsRestrict K ω) = ⊥ := by
   have h := map_subtype_ker_eigendistributionsRestrict K ω
   have h0 : eigendistributions K ω ⊓ (ℂ ∙ dirac ℂ ℂ (0 : K)) = ⊥ :=
-    charEigenspace_dual_compactlySupportedRep_inf_span_dirac (fun a => smul_zero a)
+    charEigenspace_dual_compactlySupportedRep_inf_span_dirac_eq_bot_of_ne_one (fun a => smul_zero a)
       ((inv_ne_one (a := ω)).2 hω)
   rw [h0] at h
   exact Submodule.map_injective_of_injective (Submodule.injective_subtype _)
