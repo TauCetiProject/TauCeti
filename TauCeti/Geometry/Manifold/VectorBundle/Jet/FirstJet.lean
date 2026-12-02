@@ -241,7 +241,8 @@ theorem contMDiff_firstJetBundleEquiv {n : ℕ∞ω} [IsManifold I (n + 1) M]
   have : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
   have : ContMDiffVectorBundle 1 F V I := .of_le (n := n + 1) le_add_self
   refine (jetBundleCore I F V 1).contMDiff_hom_const_of_coordChange (I := I)
-    (firstJetBundleCore I F V) (jetBundleCore_indexAt I F V 1) (firstJetBundleCore_indexAt I F V)
+    (firstJetBundleCore I F V)
+    (funext fun x ↦ by rw [firstJetBundleCore_indexAt, jetBundleCore_indexAt])
     (by rw [jetBundleCore_baseSet, firstJetBundleCore_baseSet]) (oneEquiv 𝕜 E F : _ →L[𝕜] _)
     fun A hi hj ↦ ?_
   rw [jetBundleCore_baseSet] at hi hj
@@ -263,7 +264,8 @@ theorem contMDiff_firstJetBundleEquiv_symm {n : ℕ∞ω} [IsManifold I (n + 1) 
   have : IsManifold I 1 M := .of_le (n := n + 1) le_add_self
   have : ContMDiffVectorBundle 1 F V I := .of_le (n := n + 1) le_add_self
   refine (firstJetBundleCore I F V).contMDiff_hom_const_of_coordChange (I := I)
-    (jetBundleCore I F V 1) (firstJetBundleCore_indexAt I F V) (jetBundleCore_indexAt I F V 1)
+    (jetBundleCore I F V 1)
+    (funext fun x ↦ by rw [firstJetBundleCore_indexAt, jetBundleCore_indexAt])
     (by rw [jetBundleCore_baseSet, firstJetBundleCore_baseSet])
     ((oneEquiv 𝕜 E F).symm : _ →L[𝕜] _) fun p hi hj ↦ ?_
   rw [firstJetBundleCore_baseSet] at hi hj

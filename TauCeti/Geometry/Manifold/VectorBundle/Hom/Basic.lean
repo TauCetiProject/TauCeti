@@ -56,8 +56,8 @@ bilinear pairing between trivial bundles is a smooth hom-bundle section
 constant on the common frame domains is smooth
 (`TauCeti.contMDiff_hom_bundle_of_inCoordinates_eq_const`); in particular so is a constant linear
 map between trivial bundles (`TauCeti.contMDiff_const_trivialHom`), and a constant linear map
-between the model fibres of two vector bundle cores over `M` with the same chart domains which
-intertwines their coordinate changes
+between the model fibres of two vector bundle cores over `M` with the same chart domains and
+preferred charts which intertwines their coordinate changes
 (`VectorBundleCore.contMDiff_hom_const_of_coordChange`). A fibrewise map whose
 expressions in the preferred trivializations are `C^n` families of continuous linear maps of the
 model fibres is `C^n` on total spaces (`TauCeti.contMDiff_bundleMap_of_contMDiffOn_coordinates`, and
@@ -358,27 +358,27 @@ theorem contMDiff_const_trivialHom (L : F₁ →L[𝕜] F₂) :
       ContinuousLinearMap.comp_id, ContinuousLinearMap.id_comp]
 
 /-- A constant fibre map `φ` between two vector bundle cores over `M`, which have the same chart
-domains and both use the chart at each point, is a `C^n` section of the hom bundle as soon as it
-intertwines the coordinate changes: in the preferred trivializations at `x₀` it is `φ` near `x₀`. -/
-theorem _root_.VectorBundleCore.contMDiff_hom_const_of_coordChange
-    (Z₁ : VectorBundleCore 𝕜 M F₁ M) (Z₂ : VectorBundleCore 𝕜 M F₂ M)
-    (h₁ : ∀ x, Z₁.indexAt x = x) (h₂ : ∀ x, Z₂.indexAt x = x) (hbase : Z₂.baseSet = Z₁.baseSet)
-    (φ : F₁ →L[𝕜] F₂) (hφ : ∀ {i j y : M} (v : F₁), y ∈ Z₁.baseSet i → y ∈ Z₁.baseSet j →
+domains and the same preferred chart at each point, is a `C^n` section of the hom bundle as soon
+as it intertwines the coordinate changes: in the preferred trivializations at `x₀` it is `φ` near
+`x₀`. -/
+theorem _root_.VectorBundleCore.contMDiff_hom_const_of_coordChange {ι : Type*}
+    (Z₁ : VectorBundleCore 𝕜 M F₁ ι) (Z₂ : VectorBundleCore 𝕜 M F₂ ι)
+    (hidx : Z₂.indexAt = Z₁.indexAt) (hbase : Z₂.baseSet = Z₁.baseSet)
+    (φ : F₁ →L[𝕜] F₂) (hφ : ∀ {i j : ι} {y : M} (v : F₁), y ∈ Z₁.baseSet i → y ∈ Z₁.baseSet j →
       Z₂.coordChange i j y (φ v) = φ (Z₁.coordChange i j y v)) :
     ContMDiff I (I.prod 𝓘(𝕜, F₁ →L[𝕜] F₂)) n
       (fun x ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂) (E := fun x ↦ Z₁.Fiber x →L[𝕜] Z₂.Fiber x) x φ) := by
-  have hself (x : M) : x ∈ Z₁.baseSet x := by simpa only [h₁] using Z₁.mem_baseSet_at x
   refine contMDiff_hom_bundle_of_inCoordinates_eq_const (V := Z₁.Fiber) (W := Z₂.Fiber)
     (c := fun _ ↦ φ) fun x₀ y hy _ ↦ ?_
   -- The preferred trivialization of a core at `x₀` has base set `Z₁.baseSet (Z₁.indexAt x₀)`.
-  have hy : y ∈ Z₁.baseSet x₀ := by rw [← h₁ x₀]; exact hy
+  have hy : y ∈ Z₁.baseSet (Z₁.indexAt x₀) := hy
   refine ContinuousLinearMap.ext fun v ↦ ?_
-  refine (congrArg (fun T ↦ T v) (Z₁.inCoordinates_eq Z₂ (x₀ := x₀) (y₀ := x₀) φ
-    (by rwa [h₁]) (by rwa [h₂, hbase]))).trans ?_
-  simp only [ContinuousLinearMap.comp_apply, h₁, h₂]
+  refine (congrArg (fun T ↦ T v) (Z₁.inCoordinates_eq Z₂ (x₀ := x₀) (y₀ := x₀) φ hy
+    (by rwa [hidx, hbase]))).trans ?_
+  simp only [ContinuousLinearMap.comp_apply, hidx]
   -- The coordinate change back to the chart at `x₀` undoes the one to the chart at `y`.
-  rw [hφ _ (hself y) hy, Z₁.coordChange_comp _ _ _ y ⟨⟨hy, hself y⟩, hy⟩ v,
-    Z₁.coordChange_self _ y hy v]
+  rw [hφ _ (Z₁.mem_baseSet_at y) hy,
+    Z₁.coordChange_comp _ _ _ y ⟨⟨hy, Z₁.mem_baseSet_at y⟩, hy⟩ v, Z₁.coordChange_self _ y hy v]
 
 end ConstantCoordinates
 
