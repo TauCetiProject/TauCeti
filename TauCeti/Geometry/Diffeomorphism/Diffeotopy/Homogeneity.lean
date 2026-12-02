@@ -192,7 +192,8 @@ theorem exists_flowOf_one_eq [PreconnectedSpace M] (x y : M) :
     obtain ⟨v, hv, ⟨K, hK, hvK⟩, hab⟩ := hab
     refine ⟨VectorField.mpullback I I e v,
       hv.mpullback_vectorField e.contMDiff (fun _ ↦ e.isInvertible_mfderiv (by simp)) (by simp),
-      ⟨_, hK.image e.symm.continuous, e.mpullback_eq_zero_off hvK⟩, ?_⟩
+      ⟨e ⁻¹' K, e.toHomeomorph.isCompact_preimage.2 hK,
+        VectorField.mpullback_eq_zero_of_eq_zero_off hvK⟩, ?_⟩
     rw [e.flowOf_mpullback (by simp) (hv.of_le (by simp)), e.apply_symm_apply, hab]
   have hnear : ∀ᶠ z in 𝓝 x, Reaches x z :=
     (eventually_exists_flowOf_one_eq (I := I) univ_mem).mono fun _ hz ↦ by

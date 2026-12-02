@@ -36,8 +36,8 @@ Hausdorff boundaryless manifold.
 * `Diffeomorph.apply_flowOf`: a diffeomorphism carrying `X` to `Y` conjugates their maximal flows.
 
 * `Diffeomorph.flowOf_mpullback`: pulling back a field conjugates its maximal flow.
-* `Diffeomorph.mpullback_eq_zero_off`: a field vanishing off `K` pulls back to one vanishing
-  off the inverse image of `K`.
+* `VectorField.mpullback_eq_zero_of_eq_zero_off`: pullback along any map preserves vanishing
+  off the preimage.
 
 ## References
 
@@ -49,6 +49,25 @@ public section
 
 open Function Set
 open scoped ContDiff Manifold
+
+namespace VectorField
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {H : Type*} [TopologicalSpace H] {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {I : ModelWithCorners 𝕜 E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {H' : Type*} [TopologicalSpace H'] {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  {I' : ModelWithCorners 𝕜 E' H'} {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
+  {Y : (y : M') → TangentSpace I' y}
+
+/-- If the vector field `Y` vanishes off `K`, its pullback by `f` vanishes off the preimage
+`f ⁻¹' K`. -/
+theorem mpullback_eq_zero_of_eq_zero_off {f : M → M'} {K : Set M'}
+    (hY : ∀ y ∉ K, Y y = 0) :
+    ∀ x ∉ f ⁻¹' K, mpullback I I' f Y x = 0 := by
+  intro x hx
+  simp only [mpullback_apply, hY _ hx, map_zero]
+
+end VectorField
 
 namespace Diffeomorph
 
@@ -100,15 +119,6 @@ theorem mem_flowDomain_apply_iff
     (hXY : ∀ x, mfderiv I I' ψ x (X x) = Y (ψ x)) {t : ℝ} {x : M} :
     (t, ψ x) ∈ flowDomain Y ↔ (t, x) ∈ flowDomain X := by
   rw [mem_flowDomain, mem_flowDomain, ψ.maximalIntegralCurveInterval_apply hn hXY]
-
-omit hn in
-/-- If a vector field vanishes off `K`, its pullback by a diffeomorphism vanishes off the image
-of `K` under the inverse diffeomorphism. -/
-theorem mpullback_eq_zero_off {K : Set M'} (hY : ∀ y ∉ K, Y y = 0) :
-    ∀ x ∉ ψ.symm '' K, VectorField.mpullback I I' ψ Y x = 0 := by
-  intro x hx
-  have hxK : ψ x ∉ K := fun h ↦ hx ⟨ψ x, h, ψ.symm_apply_apply x⟩
-  simp only [VectorField.mpullback_apply, hY _ hxK, map_zero]
 
 variable [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M']
 
