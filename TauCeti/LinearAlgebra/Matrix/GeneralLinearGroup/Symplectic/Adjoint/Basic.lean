@@ -30,6 +30,8 @@ involution `θ A = (Aᵀ)⁻¹` (`TauCeti.GLSymplectic.adjointAction_cartanInvol
 Killing form `κ` is invariant under the Lie automorphism `Ad(A)`, the form `κ(X, θ Y)` pulled
 back by `Ad(A)` becomes `κ(X, θ (Ad(Aᵀ A) Y))`, where `Aᵀ A = (θ A)⁻¹ A`
 (`TauCeti.GLSymplectic.killingForm_adjointAction_cartanInvolution_adjointAction`).
+By cyclicity of the trace, the adjoint of `Ad(A)` for the Cartan metric `-κ(X, θ Y)`, which is
+`(2 n + 2) trace (X Yᵀ)`, is `Ad(Aᵀ)` (`TauCeti.GLSymplectic.isAdjointPair_adjointAction`).
 
 Over an ordered field the *Cartan metric* `-κ(X, θ Y)` is positive definite
 (`LieAlgebra.Symplectic.killingForm_cartanInvolution_self_neg`), so `Ad(A)` is orthogonal for it
@@ -62,6 +64,10 @@ commutative ring the kernel `{c • 1 | c ^ 2 = 1}` of `Ad` consists of orthogon
 * `TauCeti.GLSymplectic.comap_map_adjointAction_GLOrthogonal_subgroupOf`:
   `Ad⁻¹(Ad(Sp(2n, R) ∩ O(2n))) = Sp(2n, R) ∩ O(2n)`.
 * `TauCeti.GLSymplectic.adjointAction_cartanInvolution_apply`: `Ad(θ A) (θ X) = θ (Ad(A) X)`.
+* `TauCeti.GLSymplectic.mul_transpose_eq_adjointAction_J_mul`: `A Aᵀ = Ad(A)(J) Jᵀ` for the
+  standard alternating matrix `J ∈ sp l R`.
+* `TauCeti.GLSymplectic.isAdjointPair_adjointAction`: over a field, the adjoint of `Ad(A)` for the
+  Cartan metric `-κ(X, θ Y)` is `Ad(Aᵀ)`, where `Aᵀ = (θ A)⁻¹`.
 * `TauCeti.GLSymplectic.killingForm_adjointAction_cartanInvolution_adjointAction`: the pulled-back
   form `κ(Ad(A) X, θ (Ad(A) Y)) = κ(X, θ (Ad(Aᵀ A) Y))`.
 * `TauCeti.GLSymplectic.forall_killingForm_adjointAction_cartanInvolution_adjointAction_eq_iff`:
@@ -146,6 +152,15 @@ theorem adjointAction_cartanInvolution_apply (A : GLSymplectic l R) (X : sp l R)
     coe_cartanInvolution_inv]
   simp only [coe_cartanInvolution, Matrix.GeneralLinearGroup.coe_inverseTranspose, transpose_mul,
     Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc]
+
+/-- `A Aᵀ = Ad(A)(J) Jᵀ` for a symplectic matrix `A`, where `J ∈ sp l R` is the standard
+alternating matrix: `A J A⁻¹ Jᵀ = A J (-J Aᵀ J) (-J) = A Aᵀ`. -/
+theorem mul_transpose_eq_adjointAction_J_mul (A : GLSymplectic l R) :
+    ((A : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) * ((A : GL (l ⊕ l) R) : Matrix _ _ R)ᵀ =
+      (adjointAction l R A ⟨J l R, J_mem_sp⟩ : Matrix (l ⊕ l) (l ⊕ l) R) * (J l R)ᵀ := by
+  rw [coe_adjointAction_apply, coe_units_inv,
+    SymplecticGroup.inv_eq_symplectic_inv _ (mem_iff_mem_symplecticGroup.mp A.property)]
+  simp [J_transpose, Matrix.mul_assoc, ← Matrix.mul_assoc (J l R) (J l R), J_squared]
 
 /-- **The kernel of the adjoint action** consists of the scalar matrices `c • 1` with
 `c ^ 2 = 1`. -/
@@ -233,6 +248,29 @@ theorem killingForm_adjointAction_cartanInvolution_adjointAction (A : GLSymplect
   exact LieAlgebra.killingForm_of_equiv_apply (adjointAux A) X _
 
 end CommRing
+
+section Field
+
+variable {K : Type*} [Field K] [NeZero (2 : K)]
+
+/-- **The Cartan-adjoint of `Ad(A)` is `Ad(Aᵀ)`**, where `Aᵀ = (θ A)⁻¹`:
+`⟪Ad(A) X, Y⟫ = ⟪X, Ad(Aᵀ) Y⟫` for the Cartan metric `⟪X, Y⟫ = -κ(X, θ Y)`, which is
+`(2 n + 2) trace (X Yᵀ)` (`LieAlgebra.Symplectic.twistedKillingForm_cartanInvolution_apply`). -/
+theorem isAdjointPair_adjointAction (A : GLSymplectic l K) :
+    LinearMap.IsAdjointPair (LieAlgebra.Symplectic.cartanInvolution l K).twistedKillingForm
+      (LieAlgebra.Symplectic.cartanInvolution l K).twistedKillingForm
+      (adjointAction l K A) (adjointAction l K (GLSymplectic.cartanInvolution A)⁻¹) := by
+  intro X Y
+  rw [twistedKillingForm_cartanInvolution_apply, twistedKillingForm_cartanInvolution_apply,
+    coe_adjointAction_apply, coe_adjointAction_apply, Subgroup.coe_inv, inv_inv,
+    coe_cartanInvolution_inv, GLSymplectic.coe_cartanInvolution,
+    Matrix.GeneralLinearGroup.coe_inverseTranspose]
+  -- `trace (A X A⁻¹ Yᵀ) = trace (X (Aᵀ Y A⁻ᵀ)ᵀ)` by cyclicity of the trace.
+  simp only [transpose_mul, transpose_transpose, Matrix.mul_assoc]
+  rw [trace_mul_comm]
+  simp only [Matrix.mul_assoc]
+
+end Field
 
 section OrderedField
 

@@ -37,7 +37,7 @@ lies in one of them.
 
 The applications to `𝔰𝔬(p, q)`, `𝔰𝔲(p, q)` and `𝔰𝔭(2n, ℝ)` are in
 `TauCeti.Algebra.Lie.Orthogonal.Cartan`, `TauCeti.Algebra.Lie.IndefiniteUnitary.Cartan` and
-`TauCeti.Algebra.Lie.Symplectic.Cartan`.
+`TauCeti.Algebra.Lie.Symplectic.Cartan.Basic`.
 
 ## Main results
 
