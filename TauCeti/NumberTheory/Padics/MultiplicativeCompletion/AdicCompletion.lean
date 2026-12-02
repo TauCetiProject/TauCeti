@@ -24,8 +24,8 @@ using `PadicInt.adicCompletionRingEquiv` to identify the scalar rings.
 This allows adic-completion results to be used for multiplicative groups without
 introducing another completion carrier.
 
-At finite level the construction uses `quotSMulTopPowerClassEquiv`, rewriting the ideal
-power `(p)^m` as multiplication by `p^m`.
+At finite level the construction uses `quotIdealPowSMulTopPowerClassEquiv`, which reuses
+`quotSMulTopPowerClassEquiv` after rewriting `(p)^m` as multiplication by `p^m`.
 -/
 
 public section
@@ -38,37 +38,14 @@ open scoped Pointwise
 
 variable (p : ℕ) (L : Type*) [CommMonoid L]
 
-/-- The additive power-class group is the quotient of the unit group by the corresponding
-power of the ideal `(p)`. -/
-def padicCompletionPowerClassEquiv (m : ℕ) :
-    (Additive Lˣ ⧸ (Ideal.span {(p : ℤ)}) ^ m • (⊤ : Submodule ℤ (Additive Lˣ))) ≃ₗ[ℤ]
-      Additive (Lˣ ⧸ (powMonoidHom (p ^ m) : Lˣ →* Lˣ).range) := by
-  let e : (Additive Lˣ ⧸ (Ideal.span {(p : ℤ)}) ^ m • (⊤ : Submodule ℤ (Additive Lˣ))) ≃ₗ[ℤ]
-      QuotSMulTop ((p ^ m : ℕ) : ℤ) (Additive Lˣ) :=
-    Submodule.quotEquivOfEq _ _ (by
-      rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul, Nat.cast_pow])
-  exact ((e.toAddEquiv.trans (quotSMulTopPowerClassEquiv (p ^ m))).trans
-    (_root_.QuotientGroup.quotientMulEquivOfEq
-      (powerSubgroup_eq_range_powMonoidHom Lˣ (p ^ m))).toAdditive).toIntLinearEquiv
-
-/-- On unit classes, the quotient comparison is the identity on representatives. -/
-@[simp]
-theorem padicCompletionPowerClassEquiv_mk (m : ℕ) (u : Lˣ) :
-    padicCompletionPowerClassEquiv p L m (Submodule.Quotient.mk (Additive.ofMul u)) =
-      Additive.ofMul (QuotientGroup.mk' _ u) := by
-  simp only [padicCompletionPowerClassEquiv, AddEquiv.coe_toIntLinearEquiv,
-    AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
-    Submodule.quotEquivOfEq_mk,
-    quotSMulTopPowerClassEquiv_mk]
-  simp
-
 /-- The quotient comparisons commute with the transition maps in the two towers. -/
 theorem padicCompletionPowerClassEquiv_transition (m : ℕ)
     (x : Additive Lˣ ⧸
       (Ideal.span {(p : ℤ)}) ^ (m + 1) • (⊤ : Submodule ℤ (Additive Lˣ))) :
-    (padicCompletionPowerClassEquiv p L m
+    (quotIdealPowSMulTopPowerClassEquiv (G := Lˣ) p m
         (AdicCompletion.transitionMap (Ideal.span {(p : ℤ)}) (Additive Lˣ) m.le_succ x)).toMul =
-      padicCompletionTransition p L m ((padicCompletionPowerClassEquiv p L (m + 1) x).toMul) := by
+      padicCompletionTransition p L m
+        ((quotIdealPowSMulTopPowerClassEquiv (G := Lˣ) p (m + 1) x).toMul) := by
   induction x using Submodule.Quotient.induction_on with
   | _ u =>
     obtain ⟨u, rfl⟩ := Additive.ofMul.surjective u
@@ -77,34 +54,35 @@ theorem padicCompletionPowerClassEquiv_transition (m : ℕ)
 private def adicToUnits :
     AdicCompletion (Ideal.span {(p : ℤ)}) (Additive Lˣ) →ₗ[ℤ]
       Additive (padicCompletionUnits p L) where
-  toFun x := Additive.ofMul ⟨fun m ↦ (padicCompletionPowerClassEquiv p L m (x.val m)).toMul, by
+  toFun x := Additive.ofMul ⟨fun m ↦
+    (quotIdealPowSMulTopPowerClassEquiv (G := Lˣ) p m (x.val m)).toMul, by
     rw [mem_padicCompletionUnits_iff]
     intro m
     rw [← padicCompletionPowerClassEquiv_transition, x.property m.le_succ]⟩
   map_add' x y := by
     apply Additive.toMul.injective
     ext m
-    exact congrArg Additive.toMul ((padicCompletionPowerClassEquiv p L m).map_add _ _)
+    exact congrArg Additive.toMul ((quotIdealPowSMulTopPowerClassEquiv (G := Lˣ) p m).map_add _ _)
   map_smul' r x := by
     apply Additive.toMul.injective
     ext m
-    exact congrArg Additive.toMul ((padicCompletionPowerClassEquiv p L m).map_smul r _)
+    exact congrArg Additive.toMul ((quotIdealPowSMulTopPowerClassEquiv (G := Lˣ) p m).map_smul r _)
 
 private theorem adicToUnits_bijective : Function.Bijective (adicToUnits p L) := by
   constructor
   · intro x y h
     apply Subtype.ext
     funext m
-    apply (padicCompletionPowerClassEquiv p L m).injective
+    apply (quotIdealPowSMulTopPowerClassEquiv (G := Lˣ) p m).injective
     exact congrArg (fun z : Additive (padicCompletionUnits p L) ↦
       Additive.ofMul (z.toMul.val m)) h
   · intro x
-    let y := fun m ↦ (padicCompletionPowerClassEquiv p L m).symm
+    let y := fun m ↦ (quotIdealPowSMulTopPowerClassEquiv (G := Lˣ) p m).symm
       (Additive.ofMul (x.toMul.val m))
     have hy (m : ℕ) :
         AdicCompletion.transitionMap (Ideal.span {(p : ℤ)}) (Additive Lˣ) m.le_succ
           (y (m + 1)) = y m := by
-      apply (padicCompletionPowerClassEquiv p L m).injective
+      apply (quotIdealPowSMulTopPowerClassEquiv (G := Lˣ) p m).injective
       apply Additive.toMul.injective
       rw [padicCompletionPowerClassEquiv_transition]
       simpa only [y, LinearEquiv.apply_symm_apply, toMul_ofMul] using
@@ -114,7 +92,8 @@ private theorem adicToUnits_bijective : Function.Bijective (adicToUnits p L) := 
         (fun _ _ h ↦ Submodule.pow_smul_top_le _ _ h) y (fun m ↦ (hy m).symm) hmn).symm
     · apply Additive.toMul.injective
       ext m
-      exact congrArg Additive.toMul ((padicCompletionPowerClassEquiv p L m).apply_symm_apply _)
+      exact congrArg Additive.toMul
+        ((quotIdealPowSMulTopPowerClassEquiv (G := Lˣ) p m).apply_symm_apply _)
 
 /-- The multiplicative `p`-adic completion is Mathlib's `(p)`-adic completion of the additive
 unit group. This comparison works for any commutative monoid, without a finite-generation
@@ -129,15 +108,17 @@ def padicCompletionUnitsAdicEquiv :
 theorem padicCompletionUnitsAdicEquiv_symm_apply
     (x : AdicCompletion (Ideal.span {(p : ℤ)}) (Additive Lˣ)) (m : ℕ) :
     ((padicCompletionUnitsAdicEquiv p L).symm x).toMul.val m =
-      (padicCompletionPowerClassEquiv p L m (AdicCompletion.eval _ _ m x)).toMul :=
-  (rfl)
+      (quotIdealPowSMulTopPowerClassEquiv (G := Lˣ) p m (AdicCompletion.eval _ _ m x)).toMul := by
+  -- The inverse of the comparison is the original map `adicToUnits`: the double
+  -- symmetry and `ofBijective` preserve its coordinate function, as does `eval`.
+  rfl
 
 /-- Each coordinate of the completion comparison is the inverse power-class comparison. -/
 @[simp]
 theorem padicCompletionUnitsAdicEquiv_apply (x : Additive (padicCompletionUnits p L)) (m : ℕ) :
     AdicCompletion.eval _ _ m (padicCompletionUnitsAdicEquiv p L x) =
-      (padicCompletionPowerClassEquiv p L m).symm (Additive.ofMul (x.toMul.val m)) := by
-  apply (padicCompletionPowerClassEquiv p L m).injective
+      (quotIdealPowSMulTopPowerClassEquiv (G := Lˣ) p m).symm (Additive.ofMul (x.toMul.val m)) := by
+  apply (quotIdealPowSMulTopPowerClassEquiv (G := Lˣ) p m).injective
   apply Additive.toMul.injective
   simpa only [LinearEquiv.apply_symm_apply, padicCompletionUnitsAdicEquiv_symm_apply,
     toMul_ofMul] using
@@ -177,11 +158,11 @@ theorem padicCompletionUnitsAdicEquiv_smul [Fact p.Prime] (a : ℤ_[p])
       (PadicInt.adicCompletionRingEquiv p a) =
         (a.appr m : ℤ ⧸ (Ideal.span {(p : ℤ)}) ^ m) := by
     simp [PadicInt.toZModPow_eq_natCast_appr]
-  simp only [LinearEquiv.symm_apply_apply, padicCompletionUnits_smul_apply,
-    padicCompletionUnitsAdicEquiv_symm_apply, AdicCompletion.eval_apply,
-    AdicCompletion.smul_eval, AdicCompletion.val_smul_eq_evalₐ_smul, ha,
-    Nat.cast_smul_eq_nsmul, map_nsmul]
-  rw [← AdicCompletion.eval_apply, padicCompletionUnitsAdicEquiv_apply,
-    LinearEquiv.apply_symm_apply, toMul_nsmul, toMul_ofMul]
+  have hsmul (y : AdicCompletion (Ideal.span {(p : ℤ)}) (Additive Lˣ)) :
+      AdicCompletion.eval _ _ m (PadicInt.adicCompletionRingEquiv p a • y) =
+        a.appr m • AdicCompletion.eval _ _ m y := by
+    simp only [AdicCompletion.eval_apply, AdicCompletion.smul_eval,
+      AdicCompletion.val_smul_eq_evalₐ_smul, ha, Nat.cast_smul_eq_nsmul]
+  simp [padicCompletionUnits_smul_apply, hsmul]
 
 end TauCeti
