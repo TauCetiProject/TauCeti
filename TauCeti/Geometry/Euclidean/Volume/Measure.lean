@@ -578,6 +578,21 @@ theorem isometry_smul_add_coe (c : ℝ) :
     Isometry fun y : (ℝ ∙ ν)ᗮ => c • ν + (y : F) :=
   (isometry_add_left (c • ν)).comp isometry_subtypeVal
 
+/-- Translating the orthogonal complement by `c • ν` parametrizes the hyperplane at signed
+distance `c` for a unit normal `ν`. -/
+theorem range_smul_add_coe_orthogonal (hν : ‖ν‖ = 1) (c : ℝ) :
+    range (fun y : (ℝ ∙ ν)ᗮ ↦ c • ν + (y : F)) = {x | ⟪x, ν⟫ = c} := by
+  ext x
+  refine ⟨?_, fun hx => ?_⟩
+  · rintro ⟨y, rfl⟩
+    have hy : ⟪(y : F), ν⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.1 y.property
+    simp [inner_add_left, real_inner_smul_left, hν, hy]
+  · have hy : x - c • ν ∈ (ℝ ∙ ν)ᗮ := by
+      rw [Submodule.mem_orthogonal_singleton_iff_inner_left, inner_sub_left,
+        real_inner_smul_left, real_inner_self_eq_norm_sq, hν, hx.out]
+      ring
+    exact ⟨⟨x - c • ν, hy⟩, by simp⟩
+
 variable [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
 
 /-- **Hausdorff measure on a hyperplane.** For a unit vector `ν`, the `(n - 1)`-dimensional
@@ -589,21 +604,10 @@ theorem euclideanHausdorffMeasure_restrict_setOf_inner_eq (hν : ‖ν‖ = 1) (
   have hν0 : ν ≠ 0 := norm_ne_zero_iff.1 (hν ▸ one_ne_zero)
   have : Nontrivial F := ⟨⟨ν, 0, hν0⟩⟩
   have : Fact (finrank ℝ F = finrank ℝ F - 1 + 1) := ⟨(Nat.sub_add_cancel finrank_pos).symm⟩
-  have hrange : range (fun y : (ℝ ∙ ν)ᗮ => c • ν + (y : F)) = {x | ⟪x, ν⟫ = c} := by
-    ext x
-    refine ⟨?_, fun hx => ?_⟩
-    · rintro ⟨y, rfl⟩
-      have hy : ⟪(y : F), ν⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.1 y.property
-      simp [inner_add_left, real_inner_smul_left, hν, hy]
-    · have hy : x - c • ν ∈ (ℝ ∙ ν)ᗮ := by
-        rw [Submodule.mem_orthogonal_singleton_iff_inner_left, inner_sub_left,
-          real_inner_smul_left, real_inner_self_eq_norm_sq, hν, hx.out]
-        ring
-      exact ⟨⟨x - c • ν, hy⟩, by simp⟩
   rw [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume,
     Submodule.finrank_orthogonal_span_singleton (n := finrank ℝ F - 1) hν0,
     (isometry_smul_add_coe c).map_euclideanHausdorffMeasure]
-  exact congrArg _ hrange.symm
+  exact congrArg _ (range_smul_add_coe_orthogonal hν c).symm
 
 /-- **A hyperplane has infinite Hausdorff measure.** For a unit vector `ν` of a space of dimension
 `n ≥ 2`, the hyperplane `{x | ⟪x, ν⟫ = c}` has infinite `μHE[n - 1]` measure. -/

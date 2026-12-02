@@ -44,11 +44,13 @@ This file provides the cast to a ground ring of Mathlib's unit-valued sign chara
   natural-number powers of `-1`.
 * `TauCeti.neg_one_pow_mul_succ_div_two_mul_neg_one_pow_mul_succ_div_two`: the signs of the
   triangular numbers of `a`, `b` and `a + 1 + b` combine to `(-1) ^ ((a + 1) (b + 1))`.
-* `Int.negOnePow_mul_one_sub`, `Int.negOnePow_mul_two_sub`: signs of quadratic products.
+* `Int.negOnePow_mul_one_sub`, `Int.negOnePow_mul_two_sub`,
+  `Int.negOnePow_mul_self_sub_mul_self`: signs of quadratic products.
 * `Int.negOnePow_sub_sub_one`, `Int.negOnePow_eq_neg_of_odd_sub`,
   `Int.negOnePow_mul_negOnePow_sub`, `Int.negOnePow_add_one_sub`,
   `TauCeti.negOnePow_mul_negOnePow_of_even`: the parity identities behind the sign cancellations
   of twisted differentials.
+* `Int.negOnePow_mul_negOnePow_mul_neg`: the sign `(-1) ^ (d (q - d))` of a reindexing by `d`.
 * `TauCeti.negOnePow_smul_op_smul_negOnePow_smul_op_smul`: reassociating two right actions past
   two signs.
 -/
@@ -247,6 +249,12 @@ theorem _root_.Int.negOnePow_mul_two_sub (n : ℤ) :
   simp only [mul_sub, mul_comm n 2, Int.negOnePow_sub, Int.negOnePow_two_mul,
     Int.negOnePow_mul_self, one_mul]
 
+/-- A difference of squares has the sign of the sum of the integers squared:
+`(-1) ^ (a * a - b * b) = (-1) ^ (a + b)`. -/
+theorem _root_.Int.negOnePow_mul_self_sub_mul_self (a b : ℤ) :
+    (a * a - b * b).negOnePow = (a + b).negOnePow := by
+  rw [Int.negOnePow_sub, Int.negOnePow_mul_self, Int.negOnePow_mul_self, Int.negOnePow_add]
+
 /-- Reversing a difference and shifting it by one flips the sign:
 `(-1) ^ (a - b - 1) = -(-1) ^ (b - a)`. -/
 theorem _root_.Int.negOnePow_sub_sub_one (a b : ℤ) :
@@ -279,6 +287,14 @@ theorem negOnePow_mul_negOnePow_of_even {a b c : ℤ} (h : Even (a + b - c)) :
     a.negOnePow * b.negOnePow = c.negOnePow := by
   rw [← Int.negOnePow_add, Int.negOnePow_eq_iff]
   exact h
+
+/-- The signs `(-1) ^ d` and `(-1) ^ (q (-d))` combine to `(-1) ^ (d (q - d))`: the exponents
+differ by `d (d + 1) - 2 d q`, which is even. -/
+theorem _root_.Int.negOnePow_mul_negOnePow_mul_neg (d q : ℤ) :
+    d.negOnePow * (q * -d).negOnePow = (d * (q - d)).negOnePow :=
+  negOnePow_mul_negOnePow_of_even <| by
+    rw [show d + q * -d - d * (q - d) = d * (d + 1) - 2 * (d * q) by ring]
+    exact (Int.even_mul_succ_self d).sub (even_two_mul _)
 
 end Parity
 

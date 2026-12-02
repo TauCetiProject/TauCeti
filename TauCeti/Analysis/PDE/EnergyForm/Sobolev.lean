@@ -338,6 +338,21 @@ theorem memLp_energyIntegrand_mass_sub_const
   simp only [Pi.sub_apply]
   simpa only [sub_zero] using (energyIntegrand_sub (a x) 0 (b x) 0 (c x) kappa).symm
 
+/-- Measurable coefficients whose matrix bilinear forms have norm at most `Λ` on `Ω` define an
+essentially bounded field of drift- and mass-free energy integrands on `Ω`. -/
+theorem memLp_energyIntegrand_zero_zero_of_norm_le (hLam : 0 ≤ Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hbd : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖matrixBilinearForm (a x)‖ ≤ Lam) :
+    MemLp (fun x => energyIntegrand (a x)
+      ((0 : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) x) ((0 : EuclideanSpace ℝ ι → ℝ) x)) ⊤
+      (mu.restrict Omega) :=
+  memLp_energyIntegrand_of_bounds (beta := 0) (gamma := 0) hLam ha
+    aestronglyMeasurable_const aestronglyMeasurable_const
+    (fun x hx eta xi => by
+      simpa [Real.norm_eq_abs] using
+        (matrixBilinearForm (a x)).le_of_opNorm₂_le_of_le (hbd x hx) le_rfl le_rfl)
+    (fun _ _ => by simp) (fun _ _ => by simp)
+
 /-- A bounded coefficient field with continuously varying matrix bilinear forms has an essentially
 bounded field of drift- and mass-free energy integrands on every open set. -/
 theorem memLp_energyIntegrand_of_continuous (hLam : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam)
@@ -345,14 +360,9 @@ theorem memLp_energyIntegrand_of_continuous (hLam : ∀ x, ‖matrixBilinearForm
     MemLp (fun x => energyIntegrand (a x)
       ((0 : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) x) ((0 : EuclideanSpace ℝ ι → ℝ) x)) ⊤
       (mu.restrict U) :=
-  memLp_energyIntegrand_of_bounds (beta := 0) (gamma := 0)
+  memLp_energyIntegrand_zero_zero_of_norm_le
     ((norm_nonneg (matrixBilinearForm (a 0))).trans (hLam 0))
-    (continuous_of_continuous_matrixBilinearForm ha).aestronglyMeasurable
-    aestronglyMeasurable_const aestronglyMeasurable_const
-    (fun x _ eta xi => by
-      simpa [Real.norm_eq_abs] using
-        (matrixBilinearForm (a x)).le_of_opNorm₂_le_of_le (hLam x) le_rfl le_rfl)
-    (fun _ _ => by simp) (fun _ _ => by simp)
+    (continuous_of_continuous_matrixBilinearForm ha).aestronglyMeasurable fun x _ => hLam x
 
 /-- Coefficient fields continuous on the compact closure of `Ω` define an essentially bounded field
 of pointwise energy forms on `Ω`. No bound on the coefficients is assumed: compactness supplies
@@ -1204,6 +1214,19 @@ theorem integrable_matrixBilinearForm_gradient
     (gamma := 0) aestronglyMeasurable_const aestronglyMeasurable_const (fun _ _ => by simp)
     (fun _ _ => by simp) u w
 
+/-- For uniformly elliptic `a` and `v ∈ W^{1,q}(Ω)`, the field `x ↦ ⟨a(x) ·, ∇v(x)⟩` is `L^q`. -/
+theorem memLp_matrixBilinearForm_gradient {q : ENNReal} [Fact (1 ≤ q)]
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega)) (v : W1p mu Omega q) :
+    MemLp (fun x => matrixBilinearForm (a x) (W1p.gradient v x)) q (mu.restrict Omega) := by
+  refine (Lp.memLp (W1p.gradient v)).of_le_mul (c := Lam)
+    ((continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
+      ((continuous_matrixBilinearForm.comp_aestronglyMeasurable ha).prodMk
+        (Lp.aestronglyMeasurable _))) ?_
+  filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
+  exact ((matrixBilinearForm (a x)).le_opNorm _).trans
+    (mul_le_mul_of_nonneg_right (h.opNorm_matrixBilinearForm_le hx) (norm_nonneg _))
+
 open scoped ENNReal in
 /-- **Continuity of the energy form across Hölder conjugate exponents.** For a measurable
 uniformly elliptic `a` and `v ∈ W^{1,q}(Ω)`, the energy form `u ↦ a(u, v)` with no drift and no
@@ -1214,17 +1237,9 @@ theorem continuous_energyFormIntegral_jetField_left {p q : ℝ≥0∞} [Fact (1 
     (ha : AEStronglyMeasurable a (mu.restrict Omega)) (v : W1p mu Omega q) :
     Continuous fun u : W1p mu Omega p =>
       energyFormIntegral (mu.restrict Omega) a 0 0 (jetField u) (jetField v) := by
-  -- The field `x ↦ ⟨a(x) ·, ∇v(x)⟩` of linear functionals lies in `L^q(Ω)`.
   set G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] ℝ :=
     fun x => matrixBilinearForm (a x) (W1p.gradient v x)
-  have hG : MemLp G q (mu.restrict Omega) := by
-    refine (Lp.memLp (W1p.gradient v)).of_le_mul (c := Lam)
-      ((continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
-        ((continuous_matrixBilinearForm.comp_aestronglyMeasurable ha).prodMk
-          (Lp.aestronglyMeasurable _))) ?_
-    filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
-    exact ((matrixBilinearForm (a x)).le_opNorm _).trans
-      (mul_le_mul_of_nonneg_right (h.opNorm_matrixBilinearForm_le hx) (norm_nonneg _))
+  have hG : MemLp G q (mu.restrict Omega) := h.memLp_matrixBilinearForm_gradient ha v
   -- Integration against it is a continuous linear functional of the gradient.
   set L := (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ ι →L[ℝ] ℝ)).lpPairing
     (mu.restrict Omega) q p (hG.toLp G)

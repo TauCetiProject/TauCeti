@@ -44,6 +44,8 @@ group.
 
 * `TauCeti.freeRemove_ι_mul`: `Lᵢ (θⱼ x) = δᵢⱼ x + χ i j θⱼ Lᵢ x`, the recursion on words.
 * `TauCeti.freeRemoveRight_mul`: the twisted Leibniz rule of `Rᵢ`.
+* `TauCeti.lift_mul_sub_mul_lift`: in an algebra where `eᵢ`, `f`, `κ`, `κ'` satisfy the torus and
+  mixed relations, `[x(e), f] = c (Rₖ(x)(e) κ - κ' Lₖ(x)(e))` for every `x` in the free algebra.
 * `TauCeti.freeRemove_freeHalfScale`, `TauCeti.freeRemoveRight_freeHalfScale`: the skew
   derivatives are homogeneous of degree `-αᵢ` for every diagonal scaling.
 * `TauCeti.algebraMapInv_freeRemoveRight`: `Lᵢ` and `Rᵢ` have the same constant term.
@@ -243,6 +245,66 @@ theorem freeRemoveRight_mul (i : I) (x y : FreeAlgebra R I) :
     freeRemoveRight χ i (x * y) =
       x * freeRemoveRight χ i y + freeRemoveRight χ i x * freeHalfScale (χ i) y := by
   simp [freeRemoveRight_eq_star, SigmaDerivation.leibniz, star_freeHalfScale, add_comm]
+
+/-! ### Commutators of words with skew-derivation targets -/
+
+omit [DecidableEq I] in
+/-- If `κ eᵢ = cᵢ eᵢ κ` for every `i`, then `κ x(e) = (c · x)(e) κ` for every `x` in the free
+algebra, where `c · x` is the diagonal scaling `θⱼ ↦ cⱼ θⱼ`. -/
+theorem mul_lift_eq_lift_freeHalfScale_mul {A : Type*} [Semiring A] [Algebra R A] {e : I → A}
+    {κ : A} (c : I → R) (hκ : ∀ i, κ * e i = c i • (e i * κ)) (x : FreeAlgebra R I) :
+    κ * lift R e x = lift R e (freeHalfScale c x) * κ := by
+  induction x using FreeAlgebra.induction with
+  | grade0 r => simp [Algebra.commutes]
+  | grade1 i => simp [hκ i]
+  | mul x y hx hy => rw [map_mul, ← mul_assoc, hx, mul_assoc, hy, map_mul, map_mul, mul_assoc]
+  | add x y hx hy => rw [map_add, mul_add, hx, hy, map_add, map_add, add_mul]
+
+omit [DecidableEq I] in
+/-- If `eᵢ κ' = cᵢ κ' eᵢ` for every `i`, then `x(e) κ' = κ' (c · x)(e)` for every `x` in the free
+algebra. -/
+theorem lift_mul_eq_mul_lift_freeHalfScale {A : Type*} [Semiring A] [Algebra R A] {e : I → A}
+    {κ' : A} (c : I → R) (hκ' : ∀ i, e i * κ' = c i • (κ' * e i)) (x : FreeAlgebra R I) :
+    lift R e x * κ' = κ' * lift R e (freeHalfScale c x) := by
+  induction x using FreeAlgebra.induction with
+  | grade0 r => simp [Algebra.commutes]
+  | grade1 i => simp [hκ' i]
+  | mul x y hx hy => rw [map_mul, mul_assoc, hy, ← mul_assoc, hx, map_mul, map_mul, mul_assoc]
+  | add x y hx hy => rw [map_add, add_mul, hx, hy, map_add, map_add, mul_add]
+
+/-- **The commutator of a word in the `eᵢ` with a lowering generator.** Let `κ`, `κ'` be elements
+of an algebra `A` with `κ eᵢ = χ k i eᵢ κ` and `eᵢ κ' = χ k i κ' eᵢ`, and let
+`eᵢ f - f eᵢ = δₖᵢ c (κ - κ')`. Then for every `x` in the free algebra,
+`x(e) f - f x(e) = c (Rₖ(x)(e) κ - κ' Lₖ(x)(e))`, with `Lₖ`, `Rₖ` the left and right skew
+derivatives for `χ`. -/
+theorem lift_mul_sub_mul_lift {A : Type*} [Ring A] [Algebra R A] {e : I → A} {k : I} {κ κ' f : A}
+    {c : R} (hκ : ∀ i, κ * e i = χ k i • (e i * κ)) (hκ' : ∀ i, e i * κ' = χ k i • (κ' * e i))
+    (hcomm : ∀ i, e i * f - f * e i = if k = i then c • (κ - κ') else 0) (x : FreeAlgebra R I) :
+    lift R e x * f - f * lift R e x =
+      c • (lift R e (freeRemoveRight χ k x) * κ - κ' * lift R e (freeRemove χ k x)) := by
+  induction x using FreeAlgebra.induction with
+  | grade0 r => simp [Algebra.commutes]
+  | grade1 i =>
+    rw [lift_ι_apply, hcomm i, freeRemoveRight_ι, freeRemove_ι]
+    split_ifs <;> simp
+  | mul x y hx hy =>
+    have hxy : lift R e (x * y) * f - f * lift R e (x * y) =
+        lift R e x * (lift R e y * f - f * lift R e y) +
+          (lift R e x * f - f * lift R e x) * lift R e y := by
+      simp only [map_mul, mul_sub, sub_mul, mul_assoc]; abel
+    rw [hxy, hx, hy, freeRemoveRight_mul, SigmaDerivation.leibniz]
+    simp only [map_add, map_mul, mul_smul_comm, smul_mul_assoc, ← smul_add, mul_sub, sub_mul,
+      mul_assoc, mul_lift_eq_lift_freeHalfScale_mul (χ k) hκ y, ← mul_assoc (lift R e x) κ',
+      lift_mul_eq_mul_lift_freeHalfScale (χ k) hκ', add_mul, mul_add]
+    congr 1
+    abel
+  | add x y hx hy =>
+    have hxy : lift R e (x + y) * f - f * lift R e (x + y) =
+        (lift R e x * f - f * lift R e x) + (lift R e y * f - f * lift R e y) := by
+      simp only [map_add, add_mul, mul_add]; abel
+    rw [hxy, hx, hy, ← smul_add, map_add, map_add, map_add, map_add, add_mul, mul_add]
+    congr 1
+    abel
 
 /-- The recursion of the right skew derivative on words:
 `Rᵢ (x θⱼ) = δᵢⱼ x + χ i j Rᵢ x θⱼ`. -/

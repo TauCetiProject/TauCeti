@@ -31,8 +31,14 @@ Finite products of open partial homeomorphisms commute with inverses and composi
 * `OpenPartialHomeomorph.subtypeCoord` restricts an open partial homeomorphism to a subtype and
   reads its coordinates through a retraction onto the parametrized slice.
 
+* `OpenPartialHomeomorph.slice` restricts an open partial homeomorphism of products `P × X` and
+  `P × Y` that preserves the first coordinate to the slice over one point of `P`.
+
 * `OpenPartialHomeomorph.subtypeFst` restricts an open partial homeomorphism with values in a
   product `Y × W` to the subtype it reads as `t × W`, for a subset `t` of the first factor.
+
+* `OpenPartialHomeomorph.subtypeProd` combines open partial homeomorphisms of subspaces `s` of `X`
+  and `t` of `Y` into one of the subspace `s ×ˢ t` of `X × Y`.
 
 ## References
 
@@ -261,6 +267,47 @@ theorem subtypeFst_trans_prod_refl_apply {y : s} (hy : (y : X) ∈ e.source) :
 
 end SubtypeFst
 
+section SubtypeProd
+
+variable {M N : Type*} [TopologicalSpace M] [TopologicalSpace N] {s : Set X} {t : Set Y}
+  (e : OpenPartialHomeomorph s M) (f : OpenPartialHomeomorph t N)
+
+/-- Open partial homeomorphisms `e` of a subspace `s` of `X` and `f` of a subspace `t` of `Y`
+combine into an open partial homeomorphism of the subspace `s ×ˢ t` of `X × Y` with values in
+`M × N`, reading the two coordinates of a point through `e` and `f`. -/
+def subtypeProd : OpenPartialHomeomorph (s ×ˢ t : Set (X × Y)) (M × N) :=
+  (Homeomorph.Set.prod s t).toOpenPartialHomeomorph.trans (e.prod f)
+
+/-- A point of `s ×ˢ t` lies in the source of `subtypeProd` when its coordinates lie in the sources
+of the two factors. -/
+@[simp]
+theorem mem_subtypeProd_source {y : (s ×ˢ t : Set (X × Y))} :
+    y ∈ (e.subtypeProd f).source ↔
+      (⟨y.val.1, y.property.1⟩ : s) ∈ e.source ∧ (⟨y.val.2, y.property.2⟩ : t) ∈ f.source := by
+  -- `Homeomorph.Set.prod_apply` is stated on a subtype that `simp` does not unify with `s ×ˢ t`,
+  -- so it is instantiated at `y`.
+  simp [subtypeProd, Homeomorph.Set.prod_apply s t y]
+
+/-- `subtypeProd` reads the two coordinates of a point of `s ×ˢ t` through `e` and `f`. -/
+@[simp]
+theorem subtypeProd_apply (y : (s ×ˢ t : Set (X × Y))) :
+    e.subtypeProd f y = (e ⟨y.val.1, y.property.1⟩, f ⟨y.val.2, y.property.2⟩) := by
+  simp [subtypeProd, Homeomorph.Set.prod_apply s t y]
+
+/-- The target of `subtypeProd` is the product of the targets of the two factors. -/
+@[simp]
+theorem subtypeProd_target : (e.subtypeProd f).target = e.target ×ˢ f.target := by
+  simp [subtypeProd]
+
+/-- The inverse of `subtypeProd` reads the two coordinates of a point of `M × N` through the
+inverses of `e` and `f`. -/
+@[simp]
+theorem coe_subtypeProd_symm_apply (z : M × N) :
+    ((e.subtypeProd f).symm z : X × Y) = ((e.symm z.1 : X), (f.symm z.2 : Y)) := by
+  simp [subtypeProd]
+
+end SubtypeProd
+
 section Pi
 
 variable {ι : Type*} [Finite ι] {X Y Z : ι → Type*} [∀ i, TopologicalSpace (X i)]
@@ -282,6 +329,69 @@ theorem pi_trans (e : ∀ i, OpenPartialHomeomorph (X i) (Y i))
   toPartialEquiv_injective (PartialEquiv.pi_trans _ _)
 
 end Pi
+
+section Slice
+
+variable {P : Type*} [TopologicalSpace P] (e : OpenPartialHomeomorph (P × X) (P × Y))
+  (he : ∀ q ∈ e.source, (e q).1 = q.1) (s : P)
+
+include he in
+/-- If an open partial homeomorphism of products preserves the first coordinate on its source,
+its inverse preserves it on the target. -/
+theorem fst_symm_of_fst_eq {q : P × Y} (hq : q ∈ e.target) : (e.symm q).1 = q.1 := by
+  rw [← he _ (e.map_target hq), e.right_inv hq]
+
+/-- The slice at `s` of an open partial homeomorphism of products that preserves the first
+coordinate on its source (hence also its inverse on the target, `fst_symm_of_fst_eq`):
+`x ↦ (e (s, x)).2`, with inverse `y ↦ (e⁻¹ (s, y)).2`, from
+`{x | (s, x) ∈ e.source}` onto `{y | (s, y) ∈ e.target}`. -/
+def slice : OpenPartialHomeomorph X Y where
+  toFun x := (e (s, x)).2
+  invFun y := (e.symm (s, y)).2
+  source := {x | (s, x) ∈ e.source}
+  target := {y | (s, y) ∈ e.target}
+  map_source' x hx := by
+    have h := e.map_source hx
+    rwa [← Prod.mk.eta (p := e (s, x)), he _ hx] at h
+  map_target' y hy := by
+    have h := e.map_target hy
+    rwa [← Prod.mk.eta (p := e.symm (s, y)), e.fst_symm_of_fst_eq he hy] at h
+  left_inv' x hx := by
+    have h := e.left_inv hx
+    rw [← Prod.mk.eta (p := e (s, x)), he _ hx] at h
+    simp [h]
+  right_inv' y hy := by
+    have h := e.right_inv hy
+    rw [← Prod.mk.eta (p := e.symm (s, y)), e.fst_symm_of_fst_eq he hy] at h
+    simp [h]
+  open_source := e.open_source.preimage (Continuous.prodMk_right s)
+  open_target := e.open_target.preimage (Continuous.prodMk_right s)
+  continuousOn_toFun := continuous_snd.comp_continuousOn
+    (e.continuousOn.comp (Continuous.prodMk_right s).continuousOn fun _ hx ↦ hx)
+  continuousOn_invFun := continuous_snd.comp_continuousOn
+    (e.continuousOn_symm.comp (Continuous.prodMk_right s).continuousOn fun _ hy ↦ hy)
+
+/-- The slice evaluates as the second component of `e` at `(s, x)`. -/
+@[simp]
+theorem slice_apply (x : X) : e.slice he s x = (e (s, x)).2 := by
+  rfl
+
+/-- The inverse of the slice evaluates as the second component of `e⁻¹` at `(s, y)`. -/
+@[simp]
+theorem slice_symm_apply (y : Y) : (e.slice he s).symm y = (e.symm (s, y)).2 := by
+  rfl
+
+/-- The source of the slice is the slice of the source. -/
+@[simp]
+theorem mem_slice_source {x : X} : x ∈ (e.slice he s).source ↔ (s, x) ∈ e.source := by
+  rfl
+
+/-- The target of the slice is the slice of the target. -/
+@[simp]
+theorem mem_slice_target {y : Y} : y ∈ (e.slice he s).target ↔ (s, y) ∈ e.target := by
+  rfl
+
+end Slice
 
 end OpenPartialHomeomorph
 

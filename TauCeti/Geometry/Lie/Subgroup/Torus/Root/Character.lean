@@ -65,6 +65,9 @@ decomposition `TauCeti.Lie.IsMaximalTorus.exists_isInternal_isRootPlane`.
 * `TauCeti.IsRootPlane.eq_rootCharacter_iff`: `χ_α` is the only map with `χ_α (exp H) = e^{i α(H)}`.
 * `TauCeti.IsRootPlane.rootCharacter_eq_one_iff`: the kernel of `χ_α` is the subgroup acting
   trivially on the plane.
+* `TauCeti.IsRootPlane.rootCharacter_map_apply`: a map `T → T'` intertwining the exponentials
+  with a linear isomorphism `Lie(T) ≃ Lie(T')` carries `χ_α` to the root character of a root plane
+  of `T'` with the transported root.
 
 ## References
 
@@ -303,6 +306,36 @@ theorem rootCharacter_eq_one_iff (g : T) :
   rw [hg] at h₁
   refine Circle.ext (h.injective_reImMap hv ?_)
   simpa [reImMap_apply] using h₁.symm
+
+/-- **Transport of a root character.** Let `e : Lie(T) ≃ Lie(T')` be a linear isomorphism onto the
+Lie algebra of a closed connected commutative subgroup `T'` of another Lie group, let `V'` be a
+nonzero root plane of `Lie(T')` with root `α ∘ e⁻¹`, and let `ψ : T → T'` satisfy
+`ψ (exp X) = exp (e X)`. Then the root character `χ'` of `V'` satisfies `χ' (ψ x) = χ x`, where `χ`
+is the root character of `V`. -/
+theorem rootCharacter_map_apply {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+    {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G']
+    [FiniteDimensional ℝ E'] [LieGroup I' ∞ G'] [T2Space G']
+    {B' : LinearMap.BilinForm ℝ (LeftInvariantDerivation I' G')}
+    {V' : Submodule ℝ (LeftInvariantDerivation I' G')} {J' : Module.End ℝ V'}
+    {T' : Subgroup G'} [IsMulCommutative T']
+    (e : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule ≃ₗ[ℝ]
+      (lieSubalgebraOfSubgroup (I := I') T').toSubmodule)
+    (h' : IsRootPlane B' (lieSubalgebraOfSubgroup (I := I') T').toSubmodule
+      (α ∘ₗ e.symm.toLinearMap) V' J')
+    (hT' : IsClosed (T' : Set G')) (hconn' : IsPreconnected (T' : Set G')) (hV' : V' ≠ ⊥)
+    (ψ : T → T')
+    (hψ : ∀ (X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) (x : T),
+      lieExp (I := I) (X : LeftInvariantDerivation I G) = x →
+        lieExp (I := I') (e X : LeftInvariantDerivation I' G') = ψ x)
+    (x : T) :
+    h'.rootCharacter hT' hconn' hV' (ψ x) = h.rootCharacter hT hconn hV x := by
+  -- Both sides are determined by their values on exponentials.
+  have key := (h.eq_rootCharacter_iff hT hconn hV
+    (ψ := fun x ↦ h'.rootCharacter hT' hconn' hV' (ψ x))).2 fun X ↦ by
+    rw [h'.rootCharacter_apply_of_lieExp_eq hT' hconn' hV' _ (e X) (hψ X _ rfl),
+      LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+  exact congrFun key x
 
 end Character
 

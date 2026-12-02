@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Global
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Exchange.Closed
 
 /-!
 # Compactness of the input-exchange family on the whole pair of pants
@@ -43,8 +44,9 @@ over `S` exceeds the topological energy by at most `B₀ + B₁ + B_∞`
 
 The structures `J_c` are taken cylindrical beyond some height `T₀` on each end, in the end chart
 of an input end and in the end chart recentred at `c` of the output end, with end structures
-independent of `c`. The bubbles at the points of `Z`, the regularity of the limit and the Floer
-cylinders breaking off along the three ends are not treated here.
+independent of `c`. For smooth solutions the limit is a `C¹` solution for the limit parameter, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Exchange.Regularity`. The bubbles at the
+points of `Z` and the Floer cylinders breaking off along the three ends are not treated here.
 
 ## Main results
 
@@ -157,8 +159,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_exchange_thricePu
         ∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
   set S := thricePuncturedSphereReal
   -- Each component `(c, z) ↦ K_c(z)(w)` of the perturbations is `C³` jointly in the parameter,
-  -- the domain point of `S` and the target point, so its Hamiltonian vector field is `C²` in
-  -- every chart, and bounded over compact parts of `C × S`.
+  -- the domain point of `S` and the target point, so its Hamiltonian vector field is bounded over
+  -- compact parts of `C × S`.
   have hK (w : ℂ) (p : ℝ × (ℝ × ℝ)) (hp : p ∈ univ ×ˢ S) (x : M) :=
     contMDiffAt_uncurry_exchangePerturbation_apply (n := (2 : ℕ∞) + 1) hH hHs w hp.2 x
   have hWS : IsOpen (W ∩ univ ×ˢ S) := hW.inter (isOpen_univ.prod isOpen_thricePuncturedSphereReal)
@@ -183,10 +185,10 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_exchange_thricePu
     hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_recentered
       (K := fun c ↦ exchangePerturbation H c) (J := J) hWS hC hCWS
       (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
-      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hK 1) α).mono
-        (prod_mono inter_subset_right subset_rfl))
-      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt (hK Complex.I) α).mono
-        (prod_mono inter_subset_right subset_rfl))
+      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation hH hHs 1
+        α).mono (prod_mono inter_subset_right subset_rfl))
+      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation hH hHs
+        Complex.I α).mono (prod_mono inter_subset_right subset_rfl))
       hJt hJc hBD (a := id) continuousOn_id (T₀ := max T₀ 2)
       (fun c hc q hq w x hw ↦ exchangePerturbation_eq_smul_endAngularForm (hC₀₁ hc).1
         (hC₀₁ hc).2 hq ((le_max_right _ _).trans hw) x)

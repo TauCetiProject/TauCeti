@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
+import TauCeti.Analysis.Normed.Group.AddCircle.Trigonometric
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
 # The additive character `e(α) = exp(2πiα)` and geometric sums
@@ -21,15 +23,20 @@ This file sets up the additive toolkit of the Hardy–Littlewood circle method o
   file records its algebraic API (additivity, inverses, conjugation, powers, periodicity, the
   kernel `ℤ`) in the form used by exponential sums.
 * `TauCeti.integral_expTwoPiI_intCast`: orthogonality, `∫₀¹ e(mα) dα = 1_{m = 0}` for `m : ℤ`.
-  This is what turns a count of solutions of an additive equation into an integral over `[0, 1]`.
+  This is what turns a count of solutions of an additive equation into an integral over `[0, 1]`:
+  `TauCeti.integral_sum_mul_expTwoPiI_pow_three_mul` writes the weighted count
+  `∑_{n₁ + n₂ + n₃ = N} c(n₁) c(n₂) c(n₃)` over `n₁, n₂, n₃ ∈ s` as
+  `∫₀¹ (∑_{n ∈ s} c(n) e(nα))³ e(-Nα) dα`.
 * `TauCeti.distInt α = ‖α‖ = |α - round α|`, the distance from `α` to the nearest integer. It is
   the norm of `α` in `UnitAddCircle` (`TauCeti.distInt_eq_norm`), hence `1`-periodic, even and at
-  most `1 / 2`, and it controls the sine: `2‖α‖ ≤ |sin (πα)|`
-  (`TauCeti.two_mul_distInt_le_abs_sin`).
+  most `1 / 2`, equal to `|α|` exactly when `|α| ≤ 1 / 2` (`TauCeti.distInt_eq_abs_iff`), and it
+  controls the sine: `2‖α‖ ≤ |sin (πα)|`
+  (`Real.two_mul_norm_unitAddCircle_le_abs_sin`).
 * `TauCeti.sum_expTwoPiI_eq`: the geometric sum
   `∑_{n=1}^N e(nβ) = e(β) (e(Nβ) - 1) / (e(β) - 1)` off the integers, and
   `TauCeti.norm_sum_expTwoPiI_le`, the bound `|∑_{n=1}^N e(nβ)| ≤ min(N, 1 / (2‖β‖))`, with its
-  form `TauCeti.norm_sum_Ioc_expTwoPiI_le` over an interval `A < m ≤ B`.
+  form `TauCeti.norm_sum_Ioc_expTwoPiI_le` over an interval `A < m ≤ B`. An exponential sum at
+  `-β` is the conjugate of the sum at `β` (`TauCeti.sum_expTwoPiI_mul_neg`).
 
 The bound `1 / (2‖β‖)` is stated with the value `N` when `‖β‖ = 0`, by an explicit `if`: with
 Lean's convention `1 / 0 = 0` the minimum would be `0` there, while the sum has norm exactly `N`
@@ -117,10 +124,8 @@ theorem expTwoPiI_intCast_mul (m : ℤ) (α : ℝ) : expTwoPiI (m * α) = expTwo
 
 /-- `e(α) = 1` exactly when `α` is an integer. -/
 theorem expTwoPiI_eq_one_iff {α : ℝ} : expTwoPiI α = 1 ↔ ∃ m : ℤ, α = m := by
-  rw [expTwoPiI_def, Complex.exp_eq_one_iff]
-  have h2πI : (2 * π * I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, I_ne_zero]
-  refine ⟨fun ⟨m, hm⟩ ↦ ⟨m, ?_⟩, fun ⟨m, hm⟩ ↦ ⟨m, by rw [hm]; push_cast; ring⟩⟩
-  exact_mod_cast mul_left_cancel₀ h2πI (hm.trans (mul_comm _ _))
+  rw [expTwoPiI_def]
+  exact Complex.exp_two_pi_mul_I_mul_ofReal_eq_one_iff α
 
 @[simp]
 theorem expTwoPiI_intCast (m : ℤ) : expTwoPiI m = 1 :=
@@ -146,6 +151,12 @@ theorem expTwoPiI_add_intCast (α : ℝ) (m : ℤ) : expTwoPiI (α + m) = expTwo
 theorem expTwoPiI_periodic : Function.Periodic expTwoPiI 1 := fun α ↦ by
   rw [expTwoPiI_add, expTwoPiI_one, mul_one]
 
+/-- `e` is continuous. -/
+@[continuity, fun_prop]
+theorem continuous_expTwoPiI : Continuous expTwoPiI :=
+  (Complex.continuous_exp.comp (continuous_const.mul Complex.continuous_ofReal)).congr
+    fun α ↦ (expTwoPiI_def α).symm
+
 /-- `‖e(α) - 1‖ = 2 |sin (πα)|`. -/
 theorem norm_expTwoPiI_sub_one (α : ℝ) : ‖expTwoPiI α - 1‖ = 2 * |Real.sin (π * α)| := by
   rw [norm_sub_rev, expTwoPiI_def, UpperHalfPlane.norm_one_sub_exp_two_pi_I_mul, abs_mul,
@@ -166,6 +177,31 @@ theorem integral_expTwoPiI_intCast (m : ℤ) :
   have h1 : Complex.exp (2 * π * I * m) = 1 := Complex.exp_eq_one_iff.2 ⟨m, by ring⟩
   simp [h1]
 
+/-- **Orthogonality for three summands**: for a finite set `s` of naturals and weights `c`,
+`∫₀¹ (∑_{n ∈ s} c(n) e(nα))³ e(-Nα) dα` is the sum of `c(n₁) c(n₂) c(n₃)` over the triples
+`(n₁, n₂, n₃) ∈ s³` with `n₁ + n₂ + n₃ = N`. -/
+theorem integral_sum_mul_expTwoPiI_pow_three_mul (s : Finset ℕ) (c : ℕ → ℂ) (N : ℕ) :
+    ∫ α in (0 : ℝ)..1, (∑ n ∈ s, c n * expTwoPiI (n * α)) ^ 3 * expTwoPiI (-(N * α)) =
+      ∑ x ∈ s ×ˢ s ×ˢ s with x.1 + x.2.1 + x.2.2 = N, c x.1 * c x.2.1 * c x.2.2 := by
+  have hexp (α : ℝ) : (∑ n ∈ s, c n * expTwoPiI (n * α)) ^ 3 * expTwoPiI (-(N * α)) =
+      ∑ x ∈ s ×ˢ s ×ˢ s, c x.1 * c x.2.1 * c x.2.2 *
+        expTwoPiI (((((x.1 + x.2.1 + x.2.2 : ℕ) : ℤ) - N : ℤ) : ℝ) * α) := by
+    simp only [pow_three, Finset.sum_product, Finset.sum_mul, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
+      Finset.sum_congr rfl fun k _ ↦ ?_
+    have : ((((i + j + k : ℕ) : ℤ) - N : ℤ) : ℝ) * α = i * α + j * α + k * α + -(N * α) := by
+      push_cast
+      ring
+    rw [this, expTwoPiI_add, expTwoPiI_add, expTwoPiI_add]
+    ring
+  simp_rw [hexp]
+  rw [intervalIntegral.integral_finsetSum fun x _ ↦
+    (Continuous.intervalIntegrable (by fun_prop) _ _)]
+  simp_rw [intervalIntegral.integral_const_mul, integral_expTwoPiI_intCast, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  simp only [sub_eq_zero, Nat.cast_inj]
+  split_ifs <;> simp
+
 /-! ### The distance to the nearest integer -/
 
 /-- The distance `‖α‖ = |α - round α|` from `α` to the nearest integer. It is the norm of `α` in
@@ -184,6 +220,10 @@ theorem distInt_nonneg (α : ℝ) : 0 ≤ distInt α :=
 
 theorem distInt_le_half (α : ℝ) : distInt α ≤ 1 / 2 :=
   abs_sub_round α
+
+/-- `‖α‖ = |α|` exactly when `|α| ≤ 1 / 2`. -/
+theorem distInt_eq_abs_iff {α : ℝ} : distInt α = |α| ↔ |α| ≤ 1 / 2 := by
+  rw [distInt_eq_norm, AddCircle.norm_coe_eq_abs_iff 1 one_ne_zero, abs_one]
 
 /-- `‖α‖` is at most the distance from `α` to any integer. -/
 theorem distInt_le_abs_sub_intCast (α : ℝ) (m : ℤ) : distInt α ≤ |α - m| :=
@@ -253,19 +293,6 @@ theorem one_div_le_distInt_intCast_div {q : ℕ} {k : ℤ} (hk : ¬(q : ℤ) ∣
     push_cast; field_simp, abs_div, abs_of_pos hq']
   exact div_le_div_of_nonneg_right h1 hq'.le
 
-/-- `2‖α‖ ≤ |sin (πα)|`, from Jordan's inequality `2|x| / π ≤ |sin x|` for `|x| ≤ π / 2`. -/
-theorem two_mul_distInt_le_abs_sin (α : ℝ) : 2 * distInt α ≤ |Real.sin (π * α)| := by
-  -- `|sin (π ·)|` is `1`-periodic, so it is unchanged when `α` is replaced by `r = α - round α`.
-  set r := α - round α with hr
-  have hsin : |Real.sin (π * α)| = |Real.sin (π * r)| := by
-    rw [show π * α = π * r + (round α : ℤ) * π by rw [hr]; ring]
-    simp [Real.sin_add_int_mul_pi, abs_mul]
-  have hr' : |r| ≤ 1 / 2 := abs_sub_round α
-  rw [hsin, distInt_def, ← hr]
-  have := Real.mul_abs_le_abs_sin (x := π * r)
-    (by rw [abs_mul, abs_of_pos Real.pi_pos]; nlinarith [Real.pi_pos])
-  rwa [abs_mul, abs_of_pos Real.pi_pos, ← mul_assoc, div_mul_cancel₀ _ Real.pi_ne_zero] at this
-
 /-! ### Geometric sums -/
 
 /-- At an integer `β`, `∑_{n=1}^N e(nβ) = N`. -/
@@ -283,6 +310,16 @@ theorem sum_expTwoPiI_eq (N : ℕ) {β : ℝ} (hβ : distInt β ≠ 0) :
   rw [← Finset.Ico_add_one_right_eq_Icc, geom_sum_Ico h1 (by omega)]
   ring
 
+/-- An exponential sum at `-β` is the complex conjugate of the sum at `β`. -/
+theorem sum_expTwoPiI_mul_neg (s : Finset ℕ) (β : ℝ) :
+    ∑ n ∈ s, expTwoPiI (n * -β) = (starRingEnd ℂ) (∑ n ∈ s, expTwoPiI (n * β)) := by
+  simp_rw [map_sum, conj_expTwoPiI, mul_neg]
+
+/-- An exponential sum has the same norm at `-β` as at `β`. -/
+theorem norm_sum_expTwoPiI_mul_neg (s : Finset ℕ) (β : ℝ) :
+    ‖∑ n ∈ s, expTwoPiI (n * -β)‖ = ‖∑ n ∈ s, expTwoPiI (n * β)‖ := by
+  rw [sum_expTwoPiI_mul_neg, Complex.norm_conj]
+
 /-- The trivial bound `|∑_{n=1}^N e(nβ)| ≤ N`. -/
 theorem norm_sum_expTwoPiI_le_natCast (N : ℕ) (β : ℝ) :
     ‖∑ n ∈ Finset.Icc 1 N, expTwoPiI (n * β)‖ ≤ N :=
@@ -294,7 +331,8 @@ theorem norm_sum_expTwoPiI_le_one_div (N : ℕ) {β : ℝ} (hβ : distInt β ≠
   have hpos : 0 < 2 * distInt β := by
     have := distInt_nonneg β
     positivity
-  have hsin := two_mul_distInt_le_abs_sin β
+  have hsin : 2 * distInt β ≤ |Real.sin (π * β)| :=
+    distInt_eq_norm β ▸ Real.two_mul_norm_unitAddCircle_le_abs_sin β
   have hden : 0 < ‖expTwoPiI β - 1‖ := by
     rw [norm_expTwoPiI_sub_one]
     linarith

@@ -41,7 +41,9 @@ coefficients with an affine dilation `z ↦ x₀ + c • z` multiplies the exter
 `TauCeti.extDeriv_apply_pair` and `TauCeti.extDeriv_apply_triple`
 evaluate the exterior derivative of a one-form and of a two-form in terms of the derivative of the
 form, and `TauCeti.extDeriv_apply_pair_eq_sum` writes the exterior derivative of a
-one-form `∑ᵢ ωᵢ dxᵢ` on `ι → 𝕜` as `∑ᵢ dωᵢ ∧ dxᵢ`.
+one-form `∑ᵢ ωᵢ dxᵢ` on `ι → 𝕜` as `∑ᵢ dωᵢ ∧ dxᵢ`. By
+`TauCeti.fderiv_fderiv_apply_sub_add_eq_zero`, the second derivative of a two-form that is closed
+near a point satisfies the closedness relation in each direction.
 -/
 
 public section
@@ -143,6 +145,12 @@ theorem extDeriv_sub {ω₁ ω₂ : E → E [⋀^Fin n]→L[𝕜] F} (hω₁ : D
     (hω₂ : DifferentiableAt 𝕜 ω₂ x) : extDeriv (ω₁ - ω₂) x = extDeriv ω₁ x - extDeriv ω₂ x := by
   rw [extDeriv, fderiv_sub hω₁ hω₂, ContinuousAlternatingMap.alternatizeUncurryFin_sub,
     extDeriv, extDeriv]
+
+/-- The exterior derivative of the negative of a form is the negative of its exterior derivative;
+no differentiability is needed. -/
+theorem extDeriv_neg (ω : E → E [⋀^Fin n]→L[𝕜] F) :
+    extDeriv (-ω) x = -extDeriv ω x := by
+  simpa using extDeriv_smul (x := x) (-1 : 𝕜) ω
 
 /-- The exterior derivative within a set does not change when the set is modified away from a
 point `y`, as long as it is unchanged near the base point (punctured at `y`). -/
@@ -338,5 +346,28 @@ theorem extDeriv_compContinuousAlternatingMap {G : Type*} [NormedAddCommGroup G]
     hω.differentiableWithinAt
 
 end ContinuousLinearMap
+
+namespace TauCeti
+
+/-- If a two-form `ω`, whose derivative is differentiable at `x`, is closed near `x`, then so is
+each directional derivative of its derivative at `x`:
+`D²ω(u, a)(p, q) - D²ω(u, p)(a, q) + D²ω(u, q)(a, p) = 0`. -/
+theorem fderiv_fderiv_apply_sub_add_eq_zero {ω : E → E [⋀^Fin 2]→L[𝕜] F}
+    (hω : DifferentiableAt 𝕜 (fderiv 𝕜 ω) x) (hdω : ∀ᶠ y in 𝓝 x, extDeriv ω y = 0)
+    (u a p q : E) :
+    fderiv 𝕜 (fderiv 𝕜 ω) x u a ![p, q] - fderiv 𝕜 (fderiv 𝕜 ω) x u p ![a, q] +
+      fderiv 𝕜 (fderiv 𝕜 ω) x u q ![a, p] = 0 := by
+  have H (a : E) (m : Fin 2 → E) :=
+    (hω.hasFDerivAt.clm_apply (hasFDerivAt_const a x)).continuousAlternatingMap_apply_const m
+  have hev : (fun y ↦ fderiv 𝕜 ω y a ![p, q] - fderiv 𝕜 ω y p ![a, q] +
+      fderiv 𝕜 ω y q ![a, p]) =ᶠ[𝓝 x] fun _ ↦ 0 :=
+    hdω.mono fun y hy ↦ by
+      dsimp only
+      rw [← extDeriv_apply_triple, hy, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+  have h := congrArg (· u) ((((H a ![p, q]).sub (H p ![a, q])).add (H q ![a, p])).unique
+    ((hasFDerivAt_const 0 x).congr_of_eventuallyEq hev))
+  simpa using h
+
+end TauCeti
 
 end

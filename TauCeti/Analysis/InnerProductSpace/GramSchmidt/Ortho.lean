@@ -41,6 +41,8 @@ Projection onto the span of a finite family is the sum of the rank-one operators
 normalized Gram-Schmidt vectors, including any zero vectors. This gives a formula that
 continues to hold when the input family loses rank.
 
+Linear isometries commute with the Gram-Schmidt process, normalized or not.
+
 ## Main results
 
 * `Module.Basis.repr_gramSchmidt_self_eq_one` — the Gram-Schmidt process leaves the coefficient of a
@@ -61,6 +63,8 @@ continues to hold when the input family loses rank.
   `gramSchmidtOrthonormalBasis` is the product of the residual norms.
 * `ContDiffWithinAt.gramSchmidt`, `ContDiffWithinAt.gramSchmidtNormed` — the corresponding real
   smoothness statements, with at-point, on-set and global versions for the normalized process.
+* `LinearIsometry.map_gramSchmidt`, `LinearIsometry.map_gramSchmidtNormed` — a linear isometry
+  maps the (normalized) Gram-Schmidt frame of a family to that of its image.
 -/
 
 public section
@@ -87,6 +91,37 @@ theorem _root_.Module.Basis.repr_gramSchmidt_self_eq_one (b : Basis ι 𝕜 E) (
   · rw [gramSchmidt_triangular (Finset.mem_Iio.mp hj) b, mul_zero]
 
 end TauCeti
+
+namespace LinearIsometry
+
+open InnerProductSpace Finset
+
+variable {𝕜 E F ι : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+  [LinearOrder ι] [LocallyFiniteOrderBot ι]
+
+/-- Applying a linear isometry to a family commutes with its Gram-Schmidt process. -/
+@[simp]
+theorem map_gramSchmidt (L : E →ₗᵢ[𝕜] F) (v : ι → E) (i : ι) :
+    L (gramSchmidt 𝕜 v i) = gramSchmidt 𝕜 (L ∘ v) i := by
+  symm
+  induction i using WellFoundedLT.induction with
+  | ind i ih =>
+    simp only [gramSchmidt_def 𝕜 (L ∘ v) i, gramSchmidt_def 𝕜 v i, Function.comp_apply,
+      Submodule.starProjection_singleton, map_sub, map_sum, map_smul]
+    congr 1
+    apply sum_congr rfl
+    intro j hj
+    rw [ih j (mem_Iio.mp hj), L.norm_map, L.inner_map_map]
+
+/-- Linear isometries also commute with the normalized Gram-Schmidt process. -/
+@[simp]
+theorem map_gramSchmidtNormed (L : E →ₗᵢ[𝕜] F) (v : ι → E) (i : ι) :
+    L (gramSchmidtNormed 𝕜 v i) = gramSchmidtNormed 𝕜 (L ∘ v) i := by
+  simp only [gramSchmidtNormed, ← L.map_gramSchmidt, L.norm_map, map_smul]
+
+end LinearIsometry
 
 namespace InnerProductSpace
 

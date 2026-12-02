@@ -222,6 +222,16 @@ theorem chartQuantization_eq_zero (φ ψ : 𝓓(⟨e.target, e.open_target⟩, �
       smul_zero]
   · exact chartQuantization_apply_of_notMem he φ ψ a u hp
 
+/-- The chart quantization only depends on its input on the image of the support of `ψ` under
+the inverse of the chart: inputs agreeing there have the same image. -/
+theorem chartQuantization_apply_eq_of_eqOn (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+    (a : ClassicalSymbol n ℂ ℂ m) {u u' : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (h : EqOn u u' (e.symm '' tsupport ψ)) :
+    e.chartQuantization he φ ψ a u = e.chartQuantization he φ ψ a u' := by
+  rw [← sub_eq_zero, ← map_sub]
+  exact chartQuantization_eq_zero he φ ψ a fun p hp ↦ by
+    rw [ContMDiffMap.coe_sub, Pi.sub_apply, h hp, sub_self]
+
 /-- **Chart quantizations are properly supported.** For every compact set, one may take
 `K' = e⁻¹(supp φ) ∪ e⁻¹(supp ψ)`: the output is always supported in `e⁻¹(supp φ)`, and it vanishes
 when the input vanishes near `e⁻¹(supp ψ)`. -/

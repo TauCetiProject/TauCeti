@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.HopkinsLevitzki
 public import Mathlib.LinearAlgebra.Dual.Defs
-import TauCeti.LinearAlgebra.Dual.FiniteProjective
+import TauCeti.Algebra.Module.LinearMap.FiniteLength
 
 /-!
 # Finitely generated modules over an Artinian ring have finite length
@@ -44,14 +44,8 @@ finite length over `R`. -/
 theorem isFiniteLength_dual (R : Type u) [CommRing R] [IsArtinianRing R] (A : Type v) [Ring A]
     [Algebra R A] [Module.Finite R A] (P : Type w) [AddCommGroup P] [Module A P]
     [Module.Finite A P] : IsFiniteLength R (Module.Dual A P) := by
-  -- Precomposing with a surjection `Aⁿ → P` embeds `Hom_A(P, A)` into `Hom_A(Aⁿ, A)`.
-  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' A P
-  have : IsNoetherian R (Module.Dual A (Fin n → A)) :=
-    (isFiniteLength_iff_isNoetherian_isArtinian.mp
-      (isFiniteLength_of_finite_trans R Aᵐᵒᵖ (Module.Dual A (Fin n → A)))).1
-  have : IsNoetherian R (Module.Dual A P) :=
-    isNoetherian_of_injective (f.lcomp R A) fun _ _ h ↦ (LinearMap.cancel_right hf).mp h
-  exact isFiniteLength_of_finite R _
+  have := SMulCommClass.symm R A A
+  exact isFiniteLength_linearMap P A (isFiniteLength_of_finite R A)
 
 /-- The quotient of a commutative ring by the annihilator of a finite-length module is Artinian. -/
 theorem isArtinianRing_quotient_annihilator {A N : Type*} [CommRing A] [AddCommGroup N]

@@ -19,6 +19,9 @@ simplicial set with the same range have isomorphic sources, compatibly with the 
 for monomorphisms `i : A ⟶ B` and `f : B ⟶ Z` the inclusion of the range of `i ≫ f` into the
 range of `f` is isomorphic, as an arrow, to `i`.
 
+The preimage of a subcomplex along a morphism of simplicial sets is its preimage as a subfunctor,
+so results about subfunctors of type-valued functors apply to subcomplexes.
+
 The empty subcomplex `⊥` has no simplices, so it is not `Nonempty`; for instance, slices and
 coslices over a diagram restricted to `⊥` are the whole simplicial set.
 
@@ -33,6 +36,8 @@ coslices over a diagram restricted to `⊥` are the whole simplicial set.
 * `SSet.Subcomplex.morphismProperty_iff_homOfLE_of_range_eq`: for monomorphisms `i : A ⟶ B` and
   `f : B ⟶ Z` and a class `W` of morphisms respecting isomorphisms, `W i` holds exactly when `W`
   holds for the inclusion of the range of `i ≫ f` into the range of `f`.
+* `SSet.Subcomplex.preimage_eq_subfunctor_preimage`: the preimage of a subcomplex is its preimage
+  as a subfunctor.
 * `SSet.Subcomplex.not_nonempty_bot`: the empty subcomplex `⊥` is not nonempty.
 -/
 
@@ -121,6 +126,12 @@ lemma morphismProperty_iff_homOfLE_of_range_eq (W : MorphismProperty SSet.{u}) [
   refine W.arrow_mk_iso_iff (Arrow.isoMk (asIso (toRange (i ≫ f))) (asIso (toRange f)) ?_)
   rw [← cancel_mono (range f).ι]
   simp
+
+/-- The preimage of a subcomplex along a morphism of simplicial sets is its preimage as a
+subfunctor. -/
+lemma preimage_eq_subfunctor_preimage (A : X.Subcomplex) (p : Y ⟶ X) :
+    A.preimage p = Subfunctor.preimage A p :=
+  Subfunctor.ext (funext fun n ↦ by rw [preimage_obj, Subfunctor.preimage_obj])
 
 /-- The empty subcomplex has no simplices: it has dimension `< 0`. -/
 @[simp]

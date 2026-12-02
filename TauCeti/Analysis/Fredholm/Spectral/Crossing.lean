@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.Spectral.Flow
 public import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
-public import TauCeti.Analysis.Matrix.HermitianSignature.Crossing
+public import TauCeti.Analysis.Matrix.Hermitian.Signature.Crossing
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 public import Mathlib.Analysis.Calculus.Deriv.Slope
@@ -36,7 +36,7 @@ for every `a < t₀` close to `t₀` and every `b > t₀` close enough to `t₀`
 on one side of `t₀`, with one-sided continuity and derivatives: from `t₀` to `b > t₀` the spectral
 flow is `-sigNeg Γ`, and from `a < t₀` to `t₀` it is `sigPos Γ`; they apply to a crossing at an
 endpoint of the parameter interval. This is the infinite-dimensional counterpart of the crossing
-computations of `TauCeti.Analysis.Matrix.HermitianSignature.Crossing`, to which the proof
+computations of `TauCeti.Analysis.Matrix.Hermitian.Signature.Crossing`, to which the proof
 reduces.
 
 **Reduction to a finite-dimensional path.** Take a cut `c > 0` of `A t₀` for which the spectral

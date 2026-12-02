@@ -11,6 +11,7 @@ public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.GroupTheory.Torsion
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
+import Mathlib.Algebra.Ring.Regular
 import TauCeti.RingTheory.Ideal.Extended
 
 /-!
@@ -23,6 +24,9 @@ none of the further theory built on it.
 
 * `TauCeti.single_sub_one_ne_zero_iff`: over a nontrivial ring, the difference `single g 1 - 1`
   between the basis element at `g` and the unit is nonzero exactly when `g ≠ 1`.
+* `TauCeti.isSMulRegular_one_add_single`: if the monoid algebra `MonoidAlgebra R M` over a
+  nontrivial ring has no zero divisors, multiplication by `1 + single g r` is injective for
+  `g ≠ 1`.
 * `TauCeti.one_add_single_ne_zero`: over a nontrivial semiring, `1 + single g r` is nonzero for
   `g ≠ 1`.
 * This file tags Mathlib's `MonoidAlgebra.coeff_natCast_mul` and
@@ -71,12 +75,17 @@ none of the further theory built on it.
   one-dimensional, each element being the monomial at any point with its coefficient there.
 * `MonoidAlgebra.coeff_single_mul_mul_single_inv`: conjugating by the monomial `single u 1` at a
   unit `u` of `M` conjugates the indices of the coefficients.
+* `TauCeti.MonoidAlgebra.singleOneSMulLinearMap` and `LinearMap.toMonoidAlgebraLinearMap`:
+  noncommutative (`Semiring`) generalizations of Mathlib's `MonoidAlgebra.GroupSMul.linearMap` and
+  `MonoidAlgebra.equivariantOfLinearOfComm`.
 * `MonoidAlgebra.lift_apply_eq_sum`: over a finite monoid, `lift F x` is the finite sum
   `∑ m, x_m • F m`.
 * `MonoidAlgebra.coeff_curryAlgEquiv_symm` and `AddMonoidAlgebra.coeff_curryAlgEquiv_symm`:
   reading coefficients of an uncurried nested monoid algebra element.
 * `MonoidAlgebra.coeff_mul_eq_sum`: the coefficients of a product in the group algebra of a finite
   group, as a convolution.
+* `MonoidAlgebra.single_one_add_single_eq_single_inv_add_single_one_iff`: in a group ring, for
+  `t² ≠ 1`, `a + t b = t⁻¹ a + b` holds only for `a = b = 0`.
 
 ## References
 
@@ -143,6 +152,13 @@ unit is nonzero exactly when `g ≠ 1`. -/
 theorem single_sub_one_ne_zero_iff [Nontrivial R] {g : G} :
     MonoidAlgebra.single g (1 : R) - 1 ≠ 0 ↔ g ≠ 1 := by
   rw [sub_ne_zero, MonoidAlgebra.one_def, (MonoidAlgebra.single_left_injective one_ne_zero).ne_iff]
+
+/-- If the monoid algebra `MonoidAlgebra R M` over a nontrivial ring has no zero divisors,
+multiplication by `1 + single g r` is injective for `g ≠ 1`. -/
+theorem isSMulRegular_one_add_single {M : Type*} [Monoid M] [Nontrivial R]
+    [NoZeroDivisors (MonoidAlgebra R M)] {g : M} (hg : g ≠ 1) (r : R) :
+    IsSMulRegular (MonoidAlgebra R M) (1 + MonoidAlgebra.single g r) :=
+  (IsRegular.of_ne_zero' (one_add_single_ne_zero hg r)).left.isSMulRegular
 
 namespace MonoidAlgebra
 
@@ -220,6 +236,76 @@ theorem isIntegral_of_isMulTorsion {R G : Type*} [CommRing R] [CommMonoid G] (hG
     exact isIntegral_one
   | add x y hx hy => exact hx.add hy
   | smul r x hx => exact hx.smul r
+
+section ModuleAction
+
+open _root_.MonoidAlgebra
+
+variable {Λ G P : Type*} [Semiring Λ] [Monoid G] [AddCommMonoid P] [Module Λ P]
+  [Module Λ[G] P] [IsScalarTower Λ Λ[G] P]
+
+/-- Action of a monoid-algebra basis element `single g 1` commutes with scalar multiplication by
+`Λ`, even when `Λ` is noncommutative. -/
+theorem single_one_smul_comm (g : G) (c : Λ) (p : P) :
+    single g (1 : Λ) • (c • p) = c • (single g (1 : Λ) • p) := by
+  rw [← smul_one_smul Λ[G] c p, ← mul_smul, ← smul_assoc]
+  congr 1; simp [one_def]
+
+/-- Action of `single g c` factors into the `Λ`-action of `c` and the action of `single g 1`. -/
+theorem single_smul_eq_smul_single_one_smul (g : G) (c : Λ) (p : P) :
+    single g c • p = c • (single g (1 : Λ) • p) := by
+  rw [← smul_of, of_apply, smul_assoc]
+
+variable (Λ P) in
+/-- Action of a monoid element `g : G` on a `Λ[G]`-module `P` as a `Λ`-linear endomorphism
+`p ↦ single g 1 • p`. Generalizes Mathlib's `MonoidAlgebra.GroupSMul.linearMap` to a possibly
+noncommutative semiring `Λ`. -/
+noncomputable def singleOneSMulLinearMap (g : G) : P →ₗ[Λ] P where
+  toFun p := single g (1 : Λ) • p
+  map_add' := smul_add _
+  map_smul' c p := by rw [RingHom.id_apply, single_one_smul_comm]
+
+@[simp]
+theorem singleOneSMulLinearMap_apply (g : G) (p : P) :
+    singleOneSMulLinearMap Λ P g p = single g (1 : Λ) • p := by rfl
+
+@[simp]
+theorem singleOneSMulLinearMap_one :
+    singleOneSMulLinearMap Λ P (1 : G) = LinearMap.id := by ext p; simp [← one_def]
+
+@[simp]
+theorem singleOneSMulLinearMap_mul (g h : G) :
+    singleOneSMulLinearMap Λ P (g * h) =
+      singleOneSMulLinearMap Λ P g ∘ₗ singleOneSMulLinearMap Λ P h := by ext p; simp [← mul_smul]
+
+section Equivariant
+
+variable {Q : Type*} [AddCommMonoid Q] [Module Λ Q] [Module Λ[G] Q] [IsScalarTower Λ Λ[G] Q]
+
+/-- Promote a `Λ`-linear map `f : P →ₗ[Λ] Q` between `Λ[G]`-modules to a `Λ[G]`-linear map when it
+commutes with the action of every basis element `single g 1`. Generalizes Mathlib's
+`MonoidAlgebra.equivariantOfLinearOfComm` to a possibly noncommutative semiring `Λ`. -/
+def _root_.LinearMap.toMonoidAlgebraLinearMap (f : P →ₗ[Λ] Q)
+    (hf : ∀ (g : G) (p : P), f (single g (1 : Λ) • p) = single g (1 : Λ) • f p) :
+    P →ₗ[Λ[G]] Q where
+  toFun := f
+  map_add' := map_add f
+  map_smul' r p := by
+    rw [RingHom.id_apply]
+    induction r using induction_linear with
+    | zero => simp
+    | add x y hx hy => rw [add_smul, map_add, add_smul, hx, hy]
+    | single g c =>
+      rw [single_smul_eq_smul_single_one_smul, map_smul, hf, ← single_smul_eq_smul_single_one_smul]
+
+@[simp]
+theorem _root_.LinearMap.toMonoidAlgebraLinearMap_apply (f : P →ₗ[Λ] Q)
+    (hf : ∀ (g : G) (p : P), f (single g (1 : Λ) • p) = single g (1 : Λ) • f p) (p : P) :
+    f.toMonoidAlgebraLinearMap hf p = f p := by rfl
+
+end Equivariant
+
+end ModuleAction
 
 end MonoidAlgebra
 
@@ -452,6 +538,24 @@ theorem coeff_mul_eq_sum {k G : Type*} [Semiring k] [Group G] [Fintype G]
     (x y : MonoidAlgebra k G) (g : G) :
     (x * y).coeff g = ∑ h, x.coeff h * y.coeff (h⁻¹ * g) := by
   rw [coeff_mul_apply_left, Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _]
+
+/-- In the group ring `R[G]`, `a + t b = t⁻¹ a + b` forces `a = b = 0` when `t² ≠ 1`: compare the
+coefficients of `t⁻¹` and of `t`, using that `1`, `t` and `t⁻¹` are then distinct. -/
+theorem single_one_add_single_eq_single_inv_add_single_one_iff {R G : Type*} [Semiring R]
+    [Group G] {t : G} (ht : t ^ 2 ≠ 1) (a b : R) :
+    single 1 a + single t b = single t⁻¹ a + single 1 b ↔ a = 0 ∧ b = 0 := by
+  have h1 : t ≠ 1 := fun h ↦ ht (by rw [h, one_pow])
+  have h1' : t⁻¹ ≠ 1 := inv_ne_one.2 h1
+  have hinv : t ≠ t⁻¹ := fun h ↦ ht (by rw [pow_two, ← mul_inv_cancel t, ← h])
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨ha, hb⟩ ↦ by simp only [ha, hb, single_zero]⟩
+  · have h' := congrArg (fun z : MonoidAlgebra R G ↦ z.coeff t⁻¹) h
+    simp only [coeff_add, coeff_single, Finsupp.add_apply, Finsupp.single_eq_same,
+      Finsupp.single_eq_of_ne h1', Finsupp.single_eq_of_ne hinv.symm, add_zero] at h'
+    exact h'.symm
+  · have h' := congrArg (fun z : MonoidAlgebra R G ↦ z.coeff t) h
+    simp only [coeff_add, coeff_single, Finsupp.add_apply, Finsupp.single_eq_same,
+      Finsupp.single_eq_of_ne h1, Finsupp.single_eq_of_ne hinv, zero_add, add_zero] at h'
+    exact h'
 
 /-- The basis monomials `of ℤ M m` generate the integral monoid algebra `ℤ[M]` as an additive
 group. -/

@@ -41,6 +41,7 @@ matrices can be decided on the linear maps, for instance through Jordan-chain ba
   `u (h - 1) v` to `(u g) (h - 1) (g⁻¹ v)`.
 * `Matrix.GeneralLinearGroup.scalar_injective`: for nonempty `n`, the scalar embedding
   `Rˣ → GL n R` is injective.
+* `Matrix.GeneralLinearGroup.scalar_neg`: the scalar embedding commutes with negation.
 * `Matrix.mem_orbit_conjAct_iff_exists_linearEquiv_conj`: matrices are conjugate under `GL n R`
   exactly when their linear maps are conjugate by a linear automorphism of `n → R`.
 -/
@@ -57,6 +58,12 @@ theorem scalar_injective [Semiring R] [Nonempty n] :
   fun u v h ↦
     Units.ext (Matrix.scalar_inj.mp (by simpa only [coe_scalar] using congrArg Units.val h))
 
+/-- The scalar embedding `Rˣ → GL n R` commutes with negation; in particular it sends `-1` to
+`-1`. -/
+@[simp]
+theorem scalar_neg [Ring R] (u : Rˣ) : scalar n (-u) = -scalar n u :=
+  Units.ext <| by simp [coe_scalar]
+
 /-- Conjugating a matrix by `g` and applying it to a vector is the same as applying the original
 matrix to the vector moved by `g⁻¹`: if `A = g * B * g⁻¹` then
 `g⁻¹ *ᵥ (A *ᵥ v) = B *ᵥ (g⁻¹ *ᵥ v)`. -/
@@ -65,6 +72,11 @@ theorem inv_mulVec_mulVec_of_eq_mul_mul_inv [Semiring R] (g : GL n R)
     (g⁻¹ : GL n R) *ᵥ (A *ᵥ v) = B *ᵥ ((g⁻¹ : GL n R) *ᵥ v) := by
   rw [mulVec_mulVec, mulVec_mulVec, h, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
     Units.inv_mul, Matrix.one_mul]
+
+/-- `g⁻¹ (g v) = v` for `g ∈ GL n R` and a vector `v`. -/
+theorem inv_mulVec_mulVec [Semiring R] (g : GL n R) (v : n → R) :
+    (g⁻¹ : GL n R) *ᵥ ((g : Matrix n n R) *ᵥ v) = v := by
+  rw [mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mulVec]
 
 /-- Right multiplication of row vectors by `g ∈ GL n R` is inverted by `g⁻¹`: solving
 `a ᵥ* g = y` for the row vector `a` gives `y ᵥ* g⁻¹`. -/

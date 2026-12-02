@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Products.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
 
 /-!
 # Units of the endomorphism monoid of a functor
@@ -19,6 +20,8 @@ Evaluation at `X` is a group homomorphism `(End F)ˣ →* Aut (F.obj X)`
 
 The action `Functor.mapAut` of a composite functor on automorphisms is the composite of the
 actions (`CategoryTheory.Functor.comp_mapAut`).
+
+An object with more than one endomorphism is nonzero (`TauCeti.not_isZero_of_nontrivial_end`).
 -/
 
 public section
@@ -80,3 +83,14 @@ theorem comp_mapAut (G : C ⥤ D) (H : D ⥤ E) (y : C) (b : Aut y) :
   Aut.ext (Iso.ext (by simp))
 
 end CategoryTheory.Functor
+
+namespace TauCeti
+
+open CategoryTheory CategoryTheory.Limits
+
+/-- An object with more than one endomorphism is nonzero. -/
+theorem not_isZero_of_nontrivial_end {C : Type*} [Category* C] {X : C} [Nontrivial (End X)] :
+    ¬ IsZero X :=
+  fun hX ↦ not_subsingleton (End X) ⟨fun f g ↦ End.ext (hX.eq_of_src f.asHom g.asHom)⟩
+
+end TauCeti

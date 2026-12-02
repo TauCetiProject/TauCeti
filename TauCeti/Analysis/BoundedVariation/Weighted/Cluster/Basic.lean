@@ -138,6 +138,17 @@ theorem sum_weightedMeasure_cell (Ω : Cluster W q) :
   simp only [Finset.mem_univ, iUnion_true]
   exact measure_congr (ae_eq_univ.2 (weightedMeasure_absolutelyContinuous Ω.volume_compl_iUnion))
 
+/-- At least one cell of a cluster has positive weighted measure for an almost everywhere
+measurable weight. -/
+theorem exists_weightedMeasure_cell_ne_zero (Ω : Cluster W q) (hW : AEMeasurable W volume) :
+    ∃ i, weightedMeasure W (Ω.cell i) ≠ 0 := by
+  by_contra! h
+  have hzero : weightedMeasure W univ = 0 := by
+    rw [← Ω.sum_weightedMeasure_cell]
+    simp [h]
+  exact Measure.measure_univ_ne_zero.2 (NeZero.ne (volume : Measure E))
+    (volume_absolutelyContinuous_weightedMeasure hW hzero)
+
 /-- There are no `0`-clusters: the empty family does not cover `E`. -/
 instance instIsEmptyZero : IsEmpty (Cluster W 0) :=
   ⟨fun Ω => NeZero.ne (volume : Measure E) (by simpa using Ω.volume_compl_iUnion)⟩

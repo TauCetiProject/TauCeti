@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 public import TauCeti.Analysis.Fourier.Continuous
 public import TauCeti.MeasureTheory.Function.Lp.Dilation
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 
 /-!
@@ -34,8 +35,9 @@ inequality, in `TauCeti.Analysis.Fourier.HausdorffYoung`.
 
 The file also records the Fourier transform of an `L²` derivative: if the tempered distribution
 `f` has a Fourier transform `v ∈ L^q`, `1 ≤ q`, and the derivative `∂_m f` is an `L²` function
-`d`, then `𝓕 d(ξ) = 2πi⟪ξ, m⟫ v(ξ)` almost everywhere, and the Fourier transform of an `L²`
-dilation: the `L²` Fourier transform turns the normalized dilation `D_r` into `D_{r⁻¹}`.
+`d`, then `𝓕 d(ξ) = 2πi⟪ξ, m⟫ v(ξ)` almost everywhere; the reflection formula
+`𝓕⁻ f(ξ) = 𝓕 f(-ξ)` for `f ∈ L²`; and the Fourier transform of an `L²` dilation: the `L²` Fourier
+transform turns the normalized dilation `D_r` into `D_{r⁻¹}`.
 
 ## Main declarations
 
@@ -47,6 +49,7 @@ dilation: the `L²` Fourier transform turns the normalized dilation `D_r` into `
 * `MeasureTheory.Integrable.integral_inner_fourier_fourier`: Parseval's identity on `L¹ ∩ L²`.
 * `MeasureTheory.Lp.fourier_ae_eq_of_lineDerivOp_eq`: the Fourier transform of an `L²` derivative
   `∂_m f` is `2πi⟪ξ, m⟫ 𝓕f`.
+* `MeasureTheory.Lp.coeFn_fourierInv`: `𝓕⁻ f ξ = 𝓕 f (-ξ)` almost everywhere, for `f ∈ L²`.
 * `MeasureTheory.Lp.fourier_dilateLp`: the `L²` Fourier transform turns the normalized dilation
   `D_r` of `L²` into `D_{r⁻¹}`.
 
@@ -77,6 +80,18 @@ theorem coeFn_fourier_toLp (hf : Integrable f) (hf₂ : MemLp f 2) :
     fun φ => ?_
   rw [← Lp.fourier_toTemperedDistribution_eq]
   exact Lp.fourier_toTemperedDistribution_apply _ hf hf₂.coeFn_toLp φ
+
+/-- On `L¹ ∩ L²`, the inverse Fourier transform on `L²` agrees almost everywhere with the
+inverse Fourier integral. -/
+theorem coeFn_fourierInv_toLp (hf : Integrable f) (hf₂ : MemLp f 2) :
+    ⇑(𝓕⁻ (hf₂.toLp f) : Lp F 2 (volume : Measure E)) =ᵐ[volume] 𝓕⁻ f := by
+  have hc : Continuous (𝓕⁻ f) := by
+    rw [Real.fourierInv_eq_fourier_comp_neg]
+    have hn := (Measure.measurePreserving_neg (volume : Measure E)).integrable_comp_of_integrable hf
+    exact hn.continuous_fourier
+  refine Lp.ae_eq_of_toTemperedDistribution_apply_eq _ hc.locallyIntegrable fun φ ↦ ?_
+  rw [← Lp.fourierInv_toTemperedDistribution_eq]
+  exact Lp.fourierInv_toTemperedDistribution_apply _ hf hf₂.coeFn_toLp φ
 
 /-- **Plancherel's theorem on `L¹ ∩ L²`.** The Fourier integral of an integrable, square
 integrable function has the same `L²` norm as the function. -/
@@ -131,6 +146,27 @@ theorem fourier_ae_eq_of_lineDerivOp_eq {f : 𝓢'(E, F)} {q : ℝ≥0∞} [Fact
   exact (DFunLike.congr_fun (smulLeftCLM_smul (F := F) (g := fun ξ : E ↦ (inner ℝ ξ m : ℂ))
     (by fun_prop) (2 * π * Complex.I)) _).symm
 
+/-- The inverse Fourier transform on `L²` is the reflection of the Fourier transform:
+`𝓕⁻ f ξ = 𝓕 f (-ξ)` for almost every `ξ`. -/
+theorem coeFn_fourierInv (f : Lp F 2 (volume : Measure E)) :
+    (𝓕⁻ f : Lp F 2 (volume : Measure E)) =ᵐ[volume] fun ξ ↦ 𝓕 f (-ξ) := by
+  have hneg := (Lp.memLp (𝓕 f)).comp_measurePreserving (Measure.measurePreserving_neg volume)
+  refine ae_eq_of_toTemperedDistribution_apply_eq _ (hneg.locallyIntegrable (by norm_num))
+    fun φ ↦ ?_
+  -- Reflecting the test function turns its inverse Fourier transform into its Fourier transform.
+  set ψ : 𝓢(E, ℂ) := SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
+    (LinearIsometryEquiv.neg ℝ (E := E)).toContinuousLinearEquiv φ
+  have hψ : 𝓕 ψ = 𝓕⁻ φ := by
+    ext ξ
+    simp [ψ, SchwartzMap.fourierInv_apply_eq_fourier_neg]
+  calc ((𝓕⁻ f : Lp F 2 (volume : Measure E)) : 𝓢'(E, F)) φ
+      = ((𝓕 f : Lp F 2 (volume : Measure E)) : 𝓢'(E, F)) ψ := by
+        rw [← fourierInv_toTemperedDistribution_eq, TemperedDistribution.fourierInv_apply, ← hψ,
+          ← TemperedDistribution.fourier_apply, fourier_toTemperedDistribution_eq]
+    _ = ∫ ξ, φ ξ • 𝓕 f (-ξ) := by
+        rw [toTemperedDistribution_apply, ← integral_neg_eq_self]
+        simp [ψ, SchwartzMap.compCLMOfContinuousLinearEquiv_apply]
+
 /-! ### Dilations -/
 
 section Dilation
@@ -177,5 +213,30 @@ theorem fourier_dilateLp {r : ℝ} (hr : 0 < r) (f : Lp F 2 (volume : Measure E)
     ENNReal.ofNat_ne_top).equalizer hc₁ hc₂ (funext fun φ ↦ fourier_dilateLp_toLp hr φ)) f
 
 end Dilation
+
+end MeasureTheory.Lp
+
+namespace MeasureTheory.Lp
+
+open Set
+open scoped Real
+
+/-- A square-integrable function with bounded frequency support is integrable. -/
+theorem integrable_of_ae_bandlimited {t : ℝ} (g : Lp ℂ 2 (volume : Measure ℝ))
+    (h : ∀ᵐ ξ ∂volume, t < 2 * π * |ξ| → g ξ = 0) : Integrable (fun ξ ↦ g ξ) := by
+  let K := Icc (-(t / (2 * π))) (t / (2 * π))
+  let : IsFiniteMeasure (volume.restrict K) :=
+    isFiniteMeasure_restrict.mpr isCompact_Icc.measure_lt_top.ne
+  have hi : IntegrableOn (fun ξ ↦ g ξ) K := ((Lp.memLp g).restrict _).integrable one_le_two
+  refine ((integrable_indicator_iff measurableSet_Icc).mpr hi).congr ?_
+  filter_upwards [h] with ξ hξ
+  by_cases hK : ξ ∈ K
+  · exact indicator_of_mem hK _
+  · rw [indicator_of_notMem hK, hξ]
+    by_contra! hh
+    apply hK
+    have hh' : |ξ| ≤ t / (2 * π) :=
+      (le_div_iff₀ Real.two_pi_pos).mpr (by simpa only [mul_comm] using hh)
+    exact abs_le.mp hh'
 
 end MeasureTheory.Lp

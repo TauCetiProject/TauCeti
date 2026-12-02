@@ -184,13 +184,12 @@ theorem hopfFiberHomeomorph_one : hopfFiberHomeomorph v 1 = ⟨v, rfl⟩ :=
 /-- The parametrization `t ↦ e^{2πit} v` of the fibre of the Hopf fibration over `[v]` by the
 circle `ℝ / ℤ`. -/
 def hopfFiberCircleHomeomorph : AddCircle (1 : ℝ) ≃ₜ mk n ⁻¹' {mk n v} :=
-  ((AddCircle.homeomorphCircle one_ne_zero).trans Circle.homeomorphSphere).trans
-    (hopfFiberHomeomorph v)
+  (AddCircle.homeomorphUnitSphere one_ne_zero).trans (hopfFiberHomeomorph v)
 
 @[simp]
 theorem coe_hopfFiberCircleHomeomorph_apply (t : AddCircle (1 : ℝ)) :
     (hopfFiberCircleHomeomorph v t : EuclideanSpace ℂ (Fin (n + 1))) =
       (AddCircle.toCircle t : ℂ) • (v : EuclideanSpace ℂ (Fin (n + 1))) := by
-  simp [hopfFiberCircleHomeomorph, AddCircle.homeomorphCircle_apply]
+  simp [hopfFiberCircleHomeomorph]
 
 end TauCeti.ComplexProjectiveSpace

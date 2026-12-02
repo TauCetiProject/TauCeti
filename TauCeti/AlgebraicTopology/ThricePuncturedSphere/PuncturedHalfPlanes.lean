@@ -45,6 +45,8 @@ the one for `B` is transported from it along the involution `z ↦ 1 − z`, whi
 * `zpowers_periph0Left`, `zpowers_periph1Right`: each class generates its fundamental group.
 * `isPathConnected_leftOpen`, `isPathConnected_rightOpen`: `A` and `B` are path connected, being
   homotopy equivalent to a circle.
+* `not_isSimplyConnected_leftOpen`, `not_isSimplyConnected_rightOpen`: neither piece is simply
+  connected, since each has infinite cyclic fundamental group.
 
 ## References
 
@@ -207,7 +209,23 @@ theorem rightOpenFundamentalGroupMulEquivInt_periph1Right :
     homeomorphMulEquivOfEq_mob01LeftRight_periph0Left.symm,
     leftOpenFundamentalGroupMulEquivInt_periph0Left]
 
-/-! ### Path-connectedness -/
+/-! ### Connectedness of the pieces -/
+
+/-- The subset `leftOpen` of the thrice-punctured sphere is not simply connected: it is
+homeomorphic to the complex half-plane `re z < 1` punctured at `0`, whose fundamental group is
+infinite cyclic. -/
+theorem not_isSimplyConnected_leftOpen : ¬ IsSimplyConnected leftOpen := by
+  intro h
+  exact starConvex_halfPlane.not_simplyConnectedSpace_diff_singleton one_half_pos
+    sphere_subset_halfPlane
+    (leftOpenHomeomorph.toHomotopyEquiv.simplyConnectedSpace_iff.mp h.simplyConnectedSpace)
+
+/-- The punctured half-plane `rightOpen` is not simply connected, since it is homeomorphic
+to `leftOpen` by `z ↦ 1 − z`. -/
+theorem not_isSimplyConnected_rightOpen : ¬ IsSimplyConnected rightOpen := by
+  intro h
+  exact not_isSimplyConnected_leftOpen
+    (mob01LeftRight.toHomotopyEquiv.simplyConnectedSpace_iff.mpr h.simplyConnectedSpace)
 
 /-- `A = {re z < 1}` is path connected: it is homotopy equivalent to the circle `|z| = 1/2`. -/
 theorem isPathConnected_leftOpen : IsPathConnected leftOpen := by

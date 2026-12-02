@@ -47,6 +47,11 @@ map of its cotangent lift to `T*V` is the restriction along `so(V) → gl(V)` of
 `TauCeti.cotangentMomentMap`:
 `TauCeti.CotangentBundle.momentMap_unitary_eq_cotangentMomentMap_comp`.
 
+In dimension two every element `A` of `so(2)` (an infinitesimal rotation) is the multiple `A₁₀ J`
+of the quarter turn `J`, and the rotation moment map is `⟨μ(q, p), A⟩ = A₁₀ (q₀ p₁ - q₁ p₀)`, the
+planar angular momentum (`TauCeti.cotangentPlanarAngularMomentum`,
+`TauCeti.rotationMomentMap_fin_two`), where `pᵢ = p eᵢ`.
+
 In dimension three, the hat map `ξ ↦ ξ̂ = (v ↦ ξ ⨯₃ v)` identifies `ℝ³` with `so(3)`
 (`TauCeti.soThreeEquiv`) and the dot product identifies `ℝ³` with `so(3)*`
 (`TauCeti.soThreeDualEquiv`). Through these, the rotation moment map is the **angular momentum**
@@ -80,6 +85,8 @@ triple product `p(u ⨯₃ q) = ⟪u, q ⨯₃ p⟫` (`TauCeti.CotangentBundle.i
 * `TauCeti.cotangentAngularMomentum`: the angular momentum `q ⨯₃ p` of a point of `ℝ³ × (ℝ³)*`.
 * `TauCeti.CotangentBundle.angularMomentum`: the angular momentum `q ⨯₃ p` of a covector of
   Euclidean three-space.
+* `TauCeti.cotangentPlanarAngularMomentum`: the angular momentum `q₀ p₁ - q₁ p₀` of a point of
+  `ℝ² × (ℝ²)*`.
 
 ## Main results
 
@@ -97,6 +104,7 @@ triple product `p(u ⨯₃ q) = ⟪u, q ⨯₃ p⟫` (`TauCeti.CotangentBundle.i
   `TauCeti.isMomentMap_soThreeDualEquiv_cross`: in dimension three the moment map is the angular
   momentum `q ⨯₃ p`.
 * `TauCeti.poissonBracket_dotProduct_cotangentAngularMomentum`: `{ξ ⬝ᵥ L, η ⬝ᵥ L} = (ξ ⨯₃ η) ⬝ᵥ L`.
+* `TauCeti.rotationMomentMap_fin_two`: in dimension two, `⟨μ(q, p), A⟩ = A₁₀ (q₀ p₁ - q₁ p₀)`.
 * `TauCeti.CotangentBundle.momentMap_unitary_apply_eq_inner_angularMomentum`: the moment map of the
   cotangent-lifted action of `O(3)` on `T*ℝ³` is the angular momentum.
 
@@ -320,6 +328,46 @@ theorem poissonBracket_dotProduct_cotangentAngularMomentum (ξ η : Fin 3 → �
   simp only [← rotationMomentMap_soThreeEquiv, poissonBracket_rotationMomentMap, lie_soThreeEquiv]
 
 end AngularMomentum
+
+/-! ### Angular momentum in the plane -/
+
+section PlanarAngularMomentum
+
+open LieAlgebra.Orthogonal Matrix
+
+/-- The **planar angular momentum** `q₀ p₁ - q₁ p₀` of a point `(q, p)` of `ℝ² × (ℝ²)*`, where
+`pᵢ = p eᵢ` are the values of the covector `p` on the standard basis. -/
+def cotangentPlanarAngularMomentum (x : (Fin 2 → ℝ) × StrongDual ℝ (Fin 2 → ℝ)) : ℝ :=
+  x.1 0 * x.2 (Pi.single 1 1) - x.1 1 * x.2 (Pi.single 0 1)
+
+/-- The planar angular momentum of `(q, p)` is `q₀ p(e₁) - q₁ p(e₀)`. -/
+@[simp]
+theorem cotangentPlanarAngularMomentum_apply (q : Fin 2 → ℝ) (p : StrongDual ℝ (Fin 2 → ℝ)) :
+    cotangentPlanarAngularMomentum (q, p) = q 0 * p (Pi.single 1 1) - q 1 * p (Pi.single 0 1) :=
+  (rfl)
+
+/-- **The lifted rotation moment map of the plane is the angular momentum.** Every element `A` of
+`so(2)` (an infinitesimal rotation of `ℝ²`) is the multiple `A₁₀ J` of the quarter turn
+`J = (e₀ ↦ e₁, e₁ ↦ -e₀)`, and
+`⟨μ(q, p), A⟩ = p(A q) = A₁₀ (q₀ p₁ - q₁ p₀)`. -/
+theorem rotationMomentMap_fin_two (x : (Fin 2 → ℝ) × StrongDual ℝ (Fin 2 → ℝ))
+    (A : so (Fin 2) ℝ) :
+    rotationMomentMap (Fin 2) x A =
+      (A : Matrix (Fin 2) (Fin 2) ℝ) 1 0 * cotangentPlanarAngularMomentum x := by
+  -- A skew-symmetric `2 × 2` matrix has zero diagonal and `A₀₁ = -A₁₀`.
+  have hA (i j : Fin 2) :
+      (A : Matrix (Fin 2) (Fin 2) ℝ) j i = -(A : Matrix (Fin 2) (Fin 2) ℝ) i j := by
+    simpa using congrFun₂ ((mem_so (Fin 2) ℝ _).1 A.property) i j
+  have h00 : (A : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = 0 := by linarith [hA 0 0]
+  have h11 : (A : Matrix (Fin 2) (Fin 2) ℝ) 1 1 = 0 := by linarith [hA 1 1]
+  have hv : (A : Matrix (Fin 2) (Fin 2) ℝ) *ᵥ x.1 =
+      (A : Matrix (Fin 2) (Fin 2) ℝ) 1 0 • (x.1 0 • Pi.single 1 1 - x.1 1 • Pi.single 0 1) := by
+    ext i
+    fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_two, h00, h11, hA 1 0]
+  rw [rotationMomentMap_apply, hv, cotangentPlanarAngularMomentum]
+  simp only [map_smul, map_sub, smul_eq_mul]
+
+end PlanarAngularMomentum
 
 /-! ### Angular momentum on Euclidean three-space -/
 

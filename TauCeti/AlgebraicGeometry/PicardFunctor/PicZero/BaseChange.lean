@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.PicardFunctor.BaseChange
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
+public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 /-!
 # Base change of the degree-zero Picard functor
@@ -29,6 +30,15 @@ preserves the fibre degree
 zero on every geometric fibre of `f'` exactly when its image has degree zero on every geometric
 fibre of `f` (`relativePicardPresheafBaseChangeIso_hom_app_mem_iff`).
 
+Base change along a geometric point `Spec Ω ⟶ Spec L` of a point `g : Spec L ⟶ S` with values in a
+field only extends the ground field of the fibre `X_L = Spec L ×_S X`. When `X_L` is
+quasi-compact and quasi-separated, this does not change the Euler-characteristic degree of a line
+bundle (`TauCeti.AlgebraicGeometry.LineBundleClass.eulerDegree_pullback`). So the fibre degree of
+a class on `X_L` at every geometric point is its degree over `L`
+(`relativePicardFiberDegree_mk_eq_eulerDegree`), and the class has degree `d` on every geometric
+fibre exactly when its degree over `L` is `d`
+(`forall_relativePicardFiberDegree_mk_eq_iff_eulerDegree_eq`).
+
 For a smooth proper geometrically connected family of curves `f`, its base change `f'` is again
 such a family, and the comparison restricts to a natural isomorphism of presheaves of commutative
 groups `Pic⁰_{X'/S'} ≅ Pic⁰_{X/S} ∘ Over.map g`
@@ -45,6 +55,9 @@ field extension `K` of `k`, this says that the base change to `K` of a `k`-schem
   the base change comparison of relative Picard presheaves preserves fibre degrees;
 * `TauCeti.AlgebraicGeometry.relativePicardPresheafBaseChangeIso_hom_app_mem_iff`: it preserves
   and reflects degree zero on every geometric fibre;
+* `TauCeti.AlgebraicGeometry.relativePicardFiberDegree_mk_eq_eulerDegree`,
+  `TauCeti.AlgebraicGeometry.forall_relativePicardFiberDegree_mk_eq_iff_eulerDegree_eq`: at a
+  point of `Spec L`, the fibre degree of a class on `X_L` is its degree over `L`;
 * `TauCeti.AlgebraicGeometry.relativePicardDegreeZeroFunctorBaseChangeIso`: `Pic⁰` of the base
   change of a family of curves is `Pic⁰` of the family restricted along `Over.map g`;
 * `TauCeti.AlgebraicGeometry.relativePicardDegreeZeroFunctorBaseChangeIso_hom_comp_ι`: it is the
@@ -143,6 +156,58 @@ theorem relativePicardPresheafBaseChangeIso_hom_app_mem_iff
     (relativePicardFiberDegree_relativePicardPresheafBaseChangeIso_hom_app f g (T := T) ξ c))
 
 end FiberDegree
+
+section FieldPoint
+
+/-- **At a field-valued point, the fibre degree is the degree on the fibre.** For a point
+`g : Spec L ⟶ S` whose fibre `X_L = Spec L ×_S X` is quasi-compact and quasi-separated, the degree
+of a line-bundle class on `X_L` on the fibre over any point `Spec Ω ⟶ Spec L` is its
+Euler-characteristic degree `LineBundleClass.eulerDegree` over `L`: extending the ground field
+does not change it. -/
+theorem relativePicardFiberDegree_mk_eq_eulerDegree {L : Type u} [Field L] (g : Spec (.of L) ⟶ S)
+    [CompactSpace ↥(pullback g f)] [QuasiSeparatedSpace ↥(pullback g f)] {Ω : Type u} [Field Ω]
+    (ξ : Spec (.of Ω) ⟶ Spec (.of L)) (a : LineBundleClass (pullback g f)) :
+    relativePicardFiberDegree f (T := Opposite.op (Over.mk g)) ξ (QuotientGroup.mk a) =
+      letI : (pullback g f).Over (Spec (.of L)) := ⟨pullback.fst g f⟩
+      LineBundleClass.eulerDegree L a := by
+  let _ : (pullback g f).Over (Spec (.of L)) := ⟨pullback.fst g f⟩
+  -- The fibre over `ξ`, written as in `relativePicardFiberDegree_mk`, is a scheme over `Ω`.
+  let _ : (pullback (ξ ≫ (Opposite.op (Over.mk g)).unop.hom) f).Over (Spec (.of Ω)) :=
+    ⟨pullback.fst _ _⟩
+  -- Make `ξ` the morphism of spectra of a field extension `L → Ω`.
+  let _ : Algebra L Ω := (Spec.preimage ξ).hom.toAlgebra
+  have hξ : Spec.map (CommRingCat.ofHom (algebraMap L Ω)) = ξ := by
+    rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Spec.map_preimage]
+  -- The fibre over `ξ` is the base change of `X_L` along `ξ`.
+  have hsnd : pullback.map (ξ ≫ g) f g f ξ (𝟙 X) (𝟙 S) (by simp) (by simp) ≫ pullback.snd g f =
+      pullback.snd (ξ ≫ g) f := by
+    simp
+  have H : IsPullback (pullback.map (ξ ≫ g) f g f ξ (𝟙 X) (𝟙 S) (by simp) (by simp))
+      (pullback.fst (ξ ≫ g) f) (pullback.fst g f)
+      (Spec.map (CommRingCat.ofHom (algebraMap L Ω))) := by
+    rw [hξ]
+    exact IsPullback.of_right (by rw [hsnd]; exact (IsPullback.of_hasPullback (ξ ≫ g) f).flip)
+      (by simp) (IsPullback.of_hasPullback g f).flip
+  exact (relativePicardFiberDegree_mk f (T := Opposite.op (Over.mk g)) ξ a).trans
+    (LineBundleClass.eulerDegree_pullback H a)
+
+/-- **Degree `d` on every geometric fibre over a field-valued point.** For a point
+`g : Spec L ⟶ S` whose fibre `X_L = Spec L ×_S X` is quasi-compact and quasi-separated, a
+line-bundle class on `X_L` has degree `d` on the fibre over every geometric point of `Spec L`
+exactly when its Euler-characteristic degree `LineBundleClass.eulerDegree` over `L` is `d`. The
+field `L` need not be perfect or algebraically closed. -/
+theorem forall_relativePicardFiberDegree_mk_eq_iff_eulerDegree_eq {L : Type u} [Field L]
+    (g : Spec (.of L) ⟶ S) [CompactSpace ↥(pullback g f)] [QuasiSeparatedSpace ↥(pullback g f)]
+    {d : ℤ} (a : LineBundleClass (pullback g f)) :
+    (∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (ξ : Spec (.of Ω) ⟶ Spec (.of L)),
+        relativePicardFiberDegree f (T := Opposite.op (Over.mk g)) ξ (QuotientGroup.mk a) = d) ↔
+      letI : (pullback g f).Over (Spec (.of L)) := ⟨pullback.fst g f⟩
+      LineBundleClass.eulerDegree L a = d :=
+  ⟨fun h ↦ (relativePicardFiberDegree_mk_eq_eulerDegree f g _ a).symm.trans
+    (h (AlgebraicClosure L) (Spec.map (CommRingCat.ofHom (algebraMap L (AlgebraicClosure L))))),
+    fun h _ _ _ ξ ↦ (relativePicardFiberDegree_mk_eq_eulerDegree f g ξ a).trans h⟩
+
+end FieldPoint
 
 section Smooth
 

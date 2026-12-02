@@ -148,6 +148,13 @@ theorem quantizeSchwartzValue_def (a : E × E → V →L[ℂ] W) (u : 𝓢(E, V)
     quantizeSchwartzValue a u x = ∫ ζ, 𝐞 ⟪ζ, x⟫ • a (x, (2 * π) • ζ) (𝓕 u ζ) :=
   (rfl)
 
+/-- Into a space which is not complete, `quantizeSchwartzValue` vanishes because the Bochner
+integral defining it is `0`. -/
+theorem quantizeSchwartzValue_of_not_completeSpace (hW : ¬CompleteSpace W)
+    (a : E × E → V →L[ℂ] W) (u : 𝓢(E, V)) :
+    quantizeSchwartzValue a u = 0 :=
+  funext fun x ↦ by simp [quantizeSchwartzValue_def, integral_of_not_completeSpace hW]
+
 /-- The quantization at `x` only depends on the frequency slice `ξ ↦ a (x, ξ)` of the coefficient
 at `x`. -/
 theorem quantizeSchwartzValue_congr_left {a b : E × E → V →L[ℂ] W} {x : E}
@@ -1001,6 +1008,11 @@ theorem continuous_quantizeSchwartzValue_coefficient (a : Symbol n V W m)
   continuous_quantizeSchwartzValue a.contDiff_coefficient.continuous
     (fun K hK ↦ (a.exists_bound_coefficient K hK).imp fun _ hC ↦ hC.2) u
 
+/-- The quantization `Op(a) u` of a symbol on a Schwartz function is locally integrable. -/
+theorem locallyIntegrable_quantizeSchwartzValue_coefficient (a : Symbol n V W m)
+    (u : 𝓢(CoordinateSpace n, V)) : LocallyIntegrable (quantizeSchwartzValue a.coefficient u) :=
+  (a.continuous_quantizeSchwartzValue_coefficient u).locallyIntegrable
+
 /-- The quantization of a symbol is additive over finite sums of inputs. -/
 theorem quantizeSchwartzValue_sum_right {ι : Type*} (a : Symbol n V W m) (s : Finset ι)
     (u : ι → 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
@@ -1022,6 +1034,16 @@ theorem quantizeSchwartzValue_coefficient_add {m' : ℝ} (b : Symbol n V W m) (c
   obtain ⟨C, -, hC⟩ := b.exists_bound_coefficient_slice x
   obtain ⟨C', -, hC'⟩ := c.exists_bound_coefficient_slice x
   exact quantizeSchwartzValue_add_left (b.continuous_coefficient_slice x).aestronglyMeasurable hC
+    (c.continuous_coefficient_slice x).aestronglyMeasurable hC' u
+
+/-- The quantization is subtractive in the symbol, also for symbols of different orders. -/
+theorem quantizeSchwartzValue_coefficient_sub {m' : ℝ} (b : Symbol n V W m) (c : Symbol n V W m')
+    (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
+    quantizeSchwartzValue (b.coefficient - c.coefficient) u x =
+      quantizeSchwartzValue b.coefficient u x - quantizeSchwartzValue c.coefficient u x := by
+  obtain ⟨C, -, hC⟩ := b.exists_bound_coefficient_slice x
+  obtain ⟨C', -, hC'⟩ := c.exists_bound_coefficient_slice x
+  exact quantizeSchwartzValue_sub_left (b.continuous_coefficient_slice x).aestronglyMeasurable hC
     (c.continuous_coefficient_slice x).aestronglyMeasurable hC' u
 
 /-- The quantization is additive over finite sums of symbols. -/

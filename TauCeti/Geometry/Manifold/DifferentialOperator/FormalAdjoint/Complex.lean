@@ -25,6 +25,15 @@ preserves them: the imaginary part of `⟪s, r⟫_ℂ` is `-⟪s, i r⟫`, and `
 * `LinearMap.IsFormalAdjoint.integral_complexInnerSection_eq`: if `Q` is a formal adjoint of `P`
   for the real inner products, then `∫ ⟪P a, b⟫_ℂ dμ = ∫ ⟪a, Q b⟫_ℂ dμ` for compactly supported
   sections `a` and `b`.
+* `LinearMap.IsFormalAdjoint.integral_complexInnerSection_self_eq_ofReal`: for a formally
+  self-adjoint `P` and fibre inner products invariant under multiplication by `i`, the integral of
+  `⟪s, P s⟫_ℂ` over a compactly supported section `s` is the real number `∫ ⟪s, P s⟫ dμ`.
+* `LinearMap.isFormalAdjoint_iff_forall_integral_complexInnerSection_eq`: on a compact manifold
+  the converse holds, so formal adjunction of complex-linear operators may be checked on the
+  complex pairings.
+* `LinearMap.isFormalAdjoint_iff_forall_integral_inner_eq`: for fibres with Hermitian inner
+  products whose real parts are smooth Riemannian metrics, on a compact manifold, formal adjunction
+  for the real parts is the adjoint identity for the Hermitian inner products themselves.
 -/
 
 public section
@@ -62,31 +71,100 @@ theorem IsFormalAdjoint.integral_complexInnerSection_eq [MeasurableSpace M]
     (hb : IsCompact b.tsupport) :
     ∫ x, ContMDiffSection.complexInnerSection (P a) b x ∂μ =
       ∫ x, ContMDiffSection.complexInnerSection a (Q b) x ∂μ := by
-  have hb' : IsCompact (Complex.I • b).tsupport := by
-    rwa [ContMDiffSection.tsupport_smul_of_normedAlgebra _ _ Complex.I_ne_zero]
-  -- The real pairings are continuous with compact support, hence integrable.
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
-    (V := V)
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F')
-    (V := W)
-  have hP' (x : M) : ContMDiffSection.complexInnerSection (P a) b x =
-      (⟪P a x, b x⟫ : ℂ) - Complex.I * (⟪P a x, (Complex.I • b) x⟫ : ℂ) := by
-    rw [ContMDiffSection.complexInnerSection_apply, TauCeti.extendRCLike_innerₗ_apply,
-      ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply]
-  have hQ' (x : M) : ContMDiffSection.complexInnerSection a (Q b) x =
-      (⟪a x, Q b x⟫ : ℂ) - Complex.I * (⟪a x, Q (Complex.I • b) x⟫ : ℂ) := by
-    rw [ContMDiffSection.complexInnerSection_apply, TauCeti.extendRCLike_innerₗ_apply, map_smul,
-      ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply]
-  simp only [hP', hQ']
-  rw [integral_sub (ContMDiffSection.integrable_inner (Or.inr hb)).ofReal
-      ((ContMDiffSection.integrable_inner (Or.inr hb')).ofReal.const_mul _),
-    integral_sub (ContMDiffSection.integrable_inner (Or.inl ha)).ofReal
-      ((ContMDiffSection.integrable_inner (Or.inl ha)).ofReal.const_mul _),
-    integral_const_mul, integral_const_mul, integral_complex_ofReal, integral_complex_ofReal,
-    integral_complex_ofReal, integral_complex_ofReal]
+  -- The real and imaginary parts of the complex pairings are the real pairings `⟪·, ·⟫` and
+  -- `-⟪·, i ·⟫`, whose integrals agree by formal adjunction.
   have h₁ := hPQ.integral_inner_eq (s := a) (t := b) (Or.inl ha)
   have h₂ := hPQ.integral_inner_eq (s := a) (t := Complex.I • b) (Or.inl ha)
-  simp only [LinearMap.coe_restrictScalars] at h₁ h₂
-  rw [h₁, h₂]
+  simp only [LinearMap.coe_restrictScalars, map_smul, ContMDiffSection.coe_smul_of_normedAlgebra,
+    Pi.smul_apply] at h₁ h₂
+  have hl := ContMDiffSection.integrable_complexInnerSection (μ := μ) (s := P a) (Or.inr hb)
+  have hr := ContMDiffSection.integrable_complexInnerSection (μ := μ) (r := Q b) (Or.inl ha)
+  apply Complex.ext
+  · rw [ContMDiffSection.re_integral_complexInnerSection (.inr hb),
+      ContMDiffSection.re_integral_complexInnerSection (.inl ha)]
+    simpa using h₁
+  · rw [← RCLike.im_to_complex, ← integral_im hl, ← RCLike.im_to_complex, ← integral_im hr]
+    simpa [TauCeti.extendRCLike_innerₗ_apply, integral_neg] using h₂
+
+/-- **The complex pairing of a formally self-adjoint operator is real.** Let `P` be a
+complex-linear operator on the sections of `V` that is its own formal adjoint for the real inner
+products, and suppose that multiplication by `i` preserves these inner products, so that the
+complex pairings `⟪v, w⟫_ℂ = ⟪v, w⟫ - i ⟪v, i w⟫` are Hermitian. Then for a compactly supported
+section `s` the integral of `⟪s, P s⟫_ℂ` is the real number `∫ ⟪s, P s⟫ dμ`. -/
+theorem IsFormalAdjoint.integral_complexInnerSection_self_eq_ofReal [MeasurableSpace M]
+    [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    (hV : ∀ x (v w : V x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, V⟯}
+    (hP : (P.restrictScalars ℝ).IsFormalAdjoint (P.restrictScalars ℝ) μ)
+    {s : Cₛ^∞⟮I; F, V⟯} (hs : IsCompact s.tsupport) :
+    ∫ x, ContMDiffSection.complexInnerSection s (P s) x ∂μ = ((∫ x, ⟪s x, P s x⟫ ∂μ : ℝ) : ℂ) := by
+  have hint := ContMDiffSection.integrable_complexInnerSection (μ := μ) (r := P s) (Or.inl hs)
+  -- Pointwise `⟪P s, s⟫_ℂ` is the conjugate of `⟪s, P s⟫_ℂ`, and the two integrals agree by formal
+  -- self-adjointness, so the integral is its own conjugate.
+  have hconj : (starRingEnd ℂ) (∫ x, ContMDiffSection.complexInnerSection s (P s) x ∂μ) =
+      ∫ x, ContMDiffSection.complexInnerSection s (P s) x ∂μ := by
+    rw [← integral_conj, ← hP.integral_complexInnerSection_eq hs hs]
+    simp only [ContMDiffSection.complexInnerSection_apply, TauCeti.conj_extendRCLike_innerₗ (hV _)]
+  rw [← Complex.conj_eq_iff_re.1 hconj, ← RCLike.re_to_complex, ← integral_re hint]
+  simp [ContMDiffSection.complexInnerSection_apply]
+
+/-- **Formal adjoints on a compact manifold through the complex pairings.** On a compact manifold,
+for a measure finite on compact sets, a complex-linear operator `Q` is a formal adjoint of a
+complex-linear operator `P` for the real inner products exactly when
+`∫ ⟪P a, b⟫_ℂ dμ = ∫ ⟪a, Q b⟫_ℂ dμ` for all smooth sections `a` and `b`, for the complex pairings
+(`ContMDiffSection.complexInnerSection`). -/
+theorem isFormalAdjoint_iff_forall_integral_complexInnerSection_eq [MeasurableSpace M]
+    [OpensMeasurableSpace M] [CompactSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', W⟯} {Q : Cₛ^∞⟮I; F', W⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, V⟯} :
+    (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ ↔
+      ∀ a b, ∫ x, ContMDiffSection.complexInnerSection (P a) b x ∂μ =
+        ∫ x, ContMDiffSection.complexInnerSection a (Q b) x ∂μ := by
+  refine ⟨fun h a b ↦ h.integral_complexInnerSection_eq
+    (ContMDiffSection.isClosed_tsupport a).isCompact
+    (ContMDiffSection.isClosed_tsupport b).isCompact,
+    fun h ↦ isFormalAdjoint_iff.2 fun a b _ ↦ ?_⟩
+  -- The real inner products are the real parts of the complex pairings.
+  have h' := congrArg Complex.re (h a b)
+  rwa [ContMDiffSection.re_integral_complexInnerSection
+      (.inl (ContMDiffSection.isClosed_tsupport _).isCompact),
+    ContMDiffSection.re_integral_complexInnerSection
+      (.inl (ContMDiffSection.isClosed_tsupport _).isCompact)] at h'
+
+section Hermitian
+
+open scoped InnerProductSpace
+
+variable {G : M → Type*} [TopologicalSpace (TotalSpace F G)] [∀ x, NormedAddCommGroup (G x)]
+  [∀ x, InnerProductSpace ℂ (G x)] [FiberBundle F G] [VectorBundle ℝ F G] [VectorBundle ℂ F G]
+  {G' : M → Type*} [TopologicalSpace (TotalSpace F' G')] [∀ x, NormedAddCommGroup (G' x)]
+  [∀ x, InnerProductSpace ℂ (G' x)] [FiberBundle F' G'] [VectorBundle ℝ F' G']
+  [VectorBundle ℂ F' G']
+
+/-- **Formal adjoints for Hermitian metrics.** Let the fibres of `G` and `G'` carry Hermitian inner
+products whose real parts `Re ⟪·, ·⟫_ℂ` (`InnerProductSpace.rclikeToReal`) are smooth Riemannian
+metrics. On a compact manifold, for a measure finite on compact sets, a complex-linear operator `Q`
+is a formal adjoint of a complex-linear operator `P` for the real parts of the Hermitian metrics
+exactly when `∫ ⟪P a, b⟫_ℂ dμ = ∫ ⟪a, Q b⟫_ℂ dμ` for all smooth sections `a` and `b`. -/
+theorem isFormalAdjoint_iff_forall_integral_inner_eq [MeasurableSpace M]
+    [OpensMeasurableSpace M] [CompactSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    (hG : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+      IsContMDiffRiemannianBundle I ∞ F G)
+    (hG' : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
+      IsContMDiffRiemannianBundle I ∞ F' G')
+    {P : Cₛ^∞⟮I; F, G⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', G'⟯} {Q : Cₛ^∞⟮I; F', G'⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, G⟯} :
+    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
+    (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ ↔
+      ∀ a b, ∫ x, ⟪P a x, b x⟫_ℂ ∂μ = ∫ x, ⟪a x, Q b x⟫_ℂ ∂μ := by
+  -- Put the real fibre metrics `Re ⟪·, ·⟫_ℂ` in scope so that `hG` and `hG'` can be used as
+  -- instances.
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G x)
+  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (G' x)
+  have : IsContMDiffRiemannianBundle I ∞ F G := hG
+  have : IsContMDiffRiemannianBundle I ∞ F' G' := hG'
+  rw [isFormalAdjoint_iff_forall_integral_complexInnerSection_eq]
+  simp only [ContMDiffSection.complexInnerSection_apply, TauCeti.extendRCLike_innerₗ_eq_inner]
+
+end Hermitian
 
 end LinearMap

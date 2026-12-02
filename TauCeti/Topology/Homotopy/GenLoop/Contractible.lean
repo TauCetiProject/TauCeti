@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Topology.Homotopy.Contractible
 public import Mathlib.Topology.Homotopy.HomotopyGroup
+public import TauCeti.Topology.Homotopy.GenLoop.Homeomorph
 
 /-!
 # Contractible spaces of generalized loops
@@ -18,7 +19,7 @@ compact-open topology (`GenLoop.contractibleSpace_of_homotopyRel`). The basepoin
 during the contraction: a homotopy that merely contracts `E` would move the loops off `e`.
 
 A real topological vector space contracts onto any of its points along straight lines, which fix
-that point, so its spaces of generalized loops are contractible.
+that point, so its spaces of generalized loops are contractible, and so is its loop space `Ω E e`.
 
 ## Main declarations
 
@@ -26,6 +27,7 @@ that point, so its spaces of generalized loops are contractible.
   is homotopic to the constant map at `e` relative to `{e}`.
 * The instance `GenLoop.contractibleSpace_of_module`: `Ω^ N E e` is contractible for a real
   topological vector space `E`.
+* The instance `GenLoop.contractibleSpace_loopSpace_of_module`: so is the loop space `Ω E e`.
 -/
 
 public section
@@ -69,5 +71,10 @@ instance contractibleSpace_of_module : ContractibleSpace (Ω^ N E e) :=
       prop' := fun t z hz => by
         rw [Set.mem_singleton_iff] at hz
         simp [hz, ← add_smul] }
+
+/-- The loops in a real topological vector space are contractible: they are the generalized loops
+indexed by a singleton. -/
+instance contractibleSpace_loopSpace_of_module : ContractibleSpace (Ω E e) :=
+  (homeomorphOfUnique (Fin 1)).symm.contractibleSpace
 
 end GenLoop

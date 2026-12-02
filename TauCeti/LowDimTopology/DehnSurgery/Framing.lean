@@ -114,8 +114,7 @@ theorem coord_torusCurveClass (p q : ℤ) :
   have hE : (ofHomeomorph e).basis.equivFun (torusCurveClass e p q) = ![p, q] :=
     (congrArg (· (torusCurveClass e p q))
       (Module.Basis.equivFun_ofEquivFun (circleProdFirstHomologyEquiv e))).trans
-      ((congrArg (circleProdFirstHomologyEquiv e) (torusCurveClass_def e p q)).trans
-        (circleProdFirstHomologyEquiv_torusCurve e p q))
+      (circleProdFirstHomologyEquiv_singularHomologyMap_torusClass e p q)
   rw [← LinearEquiv.eq_symm_apply, coord_symm_apply]
   apply (ofHomeomorph e).basis.equivFun.injective
   rw [hE]

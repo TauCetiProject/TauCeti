@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.LinearPMap
-public import Mathlib.Tactic.Module
 
 /-!
 # Scalar shifts of partial linear maps
 
 For a partial linear map `A`, subtracting the scalar operator `omega I` leaves its domain
 unchanged.  This file develops the generic construction and its basic normalization API.
+The base ring `R` is any ring, and `omega` ranges over any scalars `S` acting on `X` by
+`R`-linear maps (`SMulCommClass R S X`), for instance `R` itself when it is commutative.
 
 ## Main results
 
@@ -29,31 +30,36 @@ public section
 
 namespace LinearPMap
 
-variable {R X : Type*} [CommRing R] [AddCommGroup X] [Module R X]
+variable {R S X : Type*} [Ring R] [AddCommGroup X] [Module R X]
+
+section DistribSMul
+
+variable [DistribSMul S X] [SMulCommClass R S X]
 
 /-- Subtract the scalar operator `omega I` from an unbounded operator `A`, without changing its
-domain. -/
-def subScalar (A : X →ₗ.[R] X) (omega : R) : X →ₗ.[R] X :=
-  (-omega • (LinearMap.id : X →ₗ[R] X)) +ᵥ A
+domain. The scalar `omega` may lie in any type acting distributively on `X` compatibly with the
+`R`-action. -/
+def subScalar (A : X →ₗ.[R] X) (omega : S) : X →ₗ.[R] X :=
+  -(omega • (LinearMap.id : X →ₗ[R] X)) +ᵥ A
 
 /-- A scalar shift does not change the domain of an unbounded operator. -/
 @[simp]
-theorem subScalar_domain (A : X →ₗ.[R] X) (omega : R) :
-    (subScalar A omega).domain = A.domain := by
-  exact LinearPMap.vadd_domain _ _
+theorem subScalar_domain (A : X →ₗ.[R] X) (omega : S) :
+    (subScalar A omega).domain = A.domain :=
+  LinearPMap.vadd_domain _ _
 
 /-- Pointwise evaluation of the shifted operator `A - omega I`. -/
 @[simp]
-theorem subScalar_apply (A : X →ₗ.[R] X) (omega : R) (x : (subScalar A omega).domain) :
+theorem subScalar_apply (A : X →ₗ.[R] X) (omega : S) (x : (subScalar A omega).domain) :
     subScalar A omega x =
       A ⟨x, (subScalar_domain A omega) ▸ x.property⟩ - omega • (x : X) := by
   -- Unfold the domain-preserving `VAdd` so both sides use its definitionally equal subtype.
-  change (-omega) • (x : X) + A x = A x - omega • (x : X)
-  module
+  change -(omega • (x : X)) + A x = A x - omega • (x : X)
+  exact neg_add_eq_sub _ _
 
 /-- The kernel of `A - omega I` consists of the vectors `x` of the domain of `A` with
 `A x = omega • x`. -/
-theorem mem_ker_subScalar_iff {A : X →ₗ.[R] X} {omega : R} {x : X} :
+theorem mem_ker_subScalar_iff {A : X →ₗ.[R] X} {omega : S} {x : X} :
     x ∈ (subScalar A omega).ker ↔ ∃ hx : x ∈ A.domain, A ⟨x, hx⟩ = omega • x := by
   rw [mem_ker_iff]
   constructor
@@ -65,38 +71,45 @@ theorem mem_ker_subScalar_iff {A : X →ₗ.[R] X} {omega : R} {x : X} :
     rw [subScalar_apply, sub_eq_zero]
     exact hAx
 
-/-- The zero scalar shift is the original operator. -/
-@[simp]
-theorem subScalar_zero (A : X →ₗ.[R] X) : subScalar A 0 = A := by
-  simp [subScalar]
-
-/-- Successive scalar shifts add their parameters. -/
-@[simp]
-theorem subScalar_subScalar (A : X →ₗ.[R] X) (omega mu : R) :
-    subScalar (subScalar A omega) mu = subScalar A (omega + mu) := by
-  apply LinearPMap.ext (by simp)
-  intro x hx hy
-  simp only [subScalar_apply]
-  module
-
 /-- A globally defined linear summand and a scalar shift commute: adding the map to `A` and then
 subtracting `omega I` gives the same operator either way round. -/
 @[simp]
-theorem vadd_subScalar {A : X →ₗ.[R] X} (f : X →ₗ[R] X) (omega : R) :
+theorem vadd_subScalar {A : X →ₗ.[R] X} (f : X →ₗ[R] X) (omega : S) :
     f +ᵥ subScalar A omega = subScalar (f +ᵥ A) omega := by
   refine LinearPMap.ext rfl fun x hf hg => ?_
   rw [vadd_apply, subScalar_apply, subScalar_apply, vadd_apply]
-  module
+  exact (add_sub_assoc _ _ _).symm
 
 /-- A scalar shift of a globally defined linear perturbation absorbs into the perturbing map.
 This is the form in which the domain of a shifted perturbation is visibly the domain of `A`. -/
 @[simp]
-theorem subScalar_vadd {A : X →ₗ.[R] X} (f : X →ₗ[R] X) (omega : R) :
+theorem subScalar_vadd {A : X →ₗ.[R] X} (f : X →ₗ[R] X) (omega : S) :
     subScalar (f +ᵥ A) omega = (f - omega • LinearMap.id) +ᵥ A := by
   refine LinearPMap.ext rfl fun x hf hg => ?_
   rw [subScalar_apply, vadd_apply, vadd_apply,
     LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply]
-  module
+  exact add_sub_right_comm _ _ _
+
+end DistribSMul
+
+section Semiring
+
+variable [Semiring S] [Module S X] [SMulCommClass R S X]
+
+/-- The zero scalar shift is the original operator. -/
+@[simp]
+theorem subScalar_zero (A : X →ₗ.[R] X) : subScalar A (0 : S) = A := by
+  simp [subScalar]
+
+/-- Successive scalar shifts add their parameters. -/
+@[simp]
+theorem subScalar_subScalar (A : X →ₗ.[R] X) (omega mu : S) :
+    subScalar (subScalar A omega) mu = subScalar A (omega + mu) := by
+  apply LinearPMap.ext (by simp)
+  intro x hx hy
+  simp only [subScalar_apply, add_smul, sub_sub]
+
+end Semiring
 
 end LinearPMap
 

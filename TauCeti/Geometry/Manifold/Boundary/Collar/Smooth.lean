@@ -37,6 +37,8 @@ real interval `[0, 1)` (`TauCeti.SmoothCollar.isCollar`).
 * `TauCeti.SmoothCollar`: a `C^k` smooth collar of a manifold modeled on `EuclideanHalfSpace`.
 * `TauCeti.SmoothCollar.opensRange`: its image, an open neighbourhood of the boundary.
 * `TauCeti.SmoothCollar.diffeomorphOpensRange`: the collar as a diffeomorphism onto its image.
+* `TauCeti.SmoothCollar.opensRangeCongr`: the diffeomorphism between the images of two collars
+  induced by a diffeomorphism of the boundaries, preserving depth.
 * `TauCeti.SmoothCollar.reparam`: the collar precomposed with `id × ψ` for an injective local
   diffeomorphism `ψ` of `[0, 1)` fixing `0`.
 * `TauCeti.SmoothCollar.ofIsEmpty`: the empty collar of a manifold with empty boundary.
@@ -47,6 +49,8 @@ real interval `[0, 1)` (`TauCeti.SmoothCollar.isCollar`).
 * `TauCeti.SmoothCollar.contMDiff_subtypeVal_boundary`: the boundary inclusion is `C^k`
   from the given collar, without a global ambient-manifold regularity assumption.
 * `TauCeti.SmoothCollar.boundary_subset_range`: its image contains the boundary.
+* `TauCeti.SmoothCollar.apply_mem_of_isClopen`: a smooth collar keeps the depth segment over a
+  boundary point inside every clopen set containing that point.
 * `TauCeti.SmoothCollar.isCollar`: a smooth collar is a topological collar of the boundary
   inclusion.
 
@@ -198,6 +202,51 @@ theorem diffeomorphOpensRange_symm_apply_boundary (x : ↥((𝓡∂ (n + 1)).bou
       (x, normalIioOpensZero one_pos) :=
   c.diffeomorphOpensRange.symm_apply_eq.2 (Subtype.ext (by simp))
 
+section Comparison
+
+variable {N : Type*} [TopologicalSpace N] [ChartedSpace (EuclideanHalfSpace (n + 1)) N]
+  (d : SmoothCollar n k N)
+  (e : (𝓡∂ (n + 1)).boundary M ≃ₘ^k⟮𝓡 n, 𝓡 n⟯ (𝓡∂ (n + 1)).boundary N)
+
+/-- The prescribed boundary diffeomorphism identifies the two original collar images,
+preserving inward depth. -/
+def opensRangeCongr : c.opensRange ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ d.opensRange :=
+  c.diffeomorphOpensRange.symm.trans
+    ((e.prodCongr (Diffeomorph.refl (𝓡∂ 1) (normalIioOpens 1) k)).trans d.diffeomorphOpensRange)
+
+/-- In collar coordinates, the comparison changes the boundary point and keeps the depth. -/
+@[simp] theorem coe_opensRangeCongr_apply_collar
+    (p : (𝓡∂ (n + 1)).boundary M × normalIioOpens 1) :
+    (c.opensRangeCongr d e (c.diffeomorphOpensRange p) : N) = d (e p.1, p.2) := by
+  simp only [opensRangeCongr, Diffeomorph.coe_trans, Function.comp_apply,
+    Diffeomorph.symm_apply_apply, Diffeomorph.coe_prodCongr, Diffeomorph.coe_refl, Prod.map_apply',
+    id_eq, coe_diffeomorphOpensRange_apply]
+
+/-- The comparison extends the prescribed identification on the boundary. -/
+@[simp] theorem coe_opensRangeCongr_apply_boundary (x : (𝓡∂ (n + 1)).boundary M) :
+    (c.opensRangeCongr d e ⟨x, c.mem_opensRange.2 ⟨_, c.apply_zero x⟩⟩ : N) =
+      (e x : N) := by
+  have hx : c.diffeomorphOpensRange (x, normalIioOpensZero one_pos) =
+      ⟨x, c.mem_opensRange.2 ⟨_, c.apply_zero x⟩⟩ := Subtype.ext (by simp)
+  rw [← hx, coe_opensRangeCongr_apply_collar, d.apply_zero]
+
+/-- The inverse comparison is induced by the inverse boundary diffeomorphism. -/
+@[simp] theorem opensRangeCongr_symm :
+    (c.opensRangeCongr d e).symm = d.opensRangeCongr c e.symm := by
+  ext y
+  simp only [opensRangeCongr, Diffeomorph.symm_trans', Diffeomorph.symm_refl,
+    Diffeomorph.prodCongr_symm, Diffeomorph.coe_trans, Function.comp_apply]
+  rfl
+
+/-- The comparison induced by the identity of the boundary is the identity. -/
+@[simp] theorem opensRangeCongr_refl :
+    c.opensRangeCongr c (Diffeomorph.refl (𝓡 n) ((𝓡∂ (n + 1)).boundary M) k) =
+      Diffeomorph.refl (𝓡∂ (n + 1)) c.opensRange k := by
+  ext y
+  simp [opensRangeCongr]
+
+end Comparison
+
 /-- A point of `∂M × [0, 1)` is sent to the boundary exactly when its depth is zero. -/
 @[simp]
 theorem apply_mem_boundary_iff (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :
@@ -207,6 +256,14 @@ theorem apply_mem_boundary_iff (p : ↥((𝓡∂ (n + 1)).boundary M) × normalI
   · obtain ⟨x, t⟩ := p
     obtain rfl : t = normalIioOpensZero one_pos := h
     simp
+
+/-- A smooth collar sends the depth segment over a boundary point into every clopen set
+containing that point: the segment is connected and starts at the point. -/
+theorem apply_mem_of_isClopen {S : Set M} (hS : IsClopen S) {x : ↥((𝓡∂ (n + 1)).boundary M)}
+    (hx : (x : M) ∈ S) (t : normalIioOpens 1) : c (x, t) ∈ S := by
+  have hpre : IsClopen ((fun s ↦ c (x, s)) ⁻¹' S) :=
+    hS.preimage (c.continuous.comp (Continuous.prodMk_right x))
+  exact eq_univ_iff_forall.1 (hpre.eq_univ ⟨normalIioOpensZero one_pos, by simpa using hx⟩) t
 
 /-- **A smooth collar is a topological collar** of the boundary inclusion, once its depth
 parameter is read as the real interval `[0, 1)` through `homeomorphNormalIioOpens`. -/

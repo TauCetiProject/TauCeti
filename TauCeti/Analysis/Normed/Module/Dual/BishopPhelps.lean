@@ -12,8 +12,8 @@ import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Normed.Module.Convex
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Analysis.Normed.Module.Dual.Basic
+import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.Topology.MetricSpace.Ekeland
 
 /-!
@@ -125,14 +125,10 @@ theorem exists_pos_norm_sub_ofReal_smul_le (f h : StrongDual 𝕜 E) {k : ℝ} (
     simpa [Real.norm_eq_abs] using hker y y.property
   -- `F - F₁` vanishes on `ker H`, so it is a real multiple of `H`.
   obtain ⟨c, hc⟩ : ∃ c : ℝ, ∀ x, F x - F₁ x = c * H x := by
-    have hle : ⨅ _ : Unit, LinearMap.ker (H : E →ₗ[ℝ] ℝ) ≤
-        LinearMap.ker ((F - F₁ : StrongDual ℝ E) : E →ₗ[ℝ] ℝ) := by
-      rw [iInf_const]
-      intro y hy
-      simpa [sub_eq_zero] using (hF₁ ⟨y, hy⟩).symm
-    have hmem := mem_span_of_iInf_ker_le_ker hle
-    rw [range_const, Submodule.mem_span_singleton] at hmem
-    obtain ⟨c, hc⟩ := hmem
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp
+      (Module.Dual.mem_span_singleton_of_ker_le_ker (f := (H : E →ₗ[ℝ] ℝ))
+        (g := ((F - F₁ : StrongDual ℝ E) : E →ₗ[ℝ] ℝ)) fun y hy ↦ by
+          simpa [sub_eq_zero] using (hF₁ ⟨y, hy⟩).symm)
     exact ⟨c, fun x ↦ by simpa using (LinearMap.congr_fun hc x).symm⟩
   -- Testing at a point of the open cone shows `c > 0`.
   obtain ⟨x₀, hx₀⟩ := (f.exists_mul_norm_lt_re_apply_iff hkf).2

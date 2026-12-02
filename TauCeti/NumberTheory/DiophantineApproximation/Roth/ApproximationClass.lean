@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.Height.NumberField
-public import TauCeti.Algebra.Order.Antidiag.FinsuppEquiv
+public import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
 
 /-!
 # Approximation classes

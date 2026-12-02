@@ -9,10 +9,10 @@ public import Mathlib.CategoryTheory.Functor.ReflectsIso.Limits
 public import Mathlib.CategoryTheory.Sites.Limits
 public import Mathlib.CategoryTheory.Sites.Point.Comap
 public import TauCeti.CategoryTheory.Limits.FinallySmall
-public import TauCeti.CategoryTheory.Sites.Point.Category
+public import TauCeti.CategoryTheory.Sites.Point.DirectImage
 
 /-!
-# Fibres and left exactness of pullback sheaves
+# Fibres of pullback and direct-image sheaves, and left exactness of pullback
 
 For a continuous functor `F : (C, J) ⥤ (D, K)` and points `Φ` of `(D, K)` and `Ψ` of `(C, J)` with
 `e : F ⋙ Φ.fiber ≅ Ψ.fiber`:
@@ -27,6 +27,13 @@ For a continuous functor `F : (C, J) ⥤ (D, K)` and points `Φ` of `(D, K)` and
   with Mathlib's `sheafFiberComapIso`.
 * `Functor.preservesFiniteLimits_sheafPullback_of_jointlyReflectIsomorphisms` deduces left
   exactness of `F.sheafPullback A J K` in an `AB5` category from a conservative family of points.
+
+The direct-image stalk map `Point.sheafPushforwardCompSheafFiber` of
+`TauCeti.CategoryTheory.Sites.Point.DirectImage` is defined for any natural fibre map
+`η : Ψ.fiber ⟶ F ⋙ Φ.fiber`. When `A` has products and direct image along `F` has a left adjoint,
+its value at `η = e.inv` is the inverse component of `Point.sheafPullbackCompSheafFiberIso`
+followed by the stalk of the adjunction counit
+(`Point.sheafPushforwardCompSheafFiber_app_eq_inv_app_comp_map_counit`).
 
 ## References
 
@@ -255,6 +262,49 @@ lemma sheafPullbackCompSheafFiberIso_eq_sheafFiberComapIso (e : F ⋙ Φ.fiber �
   rfl
 
 end Comap
+
+section DirectImage
+
+variable {C D : Type*} [Category* C] [Category* D] {J : GrothendieckTopology C}
+  {K : GrothendieckTopology D} (Φ : Point.{w} K) (F : C ⥤ D) {Ψ : Point.{w} J}
+  (A : Type*) [Category* A] [HasColimitsOfSize.{w, w} A] [F.IsContinuous J K]
+
+/-- When `A` has products, direct image along `F` has a left adjoint and the fibre map is the
+inverse of a comparison isomorphism `e : F ⋙ Φ.fiber ≅ Ψ.fiber`, the direct-image stalk map is the
+inverse component of `Point.sheafPullbackCompSheafFiberIso` at the direct image, followed by the
+stalk of the adjunction counit. -/
+theorem sheafPushforwardCompSheafFiber_app_eq_inv_app_comp_map_counit
+    [HasProducts.{w} A] [(F.sheafPushforwardContinuous A J K).IsRightAdjoint]
+    (e : F ⋙ Φ.fiber ≅ Ψ.fiber)
+    (S : Sheaf K A) :
+    (Φ.sheafPushforwardCompSheafFiber F e.inv A).app S =
+      (Φ.sheafPullbackCompSheafFiberIso F e A).inv.app
+        ((F.sheafPushforwardContinuous A J K).obj S) ≫
+          Φ.sheafFiber.map ((F.sheafAdjunctionContinuous A J K).counit.app S) := by
+  let adj := F.sheafAdjunctionContinuous A J K
+  refine Ψ.sheafFiber_hom_ext fun U y ↦ ?_
+  have h := congrArg (fun g ↦ g.hom.app (op U)) (adj.right_triangle_components S)
+  simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.id_hom,
+    NatTrans.comp_app, NatTrans.id_app, Functor.sheafPushforwardContinuous_map_hom_app] at h
+  -- The germ rule of `sheafPullbackCompSheafFiberIso` is stated with `Point.toPresheafFiber`,
+  -- which `Point.toSheafFiber_def` identifies with `Point.toSheafFiber`.
+  have hinv : Ψ.toSheafFiber U y ((F.sheafPushforwardContinuous A J K).obj S) ≫
+      (Φ.sheafPullbackCompSheafFiberIso F e A).inv.app
+        ((F.sheafPushforwardContinuous A J K).obj S) ≫ Φ.sheafFiber.map (adj.counit.app S) =
+      (adj.unit.app ((F.sheafPushforwardContinuous A J K).obj S)).hom.app (op U) ≫
+        Φ.toSheafFiber (F.obj U) (e.inv.app U y)
+          ((F.sheafPushforwardContinuous A J K ⋙ F.sheafPullback A J K).obj S) ≫
+            Φ.sheafFiber.map (adj.counit.app S) := by
+    rw [toSheafFiber_def, toSheafFiber_def]
+    exact Φ.toPresheafFiber_sheafPullbackCompSheafFiberIso_inv_app_assoc F e A _ U y _
+  rw [toSheafFiber_sheafPushforwardCompSheafFiber_app, hinv]
+  -- The unit and counit components compose through the sections of the direct image over `U`,
+  -- which are the sections of `S` over `F.obj U` only after unfolding the direct image, so the
+  -- triangle identity is applied as a term rather than by rewriting.
+  exact ((congrArg (_ ≫ ·) (Φ.toSheafFiber_naturality _ _ _)).trans
+    (((Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) h)).trans (Category.id_comp _))).symm
+
+end DirectImage
 
 end GrothendieckTopology.Point
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.PrincipalParts.Basic
+import Mathlib.LinearAlgebra.Quotient.Basic
 
 /-!
 # Naturality of principal parts
@@ -177,23 +178,50 @@ lemma mul_mem_stalkSubmodule_sub_principalDivisor {x : CodimensionOnePoint X}
   rw [coeff_sub_principalDivisor, Scheme.ord_mul (Units.ne_zero _) h0]
   omega
 
-/-- Multiplication by a nonzero rational function `g` on the local principal parts at `x`,
-`K(X) / 𝒪_X(D)_x → K(X) / 𝒪_X(D - div g)_x`. -/
-def principalPartMapOfMul (D : SchemeWeilDivisor X) (x : CodimensionOnePoint X) :
-    PrincipalPart D x →ₗ[X.presheaf.stalk (x : X)]
-      PrincipalPart (D - (WeilDivisor.OrderSystem.ofScheme X).principalDivisor g) x :=
-  Submodule.mapQ _ _
-    (LinearMap.mulLeft (X.presheaf.stalk (x : X))
-      ((Additive.toMul g : X.functionFieldˣ) : X.functionField))
-    fun _ hf ↦ mul_mem_stalkSubmodule_sub_principalDivisor g hf
+private lemma map_stalkSubmodule_mulLeft (D : SchemeWeilDivisor X)
+    (x : CodimensionOnePoint X) :
+    (stalkSubmodule D x).map
+        (Units.mulLeftLinearEquiv (X.presheaf.stalk (x : X)) X.functionField
+          (Additive.toMul g)).toLinearMap =
+      stalkSubmodule (D - (WeilDivisor.OrderSystem.ofScheme X).principalDivisor g) x := by
+  have hD : D - (WeilDivisor.OrderSystem.ofScheme X).principalDivisor g -
+      (WeilDivisor.OrderSystem.ofScheme X).principalDivisor (-g) = D := by
+    rw [WeilDivisor.OrderSystem.principalDivisor_neg]
+    abel
+  refine le_antisymm (Submodule.map_le_iff_le_comap.mpr fun f hf ↦ ?_) ?_
+  · simpa only [Submodule.mem_comap, LinearEquiv.coe_coe, Units.mulLeftLinearEquiv_apply] using
+      mul_mem_stalkSubmodule_sub_principalDivisor g hf
+  · rw [Submodule.map_equiv_eq_comap_symm]
+    intro f hf
+    simpa only [Submodule.mem_comap, LinearEquiv.coe_coe, Units.symm_mulLeftLinearEquiv_apply,
+      hD, toMul_neg] using mul_mem_stalkSubmodule_sub_principalDivisor (-g) hf
 
-/-- Multiplication by `g` sends the class of `f` to the class of `g * f`. -/
+/-- Multiplication by `g` identifies local principal parts for `D` and `D - div g`. -/
+def principalPartMulEquiv (D : SchemeWeilDivisor X) (x : CodimensionOnePoint X) :
+    PrincipalPart D x ≃ₗ[X.presheaf.stalk (x : X)]
+      PrincipalPart (D - (WeilDivisor.OrderSystem.ofScheme X).principalDivisor g) x :=
+  Submodule.Quotient.equiv _ _
+    ((Additive.toMul g).mulLeftLinearEquiv (X.presheaf.stalk (x : X)) X.functionField)
+    (map_stalkSubmodule_mulLeft g D x)
+
+/-- The forward equivalence sends the class of `f` to the class of `g * f`. -/
 @[simp]
-lemma principalPartMapOfMul_mk (D : SchemeWeilDivisor X) (x : CodimensionOnePoint X)
+lemma principalPartMulEquiv_mk (D : SchemeWeilDivisor X) (x : CodimensionOnePoint X)
     (f : X.functionField) :
-    principalPartMapOfMul g D x (Submodule.Quotient.mk f) =
-      Submodule.Quotient.mk (((Additive.toMul g : X.functionFieldˣ) : X.functionField) * f) :=
-  (Submodule.mapQ_apply (x := f) ..).trans (congrArg _ (LinearMap.mulLeft_apply ..))
+    principalPartMulEquiv g D x (Submodule.Quotient.mk f) =
+      Submodule.Quotient.mk (((Additive.toMul g : X.functionFieldˣ) : X.functionField) * f) := by
+  rw [principalPartMulEquiv, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
+    LinearEquiv.coe_coe, Units.mulLeftLinearEquiv_apply]
+
+/-- The inverse sends the class of `f` to the class of `g⁻¹ * f`. -/
+@[simp]
+lemma principalPartMulEquiv_symm_mk (D : SchemeWeilDivisor X) (x : CodimensionOnePoint X)
+    (f : X.functionField) :
+    (principalPartMulEquiv g D x).symm (Submodule.Quotient.mk f) =
+      Submodule.Quotient.mk (((Additive.toMul g : X.functionFieldˣ)⁻¹ : X.functionField) * f) := by
+  rw [principalPartMulEquiv, Submodule.Quotient.equiv_symm, Submodule.Quotient.equiv_apply,
+    Submodule.mapQ_apply, LinearEquiv.coe_coe, Units.symm_mulLeftLinearEquiv_apply,
+    Units.val_inv_eq_inv_val]
 
 /-- Multiplication by a nonzero rational function `g`, as a morphism of principal-parts sheaves
 `principalParts D ⟶ principalParts (D - div g)`. It is the map induced on the cokernels of the
@@ -202,14 +230,56 @@ principal-parts resolutions by `SchemeWeilDivisor.sheafMul`
 def principalPartsMul (D : SchemeWeilDivisor X) :
     principalParts D ⟶
       principalParts (D - (WeilDivisor.OrderSystem.ofScheme X).principalDivisor g) :=
-  principalPartsHomMk (principalPartMapOfMul g D)
+  principalPartsHomMk fun x ↦ (principalPartMulEquiv g D x).toLinearMap
 
 /-- Evaluation of the multiplication morphism is multiplication of local principal parts. -/
 @[simp]
 lemma principalPartsMul_app_apply (D : SchemeWeilDivisor X) (U : X.Opens)
     (s : Γ(principalParts D, U)) (x : {x : CodimensionOnePoint X // (x : X) ∈ U}) :
     principalPartsSectionsEquiv _ U ((principalPartsMul g D).app U s) x =
-      principalPartMapOfMul g D x.val (principalPartsSectionsEquiv D U s x) :=
+      principalPartMulEquiv g D x.val (principalPartsSectionsEquiv D U s x) :=
+  principalPartsHomMk_app_apply _ U s x
+
+/-- Multiplication by `g` is an isomorphism of principal-parts sheaves. -/
+def principalPartsMulIso (D : SchemeWeilDivisor X) :
+    principalParts D ≅
+      principalParts (D - (WeilDivisor.OrderSystem.ofScheme X).principalDivisor g) where
+  hom := principalPartsMul g D
+  inv := principalPartsHomMk fun x ↦ (principalPartMulEquiv g D x).symm.toLinearMap
+  hom_inv_id := by
+    refine Scheme.Modules.hom_ext _ _ fun U ↦ ?_
+    ext s
+    apply (principalPartsSectionsEquiv D U).injective
+    apply DFinsupp.ext
+    intro x
+    simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+      principalPartsHomMk_app_apply, principalPartsMul_app_apply,
+      LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply, Scheme.Modules.Hom.id_app,
+      ConcreteCategory.id_apply]
+  inv_hom_id := by
+    refine Scheme.Modules.hom_ext _ _ fun U ↦ ?_
+    ext s
+    apply (principalPartsSectionsEquiv _ U).injective
+    apply DFinsupp.ext
+    intro x
+    simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+      principalPartsHomMk_app_apply, principalPartsMul_app_apply,
+      LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, Scheme.Modules.Hom.id_app,
+      ConcreteCategory.id_apply]
+
+/-- The forward morphism of the principal-parts isomorphism is multiplication by `g`. -/
+@[simp]
+lemma principalPartsMulIso_hom (D : SchemeWeilDivisor X) :
+    (principalPartsMulIso g D).hom = principalPartsMul g D :=
+  (by rw [principalPartsMulIso])
+
+/-- The inverse acts on each local quotient by the inverse multiplication equivalence. -/
+@[simp]
+lemma principalPartsMulIso_inv_app_apply (D : SchemeWeilDivisor X) (U : X.Opens)
+    (s : Γ(principalParts (D - (WeilDivisor.OrderSystem.ofScheme X).principalDivisor g), U))
+    (x : {x : CodimensionOnePoint X // (x : X) ∈ U}) :
+    principalPartsSectionsEquiv D U ((principalPartsMulIso g D).inv.app U s) x =
+      (principalPartMulEquiv g D x.val).symm (principalPartsSectionsEquiv _ U s x) :=
   principalPartsHomMk_app_apply _ U s x
 
 /-- Taking principal parts commutes with multiplication by `g`. -/
@@ -226,7 +296,7 @@ lemma toPrincipalParts_principalPartsMul (D : SchemeWeilDivisor X) :
   have : Nonempty U := ⟨⟨x.val, x.property⟩⟩
   simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
     principalPartsMul_app_apply, toPrincipalParts_app_apply, principalPartAt_eq,
-    principalPartMapOfMul_mk, Scheme.rationalFunctionsEquiv_rationalFunctionsMul_app]
+    principalPartMulEquiv_mk, Scheme.rationalFunctionsEquiv_rationalFunctionsMul_app]
 
 end Mul
 

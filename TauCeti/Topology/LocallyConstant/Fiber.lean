@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.LocallyConstant.Basic
-public import Mathlib.Topology.Sets.Closeds
 public import Mathlib.Topology.Sets.Compacts
+public import TauCeti.Topology.LocallyConstant.Basic
+public import TauCeti.Topology.Sets.Clopens
 
 /-!
 # Fibers of a locally constant function as clopen sets
@@ -20,15 +20,23 @@ functions (`IsLocallyConstant.continuous_iff₂`) and for maps into a sigma spac
 corresponding summand (`IsLocallyConstant.continuous_iff_of_eq_sigmaMk`).
 
 This file also packages the fibers of `f : LocallyConstant X α` as elements of `Clopens X`
-(`LocallyConstant.fiberClopens`). Their underlying open sets `(f.fiberClopens a).toOpens` can
-index restrictions of sheaves, and they cover `X`. Their preimages under a continuous map `g` are
-the fibers of `f ∘ g` (`LocallyConstant.comap_toOpens_fiberClopens`).
+(`LocallyConstant.fiberClopens`). They are pairwise disjoint (`pairwise_disjoint_fiberClopens`),
+their underlying open sets `(f.fiberClopens a).toOpens` can index restrictions of sheaves and cover
+`X` (`iSup_toOpens_fiberClopens`), on a compact space the fibers over the finite range cover `X`
+(`finset_sup_fiberClopens`, and without compactness for any finite superset of the range via
+`finset_sup_fiberClopens_of_forall_mem`), and their preimages under a continuous map `g` are the
+fibers of `f ∘ g` (`LocallyConstant.comap_toOpens_fiberClopens`,
+`LocallyConstant.preimage_fiberClopens`).
 
 When `f` takes a constant value `b₀` off a compact set, its fibers over the other values are compact
 open, and `IsLocallyConstant.fiberCompactOpens` packages them as pairwise disjoint elements of
 `CompactOpens X`. A compact open set `K ⊆ X × Y` whose slice at `x` is `π (f x)`, with `π b₀ = ⊥`,
 is then the union of the rectangles over these fibers
 (`IsLocallyConstant.mem_iff_exists_fiberCompactOpens`).
+
+Locally constant functions on two spaces whose images cover `X` glue to a locally constant function
+on `X` when each pair of fibers is cut out by a common open set
+(`LocallyConstant.exists_apply_eq_and_apply_eq_of_fibers`).
 -/
 
 public section
@@ -152,10 +160,34 @@ theorem toClopens_fiberCompactOpens [T2Space X] (f : LocallyConstant X α) {s : 
   Clopens.ext (by rw [CompactOpens.coe_toClopens, IsLocallyConstant.coe_fiberCompactOpens _ _ _ ha,
     toFun_eq_coe, coe_fiberClopens])
 
+/-- Distinct fibers of a locally constant function are disjoint clopen sets. -/
+theorem pairwise_disjoint_fiberClopens (f : LocallyConstant X α) :
+    Pairwise (Function.onFun Disjoint f.fiberClopens) := by
+  intro a b hab
+  dsimp only [Function.onFun]
+  rw [← Clopens.coe_disjoint, Set.disjoint_left]
+  intro x hxa hxb
+  exact hab ((mem_fiberClopens.1 hxa).symm.trans (mem_fiberClopens.1 hxb))
+
 /-- The fibers of a locally constant function, as open sets, cover its domain. -/
 theorem iSup_toOpens_fiberClopens (f : LocallyConstant X α) :
     ⨆ a, (f.fiberClopens a).toOpens = ⊤ :=
   top_unique fun x _ ↦ Opens.mem_iSup.2 ⟨f x, mem_fiberClopens.2 rfl⟩
+
+/-- If a finite set `s` contains every value of a locally constant function `f`, then the fibers
+over `s` cover the domain. -/
+theorem finset_sup_fiberClopens_of_forall_mem (f : LocallyConstant X α) {s : Finset α}
+    (hs : ∀ x, f x ∈ s) :
+    s.sup f.fiberClopens = ⊤ := by
+  apply Clopens.ext
+  rw [Clopens.coe_finset_sup, Clopens.coe_top]
+  exact Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion₂.2 ⟨f x, hs x, mem_fiberClopens.2 rfl⟩
+
+/-- On a compact space, the fibers over the finite range of a locally constant function cover the
+whole space. -/
+theorem finset_sup_fiberClopens [CompactSpace X] (f : LocallyConstant X α) :
+    f.range_finite.toFinset.sup f.fiberClopens = ⊤ :=
+  f.finset_sup_fiberClopens_of_forall_mem fun x ↦ f.range_finite.mem_toFinset.2 ⟨x, rfl⟩
 
 /-- The preimage under a continuous map `g` of the fiber of `f` over `a` is the fiber of `f ∘ g`
 over `a`. -/
@@ -163,5 +195,34 @@ theorem comap_toOpens_fiberClopens {Y : Type*} [TopologicalSpace Y] (g : C(Y, X)
     (f : LocallyConstant X α) (a : α) :
     Opens.comap g (f.fiberClopens a).toOpens = ((f.comap g).fiberClopens a).toOpens :=
   Opens.ext (by ext; simp)
+
+/-- The clopen preimage under a continuous map `g` of the fiber of `f` over `a` is the fiber of
+`f ∘ g` over `a`. -/
+@[simp]
+theorem preimage_fiberClopens {Y : Type*} [TopologicalSpace Y] (g : C(Y, X))
+    (f : LocallyConstant X α) (a : α) :
+    Clopens.comap g (f.fiberClopens a) = (f.comap g).fiberClopens a :=
+  Clopens.ext (by ext; simp)
+
+/-- If the images of `f₁ : X₁ → X` and `f₂ : X₂ → X` cover `X`, then locally constant functions
+`x` on `X₁` and `y` on `X₂` glue to a locally constant function on `X` provided every fiber pair
+`(x ⁻¹' {c}, y ⁻¹' {c})` is the preimage of a single open set `W ⊆ X`. -/
+theorem exists_apply_eq_and_apply_eq_of_fibers {X₁ X₂ : Type*}
+    [TopologicalSpace X₁] [TopologicalSpace X₂]
+    {f₁ : X₁ → X} {f₂ : X₂ → X} (hcover : ∀ p : X, p ∈ Set.range f₁ ∨ p ∈ Set.range f₂)
+    (x : LocallyConstant X₁ α) (y : LocallyConstant X₂ α)
+    (hfiber : ∀ c : α, ∃ W : Set X, IsOpen W ∧ x ⁻¹' {c} = f₁ ⁻¹' W ∧ y ⁻¹' {c} = f₂ ⁻¹' W) :
+    ∃ f : LocallyConstant X α, (∀ p : X₁, f (f₁ p) = x p) ∧ ∀ p : X₂, f (f₂ p) = y p := by
+  choose W hW_open hWx hWy using hfiber
+  have hval : ∀ p : X, ∃ c : α, ∀ k : α, c = k ↔ p ∈ W k := fun p ↦ by
+    obtain ⟨p₁, rfl⟩ | ⟨p₂, rfl⟩ := hcover p
+    · exact ⟨x p₁, fun k ↦ Set.ext_iff.mp (hWx k) p₁⟩
+    · exact ⟨y p₂, fun k ↦ Set.ext_iff.mp (hWy k) p₂⟩
+  choose f hf using hval
+  have hfiber_eq : ∀ c : α, f ⁻¹' {c} = W c := fun c ↦ Set.ext fun p ↦ hf p c
+  have hlc : IsLocallyConstant f :=
+    IsLocallyConstant.iff_isOpen_fiber.mpr fun c ↦ by simpa only [hfiber_eq] using hW_open c
+  exact ⟨⟨f, hlc⟩, fun p ↦ (hf (f₁ p) (x p)).mpr ((hWx (x p)).subset rfl),
+    fun p ↦ (hf (f₂ p) (y p)).mpr ((hWy (y p)).subset rfl)⟩
 
 end LocallyConstant

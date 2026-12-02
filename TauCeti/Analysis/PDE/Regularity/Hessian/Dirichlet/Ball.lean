@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Existence
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
+import TauCeti.Analysis.Calculus.IteratedGradient.Trace
 import TauCeti.Analysis.Matrix.Contraction
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
 import TauCeti.Analysis.Sobolev.Wkp.LinearIsometry
@@ -50,8 +51,9 @@ coefficient operator and so preserves the trace `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu
 
 ## The argument
 
-* **Balls have smooth boundary.** Every ball has the global `C²` boundary charts of the Dirichlet
-  theory on `C²` domains (`TauCeti.exists_contDiff_graph_of_mem_frontier_ball`), so the solvability
+* **Balls have smooth boundary.** Every ball has global `C²` boundary charts
+  (`TauCeti.exists_contDiff_graph_of_mem_frontier_ball`), hence the `C^{1,1}` charts of the
+  Dirichlet theory (`TauCeti.locallyLipschitz_fderiv_graph_of_contDiff_graph`), so the solvability
   theorem of Gilbarg–Trudinger, Theorem 9.15 (in the `TauCeti` namespace,
   `existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq`)
   applies.
@@ -86,7 +88,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The `C²` boundary charts of a ball, in the form taken by the Dirichlet theory. -/
+/-- The `C²` boundary charts of a ball, in the normal-cylinder form of the Dirichlet theory. -/
 private theorem forall_frontier_exists_contDiff_graph_of_eq_ball (x₀ : WithLp 2 (ℝ × E)) {R : ℝ}
     (hR : 0 < R) {Omega : Opens (WithLp 2 (ℝ × E))}
     (hΩ : (Omega : Set (WithLp 2 (ℝ × E))) = ball x₀ R) :
@@ -203,8 +205,8 @@ theorem exists_norm_iteratedGradient_le_of_traceCLM_comp_iteratedGradient_eq_of_
   -- The uniform estimate on the unit ball, with a nonnegative constant.
   set B : Opens (WithLp 2 (ℝ × E)) := ⟨ball 0 1, isOpen_ball⟩
   obtain ⟨C₀, hC₀⟩ := exists_norm_le_of_traceCLM_comp_iteratedGradient_eq_of_norm_le (p := p) hp
-    hp_top (Omega := B)
-    isBounded_ball (forall_frontier_exists_contDiff_graph_of_eq_ball 0 one_pos rfl) hlam Λ
+    hp_top (Omega := B) isBounded_ball (locallyLipschitz_fderiv_graph_of_contDiff_graph le_rfl
+      (forall_frontier_exists_contDiff_graph_of_eq_ball 0 one_pos rfl)) hlam Λ
   refine ⟨max C₀ 0, fun A hA hAΛ x₀ R Omega hΩ u f hu hf => ?_⟩
   rcases le_or_gt R 0 with hR | hR
   · -- A ball of nonpositive radius is empty, and so is every `Lᵖ` function on it.
@@ -237,7 +239,8 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_iteratedGrad
         traceCLM ℝ (WithLp 2 (ℝ × E)) (A ∘L iteratedGradient 1 u x) = f x := by
   obtain ⟨u, ⟨hu0, hu⟩, huniq⟩ :=
     existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq hp
-      hp_top (hΩ ▸ isBounded_ball) (forall_frontier_exists_contDiff_graph_of_eq_ball x₀ hR hΩ)
+      hp_top (hΩ ▸ isBounded_ball) (locallyLipschitz_fderiv_graph_of_contDiff_graph le_rfl
+        (forall_frontier_exists_contDiff_graph_of_eq_ball x₀ hR hΩ))
       (A := fun _ => A) (fun _ _ => continuousWithinAt_const) (fun _ _ => ⟨lam, hlam, hA⟩)
       (b := 0) (β := 0) aestronglyMeasurable_const (ae_of_all _ fun _ => by simp)
       (c := 0) (γ := 0) aestronglyMeasurable_const (ae_of_all _ fun _ => by simp)
@@ -289,14 +292,7 @@ private theorem contraction_iteratedGradientCongr_symm_one [FiniteDimensional �
         Matrix.toEuclideanCLM (𝕜 := ℝ) A ∘L (g : V →L[ℝ] EuclideanSpace ℝ (Fin (n + 1)))) ∘L
           H) := by
   rw [Matrix.contraction_apply_eq_traceCLM, TauCeti.traceCLM_apply, TauCeti.traceCLM_apply,
-    ← LinearMap.trace_conj' _ g.symm.toLinearEquiv]
-  congr 1
-  ext v
-  have hH : (g.symm.iteratedGradientCongr 1).symm H (g v) = g (H v) := by
-    rw [LinearIsometryEquiv.iteratedGradientCongr_symm_succ_apply]
-    simp only [LinearIsometryEquiv.iteratedGradientCongr_zero]
-    exact congrArg (fun w => g (H w)) (g.toContinuousLinearEquiv.symm_apply_apply v)
-  simp [LinearEquiv.conj_apply, hH, Matrix.coe_toEuclideanCLM_eq_toEuclideanLin]
+    LinearIsometryEquiv.trace_comp_iteratedGradientCongr_symm_one, LinearIsometryEquiv.symm_symm]
 
 /-- **The constant-coefficient Dirichlet problem on a ball of `ℝ^{n+1}`, with a uniform estimate.**
 Let `1 < p < ∞` and `0 < λ`. There is a constant `C ≥ 0`, depending only on `n`, `p`, `λ` and
@@ -353,11 +349,8 @@ theorem exists_forall_exists_sum_mul_inner_iteratedGradient_eq_and_norm_le_of_ba
       (volume.restrict (Ω' : Set _)) := by
     rw [hΩΩ']
     exact hgs.restrict_preimage Ω'.isOpen.measurableSet
-  refine ⟨compLinearIsometryEquiv hgs hΩΩ' 2 u', ?_, ?_, ?_⟩
-  · have h := compLinearIsometryEquiv_mem_wkp0Submodule hgs hΩΩ' 1
-      (show lowerOrder 1 u' ∈ wkp0Submodule volume Ω' p 1 by
-        rwa [wkp0Submodule_one, ← firstOrder_one])
-    rwa [wkp0Submodule_one, ← lowerOrder_compLinearIsometryEquiv, ← firstOrder_one] at h
+  refine ⟨compLinearIsometryEquiv hgs hΩΩ' 2 u',
+    firstOrder_compLinearIsometryEquiv_mem_w1p0Submodule hgs hΩΩ' hu'0, ?_, ?_⟩
   · filter_upwards [iteratedGradient_compLinearIsometryEquiv_ae hgs hΩΩ' 1 u',
       hgsΩ.quasiMeasurePreserving.ae hu',
       hgsΩ.quasiMeasurePreserving.ae (Lp.coeFn_compMeasurePreserving f hgΩ)] with x h₁ h₂ h₃
