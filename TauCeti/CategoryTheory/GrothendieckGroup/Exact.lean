@@ -31,7 +31,7 @@ more relations, and `TauCeti.ExactK0.ofLE` is the resulting surjective compariso
 exact structure is the smallest one (`TauCeti.ExactStructure.conflation_of_splitting`), so
 `TauCeti.ExactK0.fromSplit` compares `TauCeti.SplitK0 C` with the exact `K₀` of an arbitrary exact
 structure on the same category. The theorem
-`TauCeti.ExactK0.fromSplit_eq_ofLE_comp_splitExactK0Equiv` identifies this comparison with
+`TauCeti.ExactK0.fromSplit_eq_ofLE_comp_fromSplitEquiv` identifies this comparison with
 `ofLE` after identifying split `K₀` with the exact `K₀` of the split structure. Both maps
 are characterized by their values on object classes and are natural in conflation-exact functors.
 
@@ -832,7 +832,7 @@ lemma fromSplitEquiv_symm_of
 variable (E) in
 /-- After identifying split `K₀` with the exact `K₀` of `ExactStructure.split C`, the canonical
 comparison `fromSplit E` is the map `ofLE` induced by the identity functor. -/
-theorem fromSplit_eq_ofLE_comp_splitExactK0Equiv :
+theorem fromSplit_eq_ofLE_comp_fromSplitEquiv :
     fromSplit E =
       (ofLE fun _ hS => E.conflation_of_split_conflation hS).comp
         (fromSplitEquiv (E := ExactStructure.split C)
