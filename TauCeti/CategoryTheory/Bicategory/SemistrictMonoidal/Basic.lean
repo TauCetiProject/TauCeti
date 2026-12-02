@@ -65,9 +65,10 @@ tensoring `tensorLeftMap s g` and `tensorRightMap f t` of 1-morphisms by objects
 `f : s ⟶ t` and `g : s' ⟶ t'`.
 
 The axioms say that left and right tensoring by each object are strict 2-functors, that the object
-tensor is a monoid, that tensoring by the unit is the identity and tensoring by `s` and then `t`
-is tensoring by their tensor product (as heterogeneous equalities), and that the tensorator is
-natural, compatible with composition in each variable and with tensoring by objects. -/
+tensor is a monoid, and that tensoring by the unit is the identity. Left tensoring by `s ⊠ t`
+is left tensoring by `t` followed by `s`; right tensoring by `s ⊠ t` is right tensoring by `s`
+followed by `t`. Left and right tensoring commute (as heterogeneous equalities). The tensorator
+is natural, compatible with composition in each variable and with tensoring by objects. -/
 class SemistrictMonoidal (B : Type u) [Bicategory.{w, v} B] extends Bicategory.Strict B where
   /-- The tensor product of two objects. -/
   tensorObj : B → B → B
@@ -204,26 +205,26 @@ variable {B : Type u} [Bicategory.{w, v} B] [SemistrictMonoidal B]
           map₂_whisker_right η h := tensorRightMap₂_whiskerRight η h t }
 
 @[simp]
-theorem tensorLeft_obj (s t : B) : (tensorLeft s).obj t = s ⊠ t := rfl
+theorem tensorLeft_obj (s t : B) : (tensorLeft s).obj t = s ⊠ t := (rfl)
 
 @[simp]
 theorem tensorLeft_map (s : B) {t t' : B} (g : t ⟶ t') :
-    (tensorLeft s).map g = tensorLeftMap s g := rfl
+    (tensorLeft s).map g = tensorLeftMap s g := (rfl)
 
 @[simp]
 theorem tensorLeft_map₂ (s : B) {t t' : B} {g g' : t ⟶ t'} (η : g ⟶ g') :
-    (tensorLeft s).map₂ η = tensorLeftMap₂ s η := rfl
+    (tensorLeft s).map₂ η = tensorLeftMap₂ s η := (rfl)
 
 @[simp]
-theorem tensorRight_obj (s t : B) : (tensorRight t).obj s = s ⊠ t := rfl
+theorem tensorRight_obj (s t : B) : (tensorRight t).obj s = s ⊠ t := (rfl)
 
 @[simp]
 theorem tensorRight_map {s s' : B} (f : s ⟶ s') (t : B) :
-    (tensorRight t).map f = tensorRightMap f t := rfl
+    (tensorRight t).map f = tensorRightMap f t := (rfl)
 
 @[simp]
 theorem tensorRight_map₂ {s s' : B} {f f' : s ⟶ s'} (η : f ⟶ f') (t : B) :
-    (tensorRight t).map₂ η = tensorRightMap₂ η t := rfl
+    (tensorRight t).map₂ η = tensorRightMap₂ η t := (rfl)
 
 /-- Left tensoring by the unit is the identity 2-functor. -/
 theorem tensorLeft_tensorUnit : tensorLeft (tensorUnit : B) = StrictPseudofunctor.id B :=
@@ -257,6 +258,44 @@ section Tensorator
 
 variable {s t s' t' : B}
 
+/-- Naturality of the inverse tensorator in its first 1-morphism. -/
+@[reassoc]
+theorem tensorator_inv_naturality_left {f f' : s ⟶ t} (η : f ⟶ f') (g : s' ⟶ t') :
+    (tensorator f g).inv ≫ tensorLeftMap s g ◁ tensorRightMap₂ η t' =
+      tensorRightMap₂ η s' ▷ tensorLeftMap t g ≫ (tensorator f' g).inv := by
+  rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
+  exact tensorator_hom_naturality_left η g
+
+/-- Naturality of the inverse tensorator in its second 1-morphism. -/
+@[reassoc]
+theorem tensorator_inv_naturality_right (f : s ⟶ t) {g g' : s' ⟶ t'} (θ : g ⟶ g') :
+    (tensorator f g).inv ≫ tensorLeftMap₂ s θ ▷ tensorRightMap f t' =
+      tensorRightMap f s' ◁ tensorLeftMap₂ t θ ≫ (tensorator f g').inv := by
+  rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
+  exact tensorator_hom_naturality_right f θ
+
+/-- The inverse tensorator of a composite in its first variable. -/
+theorem tensorator_inv_comp_left {u : B} (f₁ : s ⟶ t) (f₂ : t ⟶ u) (g : s' ⟶ t') :
+    (tensorator (f₁ ≫ f₂) g).inv =
+      eqToHom (tensorRightMap_comp f₁ f₂ s') ▷ tensorLeftMap u g ≫
+        (α_ _ _ _).hom ≫ tensorRightMap f₁ s' ◁ (tensorator f₂ g).inv ≫ (α_ _ _ _).inv ≫
+          (tensorator f₁ g).inv ▷ tensorRightMap f₂ t' ≫ (α_ _ _ _).hom ≫
+            tensorLeftMap s g ◁ eqToHom (tensorRightMap_comp f₁ f₂ t').symm := by
+  apply Iso.inv_ext
+  rw [tensorator_hom_comp_left]
+  simp [Category.assoc]
+
+/-- The inverse tensorator of a composite in its second variable. -/
+theorem tensorator_inv_comp_right {u' : B} (f : s ⟶ t) (g₁ : s' ⟶ t') (g₂ : t' ⟶ u') :
+    (tensorator f (g₁ ≫ g₂)).inv =
+      tensorRightMap f s' ◁ eqToHom (tensorLeftMap_comp t g₁ g₂) ≫
+        (α_ _ _ _).inv ≫ (tensorator f g₁).inv ▷ tensorLeftMap t g₂ ≫ (α_ _ _ _).hom ≫
+          tensorLeftMap s g₁ ◁ (tensorator f g₂).inv ≫ (α_ _ _ _).inv ≫
+            eqToHom (tensorLeftMap_comp s g₁ g₂).symm ▷ tensorRightMap f u' := by
+  apply Iso.inv_ext
+  rw [tensorator_hom_comp_right]
+  simp [Category.assoc]
+
 /-- The tensorator depends on its first 1-morphism only through its equality class. -/
 theorem tensorator_hom_congr_left {f f' : s ⟶ t} (h : f = f') (g : s' ⟶ t') :
     (tensorator f g).hom =
@@ -277,14 +316,14 @@ laws identifying its source and target. -/
 theorem tensorator_hom_id_left (s : B) (g : s' ⟶ t') :
     (tensorator (𝟙 s) g).hom = eqToHom (by
       rw [tensorRightMap_id, tensorRightMap_id, Strict.comp_id, Strict.id_comp]) := by
+  -- The composition law makes the invertible tensorator idempotent, hence an identity.
   have key := tensorator_hom_comp_left (𝟙 s) (𝟙 s) g
   rw [tensorator_hom_congr_left (Strict.id_comp (𝟙 s)),
     whiskerRight_congr (tensorRightMap_id s t'), congr_whiskerLeft (tensorRightMap_id s s')] at key
   simp only [whiskerLeft_eqToHom, Strict.associator_eqToIso, eqToIso.inv, whiskerRight_id,
     Strict.rightUnitor_eqToIso, eqToIso.hom, Category.assoc, eqToHom_trans, eqToHom_trans_assoc,
     id_whiskerLeft, Strict.leftUnitor_eqToIso, eqToHom_whiskerRight] at key
-  rw [cancel_epi, cancel_epi, eq_comm, eqToHom_comp_iff, comp_eqToHom_iff] at key
-  simpa using key
+  simpa only [cancel_epi, eqToHom_comp_iff, comp_eqToHom_iff, eqToHom_trans] using key.symm
 
 /-- The tensorator of any 1-morphism with an identity is the identity, up to the strict unit
 laws identifying its source and target. -/
@@ -292,14 +331,14 @@ laws identifying its source and target. -/
 theorem tensorator_hom_id_right (f : s ⟶ t) (s' : B) :
     (tensorator f (𝟙 s')).hom = eqToHom (by
       rw [tensorLeftMap_id, tensorLeftMap_id, Strict.comp_id, Strict.id_comp]) := by
+  -- The composition law makes the invertible tensorator idempotent, hence an identity.
   have key := tensorator_hom_comp_right f (𝟙 s') (𝟙 s')
   rw [tensorator_hom_congr_right f (Strict.id_comp (𝟙 s')),
     congr_whiskerLeft (tensorLeftMap_id s s'), whiskerRight_congr (tensorLeftMap_id t s')] at key
   simp only [whiskerLeft_eqToHom, Strict.associator_eqToIso, eqToIso.inv, whiskerRight_id,
     Strict.rightUnitor_eqToIso, eqToIso.hom, Category.assoc, eqToHom_trans, eqToHom_trans_assoc,
     id_whiskerLeft, Strict.leftUnitor_eqToIso, eqToHom_whiskerRight] at key
-  rw [cancel_epi, cancel_epi, eq_comm, eqToHom_comp_iff, comp_eqToHom_iff] at key
-  simpa using key
+  simpa only [cancel_epi, eqToHom_comp_iff, comp_eqToHom_iff, eqToHom_trans] using key.symm
 
 @[simp]
 theorem tensorator_inv_id_left (s : B) (g : s' ⟶ t') :

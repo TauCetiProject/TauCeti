@@ -84,18 +84,19 @@ theorem eqToHom_exponent (h : m = n) : Hom.exponent (eqToHom h) = 0 := by
   rfl
 
 /-- The braid of exponent `e` between equal numbers of strands, as an isomorphism. -/
-def isoOfEq (h : m = n) (e : ℤ) : m ≅ n where
+def isoOfExponent (h : m = n) (e : ℤ) : m ≅ n where
   hom := ⟨h, e⟩
   inv := ⟨h.symm, -e⟩
   hom_inv_id := hom_ext (add_neg_cancel e)
   inv_hom_id := hom_ext (neg_add_cancel e)
 
 @[simp]
-theorem isoOfEq_hom_exponent (h : m = n) (e : ℤ) : Hom.exponent (isoOfEq h e).hom = e :=
+theorem isoOfExponent_hom_exponent (h : m = n) (e : ℤ) : Hom.exponent (isoOfExponent h e).hom = e :=
   rfl
 
 @[simp]
-theorem isoOfEq_inv_exponent (h : m = n) (e : ℤ) : Hom.exponent (isoOfEq h e).inv = -e :=
+theorem isoOfExponent_inv_exponent (h : m = n) (e : ℤ) :
+    Hom.exponent (isoOfExponent h e).inv = -e :=
   rfl
 
 instance : MonoidalCategory BraidExponent where
@@ -104,9 +105,10 @@ instance : MonoidalCategory BraidExponent where
   whiskerRight f _ := ⟨by rw [f.eq], f.exponent⟩
   tensorHom f g := ⟨by rw [f.eq, g.eq], f.exponent + g.exponent⟩
   tensorUnit := ⟨0⟩
-  associator m n k := isoOfEq (BraidExponent.ext (Nat.add_assoc m.strands n.strands k.strands)) 0
-  leftUnitor m := isoOfEq (BraidExponent.ext (Nat.zero_add m.strands)) 0
-  rightUnitor m := isoOfEq (BraidExponent.ext (Nat.add_zero m.strands)) 0
+  associator m n k :=
+    isoOfExponent (BraidExponent.ext (Nat.add_assoc m.strands n.strands k.strands)) 0
+  leftUnitor m := isoOfExponent (BraidExponent.ext (Nat.zero_add m.strands)) 0
+  rightUnitor m := isoOfExponent (BraidExponent.ext (Nat.add_zero m.strands)) 0
   tensorHom_def _ _ := rfl
   id_tensorHom_id _ _ := rfl
   tensorHom_comp_tensorHom f₁ f₂ g₁ g₂ := hom_ext (add_add_add_comm _ _ _ _)
@@ -137,6 +139,11 @@ theorem whiskerRight_exponent (f : n ⟶ k) (m : BraidExponent) :
   rfl
 
 @[simp]
+theorem tensorHom_exponent {m' n' : BraidExponent} (f : m ⟶ m') (g : n ⟶ n') :
+    Hom.exponent (f ⊗ₘ g) = f.exponent + g.exponent :=
+  rfl
+
+@[simp]
 theorem associator_hom_exponent (m n k : BraidExponent) : Hom.exponent (α_ m n k).hom = 0 :=
   rfl
 
@@ -152,9 +159,17 @@ theorem leftUnitor_hom_exponent (m : BraidExponent) : Hom.exponent (λ_ m).hom =
 theorem rightUnitor_hom_exponent (m : BraidExponent) : Hom.exponent (ρ_ m).hom = 0 :=
   rfl
 
+@[simp]
+theorem leftUnitor_inv_exponent (m : BraidExponent) : Hom.exponent (λ_ m).inv = 0 :=
+  neg_zero
+
+@[simp]
+theorem rightUnitor_inv_exponent (m : BraidExponent) : Hom.exponent (ρ_ m).inv = 0 :=
+  neg_zero
+
 /-- The braiding of `m` strands past `n` strands is the positive braid with `m * n` crossings. -/
 instance : BraidedCategory BraidExponent where
-  braiding m n := isoOfEq (BraidExponent.ext (Nat.add_comm m.strands n.strands))
+  braiding m n := isoOfExponent (BraidExponent.ext (Nat.add_comm m.strands n.strands))
     (m.strands * n.strands)
   braiding_naturality_right m n k f := by
     obtain rfl := f.eq
@@ -168,6 +183,11 @@ instance : BraidedCategory BraidExponent where
 @[simp]
 theorem braiding_hom_exponent (m n : BraidExponent) :
     Hom.exponent (β_ m n).hom = m.strands * n.strands :=
+  rfl
+
+@[simp]
+theorem braiding_inv_exponent (m n : BraidExponent) :
+    Hom.exponent (β_ m n).inv = -(m.strands * n.strands) :=
   rfl
 
 /-- Braids modulo exponent sum do not form a symmetric monoidal category: braiding one strand
@@ -192,6 +212,8 @@ instance : Bicategory.Strict (MonoidalSingleObj BraidExponent) where
   assoc f g h := BraidExponent.ext
     (Nat.add_assoc (f : BraidExponent).strands (g : BraidExponent).strands
       (h : BraidExponent).strands)
+  -- MonoidalSingleObj uses the monoidal unitors and associator definitionally.
+  -- Their homs are isoOfExponent with exponent zero, which is the final rfl below.
   leftUnitor_eqToIso _ := Iso.ext (hom_ext (by
     rw [eqToIso.hom, eqToHom_exponent_monoidalSingleObj]
     rfl))

@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Bicategory.SingleObj
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import TauCeti.CategoryTheory.Bicategory.SemistrictMonoidal.Basic
-public import TauCeti.CategoryTheory.Monoidal.Braided.BraidExponent
 
 /-!
 # One-object semistrict monoidal 2-categories from braidings
@@ -19,12 +18,6 @@ Tensoring by the object is the identity on 1- and 2-morphisms, and the tensorato
 `f` and `g` is the braiding `β_ g f : g ⊗ f ≅ f ⊗ g`, since composition of 1-morphisms
 in `MonoidalSingleObj C` is the tensor product of `C`. Its naturality is the naturality of the
 braiding, and its compatibility with composition in either variable is a hexagon identity.
-
-In particular the tensorator of a semistrict monoidal 2-category need not be an equality
-2-morphism. For braids modulo exponent sum (`TauCeti.BraidExponent`) the tensorator of `f` and `g`
-has exponent `g * f`, its inverse exponent `-(g * f)`, and
-`TauCeti.BraidExponent.tensorator_hom_ne_eqToHom` shows that it is not an equality 2-morphism as
-soon as both strand bundles are nonempty.
 
 ## References
 
@@ -97,33 +90,3 @@ theorem tensorator_monoidalSingleObj {a b c d : MonoidalSingleObj C} (f : a ⟶ 
   rfl
 
 end TauCeti.SemistrictMonoidal
-
-namespace TauCeti.BraidExponent
-
-open CategoryTheory SemistrictMonoidal
-
-variable {a b c d : MonoidalSingleObj BraidExponent}
-
-/-- In the one-object semistrict monoidal 2-category of braids modulo exponent sum, the tensorator
-of `f` and `g` is the positive braid of `g` past `f`, with one crossing for each pair of
-strands. -/
-theorem tensorator_hom_exponent (f : a ⟶ b) (g : c ⟶ d) :
-    Hom.exponent (tensorator f g).hom = BraidExponent.strands g * BraidExponent.strands f :=
-  rfl
-
-/-- The inverse tensorator is the negative braid of `g` past `f`. -/
-theorem tensorator_inv_exponent (f : a ⟶ b) (g : c ⟶ d) :
-    Hom.exponent (tensorator f g).inv = -(BraidExponent.strands g * BraidExponent.strands f) :=
-  rfl
-
-/-- Semistrictness does not make the tensorator an identity: in the one-object semistrict monoidal
-2-category of braids modulo exponent sum, the tensorator of two nonempty strand bundles is not an
-equality 2-morphism. -/
-theorem tensorator_hom_ne_eqToHom (f : a ⟶ b) (g : c ⟶ d) (hf : BraidExponent.strands f ≠ 0)
-    (hg : BraidExponent.strands g ≠ 0) (h) : (tensorator f g).hom ≠ eqToHom h := by
-  intro he
-  have := congr_arg Hom.exponent he
-  rw [tensorator_hom_exponent, eqToHom_exponent_monoidalSingleObj] at this
-  simp_all
-
-end TauCeti.BraidExponent
