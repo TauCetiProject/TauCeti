@@ -120,7 +120,7 @@ theorem rankInner_prod_of_isCuspidal {ι : Type*} [DecidableEq ι] (s t : Finset
         Finset.sum_eq_zero fun j hj ↦ by
           rw [h_orth i (Finset.mem_insert_self i s) j hj (fun h ↦ hit (h ▸ hj)), zero_smul]
       rw [h_sum, ite_eq_right (fun h : insert i s = t ↦ hit (h ▸ Finset.mem_insert_self i s))]
-      exact rankInner_eq_zero_of_right _ fun _ _ ↦ rfl
+      exact rankInner_eq_zero_of_right _ fun a _ ↦ zero_apply a
 
 end General
 
