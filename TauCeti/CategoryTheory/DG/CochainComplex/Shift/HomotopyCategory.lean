@@ -257,54 +257,48 @@ theorem shiftFunctor_map_homOf (a : ℤ) {K L : KInjectiveDGCategory A} (f : DGH
 /-- The isomorphism `K⟦0⟧ ≅ K` of the shift of `H⁰` is the class of Mathlib's cochain
 comparison. -/
 @[simp]
-theorem shiftFunctorZero_hom_app_of (K : CochainComplex A ℤ) [K.IsKInjective] :
-    (shiftFunctorZero (DGHomotopyCategory R (KInjectiveDGCategory A)) ℤ).hom.app
-        (of R ⟨K, ‹_›⟩) =
-      homOf R (X := (⟨K⟦(0 : ℤ)⟧, inferInstance⟩ : KInjectiveDGCategory A))
-        (Y := (⟨K, ‹_›⟩ : KInjectiveDGCategory A))
-        (Cochain.ofHom ((CategoryTheory.shiftFunctorZero (CochainComplex A ℤ) ℤ).hom.app K))
+theorem shiftFunctorZero_hom_app_of (K : KInjectiveDGCategory A) :
+    (shiftFunctorZero (DGHomotopyCategory R (KInjectiveDGCategory A)) ℤ).hom.app (of R K) =
+      homOf R (X := (shiftFunctor R 0).obj K) (Y := K)
+        (Cochain.ofHom ((CategoryTheory.shiftFunctorZero (CochainComplex A ℤ) ℤ).hom.app K.obj))
         (ofHom_mem_dgCycles R A _) := by
   rw [ShiftMkCore.shiftFunctorZero_eq]
-  exact shiftZeroIso_hom_app K
+  exact shiftZeroIso_hom_app K.obj
 
 /-- The isomorphism `K ≅ K⟦0⟧` of the shift of `H⁰` is the class of Mathlib's cochain
 comparison. -/
 @[simp]
-theorem shiftFunctorZero_inv_app_of (K : CochainComplex A ℤ) [K.IsKInjective] :
-    (shiftFunctorZero (DGHomotopyCategory R (KInjectiveDGCategory A)) ℤ).inv.app
-        (of R ⟨K, ‹_›⟩) =
-      homOf R (X := (⟨K, ‹_›⟩ : KInjectiveDGCategory A))
-        (Y := (⟨K⟦(0 : ℤ)⟧, inferInstance⟩ : KInjectiveDGCategory A))
-        (Cochain.ofHom ((CategoryTheory.shiftFunctorZero (CochainComplex A ℤ) ℤ).inv.app K))
+theorem shiftFunctorZero_inv_app_of (K : KInjectiveDGCategory A) :
+    (shiftFunctorZero (DGHomotopyCategory R (KInjectiveDGCategory A)) ℤ).inv.app (of R K) =
+      homOf R (X := K) (Y := (shiftFunctor R 0).obj K)
+        (Cochain.ofHom ((CategoryTheory.shiftFunctorZero (CochainComplex A ℤ) ℤ).inv.app K.obj))
         (ofHom_mem_dgCycles R A _) := by
   rw [ShiftMkCore.shiftFunctorZero_eq]
-  exact shiftZeroIso_inv_app K
+  exact shiftZeroIso_inv_app K.obj
 
 /-- The isomorphism `K⟦a + b⟧ ≅ K⟦a⟧⟦b⟧` of the shift of `H⁰` is the class of Mathlib's cochain
 comparison. -/
 @[simp]
-theorem shiftFunctorAdd_hom_app_of (a b : ℤ) (K : CochainComplex A ℤ) [K.IsKInjective] :
-    (shiftFunctorAdd (DGHomotopyCategory R (KInjectiveDGCategory A)) a b).hom.app
-        (of R ⟨K, ‹_›⟩) =
-      homOf R (X := (⟨K⟦a + b⟧, inferInstance⟩ : KInjectiveDGCategory A))
-        (Y := (⟨K⟦a⟧⟦b⟧, inferInstance⟩ : KInjectiveDGCategory A))
-        (Cochain.ofHom ((CategoryTheory.shiftFunctorAdd (CochainComplex A ℤ) a b).hom.app K))
+theorem shiftFunctorAdd_hom_app_of (a b : ℤ) (K : KInjectiveDGCategory A) :
+    (shiftFunctorAdd (DGHomotopyCategory R (KInjectiveDGCategory A)) a b).hom.app (of R K) =
+      homOf R (X := (shiftFunctor R (a + b)).obj K)
+        (Y := (shiftFunctor R b).obj ((shiftFunctor R a).obj K))
+        (Cochain.ofHom ((CategoryTheory.shiftFunctorAdd (CochainComplex A ℤ) a b).hom.app K.obj))
         (ofHom_mem_dgCycles R A _) := by
   rw [ShiftMkCore.shiftFunctorAdd_eq]
-  exact shiftAddIso_hom_app a b K
+  exact shiftAddIso_hom_app a b K.obj
 
 /-- The isomorphism `K⟦a⟧⟦b⟧ ≅ K⟦a + b⟧` of the shift of `H⁰` is the class of Mathlib's cochain
 comparison. -/
 @[simp]
-theorem shiftFunctorAdd_inv_app_of (a b : ℤ) (K : CochainComplex A ℤ) [K.IsKInjective] :
-    (shiftFunctorAdd (DGHomotopyCategory R (KInjectiveDGCategory A)) a b).inv.app
-        (of R ⟨K, ‹_›⟩) =
-      homOf R (X := (⟨K⟦a⟧⟦b⟧, inferInstance⟩ : KInjectiveDGCategory A))
-        (Y := (⟨K⟦a + b⟧, inferInstance⟩ : KInjectiveDGCategory A))
-        (Cochain.ofHom ((CategoryTheory.shiftFunctorAdd (CochainComplex A ℤ) a b).inv.app K))
+theorem shiftFunctorAdd_inv_app_of (a b : ℤ) (K : KInjectiveDGCategory A) :
+    (shiftFunctorAdd (DGHomotopyCategory R (KInjectiveDGCategory A)) a b).inv.app (of R K) =
+      homOf R (X := (shiftFunctor R b).obj ((shiftFunctor R a).obj K))
+        (Y := (shiftFunctor R (a + b)).obj K)
+        (Cochain.ofHom ((CategoryTheory.shiftFunctorAdd (CochainComplex A ℤ) a b).inv.app K.obj))
         (ofHom_mem_dgCycles R A _) := by
   rw [ShiftMkCore.shiftFunctorAdd_eq]
-  exact shiftAddIso_inv_app a b K
+  exact shiftAddIso_inv_app a b K.obj
 
 /-! ### Compatibility with the derived category -/
 
@@ -317,8 +311,8 @@ instance commShiftToDerivedCategory : (toDerivedCategory R A).CommShift ℤ wher
   commShiftIso a := toDerivedCategoryShiftIso R a
   commShiftIso_zero := by
     ext X
-    obtain ⟨⟨K, hK⟩, rfl⟩ := of_surjective R X
-    have h := congrArg (fun e ↦ e.hom.app K) (Functor.commShiftIso_zero
+    obtain ⟨K, rfl⟩ := of_surjective R X
+    have h := congrArg (fun e ↦ e.hom.app K.obj) (Functor.commShiftIso_zero
       (HomotopyCategory.quotient A (ComplexShape.up ℤ) ⋙ DerivedCategory.Qh) ℤ)
     simp only [Functor.CommShift.isoZero_hom_app] at h
     refine (toDerivedCategoryShiftIso_hom_app R 0 _).trans (h.trans ?_)
@@ -326,18 +320,18 @@ instance commShiftToDerivedCategory : (toDerivedCategory R A).CommShift ℤ wher
     exact congrArg (· ≫ _) (toDerivedCategory_map_homOf R A _ _).symm
   commShiftIso_add a b := by
     ext X
-    obtain ⟨⟨K, hK⟩, rfl⟩ := of_surjective R X
-    have h := congrArg (fun e ↦ e.hom.app K) (Functor.commShiftIso_add
+    obtain ⟨K, rfl⟩ := of_surjective R X
+    have h := congrArg (fun e ↦ e.hom.app K.obj) (Functor.commShiftIso_add
       (HomotopyCategory.quotient A (ComplexShape.up ℤ) ⋙ DerivedCategory.Qh) a b)
     simp only [Functor.CommShift.isoAdd_hom_app] at h
     refine (toDerivedCategoryShiftIso_hom_app R (a + b) _).trans (h.trans ?_)
     refine Eq.trans ?_ (Functor.CommShift.isoAdd_hom_app (F := toDerivedCategory R A) (a := a)
       (b := b) (toDerivedCategoryShiftIso (A := A) R a) (toDerivedCategoryShiftIso (A := A) R b)
-      (of R ⟨K, hK⟩)).symm
+      (of R K)).symm
     rw [shiftFunctorAdd_hom_app_of, toDerivedCategoryShiftIso_hom_app,
       toDerivedCategoryShiftIso_hom_app]
-    exact congrArg (· ≫ _) (toDerivedCategory_map_homOf R A (K := K⟦a + b⟧) (L := K⟦a⟧⟦b⟧)
-      ((CategoryTheory.shiftFunctorAdd _ a b).hom.app K) _).symm
+    exact congrArg (· ≫ _) (toDerivedCategory_map_homOf R A (K := K.obj⟦a + b⟧)
+      (L := K.obj⟦a⟧⟦b⟧) ((CategoryTheory.shiftFunctorAdd _ a b).hom.app K.obj) _).symm
 
 /-- The commutation isomorphisms of the comparison with the derived category are
 `TauCeti.KInjectiveDGCategory.toDerivedCategoryShiftIso`. -/

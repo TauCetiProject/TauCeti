@@ -88,6 +88,11 @@ abbrev KInjectiveDGCategory :=
 
 namespace KInjectiveDGCategory
 
+variable {C} in
+/-- The underlying complex of an object of the K-injective DG category is K-injective. -/
+instance isKInjective_obj (K : KInjectiveDGCategory C) : K.obj.IsKInjective :=
+  K.property
+
 variable [Linear R C]
 
 /-- A chain map between K-injective complexes gives a closed degree-zero morphism in their
@@ -176,8 +181,6 @@ instance : (toDerivedCategory R C).Faithful where
   map_injective {X Y} f g h := by
     have := (DGFullSubcategory.isQuasiFullyFaithful_inclusion (R := R)
       (P := fun K : CochainComplex C ℤ ↦ K.IsKInjective)).faithful_mapDGHomotopyCategory
-    have : (DGHomotopyCategory.underlying R Y).obj.IsKInjective :=
-      (DGHomotopyCategory.underlying R Y).property
     rw [toDerivedCategory_map, toDerivedCategory_map] at h
     have h' := congrArg (homotopyCategoryToDGHomotopyCategory R C).map
       ((CochainComplex.IsKInjective.Qh_map_bijective _ _).injective h)
@@ -187,8 +190,6 @@ instance : (toDerivedCategory R C).Full where
   map_surjective {X Y} g := by
     have := (DGFullSubcategory.isQuasiFullyFaithful_inclusion (R := R)
       (P := fun K : CochainComplex C ℤ ↦ K.IsKInjective)).full_mapDGHomotopyCategory
-    have : (DGHomotopyCategory.underlying R Y).obj.IsKInjective :=
-      (DGHomotopyCategory.underlying R Y).property
     obtain ⟨h, rfl⟩ := (CochainComplex.IsKInjective.Qh_map_bijective _ _).surjective g
     obtain ⟨f, hf⟩ := (DGFullSubcategory.inclusion (R := R)).mapDGHomotopyCategory.map_surjective
       (eqToHom (DGFullSubcategory.homotopyCategoryToDGHomotopyCategory_obj_eq R X).symm ≫
