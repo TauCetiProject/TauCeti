@@ -40,7 +40,9 @@ potential of `g` and the Duhamel potential of `f`.
 * `TauCeti.heatCauchyPotentialL`: the Cauchy potential as a continuous linear map
   `C_b^{2,α}(E) → C_b^{2+α,1+α/2}(E × [a, b])`.
 * `TauCeti.heatCauchyPotentialL_apply` and its companions: the four fields of the potential.
-* `TauCeti.timeDerivL_heatCauchyPotentialL_eq_laplacian`: the heat equation `∂ₜu = Δu`.
+* `TauCeti.timeDerivL_heatCauchyPotentialL_eq_laplacian`: the heat equation `∂ₜu = Δu`, and
+  `TauCeti.timeDerivL_heatCauchyPotentialL_eq_traceL`, its form `∂ₜu = tr D²u` in terms of the
+  Hessian field.
 * `TauCeti.norm_heatCauchyPotentialL_le`: the operator-norm bound `(1 + dim E) (1 + M_α)`.
 * `TauCeti.spatialTrace_heatCauchyPotentialL_left`: for complete `F`, the initial trace of the
   potential is `g`.
@@ -274,6 +276,15 @@ theorem timeDerivL_heatCauchyPotentialL_eq_laplacian (g : CkHolderSpace 2 α E F
     time_slabMk, coe_slabTime]
   rw [laplacian_heatCauchyPotential g.contDiff g.norm_fderiv_le_iteratedFDeriv_one
     g.norm_fderiv_fderiv_le_iteratedFDeriv_two]
+
+/-- **The heat equation, trace form.** The time derivative of the Cauchy potential is the trace of
+its spatial Hessian field, at every point of the closed slab. -/
+theorem timeDerivL_heatCauchyPotentialL_eq_traceL (g : CkHolderSpace 2 α E F)
+    (p : slab (E := E) a b) :
+    timeDerivL (heatCauchyPotentialL hab ha g) p =
+      traceL (spatialSecondFDerivL (heatCauchyPotentialL hab ha g) p) := by
+  rw [timeDerivL_heatCauchyPotentialL_eq_laplacian, laplacian_eq_traceL, fderiv_fderiv_eq,
+    slabMk_space_slabTime]
 
 variable (hab ha) in
 /-- The operator norm of the Cauchy potential is at most `(1 + dim E) (1 + M_α)`, where

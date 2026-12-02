@@ -56,7 +56,9 @@ A `C¹` frame of invertible maps that, far out on each end, does not depend on `
 together with its derivative and its inverses
 (`TauCeti.CylinderSobolev.exists_forall_norm_le_of_eq_comp_snd`), as these bounds require, and so
 is one whose values, inverses and derivatives converge uniformly at both ends
-(`TauCeti.CylinderSobolev.exists_forall_norm_le_of_tendstoUniformlyOn_frame`).
+(`TauCeti.CylinderSobolev.exists_forall_norm_le_of_tendstoUniformlyOn_frame`), or one equal near
+each end to `G±(t, u)` along a map `u` whose loops and derivative converge uniformly to those of
+stationary cylinders (`TauCeti.CylinderSobolev.exists_forall_norm_le_of_tendstoUniformlyOn_fderiv`).
 
 For a linearized Floer operator `∂s + J ∂t + C` written in a trivialization along a cylinder, this
 says that its Fredholm property and index do not depend on the trivialization. For a loop of
@@ -307,6 +309,63 @@ theorem exists_forall_norm_le_of_eq_comp_snd [CompleteSpace V] {Φ : ℝ × ℝ 
       eventuallyEq_comp_snd_of_lt hm (by simp only; linarith)⟩))
     (hlim R (eventually_atTop.2 ⟨R + 1, fun s hs t ↦
       eventuallyEq_comp_snd_of_gt hp (by simp only; linarith)⟩))
+
+/-- **Bounds on frames along a map whose derivative converges.** Let `Φ` be a `C¹` family of
+invertible maps on the cylinder, of period one in `t`, equal near the points of each end to
+`G±(t, u)` for `C¹` families `G±` of invertible maps. If the loops of `u` and its derivative
+converge uniformly on `[0, 1]` at the ends to `C¹` loops `x±` and to the derivatives
+`(a, b) ↦ b x±'(t)` of the stationary cylinders over them, then `Φ` is bounded together with its
+derivative and its inverses. -/
+theorem exists_forall_norm_le_of_tendstoUniformlyOn_fderiv [CompleteSpace V] {X : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] {Φ : ℝ × ℝ → V →L[ℝ] W} (hΦ : ContDiff ℝ 1 Φ)
+    (hΦi : ∀ z, (Φ z).IsInvertible) (hΦp : ∀ s t, Φ (s, t + 1) = Φ (s, t)) {u : ℝ × ℝ → X}
+    (hu : ContDiff ℝ 1 u) {Gm Gp : ℝ × X → V →L[ℝ] W} (hGm : ContDiff ℝ 1 Gm)
+    (hGmi : ∀ q, (Gm q).IsInvertible) (hGp : ContDiff ℝ 1 Gp) (hGpi : ∀ q, (Gp q).IsInvertible)
+    (hm : ∀ᶠ s in atBot, ∀ t, ∀ᶠ w in 𝓝 (s, t), Φ w = Gm (w.2, u w))
+    (hp : ∀ᶠ s in atTop, ∀ t, ∀ᶠ w in 𝓝 (s, t), Φ w = Gp (w.2, u w)) {xm xp : ℝ → X}
+    (hxm : ContDiff ℝ 1 xm)
+    (huxm : TendstoUniformlyOn (fun s t ↦ u (s, t)) xm atBot (Set.Icc 0 1))
+    (hduxm : TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t))
+      (fun t ↦ (fderiv ℝ xm t).comp (ContinuousLinearMap.snd ℝ ℝ ℝ)) atBot (Set.Icc 0 1))
+    (hxp : ContDiff ℝ 1 xp)
+    (huxp : TendstoUniformlyOn (fun s t ↦ u (s, t)) xp atTop (Set.Icc 0 1))
+    (hduxp : TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t))
+      (fun t ↦ (fderiv ℝ xp t).comp (ContinuousLinearMap.snd ℝ ℝ ℝ)) atTop (Set.Icc 0 1)) :
+    ∃ B B' D : ℝ, (∀ z, ‖Φ z‖ ≤ B) ∧ (∀ z, ‖fderiv ℝ Φ z‖ ≤ B') ∧
+      ∀ z, ‖(Φ z).inverse‖ ≤ D := by
+  -- Far out, `Φ`, its inverses and its derivative are continuous functions of `(t, u, du)`, and
+  -- the loops of `(u, du)` converge to those of the stationary cylinders.
+  have hjet {x : ℝ → X} (hx : ContDiff ℝ 1 x) : ContinuousOn
+      (fun t ↦ (x t, (fderiv ℝ x t).comp (ContinuousLinearMap.snd ℝ ℝ ℝ))) (Set.Icc 0 1) :=
+    (hx.continuous.prodMk
+      ((hx.continuous_fderiv one_ne_zero).clm_comp continuous_const)).continuousOn
+  have hpr : Continuous fun q : ℝ × X × (ℝ × ℝ →L[ℝ] X) ↦ (q.1, q.2.1) :=
+    continuous_fst.prodMk continuous_snd.fst
+  have hdc {G : ℝ × X → V →L[ℝ] W} (hG : ContDiff ℝ 1 G) :
+      Continuous fun q : ℝ × X × (ℝ × ℝ →L[ℝ] X) ↦
+        (fderiv ℝ G (q.1, q.2.1)).comp ((ContinuousLinearMap.snd ℝ ℝ ℝ).prod q.2.2) :=
+    ((hG.continuous_fderiv one_ne_zero).comp hpr).clm_comp
+      ((ContinuousLinearMap.prodₗᵢ ℝ).continuous.comp (continuous_const.prodMk continuous_snd.snd))
+  have hvm := huxm.prodMk_same hduxm
+  have hvp := huxp.prodMk_same hduxp
+  obtain ⟨B, hB⟩ := exists_forall_norm_le_of_periodic_of_eventually_eq_comp hΦ.continuous hΦp
+    (v := fun z ↦ (u z, fderiv ℝ u z)) (hjet hxm) hvm (hjet hxp) hvp (hGm.continuous.comp hpr)
+    (hGp.continuous.comp hpr) (hm.mono fun s hs t ↦ (hs t).self_of_nhds)
+    (hp.mono fun s hs t ↦ (hs t).self_of_nhds)
+  obtain ⟨D, hD⟩ := exists_forall_norm_le_of_periodic_of_eventually_eq_comp
+    (hΦ.clm_inverse hΦi).continuous (fun s t ↦ by simp only [hΦp])
+    (v := fun z ↦ (u z, fderiv ℝ u z)) (hjet hxm) hvm (hjet hxp) hvp
+    ((hGm.clm_inverse hGmi).continuous.comp hpr) ((hGp.clm_inverse hGpi).continuous.comp hpr)
+    (hm.mono fun s hs t ↦ by simp only [(hs t).self_of_nhds, Function.comp_apply])
+    (hp.mono fun s hs t ↦ by simp only [(hs t).self_of_nhds, Function.comp_apply])
+  obtain ⟨B', hB'⟩ := exists_forall_norm_le_of_periodic_of_eventually_eq_comp
+    (hΦ.continuous_fderiv one_ne_zero) (fun s t ↦ fderiv_add_snd_of_periodic_snd hΦp s t)
+    (v := fun z ↦ (u z, fderiv ℝ u z)) (hjet hxm) hvm (hjet hxp) hvp (hdc hGm) (hdc hGp)
+    (hm.mono fun s hs t ↦ (EventuallyEq.fderiv_eq (hs t)).trans (fderiv_comp_snd_prodMk
+      (hGm.differentiable one_ne_zero _) (hu.differentiable one_ne_zero _)))
+    (hp.mono fun s hs t ↦ (EventuallyEq.fderiv_eq (hs t)).trans (fderiv_comp_snd_prodMk
+      (hGp.differentiable one_ne_zero _) (hu.differentiable one_ne_zero _)))
+  exact ⟨B, B', D, hB, hB', hD⟩
 
 /-! ### Fredholm operators in a frame -/
 
