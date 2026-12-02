@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.Linear
 public import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
+public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 
 /-!
 # The Koszul complex of a linear functional
@@ -44,8 +45,9 @@ Koszul complex `K(x)` of the sequence, whose zeroth homology is `R ⧸ (x₁, �
 * `TauCeti.koszulComplex.exactAt_succ_iff`: `Hₖ₊₁(K(φ)) = 0` exactly when the Koszul
   differentials out of and into `⋀ᵏ⁺¹ M` are exact.
 * `TauCeti.koszulComplex.map`: the chain map `K(φ) → K(ψ)` induced by a linear map `g` with
-  `ψ ∘ g = φ`, functorial in `g`, and `TauCeti.koszulComplex.mapIso`, the isomorphism induced by a
-  linear equivalence.
+  `ψ ∘ g = φ`, functorial in `g` and preserving the graded exterior product
+  (`TauCeti.koszulComplex.map_wedge`).
+* `TauCeti.koszulComplex.mapIso`: the isomorphism induced by a linear equivalence.
 * `TauCeti.koszulComplex.smulHomotopy`: for `m : M`, exterior multiplication by `m` is a
   null-homotopy of multiplication by `φ(m)`, so that `φ(m)` annihilates the Koszul homology
   (`TauCeti.koszulComplex.smul_homology_eq_zero`).
@@ -343,6 +345,15 @@ def map (g : M →ₗ[R] N) (h : ψ ∘ₗ g = φ) : koszulComplex φ ⟶ koszul
 theorem map_f (g : M →ₗ[R] N) (h : ψ ∘ₗ g = φ) (n : ℕ) :
     (map g h).f n = ModuleCat.ofHom (exteriorPower.map n g) := by
   rfl
+
+/-- For `ψ ∘ₗ g = φ`, the chain map `koszulComplex.map g h` preserves the exterior product
+of elements of degrees `p` and `q`. -/
+theorem map_wedge (g : M →ₗ[R] N) (h : ψ ∘ₗ g = φ) {p q : ℕ}
+    (a : ⋀[R]^p M) (b : ⋀[R]^q M) :
+    (map g h).f (p + q) (exteriorPower.wedge R M p q a b) =
+      exteriorPower.wedge R N p q ((map g h).f p a) ((map g h).f q b) := by
+  simp only [map_f]
+  exact (exteriorPower.wedge_map_apply g a b).symm
 
 /-- The identity of `M` induces the identity of `K(φ)`. -/
 @[simp]
