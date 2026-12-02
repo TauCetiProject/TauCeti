@@ -14,12 +14,15 @@ import TauCeti.Geometry.Convex.ConvexSpace.WeightedSum
 /-!
 # The abstract large sieve for a tower
 
-`TauCeti.LargeSieve.tower_inequality` is the abstract large-sieve inequality for a tower: for tower
-data `D` of height `L + 1` satisfying `TowerBounds D C₁ C₄ jmath`, vectors `V p` at the points of
-the top level, and coefficient families `c ρ` dominated by the top-level kernel,
-`∑ ρ ∈ R, ‖∑' p, c ρ p • V p‖ ^ 2` is at most
-`(1 + C * (L + 1) * (C / D.separation) ^ f) * ∏ i < L + 1, (1 + D.error (i + 1)) * jmath`, with a
-constant `C` depending only on `C₁` and `C₄`.
+`TauCeti.LargeSieve.tower_inequality` is the abstract large-sieve inequality for a tower. Given
+`1 ≤ C₁` and `1 ≤ C₄`, it provides constants `C` and `C'`, depending only on `C₁` and `C₄`, with the
+following property. Let `D` be tower data of height `L + 1` satisfying `TowerBounds D C₁ C₄ jmath`,
+with `1 ≤ f`, `C' ≤ D.separation` and `L * (C / D.separation) ^ f ≤ 1`. Let `V p` be vectors at
+the points of the top level and `c ρ` coefficient families dominated by the top-level kernel, such
+that each series `∑' p, c ρ p • V p` is summable and, on every finite set of top-level points, the
+top-level Gram kernel at the empty string agrees with `⟪V q, V p⟫` on the support of the kernel
+for all small enough `ε > 0`. Then `∑ ρ ∈ R, ‖∑' p, c ρ p • V p‖ ^ 2` is at most
+`(1 + C * (L + 1) * (C / D.separation) ^ f) * ∏ i < L + 1, (1 + D.error (i + 1)) * jmath`.
 
 The proof bounds the pairing of each level with its Gram kernel by those of the lower levels. The
 points are lists of positive-size blocks, graded by total size. At each level the positive
