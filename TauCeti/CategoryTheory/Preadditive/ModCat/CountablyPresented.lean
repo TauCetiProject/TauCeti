@@ -46,7 +46,7 @@ open CategoryTheory Limits Opposite
 
 namespace TauCeti.ModCat
 
-attribute [local instance] Cardinal.fact_isRegular_aleph0 Cardinal.fact_isRegular_aleph_one
+attribute [local instance] Cardinal.fact_isRegular_aleph0 TauCeti.fact_isRegular_aleph_one
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 

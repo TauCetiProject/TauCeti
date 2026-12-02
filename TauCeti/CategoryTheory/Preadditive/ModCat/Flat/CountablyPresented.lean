@@ -51,7 +51,7 @@ universe v u
 open CategoryTheory Category Limits
 
 attribute [local instance] Abelian.hasFiniteBiproducts
-attribute [local instance] Cardinal.fact_isRegular_aleph_one
+attribute [local instance] TauCeti.fact_isRegular_aleph_one
 
 namespace TauCeti.ModCat
 

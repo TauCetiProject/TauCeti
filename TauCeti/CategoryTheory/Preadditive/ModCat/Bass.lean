@@ -20,7 +20,7 @@ contravariant representables. The colimit vanishes precisely when the composite 
 stage eventually vanishes. If the colimit is projective, the composites out of each stage
 eventually factor back through all subsequent composites, proved by splitting the canonical
 epimorphism from the coproduct of the stages
-(`CategoryTheory.Limits.epi_sigmaDesc_of_isColimit`).
+(`CategoryTheory.Limits.IsColimit.epi_sigmaDesc`).
 
 ## References
 
@@ -112,7 +112,7 @@ private theorem bassDiagram_factors_at_stage {i : ℕ}
 theorem isFactorizable_of_projective_bassModule [Projective (bassModule c f)] :
     (Functor.ofSequence f).IsFactorizable := by
   let F := bassDiagram c f
-  have : Epi (Sigma.desc (colimit.ι F)) := epi_sigmaDesc_of_isColimit (colimit.isColimit F)
+  have : Epi (Sigma.desc (colimit.ι F)) := (colimit.isColimit F).epi_sigmaDesc
   have : Projective (colimit F) := ‹Projective (bassModule c f)›
   let s := Projective.factorThru (𝟙 (colimit F)) (Sigma.desc (colimit.ι F))
   have hs : s ≫ Sigma.desc (colimit.ι F) = 𝟙 (colimit F) := Projective.factorThru_comp _ _
