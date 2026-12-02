@@ -419,7 +419,7 @@ variable (R : Type v) [Ring R]
 
 /-- **The last-vertex chain map inverts the subdivision chain map on the left**: on ordered chain
 complexes, `λ_# ∘ Sd = 1`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem subdivisionChainMap_comp_orderedSimplicialChainComplexMap_lastVertexMap :
     subdivisionChainMap R (strictMono_subdivisionBarycenter K)
         (insert_subdivisionBarycenter_mem_orderedBarycentricSubdivision K) ≫
