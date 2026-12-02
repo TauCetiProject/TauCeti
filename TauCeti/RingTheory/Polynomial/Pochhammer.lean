@@ -76,12 +76,13 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
 * `TauCeti.ascPochhammer_add_eval`: `(x)ₖ₊ₘ = (x)ₖ (x + k)ₘ`.
 * `TauCeti.ascPochhammer_eval_eq_prod_range`: `(x)ₙ = x (x + 1) ⋯ (x + n - 1)` as a product over
   `Finset.range n`.
-* `TauCeti.ascPochhammer_eval_neg_natCast`: `(−n)ₖ = (−1)ᵏ k! C(n, k)`.
+* `TauCeti.ascPochhammer_eval_neg_natCast`: `(−n)ₖ = (−1)ᵏ k! C(n, k)`, and
+  `TauCeti.ascPochhammer_eval_neg_natCast_ne_zero`: it does not vanish for `k ≤ n`.
 * `TauCeti.ascPochhammer_eval_neg_sub_add_one`: `(−b − k + 1)ₖ = (−1)ᵏ (b)ₖ`.
 * `TauCeti.ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub`: the reflection
   `(x)ⱼ (1 − m − x)ₘ₋ⱼ = (−1)^{m−j} (x)ₘ` for `j ≤ m`.
-* `List.prod_map_ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub`: the same reflection
-  multiplied over a list of parameters in a commutative ring.
+* `List.prod_map_ascPochhammer_eval_mul_prod_map_ascPochhammer_eval_one_sub_sub`: the same
+  reflection multiplied over a list of parameters in a commutative ring.
 * `TauCeti.sum_range_succ_ascPochhammer_mul_pow`: the sums
   `Sₙ = ∑_{k<n} (a + k + 1)_{n−k−1} zᵏ` satisfy `S_{n+1} = (a + n) Sₙ + zⁿ`.
 * `TauCeti.ascPochhammer_eval_sub_natCast_add_add_one`: the reindexing
@@ -476,6 +477,15 @@ theorem ascPochhammer_eval_neg_natCast [Ring R] (n k : ℕ) :
   rw [ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_descFactorial,
     Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul, mul_assoc]
 
+/-- `(−n)ₖ = (−1)ᵏ k! C(n, k)` does not vanish for `k ≤ n` in a ring of characteristic zero
+without zero divisors: the terminating Pochhammer factors of a hypergeometric sum in the
+parameter `−n` can be cancelled up to degree `n`. -/
+theorem ascPochhammer_eval_neg_natCast_ne_zero [Ring R] [NoZeroDivisors R] [CharZero R]
+    {n k : ℕ} (hk : k ≤ n) : (ascPochhammer R k).eval (-(n : R)) ≠ 0 := by
+  rw [ascPochhammer_eval_neg_natCast]
+  exact mul_ne_zero (mul_ne_zero (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero))
+    (Nat.cast_ne_zero.2 k.factorial_ne_zero)) (Nat.cast_ne_zero.2 (Nat.choose_pos hk).ne')
+
 /-- `(−b − k + 1)ₖ = (−1)ᵏ (b)ₖ`. -/
 theorem ascPochhammer_eval_neg_sub_add_one [Ring R] (b : R) (k : ℕ) :
     (ascPochhammer R k).eval (-b - k + 1) = (-1) ^ k * (ascPochhammer R k).eval b := by
@@ -701,18 +711,14 @@ open Polynomial
 `l` of parameters in a commutative ring. Adapted from `pochhammerProduct_reflect_mul` in
 `DLMF/GeneralizedHypergeometric/Basic/SeriesProperties.lean` of B. Braams' lean-DLMF
 (<https://github.com/bjbraams/lean-DLMF>, Apache-2.0). -/
-theorem prod_map_ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub {R : Type*} [CommRing R]
-    (l : List R) {m j : ℕ} (hj : j ≤ m) :
+theorem prod_map_ascPochhammer_eval_mul_prod_map_ascPochhammer_eval_one_sub_sub {R : Type*}
+    [CommRing R] (l : List R) {m j : ℕ} (hj : j ≤ m) :
     (l.map fun x => (ascPochhammer R j).eval x).prod *
         (l.map fun x => (ascPochhammer R (m - j)).eval (1 - (m : R) - x)).prod =
       (-1) ^ ((m - j) * l.length) * (l.map fun x => (ascPochhammer R m).eval x).prod := by
-  induction l with
-  | nil => simp
-  | cons x l ih =>
-    simp only [List.map_cons, List.prod_cons, List.length_cons, Nat.mul_succ, pow_add]
-    linear_combination (l.map fun x => (ascPochhammer R j).eval x).prod *
-        (l.map fun x => (ascPochhammer R (m - j)).eval (1 - (m : R) - x)).prod *
-        TauCeti.ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub x hj +
-      (-1) ^ (m - j) * (ascPochhammer R m).eval x * ih
+  -- Apply the scalar reflection to each factor, then split off the constant sign.
+  rw [← List.prod_map_mul]
+  simp only [TauCeti.ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub _ hj]
+  rw [List.prod_map_mul, List.map_const', List.prod_replicate, ← pow_mul]
 
 end List
