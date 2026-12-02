@@ -44,7 +44,7 @@ variable {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Fintype ι
   {B : LinearMap.BilinForm R M} {b : Basis ι R M}
 
 /-- In a basis in which `B` has the identity matrix, `B` pairs two basis vectors to `1` or `0`. -/
-private theorem apply_basis_basis_of_toMatrix₂_eq_one (hb : LinearMap.toMatrix₂ b b B = 1)
+theorem apply_basis_basis_of_toMatrix₂_eq_one (hb : LinearMap.toMatrix₂ b b B = 1)
     (i j : ι) : B (b i) (b j) = if i = j then 1 else 0 := by
   rw [← LinearMap.toMatrix₂_apply b b B i j, hb, Matrix.one_apply]
 

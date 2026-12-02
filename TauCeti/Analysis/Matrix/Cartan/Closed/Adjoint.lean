@@ -105,7 +105,7 @@ end LieAlgebra.Symplectic
 
 namespace TauCeti.GLSymplectic
 
-open LieAlgebra.Symplectic (sp cartanBasis toMatrix₂_cartanBasis
+open LieAlgebra.Symplectic (sp cartanBasis toMatrix₂_cartanBasis J_mem_sp
   twistedKillingForm_cartanInvolution_apply)
 
 /-! ### The adjoint action as matrices -/
@@ -141,21 +141,6 @@ theorem ker_adjointMatrix : (adjointMatrix l).ker = (adjointAction l ℝ).ker :=
     ← LinearMap.toMatrix_one (cartanBasis l), (LinearMap.toMatrix _ _).injective.eq_iff,
     LinearMap.ext_iff, LinearEquiv.ext_iff]
   simp
-
-/-- **The Cartan-adjoint of `Ad(A)` is `Ad(Aᵀ)`**, where `Aᵀ = (θ A)⁻¹`:
-`⟪Ad(A) X, Y⟫ = ⟪X, Ad(Aᵀ) Y⟫` for the Cartan metric `⟪X, Y⟫ = (2 n + 2) trace (X Yᵀ)`. -/
-theorem isAdjointPair_adjointAction (A : GLSymplectic l ℝ) :
-    LinearMap.IsAdjointPair (LieAlgebra.Symplectic.cartanInvolution l ℝ).twistedKillingForm
-      (LieAlgebra.Symplectic.cartanInvolution l ℝ).twistedKillingForm
-      (adjointAction l ℝ A) (adjointAction l ℝ (GLSymplectic.cartanInvolution A)⁻¹) := by
-  intro X Y
-  rw [twistedKillingForm_cartanInvolution_apply, twistedKillingForm_cartanInvolution_apply,
-    coe_adjointAction_apply, coe_adjointAction_apply, Subgroup.coe_inv, inv_inv,
-    coe_cartanInvolution_inv, coe_cartanInvolution, coe_inverseTranspose]
-  -- `trace (A X A⁻¹ Yᵀ) = trace (X (Aᵀ Y A⁻ᵀ)ᵀ)` by cyclicity of the trace.
-  simp only [transpose_mul, transpose_transpose, Matrix.mul_assoc]
-  rw [trace_mul_comm]
-  simp only [Matrix.mul_assoc]
 
 /-- **The adjoint matrices are transpose stable**: the transpose of the matrix of `Ad(A)` in the
 Cartan-orthonormal basis is the matrix of `Ad(Aᵀ)`, where `Aᵀ = (θ A)⁻¹`. -/
@@ -207,23 +192,6 @@ theorem continuous_adjointMatrix : Continuous (adjointMatrix l) :=
     (continuous_coe_adjointMatrix.comp continuous_inv).congr fun A ↦ by
       rw [Function.comp_apply, map_inv]⟩
 
-variable (l) in
-/-- The standard alternating matrix `J` as an element of `sp l R`. -/
-private def spJ (R : Type*) [CommRing R] : sp l R :=
-  ⟨J l R, by
-    simpa only [Matrix.mul_one] using
-      LieAlgebra.Symplectic.J_mul_mem_sp (l := l) (R := R) isSymm_one⟩
-
-/-- `A Aᵀ = Ad(A)(J) Jᵀ` for a symplectic matrix `A`, where `J ∈ sp l R` is the standard
-alternating matrix: `A J A⁻¹ Jᵀ = A J (-J Aᵀ J) (-J) = A Aᵀ`. -/
-private theorem mul_transpose_eq_adjointAction_J_mul {R : Type*} [CommRing R]
-    (A : GLSymplectic l R) :
-    ((A : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) * ((A : GL (l ⊕ l) R) : Matrix _ _ R)ᵀ =
-      (adjointAction l R A (spJ l R) : Matrix (l ⊕ l) (l ⊕ l) R) * (J l R)ᵀ := by
-  rw [coe_adjointAction_apply, spJ, coe_units_inv,
-    SymplecticGroup.inv_eq_symplectic_inv _ (mem_iff_mem_symplecticGroup.mp A.property)]
-  simp [J_transpose, Matrix.mul_assoc, ← Matrix.mul_assoc (J l R) (J l R), J_squared]
-
 /-- **`Ad : Sp(2n, ℝ) → GL(N, ℝ)` is a proper map.** The identity `A Aᵀ = Ad(A)(J) Jᵀ` bounds the
 entries of `A` by a continuous function of `Ad(A)`, so the preimage of a compact set is a closed
 subset of a compact box of symplectic matrices. -/
@@ -235,12 +203,13 @@ theorem isProperMap_adjointMatrix : IsProperMap (adjointMatrix l) := by
   -- The matrix `Ad(A)(J)`, read off from the matrix of `Ad(A)`.
   set Φ : Matrix (Fin (finrank ℝ (sp l ℝ))) (Fin (finrank ℝ (sp l ℝ))) ℝ →
       Matrix (l ⊕ l) (l ⊕ l) ℝ := fun M ↦
-    ∑ i, (M *ᵥ (cartanBasis l).repr (spJ l ℝ)) i • (cartanBasis l i : Matrix _ _ ℝ)
+    ∑ i, (M *ᵥ (cartanBasis l).repr ⟨J l ℝ, J_mem_sp⟩) i • (cartanBasis l i : Matrix _ _ ℝ)
   have hΦ (A : GLSymplectic l ℝ) :
-      Φ (adjointMatrix l A) = (adjointAction l ℝ A (spJ l ℝ) : Matrix (l ⊕ l) (l ⊕ l) ℝ) := by
+      Φ (adjointMatrix l A) =
+        (adjointAction l ℝ A ⟨J l ℝ, J_mem_sp⟩ : Matrix (l ⊕ l) (l ⊕ l) ℝ) := by
     simp only [Φ]
     rw [coe_adjointMatrix, LinearMap.toMatrix_mulVec_repr, LinearEquiv.coe_coe]
-    conv_rhs => rw [← (cartanBasis l).sum_repr (adjointAction l ℝ A (spJ l ℝ))]
+    conv_rhs => rw [← (cartanBasis l).sum_repr (adjointAction l ℝ A ⟨J l ℝ, J_mem_sp⟩)]
     rw [AddSubmonoidClass.coe_finsetSum]
     simp only [SetLike.val_smul]
   have hcont : Continuous fun M : GL (Fin (finrank ℝ (sp l ℝ))) ℝ ↦
