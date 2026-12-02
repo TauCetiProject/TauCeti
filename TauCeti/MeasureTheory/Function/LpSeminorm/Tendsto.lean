@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import TauCeti.Topology.UniformSpace.HeineCantor
@@ -37,6 +38,10 @@ on its parameter in `L^∞`. More generally it suffices that `M ν` becomes unif
 off `K` as `ν → ν₀` within a set of parameters
 (`TauCeti.tendsto_eLpNorm_top_sub_of_continuousAt_of_norm_sub_le`), as for coefficient fields that
 also move on the noncompact part of the domain, but uniformly.
+
+A function whose norm tends to `+∞` at a point of the closure of an open set `D` is not
+essentially bounded on `D` for a measure that charges every nonempty open set
+(`TauCeti.not_memLp_top_of_tendsto_norm_nhdsWithin_atTop`).
 -/
 
 public section
@@ -143,5 +148,30 @@ theorem tendsto_eLpNorm_top_sub_of_continuousAt_of_eq {X α E : Type*} [Topologi
   exact tendsto_eLpNorm_top_sub_of_continuousAt_of_norm_sub_le hS hK (Set.mem_univ ν₀) hmeas hM
     fun ε hε =>
       heq.mono fun ν hν z hz hzK => by rw [hν z hz hzK, sub_self, norm_zero]; exact hε.le
+
+/-- A function whose norm tends to `+∞` at a point of the closure of an open set `D` is not
+essentially bounded on `D`, for a measure positive on nonempty open sets. -/
+theorem not_memLp_top_of_tendsto_norm_nhdsWithin_atTop {X E : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} [μ.IsOpenPosMeasure]
+    [NormedAddCommGroup E] {D : Set X} (hD : IsOpen D) {b : X} (hb : b ∈ closure D) {f : X → E}
+    (hf : Tendsto (fun x ↦ ‖f x‖) (𝓝[D] b) atTop) :
+    ¬ MemLp f ∞ (μ.restrict D) := by
+  intro h
+  let M := eLpNormEssSup f (μ.restrict D)
+  have hM : M < (⊤ : ℝ≥0∞) := by
+    have htop := h.eLpNorm_lt_top
+    rw [eLpNorm_exponent_top] at htop
+    · exact htop
+    · exact h.aestronglyMeasurable
+  have hbound : ∀ᵐ z ∂μ, z ∈ D → ‖f z‖ₑ ≤ M :=
+    (ae_restrict_iff' hD.measurableSet).1 ae_le_eLpNormEssSup
+  obtain ⟨U, hU, hbU, hsub⟩ := mem_nhdsWithin.1 (hf (eventually_gt_atTop M.toReal))
+  have hne := mem_closure_iff.1 hb U hU hbU
+  refine ((hU.inter hD).measure_pos μ hne).ne'
+    (measure_mono_null (fun z hz ↦ ?_) (ae_iff.1 hbound))
+  intro hle
+  have hreal := ENNReal.toReal_mono hM.ne (hle hz.2)
+  rw [toReal_eNorm] at hreal
+  exact (not_lt_of_ge hreal) (hsub hz)
 
 end TauCeti

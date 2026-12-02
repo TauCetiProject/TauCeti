@@ -64,7 +64,8 @@ path-connected such base is associated to its monodromy representation
 of a local system `L` on `B`. Identifying `L_D` with `π^*L` and `L_{D ⊗ k_χ}` with `o(E) ⊗ L` would
 then turn this case into the Thom isomorphism `H_{q + r}(E, E₀; π^*L) ≅ H_q(B; o(E) ⊗ L)`. Those
 identifications, and the deck action on the Thom pair of the pull-back of `E` to the universal
-cover, are not carried out here.
+cover, are carried out in `TauCeti.Topology.VectorBundle.Thom.Orientation.Cover.UniversalCover`
+(`TauCeti.VectorBundleOrientationCover.nonempty_twistedHomology_thomPair_iso_twistedHomology`).
 
 ## Main definitions and results
 

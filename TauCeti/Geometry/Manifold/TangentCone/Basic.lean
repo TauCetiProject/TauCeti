@@ -74,7 +74,8 @@ at `y`.
 * `TauCeti.map_mtangentConeAt_eq_zero`: a linear map that vanishes on a set read in a chart kills
   its tangent cone carried into that chart.
 * `TauCeti.IsSliceChart.span_mtangentConeAt_eq_comap`: the tangent space of a flattened set is the
-  preimage of the model subspace under the differential of the slice chart.
+  preimage of the model subspace under the differential of the slice chart, which therefore carries
+  it into the model subspace (`TauCeti.IsSliceChart.mfderiv_mem_of_mem_span`).
 * `TauCeti.IsSliceChart.finrank_span_mtangentConeAt`: the tangent space of a flattened set has the
   dimension of the model subspace.
 * `TauCeti.exists_isSliceChart_inter_of_span_mtangentConeAt_sup_eq_top`: a transverse intersection
@@ -398,6 +399,16 @@ theorem IsSliceChart.span_mtangentConeAt_eq_comap (hn : n ≠ 0)
   rw [(hasMFDerivAt_iff_hasFDerivAt_comp_chartAt_symm.2 hA).mfderiv,
     ← A.injective.preimage_image (mtangentConeAt 𝓘(𝕜, E) s y), himg]
   exact Submodule.span_eq (L.comap ((A : E →L[𝕜] E) : E →ₗ[𝕜] E))
+
+/-- If a chart `q` of the maximal atlas flattens `s` onto a closed subspace `L` near a point `y` of
+`s`, then the differential of `q` at `y` carries the tangent space of `s` at `y` into `L`. -/
+theorem IsSliceChart.mfderiv_mem_of_mem_span (hn : n ≠ 0)
+    (hq : q ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M) (hs : IsSliceChart q (L : Set E) s)
+    (hL : IsClosed (L : Set E)) (hy : y ∈ q.source) (hys : y ∈ s) {τ : TangentSpace 𝓘(𝕜, E) y}
+    (hτ : τ ∈ Submodule.span 𝕜 (mtangentConeAt 𝓘(𝕜, E) s y)) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) q y τ ∈ L := by
+  rw [hs.span_mtangentConeAt_eq_comap hn hq hL hy hys] at hτ
+  exact (Submodule.mem_comap (p := L) (f := (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) q y).toLinearMap)).1 hτ
 
 /-- **Sets flattened by one chart onto spanning subspaces are transverse.** If a single chart `q`
 of the maximal atlas flattens `s₁` onto a closed subspace `L₁` and `s₂` onto a closed subspace
