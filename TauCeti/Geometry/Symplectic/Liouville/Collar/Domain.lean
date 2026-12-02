@@ -83,34 +83,35 @@ namespace IsLiouvilleDomain
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace H M] [T2Space M] [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}
-  {α : SmoothForm I M ℝ 1} {W : Set M}
+  {α : SmoothForm I M ℝ 1} {W : Set M} {Z : (x : M) → TangentSpace I x}
   {E' H' S : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless] [TopologicalSpace S]
   [ChartedSpace H' S] [IsManifold J (⊤ : ℕ∞) S] {ι : S → M}
 
 /-- **The boundary collar of a Liouville domain.** Let `W` be a Liouville domain for the form `ω`
-with primitive `α`, `dα = ω`, and let `ι : S → M` be a smooth injective immersion into the
-boundary of `W` of a nonempty compact boundaryless manifold of one dimension less. Then for some
-`ε > 0` there is a diffeomorphism `Φ`, the local Liouville flow map `(t, s) ↦ φₜ(ι s)`, from
-`(-ε, ε) × S` onto an open subset of `M`, with `Φ(0, s) = ι s`, which pulls `α` back to the
-symplectization form `eᵗ ι^* α` of the contact form `ι^* α` and `ω` back to `d(eᵗ ι^* α)`. The
-point `Φ(t, s)` lies in `W` exactly when `t ≤ 0`, and in the interior of `W` exactly when
-`t < 0`.
+with primitive `α`, `dα = ω` and Liouville field `Z`, `ι_Z ω = α`, and let `ι : S → M` be a
+smooth injective immersion into the boundary of `W` of a nonempty compact boundaryless manifold of
+one dimension less. Then for some `ε > 0` the local flow map `Φ(t, s) = φₜ(ι s)` of `Z`, so with
+`Φ(0, s) = ι s`, is a diffeomorphism from `(-ε, ε) × S` onto an open subset of `M`, which pulls
+`α` back to the symplectization form `eᵗ ι^* α` of the contact form `ι^* α` and `ω` back to
+`d(eᵗ ι^* α)`. The point `Φ(t, s)` lies in `W` exactly when `t ≤ 0`, and in the interior of `W`
+exactly when `t < 0`.
 
 In the convention `ω = -dλ`, where the Liouville field satisfies `ι_Z ω = -λ`, the primitive is
 `α = -λ`, and `Φ` pulls `-λ` back to `eᵗ (-λ)|_S`. -/
 theorem exists_pos_partialDiffeomorph_mpullback_eq_symplectization [Nonempty S] [CompactSpace S]
-    (h : IsLiouvilleDomain ω α W) (hι : ContMDiff J I (⊤ : ℕ∞) ι)
+    (h : IsLiouvilleDomain ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
+    (hι : ContMDiff J I (⊤ : ℕ∞) ι)
     (hιs : ∀ s, Injective (mfderiv J I ι s)) (hιi : Injective ι) (hιW : ∀ s, ι s ∈ frontier W)
     (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
     ∃ ε > 0, ∃ Φ : PartialDiffeomorph (𝓘(ℝ).prod J) I (ℝ × S) M (⊤ : ℕ∞),
-      Φ.source = Ioo (-ε) ε ×ˢ univ ∧ (∀ s, Φ (0, s) = ι s) ∧
+      Φ.source = Ioo (-ε) ε ×ˢ univ ∧ (⇑Φ = fun q : ℝ × S ↦ flowOf Z q.1 (ι q.2)) ∧
       (∀ p ∈ Φ.source, Φ p ∈ W ↔ p.1 ≤ 0) ∧ (∀ p ∈ Φ.source, Φ p ∈ interior W ↔ p.1 < 0) ∧
       (∀ p ∈ Φ.source, mpullback (𝓘(ℝ).prod J) I Φ α.val p =
         (SmoothForm.mpullback ι hι α).symplectization.val p) ∧
       ∀ p ∈ Φ.source, mpullback (𝓘(ℝ).prod J) I Φ ω.val p =
         mextDeriv (SmoothForm.mpullback ι hι α).symplectization.val p := by
-  obtain ⟨Z, hZs, hZ, -⟩ := h.exists_liouville_outward
+  have hZs := h.contMDiff_of_interior_eq hZ
   have hZα : (mextDeriv α.val).interior Z = α.val := by rw [h.mextDeriv_eq, hZ]
   obtain ⟨ε, hε, hD, hinj, hloc⟩ := exists_pos_injOn_flowOf_comp hZs hι hdim hZα
     (h.isContactForm_mpullback hι hιW hιs hdim) hιi
@@ -118,7 +119,7 @@ theorem exists_pos_partialDiffeomorph_mpullback_eq_symplectization [Nonempty S] 
     (isOpen_Ioo.prod isOpen_univ) hD hinj hloc
   -- On the collar the trajectory of `ι s` is defined, and it crosses the boundary only at `t = 0`.
   have hDs : ∀ p ∈ Φ.source, (p.1, ι p.2) ∈ flowDomain Z := fun p hp ↦ hD (hs ▸ hp)
-  refine ⟨ε, hε, Φ, hs, fun s ↦ by simp [hΦ], fun p hp ↦ ?_, fun p hp ↦ ?_, hΦα, ?_⟩
+  refine ⟨ε, hε, Φ, hs, hΦ, fun p hp ↦ ?_, fun p hp ↦ ?_, hΦα, ?_⟩
   · rw [hΦ]
     exact h.flowOf_mem_iff_of_mem_frontier_of_mem_flowDomain hZ (hιW p.2) (hDs p hp)
   · rw [hΦ]

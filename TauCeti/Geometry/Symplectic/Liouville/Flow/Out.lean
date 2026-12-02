@@ -156,13 +156,11 @@ theorem isContactForm_mpullback [IsManifold J 2 S] (h : IsLiouvilleDomain ω α 
     (hι : ContMDiff J I (⊤ : ℕ∞) ι) (hιW : ∀ s, ι s ∈ frontier W)
     (hιs : ∀ s, Injective (mfderiv J I ι s)) (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
     (SmoothForm.mpullback ι hι α).IsContactForm := by
-  obtain ⟨Z, -, hZ, -⟩ := h.exists_liouville_outward
-  -- The Liouville field is transverse to the boundary and contracts `ω` to `α`.
-  refine h.isNondegenerate.isContactForm_mpullback_of_interior_eq hι hιs hdim
-    (fun s ↦ by rw [h.mextDeriv_eq])
-    (isTransverseAlong_iff.1 (h.isTransverseAlong hZ (hι.mdifferentiable (by simp)) hιW))
-    fun s v ↦ ?_
-  simpa only [RoughForm.interior_apply] using congrArg (fun a ↦ a (ι s) ![v]) hZ
+  obtain ⟨Z, hZs, hZ, -⟩ := h.exists_liouville_outward
+  -- The Liouville field is transverse to the boundary, so `ι` is of restricted contact type.
+  exact (isRestrictedContactType_iff.2 ⟨h.mextDeriv_eq, Z, hZs, hZ,
+    h.isTransverseAlong hZ (hι.mdifferentiable (by simp)) hιW⟩).isContactType
+    |>.isContactForm_mpullback h.isNondegenerate hι hιs hdim
 
 variable [IsManifold J (⊤ : ℕ∞) S] [BoundarylessManifold J S]
 
