@@ -28,7 +28,7 @@ variable {M H X F G : Type*} [TopologicalSpace M] [TopologicalSpace H] [ChartedS
   {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)]
   [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [TopologicalSpace (TotalSpace F V)] [TopologicalSpace (TotalSpace G V)]
-  [FiberBundle F V] [VectorBundle ℝ F V]
+  [FiberBundle F V]
   {j : SmoothAlmostComplexStructure I M}
   {D : (∀ x, V x) → ∀ x, TangentSpace I x →L[ℝ] V x}
 
@@ -37,10 +37,8 @@ Cauchy–Riemann property of the same pointwise operator. -/
 theorem ofModelFiberContinuousLinearEquiv (hD : IsRealCauchyRiemannOperator F j D)
     (L : F ≃L[ℝ] G) (hi : IsInducing fun p : TotalSpace G V ↦ TotalSpace.mk' F p.proj p.snd) :
     letI : FiberBundle G V := FiberBundle.ofModelFiberHomeomorph F L.toHomeomorph hi
-    letI : VectorBundle ℝ G V := VectorBundle.ofModelFiberContinuousLinearEquiv F L hi
     IsRealCauchyRiemannOperator G j D := by
   let : FiberBundle G V := FiberBundle.ofModelFiberHomeomorph F L.toHomeomorph hi
-  let : VectorBundle ℝ G V := VectorBundle.ofModelFiberContinuousLinearEquiv F L hi
   refine ⟨hD.isZeroOneForm, ?_, ?_⟩
   · intro a b x ha hb
     exact hD.add ((mdifferentiableAt_modelFiber_section_iff L hi).mp ha)
