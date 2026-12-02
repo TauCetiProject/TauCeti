@@ -367,10 +367,10 @@ theorem IsHomotopyKSheaf.isPure_of_isPure_pullback [LocallyCompactSpace X]
     refine hF.exactAt_of_forall_subset_or_disjoint hZ (fun K hK i hi ↦ ?_) K hi
     obtain hK | hK := hK
     · obtain ⟨K', rfl⟩ := hres K hK
-      exact hFZ.exactAt_of_neg K' (by omega)
+      simpa only [pullback_obj_obj, unop_op] using hFZ.exactAt_of_neg K' (by omega)
     · obtain ⟨K', rfl⟩ := hres K fun p hp ↦
         ((Set.eq_univ_iff_forall.1 hUZ p).resolve_right (Set.disjoint_left.1 hK hp))
-      exact hFU.exactAt_of_neg K' (by omega)
+      simpa only [pullback_obj_obj, unop_op] using hFU.exactAt_of_neg K' (by omega)
 
 end Module
 
@@ -391,8 +391,9 @@ theorem IsPure.pullback [LocallyCompactSpace X] {f : X ⟶ Y} (hf : Function.Inj
     simpa [Compacts.map_singleton] using hF.exactAt_singleton (f x) hi
   exists_mem_nhds_exactAt x := by
     obtain ⟨U, hU, N, hN⟩ := hF.exists_mem_nhds_exactAt (f x)
-    exact ⟨f ⁻¹' U, f.hom.continuous.continuousAt hU, N, fun K hK ↦
-      hN _ (by simpa [Compacts.coe_map] using hK)⟩
+    exact ⟨f ⁻¹' U, f.hom.continuous.continuousAt hU, N, fun K hK i hi ↦ by
+      simpa only [pullback_obj_obj, unop_op] using
+        hN _ (by simpa [Compacts.coe_map] using hK) i hi⟩
 
 end Pullback
 
