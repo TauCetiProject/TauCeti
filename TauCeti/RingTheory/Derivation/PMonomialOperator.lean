@@ -84,10 +84,9 @@ private theorem list_prod_apply_prod_pow [DecidableEq ι]
         fun j ↦ if j ∈ i :: l then β j - α j else β j := by
       ext j
       rcases eq_or_ne j i with rfl | hj <;> simp [*]
-    rw [List.map_cons, List.prod_cons, mul_apply_eq_comp, ih hl, map_nsmul,
+    simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp, ih hl, map_nsmul,
       pow_apply_eq_iterate, Derivation.coeFn_coe,
-      Derivation.iterate_apply_prod_pow_of_apply_eq (D i) ht, hexp, smul_smul, List.map_cons,
-      List.prod_cons]
+      Derivation.iterate_apply_prod_pow_of_apply_eq (D i) ht, hexp, smul_smul]
     simp [hi, mul_comm]
 
 /-- `∂^α (x^β) = (∏ᵢ βᵢ (βᵢ - 1) ⋯ (βᵢ - αᵢ + 1)) x^(β - α)`. -/
@@ -106,8 +105,9 @@ private theorem compPow_pow_mul (p : ℕ) [CharP R p] (D : ι → Derivation k R
   have h : Commute (LinearMap.mulLeft k (r ^ p)) (compPow D α) :=
     Commute.list_prod_right _ _ fun T hT ↦ by
       obtain ⟨i, -, rfl⟩ := List.mem_map.mp hT
-      refine Commute.pow_right (LinearMap.ext fun g ↦ ?_) _
-      simp [Derivation.map_pow_mul_of_charP (p := p)]
+      exact LinearMap.ext fun g ↦ by
+        simpa [pow_apply_eq_iterate] using ((D i).iterate_apply_mul_of_apply_eq_zero
+          ((D i).map_pow_eq_zero_of_charP (p := p) r) (α i) g).symm
   exact (LinearMap.congr_fun h.eq f).symm
 
 variable {p : ℕ} [Fact p.Prime] [CharP R p] [DecidableEq ι]

@@ -18,8 +18,7 @@ numeric literal `(OfNat.ofNat n : A)` with `2 ≤ n` is not syntactically such a
 does not apply that lemma to it. This file adds the literal form `Derivation.map_ofNat`, so that
 `simp` differentiates polynomial expressions with numeric coefficients, for instance partial
 derivatives `MvPolynomial.pderiv i (3 * X 0 ^ 2)`. In characteristic `p`, any derivation also
-annihilates `p`-th powers (`Derivation.map_pow_eq_zero_of_charP`), so it is linear over them:
-`D (x ^ p * y) = x ^ p • D y` (`Derivation.map_pow_mul_of_charP`).
+annihilates `p`-th powers (`Derivation.map_pow_eq_zero_of_charP`).
 
 A derivation differentiates a finite product termwise: `D (∏ i ∈ s, f i)` is the sum over
 `j ∈ s` of `D (f j)` times the product of the other factors. In particular, a derivation `δ`
@@ -53,8 +52,6 @@ A derivation over any scalars `S` which vanishes on the image of `R` is `R`-line
 
 * `Derivation.map_ofNat`: a derivation vanishes on numeric literals.
 * `Derivation.map_pow_eq_zero_of_charP`: in characteristic `p`, any derivation vanishes on `p`-th
-  powers.
-* `Derivation.map_pow_mul_of_charP`: in characteristic `p`, any derivation is linear over `p`-th
   powers.
 * `Derivation.leibniz_prod`: the Leibniz rule for finite products.
 * `Derivation.apply_prod_pow_of_apply_eq`: a derivation dual to the `i`-th coordinate
@@ -101,11 +98,6 @@ theorem map_ofNat (n : ℕ) [n.AtLeastTwo] : D (no_index (OfNat.ofNat n : A)) = 
 /-- In characteristic `p`, any derivation annihilates `p`-th powers. -/
 theorem map_pow_eq_zero_of_charP {p : ℕ} [CharP A p] (x : A) : D (x ^ p) = 0 := by
   rw [Derivation.leibniz_pow, ← Nat.cast_smul_eq_nsmul A, CharP.cast_eq_zero, zero_smul]
-
-/-- In characteristic `p`, any derivation is linear over `p`-th powers:
-`D (x ^ p * y) = x ^ p • D y`. -/
-theorem map_pow_mul_of_charP {p : ℕ} [CharP A p] (x y : A) : D (x ^ p * y) = x ^ p • D y := by
-  rw [leibniz, map_pow_eq_zero_of_charP, smul_zero, add_zero]
 
 /-- **Leibniz rule for finite products**: `D (∏ i ∈ s, f i)` is the sum over `j ∈ s` of
 `D (f j)` times the product of the other factors. -/
