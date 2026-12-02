@@ -324,7 +324,7 @@ theorem continuous_ballAverage (hp : 1 ≤ p) (hp' : p ≠ ∞) (hf : MemLp f p 
   rw [ContinuousAt, tendsto_iff_edist_tendsto_0]
   have hsub : Filter.Tendsto (fun y : E => y - x) (nhds x) (nhds 0) := by
     simpa only [sub_self] using (continuous_sub_right x).tendsto x
-  have htrans := (hf.tendsto_eLpNorm_comp_add_sub hp hp').comp hsub
+  have htrans := (hf.tendsto_eLpNorm_comp_add_sub hp').comp hsub
   have hfactor : mu (ball (0 : E) r) ^ (-(p.toReal)⁻¹) ≠ ∞ :=
     ENNReal.rpow_ne_top_of_ne_zero (measure_ball_pos mu 0 hr).ne' measure_ball_lt_top.ne
   have hupper_zero : Filter.Tendsto
