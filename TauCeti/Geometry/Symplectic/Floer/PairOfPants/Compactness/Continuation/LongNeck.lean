@@ -51,7 +51,10 @@ the namespace `TauCeti.SmoothTwoForm.Compatible`, applies:
   solves the Floer equation of these fixed data
   (`isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinuation` in the namespace
   `TauCeti.SmoothTwoForm`), and its energy over a region `Ω` is the energy of `u` over `χ(Ω)`
-  (`TauCeti.SmoothTwoForm.integral_floerEnergyDensity_image_endShift_pantsContinuation`).
+  (`TauCeti.SmoothTwoForm.integral_floerEnergyDensity_image_endShift_pantsContinuation`); on a
+  compact window there its energy density is integrable
+  (`integrableOn_floerEnergyDensity_comp_realChart_endShift_pantsContinuation` in the namespace
+  `TauCeti.SmoothTwoForm`).
 
 If `|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ Δ_q`, the Floer energy of a solution over any part of `S`
 is at most its topological energy plus `∑ q, (B_q + Δ_q)`, whatever the neck positions
@@ -249,9 +252,9 @@ theorem floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_of_mem_truncat
 /-- On a compact window `D` of points whose signed longitudinal coordinate on the end `q` is at
 least `2`, the energy density of `u ∘ χ`, for the translation `χ` by `ℓ ≥ 0` along `q`, for the
 datum with every neck at `c` is integrable, for a map `u` of class `C¹` on `S`. -/
-private theorem integrableOn_floerEnergyDensity_comp_realChart_endShift [I.Boundaryless]
-    {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1)
-    (hH : ∀ q, Periodic (H q) 1)
+theorem integrableOn_floerEnergyDensity_comp_realChart_endShift_pantsContinuation
+    [I.Boundaryless] {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate)
+    (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
     (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) (c : ℝ) {q : Puncture}
     {ℓ : ℝ} (hℓ : 0 ≤ ℓ) {D : Set (ℝ × ℝ)} (hD : IsCompact D)
@@ -586,8 +589,9 @@ theorem
         (hDq w (hΩD hwΩ)) hwS] at h
       exact σ.isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinuation hG hH
         hGs1 hHs1 (hcL k) (hDq w (hΩD hwΩ)) (hud k (hΩD hwΩ)) h)
-    (fun k ↦ (integrableOn_floerEnergyDensity_comp_realChart_endShift h₀.isNondegenerate hG hH
-      hGs1 hHs1 c (sub_nonneg.2 (hcL k)) hD hDq ((hu k).of_le (by norm_num))).mono_set hΩD) hE
+    (fun k ↦ (integrableOn_floerEnergyDensity_comp_realChart_endShift_pantsContinuation
+      h₀.isNondegenerate hG hH hGs1 hHs1 c (sub_nonneg.2 (hcL k)) hD hDq
+      ((hu k).of_le (by norm_num))).mono_set hΩD) hE
   exact ⟨φ, hφ, h⟩
 
 /-- **Compactness at the long-neck end of the continuation family in a closed manifold.** Let `σ`,
