@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.Kummer.Basic
 public import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.Topology
+import TauCeti.Topology.LocallyConstant.Basic
 import Mathlib.Topology.Algebra.Module.Equiv.Basic
 
 /-!
@@ -42,7 +43,7 @@ variable (p : ℕ) (K : Type*) [Field K]
 continuous; each coordinate depends only on the scalar modulo `p^m`. -/
 instance kummerH1LimitContinuousSMul [Fact p.Prime] :
     ContinuousSMul ℤ_[p] (kummerH1Limit p K) := by
-  refine ⟨Continuous.subtype_mk (continuous_pi fun m ↦ ?_) _⟩
+  refine ⟨continuous_induced_rng.2 (continuous_pi fun m ↦ ?_)⟩
   have hn : Continuous (fun z : ZMod (p ^ m) ×
       DiscreteH1 (AbsoluteGaloisGroup K) (KummerCoeff K (p ^ m)) ↦ z.1.val • z.2) :=
     continuous_of_discreteTopology
@@ -51,7 +52,7 @@ instance kummerH1LimitContinuousSMul [Fact p.Prime] :
     ((PadicInt.continuous_toZModPow m).comp continuous_fst).prodMk
       ((continuous_apply m).comp (continuous_subtypeVal.comp continuous_snd))
   exact (hn.comp hc).congr fun z ↦ by
-    simp only [Function.comp_apply, PadicInt.val_toZModPow_eq_appr]
+    simp only [Function.comp_apply, PadicInt.val_toZModPow_eq_appr, kummerH1Limit_smul_apply]
 
 variable [TopologicalSpace K]
 
@@ -67,13 +68,10 @@ theorem continuous_padicKummerMap (hp : IsUnit (p : K)) :
   apply Continuous.subtype_mk
   apply continuous_pi
   intro m
-  apply IsLocallyConstant.continuous
-  apply (IsLocallyConstant.iff_eventually_eq _).2
-  intro x
   have hc : Continuous fun y : Additive (padicCompletionUnits p K) ↦ y.toMul.val m :=
     (continuous_apply m).comp (continuous_subtypeVal.comp continuous_toMul)
-  filter_upwards [(IsLocallyConstant.iff_continuous _).2 hc |>.eventually_eq x] with y hy
-  exact (padicKummerMap_apply_eq_iff hp y x m).2 hy
+  exact ((IsLocallyConstant.iff_continuous _).2 hc).of_factorsThrough
+    (fun {x y} h ↦ (padicKummerMap_apply_eq_iff hp x y m).2 h) |>.continuous
 
 variable [Fact p.Prime]
 
@@ -83,19 +81,17 @@ omit [∀ m : ℕ, DiscreteTopology
 is determined by its discrete cohomology coordinate. -/
 theorem continuous_padicKummerEquiv_symm (hp : IsUnit (p : K)) :
     Continuous (padicKummerEquiv p K hp).symm := by
-  apply continuous_ofMul.comp
-  apply Continuous.subtype_mk
+  suffices hc : Continuous (fun y : kummerH1Limit p K ↦
+      ((padicKummerEquiv p K hp).symm y).toMul.val) from continuous_induced_rng.2 hc
   apply continuous_pi
   intro m
-  apply IsLocallyConstant.continuous
-  apply (IsLocallyConstant.iff_eventually_eq _).2
-  intro x
   have hc : Continuous fun y : kummerH1Limit p K ↦ y.val m :=
     (continuous_apply m).comp continuous_subtypeVal
-  filter_upwards [(IsLocallyConstant.iff_continuous _).2 hc |>.eventually_eq x] with y hy
+  refine ((IsLocallyConstant.iff_continuous _).2 hc).of_factorsThrough ?_ |>.continuous
+  intro x y h
   apply (padicKummerMap_apply_eq_iff hp _ _ m).1
   rw [← padicKummerEquiv_apply, ← padicKummerEquiv_apply]
-  simpa only [LinearEquiv.invFun_eq_symm, LinearEquiv.apply_symm_apply] using hy
+  simpa only [LinearEquiv.apply_symm_apply] using h
 
 /-- The limit Kummer isomorphism as a continuous `ℤ_p`-linear equivalence for discrete
 power-class quotients. In particular its underlying map is a homeomorphism. -/
@@ -121,6 +117,7 @@ theorem padicKummerContinuousLinearEquiv_apply (hp : IsUnit (p : K))
   padicKummerEquiv_apply hp x
 
 /-- The inverse topological Kummer comparison is the inverse algebraic Kummer isomorphism. -/
+@[simp]
 theorem padicKummerContinuousLinearEquiv_symm_apply (hp : IsUnit (p : K))
     (y : kummerH1Limit p K) :
     (padicKummerContinuousLinearEquiv p K hp).symm y = (padicKummerEquiv p K hp).symm y :=
