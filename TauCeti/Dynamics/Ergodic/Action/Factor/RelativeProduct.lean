@@ -81,6 +81,29 @@ theorem relativeSelfJoining_def (π : X → Z) (μ : Measure X) [IsFiniteMeasure
     relativeSelfJoining π μ = relativeIndependentJoining π π μ μ :=
   (rfl)
 
+/-- The relatively independent product of finite measures is a finite measure. -/
+instance isFiniteMeasure_relativeIndependentJoining :
+    IsFiniteMeasure (relativeIndependentJoining π q μ ν) := by
+  rw [relativeIndependentJoining_def]
+  infer_instance
+
+/-- The relative self-product of a finite measure is a finite measure. -/
+instance isFiniteMeasure_relativeSelfJoining : IsFiniteMeasure (relativeSelfJoining π μ) := by
+  rw [relativeSelfJoining_def]
+  infer_instance
+
+/-- The relatively independent product of probability measures is a probability measure. -/
+instance isProbabilityMeasure_relativeIndependentJoining [IsProbabilityMeasure μ] :
+    IsProbabilityMeasure (relativeIndependentJoining π q μ ν) := by
+  rw [relativeIndependentJoining_def]
+  infer_instance
+
+/-- The relative self-product of a probability measure is a probability measure. -/
+instance isProbabilityMeasure_relativeSelfJoining [IsProbabilityMeasure μ] :
+    IsProbabilityMeasure (relativeSelfJoining π μ) := by
+  rw [relativeSelfJoining_def]
+  infer_instance
+
 /-- If `π` carries `μ` to `ρ`, the relatively independent product is `∫ (μ_z.prod ν_z) dρ(z)`. -/
 theorem relativeIndependentJoining_eq_comp (hπ : MeasurePreserving π μ ρ) :
     relativeIndependentJoining π q μ ν =
@@ -193,8 +216,10 @@ measure-preserving additive action of a group, each `g` preserves the relative s
 over `π` under the diagonal action. -/]
 theorem IsFactorMapSMul.relativeSelfJoining_measurePreserving (hπ : IsFactorMapSMul G π μ ρ)
     (g : G) :
-    MeasurePreserving (g • · : X × X → X × X) (relativeSelfJoining π μ) (relativeSelfJoining π μ) :=
-  ⟨measurable_const_smul g, hπ.map_smul_relativeIndependentJoining hπ g⟩
+    MeasurePreserving (g • · : X × X → X × X) (relativeSelfJoining π μ)
+      (relativeSelfJoining π μ) := by
+  rw [relativeSelfJoining_def]
+  exact ⟨measurable_const_smul g, hπ.map_smul_relativeIndependentJoining hπ g⟩
 
 end Action
 
