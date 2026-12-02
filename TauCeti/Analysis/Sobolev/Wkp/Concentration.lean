@@ -564,7 +564,8 @@ theorem W1p0.not_isCompactOperator_sobolevEmbeddingL {Omega : Opens E}
     W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub (mu := mu) hΩ hexp
   -- The norm of `W^{1,p}_0(Ω)` is that of `W^{1,p}(Ω)`.
   have hu' (j : ℕ) : ‖(⟨W1p.ofTestFunctionₗ mu Omega p (u j),
-      W1p.ofTestFunctionₗ_mem_w1p0Submodule (u j)⟩ : W1p0 mu Omega p)‖ ≤ 1 := hu j
+      W1p.ofTestFunctionₗ_mem_w1p0Submodule (u j)⟩ : W1p0 mu Omega p)‖ ≤ 1 :=
+    (Submodule.norm_coe _).symm.trans_le (hu j)
   obtain ⟨i, j, hij, hlt⟩ := hK.exists_dist_lt_of_norm_le hu' hc
   rw [dist_eq_norm, ContinuousLinearMap.coe_coe, W1p0.sobolevEmbeddingL_ofTestFunctionₗ,
     W1p0.sobolevEmbeddingL_ofTestFunctionₗ] at hlt
