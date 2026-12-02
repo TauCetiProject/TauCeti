@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
-public import TauCeti.AlgebraicGeometry.AbelianScheme.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Product
+public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Rigidity
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Product
@@ -25,9 +25,10 @@ This file supplies the additional structure and compatibility results over a fie
   commutative;
 * `AbelianScheme.homEquivPointed`: over a field, homomorphisms of abelian schemes are equivalent
   to zero-preserving morphisms over `Spec K`;
-* `AbelianScheme.toAbelianVarietyMulEquiv`: the pointwise commutative group equivalence on
-  homomorphisms over a field, specializing `AbelianScheme.instCommGroup` (enabled by the scopes
-  `TauCeti.AlgebraicGeometry.AbelianScheme` and `TauCeti.AlgebraicGeometry.AbelianVariety.Hom`);
+* `AbelianScheme.toAbelianVarietyMulEquiv` and `AbelianScheme.toAbelianVarietyFunctor_map_mulByHom`:
+  the pointwise commutative group equivalence on homomorphisms over a field (specializing
+  `AbelianScheme.instCommGroup`, enabled by the scopes `TauCeti.AlgebraicGeometry.AbelianScheme`
+  and `TauCeti.AlgebraicGeometry.AbelianVariety.Hom`), sending `mulByHom` to `AbelianVariety.mulBy`;
 * `AbelianScheme.toAbelianVarietyIdentityIso`, `AbelianScheme.ofAbelianVarietyTrivialIso`,
   `AbelianScheme.toAbelianVarietyProdIso`, `AbelianScheme.ofAbelianVarietyProdIso`, and
   `AbelianScheme.toAbelianVarietyBaseChangeNatIso`: compatibility of the adapters with the zero
@@ -80,6 +81,22 @@ def toAbelianVarietyMulEquiv (A B : AbelianScheme (Spec (.of K))) :
 lemma toAbelianVarietyMulEquiv_apply {A B : AbelianScheme (Spec (.of K))} (f : A ⟶ B) :
     toAbelianVarietyMulEquiv A B f = toAbelianVarietyFunctor.map f :=
   (rfl)
+
+/-- Over a field, `toAbelianVarietyFunctor` sends multiplication by `n` (`A.mulByHom n`) to
+`AbelianVariety.mulBy (toAbelianVariety A) n`. -/
+@[simp]
+lemma toAbelianVarietyFunctor_map_mulByHom (A : AbelianScheme (Spec (.of K))) (n : ℤ) :
+    toAbelianVarietyFunctor.map (A.mulByHom n) = AbelianVariety.mulBy (toAbelianVariety A) n := by
+  have h : A.mulByHom n = 𝟙 A ^ n := by
+    apply toOverHom_injective
+    have hpow := MonoidHom.map_zpow
+      ({ toFun := toOverHom, map_one' := toOverHom_one, map_mul' := toOverHom_mul } :
+        (A ⟶ A) →* (A.toOver ⟶ A.toOver)) (𝟙 A) n
+    rw [toOverHom_mulByHom, mulBy_eq_zpow, ← toOverHom_id]
+    exact hpow.symm
+  have hmap : toAbelianVarietyMulEquiv A A (𝟙 A) = 𝟙 (toAbelianVariety A) :=
+    toAbelianVarietyFunctor.map_id A
+  rw [h, ← toAbelianVarietyMulEquiv_apply, map_zpow, hmap, AbelianVariety.mulBy_eq_zpow]
 
 end
 

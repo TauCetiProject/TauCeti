@@ -42,7 +42,7 @@ noncomputable section
 /-! ### Forgetful functor to `Scheme` -/
 
 /-- The forgetful functor from abelian schemes over `S` to their underlying schemes. -/
-@[expose] def toSchemeFunctor : AbelianScheme S ⥤ Scheme :=
+def toSchemeFunctor : AbelianScheme S ⥤ Scheme :=
   toOverFunctor ⋙ Over.forget S
 
 /-- Forgetting a homomorphism of abelian schemes to its underlying scheme morphism is faithful. -/
@@ -59,11 +59,18 @@ lemma toSchemeFunctor_obj (A : AbelianScheme S) :
 abbrev toSchemeHom {A B : AbelianScheme S} (f : A ⟶ B) : A.toScheme ⟶ B.toScheme :=
   (toOverHom f).left
 
-/-- The morphism map of `toSchemeFunctor` returns the underlying scheme morphism. -/
+/-- The morphism map of `toSchemeFunctor` returns the underlying scheme morphism, transported along
+its object-map equalities. -/
 @[simp]
 lemma toSchemeFunctor_map {A B : AbelianScheme S} (f : A ⟶ B) :
-    (toSchemeFunctor (S := S)).map f = toSchemeHom f :=
-  (rfl)
+    (toSchemeFunctor (S := S)).map f =
+      eqToHom (toSchemeFunctor_obj A) ≫ toSchemeHom f ≫
+        eqToHom (toSchemeFunctor_obj B).symm := by
+  -- Inside this module `toSchemeFunctor` is transparent, so the object-map transports reduce
+  -- to `𝟙`.
+  change toSchemeHom f = eqToHom (rfl : A.toScheme = A.toScheme) ≫ toSchemeHom f ≫
+    eqToHom (rfl : B.toScheme = B.toScheme)
+  rw [eqToHom_refl, eqToHom_refl, Category.comp_id, Category.id_comp]
 
 /-- The underlying scheme morphism of `homMk f` is `f.left`. -/
 @[simp]

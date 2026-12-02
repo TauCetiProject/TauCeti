@@ -222,8 +222,11 @@ transporting its codomain along `ofGroupScheme_toScheme G`. -/
 @[reassoc (attr := simp)]
 lemma zeroSection_ofGroupScheme (G : Over S) [GrpObj G] [IsProper G.hom] [Smooth G.hom]
     [GeometricallyConnected G.hom] :
-    (ofGroupScheme G).zeroSection ≫ eqToHom (ofGroupScheme_toScheme G) = η[G].left :=
-  Category.comp_id η[G].left
+    (ofGroupScheme G).zeroSection ≫ eqToHom (ofGroupScheme_toScheme G) = η[G].left := by
+  -- `ofGroupScheme` is unexposed, so the statement needs `eqToHom (ofGroupScheme_toScheme G)` for
+  -- downstream `module`s; inside this file `ofGroupScheme` unfolds definitionally.
+  change η[G].left ≫ eqToHom (rfl : G.left = G.left) = η[G].left
+  rw [eqToHom_refl, Category.comp_id]
 
 /-! ### Base change -/
 

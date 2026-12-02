@@ -83,6 +83,30 @@ lemma baseChange_mulBy (A : AbelianScheme S) (f : T ⟶ S) (n : ℤ) :
 
 /-! ### Identity, composition, and trivial base-change isomorphisms -/
 
+private lemma toOverHom_inv_of_hom {A B : AbelianScheme U} (e : A ≅ B)
+    (e' : A.toOver ≅ B.toOver) (h : toOverHom e.hom = e'.hom) :
+    toOverHom e.inv = e'.inv := by
+  rw [← Category.comp_id (toOverHom e.inv), ← e'.hom_inv_id, ← Category.assoc, ← h,
+    ← toOverHom_comp, e.inv_hom_id, toOverHom_id, Category.id_comp]
+
+private lemma toOverHom_eq_of_toGrpFunctor_map {A B : AbelianScheme U} (φ : A ⟶ B)
+    {k : Grp.mk A.toOver ⟶ Grp.mk B.toOver} (hk : toGrpFunctor.map φ = k) :
+    toOverHom φ = k.hom.hom := by
+  have h := congrArg (fun α ↦ α.hom.hom) hk
+  rw [toGrpFunctor_map_hom_hom] at h
+  exact h
+
+private lemma whiskerLeft_mapGrpNatIso_trans_hom_app_hom_hom
+    {F₀ G₀ : Over S ⥤ Over U} [F₀.Monoidal] [G₀.Monoidal] (e : F₀ ≅ G₀)
+    {H : Grp (Over S) ⥤ Grp (Over U)} (j : G₀.mapGrp ≅ H)
+    (A : AbelianScheme S) :
+    ((Functor.isoWhiskerLeft toGrpFunctor (Functor.mapGrpNatIso e ≪≫ j)).hom.app A).hom.hom =
+      e.hom.app A.toOver ≫ (j.hom.app (Grp.mk A.toOver)).hom.hom := by
+  simp only [Functor.isoWhiskerLeft_trans, Iso.trans_hom, Functor.isoWhiskerLeft_hom,
+    NatTrans.comp_app, Functor.comp_obj, Functor.whiskerLeft_app, Grp.comp_hom_hom,
+    Functor.mapGrpNatIso_hom_app_hom_hom]
+  rfl
+
 /-- Base change along the identity morphism is naturally isomorphic to the identity functor. -/
 def baseChangeIdNatIso (S : Scheme.{u}) :
     baseChangeFunctor (𝟙 S) ≅ 𝟭 (AbelianScheme S) :=
@@ -105,30 +129,16 @@ lemma toOverHom_baseChangeIdIso_hom (A : AbelianScheme S) :
         (Functor.mapGrpNatIso (Over.pullbackId (X := S)) ≪≫
           Functor.mapGrpIdIso)).hom.app A :=
     (fullyFaithfulInducedFunctor fun X : AbelianScheme S ↦ Grp.mk X.toOver).map_preimage _
-  replace h := congrArg (fun α ↦ α.hom.hom) h
-  simp only [toGrpFunctor_map_hom_hom, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
-    Iso.trans_hom, NatTrans.comp_app, Grp.comp_hom_hom,
-    Functor.mapGrpNatIso_hom_app_hom_hom, Functor.mapGrpIdIso_hom_app_hom_hom] at h
-  -- `(toGrpFunctor.obj A).X` is defeq to `A.toOver`, and `(Over.pullbackId.hom.app A.toOver)`
-  -- has codomain `(𝟭 (Over S)).obj A.toOver`, defeq to `A.toOver`.
-  exact h.trans (Category.comp_id _)
+  rw [toOverHom_eq_of_toGrpFunctor_map _ h, whiskerLeft_mapGrpNatIso_trans_hom_app_hom_hom,
+    Functor.mapGrpIdIso_hom_app_hom_hom]
+  exact Category.comp_id _
 
 /-- The underlying morphism over `S` of `(baseChangeIdIso A).inv` is `(Over.pullbackId).inv`. -/
 @[simp]
 lemma toOverHom_baseChangeIdIso_inv (A : AbelianScheme S) :
-    toOverHom (baseChangeIdIso A).inv = (Over.pullbackId (X := S)).inv.app A.toOver := by
-  have h : toGrpFunctor.map (baseChangeIdIso A).inv =
-      (Functor.isoWhiskerLeft toGrpFunctor
-        (Functor.mapGrpNatIso (Over.pullbackId (X := S)) ≪≫
-          Functor.mapGrpIdIso)).inv.app A :=
-    (fullyFaithfulInducedFunctor fun X : AbelianScheme S ↦ Grp.mk X.toOver).map_preimage _
-  replace h := congrArg (fun α ↦ α.hom.hom) h
-  simp only [toGrpFunctor_map_hom_hom, Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app,
-    Iso.trans_inv, NatTrans.comp_app, Grp.comp_hom_hom,
-    Functor.mapGrpNatIso_inv_app_hom_hom, Functor.mapGrpIdIso_inv_app_hom_hom] at h
-  -- `(toGrpFunctor.obj A).X` is defeq to `A.toOver`, and `(Over.pullbackId.inv.app A.toOver)`
-  -- has domain `(𝟭 (Over S)).obj A.toOver`, defeq to `A.toOver`.
-  exact h.trans (Category.id_comp _)
+    toOverHom (baseChangeIdIso A).inv = (Over.pullbackId (X := S)).inv.app A.toOver :=
+  toOverHom_inv_of_hom (baseChangeIdIso A) ((Over.pullbackId (X := S)).app A.toOver)
+    (toOverHom_baseChangeIdIso_hom A)
 
 /-- Base change along a composite `g ≫ f` is naturally isomorphic to iterated base change. -/
 def baseChangeCompNatIso (g : U ⟶ T) (f : T ⟶ S) :
@@ -153,31 +163,17 @@ lemma toOverHom_baseChangeCompIso_hom (A : AbelianScheme S) (g : U ⟶ T) (f : T
         (Functor.mapGrpNatIso (Over.pullbackComp g f) ≪≫
           Functor.mapGrpCompIso)).hom.app A :=
     (fullyFaithfulInducedFunctor fun X : AbelianScheme U ↦ Grp.mk X.toOver).map_preimage _
-  replace h := congrArg (fun α ↦ α.hom.hom) h
-  simp only [toGrpFunctor_map_hom_hom, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
-    Iso.trans_hom, NatTrans.comp_app, Grp.comp_hom_hom,
-    Functor.mapGrpNatIso_hom_app_hom_hom, Functor.mapGrpCompIso_hom_app_hom_hom] at h
-  -- `(toGrpFunctor.obj A).X` is defeq to `A.toOver`, and `(Over.pullbackComp g f).hom.app A.toOver`
-  -- has codomain `(Over.pullback f ⋙ Over.pullback g).obj A.toOver`, defeq to iterated pullback.
-  exact h.trans (Category.comp_id _)
+  rw [toOverHom_eq_of_toGrpFunctor_map _ h, whiskerLeft_mapGrpNatIso_trans_hom_app_hom_hom,
+    Functor.mapGrpCompIso_hom_app_hom_hom]
+  exact Category.comp_id _
 
 /-- The underlying morphism over `U` of `(baseChangeCompIso A g f).inv` is
 `(Over.pullbackComp g f).inv`. -/
 @[simp]
 lemma toOverHom_baseChangeCompIso_inv (A : AbelianScheme S) (g : U ⟶ T) (f : T ⟶ S) :
-    toOverHom (baseChangeCompIso A g f).inv = (Over.pullbackComp g f).inv.app A.toOver := by
-  have h : toGrpFunctor.map (baseChangeCompIso A g f).inv =
-      (Functor.isoWhiskerLeft toGrpFunctor
-        (Functor.mapGrpNatIso (Over.pullbackComp g f) ≪≫
-          Functor.mapGrpCompIso)).inv.app A :=
-    (fullyFaithfulInducedFunctor fun X : AbelianScheme U ↦ Grp.mk X.toOver).map_preimage _
-  replace h := congrArg (fun α ↦ α.hom.hom) h
-  simp only [toGrpFunctor_map_hom_hom, Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app,
-    Iso.trans_inv, NatTrans.comp_app, Grp.comp_hom_hom,
-    Functor.mapGrpNatIso_inv_app_hom_hom, Functor.mapGrpCompIso_inv_app_hom_hom] at h
-  -- `(toGrpFunctor.obj A).X` is defeq to `A.toOver`, and `(Over.pullbackComp g f).inv.app A.toOver`
-  -- has domain `(Over.pullback f ⋙ Over.pullback g).obj A.toOver`, defeq to iterated pullback.
-  exact h.trans (Category.id_comp _)
+    toOverHom (baseChangeCompIso A g f).inv = (Over.pullbackComp g f).inv.app A.toOver :=
+  toOverHom_inv_of_hom (baseChangeCompIso A g f) ((Over.pullbackComp g f).app A.toOver)
+    (toOverHom_baseChangeCompIso_hom A g f)
 
 /-- The base change of `identity S` along `f : T ⟶ S` is terminal in `AbelianScheme T`. -/
 def isTerminalBaseChangeIdentity (f : T ⟶ S) : IsTerminal ((identity S).baseChange f) :=
