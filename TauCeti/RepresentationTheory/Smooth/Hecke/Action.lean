@@ -173,7 +173,7 @@ theorem integratedAction_regular (f h : compactlySupported A G A) :
   calc
     _ = ev (μ.integral ((compactlySupportedRep A G G A).orbitIntegrand f h)) := by
       rw [integratedAction_apply]
-      rfl
+      simp only [ev, LinearMap.comp_apply, Submodule.subtype_apply, LocallyConstant.evalₗ_apply]
     _ = _ := by
       rw [← integral_comp_comm, convolution_apply]
       congr 1

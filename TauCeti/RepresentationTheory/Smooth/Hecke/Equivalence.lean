@@ -20,7 +20,8 @@ The open stabilizer of `e` fixes `m`, giving a smooth representation.
 
 * `TauCeti.HaarMeasureWithValues.representationOfHeckeModule` reconstructs the group action.
 * `TauCeti.HaarMeasureWithValues.heckeModuleEquivalence` identifies smooth representations
-  with nondegenerate Hecke modules by integration and reconstruction.
+  with nondegenerate Hecke modules by integration and reconstruction. Its unit and counit
+  act as the identity on the underlying vectors.
 
 ## References
 
@@ -69,7 +70,9 @@ private def representationOfHeckeModuleOp (g : G) : Module.End A M :=
   (TensorOverSelf.lift (translatedAction μ g) fun f h m ↦ by
     simp only [translatedAction_apply, HeckeAlgebra.toCompactlySupported_mul,
       ← μ.convolution_compactlySupportedRep_left, smul_smul, ← Unitization.inr_mul]
-    rfl).comp (TensorOverSelf.mulLinearEquiv hM).symm.toLinearMap
+    rw [← HeckeAlgebra.toCompactlySupported_mul, ← HeckeAlgebra.linearEquiv_apply,
+      ← HeckeAlgebra.linearEquiv_symm_apply, LinearEquiv.symm_apply_apply]).comp
+    (TensorOverSelf.mulLinearEquiv hM).symm.toLinearMap
 
 private theorem representationOfHeckeModuleOp_apply_smul (g : G) (f : HeckeAlgebra μ) (m : M) :
     representationOfHeckeModuleOp μ hM g ((f : Unitization A (HeckeAlgebra μ)) • m) =
@@ -135,8 +138,8 @@ theorem representationOfHeckeModule_apply_normalizedIndicator_smul (g : G) (U : 
         Unitization A (HeckeAlgebra μ)) • m := by
   rw [representationOfHeckeModule_apply_smul, HeckeAlgebra.normalizedIndicator_eq_smul hvol,
     HeckeAlgebra.toCompactlySupported_smul, map_smul,
-    compactlySupportedRep_apply_compactOpenIndicator]
-  rfl
+    compactlySupportedRep_apply_compactOpenIndicator, ← HeckeAlgebra.linearEquiv_symm_apply,
+    map_smul, HeckeAlgebra.linearEquiv_symm_apply]
 
 instance isSmooth_representationOfHeckeModule : (representationOfHeckeModule μ hM).IsSmooth where
   isOpen_stabilizer m := by
@@ -178,12 +181,10 @@ theorem integratedAction_representationOfHeckeModule (f : HeckeAlgebra μ) (m : 
   rw [integratedAction_regular, moduleActionIntertwiningMap_apply,
     moduleActionIntertwiningMap_apply] at h
   rw [← HeckeAlgebra.toCompactlySupported_mul] at h
-  -- Packing and projecting a Hecke function are inverse by the structure's eta rule.
-  have haction : ((f * e : HeckeAlgebra μ) : Unitization A (HeckeAlgebra μ)) • m =
-      integratedAction μ (representationOfHeckeModule μ hM) f.toCompactlySupported
-        ((e : Unitization A (HeckeAlgebra μ)) • m) := h
-  rw [Unitization.inr_mul, mul_smul, he] at haction
-  exact haction.symm
+  simp only [← HeckeAlgebra.linearEquiv_symm_apply, ← HeckeAlgebra.linearEquiv_apply,
+    LinearEquiv.symm_apply_apply] at h
+  rw [Unitization.inr_mul, mul_smul, he] at h
+  simpa only [HeckeAlgebra.linearEquiv_apply] using h.symm
 
 /-- Integrating and extending by coefficient scalars recovers the original unitization action. -/
 @[simp]
@@ -228,6 +229,7 @@ underlying coefficient module and equips it with the reconstructed action of the
 
 /-- The group action on the object of `smoothRepOfHeckeModuleFunctor` is the reconstructed
 action on the original module. -/
+@[simp]
 theorem smoothRepOfHeckeModuleFunctor_obj_ρ (M : NondegMod.{w} A (HeckeAlgebra μ)) :
     ((smoothRepOfHeckeModuleFunctor μ).obj M).obj.ρ =
       representationOfHeckeModule μ M.isNondegenerate :=
@@ -323,9 +325,64 @@ theorem heckeModuleEquivalence_functor :
   (rfl)
 
 /-- The inverse functor of the equivalence reconstructs the group action. -/
+@[simp]
 theorem heckeModuleEquivalence_inverse :
     letI := HeckeAlgebra.isIdempotented hG hU₀ h₀
     (heckeModuleEquivalence μ hG hU₀ h₀).inverse = smoothRepOfHeckeModuleFunctor μ :=
+  (rfl)
+
+/-- Integrating and then reconstructing preserves the underlying type of vectors. -/
+theorem heckeModuleEquivalence_unit_carrier (V : SmoothRep.{w} A G) :
+    (V.obj : Type w) =
+      ((heckeModuleEquivalence μ hG hU₀ h₀).inverse.obj
+        ((heckeModuleEquivalence μ hG hU₀ h₀).functor.obj V)).obj :=
+  (rfl)
+
+/-- Reconstructing and then integrating preserves the underlying type of vectors. -/
+theorem heckeModuleEquivalence_counit_carrier (M : NondegMod.{w} A (HeckeAlgebra μ)) :
+    (M.obj : Type w) =
+      ((heckeModuleEquivalence μ hG hU₀ h₀).functor.obj
+        ((heckeModuleEquivalence μ hG hU₀ h₀).inverse.obj M)).obj :=
+  (rfl)
+
+-- Match the applications before simp rewrites the functor composition and identity
+-- implicit in the source and target of each component.
+
+/-- The unit of the Hecke module equivalence keeps each vector under the carrier identification. -/
+@[simp↓]
+theorem heckeModuleEquivalence_unitIso_hom_app_hom_hom_apply
+    (V : SmoothRep.{w} A G) (v : V.obj) :
+    ((heckeModuleEquivalence μ hG hU₀ h₀).unitIso.hom.app V).hom.hom v =
+      cast (heckeModuleEquivalence_unit_carrier μ hG hU₀ h₀ V) v :=
+  (rfl)
+
+/-- The inverse of the unit keeps each vector under the carrier identification. -/
+@[simp↓]
+theorem heckeModuleEquivalence_unitIso_inv_app_hom_hom_apply
+    (V : SmoothRep.{w} A G)
+    (v : ((heckeModuleEquivalence μ hG hU₀ h₀).inverse.obj
+      ((heckeModuleEquivalence μ hG hU₀ h₀).functor.obj V)).obj) :
+    ((heckeModuleEquivalence μ hG hU₀ h₀).unitIso.inv.app V).hom.hom v =
+      cast (heckeModuleEquivalence_unit_carrier μ hG hU₀ h₀ V).symm v :=
+  (rfl)
+
+/-- The counit of the Hecke module equivalence keeps each vector under the carrier
+identification. -/
+@[simp↓]
+theorem heckeModuleEquivalence_counitIso_hom_app_hom_hom_apply
+    (M : NondegMod.{w} A (HeckeAlgebra μ))
+    (m : ((heckeModuleEquivalence μ hG hU₀ h₀).functor.obj
+      ((heckeModuleEquivalence μ hG hU₀ h₀).inverse.obj M)).obj) :
+    ((heckeModuleEquivalence μ hG hU₀ h₀).counitIso.hom.app M).hom.hom m =
+      cast (heckeModuleEquivalence_counit_carrier μ hG hU₀ h₀ M).symm m :=
+  (rfl)
+
+/-- The inverse of the counit keeps each vector under the carrier identification. -/
+@[simp↓]
+theorem heckeModuleEquivalence_counitIso_inv_app_hom_hom_apply
+    (M : NondegMod.{w} A (HeckeAlgebra μ)) (m : M.obj) :
+    ((heckeModuleEquivalence μ hG hU₀ h₀).counitIso.inv.app M).hom.hom m =
+      cast (heckeModuleEquivalence_counit_carrier μ hG hU₀ h₀ M) m :=
   (rfl)
 
 instance linear_heckeModuleEquivalence_functor :
