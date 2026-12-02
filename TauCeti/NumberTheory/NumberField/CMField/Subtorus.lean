@@ -93,9 +93,6 @@ some unit `r` of `R`. -/
 theorem mem_cmSubtorusUnits {x : (E ⊗[ℚ] R)ˣ} :
     x ∈ cmSubtorusUnits E R ↔
       ∃ r : Rˣ, (x : E ⊗[ℚ] R) * complexConjBaseChange E R x = (1 : E) ⊗ₜ (r : R) := by
-  simp only [cmSubtorusUnits, Subgroup.mem_comap, MonoidHom.mem_range, Units.ext_iff,
-    MonoidHom.mul_apply, MonoidHom.id_apply, Units.val_mul, Units.coe_map,
-    AlgHom.toRingHom_eq_coe, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, RingHom.coe_coe,
-    Algebra.TensorProduct.includeRight_apply, eq_comm]
+  simp [cmSubtorusUnits, Units.ext_iff, eq_comm]
 
 end TauCeti
