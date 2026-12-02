@@ -74,8 +74,9 @@ complete field they hold in particular when `p`, `φ` are analytic at `z` and `F
   derivative of `p · (F ∘ φ)` near a point and its second derivative at the point, with the
   analytic special cases `AnalyticAt.deriv_mul_comp_eventuallyEq`,
   `AnalyticAt.hasDerivAt_deriv_mul_comp`.
-* `TauCeti.hasDerivAt_deriv_comp`: the second derivative of `F ∘ φ` at a point, the case
-  `p = 1`, under first-order hypotheses only.
+* `TauCeti.hasDerivAt_deriv_comp`: the pointwise second-order chain rule for `F ∘ φ` with
+  `F : 𝕜 → E`, which needs the second derivatives of `F` and `φ` only at the point and does
+  not require continuous second derivatives.
 
 The derivatives of `p · (F ∘ φ)` are adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), file
@@ -245,20 +246,32 @@ theorem hasDerivAt_deriv_mul_comp (hp : ∀ᶠ w in 𝓝 z, DifferentiableAt �
   simp only [Function.comp_apply]
   ring
 
-/-- The second-order chain rule under first-order hypotheses: `(F ∘ φ)′` has derivative
-`F′′(φ z) · φ′(z) ^ 2 + F′(φ z) · φ′′(z)` at `z`, when `φ` is differentiable near `z`, `F` is
+end MulComp
+
+section CompSecond
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {φ : 𝕜 → 𝕜} {F : 𝕜 → E} {z : 𝕜}
+
+/-- **The pointwise second-order chain rule**: `(F ∘ φ)′` has derivative
+`φ′(z) ^ 2 • F′′(φ z) + φ′′(z) • F′(φ z)` at `z`, when `φ` is differentiable near `z`, `F` is
 differentiable at the values of `φ` near `z`, `φ′` is differentiable at `z` and `F′` at `φ z`.
-This is `hasDerivAt_deriv_mul_comp` with `p = 1`. -/
+Unlike `iteratedDeriv_comp_two`, it does not require `F` or `φ` to be `C²`: the second
+derivatives are needed only at the point. -/
 theorem hasDerivAt_deriv_comp (hφ : ∀ᶠ w in 𝓝 z, DifferentiableAt 𝕜 φ w)
     (hF : ∀ᶠ w in 𝓝 z, DifferentiableAt 𝕜 F (φ w)) (hφ' : DifferentiableAt 𝕜 (deriv φ) z)
     (hF' : DifferentiableAt 𝕜 (deriv F) (φ z)) :
     HasDerivAt (deriv fun w ↦ F (φ w))
-      (deriv (deriv F) (φ z) * deriv φ z ^ 2 + deriv F (φ z) * deriv (deriv φ) z) z := by
-  have h := hasDerivAt_deriv_mul_comp (p := fun _ ↦ (1 : 𝕜))
-    (.of_forall fun _ ↦ differentiableAt_const _) hφ hF (by simp) hφ' hF'
-  simpa only [one_mul, deriv_const', mul_zero, zero_mul, zero_add] using h
+      (deriv φ z ^ 2 • deriv (deriv F) (φ z) + deriv (deriv φ) z • deriv F (φ z)) z := by
+  -- Near `z`, `(F ∘ φ)′ = φ′ • (F′ ∘ φ)`; differentiate this product once more at `z`.
+  have hev : deriv (fun w ↦ F (φ w)) =ᶠ[𝓝 z] fun w ↦ deriv φ w • deriv F (φ w) := by
+    filter_upwards [hφ, hF] with w h1 h2
+    exact (h2.hasDerivAt.scomp w h1.hasDerivAt).deriv
+  refine ((hφ'.hasDerivAt.smul (hF'.hasDerivAt.scomp z hφ.self_of_nhds.hasDerivAt))
+    |>.congr_of_eventuallyEq hev).congr_deriv ?_
+  rw [smul_smul, ← sq, Function.comp_apply]
 
-end MulComp
+end CompSecond
 
 /-- The second derivative of the square root of a quadratic polynomial
 `Q s = a + b * s + c * s ^ 2` at a point `t` where `Q` is positive is

@@ -33,9 +33,9 @@ turn it into other forms of the same equation; this file proves two of them.
   `(1 − k² cos² φ) W'' + k² cos φ sin φ W' + (h − ν(ν + 1) k² cos² φ) W` of the trigonometric form
   (DLMF 29.2.4) at `φ`. So the two equations have the same solutions under this change of
   variables.
-* `lame_jacobi_form_eq_dassios_form`: for `k ^ 2 < 1` and `w(z) = E(x)` with `x = h₃ sn(z, k)`,
-  `h₃ = k h₂`, `E` differentiable near `x` and `E′` differentiable at `x`, `h₂²` times the left side
-  of Lamé's equation at `z` equals the left side
+* `sq_mul_lame_jacobi_form_eq_dassios_form`: for `k ^ 2 < 1` and `w(z) = E(x)` with
+  `x = h₃ sn(z, k)`, `h₃ = k h₂`, `E` differentiable near `x` and `E′` differentiable at `x`,
+  `h₂²` times the left side of Lamé's equation at `z` equals the left side
   `(x² − h₃²)(x² − h₂²) E'' + x(2x² − h₃² − h₂²) E' + (−ν(ν + 1) x² + h₂² h) E` of Dassios's form
   at `x`.
 * `lame_dassios_form`: if `E` is `C²` on `(−h₃, h₃)`, `0 < h₃ < h₂`, and solves Dassios's form
@@ -43,8 +43,9 @@ turn it into other forms of the same equation; this file proves two of them.
   `w(z) = E(h₃ sn(z, k))` with `k = h₃/h₂` solves Lamé's equation with `h = B/h₂²` on `(−K, K)`.
 
 The trigonometric form relates Lamé's equation to its form in the angle `φ`, and Dassios's form
-to the separated equation of ellipsoidal coordinates, where `x` ranges over the interval
-`(−h₃, h₃)` between the foci. Both rest on `sn² + cn² = 1` and `dn² + k² sn² = 1`.
+to the separated equation of ellipsoidal coordinates, where `x` ranges over `(−h₃, h₃)`, the
+signed range of the smallest ellipsoidal coordinate used in this change of variable. Both rest on
+`sn² + cn² = 1` and `dn² + k² sn² = 1`.
 
 The trigonometric form follows lean-DLMF (<https://github.com/bjbraams/lean-DLMF>),
 `DLMF/Lame/DifferentialEquations.lean`,
@@ -124,7 +125,8 @@ theorem lame_jacobi_form_eq_trigonometric_form {k : ℝ} (hk : k ^ 2 < 1) (ν h 
     convert (Real.hasDerivAt_jacobiDn hk z).neg using 1
     ring
   rw [(hasDerivAt_deriv_comp (.of_forall fun y ↦ (hφ y).differentiableAt)
-    ((hφ z).continuousAt.tendsto.eventually hW) hdφ'.differentiableAt hW').deriv, hdφ'.deriv, hdφ]
+    ((hφ z).continuousAt.tendsto.eventually hW) hdφ'.differentiableAt hW').deriv, hdφ'.deriv, hdφ,
+    smul_eq_mul, smul_eq_mul]
   have hcos : Real.cos (φ z) = jacobiSn k z := by
     rw [hφ_def, Real.cos_pi_div_two_sub, Real.jacobiSn_def]
   have hsin : Real.sin (φ z) = jacobiCn k z := by
@@ -138,7 +140,7 @@ at `x`, `h₂²` times the left side `w'' + (h + Q) w` of Lamé's equation for `
 at `z` equals the left side
 `(x² − h₃²)(x² − h₂²) E'' + x(2x² − h₃² − h₂²) E' + (−ν(ν + 1) x² + h₂² h) E` of Dassios's form
 at `x`, with `h₃ = k h₂`. -/
-theorem lame_jacobi_form_eq_dassios_form {k : ℝ} (hk : k ^ 2 < 1) (h₂ ν h : ℝ) {E : ℝ → ℝ}
+theorem sq_mul_lame_jacobi_form_eq_dassios_form {k : ℝ} (hk : k ^ 2 < 1) (h₂ ν h : ℝ) {E : ℝ → ℝ}
     {z : ℝ} (hE : ∀ᶠ y in 𝓝 (k * h₂ * jacobiSn k z), DifferentiableAt ℝ E y)
     (hE' : DifferentiableAt ℝ (deriv E) (k * h₂ * jacobiSn k z)) :
     h₂ ^ 2 * (deriv (deriv fun y ↦ E (k * h₂ * jacobiSn k y)) z +
@@ -160,7 +162,7 @@ theorem lame_jacobi_form_eq_dassios_form {k : ℝ} (hk : k ^ 2 < 1) (h₂ ν h :
     exact (Real.hasDerivAt_jacobiCn_mul_jacobiDn hk z).const_mul (k * h₂)
   rw [(hasDerivAt_deriv_comp (.of_forall fun y ↦ (hφ y).differentiableAt)
     ((hφ z).continuousAt.tendsto.eventually hE) hdφ'.differentiableAt hE').deriv, hdφ'.deriv,
-    (hφ z).deriv, lamePotential_def, hφ_def]
+    (hφ z).deriv, smul_eq_mul, smul_eq_mul, lamePotential_def, hφ_def]
   beta_reduce
   -- `(sn′)² = (1 − sn²)(1 − k² sn²)` gives the coefficient of `E''`; the others are algebra
   have hsq := Real.deriv_jacobiSn_sq hk z
@@ -190,7 +192,7 @@ theorem lame_dassios_form {h₂ h₃ : ℝ} (h₃pos : 0 < h₃) (h₃₂ : h₃
     have h := (OrderIso.mulLeft₀ h₃ h₃pos).strictMono.mapsTo_Ioo (Real.mapsTo_jacobiSn_Ioo hk hz)
     simpa using h
   have hEx : ContDiffAt ℝ 2 E (h₃ * jacobiSn k z) := hE.contDiffAt (isOpen_Ioo.mem_nhds hx)
-  have hid := lame_jacobi_form_eq_dassios_form hk h₂ ν (B / h₂ ^ 2) (E := E) (z := z)
+  have hid := sq_mul_lame_jacobi_form_eq_dassios_form hk h₂ ν (B / h₂ ^ 2) (E := E) (z := z)
     (by rw [hkh]; exact hEx.eventually_differentiableAt (by norm_num))
     (by rw [hkh]; exact hEx.differentiableAt_deriv_two)
   rw [hkh, mul_div_cancel₀ B (pow_ne_zero 2 hh₂.ne')] at hid
