@@ -30,6 +30,8 @@ is the total variation `eVariationOn`. The definition generalizes the `p`-variat
 theory (Lyons–Caruana–Lévy, *Differential Equations Driven by Rough Paths*, Definition 1.5, p. 4),
 which is given there for `1 ≤ p < ∞` and paths on an interval, to every exponent `r : ℝ≥0∞`, every
 linear order `α` and every `EDist` on `E`.
+The definition, its name and the antitonicity in `r` follow Mathlib PR #38055
+(`rEVariationOn`).
 
 ## Main definitions and results
 
