@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Flux.Endpoint
+import TauCeti.Geometry.Manifold.DifferentialForm.CylinderTimeForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Flow.TimeDependent
-import TauCeti.Geometry.Manifold.DifferentialForm.Squared
-import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
@@ -72,18 +71,15 @@ component of `M`, which changes neither the diffeotopy nor its flux.
 ## Implementation notes
 
 The flux integrand of a diffeotopy with Hamiltonian `F` is the contraction of `-d(F dt)` with
-`∂ₜ` on spatial vectors, where `t` is the time coordinate of the cylinder. The one-form `F dt`
-vanishes on both ends of the cylinder, so the cochain-homotopy identity of the homotopy operator
-(`TauCeti.homotopyOperator_mextDeriv_of_mpullback_eq_zero`) identifies the flux form with
-`d (∫₀¹ F dt)`.
+`∂ₜ` on spatial vectors, where `t` is the time coordinate of the cylinder. The one-form
+`F dt` (`TauCeti.smulTimeForm`) vanishes on both ends of the cylinder, so the cochain-homotopy
+identity of the homotopy operator (`TauCeti.homotopyOperator_mextDeriv_of_mpullback_eq_zero`)
+identifies the flux form with `d (∫₀¹ F dt)`.
 
 ## Main definitions
 
 * `TauCeti.Diffeotopy.HasHamiltonian σ Φ F`: `F` is a Hamiltonian of the diffeotopy `Φ` for `σ`,
   read along the motion.
-* `TauCeti.smulTimeForm J F`: the one-form `F dt` on the cylinder `M × [0, 1]`, with
-  `d (F dt) = dF ∧ dt` (`TauCeti.mextDeriv_smulTimeForm_apply`), restricting to zero on
-  every time slice (`TauCeti.mpullback_smulTimeForm_eq_zero`).
 * `TauCeti.Diffeotopy.IsHamiltonian σ Φ`: `Φ` is a Hamiltonian diffeotopy of `σ`.
 * `TauCeti.SmoothForm.hamiltonianGroup σ`: the Hamiltonian group `Ham(M, σ)`.
 
@@ -190,78 +186,6 @@ theorem HasHamiltonian.mpullback_cylinderMap_apply (h : Φ.HasHamiltonian σ F)
 
 /-! ### The flux form of a Hamiltonian diffeotopy -/
 
-/-- The time coordinate `(x, t) ↦ t` of the cylinder, as a real function. -/
-private def timeCoord : M × unitInterval → ℝ := fun p ↦ (p.2 : ℝ)
-
-omit [IsManifold J ∞ M] in
-private theorem contMDiff_timeCoord :
-    ContMDiff (J.prod (𝓡∂ 1)) 𝓘(ℝ) ∞ (timeCoord : M × unitInterval → ℝ) :=
-  contMDiff_subtypeVal_Icc.comp contMDiff_snd
-
-omit [IsManifold J ∞ M] in
-/-- The derivative of the time coordinate only sees the time component of a tangent vector. -/
-private theorem mvfderiv_timeCoord (p : M × unitInterval)
-    (v : TangentSpace (J.prod (𝓡∂ 1)) p) :
-    mvfderiv (J.prod (𝓡∂ 1)) (timeCoord : M × unitInterval → ℝ) p v =
-      mvfderiv (𝓡∂ 1) (Subtype.val : unitInterval → ℝ) p.2 v.2 :=
-  mvfderiv_comp_snd_apply Subtype.val p v
-
-variable (J) in
-/-- The one-form `F dt` on the cylinder `M × [0, 1]`, where `t` is the time coordinate. Its
-contraction with the unit time vector `∂ₜ` is `F`, and it vanishes on spatial vectors. -/
-def _root_.TauCeti.smulTimeForm (F : M × unitInterval → ℝ) :
-    RoughForm (J.prod (𝓡∂ 1)) (M × unitInterval) ℝ 1 :=
-  fun p ↦ F p • mextDeriv (RoughForm.ofFunction (J.prod (𝓡∂ 1)) timeCoord) p
-
-private theorem isSmoothForm_mextDeriv_timeCoord :
-    IsSmoothForm (J.prod (𝓡∂ 1)) ∞
-      (mextDeriv (RoughForm.ofFunction (J.prod (𝓡∂ 1)) (timeCoord : M × unitInterval → ℝ))) :=
-  isSmoothForm_mextDeriv (isSmoothForm_ofFunction_iff.2 contMDiff_timeCoord) (by simp)
-
-omit [IsManifold J ∞ M] in
-/-- The value of the one-form `F dt` on a tangent vector `v` of the cylinder is `F` times the time
-component of `v`. -/
-@[simp]
-theorem _root_.TauCeti.smulTimeForm_apply (F : M × unitInterval → ℝ) (p : M × unitInterval)
-    (v : Fin 1 → TangentSpace (J.prod (𝓡∂ 1)) p) :
-    smulTimeForm J F p v = F p * mvfderiv (𝓡∂ 1) (Subtype.val : unitInterval → ℝ) p.2 (v 0).2 := by
-  rw [smulTimeForm, ContinuousAlternatingMap.smul_apply, mextDeriv_ofFunction,
-    ContinuousAlternatingMap.ofSubsingleton_apply_apply, mvfderiv_timeCoord, smul_eq_mul]
-
-/-- The one-form `F dt` is smooth when `F` is. -/
-theorem _root_.TauCeti.isSmoothForm_smulTimeForm (hF : ContMDiff (J.prod (𝓡∂ 1)) 𝓘(ℝ) ∞ F) :
-    IsSmoothForm (J.prod (𝓡∂ 1)) ∞ (smulTimeForm J F) :=
-  (isSmoothForm_mextDeriv_timeCoord (J := J) (M := M)).fun_smul hF
-
-omit [IsManifold J ∞ M] in
-/-- The one-form `F dt` restricts to zero on every time slice `M × {c}` of the cylinder. -/
-@[simp]
-theorem _root_.TauCeti.mpullback_smulTimeForm_eq_zero (F : M × unitInterval → ℝ)
-    (c : unitInterval) :
-    mpullback J (J.prod (𝓡∂ 1)) (fun x ↦ (x, c)) (smulTimeForm J F) = 0 := by
-  funext x
-  ext v
-  rw [mpullback_apply, smulTimeForm, ContinuousAlternatingMap.smul_apply, mextDeriv_ofFunction,
-    ContinuousAlternatingMap.ofSubsingleton_apply_apply, mvfderiv_timeCoord, mfderiv_prod_left]
-  exact (congrArg (F (x, c) • ·) (map_zero (mvfderiv (𝓡∂ 1)
-    (Subtype.val : unitInterval → ℝ) c))).trans (mul_zero (F (x, c)))
-
-/-- The exterior derivative of `F dt` is `dF ∧ dt`. -/
-theorem _root_.TauCeti.mextDeriv_smulTimeForm_apply (hF : ContMDiff (J.prod (𝓡∂ 1)) 𝓘(ℝ) ∞ F)
-    (p : M × unitInterval) (u w : TangentSpace (J.prod (𝓡∂ 1)) p) :
-    mextDeriv (smulTimeForm J F) p ![u, w] =
-      mvfderiv (J.prod (𝓡∂ 1)) F p u *
-          mvfderiv (𝓡∂ 1) (Subtype.val : unitInterval → ℝ) p.2 w.2 -
-        mvfderiv (J.prod (𝓡∂ 1)) F p w *
-          mvfderiv (𝓡∂ 1) (Subtype.val : unitInterval → ℝ) p.2 u.2 := by
-  unfold smulTimeForm
-  rw [mextDeriv_fun_smul_apply (hF.mdifferentiableAt (by simp))
-    (isSmoothForm_mextDeriv_timeCoord.contMDiff.mdifferentiableAt (by simp)),
-    mextDeriv_mextDeriv_ofFunction (contMDiff_timeCoord.of_le (by simp))]
-  simp only [mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
-    Matrix.cons_val_zero, mvfderiv_timeCoord, Pi.zero_apply, ContinuousAlternatingMap.coe_zero,
-    mul_zero, add_zero]
-
 /-- **The flux form of a Hamiltonian diffeotopy.** If `φ_t` has a Hamiltonian `F` for `σ`, read
 along the motion, then the flux form of `φ_t` is `d g` for some smooth function `g` vanishing
 at every point `x` with `F (x, t) = 0` for all `t`. The proof takes `g x = ∫₀¹ F (x, t) dt`.
@@ -279,7 +203,7 @@ theorem HasHamiltonian.exists_fluxForm_eq_mextDerivₗ (h : Φ.HasHamiltonian σ
     (Subtype.ext ?_).symm⟩
   · -- Over such a point the one-form `F dt` vanishes at every time.
     refine homotopyOperator_apply_eq_zero fun t v ↦ ?_
-    rw [smulTimeForm, hx t, zero_smul, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+    rw [smulTimeForm_apply, hx t, zero_mul]
   rw [mextDerivₗ_apply, coe_fluxForm, ← neg_eq_iff_eq_neg.mpr key,
     ← neg_one_smul ℝ (homotopyOperator (mextDeriv (smulTimeForm J F))), ← homotopyOperator_smul]
   -- The integrands of the two homotopy operators agree: both are `dF` on spatial vectors.

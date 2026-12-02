@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Flux.CompactSupport.Hamiltonian
+import TauCeti.Geometry.Manifold.DifferentialForm.CylinderTimeForm
 
 /-!
 # Hamiltonian isotopies of exact symplectic manifolds are exact
@@ -109,27 +110,6 @@ private theorem contMDiff_prodMap_id_mul_const (t : unitInterval) :
       (Prod.map (id : M → M) fun s : unitInterval ↦ s * t) :=
   contMDiff_id.prodMap contMDiff_mul_right
 
-/-- The derivative of the rescaling `s ↦ s t` of `[0, 1]` sends the unit tangent vector to `t`
-times the unit tangent vector. -/
-private theorem mfderiv_mul_const_one (s t : unitInterval) :
-    mfderiv (𝓡∂ 1) (𝓡∂ 1) (fun s' : unitInterval ↦ s' * t) s 1 =
-      (t : ℝ) • (1 : TangentSpace (𝓡∂ 1) (s * t)) := by
-  obtain ⟨e, he⟩ := isInvertible_mfderiv_subtypeVal_Icc (s * t)
-  refine e.injective ?_
-  have hmul : ContMDiff (𝓡∂ 1) (𝓡∂ 1) 1 fun s' : unitInterval ↦ s' * t := contMDiff_mul_right
-  have hcomp : (Subtype.val : unitInterval → ℝ) ∘ (fun s' : unitInterval ↦ s' * t) =
-      (fun r : ℝ ↦ r * t) ∘ Subtype.val :=
-    funext fun _ ↦ Set.Icc.coe_mul _ _
-  -- Compare both sides after the injective derivative of the inclusion `[0, 1] → ℝ`.
-  change (e : TangentSpace (𝓡∂ 1) (s * t) →L[ℝ] TangentSpace 𝓘(ℝ, ℝ) ((s * t : unitInterval) : ℝ))
-      _ = (e : TangentSpace (𝓡∂ 1) (s * t) →L[ℝ] TangentSpace 𝓘(ℝ, ℝ) ((s * t : unitInterval) : ℝ))
-        _
-  have hval : MDifferentiable (𝓡∂ 1) 𝓘(ℝ) (Subtype.val : unitInterval → ℝ) :=
-    contMDiff_subtypeVal_Icc.mdifferentiable one_ne_zero
-  rw [map_smul, he, ← mfderiv_comp_apply (hg := hval _) (hf := hmul.mdifferentiableAt one_ne_zero),
-    hcomp, mfderiv_subtypeVal_Icc_one]
-  exact ((hasDerivAt_mul_const (t : ℝ)).mvfderiv_comp_subtypeVal_Icc_one).trans (mul_one _).symm
-
 /-- On the unit time vector and a spatial vector at `(x, s)`, the pullback of `σ` along
 `(x, s) ↦ φ_{s t} x` is minus the pullback of `d (F dt)` along `(x, s) ↦ (x, s t)`: both are
 `t` times `d(F_{s t})_x`, up to sign, by the defining identity of the Hamiltonian `F`. -/
@@ -152,29 +132,27 @@ private theorem mpullback_cylinderMap_comp_apply_eq_neg (h : Φ.HasHamiltonian �
       (ContinuousLinearMap.id ℝ E).prodMap
         (mfderiv (𝓡∂ 1) (𝓡∂ 1) (fun s : unitInterval ↦ s * t) p.2) := by
     rw [mfderiv_prodMap mdifferentiableAt_id (hmul p.2), mfderiv_id]
+    -- `TangentSpace J p.1` is `E` by definition, so the identity of the tangent space is
+    -- `ContinuousLinearMap.id ℝ E`.
     rfl
   have hd₀ : mfderiv (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1)) (Prod.map id fun s : unitInterval ↦ s * t) p
       (((0 : E), (1 : TangentSpace (𝓡∂ 1) p.2)) : TangentSpace (J.prod (𝓡∂ 1)) p) =
         (t : ℝ) • (((0 : E), (1 : TangentSpace (𝓡∂ 1) (p.2 * t))) :
           TangentSpace (J.prod (𝓡∂ 1)) (p.1, p.2 * t)) := by
     rw [hD]
-    exact Prod.ext (smul_zero _).symm (mfderiv_mul_const_one p.2 t)
+    exact Prod.ext (smul_zero _).symm (unitInterval.mfderiv_mul_const_one p.2 t)
   have hd₁ : mfderiv (J.prod (𝓡∂ 1)) (J.prod (𝓡∂ 1)) (Prod.map id fun s : unitInterval ↦ s * t) p
       ((v, (0 : EuclideanSpace ℝ (Fin 1))) : TangentSpace (J.prod (𝓡∂ 1)) p) =
         ((v, (0 : EuclideanSpace ℝ (Fin 1))) : TangentSpace (J.prod (𝓡∂ 1)) (p.1, p.2 * t)) := by
     rw [hD]
     exact Prod.ext rfl (map_zero (mfderiv (𝓡∂ 1) (𝓡∂ 1) (fun s : unitInterval ↦ s * t) p.2))
-  have hsmul (f : (E × EuclideanSpace ℝ (Fin 1)) [⋀^Fin 2]→L[ℝ] ℝ) (a : ℝ)
-      (x y : E × EuclideanSpace ℝ (Fin 1)) : f ![a • x, y] = a * f ![x, y] := by
-    have hup (z : E × EuclideanSpace ℝ (Fin 1)) : Function.update ![x, y] 0 z = ![z, y] := by
-      funext i
-      fin_cases i <;> rfl
-    rw [← hup, f.map_update_smul, hup, smul_eq_mul]
   rw [mpullback_comp hc (Φ.contMDiff_cylinderMap.mdifferentiable (by simp))]
   refine (mpullback_apply_pair _ _ _ _ _).trans ?_
   refine Eq.trans ?_ (congrArg Neg.neg (mpullback_apply_pair _ _ _ _ _).symm)
   rw [hd₀, hd₁]
-  refine (hsmul _ _ _ _).trans (Eq.trans ?_ (congrArg Neg.neg (hsmul _ _ _ _).symm))
+  -- `![a • x, y]` is `Fin.cons (a • x) ![y]` by definition of `Matrix.vecCons`.
+  refine (ContinuousAlternatingMap.cons_smul _ _ _ _).trans
+    (Eq.trans ?_ (congrArg Neg.neg (ContinuousAlternatingMap.cons_smul _ _ _ _).symm))
   have hA := h.mpullback_cylinderMap_apply (p.1, p.2 * t) v
   have hB := mextDeriv_smulTimeForm_apply h.contMDiff (p.1, p.2 * t)
     (((0 : E), (1 : TangentSpace (𝓡∂ 1) (p.2 * t))) : TangentSpace (J.prod (𝓡∂ 1)) (p.1, p.2 * t))
