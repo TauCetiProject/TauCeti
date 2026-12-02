@@ -31,7 +31,9 @@ in the Euclidean space `𝓓'_{Γ_α}(c_α(dom c_α))` with its normal topology 
 The normal topology of `𝓓'_Γ` is the coarsest topology making all these readings continuous
 (`TauCeti.BundleTest.DensityWaveFrontSpace.densityReadingCLM`): a net converges exactly when its
 readings converge in the normal topologies of the charts
-(`TauCeti.BundleTest.DensityWaveFrontSpace.tendsto_nhds_iff`).
+(`TauCeti.BundleTest.DensityWaveFrontSpace.tendsto_nhds_iff`). It is Hausdorff, since a
+distribution density is determined by its readings
+(`TauCeti.BundleTest.eq_of_forall_densityReading_eq`).
 
 Continuity into `𝓓'_Γ` is local: a map into `𝓓'_Γ` is continuous as soon as, near each point of
 each chart target, the restrictions of its readings are continuous
@@ -44,6 +46,8 @@ pushforward along a smooth map, are shown to be continuous.
 * `TauCeti.BundleTest.densityReading`: the reading `T_α` of a distribution density in the
   preferred chart at `α`, with
   `TauCeti.BundleTest.waveFrontSet_densityReading_subset_chartCone`.
+* `TauCeti.BundleTest.eq_of_forall_densityReading_eq`: a distribution density is determined by its
+  readings.
 * `TauCeti.BundleTest.DensityWaveFrontSpace`: the space `𝓓'_Γ` of distribution densities with
   its normal topology.
 * `TauCeti.BundleTest.DensityWaveFrontSpace.densityReadingCLM`: the reading in the preferred
@@ -120,8 +124,30 @@ theorem densityReading_sum {ι : Type*} (s : Finset ι)
   | empty => simp
   | insert i s hi ih => rw [Finset.sum_insert hi, Finset.sum_insert hi, densityReading_add, ih]
 
+/-- **A distribution density is determined by its readings in the preferred charts**: two
+distribution densities whose readings agree in every preferred chart are equal. -/
+theorem eq_of_forall_densityReading_eq {S T : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ}
+    (h : ∀ α, densityReading S α = densityReading T α) : S = T := by
+  refine sub_eq_zero.1 (DFunLike.coe_injective ((dsupport_eq_empty_iff _).1
+    (eq_empty_of_forall_notMem fun α ↦ notMem_dsupport_iff.2 ⟨_,
+      (scalarDensityChart I α).open_source, mem_baseSetChart_source _ α, ?_⟩)))
+  -- The local representative of `S - T` in the preferred chart at `α` vanishes.
+  have hloc : Distribution.IsVanishingOn ((trivializationAt ℝ (Trivial M ℝ) α).chartDistributionCLM
+      (scalarDensityChart I α) (contMDiffOn_baseSetChart _ α) (by simp) (S - T))
+      (scalarDensityChart I α).target := fun φ _ ↦ by
+    refine ContinuousLinearMap.ext_ring ?_
+    have hφ := congrArg (fun R ↦ R φ) (h α)
+    simp only [densityReading_def, Trivialization.chartComponent_apply] at hφ
+    simpa [Trivialization.chartDistributionCLM_apply_apply, sub_eq_zero] using
+      Complex.ofReal_injective hφ
+  exact (Trivialization.isVanishingOn_of_isVanishingOn_chartDistributionCLM _
+    (contMDiffOn_baseSetChart _ α) (by simp) (contMDiffOn_baseSetChart_symm _ α)
+    (scalarDensityChart I α).open_target hloc).mono fun x hx ↦
+      ⟨hx, (scalarDensityChart I α).map_source hx⟩
+
 /-- **The wave front set of a reading.** The wave front set of the reading of a distribution
-density `T` in the preferred chart at `α` is the reading there of the wave front set of `T`. -/
+density `T` in the preferred chart at `α` lies in the reading there of the wave front set of
+`T`. -/
 theorem waveFrontSet_densityReading_subset_chartCone
     (T : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) (α : M) :
     (densityReading T α).waveFrontSet ⊆ chartCone I (waveFrontSet I T) α := by
@@ -272,6 +298,14 @@ theorem tendsto_nhds_iff {ι : Type*} {l : Filter ι} {f : ι → DensityWaveFro
 
 instance : IsTopologicalAddGroup (DensityWaveFrontSpace Γ) :=
   isTopologicalAddGroup_induced (LinearMap.pi fun α : M ↦ densityReadingₗ (Γ := Γ) α)
+
+/-- A distribution density is determined by its readings in the preferred charts
+(`TauCeti.BundleTest.eq_of_forall_densityReading_eq`), so `𝓓'_Γ` is Hausdorff. -/
+instance : T2Space (DensityWaveFrontSpace Γ) :=
+  .of_injective_continuous (f := fun u α ↦ densityReadingCLM α u)
+    (fun u v h ↦ ext (eq_of_forall_densityReading_eq fun α ↦ by
+      simpa using congrArg TauCeti.WaveFrontSpace.toDistribution (congrFun h α)))
+    (continuous_pi fun α ↦ (densityReadingCLM α).continuous)
 
 /-- **Continuity into `𝓓'_Γ` is local in the charts.** A map into `𝓓'_Γ` is continuous when every
 point `z` of every preferred chart target has an open neighbourhood `B` in the chart target on
