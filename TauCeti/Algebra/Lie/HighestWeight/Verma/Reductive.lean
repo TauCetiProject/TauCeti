@@ -97,7 +97,7 @@ noncomputable abbrev reductiveVermaGenerator : ReductiveVermaModule b ζ lam :=
   WithCentralWeight.of ζ (vermaGenerator b lam)
 
 /-- The centre acts on the canonical generator of `M(ζ, λ)` through `ζ`. -/
-theorem lie_reductiveVermaGenerator_eq_smul_of_mem_center (z : center K L) :
+theorem lie_center_reductiveVermaGenerator_eq_smul (z : center K L) :
     ⁅(z : L), reductiveVermaGenerator b ζ lam⁆ = ζ z • reductiveVermaGenerator b ζ lam :=
   WithCentralWeight.lie_of_center ζ z _
 
@@ -211,7 +211,7 @@ theorem isHighestWeightVector_reductiveIrreducibleQuotientGenerator :
     (isHighestWeightVector_irreducibleQuotientGenerator b lam)
 
 /-- The centre acts on the canonical generator of `L(ζ, λ)` through `ζ`. -/
-theorem lie_reductiveIrreducibleQuotientGenerator_eq_smul_of_mem_center (z : center K L) :
+theorem lie_center_reductiveIrreducibleQuotientGenerator_eq_smul (z : center K L) :
     ⁅(z : L), reductiveIrreducibleQuotientGenerator b ζ lam⁆ =
       ζ z • reductiveIrreducibleQuotientGenerator b ζ lam :=
   WithCentralWeight.lie_of_center ζ z _
@@ -351,7 +351,7 @@ noncomputable def reductiveIrreducibleQuotientEquivOfSurjective [LieModule.IsIrr
   have := LieModule.nontrivial_of_isIrreducible K L N
   (lieModuleEquivReductiveIrreducibleQuotient
     (isHighestWeightVector_apply_reductiveVermaGenerator_of_surjective b ζ lam f hf)
-    fun z ↦ by rw [← LieModuleHom.map_lie, lie_reductiveVermaGenerator_eq_smul_of_mem_center,
+    fun z ↦ by rw [← LieModuleHom.map_lie, lie_center_reductiveVermaGenerator_eq_smul,
       map_smul]).symm
 
 variable (b ζ lam) in
