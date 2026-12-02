@@ -6,12 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Microlocality
-import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.SingularSupport
 import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.Tempered
-import TauCeti.Analysis.Normed.Module.Cone
-import TauCeti.Analysis.Pseudodifferential.MicrolocalCutoff
-import TauCeti.Analysis.Pseudodifferential.ProperSupport.LocalSobolev
-import TauCeti.Analysis.Pseudodifferential.Symbol.Elliptic
 
 /-!
 # The `H^s` wave front set by elliptic test operators
@@ -47,22 +42,17 @@ If `Op(c) T` is microlocally `H^{s - m}` at a point where `c` is elliptic, then 
 `H^s` there, by microlocal Sobolev elliptic regularity
 (`Distribution.IsMicrolocallySobolevAt.of_quantizeDistribution`).
 
-Conversely, let `T` be microlocally `H^s` at `(x₀, ξ₀)`, with `ξ₀ ≠ 0`. The cutoff and the open cone
-`Γ` witnessing this witness it at every nearby `(x, ξ)` with `ξ ∈ Γ`. A microlocal cutoff `c₀` of
-order `0` (`TauCeti.Symbol.exists_microlocalCutoff_of_mem`) lives in a small conic neighbourhood
-`B × F` of `(x₀, ξ₀)` inside this region and is the identity near `(x₀, ξ₀)`. Multiplying by the
-Bessel weight `⟨ξ / 2π⟩ ^ m` (`TauCeti.Symbol.besselPotential`) gives a symbol `b` of order `m`
-which vanishes outside `B × F` and agrees with the elliptic Bessel weight near `(x₀, ξ₀)`, so it is
-not characteristic there (`TauCeti.Symbol.notMem_characteristicSet_of_coefficient_eq`). Cutting its
-kernel off near the diagonal changes `b` by a smoothing symbol
-(`TauCeti.Symbol.exists_isSmoothing_sub_and_hasNearDiagonalKernel`) into a properly supported `c`
-with the same characteristic set (`TauCeti.Symbol.characteristicSet_eq_of_isSmoothing_sub`). A
-covector of `WF_{s - m}(Op(c) T)` lies in `WF_s(T)` by the order shift
-(`TauCeti.Symbol.sobolevWaveFrontSet_quantizeDistribution_subset`), and in `B × F`, outside which
-`Op(c) T` is smooth
-(`TauCeti.Symbol.waveFrontSet_quantizeDistribution_subset_prod_of_isSmoothing_sub`). Since `T` is
-microlocally `H^s` on `B × F`, there is no such covector:
-`WF_{s - m}(Op(c) T) = ∅`.
+Conversely, let `T` be microlocally `H^s` at `(x₀, ξ₀)`, with `ξ₀ ≠ 0` (at the zero frequency a
+smoothing test operator does,
+`TauCeti.Symbol.exists_hasNearDiagonalKernel_and_waveFrontSet_quantizeDistribution_eq_empty`). The
+cutoff and the open cone `Γ` witnessing this witness it at every nearby `(x, ξ)` with `ξ ∈ Γ`, on a
+region `U × Γ`. The test-operator construction shared with the smooth case gives a properly
+supported `c` of order `m`, not characteristic at `(x₀, ξ₀)`, with `WF(Op(c) T) ⊆ U × Γ`
+(`TauCeti.Symbol.exists_notMem_characteristicSet_and_waveFrontSet_quantizeDistribution_subset`):
+a microlocal cutoff of order `0` at `(x₀, ξ₀)` times the Bessel weight `⟨ξ / 2π⟩ ^ m`, with its
+kernel cut off near the diagonal. A covector of `WF_{s - m}(Op(c) T)` lies in `WF_s(T)` by the
+order shift (`TauCeti.Symbol.sobolevWaveFrontSet_quantizeDistribution_subset`), and in `U × Γ`.
+Since `T` is microlocally `H^s` on `U × Γ`, there is no such covector: `WF_{s - m}(Op(c) T) = ∅`.
 
 ## Main results
 
@@ -111,51 +101,25 @@ theorem exists_notMem_characteristicSet_and_sobolevWaveFrontSet_quantizeDistribu
       (quantizeDistribution hc T).sobolevWaveFrontSet (s - m) = ∅ := by
   -- At the zero frequency every symbol is noncharacteristic, and a smoothing symbol will do.
   rcases eq_or_ne ξ₀ 0 with rfl | hξ₀
-  · obtain ⟨c, hc0, hc⟩ :=
-      exists_isSmoothing_sub_and_hasNearDiagonalKernel (0 : Symbol n ℂ ℂ m) hε
-    have hWF : (quantizeDistribution hc T).waveFrontSet = ∅ := by
-      rw [← image_eq_empty (f := Prod.fst), fst_image_waveFrontSet]
-      exact IsSmoothing.singularSupport_quantizeDistribution_eq_empty hc (by simpa using hc0) T
+  · obtain ⟨c, hc, hWF⟩ :=
+      exists_hasNearDiagonalKernel_and_waveFrontSet_quantizeDistribution_eq_empty m hε
     exact ⟨c, hc, fun h ↦ (mem_characteristicSet_iff.1 h).1 rfl,
-      subset_empty_iff.1 (hWF ▸ sobolevWaveFrontSet_subset_waveFrontSet _ _)⟩
-  have hs : T.IsMicrolocallySobolevAt s x₀ ξ₀ :=
-    not_not.1 fun h ↦ hT (mem_sobolevWaveFrontSet_iff.2 ⟨trivial, hξ₀, h⟩)
+      subset_empty_iff.1 (hWF T ▸ sobolevWaveFrontSet_subset_waveFrontSet _ _)⟩
   -- The witnesses of microlocal `H^s` regularity at `(x₀, ξ₀)`, a cutoff `φ` and an open cone
-  -- `Γ`, witness it at every `(x, η)` with `φ x ≠ 0` and `η ∈ Γ`.
-  obtain ⟨φ, hφ, Γ, hΓ, hξ₀Γ, hcone, hdecay⟩ := isMicrolocallySobolevAt_iff.1 hs
-  have hsm (x : CoordinateSpace n) (hx : φ x ≠ 0) (η : CoordinateSpace n) (hη : η ∈ Γ) :
-      T.IsMicrolocallySobolevAt s x η :=
-    isMicrolocallySobolevAt_iff.2 ⟨φ, hx, Γ, hΓ, hη, hcone, hdecay⟩
-  obtain ⟨δ, hδ, hδφ⟩ := Metric.isOpen_iff.1 (isOpen_ne_fun φ.continuous continuous_const) x₀ hφ
-  -- A closed cone `F` with `Γ' ⊆ F` and `F \ {0} ⊆ Γ`, and a cutoff `c₀` of order `0` living in
-  -- `ball x₀ (δ / 2) × Γ'` which is the identity near `(x₀, ξ₀)`.
-  obtain ⟨F, Γ', hF, hFcone, hFΓ, hΓ', hξ₀Γ', hcone', hΓ'F⟩ :=
-    hΓ.exists_isOpen_cone_subset_isClosed_cone hcone hξ₀Γ
-  obtain ⟨c₀, -, hc₀0, U', Γ'', hU', hx₀U', hΓ'', hξ₀Γ'', hcone'', R', hc₀1⟩ :=
-    exists_microlocalCutoff_of_mem (V := ℂ) isOpen_ball (mem_ball_self (half_pos hδ)) hΓ'
-      hξ₀Γ' hcone' 0
-  -- The test symbol `b = ⟨ξ / 2π⟩ ^ m c₀` of order `m`, and a properly supported `c` differing
-  -- from `b` by a smoothing symbol.
-  set b : Symbol n ℂ ℂ m := inclusion (add_zero m).le ((besselPotential m).comp c₀)
-  have hb (p : CoordinateSpace n × CoordinateSpace n) : b.coefficient p =
-      (besselPotential m : Symbol n ℂ ℂ m).coefficient p ∘L c₀.coefficient p := by
-    rw [coefficient_inclusion, coefficient_comp]
-  obtain ⟨c, hcs, hc⟩ := exists_isSmoothing_sub_and_hasNearDiagonalKernel b hε
-  refine ⟨c, hc, ?_, eq_empty_iff_forall_notMem.2 fun ⟨x, ξ⟩ hp ↦ ?_⟩
-  · -- Where `c₀` is the identity, `b` is the Bessel weight, which is elliptic.
-    rw [characteristicSet_eq_of_isSmoothing_sub hcs]
-    exact notMem_characteristicSet_of_coefficient_eq
-      (isUniformlyEllipticAbove_besselPotential m 0).isEllipticAbove (hU'.mem_nhds hx₀U') hΓ''
-      hξ₀Γ'' hcone'' fun x hx ξ hξ hR ↦ by rw [hb, hc₀1 x hx ξ hξ hR, ContinuousLinearMap.comp_id]
-  -- A covector of `WF_{s - m}(Op(c) T)` lies in `WF_s(T)`, and in `closedBall x₀ (δ / 2) × F`,
-  -- outside which `b` vanishes; but `T` is microlocally `H^s` there.
-  obtain ⟨-, hξ0, hns⟩ :=
+  -- `Γ`, witness it at every `(x, η)` with `φ x ≠ 0` and `η ∈ Γ`, and a test operator of order `m`
+  -- lives there.
+  obtain ⟨φ, hφ, Γ, hΓ, hξ₀Γ, hcone, hdecay⟩ := isMicrolocallySobolevAt_iff.1
+    (not_not.1 fun h ↦ hT (mem_sobolevWaveFrontSet_iff.2 ⟨trivial, hξ₀, h⟩))
+  obtain ⟨c, hc, hchar, hcWF⟩ :=
+    exists_notMem_characteristicSet_and_waveFrontSet_quantizeDistribution_subset
+      ((isOpen_ne_fun φ.continuous continuous_const).mem_nhds hφ) hΓ hξ₀Γ hcone m hε
+  refine ⟨c, hc, hchar, eq_empty_iff_forall_notMem.2 fun ⟨x, ξ⟩ hp ↦ ?_⟩
+  -- A covector of `WF_{s - m}(Op(c) T)` lies in `WF_s(T)`, and in the region where `T` is
+  -- microlocally `H^s`.
+  obtain ⟨-, -, hns⟩ :=
     mem_sobolevWaveFrontSet_iff.1 (sobolevWaveFrontSet_quantizeDistribution_subset hc s T hp)
-  obtain ⟨hx, hξ⟩ := waveFrontSet_quantizeDistribution_subset_prod_of_isSmoothing_sub hc hcs
-    isClosed_closedBall hF hFcone (fun q hq ↦ by
-      rw [hb, hc₀0 q fun hq' ↦ hq ⟨ball_subset_closedBall hq'.1, hΓ'F hq'.2.1⟩,
-        ContinuousLinearMap.comp_zero]) T (sobolevWaveFrontSet_subset_waveFrontSet _ _ hp)
-  exact hns (hsm x (hδφ (closedBall_subset_ball (half_lt_self hδ) hx)) ξ (hFΓ ξ hξ hξ0))
+  obtain ⟨hx, hξ⟩ := hcWF T (sobolevWaveFrontSet_subset_waveFrontSet _ _ hp)
+  exact hns (isMicrolocallySobolevAt_iff.2 ⟨φ, hx, Γ, hΓ, hξ, hcone, hdecay⟩)
 
 /-- **The `H^s` wave front set by elliptic test operators.** For a distribution `T` on `ℝⁿ` and
 real numbers `s` and `m`, the covector `(x₀, ξ₀)` lies outside `WF_s(T)` if and only if some symbol
