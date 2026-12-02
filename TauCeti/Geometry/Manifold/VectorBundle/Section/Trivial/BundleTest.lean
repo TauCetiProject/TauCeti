@@ -32,8 +32,14 @@ pairings `s ↦ ∫ x, B (s x) (g x) ∂μ` of tests with integrable weights con
 Postcomposition with a continuous linear map of the fibres acts continuously on bundle tests
 (`TauCeti.BundleTest.postcompCLM`), for instance the inclusion of real tests into complex ones.
 
+On any manifold, bundle tests of the trivial bundle are continuous maps
+(`TauCeti.BundleTest.continuous`), and every smooth compactly supported map is one
+(`TauCeti.BundleTest.ofHasCompactSupport`).
+
 ## Main declarations
 
+* `TauCeti.BundleTest.ofHasCompactSupport`: a smooth compactly supported map `M → F` as a bundle
+  test of the trivial bundle, keeping the values.
 * `TauCeti.BundleTest.contMDiffMapEquiv`: on a compact manifold, the real-linear identification of
   the bundle tests of the trivial bundle with fibre `F` with the smooth maps `M → F`, which keeps
   the values (`TauCeti.BundleTest.contMDiffMapEquiv_apply`,
@@ -84,6 +90,35 @@ theorem contMDiffMapEquiv_apply (s : BundleTest I F (Bundle.Trivial M F)) (x : M
 theorem contMDiffMapEquiv_symm_apply (f : C^∞⟮I, M; 𝓘(ℝ, F), F⟯) (x : M) :
     (contMDiffMapEquiv I M F).symm f x = f x :=
   trivialEquiv_symm_apply f x
+
+section HasCompactSupport
+
+omit [CompactSpace M] in
+/-- On any manifold, a bundle test of the trivial bundle with fibre `F` is continuous as a map
+`M → F`. -/
+theorem continuous (s : BundleTest I F (Bundle.Trivial M F)) : Continuous fun x ↦ s x :=
+  (trivialEquiv ((ofCompactlySupported I F _).symm s).val).contMDiff.continuous.congr
+    fun x ↦ by simp
+
+omit [CompactSpace M] in
+variable (I) in
+/-- On any manifold, a smooth compactly supported map `f : M → F` as a bundle test of the trivial
+bundle with fibre `F`, keeping the values (`TauCeti.BundleTest.ofHasCompactSupport_apply`). -/
+def ofHasCompactSupport (f : C^∞⟮I, M; 𝓘(ℝ, F), F⟯) (hf : HasCompactSupport f) :
+    BundleTest I F (Bundle.Trivial M F) :=
+  ofCompactlySupported I F _
+    ⟨trivialEquiv.symm f, mem_compactlySupported.2 <|
+      hf.of_isClosed_subset (ContMDiffSection.isClosed_tsupport _) <| by
+        rw [tsupport_def]
+        exact closure_mono fun x hx ↦ by simpa using hx⟩
+
+omit [CompactSpace M] in
+@[simp]
+theorem ofHasCompactSupport_apply (f : C^∞⟮I, M; 𝓘(ℝ, F), F⟯) (hf : HasCompactSupport f)
+    (x : M) : ofHasCompactSupport I f hf x = f x := by
+  simp [ofHasCompactSupport]
+
+end HasCompactSupport
 
 section Topology
 
