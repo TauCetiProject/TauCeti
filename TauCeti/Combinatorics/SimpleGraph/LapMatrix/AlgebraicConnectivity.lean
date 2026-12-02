@@ -12,6 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Complement
 
 /-!
@@ -89,11 +90,9 @@ theorem algebraicConnectivity_mul_dotProduct_self_le {x : V → ℝ} (hx : ∑ v
   swap
   · rw [G.algebraicConnectivity_of_lt_two (by omega), zero_mul]
     exact hpsd x
-  -- Facts about the all-ones vector `𝟙`: it is in the kernel of `L`, orthogonal to `x` and to
-  -- the range of `L`, and its squared norm is `n`.
+  -- Facts about the all-ones vector `𝟙`: it is in the kernel of `L`, orthogonal to `x` (and to
+  -- the range of `L`, `one_dotProduct_mulVec_lapMatrix`), and its squared norm is `n`.
   have hL1 : G.lapMatrix ℝ *ᵥ 1 = 0 := G.lapMatrix_mulVec_one_eq_zero (R := ℝ)
-  have h1L (y : V → ℝ) : 1 ⬝ᵥ (G.lapMatrix ℝ *ᵥ y) = 0 := by
-    rw [dotProduct_mulVec, ← mulVec_transpose, (isSymm_lapMatrix ℝ G).eq, hL1, zero_dotProduct]
   have hx1 : 1 ⬝ᵥ x = 0 := by rw [one_dotProduct, hx]
   have hx1' : x ⬝ᵥ 1 = 0 := by rw [dotProduct_one, hx]
   have h11 : (1 : V → ℝ) ⬝ᵥ 1 = Fintype.card V := by simp
@@ -118,7 +117,8 @@ theorem algebraicConnectivity_mul_dotProduct_self_le {x : V → ℝ} (hx : ∑ v
           α, β]
         ring)
     simp only [mulVec_sub, mulVec_smul, hL1, smul_zero, sub_zero, dotProduct_smul,
-      sub_dotProduct, smul_dotProduct, h1L, hx1, hx1', h11, dotProduct_sub, smul_eq_mul] at h
+      sub_dotProduct, smul_dotProduct, G.one_dotProduct_mulVec_lapMatrix, hx1, hx1', h11,
+      dotProduct_sub, smul_eq_mul] at h
     have hβ : 0 ≤ G.algebraicConnectivity * (β ^ 2 * Fintype.card V) := by positivity
     have hα2 : 0 < α ^ 2 := by positivity
     nlinarith
