@@ -473,7 +473,9 @@ private theorem range_bijConeBoundaryMap (j : ℤ) :
     LinearMap.range (bijConeBoundaryMap ψ hψ j) =
       LinearMap.range ((homotopyCofiber ψ).d (j + 1) j).hom := by
   have hrel : (ComplexShape.down ℤ).Rel (j + 1) j := by simp
-  refine le_antisymm (fun _ ⟨l, hl⟩ ↦ ⟨_, hl⟩) ?_
+  refine le_antisymm ?_ ?_
+  · rw [bijConeBoundaryMap]
+    exact LinearMap.range_comp_le_range _ _
   rintro _ ⟨z, rfl⟩
   obtain ⟨⟨l, x⟩, rfl⟩ := (XEquiv ψ hrel).symm.surjective z
   -- The differential of `inrX l + inlX x` is the image of `d l + ψ x`.
@@ -523,7 +525,9 @@ private theorem det_bijBasis (i : ℤ) :
   set e := LinearEquiv.ofBijective (ψ.f i).hom (hψ i)
   have he : (LinearMap.toMatrix (cK i) (cL i) (ψ.f i).hom).det = (cL i).det ((cK i).map e) := by
     rw [Basis.det_map_eq_det_toMatrix]
-    rfl
+    -- `e` is `ψ.f i` as a linear equivalence.
+    exact congrArg (fun g ↦ (LinearMap.toMatrix (cK i) (cL i) g).det)
+      (LinearMap.ext fun x ↦ (LinearEquiv.ofBijective_apply _ x).symm)
   -- `(cK i).det (e⁻¹ ∘ cL i) = ((cK i).map e).det (cL i)`, inverse to `(cL i).det ((cK i).map e)`.
   rw [he, bijBasis, Basis.coe_map, ← Basis.det_map]
   exact eq_inv_of_mul_eq_one_left (by rw [Basis.det_mul_det, Basis.det_self])
@@ -534,8 +538,8 @@ private theorem inlX_mem_span_range_bijConeLift (j : ℤ)
       Submodule.span F (Set.range (bijConeLift ψ hψ cL j)) := by
   have : Set.range (bijConeLift ψ hψ cL j) =
       (inlX ψ j (j + 1) hrel).hom '' Set.range (bijBasis ψ hψ cL j) := by
-    rw [← Set.range_comp]
-    rfl
+    ext
+    simp [bijConeLift]
   rw [this, Submodule.span_image, (bijBasis ψ hψ cL j).span_eq]
   exact Submodule.mem_map_of_mem Submodule.mem_top
 
@@ -575,14 +579,13 @@ private theorem torsionBracket_bijConeBoundaryBasis (j : ℤ)
       (fun k ↦ cL (j + 1) k) (bijBasis ψ hψ cL (j + 1 - 1)), Basis.det_self, one_mul,
     det_bijBasis ψ hψ cK cL]
   · -- The degrees `j + 1 - 1` and `j` are only propositionally equal.
-    have key : ∀ a, a = j → (LinearMap.toMatrix (cK a) (cL a) (ψ.f a).hom).det =
-        (LinearMap.toMatrix (cK j) (cL j) (ψ.f j).hom).det := by
-      rintro a rfl
-      rfl
-    rw [key _ (add_sub_cancel_right j 1)]
-  · intro k
+    exact congrArg (fun a ↦ (LinearMap.toMatrix (cK a) (cL a) (ψ.f a).hom).det⁻¹)
+      (add_sub_cancel_right j 1)
+  · -- The `hu` obligation of `basis_det_eq_mul`: the first block is `inrX (cL (j + 1))`.
+    intro k
     simp
-  · intro k
+  · -- The `hv` obligation of `basis_det_eq_mul`: the second block is `inlX (ψ⁻¹ (cL j))`.
+    intro k
     have hk : Fin.cast hn (Fin.natAdd (n (j + 1)) k) =
         Fin.natAdd (n (j + 1)) (Fin.cast (by simp) k) :=
       Fin.ext (by simp)

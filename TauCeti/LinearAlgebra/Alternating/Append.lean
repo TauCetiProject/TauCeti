@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Alternating.Basic
 public import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import TauCeti.GroupTheory.Perm.Inversion
+import TauCeti.LinearAlgebra.Alternating.LinearDependent
 
 /-!
 # Exchanging two blocks of arguments of an alternating map
@@ -31,8 +32,8 @@ and `b` by a scalar `r` multiplies the value of an alternating map by `r ^ b`
 (`AlternatingMap.map_append_smul`); for `r = -1` this is the sign `(-1) ^ b` of the negated
 differential of a shifted chain complex (`AlternatingMap.map_append_neg`).
 
-Finally, an alternating map vanishes when one argument is replaced by a linear combination of the
-others (`AlternatingMap.map_update_eq_zero_of_mem_span`). So adding to the first block `x` of a
+Finally, since an alternating map vanishes when one argument is replaced by a linear combination
+of the others (`AlternatingMap.map_update_eq_zero_of_mem_span`), adding to the first block `x` of a
 concatenation `(x, y)` a family `w` of linear combinations of the second block `y` does not change
 its value: `f (x + w, y) = f (x, y)` (`AlternatingMap.map_append_add_of_mem_span`). This is the
 invariance of a determinant with a block triangular matrix under the off-diagonal block.
@@ -169,20 +170,8 @@ theorem map_append_neg {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M
 
 section Span
 
-variable {ι R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+variable {R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
   [Module R N]
-
-/-- An alternating map vanishes when its argument `i` is replaced by a linear combination of its
-other arguments. -/
-theorem map_update_eq_zero_of_mem_span [DecidableEq ι] (f : M [⋀^ι]→ₗ[R] N) (m : ι → M) (i : ι)
-    {z : M} (hz : z ∈ Submodule.span R (m '' {i}ᶜ)) : f (Function.update m i z) = 0 := by
-  induction hz using Submodule.span_induction with
-  | mem z hz =>
-    obtain ⟨j, hj, rfl⟩ := hz
-    exact f.map_update_self m (Ne.symm hj)
-  | zero => exact f.map_update_zero m i
-  | add x y _ _ hx hy => rw [f.map_update_add, hx, hy, add_zero]
-  | smul r x _ hx => rw [f.map_update_smul, hx, smul_zero]
 
 /-- Adding to the first block `x` of arguments of an alternating map, evaluated on a concatenation
 `(x, y)` of two families, a family `w` of linear combinations of the second block `y` does not
