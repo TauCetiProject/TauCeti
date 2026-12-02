@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Regular.Basic
 public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.DividedPowers.RationalPreEnvelope.Basic
-import TauCeti.Algebra.Regular.NatCast
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
@@ -21,8 +19,7 @@ envelope `TauCeti.rationalPDEnvelope T J n` is the `(n)`-adic completion of the 
 power pre-envelope `TauCeti.rationalPDPreEnvelope T J`.
 
 `rationalPDEnvelope T J n` is `n`-adically complete and `ℤ`-torsion-free
-(`TauCeti.rationalPDEnvelope.isTorsionFree_int`), and in particular `n`-torsion-free
-(`IsRegular (n : rationalPDEnvelope T J n)`) when `n ≠ 0`. The image of every `x ∈ J` lies in
+(`TauCeti.rationalPDEnvelope.isTorsionFree_int`). The image of every `x ∈ J` lies in
 `TauCeti.factorialDvdPowIdeal (rationalPDEnvelope T J n)`, and for any `S`-algebra `T` and any
 `ℤ`-torsion-free `n`-adically complete `S`-algebra `B`, every `S`-algebra homomorphism
 `h : T →ₐ[S] B` mapping `J` into `TauCeti.factorialDvdPowIdeal B` factors uniquely through
@@ -45,8 +42,6 @@ power pre-envelope `TauCeti.rationalPDPreEnvelope T J`.
   elements of the pre-envelope and on `T`.
 * `TauCeti.rationalPDEnvelope.isAdicComplete`: `rationalPDEnvelope T J n` is `n`-adically complete.
 * `TauCeti.rationalPDEnvelope.isTorsionFree_int`: `rationalPDEnvelope T J n` is `ℤ`-torsion-free.
-* `TauCeti.rationalPDEnvelope.isRegular_natCast`: `n` is a regular element of
-  `rationalPDEnvelope T J n` whenever `n ≠ 0`.
 * `TauCeti.rationalPDEnvelope.algebraMap_mem_factorialDvdPowIdeal`: every `x ∈ J` maps into
   `factorialDvdPowIdeal (rationalPDEnvelope T J n)`.
 * `TauCeti.rationalPDEnvelope.algHom_ext`: two `S`-algebra homomorphisms from
@@ -128,17 +123,6 @@ theorem ofPreEnvelope_algebraMap (S : Type*) [CommRing S] [Algebra S T] (t : T) 
     ofPreEnvelope (J := J) (n := n) S (algebraMap T (rationalPDPreEnvelope T J) t) =
       algebraMap T (rationalPDEnvelope T J n) t := by
   rw [ofPreEnvelope_apply, of_algebraMap]
-
-/-- For `n ≠ 0`, `n` is a regular element (non-zero-divisor) of `rationalPDEnvelope T J n`. -/
-theorem isRegular_natCast (hn : n ≠ 0) :
-    IsRegular (n : rationalPDEnvelope T J n) := by
-  have := HasUniqueDiv.of_isTorsionFree ℤ (rationalPDPreEnvelope T J)
-  -- Pass `CommRing.toCommSemiring.toSemiring` so the `Mul` instance matches
-  -- `IsRegular.adicCompletion` (otherwise `Subalgebra.toSemiring` is synthesized and the two
-  -- paths fail to unify while `rationalPDPreEnvelope` is unexposed).
-  have h := (@TauCeti.isRegular_natCast_of_ne_zero (rationalPDPreEnvelope T J)
-    CommRing.toCommSemiring.toSemiring _ _ hn).adicCompletion
-  rwa [map_natCast] at h
 
 /-- Every `x ∈ J` maps into `TauCeti.factorialDvdPowIdeal (rationalPDEnvelope T J n)`. -/
 theorem algebraMap_mem_factorialDvdPowIdeal {x : T} (hx : x ∈ J) :

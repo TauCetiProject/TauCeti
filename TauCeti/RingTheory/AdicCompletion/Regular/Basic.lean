@@ -28,7 +28,7 @@ pair `(a, b)` on `M`, the element `a` is regular on `M ⧸ bⁿ M` for every `n`
 the `(b)`-adic completion of `M`, even when `b` itself is not regular on `M`. Likewise, any element
 `a` coprime to `b` is regular on the `(b)`-adic completion of any module `M`
 (`AdicCompletion.isSMulRegular_of_isCoprime`). Combining regularity at prime divisors of `n` with
-coprime primes shows that the `(n)`-adic completion of a `ℤ`-torsion-free commutative ring is
+coprime primes shows that the `(n)`-adic completion of a `ℤ`-torsion-free `R`-module is
 `ℤ`-torsion-free (`AdicCompletion.isSMulRegular_natCast_span_natCast`,
 `AdicCompletion.isTorsionFree_int_span_natCast`).
 -/
@@ -120,47 +120,41 @@ theorem IsSMulRegular.adicCompletion_zero (hr : IsSMulRegular M r) :
     exact hr (by simpa using hx)
 
 /-- Every nonzero natural number is regular on the `(n)`-adic completion of a `ℤ`-torsion-free
-commutative ring. -/
-theorem AdicCompletion.isSMulRegular_natCast_span_natCast [Module.IsTorsionFree ℤ R] (n : ℕ)
+`R`-module `M`. -/
+theorem AdicCompletion.isSMulRegular_natCast_span_natCast [Module.IsTorsionFree ℤ M] (n : ℕ)
     {k : ℕ} (hk : k ≠ 0) :
-    IsSMulRegular (AdicCompletion (Ideal.span {(n : R)}) R) (k : R) := by
-  have hRreg : ∀ m : ℕ, m ≠ 0 → IsSMulRegular R (m : R) := fun m hm a b hab ↦ by
-    have h0 : (m : ℤ) • (a - b) = 0 := by
-      simpa [smul_sub, zsmul_eq_mul, sub_eq_zero] using hab
-    exact sub_eq_zero.mp ((smul_eq_zero.mp h0).resolve_left (Int.natCast_ne_zero.mpr hm))
+    IsSMulRegular (AdicCompletion (Ideal.span {(n : R)}) M) (k : R) := by
+  have hMreg : ∀ m : ℕ, m ≠ 0 → IsSMulRegular M (m : R) := fun m hm ↦
+    TauCeti.isSMulRegular_natCast_iff.mpr
+      ((HasUniqueDiv.of_isTorsionFree ℤ M).nsmul_right_injective hm)
   rcases eq_or_ne n 0 with rfl | hn
   · rw [Nat.cast_zero]
-    exact (hRreg k hk).adicCompletion_zero
-  · have hreg_n : IsSMulRegular (AdicCompletion (Ideal.span {(n : R)}) R) (n : R) :=
-      (hRreg n hn).adicCompletion
+    exact (hMreg k hk).adicCompletion_zero
+  · have hreg_n : IsSMulRegular (AdicCompletion (Ideal.span {(n : R)}) M) (n : R) :=
+      (hMreg n hn).adicCompletion
     have hreg_prime : ∀ p : ℕ, p.Prime →
-        IsSMulRegular (AdicCompletion (Ideal.span {(n : R)}) R) (p : R) := fun p hp ↦ by
+        IsSMulRegular (AdicCompletion (Ideal.span {(n : R)}) M) (p : R) := fun p hp ↦ by
       by_cases hpn : p ∣ n
       · obtain ⟨q, rfl⟩ := hpn
-        have hmul : IsSMulRegular (AdicCompletion (Ideal.span {((p * q : ℕ) : R)}) R)
+        have hmul : IsSMulRegular (AdicCompletion (Ideal.span {((p * q : ℕ) : R)}) M)
             ((q : R) * (p : R)) := by
           rw [mul_comm (q : R) (p : R), ← Nat.cast_mul]
           exact hreg_n
         exact hmul.of_mul
       · exact AdicCompletion.isSMulRegular_of_isCoprime
           (by simpa using (hp.coprime_iff_not_dvd.mpr hpn).isCoprime.map (Int.castRingHom R))
-    exact (TauCeti.isSMulRegular_natCast_iff_forall_mem_primeFactors hk).mpr fun p hp ↦
-      hreg_prime p (Nat.prime_of_mem_primeFactors hp)
+    induction k using Nat.recOnMul with
+    | zero => exact absurd rfl hk
+    | one => simp
+    | prime p hp => exact hreg_prime p hp
+    | mul a b ha hb =>
+      rw [Nat.cast_mul]
+      exact (ha (left_ne_zero_of_mul hk)).mul (hb (right_ne_zero_of_mul hk))
 
-/-- If `R` is `ℤ`-torsion-free, then its `(n)`-adic completion `AdicCompletion (Ideal.span {n}) R`
-is `ℤ`-torsion-free for every `n : ℕ`. -/
-theorem AdicCompletion.isTorsionFree_int_span_natCast [Module.IsTorsionFree ℤ R] (n : ℕ) :
-    Module.IsTorsionFree ℤ (AdicCompletion (Ideal.span {(n : R)}) R) := by
-  rw [Module.isTorsionFree_iff_smul_eq_zero]
-  intro z x hzx
-  by_contra hx
-  push Not at hx
-  obtain ⟨hz, hx⟩ := hx
-  have hnat : (z.natAbs : R) • x = 0 := by
-    rw [Nat.cast_smul_eq_nsmul R, ← natCast_zsmul]
-    rcases Int.natAbs_eq z with h | h
-    · rwa [← h]
-    · rw [← neg_eq_zero, ← neg_smul, ← h]
-      exact hzx
-  exact hx (AdicCompletion.isSMulRegular_natCast_span_natCast n (Int.natAbs_ne_zero.mpr hz)
-    (by simpa using hnat))
+/-- If an `R`-module `M` is `ℤ`-torsion-free, then its `(n)`-adic completion
+`AdicCompletion (Ideal.span {n}) M` is `ℤ`-torsion-free for every `n : ℕ`. -/
+theorem AdicCompletion.isTorsionFree_int_span_natCast [Module.IsTorsionFree ℤ M] (n : ℕ) :
+    Module.IsTorsionFree ℤ (AdicCompletion (Ideal.span {(n : R)}) M) :=
+  Module.isTorsionFree_int_iff_hasUniqueDiv.mpr <|
+    hasUniqueDiv_iff_isSMulRegular.mpr fun _ hk ↦
+      TauCeti.isSMulRegular_natCast_iff.mp (isSMulRegular_natCast_span_natCast (R := R) n hk)
