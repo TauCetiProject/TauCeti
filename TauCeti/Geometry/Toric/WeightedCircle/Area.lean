@@ -268,12 +268,11 @@ private theorem setLIntegral_weightedSliceSnd_eq [NeZero a] [NeZero b] (hab : a.
   rw [Int.cast_neg, Int.cast_natCast]
   exact apply_weightedSliceSnd_circleMap hF hσ.le hσa.le ψ
 
-/-- **The two slices give the same weighted integral.** Let `F` be a measurable function on `ℂ²`
-invariant under the weighted rotations along the ellipsoid `a |z₁|² + b |z₂|² = 2 ε`, with coprime
-positive weights. Its integral over the slice over `z₁ ≠ 0`, weighted by the inverse order `1 / a`
-of the residual group of that slice, equals its integral over the slice over `z₂ ≠ 0`, weighted
-by `1 / b`. -/
-theorem inv_mul_setLIntegral_weightedSliceFst_eq_inv_mul_setLIntegral_weightedSliceSnd [NeZero a]
+/-- The two slices give the same weighted integral of an invariant function, for coprime weights,
+computed in the invariant coordinates `(s, θ)`;
+`inv_mul_setLIntegral_weightedSliceFst_eq_inv_mul_setLIntegral_weightedSliceSnd` holds for all
+positive weights. -/
+private theorem inv_mul_setLIntegral_weightedSliceFst_eq_of_coprime [NeZero a]
     [NeZero b] (hab : a.Coprime b) {F : ℂ × ℂ → ℝ≥0∞} (hFm : Measurable F)
     (hF : ∀ u, ∀ z ∈ weightedEllipsoid a b ε, F (weightedRotation a b u z) = F z) :
     (a : ℝ≥0∞)⁻¹ * ∫⁻ w in weightedSliceDisc b ε, F (weightedSliceFst a b ε w) =
@@ -371,7 +370,7 @@ private theorem inv_mul_lintegral_weightedSliceChartFst_eq_of_coprime
     lintegral_subtype_comap (weightedSliceDisc a ε).isOpen.measurableSet
       fun u ↦ orbitExtend a b ε g (weightedSliceSnd a b ε u)
   rw [h₁, h₂]
-  exact inv_mul_setLIntegral_weightedSliceFst_eq_inv_mul_setLIntegral_weightedSliceSnd hab
+  exact inv_mul_setLIntegral_weightedSliceFst_eq_of_coprime hab
     (measurable_orbitExtend hg) fun u _ hz ↦ orbitExtend_weightedRotation g u hz
 
 variable (a b ε) in
@@ -668,6 +667,27 @@ theorem inv_mul_lintegral_weightedSliceChartFst_eq_inv_mul_lintegral_weightedSli
   rw [← lintegral_weightedReducedMeasure hg,
     weightedReducedMeasure_eq_smul_map_weightedSliceChartSnd, lintegral_smul_measure, smul_eq_mul,
     lintegral_map hg measurable_weightedSliceChartSnd]
+
+/-- **The two slices give the same weighted integral.** Let `F` be a measurable function on `ℂ²`
+invariant under the weighted rotations along the ellipsoid `a |z₁|² + b |z₂|² = 2 ε`, with positive
+weights. Its integral over the slice over `z₁ ≠ 0`, weighted by the inverse order `1 / a` of the
+residual group of that slice, equals its integral over the slice over `z₂ ≠ 0`, weighted by
+`1 / b`. The function `F` descends to the orbit space, where the charts agree. -/
+theorem inv_mul_setLIntegral_weightedSliceFst_eq_inv_mul_setLIntegral_weightedSliceSnd [NeZero a]
+    [NeZero b] {F : ℂ × ℂ → ℝ≥0∞} (hFm : Measurable F)
+    (hF : ∀ u, ∀ z ∈ weightedEllipsoid a b ε, F (weightedRotation a b u z) = F z) :
+    (a : ℝ≥0∞)⁻¹ * ∫⁻ w in weightedSliceDisc b ε, F (weightedSliceFst a b ε w) =
+      (b : ℝ≥0∞)⁻¹ * ∫⁻ u in weightedSliceDisc a ε, F (weightedSliceSnd a b ε u) := by
+  let g : MulAction.orbitRel.Quotient Circle (weightedEllipsoid a b ε) → ℝ≥0∞ :=
+    Quotient.lift (fun z ↦ F z) fun z w h ↦ by
+      obtain ⟨u, rfl⟩ := h
+      exact (congrArg F (coe_smul_weightedEllipsoid u w)).trans (hF u _ w.property)
+  have hg : Measurable g := measurable_from_quotient.2 (hFm.comp measurable_subtypeVal)
+  rw [← lintegral_subtype_comap (weightedSliceDisc b ε).isOpen.measurableSet,
+    ← lintegral_subtype_comap (weightedSliceDisc a ε).isOpen.measurableSet]
+  have h := inv_mul_lintegral_weightedSliceChartFst_eq_inv_mul_lintegral_weightedSliceChartSnd hg
+  simp only [weightedSliceChartFst_apply, weightedSliceChartSnd_apply] at h
+  exact h
 
 /-- Integration against the weighted area measure, in the slice chart over `z₂ ≠ 0`. -/
 theorem lintegral_weightedReducedMeasure_eq_weightedSliceChartSnd [NeZero a] [NeZero b]
