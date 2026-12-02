@@ -27,6 +27,8 @@ a matrix. Up to homotopy rather than isotopy, this is
 * `Matrix.torusMap M`: the monomial self-map of `S¹ × S¹` induced by any integral matrix `M`.
 * `Matrix.torusContinuousMap M`: the same map, as a continuous map.
 * `Matrix.GeneralLinearGroup.torusHomeomorph A`: the homeomorphism of `S¹ × S¹` induced by `A`.
+* `Matrix.GeneralLinearGroup.torusHomeomorphHom`: `A ↦ torusHomeomorph A` as a homomorphism
+  `GL₂(ℤ) →* (S¹ × S¹ ≃ₜ S¹ × S¹)`.
 
 ## Main results
 
@@ -144,6 +146,16 @@ theorem torusHomeomorph_one : (1 : GL (Fin 2) ℤ).torusHomeomorph = Homeomorph.
 theorem torusHomeomorph_mul (A B : GL (Fin 2) ℤ) :
     (A * B).torusHomeomorph = B.torusHomeomorph.trans A.torusHomeomorph :=
   Homeomorph.ext fun q ↦ (torusMap_torusMap A B q).symm
+
+/-- **`A ↦ torusHomeomorph A` is a homomorphism** `GL₂(ℤ) →* (S¹ × S¹ ≃ₜ S¹ × S¹)`. -/
+def torusHomeomorphHom : GL (Fin 2) ℤ →* (Circle × Circle ≃ₜ Circle × Circle) where
+  toFun := torusHomeomorph
+  map_one' := torusHomeomorph_one
+  map_mul' A B := torusHomeomorph_mul A B
+
+@[simp]
+theorem torusHomeomorphHom_apply (A : GL (Fin 2) ℤ) : torusHomeomorphHom A = A.torusHomeomorph :=
+  (rfl)
 
 /-- The inverse of the action of a matrix is the action of the inverse matrix. -/
 @[simp]
