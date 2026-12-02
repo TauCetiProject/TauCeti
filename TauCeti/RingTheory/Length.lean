@@ -139,6 +139,7 @@ applies to the quotients appearing here without any further appeal to defeq.
 * `TauCeti.isFiniteLength_quotient_maximalIdeal_pow`: `A ⧸ 𝔪 ⁿ` has finite length for every `n`
   over a noetherian local ring, so it is an Artinian ring
   (`TauCeti.isArtinianRing_quotient_maximalIdeal_pow`).
+* `Submodule.length_mono`: length is monotone on submodules.
 * `Submodule.eq_of_le_of_length_eq`: a submodule contained in another of the same finite length
   is equal to it.
 * `Submodule.length_torsionBy_prod`, `Submodule.length_torsionBy_pi` and
@@ -936,6 +937,11 @@ end TauCeti
 namespace Submodule
 
 variable {A M : Type*} [Ring A] [AddCommGroup M] [Module A M]
+
+/-- Length is monotone on submodules. -/
+theorem length_mono {N P : Submodule A M} (h : N ≤ P) :
+    Module.length A N ≤ Module.length A P :=
+  Module.length_le_of_injective (inclusion h) (inclusion_injective h)
 
 /-- A submodule contained in another of the same finite length is equal to it: the inclusion is
 an injective map between modules of the same finite length, hence surjective. -/
