@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Sites.Etale
 
+import Mathlib.AlgebraicGeometry.LimitsOver
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
 import TauCeti.AlgebraicGeometry.Sites.Small
 
@@ -28,6 +29,11 @@ relations. This is the product of sections used for the strict-henselization fib
 * `AlgebraicGeometry.Scheme.Etale.isLimitSheafSectionsSigma` and
   `AlgebraicGeometry.Scheme.Etale.isLimitSheafSectionsSpecPi`: the coproduct and
   finite product ring cases.
+* `AlgebraicGeometry.Scheme.Etale.hasCoproductsOfShape`: the small étale site has coproducts of
+  small families, from Mathlib's coproducts in `P.Over ⊤ X`; `sigmaLeftIso` identifies the
+  underlying scheme of `∐ V` with the coproduct of the underlying schemes.
+* `AlgebraicGeometry.Scheme.Etale.isLimitSectionsSigma`: restriction to the pieces of `∐ V`
+  exhibits the sections of any sheaf as a product.
 -/
 
 public noncomputable section
@@ -204,5 +210,94 @@ def isLimitSheafSectionsSpecPi [Finite ι] :
     exact hdisjoint
 
 end ProductRing
+
+section EtaleCoproduct
+
+variable {ι : Type*} [Small.{u} ι] (V : ι → X.Etale)
+
+/-- The small étale site has coproducts of small families. This is Mathlib's instance for
+`P.Over ⊤ X` with `P` local at the source, applied by name: instance search sees neither through
+`Scheme.Etale` nor that `Etale` is local at the source. -/
+instance hasCoproductsOfShape : HasCoproductsOfShape ι X.Etale :=
+  have : IsZariskiLocalAtSource @AlgebraicGeometry.Etale.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (Q := RingHom.Etale)
+  instHasCoproductsOfShapeOverSchemeTopMorphismPropertyOfSmall _
+
+/-- The forgetful functor to schemes over `X` preserves coproducts of small families. -/
+instance preservesColimitsOfShape_forget :
+    PreservesColimitsOfShape (Discrete ι) (Etale.forget X) :=
+  have : IsZariskiLocalAtSource @AlgebraicGeometry.Etale.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (Q := RingHom.Etale)
+  @preservesColimitOfShape_of_createsColimitsOfShape_and_hasColimitsOfShape _ _ _ _ _ _
+    (Etale.forget X)
+    (instCreatesColimitsOfShapeOverSchemeTopMorphismPropertyOverDiscreteForgetOfSmall
+      @AlgebraicGeometry.Etale.{u} (S := X) ι) _
+
+/-- The underlying scheme of a coproduct in the small étale site is the coproduct of the
+underlying schemes. -/
+def sigmaLeftIso : (∐ V).left ≅ ∐ fun i ↦ (V i).left :=
+  PreservesCoproduct.iso (Etale.forget X ⋙ Over.forget X) V
+
+/-- Under `sigmaLeftIso`, the underlying scheme map of a coproduct inclusion is the coproduct
+inclusion of the underlying schemes. -/
+@[reassoc]
+theorem sigmaι_left (i : ι) :
+    (Sigma.ι V i).left = Sigma.ι (fun j ↦ (V j).left) i ≫ (sigmaLeftIso V).inv := by
+  rw [sigmaLeftIso, PreservesCoproduct.iso_inv]
+  exact (ι_comp_sigmaComparison (Etale.forget X ⋙ Over.forget X) V i).symm
+
+/-- The comparison `sigmaLeftIso` sends the underlying scheme map of a coproduct inclusion to the
+coproduct inclusion of the underlying schemes. -/
+@[reassoc (attr := simp)]
+theorem ι_sigmaLeftIso_hom (i : ι) :
+    (Sigma.ι V i).left ≫ (sigmaLeftIso V).hom = Sigma.ι (fun j ↦ (V j).left) i := by
+  rw [sigmaι_left, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
+/-- Under `sigmaLeftIso`, the underlying scheme map of `Sigma.desc` is the induced map out of the
+coproduct of the underlying schemes. -/
+@[reassoc]
+theorem sigmaDesc_left {U : X.Etale} (f : ∀ i, V i ⟶ U) :
+    (Sigma.desc f).left = (sigmaLeftIso V).hom ≫ Sigma.desc fun i ↦ (f i).left := by
+  rw [← Iso.inv_comp_eq, sigmaLeftIso, PreservesCoproduct.iso_inv]
+  exact sigmaComparison_map_desc (Etale.forget X ⋙ Over.forget X) V U f
+
+/-- A finite coproduct of affine étale `X`-schemes is affine. -/
+instance isAffine_sigma_left [Finite ι] [∀ i, IsAffine (V i).left] :
+    IsAffine (∐ V).left :=
+  .of_isIso (sigmaLeftIso V).hom
+
+/-- The induced map out of a coproduct is surjective when the pieces cover the target. -/
+theorem surjective_sigmaDesc_left {U : X.Etale} (f : ∀ i, V i ⟶ U)
+    (hcover : ⋃ i, Set.range (f i).left = Set.univ) : Surjective (Sigma.desc f).left := by
+  rw [sigmaDesc_left]
+  have := Surjective.sigmaDesc_of_union_range_eq_univ hcover
+  infer_instance
+
+/-- Restriction to the pieces of a coproduct in the small étale site exhibits the sections
+of a sheaf as the product of its sections on the pieces. -/
+def isLimitSectionsSigma (G : Sheaf (smallEtaleTopology X) A) :
+    IsLimit (Fan.mk (G.obj.obj (op (∐ V))) fun i ↦ G.obj.map (Sigma.ι V i).op) := by
+  let W (i : ι) := (V i).left
+  let e := sigmaLeftIso V
+  have hrange (i : ι) : Set.range (Sigma.ι V i).left = e.inv '' Set.range (Sigma.ι W i) := by
+    rw [sigmaι_left, ← Set.range_comp]
+    exact congrArg Set.range (funext fun x ↦ Scheme.Hom.comp_apply _ _ x)
+  have (i : ι) : Mono (Sigma.ι V i).left := by
+    rw [sigmaι_left]
+    infer_instance
+  apply isLimitSectionsDisjointCover
+  · ext z
+    rw [Set.mem_iUnion]
+    obtain ⟨i, y, hy⟩ := (sigmaOpenCover W).exists_eq (e.hom z)
+    exact iff_true_intro
+      ⟨i, (hrange i).symm.subset ⟨e.hom z, ⟨y, hy⟩, Scheme.hom_inv_apply e z⟩⟩
+  · intro i j hij
+    rw [hrange, hrange]
+    apply Set.disjoint_image_of_injective (Function.LeftInverse.injective (Scheme.inv_hom_apply e))
+    simpa only [Scheme.Hom.coe_opensRange] using
+      (TopologicalSpace.Opens.coe_disjoint).mpr
+        (AlgebraicGeometry.disjoint_opensRange_sigmaι W i j hij)
+
+end EtaleCoproduct
 
 end AlgebraicGeometry.Scheme.Etale

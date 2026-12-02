@@ -435,12 +435,21 @@ theorem t2Space (b : _root_.Module.Basis ι K V) [T2Space K] : T2Space V :=
 
 variable [Finite ι]
 
+/-- Coordinates through a finite basis are continuous for the module topology. -/
+theorem continuous_equivFun (b : _root_.Module.Basis ι K V) : Continuous b.equivFun :=
+  IsModuleTopology.continuous_of_linearMap b.equivFun.toLinearMap
+
+/-- The inverse of the coordinates through a finite basis is continuous for the module
+topology. -/
+theorem continuous_equivFun_symm (b : _root_.Module.Basis ι K V) : Continuous b.equivFun.symm :=
+  let _ : ContinuousAdd V := IsModuleTopology.toContinuousAdd K V
+  IsModuleTopology.continuous_of_linearMap b.equivFun.symm.toLinearMap
+
 /-- Coordinates through a finite basis give a homeomorphism for the module topology. -/
 noncomputable def equivFunHomeomorph (b : _root_.Module.Basis ι K V) : V ≃ₜ (ι → K) :=
-  let _ : ContinuousAdd V := IsModuleTopology.toContinuousAdd K V
   { b.equivFun with
-    continuous_toFun := IsModuleTopology.continuous_of_linearMap b.equivFun.toLinearMap
-    continuous_invFun := IsModuleTopology.continuous_of_linearMap b.equivFun.symm.toLinearMap }
+    continuous_toFun := continuous_equivFun b
+    continuous_invFun := continuous_equivFun_symm b }
 
 @[simp]
 theorem equivFunHomeomorph_apply (b : _root_.Module.Basis ι K V) (v : V) :

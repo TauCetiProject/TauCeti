@@ -26,7 +26,10 @@ such as `ℤ` or `ℝ` (`TauCeti.SmoothGoodCover.cechTupleConstantSection_biject
 empty tuple intersection the sections form a single point, and the map is not injective. Every
 section of the constant sheaf over a nonempty tuple intersection is thus a constant function. Factor
 by factor, this compares the Čech cochains of `A_M` for `C` with the `A`-valued functions on
-ordered tuples vanishing on the tuples with empty intersection.
+ordered tuples vanishing on the tuples with empty intersection. For a module `A` the comparison is
+the linear equivalence `TauCeti.Topology.cechConstantCochainEquiv C.openSet A
+C.isPreconnected_pi_openSet`, under which the Čech differential is the alternating sum over the
+faces of a tuple (`TauCeti.Topology.cechConstantCochainEquiv_symm_d_apply`).
 
 On a disconnected open set the sections of `A_M` are locally constant but not constant functions,
 so connectedness of the intersections of a good cover is what makes the constant section map
