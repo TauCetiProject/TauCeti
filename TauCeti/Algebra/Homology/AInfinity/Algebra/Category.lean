@@ -153,6 +153,20 @@ theorem isIso_ofHom_iff {A B : Type u} [AddCommGroup A] [Module R A] [AddCommGro
     IsIso (ofHom f) ↔ f.IsIso :=
   isIso_iff_isIso_hom (ofHom f)
 
+/-- The underlying `A∞` morphism of the categorical inverse is `AInfinityHom.inverse`. -/
+@[simp]
+theorem hom_inv (f : X ⟶ Y) [IsIso f] :
+    (inv f).hom = f.hom.inverse ((isIso_iff_isIso_hom f).1 ‹_›).linearPart_bijective :=
+  AInfinityHom.eq_inverse_of_comp_eq_id_left _ (congrArg Hom.hom (IsIso.hom_inv_id f))
+
+/-- The categorical inverse of an `A∞` isomorphism is `AInfinityHom.inverse`. -/
+@[simp]
+theorem inv_ofHom {A B : Type u} [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
+    {𝒜 : AInfinityAlgebra R A} {ℬ : AInfinityAlgebra R B} (f : AInfinityHom 𝒜 ℬ)
+    [IsIso (ofHom f)] :
+    inv (ofHom f) = ofHom (f.inverse ((isIso_ofHom_iff f).1 ‹_›).linearPart_bijective) :=
+  hom_ext (hom_inv (ofHom f))
+
 /-! ### The linear-part functor -/
 
 /-- The **linear-part functor** to `R`-modules, sending an `A∞` morphism to its arity-one
@@ -177,7 +191,9 @@ bijective is an isomorphism (`TauCeti.AInfinityHom.isIso_iff_linearPart_bijectiv
 instance reflectsIsomorphisms_linearPart : (linearPart (R := R)).ReflectsIsomorphisms where
   reflects f _ := by
     rw [isIso_iff_isIso_hom, AInfinityHom.isIso_iff_linearPart_bijective]
-    exact (ConcreteCategory.isIso_iff_bijective (linearPart.map f)).1 inferInstance
+    have h : Function.Bijective (linearPart.map f).hom :=
+      (ConcreteCategory.isIso_iff_bijective (linearPart.map f)).1 inferInstance
+    rwa [linearPart_map_hom] at h
 
 end AInfinityAlgCat
 
