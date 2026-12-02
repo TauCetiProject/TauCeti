@@ -10,6 +10,7 @@ public import TauCeti.Dynamics.Ergodic.MeasureEntropy.NaturalExtension
 public import TauCeti.Dynamics.SymbolicDynamics.NaturalExtension
 public import TauCeti.Dynamics.Entropy.Pressure.Equilibrium.Basic
 import TauCeti.Dynamics.Entropy.FiniteType.TwoSided
+import TauCeti.MeasureTheory.Constructions.FullShift.Shift
 import Mathlib.Dynamics.TopologicalEntropy.Semiconj
 
 /-!
@@ -136,7 +137,7 @@ theorem measurePreserving_shift_twoSidedLaw :
   let e := shiftHistoryEquiv (α := α)
   have hF := measurePreserving_naturalExtensionForward P.measurePreserving_shift_oneSidedLaw
   have hshift : Measurable (SymbolicDynamics.FullShift.shift (1 : ℤ) : (ℤ → α) → ℤ → α) :=
-    measurable_pi_iff.2 fun k ↦ measurable_pi_apply (1 + k)
+    SymbolicDynamics.FullShift.measurable_shift 1
   refine ⟨hshift, ?_⟩
   rw [twoSidedLaw, Measure.map_map hshift e.symm.measurable,
     ← semiconj_shiftHistoryEquiv_symm.comp_eq, ← Measure.map_map e.symm.measurable hF.measurable,
@@ -199,14 +200,10 @@ theorem probabilityMeasure_eq_of_isIrreducible (hA : (sftTransitionMatrix ℝ A)
     (Q : ParryData A) : P.probabilityMeasure = Q.probabilityMeasure := by
   have h₁ : P.oneSidedLaw = Q.oneSidedLaw := by
     simp only [oneSidedLaw_def, P.pmf_eq_of_isIrreducible hA Q, P.kernel_eq_of_isIrreducible hA Q]
-  have key : ∀ (μ ν : Measure (ℕ → α)) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-      (hμ : MeasurePreserving (SymbolicDynamics.FullShift.shift (1 : ℕ)) μ μ)
-      (hν : MeasurePreserving (SymbolicDynamics.FullShift.shift (1 : ℕ)) ν ν),
-      μ = ν → naturalExtensionHistoryLaw hμ = naturalExtensionHistoryLaw hν := by
-    rintro μ _ _ _ hμ hν rfl
-    rfl
   apply ProbabilityMeasure.toMeasure_injective
-  rw [coe_probabilityMeasure, coe_probabilityMeasure, twoSidedLaw, twoSidedLaw, key _ _ _ _ h₁]
+  rw [coe_probabilityMeasure, coe_probabilityMeasure, twoSidedLaw_def, twoSidedLaw_def]
+  -- The history law depends only on the measure; its preservation proof is irrelevant.
+  simp only [h₁]
 
 omit [MeasurableSpace α] [MeasurableSingletonClass α] in
 /-- The topological entropy of the two-sided finite-type shift is the logarithm of the Perron

@@ -510,6 +510,16 @@ section Restrict
 
 variable {s : Set X}
 
+/-- On a measurable set of full measure, the left inverse of the inclusion is the forward map of a
+mod-0 isomorphism onto the set with the pulled-back measure. -/
+private theorem exists_mod0MeasureIso_toFun_eq_invFun_subtypeVal [Nonempty s]
+    (hs : MeasurableSet s) (hae : ∀ᵐ x ∂μ, x ∈ s) :
+    ∃ e : Mod0MeasureIso X s μ (μ.comap Subtype.val),
+      e.toFun = (MeasurableEmbedding.subtypeVal hs).invFun :=
+  ⟨((MeasurableEmbedding.subtypeVal hs).mod0MeasureIso
+      (Measure.map_comap_subtype_coe_eq_self μ hs (ae_iff.mp hae))).symm,
+    by rw [Mod0MeasureIso.symm_toFun, MeasurableEmbedding.mod0MeasureIso_invFun]⟩
+
 /-- On an invariant measurable set of full measure, the left inverse of the inclusion is a factor
 map from the system onto its restriction, with the pulled-back measure. -/
 theorem isFactorMap_invFun_restrict_of_ae_mem [Nonempty s] (hs : MeasurableSet s)
@@ -517,10 +527,8 @@ theorem isFactorMap_invFun_restrict_of_ae_mem [Nonempty s] (hs : MeasurableSet s
     IsFactorMap (MeasurableEmbedding.subtypeVal hs).invFun T (hMaps.restrict T s s) μ
       (μ.comap Subtype.val) := by
   let hf := MeasurableEmbedding.subtypeVal hs
-  have hpres := (hf.mod0MeasureIso
-    (Measure.map_comap_subtype_coe_eq_self μ hs (ae_iff.mp hae))).measurePreserving_invFun
-  rw [MeasurableEmbedding.mod0MeasureIso_invFun] at hpres
-  refine ⟨hpres, ?_⟩
+  obtain ⟨e, he⟩ := exists_mod0MeasureIso_toFun_eq_invFun_subtypeVal hs hae
+  refine ⟨he ▸ e.measurePreserving, ?_⟩
   have key (y : X) (hy : y ∈ s) : hf.invFun y = ⟨y, hy⟩ := hf.leftInverse_invFun ⟨y, hy⟩
   filter_upwards [hae] with x hx
   rw [comp_apply, comp_apply, key x hx, key (T x) (hMaps hx)]
@@ -531,7 +539,7 @@ measure. -/
 theorem measurePreserving_restrict_of_ae_mem [NeZero μ] (hT : MeasurePreserving T μ μ)
     (hs : MeasurableSet s) (hae : ∀ᵐ x ∂μ, x ∈ s) (hMaps : MapsTo T s s) :
     MeasurePreserving (hMaps.restrict T s s) (μ.comap Subtype.val) (μ.comap Subtype.val) :=
-  have : Nonempty s := let ⟨x, hx⟩ := hae.exists; ⟨⟨x, hx⟩⟩
+  have : Nonempty s := Set.Nonempty.to_subtype hae.exists
   (isFactorMap_invFun_restrict_of_ae_mem hs hae hMaps).measurePreserving_target hT
     (hT.measurable.comp measurable_subtypeVal).subtype_mk
 
@@ -540,13 +548,12 @@ set of full measure, with the pulled-back measure. -/
 theorem isIsomorphicModNull_restrict_of_ae_mem [NeZero μ] (hT : MeasurePreserving T μ μ)
     (hs : MeasurableSet s) (hae : ∀ᵐ x ∂μ, x ∈ s) (hMaps : MapsTo T s s) :
     IsIsomorphicModNull T μ (hMaps.restrict T s s) (μ.comap Subtype.val) := by
-  have : Nonempty s := let ⟨x, hx⟩ := hae.exists; ⟨⟨x, hx⟩⟩
+  have : Nonempty s := Set.Nonempty.to_subtype hae.exists
   have hpres := measurePreserving_restrict_of_ae_mem hT hs hae hMaps
+  obtain ⟨e, he⟩ := exists_mod0MeasureIso_toFun_eq_invFun_subtypeVal hs hae
   refine (isIsomorphicModNull_iff_exists_ae hT.measurable hT.quasiMeasurePreserving
-    hpres.measurable hpres.quasiMeasurePreserving).2
-      ⟨((MeasurableEmbedding.subtypeVal hs).mod0MeasureIso
-        (Measure.map_comap_subtype_coe_eq_self μ hs (ae_iff.mp hae))).symm, ?_⟩
-  rw [Mod0MeasureIso.symm_toFun, MeasurableEmbedding.mod0MeasureIso_invFun]
+    hpres.measurable hpres.quasiMeasurePreserving).2 ⟨e, ?_⟩
+  rw [he]
   exact (isFactorMap_invFun_restrict_of_ae_mem hs hae hMaps).comp_ae_eq
 
 end Restrict
