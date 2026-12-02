@@ -22,6 +22,9 @@ natural transformations.
 
 * `CategoryTheory.Functor.mapTensorPowIso`: the comparison `F (X^{⊗n}) ≅ (F X)^{⊗n}`;
 * `CategoryTheory.Functor.mapTensorPowIso_hom_naturality`: its naturality in `X`;
+* `CategoryTheory.Functor.mapTensorPowIso_one_trans_rightUnitor` and
+  `CategoryTheory.Functor.mapTensorPowIso_unit_trans_tensorPowUnitIso`: its compatibility with
+  `X^{⊗1} ≅ X` and with `(𝟙_ C)^{⊗n} ≅ 𝟙_ C`;
 * `CategoryTheory.Functor.mapTensorPowIso_id` and `CategoryTheory.Functor.mapTensorPowIso_comp`:
   the comparisons for the identity functor and for a composite;
 * `CategoryTheory.NatTrans.app_tensorPow_comp_mapTensorPowIso_hom`: compatibility with a monoidal
@@ -97,6 +100,28 @@ theorem mapTensorPowIso_hom_naturality {X Y : C} (f : X ⟶ Y) (n : ℕ) :
       (F.mapTensorPowIso X n).hom ≫ TauCeti.tensorPowMap (F.map f) n := by
   rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv,
     mapTensorPowIso_inv_naturality]
+
+/-- The comparison for the first tensor power `X^{⊗1} = X ⊗ 𝟙_ C` is compatible with the right
+unitors `X^{⊗1} ≅ X` and `(F X)^{⊗1} ≅ F X`. -/
+theorem mapTensorPowIso_one_trans_rightUnitor (X : C) :
+    F.mapTensorPowIso X 1 ≪≫ ρ_ (F.obj X) = F.mapIso (ρ_ X) := by
+  ext
+  simp [mapTensorPowIso_succ_hom]
+
+/-- The comparison for the tensor powers of the unit is compatible with the trivializations
+`TauCeti.tensorPowUnitIso`, after identifying `F (𝟙_ C)` with `𝟙_ D` by the unit comparison. -/
+theorem mapTensorPowIso_unit_trans_tensorPowUnitIso (n : ℕ) :
+    F.mapTensorPowIso (𝟙_ C) n ≪≫ TauCeti.tensorPowMapIso (Monoidal.εIso F).symm n ≪≫
+        TauCeti.tensorPowUnitIso n =
+      F.mapIso (TauCeti.tensorPowUnitIso n) ≪≫ (Monoidal.εIso F).symm := by
+  ext
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [Iso.trans_hom, mapIso_hom, TauCeti.tensorPowMapIso_hom, Iso.symm_hom,
+      Monoidal.εIso_inv] at ih
+    simp [mapTensorPowIso_succ_hom, TauCeti.tensorPowMap_succ, TauCeti.tensorPowUnitIso_succ_hom,
+      tensorHom_def, whisker_exchange_assoc, ih]
 
 /-- For the identity functor, the comparison of tensor powers is the identity. -/
 @[simp]
