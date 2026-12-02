@@ -175,15 +175,19 @@ def homeomorphCircle : FlatTorus 1 ≃ₜ Circle :=
 @[simp]
 theorem homeomorphCircle_circleMk (t : ℝ) :
     homeomorphCircle (circleMk t) = Circle.exp (2 * Real.pi * t) := by
+  rw [circleMk_def, mk_def]
   -- `homeomorphCircle` is a composite of three homeomorphisms, the first one stated on the orbit
   -- space `AddAction.orbitRel.Quotient (lattice 1) ℝ¹` that `FlatTorus 1` unfolds to.
-  have h : homeomorphCircle (circleMk t) = AddCircle.homeomorphCircle one_ne_zero
-      ((latticeBasis 1).orbitRelQuotientLatticeEquiv (_root_.Quotient.mk
-        (AddAction.orbitRel (lattice 1) (EuclideanSpace ℝ (Fin 1))) (EuclideanSpace.single 0 t))
-        0) := by
-    rw [circleMk_def, mk_def]
-    rfl
-  rw [h, Module.Basis.orbitRelQuotientLatticeEquiv_apply_mk]
+  change ((latticeBasis 1).orbitRelQuotientLatticeEquiv.toHomeomorph.trans
+      (Homeomorph.funUnique (Fin 1) UnitAddCircle)).trans (AddCircle.homeomorphCircle one_ne_zero)
+    (_root_.Quotient.mk _ (EuclideanSpace.single 0 t)) = _
+  -- The underlying homeomorphism of a continuous additive equivalence is the same function, by a
+  -- structure projection; Mathlib has no coercion lemma for `ContinuousAddEquiv.toHomeomorph`.
+  have he : ⇑(latticeBasis 1).orbitRelQuotientLatticeEquiv.toHomeomorph =
+      (latticeBasis 1).orbitRelQuotientLatticeEquiv := rfl
+  rw [Homeomorph.trans_apply, Homeomorph.trans_apply, Homeomorph.funUnique_apply, he]
+  beta_reduce
+  rw [Module.Basis.orbitRelQuotientLatticeEquiv_apply_mk]
   simp [AddCircle.homeomorphCircle_apply, AddCircle.toCircle_apply_mk]
 
 end TauCeti.FlatTorus

@@ -448,4 +448,24 @@ theorem mooreFreeLoopPathComponentHomotopyEquiv_apply (γ : MooreFreeLoopSpace (
       (δ : MooreFreeLoopSpace (FlatTorus 1)).basepoint := by
   simp [mooreFreeLoopPathComponentHomotopyEquiv, -Homeomorph.symm_toHomotopyEquiv]
 
+/-- The homotopy inverse of `TauCeti.FlatTorus.mooreFreeLoopPathComponentHomotopyEquiv γ` sends `x`
+to the free loop `t ↦ γ(t) x` of duration one, the product being taken in the unit circle `Circle`
+through `TauCeti.FlatTorus.homeomorphCircle`. -/
+@[simp]
+theorem coe_mooreFreeLoopPathComponentHomotopyEquiv_symm_apply
+    (γ : MooreFreeLoopSpace (FlatTorus 1)) (x : FlatTorus 1) :
+    ((mooreFreeLoopPathComponentHomotopyEquiv γ).symm x : MooreFreeLoopSpace (FlatTorus 1)) =
+      MooreFreeLoopSpace.map homeomorphCircle.symm
+        (MooreFreeLoopSpace.ofCircleMap
+          (MooreFreeLoopSpace.toCircleMap (MooreFreeLoopSpace.map homeomorphCircle γ) *
+            ContinuousMap.const Circle (homeomorphCircle x))) := by
+  rw [mooreFreeLoopPathComponentHomotopyEquiv, ContinuousMap.HomotopyEquiv.symm_trans,
+    ContinuousMap.HomotopyEquiv.symm_trans, ContinuousMap.HomotopyEquiv.trans_apply,
+    ContinuousMap.HomotopyEquiv.trans_apply, ← Homeomorph.symm_toHomotopyEquiv,
+    ← Homeomorph.symm_toHomotopyEquiv, Homeomorph.symm_symm, Homeomorph.coe_toHomotopyEquiv,
+    Homeomorph.coe_toHomotopyEquiv, Homeomorph.coe_pathComponent_symm_apply,
+    MooreFreeLoopSpace.coe_pathComponentGroupHomotopyEquiv_symm_apply,
+    MooreFreeLoopSpace.mapHomeomorph_symm, MooreFreeLoopSpace.coe_mapHomeomorph,
+    MooreFreeLoopSpace.coe_mapHomeomorph]
+
 end TauCeti.FlatTorus
