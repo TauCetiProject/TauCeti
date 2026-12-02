@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.Coordinates
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Circle
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian
 
+import TauCeti.Analysis.Complex.Basic
+
 /-!
 # Checks for the connection Laplacian and the two symbol conventions
 
@@ -73,18 +75,6 @@ theorem roughLaplacian_trivial_clm_pow_coe (L : ℂ →L[ℝ] ℝ) (k : ℕ) (z 
     (L.contDiff.comp (contDiff_id.pow k)).contMDiff.comp contMDiff_coe_sphere
   rw [roughLaplacian_trivial hf, laplaceBeltrami_clm_pow_coe_circle, neg_mul, neg_neg]
 
-/-- At the point `z = e^(ix)` of the circle, the real part of `z ^ k` is `cos (kx)`. -/
-theorem re_pow_eq_cos (k : ℕ) {x : ℝ} {z : sphere (0 : ℂ) 1}
-    (hz : (z : ℂ) = Complex.exp (x * Complex.I)) : ((z : ℂ) ^ k).re = Real.cos (k * x) := by
-  rw [hz, ← Complex.exp_natCast_mul, ← mul_assoc, ← Complex.ofReal_natCast, ← Complex.ofReal_mul,
-    Complex.exp_ofReal_mul_I_re]
-
-/-- At the point `z = e^(ix)` of the circle, the imaginary part of `z ^ k` is `sin (kx)`. -/
-theorem im_pow_eq_sin (k : ℕ) {x : ℝ} {z : sphere (0 : ℂ) 1}
-    (hz : (z : ℂ) = Complex.exp (x * Complex.I)) : ((z : ℂ) ^ k).im = Real.sin (k * x) := by
-  rw [hz, ← Complex.exp_natCast_mul, ← mul_assoc, ← Complex.ofReal_natCast, ← Complex.ofReal_mul,
-    Complex.exp_ofReal_mul_I_im]
-
 /-- **`∇*∇ cos (kx) = k² cos (kx)`** on the circle, for the flat connection `d` on the trivial line
 bundle: the function `cos (kx)` is the real part of `z ^ k` at `z = e^(ix)`. -/
 theorem roughLaplacian_trivial_cos (k : ℕ) {x : ℝ} {z : sphere (0 : ℂ) 1}
@@ -92,7 +82,7 @@ theorem roughLaplacian_trivial_cos (k : ℕ) {x : ℝ} {z : sphere (0 : ℂ) 1}
     (trivial ℝ).roughLaplacian (leviCivitaConnection (𝓡 1) (sphere (0 : ℂ) 1))
         (fun q : sphere (0 : ℂ) 1 ↦ ((q : ℂ) ^ k).re) z =
       (k ^ 2 : ℝ) * Real.cos (k * x) := by
-  rw [← re_pow_eq_cos k hz]
+  rw [← Complex.re_exp_ofReal_mul_I_pow, ← hz]
   exact roughLaplacian_trivial_clm_pow_coe Complex.reCLM k z
 
 /-- **`∇*∇ sin (kx) = k² sin (kx)`** on the circle, for the flat connection `d` on the trivial line
@@ -102,15 +92,14 @@ theorem roughLaplacian_trivial_sin (k : ℕ) {x : ℝ} {z : sphere (0 : ℂ) 1}
     (trivial ℝ).roughLaplacian (leviCivitaConnection (𝓡 1) (sphere (0 : ℂ) 1))
         (fun q : sphere (0 : ℂ) 1 ↦ ((q : ℂ) ^ k).im) z =
       (k ^ 2 : ℝ) * Real.sin (k * x) := by
-  rw [← im_pow_eq_sin k hz]
+  rw [← Complex.im_exp_ofReal_mul_I_pow, ← hz]
   exact roughLaplacian_trivial_clm_pow_coe Complex.imCLM k z
 
 /-- The mode `k = 0` is the constant `1`, with eigenvalue `0`: `∇*∇ 1 = 0`. -/
-theorem roughLaplacian_trivial_cos_zero {x : ℝ} {z : sphere (0 : ℂ) 1}
-    (hz : (z : ℂ) = Complex.exp (x * Complex.I)) :
+theorem roughLaplacian_trivial_cos_zero (z : sphere (0 : ℂ) 1) :
     (trivial ℝ).roughLaplacian (leviCivitaConnection (𝓡 1) (sphere (0 : ℂ) 1))
         (fun q : sphere (0 : ℂ) 1 ↦ ((q : ℂ) ^ 0).re) z = 0 := by
-  simpa using roughLaplacian_trivial_cos 0 hz
+  simpa using roughLaplacian_trivial_clm_pow_coe Complex.reCLM 0 z
 
 /-- The mode `k = 1` has eigenvalue `1`: `∇*∇ cos x = cos x`. -/
 theorem roughLaplacian_trivial_cos_one {x : ℝ} {z : sphere (0 : ℂ) 1}
@@ -139,8 +128,7 @@ theorem multiIndexDeriv_lineDerivation_one_single_two_apply (f : C^∞⟮𝓘(�
     multiIndexDeriv (fun _ : Unit ↦ lineDerivation ℝ (1 : ℝ))
         (fun _ _ ↦ commute_lineDerivation _ _) (Pi.single () 2) f =
       lineDerivation ℝ (1 : ℝ) (lineDerivation ℝ (1 : ℝ) f) := by
-  rw [multiIndexDeriv_single, pow_two]
-  rfl
+  rw [multiIndexDeriv_single, pow_two, mul_apply_eq_comp, Derivation.coeFn_coe]
 
 /-- **The geometric principal symbol of `∂²`** on the real line is `ξ ↦ ξ(1)²`. -/
 theorem smoothPrincipalSymbol_deriv_sq (x : ℝ) (ξ : TangentSpace 𝓘(ℝ, ℝ) x →L[ℝ] ℝ) :
@@ -150,6 +138,8 @@ theorem smoothPrincipalSymbol_deriv_sq (x : ℝ) (ξ : TangentSpace 𝓘(ℝ, �
         multiIndexDeriv_mem_differentialOperators _ _ _⟩ ξ = ξ 1 ^ 2 := by
   rw [smoothPrincipalSymbol_multiIndexDeriv]
   simp only [Finset.univ_unique, Finset.prod_singleton, Pi.single_eq_same]
+  -- The `1` in the statement is the unit vector of `TangentSpace 𝓘(ℝ, ℝ) x`, whose `One` instance
+  -- is defined as `(1 : ℝ)`; `rfl` unfolds it to the direction `(1 : ℝ)` of `lineDerivation`.
   rfl
 
 /-- At the covector `ξ = 2 dx` the geometric principal symbol of `∂²` is `4`. -/

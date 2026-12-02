@@ -228,6 +228,8 @@ theorem mvfderiv_clm_pow_coe_circleRotationField {F : Type*} [NormedAddCommGroup
     mvfderiv (𝓡 1) (fun q : sphere (0 : ℂ) 1 ↦ L ((q : ℂ) ^ k)) z (circleRotationField z) =
       L (Complex.I * k * (z : ℂ) ^ k) := by
   have hφ := L.hasFDerivAt.comp (z : ℂ) ((hasDerivAt_pow k (z : ℂ)).hasFDerivAt.restrictScalars ℝ)
+  -- Write the function as `(L ∘ (· ^ k)) ∘ (↑)`, the composition form that
+  -- `mvfderiv_comp_apply_of_differentiableAt` matches.
   rw [show (fun q : sphere (0 : ℂ) 1 ↦ L ((q : ℂ) ^ k)) = (L ∘ fun w : ℂ ↦ w ^ k) ∘ (↑) from rfl,
     mvfderiv_comp_apply_of_differentiableAt hφ.differentiableAt
       (contMDiff_coe_sphere.mdifferentiableAt one_ne_zero),
