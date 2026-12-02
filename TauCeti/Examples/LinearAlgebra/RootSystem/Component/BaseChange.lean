@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.Component.BaseChange
+public import TauCeti.LinearAlgebra.RootSystem.Component.BaseChange.Rationalization
 import TauCeti.LinearAlgebra.Matrix.Dual
 import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 import Mathlib.Tactic.FinCases
@@ -45,11 +45,15 @@ def datum : RootPairing (Fin 4) ℤ (Fin 2 → ℤ) (Fin 2 → ℤ) where
     fin_cases i <;> fin_cases j <;> ext k <;> fin_cases k <;>
       norm_num [dotProduct, Fin.sum_univ_two, Equiv.swap_apply_def]
 
-private theorem pairing_datum (i j : Fin 4) : datum.pairing i j = roots i ⬝ᵥ coroots j :=
+/-- The ordered pairings of the datum are the dot products of its displayed roots and coroots. -/
+theorem pairing_datum (i j : Fin 4) :
+    datum.pairing i j =
+      ![![2, 0], ![-2, 0], ![0, 2], ![0, -2]] i ⬝ᵥ
+        ![![1, 0], ![-1, 0], ![0, 1], ![0, -1]] j :=
   (rfl)
 
 /-- Two roots lie in the same component exactly when they lie on the same coordinate axis. -/
-private theorem componentOf_eq_iff (i j : Fin 4) :
+theorem componentOf_eq_iff (i j : Fin 4) :
     datum.componentOf i = datum.componentOf j ↔ i.val / 2 = j.val / 2 := by
   have hgraph : datum.nonorthogonalGraph =
       SimpleGraph.fromRel (fun i j : Fin 4 ↦ i.val / 2 = j.val / 2) := by
@@ -59,12 +63,11 @@ private theorem componentOf_eq_iff (i j : Fin 4) :
         dotProduct, Fin.sum_univ_two, SimpleGraph.fromRel_adj]
   rw [SimpleGraph.ConnectedComponent.eq, hgraph, SimpleGraph.reachable_iff_reflTransGen]
   constructor
-  · intro h
-    induction h with
-    | refl => rfl
-    | tail _ hstep ih =>
-      rw [SimpleGraph.fromRel_adj] at hstep
-      exact ih.trans (hstep.2.elim id Eq.symm)
+  · refine Relation.reflTransGen_le_of_equivalence_of_le
+      (r := fun i j : Fin 4 ↦ i.val / 2 = j.val / 2)
+      ⟨fun _ ↦ rfl, Eq.symm, Eq.trans⟩ ?_ i j
+    intro i j hstep
+    exact ((SimpleGraph.fromRel_adj _ _ _).mp hstep).2.elim id Eq.symm
   · intro h
     by_cases hij : i = j
     · exact hij ▸ Relation.ReflTransGen.refl
@@ -110,6 +113,6 @@ example (C : datum.Component) (i j : C.supp) :
       (datum.rationalComponentEquiv C)).pairingIn ℤ
         (datum.rationalComponentSupportEquiv C i) (datum.rationalComponentSupportEquiv C j) =
       roots i ⬝ᵥ coroots j := by
-  rw [rationalComponentPairing_pairingIn, pairingIn_eq_pairing, pairing_datum]
+  rw [componentPairing_pairingIn_rationalComponentSupportEquiv, pairingIn_eq_pairing, pairing_datum]
 
 end TauCeti.Examples.RootComponents

@@ -6,18 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Basic
-public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Basic
-public import TauCeti.LinearAlgebra.RootSystem.Component.Pairing
+public import TauCeti.LinearAlgebra.RootSystem.Component.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
 # Irreducible components under change of scalars
 
 Injective extension of scalars and restriction to a subfield preserve the non-orthogonality
 graph of a root pairing. The induced equivalences of components and their supports retain the
-original root indices. In particular, one can decompose an integral root datum on its rational
-root and coroot spans and read the integer pairings of each component on the original indices.
-This works even when the roots do not span the original lattices.
+original root indices. The rational specialization and its integer pairing comparison are in
+`TauCeti.LinearAlgebra.RootSystem.Component.BaseChange.Rationalization`.
 
 The graph comparisons use `RootPairing.baseChange_pairing` and
 `RootPairing.restrictScalars_pairing`; component and support transport use
@@ -39,13 +38,6 @@ variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   (S : Type*) [CommRing S] [Algebra R S] [FaithfulSMul R S]
   [Module.Free R N] [Module.Finite R N]
 
-/-- Injective extension of scalars preserves and reflects orthogonality of roots. -/
-@[simp]
-theorem isOrthogonal_baseChange_iff (i j : ι) :
-    (P.baseChange S).IsOrthogonal i j ↔ P.IsOrthogonal i j := by
-  simp only [IsOrthogonal, baseChange_pairing,
-    map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective R S)]
-
 /-- The identity on root indices identifies the non-orthogonality graphs before and after
 injective extension of scalars. -/
 def nonorthogonalGraphBaseChangeIso :
@@ -58,14 +50,21 @@ theorem nonorthogonalGraphBaseChangeIso_apply (i : ι) :
     P.nonorthogonalGraphBaseChangeIso S i = i :=
   (rfl)
 
+@[simp]
+theorem nonorthogonalGraphBaseChangeIso_symm_apply (i : ι) :
+    (P.nonorthogonalGraphBaseChangeIso S).symm i = i :=
+  (P.nonorthogonalGraphBaseChangeIso S).symm_apply_eq.mpr (by simp)
+
 /-- The equivalence of irreducible components under injective extension of scalars. -/
 noncomputable def baseChangeComponentEquiv : P.Component ≃ (P.baseChange S).Component :=
   (P.nonorthogonalGraphBaseChangeIso S).connectedComponentEquiv
 
 @[simp]
 theorem baseChangeComponentEquiv_componentOf (i : ι) :
-    P.baseChangeComponentEquiv S (P.componentOf i) = (P.baseChange S).componentOf i :=
-  (rfl)
+    P.baseChangeComponentEquiv S (P.componentOf i) = (P.baseChange S).componentOf i := by
+  simp only [baseChangeComponentEquiv, SimpleGraph.Iso.connectedComponentEquiv_apply,
+    SimpleGraph.ConnectedComponent.map_mk, RelEmbedding.coe_toRelHom,
+    RelIso.coe_toRelEmbedding, nonorthogonalGraphBaseChangeIso_apply]
 
 @[simp]
 theorem baseChangeComponentEquiv_symm_componentOf (i : ι) :
@@ -87,14 +86,17 @@ noncomputable def baseChangeComponentSupportEquiv (C : P.Component) :
 
 @[simp]
 theorem coe_baseChangeComponentSupportEquiv (C : P.Component) (i : C.supp) :
-    (P.baseChangeComponentSupportEquiv S C i : ι) = i :=
-  (rfl)
+    (P.baseChangeComponentSupportEquiv S C i : ι) = i := by
+  exact (SimpleGraph.ConnectedComponent.coe_isoEquivSupp C
+    (P.nonorthogonalGraphBaseChangeIso S) i).trans
+      (P.nonorthogonalGraphBaseChangeIso_apply S i)
 
 @[simp]
 theorem coe_baseChangeComponentSupportEquiv_symm (C : P.Component)
     (i : (P.baseChangeComponentEquiv S C).supp) :
-    ((P.baseChangeComponentSupportEquiv S C).symm i : ι) = i :=
-  (rfl)
+    ((P.baseChangeComponentSupportEquiv S C).symm i : ι) = i := by
+  rw [← coe_baseChangeComponentSupportEquiv P S C
+    ((P.baseChangeComponentSupportEquiv S C).symm i), Equiv.apply_symm_apply]
 
 end BaseChange
 
@@ -104,14 +106,6 @@ variable {ι L M N : Type*} [Field L] [AddCommGroup M] [Module L M]
   [AddCommGroup N] [Module L N] (P : RootPairing ι L M N)
   (K : Type*) [Field K] [Algebra K L] [Module K M] [Module K N]
   [IsScalarTower K L M] [IsScalarTower K L N] [P.IsBalanced] [P.IsValuedIn K]
-
-/-- Restriction to the root and coroot spans over a subfield preserves and reflects
-orthogonality of roots. -/
-@[simp]
-theorem isOrthogonal_restrictScalars_iff (i j : ι) :
-    (P.restrictScalars' K).IsOrthogonal i j ↔ P.IsOrthogonal i j := by
-  simp only [IsOrthogonal, ← restrictScalars_pairing (P := P) (K := K),
-    map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective K L)]
 
 /-- The identity on root indices identifies the non-orthogonality graphs before and after
 restriction to the root and coroot spans over a subfield. -/
@@ -125,6 +119,11 @@ theorem nonorthogonalGraphRestrictScalarsIso_apply (i : ι) :
     P.nonorthogonalGraphRestrictScalarsIso K i = i :=
   (rfl)
 
+@[simp]
+theorem nonorthogonalGraphRestrictScalarsIso_symm_apply (i : ι) :
+    (P.nonorthogonalGraphRestrictScalarsIso K).symm i = i :=
+  (P.nonorthogonalGraphRestrictScalarsIso K).symm_apply_eq.mpr (by simp)
+
 /-- The equivalence of components under restriction to the root and coroot spans over a
 subfield. -/
 noncomputable def restrictScalarsComponentEquiv : P.Component ≃ (P.restrictScalars' K).Component :=
@@ -133,8 +132,10 @@ noncomputable def restrictScalarsComponentEquiv : P.Component ≃ (P.restrictSca
 @[simp]
 theorem restrictScalarsComponentEquiv_componentOf (i : ι) :
     P.restrictScalarsComponentEquiv K (P.componentOf i) =
-      (P.restrictScalars' K).componentOf i :=
-  (rfl)
+      (P.restrictScalars' K).componentOf i := by
+  simp only [restrictScalarsComponentEquiv, SimpleGraph.Iso.connectedComponentEquiv_apply,
+    SimpleGraph.ConnectedComponent.map_mk, RelEmbedding.coe_toRelHom,
+    RelIso.coe_toRelEmbedding, nonorthogonalGraphRestrictScalarsIso_apply]
 
 @[simp]
 theorem restrictScalarsComponentEquiv_symm_componentOf (i : ι) :
@@ -157,74 +158,18 @@ noncomputable def restrictScalarsComponentSupportEquiv (C : P.Component) :
 
 @[simp]
 theorem coe_restrictScalarsComponentSupportEquiv (C : P.Component) (i : C.supp) :
-    (P.restrictScalarsComponentSupportEquiv K C i : ι) = i :=
-  (rfl)
+    (P.restrictScalarsComponentSupportEquiv K C i : ι) = i := by
+  exact (SimpleGraph.ConnectedComponent.coe_isoEquivSupp C
+    (P.nonorthogonalGraphRestrictScalarsIso K) i).trans
+      (P.nonorthogonalGraphRestrictScalarsIso_apply K i)
 
 @[simp]
 theorem coe_restrictScalarsComponentSupportEquiv_symm (C : P.Component)
     (i : (P.restrictScalarsComponentEquiv K C).supp) :
-    ((P.restrictScalarsComponentSupportEquiv K C).symm i : ι) = i :=
-  (rfl)
+    ((P.restrictScalarsComponentSupportEquiv K C).symm i : ι) = i := by
+  rw [← coe_restrictScalarsComponentSupportEquiv P K C
+    ((P.restrictScalarsComponentSupportEquiv K C).symm i), Equiv.apply_symm_apply]
 
 end RestrictScalars
-
-section Rationalization
-
-variable {ι M N : Type*} [AddCommGroup M] [Module ℤ M] [AddCommGroup N] [Module ℤ N]
-  (P : RootPairing ι ℤ M N) [Finite ι] [Module.Free ℤ N] [Module.Finite ℤ N]
-
-/-- The components of an integral root pairing are those of the root system on its rational
-root and coroot spans. Central directions in the original lattices are allowed. -/
-noncomputable def rationalComponentEquiv :
-    P.Component ≃ ((P.baseChange ℚ).restrictScalars' ℚ).Component :=
-  (P.baseChangeComponentEquiv ℚ).trans ((P.baseChange ℚ).restrictScalarsComponentEquiv ℚ)
-
-@[simp]
-theorem rationalComponentEquiv_componentOf (i : ι) :
-    P.rationalComponentEquiv (P.componentOf i) =
-      ((P.baseChange ℚ).restrictScalars' ℚ).componentOf i := by
-  simp [rationalComponentEquiv]
-
-@[simp]
-theorem rationalComponentEquiv_symm_componentOf (i : ι) :
-    P.rationalComponentEquiv.symm (((P.baseChange ℚ).restrictScalars' ℚ).componentOf i) =
-      P.componentOf i :=
-  P.rationalComponentEquiv.symm_apply_eq.mpr (by simp)
-
-/-- Rationalization does not change the set of indices in a component. -/
-@[simp]
-theorem supp_rationalComponentEquiv (C : P.Component) :
-    (P.rationalComponentEquiv C).supp = C.supp := by
-  simp [rationalComponentEquiv]
-
-/-- The equivalence from an integral component's support to the support of its rational
-component, keeping each original root index. -/
-noncomputable def rationalComponentSupportEquiv (C : P.Component) :
-    C.supp ≃ (P.rationalComponentEquiv C).supp :=
-  (P.baseChangeComponentSupportEquiv ℚ C).trans
-    ((P.baseChange ℚ).restrictScalarsComponentSupportEquiv ℚ (P.baseChangeComponentEquiv ℚ C))
-
-@[simp]
-theorem coe_rationalComponentSupportEquiv (C : P.Component) (i : C.supp) :
-    (P.rationalComponentSupportEquiv C i : ι) = i :=
-  (rfl)
-
-@[simp]
-theorem coe_rationalComponentSupportEquiv_symm (C : P.Component)
-    (i : (P.rationalComponentEquiv C).supp) :
-    ((P.rationalComponentSupportEquiv C).symm i : ι) = i :=
-  (rfl)
-
-/-- Under the transported support, the integer root-coroot pairings in a rational component
-are the original integer pairings. No integral splitting of the component lattices is needed. -/
--- The general component and scalar-change pairing lemmas already simplify the left-hand side.
-theorem rationalComponentPairing_pairingIn (C : P.Component) (i j : C.supp) :
-    (((P.baseChange ℚ).restrictScalars' ℚ).componentPairing (P.rationalComponentEquiv C)).pairingIn
-        ℤ (P.rationalComponentSupportEquiv C i) (P.rationalComponentSupportEquiv C j) =
-      P.pairingIn ℤ i j := by
-  simp only [componentPairing_pairingIn, restrictScalars'_pairingIn, baseChange_pairingIn,
-    coe_rationalComponentSupportEquiv]
-
-end Rationalization
 
 end RootPairing
