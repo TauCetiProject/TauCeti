@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.LieAlgebroid.Basic
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Restrict
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Alternating
 public import TauCeti.LinearAlgebra.Alternating.RestrictScalars
+import TauCeti.Algebra.Homology.CochainComplex.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
@@ -959,15 +960,14 @@ theorem restrictCochain_lieDeriv (U : TopologicalSpace.Opens M) (k : ℕ)
         (ContMDiffSection.restrictContinuousAlternatingLinearMap I F ∞ V ℝ U (Fin k) φ) := by
   cases k with
   | zero =>
-    rw [← A.interior_extDeriv_zero,
-      ContMDiffSection.restrictContinuousAlternatingLinearMap_interior,
-      A.restrictCochain_extDeriv, (A.restrict U).interior_extDeriv_zero]
+    rw [← A.interior_extDeriv_zero, ← (A.restrict U).interior_extDeriv_zero]
+    simp only [ContMDiffSection.restrictContinuousAlternatingLinearMap_interior,
+      A.restrictCochain_extDeriv]
   | succ m =>
-    rw [A.lieDeriv_eq_interior_extDeriv_add_extDeriv_interior, map_add,
-      ContMDiffSection.restrictContinuousAlternatingLinearMap_interior,
-      A.restrictCochain_extDeriv, A.restrictCochain_extDeriv,
-      ContMDiffSection.restrictContinuousAlternatingLinearMap_interior,
-      ← (A.restrict U).lieDeriv_eq_interior_extDeriv_add_extDeriv_interior]
+    rw [A.lieDeriv_eq_interior_extDeriv_add_extDeriv_interior,
+      (A.restrict U).lieDeriv_eq_interior_extDeriv_add_extDeriv_interior]
+    simp only [map_add, ContMDiffSection.restrictContinuousAlternatingLinearMap_interior,
+      A.restrictCochain_extDeriv]
 
 /-- The Chevalley–Eilenberg differential is local: if two cochains agree on a neighbourhood of
 `x`, then their differentials agree at `x`. -/
@@ -994,24 +994,18 @@ theorem extDeriv_apply_eq_of_eventuallyEq {k : ℕ} {φ₁ φ₂ : Ω[k]} {x : M
 `A.cochainComplex ⟶ (A.restrict U).cochainComplex`. -/
 def restrictCochainComplexHom (U : TopologicalSpace.Opens M) :
     A.cochainComplex ⟶ (A.restrict U).cochainComplex :=
-  CochainComplex.ofHom
-    (fun k ↦ (A.cochainComplexXIso k).hom ≫
-      ModuleCat.ofHom
-        (ContMDiffSection.restrictContinuousAlternatingLinearMap I F ∞ V ℝ U (Fin k)) ≫
-      ((A.restrict U).cochainComplexXIso k).inv) <| fun k ↦ by
-    have hcomm :
-        ModuleCat.ofHom
-            (ContMDiffSection.restrictContinuousAlternatingLinearMap I F ∞ V ℝ U (Fin k)) ≫
-            ModuleCat.ofHom ((A.restrict U).extDeriv k) =
-          ModuleCat.ofHom (A.extDeriv k) ≫
-            ModuleCat.ofHom
-              (ContMDiffSection.restrictContinuousAlternatingLinearMap I F ∞ V ℝ U
-                (Fin (k + 1))) := by
+  CochainComplex.ofHomOfIso
+    A.cochainComplexXIso
+    (A.restrict U).cochainComplexXIso
+    (fun k ↦ ModuleCat.ofHom (A.extDeriv k))
+    (fun k ↦ ModuleCat.ofHom ((A.restrict U).extDeriv k))
+    A.cochainComplex_d_succ
+    (A.restrict U).cochainComplex_d_succ
+    (fun k ↦ ModuleCat.ofHom
+      (ContMDiffSection.restrictContinuousAlternatingLinearMap I F ∞ V ℝ U (Fin k)))
+    fun k ↦ by
       ext φ : 2
       exact (A.restrictCochain_extDeriv U k φ).symm
-    rw [(Iso.eq_comp_inv _).mpr ((A.restrict U).cochainComplex_d_succ k)]
-    simp only [Category.assoc, Iso.inv_hom_id_assoc, reassoc_of% hcomm,
-      A.cochainComplex_d_succ_assoc]
 
 /-- On degree-`k` components, `(A.restrictCochainComplexHom U).f k` restricts the cochain to `U`
 between `cochainComplexXIso`. -/
@@ -1021,8 +1015,8 @@ theorem restrictCochainComplexHom_f_apply (U : TopologicalSpace.Opens M) (k : �
     (A.restrictCochainComplexHom U).f k φ =
       ((A.restrict U).cochainComplexXIso k).inv
         (ContMDiffSection.restrictContinuousAlternatingLinearMap I F ∞ V ℝ U (Fin k)
-          ((A.cochainComplexXIso k).hom φ)) :=
-  (rfl)
+          ((A.cochainComplexXIso k).hom φ)) := by
+  simp [restrictCochainComplexHom]
 
 end
 

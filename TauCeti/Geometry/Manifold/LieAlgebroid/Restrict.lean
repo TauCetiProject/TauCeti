@@ -261,9 +261,10 @@ theorem restrict_anchor_apply (x : U) (v : V x) :
       (Manifold.tangentSpaceOpenEquiv (I := I) x).symm (A.anchor x v)) :=
   (rfl)
 
-/-- The anchor derivation of a section over `U` applied to a function over `U` agrees at `x : U`
-with the anchor derivation of `A` whenever the section agrees at `x` and the function agrees near
-`x` with a global section and global function. -/
+/-- The anchor derivation of `A` on a global section `a` and global function `f` agrees at `x : U`
+with the anchor derivation of `A.restrict U` on a local section `b` and local function `g` whenever
+the local section `b` agrees with `a` at `x` and the local function `g` agrees near `x` with the
+restriction of `f` to `U`. -/
 theorem anchorDeriv_apply_eq_restrict_anchorDeriv_apply {x : U}
     {a : Cₛ^∞⟮I; F, V⟯}
     {b : Cₛ^∞⟮I; F, (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V⟯}
