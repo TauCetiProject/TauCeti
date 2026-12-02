@@ -77,9 +77,9 @@ theorem map_mem_iwahoriLoopSubgroup {R S : CommAlgCat.{u} k} (f : R ⟶ S)
     {a : (loopGroup k H).obj R} (ha : a ∈ iwahoriLoopSubgroup H J R) :
     (loopGroup k H).map f a ∈ iwahoriLoopSubgroup H J S := by
   obtain ⟨b, hb, rfl⟩ := ha
-  have hn := congrArg (fun m ↦ m.hom b) ((positiveLoopToLoop k H).naturality f)
   exact ⟨(positiveLoopGroup k H).map f b,
-    mapValue_mem_positiveLoopPreimage f.hom hb, hn⟩
+    mapValue_mem_positiveLoopPreimage f.hom hb,
+    NatTrans.naturality_apply (positiveLoopToLoop k H) f b⟩
 
 /-- The presheaf of literal left Iwahori cosets on affine `k`-algebras. -/
 noncomputable abbrev iwahoriCosetPresheaf : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ ⥤ Type u where
@@ -135,8 +135,9 @@ noncomputable def positiveIwahoriCosets : Subfunctor (iwahoriCosetPresheaf H J) 
   map f := by
     rintro q ⟨a, rfl⟩
     refine ⟨(positiveLoopGroup k H).map f.unop.unop a, ?_⟩
-    exact congrArg (QuotientGroup.mk)
-      (congrArg (fun m ↦ m.hom a) ((positiveLoopToLoop k H).naturality f.unop.unop))
+    rw [iwahoriCosetPresheaf_map_mk]
+    exact congrArg QuotientGroup.mk
+      (NatTrans.naturality_apply (positiveLoopToLoop k H) f.unop.unop a)
 
 /-- Membership in the positive-representative subfunctor is existence of a positive loop
 representing the given coset. -/
@@ -177,6 +178,7 @@ theorem constantIwahoriCoset_injective (R : CommAlgCat.{u} k) :
   induction a using Quotient.inductionOn' with | _ a =>
     induction b using Quotient.inductionOn' with | _ b =>
       intro hab
+      rw [constantIwahoriCoset_mk, constantIwahoriCoset_mk] at hab
       simpa only [positiveLoopEvalZero_constantPositiveLoop] using
         (mk_positiveLoopToLoop_eq_iff H J R _ _).mp hab
 
@@ -188,7 +190,7 @@ theorem range_constantIwahoriCoset (R : CommAlgCat.{u} k) :
   constructor
   · rintro ⟨a, rfl⟩
     induction a using Quotient.inductionOn' with | _ a =>
-      exact ⟨constantPositiveLoop k H R a, rfl⟩
+      exact ⟨constantPositiveLoop k H R a, (constantIwahoriCoset_mk H J R a).symm⟩
   · rintro ⟨a, rfl⟩
     exact ⟨QuotientGroup.mk (positiveLoopEvalZero k H R a),
       constantIwahoriCoset_mk_positiveLoopEvalZero H J R a⟩
@@ -283,8 +285,8 @@ theorem constantIwahoriCoset_naturality {R S : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
       _root_.CommHopfAlgCat.homogeneousQuotientPresheafObjEquiv_mk]
     rw [constantIwahoriCoset_mk]
     rw [iwahoriCosetPresheaf_map_mk]
-    have hn := congrArg (fun m ↦ m.hom (constantPositiveLoop k H R.unop.unop a))
-      ((positiveLoopToLoop k H).naturality f.unop.unop)
+    have hn := NatTrans.naturality_apply (positiveLoopToLoop k H) f.unop.unop
+      (constantPositiveLoop k H R.unop.unop a)
     calc
       _ = QuotientGroup.mk (((positiveLoopToLoop k H).app S.unop.unop).hom
           ((positiveLoopGroup k H).map f.unop.unop
@@ -300,19 +302,37 @@ theorem constantIwahoriCoset_naturality {R S : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
           (congrArg (AlgHom.mapValue f.unop.unop.hom)
             (positiveLoopEvalZero_constantPositiveLoop a))
 
+/-- The component equivalence from the homogeneous quotient to lifted positive cosets. -/
+private def positiveIwahoriCosetsComponentEquiv (R : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) :
+    (_root_.CommHopfAlgCat.homogeneousQuotientPresheaf H J).obj R ≃
+      ULift.{u + 1} ((positiveIwahoriCosets H J).obj R) :=
+  ((_root_.CommHopfAlgCat.homogeneousQuotientPresheafObjEquiv H J R).trans
+    (positiveIwahoriCosetEquiv H J R.unop.unop)).trans Equiv.ulift.{u + 1, u}.symm
+
+/-- On underlying cosets, the component equivalence is the constant-loop map. -/
+@[simp]
+private theorem positiveIwahoriCosetsComponentEquiv_val (R : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
+    (q : (_root_.CommHopfAlgCat.homogeneousQuotientPresheaf H J).obj R) :
+    (positiveIwahoriCosetsComponentEquiv H J R q).down.val =
+      constantIwahoriCoset H J R.unop.unop
+        (_root_.CommHopfAlgCat.homogeneousQuotientPresheafObjEquiv H J R q) := (rfl)
+
 /-- The subfunctor of positive representatives is naturally the existing homogeneous
 quotient presheaf `G/B`. The lift only aligns the presheaves' value universes. -/
 def positiveIwahoriCosetsIso :
     _root_.CommHopfAlgCat.homogeneousQuotientPresheaf H J ≅
       (positiveIwahoriCosets H J).toFunctor ⋙ uliftFunctor.{u + 1, u} :=
-  NatIso.ofComponents (fun R ↦
-    (((_root_.CommHopfAlgCat.homogeneousQuotientPresheafObjEquiv H J R).trans
-      (positiveIwahoriCosetEquiv H J R.unop.unop)).trans
-      Equiv.ulift.{u + 1, u}.symm).toIso) (by
+  NatIso.ofComponents (fun R ↦ (positiveIwahoriCosetsComponentEquiv H J R).toIso) (by
     intro R S f
     ext q
     apply ULift.ext
     apply Subtype.ext
+    -- Composition with uliftFunctor maps a section by the subfunctor map and rewraps it.
+    change (positiveIwahoriCosetsComponentEquiv H J S
+        ((_root_.CommHopfAlgCat.homogeneousQuotientPresheaf H J).map f q)).down.val =
+      (iwahoriCosetPresheaf H J).map f
+        (positiveIwahoriCosetsComponentEquiv H J R q).down.val
+    rw [positiveIwahoriCosetsComponentEquiv_val, positiveIwahoriCosetsComponentEquiv_val]
     exact (constantIwahoriCoset_naturality H J f q).symm)
 
 /-- On representatives, the natural base-fibre identification is the constant-loop map. -/
@@ -322,8 +342,11 @@ theorem positiveIwahoriCosetsIso_hom_mk (R : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
     dsimp% ((positiveIwahoriCosetsIso H J).hom.app R
       (_root_.CommHopfAlgCat.homogeneousQuotientPresheafMk H J R a)).down.val =
         constantIwahoriCoset H J R.unop.unop (QuotientGroup.mk a) := by
-  exact congrArg (constantIwahoriCoset H J R.unop.unop)
-    (_root_.CommHopfAlgCat.homogeneousQuotientPresheafObjEquiv_mk H J R a)
+  -- NatIso.ofComponents uses the named component equivalence as its component function.
+  change (positiveIwahoriCosetsComponentEquiv H J R
+    (_root_.CommHopfAlgCat.homogeneousQuotientPresheafMk H J R a)).down.val = _
+  rw [positiveIwahoriCosetsComponentEquiv_val,
+    _root_.CommHopfAlgCat.homogeneousQuotientPresheafObjEquiv_mk]
 
 /-- On a positive representative, the inverse natural identification is reduction at zero. -/
 @[simp]
@@ -342,10 +365,13 @@ theorem positiveIwahoriCosetsIso_inv_mk_positiveLoopToLoop
     (constantIwahoriCoset_mk_positiveLoopEvalZero H J R.unop.unop a)).symm
 
 /-- The projection is equivariant for left multiplication by loops. -/
+@[simp]
 theorem iwahoriCosetProjection_smul (R : CommAlgCat.{u} k)
     (g : (loopGroup k H).obj R) (q : IwahoriCoset H J R) :
     iwahoriCosetProjection H J R (g • q) = g • iwahoriCosetProjection H J R q := by
-  induction q using Quotient.inductionOn' with | _ a => rfl
+  induction q using Quotient.inductionOn' with | _ a =>
+    rw [MulAction.Quotient.smul_mk, iwahoriCosetProjection_mk,
+      iwahoriCosetProjection_mk, MulAction.Quotient.smul_mk]
 
 /-- A coset lies over `gL⁺G` exactly when translating it by `g⁻¹` gives a positive
 representative. -/
@@ -361,8 +387,8 @@ theorem iwahoriCosetProjection_eq_mk_iff (R : CommAlgCat.{u} k)
     have he := congrArg (g • ·) h
     simpa using he
 
-/-- The fibre over the coset of a specified loop is `G/B`, with trivialization given by
-left multiplication by the inverse loop. -/
+/-- The fibre over the coset of a specified loop is `G/B`: translate by `g⁻¹`,
+then reduce a positive representative to its coset in `G(R)/B(R)`. -/
 def iwahoriCosetFiberEquiv (R : CommAlgCat.{u} k) (g : (loopGroup k H).obj R) :
     {q : IwahoriCoset H J R // iwahoriCosetProjection H J R q = QuotientGroup.mk g} ≃
       (WithConv (H →ₐ[k] R) ⧸ CommHopfAlgCat.quotientPointsSubgroup H J R) where
@@ -392,7 +418,8 @@ theorem iwahoriCosetFiberEquiv_symm_coe (R : CommAlgCat.{u} k)
     (a : WithConv (H →ₐ[k] R) ⧸ CommHopfAlgCat.quotientPointsSubgroup H J R) :
     ((iwahoriCosetFiberEquiv H J R g).symm a).val = g • constantIwahoriCoset H J R a := (rfl)
 
-/-- The forward fibre coordinates use `g⁻¹`; this formula avoids unfolding the equivalence. -/
+/-- Embedding the forward fibre coordinate with `constantIwahoriCoset` recovers the
+original Iwahori coset translated by `g⁻¹`. -/
 theorem constantIwahoriCoset_iwahoriCosetFiberEquiv (R : CommAlgCat.{u} k)
     (g : (loopGroup k H).obj R)
     (q : {q : IwahoriCoset H J R // iwahoriCosetProjection H J R q = QuotientGroup.mk g}) :
@@ -406,6 +433,8 @@ theorem iwahoriCosetPresheaf_map_smul {R S : CommAlgCat.{u} k} (f : R ⟶ S)
       ((loopGroup k H).map f).hom g •
         ((iwahoriCosetPresheaf H J).map f.op.op q : IwahoriCoset H J S) := by
   induction q using Quotient.inductionOn' with | _ a =>
+    rw [MulAction.Quotient.smul_mk, iwahoriCosetPresheaf_map_mk,
+      iwahoriCosetPresheaf_map_mk, MulAction.Quotient.smul_mk]
     exact congrArg QuotientGroup.mk (map_mul ((loopGroup k H).map f).hom g a)
 
 /-- Coefficient extension maps the fibre over `gL⁺G` to the fibre over its image. -/
@@ -470,13 +499,20 @@ theorem iwahoriCosetPairsEquiv_symm_coe (R : CommAlgCat.{u} k)
     Equiv.sigmaCongrRight_apply]
   exact Prod.ext rfl (iwahoriCosetFiberEquiv_symm_coe H J R p.1 p.2)
 
-/-- Forward pair coordinates retain the loop and translate the flag by its inverse. -/
+/-- The forward pair coordinate retains the loop. Embedding its second coordinate with
+`constantIwahoriCoset` recovers the flag translated by the inverse loop. -/
 theorem prodMap_constantIwahoriCoset_iwahoriCosetPairsEquiv (R : CommAlgCat.{u} k)
     (p : {p : (loopGroup k H).obj R × IwahoriCoset H J R //
       iwahoriCosetProjection H J R p.2 = QuotientGroup.mk p.1}) :
     Prod.map id (constantIwahoriCoset H J R) (iwahoriCosetPairsEquiv H J R p) =
-      (p.val.1, p.val.1⁻¹ • p.val.2) :=
-  Prod.ext rfl (constantIwahoriCoset_iwahoriCosetFiberEquiv H J R p.val.1 ⟨p.val.2, p.property⟩)
+      (p.val.1, p.val.1⁻¹ • p.val.2) := by
+  have h := iwahoriCosetPairsEquiv_symm_coe H J R (iwahoriCosetPairsEquiv H J R p)
+  rw [Equiv.symm_apply_apply] at h
+  have hfst := congrArg Prod.fst h
+  have hsnd := congrArg Prod.snd h
+  dsimp only [Prod.fst, Prod.snd] at hfst hsnd
+  rw [← hfst] at hsnd
+  exact Prod.ext hfst.symm (eq_inv_smul_iff.mpr hsnd.symm)
 
 /-- At the identity loop the fibre coordinates are the base-fibre coordinates. -/
 @[simp]
@@ -554,7 +590,8 @@ theorem iwahoriCosetPairsEquiv_naturality {R S : CommAlgCat.{u} k} (f : R ⟶ S)
       iwahoriCosetFiberEquiv_symm_coe] at h
     exact h
 
-/-- Fiber coordinates of a translated positive representative are its reduction. -/
+/-- The inverse fibre equivalence sends the coset of the reduction of `a` to the
+Iwahori coset of `g * a`, with `a` included into the loop group. -/
 @[simp]
 theorem iwahoriCosetFiberEquiv_symm_mk_positiveLoopEvalZero (R : CommAlgCat.{u} k)
     (g : (loopGroup k H).obj R) (a : WithConv (H →ₐ[k] PowerSeries R)) :
@@ -563,6 +600,37 @@ theorem iwahoriCosetFiberEquiv_symm_mk_positiveLoopEvalZero (R : CommAlgCat.{u} 
         QuotientGroup.mk (g * ((positiveLoopToLoop k H).app R).hom a) := by
   rw [iwahoriCosetFiberEquiv_symm_coe, constantIwahoriCoset_mk_positiveLoopEvalZero,
     MulAction.Quotient.smul_mk, smul_eq_mul]
+
+/-- The forward fibre coordinate of a translated positive representative is its reduction. -/
+@[simp]
+theorem iwahoriCosetFiberEquiv_mk_positiveLoopToLoop (R : CommAlgCat.{u} k)
+    (g : (loopGroup k H).obj R) (a : WithConv (H →ₐ[k] PowerSeries R))
+    (h : iwahoriCosetProjection H J R
+      (QuotientGroup.mk (g * ((positiveLoopToLoop k H).app R).hom a)) =
+        QuotientGroup.mk g) :
+    dsimp% iwahoriCosetFiberEquiv H J R g
+      ⟨QuotientGroup.mk (g * ((positiveLoopToLoop k H).app R).hom a), h⟩ =
+        QuotientGroup.mk (positiveLoopEvalZero k H R a) := by
+  apply (iwahoriCosetFiberEquiv H J R g).eq_symm_apply.mp
+  apply Subtype.ext
+  exact (iwahoriCosetFiberEquiv_symm_mk_positiveLoopEvalZero H J R g a).symm
+
+/-- Forward pair coordinates retain the translating loop and reduce the positive representative. -/
+@[simp]
+theorem iwahoriCosetPairsEquiv_mk_positiveLoopToLoop (R : CommAlgCat.{u} k)
+    (g : (loopGroup k H).obj R) (a : WithConv (H →ₐ[k] PowerSeries R))
+    (h : iwahoriCosetProjection H J R
+      (QuotientGroup.mk (g * ((positiveLoopToLoop k H).app R).hom a)) =
+        QuotientGroup.mk g) :
+    dsimp% iwahoriCosetPairsEquiv H J R
+      ⟨(g, QuotientGroup.mk (g * ((positiveLoopToLoop k H).app R).hom a)), h⟩ =
+        (g, QuotientGroup.mk (positiveLoopEvalZero k H R a)) := by
+  apply (iwahoriCosetPairsEquiv H J R).eq_symm_apply.mp
+  apply Subtype.ext
+  rw [iwahoriCosetPairsEquiv_symm_coe]
+  exact Prod.ext rfl
+    ((iwahoriCosetFiberEquiv_symm_mk_positiveLoopEvalZero H J R g a).symm.trans
+      (iwahoriCosetFiberEquiv_symm_coe H J R g _))
 
 /-- With trivial `B`, the Iwahori image is the image of the first congruence subgroup. -/
 theorem iwahoriLoopSubgroup_augmentation (R : CommAlgCat.{u} k) :
