@@ -59,11 +59,11 @@ The model is the leading order of Taubes's equations near a point at large `r`: 
 component `β` off the canonical line, `J` is constant, and there is no background curvature or
 forcing. On a symplectic four-manifold these contribute further terms to the differential
 inequality, which this file does not treat. At the zeros of `α` the coefficient `(r / 2) |α|²`
-vanishes, so the identity gives no strict inequality there; but wherever `B(v, v) < 0` it still
-gives `Δ (B(v, v)) ≤ 0`, and the weak form of the minimum principle for the least eigenvalue (the
-theorem `mul_norm_sq_le_hermitianForm_apply_self_of_laplacian_add_fderiv_nonpos` in the namespace
-`TauCeti.AlmostComplexStructure`) needs nothing more. So the lower bound holds over every compact
-set, zeros of `α` included.
+vanishes, so the identity gives no strict inequality there, and a minimum principle needing a
+positive potential gives nothing. The weak minimum principle for a nonnegative potential (the
+theorem `min_mul_norm_sq_le_hermitianForm_apply_self_of_laplacian_add_fderiv_le_mul` in the
+namespace `TauCeti.AlmostComplexStructure`), proved with an exponential barrier, covers them, so the
+lower bound holds over every compact set, zeros of `α` included.
 
 ## Main results
 
@@ -72,7 +72,7 @@ set, zeros of `α` included.
 * `TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq`: the barrier identity for the
   Hermitian part of the curvature of a flat limit.
 * `TauCeti.SeibergWitten.min_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq`: the
-  resulting lower bound over compact sets.
+  resulting lower bound over every compact set, zeros of `α` included.
 
 ## References
 
@@ -258,20 +258,18 @@ theorem min_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq (hr : 0 
     |>.toContinuousLinearMap
   have hF₂ : ContDiffOn ℝ 2 (fun y ↦ (alternatingFormEquiv V 2).symm (-extDeriv b y)) U :=
     L.contDiff.comp_contDiffOn (contDiffOn_extDeriv hb hU (by norm_num)).neg
-  -- Where `B(v, v) < 0`, the barrier identity makes `B(v, v)` superharmonic, zeros of `α` included.
-  refine J.mul_norm_sq_le_hermitianForm_apply_self_of_laplacian_add_fderiv_nonpos (β := 0) hK
-    (hF₂.continuousOn.mono hKU)
+  -- The barrier identity makes each `B(v, v)` a supersolution of `Δ - (r / 2) |α|²`, whose
+  -- potential is nonnegative and vanishes at the zeros of `α`.
+  refine J.min_mul_norm_sq_le_hermitianForm_apply_self_of_laplacian_add_fderiv_le_mul
+    (c := fun y ↦ r / 2 * ‖α y‖ ^ 2) (β := 0) hK (hF₂.continuousOn.mono hKU)
     (fun y hy _ _ _ _ ↦ hF₂.contDiffAt (hU.mem_nhds (hKU (interior_subset hy))))
-    (fun y hy v hv _ hlt ↦ ?_) fun y hy v hv ↦ (min_le_left _ _).trans (hbdry hy hv)
+    (fun _ _ _ _ _ _ ↦ by positivity) (fun y hy v hv _ _ ↦ ?_) hbdry
   have hyU : U ∈ 𝓝 y := hU.mem_nhds (hKU (interior_subset hy))
   refine ⟨fun _ ↦ v, rfl, Eventually.of_forall fun _ ↦ hv, contDiffAt_const, 0, norm_zero.le, ?_⟩
   rw [map_zero, add_zero, laplacian_hermitianForm_apply_self_eq hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁
     hr (hb.contDiffAt hyU) (hα.contDiffAt hyU) (eventually_of_mem hyU hD)
     (eventually_of_mem hyU hF) v]
-  have h₁ : r / 2 * ‖α y‖ ^ 2 *
-      J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v ≤ 0 :=
-    mul_nonpos_of_nonneg_of_nonpos (by positivity) (hlt.trans_le (min_le_right _ _)).le
-  have h₂ : 0 ≤ r * ‖covariantDeriv b α y v‖ ^ 2 := by positivity
+  have : 0 ≤ r * ‖covariantDeriv b α y v‖ ^ 2 := by positivity
   linarith
 
 end FourDimensional
