@@ -46,7 +46,8 @@ the unit circle `Circle` of `ℂ`, through the homeomorphism induced by `t ↦ e
 * `TauCeti.FlatTorus.sub_eq_sub_of_circleMk_comp_eq_circleMk_comp`: two lifts of the same map out
   of a preconnected space have the same displacements.
 * `TauCeti.FlatTorus.homeomorphCircle_circleMk`: the homeomorphism with `Circle` sends `π t` to
-  `exp (2πit)`.
+  `exp (2πit)`, and its inverse sends `exp (2πit)` back to `π t`
+  (`TauCeti.FlatTorus.homeomorphCircle_symm_exp`).
 
 ## References
 
@@ -177,7 +178,10 @@ theorem homeomorphCircle_circleMk (t : ℝ) :
     homeomorphCircle (circleMk t) = Circle.exp (2 * Real.pi * t) := by
   rw [circleMk_def, mk_def]
   -- `homeomorphCircle` is a composite of three homeomorphisms, the first one stated on the orbit
-  -- space `AddAction.orbitRel.Quotient (lattice 1) ℝ¹` that `FlatTorus 1` unfolds to.
+  -- space `AddAction.orbitRel.Quotient (lattice 1) ℝ¹` that `FlatTorus 1` unfolds to. Unfolding
+  -- `homeomorphCircle` by `rw` or `simp only` keeps the point typed in `FlatTorus 1`; the result
+  -- is not type-correct at the `implicit` transparency of `rw`, so `Homeomorph.trans_apply` does
+  -- not rewrite it. `change` restates the application at the orbit space.
   change ((latticeBasis 1).orbitRelQuotientLatticeEquiv.toHomeomorph.trans
       (Homeomorph.funUnique (Fin 1) UnitAddCircle)).trans (AddCircle.homeomorphCircle one_ne_zero)
     (_root_.Quotient.mk _ (EuclideanSpace.single 0 t)) = _
@@ -185,9 +189,13 @@ theorem homeomorphCircle_circleMk (t : ℝ) :
   -- structure projection; Mathlib has no coercion lemma for `ContinuousAddEquiv.toHomeomorph`.
   have he : ⇑(latticeBasis 1).orbitRelQuotientLatticeEquiv.toHomeomorph =
       (latticeBasis 1).orbitRelQuotientLatticeEquiv := rfl
-  rw [Homeomorph.trans_apply, Homeomorph.trans_apply, Homeomorph.funUnique_apply, he]
-  beta_reduce
-  rw [Module.Basis.orbitRelQuotientLatticeEquiv_apply_mk]
-  simp [AddCircle.homeomorphCircle_apply, AddCircle.toCircle_apply_mk]
+  simp [he, Module.Basis.orbitRelQuotientLatticeEquiv_apply_mk, AddCircle.homeomorphCircle_apply,
+    AddCircle.toCircle_apply_mk]
+
+/-- The inverse of the homeomorphism `S¹ ≃ₜ Circle` sends `exp (2πit)` to the image of `t`. -/
+@[simp]
+theorem homeomorphCircle_symm_exp (t : ℝ) :
+    homeomorphCircle.symm (Circle.exp (2 * Real.pi * t)) = circleMk t := by
+  rw [Homeomorph.symm_apply_eq, homeomorphCircle_circleMk]
 
 end TauCeti.FlatTorus

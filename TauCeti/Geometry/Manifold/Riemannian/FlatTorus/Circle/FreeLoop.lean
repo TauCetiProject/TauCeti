@@ -459,13 +459,6 @@ theorem coe_mooreFreeLoopPathComponentHomotopyEquiv_symm_apply
         (MooreFreeLoopSpace.ofCircleMap
           (MooreFreeLoopSpace.toCircleMap (MooreFreeLoopSpace.map homeomorphCircle γ) *
             ContinuousMap.const Circle (homeomorphCircle x))) := by
-  rw [mooreFreeLoopPathComponentHomotopyEquiv, ContinuousMap.HomotopyEquiv.symm_trans,
-    ContinuousMap.HomotopyEquiv.symm_trans, ContinuousMap.HomotopyEquiv.trans_apply,
-    ContinuousMap.HomotopyEquiv.trans_apply, ← Homeomorph.symm_toHomotopyEquiv,
-    ← Homeomorph.symm_toHomotopyEquiv, Homeomorph.symm_symm, Homeomorph.coe_toHomotopyEquiv,
-    Homeomorph.coe_toHomotopyEquiv, Homeomorph.coe_pathComponent_symm_apply,
-    MooreFreeLoopSpace.coe_pathComponentGroupHomotopyEquiv_symm_apply,
-    MooreFreeLoopSpace.mapHomeomorph_symm, MooreFreeLoopSpace.coe_mapHomeomorph,
-    MooreFreeLoopSpace.coe_mapHomeomorph]
+  simp [mooreFreeLoopPathComponentHomotopyEquiv, ← Homeomorph.symm_toHomotopyEquiv]
 
 end TauCeti.FlatTorus
