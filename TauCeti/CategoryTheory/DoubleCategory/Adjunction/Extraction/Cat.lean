@@ -29,7 +29,7 @@ public section
 
 universe v u
 
-namespace TauCeti.Bicategory.extractedMatesDoubleIso
+namespace TauCeti.Bicategory.representedMatesDoubleIso.extract
 
 open CategoryTheory CategoryTheory.Bicategory Quiver
 
@@ -38,9 +38,10 @@ variable {a b c d : Cat.{v, u}} {p : a ⟶ b} {q : c ⟶ d}
 
 /-- The extracted strict double isomorphism in fixed `Cat` takes the ordinary mate
 of the natural transformation carried by its left-adjoint square. -/
+@[simp]
 theorem toNatTrans_hom_map
     (α : (leftAdjointDoubleCategory.representation Cat.{v, u}).extract.Cell p q l r) :
-    ((extractedMatesDoubleIso Cat.{v, u}).hom.map α).toNatTrans =
+    ((representedMatesDoubleIso Cat.{v, u}).extract.hom.map α).toNatTrans =
       CategoryTheory.mateEquiv (CategoryTheory.Adjunction.ofCat l.adj)
         (CategoryTheory.Adjunction.ofCat r.adj)
         (leftAdjointDoubleCategory.pathCellEquiv p.toPath q.toPath
@@ -51,12 +52,16 @@ theorem toNatTrans_hom_map
 
 /-- The inverse extracted square map takes the inverse ordinary mate after evaluating
 its left-adjoint singleton square. -/
+-- Fix the coercion codomain: inferred singleton path evaluations are not simp normal forms.
+@[simp]
 theorem toNatTrans_inv_map
     (β : (rightAdjointDoubleCategory.representation Cat.{v, u}).extract.Cell p q l r) :
-    (leftAdjointDoubleCategory.pathCellEquiv p.toPath q.toPath
-      (@Quiver.Hom.toPath Cat.{v, u} (adjunctionQuiver Cat.{v, u}) _ _ l)
-      (@Quiver.Hom.toPath Cat.{v, u} (adjunctionQuiver Cat.{v, u}) _ _ r)
-      ((extractedMatesDoubleIso Cat.{v, u}).inv.map β)).toNatTrans =
+    (@DFunLike.coe (_ ≃ (p ≫ r.l ⟶ l.l ≫ q))
+      ((leftAdjointDoubleCategory.representation Cat.{v, u}).extract.Cell p q l r) _ _
+      (leftAdjointDoubleCategory.pathCellEquiv p.toPath q.toPath
+        (@Quiver.Hom.toPath Cat.{v, u} (adjunctionQuiver Cat.{v, u}) _ _ l)
+        (@Quiver.Hom.toPath Cat.{v, u} (adjunctionQuiver Cat.{v, u}) _ _ r))
+      ((representedMatesDoubleIso Cat.{v, u}).extract.inv.map β)).toNatTrans =
       (CategoryTheory.mateEquiv (CategoryTheory.Adjunction.ofCat l.adj)
         (CategoryTheory.Adjunction.ofCat r.adj)).symm β.toNatTrans := by
   apply (CategoryTheory.mateEquiv (CategoryTheory.Adjunction.ofCat l.adj)
@@ -66,4 +71,4 @@ theorem toNatTrans_inv_map
       ((CategoryTheory.mateEquiv (CategoryTheory.Adjunction.ofCat l.adj)
         (CategoryTheory.Adjunction.ofCat r.adj)).apply_symm_apply β.toNatTrans).symm)
 
-end TauCeti.Bicategory.extractedMatesDoubleIso
+end TauCeti.Bicategory.representedMatesDoubleIso.extract

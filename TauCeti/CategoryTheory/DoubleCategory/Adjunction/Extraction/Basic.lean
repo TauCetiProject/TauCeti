@@ -42,49 +42,21 @@ open CategoryTheory CategoryTheory.Bicategory Quiver StrictDoubleCategory
 
 variable (B : Type u) [CategoryTheory.Bicategory.{w, v} B] [Bicategory.Strict B]
 
-/-- Extracting represented mates gives a strict double isomorphism on singleton squares.
-Its exposed body lets its identity boundary maps compute in dependent square types. -/
-@[expose]
-def extractedMatesDoubleIso :
-    StrictDoubleIso (leftAdjointDoubleCategory.representation B).extract
-      (rightAdjointDoubleCategory.representation B).extract where
-  hom := (representedMatesDoubleIso B).hom.extract
-  inv := (representedMatesDoubleIso B).inv.extract
-  hom_inv_id := by
-    simpa only [RepresentedImplicitDoubleIso.extract_hom, RepresentedImplicitDoubleIso.extract_inv]
-      using (representedMatesDoubleIso B).extract.hom_inv_id
-  inv_hom_id := by
-    simpa only [RepresentedImplicitDoubleIso.extract_hom, RepresentedImplicitDoubleIso.extract_inv]
-      using (representedMatesDoubleIso B).extract.inv_hom_id
-
-/-- This is the extraction of the represented mates isomorphism, with its boundary maps
-available for computing square types. -/
-theorem extractedMatesDoubleIso_eq_extract :
-    extractedMatesDoubleIso B = (representedMatesDoubleIso B).extract := by
-  apply StrictDoubleIso.ext
-  exact (RepresentedImplicitDoubleIso.extract_hom (representedMatesDoubleIso B)).symm
-
-namespace extractedMatesDoubleIso
-
-@[simp]
-theorem hom_obj (a : B) : (extractedMatesDoubleIso B).hom.obj a = a := (rfl)
-
-@[simp]
-theorem inv_obj (a : B) : (extractedMatesDoubleIso B).inv.obj a = a := (rfl)
+namespace representedMatesDoubleIso.extract
 
 variable {B} {a b c d : B}
 
 @[simp]
-theorem hom_hMap (p : a ⟶ b) : (extractedMatesDoubleIso B).hom.hMap p = p := (rfl)
+theorem hom_hMap (p : a ⟶ b) : (representedMatesDoubleIso B).extract.hom.hMap p = p := (rfl)
 
 @[simp]
-theorem inv_hMap (p : a ⟶ b) : (extractedMatesDoubleIso B).inv.hMap p = p := (rfl)
+theorem inv_hMap (p : a ⟶ b) : (representedMatesDoubleIso B).extract.inv.hMap p = p := (rfl)
 
 @[simp]
-theorem hom_vMap (l : Adj.Hom a b) : (extractedMatesDoubleIso B).hom.vMap l = l := (rfl)
+theorem hom_vMap (l : Adj.Hom a b) : (representedMatesDoubleIso B).extract.hom.vMap l = l := (rfl)
 
 @[simp]
-theorem inv_vMap (l : Adj.Hom a b) : (extractedMatesDoubleIso B).inv.vMap l = l := (rfl)
+theorem inv_vMap (l : Adj.Hom a b) : (representedMatesDoubleIso B).extract.inv.vMap l = l := (rfl)
 
 variable {p : a ⟶ b} {q : c ⟶ d} {l : Adj.Hom a c} {r : Adj.Hom b d}
 
@@ -92,15 +64,19 @@ variable {p : a ⟶ b} {q : c ⟶ d} {l : Adj.Hom a c} {r : Adj.Hom b d}
 without path comparison factors. -/
 theorem hom_map
     (α : (leftAdjointDoubleCategory.representation B).extract.Cell p q l r) :
-    (extractedMatesDoubleIso B).hom.map α =
+    (representedMatesDoubleIso B).extract.hom.map α =
       mateEquiv l.adj r.adj (leftAdjointDoubleCategory.pathCellEquiv
         p.toPath q.toPath
         (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ l)
         (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ r) α) := by
-  -- Extraction casts the original map along reflexive singleton-boundary equalities.
-  dsimp only [extractedMatesDoubleIso]
+  dsimp only [RepresentedImplicitDoubleIso.extract]
+  -- The extracted edge categories have smaller hom universes than the path categories.
+  -- Use erw to match extract_map and mapSquare_def across these category wrappers;
+  -- the four singleton-boundary casts are reflexive because mates fixes generators.
   erw [RepresentedImplicitDoubleFunctor.extract_map, ImplicitDoubleFunctor.mapSquare_def,
     DoubleCategoryStruct.Cell.cast_rfl]
+  -- Evaluate the represented/underlying isomorphism equality on the singleton square.
+  -- HEq permits its dependent cell family to vary with the boundary maps.
   have h := congr_arg_heq
     (fun F : StrictDoubleIso (leftAdjointDoubleCategory B) (rightAdjointDoubleCategory B) ↦
       F.hom.map α) (representedMatesDoubleIso_toStrictDoubleIso B)
@@ -113,37 +89,29 @@ theorem pathCellEquiv_inv_map
     leftAdjointDoubleCategory.pathCellEquiv p.toPath q.toPath
         (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ l)
         (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ r)
-        ((extractedMatesDoubleIso B).inv.map β) =
+        ((representedMatesDoubleIso B).extract.inv.map β) =
       (mateEquiv l.adj r.adj).symm β := by
   apply (mateEquiv l.adj r.adj).injective
-  exact (hom_map _).symm.trans
-    ((eq_of_heq ((extractedMatesDoubleIso B).hom_map_inv_map_heq β)).trans
+  exact (hom_map (B := B) (p := p) (q := q) (l := l) (r := r) _).symm.trans
+    ((eq_of_heq ((representedMatesDoubleIso B).extract.hom_map_inv_map_heq β)).trans
       ((mateEquiv l.adj r.adj).apply_symm_apply β).symm)
 
 /-- Inverse extraction after mates fixes each square on its original boundary. -/
 @[simp]
 theorem inv_map_hom_map
     (α : (leftAdjointDoubleCategory.representation B).extract.Cell p q l r) :
-    (extractedMatesDoubleIso B).inv.map ((extractedMatesDoubleIso B).hom.map α) = α :=
-  eq_of_heq ((extractedMatesDoubleIso B).inv_map_hom_map_heq α)
+    (representedMatesDoubleIso B).extract.inv.map
+      ((representedMatesDoubleIso B).extract.hom.map α) = α :=
+  eq_of_heq ((representedMatesDoubleIso B).extract.inv_map_hom_map_heq α)
 
 /-- Mates after its extracted inverse fixes each right-adjoint square. -/
 @[simp]
 theorem hom_map_inv_map
     (β : (rightAdjointDoubleCategory.representation B).extract.Cell p q l r) :
-    (extractedMatesDoubleIso B).hom.map ((extractedMatesDoubleIso B).inv.map β) = β :=
-  eq_of_heq ((extractedMatesDoubleIso B).hom_map_inv_map_heq β)
+    (representedMatesDoubleIso B).extract.hom.map
+      ((representedMatesDoubleIso B).extract.inv.map β) = β :=
+  eq_of_heq ((representedMatesDoubleIso B).extract.hom_map_inv_map_heq β)
 
-end extractedMatesDoubleIso
-
-/-- The represented mates isomorphism is recovered from its strict extraction by expansion
-and the two comparison isomorphisms. The equality includes both functors and representations. -/
-theorem expand_extractedMatesDoubleIso :
-    (leftAdjointDoubleCategory.representation B).expandExtractIso.trans
-      ((extractedMatesDoubleIso B).expandRepresented.trans
-        (rightAdjointDoubleCategory.representation B).expandExtractIso.symm) =
-      representedMatesDoubleIso B := by
-  rw [extractedMatesDoubleIso_eq_extract]
-  exact (representedMatesDoubleIso B).expandExtractIso_trans_extract_expandRepresented_trans_symm
+end representedMatesDoubleIso.extract
 
 end TauCeti.Bicategory
