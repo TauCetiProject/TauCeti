@@ -121,35 +121,6 @@ lemma measureReal_ge_le_exp_add (h : HasSubgammaMGF X v c μ) (ε : ℝ) {t : �
         exact h.mgf_le ht hct
     _ = exp (-t * ε + v * t ^ 2 / (2 * (1 - c * t))) := (exp_add _ _).symm
 
-/-- **Sub-gamma tail bound**: for `ε ≥ 0`, `P(X ≥ ε) ≤ exp (-ε² / (2 (v + c ε)))`. When
-`v + c ε = 0` the right-hand side is `1` by the convention `x / 0 = 0`. -/
-theorem measureReal_ge_le (h : HasSubgammaMGF X v c μ) {ε : ℝ} (hε : 0 ≤ ε) :
-    μ.real {ω | ε ≤ X ω} ≤ exp (-(ε ^ 2 / (2 * (v + c * ε)))) := by
-  have := h.isFiniteMeasure
-  rcases (show (0 : ℝ) ≤ v + c * ε by positivity).eq_or_lt with hD | hD
-  · rw [← hD, mul_zero, div_zero, neg_zero, exp_zero]
-    exact (measureReal_mono (Set.subset_univ _)).trans h.measureReal_univ_le_one
-  -- Chernoff's bound at `t = ε / (v + 2 c ε)`, where `1 - c t = (v + c ε) / (v + 2 c ε)`.
-  have hD2 : 0 < (v : ℝ) + 2 * c * ε := by
-    have : (0 : ℝ) ≤ c * ε := by positivity
-    linarith
-  have ht : 0 ≤ ε / (v + 2 * c * ε) := by positivity
-  have hct : c * (ε / (v + 2 * c * ε)) = 1 - (v + c * ε) / (v + 2 * c * ε) := by
-    rw [eq_sub_iff_add_eq, ← mul_div_assoc, ← add_div, div_eq_one_iff_eq hD2.ne']
-    ring
-  refine (h.measureReal_ge_le_exp_add ε ht ?_).trans_eq ?_
-  · rw [hct]
-    linarith [div_pos hD hD2]
-  · rw [hct, sub_sub_cancel]
-    congr 1
-    -- With `A = v + c ε` and `B = v + 2 c ε`, the variance factor is `v = 2 A - B`.
-    have key : ∀ A B : ℝ, 0 < A → 0 < B →
-        -(ε / B) * ε + (2 * A - B) * (ε / B) ^ 2 / (2 * (A / B)) = -(ε ^ 2 / (2 * A)) := by
-      intro A B hA hB
-      field_simp
-      ring
-    simpa only [show 2 * ((v : ℝ) + c * ε) - (v + 2 * c * ε) = v by ring] using key _ _ hD hD2
-
 /-- The step size `u / (w + c u)` used to optimise Chernoff-type bounds satisfies
 `c (u / (w + c u)) = 1 - w / (w + c u)`. -/
 private lemma mul_div_add_mul_eq_one_sub (c : ℝ≥0) {w u : ℝ} (hw : 0 < w) (hu : 0 ≤ u) :
@@ -164,6 +135,27 @@ private lemma mul_div_add_mul_lt_one (c : ℝ≥0) {w u : ℝ} (hw : 0 < w) (hu 
   have hD : 0 < w + c * u := by positivity
   rw [mul_div_add_mul_eq_one_sub c hw hu]
   linarith [div_pos hw hD]
+
+/-- **Sub-gamma tail bound**: for `ε ≥ 0`, `P(X ≥ ε) ≤ exp (-ε² / (2 (v + c ε)))`. When
+`v + c ε = 0` the right-hand side is `1` by the convention `x / 0 = 0`. -/
+theorem measureReal_ge_le (h : HasSubgammaMGF X v c μ) {ε : ℝ} (hε : 0 ≤ ε) :
+    μ.real {ω | ε ≤ X ω} ≤ exp (-(ε ^ 2 / (2 * (v + c * ε)))) := by
+  have := h.isFiniteMeasure
+  rcases (show (0 : ℝ) ≤ v + c * ε by positivity).eq_or_lt with hD | hD
+  · rw [← hD, mul_zero, div_zero, neg_zero, exp_zero]
+    exact (measureReal_mono (Set.subset_univ _)).trans h.measureReal_univ_le_one
+  -- Chernoff's bound at `t = ε / (A + c ε)` with `A = v + c ε`, so that
+  -- `1 - c t = A / (A + c ε)`.
+  have ht : 0 ≤ ε / ((v + c * ε) + c * ε) := by positivity
+  refine (h.measureReal_ge_le_exp_add ε ht (mul_div_add_mul_lt_one c hD hε)).trans_eq ?_
+  rw [mul_div_add_mul_eq_one_sub c hD hε, sub_sub_cancel]
+  congr 1
+  -- Eliminate `v = A - c ε` so that `field_simp` sees the denominators `A` and `A + c ε`.
+  generalize hA : (v : ℝ) + c * ε = A at hD ⊢
+  have : 0 < A + c * ε := add_pos_of_pos_of_nonneg hD (by positivity)
+  rw [show (v : ℝ) = A - c * ε by rw [← hA]; ring]
+  field_simp
+  ring
 
 /-- The non-strict form of the first tail bound when the variance factor is positive:
 `P(X ≥ √(2 v t) + c t) ≤ e^{-t}`. -/
