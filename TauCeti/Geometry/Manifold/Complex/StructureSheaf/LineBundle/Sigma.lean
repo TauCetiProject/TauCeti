@@ -119,15 +119,12 @@ private theorem contMDiff_restrictValue {i : ι} {W : Opens (X i)}
     (s : (holomorphicSectionSheaf I F V).obj.obj (op (image i W))) :
     ContMDiff I (I.prod 𝓘(ℂ, F)) ω (fun x : W ↦ TotalSpace.mk' F
       (E := (ContinuousMap.sigmaMk i : X i → Σ i, X i) *ᵖ V) (x : X i) (restrictValue V s x)) := by
-  classical
-  -- the section `s`, extended by zero to the whole disjoint union
-  let σ : ∀ y, V y := fun y ↦ if h : y ∈ image i W then s ⟨y, h⟩ else 0
   intro x
   refine (contMDiffAt_mk_subtype_iff (V := (ContinuousMap.sigmaMk i : X i → Σ i, X i) *ᵖ V) _
-    (fun z ↦ σ ⟨i, z⟩) (fun z ↦ dite_eq_left (imageMk i W z).property) x).2 ?_
+    (fun z ↦ extendSectionByZero s ⟨i, z⟩)
+    (fun z ↦ extendSectionByZero_apply_coe s (imageMk i W z)) x).2 ?_
   refine contMDiffAt_section_sigma_iff_pullback.1 ?_
-  exact (contMDiffAt_mk_subtype_iff s σ (fun y ↦ dite_eq_left y.property) (imageMk i W x)).1
-    (contMDiff s _)
+  exact (contMDiffAt_mk_subtype_iff_extendSectionByZero s (imageMk i W x)).1 (contMDiff s _)
 
 /-- A section of `V` over `ι_i(W)` whose pullback along `ι_i` is holomorphic is holomorphic. -/
 private theorem contMDiff_imageSection {i : ι} {W : Opens (X i)}
@@ -135,27 +132,24 @@ private theorem contMDiff_imageSection {i : ι} {W : Opens (X i)}
       (op W)) :
     ContMDiff I (I.prod 𝓘(ℂ, F)) ω
       (fun y : image i W ↦ TotalSpace.mk' F (y : Σ i, X i) (imageSection V t y)) := by
-  classical
-  -- the section `t`, extended by zero to the component, and the result to the disjoint union
-  let τ : ∀ z : X i, ((ContinuousMap.sigmaMk i : X i → Σ i, X i) *ᵖ V) z :=
-    fun z ↦ if h : z ∈ W then t ⟨z, h⟩ else 0
-  let σ : ∀ y, V y := fun y ↦ if h : y ∈ image i W then imageSection V t ⟨y, h⟩ else 0
-  have hστ (z : X i) : σ ⟨i, z⟩ = τ z := by
+  -- the extensions by zero of `t` to the component and of its image to the disjoint union agree
+  have hext (z : X i) :
+      extendSectionByZero (imageSection V t) ⟨i, z⟩ = extendSectionByZero t z := by
     by_cases hz : z ∈ W
-    · exact (dite_eq_left (imageMk i W ⟨z, hz⟩).property).trans (dite_eq_left hz).symm
+    · exact (extendSectionByZero_apply_coe _ (imageMk i W ⟨z, hz⟩)).trans
+        (extendSectionByZero_apply_coe t ⟨z, hz⟩).symm
     · have : (⟨i, z⟩ : Σ i, X i) ∉ image i W := by
         rintro ⟨z', hz', h⟩
         obtain rfl := sigma_mk_injective h
         exact hz hz'
-      simp only [σ, τ, this, hz, ↓reduceDIte]
+      rw [extendSectionByZero_of_notMem _ this, extendSectionByZero_of_notMem t hz]
       -- the two zeros are the zero of `V ⟨i, z⟩`, the second seen as the fibre of `ι_i* V` at `z`
       rfl
   rintro ⟨_, x, hx, rfl⟩
-  refine (contMDiffAt_mk_subtype_iff _ σ (fun y ↦ dite_eq_left y.property) _).2 ?_
+  refine (contMDiffAt_mk_subtype_iff_extendSectionByZero _ _).2 ?_
   refine contMDiffAt_section_sigma_iff_pullback.2 ?_
-  simp only [hστ]
-  exact (contMDiffAt_mk_subtype_iff t τ (fun z ↦ dite_eq_left z.property) ⟨x, hx⟩).1
-    (contMDiff t _)
+  simp only [hext]
+  exact (contMDiffAt_mk_subtype_iff_extendSectionByZero t ⟨x, hx⟩).1 (contMDiff t _)
 
 /-- The pullback along `ι_i` of holomorphic sections of `V` over `ι_i(W)`, as a linear
 equivalence with the holomorphic sections of `ι_i* V` over `W`. -/
