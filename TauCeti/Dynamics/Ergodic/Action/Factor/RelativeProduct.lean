@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Ergodic.Action.Factor.Disintegration
 public import TauCeti.Dynamics.Ergodic.Action.Joining
+import TauCeti.Probability.Kernel.Composition.MeasureComp
 
 /-!
 # The relatively independent product over a common factor
@@ -30,13 +31,21 @@ action (`TauCeti.IsFactorMapSMul.map_smul_relativeIndependentJoining`), so it is
 
 Over a one-point factor the relative product is the ordinary product
 (`TauCeti.relativeIndependentJoining_const`), and over the identity factor the relative
-self-product is the diagonal measure (`TauCeti.relativeSelfJoining_id`).
+self-product is the diagonal coupling `μ.diagonalCoupling` (`TauCeti.relativeSelfJoining_id`).
 
 ## Main definitions
 
 * `TauCeti.relativeIndependentJoining π q μ ν`: the relatively independent product of `μ` and `ν`
   over the factors `π` and `q`.
 * `TauCeti.relativeSelfJoining π μ`: the relative self-product of `μ` over `π`.
+
+## References
+
+* H. Furstenberg, *Ergodic behavior of diagonal measures and a theorem of Szemerédi on arithmetic
+  progressions*, J. Analyse Math. 31 (1977), where relatively independent products over a common
+  factor are used for the structure theory behind multiple recurrence.
+* E. Glasner, *Ergodic Theory via Joinings*, Mathematical Surveys and Monographs 101, AMS, 2003,
+  the relatively independent joining over a common factor.
 -/
 
 public section
@@ -94,18 +103,19 @@ theorem isCoupling_relativeIndependentJoining (hπ : MeasurePreserving π μ ρ)
 `ρ`, then almost every point `(x, y)` for the relatively independent product has `π x = q y`. -/
 theorem ae_relativeIndependentJoining [MeasurableEq Z] (hπ : MeasurePreserving π μ ρ)
     (hq : MeasurePreserving q ν ρ) : ∀ᵐ p ∂relativeIndependentJoining π q μ ν, π p.1 = q p.2 := by
+  have hs : MeasurableSet {p : X × Y | π p.1 = q p.2} :=
+    measurableSet_eq_fun (hπ.measurable.comp measurable_fst) (hq.measurable.comp measurable_snd)
   rw [relativeIndependentJoining_eq_comp hπ]
-  refine Measure.ae_comp_of_ae_ae (measurableSet_eq_fun (hπ.measurable.comp measurable_fst)
-    (hq.measurable.comp measurable_snd)) ?_
+  refine Measure.ae_comp_of_ae_ae hs ?_
   filter_upwards [ae_ae_factorDisintegration hπ, ae_ae_factorDisintegration hq] with z hx hy
   rw [Kernel.prod_apply]
-  refine (Measure.ae_prod_iff_ae_ae (p := fun p : X × Y ↦ π p.1 = q p.2) (measurableSet_eq_fun
-    (hπ.measurable.comp measurable_fst) (hq.measurable.comp measurable_snd))).2 ?_
+  refine (Measure.ae_prod_iff_ae_ae (p := fun p : X × Y ↦ π p.1 = q p.2) hs).2 ?_
   filter_upwards [hx] with x hx
   filter_upwards [hy] with y hy
   rw [hx, hy]
 
 /-- **Over a one-point factor the relative product is the product.** -/
+@[simp]
 theorem relativeIndependentJoining_const [MeasurableSingletonClass Z] [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] (c : Z) :
     relativeIndependentJoining (fun _ : X ↦ c) (fun _ : Y ↦ c) μ ν = μ.prod ν := by
@@ -113,13 +123,14 @@ theorem relativeIndependentJoining_const [MeasurableSingletonClass Z] [IsProbabi
     Measure.dirac_bind (Kernel.measurable _), Kernel.prod_apply, factorDisintegration_const_apply,
     factorDisintegration_const_apply]
 
-/-- **Over the identity factor the relative self-product is the diagonal measure** `x ↦ (x, x)`. -/
-theorem relativeSelfJoining_id :
-    relativeSelfJoining (id : X → X) μ = μ.map fun x ↦ (x, x) := by
+/-- **Over the identity factor the relative self-product is the diagonal coupling**, the
+pushforward of `μ` along `x ↦ (x, x)`. -/
+@[simp]
+theorem relativeSelfJoining_id : relativeSelfJoining (id : X → X) μ = μ.diagonalCoupling := by
   rw [relativeSelfJoining_def, relativeIndependentJoining_def, Measure.map_id,
     Measure.comp_congr (κ := factorDisintegration id μ ×ₖ factorDisintegration id μ)
       (η := Kernel.deterministic (fun x : X ↦ (x, x)) (measurable_id.prodMk measurable_id)) ?_,
-    Measure.deterministic_comp_eq_map]
+    Measure.deterministic_comp_eq_map, (Measure.measurePreserving_diagonal μ).map_eq]
   filter_upwards [factorDisintegration_id_ae_eq (μ := μ)] with x hx
   rw [Kernel.prod_apply, hx, Kernel.id_apply, Measure.dirac_prod_dirac, Kernel.deterministic_apply]
 
@@ -151,8 +162,7 @@ theorem IsFactorMapSMul.map_smul_relativeIndependentJoining (hπ : IsFactorMapSM
     exact (Measure.map_prod_map _ _ (measurable_const_smul g) (measurable_const_smul g)).symm
   rw [relativeIndependentJoining_eq_comp hπ.measurePreserving,
     Measure.map_comp _ _ (measurable_const_smul g), Measure.comp_congr hκ,
-    ← Kernel.comp_deterministic_eq_comap _ hg, ← Measure.comp_assoc,
-    Measure.deterministic_comp_eq_map, (measurePreserving_smul g ρ).map_eq]
+    ← Measure.comp_map _ _ hg, (measurePreserving_smul g ρ).map_eq]
 
 /-- The relatively independent product of invariant measures over factor maps of actions onto a
 common factor is invariant under the diagonal action. -/

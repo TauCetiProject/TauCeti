@@ -9,6 +9,7 @@ public import Mathlib.Probability.Kernel.CondDistrib
 public import TauCeti.Dynamics.Ergodic.Action.Factor
 
 import TauCeti.Probability.Kernel.CondDistrib
+import TauCeti.Probability.Kernel.Composition.MeasureComp
 import TauCeti.Probability.Kernel.Disintegration.Map
 
 /-!
@@ -141,8 +142,7 @@ theorem IsFactorMapSMul.ae_map_smul_factorDisintegration [SMulInvariantMeasure G
   -- `ρ` is invariant under `g⁻¹` and `μ` under `g`, so `η` averages to `μ`.
   have hcomp : η ∘ₘ ρ = μ := calc
     η ∘ₘ ρ = (κ ∘ₘ ρ.map (g⁻¹ • ·)).map (g • ·) := by
-      rw [← Measure.map_comp _ _ hg, ← Kernel.comp_deterministic_eq_comap _ hgi,
-        ← Measure.comp_assoc, Measure.deterministic_comp_eq_map]
+      rw [← Measure.map_comp _ _ hg, Measure.comp_map _ _ hgi]
     _ = (κ ∘ₘ ρ).map (g • ·) := by rw [(measurePreserving_smul g⁻¹ ρ).map_eq]
     _ = μ.map (g • ·) := by rw [factorDisintegration_comp hmp]
     _ = μ := (measurePreserving_smul g μ).map_eq
