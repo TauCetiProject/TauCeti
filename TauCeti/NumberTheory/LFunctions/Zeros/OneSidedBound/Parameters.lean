@@ -219,8 +219,9 @@ theorem four_dvd_d_add_one : 4 ∣ P.d + 1 := (by norm_num : 4 ∣ 8).trans P.ei
 /-- `d ≡ 7 (mod 8)`. -/
 theorem d_mod_eight : P.d % 8 = 7 := by
   have hd := P.modEq_div_two_sub_one.of_dvd ((by decide : 8 ∣ 1680).trans P.dvd_q₀)
-  have h₇ := Nat.div_two_sub_one_modEq_of_mul_dvd (m := 8) P.q₀_ne_zero
-    ((by norm_num : 2 * 8 ∣ 1680).trans P.dvd_q₀)
+  have h₁₆ : 16 ∣ P.q₀ := (by norm_num : 16 ∣ 1680).trans P.dvd_q₀
+  have h₇ := (Nat.sub_one_modEq_sub_one_iff_dvd (n := P.q₀ / 2) (m := 8)
+    (by have := P.q₀_ne_zero; omega) (by norm_num)).2 (by omega)
   simp_all [Nat.ModEq]
 
 /-- `d` is odd. -/
