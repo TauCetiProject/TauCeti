@@ -49,6 +49,7 @@ to be a ring.
   `TauCeti.Determinant.toFun_tmul_add_tmul_one` and `TauCeti.Determinant.map_smul_add_algebraMap`
   computing `D(s x + t)` from them.
 * `TauCeti.Determinant.trace`: the trace `Λ₁` as an `A`-linear map, with `D.trace 1 = d`.
+  In dimension `1`, `TauCeti.Determinant.trace_apply_dim_one` identifies it with evaluation.
 * `TauCeti.Determinant.charCoeff_smul`, `TauCeti.Determinant.coeff_charpoly_smul`: the
   characteristic coefficients are homogeneous, `Λᵢ(a x) = aⁱ Λᵢ(x)`.
 * `TauCeti.Determinant.monic_rid_toFun_one_tmul_add_X_tmul_one` and
@@ -537,6 +538,11 @@ theorem trace_one : D.trace 1 = d := by
 @[simp]
 theorem trace_eq_zero_of_dim_zero (D : Determinant A R 0) : D.trace = 0 :=
   LinearMap.ext fun x ↦ D.charCoeff_eq_zero zero_lt_one x
+
+/-- For a determinant of dimension `1`, the trace agrees with evaluation in the ground algebra. -/
+@[simp]
+theorem trace_apply_dim_one (D : Determinant A R 1) (x : R) : D.trace x = D x :=
+  (D.trace_apply x).trans (D.charCoeff_dim x)
 
 /-- **Characteristic coefficients of an inverse.** For a unit `u` and `i ≤ d`,
 `Λ_(d - i)(u⁻¹) D(u) = Λᵢ(u)`: the characteristic polynomial of `u⁻¹` is the normalized reciprocal

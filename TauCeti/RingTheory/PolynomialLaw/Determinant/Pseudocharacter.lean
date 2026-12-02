@@ -11,19 +11,14 @@ public import TauCeti.RingTheory.Pseudocharacter.Basic
 /-!
 # The trace of a degree-one determinant
 
-The trace of a degree-one determinant agrees with its ground-algebra evaluation
-and satisfies the degree-one pseudocharacter predicate.
+`TauCeti.Determinant.isPseudocharacter_trace_of_dim_one` shows that the trace of a
+degree-one determinant is a degree-one pseudocharacter, using
+`TauCeti.Determinant.trace_apply_dim_one` and `TauCeti.isPseudocharacter_one_iff`.
 -/
 
 public section
 
 namespace TauCeti.Determinant
-
-/-- For a degree-one determinant, the trace agrees with evaluation in the ground algebra. -/
-@[simp]
-theorem trace_apply_dim_one {A R : Type*} [CommSemiring A] [Semiring R] [Algebra A R]
-    (D : Determinant A R 1) (x : R) : D.trace x = D x :=
-  (D.trace_apply x).trans (D.charCoeff_dim x)
 
 variable {A R : Type*} [CommRing A] [Semiring R] [Algebra A R]
 
