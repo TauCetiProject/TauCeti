@@ -76,7 +76,8 @@ noncomputable def componentCoweight : N →ₗ[ℤ] P.rationalRootSystem.corootC
       P.rationalRootSystem.toLinearMap.flip).restrictScalars ℤ ∘ₗ P.rationalCoweight
 
 -- Not `@[simp]`: `root'` is an `abbrev`, so `simp` rewrites the left-hand side with
--- `componentPairing_toLinearMap_apply` before this lemma could fire.
+-- `componentPairing_toLinearMap_apply` before this lemma could fire. The simp lemma is
+-- `toLinearMap_root_componentCoweight` below.
 /-- The roots of `C` take the same values on a cocharacter and on its projection to `C`. -/
 theorem root'_componentCoweight (j : C.supp) (x : N) :
     (P.rationalRootSystem.componentPairing C).root' j (P.componentCoweight C x) =
@@ -88,6 +89,14 @@ theorem root'_componentCoweight (j : C.supp) (x : N) :
     ((P.rationalRootSystem.componentPairing C).root j)).trans ?_
   rw [LinearMap.lcomp_apply, Submodule.subtype_apply, coe_componentPairing_root]
   exact P.root'_rationalCoweight j x
+
+/-- Evaluation on a projected cocharacter, in the ambient pairing's simp normal form. -/
+@[simp]
+theorem toLinearMap_root_componentCoweight (j : C.supp) (x : N) :
+    P.rationalRootSystem.toLinearMap (P.rationalRootSystem.root j)
+      (P.componentCoweight C x : P.RationalCorootSpace) = P.root' (j : ι) x := by
+  simpa only [root', componentPairing_toLinearMap_apply, coe_componentPairing_root] using
+    P.root'_componentCoweight C j x
 
 /-- **The projection of a cocharacter to a component is determined by the values of the roots of
 the component.** -/
@@ -270,33 +279,27 @@ theorem extendedAffineWeylGroupComponentHom_mem_affineWeylGroup {f : P.extendedA
     (hf : f.val ∈ P.affineWeylGroup) :
     (P.extendedAffineWeylGroupComponentHom C f).val ∈
       (P.rationalRootSystem.componentPairing C).affineWeylGroup := by
-  rcases f with ⟨f, hf'⟩
-  simp only [affineWeylGroup_def] at hf
-  induction hf using Subgroup.closure_induction with
-  | mem f hf =>
-    obtain ⟨⟨i, k⟩, rfl⟩ := hf
+  let φ := ((P.rationalRootSystem.componentPairing C).extendedAffineWeylGroup.subtype.comp
+    (P.extendedAffineWeylGroupComponentHom C)).comp
+      (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup)
+  suffices ∀ g, φ g ∈ (P.rationalRootSystem.componentPairing C).affineWeylGroup from
+    this ⟨f.val, hf⟩
+  intro g
+  induction g using P.affineWeylGroup_induction with
+  | mem i k =>
+    have hr := P.affineWeylGroup_le_extendedAffineWeylGroup
+      (P.affineCoreflection_mem_affineWeylGroup i k)
     by_cases hi : i ∈ C.supp
-    · have := P.coe_extendedAffineWeylGroupComponentHom_affineCoreflection C ⟨i, hi⟩ k hf'
-      simp [this]
-    · have := P.extendedAffineWeylGroupComponentHom_affineCoreflection_of_notMem C hi k hf'
-      simp [this]
-  | one =>
-    have h1 : P.extendedAffineWeylGroupComponentHom C ⟨1, hf'⟩ = 1 := map_one _
-    rw [h1, Subgroup.coe_one]
-    exact one_mem _
-  | mul f g hf hg ihf ihg =>
-    have hfe := P.affineWeylGroup_le_extendedAffineWeylGroup
-      (by simpa only [affineWeylGroup_def] using hf)
-    have hge := P.affineWeylGroup_le_extendedAffineWeylGroup
-      (by simpa only [affineWeylGroup_def] using hg)
-    have hfg : (⟨f, hfe⟩ * ⟨g, hge⟩ : P.extendedAffineWeylGroup) = ⟨f * g, hf'⟩ :=
-      Subtype.ext (by simp)
-    simpa only [← Subgroup.coe_mul, ← map_mul, hfg] using mul_mem (ihf hfe) (ihg hge)
-  | inv f hf ih =>
-    have hfe := P.affineWeylGroup_le_extendedAffineWeylGroup
-      (by simpa only [affineWeylGroup_def] using hf)
-    have hfi : (⟨f, hfe⟩ : P.extendedAffineWeylGroup)⁻¹ = ⟨f⁻¹, hf'⟩ := Subtype.ext (by simp)
-    simpa only [← Subgroup.coe_inv, ← map_inv, hfi] using inv_mem (ih hfe)
+    · simp only [φ, MonoidHom.comp_apply, Subgroup.subtype_apply, Subgroup.inclusion,
+        MonoidHom.mk'_apply, Int.cast_id,
+        P.coe_extendedAffineWeylGroupComponentHom_affineCoreflection C ⟨i, hi⟩ k hr,
+        affineCoreflection_mem_affineWeylGroup]
+    · simp only [φ, MonoidHom.comp_apply, Subgroup.subtype_apply, Subgroup.inclusion,
+        MonoidHom.mk'_apply, Int.cast_id,
+        P.extendedAffineWeylGroupComponentHom_affineCoreflection_of_notMem C hi k hr,
+        Subgroup.coe_one, one_mem]
+  | one => simpa only [map_one] using (one_mem _)
+  | mul f g ihf ihg => simpa only [map_mul] using mul_mem ihf ihg
 
 /-- The homomorphism from the affine Weyl group of a root datum to the product of the affine Weyl
 groups of the components. -/
@@ -361,31 +364,11 @@ private theorem affineWeylGroupToPi_surjective : Surjective P.affineWeylGroupToP
   refine Subgroup.noncommProd_mem _ _ fun C _ ↦ ?_
   -- The affine reflections of a component are in the range, and they generate its group.
   generalize g C = gc
-  rcases gc with ⟨gc, hg⟩
-  simp only [affineWeylGroup_def] at hg
-  induction hg using Subgroup.closure_induction with
-  | mem f hf =>
-    obtain ⟨⟨i, k⟩, rfl⟩ := hf
+  induction gc using (P.rationalRootSystem.componentPairing C).affineWeylGroup_induction with
+  | mem i k =>
     exact ⟨_, P.affineWeylGroupToPi_affineCoreflection C i k⟩
-  | one =>
-    have h1 : (⟨1, hg⟩ : (P.rationalRootSystem.componentPairing C).affineWeylGroup) = 1 :=
-      Subtype.ext (by simp)
-    rw [h1, Pi.mulSingle_one]
-    exact one_mem _
-  | mul f g hfc hgc ihf ihg =>
-    have hf' : f ∈ (P.rationalRootSystem.componentPairing C).affineWeylGroup := by
-      simpa only [affineWeylGroup_def] using hfc
-    have hg' : g ∈ (P.rationalRootSystem.componentPairing C).affineWeylGroup := by
-      simpa only [affineWeylGroup_def] using hgc
-    have hfg : (⟨f, hf'⟩ * ⟨g, hg'⟩ : (P.rationalRootSystem.componentPairing C).affineWeylGroup) =
-        ⟨f * g, hg⟩ := Subtype.ext (by simp)
-    simpa only [← Pi.mulSingle_mul, hfg] using mul_mem (ihf hf') (ihg hg')
-  | inv f hf ih =>
-    have hf' : f ∈ (P.rationalRootSystem.componentPairing C).affineWeylGroup := by
-      simpa only [affineWeylGroup_def] using hf
-    have hfi : (⟨f, hf'⟩ : (P.rationalRootSystem.componentPairing C).affineWeylGroup)⁻¹ =
-        ⟨f⁻¹, hg⟩ := Subtype.ext (by simp)
-    simpa only [← Pi.mulSingle_inv, hfi] using inv_mem (ih hf')
+  | one => simpa only [Pi.mulSingle_one] using (one_mem _)
+  | mul f g ihf ihg => simpa only [Pi.mulSingle_mul] using mul_mem ihf ihg
 
 /-- **The affine Weyl group of a root datum is the product of the affine Weyl groups of its
 irreducible components.** -/

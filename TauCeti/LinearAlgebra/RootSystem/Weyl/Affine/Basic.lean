@@ -229,6 +229,18 @@ lemma affineCoreflection_mem_affineWeylGroup (i : ι) (k : ℤ) :
     P.affineCoreflection i k ∈ P.affineWeylGroup :=
   Subgroup.subset_closure ⟨(i, k), rfl⟩
 
+/-- Induction on the affine Weyl group, with affine reflections as generators.
+No inverse case is needed, since affine reflections are involutions. -/
+@[elab_as_elim]
+theorem affineWeylGroup_induction {p : P.affineWeylGroup → Prop}
+    (mem : ∀ i (k : ℤ), p ⟨P.affineCoreflection i k, P.affineCoreflection_mem_affineWeylGroup i k⟩)
+    (one : p 1) (mul : ∀ f g, p f → p g → p (f * g)) (f : P.affineWeylGroup) : p f := by
+  -- Bundling closure membership makes the induction operations the subtype group operations.
+  exact Subgroup.closure_induction'' (p := fun f hf ↦ p ⟨f, hf⟩)
+    (by rintro _ ⟨⟨i, k⟩, rfl⟩; exact mem i k)
+    (by rintro _ ⟨⟨i, k⟩, rfl⟩; simpa only [inv_affineCoreflection] using mem i k)
+    one (fun f g hf hg ↦ mul ⟨f, hf⟩ ⟨g, hg⟩) f.property
+
 /-- The translation by a coroot lies in the affine Weyl group: it is `s_{αᵢ,1} s_{αᵢ,0}`. -/
 lemma constVAdd_coroot_mem_affineWeylGroup (i : ι) :
     AffineEquiv.constVAdd R N (P.coroot i) ∈ P.affineWeylGroup := by
