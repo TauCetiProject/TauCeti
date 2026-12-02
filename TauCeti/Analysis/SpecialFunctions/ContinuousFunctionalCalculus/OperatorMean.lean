@@ -202,8 +202,7 @@ theorem opMean_zero (f : ℝ → ℝ) (ha : 0 ≤ a := by cfc_tac) : opMean f a 
 @[simp]
 theorem opMean_self (f : ℝ → ℝ) (ha : IsStrictlyPositive a := by cfc_tac) :
     opMean f a a = f 1 • a := by
-  rw [opMean_def, conjSqrt_ringInverse_self a ha, ← map_one (algebraMap ℝ A), cfc_algebraMap,
-    conjSqrt_algebraMap ha.nonneg]
+  rw [opMean_def, conjSqrt_ringInverse_self a ha, cfc_apply_one, conjSqrt_algebraMap ha.nonneg]
 
 /-- The operator mean of the real square root is the geometric mean, for nonnegative `b`. -/
 theorem opMean_sqrt (a : A) (hb : 0 ≤ b := by cfc_tac) :
