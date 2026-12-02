@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
+import TauCeti.Analysis.InnerProductSpace.Polar.Finite
 
 /-!
 # Eigenvalues of the Hermitian part and comparison by a unitary
@@ -23,6 +24,8 @@ is below a unitary conjugate of the modulus `|T|`.
   inequality** `λⱼ(H) ≤ sⱼ(T)`.
 * `LinearMap.exists_unitary_le_conj_operatorAbs_of_two_smul_eq`: `H ≤ U |T| U⁻¹` for some
   unitary `U`.
+* `LinearMap.exists_unitary_operatorAbs_add_le`: **Thompson’s triangle inequality**
+  `|A + B| ≤ U |A| U⁻¹ + V |B| V⁻¹` for some unitaries `U` and `V`.
 
 The Hermitian part is the symmetric part `2⁻¹ • (T + T†)` of `T` regarded as a continuous
 operator, so it is symmetric and has the real quadratic form of `T`
@@ -35,7 +38,7 @@ operator, so it is symmetric and has the real quadratic form of `T`
 ## References
 
 * R. Bhatia, *Matrix Analysis*, Springer, 1997: Proposition III.5.1 (p. 73) and
-  Exercise III.5.5 (p. 74).
+  Exercise III.5.5 and Theorem III.5.6 (p. 74).
 * A. W. Marshall, I. Olkin and B. C. Arnold, *Inequalities: Theory of Majorization and Its
   Applications*, 2nd ed., Springer, 2011: 9.F.4 (p. 327).
 -/
@@ -93,5 +96,39 @@ theorem exists_unitary_le_conj_operatorAbs_of_two_smul_eq {T H : E →ₗ[𝕜] 
   hH.exists_unitary_le_conj_of_eigenvalues_le T.isSymmetric_operatorAbs rfl fun j ↦ by
     rw [T.isPositive_operatorAbs.eigenvalues_eq_singularValues, singularValues_operatorAbs]
     exact hH.eigenvalues_le_singularValues_of_two_smul_eq hHT rfl j
+
+/-- **Thompson’s triangle inequality.** For endomorphisms `A` and `B` of a finite-dimensional inner
+product space over `ℝ` or `ℂ`, there are unitaries `U` and `V` with
+`|A + B| ≤ U |A| U⁻¹ + V |B| V⁻¹` in the Loewner order.
+See Bhatia, *Matrix Analysis*, Theorem III.5.6. -/
+theorem exists_unitary_operatorAbs_add_le (A B : E →ₗ[𝕜] E) :
+    ∃ U V : E ≃ₗᵢ[𝕜] E,
+      ((U : E →ₗ[𝕜] E) ∘ₗ A.operatorAbs ∘ₗ (U.symm : E →ₗ[𝕜] E) +
+        (V : E →ₗ[𝕜] E) ∘ₗ B.operatorAbs ∘ₗ (V.symm : E →ₗ[𝕜] E) -
+        (A + B).operatorAbs).IsPositive := by
+  obtain ⟨W, hW⟩ := (A + B).exists_linearIsometryEquiv_eqOn_polarFactor rfl
+  have hpolar : W.toLinearMap ∘ₗ (A + B).operatorAbs = A + B :=
+    ((A + B).comp_operatorAbs_eq_iff_eqOn_polarFactor W.toLinearMap).2 hW
+  let T (X : E →ₗ[𝕜] E) : E →ₗ[𝕜] E := W.symm.toLinearIsometry.toLinearMap ∘ₗ X
+  have hT : T (A + B) = (A + B).operatorAbs :=
+    (W.toLinearEquiv.toLinearMap_symm_comp_eq _ _).2 hpolar.symm
+  -- Apply the Hermitian-part comparison to each summand after removing the polar unitary.
+  let H (X : E →ₗ[𝕜] E) : E →ₗ[𝕜] E := (2⁻¹ : 𝕜) • (T X + adjoint (T X))
+  have hbound (X : E →ₗ[𝕜] E) : ∃ U : E ≃ₗᵢ[𝕜] E,
+      ((U : E →ₗ[𝕜] E) ∘ₗ X.operatorAbs ∘ₗ (U.symm : E →ₗ[𝕜] E) - H X).IsPositive := by
+    obtain ⟨U, hU⟩ := exists_unitary_le_conj_operatorAbs_of_two_smul_eq (T := T X) (H := H X)
+      (by simp only [H, smul_smul, mul_inv_cancel₀ (two_ne_zero : (2 : 𝕜) ≠ 0), one_smul])
+    exact ⟨U, operatorAbs_linearIsometry_comp W.symm.toLinearIsometry X ▸ hU⟩
+  have hsum : H A + H B = (A + B).operatorAbs := calc
+    _ = H (A + B) := by
+      simp only [H, T, comp_add, map_add, ← smul_add]
+      congr 1
+      abel
+    _ = _ := by
+      simp only [H, hT, (A + B).isSymmetric_operatorAbs.adjoint_eq, ← two_smul 𝕜,
+        smul_smul, inv_mul_cancel₀ (two_ne_zero : (2 : 𝕜) ≠ 0), one_smul]
+  obtain ⟨U, hU⟩ := hbound A
+  obtain ⟨V, hV⟩ := hbound B
+  exact ⟨U, V, by simpa only [← add_sub_add_comm, hsum] using hU.add hV⟩
 
 end LinearMap
