@@ -34,6 +34,9 @@ matrix force `F = -(u ⊗ (ρ ⋆ u))`.
 
 ## Main declarations
 
+* `TauCeti.lerayVelocityL`: the mollified velocity `u ↦ ρ ⋆ u`, a continuous linear map
+  `L²(E; E) → L^∞(E; E)` that maps `L²_σ(E)` into `L^∞_σ(E)`
+  (`TauCeti.lerayVelocityL_mem_solenoidalLp`).
 * `TauCeti.SolenoidalW1p.lerayConvectiveL`: Leray's regularized convective term
   `(u, w) ↦ ℙ ((ρ ⋆ u) · ∇) w` for a scalar kernel `ρ ∈ L²`, as a continuous bilinear map from
   `L²_σ(E)` to the dual of `H¹_σ(E)`, with
@@ -44,8 +47,10 @@ matrix force `F = -(u ⊗ (ρ ⋆ u))`.
 * `TauCeti.SolenoidalW1p.lerayConvectiveL_apply_toLpL_apply_self`: the energy cancellation
   `⟪((ρ ⋆ u) · ∇) v, v⟫ = 0` for `v ∈ H¹_σ(E)`.
 
-The velocity `ρ ⋆ u` is solenoidal by `TauCeti.isSolenoidalOn_convolution_of_memLp`, and the
-cancellation is that of the convective functional of a bounded solenoidal field,
+The velocity `ρ ⋆ u` is solenoidal by `TauCeti.isSolenoidalOn_convolution_of_memLp`.
+`TauCeti.SolenoidalW1p.lerayConvectiveL_apply_apply` identifies the regularized convective term
+with the convective functional of `ρ ⋆ u`, so the cancellation is that of the convective
+functional of a bounded solenoidal field,
 `TauCeti.SolenoidalW1p.convectiveL_apply_toLpL_apply_self`.
 
 ## References
@@ -73,31 +78,35 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-! ### Leray's mollified velocity -/
 
-/-- Convolution with a kernel `ρ ∈ L²(E; ℝ)`, as a continuous linear map `L²(E; E) → L^∞(E; E)`
-that sends the class of `u` to the class of `ρ ⋆ u`, `(ρ ⋆ u)(x) = ∫ ρ(y) u(x - y) dy`. -/
-private def convolutionL (ρ : Lp ℝ 2 μ) : Lp E 2 μ →L[ℝ] Lp E ∞ μ :=
+/-- **Leray's mollified velocity.** Convolution with a kernel `ρ ∈ L²(E; ℝ)`, as a continuous
+linear map `L²(E; E) → L^∞(E; E)` that sends the class of `u` to the class of `ρ ⋆ u`,
+`(ρ ⋆ u)(x) = ∫ ρ(y) u(x - y) dy` (`TauCeti.coeFn_lerayVelocityL`). -/
+def lerayVelocityL (ρ : Lp ℝ 2 μ) : Lp E 2 μ →L[ℝ] Lp E ∞ μ :=
   haveI : μ.IsNegInvariant := Measure.isNegInvariant_of_isAddRightInvariant μ
   (lsmul ℝ ℝ : ℝ →L[ℝ] E →L[ℝ] E).convolutionLpL μ
     (by rw [ENNReal.inv_top, add_zero, ENNReal.inv_two_add_inv_two]) ρ
 
-private theorem coeFn_convolutionL (ρ : Lp ℝ 2 μ) (u : Lp E 2 μ) :
-    convolutionL ρ u =ᵐ[μ] (ρ : E → ℝ) ⋆[lsmul ℝ ℝ, μ] (u : E → E) :=
+/-- Leray's mollified velocity is represented almost everywhere by the pointwise convolution
+`ρ ⋆ u`. -/
+theorem coeFn_lerayVelocityL (ρ : Lp ℝ 2 μ) (u : Lp E 2 μ) :
+    lerayVelocityL ρ u =ᵐ[μ] (ρ : E → ℝ) ⋆[lsmul ℝ ℝ, μ] (u : E → E) :=
   haveI : μ.IsNegInvariant := Measure.isNegInvariant_of_isAddRightInvariant μ
   (lsmul ℝ ℝ : ℝ →L[ℝ] E →L[ℝ] E).coeFn_convolutionLpL _ ρ u
 
-private theorem norm_convolutionL_apply_le (ρ : Lp ℝ 2 μ) (u : Lp E 2 μ) :
-    ‖convolutionL ρ u‖ ≤ ‖ρ‖ * ‖u‖ := by
+/-- **Young's inequality** for Leray's mollified velocity: `‖ρ ⋆ u‖_∞ ≤ ‖ρ‖₂ ‖u‖₂`. -/
+theorem norm_lerayVelocityL_apply_le (ρ : Lp ℝ 2 μ) (u : Lp E 2 μ) :
+    ‖lerayVelocityL ρ u‖ ≤ ‖ρ‖ * ‖u‖ := by
   have : μ.IsNegInvariant := Measure.isNegInvariant_of_isAddRightInvariant μ
   refine ((lsmul ℝ ℝ : ℝ →L[ℝ] E →L[ℝ] E).norm_convolutionLpL_apply_apply_le _ ρ u).trans ?_
   rw [mul_assoc]
   exact mul_le_of_le_one_left (by positivity) opNorm_lsmul_le
 
 /-- The mollification `ρ ⋆ u` of `u ∈ L²_σ(E)` is a bounded solenoidal field. -/
-private theorem convolutionL_mem_solenoidalLp (ρ : Lp ℝ 2 μ) {u : Lp E 2 μ}
-    (hu : u ∈ solenoidalLp E 2 μ) : convolutionL ρ u ∈ solenoidalLp E ∞ μ :=
+theorem lerayVelocityL_mem_solenoidalLp (ρ : Lp ℝ 2 μ) {u : Lp E 2 μ}
+    (hu : u ∈ solenoidalLp E 2 μ) : lerayVelocityL ρ u ∈ solenoidalLp E ∞ μ :=
   mem_solenoidalLp_iff.2 <| (isSolenoidalOn_convolution_of_memLp ENNReal.ofNat_ne_top
     ENNReal.ofNat_ne_top (Lp.memLp ρ) hu).congr_ae
-    (ae_restrict_of_ae (coeFn_convolutionL ρ u).symm)
+    (ae_restrict_of_ae (coeFn_lerayVelocityL ρ u).symm)
 
 namespace SolenoidalW1p
 
@@ -109,12 +118,15 @@ regularized equations is `u ↦ lerayConvectiveL ρ u u`. -/
 def lerayConvectiveL (ρ : Lp ℝ 2 μ) :
     (solenoidalLp E 2 μ).toSubmodule →L[ℝ] (solenoidalLp E 2 μ).toSubmodule →L[ℝ]
       StrongDual ℝ (SolenoidalW1p E 2 μ) :=
-  (convectiveL μ).bilinearComp ((convolutionL ρ).comp (Submodule.subtypeL _))
+  (convectiveL μ).bilinearComp ((lerayVelocityL ρ).comp (Submodule.subtypeL _))
     (Submodule.subtypeL _)
 
-private theorem lerayConvectiveL_apply_apply (ρ : Lp ℝ 2 μ)
+/-- Leray's regularized convective term is the convective functional of the mollified velocity
+`ρ ⋆ u`, so it is the divergence of the matrix field `w ⊗ (ρ ⋆ u)`
+(`TauCeti.SolenoidalW1p.convectiveL_apply_apply`). -/
+theorem lerayConvectiveL_apply_apply (ρ : Lp ℝ 2 μ)
     (u w : (solenoidalLp E 2 μ).toSubmodule) :
-    lerayConvectiveL ρ u w = convectiveL μ (convolutionL ρ u) w :=
+    lerayConvectiveL ρ u w = convectiveL μ (lerayVelocityL ρ u) w :=
   (rfl)
 
 /-- Leray's regularized convective term sends `v ∈ H¹_σ(E)` to `-∫ ⟪w, ((ρ ⋆ u) · ∇) v⟫`, where
@@ -126,7 +138,7 @@ theorem lerayConvectiveL_apply_apply_apply (ρ : Lp ℝ 2 μ) (u w : (solenoidal
   rw [lerayConvectiveL_apply_apply, convectiveL_apply_apply_apply]
   congr 1
   refine integral_congr_ae ?_
-  filter_upwards [coeFn_convolutionL ρ (u : Lp E 2 μ)] with x hx
+  filter_upwards [coeFn_lerayVelocityL ρ (u : Lp E 2 μ)] with x hx
   rw [hx]
 
 /-- **Leray's regularized convective term is bounded:**
@@ -138,7 +150,7 @@ theorem norm_lerayConvectiveL_apply_apply_le (ρ : Lp ℝ 2 μ)
   refine (norm_convectiveL_apply_le _ _).trans ?_
   rw [← Submodule.norm_coe w, ← Submodule.norm_coe u]
   gcongr
-  exact norm_convolutionL_apply_le ρ u
+  exact norm_lerayVelocityL_apply_le ρ u
 
 /-- **Leray's regularized nonlinearity is Lipschitz on bounded sets:** on the ball of radius `r` in
 `L²_σ(E)`, `u ↦ ℙ ((ρ ⋆ u) · ∇) u` is Lipschitz with constant `2 r ‖ρ‖₂`. -/
@@ -163,7 +175,7 @@ theorem lerayConvectiveL_apply_toLpL_apply_self (ρ : Lp ℝ 2 μ)
     (u : (solenoidalLp E 2 μ).toSubmodule) (v : SolenoidalW1p E 2 μ) :
     lerayConvectiveL ρ u (toLpL E 2 μ v) v = 0 := by
   rw [lerayConvectiveL_apply_apply]
-  exact convectiveL_apply_toLpL_apply_self (convolutionL_mem_solenoidalLp ρ u.property) v
+  exact convectiveL_apply_toLpL_apply_self (lerayVelocityL_mem_solenoidalLp ρ u.property) v
 
 end SolenoidalW1p
 

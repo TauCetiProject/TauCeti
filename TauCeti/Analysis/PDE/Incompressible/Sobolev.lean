@@ -214,6 +214,12 @@ theorem norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq (u : SolenoidalW1p E p 
     coe_toLpL_apply, WeakDerivStep.norm_topBaseL, weakFDerivL_apply,
     WeakDerivStep.norm_topWeakFDerivL, ContinuousLinearMap.id_apply]
 
+/-- The weak derivative of a field of `W^{1,p}_σ(E)` has `Lᵖ` norm at most the norm of the field. -/
+theorem norm_weakFDerivL_apply_le (u : SolenoidalW1p E p μ) : ‖weakFDerivL E p μ u‖ ≤ ‖u‖ := by
+  refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+  rw [norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq u]
+  exact le_add_of_nonneg_left (sq_nonneg _)
+
 /-- In the Gelfand triple `H¹_σ(E) ↪ L²_σ(E) ↪ (H¹_σ(E))*`, a field `u ∈ L²_σ(E)` acts on
 `v ∈ H¹_σ(E)` by `∫ ⟪u, v⟫`. -/
 theorem gelfandDual_toLpL_apply

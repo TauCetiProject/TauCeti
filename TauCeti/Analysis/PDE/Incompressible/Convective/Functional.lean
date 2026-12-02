@@ -90,12 +90,8 @@ theorem norm_convectiveL_apply_le (a : Lp E ∞ μ) (b : Lp E 2 μ) :
   set G := (ContinuousLinearMap.id ℝ (E →L[ℝ] E)).holderL μ 2 ∞ 2 (weakFDerivL E 2 μ v) a
   have hG : ‖G‖ ≤ ‖v‖ * ‖a‖ := by
     refine ((ContinuousLinearMap.id ℝ (E →L[ℝ] E)).norm_holder_apply_apply_le _ _).trans ?_
-    have hv : ‖weakFDerivL E 2 μ v‖ ≤ ‖v‖ := by
-      refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
-      rw [norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq v]
-      exact le_add_of_nonneg_left (sq_nonneg _)
     calc _ ≤ 1 * ‖weakFDerivL E 2 μ v‖ * ‖a‖ := by gcongr; exact norm_id_le
-      _ ≤ ‖v‖ * ‖a‖ := by rw [one_mul]; gcongr
+      _ ≤ ‖v‖ * ‖a‖ := by rw [one_mul]; gcongr; exact norm_weakFDerivL_apply_le v
   have hform : convectiveL μ a b v = -⟪b, G⟫_ℝ := by
     rw [convectiveL_apply_apply_apply, L2.inner_def]
     have hG : (G : E → E) =ᵐ[μ] fun x ↦ weakFDerivL E 2 μ v x (a x) :=
