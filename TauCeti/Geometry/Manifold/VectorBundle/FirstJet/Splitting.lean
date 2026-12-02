@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Connection
+public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Sequence
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Prod
 
@@ -24,18 +25,15 @@ and maps between the first-jet bundle and the direct sum `V ⊕ Hom(TM, V)`, whe
 the pair of a value and a covariant derivative.
 
 * **Coordinates.** In the first-jet chart at `x₀`, a first jet over `y` is a pair `(w, A)`: a value
-  and a chart derivative. Its value, read in the trivialization of `V` at `x₀`, is `w`
-  (`TauCeti.FirstJetBundle.trivializationAt_value`), and its covariant derivative, read in the
-  trivializations of `TM` and `V` at `x₀`, is `A + Γ_y w`
-  (`TauCeti.FirstJetBundle.inCoordinates_covariantDerivative`), with `Γ` the Christoffel map of
-  `∇` in these trivializations (`TauCeti.Manifold.bundleChristoffelMap`). The jet is the first
-  jet of the section which reads `z ↦ w + A (z - φ y)` in the chart `φ` and the trivialization at
-  `x₀`, and the coordinate formula for `∇` on such sections gives `A + Γ_y w`.
-* **Smoothness.** The projection `J¹V → V` and the inclusion `Hom(TM, V) → J¹V` are smooth maps
-  of total spaces (`TauCeti.FirstJetBundle.contMDiff_totalSpace_value`,
-  `TauCeti.FirstJetBundle.contMDiff_totalSpace_ofDeriv`), with no connection: in the first-jet
-  chart at `x₀` they read `(w, A) ↦ w` and `L ↦ (0, L)`
-  (`TauCeti.FirstJetBundle.trivializationAt_ofDeriv`). For a covariant derivative `∇` which is
+  and a chart derivative. Read in the trivializations of `TM` and `V` at `x₀`, its covariant
+  derivative is `A + Γ_y w` (`TauCeti.FirstJetBundle.inCoordinates_covariantDerivative`), with `Γ`
+  the Christoffel map of `∇` in these trivializations (`TauCeti.Manifold.bundleChristoffelMap`).
+  The jet is the first jet of the section which reads `z ↦ w + A (z - φ y)` in the chart `φ` and
+  the trivialization at `x₀` (`TauCeti.FirstJetBundle.jet_affineSection`), and the coordinate
+  formula for `∇` on such sections gives `A + Γ_y w`.
+* **Smoothness.** The projection `J¹V → V` and the inclusion `Hom(TM, V) → J¹V` are smooth with no
+  connection (`TauCeti.FirstJetBundle.contMDiff_totalSpace_value`,
+  `TauCeti.FirstJetBundle.contMDiff_totalSpace_ofDeriv`). For a covariant derivative `∇` which is
   `C^n` over the base set of every preferred trivialization of `V`, the map `J¹V → Hom(TM, V)`,
   `j ↦ ∇ j`, is `C^n` (`TauCeti.FirstJetBundle.contMDiff_totalSpace_covariantDerivative`),
   since `Γ` is `C^n` (`TauCeti.Manifold.contMDiffOn_bundleChristoffelMap`). For a `C^n`
@@ -79,78 +77,9 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 section Coordinates
 
 variable [IsManifold I 1 M] [ContMDiffVectorBundle 1 F V I]
-
-/-- In the trivialization of `V` at `x₀`, the value of a first jet over a point `y` of the
-first-jet chart domain at `x₀` is the value coordinate of the jet in the first-jet chart at
-`x₀`. -/
-theorem trivializationAt_value {x₀ y : M} (hy : y ∈ baseSet (H := H) F V x₀)
-    (j : FirstJetBundle I F V y) :
-    (trivializationAt F V x₀ ⟨y, value I F y j⟩).2 =
-      (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x₀ ⟨y, j⟩).2.1 := by
-  rw [trivializationAt_apply_snd, congrArg Prod.fst (coordChange_apply I F V y x₀ y j),
-    value_apply, Trivialization.coordChangeL_apply _ _
-      ⟨mem_baseSet_trivializationAt F V y, ((mem_baseSet_iff F V).1 hy).1⟩]
-
-/-- In the first-jet chart at `x₀`, the first jet `ofDeriv L` of a homomorphism
-`L : T_y M → V_y`, over a point `y` of the first-jet chart domain at `x₀`, has value coordinate
-zero and derivative coordinate `L` read in the trivializations of `TM` and `V` at `x₀`. -/
-theorem trivializationAt_ofDeriv [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul 𝕜 (V x)]
-    {x₀ y : M} (hy : y ∈ baseSet (H := H) F V x₀)
-    (L : TangentSpace I y →L[𝕜] V y) :
-    (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x₀ ⟨y, ofDeriv I F y L⟩).2 =
-      (0, ContinuousLinearMap.inCoordinates E (TangentSpace I) F V x₀ y x₀ y L) := by
-  rw [trivializationAt_apply_snd, coordChange_ofDeriv I F hy, ContinuousLinearMap.inCoordinates,
-    TangentBundle.symmL_trivializationAt_eq_core ((mem_baseSet_iff F V).1 hy).2]
-
-variable (I) in
-/-- The section of `V` which reads, in the chart `φ` and the trivialization at `x₀`, as the affine
-map `z ↦ w + A (z - φ y)`. Its first jet at `y` has coordinates `(w, A)` at `x₀`. -/
-private def affineSection (x₀ y : M) (w : F) (A : E →L[𝕜] F) (z : M) : V z :=
-  (trivializationAt F V x₀).symm z (w + A (extChartAt I x₀ z - extChartAt I x₀ y))
-
-omit [∀ x, Module 𝕜 (V x)] [VectorBundle 𝕜 F V] [IsManifold I 1 M]
-  [ContMDiffVectorBundle 1 F V I] in
-/-- Near a point of the first-jet chart domain at `x₀`, the affine section reads, in the
-trivialization at `x₀`, as the affine map composed with the chart. -/
-private theorem eventually_trivializationAt_affineSection {x₀ y : M}
-    (hy : y ∈ baseSet (H := H) F V x₀) (w : F) (A : E →L[𝕜] F) :
-    ∀ᶠ z in 𝓝 y, (trivializationAt F V x₀ ⟨z, affineSection (V := V) I x₀ y w A z⟩).2 =
-      w + A (extChartAt I x₀ z - extChartAt I x₀ y) :=
-  eventually_of_mem ((trivializationAt F V x₀).open_baseSet.mem_nhds ((mem_baseSet_iff F V).1 hy).1)
-    fun _ hz ↦ congrArg Prod.snd ((trivializationAt F V x₀).apply_mk_symm hz _)
-
-private theorem mdifferentiableAt_affineSection {x₀ y : M} (hy : y ∈ baseSet (H := H) F V x₀)
-    (w : F) (A : E →L[𝕜] F) :
-    MDifferentiableAt I (I.prod 𝓘(𝕜, F))
-      (fun z ↦ TotalSpace.mk' F z (affineSection (V := V) I x₀ y w A z)) y := by
-  have hy' := (mem_baseSet_iff F V).1 hy
-  rw [(trivializationAt F V x₀).mdifferentiableAt_section_iff I _ hy'.1]
-  have ha : MDifferentiableAt I 𝓘(𝕜, F)
-      (fun z ↦ w + A (extChartAt I x₀ z - extChartAt I x₀ y)) y :=
-    mdifferentiableAt_const.add (A.mdifferentiableAt.comp y
-      ((mdifferentiableAt_extChartAt (by simpa using hy'.2)).sub mdifferentiableAt_const))
-  exact ha.congr_of_eventuallyEq (eventually_trivializationAt_affineSection hy w A)
-
-/-- Every first jet over a point `y` of the first-jet chart domain at `x₀` is the first jet of the
-affine section with its coordinates at `x₀`. -/
-private theorem jet_affineSection {x₀ y : M} (hy : y ∈ baseSet (H := H) F V x₀)
-    (j : FirstJetBundle I F V y) :
-    jet I F (affineSection I x₀ y
-      (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x₀ ⟨y, j⟩).2.1
-      (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x₀ ⟨y, j⟩).2.2) y = j := by
-  -- The base set of the first-jet chart at `x₀` is the first-jet chart domain at `x₀`.
-  have hyJ : y ∈ (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) x₀).baseSet := by
-    rw [VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def,
-      ← VectorBundleCore.baseSet_at, firstJetBundleCore_baseSet, firstJetBundleCore_indexAt]
-    exact hy
-  rw [← Trivialization.symm_apply_apply_mk _ hyJ (jet I F _ y),
-    trivializationAt_jet_of_eventuallyEq I F hy (eventually_trivializationAt_affineSection hy _ _),
-    Trivialization.symm_apply_apply_mk _ hyJ]
-
-variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F] [∀ x, IsTopologicalAddGroup (V x)]
+  [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F] [∀ x, IsTopologicalAddGroup (V x)]
   [∀ x, ContinuousSMul 𝕜 (V x)]
-
-variable {cov : (Π x : M, V x) → (Π x : M, TangentSpace I x →L[𝕜] V x)}
+  {cov : (Π x : M, V x) → (Π x : M, TangentSpace I x →L[𝕜] V x)}
 
 /-- **The covariant derivative of a first jet in coordinates.** Let `y` lie in the first-jet chart
 domain at `x₀`, and let `(w, A)` be the coordinates there of a first jet `j` over `y`. Read in the
@@ -173,22 +102,22 @@ theorem inCoordinates_covariantDerivative (hcov : IsCovariantDerivativeOn F cov)
   -- The jet `j` is the first jet of the affine section with coordinates `(w, A)`, which is
   -- `e.symm z (g z)` for `g = a ∘ φ` and the affine map `a z = w + A (z - φ y)`.
   set a : E → F := fun z ↦ w + A (z - extChartAt I x₀ y)
-  have ha : HasFDerivAt a A (extChartAt I x₀ y) := by
-    have h := (A.hasFDerivAt.comp (extChartAt I x₀ y)
-      (hasFDerivAt_sub_const (extChartAt I x₀ y))).const_add w
-    rwa [ContinuousLinearMap.comp_id] at h
+  have ha : HasFDerivAt a A (extChartAt I x₀ y) :=
+    (hasFDerivAt_const_add_iff w).2 ((hasFDerivAt_comp_sub _).2 A.hasFDerivAt)
   have hφ : MDifferentiableAt I 𝓘(𝕜, E) (extChartAt I x₀) y :=
     mdifferentiableAt_extChartAt (by simpa using hy'.2)
   have hg : MDifferentiableAt I 𝓘(𝕜, F) (a ∘ extChartAt I x₀) y :=
     ha.differentiableAt.mdifferentiableAt.comp y hφ
-  rw [← jet_affineSection hy j, covariantDerivative_jet hcov (mem_univ y)
-    (mdifferentiableAt_affineSection hy w A)]
+  rw [← jet_affineSection I F hy j, covariantDerivative_jet hcov (mem_univ y)
+    (mdifferentiableAt_of_eventuallyEq I F hy
+      (eventually_trivializationAt_affineSection I F hy w A))]
   refine ContinuousLinearMap.ext fun u ↦ ?_
   rw [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_apply, Trivialization.symmL_apply _ hyT]
   -- The affine section is `e.symm z (g z)` by definition.
-  have hs : affineSection (V := V) I x₀ y w A =
-      fun z ↦ (trivializationAt F V x₀).symm z ((a ∘ extChartAt I x₀) z) := (rfl)
+  have hs : affineSection I F (V := V) x₀ y w A =
+      fun z ↦ (trivializationAt F V x₀).symm z ((a ∘ extChartAt I x₀) z) :=
+    funext (affineSection_apply I F x₀ y w A)
   -- The derivative of the chart at `x₀` inverts the trivialization of `TM` at `x₀`.
   have hu : mfderiv I 𝓘(𝕜, E) (extChartAt I x₀) y
       ((trivializationAt E (TangentSpace I) x₀).symm y u) = u := by
@@ -201,9 +130,10 @@ theorem inCoordinates_covariantDerivative (hcov : IsCovariantDerivativeOn F cov)
     Trivialization.continuousLinearMapAt_symmL (R := 𝕜) _ hy'.1,
     mvfderiv_comp_apply y ha.differentiableAt.mdifferentiableAt hφ, hu, mvfderiv_eq_fderiv,
     ha.fderiv]
-  -- `NormedSpace.fromTangentSpace` is the identity of `E`.
   simp only [a, Function.comp_apply, sub_self, map_zero, add_zero, add_apply]
-  rfl
+  -- `NormedSpace.fromTangentSpace` is the identity of `E`.
+  exact congrArg (· + _)
+    (congrArg A (NormedSpace.fromTangentSpace_apply (𝕜 := 𝕜) (extChartAt I x₀ y) u))
 
 end Coordinates
 
@@ -211,59 +141,7 @@ section Smooth
 
 variable [IsManifold I 1 M] [ContMDiffVectorBundle 1 F V I] {n : ℕ∞ω}
   {cov : (Π x : M, V x) → (Π x : M, TangentSpace I x →L[𝕜] V x)}
-
-/-- The first-jet chart domain at the base point of a first jet is a neighbourhood of it in the
-total space of `J¹V`. -/
-private theorem eventually_proj_mem_baseSet
-    (p₀ : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V)) :
-    ∀ᶠ p in 𝓝 p₀, p.proj ∈ baseSet (H := H) F V p₀.proj :=
-  (FiberBundle.continuous_proj (F × (E →L[𝕜] F))
-    (FirstJetBundle I F V)).continuousAt.preimage_mem_nhds
-      ((isOpen_baseSet F V p₀.proj).mem_nhds (mem_baseSet_self F V p₀.proj))
-
-/-- The coordinates of first jets in the first-jet chart at the base point of `p₀` are smooth at
-`p₀`. -/
-private theorem contMDiffAt_trivializationAt_snd
-    (p₀ : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V)) :
-    ContMDiffAt (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) 𝓘(𝕜, F × (E →L[𝕜] F)) n
-      (fun p ↦ (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) p₀.proj p).2) p₀ :=
-  (contMDiffAt_totalSpace_iff.1 contMDiffAt_id).2
-
-/-- **The projection `J¹V → V` is smooth**: the value of first jets is a `C^n` map of total
-spaces, for every `n`. -/
-theorem contMDiff_totalSpace_value :
-    ContMDiff (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) (I.prod 𝓘(𝕜, F)) n
-      (fun p : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V) ↦
-        TotalSpace.mk' F p.proj (value I F p.proj p.snd)) := by
-  intro p₀
-  rw [contMDiffAt_totalSpace_iff]
-  refine ⟨contMDiffAt_proj _, ?_⟩
-  refine ((ContinuousLinearMap.fst 𝕜 F (E →L[𝕜] F)).contMDiff.contMDiffAt.comp p₀
-    (contMDiffAt_trivializationAt_snd p₀)).congr_of_eventuallyEq ?_
-  filter_upwards [eventually_proj_mem_baseSet p₀] with p hp
-  exact trivializationAt_value hp p.snd
-
-/-- **The inclusion `Hom(TM, V) → J¹V` is smooth**: the first jets `ofDeriv L` of homomorphisms
-form a `C^n` map of total spaces, for every `n`. -/
-theorem contMDiff_totalSpace_ofDeriv [∀ x, IsTopologicalAddGroup (V x)]
-    [∀ x, ContinuousSMul 𝕜 (V x)] :
-    ContMDiff (I.prod 𝓘(𝕜, E →L[𝕜] F)) (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) n
-      (fun q : TotalSpace (E →L[𝕜] F) (fun x ↦ TangentSpace I x →L[𝕜] V x) ↦
-        TotalSpace.mk' (F × (E →L[𝕜] F)) (E := FirstJetBundle I F V) q.proj
-          (ofDeriv I F q.proj q.snd)) := by
-  intro q₀
-  rw [contMDiffAt_totalSpace_iff]
-  refine ⟨contMDiffAt_proj _, ?_⟩
-  -- The homomorphisms read in the trivializations of `TM` and `V` at the base point of `q₀`.
-  have hL := ((contMDiffAt_hom_bundle _).1
-    (contMDiffAt_id (I := I.prod 𝓘(𝕜, E →L[𝕜] F)) (x := q₀) (n := n))).2
-  refine ((contMDiffAt_const (c := (0 : F))).prodMk_space hL).congr_of_eventuallyEq ?_
-  filter_upwards [(FiberBundle.continuous_proj (E →L[𝕜] F)
-    (fun x ↦ TangentSpace I x →L[𝕜] V x)).continuousAt.preimage_mem_nhds
-      ((isOpen_baseSet (H := H) F V q₀.proj).mem_nhds (mem_baseSet_self F V q₀.proj))] with q hq
-  exact trivializationAt_ofDeriv hq q.snd
-
-variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F] [∀ x, IsTopologicalAddGroup (V x)]
+  [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F] [∀ x, IsTopologicalAddGroup (V x)]
   [∀ x, ContinuousSMul 𝕜 (V x)]
 
 /-- **The covariant derivative of first jets is smooth.** For a covariant derivative `∇` on `V`
@@ -287,14 +165,16 @@ theorem contMDiff_totalSpace_covariantDerivative (hcov : IsCovariantDerivativeOn
       (((trivializationAt F V p₀.proj).open_baseSet.inter
         (trivializationAt E (TangentSpace I) p₀.proj).open_baseSet).mem_nhds
         ⟨hp₀.1, by rw [TangentBundle.trivializationAt_baseSet]; exact hp₀.2⟩)
-  have hJ := contMDiffAt_trivializationAt_snd (n := n) p₀
+  -- The coordinates of first jets in the first-jet chart at the base point of `p₀`.
+  have hJ := (contMDiffAt_totalSpace_iff.1
+    (contMDiffAt_id (I := I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) (n := n) (x := p₀))).2
   rw [contMDiffAt_hom_bundle]
   refine ⟨contMDiffAt_proj _, ?_⟩
   refine (((ContinuousLinearMap.snd 𝕜 F (E →L[𝕜] F)).contMDiff.contMDiffAt.comp p₀ hJ).add
     ((hΓ.comp p₀ (contMDiffAt_proj _)).clm_apply
       ((ContinuousLinearMap.fst 𝕜 F (E →L[𝕜] F)).contMDiff.contMDiffAt.comp p₀
         hJ))).congr_of_eventuallyEq ?_
-  filter_upwards [eventually_proj_mem_baseSet p₀] with p hp
+  filter_upwards [eventually_proj_mem_baseSet (H := H) F V p₀] with p hp
   exact inCoordinates_covariantDerivative hcov hp p.snd
 
 end Smooth
