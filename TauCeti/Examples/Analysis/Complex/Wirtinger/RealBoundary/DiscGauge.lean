@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Wirtinger.RealBoundary.DiscGauge
+public import TauCeti.Analysis.Sobolev.LipschitzDomain.Examples.Disc
 public import TauCeti.Analysis.Sobolev.W1p.Infinity
 
 /-!
@@ -33,10 +34,10 @@ local instance : Fact (1 ≤ (2 : ℝ≥0∞)) := ⟨by norm_num⟩
 example : ∃ u : RealTracePair 1, u ≠ 0 ∧ Solves 1 u ∧
     (pairValue u =ᵐ[volume.restrict (unitBallOpens ℂ : Set ℂ)]
       fun z : ℂ ↦ (Real.exp (-2 * 1 * z.re) : ℂ)) ∧
-    W1p.unitDiscFrontierTraceL (by norm_num : (1 : ℝ≥0∞) ≠ ⊤) u.2.val = 0 := by
+    W1p.complexUnitDiscFrontierTraceL (by norm_num : (1 : ℝ≥0∞) ≠ ⊤) u.2.val = 0 := by
   obtain ⟨u, hu, hs, hv⟩ := exists_nonzero_solves (p := 1) 1
   exact ⟨u, hu, hs, hv,
-    (W1p.mem_w1p0Submodule_iff_unitDiscFrontierTraceL_eq_zero _ u.2.val).1 u.2.property⟩
+    (W1p.mem_w1p0Submodule_iff_complexUnitDiscFrontierTraceL_eq_zero _ u.2.val).1 u.2.property⟩
 
 /-- For `t ≠ 0` the constant section one is not a solution: its conjugate derivative is `0`,
 not `-t`. -/

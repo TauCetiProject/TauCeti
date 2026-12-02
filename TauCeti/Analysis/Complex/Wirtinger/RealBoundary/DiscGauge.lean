@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Wirtinger.Weak
 public import TauCeti.Analysis.Normed.Module.Ball.Measure
-public import TauCeti.Analysis.Sobolev.LipschitzDomain.Examples.Disc
+public import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Analysis.Complex.Wirtinger.CompactPerturbationExamples
 import TauCeti.Analysis.Complex.Wirtinger.Weyl
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
@@ -19,7 +19,7 @@ This file studies complex functions on the unit disc `D = unitBallOpens ℂ` bui
 real `W^{1,p}` components (`RealTracePair p`), the imaginary one in the zero-boundary submodule
 `W^{1,p}_0(D)`, the Sobolev closure of compactly supported smooth functions. At finite exponents
 this submodule is the kernel of the unit-circle trace
-(`TauCeti.W1p.mem_w1p0Submodule_iff_unitDiscFrontierTraceL_eq_zero`). At exponent infinity
+(`TauCeti.W1p.mem_w1p0Submodule_iff_complexUnitDiscFrontierTraceL_eq_zero`). At exponent infinity
 it is strictly smaller than the class of Sobolev functions whose continuous representatives vanish
 on the circle.
 
