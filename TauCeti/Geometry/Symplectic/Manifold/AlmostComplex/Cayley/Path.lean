@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Geometry.Symplectic.Cayley.Smooth
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Cayley
 import TauCeti.Topology.VectorBundle.Coordinates
 
 /-!
@@ -96,61 +97,6 @@ open Bundle Real
 open scoped Manifold ContDiff
 
 noncomputable section
-
-open TauCeti in
-/-- The Cayley path formula applied to two tangent endomorphism sections along a smooth base
-map is smooth at a point whenever both inverse denominators are units there. Only pointwise
-smoothness and invertibility are needed; no compatibility assumptions away from the point are
-required. -/
-theorem ContMDiffAt.cayleyPathFormula_hom_bundle
-    {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-    {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
-    {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
-    {f : P → M} {b : P → ℝ}
-    {A B : (q : P) → TangentSpace I (f q) →L[ℝ] TangentSpace I (f q)} {q₀ : P}
-    (hf : ContMDiffAt IP I ∞ f q₀) (hb : ContMDiffAt IP 𝓘(ℝ) ∞ b q₀)
-    (hA : ContMDiffAt IP (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
-      (fun q ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (f q) (A q)) q₀)
-    (hB : ContMDiffAt IP (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
-      (fun q ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (f q) (B q)) q₀)
-    (hu₁ : IsUnit (1 - A q₀ * B q₀))
-    (hu₂ : IsUnit (1 - b q₀ • cayleyFormula (A q₀) (B q₀))) :
-    ContMDiffAt IP (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
-      (fun q ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (f q)
-        (cayleyPathFormula (b q) (A q) (B q))) q₀ := by
-  rw [contMDiffAt_hom_bundle]
-  refine ⟨hf, ?_⟩
-  let e := trivializationAt E (TangentSpace I) (f q₀)
-  let coord : (x : M) → (TangentSpace I x →L[ℝ] TangentSpace I x) → E →L[ℝ] E :=
-    fun x C ↦ ContinuousLinearMap.inCoordinates E (TangentSpace I) E (TangentSpace I)
-      (f q₀) x (f q₀) x C
-  have hconj {x : M} (hx : x ∈ e.baseSet) (C : TangentSpace I x →L[ℝ] TangentSpace I x) :
-      coord x C = (e.continuousLinearEquivAt ℝ x hx).conjContinuousAlgEquiv C :=
-    ContinuousLinearMap.inCoordinates_eq_conjContinuousAlgEquiv hx C
-  have hx₀ : f q₀ ∈ e.baseSet := mem_baseSet_trivializationAt E (TangentSpace I) (f q₀)
-  have hinner : ContMDiffAt IP 𝓘(ℝ, ℝ × (E →L[ℝ] E) × (E →L[ℝ] E)) ∞
-      (fun q ↦ (b q, coord (f q) (A q), coord (f q) (B q))) q₀ :=
-    hb.prodMk_space (((contMDiffAt_hom_bundle _).1 hA).2.prodMk_space
-      ((contMDiffAt_hom_bundle _).1 hB).2)
-  let φ := (e.continuousLinearEquivAt ℝ (f q₀) hx₀).conjContinuousAlgEquiv
-  have hu₁' : IsUnit (1 - coord (f q₀) (A q₀) * coord (f q₀) (B q₀)) := by
-    rw [hconj hx₀, hconj hx₀, ← map_mul, ← map_one φ, ← map_sub]
-    exact hu₁.map φ
-  have hu₂' : IsUnit (1 - b q₀ •
-      cayleyFormula (coord (f q₀) (A q₀)) (coord (f q₀) (B q₀))) := by
-    rw [hconj hx₀, hconj hx₀, ← map_cayleyFormula, ← map_smul, ← map_one φ, ← map_sub]
-    exact hu₂.map φ
-  refine ((contDiffAt_cayleyPathFormula hu₁' hu₂').comp_contMDiffAt
-    (f := fun q ↦ (b q, coord (f q) (A q), coord (f q) (B q)))
-    hinner).congr_of_eventuallyEq ?_
-  filter_upwards [hf.continuousAt.preimage_mem_nhds (e.open_baseSet.mem_nhds hx₀)] with q hq
-  rw [Function.comp_apply, hconj hq, hconj hq]
-  exact (hconj hq _).trans (map_cayleyPathFormula _ _ _ _)
 
 namespace TauCeti
 
