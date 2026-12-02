@@ -61,7 +61,9 @@ positive root is a nonnegative integer combination of the simple coroots.
 * `TauCeti.bijOn_reflectionPerm_posRoots_diff_singleton` says a simple reflection permutes the
   positive roots other than its own simple root, and
   `TauCeti.sum_posRootsFinset_erase_comp_reflectionPerm` is the resulting reindexing rule for sums
-  over those roots. For a simple root `αᵢ`, a positive root `γ ≠ αᵢ` and `n > 0`,
+  over those roots; `TauCeti.reflectionPerm_mem_negRoots_diff_singleton_iff` says it also preserves
+  the negative roots other than the negative of its simple root. For a simple root `αᵢ`, a
+  positive root `γ ≠ αᵢ` and `n > 0`,
   `TauCeti.mem_posRoots_of_root_eq_nsmul_reflectionPerm_self_add` and
   `TauCeti.ne_of_root_eq_nsmul_reflectionPerm_self_add` say a root `m(-αᵢ) + nγ` is positive and
   different from `αᵢ`, when `-αᵢ` and `γ` are linearly independent.
@@ -917,6 +919,20 @@ lemma reflectionPerm_mem_posRoots_diff_singleton_iff {i : ι} (hi : i ∈ b.supp
       by simpa using reflectionPerm_ne_of_mem_posRoots P b hi hkpos⟩
   refine ⟨fun h ↦ ?_, key j⟩
   simpa only [P.reflectionPerm_self i j] using key _ h
+
+/-- A simple reflection preserves the set of negative roots other than the negative of its own
+simple root: `sᵢ` commutes with negation, and negation exchanges these roots with the positive
+roots other than `αᵢ`. -/
+lemma reflectionPerm_mem_negRoots_diff_singleton_iff {i : ι} (hi : i ∈ b.support) (j : ι) :
+    P.reflectionPerm i j ∈ negRoots P b \ {P.reflectionPerm i i} ↔
+      j ∈ negRoots P b \ {P.reflectionPerm i i} := by
+  have hneg : P.reflectionPerm (P.reflectionPerm i j) (P.reflectionPerm i j) =
+      P.reflectionPerm i (P.reflectionPerm j j) :=
+    P.root.injective (by
+      simp only [RootPairing.root_reflectionPerm_self, RootPairing.root_reflectionPerm, map_neg])
+  rw [← reflectionPerm_self_mem_posRoots_diff_singleton_iff, hneg,
+    reflectionPerm_mem_posRoots_diff_singleton_iff P b hi,
+    reflectionPerm_self_mem_posRoots_diff_singleton_iff]
 
 variable {P b} in
 /-- A root `m(-αᵢ) + nγ`, for a simple root `αᵢ`, a positive root `γ ≠ αᵢ` and `n > 0`, is positive

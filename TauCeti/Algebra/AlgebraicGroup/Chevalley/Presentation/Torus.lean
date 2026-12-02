@@ -115,21 +115,26 @@ theorem steinbergCoroot_eq_mul_steinbergWeylElement_neg_one (γ : Fin t.numRoots
       t.steinbergWeylElement ht A γ s * t.steinbergWeylElement ht A γ (-1) := by
   rw [steinbergCoroot_apply, steinbergWeylElement_inv]
 
+/-- Conjugation by a coroot word is conjugation by `W_γ(-1)` followed by conjugation by `W_γ(s)`:
+`H_γ(s) x H_γ(s)⁻¹ = W_γ(s) (W_γ(-1) x W_γ(-1)⁻¹) W_γ(s)⁻¹`. -/
+theorem steinbergCoroot_mul_mul_inv (γ : Fin t.numRoots) (s : Aˣ)
+    (x : PresentedGroup (t.steinbergRelators ht A)) :
+    t.steinbergCoroot ht A γ s * x * (t.steinbergCoroot ht A γ s)⁻¹ =
+      t.steinbergWeylElement ht A γ s *
+        (t.steinbergWeylElement ht A γ (-1) * x * (t.steinbergWeylElement ht A γ (-1))⁻¹) *
+        (t.steinbergWeylElement ht A γ s)⁻¹ := by
+  rw [steinbergCoroot_eq_mul_steinbergWeylElement_neg_one]
+  group
+
 /-- **The rank-one action of a coroot word on its own root**:
 `H_γ(s) X_γ(u) H_γ(s)⁻¹ = X_γ(s² u)`, from the rank-one relations alone. -/
 theorem steinbergCoroot_conj_steinbergRootSubgroup_self (γ : Fin t.numRoots) (s : Aˣ) (u : A) :
     t.steinbergCoroot ht A γ s * t.steinbergRootSubgroup ht A γ (ofAdd u) *
         (t.steinbergCoroot ht A γ s)⁻¹ =
       t.steinbergRootSubgroup ht A γ (ofAdd ((s : A) ^ 2 * u)) := by
-  have h := steinbergWeylElement_conj_steinbergRootSubgroup_self t ht A γ (-1) u
-  calc _ = t.steinbergWeylElement ht A γ s *
-          (t.steinbergWeylElement ht A γ (-1) * t.steinbergRootSubgroup ht A γ (ofAdd u) *
-            (t.steinbergWeylElement ht A γ (-1))⁻¹) * (t.steinbergWeylElement ht A γ s)⁻¹ := by
-        rw [steinbergCoroot_eq_mul_steinbergWeylElement_neg_one]
-        group
-    _ = _ := by
-        rw [h, steinbergWeylElement_conj_steinbergRootSubgroup_reflectionPerm_self]
-        simp
+  rw [steinbergCoroot_mul_mul_inv, steinbergWeylElement_conj_steinbergRootSubgroup_self,
+    steinbergWeylElement_conj_steinbergRootSubgroup_reflectionPerm_self]
+  simp
 
 /-- **The rank-one action of a coroot word on the opposite root**:
 `H_γ(s) X_{-γ}(u) H_γ(s)⁻¹ = X_{-γ}(s⁻² u)`, from the rank-one relations alone. -/
@@ -140,17 +145,10 @@ theorem steinbergCoroot_conj_steinbergRootSubgroup_reflectionPerm_self (γ : Fin
           (ofAdd u) * (t.steinbergCoroot ht A γ s)⁻¹ =
       t.steinbergRootSubgroup ht A ((t.simplyConnectedRootDatum ht).reflectionPerm γ γ)
         (ofAdd (((s⁻¹ : Aˣ) : A) ^ 2 * u)) := by
-  have h := steinbergWeylElement_conj_steinbergRootSubgroup_reflectionPerm_self t ht A γ (-1) u
-  calc _ = t.steinbergWeylElement ht A γ s *
-          (t.steinbergWeylElement ht A γ (-1) *
-            t.steinbergRootSubgroup ht A ((t.simplyConnectedRootDatum ht).reflectionPerm γ γ)
-              (ofAdd u) * (t.steinbergWeylElement ht A γ (-1))⁻¹) *
-          (t.steinbergWeylElement ht A γ s)⁻¹ := by
-        rw [steinbergCoroot_eq_mul_steinbergWeylElement_neg_one]
-        group
-    _ = _ := by
-        rw [h, steinbergWeylElement_conj_steinbergRootSubgroup_self]
-        simp
+  rw [steinbergCoroot_mul_mul_inv,
+    steinbergWeylElement_conj_steinbergRootSubgroup_reflectionPerm_self,
+    steinbergWeylElement_conj_steinbergRootSubgroup_self]
+  simp
 
 /-! ## The action of the simple coroot words on the root generators -/
 
@@ -175,28 +173,12 @@ theorem steinbergCoroot_simpleIndex_conj_steinbergRootSubgroup (i : Fin t.rank)
       RootPairing.pairing_reflectionPerm_self_left, RootPairing.pairing_same]
     simp
   -- At the other roots, transport the formula from `G_sc(t)`.
-  have hG := (t.scChevalleyDatum ht).corootPoints_conj_rootSubgroupPoints (t.simpleIndex ht i) A
-    γ s u
-  rw [← ChevalleyDatum.steinbergLift_steinbergCoroot] at hG
-  have hW (K : Subgroup (PresentedGroup (t.steinbergRelators ht A)))
-      (hK : ∀ s', t.steinbergWeylElement ht A (t.simpleIndex ht i) s' ∈
-        Subgroup.normalizer (K : Set _)) :
-      t.steinbergCoroot ht A (t.simpleIndex ht i) s ∈ Subgroup.normalizer (K : Set _) := by
-    rw [steinbergCoroot_apply]
-    exact mul_mem (hK s) (inv_mem (hK 1))
-  rcases mem_posRoots_or_mem_negRoots (t.rationalRootSystem ht) (t.rationalBase ht) γ with hγ | hγ
-  · exact conj_steinbergRootSubgroup_of_mem_normalizer
-      (steinbergPuncturedPositiveSubgroup_le_steinbergPositiveSubgroup t ht A i)
-      (injOn_steinbergLift_steinbergPositiveSubgroup A)
-      (hW _ (steinbergWeylElement_simpleIndex_mem_normalizer_steinbergPuncturedPositiveSubgroup i))
-      (steinbergRootSubgroup_mem_steinbergPuncturedPositiveSubgroup ⟨hγ, h₁⟩)
-      (steinbergRootSubgroup_mem_steinbergPuncturedPositiveSubgroup ⟨hγ, h₁⟩) u _ hG
-  · exact conj_steinbergRootSubgroup_of_mem_normalizer
-      (steinbergPuncturedNegativeSubgroup_le_steinbergNegativeSubgroup t ht A i)
-      (injOn_steinbergLift_steinbergNegativeSubgroup A)
-      (hW _ (steinbergWeylElement_simpleIndex_mem_normalizer_steinbergPuncturedNegativeSubgroup i))
-      (steinbergRootSubgroup_mem_steinbergPuncturedNegativeSubgroup ⟨hγ, h₂⟩)
-      (steinbergRootSubgroup_mem_steinbergPuncturedNegativeSubgroup ⟨hγ, h₂⟩) u _ hG
+  refine conj_steinbergRootSubgroup_of_mem_closure_steinbergWeylElement_simpleIndex ?_ h₁ h₂
+    (Or.inl rfl) u _ ?_
+  · rw [steinbergCoroot_apply]
+    exact mul_mem (Subgroup.subset_closure ⟨s, rfl⟩) (inv_mem (Subgroup.subset_closure ⟨1, rfl⟩))
+  · rw [ChevalleyDatum.steinbergLift_steinbergCoroot]
+    exact (t.scChevalleyDatum ht).corootPoints_conj_rootSubgroupPoints (t.simpleIndex ht i) A γ s u
 
 /-! ## Commutation of coroot words -/
 
