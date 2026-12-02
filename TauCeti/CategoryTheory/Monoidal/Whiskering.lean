@@ -32,8 +32,9 @@ lax monoidal functors.
   equivalence of the fully faithful functor of
   `CategoryTheory.Equivalence.precomposeLaxMonoidalEquivalence`, stated for the bundled functor
   `LaxMonoidalFunctor.of (e.functor ⋙ G)` so that its components are those of the composite.
-* Whiskering on the right with a fully faithful strong monoidal functor is an isomorphism of
-  groups (`CategoryTheory.LaxMonoidalFunctor.whiskerRightAutEquiv`).
+* Whiskering on the right with a fully faithful lax monoidal functor whose tensorators are
+  epimorphisms, for instance a fully faithful strong monoidal functor, is an isomorphism of groups
+  (`CategoryTheory.LaxMonoidalFunctor.whiskerRightAutEquiv`).
 
 A monoidal natural isomorphism `e : F ≅ G` between lax monoidal functors is an isomorphism
 `LaxMonoidalFunctor.isoMk e` of the bundled functors, so conjugation by it identifies their
@@ -101,10 +102,12 @@ theorem whiskerRightAut_apply_asIso_hom_hom_app (F : C ⥤ D) [F.LaxMonoidal] (G
   dsimp only [isoMk, homMk, of]
   simp only [Functor.isoWhiskerRight_hom, Functor.whiskerRight_app]
 
-/-- Right whiskering with a fully faithful strong monoidal functor is bijective on monoidal
-natural automorphisms. -/
-private theorem whiskerRightAut_bijective (F : C ⥤ D) [F.LaxMonoidal] (G : D ⥤ E) [G.Monoidal]
-    [G.Full] [G.Faithful] : Function.Bijective (whiskerRightAut F G) := by
+/-- Right whiskering with a fully faithful lax monoidal functor whose tensorators at the values of
+`F` are epimorphisms is bijective on monoidal natural automorphisms. -/
+private theorem whiskerRightAut_bijective (F : C ⥤ D) [F.LaxMonoidal] (G : D ⥤ E)
+    [G.LaxMonoidal] [G.Full] [G.Faithful]
+    [∀ X Y : C, Epi (Functor.LaxMonoidal.μ G (F.obj X) (F.obj Y))] :
+    Function.Bijective (whiskerRightAut F G) := by
   refine ⟨fun u v h ↦ ?_, fun v ↦ ?_⟩
   · ext X
     apply G.map_injective
@@ -124,17 +127,21 @@ private theorem whiskerRightAut_bijective (F : C ⥤ D) [F.LaxMonoidal] (G : D �
     dsimp only [isoMk, homMk, of]
     rw [Functor.whiskerRight_app]
 
-/-- Whiskering on the right with a fully faithful strong monoidal functor `G` identifies the
-monoidal natural automorphisms of `F` with those of `F ⋙ G`. -/
-noncomputable def whiskerRightAutEquiv (F : C ⥤ D) [F.LaxMonoidal] (G : D ⥤ E) [G.Monoidal]
-    [G.Full] [G.Faithful] :
+/-- Whiskering on the right with a fully faithful lax monoidal functor `G` identifies the monoidal
+natural automorphisms of `F` with those of `F ⋙ G`, provided that the tensorators of `G` at the
+values of `F` are epimorphisms. This holds in particular when `G` is strong monoidal. -/
+noncomputable def whiskerRightAutEquiv (F : C ⥤ D) [F.LaxMonoidal] (G : D ⥤ E)
+    [G.LaxMonoidal] [G.Full] [G.Faithful]
+    [∀ X Y : C, Epi (Functor.LaxMonoidal.μ G (F.obj X) (F.obj Y))] :
     Aut (LaxMonoidalFunctor.of F) ≃* Aut (LaxMonoidalFunctor.of (F ⋙ G)) :=
   MulEquiv.ofBijective (whiskerRightAut F G) (whiskerRightAut_bijective F G)
 
 /-- `whiskerRightAutEquiv F G` is right whiskering with `G`. -/
 @[simp]
-theorem whiskerRightAutEquiv_apply (F : C ⥤ D) [F.LaxMonoidal] (G : D ⥤ E) [G.Monoidal]
-    [G.Full] [G.Faithful] (u : Aut (LaxMonoidalFunctor.of F)) :
+theorem whiskerRightAutEquiv_apply (F : C ⥤ D) [F.LaxMonoidal] (G : D ⥤ E)
+    [G.LaxMonoidal] [G.Full] [G.Faithful]
+    [∀ X Y : C, Epi (Functor.LaxMonoidal.μ G (F.obj X) (F.obj Y))]
+    (u : Aut (LaxMonoidalFunctor.of F)) :
     whiskerRightAutEquiv F G u = whiskerRightAut F G u :=
   (rfl)
 
