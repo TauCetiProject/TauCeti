@@ -26,17 +26,21 @@ namespace GroupLike
 variable {R B : Type*} [CommSemiring R] [Semiring B] [Bialgebra R B]
 
 /-- The diagonal tensor coaction of modules with weights `g` and `h` is the coaction
-with weight `g * h`. Both source coactions are explicit, allowing coincident carriers. -/
+`x ↦ x ⊗ (g * h)` with weight `g * h`. Both source coactions are explicit, allowing
+coincident carriers. -/
+-- Simplify to the combined weight before `Comodule.tensor_coact` unfolds the coaction.
+@[simp↓]
 theorem tensor_coact {M N : Type*} [AddCommMonoid M] [Module R M]
     [AddCommMonoid N] [Module R N] (g h : GroupLike R B) :
     letI : Comodule R B (M ⊗[R] N) :=
       @Comodule.tensor R B M N _ _ _ _ _ (groupLike g) _ _ (groupLike h)
-    coact (R := R) (C := B) (M := M ⊗[R] N) = groupLikeCoact (g * h) := by
+    coact (R := R) (C := B) (M := M ⊗[R] N) =
+      (TensorProduct.mk R (M ⊗[R] N) B).flip ((g * h : GroupLike R B) : B) := by
   apply TensorProduct.ext'
   intro m n
   rw [@Comodule.tensor_coact R B M N _ _ _ _ _ (groupLike g) _ _ (groupLike h),
     @tensorCoact_tmul R B M N _ _ _ _ _ (groupLike g) _ _ (groupLike h)]
-  simp [groupLikeCoact]
+  simp
 
 /-- The canonical scalar tensor equivalence intertwines the rank-one coactions for
 `g`, `h` and `z` exactly when `z = g * h`. The two source coactions are supplied explicitly
@@ -58,10 +62,10 @@ theorem tensor_lid_map_coact_iff (g h z : GroupLike R B) :
   constructor
   · intro hc
     have hc' := congrArg (fun f => TensorProduct.lid R B (f (1 ⊗ₜ[R] 1))) hc
-    simpa [LinearMap.comp_apply, groupLikeCoact] using hc'.symm
+    simpa [LinearMap.comp_apply] using hc'.symm
   · intro hz
     apply TensorProduct.ext'
     intro m n
-    simp [groupLikeCoact, hz]
+    simp [hz]
 
 end GroupLike
