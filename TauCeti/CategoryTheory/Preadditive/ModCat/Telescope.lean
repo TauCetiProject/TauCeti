@@ -79,17 +79,26 @@ theorem telescopeShortComplex_X₃ (D : ℕ ⥤ ModCat.{w} C) (c : Cocone D) :
     (telescopeShortComplex D c).X₃ = c.pt := (rfl)
 
 /-- On each summand, the first telescope map subtracts the transition to its successor. -/
+@[reassoc]
 theorem ι_telescopeShortComplex_f (D : ℕ ⥤ ModCat.{w} C) (c : Cocone D) (i : ℕ) :
     Sigma.ι D.obj i ≫ eqToHom (telescopeShortComplex_X₁ D c).symm ≫
         (telescopeShortComplex D c).f ≫ eqToHom (telescopeShortComplex_X₂ D c) =
-      Sigma.ι D.obj i - D.map (homOfLE (i.le_add_right 1)) ≫ Sigma.ι D.obj (i + 1) :=
-  Sigma.ι_comp_desc _ _
+      Sigma.ι D.obj i - D.map (homOfLE (i.le_add_right 1)) ≫ Sigma.ι D.obj (i + 1) := by
+  simp [telescopeShortComplex]
 
 /-- The second telescope map is induced by the cocone legs. -/
 theorem telescopeShortComplex_g (D : ℕ ⥤ ModCat.{w} C) (c : Cocone D) :
     (telescopeShortComplex D c).g =
       eqToHom (telescopeShortComplex_X₂ D c) ≫ Sigma.desc (fun i ↦ c.ι.app i) ≫
         eqToHom (telescopeShortComplex_X₃ D c).symm := (rfl)
+
+/-- On each summand, the second telescope map is the corresponding leg of the cocone. -/
+@[reassoc (attr := simp)]
+theorem ι_telescopeShortComplex_g (D : ℕ ⥤ ModCat.{w} C) (c : Cocone D) (i : ℕ) :
+    Sigma.ι D.obj i ≫ eqToHom (telescopeShortComplex_X₂ D c).symm ≫
+        (telescopeShortComplex D c).g ≫ eqToHom (telescopeShortComplex_X₃ D c) =
+      c.ι.app i := by
+  simp [telescopeShortComplex]
 
 private theorem telescopeShortComplex_map_g {R : Type*} [Ring R] (D : ℕ ⥤ ModCat.{w} C)
     (c : Cocone D) (E : ModCat.{w} C ⥤ ModuleCat.{w} R)
@@ -104,9 +113,7 @@ private theorem telescopeShortComplex_map_g {R : Type*} [Ring R] (D : ℕ ⥤ Mo
   apply Cofan.IsColimit.hom_ext (ModuleCat.coproductCoconeIsColimit (D ⋙ E).obj)
   intro i
   simp only [ModuleCat.coproductCocone, Cofan.inj, Cofan.mk_ι_app]
-  rw [← assoc, hι, ← E.map_comp, telescopeShortComplex_g]
-  simp only [assoc, eqToHom_trans, eqToHom_refl, comp_id, eqToHom_trans_assoc, id_comp,
-    Sigma.ι_comp_desc]
+  rw [← assoc, hι, ← E.map_comp, ι_telescopeShortComplex_g]
   refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
   simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.coe_comp, Function.comp_apply]
   rw [DirectSum.toModule_lof]
@@ -175,6 +182,17 @@ theorem shortExact_telescopeShortComplex (D : ℕ ⥤ ModCat.{w} C) {c : Cocone 
   have : PreservesColimitsOfShape ℕ ((U ⋙ E) ⋙ A) := comp_preservesColimitsOfShape _ _
   have : PreservesColimitsOfShape (Discrete ℕ) ((U ⋙ E) ⋙ A) := comp_preservesColimitsOfShape _ _
   exact shortExact_map_telescopeShortComplex D hc ((U ⋙ E) ⋙ A)
+
+/-- For any colimit cocone over a sequential diagram of modules, the induced map from the
+coproduct of the stages to the colimit point is an epimorphism. -/
+theorem epi_sigmaDesc_of_isColimit {D : ℕ ⥤ ModCat.{w} C} {c : Cocone D} (hc : IsColimit c) :
+    Epi (Sigma.desc fun i ↦ c.ι.app i) := by
+  have := (shortExact_telescopeShortComplex D hc).epi_g
+  have h : eqToHom (telescopeShortComplex_X₂ D c).symm ≫ (telescopeShortComplex D c).g ≫
+      eqToHom (telescopeShortComplex_X₃ D c) = Sigma.desc fun i ↦ c.ι.app i := by
+    simp [telescopeShortComplex_g]
+  rw [← h]
+  exact epi_comp _ _
 
 /-- If the coproduct of the stages of a sequential diagram has projective dimension `< n`, then
 the point of any colimit cocone has projective dimension `< n + 1`. -/

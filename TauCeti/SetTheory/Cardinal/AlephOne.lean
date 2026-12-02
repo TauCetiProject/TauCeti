@@ -67,6 +67,7 @@ theorem Cardinal.fact_isRegular_aleph_one : Fact (Cardinal.aleph.{u} 1).IsRegula
   ⟨Cardinal.isRegular_aleph_one⟩
 
 /-- A type has cardinality strictly less than `ℵ₁` if and only if it is countable. -/
+@[simp]
 theorem hasCardinalLT_aleph_one_iff (α : Type*) :
     HasCardinalLT α (Cardinal.aleph.{u} 1) ↔ Countable α := by
   rw [HasCardinalLT, ← Cardinal.succ_aleph0]
