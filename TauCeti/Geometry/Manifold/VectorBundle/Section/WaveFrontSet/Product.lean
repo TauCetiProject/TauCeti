@@ -75,7 +75,8 @@ which is the Euclidean product of the function `f ∘ c_α⁻¹` with the readin
 * `TauCeti.BundleDistribution.product`: the product `S T`.
 * `TauCeti.BundleDistribution.chartReading_product`,
   `TauCeti.BundleDistribution.eq_product_iff`: `S T` is the scalar distribution whose readings are
-  the Euclidean products of the readings of `S` and `T`.
+  the Euclidean products of the readings of `S` and `T`, divided by the constant `c_E` with
+  `μ_E = c_E • volume`.
 * `TauCeti.BundleDistribution.product_add_left`, `TauCeti.BundleDistribution.product_add_right`,
   `TauCeti.BundleDistribution.product_smul_left`, `TauCeti.BundleDistribution.product_smul_right`:
   bilinearity.
@@ -203,6 +204,13 @@ private theorem toDual_comp_mfderiv_mem_insert_zero {x : M} {u : E}
 section Product
 
 variable [MeasurableSpace E] [BorelSpace E] (h : NoOppositeCovectors S T)
+
+/-- The constant `c_E` with `μ_E = c_E • volume`, for the Haar measure `μ_E` of
+`Module.finBasis ℝ E`, is nonzero. -/
+private theorem addHaarScalarFactor_finBasis_ne_zero :
+    (Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume : ℝ) ≠ 0 :=
+  NNReal.coe_ne_zero.2 (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure
+    (Module.finBasis ℝ E).addHaar (volume : Measure E)).ne'
 
 include h in
 /-- The Euclidean product of the readings of `S` and `T` in the preferred chart at `α`, divided by
@@ -353,15 +361,14 @@ theorem noOppositeCovectors_ofSection_right (f : C^∞⟮I, M; ℝ⟯)
 /-- **The product with a smooth function, on the left.** The product of a smooth function `f`,
 viewed as a scalar distribution, with a scalar distribution `T` is the multiple `f T` of `T`
 (`TauCeti.BundleTest.smulLeftDualCLM`). -/
+@[simp]
 theorem ofSection_product (f : C^∞⟮I, M; ℝ⟯)
     (h : NoOppositeCovectors (ofSection I ℝ (W := Trivial M ℝ) f) T) :
     (ofSection I ℝ (W := Trivial M ℝ) f).product T h = BundleTest.smulLeftDualCLM f T := by
   refine ((eq_product_iff h).2 fun α ↦ ?_).symm
   set c := scalarDensityChart I α
   set k : ℝ := ((Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume : NNReal) : ℝ)
-  have hk : k ≠ 0 := by
-    simpa [k] using (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure
-      (Module.finBasis ℝ E).addHaar (volume : Measure E)).ne'
+  have hk : k ≠ 0 := addHaarScalarFactor_finBasis_ne_zero
   have hg : ContDiffOn ℝ ∞ (f ∘ c.symm) c.target :=
     contMDiffOn_iff_contDiffOn.1 (f.contMDiff.comp_contMDiffOn (contMDiffOn_baseSetChart_symm _ α))
   -- The reading of `f` at `α` is `k` times the regular distribution of `f ∘ c⁻¹` for the volume.
@@ -378,12 +385,13 @@ theorem ofSection_product (f : C^∞⟮I, M; ℝ⟯)
       (noOppositeCovectorsOn_chartReading h α) = (k : ℂ) • R.product (T.chartReading α) hRT := by
     rw [← Distribution.product_smul_left hRT]
     -- The two products differ only in their first factors, equal by `hR`, and in proofs.
-    congr 1
+    simp only [hR]
   rw [chartReading_smulLeftDualCLM, hprod, ofFun_product hg, ← smul_assoc, Complex.real_smul,
     ← Complex.ofReal_mul, inv_mul_cancel₀ hk, Complex.ofReal_one, one_smul]
 
 /-- **The product with a smooth function, on the right.** The product of a scalar distribution `T`
 with a smooth function `f`, viewed as a scalar distribution, is the multiple `f T` of `T`. -/
+@[simp]
 theorem product_ofSection (f : C^∞⟮I, M; ℝ⟯)
     (h : NoOppositeCovectors T (ofSection I ℝ (W := Trivial M ℝ) f)) :
     T.product (ofSection I ℝ (W := Trivial M ℝ) f) h = BundleTest.smulLeftDualCLM f T := by
@@ -414,9 +422,8 @@ theorem waveFrontSet_product_subset :
   -- Read `ζ` in the chart `c` at `x`: it is a covector of the wave front set of `S_x T_x`, which
   -- is that of the reading of `S T`, a nonzero multiple of `S_x T_x`.
   have hk : (Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume : ℝ)⁻¹ • (1 : ℂ) ≠
-      0 := by
-    simpa using (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure
-      (Module.finBasis ℝ E).addHaar (volume : Measure E)).ne'
+      0 :=
+    smul_ne_zero (inv_ne_zero addHaarScalarFactor_finBasis_ne_zero) one_ne_zero
   have hmem : (c x, (toDual ℝ E).symm (ζ ∘L mfderiv 𝓘(ℝ, E) I c.symm (c x))) ∈
       ((S.product T h).chartReading x).waveFrontSet :=
     Distribution.mem_waveFrontSet_iff.2 ⟨c.map_source hx,
