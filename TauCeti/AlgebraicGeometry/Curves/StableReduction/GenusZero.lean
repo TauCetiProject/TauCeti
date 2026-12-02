@@ -38,15 +38,15 @@ extension.
 * `TauCeti.HasNodalReduction.projectiveLine`: `ℙ¹_K` has nodal reduction over `R`.
 * `TauCeti.HasNodalReduction.of_genus_eq_zero_of_divisor_degree_eq_one`: a regular proper curve
   of genus zero over `K` with a divisor of degree one has nodal reduction over `R`.
-* `exists_finrank_residueField_le_two_and_forall_iso_projectiveLine_of_genus_eq_zero`:
-  a smooth proper geometrically integral curve of genus zero over `K` has a closed point with
-  residue field separable of degree at most two over `K`, such that the curve becomes `ℙ¹` and has
-  nodal reduction at every chosen place of every finite separable extension of `K` into which that
-  residue field embeds.
-* `exists_finrank_le_two_and_iso_projectiveLine_of_genus_eq_zero`: a smooth proper geometrically
-  integral curve of genus zero over `K` becomes `ℙ¹` and has nodal reduction after a
-  finite separable extension of `K` of degree at most two, with a chosen place above the closed
-  point of `R`. Both conclusions use the same extension.
+* `exists_finrank_residueField_le_two_and_forall_iso_projectiveLine_of_genus_eq_zero`, in the
+  namespace `TauCeti.HasNodalReduction`: a smooth proper geometrically integral curve of genus
+  zero over `K` has a closed point with residue field separable of degree at most two over `K`,
+  such that the curve becomes `ℙ¹` and has nodal reduction at every chosen place of every finite
+  separable extension of `K` into which that residue field embeds.
+* `TauCeti.HasNodalReduction.exists_finrank_le_two_and_iso_projectiveLine_of_genus_eq_zero`: a
+  smooth proper geometrically integral curve of genus zero over `K` becomes `ℙ¹` and has nodal
+  reduction after a finite separable extension of `K` of degree at most two, with a chosen place
+  above the closed point of `R`. Both conclusions use the same extension.
 
 ## References
 
