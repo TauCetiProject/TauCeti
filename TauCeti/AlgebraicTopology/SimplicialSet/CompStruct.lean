@@ -8,16 +8,20 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
 
 /-!
-# Composition triangles: vertices, extensionality and restriction to subcomplexes
+# Edges and composition triangles: functoriality, vertices, extensionality and restriction
 
 A composition triangle `SSet.Edge.CompStruct e₀₁ e₁₂ e₀₂` in a simplicial set `X` is a
 `2`-simplex of `X` with edges `e₀₁ : x₀ ⟶ x₁`, `e₁₂ : x₁ ⟶ x₂` and `e₀₂ : x₀ ⟶ x₂`. This file
-supplements Mathlib's API with the three vertices of the underlying `2`-simplex. A composition
-triangle together with its first and long edges is determined by its `2`-simplex. Identity edges
-and inverse structures restrict to subcomplexes when the required simplices belong to them.
+supplements Mathlib's API for edges and composition triangles: maps of simplicial sets act
+functorially on edges, and the three vertices of the `2`-simplex underlying a composition triangle
+are `x₀`, `x₁` and `x₂`. A composition triangle together with its first and long edges is
+determined by its `2`-simplex. Identity edges and inverse structures restrict to subcomplexes when
+the required simplices belong to them.
 
 ## Main results
 
+* `SSet.Edge.map_id_hom`, `SSet.Edge.map_comp`: the image of an edge under an identity and under a
+  composite.
 * `SSet.Edge.CompStruct.map_const_zero_simplex`: the vertex `0` of a composition triangle from
   `x₀` is `x₀`.
 * `SSet.Edge.CompStruct.map_const_one_simplex`: the vertex `1` is `x₁`.
@@ -33,6 +37,21 @@ public section
 open CategoryTheory Opposite Simplicial
 
 universe u
+
+namespace SSet.Edge
+
+variable {X Y Z : SSet.{u}} {x y : X _⦋0⦌}
+
+/-- The identity map of simplicial sets fixes every edge. -/
+@[simp]
+lemma map_id_hom (e : Edge x y) : e.map (𝟙 X) = e :=
+  Edge.ext (by rw [map_edge, NatTrans.id_app, ConcreteCategory.id_apply])
+
+/-- The image of an edge under a composite is its iterated image. -/
+lemma map_comp (e : Edge x y) (f : X ⟶ Y) (g : Y ⟶ Z) : e.map (f ≫ g) = (e.map f).map g :=
+  Edge.ext (by simp only [map_edge, NatTrans.comp_app, ConcreteCategory.comp_apply])
+
+end SSet.Edge
 
 namespace SSet.Edge.CompStruct
 

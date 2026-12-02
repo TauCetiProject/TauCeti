@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.HornFilling
 public import TauCeti.AlgebraicTopology.Quasicategory.PointwiseEquivalence
+public import TauCeti.AlgebraicTopology.Quasicategory.Product
 
 /-!
 # Uniqueness of coCartesian lifts and of coCartesian transports
@@ -42,6 +43,9 @@ condition `SSet.IsSegal` is stated, are unique up to equivalence.
   fiber.
 * `SSet.CoCartesianTransport.exists_isEquivalence`: **uniqueness of coCartesian transports**, two
   coCartesian transports along an edge are equivalent in the functor quasicategory of the fibers.
+* `SSet.CoCartesianTransport.exists_isEquivalence_piFunctor`: the maps to the product of target
+  fibers given by two choices of a family of transports are equivalent in the functor
+  quasicategory.
 
 ## References
 
@@ -56,7 +60,7 @@ public section
 
 open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MonoidalClosed Simplicial
 
-universe u
+universe u v
 
 namespace SSet
 
@@ -303,6 +307,37 @@ theorem exists_isEquivalence [InnerFibration p] (T T' : CoCartesianTransport p e
   -- The component of `α` at `x` is the evaluation of `curry g'` at `x`.
   change (fiber p t).ι.app _ ((evalAt x _).app _ (yonedaEquiv (curry g'))) = _
   rw [← yonedaEquiv_comp, curry_evalAt, ← yonedaEquiv_comp, Category.assoc, hg']
+
+/-- **Product maps of two choices of transports are equivalent.** For an inner fibration `p` and
+two choices `T` and `T'` of coCartesian transports along a family of edges `e i : s ⟶ r i`, the
+maps `X_s ⟶ ∏ᵢ X_{r i}` are joined by an equivalence of the functor quasicategory: its components
+are the equivalences `(T i).functor ≃ (T' i).functor` of
+`SSet.CoCartesianTransport.exists_isEquivalence`. -/
+theorem exists_isEquivalence_piFunctor [InnerFibration p] {ι : Type v} {r : ι → S _⦋0⦌}
+    {e : ∀ i, Edge s (r i)} [HasProduct fun i ↦ (fiber p (r i) : SSet)]
+    (T T' : ∀ i, CoCartesianTransport p (e i)) :
+    ∃ α : Edge ((ihomObj₀Equiv (fiber p s : SSet)
+        (∏ᶜ fun i ↦ (fiber p (r i) : SSet))).symm (piFunctor T))
+      ((ihomObj₀Equiv (fiber p s : SSet)
+        (∏ᶜ fun i ↦ (fiber p (r i) : SSet))).symm (piFunctor T')),
+      α.IsEquivalence := by
+  choose α hα using fun i ↦ (T i).exists_isEquivalence (T' i)
+  let H (i : ι) := ihomEdgeEquiv _ _ (α i)
+  -- The homotopies of the components assemble into a homotopy of product maps.
+  let K : Homotopy (piFunctor T) (piFunctor T') := .mk' (Pi.lift fun i ↦ (H i).h)
+    (Pi.hom_ext _ _ fun i ↦ by
+      rw [Category.assoc, Pi.lift_comp_π, (H i).h₀]
+      exact (piFunctor_π T i).symm)
+    (Pi.hom_ext _ _ fun i ↦ by
+      rw [Category.assoc, Pi.lift_comp_π, (H i).h₁]
+      exact (piFunctor_π T' i).symm)
+  refine ⟨(ihomEdgeEquiv _ _).symm K,
+    (Edge.isEquivalence_iff_forall_isEquivalence_map_evalAt _).2 fun x ↦
+      (Edge.isEquivalence_iff_forall_isEquivalence_map_π _).2 fun i ↦
+        (Edge.isEquivalence_iff_of_edge_eq ?_).1 ((hα i).map (evalAt x _))⟩
+  rw [← (ihomEdgeEquiv _ _).symm_apply_apply (α i), Edge.map_edge (Edge.map _ _),
+    ihomEdgeEquiv_symm_map_evalAt_edge, ihomEdgeEquiv_symm_map_evalAt_edge, ← yonedaEquiv_comp,
+    Category.assoc, Homotopy.mk'_h, Pi.lift_comp_π]
 
 end CoCartesianTransport
 
