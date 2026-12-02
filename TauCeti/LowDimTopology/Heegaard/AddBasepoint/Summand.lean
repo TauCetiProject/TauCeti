@@ -51,10 +51,9 @@ theorem epsilonClass_addBasepointGenerator_eq_iff {x y : H.Generator} {i j : Fin
     (H.addBasepoint r₀).epsilonClass (H.addBasepointGenerator r₀ x i) =
         (H.addBasepoint r₀).epsilonClass (H.addBasepointGenerator r₀ y j) ↔
       H.epsilonClass x = H.epsilonClass y := by
-  simp only [epsilonClass_eq_epsilonClass_iff_exists_isDomainBetween,
-    isDomainBetween_addBasepoint_iff]
-  refine ⟨fun ⟨D, hD, _⟩ => ⟨_, hD⟩, fun ⟨D, hD⟩ => ⟨Sum.elim D ![D r₀ + (j - i), 0, 0], ?_⟩⟩
-  simpa using hD
+  simp only [epsilonClass_eq_epsilonClass_iff_exists_isDomainBetween]
+  exact ⟨fun ⟨D, hD⟩ => ⟨_, ((H.isDomainBetween_addBasepoint_iff r₀).mp hD).1⟩,
+    fun ⟨D, hD⟩ => ⟨_, hD.addBasepoint i j⟩⟩
 
 /-- The identification of the `ε`-classes of a diagram with those of the diagram with an added
 basepoint, sending the class of `x` to the common class of `(x, 0)` and `(x, 1)`. -/
