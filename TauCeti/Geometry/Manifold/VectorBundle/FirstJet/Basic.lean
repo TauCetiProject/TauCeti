@@ -777,6 +777,27 @@ theorem trivializationAt_apply_snd (i : M)
     (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) i p).2 =
       coordChange I F V p.proj i p.proj p.snd := (rfl)
 
+/-- The base set of the preferred trivialization of `J¹V` at `i` is the first-jet chart domain at
+`i`. -/
+@[simp]
+theorem baseSet_trivializationAt (i : M) :
+    (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) i).baseSet =
+      baseSet (H := H) F V i :=
+  (rfl)
+
+variable {I F} in
+/-- The chart of the total space of `J¹V` at `j₀` reads a first jet `z` through its base point in
+the chart of `M` at the base point `b₀` of `j₀` and its coordinates in the trivialization of
+`J¹V` at `b₀`. Unlike `Bundle.extChartAt_apply_of_mem_baseSet`, no base-set hypothesis is needed. -/
+theorem extChartAt_totalSpace_apply (j₀ z : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V)) :
+    extChartAt (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) j₀ z =
+      (extChartAt I j₀.proj z.proj,
+        (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) j₀.proj z).2) := by
+  rw [FiberBundle.extChartAt]
+  -- The trivializations of `J¹V` keep the base point by definition, also outside their base sets,
+  -- and the fibre factor `PartialEquiv.refl` of the base chart is the identity.
+  rfl
+
 /-- In the preferred trivialization of `J¹V` at `i`, the first jet of a section differentiable
 at `y` consists of the value and the chart derivative of its local representative at `i`. -/
 theorem trivializationAt_jet {s : ∀ x, V x} {y : M}
