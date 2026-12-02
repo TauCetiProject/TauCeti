@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Category.TopCat.Monoidal
+public import TauCeti.Topology.Category.TopCat.Trivialization
 public import TauCeti.Topology.Homotopy.SerreFibration.Basic
 public import TauCeti.Topology.Homotopy.SerreFibration.Section
 
@@ -43,10 +43,6 @@ of `F` along any path starting at `f`. If that path ends at a point `f' ≠ f`, 
 lift sends the boundary of `I^N` to `(b, f')`, off the base point `(b, f)`, so it is not a
 generalized loop at the base point (`TauCeti.TopCat.exists_lift_fst_apply_one_ne`).
 
-## Main definitions
-
-* `TauCeti.TopCat.fstFiberHomeomorph`: the fibre of `B × F → B` over `b` is `F`.
-
 ## Main results
 
 * `TauCeti.TopCat.fibrationBoundary_fst`, `TauCeti.TopCat.fibrationBoundaryOfHomeomorph_fst`: the
@@ -76,38 +72,13 @@ namespace TauCeti.TopCat
 
 variable {B F : TopCat.{u}} {N : Type*}
 
-/-! ### The fibre of the projection
+/-! ### The boundary map
 
 The carrier of `B ⊗ F` in `TopCat` is the product `B × F` (Mathlib's `TopCat.prodBinaryFan`), on
 which `fst B F` and `snd B F` are the two coordinate projections and `lift g h` is `x ↦ (g x, h x)`.
 The proofs below use this by `rfl` and through `Prod.ext` at the types `B` and `F`, as Mathlib's
 `TopCat.tensor_apply` does.
 -/
-
-variable (F) in
-/-- The fibre of the projection `B × F → B` over `b` is `F`, through `(b, f) ↦ f`, with inverse
-the slice `f ↦ (b, f)`. -/
-def fstFiberHomeomorph (b : B) : (fst B F).fiber b ≃ₜ F where
-  toFun x := snd B F x.val
-  invFun f := ⟨TopCat.prodFiberInclusion B F b f,
-    ConcreteCategory.congr_hom (TopCat.prodFiberInclusion_fst B F b) f⟩
-  left_inv x := Subtype.ext ((TopCat.prodFiberInclusion_apply B F b _).trans
-    (Prod.ext (α := B) (β := F) x.property.symm rfl))
-  right_inv f := ConcreteCategory.congr_hom (TopCat.prodFiberInclusion_snd B F b) f
-  continuous_toFun := by fun_prop
-  continuous_invFun := by fun_prop
-
-@[simp]
-theorem fstFiberHomeomorph_apply (b : B) (x : (fst B F).fiber b) :
-    fstFiberHomeomorph F b x = snd B F x.val :=
-  (rfl)
-
-@[simp]
-theorem coe_fstFiberHomeomorph_symm_apply (b : B) (f : F) :
-    ((fstFiberHomeomorph F b).symm f).val = TopCat.prodFiberInclusion B F b f :=
-  (rfl)
-
-/-! ### The boundary map -/
 
 /-- **The boundary maps of a product projection vanish.** The boundary map of `B × F → B` at a
 point `e` of the fibre over `b` sends every class of `π_{n+1}(B, b)` to the trivial class. -/
@@ -149,7 +120,8 @@ theorem surjective_homotopyGroupMap_fst (b : B) (f : F) :
     Function.Surjective (HomotopyGroup.map (N := N)
       (x := TopCat.prodFiberInclusion B F b f) (fst B F).hom
       (ConcreteCategory.congr_hom (TopCat.prodFiberInclusion_fst B F b) f)) :=
-  surjective_homotopyGroupMap_of_section (e := (fstFiberHomeomorph F b).symm f)
+  surjective_homotopyGroupMap_of_section (e := (⟨TopCat.prodFiberInclusion B F b f,
+      ConcreteCategory.congr_hom (TopCat.prodFiberInclusion_fst B F b) f⟩ : (fst B F).fiber b))
     (s := lift (𝟙 B) (TopCat.const f)) (lift_fst _ _)
     (TopCat.prodFiberInclusion_apply B F b f).symm
 
@@ -161,8 +133,11 @@ theorem mem_range_homotopyGroupMap_prodFiberInclusion_iff [Finite N] (b : B) (f 
       HomotopyGroup.map (fst B F).hom
           (ConcreteCategory.congr_hom (TopCat.prodFiberInclusion_fst B F b) f) d =
         (⟦GenLoop.const⟧ : HomotopyGroup N B b) :=
-  mem_range_homotopyGroupMap_of_homeomorph_iff (e := (fstFiberHomeomorph F b).symm f)
-    mem_serreFibrations_fst (Homeomorph.apply_symm_apply _ f) (fun _ ↦ rfl) rfl
+  mem_range_homotopyGroupMap_of_homeomorph_iff (e := (⟨TopCat.prodFiberInclusion B F b f,
+      ConcreteCategory.congr_hom (TopCat.prodFiberInclusion_fst B F b) f⟩ : (fst B F).fiber b))
+    mem_serreFibrations_fst ((fstFiberHomeomorph_apply b _).trans
+      (ConcreteCategory.congr_hom (TopCat.prodFiberInclusion_snd B F b) f))
+    (fun y ↦ (coe_fstFiberHomeomorph_symm_apply b y).symm) rfl
 
 /-! ### Lifts prescribed on the bottom face only -/
 
