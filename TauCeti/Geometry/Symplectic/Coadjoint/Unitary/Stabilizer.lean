@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Coadjoint.Unitary.Orbit
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 import TauCeti.Analysis.CStarAlgebra.Basic
+import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
@@ -131,17 +132,12 @@ theorem stabilizer_coadjointRepresentation_unitaryTorusDualInclusion_comp_eq_ran
   ext U
   rw [mem_stabilizer_coadjointRepresentation_unitaryTorusDualInclusion_comp_iff]
   -- Reindexing along `e` moves the question to the block decomposition of `n ⊕ m`.
-  have hrange : U ∈ ((unitaryReindexContinuousMulEquiv ℂ e).toMulEquiv.toMonoidHom.comp
-      UnitaryGroup.sum).range ↔
-        (unitaryReindexContinuousMulEquiv ℂ e).symm U ∈
-          (UnitaryGroup.sum : unitaryGroup n ℂ × unitaryGroup m ℂ →* _).range := by
-    refine ⟨fun ⟨p, hp⟩ ↦ ⟨p, ?_⟩, fun ⟨p, hp⟩ ↦ ⟨p, ?_⟩⟩
-    · rw [← hp]
-      exact ((unitaryReindexContinuousMulEquiv ℂ e).symm_apply_apply _).symm
-    · simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hp]
-      exact (unitaryReindexContinuousMulEquiv ℂ e).apply_symm_apply U
-  rw [hrange, UnitaryGroup.mem_range_sum_iff, symm_unitaryReindexContinuousMulEquiv,
-    coe_unitaryReindexContinuousMulEquiv_apply]
+  have hsymm : (unitaryReindexContinuousMulEquiv ℂ e).toMulEquiv.symm U =
+      (unitaryReindexContinuousMulEquiv ℂ e).symm U := by
+    rw [MulEquiv.symm_apply_eq]
+    exact ((unitaryReindexContinuousMulEquiv ℂ e).apply_symm_apply U).symm
+  rw [← MonoidHom.map_range, Subgroup.mem_map_equiv, hsymm, UnitaryGroup.mem_range_sum_iff,
+    symm_unitaryReindexContinuousMulEquiv, coe_unitaryReindexContinuousMulEquiv_apply]
   -- The entries of the reindexed matrix are `U (e x) (e y)`; `s (e x) = s (e y)` exactly when
   -- `x` and `y` lie in the same summand.
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨h₁₂, h₂₁⟩ j k hjk ↦ ?_⟩
@@ -173,13 +169,12 @@ def unitaryBlockStabilizerContinuousMulEquiv (e : n ⊕ m ≃ ι) {s : ι → �
   let f := (MonoidHom.ofInjective hφ).trans (MulEquiv.subgroupCongr
     (stabilizer_coadjointRepresentation_unitaryTorusDualInclusion_comp_eq_range e hab hs).symm)
   -- `f` is `φ` with restricted codomain, and `φ` is continuous since its matrix is `e(diag(A, B))`.
-  have hsum : Continuous (UnitaryGroup.sum : unitaryGroup n ℂ × unitaryGroup m ℂ → _) :=
-    continuous_induced_rng.2 <| by
-      simpa only [Function.comp_def, UnitaryGroup.coe_sum] using
-        (continuous_subtypeVal.comp continuous_fst).matrix_fromBlocks continuous_const
-          continuous_const (continuous_subtypeVal.comp continuous_snd)
   have hf : Continuous f := continuous_induced_rng.2 <|
-    ((unitaryReindexContinuousMulEquiv ℂ e).continuous.comp hsum).congr fun _ ↦ rfl
+    ((unitaryReindexContinuousMulEquiv ℂ e).continuous.comp UnitaryGroup.continuous_sum).congr
+      fun p ↦ by
+        simp only [Function.comp_apply, f]
+        rw [MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply, MonoidHom.ofInjective_apply]
+        simp [φ]
   { toMulEquiv := f
     continuous_toFun := hf
     continuous_invFun := hf.continuous_symm_of_equiv_compact_to_t2 (f := f.toEquiv) }
@@ -193,8 +188,35 @@ theorem coe_unitaryBlockStabilizerContinuousMulEquiv_apply (e : n ⊕ m ≃ ι) 
     ((unitaryBlockStabilizerContinuousMulEquiv e hab hs p : unitary (Matrix ι ι ℂ)) :
         Matrix ι ι ℂ) =
       reindex e e (fromBlocks (p.1 : Matrix n n ℂ) 0 0 p.2) := by
-  rw [← UnitaryGroup.coe_sum, ← coe_unitaryReindexContinuousMulEquiv_apply]
-  rfl
+  rw [unitaryBlockStabilizerContinuousMulEquiv, ContinuousMulEquiv.coe_mk, MulEquiv.trans_apply,
+    MulEquiv.subgroupCongr_apply, MonoidHom.ofInjective_apply]
+  simp [coe_unitaryReindexContinuousMulEquiv_apply]
+
+/-- The first component of the inverse of `unitaryBlockStabilizerContinuousMulEquiv` is the upper
+left block of the matrix reindexed along `e.symm`. -/
+@[simp]
+theorem coe_fst_unitaryBlockStabilizerContinuousMulEquiv_symm_apply (e : n ⊕ m ≃ ι) {s : ι → ℝ}
+    {a b : ℝ} (hab : a ≠ b) (hs : ∀ x, s (e x) = Sum.elim (fun _ ↦ a) (fun _ ↦ b) x)
+    (U : (Lie.coadjointRepresentation ℝ (Unitary.model (Matrix ι ι ℂ))
+      (unitary (Matrix ι ι ℂ))).stabilizer
+      (unitaryTorusDualInclusion ι s ∘ₗ (unitaryLieAlgebraEquiv ι).toLinearEquiv.toLinearMap)) :
+    (((unitaryBlockStabilizerContinuousMulEquiv e hab hs).symm U).1 : Matrix n n ℂ) =
+      (reindex e.symm e.symm ((U : unitary (Matrix ι ι ℂ)) : Matrix ι ι ℂ)).toBlocks₁₁ := by
+  obtain ⟨p, rfl⟩ := (unitaryBlockStabilizerContinuousMulEquiv e hab hs).surjective U
+  simp
+
+/-- The second component of the inverse of `unitaryBlockStabilizerContinuousMulEquiv` is the lower
+right block of the matrix reindexed along `e.symm`. -/
+@[simp]
+theorem coe_snd_unitaryBlockStabilizerContinuousMulEquiv_symm_apply (e : n ⊕ m ≃ ι) {s : ι → ℝ}
+    {a b : ℝ} (hab : a ≠ b) (hs : ∀ x, s (e x) = Sum.elim (fun _ ↦ a) (fun _ ↦ b) x)
+    (U : (Lie.coadjointRepresentation ℝ (Unitary.model (Matrix ι ι ℂ))
+      (unitary (Matrix ι ι ℂ))).stabilizer
+      (unitaryTorusDualInclusion ι s ∘ₗ (unitaryLieAlgebraEquiv ι).toLinearEquiv.toLinearMap)) :
+    (((unitaryBlockStabilizerContinuousMulEquiv e hab hs).symm U).2 : Matrix m m ℂ) =
+      (reindex e.symm e.symm ((U : unitary (Matrix ι ι ℂ)) : Matrix ι ι ℂ)).toBlocks₂₂ := by
+  obtain ⟨p, rfl⟩ := (unitaryBlockStabilizerContinuousMulEquiv e hab hs).surjective U
+  simp
 
 omit [DecidableEq n] [DecidableEq m] in
 /-- **The dimension of a coadjoint stabilizer of `U(n)` with two eigenvalues.** When `s` takes

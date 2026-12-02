@@ -99,6 +99,24 @@ theorem coe_centralizerContinuousMulEquiv_symm_apply
         (fromBlocks (p.1 : Matrix (Fin 2) (Fin 2) ℂ) 0 0 (p.2 : Matrix (Fin 1) (Fin 1) ℂ)) :=
   coe_unitaryBlockStabilizerContinuousMulEquiv_apply _ _ _ p
 
+/-- The `U(2)` component of `centralizerContinuousMulEquiv` is the upper left `2 × 2` block. -/
+@[simp]
+theorem coe_fst_centralizerContinuousMulEquiv_apply (U : centralizer) :
+    ((centralizerContinuousMulEquiv U).1 : Matrix (Fin 2) (Fin 2) ℂ) =
+      (reindex (finSumFinEquiv : Fin 2 ⊕ Fin 1 ≃ Fin 3).symm
+        (finSumFinEquiv : Fin 2 ⊕ Fin 1 ≃ Fin 3).symm
+        ((U : unitary (Matrix (Fin 3) (Fin 3) ℂ)) : Matrix (Fin 3) (Fin 3) ℂ)).toBlocks₁₁ :=
+  coe_fst_unitaryBlockStabilizerContinuousMulEquiv_symm_apply _ _ _ U
+
+/-- The `U(1)` component of `centralizerContinuousMulEquiv` is the lower right `1 × 1` block. -/
+@[simp]
+theorem coe_snd_centralizerContinuousMulEquiv_apply (U : centralizer) :
+    ((centralizerContinuousMulEquiv U).2 : Matrix (Fin 1) (Fin 1) ℂ) =
+      (reindex (finSumFinEquiv : Fin 2 ⊕ Fin 1 ≃ Fin 3).symm
+        (finSumFinEquiv : Fin 2 ⊕ Fin 1 ≃ Fin 3).symm
+        ((U : unitary (Matrix (Fin 3) (Fin 3) ℂ)) : Matrix (Fin 3) (Fin 3) ℂ)).toBlocks₂₂ :=
+  coe_snd_unitaryBlockStabilizerContinuousMulEquiv_symm_apply _ _ _ U
+
 /-- **The centralizer of `diag(i, i, 0)` in `U(3)` is connected.** -/
 theorem isConnected_centralizer :
     IsConnected (centralizer : Set (unitary (Matrix (Fin 3) (Fin 3) ℂ))) :=
@@ -122,7 +140,7 @@ theorem unitaryRootVector_mem_lieAnnihilator_iff {j k : Fin 3} (hjk : j < k) {z 
     unitaryRootVector j k z ∈
         lieAnnihilator ℝ (unitaryLieAlgebra (Fin 3)) (unitaryTorusDualInclusion (Fin 3) weight) ↔
       j = 0 ∧ k = 1 := by
-  rw [unitaryRootVector_mem_lieAnnihilator_unitaryTorusDualInclusion_iff hjk.ne hz]
+  rw [unitaryRootVector_mem_lieAnnihilator_unitaryTorusDualInclusion_iff hz]
   fin_cases j <;> fin_cases k <;> simp [weight] at hjk ⊢
 
 end TauCeti.Examples.UnitaryThree
