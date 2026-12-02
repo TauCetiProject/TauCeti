@@ -74,12 +74,6 @@ variable {k Γ S : Type*} [Field k] [IsAlgClosed k] [CharZero k] [Group Γ] [Gro
   [MulDistribMulAction S Γ] [Finite Γ] [Finite S] {χ : Γ → k}
   {ψ : Γ ⋊[MulDistribMulAction.toMulAut S Γ] S → k}
 
-omit [Finite Γ] [Finite S] in
-/-- The action fixes the elements of `C`, read through `MulDistribMulAction.toMulAut`. -/
-private theorem toMulAut_apply_of_mem_fixedPoints (s : S) {t : Γ}
-    (ht : t ∈ FixedPoints.subgroup S Γ) : MulDistribMulAction.toMulAut S Γ s t = t :=
-  (FixedPoints.mem_subgroup S Γ t).1 ht s
-
 /-- On the coset of `inr s`, the canonical extension takes the same value at `(inr s * inl t)⁻¹`
 as at `inr s * inl t⁻¹`, for `t ∈ C`. -/
 private theorem IsCanonicalExtension.apply_inv_inr_mul_inl
@@ -94,7 +88,7 @@ private theorem IsCanonicalExtension.apply_inv_inr_mul_inl
     (Nat.coprime_self_sub_left Nat.card_pos).2 (Nat.coprime_one_left _)
   rw [mul_inv_rev, ← (commute_inr_inl_of_mem_fixedPoints s ht).inv_inv.eq, ← map_inv, ← map_inv,
     ← hs, hψ.apply_inr_pow_mul_inl hcop hχ hj
-      (toMulAut_apply_of_mem_fixedPoints s (inv_mem ht))]
+      ((FixedPoints.mem_subgroup S Γ _).1 (inv_mem ht) s)]
 
 omit [IsAlgClosed k] [CharZero k] [Finite Γ] [Finite S] in
 /-- The canonical extension restricted to the coset of `inr s`, read on `C`, is a class function
@@ -180,7 +174,7 @@ private theorem IsCanonicalExtension.exists_characterPairing_eq_intCast
     congr 1
     refine Finset.sum_congr rfl fun t _ => ?_
     rw [hψ.apply_inr_pow_mul_inl hcop hχ hj
-      (toMulAut_apply_of_mem_fixedPoints s (t⁻¹).property)]) a
+      ((FixedPoints.mem_subgroup S Γ _).1 (t⁻¹).property s)]) a
   refine ⟨z, ?_⟩
   rw [ClassFunction.characterPairing_apply, ← hz]
   simp [hh]
@@ -235,7 +229,7 @@ theorem IsCanonicalExtension.existsUnique_sign_mul_irreducibleCharacter [IsCycli
     have hj : j.Coprime (Nat.card S) := by
       have h := mem_zpowers_pow_iff.1 (hb ▸ mem_top a)
       rwa [← Nat.card_zpowers, ha', card_top] at h
-    rw [hψ.apply_inr_pow_mul_inl hcop hχ hj (toMulAut_apply_of_mem_fixedPoints a t.property),
+    rw [hψ.apply_inr_pow_mul_inl hcop hχ hj ((FixedPoints.mem_subgroup S Γ _).1 t.property a),
       hεβ]
   · -- Compare with `(ε, β)` at the generator `a`; the signs agree at `t = 1`.
     have hC : (Nat.card (FixedPoints.subgroup S Γ) : k) ≠ 0 :=

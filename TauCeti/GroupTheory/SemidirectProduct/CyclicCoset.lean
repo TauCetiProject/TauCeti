@@ -64,11 +64,6 @@ namespace SemidirectProduct
 
 variable {X S : Type*} [Group X] [Group S] [MulDistribMulAction S X] {a : S}
 
-/-- An element of the acting group commutes with the image of an element of `C`. -/
-theorem commute_inr_inl_of_mem_fixedPoints (s : S) {t : X} (ht : t ∈ FixedPoints.subgroup S X) :
-    Commute (inr s : X ⋊[MulDistribMulAction.toMulAut S X] S) (inl t) :=
-  (commute_inr_iff.2 ⟨by simpa using (FixedPoints.mem_subgroup S X t).1 ht s, by simp⟩).symm
-
 /-- If `a` generates `S`, an element commuting with `inr a` has normal coordinate fixed by `S`. -/
 private theorem left_mem_fixedPoints_of_commute_inr
     {g : X ⋊[MulDistribMulAction.toMulAut S X] S} (ha : zpowers a = ⊤) (h : Commute g (inr a)) :
