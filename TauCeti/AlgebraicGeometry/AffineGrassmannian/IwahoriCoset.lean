@@ -529,7 +529,7 @@ theorem iwahoriLoopSubgroup_bot (R : CommAlgCat.{u} k) :
   rw [iwahoriLoopSubgroup, positiveLoopPreimage_bot]
   exact Subgroup.map_top _
 
-/-- For `B = G`, the positive-representative fibre has just one coset. -/
+/-- For `B = G`, the positive-representative fibre has at most one coset. -/
 theorem subsingleton_positiveIwahoriCosets_bot (R : CommAlgCat.{u} k) :
     Subsingleton ((positiveIwahoriCosets H ⊥).obj (op (op R))) := by
   have hs : Subsingleton (WithConv (H →ₐ[k] R) ⧸
