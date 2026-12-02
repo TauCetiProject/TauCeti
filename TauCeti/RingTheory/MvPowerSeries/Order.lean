@@ -64,8 +64,9 @@ A common lower bound on the orders of two series bounds the orders of their sum 
 bounds the order of their sum (`MvPowerSeries.le_order_sum`). A sequence whose `n`-th and
 `(n + 1)`-st terms agree below degree `n` converges: some series agrees with its `n`-th term below
 degree `n` for every `n` (`MvPowerSeries.exists_forall_le_order_sub`). Over a ring,
-if `f` and `g` have zero constant coefficient, then `f ^ n - g ^ n` has order larger than that of
-`f - g` for `n ≥ 2` (`MvPowerSeries.order_sub_add_one_le_order_pow_sub_pow`).
+if `f` and `g` have zero constant coefficient and `k ≥ 2`, then the order of `f ^ k - g ^ k` is at
+least one more than that of `f - g`, hence strictly larger unless `f = g`, when both differences
+are `0` (`MvPowerSeries.order_sub_add_one_le_order_pow_sub_pow`).
 The degree-zero component of a series is its constant term
 (`MvPowerSeries.homogeneousComponent_zero`), a constant series has no component in positive degree
 (`MvPowerSeries.homogeneousComponent_C_of_ne_zero`), over a nontrivial semiring every coordinate
@@ -497,7 +498,8 @@ theorem le_order_pow_sub_pow {x y : MvPowerSeries τ R} (hx : constantCoeff x = 
     · exact_mod_cast (by omega : n + (k + 1) - 1 ≤ k + n)
 
 /-- If `f` and `g` have zero constant coefficient and `2 ≤ k`, then the order of `f ^ k - g ^ k`
-exceeds that of `f - g`. -/
+is at least one more than that of `f - g`. It is strictly larger unless `f = g`, when both
+differences are `0` and have order `⊤`. -/
 theorem order_sub_add_one_le_order_pow_sub_pow {f g : MvPowerSeries σ R}
     (hf : constantCoeff f = 0) (hg : constantCoeff g = 0) {k : ℕ} (hk : 2 ≤ k) :
     (f - g).order + 1 ≤ (f ^ k - g ^ k).order := by
