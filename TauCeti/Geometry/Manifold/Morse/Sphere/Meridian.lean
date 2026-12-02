@@ -195,6 +195,11 @@ private theorem sphereHeight_sq_eq_one_of_mem_span_pair (hx : sphereHeight v x ^
   rw [hb] at hnorm
   linarith
 
+/-- The point at height `c ∈ [-1, 1]` of the meridian in the direction `u` has height `c`. -/
+theorem sphereHeight_latitude_of_mem (v : sphere (0 : E) 1) (u : sphere (0 : (ℝ ∙ (v : E))ᗮ) 1)
+    {c : ℝ} (hc : c ∈ Icc (-1 : ℝ) 1) : sphereHeight v (latitude v u c) = c := by
+  rw [sphereHeight_apply, inner_latitude, projIcc_of_mem _ hc]
+
 end Plane
 
 /-- A point which is not a critical point of `φ ∘ h` is not a pole. -/
@@ -893,21 +898,22 @@ theorem exists_homeomorph_quotient_orbitRelOn_preimage_sphereHeight_Ioo_of_deriv
   -- The orbit of `x` meets the parallel through the middle of the band in the point of direction
   -- `u = Ψ [x]`, so `u` is the direction of the meridian through `x`.
   have hτ : sphereHeight v (Φ τ x) = m := by
-    rw [← hy, sphereHeight_apply, inner_latitude, projIcc_of_mem _ hm₁]
+    rw [← hy, sphereHeight_latitude_of_mem v _ hm₁]
   have hw : ((Ψ (Quotient.mk _ x) : (ℝ ∙ (v : E))ᗮ) : E) =
       (√(1 - sphereHeight v x ^ 2))⁻¹ • ((x : E) - sphereHeight v x • (v : E)) := by
     have hyE := congrArg Subtype.val hy
     have hmer := (hΦ x).coe_eq_of_neg_mgradient_comp_sphereHeight hsymm hφ
       (by rwa [Φ.map_zero_apply]) τ
     simp only [Φ.map_zero_apply] at hmer
-    rw [coe_latitude_of_mem v _ hm₁, hmer, hτ, add_comm (m • (v : E)), div_eq_mul_inv,
-      mul_smul] at hyE
+    rw [coe_latitude_of_mem v _ hm₁, hmer, hτ] at hyE
     have hpos : √(1 - m ^ 2) ≠ 0 := (Real.sqrt_pos.2 (by nlinarith [hm.1, hm.2])).ne'
-    exact smul_right_injective E hpos (add_right_cancel hyE)
+    refine smul_right_injective E hpos ?_
+    linear_combination (norm := module) hyE
   have hlat (c : ℝ) (hc : c ∈ Icc (-1 : ℝ) 1) : (latitude v (Ψ (Quotient.mk _ x)) c : E) =
       c • (v : E) + (√(1 - c ^ 2) / √(1 - sphereHeight v x ^ 2)) •
         ((x : E) - sphereHeight v x • (v : E)) := by
-    rw [coe_latitude_of_mem v _ hc, hw, smul_smul, div_eq_mul_inv, add_comm]
+    rw [coe_latitude_of_mem v _ hc, hw]
+    module
   refine ⟨Subtype.ext ?_, tendsto_subtype_rng.2 ?_, tendsto_subtype_rng.2 ?_⟩
   · rw [hlat _ ⟨hc₁.trans hx.1.le, hx.2.le.trans hc₂⟩,
       div_self (Real.sqrt_pos.2 (by nlinarith [hx.1, hx.2])).ne', one_smul, add_sub_cancel]
@@ -1000,25 +1006,14 @@ theorem biUnion_unstableSet_inter_biUnion_stableSet_eq_preimage_sphereHeight_Ioo
       hq ▸ (hcont.tendsto q).comp hxq
     refine ⟨lt_of_not_ge fun hle ↦ ?_, lt_of_not_ge fun hle ↦ ?_⟩
     · -- An orbit starting at or below the level `c₁` of fixed points stays there.
-      rcases hle.lt_or_eq with hlt | heq
-      · have := le_of_tendsto' htop fun t ↦ (Flow.apply_flow_lt_of_lt hcont hfix₁ hlt t).le
-        linarith
-      · have hconst : (fun t ↦ sphereHeight v (Φ t x)) = fun _ ↦ c₁ :=
-          funext fun t ↦ by rw [hfix₁ x heq t, heq]
-        rw [hconst] at htop
-        exact hc₁₂.ne (tendsto_nhds_unique tendsto_const_nhds htop)
-    · rcases hle.lt_or_eq with hlt | heq
-      · have := ge_of_tendsto' hbot fun t ↦ (Flow.lt_apply_flow_of_lt hcont hfix₂ hlt t).le
-        linarith
-      · have hconst : (fun t ↦ sphereHeight v (Φ t x)) = fun _ ↦ c₂ :=
-          funext fun t ↦ by rw [hfix₂ x heq.symm t, heq]
-        rw [hconst] at hbot
-        exact hc₁₂.ne (tendsto_nhds_unique hbot tendsto_const_nhds)
+      have := le_of_tendsto' htop (Flow.apply_flow_le_of_le hcont hfix₁ hle)
+      linarith
+    · have := ge_of_tendsto' hbot (Flow.le_apply_flow_of_le hcont hfix₂ hle)
+      linarith
   · -- A point of the band flows from its meridian point on `h = c₁` to that on `h = c₂`.
     obtain ⟨-, hb, ht⟩ := hΨ ⟨x, hx⟩
-    refine ⟨⟨_, ?_, hb⟩, ⟨_, ?_, ht⟩⟩ <;>
-      rw [sphereHeight_apply, inner_latitude, projIcc_of_mem]
-    exacts [⟨hc₁, by linarith⟩, ⟨by linarith, hc₂⟩]
+    exact ⟨⟨_, sphereHeight_latitude_of_mem v _ ⟨hc₁, hc₁₂.le.trans hc₂⟩, hb⟩,
+      ⟨_, sphereHeight_latitude_of_mem v _ ⟨hc₁.trans hc₁₂.le, hc₂⟩, ht⟩⟩
 
 /-- **The trajectories across a band of a function of the height, increasing case.** Under the
 hypotheses of `exists_homeomorph_quotient_orbitRelOn_preimage_sphereHeight_Ioo_of_deriv_pos`, the
