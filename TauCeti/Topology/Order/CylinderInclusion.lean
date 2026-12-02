@@ -51,8 +51,8 @@ theorem continuous_cylinderInclusion [TopologicalSpace X] [TopologicalSpace α] 
 
 /-- The open cylinder is dense in the closed cylinder. -/
 theorem denseRange_cylinderInclusion {α : Type*} [LinearOrder α] [TopologicalSpace α]
-    [OrderTopology α] [DenselyOrdered α] [TopologicalSpace X] {a b : α} (hab : a < b) :
+    [OrderTopology α] [DenselyOrdered α] [TopologicalSpace X] {a b : α} (hab : a ≠ b) :
     DenseRange (cylinderInclusion : X × Ioo a b → X × Icc a b) :=
-  denseRange_id.prodMap ((denseRange_inclusion_iff _).2 (closure_Ioo hab.ne).symm.subset)
+  denseRange_id.prodMap ((denseRange_inclusion_iff _).2 (closure_Ioo hab).symm.subset)
 
 end TauCeti

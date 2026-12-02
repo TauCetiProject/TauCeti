@@ -155,7 +155,7 @@ theorem billiardLift_fst_eq_sInf (s δ : ℝ) :
 
 /-- The second coordinate of the billiard lift is `arccos ⟨e, τ(s₁)⟩`, with `e = exp(iδ) τ(s)` and
 `s₁` the first coordinate. -/
-theorem billiardLift_snd_eq (s δ : ℝ) :
+theorem billiardLift_snd_eq_arccos (s δ : ℝ) :
     (T.billiardLift (s, δ)).2 =
       Real.arccos (conj (exp (δ * I) * deriv T s) * deriv T (T.billiardLift (s, δ)).1).re :=
   (rfl)
@@ -170,7 +170,7 @@ theorem billiardLift_zero (s : ℝ) : T.billiardLift (s, 0) = (s, 0) := by
       (csInf_Ioo (lt_add_of_pos_right s Fact.out))
     simpa using (T.im_conj_deriv_mul_sub_pos_of_mem_Ioo ht).le
   refine Prod.ext h₁ ?_
-  rw [billiardLift_snd_eq, h₁]
+  rw [billiardLift_snd_eq_arccos, h₁]
   simp [← normSq_eq_conj_mul_self, normSq_eq_norm_sq]
 
 /-! ### The exit parameter as an infimum -/
