@@ -11,9 +11,12 @@ public import Mathlib.RingTheory.LocalRing.Module
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.RingTheory.Flat.Jacobson
+import TauCeti.RingTheory.Flat.LocalCriterion
+import TauCeti.RingTheory.Flat.Tower
 
 /-!
-# The fibrewise criterion for flatness of finitely presented modules
+# Fibrewise and closed-fibre criteria for flatness
 
 Let `R → B` be a ring homomorphism and `M` a finitely presented `B`-module which is flat over
 `R`. If for every prime `p` of `R` the base change of `M` to the fibre ring `B ⊗[R] κ(p)` is flat
@@ -37,10 +40,17 @@ The global statement localizes at the maximal ideals `q` of `B`. The localizatio
 is still flat over `R` (`Module.Flat.tensorProduct_of_flat`), and its fibre over the prime of `R`
 below `q` is a base change of the fibre of `M`.
 
+For a local map `R → B`, there is also a criterion that tests only the closed fibre. It
+applies to nonzero finite modules over a `B`-algebra `C` when `B` and `C` are Noetherian
+and the maximal ideal of `B` maps into the Jacobson radical of `C`.
+
 ## Main results
 
 * `Module.Free.of_flat_fiber`: the criterion over a local ring, with freeness as conclusion.
 * `Module.Flat.of_flat_fiber`: the criterion over an arbitrary ring.
+* `Module.Flat.flat_and_flat_fiber_iff_flat_base_and_flat`: under the closed-fibre
+  hypotheses above, `M` is flat over `R` with flat closed fibre if and only if `B` is flat
+  over `R` and `M` is flat over `B`.
 
 ## References
 
@@ -136,5 +146,31 @@ theorem Flat.of_flat_fiber [Module.FinitePresentation B M] [Flat R M]
     ((AlgebraTensorModule.cancelBaseChange B Bq F' F' M).trans
       (AlgebraTensorModule.cancelBaseChange B F F' F' M).symm)
   exact Flat.trans B Bq _
+
+/-- For a local map `R → B`, let `M` be a nonzero finite module over a Noetherian
+`B`-algebra `C`, with `B` Noetherian. If the maximal ideal of `B` maps into the
+Jacobson radical of `C` (in particular if `B → C` is local between local rings),
+then `M` is flat over `R` with flat closed fibre if and only if `B` is flat over `R`
+and `M` is flat over `B` (cf. Stacks Project, Tag 00MP). -/
+theorem Flat.flat_and_flat_fiber_iff_flat_base_and_flat {C : Type*} [CommRing C] [Algebra B C]
+    [Module C M] [IsScalarTower B C M] [Module.Finite C M] [Nontrivial M]
+    [IsLocalRing R] [IsLocalRing B] [IsLocalHom (algebraMap R B)]
+    [IsNoetherianRing B] [IsNoetherianRing C]
+    (hBC : (maximalIdeal B).map (algebraMap B C) ≤ Ring.jacobson C) :
+    (Flat R M ∧ Flat (B ⧸ (maximalIdeal R).map (algebraMap R B))
+      (M ⧸ (maximalIdeal R).map (algebraMap R B) • (⊤ : Submodule B M))) ↔
+      (Flat R B ∧ Flat B M) := by
+  constructor
+  · rintro ⟨hRM, hF⟩
+    have hJ : ((maximalIdeal R).map (algebraMap R B)).map (algebraMap B C) ≤
+        Ring.jacobson C :=
+      (Ideal.map_mono (map_maximalIdeal_le (algebraMap R B))).trans hBC
+    -- The flatness and fibre arguments from `rintro` supply the instances for the criterion.
+    have hBM : Flat B M := Flat.of_flat_quotient_map (T := C) hJ
+    have hFaithful : FaithfullyFlat B M :=
+      FaithfullyFlat.of_flat_of_map_maximalIdeal_le_jacobson hBC
+    exact ⟨@Flat.of_faithfullyFlat_of_flat R B M _ _ _ _ _ _ _ hFaithful hRM, hBM⟩
+  · rintro ⟨hRB, hBM⟩
+    exact ⟨Flat.trans R B M, Flat.quotient_smul_top _⟩
 
 end Module
