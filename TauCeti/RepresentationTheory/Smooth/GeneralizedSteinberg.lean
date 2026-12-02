@@ -70,13 +70,6 @@ open Function
 variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   (T : TitsSystem G) (R M : Type*)
 
-/-- For `J` the set of all simple reflections, `P_J = G` and the flag variety `G ⧸ P_J` is a
-point. -/
-instance subsingleton_quotient_standardParabolic_univ :
-    Subsingleton (G ⧸ T.standardParabolic Set.univ) := by
-  rw [standardParabolic_univ]
-  exact QuotientGroup.subsingleton_quotient_top
-
 section Relations
 
 variable [Semiring R] [AddCommMonoid M] [Module R M]
@@ -150,20 +143,11 @@ theorem steinbergRelations_le_comap_locallyConstantRepMap {N : Type*} [AddCommMo
     T.steinbergRelations R M J ≤
       (T.steinbergRelations R N J).comap (locallyConstantRepMap R G _ φ).toLinearMap :=
   steinbergRelations_le_iff.2 fun s hs f ↦ by
-    have hmap : locallyConstantRepMap R G _ φ (locallyConstantRepQuotientComap R M
-          (T.standardParabolic_monotone (Set.subset_insert s J)) f) =
-        locallyConstantRepQuotientComap R N (T.standardParabolic_monotone
-          (Set.subset_insert s J)) (locallyConstantRepMap R G _ φ f) :=
-      LocallyConstant.ext fun x ↦ by
-        induction x using QuotientGroup.induction_on
-        simp
-    rw [Submodule.mem_comap, Representation.IntertwiningMap.toLinearMap_apply, hmap]
+    rw [Submodule.mem_comap, Representation.IntertwiningMap.toLinearMap_apply,
+      locallyConstantRepMap_locallyConstantRepQuotientComap]
     exact locallyConstantRepQuotientComap_mem_steinbergRelations (Set.ssubset_insert hs) _
 
-end Relations
-
-variable [Ring R] [AddCommGroup M] [Module R M]
-
+variable (T R M) in
 /-- The relations are stable under translation by every `g ∈ G`: the projections
 `G ⧸ P_J → G ⧸ P_{J ∪ {s}}` are `G`-equivariant. -/
 theorem steinbergRelations_le_comap (J : Set T.simple) (g : G) :
@@ -172,6 +156,10 @@ theorem steinbergRelations_le_comap (J : Set T.simple) (g : G) :
   steinbergRelations_le_iff.2 fun s hs f ↦ by
     rw [Submodule.mem_comap, ← Representation.IntertwiningMap.isIntertwining]
     exact locallyConstantRepQuotientComap_mem_steinbergRelations (Set.ssubset_insert hs) _
+
+end Relations
+
+variable [Ring R] [AddCommGroup M] [Module R M]
 
 /-- **The generalized Steinberg representation**
 `Sp_J(M) = LC(G ⧸ P_J, M) / ∑_{s ∉ J} LC(G ⧸ P_{J ∪ {s}}, M)`, with `G` acting by left translation.
@@ -258,11 +246,7 @@ theorem generalizedSteinbergUnivEquiv_apply_mk
 Steinberg representation is smooth**: every vector is fixed by an open subgroup. -/
 instance isSmooth_generalizedSteinberg [ContinuousMul G] [CompactSpace (G ⧸ T.subgroupB)]
     (J : Set T.simple) : (T.generalizedSteinberg R M J).IsSmooth :=
-  have : CompactSpace (G ⧸ T.standardParabolic J) :=
-    Function.Surjective.compactSpace
-      (f := Subgroup.quotientMapOfLE (T.subgroupB_le_standardParabolic J))
-      ((QuotientGroup.isQuotientMap_mk _).continuous_iff.2 QuotientGroup.continuous_mk)
-      fun x ↦ QuotientGroup.induction_on x fun g ↦ ⟨g, rfl⟩
+  have := Subgroup.compactSpace_quotient_of_le (T.subgroupB_le_standardParabolic J)
   inferInstanceAs (Representation.IsSmooth ((locallyConstantRep R G _ M).quotient _ _))
 
 end TauCeti.TitsSystem

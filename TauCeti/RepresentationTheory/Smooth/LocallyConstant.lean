@@ -7,8 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.LocallyConstant.Compact
-public import Mathlib.Topology.Algebra.Group.Quotient
+public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 public import Mathlib.Topology.LocallyConstant.Algebra
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # The translation representation on locally constant functions
@@ -26,8 +27,8 @@ intertwining map from the functions on `G ⧸ K` to the functions on `G ⧸ H`.
 
 When `X` is compact and the action of the topological group `G` on `X` is jointly continuous,
 the translation representation is smooth: a locally constant function on a compact space is fixed
-by a neighbourhood of `1`. The compactly supported analogue on a noncompact `X` is
-`TauCeti.compactlySupportedRep`.
+by a neighbourhood of `1`. On a noncompact `X`, its restriction to the compactly supported
+functions is `TauCeti.compactlySupportedRep`.
 
 ## Main definitions
 
@@ -42,9 +43,13 @@ by a neighbourhood of `1`. The compactly supported analogue on a noncompact `X` 
 ## Main results
 
 * `TauCeti.locallyConstantRep_apply_const`: constant functions are fixed.
+* `TauCeti.locallyConstantRep_apply_mk_one_of_mem`: on `G ⧸ H`, translation by `h ∈ H` does not
+  change the value at the basepoint.
 * `TauCeti.isTrivial_locallyConstantRep`: on a subsingleton space such as `G ⧸ G`, the translation
   representation is trivial.
 * `TauCeti.locallyConstantRepComap_injective`: pullback along a surjection is injective.
+* `TauCeti.locallyConstantRepMap_locallyConstantRepComap`: change of coefficients commutes with
+  pullback.
 * `TauCeti.isSmooth_locallyConstantRep`: for a compact space with a continuous action, the
   translation representation is smooth.
 -/
@@ -147,6 +152,14 @@ theorem locallyConstantRepMap_apply (φ : M →ₗ[R] N) (f : LocallyConstant X 
     locallyConstantRepMap R G X φ f x = φ (f x) :=
   (rfl)
 
+/-- Change of coefficients commutes with pullback along a continuous equivariant map. -/
+theorem locallyConstantRepMap_locallyConstantRepComap {Y : Type*} [TopologicalSpace Y]
+    [MulAction G Y] [ContinuousConstSMul G Y] (φ : M →ₗ[R] N) (ψ : C(X, Y))
+    (hψ : ∀ (g : G) (x : X), ψ (g • x) = g • ψ x) (f : LocallyConstant Y M) :
+    locallyConstantRepMap R G X φ (locallyConstantRepComap R M ψ hψ f) =
+      locallyConstantRepComap R N ψ hψ (locallyConstantRepMap R G Y φ f) :=
+  (rfl)
+
 end Map
 
 section Quotient
@@ -159,9 +172,7 @@ from the translation representation on `LocallyConstant (G ⧸ K) M` to the one 
 `LocallyConstant (G ⧸ H) M`. -/
 def locallyConstantRepQuotientComap {H K : Subgroup G} (h : H ≤ K) :
     (locallyConstantRep R G (G ⧸ K) M).IntertwiningMap (locallyConstantRep R G (G ⧸ H) M) :=
-  locallyConstantRepComap R M
-    ⟨Subgroup.quotientMapOfLE h,
-      (QuotientGroup.isQuotientMap_mk H).continuous_iff.2 QuotientGroup.continuous_mk⟩
+  locallyConstantRepComap R M ⟨Subgroup.quotientMapOfLE h, Subgroup.continuous_quotientMapOfLE h⟩
     fun g x ↦ by
       induction x using QuotientGroup.induction_on
       rfl
@@ -171,6 +182,14 @@ theorem locallyConstantRepQuotientComap_apply_mk {H K : Subgroup G} (h : H ≤ K
     (f : LocallyConstant (G ⧸ K) M) (g : G) :
     locallyConstantRepQuotientComap R M h f (g : G ⧸ H) = f (g : G ⧸ K) :=
   (rfl)
+
+/-- On `G ⧸ H`, translation by an element `h ∈ H` does not change the value at the basepoint
+`H`, which `h` fixes. -/
+theorem locallyConstantRep_apply_mk_one_of_mem {H : Subgroup G} {h : G} (hh : h ∈ H)
+    (f : LocallyConstant (G ⧸ H) M) :
+    locallyConstantRep R G (G ⧸ H) M h f ((1 : G) : G ⧸ H) = f ((1 : G) : G ⧸ H) := by
+  rw [locallyConstantRep_apply, MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
+  exact congrArg f (QuotientGroup.eq.2 (by simpa using hh))
 
 /-- Pullback along `G ⧸ H → G ⧸ K` sends constant functions to constant functions. -/
 @[simp]
@@ -182,9 +201,7 @@ theorem locallyConstantRepQuotientComap_const {H K : Subgroup G} (h : H ≤ K) (
 /-- Pullback along `G ⧸ H → G ⧸ K` is injective, the projection being surjective. -/
 theorem locallyConstantRepQuotientComap_injective {H K : Subgroup G} (h : H ≤ K) :
     Injective (locallyConstantRepQuotientComap R M h) :=
-  locallyConstantRepComap_injective _ fun x ↦ by
-    induction x using QuotientGroup.induction_on with
-    | H g => exact ⟨g, rfl⟩
+  locallyConstantRepComap_injective _ (Subgroup.quotientMapOfLE_surjective h)
 
 /-- Pulling back along `G ⧸ H → G ⧸ H` is the identity. -/
 @[simp]
@@ -196,12 +213,20 @@ theorem locallyConstantRepQuotientComap_refl (H : Subgroup G) :
   rfl
 
 /-- Pullbacks along `G ⧸ H → G ⧸ K → G ⧸ L` compose to the pullback along `G ⧸ H → G ⧸ L`. -/
+@[simp]
 theorem locallyConstantRepQuotientComap_comp {H K L : Subgroup G} (hHK : H ≤ K) (hKL : K ≤ L) :
     (locallyConstantRepQuotientComap R M hHK).comp (locallyConstantRepQuotientComap R M hKL) =
       locallyConstantRepQuotientComap R M (hHK.trans hKL) := by
   ext f x
   induction x using QuotientGroup.induction_on
   rfl
+
+/-- Change of coefficients commutes with pullback along `G ⧸ H → G ⧸ K`. -/
+theorem locallyConstantRepMap_locallyConstantRepQuotientComap {N : Type*} [AddCommMonoid N]
+    [Module R N] {H K : Subgroup G} (h : H ≤ K) (φ : M →ₗ[R] N) (f : LocallyConstant (G ⧸ K) M) :
+    locallyConstantRepMap R G _ φ (locallyConstantRepQuotientComap R M h f) =
+      locallyConstantRepQuotientComap R N h (locallyConstantRepMap R G _ φ f) :=
+  locallyConstantRepMap_locallyConstantRepComap _ _ _ f
 
 end Quotient
 
