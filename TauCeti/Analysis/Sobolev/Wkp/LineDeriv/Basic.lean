@@ -68,8 +68,8 @@ No boundedness or boundary regularity of `Ω` is assumed.
 * `TauCeti.Wkp.norm_iteratedGradient_one_le_sum`: the `Lᵖ` norm of the weak Hessian is at most
   the sum of the `Lᵖ` norms of the derivatives `∂ᵢ ⟪∇u, eⱼ⟫`.
 * `TauCeti.Wkp.inner_iteratedGradient_one_apply_ae_eq`: the weak Hessian is symmetric.
-* `TauCeti.Wkp.inner_setAverage_iteratedGradient_one_apply_comm`: so is its average over any set on
-  which it is integrable.
+* `TauCeti.Wkp.inner_setAverage_iteratedGradient_one_apply_comm`: so is its average over any
+  subset of `Ω`.
 * `TauCeti.Wkp.adjoint_iteratedGradient_one_ae_eq`: the weak Hessian is self-adjoint almost
   everywhere.
 * `TauCeti.Wkp.lineDerivL_comm`: bundled directional derivatives commute at every Sobolev order.
@@ -823,14 +823,16 @@ theorem Wkp.inner_iteratedGradient_one_apply_ae_eq (u : Wkp mu Omega p 2) (v w :
     rw [hcomm]
   simpa only [h1, h2, h3, h4, innerSL_apply_apply, real_inner_comm] using hx
 
-/-- **The average of the weak Hessian is symmetric.** For `u ∈ W^{2,p}(Ω)` and a set `S ⊆ Ω` on
-which the weak Hessian `D²u` is integrable, its average `M = ⨍_S D²u` satisfies
-`⟪M v, w⟫ = ⟪M w, v⟫` for all directions `v` and `w`. -/
+/-- **The average of the weak Hessian is symmetric.** For `u ∈ W^{2,p}(Ω)` and a set `S ⊆ Ω`,
+the average `M = ⨍_S D²u` of the weak Hessian satisfies `⟪M v, w⟫ = ⟪M w, v⟫` for all directions
+`v` and `w`. (When `D²u` is not integrable on `S`, the Bochner average is `0`.) -/
 theorem Wkp.inner_setAverage_iteratedGradient_one_apply_comm (u : Wkp mu Omega p 2) {S : Set E}
-    (hSΩ : S ⊆ Omega) (hint : IntegrableOn (Wkp.iteratedGradient 1 u : E → E →L[ℝ] E) S mu)
-    (v w : E) :
+    (hSΩ : S ⊆ Omega) (v w : E) :
     ⟪(⨍ x in S, Wkp.iteratedGradient 1 u x ∂mu) v, w⟫_ℝ =
       ⟪(⨍ x in S, Wkp.iteratedGradient 1 u x ∂mu) w, v⟫_ℝ := by
+  by_cases hint : IntegrableOn (Wkp.iteratedGradient 1 u : E → E →L[ℝ] E) S mu
+  swap
+  · simp [average_eq, integral_undef hint]
   have e1 := ((innerSL ℝ w).comp (ContinuousLinearMap.apply ℝ E v)).average_comp_comm hint
   have e2 := ((innerSL ℝ v).comp (ContinuousLinearMap.apply ℝ E w)).average_comp_comm hint
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,

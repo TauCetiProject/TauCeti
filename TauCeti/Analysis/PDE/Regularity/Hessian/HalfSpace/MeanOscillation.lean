@@ -443,7 +443,7 @@ private theorem ae_norm_iteratedGradient_sub_setAverage_sq_le
   have key := norm_sq_le_sum_norm_apply_sq_add_contraction_sq hlam hΛ hw hAw hτ
     (Wkp.iteratedGradient 1 u x - ⨍ y in t, Wkp.iteratedGradient 1 u y) fun j => by
       rw [sub_apply, sub_apply, inner_sub_left, inner_sub_left, hx j,
-        Wkp.inner_setAverage_iteratedGradient_one_apply_comm u htΩ hT w (τ j)]
+        Wkp.inner_setAverage_iteratedGradient_one_apply_comm u htΩ w (τ j)]
   rw [map_sub, ← (Matrix.contraction A).average_comp_comm hT] at key
   simpa only [sub_apply, ContinuousLinearMap.average_apply hT, Nat.cast_add, Nat.cast_one]
     using key
