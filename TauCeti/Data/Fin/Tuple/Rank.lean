@@ -9,6 +9,7 @@ public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 
 import TauCeti.Data.Fin.Tuple.Sort
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 
 /-!
 # Ranks of the entries of a finite tuple
@@ -36,15 +37,19 @@ of the coordinates.
 * `TauCeti.rank_comp_of_strictMono`, `TauCeti.rank_comp_equiv` — invariance under strictly
   increasing maps of entries in a linear order, and equivariance under relabelling in any
   preorder;
-* `TauCeti.rank_eq_card_lt_add_one` — for an entry that occurs only once,
-  `rank x i = #{j | x j < x i} + 1`;
+* `TauCeti.rank_eq_card_lt_add_one` — for an entry that occurs only once in a tuple in a partial
+  order, `rank x i = #{j | x j < x i} + 1`;
 * `TauCeti.rank_eq_sort_symm_add_one` — for an entry `x i` that occurs only once in a tuple
   `x : Fin n → α`, `rank x i = ((Tuple.sort x).symm i : ℕ) + 1`;
 * `TauCeti.forall_rank_eq_iff_sort_eq_symm` — for distinct entries, the ranks are `σ + 1`
   exactly when `Tuple.sort x = σ.symm`;
+* `TauCeti.absRank_le_absRank_iff`, `TauCeti.absRank_lt_absRank_iff`,
+  `TauCeti.absRank_eq_absRank_iff` — absolute ranks order the entries as their absolute values are
+  ordered;
 * `TauCeti.absRank_pos`, `TauCeti.absRank_le_card`, `TauCeti.absRank_comp_equiv` — the bounds
   and the relabelling rule for absolute ranks;
-* `TauCeti.measurable_rank`, `TauCeti.measurable_absRank` — measurability.
+* `TauCeti.measurable_rank`, `TauCeti.measurable_ranks`, `TauCeti.measurable_absRank`,
+  `TauCeti.measurable_absRanks` — measurability of each rank and of the rank vector.
 -/
 
 public section
@@ -79,7 +84,7 @@ theorem rank_pos (x : ι → α) (i : ι) : 0 < rank x i :=
 theorem rank_le_card (x : ι → α) (i : ι) : rank x i ≤ Fintype.card ι :=
   card_filter_le _ _
 
-/-- A larger entry has a larger rank. -/
+/-- If one entry is at most another, its rank is at most the rank of the other. -/
 theorem rank_le_rank_of_le {x : ι → α} {i j : ι} (h : x i ≤ x j) : rank x i ≤ rank x j :=
   card_le_card (monotone_filter_right _ fun _ _ hk ↦ hk.trans h)
 
@@ -108,6 +113,11 @@ theorem measurable_rank (i : ι) : Measurable fun x : ι → α ↦ rank x i := 
   exact Finset.measurable_sum _ fun j _ ↦ Measurable.ite
     (OrderClosedTopology.isClosed_le'.measurableSet.preimage
       ((measurable_pi_apply j).prodMk (measurable_pi_apply i))) measurable_const measurable_const
+
+/-- The rank vector is a measurable function of the tuple. -/
+@[fun_prop]
+theorem measurable_ranks : Measurable fun x : ι → α ↦ rank x :=
+  Measurable.of_eval measurable_rank
 
 end Measurable
 
@@ -200,6 +210,24 @@ theorem absRank_congr {x y : ι → α} (h : ∀ j, |x j| = |y j|) : absRank x =
 theorem absRank_neg (x : ι → α) : absRank (-x) = absRank x :=
   absRank_congr fun j ↦ by simp
 
+/-- Absolute ranks order the entries as their absolute values are ordered. -/
+@[simp]
+theorem absRank_le_absRank_iff {x : ι → α} {i j : ι} :
+    absRank x i ≤ absRank x j ↔ |x i| ≤ |x j| :=
+  rank_le_rank_iff
+
+/-- Absolute ranks strictly order the entries as their absolute values are ordered. -/
+@[simp]
+theorem absRank_lt_absRank_iff {x : ι → α} {i j : ι} :
+    absRank x i < absRank x j ↔ |x i| < |x j| :=
+  rank_lt_rank_iff
+
+/-- Two entries have the same absolute rank exactly when their absolute values are equal. -/
+@[simp]
+theorem absRank_eq_absRank_iff {x : ι → α} {i j : ι} :
+    absRank x i = absRank x j ↔ |x i| = |x j| :=
+  rank_eq_rank_iff
+
 /-- Every absolute rank is positive. -/
 @[simp]
 theorem absRank_pos (x : ι → α) (i : ι) : 0 < absRank x i :=
@@ -221,13 +249,14 @@ variable [MeasurableSpace α] [TopologicalSpace α] [OpensMeasurableSpace α] [O
 
 /-- Each absolute rank is a measurable function of the tuple. -/
 @[fun_prop]
-theorem measurable_absRank (i : ι) : Measurable fun x : ι → α ↦ absRank x i := by
-  have habs : Measurable fun x : ι → α ↦ fun j ↦ |x j| :=
-    Measurable.of_eval fun j ↦ by
-      simpa only [abs_eq_max_neg, Pi.neg_apply] using
-        (measurable_pi_apply j).max (measurable_pi_apply j).neg
-  simp only [absRank_eq_rank]
-  exact (measurable_rank i).comp habs
+theorem measurable_absRank (i : ι) : Measurable fun x : ι → α ↦ absRank x i :=
+  (measurable_rank i).comp <| Measurable.of_eval fun j ↦
+    measurable_abs_of_measurableNeg.comp (measurable_pi_apply j)
+
+/-- The vector of absolute ranks is a measurable function of the tuple. -/
+@[fun_prop]
+theorem measurable_absRanks : Measurable fun x : ι → α ↦ absRank x :=
+  Measurable.of_eval measurable_absRank
 
 end absRank
 
