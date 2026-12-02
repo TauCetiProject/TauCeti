@@ -18,11 +18,10 @@ span equals the orthogonal complement `(kᴴ A)⊥`.
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.projector_eq_one_of_perp_subset`: if dual isotropic frames `k, l` and
-  an orthogonal core embedding `ι` generate `(kᴴ A)⊥` via `k` and `ι`, then the three associated
-  projectors sum to the identity `1`.
-* `TauCeti.IsotropicSplitting.card_eq_of_perp_subset`: under the same hypotheses over a nontrivial
-  commutative ring, `Fintype.card n = Fintype.card n₀ + 2 * Fintype.card p`.
+* `TauCeti.IsotropicSplitting.card_eq_of_perp_subset`: if an isotropic frame `k`, a dual frame `l`
+  (not necessarily isotropic), and an orthogonal invertible core embedding `ι` generate `(kᴴ A)⊥`
+  via `k` and `ι` over a nontrivial commutative ring, then
+  `Fintype.card n = Fintype.card n₀ + 2 * Fintype.card p`.
 * `TauCeti.IsotropicSplitting.exists_dual_isotropic`: over a commutative ring with `2` invertible,
   for an invertible hermitian Gram matrix `A`, a left-invertible isotropic frame `k` and a core
   embedding `ι` with invertible Gram matrix orthogonal to `k` admit a dual isotropic frame `l`
@@ -67,40 +66,10 @@ private theorem perp_gram_relations {k l : Matrix n p R} {ι : Matrix n n₀ R}
     hA.conjTranspose_mul_mul_eq_zero_of_eq_zero hιl,
     nonsing_inv_mul _ ((isUnit_iff_isUnit_det A₀).mp hA₀)⟩
 
-/-- If `k, l` are dual isotropic frames for a hermitian Gram matrix `A` and `ι` embeds an
-invertible core `A₀` orthogonally to both, and every vector orthogonal to `k` lies in the span of
-`k` and `ι`, then the three projectors `k (lᴴ A)`, `ι (A₀⁻¹ ιᴴ A)`, and `l (kᴴ A)` sum to `1`. -/
-theorem projector_eq_one_of_perp_subset [DecidableEq n] {k l : Matrix n p R} {ι : Matrix n n₀ R}
-    (hA : A.IsHermitian) (hA₀ : IsUnit A₀) (hkk : kᴴ * A * k = 0) (hll : lᴴ * A * l = 0)
-    (hlk : lᴴ * A * k = 1) (hιι : ιᴴ * A * ι = A₀) (hιk : ιᴴ * A * k = 0) (hιl : ιᴴ * A * l = 0)
-    (hperp : ∀ y : n → R,
-      (kᴴ * A) *ᵥ y = 0 → ∃ (a : p → R) (b : n₀ → R), y = k *ᵥ a + ι *ᵥ b) :
-    k * (lᴴ * A) + ι * (A₀⁻¹ * (ιᴴ * A)) + l * (kᴴ * A) = 1 := by
-  obtain ⟨hkl, hkι, hlι, hinv⟩ := perp_gram_relations hA hA₀ hlk hιk hιl
-  set P : Matrix n n R := k * (lᴴ * A) + ι * (A₀⁻¹ * (ιᴴ * A)) + l * (kᴴ * A)
-  have hPk : P * k = k := by
-    simp [P, Matrix.add_mul, Matrix.mul_assoc k, Matrix.mul_assoc ι, Matrix.mul_assoc l,
-      Matrix.mul_assoc A₀⁻¹, hkk, hιk, hlk]
-  have hPι : P * ι = ι := by
-    simp [P, Matrix.add_mul, Matrix.mul_assoc k, Matrix.mul_assoc ι, Matrix.mul_assoc l,
-      Matrix.mul_assoc A₀⁻¹, hkι, hιι, hlι, hinv]
-  have hPl : P * l = l := by
-    simp [P, Matrix.add_mul, Matrix.mul_assoc k, Matrix.mul_assoc ι, Matrix.mul_assoc l,
-      Matrix.mul_assoc A₀⁻¹, hkl, hιl, hll]
-  refine Matrix.ext_iff_mulVec.mpr fun y ↦ ?_
-  have hperp' : (kᴴ * A) *ᵥ (y - l *ᵥ ((kᴴ * A) *ᵥ y)) = 0 := by
-    rw [mulVec_sub, mulVec_mulVec, hkl, one_mulVec, sub_self]
-  obtain ⟨a, b, hab⟩ := hperp _ hperp'
-  generalize (kᴴ * A) *ᵥ y = c at hab
-  have hy : y = k *ᵥ a + ι *ᵥ b + l *ᵥ c := eq_add_of_sub_eq hab
-  rw [one_mulVec]
-  conv_lhs => rw [hy]
-  simp only [mulVec_add, mulVec_mulVec, hPk, hPι, hPl]
-  exact hy.symm
-
-/-- Under the hypotheses of `projector_eq_one_of_perp_subset` over a nontrivial commutative ring,
-except that `l` need not be isotropic, the ambient rank equals the core rank plus twice the frame
-size. -/
+/-- If `k` is an isotropic frame for a hermitian Gram matrix `A`, `l` is a dual frame (`lᴴ A k = 1`,
+not necessarily isotropic), and `ι` embeds an invertible core `A₀` orthogonally to both such that
+every vector orthogonal to `k` lies in the span of `k` and `ι`, then over a nontrivial commutative
+ring the ambient rank equals the core rank plus twice the frame size. -/
 theorem card_eq_of_perp_subset [Nontrivial R] {k l : Matrix n p R} {ι : Matrix n n₀ R}
     (hA : A.IsHermitian) (hA₀ : IsUnit A₀) (hkk : kᴴ * A * k = 0)
     (hlk : lᴴ * A * k = 1) (hιι : ιᴴ * A * ι = A₀) (hιk : ιᴴ * A * k = 0) (hιl : ιᴴ * A * l = 0)
