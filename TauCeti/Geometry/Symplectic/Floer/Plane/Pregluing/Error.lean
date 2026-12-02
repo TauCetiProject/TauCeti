@@ -13,8 +13,8 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 /-!
 # The pre-gluing error of the pre-glued PSS plane in `L²`
 
-Let `u` be a PSS plane on `ℂ`, in the real coordinates `ℝ × ℝ ≃ ℂ`, solving the Floer equation of
-data `(J, K_s, K_t)` that are, beyond the height `r` of the end lift
+Let `u` be a map on the positive PSS plane `ℂ`, in the real coordinates `ℝ × ℝ ≃ ℂ`, solving the
+Floer equation of data `(J, K_s, K_t)` that are, beyond the height `r` of the end lift
 `φ(s, t) = exp (2π (s + i t))` of the positive plane, a continuous family `J_e(t)` of almost
 complex structures and the perturbation of the plane for a period-one Hamiltonian `H`. Suppose
 that `u ∘ φ` converges exponentially to a one-periodic orbit `x` of `H`, and let `v` be a Floer
@@ -230,14 +230,15 @@ private theorem floerOperator_preglueEnd_eq_zero_of_notMem {x : ℝ → V} (hx :
   have hN : ζ.1 ∉ Icc (R - 1) (R + 1) := fun hN ↦ hz ⟨ζ, ⟨hN, hζ2⟩, rfl⟩
   have hF' := floerOperator_preglueEndChart_comp_eq_zero ω isEndChart_realChart_positive hR1 hxp
     hvp (fun ζ' hζ' ↦ have hr : r < ζ'.1 := by linarith
-      ω.floerOperator_comp_realChart_cylindricalEndLift_eq_zero hH hHs (by simp; linarith)
+      ω.floerOperator_comp_realChart_cylindricalEndLift_eq_zero hH hHs
+        (by rw [endSign_positive, one_mul]; linarith)
         (hJeq ζ' hr) (hK ζ' hr).1 (hK ζ' hr).2 (hu.differentiable one_ne_zero _) (huF _))
     hvF hζ1.le hN
   rw [← preglueEnd_eq_preglueEndChart] at hF'
   -- Inverting the transformation law, the Jacobian times `‖F(w_R)‖²` is at most `0`.
   have hr : r < ζ.1 := by linarith
   have h := ω.det_mul_norm_floerOperator_sq_le_comp_realChart_cylindricalEndLift hH hHs
-    (by simp; linarith) (hJeq ζ hr) (hK ζ hr).1 (hK ζ hr).2
+    (by rw [endSign_positive, one_mul]; linarith) (hJeq ζ hr) (hK ζ hr).1 (hK ζ hr).2
     ((contDiff_preglueEnd hx hxp hu hv hvp hR1).differentiable one_ne_zero
       (realChart positive.cylindricalEndLift ζ))
   rw [hF', norm_zero, mul_zero, zero_pow two_ne_zero] at h
@@ -327,7 +328,8 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnd_le
       (fun p ↦ H p.2) (u ∘ φ) ζ = 0 := fun ζ hζ ↦ by
     have hζ1 : T < ζ.1 := hζ.1
     have hr : r < ζ.1 := by linarith
-    exact ω.floerOperator_comp_realChart_cylindricalEndLift_eq_zero hH hHs (by simp; linarith)
+    exact ω.floerOperator_comp_realChart_cylindricalEndLift_eq_zero hH hHs
+      (by rw [endSign_positive, one_mul]; linarith)
       (hJeq ζ hr) (hK ζ hr).1 (hK ζ hr).2 (hu.differentiable one_ne_zero _) (huF _)
   obtain ⟨C', hC'⟩ := ω.exists_eventually_norm_floerOperator_preglueEnd_comp_realChart_le
     (J := Je') (T := T) hHs hJe hx hxp hκ
@@ -356,7 +358,7 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnd_le
   have hr : r < ζ.1 := by linarith
   have hζI : ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1 := ⟨hζ.1, Ico_subset_Icc_self hζ.2⟩
   refine (ω.det_mul_norm_floerOperator_sq_le_comp_realChart_cylindricalEndLift hH hHs
-    (by simp; linarith) (hJeq ζ hr) (hK ζ hr).1 (hK ζ hr).2
+    (by rw [endSign_positive, one_mul]; linarith) (hJeq ζ hr) (hK ζ hr).1 (hK ζ hr).2
     (hw.differentiable one_ne_zero (φ ζ))).trans (pow_le_pow_left₀ (by positivity) ?_ 2)
   exact mul_le_mul (by gcongr; exact (hMR ζ hζI).trans (le_max_left M 0)) (hR ζ ⟨hζT, hζI.2⟩)
     (norm_nonneg _) (by positivity)

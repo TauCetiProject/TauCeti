@@ -31,8 +31,8 @@ translate `v(s - 2R, t)` beyond `R + 1`.
   `t`, the integer ambiguity of the angular coordinate is absorbed, and for `R ≥ 1` the pre-glued
   map read in `φ` is `y ↦ preglue x (u ∘ φ) v R (y - (R, 0))`
   (`TauCeti.Floer.preglueEndChart_comp_chart`); beyond the height `R + 1` it is `v(s - 2R, t)`
-  (`TauCeti.Floer.preglueEndChart_chart_of_add_one_le`). There it is within
-  `‖u(φ(s, t)) - x(t)‖ + ‖v(s - 2R, t) - x(t)‖` of `x(t)`
+  (`TauCeti.Floer.preglueEndChart_chart_of_add_one_le`). At any point `φ(s, t)` with `s > 0` the
+  pre-glued map is within `‖u(φ(s, t)) - x(t)‖ + ‖v(s - 2R, t) - x(t)‖` of `x(t)`
   (`TauCeti.Floer.norm_preglueEndChart_chart_sub_le`).
 * **It is smooth.** Where `φ` is smooth with invertible derivative and `u ∘ φ` is `Cⁿ`, the
   pre-glued map of `Cⁿ` data is `Cⁿ` (`TauCeti.Floer.contDiffAt_preglueEndChart`): it is the
