@@ -9,9 +9,10 @@ public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import Mathlib.Topology.Algebra.Module.Complement
 public import TauCeti.Analysis.Fredholm.UniversalLevelSet
 public import TauCeti.Analysis.Sobolev.Cylinder.Density
-public import TauCeti.Analysis.Sobolev.Strip.Glued
+public import TauCeti.Analysis.Sobolev.Strip.Glued.Basic
 import Mathlib.Analysis.Normed.Lp.SmoothApprox
 import TauCeti.Analysis.Fredholm.Stabilization
+import TauCeti.Analysis.Sobolev.Strip.Stabilizer
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.Topology.Algebra.Order.Floor
 
@@ -35,8 +36,8 @@ vanish for `|s|` large (`TauCeti.CylinderSobolev.testSection`), whose `L²` clas
 * **Bounded support.** A finite-dimensional space of classes of test sections has a common bound
   `T` with all its sections vanishing for `|s| > T`
   (`TauCeti.CylinderSobolev.exists_forall_ae_eq_zero_of_le_testSectionLp`), so beyond any
-  `T' ≥ T` they vanish on either side (`TauCeti.CylinderSobolev.ae_subtypeL_eq_zero_of_lt`,
-  `TauCeti.CylinderSobolev.ae_subtypeL_eq_zero_of_lt_neg`).
+  `T' ≥ T` they vanish on either side (`TauCeti.StripSobolev.ae_subtypeL_eq_zero_of_lt`,
+  `TauCeti.StripSobolev.ae_subtypeL_eq_zero_of_lt_neg`).
 * **Stabilizers.** A Fredholm operator `D` from a Banach space into `L²` has a stabilizer `S` made
   of test sections, a topological complement of its range, hence finite-dimensional and isomorphic
   to the cokernel of `D`. The sections of `S` vanish for `|s|` large, and the stabilized operator
@@ -102,65 +103,15 @@ variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
 
 /-! ### Stabilizers made of test sections -/
 
-/-- The `L²` sections vanishing almost everywhere on `|s| > T`. -/
-private def vanishingLp (T : ℝ) : Submodule ℝ (Lp W 2 stripMeasure) where
-  carrier := {η | ∀ᵐ z ∂stripMeasure, T < |z.1| → η z = 0}
-  zero_mem' := by
-    rw [mem_ofPred_eq]
-    filter_upwards [Lp.coeFn_zero W 2 stripMeasure] with z hz _ using hz
-  add_mem' := by
-    rintro η η' hη hη'
-    rw [mem_ofPred_eq] at hη hη' ⊢
-    filter_upwards [Lp.coeFn_add η η', hη, hη'] with z hz h h' hT
-    exact hz.trans (by simp [h hT, h' hT])
-  smul_mem' := by
-    rintro c η hη
-    rw [mem_ofPred_eq] at hη ⊢
-    filter_upwards [Lp.coeFn_smul c η, hη] with z hz h hT
-    exact hz.trans (by simp [h hT])
-
-private theorem mem_vanishingLp_iff {T : ℝ} {η : Lp W 2 stripMeasure} :
-    η ∈ vanishingLp T ↔ ∀ᵐ z ∂stripMeasure, T < |z.1| → η z = 0 :=
-  Iff.rfl
-
-private theorem vanishingLp_mono {T T' : ℝ} (h : T ≤ T') :
-    vanishingLp (W := W) T ≤ vanishingLp T' := fun _ hη ↦ by
-  rw [mem_vanishingLp_iff] at hη ⊢
-  filter_upwards [hη] with z hz hT using hz (h.trans_lt hT)
-
 /-- **Bounded support of finitely many test sections.** The sections of a finite-dimensional
 space of `L²` classes of test sections all vanish for `|s|` beyond a common bound `T`. -/
 theorem exists_forall_ae_eq_zero_of_le_testSectionLp {S : Submodule ℝ (Lp W 2 stripMeasure)}
     (hS : S ≤ testSectionLp W) [FiniteDimensional ℝ S] :
-    ∃ T : ℝ, ∀ η ∈ S, ∀ᵐ z ∂stripMeasure, T < |z.1| → η z = 0 := by
-  have key (η) (hη : η ∈ S) : ∃ T, η ∈ vanishingLp (W := W) T := by
+    ∃ T : ℝ, ∀ η ∈ S, ∀ᵐ z ∂stripMeasure, T < |z.1| → η z = 0 :=
+  exists_forall_ae_eq_zero_of_finiteDimensional fun η hη ↦ by
     obtain ⟨ξ, hξ, hηξ⟩ := mem_testSectionLp_iff.1 (hS hη)
     obtain ⟨-, -, R, hR⟩ := mem_testSection_iff.1 hξ
-    refine ⟨R, mem_vanishingLp_iff.2 ?_⟩
-    filter_upwards [hηξ] with z hz hT using hz.trans (hR z.1 z.2 hT.le)
-  obtain ⟨t, ht⟩ := (Submodule.fg_iff_finiteDimensional S).2 inferInstance
-  choose! T hT using fun η (hη : η ∈ t) ↦ key η (ht ▸ Submodule.subset_span hη)
-  obtain ⟨M, hM⟩ := (t.image T).exists_le
-  refine ⟨M, fun η hη ↦ mem_vanishingLp_iff.1 ?_⟩
-  rw [← ht] at hη
-  exact Submodule.span_le.2 (fun ν hν ↦
-    vanishingLp_mono (hM _ (Finset.mem_image_of_mem T hν)) (hT ν hν)) hη
-
-/-- Sections of `S` vanishing for `|s| > T` vanish for `s > T'` whenever `T ≤ T'`: as a stabilizer
-`S.subtypeL` of the left piece of a gluing, they vanish beyond its glued end. -/
-theorem ae_subtypeL_eq_zero_of_lt {S : Submodule ℝ (Lp W 2 stripMeasure)} {T T' : ℝ}
-    (hT : ∀ η ∈ S, ∀ᵐ z ∂stripMeasure, T < |z.1| → η z = 0) (hTT' : T ≤ T') (σ : S) :
-    ∀ᵐ z ∂stripMeasure, T' < z.1 → S.subtypeL σ z = 0 := by
-  filter_upwards [hT σ σ.property] with z hz h using
-    hz (hTT'.trans_lt (h.trans_le (le_abs_self _)))
-
-/-- Sections of `S` vanishing for `|s| > T` vanish for `s < -T'` whenever `T ≤ T'`: as a
-stabilizer `S.subtypeL` of the right piece of a gluing, they vanish beyond its glued end. -/
-theorem ae_subtypeL_eq_zero_of_lt_neg {S : Submodule ℝ (Lp W 2 stripMeasure)} {T T' : ℝ}
-    (hT : ∀ η ∈ S, ∀ᵐ z ∂stripMeasure, T < |z.1| → η z = 0) (hTT' : T ≤ T') (σ : S) :
-    ∀ᵐ z ∂stripMeasure, z.1 < -T' → S.subtypeL σ z = 0 := by
-  filter_upwards [hT σ σ.property] with z hz h using
-    hz (hTT'.trans_lt (lt_neg_of_lt_neg h |>.trans_le (neg_le_abs _)))
+    exact ⟨R, by filter_upwards [hηξ] with z hz hT using hz.trans (hR z.1 z.2 hT.le)⟩
 
 /-! ### Smooth stabilizers supported in a compact piece of the cylinder -/
 
@@ -422,9 +373,10 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff_of_is
           ‖Q‖ ≤ C := by
   obtain ⟨S₁, hS₁, hc₁, -, ⟨T₁, hT₁⟩, Q₁, hQ₁⟩ := hD₁.exists_le_testSectionLp_isTopCompl
   obtain ⟨S₂, hS₂, hc₂, -, ⟨T₂, hT₂⟩, Q₂, hQ₂⟩ := hD₂.exists_le_testSectionLp_isTopCompl
+  have hι₁ := ae_subtypeL_eq_zero_of_lt hT₁ (le_max_left T₁ T₂)
+  have hι₂ := ae_subtypeL_eq_zero_of_lt_neg hT₂ (le_max_right T₁ T₂)
   obtain ⟨R₀, hR₀⟩ := exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff
-    hM₁ hM₂ h₁ h₂ (ae_subtypeL_eq_zero_of_lt hT₁ (le_max_left T₁ T₂))
-    (ae_subtypeL_eq_zero_of_lt_neg hT₂ (le_max_right T₁ T₂)) hQ₁ hQ₂
+    hM₁ hM₂ h₁ h₂ hι₁ hι₂ hQ₁ hQ₂
   exact ⟨S₁, S₂, hS₁, hS₂, hc₁, hc₂, 4 * (‖Q₁‖ + ‖Q₂‖), R₀, hR₀⟩
 
 omit [CompleteSpace V] in
@@ -458,11 +410,12 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff_of_is
           ‖Q‖ ≤ C := by
   obtain ⟨T, S₁, S₂, hS₁T, hS₂T, hS₁fin, hS₂fin, hS₁, hS₂, ⟨Q₁, hQ₁⟩, Q₂, hQ₂⟩ :=
     exists_le_smoothSectionLp_isTopCompl_rightInverse_coprod hD₁ hD₂
+  have hι₁ :=
+    ae_subtypeL_eq_zero_of_lt (fun _ hη ↦ ae_eq_zero_of_mem_smoothSectionLp (hS₁T hη)) le_rfl
+  have hι₂ :=
+    ae_subtypeL_eq_zero_of_lt_neg (fun _ hη ↦ ae_eq_zero_of_mem_smoothSectionLp (hS₂T hη)) le_rfl
   obtain ⟨R₀, hR₀⟩ := exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff hM₁ hM₂
-    h₁ h₂ (T := T)
-    (ae_subtypeL_eq_zero_of_lt (fun _ hη ↦ ae_eq_zero_of_mem_smoothSectionLp (hS₁T hη)) le_rfl)
-    (ae_subtypeL_eq_zero_of_lt_neg (fun _ hη ↦ ae_eq_zero_of_mem_smoothSectionLp (hS₂T hη))
-      le_rfl) hQ₁ hQ₂
+    h₁ h₂ (T := T) hι₁ hι₂ hQ₁ hQ₂
   exact ⟨T, S₁, S₂, hS₁T, hS₂T, hS₁fin, hS₂fin, hS₁, hS₂, _, R₀, hR₀⟩
 
 end TauCeti.CylinderSobolev
