@@ -84,6 +84,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   zero.
 * `twistedMorseComplexToChains`, `twistedMorseComplexOfChains`: its terms read among all chains,
   and the part of a chain in a given degree.
+* `projective_twistedMorseComplex_X`: its terms are projective when the fibres of `L` are.
 * `IsMorseSmale.twistedMorseComplexMap`, `IsMorseSmale.twistedMorseComplexIso`: the cochain map
   of a morphism of local systems, and the isomorphism of an isomorphism.
 
@@ -811,6 +812,17 @@ theorem twistedMorseComplexOfChains_neg_one_pow_smul (n : ℤ)
   split_ifs with hp
   · rw [← Int.coe_negOnePow_natCast, hp, Int.negOnePow_neg]
   · rw [smul_zero]
+
+variable (hsq) in
+/-- **The terms of the Morse complex with coefficients in a projective local system are
+projective.** If every fibre of `L` is a projective module, then so is each term of the Morse
+complex with coefficients in `L`: it is a direct summand, through `twistedMorseComplexToChains` and
+`twistedMorseComplexOfChains`, of the product of the fibres at the finitely many critical points. -/
+instance projective_twistedMorseComplex_X [∀ x, Module.Projective R (L.obj x)] (n : ℤ) :
+    Module.Projective R ((hX.twistedMorseComplex 𝔬 L hf hsq).X n) :=
+  have := hf.finite_criticalPoints.to_subtype
+  .of_split (twistedMorseComplexToChains hsq n) (twistedMorseComplexOfChains hsq n)
+    (LinearMap.ext (twistedMorseComplexOfChains_toChains n))
 
 end Complex
 
