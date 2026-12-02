@@ -1,0 +1,142 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.Singular.IntervalGenerator
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Chart
+
+/-!
+# The local orientations of the real line
+
+The orientation of `ℝ` in which `1` is positive selects at each point `x` a local orientation of
+`ℝ`, a generator of `H₁(ℝ, ℝ ∖ {x}; ℤ)` (`OpenPartialHomeomorph.localOrientationOfOrientedChart`
+in the identity chart). This file identifies it with an explicit relative cycle: it is **minus**
+the class of any path `γ` with `γ 0 < x < γ 1`, that is, the class of a path through `x` running
+in the decreasing direction
+(`TauCeti.coe_localOrientationOfOrientedChart_refl_eq_neg_pathPairHom`).
+
+The sign comes from the convention for the generator of the reduced homology of the zero-sphere:
+an orthonormal basis `b` of a one-dimensional space selects the class `[-b 0] - [b 0]`
+(`TauCeti.reducedSingularHomologySphereIso_inv_ι`). The local homology isomorphism of the identity
+chart is the connecting morphism of the pair `(ℝ, ℝ ∖ {x})` followed by radial projection about
+`x` and that generator (`TauCeti.singularHomologyComplSingletonIsoOfOrientation_refl_hom`). The
+connecting morphism sends the class of `γ` to `[γ 1] - [γ 0]`
+(`TauCeti.cubeRelClass_singularHomologyMap_pathPairHom_singularHomologyδ`), and radial projection
+sends this to `[1] - [-1]`, minus the selected generator for the basis `b 0 = 1`.
+
+## Main results
+
+* `TauCeti.cubeRelClass_pathPairHom_singularHomologyComplSingletonIsoOfOrientation_hom`: with any
+  coefficients, the oriented local homology isomorphism of `ℝ` at `x` sends the class of a path
+  crossing `x` from left to right to `-1`.
+* `TauCeti.coe_localOrientationOfOrientedChart_refl_eq_neg_pathPairHom`: the local orientation of
+  the positive orientation of `ℝ` at `x` is minus the class of a path crossing `x` from left to
+  right.
+
+## References
+
+* A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
+  Section 3.3 (local orientations).
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Limits Set unitInterval
+
+namespace TauCeti
+
+variable {C : Type*} [Category C] [HasCoproducts.{0} C] [Abelian C] (R : C)
+
+/-- **The positive local orientations of `ℝ`, with any coefficients.** For the orientation of
+`ℝ` in which `1` is positive, the oriented local homology isomorphism
+`H₁(ℝ, ℝ ∖ {x}; R) ≅ R` of the identity chart sends the class of a path `γ` with `γ 0 < x < γ 1`
+to `-1`. -/
+theorem cubeRelClass_pathPairHom_singularHomologyComplSingletonIsoOfOrientation_hom (γ : C(I, ℝ))
+    {x : ℝ}
+    (h₀ : γ 0 < x) (h₁ : x < γ 1) :
+    cubeRelClass R ≫ TopPair.singularHomologyMap
+        (pathPairHom (X := TopCat.of ℝ) (B := {x}ᶜ) γ (mem_compl_singleton_iff.2 h₀.ne)
+          (mem_compl_singleton_iff.2 h₁.ne')) R 1 ≫
+      (singularHomologyComplSingletonIsoOfOrientation R (OpenPartialHomeomorph.refl ℝ)
+        (OpenPartialHomeomorph.mem_refl_source x) (Module.Basis.singleton (Fin 1) ℝ).orientation
+          (by simp)).hom = -𝟙 R := by
+  have hor : (OrthonormalBasis.singleton (Fin 1) ℝ).toBasis.orientation =
+      (Module.Basis.singleton (Fin 1) ℝ).orientation :=
+    congrArg Module.Basis.orientation OrthonormalBasis.toBasis_singleton
+  rw [singularHomologyComplSingletonIsoOfOrientation_refl_hom,
+    reducedSingularHomologySphereIsoOfOrientation_eq R _ _ (OrthonormalBasis.singleton (Fin 1) ℝ)
+      hor]
+  -- Before the sphere generator, the class of `γ` is minus the generator `[-1] - [1]`.
+  have key : cubeRelClass R ≫ TopPair.singularHomologyMap
+        (pathPairHom (X := TopCat.of ℝ) (B := {x}ᶜ) γ (mem_compl_singleton_iff.2 h₀.ne)
+          (mem_compl_singleton_iff.2 h₁.ne')) R 1 ≫
+        (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of ℝ))).reducedSingularHomologyδ R 0 ≫
+        (reducedSingularHomologyFunctor R 0).map
+          (TopCat.ofHom (complSingletonHomotopyEquivSphere x).toFun) =
+      -(reducedSingularHomologySphereIso R (OrthonormalBasis.singleton (Fin 1) ℝ)).inv := by
+    have hb : (OrthonormalBasis.singleton (Fin 1) ℝ) 0 = 1 :=
+      OrthonormalBasis.singleton_apply _
+    rw [← cancel_mono ((reducedSingularHomologyι R 0).app _)]
+    simp only [Category.assoc]
+    -- `erw` below: the homology of the subspace `ℝ ∖ {x}` appears both as the homology of the
+    -- left simplicial set of the pair and as singular homology of `TopCat.of {x}ᶜ`, which agree
+    -- only after unfolding `TopPair.ofSubset`.
+    erw [(reducedSingularHomologyι R 0).naturality]
+    rw [TopPair.reducedSingularHomologyδ_comp_ι_assoc]
+    erw [cubeRelClass_singularHomologyMap_pathPairHom_singularHomologyδ_assoc]
+    rw [Preadditive.neg_comp]
+    erw [reducedSingularHomologySphereIso_inv_ι]
+    rw [neg_sub]
+    -- Radial projection about `x` sends `γ 1` to `1` and `γ 0` to `-1`.
+    refine (Preadditive.sub_comp _ _ _).trans (congr_arg₂ (· - ·)
+      ((singularHomology₀Section_naturality R _ _).trans (congrArg _ (Subtype.ext ?_)))
+      ((singularHomology₀Section_naturality R _ _).trans (congrArg _ (Subtype.ext ?_))))
+    · refine Eq.trans ?_ hb.symm
+      simp [Real.norm_eq_abs, abs_of_pos (sub_pos.2 h₁), (sub_pos.2 h₁).ne']
+    · rw [coe_neg_sphere]
+      refine Eq.trans ?_ (congrArg Neg.neg hb.symm)
+      simp only [ConcreteCategory.hom_ofHom, coe_complSingletonHomotopyEquivSphere_apply,
+        Real.norm_eq_abs, abs_of_neg (sub_neg.2 h₀), neg_sub, smul_eq_mul]
+      field_simp
+      ring
+  have h := key =≫ (reducedSingularHomologySphereIso R (OrthonormalBasis.singleton (Fin 1) ℝ)).hom
+  simp only [Category.assoc, Preadditive.neg_comp, Iso.inv_hom_id] at h
+  exact h
+
+/-- **The positive local orientations of `ℝ`.** For the orientation of `ℝ` in which `1` is
+positive, the local orientation at `x` selected by the identity chart is minus the class in
+`H₁(ℝ, ℝ ∖ {x}; ℤ)` of any path `γ` with `γ 0 < x < γ 1`: it is the class of a path crossing `x`
+from right to left. -/
+theorem coe_localOrientationOfOrientedChart_refl_eq_neg_pathPairHom (γ : C(I, ℝ)) {x : ℝ}
+    (h₀ : γ 0 < x) (h₁ : x < γ 1) :
+    ((OpenPartialHomeomorph.refl ℝ).localOrientationOfOrientedChart
+        (OpenPartialHomeomorph.mem_refl_source x) (Module.Basis.singleton (Fin 1) ℝ).orientation
+        (by simp)).val =
+      -(cubeRelClass (ModuleCat.of ℤ (ULift.{0} ℤ)) ≫ TopPair.singularHomologyMap
+        (pathPairHom (X := TopCat.of ℝ) (B := {x}ᶜ) γ (mem_compl_singleton_iff.2 h₀.ne)
+          (mem_compl_singleton_iff.2 h₁.ne')) _ 1).hom (ULift.up 1) := by
+  set e := singularHomologyComplSingletonIsoOfOrientation (ModuleCat.of ℤ (ULift.{0} ℤ))
+    (OpenPartialHomeomorph.refl ℝ) (OpenPartialHomeomorph.mem_refl_source x)
+    (Module.Basis.singleton (Fin 1) ℝ).orientation (by simp)
+  set g := cubeRelClass (ModuleCat.of ℤ (ULift.{0} ℤ)) ≫ TopPair.singularHomologyMap
+    (pathPairHom (X := TopCat.of ℝ) (B := {x}ᶜ) γ (mem_compl_singleton_iff.2 h₀.ne)
+      (mem_compl_singleton_iff.2 h₁.ne')) _ 1
+  -- `-g` is a right inverse of `e.hom`, hence its inverse.
+  have hinv : e.inv = -g := by
+    have hcomp : (-g) ≫ e.hom = 𝟙 _ := by
+      rw [Preadditive.neg_comp, Category.assoc,
+        cubeRelClass_pathPairHom_singularHomologyComplSingletonIsoOfOrientation_hom _ γ h₀ h₁,
+        neg_neg]
+    rw [← Category.id_comp e.inv, ← hcomp, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  rw [OpenPartialHomeomorph.coe_localOrientationOfOrientedChart]
+  rw [hinv]
+  simp only [ModuleCat.hom_neg, LinearMap.neg_apply]
+  -- `(1 : ULift ℤ)` is `ULift.up 1`.
+  exact congrArg (fun u ↦ -g.hom u) (ULift.ext ULift.one_down)
+
+end TauCeti
