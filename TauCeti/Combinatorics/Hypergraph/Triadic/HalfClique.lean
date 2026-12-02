@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.Hypergraph.Triadic.SingleColor
 import Mathlib.Data.Finset.Card
 import Mathlib.Data.Finset.Preimage
-import Mathlib.Data.Set.Card
 import Mathlib.Combinatorics.SimpleGraph.Regularity.Equitabilise
 
 /-!
@@ -33,7 +32,7 @@ copies. For four vertices the gap exceeds `|V| ^ 4 / 17` once `|V| ≥ 220`
 (`Colored3Graph.lt_inducedCopyCount_clique_sub_expectedInducedCount`).
 
 The coloring approximates itself, the polyads decompose the injective triples, and the lower
-skeleton is regular as soon as the cells are large. So at every `ε ≤ 1 / 17`, over an
+skeleton is regular as soon as the cells are large. So at every `0 < ε ≤ 1 / 17`, over an
 equipartition into at least `diagonalControl3 4 ε` cells with a regular lower skeleton, the
 coloring fails to be top-regular over most polyads at the counting parameters, at every positive
 rank (`Colored3Graph.not_topRegularOverMostPolyads_clique`). Such configurations exist: cells of
@@ -58,7 +57,7 @@ rank (`Colored3Graph.not_topRegularOverMostPolyads_clique`). Such configurations
   over most polyads at the counting parameters, although the other conditions of the counting
   lemma hold.
 * `TauCeti.Colored3Graph.exists_lt_abs_inducedCopyCount_sub_expectedInducedCount_clique`: for
-  every `ε ≤ 1 / 17` there is a host with controlled cells and a regular lower skeleton on which
+  every `0 < ε ≤ 1 / 17` there is a host with controlled cells and a regular lower skeleton on which
   the counting estimate fails.
 
 ## References
@@ -123,41 +122,6 @@ theorem inducedCopyCount_clique_const {k : ℕ} (hk : 3 ≤ k) :
 
 variable {P : Finpartition (univ : Finset V)}
 
-/-- If every cell of `P` meets `X` in at most half of its vertices, some map sends `X` injectively
-into its complement and keeps every vertex of `X` in its cell. -/
-private theorem exists_injOn_mem_notMem (hX : ∀ A ∈ P.parts, 2 * #(A ∩ X) ≤ #A) :
-    ∃ σ : V → V, Set.InjOn σ X ∧ (∀ v ∈ X, σ v ∉ X) ∧
-      ∀ A ∈ P.parts, ∀ v ∈ A, v ∈ X → σ v ∈ A := by
-  -- In each cell, `A ∩ X` embeds into `A \ X`.
-  have hcell (A : Finset V) : ∃ g : V → V, A ∈ P.parts →
-      Set.InjOn g ↑(A ∩ X) ∧ Set.MapsTo g ↑(A ∩ X) ↑(A \ X) := by
-    by_cases hA : A ∈ P.parts
-    · have : Nonempty V := ⟨(P.nonempty_of_mem_parts hA).choose⟩
-      have hle : (↑(A ∩ X) : Set V).encard ≤ (↑(A \ X) : Set V).encard := by
-        have := card_inter_add_card_sdiff A X
-        have := hX A hA
-        rw [Set.encard_coe_eq_coe_finsetCard, Set.encard_coe_eq_coe_finsetCard]
-        exact_mod_cast (by omega : #(A ∩ X) ≤ #(A \ X))
-      obtain ⟨g, hmaps, hinj⟩ := (finite_toSet _).exists_injOn_of_encard_le hle
-      exact ⟨g, fun _ ↦ ⟨hinj, hmaps⟩⟩
-    · exact ⟨id, fun h ↦ (hA h).elim⟩
-  choose g hg using hcell
-  have hmaps {v : V} (hv : v ∈ X) : g (P.part v) v ∈ P.part v \ X :=
-    (hg _ (P.part_mem.2 (mem_univ v))).2 (mem_coe.2 (mem_inter.2 ⟨P.mem_part (mem_univ v), hv⟩))
-  refine ⟨fun v ↦ g (P.part v) v, fun u hu v hv huv ↦ ?_, fun v hv ↦ (mem_sdiff.1 (hmaps hv)).2,
-    fun A hA v hvA hvX ↦ ?_⟩
-  · -- Equal images lie in a common cell, so `u` and `v` share a cell.
-    have hpart : P.part u = P.part v := calc
-      P.part u = P.part (g (P.part u) u) :=
-        (P.part_eq_of_mem (P.part_mem.2 (mem_univ u)) (mem_sdiff.1 (hmaps hu)).1).symm
-      _ = P.part (g (P.part v) v) := congrArg P.part huv
-      _ = P.part v := P.part_eq_of_mem (P.part_mem.2 (mem_univ v)) (mem_sdiff.1 (hmaps hv)).1
-    simp only [hpart] at huv
-    exact (hg _ (P.part_mem.2 (mem_univ v))).1
-      (mem_coe.2 (mem_inter.2 ⟨hpart ▸ P.mem_part (mem_univ u), hu⟩))
-      (mem_coe.2 (mem_inter.2 ⟨P.mem_part (mem_univ v), hv⟩)) huv
-  · simpa only [P.part_eq_of_mem hA hvA] using (mem_sdiff.1 (hmaps hvX)).1
-
 /-- If every cell of `P` meets `X` in at most half of its vertices, then over every polyad of the
 complex with cells `P` and one pair color, the triples of the support inside `X` make up at most
 an eighth of the support. Swapping any set of coordinates of such a triple into the complement of
@@ -165,7 +129,7 @@ an eighth of the support. Swapping any set of coordinates of such a triple into 
 private theorem eight_mul_card_filter_mem_le (hX : ∀ A ∈ P.parts, 2 * #(A ∩ X) ≤ #A)
     (Q : Polyad3 (ofFinpartition P).skeleton) :
     8 * #{x ∈ Q.support | ∀ i, x.val i ∈ X} ≤ #Q.support := by
-  obtain ⟨σ, hσinj, hσX, hσA⟩ := exists_injOn_mem_notMem hX
+  obtain ⟨σ, hσinj, hσX, hσA⟩ := P.exists_injOn_mem_notMem (subset_univ X) hX
   set R := {x ∈ Q.support | ∀ i, x.val i ∈ X}
   -- Swap a vertex of `X` into the complement of `X` when `b` holds.
   let sw (b : Bool) (v : V) : V := if b then σ v else v
@@ -231,19 +195,6 @@ theorem expectedInducedCount_clique_le (hX : ∀ A ∈ P.parts, 2 * #(A ∩ X) �
         (Rat.cast_le (K := ℝ)).2 (relativeDensity_clique_le hX Q)
   rwa [FiniteColored3Pattern.k_const, one_div_pow, one_div_mul_eq_div] at this
 
-/-- If `X` meets every cell of `P` in exactly half of its vertices, then `X` has half of the
-vertices of `V`. -/
-private theorem two_mul_card_eq (hX : ∀ A ∈ P.parts, 2 * #(A ∩ X) = #A) :
-    2 * #X = Fintype.card V := by
-  rw [← card_univ, ← P.sum_card_parts, ← univ_inter X,
-    card_eq_sum_card_fiberwise (f := P.part) (t := P.parts) fun v _ ↦ P.part_mem.2 (mem_univ v),
-    mul_sum]
-  refine sum_congr rfl fun A hA ↦ ?_
-  rw [← hX A hA]
-  congr 2
-  ext v
-  simp [P.part_eq_iff_mem hA, and_comm]
-
 /-- **The counting estimate fails without top regularity.** If `X` meets every cell of `P` in
 exactly half of its vertices and `|V| ≥ 220`, then for every `ε ≤ 1 / 17` the labelled induced
 copies in `clique X` of the pattern on four vertices with all triples `true` exceed the prediction
@@ -253,7 +204,9 @@ theorem lt_inducedCopyCount_clique_sub_expectedInducedCount
     (hε : ε ≤ 1 / 17) :
     ε * (Fintype.card V : ℝ) ^ 4 < (clique X).inducedCopyCount (.const 4 true) -
       (clique X).expectedInducedCount (ofFinpartition P) (.const 4 true) := by
-  have hn := two_mul_card_eq hX
+  have hn : 2 * #X = Fintype.card V := by
+    rw [← card_univ, ← P.sum_card_parts, ← P.sum_card_inter_parts (subset_univ X), mul_sum]
+    exact sum_congr rfl fun A hA ↦ by rw [inter_comm, hX A hA]
   have hpred := expectedInducedCount_clique_le (fun A hA ↦ (hX A hA).le) 4
   have hpow : ((Fintype.card V).descFactorial 4 : ℝ) ≤ (Fintype.card V : ℝ) ^ 4 := by
     exact_mod_cast Nat.descFactorial_le_pow _ _
@@ -279,7 +232,7 @@ theorem lt_inducedCopyCount_clique_sub_expectedInducedCount
     mul_pos (mul_pos (by positivity : (0 : ℝ) < y) (by positivity : (0 : ℝ) < y))
       (by linarith : (0 : ℝ) < y - 106)]
 
-/-- For `0 < ε ≤ 1 / 17`, at least `diagonalControl3 4 ε ≥ 144 / ε ≥ 2448` cells are required. -/
+/-- For `0 < ε ≤ 1 / 17`, `diagonalControl3 4 ε ≥ 144 / ε ≥ 220`. -/
 private theorem le_diagonalControl3_four {ε : ℝ} (hε : 0 < ε) (hε' : ε ≤ 1 / 17) :
     220 ≤ diagonalControl3 4 ε := by
   have h : (220 : ℝ) ≤ 24 * (Nat.choose 4 2 : ℕ) / ε := by
@@ -316,25 +269,6 @@ theorem not_topRegularOverMostPolyads_clique (hP : P.IsEquipartition)
   simp only [FiniteColored3Pattern.k_const] at hcount
   linarith [le_abs_self ((clique X).inducedCopyCount (.const 4 true) -
     (clique X).expectedInducedCount (ofFinpartition P) (.const 4 true) : ℝ)]
-
-/-- If every cell of `P` has an even number of vertices, some set meets every cell in exactly half
-of its vertices. -/
-private theorem exists_two_mul_card_inter_eq (h : ∀ A ∈ P.parts, Even #A) :
-    ∃ X : Finset V, ∀ A ∈ P.parts, 2 * #(A ∩ X) = #A := by
-  have hhalf (A : Finset V) : ∃ B ⊆ A, A ∈ P.parts → 2 * #B = #A := by
-    by_cases hA : A ∈ P.parts
-    · obtain ⟨B, hBA, hB⟩ := exists_subset_card_eq (Nat.div_le_self #A 2)
-      exact ⟨B, hBA, fun _ ↦ by rw [hB]; exact Nat.two_mul_div_two_of_even (h A hA)⟩
-    · exact ⟨∅, empty_subset _, fun h ↦ (hA h).elim⟩
-  choose B hBA hB using hhalf
-  refine ⟨P.parts.biUnion B, fun A hA ↦ ?_⟩
-  -- A vertex of `A` lies in the half `B A'` of its own cell only.
-  have : A ∩ P.parts.biUnion B = B A := by
-    ext v
-    simp only [mem_inter, mem_biUnion]
-    refine ⟨fun ⟨hvA, A', hA', hv⟩ ↦ ?_, fun hv ↦ ⟨hBA A hv, A, hA, hv⟩⟩
-    rwa [P.eq_of_mem_parts hA hA' hvA (hBA A' hv)]
-  rw [this, hB A hA]
 
 /-- **Top regularity cannot be dropped.** For `0 < ε ≤ 1 / 17` there are a host, an equipartition
 `P` into at least `diagonalControl3 4 ε` cells and a set `X` such that the lower skeleton of the
@@ -376,7 +310,7 @@ theorem exists_lt_abs_inducedCopyCount_sub_expectedInducedCount_clique {ε : ℝ
     rw [hn, hPt, Nat.mul_div_cancel_left _ (by omega)] at hA'
     refine hA'.resolve_right fun h ↦ hsmall hA ?_
     rw [Nat.mul_div_cancel_left _ (by omega), h]
-  obtain ⟨X, hX⟩ := exists_two_mul_card_inter_eq (P := P) fun A hA ↦ ⟨m, by rw [hcard A hA]; ring⟩
+  obtain ⟨X, -, hX⟩ := P.exists_two_mul_card_inter_eq fun A hA ↦ ⟨m, by rw [hcard A hA]; ring⟩
   refine ⟨t * (2 * m), P, X, (vertexCellsControlled_ofFinpartition_iff P).2 ⟨hP, hPt.ge⟩,
     (lowerSkeletonRegular_ofFinpartition_iff P (by rw [hPt]; exact hf)).2 fun A hA ↦
       .inr (by rw [hPt, hcard A hA]; exact hfm), ?_⟩
