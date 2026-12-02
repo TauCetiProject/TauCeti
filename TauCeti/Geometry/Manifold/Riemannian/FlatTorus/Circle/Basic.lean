@@ -185,12 +185,8 @@ theorem homeomorphCircle_circleMk (t : ℝ) :
   change ((latticeBasis 1).orbitRelQuotientLatticeEquiv.toHomeomorph.trans
       (Homeomorph.funUnique (Fin 1) UnitAddCircle)).trans (AddCircle.homeomorphCircle one_ne_zero)
     (_root_.Quotient.mk _ (EuclideanSpace.single 0 t)) = _
-  -- The underlying homeomorphism of a continuous additive equivalence is the same function, by a
-  -- structure projection; Mathlib has no coercion lemma for `ContinuousAddEquiv.toHomeomorph`.
-  have he : ⇑(latticeBasis 1).orbitRelQuotientLatticeEquiv.toHomeomorph =
-      (latticeBasis 1).orbitRelQuotientLatticeEquiv := rfl
-  simp [he, Module.Basis.orbitRelQuotientLatticeEquiv_apply_mk, AddCircle.homeomorphCircle_apply,
-    AddCircle.toCircle_apply_mk]
+  simp [ContinuousAddEquiv.toHomeomorph_eq_coe, Module.Basis.orbitRelQuotientLatticeEquiv_apply_mk,
+    AddCircle.homeomorphCircle_apply, AddCircle.toCircle_apply_mk]
 
 /-- The inverse of the homeomorphism `S¹ ≃ₜ Circle` sends `exp (2πit)` to the image of `t`. -/
 @[simp]
