@@ -37,6 +37,9 @@ so the records converge to the record of the broken trajectory.
 
 ## Main results
 
+* `TauCeti.mfderiv_ne_zero_of_eq_domRestrict`: on levels none of which is a critical value, no
+  point is critical; the regularity hypothesis of `closure_morseTrajectoryRecords`.
+
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
 * `exists_mem_unstableSet_inter_stableSet_forall_flow_mem`: a broken trajectory is a limit of
@@ -69,6 +72,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
   {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type*}
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- On the levels of `c` in `s`, none of which is a critical value, no point is critical: the
+regularity hypothesis of `IsAdaptedPseudoGradient.IsMorseSmale.closure_morseTrajectoryRecords` for
+the levels `(c ⁻¹' s).domRestrict c`. -/
+theorem mfderiv_ne_zero_of_eq_domRestrict {c : ι → ℝ}
+    (hc : ∀ i (q : criticalPoints 𝓘(ℝ, E) f), c i ≠ f q) (s : Set ℝ) :
+    ∀ (i : c ⁻¹' s) y, f y = (c ⁻¹' s).domRestrict c i → mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0 :=
+  fun i y hy hyc ↦ hc i.val ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hyc⟩ hy.symm
 
 namespace IsAdaptedPseudoGradient
 

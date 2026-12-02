@@ -103,13 +103,6 @@ namespace IsAdaptedPseudoGradient
 
 variable (hX : IsAdaptedPseudoGradient f X)
 
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- On the levels of `c` in `s`, none of which is a critical value, no point is critical. -/
-private theorem mfderiv_ne_zero_of_eq_domRestrict {c : ι → ℝ}
-    (hc : ∀ i (q : criticalPoints 𝓘(ℝ, E) f), c i ≠ f q) (s : Set ℝ) :
-    ∀ (i : c ⁻¹' s) y, f y = (c ⁻¹' s).domRestrict c i → mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0 :=
-  fun i y hy hyc ↦ hc i.val ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hyc⟩ hy.symm
-
 /-! ### Prolongations of broken half-trajectories -/
 
 section Prolongation
