@@ -36,8 +36,8 @@ import TauCeti.MeasureTheory.Integral.Average
 -- `TauCeti.preimage_smul_ball_smul_norm` inside the proof of the dilation invariance.
 import TauCeti.Analysis.Normed.Module.Ball
 -- `TauCeti.MeasureTheory.Covering.DensityTheorem` is imported privately: Lebesgue's
--- differentiation theorem along balls, `MeasureTheory.Measure.ae_tendsto_setLAverage_ball`, is used
--- only inside the proof of `TauCeti.ae_enorm_le_maximalFunction`.
+-- differentiation theorem along balls, `IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball`, is
+-- used only inside the proof of `TauCeti.ae_enorm_le_maximalFunction`.
 import TauCeti.MeasureTheory.Covering.DensityTheorem
 
 /-!
@@ -905,8 +905,9 @@ theorem ae_enorm_le_maximalFunction {f : E → F} (hf : AEMeasurable (fun x => �
         exact ENNReal.mul_ne_top (ENNReal.natCast_ne_top k) measure_ball_lt_top.ne
       · rw [lintegral_indicator measurableSet_ball]
         exact setLIntegral_mono measurable_const fun _ _ => min_le_right _ _
-    filter_upwards [μ.ae_tendsto_setLAverage_ball
-      ((hf.min aemeasurable_const).indicator measurableSet_ball) hg_int] with x hx hxN
+    have := isFiniteMeasure_withDensity hg_int
+    filter_upwards [IsUnifLocDoublingMeasure.ae_tendsto_setLAverage_ball μ (f := g)
+      ((hf.min aemeasurable_const).indicator measurableSet_ball)] with x hx hxN
     rw [← indicator_of_mem hxN fun y => min ‖f y‖ₑ (k : ℝ≥0∞)]
     refine le_of_tendsto hx (eventually_nhdsWithin_of_forall fun r (hr : 0 < r) => ?_)
     exact (setLAverage_mono_ae _ (.of_forall hg_le)).trans
