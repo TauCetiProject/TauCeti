@@ -65,6 +65,15 @@ identifies the completion of `W_σ` with `T_σ`
 * `TauCeti.Dagger.IsDaggerAlgebra.supSeminorm_mul_le`,
   `TauCeti.Dagger.IsDaggerAlgebra.supSeminorm_add_le`: on a dagger algebra `supSeminorm` is a
   submultiplicative nonarchimedean seminorm, as it is on the affinoid completion.
+* `TauCeti.Dagger.IsDaggerAlgebra.pointNorm_mul`,
+  `TauCeti.Dagger.IsDaggerAlgebra.pointNorm_eq_zero_iff`,
+  `TauCeti.Dagger.IsDaggerAlgebra.isUnit_iff_forall_pointNorm_ne_zero`: the absolute value at a
+  classical point of a dagger algebra is multiplicative and vanishes exactly on the point, and the
+  units are the elements without zeros, as on the affinoid completion. In particular
+  (`TauCeti.Dagger.IsDaggerAlgebra.isUnit_of_forall_pointNorm_le`) `g` is a unit if `g, f₁, …`
+  generate the unit ideal and `|fᵢ(y)| ≤ |g(y)|` at every classical point `y`.
+* `TauCeti.Dagger.IsDaggerAlgebra.supSeminorm_mul_inverse_le_one_iff`: for a unit `c`,
+  `|b / c|sup ≤ 1` if and only if `|b(y)| ≤ |c(y)|` at every classical point `y`.
 
 ## References
 
@@ -502,6 +511,66 @@ theorem supSeminorm_toCompletion (a : A) :
     (pointNorm K · a)
 
 namespace IsDaggerAlgebra
+
+/-- **The absolute value at a classical point of a dagger algebra is multiplicative**:
+`|(a * b)(x)| = |a(x)| * |b(x)|`. -/
+theorem pointNorm_mul (x : MaximalSpectrum A) (a b : A) :
+    pointNorm K x (a * b) = pointNorm K x a * pointNorm K x b := by
+  -- Compute at the classical point of the completion lying over `x`.
+  obtain ⟨y, rfl⟩ := (maximalSpectrumComap_toCompletion_bijective (K := K) (A := A)).surjective x
+  simp only [IsAffinoidAlgebra.pointNorm_maximalSpectrumComap, map_mul]
+  exact (isAffinoidAlgebra_completion (K := K) (A := A)).pointNorm_mul y _ _
+
+/-- The absolute value `|a(x)|` at a classical point of a dagger algebra vanishes exactly when `a`
+lies in the maximal ideal `x`. -/
+theorem pointNorm_eq_zero_iff {x : MaximalSpectrum A} {a : A} :
+    pointNorm K x a = 0 ↔ a ∈ x.asIdeal := by
+  obtain ⟨y, rfl⟩ := (maximalSpectrumComap_toCompletion_bijective (K := K) (A := A)).surjective x
+  rw [IsAffinoidAlgebra.pointNorm_maximalSpectrumComap,
+    (isAffinoidAlgebra_completion (K := K) (A := A)).pointNorm_eq_zero_iff,
+    IsAffinoidAlgebra.maximalSpectrumComap_asIdeal, Ideal.mem_comap]
+
+/-- **The units of a dagger algebra are the functions without zeros**: `a` is a unit if and only
+if `|a(x)| ≠ 0` at every classical point `x`. -/
+theorem isUnit_iff_forall_pointNorm_ne_zero {a : A} :
+    IsUnit a ↔ ∀ x : MaximalSpectrum A, pointNorm K x a ≠ 0 := by
+  simp_rw [Ne, pointNorm_eq_zero_iff]
+  refine ⟨fun ha x hx ↦ x.isMaximal.ne_top (Ideal.eq_top_of_isUnit_mem _ hx ha), fun h ↦ ?_⟩
+  by_contra ha
+  obtain ⟨M, hM, haM⟩ := Ideal.exists_le_maximal _ (Ideal.span_singleton_ne_top ha)
+  exact h ⟨M, hM⟩ (haM (Ideal.mem_span_singleton_self a))
+
+/-- **Elements without common zeros dominating one another.** If `g` and a family `fᵢ` generate
+the unit ideal of a dagger algebra and `|fᵢ(y)| ≤ |g(y)|` at every classical point `y`, then `g`
+is a unit: a zero of `g` would be a common zero of `g` and of every `fᵢ`. -/
+theorem isUnit_of_forall_pointNorm_le {ι : Type*} {g : A} {f : ι → A}
+    (h : Ideal.span (insert g (Set.range f)) = ⊤)
+    (hle : ∀ y : MaximalSpectrum A, ∀ i, pointNorm K y (f i) ≤ pointNorm K y g) : IsUnit g := by
+  refine (isUnit_iff_forall_pointNorm_ne_zero (K := K)).mpr fun y hy ↦ y.isMaximal.ne_top ?_
+  refine top_le_iff.mp (h ▸ Ideal.span_le.mpr ?_)
+  rintro _ (rfl | ⟨i, rfl⟩)
+  · exact pointNorm_eq_zero_iff.mp hy
+  · exact pointNorm_eq_zero_iff.mp (le_antisymm (hy ▸ hle y i) (pointNorm_nonneg _))
+
+/-- The absolute value of the inverse of a unit of a dagger algebra is the inverse absolute value:
+`|u⁻¹(x)| = |u(x)|⁻¹`. -/
+theorem pointNorm_inverse (x : MaximalSpectrum A) {u : A} (hu : IsUnit u) :
+    pointNorm K x (Ring.inverse u) = (pointNorm K x u)⁻¹ :=
+  eq_inv_of_mul_eq_one_left <| by
+    rw [← pointNorm_mul, Ring.inverse_mul_cancel u hu, pointNorm_one]
+
+/-- **Quotients bounded by one.** For a unit `c` of a dagger algebra, `|b · c⁻¹|sup ≤ 1` if and
+only if `|b(y)| ≤ |c(y)|` at every classical point `y`. -/
+theorem supSeminorm_mul_inverse_le_one_iff {b c : A} (hc : IsUnit c) :
+    supSeminorm K (b * Ring.inverse c) ≤ 1 ↔
+      ∀ y : MaximalSpectrum A, pointNorm K y b ≤ pointNorm K y c := by
+  have key (y : MaximalSpectrum A) :
+      pointNorm K y (b * Ring.inverse c) ≤ 1 ↔ pointNorm K y b ≤ pointNorm K y c := by
+    have hpos : 0 < pointNorm K y c :=
+      (pointNorm_nonneg c).lt_of_ne' (isUnit_iff_forall_pointNorm_ne_zero.mp hc y)
+    rw [pointNorm_mul, pointNorm_inverse y hc, ← div_eq_mul_inv, div_le_one hpos]
+  exact ⟨fun h y ↦ (key y).mp ((pointNorm_le_supSeminorm y _).trans h),
+    fun h ↦ supSeminorm_le zero_le_one fun y ↦ (key y).mpr (h y)⟩
 
 /-- **The kernel of the supremum seminorm on a dagger algebra is the nilradical**: `|a|sup = 0`
 if and only if `a` is nilpotent, since `toCompletion` is injective and preserves `supSeminorm`. -/
