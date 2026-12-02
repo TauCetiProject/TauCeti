@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Isolating
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.RegularValue
+import TauCeti.Data.SignType.Basic
 
 /-!
 # Local indices and local degrees under a change of frame of the target
@@ -188,11 +189,9 @@ theorem localIndex_apply_eq_sign_mul_of_eventually_eq_apply {F₁ F₂ : C(E, V)
   rw [o.localIndex_eq_sign_det_mul_of_eventually_eq_apply o' hV (G' := F₂.comp φ) hrel hT
     (right_ne_zero_of_mul hdet) hF] at h
   -- Divide by `sign (det φ') = ±1`.
-  have hsq : (SignType.sign φ'.det : ℤ) * SignType.sign φ'.det = 1 := by
-    rcases hφ'.lt_or_gt with h' | h' <;> simp [sign_neg, sign_pos, h']
   calc o.localIndex o' F₂ (φ x)
       = o.localIndex o' F₂ (φ x) * SignType.sign φ'.det * SignType.sign φ'.det := by
-        rw [mul_assoc, hsq, mul_one]
+        rw [mul_assoc, coe_sign_mul_coe_sign_of_ne_zero (α := ℤ) hφ', mul_one]
     _ = SignType.sign (φ'.det * (T x).det) * o.localIndex o' F₁ x := by
         rw [← h, sign_mul, SignType.coe_mul]
         ring
