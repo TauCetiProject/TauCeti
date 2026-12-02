@@ -11,20 +11,20 @@ public import Mathlib.Analysis.Distribution.TestFunction
 # Changing the coefficient space of test functions
 
 A continuous linear equivalence of coefficient spaces induces a continuous linear equivalence
-of native test-function spaces. These maps preserve the exact support
-and commute with extension to a larger open domain. Continuity uses Mathlib's
+of native test-function spaces. These maps preserve the exact support. Postcomposition with any
+continuous linear map commutes with extension to a larger open domain and with reading a function
+supported in a compact set as a test function. Continuity uses Mathlib's
 `TestFunction.postcompCLM`, hence the native locally convex inductive-limit topology.
 
 For complex test functions, postcomposition with the real and imaginary parts `Complex.reCLM` and
 `Complex.imCLM` gives real test functions. This file records how these parts transform under
 complex scalars, that they recover a real test function viewed as a complex one through
-`Complex.ofRealCLM`, and that a complex test function is `Re φ + i Im φ`. Both parts commute with
-`TestFunction.ofSupportedIn` (`TestFunction.postcompCLM_ofSupportedIn`).
+`Complex.ofRealCLM`, and that a complex test function is `Re φ + i Im φ`.
 
 Postcomposition with `T` increases the `C^k` seminorms of functions supported in a compact set at
 most by the factor `‖T‖` (`ContDiffMapSupportedIn.supSeminorm_postcompCLM_le`), and these seminorms
 do not depend on the scalar field (`ContDiffMapSupportedIn.supSeminorm_eq_of_scalars`). In
-particular the real and imaginary parts do not increase them
+particular a map of norm at most one, such as the real or imaginary part, does not increase them
 (`ContDiffMapSupportedIn.supSeminorm_postcompCLM_le_of_norm_le_one`).
 -/
 
@@ -88,33 +88,29 @@ theorem postcompCLE_trans {H : Type*} [NormedAddCommGroup H]
 /-- An invertible coefficient change preserves the topological support exactly. -/
 @[simp]
 theorem tsupport_postcompCLE (e : F ≃L[𝕜] G) (φ : 𝓓^{n}(Ω, F)) :
-    tsupport (TestFunction.postcompCLE e φ) = tsupport φ := by
-  have hcoe : (TestFunction.postcompCLE e φ : E → G) = e ∘ φ := by
-    funext x
-    exact TestFunction.postcompCLE_apply e φ x
-  rw [hcoe]
-  exact tsupport_comp_eq (g := e) (fun {_} ↦ e.map_eq_zero_iff) φ
+    tsupport (TestFunction.postcompCLE e φ) = tsupport φ :=
+  tsupport_comp_eq (g := e) (fun {_} ↦ e.map_eq_zero_iff) φ
 
-/-- Coefficient changes commute with extension and lowering regularity, including the zero-map
-case of `monoCLM` when the domains or orders are incompatible. -/
-theorem postcompCLE_monoCLM (e : F ≃L[𝕜] G) {m : ℕ∞}
-    (φ : 𝓓^{n}(Ω, F)) :
-    TestFunction.postcompCLE e (TestFunction.monoCLM 𝕜 (Ω₂ := Ω') (n₂ := m) φ) =
-      TestFunction.monoCLM 𝕜 (Ω₂ := Ω') (n₂ := m) (TestFunction.postcompCLE e φ) := by
+/-- Postcomposition with a continuous linear map commutes with extension and lowering
+regularity, including the zero-map case of `monoCLM` when the domains or orders are
+incompatible. -/
+theorem postcompCLM_monoCLM (T : F →L[𝕜] G) {m : ℕ∞} (φ : 𝓓^{n}(Ω, F)) :
+    postcompCLM T (monoCLM 𝕜 (Ω₂ := Ω') (n₂ := m) φ) =
+      monoCLM 𝕜 (Ω₂ := Ω') (n₂ := m) (postcompCLM T φ) := by
   ext x
   by_cases h : m ≤ n ∧ Ω ≤ Ω' <;> simp [h]
+
+/-- Postcomposition commutes with reading a function supported in a compact set as a test
+function. -/
+theorem postcompCLM_ofSupportedIn (T : F →L[𝕜] G) {K : TopologicalSpace.Compacts E}
+    (hK : (K : Set E) ⊆ Ω) (f : 𝓓^{n}_{K}(E, F)) :
+    postcompCLM T (ofSupportedIn hK f) =
+      ofSupportedIn hK (ContDiffMapSupportedIn.postcompCLM T f) :=
+  rfl
 
 section Complex
 
 open Complex
-
-/-- Postcomposition commutes with reading a function supported in a compact set as a test
-function. -/
-theorem postcompCLM_ofSupportedIn [SMulCommClass ℝ 𝕜 F] [SMulCommClass ℝ 𝕜 G] (T : F →L[𝕜] G)
-    {K : TopologicalSpace.Compacts E} (hK : (K : Set E) ⊆ Ω) (f : 𝓓^{n}_{K}(E, F)) :
-    postcompCLM T (ofSupportedIn hK f) =
-      ofSupportedIn hK (ContDiffMapSupportedIn.postcompCLM T f) :=
-  rfl
 
 theorem postcompCLM_reCLM_smul (c : ℂ) (φ : 𝓓^{n}(Ω, ℂ)) :
     postcompCLM (𝕜 := ℝ) reCLM (c • φ) =
@@ -180,23 +176,18 @@ theorem supSeminorm_postcompCLM_le [LinearMap.CompatibleSMul F F' ℝ 𝕜] (T :
   Seminorm.finset_sup_apply_le (by positivity) fun _ hi ↦ (seminorm_postcompLM_le 𝕜 T f).trans
     (by gcongr; exact Seminorm.le_finset_sup_apply hi)
 
-end Scalars
-
-section Complex
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {K : TopologicalSpace.Compacts E}
-  {n : ℕ∞}
-
-/-- Postcomposition with a real-linear map `ℂ →L[ℝ] ℝ` of norm at most one, such as the real and
-imaginary parts, does not increase the `C^k` seminorms. -/
-theorem supSeminorm_postcompCLM_le_of_norm_le_one {T : ℂ →L[ℝ] ℝ} (hT : ‖T‖ ≤ 1) (k : ℕ)
-    (φ : 𝓓^{n}_{K}(E, ℂ)) :
-    ContDiffMapSupportedIn.supSeminorm ℝ E ℝ n K k (postcompCLM T φ) ≤
-      ContDiffMapSupportedIn.supSeminorm ℂ E ℂ n K k φ :=
-  (supSeminorm_postcompCLM_le T k φ).trans <| by
-    rw [supSeminorm_eq_of_scalars ℝ ℂ]
+/-- Postcomposition with a continuous linear map of norm at most one, such as the real or
+imaginary part `ℂ →L[ℝ] ℝ`, does not increase the `C^k` seminorms. The seminorms of the argument
+may be taken over any scalar field `𝕜'`. -/
+theorem supSeminorm_postcompCLM_le_of_norm_le_one [LinearMap.CompatibleSMul F F' ℝ 𝕜]
+    {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [NormedSpace 𝕜' F] [SMulCommClass ℝ 𝕜' F]
+    {T : F →L[𝕜] F'} (hT : ‖T‖ ≤ 1) (k : ℕ) (f : 𝓓^{n}_{K}(E, F)) :
+    ContDiffMapSupportedIn.supSeminorm 𝕜 E F' n K k (postcompCLM T f) ≤
+      ContDiffMapSupportedIn.supSeminorm 𝕜' E F n K k f :=
+  (supSeminorm_postcompCLM_le T k f).trans <| by
+    rw [supSeminorm_eq_of_scalars 𝕜 𝕜']
     exact mul_le_of_le_one_left (apply_nonneg _ _) hT
 
-end Complex
+end Scalars
 
 end ContDiffMapSupportedIn
