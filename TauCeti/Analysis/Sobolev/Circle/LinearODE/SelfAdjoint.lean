@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.CommonDomain
 public import TauCeti.Analysis.Sobolev.Circle.LinearODE.Eigenbasis
+import Mathlib.Topology.Algebra.Module.Cardinality
+import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Perturbation
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
@@ -27,7 +29,9 @@ It has compact resolvent
 (`TauCeti.CircleSobolev.hasCompactResolvent_domainOperator_I_smul_loopOperator`), by Rellich's
 theorem for the inclusion `H¹ → H⁰` (`TauCeti.CircleSobolev.isCompactOperator_inclusion`). These
 are the self-adjoint operators with compact resolvent on the fixed Hilbert space `H⁰(F)` and the
-common domain `H¹(F)` along which the spectral flow of a path of loops is taken.
+common domain `H¹(F)` along which the spectral flow of a path of loops is taken. For that, each
+of them, degenerate or not, has an invertible real shift `c ι - A`
+(`TauCeti.CircleSobolev.exists_isInvertible_smul_inclusion_sub_I_smul_loopOperator`).
 
 ## References
 
@@ -72,5 +76,41 @@ theorem hasCompactResolvent_domainOperator_I_smul_loopOperator
   ContinuousLinearMap.hasCompactResolvent_domainOperator (c := 0)
     (isCompactOperator_inclusion (E := F) zero_lt_one)
     (by simpa using hL)
+
+/-- **The asymptotic operator has an invertible shift.** If every `S_t` is infinitesimally
+symplectic, then `c₀ ι - A` is invertible from `H¹(F)` onto `H⁰(F)` for some real `c₀`, where
+`A = J₀ (d/dt - S_t)` and `ι : H¹(F) → H⁰(F)` is the inclusion. No nondegeneracy of `S` is
+assumed: this is the invertible shift through which the spectral flow of a path of asymptotic
+operators on the common domain `H¹(F)` is defined. -/
+theorem exists_isInvertible_smul_inclusion_sub_I_smul_loopOperator
+    (hS : ∀ t v w, (inner ℂ (S t v) w).im + (inner ℂ v (S t w)).im = 0) :
+    ∃ c₀ : ℝ, (c₀ • (inclusion (E := F) zero_le_one).restrictScalars ℝ -
+      I • loopOperator T S).IsInvertible := by
+  set ι := (inclusion (E := F) zero_le_one).restrictScalars ℝ
+  set B := I • loopOperator T S
+  -- The real eigenvalues of the symmetric pencil `A x = c ι x` are countable; off them `c ι - A`
+  -- is minus the asymptotic operator of the loop `S - c J₀`, injective and Fredholm of index zero.
+  have hcount := ContinuousLinearMap.countable_setOf_exists_ne_zero_apply_eq_ofReal_smul
+    (𝕜 := ℝ) (ι := ι) (B := B) (isCompactOperator_inclusion (E := F) zero_lt_one)
+    (real_inner_I_smul_loopOperator_comm T S hS)
+    ((inclusion_injective zero_le_one).comp Subtype.val_injective)
+  obtain ⟨c, hc⟩ := (hcount.dense_compl ℝ).nonempty
+  refine ⟨c, ?_⟩
+  -- `c ι - A` is injective, since `c` is not an eigenvalue of the pencil.
+  have hinj : Function.Injective (c • ι - B) := by
+    refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+    by_contra hx0
+    have hx' : c • ι x = B x := sub_eq_zero.1 hx
+    exact hc ⟨x, hx0, by simpa using hx'.symm⟩
+  -- It is minus the asymptotic operator of the shifted loop `S - c J₀`.
+  have hshift : c • ι - B = -(I • loopOperator T
+      (S - c • ContinuousMap.const _ (I • ContinuousLinearMap.id ℝ F))) := by
+    rw [I_smul_loopOperator_sub_smul_const_I]
+    abel
+  rw [hshift] at hinj ⊢
+  rw [ContinuousLinearMap.isInvertible_neg_iff, ContinuousLinearMap.isInvertible_I_smul_iff]
+  refine (isFredholm_loopOperator T _).isInvertible_of_injective_of_index_eq_zero
+    (fun x y hxy ↦ hinj ?_) (index_loopOperator T _)
+  simp [hxy]
 
 end TauCeti.CircleSobolev
