@@ -211,24 +211,7 @@ theorem le_norm_sub_of_frequently_le {q : ℝ≥0∞} [Fact (1 ≤ q)] {u v : Be
     (hv : Tendsto (fun j : ℕ ↦ 2 ^ (s * j) * ‖v.block j‖) atTop (𝓝 0)) : c ≤ ‖u - v‖ := by
   refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
   obtain ⟨j, hcj, hvj⟩ := (hu.and_eventually (hv.eventually (gt_mem_nhds hε))).exists
-  have hsub := rpow_mul_norm_block_le (u - v) j
-  rw [block_sub] at hsub
-  calc c ≤ 2 ^ (s * j) * ‖u.block j‖ := hcj
-    _ ≤ 2 ^ (s * j) * ‖u.block j - v.block j‖ + 2 ^ (s * j) * ‖v.block j‖ := by
-        rw [← mul_add]; gcongr; exact norm_le_norm_sub_add _ _
-    _ < ‖u - v‖ + ε := add_lt_add_of_le_of_lt hsub hvj
-
-/-- Weighted blocks that do not vanish at high frequency are at least some `c > 0` for infinitely
-many `j`. -/
-theorem exists_pos_frequently_le_of_not_tendsto {q : ℝ≥0∞} {u : BesovSpace F φ s p q}
-    (hu : ¬Tendsto (fun j : ℕ ↦ 2 ^ (s * j) * ‖u.block j‖) atTop (𝓝 0)) :
-    ∃ c > 0, ∃ᶠ j : ℕ in atTop, c ≤ 2 ^ (s * j) * ‖u.block j‖ := by
-  simp only [Metric.tendsto_atTop, Real.dist_0_eq_abs, not_forall, not_exists, not_lt,
-    exists_prop] at hu
-  obtain ⟨c, hc, hN⟩ := hu
-  refine ⟨c, hc, frequently_atTop.2 fun N ↦ ?_⟩
-  obtain ⟨j, hj, hjc⟩ := hN N
-  exact ⟨j, hj, hjc.trans_eq (abs_of_nonneg (by positivity))⟩
+  linarith [rpow_mul_norm_block_le_norm_sub_add u v j]
 
 /-- **The blocks of a limit of Schwartz functions in `B^s_{p,q}` are limits of Schwartz functions
 in `Lᵖ`.** -/

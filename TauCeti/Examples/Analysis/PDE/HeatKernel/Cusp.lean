@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.HeatKernel.Besov
-import TauCeti.Topology.MetricSpace.Holder
+public import TauCeti.Analysis.PDE.HeatKernel.Zygmund
 
 /-!
 # The heat flow of the cusp in `𝒞^{1/2}(ℝ)`
@@ -26,8 +25,8 @@ is not strongly continuous on `𝒞^{1/2}`, and it fails to be at `f` uniformly 
 
 ## Main declarations
 
-* `TauCeti.Examples.HeatFlowCusp.truncatedCusp` and `TauCeti.Examples.HeatFlowCusp.cusp`: the
-  truncated cusp, as a function and as an element of `𝒞^{1/2}`.
+* `TauCeti.Examples.HeatFlowCusp.cusp`: the truncated cusp `TauCeti.HolderSpace.truncatedCusp`, as
+  an element of `𝒞^{1/2}`.
 * `TauCeti.Examples.HeatFlowCusp.exists_pos_forall_le_norm_heatSemigroup_sub_cusp`: the heat flow
   of the cusp, and every element of `c^{1/2}`, stay at distance at least `c > 0` from it.
 * `TauCeti.Examples.HeatFlowCusp.not_tendsto_heatSemigroup_cusp`: the heat flow of the cusp does
@@ -48,49 +47,19 @@ open scoped ENNReal NNReal Topology
 
 namespace TauCeti.Examples.HeatFlowCusp
 
-/-- The cusp `x ↦ |x| ^ (1/2)` on `ℝ`, truncated at height `1`, with complex values. -/
-def truncatedCusp (x : ℝ) : ℂ :=
-  (min (|x| ^ (1 / 2 : ℝ)) 1 : ℝ)
-
-theorem truncatedCusp_def (x : ℝ) : truncatedCusp x = (min (|x| ^ (1 / 2 : ℝ)) 1 : ℝ) :=
-  (rfl)
-
-/-- The truncated cusp is `1/2`-Hölder with constant `1`. -/
-theorem holderWith_truncatedCusp : HolderWith 1 (1 / 2) truncatedCusp := by
-  have h := (LipschitzWith.id.min_const 1).holderWith.comp
-    (holderWith_norm_rpow (E := ℝ) (α := 1 / 2) (by norm_num))
-  rw [NNReal.one_rpow, mul_one, one_mul] at h
-  convert Complex.isometry_ofReal.comp_holderWith h using 1
-  ext x
-  simp [truncatedCusp_def, Real.norm_eq_abs]
-
-theorem norm_truncatedCusp (x : ℝ) : ‖truncatedCusp x‖ = min (|x| ^ (1 / 2 : ℝ)) 1 := by
-  rw [truncatedCusp_def, Complex.norm_real,
-    Real.norm_of_nonneg (le_min (by positivity) zero_le_one)]
-
-/-- The truncated cusp as a bounded `1/2`-Hölder function. -/
-def truncatedCuspHolder : HolderSpace (1 / 2) ℝ ℂ :=
-  .ofBoundedContinuousFunction (.ofNormedAddCommGroup truncatedCusp
-      (holderWith_truncatedCusp.continuous (by norm_num)) 1
-      fun x ↦ (norm_truncatedCusp x).trans_le (min_le_right _ _))
-    holderWith_truncatedCusp.memHolder
-
-@[simp]
-theorem truncatedCuspHolder_apply (x : ℝ) : truncatedCuspHolder x = truncatedCusp x :=
-  (HolderSpace.ofBoundedContinuousFunction_apply _ _ x).trans (by simp)
-
-/-- The truncated cusp as an element of the Hölder–Zygmund space `𝒞^{1/2} = B^{1/2}_{∞,∞}(ℝ)`. -/
+/-- The truncated cusp `x ↦ min (|x| ^ (1/2)) 1` on `ℝ`, with complex values, as an element of the
+Hölder–Zygmund space `𝒞^{1/2} = B^{1/2}_{∞,∞}(ℝ)`. -/
 def cusp (φ : ContDiffBump (0 : ℝ)) : BesovSpace ℂ φ ((1 / 2 : ℝ≥0) : ℝ) ∞ ∞ :=
-  BesovSpace.ofHolderSpace ℂ φ (1 / 2) truncatedCuspHolder
+  BesovSpace.ofHolderSpace ℂ φ (1 / 2)
+    (HolderSpace.truncatedCusp (E := ℝ) (by norm_num) (by norm_num) norm_one)
 
 /-- Near `0` the norm of the truncated cusp is the cusp. -/
-private theorem eqOn_norm_truncatedCuspHolder :
-    Set.EqOn (fun x ↦ ‖truncatedCuspHolder.toBoundedContinuousFunction x‖)
+private theorem eqOn_norm_truncatedCusp :
+    Set.EqOn (fun x ↦ ‖(HolderSpace.truncatedCusp (E := ℝ) (α := 1 / 2) (by norm_num) (by norm_num)
+        (norm_one (α := ℂ))).toBoundedContinuousFunction x‖)
       (fun x ↦ ‖x‖ ^ ((1 / 2 : ℝ≥0) : ℝ)) (ball 0 1) := fun x hx ↦ by
-  have hx1 : |x| < 1 := by rwa [mem_ball_zero_iff, Real.norm_eq_abs] at hx
-  simp only [HolderSpace.toBoundedContinuousFunction_apply, truncatedCuspHolder_apply,
-    norm_truncatedCusp, Real.norm_eq_abs, NNReal.coe_div, NNReal.coe_one, NNReal.coe_ofNat]
-  exact min_eq_left (Real.rpow_le_one (abs_nonneg x) hx1.le (by norm_num))
+  simpa only [HolderSpace.toBoundedContinuousFunction_apply] using
+    HolderSpace.eqOn_norm_truncatedCusp _ _ _ hx
 
 /-- **The heat flow of the cusp stays a fixed distance away from it.** For every Littlewood–Paley
 bump `φ` there is `c > 0` such that `‖e^{tΔ} f - f‖_{𝒞^{1/2}} ≥ c` for every `t > 0`, and
@@ -101,8 +70,8 @@ theorem exists_pos_forall_le_norm_heatSemigroup_sub_cusp (φ : ContDiffBump (0 :
       ∀ v ∈ BesovSpace.littleBesov ℂ φ ((1 / 2 : ℝ≥0) : ℝ) ∞, c ≤ ‖cusp φ - v‖ := by
   obtain ⟨c, hc, ht, hv⟩ :=
     BesovSpace.exists_pos_forall_le_norm_heatSemigroup_sub_of_eqOn_norm_rpow (by norm_num)
-      (by norm_num) (BesovSpace.toDistr_ofHolderSpace φ truncatedCuspHolder).symm one_pos
-      eqOn_norm_truncatedCuspHolder
+      (by norm_num) (BesovSpace.toDistr_ofHolderSpace φ _).symm one_pos
+      eqOn_norm_truncatedCusp
   exact ⟨c, hc, ht, fun v hv' ↦
     hv v (BesovSpace.tendsto_rpow_mul_norm_block_of_mem_littleBesov hv')⟩
 
@@ -112,7 +81,7 @@ theorem not_tendsto_heatSemigroup_cusp (φ : ContDiffBump (0 : ℝ)) :
     ¬Tendsto (fun t ↦ BesovSpace.heatSemigroup ℂ φ _ ∞ ∞ t (cusp φ)) (𝓝 0) (𝓝 (cusp φ)) := by
   rw [BesovSpace.tendsto_heatSemigroup_iff]
   exact BesovSpace.not_tendsto_rpow_mul_norm_block_of_eqOn_norm_rpow φ (by norm_num) (by norm_num)
-    (BesovSpace.toDistr_ofHolderSpace φ truncatedCuspHolder).symm one_pos
-    eqOn_norm_truncatedCuspHolder
+    (BesovSpace.toDistr_ofHolderSpace φ _).symm one_pos
+    eqOn_norm_truncatedCusp
 
 end TauCeti.Examples.HeatFlowCusp

@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Delta
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Little
-public import TauCeti.Analysis.Holder.Zygmund.Little
 public import TauCeti.Analysis.Semigroups.Basic
 public import TauCeti.Analysis.PDE.HeatKernel.TemperedDistribution
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.PDE.HeatKernel.FrequencyLocalized
+import TauCeti.Topology.Order.Squeeze
 
 /-!
 # The heat semigroup on Besov spaces
@@ -53,11 +53,7 @@ Where strong continuity fails, it fails uniformly in time. For `t > 0` the weigh
 `c` for infinitely many `j`, then `‖e^{tΔ} u - u‖ ≥ c` for every `t > 0`
 (`TauCeti.BesovSpace.le_norm_heatSemigroup_sub_of_frequently_le`). Hence on `B^s_{p,∞}` the heat
 flow of `u` either tends to `u` or stays a fixed distance away from it at all positive times
-(`TauCeti.BesovSpace.exists_pos_forall_le_norm_heatSemigroup_sub`). This happens for the cusp: if
-`u ∈ 𝒞^α`, `0 < α < 1`, is represented by a function `f` with `‖f x‖ = ‖x‖ ^ α` near `0`, there is
-`c > 0` with `‖e^{tΔ} u - u‖_{𝒞^α} ≥ c` for every `t > 0`, and with `‖u - v‖_{𝒞^α} ≥ c` for every
-`v` in the little Hölder–Zygmund space `c^α`
-(`TauCeti.BesovSpace.exists_pos_forall_le_norm_heatSemigroup_sub_of_eqOn_norm_rpow`).
+(`TauCeti.BesovSpace.exists_pos_forall_le_norm_heatSemigroup_sub`).
 
 ## The argument
 
@@ -110,8 +106,6 @@ heat flow `e^{tΔ} u` lies in `B^{s+1}_{p,∞} ⊆ B^s_{p,1}`, so its weighted b
 * `TauCeti.BesovSpace.le_norm_heatSemigroup_sub_of_frequently_le` and
   `TauCeti.BesovSpace.exists_pos_forall_le_norm_heatSemigroup_sub`: where the heat flow of `u` does
   not tend to `u`, it stays a fixed distance away from `u` at all positive times.
-* `TauCeti.BesovSpace.exists_pos_forall_le_norm_heatSemigroup_sub_of_eqOn_norm_rpow`: the heat flow
-  of the cusp `‖x‖ ^ α`, and every element of `c^α`, stay a fixed distance away from it in `𝒞^α`.
 
 ## References
 
@@ -125,7 +119,7 @@ public section
 noncomputable section
 
 open MeasureTheory Metric Real Set Filter FourierTransform
-open scoped BoundedContinuousFunction ContDiff ENNReal NNReal SchwartzMap Topology
+open scoped ContDiff ENNReal NNReal SchwartzMap Topology
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
@@ -525,29 +519,8 @@ theorem exists_pos_forall_le_norm_heatSemigroup_sub {u : BesovSpace F φ s p ∞
     (hu : ¬Tendsto (fun t ↦ heatSemigroup F φ s p ∞ t u) (𝓝 0) (𝓝 u)) :
     ∃ c > 0, ∀ t : ℝ≥0, t ≠ 0 → c ≤ ‖heatSemigroup F φ s p ∞ t u - u‖ := by
   rw [tendsto_heatSemigroup_iff] at hu
-  obtain ⟨c, hc, hcu⟩ := exists_pos_frequently_le_of_not_tendsto hu
+  obtain ⟨c, hc, hcu⟩ := exists_gt_frequently_le_of_not_tendsto (fun j ↦ by positivity) hu
   exact ⟨c, hc, fun t ht ↦ le_norm_heatSemigroup_sub_of_frequently_le hcu ht⟩
-
-/-- **The heat flow of the cusp stays a fixed distance away from it.** Let `0 < α < 1` and let
-`u ∈ 𝒞^α` be represented by a bounded continuous function `f` with `‖f x‖ = ‖x‖ ^ α` near `0`,
-such as the cusp truncated at height `1`. There is `c > 0` such that:
-
-* `‖e^{tΔ} u - u‖_{𝒞^α} ≥ c` for every `t > 0`, although `e^{tΔ} u` lies in every `𝒞^{s'}`
-  (`TemperedDistribution.MemBesov.heatSemigroup_of_ne_zero`);
-* `‖u - v‖_{𝒞^α} ≥ c` for every `v ∈ 𝒞^α` whose weighted blocks `2^{jα} ‖Δⱼ v‖_∞` vanish at high
-  frequency, for instance every `v` in the little Hölder–Zygmund space `c^α`
-  (`TauCeti.BesovSpace.tendsto_rpow_mul_norm_block_of_mem_littleBesov`). -/
-theorem exists_pos_forall_le_norm_heatSemigroup_sub_of_eqOn_norm_rpow [Nontrivial E] {α : ℝ≥0}
-    (hα0 : 0 < α) (hα1 : α < 1) {u : BesovSpace F φ α ∞ ∞} {f : E →ᵇ F}
-    (hf : (BoundedContinuousFunction.toLpTop volume ℂ f : 𝓢'(E, F)) = u.toDistr) {r : ℝ}
-    (hr : 0 < r) (hfr : EqOn (fun x ↦ ‖f x‖) (fun x ↦ ‖x‖ ^ (α : ℝ)) (ball 0 r)) :
-    ∃ c > 0, (∀ t : ℝ≥0, t ≠ 0 → c ≤ ‖heatSemigroup F φ α ∞ ∞ t u - u‖) ∧
-      ∀ v : BesovSpace F φ α ∞ ∞,
-        Tendsto (fun j : ℕ ↦ 2 ^ ((α : ℝ) * j) * ‖v.block j‖) atTop (𝓝 0) → c ≤ ‖u - v‖ := by
-  obtain ⟨c, hc, hcu⟩ := exists_pos_frequently_le_of_not_tendsto
-    (not_tendsto_rpow_mul_norm_block_of_eqOn_norm_rpow φ hα0 hα1 hf hr hfr)
-  exact ⟨c, hc, fun t ht ↦ le_norm_heatSemigroup_sub_of_frequently_le hcu ht,
-    fun v hv ↦ le_norm_sub_of_frequently_le hcu hv⟩
 
 end UniformFailure
 
