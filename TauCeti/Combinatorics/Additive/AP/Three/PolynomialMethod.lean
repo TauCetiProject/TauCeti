@@ -55,9 +55,14 @@ namespace TauCeti
 
 section CrootLevPach
 
+private abbrev halfDegFinset (q n d : ℕ) : Finset (Fin n → Fin q) :=
+  univ.filter fun m : Fin n → Fin q => ((∑ i, (m i : ℕ) : ℕ) : ℝ) ≤ (d : ℝ) / 2
+
+private abbrev redVec (q n : ℕ) (hq : 2 ≤ q) (g : Fin n → ℕ) : Fin n → Fin q :=
+  fun i => ⟨reducedExponent q (g i), reducedExponent_lt hq (g i)⟩
+
 private lemma redVec_mem {q n d : ℕ} (hq : 2 ≤ q) {g : Fin n → ℕ} (hg : ∑ i, g i ≤ d / 2) :
-    (fun i => (⟨reducedExponent q (g i), reducedExponent_lt hq (g i)⟩ : Fin q)) ∈
-      univ.filter fun m : Fin n → Fin q => ((∑ i, (m i : ℕ) : ℕ) : ℝ) ≤ (d : ℝ) / 2 := by
+    redVec q n hq g ∈ halfDegFinset q n d := by
   have hle : ((∑ i : Fin n, reducedExponent q (g i) : ℕ) : ℝ) ≤ ((d / 2 : ℕ) : ℝ) := by
     exact_mod_cast (sum_le_sum fun i _ => reducedExponent_le _ _).trans hg
   have hdiv : ((d / 2 : ℕ) : ℝ) * 2 ≤ d := by exact_mod_cast Nat.div_mul_le_self d 2
@@ -68,26 +73,19 @@ private lemma exists_matrix_eval_eq_sum_vecMulVec {F : Type*} [Field F] [Finite 
     (hP : P.totalDegree ≤ d) :
     ∃ u₁ v₁ u₂ v₂ : (Fin n → Fin (Nat.card F)) → A → F,
       Matrix.of (fun a b : A => MvPolynomial.eval (α • a.val + β • b.val) P) =
-        (∑ m ∈ univ.filter (fun m : Fin n → Fin (Nat.card F) =>
-            ((∑ i, (m i : ℕ) : ℕ) : ℝ) ≤ (d : ℝ) / 2), Matrix.vecMulVec (u₁ m) (v₁ m)) +
-          ∑ m ∈ univ.filter (fun m : Fin n → Fin (Nat.card F) =>
-              ((∑ i, (m i : ℕ) : ℕ) : ℝ) ≤ (d : ℝ) / 2), Matrix.vecMulVec (u₂ m) (v₂ m) := by
+        (∑ m ∈ halfDegFinset (Nat.card F) n d, Matrix.vecMulVec (u₁ m) (v₁ m)) +
+          ∑ m ∈ halfDegFinset (Nat.card F) n d, Matrix.vecMulVec (u₂ m) (v₂ m) := by
   classical
-  have hq : 2 ≤ Nat.card F := by
-    cases nonempty_fintype F; rw [Nat.card_eq_fintype_card]; exact Fintype.one_lt_card
-  let Q := MvPolynomial.eval₂ MvPolynomial.C
-    (fun i => MvPolynomial.C α * MvPolynomial.X (Sum.inl i) +
-      MvPolynomial.C β * MvPolynomial.X (Sum.inr i)) P
+  have hq : 2 ≤ Nat.card F := Finite.one_lt_card
+  let g : Fin n → MvPolynomial (Fin n ⊕ Fin n) F := fun i =>
+    MvPolynomial.C α * MvPolynomial.X (Sum.inl i) + MvPolynomial.C β * MvPolynomial.X (Sum.inr i)
+  let Q := MvPolynomial.eval₂ MvPolynomial.C g P
   let S₁ := Q.support.filter fun e => ∑ i : Fin n, e (Sum.inl i) ≤ d / 2
   let S₂ := Q.support.filter fun e => ¬ (∑ i : Fin n, e (Sum.inl i) ≤ d / 2)
-  let M : Finset (Fin n → Fin (Nat.card F)) :=
-    univ.filter fun m => ((∑ i, (m i : ℕ) : ℕ) : ℝ) ≤ (d : ℝ) / 2
-  let redVec (g : Fin n → ℕ) : Fin n → Fin (Nat.card F) :=
-    fun i => ⟨reducedExponent (Nat.card F) (g i), reducedExponent_lt hq (g i)⟩
   refine ⟨fun m a => ∏ i, a.val i ^ (m i : ℕ),
-    fun m b => ∑ e ∈ S₁ with redVec (fun i => e (Sum.inl i)) = m,
+    fun m b => ∑ e ∈ S₁ with redVec (Nat.card F) n hq (fun i => e (Sum.inl i)) = m,
       Q.coeff e * ∏ i, b.val i ^ e (Sum.inr i),
-    fun m a => ∑ e ∈ S₂ with redVec (fun i => e (Sum.inr i)) = m,
+    fun m a => ∑ e ∈ S₂ with redVec (Nat.card F) n hq (fun i => e (Sum.inr i)) = m,
       Q.coeff e * ∏ i, a.val i ^ e (Sum.inl i),
     fun m b => ∏ i, b.val i ^ (m i : ℕ), ?_⟩
   ext a b
@@ -96,21 +94,27 @@ private lemma exists_matrix_eval_eq_sum_vecMulVec {F : Type*} [Field F] [Finite 
   rw [← sum_filter_add_sum_filter_not Q.support (fun e => ∑ i : Fin n, e (Sum.inl i) ≤ d / 2)]
   congr 1
   · rw [sum_congr rfl fun _ _ => mul_left_comm (Q.coeff _) _ _]
-    exact sum_prod_pow_fiberwise hq S₁ M (fun e i => e (Sum.inl i))
-      (fun e he => redVec_mem hq (mem_filter.mp he).2) a.val _
-  · have hQdeg : Q.totalDegree ≤ d :=
-      ((MvPolynomial.totalDegree_eval₂_C_comp_le P (RingHom.id F) (D := 1) fun i _ =>
-        (MvPolynomial.totalDegree_add _ _).trans <| max_le
-          ((MvPolynomial.totalDegree_mul _ _).trans (by simp [MvPolynomial.totalDegree_C]))
-          ((MvPolynomial.totalDegree_mul _ _).trans
-            (by simp [MvPolynomial.totalDegree_C]))).trans_eq (mul_one _)).trans hP
-    have hS₂ : ∀ e ∈ S₂, redVec (fun i => e (Sum.inr i)) ∈ M := fun e he => by
+    exact sum_prod_pow_fiberwise hq S₁ (halfDegFinset (Nat.card F) n d)
+      (fun e i => e (Sum.inl i)) (fun e he => redVec_mem hq (mem_filter.mp he).2) a.val _
+  · have hQdeg : Q.totalDegree ≤ d := by
+      have h : (MvPolynomial.eval₂ (MvPolynomial.C.comp (RingHom.id F)) g P).totalDegree ≤
+          P.totalDegree * 1 :=
+        MvPolynomial.totalDegree_eval₂_C_comp_le P (RingHom.id F) (D := 1) fun i _ =>
+          (MvPolynomial.totalDegree_add _ _).trans <| max_le
+            ((MvPolynomial.totalDegree_mul _ _).trans (by simp [MvPolynomial.totalDegree_C]))
+            ((MvPolynomial.totalDegree_mul _ _).trans (by simp [MvPolynomial.totalDegree_C]))
+      rw [RingHom.comp_id, mul_one] at h
+      exact h.trans hP
+    have hS₂ : ∀ e ∈ S₂,
+        redVec (Nat.card F) n hq (fun i => e (Sum.inr i)) ∈
+          halfDegFinset (Nat.card F) n d := fun e he => by
       simp only [S₂, mem_filter, not_le] at he
       have htot := (MvPolynomial.le_totalDegree he.1).trans hQdeg
       rw [Finsupp.sum_fintype _ _ (fun _ => rfl), Fintype.sum_sum_type] at htot
       exact redVec_mem hq (by omega)
     rw [sum_congr rfl fun _ _ => by rw [mul_comm (∏ i, a.val i ^ _), mul_left_comm],
-      sum_prod_pow_fiberwise hq S₂ M (fun e i => e (Sum.inr i)) hS₂ b.val _]
+      sum_prod_pow_fiberwise hq S₂ (halfDegFinset (Nat.card F) n d)
+        (fun e i => e (Sum.inr i)) hS₂ b.val _]
     exact sum_congr rfl fun _ _ => mul_comm _ _
 
 /-- Rank bound for the Croot–Lev–Pach evaluation matrix: if `P` has total degree at most `d`,
@@ -122,16 +126,16 @@ theorem rank_matrix_eval_le {F : Type*} [Field F] [Finite F] {n : ℕ}
     (Matrix.of fun a b : A => MvPolynomial.eval (α • a.val + β • b.val) P).rank ≤
       2 * monomialCount (Nat.card F) n ((d : ℝ) / 2) := by
   classical
-  let M : Finset (Fin n → Fin (Nat.card F)) :=
-    univ.filter fun m => ((∑ i, (m i : ℕ) : ℕ) : ℝ) ≤ (d : ℝ) / 2
   obtain ⟨u₁, v₁, u₂, v₂, hBsum⟩ := exists_matrix_eval_eq_sum_vecMulVec A α β P hP
   rw [hBsum]
-  calc ((∑ m ∈ M, Matrix.vecMulVec (u₁ m) (v₁ m)) +
-          ∑ m ∈ M, Matrix.vecMulVec (u₂ m) (v₂ m)).rank
-      ≤ (∑ m ∈ M, Matrix.vecMulVec (u₁ m) (v₁ m)).rank +
-          (∑ m ∈ M, Matrix.vecMulVec (u₂ m) (v₂ m)).rank := Matrix.rank_add_le _ _
-    _ ≤ #M + #M := Nat.add_le_add
-        (Matrix.rank_sum_vecMulVec_le M u₁ v₁) (Matrix.rank_sum_vecMulVec_le M u₂ v₂)
+  calc ((∑ m ∈ halfDegFinset (Nat.card F) n d, Matrix.vecMulVec (u₁ m) (v₁ m)) +
+          ∑ m ∈ halfDegFinset (Nat.card F) n d, Matrix.vecMulVec (u₂ m) (v₂ m)).rank
+      ≤ (∑ m ∈ halfDegFinset (Nat.card F) n d, Matrix.vecMulVec (u₁ m) (v₁ m)).rank +
+          (∑ m ∈ halfDegFinset (Nat.card F) n d, Matrix.vecMulVec (u₂ m) (v₂ m)).rank :=
+        Matrix.rank_add_le _ _
+    _ ≤ #(halfDegFinset (Nat.card F) n d) + #(halfDegFinset (Nat.card F) n d) :=
+        Nat.add_le_add (Matrix.rank_sum_vecMulVec_le _ u₁ v₁)
+          (Matrix.rank_sum_vecMulVec_le _ u₂ v₂)
     _ = 2 * monomialCount (Nat.card F) n ((d : ℝ) / 2) := by
         rw [two_mul, monomialCount_def]
 
@@ -144,8 +148,9 @@ theorem _root_.Finset.card_filter_eval_ne_zero_le {F : Type*} [Field F] [Finite 
     (hvan : ∀ a ∈ A, ∀ b ∈ A, a ≠ b → MvPolynomial.eval (α • a + β • b) P = 0) :
     #{a ∈ A | MvPolynomial.eval (-γ • a) P ≠ 0} ≤
       2 * monomialCount (Nat.card F) n ((d : ℝ) / 2) := by
-  have hrank := rank_matrix_eval_le A α β P hP
   let B : Matrix A A F := Matrix.of fun a b => MvPolynomial.eval (α • a.val + β • b.val) P
+  have hrank : B.rank ≤ 2 * monomialCount (Nat.card F) n ((d : ℝ) / 2) :=
+    rank_matrix_eval_le A α β P hP
   have hBdiag : B = Matrix.diagonal (fun a : A => MvPolynomial.eval (-γ • a.val) P) := by
     ext a b
     by_cases hab : a = b
@@ -153,15 +158,14 @@ theorem _root_.Finset.card_filter_eval_ne_zero_le {F : Type*} [Field F] [Finite 
       simp [B, ← add_smul, eq_neg_of_add_eq_zero_left hsum]
     · simp [B, Matrix.diagonal_apply_ne _ hab, hvan a.val a.prop b.val b.prop
         (Subtype.coe_ne_coe.mpr hab)]
-  have hBrank : B.rank ≤ 2 * monomialCount (Nat.card F) n ((d : ℝ) / 2) := hrank
-  rw [hBdiag, Matrix.rank_diagonal] at hBrank
+  rw [hBdiag, Matrix.rank_diagonal] at hrank
   have hcard : #{a ∈ A | MvPolynomial.eval (-γ • a) P ≠ 0} =
       Fintype.card {a : A // MvPolynomial.eval (-γ • a.val) P ≠ 0} := by
     rw [Fintype.card_subtype, Finset.univ_eq_attach,
       Finset.filter_attach (fun a => MvPolynomial.eval (-γ • a) P ≠ 0) A,
       Finset.card_map, Finset.card_attach]
   rw [hcard]
-  exact hBrank
+  exact hrank
 
 end CrootLevPach
 
@@ -190,10 +194,7 @@ private lemma exists_poly_vanish_outside_image {F : Type*} [Field F] [Finite F] 
     TauCeti.finrank_restrictDegree_inf_restrictTotalDegree_eq_monomialCount F hq n d
   have hcard_image : #{x ∈ S | MvPolynomial.eval x P ≠ 0} ≤
       #{a ∈ A | MvPolynomial.eval (-γ • a) P ≠ 0} := by
-    refine (card_le_card (t := (A.filter fun a => MvPolynomial.eval (-γ • a) P ≠ 0).image
-      (-γ • ·)) fun x hx => ?_).trans card_image_le
-    obtain ⟨a, ha, rfl⟩ := mem_image.mp (mem_filter.mp hx).1
-    exact mem_image.mpr ⟨a, mem_filter.mpr ⟨ha, (mem_filter.mp hx).2⟩, rfl⟩
+    simpa only [S, filter_image] using card_image_le
   refine ⟨P, (MvPolynomial.mem_restrictTotalDegree (σ := Fin n) (m := d) P).mp hPW.2, hvan, ?_⟩
   rw [hdim, hScomp] at hcard
   exact hcard.trans hcard_image
@@ -228,9 +229,8 @@ theorem _root_.Finset.card_le_three_mul_monomialCount {F : Type*} [Field F] [Fin
       rintro ⟨c, hc, hceq⟩
       exact hab (hA a ha b hb c hc (by rw [← hceq, neg_smul, neg_add_cancel])).1
     have hhigh := A.card_filter_eval_ne_zero_le hsum P hPdeg hvan
-    have hAq : #A ≤ Nat.card F ^ n := by
-      cases nonempty_fintype F
-      simpa [Fintype.card_fun, Fintype.card_fin, Nat.card_eq_fintype_card] using card_le_univ A
+    have hAq : #A ≤ Nat.card F ^ n :=
+      A.card_le_natCard.trans_eq (by rw [Nat.card_fun, Nat.card_fin])
     have hmq : monomialCount (Nat.card F) n d ≤ Nat.card F ^ n := monomialCount_le_pow _ n d
     have hm1 : monomialCount (Nat.card F) n ((d : ℝ) / 2) ≤
         monomialCount (Nat.card F) n (((Nat.card F : ℝ) - 1) * n / 3) :=
@@ -287,11 +287,7 @@ theorem _root_.Finset.card_le_three_mul_sum_pow_div_of_threeAPFree {F : Type*} [
   · have hx1' : 1 ≤ x := le_of_not_ge hx1
     have hq : 1 ≤ q := Nat.card_pos
     have hAq : (#A : ℝ) ≤ (q : ℝ) ^ n := by
-      cases nonempty_fintype F
-      have hcard : #A ≤ q ^ n := by
-        simpa [q, Fintype.card_fun, Fintype.card_fin, Nat.card_eq_fintype_card] using
-          card_le_univ A
-      exact_mod_cast hcard
+      exact_mod_cast A.card_le_natCard.trans_eq (by rw [Nat.card_fun, Nat.card_fin])
     have hrpow : x ^ (((q : ℝ) - 1) / 3) ≤ x ^ (((q : ℝ) - 1) / 2) := by
       refine Real.rpow_le_rpow_of_exponent_le hx1' ?_
       have hq1 : (0 : ℝ) ≤ (q : ℝ) - 1 := sub_nonneg.mpr (by exact_mod_cast hq)
@@ -301,10 +297,7 @@ theorem _root_.Finset.card_le_three_mul_sum_pow_div_of_threeAPFree {F : Type*} [
         (x.natCast_mul_rpow_le_sum_pow hx.le q)
     have hpow : (q : ℝ) ^ n * x ^ (((q : ℝ) - 1) * n / 3) ≤
         (∑ j : Fin q, x ^ (j : ℕ)) ^ n := by
-      have hexp : x ^ (((q : ℝ) - 1) * n / 3) = (x ^ (((q : ℝ) - 1) / 3)) ^ n := by
-        rw [← Real.rpow_natCast (x ^ (((q : ℝ) - 1) / 3)) n, ← Real.rpow_mul hx.le]
-        congr 1; ring
-      rw [hexp, ← mul_pow]
+      rw [mul_div_right_comm, Real.rpow_mul_natCast hx.le, ← mul_pow]
       exact pow_le_pow_left₀ (by positivity) hbase n
     have hsum_nonneg : 0 ≤ (∑ j : Fin q, x ^ (j : ℕ)) ^ n :=
       pow_nonneg (sum_nonneg fun _ _ => pow_nonneg hx.le _) n

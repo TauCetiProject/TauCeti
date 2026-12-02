@@ -773,7 +773,6 @@ theorem natCast_mul_rpow_le_sum_pow (x : ℝ) (hx : 0 ≤ x) (q : ℕ) :
       exact Finset.sum_nonneg fun _ _ ↦ pow_nonneg le_rfl _
   have hpair (j : Fin q) :
       2 * x ^ (((q : ℝ) - 1) / 2) ≤ x ^ (j : ℕ) + x ^ (j.rev : ℕ) := by
-    have hsq := sq_nonneg (x ^ ((j : ℝ) / 2) - x ^ ((j.rev : ℝ) / 2))
     have hmul : x ^ ((j : ℝ) / 2) * x ^ ((j.rev : ℝ) / 2) = x ^ (((q : ℝ) - 1) / 2) := by
       rw [← rpow_add hx]
       congr 1
@@ -781,12 +780,9 @@ theorem natCast_mul_rpow_le_sum_pow (x : ℝ) (hx : 0 ≤ x) (q : ℕ) :
       have hcast : (j : ℝ) + (j.rev : ℝ) = (q : ℝ) - 1 := by
         rw [← Nat.cast_add, hsum, Nat.cast_sub hq, Nat.cast_one]
       linarith
-    have hsq_rpow (k : ℕ) : (x ^ ((k : ℝ) / 2)) ^ 2 = x ^ k := by
-      rw [← rpow_natCast (x ^ ((k : ℝ) / 2)) 2, ← rpow_mul hx.le]
-      rw [Nat.cast_ofNat, div_mul_cancel₀ _ (by norm_num), rpow_natCast]
-    have hsq1 := hsq_rpow j
-    have hsq2 := hsq_rpow j.rev
-    linarith
+    rw [← hmul, ← mul_assoc]
+    refine (two_mul_le_add_sq _ _).trans_eq ?_
+    simp only [rpow_div_two_sq hx.le, rpow_natCast]
   have h2sum : 2 * ((q : ℝ) * x ^ (((q : ℝ) - 1) / 2)) ≤ 2 * ∑ j : Fin q, x ^ (j : ℕ) := by
     calc 2 * ((q : ℝ) * x ^ (((q : ℝ) - 1) / 2))
         = ∑ _j : Fin q, 2 * x ^ (((q : ℝ) - 1) / 2) := by simp; ring

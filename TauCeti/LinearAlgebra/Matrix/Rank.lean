@@ -626,9 +626,7 @@ the number of terms. -/
 theorem rank_sum_vecMulVec_le {ι : Type*} (s : Finset ι) (u : ι → m → K)
     (v : ι → n → K) : (∑ i ∈ s, vecMulVec (u i) (v i)).rank ≤ s.card := by
   refine (rank_sum_le s fun i => vecMulVec (u i) (v i)).trans ?_
-  calc ∑ i ∈ s, (vecMulVec (u i) (v i)).rank ≤ ∑ _i ∈ s, 1 :=
-        Finset.sum_le_sum fun i _ => rank_vecMulVec_le _ _
-    _ = s.card := by simp
+  simpa using s.sum_le_card_nsmul _ 1 fun i _ => rank_vecMulVec_le _ _
 
 /-- Over a field, the rank of the block-diagonal matrix `fromBlocks A 0 0 D` is the sum of the
 ranks of `A` and `D`. -/

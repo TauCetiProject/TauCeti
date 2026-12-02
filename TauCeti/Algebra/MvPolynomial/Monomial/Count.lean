@@ -110,9 +110,9 @@ theorem monomialCount_eq_one {q n : ℕ} {d : ℝ} (hq : 1 ≤ q) (hd0 : 0 ≤ d
   rw [heq, card_singleton]
 
 private lemma sum_fin_val_le {q n : ℕ} (e : Fin n → Fin q) :
-    ∑ i : Fin n, (e i : ℕ) ≤ (q - 1) * n := by
-  calc ∑ i : Fin n, (e i : ℕ) ≤ ∑ _i : Fin n, (q - 1) := sum_le_sum fun i _ => by omega
-    _ = (q - 1) * n := by rw [sum_const, card_fin, smul_eq_mul, mul_comm]
+    ∑ i : Fin n, (e i : ℕ) ≤ (q - 1) * n :=
+  (sum_le_card_nsmul univ _ (q - 1) fun i _ => by omega).trans_eq
+    (by rw [card_fin, smul_eq_mul, mul_comm])
 
 /-- Saturation of `monomialCount`: once `((q : ℝ) - 1) * n ≤ d`, every exponent vector
 `e : Fin n → Fin q` satisfies the total-degree bound, so `monomialCount q n d = q ^ n`. -/
@@ -191,13 +191,13 @@ theorem monomialCount_eq_sum_piAntidiag (q n : ℕ) (d : ℝ) :
       c e ∈ (piAntidiag (univ : Finset (Fin q)) n).filter
         (fun k => ((∑ j : Fin q, (j : ℕ) * k j : ℕ) : ℝ) ≤ d) := fun e he =>
     mem_filter.mpr ⟨hc_mem e, by rw [← hdeg e]; exact (mem_filter.mp he).2⟩
-  rw [card_eq_sum_ones, ← sum_fiberwise_of_maps_to hmaps]
+  rw [card_eq_sum_card_fiberwise hmaps]
   refine sum_congr rfl fun k hk => ?_
   have hk' := mem_filter.mp hk
   have hk_card : k ∈ piAntidiag (univ : Finset (Fin q)) (Fintype.card (Fin n)) := by
     simpa [Fintype.card_fin] using hk'.1
-  rw [← TauCeti.card_filter_count_eq_multinomial hk_card, card_eq_sum_ones]
-  refine sum_congr ?_ fun _ _ => rfl
+  rw [← TauCeti.card_filter_count_eq_multinomial hk_card]
+  congr 1
   ext e
   simp only [mem_filter, mem_univ, true_and]
   refine ⟨fun ⟨_, h⟩ => h, fun h => ⟨?_, h⟩⟩

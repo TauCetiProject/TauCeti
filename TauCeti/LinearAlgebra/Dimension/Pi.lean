@@ -140,15 +140,15 @@ theorem Submodule.exists_finrank_le_card_filter_ne_zero {F X : Type*} [DivisionR
   refine ⟨f, hfU, ?_⟩
   by_contra! hlt
   let S : Finset X := Finset.univ.filter fun x => f x ≠ 0
-  let res : U →ₗ[F] (S → F) :=
-    { toFun := fun g x => g.val x.val
-      map_add' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl }
+  let res : U →ₗ[F] (↥S → F) := (LinearMap.funLeft F F (Subtype.val : ↥S → X)).comp U.subtype
   obtain ⟨⟨g, hgU⟩, hgk, hgne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot <|
     LinearMap.ker_ne_bot_of_finrank_lt (f := res)
       (by simpa [Module.finrank_fintype_fun_eq_card] using hlt)
   obtain ⟨x₀, hx₀⟩ := Function.ne_iff.mp fun h => hgne (Subtype.ext h)
-  have hgres : ∀ x ∈ S, g x = 0 := fun x hx => congr_fun (LinearMap.mem_ker.mp hgk) ⟨x, hx⟩
+  have hgres : ∀ x ∈ S, g x = 0 := fun x hx => by
+    have h0 := congr_fun (LinearMap.mem_ker.mp hgk) ⟨x, hx⟩
+    rw [LinearMap.comp_apply, LinearMap.funLeft_apply, Submodule.subtype_apply] at h0
+    exact h0
   have hx₀_not : x₀ ∉ S := fun h => hx₀ (hgres x₀ h)
   have hsub : S ⊂ Finset.univ.filter fun x => (f + g) x ≠ 0 := by
     rw [Finset.ssubset_iff_of_subset]

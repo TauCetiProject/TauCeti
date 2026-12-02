@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Finite.Polynomial
 public import TauCeti.Algebra.Polynomial.Expand
+import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.FieldTheory.Finite.GaloisField
 import TauCeti.LinearAlgebra.Dimension.Pi
 import TauCeti.RingTheory.MvPolynomial.RestrictSupport
@@ -151,7 +152,10 @@ theorem ker_evalₗ_restrictDegree_eq_bot {σ : Type u₁} {K : Type u₂} [Fiel
   classical
   rw [Submodule.eq_bot_iff]
   rintro ⟨p, hp⟩ hker
-  have heval : ∀ v : σ → K, eval v p = 0 := fun v => congr_fun (LinearMap.mem_ker.mp hker) v
+  rw [LinearMap.mem_ker] at hker
+  have heval : ∀ v : σ → K, eval v p = 0 := fun v => by
+    have hv := congr_fun hker v
+    rwa [LinearMap.comp_apply, Submodule.subtype_apply, evalₗ_apply] at hv
   cases finite_or_infinite K with
   | inl _ =>
     have := Fintype.ofFinite K
@@ -177,18 +181,11 @@ theorem ker_evalₗ_restrictDegree_eq_bot {σ : Type u₁} {K : Type u₂} [Fiel
         congrArg (degreeOf ((Subtype.val ∘ e.symm) j)) hp_eq, ← Nat.card_eq_fintype_card (α := K)]
       exact hp' _
     have hq'0 : q' = 0 := eq_zero_of_eval_eq_zero _ K q' hq'_eval hq'_mem
-    have hq0 : q = 0 := by
-      rw [← hren, hq'0, map_zero]
     suffices p = 0 from Subtype.ext this
-    rw [← hq, hq0, map_zero]
+    rw [← hp_eq, hq'0, map_zero]
   | inr _ =>
-    have hC := p.eq_C_of_mem_restrictDegree_zero (by simpa [Nat.card_eq_zero_of_infinite] using hp)
-    have hc0 : p.coeff 0 = 0 := by
-      have h0 := heval 0
-      rw [hC, eval_C] at h0
-      exact h0
     suffices p = 0 from Subtype.ext this
-    rw [hC, hc0, map_zero]
+    exact MvPolynomial.funext fun v => by rw [heval v, map_zero]
 
 /-- In any subspace `W ≤ restrictDegree κ K (Nat.card K - 1)` over a finite field `K` and finite
 index type `κ`, there exists `P ∈ W` vanishing outside a prescribed finset `S` whose nonvanishing
@@ -208,9 +205,7 @@ theorem exists_eval_eq_zero_and_finrank_sub_le_card_filter {K κ : Type*} [Field
     exact LinearMap.ker_eq_bot.mpr (Submodule.inclusion_injective hW)
   have : Module.Finite K W := Module.Finite.of_injective evalW hevalW_inj
   let ψ : W →ₗ[K] (↥Sᶜ → K) :=
-    { toFun := fun P x => eval x.val P.val
-      map_add' := fun P₁ P₂ => by ext x; simp
-      map_smul' := fun c P => by ext x; simp }
+    (LinearMap.funLeft K K (Subtype.val : ↥Sᶜ → κ → K)).comp evalW
   have hker_dim : Module.finrank K W - Sᶜ.card ≤ Module.finrank K (LinearMap.ker ψ) := by
     have hsum_dim := ψ.finrank_range_add_finrank_ker
     have hrng : Module.finrank K (LinearMap.range ψ) ≤ Sᶜ.card :=
@@ -220,12 +215,19 @@ theorem exists_eval_eq_zero_and_finrank_sub_le_card_filter {K κ : Type*} [Field
   obtain ⟨f, hfU, hfsupp⟩ :=
     Submodule.exists_finrank_le_card_filter_ne_zero ((LinearMap.ker ψ).map evalW)
   obtain ⟨P, hPker, rfl⟩ := Submodule.mem_map.mp hfU
-  have hvan_out : ∀ x ∉ S, eval x P.val = 0 := fun x hx =>
-    congr_fun (LinearMap.mem_ker.mp hPker) ⟨x, Finset.mem_compl.mpr hx⟩
+  have hevalW_P (x : κ → K) : evalW P x = eval x P.val := by
+    simp only [evalW, LinearMap.comp_apply, Submodule.inclusion_apply, Submodule.subtype_apply,
+      evalₗ_apply]
+  have hvan_out : ∀ x ∉ S, eval x P.val = 0 := fun x hx => by
+    have h0 := congr_fun (LinearMap.mem_ker.mp hPker) ⟨x, Finset.mem_compl.mpr hx⟩
+    rw [LinearMap.comp_apply, LinearMap.funLeft_apply, hevalW_P] at h0
+    exact h0
   have hcard_eq : (Finset.univ.filter fun x : κ → K => evalW P x ≠ 0).card ≤
       (S.filter fun x => eval x P.val ≠ 0).card := by
     refine Finset.card_le_card fun x hx => Finset.mem_filter.mpr ?_
-    have hxne : eval x P.val ≠ 0 := (Finset.mem_filter.mp hx).2
+    have hxne : eval x P.val ≠ 0 := by
+      rw [← hevalW_P x]
+      exact (Finset.mem_filter.mp hx).2
     exact ⟨by_contra fun h => hxne (hvan_out x h), hxne⟩
   have hU_dim := (Submodule.equivMapOfInjective evalW hevalW_inj (LinearMap.ker ψ)).finrank_eq
   refine ⟨P.val, P.prop, hvan_out, hker_dim.trans ?_⟩

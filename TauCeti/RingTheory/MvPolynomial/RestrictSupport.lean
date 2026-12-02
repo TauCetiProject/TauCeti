@@ -42,8 +42,6 @@ with the native degree spaces.
 * `MvPolynomial.uniqueAlgEquiv_mem_degreeLT_iff`, `MvPolynomial.map_restrictSupport_uniqueAlgEquiv`:
   in one variable, the box `{μ | μ default < N}` corresponds to `Polynomial.degreeLT R N` under
   `MvPolynomial.uniqueAlgEquiv`.
-* `MvPolynomial.eq_C_of_mem_restrictDegree_zero`: a polynomial of partial degree `0` in every
-  variable is a constant `C (p.coeff 0)`.
 * `MvPolynomial.restrictDegree_inf_restrictTotalDegree`: the intersection of `restrictDegree`
   and `restrictTotalDegree` as a `restrictSupport`.
 -/
@@ -187,24 +185,15 @@ theorem mem_restrictSupport_of_degreeOf_lt {n : σ} {d : ℕ} {F : MvPolynomial 
   (mem_restrictSupport_iff (R := R)).mpr fun μ hμ ↦
     (degreeOf_lt_iff ((Nat.zero_le _).trans_lt hF)).mp hF μ hμ
 
-/-- A polynomial of partial degree `0` in every variable is a constant `C (p.coeff 0)`. -/
-theorem eq_C_of_mem_restrictDegree_zero (p : MvPolynomial σ R)
-    (hp : p ∈ restrictDegree σ R 0) : p = C (p.coeff 0) :=
-  totalDegree_eq_zero_iff_eq_C.mp <| Nat.eq_zero_of_le_zero <| Finset.sup_le fun s hs ↦
-    Nat.le_zero.mpr <| Finset.sum_eq_zero fun i _ ↦
-      Nat.eq_zero_of_le_zero ((mem_restrictDegree σ p 0).mp hp s hs i)
-
 /-- Polynomials of degree at most `q` in each variable and total degree at most `d` are those
 supported on exponents `s` with `∀ i, s i ≤ q` and `s.sum (fun _ e ↦ e) ≤ d`. -/
 theorem restrictDegree_inf_restrictTotalDegree (σ R : Type*) [CommSemiring R] (q d : ℕ) :
     restrictDegree σ R q ⊓ restrictTotalDegree σ R d =
       restrictSupport R {s : σ →₀ ℕ | (∀ i, s i ≤ q) ∧ s.sum (fun _ e ↦ e) ≤ d} := by
-  ext p
-  simp only [Submodule.mem_inf, mem_restrictDegree, mem_restrictTotalDegree,
-    mem_restrictSupport_iff, totalDegree, Finset.sup_le_iff, Set.subset_def, Finset.mem_coe,
-    Set.mem_ofPred_eq]
-  exact ⟨fun ⟨h1, h2⟩ s hs ↦ ⟨fun i ↦ h1 s hs i, h2 s hs⟩,
-    fun h ↦ ⟨fun s hs i ↦ (h s hs).1 i, fun s hs ↦ (h s hs).2⟩⟩
+  simp only [restrictDegree, restrictTotalDegree, restrictSupport, AddMonoidAlgebra.supported,
+    ← Submodule.comap_inf, ← Finsupp.supported_inter]
+  -- `Submodule.comap` and `Finsupp.supported` on `SetLike` share the exact carrier `{s | ...}`.
+  rfl
 
 /-! ### Examples -/
 
