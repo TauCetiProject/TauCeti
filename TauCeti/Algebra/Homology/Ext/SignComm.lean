@@ -28,12 +28,16 @@ exact): for `x ∈ Extᵃ(X, Y)`, `S.X₃(x)` followed by `(hS Y).extClass` equa
   `CategoryTheory.Abelian.TotalExt.extClass_sign_comm_of_enoughInjectives`,
   `CategoryTheory.Abelian.TotalExt.extClass_sign_comm_of_enoughProjectives`: corresponding sign
   commutation formulas in `TotalExt`.
+* `CategoryTheory.Abelian.TotalExt.comp_degreeTwo_comm`: naturality of a degree-two `Ext` family
+  factored through two objectwise short exact sequences of functors and a natural transformation
+  with respect to `TotalExt` classes from `𝒜` mapped along `F₄` and `G`.
 
 ## Provenance
 
 Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0,
-Copyright 2026 Anthropic, PBC), file `src/Lib/PadicComparison/HodgeTate/ExtCocycles.lean`
-(`TotalH.extClass_sign_comm`).
+Copyright 2026 Anthropic, PBC), files `src/Lib/PadicComparison/HodgeTate/ExtCocycles.lean`
+(`TotalH.extClass_sign_comm`) and `src/Lib/Cohomology/TorsionTheories.lean`
+(degree-two sign-cancellation step of `New.Variety.exists_isTensorClass`).
 -/
 
 public section
@@ -140,5 +144,49 @@ theorem TotalExt.extClass_sign_comm_of_enoughProjectives [EnoughProjectives 𝒜
       (-1 : ℤ) ^ a • TotalExt.comp (DirectSum.of _ 1 (hS X).extClass)
         (TotalExt.map S.X₁ (DirectSum.of _ a x)) :=
   TotalExt.extClass_sign_comm_of_ext S hS x (Ext.extClass_sign_comm_of_enoughProjectives S hS x)
+
+/-- For `y : TotalExt X Y`, the degree-two family `ξ Z : Ext (F₄.obj Z) (G.obj Z) 2` factored
+through two objectwise short exact sequences of functors and a natural transformation `u : F₀ ⟶ G`
+satisfies `TotalExt.comp (TotalExt.map F₄ y) (DirectSum.of _ 2 (ξ Y)) =
+TotalExt.comp (DirectSum.of _ 2 (ξ X)) (TotalExt.map G y)`, i.e. it is natural with respect to
+`TotalExt` classes from `𝒜` mapped along `F₄` and `G`. -/
+theorem TotalExt.comp_degreeTwo_comm [EnoughInjectives 𝒜]
+    {F₀ F₁ F₂ F₃ F₄ G : 𝒜 ⥤ ℬ} [F₀.Additive] [PreservesFiniteLimits F₀] [PreservesFiniteColimits F₀]
+    [F₂.Additive] [PreservesFiniteLimits F₂] [PreservesFiniteColimits F₂]
+    [F₄.Additive] [PreservesFiniteLimits F₄] [PreservesFiniteColimits F₄]
+    [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
+    {f₁ : F₂ ⟶ F₃} {g₁ : F₃ ⟶ F₄} {hfg₁ : f₁ ≫ g₁ = 0}
+    {f₂ : F₀ ⟶ F₁} {g₂ : F₁ ⟶ F₂} {hfg₂ : f₂ ≫ g₂ = 0}
+    (hS₁ : ∀ Z : 𝒜, ((ShortComplex.mk f₁ g₁ hfg₁).map ((evaluation 𝒜 ℬ).obj Z)).ShortExact)
+    (hS₂ : ∀ Z : 𝒜, ((ShortComplex.mk f₂ g₂ hfg₂).map ((evaluation 𝒜 ℬ).obj Z)).ShortExact)
+    (u : F₀ ⟶ G) {X Y : 𝒜} (y : TotalExt.{w} X Y) :
+    let ξ (Z : 𝒜) : Ext.{w'} (F₄.obj Z) (G.obj Z) 2 :=
+      (hS₁ Z).extClass.comp ((hS₂ Z).extClass.comp (Ext.mk₀ (u.app Z)) (add_zero 1)) rfl
+    TotalExt.comp (TotalExt.map F₄ y) (DirectSum.of _ 2 (ξ Y)) =
+      TotalExt.comp (DirectSum.of _ 2 (ξ X)) (TotalExt.map G y) := by
+  dsimp only
+  induction y using DirectSum.induction_on with
+  | zero => simp only [map_zero, AddMonoidHom.zero_apply]
+  | add y₁ y₂ hy₁ hy₂ => simp only [map_add, AddMonoidHom.add_apply, hy₁, hy₂]
+  | of a y =>
+    have hsplit (Z : 𝒜) : DirectSum.of (Ext (F₄.obj Z) (G.obj Z)) 2 (((hS₁ Z).extClass.comp
+        ((hS₂ Z).extClass.comp (Ext.mk₀ (u.app Z)) (add_zero 1)) rfl)) =
+        TotalExt.comp (DirectSum.of (Ext (F₄.obj Z) (F₂.obj Z)) 1 (hS₁ Z).extClass)
+          (TotalExt.comp (DirectSum.of (Ext (F₂.obj Z) (F₀.obj Z)) 1 (hS₂ Z).extClass)
+            (TotalExt.mk₀ (u.app Z))) := by
+      rw [TotalExt.comp_of_of (Y := F₀.obj Z) _ _ (add_zero 1),
+        TotalExt.comp_of_of (Y := F₂.obj Z) _ _ rfl]
+    have h1 := TotalExt.extClass_sign_comm_of_enoughInjectives (ShortComplex.mk f₁ g₁ hfg₁) hS₁ y
+    have h2 := TotalExt.extClass_sign_comm_of_enoughInjectives (ShortComplex.mk f₂ g₂ hfg₂) hS₂ y
+    dsimp only [ShortComplex.map_X₁, ShortComplex.map_X₃, evaluation_obj_obj] at h1 h2
+    -- The two `(-1)^a` sign factors from commuting past `hS₁` and `hS₂` cancel.
+    have hsign (z : TotalExt.{w'} (F₄.obj X) (G.obj Y)) :
+        (-1 : ℤ) ^ a • (-1 : ℤ) ^ a • z = z := by
+      simp [smul_smul, ← mul_pow]
+    rw [hsplit Y, hsplit X, ← TotalExt.comp_assoc, h1, map_zsmul, AddMonoidHom.zsmul_apply]
+    rw [TotalExt.comp_assoc, ← TotalExt.comp_assoc (TotalExt.map F₂ _), h2]
+    rw [map_zsmul, AddMonoidHom.zsmul_apply, map_zsmul, hsign]
+    rw [TotalExt.comp_assoc, TotalExt.comp_map_mk₀ (τ := u)]
+    simp only [TotalExt.comp_assoc]
 
 end CategoryTheory.Abelian

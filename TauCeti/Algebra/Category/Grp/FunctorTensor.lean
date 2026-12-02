@@ -8,6 +8,9 @@ module
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Category.Grp.TensorProduct
 public import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
+import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
+import Mathlib.RingTheory.Flat.Equalizer
+import Mathlib.RingTheory.Flat.TorsionFree
 
 /-!
 # Objectwise tensor products of functors to abelian groups
@@ -22,15 +25,20 @@ functor `φ : C' ⥤ C` (`CategoryTheory.objectwiseTensor.comp_obj_obj`,
 `CategoryTheory.objectwiseTensor.flip_obj_comp_whiskeringLeft`).
 
 A functor *has flat values* (`CategoryTheory.Functor.HasFlatValues`) if all its values are flat
-`ℤ`-modules, that is, torsion-free abelian groups. This is stable under restriction, and tensoring
-with such a functor, on either side, is exact.
+`ℤ`-modules, that is, torsion-free abelian groups. This is stable under restriction and passage to
+subfunctors (`CategoryTheory.Functor.HasFlatValues.of_mono`); tensoring with such a functor, on
+either side, is exact, and objectwise tensoring on the left with any functor preserves short exact
+sequences whose quotient has flat values (`CategoryTheory.objectwiseTensor.shortExact_map_obj`).
 
 ## References
 
-* [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean, file
+* [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean, files
   `src/Lib/Cohomology/Hodge/CupProduct.lean` (declarations `New.Variety.abTensor`,
-  `New.Variety.HasFlatValues`); Apache 2.0, Copyright 2026 Anthropic, PBC. The definitions and
-  the exactness of tensoring with flat values are adapted from these declarations.
+  `New.Variety.HasFlatValues`), `src/Lib/PadicComparison/HodgeTate/ExtCocycles.lean`
+  (`New.Variety.abTensor_shortExact`), and `src/Lib/Cohomology/TorsionTheories.lean`
+  (subfunctor closure of flat values in `New.Variety.exists_isTensorClass`); Apache 2.0,
+  Copyright 2026 Anthropic, PBC. The definitions, closure properties, and exactness of tensoring
+  with flat values are adapted from these declarations.
 -/
 
 public section
@@ -181,6 +189,18 @@ instance {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C) (F : C ⥤ AddCommGrp
     (((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ).obj F).HasFlatValues :=
   inferInstanceAs (φ ⋙ F).HasFlatValues
 
+/-- A subfunctor of a flat-valued functor `C ⥤ AddCommGrpCat` has flat values, since subgroups of
+torsion-free abelian groups are torsion-free and hence `ℤ`-flat. -/
+lemma Functor.HasFlatValues.of_mono {M N : C ⥤ AddCommGrpCat.{w}} (f : M ⟶ N) [Mono f]
+    [N.HasFlatValues] : M.HasFlatValues := by
+  refine ⟨fun c ↦ ?_⟩
+  have := Functor.HasFlatValues.flat (F := N) c
+  have : Module.IsTorsionFree ℤ (M.obj c) :=
+    Function.Injective.moduleIsTorsionFree (f.app c)
+      ((AddCommGrpCat.mono_iff_injective _).mp inferInstance)
+      (fun r m ↦ _root_.map_zsmul (f.app c).hom r m)
+  infer_instance
+
 /-- Tensoring on the left with a functor of flat values is exact. -/
 private lemma exact_tensorLeft (M : C ⥤ AddCommGrpCat.{w}) [M.HasFlatValues] :
     PreservesFiniteLimits ((objectwiseTensor C).obj M) ∧
@@ -212,5 +232,22 @@ instance (N : C ⥤ AddCommGrpCat.{w}) [N.HasFlatValues] :
 
 instance (N : C ⥤ AddCommGrpCat.{w}) [N.HasFlatValues] :
     PreservesFiniteColimits ((objectwiseTensor C).flip.obj N) := (exact_tensorRight N).2
+
+/-- A short exact sequence in `C ⥤ AddCommGrpCat` whose quotient has flat values stays short exact
+after objectwise tensoring on the left with any functor `K : C ⥤ AddCommGrpCat`. -/
+lemma objectwiseTensor.shortExact_map_obj {S : ShortComplex (C ⥤ AddCommGrpCat.{w})}
+    (hS : S.ShortExact) [S.X₃.HasFlatValues] (K : C ⥤ AddCommGrpCat.{w}) :
+    (S.map ((objectwiseTensor C).obj K)).ShortExact := by
+  have hSc (c : C) := hS.map_of_exact ((evaluation C AddCommGrpCat.{w}).obj c)
+  refine ShortComplex.shortExact_of_forall_function_exact (fun c ↦ ?_)
+    (fun c ↦ lTensor_exact (K.obj c) ((ShortComplex.ab_exact_iff_function_exact _).mp (hSc c).exact)
+      ((AddCommGrpCat.epi_iff_surjective _).mp (hSc c).epi_g))
+    (fun c ↦ LinearMap.lTensor_surjective (K.obj c)
+      ((AddCommGrpCat.epi_iff_surjective _).mp (hSc c).epi_g))
+  have := Functor.HasFlatValues.flat (F := S.X₃) c
+  exact LinearMap.lTensor_injective_of_exact_of_flat (S.g.app c).hom.toIntLinearMap
+    ((AddCommGrpCat.epi_iff_surjective _).mp (hSc c).epi_g) (S.f.app c).hom.toIntLinearMap
+    ((AddCommGrpCat.mono_iff_injective _).mp (hSc c).mono_f)
+    ((ShortComplex.ab_exact_iff_function_exact _).mp (hSc c).exact) (K.obj c)
 
 end CategoryTheory
