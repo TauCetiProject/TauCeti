@@ -40,8 +40,9 @@ The definition, its name and the antitonicity in `r` follow Mathlib PR #38055
   `TauCeti.rEVariationOn_of_ne_zero_of_ne_top`: the three cases of the definition.
 * `TauCeti.rEVariationOn.sum_le`: for `0 < r < ∞`, the powered sum
   `(∑ i < n, edist (f (u (i + 1))) (f (u i)) ^ r) ^ r⁻¹` of the first `n` increments along a
-  monotone sequence `u` in `s` is bounded by the `r`-variation; `TauCeti.rEVariationOn_le_iff`
-  is the converse bound.
+  monotone sequence `u` in `s` is bounded by the `r`-variation.
+* `TauCeti.rEVariationOn_le_iff`: for `0 < r < ∞`, the `r`-variation is at most `C` if and only
+  if every such powered sum along a monotone sequence in `s` is at most `C`.
 * `TauCeti.rEVariationOn.mono`: the `r`-variation is monotone in the set.
 * `TauCeti.rEVariationOn_one`: for `[TopologicalSpace E] [WeakPseudoEMetricSpace E]`, the
   `1`-variation is `eVariationOn`.
