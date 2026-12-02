@@ -77,12 +77,12 @@ theorem prodPeriod_inr (k : κ) (b : B × B') : prodPeriod p q (.inr k) b = q k 
 families, by the factors indexed by `ι` and by `κ`. -/
 private def prodEquiv : TorusFamily (prodPeriod p q) ≃ TorusFamily p × TorusFamily q where
   toFun z := (⟨z.base.1, fun i ↦ z.point (.inl i)⟩, ⟨z.base.2, fun k ↦ z.point (.inr k)⟩)
-  invFun w := ⟨(w.1.base, w.2.base), fun j ↦ match j with
-    | .inl i => w.1.point i
-    | .inr k => w.2.point k⟩
+  invFun w := ⟨(w.1.base, w.2.base),
+    (Equiv.sumPiEquivProdPi fun j ↦ AddCircle (prodPeriod p q j (w.1.base, w.2.base) : ℝ)).symm
+      (w.1.point, w.2.point)⟩
   left_inv z := by
     rcases z with ⟨b, x⟩
-    exact congrArg (mk b) (funext fun j ↦ by cases j <;> rfl)
+    exact congrArg (mk b) ((Equiv.sumPiEquivProdPi _).symm_apply_apply x)
   right_inv _ := (rfl)
 
 section Manifold
@@ -231,9 +231,8 @@ theorem base_prodDiffeomorph_symm (w : TorusFamily p × TorusFamily q) :
 theorem prodDiffeomorph_symm_mk (b : B) (b' : B') (x : ∀ i, AddCircle (p i b : ℝ))
     (y : ∀ k, AddCircle (q k b' : ℝ)) :
     (prodDiffeomorph p q IB IB' n).symm (mk b x, mk b' y) =
-      mk (b, b') fun j ↦ match j with
-        | .inl i => x i
-        | .inr k => y k := (rfl)
+      mk (b, b') ((Equiv.sumPiEquivProdPi fun j ↦ AddCircle (prodPeriod p q j (b, b') : ℝ)).symm
+        (x, y)) := (rfl)
 
 /-- The coordinate `i` of the first factor of the splitting is the coordinate `inl i` of the product
 family, read through the first projection of the base. -/
