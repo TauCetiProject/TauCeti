@@ -53,6 +53,16 @@ inequality.
   denominators of an element or finite family.
 * `Valuation.exists_mul_pow_mul_mem_integer_and_not_forall_pow_mul_mem_integer`: a nonintegral
   finite family has a last nonintegral multiple by powers of a contracting element.
+* `Valuation.eventually_map_mul_pow_le_one`: for a strictly valuation-increasing tuple `s : m → Rˣ`
+  on a finite preordered index type `m` with `[MulArchimedean Γ₀ˣ]`, the conjugated strictly
+  upper-triangular entries `(s i)^k * a i j * (s j)⁻ᵏ` (`i < j`) eventually have valuation `≤ 1`.
+
+## Provenance
+
+* `Valuation.eventually_map_mul_pow_le_one` is adapted from grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
+  `New.eventually_v_mul_pow_le_one` in `src/Lib/LocalGL/Iwahori/ParahoricStructure.lean`,
+  generalized to `[MulArchimedean Γ₀ˣ]`.
 -/
 
 public section
@@ -192,5 +202,26 @@ theorem exists_mul_pow_mul_mem_integer_and_not_forall_pow_mul_mem_integer {K Γ�
     (p := fun n ↦ ∀ i, π ^ n * x i ∈ v.integer) (by simpa using hx)
     (v.exists_pow_mul_mem_integer hπ x)
   exact ⟨n, by simpa only [pow_succ', mul_assoc] using hn', hn⟩
+
+/-- If `s : m → Rˣ` has strictly increasing valuations on a finite preordered index type `m` and
+`Γ₀ˣ` is multiplicatively Archimedean, then for any `a : m → m → R` the `diag(s^k)`-conjugated
+strictly upper-triangular entries `(s i)^k * a i j * (s j)⁻ᵏ` (`i < j`) eventually have valuation
+at most `1`. -/
+theorem eventually_map_mul_pow_le_one {m : Type*} [Finite m] [Preorder m] {R Γ₀ : Type*} [Ring R]
+    [LinearOrderedCommGroupWithZero Γ₀] [MulArchimedean Γ₀ˣ] (v : Valuation R Γ₀) {s : m → Rˣ}
+    (hs : StrictMono fun i ↦ v (s i : R)) (a : m → m → R) :
+    ∀ᶠ k : ℕ in Filter.atTop, ∀ ⦃i j : m⦄, i < j →
+      v ((s i : R) ^ k * a i j * ((s j)⁻¹ : Rˣ).val ^ k) ≤ 1 := by
+  have : MulArchimedean Γ₀ := Units.mulArchimedean_iff.mp inferInstance
+  simp only [Filter.eventually_all]
+  intro i j hij
+  have hπ : v ((s i : R) * ((s j)⁻¹ : Rˣ).val) < 1 := by
+    rw [map_mul, map_units_inv, ← div_eq_mul_inv,
+      div_lt_one₀ (pos_iff_ne_zero.mpr ((s j).isUnit.map v).ne_zero)]
+    exact hs hij
+  filter_upwards [v.eventually_pow_mul_mem_integer hπ (a i j)] with k hk
+  rw [Valuation.mem_integer_iff, map_mul, map_pow, map_mul, mul_pow] at hk
+  rw [map_mul, map_mul, map_pow, map_pow, mul_right_comm]
+  exact hk
 
 end Valuation

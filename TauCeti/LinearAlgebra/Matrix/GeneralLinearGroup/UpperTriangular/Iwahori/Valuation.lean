@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Basic
+public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.RingTheory.Valuation.Basic
+import TauCeti.RingTheory.Valuation.Integers
 
 /-!
 # Valuation characterization and normaliser of pro-`p` Iwahori subgroups
@@ -46,6 +49,10 @@ transvection membership properties:
 * `ValuationSubring.conj_diagGL_mulSingle_mem_map_parahoricSubgroup`: conjugating an element of the
   line-stabilizer parahoric subgroup at an index `b` whose `b`-row vanishes off `(b, b)` by
   `diagGL (Pi.mulSingle b ϖ)` (`v ϖ ≤ 1`) keeps it in the line-stabilizer parahoric subgroup.
+* `ValuationSubring.eventually_diagGL_pow_mul_mul_inv_mem_map_iwahoriOne`: over a field `K` with a
+  multiplicatively Archimedean valuation subring `A`, conjugating an upper-triangular `u : GL m K`
+  with diagonal entries congruent to `1` modulo the maximal ideal by `diagGL (s ^ k)` eventually
+  lands in `I₁`.
 
 ## References
 
@@ -63,6 +70,11 @@ transvection membership properties:
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC), generalized to
   any valuation subring `A` of a field `K`, any finite index type `m` with a chosen index `b`, and
   any `ϖ : Kˣ` with `A.valuation ϖ ≤ 1`.
+* `ValuationSubring.eventually_diagGL_pow_mul_mul_inv_mem_map_iwahoriOne` is adapted from the
+  pro-`p` Iwahori contraction step of `New.IsExponent.eventually_apply_diagGL_pow_eq_zero` in
+  `src/Lib/LocalGL/Iwahori/SortedExponents.lean` of grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC), generalized to
+  `[MulArchimedean A.ValueGroupˣ]`.
 -/
 
 public section
@@ -425,5 +437,33 @@ theorem _root_.ValuationSubring.conj_diagGL_mulSingle_mem_map_parahoricSubgroup
       (mul_le_of_le_one_right' hϖ).trans_lt ((A.valuation_lt_one_iff _).mp (hk i b hij))
   · ext i j
     simpa [c, d] using congr_fun₂ hM_map i j
+
+/-- Conjugating an upper-triangular `u : GL m K` whose diagonal entries are congruent to `1` modulo
+the maximal ideal of a valuation subring `A` with `[MulArchimedean A.ValueGroupˣ]` by powers
+`diagGL (s ^ k)` of a strictly dominant diagonal matrix eventually lands in the pro-`p` Iwahori
+subgroup `I₁`. -/
+theorem _root_.ValuationSubring.eventually_diagGL_pow_mul_mul_inv_mem_map_iwahoriOne
+    [MulArchimedean A.ValueGroupˣ] {s : m → Kˣ}
+    (hs : StrictMono fun i ↦ A.valuation (s i : K)) {u : GL m K}
+    (hu_tri : (u : Matrix m m K).IsUpperTriangular)
+    (hu_diag : ∀ i, A.valuation (u i i - 1) < 1) :
+    ∀ᶠ k : ℕ in Filter.atTop,
+      diagGL (s ^ k) * u * (diagGL (s ^ k))⁻¹ ∈
+        (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) := by
+  filter_upwards [A.valuation.eventually_map_mul_pow_le_one hs fun i j ↦ u i j] with k hk
+  rw [mem_map_iwahoriOne_iff]
+  refine ⟨fun i j ↦ ?_, fun i j hji ↦ ?_, fun i ↦ ?_⟩
+  · rcases lt_trichotomy i j with hij | rfl | hji
+    · rw [diagGL_mul_mul_inv_apply]
+      simpa only [Pi.pow_apply, Units.val_pow_eq_pow_val, inv_pow, Units.val_inv_eq_inv_val] using
+        hk hij
+    · rw [diagGL_mul_mul_inv_apply_self]
+      simpa only [add_sub_cancel] using (A.valuation.map_one_add_of_lt (hu_diag i)).le
+    · rw [diagGL_mul_mul_inv_apply, hu_tri hji, mul_zero, zero_mul, map_zero]
+      exact zero_le_one
+  · rw [diagGL_mul_mul_inv_apply, hu_tri hji, mul_zero, zero_mul, map_zero]
+    exact zero_lt_one
+  · rw [diagGL_mul_mul_inv_apply_self]
+    exact hu_diag i
 
 end TauCeti
