@@ -39,14 +39,20 @@ theorem isIso_extendScalarsHomEquivSemilinearMap_symm_iff (g : M →ₛₗ[(e : 
   let : (restrictScalars.{max w v} (e : R →+* S)).IsEquivalence :=
     restrictScalars_isEquivalence_of_ringEquiv e
   let η := asIso ((extendRestrictScalarsAdj (e : R →+* S)).unit.app M)
-  have h (m : M) : L (η.hom m) = g m :=
-    (extendScalarsHomEquivSemilinearMap_symm_apply_tmul e g 1 m).trans
+  have h (m : M) : L (η.hom m) = g m := by
+    rw [show η.hom = _ from asIso_hom _, extendRestrictScalarsAdj_unit_app_apply]
+    exact (extendScalarsHomEquivSemilinearMap_symm_apply_tmul e g 1 m).trans
       (one_smul S _)
   rw [ConcreteCategory.isIso_iff_bijective]
   exact (η.toLinearEquiv.toEquiv.bijective_comp L).symm.trans
     (iff_of_eq (congrArg Function.Bijective (funext h)))
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
+
+/-- A semilinear equivalence along a ring isomorphism has invertible linearization. -/
+instance isIso_extendScalarsHomEquivSemilinearMap_symm_toLinearMap (g : M ≃ₛₗ[(e : R →+* S)] N) :
+    IsIso ((extendScalarsHomEquivSemilinearMap e M N).symm g.toLinearMap) :=
+  (isIso_extendScalarsHomEquivSemilinearMap_symm_iff e _).mpr g.bijective
 
 variable (M N)
 
@@ -59,7 +65,7 @@ noncomputable def extendScalarsIsoEquivSemilinearEquiv :
       rw [Equiv.symm_apply_apply]
       infer_instance))
   invFun g := by
-    haveI := (isIso_extendScalarsHomEquivSemilinearMap_symm_iff e g.toLinearMap).mpr g.bijective
+    haveI := isIso_extendScalarsHomEquivSemilinearMap_symm_toLinearMap e g
     exact asIso ((extendScalarsHomEquivSemilinearMap e M N).symm g.toLinearMap)
   left_inv i := Iso.ext ((extendScalarsHomEquivSemilinearMap e M N).symm_apply_apply _)
   right_inv g := by

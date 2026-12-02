@@ -29,29 +29,37 @@ namespace TauCeti.FiniteIsocrystal
 variable {E : Type*} {K : Type u} [CommRing E] [Field K] [Algebra E K] (σ : K ≃ₐ[E] K)
 
 /-- The linearized Frobenius module on the underlying space of a finite isocrystal. -/
-@[expose] def toFrobeniusModule {σ : K ≃ₐ[E] K} (D : FiniteIsocrystal.{u} σ) :
-    FrobeniusModuleCat (σ : K →+* K) :=
-  FrobeniusModuleCat.ofFrobeniusEquiv (σ := σ.toRingEquiv) D.toModuleCat D.frobeniusEquiv
+@[expose] def toFrobeniusModuleCat {σ : K ≃ₐ[E] K} (D : FiniteIsocrystal.{u} σ) :
+    FrobeniusModuleCat (σ : K →+* K) := by
+  have := ModuleCat.isIso_extendScalarsHomEquivSemilinearMap_symm_toLinearMap
+    (M := D.toModuleCat) (N := D.toModuleCat) σ.toRingEquiv D.frobeniusEquiv
+  exact FrobeniusModuleCat.ofFrobenius (σ := σ.toRingEquiv) D.toModuleCat
+    D.frobeniusEquiv.toLinearMap
 
-@[simp] theorem toFrobeniusModule_carrier {σ : K ≃ₐ[E] K} (D : FiniteIsocrystal.{u} σ) :
-    D.toFrobeniusModule.carrier = D.toModuleCat := (rfl)
+@[simp] theorem toFrobeniusModuleCat_carrier {σ : K ≃ₐ[E] K} (D : FiniteIsocrystal.{u} σ) :
+    D.toFrobeniusModuleCat.carrier = D.toModuleCat := (rfl)
 
-@[simp] theorem toFrobeniusModule_frobenius {σ : K ≃ₐ[E] K} (D : FiniteIsocrystal.{u} σ) :
-    D.toFrobeniusModule.frobenius = D.frobenius :=
-  (FrobeniusModuleCat.frobenius_ofFrobeniusEquiv (σ := σ.toRingEquiv) D.toModuleCat
-    D.frobeniusEquiv).trans D.toLinearMap_frobeniusEquiv
+@[simp] theorem toFrobeniusModuleCat_frobeniusEquiv {σ : K ≃ₐ[E] K} (D : FiniteIsocrystal.{u} σ) :
+    D.toFrobeniusModuleCat.frobeniusEquiv (σ := σ.toRingEquiv) = D.frobeniusEquiv :=
+  FrobeniusModuleCat.frobeniusEquiv_ofFrobenius (σ := σ.toRingEquiv) _ _
+
+@[simp] theorem toFrobeniusModuleCat_frobenius {σ : K ≃ₐ[E] K} (D : FiniteIsocrystal.{u} σ) :
+    D.toFrobeniusModuleCat.frobenius = D.frobenius := by
+  unfold toFrobeniusModuleCat
+  erw [FrobeniusModuleCat.frobenius_ofFrobenius]
+  exact D.toLinearMap_frobeniusEquiv
 
 /-- Linearize the semilinear Frobenius of a finite isocrystal, keeping the underlying
 vector spaces and horizontal linear maps. -/
 @[expose] def linearizationFunctor :
     FiniteIsocrystal.{u} σ ⥤ FrobeniusModuleCat (σ : K →+* K) where
-  obj D := D.toFrobeniusModule
+  obj D := D.toFrobeniusModuleCat
   map {D D'} f := FrobeniusModuleCat.homMkOfFrobenius (ModuleCat.ofHom f.hom) fun x ↦ by
-    rw [toFrobeniusModule_frobenius, toFrobeniusModule_frobenius]
+    rw [toFrobeniusModuleCat_frobenius, toFrobeniusModuleCat_frobenius]
     exact f.hom_frobenius x
   map_id D := FrobeniusModuleCat.hom_ext
     ((FrobeniusModuleCat.homMkOfFrobenius_hom_f _ _).trans
-      (FrobeniusModuleCat.id_hom_f D.toFrobeniusModule).symm)
+      (FrobeniusModuleCat.id_hom_f D.toFrobeniusModuleCat).symm)
   map_comp f g := by
     apply FrobeniusModuleCat.hom_ext
     rw [FrobeniusModuleCat.comp_hom_f]
@@ -61,7 +69,7 @@ vector spaces and horizontal linear maps. -/
     exact (forget₂ (FiniteIsocrystal σ) (ModuleCat K)).map_comp f g
 
 @[simp] theorem linearizationFunctor_obj (D : FiniteIsocrystal.{u} σ) :
-    (linearizationFunctor σ).obj D = D.toFrobeniusModule := (rfl)
+    (linearizationFunctor σ).obj D = D.toFrobeniusModuleCat := (rfl)
 
 @[simp] theorem linearizationFunctor_map_hom_f {D D' : FiniteIsocrystal.{u} σ} (f : D ⟶ D') :
     ((linearizationFunctor σ).map f).hom.f = ModuleCat.ofHom f.hom :=
@@ -76,16 +84,21 @@ vector spaces and horizontal linear maps. -/
   intro D D' f
   simp only [Functor.comp_map,
     FrobeniusModuleCat.forget_map, linearizationFunctor_map_hom_f]
-  rfl
+  -- The object maps agree definitionally, so the two transports are identities.
+  exact ModuleCat.hom_ext (forget₂_map f).symm
 
 /-- Linearization induces a bijection on horizontal maps with inverse given by the
 underlying linear map. -/
 def fullyFaithfulLinearizationFunctor : (linearizationFunctor σ).FullyFaithful where
   preimage {D D'} f := ofHom f.hom.f.hom fun x ↦ by
-    rw [← D.toFrobeniusModule_frobenius, ← D'.toFrobeniusModule_frobenius]
+    rw [← D.toFrobeniusModuleCat_frobenius, ← D'.toFrobeniusModuleCat_frobenius]
     exact FrobeniusModuleCat.map_frobenius f x
   map_preimage _ := FrobeniusModuleCat.hom_ext (linearizationFunctor_map_hom_f _ _)
   preimage_map _ := hom_ext (congrArg ModuleCat.Hom.hom (linearizationFunctor_map_hom_f _ _))
+
+@[simp] theorem fullyFaithfulLinearizationFunctor_preimage_hom {D D' : FiniteIsocrystal.{u} σ}
+    (f : (linearizationFunctor σ).obj D ⟶ (linearizationFunctor σ).obj D') :
+    ((fullyFaithfulLinearizationFunctor σ).preimage f).hom = f.hom.f.hom := (rfl)
 
 instance : (linearizationFunctor σ).Full := (fullyFaithfulLinearizationFunctor σ).full
 instance : (linearizationFunctor σ).Faithful := (fullyFaithfulLinearizationFunctor σ).faithful
@@ -96,13 +109,14 @@ field with an automorphism to come from a finite isocrystal. -/
     (linearizationFunctor σ).essImage M ↔ FiniteDimensional K M.carrier := by
   constructor
   · rintro ⟨D, ⟨i⟩⟩
-    let : Module.Finite K ((FrobeniusModuleCat.forget _).obj ((linearizationFunctor σ).obj D)) :=
+    -- Forgetting the linearization gives an isomorphism from the underlying space of D.
+    have : Module.Finite K ((FrobeniusModuleCat.forget _).obj ((linearizationFunctor σ).obj D)) :=
       D.finite
     exact Module.Finite.equiv ((FrobeniusModuleCat.forget _).mapIso i).toLinearEquiv
   · intro h
     let D : FiniteIsocrystal σ :=
       ⟨M.carrier, M.frobenius, M.frobenius_bijective (σ := σ.toRingEquiv)⟩
     refine ⟨D, ⟨FrobeniusModuleCat.isoMkOfFrobenius (Iso.refl M.carrier) fun x ↦ ?_⟩⟩
-    exact DFunLike.congr_fun D.toFrobeniusModule_frobenius x
+    exact DFunLike.congr_fun D.toFrobeniusModuleCat_frobenius x
 
 end TauCeti.FiniteIsocrystal

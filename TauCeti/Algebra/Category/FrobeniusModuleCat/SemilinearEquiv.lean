@@ -71,29 +71,20 @@ theorem frobenius_bijective (M : FrobeniusModuleCat (σ : R →+* R)) :
   Function.Semiconj.inverses_right (map_frobenius f)
     M.frobenius_frobeniusEquiv_symm N.frobeniusEquiv_symm_frobenius m
 
-/-- The linearized Frobenius module with prescribed invertible semilinear operator. -/
-@[expose] def ofFrobeniusEquiv (M : ModuleCat.{u} R) (F : M ≃ₛₗ[(σ : R →+* R)] M) :
-    FrobeniusModuleCat (σ : R →+* R) where
-  carrier := M
-  linearization := (ModuleCat.extendScalarsIsoEquivSemilinearEquiv σ M M).symm F
-
-@[simp] theorem ofFrobeniusEquiv_carrier (M : ModuleCat.{u} R) (F : M ≃ₛₗ[(σ : R →+* R)] M) :
-    (ofFrobeniusEquiv M F).carrier = M := (rfl)
-
 /-- Extracting the operator from its linearization recovers the original equivalence. -/
-@[simp] theorem frobeniusEquiv_ofFrobeniusEquiv (M : ModuleCat.{u} R) (F : M ≃ₛₗ[(σ : R →+* R)] M) :
-    (ofFrobeniusEquiv M F).frobeniusEquiv = F :=
-  (ModuleCat.extendScalarsIsoEquivSemilinearEquiv σ M M).apply_symm_apply F
+@[simp] theorem frobeniusEquiv_ofFrobenius (M : ModuleCat.{u} R) (F : M ≃ₛₗ[(σ : R →+* R)] M) :
+    (ofFrobenius M F.toLinearMap).frobeniusEquiv = F :=
+  LinearEquiv.toLinearMap_injective
+    ((toLinearMap_frobeniusEquiv _).trans (frobenius_ofFrobenius _ _))
 
-@[simp] theorem frobenius_ofFrobeniusEquiv (M : ModuleCat.{u} R) (F : M ≃ₛₗ[(σ : R →+* R)] M) :
-    (ofFrobeniusEquiv M F).frobenius = F.toLinearMap := by
-  rw [← toLinearMap_frobeniusEquiv, frobeniusEquiv_ofFrobeniusEquiv]
-
-/-- Reconstructing from the operator recovers the original linearized module. -/
-@[simp] theorem ofFrobeniusEquiv_frobeniusEquiv (M : FrobeniusModuleCat (σ : R →+* R)) :
-    ofFrobeniusEquiv M.carrier M.frobeniusEquiv = M := by
+/-- Reconstructing from the operator recovers the original linearized module.
+This simplifies before the underlying map of the equivalence rewrites to `M.frobenius`. -/
+@[simp↓] theorem ofFrobenius_frobeniusEquiv (M : FrobeniusModuleCat (σ : R →+* R)) :
+    ofFrobenius M.carrier M.frobeniusEquiv.toLinearMap = M := by
   obtain ⟨V, L⟩ := M
-  exact congrArg (FrobeniusModuleCat.mk V)
-    ((ModuleCat.extendScalarsIsoEquivSemilinearEquiv σ V V).symm_apply_apply L)
+  apply congrArg (FrobeniusModuleCat.mk V)
+  apply Iso.ext
+  rw [asIso_hom, toLinearMap_frobeniusEquiv]
+  exact (linearization_hom_eq (mk V L)).symm
 
 end TauCeti.FrobeniusModuleCat
