@@ -36,8 +36,8 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-- Compressing the right integral operator of `k` by the idempotent kernel `e` gives
 multiplication by the integral pairing of `k` with `g ↦ conj (e g) / e 1` on the image of `e`. -/
-theorem rightRegularIntegral_sandwich_eq_smul (he : IsIdempotentKernel e μ)
-    (hk : Integrable k μ) (f : G →ᵇ ℂ) :
+theorem rightRegularIntegral_rightRegularIntegral_rightRegularIntegral_eq_integral_smul
+    (he : IsIdempotentKernel e μ) (hk : Integrable k μ) (f : G →ᵇ ℂ) :
     rightRegularIntegral e μ (rightRegularIntegral k μ (rightRegularIntegral e μ f)) =
       (∫ h, k h * (conj (e h) / e 1) ∂μ) • rightRegularIntegral e μ f := by
   set F := rightRegularIntegral e μ f
@@ -75,13 +75,14 @@ theorem rightRegularIntegral_sandwich_eq_smul (he : IsIdempotentKernel e μ)
 /-- A bound on the smoothed translates `rightRegularIntegral k μ F (x * g)` controls the
 unsmoothed value at `x` times the modulus of the kernel pairing. The error is integrated against
 `‖e‖`; no uniform bound on the smoothed translates is required. -/
-theorem norm_pairing_mul_norm_le_integral_of_norm_rightRegularIntegral_le
+theorem norm_integral_mul_norm_le_integral_of_norm_rightRegularIntegral_le
     (he : IsIdempotentKernel e μ)
     (hk : Integrable k μ) {F : G →ᵇ ℂ} (hF : rightRegularIntegral e μ F = F) (x : G)
     {B : G → ℝ} (hB : Integrable (fun g ↦ ‖e g‖ * B g) μ)
     (htest : ∀ᵐ g ∂μ, ‖rightRegularIntegral k μ F (x * g)‖ ≤ B g) :
     ‖∫ h, k h * (conj (e h) / e 1) ∂μ‖ * ‖F x‖ ≤ ∫ g, ‖e g‖ * B g ∂μ := by
-  have h := congrFun (congrArg DFunLike.coe (he.rightRegularIntegral_sandwich_eq_smul hk F)) x
+  have h := congrFun (congrArg DFunLike.coe
+    (he.rightRegularIntegral_rightRegularIntegral_rightRegularIntegral_eq_integral_smul hk F)) x
   rw [hF, smul_apply, smul_eq_mul] at h
   rw [← norm_mul, ← h, rightRegularIntegral_apply he.integrable]
   refine norm_integral_le_of_norm_le hB ?_
