@@ -40,8 +40,7 @@ noncomputable abbrev intToRat : _root_.CommAlgCat.of ℤ ℤ ⟶ _root_.CommAlgC
 
 /-- As a ring map, `intToRat` is the algebra map `ℤ → ℚ`. -/
 theorem intToRat_hom_toRingHom : intToRat.hom.toRingHom = algebraMap ℤ ℚ := by
-  rw [_root_.CommAlgCat.hom_ofHom]
-  rfl
+  rw [_root_.CommAlgCat.hom_ofHom, AlgHom.toRingHom_eq_coe, Algebra.toRingHom_ofId]
 
 /-- The map `ℤ → ℚ` is flat, being a localization. -/
 example : intToRat.hom.toRingHom.Flat := by

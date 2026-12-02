@@ -40,8 +40,7 @@ in the opposite order. -/
 theorem toRingHom_unop_comp {R : Type u} [CommRing R] {X Y Z : (CommAlgCat.{u} R)ᵒᵖ} (g : X ⟶ Y)
     (f : Y ⟶ Z) :
     (g ≫ f).unop.hom.toRingHom = g.unop.hom.toRingHom.comp f.unop.hom.toRingHom := by
-  rw [unop_comp, CommAlgCat.hom_comp]
-  rfl
+  simp only [unop_comp, CommAlgCat.hom_comp, AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom]
 
 /-- The arrows of `(CommAlgCat R)ᵒᵖ` whose algebra map is of finite presentation. -/
 def finitePresentation : MorphismProperty (CommAlgCat.{u} R)ᵒᵖ :=
