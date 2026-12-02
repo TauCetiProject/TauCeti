@@ -147,7 +147,8 @@ theorem contDiffOn_and_tendstoContDiffAt_pullbackEnd
     ContDiffOn 𝕜 m (e₀.pullbackEnd J₀) S ∧ (∀ᶠ i in l, ContDiffOn 𝕜 m ((e i).pullbackEnd (J i)) S) ∧
       ∀ x ∈ S, TendstoContDiffAt 𝕜 m (fun i ↦ (e i).pullbackEnd (J i)) (e₀.pullbackEnd J₀) l x :=
   contDiffOn_and_tendstoContDiffAt_of_eqOn (f := fun i ↦ (e i).pullbackEnd (J i))
-    (A := fun d ↦ d.1.comp (d.2.1.comp d.2.2)) (by fun_prop)
+    (A := fun d : (F →L[𝕜] E) × (F →L[𝕜] F) × (E →L[𝕜] F) ↦ d.1.comp (d.2.1.comp d.2.2))
+    (by fun_prop)
     hS hT he₀ hr₀ hM₀ hJ₀ he hr hM hJ hF hR hJc
     (fun x _ ↦ (e₀.pullbackEnd_def J₀ x).symm)
     (.of_forall fun i x _ ↦ ((e i).pullbackEnd_def (J i) x).symm)
