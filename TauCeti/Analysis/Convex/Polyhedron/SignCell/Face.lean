@@ -25,7 +25,7 @@ Adapted from `Mei/Geometry/Convex/Polyhedron/SignCell/Face.lean` at commit
 
 public section
 
-open TauCeti (SignSpecializes signSpecializes_iff)
+open TauCeti (SignSpecializes)
 open TauCeti.Convex (closure_signCell
   mem_signCell_sign mem_weakSignCell_iff_rows
   mem_weakSignCell_iff_specializes realizedSignCellClosures signCell
@@ -67,7 +67,7 @@ theorem exists_zeroSpecialization_weakSignCell {g : ι → (V →ᴬ[ℝ] ℝ)}
       have hxrow := (hpoint (j, true)).mp hprow x hx
       have hxj := weakSignCellRows_eq_zero_iff.mp hxrow
       simp [hj, hxj]
-    · have heq : τ j = σ j := (signSpecializes_iff.mp hτ j).resolve_left hj
+    · have heq : τ j = σ j := (hτ.apply_eq hj).symm
       simpa only [heq] using TauCeti.Convex.mem_weakSignCell.mp (hF.subset hx) j
   · intro x hx
     rw [hI]

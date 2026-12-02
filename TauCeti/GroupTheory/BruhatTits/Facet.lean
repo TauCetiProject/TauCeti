@@ -296,9 +296,7 @@ instance instPartialOrder : PartialOrder (Facet φ) where
   le F F' := SignSpecializes F.sign F'.sign
   le_refl _ := SignSpecializes.refl
   le_trans _ _ _ := SignSpecializes.trans
-  le_antisymm _ _ h h' := ext_sign fun α ↦ by
-    rcases signSpecializes_iff.mp h α with e | e <;>
-      rcases signSpecializes_iff.mp h' α with e' | e' <;> simp_all
+  le_antisymm _ _ h h' := ext_sign (congrFun (SignSpecializes.antisymm h h'))
 
 theorem le_def {F F' : Facet φ} : F ≤ F' ↔ ∀ α, F.sign α = 0 ∨ F.sign α = F'.sign α :=
   signSpecializes_iff

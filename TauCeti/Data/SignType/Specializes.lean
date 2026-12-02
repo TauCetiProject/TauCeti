@@ -24,6 +24,11 @@ an arrangement, and, read upwards, the order of the critical points of the Eucli
 * `TauCeti.SignSpecializes.refl`, `TauCeti.SignSpecializes.trans`,
   `TauCeti.SignSpecializes.antisymm`: specialization is a partial order (an `IsPartialOrder`
   instance).
+
+`SignSpecializes`, `signSpecializes_iff`, `SignSpecializes.refl` and `SignSpecializes.trans` are
+adapted from `Mei/Geometry/Convex/Polyhedron/SignCell.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
+`a79c57178cc83666fc244ca6e6eeaa722e9b8bc7` (Apache 2.0).
 -/
 
 public section

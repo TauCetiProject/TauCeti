@@ -100,19 +100,6 @@ namespace TauCeti
 
 variable {ι : Type*}
 
-/-! ### Critical points as sign vectors -/
-
-/-- The Morse index of the critical point `fun i ↦ (s i : ℝ)` of the Euclidean quartic is the
-number of zero coordinates of `s`. -/
-theorem morseIndex_quarticWellSum_signType [Fintype ι] (s : ι → SignType) :
-    morseIndex quarticWellSum (fun i ↦ (s i : ℝ)) = #{i | s i = 0} := by
-  rw [morseIndex_quarticWellSum fun i ↦ SignType.cast_eq_neg_one_or_eq_zero_or_eq_one (s i),
-    ← Set.ncard_coe_finset]
-  congr 1
-  ext i
-  simp only [Set.mem_ofPred_eq, coe_filter, mem_univ, true_and]
-  cases s i <;> simp
-
 /-! ### The descent relation -/
 
 /-- `QuarticDescends s r`: the critical point `r` of the Euclidean quartic is distinct from `s`
