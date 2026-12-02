@@ -36,31 +36,48 @@ additive-group statement.
 
 ## Main definitions
 
-* `TauCeti.periodicSequencesAddSubmonoid M`, `TauCeti.periodicSequencesAddSubmonoid.shift M`: the
-  additive submonoid of periodic sequences `ℕ → M` and its additive shift endomorphism.
-* `TauCeti.periodicSequencesAddSubgroup M`, `TauCeti.periodicSequencesAddSubgroup.shift M`: the
-  additive subgroup of periodic sequences `ℕ → M` and its additive shift endomorphism.
-* `TauCeti.periodicSequences R S`, `TauCeti.periodicSequences.shift R S`: the `R`-subalgebra of
-  periodic sequences `ℕ → S` and its `R`-algebra shift endomorphism.
+* `TauCeti.periodicSequencesAddSubmonoid M`, `TauCeti.periodicSequencesAddSubmonoid.const M`,
+  `TauCeti.periodicSequencesAddSubmonoid.shift M`: the additive submonoid of periodic sequences
+  `ℕ → M`, its inclusion of constant sequences, and its additive shift endomorphism.
+* `TauCeti.periodicSequencesAddSubgroup M`, `TauCeti.periodicSequencesAddSubgroup.const M`,
+  `TauCeti.periodicSequencesAddSubgroup.shift M`: the additive subgroup of periodic sequences
+  `ℕ → M`, its inclusion of constant sequences, and its additive shift endomorphism.
+* `TauCeti.periodicSequences R S`, `TauCeti.periodicSequences.const R S`,
+  `TauCeti.periodicSequences.shift R S`: the `R`-subalgebra of periodic sequences `ℕ → S`, its
+  `R`-algebra inclusion of constant sequences, and its `R`-algebra shift endomorphism.
 
 ## Main results
 
 * `TauCeti.mem_periodicSequencesAddSubmonoid_iff`,
+  `TauCeti.periodicSequencesAddSubmonoid.const_mem`,
+  `TauCeti.periodicSequencesAddSubmonoid.const_apply_val`,
+  `TauCeti.periodicSequencesAddSubmonoid.const_injective`,
   `TauCeti.periodicSequencesAddSubmonoid.shift_mem`,
   `TauCeti.periodicSequencesAddSubmonoid.shift_apply_val`,
-  `TauCeti.periodicSequencesAddSubmonoid.shift_eq_self_iff`: membership, shift closure, shift
-  evaluation, and fixed-point characterization for `periodicSequencesAddSubmonoid M`.
+  `TauCeti.periodicSequencesAddSubmonoid.shift_const`,
+  `TauCeti.periodicSequencesAddSubmonoid.shift_comp_const`,
+  `TauCeti.periodicSequencesAddSubmonoid.shift_eq_self_iff`: membership, constant-sequence
+  inclusion, shift closure, shift evaluation, and fixed-point characterization for
+  `periodicSequencesAddSubmonoid M`.
 * `TauCeti.mem_periodicSequencesAddSubgroup_iff`,
   `TauCeti.periodicSequencesAddSubgroup_toAddSubmonoid`,
+  `TauCeti.periodicSequencesAddSubgroup.const_mem`,
+  `TauCeti.periodicSequencesAddSubgroup.const_apply_val`,
+  `TauCeti.periodicSequencesAddSubgroup.const_injective`,
   `TauCeti.periodicSequencesAddSubgroup.shift_apply_val`,
   `TauCeti.periodicSequencesAddSubgroup.shift_val`,
+  `TauCeti.periodicSequencesAddSubgroup.shift_const`,
+  `TauCeti.periodicSequencesAddSubgroup.shift_comp_const`,
   `TauCeti.periodicSequencesAddSubgroup.shift_eq_self_iff`: the corresponding statements and
   underlying-submonoid bridge for `periodicSequencesAddSubgroup M`.
 * `TauCeti.periodicSequencesAddSubgroup.exists_shift_sub_eq`: surjectivity of `σ - 1` on
   `periodicSequencesAddSubgroup M` when `[AddCommGroup M]` and `IsAddTorsion M`.
 * `TauCeti.mem_periodicSequences_iff`, `TauCeti.periodicSequences_toAddSubmonoid`,
-  `TauCeti.periodicSequences_toSubring_toAddSubgroup`, `TauCeti.periodicSequences.shift_apply_val`,
+  `TauCeti.periodicSequences_toSubring_toAddSubgroup`,
+  `TauCeti.periodicSequences.const_mem`, `TauCeti.periodicSequences.const_apply_val`,
+  `TauCeti.periodicSequences.const_injective`, `TauCeti.periodicSequences.shift_apply_val`,
   `TauCeti.periodicSequences.shift_val`, `TauCeti.periodicSequences.shift_val_eq_addSubgroup`,
+  `TauCeti.periodicSequences.shift_const`, `TauCeti.periodicSequences.shift_comp_const`,
   `TauCeti.periodicSequences.shift_eq_self_iff`, `TauCeti.periodicSequences.exists_shift_sub_eq`:
   the corresponding statements and underlying-submonoid / additive-subgroup bridges for
   `periodicSequences R S`.
@@ -98,6 +115,26 @@ namespace periodicSequencesAddSubmonoid
 
 variable {M}
 
+/-- Every constant sequence is periodic. -/
+@[simp]
+theorem const_mem (c : M) : Function.const ℕ c ∈ periodicSequencesAddSubmonoid M :=
+  mem_periodicSequencesAddSubmonoid_iff.mpr ⟨1, one_pos, fun _ ↦ rfl⟩
+
+variable (M) in
+/-- The inclusion `c ↦ Function.const ℕ c` of constant sequences into
+`periodicSequencesAddSubmonoid M`, as an additive monoid homomorphism. -/
+def const : M →+ periodicSequencesAddSubmonoid M where
+  toFun c := ⟨Function.const ℕ c, const_mem c⟩
+  map_zero' := rfl
+  map_add' _ _ := rfl
+
+@[simp]
+theorem const_apply_val (c : M) : (const M c).val = Function.const ℕ c := (rfl)
+
+/-- The inclusion of constant sequences into `periodicSequencesAddSubmonoid M` is injective. -/
+theorem const_injective : Function.Injective (const M) :=
+  fun _ _ h ↦ congr_fun (congr_arg Subtype.val h) 0
+
 /-- Shifting a periodic sequence preserves membership in `periodicSequencesAddSubmonoid M`. -/
 theorem shift_mem {f : ℕ → M} (hf : f ∈ periodicSequencesAddSubmonoid M) :
     (fun k ↦ f (k + 1)) ∈ periodicSequencesAddSubmonoid M := by
@@ -115,6 +152,14 @@ def shift : periodicSequencesAddSubmonoid M →+ periodicSequencesAddSubmonoid M
 @[simp]
 theorem shift_apply_val (f : periodicSequencesAddSubmonoid M) (k : ℕ) :
     (shift M f).val k = f.val (k + 1) := (rfl)
+
+@[simp]
+theorem shift_const (c : M) : shift M (const M c) = const M c :=
+  Subtype.ext rfl
+
+@[simp]
+theorem shift_comp_const : (shift M).comp (const M) = const M :=
+  AddMonoidHom.ext shift_const
 
 /-- The shift fixes exactly the constant sequences. -/
 theorem shift_eq_self_iff {f : periodicSequencesAddSubmonoid M} :
@@ -150,6 +195,26 @@ namespace periodicSequencesAddSubgroup
 
 variable {M}
 
+/-- Every constant sequence is periodic. -/
+@[simp]
+theorem const_mem (c : M) : Function.const ℕ c ∈ periodicSequencesAddSubgroup M :=
+  periodicSequencesAddSubmonoid.const_mem c
+
+variable (M) in
+/-- The inclusion `c ↦ Function.const ℕ c` of constant sequences into
+`periodicSequencesAddSubgroup M`, as an additive group homomorphism. -/
+def const : M →+ periodicSequencesAddSubgroup M where
+  toFun c := ⟨Function.const ℕ c, const_mem c⟩
+  map_zero' := rfl
+  map_add' _ _ := rfl
+
+@[simp]
+theorem const_apply_val (c : M) : (const M c).val = Function.const ℕ c := (rfl)
+
+/-- The inclusion of constant sequences into `periodicSequencesAddSubgroup M` is injective. -/
+theorem const_injective : Function.Injective (const M) :=
+  fun _ _ h ↦ congr_fun (congr_arg Subtype.val h) 0
+
 variable (M) in
 /-- The shift `f ↦ (k ↦ f (k + 1))` of periodic sequences, as an additive endomorphism. -/
 def shift : periodicSequencesAddSubgroup M →+ periodicSequencesAddSubgroup M where
@@ -167,6 +232,14 @@ theorem shift_val (f : periodicSequencesAddSubgroup M) :
     (shift M f).val = (periodicSequencesAddSubmonoid.shift M
       ⟨f.val, mem_periodicSequencesAddSubmonoid_iff.mpr
         (mem_periodicSequencesAddSubgroup_iff.mp f.property)⟩).val := (rfl)
+
+@[simp]
+theorem shift_const (c : M) : shift M (const M c) = const M c :=
+  Subtype.ext rfl
+
+@[simp]
+theorem shift_comp_const : (shift M).comp (const M) = const M :=
+  AddMonoidHom.ext shift_const
 
 /-- The shift fixes exactly the constant sequences. -/
 theorem shift_eq_self_iff {f : periodicSequencesAddSubgroup M} :
@@ -222,6 +295,24 @@ namespace periodicSequences
 
 variable {R S}
 
+/-- Every constant sequence is periodic. -/
+@[simp]
+theorem const_mem (c : S) : Function.const ℕ c ∈ periodicSequences R S :=
+  periodicSequencesAddSubmonoid.const_mem c
+
+variable (R S) in
+/-- The inclusion `c ↦ Function.const ℕ c` of constant sequences into `periodicSequences R S`,
+as an `R`-algebra homomorphism. -/
+def const : S →ₐ[R] periodicSequences R S :=
+  (Pi.constAlgHom R ℕ S).codRestrict (periodicSequences R S) const_mem
+
+@[simp]
+theorem const_apply_val (c : S) : (const R S c).val = Function.const ℕ c := (rfl)
+
+/-- The inclusion of constant sequences into `periodicSequences R S` is injective. -/
+theorem const_injective : Function.Injective (const R S) :=
+  fun _ _ h ↦ congr_fun (congr_arg Subtype.val h) 0
+
 variable (R S) in
 /-- The shift `f ↦ (k ↦ f (k + 1))` of periodic sequences, as an `R`-algebra endomorphism. -/
 def shift : periodicSequences R S →ₐ[R] periodicSequences R S where
@@ -250,6 +341,14 @@ theorem shift_val_eq_addSubgroup {R S : Type*} [CommSemiring R] [Ring S] [Algebr
     (shift R S f).val = (periodicSequencesAddSubgroup.shift S
       ⟨f.val, mem_periodicSequencesAddSubgroup_iff.mpr
         (mem_periodicSequences_iff.mp f.property)⟩).val := (rfl)
+
+@[simp]
+theorem shift_const (c : S) : shift R S (const R S c) = const R S c :=
+  Subtype.ext rfl
+
+@[simp]
+theorem shift_comp_const : (shift R S).comp (const R S) = const R S :=
+  AlgHom.ext shift_const
 
 /-- The shift fixes exactly the constant sequences. -/
 theorem shift_eq_self_iff {f : periodicSequences R S} :
