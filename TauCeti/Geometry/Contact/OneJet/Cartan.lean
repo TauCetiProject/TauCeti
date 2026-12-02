@@ -160,7 +160,9 @@ theorem mem_kerDistribution_firstJetContactForm {p : E × (ℝ × (E →L[ℝ] �
 finite-dimensionality is needed: the continuous dual of `E` separates its points. -/
 theorem isContactForm_firstJetContactForm : (firstJetContactForm E).IsContactForm := by
   refine SmoothForm.isContactForm_iff.2 fun p ↦ ⟨?_, fun v hv hvw ↦ ?_⟩
-  · -- The form takes the value `1` on `∂_z`.
+  · -- The form takes the value `1` on `∂_z`. Here and below a model vector is named as a tangent
+    -- vector through an equation `he`, not by a type ascription: rewriting with `he` then exposes
+    -- the model vector to `rw` and `simp` across the `TangentSpace` type synonym.
     obtain ⟨e, he⟩ : ∃ e : TangentSpace 𝓘(ℝ, E × (ℝ × (E →L[ℝ] ℝ))) p,
         e = ((0, 1, 0) : E × (ℝ × (E →L[ℝ] ℝ))) := ⟨_, rfl⟩
     exact ⟨e, by rw [firstJetContactForm_apply, he]; simp⟩
@@ -242,7 +244,9 @@ theorem isContactDistribution_cartanDistribution {n : ℕ∞ω} [ENat.LEInfty n]
   · exact IsContMDiffDistribution.exists_isDistributionFrameOn_of_eventually_eq_comap
       (hσ.isContMDiffDistribution_kerDistribution (n := ∞)) (hloc j₀) ENat.coe_top_add_one.le
       (eventually_cartanDistribution_eq_comap_kerDistribution j₀)
-  · -- The vertical vector `∂_z` does not lie in the Cartan distribution.
+  · -- The vertical vector `∂_z` does not lie in the Cartan distribution. It is named as a tangent
+    -- vector through an equation `he`, which exposes the model vector across the `TangentSpace`
+    -- type synonym when rewriting.
     obtain ⟨e, he⟩ : ∃ e : TangentSpace (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) j,
         e = ((0, 1, 0) : E × (ℝ × (E →L[ℝ] ℝ))) := ⟨_, rfl⟩
     have h := mem_cartanDistribution_iff.1 (htop ▸ Submodule.mem_top (x := e))

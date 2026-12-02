@@ -32,7 +32,7 @@ chart domain contains the base point of `j`, it is the coordinate form `dz' - A'
 at `b₀` (`TauCeti.FirstJetBundle.continuousLinearMapAt_cartanForm`). The coordinates of the two
 charts are related by the first-jet transition maps: `q' = φ(q)` for the change of charts `φ`,
 `z' = g(q) z` for the coordinate change `g` of `V`, and `A' ∘ dφ = dg(·) z + g A` by the product
-rule (`TauCeti.FirstJetBundle.mvfderiv_extChartAt_proj_apply`,
+rule (`TauCeti.Manifold.mvfderiv_extChartAt_proj_apply`,
 `TauCeti.FirstJetBundle.mvfderiv_trivializationAt_snd_fst_apply`,
 `TauCeti.FirstJetBundle.trivializationAt_snd_snd_tangentCoordChange`). So
 
@@ -139,6 +139,8 @@ vectors `(0, w, 0)`. So it identifies the quotient of `T_j J¹V` by the Cartan h
 `Vₓ`. -/
 theorem cartanForm_surjective (j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V)) :
     Function.Surjective (cartanForm I F V j) := fun y ↦ by
+  -- The vertical vector is named as a tangent vector through an equation `he`, which exposes the
+  -- model vector across the `TangentSpace` type synonym when rewriting.
   obtain ⟨e, he⟩ : ∃ e : TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) j,
       e = ((0, (trivializationAt F V j.proj).continuousLinearMapAt 𝕜 j.proj y, 0) :
         E × (F × (E →L[𝕜] F))) := ⟨_, rfl⟩
@@ -173,25 +175,8 @@ theorem mvfderiv_coordChangeL_apply {b b₀ : M} (hb : b ∈ baseSet (H := H) F 
     fun x _ ↦ mem_range_self _).hasMFDerivAt (s := univ) univ_mem
   rw [hev.mvfderiv_eq, mvfderiv_apply_eq_mfderiv_apply, hcomp.mfderiv,
     ← mfderiv_chartAt_eq_tangentCoordChange hsrc]
-  rfl
-
-/-- The derivative of the base coordinate `q` of the first-jet chart at `b₀`, at a first jet `j`,
-is the tangent coordinate change from the chart at the base point of `j` to the chart at `b₀`,
-applied to the base component of the tangent vector. -/
-theorem mvfderiv_extChartAt_proj_apply {b₀ : M}
-    {j : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V)}
-    (hj : j.proj ∈ (chartAt H b₀).source) (v : TangentSpace (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) j) :
-    mvfderiv (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) (fun z ↦ extChartAt I b₀ z.proj) j v =
-      tangentCoordChange I j.proj b₀ j.proj v.1 := by
-  have hdproj : mfderiv (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) I
-      (π (F × (E →L[𝕜] F)) (FirstJetBundle I F V)) j v = v.1 := by
-    rw [Bundle.mfderiv_proj]
-    rfl
-  rw [show (fun z : TotalSpace _ (FirstJetBundle I F V) ↦ extChartAt I b₀ z.proj) =
-    extChartAt I b₀ ∘ π (F × (E →L[𝕜] F)) (FirstJetBundle I F V) from rfl,
-    mvfderiv_comp_apply j (mdifferentiableAt_extChartAt hj) (mdifferentiableAt_proj _), hdproj]
-  refine (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans ?_
-  rw [(hasMFDerivAt_extChartAt hj).mfderiv, mfderiv_chartAt_eq_tangentCoordChange hj]
+  -- This is `ContinuousLinearMap.comp_apply`, which does not rewrite here because the tangent
+  -- spaces are type synonyms of the model spaces `E` and `F →L[𝕜] F`.
   rfl
 
 /-- **The derivative of the value coordinate.** At a first jet `j` over a point of the first-jet
@@ -225,7 +210,7 @@ theorem mvfderiv_trivializationAt_snd_fst_apply {b₀ : M}
     rw [Function.comp_apply, trivializationAt_apply_snd, trivializationAt_apply_snd,
       ← coordChange_comp_apply (I := I) (mem_baseSet_self F V z.proj) hz.1 hz.2 z.snd,
       coordChange_apply I F V b b₀ z.proj]
-    rfl
+    simp only [g, ContinuousLinearEquiv.coe_coe]
   have hg : MDifferentiableAt I 𝓘(𝕜, F →L[𝕜] F) g b :=
     (contMDiffAt_coordChangeL (n := 1) (mem_baseSet_trivializationAt F V b)
       ((mem_baseSet_iff F V).1 hj).1).mdifferentiableAt one_ne_zero
@@ -241,20 +226,20 @@ theorem mvfderiv_trivializationAt_snd_fst_apply {b₀ : M}
   have hde₁ : mvfderiv (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) (fun z ↦ (e z).2.1) j v = v.2.1 := by
     rw [he.mvfderiv_fst_apply, mvfderiv_apply_eq_mfderiv_apply,
       Bundle.TotalSpace.mfderiv_trivializationAt_snd]
-    rfl
-  have hdproj : mfderiv (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) I
-      (π (F × (E →L[𝕜] F)) (FirstJetBundle I F V)) j v = v.1 := by
-    rw [Bundle.mfderiv_proj]
-    rfl
+    exact congrArg Prod.fst
+      (congrFun (ContinuousLinearMap.coe_snd' (R := 𝕜) (M₁ := E) (M₂ := F × (E →L[𝕜] F))) v)
+  -- The base coordinate change `g ∘ π` has the derivative of `g` on the base component.
+  have hdg : mvfderiv (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) (fun z ↦ g z.proj) j v =
+      mvfderiv I g b v.1 :=
+    (mvfderiv_comp_apply (g := g) (f := π (F × (E →L[𝕜] F)) (FirstJetBundle I F V)) j hg hproj
+      v).trans (by rw [Bundle.mfderiv_proj_apply])
   have hej : (e j).2 = j.snd :=
     (trivializationAt_apply_snd I F b j).trans (coordChange_self_apply hb _)
   rw [hev.mvfderiv_eq, mvfderiv_comp_apply_of_differentiableAt
     (isBoundedBilinearMap_apply.differentiableAt _) (hgπ.prodMk_space he₁),
     isBoundedBilinearMap_apply.fderiv, IsBoundedBilinearMap.deriv_apply,
-    hgπ.mvfderiv_prodMk_apply he₁, hde₁, show (fun z ↦ g z.proj) =
-      g ∘ π (F × (E →L[𝕜] F)) (FirstJetBundle I F V) from rfl,
-    mvfderiv_comp_apply j hg hproj, hdproj, hej]
-  rfl
+    hgπ.mvfderiv_prodMk_apply he₁, hde₁, hdg, hej]
+  simp only [g, b, ContinuousLinearEquiv.coe_coe]
 
 /-- **The derivative coordinate in another chart.** At a first jet `j` over a point of the
 first-jet chart domain at `b₀`, the derivative coordinate `A'` of `j` in the chart at `b₀`, applied
@@ -278,7 +263,7 @@ theorem trivializationAt_snd_snd_tangentCoordChange {b₀ : M}
     mvfderiv_coordChangeL_apply hj w]
   simp only [add_apply, ContinuousLinearMap.flip_apply, ContinuousLinearMap.comp_apply]
   rw [tangentCoordChange_comp ⟨⟨hbb, hbb₀⟩, hbb⟩, tangentCoordChange_self hbb]
-  rfl
+  simp only [ContinuousLinearEquiv.coe_coe]
 
 /-- **The Cartan form in an arbitrary first-jet chart.** Let `j` be a first jet over a point of the
 first-jet chart domain at `b₀`. Read the Cartan form at `j` in the trivialization of `V` at `b₀`.
@@ -306,19 +291,9 @@ theorem continuousLinearMapAt_cartanForm {b₀ : M}
       Trivialization.symmL_apply _ hbb,
       ← Trivialization.coordChangeL_apply (R := 𝕜) _ _ ⟨hbb, hb₀⟩]
   rw [mvfderiv_trivializationAt_snd_fst_apply hj,
-    mvfderiv_extChartAt_proj_apply ((mem_baseSet_iff F V).1 hj).2,
+    Manifold.mvfderiv_extChartAt_proj_apply ((mem_baseSet_iff F V).1 hj).2,
     trivializationAt_snd_snd_tangentCoordChange hj, cartanForm_apply, hL, map_sub]
   abel
-
-/-- The chart of the total space of `J¹V` at `j₀` reads a first jet `z` through its base point in
-the chart of `M` at the base point `b₀` of `j₀` and its coordinates in the trivialization of
-`J¹V` at `b₀`. -/
-theorem extChartAt_totalSpace_apply (j₀ z : TotalSpace (F × (E →L[𝕜] F)) (FirstJetBundle I F V)) :
-    extChartAt (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) j₀ z =
-      (extChartAt I j₀.proj z.proj,
-        (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) j₀.proj z).2) := by
-  rw [FiberBundle.extChartAt]
-  rfl
 
 /-- **The Cartan form in the charts of `J¹V`.** In the chart of the total space of `J¹V` at `j₀`,
 the Cartan form at a nearby first jet `j` is the coordinate Cartan form `dz - A dq` at the chart
