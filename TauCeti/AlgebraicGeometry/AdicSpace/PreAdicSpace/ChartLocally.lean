@@ -7,10 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Adic
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Comap
-public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair.Basic
-
-import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Chart
-import TauCeti.RingTheory.Huber.LocalizationTopology.FiniteType
 
 /-!
 # Morphisms of pre-adic spaces chart-locally induced by morphisms of Huber pairs
@@ -37,13 +33,11 @@ presheaf of `Spa(B, B⁺)` to be a sheaf, which is part of the data of the defin
   weaker chart-local property, with the same charts.
 * `TauCeti.PreAdicSpace.chartLocally_respectsIso`: every chart-local property is invariant under
   isomorphisms of the source and of the target.
+* `TauCeti.PreAdicSpace.chartLocally_of_iSup_eq_top`: a chart-local property can be checked on an
+  open cover of the source.
 * `TauCeti.ValuationSpectrum.chartLocally_presentationLimitPreAdicSpaceComap`: the morphism
   `Spa(B, B⁺) ⟶ Spa(A, A⁺)` induced by a morphism of Huber pairs satisfying `Q` is chart-locally
   `Q`.
-* `TauCeti.AdicSpace.exists_complete_chart_of_chartLocally`: when `Q` cancels on the right into
-  complete Hausdorff Huber pairs, every point of the source of a chart-locally `Q` morphism of adic
-  spaces admits an affinoid chart in which both the target and source rings are complete and
-  Hausdorff.
 
 ## References
 
@@ -191,6 +185,24 @@ instance chartLocally_respectsIso : MorphismProperty.RespectsIso (chartLocally.{
   MorphismProperty.RespectsIso.mk _ (fun e _ hf ↦ chartLocally_iso_hom_comp e hf)
     (fun e _ hf ↦ chartLocally_comp_iso_hom e hf)
 
+/-- **Being chart-locally `Q` can be checked on an open cover of the source**: if `X` is covered
+by opens `Uᵢ` such that every restriction `Uᵢ → X → Y` of `f` is chart-locally `Q`, then so is
+`f`. -/
+theorem chartLocally_of_iSup_eq_top {f : X ⟶ Y} {ι : Type*} (U : ι → Opens X)
+    (hU : iSup U = ⊤) (h : ∀ i, chartLocally Q (X.ofRestrict (U i).isOpenEmbedding ≫ f)) :
+    chartLocally Q f := by
+  refine (chartLocally_iff _).mpr fun x ↦ ?_
+  obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hU.symm ▸ Set.mem_univ x : x ∈ iSup U)
+  obtain ⟨W, hx, V, hWV, A, _, _, _, _, S, P, hP, B, _, _, _, _, _, _, _, T, P', hP', φ, hφ,
+    hsheaf, eW, eV, hfac⟩ := (chartLocally_iff _).mp (h i) ⟨x, hi⟩
+  refine ⟨(U i).isOpenEmbedding.isOpenMap.functor.obj W, ⟨⟨x, hi⟩, hx, rfl⟩, V,
+    fun _ ⟨y, hy, hxy⟩ ↦ hxy ▸ hWV hy, A, inferInstance, inferInstance, inferInstance,
+    inferInstance, S, P, hP, B, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, inferInstance, T, P', hP', φ, hφ, hsheaf,
+    (restrictRestrictIso X (U i).isOpenEmbedding W).symm ≪≫ eW, eV, ?_⟩
+  rw [Iso.trans_hom, Iso.symm_hom, Category.assoc, ← hfac, Iso.eq_inv_comp,
+    restrictRestrictIso_hom_ofRestrict_assoc]
+
 end
 
 end PreAdicSpace
@@ -225,142 +237,6 @@ theorem chartLocally_presentationLimitPreAdicSpaceComap (φ : Pair.Hom S T) (hφ
   rw [← restrictTopIso_hom, ← restrictTopIso_hom, Iso.inv_hom_id, Category.comp_id]
 
 end ValuationSpectrum
-
-namespace AdicSpace
-
-open PairOfDefinition PreAdicSpace ValuationSpectrum
-
-/-- **Complete Hausdorff charts for chart-local morphisms of adic spaces**: if `Q` is a property of
-morphisms of Huber pairs that cancels on the right along morphisms topologically of finite type
-(`ιA.IsTopologicallyFiniteType → Q (φ₁.comp ιA) → Q φ₁`) whenever `S₁` and `T` are complete
-Hausdorff Huber pairs, then every point `x` of the source of a morphism `f : X ⟶ Y` of adic spaces
-satisfying `chartLocally Q f.hom` admits an affinoid chart `(U, V)` around `x` in which both the
-target ring `A` and the source ring `B` are complete and Hausdorff and the inducing Huber pair
-morphism satisfies `Q`. -/
-theorem exists_complete_chart_of_chartLocally
-    (Q : ∀ {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
-      {B : Type u} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
-      {S : Pair A} {T : Pair B}, Pair.Hom S T → Prop)
-    (hQ : ∀ {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
-      {S : Pair A}
-      {A₁ : Type u} [CommRing A₁] [UniformSpace A₁] [IsUniformAddGroup A₁]
-      [IsTopologicalRing A₁] [CompleteSpace A₁] [T2Space A₁] [IsHuberRing A₁] {S₁ : Pair A₁}
-      {B : Type u} [CommRing B] [UniformSpace B] [IsUniformAddGroup B]
-      [IsTopologicalRing B] [CompleteSpace B] [T2Space B] [IsHuberRing B] {T : Pair B}
-      {ιA : Pair.Hom S S₁} {φ₁ : Pair.Hom S₁ T},
-      ιA.IsTopologicallyFiniteType → Q (φ₁.comp ιA) → Q φ₁)
-    {X Y : AdicSpace.{u}} {f : X ⟶ Y} (hf : chartLocally Q f.hom) (x : X.obj) :
-    ∃ (U : Opens X.obj) (_ : x ∈ U) (V : Opens Y.obj) (_ : U ≤ (Opens.map f.hom.base).obj V)
-      (A : Type u) (_ : CommRing A) (_ : UniformSpace A) (_ : IsUniformAddGroup A)
-      (_ : IsTopologicalRing A) (_ : CompleteSpace A) (_ : T2Space A) (_ : IsHuberRing A)
-      (S : Pair A) (P : PairOfDefinition A) (hP : P.ringOfDefinition ≤ S.plus)
-      (B : Type u) (_ : CommRing B) (_ : UniformSpace B) (_ : IsUniformAddGroup B)
-      (_ : IsTopologicalRing B) (_ : CompleteSpace B) (_ : T2Space B) (_ : IsHuberRing B)
-      (T : Pair B) (P' : PairOfDefinition B) (hP' : P'.ringOfDefinition ≤ T.plus)
-      (φ : Pair.Hom S T) (_ : Q φ)
-      (hsheaf : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa T.plus))
-        (presentationLimitPresheaf P' T.plus))
-      (eU : X.obj.restrict U.isOpenEmbedding ≅
-        presentationLimitPreAdicSpace P' T.plus T.isRingOfIntegralElements.isPowerBounded_of_mem
-          hP')
-      (eV : Y.obj.restrict V.isOpenEmbedding ≅
-        presentationLimitPreAdicSpace P S.plus S.isRingOfIntegralElements.isPowerBounded_of_mem
-          hP),
-      X.obj.ofRestrict _ ≫ f.hom =
-        eU.hom ≫ presentationLimitPreAdicSpaceComap φ.toRingHom φ.continuous_toRingHom
-          φ.map_mem_plus S.isRingOfIntegralElements.isPowerBounded_of_mem
-          T.isRingOfIntegralElements.isPowerBounded_of_mem hP hP' hsheaf ≫
-          eV.inv ≫ Y.obj.ofRestrict _ := by
-  classical
-  obtain ⟨U, hxU, V, hUV, A, _, _, _, _, S, P, hP, B, _, _, _, _, _, _, _, T, P', hP', φ, hφ,
-    hsheafB, eU, eV, hfac⟩ := (chartLocally_iff f.hom).mp hf x
-  -- 1. Form the `{1} / 1` completion `C` of `(A, S)`.
-  have hsheafA : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa S.plus))
-      (presentationLimitPresheaf P S.plus) :=
-    isSheaf_of_restrict_iso P hP eV
-  let C := CompleteAffinoidOpen.ofCompletion P hP hsheafA
-  let ιA : Pair.Hom S C.pair := CompleteAffinoidOpen.toCompletionHom P hP hsheafA
-  -- 2. Since `B` is already complete and Hausdorff, factor `φ : S → T` directly through `ιA`.
-  let L := Localization.Away (1 : A)
-  have hden := P.hasDenominatorPower_of_isOpen_span ({1} : Finset A) 1 L (by simp)
-  let _ := P.locUniformSpace ({1} : Finset A) 1 L hden
-  have _ := P.isUniformAddGroup_locUniformSpace ({1} : Finset A) 1 L hden
-  have _ := P.isTopologicalRing_locUniformSpace ({1} : Finset A) 1 L hden
-  have _ := P.isHuberRing_completion_locTopology ({1} : Finset A) 1 L hden
-  have := P'.toNonarchimedeanRing
-  have hs1 : IsUnit (φ.toRingHom 1) := by simp
-  have hunit : ((hs1.unit⁻¹ : Bˣ) : B) = 1 := by simp
-  obtain ⟨g, ⟨hgc, hge⟩, -⟩ :=
-    P.existsUnique_continuous_ringHom_completion_locTopology ({1} : Finset A) 1 L hden
-      φ.continuous_toRingHom.continuousAt hs1 fun t ht ↦ by
-        rw [Finset.mem_singleton.mp ht, hunit, mul_one, map_one]
-        exact isPowerBounded_one
-  have hgplus : ∀ x ∈ C.pair.plus, g x ∈ T.plus := by
-    have hTclosed : IsClosed (T.plus : Set B) :=
-      AddSubgroup.isClosed_of_isOpen T.plus.toAddSubgroup T.isRingOfIntegralElements.isOpen
-    have hclosed : IsClosed ((T.plus.comap g : Subring _) : Set (UniformSpace.Completion L)) :=
-      hTclosed.preimage hgc
-    have := T.isRingOfIntegralElements.isIntegrallyClosedIn
-    let f₀ : L →+* B := g.comp UniformSpace.Completion.coeRingHom
-    intro x hx
-    dsimp only [C] at hx
-    rw [CompleteAffinoidOpen.ofCompletion_pair_plus] at hx
-    refine (P.completedPlusSubring_le_iff S.plus ({1} : Finset A) 1 L hden hclosed).mpr
-      (fun c hc ↦ ?_) hx
-    have hle : (Algebra.adjoin S.plus
-        (Set.range fun t : ({1} : Finset A) ↦ (Localization.divBy (t : A) 1 : L))).toSubring ≤
-        T.plus.comap f₀ := by
-      rw [Algebra.adjoin_eq_ring_closure, Subring.closure_le]
-      rintro _ (⟨a, rfl⟩ | ⟨⟨t, ht⟩, rfl⟩)
-      · rw [SetLike.mem_coe, Subring.mem_comap]
-        dsimp only [f₀]
-        rw [RingHom.comp_apply, IsScalarTower.algebraMap_apply S.plus A L,
-          Algebra.algebraMap_ofSubsemiring_apply, UniformSpace.Completion.coe_coeRingHom,
-          ← P.toCompletionLoc_apply ({1} : Finset A) 1 L hden, ← RingHom.comp_apply, hge]
-        exact φ.map_mem_plus a.val a.property
-      · rw [SetLike.mem_coe, Subring.mem_comap]
-        dsimp only
-        have ht1 : (t : A) = 1 := Finset.mem_singleton.mp ht
-        have hdiv : (Localization.divBy (t : A) 1 : L) = 1 := by
-          rw [ht1, ← one_mul (Localization.divBy (1 : A) 1 : L), ← map_one (algebraMap A L),
-            Localization.algebraMap_mul_divBy, map_one]
-        rw [hdiv, map_one]
-        exact T.plus.one_mem
-    have hle' : (integralClosure ↥(Algebra.adjoin S.plus
-        (Set.range fun t : ({1} : Finset A) ↦ (Localization.divBy (t : A) 1 : L))) L).toSubring ≤
-        T.plus.comap f₀ :=
-      Subring.integralClosure_subring_le_iff.mpr fun _ hz ↦ hle hz
-    exact hle' hc
-  let φ₁ : Pair.Hom C.pair T := ⟨g, hgc, hgplus⟩
-  have hcomp : φ₁.comp ιA = φ := by
-    apply Pair.Hom.ext
-    dsimp only [ιA]
-    rw [Pair.Hom.toRingHom_comp, CompleteAffinoidOpen.toCompletionHom_def,
-      CompleteAffinoidOpen.toRationalLocalizationHom_def, toRingHom_toCompletionLocHom]
-    exact hge
-  have hφ₁ : Q φ₁ :=
-    hQ (CompleteAffinoidOpen.isTopologicallyFiniteType_toCompletionHom P hP hsheafA)
-      (hcomp.symm ▸ hφ)
-  -- 3. `C.hom : C.space ⟶ Spa(A, S⁺)` is an isomorphism compatible with `ιA`.
-  let eA : C.space ≅ presentationLimitPreAdicSpace P S.plus
-      S.isRingOfIntegralElements.isPowerBounded_of_mem hP := asIso C.hom
-  have hfac₁ : presentationLimitPreAdicSpaceComap φ.toRingHom φ.continuous_toRingHom
-      φ.map_mem_plus S.isRingOfIntegralElements.isPowerBounded_of_mem
-      T.isRingOfIntegralElements.isPowerBounded_of_mem hP hP' hsheafB =
-      presentationLimitPreAdicSpaceComap φ₁.toRingHom φ₁.continuous_toRingHom
-        φ₁.map_mem_plus C.pair.isRingOfIntegralElements.isPowerBounded_of_mem
-        T.isRingOfIntegralElements.isPowerBounded_of_mem C.le_plus hP' hsheafB ≫ eA.hom := by
-    rw [← presentationLimitPreAdicSpacePairComap_def, ← presentationLimitPreAdicSpacePairComap_def,
-      asIso_hom, CompleteAffinoidOpen.ofCompletion_hom,
-      ← presentationLimitPreAdicSpacePairComap_comp, hcomp]
-  refine ⟨U, hxU, V, hUV, C.Ring, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, inferInstance, C.pair, C.pairOfDefinition, C.le_plus,
-    B, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, T, P', hP', φ₁, hφ₁, hsheafB, eU, eV ≪≫ eA.symm, ?_⟩
-  rw [Iso.trans_inv, Iso.symm_inv, hfac, hfac₁]
-  simp only [Category.assoc]
-
-end AdicSpace
 
 end TauCeti
 

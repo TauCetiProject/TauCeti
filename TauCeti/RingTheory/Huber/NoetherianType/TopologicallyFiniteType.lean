@@ -59,9 +59,10 @@ No completeness is assumed of `A` or of `B`.
 * `TauCeti.Huber.IsHuberStandard.discreteTopology_or_isNoetherianRing_of_isTopologicallyFiniteType`:
   over a Huber ring in Huber's standing class, along any homomorphism topologically of finite type
   either the base is discrete or the target is a noetherian ring.
-* `TauCeti.Huber.IsTopologicallyFiniteType.finitePresentation_of_comp`: right-cancellation of
-  algebraic finite presentation when the intermediate ring is discrete and the base is in Huber's
-  standing class.
+* `TauCeti.Huber.IsTopologicallyFiniteType.finitePresentation_of_comp`: when two composable maps
+  are topologically of finite type over a base in Huber's standing class and the intermediate ring
+  is discrete, finite presentation of their composite over a discrete base gives finite
+  presentation of the second map.
 
 ## References
 

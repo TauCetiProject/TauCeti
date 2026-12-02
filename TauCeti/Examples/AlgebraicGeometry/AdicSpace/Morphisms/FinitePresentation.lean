@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.FinitePresentation.Comparison
-import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Emptiness
+import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.FiniteType.Chart
 import TauCeti.RingTheory.Huber.Padic.Field
 import TauCeti.RingTheory.Huber.Restricted.Noetherian
 import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Complete
+import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair.Discrete
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Pair.Polydisc
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
@@ -17,7 +18,7 @@ import TauCeti.RingTheory.MvPolynomial.Ideal
 # Examples for morphisms locally of finite type and locally of finite presentation
 
 Examples: relative `p`-adic polydiscs, rational sections via `of_comp`, analytic-locus
-upgrades, `ℤ →+* ZMod 6`, `ℤ[X₀, X₁, …] →+* ℤ`, and morphisms out of `Spa(0, 0)`.
+upgrades, analytic base change, `ℤ →+* ZMod 6`, and `ℤ[X₀, X₁, …] →+* ℤ`.
 -/
 
 open CategoryTheory TopologicalSpace
@@ -61,6 +62,12 @@ example {X Y : AdicSpace.{u}} {f : X ⟶ Y} (hf : LocallyOfFiniteType f)
     (hY : Y.IsLocallyNoetherian) : LocallyOfFinitePresentation hf.isAdic.analyticLocusMap :=
   hf.locallyOfFinitePresentation_analyticLocusMap hY
 
+/-- Adic base change of `LocallyOfFinitePresentation` over a locally noetherian analytic target. -/
+example {X Y S : AdicSpace.{u}} {f : X ⟶ S} {g : Y ⟶ S} [Limits.HasPullback f g]
+    (hf : LocallyOfFinitePresentation f) (hg : IsAdic g) (hY : Y.IsLocallyNoetherian)
+    (ha : Y.IsAnalytic) : LocallyOfFinitePresentation (Limits.pullback.snd f g) :=
+  hY.locallyOfFinitePresentation_of_isPullback_of_isAnalytic (.of_hasPullback f g) hf hg ha
+
 section Discrete
 variable [TopologicalSpace ℤ] [DiscreteTopology ℤ] [IsTopologicalRing ℤ]
   (hZ : IsSheafyForEveryPresentation (Pair.discrete ℤ).plus)
@@ -101,14 +108,5 @@ example [TopologicalSpace (MvPolynomial ℕ ℤ)] [DiscreteTopology (MvPolynomia
   rw [MvPolynomial.ker_constantCoeff] at hfg; exact MvPolynomial.not_fg_idealOfVars ℕ ℤ hfg
 
 end Discrete
-
-/-- Empty source: any morphism out of `Spa(0, 0)` is locally of finite presentation. -/
-example {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
-    [Subsingleton A] {S : Pair A} (hS : IsSheafyForEveryPresentation S.plus) {Y : AdicSpace.{u}}
-    (f : ofPair S hS ⟶ Y) : LocallyOfFinitePresentation f :=
-  have : IsEmpty (ofPair S hS).obj := ⟨fun z ↦ by
-    obtain ⟨_, hm⟩ := ofPairHomeomorph S hS z
-    rwa [(spa_eq_empty_iff_subsingleton S.plus S.isRingOfIntegralElements).mpr inferInstance] at hm⟩
-  LocallyOfFinitePresentation.of_isEmpty f
 
 end FinitePresentationChecks

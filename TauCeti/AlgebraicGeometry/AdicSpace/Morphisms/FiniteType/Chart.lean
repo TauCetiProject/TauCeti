@@ -21,14 +21,14 @@ import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Cancel
 Using `TauCeti.AdicSpace.LocallyOfFiniteType` (defined in
 `TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.FiniteType.Basic`) and `CompleteAffinoidOpen` from
 `PreAdicSpace.Affinoid.Complete.Open`, this file develops chart refinement for
-`LocallyOfFiniteType`, proves Wedhorn's Proposition 8.50 (composition, right-cancellation, open
-restriction), gives the affinoid criterion for arbitrary Huber pairs, and proves for
-`φ : Pair.Hom (Pair.discrete A) (Pair.discrete B)` the discrete comparison
+`LocallyOfFiniteType`, proves composition, right-cancellation, and open-restriction stability
+(Wedhorn, Proposition 8.50 for open restriction), gives a sufficient affinoid criterion for
+morphisms induced by topologically finite-type maps of sheafy Huber pairs, and separately proves for
+`φ : Pair.Hom (Pair.discrete A) (Pair.discrete B)` the discrete equivalence
 `LocallyOfFiniteType (comapOfPair hS hT φ) ↔ φ.toRingHom.FiniteType`.
 
 ## Main results
 
-* `LocallyOfFiniteType.isAdic`: a morphism locally of finite type is adic.
 * `LocallyOfFiniteType.exists_complete_openImmersion_chart`,
   `locallyOfFiniteType_of_forall_openImmersion_sq`,
   `LocallyOfFiniteType.exists_openImmersion_over_rationalLocalization`.
@@ -45,7 +45,7 @@ restriction), gives the affinoid criterion for arbitrary Huber pairs, and proves
 * R. Huber, *Étale cohomology of rigid analytic varieties and adic spaces*, Aspects of
   Mathematics E30 (1996), Definition 1.2.1(iii).
 * [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), Definition 8.42, Definition
-  8.48, and Proposition 8.50.
+  8.48, Proposition 8.50, and Remark 8.52.
 -/
 
 public section
@@ -63,10 +63,6 @@ namespace AdicSpace
 open PreAdicSpace
 
 variable {X Y Z : AdicSpace.{u}}
-
-/-- **A morphism of adic spaces locally of finite type is adic** (Huber 1996, §1.2). -/
-theorem LocallyOfFiniteType.isAdic {f : X ⟶ Y} (hf : LocallyOfFiniteType f) : IsAdic f :=
-  hf.locallyOfWeaklyFiniteType.isAdic
 
 section OpenImmersionCharts
 
@@ -136,9 +132,8 @@ theorem LocallyOfFiniteType.exists_openImmersion_over_rationalLocalization {f : 
       CX₀.pairOfDefinition CX₀.le_plus CX₀.isSheaf CX₀.hom TC sC hTC).comp hφ'),
     c₁, hc₁, hsq⟩
 
-/-- **Composition of morphisms locally of finite type** (Wedhorn, Proposition 8.50(1)): if
-`f : X ⟶ Y` and `g : Y ⟶ Z` are locally of finite type, then `f ≫ g` is locally of finite type.
--/
+/-- **Composition of morphisms locally of finite type**: if `f : X ⟶ Y` and `g : Y ⟶ Z` are
+locally of finite type, then `f ≫ g` is locally of finite type. -/
 theorem LocallyOfFiniteType.comp {f : X ⟶ Y} {g : Y ⟶ Z}
     (hf : LocallyOfFiniteType f) (hg : LocallyOfFiniteType g) : LocallyOfFiniteType (f ≫ g) := by
   refine locallyOfFiniteType_of_forall_openImmersion_sq fun x ↦ ?_
@@ -160,8 +155,8 @@ composition). -/
 instance LocallyOfFiniteType.isMultiplicative :
     LocallyOfFiniteType.{u}.IsMultiplicative where
 
-/-- **Right-cancellation of morphisms locally of finite type** (Wedhorn, Proposition 8.50(2)): if
-`f ≫ g` is locally of finite type, then `f` is locally of finite type. -/
+/-- **Right-cancellation of morphisms locally of finite type**: if `f ≫ g` is locally of finite
+type, then `f` is locally of finite type. -/
 theorem LocallyOfFiniteType.of_comp {f : X ⟶ Y} {g : Y ⟶ Z}
     (hfg : LocallyOfFiniteType (f ≫ g)) : LocallyOfFiniteType f := by
   classical
@@ -189,7 +184,7 @@ theorem LocallyOfFiniteType.of_comp {f : X ⟶ Y} {g : Y ⟶ Z}
     c₁, hc₁, hsq_f⟩
 
 /-- **Restriction of `LocallyOfFiniteType` along an open immersion of the source** (Wedhorn,
-Proposition 8.50(3)): given a commuting square `g ≫ iV = iU ≫ f` of adic spaces with `iU` an open
+Proposition 8.50): given a commuting square `g ≫ iV = iU ≫ f` of adic spaces with `iU` an open
 immersion and `f` locally of finite type, the morphism `g` is locally of finite type. -/
 theorem LocallyOfFiniteType.restrict {U V : AdicSpace.{u}} {iU : U ⟶ X} {iV : V ⟶ Y}
     {f : X ⟶ Y} {g : U ⟶ V} [PreAdicSpace.IsOpenImmersion iU.hom]
@@ -238,9 +233,10 @@ theorem locallyOfFiniteType_comapOfPresentation {A : Type u} [CommRing A] [Topol
     (isTopologicallyFiniteType_ofCompletionMap P hS hsheafS P' hT hsheafT φ
       hφ)).comp_of_isOpenImmersion (ofCompletion P hS hsheafS).hom
 
-/-- **Affinoid morphisms**: if `φ : S → T` is a morphism of Huber pairs topologically of finite
-type between pairs whose adic spectra are sheafy for every presentation, then `comapOfPair hS hT φ`
-is locally of finite type. -/
+/-- **Sufficient affinoid criterion**: if `φ : S → T` is a morphism of Huber pairs topologically of
+finite type between pairs whose adic spectra are sheafy for every presentation, then
+`comapOfPair hS hT φ` is locally of finite type. The converse fails in general (Wedhorn, Remark
+8.52). -/
 theorem locallyOfFiniteType_comapOfPair {A B : Type u} [CommRing A] [TopologicalSpace A]
     [IsTopologicalRing A] [IsHuberRing A] [CommRing B] [TopologicalSpace B] [IsTopologicalRing B]
     [IsHuberRing B] {S : Pair A} {T : Pair B}
@@ -284,6 +280,7 @@ theorem LocallyOfFiniteType.finiteType_of_discreteTopology {A B : Type u} [CommR
 maximal plus subrings `Pair.discrete A` and `Pair.discrete B`, the affinoid morphism
 `Spa(B, B) ⟶ Spa(A, A)` induced by `φ` is locally of finite type if and only if the underlying
 ring homomorphism `φ.toRingHom : A →+* B` is of finite type (`RingHom.FiniteType`). -/
+@[simp]
 theorem locallyOfFiniteType_comapOfPair_discrete_iff {A B : Type u} [CommRing A]
     [TopologicalSpace A] [IsTopologicalRing A] [DiscreteTopology A] [CommRing B]
     [TopologicalSpace B] [IsTopologicalRing B] [DiscreteTopology B]

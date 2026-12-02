@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Pullback.Affinoid
 public import TauCeti.AlgebraicGeometry.AdicSpace.Pullback.Cover
 public import TauCeti.AlgebraicGeometry.AdicSpace.Pullback.OpenImmersion
 
-import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.FiniteType.Chart
+import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Chart
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.TensorProduct.Sheafy
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Mono
 import TauCeti.RingTheory.Huber.TensorProduct.TopologicallyFiniteType

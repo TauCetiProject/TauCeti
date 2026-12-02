@@ -140,6 +140,23 @@ private theorem exists_finite_weights_isWeightedVarPowerBounded [IsHuberRing A] 
       obtain ⟨a, ha, rfl⟩ := hb; exact hG i ha
   exact ⟨V, hVfin, hV, hφV, hVy⟩
 
+/-- Shared scalar-compatibility calculation for composing weighted finite-type presentations. -/
+private theorem comp_assoc_five_factor {A R₁ R₂ R₃ R₄ R₅ B C : Type*}
+    [Semiring A] [Semiring R₁] [Semiring R₂] [Semiring R₃] [Semiring R₄] [Semiring R₅]
+    [Semiring B] [Semiring C]
+    {a₁ : A →+* R₁} {a₂ : A →+* R₂} {d : R₂ →+* R₃} {b₁ : B →+* R₄} {b₂ : B →+* R₅}
+    {e : R₁ →+* R₃} {β : R₃ →+* R₄} {π : R₂ →+* B} {θ : R₄ →+* R₅} {ρ : R₅ →+* C}
+    {φ : A →+* B} {ψ : B →+* C}
+    (he : e.comp a₁ = d.comp a₂) (hβ : β.comp d = b₁.comp π)
+    (hθ : θ.comp b₁ = b₂) (hπ : π.comp a₂ = φ) (hρ : ρ.comp b₂ = ψ) :
+    ((ρ.comp θ).comp (β.comp e)).comp a₁ = ψ.comp φ :=
+  calc ((ρ.comp θ).comp (β.comp e)).comp a₁
+      = ρ.comp (θ.comp (β.comp (e.comp a₁))) := by simp only [RingHom.comp_assoc]
+    _ = ρ.comp (θ.comp ((β.comp d).comp a₂)) := by rw [he, RingHom.comp_assoc]
+    _ = (ρ.comp (θ.comp b₁)).comp (π.comp a₂) := by rw [hβ]; simp only [RingHom.comp_assoc]
+    _ = (ρ.comp b₂).comp φ := by rw [hθ, hπ]
+    _ = ψ.comp φ := by rw [hρ]
+
 /-- **Wedhorn Proposition 6.33(1).** If `φ : A → B` and `ψ : B → C` are topologically of finite
 type and `A` is a Huber ring, then `ψ ∘ φ` is topologically of finite type. -/
 theorem IsTopologicallyFiniteType.comp [IsHuberRing A]
@@ -180,18 +197,7 @@ theorem IsTopologicallyFiniteType.comp [IsHuberRing A]
   have hβ_comp : β.comp (algebraMap D (Completion (weightedRestrictedSubring W hW))) =
       (algebraMap B (Completion (weightedRestrictedSubring W' hW'))).comp π :=
     weightedMapCompletion_comp_algebraMap hπ.continuous hW hW' fun i ↦ (hWW' i).subset
-  calc ((ρ.comp θ).comp (β.comp (e : _ →+* _))).comp
-        (algebraMap A (Completion (weightedRestrictedSubring Q hQ)))
-      = ρ.comp (θ.comp (β.comp ((e : _ →+* _).comp
-          (algebraMap A (Completion (weightedRestrictedSubring Q hQ)))))) := by
-          simp only [RingHom.comp_assoc]
-    _ = ρ.comp (θ.comp ((β.comp (algebraMap D (Completion (weightedRestrictedSubring W hW)))).comp
-          (algebraMap A D))) := by rw [he_comp, RingHom.comp_assoc]
-    _ = (ρ.comp (θ.comp (algebraMap B (Completion (weightedRestrictedSubring W' hW'))))).comp
-          (π.comp (algebraMap A D)) := by rw [hβ_comp]; simp only [RingHom.comp_assoc]
-    _ = (ρ.comp (algebraMap B (Completion (weightedRestrictedSubring U hU)))).comp φ := by
-          rw [hθB, hπφ]
-    _ = ψ.comp φ := by rw [hρψ]
+  exact comp_assoc_five_factor he_comp hβ_comp hθB hπφ hρψ
 
 namespace Pair
 
@@ -256,17 +262,11 @@ theorem Hom.IsTopologicallyFiniteType.comp {S : Pair A} {U : Pair B} {V : Pair C
       (algebraMap B _).comp π.toRingHom := by
     rw [Hom.toRingHom_weightedMapCompletion, weightedMapCompletion_comp_algebraMap]
   refine Hom.ext ?_
-  calc (((ρ.comp θ).comp (β.comp e)).comp (S.weightedCompletionHom hZ)).toRingHom
-      = ρ.toRingHom.comp (θ.toRingHom.comp
-          (β.toRingHom.comp (e.toRingHom.comp (S.weightedCompletionHom hZ).toRingHom))) := by
-          simp only [Hom.toRingHom_comp, RingHom.comp_assoc]
-    _ = ρ.toRingHom.comp (θ.toRingHom.comp ((β.toRingHom.comp (algebraMap _ _)).comp
-          (S.weightedCompletionHom hT).toRingHom)) := by rw [he_comp, RingHom.comp_assoc]
-    _ = (ρ.toRingHom.comp (θ.toRingHom.comp (algebraMap B _))).comp
-          (π.toRingHom.comp (algebraMap A _)) := by
-          rw [hβ_comp, Hom.toRingHom_weightedCompletionHom]; simp only [RingHom.comp_assoc]
-    _ = (ρ.toRingHom.comp (algebraMap B _)).comp f.toRingHom := by rw [hθB', hπA]
-    _ = (g.comp f).toRingHom := by rw [hρg', Hom.toRingHom_comp]
+  rw [Hom.toRingHom_comp, Hom.toRingHom_comp, Hom.toRingHom_comp, Hom.toRingHom_comp,
+    Hom.toRingHom_comp]
+  exact comp_assoc_five_factor he_comp
+    (by simpa [Hom.toRingHom_weightedCompletionHom] using hβ_comp) hθB'
+    (by simpa [Hom.toRingHom_weightedCompletionHom] using hπA) hρg'
 
 end Pair
 

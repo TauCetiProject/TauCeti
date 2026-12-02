@@ -8,8 +8,6 @@ module
 public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Discrete
 public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.PlusWeak
 
-import TauCeti.Topology.Maps.OpenQuotient
-
 /-!
 # Pair-level topological finite type over a discrete ring
 
@@ -156,6 +154,7 @@ theorem isTopologicallyFiniteType_iff_finiteType_of_plus_eq_top [DiscreteTopolog
 
 /-- A morphism `f : Pair.discrete A → Pair.discrete B` between discrete Huber pairs is topologically
 of finite type if and only if its underlying ring homomorphism is algebraically of finite type. -/
+@[simp]
 theorem isTopologicallyFiniteType_iff_finiteType_discrete [DiscreteTopology B]
     {f : Hom (Pair.discrete A) (Pair.discrete B)} :
     f.IsTopologicallyFiniteType ↔ f.toRingHom.FiniteType :=

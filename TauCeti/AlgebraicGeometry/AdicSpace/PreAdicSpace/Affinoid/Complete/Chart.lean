@@ -6,29 +6,29 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Open
+public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.ChartLocally
 public import TauCeti.RingTheory.Huber.LocalizationTopology.BaseChange
-public import TauCeti.RingTheory.Huber.NoetherianType.HuberStandard
+public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair.Basic
 
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.UniversalProperty.Pair
 import TauCeti.RingTheory.Huber.LocalizationTopology.FiniteType
-import TauCeti.RingTheory.Huber.NoetherianType.TopologicallyFiniteType
-import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Cancel
-import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Comp
 
 /-!
 # Completed presentations via `{1} / 1`
 
 This module packages the `{1} / 1` completion of a sheafy presentation `(P, S)` into the
-`CompleteAffinoidOpen` API (`PreAdicSpace.Affinoid.Complete.Open`):
+`CompleteAffinoidOpen` API (`PreAdicSpace.Affinoid.Complete.Open`), and uses it to replace the
+target of any chart-local morphism of adic spaces with a complete Hausdorff affinoid chart:
 
 * `CompleteAffinoidOpen.ofCompletion` and `toCompletionHom`: complete Hausdorff affinoid chart
-  isomorphic to `Spa(A, A⁺)`, with `isHuberStandard_ofCompletion`,
-  `isTopologicallyFiniteType_toCompletionHom`, and `finitePresentation_toCompletionHom`.
+  isomorphic to `Spa(A, A⁺)`, with `existsUnique_pairHom_comp_toCompletionHom` and
+  `isTopologicallyFiniteType_toCompletionHom`.
 * `CompleteAffinoidOpen.ofCompletionMap`: functorial `{1} / 1` completion of `φ : S → T`, with
-  `ofCompletionMap_id`, `ofCompletionMap_comp`, `pairComap_ofCompletionMap_comp_hom`,
-  `isTopologicallyFiniteType_ofCompletionMap`, and
-  `finitePresentation_ofCompletionMap_of_discreteTopology`.
-* `isTopologicallyFiniteType_and_finitePresentation_of_comp_rationalLocalization`: transfers
-  finiteness and conditional discrete finite presentation across rational chart factorisations.
+  `pairComap_ofCompletionMap_comp_hom` and `isTopologicallyFiniteType_ofCompletionMap`.
+* `TauCeti.AdicSpace.exists_complete_chart_of_chartLocally`: when `Q` cancels on the right into
+  complete Hausdorff Huber pairs, every point of the source of a chart-locally `Q` morphism of adic
+  spaces admits an affinoid chart in which both the target and source rings are complete and
+  Hausdorff.
 
 ## References
 
@@ -76,18 +76,8 @@ theorem toCompletionHom_def : toCompletionHom P hP hsheaf =
     presentationLimitPreAdicSpacePairComap P (ofCompletion P hP hsheaf).pairOfDefinition hP
       (ofCompletion P hP hsheaf).le_plus (ofCompletion P hP hsheaf).isSheaf
       (toCompletionHom P hP hsheaf) := by
-  unfold ofCompletion toCompletionHom; rw [ofRationalLocalization_hom, Category.comp_id]
-
-/-- The plus subring of `ofCompletion` is the completed plus subring of `R({1} / 1)`. -/
-theorem ofCompletion_pair_plus :
-    let L := Localization.Away (1 : A)
-    let hden := P.hasDenominatorPower_of_isOpen_span ({1} : Finset A) 1 L (by simp)
-    letI := P.locUniformSpace ({1} : Finset A) 1 L hden
-    letI := P.isUniformAddGroup_locUniformSpace ({1} : Finset A) 1 L hden
-    letI := P.isTopologicalRing_locUniformSpace ({1} : Finset A) 1 L hden
-    (ofCompletion P hP hsheaf).pair.plus =
-      P.completedPlusSubring S.plus ({1} : Finset A) 1 L hden :=
-  ofRationalLocalization_pair_plus ..
+  unfold ofCompletion toCompletionHom
+  rw [ofRationalLocalization_hom, Category.comp_id, toRationalLocalizationComap_def]
 
 /-- The structure morphism of `ofCompletion` is an isomorphism of pre-adic spaces. -/
 instance isIso_ofCompletion_hom : IsIso (ofCompletion P hP hsheaf).hom := by
@@ -106,22 +96,28 @@ instance isIso_ofCompletion_hom : IsIso (ofCompletion P hP hsheaf).hom := by
       toRationalLocalizationHom_def]; rfl
   exact hhom ▸ (inferInstance : IsIso e.hom)
 
+/-- Universal property of the `{1} / 1` completion for morphisms into complete separated Huber
+pairs: every `φ : S → T` factors uniquely through `toCompletionHom`. -/
+theorem existsUnique_pairHom_comp_toCompletionHom
+    {B : Type u} [CommRing B] [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B]
+    [IsHuberRing B] [CompleteSpace B] [T0Space B] {T : Pair B} (φ : Pair.Hom S T) :
+    ∃! φ₁ : Pair.Hom (ofCompletion P hP hsheaf).pair T,
+      φ₁.comp (toCompletionHom P hP hsheaf) = φ := by
+  let L := Localization.Away (1 : A)
+  have hden := P.hasDenominatorPower_of_isOpen_span ({1} : Finset A) 1 L (by simp)
+  let _ := P.locUniformSpace ({1} : Finset A) 1 L hden
+  have _ := P.isUniformAddGroup_locUniformSpace ({1} : Finset A) 1 L hden
+  have _ := P.isTopologicalRing_locUniformSpace ({1} : Finset A) 1 L hden
+  have _ := P.isHuberRing_completion_locTopology ({1} : Finset A) 1 L hden
+  exact P.existsUnique_pairHom_of_forall_spaComap_mem_rationalSubset S hP ({1} : Finset A) 1 L
+    hden φ fun w ↦ by
+      rw [Set.mem_preimage, rationalSubset_singleton_one]
+      exact (φ.spaComap w).property
+
 /-- The canonical completion morphism `toCompletionHom` is topologically of finite type. -/
 theorem isTopologicallyFiniteType_toCompletionHom :
     (toCompletionHom P hP hsheaf).IsTopologicallyFiniteType :=
   isTopologicallyFiniteType_toRationalLocalizationHom P hP hsheaf (𝟙 _) ({1} : Finset A) 1 (by simp)
-
-/-- When `A` is discrete, the underlying ring homomorphism of `toCompletionHom` is algebraically of
-finite presentation (`RingHom.FinitePresentation`). -/
-theorem finitePresentation_toCompletionHom [DiscreteTopology A] :
-    (toCompletionHom P hP hsheaf).toRingHom.FinitePresentation :=
-  finitePresentation_toRationalLocalizationHom P hP hsheaf (𝟙 _) ({1} : Finset A) 1 (by simp)
-
-/-- Huber's standing class ascends from a Huber ring `A` to the completed presentation
-`ofCompletion P hP hsheaf`. -/
-theorem isHuberStandard_ofCompletion [IsHuberStandard A] :
-    IsHuberStandard (ofCompletion P hP hsheaf).Ring := .of_isTopologicallyFiniteType
-  (isTopologicallyFiniteType_toCompletionHom P hP hsheaf).isTopologicallyFiniteType_toRingHom
 
 end Single
 
@@ -166,27 +162,6 @@ isomorphisms `(ofCompletion ...).hom` with `presentationLimitPreAdicSpacePairCom
     ← presentationLimitPreAdicSpacePairComap_comp, ← presentationLimitPreAdicSpacePairComap_comp,
     ofCompletionMap_comp_toCompletionHom]
 
-/-- `ofCompletionMap` sends the identity morphism of `S` to the identity morphism of the completed
-pair. -/
-@[simp] theorem ofCompletionMap_id : ofCompletionMap P hP hsheafA P hP hsheafA (Pair.Hom.id S) =
-    Pair.Hom.id (ofCompletion P hP hsheafA).pair := by
-  unfold ofCompletionMap ofCompletion
-  exact P.completionLocPairMap_id S hP ({1} : Finset A) 1 (Localization.Away (1 : A)) _
-
-/-- `ofCompletionMap` is functorial with respect to composition of Huber-pair morphisms. -/
-@[simp] theorem ofCompletionMap_comp {C : Type u} [CommRing C] [TopologicalSpace C]
-    [IsTopologicalRing C] [IsHuberRing C] {U : Pair C} (P'' : PairOfDefinition C)
-    (hU : P''.ringOfDefinition ≤ U.plus) (hsheafC : Presheaf.IsSheaf
-      (Opens.grothendieckTopology ↥(spa U.plus)) (presentationLimitPresheaf P'' U.plus))
-    (φ : Pair.Hom S T) (ψ : Pair.Hom T U) :
-    (ofCompletionMap P' hP' hsheafB P'' hU hsheafC ψ).comp
-        (ofCompletionMap P hP hsheafA P' hP' hsheafB φ) =
-      ofCompletionMap P hP hsheafA P'' hU hsheafC (ψ.comp φ) := by
-  unfold ofCompletionMap
-  exact P.completionLocPairMap_comp_completionLocPairMap S hP ({1} : Finset A) 1
-    (Localization.Away (1 : A)) _ P' T hP' φ ({1} : Finset B) 1 (Localization.Away (1 : B)) _ _ _
-    P'' U hU ψ ({1} : Finset C) 1 (Localization.Away (1 : C)) _ _ _
-
 /-- `ofCompletionMap` preserves `Pair.Hom.IsTopologicallyFiniteType`. -/
 theorem isTopologicallyFiniteType_ofCompletionMap (φ : Pair.Hom S T)
     (hφ : φ.IsTopologicallyFiniteType) :
@@ -196,45 +171,86 @@ theorem isTopologicallyFiniteType_ofCompletionMap (φ : Pair.Hom S T)
     (Localization.Away 1) (P'.hasDenominatorPower_of_isOpen_span _ 1 _ (by simp))
     (map_one φ.toRingHom) (by simp) hφ (by simp)
 
-/-- Under `IsHuberStandard A`, topological finite type of `φ`, the conditional hypothesis that
-`φ.toRingHom` is algebraically of finite presentation whenever the original base `A` is discrete
-(`DiscreteTopology A → φ.toRingHom.FinitePresentation`), and discrete completed base
-`(ofCompletion P hP hsheafA).Ring`, `(ofCompletionMap ... φ).toRingHom` is finitely presented. -/
-theorem finitePresentation_ofCompletionMap_of_discreteTopology [IsHuberStandard A]
-    (φ : Pair.Hom S T) (hφ : φ.IsTopologicallyFiniteType)
-    (hfp : DiscreteTopology A → φ.toRingHom.FinitePresentation)
-    [DiscreteTopology (ofCompletion P hP hsheafA).Ring] :
-    (ofCompletionMap P hP hsheafA P' hP' hsheafB φ).toRingHom.FinitePresentation :=
-  (isTopologicallyFiniteType_toCompletionHom P hP hsheafA).isTopologicallyFiniteType_toRingHom
-    |>.finitePresentation_of_comp
-      (isTopologicallyFiniteType_ofCompletionMap P hP hsheafA P' hP' hsheafB φ
-        hφ).isTopologicallyFiniteType_toRingHom
-      fun hDiscA ↦ by
-        have : DiscreteTopology B := hφ.isTopologicallyFiniteType_toRingHom.discreteTopology
-        rw [← Pair.Hom.toRingHom_comp, ofCompletionMap_comp_toCompletionHom,
-          Pair.Hom.toRingHom_comp]
-        exact (finitePresentation_toCompletionHom P' hP' hsheafB).comp (hfp hDiscA)
-
-/-- Transfer of topological finite type and conditional algebraic finite presentation along a
-chart factorisation `φ.comp ψ = (CX₀.rationalLocalizationHom TC sC hTC).comp χ`. -/
-theorem isTopologicallyFiniteType_and_finitePresentation_of_comp_rationalLocalization
-    {X₀ Y₀ Z₀ : PreAdicSpace.{u}} {CZ : CompleteAffinoidOpen Z₀} [IsHuberStandard CZ.Ring]
-    {CY : CompleteAffinoidOpen Y₀} {CX₀ : CompleteAffinoidOpen X₀} {TC : Finset CX₀.Ring}
-    {sC : CX₀.Ring} {hTC : IsOpen (Ideal.span (TC : Set CX₀.Ring) : Set CX₀.Ring)}
-    {ψ : Pair.Hom CZ.pair CY.pair} (hψ : ψ.IsTopologicallyFiniteType)
-    {χ : Pair.Hom CZ.pair CX₀.pair} (hχ : χ.IsTopologicallyFiniteType)
-    (hχ_fp : DiscreteTopology CZ.Ring → χ.toRingHom.FinitePresentation)
-    {φ : Pair.Hom CY.pair (CX₀.rationalLocalization TC sC hTC).pair}
-    (hcomp : φ.comp ψ = (CX₀.rationalLocalizationHom TC sC hTC).comp χ) :
-    φ.IsTopologicallyFiniteType ∧ (DiscreteTopology CY.Ring → φ.toRingHom.FinitePresentation) := by
-  have hφ_tft : φ.IsTopologicallyFiniteType :=
-    .of_comp (hcomp ▸ (isTopologicallyFiniteType_toRationalLocalizationHom
-      CX₀.pairOfDefinition CX₀.le_plus CX₀.isSheaf CX₀.hom TC sC hTC).comp hχ)
-  refine ⟨hφ_tft, fun _ ↦ hψ.isTopologicallyFiniteType_toRingHom.finitePresentation_of_comp
-    hφ_tft.isTopologicallyFiniteType_toRingHom fun hDiscA ↦ ?_⟩
-  have : DiscreteTopology CX₀.Ring := hχ.isTopologicallyFiniteType_toRingHom.discreteTopology
-  rw [← Pair.Hom.toRingHom_comp, hcomp, Pair.Hom.toRingHom_comp]
-  exact (finitePresentation_toRationalLocalizationHom
-    CX₀.pairOfDefinition CX₀.le_plus CX₀.isSheaf CX₀.hom TC sC hTC).comp (hχ_fp hDiscA)
-
 end TauCeti.PreAdicSpace.CompleteAffinoidOpen
+
+namespace TauCeti.AdicSpace
+
+open Huber PairOfDefinition PreAdicSpace ValuationSpectrum
+
+universe u
+
+/-- **Complete Hausdorff charts for chart-local morphisms of adic spaces**: if `Q` is a property of
+morphisms of Huber pairs that cancels on the right along morphisms topologically of finite type
+(`ιA.IsTopologicallyFiniteType → Q (φ₁.comp ιA) → Q φ₁`) whenever `S₁` and `T` are complete
+Hausdorff Huber pairs, then every point `x` of the source of a morphism `f : X ⟶ Y` of adic spaces
+satisfying `chartLocally Q f.hom` admits an affinoid chart `(U, V)` around `x` in which both the
+target ring `A` and the source ring `B` are complete and Hausdorff and the inducing Huber pair
+morphism satisfies `Q`. -/
+theorem exists_complete_chart_of_chartLocally
+    (Q : ∀ {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+      {B : Type u} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
+      {S : Pair A} {T : Pair B}, Pair.Hom S T → Prop)
+    (hQ : ∀ {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+      {S : Pair A}
+      {A₁ : Type u} [CommRing A₁] [UniformSpace A₁] [IsUniformAddGroup A₁]
+      [IsTopologicalRing A₁] [CompleteSpace A₁] [T2Space A₁] [IsHuberRing A₁] {S₁ : Pair A₁}
+      {B : Type u} [CommRing B] [UniformSpace B] [IsUniformAddGroup B]
+      [IsTopologicalRing B] [CompleteSpace B] [T2Space B] [IsHuberRing B] {T : Pair B}
+      {ιA : Pair.Hom S S₁} {φ₁ : Pair.Hom S₁ T},
+      ιA.IsTopologicallyFiniteType → Q (φ₁.comp ιA) → Q φ₁)
+    {X Y : AdicSpace.{u}} {f : X ⟶ Y} (hf : chartLocally Q f.hom) (x : X.obj) :
+    ∃ (U : Opens X.obj) (_ : x ∈ U) (V : Opens Y.obj) (_ : U ≤ (Opens.map f.hom.base).obj V)
+      (A : Type u) (_ : CommRing A) (_ : UniformSpace A) (_ : IsUniformAddGroup A)
+      (_ : IsTopologicalRing A) (_ : CompleteSpace A) (_ : T2Space A) (_ : IsHuberRing A)
+      (S : Pair A) (P : PairOfDefinition A) (hP : P.ringOfDefinition ≤ S.plus)
+      (B : Type u) (_ : CommRing B) (_ : UniformSpace B) (_ : IsUniformAddGroup B)
+      (_ : IsTopologicalRing B) (_ : CompleteSpace B) (_ : T2Space B) (_ : IsHuberRing B)
+      (T : Pair B) (P' : PairOfDefinition B) (hP' : P'.ringOfDefinition ≤ T.plus)
+      (φ : Pair.Hom S T) (_ : Q φ)
+      (hsheaf : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa T.plus))
+        (presentationLimitPresheaf P' T.plus))
+      (eU : X.obj.restrict U.isOpenEmbedding ≅
+        presentationLimitPreAdicSpace P' T.plus T.isRingOfIntegralElements.isPowerBounded_of_mem
+          hP')
+      (eV : Y.obj.restrict V.isOpenEmbedding ≅
+        presentationLimitPreAdicSpace P S.plus S.isRingOfIntegralElements.isPowerBounded_of_mem
+          hP),
+      X.obj.ofRestrict _ ≫ f.hom =
+        eU.hom ≫ presentationLimitPreAdicSpaceComap φ.toRingHom φ.continuous_toRingHom
+          φ.map_mem_plus S.isRingOfIntegralElements.isPowerBounded_of_mem
+          T.isRingOfIntegralElements.isPowerBounded_of_mem hP hP' hsheaf ≫
+          eV.inv ≫ Y.obj.ofRestrict _ := by
+  classical
+  obtain ⟨U, hxU, V, hUV, A, _, _, _, _, S, P, hP, B, _, _, _, _, _, _, _, T, P', hP', φ, hφ,
+    hsheafB, eU, eV, hfac⟩ := (chartLocally_iff f.hom).mp hf x
+  -- 1. Form the `{1} / 1` completion `C` of `(A, S)`.
+  have hsheafA : Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa S.plus))
+      (presentationLimitPresheaf P S.plus) :=
+    isSheaf_of_restrict_iso P hP eV
+  let C := CompleteAffinoidOpen.ofCompletion P hP hsheafA
+  -- 2. Since `B` is already complete and Hausdorff, factor `φ : S → T` directly through `C`.
+  obtain ⟨φ₁, hcomp, -⟩ :=
+    CompleteAffinoidOpen.existsUnique_pairHom_comp_toCompletionHom P hP hsheafA φ
+  have hφ₁ : Q φ₁ :=
+    hQ (CompleteAffinoidOpen.isTopologicallyFiniteType_toCompletionHom P hP hsheafA)
+      (hcomp.symm ▸ hφ)
+  -- 3. `C.hom : C.space ⟶ Spa(A, S⁺)` is an isomorphism compatible with `toCompletionHom`.
+  let eA : C.space ≅ presentationLimitPreAdicSpace P S.plus
+      S.isRingOfIntegralElements.isPowerBounded_of_mem hP := asIso C.hom
+  have hfac₁ : presentationLimitPreAdicSpaceComap φ.toRingHom φ.continuous_toRingHom
+      φ.map_mem_plus S.isRingOfIntegralElements.isPowerBounded_of_mem
+      T.isRingOfIntegralElements.isPowerBounded_of_mem hP hP' hsheafB =
+      presentationLimitPreAdicSpaceComap φ₁.toRingHom φ₁.continuous_toRingHom
+        φ₁.map_mem_plus C.pair.isRingOfIntegralElements.isPowerBounded_of_mem
+        T.isRingOfIntegralElements.isPowerBounded_of_mem C.le_plus hP' hsheafB ≫ eA.hom := by
+    rw [← presentationLimitPreAdicSpacePairComap_def, ← presentationLimitPreAdicSpacePairComap_def,
+      asIso_hom, CompleteAffinoidOpen.ofCompletion_hom,
+      ← presentationLimitPreAdicSpacePairComap_comp, hcomp]
+  refine ⟨U, hxU, V, hUV, C.Ring, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, inferInstance, C.pair, C.pairOfDefinition, C.le_plus,
+    B, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, T, P', hP', φ₁, hφ₁, hsheafB, eU, eV ≪≫ eA.symm, ?_⟩
+  rw [Iso.trans_inv, Iso.symm_inv, hfac, hfac₁]
+  simp only [Category.assoc]
+
+end TauCeti.AdicSpace

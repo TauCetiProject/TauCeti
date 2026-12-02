@@ -22,10 +22,6 @@ For the pair-level comparisons (`Pair.Hom.IsTopologicallyFiniteType` over a disc
 
 ## Main results
 
-* `TauCeti.Huber.weightedCompletionQuotientHom`,
-  `TauCeti.Huber.isOpenQuotientMap_weightedCompletionQuotientHom`,
-  `TauCeti.Huber.weightedCompletionQuotientHom_algebraMap`,
-  `TauCeti.Huber.weightedCompletionQuotientHom_weightedX`,
 * `TauCeti.Huber.IsTopologicallyFiniteType.discreteTopology`,
   `TauCeti.Huber.IsTopologicallyFiniteType.finiteType`,
   `TauCeti.Huber.IsStrictlyTopologicallyFiniteType.of_finiteType`,
@@ -55,60 +51,6 @@ theorem IsTopologicallyFiniteType.discreteTopology {A : Type*} [CommRing A] [Top
   have : DiscreteUniformity (weightedRestrictedSubring T hT) :=
     IsRightUniformAddGroup.discreteUniformity
   exact hπ.discreteTopology
-
-section Helpers
-
-variable {A : Type*} [CommRing A] [TopologicalSpace A] [NonarchimedeanRing A] [DiscreteTopology A]
-  {B : Type*} [CommRing B]
-
-/-- Transport `ψ : A[X] →ₐ[A] B` along `(weightedPolynomialCompletionEquivOfDiscrete T hT).symm`. -/
-noncomputable def weightedCompletionQuotientHom {k : ℕ} (T : Fin k → Set A)
-    (hT : IsWeightFamily T) {φ : A →+* B}
-    (ψ : letI : Algebra A B := φ.toAlgebra; MvPolynomial (Fin k) A →ₐ[A] B) :
-    Completion (weightedRestrictedSubring T hT) →+* B :=
-  letI : Algebra A B := φ.toAlgebra
-  ψ.toRingHom.comp (weightedPolynomialCompletionEquivOfDiscrete T hT).symm.toRingHom
-
-/-- Between discrete rings, a surjective `A[X₁, …, Xₖ] →ₐ[A] B` gives an open quotient map. -/
-theorem isOpenQuotientMap_weightedCompletionQuotientHom [TopologicalSpace B]
-    [DiscreteTopology B] {k : ℕ} (T : Fin k → Set A) (hT : IsWeightFamily T) {φ : A →+* B}
-    (ψ : letI : Algebra A B := φ.toAlgebra; MvPolynomial (Fin k) A →ₐ[A] B)
-    (hψ : Function.Surjective ψ) :
-    IsOpenQuotientMap (weightedCompletionQuotientHom T hT ψ) := by
-  let _ : Algebra A B := φ.toAlgebra
-  have : DiscreteUniformity (weightedRestrictedSubring T hT) :=
-    IsRightUniformAddGroup.discreteUniformity
-  exact ⟨hψ.comp (weightedPolynomialCompletionEquivOfDiscrete T hT).symm.surjective,
-    continuous_of_discreteTopology, fun _ _ ↦ isOpen_discrete _⟩
-
-/-- `weightedCompletionQuotientHom` restricts to `φ` on scalars. -/
-theorem weightedCompletionQuotientHom_algebraMap {k : ℕ} (T : Fin k → Set A)
-    (hT : IsWeightFamily T) {φ : A →+* B}
-    (ψ : letI : Algebra A B := φ.toAlgebra; MvPolynomial (Fin k) A →ₐ[A] B) (a : A) :
-    weightedCompletionQuotientHom T hT ψ
-      (algebraMap A (Completion (weightedRestrictedSubring T hT)) a) = φ a := by
-  let _ : Algebra A B := φ.toAlgebra
-  simp only [weightedCompletionQuotientHom,
-    ← weightedPolynomialCompletionEquivOfDiscrete_C (T := T) (hT := hT),
-    RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    RingEquiv.symm_apply_apply, ← MvPolynomial.algebraMap_eq, AlgHom.commutes,
-    RingHom.algebraMap_toAlgebra]
-
-/-- `weightedCompletionQuotientHom` sends the `i`-th restricted variable `weightedX T hT i` to
-`ψ (MvPolynomial.X i)`. -/
-theorem weightedCompletionQuotientHom_weightedX {k : ℕ} (T : Fin k → Set A)
-    (hT : IsWeightFamily T) {φ : A →+* B}
-    (ψ : letI : Algebra A B := φ.toAlgebra; MvPolynomial (Fin k) A →ₐ[A] B) (i : Fin k) :
-    weightedCompletionQuotientHom T hT ψ
-      (weightedX T hT i : Completion (weightedRestrictedSubring T hT)) =
-      ψ (MvPolynomial.X i) := by
-  let _ : Algebra A B := φ.toAlgebra
-  simp only [weightedCompletionQuotientHom,
-    ← weightedPolynomialCompletionEquivOfDiscrete_X (T := T) (hT := hT),
-    RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    RingEquiv.symm_apply_apply]
-
-end Helpers
 
 section Ring
 

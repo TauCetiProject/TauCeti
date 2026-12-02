@@ -328,19 +328,8 @@ def Hom.ofDiscrete (φ : A →+* B) : Hom (discrete A) (discrete B) where
 @[simp]
 theorem Hom.toRingHom_ofDiscrete (φ : A →+* B) : (Hom.ofDiscrete φ).toRingHom = φ := (rfl)
 
-/-- Packaging the identity ring homomorphism yields the identity morphism of `Pair.discrete A`. -/
-@[simp]
-theorem Hom.ofDiscrete_id : Hom.ofDiscrete (RingHom.id A) = Hom.id (discrete A) := by
-  ext; simp
-
-/-- Packaging a composite ring homomorphism yields the composite of the discrete pair morphisms. -/
-@[simp]
-theorem Hom.ofDiscrete_comp (g : B →+* C) (f : A →+* B) :
-    Hom.ofDiscrete (g.comp f) = (Hom.ofDiscrete g).comp (Hom.ofDiscrete f) := by
-  ext; simp
-
-/-- Any morphism between discrete Huber pairs equals `Pair.Hom.ofDiscrete` applied to its
-underlying ring homomorphism. -/
+/-- Any morphism `Pair.discrete A → Pair.discrete B` (both plus subrings equal to the whole ring)
+equals `Pair.Hom.ofDiscrete` applied to its underlying ring homomorphism. -/
 @[simp]
 theorem Hom.ofDiscrete_toRingHom (f : Hom (discrete A) (discrete B)) :
     Hom.ofDiscrete f.toRingHom = f := by

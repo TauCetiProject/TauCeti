@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.FinitePresentation.Chart
 
-import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Chart
+import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.FiniteType.Chart
 import TauCeti.RingTheory.Huber.NoetherianType.TopologicallyFiniteType
 
 /-!
@@ -46,8 +46,7 @@ theorem LocallyOfFinitePresentation.of_comp {f : X ⟶ Y} {g : Y ⟶ Z}
     (hfg : LocallyOfFinitePresentation (f ≫ g)) (hg : LocallyOfFiniteType g) :
     LocallyOfFinitePresentation f := (locallyOfFinitePresentation_iff f).mpr fun x ↦ by
   obtain ⟨CZ, CX₀, _, χ, hχ, hχ_fp, c₀₀, hc₀₀, hsq_fg⟩ :=
-    (locallyOfFinitePresentationAt_iff_exists_openImmersion_chart (f ≫ g) x).mp
-      ((locallyOfFinitePresentation_iff (f ≫ g)).mp hfg x)
+    (locallyOfFinitePresentation_iff (f ≫ g)).mp hfg x
   obtain ⟨TA, sA, hTA, -, CY, ψ, hψ, b₀, hb₀, hsq_g⟩ :=
     hg.exists_openImmersion_over_rationalLocalization CZ (f.hom.base x)
       (CZ.pairComap_comp_hom_base_comp CX₀ χ (f := f.hom) (g := g.hom) hsq_fg hc₀₀)
@@ -61,8 +60,7 @@ theorem LocallyOfFinitePresentation.of_comp {f : X ⟶ Y} {g : Y ⟶ Z}
   obtain ⟨hφ_tft, hφ_fp⟩ :=
     isTopologicallyFiniteType_and_finitePresentation_of_comp_rationalLocalization
       hψ₀_tft hχ hχ_fp hφψ₀
-  exact (locallyOfFinitePresentationAt_iff_exists_openImmersion_chart f x).mpr
-    ⟨CY, CX₀.rationalLocalization TC sC hTC, inferInstance, φ, hφ_tft, hφ_fp, c₁, hc₁, hsq_f⟩
+  exact ⟨CY, CX₀.rationalLocalization TC sC hTC, inferInstance, φ, hφ_tft, hφ_fp, c₁, hc₁, hsq_f⟩
 
 /-- **Restriction of `LocallyOfFinitePresentation` along open immersions**: if `g ≫ iV = iU ≫ f`
 with `iU`, `iV` open immersions and `f` locally of finite presentation, then so is `g`. -/
@@ -80,16 +78,9 @@ theorem locallyOfFinitePresentation_iff_of_iSup_eq_top_source {f : X ⟶ Y} {ι 
     (U : ι → Opens X.obj) (hU : iSup U = ⊤) :
     LocallyOfFinitePresentation f ↔ ∀ i, LocallyOfFinitePresentation (X.ofRestrict (U i) ≫ f) := by
   refine ⟨fun hf i ↦ hf.restrict (iU := X.ofRestrict (U i)) (iV := 𝟙 Y) (Category.comp_id _),
-    fun h ↦ (locallyOfFinitePresentation_iff f).mpr fun x ↦ ?_⟩
-  obtain ⟨i, hx⟩ := Opens.mem_iSup.mp (hU.ge (Opens.mem_top x))
-  let xᵢ : (X.restrict (U i)).obj := ⟨x, hx⟩
-  obtain ⟨CY, CX, _, φ, hφ, hfp, b₀, hb₀, hsq⟩ :=
-    (locallyOfFinitePresentationAt_iff_exists_openImmersion_chart _ xᵢ).mp
-      ((locallyOfFinitePresentation_iff _).mp (h i) xᵢ)
-  refine (locallyOfFinitePresentationAt_iff_exists_openImmersion_chart f x).mpr
-    ⟨CY, CX.compOpenImmersion (X.ofRestrict (U i)).hom, inferInstance, φ, hφ, hfp, b₀, ?_, ?_⟩
-  · rw [compOpenImmersion_hom_base, hb₀, AdicSpace.ofRestrict_base_apply]
-  · rw [pairComap_compOpenImmersion_right_eq_comp_iff]
-    simpa only [ObjectProperty.FullSubcategory.comp_hom] using hsq
+    fun h ↦ (locallyOfFinitePresentation_iff_chartLocally f).mpr <|
+      chartLocally_of_iSup_eq_top U hU fun i ↦ ?_⟩
+  have hi := (locallyOfFinitePresentation_iff_chartLocally _).mp (h i)
+  simpa only [ObjectProperty.FullSubcategory.comp_hom, ofRestrict_hom] using hi
 
 end TauCeti.AdicSpace

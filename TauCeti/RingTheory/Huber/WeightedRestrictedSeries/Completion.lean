@@ -5,6 +5,7 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.Topology.Maps.OpenQuotient
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Basic
 public import Mathlib.Topology.Algebra.Nonarchimedean.Completion
 public import TauCeti.Topology.Algebra.UniformRing
@@ -60,6 +61,8 @@ Hausdorff — over a complete Hausdorff base, and over a discrete one — is
   power-series algebras.
 * `TauCeti.Huber.weightedPolynomialCompletionEquivOfDiscrete`: over a discrete base `A`, the
   canonical ring isomorphism `A[X₁, …, Xₖ] ≃+* Â⟨X₁, …, Xₖ⟩_T`.
+* `TauCeti.Huber.weightedCompletionQuotientHom`: transport an algebra homomorphism
+  `A[X₁, …, Xₖ] →ₐ[A] B` over a discrete base `A` to `Â⟨X₁, …, Xₖ⟩_T →+* B`.
 
 ## Main results
 
@@ -91,6 +94,10 @@ Hausdorff — over a complete Hausdorff base, and over a discrete one — is
 * `IsDenseInducing.restrictedMvPowerSeriesCompletionEquiv_apply`,
   `IsDenseInducing.continuous_restrictedMvPowerSeriesCompletionEquiv` and its `_symm`: that
   isomorphism is `TauCeti.Huber.weightedMapCompletion`, and it is one of topological rings.
+* `TauCeti.Huber.isOpenQuotientMap_weightedCompletionQuotientHom`,
+  `TauCeti.Huber.weightedCompletionQuotientHom_algebraMap`, and
+  `TauCeti.Huber.weightedCompletionQuotientHom_weightedX`: open quotient, scalar compatibility,
+  and variable image properties of `TauCeti.Huber.weightedCompletionQuotientHom`.
 
 ## Provenance
 
@@ -647,19 +654,6 @@ theorem weightedPolynomialCompletionEquivOfDiscrete_apply
     IsRightUniformAddGroup.discreteUniformity
   simp [weightedPolynomialCompletionEquivOfDiscrete]
 
-/-- The inverse of `weightedPolynomialCompletionEquivOfDiscrete` sends the completion image of a
-restricted series `f` back to its underlying polynomial via
-`weightedPolynomialEquivOfDiscrete.symm`. -/
-@[simp]
-theorem weightedPolynomialCompletionEquivOfDiscrete_symm_coe
-    {T : Fin k → Set A} {hT : IsWeightFamily T} (f : weightedRestrictedSubring T hT) :
-    (weightedPolynomialCompletionEquivOfDiscrete T hT).symm
-      (f : Completion (weightedRestrictedSubring T hT)) =
-      (weightedPolynomialEquivOfDiscrete T hT).symm f := by
-  have : DiscreteUniformity (weightedRestrictedSubring T hT) :=
-    IsRightUniformAddGroup.discreteUniformity
-  simp [weightedPolynomialCompletionEquivOfDiscrete]
-
 /-- `weightedPolynomialCompletionEquivOfDiscrete` carries a constant polynomial `C a` to
 `algebraMap A Â⟨X⟩_T a`. -/
 theorem weightedPolynomialCompletionEquivOfDiscrete_C
@@ -676,6 +670,53 @@ theorem weightedPolynomialCompletionEquivOfDiscrete_X
     weightedPolynomialCompletionEquivOfDiscrete T hT (MvPolynomial.X i) =
       (weightedX T hT i : Completion (weightedRestrictedSubring T hT)) := by
   rw [weightedPolynomialCompletionEquivOfDiscrete_apply, weightedPolynomialHom_X]
+
+/-- Transport `ψ : A[X] →ₐ[A] B` along `(weightedPolynomialCompletionEquivOfDiscrete T hT).symm`. -/
+noncomputable def weightedCompletionQuotientHom {B : Type*} [CommRing B]
+    (T : Fin k → Set A) (hT : IsWeightFamily T) {φ : A →+* B}
+    (ψ : letI : Algebra A B := φ.toAlgebra; MvPolynomial (Fin k) A →ₐ[A] B) :
+    Completion (weightedRestrictedSubring T hT) →+* B :=
+  letI : Algebra A B := φ.toAlgebra
+  ψ.toRingHom.comp (weightedPolynomialCompletionEquivOfDiscrete T hT).symm.toRingHom
+
+/-- Between discrete rings, a surjective `A[X₁, …, Xₖ] →ₐ[A] B` gives an open quotient map. -/
+theorem isOpenQuotientMap_weightedCompletionQuotientHom {B : Type*} [CommRing B]
+    [TopologicalSpace B] [DiscreteTopology B] (T : Fin k → Set A) (hT : IsWeightFamily T)
+    {φ : A →+* B} (ψ : letI : Algebra A B := φ.toAlgebra; MvPolynomial (Fin k) A →ₐ[A] B)
+    (hψ : Function.Surjective ψ) :
+    IsOpenQuotientMap (weightedCompletionQuotientHom T hT ψ) := by
+  let _ : Algebra A B := φ.toAlgebra
+  have : DiscreteUniformity (weightedRestrictedSubring T hT) :=
+    IsRightUniformAddGroup.discreteUniformity
+  exact ⟨hψ.comp (weightedPolynomialCompletionEquivOfDiscrete T hT).symm.surjective,
+    continuous_of_discreteTopology, fun _ _ ↦ isOpen_discrete _⟩
+
+/-- `weightedCompletionQuotientHom` restricts to `φ` on scalars. -/
+theorem weightedCompletionQuotientHom_algebraMap {B : Type*} [CommRing B]
+    (T : Fin k → Set A) (hT : IsWeightFamily T) {φ : A →+* B}
+    (ψ : letI : Algebra A B := φ.toAlgebra; MvPolynomial (Fin k) A →ₐ[A] B) (a : A) :
+    weightedCompletionQuotientHom T hT ψ
+      (algebraMap A (Completion (weightedRestrictedSubring T hT)) a) = φ a := by
+  let _ : Algebra A B := φ.toAlgebra
+  simp only [weightedCompletionQuotientHom,
+    ← weightedPolynomialCompletionEquivOfDiscrete_C (T := T) (hT := hT),
+    RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    RingEquiv.symm_apply_apply, ← MvPolynomial.algebraMap_eq, AlgHom.commutes,
+    RingHom.algebraMap_toAlgebra]
+
+/-- `weightedCompletionQuotientHom` sends the `i`-th restricted variable `weightedX T hT i` to
+`ψ (MvPolynomial.X i)`. -/
+theorem weightedCompletionQuotientHom_weightedX {B : Type*} [CommRing B]
+    (T : Fin k → Set A) (hT : IsWeightFamily T) {φ : A →+* B}
+    (ψ : letI : Algebra A B := φ.toAlgebra; MvPolynomial (Fin k) A →ₐ[A] B) (i : Fin k) :
+    weightedCompletionQuotientHom T hT ψ
+      (weightedX T hT i : Completion (weightedRestrictedSubring T hT)) =
+      ψ (MvPolynomial.X i) := by
+  let _ : Algebra A B := φ.toAlgebra
+  simp only [weightedCompletionQuotientHom,
+    ← weightedPolynomialCompletionEquivOfDiscrete_X (T := T) (hT := hT),
+    RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    RingEquiv.symm_apply_apply]
 
 end Discrete
 

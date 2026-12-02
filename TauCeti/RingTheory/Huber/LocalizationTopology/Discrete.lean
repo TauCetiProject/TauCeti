@@ -8,8 +8,6 @@ module
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Completion
 public import TauCeti.Topology.UniformSpace.DiscreteUniformity
 
-import Mathlib.RingTheory.RingHom.FinitePresentation
-
 /-!
 # Completed localisations of a discrete ring
 
@@ -44,8 +42,6 @@ of the Čech complexes of localisations.
 * `TauCeti.Huber.PairOfDefinition.ringHom_prop_toCompletionLoc_of_discreteTopology`: over a
   discrete ring `A`, any ring-homomorphism property respecting isomorphisms and holding for
   localisations away from an element holds for `toCompletionLoc : A →+* A⟨T/s⟩`.
-* `TauCeti.Huber.PairOfDefinition.finitePresentation_toCompletionLoc_of_discreteTopology`: over a
-  discrete ring `A`, `toCompletionLoc : A →+* A⟨T/s⟩` is algebraically of finite presentation.
 
 ## References
 
@@ -218,19 +214,6 @@ theorem ringHom_prop_toCompletionLoc_of_discreteTopology (P : PairOfDefinition A
   let _ := isTopologicalRing_locUniformSpace P T s S hden
   rw [← completionLocEquivOfDiscreteTopology_comp_algebraMap P T s S hden]
   exact hiso.1 _ (completionLocEquivOfDiscreteTopology P T s S hden) (hloc S s)
-
-/-- Over a discrete ring `A`, the canonical homomorphism `A →+* A⟨T/s⟩` into the completed
-localization is algebraically of finite presentation (`RingHom.FinitePresentation`), since it is
-`algebraMap A Aₛ` followed by the ring isomorphism `completionLocEquivOfDiscreteTopology`. -/
-theorem finitePresentation_toCompletionLoc_of_discreteTopology (P : PairOfDefinition A)
-    (T : Set A) (s : A) (S : Type u) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
-    (hden : HasDenominatorPower P T s S) :
-    letI := locUniformSpace P T s S hden
-    letI := isUniformAddGroup_locUniformSpace P T s S hden
-    letI := isTopologicalRing_locUniformSpace P T s S hden
-    (toCompletionLoc P T s S hden).FinitePresentation :=
-  P.ringHom_prop_toCompletionLoc_of_discreteTopology RingHom.finitePresentation_respectsIso
-    RingHom.finitePresentation_holdsForLocalizationAway T s S hden
 
 end PairOfDefinition
 

@@ -13,9 +13,9 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyStablyShea
 public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Adic
 
 import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Comap
+import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Chart
 import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Open
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.StablySheafy
-import TauCeti.RingTheory.Huber.LocalizationTopology.FiniteType
 import TauCeti.RingTheory.Huber.NoetherianType.TopologicallyFiniteType
 import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Cancel
 import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Comp
@@ -70,6 +70,7 @@ finite type) to its source.
   is adic.
 * `TauCeti.AdicSpace.LocallyOfFiniteType.locallyOfWeaklyFiniteType`: a morphism locally of
   finite type is locally of weakly finite type.
+* `TauCeti.AdicSpace.LocallyOfFiniteType.isAdic`: a morphism locally of finite type is adic.
 * `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.of_isOpenImmersion`: open immersions are locally of
   weakly finite type.
 * `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.containsIdentities`,
@@ -154,6 +155,10 @@ theorem LocallyOfFiniteType.locallyOfWeaklyFiniteType {f : X ⟶ Y} (hf : Locall
   (locallyOfWeaklyFiniteType_iff_chartLocally f).mpr <|
     chartLocally_mono (fun _ hφ ↦ hφ.isTopologicallyFiniteType_toRingHom)
       ((locallyOfFiniteType_iff_chartLocally f).mp hf)
+
+/-- **A morphism of adic spaces locally of finite type is adic** (Huber 1996, §1.2). -/
+theorem LocallyOfFiniteType.isAdic {f : X ⟶ Y} (hf : LocallyOfFiniteType f) : IsAdic f :=
+  hf.locallyOfWeaklyFiniteType.isAdic
 
 /-- **Open immersions are locally of weakly finite type**: they are locally of finite type. -/
 theorem LocallyOfWeaklyFiniteType.of_isOpenImmersion (f : X ⟶ Y)
@@ -328,13 +333,11 @@ private theorem LocallyOfWeaklyFiniteType.forall_exists_mem_propOpens {f : X ⟶
   obtain ⟨U, hxU, V, -, A, _, _, _, _, _, _, _, S, P, hP, B, _, _, _, _, _, _, _, T, P', hP',
     φ, hφ, hsheaf, eU, eV, -⟩ := hf.exists_complete_chart x
   have hsheafA := AdicSpace.isSheaf_of_restrict_iso P hP eV
-  let CY := CompleteAffinoidOpen.ofRestrictIso S P hP hsheafA eV
-  let CX := CompleteAffinoidOpen.ofRestrictIso T P' hP' hsheaf eU
   let q : presentationLimitPreAdicSpace P' T.plus
         T.isRingOfIntegralElements.isPowerBounded_of_mem hP' ⟶
       presentationLimitPreAdicSpace P S.plus
         S.isRingOfIntegralElements.isPowerBounded_of_mem hP :=
-    CY.pairComap CX φ
+    presentationLimitPreAdicSpacePairComap P P' hP hP' hsheaf φ
   obtain ⟨W, hW, hxW⟩ := exists_mem_propOpens_of_iso Q eV.symm
     (exists_mem_propOpens_restrict V.isOpenEmbedding Q hbasis) (q.base (eU.hom.base ⟨x, hxU⟩))
   obtain ⟨C, _, _, _, _, _, _, _, SC, PC, hPC, ⟨eW⟩, htft⟩ := hQ ((mem_propOpens_iff _).mp hW)
@@ -348,24 +351,33 @@ private theorem LocallyOfWeaklyFiniteType.forall_exists_mem_propOpens {f : X ⟶
       rw [Category.id_comp]
       exact (CompleteAffinoidOpen.ofRestrictIso_hom_base SC PC hPC hsheafC eW hxW).symm)
   let CY₁ := CompleteAffinoidOpen.ofRationalLocalization P' hP' hsheaf (𝟙 _) TB sB hTB
-  have hq_def : q = presentationLimitPreAdicSpacePairComap P P' hP hP' hsheaf φ := rfl
-  have hring := congrArg (presentationLimitHomRingHom P S.plus
-      S.isRingOfIntegralElements.isPowerBounded_of_mem hP CY₁.pairOfDefinition CY₁.pair.plus
-      CY₁.pair.isRingOfIntegralElements.isPowerBounded_of_mem CY₁.le_plus) hsq
-  rw [hq_def] at hring
-  simp only [presentationLimitHomRingHom_comp,
-    CompleteAffinoidOpen.pairComap, CompleteAffinoidOpen.toRationalLocalizationComap,
-    presentationLimitPreAdicSpacePairComap_def,
-    presentationLimitHomRingHom_presentationLimitPreAdicSpaceComap,
-    CompleteAffinoidOpen.ofRationalLocalization_hom, Category.comp_id] at hring
+  let ι := CompleteAffinoidOpen.toRationalLocalizationHom P' hP' hsheaf (𝟙 _) TB sB hTB
+  let γ : Pair.Hom S D.pair := presentationLimitHomPairHom P D.pairOfDefinition
+    S D.pair hP D.le_plus D.hom
+  have hγ : presentationLimitPreAdicSpacePairComap P D.pairOfDefinition hP D.le_plus D.isSheaf γ =
+      D.hom :=
+    presentationLimitPreAdicSpacePairComap_presentationLimitHomPairHom ..
+  have hcomap : presentationLimitPreAdicSpacePairComap P CY₁.pairOfDefinition hP CY₁.le_plus
+        CY₁.isSheaf (α.comp γ) =
+      presentationLimitPreAdicSpacePairComap P CY₁.pairOfDefinition hP CY₁.le_plus
+        CY₁.isSheaf (ι.comp φ) := by
+    rw [presentationLimitPreAdicSpacePairComap_comp (P' := D.pairOfDefinition) (hT := D.le_plus)
+      (hsheafT := D.isSheaf), hγ, hsq]
+    dsimp only [CY₁, ι, q]
+    rw [CompleteAffinoidOpen.ofRationalLocalization_hom, Category.comp_id,
+      CompleteAffinoidOpen.toRationalLocalizationComap_def,
+      ← presentationLimitPreAdicSpacePairComap_comp (P' := P') (hT := hP') (hsheafT := hsheaf)]
+  have hpair : α.comp γ = ι.comp φ := by
+    have h := congrArg (presentationLimitHomPairHom P CY₁.pairOfDefinition
+      S CY₁.pair hP CY₁.le_plus) hcomap
+    simpa only [presentationLimitHomPairHom_presentationLimitPreAdicSpacePairComap] using h
+  have hring : α.toRingHom.comp γ.toRingHom = ι.toRingHom.comp φ.toRingHom := by
+    simpa only [Pair.Hom.toRingHom_comp] using congrArg Pair.Hom.toRingHom hpair
   have hαtft : IsTopologicallyFiniteType α.toRingHom :=
     IsTopologicallyFiniteType.of_comp
-      (hring.symm ▸ (CompleteAffinoidOpen.isTopologicallyFiniteType_toRationalLocalizationHom
+      (hring ▸ (CompleteAffinoidOpen.isTopologicallyFiniteType_toRationalLocalizationHom
         P' hP' hsheaf (𝟙 _) TB sB hTB).isTopologicallyFiniteType_toRingHom.comp hφ)
-      (continuous_presentationLimitHomRingHom P S.plus
-        S.isRingOfIntegralElements.isPowerBounded_of_mem hP D.pairOfDefinition
-        D.pair.plus D.pair.isRingOfIntegralElements.isPowerBounded_of_mem D.le_plus D.hom)
-      α.continuous_toRingHom
+      γ.continuous_toRingHom α.continuous_toRingHom
   have hRmem : spaBasicOpen T.plus TB sB ∈
       (presentationLimitPreAdicSpace P' T.plus
         T.isRingOfIntegralElements.isPowerBounded_of_mem hP').propOpens Q := by
