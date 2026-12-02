@@ -80,16 +80,16 @@ theorem ideleNormMap_smul (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L) :
   simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply, hσ, hF]
 
 /-- The quotient of an idele by its Galois translate has relative norm one. -/
-theorem div_smul_mem_ker_ideleNormMap (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L) :
-    x / σ • x ∈ (↑(ideleNormMap K L) : IdeleGroup (𝓞 L) L →* IdeleGroup (𝓞 K) K).ker := by
-  simp [MonoidHom.mem_ker, map_div]
+theorem div_smul_mem_normOneIdeles (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L) :
+    x / σ • x ∈ normOneIdeles K L := by
+  simp [map_div]
 
 /-- The homomorphism `x ↦ x / σ(x)` from the ideles to the relative norm-one ideles. -/
 noncomputable def normOneIdeleDivSmul (σ : L ≃ₐ[K] L) :
-    IdeleGroup (𝓞 L) L →* (↑(ideleNormMap K L) : IdeleGroup (𝓞 L) L →* IdeleGroup (𝓞 K) K).ker :=
+    IdeleGroup (𝓞 L) L →* normOneIdeles K L :=
   (MonoidHom.id (IdeleGroup (𝓞 L) L) /
     MulDistribMulAction.toMonoidHom (IdeleGroup (𝓞 L) L) σ).codRestrict _
-    (div_smul_mem_ker_ideleNormMap σ)
+    (div_smul_mem_normOneIdeles σ)
 
 /-- The underlying idele of the image of `x` is `x / σ(x)`. -/
 @[simp]

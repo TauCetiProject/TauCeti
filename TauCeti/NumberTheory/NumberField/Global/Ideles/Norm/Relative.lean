@@ -334,8 +334,14 @@ theorem range_ideleClassNormMap_eq_of_algEquiv {M : Type*} [Field M] [NumberFiel
     (range_ideleClassNormMap_le_of_algHom e.toAlgHom)
 
 /-- The subgroup of ideles whose relative norm to the base field is one. -/
-noncomputable abbrev normOneIdeles (K L : Type*) [Field K] [NumberField K] [Field L]
+noncomputable def normOneIdeles (K L : Type*) [Field K] [NumberField K] [Field L]
     [NumberField L] [Algebra K L] : Subgroup (IdeleGroup (𝓞 L) L) :=
   (ideleNormMap K L).toMonoidHom.ker
+
+/-- Membership in the relative norm-one subgroup is the norm-one equation. -/
+@[simp]
+theorem mem_normOneIdeles_iff {K L : Type*} [Field K] [NumberField K] [Field L]
+    [NumberField L] [Algebra K L] {x : IdeleGroup (𝓞 L) L} :
+    x ∈ normOneIdeles K L ↔ ideleNormMap K L x = 1 := (Iff.rfl)
 
 end TauCeti.GlobalNumberFields

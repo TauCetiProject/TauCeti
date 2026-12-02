@@ -122,7 +122,7 @@ theorem normOneClassGroupHom_surjective [Algebra.IsQuadraticExtension K L]
   intro q
   obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
   have hx := (ideleNormMap_eq_one_iff_mul_smul_eq_one hσ (x : I)).mp
-    (MonoidHom.mem_ker.mp x.property)
+    (mem_normOneIdeles_iff.mp x.property)
   obtain ⟨y, hy⟩ := exists_div_smul_div_mem_sIdeles_empty σ x fun w ↦ by
     simpa only [map_mul, adicOrd_mul, adicOrd_toFiniteIdele_smul, map_one, adicOrd_one] using
       congrArg (fun z : I ↦ adicOrd (IdeleGroup.toFiniteIdele (𝓞 L) L z) w) hx
