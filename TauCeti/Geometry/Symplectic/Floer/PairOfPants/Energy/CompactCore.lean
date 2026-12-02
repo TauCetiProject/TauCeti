@@ -130,7 +130,7 @@ private theorem IsNondegenerate.pairOfPantsPerturbation_add_aux
         ((hδt.comp he).contMDiffAt.smul contMDiffAt_const))
   · -- Beyond the height `2` on each end the core perturbation vanishes, so `K + δ` is `H_q dt`.
     rw [hKdef]
-    exact pairOfPantsPerturbation_add_eq_smul_endAngularForm (fun z hz ↦ hcore z (hDU hz)) hs ht
+    exact pairOfPantsPerturbation_add_eq_smul_endAngularForm (fun z hz ↦ hcore z (hDU hz) q) hs ht
       hw y
   · -- The curvature of `K + δ` is integrable.
     have hR := hω.integrableOn_hamiltonianCurvature_pairOfPantsPerturbation_add hH hHs hδs hδt hD
@@ -459,7 +459,7 @@ private theorem pairOfPantsPerturbation_add_aux (hH : ∀ q, Periodic (H q) 1)
       ((hδs.contDiffAt.mul contDiffAt_const).add (hδt.contDiffAt.mul contDiffAt_const))
   · -- Beyond the height `2` on each end the core perturbation vanishes, so `K + δ` is `H_q dt`.
     rw [hKdef]
-    exact pairOfPantsPerturbation_add_eq_smul_endAngularForm (fun z hz ↦ hcore z (hDU hz)) hs ht
+    exact pairOfPantsPerturbation_add_eq_smul_endAngularForm (fun z hz ↦ hcore z (hDU hz) q) hs ht
       hw x
 
 variable [FiniteDimensional ℝ V] {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]

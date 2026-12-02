@@ -262,6 +262,16 @@ theorem integral_norm_fourierInv_inhomogeneousLittlewoodPaley_succ (j : ℕ) :
       ∫ x, ‖𝓕⁻ (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley 1 ξ : ℂ)) x‖ := by
   simpa using φ.integral_norm_pow_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_succ 0 j
 
+/-- **The dyadic kernels are dilates of the first one.** Since `ψ_{j+1} = ψ₁ (2^{-j} ·)`, the
+kernel `𝓕⁻ ψ_{j+1}` is the `L¹`-normalised dilate `2^{jn} 𝓕⁻ ψ₁ (2^j ·)` in dimension `n`. -/
+theorem fourierInv_inhomogeneousLittlewoodPaley_succ_apply (j : ℕ) (x : E) :
+    𝓕⁻ (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley (j + 1) ξ : ℂ)) x =
+      ((2 : ℝ) ^ j) ^ Module.finrank ℝ E •
+        𝓕⁻ (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley 1 ξ : ℂ)) ((2 : ℝ) ^ j • x) := by
+  simp_rw [φ.inhomogeneousLittlewoodPaley_succ_apply_eq_one_apply j]
+  rw [TauCeti.fourierInv_comp_smul (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley 1 ξ : ℂ))]
+  simp [abs_of_pos]
+
 open scoped NNReal in
 /-- **The `k`-th moments of the kernels `𝓕⁻ ψⱼ` are `O(2^{-jk})`.** There is `C`, depending only
 on `φ` and `k`, with `∫ ‖x‖ ^ k ‖𝓕⁻ ψⱼ x‖ ≤ 2^{-jk} C` for every `j`. -/
