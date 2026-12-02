@@ -75,8 +75,9 @@ test function at every time, then the solutions are those for `f = 0`.
 * `TauCeti.IsLinearStokesSolution.norm_add_sqrt_le`: the estimate
   `‖w t‖ + √ν ‖∇u‖_{L²(a, t; L²)} ≤ 3 (‖w a‖ + ‖f‖_{L¹(a, t; L²)} + ν^{-1/2} ‖F‖_{L²(a, t; L²)})`,
   in which the constant depends neither on `ν` nor on the dimension or the length of the interval.
-* `TauCeti.SolenoidalW1p.mem_graph_weakLaplacianLp_of_forall_gradientForm_eq`: the Stokes operator
-  is the Laplacian. If `u ∈ H¹_σ(E)` and `∫ ⟪∇u, ∇v⟫ = -∫ ⟪g, v⟫` for every `v ∈ H¹_σ(E)`, then
+* `TauCeti.SolenoidalW1p.mem_graph_weakLaplacianLp_of_forall_gradientForm_eq`: the weak Stokes
+  operator `-ℙΔ` is `-Δ`, so the generator `νΔ` of `S_ν` is `ν` times the Laplacian. If
+  `u ∈ H¹_σ(E)` and `∫ ⟪∇u, ∇v⟫ = -∫ ⟪g, v⟫` for every `v ∈ H¹_σ(E)`, then
   `Δu = ℙg` in the sense of distributions.
 * `TauCeti.IsLinearStokesSolution.eqOn_stokesSemigroup_add_setIntegral`: **Duhamel's formula**
   `w t = S_ν(t - a) (w a) + ∫_{(a,t]} S_ν(t - s) ℙf(s) ds` for `F = 0`.
@@ -538,7 +539,9 @@ private theorem gradientForm_eq_integral_of_compLpL_eq {μ : Measure E} [μ.IsAd
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [hv, ← inner_lerayProjection_left_eq_right, hcol]
 
-/-- **The Stokes operator is the Laplacian.** Let `u ∈ H¹_σ(E)` and `g ∈ L²(E; E)`, for Lebesgue
+/-- **The weak Stokes operator is minus the Laplacian.** The weak Stokes operator `-ℙΔ`, given by
+the form `v ↦ ∫ ⟪∇u, ∇v⟫` on solenoidal fields, agrees with `-Δ`, so the generator `νΔ` of the
+Stokes semigroup is `ν` times the Laplacian. Let `u ∈ H¹_σ(E)` and `g ∈ L²(E; E)`, for Lebesgue
 measure. If `∫ ⟪∇u, ∇v⟫ = -∫ ⟪g, v⟫` for every `v ∈ H¹_σ(E)`, that is, if `Δu = g` when tested
 against solenoidal fields, then `Δu = ℙg` in the sense of distributions. The solenoidal test fields
 do not see the gradient part `g - ℙg` of `g`. -/
@@ -718,8 +721,9 @@ theorem eqOn_stokesSemigroup_add_setIntegral
 `f ∈ L¹(a, b; L²(E; E))` with `ℙf(t) = 0` for almost every `t ∈ (a, b)`, for instance a gradient
 at every time (`TauCeti.HasWeakFDerivOn.lerayProjection_eq_zero`). Then the continuous
 representative `w` of a weak solution of the linear Stokes system with force `f` is the Stokes
-flow of its initial value: `w t = S_ν(t - a) (w a)` for every `t ∈ [a, b]`. Such a force changes
-only the pressure. -/
+flow of its initial value: `w t = S_ν(t - a) (w a)` for every `t ∈ [a, b]`. This is the velocity
+part of the statement that such a force changes only the pressure; the pressure is not treated
+here. -/
 theorem eqOn_stokesSemigroup_of_ae_lerayProjection_eq_zero
     (h : IsLinearStokesSolution ν f 0 a b u) (hf : IntegrableOn f (Ioo a b))
     (hPf : ∀ᵐ t ∂volume.restrict (Ioo a b), lerayProjection volume (f t) = 0)
