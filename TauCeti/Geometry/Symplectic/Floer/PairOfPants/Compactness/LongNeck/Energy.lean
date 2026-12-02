@@ -57,8 +57,10 @@ applies, in its `_of_concentration` form giving masses at least `δ` at the bubb
   energy, with masses at the bubbling points, and no energy is created by the four pieces
   together.
 
-The cylindrical ends of the PSS planes below their caps, the bubbles at the bubbling points, the
-Floer cylinders that break off along the three necks and the pole `∞` are not treated here.
+Every bubbling point of each piece carries a bubble of area at most its mass, by
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck.Bubble`. The cylindrical ends of
+the PSS planes below their caps, the Floer cylinders that break off along the three necks and the
+pole `∞` are not treated here.
 
 ## References
 
