@@ -23,11 +23,9 @@ plane or of `ℝ × ℝ`, `1`-periodic in the angular coordinate, whose loops co
 orbits.
 
 * **Discs.** A free homotopy of loops `F` from the constant loop at a point `y` to a loop `γ`
-  sweeps out a disc bounding `γ` with centre `y`. Its cap class
-  `TauCeti.Floer.SphericalCapClass.ofDisc F` is the trivial cap class of the constant loop lifted
-  along `F`. When the base point of every loop of `F` is the base point `x` of `γ`, so that `F` is
-  a path of based loops, it is the class of the raw cap given by that path
-  (`TauCeti.Floer.SphericalCapClass.ofDisc_of_forall_eq`).
+  sweeps out a disc bounding `γ` with centre `y`, whose cap class is
+  `TauCeti.Floer.SphericalCapClass.ofDisc F`
+  (in `TauCeti.Geometry.Symplectic.Floer.Cap.Transport`).
 * **PSS planes.** Let `v` be a continuous map of the plane `ℝ × ℝ ≅ ℂ`, read on the cylindrical
   end of a PSS plane `p` through the end lift `TauCeti.Floer.PSSPlane.cylindricalEndLift`: its loop
   at height `s` is `t ↦ v(φ(εs + it))`, `t ∈ [0, 1]`, with `ε` the sign of the end
@@ -58,14 +56,11 @@ computed here.
 
 ## Main definitions
 
-* `TauCeti.Floer.SphericalCapClass.ofDisc`: the cap class of a disc swept out by a free homotopy of
-  loops from a constant loop.
 * `TauCeti.Floer.PSSPlane.capClass`, `TauCeti.Floer.PSSPlane.orbitCapClass`: the cap class of a
   plane at its asymptotic loop or orbit.
 
 ## Main results
 
-* `TauCeti.Floer.SphericalCapClass.ofDisc_of_forall_eq`: the cap class of a based disc.
 * `TauCeti.Floer.OrbitCapClass.transportAlong_cylinderLoopHomotopy_eq_self`,
   `TauCeti.Floer.cylinderClass_transportAlong_cylinderLoopHomotopy_eq_zero`: a stationary
   cylinder has class `0` relative to matched caps.
@@ -90,42 +85,13 @@ namespace TauCeti.Floer
 
 open TauCeti
 
-/-! ### Cap classes of discs and of PSS planes -/
+/-! ### Cap classes of PSS planes -/
 
 variable {M : Type} [TopologicalSpace M]
   {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℝ}
   {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℤ}
-
-namespace SphericalCapClass
-
-variable (ω c) in
-/-- **The cap class of a disc.** A free homotopy of loops `F` from the constant loop at `y` to a
-loop `γ` sweeps out a disc bounding `γ`, with centre `y`. Its cap class is the trivial cap class of
-the constant loop, the class of the identity raw cap, lifted along `F`. -/
-def ofDisc {x y : M} {γ : Path x x}
-    (F : HomotopyWith ((Path.refl y : Path y y) : C(unitInterval, M)) γ fun g => g 0 = g 1) :
-    SphericalCapClass ω c γ :=
-  transportAlong F (mk ω c (𝟙 _))
-
-theorem ofDisc_def {x y : M} {γ : Path x x}
-    (F : HomotopyWith ((Path.refl y : Path y y) : C(unitInterval, M)) γ fun g => g 0 = g 1) :
-    ofDisc ω c F = transportAlong F (mk ω c (𝟙 _)) :=
-  (rfl)
-
-/-- **The cap class of a based disc.** If the base point of every loop of `F` is the base point `x`
-of `γ`, then `F` is a path of loops at `x` from the constant loop to `γ`, and the cap class of the
-disc it sweeps out is the class of the raw cap given by this path, run from `γ` to the constant
-loop. -/
-theorem ofDisc_of_forall_eq {x : M} {γ : Path x x}
-    (F : HomotopyWith ((Path.refl x : Path x x) : C(unitInterval, M)) γ fun g => g 0 = g 1)
-    (h : ∀ s, F (s, 0) = x) :
-    ofDisc ω c F =
-      mk ω c (inv (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (F.loopPath h)))) := by
-  rw [ofDisc, transportAlong_of_forall_eq F h, glue_mk, Category.comp_id]
-
-end SphericalCapClass
 
 namespace PSSPlane
 
@@ -158,7 +124,7 @@ theorem capClass_const (p : PSSPlane) (y : M)
       (𝓝 ((Path.refl y : Path y y) : C(unitInterval, M)))) :
     p.capClass ω c (fun _ => y) continuous_const (Path.refl y) hγ =
       SphericalCapClass.mk ω c (𝟙 _) := by
-  rw [capClass, SphericalCapClass.ofDisc]
+  rw [capClass, SphericalCapClass.ofDisc_def]
   -- The loops of a constant plane are all the constant loop, so it sweeps out the constant disc.
   convert SphericalCapClass.transportAlong_refl (SphericalCapClass.mk ω c (𝟙 _)) using 2
   exact HomotopyWith.ofTendstoAtBotAtTop_eq_refl _ _ _ _ _ _ fun s =>
