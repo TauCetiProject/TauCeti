@@ -71,8 +71,9 @@ near solutions of the homogeneous equation
 with the smallest Morrey gain `min (2 - n/r) (1 - n/q)`, and passing from the radius
 `R / (2σ + 1)` back to `R` costs a factor depending only on `σ` and the dimension. The sign
 condition `c ≥ 0` is used only through local boundedness, which bounds `|u|` on the balls of half
-that radius. Local boundedness on `B(x₀, R/2)` holds for every drift: the bound on the balls of
-radius `R / (4σ + 2)` centred in `B(x₀, R/2)`, on which the drift is small, covers it.
+that radius. Local boundedness on `B(x₀, R/2)` holds for every drift: with `N = 2 max σ 0 + 1`,
+the drift is small on the balls of radius `R / (2N)` centred in `B(x₀, R/2)`, and the bound holds
+on the balls of radius `R / (4N)` centred in `B(x₀, R/2)`, countably many of which cover it.
 
 ## Main declarations
 

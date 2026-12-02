@@ -42,12 +42,14 @@ assumed.
 
 The right-hand side is split off one ball at a time. On `B = B(x₀, ρ) ⊆ Ω`, the Dirichlet problem
 `-∂ᵢ(aⁱʲ ∂ⱼw) = f` (or `= ∂ᵢFⁱ`) in `B`, `w ∈ H¹₀(B)`, has a solution, and Stampacchia's bounds
-`TauCeti.PDE.exists_ae_abs_value_le_mul_div_mul_rpow_drift` (at `b = 0`) and
-`TauCeti.PDE.exists_ae_abs_value_le_mul_div_mul_rpow_divergence` give
-`|w| ≤ C ρ^γ ‖f‖_{Lʳ(B)} / λ` with `γ = 2 - n/r` (or `|w| ≤ C ρ^γ ‖F‖_{L^q(B)} / λ` with
-`γ = 1 - n/q`). The difference `h = u - w` solves the homogeneous equation on `B`, so De Giorgi's
-local boundedness and oscillation decay apply to it. With both data, the solution `w` with datum
-`f` is split off first, and `u - w` is a solution with datum `∂ᵢFⁱ` alone.
+`TauCeti.PDE.exists_forall_energyFormH1_eq_setIntegral_ae_abs_le_lowerOrder` and
+`TauCeti.PDE.exists_forall_energyFormH1_eq_ae_abs_le_divergence_lowerOrder`, at `b = 0` and
+`c = 0`, give `|w| ≤ C ρ^γ ‖f‖_{Lʳ(B)} / λ` with `γ = 2 - n/r` (or
+`|w| ≤ C ρ^γ ‖F‖_{L^q(B)} / λ` with `γ = 1 - n/q`). The difference `h = u - w` solves the
+homogeneous equation on `B`, so De Giorgi's local boundedness and oscillation decay apply to it.
+With both data, the sum `w₁ + w₂` of the two `H¹₀(B)` solutions, with data `f` and `∂ᵢFⁱ`, is
+split off, in
+`exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_lowerOrder_add_divergence_of_nonneg`.
 
 Everything after the splitting depends only on the outcome: on every ball `B(x, ρ)` of radius at
 most `R`, `u` lies within `ρ^γ A` of a solution of the homogeneous equation, for some `γ > 0`.
@@ -73,6 +75,8 @@ All in the namespace `TauCeti.PDE`.
 * `exists_holderOnWith_preciseRepresentative_of_forall_exists_ae_abs_sub_le`: Hölder continuity
   of the precise representative of a function within `K₀ ρ^γ N(B(x, ρ)) / λ` of a homogeneous
   solution, as supplied by a splitting lemma for a datum with norm `N`.
+* `min_sub_div_pos`: the Morrey gains `2 - n/r` and `1 - n/q` are positive for `0 ≤ n < 2 r`
+  and `n < q`.
 * `exists_forall_energyFormH1_eq_ae_abs_le_divergence`: the Dirichlet problem with datum `∂ᵢFⁱ`
   on an open set of finite measure has a weak solution in `H¹₀` bounded by Stampacchia's estimate.
 * `exists_forall_energyFormH1_eq_zero_ae_abs_sub_le` and
@@ -811,6 +815,17 @@ theorem exists_forall_energyFormH1_nonneg_ae_abs_sub_le_add_divergence [Nonempty
   filter_upwards [hbound, W1p.value_sub_ae (W1p.restrictL hB u) (w₀ - h₀),
     W1p.value_sub_ae w₀ h₀, W1p.value_restrictL_ae hB u] with x hx hxs hxs' hxr
   rwa [hxs, Pi.sub_apply, hxs', Pi.sub_apply, hxr, sub_sub_cancel]
+
+/-- The smaller of the scaling exponents `2 - n/r` and `1 - n/q` is positive whenever
+`0 ≤ n < 2r` and `n < q`. These are the Morrey gains of a datum in `Lʳ` and of a divergence
+datum in `L^q` in dimension `n`, the exponents of `ρ` in the bounds of a solution on a ball of
+radius `ρ`. -/
+theorem min_sub_div_pos {n : ℝ} {r q : ℝ≥0} (hn : 0 ≤ n) (hrn : n < 2 * r) (hqn : n < q) :
+    0 < min (2 - n / r) (1 - n / q) := by
+  have hr0 : (0 : ℝ) < r := by linarith only [hrn, hn]
+  have hq0 : (0 : ℝ) < q := hn.trans_lt hqn
+  exact lt_min (sub_pos.2 ((div_lt_iff₀ hr0).2 (by linarith only [hrn])))
+    (sub_pos.2 ((div_lt_one hq0).2 hqn))
 
 /-- The splitting `TauCeti.PDE.exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_add_divergence`
 on every ball `B(x₀, ρ)` with `ρ ≤ R` inside a set `S` carrying `f` and `F`, bounded through the

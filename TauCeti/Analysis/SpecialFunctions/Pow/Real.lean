@@ -121,10 +121,6 @@ For nonnegative `a`, `C`, `I` and `q > 0`, a bound `a ≤ C * I ^ (1 / q)` is eq
 `q`-th power `a ^ q ≤ C ^ q * I`. This is how a domination estimate by an `L^q` norm is compared
 with the corresponding integral of `q`-th powers.
 
-For `0 ≤ n < 2 r` and `n < q`, the scaling exponents `2 - n / r` and `1 - n / q` are both positive.
-These are the powers of the radius `ρ` gained by data in `Lʳ` and `L^q` on a ball of radius `ρ` in
-dimension `n`.
-
 ## Main results
 
 * `Real.sum_mul_rpow_nonneg` and `Real.sum_mul_rpow_pos`: nonnegativity and positivity of
@@ -218,7 +214,6 @@ dimension `n`.
   nonnegative on `μ.support`.
 * `TauCeti.continuousOn_rpow_mul_comp_add`: continuity on `(0, ∞)` of
   `t ↦ t ^ q * g (c * t ^ p + φ)` for any continuous `g : ℝ → ℝ`.
-* `TauCeti.min_sub_div_pos`: `0 < min (2 - n / r) (1 - n / q)` for `0 ≤ n < 2 r` and `n < q`.
 -/
 
 public section
@@ -851,19 +846,5 @@ theorem continuousOn_rpow_mul_comp_add {c p q φ : ℝ} {g : ℝ → ℝ} (hg : 
     (hg.comp_continuousOn ((continuousOn_const.mul
       (ContinuousOn.rpow_const continuousOn_id fun _ ht ↦ Or.inl (Set.mem_Ioi.mp ht).ne')).add
       continuousOn_const))
-
-/-! ### Positive scaling exponents -/
-
-open scoped NNReal in
-/-- The smaller of the scaling exponents `2 - n/r` and `1 - n/q` is positive whenever
-`0 ≤ n < 2r` and `n < q`. These are the Morrey gains of a datum in `Lʳ` and of a divergence
-datum in `L^q` in dimension `n`, the exponents of `ρ` in the bounds of a solution on a ball of
-radius `ρ`. -/
-theorem min_sub_div_pos {n : ℝ} {r q : ℝ≥0} (hn : 0 ≤ n) (hrn : n < 2 * r) (hqn : n < q) :
-    0 < min (2 - n / r) (1 - n / q) := by
-  have hr0 : (0 : ℝ) < r := by linarith only [hrn, hn]
-  have hq0 : (0 : ℝ) < q := hn.trans_lt hqn
-  exact lt_min (sub_pos.2 ((div_lt_iff₀ hr0).2 (by linarith only [hrn])))
-    (sub_pos.2 ((div_lt_one hq0).2 hqn))
 
 end TauCeti
