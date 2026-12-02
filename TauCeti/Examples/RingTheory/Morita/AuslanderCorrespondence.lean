@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Matrix.Module
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import TauCeti.Algebra.Category.FGModuleCat.Generator.Basic
 import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
+import TauCeti.Algebra.Category.FGModuleCat.Residue.Indecomposable
 import TauCeti.Algebra.DualNumber.Basic
 import TauCeti.Algebra.Module.Injective.LocalRing
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.AdditiveGenerator
@@ -121,8 +122,9 @@ example : ¬ IsSeparator (residueFG B) := by
 `End_B(B) ≅ Bᵐᵒᵖ` have dominant dimension `⊤`; but `B` has infinite global dimension. -/
 example : dominantDimension B = ⊤ ∧ dominantDimension (Module.End B B) = ⊤ ∧
     globalDimension.{u} B = ⊤ := by
-  have := IsLocalRing.moduleInjective_self_of_mul_self_eq_zero
-    DualNumber.maximalIdeal_eq_span_singleton_eps (DualNumber.eps_mul_eps (R := k))
+  have := IsLocalRing.moduleInjective_self_of_isNilpotent
+    DualNumber.maximalIdeal_eq_span_singleton_eps
+    ⟨2, (sq _).trans (DualNumber.eps_mul_eps (R := k))⟩
   refine ⟨dominantDimension_eq_top_of_injective B, ?_, ?_⟩
   · rw [((RingEquiv.moduleEndSelf B).symm.trans (RingEquiv.toOpposite B).symm).dominantDimension_eq]
     exact dominantDimension_eq_top_of_injective B
@@ -165,7 +167,8 @@ private theorem isAdditiveGenerator_field : IsAdditiveGenerator (FGModuleCat.of 
   let e : residueFG k ≅ FGModuleCat.of k k :=
     (Submodule.quotEquivOfEqBot _ maximalIdeal_eq_bot).toFGModuleCatIso
   refine isAdditiveGenerator_iff_forall_indecomposable.2 fun X hX ↦ ?_
-  rcases nonempty_iso_self_or_nonempty_iso_residueFG hm (mul_zero 0) hX with ⟨⟨e'⟩⟩ | ⟨⟨e'⟩⟩
+  rcases (indecomposable_iff_nonempty_iso_regular_or_residueFG hm (mul_zero 0) X).1 hX with
+    ⟨⟨e'⟩⟩ | ⟨⟨e'⟩⟩
   · exact ⟨Retract.ofIso e'⟩
   · exact ⟨Retract.ofIso (e' ≪≫ e)⟩
 
