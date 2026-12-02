@@ -68,11 +68,10 @@ variable (I M) in
 private def holderDiffSubgroup (hk : 1 ≤ k) (hα : α ≤ 1) : Subgroup (Diff I M k) where
   carrier := holderDiffSet I M k α
   one_mem' := by
-    rw [mem_holderDiffSet, Diffeomorph.one_def, Diffeomorph.coe_refl, Diffeomorph.symm_refl,
-      Diffeomorph.coe_refl]
+    simp only [mem_holderDiffSet, Diffeomorph.one_def, Diffeomorph.coe_refl, Diffeomorph.symm_refl]
     exact ⟨contMDiffHolder_id hα, contMDiffHolder_id hα⟩
   mul_mem' {f g} hf hg := by
-    rw [mem_holderDiffSet, Diffeomorph.coe_mul, Diffeomorph.mul_def, Diffeomorph.symm_trans',
+    simp only [mem_holderDiffSet, Diffeomorph.mul_def, Diffeomorph.symm_trans',
       Diffeomorph.coe_trans]
     exact ⟨hf.1.comp hk hα hg.1, hg.2.comp hk hα hf.2⟩
   inv_mem' {f} hf := by
@@ -93,9 +92,7 @@ theorem mem_holderDiff_iff (hk : 1 ≤ k) (hα : α ≤ 1) {f : Diff I M k} :
 
 /-- **Monotonicity in the exponent.** For `β ≤ α`, `HolderDiff I M k α ≤ HolderDiff I M k β`. -/
 theorem holderDiff_anti (hβα : β ≤ α) : HolderDiff I M k α ≤ HolderDiff I M k β :=
-  Subgroup.closure_mono fun _ hf ↦
-    ⟨contMDiffHolder_iff.2 fun x ↦ (contMDiffHolder_iff.1 hf.1 x).of_exponent_le hβα,
-      contMDiffHolder_iff.2 fun x ↦ (contMDiffHolder_iff.1 hf.2 x).of_exponent_le hβα⟩
+  Subgroup.closure_mono fun _ hf ↦ ⟨hf.1.of_exponent_le hβα, hf.2.of_exponent_le hβα⟩
 
 /-- Every `Cⁿ` diffeomorphism with `k + 1 ≤ n` lies in `HolderDiff I M k α` for `α ≤ 1`. -/
 theorem range_ofLE_le_holderDiff {n : ℕ∞ω} (hn : ((k + 1 : ℕ) : ℕ∞ω) ≤ n) (hα : α ≤ 1) :
@@ -104,9 +101,9 @@ theorem range_ofLE_le_holderDiff {n : ℕ∞ω} (hn : ((k + 1 : ℕ) : ℕ∞ω)
   rintro _ ⟨f, rfl⟩
   refine holderDiffSet_subset_holderDiff (mem_holderDiffSet.2 ⟨?_, ?_⟩)
   · rw [Diff.coe_ofLE]
-    exact (f.contMDiff.of_le hn).contMDiffHolder_one.of_le le_rfl hα (by gcongr)
+    exact (f.contMDiff.of_le hn).contMDiffHolder_one.of_exponent_le hα
   · rw [Diff.coe_ofLE_symm]
-    exact (f.symm.contMDiff.of_le hn).contMDiffHolder_one.of_le le_rfl hα (by gcongr)
+    exact (f.symm.contMDiff.of_le hn).contMDiffHolder_one.of_exponent_le hα
 
 /-- The forgetful homomorphism from `C^{k+1}` to `C^k` diffeomorphisms maps
 `HolderDiff I M (k + 1) β` into `HolderDiff I M k α` for `α ≤ 1`. -/

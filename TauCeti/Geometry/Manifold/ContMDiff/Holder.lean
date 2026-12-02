@@ -294,6 +294,12 @@ theorem ContMDiffHolder.of_le {j : ℕ} {β : ℝ≥0}
     ContMDiffHolder I J j β f :=
   fun x ↦ (hf x).of_le hj hβ horder
 
+/-- The local Hölder class at exponent `α` is contained in the one at any smaller exponent. -/
+theorem ContMDiffHolder.of_exponent_le {β : ℝ≥0}
+    (hf : ContMDiffHolder I J k α f) (hβα : β ≤ α) :
+    ContMDiffHolder I J k β f :=
+  fun x ↦ (hf x).of_exponent_le hβα
+
 /-- Smooth maps are locally Hölder in every finite order for exponents at most one. -/
 theorem _root_.ContMDiff.contMDiffHolder_of_top (hf : ContMDiff I J ∞ f) (hα : α ≤ 1) :
     ContMDiffHolder I J k α f := by
