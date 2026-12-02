@@ -389,10 +389,9 @@ theorem mem_map_parahoricSubgroup_of_valuation {m α : Type*} [Fintype m] [Decid
   let M : Matrix m m A :=
     Matrix.of fun i j ↦ ⟨(g : Matrix m m K) i j, (A.valuation_le_one_iff _).mp (h1 i j)⟩
   have hM_map : (algebraMap A K).mapMatrix M = (g : Matrix m m K) := by ext i j; simp [M]
-  have hdet_unit : IsUnit M.det := by
-    rw [← IsLocalRing.notMem_maximalIdeal, A.valuation_lt_one_iff,
-      ← ValuationSubring.algebraMap_apply, RingHom.map_det, hM_map, hdet]
-    exact lt_irrefl _
+  have hdet_unit : IsUnit M.det :=
+    (A.valuation_eq_one_iff _).mpr <| by
+      rw [← ValuationSubring.algebraMap_apply, RingHom.map_det, hM_map, hdet]
   exact Subgroup.mem_map.mpr ⟨GeneralLinearGroup.mk'' M hdet_unit,
     (mem_parahoricSubgroup _ _).mpr fun i j hij ↦ (A.valuation_lt_one_iff _).mpr (hlow i j hij),
     by ext i j; simpa using congr_fun₂ hM_map i j⟩
@@ -437,9 +436,7 @@ theorem _root_.ValuationSubring.conj_diagGL_mulSingle_mem_map_parahoricSubgroup
     simpa [RingHom.map_det] using congrArg Units.val hdet
   have hdet : A.valuation (c : Matrix m m K).det = 1 := by
     rw [hdet_eq, ValuationSubring.algebraMap_apply]
-    exact le_antisymm (A.valuation_le_one _)
-      (not_lt.mp ((A.valuation_lt_one_iff _).not.mp
-        (IsLocalRing.notMem_maximalIdeal.mpr (GeneralLinearGroup.det k).isUnit)))
+    exact A.valuation_unit (GeneralLinearGroup.det k)
   refine mem_map_parahoricSubgroup_of_valuation (g := c) A
     (fun i j ↦ (A.valuation_le_one_iff _).mpr (hc_mem i j)) (fun i j hij ↦ ?_) hdet
   have hi : i ≠ b := by contrapose! hij; simp [hij]
