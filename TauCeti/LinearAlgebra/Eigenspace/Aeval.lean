@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.Algebra.Polynomial.Div
@@ -31,12 +32,28 @@ same power of `q(f)` (`Module.End.genEigenspace_aeval_zero_le_of_dvd`,
 of roots `q ^ i / d` (`i < k`) cancel from `P` when adjacent roots cancel one step at a time
 (`Module.End.aeval_apply_eq_zero_of_eq_prod_mul`).
 
+For a family of endomorphisms, a multivariate polynomial acts on a joint eigenvector by its value
+at the tuple of eigenvalues (`MvPolynomial.algHom_apply_eq_aeval_smul_of_jointEigenvector`).
+
 ## References
 
 * P. Deligne, *La conjecture de Weil. I*, Publ. Math. IHÉS 43 (1974), (1.5.1).
 -/
 
 public section
+
+open Module MvPolynomial in
+/-- If each variable acts on a vector by a scalar, each polynomial acts on that vector by its
+value at those scalars. -/
+theorem MvPolynomial.algHom_apply_eq_aeval_smul_of_jointEigenvector
+    {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    (ρ : MvPolynomial ι R →ₐ[R] End R M) {χ : ι → R} {v : M}
+    (hχ : ∀ i, ρ (X i) v = χ i • v) (P : MvPolynomial ι R) :
+    ρ P v = aeval χ P • v := by
+  induction P using MvPolynomial.induction_on with
+  | C c => simp [-algebraMap_eq, C_eq_algebraMap, Module.algebraMap_end_apply]
+  | add p q hp hq => simp [hp, hq, add_smul]
+  | mul_X p i hp => simp [hχ, hp, smul_smul, mul_comm]
 
 open Polynomial
 

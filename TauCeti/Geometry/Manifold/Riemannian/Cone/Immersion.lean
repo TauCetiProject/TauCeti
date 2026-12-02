@@ -48,6 +48,24 @@ theorem cone_inner_eq_inner_mvfderiv_parametrization
       mvfderiv (𝓘(ℝ).prod I) (parametrization f) p w⟫_ℝ := by
   rw [g.cone_inner_eq_mvfderiv, h_link, inner_mvfderiv_parametrization hf h_unit]
 
+/-- Isometry on link directions in the radius-one slice of the cone recovers the
+metric induced by the link map. No unit-length hypothesis is needed for this restriction. -/
+theorem inner_eq_inner_mvfderiv_of_cone
+    {x : M} (hf : MDifferentiableAt I 𝓘(ℝ, F) f x)
+    (hcone : ∀ v w : TangentSpace I x,
+      g.cone.inner (⟨1, by simp⟩, x)
+          ((tangentSpaceProdEquiv _).symm (0, v))
+          ((tangentSpaceProdEquiv _).symm (0, w)) =
+        ⟪mvfderiv (𝓘(ℝ).prod I) (parametrization f) (⟨1, by simp⟩, x)
+            ((tangentSpaceProdEquiv _).symm (0, v)),
+          mvfderiv (𝓘(ℝ).prod I) (parametrization f) (⟨1, by simp⟩, x)
+            ((tangentSpaceProdEquiv _).symm (0, w))⟫_ℝ)
+    (v w : TangentSpace I x) :
+    g.inner x v w = ⟪mvfderiv I f x v, mvfderiv I f x w⟫_ℝ := by
+  simpa only [g.cone_inner_eq_mvfderiv, ContinuousLinearEquiv.apply_symm_apply,
+    mvfderiv_parametrization_link (p := (⟨1, by simp⟩, x)) hf, map_zero,
+    one_pow, one_mul, zero_mul, zero_add, one_smul] using hcone v w
+
 /-- The cone parametrization has injective derivative at each point where it induces
 the cone metric. -/
 theorem mfderiv_parametrization_injective

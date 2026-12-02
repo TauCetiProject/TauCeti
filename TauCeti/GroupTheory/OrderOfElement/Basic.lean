@@ -33,6 +33,10 @@ does nothing. In a group of order `N`, every `d`-th power is killed by the
 An element squaring to `1` only sees the parity of its exponent, so identities between products
 of powers of such elements reduce to congruences modulo `2` between the exponents.
 
+An element `x` of odd order `2 * r + 1` is the square of `x ^ (r + 1)`, so an element that is not a
+square has even order. In the unit group of a finite field this turns a quadratic nonresidue into
+an element of even multiplicative order.
+
 If conjugation by `s` raises an element `t` of finite order to a power `q`, then `q` is
 prime to the order of `t`, since conjugation preserves orders, and so `s` normalizes the cyclic
 subgroup `⟨t⟩`. This is the finite shadow of a relation `s t s⁻¹ = t ^ q`, such as the one between
@@ -84,6 +88,8 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
   additive counterpart.
 * `TauCeti.eq_one_of_pow_ordCompl_eq_one`, `TauCeti.eq_of_pow_ordCompl_eq`: an element `x` with
   `x ^ n = 1` is determined by its powers `x ^ ordCompl[ℓ] n` at the primes `ℓ ∣ n`.
+* `TauCeti.isSquare_of_odd_orderOf`, `TauCeti.even_orderOf_of_not_isSquare`, and their additive
+  counterparts: an element of odd order is a square, so a non-square has even order.
 * `TauCeti.exists_forall_pow_ne_of_not_isOfFinOrder`, and its additive counterpart: an element `H`
   of infinite order has `H ^ k ≠ a` for all large `k`.
 * `TauCeti.zpow_injOn_Ico_orderOf`, and its additive counterpart: integer exponents in
@@ -354,6 +360,23 @@ theorem mul_pow_eq_of_sq_eq_one {G : Type*} [CommMonoid G] {S u v w z : G}
     pow_eq_pow_of_modEq hBC hw, ← pow_one z, pow_eq_pow_of_modEq hB hz]
   simp only [mul_pow, pow_add]
   ac_rfl
+
+/-- **An element of odd order is a square.** If `x ^ (2 * r + 1) = 1`, then
+`x = (x ^ (r + 1)) ^ 2`. -/
+@[to_additive /-- An element of odd additive order is even: if `(2 * r + 1) • x = 0`, then
+`x = (r + 1) • x + (r + 1) • x`. -/]
+theorem isSquare_of_odd_orderOf {M : Type*} [Monoid M] {x : M} (hx : Odd (orderOf x)) :
+    IsSquare x := by
+  obtain ⟨m, hm⟩ := exists_pow_eq_pow_two_mul (pow_orderOf_eq_one x) hx 1
+  rw [pow_one, pow_mul', sq] at hm
+  exact ⟨x ^ m, hm⟩
+
+/-- **A non-square has even order.** The order is `0`, which is even, when the element has
+infinite order. -/
+@[to_additive /-- An element that is not even has even additive order. -/]
+theorem even_orderOf_of_not_isSquare {M : Type*} [Monoid M] {x : M} (hx : ¬IsSquare x) :
+    Even (orderOf x) :=
+  Nat.not_odd_iff_even.1 fun h ↦ hx (isSquare_of_odd_orderOf h)
 
 /-- An element of infinite order has `H ^ k ≠ a` for all large `k`: the equation `H ^ k = a` holds
 for at most one `k`. -/

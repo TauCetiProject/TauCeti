@@ -138,12 +138,8 @@ theorem degree_pullback {L : Type u} [Field L] [Algebra K L] (a : LineBundleClas
         (LineBundleClass.pullback (Limits.pullback.fst q _) a) =
       F.degree K a := by
   -- The source curve of the base change is the fibre product `C ×_K L`.
-  have H : IsPullback (Limits.pullback.fst F.curve.toBase _)
-      ((F.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).curve.total ↘ Spec (.of L))
-      (F.curve.total ↘ Spec (.of K)) (Spec.map (CommRingCat.ofHom (algebraMap K L))) :=
-    IsPullback.of_hasPullback _ _
-  rw [degree_def, degree_def,
-    ← LineBundleClass.eulerDegree_pullback (Y := (F.pullback _).curve.total) H,
+  rw [degree_def, degree_def, ← LineBundleClass.eulerDegree_pullback
+    (Y := (F.pullback _).curve.total) (F.curve.isPullback_pullback_scalarMap L),
     LineBundleClass.pullback_comp, pullback_map_fst]
   exact congrArg _ (LineBundleClass.pullback_comp _ _ a).symm
 

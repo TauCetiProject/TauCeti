@@ -527,11 +527,10 @@ private theorem adjointEnergy_le_add {J : ℝ × ℝ → V → V →L[ℝ] V} {w
         sobolevDensity (covectorPullback (positiveEndChart q) J w (fun z ↦ (1 - f z) • η z)) ζ :=
     fun q _ ↦ hpb q ▸ setIntegral_sobolevDensity_add_le (measurableSet_Ioi.prod measurableSet_Icc)
       (fun ζ _ ↦ (hC _ h₁ h₁S q).differentiable one_ne_zero ζ)
-      (fun ζ _ ↦ (hC _ h₂ h₂S q).differentiable one_ne_zero ζ)
       (hI _ h₁ h₁c h₁S q) (hI _ h₂ h₂c h₂S q)
   have hcore := setIntegral_sobolevDensity_add_le
     (isCompact_preimage_truncation T).isClosed.measurableSet
-    (fun z _ ↦ h₁.differentiable one_ne_zero z) (fun z _ ↦ h₂.differentiable one_ne_zero z)
+    (fun z _ ↦ h₁.differentiable one_ne_zero z)
     (hK _ h₁) (hK _ h₂)
   rw [← hsum] at hcore
   have := add_le_add (Finset.sum_le_sum hends) hcore
