@@ -202,6 +202,13 @@ theorem isCycleOn_swap_fiber {α β : Type*} [DecidableEq α] [Subsingleton β] 
   ext p
   rcases hα p with rfl | rfl <;> simp [Subsingleton.elim (f _) i]
 
+/-- A permutation any two of whose points lie in the same cycle is one cycle on every fibre of a
+map to a subsingleton. -/
+theorem isCycleOn_fiber_of_forall_sameCycle {α β : Type*} [Subsingleton β]
+    {σ : Equiv.Perm α} (h : ∀ x y, σ.SameCycle x y) (f : α → β) (i : β) :
+    σ.IsCycleOn {p | f p = i} :=
+  ⟨σ.bijOn fun p => by simp [Subsingleton.elim (f _) (f p)], fun x _ y _ => h x y⟩
+
 end TauCeti
 
 namespace Equiv.Perm
