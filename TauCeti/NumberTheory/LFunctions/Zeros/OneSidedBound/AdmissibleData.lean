@@ -179,7 +179,7 @@ private theorem eventually_exists_admissible_levels (P : Parameters) {ε : ℝ} 
     ∀ᶠ x : ℕ in atTop, ∀ (s m x₁ b : ℕ) (B : Finset (ZMod (P.q₁ s))ˣ),
       P.q₁ s ≤ x ^ 12 → P.q₂ s ≤ x ^ (33 * (P.q₀ * P.d)) → x ≤ x₁ →
       2 ≤ m → (m : ℝ) ≤ 2 * √(x : ℝ) → exp ((x : ℝ) ^ ε) ≤ b →
-      log (b : ℝ) ≤ (x : ℝ) ^ ε + 1 →
+      log (b : ℝ) ≤ (x : ℝ) ^ ε + 1 → log (b : ℝ) ^ (100 : ℕ) ≤ x →
       ∃ p₀ p₁ N : ℕ, ∃ πM : 𝓞 P.baseField, ∃ πN : 𝓞 (P.hostField s),
         p₀ ≠ p₁ ∧ p₀.Prime ∧ p₁.Prime ∧ N.Prime ∧
         p₀ ≡ 1 [MOD P.q₂ s ^ 2] ∧ p₁ ≡ 1 [MOD P.q₂ s ^ 2] ∧ N ≡ 1 [MOD P.q₂ s ^ 2] ∧
@@ -190,27 +190,28 @@ private theorem eventually_exists_admissible_levels (P : Parameters) {ε : ℝ} 
           (𝔼 v : (ZMod (P.q₁ s))ˣ, log (if v ∈ B then b else x * b / x₁ : ℕ))
           ((p₀ : ℝ) * p₁) (rootDiscr (P.hostField s)) (log b)
         log (N : ℝ) ∈ Icc U (U + √(log b)) := by
-  obtain ⟨A, hA⟩ := exists_nat_ge ((66 : ℝ) * P.q₀ * P.d / (ε / 6))
-  have hA' : (66 : ℝ) * P.q₀ * P.d ≤ (ε / 6) * A := by
-    simpa only [mul_comm (ε / 6)] using (div_le_iff₀ (by positivity : 0 < ε / 6)).mp hA
+  obtain ⟨A, hbounds⟩ := eventually_level_prime_window_bounds (33 * (P.q₀ * P.d)) hε
   have hWtop := (tendsto_rpow_atTop (by positivity : 0 < ε / 6)).comp tendsto_natCast_atTop_atTop
   have hEtop := (tendsto_exp_atTop.comp (tendsto_rpow_atTop hε)).comp
     (tendsto_natCast_atTop_atTop (R := ℝ))
   filter_upwards [P.eventually_rootDiscr_mem_Icc_cutoff hε,
     P.eventually_exists_prime_log_mem_Icc_modEq_one hε 7,
-    P.eventually_exists_prime_log_mem_Icc_modEq_one hε (A + 7),
-    P.eventually_level_prime_window_bounds hA', hEtop.eventually_ge_atTop (2 * π),
-    hWtop.eventually (eventually_log_window_bounds 0),
+    P.eventually_exists_prime_log_mem_Icc_modEq_one hε A,
+    hbounds, hEtop.eventually_ge_atTop (2 * π), hWtop.eventually (eventually_log_window_bounds 0),
     hWtop.eventually (eventually_exists_auxiliary_prime_pair_norm P.baseField)] with
-    x hdisc hwin₀ hwin₁ hwidth hbπ hroom hpair s m x₁ b B hq₁ hq₂ hxx₁ hm hm' hb hb'
+    x hdisc hwin₀ hwin₁ hbounds hbπ hroom hpair s m x₁ b B hq₁ hq₂ hxx₁ hm hm' hb hb' hlogpow
   let W := (x : ℝ) ^ (ε / 6)
   have hW₆ : W ^ 6 = (x : ℝ) ^ ε := by
     rw [← rpow_mul_natCast (Nat.cast_nonneg x)]
     congr 1
     norm_num
-  have hlo : W ^ 6 ≤ log b := hW₆.trans_le ((le_log_iff_exp_le ((exp_pos _).trans_le hb)).2 hb)
+  have hlog : (x : ℝ) ^ ε ≤ log b := (le_log_iff_exp_le ((exp_pos _).trans_le hb)).2 hb
+  have hlo : W ^ 6 ≤ log b := hW₆.trans_le hlog
   have hhi : log b ≤ W ^ 6 + 1 := hW₆ ▸ hb'
   have ⟨hW, _, _, hend⟩ := hroom _ hlo hhi
+  have hL : 1 ≤ log b := (one_le_pow₀ hW).trans hlo
+  have hL₂ : log (b : ℝ) ^ 2 ≤ x := (pow_le_pow_right₀ hL (by decide : 2 ≤ 100)).trans hlogpow
+  obtain ⟨_, _, hw, _, hcap⟩ := hbounds hq₂ hm' hlog hL₂
   have hQ := (P.q₁_mul_d_dvd_q₂ s).trans (dvd_pow_self _ two_ne_zero)
   have hdQ := (dvd_mul_left P.d (P.q₁ s)).trans hQ
   have h₄ := (by decide : 4 ∣ 1680).trans (P.dvd_q₀.trans (P.q₀_dvd_q₁ s))
@@ -221,7 +222,10 @@ private theorem eventually_exists_admissible_levels (P : Parameters) {ε : ℝ} 
     ⟨by exact_mod_cast hp.1, by exact_mod_cast hp.2⟩
   have hU := logLevelMin_twoCutoff_weights_mem_Icc Finset.univ B hm hxx₁
     (hbπ.trans hb) (hdisc s b hq₁ hb) (hcast hpI) (hcast hqI)
-  obtain ⟨hU', hw, _⟩ := hwidth s m (log b) _ hq₂ (by omega) hm' hlo hhi hU.1 hU.2
+  have hm₁ : (1 : ℝ) ≤ m := by exact_mod_cast (by omega : 1 ≤ m)
+  have hWle : W ≤ W ^ 6 := by simpa using pow_le_pow_right₀ hW (by decide : 1 ≤ 6)
+  have hstart := hWle.trans (hlo.trans (le_mul_of_one_le_left (zero_le_one.trans hL) hm₁))
+  have hU' := And.intro (hstart.trans hU.1) (hU.2.trans hcap)
   have h₄Q := h₄.trans ((dvd_mul_right (P.q₁ s) P.d).trans hQ)
   obtain ⟨N, hN, hNQ, hNI, w, hwN⟩ := ThetaLift.exists_prime_log_mem_Icc_mul_complexConj_eq
     (P.isPrimitiveRoot_hostRoot s) (P.q₁_pos s) h₄ h₄Q hU' hw fun U hU ↦
@@ -250,7 +254,7 @@ theorem eventually_exists_admissible_data (P : Parameters) (vacuumBound : ℝ≥
   have hm'' : ((2 ^ e : ℕ) : ℝ) ≤ 2 * √(x : ℝ) := by simpa using hm'.le
   have hxx₁' := (Nat.le_self_pow (by decide : (10 ^ 6 : ℕ) ≠ 0) x).trans hxx₁
   obtain ⟨p₀, p₁, N, z, w, hpq, hp, hq, hN, hpQ, hqQ, hNQ, hpI, hqI, hz, hw, hNI⟩ :=
-    hx (22 * e) (2 ^ e) x₁ b B hq₁ hq₂ hxx₁' hm₂ hm'' hb.1.2.le hlogb'
+    hx (22 * e) (2 ^ e) x₁ b B hq₁ hq₂ hxx₁' hm₂ hm'' hb.1.2.le hlogb' hlogbpow
   exact ⟨{
     x₁ := x₁, b := b, e := e, e' := e', bPlaces := B, p₀ := p₀, p₁ := p₁, N := N,
     πM := z, πN := w, x_pos := hxpos, x₁_pos := hx₁pos, b_pos := hbpos, constant_le := hC,
