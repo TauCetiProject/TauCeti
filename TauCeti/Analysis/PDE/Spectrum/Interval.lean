@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 public import TauCeti.Analysis.PDE.ClassicalSolution
 public import TauCeti.Analysis.PDE.IntervalDomain
 public import TauCeti.Analysis.PDE.Spectrum.Basic
+public import TauCeti.Analysis.PDE.Spectrum.MinMax
 public import TauCeti.Analysis.PDE.Spectrum.Operator.Mixed
 public import TauCeti.Analysis.Sobolev.W1p.BoundaryPart
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
@@ -97,7 +98,10 @@ completeness of the sine system. Normalized instead in `H¹₀(a, b)`, whose inn
 eigenfunctions form an orthonormal basis of `H¹₀(a, b)`: an element orthogonal to all of them in
 `H¹₀(a, b)` is orthogonal to all of them in `L²(a, b)`, by the eigenvalue equation. Comparing the
 two Parseval identities expresses the Dirichlet energy in sine coefficients, and characterizes
-`H¹₀(a, b)` inside `L²(a, b)` by the summability of `κₖ ⟪eₖ, f⟫²`, `κₖ` the eigenvalues.
+`H¹₀(a, b)` inside `L²(a, b)` by the summability of `κₖ ⟪eₖ, f⟫²`, `κₖ` the eigenvalues. Since
+`κₖ = ((k + 1) π / (b - a))²` increases with `k`, the Courant–Fischer min–max principle
+(`TauCeti.PDE.dirichletEigenvalue_eq_of_hilbertBasis`) identifies `κₖ` with the `k`-th min–max
+Dirichlet eigenvalue `λₖ(a, b)`.
 
 ## Main declarations
 
@@ -117,6 +121,8 @@ two Parseval identities expresses the Dirichlet energy in sine coefficients, and
 * `TauCeti.PDE.isLeast_isDirichletEigenvalue_laplacian_intervalDomain` and
   `TauCeti.PDE.firstDirichletEigenvalue_laplacian_intervalDomain`: the first Dirichlet
   eigenvalue is `(π / (b - a))²`.
+* `TauCeti.PDE.dirichletEigenvalue_laplacian_intervalDomain`: the `k`-th min–max Dirichlet
+  eigenvalue is `((k + 1) π / (b - a))²`.
 * `TauCeti.PDE.isGreatest_mul_norm_value_sq_le_energyFormH1_intervalDomain`: the sharp Poincaré
   inequality on `H¹₀(a, b)`, with constant `(π / (b - a))²`.
 * `TauCeti.W1p.norm_value_le_div_pi_mul_norm_gradient_of_mem_w1p0Submodule`: the same inequality,
@@ -1209,6 +1215,21 @@ theorem exists_value_eq_sineHilbertBasis (hab : a < b) (k : ℕ) :
       W1p.value_smul, real_inner_smul_left, real_inner_smul_left,
       inner_gradient_sineEigenfunction hab k v]
     ring
+
+/-- **The Dirichlet eigenvalues of `-Δ` on an interval, listed by min–max.** On `(a, b)` the
+`k`-th Dirichlet eigenvalue `λₖ` of `TauCeti.PDE.dirichletEigenvalue`, counted from `k = 0` with
+multiplicity, is `((k + 1) π / (b - a))²`. -/
+theorem dirichletEigenvalue_laplacian_intervalDomain (hab : a < b) (k : ℕ) :
+    dirichletEigenvalue volume (intervalDomain a b) (fun _ => 1) 0 0 k =
+      (((k : ℝ) + 1) * π / (b - a)) ^ 2 := by
+  obtain ⟨hcoeff, -⟩ := exists_isCoercive_laplacian_of_isBounded (n := 0)
+    (isBounded_intervalDomain (a := a) (b := b))
+  choose u hu heq using exists_value_eq_sineHilbertBasis hab
+  refine dirichletEigenvalue_eq_of_hilbertBasis hcoeff
+    (fun _ _ => energyFormH1_one_zero_zero_comm _ _) (fun v => ?_) (sineHilbertBasis hab)
+    (fun i j hij => by have := sub_pos.2 hab; gcongr) hu heq k
+  rw [energyFormH1_one_zero_zero_eq_inner]
+  exact real_inner_self_nonneg
 
 /-- The `H¹₀(a, b)` inner product of a sine eigenfunction with `v` is `1 + κ` times their `L²`
 inner product, `κ` the eigenvalue. -/
