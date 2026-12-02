@@ -16,32 +16,32 @@ import TauCeti.RingTheory.Perfect.Basic
 
 Let `A` be a commutative ring, `I` an ideal of `A`, and `φ : ∀ i, A →+* B i` a family of ring
 homomorphisms. For any family of `S`-submodules `κ i` of an `S`-module `X`, the *near-zero
-submodule* `TauCeti.nearZeros I φ κ` consists of those `x : X` for which there exists `a ∈ I`
+submodule* `Ideal.nearZeros I φ κ` consists of those `x : X` for which there exists `a ∈ I`
 such that `x ∈ κ i` whenever `φ i (1 - a)` is a unit. Geometrically, `φ i (1 - a)` being a unit
 means `Spec (B i)` lands in the basic open neighbourhood `D(1 - a)` of `V(I)` in `Spec A`. Closure
 under addition follows from `1 - (a + (1 - a) * b) = (1 - a) * (1 - b)`.
 
-When `κ i` is a family of radical ideals of a commutative semiring `R`, `TauCeti.nearZeros I φ κ`
+When `κ i` is a family of radical ideals of a commutative semiring `R`, `Ideal.nearZeros I φ κ`
 is again a radical ideal of `R`; if `R` is a perfect ring of exponential characteristic `p`, the
 quotient by this ideal is again perfect. By right exactness of tensor products, the kernel of right
 tensoring with the quotient map lands inside the near-zero submodule of the tensored kernels.
 
 ## Main definitions
 
-* `TauCeti.nearZeros`: the submodule of elements lying in `κ i` whenever `φ i (1 - a)` is a unit
+* `Ideal.nearZeros`: the submodule of elements lying in `κ i` whenever `φ i (1 - a)` is a unit
   for some `a ∈ I`.
 
 ## Main results
 
-* `TauCeti.mem_nearZeros`, `TauCeti.nearZeros_mono`, `TauCeti.iInf_le_nearZeros`,
-  `TauCeti.nearZeros_bot`, `TauCeti.restrictScalars_nearZeros`: membership, monotonicity, infimum
+* `Ideal.mem_nearZeros`, `Ideal.nearZeros_mono`, `Ideal.iInf_le_nearZeros`,
+  `Ideal.nearZeros_bot`, `Ideal.restrictScalars_nearZeros`: membership, monotonicity, infimum
   bound, value at `⊥`, and scalar restriction for `nearZeros`.
-* `TauCeti.nearZeros_le_of_le_ker`: if `I ≤ RingHom.ker (φ i)`, then `nearZeros I φ κ ≤ κ i`.
-* `TauCeti.isRadical_nearZeros`: if every ideal `κ i` is radical, then `nearZeros I φ κ` is
+* `Ideal.nearZeros_le_of_le_ker`: if `I ≤ RingHom.ker (φ i)`, then `nearZeros I φ κ ≤ κ i`.
+* `Ideal.isRadical_nearZeros`: if every ideal `κ i` is radical, then `nearZeros I φ κ` is
   radical.
-* `TauCeti.perfectRing_quotient_nearZeros`: the quotient of a perfect ring of exponential
+* `Ideal.perfectRing_quotient_nearZeros`: the quotient of a perfect ring of exponential
   characteristic `p` by `nearZeros I φ κ` is perfect when every `κ i` is radical.
-* `TauCeti.ker_rTensor_mkQ_nearZeros_le`, `TauCeti.ker_rTensor_mkₐ_nearZeros_le`: compatibility
+* `Ideal.ker_rTensor_mkQ_nearZeros_le`, `Ideal.ker_rTensor_mkₐ_nearZeros_le`: compatibility
   of near-zero kernels with right tensoring.
 
 ## Provenance
@@ -55,7 +55,7 @@ Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
 
 public section
 
-namespace TauCeti
+namespace Ideal
 
 variable {A : Type*} [CommRing A] {ι : Sort*} {B : ι → Type*} [∀ i, Semiring (B i)]
 
@@ -122,7 +122,7 @@ theorem restrictScalars_nearZeros (R : Type*) [Semiring R] [Module R X] [SMul R 
 
 end Basic
 
-section Ideal
+section Radical
 
 /-- If every ideal `κ i` is radical, then the near-zero ideal `nearZeros I φ κ` is radical. -/
 theorem isRadical_nearZeros {R : Type*} [CommSemiring R]
@@ -139,7 +139,7 @@ theorem perfectRing_quotient_nearZeros {R : Type*} [CommRing R] (p : ℕ) [ExpCh
     PerfectRing (R ⧸ nearZeros I φ κ) p :=
   (isRadical_nearZeros I φ hκ).perfectRing_quotient p
 
-end Ideal
+end Radical
 
 section TensorProduct
 
@@ -190,4 +190,4 @@ theorem ker_rTensor_mkₐ_nearZeros_le {R M : Type*} [CommRing R] [Algebra k R]
 
 end TensorProduct
 
-end TauCeti
+end Ideal
