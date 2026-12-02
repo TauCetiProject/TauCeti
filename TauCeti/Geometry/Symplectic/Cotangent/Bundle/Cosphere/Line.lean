@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Cogeodesic
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Hamilton
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import TauCeti.Geometry.Contact.Flat
 import TauCeti.Geometry.Manifold.Flow.Diffeomorph
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
@@ -45,9 +44,11 @@ its two contact forms, their Reeb fields and the Reeb flow of `α_g`, in the glo
   (`TauCeti.CotangentBundle.lineDiffeomorph_coe_flowOf_reebVectorField_cosphereBundle_real`).
 
 The Reeb statements specialize the identification of the Reeb field of `λ|S*M` with the cogeodesic
-field (`TauCeti.CotangentBundle.mfderiv_coe_reebVectorField_cosphereBundle`). The Reeb flow is
-found by lifting the explicit cogeodesic trajectories, which stay in `S*ℝ`, through the smooth
-embedding of `S*ℝ` into `T*ℝ` (`IsMIntegralCurve.of_comp_of_injective_mfderiv`).
+field (`TauCeti.CotangentBundle.mfderiv_coe_reebVectorField_cosphereBundle`). Completeness of the
+Reeb flow is found by lifting the explicit cogeodesic trajectories, which stay in `S*ℝ`, through
+the smooth embedding of `S*ℝ` into `T*ℝ` (`IsMIntegralCurve.of_comp_of_injective_mfderiv`); the
+Reeb flow is then the cogeodesic flow
+(`TauCeti.CotangentBundle.coe_flowOf_reebVectorField_cosphereBundle`).
 
 ## References
 
@@ -247,9 +248,7 @@ private theorem exists_isMIntegralCurve_reebVectorField_cosphereBundle_real
       IsMIntegralCurve γ ((SmoothForm.mpullback
         (Subtype.val : cosphereBundle 𝓘(ℝ) ℝ → CotangentBundle 𝓘(ℝ) ℝ)
         (isSmoothEmbedding_coe_cosphereBundle (I := 𝓘(ℝ)) (M := ℝ)).contMDiff
-        (liouvilleForm 𝓘(ℝ) ℝ)).reebVectorField) ∧
-      ∀ t, lineDiffeomorph ℝ (γ t).val =
-        (z.val.proj + t * z.val.snd (1 : ℝ), z.val.snd (1 : ℝ)) := by
+        (liouvilleForm 𝓘(ℝ) ℝ)).reebVectorField) := by
   set δ := fun t ↦ (lineDiffeomorph ℝ).symm (z.val.proj + t * z.val.snd (1 : ℝ), z.val.snd (1 : ℝ))
   have hδ (t : ℝ) :
       lineDiffeomorph ℝ (δ t) = (z.val.proj + t * z.val.snd (1 : ℝ), z.val.snd (1 : ℝ)) :=
@@ -264,7 +263,7 @@ private theorem exists_isMIntegralCurve_reebVectorField_cosphereBundle_real
     rw [isSmoothEmbedding_coe_cosphereBundle.contMDiff_iff_comp]
     exact (lineDiffeomorph ℝ).symm.contMDiff.comp
       ((contDiff_const.add (contDiff_id.mul contDiff_const)).prodMk contDiff_const).contMDiff
-  refine ⟨γ, Subtype.ext ((lineDiffeomorph ℝ).injective (by simp [γ, hδ])), ?_, hδ⟩
+  refine ⟨γ, Subtype.ext ((lineDiffeomorph ℝ).injective (by simp [γ, hδ])), ?_⟩
   exact IsMIntegralCurve.of_comp_of_injective_mfderiv (hγ.mdifferentiable (by simp))
     (fun _ ↦ isSmoothEmbedding_coe_cosphereBundle.isImmersion.mfderiv_injective (by simp) _)
     (fun _ ↦ mfderiv_coe_reebVectorField_cosphereBundle _)
@@ -276,9 +275,8 @@ theorem isCompleteVectorField_reebVectorField_cosphereBundle_real :
       (Subtype.val : cosphereBundle 𝓘(ℝ) ℝ → CotangentBundle 𝓘(ℝ) ℝ)
       (isSmoothEmbedding_coe_cosphereBundle (I := 𝓘(ℝ)) (M := ℝ)).contMDiff
       (liouvilleForm 𝓘(ℝ) ℝ)).reebVectorField) :=
-  isCompleteVectorField_of_forall_exists_isMIntegralCurve fun z ↦
-    let ⟨γ, h0, hγ, _⟩ := exists_isMIntegralCurve_reebVectorField_cosphereBundle_real z
-    ⟨γ, h0, hγ⟩
+  isCompleteVectorField_of_forall_exists_isMIntegralCurve
+    exists_isMIntegralCurve_reebVectorField_cosphereBundle_real
 
 /-- **The Reeb flow of `λ|S*ℝ` is the cogeodesic flow.** In the coordinates `(q, p 1)`, the Reeb
 flow of the contact form `λ|S*ℝ` moves a point `(q, p)` of the unit cosphere bundle, where
@@ -290,12 +288,8 @@ theorem lineDiffeomorph_coe_flowOf_reebVectorField_cosphereBundle_real (t : ℝ)
       (isSmoothEmbedding_coe_cosphereBundle (I := 𝓘(ℝ)) (M := ℝ)).contMDiff
       (liouvilleForm 𝓘(ℝ) ℝ)).reebVectorField) t z).val =
       (z.val.proj + t * z.val.snd (1 : ℝ), z.val.snd (1 : ℝ)) := by
-  obtain ⟨γ, h0, hγ, hγt⟩ := exists_isMIntegralCurve_reebVectorField_cosphereBundle_real z
-  have h := flowOf_eq_of_isMIntegralCurve
-    (isContactForm_mpullback_liouvilleForm_cosphereBundle.contMDiff_reebVectorField.of_le
-      (by simp)) hγ t
-  rw [h0] at h
-  rw [h]
-  exact hγt t
+  rw [coe_flowOf_reebVectorField_cosphereBundle
+      (isCompleteVectorField_reebVectorField_cosphereBundle_real.mem_flowDomain _ _),
+    lineDiffeomorph_flowOf_kineticEnergy_real]
 
 end TauCeti.CotangentBundle
