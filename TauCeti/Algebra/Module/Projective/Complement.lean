@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.Projection
+public import Mathlib.RingTheory.LocalRing.Module
 
 /-!
 # Complements of submodules of projective modules
@@ -18,7 +19,8 @@ complemented by its kernel, is projective. So is the quotient by a complemented 
 isomorphic to the complement. Conversely, the kernel of a surjection onto a projective module has a
 complement, the image of a section. Hence a linear map into a projective module with projective
 cokernel has complemented range and kernel, and every linear map out of a submodule with projective
-quotient extends to the ambient module.
+quotient extends to the ambient module. Over a local ring a complement in a finite projective
+module is free, so a complemented submodule of full rank is the whole module.
 
 ## Main results
 
@@ -116,3 +118,25 @@ theorem Submodule.dualRestrict_surjective_of_projective_quotient {R M : Type*} [
   obtain ⟨φ, hφ⟩ := LinearMap.surjective_comp_subtype_of_projective_quotient (N := R) (W := W) ψ
   exact ⟨φ, LinearMap.ext fun x ↦ by
     rw [Submodule.dualRestrict_apply, ← hφ, LinearMap.comp_apply, Submodule.subtype_apply]⟩
+
+/-- **A complemented submodule of full rank is everything**, over a local ring: if `T` has a
+complement `T'` in a finite projective module `M` and `T` has the rank of `M`, then `T = M`. Both
+`T` and `T'` are finite projective, hence free, and `T'` has rank zero. Without the complement
+this fails: over a discrete valuation ring with uniformizer `ϖ`, the submodule `ϖ M` has the rank
+of `M`. -/
+theorem Submodule.eq_top_of_isCompl_of_finrank_eq {R M : Type*} [CommRing R] [IsLocalRing R]
+    [AddCommGroup M] [Module R M] [Module.Projective R M] [Module.Finite R M]
+    {T T' : Submodule R M} (hcompl : IsCompl T T') (h : Module.finrank R T = Module.finrank R M) :
+    T = ⊤ := by
+  have := Module.Projective.of_isCompl hcompl
+  have := Module.Projective.of_isCompl hcompl.symm
+  have : Module.Finite R T := .equiv (T'.quotientEquivOfIsCompl T hcompl.symm)
+  have : Module.Finite R T' := .equiv (T.quotientEquivOfIsCompl T' hcompl)
+  have := Module.free_of_flat_of_isLocalRing (R := R) (P := T)
+  have := Module.free_of_flat_of_isLocalRing (R := R) (P := T')
+  have hT' : Module.finrank R T' = 0 := by
+    have := (Submodule.prodEquivOfIsCompl T T' hcompl).finrank_eq
+    rw [Module.finrank_prod] at this
+    omega
+  rw [Module.finrank_eq_zero_iff_of_free] at hT'
+  exact eq_top_of_isCompl_bot (T'.eq_bot_of_subsingleton ▸ hcompl)

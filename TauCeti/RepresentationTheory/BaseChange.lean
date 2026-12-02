@@ -99,6 +99,8 @@ to torsion modules and do not require the coefficient algebra to be flat.
   `Representation.intertwiningDefectAt` commutes with scalar extension.
 * `Representation.intertwiningMapBaseChangeEquiv`: flat scalar extension of commutative rings
   commutes with intertwiner spaces for finite monoids and finite free source modules.
+* `Representation.baseChangeLinHomEquiv`: for a finite projective source, scalar extension of the
+  representation `linHom ρ σ` on `Hom(V, W)` is `linHom` of the scalar extensions.
 * `Representation.IntertwiningMap.baseChange`: base change transports an intertwining map.
 * `Representation.IntertwiningMap.coe_equivLinearMapAsModule_baseChange`: the module map of a
   base-changed intertwining map `f` is `A ⊗ f`.
@@ -762,6 +764,42 @@ theorem intertwiningMapBaseChangeEquiv_symm_baseChange
 end Representation
 
 end Intertwiner
+
+section LinHom
+
+open TensorProduct
+
+variable {K : Type*} {L : Type*} [CommRing K] [CommRing L] [Algebra K L]
+variable {G : Type*} [Group G]
+variable {V : Type*} [AddCommGroup V] [Module K V]
+variable {W : Type*} [AddCommGroup W] [Module K W]
+
+namespace Representation
+
+/-- **Scalar extension commutes with the representation on `Hom`.** For `V` finite projective, the
+identification `L ⊗_K Hom_K(V, W) ≃ Hom_L(L ⊗_K V, L ⊗_K W)` intertwines the scalar extension of
+`linHom ρ σ` with `linHom` of the scalar extensions. -/
+noncomputable def baseChangeLinHomEquiv [Module.Projective K V] [Module.Finite K V]
+    (ρ : Representation K G V) (σ : Representation K G W) :
+    (baseChange L (linHom ρ σ)).Equiv (linHom (baseChange L ρ) (baseChange L σ)) :=
+  .mk (LinearMap.isBaseChange_baseChangeHom K L V W).equiv fun g ↦ LinearMap.ext fun x ↦ by
+    induction x with
+    | add x y hx hy => simp only [LinearMap.comp_apply, map_add] at hx hy ⊢; rw [hx, hy]
+    | tmul a f =>
+      ext v
+      simp [IsBaseChange.equiv_tmul, linHom_apply, LinearMap.baseChange_comp]
+
+/-- `Representation.baseChangeLinHomEquiv` sends `a ⊗ f` to `a` times the scalar extension of
+`f`. -/
+@[simp]
+theorem baseChangeLinHomEquiv_tmul [Module.Projective K V] [Module.Finite K V]
+    (ρ : Representation K G V) (σ : Representation K G W) (a : L) (f : V →ₗ[K] W) :
+    baseChangeLinHomEquiv ρ σ (a ⊗ₜ f) = a • f.baseChange L := by
+  simp [baseChangeLinHomEquiv, IsBaseChange.equiv_tmul]
+
+end Representation
+
+end LinHom
 
 namespace TauCeti
 
