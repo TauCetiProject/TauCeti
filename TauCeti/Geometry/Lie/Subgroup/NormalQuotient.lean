@@ -155,6 +155,14 @@ theorem quotientLiftSmoothHom_mk [N.Normal] (hN : IsClosed (N : Set G))
     quotientLiftSmoothHom hN φ hφ (g : G ⧸ N) = φ g :=
   (rfl)
 
+/-- The descended smooth homomorphism is `QuotientGroup.lift` as a monoid homomorphism. -/
+@[simp]
+theorem toMonoidHom_quotientLiftSmoothHom [N.Normal] (hN : IsClosed (N : Set G))
+    (φ : ContMDiffMonoidMorphism I I' ∞ G G') (hφ : N ≤ φ.toMonoidHom.ker) :
+    letI := quotientChartedSpaceOfIsClosed I hN
+    (quotientLiftSmoothHom hN φ hφ).toMonoidHom = QuotientGroup.lift N φ.toMonoidHom hφ :=
+  (rfl)
+
 /-- The descended homomorphism composed with the projection onto `G ⧸ N` is `φ`. -/
 @[simp]
 theorem quotientLiftSmoothHom_comp_quotientMkSmoothHom [N.Normal] (hN : IsClosed (N : Set G))
@@ -172,12 +180,8 @@ theorem injective_quotientLiftSmoothHom [N.Normal] (hN : IsClosed (N : Set G))
     letI := quotientChartedSpaceOfIsClosed I hN
     Injective (quotientLiftSmoothHom hN φ hφ.ge) := by
   let _ := quotientChartedSpaceOfIsClosed I hN
-  intro x y h
-  obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
-  obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective y
-  rw [quotientLiftSmoothHom_mk, quotientLiftSmoothHom_mk] at h
-  rw [QuotientGroup.eq, ← hφ, MonoidHom.mem_ker]
-  simp [h]
+  rw [← ContMDiffMonoidMorphism.coe_toMonoidHom, toMonoidHom_quotientLiftSmoothHom]
+  exact (QuotientGroup.injective_lift_iff _ _ _).2 hφ.symm
 
 /-- **Uniqueness of the descended homomorphism.** A smooth homomorphism `G ⧸ N → G'` that sends
 the class of every `g` to `φ g` is `Subgroup.quotientLiftSmoothHom`. -/
