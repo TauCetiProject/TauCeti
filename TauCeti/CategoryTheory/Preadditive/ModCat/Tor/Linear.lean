@@ -5,16 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.Abelian
+public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
+public import TauCeti.CategoryTheory.Abelian.LeftDerived.Balance
+public import TauCeti.CategoryTheory.Abelian.LeftDerived.Comp
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Linear
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Basic
 
-import Mathlib.Algebra.Category.Grp.Abelian
-import Mathlib.Algebra.Category.ModuleCat.Abelian
-import Mathlib.Algebra.Homology.ShortComplex.Ab
-import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
-import Mathlib.Algebra.Homology.ShortComplex.PreservesHomology
-import Mathlib.CategoryTheory.Abelian.Exact
-import TauCeti.CategoryTheory.Abelian.LeftDerived.Balance
+import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Projective
 
 /-!
@@ -30,6 +29,13 @@ module instead yields a naturally isomorphic bifunctor
 (`TauCeti.ModCat.linearTorIsoLinearTorRightFlip`), so `linearTor` can be computed from any
 projective resolution of the right module (`TauCeti.ModCat.linearTorIsoHomologyRight`).
 
+The `R`-scalar action on both `linearTor` and `linearTorRight` agrees with the action induced by
+`smulEnd R r` in either module variable (`linearTor_map_smulEnd_right`,
+`linearTor_map_smulEnd_left`, `linearTorForgetIso_hom_smul_right`,
+`linearTorForgetIso_hom_smul_left`, `linearTorRight_map_smulEnd_left`,
+`linearTorRight_map_smulEnd_right`). When `R` is commutative, both `linearTor` and
+`linearTorRight` are `R`-linear in both variables.
+
 ## References
 
 * B. Mitchell, *Rings with several objects*, Adv. Math. 8 (1972), §§6, 10–11.
@@ -41,6 +47,7 @@ public section
 noncomputable section
 
 open CategoryTheory Category Limits
+open CategoryTheory.AdditiveFunctor (smulEnd)
 
 universe u v w
 
@@ -49,18 +56,12 @@ namespace TauCeti.ModCat
 variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{w} C]
 variable (R : Type*) [Ring R] [Linear R C]
 
-private lemma exact_of_map_forget₂ {S : ShortComplex (ModuleCat.{w} R)}
-    (h : (S.map (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w})).Exact) : S.Exact := by
-  rw [ShortComplex.moduleCat_exact_iff]
-  rw [ShortComplex.ab_exact_iff] at h
-  exact h
-
 /-- Tensoring over an `R`-linear category with a projective right module preserves homology. -/
 instance preservesHomology_linearTensor_obj_of_projective (G : ModCat.{w} Cᵒᵖ) [Projective G] :
     ((linearTensor (C := C) R).obj G).PreservesHomology := by
   apply Functor.preservesHomology_of_map_exact
   intro S hS
-  apply exact_of_map_forget₂ R
+  refine (ShortComplex.exact_map_forget₂_iff (R := R) _).1 ?_
   have he : ((linearTensor (C := C) R).obj G) ⋙
       forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w} ≅ tensor.obj G :=
     (linearTensorForgetIso R).app G
@@ -71,7 +72,7 @@ instance preservesHomology_linearTensor_flip_obj_of_projective (F : ModCat.{w} C
     ((linearTensor (C := C) R).flip.obj F).PreservesHomology := by
   apply Functor.preservesHomology_of_map_exact
   intro S hS
-  apply exact_of_map_forget₂ R
+  refine (ShortComplex.exact_map_forget₂_iff (R := R) _).1 ?_
   have he : ((linearTensor (C := C) R).flip.obj F) ⋙
       forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w} ≅ tensor.flip.obj F :=
     NatIso.ofComponents (fun G ↦ ((linearTensorForgetIso R).app G).app F)
@@ -80,296 +81,290 @@ instance preservesHomology_linearTensor_flip_obj_of_projective (F : ModCat.{w} C
         simpa using h)
   exact ShortComplex.exact_of_iso (S.mapNatIso he).symm (hS.map (tensor.flip.obj F))
 
-private def leftDerivedLeft {A₁ A₂ D : Type*} [Category* A₁] [Category* A₂] [Category* D]
-    [Abelian A₂] [Abelian D] [EnoughProjectives A₂]
-    (B : A₁ ⥤ A₂ ⥤ D) [∀ X, (B.obj X).Additive] (n : ℕ) : A₁ ⥤ A₂ ⥤ D where
-  obj X := (B.obj X).leftDerived n
-  map f := NatTrans.leftDerived (B.map f) n
-
-private instance {A₁ A₂ D : Type*} [Category* A₁] [Category* A₂] [Category* D]
-    [Abelian A₁] [Abelian A₂] [Abelian D] [EnoughProjectives A₂]
-    (B : A₁ ⥤ A₂ ⥤ D) [B.Additive] [∀ X, (B.obj X).Additive] (n : ℕ) :
-    (leftDerivedLeft B n).Additive where
-  map_add {X Y} f g := by
-    apply NatTrans.ext
-    funext Z
-    exact NatTrans.congr_app
-      (by rw [Functor.map_add, NatTrans.leftDerived_add] :
-        NatTrans.leftDerived (B.map (f + g)) n =
-          NatTrans.leftDerived (B.map f) n + NatTrans.leftDerived (B.map g) n) Z
-
-private def leftDerivedBalanceNatIso {A₁ A₂ D : Type*} [Category* A₁] [Category* A₂] [Category* D]
-    [Abelian A₁] [Abelian A₂] [Abelian D] [EnoughProjectives A₁] [EnoughProjectives A₂]
-    (B : A₁ ⥤ A₂ ⥤ D) [∀ X, (B.obj X).Additive] [∀ Y, (B.flip.obj Y).Additive]
-    (h₁ : ∀ Y [Projective Y], (B.flip.obj Y).PreservesHomology)
-    (h₂ : ∀ X [Projective X], (B.obj X).PreservesHomology) (n : ℕ) :
-    leftDerivedLeft B n ≅ (leftDerivedLeft B.flip n).flip := by
-  let e (X : A₁) (Y : A₂) :
-      ((leftDerivedLeft B n).obj X).obj Y ≅ ((leftDerivedLeft B.flip n).obj Y).obj X :=
-    ProjectiveResolution.leftDerivedBalanceIso B
-      (projectiveResolution X) (projectiveResolution Y) n h₁ h₂
-  refine NatIso.ofComponents (fun X ↦ NatIso.ofComponents (e X) ?_) ?_
-  · intro Y Y' g
-    have h := ProjectiveResolution.leftDerivedBalanceIso_hom_naturality B
-      (projectiveResolution X) (projectiveResolution Y) n h₁ h₂
-      (projectiveResolution X) (projectiveResolution Y') (𝟙 X) g
-    rw [B.map_id, NatTrans.leftDerived_id, NatTrans.id_app, id_comp,
-      ((B.flip.obj Y').leftDerived n).map_id, comp_id] at h
-    exact h
-  · intro X X' f
-    apply NatTrans.ext
-    funext Y
-    have h := ProjectiveResolution.leftDerivedBalanceIso_hom_naturality B
-      (projectiveResolution X) (projectiveResolution Y) n h₁ h₂
-      (projectiveResolution X') (projectiveResolution Y) f (𝟙 Y)
-    rw [((B.obj X').leftDerived n).map_id, id_comp, B.flip.map_id, NatTrans.leftDerived_id,
-      NatTrans.id_app, id_comp] at h
-    exact h
-
-private def isoHomologyRightOfBalance {A₁ A₂ D : Type*}
-    [Category* A₁] [Category* A₂] [Category* D]
-    [Abelian A₁] [Abelian D] [EnoughProjectives A₁]
-    (B : A₁ ⥤ A₂ ⥤ D) [∀ Y, (B.flip.obj Y).Additive]
-    {L : A₁ ⥤ A₂ ⥤ D} {n : ℕ} (e : L ≅ (leftDerivedLeft B.flip n).flip)
-    {X : A₁} (P : ProjectiveResolution X) (Y : A₂) :
-    (L.obj X).obj Y ≅
-      (((B.flip.obj Y).mapHomologicalComplex (.down ℕ)).obj P.complex).homology n :=
-  (e.app X).app Y ≪≫ P.isoLeftDerivedObj (B.flip.obj Y) n
-
-private lemma isoHomologyRightOfBalance_hom_naturality_left {A₁ A₂ D : Type*}
-    [Category* A₁] [Category* A₂] [Category* D]
-    [Abelian A₁] [Abelian D] [EnoughProjectives A₁]
-    (B : A₁ ⥤ A₂ ⥤ D) [∀ Y, (B.flip.obj Y).Additive]
-    {L : A₁ ⥤ A₂ ⥤ D} {n : ℕ} (e : L ≅ (leftDerivedLeft B.flip n).flip)
-    {X : A₁} (P : ProjectiveResolution X) {Y Y' : A₂} (f : Y ⟶ Y') :
-    (L.obj X).map f ≫ (isoHomologyRightOfBalance B e P Y').hom =
-      (isoHomologyRightOfBalance B e P Y).hom ≫ HomologicalComplex.homologyMap
-        ((NatTrans.mapHomologicalComplex (B.flip.map f) _).app P.complex) n := by
-  let eX := (e.app X).hom
-  let i := P.isoLeftDerivedObj (B.flip.obj Y) n
-  let i' := P.isoLeftDerivedObj (B.flip.obj Y') n
-  calc
-    _ = (L.obj X).map f ≫ eX.app Y' ≫ i'.hom := rfl
-    _ = eX.app Y ≫ ((leftDerivedLeft B.flip n).flip.obj X).map f ≫ i'.hom :=
-      eX.naturality_assoc f i'.hom
-    _ = eX.app Y ≫ i.hom ≫ _ :=
-      congrArg (eX.app Y ≫ ·) (P.leftDerived_app_comp_isoLeftDerivedObj_hom (B.flip.map f) n)
-    _ = _ := (assoc _ _ _).symm
-
-private lemma isoHomologyRightOfBalance_hom_naturality_right {A₁ A₂ D : Type*}
-    [Category* A₁] [Category* A₂] [Category* D]
-    [Abelian A₁] [Abelian D] [EnoughProjectives A₁]
-    (B : A₁ ⥤ A₂ ⥤ D) [∀ Y, (B.flip.obj Y).Additive]
-    {L : A₁ ⥤ A₂ ⥤ D} {n : ℕ} (e : L ≅ (leftDerivedLeft B.flip n).flip)
-    {X X' : A₁} (g : X ⟶ X') (P : ProjectiveResolution X) (P' : ProjectiveResolution X')
-    (φ : P.complex ⟶ P'.complex) (hφ : φ.f 0 ≫ P'.π.f 0 = P.π.f 0 ≫ g) (Y : A₂) :
-    (L.map g).app Y ≫ (isoHomologyRightOfBalance B e P' Y).hom =
-      (isoHomologyRightOfBalance B e P Y).hom ≫ HomologicalComplex.homologyMap
-        (((B.flip.obj Y).mapHomologicalComplex _).map φ) n := by
-  let i := P.isoLeftDerivedObj (B.flip.obj Y) n
-  let i' := P'.isoLeftDerivedObj (B.flip.obj Y) n
-  have h := NatTrans.congr_app (e.hom.naturality g) Y
-  simp only [NatTrans.comp_app] at h
-  calc
-    _ = (L.map g).app Y ≫ (e.hom.app X').app Y ≫ i'.hom := rfl
-    _ = (e.hom.app X).app Y ≫ ((leftDerivedLeft B.flip n).flip.map g).app Y ≫ i'.hom :=
-      (reassoc_of% h) i'.hom
-    _ = (e.hom.app X).app Y ≫ i.hom ≫ _ :=
-      congrArg ((e.hom.app X).app Y ≫ ·)
-        (ProjectiveResolution.isoLeftDerivedObj_hom_naturality g P P' φ hφ (B.flip.obj Y) n)
-    _ = _ := (assoc _ _ _).symm
-
 /-- The `R`-linear Tor bifunctor `Mod Cᵒᵖ ⥤ Mod C ⥤ ModuleCat R`, obtained by deriving the
-scalar-linear coend tensor product in the left module. Its slices reduce to the corresponding left
-derived functors, so their morphisms can be used directly with the projective resolution API. -/
-@[expose]
-def linearTor (n : ℕ) : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ ModuleCat.{w} R where
-  obj G := ((linearTensor R).obj G).leftDerived n
-  map g := NatTrans.leftDerived ((linearTensor R).map g) n
+scalar-linear coend tensor product in the left module. -/
+def linearTor (n : ℕ) : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ ModuleCat.{w} R :=
+  (linearTensor (C := C) R).leftDerivedLeft n
 
 /-- On a fixed right module, `linearTor` is the left derived functor of `linearTensor.obj G`. -/
 @[simp]
 theorem linearTor_obj (n : ℕ) (G : ModCat.{w} Cᵒᵖ) :
-    (linearTor (C := C) R n).obj G = ((linearTensor R).obj G).leftDerived n :=
-  (rfl)
+    (linearTor (C := C) R n).obj G = ((linearTensor (C := C) R).obj G).leftDerived n :=
+  (linearTensor (C := C) R).leftDerivedLeft_obj n G
 
 /-- A map of right modules acts on `linearTor` by the left derived natural transformation. -/
 @[simp]
 theorem linearTor_map (n : ℕ) {G G' : ModCat.{w} Cᵒᵖ} (g : G ⟶ G') :
-    (linearTor (C := C) R n).map g = NatTrans.leftDerived ((linearTensor R).map g) n :=
-  (rfl)
+    (linearTor (C := C) R n).map g =
+      eqToHom (linearTor_obj R n G) ≫ NatTrans.leftDerived ((linearTensor (C := C) R).map g) n ≫
+        eqToHom (linearTor_obj R n G').symm :=
+  (linearTensor (C := C) R).leftDerivedLeft_map n g
 
 /-- For a fixed right module, `linearTor` is additive in the left module. -/
 instance (n : ℕ) (G : ModCat.{w} Cᵒᵖ) : ((linearTor (C := C) R n).obj G).Additive :=
-  inferInstanceAs (((linearTensor R).obj G).leftDerived n).Additive
+  inferInstanceAs (((linearTensor (C := C) R).leftDerivedLeft n).obj G).Additive
 
 /-- `linearTor` is additive in the right module. -/
 instance (n : ℕ) : (linearTor (C := C) R n).Additive :=
-  inferInstanceAs (leftDerivedLeft (linearTensor (C := C) R) n).Additive
+  inferInstanceAs ((linearTensor (C := C) R).leftDerivedLeft n).Additive
 
-private lemma map_homologyMap_comp_mapHomologyIso_inv {A B : Type*} [Category* A] [Category* B]
-    [Abelian A] [Abelian B] (F : A ⥤ B) [F.Additive] [F.PreservesHomology]
-    {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex A c} (φ : K ⟶ L) (n : ι) :
-    F.map (HomologicalComplex.homologyMap φ n) ≫ ((L.sc n).mapHomologyIso F).inv =
-      ((K.sc n).mapHomologyIso F).inv ≫
-        HomologicalComplex.homologyMap ((F.mapHomologicalComplex c).map φ) n :=
-  ShortComplex.mapHomologyIso_inv_naturality
-    ((HomologicalComplex.shortComplexFunctor A c n).map φ) F
-
-private def leftDerivedCompObjIso {A B D : Type*} [Category* A] [Category* B] [Category* D]
-    [Abelian A] [Abelian B] [Abelian D] [EnoughProjectives A]
-    {F : A ⥤ B} {G : A ⥤ D} {U : B ⥤ D} [F.Additive] [G.Additive] [U.Additive]
-    [U.PreservesHomology] (e : F ⋙ U ≅ G) (n : ℕ) (X : A) :
-    U.obj ((F.leftDerived n).obj X) ≅ (G.leftDerived n).obj X :=
-  let P := projectiveResolution X
-  U.mapIso (P.isoLeftDerivedObj F n) ≪≫
-    ((((F.mapHomologicalComplex (.down ℕ)).obj P.complex).sc n).mapHomologyIso U).symm ≪≫
-    HomologicalComplex.homologyMapIso
-      ((Functor.mapHomologicalComplexCompIso e (.down ℕ)).app P.complex) n ≪≫
-    (P.isoLeftDerivedObj G n).symm
-
-private def leftDerivedCompIso {A B D : Type*} [Category* A] [Category* B] [Category* D]
-    [Abelian A] [Abelian B] [Abelian D] [EnoughProjectives A]
-    {F : A ⥤ B} {G : A ⥤ D} {U : B ⥤ D} [F.Additive] [G.Additive] [U.Additive]
-    [U.PreservesHomology] (e : F ⋙ U ≅ G) (n : ℕ) :
-    F.leftDerived n ⋙ U ≅ G.leftDerived n :=
-  NatIso.ofComponents (leftDerivedCompObjIso e n) fun {X X'} f ↦ by
-    let P := projectiveResolution X
-    let P' := projectiveResolution X'
-    let φ := ProjectiveResolution.lift f P P'
-    have hφ : φ.f 0 ≫ P'.π.f 0 = P.π.f 0 ≫ f := ProjectiveResolution.lift_commutes_zero f P P'
-    let α := Functor.mapHomologicalComplexCompIso e (.down ℕ)
-    have h1 := map_homologyMap_comp_mapHomologyIso_inv U ((F.mapHomologicalComplex _).map φ) n
-    have h3 : HomologicalComplex.homologyMap
-        ((U.mapHomologicalComplex _).map ((F.mapHomologicalComplex _).map φ)) n ≫
-          HomologicalComplex.homologyMap ((α.app P'.complex).hom) n =
-        HomologicalComplex.homologyMap ((α.app P.complex).hom) n ≫
-          HomologicalComplex.homologyMap ((G.mapHomologicalComplex _).map φ) n := by
-      rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp]
-      exact congrArg (HomologicalComplex.homologyMap · n) (α.hom.naturality φ)
-    have h4 : HomologicalComplex.homologyMap ((G.mapHomologicalComplex _).map φ) n ≫
-          (P'.isoLeftDerivedObj G n).inv =
-        (P.isoLeftDerivedObj G n).inv ≫ (G.leftDerived n).map f := by
-      rw [← cancel_epi (P.isoLeftDerivedObj G n).hom, Iso.hom_inv_id_assoc,
-        ← cancel_mono (P'.isoLeftDerivedObj G n).hom, assoc, assoc, Iso.inv_hom_id, comp_id]
-      exact (ProjectiveResolution.isoLeftDerivedObj_hom_naturality f P P' φ hφ G n).symm
-    dsimp only [leftDerivedCompObjIso, Functor.comp_map, Iso.trans_hom, Functor.mapIso_hom,
-      Iso.symm_hom]
-    rw [← assoc, ← U.map_comp,
-      ProjectiveResolution.isoLeftDerivedObj_hom_naturality f P P' φ hφ F n,
-      Functor.comp_map, HomologicalComplex.homologyFunctor_map,
-      U.map_comp, assoc, reassoc_of% h1, HomologicalComplex.homologyMapIso_hom,
-      HomologicalComplex.homologyMapIso_hom, reassoc_of% h3, h4, assoc, assoc, assoc]
-
-private lemma leftDerivedCompIso_naturality {A B D : Type*} [Category* A] [Category* B]
-    [Category* D] [Abelian A] [Abelian B] [Abelian D] [EnoughProjectives A]
-    {F₁ F₂ : A ⥤ B} {G₁ G₂ : A ⥤ D} {U : B ⥤ D} [F₁.Additive] [F₂.Additive]
-    [G₁.Additive] [G₂.Additive] [U.Additive] [U.PreservesHomology]
-    (e₁ : F₁ ⋙ U ≅ G₁) (e₂ : F₂ ⋙ U ≅ G₂) (τ : F₁ ⟶ F₂) (σ : G₁ ⟶ G₂)
-    (h : Functor.whiskerRight τ U ≫ e₂.hom = e₁.hom ≫ σ) (n : ℕ) (X : A) :
-    U.map ((NatTrans.leftDerived τ n).app X) ≫ (leftDerivedCompIso e₂ n).hom.app X =
-      (leftDerivedCompIso e₁ n).hom.app X ≫ (NatTrans.leftDerived σ n).app X := by
-  let P := projectiveResolution X
-  let α₁ := Functor.mapHomologicalComplexCompIso e₁ (.down ℕ)
-  let α₂ := Functor.mapHomologicalComplexCompIso e₂ (.down ℕ)
-  have h1 := map_homologyMap_comp_mapHomologyIso_inv U
-    ((NatTrans.mapHomologicalComplex τ _).app P.complex) n
-  have hnat : (U.mapHomologicalComplex _).map ((NatTrans.mapHomologicalComplex τ _).app P.complex) ≫
-        (α₂.app P.complex).hom =
-      (α₁.app P.complex).hom ≫ (NatTrans.mapHomologicalComplex σ _).app P.complex := by
-    ext i
-    simpa [α₁, α₂] using NatTrans.congr_app h (P.complex.X i)
-  have h3 : HomologicalComplex.homologyMap
-      ((U.mapHomologicalComplex _).map ((NatTrans.mapHomologicalComplex τ _).app P.complex)) n ≫
-        HomologicalComplex.homologyMap ((α₂.app P.complex).hom) n =
-      HomologicalComplex.homologyMap ((α₁.app P.complex).hom) n ≫
-        HomologicalComplex.homologyMap ((NatTrans.mapHomologicalComplex σ _).app P.complex) n := by
-    rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp, hnat]
-  have h4 : HomologicalComplex.homologyMap ((NatTrans.mapHomologicalComplex σ _).app P.complex) n ≫
-        (P.isoLeftDerivedObj G₂ n).inv =
-      (P.isoLeftDerivedObj G₁ n).inv ≫ (NatTrans.leftDerived σ n).app X := by
-    rw [← cancel_epi (P.isoLeftDerivedObj G₁ n).hom, Iso.hom_inv_id_assoc,
-      ← cancel_mono (P.isoLeftDerivedObj G₂ n).hom, assoc, assoc, Iso.inv_hom_id, comp_id]
-    exact (P.leftDerived_app_comp_isoLeftDerivedObj_hom σ n).symm
-  dsimp only [leftDerivedCompIso, leftDerivedCompObjIso, NatIso.ofComponents_hom_app,
-    Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom]
-  rw [← assoc, ← U.map_comp, P.leftDerived_app_comp_isoLeftDerivedObj_hom τ n,
-    U.map_comp, assoc, reassoc_of% h1, HomologicalComplex.homologyMapIso_hom,
-    HomologicalComplex.homologyMapIso_hom, reassoc_of% h3, h4, assoc, assoc, assoc]
-
-/-- Forgetting the scalar action on `linearTor` recovers `ModCat.tor` naturally in both modules. -/
+/-- Forgetting the `R`-module structure on `linearTor` recovers the abelian-group-valued
+`ModCat.tor`, naturally in both module variables. -/
 def linearTorForgetIso (n : ℕ) :
     linearTor (C := C) R n ⋙
         (Functor.whiskeringRight _ _ _).obj (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}) ≅
       tor (C := C) n :=
-  NatIso.ofComponents (fun G ↦ leftDerivedCompIso ((linearTensorForgetIso R).app G) n)
+  let U := forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}
+  NatIso.ofComponents
+    (fun G ↦ eqToIso (congrArg (· ⋙ U) (linearTor_obj R n G)) ≪≫
+      ((linearTensor (C := C) R).obj G).leftDerivedCompIso U (tensor.obj G)
+        ((linearTensorForgetIso R).app G) n)
     fun {G G'} g ↦ by
       apply NatTrans.ext
       funext F
-      simp only [Functor.comp_map, NatTrans.comp_app, linearTor_map, tor_map]
-      exact leftDerivedCompIso_naturality ((linearTensorForgetIso R).app G)
-        ((linearTensorForgetIso R).app G') ((linearTensor R).map g) (tensor.map g)
-        ((linearTensorForgetIso R).hom.naturality g) n F
+      have hnat := NatTrans.congr_app (Functor.leftDerivedCompIso_naturality U
+        ((linearTensorForgetIso R).app G) ((linearTensorForgetIso R).app G')
+        ((linearTensor (C := C) R).map g) (tensor.map g)
+        ((linearTensorForgetIso R).hom.naturality g) n) F
+      simp only [NatTrans.comp_app, Functor.whiskerRight_app] at hnat
+      change U.map (((linearTor (C := C) R n).map g).app F) ≫
+          ((eqToIso (congrArg (· ⋙ U) (linearTor_obj R n G'))).hom.app F ≫
+            (((linearTensor (C := C) R).obj G').leftDerivedCompIso U (tensor.obj G')
+              ((linearTensorForgetIso R).app G') n).hom.app F) =
+        ((eqToIso (congrArg (· ⋙ U) (linearTor_obj R n G))).hom.app F ≫
+          (((linearTensor (C := C) R).obj G).leftDerivedCompIso U (tensor.obj G)
+            ((linearTensorForgetIso R).app G) n).hom.app F) ≫
+        ((tor (C := C) n).map g).app F
+      simp only [linearTor_map, tor_map, NatTrans.comp_app, eqToIso.hom, eqToHom_app,
+        Functor.map_comp, eqToHom_map, eqToHom_trans_assoc, eqToHom_refl, id_comp, assoc]
+      exact congrArg (eqToHom _ ≫ ·) hnat
 
-/-- The scalar-linear tensor product derived in the right module. Its slices reduce to the
-corresponding left derived functors, so their morphisms can be used directly with the projective
-resolution API. -/
-@[expose]
-def linearTorRight (n : ℕ) : ModCat.{w} C ⥤ ModCat.{w} Cᵒᵖ ⥤ ModuleCat.{w} R where
-  obj F := ((linearTensor R).flip.obj F).leftDerived n
-  map f := NatTrans.leftDerived ((linearTensor R).flip.map f) n
+/-- On each right module `G`, `linearTorForgetIso` is `Functor.leftDerivedCompIso` applied to
+`linearTensorForgetIso`. -/
+@[simp]
+theorem linearTorForgetIso_app (n : ℕ) (G : ModCat.{w} Cᵒᵖ) :
+    (linearTorForgetIso (C := C) R n).app G =
+      eqToIso (congrArg (· ⋙ forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w})
+          (linearTor_obj R n G)) ≪≫
+        ((linearTensor (C := C) R).obj G).leftDerivedCompIso
+          (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}) (tensor.obj G)
+          ((linearTensorForgetIso R).app G) n :=
+  (rfl)
 
+/-- On any projective resolution `P` of `F`, `linearTorForgetIso` conjugates the homology
+comparison of the forgetful functor and `linearTensorForgetIso` by `isoLeftDerivedObj`. -/
+theorem linearTorForgetIso_hom_app_app_comp_isoLeftDerivedObj_hom (n : ℕ)
+    (G : ModCat.{w} Cᵒᵖ) {F : ModCat.{w} C} (P : ProjectiveResolution F) :
+    ((linearTorForgetIso (C := C) R n).hom.app G).app F ≫
+        (P.isoLeftDerivedObj (tensor.obj G) n).hom =
+      (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}).map
+          (eqToHom (congrArg (Functor.obj · F) (linearTor_obj R n G)) ≫
+            (P.isoLeftDerivedObj ((linearTensor (C := C) R).obj G) n).hom) ≫
+        ((forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}).mapHomologicalComplexCompHomologyFunctorIso
+          (.down ℕ) n).inv.app
+          ((((linearTensor (C := C) R).obj G).mapHomologicalComplex (.down ℕ)).obj P.complex) ≫
+        HomologicalComplex.homologyMap
+          ((Functor.mapHomologicalComplexCompIso ((linearTensorForgetIso R).app G)
+            (.down ℕ)).hom.app P.complex) n := by
+  let U := forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}
+  have h0 : ((linearTorForgetIso (C := C) R n).hom.app G).app F =
+      U.map (eqToHom (congrArg (Functor.obj · F) (linearTor_obj R n G))) ≫
+        (((linearTensor (C := C) R).obj G).leftDerivedCompIso U (tensor.obj G)
+          ((linearTensorForgetIso R).app G) n).hom.app F := by
+    rw [← Iso.app_hom, linearTorForgetIso_app]
+    simp only [U, Iso.trans_hom, NatTrans.comp_app, eqToIso.hom, eqToHom_app, eqToHom_map]
+    rfl
+  dsimp only [tor, Functor.comp_obj, Functor.whiskeringRight_obj_obj] at h0 ⊢
+  rw [h0, assoc, Functor.leftDerivedCompIso_hom_app_projectiveResolution, U.map_comp_assoc]
+
+/-- The scalar-linear tensor product derived in the right module. Its first argument is the fixed
+left module. -/
+def linearTorRight (n : ℕ) : ModCat.{w} C ⥤ ModCat.{w} Cᵒᵖ ⥤ ModuleCat.{w} R :=
+  (linearTensor (C := C) R).flip.leftDerivedLeft n
+
+/-- On a fixed left module, `linearTorRight` is the left derived functor of
+`(linearTensor R).flip.obj F`. -/
 @[simp]
 theorem linearTorRight_obj (n : ℕ) (F : ModCat.{w} C) :
-    (linearTorRight (C := C) R n).obj F = ((linearTensor R).flip.obj F).leftDerived n :=
-  (rfl)
+    (linearTorRight (C := C) R n).obj F = ((linearTensor (C := C) R).flip.obj F).leftDerived n :=
+  (linearTensor (C := C) R).flip.leftDerivedLeft_obj n F
 
+/-- A map of left modules acts on `linearTorRight` by the left derived natural transformation. -/
 @[simp]
 theorem linearTorRight_map (n : ℕ) {F F' : ModCat.{w} C} (f : F ⟶ F') :
-    (linearTorRight (C := C) R n).map f = NatTrans.leftDerived ((linearTensor R).flip.map f) n :=
-  (rfl)
+    (linearTorRight (C := C) R n).map f =
+      eqToHom (linearTorRight_obj R n F) ≫
+        NatTrans.leftDerived ((linearTensor (C := C) R).flip.map f) n ≫
+        eqToHom (linearTorRight_obj R n F').symm :=
+  (linearTensor (C := C) R).flip.leftDerivedLeft_map n f
 
-/-- For a fixed left module, the right-derived `linearTor` functor is additive in the right
-module. -/
-instance (n : ℕ) (F : ModCat.{w} C) : ((linearTorRight (C := C) R n).obj F).Additive :=
-  inferInstanceAs (((linearTensor R).flip.obj F).leftDerived n).Additive
-
-/-- The right-derived `linearTor` bifunctor is additive in the left module. -/
-instance (n : ℕ) : (linearTorRight (C := C) R n).Additive := by
-  have := (linearTensor (C := C) R).flip.additive_of_flip_obj
-  exact inferInstanceAs (leftDerivedLeft (linearTensor (C := C) R).flip n).Additive
+/-- For a fixed left module, `linearTorRight` is additive in the right module. -/
+instance (n : ℕ) (F : ModCat.{w} C) : ((linearTorRight (C := C) R n).obj F).Additive := by
+  rw [linearTorRight_obj]
+  infer_instance
 
 private theorem linearTor_eq_leftDerivedLeft (n : ℕ) :
-    linearTor (C := C) R n = leftDerivedLeft (linearTensor (C := C) R) n :=
+    linearTor (C := C) R n = (linearTensor (C := C) R).leftDerivedLeft n :=
   rfl
 
 private theorem linearTorRight_eq_leftDerivedLeft (n : ℕ) :
-    linearTorRight (C := C) R n = leftDerivedLeft (linearTensor (C := C) R).flip n :=
+    linearTorRight (C := C) R n = (linearTensor (C := C) R).flip.leftDerivedLeft n :=
   rfl
 
-private def linearTorBalanceLeftDerivedIso (n : ℕ) :
-    linearTor (C := C) R n ≅ (leftDerivedLeft (linearTensor (C := C) R).flip n).flip :=
-  eqToIso (linearTor_eq_leftDerivedLeft R n) ≪≫
-    leftDerivedBalanceNatIso (linearTensor (C := C) R)
-      (fun F _ ↦ preservesHomology_linearTensor_flip_obj_of_projective R F)
-      (fun G _ ↦ preservesHomology_linearTensor_obj_of_projective R G) n
+/-- `linearTorRight` is additive in the left module. -/
+instance (n : ℕ) : (linearTorRight (C := C) R n).Additive := by
+  have := (linearTensor (C := C) R).flip.additive_of_flip_obj
+  rw [linearTorRight_eq_leftDerivedLeft]
+  infer_instance
+
+-- Specializing the polymorphic `leftDerivedBalanceNatIso` / `leftDerivedLeftIsoHomologyRight`
+-- API at opaque bifunctors on `ModCat` keeps the kernel from unfolding the exposed `linearTensor`.
+omit [Linear R C] in
+private def modCatLeftDerivedBalanceNatIso
+    (L : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ ModuleCat.{w} R)
+    (L' : ModCat.{w} C ⥤ ModCat.{w} Cᵒᵖ ⥤ ModuleCat.{w} R)
+    (T : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ ModuleCat.{w} R)
+    [∀ G, (T.obj G).Additive] [∀ F, (T.flip.obj F).Additive]
+    (h₁ : ∀ F : ModCat.{w} C, Projective F → (T.flip.obj F).PreservesHomology)
+    (h₂ : ∀ G : ModCat.{w} Cᵒᵖ, Projective G → (T.obj G).PreservesHomology) (n : ℕ)
+    (hL : L = T.leftDerivedLeft n) (hL' : L' = T.flip.leftDerivedLeft n) :
+    L ≅ L'.flip :=
+  hL ▸ hL' ▸ T.leftDerivedBalanceNatIso h₁ h₂ n
+
+omit [Linear R C] in
+private theorem modCatLeftDerivedBalanceNatIso_app_app
+    (L : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ ModuleCat.{w} R)
+    (L' : ModCat.{w} C ⥤ ModCat.{w} Cᵒᵖ ⥤ ModuleCat.{w} R)
+    (T : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ ModuleCat.{w} R)
+    [∀ G, (T.obj G).Additive] [∀ F, (T.flip.obj F).Additive]
+    (h₁ : ∀ F : ModCat.{w} C, Projective F → (T.flip.obj F).PreservesHomology)
+    (h₂ : ∀ G : ModCat.{w} Cᵒᵖ, Projective G → (T.obj G).PreservesHomology) (n : ℕ)
+    (hL : L = T.leftDerivedLeft n) (hL' : L' = T.flip.leftDerivedLeft n)
+    (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C)
+    (hG : L.obj G = (T.obj G).leftDerived n) (hF : L'.obj F = (T.flip.obj F).leftDerived n) :
+    ((modCatLeftDerivedBalanceNatIso R L L' T h₁ h₂ n hL hL').app G).app F =
+      eqToIso (congrArg (Functor.obj · F) hG) ≪≫
+        ProjectiveResolution.leftDerivedBalanceIso T
+          (projectiveResolution G) (projectiveResolution F) n h₁ h₂ ≪≫
+        eqToIso (congrArg (Functor.obj · G) hF).symm := by
+  subst hL hL'
+  exact T.leftDerivedBalanceNatIso_app_app h₁ h₂ n G F
+
+omit [Linear R C] in
+private def modCatLeftDerivedIsoHomologyRight
+    (L : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ ModuleCat.{w} R)
+    (T : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ ModuleCat.{w} R)
+    [∀ G, (T.obj G).Additive] [∀ F, (T.flip.obj F).Additive]
+    (h₁ : ∀ F : ModCat.{w} C, Projective F → (T.flip.obj F).PreservesHomology)
+    (h₂ : ∀ G : ModCat.{w} Cᵒᵖ, Projective G → (T.obj G).PreservesHomology)
+    {G : ModCat.{w} Cᵒᵖ} (P : ProjectiveResolution G) (F : ModCat.{w} C) (n : ℕ)
+    (hL : L = T.leftDerivedLeft n) :
+    (L.obj G).obj F ≅
+      (((T.flip.obj F).mapHomologicalComplex (.down ℕ)).obj P.complex).homology n :=
+  hL ▸ P.leftDerivedLeftIsoHomologyRight T h₁ h₂ F n
+
+omit [Linear R C] in
+private theorem modCatLeftDerivedIsoHomologyRight_hom
+    (L : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ ModuleCat.{w} R)
+    (L' : ModCat.{w} C ⥤ ModCat.{w} Cᵒᵖ ⥤ ModuleCat.{w} R)
+    (T : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ ModuleCat.{w} R)
+    [∀ G, (T.obj G).Additive] [∀ F, (T.flip.obj F).Additive]
+    (h₁ : ∀ F : ModCat.{w} C, Projective F → (T.flip.obj F).PreservesHomology)
+    (h₂ : ∀ G : ModCat.{w} Cᵒᵖ, Projective G → (T.obj G).PreservesHomology)
+    {G : ModCat.{w} Cᵒᵖ} (P : ProjectiveResolution G) (F : ModCat.{w} C) (n : ℕ)
+    (hL : L = T.leftDerivedLeft n) (hL' : L' = T.flip.leftDerivedLeft n)
+    (hF : L'.obj F = (T.flip.obj F).leftDerived n) :
+    (modCatLeftDerivedIsoHomologyRight R L T h₁ h₂ P F n hL).hom =
+      ((modCatLeftDerivedBalanceNatIso R L L' T h₁ h₂ n hL hL').hom.app G).app F ≫
+        eqToHom (congrArg (Functor.obj · G) hF) ≫
+        (P.isoLeftDerivedObj (T.flip.obj F) n).hom := by
+  subst hL hL'
+  exact P.leftDerivedLeftIsoHomologyRight_hom T h₁ h₂ F n
+
+omit [Linear R C] in
+private theorem modCatLeftDerivedIsoHomologyRight_hom_naturality_left
+    (L : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ ModuleCat.{w} R)
+    (T : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ ModuleCat.{w} R)
+    [∀ G, (T.obj G).Additive] [∀ F, (T.flip.obj F).Additive]
+    (h₁ : ∀ F : ModCat.{w} C, Projective F → (T.flip.obj F).PreservesHomology)
+    (h₂ : ∀ G : ModCat.{w} Cᵒᵖ, Projective G → (T.obj G).PreservesHomology)
+    {G : ModCat.{w} Cᵒᵖ} (P : ProjectiveResolution G) {F F' : ModCat.{w} C} (f : F ⟶ F')
+    (n : ℕ) (hL : L = T.leftDerivedLeft n) :
+    (L.obj G).map f ≫
+        (modCatLeftDerivedIsoHomologyRight R L T h₁ h₂ P F' n hL).hom =
+      (modCatLeftDerivedIsoHomologyRight R L T h₁ h₂ P F n hL).hom ≫
+        HomologicalComplex.homologyMap
+          ((NatTrans.mapHomologicalComplex (T.flip.map f) (.down ℕ)).app P.complex) n := by
+  subst hL
+  exact P.leftDerivedLeftIsoHomologyRight_hom_naturality_left T h₁ h₂ f n
+
+omit [Linear R C] in
+private theorem modCatLeftDerivedIsoHomologyRight_hom_naturality_right
+    (L : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ ModuleCat.{w} R)
+    (T : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ ModuleCat.{w} R)
+    [∀ G, (T.obj G).Additive] [∀ F, (T.flip.obj F).Additive]
+    (h₁ : ∀ F : ModCat.{w} C, Projective F → (T.flip.obj F).PreservesHomology)
+    (h₂ : ∀ G : ModCat.{w} Cᵒᵖ, Projective G → (T.obj G).PreservesHomology)
+    {G G' : ModCat.{w} Cᵒᵖ} (g : G ⟶ G') (P : ProjectiveResolution G)
+    (P' : ProjectiveResolution G') (φ : P.complex ⟶ P'.complex)
+    (hφ : φ.f 0 ≫ P'.π.f 0 = P.π.f 0 ≫ g) (F : ModCat.{w} C) (n : ℕ)
+    (hL : L = T.leftDerivedLeft n) :
+    (L.map g).app F ≫
+        (modCatLeftDerivedIsoHomologyRight R L T h₁ h₂ P' F n hL).hom =
+      (modCatLeftDerivedIsoHomologyRight R L T h₁ h₂ P F n hL).hom ≫
+        HomologicalComplex.homologyMap
+          (((T.flip.obj F).mapHomologicalComplex (.down ℕ)).map φ) n := by
+  subst hL
+  exact P.leftDerivedLeftIsoHomologyRight_hom_naturality_right g P' φ hφ T h₁ h₂ F n
 
 /-- The two partial derived functors of `linearTensor` agree naturally in both modules. -/
 def linearTorIsoLinearTorRightFlip (n : ℕ) :
     linearTor (C := C) R n ≅ (linearTorRight (C := C) R n).flip :=
-  linearTorBalanceLeftDerivedIso R n ≪≫
-    eqToIso (congrArg Functor.flip (linearTorRight_eq_leftDerivedLeft R n).symm)
+  modCatLeftDerivedBalanceNatIso R (linearTor (C := C) R n) (linearTorRight (C := C) R n)
+    (linearTensor (C := C) R) (fun _ _ ↦ inferInstance) (fun _ _ ↦ inferInstance) n
+    (linearTor_eq_leftDerivedLeft R n) (linearTorRight_eq_leftDerivedLeft R n)
 
-/-- Compute `linearTor` using any projective resolution of the right module. -/
+/-- The `linearTor` balance comparison is `leftDerivedBalanceIso` on the chosen projective
+resolutions. -/
+@[simp]
+theorem linearTorIsoLinearTorRightFlip_app_app (n : ℕ) (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) :
+    ((linearTorIsoLinearTorRightFlip (C := C) R n).app G).app F =
+      eqToIso (congrArg (Functor.obj · F) (linearTor_obj R n G)) ≪≫
+        ProjectiveResolution.leftDerivedBalanceIso (linearTensor (C := C) R)
+          (projectiveResolution G) (projectiveResolution F) n
+          (fun _ _ ↦ inferInstance) (fun _ _ ↦ inferInstance) ≪≫
+        eqToIso (congrArg (Functor.obj · G) (linearTorRight_obj R n F)).symm :=
+  modCatLeftDerivedBalanceNatIso_app_app R (linearTor (C := C) R n) (linearTorRight (C := C) R n)
+    (linearTensor (C := C) R) (fun _ _ ↦ inferInstance) (fun _ _ ↦ inferInstance) n
+    (linearTor_eq_leftDerivedLeft R n) (linearTorRight_eq_leftDerivedLeft R n) G F
+    (linearTor_obj R n G) (linearTorRight_obj R n F)
+
+/-- Compute `linearTor` using any projective resolution of the right module and tensoring it with
+the fixed left module. -/
 def linearTorIsoHomologyRight {G : ModCat.{w} Cᵒᵖ} (P : ProjectiveResolution G) (F : ModCat.{w} C)
     (n : ℕ) :
     ((linearTor (C := C) R n).obj G).obj F ≅
       ((((linearTensor (C := C) R).flip.obj F).mapHomologicalComplex
         (.down ℕ)).obj P.complex).homology n :=
-  isoHomologyRightOfBalance (linearTensor (C := C) R) (linearTorBalanceLeftDerivedIso R n) P F
+  modCatLeftDerivedIsoHomologyRight R (linearTor (C := C) R n) (linearTensor (C := C) R)
+    (fun _ _ ↦ inferInstance) (fun _ _ ↦ inferInstance) P F n
+    (linearTor_eq_leftDerivedLeft R n)
+
+/-- The right-resolution computation of `linearTor` first applies balance and then computes the
+derived functor on the chosen resolution. -/
+theorem linearTorIsoHomologyRight_hom {G : ModCat.{w} Cᵒᵖ} (P : ProjectiveResolution G)
+    (F : ModCat.{w} C) (n : ℕ) :
+    (linearTorIsoHomologyRight (C := C) R P F n).hom =
+      ((linearTorIsoLinearTorRightFlip (C := C) R n).hom.app G).app F ≫
+        eqToHom (congrArg (Functor.obj · G) (linearTorRight_obj R n F)) ≫
+        (P.isoLeftDerivedObj ((linearTensor (C := C) R).flip.obj F) n).hom :=
+  modCatLeftDerivedIsoHomologyRight_hom R (linearTor (C := C) R n) (linearTorRight (C := C) R n)
+    (linearTensor (C := C) R) (fun _ _ ↦ inferInstance) (fun _ _ ↦ inferInstance) P F n
+    (linearTor_eq_leftDerivedLeft R n) (linearTorRight_eq_leftDerivedLeft R n)
+    (linearTorRight_obj R n F)
 
 /-- A morphism of left modules acts on the right-resolution computation of `linearTor` by the
-induced map on homology of the tensor complexes. -/
+induced map on the homology of the tensor complexes. -/
 @[reassoc]
 theorem linearTorIsoHomologyRight_hom_naturality_left {G : ModCat.{w} Cᵒᵖ}
     (P : ProjectiveResolution G) {F F' : ModCat.{w} C} (f : F ⟶ F') (n : ℕ) :
@@ -377,8 +372,9 @@ theorem linearTorIsoHomologyRight_hom_naturality_left {G : ModCat.{w} Cᵒᵖ}
       (linearTorIsoHomologyRight R P F n).hom ≫ HomologicalComplex.homologyMap
         ((NatTrans.mapHomologicalComplex ((linearTensor (C := C) R).flip.map f) (.down ℕ)).app
           P.complex) n :=
-  isoHomologyRightOfBalance_hom_naturality_left (linearTensor (C := C) R)
-    (linearTorBalanceLeftDerivedIso R n) P f
+  modCatLeftDerivedIsoHomologyRight_hom_naturality_left R (linearTor (C := C) R n)
+    (linearTensor (C := C) R) (fun _ _ ↦ inferInstance) (fun _ _ ↦ inferInstance) P f n
+    (linearTor_eq_leftDerivedLeft R n)
 
 /-- A morphism of right modules acts on the right-resolution computation of `linearTor` by the
 induced map on homology for any lift to a map of projective resolutions. -/
@@ -389,7 +385,253 @@ theorem linearTorIsoHomologyRight_hom_naturality_right {G G' : ModCat.{w} Cᵒ�
     ((linearTor (C := C) R n).map g).app F ≫ (linearTorIsoHomologyRight R P' F n).hom =
       (linearTorIsoHomologyRight R P F n).hom ≫ HomologicalComplex.homologyMap
         ((((linearTensor (C := C) R).flip.obj F).mapHomologicalComplex (.down ℕ)).map φ) n :=
-  isoHomologyRightOfBalance_hom_naturality_right (linearTensor (C := C) R)
-    (linearTorBalanceLeftDerivedIso R n) g P P' φ hφ F
+  modCatLeftDerivedIsoHomologyRight_hom_naturality_right R (linearTor (C := C) R n)
+    (linearTensor (C := C) R) (fun _ _ ↦ inferInstance) (fun _ _ ↦ inferInstance) g P P' φ hφ F n
+    (linearTor_eq_leftDerivedLeft R n)
+
+/-- Positive-degree `linearTor` vanishes when the left module is projective. -/
+theorem isZero_linearTor_succ_of_projective (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C)
+    [Projective F] (n : ℕ) : IsZero (((linearTor (C := C) R (n + 1)).obj G).obj F) := by
+  rw [linearTor_obj]
+  exact ((linearTensor (C := C) R).obj G).isZero_leftDerived_obj_projective_succ n F
+
+/-- Positive-degree `linearTor` vanishes when the right module is projective. -/
+theorem isZero_linearTor_succ_of_projective_right (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C)
+    [Projective G] (n : ℕ) : IsZero (((linearTor (C := C) R (n + 1)).obj G).obj F) :=
+  IsZero.of_iso (((linearTensor (C := C) R).flip.obj F).isZero_leftDerived_obj_projective_succ n G)
+    (((linearTorIsoLinearTorRightFlip R (n + 1)).app G).app F ≪≫
+      eqToIso (congrArg (Functor.obj · G) (linearTorRight_obj R (n + 1) F)))
+
+section ScalarAction
+
+private lemma homologyMap_apply_eq_smul {ι : Type*} {c : ComplexShape ι}
+    (K : HomologicalComplex (ModuleCat.{w} R) c) (ψ : K ⟶ K) (r : R)
+    (hψ : ∀ i (x : K.X i), ψ.f i x = r • x) (n : ι) (z : K.homology n) :
+    HomologicalComplex.homologyMap ψ n z = r • z := by
+  obtain ⟨y, rfl⟩ := (ModuleCat.epi_iff_surjective (K.homologyπ n)).1 inferInstance z
+  have hcyc : HomologicalComplex.cyclesMap ψ n y = r • y := by
+    apply (ModuleCat.mono_iff_injective (K.iCycles n)).1 inferInstance
+    calc
+      K.iCycles n (HomologicalComplex.cyclesMap ψ n y)
+        = (HomologicalComplex.cyclesMap ψ n ≫ K.iCycles n) y := (ModuleCat.comp_apply _ _ y).symm
+      _ = (K.iCycles n ≫ ψ.f n) y := by rw [HomologicalComplex.cyclesMap_i]
+      _ = ψ.f n (K.iCycles n y) := ModuleCat.comp_apply _ _ y
+      _ = r • K.iCycles n y := hψ n _
+      _ = K.iCycles n (r • y) := ((K.iCycles n).hom.map_smul r y).symm
+  calc
+    HomologicalComplex.homologyMap ψ n (K.homologyπ n y)
+      = (K.homologyπ n ≫ HomologicalComplex.homologyMap ψ n) y :=
+        (ModuleCat.comp_apply _ _ y).symm
+    _ = (HomologicalComplex.cyclesMap ψ n ≫ K.homologyπ n) y := by
+      rw [HomologicalComplex.homologyπ_naturality]
+    _ = K.homologyπ n (HomologicalComplex.cyclesMap ψ n y) := ModuleCat.comp_apply _ _ y
+    _ = K.homologyπ n (r • y) := congrArg (K.homologyπ n) hcyc
+    _ = r • K.homologyπ n y := (K.homologyπ n).hom.map_smul r y
+
+/-- On `linearTor`, the scalar endomorphism `smulEnd R r` of the left module acts as scalar
+multiplication by `r`. -/
+theorem linearTor_map_smulEnd_right (n : ℕ) (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) (r : R)
+    (z : ((linearTor (C := C) R n).obj G).obj F) :
+    ((linearTor (C := C) R n).obj G).map (smulEnd R r F) z = r • z := by
+  let P := projectiveResolution F
+  let φ : P.complex ⟶ P.complex :=
+    { f i := smulEnd R r (P.complex.X i)
+      comm' i j _ := (AdditiveFunctor.comp_smulEnd R r (P.complex.d i j)).symm }
+  have hφ : φ.f 0 ≫ P.π.f 0 = P.π.f 0 ≫ smulEnd R r F :=
+    (AdditiveFunctor.comp_smulEnd R r (P.π.f 0)).symm
+  let iso := eqToIso (congrArg (Functor.obj · F) (linearTor_obj R n G)) ≪≫
+    P.isoLeftDerivedObj ((linearTensor (C := C) R).obj G) n
+  have hnat : ((linearTor (C := C) R n).obj G).map (smulEnd R r F) ≫ iso.hom =
+      iso.hom ≫ HomologicalComplex.homologyMap
+        ((((linearTensor (C := C) R).obj G).mapHomologicalComplex (.down ℕ)).map φ) n := by
+    have h := ProjectiveResolution.isoLeftDerivedObj_hom_naturality (smulEnd R r F) P P φ hφ
+      ((linearTensor (C := C) R).obj G) n
+    have hmap := Functor.congr_hom (linearTor_obj (C := C) R n G) (smulEnd R r F)
+    simp only [iso, Iso.trans_hom, eqToIso.hom, hmap, assoc, eqToHom_trans_assoc,
+      eqToHom_refl, id_comp]
+    exact congrArg (eqToHom _ ≫ ·) h
+  have hdeg : ∀ i (x : (((linearTensor (C := C) R).obj G).obj (P.complex.X i))),
+      ((((linearTensor (C := C) R).obj G).mapHomologicalComplex (.down ℕ)).map φ).f i x =
+        r • x := by
+    intro i x
+    have hnatF := ConcreteCategory.congr_hom
+      (((linearTensorForgetIso R).hom.app G).naturality (smulEnd R r (P.complex.X i))) x
+    have hl : ((linearTensorForgetIso R).hom.app G).app (P.complex.X i)
+        (((linearTensor (C := C) R).obj G).map (smulEnd R r (P.complex.X i)) x) =
+        ((linearTensor (C := C) R).obj G).map (smulEnd R r (P.complex.X i)) x :=
+      linearTensorForgetIso_hom_app_app_apply R G (P.complex.X i) _
+    have hr : (tensor.obj G).map (smulEnd R r (P.complex.X i))
+        (((linearTensorForgetIso R).hom.app G).app (P.complex.X i) x) = r • x :=
+      (congrArg ((tensor.obj G).map (smulEnd R r (P.complex.X i)))
+        (linearTensorForgetIso_hom_app_app_apply R G (P.complex.X i) x)).trans
+        (linearTensor_smul R G (P.complex.X i) r x).symm
+    exact hl.symm.trans (hnatF.trans hr)
+  apply (ModuleCat.mono_iff_injective iso.hom).1 inferInstance
+  calc
+    iso.hom (((linearTor (C := C) R n).obj G).map (smulEnd R r F) z)
+      = (((linearTor (C := C) R n).obj G).map (smulEnd R r F) ≫ iso.hom) z :=
+        (ModuleCat.comp_apply _ _ z).symm
+    _ = HomologicalComplex.homologyMap
+          ((((linearTensor (C := C) R).obj G).mapHomologicalComplex (.down ℕ)).map φ) n
+          (iso.hom z) := by rw [hnat, ModuleCat.comp_apply]
+    _ = r • iso.hom z := homologyMap_apply_eq_smul R _ _ r hdeg n (iso.hom z)
+    _ = iso.hom (r • z) := (iso.hom.hom.map_smul r z).symm
+
+/-- On `linearTor`, the scalar endomorphism `smulEnd R r` of the right module acts as scalar
+multiplication by `r`. -/
+theorem linearTor_map_smulEnd_left (n : ℕ) (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) (r : R)
+    (z : ((linearTor (C := C) R n).obj G).obj F) :
+    ((linearTor (C := C) R n).map (smulEnd R r G)).app F z = r • z := by
+  let P := projectiveResolution F
+  let iso := eqToIso (congrArg (Functor.obj · F) (linearTor_obj R n G)) ≪≫
+    P.isoLeftDerivedObj ((linearTensor (C := C) R).obj G) n
+  have hnat : ((linearTor (C := C) R n).map (smulEnd R r G)).app F ≫ iso.hom =
+      iso.hom ≫ HomologicalComplex.homologyMap
+        ((NatTrans.mapHomologicalComplex ((linearTensor (C := C) R).map (smulEnd R r G))
+          (.down ℕ)).app P.complex) n := by
+    have h := P.leftDerived_app_comp_isoLeftDerivedObj_hom
+      ((linearTensor (C := C) R).map (smulEnd R r G)) n
+    simp only [linearTor_map, iso, NatTrans.comp_app, Iso.trans_hom, eqToIso.hom, eqToHom_app,
+      eqToHom_trans_assoc, eqToHom_refl, id_comp, assoc]
+    exact congrArg (eqToHom _ ≫ ·) h
+  have hdeg : ∀ i (x : (((linearTensor (C := C) R).obj G).obj (P.complex.X i))),
+      ((NatTrans.mapHomologicalComplex ((linearTensor (C := C) R).map (smulEnd R r G))
+        (.down ℕ)).app P.complex).f i x = r • x := by
+    intro i x
+    simp only [NatTrans.mapHomologicalComplex_app_f]
+    exact (linearTensor_flip_map_hom_apply R (P.complex.X i) (smulEnd R r G) x).trans <|
+      (ConcreteCategory.congr_hom (tensor_map_app_smulEnd R G (P.complex.X i) r) x).trans
+        (linearTensor_smul R G (P.complex.X i) r x).symm
+  apply (ModuleCat.mono_iff_injective iso.hom).1 inferInstance
+  calc
+    iso.hom (((linearTor (C := C) R n).map (smulEnd R r G)).app F z)
+      = (((linearTor (C := C) R n).map (smulEnd R r G)).app F ≫ iso.hom) z :=
+        (ModuleCat.comp_apply _ _ z).symm
+    _ = HomologicalComplex.homologyMap
+          ((NatTrans.mapHomologicalComplex ((linearTensor (C := C) R).map (smulEnd R r G))
+            (.down ℕ)).app P.complex) n (iso.hom z) := by rw [hnat, ModuleCat.comp_apply]
+    _ = r • iso.hom z := homologyMap_apply_eq_smul R _ _ r hdeg n (iso.hom z)
+    _ = iso.hom (r • z) := (iso.hom.hom.map_smul r z).symm
+
+/-- Through `linearTorForgetIso`, scalar multiplication by `r` on `linearTor` corresponds to the
+action of `smulEnd R r` on the left module variable of `ModCat.tor`. -/
+theorem linearTorForgetIso_hom_smul_right (n : ℕ) (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) (r : R)
+    (z : ((linearTor (C := C) R n).obj G).obj F) :
+    ((linearTorForgetIso (C := C) R n).hom.app G).app F (r • z) =
+      ((tor n).obj G).map (smulEnd R r F)
+        (((linearTorForgetIso (C := C) R n).hom.app G).app F z) := by
+  rw [← linearTor_map_smulEnd_right R n G F r z]
+  exact ConcreteCategory.congr_hom
+    (((linearTorForgetIso (C := C) R n).hom.app G).naturality (smulEnd R r F)) z
+
+/-- Through `linearTorForgetIso`, scalar multiplication by `r` on `linearTor` corresponds to the
+action of `smulEnd R r` on the right module variable of `ModCat.tor`. -/
+theorem linearTorForgetIso_hom_smul_left (n : ℕ) (G : ModCat.{w} Cᵒᵖ) (F : ModCat.{w} C) (r : R)
+    (z : ((linearTor (C := C) R n).obj G).obj F) :
+    ((linearTorForgetIso (C := C) R n).hom.app G).app F (r • z) =
+      ((tor n).map (smulEnd R r G)).app F
+        (((linearTorForgetIso (C := C) R n).hom.app G).app F z) := by
+  rw [← linearTor_map_smulEnd_left R n G F r z]
+  exact ConcreteCategory.congr_hom
+    (NatTrans.congr_app ((linearTorForgetIso (C := C) R n).hom.naturality (smulEnd R r G)) F) z
+
+/-- On `linearTorRight`, the scalar endomorphism `smulEnd R r` of the right module acts as scalar
+multiplication by `r`. -/
+theorem linearTorRight_map_smulEnd_left (n : ℕ) (F : ModCat.{w} C) (G : ModCat.{w} Cᵒᵖ) (r : R)
+    (z : ((linearTorRight (C := C) R n).obj F).obj G) :
+    ((linearTorRight (C := C) R n).obj F).map (smulEnd R r G) z = r • z := by
+  let e := ((linearTorIsoLinearTorRightFlip (C := C) R n).app G).app F
+  have hnat := NatTrans.congr_app
+    ((linearTorIsoLinearTorRightFlip (C := C) R n).hom.naturality (smulEnd R r G)) F
+  simp only [NatTrans.comp_app, Functor.flip_map_app] at hnat
+  calc
+    ((linearTorRight (C := C) R n).obj F).map (smulEnd R r G) z
+      = (e.inv ≫ e.hom ≫ ((linearTorRight (C := C) R n).obj F).map (smulEnd R r G)) z := by
+        rw [Iso.inv_hom_id_assoc]
+    _ = (e.inv ≫ ((linearTor (C := C) R n).map (smulEnd R r G)).app F ≫ e.hom) z := by
+      dsimp only [e]
+      rw [Iso.app_hom, Iso.app_hom, ← hnat]
+    _ = e.hom (((linearTor (C := C) R n).map (smulEnd R r G)).app F (e.inv z)) := by
+      simp only [ConcreteCategory.comp_apply]
+    _ = e.hom (r • e.inv z) := by rw [linearTor_map_smulEnd_left]
+    _ = r • (e.inv ≫ e.hom) z := by rw [e.hom.hom.map_smul, ModuleCat.comp_apply]
+    _ = r • z := by rw [Iso.inv_hom_id, ModuleCat.id_apply]
+
+/-- On `linearTorRight`, the scalar endomorphism `smulEnd R r` of the left module acts as scalar
+multiplication by `r`. -/
+theorem linearTorRight_map_smulEnd_right (n : ℕ) (F : ModCat.{w} C) (G : ModCat.{w} Cᵒᵖ) (r : R)
+    (z : ((linearTorRight (C := C) R n).obj F).obj G) :
+    ((linearTorRight (C := C) R n).map (smulEnd R r F)).app G z = r • z := by
+  let e := ((linearTorIsoLinearTorRightFlip (C := C) R n).app G).app F
+  have hnat := ((linearTorIsoLinearTorRightFlip (C := C) R n).hom.app G).naturality (smulEnd R r F)
+  simp only [Functor.flip_obj_map] at hnat
+  calc
+    ((linearTorRight (C := C) R n).map (smulEnd R r F)).app G z
+      = (e.inv ≫ e.hom ≫ ((linearTorRight (C := C) R n).map (smulEnd R r F)).app G) z := by
+        rw [Iso.inv_hom_id_assoc]
+    _ = (e.inv ≫ ((linearTor (C := C) R n).obj G).map (smulEnd R r F) ≫ e.hom) z := by
+      dsimp only [e]
+      rw [Iso.app_hom, Iso.app_hom, ← hnat]
+    _ = e.hom (((linearTor (C := C) R n).obj G).map (smulEnd R r F) (e.inv z)) := by
+      simp only [ConcreteCategory.comp_apply]
+    _ = e.hom (r • e.inv z) := by rw [linearTor_map_smulEnd_right]
+    _ = r • (e.inv ≫ e.hom) z := by rw [e.hom.hom.map_smul, ModuleCat.comp_apply]
+    _ = r • z := by rw [Iso.inv_hom_id, ModuleCat.id_apply]
+
+end ScalarAction
+
+section CommRing
+
+variable (S : Type*) [CommRing S] [Linear S C]
+
+attribute [local instance] AdditiveFunctor.sourceLinear
+
+/-- For a fixed right module, `linearTor` is `S`-linear in the left module. -/
+instance (n : ℕ) (G : ModCat.{w} Cᵒᵖ) : ((linearTor (C := C) S n).obj G).Linear S :=
+  (Functor.linear_iff S _).2 fun F r ↦ by
+    apply ModuleCat.hom_ext
+    ext z
+    have h : r • 𝟙 F = smulEnd S r F := by
+      simp [AdditiveFunctor.sourceLinear_smul_eq_comp_smulEnd]
+    rw [h, ModuleCat.hom_smul, LinearMap.smul_apply, ModuleCat.hom_id, LinearMap.id_apply]
+    exact linearTor_map_smulEnd_right S n G F r z
+
+/-- `linearTor` is `S`-linear in the right module. -/
+instance (n : ℕ) : (linearTor (C := C) S n).Linear S :=
+  (Functor.linear_iff S _).2 fun G r ↦ by
+    apply NatTrans.ext
+    funext F
+    apply ModuleCat.hom_ext
+    ext z
+    have h : r • 𝟙 G = smulEnd S r G := by
+      simp [AdditiveFunctor.sourceLinear_smul_eq_comp_smulEnd]
+    rw [h, NatTrans.app_smul, NatTrans.id_app, ModuleCat.hom_smul, LinearMap.smul_apply,
+      ModuleCat.hom_id, LinearMap.id_apply]
+    exact linearTor_map_smulEnd_left S n G F r z
+
+/-- For a fixed left module, `linearTorRight` is `S`-linear in the right module. -/
+instance (n : ℕ) (F : ModCat.{w} C) : ((linearTorRight (C := C) S n).obj F).Linear S :=
+  (Functor.linear_iff S _).2 fun G r ↦ by
+    apply ModuleCat.hom_ext
+    ext z
+    have h : r • 𝟙 G = smulEnd S r G := by
+      simp [AdditiveFunctor.sourceLinear_smul_eq_comp_smulEnd]
+    rw [h, ModuleCat.hom_smul, LinearMap.smul_apply, ModuleCat.hom_id, LinearMap.id_apply]
+    exact linearTorRight_map_smulEnd_left S n F G r z
+
+/-- `linearTorRight` is `S`-linear in the left module. -/
+instance (n : ℕ) : (linearTorRight (C := C) S n).Linear S :=
+  (Functor.linear_iff S _).2 fun F r ↦ by
+    apply NatTrans.ext
+    funext G
+    apply ModuleCat.hom_ext
+    ext z
+    have h : r • 𝟙 F = smulEnd S r F := by
+      simp [AdditiveFunctor.sourceLinear_smul_eq_comp_smulEnd]
+    rw [h, NatTrans.app_smul, NatTrans.id_app, ModuleCat.hom_smul, LinearMap.smul_apply,
+      ModuleCat.hom_id, LinearMap.id_apply]
+    exact linearTorRight_map_smulEnd_right S n F G r z
+
+end CommRing
 
 end TauCeti.ModCat

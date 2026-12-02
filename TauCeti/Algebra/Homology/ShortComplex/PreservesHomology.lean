@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.PreservesHomology
+public import Mathlib.CategoryTheory.Abelian.Basic
 public import TauCeti.Algebra.Homology.ShortComplex.FunctorEquivalence
+
+import Mathlib.CategoryTheory.Abelian.Exact
 
 /-!
 # Homology classes and diagrams under functors preserving homology
@@ -162,3 +165,16 @@ theorem homologyDiagramIso_inv_app (F : J ⥤ ShortComplex C)
 end Diagram
 
 end CategoryTheory.ShortComplex
+
+namespace CategoryTheory.Functor
+
+/-- The composition of two homology-preserving functors between abelian categories preserves
+homology. -/
+instance preservesHomology_comp {C D E : Type*} [Category* C] [Category* D] [Category* E]
+    [Abelian C] [Abelian D] [Abelian E] (F : C ⥤ D) (G : D ⥤ E)
+    [F.PreservesZeroMorphisms] [G.PreservesZeroMorphisms]
+    [F.PreservesHomology] [G.PreservesHomology] :
+    (F ⋙ G).PreservesHomology :=
+  Functor.preservesHomology_of_map_exact _ fun _ hS ↦ (hS.map F).map G
+
+end CategoryTheory.Functor
