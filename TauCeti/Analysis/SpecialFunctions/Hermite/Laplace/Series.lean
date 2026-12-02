@@ -20,6 +20,7 @@ import TauCeti.Analysis.SpecialFunctions.Erf.Series
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hermite.Bound
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.RingTheory.Polynomial.Hermite.GeneratingFunction
 
 /-!
@@ -132,6 +133,10 @@ private theorem neg_sq_div_two_sub_eq (u : ℝ) (z : ℂ) :
     -(u : ℂ) ^ 2 / 2 - z * u = -(1 / 2 : ℂ) * (u : ℂ) ^ 2 - z * u := by
   ring
 
+private theorem neg_sq_div_two_sub_eq_sub_half_mul_sq {K : Type*} [Field K] (u z : K) :
+    -u ^ 2 / 2 - z * u = -z * u - (1 / 2 : K) * u ^ 2 := by
+  ring
+
 /-- Pulling `r^m / m! * He_m(y)` inside the shifted half-line Gaussian–Laplace integral turns
 `u^{s + m - 1}` into `u^{s - 1} * (He_m(y) (r u)^m / m!)` for all `s x r y : ℂ` and `m : ℕ`. -/
 theorem mul_integral_cpow_add_nat_eq_integral_mul (s x r y : ℂ) (m : ℕ) :
@@ -172,10 +177,10 @@ theorem integrableOn_rpow_mul_exp_mul_tsum_pow_div_Gamma_Ioc {σ : ℝ} {M : ℕ
     exact integrableOn_empty
   let C₀ : ℝ := 2 * rexp ((q * a / √2) ^ 2) / a ^ M
   have hmaj : IntegrableOn
-      (fun u : ℝ => C₀ * (u ^ (σ + (M : ℝ) - 1) * rexp (-(1 / 2) * u ^ 2 - x * u)))
+      (fun u : ℝ => C₀ * (u ^ (σ + (M : ℝ) - 1) * rexp (-x * u - 1 / 2 * u ^ 2)))
       (Ioc 0 a) :=
-    ((integrableOn_rpow_mul_exp_neg_mul_sq_sub_mul_Ioi (by norm_num : (0 : ℝ) < 1 / 2)
-      (s := σ + (M : ℝ) - 1) (by linarith) x).mono_set Ioc_subset_Ioi_self).const_mul C₀
+    ((integrableOn_rpow_mul_exp_mul_sub_mul_pow (n := 2) (by norm_num) (by linarith)
+      (by norm_num : (0 : ℝ) < 1 / 2) (-x)).mono_set Ioc_subset_Ioi_self).const_mul C₀
   refine hmaj.mono'
     (measurable_rpow_mul_exp_mul_tsum_pow_div_Gamma σ x q M).aestronglyMeasurable ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with u ⟨hu0, hua⟩
@@ -200,10 +205,8 @@ theorem integrableOn_rpow_mul_exp_mul_tsum_pow_div_Gamma_Ioc {σ : ℝ} {M : ℕ
       ≤ u ^ (σ - 1) * rexp (-u ^ 2 / 2 - x * u) * (C₀ * u ^ M) :=
         mul_le_mul_of_nonneg_left hS_le (by positivity)
     _ = C₀ * ((u ^ (σ - 1) * u ^ M) * rexp (-u ^ 2 / 2 - x * u)) := by ring
-    _ = C₀ * (u ^ (σ + (M : ℝ) - 1) * rexp (-(1 / 2) * u ^ 2 - x * u)) := by
-        rw [hrpow]
-        congr 3
-        ring
+    _ = C₀ * (u ^ (σ + (M : ℝ) - 1) * rexp (-x * u - 1 / 2 * u ^ 2)) := by
+        rw [hrpow, neg_sq_div_two_sub_eq_sub_half_mul_sq]
 
 /-- For `0 < a`, any `σ : ℝ`, and any shift `M : ℕ`, the `M`-shifted half-Gamma Laplace majorant
 `u ↦ u^{σ - 1} exp(-u² / 2 - x u) ∑_{k ≥ 0} (q u / √2)^{k + M} / Γ((k + M) / 2 + 1)` is integrable
@@ -216,17 +219,19 @@ theorem integrableOn_rpow_mul_exp_mul_tsum_pow_div_Gamma_Ioi_of_pos {a σ x q : 
           ∑' k : ℕ, (q * u / √2) ^ (k + M) / Real.Gamma ((↑(k + M) : ℝ) / 2 + 1))
       (Ioi a) := by
   have htail : IntegrableOn
-      (fun u : ℝ => u ^ (σ - 1) * rexp (-((1 - q ^ 2) / 2) * u ^ 2 - x * u)) (Ioi a) := by
+      (fun u : ℝ => u ^ (σ - 1) * rexp (-x * u - (1 - q ^ 2) / 2 * u ^ 2)) (Ioi a) := by
     rcases hconv with hq1 | ⟨hq1, hx⟩
     · have hq_sq : q ^ 2 < 1 := by
         rw [← sq_abs]
         exact (sq_lt_one_iff₀ (abs_nonneg q)).mpr hq1
-      exact integrableOn_rpow_mul_exp_neg_mul_sq_sub_mul_Ioi_of_pos ha (by linarith) (σ - 1) x
+      exact integrableOn_rpow_mul_exp_mul_sub_mul_pow_Ioi_of_pos ha (n := 2) (by norm_num)
+        (by linarith) (σ - 1) (-x)
     · have hq_sq : q ^ 2 ≤ 1 := by
         rw [← sq_abs]
         nlinarith [abs_nonneg q]
-      exact integrableOn_rpow_mul_exp_neg_mul_sq_sub_mul_Ioi_of_nonneg ha (by linarith)
-        (hx.imp_right fun ⟨hx0, _⟩ => ⟨hx0, by linarith⟩)
+      exact integrableOn_rpow_mul_exp_mul_sub_mul_pow_Ioi_of_nonneg ha (n := 2) (by linarith)
+        (hx.elim (fun hx0 => Or.inl (neg_lt_zero.mpr hx0))
+          fun ⟨hx0, hσ0⟩ => Or.inr ⟨neg_nonpos.mpr hx0, by linarith⟩)
   refine (htail.const_mul 2).mono'
     (measurable_rpow_mul_exp_mul_tsum_pow_div_Gamma σ x q M).aestronglyMeasurable ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with u (hu : a < u)
@@ -245,7 +250,7 @@ theorem integrableOn_rpow_mul_exp_mul_tsum_pow_div_Gamma_Ioi_of_pos {a σ x q : 
       ≤ u ^ (σ - 1) * rexp (-u ^ 2 / 2 - x * u) * (2 * rexp (q ^ 2 / 2 * u ^ 2)) :=
         mul_le_mul_of_nonneg_left hS_le (by positivity)
     _ = 2 * (u ^ (σ - 1) * (rexp (-u ^ 2 / 2 - x * u) * rexp (q ^ 2 / 2 * u ^ 2))) := by ring
-    _ = 2 * (u ^ (σ - 1) * rexp (-((1 - q ^ 2) / 2) * u ^ 2 - x * u)) := by
+    _ = 2 * (u ^ (σ - 1) * rexp (-x * u - (1 - q ^ 2) / 2 * u ^ 2)) := by
         rw [← Real.exp_add]
         congr 3
         ring
@@ -277,11 +282,11 @@ private theorem norm_integrand_le_majorantTerm (s x r : ℂ) (y : ℝ) (m : ℕ)
       majorantTerm s.re x.re ‖r‖ y m u := by
   have h1 : ‖(u : ℂ) ^ (s - 1) * cexp (-(u : ℂ) ^ 2 / 2 - x * u)‖ =
       u ^ (s.re - 1) * rexp (-u ^ 2 / 2 - x.re * u) := by
-    rw [neg_sq_div_two_sub_eq, norm_cpow_mul_cexp_neg_mul_sq_sub_mul (1 / 2) (s - 1) x hu]
-    simp only [Complex.sub_re, Complex.one_re]
-    congr 2
-    norm_num
-    ring
+    have hnorm := norm_cpow_mul_cexp_mul_sub_mul_pow (n := 2) (b := 1 / 2) (s := s - 1) (z := -x) hu
+    have hhalf : (1 / 2 : ℂ).re = 1 / 2 := by norm_num
+    simp only [Complex.neg_re, Complex.sub_re, Complex.one_re, hhalf] at hnorm
+    rw [neg_sq_div_two_sub_eq_sub_half_mul_sq (u : ℂ) x, hnorm,
+      ← neg_sq_div_two_sub_eq_sub_half_mul_sq u x.re]
   have h2 := norm_aeval_hermite_mul_pow_div_factorial_le m y (r * u)
   rw [norm_mul r, Complex.norm_real, Real.norm_of_nonneg hu.le] at h2
   rw [norm_mul, h1]
@@ -298,17 +303,16 @@ private theorem integrableOn_majorantTerm {σ : ℝ} {m : ℕ} (hσ : 0 < σ + (
     IntegrableOn (majorantTerm σ x q y m) (Ioi 0) := by
   let C₁ : ℝ := rexp (y ^ 2 / 2) * ((q / √2) ^ m / Real.Gamma ((m : ℝ) / 2 + 1))
   have hmaj : IntegrableOn
-      (fun u : ℝ => C₁ * (u ^ (σ + (m : ℝ) - 1) * rexp (-(1 / 2) * u ^ 2 - x * u))) (Ioi 0) :=
-    (integrableOn_rpow_mul_exp_neg_mul_sq_sub_mul_Ioi (by norm_num : (0 : ℝ) < 1 / 2)
-      (s := σ + (m : ℝ) - 1) (by linarith) x).const_mul C₁
+      (fun u : ℝ => C₁ * (u ^ (σ + (m : ℝ) - 1) * rexp (-x * u - 1 / 2 * u ^ 2))) (Ioi 0) :=
+    (integrableOn_rpow_mul_exp_mul_sub_mul_pow (n := 2) (by norm_num) (by linarith)
+      (by norm_num : (0 : ℝ) < 1 / 2) (-x)).const_mul C₁
   refine IntegrableOn.congr_fun hmaj ?_ measurableSet_Ioi
   intro u (hu : 0 < u)
   have hrpow : u ^ (σ + (m : ℝ) - 1) = u ^ (σ - 1) * u ^ m := by
     rw [add_sub_right_comm, Real.rpow_add hu, Real.rpow_natCast]
-  have hexp : -(1 / 2 : ℝ) * u ^ 2 - x * u = -u ^ 2 / 2 - x * u := by ring
   unfold majorantTerm
   dsimp [C₁]
-  rw [hrpow, hexp, mul_div_right_comm q u, mul_pow]
+  rw [hrpow, ← neg_sq_div_two_sub_eq_sub_half_mul_sq u x, mul_div_right_comm q u, mul_pow]
   ring
 
 private theorem summable_majorantTerm_add (σ x q y : ℝ) (M : ℕ) (u : ℝ) :

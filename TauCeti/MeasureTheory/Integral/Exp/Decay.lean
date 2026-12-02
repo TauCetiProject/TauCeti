@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Overlap
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Integral.Asymptotics
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -38,8 +39,21 @@ inclusion.
 ## Main results
 
 * `TauCeti.integrableOn_pow_mul_exp_neg_mul_Ioi`: integrability on `(0, ∞)`.
-* `TauCeti.integrableOn_rpow_mul_exp_mul_sub_mul_rpow`: integrability of
-  `t ^ q * exp (a * t - b * t ^ p)` on `(0, ∞)` when `1 < p`, `-1 < q`, and `0 < b`.
+* `TauCeti.integrableOn_rpow_mul_exp_mul_sub_mul_rpow`,
+  `TauCeti.integrableOn_rpow_mul_exp_mul_sub_mul_pow`: integrability of
+  `t ^ q * exp (a * t - b * t ^ p)` (and `t ^ q * exp (a * t - b * t ^ n)`) on `(0, ∞)` when
+  `1 < p` (resp. `1 < n`), `-1 < q`, and `0 < b`.
+* `TauCeti.norm_cpow_mul_cexp_mul_sub_mul_cpow`, `TauCeti.norm_cpow_mul_cexp_mul_sub_mul_pow`:
+  pointwise norm formula on `(0, ∞)` for `(t : ℂ) ^ s * Complex.exp (z * t - b * t ^ p)` (and
+  natural-power `t ^ n`).
+* `TauCeti.integrableOn_cpow_mul_cexp_neg_mul_cpow_Ioi`,
+  `TauCeti.integrableOn_cpow_mul_cexp_neg_mul_pow_Ioi`: zero-drift complex integrability of
+  `t ↦ (t : ℂ) ^ s * Complex.exp (-b * (t : ℂ) ^ p)` (and natural-power `t ^ n`) on `(0, ∞)`
+  for `0 < p` (resp. `0 < n`), `0 < b.re`, and `-1 < s.re`.
+* `TauCeti.integrableOn_cpow_mul_cexp_mul_sub_mul_cpow_Ioi`,
+  `TauCeti.integrableOn_cpow_mul_cexp_mul_sub_mul_pow_Ioi`: complex integrability of
+  `t ↦ (t : ℂ) ^ s * Complex.exp (z * t - b * t ^ p)` (and natural-power `t ^ n`) on `(0, ∞)` for
+  `1 < p` (resp. `1 < n`), `0 < b.re`, `-1 < s.re`.
 * `TauCeti.integral_pow_mul_exp_neg_mul_Ioi`: evaluation in terms of a factorial.
 * `TauCeti.lintegral_ofReal_exp_neg_mul_mul_lintegral`: an iterated exponential integral is a
   Stieltjes-kernel integral.
@@ -52,6 +66,17 @@ inclusion.
   `TauCeti.integrableOn_rpow_mul_exp_neg_mul_Ioi_of_pos`: `x ↦ x ^ s * exp (a * x)` is not
   integrable on `(c, ∞)` for any `c : ℝ` when `0 < a`, and for `0 < c` is integrable on `(c, ∞)`
   precisely when `a < 0`, or `a = 0` and `s < -1`.
+* `TauCeti.integrableOn_rpow_mul_exp_mul_sub_mul_rpow_Ioi_of_pos`,
+  `TauCeti.integrableOn_rpow_mul_exp_mul_sub_mul_pow_Ioi_of_pos`,
+  `TauCeti.integrableOn_rpow_mul_exp_mul_sub_mul_rpow_Ioi_of_nonneg`,
+  `TauCeti.integrableOn_rpow_mul_exp_mul_sub_mul_pow_Ioi_of_nonneg`: real tail integrability on
+  `(c, ∞)` (`0 < c`) of `t ^ q * exp (a * t - b * t ^ p)` (and natural-power `t ^ n`) for `0 < b`
+  with `1 < p` and arbitrary `q`, while the real `_of_nonneg` lemmas cover the weak-rate case
+  `0 ≤ b` when `a < 0` or `a ≤ 0 ∧ q < -1`.
+* `TauCeti.integrableOn_cpow_mul_cexp_mul_sub_mul_cpow_Ioi_of_pos`,
+  `TauCeti.integrableOn_cpow_mul_cexp_mul_sub_mul_pow_Ioi_of_pos`: complex tail integrability on
+  `(c, ∞)` (`0 < c`) requiring `0 < b.re` and a superlinear power `1 < p` (resp. `1 < n`), for
+  every `s z : ℂ`.
 * `TauCeti.integrable_exp_neg_mul_abs`: `exp (-(a * |·|))` is integrable when `0 < a`.
 * `TauCeti.memLp_exp_neg_mul_abs`: it lies in every `Lᵖ`.
 * `TauCeti.memLp_exp_neg_mul_Ioi`: the decaying exponential `exp (-a t)` lies in every `Lᵖ` of a
@@ -159,6 +184,78 @@ theorem integrableOn_rpow_mul_exp_mul_sub_mul_rpow {p q b : ℝ} (hp : 1 < p) (h
     mul_left_comm, ← Real.exp_add]
   gcongr
   linarith
+
+/-- For `0 < t`, any `p : ℝ`, and any `b s z : ℂ`, the norm of
+`(t : ℂ) ^ s * Complex.exp (z * t - b * (t : ℂ) ^ (p : ℂ))` is
+`t ^ s.re * Real.exp (z.re * t - b.re * t ^ p)`. -/
+theorem norm_cpow_mul_cexp_mul_sub_mul_cpow {p : ℝ} {b s z : ℂ} {t : ℝ} (ht : 0 < t) :
+    ‖(t : ℂ) ^ s * Complex.exp (z * t - b * (t : ℂ) ^ (p : ℂ))‖ =
+      t ^ s.re * Real.exp (z.re * t - b.re * t ^ p) := by
+  rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos ht, Complex.norm_exp,
+    ← Complex.ofReal_cpow ht.le]
+  simp
+
+/-- For `1 < p`, `0 < b.re`, and `-1 < s.re`, the complex integrand
+`t ↦ (t : ℂ) ^ s * Complex.exp (z * t - b * t ^ p)` is integrable on `(0, ∞)` for every
+`z : ℂ`. -/
+theorem integrableOn_cpow_mul_cexp_mul_sub_mul_cpow_Ioi {p : ℝ} (hp : 1 < p) {b s : ℂ}
+    (hb : 0 < b.re) (hs : -1 < s.re) (z : ℂ) :
+    IntegrableOn (fun t : ℝ => (t : ℂ) ^ s * Complex.exp (z * t - b * (t : ℂ) ^ (p : ℂ)))
+      (Ioi 0) := by
+  have hmaj := integrableOn_rpow_mul_exp_mul_sub_mul_rpow hp hs hb z.re
+  refine hmaj.mono' (Measurable.aestronglyMeasurable (by fun_prop)) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
+  rw [norm_cpow_mul_cexp_mul_sub_mul_cpow ht]
+
+/-- For `1 < n`, `-1 < q`, and `0 < b`, a linear drift `a * t` in the exponent is dominated by
+`-b * t ^ n`, so `t ^ q * exp (a * t - b * t ^ n)` is integrable on `(0, ∞)`. -/
+theorem integrableOn_rpow_mul_exp_mul_sub_mul_pow {n : ℕ} (hn : 1 < n) {q b : ℝ} (hq : -1 < q)
+    (hb : 0 < b) (a : ℝ) :
+    IntegrableOn (fun t : ℝ => t ^ q * Real.exp (a * t - b * t ^ n)) (Set.Ioi 0) := by
+  simpa only [Real.rpow_natCast] using
+    integrableOn_rpow_mul_exp_mul_sub_mul_rpow (p := n) (by exact_mod_cast hn) hq hb a
+
+/-- For `0 < t`, any `n : ℕ`, and any `b s z : ℂ`, the norm of
+`(t : ℂ) ^ s * Complex.exp (z * t - b * (t : ℂ) ^ n)` is
+`t ^ s.re * Real.exp (z.re * t - b.re * t ^ n)`. -/
+theorem norm_cpow_mul_cexp_mul_sub_mul_pow {n : ℕ} {b s z : ℂ} {t : ℝ} (ht : 0 < t) :
+    ‖(t : ℂ) ^ s * Complex.exp (z * t - b * (t : ℂ) ^ n)‖ =
+      t ^ s.re * Real.exp (z.re * t - b.re * t ^ n) := by
+  simpa only [Complex.ofReal_natCast, Complex.cpow_natCast, Real.rpow_natCast] using
+    norm_cpow_mul_cexp_mul_sub_mul_cpow (p := n) (b := b) (s := s) (z := z) ht
+
+/-- For `0 < p`, `0 < b.re`, and `-1 < s.re`, the complex integrand
+`t ↦ (t : ℂ) ^ s * Complex.exp (-b * (t : ℂ) ^ (p : ℂ))` is integrable on `(0, ∞)`. -/
+theorem integrableOn_cpow_mul_cexp_neg_mul_cpow_Ioi {p : ℝ} (hp : 0 < p) {b s : ℂ}
+    (hb : 0 < b.re) (hs : -1 < s.re) :
+    IntegrableOn (fun t : ℝ => (t : ℂ) ^ s * Complex.exp (-b * (t : ℂ) ^ (p : ℂ)))
+      (Ioi 0) := by
+  have hmaj := integrableOn_rpow_mul_exp_neg_mul_rpow hs hp hb
+  refine hmaj.mono' (Measurable.aestronglyMeasurable (by fun_prop)) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
+  exact le_of_eq <| by
+    simpa only [zero_mul, zero_sub, Complex.zero_re, ← neg_mul] using
+      norm_cpow_mul_cexp_mul_sub_mul_cpow (p := p) (b := b) (s := s) (z := 0) ht
+
+/-- Natural-power companion to `TauCeti.integrableOn_cpow_mul_cexp_neg_mul_cpow_Ioi`:
+for `0 < n`, `0 < b.re`, and `-1 < s.re`, the complex integrand
+`t ↦ (t : ℂ) ^ s * Complex.exp (-b * (t : ℂ) ^ n)` is integrable on `(0, ∞)`. -/
+theorem integrableOn_cpow_mul_cexp_neg_mul_pow_Ioi {n : ℕ} (hn : 0 < n) {b s : ℂ}
+    (hb : 0 < b.re) (hs : -1 < s.re) :
+    IntegrableOn (fun t : ℝ => (t : ℂ) ^ s * Complex.exp (-b * (t : ℂ) ^ n))
+      (Ioi 0) := by
+  simpa only [Complex.ofReal_natCast, Complex.cpow_natCast] using
+    integrableOn_cpow_mul_cexp_neg_mul_cpow_Ioi (p := n) (by exact_mod_cast hn) hb hs
+
+/-- For `1 < n`, `0 < b.re`, and `-1 < s.re`, the complex integrand
+`t ↦ (t : ℂ) ^ s * Complex.exp (z * t - b * (t : ℂ) ^ n)` is integrable on `(0, ∞)` for every
+`z : ℂ`. -/
+theorem integrableOn_cpow_mul_cexp_mul_sub_mul_pow_Ioi {n : ℕ} (hn : 1 < n) {b s : ℂ}
+    (hb : 0 < b.re) (hs : -1 < s.re) (z : ℂ) :
+    IntegrableOn (fun t : ℝ => (t : ℂ) ^ s * Complex.exp (z * t - b * (t : ℂ) ^ n))
+      (Ioi 0) := by
+  simpa only [Complex.ofReal_natCast, Complex.cpow_natCast] using
+    integrableOn_cpow_mul_cexp_mul_sub_mul_cpow_Ioi (p := n) (by exact_mod_cast hn) hb hs z
 
 /-- The integral of a natural power times an exponentially decaying factor on `(0, ∞)`. -/
 theorem integral_pow_mul_exp_neg_mul_Ioi (n : ℕ) {a : ℝ} (ha : 0 < a) :
@@ -709,6 +806,87 @@ theorem integrableOn_rpow_mul_exp_neg_mul_Ioi_of_pos {a s c : ℝ} (hc : 0 < c)
   · rcases ha.eq_or_lt with rfl | ha'
     · exact Or.inr ⟨neg_zero, hs⟩
     · exact Or.inl (neg_lt_zero.mpr ha')
+
+/-- For `0 < c`, `1 < p`, and `0 < b`, `t ↦ t ^ q * Real.exp (a * t - b * t ^ p)` is integrable
+on `(c, ∞)` for every real exponent `q` and linear drift `a`. -/
+theorem integrableOn_rpow_mul_exp_mul_sub_mul_rpow_Ioi_of_pos {c p b : ℝ} (hc : 0 < c)
+    (hp : 1 < p) (hb : 0 < b) (q a : ℝ) :
+    IntegrableOn (fun t : ℝ => t ^ q * Real.exp (a * t - b * t ^ p)) (Set.Ioi c) := by
+  set m := max q 0
+  have hm : -1 < m := lt_of_lt_of_le neg_one_lt_zero (le_max_right q 0)
+  have hmaj : IntegrableOn
+      (fun t : ℝ => c ^ (q - m) * (t ^ m * Real.exp (a * t - b * t ^ p))) (Set.Ioi c) :=
+    ((integrableOn_rpow_mul_exp_mul_sub_mul_rpow hp hm hb a).mono_set
+      (Set.Ioi_subset_Ioi hc.le)).const_mul _
+  refine hmaj.mono' (Measurable.aestronglyMeasurable (by fun_prop)) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : c < t)
+  have ht0 : 0 < t := hc.trans ht
+  have h1 : t ^ (q - m) ≤ c ^ (q - m) :=
+    Real.rpow_le_rpow_of_nonpos hc ht.le (sub_nonpos.2 (le_max_left q 0))
+  have hqm : t ^ q ≤ c ^ (q - m) * t ^ m := Real.rpow_le_rpow_sub_mul_rpow ht0 h1
+  rw [Real.norm_of_nonneg (by positivity)]
+  calc t ^ q * Real.exp (a * t - b * t ^ p)
+      ≤ (c ^ (q - m) * t ^ m) * Real.exp (a * t - b * t ^ p) :=
+        mul_le_mul_of_nonneg_right hqm (Real.exp_pos _).le
+    _ = c ^ (q - m) * (t ^ m * Real.exp (a * t - b * t ^ p)) := by ring
+
+/-- Natural-power companion to `TauCeti.integrableOn_rpow_mul_exp_mul_sub_mul_rpow_Ioi_of_pos`:
+for `0 < c`, `1 < n`, and `0 < b`, `t ↦ t ^ q * Real.exp (a * t - b * t ^ n)` is integrable on
+`(c, ∞)` for every real exponent `q` and linear drift `a`. -/
+theorem integrableOn_rpow_mul_exp_mul_sub_mul_pow_Ioi_of_pos {c b : ℝ} {n : ℕ} (hc : 0 < c)
+    (hn : 1 < n) (hb : 0 < b) (q a : ℝ) :
+    IntegrableOn (fun t : ℝ => t ^ q * Real.exp (a * t - b * t ^ n)) (Set.Ioi c) := by
+  simpa only [Real.rpow_natCast] using
+    integrableOn_rpow_mul_exp_mul_sub_mul_rpow_Ioi_of_pos hc (p := n) (by exact_mod_cast hn) hb q a
+
+/-- For `0 < c` and `0 ≤ b`, `t ↦ t ^ q * Real.exp (a * t - b * t ^ p)` is integrable on
+`(c, ∞)` whenever `a < 0`, or `a ≤ 0` and `q < -1`. -/
+theorem integrableOn_rpow_mul_exp_mul_sub_mul_rpow_Ioi_of_nonneg {c b p : ℝ} (hc : 0 < c)
+    (hb : 0 ≤ b) {a q : ℝ} (ha : a < 0 ∨ (a ≤ 0 ∧ q < -1)) :
+    IntegrableOn (fun t : ℝ => t ^ q * Real.exp (a * t - b * t ^ p)) (Set.Ioi c) := by
+  have hha : 0 < -a ∨ (0 ≤ -a ∧ q < -1) :=
+    ha.elim (fun h => Or.inl (neg_pos.mpr h)) fun ⟨h1, h2⟩ => Or.inr ⟨neg_nonneg.mpr h1, h2⟩
+  refine (integrableOn_rpow_mul_exp_neg_mul_Ioi_of_pos hc hha).mono'
+    (Measurable.aestronglyMeasurable (by fun_prop)) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : c < t)
+  have ht0 : 0 < t := hc.trans ht
+  rw [Real.norm_of_nonneg (by positivity), neg_neg]
+  exact mul_le_mul_of_nonneg_left
+    (Real.exp_le_exp.mpr (sub_le_self _ (mul_nonneg hb (Real.rpow_nonneg ht0.le p))))
+    (by positivity)
+
+/-- Natural-power companion to `TauCeti.integrableOn_rpow_mul_exp_mul_sub_mul_rpow_Ioi_of_nonneg`:
+for `0 < c` and `0 ≤ b`, `t ↦ t ^ q * Real.exp (a * t - b * t ^ n)` is integrable on `(c, ∞)`
+whenever `a < 0`, or `a ≤ 0` and `q < -1`. -/
+theorem integrableOn_rpow_mul_exp_mul_sub_mul_pow_Ioi_of_nonneg {c b : ℝ} {n : ℕ} (hc : 0 < c)
+    (hb : 0 ≤ b) {a q : ℝ} (ha : a < 0 ∨ (a ≤ 0 ∧ q < -1)) :
+    IntegrableOn (fun t : ℝ => t ^ q * Real.exp (a * t - b * t ^ n)) (Set.Ioi c) := by
+  simpa only [Real.rpow_natCast] using
+    integrableOn_rpow_mul_exp_mul_sub_mul_rpow_Ioi_of_nonneg hc hb (p := n) ha
+
+/-- For `0 < c`, `1 < p`, and `0 < b.re`, the complex integrand
+`t ↦ (t : ℂ) ^ s * Complex.exp (z * t - b * (t : ℂ) ^ (p : ℂ))` is integrable on `(c, ∞)` for
+every `s z : ℂ`. -/
+theorem integrableOn_cpow_mul_cexp_mul_sub_mul_cpow_Ioi_of_pos {c p : ℝ} (hc : 0 < c)
+    (hp : 1 < p) {b : ℂ} (hb : 0 < b.re) (s z : ℂ) :
+    IntegrableOn (fun t : ℝ => (t : ℂ) ^ s * Complex.exp (z * t - b * (t : ℂ) ^ (p : ℂ)))
+      (Set.Ioi c) := by
+  have hmaj := integrableOn_rpow_mul_exp_mul_sub_mul_rpow_Ioi_of_pos hc hp hb s.re z.re
+  refine hmaj.mono' (Measurable.aestronglyMeasurable (by fun_prop)) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : c < t)
+  rw [norm_cpow_mul_cexp_mul_sub_mul_cpow (hc.trans ht)]
+
+/-- Natural-power companion to `TauCeti.integrableOn_cpow_mul_cexp_mul_sub_mul_cpow_Ioi_of_pos`:
+for `0 < c`, `1 < n`, and `0 < b.re`, the complex integrand
+`t ↦ (t : ℂ) ^ s * Complex.exp (z * t - b * (t : ℂ) ^ n)` is integrable on `(c, ∞)` for every
+`s z : ℂ`. -/
+theorem integrableOn_cpow_mul_cexp_mul_sub_mul_pow_Ioi_of_pos {c : ℝ} {n : ℕ} (hc : 0 < c)
+    (hn : 1 < n) {b : ℂ} (hb : 0 < b.re) (s z : ℂ) :
+    IntegrableOn (fun t : ℝ => (t : ℂ) ^ s * Complex.exp (z * t - b * (t : ℂ) ^ n))
+      (Set.Ioi c) := by
+  simpa only [Complex.ofReal_natCast, Complex.cpow_natCast] using
+    integrableOn_cpow_mul_cexp_mul_sub_mul_cpow_Ioi_of_pos hc (p := n) (by exact_mod_cast hn)
+      hb s z
 
 /-- If `t ↦ exp (-(q * t)) • f t` is Bochner integrable on `(0, ∞)` with respect to `μ` and
 `q < p`, then every polynomial moment `t ↦ (exp (-(p * t)) * t ^ j) • f t` is Bochner integrable on
