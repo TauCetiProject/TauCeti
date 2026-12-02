@@ -16,7 +16,9 @@ finite set of points: a core `f : S → M` with `S` finite and discrete. Each po
 the core of the framed tube `v ↦ τ (s, v)` (`TauCeti.IsFramedTube.comp_prodMap_const`), whose
 collapse `M → Sᵏ` has degree `±1`
 (`TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_point_eq_one_or_eq_neg_one`); this sign
-records whether the framing at `f s` agrees with the orientation of `M`.
+records whether the framing at `f s` agrees with the orientation of `M`, when `Sᵏ` is oriented by
+the chart `ℝᵏ → Sᵏ` of the complement of the basepoint
+(`TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_point_eq_one_iff`).
 
 The collapse of the whole tube has as degree the sum of these signs
 (`TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_eq_sum`): it is the signed count of the
@@ -24,18 +26,26 @@ framed points. Indeed the degree is the sum of the local indices of the collapse
 above the image of the origin, which is the core
 (`TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_comp_eq_sum_localIndex`), and near `f s` the
 collapse of `τ` agrees with the collapse of the tube around the single point `f s`, since both
-read the normal coordinate on the open set `τ ({s} × ℝᵏ)`. In particular the degree has the
-parity of the number of points (`TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_modEq_card`):
-the mod-2 degree of the collapse counts the framed points without orientations.
+read the normal coordinate on the open set `τ ({s} × ℝᵏ)`. Reading each sign against one
+orientation of `ℝᵏ`, the degree is the sign of the chart `ℝᵏ → Sᵏ` of the complement of the
+basepoint times the sum of the signs of the framings
+(`TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_eq_localIndex_mul_sum`). In particular the
+degree has the parity of the number of points
+(`TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_modEq_card`): the mod-2 degree of the
+collapse counts the framed points without orientations.
 
-For instance, for two points of the circle with framings of the same orientation the collapse has
-degree `±2` (`TauCeti.Examples.PontryaginThomCircle.degree_twoPointTube`), and with opposite
-orientations it has degree `0` (`TauCeti.Examples.PontryaginThomCircle.degree_twoPointTube'`).
+For instance, for two antipodal points `e₀` and `-e₀` of the circle with framings of the same
+orientation the collapse has degree twice the sign of the framing at `e₀` relative to the chart
+`ℝ → S¹` of the complement of the basepoint
+(`TauCeti.Examples.PontryaginThomCircle.degree_twoPointTube`), and with opposite orientations it
+has degree `0` (`TauCeti.Examples.PontryaginThomCircle.degree_twoPointTube'`).
 
 ## Main results
 
 * `TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_eq_sum`: the collapse of a framed tube with
   finite core has degree the sum of the degrees of the collapses of its points.
+* `TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_eq_localIndex_mul_sum`: this degree is the
+  sign of the chart of the sphere times the sum of the signs of the framings.
 * `TauCeti.IsFramedTube.degree_pontryaginThomSphereMap_modEq_card`: this degree is congruent to
   the number of points modulo `2`.
 
@@ -86,6 +96,23 @@ theorem degree_pontryaginThomSphereMap_eq_sum {S : Type} [TopologicalSpace S] [F
   have hc := h.pontryaginThomCollapse_eventuallyEq_comp_prodMap_const (isOpen_discrete {s})
   filter_upwards [hc] with m hm
   simp [coe_pontryaginThomSphereMap, hm]
+
+/-- **The degree of a collapse is the signed count of the framings.** Let `τ : S × ℝᵏ → M` be a
+framed tube in a compact oriented `k`-manifold, `k ≥ 1`, around a finite discrete core `S`, and
+`oV` an orientation of `ℝᵏ`. Then the degree of the Pontryagin–Thom collapse `M → Sᵏ` is the sign
+of the chart `ℝᵏ → Sᵏ` of the complement of the basepoint times the sum, over `s ∈ S`, of the
+signs of the framings `v ↦ τ (s, v)`, all read against `oV`. -/
+theorem degree_pontryaginThomSphereMap_eq_localIndex_mul_sum
+    (oV : HomologicalOrientation (Fin k → ℝ) (Fin k → ℝ) k) {S : Type} [TopologicalSpace S]
+    [Fintype S] [DiscreteTopology S] {f : S → M} {τ : S × (Fin k → ℝ) → M}
+    (h : IsFramedTube f τ) (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) (hk : 1 ≤ k) :
+    o.degree o' hE (pontryaginThomSphereMap h.isOpenEmbedding s₀) =
+      oV.localIndex o' (onePointSphereChart k s₀) 0 * ∑ s, oV.localIndex o (h.framing s) 0 := by
+  rw [h.degree_pontryaginThomSphereMap_eq_sum o o' hE s₀ hk, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun s _ ↦ ?_
+  have hs : IsOpen ({s} : Set S) := isOpen_discrete {s}
+  rw [(h.comp_prodMap_const hs).degree_pontryaginThomSphereMap_point_eq_localIndex_mul_localIndex
+      o o' hE oV s₀ hk, h.framing_comp_prodMap_const hs]
 
 /-- **The mod-2 degree of a collapse counts the framed points.** The Pontryagin–Thom collapse
 `M → Sᵏ` of a framed tube around a finite discrete core `S` in a compact oriented `k`-manifold,
