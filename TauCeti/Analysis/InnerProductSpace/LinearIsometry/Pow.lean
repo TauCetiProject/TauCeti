@@ -49,10 +49,7 @@ of the exponents: it equals `⟪U^(m - n) f, U^(n - m) g⟫`, with truncated sub
 of the two powers is the identity. -/
 theorem inner_pow_apply_pow_apply (U : E →ₗᵢ[𝕜] E) (f g : E) (m n : ℕ) :
     ⟪(U ^ m) f, (U ^ n) g⟫_𝕜 = ⟪(U ^ (m - n)) f, (U ^ (n - m)) g⟫_𝕜 := by
-  rcases le_total m n with h | h
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
-    simp [pow_add, inner_map_map]
-  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
+  rcases le_total m n with h | h <;> obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h <;>
     simp [pow_add, inner_map_map]
 
 end LinearIsometry

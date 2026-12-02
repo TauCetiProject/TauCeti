@@ -167,7 +167,8 @@ theorem spectralMeasure_zero : U.spectralMeasure 0 = 0 :=
 theorem spectralMeasure_map_of_comp_eq_comp {K : Type*} [NormedAddCommGroup K]
     [InnerProductSpace ℂ K] {U' : K →ₗᵢ[ℂ] K} {V : H →ₗᵢ[ℂ] K} (hV : V.comp U = U'.comp V) :
     U'.spectralMeasure (V f) = U.spectralMeasure f := by
-  have hsemi : Function.Semiconj V U U' := DFunLike.congr_fun hV
+  have hsemi : Function.Semiconj V U U' := fun x ↦ by
+    simpa [coe_comp] using DFunLike.congr_fun hV x
   refine ((U'.eq_spectralMeasure_iff (V f)).2 fun n ↦ ?_).symm
   rw [integral_pow_spectralMeasure, coe_pow, coe_pow, ← hsemi.iterate_right n f, inner_map_map]
 
