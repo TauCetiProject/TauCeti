@@ -55,7 +55,8 @@ between profinite Galois groups (`IsProGalois.restrictHom`,
   closed embedding onto the fixing subgroup of index `[L : K]`, and an open embedding when `L / K`
   is finite.
 * `TauCeti.IsProGalois.fixedPoints_fixingSubgroup`,
-  `TauCeti.IsProGalois.fixingSubgroup_fixedPoints`, `TauCeti.IsProGalois.isOpen_fixingSubgroup`,
+  `TauCeti.IsProGalois.fixingSubgroup_fixedPoints`, `TauCeti.IsProGalois.isClosed_fixingSubgroup`,
+  `TauCeti.IsProGalois.isOpen_fixingSubgroup`, `TauCeti.IsProGalois.isOpen_fixingSubgroup_iff`,
   `TauCeti.IsProGalois.intermediateFieldEquivClosedSubgroup`,
   `TauCeti.IsProGalois.finrank_fixedPoints`, `TauCeti.IsProGalois.finiteDimensional_fixedPoints`:
   the infinite Galois correspondence and degree-index equality for `IsProGalois`.
@@ -215,6 +216,7 @@ noncomputable def restrictHom {Γ' Ω' : Type*} [Group Γ'] [TopologicalSpace Γ
   (exists_continuousMonoidHom_restrict (Γ := Γ) j h_open' h_fix).exists.choose
 
 /-- The restriction homomorphism is compatible with `j`. -/
+@[simp]
 theorem apply_restrictHom_smul {Γ' Ω' : Type*} [Group Γ'] [TopologicalSpace Γ']
     [SeparatelyContinuousMul Γ'] [Field Ω'] [MulSemiringAction Γ' Ω'] (j : Ω →+* Ω')
     (h_open' : ∀ x : Ω, IsOpen (stabilizer Γ' (j x) : Set Γ'))
@@ -338,13 +340,19 @@ theorem fixingSubgroup_fixedPoints (H : Subgroup Γ) [IsClosed (H : Set Γ)] :
     Set.ext fun x ↦ by simp
   rwa [H.range_subtype, h_range, eq_comm] at h_eq
 
+variable (K) in
+/-- The subgroup of `Γ` fixing a subset of `Ω` pointwise is closed. This is a theorem rather than
+an instance because `K` does not occur in its conclusion; use `have := isClosed_fixingSubgroup K S`
+to supply the `IsClosed` argument of `of_isClosed` or `fixingSubgroup_fixedPoints`. -/
+theorem isClosed_fixingSubgroup (S : Set Ω) : IsClosed (fixingSubgroup Γ S : Set Γ) :=
+  isClosed_fixingSubgroup_of_isClosed_stabilizer fun x _ ↦
+    (stabilizer Γ x).isClosed_of_isOpen (G.isOpen_stabilizer x)
+
 variable (Γ K Ω) in
 /-- **Infinite Galois correspondence for `IsProGalois`.** The order isomorphism between
 intermediate fields of `Ω / K` and closed subgroups of `Γ` (with reverse inclusion). -/
 def intermediateFieldEquivClosedSubgroup : IntermediateField K Ω ≃o (ClosedSubgroup Γ)ᵒᵈ where
-  toFun L := OrderDual.toDual ⟨fixingSubgroup Γ (L : Set Ω),
-    isClosed_fixingSubgroup_of_isClosed_stabilizer fun x _ ↦
-      (stabilizer Γ x).isClosed_of_isOpen (G.isOpen_stabilizer x)⟩
+  toFun L := OrderDual.toDual ⟨fixingSubgroup Γ (L : Set Ω), isClosed_fixingSubgroup K _⟩
   invFun H := FixedPoints.intermediateField (F := K) (E := Ω) (OrderDual.ofDual H).toSubgroup
   left_inv L := fixedPoints_fixingSubgroup L
   right_inv H := by
@@ -361,11 +369,28 @@ def intermediateFieldEquivClosedSubgroup : IntermediateField K Ω ≃o (ClosedSu
     exact MulAction.mem_fixedPoints.mp
       (fixedPoints_subgroup_antitone Γ Ω h (MulAction.mem_fixedPoints.mpr hx))
 
-/-- The forward map of `intermediateFieldEquivClosedSubgroup` sends `L` to its fixing subgroup. -/
-@[simp]
+/-- The forward map of `intermediateFieldEquivClosedSubgroup` sends `L` to its fixing subgroup.
+This is not a simp lemma: simp instead rewrites the underlying subgroup
+(`toSubgroup_intermediateFieldEquivClosedSubgroup`) and membership
+(`mem_intermediateFieldEquivClosedSubgroup_iff`), since no simp lemma reduces membership in a
+`ClosedSubgroup` built with the anonymous constructor. -/
 theorem intermediateFieldEquivClosedSubgroup_apply (L : IntermediateField K Ω) :
+    intermediateFieldEquivClosedSubgroup Γ K Ω L =
+      OrderDual.toDual ⟨fixingSubgroup Γ (L : Set Ω), isClosed_fixingSubgroup K _⟩ := (rfl)
+
+/-- The underlying subgroup of the closed subgroup attached to `L` by
+`intermediateFieldEquivClosedSubgroup` is the fixing subgroup of `L`. -/
+@[simp]
+theorem toSubgroup_intermediateFieldEquivClosedSubgroup (L : IntermediateField K Ω) :
     (OrderDual.ofDual (intermediateFieldEquivClosedSubgroup Γ K Ω L)).toSubgroup =
       fixingSubgroup Γ (L : Set Ω) := (rfl)
+
+/-- Membership in the closed subgroup attached to `L` by `intermediateFieldEquivClosedSubgroup`
+is membership in the fixing subgroup of `L`. -/
+@[simp]
+theorem mem_intermediateFieldEquivClosedSubgroup_iff (L : IntermediateField K Ω) (g : Γ) :
+    g ∈ OrderDual.ofDual (intermediateFieldEquivClosedSubgroup Γ K Ω L) ↔
+      g ∈ fixingSubgroup Γ (L : Set Ω) := Iff.rfl
 
 /-- The inverse map of `intermediateFieldEquivClosedSubgroup` sends `H` to its fixed field. -/
 @[simp]
@@ -403,8 +428,17 @@ theorem finiteDimensional_fixedPoints (U : Subgroup Γ) (hU : IsOpen (U : Set Γ
   have := U.isClosed_of_isOpen hU
   exact .of_finrank_pos (by rwa [finrank_fixedPoints (K := K) U])
 
+/-- The subgroup of `Γ` fixing an intermediate field `L` of `Ω / K` pointwise is open if and only
+if `L` is finite-dimensional over `K`. -/
+theorem isOpen_fixingSubgroup_iff (L : IntermediateField K Ω) :
+    IsOpen (fixingSubgroup Γ (L : Set Ω) : Set Γ) ↔ FiniteDimensional K L := by
+  refine ⟨fun h ↦ ?_, fun _ ↦ isOpen_fixingSubgroup L⟩
+  have := finiteDimensional_fixedPoints (K := K) (Ω := Ω) _ h
+  rwa [fixedPoints_fixingSubgroup] at this
+
 end GaloisCorrespondence
 
 end IsProGalois
 
 end TauCeti
+
