@@ -8,9 +8,9 @@ module
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import TauCeti.Geometry.Manifold.Flow.Complete
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
-public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Manifold.ModelTransport.Boundaryless
 public import TauCeti.Geometry.Manifold.VectorField.ModelChart
+public import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # A proper real function without critical points is a product projection
@@ -58,19 +58,12 @@ private theorem exists_homeomorph_prod_of_isProperMap_model {M : Type*} [Topolog
     (hreg : ∀ x, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) h x ≠ 0) (c : ℝ) :
     ∃ e : M ≃ₜ h ⁻¹' {c} × ℝ, (∀ x, (e x).2 = h x) ∧ ∀ x, h x = c → ((e x).1 : M) = x := by
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  have : SigmaCompactSpace M := SigmaCompactSpace.of_countable
-    (range fun n : ℕ ↦ h ⁻¹' Icc (-n : ℝ) n) (countable_range _)
-    (by rintro _ ⟨n, rfl⟩; exact hp.isCompact_preimage isCompact_Icc)
-    (by
-      refine eq_univ_of_forall fun x ↦ mem_sUnion.2 ?_
-      obtain ⟨n, hn⟩ := exists_nat_ge |h x|
-      exact ⟨_, ⟨n, rfl⟩, abs_le.1 hn⟩)
+  have : SigmaCompactSpace M := hp.sigmaCompactSpace
   obtain ⟨X, hX⟩ := exists_contMDiffSection_forall_mem_convex_of_local 𝓘(ℝ, E) (n := (⊤ : ℕ∞))
     (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) (fun x ↦ {v | mvfderiv 𝓘(ℝ, E) h x v = -1})
     (fun x ↦ (convex_singleton (-1 : ℝ)).linear_preimage (mvfderiv 𝓘(ℝ, E) h x).toLinearMap)
-    fun x₀ ↦ by
-      obtain ⟨U, hU, s, hs, hsf⟩ := exists_mem_nhds_contMDiffOn_mvfderiv_eq_neg_one hh (hreg x₀)
-      exact ⟨U, hU, s, hs, hsf⟩
+    fun x₀ ↦ exists_mem_nhds_contMDiffOn_mvfderiv_eq_neg_one hh (hreg x₀)
+  simp only [mem_ofPred_eq] at hX
   have hXs : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent ∞
       (fun x ↦ (⟨x, X x⟩ : TangentBundle 𝓘(ℝ, E) M)) := X.contMDiff
   have hX1 : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
@@ -78,44 +71,32 @@ private theorem exists_homeomorph_prod_of_isProperMap_model {M : Type*} [Topolog
   have hhd : MDifferentiable 𝓘(ℝ, E) 𝓘(ℝ) h := hh.mdifferentiable (by simp)
   have hcomplete : IsCompleteVectorField X :=
     isCompleteVectorField_of_isProperMap_of_abs_mvfderiv_le hX1 hp hhd (C := 1)
-      fun x ↦ by rw [show mvfderiv 𝓘(ℝ, E) h x (X x) = -1 from hX x]; simp
+      fun x ↦ by rw [hX x]; simp
   set φ := globalFlow X hX1 hcomplete
-  have hφ : ∀ t x, h (φ t x) = h x - t := by
-    intro t x
-    have hd : ∀ s, HasDerivAt (fun s ↦ h (φ s x) + s) 0 s := by
-      intro s
-      have hs := Manifold.hasDerivAt_comp_curve (hhd _)
-        (isMIntegralCurve_globalFlow hX1 hcomplete x s)
-      rw [show mvfderiv 𝓘(ℝ, E) h _ (X _) = -1 from hX _] at hs
-      have hs' := hs.add (hasDerivAt_id s)
-      rw [show (-1 : ℝ) + 1 = 0 by norm_num] at hs'
-      refine hs'.congr_of_eventuallyEq (Filter.Eventually.of_forall fun u ↦ ?_)
-      simp [φ]
-    have := is_const_of_deriv_eq_zero (fun s ↦ (hd s).differentiableAt) (fun s ↦ (hd s).deriv)
-      t 0
-    simp only [Flow.map_zero_apply, add_zero] at this
-    linarith
+  have hφ : ∀ t x, h (φ t x) = h x - t := fun t x ↦
+    apply_globalFlow_eq_sub_of_forall_mem hX1 hcomplete (U := univ)
+      (fun y _ ↦ hX y) (fun _ _ ↦ mem_univ _)
+  have hcancel (a b : ℝ) (x : M) : φ (a - b) (φ (b - a) x) = x := by
+    rw [← Flow.map_add, sub_add_sub_cancel, sub_self, Flow.map_zero_apply]
   have hφc : ∀ x, h (φ (h x - c) x) = c := fun x ↦ by rw [hφ]; ring
   refine ⟨{ toFun x := (⟨φ (h x - c) x, hφc x⟩, h x)
             invFun p := φ (c - p.2) p.1
-            left_inv x := by
-              simp only
-              rw [← Flow.map_add, sub_add_sub_cancel, sub_self, Flow.map_zero_apply]
+            left_inv x := hcancel c (h x) x
             right_inv := ?_
             continuous_toFun := ?_
             continuous_invFun := ?_ }, fun x ↦ rfl, fun x hx ↦ ?_⟩
   · rintro ⟨⟨y, hy⟩, t⟩
-    have hyc : h y = c := hy
+    have hyc : h y = c := mem_singleton_iff.mp (mem_preimage.mp hy)
     have hty : h (φ (c - t) y) = t := by rw [hφ, hyc]; ring
     simp only [hty]
     refine Prod.ext (Subtype.ext ?_) rfl
-    simp only
-    rw [← Flow.map_add, sub_add_sub_cancel, sub_self, Flow.map_zero_apply]
+    exact hcancel t c y
   · exact ((φ.continuous (hh.continuous.sub continuous_const) continuous_id).subtype_mk _).prodMk
       hh.continuous
   · exact φ.continuous (continuous_const.sub continuous_snd)
       (continuous_subtypeVal.comp continuous_fst)
-  · change φ (h x - c) x = x
+  · -- The anonymous homeomorphism has no named application lemma; reduce its first coordinate.
+    change φ (h x - c) x = x
     rw [hx, sub_self, Flow.map_zero_apply]
 
 variable {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -144,9 +125,11 @@ theorem exists_homeomorph_prod_of_isProperMap {h : M → ℝ} (hh : ContMDiff I 
   obtain ⟨e', he', he'c⟩ := exists_homeomorph_prod_of_isProperMap_model hh' hp' hreg' c
   refine ⟨e₀.trans (e'.trans ((e₀.symm.subtype (p := (· ∈ h' ⁻¹' {c})) (q := (· ∈ h ⁻¹' {c}))
     (fun _ ↦ Iff.rfl)).prodCongr (Homeomorph.refl ℝ))), fun x ↦ ?_, fun x hx ↦ ?_⟩
-  · change (e' (e₀ x)).2 = h x
+  · -- Reduce the product transport to its real coordinate; there is no projection lemma for it.
+    change (e' (e₀ x)).2 = h x
     rw [he', hh'_def, comp_apply, Homeomorph.symm_apply_apply]
-  · change e₀.symm ((e' (e₀ x)).1 : M') = x
+  · -- Reduce the subtype transport to its underlying map; it has no application-coercion lemma.
+    change e₀.symm ((e' (e₀ x)).1 : M') = x
     rw [he'c _ (by rw [hh'_def, comp_apply, Homeomorph.symm_apply_apply, hx]),
       Homeomorph.symm_apply_apply]
 
