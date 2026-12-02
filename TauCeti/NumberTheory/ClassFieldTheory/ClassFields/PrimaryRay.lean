@@ -17,7 +17,8 @@ modulus of a prime ideal `q` not dividing `p`, and `K(1)` at the trivial modulus
 Using `primarySubfield`, `le_primaryRayClassField_iff` characterizes the contained
 subfields by their `p`-power degree and `primaryRayClassField_mono` gives inclusions
 for dividing moduli. Using `finrank_rayClassField`, `finrank_primaryRayClassField`
-computes the degree as the `ordProj` of the ray class number.
+computes the degree as the `ordProj` of the ray class number, and
+`exists_finrank_primaryRayClassField_eq_pow` gives the resulting power of `p`.
 -/
 
 public section
@@ -94,6 +95,13 @@ theorem finrank_primaryRayClassField (𝔪 : Modulus K) (p : ℕ) :
   rw [primaryRayClassField_def,
     ← (liftAlgEquiv (primarySubfield K (rayClassField 𝔪) p)).toLinearEquiv.finrank_eq,
     finrank_primarySubfield, finrank_rayClassField]
+
+/-- The degree of `primaryRayClassField 𝔪 p` is a power of `p`. For nonprime `p` the
+degree is `1`, so no primality hypothesis is needed. See Rubin, *Euler Systems*, IV, §1
+for the prime case. -/
+theorem exists_finrank_primaryRayClassField_eq_pow (𝔪 : Modulus K) (p : ℕ) :
+    ∃ n : ℕ, Module.finrank K (primaryRayClassField 𝔪 p) = p ^ n :=
+  ⟨(Nat.card (RayClassGroup 𝔪)).factorization p, finrank_primaryRayClassField 𝔪 p⟩
 
 /-- The primary ray class field is bottom exactly when `ordProj[p]` of the ray class number
 is one. -/
