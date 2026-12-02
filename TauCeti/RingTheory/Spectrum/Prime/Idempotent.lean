@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+import Mathlib.Tactic.Ring
 
 /-!
 # Idempotents along maps of prime spectra
@@ -68,19 +69,18 @@ theorem exists_isClopen_preimage_comap_iff {R S : Type*} [CommRing R] [CommSemir
       rw [← map_one f, ← map_add, add_neg_cancel, map_zero]
     have hy_clopen : IsClopen (basicOpen y : Set (PrimeSpectrum S)) :=
       isClopen_basicOpen_of_mul_add y (1 + f (-1) * y)
-        (by rw [mul_add, mul_one, ← mul_assoc, mul_comm y (f (-1)), mul_assoc, hy.eq,
-          ← one_add_mul, hneg, zero_mul])
-        (by rw [← add_assoc, add_comm y 1, add_assoc, ← one_add_mul, hneg, zero_mul, add_zero])
+        (calc y * (1 + f (-1) * y) = y + f (-1) * (y * y) := by ring
+          _ = (1 + f (-1)) * y := by rw [hy.eq]; ring
+          _ = 0 := by rw [hneg, zero_mul])
+        (calc y + (1 + f (-1) * y) = 1 + (1 + f (-1)) * y := by ring
+          _ = 1 := by rw [hneg, zero_mul, add_zero])
     obtain ⟨V, hV, hVU⟩ := h (basicOpen y) hy_clopen
     obtain ⟨e, he, rfl⟩ := isClopen_iff.mp hV
     refine ⟨e, he, basicOpen_injOn_isIdempotentElem (he.map f) hy (Opens.ext ?_)⟩
     rw [← comap_basicOpen f e, Opens.coe_comap]
     exact hVU
   · obtain ⟨y, z, hyz, hyz1, rfl⟩ := isClopen_iff_mul_add.mp hU
-    have hy : IsIdempotentElem y := by
-      calc y * y = y * y + y * z := by rw [hyz, add_zero]
-        _ = y * (y + z) := (mul_add y y z).symm
-        _ = y := by rw [hyz1, mul_one]
+    have hy := (IsIdempotentElem.of_mul_add hyz hyz1).1
     obtain ⟨e, he, hfe⟩ := hf hy
     refine ⟨basicOpen e, isClopen_iff.mpr ⟨e, he, rfl⟩, ?_⟩
     rw [← hfe, ← comap_basicOpen f e, Opens.coe_comap]

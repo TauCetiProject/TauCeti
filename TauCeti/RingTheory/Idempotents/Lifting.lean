@@ -42,8 +42,7 @@ theorem surjOn_isIdempotentElem_of_dvd_partition {R S : Type*} [Semiring R] [Com
     Set.SurjOn f {e | IsIdempotentElem e} {e | IsIdempotentElem e} := by
   intro y (hy : IsIdempotentElem y)
   obtain ⟨e, he, ⟨u, hu⟩, ⟨v, hv⟩⟩ := h y (1 - y)
-  have hy_mul : y * (1 - y) = 0 := by
-    linear_combination -hy.eq
+  have hy_mul := hy.mul_one_sub_self
   have hfe_mul : f e * (1 - y) = 0 := by
     calc f e * (1 - y) = f e * (1 - y) * (1 - y) := by linear_combination f e * hy_mul
       _ = y * (1 - y) * u := by linear_combination (1 - y) * hu
