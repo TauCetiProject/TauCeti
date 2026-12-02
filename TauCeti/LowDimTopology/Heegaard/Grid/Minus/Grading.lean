@@ -67,6 +67,8 @@ here.
   with `X = 0` with `GH⁻(G)` respects the bigradings.
 * `TauCeti.OddComponentGridDiagram.X_smul_mem_minusChainAlexanderFiltration`: each variable lowers
   the filtration level by one.
+* `TauCeti.OddComponentGridDiagram.minusChainGrading_piece_le_minusChainAlexanderFiltration`: a
+  chain of bidegree `(m, a)` lies in the level `F_a`.
 * `TauCeti.OddComponentGridDiagram.aevalFullDifferential_mem_minusChainAlexanderFiltration`: the
   full differential with `X = 1` respects the Alexander filtration.
 * `aevalFullDifferential_sub_aevalFullDifferential_mem_minusChainAlexanderFiltration`, in the
@@ -153,9 +155,8 @@ theorem isHomogeneous_aevalFullDifferential_minusChainGrading :
   refine LinearMap.isHomogeneous_def.2 fun p c hc => ?_
   obtain ⟨c, rfl⟩ := (ι).surjective c
   rw [domLCongr_mem_minusChainGrading_piece_iff] at hc
-  rw [← LinearEquiv.coe_coe, ← LinearMap.comp_apply,
-    G.val.aevalFullDifferential_sumElim_X_zero_comp_domLCongr, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, domLCongr_mem_minusChainGrading_piece_iff, ← sub_eq_add_neg]
+  rw [G.val.aevalFullDifferential_sumElim_X_zero_domLCongr,
+    domLCongr_mem_minusChainGrading_piece_iff, ← sub_eq_add_neg]
   exact G.unblockedDifferential_mem_bigradedChainMinusPiece hc
 
 /-- **A monomial of degree `d` has bidegree `(-2d, -d)`**: multiplying a chain of bidegree `p` by
@@ -295,6 +296,17 @@ theorem X_smul_mem_minusChainAlexanderFiltration (i : Fin n) {a : ℤ}
   rw [← map_smul, G.domLCongr_mem_minusChainAlexanderFiltration_iff]
   exact G.X_smul_mem_alexanderFiltration 𝔽 i hc
 
+/-- A chain of bidegree `p` lies in the level `F_{p.2}` of the Alexander filtration: its
+monomials have Alexander grading exactly `p.2`. -/
+theorem minusChainGrading_piece_le_minusChainAlexanderFiltration (p : ℤ × ℤ) :
+    G.minusChainGrading.piece p ≤ (G.minusChainAlexanderFiltration p.2).restrictScalars 𝔽 := by
+  intro c hc
+  obtain ⟨c, rfl⟩ := (ι).surjective c
+  rw [domLCongr_mem_minusChainGrading_piece_iff] at hc
+  rw [Submodule.restrictScalars_mem, domLCongr_mem_minusChainAlexanderFiltration_iff]
+  exact G.alexanderChainMinusPiece_le_alexanderFiltration 𝔽 p.2
+    (G.bigradedChainMinusPiece_le_alexanderChainMinusPiece 𝔽 p.1 p.2 hc)
+
 /-- The Alexander filtration is exhaustive: every chain lies in some level. -/
 theorem iSup_minusChainAlexanderFiltration_eq_top :
     ⨆ a, G.minusChainAlexanderFiltration a = ⊤ := by
@@ -318,9 +330,8 @@ theorem aevalFullDifferential_mem_minusChainAlexanderFiltration {a : ℤ}
       G.minusChainAlexanderFiltration a := by
   obtain ⟨c, rfl⟩ := (ι).surjective c
   rw [domLCongr_mem_minusChainAlexanderFiltration_iff] at hc
-  rw [← LinearEquiv.coe_coe, ← LinearMap.comp_apply,
-    G.val.aevalFullDifferential_sumElim_X_one_comp_domLCongr, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, domLCongr_mem_minusChainAlexanderFiltration_iff]
+  rw [G.val.aevalFullDifferential_sumElim_X_one_domLCongr,
+    domLCongr_mem_minusChainAlexanderFiltration_iff]
   exact G.filteredDifferential_mem_alexanderFiltration 𝔽 hc
 
 /-- **The associated graded differential of the filtered complex is the differential with
@@ -334,10 +345,8 @@ theorem aevalFullDifferential_sub_aevalFullDifferential_mem_minusChainAlexanderF
       G.minusChainAlexanderFiltration (a - 1) := by
   obtain ⟨c, rfl⟩ := (ι).surjective c
   rw [domLCongr_mem_minusChainAlexanderFiltration_iff] at hc
-  rw [← LinearEquiv.coe_coe, ← LinearMap.comp_apply, ← LinearMap.comp_apply,
-    G.val.aevalFullDifferential_sumElim_X_one_comp_domLCongr,
-    G.val.aevalFullDifferential_sumElim_X_zero_comp_domLCongr, LinearMap.comp_apply,
-    LinearMap.comp_apply, LinearEquiv.coe_coe, ← map_sub,
+  rw [G.val.aevalFullDifferential_sumElim_X_one_domLCongr,
+    G.val.aevalFullDifferential_sumElim_X_zero_domLCongr, ← map_sub,
     domLCongr_mem_minusChainAlexanderFiltration_iff]
   exact G.filteredDifferential_sub_unblockedDifferential_mem_alexanderFiltration 𝔽 hc
 
