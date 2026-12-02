@@ -159,8 +159,9 @@ The index type `α` may be infinite, and then the rank is `n`.
   points the rectangular Vandermonde matrix with `n` columns has trivial kernel.
 * `Matrix.rank_rectVandermonde_one`: **the rank of a rectangular Vandermonde matrix**
   `rectVandermonde v 1 n` of distinct points is `min n |α|`.
-* `RingHom.map_det_vandermonde`: applying a ring homomorphism to the determinant of a Vandermonde
-  matrix gives the determinant of the Vandermonde matrix of the mapped nodes.
+* `Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde_mul`: over any commutative ring, the
+  determinant of the evaluation matrix of polynomials `p j` with `(p j).natDegree ≤ j` is
+  `det (vandermonde v) * ∏ i, (p i).coeff i`.
 * `TauCeti.det_eq_zero_of_lt_card_natDegree_lt`: over any commutative ring, an evaluation matrix
   `(Q i).eval (α j)` has zero determinant when strictly more than `k` polynomials `Q i` have
   `natDegree` below `k`.
@@ -662,13 +663,17 @@ theorem rank_rectVandermonde_one {v : α → K} (hv : Function.Injective v) (n :
 
 end Matrix
 
-/-- Applying a ring homomorphism to the determinant of a Vandermonde matrix yields the determinant
-of the Vandermonde matrix of the mapped nodes. -/
-theorem _root_.RingHom.map_det_vandermonde {R S : Type*} [CommRing R] [CommRing S] {n : ℕ}
-    (φ : R →+* S) (v : Fin n → R) :
-    φ (Matrix.vandermonde v).det = (Matrix.vandermonde fun i ↦ φ (v i)).det := by
-  rw [RingHom.map_det, Matrix.vandermonde_eq_projVandermonde, ← Matrix.projVandermonde_map]
-  simp [Matrix.vandermonde_eq_projVandermonde, Pi.one_def]
+/-- For any family of polynomials `p : Fin n → R[X]` over a commutative ring `R` satisfying
+`(p i).natDegree ≤ i`, the determinant of the evaluation matrix `((p j).eval (v i))` equals
+`det (vandermonde v)` times the product of the degree-`i` coefficients `(p i).coeff i`. -/
+theorem _root_.Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde_mul {R : Type*} [CommRing R]
+    {n : ℕ} (v : Fin n → R) (p : Fin n → Polynomial R) (hdeg : ∀ i, (p i).natDegree ≤ i) :
+    (Matrix.of fun i j : Fin n ↦ (p j).eval (v i)).det =
+      (Matrix.vandermonde v).det * ∏ i : Fin n, (p i).coeff i := by
+  rw [Matrix.eval_matrixOfPolynomials_eq_vandermonde_mul_matrixOfPolynomials v p hdeg,
+    Matrix.det_mul, Matrix.det_of_isUpperTriangular
+      (Matrix.matrixOfPolynomials_isUpperTriangular p hdeg)]
+  simp only [Matrix.of_apply]
 
 namespace TauCeti
 

@@ -72,15 +72,12 @@ theorem add_one_le_ncard_support_add_ncard_support_dft {p : ℕ} [Fact p.Prime] 
     p + 1 ≤ (Function.support f).ncard + (Function.support (ZMod.dft f)).ncard := by
   classical
   by_contra! hle
-  let S : Finset (ZMod p) := Finset.univ.filter fun x => f x ≠ 0
-  let T : Finset (ZMod p) := Finset.univ.filter fun x => ZMod.dft f x ≠ 0
-  have hcard (g : ZMod p → E) :
-      (Finset.univ.filter fun x => g x ≠ 0).card = (Function.support g).ncard := by
-    rw [← Set.ncard_coe_finset]; congr 1; ext x; simp
-  have hS : S.card = (Function.support f).ncard := hcard f
-  have hT : T.card = (Function.support (ZMod.dft f)).ncard := hcard (ZMod.dft f)
-  have hle_sdiff : S.card ≤ (Finset.univ \ T).card := by
-    rw [Finset.card_sdiff, Finset.inter_univ, Finset.card_univ, ZMod.card]
+  let S : Finset (ZMod p) := (Function.support f).toFinset
+  let T : Finset (ZMod p) := (Function.support (ZMod.dft f)).toFinset
+  have hS : S.card = (Function.support f).ncard := (Set.ncard_eq_toFinset_card' _).symm
+  have hT : T.card = (Function.support (ZMod.dft f)).ncard := (Set.ncard_eq_toFinset_card' _).symm
+  have hle_sdiff : S.card ≤ Tᶜ.card := by
+    rw [Finset.card_compl, ZMod.card]
     omega
   obtain ⟨A, hAsub, hAcard⟩ := Finset.exists_subset_card_eq hle_sdiff
   let n := S.card
@@ -93,12 +90,13 @@ theorem add_one_le_ncard_support_add_ncard_support_dft {p : ℕ} [Fact p.Prime] 
   let M : Matrix (Fin n) (Fin n) ℂ := Matrix.of fun i j => stdAddChar (-(bVal i * aVal j))
   have hmul : ∀ i : Fin n, ∑ j : Fin n, M i j • f (aVal j) = 0 := fun i => by
     have hdft0 : ZMod.dft f (bVal i) = 0 := by
-      simpa [T] using (Finset.mem_sdiff.1 (hAsub (b i).property)).2
+      simpa [T] using hAsub (b i).property
     rw [← hdft0, ZMod.dft_apply]
     have hsum : ∑ x : ZMod p, stdAddChar (-(x * bVal i)) • f x =
-        ∑ x ∈ S, stdAddChar (-(x * bVal i)) • f x :=
-      (Finset.sum_filter_of_ne (p := fun x => f x ≠ 0) fun _ _ =>
-        mt fun hfx => by simp [hfx]).symm
+        ∑ x ∈ S, stdAddChar (-(x * bVal i)) • f x := by
+      refine (Finset.sum_subset (Finset.subset_univ S) fun x _ hx => ?_).symm
+      have hfx : f x = 0 := by simpa [S] using hx
+      simp [hfx]
     rw [hsum, ← Finset.sum_coe_sort S, ← a.sum_comp]
     refine Finset.sum_congr rfl fun j _ => ?_
     dsimp only [M, aVal]; rw [Matrix.of_apply, mul_comm]

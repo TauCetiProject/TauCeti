@@ -25,8 +25,6 @@ import Mathlib.Algebra.Group.Fin.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
-import TauCeti.Data.Fintype.Fiber
-import TauCeti.Data.Multiset.CountLE
 
 /-!
 # Basic results about finite ordinal types
@@ -69,11 +67,7 @@ range, so the value is a `dite` rather than a plain application.
 * `Finset.card_filter_castSucc_lt_succ`: counting the elements of a set of indices below `i.succ`
   rather than `i.castSucc` adds `1` exactly when `i` belongs to it.
 * `Finset.card_filter_val_lt_le`: at most `j` indices have value below `j`.
-* `TauCeti.exists_lt_card_filter_lt_of_sum_le`: any non-permutation `Fin n → ℕ` with sum at most
-  `n * (n - 1) / 2` has strictly more than `k` entries below some `k`.
 * `Fin.sum_val_eq_choose_two`: the sum of the values of `Fin n` is `n.choose 2`.
-* `Equiv.Perm.sum_val_eq_choose_two`: the sum of the coerced values of a permutation of `Fin n` is
-  `n.choose 2`.
 * `Fin.sum_rev_castLE`: the sum of the values of a reversed embedded finite ordinal.
 * `Fin.castLE_last`: the last index of an initial segment embeds as the specified endpoint.
 * `Fin.castAdd_ne_natAdd`, `Fin.natAdd_ne_castAdd`: the first `m` and the last `n` indices of
@@ -292,35 +286,6 @@ theorem natAdd_comp_finProdFinEquiv_injective {m n k : ℕ} :
 /-- The sum of the positions `0, 1, …, n - 1` is `n.choose 2`. -/
 theorem sum_val_eq_choose_two (n : ℕ) : ∑ i : Fin n, (i : ℕ) = n.choose 2 := by
   rw [Fin.sum_univ_eq_sum_range (fun i ↦ i) n, Finset.sum_range_id, Nat.choose_two_right]
-
-/-- The sum of the coerced values `(σ i : ℕ)` of any permutation `σ` of `Fin n` is `n.choose 2`. -/
-theorem _root_.Equiv.Perm.sum_val_eq_choose_two {n : ℕ} (σ : Equiv.Perm (Fin n)) :
-    ∑ i : Fin n, (σ i : ℕ) = n.choose 2 :=
-  (Equiv.sum_comp σ fun k : Fin n ↦ (k : ℕ)).trans (Fin.sum_val_eq_choose_two n)
-
-/-- If a tuple `r : Fin n → ℕ` has sum at most `n * (n - 1) / 2` and does not arise from a
-permutation of `Fin n`, then some `k : ℕ` has strictly more than `k` entries of `r` below `k`. -/
-theorem _root_.TauCeti.exists_lt_card_filter_lt_of_sum_le {n : ℕ} (r : Fin n → ℕ)
-    (hsum : ∑ i, r i ≤ n * (n - 1) / 2)
-    (hperm : ¬ ∃ σ : Equiv.Perm (Fin n), (fun i ↦ (σ i : ℕ)) = r) :
-    ∃ k : ℕ, k < (Finset.univ.filter fun i ↦ r i < k).card := by
-  by_contra! hle
-  have hmeq : Finset.univ.val.map r = Finset.univ.val.map (Fin.val : Fin n → ℕ) := by
-    refine Multiset.eq_of_forall_countP_le_le_of_sum_le (by simp) (fun m ↦ ?_) ?_
-    · have hcard_r : (Finset.univ.val.map r).countP (· ≤ m) ≤ min n (m + 1) := by
-        rw [Multiset.countP_map, ← Finset.filter_val, ← Finset.card_def,
-          Finset.filter_congr (fun _ _ ↦ Nat.lt_add_one_iff.symm)]
-        exact le_min ((Finset.card_filter_le _ _).trans_eq (Finset.card_fin n)) (hle (m + 1))
-      have hcard_fin :
-          (Finset.univ.val.map (Fin.val : Fin n → ℕ)).countP (· ≤ m) = min n (m + 1) := by
-        rw [Multiset.countP_map, ← Finset.filter_val, ← Finset.card_def,
-          Finset.filter_congr (fun _ _ ↦ Nat.lt_add_one_iff.symm)]
-        exact Fin.card_filter_val_lt (n := n) (m := m + 1)
-      exact hcard_r.trans_eq hcard_fin.symm
-    · rw [← Finset.sum_eq_multiset_sum, ← Finset.sum_eq_multiset_sum,
-        Fin.sum_val_eq_choose_two, Nat.choose_two_right]
-      exact hsum
-  exact hperm (Function.exists_perm_of_map_univ_eq hmeq)
 
 /-- The sum of the values in the first `k` positions of the reversed finite ordinal `Fin N`. -/
 theorem sum_rev_castLE (N k : ℕ) (hk : k ≤ N) :

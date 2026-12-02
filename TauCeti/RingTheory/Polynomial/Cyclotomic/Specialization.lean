@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Nat.Prime.Defs
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 
@@ -15,8 +16,13 @@ import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 # Specialization of roots of unity at prime level
 
 If two integer polynomials agree at a `p`-th root of unity in characteristic zero, then their
-values at `1` are congruent modulo the prime `p`. The primitive-root case uses
-`Polynomial.cyclotomic_eq_minpoly` and `Polynomial.eval_one_cyclotomic_prime`.
+values at `1` are congruent modulo the prime `p`
+(`Polynomial.eval_one_modEq_of_aeval_eq_of_pow_eq_one`). When `f(ζ) = 0` for a primitive `p`-th
+root `ζ` in a characteristic-zero integral domain and `(f.comp (X + 1)).coeff m = 0` for all
+`m < k`, dividing out `(X - 1)^k` reduces to evaluating at `1` and gives
+`p ∣ (f.comp (X + 1)).coeff k` (`Polynomial.dvd_coeff_comp_X_add_one_of_aeval_eq_zero`).
+The primitive-root case uses `Polynomial.cyclotomic_eq_minpoly` and
+`Polynomial.eval_one_cyclotomic_prime`.
 
 For an array of integer coefficients, if all but one row vanish under cyclotomic evaluation
 and the distinguished row has value `e * ζ ^ k`, the weighted sum of the ordinary row sums is
@@ -71,6 +77,32 @@ theorem eval_one_modEq_of_aeval_eq_of_pow_eq_one {A : Type*} [CommRing A] [CharZ
   apply eval_one_modEq_of_aeval_eq_of_pow_eq_one_field P Q hp (ζ := f ζ)
   · simpa only [map_pow, map_one] using congrArg f hζ
   · simpa only [aeval_def, algebraMap_int_eq, ringHom_eval₂_intCastRingHom] using congrArg f h
+
+/-- If `f : ℤ[X]` vanishes at a primitive `p`-th root of unity `ζ` in a characteristic-zero
+integral domain `K` for a prime `p`, and `(f.comp (X + 1)).coeff m = 0` for all `m < k`, then
+`p` divides `(f.comp (X + 1)).coeff k`. -/
+theorem dvd_coeff_comp_X_add_one_of_aeval_eq_zero {K : Type*} [CommRing K] [IsDomain K]
+    [CharZero K] (f : ℤ[X]) {p : ℕ} (hp : p.Prime) {ζ : K} (hζ : IsPrimitiveRoot ζ p)
+    (k : ℕ) (hvan : ∀ m < k, (f.comp (X + 1)).coeff m = 0) (hzero : aeval ζ f = 0) :
+    (p : ℤ) ∣ (f.comp (X + 1)).coeff k := by
+  obtain ⟨h, hf₁_eq⟩ := X_pow_dvd_iff.mpr hvan
+  let q : ℤ[X] := h.comp (X - 1)
+  have hf_eq : f = (X - 1) ^ k * q := by
+    have hcomp : f = (f.comp (X + 1)).comp (X - 1) := by simp [comp_assoc]
+    rw [hcomp, hf₁_eq]
+    simp only [mul_comp, pow_comp, X_comp, q]
+  have hζ_ne : ζ ≠ 1 := hζ.ne_one hp.one_lt
+  have hq_root : aeval ζ q = 0 := by
+    rw [hf_eq] at hzero
+    simp only [map_mul, map_pow, map_sub, aeval_X, map_one] at hzero
+    exact (mul_eq_zero.1 hzero).resolve_left (pow_ne_zero _ (sub_ne_zero.2 hζ_ne))
+  have hq1_eq : q.eval 1 = (f.comp (X + 1)).coeff k := by
+    simp only [q, eval_comp, eval_sub, eval_X, eval_one, sub_self]
+    rw [← coeff_zero_eq_eval_zero, ← coeff_X_pow_mul h k 0, zero_add, ← hf₁_eq]
+  rw [← hq1_eq]
+  exact Int.modEq_zero_iff_dvd.1 (by
+    simpa using q.eval_one_modEq_of_aeval_eq_of_pow_eq_one 0 hp hζ.pow_eq_one
+      (by simpa using hq_root))
 
 end Polynomial
 
