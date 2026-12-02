@@ -112,10 +112,12 @@ def toCircleAddEquiv (U : Opens (TopCat.of M)) :
   left_inv f := ContMDiffMap.ext fun x ↦ (AddCircle.diffeomorphCircle p ∞).symm_apply_apply (f x)
   right_inv g := congrArg Additive.ofMul <| ContMDiffMap.ext fun x ↦
     (AddCircle.diffeomorphCircle p ∞).apply_symm_apply (g.toMul x)
-  map_add' f g := congrArg Additive.ofMul <| ContMDiffMap.ext fun x ↦ by
-    simp only [AddCircle.coe_diffeomorphCircle, ContMDiffMap.coe_add, ContMDiffMap.coeFn_mk,
-      Function.comp_apply, Pi.add_apply, AddCircle.toCircle_add]
-    rfl
+  map_add' f g := Additive.toMul.injective <| ContMDiffMap.ext fun x ↦ by
+    -- `Additive.toMul` undoes `Additive.ofMul` and smooth maps multiply pointwise.
+    change AddCircle.diffeomorphCircle p ∞ ((f + g) x) =
+      AddCircle.diffeomorphCircle p ∞ (f x) * AddCircle.diffeomorphCircle p ∞ (g x)
+    rw [AddCircle.coe_diffeomorphCircle, ContMDiffMap.coe_add, Pi.add_apply,
+      AddCircle.toCircle_add]
 
 variable {IM M p}
 
@@ -145,6 +147,8 @@ and a diffeomorphism, is an isomorphism of sheaves of abelian groups from the sm
 `AddCircle p`-valued functions to the smooth `Circle`-valued functions. -/
 def addCircleIsoCircle :
     smoothSheafAddCommGroup IM 𝓘(ℝ) M (AddCircle p) ≅ smoothSheafCircle IM M :=
+  -- Naturality holds by `rfl`: both sheaves restrict a section by precomposing it with the
+  -- inclusion of open sets, and `toCircleAddEquiv` postcomposes with `AddCircle.toCircle`.
   ObjectProperty.isoMk _ <| NatIso.ofComponents
     (fun U ↦ (toCircleAddEquiv IM M p U.unop).toAddCommGrpIso) fun _ ↦ rfl
 
@@ -183,6 +187,13 @@ quotient map `C^∞(-, ℝ) ⟶ C^∞(-, AddCircle p)` followed by the compariso
 def circleExp : smoothSheafAddCommGroup IM 𝓘(ℝ) M ℝ ⟶ smoothSheafCircle IM M :=
   coeAddCircle IM M p ≫ (addCircleIsoCircle IM M p).hom
 
+/-- `circleExp` is the quotient map `C^∞(-, ℝ) ⟶ C^∞(-, AddCircle p)` followed by the comparison
+`addCircleIsoCircle`. -/
+@[reassoc (attr := simp)]
+theorem coeAddCircle_comp_addCircleIsoCircle_hom :
+    coeAddCircle IM M p ≫ (addCircleIsoCircle IM M p).hom = circleExp IM M p :=
+  (rfl)
+
 variable {IM M p}
 
 /-- The morphism `circleExp` sends a smooth real function `f` to `exp (2π i f / p)`,
@@ -201,7 +212,8 @@ variable (IM M p)
 /-- The composite `ℤ_M ⟶ C^∞(-, ℝ) ⟶ C^∞(-, Circle)` vanishes: `exp (2π i n) = 1` for an
 integer `n`. -/
 theorem ofLocallyConstant_comp_circleExp : ofLocallyConstant IM M p ≫ circleExp IM M p = 0 := by
-  rw [circleExp, ← Category.assoc, ofLocallyConstant_comp_coeAddCircle, Limits.zero_comp]
+  rw [← coeAddCircle_comp_addCircleIsoCircle_hom, ← Category.assoc,
+    ofLocallyConstant_comp_coeAddCircle, Limits.zero_comp]
 
 /-- **The smooth exponential sequence with values in the circle**
 `ℤ_M ⟶ C^∞(-, ℝ) ⟶ C^∞(-, Circle)` of sheaves of abelian groups on `M`, with first map
@@ -213,6 +225,7 @@ def circleExponentialShortComplex : ShortComplex (TopCat.Sheaf AddCommGrpCat (To
 
 /-- The exponential sequences with values in `AddCircle p` and in `Circle` are isomorphic, by the
 identity on `ℤ_M` and `C^∞(-, ℝ)` and by `addCircleIsoCircle` on the third term. -/
+@[expose, simps! hom_τ₁ hom_τ₂ hom_τ₃ inv_τ₁ inv_τ₂ inv_τ₃]
 def exponentialShortComplexIsoCircle :
     exponentialShortComplex IM M p ≅ circleExponentialShortComplex IM M p :=
   ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (addCircleIsoCircle IM M p)
