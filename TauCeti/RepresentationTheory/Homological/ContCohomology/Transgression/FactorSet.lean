@@ -10,7 +10,7 @@ public import TauCeti.GroupTheory.GroupExtension.Quotient.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Transgression.Character
 
 /-!
-# The transgression of a character is the pushforward of the extension class
+# The transgression of a character is minus the pushforward of the extension class
 
 Let `N` be a normal subgroup of a discrete group `G` and `M` a topological `G`-module on which
 `G` acts trivially. A set-theoretic section `σ` of `G → G ⧸ N` has the factor set
@@ -22,8 +22,9 @@ cocycle representing the class of the extension `1 → N → G → G ⧸ N → 1
 
 The transgression of an invariant character is minus this class
 (`TauCeti.ContCohomology.discreteTransgression_eq_neg_factorSetCocycle`): the cochain
-`g ↦ χ ((σ (g N))⁻¹ * g)` is a transgression lift of `χ`, and its coboundary at `(σ a, σ b)` is
-`-χ ((σ (a * b))⁻¹ * σ a * σ b) = -χ (α (a, b))`.
+`g ↦ χ ((σ (g N))⁻¹ * g)` is a transgression lift of `χ`
+(`TauCeti.ContCohomology.sectionLift` with trivial conjugation primitives), and its coboundary at
+`(σ a, σ b)` is `-χ ((σ (a * b))⁻¹ * σ a * σ b) = -χ (α (a, b))`.
 
 ## Main definitions
 
@@ -34,6 +35,16 @@ The transgression of an invariant character is minus this class
 
 * `TauCeti.ContCohomology.discreteTransgression_eq_neg_factorSetCocycle`: the transgression of an
   invariant character `χ` is minus the class of `χ ∘ α`.
+
+## References
+
+The statement used is the classical description of the transgression on
+`H¹(N, M)^{G ⧸ N} = Hom(N, M)^G`, for trivial coefficients, as the image of the extension class
+under the character, up to the sign convention; the proof follows the standard cochain argument.
+
+* G. Hochschild and J.-P. Serre, *Cohomology of group extensions*, Trans. Amer. Math. Soc. 74
+  (1953), 110–134.
+* J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Ch. I, §6.
 -/
 
 public section
@@ -56,11 +67,6 @@ attribute [local instance] TauCeti.continuousSMul_quotient_fixedPoints_of_discre
 variable (σ : N.quotientExtension.Section) (χ : N →* Multiplicative M)
   (hχ : ∀ (g : G) (n : N), χ (MulAut.conjNormal g n) = χ n)
 
-omit [TopologicalSpace G] [DiscreteTopology G] in
-/-- The image in `G ⧸ N` of the section at `q` is `q`. -/
-theorem quotientExtension_section_mk (q : G ⧸ N) : ((σ q : G) : G ⧸ N) = q := by
-  simpa using σ.rightHom_section q
-
 omit [ContinuousSMul G M] in
 include htriv hχ in
 /-- The pushforward along `χ` of the factor set of `σ` is a `2`-cocycle. -/
@@ -77,9 +83,10 @@ theorem factorSetFun_comp_mem_Z2 :
     quotient_smul_fixedPoints_addSubgroup_eq_of_smul_eq htriv]
   rw [add_comm (Multiplicative.toAdd (χ (factorSetFun σ (a * b, c)))), h]
 
-/-- **The pushforward of the extension class along an invariant character.** For a section `σ`
-of `G → G ⧸ N` and a character `χ : N → M` invariant under conjugation by `G`, the `2`-cocycle
-`(a, b) ↦ χ (σ a * σ b * (σ (a * b))⁻¹)` on `G ⧸ N` with values in `M = M ^ N`. -/
+/-- **The pushforward of the factor set along an invariant character.** For a section `σ` of
+`G → G ⧸ N` and a character `χ : N → M` invariant under conjugation by `G`, the `2`-cocycle
+`(a, b) ↦ χ (σ a * σ b * (σ (a * b))⁻¹)` on `G ⧸ N` with values in `M = M ^ N`. When `N` is
+abelian, its class is the pushforward along `χ` of the class of the extension. -/
 noncomputable def factorSetCocycle : Z2 (G ⧸ N) (FixedPoints.addSubgroup N M) :=
   ⟨_, factorSetFun_comp_mem_Z2 htriv σ χ hχ⟩
 
@@ -89,52 +96,6 @@ theorem coe_factorSetCocycle_apply (p : (G ⧸ N) × (G ⧸ N)) :
     ((factorSetCocycle htriv σ χ hχ : (G ⧸ N) × (G ⧸ N) → FixedPoints.addSubgroup N M) p : M) =
       Multiplicative.toAdd (χ (factorSetFun σ p)) :=
   (rfl)
-
-/-- The offset `(σ (g N))⁻¹ * g ∈ N` of `g` from the section. -/
-def quotientSectionOffset (g : G) : N :=
-  ⟨(σ (g : G ⧸ N))⁻¹ * g, by
-    rw [← QuotientGroup.eq, quotientExtension_section_mk]⟩
-
-omit [TopologicalSpace G] [DiscreteTopology G] in
-theorem coe_quotientSectionOffset (g : G) :
-    (quotientSectionOffset σ g : G) = (σ (g : G ⧸ N))⁻¹ * g :=
-  (rfl)
-
-omit [IsTopologicalAddGroup M] [ContinuousSMul G M] in
-include htriv hχ in
-/-- The cochain `g ↦ χ ((σ (g N))⁻¹ * g)` is a transgression lift of the invariant character
-`χ`. -/
-theorem isTransgressionLift_quotientSectionOffset :
-    IsTransgressionLift (fun n : N => Multiplicative.toAdd (χ n))
-      (fun g => Multiplicative.toAdd (χ (quotientSectionOffset σ g))) where
-  continuous := continuous_of_discreteTopology
-  apply_mul g n := by
-    have h : quotientSectionOffset σ (g * n) = quotientSectionOffset σ g * n := by
-      refine Subtype.ext ?_
-      simp only [coe_quotientSectionOffset, Subgroup.coe_mul,
-        QuotientGroup.mk_mul_of_mem g n.property, mul_assoc]
-    rw [h, map_mul, toAdd_mul, htriv]
-  smul_conj_sub g n := by
-    have hconj : N.inverseConjugationHom g n = MulAut.conjNormal g⁻¹ n :=
-      Subtype.ext (by simp [Subgroup.inverseConjugationHom_apply])
-    rw [d0_apply, Subgroup.smul_def, htriv, htriv, hconj, hχ, sub_self, sub_self]
-
-omit [TopologicalSpace G] [DiscreteTopology G] [TopologicalSpace M] [IsTopologicalAddGroup M]
-  [DistribMulAction G M] [ContinuousSMul G M] in
-include hχ in
-/-- The offset of `σ a * σ b` is the conjugate of the factor set by `(σ (a * b))⁻¹`, so the
-character takes the same value on both. -/
-theorem map_quotientSectionOffset_mul (a b : G ⧸ N) :
-    χ (quotientSectionOffset σ (σ a * σ b)) = χ (factorSetFun σ (a, b)) := by
-  rw [← hχ (σ (a * b))⁻¹ (factorSetFun σ (a, b))]
-  congr 1
-  refine Subtype.ext ?_
-  rw [coe_quotientSectionOffset, MulAut.conjNormal_apply, QuotientGroup.mk_mul,
-    quotientExtension_section_mk, quotientExtension_section_mk]
-  have h := inl_factorSetFun σ a b
-  rw [Subgroup.quotientExtension_inl, Subgroup.subtype_apply] at h
-  rw [h]
-  group
 
 /-- **The transgression of an invariant character is minus the pushforward of the extension
 class.** For a discrete group `G`, trivial coefficients `M` and a section `σ` of `G → G ⧸ N`, the
@@ -147,33 +108,40 @@ theorem discreteTransgression_eq_neg_factorSetCocycle (y : H1ConjInvariants G M 
           (y : H1 N M))).toMonoidHom
         ((mem_H1ConjInvariants_iff_of_smul_eq_self htriv).1 y.property) :
         H2 (G ⧸ N) (FixedPoints.addSubgroup N M)) := by
-  set χ : N →* Multiplicative M := (Additive.toMul (H1EquivOfSmulEqSelf
-    (fun (n : N) (m : M) ↦ htriv n m) (y : H1 N M))).toMonoidHom
+  set htrivN : ∀ (n : N) (m : M), n • m = m := fun n m ↦ htriv n m
+  set χ : N →* Multiplicative M :=
+    (Additive.toMul (H1EquivOfSmulEqSelf htrivN (y : H1 N M))).toMonoidHom
   have hχ : ∀ (g : G) (n : N), χ (MulAut.conjNormal g n) = χ n :=
     (mem_H1ConjInvariants_iff_of_smul_eq_self htriv).1 y.property
-  let c : Z1 N M := ⟨fun n => Multiplicative.toAdd (χ n),
-    mem_Z1_of_smul_eq_self_of_continuousMonoidHom (fun (n : N) (m : M) ↦ htriv n m)
-      (Additive.toMul (H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m) (y : H1 N M)))⟩
-  have hc : (c : H1 N M) = y := by
-    apply (H1EquivOfSmulEqSelf (fun (n : N) (m : M) ↦ htriv n m)).injective
-    rw [H1EquivOfSmulEqSelf_mk]
-    exact Additive.toMul.injective (ContinuousMonoidHom.ext fun n => by
-      rw [Z1EquivOfSmulEqSelf_apply]
-      rfl)
-  have hf := isTransgressionLift_quotientSectionOffset htriv σ χ hχ
-  rw [discreteTransgression_eq_mk_cocycle G M N y c hc hf]
-  have : DiscreteTopology (G ⧸ N) := QuotientGroup.discreteTopology (isOpen_discrete _)
-  rw [← QuotientAddGroup.mk_neg]
+  let c : Z1 N M := (Z1EquivOfSmulEqSelf htrivN).symm (H1EquivOfSmulEqSelf htrivN y)
+  have hc : (c : H1 N M) = y := (H1EquivOfSmulEqSelf_symm_apply htrivN _).symm.trans
+    ((H1EquivOfSmulEqSelf htrivN).symm_apply_apply y)
+  have hcχ (n : N) : (c : N → M) n = Multiplicative.toAdd (χ n) :=
+    Z1EquivOfSmulEqSelf_symm_apply htrivN _ n
+  -- With trivial coefficients, `0` trivialises the conjugates of `c`.
+  have hf := isTransgressionLift_sectionLift σ σ.mk_quotientExtension
+    continuous_of_discreteTopology c.property continuous_zero fun g n => by
+      have hconj : N.inverseConjugationHom g n = MulAut.conjNormal g⁻¹ n :=
+        Subtype.ext (by simp [Subgroup.inverseConjugationHom_apply])
+      rw [hcχ, hcχ, htriv, hconj, hχ, sub_self, Pi.zero_apply, map_zero, Pi.zero_apply]
+  rw [discreteTransgression_eq_mk_cocycle G M N y c hc hf, ← QuotientAddGroup.mk_neg]
   congr 1
-  refine Subtype.ext (funext fun p => Subtype.ext ?_)
-  obtain ⟨a, b⟩ := p
+  refine Subtype.ext (funext fun ⟨a, b⟩ => Subtype.ext ?_)
+  -- The offset of `σ a * σ b` is the conjugate of the factor set by `(σ (a * b))⁻¹`.
+  have hoff : χ (QuotientGroup.sectionOffset σ σ.mk_quotientExtension (σ a * σ b)) =
+      χ (factorSetFun σ (a, b)) := by
+    rw [← hχ (σ (a * b))⁻¹ (factorSetFun σ (a, b))]
+    congr 1
+    ext
+    have h := inl_factorSetFun σ a b
+    rw [Subgroup.quotientExtension_inl, Subgroup.subtype_apply] at h
+    simp only [QuotientGroup.coe_sectionOffset, MulAut.conjNormal_apply, h, QuotientGroup.mk_mul,
+      GroupExtension.Section.mk_quotientExtension]
+    group
   have h := hf.coe_cocycle_apply_mk (σ a) (σ b)
-  rw [quotientExtension_section_mk, quotientExtension_section_mk] at h
-  have hoff : ∀ q : G ⧸ N, quotientSectionOffset σ (σ q) = 1 := fun q => Subtype.ext (by
-    rw [coe_quotientSectionOffset, quotientExtension_section_mk, inv_mul_cancel,
-      OneMemClass.coe_one])
-  rw [h, d1_apply, htriv, hoff, hoff, map_quotientSectionOffset_mul σ χ hχ]
-  simp [χ]
+  simp only [GroupExtension.Section.mk_quotientExtension] at h
+  rw [h, d1_apply]
+  simpa [htriv, hcχ, χ] using hoff
 
 end Discrete
 

@@ -167,9 +167,7 @@ theorem natCard_H2_quotient_twoSubgroup :
     induction x using QuotientGroup.induction_on with
     | H g =>
       refine ⟨((Multiplicative.toAdd g).val : ℤ), ?_⟩
-      dsimp only
-      rw [← QuotientGroup.mk_zpow, ← ofAdd_zsmul, zsmul_one, Int.cast_natCast,
-        ZMod.natCast_zmod_val, ofAdd_toAdd]
+      simp [← QuotientGroup.mk_zpow, ← ofAdd_zsmul]
   have htriv : ∀ (q : Q) (m : FixedPoints.addSubgroup twoSubgroup (ZMod 2)), q • m = m :=
     quotient_smul_fixedPoints_addSubgroup_eq_of_smul_eq smul_eq_self_zModFour
   have hnorm : (groupNorm Q (FixedPoints.addSubgroup twoSubgroup (ZMod 2))).range = ⊥ := by
