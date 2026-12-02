@@ -34,7 +34,9 @@ and a model space in which closed balls are compact, it suffices that the readin
 of `A` are `α`-Hölder on the compact subsets of the chart images
 (`TauCeti.FiniteBundleAtlas.memHolderSection_zero_of_forall_isCompact`); this is the form in which
 interior estimates, such as Morrey's embedding for Sobolev sections, give sections of class
-`C^{0,α}`.
+`C^{0,α}`. For `α = 0` and the same model spaces, it suffices that the readings in the charts of `A`
+are `Cᵏ` on the chart images (`TauCeti.FiniteBundleAtlas.memHolderSection_of_forall_contDiffOn`):
+the space `C^{k,0}(V)` is the space of `Cᵏ` sections, with a norm equivalent to the `Cᵏ` norm.
 
 ## The argument
 
@@ -76,6 +78,8 @@ continuous.
   section is local.
 * `TauCeti.FiniteBundleAtlas.memHolderSection_zero_of_forall_isCompact`: a section whose readings
   are `α`-Hölder on the compact subsets of the chart images is of class `C^{0,α}`.
+* `TauCeti.FiniteBundleAtlas.memHolderSection_of_forall_contDiffOn`: a section whose readings are
+  `Cᵏ` on the chart images is of class `C^{k,0}`.
 * `TauCeti.FiniteBundleAtlas.memHolderSection_of_forall_notMem_eq_zero`: a section vanishing off
   a closed subset of the domain of one chart, with `C^{k,α}` reading in that chart, has `C^{k,α}`
   readings in the charts of every atlas.
@@ -253,6 +257,28 @@ theorem memHolderSection_zero_of_forall_isCompact [ProperSpace E] (hα₀ : 0 < 
       (s := (U : Set E)) Metric.isBounded_ball (hL.mono Metric.ball_subset_closedBall)),
     fun y ↦ by
       rw [CkHolderSpaceOn.zeroEquivHolderSpace_symm_apply, HolderSpace.ofHolderOnWith_apply]⟩
+
+variable (B) in
+/-- **Sections with `Cᵏ` readings are of class `C^{k,0}`.** For `k + 1 ≤ n`, a section of a `Cⁿ`
+vector bundle over a manifold modelled on a proper space, whose reading in every chart `i` of `A`
+is `Cᵏ` on the chart image, has `C^{k,0}` readings in the charts of every finite bundle atlas `B`:
+its readings and their derivatives through order `k` are bounded on the whole chart images. The
+Hölder seminorm of exponent `0` is at most twice the supremum norm, so `C^{k,0}(V)` is the space of
+`Cᵏ` sections with a norm equivalent to the `Cᵏ` norm. -/
+theorem memHolderSection_of_forall_contDiffOn [ProperSpace E] (hn : (k : WithTop ℕ∞) + 1 ≤ n)
+    {s : ∀ x, V x} (h : ∀ i, ContDiffOn ℝ k (A.coord i s) (A.image i)) :
+    B.MemHolderSection k 0 s := by
+  refine memHolderSection_of_forall_exists_opens (A := A) B zero_le_one hn fun x ↦ ?_
+  obtain ⟨i, hi⟩ := A.exists_mem_dom x
+  obtain ⟨r, hr, hri⟩ :=
+    Metric.isOpen_iff.1 (A.image i).isOpen _ (A.mem_image.2 ⟨x, hi, rfl⟩)
+  -- On the open ball `U` of radius `r / 2`, inside the compact closed ball, the reading is
+  -- `C^{k,0}`.
+  let U : Opens E := ⟨Metric.ball (A.chart i x) (r / 2), Metric.isOpen_ball⟩
+  exact ⟨i, hi, U, Metric.mem_ball_self (half_pos hr),
+    CkHolderSpaceOn.exists_exponent_zero_apply_eq_of_contDiffOn_of_isCompact (A.image i).isOpen
+      (h i) (isCompact_closedBall _ _) ((Metric.closedBall_subset_ball (half_lt_self hr)).trans hri)
+      Metric.ball_subset_closedBall⟩
 
 variable (B) in
 /-- **Sections localized in one chart.** For `k + 1 ≤ n` and `α ≤ 1`, a section of a `Cⁿ` vector
