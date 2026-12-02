@@ -615,7 +615,7 @@ the chart at `q`, is tamed with constant `1 / 2` by a constant form on a closed 
 image of `q` inside the chart. If on the punctured disc `B_b(w₀) \ {w₀}` of the complex coordinate
 `w`, `w₀` having real coordinates `z₀`, the map `u` takes values in the chart with coordinates in
 `K`, then its coordinate expression `v` has a limit `q'` at `w₀`, and the filling of `v` by `q'`
-is `C²` on `B_b(w₀)` and solves `∂ₜv = J(v) ∂ₛv` at `w₀`, for `J = chartStructure J₀ q L`. -/
+is `C²` on `B_b(w₀)`. -/
 private theorem IsNondegenerate.exists_contDiffOn_update_chart [I.Boundaryless]
     (hω : ω.IsNondegenerate)
     (J₀ : SmoothAlmostComplexStructure I M)
@@ -638,12 +638,7 @@ private theorem IsNondegenerate.exists_contDiffOn_update_chart [I.Boundaryless]
     ∃ q', Tendsto (fun w ↦ L (extChartAt I q (u (equivRealProdCLM w))))
         (𝓝[≠] equivRealProdCLM.symm z₀) (𝓝 q') ∧
       ContDiffOn ℝ 2 (Function.update (fun w ↦ L (extChartAt I q (u (equivRealProdCLM w))))
-        (equivRealProdCLM.symm z₀) q') (ball (equivRealProdCLM.symm z₀) b) ∧
-      fderiv ℝ (Function.update (fun w ↦ L (extChartAt I q (u (equivRealProdCLM w))))
-          (equivRealProdCLM.symm z₀) q') (equivRealProdCLM.symm z₀) Complex.I =
-        chartStructure J₀ q L q' (fderiv ℝ (Function.update
-          (fun w ↦ L (extChartAt I q (u (equivRealProdCLM w)))) (equivRealProdCLM.symm z₀) q')
-            (equivRealProdCLM.symm z₀) 1) := by
+        (equivRealProdCLM.symm z₀) q') (ball (equivRealProdCLM.symm z₀) b) := by
   classical
   set L' : ℂ ≃L[ℝ] ℝ × ℝ := equivRealProdCLM
   set w₀ := L'.symm z₀
@@ -660,7 +655,7 @@ private theorem IsNondegenerate.exists_contDiffOn_update_chart [I.Boundaryless]
   have hvint := hω.integrableOn_sq_norm_fderiv_chart J₀ hJ₀ q L (isCompact_closedBall _ r) hrsub
     hu hhol hint hbR (fun w hw ↦ (hvchart hw).1.of_le (by norm_num)) hloc
   -- The vector-space theorem fills `v` by its limit `q'` with a `C²` solution.
-  obtain ⟨q', -, hlim, -, hv2, hCR⟩ := Floer.exists_contDiffOn_update_of_finite_energy (ℓ := 2)
+  obtain ⟨q', -, hlim, -, hv2, -⟩ := Floer.exists_contDiffOn_update_of_finite_energy (ℓ := 2)
     le_rfl (J := fun p ↦ chartStructure J₀ q L p.2) (X := fun _ ↦ 0)
     (fun v w ↦ by simp [hJco] : ∀ v w, Jc.symplecticForm hJco v (Jc w) = ⟪v, w⟫) one_half_pos hb
     (isOpen_univ.prod ((isOpen_extChartAt_target q).preimage L.symm.continuous))
@@ -669,16 +664,14 @@ private theorem IsNondegenerate.exists_contDiffOn_update_chart [I.Boundaryless]
     (fun p hp x ↦ chartStructure_apply_apply J₀ q L (hrsub hp.2) x)
     (fun w hw ↦ (hvchart hw).1.contDiffWithinAt) (fun w hw ↦ by simpa using (hvchart hw).2)
     (fun w hw ↦ (hloc w hw).2) (fun w hw x ↦ htame _ (hloc w hw).2 x) hvint
-  have h := hCR w₀ (mem_ball_self hb)
-  simp only [Function.update_self, zero_apply, sub_zero] at h
-  exact ⟨q', hlim, hv2, h⟩
+  exact ⟨q', hlim, hv2⟩
 
 /-- **The filling read in a chart.** Let `u` be as in
 `IsNondegenerate.exists_continuousOn_update_of_finite_energy`, and let its filling by `q` be
 continuous on `B_R(z₀)`. Then for the chart at `q` and suitable linear coordinates `L`, a disc
 `B_b(z₀)` is mapped by the filling into the chart source, and the coordinate expression of the
-filling, read in the complex coordinate `w` of the domain, is `C²` on the disc about the puncture
-and solves `∂ₜv = J(v) ∂ₛv` at the puncture, for the structure `J = chartStructure J₀ q L`. -/
+filling, read in the complex coordinate `w` of the domain, is `C²` on the disc about the
+puncture. -/
 private theorem IsNondegenerate.exists_contDiffOn_chart_update_of_finite_energy [I.Boundaryless]
     (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
     (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x))
@@ -692,12 +685,7 @@ private theorem IsNondegenerate.exists_contDiffOn_chart_update_of_finite_energy 
     ∃ (L : E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) (b : ℝ), 0 < b ∧
       (∀ z ∈ ball z₀ b, Function.update u z₀ q z ∈ (extChartAt I q).source) ∧
       ContDiffOn ℝ 2 (fun w ↦ L (extChartAt I q (Function.update u z₀ q (equivRealProdCLM w))))
-        (ball (equivRealProdCLM.symm z₀) b) ∧
-      fderiv ℝ (fun w ↦ L (extChartAt I q (Function.update u z₀ q (equivRealProdCLM w))))
-          (equivRealProdCLM.symm z₀) Complex.I =
-        chartStructure J₀ q L (L (extChartAt I q q))
-          (fderiv ℝ (fun w ↦ L (extChartAt I q (Function.update u z₀ q (equivRealProdCLM w))))
-            (equivRealProdCLM.symm z₀) 1) := by
+        (ball (equivRealProdCLM.symm z₀) b) := by
   /- The filling `u₁` maps a disc about `z₀` into a chart ball about `q` on which `J₀` is tamed by
   a constant form. Read there, `u` is filled by a `C²` solution, which is the coordinate
   expression of `u₁`, since both are continuous at the puncture. -/
@@ -723,7 +711,7 @@ private theorem IsNondegenerate.exists_contDiffOn_chart_update_of_finite_energy 
   -- Off `w₀`, the filling `u₁` is `u` in the complex coordinate.
   have hu₁u {w : ℂ} (hw : w ≠ w₀) : u₁ (L' w) = u (L' w) :=
     Function.update_of_ne (fun h ↦ hw (L'.eq_symm_apply.2 h)) _ _
-  obtain ⟨q', hlim, hv2, hCR⟩ := hω.exists_contDiffOn_update_chart J₀ hJ₀ hJco hrsub htame hb
+  obtain ⟨q', hlim, hv2⟩ := hω.exists_contDiffOn_update_chart J₀ hJ₀ hJco hrsub htame hb
     (min_le_right b₀ R) hu hhol hint fun w hw ↦
       hu₁u hw.2 ▸ hloc (mapsTo_equivRealProdCLM_ball z₀ _ hw.1)
   /- The filling of `v` by `q'` is the coordinate expression of `u₁`: they agree off `w₀`, and at
@@ -745,28 +733,20 @@ private theorem IsNondegenerate.exists_contDiffOn_chart_update_of_finite_energy 
     rcases eq_or_ne w w₀ with rfl | hw
     · rw [Function.update_self, h₀, hq']
     · simp only [Function.update_of_ne hw, hu₁u hw]
-  refine ⟨L, min b₀ R, hb, fun z hz ↦ (hloc hz).1, heq ▸ hv2, ?_⟩
-  rw [heq, hCR, hq']
+  exact ⟨L, min b₀ R, hb, fun z hz ↦ (hloc hz).1, heq ▸ hv2⟩
 
+omit [FiniteDimensional ℝ E] in
 /-- **Regularity at a point from a chart.** Let `f` map a disc `B_b(z₀)` into the source of the
 chart `φ` at `q = f z₀`, and let its coordinate expression `v = L ∘ φ ∘ f`, read in the complex
-coordinate `w` of the domain, be `C²` on the disc about the point `w₀` with real coordinates `z₀`
-and solve `∂ₜv = J(v) ∂ₛv` at `w₀`, for the structure `J = chartStructure J₀ q L`. Then `f` is `C¹`
-at `z₀` and `J₀`-holomorphic there. -/
-private theorem contMDiffAt_and_isComplexLinearMap_of_chart [I.Boundaryless] (ω : SmoothTwoForm I M)
-    (J₀ : SmoothAlmostComplexStructure I M) {f : ℝ × ℝ → M} {z₀ : ℝ × ℝ} {q : M}
+coordinate `w` of the domain, be `C²` on the disc about the point `w₀` with real coordinates `z₀`.
+Then `f` is `C¹` at `z₀`. -/
+private theorem contMDiffAt_of_contDiffOn_chart [I.Boundaryless] {f : ℝ × ℝ → M} {z₀ : ℝ × ℝ}
+    {q : M}
     (hf₀ : f z₀ = q) {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] (L : E ≃L[ℝ] W)
     {b : ℝ} (hb : 0 < b) (hsrc : ∀ z ∈ ball z₀ b, f z ∈ (extChartAt I q).source)
     (hv : ContDiffOn ℝ 2 (fun w ↦ L (extChartAt I q (f (equivRealProdCLM w))))
-      (ball (equivRealProdCLM.symm z₀) b))
-    (hCR : fderiv ℝ (fun w ↦ L (extChartAt I q (f (equivRealProdCLM w))))
-        (equivRealProdCLM.symm z₀) Complex.I =
-      chartStructure J₀ q L (L (extChartAt I q q))
-        (fderiv ℝ (fun w ↦ L (extChartAt I q (f (equivRealProdCLM w))))
-          (equivRealProdCLM.symm z₀) 1)) :
-    ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 f z₀ ∧ IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J₀.almostComplexStructureAt (f z₀))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) f z₀).toLinearMap := by
+      (ball (equivRealProdCLM.symm z₀) b)) :
+    ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 f z₀ := by
   set φ := extChartAt I q
   set v := fun w ↦ L (φ (f (equivRealProdCLM w)))
   -- Near `z₀`, `f` is `φ⁻¹` composed with the `C²` map `z ↦ L⁻¹ (v w)`, `w` the coordinate of `z`.
@@ -779,22 +759,9 @@ private theorem contMDiffAt_and_isComplexLinearMap_of_chart [I.Boundaryless] (ω
   have hmem : L.symm (v (equivRealProdCLM.symm z₀)) ∈ φ.target := by
     simpa only [v, L.symm_apply_apply, equivRealProdCLM.apply_symm_apply, hf₀] using
       mem_extChartAt_target q
-  have hcm : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 f z₀ :=
-    (((contMDiffOn_extChartAt_symm q).contMDiffAt
-      ((isOpen_extChartAt_target q).mem_nhds hmem)).comp z₀
-        (hcd.of_le one_le_two).contMDiffAt).congr_of_eventuallyEq hf
-  refine ⟨hcm, ?_⟩
-  -- The Floer equation at `z₀` is the equation of `v` at `w₀`, read back in the real coordinates.
-  rw [ω.isComplexLinearMap_perturbedMFDeriv_iff_fderiv_extChartAt_comp_stdComplexLineImag_sub
-    (J := fun _ x ↦ J₀.almostComplexStructureAt x) (α := q)
-    (hcm.mdifferentiableAt one_ne_zero) (by rw [hf₀]; exact mem_extChartAt_source q)]
-  rw [show v = (L ∘ (φ ∘ f)) ∘ equivRealProdCLM from rfl, fderiv_comp_equivRealProdCLM_I,
-    fderiv_comp_equivRealProdCLM_one, L.comp_fderiv, chartStructure_apply] at hCR
-  simp only [ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe, L.symm_apply_apply, L.injective.eq_iff] at hCR
-  simp only [hamiltonianVectorFieldInChartAt_zero, Pi.zero_apply, sub_zero, hf₀]
-  -- The structure read in the chart does not depend on the domain point.
-  rwa [Floer.almostComplexInChartAt_const _ z₀ 0]
+  exact (((contMDiffOn_extChartAt_symm q).contMDiffAt
+    ((isOpen_extChartAt_target q).mem_nhds hmem)).comp z₀
+      (hcd.of_le one_le_two).contMDiffAt).congr_of_eventuallyEq hf
 
 open TauCeti.Complex (realChart) in
 /-- **The chart at infinity.** Let `u` be `C¹` and `J₀`-holomorphic on the exterior `‖z‖ > T` of a
@@ -1034,33 +1001,38 @@ theorem IsNondegenerate.exists_contMDiffOn_update_of_finite_energy
         (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) (Function.update u z₀ q)
           z).toLinearMap := by
   /- Off the puncture `u` is smooth by elliptic regularity, so it extends continuously. Read in
-  the chart at the limit, the filling is `C²` and holomorphic at the puncture by the vector-space
-  theorem, so it is a `C¹` solution on the whole disc, smooth by elliptic regularity again. -/
+  the chart at the limit, the filling is `C²` by the vector-space theorem, so it is `C¹` on the
+  whole disc, hence holomorphic at the puncture too, and smooth by elliptic regularity again. -/
   have hU : IsOpen (ball z₀ R \ {z₀}) := isOpen_ball.sdiff isClosed_singleton
   have hu3 : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (ball z₀ R \ {z₀}) :=
     (ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero J₀ hU hu hhol).of_le
       (WithTop.coe_le_coe.2 le_top)
   obtain ⟨q, hq, hcont⟩ :=
     hω.exists_continuousOn_update_of_finite_energy J₀ hJ₀ he he_inj hc hJc hR hu3 hhol hint
-  obtain ⟨L, b, hb, hsrc, hv, hCR⟩ :=
+  obtain ⟨L, b, hb, hsrc, hv⟩ :=
     hω.exists_contDiffOn_chart_update_of_finite_energy J₀ hJ₀ hR hu3 hhol hint hcont
-  obtain ⟨h₀, hhol₀⟩ :=
-    contMDiffAt_and_isComplexLinearMap_of_chart ω J₀ (Function.update_self _ _ _) L hb hsrc hv hCR
   -- Off the puncture the filling agrees with `u` near each point.
   have hev {z : ℝ × ℝ} (hz : z ≠ z₀) : Function.update u z₀ q =ᶠ[𝓝 z] u := by
     filter_upwards [eventually_ne_nhds hz] with y hy using Function.update_of_ne hy _ _
+  have hC1 : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (Function.update u z₀ q) (ball z₀ R) := fun z hz ↦ by
+    rcases eq_or_ne z z₀ with rfl | hne
+    · exact (contMDiffAt_of_contDiffOn_chart (Function.update_self _ _ _) L hb hsrc
+        hv).contMDiffWithinAt
+    · exact ((hu.contMDiffAt (hU.mem_nhds ⟨hz, hne⟩)).congr_of_eventuallyEq
+        (hev hne)).contMDiffWithinAt
+  -- Holomorphy off the puncture extends to the puncture, as the filling is `C¹`.
+  have hholne (z : ℝ × ℝ) (hz : z ∈ ball z₀ R) (hne : z ≠ z₀) : IsComplexLinearMap
+      (AlmostComplexStructure.product ℝ) (J₀.almostComplexStructureAt (Function.update u z₀ q z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) (Function.update u z₀ q) z).toLinearMap :=
+    ω.isComplexLinearMap_perturbedMFDeriv_of_eventuallyEq _ _ (hev hne) (hhol z ⟨hz, hne⟩)
   have hholu₁ (z : ℝ × ℝ) (hz : z ∈ ball z₀ R) : IsComplexLinearMap
       (AlmostComplexStructure.product ℝ) (J₀.almostComplexStructureAt (Function.update u z₀ q z))
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) (Function.update u z₀ q) z).toLinearMap := by
-    rcases eq_or_ne z z₀ with rfl | hne
-    · exact hhol₀
-    · exact ω.isComplexLinearMap_perturbedMFDeriv_of_eventuallyEq _ _ (hev hne) (hhol z ⟨hz, hne⟩)
-  refine ⟨q, hq, ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero J₀ isOpen_ball
-    (fun z hz ↦ ?_) hholu₁, hholu₁⟩
-  rcases eq_or_ne z z₀ with rfl | hne
-  · exact h₀.contMDiffWithinAt
-  · exact ((hu.contMDiffAt (hU.mem_nhds ⟨hz, hne⟩)).congr_of_eventuallyEq
-      (hev hne)).contMDiffWithinAt
+    rcases eq_or_ne z z₀ with rfl | hz₀
+    · exact isComplexLinearMap_perturbedMFDeriv_zero_of_forall_ne ω J₀ isOpen_ball hC1 hz hholne
+    · exact hholne z hz hz₀
+  exact ⟨q, hq, ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero J₀ isOpen_ball hC1
+    hholu₁, hholu₁⟩
 
 open TauCeti.Complex (realChart) in
 /-- **Removal of the singularity at infinity in a closed manifold.** Let `ω`, `J₀`, `e` and `c` be
