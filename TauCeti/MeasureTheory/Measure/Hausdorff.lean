@@ -59,6 +59,8 @@ diameter at most `2 r`.
   `LipschitzOnWith.ae_hausdorffMeasure_image`: one-sided a.e. transport.
 * `LipschitzOnWith.hausdorffMeasure_image_eq_zero_iff` and
   `LipschitzOnWith.ae_hausdorffMeasure_image_iff`: bi-Lipschitz null-set and a.e. transport.
+* `LipschitzOnWith.hausdorffMeasure_image_lt_top`: a Lipschitz image of a bounded subset of a
+  finite-dimensional real normed space `E` has finite `μH[dim E]`.
 * `TauCeti.hausdorffMeasure_zero_eq_count`: zero-dimensional Hausdorff measure is counting
   measure, and `TauCeti.hausdorffMeasure_zero_apply`: it gives `encard` on every set.
 * `IsCompact.measurable_hausdorffMeasure_inter_preimage`: fiber measures of a continuous map on a
@@ -148,6 +150,17 @@ theorem ae_hausdorffMeasure_image_iff (hf : LipschitzOnWith K f s)
     (∀ᵐ y ∂(μH[d] : Measure Y), y ∈ f '' s → p y) ↔
       ∀ᵐ x ∂(μH[d] : Measure X), x ∈ s → p (f x) := by
   exact ⟨hi.ae_hausdorffMeasure_of_image hd, hf.ae_hausdorffMeasure_image hd⟩
+
+/-- **Lipschitz images of bounded sets have finite Hausdorff measure in the source dimension.**
+If `f` is Lipschitz on a bounded subset `s` of a finite-dimensional real normed space `E`, then
+`f '' s` has finite `μH[dim E]`: the image measure is at most `K ^ dim E` times `μH[dim E] s`,
+which is finite since `μH[dim E]` is an additive Haar measure on `E`. -/
+theorem hausdorffMeasure_image_lt_top {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {f : E → Y} {s : Set E}
+    (hf : LipschitzOnWith K f s) (hs : Bornology.IsBounded s) :
+    μH[Module.finrank ℝ E] (f '' s) < ∞ :=
+  (hf.hausdorffMeasure_image_le (Nat.cast_nonneg _)).trans_lt
+    (ENNReal.mul_lt_top (by finiteness) hs.measure_lt_top)
 
 end LipschitzOnWith
 
