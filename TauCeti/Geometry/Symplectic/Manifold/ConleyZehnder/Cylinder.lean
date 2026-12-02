@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cylinder
 public import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder
+import TauCeti.Topology.Algebra.Module.Equiv.Basic
 import TauCeti.Topology.VectorBundle.Contractible
 
 /-!
@@ -367,15 +368,6 @@ private theorem isSymplecticFrame_seam
   simp only [ContinuousLinearEquiv.trans_apply]
   rw [hDσ, hΨ.apply_apply]
 
-/-- The image of a subspace under a composite `e' ∘ e` of continuous linear equivalences is its
-image under `e`, then under `e'`. -/
-private theorem map_coe_trans {A B C : Type*} [AddCommGroup A] [Module ℝ A] [TopologicalSpace A]
-    [AddCommGroup B] [Module ℝ B] [TopologicalSpace B] [AddCommGroup C] [Module ℝ C]
-    [TopologicalSpace C] (e : A ≃L[ℝ] B) (e' : B ≃L[ℝ] C) (L : Submodule ℝ A) :
-    L.map ((e.trans e' : A ≃L[ℝ] C) : A →ₗ[ℝ] C) =
-      (L.map (e : A →ₗ[ℝ] B)).map (e' : B →ₗ[ℝ] C) := by
-  rw [ContinuousLinearEquiv.trans_toLinearEquiv, LinearEquiv.coe_trans, Submodule.map_comp]
-
 /-- The correction `p ↦ d(r) d(1)⁻¹ b(t)` of a frame of a cylinder preserves every subspace of
 the model that the families `d` and `b` preserve. -/
 private theorem map_cylinderFrameCorrection_eq {d b : unitInterval → W ≃L[ℝ] W}
@@ -385,7 +377,7 @@ private theorem map_cylinderFrameCorrection_eq {d b : unitInterval → W ≃L[�
       W →ₗ[ℝ] W) = L₀ := by
   have hd₁ : L₀.map ((d 1).symm : W →ₗ[ℝ] W) = L₀ :=
     (Submodule.map_symm_eq_iff (d 1).toLinearEquiv).2 (hd 1)
-  rw [map_coe_trans, map_coe_trans, hb, hd₁, hd]
+  rw [ContinuousLinearEquiv.map_coe_trans, ContinuousLinearEquiv.map_coe_trans, hb, hd₁, hd]
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] in
 /-- The defect `Ψ(s, 1)⁻¹ D(u(s, 0)) Ψ(s, 0)` of a frame `Ψ` along the seam of a seamed cylinder
@@ -399,7 +391,8 @@ private theorem map_seamDefect_eq (hu : IsSmoothSeamedCylinder I f γ γ₀ u)
     L₀.map ((((Ψ ((s : ℝ), 0)).trans (D (u ((s : ℝ), 0)))).trans (Ψ ((s : ℝ), 1)).symm :
       W ≃L[ℝ] W) : W →ₗ[ℝ] W) = L₀ :=
   map_trans_symm_eq_of_map_eq (hu.seam s s.property).symm (V := V)
-    (φ := (Ψ ((s : ℝ), 0)).trans (D (u ((s : ℝ), 0)))) (by rw [map_coe_trans, hΨV, hDV]) (hΨV _)
+    (φ := (Ψ ((s : ℝ), 0)).trans (D (u ((s : ℝ), 0))))
+    (by rw [ContinuousLinearEquiv.map_coe_trans, hΨV, hDV]) (hΨV _)
 
 /-- The correction of a symplectic frame `Ψ` along a smooth seamed cylinder into a frame of the
 seamed cylinder extending `φ₀`: a continuous family `A` of linear symplectic automorphisms of the
@@ -519,7 +512,7 @@ private theorem IsSmoothSeamedCylinder.exists_isSeamedCylinderFrame_of_isSymplec
     exact hA₁ t v
   · simp only [ContinuousLinearEquiv.trans_apply]
     rw [hAj j K hDK hΨK hφ₀K, hΨK]
-  · rw [map_coe_trans, hAL L₀ V hDV hΨV hφ₀V, hΨV]
+  · rw [ContinuousLinearEquiv.map_coe_trans, hAL L₀ V hDV hΨV hφ₀V, hΨV]
 
 /-- **Frames of a seamed cylinder from a frame along it.** Let `u` be a smooth `f`-seamed cylinder
 from `γ` to `γ₀`, `D x : T_x M ≃ T_(f x) M` a seam map preserving `σ` and continuous on the tangent

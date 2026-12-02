@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Geometry.Symplectic.AlmostComplex
+import TauCeti.Topology.Algebra.Module.Equiv.Basic
 
 /-!
 # Smooth almost complex structures on manifolds
@@ -108,7 +109,7 @@ theorem map_trans_symm_eq_of_map_eq {G : Type*} [NormedAddCommGroup G] [NormedSp
     (hψ : L₀.map (ψ : G →ₗ[ℝ] TangentSpace I b) = V b) :
     L₀.map ((φ.trans ψ.symm : G ≃L[ℝ] G) : G →ₗ[ℝ] G) = L₀ := by
   subst hab
-  rw [ContinuousLinearEquiv.trans_toLinearEquiv, LinearEquiv.coe_trans, Submodule.map_comp, hφ]
+  rw [ContinuousLinearEquiv.map_coe_trans, hφ]
   exact (Submodule.map_symm_eq_iff ψ.toLinearEquiv).2 hψ
 
 /-- A smooth almost complex structure on a manifold is a smooth tangent-bundle endomorphism
