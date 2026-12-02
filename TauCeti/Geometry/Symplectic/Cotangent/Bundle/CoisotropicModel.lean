@@ -379,8 +379,7 @@ theorem exists_isCoisotropicEmbedding_coisotropicModelForm {k r : ℕ} (hσ : σ
   -- The zero section is a smooth embedding, with the projection as a smooth left inverse.
   let ζ := zeroSection (Fin r → ℝ) (fun x ↦ annihilatorSpace I D x)
   have hζ : Manifold.IsSmoothEmbedding I (I.prod 𝓘(ℝ, Fin r → ℝ)) ∞ ζ :=
-    (contMDiff_zeroSection ℝ _).isSmoothEmbedding_of_leftInverse (by simp)
-      ((Bundle.contMDiff_proj (n := ∞) _).of_le (by simp)) fun q ↦ by simp
+    Bundle.isSmoothEmbedding_zeroSection _ (by simp)
   let z : Q → U := fun q ↦ ⟨ζ q, hζU q⟩
   have hzζ : (Subtype.val : U → _) ∘ z = ζ := rfl
   have hz : Manifold.IsSmoothEmbedding I (I.prod 𝓘(ℝ, Fin r → ℝ)) ∞ z :=
