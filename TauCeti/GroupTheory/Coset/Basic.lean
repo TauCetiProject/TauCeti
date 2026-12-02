@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.GroupTheory.Coset.Basic
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.Index
@@ -79,7 +80,11 @@ read the index, nonemptiness of `Fin n`, and `FiniteIndex` off a coset bijection
 and an index bound from a surjection from a finite type; `Subgroup.quotientEquivFin` constructs
 a coset bijection `G ⧸ H ≃ Fin n` from `H.index = n` when `n ≠ 0`; and
 `Subgroup.sum_twisted_eq_card_nsmul` reindexes a sum of `g ↦ f ((σ g)⁻¹ * g)` over the right
-cosets of a subgroup fixed pointwise by `σ`.
+cosets of a subgroup fixed pointwise by `σ`. For coset representatives,
+`QuotientGroup.eq_of_out_inv_mul_out_mem`, `QuotientGroup.exists_out_inv_mul_mem`, and
+`QuotientGroup.apply_eq_apply_of_inv_mul_mem` (all with additive versions) record coset equality
+in `U ⧸ K.subgroupOf U`, membership in `U * K`, and equality of values of a right-`K`-invariant
+function on a left coset of `K`.
 -/
 
 public section
@@ -419,6 +424,35 @@ theorem apply_out_mk_rightRel {X : Type*} {f : G → X} (hf : ∀ h ∈ H, ∀ x
     Quotient.exact' (Quotient.out_eq' _).symm
   rw [rightRel_apply] at hxy
   rw [← hf _ hxy x, inv_mul_cancel_right]
+
+/-- A right-`H`-invariant function takes equal values at elements in the same left coset of `H`. -/
+@[to_additive /-- A right-`H`-invariant function takes equal values at elements in the same left
+coset of `H`. -/]
+theorem apply_eq_apply_of_inv_mul_mem {X : Type*} {f : G → X}
+    (hf : ∀ g, ∀ h ∈ H, f (g * h) = f g) {y z : G} (hyz : y⁻¹ * z ∈ H) : f z = f y := by
+  simpa [mul_inv_cancel_left] using hf y _ hyz
+
+/-- Two cosets in `U ⧸ (H ∩ U)` whose chosen representatives lie in the same left coset of `H`
+in `G` are equal. -/
+@[to_additive /-- Two cosets in `U ⧸ (H ∩ U)` whose chosen representatives lie in the same left
+coset of `H` in `G` are equal. -/]
+theorem eq_of_out_inv_mul_out_mem {U : Subgroup G} {w₁ w₂ : U ⧸ H.subgroupOf U}
+    (h : (w₁.out : G)⁻¹ * (w₂.out : G) ∈ H) : w₁ = w₂ := by
+  rwa [← w₁.out_eq', ← w₂.out_eq', QuotientGroup.eq, Subgroup.mem_subgroupOf]
+
+open scoped Pointwise in
+/-- If `y ∈ U * H`, then `y` lies in `w.out * H` for some coset `w : U ⧸ (H ∩ U)`. -/
+@[to_additive /-- If `y ∈ U + H`, then `y` lies in `w.out + H` for some coset
+`w : U ⧸ (H ∩ U)`. -/]
+theorem exists_out_inv_mul_mem {U : Subgroup G} {y : G} (hy : y ∈ (U : Set G) * H) :
+    ∃ w : U ⧸ H.subgroupOf U, (w.out : G)⁻¹ * y ∈ H := by
+  obtain ⟨u, hu, k, hk, rfl⟩ := Set.mem_mul.mp hy
+  obtain ⟨⟨c, hc⟩, hout⟩ := QuotientGroup.mk_out_eq_mul (H.subgroupOf U) ⟨u, hu⟩
+  refine ⟨(⟨u, hu⟩ : U), ?_⟩
+  have hval : (((⟨u, hu⟩ : U) : U ⧸ H.subgroupOf U).out : G) = u * c :=
+    congrArg Subtype.val hout
+  rw [hval, mul_inv_rev, mul_assoc, inv_mul_cancel_left]
+  exact H.mul_mem (H.inv_mem hc) hk
 
 /-- A left translate `g ↦ f (x⁻¹ g)` of a right `K`-invariant `f` supported on finitely many cosets
 is again supported on finitely many cosets. -/

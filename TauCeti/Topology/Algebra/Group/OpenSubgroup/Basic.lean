@@ -48,6 +48,8 @@ A compact set meets only finitely many left cosets of an open subgroup
   can be tested on any open subgroup.
 * `IsCompact.finite_image_mk`: a compact set meets only finitely many left cosets of an open
   subgroup.
+* `QuotientGroup.countable_of_isOpen`, `QuotientAddGroup.countable_of_isOpen`: the discrete
+  quotient of a separable group by an open subgroup is countable.
 * `Subgroup.isOpen_conjAct_smul_subgroupOf`: for `K` open, `H ∩ aKa⁻¹` is open in `H`.
 -/
 
@@ -217,6 +219,18 @@ theorem IsCompact.finite_image_mk {G : Type*} [Group G] [TopologicalSpace G]
     (((↑) : G → G ⧸ (W : Subgroup G)) '' K).Finite := by
   have := QuotientGroup.discreteTopology W.isOpen
   exact (hK.image continuous_quotient_mk').finite_of_discrete
+
+/-- The discrete quotient `G ⧸ J` of a separable group with separately continuous multiplication
+by an open subgroup `J` is countable. -/
+@[to_additive /-- The discrete quotient `G ⧸ J` of a separable additive group with separately
+continuous addition by an open additive subgroup `J` is countable. -/]
+theorem QuotientGroup.countable_of_isOpen {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [TopologicalSpace.SeparableSpace G] {J : Subgroup G}
+    (hJ : IsOpen (J : Set G)) : Countable (G ⧸ J) := by
+  have : DiscreteTopology (G ⧸ J) := QuotientGroup.discreteTopology hJ
+  have : TopologicalSpace.SeparableSpace (G ⧸ J) :=
+    QuotientGroup.mk_surjective.denseRange.separableSpace QuotientGroup.continuous_mk
+  exact TopologicalSpace.separableSpace_iff_countable.1 inferInstance
 
 namespace Subgroup
 
