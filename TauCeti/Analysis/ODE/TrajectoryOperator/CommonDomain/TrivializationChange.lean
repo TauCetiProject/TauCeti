@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.FreeEndpoint
+public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.FreeEndpoint.Basic
 public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.Gauge
 public import Mathlib.Topology.Algebra.Module.Equiv.Pi
 public import Mathlib.Topology.Algebra.Module.Equiv.Prod
@@ -17,7 +17,7 @@ import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 Let `ι : D →L[ℝ] H` embed a Banach space `D` into a Banach space `H`, and let `A(s) : D →L[ℝ] H`
 be a family of operators. The extended trajectory operator of
-`TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.FreeEndpoint`,
+`TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.FreeEndpoint.Basic`,
 
 `D_extended (ξ, v) = D_{A - w' ι} ξ + ∑ i, exp w • D_A (χ i • v i)`,
 
