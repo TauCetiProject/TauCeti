@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylDimension.Log
-public import TauCeti.NumberTheory.ModularForms.ThetaLift.TargetParameter
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.Target.Parameter
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.WeightBounds
 
 /-!

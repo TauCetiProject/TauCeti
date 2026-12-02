@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.ThetaLift.TargetParameter
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.Target.Parameter
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
 
 /-!

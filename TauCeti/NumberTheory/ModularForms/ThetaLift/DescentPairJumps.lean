@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Fin
-public import TauCeti.NumberTheory.ModularForms.ThetaLift.TargetParameter
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.Target.Parameter
 import Mathlib.Data.Int.Order.Units
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
