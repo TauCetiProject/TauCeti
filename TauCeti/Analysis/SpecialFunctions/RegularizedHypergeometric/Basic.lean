@@ -94,6 +94,9 @@ with no condition on the lower parameters.
   `Complex.exists_natDegree_le_regularizedHGFun_of_neg_natCast_mem` — if an upper parameter is a
   nonpositive integer `-n`, the series terminates, converges at every `z`, and is a polynomial of
   degree at most `n`.
+* `Complex.prod_map_Gamma_mul_regularizedHGFun_neg_natCast_cons` — off the poles of the lower
+  parameters, `Γ(b₁) ⋯ Γ(b_q) · regularizedHGFun ({−m} + a) b z` is the terminating sum
+  `∑_{k ≤ m} (−m)ₖ (a)ₖ/((b)ₖ k!) zᵏ`.
 * `Complex.regularizedGaussHGFun_zero`, `Complex.regularizedGaussHGFun_zero_left`,
   `Complex.regularizedGaussHGFun_zero_right`, `Complex.coeff_regularizedGaussHGFunSeries_zero` —
   origin and zero-parameter values `(Gamma c)⁻¹`.
@@ -523,6 +526,34 @@ theorem regularizedHGFun_eq_sum_range_of_neg_natCast_mem {a b : Multiset ℂ} {n
     regularizedHGFunSeries_eq_zero.2 (regularizedHGFunCoeff_eq_zero_left a b m n ha hm)) z]
   simp only [FormalMultilinearSeries.partialSum, regularizedHGFunSeries,
     FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul]
+
+/-- A terminating sum with Pochhammer coefficients is `Γ(b₁) ⋯ Γ(b_q)` times a regularized
+hypergeometric function: if no lower parameter is a nonpositive integer, then
+`Γ(b₁) ⋯ Γ(b_q) · regularizedHGFun ({−m} + a) b z = ∑_{k ≤ m} (−m)ₖ (a)ₖ/((b)ₖ k!) zᵏ`, the
+left side of the reversal `List.terminatingSum_reverse_16_2_3` (DLMF 16.2.3). -/
+theorem prod_map_Gamma_mul_regularizedHGFun_neg_natCast_cons {a b : List ℂ}
+    (hb : ∀ x ∈ b, ∀ n : ℕ, x ≠ -n) (m : ℕ) (z : ℂ) :
+    (b.map Gamma).prod * regularizedHGFun (-(m : ℂ) ::ₘ (a : Multiset ℂ)) b z =
+      ∑ k ∈ Finset.range (m + 1), (ascPochhammer ℂ k).eval (-(m : ℂ)) *
+          (a.map fun x => (ascPochhammer ℂ k).eval x).prod /
+        ((b.map fun x => (ascPochhammer ℂ k).eval x).prod * (k ! : ℂ)) * z ^ k := by
+  rw [regularizedHGFun_eq_sum_range_of_neg_natCast_mem (Multiset.mem_cons_self _ _) z,
+    Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  -- Off the poles, `Γ(bᵢ + k) = (bᵢ)ₖ Γ(bᵢ)` with both factors nonzero.
+  have hΓ : (b.map fun x => Gamma (x + k)) =
+      b.map fun x => (ascPochhammer ℂ k).eval x * Gamma x :=
+    List.map_congr_left fun x hx => Gamma_add_natCast_eq_ascPochhammer_eval_mul (hb x hx) k
+  have hG : (b.map Gamma).prod ≠ 0 := List.prod_ne_zero fun h => by
+    obtain ⟨x, hx, h0⟩ := List.mem_map.1 h
+    exact Gamma_ne_zero (hb x hx) h0
+  have hP : (b.map fun x => (ascPochhammer ℂ k).eval x).prod ≠ 0 := List.prod_ne_zero fun h => by
+    obtain ⟨x, hx, h0⟩ := List.mem_map.1 h
+    exact TauCeti.ascPochhammer_eval_ne_zero (hb x hx) k h0
+  have hc : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
+  simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons, Multiset.map_coe,
+    Multiset.prod_coe, hΓ, List.prod_map_mul]
+  field_simp
 
 open Polynomial in
 /-- If `-n` is an upper parameter, `regularizedHGFun a b` is a polynomial of degree at most `n`,
