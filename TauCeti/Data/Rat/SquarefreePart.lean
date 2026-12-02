@@ -30,7 +30,9 @@ Dirichlet character attached to `u`, can therefore be defined through this integ
 * `Rat.squarefreePart_eq_iff`: for squarefree `d`, `Rat.squarefreePart u = d` exactly when
   `u = d * c ^ 2` for a nonzero rational `c`.
 * `Rat.squarefreePart_mul_sq`: invariance under multiplication by a nonzero square.
-* `Rat.squarefreePart_intCast_dvd`: the squarefree part of an integer divides it.
+* `Rat.squarefreePart_intCast_dvd`, `Rat.exists_intCast_eq_squarefreePart_mul_sq`: the squarefree
+  part of an integer divides it, with an integer square as quotient.
+* `Rat.squarefreePart_eq_one_iff`: the squarefree part is `1` exactly for nonzero squares.
 * `Rat.squarefreePart_pos_iff`, `Rat.squarefreePart_neg_iff`: it has the sign of `u`.
 * `Rat.prime_dvd_squarefreePart_iff`: a prime `p` divides it exactly when `padicValRat p u` is odd.
 
@@ -111,6 +113,13 @@ theorem squarefreePart_intCast_dvd (n : ℤ) : (n : ℚ).squarefreePart ∣ n :=
   rw [(squarefreePart_eq_iff ha).mpr ⟨b, by exact_mod_cast hb, by push_cast; ring⟩]
   exact dvd_mul_right a _
 
+/-- A nonzero integer is its squarefree part times the square of a nonzero *integer*. -/
+theorem exists_intCast_eq_squarefreePart_mul_sq {n : ℤ} (hn : n ≠ 0) :
+    ∃ s : ℤ, s ≠ 0 ∧ n = (n : ℚ).squarefreePart * s ^ 2 := by
+  obtain ⟨a, b, ha, hb, rfl⟩ := Int.exists_squarefree_mul_sq hn
+  rw [(squarefreePart_eq_iff ha).mpr ⟨b, by exact_mod_cast hb, by push_cast; ring⟩]
+  exact ⟨b, hb, rfl⟩
+
 /-- The squarefree part of an integer is at most the integer in absolute value. -/
 theorem natAbs_squarefreePart_intCast_le (n : ℤ) :
     (n : ℚ).squarefreePart.natAbs ≤ n.natAbs := by
@@ -122,6 +131,16 @@ theorem natAbs_squarefreePart_intCast_le (n : ℤ) :
 @[simp]
 theorem squarefreePart_one : squarefreePart 1 = 1 := by
   simpa using squarefreePart_intCast_of_squarefree squarefree_one
+
+/-- **The square class of `1`.** A rational number has squarefree part `1` exactly when it is a
+nonzero square. -/
+theorem squarefreePart_eq_one_iff {u : ℚ} : u.squarefreePart = 1 ↔ u ≠ 0 ∧ IsSquare u := by
+  rw [squarefreePart_eq_iff squarefree_one]
+  constructor
+  · rintro ⟨c, hc, rfl⟩
+    exact ⟨by simpa using hc, c, by ring⟩
+  · rintro ⟨hu, c, rfl⟩
+    exact ⟨c, by rintro rfl; simp at hu, by ring⟩
 
 /-- **The squarefree part is constant on square classes.** Multiplying by the square of a nonzero
 rational does not change the squarefree part. -/
