@@ -80,12 +80,9 @@ symbol. -/
 theorem toStructure_ofGraphCode [Nonempty V]
     (c : {c : RelationalConfiguration L.graphLanguage V // IsGraphCode c}) :
     (ofGraphCode c).toStructure = @reconstructStructure L V c.val.toStructure _ := by
-  let := c.val.toStructure
-  ext k f xs
-  · rw [toStructure_funMap, eq_comm, funMap_reconstructStructure_eq_iff
-      (by simpa using isGraphCode_iff.1 c.property f xs)]
-    simp
-  · simp
+  rw [← graphCode_ofGraphCode c, toStructure_graphCode]
+  let := (ofGraphCode c).toStructure
+  exact reconstructStructure_graphExpansion.symm
 
 /-- **Formulas on graph codes.** The relational translation of an `L_{ω₁ω}` formula holds in the
 decoded structure of a graph code `c` exactly when the formula holds in the decoded structure of
