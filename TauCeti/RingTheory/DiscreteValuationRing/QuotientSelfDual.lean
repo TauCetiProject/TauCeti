@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MatlisDuality.Basic
 public import TauCeti.RingTheory.MatlisDuality.PrincipalIdealRing
+import Mathlib.RingTheory.Ideal.Quotient.PowTransition
 
 /-!
 # The coefficient rings `O ⧸ (a)` are Matlis self-dual
@@ -104,9 +105,9 @@ theorem map_factor_quotientEquivMatlisDual {b : O} (hab : a * b ≠ 0) (t : O) :
       quotientEquivMatlisDual hab (Ideal.Quotient.mk _ (b * t)) := by
   ext y
   obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective y
-  simp only [MatlisDual.map_apply, quotientEquivMatlisDual_apply_apply, ← map_mul, mul_left_comm,
+  simp only [MatlisDual.map_apply, quotientEquivMatlisDual_apply_apply,
+    Submodule.factor_eq_factor, Ideal.Quotient.factor_mk, ← map_mul, mul_left_comm s b t,
     divQuotient_mul_mk_mul (right_ne_zero_of_mul hab)]
-  exact congrArg (divQuotient a <| · * _) (Submodule.factor_mk _ s)
 
 variable (N : Type w) [AddCommGroup N] [Module O N] [Module (O ⧸ Ideal.span {a}) N]
   [IsScalarTower O (O ⧸ Ideal.span {a}) N]
