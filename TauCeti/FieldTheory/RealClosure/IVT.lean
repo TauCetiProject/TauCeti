@@ -66,7 +66,7 @@ theorem _root_.Polynomial.eval_mul_pos_of_no_roots (p : R[X]) {a b : R} (hab : a
       have := hq.natDegree_pos
       omega
     have hqpos : 0 < q.eval a * q.eval b := hdeg.elim
-      (fun h => (eval_mul_pos_iff_of_natDegree_le_one h.le hab).2 hq')
+      (fun h => (eval_mul_pos_iff_of_natDegree_le_one h.le).2 (by rwa [Set.uIcc_of_le hab]))
       (fun h => irreducible_quadratic_eval_mul_pos hq h a b)
     simpa only [eval_mul, mul_mul_mul_comm] using mul_pos hqpos (ih hp')
 

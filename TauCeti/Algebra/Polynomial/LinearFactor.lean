@@ -15,7 +15,7 @@ import Mathlib.Tactic.Ring
 
 Linear factors, scalar factorizations, and the full power of a root factor.
 Over a linearly ordered division ring, a polynomial of degree at most one has values of the same
-strict sign at the ends of a closed interval exactly when it has no root on the interval.
+strict sign at two points exactly when it has no root in the closed interval between them.
 
 The remainder theorem holds over any ring at a point `c` that commutes with the coefficients: the
 remainder of `p` modulo `X - C c` is `p.eval c`. The proof passes to the centralizer of `c`, where
@@ -51,7 +51,8 @@ polynomial by at most `k`, provided `q` commutes with its own Hasse derivatives 
 * `Polynomial.isRoot_iff_exists_eq_C_mul_X_sub_C_of_natDegree_le_one`: a polynomial of
   `natDegree ≤ 1` has root `x` if and only if it is `C γ * (X - C x)` for some `γ`.
 * `Polynomial.eval_mul_pos_iff_of_natDegree_le_one`: a polynomial of degree at most one has
-  endpoint values of the same strict sign on a closed interval if and only if it has no root there.
+  values of the same strict sign at two points if and only if it has no root in the closed
+  interval `Set.uIcc` between them.
 * `Polynomial.derivative_root_factors`: factor the derivative of a polynomial with two root powers.
 * `Polynomial.hasseDeriv_succ_mul_of_natDegree_le_one`, `Polynomial.hasseDeriv_succ_X_sub_C_mul`:
   the Leibniz rule for Hasse derivatives of a polynomial with a left factor of degree at most one,
@@ -104,7 +105,9 @@ theorem modByMonic_X_sub_C_eq_C_eval_of_commute {p : R[X]} {c : R}
   obtain ⟨p, rfl⟩ : ∃ q : S[X], q.map S.subtype = p :=
     (mem_lifts p).mp <| (lifts_iff_coeff_lifts p).mpr fun n =>
     ⟨⟨p.coeff n, Subring.mem_centralizer_iff.mpr (by simpa using (hc n).symm.eq)⟩, rfl⟩
-  have hc' (s : S) : Commute c' s := Subtype.ext (Subring.mem_centralizer_iff.mp s.property c rfl)
+  have hc' (s : S) : Commute c' s := Subtype.ext <| by
+    rw [Subring.coe_mul, Subring.coe_mul]
+    exact Subring.mem_centralizer_iff.mp s.property c rfl
   have key : p %ₘ (X - C c') = C (p.eval c') := by
     have hd := degree_modByMonic_lt p (monic_X_sub_C c')
     rw [degree_X_sub_C] at hd
@@ -114,14 +117,15 @@ theorem modByMonic_X_sub_C_eq_C_eval_of_commute {p : R[X]} {c : R}
     simp only [eval_add, eval_C, sub_mul, X_mul, eval_sub, eval_mul_X, eval_C_mul, (hc' _).eq,
       sub_self, add_zero] at he
     rw [hr, he]
-  have := congrArg (map S.subtype) key
-  rw [map_modByMonic _ (monic_X_sub_C c'), Polynomial.map_sub, map_X, map_C, map_C, ← eval₂_hom,
-    ← eval_map] at this
-  exact this
+  -- Map `key` back along the inclusion `S → R`, which sends `c'` to `c`.
+  have hc'c : S.subtype c' = c := rfl
+  have h := congrArg (map S.subtype) key
+  rwa [map_modByMonic _ (monic_X_sub_C c'), Polynomial.map_sub, map_X, map_C, map_C,
+    ← eval_map_apply, hc'c] at h
 
 /-- The reversed linear polynomial `C x - X` has degree `1`, like `X - C x`. -/
 @[simp]
-theorem natDegree_C_sub_X {R : Type*} [Ring R] [Nontrivial R] (x : R) :
+theorem natDegree_C_sub_X [Nontrivial R] (x : R) :
     (C x - X).natDegree = 1 := by
   rw [natDegree_sub, natDegree_X_sub_C]
 
@@ -151,7 +155,7 @@ theorem IsRoot.exists_eq_pow_succ_mul {A : Type*} [CommRing A] {p : A[X]} {a : A
 
 /-- Adding a multiple of a higher power of `X - C a` does not change the root multiplicity
 at `a` of a nonzero polynomial. -/
-theorem rootMultiplicity_add_eq_left_of_dvd {A : Type*} [Ring A] {p q : A[X]} {a : A}
+theorem rootMultiplicity_add_eq_left_of_dvd {p q : R[X]} {a : R}
     (hp : p ≠ 0) (hq : (X - C a) ^ (p.rootMultiplicity a + 1) ∣ q) :
     (p + q).rootMultiplicity a = p.rootMultiplicity a := by
   have hpq : p + q ≠ 0 := by
@@ -172,12 +176,16 @@ theorem rootMultiplicity_neg (p : R[X]) (a : R) :
   classical
   simp [rootMultiplicity_eq_multiplicity, multiplicity_neg]
 
-/-- A polynomial of degree at most one takes values of the same strict sign at the ends of a
-closed interval if and only if it has no root on the interval, over a linearly ordered division
+/-- A polynomial of degree at most one takes values of the same strict sign at two points if and
+only if it has no root in the closed interval between them, over a linearly ordered division
 ring. -/
 theorem eval_mul_pos_iff_of_natDegree_le_one {K : Type*} [DivisionRing K] [LinearOrder K]
-    [IsStrictOrderedRing K] {p : K[X]} (hdeg : p.natDegree ≤ 1) {a b : K} (hab : a ≤ b) :
-    0 < p.eval a * p.eval b ↔ ∀ x ∈ Set.Icc a b, p.eval x ≠ 0 := by
+    [IsStrictOrderedRing K] {p : K[X]} (hdeg : p.natDegree ≤ 1) {a b : K} :
+    0 < p.eval a * p.eval b ↔ ∀ x ∈ Set.uIcc a b, p.eval x ≠ 0 := by
+  -- Both sides are symmetric in `a` and `b`, so it suffices to treat `a ≤ b`.
+  wlog hab : a ≤ b generalizing a b
+  · simpa only [Set.uIcc_comm, mul_pos_iff, and_comm] using this (le_of_not_ge hab)
+  rw [Set.uIcc_of_le hab]
   obtain ⟨α, β, rfl⟩ := exists_eq_X_add_C_of_natDegree_le_one hdeg
   simp only [eval_add, eval_C_mul, eval_X, eval_C]
   rcases eq_or_ne α 0 with rfl | hα
