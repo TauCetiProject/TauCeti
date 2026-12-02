@@ -92,7 +92,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 
 /-- The complex structures `L w` of a normal Cauchy–Riemann operator depend Lipschitz
 continuously on the fibre coordinate `w`, with constant `2 (‖ν‖ + ‖μ‖)`. -/
-private theorem norm_sub_le_of_apply_eq {L : ℂ → V × ℂ →L[ℝ] V × ℂ} {ν μ : V →L⋆[ℂ] ℂ}
+theorem norm_sub_le_of_apply_eq {L : ℂ → V × ℂ →L[ℝ] V × ℂ} {ν μ : V →L⋆[ℂ] ℂ}
     (hL₁ : ∀ w v, L w (v, 0) = (I • v, 2 * I * (ν v * w + μ v * conj w)))
     (hL₂ : ∀ w n, L w (0, n) = (0, I * n)) (w w' : ℂ) :
     ‖L w - L w'‖ ≤ 2 * (‖ν‖ + ‖μ‖) * ‖w - w'‖ := by
