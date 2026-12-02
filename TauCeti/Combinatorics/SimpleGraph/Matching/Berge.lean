@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Matching.Basic
 
+import Mathlib.Tactic.Ring
 import TauCeti.Combinatorics.SimpleGraph.Basic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Subgraph
 
@@ -23,7 +24,10 @@ The exchange is the *edge symmetric difference* `M.symmDiffEdges N` of two subgr
 are those lying in exactly one of `M` and `N`, and whose vertices are the vertices of those edges.
 If `M` is a matching, `N` alternates with respect to `M` (Mathlib's `SimpleGraph.IsAlternating`),
 and every vertex of `M` with an `N`-edge outside `M` has a second `N`-edge, then
-`M.symmDiffEdges N` is again a matching.
+`M.symmDiffEdges N` is again a matching. In particular exchanging a path that alternates with
+respect to `M` gives a matching when each end of the path is missed by `M` or joined to the path by
+an edge of `M`; the ends of the first kind are added to the vertices of the matching, and those of
+the second kind are removed.
 
 For the converse half of Berge's theorem, let `M'` be a matching with more vertices than `M`, and
 let `x` be a vertex of `M'` missed by `M`. In the edge symmetric difference of `M` and `M'` every
@@ -36,14 +40,16 @@ concludes.
 
 ## Main definitions
 
-* `SimpleGraph.Subgraph.symmDiffEdges M N`: the subgraph with the edges lying in exactly one of
-  `M` and `N`.
 * `SimpleGraph.Subgraph.IsAugmentingPath M p`: the walk `p` is an augmenting path for `M`.
 
 ## Main results
 
 * `SimpleGraph.Subgraph.IsMatching.symmDiffEdges`: exchanging an alternating subgraph in a
   matching gives a matching.
+* `SimpleGraph.Subgraph.IsMatching.symmDiffEdges_toSubgraph`: exchanging an alternating path whose
+  ends are each missed by the matching or joined to the path by a matching edge gives a matching;
+  `SimpleGraph.Subgraph.IsMatching.verts_symmDiffEdges_toSubgraph` computes its vertices when one
+  end is missed and the other is joined to the path by a matching edge.
 * `SimpleGraph.Subgraph.isAugmentingPath_iff_isAlternating`: a path between distinct unmatched
   vertices is augmenting exactly when its edges alternate with respect to `M`.
 * `SimpleGraph.Subgraph.IsAugmentingPath.verts_symmDiffEdges` and
@@ -64,69 +70,15 @@ public section
 
 open Function Set
 
-open scoped symmDiff
-
 namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
-
-/-- A graph that alternates with respect to another graph has at most two neighbours at each
-vertex: a third neighbour `c` of `v` equals one of two distinct neighbours `a` and `b`. -/
-theorem IsAlternating.eq_or_eq_of_adj {K G' : SimpleGraph V} {v a b c : V}
-    (h : K.IsAlternating G') (hab : a ≠ b) (ha : K.Adj v a) (hb : K.Adj v b) (hc : K.Adj v c) :
-    c = a ∨ c = b := by
-  by_contra! hne
-  have := h hab ha hb
-  have := h (Ne.symm hne.1) ha hc
-  have := h (Ne.symm hne.2) hb hc
-  tauto
 
 namespace Subgraph
 
 variable {M N : G.Subgraph} {u v w x : V}
 
-/-! ### The edge symmetric difference -/
-
-/-- The *edge symmetric difference* of two subgraphs `M` and `N` of `G`: its edges are the edges
-lying in exactly one of `M` and `N`, and its vertices are the vertices of those edges. Unlike the
-spanning subgraph `G.toSubgraph (M.spanningCoe ∆ N.spanningCoe) _`, which Mathlib's proof of
-Tutte's theorem exchanges perfect matchings with, it has no isolated vertices, so exchanging an
-alternating path in a matching that is not perfect again gives a matching. -/
-def symmDiffEdges (M N : G.Subgraph) : G.Subgraph where
-  verts := {v | ∃ w, Xor (M.Adj v w) (N.Adj v w)}
-  Adj v w := Xor (M.Adj v w) (N.Adj v w)
-  adj_sub h := h.elim (fun h ↦ h.1.adj_sub) (fun h ↦ h.1.adj_sub)
-  edge_vert h := ⟨_, h⟩
-  symm.symm _ _ h := by rwa [M.adj_comm, N.adj_comm]
-
-@[simp]
-theorem symmDiffEdges_adj : (M.symmDiffEdges N).Adj v w ↔ Xor (M.Adj v w) (N.Adj v w) :=
-  Iff.rfl
-
-@[simp]
-theorem mem_verts_symmDiffEdges :
-    v ∈ (M.symmDiffEdges N).verts ↔ ∃ w, Xor (M.Adj v w) (N.Adj v w) :=
-  Iff.rfl
-
-/-- The edge symmetric difference is commutative. -/
-theorem symmDiffEdges_comm (M N : G.Subgraph) : M.symmDiffEdges N = N.symmDiffEdges M := by
-  ext <;> simp [xor_comm]
-
-/-- The edges of the edge symmetric difference are the symmetric difference of the edge sets. -/
-@[simp]
-theorem edgeSet_symmDiffEdges (M N : G.Subgraph) :
-    (M.symmDiffEdges N).edgeSet = M.edgeSet ∆ N.edgeSet := by
-  ext e
-  induction e using Sym2.ind
-  simp [Set.mem_symmDiff, Xor]
-
-/-- As a spanning graph, the edge symmetric difference is the symmetric difference of the spanning
-graphs. -/
-@[simp]
-theorem spanningCoe_symmDiffEdges (M N : G.Subgraph) :
-    (M.symmDiffEdges N).spanningCoe = M.spanningCoe ∆ N.spanningCoe := by
-  ext
-  simp
+/-! ### Exchanging alternating subgraphs in a matching -/
 
 /-- The edge symmetric difference of two matchings alternates with respect to each of them. -/
 theorem IsMatching.isAlternating_symmDiffEdges (hM : M.IsMatching) (hN : N.IsMatching) :
@@ -186,6 +138,72 @@ theorem mem_verts_and_mem_verts_symmDiffEdges_of_isAlternating
   · exact ⟨hMa.fst_mem, b, .inr ⟨hb, this.mp hMa⟩⟩
   · exact ⟨(not_not.mp (mt this.mpr hMa)).fst_mem, a, .inr ⟨ha, hMa⟩⟩
 
+/-- **Exchanging an alternating path.** If `M` is a matching and `p` is a path alternating with
+respect to `M` whose ends are each either missed by `M` or joined to the path by an edge of `M`,
+then exchanging the edges of `p` in and out of `M` gives a matching. -/
+theorem IsMatching.symmDiffEdges_toSubgraph (hM : M.IsMatching) {p : G.Walk u v} (hp : p.IsPath)
+    (halt : p.toSubgraph.spanningCoe.IsAlternating M.spanningCoe)
+    (hu : u ∈ M.verts → M.Adj u p.snd) (hv : v ∈ M.verts → M.Adj v p.penultimate) :
+    (M.symmDiffEdges p.toSubgraph).IsMatching := by
+  refine hM.symmDiffEdges halt fun x w hxw hMxw hx ↦ ?_
+  -- At an end of `p`, the only edge of `p` lies in `M`; an inner vertex has two edges of `p`.
+  have hxu : x ≠ u := by
+    rintro rfl
+    exact hMxw (hp.snd_of_toSubgraph_adj hxw ▸ hu hx)
+  have hxv : x ≠ v := by
+    rintro rfl
+    exact hMxw (hp.penultimate_of_toSubgraph_adj hxw ▸ hv hx)
+  obtain ⟨w', hw', hne⟩ :=
+    hp.exists_toSubgraph_adj_ne (p.mem_support_of_adj_toSubgraph hxw) hxu hxv w
+  exact ⟨w', hne, hw'⟩
+
+/-- A vertex other than the ends of a path alternating with respect to a matching `M` is a vertex
+of the edge symmetric difference of `M` and the path exactly when it is a vertex of `M`. -/
+theorem IsMatching.mem_verts_symmDiffEdges_toSubgraph_iff (hM : M.IsMatching) {p : G.Walk u v}
+    (hp : p.IsPath) (halt : p.toSubgraph.spanningCoe.IsAlternating M.spanningCoe) (hxu : x ≠ u)
+    (hxv : x ≠ v) : x ∈ (M.symmDiffEdges p.toSubgraph).verts ↔ x ∈ M.verts := by
+  by_cases hx : x ∈ p.support
+  · obtain ⟨a, b, hab, ha, hb⟩ := hp.exists_ne_toSubgraph_adj hx hxu hxv
+    have := mem_verts_and_mem_verts_symmDiffEdges_of_isAlternating halt hab ha hb
+    exact ⟨fun _ ↦ this.1, fun _ ↦ this.2⟩
+  · exact hM.mem_verts_symmDiffEdges_of_forall_not_adj
+      fun w hw ↦ hx (p.mem_support_of_adj_toSubgraph hw)
+
+/-- The start of a path between distinct vertices is a vertex of the edge symmetric difference of a
+matching `M` and the path exactly when the first edge of the path lies outside `M`. -/
+theorem IsMatching.start_mem_verts_symmDiffEdges_toSubgraph_iff (hM : M.IsMatching)
+    {p : G.Walk u v} (hp : p.IsPath) (huv : u ≠ v) :
+    u ∈ (M.symmDiffEdges p.toSubgraph).verts ↔ ¬M.Adj u p.snd := by
+  have hnil : ¬p.Nil := Walk.not_nil_of_ne huv
+  refine ⟨?_, fun h ↦ ⟨p.snd, .inr ⟨p.toSubgraph_adj_snd hnil, h⟩⟩⟩
+  rintro ⟨w, ⟨hMw, hpw⟩ | ⟨hpw, hMw⟩⟩ hMs
+  · exact hpw (hM.eq_of_adj_left hMs hMw ▸ p.toSubgraph_adj_snd hnil)
+  · exact hMw (hp.snd_of_toSubgraph_adj hpw ▸ hMs)
+
+/-- The end of a path between distinct vertices is a vertex of the edge symmetric difference of a
+matching `M` and the path exactly when the last edge of the path lies outside `M`. -/
+theorem IsMatching.end_mem_verts_symmDiffEdges_toSubgraph_iff (hM : M.IsMatching)
+    {p : G.Walk u v} (hp : p.IsPath) (huv : u ≠ v) :
+    v ∈ (M.symmDiffEdges p.toSubgraph).verts ↔ ¬M.Adj v p.penultimate := by
+  simpa [Walk.snd_reverse] using
+    hM.start_mem_verts_symmDiffEdges_toSubgraph_iff hp.reverse huv.symm
+
+/-- Exchanging in a matching `M` a path from `u` to `v ≠ u` that alternates with respect to `M`,
+where `u` is missed by `M` and the last edge of the path lies in `M`, replaces `v` by `u` in the
+vertices of `M`. -/
+theorem IsMatching.verts_symmDiffEdges_toSubgraph (hM : M.IsMatching) {p : G.Walk u v}
+    (hp : p.IsPath) (huv : u ≠ v) (halt : p.toSubgraph.spanningCoe.IsAlternating M.spanningCoe)
+    (hu : u ∉ M.verts) (hv : M.Adj v p.penultimate) :
+    (M.symmDiffEdges p.toSubgraph).verts = insert u (M.verts \ {v}) := by
+  ext x
+  by_cases hxu : x = u
+  · subst hxu
+    simpa [hM.start_mem_verts_symmDiffEdges_toSubgraph_iff hp huv] using fun h ↦ hu h.fst_mem
+  by_cases hxv : x = v
+  · subst hxv
+    simp [hM.end_mem_verts_symmDiffEdges_toSubgraph_iff hp huv, hv, hxu]
+  simp [hM.mem_verts_symmDiffEdges_toSubgraph_iff hp halt hxu hxv, hxu, hxv]
+
 /-! ### Augmenting paths -/
 
 /-- A walk `p` from `u` to `v` is an *augmenting path* for `M` if it is a path, its ends are
@@ -219,8 +237,8 @@ theorem IsAugmentingPath.isAlternating {p : G.Walk u v} (h : M.IsAugmentingPath 
     simp only [Walk.getVert_length] at ha hb
     exact hab ((h.isPath.penultimate_of_toSubgraph_adj ha).symm.trans
       (h.isPath.penultimate_of_toSubgraph_adj hb))
-  have ha' : a ∈ p.toSubgraph.neighborSet (p.getVert i) := ha
-  have hb' : b ∈ p.toSubgraph.neighborSet (p.getVert i) := hb
+  have ha' := (p.toSubgraph.mem_neighborSet _ _).mpr ha
+  have hb' := (p.toSubgraph.mem_neighborSet _ _).mpr hb
   rw [h.isPath.neighborSet_toSubgraph_internal hi0 hil] at ha' hb'
   -- Its two neighbours are joined to it by the edges of indices `i - 1` and `i`.
   have hprev : M.Adj (p.getVert i) (p.getVert (i - 1)) ↔ Odd (i - 1) := by
@@ -290,54 +308,37 @@ theorem IsAugmentingPath.mem_verts_of_mem_support {p : G.Walk u v} (hp : M.IsAug
 
 /-- Exchanging the edges of an augmenting path in and out of a matching gives a matching. -/
 theorem IsAugmentingPath.isMatching_symmDiffEdges {p : G.Walk u v} (hM : M.IsMatching)
-    (hp : M.IsAugmentingPath p) : (M.symmDiffEdges p.toSubgraph).IsMatching := by
-  refine hM.symmDiffEdges hp.isAlternating ?_
-  intro x w hxw _ hx
-  have hxu : x ≠ u := by rintro rfl; exact hp.start_notMem hx
-  have hxv : x ≠ v := by rintro rfl; exact hp.end_notMem hx
-  obtain ⟨a, b, hab, ha, hb⟩ :=
-    hp.isPath.exists_ne_toSubgraph_adj (p.mem_support_of_adj_toSubgraph hxw) hxu hxv
-  by_cases haw : a = w
-  · exact ⟨b, fun h ↦ hab (haw.trans h.symm), hb⟩
-  · exact ⟨a, haw, ha⟩
+    (hp : M.IsAugmentingPath p) : (M.symmDiffEdges p.toSubgraph).IsMatching :=
+  hM.symmDiffEdges_toSubgraph hp.isPath hp.isAlternating (absurd · hp.start_notMem)
+    (absurd · hp.end_notMem)
 
 /-- Exchanging an augmenting path adds its two ends to the vertices of the matching. -/
 theorem IsAugmentingPath.verts_symmDiffEdges {p : G.Walk u v} (hM : M.IsMatching)
     (hp : M.IsAugmentingPath p) :
     (M.symmDiffEdges p.toSubgraph).verts = insert u (insert v M.verts) := by
   ext x
-  by_cases hx : x ∈ p.support
-  · by_cases hxu : x = u
-    · subst hxu
-      refine ⟨fun _ ↦ mem_insert _ _, fun _ ↦ ⟨p.snd, .inr ⟨p.toSubgraph_adj_snd hp.not_nil, ?_⟩⟩⟩
-      exact fun h ↦ hp.start_notMem h.fst_mem
-    by_cases hxv : x = v
-    · subst hxv
-      refine ⟨fun _ ↦ mem_insert_of_mem _ (mem_insert _ _), fun _ ↦ ⟨p.penultimate,
-        .inr ⟨(p.toSubgraph_adj_penultimate hp.not_nil).symm, ?_⟩⟩⟩
-      exact fun h ↦ hp.end_notMem h.fst_mem
-    have := hp.mem_verts_of_mem_support hx hxu hxv
-    simp only [mem_insert_iff, hxu, hxv, false_or]
-    exact ⟨fun _ ↦ this.1, fun _ ↦ this.2⟩
-  · have hxu : x ≠ u := fun h ↦ hx (h ▸ p.start_mem_support)
-    have hxv : x ≠ v := fun h ↦ hx (h ▸ p.end_mem_support)
-    simp only [mem_insert_iff, hxu, hxv, false_or]
-    exact hM.mem_verts_symmDiffEdges_of_forall_not_adj
-      fun w hw ↦ hx (p.mem_support_of_adj_toSubgraph hw)
+  by_cases hxu : x = u
+  · subst hxu
+    simpa [hM.start_mem_verts_symmDiffEdges_toSubgraph_iff hp.isPath hp.ne] using
+      fun h ↦ hp.start_notMem h.fst_mem
+  by_cases hxv : x = v
+  · subst hxv
+    simpa [hM.end_mem_verts_symmDiffEdges_toSubgraph_iff hp.isPath hp.ne, hxu] using
+      fun h ↦ hp.end_notMem h.fst_mem
+  simp [hM.mem_verts_symmDiffEdges_toSubgraph_iff hp.isPath hp.isAlternating hxu hxv, hxu, hxv]
 
 /-- **Augmentation.** Exchanging the edges of an augmenting path in and out of a matching gives a
 matching with one more edge. -/
 theorem IsAugmentingPath.encard_edgeSet_symmDiffEdges {p : G.Walk u v} (hM : M.IsMatching)
     (hp : M.IsAugmentingPath p) :
     (M.symmDiffEdges p.toSubgraph).edgeSet.encard = M.edgeSet.encard + 1 := by
+  -- Both sides are half the number of vertices of the corresponding matching.
   have h := (hp.isMatching_symmDiffEdges hM).encard_verts
   rw [hp.verts_symmDiffEdges hM, encard_insert_of_notMem (by simp [hp.ne, hp.start_notMem]),
-    encard_insert_of_notMem hp.end_notMem, hM.encard_verts, add_assoc, one_add_one_eq_two,
-    ← mul_add_one] at h
-  have h2 : (2 : ℕ∞) ≠ 0 := two_ne_zero
-  have h2' : (2 : ℕ∞) ≠ ⊤ := ENat.ofNat_ne_top 2
-  exact le_antisymm ((ENat.mul_le_mul_left_iff h2 h2').mp h.symm.le)
-    ((ENat.mul_le_mul_left_iff h2 h2').mp h.le)
+    encard_insert_of_notMem hp.end_notMem, hM.encard_verts] at h
+  refine (ENat.mul_right_strictMono two_ne_zero (by simp)).injective ?_
+  rw [← h]
+  ring
 
 /-- A matching with finitely many edges and an augmenting path is not a maximum matching. -/
 theorem IsAugmentingPath.not_isMaximumMatching {p : G.Walk u v} (hp : M.IsAugmentingPath p)
@@ -355,15 +356,6 @@ theorem IsMatching.symmDiffEdges_adj_iff_of_notMem (hN : N.IsMatching) (hxM : x 
   have hMx : ¬M.Adj x w := fun h ↦ hxM h.fst_mem
   simp only [symmDiffEdges_adj, Xor, hMx, false_and, not_false_eq_true, and_true, false_or]
   exact ⟨fun h ↦ hN.eq_of_adj_left h hxy, by rintro rfl; exact hxy⟩
-
-/-- A vertex of the walk `q` with two distinct neighbours along `q` has a neighbour along `q`
-other than any given vertex. -/
-private lemma exists_ne_toSubgraph_adj_of_ne {z : V} {q : G.Walk z x} {a b : V} (hab : a ≠ b)
-    (ha : q.toSubgraph.Adj v a) (hb : q.toSubgraph.Adj v b) (w : V) :
-    ∃ w', w' ≠ w ∧ q.toSubgraph.Adj v w' := by
-  by_cases haw : a = w
-  · exact ⟨b, fun h ↦ hab (haw.trans h.symm), hb⟩
-  · exact ⟨a, haw, ha⟩
 
 /-- Let `q` be a path from `z` to `x ≠ z` with edges in the edge symmetric difference of two
 matchings `M` and `N`, where `x` is missed by `M` and the path cannot be extended at `z`. Then the
@@ -389,52 +381,6 @@ private lemma eq_snd_of_symmDiffEdges_adj (hM : M.IsMatching) (hN : N.IsMatching
       (by simpa using hzw.symm)
     have hqwz : q.toSubgraph.Adj w z := by rcases hza with rfl | rfl <;> assumption
     exact (hq.snd_of_toSubgraph_adj hqwz.symm).symm
-
-/-- Exchanging in a matching `N` a path from `z` to `x` that alternates with respect to `N`, where
-`z` is missed by `N` and the edge of the path at `x` lies in `N`, gives a matching on the vertices
-of `N` with `x` replaced by `z`. -/
-private lemma exchange_of_isAlternating (hN : N.IsMatching) {z : V} {q : G.Walk z x}
-    (hq : q.IsPath) (hzx : z ≠ x) (halt : q.toSubgraph.spanningCoe.IsAlternating N.spanningCoe)
-    (hzN : z ∉ N.verts) (hx : N.Adj x q.penultimate) :
-    (N.symmDiffEdges q.toSubgraph).IsMatching ∧
-      (N.symmDiffEdges q.toSubgraph).verts = insert z (N.verts \ {x}) := by
-  have hnil : ¬q.Nil := Walk.not_nil_of_ne hzx
-  -- The only edge of `q` at `x` is the edge to the penultimate vertex, which lies in `N`.
-  have hqx : ∀ ⦃w⦄, q.toSubgraph.Adj x w ↔ w = q.penultimate := fun w ↦
-    ⟨fun h ↦ (hq.penultimate_of_toSubgraph_adj h).symm,
-      by rintro rfl; exact (q.toSubgraph_adj_penultimate hnil).symm⟩
-  refine ⟨hN.symmDiffEdges halt fun v w hvw hNvw hv ↦ ?_, ?_⟩
-  · have hvz : v ≠ z := fun h ↦ hzN (h ▸ hv)
-    have hvx : v ≠ x := by
-      rintro rfl
-      exact hNvw ((hqx.mp hvw) ▸ hx)
-    obtain ⟨a, b, hab, ha, hb⟩ :=
-      hq.exists_ne_toSubgraph_adj (q.mem_support_of_adj_toSubgraph hvw) hvz hvx
-    exact exists_ne_toSubgraph_adj_of_ne hab ha hb w
-  ext v
-  by_cases hv : v ∈ q.support
-  · by_cases hvz : v = z
-    · subst hvz
-      exact ⟨fun _ ↦ mem_insert _ _, fun _ ↦
-        ⟨q.snd, .inr ⟨q.toSubgraph_adj_snd hnil, fun h ↦ hzN h.fst_mem⟩⟩⟩
-    by_cases hvx : v = x
-    · subst hvx
-      simp only [mem_insert_iff, hzx.symm, mem_sdiff, mem_singleton_iff, not_true_eq_false,
-        and_false, or_self, iff_false]
-      rintro ⟨w, ⟨hNw, hqw⟩ | ⟨hqw, hNw⟩⟩
-      · exact hqw (hqx.mpr (hN.eq_of_adj_left hNw hx))
-      · exact hNw ((hqx.mp hqw) ▸ hx)
-    obtain ⟨a, b, hab, ha, hb⟩ := hq.exists_ne_toSubgraph_adj hv hvz hvx
-    have := mem_verts_and_mem_verts_symmDiffEdges_of_isAlternating halt hab ha hb
-    simp only [mem_insert_iff, hvz, mem_sdiff, mem_singleton_iff, hvx, not_false_eq_true, and_true,
-      false_or]
-    exact ⟨fun _ ↦ this.1, fun _ ↦ this.2⟩
-  · have hvz : v ≠ z := fun h ↦ hv (h ▸ q.start_mem_support)
-    have hvx : v ≠ x := fun h ↦ hv (h ▸ q.end_mem_support)
-    simp only [mem_insert_iff, hvz, mem_sdiff, mem_singleton_iff, hvx, not_false_eq_true, and_true,
-      false_or]
-    exact hN.mem_verts_symmDiffEdges_of_forall_not_adj
-      fun w hw ↦ hv (q.mem_support_of_adj_toSubgraph hw)
 
 variable [Finite V]
 
@@ -474,8 +420,9 @@ private lemma exists_isAugmentingPath_or_exists_isMatching (hM : M.IsMatching)
     have hx : N.Adj x q.penultimate := by
       rw [(hxH _).mp (hqH (q.toSubgraph_adj_penultimate hnil)).symm]
       exact hxy
-    exact .inr ⟨z, hMz.fst_mem, hzN, _,
-      exchange_of_isAlternating hN hq hzx (haltN.mono hle) hzN hx⟩
+    have haltq := haltN.mono hle
+    exact .inr ⟨z, hMz.fst_mem, hzN, _, hN.symmDiffEdges_toSubgraph hq haltq (absurd · hzN)
+      fun _ ↦ hx, hN.verts_symmDiffEdges_toSubgraph hq hzx haltq hzN hx⟩
   · -- The path ends at `z` with an edge of `N`, so `z` is missed by `M`: the path is augmenting.
     have hzM : z ∉ M.verts := by
       intro hz

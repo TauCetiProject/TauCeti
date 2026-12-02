@@ -101,6 +101,17 @@ namespace SimpleGraph
 
 variable {V W : Type*} {G G' : SimpleGraph V} {H : SimpleGraph W}
 
+/-- A graph that alternates with respect to another graph has at most two neighbours at each
+vertex: a third neighbour `c` of `v` equals one of two distinct neighbours `a` and `b`. -/
+theorem IsAlternating.eq_or_eq_of_adj {K : SimpleGraph V} {v a b c : V}
+    (h : K.IsAlternating G') (hab : a ≠ b) (ha : K.Adj v a) (hb : K.Adj v b) (hc : K.Adj v c) :
+    c = a ∨ c = b := by
+  by_contra! hne
+  have := h hab ha hb
+  have := h (Ne.symm hne.1) ha hc
+  have := h (Ne.symm hne.2) hb hc
+  tauto
+
 namespace Subgraph
 
 variable {M M' : G.Subgraph}
