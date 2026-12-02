@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
 # Pulling back commutes with the Hom bundle
@@ -18,6 +20,9 @@ of the Hom bundle `fun b ↦ E₁ b →L[𝕜] E₂ b` (`Bundle.Pullback.homEqui
 fibrewise identification is a `C^n` diffeomorphism of total spaces
 (`Bundle.Pullback.homDiffeomorph`): in the preferred trivializations both sides have the same
 coordinates, by `ContinuousLinearMap.inCoordinates_pullback_of_mem`.
+
+A smooth covector field `ε` of a real vector bundle `V` of finite rank pulls back along a smooth
+map `f` to the smooth covector field `x ↦ ε (f x)` of `f*V` (`Bundle.Pullback.contMDiff_dual_comp`).
 -/
 
 public noncomputable section
@@ -142,5 +147,39 @@ theorem homDiffeomorph_symm_apply (f : K) (hf : ContMDiff IB' IB n f)
     (p : TotalSpace (F₁ →L[𝕜] F₂) ((f : B' → B) *ᵖ (fun b ↦ E₁ b →L[𝕜] E₂ b))) :
     (homDiffeomorph f hf).symm p = ⟨p.proj, (homEquiv f p.proj).symm p.snd⟩ :=
   (rfl)
+
+section Dual
+
+open scoped ContDiff
+
+variable {E H X E' H' Y : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace X] [ChartedSpace H X] [IsManifold I ∞ X]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+  [TopologicalSpace Y] [ChartedSpace H' Y]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : Y → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ y, AddCommGroup (V y)] [∀ y, Module ℝ (V y)] [∀ y, TopologicalSpace (V y)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V J]
+
+/-- **A covector field pulled back along a smooth map.** If `ε` is a smooth section of the dual
+`V* = Hom(V, ℝ)` of a vector bundle `V` over `Y` and `f : X → Y` is smooth, then `x ↦ ε (f x)` is a
+smooth section of the dual of the pullback bundle `f*V` over `X`. -/
+theorem contMDiff_dual_comp [FiniteDimensional ℝ E] [T2Space X] (f : C^∞⟮I, X; J, Y⟯)
+    {ε : ∀ y, V y →L[ℝ] Trivial Y ℝ y}
+    (hε : ContMDiff J (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun y ↦ V y →L[ℝ] Trivial Y ℝ y) y (ε y))) :
+    ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ)
+        (E := fun x ↦ ((f : C(X, Y)) *ᵖ V) x →L[ℝ] Trivial X ℝ x) x (ε (f x))) := by
+  refine (TauCeti.Manifold.contMDiff_hom_iff (V := (f : C(X, Y)) *ᵖ V) (W := Trivial X ℝ) _).2
+    fun σ hσ ↦ Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, ?_⟩
+  -- Read in `V`, the section `σ` of `f*V` is a smooth map along `f`.
+  have hσ' : ContMDiff I (J.prod 𝓘(ℝ, F)) ∞ (fun x ↦ TotalSpace.mk' F (E := V) (f x) (σ x)) :=
+    ((contMDiff_iff (f : C(X, Y)) f.contMDiff).1 hσ).2
+  exact (Bundle.Trivial.contMDiff_mk_iff.1
+    ((hε.comp f.contMDiff).clm_bundle_apply hσ')).2
+
+end Dual
 
 end Bundle.Pullback
