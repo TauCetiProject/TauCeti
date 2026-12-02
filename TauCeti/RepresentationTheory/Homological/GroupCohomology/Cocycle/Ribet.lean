@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Module.FunctionModule
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
 
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 import TauCeti.RingTheory.Ideal.ArtinRees
 
@@ -60,8 +61,8 @@ depends only on `z(g)` modulo `I ^ k M`.
 * `TauCeti.mem_cocycleSelmerModule_iff_isLocallyConstant_and_mem_ribetCocycles`: on a topological
   group, the locally constant Ribet cocycles form a Selmer module of cocycles.
 * `TauCeti.functionModule_le_ribetCocycles`: a module of relations containing the cocycle rows,
-  the rows at the points of `T` and the rows of the scalar relations of `z` has a module of
-  functions (`Submodule.functionModule`) made of Ribet cocycles.
+  the rows at the points of `T` and the rows `∑_g θ_g • z g` of the scalar relations of `w` has a
+  module of functions (`Submodule.functionModule`) made of Ribet cocycles.
 * `TauCeti.exists_forall_linearCombination_eq_zero_of_mem_pow_smul_top`: over a noetherian ring and
   for `z` in a finite module, there is `k` such that every map `c` obeying the scalar relations of
   `z`, with values killed by `I`, kills every combination `θ` with `∑_g θ_g • z(g) ∈ I ^ k M`.
@@ -201,12 +202,9 @@ theorem mem_cocycleSelmerModule_iff_isLocallyConstant_and_mem_ribetCocycles [Top
     c ∈ cocycleSelmerModule O V ρ T (Finsupp.mapRange.linearMap (Algebra.linearMap O A) ''
         LinearMap.ker (Finsupp.linearCombination O z)) ↔
       IsLocallyConstant c ∧ c ∈ ribetCocycles O V z ρ T := by
-  have h (θ : G →₀ O) : Finsupp.linearCombination A c
-      (Finsupp.mapRange.linearMap (Algebra.linearMap O A) θ) =
-        Finsupp.linearCombination O c θ := by
-    simp [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index, algebraMap_smul]
   simp only [mem_cocycleSelmerModule_iff, mem_ribetCocycles_iff, Set.forall_mem_image,
-    SetLike.mem_coe, LinearMap.mem_ker, h]
+    SetLike.mem_coe, LinearMap.mem_ker, Finsupp.mapRange.linearMap_apply, Algebra.coe_linearMap,
+    Finsupp.linearCombination_mapRange_algebraMap]
 
 end Definition
 

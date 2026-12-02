@@ -71,8 +71,9 @@ the augmentation ideal.
 * `AlgHom.map_sub_one_mul_tiedNormalizerRow`: where `n` acts as `1`, the entries of
   `(γ - 1)` times the normalizer row have the images of the entries of `z γ`. That row is tied by
   `TauCeti.smul_tiedNormalizerRow_mem_tiedRows_tieIdeal`, under its coordinate hypotheses.
-* `AlgHom.map_sub_one_mul_tiedNormalizerRow_of_eq_one`: where `γ` acts trivially, the entries of
-  `(g - 1)` times the normalizer row have the images `(f g - 1) (c₁ f (z γ i) + f (z a i))`.
+* `AlgHom.map_sub_one_mul_tiedNormalizerRow_of_map_single_eq_one`: where `γ` acts trivially, the
+  entries of `(g - 1)` times the normalizer row have the images
+  `(f g - 1) (c₁ f (z γ i) + f (z a i))`.
 
 ## Provenance
 
@@ -368,9 +369,9 @@ theorem map_sub_one_mul_tiedNormalizerRow {ι : Type*} {z : G → ι → R[G]}
 the images `(f g - 1) (c₁ f (z γ i) + f (z a i))`. For a character `f` trivial on `γ`, these are
 the relations that make the functions of tied rows character cocycles
 (`TauCeti.isCharacterCocycle_of_mem_functionModule`). -/
-theorem map_sub_one_mul_tiedNormalizerRow_of_eq_one {C : Type*} [Ring C] [Algebra O C]
-    (f : R[G] →ₐ[O] C) {ι : Type*} {z : G → ι → R[G]} (hγ : f (single γ 1) = 1) (g a : G)
-    (c₁ : O) (i : ι) :
+theorem map_sub_one_mul_tiedNormalizerRow_of_map_single_eq_one {C : Type*} [Ring C]
+    [Algebra O C] (f : R[G] →ₐ[O] C) {ι : Type*} {z : G → ι → R[G]} (hγ : f (single γ 1) = 1)
+    (g a : G) (c₁ : O) (i : ι) :
     f ((single g 1 - 1) * tiedNormalizerRow z γ a c₁ i) =
       (f (single g 1) - 1) * (c₁ • f (z γ i) + f (z a i)) := by
   simp [hγ]

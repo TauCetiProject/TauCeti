@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.GroupAlgebra.TieIdeal
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Ribet
 
 import Mathlib.Algebra.GroupWithZero.Action.Regular
-import TauCeti.LinearAlgebra.Finsupp.RestrictScalars
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # Character cocycles
@@ -34,8 +34,9 @@ rows tied modulo a left ideal of a group algebra `R[G]`, read through an algebra
 each `g` to the scalar `χ g`: the cocycle rows, the generator rows and the rows of the scalar
 relations are tied, and the last rows are the images, for `χ γ = 1`, of the multiples by `g - 1`
 of the row of the tied normalizer `n + (1 - n)(a - 1)`, `n = c₁ (γ - 1)`
-(`AlgHom.map_sub_one_mul_tiedNormalizerRow_of_eq_one`). So the functions of the tied rows read
-on `χ` are character cocycles (`TauCeti.isCharacterCocycle_of_mem_functionModule_tiedRows`).
+(`AlgHom.map_sub_one_mul_tiedNormalizerRow_of_map_single_eq_one`). So the functions of the tied
+rows read on `χ` are character cocycles
+(`TauCeti.isCharacterCocycle_of_mem_functionModule_tiedRows`).
 
 In Ribet's method `w g = (u_x(g) - 1)_x` for a finite family of representations `u_x`, the
 coefficients are `V = O ⧸ (p)`, and `T` is a finite set of elements `δ_v` at which the character is
@@ -179,17 +180,17 @@ which contains `∑_g θ_g • (g - 1)` for every scalar relation `∑_g θ_g �
 contains the multiples `(g - 1) ρ₀` of the tied normalizer `ρ₀` of `(γ, a, c₁)`. Let
 `f : R[G] → S` send every `g` to the scalar `χ g`, with `χ γ = 1`, read rows through `f` and then
 through a linear map `A`, and let `K` contain the image of every row tied modulo `𝔞`. If every
-point of `T` is a generator `gen i` whose unit row `A` kills, then every function of `K` along
-`z` with values in `O ⧸ (p)` is a character cocycle relative to `w` for `χ`, vanishing on `T`, at
-`γ` and `a`. -/
+point of `T` is a generator `gen i` whose unit row `A` sends into `K`, then every function of `K`
+along `z` with values in `O ⧸ (p)` is a character cocycle relative to `w` for `χ`, vanishing on
+`T`, at `γ` and `a`. -/
 theorem isCharacterCocycle_of_mem_functionModule_tiedRows {gen : ι → G} {𝔞 : Ideal R[G]}
     {z : G → ι → R[G]} (hz : ∀ g, ∑ i, z g i * (single (gen i) 1 - 1) - (single g 1 - 1) ∈ 𝔞)
     {w : G → M} (h_rel : ∀ θ : G →₀ O, Finsupp.linearCombination O w θ = 0 →
       Finsupp.linearCombination O (fun g ↦ single g (1 : R) - 1) θ ∈ 𝔞)
     {γ a : G} {c₁ : O} (h_norm : ∀ g, (single g 1 - 1) * tiedNormalizer γ a c₁ ∈ 𝔞)
     (f : R[G] →ₐ[O] S) {χ : G → O} (hχ : ∀ g, f (single g 1) = algebraMap O S (χ g))
-    (hγ : χ γ = 1) (A : (ι → S) →ₗ[O] F) {T : Set G}
-    (hT : ∀ t ∈ T, ∃ i, gen i = t ∧ A (Pi.single i 1) = 0) {K : Submodule O F}
+    (hγ : χ γ = 1) (A : (ι → S) →ₗ[O] F) {T : Set G} {K : Submodule O F}
+    (hT : ∀ t ∈ T, ∃ i, gen i = t ∧ A (Pi.single i 1) ∈ K)
     (hK : ∀ r ∈ MonoidAlgebra.tiedRows gen 𝔞, A (f ∘ r) ∈ K) {p : O}
     {c : G → O ⧸ Ideal.span {p}}
     (hc : c ∈ K.functionModule (A ∘ₗ f.toLinearMap.compLeft ι) z p) :
@@ -215,7 +216,9 @@ theorem isCharacterCocycle_of_mem_functionModule_tiedRows {gen : ι → G} {𝔞
         simp
       · simp [hj]
     have h := hK _ (MonoidAlgebra.sub_single_mem_tiedRows_iff.mpr (hz (gen i)))
-    rwa [e, map_sub, hi, sub_zero] at h
+    rw [e, map_sub] at h
+    rw [hΦ]
+    simpa using K.add_mem h hi
   · -- The scalar relation `θ`, with coefficients moved to `R[G]`.
     have h := hK _ (MonoidAlgebra.linearCombination_mem_tiedRows
       (θ.mapRange (algebraMap O R[G]) (map_zero _)) Finsupp.support_mapRange (fun g _ ↦ hz g)
@@ -226,7 +229,7 @@ theorem isCharacterCocycle_of_mem_functionModule_tiedRows {gen : ι → G} {𝔞
       have hfγ : f (single γ 1) = 1 := by rw [hχ, hγ, map_one]
       funext i
       simp only [Function.comp_apply, Pi.smul_apply, Pi.add_apply, smul_eq_mul,
-        f.map_sub_one_mul_tiedNormalizerRow_of_eq_one hfγ, hχ, map_smul, map_add,
+        f.map_sub_one_mul_tiedNormalizerRow_of_map_single_eq_one hfγ, hχ, map_smul, map_add,
         Algebra.smul_def (A := S) (χ g - 1), map_sub, map_one]
     rw [hΦ, e]
     exact hK _ (smul_tiedNormalizerRow_mem_tiedRows (hz γ) (hz a) (h_norm g))
