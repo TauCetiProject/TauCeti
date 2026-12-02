@@ -16,6 +16,9 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.MeasureTheory.Integral.Marginal
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Calculus.Deriv.ContinuousLinearMap
+import TauCeti.Data.ENNReal.Mul
+import TauCeti.Logic.Function.Update
 
 /-!
 # Pointwise Sobolev trace inequalities on intervals and cubes
@@ -65,17 +68,6 @@ namespace TauCeti
 
 /-! ### One-dimensional Sobolev trace on `[a, b]` -/
 
-/-- Chain rule for a continuous linear map composed with a `HasDerivAt` function into a seminormed
-space (where Mathlib's `HasFDerivAt.comp_hasDerivAt` requires `[NormedAddCommGroup E]`). -/
-private theorem hasDerivAt_comp_clm {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    [SeminormedAddCommGroup F] [NormedSpace ℝ F] {g : ℝ → E} {c : E} {t : ℝ}
-    (φ : E →L[ℝ] F) (hg : HasDerivAt g c t) :
-    HasDerivAt (fun s ↦ φ (g s)) (φ c) t := by
-  have h : HasFDerivAt (φ ∘ g) (φ ∘L ContinuousLinearMap.toSpanSingleton ℝ c) t :=
-    .of_isLittleOTVS <| by
-      simpa [Function.comp_def] using φ.isBigOTVS_comp.trans_isLittleOTVS hg.isLittleOTVS
-  simpa [Function.comp_def] using h.hasDerivAt
-
 private theorem ofReal_div_mul_eNorm_sq_le_setLIntegral_Icc_real {g b_deriv : ℝ → ℝ}
     {u v L : ℝ} (huv : u ≤ v) (hL : 0 < L) (hvL : v - u ≤ L)
     (hcont : ContinuousOn g (Icc u v))
@@ -107,8 +99,9 @@ private theorem ofReal_div_mul_eNorm_sq_le_setLIntegral_Icc_real {g b_deriv : �
           rw [mul_pow, mul_div_right_comm]; gcongr; exact norm_g'_le s hs
   have hvol : ENNReal.ofReal ((v - u) / L) * ‖g u‖ₑ ^ 2 = volume (Icc (φ u) (φ v)) := by
     have hsub : φ v - φ u = (v - u) / L * g u ^ 2 := by simp only [φ]; ring
-    rw [Real.volume_Icc, hsub, ofReal_mul (by positivity), ← sq_abs (g u), ← Real.norm_eq_abs,
-      ← ofReal_norm, ← ofReal_pow (norm_nonneg _)]
+    rw [Real.volume_Icc, hsub]
+    simp [ofReal_mul (by positivity : (0 : ℝ) ≤ (v - u) / L), ← ofReal_pow (abs_nonneg _),
+      ← ofReal_norm]
   have hsub : Icc (φ u) (φ v) ⊆ φ '' Ioo u v ∪ {φ u, φ v} := by
     intro y hy
     obtain ⟨s, hs, rfl⟩ := intermediate_value_Icc hlt.le hφ_cont hy
@@ -194,7 +187,7 @@ theorem eNorm_sq_le_setLIntegral_sobolevTrace_Icc {E : Type*} [SeminormedAddComm
       ∃ c : ℝ, HasDerivAt (fun r ↦ φ (g r)) c s ∧ |c| ≤ b_deriv s := by
     intro s hs
     obtain ⟨c, hc, hcb⟩ := hderiv s hs
-    refine ⟨φ c, hasDerivAt_comp_clm φ hc, ?_⟩
+    refine ⟨φ c, φ.hasDerivAt_comp hc, ?_⟩
     exact ((Real.norm_eq_abs _).symm.trans_le (φ.le_opNorm c)).trans (by simpa [hφ_norm] using hcb)
   have : 0 < b - a := sub_pos.mpr hab
   calc ‖g t‖ₑ ^ 2 = ‖φ (g t)‖ₑ ^ 2 := by simp [hφ_apply]
@@ -247,10 +240,8 @@ theorem lintegral_eNorm_sq_le_setLIntegral_sobolevTrace {Ω E : Type*} [Measurab
             ENNReal.ofReal (2 / (b - a) * (‖g s ω‖ ^ 2 + (b - a) ^ 2 * B s ω ^ 2)) =
               ENNReal.ofReal (2 / (b - a)) *
                 (‖g s ω‖ₑ ^ 2 + ENNReal.ofReal ((b - a) ^ 2) * ENNReal.ofReal (B s ω ^ 2)) := by
-          have h2L : (0 : ℝ) ≤ 2 / (b - a) := by positivity
-          simp [ofReal_mul h2L,
-            ofReal_add (sq_nonneg _) (mul_nonneg (sq_nonneg _) (sq_nonneg _)),
-            ofReal_mul (sq_nonneg (b - a)), ofReal_pow (norm_nonneg _), ofReal_norm]
+          rw [ENNReal.ofReal_mul_add_mul (by positivity) (sq_nonneg _) (sq_nonneg _) (sq_nonneg _),
+            ofReal_pow (norm_nonneg _), ofReal_norm]
         simp_rw [hpt]
         have hg_s : Measurable fun ω : Ω ↦ ‖g s ω‖ₑ ^ 2 := by
           have : Measurable fun ω : Ω ↦ g s ω := hg.comp measurable_prodMk_left
@@ -267,16 +258,6 @@ private theorem lintegral_mul_add_mul_sum {α L : Type*} [MeasurableSpace α] [F
       ENNReal.ofReal c₁ * ((∫⁻ x, f x ∂μ) + ENNReal.ofReal c₂ * ∑ l : L, ∫⁻ x, g l x ∂μ) := by
   rw [lintegral_const_mul' _ _ ofReal_ne_top, lintegral_add_left hf,
     lintegral_const_mul' _ _ ofReal_ne_top, lintegral_finsetSum _ fun l _ ↦ hg l]
-
-private theorem updateFinset_mem_Icc {D : Type*} [DecidableEq D] {lo hi x : D → ℝ}
-    {s : Finset D} {y : s → ℝ} (hx : x ∈ Icc lo hi) (hy : ∀ j : s, y j ∈ Icc (lo j) (hi j)) :
-    updateFinset x s y ∈ Icc lo hi := by
-  have hcoord (j : D) : updateFinset x s y j ∈ Icc (lo j) (hi j) := by
-    simp only [updateFinset_def]
-    split_ifs with hj
-    · exact hy ⟨j, hj⟩
-    · exact ⟨hx.1 j, hx.2 j⟩
-  exact ⟨fun j ↦ (hcoord j).1, fun j ↦ (hcoord j).2⟩
 
 private theorem lintegral_ofReal_sum_mul_norm_sq_le {Ω E L : Type*} [MeasurableSpace Ω]
     {σ : Measure Ω} [SeminormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
@@ -344,11 +325,8 @@ private theorem lmarginal_sobolevTrace_step {L D : Type*} [Fintype L] [Decidable
               Fintype.card L) := by
           have hreal : 2 / ε * (1 + (ε * Fintype.card L * Λ) ^ 2) =
               2 / ε * (1 + (ε ^ 2 * Fintype.card L * Λ ^ 2) * Fintype.card L) := by ring
-          have h2ε : (0 : ℝ) ≤ 2 / ε := by positivity
-          have hinner : (0 : ℝ) ≤ ε ^ 2 * Fintype.card L * Λ ^ 2 := by positivity
-          have hprod : (0 : ℝ) ≤ ε ^ 2 * Fintype.card L * Λ ^ 2 * Fintype.card L := by positivity
-          rw [hreal]
-          simp [ofReal_mul h2ε, ofReal_add zero_le_one hprod, ofReal_mul hinner]
+          rw [hreal, ENNReal.ofReal_mul_add_mul (by positivity) zero_le_one (by positivity)
+            (by positivity), ofReal_one, ofReal_natCast]
         rw [hcoeff, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
         ring
 

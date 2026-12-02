@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finset.Insert
+public import Mathlib.Data.Finset.Update
 public import Mathlib.Data.Set.Function
 
 /-!
@@ -173,3 +174,16 @@ theorem update_id_comp_eq_update_id_comp_iff {ι : Type*} (f g : ι ↪ α) :
       exact update_id_swap_apply (f i)
 
 end Function.Embedding
+
+/-- Updating a function in a pi-type closed interval `Set.Icc lo hi` on a finite set `s` by values
+lying in the corresponding coordinate intervals keeps it in `Set.Icc lo hi`. -/
+theorem Function.updateFinset_mem_Icc {D : Type*} {β : D → Type*} [DecidableEq D]
+    [∀ j, Preorder (β j)] {lo hi x : ∀ j, β j} {s : Finset D} {y : ∀ j : s, β j}
+    (hx : x ∈ Set.Icc lo hi) (hy : ∀ j : s, y j ∈ Set.Icc (lo j) (hi j)) :
+    Function.updateFinset x s y ∈ Set.Icc lo hi := by
+  have hcoord (j : D) : Function.updateFinset x s y j ∈ Set.Icc (lo j) (hi j) := by
+    simp only [Function.updateFinset_def]
+    split_ifs with hj
+    · exact hy ⟨j, hj⟩
+    · exact ⟨hx.1 j, hx.2 j⟩
+  exact ⟨fun j ↦ (hcoord j).1, fun j ↦ (hcoord j).2⟩

@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Basic.ENNReal.BigOperators
 public import Mathlib.Basic.ENNReal.Operations
+public import Mathlib.Basic.ENNReal.Real
 import Mathlib.Basic.ENNReal.Inv
-import Mathlib.Basic.ENNReal.Real
 
 /-!
 # Bounds by products in `ℝ≥0∞`
@@ -183,5 +183,11 @@ theorem mul_ofReal_mul_add_ofReal_mul_le_ofReal {k A B : ℝ≥0∞} {c₁ c₂ 
   rw [← toReal_ofReal_mul_add_ofReal_mul hA hB hc₁ hc₂, ← toReal_mul] at h
   exact (le_ofReal_iff_toReal_le (mul_ne_top hk (add_ne_top.2
     ⟨mul_ne_top ofReal_ne_top hA, mul_ne_top ofReal_ne_top hB⟩)) (toReal_nonneg.trans h)).2 h
+
+/-- Distribute `ENNReal.ofReal` over a nonnegative affine combination `c * (x + y * z)`. -/
+theorem ofReal_mul_add_mul {c x y z : ℝ} (hc : 0 ≤ c) (hx : 0 ≤ x) (hy : 0 ≤ y) (hz : 0 ≤ z) :
+    ENNReal.ofReal (c * (x + y * z)) =
+      ENNReal.ofReal c * (ENNReal.ofReal x + ENNReal.ofReal y * ENNReal.ofReal z) := by
+  rw [ENNReal.ofReal_mul hc, ENNReal.ofReal_add hx (mul_nonneg hy hz), ENNReal.ofReal_mul hy]
 
 end ENNReal
