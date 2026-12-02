@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.ProdUnion
-public import TauCeti.Geometry.Manifold.DeRham.Relative.Primitive
 public import TauCeti.Geometry.Symplectic.Manifold.Moser.Path
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
 import TauCeti.Geometry.Symplectic.MixedWedge
@@ -33,9 +32,9 @@ is symplectic when `σ`, `τ` and `β` are closed
 `β - ω = dα` is exact, and that `β = ω` on an open set `U` without first de Rham cohomology. Then
 `α` is closed on `U`, so it is exact there, and subtracting the differential of a cut-off
 primitive (`TauCeti.exists_eventuallyEq_mextDerivₗ_of_forall_mem_mextDeriv_eq_zero`) makes it
-vanish near any closed `K ⊆ U` without changing `dα`. Moser's theorem along the path
-(`TauCeti.SmoothTwoForm.exists_diffeomorph_mpullback_add_smul_eq`) then gives a diffeomorphism `φ`
-with `φ^* β = ω` which fixes every point near `K`, where the modified primitive vanishes
+vanish near any closed `K ⊆ U` without changing `dα`. Moser's theorem along the path relative to
+`K` (`TauCeti.SmoothTwoForm.exists_diffeomorph_eventually_fix_mpullback_eq`) then gives a
+diffeomorphism `φ` with `φ^* β = ω` which fixes every point near `K`
 (`TauCeti.SmoothTwoForm.exists_diffeomorph_eventually_fix_mpullback_eq_prod`).
 
 For the cap neighbourhood `U = (D × N) ∪ (M × D')` of simply connected open sets `D ⊆ M` and
@@ -188,23 +187,10 @@ theorem exists_diffeomorph_eventually_fix_mpullback_eq_prod (hE : finrank ℝ E 
       (∀ᶠ p in 𝓝ˢ K, φ p = p) ∧ SmoothForm.mpullback φ φ.contMDiff β = σ.prod τ := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
   have : FiniteDimensional ℝ F := Module.finite_of_finrank_eq_succ hF
-  -- Since `dα = β - ω` vanishes on `U`, `α` is closed there, hence the differential of a function
-  -- `μ` near `K`; the primitive `α - dμ` of `β - ω` vanishes near `K`.
-  obtain ⟨μ, hμ⟩ := exists_eventuallyEq_mextDerivₗ_of_forall_mem_mextDeriv_eq_zero hU hK hKU
-    (η := α) fun p hp ↦ by
-      rw [← hα, Submodule.coe_sub, Pi.sub_apply, hβU p hp, sub_self]
-  have hα' : (β - σ.prod τ).val = mextDeriv (α - mextDerivₗ (I.prod J) 0 μ).val := by
-    -- `d (α - dμ) = dα - d(dμ) = dα`
-    rw [← mextDerivₗ_apply, map_sub]
-    simpa using hα
   have hβc : β.IsClosed :=
     (isClosed_prod hσ.isClosed hτ.isClosed).of_mextDeriv_eq_sub (β := α) hα.symm
-  obtain ⟨φ, hfix, hφ⟩ := exists_diffeomorph_mpullback_add_smul_eq (σ.prod τ) β _ hα'
-    (fun s hs ↦ isSymplectic_prod_add_smul_sub hE hF hσ hτ hβc hβ₁ hβ₂ hβ hs)
-    (s := 1) ⟨zero_le_one, le_rfl⟩
-  refine ⟨φ, ?_, by simpa using hφ⟩
-  filter_upwards [hμ] with p hp
-  exact hfix p (by rw [Submodule.coe_sub, Pi.sub_apply, hp, sub_self])
+  exact exists_diffeomorph_eventually_fix_mpullback_eq (σ.prod τ) β hα
+    (fun s hs ↦ isSymplectic_prod_add_smul_sub hE hF hσ hτ hβc hβ₁ hβ₂ hβ hs) hU hβU hK hKU
 
 /-- **The symplectomorphism agreeing with a diffeomorphism near the caps.** Let `σ` and `τ` be
 symplectic forms on simply connected compact boundaryless surfaces `M` and `N`, with product form

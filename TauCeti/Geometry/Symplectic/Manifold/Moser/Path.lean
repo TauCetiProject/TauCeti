@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DeRham.Relative.Primitive
 public import TauCeti.Geometry.Symplectic.Manifold.Moser
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
@@ -30,7 +31,12 @@ isotopy satisfies `ψ_t^* σ_{c(t)} = σ₀` for every `t`
 `σ_s` with `s ∈ [0, 1]` is pulled back to `σ₀` by one of its maps
 (`TauCeti.SmoothTwoForm.exists_diffeomorph_mpullback_add_smul_eq`). The Moser vector field vanishes
 wherever the primitive does, so these maps fix every zero of `β`: when `β` vanishes near a set,
-Moser's theorem along the path is relative to that set.
+Moser's theorem along the path is relative to that set. If `σ₁ = σ₀` on an open set `U` without
+first de Rham cohomology, then `β` is closed on `U`, and subtracting the differential of a cut-off
+primitive (`TauCeti.exists_eventuallyEq_mextDerivₗ_of_forall_mem_mextDeriv_eq_zero`) makes it
+vanish near any closed `K ⊆ U` without changing `dβ`; so `σ₁` is pulled back to `σ₀` by a
+diffeomorphism fixing every point near `K`
+(`TauCeti.SmoothTwoForm.exists_diffeomorph_eventually_fix_mpullback_eq`).
 
 The primitive `β` is part of the data. Equal de Rham classes of `σ₀` and `σ₁` provide one; the
 hypotheses here ask for it explicitly.
@@ -41,6 +47,9 @@ hypotheses here ask for it explicitly.
   isotopy along the segment, traversed by the smooth step `Real.smoothTransition`.
 * `TauCeti.SmoothTwoForm.exists_diffeomorph_mpullback_add_smul_eq`: each form of the segment is
   diffeomorphic to `σ₀`, by a diffeomorphism fixing the zeros of `β`.
+* `TauCeti.SmoothTwoForm.exists_diffeomorph_eventually_fix_mpullback_eq`: Moser's theorem along
+  the path, relative to a closed subset of an open set without first cohomology on which
+  `σ₁ = σ₀`.
 
 ## References
 
@@ -52,8 +61,8 @@ hypotheses here ask for it explicitly.
 
 public section
 
-open Set
-open scoped ContDiff Manifold
+open Set Filter TopologicalSpace
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
@@ -106,6 +115,32 @@ theorem exists_diffeomorph_mpullback_add_smul_eq (σ₀ σ₁ : SmoothTwoForm I 
   obtain ⟨ψ, -, -, hfix, hψ⟩ := exists_isotopy_mpullback_add_smoothTransition_smul_eq σ₀ σ₁ β hβ hσ
   obtain ⟨t, -, rfl⟩ := Real.smoothTransition.surjOn_Icc hs
   exact ⟨ψ t, hfix t, hψ t⟩
+
+/-- **Moser's theorem along an exact path, relative to a set.** Let `σ₀` and `σ₁` be smooth
+two-forms on a compact boundaryless manifold with `σ₁ - σ₀ = dα`, such that every
+`σ₀ + s • (σ₁ - σ₀)` with `s ∈ [0, 1]` is symplectic. Suppose that `σ₁ = σ₀` on an open set `U`
+without first de Rham cohomology, and let `K ⊆ U` be closed. Then there is a diffeomorphism `φ` of
+`M` which fixes every point near `K` and pulls `σ₁` back to `σ₀`. -/
+theorem exists_diffeomorph_eventually_fix_mpullback_eq (σ₀ σ₁ : SmoothTwoForm I M)
+    {α : SmoothForm I M ℝ 1} (hα : (σ₁ - σ₀).val = mextDeriv α.val)
+    (hσ : ∀ s ∈ Icc (0 : ℝ) 1, IsSymplectic (σ₀ + s • (σ₁ - σ₀))) {U : Opens M}
+    (hU : Subsingleton (deRhamCohomology I U 1)) (hσU : ∀ x ∈ U, σ₁.val x = σ₀.val x)
+    {K : Set M} (hK : IsClosed K) (hKU : K ⊆ U) :
+    ∃ φ : M ≃ₘ⟮I, I⟯ M, (∀ᶠ x in 𝓝ˢ K, φ x = x) ∧ SmoothForm.mpullback φ φ.contMDiff σ₁ = σ₀ := by
+  -- Since `dα = σ₁ - σ₀` vanishes on `U`, `α` is closed there, hence the differential of a
+  -- function `μ` near `K`; the primitive `α - dμ` of `σ₁ - σ₀` vanishes near `K`.
+  obtain ⟨μ, hμ⟩ := exists_eventuallyEq_mextDerivₗ_of_forall_mem_mextDeriv_eq_zero hU hK hKU
+    (η := α) fun x hx ↦ by
+      rw [← hα, Submodule.coe_sub, Pi.sub_apply, hσU x hx, sub_self]
+  have hα' : (σ₁ - σ₀).val = mextDeriv (α - mextDerivₗ I 0 μ).val := by
+    -- `d (α - dμ) = dα - d(dμ) = dα`
+    rw [← mextDerivₗ_apply, map_sub]
+    simpa using hα
+  obtain ⟨φ, hfix, hφ⟩ := exists_diffeomorph_mpullback_add_smul_eq σ₀ σ₁ _ hα' hσ
+    (s := 1) ⟨zero_le_one, le_rfl⟩
+  refine ⟨φ, ?_, by simpa using hφ⟩
+  filter_upwards [hμ] with x hx
+  exact hfix x (by rw [Submodule.coe_sub, Pi.sub_apply, hx, sub_self])
 
 end SmoothTwoForm
 
