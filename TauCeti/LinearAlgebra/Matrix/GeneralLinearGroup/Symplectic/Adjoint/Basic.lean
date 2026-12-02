@@ -186,7 +186,8 @@ theorem mem_ker_adjointAction_iff (A : GLSymplectic l R) :
     cases isEmpty_or_nonempty l with
     | inl _ => exact ⟨1, by ext a; exact isEmptyElim a, one_pow 2⟩
     | inr _ =>
-      refine ⟨c, hc.symm, Matrix.sq_eq_one_of_smul_one_mul_mul_transpose_eq (isUnit_J l R) ?_⟩
+      refine ⟨c, hc.symm,
+        (Matrix.smul_one_mul_mul_transpose_eq_self_iff (isUnit_J l R).isRegular.left).1 ?_⟩
       simpa only [← hc, scalar_apply, smul_one_eq_diagonal] using mem_iff.mp A.property
   · rintro ⟨c, hc, -⟩
     ext X : 2
