@@ -7,13 +7,13 @@ module
 
 public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Analysis.Normed.Algebra.Basic
-import TauCeti.Analysis.Normed.Operator.ContinuousLinearEquiv
+import Mathlib.Analysis.Normed.Operator.NNNorm
 
 /-!
 # Bounded sets under continuous algebra equivalences
 
-`ContinuousAlgEquiv.isBounded_image_iff` transports norm-boundedness using
-`ContinuousLinearEquiv.isBounded_image_iff`.
+`ContinuousAlgEquiv.isBounded_image_iff` uses `LipschitzWith.isBounded_image` for the equivalence
+and its inverse.
 -/
 
 public section
@@ -23,5 +23,7 @@ and reflects norm-bounded sets. -/
 theorem ContinuousAlgEquiv.isBounded_image_iff {K A B : Type*} [NontriviallyNormedField K]
     [SeminormedRing A] [NormedAlgebra K A] [SeminormedRing B] [NormedAlgebra K B]
     (e : A ≃A[K] B) {s : Set A} : Bornology.IsBounded (e '' s) ↔ Bornology.IsBounded s := by
-  simpa only [ContinuousAlgEquiv.coe_coeCLE] using
-    (e : A ≃L[K] B).isBounded_image_iff (s := s)
+  refine ⟨fun h ↦ ?_, (e : A ≃L[K] B).lipschitzWith.isBounded_image⟩
+  have hs : e.symm '' (e '' s) = s := e.toAlgEquiv.left_inv.image_image s
+  simpa only [ContinuousAlgEquiv.coe_coeCLE, hs] using
+    (e.symm : B ≃L[K] A).lipschitzWith.isBounded_image h

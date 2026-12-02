@@ -9,8 +9,6 @@ public import Mathlib.Analysis.Normed.Module.RCLike.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.Normed.Ring.Units
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
-import Mathlib.Analysis.LocallyConvex.Bounded
-import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Operator.NNNorm
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
@@ -40,8 +38,6 @@ the continuous function `a ↦ T a (f a)` (`AddMonoidHomClass.continuousOn_apply
 `AddMonoidHomClass.continuous_apply_of_bound`). Continuous semilinear maps over an isometric scalar
 homomorphism whose operator norms tend to zero eventually map any bounded set into any
 neighbourhood of `0` (`Filter.Tendsto.eventually_clm_mapsTo_of_opNorm_tendsto_zero`).
-For a single continuous semilinear map, `ContinuousLinearMap.isBounded_image` uses absorption
-by zero neighbourhoods to show that bounded sets have bounded images.
 
 A left inverse `S` of `T` modulo an error term gives the estimate
 `‖x‖ ≤ ‖S‖ ‖T x‖ + ‖(S ∘ T - 1) x‖`
@@ -204,24 +200,6 @@ theorem continuous_apply_of_bound {α : Type*} [TopologicalSpace α] {T : α →
 end AddMonoidHomClass
 
 namespace ContinuousLinearMap
-
-/-- A continuous semilinear map from a space over a nontrivially normed field sends bounded sets
-to bounded sets, even if its scalar homomorphism is not isometric. -/
-theorem isBounded_image {𝕜 𝕜₂ E F : Type*} [NontriviallyNormedField 𝕜] [NormedField 𝕜₂]
-    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F]
-    {σ : 𝕜 →+* 𝕜₂} (f : E →SL[σ] F) {s : Set E} (hs : Bornology.IsBounded s) :
-    Bornology.IsBounded (f '' s) := by
-  have hU : f ⁻¹' Metric.ball (0 : F) 1 ∈ 𝓝 (0 : E) :=
-    f.continuous.continuousAt.preimage_mem_nhds
-      (by simpa only [map_zero] using Metric.ball_mem_nhds (0 : F) zero_lt_one)
-  obtain ⟨r, _, hr⟩ := (NormedSpace.isVonNBounded_of_isBounded 𝕜 hs hU).exists_pos
-  obtain ⟨c, hc⟩ := NormedField.exists_lt_norm 𝕜 r
-  have hmaps : Set.MapsTo f (f ⁻¹' Metric.ball (0 : F) 1) (Metric.ball (0 : F) 1) :=
-    fun _ hx ↦ hx
-  have hball : Bornology.IsBounded (Metric.ball (0 : F) 1) := Metric.isBounded_ball
-  open scoped Pointwise in
-  exact (hball.smul₀ (σ c)).subset
-    ((Set.image_mono (hr c hc.le)).trans (hmaps.smul_setₛₗ c).image_subset)
 
 /-- The extended operator norm is continuous for the operator topology. This instance also
 fixes the standard extended norm when forming integrability statements for iterated operators. -/

@@ -15,10 +15,6 @@ import TauCeti.Analysis.Real.Sqrt
 /-!
 # Normalizing continuous linear equivalences
 
-A continuous semilinear equivalence preserves and reflects norm-boundedness
-(`ContinuousLinearEquiv.isBounded_image_iff`), by applying
-`ContinuousLinearMap.isBounded_image` to it and its inverse.
-
 The file also bounds the inverse of a continuous linear equivalence from a quadratic lower
 bound on the equivalence itself.
 
@@ -44,18 +40,6 @@ on its coefficients.
 public section
 
 namespace ContinuousLinearEquiv
-
-/-- A continuous semilinear equivalence over nontrivially normed fields preserves and reflects
-norm-bounded sets. -/
-theorem isBounded_image_iff {𝕜 𝕜₂ E F : Type*}
-    [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
-    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F]
-    {σ : 𝕜 →+* 𝕜₂} {τ : 𝕜₂ →+* 𝕜} [RingHomInvPair σ τ] [RingHomInvPair τ σ]
-    (e : E ≃SL[σ] F) {s : Set E} : Bornology.IsBounded (e '' s) ↔ Bornology.IsBounded s := by
-  refine ⟨fun h ↦ ?_, e.toContinuousLinearMap.isBounded_image⟩
-  have hs : e.symm '' (e '' s) = s := e.left_inv.image_image s
-  simpa only [ContinuousLinearEquiv.coe_coe, hs] using
-    e.symm.toContinuousLinearMap.isBounded_image h
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
