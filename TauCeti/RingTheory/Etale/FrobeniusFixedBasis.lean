@@ -200,11 +200,16 @@ theorem lift_mk (Y : Matrix ι κ S) (hY : A.frobeniusMul q Y = Y)
   (rfl)
 
 @[simp]
+theorem lift_universalMatrix (Y : Matrix ι κ S) (hY : A.frobeniusMul q Y = Y) (i : ι) (k : κ) :
+    lift Y hY (universalMatrix i k) = Y i k := by
+  simp [universalMatrix_apply]
+
+@[simp]
 theorem map_universalMatrix_lift (Y : Matrix ι κ S)
     (hY : A.frobeniusMul q Y = Y) :
     universalMatrix.map (lift Y hY) = Y := by
   ext i k
-  simp [universalMatrix_apply]
+  simp
 
 variable (A q κ S) in
 /-- The `R`-algebra maps from the algebra of `κ`-tuples of fixed vectors to `S` are the matrices
@@ -253,8 +258,7 @@ theorem map_pow_universalMatrix (hA : IsUnit A.det) :
     (universalMatrix : Matrix ι κ (A.FrobeniusFixedTupleAlgebra q κ)).map (· ^ q) =
       A⁻¹.map (algebraMap R _) * universalMatrix := by
   conv_rhs => rw [← frobeniusMul_universalMatrix, frobeniusMul_def]
-  rw [← Matrix.mul_assoc, ← Matrix.map_mul, nonsing_inv_mul A hA,
-    Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mul]
+  simp [← Matrix.mul_assoc, ← Matrix.map_mul, nonsing_inv_mul A hA]
 
 /-- Every monomial in the entries of the universal matrix lies in the span of the monomials whose
 exponents are all smaller than `q`: a factor `X (i, k) ^ q` is rewritten as
@@ -310,9 +314,7 @@ theorem finite [Finite κ] (hA : IsUnit A.det) (hq : 2 ≤ q) :
         (e x : ℕ)) = ⊤ := by
     rw [eq_top_iff, ← Ideal.span_range_mk_monomial_eq_top, Submodule.span_le]
     rintro _ ⟨u, rfl⟩
-    dsimp only
-    rw [monomial_eq, C_1, one_mul, map_finsuppProd, Finsupp.prod_fintype _ _ (by simp)]
-    simpa only [universalMatrix_apply, map_pow, Prod.mk.eta, SetLike.mem_coe] using
+    simpa [monomial_eq, map_finsuppProd, Finsupp.prod_fintype, universalMatrix_apply] using
       prod_pow_mem_span hA hq ⇑u
   exact ⟨hN ▸ Submodule.fg_span (Set.finite_range _)⟩
 
@@ -335,8 +337,10 @@ theorem det_universalMatrix_eq :
     simp [universalMatrix_apply, X, mk]
   -- Over the polynomial ring `x ↦ x ^ q` is the ring endomorphism `iterateFrobenius`, whose
   -- underlying function is `(· ^ p ^ a)` by `iterateFrobenius_def`, so it commutes with `det`.
-  have hpow : X.det ^ p ^ a = (X.map (· ^ p ^ a)).det :=
-    RingHom.map_det (iterateFrobenius _ p a) X
+  have hpow : X.det ^ p ^ a = (X.map (· ^ p ^ a)).det := by
+    have hF : ⇑(iterateFrobenius (MvPolynomial (ι × ι) R) p a) = (· ^ p ^ a) :=
+      funext fun x ↦ by rw [iterateFrobenius_def]
+    simpa [hF] using RingHom.map_det (iterateFrobenius _ p a) X
   have hcomm : (X.map mk).map (· ^ p ^ a) = mk.mapMatrix (X.map (· ^ p ^ a)) := by
     ext i k
     simp
@@ -433,12 +437,17 @@ theorem lift_algebraMap (Y : Matrix ι ι S) (hY : A.frobeniusMul q Y = Y)
   simp [lift]
 
 @[simp]
+theorem lift_universalMatrix (Y : Matrix ι ι S) (hY : A.frobeniusMul q Y = Y)
+    (hdet : IsUnit Y.det) (i k : ι) :
+    lift Y hY hdet (universalMatrix i k) = Y i k := by
+  simp [universalMatrix_def]
+
+@[simp]
 theorem map_universalMatrix_lift (Y : Matrix ι ι S)
     (hY : A.frobeniusMul q Y = Y) (hdet : IsUnit Y.det) :
     universalMatrix.map (lift Y hY hdet) = Y := by
   ext i k
-  rw [universalMatrix_def, map_apply, map_apply, lift_algebraMap]
-  exact congrFun₂ (FrobeniusFixedTupleAlgebra.map_universalMatrix_lift Y hY) i k
+  simp
 
 variable (A q S) in
 /-- The `R`-algebra maps from the algebra of fixed bases to `S` are the invertible matrices over
