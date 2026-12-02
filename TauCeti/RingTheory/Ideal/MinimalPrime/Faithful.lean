@@ -83,7 +83,9 @@ theorem annihilator_le_nilradical_of_forall_mem_minimalPrimes
       Module.annihilator S M ≤ q ∧ q.comap (algebraMap R S) ≤ p) :
     Module.annihilator R M ≤ nilradical R := by
   intro a ha
-  suffices a ∈ sInf (minimalPrimes R) by rwa [minimalPrimes, Ideal.sInf_minimalPrimes] at this
+  suffices a ∈ sInf (minimalPrimes R) by
+    rw [nilradical, Ideal.zero_eq_bot]
+    rwa [minimalPrimes, Ideal.sInf_minimalPrimes] at this
   refine Submodule.mem_sInf.2 fun p hp ↦ ?_
   obtain ⟨q, hMq, hqp⟩ := h p hp
   rw [← Module.comap_annihilator (R := S)] at ha
