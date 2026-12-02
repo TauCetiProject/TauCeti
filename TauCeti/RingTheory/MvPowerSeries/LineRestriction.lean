@@ -35,14 +35,9 @@ noncomputable def substLine [CommSemiring R] (v : σ → R) :
     MvPowerSeries σ R →ₐ[R] PowerSeries R where
   toRingHom := (rename (fun _ : σ ↦ ())).toRingHom.comp (rescale v)
   commutes' r := by
-    have hC : rescale v (C r) = C r := by
-      classical
-      ext d
-      rw [coeff_rescale, coeff_C]
-      by_cases hd : d = 0 <;> simp [hd]
     -- The structure field is phrased using the inherited `toFun` projection.
     change rename (fun _ : σ ↦ ()) (rescale v (algebraMap R (MvPowerSeries σ R) r)) = _
-    rw [← c_eq_algebraMap, hC, rename_C, PowerSeries.algebraMap_eq, PowerSeries.C_apply]
+    rw [← c_eq_algebraMap, rescale_C, rename_C, PowerSeries.algebraMap_eq, PowerSeries.C_apply]
 
 /-- Restrict to a line by scaling the variables and then identifying them. -/
 theorem substLine_eq_rename_rescale [CommSemiring R] (v : σ → R) (f : MvPowerSeries σ R) :
@@ -86,9 +81,6 @@ theorem coeff_substLine [CommSemiring R] (v : σ → R) (f : MvPowerSeries σ R)
   classical
   rw [substLine_eq_rename_rescale, PowerSeries.coeff_def Finsupp.single_eq_same,
     coeff_rename, MvPolynomial.eval_eq]
-  have hcoeff (d : σ →₀ ℕ) : (homogeneousComponentPolynomial n f).coeff d =
-      if d.degree = n then coeff d f else 0 := by
-    rw [← MvPolynomial.coeff_coe, coe_homogeneousComponentPolynomial, coeff_homogeneousComponent]
   -- Identifying the variables with the single variable collects exactly one total degree.
   have hdegree (d : σ →₀ ℕ) : d.mapDomain (fun _ ↦ ()) = Finsupp.single () n ↔ d.degree = n := by
     rw [Finsupp.unique_ext_iff, Finsupp.mapDomain_apply_eq_degree, Finsupp.single_eq_same]
@@ -111,7 +103,8 @@ theorem coeff_substLine [CommSemiring R] (v : σ → R) (f : MvPowerSeries σ R)
   apply Finset.sum_congr rfl
   intro d hd
   have hdn : d.degree = n := (Set.Finite.mem_toFinset _).mp hd
-  simp only [coeff_rescale, hcoeff, ite_eq_left hdn, Finsupp.prod, mul_comm]
+  simp only [coeff_rescale, coeff_homogeneousComponentPolynomial, ite_eq_left hdn,
+    Finsupp.prod, mul_comm]
 
 variable [CommRing R]
 
