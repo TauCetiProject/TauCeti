@@ -93,7 +93,8 @@ coefficient function produces an a.e. strongly measurable function, without sepa
 theorem aestronglyMeasurable_apply {f : G → A} (hf : AEFinStronglyMeasurable f μ) :
     AEStronglyMeasurable (fun s => α s (f s)) μ :=
   hf.aestronglyMeasurable_apply_continuous α.continuous_orbit
-    (fun s => (StarAlgEquiv.isometry (α s)).continuous) fun s => map_zero (α s)
+    (.of_forall fun s => (StarAlgEquiv.isometry (α s)).continuous.continuousAt)
+    (.of_forall fun s => map_zero (α s))
 
 end Measurability
 
