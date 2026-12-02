@@ -82,6 +82,38 @@ instance monoidalSingleObj : SemistrictMonoidal (MonoidalSingleObj C) where
 
 variable {C}
 
+@[simp]
+theorem tensorObj_monoidalSingleObj (a b : MonoidalSingleObj C) :
+    tensorObj a b = MonoidalSingleObj.star C :=
+  (rfl)
+
+@[simp]
+theorem tensorUnit_monoidalSingleObj :
+    tensorUnit (B := MonoidalSingleObj C) = MonoidalSingleObj.star C :=
+  (rfl)
+
+@[simp]
+theorem tensorLeftMap_monoidalSingleObj (s : MonoidalSingleObj C)
+    {t t' : MonoidalSingleObj C} (g : t ⟶ t') : tensorLeftMap s g = g :=
+  (rfl)
+
+@[simp]
+theorem tensorRightMap_monoidalSingleObj {s s' : MonoidalSingleObj C}
+    (f : s ⟶ s') (t : MonoidalSingleObj C) : tensorRightMap f t = f :=
+  (rfl)
+
+@[simp]
+theorem tensorLeftMap₂_monoidalSingleObj (s : MonoidalSingleObj C)
+    {t t' : MonoidalSingleObj C} {g g' : t ⟶ t'} (η : g ⟶ g') :
+    tensorLeftMap₂ s η = η :=
+  (rfl)
+
+@[simp]
+theorem tensorRightMap₂_monoidalSingleObj {s s' : MonoidalSingleObj C}
+    {f f' : s ⟶ s'} (η : f ⟶ f') (t : MonoidalSingleObj C) :
+    tensorRightMap₂ η t = η :=
+  (rfl)
+
 /-- The tensorator of the one-object semistrict monoidal 2-category of a strict braided monoidal
 category is the braiding. -/
 @[simp]
