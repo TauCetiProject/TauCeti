@@ -5,17 +5,16 @@ Authors: Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Rademacher.Basic
-public import TauCeti.Probability.Independence.Integration
-import Mathlib.Data.Fin.VecNotation
+public import TauCeti.Probability.Distributions.Rademacher.Independence
+import TauCeti.Analysis.Matrix.DotProduct
 
 /-!
 # Hutchinson's identities for random signs
 
 For coordinates with law `rademacherMeasure`, `integral_rademacher_quadraticForm` proves
 unbiasedness of the trace estimator under pairwise independence. With jointly independent
-coordinates, `integral_rademacher_pair_mul_pair` gives the mixed fourth moments used by
-`variance_rademacher_quadraticForm` to compute the variance for symmetric matrices.
+coordinates, `iIndepFun.integral_rademacher_pair_mul_pair` gives the mixed fourth moments used
+by `iIndepFun.variance_rademacher_quadraticForm` to compute the variance for symmetric matrices.
 
 The trace and variance formulas are Hutchinson’s identities; see Avron and Toledo,
 *Randomized algorithms for estimating the trace of an implicit symmetric positive
@@ -33,57 +32,13 @@ namespace TauCeti.Probability
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {z : Ω → ι → ℝ}
 
-/-- A real-valued random variable with Rademacher law has mean zero. -/
-theorem integral_rademacher_mean {X : Ω → ℝ} (hX : HasLaw X rademacherMeasure μ) :
-    ∫ ω, X ω ∂μ = 0 := by
-  simpa only [Function.comp_def, id_eq, integral_id_rademacherMeasure] using
-    hX.integral_comp (f := id) aestronglyMeasurable_id
-
-open Classical in
-/-- For independent Rademacher coordinates `z`, the product of two distinct signs has
-mixed moment one with a matching unordered pair and zero otherwise. -/
-theorem integral_rademacher_pair_mul_pair (hind : iIndepFun (fun i ω ↦ z ω i) μ)
-    (hz : ∀ i, HasLaw (fun ω ↦ z ω i) rademacherMeasure μ)
-    {i j k l : ι} (hij : i ≠ j) :
-    ∫ ω, (z ω i * z ω j) * (z ω k * z ω l) ∂μ =
-      if (i = k ∧ j = l) ∨ (i = l ∧ j = k) then 1 else 0 := by
-  let := hind.isProbabilityMeasure
-  have hsquare (a : ι) : ∀ᵐ ω ∂μ, z ω a ^ 2 = 1 := by
-    filter_upwards [ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (hz a).map_eq]
-      with ω hω
-    rcases hω with hω | hω <;> simp [hω]
-  have hmatch : ∫ ω, (z ω i * z ω j) * (z ω i * z ω j) ∂μ = 1 := by
-    calc
-      _ = ∫ _, (1 : ℝ) ∂μ := ?_
-      _ = 1 := by simp
-    apply integral_congr_ae
-    filter_upwards [hsquare i, hsquare j] with ω hi hj
-    linear_combination z ω j ^ 2 * hi + hj
-  have hzero (a b c d : ι) (hab : a ≠ b) (hac : a ≠ c) (had : a ≠ d) :
-      ∫ ω, (z ω a * z ω b) * (z ω c * z ω d) ∂μ = 0 := by
-    let e : Fin 4 → ι := ![a, b, c, d]
-    have hsingle (s : Fin 4) (hs : e s = e 0) : s = 0 := by
-      fin_cases s <;> simp_all [e, Ne.symm]
-    have hmean := integral_rademacher_mean (hz a)
-    have hprod := hind.integral_fun_prod_comp_eq_zero (fun t ↦ (hz t).aemeasurable)
-      (g := fun _ ↦ id) (fun _ ↦ measurable_id) hsingle hmean
-    simpa [e, Fin.prod_univ_succ, mul_assoc] using hprod
-  split_ifs with h
-  · rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · exact hmatch
-    · simpa only [mul_comm (z _ j) (z _ i)] using hmatch
-  · by_cases hi : i ≠ k ∧ i ≠ l
-    · exact hzero i j k l hij hi.1 hi.2
-    · have hj : j ≠ k ∧ j ≠ l := by grind
-      simpa only [mul_comm (z _ j) (z _ i)] using hzero j i k l hij.symm hj.1 hj.2
-
 /-- Hutchinson's trace estimator for `A` is unbiased when the coordinates of `z` are
 pairwise independent with Rademacher law (Avron–Toledo, Lemma 1). -/
 theorem integral_rademacher_quadraticForm [Fintype ι]
     (hind : Pairwise fun i j ↦ IndepFun (fun ω ↦ z ω i) (fun ω ↦ z ω j) μ)
     (hz : ∀ i, HasLaw (fun ω ↦ z ω i) rademacherMeasure μ) (A : Matrix ι ι ℝ) :
     ∫ ω, z ω ⬝ᵥ (A *ᵥ z ω) ∂μ = A.trace := by
-  have hmean (i : ι) := integral_rademacher_mean (hz i)
+  have hmean (i : ι) := (hz i).integral_rademacher_mean
   have hsquare (i : ι) : ∫ ω, ‖z ω i‖ ^ 2 ∂μ = 1 := by
     have hcomp := (hz i).integral_comp (f := fun x ↦ ‖x‖ ^ 2) (by fun_prop)
     simp only [Function.comp_def] at hcomp
@@ -96,6 +51,14 @@ theorem integral_rademacher_quadraticForm [Fintype ι]
     hmean A).2
   simpa only [star_trivial, RCLike.ofReal_real_eq_id, id_eq, Matrix.trace, Matrix.diag_apply,
     hsquare, mul_one] using h
+
+end TauCeti.Probability
+
+namespace ProbabilityTheory.iIndepFun
+
+open TauCeti.Probability
+
+variable {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {z : Ω → ι → ℝ}
 
 open Classical in
 /-- In the variance expansion, only the terms indexed by `p` and `p.swap` contribute
@@ -123,7 +86,7 @@ private theorem sum_integral_rademacher_mul_mul [Fintype ι]
       simp only [Prod.ext_iff, Prod.fst_swap, Prod.snd_swap]
       grind
     rw [integral_congr_ae (.of_forall hfactor), integral_const_mul,
-      integral_rademacher_pair_mul_pair hind hz hne]
+      hind.integral_rademacher_pair_mul_pair hz hne]
     simp only [hmatch]
     have hps : p ≠ p.swap := fun he ↦ hne (congrArg Prod.fst he)
     by_cases hqp : q = p <;> by_cases hqs : q = p.swap <;> simp_all
@@ -153,14 +116,9 @@ theorem variance_rademacher_quadraticForm [Fintype ι]
       (Finset.disjoint_diag_offDiag _), Finset.sum_diag]
   have hc : ∀ᵐ ω ∂μ, z ω ⬝ᵥ (A *ᵥ z ω) - A.trace = ∑ p ∈ s, g p ω := by
     filter_upwards [ae_all_iff.2 hnorm] with ω hw
-    have hs (i : ι) : z ω i * z ω i = 1 := by
-      simpa only [Real.norm_eq_abs, abs_mul_abs_self, one_mul] using
-        congrArg (fun x : ℝ ↦ x * x) (hw i)
-    have hexpand : z ω ⬝ᵥ (A *ᵥ z ω) = ∑ i, ∑ j, g (i, j) ω := by
-      simp only [dotProduct, Matrix.mulVec, Finset.mul_sum, g]
-      exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-    rw [hexpand, hsplit (fun p ↦ g p ω)]
-    simp only [g, hs, mul_one, Matrix.trace, Matrix.diag_apply, add_sub_cancel_left]
+    simpa only [star_trivial, Matrix.trace, Matrix.diag_apply, RCLike.ofReal_real_eq_id,
+      id_eq, mul_one, hw, one_pow, sub_self, mul_zero, Finset.sum_const_zero, add_zero, g, s]
+      using A.star_dotProduct_mulVec_sub_sum_diag_eq (z ω) (fun _ ↦ 1)
   have hg (p q : ι × ι) : Integrable (fun ω ↦ g p ω * g q ω) μ := by
     refine Integrable.of_bound (by dsimp only [g]; fun_prop)
       (‖A p.1 p.2‖ * ‖A q.1 q.2‖) ?_
@@ -169,7 +127,7 @@ theorem variance_rademacher_quadraticForm [Fintype ι]
     exact le_rfl
   have hpair (p : ι × ι) (hp : p ∈ s) :
       ∑ q ∈ s, (∫ ω, g p ω * g q ω ∂μ) = 2 * A p.1 p.2 ^ 2 := by
-    rw [sum_integral_rademacher_mul_mul hind hz A hp, hA.apply p.1 p.2]
+    rw [hind.sum_integral_rademacher_mul_mul hz A hp, hA.apply p.1 p.2]
     ring
   have hc_sq : ∀ᵐ ω ∂μ, (z ω ⬝ᵥ (A *ᵥ z ω) - A.trace) ^ 2 =
       ∑ p ∈ s, ∑ q ∈ s, g p ω * g q ω :=
@@ -185,4 +143,4 @@ theorem variance_rademacher_quadraticForm [Fintype ι]
   congr 1
   abel
 
-end TauCeti.Probability
+end ProbabilityTheory.iIndepFun
