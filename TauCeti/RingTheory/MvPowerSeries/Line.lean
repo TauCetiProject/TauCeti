@@ -43,11 +43,7 @@ def substLine (v : σ → R) : MvPowerSeries σ R →ₐ[R] PowerSeries R :=
     commutes' r := by
       -- The inherited `toFun` is the composite ring homomorphism.
       change rename (fun _ : σ ↦ ()) (rescale v (algebraMap R (MvPowerSeries σ R) r)) = _
-      have h : rescale v (algebraMap R (MvPowerSeries σ R) r) = algebraMap R _ r := by
-        classical
-        ext d
-        by_cases hd : d = 0 <;> simp [algebraMap_apply, coeff_C, hd]
-      rw [h]
+      rw [← c_eq_algebraMap, rescale_C, c_eq_algebraMap]
       exact (rename (fun _ : σ ↦ ()) : MvPowerSeries σ R →ₐ[R] MvPowerSeries Unit R).commutes r }
 
 /-- Line restriction rescales each variable and then identifies all variables. -/
@@ -67,8 +63,11 @@ theorem coeff_substLine (v : σ → R) (f : MvPowerSeries σ R) (n : ℕ) :
     PowerSeries.coeff n (substLine v f) =
       MvPolynomial.eval v (homogeneousComponentPolynomial n f) := by
   classical
-  have hdegree (d : σ →₀ ℕ) : d.mapDomain (fun _ : σ ↦ ()) = single () n ↔ d.degree = n := by
-    rw [Finsupp.unique_ext_iff, Finsupp.mapDomain_apply_eq_degree, Finsupp.single_eq_same]
+  have hdegree (d : σ →₀ ℕ) :
+      d ∈ (Filter.TendstoCofinite.finite_preimage_singleton
+        (Finsupp.mapDomain (fun _ : σ ↦ ())) (single () n)).toFinset ↔ d.degree = n := by
+    simp only [Set.Finite.mem_toFinset, Set.mem_preimage, Set.mem_singleton_iff,
+      Finsupp.unique_ext_iff, Finsupp.mapDomain_apply_eq_degree, Finsupp.single_eq_same]
   rw [substLine_apply, PowerSeries.coeff_def (s := single () n) (single_eq_same ..), coeff_rename,
     MvPolynomial.eval_eq]
   -- The support of the homogeneous polynomial lies in the degree fiber used by renaming.
@@ -78,14 +77,12 @@ theorem coeff_substLine (v : σ → R) (f : MvPowerSeries σ R) (n : ℕ) :
     have h := MvPolynomial.mem_support_iff.mp hd
     rw [coeff_homogeneousComponentPolynomial] at h
     have hd' : d.degree = n := by contrapose! h; simp [h]
-    simpa only [Set.Finite.mem_toFinset, Set.mem_preimage, Set.mem_singleton_iff] using
-      (hdegree d).mpr hd'
+    exact (hdegree d).mpr hd'
   · intro d _ hnot
     rw [MvPolynomial.notMem_support_iff.mp hnot, zero_mul]
   · intro d hd
-    have hd' := (hdegree d).mp (by simpa only [Set.Finite.mem_toFinset, Set.mem_preimage,
-      Set.mem_singleton_iff] using hd)
-    simp [coeff_homogeneousComponentPolynomial, hd', coeff_rescale, Finsupp.prod, mul_comm]
+    simp [coeff_homogeneousComponentPolynomial, (hdegree d).mp hd, coeff_rescale, Finsupp.prod,
+      mul_comm]
 
 end CommSemiring
 

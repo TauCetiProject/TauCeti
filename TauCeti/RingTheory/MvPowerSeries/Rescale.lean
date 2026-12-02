@@ -74,6 +74,14 @@ theorem norm_coeff_rescale_units_inv [CommSemiring R] [Norm R] (u : σ → Rˣ)
   simpa [Finsupp.prod] using
     norm_coeff_rescale_mul_prod _ (fun i ↦ (hu i).units_inv.norm_mul) hinv f n
 
+/-- Rescaling the variables fixes constant power series. -/
+@[simp]
+theorem rescale_C {A : Type*} [CommSemiring A] (a : σ → A) (b : A) :
+    rescale a (C b) = C b := by
+  classical
+  ext d
+  by_cases hd : d = 0 <;> simp [coeff_rescale, coeff_C, hd]
+
 /-- Rescaling multiplies each variable by its scalar: `rescale a (X i) = a i * X i`. -/
 @[simp]
 theorem rescale_X {A : Type*} [CommSemiring A] (a : σ → A) (i : σ) :
