@@ -53,8 +53,12 @@ followed by `u` along the end `q`.
     same namespace).
 
   The constant `C` bounds the curvature of the perturbations along maps sending `D` into `Q`, and
-  depends on neither `p`, `u` nor the caps. These are the lower support bound of the coefficients
-  of the perturbed product and the energy cutoff of its moduli spaces, uniform over the family.
+  depends on neither `p`, `u` nor the caps. These are the bounds behind the lower support bound of
+  the coefficients of the perturbed product and the energy cutoff of its moduli spaces, uniform
+  over the family.
+
+The caps of the asymptotic orbits here are half-infinite: the cap classes of the orbits that they
+determine are not constructed in this file.
 
 ## References
 
