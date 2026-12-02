@@ -52,6 +52,7 @@ nonzero function, constant on each piece, of mean zero.
 * `TauCeti.W1p.finrank_ker_gradientL`: on a domain of finite measure with finitely many connected
   components, the Sobolev functions with vanishing weak gradient form a space whose dimension is
   the number of components.
+* `TauCeti.W1p.finrank_map_valueL_ker_gradientL`: the same for their values in `Lᵖ(Ω)`.
 * `TauCeti.W1p.finrank_ker_gradientL_of_isLipschitzDomain`: the same on a bounded Lipschitz
   domain.
 * `TauCeti.W1p.exists_value_ae_eq_indicator_add_indicator_and_gradient_eq_zero_and_setIntegral_eq`:
@@ -242,6 +243,25 @@ theorem W1p.finrank_ker_gradientL :
   have := Fintype.ofFinite (ConnectedComponents (Omega : Set E))
   rw [← (W1p.componentFunEquivKerGradientL (mu := mu) (p := p)).finrank_eq,
     Module.finrank_fintype_fun_eq_card, Nat.card_eq_fintype_card]
+
+/-- On an open set of finite measure with finitely many connected components, the Sobolev
+functions with vanishing weak gradient form a finite-dimensional space. -/
+instance W1p.finite_ker_gradientL :
+    Module.Finite ℝ (LinearMap.ker
+      (W1p.gradientL : W1p mu Omega p →L[ℝ] Lp E p (mu.restrict Omega)).toLinearMap) :=
+  Module.Finite.equiv W1p.componentFunEquivKerGradientL
+
+/-- **The values of the Sobolev functions with vanishing gradient count the components.** On an
+open set `Ω` of finite measure with finitely many connected components, the values in `Lᵖ(Ω)` of
+the `u ∈ W^{1,p}(Ω)` with vanishing weak gradient span a space whose dimension is the number of
+connected components of `Ω`. -/
+theorem W1p.finrank_map_valueL_ker_gradientL :
+    finrank ℝ ((LinearMap.ker
+        (W1p.gradientL : W1p mu Omega p →L[ℝ] Lp E p (mu.restrict Omega)).toLinearMap).map
+        (W1p.valueL : W1p mu Omega p →L[ℝ] Lp ℝ p (mu.restrict Omega)).toLinearMap) =
+      Nat.card (ConnectedComponents (Omega : Set E)) :=
+  (Submodule.equivMapOfInjective _ W1p.valueL_injective _).finrank_eq.symm.trans
+    W1p.finrank_ker_gradientL
 
 end Components
 

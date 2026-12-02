@@ -85,6 +85,8 @@ right action is constant on the fibres, because each fibre is a single orbit.
   coordinate in the trivialization at its base point is `C^n`.
 * `TauCeti.ManifoldTotalSpace.contMDiffAt_fiberCoord`: over the base set of a trivialization of
   the atlas, the fibre coordinate in it is `C^n`.
+* `TauCeti.ManifoldTotalSpace.mdifferentiableAt_trivializationAt_snd`: the fibre coordinate of a
+  section differentiable at `x`, in the preferred trivialization at `x`, is differentiable at `x`.
 * `TauCeti.ManifoldTotalSpace.contMDiffOn_trivialization` and `contMDiffOn_trivialization_symm`:
   the trivializations of the atlas are `C^n` with `C^n` inverses.
 * `TauCeti.ManifoldTotalSpace.contMDiff_homeomorph` and `contMDiff_homeomorph_symm`: for a normed
@@ -245,6 +247,11 @@ theorem proj_homeomorph (b : B) (p : E b) : proj F E (homeomorph F E ⟨b, p⟩)
   rw [proj, Homeomorph.symm_apply_apply]
 
 end Proj
+
+variable (F E) in
+/-- For a nonempty model fibre, the projection of the charted total space is surjective. -/
+theorem proj_surjective [Nonempty F] : Function.Surjective (proj F E) :=
+  (FiberBundle.surjective_proj F E).comp (homeomorph F E).symm.surjective
 
 section FiberwiseMap
 
@@ -746,6 +753,17 @@ theorem contMDiffAt_fiberCoord {b₀ : B} {x : ManifoldTotalSpace F E}
   (contMDiffOn_trivialization_snd_comp (trivializationAt F E b₀)
     (s := {y | ((homeomorph F E).symm y).proj ∈ (trivializationAt F E b₀).baseSet})
     contMDiffOn_id fun _ hy ↦ hy).contMDiffAt (eventually_mem_baseSet_trivializationAt hx)
+
+/-- The fibre coordinate of a section `s` differentiable at `x`, read in the preferred
+trivialization at `x`, is differentiable at `x`. -/
+theorem mdifferentiableAt_trivializationAt_snd [ContMDiffFiberBundle 1 F E IB IF]
+    {s : ∀ y, E y} {x : B}
+    (hs : MDifferentiableAt IB (IB.prod IF) (fun y ↦ homeomorph F E ⟨y, s y⟩) x) :
+    MDifferentiableAt IB IF (fun y ↦ (trivializationAt F E x ⟨y, s y⟩).2) x := by
+  have h := (contMDiffAt_fiberCoord (n := 1) (IB := IB) (IF := IF) (b₀ := x)
+    (x := homeomorph F E ⟨x, s x⟩)
+    (by simpa using mem_baseSet_trivializationAt F E x)).mdifferentiableAt one_ne_zero
+  exact (h.comp x hs).congr_of_eventuallyEq (.of_forall fun y ↦ by simp)
 
 /-- The inverse of a trivialization of the atlas of a `C^n` fibre bundle is `C^n` on its target,
 as a map from the product manifold `B × F` to the total space. -/

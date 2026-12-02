@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Order.Interval.Set.Pi
 import TauCeti.Analysis.Normed.Module.Basic
@@ -62,6 +63,8 @@ for set and probability integrals.
 * `Multiset.integrable_sum_map_dirac` and `Multiset.integral_sum_map_dirac`: every function is
   integrable against the counting measure `∑_{x ∈ s} δₓ` of a multiset `s`, with integral the sum
   of its values over `s`. Its measure-level facts are in `TauCeti.MeasureTheory.Measure.Dirac`.
+* `Multiset.integral_sum_map_dirac_eq_zero_of_forall_mem`: a function vanishing on `s` has
+  integral zero against that counting measure, with no measurability assumption on singletons.
 
 ## Measures carried by the roots of a polynomial
 
@@ -259,8 +262,9 @@ theorem MeasureTheory.integral_comp_comm_of_addMonoidHomClass {G X E F : Type*} 
 
 /-- The integral of `g • f`, for a multiplier bounded by `K` on a set containing the support of
 the integrable function `f`, is at most `K ∫ ‖f‖`. -/
-theorem MeasureTheory.norm_integral_smul_le_of_support_subset {α 𝕜 E : Type*} [NormedRing 𝕜]
-    [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [NormedSpace ℝ E] [MeasurableSpace α]
+theorem MeasureTheory.norm_integral_smul_le_of_support_subset {α 𝕜 E : Type*}
+    [SeminormedAddGroup 𝕜] [NormedAddCommGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
+    [NormedSpace ℝ E] [MeasurableSpace α]
     {μ : Measure α} {f : α → E} {g : α → 𝕜} {s : Set α} {K : ℝ} (hf : Integrable f μ)
     (hsupp : Function.support f ⊆ s) (hK : ∀ x ∈ s, ‖g x‖ ≤ K) :
     ‖∫ x, g x • f x ∂μ‖ ≤ K * ∫ x, ‖f x‖ ∂μ := by
@@ -300,7 +304,23 @@ end MeasureTheory
 
 namespace Multiset
 
-variable {X E : Type*} [MeasurableSpace X] [MeasurableSingletonClass X] [NormedAddCommGroup E]
+variable {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
+
+/-- A function vanishing at every point of a multiset `s` has integral zero against the counting
+measure `∑_{x ∈ s} δₓ`. Neither singletons nor the function need be measurable. -/
+theorem integral_sum_map_dirac_eq_zero_of_forall_mem [NormedSpace ℝ E] {s : Multiset X}
+    {g : X → E} (hg : ∀ x ∈ s, g x = 0) : ∫ x, g x ∂(s.map Measure.dirac).sum = 0 := by
+  by_cases hint : Integrable g (s.map Measure.dirac).sum
+  swap
+  · exact integral_undef hint
+  -- Pass to a strongly measurable representative `h`. It agrees with `g` at each point of `s`,
+  -- as each point is an atom of the measure, so it vanishes off a measurable null set.
+  obtain ⟨h, hhm, hgh⟩ := hint.aestronglyMeasurable
+  exact integral_eq_zero_of_ae (hgh.trans (ae_iff.2 (sum_map_dirac_apply_eq_zero
+    (hhm.measurableSet_eq_fun stronglyMeasurable_const).compl fun x hx hne ↦
+      hne ((Filter.eventually_pure.1 (pure_le_ae_sum_map_dirac hx hgh)).symm.trans (hg x hx)))))
+
+variable [MeasurableSingletonClass X]
 
 /-- Every function is integrable against the counting measure `∑_{x ∈ s} δₓ` of a multiset. -/
 theorem integrable_sum_map_dirac (s : Multiset X) (g : X → E) :
@@ -401,7 +421,7 @@ theorem setIntegral_Icc_update_add_setIntegral_Icc_update {ι E : Type*} [Fintyp
 /-- On a probability space, a variable bounded by `K` almost everywhere, with second absolute
 moment at most `v`, has absolute moment of order `m + 2` at most `K ^ m * min v (K ^ 2)`. -/
 theorem integral_norm_pow_add_two_le {Ω E : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsProbabilityMeasure μ] [NormedAddCommGroup E] {Y : Ω → E} {K v : ℝ}
+    [IsProbabilityMeasure μ] [SeminormedAddGroup E] {Y : Ω → E} {K v : ℝ}
     (hK : ∀ᵐ ω ∂μ, ‖Y ω‖ ≤ K) (hv : ∫ ω, ‖Y ω‖ ^ 2 ∂μ ≤ v) (m : ℕ) :
     ∫ ω, ‖Y ω‖ ^ (m + 2) ∂μ ≤ K ^ m * min v (K ^ 2) := by
   have hK₀ : 0 ≤ K := hK.exists.elim fun _ h ↦ (norm_nonneg _).trans h
@@ -416,8 +436,8 @@ theorem integral_norm_pow_add_two_le {Ω E : Type*} [MeasurableSpace Ω] {μ : M
       (.of_forall fun ω ↦ ?_)).aestronglyMeasurable
     exact_mod_cast Real.pow_rpow_inv_natCast (norm_nonneg (Y ω)) (by omega : m + 2 ≠ 0)
   have h2 : Integrable (fun ω ↦ ‖Y ω‖ ^ 2) μ := by
-    simpa only [norm_norm] using (MemLp.of_bound (p := (2 : ℕ)) hY K
-      (by simpa only [norm_norm] using hK)).integrable_norm_pow two_ne_zero
+    simpa only [Real.norm_eq_abs, abs_norm] using (MemLp.of_bound (p := (2 : ℕ)) hY K
+      (by simpa only [Real.norm_eq_abs, abs_norm] using hK)).integrable_norm_pow two_ne_zero
   have hK2 : ∫ ω, ‖Y ω‖ ^ 2 ∂μ ≤ K ^ 2 := (Real.le_norm_self _).trans (by
     simpa using norm_integral_le_of_norm_le_const (f := fun ω ↦ ‖Y ω‖ ^ 2)
       (hK.mono fun ω hω ↦ by simpa using pow_le_pow_left₀ (norm_nonneg _) hω 2))
@@ -433,12 +453,12 @@ theorem integral_norm_pow_add_two_le {Ω E : Type*} [MeasurableSpace Ω] {μ : M
 /-- A scalar factor of norm at most one almost everywhere does not increase the squared `L²`
 norm: `∫ ‖f • ξ‖² ≤ ∫ ‖ξ‖²` whenever `‖ξ‖²` is integrable. -/
 theorem integral_norm_smul_sq_le {α 𝕜 E : Type*} [MeasurableSpace α] {μ : Measure α}
-    [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : α → 𝕜} {ξ : α → E}
-    (hf : ∀ᵐ x ∂μ, ‖f x‖ ≤ 1) (hξ : Integrable (fun x ↦ ‖ξ x‖ ^ 2) μ) :
+    [SeminormedAddGroup 𝕜] [SeminormedAddGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
+    {f : α → 𝕜} {ξ : α → E} (hf : ∀ᵐ x ∂μ, ‖f x‖ ≤ 1) (hξ : Integrable (fun x ↦ ‖ξ x‖ ^ 2) μ) :
     ∫ x, ‖f x • ξ x‖ ^ 2 ∂μ ≤ ∫ x, ‖ξ x‖ ^ 2 ∂μ :=
-  integral_mono_of_nonneg (.of_forall fun _ ↦ sq_nonneg _) hξ (hf.mono fun x hx ↦ by
-    simp only [norm_smul, mul_pow]
-    exact mul_le_of_le_one_left (sq_nonneg _) (pow_le_one₀ (norm_nonneg _) hx))
+  integral_mono_of_nonneg (.of_forall fun _ ↦ sq_nonneg _) hξ (hf.mono fun _ hx ↦
+    pow_le_pow_left₀ (norm_nonneg _)
+      ((norm_smul_le _ _).trans (mul_le_of_le_one_left (norm_nonneg _) hx)) 2)
 
 namespace MeasureTheory
 
@@ -481,20 +501,24 @@ end Expect
 functions. -/
 theorem _root_.MeasureTheory.integral_sum_smul_sum {α ι 𝕜 E : Type*} {κ : ι → Type*}
     [MeasurableSpace α] {μ : Measure α} [NormedRing 𝕜] [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+    [NormedSpace ℝ E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
     (s : Finset ι) (t : ∀ i, Finset (κ i)) (w : ι → 𝕜) (g : ∀ i, κ i → α → E)
     (hg : ∀ i ∈ s, ∀ k ∈ t i, Integrable (g i k) μ) :
     ∫ y, (∑ i ∈ s, w i • ∑ k ∈ t i, g i k y) ∂μ =
       ∑ i ∈ s, w i • ∑ k ∈ t i, ∫ y, g i k y ∂μ := by
+  -- Each `c • ·` is continuous and additive, hence `ℝ`-linear.
+  have : SMulCommClass ℝ 𝕜 E := ⟨fun r c x ↦
+    (map_real_smul (DistribSMul.toAddMonoidHom E c) (continuous_const_smul c) r x).symm⟩
   rw [integral_finsetSum (f := fun i y ↦ w i • ∑ k ∈ t i, g i k y) s fun i hi ↦
     (integrable_finsetSum (t i) fun k hk ↦ hg i hi k hk).smul _]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   rw [(integrable_finsetSum (t i) fun k hk ↦ hg i hi k hk).integral_smul,
     integral_finsetSum (t i) fun k hk ↦ hg i hi k hk]
 
-/-- Scalar-multiplication form of `MeasureTheory.integral_sum_smul_sum` over `[RCLike 𝕜]`. -/
+/-- Multiplication form of `MeasureTheory.integral_sum_smul_sum`, for functions valued in a normed
+ring that is a real normed space. -/
 theorem _root_.MeasureTheory.integral_sum_mul_sum {α ι 𝕜 : Type*} {κ : ι → Type*}
-    [MeasurableSpace α] {μ : Measure α} [RCLike 𝕜]
+    [MeasurableSpace α] {μ : Measure α} [NormedRing 𝕜] [NormedSpace ℝ 𝕜]
     (s : Finset ι) (t : ∀ i, Finset (κ i)) (w : ι → 𝕜) (g : ∀ i, κ i → α → 𝕜)
     (hg : ∀ i ∈ s, ∀ k ∈ t i, Integrable (g i k) μ) :
     ∫ y, (∑ i ∈ s, w i * ∑ k ∈ t i, g i k y) ∂μ =
@@ -546,17 +570,19 @@ theorem norm_integral_le_of_eLpNorm_one_le {α E : Type*} [MeasurableSpace α] {
   exact (ENNReal.ofReal_le_ofReal_iff hε).1 (h1.trans (lintegral_eNorm_le_eLpNorm_one.trans h))
 
 /-- An even function obtained by composing with absolute value is integrable on the whole real
-line whenever the original function is integrable on the positive half-line. -/
-theorem integrable_comp_abs {E : Type*} [NormedAddCommGroup E] {f : ℝ → E}
-    (hf : IntegrableOn f (Set.Ioi 0)) : Integrable fun x : ℝ => f |x| := by
-  have hIoi : IntegrableOn (fun x : ℝ => f |x|) (Set.Ioi 0) :=
+line whenever the original function is integrable on the positive half-line, for any
+reflection-invariant measure that is finite on compact sets, such as Lebesgue measure. -/
+theorem integrable_comp_abs {E : Type*} [NormedAddCommGroup E] {μ : Measure ℝ}
+    [μ.IsNegInvariant] [IsFiniteMeasureOnCompacts μ] {f : ℝ → E}
+    (hf : IntegrableOn f (Set.Ioi 0) μ) : Integrable (fun x : ℝ => f |x|) μ := by
+  have hIoi : IntegrableOn (fun x : ℝ => f |x|) (Set.Ioi 0) μ :=
     hf.congr_fun (fun x hx => by rw [abs_of_pos hx]) measurableSet_Ioi
-  have hIic : IntegrableOn (fun x : ℝ => f |x|) (Set.Iic 0) := by
-    have hIoi' : IntegrableOn (fun x : ℝ => f |x|) (Set.Ioi (-(0 : ℝ))) := by
+  have hIic : IntegrableOn (fun x : ℝ => f |x|) (Set.Iic 0) μ := by
+    have hIoi' : IntegrableOn (fun x : ℝ => f |x|) (Set.Ioi (-(0 : ℝ))) μ := by
       simpa only [neg_zero] using hIoi
-    have hIio : IntegrableOn (fun x : ℝ => f |-x|) (Set.Iio 0) :=
-      hIoi'.comp_neg_Iio (μ := volume) (c := 0)
-    rw [integrableOn_Iic_iff_integrableOn_Iio]
+    have hIio : IntegrableOn (fun x : ℝ => f |-x|) (Set.Iio 0) μ := hIoi'.comp_neg_Iio (c := 0)
+    rw [integrableOn_Iic_iff_integrableOn_Iio'
+      (hb := isCompact_singleton.measure_lt_top.ne)]
     simpa only [abs_neg] using hIio
   rw [← integrableOn_univ, ← Set.Iic_union_Ioi (a := (0 : ℝ))]
   exact hIic.union hIoi
@@ -885,7 +911,7 @@ theorem ofReal_integral_add_ofReal_integral_le {Ω : Type*} [MeasurableSpace Ω]
 
 /-- The set integral of `‖f‖²`, read in `ℝ≥0∞`, is the lower integral of `‖f‖ₑ ^ 2`. -/
 theorem ofReal_setIntegral_norm_sq_eq {X V : Type*} [MeasurableSpace X] {μ : Measure X}
-    [NormedAddCommGroup V] {f : X → V} {S : Set X}
+    [SeminormedAddGroup V] {f : X → V} {S : Set X}
     (hf : IntegrableOn (fun x => ‖f x‖ ^ 2) S μ) :
     ENNReal.ofReal (∫ x in S, ‖f x‖ ^ 2 ∂μ) = ∫⁻ x in S, ‖f x‖ₑ ^ (2 : ℝ) ∂μ := by
   rw [ofReal_integral_eq_lintegral_ofReal hf (ae_of_all _ fun _ => sq_nonneg _)]
@@ -961,8 +987,8 @@ almost everywhere outside `s`.
 The approximating pairings need only be eventually integrable, and the limiting pairing
 needs only to be almost everywhere strongly measurable. -/
 theorem tendsto_integral_smul_of_tendsto_lintegral_enorm_sub {α 𝕜 F ι : Type*}
-    [MeasurableSpace α] [NormedField 𝕜] [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [NormedSpace 𝕜 F] {μ : Measure α} {s : Set α} {l : Filter ι}
+    [MeasurableSpace α] [SeminormedRing 𝕜] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] {μ : Measure α} {s : Set α} {l : Filter ι}
     {c : α → 𝕜} {K : ℝ}
     (hK : ∀ᵐ x ∂μ, ‖c x‖ ≤ K) (hcsupp : ∀ᵐ x ∂μ, x ∉ s → c x = 0)
     {a : ι → α → F} {b : α → F} (ha : ∀ᶠ i in l, Integrable (fun x => c x • a i x) μ)
@@ -982,7 +1008,8 @@ theorem tendsto_integral_smul_of_tendsto_lintegral_enorm_sub {α 𝕜 F ι : Typ
         filter_upwards [hK, hcsupp] with x hxK hxsupp
         rw [← smul_sub]
         by_cases hxs : x ∈ s
-        · rw [Set.indicator_of_mem hxs, eNorm_smul]
+        · rw [Set.indicator_of_mem hxs]
+          refine eNorm_smul_le.trans ?_
           gcongr
           simpa only [← ofReal_norm] using ENNReal.ofReal_le_ofReal hxK
         · simp [Set.indicator_of_notMem hxs, hxsupp hxs]
@@ -1011,13 +1038,15 @@ theorem _root_.TendstoUniformlyOn.tendsto_setLIntegral_enorm_sub {α E ι : Type
     _ ≤ ε := hηε.le
 
 /-- **Integrals against a compactly supported weight pass to uniform limits.** Let `a` be a
-weight with compact support that is continuous on its support (it may jump at the boundary of the
-support). If maps `f i`, eventually continuous on the support of `a`, converge to a map `g`
-uniformly on the support of `a`, then `∫ x, a x • f i x ∂μ → ∫ x, a x • g x ∂μ`. -/
-theorem tendsto_integral_smul_of_tendstoUniformlyOn {X F ι : Type*} [TopologicalSpace X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] [NormedAddCommGroup F] [NormedSpace ℝ F]
+weight, with values in a normed ring acting boundedly on `F`, with compact support that is
+continuous on its support (it may jump at the boundary of the support). If maps `f i`, eventually
+continuous on the support of `a`, converge to a map `g` uniformly on the support of `a`, then
+`∫ x, a x • f i x ∂μ → ∫ x, a x • g x ∂μ`. -/
+theorem tendsto_integral_smul_of_tendstoUniformlyOn {X 𝕜 F ι : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [NormedRing 𝕜] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F]
     {μ : Measure X} [IsFiniteMeasureOnCompacts μ] {l : Filter ι}
-    {f : ι → X → F} {g : X → F} {a : X → ℝ} (ha : ContinuousOn a (tsupport a))
+    {f : ι → X → F} {g : X → F} {a : X → 𝕜} (ha : ContinuousOn a (tsupport a))
     (hac : HasCompactSupport a)
     (hf : ∀ᶠ i in l, ContinuousOn (f i) (tsupport a))
     (hlim : TendstoUniformlyOn f g l (tsupport a)) :
@@ -1091,21 +1120,24 @@ theorem _root_.TendstoUniformly.tendsto_integral_smul_of_integrable {α ι 𝕜 
         rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
         nlinarith
 
-/-- **Perturbing the weight of an integral.** Replacing the weight `a` by `b`, where the two agree
-off a set `K` of finite measure, `|b - a| ≤ η` on `K`, and `h` is bounded by `B` on `K`, changes
-the integral against `h` by at most `η B μ(K)`. All pointwise hypotheses hold almost everywhere. -/
-theorem norm_integral_smul_sub_integral_smul_le {X F : Type*} [MeasurableSpace X]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure X} {K : Set X} (hK : μ K < ∞)
-    {a b : X → ℝ} {h : X → F} {η B : ℝ} (ha : Integrable (fun x ↦ a x • h x) μ)
+/-- **Perturbing the weight of an integral.** Replacing the weight `a` by `b`, with values in a
+normed ring acting boundedly on `F`, where the two agree off a set `K` of finite measure,
+`‖b - a‖ ≤ η` on `K`, and `h` is bounded by `B` on `K`, changes the integral against `h` by at
+most `η B μ(K)`. All pointwise hypotheses hold almost everywhere. -/
+theorem norm_integral_smul_sub_integral_smul_le {X 𝕜 F : Type*} [MeasurableSpace X]
+    [SeminormedRing 𝕜] [NormedAddCommGroup F] [NormedSpace ℝ F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F]
+    {μ : Measure X} {K : Set X} (hK : μ K < ∞)
+    {a b : X → 𝕜} {h : X → F} {η B : ℝ} (ha : Integrable (fun x ↦ a x • h x) μ)
     (hb : Integrable (fun x ↦ b x • h x) μ) (habK : ∀ᵐ x ∂μ, x ∉ K → a x = b x)
-    (hab : ∀ᵐ x ∂μ, x ∈ K → |b x - a x| ≤ η) (hB : ∀ᵐ x ∂μ, x ∈ K → ‖h x‖ ≤ B) :
+    (hab : ∀ᵐ x ∂μ, x ∈ K → ‖b x - a x‖ ≤ η) (hB : ∀ᵐ x ∂μ, x ∈ K → ‖h x‖ ≤ B) :
     ‖∫ x, a x • h x ∂μ - ∫ x, b x • h x ∂μ‖ ≤ η * B * μ.real K := by
   rw [← integral_sub ha hb, ← setIntegral_eq_integral_of_ae_compl_eq_zero
     (habK.mono fun x hx hxK ↦ by simp [hx hxK])]
   refine norm_setIntegral_le_of_norm_le_const_ae' hK ?_
   filter_upwards [hab, hB] with x hx hxB hxK
-  rw [← sub_smul, norm_smul, Real.norm_eq_abs, abs_sub_comm]
-  exact mul_le_mul (hx hxK) (hxB hxK) (norm_nonneg _) ((abs_nonneg _).trans (hx hxK))
+  rw [← sub_smul]
+  exact (norm_smul_le _ _).trans (mul_le_mul ((norm_sub_rev _ _).trans_le (hx hxK)) (hxB hxK)
+    (norm_nonneg _) ((norm_nonneg _).trans (hx hxK)))
 
 /-- Uniformly close multipliers continuous on their topological supports inside a compact set `K`
 have close Bochner integrals against a map integrable on `K`. -/
@@ -1136,14 +1168,10 @@ theorem norm_integral_smul_sub_le {X 𝕜 F : Type*} [TopologicalSpace X] [Measu
       (mul_le_mul_of_nonneg_right (by simpa only [dist_eq_norm] using hfg x hxK) (norm_nonneg _))
   · rw [hvan x hxK, norm_zero]; positivity
 
-/-- **Averaging against a kernel supported in `[-ε, 0]` samples only `[t, t + ε]`.** If `ψ` is a
-nonnegative probability density with respect to `μ` vanishing outside `[-ε, 0]`, and `F` is antitone
-on `[t, t + ε]`, then the average `∫ s, ψ s * F (t - s) ∂μ` lies between `F (t + ε)` and `F t`.
-
-Use this to bound a mollification of a monotone function by two of its values. No separate
-integrability hypotheses or sign assumption on `ε` are needed. -/
-theorem integral_kernel_mem_Icc_of_antitoneOn {μ : Measure ℝ} {ψ F : ℝ → ℝ} {ε t : ℝ}
-    (hFanti : AntitoneOn F (Set.Icc t (t + ε))) (hψ0 : ∀ s, 0 ≤ ψ s)
+/-- `integral_kernel_mem_Icc_of_antitoneOn` for a kernel that is nonnegative and supported in
+`[-ε, 0]` everywhere. -/
+private theorem integral_kernel_mem_Icc_of_antitoneOn_of_forall {μ : Measure ℝ} {ψ F : ℝ → ℝ}
+    {ε t : ℝ} (hFanti : AntitoneOn F (Set.Icc t (t + ε))) (hψ0 : ∀ s, 0 ≤ ψ s)
     (hψint : ∫ s, ψ s ∂μ = 1)
     (hsupp : ∀ s : ℝ, ψ s ≠ 0 → s ∈ Set.Icc (-ε) 0) :
     (∫ s, ψ s * F (t - s) ∂μ) ∈ Set.Icc (F (t + ε)) (F t) := by
@@ -1189,6 +1217,30 @@ theorem integral_kernel_mem_Icc_of_antitoneOn {μ : Measure ℝ} {ψ F : ℝ →
   · rw [← hmass (F t)]
     exact integral_mono hintF (hψi.mul_const _) fun s => (hbounds s).2
 
+/-- **Averaging against a kernel supported in `[-ε, 0]` samples only `[t, t + ε]`.** If `ψ` is a
+probability density with respect to `μ`, nonnegative and vanishing outside `[-ε, 0]` almost
+everywhere, and `F` is antitone on `[t, t + ε]`, then the average `∫ s, ψ s * F (t - s) ∂μ` lies
+between `F (t + ε)` and `F t`.
+
+Use this to bound a mollification of a monotone function by two of its values. No separate
+integrability or measurability hypotheses, and no sign assumption on `ε`, are needed. -/
+theorem integral_kernel_mem_Icc_of_antitoneOn {μ : Measure ℝ} {ψ F : ℝ → ℝ} {ε t : ℝ}
+    (hFanti : AntitoneOn F (Set.Icc t (t + ε))) (hψ0 : 0 ≤ᵐ[μ] ψ)
+    (hψint : ∫ s, ψ s ∂μ = 1)
+    (hsupp : ∀ᵐ s ∂μ, ψ s ≠ 0 → s ∈ Set.Icc (-ε) 0) :
+    (∫ s, ψ s * F (t - s) ∂μ) ∈ Set.Icc (F (t + ε)) (F t) := by
+  -- Cut `ψ` off where a hypothesis fails: this changes it only on a null set.
+  set S := {s | 0 ≤ ψ s ∧ (ψ s ≠ 0 → s ∈ Set.Icc (-ε) 0)}
+  have hS : ∀ᵐ s ∂μ, s ∈ S := hψ0.and hsupp
+  have hψ' : S.indicator ψ =ᵐ[μ] ψ := hS.mono fun s hs ↦ Set.indicator_of_mem hs ψ
+  have key := integral_kernel_mem_Icc_of_antitoneOn_of_forall (μ := μ) hFanti
+    (Set.indicator_nonneg fun _ (hs : _ ∈ S) ↦ hs.1) ((integral_congr_ae hψ').trans hψint)
+    fun s hs ↦ by
+      have hsS : s ∈ S := Set.mem_of_indicator_ne_zero hs
+      rw [Set.indicator_of_mem hsS] at hs
+      exact hsS.2 hs
+  rwa [integral_congr_ae (hψ'.mono fun s hs ↦ by rw [hs])] at key
+
 /-- **A Bochner integral over a finite almost-everywhere disjoint union splits as a sum.**
 
 The almost-everywhere counterpart of `MeasureTheory.integral_biUnion_finset`, which asks for
@@ -1225,14 +1277,13 @@ theorem measure_compl_roots_eq_zero_of_integral_norm_eval_sq_eq_zero {R : Type*}
   simpa using hw'
 
 open Polynomial in
-/-- The root counting measure of a polynomial `p` gives integral zero to `|p|²`. -/
-theorem _root_.Polynomial.integral_norm_eval_sq_sum_roots_eq_zero {𝕜 : Type*} [NormedField 𝕜]
-    [MeasurableSpace 𝕜] [MeasurableSingletonClass 𝕜] (p : 𝕜[X]) :
-    ∫ w, ‖p.eval w‖ ^ 2 ∂(p.roots.map Measure.dirac).sum = 0 := by
-  rw [Multiset.integral_sum_map_dirac]
-  refine Multiset.sum_eq_zero fun x hx ↦ ?_
-  obtain ⟨r, hr, rfl⟩ := Multiset.mem_map.1 hx
-  simp [(mem_roots'.1 hr).2.eq_zero]
+/-- The root counting measure of a polynomial `p` gives integral zero to `|p|²`, for any
+measurable structure on the coefficients. -/
+theorem _root_.Polynomial.integral_norm_eval_sq_sum_roots_eq_zero {R : Type*} [NormedCommRing R]
+    [IsDomain R] [MeasurableSpace R] (p : R[X]) :
+    ∫ w, ‖p.eval w‖ ^ 2 ∂(p.roots.map Measure.dirac).sum = 0 :=
+  Multiset.integral_sum_map_dirac_eq_zero_of_forall_mem fun r hr ↦ by
+    simp [(mem_roots'.1 hr).2.eq_zero]
 
 /-- **Chebyshev's inequality for truncations.** For `k < l`, the level set `{l < g}` in a
 set `s` has measure at most `∫_s ((g - k)⁺)² / (l - k)²`, when `((g - k)⁺)²` is

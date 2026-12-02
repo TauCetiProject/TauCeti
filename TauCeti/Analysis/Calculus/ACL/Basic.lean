@@ -46,7 +46,9 @@ normed space. Openness of `Ω` is assumed only for the `C¹` result.
   the `i`-th direction. A box has volume `∏ⱼ ENNReal.ofReal (bⱼ - aⱼ)`
   (`TauCeti.volume_coordinateBox`), so it is null if `bⱼ ≤ aⱼ` for some `j`
   (`TauCeti.volume_coordinateBox_eq_zero`). An open set is covered by the boxes with rational
-  vertices and nonempty interior that it contains (`IsOpen.subset_iUnion_coordinateBox_rat`).
+  vertices and nonempty interior that it contains (`IsOpen.subset_iUnion_coordinateBox_rat`), and
+  each of its points lies in the interior of a box that it contains
+  (`IsOpen.exists_coordinateBox_subset`).
   A point of `ℝⁿ⁺¹` lies in a box iff its `i`-th coordinate lies in `[aᵢ, bᵢ]` and its other
   coordinates lie in the face `Π_{j ≠ i} [a_j, b_j]`
   (`TauCeti.toLp_insertNth_mem_coordinateBox_iff`).
@@ -258,6 +260,25 @@ theorem volume_coordinateBox_eq_zero {a b : Fin n → ℝ} {j : Fin n} (h : b j 
   rw [volume_coordinateBox]
   exact Finset.prod_eq_zero (Finset.mem_univ j) (ENNReal.ofReal_eq_zero.2 (by linarith))
 
+/-- Every point of an open set of `ℝⁿ` lies in the interior of a closed coordinate box contained in
+the set: its coordinates lie in the open sides `(aⱼ, bⱼ)`. -/
+theorem _root_.IsOpen.exists_coordinateBox_subset {Ω : Set (EuclideanSpace ℝ (Fin n))}
+    (hΩ : IsOpen Ω) {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ Ω) :
+    ∃ a b : Fin n → ℝ, (∀ j, x j ∈ Ioo (a j) (b j)) ∧ coordinateBox a b ⊆ Ω := by
+  let E := EuclideanSpace.equiv (Fin n) ℝ
+  have hΩ' : IsOpen (E.symm ⁻¹' Ω) := hΩ.preimage E.symm.continuous
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hΩ' (E x) (by simpa using hx)
+  refine ⟨fun j ↦ x j - ε / 2, fun j ↦ x j + ε / 2, fun j ↦ ⟨by linarith, by linarith⟩,
+    fun y hy ↦ ?_⟩
+  have hyE : E y ∈ ball (E x) ε := by
+    rw [mem_ball, dist_pi_lt_iff hε]
+    intro j
+    have := mem_coordinateBox.1 hy j
+    simp only [mem_Icc] at this
+    simp only [E, PiLp.coe_continuousLinearEquiv, Real.dist_eq, abs_lt]
+    constructor <;> linarith [this.1, this.2]
+  simpa using hball hyE
+
 /-- Every open set of `ℝⁿ` is covered by the closed coordinate boxes with rational vertices and
 nonempty interior that it contains. -/
 theorem _root_.IsOpen.subset_iUnion_coordinateBox_rat {Ω : Set (EuclideanSpace ℝ (Fin n))}
@@ -266,25 +287,14 @@ theorem _root_.IsOpen.subset_iUnion_coordinateBox_rat {Ω : Set (EuclideanSpace 
         coordinateBox (fun j ↦ (s.1 j : ℝ)) (fun j ↦ (s.2 j : ℝ)) ⊆ Ω},
       coordinateBox (fun j ↦ (s.1 j : ℝ)) (fun j ↦ (s.2 j : ℝ)) := by
   intro x hx
-  let E := EuclideanSpace.equiv (Fin n) ℝ
-  have hΩ' : IsOpen (E.symm ⁻¹' Ω) := hΩ.preimage E.symm.continuous
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hΩ' (E x) (by simpa using hx)
-  have ha (j : Fin n) : ∃ q : ℚ, x j - ε / 2 < q ∧ (q : ℝ) < x j :=
-    exists_rat_btwn (by linarith)
-  have hb (j : Fin n) : ∃ q : ℚ, x j < q ∧ (q : ℝ) < x j + ε / 2 :=
-    exists_rat_btwn (by linarith)
-  choose a ha₁ ha₂ using ha
-  choose b hb₁ hb₂ using hb
-  refine mem_biUnion (x := (a, b)) ⟨fun j ↦ (ha₂ j).trans (hb₁ j), fun y hy ↦ ?_⟩
+  obtain ⟨a, b, hxab, hQ⟩ := hΩ.exists_coordinateBox_subset hx
+  -- shrink the box to one with rational vertices that still has `x` in its interior
+  choose a' ha₁ ha₂ using fun j ↦ exists_rat_btwn (hxab j).1
+  choose b' hb₁ hb₂ using fun j ↦ exists_rat_btwn (hxab j).2
+  refine mem_biUnion (x := (a', b')) ⟨fun j ↦ (ha₂ j).trans (hb₁ j), fun y hy ↦ hQ ?_⟩
     (mem_coordinateBox.2 fun j ↦ ⟨(ha₂ j).le, (hb₁ j).le⟩)
-  have hyE : E y ∈ ball (E x) ε := by
-    rw [mem_ball, dist_pi_lt_iff hε]
-    intro j
-    have := mem_coordinateBox.1 hy j
-    simp only [mem_Icc] at this
-    simp only [E, PiLp.coe_continuousLinearEquiv, Real.dist_eq, abs_lt]
-    constructor <;> linarith [ha₁ j, hb₂ j, this.1, this.2]
-  simpa using hball hyE
+  exact mem_coordinateBox.2 fun j ↦
+    Icc_subset_Icc (ha₁ j).le (hb₂ j).le (mem_coordinateBox.1 hy j)
 
 /-- The **line function** of `u` through `x` in the `i`-th coordinate direction,
 `t ↦ u(x + (t - xᵢ) eᵢ)`: its value at `t` is the value of `u` at the point obtained from `x` by

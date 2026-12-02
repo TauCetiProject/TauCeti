@@ -21,8 +21,10 @@ order, with multiplicity. On a nonempty vertex type, `SimpleGraph.largestEigenva
 The eigenvalues sum to zero and their squares sum to twice the number of edges. Consequently the
 spectrum vanishes exactly for the edgeless graph, and any edge forces both a positive and a negative
 eigenvalue. The extreme eigenvalues bound the adjacency quadratic form, with equality
-characterizing membership in the corresponding eigenspace. The spectrum of an induced subgraph
-interlaces the full spectrum by Cauchy interlacing for principal submatrices.
+characterizing membership in the corresponding eigenspace. For a real `c`, the matrix `c I - A`
+is positive definite exactly when the largest eigenvalue is below `c`, and positive semidefinite
+exactly when it is at most `c`. The spectrum of an induced subgraph interlaces the full spectrum
+by Cauchy interlacing for principal submatrices.
 
 ## References
 
@@ -197,6 +199,22 @@ theorem dotProduct_mulVec_adjMatrix_eq_smallestEigenvalue_mul_iff [Nonempty V] (
   simpa only [star_trivial, RCLike.re_to_real] using
     (G.isHermitian_adjMatrix ℝ).re_star_dotProduct_mulVec_eq_mul_iff_of_forall_ge
       (by simpa only [star_trivial, RCLike.re_to_real] using G.le_dotProduct_mulVec_adjMatrix) x
+
+/-! ### Shifted positive definiteness -/
+
+/-- The largest adjacency eigenvalue is less than `c` exactly when `c I - A` is positive
+definite. -/
+theorem largestEigenvalue_lt_iff_posDef [Nonempty V] (c : ℝ) :
+    G.largestEigenvalue < c ↔ (c • 1 - G.adjMatrix ℝ).PosDef := by
+  rw [(G.isHermitian_adjMatrix ℝ).posDef_smul_one_sub_iff, ← adjEigenvalues_def]
+  exact ⟨fun h i ↦ (G.adjEigenvalues_le_largestEigenvalue i).trans_lt h, fun h ↦ h _⟩
+
+/-- The largest adjacency eigenvalue is at most `c` exactly when `c I - A` is positive
+semidefinite. -/
+theorem largestEigenvalue_le_iff_posSemidef [Nonempty V] (c : ℝ) :
+    G.largestEigenvalue ≤ c ↔ (c • 1 - G.adjMatrix ℝ).PosSemidef := by
+  rw [(G.isHermitian_adjMatrix ℝ).posSemidef_smul_one_sub_iff, ← adjEigenvalues_def]
+  exact ⟨fun h i ↦ (G.adjEigenvalues_le_largestEigenvalue i).trans h, fun h ↦ h _⟩
 
 /-! ### Interlacing for induced subgraphs -/
 

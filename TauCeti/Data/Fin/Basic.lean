@@ -76,6 +76,9 @@ range, so the value is a `dite` rather than a plain application.
   the first `m` indices is injective.
 * `Fin.map_partialProd`, `Fin.comp_partialProd`: applying a monoid homomorphism entrywise commutes
   with `Fin.partialProd` (`Fin.map_partialSum` and `Fin.comp_partialSum` for `Fin.partialSum`).
+* `Fin.forall_eq_prod_Iio_iff`, `Fin.forall_eq_sum_Iio_iff`: a family on `Fin k` is the family of
+  partial products (sums) over `Finset.Iio` of `f` exactly when it starts at `1` (`0`) and each
+  step multiplies by (adds) the corresponding value of `f`.
 * `Fin.partialProd_last_eq_mul_tail`, `Fin.partialProd_last_eq_init_mul`: the final partial
   product of a tuple in a monoid, split at its first or its last entry.
 * `Fin.castSucc_add_one_of_ne_last`, `Fin.castSucc_sub_one_of_ne_zero`: how `Fin.castSucc`
@@ -413,6 +416,34 @@ theorem prod_univ_eq_prod_castLE_mul {M : Type*} [CommMonoid M] {n : ℕ} (i : F
     ← Finset.insert_Iio, Finset.prod_insert Finset.notMem_Iio_self, mul_comm, ← hIio,
     Finset.prod_map]
   simp only [castLEEmb_apply]
+
+/-- A family on `Fin k` is the family of partial products over `Finset.Iio` of `f` exactly when
+it starts at `1` and each successive term is the previous one times the corresponding value
+of `f`. -/
+@[to_additive /-- A family on `Fin k` is the family of partial sums over `Finset.Iio` of `f`
+exactly when it starts at `0` and each successive term is the previous one plus the
+corresponding value of `f`. -/]
+theorem forall_eq_prod_Iio_iff {M : Type*} [CommMonoid M] {k : ℕ} (s f : Fin k → M) :
+    (∀ i, s i = ∏ l ∈ Finset.Iio i, f l) ↔
+      (∀ i : Fin k, i.val = 0 → s i = 1) ∧
+        ∀ i j : Fin k, j.val = i.val + 1 → s j = s i * f i := by
+  have hzero (i : Fin k) (hi : i.val = 0) : Finset.Iio i = ∅ := by
+    ext l
+    simp [Fin.lt_def, hi]
+  have hprod (i j : Fin k) (hij : j.val = i.val + 1) :
+      ∏ l ∈ Finset.Iio j, f l = (∏ l ∈ Finset.Iio i, f l) * f i := by
+    have hstep : Finset.Iio j = insert i (Finset.Iio i) := by
+      ext l
+      simp only [Finset.mem_Iio, Finset.mem_insert, Fin.lt_def, Fin.ext_iff]
+      omega
+    rw [hstep, Finset.prod_insert Finset.notMem_Iio_self, mul_comm]
+  refine ⟨fun h ↦ ⟨fun i hi ↦ by simp [h i, hzero i hi],
+    fun i j hij ↦ by rw [h i, h j, hprod i j hij]⟩, fun ⟨h0, hs⟩ ↦ ?_⟩
+  rintro ⟨i, hi⟩
+  induction i with
+  | zero => simp [h0 ⟨0, hi⟩ rfl, hzero ⟨0, hi⟩ rfl]
+  | succ i ih =>
+    rw [hs ⟨i, by omega⟩ ⟨i + 1, hi⟩ rfl, ih (by omega), hprod ⟨i, by omega⟩ ⟨i + 1, hi⟩ rfl]
 
 /-- Conjugating forward rotation of a finite ordinal by reversal gives backward rotation. -/
 @[simp]
@@ -1334,3 +1365,11 @@ theorem apply_fin_eq_of_val_eq {ι : Sort*} {f : ι → ℕ} {α : Sort*}
   exact congrArg (x a) (Fin.ext hj)
 
 end TauCeti
+
+/-- Consecutive elements `a, b : Fin n` with `(a : ℕ) + 1 = b` form a cover pair `a ⋖ b`. -/
+theorem Fin.covBy_of_val_add_one_eq {n : ℕ} {a b : Fin n} (h : (a : ℕ) + 1 = b) : a ⋖ b :=
+  Fin.covBy_iff.mpr (Nat.covBy_iff_add_one_eq.mpr h)
+
+/-- `i.castSucc` is covered by `i.succ` in `Fin (n + 1)`. -/
+theorem Fin.castSucc_covBy_succ {n : ℕ} (i : Fin n) : i.castSucc ⋖ i.succ :=
+  Fin.covBy_of_val_add_one_eq rfl

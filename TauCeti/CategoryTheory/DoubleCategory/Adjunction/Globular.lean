@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Right
-public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Right.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Globular.Functor
 
 /-!
 # Vertical globular mates

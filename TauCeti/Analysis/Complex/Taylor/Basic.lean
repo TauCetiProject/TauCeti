@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.TaylorSeries
 public import TauCeti.Analysis.Analytic.OfScalars
+public import TauCeti.Analysis.Analytic.TaylorSeries
 
 /-!
 # Formal power series on open extended discs for holomorphic functions
@@ -17,7 +18,11 @@ throughout that open extended disc. Packaging this with term decay on every smal
 `HasFPowerSeriesOnBall` on the entire open extended disc `Metric.eball z₀ r` for `0 < r`
 (`DifferentiableOn.hasFPowerSeriesOnBall_eball` and the scalar specialization
 `DifferentiableOn.hasFPowerSeriesOnBall_ofScalars_eball`), without requiring continuity on the
-boundary or a finite radius.
+boundary or a finite radius. We also record uniqueness of entire functions from their formal Taylor
+series at a point (`Differentiable.eq_of_taylorSeries_eq`, adapted from
+`grh/src/Lib/General/Analysis/MeanValueAndTaylor.lean` of `lsernau/grh-lean`,
+https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Analysis/MeanValueAndTaylor.lean,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -65,5 +70,12 @@ theorem DifferentiableOn.hasFPowerSeriesOnBall_ofScalars_eball
       (FormalMultilinearSeries.ofScalars ℂ fun n ↦ (n ! : ℂ)⁻¹ * iteratedDeriv n f z₀) z₀ r := by
   simpa only [smul_eq_mul, TauCeti.mkPiRingSeries_eq_ofScalars] using
     hf.hasFPowerSeriesOnBall_eball hr
+
+/-- **Uniqueness of entire functions from their Taylor series.** Two entire functions `f, g : ℂ → A`
+with the same formal Taylor series at a point `a : ℂ` are equal everywhere. -/
+theorem Differentiable.eq_of_taylorSeries_eq {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
+    [CompleteSpace A] {f g : ℂ → A} {a : ℂ} (hf : Differentiable ℂ f) (hg : Differentiable ℂ g)
+    (h : TauCeti.taylorSeries f a = TauCeti.taylorSeries g a) : f = g :=
+  AnalyticOnNhd.eq_of_taylorSeries_eq (fun z _ ↦ hf.analyticAt z) (fun z _ ↦ hg.analyticAt z) h
 
 end

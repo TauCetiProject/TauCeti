@@ -50,6 +50,8 @@ constituents rather than by a composition series alone.
 * `TauCeti.IsRationalRep.isIntertwiningMap_of_comp_toUnits` and
   `TauCeti.IsRationalRep.intertwiningMapEquiv`: the intertwining maps between two rational
   representations are those between their restrictions to `U(n)`.
+* `TauCeti.IsRationalRep.nonempty_equiv_comp_toUnits_iff`: two rational representations are
+  equivalent exactly when their restrictions to `U(n)` are.
 * `TauCeti.IsRationalRep.continuous_dual_apply_toUnits`: the restriction of a rational
   representation to `U(n)` has continuous matrix coefficients.
 * `TauCeti.IsRationalRep.isSemisimpleRepresentation`: **every rational representation of
@@ -184,6 +186,16 @@ theorem coe_intertwiningMapEquiv_symm_apply (hρ : IsRationalRep ρ) (hσ : IsRa
     (φ : Representation.IntertwiningMap ρ σ) :
     ⇑((hρ.intertwiningMapEquiv hσ).symm φ) = ⇑φ :=
   (rfl)
+
+/-- **Two rational representations are equivalent exactly when their restrictions to the unitary
+group are.** An equivalence of the restrictions intertwines `GL n ℂ`
+(`TauCeti.IsRationalRep.intertwiningMapEquiv`). -/
+theorem nonempty_equiv_comp_toUnits_iff (hρ : IsRationalRep ρ) (hσ : IsRationalRep σ) :
+    Nonempty (Representation.Equiv
+      (ρ.comp (Unitary.toUnits : Matrix.unitaryGroup (Fin n) ℂ →* GL (Fin n) ℂ))
+      (σ.comp Unitary.toUnits)) ↔ Nonempty (ρ.Equiv σ) :=
+  ⟨fun ⟨e⟩ ↦ ⟨.mk e.toLinearEquiv (hρ.intertwiningMapEquiv hσ e.toIntertwiningMap).isIntertwining'⟩,
+    fun ⟨e⟩ ↦ ⟨.mk e.toLinearEquiv fun u ↦ e.isIntertwining' (Unitary.toUnits u)⟩⟩
 
 end Intertwining
 

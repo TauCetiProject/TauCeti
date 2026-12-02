@@ -57,6 +57,11 @@ moves the nebentypus of a modular form of level `N`. At `Q = N` it is inversion,
 * `TauCeti.Nat.prod_unitsEquivProd_symm_primePow`: a unit modulo `N ≠ 0` is the product of its
   prime-power components, the units that agree with it modulo one `p ^ v_p(N)` and are `1` modulo
   the complementary divisor.
+* `ZMod.exists_unitsMap_eq_and_eq_ordCompl_iff`: for `M ∣ N`, a unit modulo `M` and a unit
+  modulo the prime-to-`p` part of `N` lift to a common unit modulo `N` exactly when they agree
+  modulo the prime-to-`p` part of `M`.
+* `ZMod.exists_comp_unitsMap_fiber_iff`: consequently a function of units modulo `M` has the same
+  image on a prime-to-`p` fiber at level `N` as on the corresponding fiber at level `M`.
 * `TauCeti.Nat.IsExactDivisor.eq_exactDivisorIdempotent_iff`: `e_Q` is the residue that is `1`
   modulo `Q` and `0` modulo `N / Q`; it is idempotent
   (`TauCeti.Nat.IsExactDivisor.isIdempotentElem_exactDivisorIdempotent`).
@@ -325,3 +330,48 @@ theorem Nat.prod_unitsEquivProd_symm_primePow {N : ℕ} (hN : N ≠ 0) (u : (ZMo
   · exact fun h ↦ (h hq).elim
 
 end TauCeti
+
+namespace ZMod
+
+open TauCeti
+
+/-- For `M ∣ N`, a unit `u` modulo `M` and a unit `v` modulo the prime-to-`p` part of `N`
+admit a common lift to a unit modulo `N` exactly when their reductions agree on the
+prime-to-`p` part of `M`. For nonprime `p`, `ordCompl[p]` leaves the modulus unchanged. -/
+theorem exists_unitsMap_eq_and_eq_ordCompl_iff {M N : ℕ} [NeZero N] (hMN : M ∣ N)
+    (p : ℕ) (u : (ZMod M)ˣ) (v : (ZMod (ordCompl[p] N))ˣ) :
+    (∃ w : (ZMod N)ˣ, unitsMap hMN w = u ∧ unitsMap (Nat.ordCompl_dvd N p) w = v) ↔
+      unitsMap (Nat.ordCompl_dvd M p) u =
+        unitsMap (Nat.ordCompl_dvd_ordCompl_of_dvd hMN p) v := by
+  constructor
+  · rintro ⟨w, rfl, rfl⟩
+    simp only [← MonoidHom.comp_apply, unitsMap_comp]
+  · intro h
+    have hproj := Nat.ordProj_dvd_ordProj_of_dvd (NeZero.ne N) hMN p
+    have hcompl := Nat.ordCompl_dvd_ordCompl_of_dvd hMN p
+    let : NeZero (ordProj[p] N) := ⟨(Nat.ordProj_pos N p).ne'⟩
+    obtain ⟨a, ha⟩ := unitsMap_surjective hproj (unitsMap (Nat.ordProj_dvd M p) u)
+    let eM := Nat.isExactDivisor_primePow (N := M) (p := p)
+    let eN := Nat.isExactDivisor_primePow (N := N) (p := p)
+    refine ⟨eN.unitsEquivProd.symm (a, v), ?_, ?_⟩
+    · rw [eN.unitsMap_unitsEquivProd_symm eM hproj hcompl, ha, ← h, MulEquiv.symm_apply_eq]
+      exact Prod.ext (eM.unitsEquivProd_apply_fst u).symm (eM.unitsEquivProd_apply_snd u).symm
+    · simpa only [unitsMap_self, MonoidHom.id_apply] using
+        eN.unitsMap_unitsEquivProd_symm_of_dvd_div dvd_rfl a v
+
+/-- For `M ∣ N` and a function `f` of units modulo `M`, the values of `f` on reductions of the
+units modulo `N` lying over a unit `v` modulo the prime-to-`p` part of `N` are exactly its
+values on the units modulo `M` lying over the reduction of `v` to the prime-to-`p` part of `M`. -/
+theorem exists_comp_unitsMap_fiber_iff {α : Type*} {M N : ℕ} [NeZero N] (hMN : M ∣ N)
+    (p : ℕ) (f : (ZMod M)ˣ → α) (v : (ZMod (ordCompl[p] N))ˣ) {g : α} :
+    (∃ w : (ZMod N)ˣ, unitsMap (Nat.ordCompl_dvd N p) w = v ∧ f (unitsMap hMN w) = g) ↔
+      ∃ u : (ZMod M)ˣ, unitsMap (Nat.ordCompl_dvd M p) u =
+        unitsMap (Nat.ordCompl_dvd_ordCompl_of_dvd hMN p) v ∧ f u = g := by
+  constructor
+  · rintro ⟨w, hw, rfl⟩
+    exact ⟨_, (exists_unitsMap_eq_and_eq_ordCompl_iff hMN p _ v).mp ⟨w, rfl, hw⟩, rfl⟩
+  · rintro ⟨u, hu, rfl⟩
+    obtain ⟨w, hw, hw'⟩ := (exists_unitsMap_eq_and_eq_ordCompl_iff hMN p u v).mpr hu
+    exact ⟨w, hw', congrArg f hw⟩
+
+end ZMod

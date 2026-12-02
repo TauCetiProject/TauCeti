@@ -36,8 +36,9 @@ exist, they add (`HasLineDerivAt.add`) and commute with every continuous linear 
 A differentiable map that is affine near `0` along a line `s ↦ w + s • d` has the slope of that
 line as its derivative at `w` in the direction `d` (`DifferentiableAt.fderiv_apply_eq_of_add_smul`).
 The derivative of the restriction of any function to a line is its directional derivative along
-the line (`TauCeti.deriv_comp_add_smul_eq_lineDeriv`). For a coordinate line,
-`HasLineDerivAt.hasDerivAt_update` gives the derivative of the coordinate slice. A function
+the line (`TauCeti.deriv_comp_add_smul_eq_lineDeriv`); where that directional derivative exists,
+it is the derivative of the restriction (`HasLineDerivAt.hasDerivAt_add_smul`). For a coordinate
+line, `HasLineDerivAt.hasDerivAt_update` gives the derivative of the coordinate slice. A function
 whose restriction to a line is a translate of a differentiable function of one variable has the
 derivative of that function as its directional derivative (`HasDerivAt.hasLineDerivAt_of_add_smul`);
 for a function differentiable at the base point, this computes its derivative in the direction of
@@ -174,6 +175,15 @@ theorem deriv_comp_add_smul_eq_lineDeriv {E : Type*} [AddCommGroup E] [Module �
     funext s
     simp [sub_smul]
   rw [h, deriv_comp_sub_const (f := fun u : 𝕜 ↦ f ((x + t • v) + u • v)), sub_self, lineDeriv]
+
+/-- If `f` has directional derivative `f'` along `v` at the point `x + t • v`, then its restriction
+`s ↦ f (x + s • v)` to the line through `x` in the direction `v` has derivative `f'` at `t`. -/
+theorem _root_.HasLineDerivAt.hasDerivAt_add_smul {E : Type*} [AddCommGroup E] [Module 𝕜 E]
+    {f : E → F} {f' : F} {x v : E} {t : 𝕜} (h : HasLineDerivAt 𝕜 f f' (x + t • v) v) :
+    HasDerivAt (fun s : 𝕜 ↦ f (x + s • v)) f' t :=
+  -- `HasLineDerivAt` is the derivative at `0` of `u ↦ f (x + t • v + u • v)`; shift `u` by `t`.
+  (HasDerivAt.comp_sub_const (f := fun u : 𝕜 ↦ f ((x + t • v) + u • v)) t t
+    (by rwa [sub_self])).congr_of_eventuallyEq (.of_forall fun s ↦ by simp [sub_smul])
 
 /-- The directional derivative of `c • f` is `c` times that of `f`, for every constant `c` of the
 field, whether or not the directional derivative of `f` exists. -/

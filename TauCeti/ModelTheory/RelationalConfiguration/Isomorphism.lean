@@ -35,7 +35,8 @@ decoded structure.
 A set of configurations is *isomorphism invariant* when it contains every configuration
 isomorphic to one of its members. Equivalently, every permutation of the carrier maps it into
 itself (Mathlib's `MulAction.IsInvariantBlock` for the logic action), or it equals its saturation
-`Quotient.mk _ ⁻¹' (Quotient.mk _ '' A)` under isomorphism.
+`Quotient.mk _ ⁻¹' (Quotient.mk _ '' A)` under isomorphism. The range of every map into
+configurations that is equivariant for the logic action is isomorphism invariant.
 
 ## Main definitions
 
@@ -70,6 +71,8 @@ itself (Mathlib's `MulAction.IsInvariantBlock` for the logic action), or it equa
   `TauCeti.RelationalConfiguration.isomorphismInvariant_iff_preimage_image_quotientMk` —
   isomorphism invariance is invariance under the logic action, and is equality with the
   saturation;
+* `TauCeti.RelationalConfiguration.IsomorphismInvariant.isFixedBlock` — every
+  isomorphism-invariant set is a fixed block of the logic action;
 * `TauCeti.RelationalConfiguration.IsomorphismInvariant.image` — a bijection of coding spaces
   that preserves and reflects isomorphism carries invariant sets to invariant sets;
 * `TauCeti.RelationalConfiguration.analyticSet_iUnion_smul` — on a countable carrier the
@@ -121,8 +124,7 @@ theorem perm_smul_eq_encodeVia (σ : Equiv.Perm V) (c : RelationalConfiguration 
 @[simp]
 theorem toStructure_perm_smul (σ : Equiv.Perm V) (c : RelationalConfiguration L V) :
     (σ • c).toStructure = @Equiv.inducedStructure L V V c.toStructure σ := by
-  rw [perm_smul_eq_encodeVia]
-  exact @Equiv.toStructure_encodeVia L V V c.toStructure _ σ
+  rw [← relabel_perm, toStructure_relabel]
 
 /-- A relabelled configuration is isomorphic to the original one. -/
 theorem isoSetoid_perm_smul (σ : Equiv.Perm V) (c : RelationalConfiguration L V) :
@@ -288,6 +290,11 @@ theorem isomorphismInvariant_iff_isInvariantBlock :
   · obtain ⟨σ, rfl⟩ := isoSetoid_iff_exists_perm_smul_eq.1 h
     exact hA σ (smul_mem_smul_set hc)
 
+/-- Every isomorphism-invariant set of configurations is a fixed block of the logic action. -/
+theorem IsomorphismInvariant.isFixedBlock (hA : IsomorphismInvariant A) :
+    MulAction.IsFixedBlock (Equiv.Perm V) A :=
+  MulAction.isInvariantBlock_iff_isFixedBlock.1 (isomorphismInvariant_iff_isInvariantBlock.1 hA)
+
 /-- The saturation of a set under isomorphism is the union of its images under the logic
 action. -/
 theorem preimage_image_quotientMk_eq_iUnion_smul (A : Set (RelationalConfiguration L V)) :
@@ -315,6 +322,17 @@ theorem isomorphismInvariant_iUnion_smul (A : Set (RelationalConfiguration L V))
     IsomorphismInvariant (⋃ σ : Equiv.Perm V, σ • A) := by
   rw [← preimage_image_quotientMk_eq_iUnion_smul]
   exact isomorphismInvariant_preimage_quotientMk _
+
+/-- The range of a map into configurations that is equivariant for the logic action is
+isomorphism invariant. -/
+theorem isomorphismInvariant_range {Y F : Type*} [MulAction (Equiv.Perm V) Y]
+    [FunLike F Y (RelationalConfiguration L V)]
+    [MulActionHomClass F (Equiv.Perm V) Y (RelationalConfiguration L V)] (f : F) :
+    IsomorphismInvariant (range f) := by
+  rw [isomorphismInvariant_iff]
+  rintro c d hcd ⟨x, rfl⟩
+  obtain ⟨σ, rfl⟩ := isoSetoid_iff_exists_perm_smul_eq.1 hcd
+  exact ⟨σ • x, map_smul f σ x⟩
 
 /-- The empty set is isomorphism invariant. -/
 @[simp]

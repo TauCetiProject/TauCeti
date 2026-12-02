@@ -35,6 +35,10 @@ this relative homology, so orientation preservation is well defined on marked ma
   subgroup of the marked mapping class group.
 * `TauCeti.PuncturedSurface.restrictCarrier`: the restriction of a homeomorphism preserving the
   punctures to the punctured surface.
+* `TauCeti.PuncturedSurface.restrictMappingClassEquiv`: the corresponding equivalence on ambient
+  mapping classes.
+* `TauCeti.PuncturedSurface.restrictOrientationPreservingMappingClassEquiv`: its restriction to
+  the orientation-preserving subgroups.
 * `TauCeti.PuncturedSurface.mk_mem_orientationPreservingMappingClasses_iff` and
   `TauCeti.PuncturedSurface.mk_mem_orientationPreservingMappingClasses_iff_carrier`: a marked
   mapping class is orientation preserving exactly when a representative preserves the orientation
@@ -140,6 +144,39 @@ theorem coe_restrictCarrier_apply (e : homeomorphPreservingSet (S.punctures : Se
     (x : S.carrier) : (S.restrictCarrier e x : X) = e.val x :=
   coe_restrictComplHomeomorph_apply e x
 
+/-- Restriction to the punctured carrier is the native complement restriction. -/
+theorem restrictCarrier_def (e : homeomorphPreservingSet (S.punctures : Set X)) :
+    S.restrictCarrier e = restrictComplHomeomorph (S.punctures : Set X) e := by
+  unfold restrictCarrier
+  rfl
+
+/-- Restriction identifies marked compact-surface and punctured-surface ambient mapping classes. -/
+noncomputable def restrictMappingClassEquiv :
+    (homeomorphPreservingSet (S.punctures : Set X) ⧸
+      ambientIsotopicToIdRelSubgroup (S.punctures : Set X)) ≃*
+      AmbientMappingClassGroup S.carrier :=
+  have := S.compactSpace
+  restrictComplAmbientMappingClassEquiv S.punctures.finite_toSet S.hasConnectedPunctureBasis
+
+/-- Restriction of mapping classes is the native finite-puncture restriction equivalence. -/
+theorem restrictMappingClassEquiv_apply
+    (a : homeomorphPreservingSet (S.punctures : Set X) ⧸
+      ambientIsotopicToIdRelSubgroup (S.punctures : Set X)) :
+    letI := S.compactSpace
+    S.restrictMappingClassEquiv a =
+      restrictComplAmbientMappingClassEquiv S.punctures.finite_toSet
+        S.hasConnectedPunctureBasis a := by
+  unfold restrictMappingClassEquiv
+  rfl
+
+@[simp]
+theorem restrictMappingClassEquiv_mk (e : homeomorphPreservingSet (S.punctures : Set X)) :
+    S.restrictMappingClassEquiv (QuotientGroup.mk e) = QuotientGroup.mk (S.restrictCarrier e) := by
+  have := S.compactSpace
+  rw [S.restrictMappingClassEquiv_apply, S.restrictCarrier_def e]
+  exact restrictComplAmbientMappingClassEquiv_mk
+    S.punctures.finite_toSet S.hasConnectedPunctureBasis e
+
 /-- A marked homeomorphism preserves the compact surface's interior orientation exactly when its
 restriction preserves the orientation of the punctured carrier. -/
 theorem carrierOrientation_comap_eq_iff
@@ -197,5 +234,51 @@ theorem mk_mem_orientationPreservingMappingClasses_iff_carrier
         S.carrierOrientation :=
   (S.mk_mem_orientationPreservingMappingClasses_iff e).trans
     (S.carrierOrientation_comap_eq_iff e).symm
+
+/-- Orientation-preserving ambient mapping classes on the punctured carrier. -/
+noncomputable def orientationPreservingCarrierMappingClasses :
+    Subgroup (AmbientMappingClassGroup S.carrier) :=
+  S.orientationPreservingMappingClasses.map S.restrictMappingClassEquiv.toMonoidHom
+
+/-- The orientation-preserving marked-to-punctured mapping-class equivalence. -/
+noncomputable def restrictOrientationPreservingMappingClassEquiv :
+    S.orientationPreservingMappingClasses ≃* S.orientationPreservingCarrierMappingClasses :=
+  S.restrictMappingClassEquiv.subgroupMap S.orientationPreservingMappingClasses
+
+/-- The oriented restriction has the same underlying map as ambient restriction. -/
+@[simp]
+theorem coe_restrictOrientationPreservingMappingClassEquiv_apply
+    (a : S.orientationPreservingMappingClasses) :
+    (S.restrictOrientationPreservingMappingClassEquiv a : AmbientMappingClassGroup S.carrier) =
+      S.restrictMappingClassEquiv a :=
+  MulEquiv.coe_subgroupMap_apply _ _ _
+
+/-- An ambient restriction belongs to the oriented carrier subgroup iff its compact class
+is orientation-preserving. -/
+@[simp]
+theorem restrictMappingClassEquiv_mem_orientationPreservingCarrierMappingClasses_iff
+    (a : homeomorphPreservingSet (S.punctures : Set X) ⧸
+      ambientIsotopicToIdRelSubgroup (S.punctures : Set X)) :
+    S.restrictMappingClassEquiv a ∈ S.orientationPreservingCarrierMappingClasses ↔
+      a ∈ S.orientationPreservingMappingClasses :=
+  Subgroup.mem_map_iff_mem S.restrictMappingClassEquiv.injective
+
+/-- Orientation preservation can be read directly from the action on the punctured interior. -/
+theorem mk_mem_orientationPreservingCarrierMappingClasses_iff
+    (f : S.carrier ≃ₜ S.carrier) :
+    QuotientGroup.mk f ∈ S.orientationPreservingCarrierMappingClasses ↔
+      S.carrierOrientation.comap (f.restrictInterior (𝓡∂ 2)).isOpenEmbedding =
+        S.carrierOrientation := by
+  have := S.compactSpace
+  let e :=
+    (restrictComplHomeomorphEquiv S.punctures.finite_toSet S.hasConnectedPunctureBasis).symm f
+  have he' : restrictComplHomeomorph (S.punctures : Set X) e = f := by
+    rw [← restrictComplHomeomorphEquiv_apply S.punctures.finite_toSet S.hasConnectedPunctureBasis]
+    exact MulEquiv.apply_symm_apply _ f
+  have he : S.restrictCarrier e = f :=
+    (S.restrictCarrier_def e).trans he'
+  rw [← he, ← S.restrictMappingClassEquiv_mk e]
+  exact (S.restrictMappingClassEquiv_mem_orientationPreservingCarrierMappingClasses_iff _).trans
+    (S.mk_mem_orientationPreservingMappingClasses_iff_carrier e)
 
 end TauCeti.PuncturedSurface

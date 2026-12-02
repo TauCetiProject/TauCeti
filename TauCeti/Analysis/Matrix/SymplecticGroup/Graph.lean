@@ -106,6 +106,17 @@ theorem graphFrame_symplecticSum {m : Type*} [DecidableEq m]
     simp [graphFrame, symplecticSum_def, Equiv.sumSumSumComm, toBlocks₁₁, toBlocks₁₂, toBlocks₂₁,
       toBlocks₂₂, ← fromBlocks_one]
 
+omit [Fintype n] in
+/-- The graph frame of a matrix reindexed along an equivalence `e`, acting on both summands of the
+coordinates `n ⊕ n`, is the reindexed graph frame. -/
+theorem graphFrame_submatrix {m : Type*} [DecidableEq m] (A : Matrix (n ⊕ n) (n ⊕ n) ℝ)
+    (e : m ≃ n) :
+    graphFrame (A.submatrix (e.sumCongr e) (e.sumCongr e)) =
+      (graphFrame A).submatrix (e.sumCongr e) (e.sumCongr e) := by
+  ext (i | i) (j | j) <;>
+    simp [graphFrame, toBlocks₁₁, toBlocks₁₂, toBlocks₂₁, toBlocks₂₂, Matrix.one_apply,
+      e.injective.eq_iff]
+
 /-- The graph frame sends the real point `x` to `(conj (φ x), φ (A x))`, where `φ (x, y) = x + i y`.
 -/
 theorem graphFrame_mulVec (A : Matrix (n ⊕ n) (n ⊕ n) ℝ) (x : n ⊕ n → ℝ) :

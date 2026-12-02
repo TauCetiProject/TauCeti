@@ -17,6 +17,7 @@ public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Differential
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Horizontal
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Int.MulPred
 
 /-!
 # The grading of the strands algebra
@@ -442,14 +443,10 @@ theorem mem_gPrime_iff_sum_sq {g : StrandGradingGroup α} :
 theorem exists_maslov_eq_of_mem_gPrime {g : StrandGradingGroup α} (hg : g ∈ gPrime) :
     ∃ k : ℤ, g.maslov = k / 2 := by
   obtain ⟨⟨k, hk⟩, hs⟩ := mem_gPrime_iff_sum_sq.1 hg
-  choose m hm using fun x ↦ Int.even_mul_pred_self (g.boundary x)
-  have hsq : ∑ x, g.boundary x ^ 2 = 2 * ∑ x, m x := by
-    rw [← zero_add (2 * _), ← hs, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun x _ ↦ ?_
-    linear_combination hm x
-  have hsq' : ∑ x, (g.boundary x : ℚ) ^ 2 = 2 * ∑ x, m x := by exact_mod_cast hsq
-  refine ⟨2 * k + ∑ x, m x, ?_⟩
-  rw [hk, hsq']
+  obtain ⟨m, hm⟩ := (Int.even_sum_sq_iff Finset.univ g.boundary).2 (by simp [hs])
+  have hsq : ∑ x, (g.boundary x : ℚ) ^ 2 = m + m := by exact_mod_cast hm
+  refine ⟨2 * k + m, ?_⟩
+  rw [hk, hsq]
   push_cast
   ring
 

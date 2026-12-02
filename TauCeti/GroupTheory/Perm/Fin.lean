@@ -31,8 +31,6 @@ This file supplements Mathlib's `Mathlib.GroupTheory.Perm.Fin`.
   are stated on natural numbers, ready for `omega`.
 * `List.formPerm_finRange`, `Fin.formPerm_sort_univ`: the cycle through the points of `Fin n` in
   increasing order is the rotation `finRotate n`, that is `i ↦ i + 1` modulo `n`.
-* `Fin.swap_apply_lt_swap_apply`: an adjacent transposition `(a a+1)` of `Fin n` keeps every
-  strict pair in order except `a < a + 1` itself.
 * `Fin.cons_comp_perm`: prepending a fixed first entry commutes with permuting the other entries,
   through the permutation `Equiv.Perm.decomposeFin.symm (0, σ)` of `Fin (n + 1)` fixing `0`.
 * `Fin.exists_perm_mem_iff_val_lt_card`: some permutation of `Fin n` carries the first `#S`
@@ -93,14 +91,6 @@ the rotation `i ↦ i + 1` modulo `n`. -/
 theorem formPerm_sort_univ (n : ℕ) :
     (Finset.univ : Finset (Fin n)).sort.formPerm = finRotate n := by
   rw [sort_univ, List.formPerm_finRange]
-
-/-- An adjacent transposition `(a b)`, with `b = a + 1`, preserves the strict order of every pair
-of elements of `Fin n` other than the pair `a < b` itself. -/
-theorem swap_apply_lt_swap_apply {n : ℕ} {a b i j : Fin n} (hab : (a : ℕ) + 1 = b) (hij : i < j)
-    (hne : ¬(i = a ∧ j = b)) : Equiv.swap a b i < Equiv.swap a b j := by
-  simp only [Equiv.swap_apply_def]
-  simp only [Fin.lt_def, Fin.ext_iff] at hij hne ⊢
-  split_ifs <;> simp_all <;> omega
 
 /-- Prepending a fixed first entry commutes with permuting the other entries: the permutation `σ`
 of the last `n` coordinates extends, by `Equiv.Perm.decomposeFin`, to the permutation of

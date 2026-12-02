@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.RingTheory.PowerSeries.Evaluation
-public import TauCeti.RingTheory.MvPowerSeries.Evaluation
+public import TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic
 import Mathlib.Algebra.Polynomial.Div
 import TauCeti.RingTheory.PowerSeries.Basic
 

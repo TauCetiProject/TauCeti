@@ -107,18 +107,9 @@ theorem rootCharacter_map_conj_apply (x : T) :
         ⟨g * x * g⁻¹, Subgroup.mem_map.2 ⟨x, x.property, rfl⟩⟩ =
       h.rootCharacter hT hconn hV x := by
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  have hT' := Subgroup.isClosed_map_conj hT g
-  have hconn' := Subgroup.isPreconnected_map_conj hconn g
-  have hV' := mt (Submodule.map_eq_bot_iff (e := (Ad (I := I) g).toLinearEquiv)).1 hV
-  -- Both sides are determined by their values on exponentials.
-  have key := (h.eq_rootCharacter_iff hT hconn hV
-    (ψ := fun x ↦ (h.map_conj hB).rootCharacter hT' hconn' hV'
-      ⟨g * x * g⁻¹, Subgroup.mem_map.2 ⟨x, x.property, rfl⟩⟩)).2 fun X ↦ by
-    rw [(h.map_conj hB).rootCharacter_apply_of_lieExp_eq hT' hconn' hV' _
-      (lieSubalgebraOfSubgroupMapConjEquiv T g X), LinearMap.comp_apply, LinearEquiv.coe_coe,
-      LinearEquiv.symm_apply_apply]
-    rw [coe_lieSubalgebraOfSubgroupMapConjEquiv_apply, ← conj_lieExp]
-  exact congrFun key x
+  exact h.rootCharacter_map_apply hT hconn hV _ (h.map_conj hB) _ _ _
+    (fun x ↦ ⟨g * x * g⁻¹, Subgroup.mem_map.2 ⟨x, x.property, rfl⟩⟩)
+    (fun X x hX ↦ by rw [coe_lieSubalgebraOfSubgroupMapConjEquiv_apply, ← conj_lieExp, hX]) x
 
 end TauCeti.IsRootPlane
 
@@ -137,18 +128,10 @@ theorem coroot_map_conj_iff (hB : ∀ X Y, B (Ad (I := I) g X) (Ad (I := I) g Y)
           (α ∘ₗ (lieSubalgebraOfSubgroupMapConjEquiv T g).symm.toLinearMap) X = 0 →
             B (X : LeftInvariantDerivation I G) (lieSubalgebraOfSubgroupMapConjEquiv T g c) = 0) ↔
       α c = 2 ∧ ∀ X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule,
-        α X = 0 → B (X : LeftInvariantDerivation I G) c = 0 := by
-  set e := lieSubalgebraOfSubgroupMapConjEquiv (I := I) T g
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
-  refine and_congr_right fun _ ↦ ⟨fun hc X hX ↦ ?_, fun hc X hX ↦ ?_⟩
-  · have hX' := hc (e X) (by rwa [LinearEquiv.symm_apply_apply])
-    rwa [coe_lieSubalgebraOfSubgroupMapConjEquiv_apply,
-      coe_lieSubalgebraOfSubgroupMapConjEquiv_apply, hB] at hX'
-  · obtain ⟨X, rfl⟩ := e.surjective X
-    rw [LinearEquiv.symm_apply_apply] at hX
+        α X = 0 → B (X : LeftInvariantDerivation I G) c = 0 :=
+  coroot_map_iff _ (fun X Y ↦ by
     rw [coe_lieSubalgebraOfSubgroupMapConjEquiv_apply,
-      coe_lieSubalgebraOfSubgroupMapConjEquiv_apply, hB]
-    exact hc X hX
+      coe_lieSubalgebraOfSubgroupMapConjEquiv_apply, hB]) α c
 
 /-- **Torus conjugation transports integral functionals.** A functional `ℓ` on the Lie algebra of
 `T` takes values in `2πℤ` on the kernel of the exponential exactly when `ℓ ∘ Ad g⁻¹` does on the
@@ -209,25 +192,16 @@ theorem map_conj (hφ : IsRankOneMorphism B (lieSubalgebraOfSubgroup (I := I) T)
     IsRankOneMorphism B
       (lieSubalgebraOfSubgroup (I := I) (T.map (MulAut.conj g).toMonoidHom)).toSubmodule
       (α ∘ₗ (lieSubalgebraOfSubgroupMapConjEquiv T g).symm.toLinearMap) (Ad (I := I) g u)
-      (Ad (I := I) g w) (φ.conj g) := by
-  set e := lieSubalgebraOfSubgroupMapConjEquiv (I := I) T g
+      (Ad (I := I) g w) (φ.conj g) :=
   -- The differential of the conjugate is `Ad g ∘ dφ`.
-  have hL (X) : lieMap (φ.conj g) X = Ad (I := I) g (lieMap φ X) := by
-    rw [φ.lieMap_conj, LieHom.comp_apply, LieEquiv.coe_toLieHom]
-  have hψt : lieMap (φ.conj g) SU2.torusGenerator = e ⟨_, hφ.torusGenerator_mem⟩ := by
-    rw [hL, coe_lieSubalgebraOfSubgroupMapConjEquiv_apply]
-  have hmem := hψt ▸ (e ⟨_, hφ.torusGenerator_mem⟩).property
-  have hc : (⟨_, hmem⟩ : (lieSubalgebraOfSubgroup (I := I)
-      (T.map (MulAut.conj g).toMonoidHom)).toSubmodule) = e ⟨_, hφ.torusGenerator_mem⟩ :=
-    Subtype.ext hψt
-  obtain ⟨h₂, hB'⟩ := (coroot_map_conj_iff hB α ⟨_, hφ.torusGenerator_mem⟩).2
-    ⟨hφ.apply_torusGenerator, hφ.orthogonal_torusGenerator⟩
-  obtain ⟨c, hc₀, h₀, h₁⟩ := hφ.exists_pos_smul
-  refine ⟨fun X Y hXY ↦ hφ.injective_lieMap
-      (EquivLike.injective (Ad (I := I) g) (by simpa only [hL] using hXY)),
-    hmem, hc ▸ h₂, fun H hH ↦ hψt ▸ hB' H hH, c, hc₀, ?_, ?_⟩
-  · rw [hL, h₀, map_smul]
-  · rw [hL, h₁, map_smul]
+  hφ.map (φ.conj g) (Ad (I := I) g).toLinearEquiv.toLinearMap
+    (Ad (I := I) g).toLinearEquiv.injective
+    (fun X ↦ by
+      rw [φ.lieMap_conj, LieHom.comp_apply, LieEquiv.coe_toLieHom, LinearEquiv.coe_coe,
+        LieEquiv.coe_toLinearEquiv]) _
+    (coe_lieSubalgebraOfSubgroupMapConjEquiv_apply T g) fun X Y ↦ by
+      rw [coe_lieSubalgebraOfSubgroupMapConjEquiv_apply,
+        coe_lieSubalgebraOfSubgroupMapConjEquiv_apply, hB]
 
 end TauCeti.IsRankOneMorphism
 

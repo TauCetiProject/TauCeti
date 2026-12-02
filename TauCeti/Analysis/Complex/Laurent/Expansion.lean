@@ -321,7 +321,7 @@ theorem hasSum_circleLaurentCoeff_of_differentiable_on_annulus_off_countable
     rw [hcoeff_r]
   have hcauchy :=
     two_pi_I_inv_smul_circleIntegral_sub_inv_smul_sub_of_differentiable_on_annulus_off_countable
-      hr hs hw hc hd
+      hr.le hs hw hc hd
   rw [smul_sub, sub_eq_add_neg] at hcauchy
   exact hcauchy ▸ hpos.of_nat_of_neg_add_one hneg
 

@@ -74,7 +74,9 @@ In the namespace `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra`:
   `A ⟶ B` that is an epimorphism in positive degrees, with the unit `𝒪_X ⟶ B₀` an epimorphism,
   gives a closed immersion of relative spectra, and
   `IsConeAlgebra.isClosedImmersion_relativeSpec_map_gradedSymmetricAlgebraLift`: a cone is a
-  closed subscheme of its abelian hull.
+  closed subscheme of its abelian hull;
+* `mono_relativeSpec_map_toQuasicoherentAlgebra_map`: in particular, closed subcones are
+  subobjects in the category of schemes over `X`.
 
 ## References
 
@@ -189,6 +191,18 @@ theorem isClosedImmersion_relativeSpec_map_toQuasicoherentAlgebra_map (g : A ⟶
   have := epi_toQuasicoherentAlgebra_map g hg
   rw [relativeSpec_map_left]
   exact CommMon.isClosedImmersion_relativeSpecMap_of_epi (toQuasicoherentAlgebra.map g).hom
+
+/-- **Closed subcones are subobjects.** A morphism `g : A ⟶ B` of graded quasicoherent algebras
+that is an epimorphism in every positive degree, where the unit `𝒪_X ⟶ B₀` is an epimorphism,
+induces a monomorphism `Spec_X (⨁ₙ Bₙ) ⟶ Spec_X (⨁ₙ Aₙ)` of schemes over `X`. -/
+theorem mono_relativeSpec_map_toQuasicoherentAlgebra_map (g : A ⟶ B) [Epi B.obj.toMon.one]
+    (hg : ∀ n, 0 < n → Epi (g.hom.hom.hom n)) :
+    Mono ((MorphismProperty.Over.forget _ _ X).map
+      ((relativeSpec X).map (toQuasicoherentAlgebra.map g).op)) :=
+  have := isClosedImmersion_relativeSpec_map_toQuasicoherentAlgebra_map g hg
+  -- `MorphismProperty.Over.forget` keeps the underlying morphism of schemes, a closed immersion
+  Over.mono_of_mono_left (hk := inferInstanceAs
+    (Mono ((relativeSpec X).map (toQuasicoherentAlgebra.map g).op).left)) _
 
 /-- **A cone is a closed subscheme of its abelian hull.** For a cone algebra `A`, the morphism
 `Spec_X (⨁ₙ Aₙ) ⟶ Spec_X (Sym A₁)` induced by `Sym A₁ ⟶ A` is a closed immersion. -/

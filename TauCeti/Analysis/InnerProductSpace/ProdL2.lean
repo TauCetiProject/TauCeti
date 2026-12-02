@@ -19,7 +19,8 @@ For inner product spaces `E` and `F` over `𝕜` (`[RCLike 𝕜]`), `WithLp.inlL
 `WithLp 2 (E × F)`. These are linear isometries (`WithLp.isometry_inlL2`, `WithLp.isometry_inrL2`)
 of operator norm `1` on nontrivial spaces (`WithLp.norm_inlL2`, `WithLp.norm_inrL2`), and right
 inverses of the coordinate projections, which are therefore surjective (`WithLp.fstL_surjective`,
-`WithLp.sndL_surjective`). When `E` and
+`WithLp.sndL_surjective`), and continuous linear maps on `WithLp 2 (E × F)` agreeing along both
+embeddings are equal (`ContinuousLinearMap.ext_inlL2_inrL2`). When `E` and
 `F` are complete, they are the Hilbert-space adjoints of the coordinate projections
 `WithLp.fstL 2 𝕜 E F` and `WithLp.sndL 2 𝕜 E F` (`WithLp.adjoint_fstL`, `WithLp.adjoint_sndL`,
 `WithLp.adjoint_inlL2`, `WithLp.adjoint_inrL2`). The diagonal embedding `WithLp.diagL2 𝕜 E`,
@@ -82,6 +83,19 @@ theorem sndL_surjective : Function.Surjective (WithLp.sndL 2 𝕜 E F) :=
 @[simp] theorem fstL_comp_inrL2 : (WithLp.fstL 2 𝕜 E F).comp (inrL2 𝕜 E F) = 0 := by ext; simp
 
 @[simp] theorem sndL_comp_inlL2 : (WithLp.sndL 2 𝕜 E F).comp (inlL2 𝕜 E F) = 0 := by ext; simp
+
+variable {𝕜 E F} in
+/-- Two continuous linear maps on `WithLp 2 (E × F)` that agree on both factors, along
+`WithLp.inlL2 𝕜 E F` and `WithLp.inrL2 𝕜 E F`, are equal. -/
+theorem _root_.ContinuousLinearMap.ext_inlL2_inrL2 {γ : Type*} [TopologicalSpace γ]
+    [AddCommMonoid γ] [Module 𝕜 γ] {f g : WithLp 2 (E × F) →L[𝕜] γ}
+    (hl : f ∘L inlL2 𝕜 E F = g ∘L inlL2 𝕜 E F) (hr : f ∘L inrL2 𝕜 E F = g ∘L inrL2 𝕜 E F) :
+    f = g := by
+  ext z
+  have hz : z = inlL2 𝕜 E F z.fst + inrL2 𝕜 E F z.snd :=
+    WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simp))
+  rw [hz, map_add, map_add]
+  exact congr($hl z.fst + $hr z.snd)
 
 /-- `WithLp.inlL2 𝕜 E F` is an isometry. -/
 theorem isometry_inlL2 : Isometry (inlL2 𝕜 E F) :=

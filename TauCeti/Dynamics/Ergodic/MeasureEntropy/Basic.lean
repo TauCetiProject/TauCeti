@@ -29,6 +29,8 @@ of the partitions `T^[-k] a`, `k < n`. At `n = 0` it is the unique empty tuple.
 
 * `TauCeti.orbitLabel_iterateWindow`: the orbit label of `IterateMulAct T` along the window
   `{0, …, n - 1}` is the itinerary, reindexed along `TauCeti.iterateWindowEquivFin T n`.
+* `TauCeti.countablePartitionEntropy_orbitLabel_iterateWindow`: so that orbit label has the same
+  entropy as the itinerary.
 * `TauCeti.measurable_iteratedPartitionLabel`: itineraries of a measurable label under a
   measurable map are measurable.
 * `TauCeti.countablePartitionEntropy_iteratedPartitionLabel_add_le`: for a measure-preserving map
@@ -110,6 +112,18 @@ theorem orbitLabel_iterateWindow (T : X → X) (a : X → ι) (n : ℕ) (x : X) 
       iteratedPartitionLabel T a n x ∘ iterateWindowEquivFin T n := by
   funext ⟨⟨k⟩, hk⟩
   simp [IterateMulAct.mk_smul]
+
+/-- The orbit label of `IterateMulAct T` along `{0, …, n - 1}` has the same entropy as the
+itinerary `iteratedPartitionLabel T a n`. -/
+theorem countablePartitionEntropy_orbitLabel_iterateWindow (μ : Measure X) (T : X → X)
+    (a : X → ι) (n : ℕ) :
+    countablePartitionEntropy μ (orbitLabel (iterateWindow T n) a) =
+      countablePartitionEntropy μ (iteratedPartitionLabel T a n) := by
+  have h : orbitLabel (iterateWindow T n) a =
+      (· ∘ iterateWindowEquivFin T n) ∘ iteratedPartitionLabel T a n :=
+    funext (orbitLabel_iterateWindow T a n)
+  rw [h, countablePartitionEntropy_comp_of_injective _
+    (iterateWindowEquivFin T n).surjective.injective_comp_right]
 
 /-- Itineraries of a measurable label under a measurable map are measurable. -/
 theorem measurable_iteratedPartitionLabel [MeasurableSpace ι] {T : X → X} (hT : Measurable T)

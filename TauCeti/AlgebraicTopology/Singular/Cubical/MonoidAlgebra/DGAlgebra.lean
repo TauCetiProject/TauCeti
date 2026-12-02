@@ -126,6 +126,13 @@ theorem exists_cubicalChainLof_eq {i : ℤ} {x : normalizedCubicalChainAlgebra G
   · obtain rfl : k = n := by omega
     exact ⟨y, rfl⟩
 
+variable {G R} in
+/-- A chain of cohomological degree `-n` is the image of its component of dimension `n`. -/
+theorem cubicalChainLof_apply_self_of_mem {n : ℕ} {x : normalizedCubicalChainAlgebra G R}
+    (hx : x ∈ cubicalChainGrading G R (-(n : ℤ))) : cubicalChainLof G R n (x n) = x := by
+  obtain ⟨y, rfl⟩ := exists_cubicalChainLof_eq hx n (neg_neg _).symm
+  simp [cubicalChainLof]
+
 /-- The decomposition of the algebra of cubical chains along its `ℤ`-grading. -/
 def cubicalChainDecompose :
     normalizedCubicalChainAlgebra G R →+ ⨁ i : ℤ, cubicalChainGrading G R i :=

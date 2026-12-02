@@ -67,6 +67,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   the dual of the Morse homology in degree `i` (`morseCohomologyEquiv_apply`).
 * `finrank_homology_morseCochainComplex`: the Morse cohomology and homology have the same
   dimension in each degree.
+* `isZero_homology_morseCochainComplex_of_finrank_lt`: the Morse cohomology vanishes above the
+  dimension.
 * `morseCochainToNegChain`: a cochain of `f` read as a chain of `-f`.
 * `toDual_domLCongr_morseCochainToNegChain`: in complementary degrees it inverts the
   identification of chains of `-f` with cochains of `f` of `toDual_comp_morseBoundaryAt_neg`.
@@ -178,6 +180,17 @@ theorem finrank_homology_morseCochainComplex (i : ℕ) :
     (LinearEquiv.congrRight ULift.moduleEquiv))).finrank_eq]
   exact Subspace.dual_finrank_eq
 
+/-- The mod-two Morse cohomology vanishes above the dimension of `M`: it is dual to the Morse
+homology, which vanishes there. -/
+theorem isZero_homology_morseCochainComplex_of_finrank_lt {i : ℕ} (hi : finrank ℝ E < i) :
+    IsZero ((h.morseCochainComplex hf).homology i) := by
+  have : Subsingleton ((h.morseComplex hf).homology i ⟶
+      ModuleCat.of (ZMod 2) (ULift.{u} (ZMod 2))) :=
+    ⟨fun _ _ ↦ (h.isZero_homology_morseComplex_of_finrank_lt hf hi).eq_of_src _ _⟩
+  have : Subsingleton ((h.morseCochainComplex hf).homology i) :=
+    (h.morseCohomologyEquiv hf i).toEquiv.subsingleton
+  exact ModuleCat.isZero_of_subsingleton _
+
 /-! ### Cochains as linear forms on all Morse chains -/
 
 /-- **A Morse cochain as a linear form on all Morse chains.** A mod-two Morse cochain of degree `i`
@@ -240,6 +253,16 @@ theorem morseCochainRestriction_hom_apply (n : ℕ)
     ((h.morseCochainRestriction hf n φ).hom c).down = φ (c.mapDomain Subtype.val) := by
   unfold morseCochainRestriction
   rfl
+
+/-- **Restriction undoes extension by zero.** Restricting to the chains of index `i` the extension
+by zero of a cochain `a` of degree `i` gives back `a`. -/
+@[simp]
+theorem morseCochainRestriction_morseCochainExtension (i : ℕ) (a : (h.morseCochainComplex hf).X i) :
+    h.morseCochainRestriction hf i (h.morseCochainExtension hf i a) = a := by
+  refine ModuleCat.hom_ext (LinearMap.ext fun (c : {p : criticalPoints 𝓘(ℝ, E) f //
+    manifoldMorseIndex 𝓘(ℝ, E) f p = i} →₀ ZMod 2) ↦ ULift.ext ?_)
+  rw [morseCochainRestriction_hom_apply, morseCochainExtension_apply,
+    Finsupp.subtypeDomain_mapDomain_subtype]
 
 /-- **Extension by zero and the coboundary.** The extension by zero of the coboundary `δa = a ∘ ∂`
 of a cochain `a` is the extension of `a` composed with the total mod-two Morse boundary. -/

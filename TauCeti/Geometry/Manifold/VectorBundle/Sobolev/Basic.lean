@@ -63,6 +63,8 @@ construction in `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bordered.Basic`.
   weak derivatives; it is injective (`TauCeti.SectionChartData.chartValuesL_injective`).
 * `TauCeti.SectionChartData.componentsL`: the chart-`i` components of a Sobolev section, as
   `W^{k,p}` functions on the image of chart `i`.
+* `TauCeti.SectionChartData.chartFunctionalL`: the scalar reading of a Sobolev section in chart `i`
+  through a model-fibre functional `ℓ`, whose values are `ℓ` applied to the chart data.
 * `TauCeti.SectionChartData.constMapL`: a fibrewise map of sections read in every chart as a
   constant linear map `L` of the model fibre, applied to the Sobolev sections by the matrix of `L`
   (`TauCeti.SectionChartData.chartValueL_constMapL_ae`), which lifts the fibre map on the readings
@@ -107,6 +109,9 @@ construction in `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Bordered.Basic`.
 * `TauCeti.SobolevSection.chartValueL_add_ae_coord`,
   `TauCeti.SobolevSection.chartValueL_smul_ae_coord`: the chart data of a sum or a multiple are the
   coordinates of the sum or the multiple of the sections.
+* `TauCeti.SobolevSection.Represents`: a section represents an element of `W^{k,p}(V)` when its
+  readings are the chart data almost everywhere; `TauCeti.SobolevSection.representative` is a
+  chosen such section.
 * `TauCeti.FiniteBundleAtlas.exists_continuous_coord_eqOn_of_ae_eq`: functions continuous on the
   chart images that agree almost everywhere with the chart expressions of a section are the chart
   expressions of a continuous section.
@@ -644,6 +649,34 @@ def componentsL (i : Fin C.n) :
 theorem componentsL_apply (i : Fin C.n) (w : C.sobolevSections μ p k) :
     C.componentsL μ p k i w = (w : C.SobolevData μ p k) i :=
   (rfl)
+
+/-- The scalar reading of the Sobolev sections in chart `i` through a model-fibre functional
+`ℓ : F →L[ℝ] ℝ`: the combination `∑ j, ℓ (finBasis ℝ F j) • w i j` of the chart-`i` components.
+Its values are `ℓ` applied to the chart data (`TauCeti.SectionChartData.value_chartFunctionalL_ae`).
+-/
+def chartFunctionalL (i : Fin C.n) (ℓ : F →L[ℝ] ℝ) :
+    C.sobolevSections μ p k →L[ℝ] Wkp μ (C.image i) p k :=
+  ∑ j, ℓ (finBasis ℝ F j) • (ContinuousLinearMap.proj j).comp (C.componentsL μ p k i)
+
+@[simp]
+theorem chartFunctionalL_apply (i : Fin C.n) (ℓ : F →L[ℝ] ℝ) (w : C.sobolevSections μ p k) :
+    C.chartFunctionalL μ p k i ℓ w = ∑ j, ℓ (finBasis ℝ F j) • (w : C.SobolevData μ p k) i j := by
+  simp [chartFunctionalL]
+
+/-- Almost everywhere on the image of chart `i`, the scalar reading through `ℓ` is `ℓ` applied to
+the chart data. -/
+theorem value_chartFunctionalL_ae (i : Fin C.n) (ℓ : F →L[ℝ] ℝ) (w : C.sobolevSections μ p k) :
+    Wkp.value k (C.chartFunctionalL μ p k i ℓ w) =ᵐ[μ.restrict (C.image i)]
+      fun y ↦ ℓ (C.chartValueL μ p k i w y) := by
+  rw [chartFunctionalL_apply]
+  filter_upwards [Wkp.value_finsetSum_ae (mu := μ) k Finset.univ
+      (fun j ↦ ℓ (finBasis ℝ F j) • (w : C.SobolevData μ p k) i j),
+    C.chartValueL_apply_ae μ p k i w,
+    ae_all_iff.2 fun j ↦ Wkp.value_smul_ae (mu := μ) k (ℓ (finBasis ℝ F j))
+      ((w : C.SobolevData μ p k) i j)] with y hy hv hsmul
+  rw [hy, hv, map_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [hsmul j, Pi.smul_apply, map_smul, smul_eq_mul, smul_eq_mul, mul_comm]
 
 /-- An element of the Sobolev sections is determined by its chart data. -/
 theorem chartValuesL_injective : Function.Injective (C.chartValuesL μ p k) := fun w w' h ↦
@@ -1406,6 +1439,35 @@ theorem SobolevSection.chartValueL_smul_ae_coord (c : ℝ) {w : SobolevSection A
   (SectionChartData.chartValueL_smul_ae_coord c
     (hs.trans (A.sectionChartData_coord_ae_eq μ i s).symm)).trans
       (A.sectionChartData_coord_ae_eq μ i (c • s))
+
+variable {A μ p k} in
+/-- The section `s` represents `w ∈ W^{k,p}(V)`: in every chart of `A` the chart data of `w` agree
+almost everywhere with the reading `A.coord i s`. -/
+abbrev SobolevSection.Represents (w : SobolevSection A μ p k) (s : ∀ x, V x) : Prop :=
+  ∀ i, A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] A.coord i s
+
+variable {A μ p k} in
+/-- Representatives of two Sobolev sections add to a representative of their sum. -/
+theorem SobolevSection.Represents.add {w w' : SobolevSection A μ p k} {s s' : ∀ x, V x}
+    (hs : w.Represents s) (hs' : w'.Represents s') : (w + w').Represents (s + s') :=
+  fun i ↦ chartValueL_add_ae_coord (hs i) (hs' i)
+
+variable {A μ p k} in
+/-- A scalar multiple of a representative represents the scalar multiple of the section. -/
+theorem SobolevSection.Represents.smul (c : ℝ) {w : SobolevSection A μ p k} {s : ∀ x, V x}
+    (hs : w.Represents s) : (c • w).Represents (c • s) :=
+  fun i ↦ chartValueL_smul_ae_coord c (hs i)
+
+variable {A μ p k} in
+/-- A chosen section representing `w ∈ W^{k,p}(V)`. -/
+def SobolevSection.representative (w : SobolevSection A μ p k) : ∀ x, V x :=
+  (exists_ae_eq_coord w).choose
+
+variable {A μ p k} in
+/-- The chosen representative of `w` represents `w`. -/
+theorem SobolevSection.represents_representative (w : SobolevSection A μ p k) :
+    w.Represents w.representative :=
+  (exists_ae_eq_coord w).choose_spec
 
 end Sobolev
 

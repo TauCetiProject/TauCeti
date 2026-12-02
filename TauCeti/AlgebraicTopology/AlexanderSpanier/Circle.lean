@@ -62,6 +62,8 @@ two rest points.
 * `TauCeti.AlexanderSpanier.angleClass_eq_zero_iff`: `[f] = 0` exactly when `f` has a continuous
   lift to `ℝ`.
 * `TauCeti.AlexanderSpanier.angleClass_id_ne_zero`: the angle class of the circle is nonzero.
+* `TauCeti.AlexanderSpanier.angleClass_ne_zero_of_comp_eq_id`: so is the angle class of every map
+  to the circle with a continuous section.
 * `TauCeti.AlexanderSpanier.nontrivial_cohomology_one_addCircle`: `H¹(ℝ / pℤ; ℝ) ≠ 0`.
 * `TauCeti.AlexanderSpanier.one_le_cupLength_addCircle`: the circle has cup length at least one.
 
@@ -325,6 +327,15 @@ theorem angleClass_id_ne_zero : angleClass R (ContinuousMap.id (AddCircle p)) �
   have h := AddCircle.windingNumber_eq_div (AddCircle.zsmulLoop p 0 1)
     (g.comp (AddCircle.zsmulLoop p 0 1).toContinuousMap) (funext fun t ↦ hg _)
   simp [AddCircle.windingNumber_zsmulLoop] at h
+
+/-- **A map to the circle with a continuous section has nonzero angle class.** If
+`f : X → ℝ / pℤ` has a continuous right inverse `s`, for instance when `f` is a retraction of `X`
+onto an embedded circle, then `[f] ≠ 0` in `H¹(X; ℝ)`: pulling `[f]` back along `s` gives the
+nonzero class of the identity of the circle. -/
+theorem angleClass_ne_zero_of_comp_eq_id {X : Type} [TopologicalSpace X] {f : C(X, AddCircle p)}
+    {s : C(AddCircle p, X)} (h : f.comp s = ContinuousMap.id (AddCircle p)) :
+    angleClass R f ≠ 0 := fun hf ↦ angleClass_id_ne_zero R <| by
+  rw [← h, ← cohomologyMap_angleClass, hf, map_zero]
 
 /-- **The first Alexander–Spanier cohomology of the circle is nonzero**: `H¹(ℝ / pℤ; ℝ) ≠ 0`. -/
 theorem nontrivial_cohomology_one_addCircle : Nontrivial (cohomology R (AddCircle p) ℝ 1) :=

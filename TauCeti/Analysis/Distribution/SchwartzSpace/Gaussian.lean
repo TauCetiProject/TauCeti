@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
@@ -41,6 +42,8 @@ and `TauCeti.Analysis.SpecialFunctions.Gaussian.Basic`.
 * `SchwartzMap.gaussian`: the Gaussian `x ↦ exp (-b ‖x‖²)`, `0 < b.re`, as a Schwartz function.
 * `SchwartzMap.gaussian_apply`, `SchwartzMap.coe_gaussian`, `SchwartzMap.coe_gaussian_ofReal`:
   its values.
+* `SchwartzMap.exists_apply_zero_ne_zero`: every finite-dimensional real normed space carries a
+  complex Schwartz function not vanishing at the origin.
 * `SchwartzMap.norm_gaussian_apply`, `SchwartzMap.norm_gaussian_apply_sq`: its modulus
   `exp (-b.re ‖x‖²)` and squared modulus `exp (-2 b.re ‖x‖²)`.
 * `SchwartzMap.fourierInv_gaussian`: its inverse Fourier transform
@@ -150,6 +153,13 @@ theorem coe_gaussian_ofReal {c : ℝ} (hb : 0 < (c : ℂ).re) :
   rw [gaussian_apply, Complex.ofReal_exp]
   push_cast
   ring_nf
+
+/-- On every finite-dimensional real normed space there is a complex Schwartz function which does
+not vanish at the origin: a Gaussian in the coordinates of `toEuclidean`. -/
+theorem exists_apply_zero_ne_zero (W : Type*) [NormedAddCommGroup W] [NormedSpace ℝ W]
+    [FiniteDimensional ℝ W] : ∃ g : 𝓢(W, ℂ), g 0 ≠ 0 :=
+  ⟨compCLMOfContinuousLinearEquiv ℂ (toEuclidean : W ≃L[ℝ] _)
+    (gaussian (b := Real.pi) (by simpa using Real.pi_pos)), by simp⟩
 
 /-- The inverse Fourier transform of the Schwartz Gaussian `exp (-b ‖ξ‖²)`, `0 < b.re`, on a
 real inner product space of dimension `n` is the Gaussian `(π / b)^(n/2) exp (-π² ‖x‖² / b)`. -/

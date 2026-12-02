@@ -11,7 +11,7 @@ public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Submodule
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.IdealKernel
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Kernel
 
 /-!
 # The ideal sheaf as a sheaf of modules

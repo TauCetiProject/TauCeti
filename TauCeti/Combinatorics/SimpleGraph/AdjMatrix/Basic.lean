@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.Combinatorics.SimpleGraph.Finite
 
 /-!
@@ -13,8 +16,17 @@ import TauCeti.Combinatorics.SimpleGraph.Finite
 
 The adjacency matrix `G.adjMatrix R` and the degree matrix `G.degMatrix R` of a simple graph have
 entries built from `0`, `1` and natural-number casts, so applying a coefficient map entrywise
-gives the same matrix over the target ring. The entries of the square of the adjacency matrix
-count common neighbours, and the row sums of the adjacency matrix of a `d`-regular graph are `d`.
+gives the same matrix over the target ring; in particular an equality of characteristic
+polynomials of adjacency matrices over `ℚ` holds over every commutative ring. The entries of the
+square of the adjacency matrix count common neighbours, and the row sums of the adjacency matrix
+of a `d`-regular graph are `d`.
+
+The minors of the adjacency matrix of small order are read off the graph: along a family
+`f : Fin k → V` of vertices, which need not be injective, the minor of order `2` is `-1` if the
+two vertices are adjacent and `0` otherwise, and that of order `3` is `2` if the three vertices
+are pairwise adjacent and `0` otherwise. Hence the principal minors of order `1` vanish, a
+principal minor of order `2` is `-1` on an edge and `0` otherwise, and one of order `3` is `2` on
+a triangle and `0` otherwise. They give the first coefficients of the characteristic polynomial.
 
 The adjacency, degree and Laplacian matrices are additive over the union `G ⊔ H` of two
 edge-disjoint graphs on one vertex type. Consequently, for `G ≤ H` the Laplacian of the graph
@@ -27,6 +39,12 @@ spectra under adding edges rest on this decomposition.
   and `1` to `1`.
 * `SimpleGraph.degMatrix_map`: the degree matrix is preserved by any additive map sending `1`
   to `1`.
+* `SimpleGraph.charpoly_adjMatrix_eq_of_rat`: two graphs whose rational adjacency matrices have
+  the same characteristic polynomial have this property over every commutative ring.
+* `SimpleGraph.adjMatrix_compl_eq_of_one_sub_one_sub_adjMatrix`: the adjacency matrix of the
+  complement is `J - I - A`, where `J` is the all-ones matrix.
+* `SimpleGraph.sum_filter_adjMatrix_apply`: the sum of row `v` of `A` over the vertices
+  satisfying `p` is the number of neighbours of `v` satisfying `p`.
 * `SimpleGraph.adjMatrix_apply_nonneg`, `SimpleGraph.adjMatrix_apply_pos_iff`: the entries of
   the adjacency matrix are nonnegative, and positive exactly at the edges.
 * `SimpleGraph.adjMatrix_sq_apply`: the `(v, w)` entry of `A²` is the number of common neighbours
@@ -34,6 +52,12 @@ spectra under adding edges rest on this decomposition.
 * `SimpleGraph.IsRegularOfDegree.adjMatrix_mul_of_one`: for a `d`-regular graph, `A J = d J`,
   where `J` is the all-ones matrix; equivalently `(A - d I) J = 0`
   (`SimpleGraph.IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one`).
+* `SimpleGraph.det_submatrix_adjMatrix_fin_two`, `SimpleGraph.det_submatrix_adjMatrix_fin_three`:
+  the minors of the adjacency matrix along a family of two or three vertices.
+* `SimpleGraph.det_submatrix_adjMatrix_of_card_eq_one`,
+  `SimpleGraph.det_submatrix_adjMatrix_of_card_eq_two`,
+  `SimpleGraph.det_submatrix_adjMatrix_of_card_eq_three`: the principal minors of the adjacency
+  matrix of orders `1`, `2` and `3`.
 * `SimpleGraph.adjMatrix_sup_of_disjoint`, `SimpleGraph.degMatrix_sup_of_disjoint`,
   `SimpleGraph.lapMatrix_sup_of_disjoint`: the matrices of the union of two edge-disjoint graphs
   are the sums of their matrices.
@@ -62,6 +86,38 @@ theorem degMatrix_map [AddMonoidWithOne R] [AddMonoidWithOne S] [AddMonoidHomCla
     (G.degMatrix R).map f = G.degMatrix S := by
   ext v w
   simp [degMatrix, diagonal_apply, apply_ite f, map_natCast' f (map_one f)]
+
+variable (R) in
+/-- Two graphs whose adjacency matrices over `ℚ` have the same characteristic polynomial have
+adjacency matrices with the same characteristic polynomial over every commutative ring `R`. -/
+theorem charpoly_adjMatrix_eq_of_rat [Fintype V] [DecidableEq V] {W : Type*} [Fintype W]
+    [DecidableEq W] {H : SimpleGraph W} [DecidableRel H.Adj]
+    (h : (G.adjMatrix ℚ).charpoly = (H.adjMatrix ℚ).charpoly) [CommRing R] :
+    (G.adjMatrix R).charpoly = (H.adjMatrix R).charpoly := by
+  -- both polynomials come from `ℤ[X]`, which injects into `ℚ[X]`
+  have hℤ : (G.adjMatrix ℤ).charpoly = (H.adjMatrix ℤ).charpoly := by
+    refine Polynomial.map_injective (Int.castRingHom ℚ) Int.cast_injective ?_
+    rw [← charpoly_map, ← charpoly_map, adjMatrix_map, adjMatrix_map, h]
+  rw [← adjMatrix_map (G := G) (R := ℤ) (Int.castRingHom R),
+    ← adjMatrix_map (G := H) (R := ℤ) (Int.castRingHom R), charpoly_map, charpoly_map, hℤ]
+
+/-- The adjacency matrix of the complement of `G` is `J - I - A`, where `J` is the all-ones matrix
+and `A` is the adjacency matrix of `G`. -/
+theorem adjMatrix_compl_eq_of_one_sub_one_sub_adjMatrix [DecidableEq V] [AddGroup R] [One R] :
+    Gᶜ.adjMatrix R = of 1 - 1 - G.adjMatrix R := by
+  ext v w
+  by_cases h : v = w
+  · simp [h]
+  · by_cases hG : G.Adj v w <;> simp [h, hG]
+
+open Finset in
+/-- The sum of row `v` of the adjacency matrix over the vertices satisfying `p` is the number of
+neighbours of `v` satisfying `p`. -/
+theorem sum_filter_adjMatrix_apply [Fintype V] [AddCommMonoidWithOne R] (p : V → Prop)
+    [DecidablePred p] (v : V) :
+    ∑ w with p w, G.adjMatrix R v w = (#{w ∈ G.neighborFinset v | p w} : R) := by
+  rw [neighborFinset_eq_filter, filter_filter]
+  simp [sum_boole, filter_filter, and_comm]
 
 /-- The entries of the adjacency matrix are nonnegative in any order in which `0 ≤ 1`. -/
 theorem adjMatrix_apply_nonneg [Zero R] [One R] [Preorder R] [ZeroLEOneClass R] (v w : V) :
@@ -101,6 +157,82 @@ theorem IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one [Fintype V] [Decidab
     {d : ℕ} (hd : G.IsRegularOfDegree d) :
     (G.adjMatrix R - (d : R) • 1) * Matrix.of (fun _ _ ↦ (1 : R)) = 0 := by
   simp [sub_mul, hd.adjMatrix_mul_of_one]
+
+/-! ### Small minors -/
+
+section Minors
+
+open Finset
+
+variable (G) [CommRing R]
+
+/-- The minor of the adjacency matrix along a family of two vertices is `-1` if they are adjacent
+and `0` otherwise. -/
+theorem det_submatrix_adjMatrix_fin_two (f : Fin 2 → V) :
+    ((G.adjMatrix R).submatrix f f).det = if G.Adj (f 0) (f 1) then -1 else 0 := by
+  rw [det_fin_two]
+  simp only [submatrix_apply, adjMatrix_apply, G.irrefl, ite_false, G.adj_comm (f 1) (f 0)]
+  split_ifs <;> simp
+
+/-- The minor of the adjacency matrix along a family of three vertices is `2` if they are
+pairwise adjacent and `0` otherwise. -/
+theorem det_submatrix_adjMatrix_fin_three (f : Fin 3 → V) :
+    ((G.adjMatrix R).submatrix f f).det =
+      if G.Adj (f 0) (f 1) ∧ G.Adj (f 0) (f 2) ∧ G.Adj (f 1) (f 2) then 2 else 0 := by
+  rw [det_fin_three]
+  simp only [submatrix_apply, adjMatrix_apply, G.irrefl, ite_false, G.adj_comm (f 1) (f 0),
+    G.adj_comm (f 2) (f 0), G.adj_comm (f 2) (f 1)]
+  split_ifs <;> simp_all
+  ring
+
+section Principal
+
+variable [DecidableEq V]
+
+/-- Enumerating a set `s` of `k` vertices by `Fin k` turns the principal minor on `s` into a minor
+along a family of `k` vertices, and the statement that `s` is a clique into the pairwise adjacency
+of that family. -/
+private theorem exists_det_submatrix_coe_eq {k : ℕ} {s : Finset V} (hs : #s = k) :
+    ∃ f : Fin k → V,
+      ((G.adjMatrix R).submatrix ((↑) : s → V) (↑)).det = ((G.adjMatrix R).submatrix f f).det ∧
+        (G.IsClique (s : Set V) ↔ Pairwise fun i j ↦ G.Adj (f i) (f j)) := by
+  let e : Fin k ≃ s := (Fintype.equivFinOfCardEq (by simpa using hs)).symm
+  refine ⟨Subtype.val ∘ e, (det_submatrix_equiv_self e _).symm, ?_⟩
+  rw [← G.isClique_range_iff_pairwise (Subtype.val_injective.comp e.injective), Set.range_comp,
+    e.range_eq_univ, Set.image_univ, Subtype.range_coe]
+
+/-- The principal minors of order `1` of the adjacency matrix vanish. -/
+theorem det_submatrix_adjMatrix_of_card_eq_one {s : Finset V} (hs : #s = 1) :
+    ((G.adjMatrix R).submatrix ((↑) : s → V) (↑)).det = 0 := by
+  obtain ⟨f, hdet, -⟩ := G.exists_det_submatrix_coe_eq (R := R) hs
+  simp [hdet]
+
+/-- A principal minor of order `2` of the adjacency matrix is `-1` on an edge and `0` otherwise. -/
+theorem det_submatrix_adjMatrix_of_card_eq_two {s : Finset V} (hs : #s = 2) :
+    ((G.adjMatrix R).submatrix ((↑) : s → V) (↑)).det =
+      if G.IsClique (s : Set V) then -1 else 0 := by
+  obtain ⟨f, hdet, hcl⟩ := G.exists_det_submatrix_coe_eq (R := R) hs
+  rw [hdet, det_submatrix_adjMatrix_fin_two]
+  refine if_congr ?_ rfl rfl
+  rw [hcl]
+  simp [pairwise_fin_succ_iff, Fin.forall_fin_succ, G.adj_comm (f 1) (f 0)]
+
+/-- A principal minor of order `3` of the adjacency matrix is `2` on a triangle and `0`
+otherwise. -/
+theorem det_submatrix_adjMatrix_of_card_eq_three {s : Finset V} (hs : #s = 3) :
+    ((G.adjMatrix R).submatrix ((↑) : s → V) (↑)).det =
+      if G.IsClique (s : Set V) then 2 else 0 := by
+  obtain ⟨f, hdet, hcl⟩ := G.exists_det_submatrix_coe_eq (R := R) hs
+  rw [hdet, det_submatrix_adjMatrix_fin_three]
+  refine if_congr ?_ rfl rfl
+  rw [hcl]
+  simp [pairwise_fin_succ_iff, Fin.forall_fin_succ, G.adj_comm (f 1) (f 0),
+    G.adj_comm (f 2) (f 0), G.adj_comm (f 2) (f 1)]
+  tauto
+
+end Principal
+
+end Minors
 
 /-! ### Edge-disjoint unions -/
 

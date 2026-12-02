@@ -80,49 +80,27 @@ private theorem _root_.OrthonormalBasis.exists_open_riemannian_area_comparison {
       AEMeasurable N μHE[d] ∧
       (∫⁻ y, N y ∂μHE[d]) ≤ (r : ℝ≥0∞) ^ (d + d) * (∫⁻ x in s, J x) ∧
       (∫⁻ x in s, J x) ≤ (r : ℝ≥0∞) ^ (d + d) * (∫⁻ y, N y ∂μHE[d]) := by
-  let T := trivializationAt E (TangentSpace I) p
-  have hpT : p ∈ T.baseSet := FiberBundle.mem_baseSet_trivializationAt' p
-  let A := (T.continuousLinearEquivAt ℝ p hpT).symm
-  let j : M → TangentSpace I p := A ∘ extChartAt I p
-  let i : TangentSpace I p → M := (extChartAt I p).symm ∘ A.symm
-  have hAeq : A.toContinuousLinearMap = T.symmL ℝ p :=
-    Trivialization.symm_continuousLinearEquivAt_eq' T hpT
-  obtain ⟨U₁, hU₁, hp₁, h₁⟩ :=
-    Manifold.exists_open_lipschitzOnWith_extChartAt_tangentSpace (I := I) p hr
-  obtain ⟨U₂, hU₂, hp₂, h₂⟩ :=
-    Manifold.exists_open_edist_le_mul_edist_extChartAt_tangentSpace (I := I) p hr
+  obtain ⟨U₁, hU₁, hp₁, -, hj, i, hij, hi⟩ :=
+    Manifold.exists_open_lipschitzOnWith_extChartAt_tangentSpace_and_leftInvOn (I := I) p hr
   have hrReal : (1 : ℝ) < r := hr
   obtain ⟨U₃, hU₃, hp₃, h₃⟩ :=
     b.exists_open_riemannianJacobian_le_mul_normDet_extChartAt_tangentSpace
       (I := I) p hrReal
-  let U := U₁ ∩ U₂ ∩ U₃ ∩ (extChartAt I p).source
-  have hU : IsOpen U := ((hU₁.inter hU₂).inter hU₃).inter (isOpen_extChartAt_source p)
-  have hpU : p ∈ U := ⟨⟨⟨hp₁, hp₂⟩, hp₃⟩, by simp⟩
-  have hU₁' : U ⊆ U₁ := fun _ h ↦ h.1.1.1
-  have hj : LipschitzOnWith r j U := by
-    simpa only [j, ← ContinuousLinearEquiv.coe_coe A, hAeq, T, Function.comp_def] using
-      h₁.mono hU₁'
-  have hij : LeftInvOn i j U := by
-    intro y hy
-    simp only [i, j, Function.comp_apply, ContinuousLinearEquiv.symm_apply_apply]
-    exact (extChartAt I p).left_inv hy.2
-  have hi : LipschitzOnWith r i (j '' U) := by
-    rintro _ ⟨y, hy, rfl⟩ _ ⟨z, hz, rfl⟩
-    rw [hij hy, hij hz]
-    simpa only [j, ← ContinuousLinearEquiv.coe_coe A, hAeq, T, Function.comp_def] using
-      h₂ y hy.1.1.2 z hz.1.1.2
+  let U := U₁ ∩ U₃
+  have hU : IsOpen U := hU₁.inter hU₃
+  have hpU : p ∈ U := ⟨hp₁, hp₃⟩
   refine ⟨U, hU, hpU, fun f O s K w hO hs hsO hfU hf hw ↦ ?_⟩
   let _ : MeasurableSpace (TangentSpace I p) := borel _
   let _ : BorelSpace (TangentSpace I p) := ⟨rfl⟩
   refine hf.lintegral_tsum_fiber_comparison_of_biLipschitz hO hs hsO
-    hU.measurableSet.nullMeasurableSet hfU hj hi hij hw ((ae_restrict_mem₀ hs).mono fun x hx ↦ ?_)
+    hU.measurableSet.nullMeasurableSet hfU (hj.mono inter_subset_left)
+    (hi.mono (image_mono inter_subset_left)) (hij.mono inter_subset_left) hw
+    ((ae_restrict_mem₀ hs).mono fun x hx ↦ ?_)
   have hfc := (hf.continuousOn x (hsO hx)).continuousAt (hO.mem_nhds (hsO hx))
-  obtain ⟨h₄, h₅⟩ := h₃ f x hfc (hfU (hsO hx)).1.2
+  obtain ⟨h₄, h₅⟩ := h₃ f x hfc (hfU (hsO hx)).2
   have hE : ENNReal.ofReal ((r : ℝ) ^ Module.finrank ℝ F) = (r : ℝ≥0∞) ^ Module.finrank ℝ F := by
     rw [ENNReal.ofReal_pow (NNReal.coe_nonneg _), ENNReal.ofReal_coe_nnreal]
-  have hdeq : fderiv ℝ (j ∘ f) x = fderiv ℝ (T.symmL ℝ p ∘ extChartAt I p ∘ f) x := by
-    simp only [j, ← ContinuousLinearEquiv.coe_coe A, hAeq, Function.comp_def]
-  rw [hdeq, ← hE, ← ENNReal.ofReal_mul (pow_nonneg (NNReal.coe_nonneg r) _),
+  rw [← hE, ← ENNReal.ofReal_mul (pow_nonneg (NNReal.coe_nonneg r) _),
     ← ENNReal.ofReal_mul (pow_nonneg (NNReal.coe_nonneg r) _)]
   exact ⟨ENNReal.ofReal_le_ofReal h₄, ENNReal.ofReal_le_ofReal h₅⟩
 

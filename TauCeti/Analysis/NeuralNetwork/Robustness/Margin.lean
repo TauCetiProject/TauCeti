@@ -13,7 +13,8 @@ public import TauCeti.Analysis.InnerProductSpace.PiL2
 A classifier with class index type `ι` on a set `X` is a map `f : X → ι → ℝ` of logits. It
 predicts the class `i` at `x` when `f x j < f x i` for every `j ≠ i`. A certificate on a set `S`
 says that `f` predicts `i` at every point of `S`. When `S` is a ball about `x`, `f` predicts `i`
-at each point at distance less than the radius from `x`.
+at each point at distance less than the radius from `x`. The certified radius of `f` at `x` is the
+supremum of the radii of such balls.
 
 A Lipschitz bound on the logits gives such a certificate. The gap `f y i - f y j` moves by at
 most `√2 L dist x y` when `f` is `L`-Lipschitz into `EuclideanSpace ℝ ι`, so a margin `m` at `x`
@@ -32,6 +33,11 @@ The coordinate bounds behind the constants `√2` and `2` are
   prediction at the centre.
 * `TauCeti.CertifiedOn.comp_ofLp`: a certificate on a sup-norm ball gives one on the `ℓᵖ` ball of
   the same radius.
+* `TauCeti.certifiedRadius f x i`: the supremum in `ℝ≥0∞` of the radii of the open balls about
+  `x` on which `f` is certified with class `i`.
+* `TauCeti.certifiedOn_ball_iff_le_certifiedRadius`: a ball is certified exactly when its radius
+  is at most the certified radius; `TauCeti.certifiedRadius_eq_top_iff` and
+  `TauCeti.certifiedRadius_eq_zero` treat the two extreme values.
 * `TauCeti.certifiedOn_ball_of_lipschitzWith_gap`: the certificate from one Lipschitz constant
   for each gap.
 * `TauCeti.certifiedOn_ball_of_lipschitzWith`: the certificate from one Lipschitz constant of
@@ -125,6 +131,48 @@ theorem CertifiedOn.comp_ofLp {p : ℝ≥0∞} [Fact (1 ≤ p)] {η : Type*} [Fi
   fun _ hy => h _ (PiLp.ball_subset_preimage_ofLp_ball x r hy)
 
 end CertifiedOn
+
+section CertifiedRadius
+
+variable {X ι : Type*} [PseudoMetricSpace X] {f : X → ι → ℝ} {x : X} {i : ι}
+
+/-- The certified radius of `f` at `x` with class `i`: the supremum in `ℝ≥0∞` of the radii
+`r : ℝ≥0` such that `f` is certified on the open ball of radius `r` about `x` with class `i`. -/
+noncomputable def certifiedRadius (f : X → ι → ℝ) (x : X) (i : ι) : ℝ≥0∞ :=
+  ⨆ (r : ℝ≥0) (_ : CertifiedOn f (ball x r) i), (r : ℝ≥0∞)
+
+/-- `f` is certified on the open ball of radius `r` about `x` exactly when `r` is at most the
+certified radius. In particular the supremum defining `certifiedRadius` is attained whenever it
+is finite. -/
+theorem certifiedOn_ball_iff_le_certifiedRadius {r : ℝ≥0} :
+    CertifiedOn f (ball x r) i ↔ (r : ℝ≥0∞) ≤ certifiedRadius f x i := by
+  refine ⟨fun h ↦ le_iSup₂ (f := fun (r : ℝ≥0) (_ : CertifiedOn f (ball x r) i) ↦ (r : ℝ≥0∞))
+    r h, fun h y hy ↦ ?_⟩
+  -- `y` lies in a certified ball whose radius exceeds `dist y x`.
+  have hlt : (nndist y x : ℝ≥0∞) < certifiedRadius f x i :=
+    lt_of_lt_of_le (by exact_mod_cast mem_ball.1 hy) h
+  obtain ⟨r', hr'⟩ := lt_iSup_iff.1 hlt
+  obtain ⟨hcert, hr'⟩ := lt_iSup_iff.1 hr'
+  exact hcert y (mem_ball.2 (by exact_mod_cast hr'))
+
+/-- The certified radius is `⊤` exactly when `f` is certified on the whole space. -/
+theorem certifiedRadius_eq_top_iff : certifiedRadius f x i = ⊤ ↔ CertifiedOn f univ i := by
+  refine ⟨fun h y _ ↦ ?_, fun h ↦ ?_⟩
+  · refine (certifiedOn_ball_iff_le_certifiedRadius (r := nndist y x + 1).2 (h ▸ le_top)) y
+      (mem_ball.2 ?_)
+    simp [← coe_nndist]
+  · refine eq_top_iff.2 (ENNReal.le_of_forall_nnreal_lt fun r _ ↦ ?_)
+    exact certifiedOn_ball_iff_le_certifiedRadius.1 (h.mono (subset_univ _))
+
+/-- If `f` does not predict `i` at `x`, the certified radius is `0`. -/
+theorem certifiedRadius_eq_zero {j : ι} (hj : j ≠ i) (hji : f x i ≤ f x j) :
+    certifiedRadius f x i = 0 := by
+  by_contra h
+  obtain ⟨r, hr, hlt⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 (pos_iff_ne_zero.2 h)
+  exact (((certifiedOn_ball_iff_le_certifiedRadius.2 hlt.le).lt_of_ball
+    (by exact_mod_cast hr) hj).not_ge hji)
+
+end CertifiedRadius
 
 section Margin
 

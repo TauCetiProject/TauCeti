@@ -30,9 +30,10 @@ symmetrizer of a one-column shape consumes.
 Finally, it describes images of exterior powers under induced maps: inside the exterior algebra,
 the image of `⋀ⁿ M` under `f` is the `n`th power of the degree-one image of `f`, and over a field an
 injective map embeds `⋀ⁿ V` with its binomial dimension, with no finiteness assumption since a
-positive exterior power of an infinite-dimensional space is infinite-dimensional. Over a field, an
-exterior product with more factors in a finite-dimensional subspace than its dimension vanishes,
-and moving the remaining factors by vectors of that subspace does not change the product.
+positive exterior power of an infinite-dimensional space is infinite-dimensional. Over a domain,
+when the exterior power is torsion-free (for instance over a field), an exterior product with more
+factors in a finitely generated submodule than its rank vanishes, and moving the remaining factors
+by vectors of that submodule does not change the product.
 
 ## Main definitions
 
@@ -58,8 +59,8 @@ and moving the remaining factors by vectors of that subspace does not change the
   target have a nonzero exterior product.
 * `exteriorPower.ιMulti_append_subtype_ne_zero`: linearly independent families in two disjoint
   subspaces have a nonzero joint exterior product.
-* `exteriorPower.toTensorPower_injective_of_free`: antisymmetrization is injective for free
-  modules in every characteristic, without factorial invertibility.
+* `exteriorPower.toTensorPower_injective_of_projective`: antisymmetrization is injective for
+  projective modules in every characteristic, without factorial invertibility.
 * `exteriorPower.range_toTensorPower`: the image of the antisymmetrization is the image of the
   antisymmetrization operator on the tensor power.
 * `exteriorPower.map_apply_ιMulti_two`, `exteriorPower.map_apply_map_of_comp_eq` and
@@ -72,10 +73,12 @@ and moving the remaining factors by vectors of that subspace does not change the
   `c ^ n` times the map induced by `f`.
 * `exteriorPower.ofEq_ιMulti`: the identification of exterior powers of equal degree renumbers the
   factors of an exterior product.
-* `Submodule.ιMulti_eq_zero_of_finrank_lt`: an exterior product vanishes when more of its factors
-  than the dimension of a finite-dimensional subspace lie in that subspace.
-* `Submodule.ιMulti_eq_of_sub_mem`: an exterior product with at least `dim P` factors in a
-  subspace `P` is unchanged when its other factors are moved by vectors of `P`.
+* `Submodule.ιMulti_eq_zero_of_finrank_lt`: in a torsion-free exterior power over a domain, an
+  exterior product vanishes when more of its factors than the rank of a finitely generated
+  submodule lie in that submodule.
+* `Submodule.ιMulti_eq_of_sub_mem`: in a torsion-free exterior power over a domain, an exterior
+  product with at least `rank P` factors in a finitely generated submodule `P` is unchanged when
+  its other factors are moved by vectors of `P`.
 * `exteriorPower.toTensorPower_comp_map` and `exteriorPower.map_comp_fromTensorPower`: the
   antisymmetrization and the canonical surjection are natural in the module.
 * `TauCeti.ExteriorAlgebra.ιMulti_comp_cast`: an exterior product in the exterior algebra is
@@ -102,6 +105,8 @@ and moving the remaining factors by vectors of that subspace does not change the
   `v ↦ m ∧ v` with values in degree `n + 1`; it squares to zero
   (`TauCeti.ExteriorAlgebra.wedgeLeft_comp_wedgeLeft`), and
   `TauCeti.ExteriorAlgebra.wedgeLeftₗ` is exterior multiplication as a bilinear map.
+* `TauCeti.ExteriorAlgebra.ι_mul_ι_mem_exteriorPower_two`: a product of two vectors lies in
+  `⋀² M`.
 * `ExteriorAlgebra.ι_mul_ιMulti`: prepending a vector to a pure wedge in `ExteriorAlgebra R M`.
 * `ExteriorAlgebra.basis_mem_exteriorPower`: every wedge-basis element `b.ExteriorAlgebra S`
   lies in `⋀[R]^S.card M`.
@@ -168,35 +173,6 @@ theorem eq_zero_of_finrank_lt (d : ℕ) (h : Module.finrank R M < d) (x : ⋀[R]
   exact Subsingleton.elim x 0
 
 end Vanishing
-
-/-! ### Antisymmetrization of free modules -/
-
-section Free
-
-variable [CommRing R] [AddCommGroup M] [Module R M]
-
-/-- Pairing with a pure exterior product of linear forms factors through the
-antisymmetrization into the tensor power. -/
-theorem pairingDual_ιMulti_apply {n : ℕ} (g : Fin n → Module.Dual R M) (x : ⋀[R]^n M) :
-    pairingDual R M n (ιMulti R n g) x =
-      TensorPower.multilinearMapToDual R M n g (toTensorPower R M n x) := by
-  simp [pairingDual, alternatingMapToDual]
-
-/-- Antisymmetrization embeds every exterior power of a free module into its tensor power,
-over any commutative ring, without requiring the factorial to be invertible. -/
-theorem toTensorPower_injective_of_free [Module.Free R M] {n : ℕ} :
-    Function.Injective (toTensorPower R M n) := by
-  classical
-  let : LinearOrder (Module.Free.ChooseBasisIndex R M) := linearOrderOfSTO WellOrderingRel
-  let b := Module.Free.chooseBasis R M
-  -- Each exterior-basis coordinate factors through antisymmetrization.
-  intro x y h
-  apply (b.exteriorPower n).repr.injective
-  ext s
-  rw [basis_repr_apply, basis_repr_apply]
-  simp only [ιMultiDual, ιMulti_family, pairingDual_ιMulti_apply, h]
-
-end Free
 
 /-! ### Projectivity -/
 
@@ -307,6 +283,41 @@ theorem range_toTensorPower :
     LinearMap.range_eq_top.mpr (fromTensorPower_surjective n), Submodule.map_top]
 
 end FromTensorPower
+
+/-! ### Antisymmetrization of projective modules -/
+
+section Antisymmetrization
+
+variable [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- Pairing with a pure exterior product of linear forms factors through the
+antisymmetrization into the tensor power. -/
+theorem pairingDual_ιMulti_apply {n : ℕ} (g : Fin n → Module.Dual R M) (x : ⋀[R]^n M) :
+    pairingDual R M n (ιMulti R n g) x =
+      TensorPower.multilinearMapToDual R M n g (toTensorPower R M n x) := by
+  simp [pairingDual, alternatingMapToDual]
+
+/-- Antisymmetrization embeds every exterior power of a projective module into its tensor power,
+over any commutative ring, without requiring the factorial to be invertible. -/
+theorem toTensorPower_injective_of_projective [Module.Projective R M] {n : ℕ} :
+    Function.Injective (toTensorPower R M n) := by
+  classical
+  -- For the free module `M →₀ R`, each exterior-basis coordinate factors through
+  -- antisymmetrization.
+  have hfree : Function.Injective (toTensorPower R (M →₀ R) n) := by
+    let : LinearOrder M := linearOrderOfSTO WellOrderingRel
+    intro x y h
+    apply ((Finsupp.basisSingleOne (R := R) (ι := M)).exteriorPower n).repr.injective
+    ext s
+    rw [basis_repr_apply, basis_repr_apply]
+    simp only [ιMultiDual, ιMulti_family, pairingDual_ιMulti_apply, h]
+  -- `M` is a retract of `M →₀ R`, and antisymmetrization is natural.
+  obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective R M›
+  have hnat := LinearMap.congr_fun (toTensorPower_comp_map n s)
+  simp only [LinearMap.comp_apply] at hnat
+  exact fun x y h ↦ map_injective (n := n) _ hs (hfree (by rw [hnat, hnat, h]))
+
+end Antisymmetrization
 
 /-! ### Exterior products of `n` vectors in degree `n` -/
 
@@ -533,33 +544,36 @@ end LinearEquiv
 
 
 
-/-! ### Exterior products with factors in a subspace -/
+/-! ### Exterior products with factors in a submodule -/
 
 namespace Submodule
 
-variable {K : Type*} [Field K] {V : Type*} [AddCommGroup V] [Module K V]
+variable [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M]
 
-/-- An exterior product vanishes as soon as more of its factors than the dimension of a
-finite-dimensional subspace lie in that subspace. -/
-theorem ιMulti_eq_zero_of_finrank_lt {n : ℕ} {x : Fin n → V} (P : Submodule K V)
-    [FiniteDimensional K P] (s : Finset (Fin n)) (hs : Module.finrank K P < s.card)
-    (hx : ∀ i ∈ s, x i ∈ P) : exteriorPower.ιMulti K n x = 0 := by
-  refine (exteriorPower.ιMulti K n).map_linearDependent x fun hli ↦ hs.not_ge ?_
-  have hli' : LinearIndependent K (fun i : s ↦ (⟨x i, hx i i.property⟩ : P)) :=
+/-- An exterior product vanishes as soon as more of its factors than the rank of a finitely
+generated submodule lie in that submodule, provided the exterior power is torsion-free, as it is
+over a field or for a free module over a domain. -/
+theorem ιMulti_eq_zero_of_finrank_lt {n : ℕ} [Module.IsTorsionFree R (⋀[R]^n M)]
+    {x : Fin n → M} (P : Submodule R M) [Module.Finite R P] (s : Finset (Fin n))
+    (hs : Module.finrank R P < s.card) (hx : ∀ i ∈ s, x i ∈ P) :
+    exteriorPower.ιMulti R n x = 0 := by
+  refine (exteriorPower.ιMulti R n).map_linearDependent x fun hli ↦ hs.not_ge ?_
+  have hli' : LinearIndependent R (fun i : s ↦ (⟨x i, hx i i.property⟩ : P)) :=
     LinearIndependent.of_comp P.subtype (hli.comp _ Subtype.val_injective)
   simpa using hli'.fintype_card_le_finrank
 
-/-- Let `P` be a finite-dimensional subspace and `s` a set of at least `dim P` indices at which
-the factors of an exterior product lie in `P`. Then moving the factors at the other indices by
-vectors of `P` does not change the product. -/
-theorem ιMulti_eq_of_sub_mem {n : ℕ} {x x' : Fin n → V} (P : Submodule K V)
-    [FiniteDimensional K P] (s : Finset (Fin n)) (hs : Module.finrank K P ≤ s.card)
-    (hx : ∀ i ∈ s, x i ∈ P) (heq : ∀ i ∈ s, x' i = x i) (hsub : ∀ i ∉ s, x i - x' i ∈ P) :
-    exteriorPower.ιMulti K n x = exteriorPower.ιMulti K n x' := by
+/-- Let `P` be a finitely generated submodule and `s` a set of at least `rank P` indices at which
+the factors of an exterior product lie in `P`, where the exterior power is torsion-free. Then
+moving the factors at the other indices by vectors of `P` does not change the product. -/
+theorem ιMulti_eq_of_sub_mem {n : ℕ} [Module.IsTorsionFree R (⋀[R]^n M)] {x x' : Fin n → M}
+    (P : Submodule R M) [Module.Finite R P] (s : Finset (Fin n))
+    (hs : Module.finrank R P ≤ s.card) (hx : ∀ i ∈ s, x i ∈ P) (heq : ∀ i ∈ s, x' i = x i)
+    (hsub : ∀ i ∉ s, x i - x' i ∈ P) :
+    exteriorPower.ιMulti R n x = exteriorPower.ιMulti R n x' := by
   classical
   -- Replace the factors of `x` by those of `x'` one index at a time.
   suffices ∀ t : Finset (Fin n),
-      exteriorPower.ιMulti K n (t.piecewise x' x) = exteriorPower.ιMulti K n x by
+      exteriorPower.ιMulti R n (t.piecewise x' x) = exteriorPower.ιMulti R n x by
     simpa using (this Finset.univ).symm
   intro t
   induction t using Finset.induction_on with
@@ -571,7 +585,7 @@ theorem ιMulti_eq_of_sub_mem {n : ℕ} {x x' : Fin n → V} (P : Submodule K V)
     by_cases hjs : j ∈ s
     · rw [heq j hjs, ← hyj, Function.update_eq_self]
     -- The factors at `s` and the factor `x j - x' j` at `j` are `card s + 1` vectors of `P`.
-    have hzero : exteriorPower.ιMulti K n (Function.update y j (x j - x' j)) = 0 := by
+    have hzero : exteriorPower.ιMulti R n (Function.update y j (x j - x' j)) = 0 := by
       refine P.ιMulti_eq_zero_of_finrank_lt (insert j s) ?_ fun i hi ↦ ?_
       · rw [Finset.card_insert_of_notMem hjs]
         omega
@@ -729,6 +743,11 @@ theorem ι_mul_mem_exteriorPower (m : M) {n : ℕ} {x : _root_.ExteriorAlgebra R
     _root_.ExteriorAlgebra.ι R m * x ∈ ⋀[R]^(n + 1) M := by
   rw [_root_.ExteriorAlgebra.exteriorPower, pow_succ']
   exact Submodule.mul_mem_mul (LinearMap.mem_range_self _ m) hx
+
+/-- The product `ι m₁ ι m₂` of two vectors lies in the second exterior power. -/
+theorem ι_mul_ι_mem_exteriorPower_two (m₁ m₂ : M) :
+    _root_.ExteriorAlgebra.ι R m₁ * _root_.ExteriorAlgebra.ι R m₂ ∈ ⋀[R]^2 M :=
+  ι_mul_mem_exteriorPower m₁ (ι_mem_exteriorPower_one m₂)
 
 /-- Every basis element `b.ExteriorAlgebra S` of `ExteriorAlgebra R M` lies in the homogeneous
 exterior power `⋀[R]^S.card M` of degree `S.card`. -/

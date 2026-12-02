@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.AdeleRing
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
-public import TauCeti.NumberTheory.NumberField.AddChar
+public import TauCeti.NumberTheory.NumberField.AddChar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.AddChar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
@@ -61,7 +61,8 @@ complex embeddings above `w` identifies `K_w` with `ℂ`.
   `exp (2πi q)` with `q ∈ ℚ`.
 * `TauCeti.GlobalNumberFields.finiteAdeleAddChar_finiteAdeleEquiv`: `ψ_f` is invariant under
   transport along isomorphisms of number fields.
-* `TauCeti.GlobalNumberFields.continuous_finiteAdeleAddChar`: `ψ_f` is continuous.
+* `TauCeti.GlobalNumberFields.continuous_finiteAdeleAddChar`: `ψ_f` is continuous, and so is the
+  pairing `(x, y) ↦ ψ_f (x y)` (`TauCeti.GlobalNumberFields.continuous_finiteAdeleAddChar_mul`).
 * `TauCeti.GlobalNumberFields.forall_finiteAdeleAddChar_mul_eq_one_iff`: the annihilator of `Ô`
   under `(z, u) ↦ ψ_f (z u)` is the finite adelic ideal of the inverse different.
 * `TauCeti.GlobalNumberFields.infiniteAdeleTrace_algebraMap`: on `K` the trace of the infinite
@@ -172,6 +173,13 @@ theorem isLocallyConstant_finiteAdeleAddChar : IsLocallyConstant (finiteAdeleAdd
 @[continuity, fun_prop]
 theorem continuous_finiteAdeleAddChar : Continuous (finiteAdeleAddChar K) :=
   isLocallyConstant_finiteAdeleAddChar.continuous
+
+/-- The pairing `(x, y) ↦ ψ_f (x y)` is continuous. -/
+theorem continuous_finiteAdeleAddChar_mul :
+    Continuous fun p : FiniteAdeleRing (𝓞 K) K × FiniteAdeleRing (𝓞 K) K ↦
+      finiteAdeleAddChar K (LinearMap.mul (FiniteAdeleRing (𝓞 K) K) (FiniteAdeleRing (𝓞 K) K)
+        p.1 p.2) :=
+  continuous_finiteAdeleAddChar.comp continuous_mul
 
 /-- **The annihilator of the integral finite adeles under `ψ_f`.** A finite adele `z` satisfies
 `ψ_f (z u) = 1` for every integral finite adele `u` exactly when `z` lies in the finite adelic

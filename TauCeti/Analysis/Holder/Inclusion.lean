@@ -12,8 +12,8 @@ import TauCeti.Algebra.Order.Ring.MaxOneMul
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Topology.MetricSpace.Bounded
 import TauCeti.Topology.MetricSpace.Holder
+import TauCeti.Topology.ContinuousMap.Bounded.ArzelaAscoli
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
-import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
 import Mathlib.Topology.MetricSpace.Equicontinuity
 
 /-!
@@ -37,12 +37,14 @@ bounded of diameter `D`. Likewise for the bounded `C^{k,α}` maps on the whole s
 include into the space of one order less: for `α ≤ 1` the `k`-th derivative of a bounded
 `C^{k+1,α}` map is bounded with bounded derivative, hence `α`-Hölder.
 
-For `β < α`, compact `X` and a proper codomain `Y` the inclusion `C^{0,α}(X) → C^{0,β}(X)` is a
-compact operator. A bounded set of `C^{0,α}(X, Y)` is uniformly bounded and equicontinuous. Since
-`Y` is proper, uniform boundedness puts the values at each point in a compact ball of `Y`, which is
-the pointwise relative compactness needed by the Arzelà–Ascoli theorem, so the set is totally
-bounded for the supremum norm. For an infinite-dimensional codomain both this and the compactness
-of the inclusion fail. The interpolation inequality
+For `β < α`, totally bounded `X` and a proper codomain `Y` the inclusion
+`C^{0,α}(X) → C^{0,β}(X)` is a compact operator; this covers compact `X`, and also bounded open
+sets of a finite-dimensional space, which are not compact. A bounded set of `C^{0,α}(X, Y)` is
+uniformly bounded and uniformly equicontinuous, with the common modulus `t ↦ C t^α`. Since `Y` is
+proper, uniform boundedness puts the values in a compact ball of `Y`, and the Arzelà–Ascoli
+theorem on a totally bounded space (`TauCeti.totallyBounded_of_uniformEquicontinuous`) shows that
+the set is totally bounded for the supremum norm. For an infinite-dimensional codomain both this
+and the compactness of the inclusion fail. The interpolation inequality
 
 `[f]_β ≤ [f]_α^(β/α) (2 ‖f‖_∞)^(1 - β/α)`
 
@@ -68,8 +70,9 @@ the identity of an infinite-dimensional Banach space is never compact.
   `C^{j,α}` map for every `j ≤ k`.
 * `TauCeti.HolderSpace.nnHolderNorm_le_interpolate`: the interpolation inequality for the Hölder
   seminorms.
-* `TauCeti.HolderSpace.isCompactOperator_inclusionL`: the inclusion is compact for `β < α` on a
-  compact space with proper codomain.
+* `TauCeti.HolderSpace.isCompactOperator_inclusionL_of_totallyBounded`: the inclusion is compact
+  for `β < α` on a totally bounded space with proper codomain, and
+  `TauCeti.HolderSpace.isCompactOperator_inclusionL` on a compact space.
 
 ## References
 
@@ -231,9 +234,32 @@ private theorem norm_inclusionL_le_of_norm_le_two (hβα : β ≤ α) (hα : α 
   rw [coe_toBoundedContinuousFunction]
   nlinarith [mul_le_mul_of_nonneg_right hA hB]
 
-/-- **Compactness of the Hölder inclusion.** On a compact space, with values in a proper space,
-the inclusion `C^{0,α}(X) → C^{0,β}(X)` is a compact operator for every `β < α`. -/
-theorem isCompactOperator_inclusionL [CompactSpace X] [ProperSpace Y] (hβα : β < α) :
+/-- On a totally bounded space, with values in a proper space and for `α ≠ 0`, the closed unit
+ball of `C^{0,α}(X, Y)` is totally bounded for the supremum norm: by Arzelà–Ascoli, since its
+elements are bounded by `1` and share the modulus of continuity `t ↦ t ^ α`. -/
+private theorem totallyBounded_image_closedBall_one [ProperSpace Y]
+    (hX : TotallyBounded (univ : Set X)) (hα : α ≠ 0) :
+    TotallyBounded (toBoundedContinuousFunction '' closedBall (0 : HolderSpace α X Y) 1) := by
+  refine totallyBounded_of_uniformEquicontinuous hX
+    (isCompact_closedBall (0 : Y) 1).totallyBounded ?_ ?_
+  · rintro _ ⟨f, hf, rfl⟩ x
+    exact mem_closedBall_zero_iff.2 (by
+      simpa using (f.norm_apply_le x).trans (mem_closedBall_zero_iff.1 hf))
+  · refine Metric.uniformEquicontinuous_of_continuity_modulus (fun t ↦ t ^ (α : ℝ)) ?_ _ ?_
+    · simpa [Real.zero_rpow (NNReal.coe_ne_zero.2 hα)] using
+        (Real.continuousAt_rpow_const 0 (α : ℝ) (Or.inr (NNReal.coe_nonneg α))).tendsto
+    · rintro x y ⟨_, f, hf, rfl⟩
+      have h := f.holderWith_nnnorm.dist_le x y
+      have hf1 : ‖f‖ ≤ 1 := mem_closedBall_zero_iff.1 hf
+      calc dist (f.toBoundedContinuousFunction x) (f.toBoundedContinuousFunction y)
+          ≤ ‖f‖ * dist x y ^ (α : ℝ) := by simpa using h
+        _ ≤ 1 * dist x y ^ (α : ℝ) := by gcongr
+        _ = dist x y ^ (α : ℝ) := one_mul _
+
+/-- **Compactness of the Hölder inclusion.** On a totally bounded space, with values in a proper
+space, the inclusion `C^{0,α}(X) → C^{0,β}(X)` is a compact operator for every `β < α`. -/
+theorem isCompactOperator_inclusionL_of_totallyBounded [ProperSpace Y]
+    (hX : TotallyBounded (univ : Set X)) (hβα : β < α) :
     IsCompactOperator (inclusionL (X := X) (Y := Y) hβα.le) := by
   have hα : α ≠ 0 := (pos_of_gt hβα).ne'
   have hθ : (0 : ℝ) < ((1 - β / α : ℝ≥0) : ℝ) := by
@@ -244,23 +270,7 @@ theorem isCompactOperator_inclusionL [CompactSpace X] [ProperSpace Y] (hβα : �
     one_pos).2 ?_
   set B : Set (HolderSpace α X Y) := closedBall 0 1
   set A : Set (X →ᵇ Y) := toBoundedContinuousFunction '' B
-  -- The closed unit ball is totally bounded in the supremum norm by Arzelà–Ascoli.
-  have hA : TotallyBounded A := by
-    refine (BoundedContinuousFunction.arzela_ascoli (closedBall (0 : Y) 1)
-      (isCompact_closedBall _ _) A ?_ ?_).totallyBounded.subset subset_closure
-    · rintro _ x ⟨f, hf, rfl⟩
-      exact mem_closedBall_zero_iff.2 (by
-        simpa using (f.norm_apply_le x).trans (mem_closedBall_zero_iff.1 hf))
-    · refine Metric.equicontinuous_of_continuity_modulus (fun t ↦ t ^ (α : ℝ)) ?_ _ ?_
-      · simpa [Real.zero_rpow (NNReal.coe_ne_zero.2 hα)] using
-          (Real.continuousAt_rpow_const 0 (α : ℝ) (Or.inr (NNReal.coe_nonneg α))).tendsto
-      · rintro x y ⟨_, f, hf, rfl⟩
-        have h := f.holderWith_nnnorm.dist_le x y
-        have hf1 : ‖f‖ ≤ 1 := mem_closedBall_zero_iff.1 hf
-        calc dist (f.toBoundedContinuousFunction x) (f.toBoundedContinuousFunction y)
-            ≤ ‖f‖ * dist x y ^ (α : ℝ) := by simpa using h
-          _ ≤ 1 * dist x y ^ (α : ℝ) := by gcongr
-          _ = dist x y ^ (α : ℝ) := one_mul _
+  have hA : TotallyBounded A := totallyBounded_image_closedBall_one hX hα
   -- The interpolation bound tends to zero with the supremum norm.
   set Φ : ℝ → ℝ := fun s ↦ s + (2 : ℝ) ^ ((β / α : ℝ≥0) : ℝ) * (2 * s) ^ ((1 - β / α : ℝ≥0) : ℝ)
   have hΦ : ContinuousAt Φ 0 := by
@@ -291,6 +301,12 @@ theorem isCompactOperator_inclusionL [CompactSpace X] [ProperSpace Y] (hβα : �
   rw [hΦ0, Real.dist_eq, sub_zero] at hlt
   rw [mem_ball, dist_eq_norm, ContinuousLinearMap.coe_coe, ← map_sub]
   exact (norm_inclusionL_le_of_norm_le_two hβα.le hα hfg).trans_lt ((le_abs_self _).trans_lt hlt)
+
+/-- **Compactness of the Hölder inclusion on a compact space.** On a compact space, with values in
+a proper space, the inclusion `C^{0,α}(X) → C^{0,β}(X)` is a compact operator for every `β < α`. -/
+theorem isCompactOperator_inclusionL [CompactSpace X] [ProperSpace Y] (hβα : β < α) :
+    IsCompactOperator (inclusionL (X := X) (Y := Y) hβα.le) :=
+  isCompactOperator_inclusionL_of_totallyBounded isCompact_univ.totallyBounded hβα
 
 end HolderSpace
 

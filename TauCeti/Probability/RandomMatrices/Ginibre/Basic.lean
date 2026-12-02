@@ -484,4 +484,14 @@ theorem HasLaw.mul_conjTranspose_self_ginibreComplex {X : Ω → Matrix (Fin m) 
     HasLaw (fun ω ↦ X ω * (X ω)ᴴ) (gaussianGramComplex m n) P :=
   (HasLaw.mk (by fun_prop) (gaussianGramComplex_def m n).symm).comp hX
 
+/-- Selecting distinct rows and distinct columns of a complex Ginibre matrix gives
+a complex Ginibre matrix in the new dimensions. -/
+theorem HasLaw.submatrix_ginibreComplex (hX : HasLaw X (ginibreComplex m n) P) {p q : ℕ}
+    (e : Fin p ↪ Fin m) (f : Fin q ↪ Fin n) :
+    HasLaw (fun ω ↦ (X ω).submatrix e f) (ginibreComplex p q) P := by
+  obtain ⟨hind, hentry⟩ := hasLaw_ginibreComplex_iff.mp hX
+  exact hasLaw_ginibreComplex_iff.mpr
+    ⟨hind.precomp (Function.Injective.prodMap e.injective f.injective),
+      fun i j ↦ hentry (e i) (f j)⟩
+
 end ProbabilityTheory

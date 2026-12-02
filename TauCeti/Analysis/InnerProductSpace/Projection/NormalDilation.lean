@@ -24,7 +24,8 @@ the extra coordinate is a tangent direction, and `V.comap (WithLp.sndₗ 2 ℝ �
 `(s, v)` with `v ∈ V`, for which it is a normal direction. The normal dilations along them act on
 the second factor as the normal dilation along `V`, and on the first factor as the identity and as
 the multiplication by `t` respectively (`Submodule.normalDilation_map_inrL2_toLp`,
-`Submodule.normalDilation_comap_sndₗ_toLp`).
+`Submodule.normalDilation_comap_sndₗ_toLp`). The first of these holds with any inner product space
+`E₁` in place of `ℝ`, all of whose directions are then tangent.
 
 ## Main definitions
 
@@ -43,7 +44,8 @@ the multiplication by `t` respectively (`Submodule.normalDilation_map_inrL2_toLp
 * `Submodule.normalDilation_comap_prod`: along a product subspace `p × q` of
   `WithLp 2 (E₁ × E₂)`, the normal dilation dilates each component along its factor.
 * `Submodule.normalDilation_map_inrL2_toLp`, `Submodule.normalDilation_comap_sndₗ_toLp`: the
-  normal dilations of `ℝ × E` along `V` with the first coordinate tangent or normal.
+  normal dilations of `E₁ × E` along `V` with the first factor tangent, and of `ℝ × E` with the
+  first coordinate normal.
 -/
 
 public section
@@ -162,6 +164,16 @@ theorem normalDilationEquiv_apply {t : ℝ} (ht : t ≠ 0) (x : E) :
     V.normalDilationEquiv ht x = V.normalDilation t x :=
   (rfl)
 
+/-- For `t ≠ 0` the normal dilation by `t` is surjective. -/
+theorem normalDilation_surjective {t : ℝ} (ht : t ≠ 0) :
+    Function.Surjective (V.normalDilation t) :=
+  (V.normalDilationEquiv ht).surjective
+
+/-- For `t ≠ 0` the normal dilation by `t` maps the whole space onto itself. -/
+theorem normalDilation_image_univ {t : ℝ} (ht : t ≠ 0) :
+    V.normalDilation t '' Set.univ = Set.univ :=
+  Set.image_univ_of_surjective (V.normalDilation_surjective ht)
+
 /-- The inverse of the normal dilation by `t ≠ 0` is the normal dilation by `t⁻¹`. -/
 @[simp]
 theorem normalDilationEquiv_symm {t : ℝ} (ht : t ≠ 0) :
@@ -204,28 +216,29 @@ theorem normalDilation_comap_prod (t : ℝ) (x : WithLp 2 (E₁ × E₂)) :
 
 end Prod
 
-/-! ### Normal dilations of `ℝ × E` -/
+/-! ### Normal dilations of `E₁ × E` and `ℝ × E` -/
 
-/-- **A tangent coordinate.** Along the subspace of vectors `(0, v)`, `v ∈ V`, of `ℝ × E`, the
+/-- **Tangent coordinates.** Along the subspace of vectors `(0, v)`, `v ∈ V`, of `E₁ × E`, the
 normal dilation by `t` fixes the first coordinate and acts on the second as the normal dilation
 along `V`: `(s, y) ↦ (s, normalDilation V t y)`. -/
-theorem normalDilation_map_inrL2_toLp
-    [(V.map (WithLp.inrL2 ℝ ℝ E).toLinearMap).HasOrthogonalProjection] (t s : ℝ) (y : E) :
-    (V.map (WithLp.inrL2 ℝ ℝ E).toLinearMap).normalDilation t (WithLp.toLp 2 (s, y)) =
+theorem normalDilation_map_inrL2_toLp {E₁ : Type*} [NormedAddCommGroup E₁] [InnerProductSpace ℝ E₁]
+    [(V.map (WithLp.inrL2 ℝ E₁ E).toLinearMap).HasOrthogonalProjection] (t : ℝ) (s : E₁)
+    (y : E) :
+    (V.map (WithLp.inrL2 ℝ E₁ E).toLinearMap).normalDilation t (WithLp.toLp 2 (s, y)) =
       WithLp.toLp 2 (s, V.normalDilation t y) := by
   have hdec : WithLp.toLp 2 (s, y) =
       WithLp.toLp 2 (s, Vᗮ.starProjection y) + WithLp.toLp 2 (0, V.starProjection y) := by
     apply WithLp.ofLp_injective 2
     ext <;> simp [add_comm]
   have hp :
-      WithLp.toLp 2 (s, Vᗮ.starProjection y) ∈ (V.map (WithLp.inrL2 ℝ ℝ E).toLinearMap)ᗮ := by
+      WithLp.toLp 2 (s, Vᗮ.starProjection y) ∈ (V.map (WithLp.inrL2 ℝ E₁ E).toLinearMap)ᗮ := by
     rw [mem_orthogonal]
     rintro _ ⟨q, hq, rfl⟩
     simp only [ContinuousLinearMap.coe_coe, WithLp.inrL2_apply, WithLp.prod_inner_apply,
       inner_zero_left, zero_add]
     exact inner_right_of_mem_orthogonal hq (Vᗮ.starProjection_apply_mem y)
-  have hq : WithLp.toLp 2 (0, V.starProjection y) ∈ V.map (WithLp.inrL2 ℝ ℝ E).toLinearMap :=
-    ⟨_, V.starProjection_apply_mem y, (WithLp.inrL2_apply ℝ ℝ E _)⟩
+  have hq : WithLp.toLp 2 (0, V.starProjection y) ∈ V.map (WithLp.inrL2 ℝ E₁ E).toLinearMap :=
+    ⟨_, V.starProjection_apply_mem y, (WithLp.inrL2_apply ℝ E₁ E _)⟩
   rw [hdec, normalDilation_add_of_mem_orthogonal _ hp hq]
   apply WithLp.ofLp_injective 2
   ext <;> simp [normalDilation_apply]

@@ -37,11 +37,9 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   (`TauCeti.ext_mk₀_comp_eq_zero_of_projective`), so `r` annihilates `Extⁿ⁺¹(X, Z)` when
   `r • 𝟙 X` factors through a projective object (`TauCeti.ext_smul_eq_zero_of_projective`);
 * short exact cokernel sequences, the cokernel sequence of the chosen embedding into an injective
-  object with the morphisms of such sequences extending a given morphism
-  (`TauCeti.injectiveCokernelSequenceMap`), a dimension-shift criterion for vanishing of the next
-  `Ext` group, and dimension-shifting induction on `Ext`
-  (`CategoryTheory.Abelian.Ext.induction_of_enoughInjectives` and
-  `CategoryTheory.Abelian.Ext.induction_of_enoughProjectives`);
+  object, a dimension-shift criterion for vanishing of the next `Ext` group, and
+  dimension-shifting induction on `Ext` (`CategoryTheory.Abelian.Ext.induction_of_enoughInjectives`
+  and `CategoryTheory.Abelian.Ext.induction_of_enoughProjectives`);
 * Mathlib's long exact `Ext` sequences of a short exact sequence `S`, repackaged as
   `Function.Exact` statements about the composition maps: `TauCeti.exact_postcomp` and
   `TauCeti.exact_precomp` for `CategoryTheory.Abelian.Ext.postcomp` and
@@ -221,44 +219,6 @@ omit [HasExt C] in
 lemma injectiveCokernelSequence_shortExact (Y : C) :
     (injectiveCokernelSequence Y).ShortExact :=
   cokernelSequence_shortExact _
-
-omit [HasExt C] in
-/-- A morphism `f : Y ⟶ Y'` extends to a morphism between the cokernel sequences of the chosen
-embeddings of `Y` and `Y'` into injective objects. Its middle component is a factorization of
-`f` followed by the embedding of `Y'` through the embedding of `Y`, which exists because the
-target is injective; its last component is the induced map of cokernels. The extension is a
-choice, not unique. -/
-noncomputable def injectiveCokernelSequenceMap {Y Y' : C} (f : Y ⟶ Y') :
-    injectiveCokernelSequence Y ⟶ injectiveCokernelSequence Y' where
-  τ₁ := f
-  τ₂ := Injective.factorThru (f ≫ Injective.ι Y') (Injective.ι Y)
-  τ₃ := cokernel.map (Injective.ι Y) (Injective.ι Y') f
-    (Injective.factorThru (f ≫ Injective.ι Y') (Injective.ι Y))
-    (Injective.comp_factorThru _ _).symm
-  comm₁₂ := (Injective.comp_factorThru _ _).symm
-  comm₂₃ := (cokernel.π_desc _ _ _).symm
-
-omit [HasExt C] in
-@[simp]
-lemma injectiveCokernelSequenceMap_τ₁ {Y Y' : C} (f : Y ⟶ Y') :
-    (injectiveCokernelSequenceMap f).τ₁ = f :=
-  (rfl)
-
-omit [HasExt C] in
-@[simp]
-lemma injectiveCokernelSequenceMap_τ₂ {Y Y' : C} (f : Y ⟶ Y') :
-    (injectiveCokernelSequenceMap f).τ₂ =
-      Injective.factorThru (f ≫ Injective.ι Y') (Injective.ι Y) :=
-  (rfl)
-
-omit [HasExt C] in
-@[simp]
-lemma injectiveCokernelSequenceMap_τ₃ {Y Y' : C} (f : Y ⟶ Y') :
-    (injectiveCokernelSequenceMap f).τ₃ =
-      cokernel.map (Injective.ι Y) (Injective.ι Y') f
-        (Injective.factorThru (f ≫ Injective.ι Y') (Injective.ι Y))
-        (Injective.comp_factorThru _ _).symm :=
-  (rfl)
 
 /-- The dimension-shift criterion specialised to the chosen embedding into an injective object. -/
 lemma subsingleton_ext_succ_of_injectiveCokernelSequence (X Y : C) (n : ℕ)

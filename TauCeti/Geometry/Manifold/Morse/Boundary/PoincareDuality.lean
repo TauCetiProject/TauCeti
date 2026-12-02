@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.DualOrientation
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedCochainComplex
 import TauCeti.Algebra.Homology.CochainComplex.Antidiagonal
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Poincaré duality for the integral Morse complex
@@ -198,22 +199,21 @@ theorem bijective_signedCochainToNegChain {i k : ℕ} (hik : i + k = finrank ℝ
     Function.Bijective (hf.signedCochainToNegChain R i k) := by
   have := hf.neg.finite_criticalPoints.to_subtype
   set e := hf.criticalPointsIndexNegEquiv ((add_comm k i).trans hik)
-  have hε : (((-1 : ℤ) ^ (i + 1).choose 2 : ℤ) : R) * (((-1 : ℤ) ^ (i + 1).choose 2 : ℤ) : R) =
-      1 := by
-    rw [← Int.cast_mul, ← mul_pow, neg_one_mul, neg_neg, one_pow, Int.cast_one]
   refine ⟨fun a b hab ↦ Finsupp.lhom_ext' fun p ↦ LinearMap.ext_ring ?_, fun c ↦ ?_⟩
   · -- The values of `a` and `b` at `p` are recovered from the coefficients at `p` read as a
     -- critical point of `-f`, since the sign squares to `1`.
     have h := DFunLike.congr_fun hab (e.symm p)
     rw [signedCochainToNegChain_apply_of_add_eq hf hik,
       signedCochainToNegChain_apply_of_add_eq hf hik, e.apply_symm_apply] at h
-    simpa only [LinearMap.comp_apply, Finsupp.lsingle_apply, mul_assoc, hε, mul_one] using
+    simpa only [LinearMap.comp_apply, Finsupp.lsingle_apply, mul_assoc, ← Int.cast_mul,
+      neg_one_pow_mul_neg_one_pow, Int.cast_one, mul_one] using
       congrArg (· * (((-1 : ℤ) ^ (i + 1).choose 2 : ℤ) : R)) h
   · -- The cochain with values `c q * (-1) ^ ((i + 1).choose 2)` is sent to `c`.
     refine ⟨Finsupp.linearCombination ℤ
       fun p ↦ c (e.symm p) * (((-1 : ℤ) ^ (i + 1).choose 2 : ℤ) : R), Finsupp.ext fun q ↦ ?_⟩
     rw [signedCochainToNegChain_apply_of_add_eq hf hik, Finsupp.linearCombination_single, one_smul,
-      e.symm_apply_apply, mul_assoc, hε, mul_one]
+      e.symm_apply_apply, mul_assoc, ← Int.cast_mul, neg_one_pow_mul_neg_one_pow, Int.cast_one,
+      mul_one]
 
 end IsMorse
 
@@ -249,14 +249,8 @@ theorem IsMorseSmale.signedCochainToNegChain_comp_signedMorseBoundaryAt (hMS : h
       exact P.property
     -- The value of `a` on the boundary of `P` is the sum of its values at the critical points `q`
     -- of index `i` weighted by the boundary coefficients from `P` to `q`.
-    have ha : a (hX.signedMorseBoundaryAt 𝔬 hf ℤ i (Finsupp.single P 1)) =
-        ∑ q, a (Finsupp.single q 1) * (hX.signedMorseBoundaryCoeff 𝔬 P q : R) := by
-      conv_lhs => rw [← Finsupp.univ_sum_single (hX.signedMorseBoundaryAt 𝔬 hf ℤ i _)]
-      rw [map_sum]
-      refine Finset.sum_congr rfl fun q _ ↦ ?_
-      rw [signedMorseBoundaryAt_single_apply, one_mul, Int.cast_id, ← Finsupp.smul_single_one,
-        map_zsmul, zsmul_eq_mul']
-    rw [hf.signedCochainToNegChain_apply_of_add_eq (by omega), LinearMap.comp_apply, ha,
+    rw [hf.signedCochainToNegChain_apply_of_add_eq (by omega), LinearMap.comp_apply,
+      apply_signedMorseBoundaryAt_single, finsum_eq_sum_of_fintype,
       signedMorseBoundaryAt_apply, Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _, Finset.sum_mul]
     refine Fintype.sum_equiv e.symm _ _ fun q ↦ ?_
     rw [hf.signedCochainToNegChain_apply_of_add_eq (by omega), e.apply_symm_apply,

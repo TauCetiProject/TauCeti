@@ -76,17 +76,17 @@ private theorem trace_ind_eq_sum_rightCosets [S.FiniteIndex] [Fintype (RightCose
         if Quotient.mk'' (q.out * g) = q then
           LinearMap.trace k A (A.ρ (rightCosetFactor (S := S) (q.out * g)))
         else 0 := by
-  let e := indSubtypeEquivPi A
+  let e := Representation.indVEquivPi A.ρ
   rw [← LinearMap.trace_conj' ((Rep.ind S.subtype A).ρ g) e]
   have hT (x : RightCosets S → A) (q : RightCosets S) :
       e.conj ((Rep.ind S.subtype A).ρ g) x q =
         A.ρ (rightCosetFactor (S := S) (q.out * g))
           (x (Quotient.mk'' (q.out * g))) := by
-    have he : indSubtypeEquivPi A (e.symm x) = x := by
+    have he : Representation.indVEquivPi A.ρ (e.symm x) = x := by
       simpa only [e] using e.apply_symm_apply x
     rw [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearMap.comp_apply,
       LinearEquiv.coe_coe]
-    rw [indSubtypeEquivPi_ρ_apply]
+    rw [Representation.indVEquivPi_ind_apply]
     exact congrArg (A.ρ (rightCosetFactor (S := S) (q.out * g)))
       (congrFun he (Quotient.mk'' (q.out * g)))
   rw [LinearMap.trace_pi]

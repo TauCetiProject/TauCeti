@@ -60,7 +60,7 @@ parallel notion of Hölder continuity.
   followed by a continuous linear map `L` has norm at most `‖L‖ * ‖g‖`.
 * `TauCeti.HolderSpace.norm_le_norm_of_apply_comp`: an element whose values are those of `F` along
   a map `ι` with `edist (ι x) (ι y) ^ β ≤ edist x y ^ α` has norm at most `‖F‖`.
-* `TauCeti.HolderSpace.ofHolderOnWith`: promotes a `HolderOnWith` map (`0 < α`) on a compact set
+* `TauCeti.HolderSpace.ofHolderOnWith`: promotes a `HolderOnWith` map (`0 < α`) on a bounded set
   to `HolderSpace`.
 
 ## References
@@ -879,28 +879,25 @@ theorem norm_le_norm_of_apply_comp {β : ℝ≥0} {Z : Type*} [MetricSpace Z]
 
 section ofHolderOnWith
 
-/-- Promote an `α`-Hölder map (`0 < α`) on a compact set `s : Set X` to an element of
-`HolderSpace α s Y`. -/
-def ofHolderOnWith (hα : 0 < α) {s : Set X} (hs : IsCompact s) {K : ℝ≥0} {f : X → Y}
+/-- Promote an `α`-Hölder map (`0 < α`) on a bounded set `s : Set X` to an element of
+`HolderSpace α s Y`; such a map is bounded on `s`. -/
+def ofHolderOnWith (hα : 0 < α) {s : Set X} (hs : Bornology.IsBounded s) {K : ℝ≥0} {f : X → Y}
     (hf : HolderOnWith K α f s) : HolderSpace α s Y :=
-  haveI : CompactSpace s := isCompact_iff_compactSpace.mp hs
   ofBoundedContinuousFunction
-    (BoundedContinuousFunction.mkOfCompact
-      ⟨fun x : s ↦ f x,
-        (hf.continuousOn hα).comp_continuous continuous_subtypeVal fun x ↦ x.property⟩)
-    (HolderWith.memHolder (C := K) fun x y ↦ by
-      simpa [BoundedContinuousFunction.mkOfCompact_apply, Subtype.edist_eq] using
-        hf x x.property y y.property)
+    (BoundedContinuousFunction.ofNormedAddCommGroup (s.domRestrict f)
+      ((hf.continuousOn hα).domRestrict) _ fun x ↦
+        (hf.isBounded_image hs).exists_norm_le.choose_spec _ (Set.mem_image_of_mem f x.property))
+    (HolderWith.memHolder (C := K) (HolderWith.restrict_iff.2 hf))
 
 @[simp]
-theorem ofHolderOnWith_apply (hα : 0 < α) {s : Set X} (hs : IsCompact s) {K : ℝ≥0} {f : X → Y}
-    (hf : HolderOnWith K α f s) (x : s) :
+theorem ofHolderOnWith_apply (hα : 0 < α) {s : Set X} (hs : Bornology.IsBounded s) {K : ℝ≥0}
+    {f : X → Y} (hf : HolderOnWith K α f s) (x : s) :
     ofHolderOnWith hα hs hf x = f x := (rfl)
 
-/-- If `f` is bounded in norm by `M` (`0 ≤ M`) and `α`-Hölder with constant `K` on a compact set
+/-- If `f` is bounded in norm by `M` (`0 ≤ M`) and `α`-Hölder with constant `K` on a bounded set
 `s`, then `‖ofHolderOnWith hα hs hf‖ ≤ M + K`. -/
-theorem norm_ofHolderOnWith_le (hα : 0 < α) {s : Set X} (hs : IsCompact s) {M : ℝ} {K : ℝ≥0}
-    {f : X → Y} (hM0 : 0 ≤ M) (hM : ∀ x ∈ s, ‖f x‖ ≤ M) (hf : HolderOnWith K α f s) :
+theorem norm_ofHolderOnWith_le (hα : 0 < α) {s : Set X} (hs : Bornology.IsBounded s) {M : ℝ}
+    {K : ℝ≥0} {f : X → Y} (hM0 : 0 ≤ M) (hM : ∀ x ∈ s, ‖f x‖ ≤ M) (hf : HolderOnWith K α f s) :
     ‖ofHolderOnWith hα hs hf‖ ≤ M + K :=
   norm_le_of_norm_le_of_holderWith hM0 (fun x ↦ by simpa using hM x x.property) fun x y ↦ by
     simpa [Subtype.edist_eq] using hf x x.property y y.property

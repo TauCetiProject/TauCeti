@@ -51,6 +51,10 @@ Summing the measures of the cells `S ∩ a ⁻¹' {i}` of a set `S` cut out by a
 the atoms `a ⁻¹' {i}` gives the total mass
 (`MeasureTheory.tsum_measure_preimage_singleton_eq_measure_univ`).
 
+Restricting the completion of a measure to any set gives the same value on every set as
+restricting the measure itself (`MeasureTheory.Measure.completion_restrict_apply`); no set needs to
+be null measurable.
+
 For a map `f` into a Lindelöf space, a measure is determined by its restrictions to the preimages
 of the sets of an open cover (`MeasureTheory.Measure.ext_of_restrict_preimage`).
 -/
@@ -107,6 +111,25 @@ theorem restrict_apply_le_restrict_inter_add_compl {α : Type*} [MeasurableSpace
     refine add_le_add le_rfl ((measure_mono A.subset_univ).trans ?_)
     rw [restrict_apply_univ, Set.sdiff_eq, Set.inter_comm]
     exact le_restrict_apply _ _
+
+/-- Restricting the completion of `μ` to a set gives the same value on every set as restricting
+`μ` itself. Neither set needs to be measurable. -/
+@[simp]
+theorem completion_restrict_apply {α : Type*} [MeasurableSpace α] (μ : Measure α) (s t : Set α) :
+    μ.completion.restrict s t = μ.restrict s t := by
+  -- Both values are attained on measurable envelopes of `t`. A measurable envelope is null
+  -- measurable, and a null measurable envelope is measured as an intersection by both sides.
+  refine le_antisymm ?_ ?_
+  · obtain ⟨u, htu, hu, hut⟩ := exists_measurable_superset (μ.restrict s) t
+    have hu' : NullMeasurableSet u μ := hu.nullMeasurableSet
+    exact (measure_mono htu).trans_eq <| (restrict_apply (μ := μ.completion) hu').trans
+      ((restrict_apply hu).symm.trans hut)
+  · obtain ⟨u, htu, hu', hut⟩ : ∃ u : Set α, t ⊆ u ∧ NullMeasurableSet u μ ∧
+        μ.completion.restrict s u = μ.completion.restrict s t :=
+      exists_measurable_superset (μ.completion.restrict s) t
+    have hu : MeasurableSet[NullMeasurableSpace.instMeasurableSpace (μ := μ)] u := hu'
+    exact (measure_mono htu).trans_eq <| (restrict_apply₀ (hu'.mono restrict_le_self)).trans
+      ((restrict_apply (μ := μ.completion) hu).symm.trans hut)
 
 /-- **Locality of measures.** For a map `f` into a Lindelöf space, two measures that agree on the
 preimage of each set of an open cover are equal. -/

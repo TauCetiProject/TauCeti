@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Basic
+public import Mathlib.Algebra.Lie.Derivation.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.Complex.Module
 public import TauCeti.LinearAlgebra.Eigenspace.Scale
 import Mathlib.LinearAlgebra.Basis.Basic
+import Mathlib.LinearAlgebra.Basis.Bilinear
 
 /-!
 # Scaling an eigenbasis of a Lie endomorphism
@@ -19,17 +21,24 @@ Let `K` be an algebra over a field `k`, `N` a `K`-linear endomorphism of a Lie a
 bracket of eigenvectors of eigenvalues `s` and `t` is an eigenvector of eigenvalue `s t`, so for a
 multiplicative function `F`, the scaling `Module.Basis.scale b ν F` of each eigenvector of
 eigenvalue `s` by `F s` preserves brackets. For a complex Lie algebra and nonzero real eigenvalues,
-`F = √|·|` gives a Lie automorphism of `L`.
+`F = √|·|` gives a Lie automorphism of `L`. When the eigenvalues are nonzero and
+`F (s t) = F s + F t` on nonzero arguments, `Module.Basis.scale b ν F` is instead a derivation
+of `L`.
 
 ## Main definitions
 
+* `Module.Basis.scaleLieDerivation`: the scaling of an eigenbasis by an additive function of the
+  eigenvalues, as a derivation.
 * `Module.Basis.sqrtAbsLieEquiv`: the Lie automorphism scaling each eigenvector of eigenvalue
   `ν ≠ 0` by `√|ν|`.
 
 ## Main results
 
+* `Module.Basis.scale_lie_basis`: the scaling acts on the bracket of two basis vectors by `F` of
+  the product of their eigenvalues.
 * `Module.Basis.scale_lie`: the scaling of an eigenbasis of a bracket-preserving endomorphism by a
   multiplicative function of the eigenvalues preserves brackets.
+* `Module.Basis.scale_lie_eq_add`: the scaling by an additive function satisfies the Leibniz rule.
 * `Module.Basis.sqrtAbsLieEquiv_apply_of_eigenvector` and
   `Module.Basis.sqrtAbsLieEquiv_symm_apply_of_eigenvector`: `sqrtAbsLieEquiv` and its inverse act
   on an eigenvector of eigenvalue `μ` by `√|μ|` and `(√|μ|)⁻¹`.
@@ -46,30 +55,53 @@ variable {ι k K L : Type*} [Field k] [CommRing K] [IsDomain K] [Algebra k K] [L
   (hb : ∀ i, N (b i) = algebraMap k K (ν i) • b i)
 include hb
 
+/-- The bracket of basis vectors `b i` and `b j` is an eigenvector of `N` of eigenvalue
+`ν i * ν j`, so `b.scale ν F` scales it by `F (ν i * ν j)`. -/
+theorem scale_lie_basis (hN : ∀ x y, N ⁅x, y⁆ = ⁅N x, N y⁆) (F : k → k) (i j : ι) :
+    b.scale ν F ⁅b i, b j⁆ = algebraMap k K (F (ν i * ν j)) • ⁅b i, b j⁆ :=
+  b.scale_apply_of_eigenvector ν hb F (by rw [hN, hb, hb, smul_lie, lie_smul, smul_smul, map_mul])
+
 /-- **Scaling an eigenbasis of a bracket-preserving endomorphism preserves brackets.** If `b` is a
 basis of eigenvectors of a bracket-preserving `N` with eigenvalues `ν` and `F` is multiplicative,
 then `b.scale ν F` preserves brackets. -/
 theorem scale_lie (hN : ∀ x y, N ⁅x, y⁆ = ⁅N x, N y⁆) (F : k → k)
     (hF : ∀ s t, F (s * t) = F s * F t) (x y : L) :
     b.scale ν F ⁅x, y⁆ = ⁅b.scale ν F x, b.scale ν F y⁆ := by
-  have hx : x ∈ Submodule.span K (Set.range b) := b.mem_span x
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨i, rfl⟩ := hx
-    have hy : y ∈ Submodule.span K (Set.range b) := b.mem_span y
-    induction hy using Submodule.span_induction with
-    | mem y hy =>
-      obtain ⟨j, rfl⟩ := hy
-      have hv : N ⁅b i, b j⁆ = algebraMap k K (ν i * ν j) • ⁅b i, b j⁆ := by
-        rw [hN, hb, hb, smul_lie, lie_smul, smul_smul, map_mul]
-      rw [b.scale_apply_of_eigenvector ν hb F hv, scale_apply_basis, scale_apply_basis, smul_lie,
-        lie_smul, smul_smul, hF, map_mul]
-    | zero => simp
-    | add y y' _ _ hy hy' => rw [lie_add, map_add, hy, hy', map_add, lie_add]
-    | smul a y _ hy => rw [lie_smul, map_smul, hy, map_smul, lie_smul]
-  | zero => simp
-  | add x x' _ _ hx hx' => rw [add_lie, map_add, hx, hx', map_add, add_lie]
-  | smul a x _ hx => rw [smul_lie, map_smul, hx, map_smul, smul_lie]
+  have h : (LieAlgebra.ad K L : L →ₗ[K] Module.End K L).compr₂ (b.scale ν F) =
+      (LieAlgebra.ad K L : L →ₗ[K] Module.End K L).compl₁₂ (b.scale ν F) (b.scale ν F) :=
+    LinearMap.ext_basis b b fun i j ↦ by
+      simp [b.scale_lie_basis ν hb hN, smul_smul, hF, mul_comm]
+  simpa using LinearMap.congr_fun₂ h x y
+
+/-- **Scaling an eigenbasis by an additive function satisfies the Leibniz rule.** If `b` is a basis
+of eigenvectors of a bracket-preserving `N` with nonzero eigenvalues `ν` and
+`F (s t) = F s + F t` for nonzero `s` and `t`, then `b.scale ν F` satisfies the Leibniz rule. -/
+theorem scale_lie_eq_add (hN : ∀ x y, N ⁅x, y⁆ = ⁅N x, N y⁆) (hν : ∀ i, ν i ≠ 0) (F : k → k)
+    (hF : ∀ s t, s ≠ 0 → t ≠ 0 → F (s * t) = F s + F t) (x y : L) :
+    b.scale ν F ⁅x, y⁆ = ⁅b.scale ν F x, y⁆ + ⁅x, b.scale ν F y⁆ := by
+  have h : (LieAlgebra.ad K L : L →ₗ[K] Module.End K L).compr₂ (b.scale ν F) =
+      (LieAlgebra.ad K L : L →ₗ[K] Module.End K L) ∘ₗ b.scale ν F +
+        (LieAlgebra.ad K L : L →ₗ[K] Module.End K L).compl₂ (b.scale ν F) :=
+    LinearMap.ext_basis b b fun i j ↦ by
+      simp [b.scale_lie_basis ν hb hN, hF _ _ (hν i) (hν j), add_smul]
+  simpa using LinearMap.congr_fun₂ h x y
+
+/-- The scaling `b.scale ν F` of an eigenbasis of a bracket-preserving endomorphism with nonzero
+eigenvalues, by a function `F` with `F (s t) = F s + F t` on nonzero arguments, as a derivation of
+`L` (`Module.Basis.scale_lie_eq_add`). -/
+noncomputable def scaleLieDerivation (hN : ∀ x y, N ⁅x, y⁆ = ⁅N x, N y⁆) (hν : ∀ i, ν i ≠ 0)
+    (F : k → k) (hF : ∀ s t, s ≠ 0 → t ≠ 0 → F (s * t) = F s + F t) : LieDerivation K L L where
+  __ := b.scale ν F
+  leibniz' x y := by
+    rw [b.scale_lie_eq_add ν hb hN hν F hF, ← lie_skew y (b.scale ν F x), sub_neg_eq_add,
+      add_comm]
+
+/-- `scaleLieDerivation` is the scaling `b.scale ν F`. -/
+@[simp]
+theorem scaleLieDerivation_apply (hN : ∀ x y, N ⁅x, y⁆ = ⁅N x, N y⁆) (hν : ∀ i, ν i ≠ 0)
+    (F : k → k) (hF : ∀ s t, s ≠ 0 → t ≠ 0 → F (s * t) = F s + F t) (x : L) :
+    b.scaleLieDerivation ν hb hN hν F hF x = b.scale ν F x :=
+  (rfl)
 
 end ScaleLie
 
@@ -79,8 +111,10 @@ variable {ι L : Type*} [LieRing L] [LieAlgebra ℂ L] (b : Basis ι ℂ L) (ν 
   {N : L →ₗ[ℂ] L} (hb : ∀ i, N (b i) = (ν i : ℂ) • b i)
 include hb
 
-/-- The eigenbasis hypothesis with the real eigenvalues mapped by `algebraMap ℝ ℂ`. -/
-private theorem apply_eq_algebraMap_smul (i : ι) : N (b i) = algebraMap ℝ ℂ (ν i) • b i := by
+/-- An eigenbasis hypothesis `N (b i) = (ν i : ℂ) • b i` with real eigenvalues, restated with the
+cast `ℝ → ℂ` written as `algebraMap ℝ ℂ`, the form `Module.Basis.scale` expects. -/
+theorem apply_eq_algebraMap_smul_of_apply_eq_ofReal_smul (i : ι) :
+    N (b i) = algebraMap ℝ ℂ (ν i) • b i := by
   rw [Complex.coe_algebraMap, hb]
 
 /-- The Lie automorphism scaling each eigenvector of eigenvalue `ν ≠ 0` of a bracket-preserving
@@ -93,7 +127,7 @@ noncomputable def sqrtAbsLieEquiv (hN : ∀ x y, N ⁅x, y⁆ = ⁅N x, N y⁆) 
   { b.equiv (b.isUnitSMul hw) (Equiv.refl ι) with
     map_lie' {x y} := by
       simpa only [LinearEquiv.toFun_eq_coe, b.equiv_isUnitSMul_apply ν (fun t ↦ √|t|) hw] using
-        b.scale_lie ν (b.apply_eq_algebraMap_smul ν hb) hN _
+        b.scale_lie ν (b.apply_eq_algebraMap_smul_of_apply_eq_ofReal_smul ν hb) hN _
           (fun s t ↦ by rw [abs_mul, Real.sqrt_mul (abs_nonneg s)]) x y }
 
 variable (hN : ∀ x y, N ⁅x, y⁆ = ⁅N x, N y⁆) (hν : ∀ i, ν i ≠ 0)
@@ -117,14 +151,15 @@ theorem sqrtAbsLieEquiv_symm_apply (x : L) :
 /-- `sqrtAbsLieEquiv` scales an eigenvector of eigenvalue `μ` by `√|μ|`. -/
 theorem sqrtAbsLieEquiv_apply_of_eigenvector {v : L} {μ : ℝ} (hv : N v = (μ : ℂ) • v) :
     b.sqrtAbsLieEquiv ν hb hN hν v = ((√|μ| : ℝ) : ℂ) • v := by
-  rw [sqrtAbsLieEquiv_apply, b.scale_apply_of_eigenvector ν (b.apply_eq_algebraMap_smul ν hb) _
+  rw [sqrtAbsLieEquiv_apply,
+    b.scale_apply_of_eigenvector ν (b.apply_eq_algebraMap_smul_of_apply_eq_ofReal_smul ν hb) _
     (by rwa [Complex.coe_algebraMap]), Complex.coe_algebraMap]
 
 /-- The inverse of `sqrtAbsLieEquiv` scales an eigenvector of eigenvalue `μ` by `(√|μ|)⁻¹`. -/
 theorem sqrtAbsLieEquiv_symm_apply_of_eigenvector {v : L} {μ : ℝ} (hv : N v = (μ : ℂ) • v) :
     (b.sqrtAbsLieEquiv ν hb hN hν).symm v = (((√|μ|)⁻¹ : ℝ) : ℂ) • v := by
   rw [sqrtAbsLieEquiv_symm_apply,
-    b.scale_apply_of_eigenvector ν (b.apply_eq_algebraMap_smul ν hb) _
+    b.scale_apply_of_eigenvector ν (b.apply_eq_algebraMap_smul_of_apply_eq_ofReal_smul ν hb) _
     (by rwa [Complex.coe_algebraMap]), Complex.coe_algebraMap]
 
 end SqrtAbs

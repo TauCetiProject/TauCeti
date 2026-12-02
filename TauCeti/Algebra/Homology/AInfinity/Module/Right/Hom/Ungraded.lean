@@ -29,7 +29,9 @@ relations of an `A∞` morphism, as in Lipshitz, Ozsváth and Thurston (§2.1): 
 is `1`. Their length-zero case says that `f₁` is a chain map for `m₁` and `m'₁`. These are the
 morphisms of type `A` modules of bordered Heegaard Floer homology, which induce chain maps of box
 tensor products (`TauCeti.LowDimTopology.Bordered.TypeA.Basic`). Tau Ceti's morphisms of graded `A∞`
-modules (`TauCeti.AInfinityRightModuleHom`) do not apply here, since the modules are ungraded.
+modules (`TauCeti.AInfinityRightModuleHom`) do not apply here, since the modules are ungraded; over
+a DG algebra in characteristic two they forget to morphisms of this kind
+(`TauCeti.AInfinityRightModuleHom.toUngradedAInfinityRightModuleHom`).
 
 * **Mapping cones.** The relations of a morphism make the operations
   `(m, m') ↦ (m_{n+1}(m, a…), m'_{n+1}(m', a…) + f_{n+1}(m, a…))` on `M × M'` satisfy the `A∞`

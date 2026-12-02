@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Int.Interval
 public import TauCeti.Geometry.Manifold.Morse.Bott.FirstDifferential
 
 /-!
@@ -82,13 +83,6 @@ noncomputable abbrev indexSpectralSequence :=
   B.spectralSequence (fun C ↦ (B.rank C : ℝ)) (B.pushforward_eq_zero_of_natCast_rank_le hrank)
     hboundary hpushforward (a := fun q : ℤ ↦ (q : ℝ)) Int.cast_mono
 
-/-- A natural number lies in the band `Ioc q (q + 1)` of the index filtration exactly when it
-is `q + 1`. -/
-private theorem natCast_mem_Ioc_intCast_iff (m : ℕ) (q : ℤ) :
-    (m : ℝ) ∈ Ioc (q : ℝ) ((q + 1 : ℤ) : ℝ) ↔ (m : ℤ) = q + 1 := by
-  rw [mem_Ioc, show (m : ℝ) = ((m : ℤ) : ℝ) by norm_cast, Int.cast_lt, Int.cast_le]
-  lia
-
 /-- A component lies in the band `Ioc q (q + 1)` of the index filtration exactly when its
 negative-normal rank is `q + 1`. -/
 theorem natCast_rank_mem_indexBand_iff (C : ι) (q : ℤ) :
@@ -134,10 +128,7 @@ theorem indexSpectralSequenceFirstPageXIso_def [DecidableEq ι] (pq : ℤ × ℤ
         biproduct.whiskerEquiv
           (g := fun C : {C // (B.rank C : ℤ) = pq.2 + 1} ↦ (ModuleCat.uliftFunctor R).obj
             ((B.componentChains hboundary C.val).homology (n - B.rank C.val)))
-          (Equiv.subtypeEquivRight fun C ↦ by
-            rw [mem_Ioc]
-            norm_cast
-            lia)
+          (Equiv.subtypeEquivRight fun C ↦ B.natCast_rank_mem_indexBand_iff C pq.2)
           fun _ ↦ Iso.refl _ :=
   (rfl)
 

@@ -197,4 +197,4 @@ theorem IsPrimitiveRoot.pow_dvd_finrank_adjoin {K E : Type*} [Field K] [CharZero
     ℓ ^ n ∣ Module.finrank K (IntermediateField.adjoin K {ζ}) := by
   have h := hζ.totient_dvd_finrank_mul_finrank_adjoin (K := K) (pow_pos (Nat.pos_of_ne_zero hℓ) _)
   exact Nat.pow_dvd_of_pow_add_dvd_mul Module.finrank_pos.ne'
-    ((TauCeti.Nat.pow_dvd_totient_pow_succ ℓ _).trans h)
+    ((Dvd.intro _ (Nat.totient_pow_succ ℓ _).symm).trans h)
