@@ -129,9 +129,8 @@ theorem periodComparison_bijective_iff_of_zpow_twist (ρ σ : Representation F G
     {t : Bˣ} (ht : ∀ g : G, g • (t : B) = algebraMap F B (χ g : F) * t) (c : ℤ)
     (hσ : ∀ (g : G) (v : V), σ g v = ((χ g ^ c : Fˣ) : F) • ρ g v) :
     Function.Bijective (σ.periodComparison B E) ↔ Function.Bijective (ρ.periodComparison B E) :=
-  periodComparison_bijective_iff_of_twist ρ σ (fun g ↦ by
-    simpa [← map_zpow] using TauCeti.smul_val_zpow_eq_of_smul_eq
-      (u := Units.map (algebraMap F B).toMonoidHom (χ g)) (ht g) c) hσ
+  periodComparison_bijective_iff_of_twist ρ σ
+    (fun g ↦ TauCeti.smul_val_zpow_eq_map_zpow_mul (algebraMap F B).toMonoidHom (ht g) c) hσ
 
 /-- A scalar-character representation admitting a period unit has a surjective comparison map. -/
 theorem periodComparison_surjective_of_smul (ρ : Representation F G V) {χ : G → F} {u : Bˣ}
@@ -166,8 +165,7 @@ theorem periodComparison_bijective_of_zpow_smul {E : Type*} [Field E] [Algebra E
     (ht : ∀ g : G, g • (t : B) = algebraMap F B (χ g : F) * t) (c : ℤ)
     (hρ : ∀ (g : G) (v : V), ρ g v = ((χ g ^ c : Fˣ) : F) • v) :
     Function.Bijective (ρ.periodComparison B E) :=
-  periodComparison_bijective_of_smul ρ h (fun g ↦ by
-    simpa [← map_zpow] using TauCeti.smul_val_zpow_eq_of_smul_eq
-      (u := Units.map (algebraMap F B).toMonoidHom (χ g)) (ht g) c) hρ
+  periodComparison_bijective_of_smul ρ h
+    (fun g ↦ TauCeti.smul_val_zpow_eq_map_zpow_mul (algebraMap F B).toMonoidHom (ht g) c) hρ
 
 end Representation

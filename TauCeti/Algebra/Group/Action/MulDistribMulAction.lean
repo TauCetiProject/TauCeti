@@ -27,6 +27,8 @@ automorphism of `A`, so it preserves irreducibility.
 * `TauCeti.smul_val_inv_eq_of_smul_eq`: if `g` fixes a unit `u`, then `g` fixes `u⁻¹`.
 * `TauCeti.smul_val_zpow_eq_of_smul_eq`: if `g` scales a unit `t` by a unit `u`, then `g` scales
   `t ^ c` by `u ^ c` for every integer `c`.
+* `TauCeti.smul_val_zpow_eq_map_zpow_mul`: the corresponding scaling identity when the scalar is
+  pushed forward along a monoid homomorphism `f : A →* B`.
 * `TauCeti.isUnit_coe_fixedPoints_submonoid_iff`: inclusion `FixedPoints.submonoid G B →* B`
   reflects and preserves units.
 * `Irreducible.smul`: irreducibility is preserved by a multiplicative distributive group action.
@@ -56,6 +58,18 @@ theorem smul_val_zpow_eq_of_smul_eq {B G : Type*} [CommMonoid B] [Monoid G]
     (Units.ext ht : Units.map (MulDistribMulAction.toMonoidHom B g) t = u * t)
   rw [← map_zpow, mul_zpow] at hpow
   exact congrArg Units.val hpow
+
+/-- If a multiplicative distributive action scales a unit `t : Bˣ` by `f u` for a monoid
+homomorphism `f : A →* B` and a unit `u : Aˣ`, then it scales `t ^ c` by `f (u ^ c)` for every
+integer `c`. -/
+theorem smul_val_zpow_eq_map_zpow_mul {A B G : Type*} [Monoid A] [CommMonoid B] [Monoid G]
+    [MulDistribMulAction G B] (f : A →* B) {u : Aˣ} {t : Bˣ} {g : G}
+    (ht : g • (t : B) = f u * t) (c : ℤ) :
+    g • ((t ^ c : Bˣ) : B) = f ((u ^ c : Aˣ) : A) * ((t ^ c : Bˣ) : B) := by
+  have h := smul_val_zpow_eq_of_smul_eq (u := Units.map f u) (t := t)
+    (by rw [Units.coe_map]; exact ht) c
+  rw [← map_zpow, Units.coe_map] at h
+  exact h
 
 /-- Inclusion `FixedPoints.submonoid G B →* B` reflects and preserves units. -/
 @[simp] theorem isUnit_coe_fixedPoints_submonoid_iff {B G : Type*} [Monoid B] [Monoid G]
