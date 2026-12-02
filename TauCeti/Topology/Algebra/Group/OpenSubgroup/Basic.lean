@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.Compactness.LocallyCompact
 import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # Topology of open subgroups and their coset spaces
@@ -139,14 +140,8 @@ theorem continuous_mk_inf_iff [SeparatelyContinuousMul G] {U V : OpenSubgroup G}
       (Continuous fun x ↦ (g x : G ⧸ U.toSubgroup)) ∧
       (Continuous fun x ↦ (g x : G ⧸ V.toSubgroup)) := by
   constructor
-  · intro h
-    have hU : Continuous (Subgroup.quotientMapOfLE
-        (inf_le_left : U.toSubgroup ⊓ V.toSubgroup ≤ U.toSubgroup)) :=
-      (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr QuotientGroup.continuous_mk
-    have hV : Continuous (Subgroup.quotientMapOfLE
-        (inf_le_right : U.toSubgroup ⊓ V.toSubgroup ≤ V.toSubgroup)) :=
-      (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr QuotientGroup.continuous_mk
-    exact ⟨hU.comp h, hV.comp h⟩
+  · exact fun h ↦ ⟨(Subgroup.continuous_quotientMapOfLE inf_le_left).comp h,
+      (Subgroup.continuous_quotientMapOfLE inf_le_right).comp h⟩
   · rintro ⟨hU, hV⟩
     apply IsLocallyConstant.continuous
     rw [IsLocallyConstant.iff_isOpen_fiber_apply]
