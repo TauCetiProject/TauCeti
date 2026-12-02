@@ -111,14 +111,10 @@ theorem shift_mem {f : ℕ → M} (hf : f ∈ periodicSequencesAddSubmonoid M) :
 
 variable (M) in
 /-- The shift `f ↦ (k ↦ f (k + 1))` of periodic sequences, as an additive endomorphism. -/
-def shift : periodicSequencesAddSubmonoid M →+ periodicSequencesAddSubmonoid M :=
-  ((AddMonoidHom.pi fun k ↦ Pi.evalAddMonoidHom (fun _ : ℕ ↦ M) (k + 1)).comp
-    (periodicSequencesAddSubmonoid M).subtype).codRestrict _ fun f ↦ by
-      have h : ((AddMonoidHom.pi fun k ↦ Pi.evalAddMonoidHom (fun _ : ℕ ↦ M) (k + 1)).comp
-          (periodicSequencesAddSubmonoid M).subtype) f = fun k ↦ f.val (k + 1) := by
-        ext k; simp
-      rw [h]
-      exact shift_mem f.property
+def shift : periodicSequencesAddSubmonoid M →+ periodicSequencesAddSubmonoid M where
+  toFun f := ⟨fun k ↦ f.val (k + 1), shift_mem f.property⟩
+  map_zero' := rfl
+  map_add' _ _ := rfl
 
 @[simp]
 theorem shift_apply_val (f : periodicSequencesAddSubmonoid M) (k : ℕ) :
@@ -153,16 +149,10 @@ variable {M}
 
 variable (M) in
 /-- The shift `f ↦ (k ↦ f (k + 1))` of periodic sequences, as an additive endomorphism. -/
-def shift : periodicSequencesAddSubgroup M →+ periodicSequencesAddSubgroup M :=
-  ((AddMonoidHom.pi fun k ↦ Pi.evalAddMonoidHom (fun _ : ℕ ↦ M) (k + 1)).comp
-    (periodicSequencesAddSubgroup M).subtype).codRestrict _ fun f ↦ by
-      have h : ((AddMonoidHom.pi fun k ↦ Pi.evalAddMonoidHom (fun _ : ℕ ↦ M) (k + 1)).comp
-          (periodicSequencesAddSubgroup M).subtype) f = fun k ↦ f.val (k + 1) := by
-        ext k; simp
-      rw [h, mem_periodicSequencesAddSubgroup_iff, ← mem_periodicSequencesAddSubmonoid_iff]
-      exact periodicSequencesAddSubmonoid.shift_mem
-        (mem_periodicSequencesAddSubmonoid_iff.mpr
-          (mem_periodicSequencesAddSubgroup_iff.mp f.property))
+def shift : periodicSequencesAddSubgroup M →+ periodicSequencesAddSubgroup M where
+  toFun f := ⟨fun k ↦ f.val (k + 1), periodicSequencesAddSubmonoid.shift_mem f.property⟩
+  map_zero' := rfl
+  map_add' _ _ := rfl
 
 @[simp]
 theorem shift_apply_val (f : periodicSequencesAddSubgroup M) (k : ℕ) :
@@ -214,15 +204,13 @@ variable {R S}
 
 variable (R S) in
 /-- The shift `f ↦ (k ↦ f (k + 1))` of periodic sequences, as an `R`-algebra endomorphism. -/
-def shift : periodicSequences R S →ₐ[R] periodicSequences R S :=
-  ((AlgHom.pi fun k ↦ Pi.evalAlgHom R (fun _ : ℕ ↦ S) (k + 1)).comp
-    (periodicSequences R S).val).codRestrict _ fun f ↦ by
-      have h : ((AlgHom.pi fun k ↦ Pi.evalAlgHom R (fun _ : ℕ ↦ S) (k + 1)).comp
-          (periodicSequences R S).val) f = fun k ↦ f.val (k + 1) := by
-        ext k; simp
-      rw [h, mem_periodicSequences_iff, ← mem_periodicSequencesAddSubmonoid_iff]
-      exact periodicSequencesAddSubmonoid.shift_mem
-        (mem_periodicSequencesAddSubmonoid_iff.mpr (mem_periodicSequences_iff.mp f.property))
+def shift : periodicSequences R S →ₐ[R] periodicSequences R S where
+  toFun f := ⟨fun k ↦ f.val (k + 1), periodicSequencesAddSubmonoid.shift_mem f.property⟩
+  map_one' := rfl
+  map_mul' _ _ := rfl
+  map_zero' := rfl
+  map_add' _ _ := rfl
+  commutes' _ := rfl
 
 @[simp]
 theorem shift_apply_val (f : periodicSequences R S) (k : ℕ) :
@@ -241,10 +229,8 @@ theorem exists_shift_sub_eq {R S : Type*} [CommRing R] [Ring S] [Algebra R S]
     ∃ g : periodicSequences R S, shift R S g - g = f := by
   have hS : IsAddTorsion S := fun x ↦
     isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨p, NeZero.pos p, by rw [nsmul_eq_mul, hp, zero_mul]⟩
-  obtain ⟨g, hg⟩ := periodicSequencesAddSubgroup.exists_shift_sub_eq hS
-    ⟨f.val, mem_periodicSequencesAddSubgroup_iff.mpr (mem_periodicSequences_iff.mp f.property)⟩
-  refine ⟨⟨g.val, mem_periodicSequences_iff.mpr
-    (mem_periodicSequencesAddSubgroup_iff.mp g.property)⟩, ?_⟩
+  obtain ⟨g, hg⟩ := periodicSequencesAddSubgroup.exists_shift_sub_eq hS ⟨f.val, f.property⟩
+  refine ⟨⟨g.val, g.property⟩, ?_⟩
   ext k
   simpa using congr_fun (congr_arg Subtype.val hg) k
 
