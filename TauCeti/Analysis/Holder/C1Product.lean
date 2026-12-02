@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Holder.LowOrder
 public import TauCeti.Analysis.Holder.Product
 public import Mathlib.Analysis.Normed.Operator.Mul
-public import TauCeti.Analysis.Normed.Ring.RealScalar
+public import TauCeti.Topology.Instances.RealVectorSpace
 import Mathlib.Analysis.Calculus.FDeriv.Bilinear
 
 /-!
@@ -16,6 +16,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Bilinear
 
 `ContinuousLinearMap.compC1Holder₂` transports `ContinuousLinearMap.compCkHolder₂` to
 the pinned `C1HolderSpace` for `α ≤ 1`. For `1 < α` all maps are constant.
+Its derivative is given by `ContinuousLinearMap.fderiv_compC1Holder₂`.
 Ring multiplication specializes this construction, with the Leibniz rule
 `C1HolderSpace.fderiv_mul` and the max-norm bound `C1HolderSpace.norm_mul_le`.
 -/
@@ -43,7 +44,6 @@ noncomputable def compC1Holder₂ (B : F →L[ℝ] G →L[ℝ] H)
   else C1HolderSpace.const (B (f 0) (g 0))
 
 /-- For `α ≤ 1`, the bilinear operation is transported from the order-one sum-norm space. -/
-@[simp]
 theorem compC1Holder₂_eq_of_le_one (B : F →L[ℝ] G →L[ℝ] H) (hα : α ≤ 1)
     (f : C1HolderSpace α E F) (g : C1HolderSpace α E G) :
     B.compC1Holder₂ f g = CkHolderSpace.equivC1HolderSpace
@@ -52,7 +52,6 @@ theorem compC1Holder₂_eq_of_le_one (B : F →L[ℝ] G →L[ℝ] H) (hα : α �
   dite_eq_left hα
 
 /-- For `1 < α`, the bilinear operation returns the constant determined by evaluation at zero. -/
-@[simp]
 theorem compC1Holder₂_eq_const_of_one_lt (B : F →L[ℝ] G →L[ℝ] H) (hα : 1 < α)
     (f : C1HolderSpace α E F) (g : C1HolderSpace α E G) :
     B.compC1Holder₂ f g = C1HolderSpace.const (B (f 0) (g 0)) :=
@@ -70,6 +69,22 @@ theorem compC1Holder₂_apply (B : F →L[ℝ] G →L[ℝ] H)
   · rw [B.compC1Holder₂_eq_const_of_one_lt hα, C1HolderSpace.const_apply,
       f.apply_eq_apply_of_one_lt hα x 0, g.apply_eq_apply_of_one_lt hα x 0]
 
+/-- Coercion of a bilinear operation to functions is pointwise. -/
+@[simp]
+theorem coe_compC1Holder₂ (B : F →L[ℝ] G →L[ℝ] H)
+    (f : C1HolderSpace α E F) (g : C1HolderSpace α E G) :
+    ⇑(B.compC1Holder₂ f g) = fun x ↦ B (f x) (g x) := funext (B.compC1Holder₂_apply f g)
+
+/-- The derivative of the pointwise bilinear operation is the sum of the derivatives
+in the two slots. -/
+@[simp]
+theorem fderiv_compC1Holder₂ (B : F →L[ℝ] G →L[ℝ] H)
+    (f : C1HolderSpace α E F) (g : C1HolderSpace α E G) (x : E) :
+    (B.compC1Holder₂ f g).fderiv x = (B (f x)).comp (g.fderiv x) +
+      (B.flip (g x)).comp (f.fderiv x) := by
+  rw [← C1HolderSpace.fderiv_eq (B.compC1Holder₂ f g) x, B.coe_compC1Holder₂]
+  exact (B.hasFDerivAt_of_bilinear (f.hasFDerivAt x) (g.hasFDerivAt x)).fderiv
+
 /-- The max norm of a pointwise bilinear product is bounded in terms of the operator norm
 and the max norms of the two inputs. -/
 theorem norm_compC1Holder₂_apply_le (B : F →L[ℝ] G →L[ℝ] H)
@@ -81,8 +96,8 @@ theorem norm_compC1Holder₂_apply_le (B : F →L[ℝ] G →L[ℝ] H)
     rw [B.compC1Holder₂_eq_of_le_one hα]
     calc
       _ ≤ ‖B.compCkHolder₂ hα f₁ g₁‖ := CkHolderSpace.norm_equivC1HolderSpace_le _
-      _ ≤ 16 * ‖B‖ * ‖f₁‖ * ‖g₁‖ := by
-        convert B.norm_compCkHolder₂_apply_le hα f₁ g₁ using 1; norm_num
+      _ ≤ 16 * ‖B‖ * ‖f₁‖ * ‖g₁‖ :=
+        (B.norm_compCkHolder₂_apply_le hα f₁ g₁).trans_eq (by norm_num)
       _ ≤ 16 * ‖B‖ * (2 * ‖f‖) * (2 * ‖g‖) := by
         gcongr
         · simpa only [f₁, ContinuousLinearEquiv.apply_symm_apply] using
@@ -94,9 +109,7 @@ theorem norm_compC1Holder₂_apply_le (B : F →L[ℝ] G →L[ℝ] H)
     calc
       _ ≤ ‖B‖ * ‖f 0‖ * ‖g 0‖ := B.le_opNorm₂ _ _
       _ ≤ ‖B‖ * ‖f‖ * ‖g‖ := by gcongr <;> apply C1HolderSpace.norm_apply_le
-      _ ≤ _ := by
-        gcongr
-        exact le_mul_of_one_le_left (norm_nonneg B) (by norm_num)
+      _ ≤ _ := by gcongr; exact le_mul_of_one_le_left (norm_nonneg B) (by norm_num)
 
 end ContinuousLinearMap
 
@@ -105,8 +118,8 @@ namespace TauCeti.C1HolderSpace
 variable {A : Type*} [NonUnitalNormedRing A] [NormedSpace ℝ A]
   {α : ℝ≥0} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-attribute [local instance] NonUnitalNormedRing.isScalarTower_real
-  NonUnitalNormedRing.smulCommClass_real
+attribute [local instance] NonUnitalNonAssocRing.isScalarTower_real
+  NonUnitalNonAssocRing.smulCommClass_real
 
 /-- Pointwise multiplication on the bounded `C^{1,α}` space. -/
 noncomputable instance instMul : Mul (C1HolderSpace α E A) :=
@@ -116,6 +129,11 @@ noncomputable instance instMul : Mul (C1HolderSpace α E A) :=
 @[simp]
 theorem mul_apply (f g : C1HolderSpace α E A) (x : E) : (f * g) x = f x * g x :=
   (ContinuousLinearMap.mul ℝ A).compC1Holder₂_apply f g x
+
+/-- Coercion of a product of bounded `C^{1,α}` maps is pointwise multiplication. -/
+@[simp]
+theorem coe_mul (f g : C1HolderSpace α E A) : ⇑(f * g) = ⇑f * ⇑g :=
+  funext (mul_apply f g)
 
 /-- Forgetting the derivative of a product gives the product of the underlying bounded maps. -/
 @[simp]
@@ -130,10 +148,12 @@ theorem toBoundedContinuousFunction_mul (f g : C1HolderSpace α E A) :
 theorem fderiv_mul (f g : C1HolderSpace α E A) (x : E) :
     fderiv (f * g) x = (ContinuousLinearMap.mul ℝ A (f x)).comp (fderiv g x) +
       ((ContinuousLinearMap.mul ℝ A).flip (g x)).comp (fderiv f x) := by
-  have hcoe : (⇑(f * g) : E → A) = (⇑f * ⇑g) := funext (mul_apply f g)
-  rw [← fderiv_eq (f * g) x, hcoe]
-  exact ((ContinuousLinearMap.mul ℝ A).hasFDerivAt_of_bilinear
-    (f.hasFDerivAt x) (g.hasFDerivAt x)).fderiv
+  have hcoe : (⇑(f * g) : E → A) = ⇑((ContinuousLinearMap.mul ℝ A).compC1Holder₂ f g) := by
+    rw [coe_mul, ContinuousLinearMap.coe_compC1Holder₂]
+    funext y
+    exact (ContinuousLinearMap.mul_apply' ℝ A (f y) (g y)).symm
+  rw [← C1HolderSpace.fderiv_eq (f * g) x, hcoe, C1HolderSpace.fderiv_eq]
+  exact (ContinuousLinearMap.mul ℝ A).fderiv_compC1Holder₂ f g x
 
 /-- The max norm of a product of bounded `C^{1,α}` maps is bounded by a universal constant
 times the product of the input norms. -/

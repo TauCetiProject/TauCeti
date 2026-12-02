@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.UniformLimitsDeriv
 public import TauCeti.Analysis.Holder.Normed
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import TauCeti.Analysis.Holder.MeanValue
+import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
 # Bounded `C^{1,α}` maps
@@ -381,19 +382,13 @@ theorem apply_eq_apply_of_one_lt (f : C1HolderSpace α E F) (hα : 1 < α) (x y 
         (hC.holderOnWith Set.univ).eq_of_one_lt hα isOpen_univ isPreconnected_univ
           (Set.mem_univ z) (Set.mem_univ (0 : E)))
   have haff (z : E) : f z = D z + c := hc (Set.mem_univ z)
-  have hbound (z : E) : ‖D z‖ ≤ ‖f.toBoundedContinuousFunction‖ + ‖c‖ := by
+  have hbound (z : E) : ‖D z‖ ≤ ‖f‖ + ‖c‖ := by
     have hz : D z = f z - c := by rw [haff z, add_sub_cancel_right]
-    rw [hz, ← toBoundedContinuousFunction_apply]
-    exact (norm_sub_le _ _).trans (add_le_add_left
-      (f.toBoundedContinuousFunction.norm_coe_le_norm z) _)
+    rw [hz]
+    exact (norm_sub_le _ _).trans (add_le_add_left (f.norm_apply_le z) _)
+  have hD : D.toLinearMap = 0 := D.toLinearMap.eq_zero_of_norm_apply_le hbound
   have hDz (z : E) : D z = 0 := by
-    by_contra hn
-    have hp : 0 < ‖D z‖ := norm_pos_iff.mpr hn
-    let t := (‖f.toBoundedContinuousFunction‖ + ‖c‖ + 1) / ‖D z‖
-    have ht : 0 ≤ t := by dsimp [t]; positivity
-    have hz := hbound (t • z)
-    rw [map_smul, norm_smul_of_nonneg ht, div_mul_cancel₀ _ hp.ne'] at hz
-    linarith
+    rw [← ContinuousLinearMap.coe_coe, hD, LinearMap.zero_apply]
   rw [haff x, haff y, hDz x, hDz y]
 
 end C1HolderSpace
