@@ -13,7 +13,6 @@ import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Data.Nat.GCD
 import TauCeti.Data.Nat.Pow
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
-import TauCeti.NumberTheory.Padics.NormedAlgebra
 import TauCeti.RingTheory.RootsOfUnity.LocalRing
 
 /-!
@@ -28,20 +27,18 @@ large compared with any affine function of their ramification index.
 
 ## Main results
 
-* `TauCeti.PadicAlgCl.CoeffRing.addVal_p_le_finrank`: if a coefficient ring `O` is contained in a
-  finite intermediate extension `K / ℚ_[p]`, then `addVal O.val (p : O.val) ≤ finrank ℚ_[p] K`.
 * `TauCeti.PadicAlgCl.CoeffRing.frequently_lt_natCard_residueField`: for any `c b : ℕ`, cofinally
   many coefficient rings `O : CoeffRing p` satisfy
   `c * addVal O.val (p : O.val) + b < Nat.card (ResidueField O.val)`.
 
 ## Provenance
 
-Adapted from `New.Selmer.addVal_ell_le_finrank`, `New.Selmer.exists_mul_add_one_lt_pow_sub_one`,
-and `New.Selmer.frequently_lt_card_residueField` in
+Adapted from `New.Selmer.exists_mul_add_one_lt_pow_sub_one` and
+`New.Selmer.frequently_lt_card_residueField` in
 `grh/src/Lib/General/NumberTheory/LargeResidueField.lean` of `lsernau/grh-lean`
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), unified onto `TauCeti.PadicAlgCl.CoeffRing`,
-`TauCeti.norm_pow_natDegree_minpoly_le`, `IsPrimitiveRoot.le_natCard_residueField`, and
+`IsPrimitiveRoot.le_natCard_residueField`, and
 `TauCeti.PadicAlgCl.natDegree_minpoly_dvd_of_pow_prime_pow_sub_one_eq_one`, and generalized to
 arbitrary affine offsets `b : ℕ`.
 -/
@@ -55,27 +52,6 @@ open IntermediateField IsDiscreteValuationRing IsLocalRing Module
 namespace TauCeti.PadicAlgCl.CoeffRing
 
 variable {p : ℕ} [Fact p.Prime]
-
-/-- If a coefficient ring `O` is contained in a finite extension `K` of `ℚ_[p]` inside
-`PadicAlgCl p`, then its ramification index `addVal O.val p` is at most `[K : ℚ_[p]]`. -/
-theorem addVal_p_le_finrank (O : CoeffRing p) (K : IntermediateField ℚ_[p] (PadicAlgCl p))
-    [FiniteDimensional ℚ_[p] K] (hK : ∀ x ∈ O.val, x ∈ K) :
-    addVal O.val (p : O.val) ≤ finrank ℚ_[p] K := by
-  obtain ⟨ϖ, hϖ⟩ := exists_irreducible O.val
-  let d : ℕ := (minpoly ℚ_[p] (ϖ : PadicAlgCl p)).natDegree
-  have hnorm : ‖(ϖ : PadicAlgCl p)‖ < 1 := norm_lt_one_of_not_isUnit hϖ.not_isUnit
-  have hdvd : (p : O.val) ∣ ϖ ^ d := by
-    rw [dvd_iff_norm_le]
-    push_cast
-    rw [norm_pow, TauCeti.norm_natCast_p]
-    exact TauCeti.norm_pow_natDegree_minpoly_le (Algebra.IsAlgebraic.isAlgebraic _) hnorm
-  have hdeg : d ≤ finrank ℚ_[p] K := by
-    simpa only [d, K.minpoly_eq] using
-      minpoly.natDegree_le (A := ℚ_[p]) (⟨(ϖ : PadicAlgCl p), hK _ ϖ.property⟩ : K)
-  calc
-    addVal O.val (p : O.val) ≤ addVal O.val (ϖ ^ d) := addVal_le_iff_dvd.mpr hdvd
-    _ = d := hϖ.addVal_pow d
-    _ ≤ finrank ℚ_[p] K := Nat.cast_le.mpr hdeg
 
 /-- For every `c b : ℕ` and every coefficient ring `O₀ : CoeffRing p`, there is a coefficient ring
 `O ≥ O₀` whose residue field has more than `c * addVal O.val p + b` elements. -/
