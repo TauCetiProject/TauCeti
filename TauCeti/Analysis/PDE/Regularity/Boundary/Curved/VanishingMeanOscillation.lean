@@ -10,7 +10,7 @@ public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Regularit
 import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
 import TauCeti.Analysis.PDE.Regularity.Boundary.VanishingMeanOscillation
-import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
+import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement.Lp
 import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ZeroOrderShift.Basic
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import TauCeti.Data.ENNReal.Mul
@@ -42,9 +42,10 @@ portion, `2 < p < ∞`: if `u`, `∇u`, `G ∈ Lᵖ(Ω ∩ B(x₀, ρ))`, then
 the threshold `δ` depending only on `n`, `p`, `λ`, `Λ` and `K`. It is the curved counterpart of the
 estimate near a flat boundary portion
 `TauCeti.PDE.exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le`, and the local estimate at the
-boundary of a domain with `C¹` boundary from which, together with the interior estimate
-`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_eLpNorm_value_of_setAverage_le`, the global `W^{1,p}`
-estimate below is assembled by covering the closure. The membership `∇u ∈ Lᵖ(Ω ∩ B(x₀, ρ))` is an
+boundary of a domain with `C¹` boundary from which, together with interior regularity for
+coefficients of vanishing mean oscillation
+`TauCeti.PDE.exists_memLp_gradient_ball_and_eLpNorm_le_of_memVMO`, the global `W^{1,p}` estimate
+below is assembled by covering the closure. The membership `∇u ∈ Lᵖ(Ω ∩ B(x₀, ρ))` is an
 a priori assumption.
 
 **The global estimate.** Let `Ω` be a bounded open set with `C¹` graph boundary
@@ -91,9 +92,12 @@ any prescribed tolerance in mean of an elliptic matrix, its average over the bal
 (`TauCeti.PDE.exists_memLp_gradient_ball_and_eLpNorm_le_of_memVMO`) bounds `∇u` on a small ball;
 at a frontier point the estimate above applies on a small ball inside a boundary chart, on which
 `Dγ` is within the tolerance of its value at the point. Finitely many of these balls cover the
-compact closure of `Ω`, and the `Lᵖ` norm on `Ω` is at most the sum of those on the pieces. This
-bounds `‖∇u‖_{Lᵖ(Ω)}` by `C (‖G‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)} + ‖∇u‖_{L²(Ω)})`, and the energy estimate
-`λ ‖∇u‖_{L²(Ω)} ≤ ‖G‖_{L²(Ω)} ≤ |Ω|^(1/2 - 1/p) ‖G‖_{Lᵖ(Ω)}` removes the last term.
+compact closure of `Ω`, and the `Lᵖ` norm on `Ω` is at most the sum of those on the pieces
+(`IsCompact.exists_forall_lpNorm_restrict_le_mul`). This bounds `‖∇u‖_{Lᵖ(Ω)}` by
+`C (‖G‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)} + ‖∇u‖_{L²(Ω)})`, and the energy estimate
+`λ ‖∇u‖_{L²(Ω)} ≤ ‖G‖_{L²(Ω)} ≤ |Ω|^(1/2 - 1/p) ‖G‖_{Lᵖ(Ω)}`
+(`TauCeti.PDE.UniformlyEllipticOn.eLpNorm_gradient_two_le_mul_eLpNorm_of_mem_w1p0Submodule`)
+removes the last term.
 
 ## Main declarations
 
@@ -320,16 +324,22 @@ section Global
 
 open scoped Topology
 
-/-- The local form of the global estimate on a set `V` with constant `C`: for every
-`u ∈ H¹₀(Ω)` solving `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, with `u`, `∇u` and `G` in `Lᵖ(Ω)`,
+/-- The solutions the global estimate is about: `u ∈ H¹₀(Ω)` solving `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly
+in `Ω`, with `u`, `∇u` and `G` in `Lᵖ(Ω)`. -/
+private def IsLpWeakSolution (p : ℝ≥0∞) (Ω : Opens E) (a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)
+    (u : W1p volume Ω 2) (G : E → E) : Prop :=
+  u ∈ w1p0Submodule volume Ω 2 ∧
+    (∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+      ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ) ∧
+    MemLp (W1p.value u) p (volume.restrict Ω) ∧ MemLp (W1p.gradient u) p (volume.restrict Ω) ∧
+    MemLp G p (volume.restrict Ω)
+
+/-- The local form of the global estimate on a set `V` with constant `C`: every solution `u` with
+datum `G` of `IsLpWeakSolution` satisfies
 `‖∇u‖_{Lᵖ(Ω ∩ V)} ≤ C (‖G‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)} + ‖∇u‖_{L²(Ω)})`. -/
 private def HasLocalGradientLpEstimate (p : ℝ≥0∞) (Ω : Opens E)
     (a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (V : Set E) (C : ℝ≥0) : Prop :=
-  ∀ (u : W1p volume Ω 2) (G : E → E), u ∈ w1p0Submodule volume Ω 2 →
-    (∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
-      ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ) →
-    MemLp (W1p.value u) p (volume.restrict Ω) → MemLp (W1p.gradient u) p (volume.restrict Ω) →
-    MemLp G p (volume.restrict Ω) →
+  ∀ (u : W1p volume Ω 2) (G : E → E), IsLpWeakSolution p Ω a u G →
     eLpNorm (W1p.gradient u) p (volume.restrict ((Ω : Set E) ∩ V)) ≤
       C * (eLpNorm G p (volume.restrict Ω) + eLpNorm (W1p.value u) p (volume.restrict Ω) +
         eLpNorm (W1p.gradient u) 2 (volume.restrict Ω))
@@ -351,7 +361,7 @@ private theorem exists_hasLocalGradientLpEstimate_of_mem {p : ℝ≥0∞} (hp : 
   have hW : W ≠ ⊤ :=
     ENNReal.rpow_ne_top_of_ne_zero (measure_ball_pos volume x hρ).ne' measure_ball_lt_top.ne
   refine ⟨ball x (ρ / 2), ball_mem_nhds x (half_pos hρ), C₀ * (max 1 W).toNNReal,
-    fun u G _ hu _ _ hGp => ?_⟩
+    fun u G ⟨_, hu, _, _, hGp⟩ => ?_⟩
   have hle : volume.restrict (ball x ρ) ≤ volume.restrict (Ω : Set E) :=
     Measure.restrict_mono hball le_rfl
   refine (eLpNorm_mono_measure _ (Measure.restrict_mono inter_subset_right le_rfl)).trans
@@ -365,6 +375,7 @@ private theorem exists_hasLocalGradientLpEstimate_of_mem {p : ℝ≥0∞} (hp : 
 estimate near a curved boundary portion. -/
 private theorem exists_hasLocalGradientLpEstimate_of_mem_frontier {p : ℝ≥0∞} (hp : 2 < p)
     (hp_top : p ≠ ⊤) {Ω : Opens E} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    (ham : AEStronglyMeasurable a volume)
     (hvmo : MemVMO (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume) {lam Lam : ℝ}
     (hell : UniformlyEllipticOn univ a lam Lam) {x : E} (hx : x ∈ frontier (Ω : Set E))
     {ν : E} {γ : E → ℝ} {K : ℝ≥0} {r : ℝ} (hν : ‖ν‖ = 1) (hγ : ContDiff ℝ 1 γ)
@@ -373,8 +384,6 @@ private theorem exists_hasLocalGradientLpEstimate_of_mem_frontier {p : ℝ≥0�
     ∃ V ∈ 𝓝 x, ∃ C : ℝ≥0, HasLocalGradientLpEstimate p Ω a V C := by
   obtain ⟨C₀, δ, θ, hδ, hθ, h⟩ :=
     exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph (n := n) hp hp_top lam Lam K
-  have ham : AEStronglyMeasurable a volume := Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1
-    hvmo.memBMO.locallyIntegrable.aestronglyMeasurable
   -- Below some scale `r₀` the coefficients are within `δ` in mean of an elliptic matrix.
   obtain ⟨r₀, hr₀, hη⟩ := (memVMO_iff.1 hvmo).2 (ENNReal.ofReal δ) (ENNReal.ofReal_pos.2 hδ)
   have hosc := exists_uniformlyEllipticOn_const_and_setAverage_le_of_vmoModulus_le ham hell
@@ -401,7 +410,7 @@ private theorem exists_hasLocalGradientLpEstimate_of_mem_frontier {p : ℝ≥0�
   have hM : M ≠ ⊤ := max_ne_top ENNReal.one_ne_top (max_ne_top ENNReal.ofReal_ne_top
     (ENNReal.rpow_ne_top_of_ne_zero (measure_ball_pos volume x hρ).ne' measure_ball_lt_top.ne))
   refine ⟨ball x (θ * ρ), ball_mem_nhds x (mul_pos hθ hρ), C₀ * M.toNNReal,
-    fun u G hu0 hu hvp hgp hGp => ?_⟩
+    fun u G ⟨hu0, hu, hvp, hgp, hGp⟩ => ?_⟩
   have hle : volume.restrict ((Ω : Set E) ∩ ball x ρ) ≤ volume.restrict (Ω : Set E) :=
     Measure.restrict_mono inter_subset_left le_rfl
   have hmain := h ham (fun y => hell.opNorm_matrixBilinearForm_le (mem_univ y)) hosc hν
@@ -422,39 +431,55 @@ private theorem exists_hasLocalGradientLpEstimate_of_mem_frontier {p : ℝ≥0�
           eLpNorm (W1p.value u) p (volume.restrict Ω) +
           eLpNorm (W1p.gradient u) 2 (volume.restrict Ω)) := by ring
 
+/-- **The local estimate at a point of `closure Ω`**: at a point of `Ω` by interior regularity, at
+a frontier point by the estimate near a curved boundary portion in a boundary chart. -/
+private theorem exists_hasLocalGradientLpEstimate_of_mem_closure {p : ℝ≥0∞} (hp : 2 < p)
+    (hp_top : p ≠ ⊤) {Ω : Opens E} (hbdry : (Ω : Set E).HasC1GraphBoundary)
+    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (ham : AEStronglyMeasurable a volume)
+    (hvmo : MemVMO (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume) {lam Lam : ℝ}
+    (hell : UniformlyEllipticOn univ a lam Lam) {x : E} (hx : x ∈ closure (Ω : Set E)) :
+    ∃ V ∈ 𝓝 x, ∃ C : ℝ≥0, HasLocalGradientLpEstimate p Ω a V C := by
+  by_cases hxΩ : x ∈ (Ω : Set E)
+  · exact exists_hasLocalGradientLpEstimate_of_mem hp hp_top hvmo hell hxΩ
+  · have hxf : x ∈ frontier (Ω : Set E) := ⟨hx, by rwa [Ω.isOpen.interior_eq]⟩
+    obtain ⟨ν, γ, K, r, hν, hγ, hγν, hK, hr, hpatch⟩ := hasC1GraphBoundary_iff.1 hbdry x hxf
+    exact exists_hasLocalGradientLpEstimate_of_mem_frontier hp hp_top ham hvmo hell hxf hν hγ hγν
+      hK hr hpatch
+
 /-- **The covering argument.** Finitely many of the local estimates cover the compact closure of
-`Ω`, which bounds `‖∇u‖_{Lᵖ(Ω)}` by `C (‖G‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)} + ‖∇u‖_{L²(Ω)})`. -/
+`Ω`, which bounds `‖∇u‖_{Lᵖ(Ω)}` by `C (‖G‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)} + ‖∇u‖_{L²(Ω)})`: this is the
+gluing of local `Lᵖ` estimates `IsCompact.exists_forall_lpNorm_restrict_le_mul`, whose norms are
+finite since `u`, `∇u` and `G` lie in `Lᵖ(Ω)`. -/
 private theorem exists_hasLocalGradientLpEstimate_univ {p : ℝ≥0∞} (hp : 2 < p)
     (hp_top : p ≠ ⊤) {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E))
     (hbdry : (Ω : Set E).HasC1GraphBoundary) {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    (ham : AEStronglyMeasurable a volume)
     (hvmo : MemVMO (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume) {lam Lam : ℝ}
     (hell : UniformlyEllipticOn univ a lam Lam) :
     ∃ C : ℝ≥0, HasLocalGradientLpEstimate p Ω a univ C := by
-  have hloc (x : E) (hx : x ∈ closure (Ω : Set E)) :
-      ∃ V ∈ 𝓝 x, ∃ C : ℝ≥0, HasLocalGradientLpEstimate p Ω a V C := by
-    by_cases hxΩ : x ∈ (Ω : Set E)
-    · exact exists_hasLocalGradientLpEstimate_of_mem hp hp_top hvmo hell hxΩ
-    · have hxf : x ∈ frontier (Ω : Set E) := ⟨hx, by rwa [Ω.isOpen.interior_eq]⟩
-      obtain ⟨ν, γ, K, r, hν, hγ, hγν, hK, hr, hpatch⟩ := hasC1GraphBoundary_iff.1 hbdry x hxf
-      exact exists_hasLocalGradientLpEstimate_of_mem_frontier hp hp_top hvmo hell hxf hν hγ hγν
-        hK hr hpatch
-  choose! V hV C hC using hloc
-  obtain ⟨t, htΩ, hcover⟩ := hΩ.isCompact_closure.elim_nhds_subcover V hV
-  refine ⟨∑ x ∈ t, C x, fun u G hu0 hu hvp hgp hGp => ?_⟩
-  have hcoverΩ : (Ω : Set E) ⊆ ⋃ x ∈ t, (Ω : Set E) ∩ V x := fun y hy => by
-    obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (hcover (subset_closure hy))
-    exact mem_iUnion₂.2 ⟨x, hxt, hy, hyx⟩
-  rw [inter_univ]
-  calc eLpNorm (W1p.gradient u) p (volume.restrict Ω)
-      ≤ eLpNorm (W1p.gradient u) p (volume.restrict (⋃ x ∈ t, (Ω : Set E) ∩ V x)) :=
-        eLpNorm_mono_measure _ (Measure.restrict_mono_set volume hcoverΩ)
-    _ ≤ ∑ x ∈ t, eLpNorm (W1p.gradient u) p (volume.restrict ((Ω : Set E) ∩ V x)) :=
-        eLpNorm_restrict_biUnion_finset_le _ (one_le_two.trans hp.le) t _
-    _ ≤ ∑ x ∈ t, (C x : ℝ≥0∞) * (eLpNorm G p (volume.restrict Ω) +
-          eLpNorm (W1p.value u) p (volume.restrict Ω) +
-            eLpNorm (W1p.gradient u) 2 (volume.restrict Ω)) :=
-        Finset.sum_le_sum fun x hxt => hC x (htΩ x hxt) u G hu0 hu hvp hgp hGp
-    _ = _ := by rw [← Finset.sum_mul]; push_cast; rfl
+  have : IsFiniteMeasure (volume.restrict (Ω : Set E)) :=
+    isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
+  set N : W1p volume Ω 2 × (E → E) → ℝ≥0∞ := fun i => eLpNorm i.2 p (volume.restrict Ω) +
+    eLpNorm (W1p.value i.1) p (volume.restrict Ω) + eLpNorm (W1p.gradient i.1) 2 (volume.restrict Ω)
+  have hN (i : W1p volume Ω 2 × (E → E)) (hi : IsLpWeakSolution p Ω a i.1 i.2) :
+      (C : ℝ≥0) → (C : ℝ≥0∞) * N i ≠ ⊤ := fun C =>
+    ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.add_ne_top.2
+      ⟨ENNReal.add_ne_top.2 ⟨hi.2.2.2.2.eLpNorm_ne_top, hi.2.2.1.eLpNorm_ne_top⟩,
+        (hi.2.2.2.1.mono_exponent hp.le).eLpNorm_ne_top⟩)
+  obtain ⟨C, hC⟩ := hΩ.isCompact_closure.exists_forall_lpNorm_restrict_le_mul subset_closure
+    (one_le_two.trans hp.le) (P := fun i => IsLpWeakSolution p Ω a i.1 i.2)
+    (f := fun i => W1p.gradient i.1) (N := fun i => (N i).toReal) (fun i hi => hi.2.2.2.1)
+    fun x hx => by
+      obtain ⟨V, hV, C, hC⟩ :=
+        exists_hasLocalGradientLpEstimate_of_mem_closure hp hp_top hbdry ham hvmo hell hx
+      refine ⟨V, hV, C, fun i hi => ?_⟩
+      have h := ENNReal.toReal_mono (hN i hi C) (hC i.1 i.2 hi)
+      rwa [ENNReal.toReal_mul, ENNReal.coe_toReal] at h
+  refine ⟨C.toNNReal, fun u G hi => ?_⟩
+  rw [inter_univ, ← ENNReal.toReal_le_toReal hi.2.2.2.1.eLpNorm_ne_top (hN (u, G) hi _),
+    ENNReal.toReal_mul, ENNReal.coe_toReal]
+  exact (hC (u, G) hi).trans (mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal C)
+    ENNReal.toReal_nonneg)
 
 /-- **The global `W^{1,p}` estimate on a bounded domain with `C¹` boundary for coefficients of
 vanishing mean oscillation.** Let `2 < p < ∞` and let `Ω ⊆ ℝ^{n+1}` be a bounded open set with
@@ -468,8 +493,8 @@ test function `φ`, with `∇u ∈ Lᵖ(Ω)`, satisfies
 
 `‖∇u‖_{Lᵖ(Ω)} ≤ C (‖G‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`.
 
-The constant depends on `Ω`, its boundary charts, `p`, `λ`, `Λ` and the VMO modulus of `a`, but not
-on `u` or `G`. The membership `∇u ∈ Lᵖ(Ω)` is an a priori assumption: the estimate bounds the
+The constant depends on `Ω`, `p` and `a` (with its ellipticity constants `λ, Λ`), but not on `u`
+or `G`. The membership `∇u ∈ Lᵖ(Ω)` is an a priori assumption: the estimate bounds the
 norm, it does not prove that it is finite. This is the counterpart for coefficients of vanishing
 mean oscillation of the estimate for coefficients continuous up to the boundary,
 `TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_graph`. -/
@@ -484,9 +509,9 @@ theorem exists_eLpNorm_gradient_le_of_memVMO_of_contDiff_graph {p : ℝ≥0∞} 
       MemLp (W1p.gradient u) p (volume.restrict Ω) →
       eLpNorm (W1p.gradient u) p (volume.restrict Ω) ≤
         C * (eLpNorm G p (volume.restrict Ω) + eLpNorm (W1p.value u) p (volume.restrict Ω)) := by
-  obtain ⟨C₀, h⟩ := exists_hasLocalGradientLpEstimate_univ hp hp_top hΩ hbdry hvmo hell
   have ham : AEStronglyMeasurable a volume := Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1
     hvmo.memBMO.locallyIntegrable.aestronglyMeasurable
+  obtain ⟨C₀, h⟩ := exists_hasLocalGradientLpEstimate_univ hp hp_top hΩ hbdry ham hvmo hell
   -- The factor `|Ω|^(1/2 - 1/p) / λ` of the energy estimate is finite.
   set V : ℝ≥0∞ := volume (Ω : Set E) ^ (2⁻¹ - p.toReal⁻¹) * (ENNReal.ofReal lam)⁻¹
   have hpR : 2 < p.toReal :=
@@ -503,23 +528,13 @@ theorem exists_eLpNorm_gradient_le_of_memVMO_of_contDiff_graph {p : ℝ≥0∞} 
   obtain ⟨hGp, hvp⟩ := hfin
   set X := eLpNorm G p (volume.restrict Ω)
   set Y := eLpNorm (W1p.value u) p (volume.restrict Ω)
-  -- The energy estimate `‖∇u‖_{L²(Ω)} ≤ ‖G‖_{L²(Ω)} / λ`, and Hölder's inequality on `Ω`.
-  have : IsFiniteMeasure (volume.restrict (Ω : Set E)) :=
-    isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
+  -- The energy estimate `‖∇u‖_{L²(Ω)} ≤ |Ω|^(1/2 - 1/p) ‖G‖_{Lᵖ(Ω)} / λ`.
   have hw : eLpNorm (W1p.gradient u) 2 (volume.restrict Ω) ≤ V * X :=
-    calc eLpNorm (W1p.gradient u) 2 (volume.restrict Ω)
-        ≤ eLpNorm G 2 (volume.restrict Ω) / ENNReal.ofReal lam :=
-          (hell.mono_set (subset_univ _)).eLpNorm_gradient_two_le_of_mem_w1p0Submodule
-            ham.restrict hu0 hu (hGp.mono_exponent hp.le)
-      _ ≤ X * volume (Ω : Set E) ^ (2⁻¹ - p.toReal⁻¹) / ENNReal.ofReal lam := by
-          gcongr
-          simpa [Measure.restrict_apply_univ, one_div] using
-            eLpNorm_le_eLpNorm_mul_rpow_measure_univ (μ := volume.restrict (Ω : Set E)) hp.le
-              hGp.aestronglyMeasurable
-      _ = V * X := by rw [div_eq_mul_inv]; ring
+    (hell.mono_set (subset_univ _)).eLpNorm_gradient_two_le_mul_eLpNorm_of_mem_w1p0Submodule
+      ham.restrict hΩ.measure_lt_top.ne hp.le hu0 hu hGp
   calc eLpNorm (W1p.gradient u) p (volume.restrict Ω)
       ≤ C₀ * (X + Y + eLpNorm (W1p.gradient u) 2 (volume.restrict Ω)) := by
-        simpa using h u G hu0 hu hvp hgp hGp
+        simpa using h u G ⟨hu0, hu, hvp, hgp, hGp⟩
     _ ≤ C₀ * ((1 + V) * (X + Y)) := by
         gcongr
         calc X + Y + eLpNorm (W1p.gradient u) 2 (volume.restrict Ω)
