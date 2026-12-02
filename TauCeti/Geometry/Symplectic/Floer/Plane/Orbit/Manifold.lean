@@ -745,19 +745,7 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_pssPlanePerturbation
     rw [← hper, fderiv_comp_add_right, h, fderiv_comp_smul, neg_one_smul, norm_neg]
     exact hC _ (by simpa [endSign_negative] using hz) (by simpa using ⟨ht.2, ht.1⟩)
   -- The orbits of `-H(-t)` are those of `H` run backwards, so they are isolated as well.
-  have hiso' (y) (hy : y ∈ periodicSolutions
-      (fun t ↦ ω.hamiltonianVectorField (fun x ↦ -H (-t) x)) 1) (hyK : ∀ t, y t ∈ K) :
-      ∀ᶠ q in 𝓝 (y 0), ∀ y' ∈ periodicSolutions
-        (fun t ↦ ω.hamiltonianVectorField (fun x ↦ -H (-t) x)) 1,
-        (∀ t, y' t ∈ K) → y' 0 = q → y' = y := by
-    have h := hiso _ ((comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω H).2 hy)
-      fun t ↦ hyK _
-    simp only [neg_zero] at h
-    filter_upwards [h] with q hq y' hy' hy'K hy'q
-    have h' := hq _ ((comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω H).2 hy')
-      (fun t ↦ hy'K _) (by simpa only [neg_zero] using hy'q)
-    funext t
-    simpa only [neg_neg] using congrFun h' (-t)
+  have hiso' := ω.forall_mem_periodicSolutions_hamiltonianVectorField_neg_eventually_eq H hiso
   obtain ⟨y, hy, hyK, hconv, hpt⟩ :=
     hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_positive (hH.comp_neg.comp Neg.neg)
       hHs' he hK he_inj hde hu huK J hc hJc hfloer hE hC' hiso'
