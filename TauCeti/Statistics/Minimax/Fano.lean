@@ -8,8 +8,8 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
-import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
+import TauCeti.Algebra.BigOperators.Finset.Average
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Bernoulli
 import TauCeti.InformationTheory.KullbackLeibler.ChangeOfReference
@@ -108,11 +108,6 @@ given `J`. Outside that case it is only an average divergence; for `M = 0` it is
 noncomputable def mutualInfoUniform {M : ℕ} (P : Fin M → Measure X) : ℝ≥0∞ :=
   (M : ℝ≥0∞)⁻¹ * ∑ j, klDiv (P j) (uniformMixture P)
 
-/-- The mean of `M ≠ 0` copies of an element of `ℝ≥0∞` is that element. -/
-private theorem inv_mul_sum_const {M : ℕ} (hM : M ≠ 0) (c : ℝ≥0∞) :
-    (M : ℝ≥0∞)⁻¹ * ∑ _j : Fin M, c = c := by
-  simp [← mul_assoc, ENNReal.inv_mul_cancel (Nat.cast_ne_zero.2 hM) (ENNReal.natCast_ne_top M)]
-
 section uniformMixture
 
 variable {M : ℕ} (P : Fin M → Measure X)
@@ -131,8 +126,8 @@ theorem uniformMixture_apply (s : Set X) :
 theorem uniformMixture_const [NeZero M] (μ : Measure X) :
     uniformMixture (fun _ : Fin M ↦ μ) = μ := by
   ext s -
-  rw [uniformMixture_apply]
-  exact inv_mul_sum_const (NeZero.ne M) (μ s)
+  rw [uniformMixture_apply, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+    ENNReal.inv_mul_cancel_left (by exact_mod_cast NeZero.ne M) (ENNReal.natCast_ne_top M)]
 
 /-- A uniform mixture of finite measures is a finite measure. -/
 instance [∀ j, IsFiniteMeasure (P j)] : IsFiniteMeasure (uniformMixture P) := by
@@ -229,7 +224,9 @@ theorem mutualInfoUniform_le_ofReal_log : mutualInfoUniform P ≤ ENNReal.ofReal
         rw [mutualInfoUniform_def]
         gcongr with j
         exact klDiv_uniformMixture_le_ofReal_log P j
-    _ = ENNReal.ofReal (log M) := inv_mul_sum_const hM.ne' _
+    _ = ENNReal.ofReal (log M) := by
+        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+          ENNReal.inv_mul_cancel_left (by exact_mod_cast hM.ne') (ENNReal.natCast_ne_top M)]
 
 /-- Copies of one σ-finite measure carry no information about the index. -/
 @[simp]
@@ -367,11 +364,9 @@ theorem fano {M : ℕ} (hM : 2 ≤ M) (P : Fin M → Measure X) [∀ j, IsProbab
     (ψ : Kernel X (Fin M)) [IsMarkovKernel ψ] :
     1 - ((mutualInfoUniform P).toReal + Real.log 2) / Real.log M ≤
       ⨆ j, (ψ ∘ₘ P j).real {j}ᶜ := by
-  have : Nonempty (Fin M) := ⟨⟨0, by omega⟩⟩
-  have h := Finset.expect_le Finset.univ_nonempty fun j (_ : j ∈ Finset.univ) ↦
-    le_ciSup (finite_range fun j ↦ (ψ ∘ₘ P j).real {j}ᶜ).bddAbove j
-  rw [Fintype.expect_eq_sum_div_card, Fintype.card_fin, div_eq_inv_mul] at h
-  exact (fano_average hM P ψ).trans h
+  refine (fano_average hM P ψ).trans ?_
+  simpa only [Fintype.card_fin] using
+    Fintype.inv_card_mul_sum_le_iSup fun j ↦ (ψ ∘ₘ P j).real {j}ᶜ
 
 /-- **Fano's method for estimation.** For `2 s`-separated parameters and a reference law `Q`
 with finite divergences, every estimator `κ` misses some parameter by at least `s` with
@@ -385,11 +380,11 @@ theorem max_measure_ge_of_fano {M : ℕ} (hM : 2 ≤ M) (P : Fin M → Measure X
       ⨆ j, (κ ∘ₘ P j).real {y | s ≤ dist y (θ j)} := by
   have : Nonempty (Fin M) := ⟨⟨0, by omega⟩⟩
   obtain ⟨ψ, hψ, hle⟩ := exists_isMarkovKernel_measure_compl_le_measure_dist_ge P θ hs κ
-  have h := Finset.expect_le Finset.univ_nonempty fun j (_ : j ∈ Finset.univ) ↦
-    le_ciSup_of_le (finite_range fun j ↦ (κ ∘ₘ P j).real {y | s ≤ dist y (θ j)}).bddAbove j
-      (ENNReal.toReal_mono (measure_ne_top _ _) (hle j))
-  rw [Fintype.expect_eq_sum_div_card, Fintype.card_fin, div_eq_inv_mul] at h
-  exact (fano_average_of_klDiv_ne_top hM P Q hQ ψ).trans h
+  have hmean := Fintype.inv_card_mul_sum_le_iSup fun j ↦ (κ ∘ₘ P j).real {y | s ≤ dist y (θ j)}
+  rw [Fintype.card_fin] at hmean
+  refine (fano_average_of_klDiv_ne_top hM P Q hQ ψ).trans (le_trans ?_ hmean)
+  gcongr with j
+  exact ENNReal.toReal_mono (measure_ne_top _ _) (hle j)
 
 /-- **The packing form of Fano's method.** For `M ≥ 1` and `M + 1` laws with `2 s`-separated
 parameters whose average divergence from `P 0` is at most `α log M`, every estimator misses some

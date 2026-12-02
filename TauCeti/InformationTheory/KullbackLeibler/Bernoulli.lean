@@ -13,6 +13,7 @@ import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Convex
 import TauCeti.InformationTheory.KullbackLeibler.Finite
+import TauCeti.MeasureTheory.Measure.MeasurableHull
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
@@ -55,7 +56,7 @@ Fano's inequality.
   `ENNReal.ofReal (klBin (P.real A) (Q.real A)) ≤ klDiv P Q` for probability measures `P`, `Q`
   and any set `A`.
 * `MeasureTheory.Measure.mem_klBin_domain_of_absolutelyContinuous`: for probability measures
-  `μ ≪ ν` and a measurable set `s`, the pair `(μ.real s, ν.real s)` lies in the domain of joint
+  `μ ≪ ν` and any set `s`, the pair `(μ.real s, ν.real s)` lies in the domain of joint
   convexity of `klBin`.
 
 ## References
@@ -355,14 +356,8 @@ theorem ofReal_klBin_le_klDiv {X : Type*} [MeasurableSpace X] (P Q : Measure X)
   set H := toMeasurable (P + Q) A
   have hH : MeasurableSet H := measurableSet_toMeasurable _ _
   have hfin : (P + Q) A ≠ ∞ := measure_ne_top _ _
-  have hP : P.real A = P.real H := by
-    simpa [Measure.real, H] using
-      congrArg ENNReal.toReal
-        (Measure.measure_toMeasurable_add_inter_left MeasurableSet.univ hfin).symm
-  have hQ : Q.real A = Q.real H := by
-    simpa [Measure.real, H] using
-      congrArg ENNReal.toReal
-        (Measure.measure_toMeasurable_add_inter_right MeasurableSet.univ hfin).symm
+  have hP : P.real A = P.real H := by simp [Measure.real, H, measure_toMeasurable_add_left hfin]
+  have hQ : Q.real A = Q.real H := by simp [Measure.real, H, measure_toMeasurable_add_right hfin]
   rw [hP, hQ]
   set p := P.real H
   set q := Q.real H
@@ -394,13 +389,9 @@ theorem mem_klBin_domain_of_absolutelyContinuous {α : Type*} [MeasurableSpace �
     (s : Set α) : (μ.real s, ν.real s) ∈ Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} := by
   have hfin : (μ + ν) s ≠ ∞ := measure_ne_top _ _
   have hμ : μ.real s = μ.real (toMeasurable (μ + ν) s) := by
-    simpa [Measure.real] using
-      congrArg ENNReal.toReal
-        (Measure.measure_toMeasurable_add_inter_left MeasurableSet.univ hfin).symm
+    simp [Measure.real, measure_toMeasurable_add_left hfin]
   have hν : ν.real s = ν.real (toMeasurable (μ + ν) s) := by
-    simpa [Measure.real] using
-      congrArg ENNReal.toReal
-        (Measure.measure_toMeasurable_add_inter_right MeasurableSet.univ hfin).symm
+    simp [Measure.real, measure_toMeasurable_add_right hfin]
   rw [hμ, hν]
   have hs : MeasurableSet (toMeasurable (μ + ν) s) := measurableSet_toMeasurable _ _
   generalize toMeasurable (μ + ν) s = s at hs ⊢

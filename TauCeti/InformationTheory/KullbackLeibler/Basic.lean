@@ -8,6 +8,8 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+
 /-!
 # Basic properties of Kullback–Leibler divergence
 
@@ -94,21 +96,9 @@ almost everywhere for `μ`. For `c = 0` the measure `μ` is zero and the claim i
 theorem ae_llr_le_log_of_le_smul [SigmaFinite ν] {c : ℝ≥0}
     (h : μ ≤ c • ν) : ∀ᵐ x ∂μ, llr μ ν x ≤ log c := by
   have : SigmaFinite μ := Measure.sigmaFinite_of_le (c • ν) h
-  rcases eq_or_ne c 0 with rfl | hc0
-  · have hμ : μ = 0 := le_antisymm (by simpa using h) (Measure.zero_le μ)
-    simp [hμ]
-  have hle (s : Set α) : μ s ≤ c * ν s := by simpa using h s
   have hac : μ ≪ ν := Measure.absolutelyContinuous_of_le_smul (c := c) h
-  have hc0' : (c : ℝ≥0∞) ≠ 0 := by exact_mod_cast hc0
-  have hinv : ((c : ℝ≥0∞)⁻¹ • μ) ≤ ν := fun s ↦ by
-    rw [smul_apply, smul_eq_mul, ENNReal.inv_mul_le_iff hc0' ENNReal.coe_ne_top]
-    exact hle s
-  have hrn : ∀ᵐ x ∂μ, μ.rnDeriv ν x ≤ c := by
-    refine hac.ae_le ?_
-    filter_upwards [Measure.rnDeriv_le_one_of_le hinv,
-      Measure.rnDeriv_smul_left_of_ne_top' μ ν (ENNReal.inv_ne_top.2 hc0')] with x h1 h2
-    rw [h2, Pi.smul_apply, smul_eq_mul, ENNReal.inv_mul_le_iff hc0' ENNReal.coe_ne_top] at h1
-    simpa using h1
+  have hrn : ∀ᵐ x ∂μ, μ.rnDeriv ν x ≤ c := hac.ae_le <|
+    Measure.rnDeriv_le_of_le_smul (c := (c : ℝ≥0∞)) (by rwa [ENNReal.smul_def] at h)
   filter_upwards [hrn, Measure.rnDeriv_pos hac] with x hx hpos
   rw [llr_def]
   exact log_le_log (ENNReal.toReal_pos hpos.ne' (hx.trans_lt ENNReal.coe_lt_top).ne)
