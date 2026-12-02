@@ -118,8 +118,7 @@ instance isPerfect_of_infinite [Infinite F] : Group.IsPerfect (SpecialLinearGrou
   classical
   obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset ({0, 1, -1} : Finset F)
   simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at ha
-  exact ⟨commutator_eq_top ha.1 fun h ↦
-    (mul_self_eq_one_iff.mp ((sq a).symm.trans h)).elim ha.2.1 ha.2.2⟩
+  exact ⟨commutator_eq_top ha.1 (sq_ne_one_iff.mpr ha.2)⟩
 
 /-- A transvection `xᵢⱼ(c)` is a commutator as soon as a third index `k` is available: it is
 `⁅xᵢₖ(c), xₖⱼ(1)⁆`. -/
