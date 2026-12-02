@@ -36,8 +36,9 @@ theorem kernelSectionLaw_twoPointKernel (μ : Measure (Fin 2)) (a : ℝ) (i : Fi
     kernelSectionLaw μ (twoPointKernel a) i =
       μ {i} • Measure.dirac 0 + μ {i + 1} • Measure.dirac a := by
   rw [kernelSectionLaw_def]
-  nth_rw 1 [← μ.sum_smul_dirac]
-  rw [Measure.sum_fintype, Fin.sum_univ_two, Measure.map_add _ _ (measurable_of_countable _)]
+  conv_lhs => arg 2; rw [← μ.sum_smul_dirac]
+  rw [Measure.map_sum (measurable_of_countable _).aemeasurable, Measure.sum_fintype,
+    Fin.sum_univ_two]
   simp only [Measure.map_smul _ (measurable_of_countable _).aemeasurable,
     Measure.map_dirac' (measurable_of_countable _)]
   fin_cases i <;> simp [add_comm]
@@ -49,25 +50,6 @@ at the off-diagonal value. This also covers coincident atoms. -/
       (2 : ℝ≥0∞)⁻¹ • (Measure.dirac 0 + Measure.dirac a) := by
   simp [kernelSectionLaw_twoPointKernel, smul_add]
 
-/-- At every label the extended Lᵖ eccentricity about zero is the off-diagonal magnitude
-multiplied by the Lᵖ norm of an event of probability one half. -/
-theorem kernelEccentricity_twoPointKernel (a : ℝ) (i : Fin 2) {p : ℝ≥0∞} (hp : p ≠ 0) :
-    kernelEccentricity p (Measure.uniformOfFinset (.univ : Finset (Fin 2))) (twoPointKernel a) 0 i =
-      (2 : ℝ≥0∞) ^ (-1 / p.toReal) * ENNReal.ofReal |a| := by
-  have heq : (fun j ↦ edist (twoPointKernel a (i, j)) 0) =
-      {j : Fin 2 | i ≠ j}.indicator (fun _ ↦ edist a 0) := by
-    funext j
-    by_cases h : i = j <;> simp [h]
-  have hmass : (Measure.uniformOfFinset (.univ : Finset (Fin 2))) {j | i ≠ j} = (2 : ℝ≥0∞)⁻¹ := by
-    have hset : {j : Fin 2 | i ≠ j} = {i + 1} := by
-      ext j
-      fin_cases i <;> fin_cases j <;> decide
-    simp [hset]
-  rw [kernelEccentricity_def, heq, eLpNorm_indicator_const'
-    (Set.toFinite _).measurableSet.nullMeasurableSet (by rw [hmass]; norm_num) hp,
-    eNorm_eq_self, hmass, ENNReal.inv_rpow, ← ENNReal.rpow_neg]
-  simp [edist_dist, neg_div, mul_comm]
-
 /-- The uniform two-point kernel has the same Lᵖ size about zero as the eccentricity of either
 label. The formula includes infinite exponent. -/
 theorem gromovWassersteinSize_twoPointKernel (a : ℝ) {p : ℝ≥0∞} (hp : p ≠ 0) :
@@ -78,6 +60,29 @@ theorem gromovWassersteinSize_twoPointKernel (a : ℝ) {p : ℝ≥0∞} (hp : p 
     obtain ⟨i, j⟩ := q
     simp
   simpa [gromovWassersteinSize_def, hz] using eLpNorm_twoPointKernel_edist a 0 hp
+
+/-- At every label the extended Lᵖ eccentricity about zero is the off-diagonal magnitude
+multiplied by the Lᵖ norm of an event of probability one half. -/
+theorem kernelEccentricity_twoPointKernel (a : ℝ) (i : Fin 2) {p : ℝ≥0∞} (hp : p ≠ 0) :
+    kernelEccentricity p (Measure.uniformOfFinset (.univ : Finset (Fin 2))) (twoPointKernel a) 0 i =
+      (2 : ℝ≥0∞) ^ (-1 / p.toReal) * ENNReal.ofReal |a| := by
+  let μ := Measure.uniformOfFinset (.univ : Finset (Fin 2))
+  have : IsProbabilityMeasure μ :=
+    inferInstanceAs (IsProbabilityMeasure (Measure.uniformOfFinset _))
+  have hrow (j : Fin 2) : kernelEccentricity p μ (twoPointKernel a) 0 j =
+      eLpNorm (fun z : ℝ ↦ edist z 0) p ((2 : ℝ≥0∞)⁻¹ • (Measure.dirac 0 + Measure.dirac a)) := by
+    rw [← kernelSectionLaw_uniformOfFinset_twoPointKernel a j, kernelSectionLaw_def,
+      eLpNorm_map_measure (by fun_prop) (measurable_of_countable _).aemeasurable]
+    rw [kernelEccentricity_def]
+    rfl
+  have hconst : kernelEccentricity p μ (twoPointKernel a) 0 =
+      fun _ ↦ kernelEccentricity p μ (twoPointKernel a) 0 i :=
+    funext fun j ↦ (hrow j).trans (hrow i).symm
+  have hnorm := eLpNorm_kernelEccentricity (p := p) (μ := μ)
+    (measurable_of_countable (twoPointKernel a)).aestronglyMeasurable (0 : ℝ)
+  rw [hconst, eLpNorm_const _ hp (NeZero.ne μ), measure_univ, ENNReal.one_rpow,
+    mul_one, eNorm_eq_self] at hnorm
+  exact hnorm.trans (gromovWassersteinSize_twoPointKernel a hp)
 
 /-- For nonnegative two-point entries the distance between the sizes attains the
 Gromov–Wasserstein distance for every exponent at least one, including infinity. -/
@@ -93,7 +98,8 @@ theorem edist_gromovWassersteinSize_twoPointKernel {a b : ℝ} (ha : 0 ≤ a) (h
     gromovWassersteinEDist_twoPoint ha hb hp, ENNReal.edist_mul_left _ _ (by finiteness),
     abs_of_nonneg ha, abs_of_nonneg hb]
   congr 1
-  rw [ENNReal.ofReal, ENNReal.ofReal, ENNReal.edist_coe, edist_dist, NNReal.dist_eq]
+  rw [← ENNReal.ofNNReal_toNNReal a, ← ENNReal.ofNNReal_toNNReal b, ENNReal.edist_coe,
+    edist_dist, NNReal.dist_eq]
   simp [Real.toNNReal_of_nonneg, ha, hb]
 
 end TauCeti
