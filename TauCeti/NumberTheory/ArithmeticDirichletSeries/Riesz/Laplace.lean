@@ -19,9 +19,14 @@ Laplace transform. Dividing the Riesz sum by its length and subtracting an affin
 the logarithmic variable shifts the transform by one and subtracts two rational terms. This
 normalization is the one used with one-sided bounds for smoothed prime-power counts.
 
+For real inputs, `MeasureTheory.Measure.integral_laplace_conj` gives conjugation symmetry and
+`norm_integral_laplace_le` bounds the transform on a closed half-plane by the integral of an
+exponentially weighted absolute value.
+
 The normalization follows the transform identity `New.integral_primeRemainder` in
 `New/Reduction/Zeros/PrimeError` of the shorter GRH formalization
-(<https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>).
+(https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -64,5 +69,31 @@ theorem hasLaplace_normalized_riesz_remainder {a : ℕ → ℂ} {s : ℂ} (hs : 
     have hs₁ : s - 1 ≠ 0 := fun he ↦ by simp [he] at hpos
     simp only [Nat.factorial_one, Nat.cast_one, smul_eq_mul, mul_one_div, one_add_one_eq_two]
     field_simp
+
+open MeasureTheory Set
+
+open scoped ComplexConjugate in
+/-- For a real input `g`, conjugating the parameter `s` conjugates its Laplace integral against
+any measure. No integrability hypothesis is needed for the total Bochner integral. -/
+theorem _root_.MeasureTheory.Measure.integral_laplace_conj (μ : Measure ℝ) (g : ℝ → ℝ) (s : ℂ) :
+    (∫ u : ℝ, Complex.exp (-conj s * u) • (g u : ℂ) ∂μ) =
+      conj (∫ u : ℝ, Complex.exp (-s * u) • (g u : ℂ) ∂μ) := by
+  rw [← integral_conj]
+  refine integral_congr_ae (.of_forall fun u ↦ ?_)
+  simp only [smul_eq_mul, map_mul, ← Complex.exp_conj, map_neg, Complex.conj_ofReal]
+
+/-- On the closed half-plane `σ ≤ s.re`, the norm of the one-sided Laplace integral of `g`
+is bounded by the integral of the absolute input weighted by `Real.exp (-σ * u)`,
+provided that this majorant is integrable on `Ioi 0`. -/
+theorem norm_integral_laplace_le {g : ℝ → ℝ} {σ : ℝ} {s : ℂ} (hs : σ ≤ s.re)
+    (hg : IntegrableOn (fun u ↦ Real.exp (-σ * u) * |g u|) (Ioi 0)) :
+    ‖∫ u : ℝ in Ioi 0, Complex.exp (-s * u) • (g u : ℂ)‖ ≤
+      ∫ u : ℝ in Ioi 0, Real.exp (-σ * u) * |g u| := by
+  refine norm_integral_le_of_norm_le hg ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+  have hexp : Real.exp (-s.re * u) ≤ Real.exp (-σ * u) :=
+    Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (neg_le_neg hs) hu.le)
+  simpa only [norm_smul, Complex.norm_exp, Complex.re_mul_ofReal, Complex.neg_re,
+    Complex.norm_real, Real.norm_eq_abs] using mul_le_mul_of_nonneg_right hexp (abs_nonneg (g u))
 
 end TauCeti
