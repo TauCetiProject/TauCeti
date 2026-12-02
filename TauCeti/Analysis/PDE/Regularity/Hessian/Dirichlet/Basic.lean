@@ -601,13 +601,14 @@ theorem exists_continuousLinearMap_traceCLM_comp_add_inner_add_mul_of_continuous
 `T u = f` in `Lᵖ(Ω)`. -/
 theorem eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
+    {μ : Measure F} [μ.IsAddHaarMeasure]
     {Omega : Opens F} {A : F → F →L[ℝ] F} {b : F → F} {c : F → ℝ}
-    {T : Wkp (volume : Measure F) Omega p 2 →L[ℝ] Lp ℝ p ((volume : Measure F).restrict Omega)}
-    (hT : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set F),
+    {T : Wkp μ Omega p 2 →L[ℝ] Lp ℝ p (μ.restrict Omega)}
+    (hT : ∀ u, ∀ᵐ x ∂μ.restrict (Omega : Set F),
       T u x = traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) +
         ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c x * value 2 u x)
-    (u : Wkp (volume : Measure F) Omega p 2) (f : Lp ℝ p ((volume : Measure F).restrict Omega)) :
-    T u = f ↔ ∀ᵐ x ∂volume.restrict (Omega : Set F),
+    (u : Wkp μ Omega p 2) (f : Lp ℝ p (μ.restrict Omega)) :
+    T u = f ↔ ∀ᵐ x ∂μ.restrict (Omega : Set F),
       traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) +
         ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c x * value 2 u x = f x := by
   refine ⟨fun h => ?_, fun h => Lp.ext ?_⟩
