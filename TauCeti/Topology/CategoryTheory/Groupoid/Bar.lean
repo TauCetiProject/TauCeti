@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.CategoryTheory.Groupoid.PairClassifyingSpace
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+import TauCeti.Topology.CategoryTheory.Groupoid.PairNerve
 
 /-!
 # The topological bar projection

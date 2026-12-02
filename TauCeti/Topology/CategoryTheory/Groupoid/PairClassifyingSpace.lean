@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.CategoryTheory.Groupoid.Examples
+public import TauCeti.Topology.CategoryTheory.Groupoid.PairNerve
 public import TauCeti.Topology.CategoryTheory.ThinClassifyingSpace
 public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.AlgebraicTopology.SimplexCategory.TopologicalJoinVertex
-import Mathlib.AlgebraicTopology.SimplicialSet.NerveCodiscrete
 
 /-!
 # The classifying space of a pair groupoid
@@ -44,29 +43,6 @@ theorem thinClassifyingSpaceVertex_eq (a : X) :
     thinClassifyingSpaceVertex a =
       ι (topologicalNerve (Codiscrete X)) 0 (ComposableArrows.mk₀ ⟨a⟩, default) := (rfl)
 
-/-- A string of `n` arrows in a pair groupoid is determined by its `n + 1` vertices. -/
-def nerveHomeomorph (X : Type u) [TopologicalSpace X] (n : ℕ) :
-    ComposableArrows (Codiscrete X) n ≃ₜ (Fin (n + 1) → X) where
-  toEquiv := Codiscrete.equivFun
-  continuous_toFun := continuous_pi fun i ↦
-    ((objectHomeomorph X).continuous.comp
-      (ComposableArrows.continuous_obj IsTopologicalGroupoid.continuous_source i)).congr
-        fun F ↦ objectHomeomorph_apply X (F.obj i)
-  continuous_invFun := ComposableArrows.continuous_iff.mpr fun i j _ ↦ by
-    apply (arrowHomeomorph X).isInducing.continuous_iff.mpr
-    refine ((continuous_apply j).prodMk (continuous_apply i)).congr fun x ↦ ?_
-    rw [Function.comp_apply, arrowHomeomorph_apply, ComposableArrows.totalArrow_def]
-    -- The inverse of `Codiscrete.equivFun` builds the string with objects `⟨x i⟩`.
-    rfl
-
-@[simp]
-theorem nerveHomeomorph_apply (n : ℕ) (F : ComposableArrows (Codiscrete X) n) (i : Fin (n + 1)) :
-    nerveHomeomorph X n F i = (F.obj i).as := (rfl)
-
-@[simp]
-theorem nerveHomeomorph_symm_obj (n : ℕ) (x : Fin (n + 1) → X) (i : Fin (n + 1)) :
-    (((nerveHomeomorph X n).symm x).obj i).as = x i := (rfl)
-
 private def appendVertex (a : X) {n : ℕ} (F : (topologicalNerve (Codiscrete X)) _⦋n⦌) :
     (topologicalNerve (Codiscrete X)) _⦋n + 1⦌ :=
   (nerveHomeomorph X (n + 1)).symm (Fin.snoc (α := fun _ ↦ X) (nerveHomeomorph X n F) a)
@@ -81,15 +57,6 @@ private theorem appendVertex_coords (a : X) {n : ℕ}
     nerveHomeomorph X (n + 1) (appendVertex a F) i =
       Fin.snoc (α := fun _ ↦ X) (nerveHomeomorph X n F) a i :=
   congrFun ((nerveHomeomorph X (n + 1)).apply_symm_apply _) i
-
-/-- Simplicial restriction reindexes the vertices of a string along the simplex map. -/
-theorem nerveHomeomorph_map_apply {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌)
-    (F : (topologicalNerve (Codiscrete X)) _⦋n⦌) (i : Fin (m + 1)) :
-    nerveHomeomorph X m ((topologicalNerve (Codiscrete X)).map f.op F) i =
-      nerveHomeomorph X n F (f.toOrderHom i) :=
-  (nerveHomeomorph_apply m _ _).trans <|
-    (congrArg Codiscrete.as (CategoryTheory.nerve.map_obj f F i)).trans
-      (nerveHomeomorph_apply n _ _).symm
 
 private theorem nerveHomeomorph_map_appendVertex (a : X) {m n : ℕ}
     (f : ⦋m⦌ ⟶ ⦋n + 1⦌) (F : (topologicalNerve (Codiscrete X)) _⦋n⦌)
@@ -223,9 +190,6 @@ namespace ContinuousMap
 
 open CategoryTheory.SimplicialObject
 
-private theorem codiscreteFunctorOfFun_obj {A B : Type*} (f : A → B) (x : Codiscrete A) :
-    (Codiscrete.functorOfFun f).obj x = ⟨f x.as⟩ := (rfl)
-
 variable {M N P : Type u} [TopologicalSpace M] [TopologicalSpace N] [TopologicalSpace P]
 
 /-- The map of thin classifying spaces of pair groupoids induced by a continuous map. -/
@@ -234,7 +198,7 @@ def pairThinClassifyingSpaceMap (f : C(M, N)) : TauCeti.thinClassifyingSpace (Co
   TauCeti.thinClassifyingSpaceMap (Codiscrete.functorOfFun f) (by
     apply (TauCeti.PairGroupoid.continuous_mapTotal_iff N _).mpr
     simpa only [Function.comp_def, TauCeti.PairGroupoid.arrowHomeomorph_apply,
-      Functor.toPrefunctor_obj, codiscreteFunctorOfFun_obj] using
+      Functor.toPrefunctor_obj, Codiscrete.functorOfFun_obj] using
       (f.continuous.comp
         (continuous_fst.comp (TauCeti.PairGroupoid.arrowHomeomorph M).continuous)).prodMk
         (f.continuous.comp
@@ -254,7 +218,7 @@ def pairThinClassifyingSpaceMap (f : C(M, N)) : TauCeti.thinClassifyingSpace (Co
       TauCeti.PairGroupoid.thinClassifyingSpaceVertex (f a) := by
   rw [TauCeti.PairGroupoid.thinClassifyingSpaceVertex_eq, pairThinClassifyingSpaceMap_ι,
     TauCeti.PairGroupoid.thinClassifyingSpaceVertex_eq, Functor.mapComposableArrows_obj_mk₀,
-    codiscreteFunctorOfFun_obj]
+    Codiscrete.functorOfFun_obj]
 
 @[simp] theorem pairThinClassifyingSpaceMap_id :
     (ContinuousMap.id M).pairThinClassifyingSpaceMap =
