@@ -46,7 +46,7 @@ omit [FiniteDimensional ℝ E] in
 private theorem mvfderiv_inv_height (x : UpperHalfSpace E) (u : P) :
     mvfderiv J (fun y : UpperHalfSpace E => (height y)⁻¹) x (constantField u x) =
       -(height x)⁻¹ ^ 2 * u.snd := by
-  have hs := hasFDerivAt_inv_snd (p := coe x) (by rw [snd_coe]; exact (height_pos x).ne')
+  have hs := hasFDerivAt_inv_snd (snd_coe_ne_zero x)
   have heq : (fun y : UpperHalfSpace E => (height y)⁻¹) =
       (fun p : P => p.snd⁻¹) ∘ coe := by
     funext y

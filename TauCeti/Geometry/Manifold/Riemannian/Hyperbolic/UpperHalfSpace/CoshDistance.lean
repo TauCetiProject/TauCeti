@@ -87,8 +87,8 @@ theorem coshDistBase_eq_cosh_dist (y : UpperHalfSpace E) :
   rw [cosh_dist, height_basePoint, coe_basePoint, dist_eq_norm, coshDistBase_def]
   have hy := height_pos y
   have hn : ‖(y : P) - WithLp.toLp 2 (0, 1)‖ ^ 2 = ‖(y : P)‖ ^ 2 - 2 * height y + 1 := by
-    rw [@norm_sub_sq_real, ← snd_coe]
-    simp [WithLp.prod_inner_apply]
+    rw [@norm_sub_sq_real, inner_toLp_zero_one_right, snd_coe, norm_toLp_zero_one]
+    ring
   rw [hn]
   field_simp
   ring
@@ -119,11 +119,6 @@ omit [InnerProductSpace ℝ E] in
 private theorem coshDistBase_eq_model_comp :
     (coshDistBase : UpperHalfSpace E → ℝ) = model ∘ coe :=
   funext coshDistBase_eq_model
-
-omit [InnerProductSpace ℝ E] in
-private theorem snd_coe_ne_zero (x : UpperHalfSpace E) : (coe x).snd ≠ 0 := by
-  rw [snd_coe]
-  exact (height_pos x).ne'
 
 /-- The derivative of the model function. -/
 private def modelDeriv (p : P) : P →L[ℝ] ℝ :=
@@ -181,11 +176,9 @@ private theorem modelDeriv_hessian {p : P} (hp : p.snd ≠ 0) (a b : P) :
           ((p.snd ^ 2)⁻¹ * (inner ℝ p b - model p * b.snd)) • WithLp.sndL 2 ℝ E ℝ) a -
         modelDeriv p ((p.snd)⁻¹ • (inner ℝ a b • WithLp.toLp 2 (0, 1) - a.snd • b - b.snd • a)) =
       model p * (inner ℝ a b / p.snd ^ 2) := by
-  have he : inner ℝ p (WithLp.toLp 2 ((0 : E), (1 : ℝ)) : P) = p.snd := by
-    simp [WithLp.prod_inner_apply]
   simp only [modelDeriv_apply, sub_apply, smul_apply, coe_innerSL_apply, smul_eq_mul,
     WithLp.sndL_apply, WithLp.smul_snd, WithLp.sub_snd, WithLp.toLp_snd, mul_one,
-    real_inner_smul_right, inner_sub_right, he]
+    real_inner_smul_right, inner_sub_right, inner_toLp_zero_one_right]
   rw [real_inner_comm b a]
   field_simp
   ring
@@ -232,23 +225,16 @@ theorem mgradient_coshDistBase (x : UpperHalfSpace E) :
   intro v
   rw [inner_def, mvfderiv_coshDistBase_apply, ContinuousLinearEquiv.apply_symm_apply,
     real_inner_smul_left, inner_sub_left, real_inner_smul_left]
-  have h : inner ℝ (WithLp.toLp 2 ((0 : E), (1 : ℝ)) : P) (tangentSpaceCastModel J x v) =
-      (tangentSpaceCastModel J x v).snd := by
-    simp [WithLp.prod_inner_apply]
-  rw [h]
+  rw [inner_toLp_zero_one_left]
   field_simp [(height_pos x).ne']
 
 /-- `|du|² = u² - 1` for the hyperbolic metric. -/
 theorem norm_mgradient_coshDistBase_sq (x : UpperHalfSpace E) :
     ‖mgradient J coshDistBase x‖ ^ 2 = coshDistBase x ^ 2 - 1 := by
-  have h1 : inner ℝ (x : P) (WithLp.toLp 2 ((0 : E), (1 : ℝ)) : P) = height x := by
-    rw [← snd_coe]
-    simp [WithLp.prod_inner_apply]
-  have h2 : ‖(WithLp.toLp 2 ((0 : E), (1 : ℝ)) : P)‖ = 1 := by simp
   have key : ‖(x : P) - coshDistBase x • WithLp.toLp 2 ((0 : E), (1 : ℝ))‖ ^ 2 =
       coshDistBase x ^ 2 - 1 := by
-    rw [@norm_sub_sq_real, norm_smul, real_inner_smul_right, h1, h2, Real.norm_eq_abs, mul_one,
-      sq_abs]
+    rw [@norm_sub_sq_real, norm_smul, real_inner_smul_right, inner_toLp_zero_one_right, snd_coe,
+      norm_toLp_zero_one, Real.norm_eq_abs, mul_one, sq_abs]
     linarith [two_mul_height_mul_coshDistBase x]
   rw [mgradient_coshDistBase, norm_def, ContinuousLinearEquiv.apply_symm_apply, norm_smul,
     Real.norm_eq_abs, abs_of_pos (height_pos x), mul_div_cancel_left₀ _ (height_pos x).ne', key]

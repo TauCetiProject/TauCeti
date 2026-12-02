@@ -164,6 +164,11 @@ theorem coe_ne_toLp (x : UpperHalfSpace E) (a : E) :
     (x : WithLp 2 (E × ℝ)) ≠ WithLp.toLp 2 (a, 0) := fun h ↦
   (height_pos x).ne' (by simpa [← snd_coe] using congrArg WithLp.snd h)
 
+/-- A point of the upper half-space has nonzero last coordinate in `E × ℝ`. -/
+theorem snd_coe_ne_zero (x : UpperHalfSpace E) : (x : WithLp 2 (E × ℝ)).snd ≠ 0 := by
+  rw [snd_coe]
+  exact (height_pos x).ne'
+
 @[simp]
 theorem mk_coe (x : UpperHalfSpace E) :
     mk (x : WithLp 2 (E × ℝ)) (by rw [snd_coe]; exact height_pos x) = x :=
@@ -187,6 +192,10 @@ theorem coe_basePoint :
 @[simp]
 theorem height_basePoint : height (basePoint : UpperHalfSpace E) = 1 :=
   height_mk _ _
+
+/-- The vertical unit vector `(0, 1)`, the base point, has norm `1`. -/
+theorem norm_toLp_zero_one : ‖(WithLp.toLp 2 ((0 : E), (1 : ℝ)) : WithLp 2 (E × ℝ))‖ = 1 := by
+  simp
 
 /-- Two points of the upper half-space with the same horizontal coordinate and the same height
 are equal. -/
@@ -462,6 +471,18 @@ private theorem tangentSpaceCastModel_mfderiv_similarityMap (c : ℝ) (hc : 0 < 
 end NormedSpace
 
 variable [InnerProductSpace ℝ E]
+
+/-- Pairing with the vertical unit vector `(0, 1)`, the base point, reads off the last
+coordinate. -/
+theorem inner_toLp_zero_one_right (p : WithLp 2 (E × ℝ)) :
+    inner ℝ p (WithLp.toLp 2 ((0 : E), (1 : ℝ))) = p.snd := by
+  simp
+
+/-- Pairing the vertical unit vector `(0, 1)`, the base point, with a vector reads off its last
+coordinate. -/
+theorem inner_toLp_zero_one_left (p : WithLp 2 (E × ℝ)) :
+    inner ℝ (WithLp.toLp 2 ((0 : E), (1 : ℝ))) p = p.snd := by
+  simp
 
 /-- The Euclidean metric of `E × ℝ`, restricted to the upper half-space. -/
 private def euclideanMetric :
