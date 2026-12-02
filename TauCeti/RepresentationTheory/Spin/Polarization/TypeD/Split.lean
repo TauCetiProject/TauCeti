@@ -91,7 +91,7 @@ theorem typeDSplitPolarization_line (n : ℕ) : (typeDSplitPolarization n).line 
 
 /-- **The standard basis of the exterior summand of the split model**, carried from the standard
 basis of `Fin n → ℚ`. This is the basis the exterior model of the type-`D` spin representation is
-coordinatized by, and the one the Bourbaki numbering of the simple roots is read against. -/
+coordinatized by, and the one the numbering of the simple roots is read against. -/
 noncomputable def typeDSplitBasis (n : ℕ) :
     Module.Basis (Fin n) ℚ (typeDSplitPolarization n).W :=
   (SpinPolarizationData.hyperbolicBasis (Pi.basisFun ℚ (Fin n))).map

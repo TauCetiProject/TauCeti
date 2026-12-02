@@ -177,7 +177,7 @@ theorem galoisCor_embedding_independent (τ : L →ₐ[K] SeparableClosure K) (n
     galoisCor K L σ n = galoisCor K L τ n := by
   obtain ⟨γ, hγ⟩ := exists_galoisSubgroupComparison_eq_conj K L σ τ
   let κ : (galoisSubgroup K L τ).toSubgroup →ₜ* (galoisSubgroup K L σ).toSubgroup :=
-    galoisSubgroupComparison K L σ τ
+    (galoisSubgroupComparison K L σ τ).toContinuousMonoidHom
   have hVU : (galoisSubgroup K L τ).toSubgroup =
       (galoisSubgroup K L σ).toSubgroup.map (MulAut.conj γ).toMonoidHom := by
     ext x

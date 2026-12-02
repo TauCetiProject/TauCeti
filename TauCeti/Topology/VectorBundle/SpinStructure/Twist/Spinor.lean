@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.VectorBundle.SpinStructure.Spinor
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.Basic
 public import TauCeti.Topology.VectorBundle.TensorProduct.Basic
+import TauCeti.Topology.VectorBundle.Hom
 
 /-!
 # The determinant line and the half-spinors of a twisted `Spinᶜ` structure
@@ -67,6 +68,8 @@ they form the tensor product vector bundles of `TauCeti.Topology.VectorBundle.Te
 * `TauCeti.SpinCStructure.continuous_determinantLineTwistEquiv`,
   `TauCeti.SpinCStructure.continuous_halfSpinorBundleTwistEquiv`: the forward comparisons are
   continuous on total spaces.
+* `TauCeti.SpinCStructure.continuous_halfSpinorBundleTwistEquiv_symm_tmul`: pure tensors of
+  continuous sections of `W^ε(s)` and `E` are continuous half-spinor fields of the twist.
 
 ## References
 
@@ -444,6 +447,19 @@ theorem continuous_halfSpinorBundleTwistEquiv (s : SpinCStructure F V 4) :
     (continuous_twist_associatedBundleMk_fst_smul Q s).tmul_section
       (continuous_twist_associatedBundleMk_snd_one Q s)
   exact hc.congr fun _ ↦ congrArg (TotalSpace.mk _) (halfSpinorBundleTwistEquiv_mk ..).symm
+
+/-- **Pure tensors of continuous sections are continuous half-spinor fields of the twist**: for a
+continuous section `φ` of `W^ε(s)` and a continuous section `σ` of `E`, the section of
+`W^ε(s.twist Q)` corresponding to `x ↦ φ x ⊗ σ x` under `W^ε(s.twist Q)_x ≃ W^ε(s)_x ⊗ E_x` is
+continuous. The inverse comparison is continuous because the fibres are finite-dimensional. -/
+theorem continuous_halfSpinorBundleTwistEquiv_symm_tmul (s : SpinCStructure F V 4)
+    {φ : ∀ x, s.halfSpinorBundle o hqf b ρ hρ ε x} {σ : ∀ x, AssociatedBundle Circle Q ℂ x}
+    (hφ : Continuous fun x ↦ TotalSpace.mk' (o.HalfSpinModel hqf b ρ hρ ε) x (φ x))
+    (hσ : Continuous fun x ↦ TotalSpace.mk' ℂ (E := AssociatedBundle Circle Q ℂ) x (σ x)) :
+    Continuous fun x ↦ TotalSpace.mk' (o.HalfSpinModel hqf b ρ hρ ε) x
+      ((s.halfSpinorBundleTwistEquiv Q o hqf b ρ hρ ε x).symm (φ x ⊗ₜ[ℂ] σ x)) :=
+  continuous_totalSpaceMk_bundle_symm _ (s.continuous_halfSpinorBundleTwistEquiv Q o hqf b ρ hρ ε)
+    (hφ.tmul_section hσ)
 
 end HalfSpinor
 

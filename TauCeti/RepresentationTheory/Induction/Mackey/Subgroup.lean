@@ -391,17 +391,23 @@ theorem stabilizer_eq_mackeySubgroup_subgroupOf (s : G) (H K : Subgroup G) :
 
 /-- Conjugation by `g` identifies the stabiliser `J ∩ g⁻¹ Γ g` of the coset `g⁻¹ Γ` with
 `Γ ∩ g J g⁻¹`, the stabiliser of the coset `g J` in `Γ`. -/
+def mackeySubgroupInvEquiv (Γ J : Subgroup G) (g : G) :
+    mackeySubgroup g⁻¹ Γ J ≃* mackeySubgroup g J Γ where
+  toEquiv := (MulAut.conj g).toEquiv.subtypeEquiv fun x ↦ by
+    simp [mul_assoc, and_comm]
+  map_mul' x y := Subtype.ext (map_mul (MulAut.conj g) (x : G) (y : G))
+
+/-- The inverse-representative equivalence acts by conjugation by `g` on ambient elements. -/
+@[simp]
+theorem coe_mackeySubgroupInvEquiv_apply (Γ J : Subgroup G) (g : G)
+    (x : mackeySubgroup g⁻¹ Γ J) : (mackeySubgroupInvEquiv Γ J g x : G) = g * (x : G) * g⁻¹ :=
+  (rfl)
+
+/-- The level-side stabiliser, read inside `J`, has the same `Nat.card` as its conjugate in `Γ`. -/
 theorem natCard_mackeySubgroup_inv_subgroupOf (Γ J : Subgroup G) (g : G) :
-    Nat.card ((mackeySubgroup g⁻¹ Γ J).subgroupOf J) = Nat.card (mackeySubgroup g J Γ) := by
-  rw [Nat.card_congr (Subgroup.subgroupOfEquivOfLe mackeySubgroup_le_right).toEquiv]
-  refine Nat.card_congr ((MulAut.conj g).toEquiv.subtypeEquiv fun x ↦ ?_)
-  simp only [mem_mackeySubgroup_iff, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv,
-    MulAut.conj_apply, inv_inv]
-  constructor
-  · rintro ⟨hx, hΓ⟩
-    exact ⟨by simpa [mul_assoc] using hΓ, by simpa [mul_assoc] using hx⟩
-  · rintro ⟨hΓ, hx⟩
-    exact ⟨by simpa [mul_assoc] using hx, by simpa [mul_assoc] using hΓ⟩
+    Nat.card ((mackeySubgroup g⁻¹ Γ J).subgroupOf J) = Nat.card (mackeySubgroup g J Γ) :=
+  Nat.card_congr ((Subgroup.subgroupOfEquivOfLe mackeySubgroup_le_right).trans
+    (mackeySubgroupInvEquiv Γ J g)).toEquiv
 
 /-- If `H` has finite index in `G` then the Mackey subgroup has finite index in `K`, so the Mackey
 summand attached to `s` is induced along a finite-index inclusion. -/

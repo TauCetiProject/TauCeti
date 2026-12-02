@@ -248,8 +248,8 @@ variable (I) in
 `R ⧸ I`-algebras `R[It] ⧸ I R[It] ≃ gr_I R`, sending the class of a Rees polynomial `∑ aₙ tⁿ` to
 the family of classes `[aₙ] ∈ Iⁿ ⧸ Iⁿ⁺¹`. -/
 noncomputable def equivAssociatedGraded : I.ReesQuotient ≃ₐ[R ⧸ I] I.AssociatedGraded :=
-  AlgEquiv.ofRingEquiv
-    (f := ((Ideal.quotientEquivAlgOfEq R (reesAlgebra.ker_toAssociatedGraded I).symm).trans
+  AlgEquiv.ofCommutes
+    (e := ((Ideal.quotientEquivAlgOfEq R (reesAlgebra.ker_toAssociatedGraded I).symm).trans
       (Ideal.quotientKerAlgEquivOfSurjective (reesAlgebra.toAssociatedGraded_surjective I))
       ).toRingEquiv) fun r ↦ by
     obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective r
@@ -326,7 +326,7 @@ variable (I) in
 polynomial to the class of its `n`-th coefficient (`Ideal.ReesQuotient.coeff_quotientMk`). -/
 noncomputable def coeff (n : ℕ) : I.ReesQuotient →ₗ[R] I.GradedPiece n :=
   DirectSum.component R ℕ I.GradedPiece n ∘ₗ
-    ((equivAssociatedGraded I).toLinearMap.restrictScalars R)
+    ((equivAssociatedGraded I).toAlgHom.toLinearMap.restrictScalars R)
 
 /-- The degree-`n` coefficient is the degree-`n` component under the isomorphism with `gr_I R`. -/
 theorem coeff_apply (n : ℕ) (q : I.ReesQuotient) :
@@ -353,15 +353,15 @@ variable (I) in
 /-- The inclusion `Iⁿ ⧸ Iⁿ⁺¹ → R[It] ⧸ I R[It]` of the degree-`n` piece, sending the class of
 `x ∈ Iⁿ` to the class of the Rees monomial `x tⁿ` (`Ideal.ReesQuotient.of_mk`). -/
 noncomputable def of (n : ℕ) : I.GradedPiece n →ₗ[R] I.ReesQuotient :=
-  ((equivAssociatedGraded I).symm.toLinearMap.restrictScalars R) ∘ₗ
+  ((equivAssociatedGraded I).symm.toAlgHom.toLinearMap.restrictScalars R) ∘ₗ
     DirectSum.lof R ℕ I.GradedPiece n
 
 /-- The degree-`n` inclusion corresponds to the summand inclusion of `gr_I R`. -/
 @[simp]
 theorem equivAssociatedGraded_of (n : ℕ) (x : I.GradedPiece n) :
     equivAssociatedGraded I (of I n x) = DirectSum.of I.GradedPiece n x := by
-  rw [of, LinearMap.comp_apply, LinearMap.restrictScalars_apply, AlgEquiv.toLinearMap_apply,
-    AlgEquiv.apply_symm_apply, DirectSum.lof_eq_of]
+  rw [of, LinearMap.comp_apply, LinearMap.restrictScalars_apply, AlgHom.toLinearMap_apply,
+    AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply, DirectSum.lof_eq_of]
 
 /-- The degree-`n` inclusion sends the class of `x ∈ Iⁿ` to the class of `x tⁿ`. -/
 @[simp]
