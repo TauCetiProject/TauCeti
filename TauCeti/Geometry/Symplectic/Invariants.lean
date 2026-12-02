@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 public import TauCeti.Geometry.Symplectic.PolarCompatible
 public import TauCeti.RepresentationTheory.Coinvariants.Semisimple
 
+import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
@@ -227,14 +228,9 @@ theorem inf_invariants_sup_inf_orthogonal_invariants_eq (hρ : ∀ g u v, ω (ρ
     exact Submodule.mem_top
   -- The coinvariant kernel of the restriction lies in that of `ρ`.
   have hker : ∀ b ∈ Representation.Coinvariants.ker SW.toRepresentation,
-      (b : V) ∈ Representation.Coinvariants.ker ρ := fun b hb ↦ by
-    induction hb using Submodule.span_induction with
-    | mem _ hx =>
-      obtain ⟨⟨g, u⟩, rfl⟩ := hx
-      exact Representation.Coinvariants.sub_mem_ker g (u : V)
-    | zero => exact zero_mem _
-    | add _ _ _ _ hx hy => exact add_mem hx hy
-    | smul c _ _ hx => exact Submodule.smul_mem _ c hx
+      (b : V) ∈ Representation.Coinvariants.ker ρ := fun b hb ↦
+    Representation.coinvariantsKer_map_le SW.toRepresentation id W.subtype (fun _ _ ↦ rfl)
+      (Submodule.mem_map_of_mem hb)
   obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.1 hw'
   refine Submodule.mem_sup.2 ⟨a, ⟨a.property, fun g ↦ ?_⟩, b,
     ⟨b.property, coinvariantsKer_le_orthogonal_invariants hρ (hker b hb)⟩,

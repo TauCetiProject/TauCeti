@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Coinvariants
+public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.RepresentationTheory.OfMulAction
 
@@ -58,6 +59,8 @@ element `∑ x ∈ s, single x r` has every orbit sum equal to `r`.
   the augmentation submodule.
 * `Representation.coinvariantsKer_comp_of_surjective`: surjective precomposition preserves
   the augmentation submodule.
+* `Representation.apply_mem_coinvariantsKer` and `Representation.coinvariantsKerSubrepresentation`:
+  the coinvariant kernel is stable under the action, so it is a subrepresentation.
 * `Representation.coinvariantsKer_ofMulAction_eq_ker`: the coinvariant kernel of the permutation
   representation `k[X]` is the kernel of the orbit-sum map `k[X] → k[X ⧸ G]`.
 * `MonoidAlgebra.mapDomainLinearMap_orbitRel_mk_norm_ofMulAction`: over a semiring, the orbit sums
@@ -205,6 +208,28 @@ theorem coinvariantsKer_comp_of_surjective {G' : Type*} [Monoid G'] (ψ : G' →
   exact congrArg (Submodule.span k)
     ((Prod.map_surjective.2 ⟨hψ, Function.surjective_id⟩).range_comp
       fun gv : G × V => ρ gv.1 gv.2 - gv.2)
+
+/-- The coinvariant kernel is stable under the action: `ρ g (ρ h x - x)` is the difference of
+`ρ (g * h) x - x` and `ρ g x - x`. The acting monoid need not be a group. -/
+theorem apply_mem_coinvariantsKer (g : G) {v : V} (hv : v ∈ Coinvariants.ker ρ) :
+    ρ g v ∈ Coinvariants.ker ρ := by
+  refine (Submodule.span_le (p := (Coinvariants.ker ρ).comap (ρ g))).2 ?_ hv
+  rintro _ ⟨⟨h, x⟩, rfl⟩
+  have e : ρ g (ρ h x - x) = (ρ (g * h) x - x) - (ρ g x - x) := by
+    rw [map_mul, mul_apply_eq_comp, map_sub]
+    abel
+  rw [SetLike.mem_coe, Submodule.mem_comap, e]
+  exact sub_mem (Coinvariants.sub_mem_ker _ _) (Coinvariants.sub_mem_ker _ _)
+
+/-- The coinvariant kernel `Representation.Coinvariants.ker ρ` as a subrepresentation of `ρ`. -/
+def coinvariantsKerSubrepresentation : Subrepresentation ρ where
+  toSubmodule := Coinvariants.ker ρ
+  apply_mem_toSubmodule g _ hv := ρ.apply_mem_coinvariantsKer g hv
+
+@[simp]
+theorem toSubmodule_coinvariantsKerSubrepresentation :
+    ρ.coinvariantsKerSubrepresentation.toSubmodule = Coinvariants.ker ρ :=
+  (rfl)
 
 end Functoriality
 

@@ -29,22 +29,23 @@ spaces
 
 This file computes the null directions of `σ_x` on these subspaces. On both pieces they are the
 orbit directions of the coadjoint stabilizer `𝔤_c`, exactly as on a regular level
-(`TauCeti.SmoothTwoForm.IsMomentMap.ker_differential_inf_orthogonal`):
+(`SmoothTwoForm.IsMomentMap.ker_differential_inf_orthogonal`):
 
 * `S ∩ S^σ = 𝔤_c · x`
-  (`TauCeti.SmoothTwoForm.IsMomentMap.ker_differential_inf_sup_invariants_inf_orthogonal`);
+  (`SmoothTwoForm.IsMomentMap.ker_differential_inf_orbitTangent_sup_invariants_inf_orthogonal`);
 * `S_H ∩ S_H^σ = 𝔤_c · x ∩ (T_x M)^H`
-  (`TauCeti.SmoothTwoForm.IsMomentMap.ker_differential_inf_invariants_inf_orthogonal`).
+  (`SmoothTwoForm.IsMomentMap.ker_differential_inf_invariants_inf_orthogonal`).
 
 Moreover `S = 𝔤_c · x + S_H`
-(`TauCeti.SmoothTwoForm.IsMomentMap.ker_differential_inf_sup_invariants_eq`), and the reduced space
-`S ⧸ (S ∩ S^σ)`, the tangent space of the reduced orbit-type piece, has the dimension of the part
-of the symplectic slice `W^σ ⧸ (W ∩ W^σ)` fixed by `H`
-(`TauCeti.SmoothTwoForm.IsMomentMap.finrank_reducedSpace_ker_differential_inf_sup_invariants`).
+(`SmoothTwoForm.IsMomentMap.ker_differential_inf_orbitTangent_sup_invariants_eq`), and the
+reduced space `S ⧸ (S ∩ S^σ)`, the tangent space of the reduced orbit-type piece, has the dimension
+of the part of the symplectic slice `W^σ ⧸ (W ∩ W^σ)` fixed by `H`
+(`SmoothTwoForm.IsMomentMap.finrank_reducedSpace_ker_differential_inf_orbitTangent_sup_invariants`).
 
 The proofs read `ker dμ_x = W^σ` and `W ∩ ker dμ_x = 𝔤_c · x` off the moment map and apply the
 linear algebra of `TauCeti.Geometry.Symplectic.LinearReduction.OrbitType` to the tangent
-representation of `H`, which is semisimple because `H` is compact and preserves `W`.
+representation of `H`, which is semisimple because `H` is compact, and which preserves both `σ_x`
+and `W`.
 
 ## References
 
@@ -103,7 +104,7 @@ include hc
 /-- **The tangent space of an orbit-type piece of a level splits.** At a point `x` with compact
 stabilizer `H` preserving a nondegenerate `σ`, where the cocycle of `μ` vanishes,
 `ker dμ_x ∩ (𝔤 · x + (T_x M)^H) = 𝔤_{μ(x)} · x + ker dμ_x ∩ (T_x M)^H`. -/
-theorem ker_differential_inf_sup_invariants_eq :
+theorem ker_differential_inf_orbitTangent_sup_invariants_eq :
     LinearMap.ker (h.differential x) ⊓ ((InfinitesimalAction.fundamental I G I' M).orbitTangent x ⊔
         (tangentRepresentation hd).toRepresentation.invariants) =
       (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ x)).toSubmodule.map
@@ -118,7 +119,7 @@ theorem ker_differential_inf_sup_invariants_eq :
 compact stabilizer `H` preserving a nondegenerate `σ`, where the cocycle of `μ` vanishes, the
 kernel of `σ_x` on `S = ker dμ_x ∩ (𝔤 · x + (T_x M)^H)` is `𝔤_{μ(x)} · x`, as on a regular
 level. -/
-theorem ker_differential_inf_sup_invariants_inf_orthogonal :
+theorem ker_differential_inf_orbitTangent_sup_invariants_inf_orthogonal :
     LinearMap.ker (h.differential x) ⊓ ((InfinitesimalAction.fundamental I G I' M).orbitTangent x ⊔
         (tangentRepresentation hd).toRepresentation.invariants) ⊓
       (hσ.symplecticFormAt x).orthogonal (LinearMap.ker (h.differential x) ⊓
@@ -148,7 +149,7 @@ omit hc in
 /-- **The dimension of a reduced orbit-type piece.** At a point `x` with compact stabilizer `H`
 preserving a nondegenerate `σ`, the reduced space of `S = ker dμ_x ∩ (𝔤 · x + (T_x M)^H)` has the
 dimension of the subspace of the symplectic slice fixed by `H`. -/
-theorem finrank_reducedSpace_ker_differential_inf_sup_invariants :
+theorem finrank_reducedSpace_ker_differential_inf_orbitTangent_sup_invariants :
     finrank ℝ ((hσ.symplecticFormAt x).ReducedSpace (LinearMap.ker (h.differential x) ⊓
         ((InfinitesimalAction.fundamental I G I' M).orbitTangent x ⊔
           (tangentRepresentation hd).toRepresentation.invariants))) =

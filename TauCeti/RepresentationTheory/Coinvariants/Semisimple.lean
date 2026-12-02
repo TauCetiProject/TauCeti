@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Coinvariants
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Semisimple
 
+import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
@@ -39,21 +40,9 @@ a semisimple representation is a fixed vector plus an element of the coinvariant
 of the vectors `ρ g v - v`. -/
 theorem invariants_sup_coinvariantsKer_eq_top [ρ.IsSemisimpleRepresentation] :
     ρ.invariants ⊔ Coinvariants.ker ρ = ⊤ := by
-  let A : Subrepresentation ρ :=
-    ⟨Coinvariants.ker ρ, fun g v hv ↦ by
-      induction hv using Submodule.span_induction with
-      | mem _ hv =>
-        obtain ⟨⟨g', w⟩, rfl⟩ := hv
-        have h : ρ g (ρ g' w - w) = (ρ (g * g') w - w) - (ρ g w - w) := by
-          rw [map_mul, mul_apply_eq_comp, map_sub]
-          abel
-        rw [h]
-        exact sub_mem (Coinvariants.sub_mem_ker _ _) (Coinvariants.sub_mem_ker _ _)
-      | zero => simp
-      | add _ _ _ _ hx hy => simpa only [map_add] using add_mem hx hy
-      | smul a _ _ hx => simpa only [map_smul] using Submodule.smul_mem _ a hx⟩
-  obtain ⟨D, hD⟩ := exists_isCompl A
+  obtain ⟨D, hD⟩ := exists_isCompl ρ.coinvariantsKerSubrepresentation
   have hD' := Subrepresentation.isCompl_toSubmodule.2 hD
+  rw [toSubmodule_coinvariantsKerSubrepresentation] at hD'
   have hDinv : D.toSubmodule ≤ ρ.invariants := fun v hv g ↦ by
     have h : ρ g v - v = 0 := Submodule.disjoint_def.1 hD'.disjoint _
       (Coinvariants.sub_mem_ker g v) (sub_mem (D.apply_mem_toSubmodule g hv) hv)
