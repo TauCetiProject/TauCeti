@@ -49,8 +49,8 @@ comparison with `√(2 n!)` for `6 ≤ n ≤ 19`.
 
 ## Implementation notes
 
-For small `n` each comparison is an inequality between explicit numbers. The private function
-`eulerianRow` computes a row of Eulerian numbers by the recurrence
+For small `n` each comparison is an inequality between explicit numbers. The function
+`TauCeti.eulerianRow` computes a row of Eulerian numbers by the recurrence
 `TauCeti.eulerianNumber_succ_succ`, and each square root `√x` is bounded above by
 `Nat.sqrt ⌊x⌋₊ + 1` (`Real.real_sqrt_lt_nat_sqrt_floor_add_one`). For large `n` the comparisons
 follow from `A₁ = 2ⁿ - n - 1`, the bounds `Aⱼ ≤ (j + 1)ⁿ` and `3ⁿ ≤ (n + 1) 2ⁿ + A₂`, and
@@ -64,34 +64,6 @@ inequalities between powers.
 public section
 
 namespace TauCeti
-
-/-! ### Evaluating rows of Eulerian numbers -/
-
-/-- The row `[A(n, 0), A(n, 1), …]` of Eulerian numbers, computed by the recurrence
-`A(n + 1, q + 1) = (q + 2) A(n, q + 1) + (n - q) A(n, q)`. -/
-private def eulerianRow : ℕ → List ℕ
-  | 0 => [1]
-  | n + 1 => (List.range (n + 1)).map fun q =>
-      match q with
-      | 0 => 1
-      | q + 1 => (q + 2) * (eulerianRow n).getD (q + 1) 0 + (n - q) * (eulerianRow n).getD q 0
-
-private theorem getD_eulerianRow (n q : ℕ) : (eulerianRow n).getD q 0 = eulerianNumber n q := by
-  induction n generalizing q with
-  | zero =>
-    cases q with
-    | zero => simp [eulerianRow]
-    | succ q => simp [eulerianRow, eulerianNumber_eq_zero_of_sub_one_lt]
-  | succ n ih =>
-    rw [eulerianRow, List.getD_eq_getElem?_getD, List.getElem?_map]
-    rcases lt_or_ge q (n + 1) with hq | hq
-    · rw [List.getElem?_range hq]
-      cases q with
-      | zero => simp
-      | succ q => simp [-List.getD_eq_getElem?_getD, ih, eulerianNumber_succ_succ]
-    · rw [List.getElem?_eq_none (by simpa using hq),
-        eulerianNumber_eq_zero_of_le (Nat.succ_pos n) hq]
-      rfl
 
 /-! ### The comparison for `n ≥ 11` -/
 
