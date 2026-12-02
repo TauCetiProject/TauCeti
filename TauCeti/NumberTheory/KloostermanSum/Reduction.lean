@@ -23,7 +23,7 @@ both one and zero. This excludes equality at the Weil endpoint.
 
 ## Main results
 
-* `map_kloostermanSum_one_of_charP` computes the image of the sum under reduction.
+* `map_kloostermanSum_one_eq_neg_one` computes the image of the sum under reduction.
 * `modEq_of_kloostermanSum_one_pow_eq_intCast` gives the residue of each integer-valued power.
 * `norm_kloostermanSum_one_ne_two_mul_sqrt_card` excludes the endpoint over any finite field.
 
@@ -41,7 +41,7 @@ variable {F : Type*} [Field F] [Finite F]
 
 /-- In the characteristic of the finite field, reduction sends an untwisted Kloosterman sum
 to minus one. -/
-theorem map_kloostermanSum_one_of_charP {S T : Type*} [CommSemiring S] [CommRing T]
+theorem map_kloostermanSum_one_eq_neg_one {S T : Type*} [CommSemiring S] [CommRing T]
     [IsReduced T] [CharP T (ringChar F)] (f : S →+* T) (ψ : AddChar F S) (a b : F) :
     f (kloostermanSum 1 ψ a b) = -1 := by
   classical
@@ -66,13 +66,9 @@ theorem modEq_of_kloostermanSum_one_pow_eq_intCast {R : Type*} [CommRing R] [Cha
   have hp : p.Prime := CharP.char_is_prime F p
   have : Fact p.Prime := ⟨hp⟩
   let A := integralClosure ℤ R
-  let ψ' : AddChar F A :=
-    { toFun x := ⟨ψ x, ψ.isIntegral_apply x⟩
-      map_zero_eq_one' := Subtype.ext ψ.map_zero_eq_one
-      map_add_eq_mul' x y := Subtype.ext (ψ.map_add_eq_mul x y) }
-  have hcoe : ((kloostermanSum 1 ψ' a b : A) : R) = kloostermanSum 1 ψ a b := by
+  have hcoe : ((kloostermanSum 1 ψ.toIntegralClosure a b : A) : R) = kloostermanSum 1 ψ a b := by
     let := Fintype.ofFinite F
-    simp [kloostermanSum_def, ψ']
+    simp [A, kloostermanSum_def]
   obtain ⟨I, hI, hIp⟩ := Ideal.exists_maximal_ideal_liesOver_of_isIntegral
     (S := A) (Ideal.span {(p : ℤ)})
   let _ := Ideal.Quotient.field I
@@ -80,11 +76,11 @@ theorem modEq_of_kloostermanSum_one_pow_eq_intCast {R : Type*} [CommRing R] [Cha
     rw [← map_natCast (Ideal.Quotient.mk I), Ideal.Quotient.eq_zero_iff_mem]
     simpa using (Ideal.mem_of_liesOver I (Ideal.span {(p : ℤ)}) (p : ℤ)).1
       (Ideal.mem_span_singleton_self _)
-  have he : kloostermanSum 1 ψ' a b ^ n = (m : A) := by
+  have he : kloostermanSum 1 ψ.toIntegralClosure a b ^ n = (m : A) := by
     apply Subtype.ext
     simpa [hcoe] using h
   apply (CharP.intCast_eq_intCast (A ⧸ I) p).1
-  simpa only [map_pow, map_kloostermanSum_one_of_charP, map_intCast, Int.cast_pow,
+  simpa only [map_pow, map_kloostermanSum_one_eq_neg_one, map_intCast, Int.cast_pow,
     Int.cast_neg, Int.cast_one] using (congrArg (Ideal.Quotient.mk I) he).symm
 
 /-- The absolute value of an untwisted Kloosterman sum over a finite field cannot equal the
