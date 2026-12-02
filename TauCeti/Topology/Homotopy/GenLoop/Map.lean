@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Homotopy.HomotopyGroup
+public import TauCeti.Topology.ContinuousMap.CodRestrict
 
 /-!
 # Functoriality of generalized loops
@@ -89,14 +90,13 @@ theorem map_homotopic {f g : Ω^ N X x} (h : _root_.GenLoop.Homotopic f g)
 /-- A generalized loop with values in a set `s`, read as a generalized loop in `s`. -/
 def codRestrict {s : Set X} (hx : x ∈ s) (p : Ω^ N X x) (hp : ∀ t, p t ∈ s) :
     Ω^ N s ⟨x, hx⟩ :=
-  ⟨⟨fun t ↦ ⟨p t, hp t⟩, (map_continuous p.val).subtype_mk _⟩,
-    fun t ht ↦ Subtype.ext (p.property t ht)⟩
+  ⟨p.val.codRestrict s hp,
+    fun t ht ↦ Subtype.ext ((ContinuousMap.coe_codRestrict_apply _ _ _ t).trans (p.property t ht))⟩
 
 @[simp]
 theorem coe_codRestrict_apply {s : Set X} (hx : x ∈ s) (p : Ω^ N X x) (hp : ∀ t, p t ∈ s)
-    (t : I^N) : (codRestrict hx p hp t : X) = p t := by
-  rw [codRestrict]
-  rfl
+    (t : I^N) : (codRestrict hx p hp t : X) = p t :=
+  ContinuousMap.coe_codRestrict_apply _ _ _ t
 
 /-- Reading a generalized loop in `s` back in the ambient space gives the loop itself. -/
 @[simp]
@@ -110,12 +110,9 @@ theorem map_codRestrict {s : Set X} {t : Set Y} (g : C(X, Y)) (r : C(s, t))
     (hr : ∀ w, (r w : Y) = g w) (hx : x ∈ s) (p : Ω^ N X x) (hp : ∀ u, p u ∈ s) :
     map r rfl (codRestrict hx p hp) =
       codRestrict (r ⟨x, hx⟩).property (map g (hr ⟨x, hx⟩).symm p)
-        fun u ↦ (congrArg (· ∈ t) ((map_apply g _ p u).trans (hr ⟨p u, hp u⟩).symm)).mpr
-          (r _).property :=
-  _root_.GenLoop.ext _ _ fun u ↦ Subtype.ext ((congrArg Subtype.val
-    (map_apply r rfl (codRestrict hx p hp) u)).trans ((hr _).trans ((congrArg g
-      (coe_codRestrict_apply hx p hp u)).trans ((map_apply g _ p u).symm.trans
-        (coe_codRestrict_apply _ _ _ u).symm))))
+        fun u ↦ by simpa [hr] using (r ⟨p u, hp u⟩).property :=
+  _root_.GenLoop.ext _ _ fun u ↦ Subtype.ext (by
+    rw [map_apply, hr, coe_codRestrict_apply, coe_codRestrict_apply, map_apply])
 
 /-- Generalized loops homotopic relative to the cube boundary through a homotopy with values in a
 set `s` are homotopic in `s`. -/

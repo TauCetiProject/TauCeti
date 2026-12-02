@@ -189,13 +189,14 @@ apex containing the image of `K` under the leg `c.ι.app j`, there are a morphis
 image under `c.ι.app i` of the path traced by `H` is homotopic, with fixed end points, to the path
 traced by `G` at `c.ι.app j x`.
 
-The homotopy `H` alone is the second condition of
-`TauCeti.exists_map_comp_homotopic_map_comp`, and `G` alone, for `K` empty, is the first condition
-of `TauCeti.exists_ι_app_comp_homotopic`. The agreement of the traces is what controls base points,
-so that the approximation sees homotopy groups and not only free homotopy classes. For the
-broken-geodesic approximation of the free loop space, `e` samples loops at equally spaced times,
-`G` straightens their arcs into geodesic segments and `H` slides the vertices of a broken geodesic
-along it. -/
+The homotopy `H` alone is the hypothesis of `TauCeti.exists_map_comp_homotopic_map_comp`
+(`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.exists_comp_ι_app_homotopic_map`), and
+`G` alone, for `K` empty, is the hypothesis of `TauCeti.exists_ι_app_comp_homotopic`
+(`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.exists_ι_app_comp_homotopic`). The
+agreement of the traces is what controls base points, so that the approximation sees homotopy
+groups and not only free homotopy classes. For the broken-geodesic approximation of the free loop
+space, `e` samples loops at equally spaced times, `G` straightens their arcs into geodesic segments
+and `H` slides the vertices of a broken geodesic along it. -/
 structure IsCoherentCompactApprox (c : Cocone F) : Prop where
   /-- Every compact `K ⊆ F j` and compact `K' ⊆ c.pt` containing its image have a map
   `e : K' → F i` with homotopies `G : c.ι.app i ∘ e ≃ incl` and `H : e ∘ c.ι.app j ≃ F.map f` on
@@ -209,5 +210,32 @@ structure IsCoherentCompactApprox (c : Cocone F) : Prop where
       ∀ x : K, ((H.evalAt x).map (c.ι.app i).hom.continuous).Homotopic
         ((G.evalAt ⟨c.ι.app j x, hKK' x.property⟩).cast rfl
           (ConcreteCategory.congr_hom (c.w f) x.val))
+
+namespace IsCoherentCompactApprox
+
+variable {c : Cocone F}
+
+/-- A coherent approximation satisfies the approximation hypothesis of
+`TauCeti.exists_map_comp_homotopic_map_comp`: the homotopy `H` alone. -/
+theorem exists_comp_ι_app_homotopic_map (hc : c.IsCoherentCompactApprox) (j : J)
+    (K : Set (F.obj j)) (L : Set c.pt) (hK : IsCompact K) (hL : IsCompact L)
+    (hKL : MapsTo (c.ι.app j) K L) :
+    ∃ (k : J) (f : j ⟶ k) (e : C(L, F.obj k)),
+      (e.comp ⟨hKL.restrict, (c.ι.app j).hom.continuous.restrict hKL⟩).Homotopic
+        ((F.map f).hom.comp (ContinuousMap.subtypeVal K)) :=
+  let ⟨k, f, e, _, H, _⟩ := hc.exists_homotopies j K L hK hL hKL
+  ⟨k, f, e, ⟨H⟩⟩
+
+/-- A coherent approximation over a nonempty index category satisfies the approximation hypothesis
+of `TauCeti.exists_ι_app_comp_homotopic`: the homotopy `G` alone, for `K` empty. -/
+theorem exists_ι_app_comp_homotopic [Nonempty J] (hc : c.IsCoherentCompactApprox) (K : Set c.pt)
+    (hK : IsCompact K) :
+    ∃ (j : J) (e : C(K, F.obj j)),
+      ((c.ι.app j).hom.comp e).Homotopic (ContinuousMap.subtypeVal K) :=
+  let ⟨j⟩ := ‹Nonempty J›
+  let ⟨i, _, e, G, _, _⟩ := hc.exists_homotopies j ∅ K isCompact_empty hK (mapsTo_empty _ _)
+  ⟨i, e, ⟨G⟩⟩
+
+end IsCoherentCompactApprox
 
 end CategoryTheory.Limits.Cocone

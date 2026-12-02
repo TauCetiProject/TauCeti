@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.LocalCoefficients
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Coherence
 public import TauCeti.Topology.Homotopy.HomotopyGroup.CompactApproximation
 
 /-!
@@ -223,9 +223,8 @@ theorem exists_homotopyGroupMap_cyclicDistanceCutFunctor_map_eq (hpos : 0 < δ 0
         HomotopyGroup.map ((cyclicDistanceCutFunctor M hpos.le hδ).map (homOfLE hnk)).hom rfl
           b := by
   obtain ⟨k, f, hf⟩ := exists_homotopyGroupMap_map_eq_of_homotopyGroupMap_ι_app_eq
-    (c := cyclicDistanceCutCocone hr hlt hpos.le hδ)
-    (fun _ _ _ _ hL hKL ↦ exists_comp_cyclicDistanceCutCocone_ι_app_homotopic_map hr hpos hlt hδ hL
-      hKL) h
+    (isCoherentCompactApprox_cyclicDistanceCutCocone hr hpos hlt
+      hδ).exists_comp_ι_app_homotopic_map h
   -- Morphisms of `ℕ` are inequalities: `f` is `homOfLE (leOfHom f)`.
   exact ⟨k, leOfHom f, hf⟩
 
@@ -320,10 +319,8 @@ theorem exists_homotopyGroupMap_preimageFunctor_map_eq (hS : ∀ γ ∈ S, pathC
         HomotopyGroup.map (((cyclicDistanceCutCocone hr hlt hpos.le hδ).preimageFunctor S).map
           (homOfLE hnk)).hom rfl b := by
   obtain ⟨k, f, hf⟩ := exists_homotopyGroupMap_map_eq_of_homotopyGroupMap_ι_app_eq
-    (c := (cyclicDistanceCutCocone hr hlt hpos.le hδ).restrictPreimage S)
-    (fun _ _ _ _ hL hKL ↦
-      exists_comp_restrictPreimage_cyclicDistanceCutCocone_ι_app_homotopic_map hr hS hpos hlt hδ
-        hL hKL) h
+    (isCoherentCompactApprox_restrictPreimage_cyclicDistanceCutCocone hr hS hpos hlt
+      hδ).exists_comp_ι_app_homotopic_map h
   -- Morphisms of `ℕ` are inequalities: `f` is `homOfLE (leOfHom f)`.
   exact ⟨k, leOfHom f, hf⟩
 

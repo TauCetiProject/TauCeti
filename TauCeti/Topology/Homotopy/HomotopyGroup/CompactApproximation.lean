@@ -73,7 +73,11 @@ compact subset `K` of a space `F j` of the diagram and every compact subset `L` 
 containing the image of `K` under the leg `c.ι.app j`, there are a morphism `f : j ⟶ k` and a map
 `e : L → F k` with `e ∘ c.ι.app j` homotopic on `K` to `F.map f`. If two classes `a` and `b` of
 `π_N(F j, q)` have the same image under the leg `c.ι.app j`, then they have the same image under
-`F.map f` for some `f : j ⟶ k`. -/
+`F.map f` for some `f : j ⟶ k`.
+
+Only this free approximation condition is needed, not the coherence of the two homotopies. A
+coherent approximation satisfies it
+(`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.exists_comp_ι_app_homotopic_map`). -/
 theorem exists_homotopyGroupMap_map_eq_of_homotopyGroupMap_ι_app_eq
     (hcompat : ∀ (j : J) (K : Set (F.obj j)) (L : Set c.pt), IsCompact K → IsCompact L →
       ∀ hKL : MapsTo (c.ι.app j) K L, ∃ (k : J) (f : j ⟶ k) (e : C(L, F.obj k)),
@@ -113,12 +117,15 @@ theorem exists_homotopyGroupMap_map_eq_of_homotopyGroupMap_ι_app_eq
       HomotopyGroup.map (F.map f).hom rfl ⟦γ⟧ =
         homotopyGroupTransport ((H.evalAt q').cast rfl rfl) (HomotopyGroup.map e rfl
           (HomotopyGroup.map r rfl ⟦_root_.GenLoop.codRestrict q'.property γ hγ⟧)) := by
-    refine Eq.trans ?_ ((congrArg _ (HomotopyGroup.map_comp_apply e rfl r rfl
-      ⟦_root_.GenLoop.codRestrict q'.property γ hγ⟧)).trans
-        (homotopyGroupTransport_map H (x := q') rfl rfl _)).symm
+    let γ' := _root_.GenLoop.codRestrict q'.property γ hγ
+    -- Transport along the trace of `H` at `q` carries the class of `(e ∘ r) ∘ γ'`, the image under
+    -- `e` of the class of `r ∘ γ'`, to the class of `(F.map f ∘ incl) ∘ γ'`.
+    have hH := homotopyGroupTransport_map H (x := q') rfl rfl ⟦γ'⟧
+    refine Eq.trans ?_ ((congrArg _ (HomotopyGroup.map_comp_apply e rfl r rfl ⟦γ'⟧)).trans hH).symm
+    -- `γ` is `incl ∘ γ'`, so `F.map f ∘ γ` is `(F.map f ∘ incl) ∘ γ'`.
+    have hγ' := _root_.GenLoop.map_subtypeVal_codRestrict q'.property γ hγ
     rw [HomotopyGroup.map_mk, HomotopyGroup.map_mk]
-    exact congrArg _ ((congrArg _ (_root_.GenLoop.map_subtypeVal_codRestrict q'.property γ
-      hγ)).symm.trans (GenLoop.map_comp _ rfl _ rfl _))
+    exact congrArg _ ((congrArg _ hγ').symm.trans (GenLoop.map_comp _ rfl _ rfl γ'))
   -- Read in `L`, the homotopy `Φ` joins the images of `α` and `β` under `r`.
   have hr : HomotopyGroup.map r rfl ⟦_root_.GenLoop.codRestrict q'.property α hαK⟧ =
       HomotopyGroup.map r rfl ⟦_root_.GenLoop.codRestrict q'.property β hβK⟧ := by
@@ -158,8 +165,9 @@ theorem _root_.CategoryTheory.Limits.Cocone.IsCoherentCompactApprox.exists_homot
   -- Its image is the transport along the trace of `G` at `gⱼ(q)` of the class of `gₖ ∘ e ∘ φ`, by
   -- the coherence of `G` and `H`; and `G` drags `gₖ ∘ e ∘ φ` to `φ` along that trace.
   have hφ : HomotopyGroup.map (ContinuousMap.subtypeVal K') rfl ⟦φ'⟧ = ⟦φ⟧ := by
-    rw [HomotopyGroup.map_mk, _root_.GenLoop.map_subtypeVal_codRestrict]
-    rfl
+    rw [HomotopyGroup.map_mk]
+    -- `incl ∘ φ'` is `φ`; its base point `(p' : c.pt)` is `c.ι.app j q` by definition of `p'`.
+    exact congrArg _ (_root_.GenLoop.map_subtypeVal_codRestrict p'.property φ _)
   refine (map_homotopyGroupTransport_of_homotopic (c.ι.app k).hom _ _
     (P := (G.evalAt p').cast rfl rfl) (hGH q') _).trans (Eq.trans ?_
       ((homotopyGroupTransport_map G rfl rfl ⟦φ'⟧).trans hφ))
