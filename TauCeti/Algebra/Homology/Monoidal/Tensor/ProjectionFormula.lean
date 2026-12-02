@@ -233,16 +233,14 @@ theorem _root_.HomologicalComplex.projectionFormulaHomologicalComplexIso_id_hom
     ((𝟭 C).projectionFormulaHomologicalComplexIso (𝟭 _)
       (Functor.isoWhiskerLeft _ (Functor.rightUnitor _)) K E).hom ≫
         tensorHom (L₂ := E) (𝟙 K) (t.hom.app E) =
-      t.hom.app _ ≫ tensorHom (L₁ := K) (t.hom.app K) (𝟙 E) := by
+      t.hom.app (tensorObj (((𝟭 C).mapHomologicalComplex c).obj K) E) ≫
+        tensorHom (L₁ := K) (t.hom.app K) (𝟙 E) := by
   dsimp only
   apply Hom.ext
   funext n
   apply (𝟭 C).map_tensorObj_hom_ext
   intro p q hpq
-  simp only [comp_f, Functor.map_ι_projectionFormulaHomologicalComplexIso_hom_f_assoc]
-  simp only [Functor.mapHomologicalComplexIdIso_hom_app_f]
-  -- The identity component uses the graded presentation of the tensor degree.
-  erw [Category.id_comp, Category.id_comp]
+  rw [comp_f, comp_f, Functor.map_ι_projectionFormulaHomologicalComplexIso_hom_f_assoc]
   simp
 
 end CategoryTheory.Functor

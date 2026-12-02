@@ -30,18 +30,13 @@ private def identityProjectionFormula :
       (𝟭 (ModuleCat ℤ)).prod (𝟭 _) ⋙ tensor (ModuleCat ℤ) :=
   Functor.isoWhiskerLeft _ (Functor.rightUnitor _)
 
-private lemma identityProjectionFormula_hom_app (X Y : ModuleCat ℤ) :
-    identityProjectionFormula.hom.app (X, Y) = 𝟙 (X ⊗ Y) := by
-  simp only [identityProjectionFormula, Functor.isoWhiskerLeft_hom,
-    Functor.whiskerLeft_app, Functor.rightUnitor_hom_app, Functor.comp_obj, Functor.prod_obj,
-    Functor.id_obj, tensor_obj]
-
 example (K E : CochainComplex (ModuleCat ℤ) ℤ) :
     let t := Functor.mapHomologicalComplexIdIso (ModuleCat ℤ) (.up ℤ)
     ((𝟭 (ModuleCat ℤ)).projectionFormulaHomologicalComplexIso (𝟭 _)
       (Functor.isoWhiskerLeft _ (Functor.rightUnitor _)) K E).hom ≫
         tensorHom (𝟙 K) (t.hom.app E) =
-      t.hom.app _ ≫ tensorHom (t.hom.app K) (𝟙 E) :=
+      t.hom.app (tensorObj (((𝟭 (ModuleCat ℤ)).mapHomologicalComplex (.up ℤ)).obj K) E) ≫
+        tensorHom (t.hom.app K) (𝟙 E) :=
   HomologicalComplex.projectionFormulaHomologicalComplexIso_id_hom K E
 
 example (K : CochainComplex (ModuleCat ℤ) ℤ) [K.IsKFlat] :
@@ -66,8 +61,7 @@ theorem single_projectionFormula_hom_f {X Y : ModuleCat ℤ} {p q : ℤ} :
       ((singleObjXSelf (.up ℤ) p X).inv ⊗ₘ (singleObjXSelf (.up ℤ) q Y).inv) ≫
         ιTensorObj K E p q (p + q) rfl := by
   dsimp only
-  rw [← identityProjectionFormula]
   rw [Functor.map_ι_projectionFormulaHomologicalComplexIso_hom_f_assoc]
-  simp [identityProjectionFormula_hom_app]
+  simp
 
 end TauCeti.Examples.CochainProjectionFormula
