@@ -124,13 +124,13 @@ private theorem isAmalgamation_of_basicOpen {U : X.AffineZariskiSite} {S : Sieve
     _ = _ := by rw [hs f]
 
 /-- **The iterate colimit is a sheaf on affine opens.** On the small affine Zariski site of `X`,
-the presheaf `U ↦ colim (F(U) →φ F(U) →φ ⋯)` of sectionwise iterate colimits is a sheaf. A cover
-of an affine open `U` is refined by finitely many basic opens `D(f)`, whose pairwise intersections
-`D(f g)` are again basic opens, and over finite covers the iterate colimit presheaf of a sheaf
-satisfies the sheaf condition. -/
+the presheaf `U ↦ colim (F(U) →φ F(U) →φ ⋯)` of sectionwise iterate colimits is a sheaf. -/
 theorem isSheaf_affineZariskiSite_iterateColimit :
     CategoryTheory.Presheaf.IsSheaf (grothendieckTopology X)
       ((toOpensFunctor X).op ⋙ Functor.iterateColimit F.obj φ.hom) := by
+  -- A cover of an affine open `U` is refined by finitely many basic opens `D(f)`, whose pairwise
+  -- intersections `D(f g)` are again basic opens, and over finite covers the iterate colimit
+  -- presheaf of a sheaf satisfies the sheaf condition.
   rw [CategoryTheory.Presheaf.isSheaf_iff_isSheaf_forget (s := CategoryTheory.forget CommRingCat),
     isSheaf_iff_isSheaf_of_type]
   intro U S hS

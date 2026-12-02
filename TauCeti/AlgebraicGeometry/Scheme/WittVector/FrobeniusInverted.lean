@@ -24,12 +24,12 @@ cohomology of Bhatt and Scholze, which satisfies descent for the h-topology.
 
 Over an affine open `U` its sections are the ring `W(Γ(X, U))[1/F]` of Frobenius-inverted Witt
 vectors (`AlgebraicGeometry.Scheme.frobeniusInvertedWittVectorSheafAffineIso`), and the map
-`WO_X ⟶ W(𝒪_X)[1/F]` is the canonical map `W(Γ(X, U)) → W(Γ(X, U))[1/F]`. Restriction between
-affine opens is the induced map `W(f)[1/F]` of Frobenius-inverted Witt vectors
-(`AlgebraicGeometry.Scheme.frobeniusInvertedWittVectorSheafAffineIso_hom_naturality`). When `p`
-vanishes on `X`, the nonzero rings of sections have characteristic `p`, and the ring-level results
-on `TauCeti.WittVector.FrobeniusInverted`, such as its insensitivity to nilpotents and to maps
-invertible up to a power of Frobenius, apply to them.
+`WO_X ⟶ W(𝒪_X)[1/F]` is the canonical map `W(Γ(X, U)) → W(Γ(X, U))[1/F]`. Restriction from an
+affine open `U` to a basic open `D(g) ⊆ U` is the induced map `W(f)[1/F]` of Frobenius-inverted
+Witt vectors (`AlgebraicGeometry.Scheme.frobeniusInvertedWittVectorSheafAffineIso_hom_naturality`).
+When `p` vanishes on `X`, the nonzero rings of sections have characteristic `p`, and the ring-level
+results on `TauCeti.WittVector.FrobeniusInverted`, such as its insensitivity to nilpotents and to
+maps invertible up to a power of Frobenius, apply to them.
 
 On a perfect scheme the Witt vector Frobenius of `WO_X` is an automorphism
 (`AlgebraicGeometry.Scheme.isIso_wittVectorSheafFrobenius`), so inverting it changes nothing:
@@ -47,8 +47,9 @@ On a perfect scheme the Witt vector Frobenius of `WO_X` is an automorphism
 
 * `frobeniusInvertedWittVectorSheafAffineIso_hom_toFrobeniusInvertedWittVectorSheaf_app`: over an
   affine open, `WO_X ⟶ W(𝒪_X)[1/F]` is the canonical map `W(A) → W(A)[1/F]`.
-* `AlgebraicGeometry.Scheme.frobeniusInvertedWittVectorSheafAffineIso_hom_naturality`: between
-  affine opens, the restriction maps of `W(𝒪_X)[1/F]` are the maps `W(f)[1/F]`.
+* `AlgebraicGeometry.Scheme.frobeniusInvertedWittVectorSheafAffineIso_hom_naturality`: from an
+  affine open `U` to a basic open `D(g) ⊆ U`, the restriction maps of `W(𝒪_X)[1/F]` are the maps
+  `W(f)[1/F]`.
 * `AlgebraicGeometry.Scheme.isIso_toFrobeniusInvertedWittVectorSheaf`: for a perfect scheme,
   `WO_X ⟶ W(𝒪_X)[1/F]` is an isomorphism.
 
@@ -123,7 +124,8 @@ theorem frobeniusInvertedWittVectorSheafAffineIso_hom_toFrobeniusInvertedWittVec
   -- of `WO_X`, only definitionally `W(Γ(X, U))`, so the last step is `rfl`.
   exact (congrArg _ h1).trans (h2.trans (by rw [RingHom.IterateColimit.mk_zero]; rfl))
 
-/-- **Restriction between affine opens.** For affine opens `V ≤ U`, the restriction map of
+/-- **Restriction to basic opens.** For an affine open `V` that is a basic open `D(g)` of the
+affine open `U` (a morphism `V ⟶ U` of the small affine Zariski site), the restriction map of
 `W(𝒪_X)[1/F]` from `U` to `V` is the map `W(f)[1/F] : W(Γ(X, U))[1/F] → W(Γ(X, V))[1/F]` induced
 by the restriction map `f : Γ(X, U) → Γ(X, V)` of `𝒪_X`. -/
 @[reassoc]
@@ -147,6 +149,12 @@ theorem frobeniusInvertedWittVectorSheafAffineIso_hom_naturality {U V : X.Affine
     ConcreteCategory.congr_hom
       (((X.wittVectorSheaf p).iterateColimitAffineIso (X.wittVectorSheafFrobenius p)).hom.naturality
         i.op) z
+  -- Unfold `frobeniusInvertedWittVectorSheafAffineIso` into `A W` followed by `eqToHom (e W)`, and
+  -- evaluate the compositions and `CommRingCat.ofHom` (`Iso.trans_hom`, `eqToIso.hom`,
+  -- `CommRingCat.comp_apply`, `CommRingCat.hom_ofHom`). `rw` and `simp` cannot do this: after
+  -- unfolding, `A V ≪≫ eqToIso (e V)` typechecks only by unfolding the sections of
+  -- `X.frobeniusInvertedWittVectorSheaf p` over `V` through `TopCat.Sheaf.iterateColimit`, which
+  -- is not exposed, so `rw` fails on `Iso.trans_hom` and `simp` makes no progress.
   change eqToHom (e V) (A V ((X.frobeniusInvertedWittVectorSheaf p).obj.map res z)) =
     TauCeti.WittVector.FrobeniusInverted.map (X.presheaf.map res).hom (eqToHom (e U) (A U z))
   obtain ⟨n, x, hx⟩ := RingHom.IterateColimit.exists_eq_mk (A U z)
