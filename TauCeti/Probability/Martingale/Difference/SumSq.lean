@@ -86,6 +86,17 @@ section Stopped
 variable {𝒢 : Filtration ℕ m₀} {W : ℕ → Ω → ℝ} {a : ℝ}
 
 /-- The centred terms `W j - E[W j | 𝒢 j]` of an adapted sequence with values in `[0, a]`,
+stopped before the partial sums of the conditional means `E[W i | 𝒢 i]` exceed `c`, are
+square-integrable. -/
+private lemma memLp_indicator_sub_condExp [IsFiniteMeasure μ]
+    (hWm : ∀ j, StronglyMeasurable[𝒢 (j + 1)] (W j)) (hW : ∀ j, ∀ᵐ ω ∂μ, W j ω ∈ Set.Icc 0 a)
+    (c : ℝ) (j : ℕ) :
+    MemLp ({ω | ∑ i ∈ range (j + 1), μ[W i | 𝒢 i] ω ≤ c}.indicator (W j - μ[W j | 𝒢 j])) 2 μ :=
+  have hW2 := memLp_of_bounded (hW j) ((hWm j).mono (𝒢.le _)).aestronglyMeasurable 2
+  (hW2.sub (hW2.condExp one_le_two)).indicator (𝒢.le j _ (measurableSet_sum_range_le
+    (fun _ ↦ stronglyMeasurable_condExp) stronglyMeasurable_const)).nullMeasurableSet
+
+/-- The centred terms `W j - E[W j | 𝒢 j]` of an adapted sequence with values in `[0, a]`,
 stopped before the partial sums of the conditional means `E[W i | 𝒢 i]` exceed `c ≥ 0`, are
 square-integrable martingale differences whose sum over `j < N` has second moment at most
 `2 a c`. -/
@@ -111,9 +122,7 @@ private lemma integral_sq_sum_indicator_sub_condExp_le [IsProbabilityMeasure μ]
       condExp_sub (m := 𝒢 j) (hWint j) (integrable_condExp (f := W j))] with ω h₁ h₂
     rw [h₁, Set.indicator_apply, h₂, hqq]
     simp [q]
-  have hD2 : ∀ j, MemLp ((B j).indicator (W j - q j)) 2 μ := fun j ↦
-    have hW2 := memLp_of_bounded (hW j) (hWint j).1 2
-    (hW2.sub (hW2.condExp one_le_two)).indicator (𝒢.le j _ (hB j)).nullMeasurableSet
+  have hD2 : ∀ j, MemLp ((B j).indicator (W j - q j)) 2 μ := memLp_indicator_sub_condExp hWm hW c
   rw [integral_sq_sum_range_of_condExp_eq_zero hDm hD2 hDc N]
   -- Each term is at most `2 a E[q j 1_{B j}]`, and the stopped sum of the `q j` is at most `c`.
   calc ∑ j ∈ range N, ∫ ω, (B j).indicator (W j - q j) ω ^ 2 ∂μ
@@ -167,10 +176,7 @@ theorem measure_abs_sum_sub_condExp_ge_le [IsProbabilityMeasure μ]
       sum_congr rfl fun j hj ↦ Set.indicator_of_mem ((sum_le_sum_of_subset_of_nonneg
         (range_subset_range.2 (mem_range.1 hj)) fun i _ _ ↦ (hω i).1).trans (not_lt.1 hω')) _
     simpa [hagree] using hmem
-  have hD2 : ∀ j, MemLp (D j) 2 μ := fun j ↦
-    have hW2 := memLp_of_bounded (hW j) (hWint j).1 2
-    (hW2.sub (hW2.condExp one_le_two)).indicator (𝒢.le j _ (measurableSet_sum_range_le
-      (fun _ ↦ stronglyMeasurable_condExp) stronglyMeasurable_const)).nullMeasurableSet
+  have hD2 : ∀ j, MemLp (D j) 2 μ := memLp_indicator_sub_condExp hWm hW c
   have hSint : Integrable (fun ω ↦ |∑ j ∈ range N, D j ω| ^ 2) μ := by
     simpa only [sq_abs] using (memLp_finsetSum _ fun j _ ↦ hD2 j).integrable_sq
   calc _ ≤ μ ({ω | c < ∑ j ∈ range N, μ[W j | 𝒢 j] ω} ∪ {ω | η ≤ |∑ j ∈ range N, D j ω|}) :=
