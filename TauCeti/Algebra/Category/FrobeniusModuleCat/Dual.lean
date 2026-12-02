@@ -26,7 +26,8 @@ a finite dual basis `(eᵢ, cᵢ)` of `M` as `g ↦ ∑ᵢ g (F eᵢ) • (1 ⊗
 linearized Frobenius modules. For the evaluation this is the formula `F^∨ f (F m) = σ (f m)`.
 For the coevaluation, `M ⊗ M^∨` is identified with `End M`, under which `F ⊗ F^∨` becomes
 conjugation by `F`, and the identity agrees with its conjugate on the image of `F`. Hence `M.dual`
-is a right dual of `M` in the monoidal category `TauCeti.FrobeniusModuleCat σ`.
+is a right dual of `M` in the monoidal category `TauCeti.FrobeniusModuleCat σ`. Since the
+category is symmetric monoidal, `M.dual` is also a left dual of `M`.
 
 ## Main definitions
 
@@ -273,6 +274,13 @@ noncomputable instance hasRightDual : HasRightDual M where
 
 /-- The chosen right dual is `M.dual`. -/
 @[simp] theorem rightDual_eq : Mᘁ = M.dual := (rfl)
+
+/-- Through the symmetric braiding, `M.dual` is also a left dual of `M`. -/
+noncomputable instance hasLeftDual : HasLeftDual M :=
+  BraidedCategory.hasLeftDualOfHasRightDual
+
+/-- The chosen left dual is `M.dual`. -/
+@[simp] theorem leftDual_eq : (ᘁM : FrobeniusModuleCat σ) = M.dual := (rfl)
 
 /-- The evaluation of the dual is the evaluation `f ⊗ m ↦ f m` of the underlying modules. -/
 @[simp]

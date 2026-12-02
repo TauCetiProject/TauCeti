@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Adjunction
+public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 public import Mathlib.CategoryTheory.Endofunctor.Algebra
 public import Mathlib.CategoryTheory.Monoidal.Transport
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
@@ -29,9 +30,10 @@ image of `F` spans `M` over `S`.
 The linearized Frobenius modules form the category `TauCeti.FrobeniusModuleCat σ`, whose
 morphisms are the module maps intertwining the linearizations, equivalently the Frobenii. It is
 the full subcategory of the algebras over the endofunctor `ModuleCat.extendScalars σ` whose
-structure map is an isomorphism. Extension of scalars is a monoidal functor, so the category is
-monoidal: the tensor product of two linearized Frobenius modules has Frobenius
-`m ⊗ n ↦ F m ⊗ F n`, and the unit is the module `S` with Frobenius `σ`.
+structure map is an isomorphism. Extension of scalars is a symmetric monoidal functor, so the
+category is symmetric monoidal: the tensor product of two linearized Frobenius modules has Frobenius
+`m ⊗ n ↦ F m ⊗ F n`, the unit is the module `S` with Frobenius `σ`, the braiding is the swap
+`m ⊗ n ↦ n ⊗ m`, and `TauCeti.FrobeniusModuleCat.forget σ` is a braided monoidal functor.
 
 ## Main definitions
 
@@ -471,6 +473,36 @@ theorem tensorUnit_frobenius_apply (r : S) :
   -- `ModuleCat.restrictScalars_η` computes the adjoint of `η`, the unit `S → S` of restriction
   -- of scalars, as `r ↦ σ r`: that adjoint is by definition `r ↦ η (1 ⊗ r)`, our left side.
   (frobenius_apply (𝟙_ (FrobeniusModuleCat σ)) r).trans (ModuleCat.restrictScalars_η σ r)
+
+/-- Linearized Frobenius modules form a braided monoidal category, with the symmetry
+`m ⊗ n ↦ n ⊗ m` of the underlying modules. -/
+noncomputable instance : BraidedCategory (FrobeniusModuleCat σ) :=
+  .ofFaithful (forget σ)
+    (fun M N ↦ isoMkOfFrobenius (β_ M.carrier N.carrier) fun x ↦ by
+      -- The carriers of `M ⊗ N` and `N ⊗ M` are `M.carrier ⊗ N.carrier` and
+      -- `N.carrier ⊗ M.carrier` only up to unfolding the induced monoidal structure, so `rfl`
+      -- bridges the `TensorProduct.map_comm` application.
+      rw [tensor_frobenius, tensor_frobenius]
+      exact (TensorProduct.map_comm N.frobenius M.frobenius x).symm)
+    fun _ _ ↦ by
+      simp only [forget_μ, forget_map]
+      exact (Category.id_comp _).trans
+        ((isoMkOfFrobenius_hom_hom_f _ _).trans (Category.comp_id _).symm)
+
+@[simp] theorem braiding_hom_hom_f (M N : FrobeniusModuleCat σ) :
+    (β_ M N).hom.hom.f = (β_ M.carrier N.carrier).hom :=
+  isoMkOfFrobenius_hom_hom_f _ _
+
+@[simp] theorem braiding_inv_hom_f (M N : FrobeniusModuleCat σ) :
+    (β_ M N).inv.hom.f = (β_ M.carrier N.carrier).inv :=
+  isoMkOfFrobenius_inv_hom_f _ _
+
+/-- The forgetful functor from linearized Frobenius modules to modules is braided. -/
+noncomputable instance : (forget σ).Braided where
+
+/-- Linearized Frobenius modules form a symmetric monoidal category. -/
+noncomputable instance : SymmetricCategory (FrobeniusModuleCat σ) :=
+  .ofFaithful (forget σ)
 
 end Monoidal
 
