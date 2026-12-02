@@ -10,11 +10,15 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Complex.Liouville
+import Mathlib.Analysis.Normed.Operator.CompleteCodomain
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.RestrictScalars
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Calculus.ParametricFDeriv
+import TauCeti.Analysis.Calculus.SmoothSeries
 import TauCeti.Analysis.Complex.Parameter.Deriv
+import TauCeti.Analysis.Complex.UniformLimit
+import TauCeti.Analysis.Complex.WeaklyHolomorphic
 
 /-!
 # Parameter derivatives of families of holomorphic functions
@@ -33,7 +37,10 @@ the slices of `H`, the complex derivative `deriv (H (x, ·))` is holomorphic in 
 
 Every parameter derivative of order `k < n` is again holomorphic in `z`
 (`ContDiffOn.differentiableOn_iteratedFDeriv_slice`), and it commutes with the complex derivative
-(`ContDiffOn.iteratedFDeriv_deriv_comm`).
+(`ContDiffOn.iteratedFDeriv_deriv_comm`). When `G` is complete, the sharp-order parameter
+derivatives of order `k ≤ n` are also holomorphic in `z`
+(`ContDiffOn.differentiableOn_iteratedFDeriv_partial`), via uniform convergence of difference
+quotients and weak holomorphy.
 
 Holomorphy of parameter derivatives is what lets estimates for holomorphic functions of `z`,
 such as Runge approximation (`TauCeti.Analysis.Complex.Runge.Parameter`), be applied to every
@@ -49,9 +56,13 @@ derivative at a time: the derivative of `(x, z) ↦ ∂ₓʲ H (x, z)` consists 
 parameter derivatives of `∂_z H` on `closedBall z (r / 2)` by `2 / r` times those of `H` on
 `closedBall z r`.
 
-Such bounds give convergence of all derivatives of series of holomorphic corrections with
-parameters, as in the construction of solutions of the inhomogeneous Cauchy–Riemann equation
-depending smoothly or holomorphically on parameters by exhaustion.
+When `G` is complete, these mixed-derivative Cauchy bounds yield joint `C^N` smoothness of a
+series `∑' i, H i` on `W ×ˢ ball z₀ r` from eventual (`Filter.cofinite`) slice holomorphy on
+`W ×ˢ ball z₀ (2 * r)` and per-order eventual summable bounds on parameter derivatives on
+`W ×ˢ ball z₀ (2 * r)`
+(`TauCeti.contDiffOn_tsum_of_eventually_norm_iteratedFDeriv_partial_le`), as used in constructing
+solutions of the inhomogeneous Cauchy–Riemann equation depending smoothly or holomorphically on
+parameters by exhaustion.
 
 ## References
 
@@ -382,4 +393,242 @@ theorem norm_iteratedFDeriv_le_of_norm_iteratedFDeriv_partial_le {m : ℕ}
     simp
   rwa [e, LinearIsometryEquiv.norm_iteratedFDeriv_comp_left] at h
 
+omit [NormedSpace ℝ X] in
+private theorem exists_ball_prod_norm_sub_lt {E : Type*} [NormedAddCommGroup E]
+    {f : X × ℂ → E} (hf : ContinuousOn f (W ×ˢ V)) (hW : IsOpen W) (hV : IsOpen V)
+    {x : X} (hx : x ∈ W) {z₀ : ℂ} {r ε' : ℝ} (hK : closedBall z₀ r ⊆ V) (hε' : 0 < ε') :
+    ∃ δ > 0, ball x δ ⊆ W ∧ ∀ y ∈ ball x δ, ∀ z ∈ closedBall z₀ r,
+      ‖f (y, z) - f (x, z)‖ < ε' := by
+  obtain ⟨δ₀, hδ₀, hδ₀W⟩ := Metric.isOpen_iff.1 hW x hx
+  have hloc : ∀ z : closedBall z₀ r, ∃ ρ > 0,
+      ∀ y ∈ ball x ρ, ∀ w ∈ ball z.val ρ, ‖f (y, w) - f (x, z.val)‖ < ε' / 2 := by
+    intro z
+    have hcont : ContinuousAt f (x, z.val) :=
+      hf.continuousAt ((hW.prod hV).mem_nhds ⟨hx, hK z.property⟩)
+    obtain ⟨ρ, hρ, hρ_lt⟩ := Metric.continuousAt_iff.1 hcont (ε' / 2) (half_pos hε')
+    refine ⟨ρ, hρ, fun y hy w hw ↦ ?_⟩
+    simpa only [dist_eq_norm] using hρ_lt (by rw [Prod.dist_eq, max_lt_iff]; exact ⟨hy, hw⟩)
+  choose ρ hρ hbound using hloc
+  obtain ⟨s, hs⟩ := (isCompact_closedBall z₀ r).elim_finite_subcover
+    (fun z : closedBall z₀ r ↦ ball z.val (ρ z))
+    (fun _ ↦ isOpen_ball) fun z hz ↦ Set.mem_iUnion.2 ⟨⟨z, hz⟩, mem_ball_self (hρ ⟨z, hz⟩)⟩
+  rcases s.eq_empty_or_nonempty with rfl | hsne
+  · refine ⟨δ₀, hδ₀, hδ₀W, fun y _ z hz ↦ ?_⟩
+    have := hs hz
+    simp at this
+  · refine ⟨min δ₀ (s.inf' hsne ρ), lt_min hδ₀ ((Finset.lt_inf'_iff hsne).2 fun z _ ↦ hρ z),
+      (ball_subset_ball (min_le_left _ _)).trans hδ₀W, fun y hy z hz ↦ ?_⟩
+    obtain ⟨w, hw, hzw⟩ := Set.mem_iUnion₂.1 (hs hz)
+    have hyw : y ∈ ball x (ρ w) :=
+      ball_subset_ball ((min_le_right _ _).trans (Finset.inf'_le ρ hw)) hy
+    calc ‖f (y, z) - f (x, z)‖
+        = ‖(f (y, z) - f (x, w.val)) - (f (x, z) - f (x, w.val))‖ := by abel_nf
+      _ ≤ ‖f (y, z) - f (x, w.val)‖ + ‖f (x, z) - f (x, w.val)‖ := norm_sub_le _ _
+      _ < ε' / 2 + ε' / 2 := add_lt_add (hbound w y hyw z hzw)
+          (hbound w x (mem_ball_self (hρ w)) z hzw)
+      _ = ε' := add_halves ε'
+
+private theorem exists_ball_norm_fderiv_partial_sub_lt
+    (hH : ContDiffOn ℝ 1 H (W ×ˢ V)) (hW : IsOpen W) (hV : IsOpen V)
+    {x : X} (hx : x ∈ W) {z₀ : ℂ} {r ε' : ℝ} (hK : closedBall z₀ r ⊆ V) (hε' : 0 < ε') :
+    ∃ δ > 0, ball x δ ⊆ W ∧ ∀ y ∈ ball x δ, ∀ z ∈ closedBall z₀ r,
+      ‖fderiv ℝ (fun y' ↦ H (y', z)) y - fderiv ℝ (fun y' ↦ H (y', z)) x‖ < ε' := by
+  have hH01 : ContDiffOn ℝ (0 + 1 : WithTop ℕ∞) H (W ×ˢ V) := by rwa [zero_add]
+  exact exists_ball_prod_norm_sub_lt (hH01.fderiv_partial_of_isOpen (hW.prod hV)).continuousOn
+    hW hV hx hK hε'
+
+private theorem norm_diffQuot_sub_fderiv_partial_le
+    (hH : ContDiffOn ℝ 1 H (W ×ˢ V)) (hW : IsOpen W) (hV : IsOpen V)
+    {x : X} {v : X} {z₀ z : ℂ} {r δ ε' : ℝ} {m : ℕ}
+    (hK : closedBall z₀ r ⊆ V) (hδW : ball x δ ⊆ W)
+    (hδφ : ∀ y ∈ ball x δ, ∀ w ∈ closedBall z₀ r,
+      ‖fderiv ℝ (fun y' ↦ H (y', w)) y - fderiv ℝ (fun y' ↦ H (y', w)) x‖ < ε')
+    (hm : ((m : ℝ) + 1)⁻¹ * ‖v‖ < δ) (hz : z ∈ ball z₀ r) :
+    ‖((m : ℝ) + 1) • (H (x + ((m : ℝ) + 1)⁻¹ • v, z) - H (x, z)) -
+        fderiv ℝ (fun y ↦ H (y, z)) x v‖ ≤ ε' * ‖v‖ := by
+  let φ : X × ℂ → (X →L[ℝ] G) := fun p ↦ fderiv ℝ (fun y ↦ H (y, p.2)) p.1
+  set t : ℝ := ((m : ℝ) + 1)⁻¹
+  have ht_pos : 0 < t := by positivity
+  have hmem : ∀ s ∈ Icc (0 : ℝ) 1, x + s • (t • v) ∈ ball x δ := fun s hs ↦ by
+    rw [mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs,
+      abs_of_nonneg hs.1, norm_smul, Real.norm_eq_abs, abs_of_pos ht_pos]
+    exact (mul_le_of_le_one_left (by positivity) hs.2).trans_lt hm
+  let γ : ℝ → G := fun s ↦ H (x + s • (t • v), z) - s • φ (x, z) (t • v)
+  have hγ : ∀ s ∈ Icc (0 : ℝ) 1,
+      HasDerivWithinAt γ (φ (x + s • (t • v), z) (t • v) - φ (x, z) (t • v)) (Icc 0 1) s :=
+    fun s hs ↦ by
+      have hmem_s : (x + s • (t • v), z) ∈ W ×ˢ V :=
+        ⟨hδW (hmem s hs), hK (ball_subset_closedBall hz)⟩
+      have hHd : HasFDerivAt (fun y ↦ H (y, z)) (φ (x + s • (t • v), z)) (x + s • (t • v)) :=
+        (((hH.contDiffAt ((hW.prod hV).mem_nhds hmem_s)).comp
+          (x + s • (t • v)) (contDiffAt_id.prodMk contDiffAt_const)).differentiableAt
+          one_ne_zero).hasFDerivAt
+      have hline : HasDerivAt (fun s : ℝ ↦ x + s • (t • v)) (t • v) s := by
+        simpa only [one_smul] using ((hasDerivAt_id' s).smul_const (t • v)).const_add x
+      exact ((hHd.comp_hasDerivAt s hline).sub
+        (by simpa only [one_smul] using (hasDerivAt_id' s).smul_const (φ (x, z) (t • v)))
+        ).hasDerivWithinAt
+  have hmv := norm_image_sub_le_of_norm_deriv_le_segment_01' (fun s hs ↦ hγ s hs) fun s hs ↦ by
+    rw [← sub_apply]
+    calc ‖(φ (x + s • (t • v), z) - φ (x, z)) (t • v)‖
+        ≤ ‖φ (x + s • (t • v), z) - φ (x, z)‖ * ‖t • v‖ := ContinuousLinearMap.le_opNorm _ _
+      _ ≤ ε' * (t * ‖v‖) := by
+          rw [norm_smul, Real.norm_eq_abs, abs_of_pos ht_pos]
+          exact mul_le_mul_of_nonneg_right (hδφ _ (hmem s (Ico_subset_Icc_self hs)) z
+            (ball_subset_closedBall hz)).le (by positivity)
+  have hdiff_eq :
+      ((m : ℝ) + 1) • (H (x + t • v, z) - H (x, z)) - φ (x, z) v = t⁻¹ • (γ 1 - γ 0) := by
+    have hγ1 : γ 1 = H (x + t • v, z) - φ (x, z) (t • v) := by simp [γ]
+    have hγ0 : γ 0 = H (x, z) := by simp [γ]
+    have ht_inv : t⁻¹ = (m : ℝ) + 1 := inv_inv _
+    rw [hγ1, hγ0]
+    simp only [smul_sub, map_smul, smul_smul, inv_mul_cancel₀ ht_pos.ne', one_smul]
+    rw [ht_inv]
+    abel
+  rw [hdiff_eq, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr ht_pos)]
+  calc t⁻¹ * ‖γ 1 - γ 0‖ ≤ t⁻¹ * (ε' * (t * ‖v‖)) := mul_le_mul_of_nonneg_left hmv (by positivity)
+    _ = ε' * ‖v‖ := by field_simp
+
+private theorem tendstoUniformlyOn_diffQuot_fderiv_partial
+    (hH : ContDiffOn ℝ 1 H (W ×ˢ V)) (hW : IsOpen W) (hV : IsOpen V)
+    {x : X} (hx : x ∈ W) (v : X) {z₀ : ℂ} {r : ℝ} (hK : closedBall z₀ r ⊆ V) :
+    TendstoUniformlyOn
+      (fun (m : ℕ) z ↦ ((m : ℝ) + 1) • (H (x + ((m : ℝ) + 1)⁻¹ • v, z) - H (x, z)))
+      (fun z ↦ fderiv ℝ (fun y ↦ H (y, z)) x v) atTop (ball z₀ r) := by
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro ε hε
+  let ε' : ℝ := ε / (2 * (‖v‖ + 1))
+  obtain ⟨δ, hδ, hδW, hδφ⟩ :=
+    hH.exists_ball_norm_fderiv_partial_sub_lt hW hV hx hK (by positivity : 0 < ε')
+  have ht : Tendsto (fun m : ℕ ↦ ((m : ℝ) + 1)⁻¹ * ‖v‖) atTop (𝓝 0) := by
+    simpa using ((tendsto_natCast_atTop_atTop.atTop_add
+      (tendsto_const_nhds (x := (1 : ℝ)))).inv_tendsto_atTop).mul_const ‖v‖
+  filter_upwards [ht.eventually (gt_mem_nhds hδ)] with m hm z hz
+  rw [dist_comm, dist_eq_norm]
+  refine (hH.norm_diffQuot_sub_fderiv_partial_le hW hV hK hδW hδφ hm hz).trans_lt ?_
+  dsimp [ε']
+  rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
+  nlinarith [norm_nonneg v]
+
+private theorem differentiableOn_fderiv_partial_apply [CompleteSpace G]
+    (hH : ContDiffOn ℝ 1 H (W ×ˢ V)) (hW : IsOpen W) (hV : IsOpen V)
+    (hhol : ∀ x ∈ W, DifferentiableOn ℂ (fun z ↦ H (x, z)) V) {x : X} (hx : x ∈ W) (v : X) :
+    DifferentiableOn ℂ (fun z ↦ fderiv ℝ (fun y ↦ H (y, z)) x v) V := by
+  intro z₀ hz₀
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 hV z₀ hz₀
+  have hK : closedBall z₀ (r / 2) ⊆ V := (closedBall_subset_ball (half_lt_self hr)).trans hball
+  let g : ℕ → ℂ → G := fun m z ↦ ((m : ℝ) + 1) • (H (x + ((m : ℝ) + 1)⁻¹ • v, z) - H (x, z))
+  have hdiff := hH.tendstoUniformlyOn_diffQuot_fderiv_partial hW hV hx v hK
+  obtain ⟨δ, hδ, hδW⟩ := Metric.isOpen_iff.1 hW x hx
+  have ht : Tendsto (fun m : ℕ ↦ ((m : ℝ) + 1)⁻¹ * ‖v‖) atTop (𝓝 0) := by
+    simpa using ((tendsto_natCast_atTop_atTop.atTop_add
+      (tendsto_const_nhds (x := (1 : ℝ)))).inv_tendsto_atTop).mul_const ‖v‖
+  have hhol_g : ∀ᶠ m in atTop, DifferentiableOn ℂ (g m) (ball z₀ (r / 2)) := by
+    filter_upwards [ht.eventually (gt_mem_nhds hδ)] with m hm
+    have hx' : x + ((m : ℝ) + 1)⁻¹ • v ∈ W := hδW (by
+      simpa [dist_eq_norm, norm_smul, abs_of_pos (by positivity : (0 : ℝ) < (m : ℝ) + 1)] using hm)
+    exact (((hhol _ hx').sub (hhol _ hx)).mono (ball_subset_closedBall.trans hK)).const_smul _
+  exact ((hdiff.differentiableOn hhol_g isOpen_ball).differentiableAt
+    (ball_mem_nhds z₀ (half_pos hr))).differentiableWithinAt
+
+private theorem differentiableOn_fderiv_partial [CompleteSpace G]
+    (hH : ContDiffOn ℝ 1 H (W ×ˢ V)) (hW : IsOpen W) (hV : IsOpen V)
+    (hhol : ∀ x ∈ W, DifferentiableOn ℂ (fun z ↦ H (x, z)) V) {x : X} (hx : x ∈ W) :
+    DifferentiableOn ℂ (fun z ↦ fderiv ℝ (fun y ↦ H (y, z)) x) V := by
+  let L (v : X) : (X →L[ℝ] G) →L[ℂ] G :=
+    { toFun := fun T ↦ T v
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl
+      cont := (ContinuousLinearMap.apply ℝ G v).continuous }
+  have hH01 : ContDiffOn ℝ (0 + 1 : WithTop ℕ∞) H (W ×ˢ V) := by rwa [zero_add]
+  have hcont : ContinuousOn (fun z ↦ fderiv ℝ (fun y ↦ H (y, z)) x) V :=
+    (hH01.fderiv_partial_of_isOpen (hW.prod hV)).continuousOn.comp
+      (continuous_const.prodMk continuous_id).continuousOn fun _ hz ↦ ⟨hx, hz⟩
+  exact differentiableOn_of_continuousOn_of_forall_comp L
+    (fun T hT ↦ ContinuousLinearMap.ext fun v ↦ hT v) hcont
+    (fun v ↦ hH.differentiableOn_fderiv_partial_apply hW hV hhol hx v) hV
+
+/-- **Holomorphy of parameter derivatives at sharp order.** Let `H : X × ℂ → G` be jointly
+`C^n` on an open product `W ×ˢ V`, with values in a complex Banach space `G`, and holomorphic in
+its complex variable on `V`. Then for every `k : ℕ` with `(k : WithTop ℕ∞) ≤ n` and every
+`x ∈ W`, the `k`-th parameter derivative `z ↦ iteratedFDeriv ℝ k (fun y ↦ H (y, z)) x` is
+holomorphic on `V`. -/
+theorem differentiableOn_iteratedFDeriv_partial [CompleteSpace G] {n : WithTop ℕ∞}
+    (hH : ContDiffOn ℝ n H (W ×ˢ V)) (hW : IsOpen W) (hV : IsOpen V)
+    (hhol : ∀ x ∈ W, DifferentiableOn ℂ (fun z ↦ H (x, z)) V) {k : ℕ}
+    (hk : (k : WithTop ℕ∞) ≤ n) {x : X} (hx : x ∈ W) :
+    DifferentiableOn ℂ (fun z ↦ iteratedFDeriv ℝ k (fun y ↦ H (y, z)) x) V := by
+  induction k generalizing x with
+  | zero =>
+    have heq : (fun z ↦ iteratedFDeriv ℝ 0 (fun y ↦ H (y, z)) x) =
+        fun z ↦ (continuousMultilinearCurryFin0 ℝ X G).symm (H (x, z)) := by
+      ext z; simp
+    rw [heq]
+    exact ((continuousMultilinearCurryFin0 ℝ X G).symm.toContinuousLinearEquiv.toContinuousLinearMap
+      ).comp_differentiableOn_of_map_smul (fun _ _ ↦ by ext; simp) (hhol x hx)
+  | succ k ih =>
+    let H' : X × ℂ → ContinuousMultilinearMap ℝ (fun _ : Fin k ↦ X) G :=
+      fun p ↦ iteratedFDeriv ℝ k (fun y ↦ H (y, p.2)) p.1
+    have hH' : ContDiffOn ℝ 1 H' (W ×ˢ V) :=
+      hH.contDiffOn_iteratedFDeriv_partial (hW.prod hV) (by exact_mod_cast hk)
+    have hhol' : ∀ x' ∈ W, DifferentiableOn ℂ (fun z ↦ H' (x', z)) V := fun x' hx' ↦
+      ih (le_trans (by exact_mod_cast Nat.le_succ k) hk) hx'
+    have hfd := hH'.differentiableOn_fderiv_partial hW hV hhol' hx
+    let e := (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (k + 1) ↦ X) G).symm
+      |>.toContinuousLinearEquiv.toContinuousLinearMap
+    have heq : (fun z ↦ iteratedFDeriv ℝ (k + 1) (fun y ↦ H (y, z)) x) =
+        fun z ↦ e (fderiv ℝ (fun y ↦ H' (y, z)) x) := by
+      ext z m
+      rw [iteratedFDeriv_succ_eq_comp_left]
+      rfl
+    rw [heq]
+    exact e.comp_differentiableOn_of_map_smul (fun _ _ ↦ by ext; simp [e]) hfd
+
 end ContDiffOn
+
+namespace TauCeti
+
+/-- **Local smoothness of a series from parameter-derivative bounds and eventual holomorphy.**
+Let `H : α → X × ℂ → G` be a family of `C^N` functions on an open product `W ×ˢ ball z₀ (2 * r)`
+into a complex Banach space `G`, where `W ⊆ X` is open and `0 < r`. Suppose that for cofinitely many
+`i`, slices `z ↦ H i (x, z)` are holomorphic on `ball z₀ (2 * r)` for all `x ∈ W`, and that for
+each finite order `k ≤ N`, cofinitely many terms have their `k`-th parameter derivatives uniformly
+bounded on `W ×ˢ ball z₀ (2 * r)` by a summable weight `v k`. Then `∑' i, H i` is `C^N` on
+`W ×ˢ ball z₀ r`. -/
+theorem contDiffOn_tsum_of_eventually_norm_iteratedFDeriv_partial_le
+    {α X G : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup G]
+    [NormedSpace ℂ G] [CompleteSpace G] {N : ℕ∞} {W : Set X}
+    {H : α → X × ℂ → G} {v : ℕ → α → ℝ} {z₀ : ℂ} {r : ℝ}
+    (hW : IsOpen W) (hr : 0 < r)
+    (hH : ∀ i, ContDiffOn ℝ N (H i) (W ×ˢ ball z₀ (2 * r)))
+    (hhol : ∀ᶠ i in Filter.cofinite, ∀ x ∈ W,
+      DifferentiableOn ℂ (fun z ↦ H i (x, z)) (ball z₀ (2 * r)))
+    (hv : ∀ k : ℕ, (k : ℕ∞) ≤ N → Summable (v k))
+    (hB : ∀ k : ℕ, (k : ℕ∞) ≤ N →
+      ∀ᶠ i in Filter.cofinite, ∀ x ∈ W, ∀ w ∈ ball z₀ (2 * r),
+        ‖iteratedFDeriv ℝ k (fun y ↦ H i (y, w)) x‖ ≤ v k i) :
+    ContDiffOn ℝ N (fun p : X × ℂ ↦ ∑' i, H i p) (W ×ˢ ball z₀ r) := by
+  rcases W.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
+  · simp
+  have hsub : W ×ˢ ball z₀ r ⊆ W ×ˢ ball z₀ (2 * r) :=
+    prod_mono Subset.rfl (ball_subset_ball (by linarith))
+  refine contDiffOn_tsum_of_eventually (hW.prod isOpen_ball) (fun i ↦ (hH i).mono hsub)
+    (v := fun k i ↦ (1 + (2 : ℝ) ^ k / r) ^ k * ∑ l ∈ Finset.range (k + 1), v l i)
+    (fun k hk ↦ (summable_sum fun l hl ↦
+      hv l ((Nat.cast_le.2 (Nat.le_of_lt_succ (Finset.mem_range.1 hl))).trans hk)).mul_left _)
+    fun k hk ↦ ?_
+  have hBall : ∀ᶠ i in Filter.cofinite, ∀ l ∈ Finset.range (k + 1),
+      ∀ x ∈ W, ∀ w ∈ ball z₀ (2 * r), ‖iteratedFDeriv ℝ l (fun y ↦ H i (y, w)) x‖ ≤ v l i :=
+    (eventually_all_finset _).2 fun l hl ↦
+      hB l ((Nat.cast_le.2 (Nat.le_of_lt_succ (Finset.mem_range.1 hl))).trans hk)
+  filter_upwards [hhol, hBall] with i hi_hol hi_bd p hp
+  have hv_nonneg : ∀ l ∈ Finset.range (k + 1), 0 ≤ v l i := fun l hl ↦
+    (norm_nonneg _).trans (hi_bd l hl x₀ hx₀ z₀ (mem_ball_self (by positivity)))
+  have hsub_r : closedBall p.2 r ⊆ ball z₀ (2 * r) :=
+    closedBall_subset_ball' (by linarith [mem_ball.1 hp.2])
+  refine ((hH i).of_le (mod_cast hk)).norm_iteratedFDeriv_le_of_norm_iteratedFDeriv_partial_le
+    hW isOpen_ball hi_hol hp.1 hr hsub_r fun l hl w hw ↦ ?_
+  have hl' : l ∈ Finset.range (k + 1) := Finset.mem_range.2 (Nat.lt_succ_of_le hl)
+  exact (hi_bd l hl' p.1 hp.1 w (hsub_r hw)).trans (Finset.single_le_sum hv_nonneg hl')
+
+end TauCeti

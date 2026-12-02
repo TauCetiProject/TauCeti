@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Plane.Opens
-import TauCeti.Analysis.Complex.Wirtinger.DolbeaultLemma
+import TauCeti.Analysis.Complex.Wirtinger.DolbeaultLemma.Basic
 import TauCeti.Analysis.Normed.Module.Complexification
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 

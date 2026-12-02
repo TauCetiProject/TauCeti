@@ -37,6 +37,8 @@ produced by Montel's theorem in several variables.
   holomorphic.
 * `TendstoLocallyUniformlyOn.differentiableOn_of_locallyCompactSpace`: on a locally compact
   complex normed space, a locally uniform limit of holomorphic maps on an open set is holomorphic.
+* `TauCeti.differentiableOn_tsum_of_eventually`: holomorphy on an open set of a series of
+  holomorphic maps with eventual (`Filter.cofinite`) uniform summable bounds.
 * `IsOpen.exists_differentiableOn_eqOn_add_tsum`: the telescoping step in exhaustion proofs of
   the `\bar∂`-lemma. Local solutions `h k` whose consecutive differences are holomorphic on an open
   set `U`, corrected by holomorphic approximations `P k` of these differences, converge to a
@@ -139,6 +141,18 @@ theorem TendstoLocallyUniformlyOn.differentiableOn_of_locallyCompactSpace [Local
 
 namespace TauCeti
 
+/-- **Holomorphy of a series with eventual uniform summable bounds.** A series `∑' i, g i` of
+holomorphic maps on an open set `U` of a complex normed space, with values in a complex Banach
+space `E`, whose terms are bounded uniformly on `U` by a summable sequence `r` outside a finite set
+of indices, is holomorphic on `U`. -/
+theorem differentiableOn_tsum_of_eventually [CompleteSpace E] {α : Type*} {g : α → V → E}
+    {U : Set V} (hU : IsOpen U) {r : α → ℝ} (hr : Summable r)
+    (hhol : ∀ i, DifferentiableOn ℂ (g i) U)
+    (hbd : ∀ᶠ i in Filter.cofinite, ∀ y ∈ U, ‖g i y‖ ≤ r i) :
+    DifferentiableOn ℂ (fun y ↦ ∑' i, g i y) U :=
+  (tendstoUniformlyOn_tsum_of_cofinite_eventually hr hbd).differentiableOn
+    (.of_forall fun _ ↦ DifferentiableOn.fun_sum fun i _ ↦ hhol i) hU
+
 /-- **Telescoping step.** If consecutive differences `h (k + 1) - h k`, from the `m`-th on, are
 holomorphic on an open set `U` of a complex normed space and are approximated within `2⁻ᵏ` on `U`
 by functions `P k` holomorphic on `U`, then on `U` the corrected limit
@@ -152,13 +166,14 @@ theorem _root_.IsOpen.exists_differentiableOn_eqOn_add_tsum [CompleteSpace E] {h
   set e : ℕ → V → E := fun k ↦ h (k + 1) - h k - P k
   have hsumm : Summable fun k ↦ (1 / 2 : ℝ) ^ (k + m) :=
     (summable_nat_add_iff m).2 summable_geometric_two
+  have hbd : ∀ k, ∀ z ∈ U, ‖e (k + m) z‖ ≤ (1 / 2 : ℝ) ^ (k + m) :=
+    fun k z hz ↦ hP_le _ (Nat.le_add_left m k) z hz
   refine ⟨fun z ↦ ∑' k, e (k + m) z - ∑ k ∈ Finset.range m, P k z, ?_, fun z hz ↦ ?_⟩
-  · refine DifferentiableOn.sub ?_ (DifferentiableOn.fun_sum fun k _ ↦ hP k)
-    refine (tendstoUniformlyOn_tsum hsumm fun k z hz ↦ hP_le _ (Nat.le_add_left m k) z hz)
-      |>.differentiableOn (Eventually.of_forall fun s ↦ DifferentiableOn.fun_sum fun k _ ↦ ?_) hU
-    exact (hdiff (k + m) (Nat.le_add_left m k)).sub (hP (k + m))
-  · have hs : Summable fun k ↦ e k z := (summable_nat_add_iff m).1 <|
-      .of_norm_bounded hsumm fun k ↦ hP_le _ (Nat.le_add_left m k) z hz
+  · refine (differentiableOn_tsum_of_eventually hU hsumm
+      (fun k ↦ (hdiff (k + m) (Nat.le_add_left m k)).sub (hP (k + m)))
+      (.of_forall hbd)).sub (DifferentiableOn.fun_sum fun k _ ↦ hP k)
+  · have hs : Summable fun k ↦ e k z :=
+      (summable_nat_add_iff m).1 (.of_norm_bounded hsumm fun k ↦ hbd k z hz)
     have htel : ∑ k ∈ Finset.range m, e k z = h m z - h 0 z - ∑ k ∈ Finset.range m, P k z := by
       simp only [e, Pi.sub_apply, Finset.sum_sub_distrib, Finset.sum_range_sub fun k ↦ h k z]
     simp only [Pi.add_apply]

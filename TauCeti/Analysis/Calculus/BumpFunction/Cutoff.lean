@@ -43,11 +43,15 @@ consecutive cutoffs along a compact exhaustion gives a nonnegative decomposition
 open set by compactly supported smooth functions, with partial sums at most one, together with
 cutoffs equal to one on their supports which are locally finite in the open set
 (`IsOpen.exists_contDiff_decomposition_cutoff`); this is the gluing device for global
-approximation on a domain. Multiplying by a cutoff turns a
-function which is `C^k` on an open set containing its support into a `C^k` function on the whole
-space (`ContDiffOn.contDiff_smul_of_tsupport_subset`). In particular a function `C^k` on `U × G`
-agrees, at positions near a compact subset of `U`, with a function `C^k` on the whole product
-which keeps its periods in the second coordinate
+approximation on a domain. Given an explicit compact exhaustion `C` with
+`C j ⊆ interior (C (j + 1))`, the same telescoping construction produces nonnegative compactly
+supported smooth shell cutoffs `χ j` supported in `interior (C (j + 1))`, with `χ (j + 1)`
+vanishing on a neighbourhood of `C j`, and summing to one on each `C m`
+(`TauCeti.exists_contDiff_shell_cutoffs`).
+Multiplying by a cutoff turns a function which is `C^k` on an open set containing its support into
+a `C^k` function on the whole space (`ContDiffOn.contDiff_smul_of_tsupport_subset`). In particular a
+function `C^k` on `U × G` agrees, at positions near a compact subset of `U`, with a function `C^k`
+on the whole product which keeps its periods in the second coordinate
 (`ContDiffOn.exists_contDiff_eventually_eq_prod_univ`). On a set where the cutoff is one nearby the
 `Lᵖ` norm of the derivative of a function is at most that of its cut-off version
 (`TauCeti.eLpNorm_fderiv_restrict_le_of_subset_interior`), and a `C¹` cutoff supported in `P`
@@ -568,11 +572,12 @@ private theorem exists_cutoffs_shift [NormedSpace ℝ E] {L V : ℕ → Set E} {
     (heta : ∀ n, ContDiff ℝ ∞ (eta n)) (heta_range : ∀ n, range (eta n) ⊆ Icc 0 1)
     (heta_one : ∀ n, L n ⊆ interior (eta n ⁻¹' {1})) (heta_cpt : ∀ n, HasCompactSupport (eta n))
     (heta_ts : ∀ n, tsupport (eta n) ⊆ V (n + 1)) (hLmono : Monotone L) :
-    ∃ eta' : ℕ → E → ℝ, eta' 0 = 0 ∧ (∀ n, ContDiff ℝ ∞ (eta' n)) ∧
+    ∃ eta' : ℕ → E → ℝ, eta' 0 = 0 ∧ (∀ n, eta' (n + 1) = eta n) ∧
+      (∀ n, ContDiff ℝ ∞ (eta' n)) ∧
       (∀ n, HasCompactSupport (eta' n)) ∧ (∀ n x, eta' n x ∈ Icc (0 : ℝ) 1) ∧
       (∀ n, tsupport (eta' n) ⊆ V n) ∧ ∀ m n, m < n → L m ⊆ interior (eta' n ⁻¹' {1}) := by
-  refine ⟨fun n => Nat.casesOn n 0 eta, rfl, fun n => ?_, fun n => ?_, fun n x => ?_,
-    fun n => ?_, fun m n hmn => ?_⟩
+  refine ⟨fun n => Nat.casesOn n 0 eta, rfl, fun _ => rfl, fun n => ?_, fun n => ?_,
+    fun n x => ?_, fun n => ?_, fun m n hmn => ?_⟩
   · cases n
     exacts [contDiff_const, heta _]
   · cases n
@@ -587,17 +592,17 @@ private theorem exists_cutoffs_shift [NormedSpace ℝ E] {L V : ℕ → Set E} {
 
 /-- Differences `zeta j = eta' (j + 1) - eta' j` of cutoffs `eta' n`, where `eta' 0 = 0` and
 `eta' n` is one near `L m` for `m < n` and supported in `V n`, are smooth, compactly supported and
-nonnegative, telescope to `eta' N`, and have support in `V (j + 1)` away from `L (j - 1)`. -/
+nonnegative, telescope to `eta' N`, have support in `V (j + 1)`, and for shell `j + 1` vanish near
+`L j`. -/
 private theorem exists_telescoping_cutoff_differences [NormedSpace ℝ E] {L V : ℕ → Set E}
-    {eta' : ℕ → E → ℝ}
-    (hL0 : L 0 = ∅) (hVL : ∀ n, V n ⊆ L n)
+    {eta' : ℕ → E → ℝ} (hVL : ∀ n, V n ⊆ L n)
     (heta'0 : eta' 0 = 0) (heta'_smooth : ∀ n, ContDiff ℝ ∞ (eta' n))
     (heta'_cpt : ∀ n, HasCompactSupport (eta' n)) (heta'_range : ∀ n x, eta' n x ∈ Icc (0 : ℝ) 1)
     (heta'_ts : ∀ n, tsupport (eta' n) ⊆ V n)
     (heta'_one : ∀ m n, m < n → L m ⊆ interior (eta' n ⁻¹' {1})) :
     ∃ zeta : ℕ → E → ℝ, (∀ j, ContDiff ℝ ∞ (zeta j)) ∧ (∀ j, HasCompactSupport (zeta j)) ∧
-      (∀ j, tsupport (zeta j) ⊆ V (j + 1) \ L (j - 1)) ∧ (∀ j x, 0 ≤ zeta j x) ∧
-      ∀ N y, ∑ j ∈ Finset.range N, zeta j y = eta' N y := by
+      (∀ j, tsupport (zeta j) ⊆ V (j + 1)) ∧ (∀ j, tsupport (zeta (j + 1)) ⊆ (L j)ᶜ) ∧
+      (∀ j x, 0 ≤ zeta j x) ∧ ∀ N y, ∑ j ∈ Finset.range N, zeta j y = eta' N y := by
   have one_of_mem : ∀ {f : E → ℝ} {y : E}, y ∈ interior (f ⁻¹' {1}) → f y = 1 := fun h => by
     simpa only [mem_preimage, mem_singleton_iff] using interior_subset h
   let zeta : ℕ → E → ℝ := fun j x => eta' (j + 1) x - eta' j x
@@ -607,22 +612,16 @@ private theorem exists_telescoping_cutoff_differences [NormedSpace ℝ E] {L V :
       heta'_ts (j + 1) <| subset_tsupport _ <| by
         rw [mem_support, one_of_mem (heta'_one j (j + 1) j.lt_succ_self (hVL j (heta'_ts j hx)))]
         exact one_ne_zero
-  -- `zeta j` vanishes near `L (j - 1)`, where both cutoffs equal one
-  have hzeta_L : ∀ j, ∀ x ∈ L (j - 1), x ∉ tsupport (zeta j) := fun j x hx => by
-    cases j with
-    | zero => simp [hL0] at hx
-    | succ k =>
-      rw [notMem_tsupport_iff_eventuallyEq]
-      filter_upwards [interior_mem_nhds.2 (mem_interior_iff_mem_nhds.1
-          (heta'_one k (k + 1) k.lt_succ_self hx)),
-        interior_mem_nhds.2 (mem_interior_iff_mem_nhds.1
-          (heta'_one k (k + 2) (by omega) hx))] with y hy₁ hy₂
-      have h₁ : eta' (k + 1) y = 1 := one_of_mem hy₁
-      have h₂ : eta' (k + 1 + 1) y = 1 := one_of_mem hy₂
-      simp only [zeta, Pi.zero_apply, h₁, h₂, sub_self]
+  -- `zeta (k + 1)` vanishes near `L k`, where both cutoffs equal one
+  have hzeta_L : ∀ k, tsupport (zeta (k + 1)) ⊆ (L k)ᶜ := fun k x hx hxk => by
+    refine (notMem_tsupport_iff_eventuallyEq.2 ?_) hx
+    filter_upwards [interior_mem_nhds.2 (mem_interior_iff_mem_nhds.1
+        (heta'_one k (k + 1) k.lt_succ_self hxk)),
+      interior_mem_nhds.2 (mem_interior_iff_mem_nhds.1
+        (heta'_one k (k + 2) (by omega) hxk))] with y hy₁ hy₂
+    simp only [zeta, Pi.zero_apply, one_of_mem hy₁, one_of_mem hy₂, sub_self]
   refine ⟨zeta, fun j => (heta'_smooth (j + 1)).sub (heta'_smooth j),
-    fun j => (heta'_cpt (j + 1)).sub (heta'_cpt j),
-    fun j x hx => ⟨hzeta_ts j hx, fun hxL => hzeta_L j x hxL hx⟩, fun j x => ?_,
+    fun j => (heta'_cpt (j + 1)).sub (heta'_cpt j), hzeta_ts, hzeta_L, fun j x => ?_,
     fun N y => by simpa [zeta, heta'0] using Finset.sum_range_sub (fun n => eta' n y) N⟩
   -- `eta' (j + 1) = 1` on the support of `eta' j`, so the differences are nonnegative
   by_cases hx : x ∈ tsupport (eta' j)
@@ -675,11 +674,16 @@ theorem _root_.IsOpen.exists_contDiff_decomposition_cutoff [NormedSpace ℝ E]
   choose eta heta heta_range heta_one heta_cpt heta_ts using K.exists_contDiff_cutoff
   -- `eta' (n + 1) = eta n` is a cutoff for `L n`; prepending `eta' 0 = 0` makes the
   -- differences `zeta j = eta' (j + 1) - eta' j` telescope to `eta' N`.
-  obtain ⟨eta', heta'0, heta'_smooth, heta'_cpt, heta'_range, heta'_ts, heta'_one⟩ :=
+  obtain ⟨eta', heta'0, -, heta'_smooth, heta'_cpt, heta'_range, heta'_ts, heta'_one⟩ :=
     exists_cutoffs_shift (L := L) (V := V) heta heta_range heta_one heta_cpt heta_ts hLmono
-  obtain ⟨zeta, hzeta_smooth, hzeta_cpt, hU, hzeta_nonneg, hsum⟩ :=
-    exists_telescoping_cutoff_differences hL0 hVL heta'0 heta'_smooth heta'_cpt
+  obtain ⟨zeta, hzeta_smooth, hzeta_cpt, hzeta_ts, hzeta_disj, hzeta_nonneg, hsum⟩ :=
+    exists_telescoping_cutoff_differences hVL heta'0 heta'_smooth heta'_cpt
       heta'_range heta'_ts heta'_one
+  have hU : ∀ j, tsupport (zeta j) ⊆ V (j + 1) \ L (j - 1) := fun j x hx =>
+    ⟨hzeta_ts j hx, by
+      cases j with
+      | zero => simp [hL0]
+      | succ k => exact hzeta_disj k hx⟩
   -- cutoffs equal to one on `tsupport (zeta j)` and supported away from `L (j - 1)`
   choose chi hchi_smooth _ hchi_one hchi_cpt hchi_ts using fun j =>
     (hzeta_cpt j).exists_contDiff_cutoff ((hVopen (j + 1)).sdiff (hLcpt (j - 1)).isClosed) (hU j)
@@ -696,6 +700,35 @@ theorem _root_.IsOpen.exists_contDiff_decomposition_cutoff [NormedSpace ℝ E]
   · exact hLmono (by omega) (hVL n hy)
   · rw [hsum]
     exact one_of_mem (heta'_one n N (by omega) (hVL n hy))
+
+/-- **Telescoping smooth shell cutoffs along a compact exhaustion.** Given a sequence of compact
+sets `C : ℕ → Set E` in a finite-dimensional real normed space with `C j ⊆ interior (C (j + 1))`,
+there exist smooth, compactly supported, nonnegative functions `χ j : E → ℝ` such that
+`tsupport (χ j) ⊆ interior (C (j + 1))`, `χ (j + 1)` vanishes on a neighbourhood of `C j`
+(`C j ⊆ (tsupport (χ (j + 1)))ᶜ`), and `∑ j ∈ Finset.range (m + 1), χ j z = 1` for every
+`z ∈ C m`. -/
+theorem exists_contDiff_shell_cutoffs [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {C : ℕ → Set E} (hC_cpt : ∀ j, IsCompact (C j))
+    (hC_step : ∀ j, C j ⊆ interior (C (j + 1))) :
+    ∃ χ : ℕ → E → ℝ,
+      (∀ j, ContDiff ℝ ∞ (χ j)) ∧
+      (∀ j, HasCompactSupport (χ j)) ∧
+      (∀ j x, 0 ≤ χ j x) ∧
+      (∀ j, tsupport (χ j) ⊆ interior (C (j + 1))) ∧
+      (∀ j, C j ⊆ (tsupport (χ (j + 1)))ᶜ) ∧
+      (∀ m, ∀ z ∈ C m, ∑ j ∈ Finset.range (m + 1), χ j z = 1) := by
+  have hC_mono : Monotone C := monotone_nat_of_le_succ fun j ↦ (hC_step j).trans interior_subset
+  choose ψ hψ_cd hψ_range hψ_one hψ_cpt hψ_ts using fun n ↦
+    (hC_cpt n).exists_contDiff_cutoff isOpen_interior (hC_step n)
+  obtain ⟨eta', heta'0, heta'succ, heta'_cd, heta'_cpt, heta'_range, heta'_ts, heta'_one⟩ :=
+    exists_cutoffs_shift (L := C) (V := fun j ↦ interior (C j))
+      hψ_cd hψ_range hψ_one hψ_cpt hψ_ts hC_mono
+  obtain ⟨ζ, hζ_cd, hζ_cpt, hζ_ts, hζ_disj, hζ_nn, hsum⟩ :=
+    exists_telescoping_cutoff_differences (L := C) (V := fun j ↦ interior (C j))
+      (fun _ ↦ interior_subset) heta'0 heta'_cd heta'_cpt heta'_range heta'_ts heta'_one
+  refine ⟨ζ, hζ_cd, hζ_cpt, hζ_nn, hζ_ts, fun j z hz hzt ↦ hζ_disj j hzt hz, fun m z hz ↦ ?_⟩
+  rw [hsum (m + 1) z, heta'succ]
+  exact interior_subset (hψ_one m hz)
 
 open Filter in
 /-- **The integer translates of a compactly supported map are locally finite.** Near any point,

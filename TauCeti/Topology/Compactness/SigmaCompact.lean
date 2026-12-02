@@ -18,7 +18,10 @@ subsets that exhausts it in the sense that every compact subset lies in one of t
 
 Conversely, compact subsets `Kₙ ⊆ U` of the ambient space with `Kₙ ⊆ interior Kₙ₊₁` that cover
 a subset `U` trace a compact exhaustion of the subspace `U` (`CompactExhaustion.subtype`); such
-a `U` is open (`TauCeti.isOpen_of_subset_interior_succ`).
+a `U` is open (`TauCeti.isOpen_of_subset_interior_succ`). Given two nested exhaustions `D` of `s`
+and `C` of `Ω` with each stage in the interior of the next, every `(x₀, y₀) ∈ s ×ˢ Ω` lies in
+`interior (D (m + 1)) ×ˢ interior (C (m + 1))` for a common index `m`
+(`TauCeti.exists_mem_interior_exhaustion_pair`).
 
 In an R₁ space, a locally compact σ-compact open set is the union of an increasing sequence of
 open sets with compact closures inside it (`IsOpen.exists_iUnion_isOpen_isCompact_closure`).
@@ -91,6 +94,23 @@ theorem isOpen_of_subset_interior_succ {X : Type*} [TopologicalSpace X] {U : Set
   refine isOpen_iff_mem_nhds.2 fun x hx ↦ ?_
   obtain ⟨n, hn⟩ := mem_iUnion.1 (hcover hx)
   exact Filter.mem_of_superset (mem_interior_iff_mem_nhds.1 (hsub n hn)) (hKU (n + 1))
+
+/-- Given nested exhaustions `D` of `s` and `C` of `Ω` with `D j ⊆ interior (D (j + 1))` and
+`C j ⊆ interior (C (j + 1))`, every `(x₀, y₀) ∈ s ×ˢ Ω` lies in
+`interior (D (m + 1)) ×ˢ interior (C (m + 1))` for some common index `m`. -/
+theorem exists_mem_interior_exhaustion_pair {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {s : Set X} {Ω : Set Y} {D : ℕ → Set X} {C : ℕ → Set Y}
+    (hD_step : ∀ j, D j ⊆ interior (D (j + 1))) (hD_uni : ⋃ j, D j = s)
+    (hC_step : ∀ j, C j ⊆ interior (C (j + 1))) (hC_uni : ⋃ j, C j = Ω)
+    {x₀ : X} (hx₀ : x₀ ∈ s) {y₀ : Y} (hy₀ : y₀ ∈ Ω) :
+    ∃ m : ℕ, x₀ ∈ interior (D (m + 1)) ∧ y₀ ∈ interior (C (m + 1)) := by
+  have hD_mono : Monotone D := monotone_nat_of_le_succ fun j ↦ (hD_step j).trans interior_subset
+  have hC_mono : Monotone C := monotone_nat_of_le_succ fun j ↦ (hC_step j).trans interior_subset
+  have hmem : (x₀, y₀) ∈ ⋃ j, D j ×ˢ C j := by
+    rw [Set.iUnion_prod_of_monotone hD_mono hC_mono, hD_uni, hC_uni]
+    exact ⟨hx₀, hy₀⟩
+  obtain ⟨m, hm⟩ := mem_iUnion.1 hmem
+  exact ⟨m, hD_step m hm.1, hC_step m hm.2⟩
 
 end TauCeti
 
