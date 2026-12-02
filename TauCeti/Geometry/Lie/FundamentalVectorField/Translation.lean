@@ -116,7 +116,8 @@ theorem InfinitesimalAction.fundamental_multiplicative_submodule {V : Type*}
         (W.subtype ∘ₗ (tangentSpaceCastModel 𝓘(ℝ, W) (1 : Multiplicative W)).toLinearMap) := by
   ext ξ x
   rw [InfinitesimalAction.fundamental_apply, fundamentalVectorField_multiplicative_submodule,
-    InfinitesimalAction.translation_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    ContinuousLinearEquiv.coe_toLinearEquiv, Submodule.subtype_apply]
+    InfinitesimalAction.translation_apply]
+  -- Both sides are `ξ`, read in `W ≤ V`.
+  rfl
 
 end TauCeti
