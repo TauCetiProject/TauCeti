@@ -585,7 +585,8 @@ a composite pair of pants: the reverse of `F.conjLoopHom`, then `P` conjugated a
 then the comparison `Path.conjLoopTransHom` of the conjugate of `γ₁ ⬝ γ₂` with the concatenation
 of the conjugates. -/
 theorem transportAlong_pantsGlue {γ₀' : Ω X y}
-    (F : ContinuousMap.HomotopyWith (γ₀ : C(unitInterval, X)) γ₀' fun g => g 0 = g 1)
+    (F : ContinuousMap.HomotopyWith γ₀.toContinuousMap γ₀'.toContinuousMap
+      fun g => g 0 = g 1)
     (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₁.trans γ₂⟩) (D₁ : RawCap γ₁) (D₂ : RawCap γ₂) :
     transportAlong F (pantsGlue P D₁ D₂) =
       pantsGlue (inv F.conjLoopHom ≫ (FundamentalGroupoid.map F.basepointPath.conjLoop).map P ≫
@@ -620,7 +621,8 @@ theorem transport_pantsGlue (p : Path x y)
 /-- **Transport along a free homotopy of loops commutes with gluing cap classes along a pair of
 pants**, as for raw caps (`TauCeti.Floer.RawCap.transportAlong_pantsGlue`). -/
 theorem transportAlong_pantsGlue {γ₀' : Ω X y}
-    (F : ContinuousMap.HomotopyWith (γ₀ : C(unitInterval, X)) γ₀' fun g => g 0 = g 1)
+    (F : ContinuousMap.HomotopyWith γ₀.toContinuousMap γ₀'.toContinuousMap
+      fun g => g 0 = g 1)
     (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₁.trans γ₂⟩) (q₁ : SphericalCapClass ω c γ₁)
     (q₂ : SphericalCapClass ω c γ₂) :
     transportAlong F (pantsGlue P q₁ q₂) =

@@ -415,7 +415,7 @@ theorem exists_norm_atlasEquiv_le (hα : α ≤ 1) (hn : (k : WithTop ℕ∞) + 
   · exact (e.toContinuousLinearMap.le_opNorm w).trans
       (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg w))
   · have h := (e.symm : HolderSection B k α →L[ℝ] HolderSection A k α).le_opNorm (e w)
-    rw [ContinuousLinearEquiv.coe_toLinearMap, e.symm_apply_apply] at h
+    rw [ContinuousLinearEquiv.coe_coe, e.symm_apply_apply] at h
     exact h.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _))
 
 end HolderSection
