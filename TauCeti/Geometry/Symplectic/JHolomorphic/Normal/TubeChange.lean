@@ -49,6 +49,10 @@ zero set of a Seiberg–Witten section, is asymptotically the same in both tubes
 * `TauCeti.tendstoUniformlyOn_iteratedFDeriv_normalDilationMap_of_isOpen`: if `g` is `C^(i+1)`
   on an open set `Ω` and maps the zero section into itself, the `i`-th derivatives of the
   dilations converge to those of `g_N`, uniformly on compact sets over the zero section in `Ω`.
+* `TauCeti.contDiffOn_normalLinearizationMap`: the normal linearization of a `C^(n+1)` map is
+  `Cⁿ` over the zero section.
+* `TauCeti.exists_eventually_forall_norm_iteratedFDeriv_normalDilationMap_le`: consequently the
+  `i`-th derivatives of the dilations are bounded on such compact sets, uniformly in small `a ≠ 0`.
 * `TauCeti.tendstoUniformlyOn_iteratedFDeriv_normalDilationMap_of_isOpen_of_firstJet_eq_id`: for
   a first-jet identical change of tube they converge to the identity in `Cⁱ`; with `i = 1`, this is
   rescaled `C¹` convergence to the identity.
@@ -248,6 +252,48 @@ theorem tendstoUniformlyOn_iteratedFDeriv_normalDilationMap_of_isOpen_of_firstJe
   filter_upwards [(by fun_prop : Continuous fun q : E × N ↦ (q.1, (0 : N))).continuousAt
     |>.preimage_mem_nhds (hΩ.mem_nhds (hKΩ p hp))] with q hq
   exact normalLinearizationMap_eq_self (hg₀ q.1 hq) (hg₁ q.1 hq)
+
+omit [CompleteSpace N] in
+/-- **The normal linearization is smooth.** If `g` is `C^(n+1)` on an open set `Ω`, its normal
+linearization `g_N` is `Cⁿ` on the open set of points `(z, W)` with `(z, 0) ∈ Ω`. -/
+theorem contDiffOn_normalLinearizationMap {Ω : Set (E × N)} {n : WithTop ℕ∞} (hΩ : IsOpen Ω)
+    (hg : ContDiffOn ℝ (n + 1) g Ω) :
+    ContDiffOn ℝ n (normalLinearizationMap g) {p | (p.1, 0) ∈ Ω} := by
+  have hι : ContDiff ℝ n fun p : E × N ↦ (p.1, (0 : N)) := contDiff_fst.prodMk contDiff_const
+  have hmaps : MapsTo (fun p : E × N ↦ (p.1, (0 : N))) {p | (p.1, 0) ∈ Ω} Ω := fun _ hp ↦ hp
+  exact ((hg.of_le le_self_add).comp hι.contDiffOn hmaps).fst.prodMk
+    (((hg.fderiv_of_isOpen hΩ le_rfl).comp hι.contDiffOn hmaps).clm_apply
+      (contDiff_const.prodMk contDiff_snd).contDiffOn).snd
+
+/-- **The normal dilations of a map have uniformly bounded derivatives.** Let `g` be `Cⁿ` on an
+open set `Ω`, with `i + 1 ≤ n`, and let `g` map the zero section into itself where it meets `Ω`.
+For every compact set `K` with `(z, 0) ∈ Ω` for `(z, W) ∈ K`, the `i`-th derivatives of
+`δ_a⁻¹ ∘ g ∘ δ_a` are bounded on `K` uniformly in `a` near `0`, `a ≠ 0`. -/
+theorem exists_eventually_forall_norm_iteratedFDeriv_normalDilationMap_le {Ω K : Set (E × N)}
+    {n : WithTop ℕ∞} {i : ℕ} (hΩ : IsOpen Ω) (hg : ContDiffOn ℝ n g Ω)
+    (hg₀ : ∀ z, (z, 0) ∈ Ω → (g (z, 0)).2 = 0) (hi : (i + 1 : WithTop ℕ∞) ≤ n)
+    (hK : IsCompact K) (hKΩ : ∀ p ∈ K, (p.1, 0) ∈ Ω) :
+    ∃ M, ∀ᶠ a in 𝓝[≠] 0, ∀ p ∈ K, ‖iteratedFDeriv ℝ i (normalDilationMap g a) p‖ ≤ M := by
+  -- The limit `g_N` is `Cⁱ` on an open set containing `K`, so its `i`-th derivative is bounded on
+  -- `K`, and the derivatives of the dilations are eventually within `1` of it.
+  have hO : IsOpen {p : E × N | (p.1, 0) ∈ Ω} :=
+    hΩ.preimage (continuous_fst.prodMk continuous_const)
+  have hcont : ContinuousOn (iteratedFDeriv ℝ i (normalLinearizationMap g)) K :=
+    (((contDiffOn_normalLinearizationMap hΩ (hg.of_le hi)).continuousOn_iteratedFDerivWithin
+      le_rfl hO.uniqueDiffOn).congr fun _ hp ↦ (iteratedFDerivWithin_of_isOpen i hO hp).symm).mono
+        hKΩ
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hcont
+  refine ⟨M + 1, ?_⟩
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1
+    (tendstoUniformlyOn_iteratedFDeriv_normalDilationMap_of_isOpen hΩ hg hg₀ hi hK hKΩ) 1
+    one_pos] with a ha p hp
+  calc ‖iteratedFDeriv ℝ i (normalDilationMap g a) p‖
+      ≤ ‖iteratedFDeriv ℝ i (normalLinearizationMap g) p‖ +
+          dist (iteratedFDeriv ℝ i (normalLinearizationMap g) p)
+            (iteratedFDeriv ℝ i (normalDilationMap g a) p) := by
+        rw [dist_comm, dist_eq_norm]
+        exact norm_le_norm_add_norm_sub' _ _
+    _ ≤ M + 1 := add_le_add (hM p hp) (ha p hp).le
 
 end TauCeti
 
