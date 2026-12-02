@@ -373,6 +373,18 @@ private theorem bijective_holderSectionLinearMap (hα0 : 0 < α) (hα1 : α < 1)
     rw [besovToDistribution_holderSectionLinearMap, HolderSection.toBundleDistribution_apply,
       HolderSection.toSection_ofSection, hsu]
 
+/-- For `0 < α < 1`, the linear map `C^{k,α}(V) → B^{k+α}_{∞,∞}` as a linear equivalence. -/
+private def holderSectionLinearEquiv (hα0 : 0 < α) (hα1 : α < 1) :
+    HolderSection A k α ≃ₗ[ℝ] B.besovSpace φ (k + α) ∞ ∞ :=
+  LinearEquiv.ofBijective _ (bijective_holderSectionLinearMap B φ hα0 hα1)
+
+private theorem besovToDistribution_holderSectionLinearEquiv (hα0 : 0 < α) (hα1 : α < 1)
+    (w : HolderSection A k α) :
+    B.besovToDistribution φ (k + α) ∞ ∞ (holderSectionLinearEquiv B φ hα0 hα1 w) =
+      HolderSection.toBundleDistribution A k α w := by
+  rw [holderSectionLinearEquiv, LinearEquiv.ofBijective_apply,
+    besovToDistribution_holderSectionLinearMap]
+
 variable (A) in
 /-- **`C^{k,α}(V) = 𝒞^{k+α}` with equivalent norms.** For `0 < α < 1`, the Hölder space
 `C^{k,α}(V)` of a finite bundle atlas `A` and the Hölder–Zygmund space `B^{k+α}_{∞,∞}` of a square
@@ -384,22 +396,21 @@ distributional section
 equivalent. -/
 def holderSectionEquivBesovSpace (hα0 : 0 < α) (hα1 : α < 1) :
     HolderSection A k α ≃L[ℝ] B.besovSpace φ (k + α) ∞ ∞ :=
-  (LinearEquiv.ofBijective _ (bijective_holderSectionLinearMap B φ hα0 hα1)
-    ).toContinuousLinearEquivOfContinuous <|
-    (LinearEquiv.ofBijective _ (bijective_holderSectionLinearMap B φ hα0 hα1)
-      ).toLinearMap.continuous_of_injective_comp_eq
+  (holderSectionLinearEquiv B φ hα0 hα1).toContinuousLinearEquivOfContinuous
+    ((holderSectionLinearEquiv B φ hα0 hα1).toLinearMap.continuous_of_injective_comp_eq
       (continuous_pi HolderSection.continuous_toBundleDistribution_apply)
       (continuous_pi (B.continuous_besovToDistribution_apply φ (k + α) ∞ ∞))
       (DFunLike.coe_injective.comp (B.besovToDistribution_injective φ))
-      fun w ↦ congrArg DFunLike.coe (besovToDistribution_holderSectionLinearMap B φ hα1.le w)
+      fun w ↦ congrArg DFunLike.coe (besovToDistribution_holderSectionLinearEquiv B φ hα0 hα1 w))
 
 /-- The isomorphism `C^{k,α}(V) ≃ B^{k+α}_{∞,∞}` keeps the distributional section. -/
 @[simp]
 theorem besovToDistribution_holderSectionEquivBesovSpace (hα0 : 0 < α) (hα1 : α < 1)
     (w : HolderSection A k α) :
     B.besovToDistribution φ (k + α) ∞ ∞ (A.holderSectionEquivBesovSpace B φ hα0 hα1 w) =
-      HolderSection.toBundleDistribution A k α w :=
-  besovToDistribution_holderSectionLinearMap B φ hα1.le w
+      HolderSection.toBundleDistribution A k α w := by
+  rw [holderSectionEquivBesovSpace, LinearEquiv.coeFn_toContinuousLinearEquivOfContinuous,
+    besovToDistribution_holderSectionLinearEquiv]
 
 /-- The inverse isomorphism `B^{k+α}_{∞,∞} ≃ C^{k,α}(V)` keeps the distributional section. -/
 @[simp]
