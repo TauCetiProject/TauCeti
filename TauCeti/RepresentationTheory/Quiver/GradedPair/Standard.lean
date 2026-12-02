@@ -142,6 +142,21 @@ theorem standardVector_of_notMem {i : Fin m.card} {a : ℤ} (h : a ∉ occurrenc
     standardVector m i a = 0 := by
   simp [standardVector, h]
 
+/-- The coordinate of a standard vector at a valid label is one exactly when its occurrence
+and degree both agree with that label, and zero otherwise. -/
+theorem standardVector_standardIndexEquiv (i : Fin m.card) (a : ℤ) (z : StandardIndex m) :
+    standardVector m i a (standardIndexEquiv m z) =
+      if i = z.1 ∧ a = (z.2 : ℤ) then 1 else 0 := by
+  rw [← standardBasis_repr_apply m (standardVector m i a) z]
+  by_cases ha : a ∈ occurrenceInterval m i
+  · rw [standardVector_of_mem ha, Basis.repr_self, Finsupp.single_apply]
+    simp only [Sigma.subtype_ext_iff, StandardIndex.fst_mk, StandardIndex.coe_snd_mk]
+  · rw [standardVector_of_notMem ha]
+    have hn : ¬(i = z.1 ∧ a = (z.2 : ℤ)) := by
+      rintro ⟨rfl, rfl⟩
+      exact ha z.mem_occurrenceInterval
+    simp [hn]
+
 /-- Each basis vector of the standard space is a standard vector. -/
 theorem standardBasis_eq_standardVector (x : StandardIndex m) :
     standardBasis m x = standardVector m x.1 x.2 := by

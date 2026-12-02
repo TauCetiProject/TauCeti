@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Quiver.GradedPair.Standard
 public import TauCeti.Analysis.Normed.Operator.PiTranspose
 public import Mathlib.Analysis.Complex.Basic
+import TauCeti.Algebra.Module.GradedModule.Internal
 
 /-!
 # Transposition of graded pairs
@@ -88,6 +89,20 @@ theorem transposeEquiv_transposeEquiv (S T : GradedCoordSpace)
     (f : S.Carrier →ₗ[ℂ] T.Carrier) : transposeEquiv T S (transposeEquiv S T f) = f := by
   simpa only [transposeEquiv_symm] using (transposeEquiv S T).symm_apply_apply f
 
+/-- Ordinary transposition sends a coordinate equivalence to an equivalence in the opposite
+direction, with inverse given by transposing its inverse. -/
+noncomputable def transposeLinearEquiv (S T : GradedCoordSpace)
+    (e : S.Carrier ≃ₗ[ℂ] T.Carrier) : T.Carrier ≃ₗ[ℂ] S.Carrier :=
+  LinearEquiv.ofLinearMap (transposeEquiv S T e.toLinearMap)
+    (transposeEquiv T S e.symm.toLinearMap)
+    (by rw [← transposeEquiv_comp, e.symm_comp, transposeEquiv_id])
+    (by rw [← transposeEquiv_comp, e.comp_symm, transposeEquiv_id])
+
+@[simp]
+theorem transposeLinearEquiv_toLinearMap (S T : GradedCoordSpace)
+    (e : S.Carrier ≃ₗ[ℂ] T.Carrier) :
+    (transposeLinearEquiv S T e).toLinearMap = transposeEquiv S T e.toLinearMap := (rfl)
+
 /-- Transposition preserves and reflects commutation of coordinate endomorphisms. -/
 @[simp]
 theorem commute_transposeEquiv_iff (S : GradedCoordSpace) (f g : Module.End ℂ S.Carrier) :
@@ -120,8 +135,8 @@ theorem isHomogeneous_iff_toMatrix' (S T : GradedCoordSpace)
 @[simp]
 theorem isHomogeneous_transposeEquiv_iff (S T : GradedCoordSpace)
     (f : S.Carrier →ₗ[ℂ] T.Carrier) (q : ℤ) :
-    LinearMap.IsHomogeneous (transposeEquiv S T f) T.grade S.grade (-q) ↔
-      LinearMap.IsHomogeneous f S.grade T.grade q := by
+    LinearMap.IsHomogeneous (transposeEquiv S T f) T.grade S.grade q ↔
+      LinearMap.IsHomogeneous f S.grade T.grade (-q) := by
   simp only [isHomogeneous_iff_toMatrix', toMatrix'_transposeEquiv, Matrix.transpose_apply]
   constructor <;> intro h i j hij <;> exact h j i (by omega)
 
@@ -135,8 +150,7 @@ variable {S T : GradedCoordSpace} {d : StepDirection}
 noncomputable def transpose (P : GradedPair S d) : GradedPair S d.reverse where
   operator := GradedCoordSpace.transposeEquiv S S P.operator
   isHomogeneous := by
-    rw [StepDirection.step_reverse, GradedCoordSpace.isHomogeneous_transposeEquiv_iff]
-    exact P.isHomogeneous
+    simpa using P.isHomogeneous
 
 @[simp]
 theorem operator_transpose (P : GradedPair S d) :
@@ -159,39 +173,14 @@ variable {S T : GradedCoordSpace} {d : StepDirection}
 /-- The transpose of a graded intertwiner is a graded intertwiner in the opposite direction. -/
 noncomputable def transpose (e : GradedPairEquiv P Q) :
     GradedPairEquiv Q.transpose P.transpose where
-  toLinearEquiv := LinearEquiv.ofLinearMap
-    (transposeEquiv S T e.toLinearEquiv.toLinearMap)
-    (transposeEquiv T S e.symm.toLinearEquiv.toLinearMap)
-    (by
-      rw [← transposeEquiv_comp]
-      have h : e.symm.toLinearEquiv.toLinearMap.comp e.toLinearEquiv.toLinearMap =
-          LinearMap.id := by ext v; simp
-      rw [h, transposeEquiv_id])
-    (by
-      rw [← transposeEquiv_comp]
-      have h : e.toLinearEquiv.toLinearMap.comp e.symm.toLinearEquiv.toLinearMap =
-          LinearMap.id := by ext v; simp
-      rw [h, transposeEquiv_id])
+  toLinearEquiv := transposeLinearEquiv S T e.toLinearEquiv
   mem_grade_iff' a v := by
-    have hf : LinearMap.IsHomogeneous e.toLinearEquiv.toLinearMap S.grade T.grade 0 := by
-      rw [LinearMap.isHomogeneous_def]
-      intro a v hv
-      simpa only [add_zero, LinearEquiv.coe_coe] using (e.mem_grade_iff' a v).mp hv
-    have hg : LinearMap.IsHomogeneous e.symm.toLinearEquiv.toLinearMap T.grade S.grade 0 := by
-      rw [LinearMap.isHomogeneous_def]
-      intro a v hv
-      simpa only [add_zero, LinearEquiv.coe_coe] using (e.symm.mem_grade_iff' a v).mp hv
-    have hf' := (isHomogeneous_transposeEquiv_iff S T _ 0).mpr hf
-    have hg' := (isHomogeneous_transposeEquiv_iff T S _ 0).mpr hg
-    constructor
-    · intro hv
-      simpa using hf'.map_mem hv
-    · intro hv
-      have h := hg'.map_mem hv
-      simpa only [LinearEquiv.coe_ofLinearMap, neg_zero, add_zero, ← LinearMap.comp_apply,
-        ← transposeEquiv_comp, GradedPairEquiv.toLinearEquiv_symm,
-        LinearEquiv.comp_coe, LinearEquiv.symm_trans_self,
-        LinearEquiv.refl_toLinearMap, transposeEquiv_id, LinearMap.id_apply] using h
+    let := S.isInternal_grade.chooseDecomposition
+    let := T.isInternal_grade.chooseDecomposition
+    have hf : LinearMap.IsHomogeneous
+        (transposeLinearEquiv S T e.toLinearEquiv).toLinearMap T.grade S.grade 0 := by
+      simpa using e.isHomogeneous_toLinearMap
+    exact (hf.linearEquiv_mem_piece_iff a v).symm
   map_operator' v := by
     have h : e.toLinearEquiv.toLinearMap.comp P.operator =
         Q.operator.comp e.toLinearEquiv.toLinearMap := LinearMap.ext e.map_operator
@@ -202,6 +191,21 @@ noncomputable def transpose (e : GradedPairEquiv P Q) :
 @[simp]
 theorem transpose_apply (e : GradedPairEquiv P Q) (v : T.Carrier) :
     e.transpose v = transposeEquiv S T e.toLinearEquiv.toLinearMap v := (rfl)
+
+/-- Recover an equivalence from the double transposes. The carriers and grades do not depend
+on the direction, and double transposition recovers the original operators. -/
+noncomputable def ofTransposeTranspose
+    (e : GradedPairEquiv P.transpose.transpose Q.transpose.transpose) : GradedPairEquiv P Q where
+  toLinearEquiv := e.toLinearEquiv
+  mem_grade_iff' := e.mem_grade_iff'
+  map_operator' v := by
+    simpa only [GradedPair.operator_transpose, transposeEquiv_transposeEquiv] using
+      e.map_operator' v
+
+@[simp]
+theorem ofTransposeTranspose_apply
+    (e : GradedPairEquiv P.transpose.transpose Q.transpose.transpose) (v : S.Carrier) :
+    e.ofTransposeTranspose v = e v := (rfl)
 
 end GradedPairEquiv
 
@@ -221,10 +225,7 @@ theorem isomorphic_transpose_iff : P.transpose.Isomorphic Q.transpose ↔ P.Isom
   constructor
   · intro h
     obtain ⟨e⟩ := h.transpose.nonempty
-    exact (⟨e.toLinearEquiv, e.mem_grade_iff', fun v ↦ by
-      simpa only [operator_transpose, GradedCoordSpace.transposeEquiv_transposeEquiv] using
-        e.map_operator' v⟩ :
-        GradedPairEquiv P Q).isomorphic
+    exact e.ofTransposeTranspose.isomorphic
   · exact Isomorphic.transpose
 
 end GradedPair
@@ -246,19 +247,8 @@ theorem transpose_standardPair (m : Multisegment) (d : StepDirection) :
     Matrix.transpose_apply, LinearMap.toMatrix'_apply, LinearMap.toMatrix'_apply,
     ← standardBasis_apply, ← standardBasis_apply, standardPair_operator_standardBasis,
     standardPair_operator_standardBasis]
-  have coeff (i : Fin m.card) (a : ℤ) (z : StandardIndex m) :
-      standardVector m i a (standardIndexEquiv m z) =
-        if i = z.1 ∧ a = (z.2 : ℤ) then 1 else 0 := by
-    rw [← standardBasis_repr_apply m (standardVector m i a) z]
-    by_cases ha : a ∈ occurrenceInterval m i
-    · rw [standardVector_of_mem ha, Basis.repr_self, Finsupp.single_apply]
-      simp only [Sigma.subtype_ext_iff, StandardIndex.fst_mk, StandardIndex.coe_snd_mk]
-    · rw [standardVector_of_notMem ha]
-      have hn : ¬(i = z.1 ∧ a = (z.2 : ℤ)) := by
-        rintro ⟨rfl, rfl⟩
-        exact ha z.mem_occurrenceInterval
-      simp [hn]
-  rw [coeff, coeff, StepDirection.step_reverse]
+  rw [standardVector_standardIndexEquiv, standardVector_standardIndexEquiv,
+    StepDirection.step_reverse]
   congr 1
   apply propext
   constructor <;> rintro ⟨h, ha⟩ <;> exact ⟨h.symm, by omega⟩
