@@ -27,11 +27,19 @@ namespace CommAlgCat
 variable {R : Type u} [CommRing R] {A : CommAlgCat.{v} R}
 
 /-- The quotient map `A ⟶ A ⧸ I` in `CommAlgCat R`. -/
-abbrev quotientMk (I : Ideal A) : A ⟶ of R (A ⧸ I) :=
+def quotientMk (I : Ideal A) : A ⟶ of R (A ⧸ I) :=
   ofHom (Ideal.Quotient.mkₐ R I)
+
+/-- The underlying algebra map of `A ⟶ A ⧸ I` is `Ideal.Quotient.mkₐ`. -/
+@[simp]
+lemma hom_quotientMk (I : Ideal A) : (quotientMk I).hom = Ideal.Quotient.mkₐ R I := (rfl)
+
+/-- The quotient map `A ⟶ A ⧸ I` sends `a` to its class. -/
+lemma quotientMk_apply (I : Ideal A) (a : A) : (quotientMk I).hom a = Ideal.Quotient.mk I a :=
+  (rfl)
 
 /-- Morphisms out of `A ⧸ I` are determined by their composite with `A ⟶ A ⧸ I`. -/
 instance (I : Ideal A) : Epi (quotientMk I) :=
-  ⟨fun _ _ h ↦ hom_ext (Ideal.Quotient.algHom_ext R (congrArg Hom.hom h))⟩
+  ⟨fun _ _ h ↦ hom_ext (Ideal.Quotient.algHom_ext R (by simpa using congrArg Hom.hom h))⟩
 
 end CommAlgCat
