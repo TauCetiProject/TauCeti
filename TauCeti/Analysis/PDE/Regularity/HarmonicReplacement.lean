@@ -11,6 +11,7 @@ import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.WeakLaplacian
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
@@ -59,6 +60,12 @@ bounded domain are the Dirichlet problem with boundary values in `H¹(Ω)`,
   weak derivatives of a weakly harmonic function are weakly harmonic.
 * `TauCeti.PDE.exists_sub_mem_w1p0Submodule_harmonicOnNhd_ae_eq_of_subset_ball`: **harmonic
   replacement** on a bounded domain, with its harmonic representative and the energy estimate.
+* `TauCeti.PDE.UniformlyEllipticOn.exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_zero`: the
+  replacement relative to a general elliptic `a` on an open set contained in a ball.
+* `UniformlyEllipticOn.exists_forall_energyFormH1_eq_zero_setIntegral_norm_gradient_sub_sq_le`,
+  in the `TauCeti.PDE` namespace: the replacement relative to a general elliptic `a` on a ball
+  inside `Ω`, for a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` on `Ω`, with its energy distance
+  `∫_{B_r} ‖∇u - ∇w‖² ≤ λ⁻² ∫_{B_r} ‖G - c‖²`.
 
 ## References
 
@@ -250,6 +257,29 @@ theorem W1p.exists_harmonicOnNhd_ae_eq_gradient {p : ENNReal} [Fact (1 ≤ p)]
   rw [hRiesz]
   exact hx
 
+/-- **The replacement on a bounded open set.** Let `a` be measurable and uniformly elliptic on an
+open set `Ω ⊆ ℝ^{n+1}` contained in a ball. Every `u ∈ H¹(Ω)` has a replacement: a `w ∈ H¹(Ω)` with
+the boundary values of `u`, `u - w ∈ H¹₀(Ω)`, solving `-∂ᵢ(aⁱʲ ∂ⱼw) = 0` weakly on `Ω`, that is
+`a(w, v) = 0` for every `v ∈ H¹₀(Ω)`. This lemma asserts only existence; uniqueness is part of
+`UniformlyEllipticOn.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_subset_ball`. -/
+theorem UniformlyEllipticOn.exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_zero {n : ℕ}
+    {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ}
+    (hA : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
+    (ha : AEStronglyMeasurable a (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))))
+    {z : EuclideanSpace ℝ (Fin (n + 1))} {R : ℝ}
+    (hball : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ ball z R) (u : W1p volume Omega 2) :
+    ∃ w : W1p volume Omega 2, u - w ∈ w1p0Submodule volume Omega 2 ∧
+      ∀ v : W1p0 volume Omega 2, energyFormH1 a 0 0 w (v : W1p volume Omega 2) = 0 := by
+  obtain ⟨w, ⟨hwu, hw⟩, -⟩ :=
+    UniformlyEllipticOn.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_subset_ball
+      (b := 0) (c := 0) hA ha aestronglyMeasurable_const aestronglyMeasurable_const (beta := 0)
+      (fun _ _ => by simp) (gamma := 0) (fun _ _ => by simp) (fun _ _ => le_rfl) hball
+      (by simpa using hA.pos) 0 u
+  refine ⟨w, ?_, fun v => by rw [hw v, zero_apply]⟩
+  have h := (ClosedSubmodule.mem_toSubmodule_iff (w - u) (w1p0Submodule volume Omega 2)).2 hwu
+  exact (ClosedSubmodule.mem_toSubmodule_iff _ _).1 (sub_mem_comm_iff.1 h)
+
 /-- **Harmonic replacement.** Let `Ω ⊆ ℝ^{n+1}` be an open set contained in a ball, and let
 `u ∈ H¹(Ω)`. There is `w ∈ H¹(Ω)` with the same boundary values, `u - w ∈ H¹₀(Ω)`, solving
 `Δw = 0` weakly, `∫_Ω ⟨∇w, ∇v⟩ = 0` for every `v ∈ H¹₀(Ω)`, such that:
@@ -277,22 +307,70 @@ theorem exists_sub_mem_w1p0Submodule_harmonicOnNhd_ae_eq_of_subset_ball {n : ℕ
         ‖W1p.gradient (u - w)‖ ≤ ‖G‖ := by
   have h1 := uniformlyEllipticOn_const_one_one (n := Fin (n + 1))
     (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))
-  obtain ⟨w, ⟨huw, hw⟩, -⟩ :=
-    UniformlyEllipticOn.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_subset_ball
-      (b := 0) (c := 0) h1 aestronglyMeasurable_const aestronglyMeasurable_const
-      aestronglyMeasurable_const (beta := 0) (fun _ _ => by simp) (gamma := 0)
-      (fun _ _ => by simp) (fun _ _ => le_rfl) hball (by simp) 0 u
-  have hw0 : ∀ v : W1p0 volume Omega 2,
-      energyFormH1 (fun _ => 1) 0 0 w (v : W1p volume Omega 2) = 0 := fun v => by
-    rw [hw v, zero_apply]
-  have hsub : u - w ∈ w1p0Submodule volume Omega 2 := by
-    have hwu :=
-      (ClosedSubmodule.mem_toSubmodule_iff (w - u) (w1p0Submodule volume Omega 2)).2 huw
-    exact (ClosedSubmodule.mem_toSubmodule_iff (u - w) _).1 (sub_mem_comm_iff.1 hwu)
+  obtain ⟨w, hsub, hw0⟩ :=
+    h1.exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_zero aestronglyMeasurable_const hball u
   refine ⟨w, hsub, hw0,
     exists_harmonicOnNhd_ae_eq_of_forall_energyFormH1_eq_zero fun φ =>
       hw0 ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩, fun G hG => ?_⟩
   simpa using h1.mul_norm_gradient_sub_le aestronglyMeasurable_const hsub hw0 hG
+
+/-- **The replacement on a ball, with its energy distance.** Let `a` be measurable and uniformly
+elliptic with constants `0 < λ ≤ Λ` on a ball `B_r = ball x₀ r` contained in an open set
+`Ω ⊆ ℝ^{n+1}`, and let `u ∈ H¹(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly on `Ω`, that is
+`∫_Ω ⟨a ∇u, ∇φ⟩ = ∫_Ω ⟨G, ∇φ⟩` for every test function `φ`. For every constant vector `c` with
+`G - c` square integrable on `B_r`, there is `w ∈ H¹(B_r)` solving `-∂ᵢ(aⁱʲ ∂ⱼw) = 0` weakly on
+`B_r`, that is `a(w, v) = 0` for every `v ∈ H¹₀(B_r)`, with
+
+`∫_{B_r} ‖∇u - ∇w‖² ≤ λ⁻² ∫_{B_r} ‖G - c‖²`.
+
+The proof constructs `w` as the solution of the Dirichlet problem on `B_r` with the boundary
+values of `u`, but the statement records only the equation and the energy bound; for a constant
+matrix `a` this is the frozen problem of Campanato's method. -/
+theorem UniformlyEllipticOn.exists_forall_energyFormH1_eq_zero_setIntegral_norm_gradient_sub_sq_le
+    {n : ℕ} {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    {x₀ : EuclideanSpace ℝ (Fin (n + 1))} {r lam Lam : ℝ}
+    (hA : UniformlyEllipticOn (ball x₀ r) a lam Lam)
+    (ha : AEStronglyMeasurable a (volume.restrict (ball x₀ r))) {u : W1p volume Omega 2}
+    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+    (hu : ∀ φ : 𝓓(Omega, ℝ),
+      energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Omega 2 φ) =
+        ∫ x in Omega, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ)
+    (hball : ball x₀ r ⊆ Omega) {c : EuclideanSpace ℝ (Fin (n + 1))}
+    (hGc : MemLp (fun x => G x - c) 2 (volume.restrict (ball x₀ r))) :
+    ∃ w : W1p volume (⟨ball x₀ r, isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2,
+      (∀ v : W1p0 volume (⟨ball x₀ r, isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2,
+        energyFormH1 a 0 0 w (v : W1p volume _ 2) = 0) ∧
+      ∫ x in ball x₀ r, ‖W1p.gradient u x - W1p.gradient w x‖ ^ 2 ≤
+        (∫ x in ball x₀ r, ‖G x - c‖ ^ 2) / lam ^ 2 := by
+  set B : Opens (EuclideanSpace ℝ (Fin (n + 1))) := ⟨ball x₀ r, isOpen_ball⟩
+  have hB : B ≤ Omega := hball
+  have hlam : 0 < lam := hA.pos
+  -- The replacement `w` of `u` on `B_r`: the solution of the Dirichlet problem with the boundary
+  -- values of `u`.
+  obtain ⟨w, huw, hw0⟩ :=
+    UniformlyEllipticOn.exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_zero
+      (Omega := B) hA ha subset_rfl (W1p.restrictL hB u)
+  -- The energy distance between `u` and `w` is controlled by `G - c`.
+  have hAB : UniformlyEllipticOn (B : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam := hA
+  have hGcB : MemLp (fun x => G x - c) 2
+      (volume.restrict (B : Set (EuclideanSpace ℝ (Fin (n + 1))))) := hGc
+  have hrep : ∀ v : W1p0 volume B 2,
+      energyFormH1 a 0 0 (W1p.restrictL hB u) (v : W1p volume B 2) =
+        ⟪hGcB.toLp, W1p.gradient (v : W1p volume B 2)⟫_ℝ :=
+    forall_energyFormH1_restrictL_eq_inner hB
+      (memLp_energyIntegrand_zero_zero_of_norm_le hA.upper_nonneg ha
+        fun x hx => hA.opNorm_matrixBilinearForm_le hx) hu hGcB
+  have hest : lam * ‖W1p.gradient (W1p.restrictL hB u - w)‖ ≤ ‖hGcB.toLp‖ :=
+    hAB.mul_norm_gradient_sub_le ha huw hw0 hrep
+  have hGn : ‖hGcB.toLp‖ ^ 2 = ∫ x in ball x₀ r, ‖G x - c‖ ^ 2 := hGcB.norm_toLp_sq
+  refine ⟨w, hw0, ?_⟩
+  calc ∫ x in ball x₀ r, ‖W1p.gradient u x - W1p.gradient w x‖ ^ 2
+      = ‖W1p.gradient (W1p.restrictL hB u - w)‖ ^ 2 :=
+        W1p.setIntegral_norm_gradient_sub_sq_eq hB u w
+    _ ≤ _ := by
+        rw [← hGn, le_div_iff₀ (by positivity), ← mul_pow, mul_comm]
+        exact pow_le_pow_left₀ (by positivity) hest 2
 
 end PDE
 

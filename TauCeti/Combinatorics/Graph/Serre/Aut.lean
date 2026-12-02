@@ -343,12 +343,8 @@ theorem IsTree.smul_eq_of_three_le_degree [Finite Γ.V] (h : Γ.IsTree) (φ : Γ
     -- Every dart at `w` other than the reverse of the last dart of `q` leads to a fixed vertex.
     have key (e : Γ.E) (hes : Γ.src e = w) (her : e ≠ Γ.rev g.val) : φ • Γ.tgt e = Γ.tgt e := by
       by_contra hne
-      have hr : Path.IsReduced Γ ((q.cons g).cons ⟨e, hes, rfl⟩) :=
-        (Path.isReduced_cons_cons Γ _ _ _).mpr ⟨hq, her⟩
-      have h₁ := h.isAcyclic.dist_eq_length hr
-      have h₂ := h.isAcyclic.dist_eq_length hq
-      simp only [Quiver.Path.length_cons] at h₁ h₂
-      have h₃ := hmax hne (by omega)
+      have h₁ := h.isAcyclic.dist_tgt_eq_succ hq hes her
+      have h₂ := hmax hne (by omega)
       omega
     obtain ⟨e₁, e₂, e₃, h₁, h₂, h₃, h₁₂, h₁₃, h₂₃⟩ := three_le_degree_iff.mp (hdeg w hw)
     obtain ⟨e, f, hes, hfs, hef, her, hfr⟩ : ∃ e f, Γ.src e = w ∧ Γ.src f = w ∧ e ≠ f ∧

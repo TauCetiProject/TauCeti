@@ -358,6 +358,24 @@ theorem dualGraphVertexEquiv_endpoint_eq_iff (e : (X.dualGraph p).Edge) (i : Fin
         (v : Set (X.singularLocus K).blowup) :=
   irreducibleComponentOf_eq_iff
 
+/-- If reindexed branch points lie on the corresponding components, the vertex map carries the
+unordered ends of the first edge to those of the second. -/
+theorem ends_eq_map_of_branchPointEquiv {L : Type u} [Field L] [IsSepClosed L]
+    {Y : Scheme.{u}} [Y.Over (Spec (.of L))] [PrestableFamily (Y ↘ Spec (.of L))]
+    {q : ι → (Y ↘ Spec (.of L)).smoothLocus} {e : (X.dualGraph p).Edge}
+    {d : (Y.dualGraph q).Edge} {v : (X.dualGraph p).Vertex → (Y.dualGraph q).Vertex}
+    {j : Fin 2 → Fin 2} (hj : j 0 ≠ j 1)
+    (h : ∀ i, (Y.branchPointEquiv (Y.dualGraphEdgeEquiv q d) (j i) : (Y.singularLocus L).blowup) ∈
+      (Y.dualGraphVertexEquiv q (v ((X.dualGraph p).endpoint e i)) : Set _)) :
+    (Y.dualGraph q).ends d = ((X.dualGraph p).ends e).map v := by
+  have he (i) : (Y.dualGraph q).endpoint d (j i) = v ((X.dualGraph p).endpoint e i) :=
+    (Y.dualGraphVertexEquiv q).injective ((Y.dualGraphVertexEquiv_endpoint_eq_iff q d _ _).2 (h i))
+  have hp : s((0 : Fin 2), 1) = s(j 0, j 1) :=
+    (Sym2.mem_and_mem_iff hj).1
+      ⟨by generalize j 0 = k; fin_cases k <;> simp, by generalize j 1 = k; fin_cases k <;> simp⟩
+  simpa only [DualGraph.ends_def, Sym2.map_mk, he] using
+    congrArg (Sym2.map ((Y.dualGraph q).endpoint d)) hp
+
 /-- A marking is attached to the component of the blowup carrying the point over it. -/
 theorem mem_dualGraph_marking (i : ι) {b : (X.singularLocus K).blowup}
     (hb : (X.singularLocus K).blowupToBase b = p i) :

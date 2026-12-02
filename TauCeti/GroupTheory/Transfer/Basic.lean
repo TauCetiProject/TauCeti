@@ -36,7 +36,8 @@ index to one of finite index, and in a tower `K ≤ H` the index of `H` divides 
   multiplication of quotient representatives, matching the factor-set convention.
 * `MonoidHom.transfer_eq_prod_out`: computation with the chosen representatives `q.out`, as a
   product of the values at the cocycle `QuotientGroup.outCocycle`.
-* `MonoidHom.transfer_comp`: the transfer is natural in the commutative target.
+* `MonoidHom.transfer_comp`: the transfer is natural in the commutative target, and
+  `MonoidHom.transfer_one`: the transfer of the trivial homomorphism is trivial.
 * `MonoidHom.transfer_apply_of_mulEquiv`: the transfer is invariant under an isomorphism of
   ambient groups carrying one subgroup onto the other.
 * `MonoidHom.transfer_transfer`: transitivity of the transfer along a tower `K ≤ H ≤ G`.
@@ -122,7 +123,7 @@ theorem transfer_comp [H.FiniteIndex] {B : Type*} [CommGroup B] (χ : A →* B) 
     transfer (χ.comp ϕ) = χ.comp (transfer ϕ) := by
   -- Compute both sides with the same transversal; `χ` then commutes with the product.
   ext
-  simp [transfer_def _ default, diff]
+  simp [transfer_eq_prod_out]
 
 /-- The transfer is invariant under an isomorphism `e : G ≃* G'` carrying `H` onto `H'` (which
 then also has finite index): if `ϕ' : H' →* A` corresponds to `ϕ : H →* A` along `e`, then
@@ -141,6 +142,12 @@ theorem transfer_apply_of_mulEquiv {G' : Type*} [Group G'] (e : G ≃* G') {H' :
     (fun q ↦ by simpa [QuotientGroup.eq, ← he] using QuotientGroup.eq.mp (mk_out_smul g q)),
     transfer_eq_prod_out]
   simp [← hϕ, mul_assoc]
+
+/-- The transfer of the trivial homomorphism is trivial. -/
+@[simp]
+theorem transfer_one [H.FiniteIndex] : transfer (1 : H →* A) = 1 := by
+  ext
+  simp [transfer_eq_prod_out]
 
 end
 
