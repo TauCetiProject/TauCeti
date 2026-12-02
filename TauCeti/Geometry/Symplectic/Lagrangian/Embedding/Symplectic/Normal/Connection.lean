@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Symplectic
+public import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Frame
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal.Subbundle
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Polar
 import TauCeti.Topology.Algebra.Module.BilinearForm
@@ -42,7 +43,11 @@ section:
 These are the data of Sternberg's minimal coupling construction on `TM^σ`: in a local frame of
 `TM^σ` in which `Ω` has constant coefficients, the product rule says that the connection one-forms
 of `∇` take values in the symplectic Lie algebra of `Ω`, which is the hypothesis under which the
-minimal coupling form `TauCeti.minimalCouplingForm` of a connection is computed.
+minimal coupling form `TauCeti.minimalCouplingForm` of a connection is computed. Such frames exist
+near every point
+(`TauCeti.SmoothEmbedding.exists_contMDiffOn_symplecticNormalSpaceFlat_symm_apply_eq`): the
+preferred trivialization of `TM^σ`, corrected by a smooth family of operators on `ℝʳ`, an instance
+of `Bundle.Trivialization.exists_contMDiffOn_apply_symm_apply_eq`.
 
 Both structures are constructed on `TM^σ` itself, inside the ambient tangent bundle. The complex
 structure is the counterpart, on this complement of the tangent spaces, of the compatible complex
@@ -57,6 +62,8 @@ structure of the intrinsic normal bundle
 * `exists_contMDiffCovariantDerivative_derivBilinearTensor_symplecticNormalSpaceFlat_eq_zero`
   (in the namespace `TauCeti.SmoothEmbedding`): `TM^σ` carries a smooth connection for which its
   fibre form is parallel.
+* `TauCeti.SmoothEmbedding.exists_contMDiffOn_symplecticNormalSpaceFlat_symm_apply_eq`: near every
+  point, `TM^σ` has a smooth local frame in which its fibre form has constant coefficients.
 
 ## References
 
@@ -135,6 +142,41 @@ theorem exists_contMDiffCovariantDerivative_derivBilinearTensor_symplecticNormal
     (fun x ↦ ContinuousLinearMap.isInvertible_of_injective
       (f.symplecticNormalSpaceFlat_injective h x hn))
   simpa using ((f.symplecticNormalSpaceForm h x hn).neg_eq w v).symm
+
+omit [T2Space M] [SigmaCompactSpace M] in
+/-- **Local symplectic frames of the symplectic normal bundle.** For a smooth embedding of a
+symplectic submanifold with `dim N = dim M + r`, every point `x₀` has an open neighbourhood `U`
+in the base set of the preferred trivialization `e` of the symplectic normal bundle `TM^σ` at
+`x₀`, and a smooth family `P` of invertible operators on `ℝʳ`, equal to the identity at `x₀` and
+with smooth inverses, in whose frame `u ↦ e.symm y (P y u)` the restriction of `σ` to the fibres
+of `TM^σ` has the constant coefficients it has at `x₀` in `e`. -/
+theorem exists_contMDiffOn_symplecticNormalSpaceFlat_symm_apply_eq (x₀ : M) :
+    letI := f.symplecticNormalFiberBundle h hn (m := ∞) (by simpa using hn') (by simp) hr
+    letI := f.symplecticNormalVectorBundle h hn (m := ∞) (by simpa using hn') (by simp) hr
+    ∃ U : Set M, IsOpen U ∧ x₀ ∈ U ∧
+      U ⊆ (trivializationAt (Fin r → ℝ) (fun x ↦ f.symplecticNormalSpace hσ x hn) x₀).baseSet ∧
+      ∃ P : M → (Fin r → ℝ) →L[ℝ] (Fin r → ℝ), P x₀ = 1 ∧
+        ContMDiffOn I 𝓘(ℝ, (Fin r → ℝ) →L[ℝ] (Fin r → ℝ)) ∞ P U ∧
+        ContMDiffOn I 𝓘(ℝ, (Fin r → ℝ) →L[ℝ] (Fin r → ℝ)) ∞ (fun y ↦ (P y).inverse) U ∧
+        (∀ y ∈ U, (P y).IsInvertible) ∧
+        ∀ y ∈ U, ∀ u v, f.symplecticNormalSpaceFlat hσ y hn
+            ((trivializationAt (Fin r → ℝ) (fun x ↦ f.symplecticNormalSpace hσ x hn) x₀).symm y
+              (P y u))
+            ((trivializationAt (Fin r → ℝ) (fun x ↦ f.symplecticNormalSpace hσ x hn) x₀).symm y
+              (P y v)) =
+          f.symplecticNormalSpaceFlat hσ x₀ hn
+            ((trivializationAt (Fin r → ℝ) (fun x ↦ f.symplecticNormalSpace hσ x hn) x₀).symm x₀ u)
+            ((trivializationAt (Fin r → ℝ) (fun x ↦ f.symplecticNormalSpace hσ x hn) x₀).symm x₀
+              v) := by
+  have hm : (∞ : ℕ∞ω) + 1 ≤ n := by simpa using hn'
+  let := f.symplecticNormalFiberBundle h hn hm (by simp) hr
+  let := f.symplecticNormalVectorBundle h hn hm (by simp) hr
+  let := f.symplecticNormalContMDiffVectorBundle h hn hm (by simp) hr
+  exact Bundle.Trivialization.exists_contMDiffOn_apply_symm_apply_eq
+    (trivializationAt (Fin r → ℝ) (fun x ↦ f.symplecticNormalSpace hσ x hn) x₀)
+    (f.contMDiff_symplecticNormalSpaceFlat h hn hm _ hr).contMDiffOn (-1)
+    (fun x _ u v ↦ by simpa using ((f.symplecticNormalSpaceForm h x hn).neg_eq v u).symm)
+    (mem_baseSet_trivializationAt _ _ x₀) (f.symplecticNormalSpaceFlat_injective h x₀ hn)
 
 end Smooth
 
