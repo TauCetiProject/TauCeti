@@ -125,14 +125,9 @@ theorem differential_transport_adjointComodule_eq_ad :
       LieAlgebra.ad R (Derivation R H (Bialgebra.CounitAlgebra R H R)) := by
   refine DFunLike.ext _ _ fun d ↦ LinearMap.ext fun x ↦ ?_
   let e := Derivation.cotangentDualLieEquiv (R := R) (H := H)
-  have hsymm : e.toLinearEquiv.symm x = e.symm x := by
-    rw [e.eq_symm_apply, ← LieEquiv.coe_toLinearEquiv, LinearEquiv.apply_symm_apply]
-  rw [Comodule.differential_transport, Derivation.differential_adjointComodule,
-    LieAlgebra.ad_apply]
-  calc
-    e.toLinearEquiv ⁅e.symm d, e.toLinearEquiv.symm x⁆ = e ⁅e.symm d, e.symm x⁆ := by
-      rw [LieEquiv.coe_toLinearEquiv, hsymm]
-    _ = ⁅d, x⁆ := by rw [LieEquiv.map_lie, e.apply_symm_apply, e.apply_symm_apply]
+  rw [Comodule.differential_transport, Derivation.differential_adjointComodule]
+  simpa only [LinearEquiv.conj_apply_apply, LieAlgebra.ad_apply, LieEquiv.apply_symm_apply]
+    using DFunLike.congr_fun (LieAlgebra.conj_ad_apply e (e.symm d)) x
 
 /-- **The restricted adjoint representation differentiates to the bracket.** A tangent vector `d`
 of the closed subgroup cut out by `J` acts on `𝔤` by the bracket with its image in `𝔤` under the
