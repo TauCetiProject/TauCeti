@@ -7,29 +7,25 @@ module
 
 public import TauCeti.AlgebraicTopology.UniversalCover.Circle.OuterAction
 public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup.Circle.Degree
-public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup.CompactManifold
 
 /-!
 # The outer action of the mapping class group of the circle is an isomorphism
 
-The circle is a compact connected manifold, so ambient isotopy classes and isotopy classes of its
-homeomorphisms agree (`TauCeti.ambientMappingClassGroupEquivMappingClassGroupFull`), and the full
-mapping class group of the circle has two elements, like `Mod^±(S¹)`
-(`Circle.natCard_mappingClassGroupFull`). The outer action
-`TauCeti.mappingClassOuterAction x : MappingClassGroupFull S¹ →* Out(π₁(S¹, x))` is onto the
+The full mapping class group of the circle has two elements, like `Mod^±(S¹)`
+(`Circle.natCard_mappingClassGroupFull`, `Circle.natCard_ambientMappingClassGroup`). The outer
+action `TauCeti.mappingClassOuterAction x : MappingClassGroupFull S¹ →* Out(π₁(S¹, x))` is onto the
 two-element group `Out(π₁(S¹, x)) = Out(ℤ)` (`Circle.mappingClassOuterAction_surjective`), so it is
-an isomorphism (`Circle.mappingClassOuterActionMulEquiv`), and so is its composite with
-`Mod^±(S¹) → MappingClassGroupFull S¹` (`Circle.ambientMappingClassOuterActionMulEquiv`). In
-particular a homeomorphism of the circle acts trivially on `π₁` up to inner automorphisms exactly
-when it has degree `1` (`Circle.homeomorphOuterAction_eq_one_iff`).
+an isomorphism (`Circle.mappingClassOuterActionMulEquiv`), and so is the outer action
+`TauCeti.ambientMappingClassOuterAction x : Mod^±(S¹) →* Out(π₁(S¹, x))` of ambient mapping
+classes (`Circle.ambientMappingClassOuterActionMulEquiv`). In particular a homeomorphism of the
+circle acts trivially on `π₁` up to inner automorphisms exactly when it has degree `1`
+(`Circle.homeomorphOuterAction_eq_one_iff`).
 
 ## Main results
 
-* `Circle.natCard_mappingClassGroupFull`: the full mapping class group of the circle has two
-  elements.
 * `Circle.mappingClassOuterActionMulEquiv`: `MappingClassGroupFull S¹ ≃* Out(π₁(S¹, x))`.
-* `Circle.ambientMappingClassOuterActionMulEquiv`: `Mod^±(S¹) ≃* Out(π₁(S¹, x))`, sending the
-  class of `f` to its outer action.
+* `Circle.ambientMappingClassOuterActionMulEquiv`: `Mod^±(S¹) ≃* Out(π₁(S¹, x))`, the outer action
+  of ambient mapping classes.
 * `Circle.homeomorphOuterAction_eq_one_iff`: the outer action of a homeomorphism is trivial exactly
   when it has degree `1`.
 -/
@@ -62,26 +58,38 @@ theorem mappingClassOuterActionMulEquiv_apply (a : MappingClassGroupFull Circle)
     mappingClassOuterActionMulEquiv x a = mappingClassOuterAction x a :=
   (rfl)
 
-/-- **`Ψ_x : Mod^±(S¹) ≃* Out(π₁(S¹, x))`**: the outer action of ambient mapping classes of the
-circle, read through `Mod^±(S¹) → MappingClassGroupFull S¹`, is an isomorphism. -/
+/-- **The outer action of ambient mapping classes of the circle is bijective.** -/
+theorem ambientMappingClassOuterAction_bijective :
+    Function.Bijective
+      (ambientMappingClassOuterAction x : AmbientMappingClassGroup Circle →* _) := by
+  have : Finite (AmbientMappingClassGroup Circle) :=
+    Nat.finite_of_card_ne_zero (by rw [natCard_ambientMappingClassGroup]; decide)
+  have hs : Function.Surjective
+      (ambientMappingClassOuterAction x : AmbientMappingClassGroup Circle →* _) := by
+    intro y
+    obtain ⟨a, rfl⟩ := mappingClassOuterAction_surjective (x := x) y
+    obtain ⟨f, rfl⟩ := MappingClassGroupFull.mk_surjective a
+    exact ⟨QuotientGroup.mk f, by
+      rw [ambientMappingClassOuterAction_mk, mappingClassOuterAction_mk_eq_homeomorphOuterAction]⟩
+  exact hs.bijective_of_nat_card_le
+    (by rw [natCard_ambientMappingClassGroup, natCard_outerAut_fundamentalGroup])
+
+/-- **`Ψ_x : Mod^±(S¹) ≃* Out(π₁(S¹, x))`**, the outer action of ambient mapping classes. -/
 def ambientMappingClassOuterActionMulEquiv :
     AmbientMappingClassGroup Circle ≃* OuterAut (FundamentalGroup Circle x) :=
-  (ambientMappingClassGroupEquivMappingClassGroupFull Circle (EuclideanSpace ℝ (Fin 1))).trans
-    (mappingClassOuterActionMulEquiv x)
+  MulEquiv.ofBijective _ (ambientMappingClassOuterAction_bijective x)
 
-/-- `Ψ_x` sends the ambient mapping class of a homeomorphism to its outer action. -/
 @[simp]
-theorem ambientMappingClassOuterActionMulEquiv_mk (f : Circle ≃ₜ Circle) :
-    ambientMappingClassOuterActionMulEquiv x (QuotientGroup.mk f) = homeomorphOuterAction x f := by
-  rw [ambientMappingClassOuterActionMulEquiv, MulEquiv.trans_apply,
-    ambientMappingClassGroupEquivMappingClassGroupFull_mk, mappingClassOuterActionMulEquiv_apply,
-    mappingClassOuterAction_mk_eq_homeomorphOuterAction]
+theorem ambientMappingClassOuterActionMulEquiv_apply (a : AmbientMappingClassGroup Circle) :
+    ambientMappingClassOuterActionMulEquiv x a = ambientMappingClassOuterAction x a :=
+  (rfl)
 
 /-- **A homeomorphism of the circle has trivial outer action exactly when it has degree `1`**,
 that is, exactly when it is ambient isotopic to the identity. -/
 theorem homeomorphOuterAction_eq_one_iff (f : Circle ≃ₜ Circle) :
     homeomorphOuterAction x f = 1 ↔ (f : C(Circle, Circle)).circleDegree = 1 := by
-  rw [← mem_ambientIsotopicToIdSubgroup_iff, ← ambientMappingClassOuterActionMulEquiv_mk,
-    MulEquiv.map_eq_one_iff, QuotientGroup.eq_one_iff]
+  rw [← mem_ambientIsotopicToIdSubgroup_iff, ← ambientMappingClassOuterAction_mk,
+    map_eq_one_iff _ (ambientMappingClassOuterAction_bijective x).1,
+    QuotientGroup.eq_one_iff]
 
 end Circle
