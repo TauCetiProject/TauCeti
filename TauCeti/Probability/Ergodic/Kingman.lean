@@ -8,12 +8,8 @@ module
 public import Mathlib.Dynamics.Ergodic.Ergodic
 public import TauCeti.Probability.Ergodic.SubadditiveProcess
 
-import Mathlib.Dynamics.BirkhoffSum.Integrable
 import Mathlib.Dynamics.Ergodic.Function
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.HasLaw
-import Mathlib.Topology.Instances.EReal.Lemmas
 import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.Data.EReal.Operations
 import TauCeti.Dynamics.BirkhoffSum.Integrable
@@ -83,23 +79,19 @@ private lemma ae_eq_mkF {f : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess μ T
   ae_forall_pos_iff.mpr fun n hn ↦
     (hf.aestronglyMeasurable n hn).ae_eq_mk.mono fun _ hx ↦ by unfold mkF; split_ifs; exact hx
 
-private lemma ae_div_eq_mkF_div {f : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess μ T f) :
-    ∀ᵐ x ∂μ, (fun n : ℕ ↦ ((f n x / n : ℝ) : EReal)) =ᶠ[atTop]
-      fun n : ℕ ↦ ((mkF hf n x / n : ℝ) : EReal) :=
-  (ae_eq_mkF hf).mono fun _ hx ↦ (eventually_gt_atTop 0).mono fun n hn ↦ by
-    dsimp only; rw [hx n hn]
-
 private lemma aemeasurable_fLiminf {f : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess μ T f) :
     AEMeasurable (fLiminf f) μ :=
-  AEMeasurable.congr (Measurable.liminf fun n ↦
-    measurable_coe_real_ereal.comp ((measurable_mkF hf n).div_const (n : ℝ))).aemeasurable <|
-    (ae_div_eq_mkF_div hf).mono fun _ hx ↦ liminf_congr hx.symm
+  AEMeasurable.liminf fun n ↦ (Nat.eq_zero_or_pos n).elim
+    (fun h0 ↦ by subst h0; simpa only [Nat.cast_zero, div_zero] using aemeasurable_const)
+    (fun hn ↦ measurable_coe_real_ereal.comp_aemeasurable
+      ((hf.aestronglyMeasurable n hn).aemeasurable.div_const _))
 
 private lemma aemeasurable_fLimsup {f : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess μ T f) :
     AEMeasurable (fLimsup f) μ :=
-  AEMeasurable.congr (Measurable.limsup fun n ↦
-    measurable_coe_real_ereal.comp ((measurable_mkF hf n).div_const (n : ℝ))).aemeasurable <|
-    (ae_div_eq_mkF_div hf).mono fun _ hx ↦ limsup_congr hx.symm
+  AEMeasurable.limsup fun n ↦ (Nat.eq_zero_or_pos n).elim
+    (fun h0 ↦ by subst h0; simpa only [Nat.cast_zero, div_zero] using aemeasurable_const)
+    (fun hn ↦ measurable_coe_real_ereal.comp_aemeasurable
+      ((hf.aestronglyMeasurable n hn).aemeasurable.div_const _))
 
 private lemma ae_fLiminf_le_comp {f : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess μ T f) :
     ∀ᵐ x ∂μ, fLiminf f x ≤ fLiminf f (T x) := by
@@ -126,7 +118,7 @@ private lemma ae_fLiminf_le_comp {f : ℕ → Ω → ℝ} (hf : IsSubadditivePro
 private lemma ae_fLiminf_comp_eq [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
     {f : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess μ T f) :
     fLiminf f ∘ T =ᵐ[μ] fLiminf f :=
-  hT.ae_eq_comp_of_ae_le_comp (aemeasurable_fLiminf hf) (ae_fLiminf_le_comp hf)
+  hT.ae_eq_comp_of_ae_le_comp (aemeasurable_fLiminf hf).nullMeasurable (ae_fLiminf_le_comp hf)
 
 private lemma ae_fLimsup_le_condExp [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
     {f : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess μ T f)
@@ -331,20 +323,15 @@ private lemma integrable_of_bddBetween [IsFiniteMeasure μ]
     (hg_low : ∀ᵐ x ∂μ, (-(K : ℝ) : EReal) ≤ g x)
     (hg_top : ∀ᵐ x ∂μ, g x ≤ ((μ[φ₁ | MeasurableSpace.invariants T] x : ℝ) : EReal)) :
     Integrable (fun x ↦ (g x).toReal) μ := by
-  let C : Ω → ℝ := μ[φ₁ | MeasurableSpace.invariants T]
-  refine Integrable.mono' ((integrable_condExp (m := MeasurableSpace.invariants T)
-      (μ := μ) (f := φ₁)).abs.add (integrable_const (K : ℝ)))
-    hm.ereal_toReal.aestronglyMeasurable ?_
-  filter_upwards [hg_low, hg_top] with x hl ht
-  have hbot : g x ≠ ⊥ := (lt_of_lt_of_le (EReal.bot_lt_coe _) hl).ne'
-  have htop : g x ≠ ⊤ := (lt_of_le_of_lt ht (EReal.coe_lt_top _)).ne
-  have hlo : -(K : ℝ) ≤ (g x).toReal :=
-    EReal.coe_le_coe_iff.mp (hl.trans (EReal.le_coe_toReal htop))
-  have hhi : (g x).toReal ≤ C x :=
-    EReal.coe_le_coe_iff.mp ((EReal.coe_toReal_le hbot).trans ht)
-  rw [Real.norm_eq_abs, abs_le]; simp only [Pi.add_apply]
-  exact ⟨by linarith [abs_nonneg (C x)],
-    by linarith [le_abs_self (C x), (Nat.cast_nonneg K : (0 : ℝ) ≤ K)]⟩
+  refine integrable_of_le_of_le hm.ereal_toReal.aestronglyMeasurable ?_ ?_
+    (integrable_const (-(K : ℝ)))
+    (integrable_condExp (m := MeasurableSpace.invariants T) (f := φ₁))
+  · filter_upwards [hg_low, hg_top] with x hl ht
+    exact EReal.coe_le_coe_iff.mp
+      (hl.trans (EReal.le_coe_toReal (lt_of_le_of_lt ht (EReal.coe_lt_top _)).ne))
+  · filter_upwards [hg_low, hg_top] with x hl ht
+    exact EReal.coe_le_coe_iff.mp
+      ((EReal.coe_toReal_le (lt_of_lt_of_le (EReal.bot_lt_coe _) hl).ne').trans ht)
 
 private lemma ae_fLiminf_ne_top [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
     {f : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess μ T f)
@@ -622,17 +609,13 @@ private lemma ae_fLiminf_eq_fLimsup [IsFiniteMeasure μ] (hT : MeasurePreserving
     fLiminf f =ᵐ[μ] fLimsup f := by
   have htrunc : ∀ K : ℕ, fLiminf (fun n x ↦ max (f n x) (-(K : ℝ) * n)) =ᵐ[μ]
       fLimsup (fun n x ↦ max (f n x) (-(K : ℝ) * n)) := fun K ↦ by
-    have hK_int : ∀ n, 0 < n → Integrable (fun x ↦ max (f n x) (-(K : ℝ) * n)) μ := fun n hn ↦ by
-      refine Integrable.mono' ((integrable_birkhoffSum (n := n) hT hf1).add
-        (integrable_const ((K : ℝ) * n)))
-        ((hf.max_const_mul (-(K : ℝ))).aestronglyMeasurable n hn) ?_
-      filter_upwards [hf.ae_le_birkhoffSum_max hn] with x h1
-      have h0 : 0 ≤ birkhoffSum T (fun y ↦ max (f 1 y) 0) n x :=
-        Finset.sum_nonneg fun _ _ ↦ le_max_right _ _
-      have hKn : 0 ≤ (K : ℝ) * n := mul_nonneg (Nat.cast_nonneg K) (Nat.cast_nonneg n)
-      rw [Real.norm_eq_abs, abs_le]; simp only [Pi.add_apply]
-      exact ⟨by linarith [le_max_right (f n x) (-(K : ℝ) * n)],
-        (max_le h1 (by linarith)).trans (by linarith)⟩
+    have hK_int : ∀ n, 0 < n → Integrable (fun x ↦ max (f n x) (-(K : ℝ) * n)) μ := fun n hn ↦
+      integrable_of_le_of_le ((hf.max_const_mul (-(K : ℝ))).aestronglyMeasurable n hn)
+        (ae_of_all _ fun _ ↦ le_max_right _ _)
+        ((hf.ae_le_birkhoffSum_max hn).mono fun _ hx ↦ max_le hx <|
+          (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (Nat.cast_nonneg K))
+            (Nat.cast_nonneg n)).trans (Finset.sum_nonneg fun _ _ ↦ le_max_right _ _))
+        (integrable_const (-(K : ℝ) * n)) (integrable_birkhoffSum hT hf1)
     exact ae_liminf_eq_limsup_of_bddBelow hT (hf.max_const_mul (-(K : ℝ))) hK_int
       (fun _ _ ↦ ae_of_all _ fun _ ↦ le_max_right _ _)
   have hall : ∀ᵐ x ∂μ, ∀ K : ℕ,

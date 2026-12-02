@@ -28,7 +28,7 @@ import Mathlib.Topology.Order.CountableSeparating
   trimmed to a target sub-σ-algebra and its pullback on the source.
 * `MeasureTheory.MeasurePreserving.preimage_ae_eq_preimage_iff` — a measure-preserving map
   identifies almost-everywhere equality of null-measurable sets with that of their preimages.
-* `MeasureTheory.MeasurePreserving.ae_eq_comp_of_ae_le_comp` — an a.e.-measurable function into a
+* `MeasureTheory.MeasurePreserving.ae_eq_comp_of_ae_le_comp` — a null-measurable function into a
   second-countable order-topological linear order satisfying `h ≤ᵐ[μ] h ∘ T` on a finite measure
   space is a.e. `T`-invariant.
 * `MeasureTheory.MeasurePreserving.isFixedPt_of_strictMono` — a strictly increasing map of a
@@ -86,17 +86,17 @@ section Invariance
 
 open Filter
 
-/-- An a.e.-measurable function `h` into a second-countable order-topological linear order
+/-- A null-measurable function `h` into a second-countable order-topological linear order
 satisfying `h ≤ᵐ[μ] h ∘ T` under a measure-preserving map `T` on a finite measure space is almost
 everywhere `T`-invariant. -/
 theorem ae_eq_comp_of_ae_le_comp {α β : Type*} [MeasurableSpace α] {μ : Measure α} {T : α → α}
     [IsFiniteMeasure μ] [LinearOrder β] [TopologicalSpace β] [OrderTopology β]
     [SecondCountableTopology β] [MeasurableSpace β] [OpensMeasurableSpace β]
-    (hT : MeasurePreserving T μ μ) {h : α → β} (hm : AEMeasurable h μ) (hle : h ≤ᵐ[μ] h ∘ T) :
+    (hT : MeasurePreserving T μ μ) {h : α → β} (hm : NullMeasurable h μ) (hle : h ≤ᵐ[μ] h ∘ T) :
     h ∘ T =ᵐ[μ] h := by
   refine Filter.EventuallyEq.of_forall_eventually_gt_iff fun q ↦ ?_
   let s : Set α := h ⁻¹' Set.Ioi q
-  have hs : NullMeasurableSet s μ := hm.nullMeasurableSet_preimage measurableSet_Ioi
+  have hs : NullMeasurableSet s μ := hm measurableSet_Ioi
   have hsub : s ≤ᵐ[μ] T ⁻¹' s := hle.mono fun _ hle' hx ↦ lt_of_lt_of_le hx hle'
   have heq : (s : Set α) =ᵐ[μ] T ⁻¹' s :=
     ae_eq_of_ae_subset_of_measure_ge hsub (hT.measure_preimage hs).le hs (measure_ne_top μ _)
