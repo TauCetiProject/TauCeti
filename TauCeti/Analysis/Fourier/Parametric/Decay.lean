@@ -16,7 +16,6 @@ import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import Mathlib.Analysis.Fourier.FourierTransformDeriv
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # Parametric Fourier decay for smooth amplitudes with complex exponential phases
@@ -68,25 +67,30 @@ section ParametricDecay
 variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
+/-- Amplitude obtained by one integration-by-parts step with direction and scale parameters. -/
+private def ibpAmplitude {T : Type u} (c q : T × E → ℂ) : (T × E × ℂ) × E → ℂ :=
+  fun ((s, v, a), x) ↦
+    a * (I * c (s, x) + fderiv ℝ (fun y ↦ c (s, y)) x v) +
+      c (s, x) * fderiv ℝ (fun y ↦ q (s, y)) x v
+
 /-- Single integration-by-parts step: multiplying the Fourier transform of
 `c (s, ·) * exp (q (s, ·) / a)` by `‖a‖ * (1 + ‖b‖)` is bounded by the Fourier transform of
-`c' ((s, ‖b‖⁻¹ • b, a), ·) * exp (q (s, ·) / a)`. -/
+`ibpAmplitude c q ((s, ‖b‖⁻¹ • b, a), ·) * exp (q (s, ·) / a)`. -/
 private theorem norm_mul_one_add_norm_mul_fourier_le {T : Type u} [NormedAddCommGroup T]
     [NormedSpace ℝ T] {K : Set E} (hK : IsCompact K) {c q : T × E → ℂ} (hc : ContDiff ℝ ∞ c)
-    (hq : ContDiff ℝ ∞ q) {s : T} (h_zero : ∀ x ∉ K, c (s, x) = 0) {a : ℂ} (ha : a ≠ 0) (b : E) :
-    let v : E := ‖b‖⁻¹ • b
-    let c' : (T × E × ℂ) × E → ℂ := fun ((s, v, a), x) ↦
-      a * (I * c (s, x) + fderiv ℝ (fun y ↦ c (s, y)) x v) +
-        c (s, x) * fderiv ℝ (fun y ↦ q (s, y)) x v
+    (hq : ContDiff ℝ ∞ q) {s : T} (h_zero : ∀ x ∉ K, c (s, x) = 0) {a : ℂ} (b : E) :
     (‖a‖ * (1 + ‖b‖)) * ‖𝓕 (fun x : E ↦ c (s, x) * Complex.exp (q (s, x) / a)) b‖ ≤
-      ‖𝓕 (fun x : E ↦ c' ((s, v, a), x) * Complex.exp (q (s, x) / a)) b‖ := by
-  intro v c'
+      ‖𝓕 (fun x : E ↦ ibpAmplitude c q ((s, ‖b‖⁻¹ • b, a), x) *
+        Complex.exp (q (s, x) / a)) b‖ := by
+  by_cases ha : a = 0
+  · simp [ha]
+  let v : E := ‖b‖⁻¹ • b
   let F : 𝓢(E, ℂ) := HasCompactSupport.toSchwartzMap
     (f := fun x ↦ c (s, x) * Complex.exp (q (s, x) / a))
     (.intro hK fun x hx ↦ by simp [h_zero x hx]) (by fun_prop)
   have hF : (⇑F : E → ℂ) = fun x ↦ c (s, x) * Complex.exp (q (s, x) / a) := by ext x; simp [F]
   have h_parts (x : E) :
-      c' ((s, v, a), x) * Complex.exp (q (s, x) / a) = (a • (I • F + ∂_{v} F)) x := by
+      ibpAmplitude c q ((s, v, a), x) * Complex.exp (q (s, x) / a) = (a • (I • F + ∂_{v} F)) x := by
     have hc_diff : DifferentiableAt ℝ (fun y ↦ c (s, y)) x :=
       (hc.differentiable (by simp)).differentiableAt.comp x (by fun_prop)
     have hq_diff : DifferentiableAt ℝ (fun y ↦ q (s, y)) x :=
@@ -98,8 +102,9 @@ private theorem norm_mul_one_add_norm_mul_fourier_le {T : Type u} [NormedAddComm
           fun y : E ↦ c (s, y) * Complex.exp (q (s, y) * a⁻¹) := by simp [div_eq_mul_inv]
       rw [lineDerivOp_apply_eq_fderiv, hF, h_eq,
         (hc_diff.hasFDerivAt.fun_mul (hq_diff.hasFDerivAt.mul_const a⁻¹).cexp).fderiv]
-      simp [div_eq_mul_inv, add_comm, mul_comm]
-    simp only [smul_apply, add_apply, smul_eq_mul, h_leibniz, congrFun hF x, c']
+      simp [div_eq_mul_inv]
+      ring
+    simp only [smul_apply, add_apply, smul_eq_mul, h_leibniz, congrFun hF x, ibpAmplitude]
     field_simp [ha]; ring
   have h_fourier :
       𝓕 (a • (I • F + ∂_{v} F)) b = a * (I + 2 * π * I * inner ℝ b v) * 𝓕 F b := by
@@ -113,7 +118,7 @@ private theorem norm_mul_one_add_norm_mul_fourier_le {T : Type u} [NormedAddComm
     _ = (‖a‖ * (1 + ‖b‖)) * ‖𝓕 F b‖ := by rw [fourier_coe, hF]
     _ ≤ ‖a * (I + 2 * π * I * inner ℝ b v) * 𝓕 F b‖ := by rw [norm_mul, norm_mul]; gcongr
     _ = ‖𝓕 (a • (I • F + ∂_{v} F)) b‖ := by rw [h_fourier]
-    _ = ‖𝓕 (fun x : E ↦ c' ((s, v, a), x) * Complex.exp (q (s, x) / a)) b‖ := by
+    _ = ‖𝓕 (fun x : E ↦ ibpAmplitude c q ((s, v, a), x) * Complex.exp (q (s, x) / a)) b‖ := by
       rw [fourier_coe, ← funext h_parts]
 
 /-- **Uniform-in-parameters Fourier decay with complex exponential phase.**
@@ -147,15 +152,14 @@ theorem exists_pow_mul_norm_fourier_exp_div_le {T : Type u} [NormedAddCommGroup 
     simpa [mul_right_comm] using norm_setIntegral_le_of_norm_le_const hK.measure_lt_top h_bound
   | succ M ih =>
     let S' : Set (T × E × ℂ) := S ×ˢ Metric.closedBall (0 : E) 1 ×ˢ A
-    let c' : (T × E × ℂ) × E → ℂ := fun ((s, v, a), x) ↦
-      a * (I * c (s, x) + fderiv ℝ (fun y ↦ c (s, y)) x v) +
-        c (s, x) * fderiv ℝ (fun y ↦ q (s, y)) x v
+    let c' := ibpAmplitude c q
     have h_supp : ∀ p ∈ S', ∀ x ∉ K, c' (p, x) = 0 := fun (s, v, a) hp x hx ↦ by
       have h_near : (fun y ↦ c (s, y)) =ᶠ[nhds x] fun _ ↦ 0 :=
         Filter.eventuallyEq_of_mem (hK.isClosed.compl_mem_nhds hx) (h_zero s hp.1)
-      simp [c', h_near.fderiv_eq, h_zero s hp.1 x hx]
+      simp [c', ibpAmplitude, h_near.fderiv_eq, h_zero s hp.1 x hx]
     obtain ⟨C, hC_nonneg, hC⟩ := ih (hS.prod ((isCompact_closedBall 0 1).prod hA))
-      (c := c') (q := fun ((s, _), x) ↦ q (s, x)) (by fun_prop) (by fun_prop) h_supp
+      (c := c') (q := fun ((s, _), x) ↦ q (s, x))
+      (by unfold c' ibpAmplitude; fun_prop) (by fun_prop) h_supp
     refine ⟨C, hC_nonneg, fun b s hs a ha D hD ↦ ?_⟩
     by_cases ha_ne : a = 0
     · simp [ha_ne, mul_nonneg hC_nonneg ((norm_nonneg _).trans (hD x₀ hx₀))]
@@ -166,7 +170,7 @@ theorem exists_pow_mul_norm_fourier_exp_div_le {T : Type u} [NormedAddCommGroup 
         rw [pow_succ, mul_assoc]
       _ ≤ (‖a‖ * (1 + ‖b‖)) ^ M *
           ‖𝓕 (fun x ↦ c' ((s, ‖b‖⁻¹ • b, a), x) * Complex.exp (q (s, x) / a)) b‖ := by
-        gcongr; exact norm_mul_one_add_norm_mul_fourier_le hK hc hq (h_zero s hs) ha_ne b
+        gcongr; exact norm_mul_one_add_norm_mul_fourier_le hK hc hq (h_zero s hs) b
       _ ≤ C * D := hC b (s, ‖b‖⁻¹ • b, a) ⟨hs, hv, ha⟩ a ha D hD
 
 end ParametricDecay
