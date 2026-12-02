@@ -7,7 +7,9 @@ module
 
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.HopfAlgebra.Subalgebra
+import TauCeti.Algebra.Coalgebra.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Descent
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Pullback of Hopf subalgebras under scalar extension
@@ -16,10 +18,10 @@ Let `K` be a field and `L` a commutative `K`-algebra. If `D` is a Hopf subalgebr
 `L ⊗[K] H`, its inverse image under `h ↦ 1 ⊗ h` is a Hopf subalgebra of `H`. This does not
 require that `D` descend to `K`.
 
-When `L` is a field, finiteness of the pullback follows from
-`Submodule.finiteDimensional_comap_mk_one` in
-`TauCeti.LinearAlgebra.TensorProduct.Descent`. This allows finite quotients and their
-coefficient functions to be found over `K` after first constructing them over a larger field.
+If `L` is a field and `D` is finite-dimensional over `L`, its pullback is finite-dimensional over
+`K`, by `Submodule.finite_comap_mk_one` in `TauCeti.LinearAlgebra.TensorProduct.Finiteness`. This
+allows finite quotients and their coefficient functions to be found over `K` after first
+constructing them over a larger field.
 -/
 
 public section
@@ -38,10 +40,10 @@ theorem comap_includeRight (hD : D.IsHopfSubalgebra) :
     ((D.restrictScalars K).comap
       (Algebra.TensorProduct.includeRight : H →ₐ[K] L ⊗[K] H)).IsHopfSubalgebra where
   comul_mem x hx := by
+    rw [Subalgebra.toSubmodule_comap_includeRight]
     apply Submodule.tensor_mem_range_comap_of_baseChange D.toSubmodule D.toSubmodule
-    have h := hD.comul_mem (x := (1 : L) ⊗ₜ[K] x) hx
-    simpa only [TensorProduct.comul_tmul, Bialgebra.comul_one,
-      Algebra.TensorProduct.one_def] using h
+    rw [← TauCeti.Coalgebra.baseChange_comul_tmul]
+    exact hD.comul_mem hx
   antipode_mem x hx := by
     have h := hD.antipode_mem (x := (1 : L) ⊗ₜ[K] x) hx
     simpa only [Subalgebra.mem_comap, Subalgebra.mem_restrictScalars,
