@@ -111,6 +111,13 @@ are uniformly small for large `R`
 (`TauCeti.StripSobolev.eventually_forall_norm_indicatorMultiplication_le`). These control the
 tails of kernel elements of the pieces beyond the neck when comparing kernels of glued operators.
 
+**Perturbing the pieces.** Gluing is uniformly Lipschitz in the pieces: if `M₁'` and `M₂'` are
+almost everywhere within `δ` of `M₁` and `M₂`, then so are the glued fields, and the glued
+operators differ by at most `δ` in operator norm, for every neck length
+(`TauCeti.CylinderSobolev.ae_norm_uncurry_gluedCoeff_sub_le`,
+`TauCeti.CylinderSobolev.norm_jetOperator_uncurry_gluedCoeff_sub_le`). The perturbed fields need
+not have matching ends.
+
 ## References
 
 * A. Floer, *The unregularized gradient flow of the symplectic action*, Comm. Pure Appl. Math. 41
@@ -420,6 +427,50 @@ theorem ae_norm_uncurry_gluedCoeff_sub_le_right {M₁ M₂ : ℝ × ℝ → V ×
   linarith [dist_triangle_left (M₁ (z.1 + R, z.2)) (M₂ (z.1 + -R, z.2)) (M z.2),
     hT₁ (z.1 + R) (by linarith) _ hz.2, hT₂ (z.1 + -R) (by linarith) _ hz.2]
 
+/-! ### Perturbing the pieces -/
+
+/-- If the coefficient fields `M₁'` and `M₂'` are almost everywhere within `δ` of `M₁` and `M₂`,
+then for every neck length the glued field of `M₁'` and `M₂'` is almost everywhere within `δ` of
+the glued field of `M₁` and `M₂`. -/
+theorem ae_norm_uncurry_gluedCoeff_sub_le {M₁ M₂ M₁' M₂' : ℝ × ℝ → V × V × V →L[ℝ] W} {δ : ℝ}
+    (h₁ : ∀ᵐ z ∂stripMeasure, ‖M₁' z - M₁ z‖ ≤ δ) (h₂ : ∀ᵐ z ∂stripMeasure, ‖M₂' z - M₂ z‖ ≤ δ)
+    (R : ℝ) :
+    ∀ᵐ z ∂stripMeasure,
+      ‖Function.uncurry (gluedCoeff (Function.curry M₁') (Function.curry M₂') R) z -
+        Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R) z‖ ≤ δ := by
+  -- On each half of the cylinder both glued fields are translates of the same piece.
+  filter_upwards [(measurePreserving_add_strip R).quasiMeasurePreserving.ae h₁,
+    (measurePreserving_add_strip (-R)).quasiMeasurePreserving.ae h₂] with z hz₁ hz₂
+  rcases lt_or_ge z.1 0 with h | h
+  · rwa [uncurry_gluedCoeff_of_neg _ _ _ h, uncurry_gluedCoeff_of_neg _ _ _ h]
+  · rwa [uncurry_gluedCoeff_of_nonneg _ _ _ h, uncurry_gluedCoeff_of_nonneg _ _ _ h]
+
+/-- **Gluing is uniformly Lipschitz in the pieces.** If the coefficient fields `M₁'` and `M₂'`
+differ from `M₁` and `M₂` by measurable fields bounded by `δ` almost everywhere, then for every
+neck length the first-order operators of the two glued fields differ by at most `δ` in operator
+norm. None of the fields needs to be essentially bounded. -/
+theorem norm_jetOperator_uncurry_gluedCoeff_sub_le {M₁ M₂ M₁' M₂' : ℝ × ℝ → V × V × V →L[ℝ] W}
+    (hD₁ : AEStronglyMeasurable (M₁' - M₁) stripMeasure)
+    (hD₂ : AEStronglyMeasurable (M₂' - M₂) stripMeasure) {δ : ℝ} (hδ : 0 ≤ δ)
+    (h₁ : ∀ᵐ z ∂stripMeasure, ‖M₁' z - M₁ z‖ ≤ δ) (h₂ : ∀ᵐ z ∂stripMeasure, ‖M₂' z - M₂ z‖ ≤ δ)
+    (R : ℝ) :
+    ‖jetOperator p stripMeasure
+        (Function.uncurry (gluedCoeff (Function.curry M₁') (Function.curry M₂') R)) -
+      jetOperator p stripMeasure
+        (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))‖ ≤ δ := by
+  -- The difference of the glued fields is the glued field of the differences.
+  have heq : Function.uncurry (gluedCoeff (Function.curry M₁') (Function.curry M₂') R) -
+      Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R) =
+        Function.uncurry
+          (gluedCoeff (Function.curry (M₁' - M₁)) (Function.curry (M₂' - M₂)) R) := by
+    funext z
+    rcases lt_or_ge z.1 0 with h | h
+    · simp only [Pi.sub_apply, uncurry_gluedCoeff_of_neg _ _ _ h]
+    · simp only [Pi.sub_apply, uncurry_gluedCoeff_of_nonneg _ _ _ h]
+  refine norm_jetOperator_sub_le_of_ae_norm_sub_le ?_ hδ (ae_norm_uncurry_gluedCoeff_sub_le h₁ h₂ R)
+  rw [heq]
+  exact (memLp_uncurry_gluedCoeff (memLp_top_of_bound hD₁ δ h₁) (memLp_top_of_bound hD₂ δ h₂)
+    R).1.aestronglyMeasurable
 
 /-! ### The spliced right inverse -/
 
