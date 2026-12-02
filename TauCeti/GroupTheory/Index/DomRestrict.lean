@@ -90,8 +90,8 @@ theorem domRestrict_eq_comp_subtype {G N : Type*} [Group G] [MulOneClass N] (f :
   rfl
 
 /-- Restricting `g` to `s` after corestricting `f` to `s` gives back the composite `g ∘ f`. -/
-@[to_additive /-- Restricting `g` to `s` after corestricting `f` to `s` gives back the composite
-`g ∘ f`. -/]
+@[to_additive (attr := simp) /-- Restricting `g` to `s` after corestricting `f` to `s` gives back
+the composite `g ∘ f`. -/]
 theorem domRestrict_comp_codRestrict {M N P S : Type*} [MulOneClass M] [MulOneClass N]
     [MulOneClass P] [SetLike S N] [SubmonoidClass S N] (g : N →* P) (f : M →* N) (s : S)
     (h : ∀ x, f x ∈ s) : (g.domRestrict s).comp (f.codRestrict s h) = g.comp f :=
