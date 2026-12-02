@@ -22,7 +22,8 @@ statements about `ΛᵀΛ`, whose Perron eigenvalue is the squared `ℓ²` opera
 * there is a vector `s` with strictly positive entries and `Λᵀ (Λ s) = ‖Λ‖ ^ 2 • s`, and `Λ s`
   then has strictly positive entries too;
 * every eigenvector of `ΛᵀΛ` with strictly positive entries, for any eigenvalue, has eigenvalue
-  `‖Λ‖ ^ 2` and is a positive multiple of `s`;
+  `‖Λ‖ ^ 2`, and every nonzero eigenvector of `ΛᵀΛ` with nonnegative entries, for any eigenvalue,
+  is a positive multiple of `s`;
 * for every nonzero nonnegative `b : κ → ℝ` exactly one such `s` satisfies `b ⬝ᵥ s = 1`.
 
 The norm `‖Λ‖` is also the norm of the adjacency matrix
@@ -48,8 +49,8 @@ results above say that a faithful normalised Markov trace exists, is unique, and
   has eigenvalue `‖Λ‖ ^ 2`.
 * `Matrix.exists_transpose_mulVec_mulVec_eq_l2_opNorm_sq_smul`: for a connected bipartite graph,
   `ΛᵀΛ` has a positive eigenvector.
-* `Matrix.exists_pos_eq_smul_of_transpose_mulVec_mulVec_eq_smul`: it is unique up to positive
-  scalars.
+* `Matrix.exists_pos_eq_smul_of_transpose_mulVec_mulVec_eq_smul`: every nonzero nonnegative
+  eigenvector of `ΛᵀΛ` is a positive multiple of it.
 * `Matrix.existsUnique_transpose_mulVec_mulVec_eq_l2_opNorm_sq_smul_and_dotProduct_eq_one`: the
   positive eigenvector normalised by `b ⬝ᵥ s = 1` is unique.
 
@@ -123,7 +124,26 @@ theorem mulVec_pos_of_isIrreducible_fromBlocks (hΛ : (fromBlocks 0 Λ Λᵀ 0).
   exact Finset.sum_pos' (fun k _ ↦ mul_nonneg (by simpa using hΛ.nonneg (.inl i) (.inr k))
     (hs k).le) ⟨j, Finset.mem_univ j, mul_pos hj (hs j)⟩
 
+/-- For a connected bipartite graph, `Λ` maps a nonzero vector with nonnegative entries to a
+vector with a strictly positive entry. -/
+private theorem exists_pos_mulVec_of_isIrreducible_fromBlocks
+    (hΛ : (fromBlocks 0 Λ Λᵀ 0).IsIrreducible) (ht : 0 ≤ t) (ht₀ : t ≠ 0) :
+    ∃ i, 0 < (Λ *ᵥ t) i := by
+  obtain ⟨j, hj⟩ := Function.ne_iff.1 ht₀
+  obtain ⟨i, hi⟩ := exists_pos_apply_of_isIrreducible_inr hΛ j
+  exact ⟨i, Finset.sum_pos' (fun k _ ↦ mul_nonneg (by simpa using hΛ.nonneg (.inl i) (.inr k))
+    (ht k)) ⟨j, Finset.mem_univ j, mul_pos hi ((ht j).lt_of_ne' hj)⟩⟩
+
 variable [Fintype ι]
+
+/-- The vector on `ι ⊕ κ` with parts `Λ s` and `a • s`: for an eigenvector `s` of `ΛᵀΛ` for
+`a ^ 2`, this is an eigenvector of the bipartite adjacency matrix for `a`. -/
+private noncomputable def liftVec (Λ : Matrix ι κ ℝ) (a : ℝ) (s : κ → ℝ) : ι ⊕ κ → ℝ :=
+  Sum.elim (Λ *ᵥ s) (a • s)
+
+private theorem fromBlocks_mulVec_liftVec {a : ℝ} (hβ : Λᵀ *ᵥ (Λ *ᵥ s) = a ^ 2 • s) :
+    fromBlocks 0 Λ Λᵀ 0 *ᵥ liftVec Λ a s = a • liftVec Λ a s := by
+  ext (i | j) <;> simp [liftVec, fromBlocks_mulVec, mulVec_smul, hβ, sq, mul_assoc]
 
 /-- A positive eigenvector of `ΛᵀΛ` has the squared `ℓ²` operator norm of `Λ` as eigenvalue,
 for every entrywise nonnegative `Λ`. -/
@@ -148,17 +168,8 @@ private theorem l2_opNorm_pos_of_isIrreducible [Nonempty κ]
   obtain ⟨i, hi⟩ := exists_pos_apply_of_isIrreducible_inr hΛ j
   exact norm_pos_iff.2 fun h ↦ hi.ne' (by simp [h])
 
-/-- The vector on `ι ⊕ κ` with parts `Λ s` and `‖Λ‖ • s`: for a positive eigenvector `s` of
-`ΛᵀΛ`, this is the positive Perron eigenvector of the bipartite adjacency matrix. -/
-private noncomputable def liftVec (Λ : Matrix ι κ ℝ) (s : κ → ℝ) : ι ⊕ κ → ℝ :=
-  Sum.elim (Λ *ᵥ s) (‖Λ‖ • s)
-
-private theorem fromBlocks_mulVec_liftVec (hβ : Λᵀ *ᵥ (Λ *ᵥ s) = ‖Λ‖ ^ 2 • s) :
-    fromBlocks 0 Λ Λᵀ 0 *ᵥ liftVec Λ s = ‖Λ‖ • liftVec Λ s := by
-  ext (i | j) <;> simp [liftVec, fromBlocks_mulVec, mulVec_smul, hβ, sq, mul_assoc]
-
 private theorem liftVec_pos [Nonempty κ] (hΛ : (fromBlocks 0 Λ Λᵀ 0).IsIrreducible)
-    (hs : ∀ j, 0 < s j) (x : ι ⊕ κ) : 0 < liftVec Λ s x := by
+    (hs : ∀ j, 0 < s j) (x : ι ⊕ κ) : 0 < liftVec Λ ‖Λ‖ s x := by
   rcases x with i | j
   · exact mulVec_pos_of_isIrreducible_fromBlocks hΛ hs i
   · exact mul_pos (l2_opNorm_pos_of_isIrreducible hΛ) (hs j)
@@ -189,24 +200,37 @@ theorem exists_transpose_mulVec_mulVec_eq_l2_opNorm_sq_smul
   rw [hι, mulVec_smul, hκ, smul_smul, ← hr, sq]
 
 omit [DecidableEq κ] in
-/-- **Uniqueness of Markov weights.** For a connected bipartite graph, any two eigenvectors of
-`ΛᵀΛ` with strictly positive entries, for any eigenvalues, are positive multiples of each other. -/
+/-- **Uniqueness of Markov weights.** For a connected bipartite graph, every nonzero eigenvector of
+`ΛᵀΛ` with nonnegative entries, for any eigenvalue, is a positive multiple of any eigenvector with
+strictly positive entries. -/
 theorem exists_pos_eq_smul_of_transpose_mulVec_mulVec_eq_smul
     (hΛ : (fromBlocks 0 Λ Λᵀ 0).IsIrreducible) (hs : ∀ j, 0 < s j)
-    (hβ : Λᵀ *ᵥ (Λ *ᵥ s) = β • s) (ht : ∀ j, 0 < t j) (hγ : Λᵀ *ᵥ (Λ *ᵥ t) = γ • t) :
-    ∃ c : ℝ, 0 < c ∧ t = c • s := by
+    (hβ : Λᵀ *ᵥ (Λ *ᵥ s) = β • s) (ht : 0 ≤ t) (ht₀ : t ≠ 0)
+    (hγ : Λᵀ *ᵥ (Λ *ᵥ t) = γ • t) : ∃ c : ℝ, 0 < c ∧ t = c • s := by
   classical
-  cases isEmpty_or_nonempty κ
-  · exact ⟨1, one_pos, Subsingleton.elim _ _⟩
+  obtain ⟨j₀, hj₀⟩ := Function.ne_iff.1 ht₀
+  have : Nonempty κ := ⟨j₀⟩
   have hΛ₀ (i : ι) (j : κ) : 0 ≤ Λ i j := by simpa using hΛ.nonneg (.inl i) (.inr j)
   rw [eq_l2_opNorm_sq_of_transpose_mulVec_mulVec_eq_smul hΛ₀ hs hβ] at hβ
-  rw [eq_l2_opNorm_sq_of_transpose_mulVec_mulVec_eq_smul hΛ₀ ht hγ] at hγ
+  -- The eigenvalue `γ` is nonnegative, so `t` lifts to an eigenvector for `√γ` on `ι ⊕ κ`.
+  have hγ₀ : 0 ≤ γ := by
+    have h := mulVec_nonneg (A := Λᵀ) (fun j i ↦ hΛ₀ i j) (mulVec_nonneg hΛ₀ ht) j₀
+    rw [hγ] at h
+    exact nonneg_of_mul_nonneg_left h ((ht j₀).lt_of_ne' hj₀)
+  have hγt := fromBlocks_mulVec_liftVec (a := √γ) (by rwa [Real.sq_sqrt hγ₀])
+  have hw : 0 ≤ liftVec Λ √γ t := by
+    rintro (i | j)
+    · exact mulVec_nonneg hΛ₀ ht i
+    · exact mul_nonneg (Real.sqrt_nonneg γ) (ht j)
+  have hw₀ : liftVec Λ √γ t ≠ 0 := fun h ↦ by
+    obtain ⟨i, hi⟩ := exists_pos_mulVec_of_isIrreducible_fromBlocks hΛ ht ht₀
+    exact hi.ne' (congrFun h (.inl i))
+  have hroot := hΛ.eq_of_mulVec_eq_smul_of_nonneg (liftVec_pos hΛ hs)
+    (fromBlocks_mulVec_liftVec hβ) hw hw₀ hγt
   obtain ⟨c, hc, hct⟩ := hΛ.exists_pos_eq_smul_of_mulVec_eq_smul (liftVec_pos hΛ hs)
-    (fromBlocks_mulVec_liftVec hβ) (fun x ↦ (liftVec_pos hΛ ht x).le)
-    (fun h ↦ (liftVec_pos hΛ ht (.inr (Classical.arbitrary κ))).ne' (congrFun h _))
-    (fromBlocks_mulVec_liftVec hγ)
+    (fromBlocks_mulVec_liftVec hβ) hw hw₀ hγt
   refine ⟨c, hc, funext fun j ↦ mul_left_cancel₀ (l2_opNorm_pos_of_isIrreducible hΛ).ne' ?_⟩
-  simpa [liftVec, mul_left_comm c] using congrFun hct (.inr j)
+  simpa [liftVec, hroot, mul_left_comm c] using congrFun hct (.inr j)
 
 /-- **Normalised Markov weights.** For a connected bipartite graph and a nonzero nonnegative
 `b : κ → ℝ`, exactly one eigenvector `s` of `ΛᵀΛ` for `‖Λ‖ ^ 2` has strictly positive entries and
@@ -223,7 +247,8 @@ theorem existsUnique_transpose_mulVec_mulVec_eq_l2_opNorm_sq_smul_and_dotProduct
   · rw [mulVec_smul, mulVec_smul, hβ, smul_comm]
   · rw [dotProduct_smul, smul_eq_mul, inv_mul_cancel₀ hbs.ne']
   · rintro t ⟨ht, hγ, hbt⟩
-    obtain ⟨c, -, rfl⟩ := exists_pos_eq_smul_of_transpose_mulVec_mulVec_eq_smul hΛ hs hβ ht hγ
+    obtain ⟨c, -, rfl⟩ := exists_pos_eq_smul_of_transpose_mulVec_mulVec_eq_smul hΛ hs hβ
+      (fun j ↦ (ht j).le) (fun h ↦ by simp [h] at hbt) hγ
     rw [dotProduct_smul, smul_eq_mul] at hbt
     rw [eq_inv_of_mul_eq_one_left hbt]
 
