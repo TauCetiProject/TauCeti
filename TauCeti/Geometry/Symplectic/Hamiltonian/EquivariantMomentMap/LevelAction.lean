@@ -324,8 +324,7 @@ theorem properSMul_levelMulAction [TopologicalSpace L] [ProperSMul L M]
     letI := h.levelMulAction c hμL
     ProperSMul L (h.levelSubMulAction c) :=
   letI := h.levelMulAction c hμL
-  Topology.IsEmbedding.subtypeVal.properSMul_of_isEmbedding Topology.IsEmbedding.id
-    (h.coe_smul_levelMulAction hμL) fun l _ _ _ ↦ ⟨l, rfl⟩
+  Topology.IsEmbedding.subtypeVal.properSMul (h.coe_smul_levelMulAction hμL)
 
 /-- **A free symmetry preserving `μ` acts freely on the level.** If a group `L` preserving `μ`
 acts freely at every point of the level `μ⁻¹(c)`, then it acts freely on the level. -/

@@ -14,8 +14,9 @@ public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.ReducedCla
 
 Let a compact Lie group `G` act smoothly on a manifold `M` with a closed `G`-invariant two-form
 `σ` and a moment map `μ : M → 𝔤*` for the fundamental vector fields, `ι_{ξ_M} σ = d μ_ξ`, as for a
-Hamiltonian torus action. Let `c₀, c₁ ∈ 𝔤*` be joined by a segment of regular values, over which
-`μ` is proper. By `TauCeti.SmoothTwoForm.IsMomentMap.exists_equivariant_diffeomorph_and_homotopy`
+Hamiltonian torus action. Suppose that `μ` is proper, read in a basis of `𝔤` (as on a compact
+manifold), and let `c₀, c₁ ∈ 𝔤*` be joined by a segment of regular values. By
+`TauCeti.SmoothTwoForm.IsMomentMap.exists_equivariant_diffeomorph_and_homotopy`
 (in `TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.LevelFlow`), any `G`-equivariant embedded
 presentations `i₀ : P₀ → M` and `i₁ : P₁ → M` of the levels `μ⁻¹(c₀)` and `μ⁻¹(c₁)`, such as the
 regular levels themselves

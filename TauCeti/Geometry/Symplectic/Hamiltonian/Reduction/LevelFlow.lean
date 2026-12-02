@@ -178,29 +178,27 @@ theorem exists_equivariant_diffeomorph_and_homotopy
     simpa using hψμ (i₁ p) (s := 1) (t := 0) (by simp) (by simp) (by simp [hμ₁])
   let f : P₀ → P₁ := fun p ↦ (Equiv.ofInjective i₁ hi₁.isEmbedding.injective).symm ⟨_, hmem₁ p⟩
   let f' : P₁ → P₀ := fun p ↦ (Equiv.ofInjective i₀ hi₀.isEmbedding.injective).symm ⟨_, hmem₀ p⟩
-  have hf : i₁ ∘ f = ψ 1 ∘ i₀ := funext fun p ↦ Equiv.apply_ofInjective_symm _ _
-  have hf' : i₀ ∘ f' = ψ (-1) ∘ i₁ := funext fun p ↦ Equiv.apply_ofInjective_symm _ _
+  have hf (p : P₀) : i₁ (f p) = ψ 1 (i₀ p) := Equiv.apply_ofInjective_symm _ _
+  have hf' (p : P₁) : i₀ (f' p) = ψ (-1) (i₁ p) := Equiv.apply_ofInjective_symm _ _
   let e : P₀ ≃ₘ⟮I', I'⟯ P₁ :=
     { toFun := f
       invFun := f'
       left_inv := fun p ↦ hi₀.isEmbedding.injective <| by
-        rw [← comp_apply (f := i₀), hf', comp_apply, ← comp_apply (f := i₁), hf, comp_apply,
-          ← Flow.map_add, neg_add_cancel, Flow.map_zero_apply]
+        rw [hf', hf, ← Flow.map_add, neg_add_cancel, Flow.map_zero_apply]
       right_inv := fun p ↦ hi₁.isEmbedding.injective <| by
-        rw [← comp_apply (f := i₁), hf, comp_apply, ← comp_apply (f := i₀), hf', comp_apply,
-          ← Flow.map_add, add_neg_cancel, Flow.map_zero_apply]
-      contMDiff_toFun := hi₁.contMDiff_iff_comp.2 (hf ▸ (hψt 1).comp hi₀.contMDiff)
-      contMDiff_invFun := hi₀.contMDiff_iff_comp.2 (hf' ▸ (hψt (-1)).comp hi₁.contMDiff) }
-  have he (p : P₀) : i₁ (e p) = ψ 1 (i₀ p) := congrFun hf p
+        rw [hf, hf', ← Flow.map_add, add_neg_cancel, Flow.map_zero_apply]
+      contMDiff_toFun := hi₁.contMDiff_iff_comp.2 (((hψt 1).comp hi₀.contMDiff).congr hf)
+      contMDiff_invFun := hi₀.contMDiff_iff_comp.2 (((hψt (-1)).comp hi₁.contMDiff).congr hf') }
   refine ⟨e, fun p ↦ ψ p.2 (i₀ p.1), fun g p ↦ hi₁.isEmbedding.injective ?_, ?_, fun p t ↦ ?_,
     fun g p t ↦ ?_, fun p ↦ ?_, fun p ↦ ?_⟩
-  · rw [he, hi₀G, hψG, hi₁G, he]
+  · change i₁ (f (g • p)) = i₁ (g • f p)
+    rw [hf, hi₀G, hψG, hi₁G, hf]
   · exact hψ.comp ((contMDiff_subtypeVal_Icc.comp contMDiff_snd).prodMk
       (hi₀.contMDiff.comp contMDiff_fst))
   · simpa using hψμ (i₀ p) (s := 0) (t := t) (by simp) t.property (by simp [hμ₀])
   · simp only [hi₀G, hψG]
   · simp only [Icc.coe_zero, Flow.map_zero_apply]
-  · simp only [Icc.coe_one, he]
+  · exact (hf p).symm
 
 end IsMomentMap
 
