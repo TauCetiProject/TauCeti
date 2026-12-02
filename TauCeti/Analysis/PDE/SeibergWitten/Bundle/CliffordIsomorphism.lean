@@ -33,7 +33,8 @@ this orientation with that of `o` (`TauCeti.SpinCStructure.map_vectorFrame_hodge
 self-dual forms `Λ⁺_x` are the `1`-eigenspace of this Hodge star on `⋀² (E x)`
 (`TauCeti.SpinCStructure.selfDualForms`). Hence, on the fibres, `C_x(⋆α) = C_x(α)`, anti-self-dual
 forms act by zero, and the trace pairing is
-`tr (C_x(α) C_x(β)) = (⟪α, β⟫ + ⟪⋆α, β⟫) dim W⁺_x`.
+`tr (C_x(α) C_x(β)) = (⟪α, β⟫ + ⟪⋆α, β⟫) dim W⁺_x`. Separately, the quadratic two-form takes values
+in the self-dual forms (`TauCeti.SpinCStructure.quadraticTwoForm_mem_selfDualForms`).
 
 **The adjoint and the isomorphism.** The adjoint `τ_x : End_ℂ (W⁺_x) → Λ⁺_x` is the model `τ` in a
 frame, `τ_x(T) = ⋀² κ_p⁻¹ τ([p, -]⁻¹ T [p, -])`
@@ -61,6 +62,8 @@ The smoothness of these fibre maps along smooth sections is not treated here.
 * `TauCeti.SpinCStructure.fiberOrientation_map_repr`,
   `TauCeti.SpinCStructure.map_vectorFrame_hodgeStar`: the fibre orientation in a frame, and the
   Hodge stars in a frame.
+* `TauCeti.SpinCStructure.quadraticTwoForm_mem_selfDualForms`: the quadratic two-form is
+  self-dual.
 * `TauCeti.SpinCStructure.cliffordRestriction_hodgeStar`,
   `TauCeti.SpinCStructure.cliffordRestriction_eq_zero_of_hodgeStar_eq_neg`: only the self-dual
   part of a two-form acts on `W⁺_x`.
@@ -206,6 +209,16 @@ theorem map_vectorFrame_symm_mem_selfDualForms (s : SpinCStructure F E 4) {x : X
   apply exteriorPower.map_injective_field κ.injective
   rw [map_vectorFrame_hodgeStar, LinearIsometryEquiv.toLinearEquiv_symm, exteriorPower.map_map_symm,
     hα]
+
+/-- **The quadratic two-form is self-dual**: `q_x(ψ)` lies in `Λ⁺_x`. -/
+theorem quadraticTwoForm_mem_selfDualForms (s : SpinCStructure F E 4) {x : X}
+    (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    s.quadraticTwoForm o hQ b ρ hρ x ψ ∈ Λ⁺[s, x] := by
+  let p : s.P x := Classical.arbitrary _
+  obtain ⟨ψ, rfl⟩ := (AssociatedBundle.mk_bijective (G := SpinC)
+    (F := o.HalfSpinModel hQ b ρ hρ 1) p).2 ψ
+  rw [quadraticTwoForm_mk]
+  exact map_vectorFrame_symm_mem_selfDualForms s p (Submodule.coe_mem _)
 
 /-! ### The Clifford map on the self-dual forms of a fibre -/
 
@@ -458,13 +471,10 @@ private theorem bijective_cliffordSelfDual (h₂ : finrank ℂ (positiveHalfSpin
       eq_comm, smul_eq_zero] at h
     exact h.resolve_left four_ne_zero
   refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).1 hinj⟩
-  have h₃ := Orientation.two_mul_finrank_eigenspace_hodgeStar_one
-    (s.fiberOrientation (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x) even_two two_pos
-    (hklE x)
   rw [selfDualForms, finrank_traceFreeSelfAdjoint, finrank_halfSpinorBundle,
-    ← positiveHalfSpinors_eq_eigenspace, h₂]
-  norm_num [Nat.choose] at h₃ ⊢
-  omega
+    ← positiveHalfSpinors_eq_eigenspace, h₂,
+    Orientation.finrank_eigenspace_hodgeStar_one_of_finrank_eq_four]
+  rfl
 
 variable (o hQ b ρ hρ) in
 /-- **The Clifford isomorphism on a fibre**

@@ -496,15 +496,15 @@ theorem covariantDeriv_comp {y : F} (hα : DifferentiableAt ℝ α (f y))
 
 /-- **The covariant derivative under an affine dilation.** Pulling a pair `(b, α)` back along
 `z ↦ x₀ + c • z`, which turns the connection form into `z ↦ c • b (x₀ + c • z)`, multiplies the
-covariant derivative by `c`. No differentiability is needed. -/
-theorem covariantDeriv_comp_add_smul (x₀ : E) (c : ℝ) (b : E → E [⋀^Fin 1]→L[ℝ] ℝ)
-    (α : E → ℂ) (y : E) :
+covariant derivative by `c`. The section may take values in any complex normed space, such as a
+spinor module. No differentiability is needed. -/
+theorem covariantDeriv_comp_add_smul {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+    (x₀ : E) (c : ℝ) (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → W) (y : E) :
     covariantDeriv (fun z ↦ c • b (x₀ + c • z)) (fun z ↦ α (x₀ + c • z)) y =
       c • covariantDeriv b α (x₀ + c • y) := by
   ext v
   simp only [covariantDeriv_apply, fderiv_comp_add_smul, FunLike.coe_smul, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply, Complex.real_smul, smul_eq_mul, Complex.ofReal_mul]
-  ring
+    ContinuousAlternatingMap.smul_apply, smul_eq_mul, smul_add, mul_smul]
 
 end Pullback
 
