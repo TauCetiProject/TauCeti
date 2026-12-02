@@ -8,8 +8,8 @@ module
 public import TauCeti.NumberTheory.KloostermanSum.Basic
 public import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.GaussSum
 import TauCeti.Algebra.BigOperators.GroupWithZero.Units
-import TauCeti.NumberTheory.AddCharacter.FiniteField
 import TauCeti.NumberTheory.GaussSum.Basic
+import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
@@ -109,7 +109,7 @@ theorem kloostermanSum_quadraticChar_eq (hF : ringChar F ≠ 2) (ψ : AddChar F 
     rw [hk, hg, mul_zero, zero_mul]
   have hden := mul_ne_zero h₄ b.ne_zero
   rw [← quadraticExpSum_one_eq_gaussSum hF hψ, kloostermanSum_def]
-  apply mul_left_cancel₀ (by simpa only [Nat.card_eq_fintype_card] using ψ.natCard_ne_zero hψ)
+  apply mul_left_cancel₀ (AddChar.natCast_card_ne_zero_of_ne_one hψ)
   simp only [mul_sum, MulChar.ringHomComp_apply, eq_intCast]
   simp_rw [← salie_frequency hF hψ]
   let S (x : F) := ∑ y : F, ψ (y + x * (a - y ^ 2 / (4 * b)))
