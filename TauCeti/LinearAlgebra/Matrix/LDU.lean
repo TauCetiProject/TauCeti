@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Block
 -- `TauCeti.unitDiagonalMatrixOfEntries` is a source of block unitriangular matrices.
 public import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Block `LDU` factorization
@@ -54,6 +55,9 @@ how membership in the big cell is read off a Bruhat normal form.
   closed under products and inverses.
 * `TauCeti.blockUnitriangular_unitDiagonalMatrixOfEntries`: the unit diagonal matrix with
   prescribed entries above the diagonal blocks is block unitriangular.
+* `Matrix.submatrix_mul_of_apply_eq_one_apply`: if the columns `f b` of `A` agree with the
+  identity matrix outside the rows `f a` with `a < b`, the columns `f` of `B * A` only involve the
+  block of `A` on `f`.
 * `Matrix.BlockUnitriangular.mul_apply_of_covBy`: one step above the diagonal blocks, a product
   of block unitriangular matrices has the sum of the entries of its factors.
 * `Matrix.mul_eq_of_blockUnitriangular_toDual`: a block diagonal matrix multiplied on the left by
@@ -208,6 +212,17 @@ end Star
 section Mul
 
 variable [Fintype m] [NonAssocSemiring R] [LinearOrder α] {A B : Matrix m m R} {b : m → α}
+
+/-- Let `f` pick out some indices, ordered by a linear order on its domain. If each column `f b` of
+`A` agrees with the identity matrix outside the rows `f a` with `a < b`, then the columns `f` of a
+product `B * A` are computed through the block of `A` on the rows and columns `f`. -/
+theorem submatrix_mul_of_apply_eq_one_apply {l n ι : Type*} [Fintype ι] [LinearOrder ι]
+    (B : Matrix l m R) (A : Matrix m m R) (g : n → l) {f : ι → m} (hf : Function.Injective f)
+    (hA : ∀ k b, (∀ a, f a = k → b ≤ a) → A k (f b) = (1 : Matrix m m R) k (f b)) :
+    (B * A).submatrix g f = B.submatrix g f * A.submatrix f f :=
+  -- The column `f b` of `A` vanishes outside the range of `f`.
+  submatrix_mul_of_injective_right B A g f f hf fun k b hk ↦ by_contra fun hk' ↦ hk <|
+    (hA k b fun a h ↦ (hk' ⟨a, h⟩).elim).trans (one_apply_ne fun h ↦ hk' ⟨b, h.symm⟩)
 
 /-- On a diagonal block, multiplying a block triangular matrix on the left by a block
 unitriangular one leaves its entries unchanged. -/

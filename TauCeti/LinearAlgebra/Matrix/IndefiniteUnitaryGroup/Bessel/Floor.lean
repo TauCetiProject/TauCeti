@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubringCongruence
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import TauCeti.Data.Matrix.Commute
-import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
 
 /-!
@@ -64,7 +63,8 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on:
   `TauCeti.frameMinor_inv_mul_mul_of_mem_besselU` is the case of `U`.
 * `TauCeti.frameMinor_splitWeylElement`, `TauCeti.commute_splitWeylElement`: the leading minors
   of `w_p`, and `w_p` commutes with `H_l`; `TauCeti.splitWeylElement_inv`: `w_p⁻¹ = w_{star p}`.
-* `TauCeti.besselS_le_normalizer_besselU`: `S` normalises `U`.
+* `TauCeti.besselS_le_normalizer_besselU`: `S` normalises `U`, so
+  `TauCeti.conj_mem_besselU_of_mem_besselS`: `s u s⁻¹ ∈ U` for `s ∈ S` and `u ∈ U`.
 * `TauCeti.besselSimpleRootSum_mul`, `TauCeti.besselSimpleRootSum_inv`,
   `TauCeti.besselSimpleRootSum_eq_zero_of_mem_besselH`: `σ` is additive on `S` and vanishes on `H`.
 * `TauCeti.mul_inv_mem_besselCongruenceSubgroup`: if `u h y` and `u' h' y` lie in `K_𝒪(g)` with
@@ -336,8 +336,9 @@ variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype 
 
 /-- For `s ∈ Q_l` and `j ≤ l`, the column of `s` at each of the first `j` frame vectors `f_b` is
 that of `1` outside the rows `f_a` with `a < b`. -/
-theorem apply_besselFrame_castLE_of_mem_partialUnitriangularSubgroup {l j : ℕ} (hjϱ : j ≤ ϱ + 1)
-    (hjl : j ≤ l) {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ partialUnitriangularSubgroup ϱ T l)
+private theorem apply_besselFrame_castLE_of_mem_partialUnitriangularSubgroup {l j : ℕ}
+    (hjϱ : j ≤ ϱ + 1) (hjl : j ≤ l) {s : unitaryGroupOf (splitGram ϱ T)}
+    (hs : s ∈ partialUnitriangularSubgroup ϱ T l)
     (k : BesselIndex ϱ κ) (b : Fin j) (hk : ∀ a, besselFrame (Fin.castLE hjϱ a) = k → b ≤ a) :
     ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k
         (besselFrame (Fin.castLE hjϱ b)) =
@@ -396,8 +397,7 @@ theorem frameMinor_inv_mul_mul {l : ℕ} {s s' : unitaryGroupOf (splitGram ϱ T)
           f f := by
     rw [hP, ← Matrix.one_mul (((v : GL (BesselIndex ϱ κ) R) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id f)]
-    exact submatrix_mul_of_injective_right 1 _ id f f hf fun k b hk ↦ by_contra fun hk' ↦ hk <|
-      (h_col hv k b fun a h ↦ (hk' ⟨a, h⟩).elim).trans (one_apply_ne fun h ↦ hk' ⟨b, h.symm⟩)
+    exact submatrix_mul_of_apply_eq_one_apply 1 _ id hf (h_col hv)
   rw [h_minor, h_minor γ]
   refine det_submatrix_castLE_frame_mul_mul (s⁻¹).property
     (blockUnitriangular_submatrix_of_apply_eq_one_apply _ hf (h_col hs))
@@ -742,6 +742,11 @@ theorem besselS_le_normalizer_besselU :
   · simpa using conj_mem_unitriangularSubgroup ((blockTriangularGroup R splitLevel).inv_mem hd) hu
   · simpa [mul_assoc] using conj_mem_unitriangularSubgroup hd hu
 
+/-- Conjugation by an element of the Bessel subgroup `S` maps `U` into itself. -/
+theorem conj_mem_besselU_of_mem_besselS {s u : unitaryGroupOf (splitGram ϱ T)}
+    (hs : s ∈ besselS ϱ T) (hu : u ∈ besselU ϱ T) : s * u * s⁻¹ ∈ besselU ϱ T :=
+  (Subgroup.mem_normalizer_iff.1 (besselS_le_normalizer_besselU hs) u).1 hu
+
 end Normalizer
 
 /-! ### The sum of the entries just above the diagonal of the frame block -/
@@ -782,11 +787,9 @@ theorem besselSimpleRootSum_mul {s u : unitaryGroupOf (splitGram ϱ T)} (hs : s 
     apply_besselFrame_of_mem_partialUnitriangularSubgroup_of_forall hv b.isLt (k := k)
   have h_tri {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ besselS ϱ T) :=
     blockUnitriangular_submatrix_of_apply_eq_one_apply _ besselFrame_injective (h_col hv)
-  have h_block := submatrix_mul_of_injective_right
-    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
-    ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) besselFrame
-    besselFrame besselFrame besselFrame_injective fun k b hk ↦ by_contra fun hk' ↦ hk <|
-      (h_col hu k b fun a h ↦ (hk' ⟨a, h⟩).elim).trans (one_apply_ne fun h ↦ hk' ⟨b, h.symm⟩)
+  have h_block := submatrix_mul_of_apply_eq_one_apply
+    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) _ besselFrame
+    besselFrame_injective (h_col hu)
   -- One step above the diagonal, the product of unitriangular matrices adds the entries.
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   simpa only [← h_block, submatrix_apply] using
@@ -867,8 +870,7 @@ theorem mem_besselCongruenceSubgroup_of_besselU_mul {𝒪 : Subring R} {g : Rˣ}
   -- `(u h)⁻¹ = (h⁻¹ u⁻¹ h) h⁻¹` has the same shape, since `H` normalises `U`; so every entry of
   -- `h` and of `h⁻¹` is an entry of `u h`, of `(u h)⁻¹` or of `1`.
   have hconj : h⁻¹ * u⁻¹ * h ∈ besselU ϱ T := by
-    simpa using (Subgroup.mem_normalizer_iff''.1
-      (besselS_le_normalizer_besselU (besselH_le_besselS hh)) u⁻¹).1 (inv_mem hu)
+    simpa using conj_mem_besselU_of_mem_besselS (besselH_le_besselS (inv_mem hh)) (inv_mem hu)
   have hinv : h⁻¹ * u⁻¹ * h * h⁻¹ = (u * h)⁻¹ := by group
   obtain ⟨h₁, h₂, h₃⟩ := mem_subringCongruenceSubgroup.1 (mem_besselCongruenceSubgroup.1 huh)
   rw [Subring.mem_matrix] at h₁ h₂ h₃
@@ -902,9 +904,8 @@ theorem mul_inv_mem_besselCongruenceSubgroup {𝒪 : Subring R} {g : Rˣ}
     h' * h⁻¹ ∈ besselCongruenceSubgroup ϱ T 𝒪 g := by
   have hd : h' * h⁻¹ ∈ besselH ϱ T := mul_mem hh' (inv_mem hh)
   -- `(u' h' y) (u h y)⁻¹ = v (h' h⁻¹)` with `v = u' (h' h⁻¹) u⁻¹ (h' h⁻¹)⁻¹ ∈ U`.
-  have hconj : h' * h⁻¹ * u⁻¹ * (h' * h⁻¹)⁻¹ ∈ besselU ϱ T := by
-    simpa using (Subgroup.mem_normalizer_iff.1
-      (besselS_le_normalizer_besselU (besselH_le_besselS hd)) u⁻¹).1 (inv_mem hu)
+  have hconj : h' * h⁻¹ * u⁻¹ * (h' * h⁻¹)⁻¹ ∈ besselU ϱ T :=
+    conj_mem_besselU_of_mem_besselS (besselH_le_besselS hd) (inv_mem hu)
   have h_eq : u' * (h' * h⁻¹ * u⁻¹ * (h' * h⁻¹)⁻¹) * (h' * h⁻¹) = u' * h' * y * (u * h * y)⁻¹ := by
     group
   exact mem_besselCongruenceSubgroup_of_besselU_mul (mul_mem hu' hconj) hd
@@ -931,8 +932,7 @@ theorem setOf_exists_mul_mem_besselCongruenceSubgroup_eq {𝒪 : Subring R} {g :
     -- With `k = h h₀⁻¹ ∈ H ∩ K_𝒪(g)`, the element `k u₀ k⁻¹ ∈ U` works, since
     -- `(k u₀ k⁻¹) h y = k (u₀ h₀ y)`.
     have hconj : h * h₀⁻¹ * u₀ * (h * h₀⁻¹)⁻¹ ∈ besselU ϱ T :=
-      (Subgroup.mem_normalizer_iff.1 (besselS_le_normalizer_besselU (besselH_le_besselS hk)) u₀).1
-        hu₀
+      conj_mem_besselU_of_mem_besselS (besselH_le_besselS hk) hu₀
     refine ⟨by simpa using mul_mem hk hh₀, _, hconj, ?_⟩
     have h_eq : h * h₀⁻¹ * u₀ * (h * h₀⁻¹)⁻¹ * h * y = h * h₀⁻¹ * (u₀ * h₀ * y) := by group
     exact h_eq ▸ mul_mem hk' hy
