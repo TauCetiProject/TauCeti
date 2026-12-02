@@ -122,7 +122,9 @@ theorem measureReal_sum_ge_le_of_ae_le {ι : Type*} {X : ι → Ω → ℝ} (h_i
   · simp
   rcases hv0.eq_or_lt with hv | hv
   · -- Zero variance: the sum vanishes almost surely, so the event is null.
-    have hzero := TauCeti.ae_sum_eq_zero_of_sum_integral_sq_eq_zero hX hv.symm
+    have hzero : ∀ᵐ ω ∂μ, ∑ i ∈ s, X i ω = 0 :=
+      ((TauCeti.sum_integral_sq_eq_zero_iff fun i hi ↦ (hX i hi).integrable_sq).1 hv.symm).mono
+        fun ω hω ↦ Finset.sum_eq_zero hω
     have hnull : μ.real {ω | ε ≤ ∑ i ∈ s, X i ω} = 0 := by
       rw [measureReal_eq_zero_iff]
       refine measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 hzero)
