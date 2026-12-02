@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.Order.Filter.Basic
+public import TauCeti.Algebra.Module.Submodule.Saturation
 public import TauCeti.LinearAlgebra.Pi.Map
 import Mathlib.Data.Finsupp.Indicator
 import Mathlib.LinearAlgebra.StdBasis
@@ -80,13 +80,13 @@ section Saturated
 variable {G B ι : Type*} [CommRing B] [IsCancelMulZero B] {ρ : G → B →+* B} {F : Filter G}
 
 /-- Assuming every `F`-invariant fraction `b / c` (`c ≠ 0`) of `B` satisfies `c ∣ b` (`hfrac`), if
-`W : Submodule B (ι →₀ B)` is saturated (`b • w ∈ W` with `b ≠ 0` implies `w ∈ W`) and `F`-stable
+`W : Submodule B (ι →₀ B)` is saturated (`W.saturation (nonZeroDivisors B) = W`) and `F`-stable
 under `Finsupp.mapRange (ρ g)`, then any submodule `W'` containing all `F`-fixed elements of `W`
 satisfies `W ≤ W'`. -/
 theorem le_of_fixed_mem_of_saturated
     (hfrac : ∀ ⦃b c : B⦄, c ≠ 0 → (∀ᶠ g in F, ρ g b * c = b * ρ g c) → c ∣ b)
     {W W' : Submodule B (ι →₀ B)}
-    (hsat : ∀ ⦃b : B⦄, b ≠ 0 → ∀ ⦃w : ι →₀ B⦄, b • w ∈ W → w ∈ W)
+    (hsat : W.saturation (nonZeroDivisors B) = W)
     (hstable : ∀ w ∈ W, ∀ᶠ g in F, Finsupp.mapRange (ρ g) (map_zero _) w ∈ W)
     (hfixed : ∀ w ∈ W, (∀ᶠ g in F, Finsupp.mapRange (ρ g) (map_zero _) w = w) → w ∈ W') :
     W ≤ W' := by
@@ -108,7 +108,9 @@ theorem le_of_fixed_mem_of_saturated
       simpa only [Finsupp.mapRange_apply] using
         hu.smul_eq_smul_of_support_subset hg Finsupp.support_mapRange k
   obtain ⟨a, hua, hasupp⟩ := exists_smul_eq_of_eventually_mapRange_eq hfrac u hk hratio
-  have haW : a ∈ W := hsat hk (hua.symm ▸ hu.mem)
+  have haW : a ∈ W :=
+    Submodule.saturation_eq_self_iff.mp hsat _ (mem_nonZeroDivisors_of_ne_zero hk) a
+      (hua.symm ▸ hu.mem)
   have hak : a k = 1 := mul_left_cancel₀ hk (by
     simpa only [Finsupp.smul_apply, smul_eq_mul, mul_one] using DFunLike.congr_fun hua k)
   have hafix : ∀ᶠ g in F, Finsupp.mapRange (ρ g) (map_zero _) a = a :=
@@ -160,7 +162,7 @@ theorem span_fixed_eq_top_of_saturated_range {W M : Type*}
     (hfrac : ∀ ⦃b c : B⦄, c ≠ 0 → (∀ᶠ g in F, ρ g b * c = b * ρ g c) → c ∣ b)
     (hM : span B {x : M | ∀ᶠ g in F, τ g x = x} = ⊤)
     (f : W →ₗ[B] M) (hf_inj : Function.Injective f)
-    (hf_sat : ∀ ⦃r : B⦄, r ≠ 0 → ∀ ⦃y : M⦄, r • y ∈ LinearMap.range f → y ∈ LinearMap.range f)
+    (hf_sat : (LinearMap.range f).saturation (nonZeroDivisors B) = LinearMap.range f)
     (hf_eq : ∀ x : W, ∀ᶠ g in F, f (σ g x) = τ g (f x)) :
     span B {x : W | ∀ᶠ g in F, σ g x = x} = ⊤ := by
   obtain ⟨s, b, hb⟩ := exists_basis_forall_eventually_apply_eq hfrac hM
@@ -180,12 +182,11 @@ theorem span_fixed_eq_top_of_saturated_range {W M : Type*}
     rintro _ ⟨w, rfl⟩ hwf
     refine ⟨w, subset_span ?_, rfl⟩
     exact ((hΘ_smul w).and hwf).mono fun g ⟨hg, hgf⟩ ↦ hΘ_inj (hg.trans hgf)
-  have hsat : ∀ ⦃r : B⦄, r ≠ 0 → ∀ ⦃y : s →₀ B⦄,
-      r • y ∈ LinearMap.range Θ → y ∈ LinearMap.range Θ := by
-    rintro r hr y ⟨w, hw⟩
-    obtain ⟨u, hu⟩ := hf_sat hr
-      ⟨w, b.repr.injective (by rw [map_smul, b.repr.apply_symm_apply, ← hw, hΘ])⟩
-    exact ⟨u, by rw [hΘ, hu, b.repr.apply_symm_apply]⟩
+  have hrange : LinearMap.range Θ = (LinearMap.range f).comap b.repr.symm.toLinearMap := by
+    ext y
+    exact exists_congr fun _ ↦ b.repr.eq_symm_apply.symm
+  have hsat : (LinearMap.range Θ).saturation (nonZeroDivisors B) = LinearMap.range Θ := by
+    rw [hrange, ← Submodule.comap_saturation, hf_sat]
   refine top_unique ((Submodule.map_le_map_iff_of_injective hΘ_inj ⊤ _).mp ?_)
   rw [Submodule.map_top]
   exact le_of_fixed_mem_of_saturated hfrac hsat hstable hfixed
@@ -207,7 +208,9 @@ theorem span_fixed_eq_top_of_retraction {W κ : Type*} [Finite κ]
   span_fixed_eq_top_of_saturated_range
     (τ := fun g ↦ LinearMap.piMapₛₗ fun i ↦ τ i g)
     hfrac (span_fixed_eq_top_pi hM) (LinearMap.pi Φ) hΨ.injective
-    (fun _ hr _ hy ↦ hΨ.mem_range_of_smul_mem_range (smul_right_injective _ hr) hy)
+    (Submodule.saturation_eq_self_iff.mpr fun _ hr _ hy ↦
+      hΨ.mem_range_of_smul_mem_range
+        (IsTorsionFree.isSMulRegular (isRegular_iff_mem_nonZeroDivisors.mpr hr)) hy)
     (fun x ↦ (Filter.eventually_all.mpr fun i ↦ hΦ i x).mono fun _ hg ↦
       funext fun i ↦ by simpa [LinearMap.piMapₛₗ_apply] using hg i)
 
