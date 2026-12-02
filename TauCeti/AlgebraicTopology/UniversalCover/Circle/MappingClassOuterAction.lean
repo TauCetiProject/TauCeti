@@ -61,8 +61,9 @@ theorem mappingClassOuterActionMulEquiv_apply (a : MappingClassGroupFull Circle)
 /-- **The outer action of ambient mapping classes of the circle is bijective.** -/
 theorem ambientMappingClassOuterAction_bijective :
     Function.Bijective
-      (ambientMappingClassOuterAction x : AmbientMappingClassGroup Circle →* _) :=
-  (mappingClassOuterAction_bijective x).comp
+      (ambientMappingClassOuterAction x : AmbientMappingClassGroup Circle →* _) := by
+  rw [ambientMappingClassOuterAction_eq_comp, MonoidHom.coe_comp]
+  exact (mappingClassOuterAction_bijective x).comp
     (AmbientMappingClassGroup.toMappingClassGroupFull_bijective Circle (EuclideanSpace ℝ (Fin 1)))
 
 /-- **`Ψ_x : Mod^±(S¹) ≃* Out(π₁(S¹, x))`**, the outer action of ambient mapping classes. -/
