@@ -66,7 +66,7 @@ generally neither has `mod R` for a domain `R` that is not a field
 (`FGModuleCat.subsingleton_of_injective`): an injective object `I` is divisible, so for a nonzero
 nonunit `p` Nakayama's lemma applied to `I = p I` gives a nonzero `r` killing `I`, and every
 element of `I` is a multiple of `r`. Over a principal ideal domain, every indecomposable projective
-object of `mod R` is isomorphic to `R` (`FGModuleCat.nonempty_retract_of_projective`), being free.
+object of `mod R` is isomorphic to `R` (`FGModuleCat.nonempty_iso_of_projective`), being free.
 So every
 indecomposable projective and every indecomposable injective object of `mod ℤ` is a direct summand
 of `ℤ`, which is not a generator-cogenerator.
@@ -93,8 +93,10 @@ of `ℤ`, which is not a generator-cogenerator.
   `mod k` is an additive generator.
 * `FGModuleCat.subsingleton_of_injective`: over a domain that is not a field, such as `ℤ`, every
   injective object of `mod R` is zero.
-* `FGModuleCat.nonempty_retract_of_projective`: over a principal ideal domain, an indecomposable
-  projective object of `mod R` is a retract of `R`.
+* `FGModuleCat.exists_smul_eq_of_injective`: an injective object of `mod R` is divisible by every
+  non-zero-divisor.
+* `FGModuleCat.nonempty_iso_of_projective`: over a principal ideal domain, an indecomposable
+  projective object of `mod R` is isomorphic to `R`.
 
 ## References
 
@@ -230,6 +232,22 @@ theorem _root_.FGModuleCat.isAdditiveGenerator_of_nontrivial {k : Type u} [Divis
     have := FGModuleCat.projective k X
     FGModuleCat.additiveClosure_of_isGenerator_of_projective M X
 
+/-- **An injective object of `mod R` is divisible by every non-zero-divisor** of a commutative
+ring `R`. -/
+theorem _root_.FGModuleCat.exists_smul_eq_of_injective {R : Type u} [CommRing R]
+    (I : FGModuleCat.{u} R) [Injective I] {n : R} (hn : n ∈ nonZeroDivisors R) (x : I) :
+    ∃ y : I, n • y = x := by
+  -- Extend `1 ↦ x` along the monomorphism `n : R ⟶ R` and evaluate at `1`.
+  let m : FGModuleCat.of R R ⟶ FGModuleCat.of R R := FGModuleCat.ofHom (LinearMap.lsmul R R n)
+  have : Mono m := (ObjectProperty.ι _).mono_of_mono_map ((ModuleCat.mono_iff_injective _).2
+    fun a b h ↦ (mul_cancel_left_mem_nonZeroDivisors hn).1 h)
+  let g : FGModuleCat.of R R ⟶ I := FGModuleCat.ofHom (LinearMap.toSpanSingleton R I x)
+  refine ⟨(Injective.factorThru g m).hom.hom 1, ?_⟩
+  -- `n • 1` is `m 1`, by the definition of `m` as `FGModuleCat.ofHom (LinearMap.lsmul R R n)`.
+  rw [← LinearMap.map_smul]
+  exact congr(($(Injective.comp_factorThru g m)).hom.hom 1).trans
+    (LinearMap.toSpanSingleton_apply_one R I x)
+
 section Domain
 
 variable {R : Type u} [CommRing R] [IsDomain R]
@@ -238,16 +256,8 @@ variable {R : Type u} [CommRing R] [IsDomain R]
 `ℤ`. -/
 theorem _root_.FGModuleCat.subsingleton_of_injective (hR : ¬ IsField R) (I : FGModuleCat.{u} R)
     [Injective I] : Subsingleton I := by
-  -- `I` is divisible: extend `1 ↦ x` along the monomorphism `n : R ⟶ R` and evaluate at `1`.
-  have hdiv (n : R) (hn : n ≠ 0) (x : I) : ∃ y : I, n • y = x := by
-    let m : FGModuleCat.of R R ⟶ FGModuleCat.of R R := FGModuleCat.ofHom (LinearMap.lsmul R R n)
-    have : Mono m := (ObjectProperty.ι _).mono_of_mono_map ((ModuleCat.mono_iff_injective _).2
-      fun a b h ↦ mul_left_cancel₀ (M₀ := R) hn h)
-    let g : FGModuleCat.of R R ⟶ I := FGModuleCat.ofHom (LinearMap.toSpanSingleton R I x)
-    refine ⟨(Injective.factorThru g m).hom.hom 1, ?_⟩
-    rw [← LinearMap.map_smul]
-    exact congr(($(Injective.comp_factorThru g m)).hom.hom 1).trans
-      (LinearMap.toSpanSingleton_apply_one R I x)
+  have hdiv (n : R) (hn : n ≠ 0) (x : I) : ∃ y : I, n • y = x :=
+    FGModuleCat.exists_smul_eq_of_injective I (mem_nonZeroDivisors_of_ne_zero hn) x
   obtain ⟨p, hp₀, hpu⟩ : ∃ p : R, p ≠ 0 ∧ ¬ IsUnit p := by
     by_contra! h
     exact hR ⟨exists_pair_ne R, mul_comm, fun hp ↦ (h _ hp).exists_right_inv⟩
@@ -272,10 +282,10 @@ section PrincipalIdealRing
 
 variable {R : Type u} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
 
-/-- **An indecomposable projective object of `mod R` is a retract of `R`** when `R` is a principal
+/-- **An indecomposable projective object of `mod R` is isomorphic to `R`** when `R` is a principal
 ideal domain. -/
-theorem _root_.FGModuleCat.nonempty_retract_of_projective (P : FGModuleCat.{u} R) [Projective P]
-    (hP : Indecomposable P) : Nonempty (Retract P (FGModuleCat.of R R)) := by
+theorem _root_.FGModuleCat.nonempty_iso_of_projective (P : FGModuleCat.{u} R) [Projective P]
+    (hP : Indecomposable P) : Nonempty (P ≅ FGModuleCat.of R R) := by
   -- `P` is projective, hence flat and torsion-free, and therefore free.
   have := FGModuleCat.moduleProjective_of_projective P
   let b := Module.Free.chooseBasis R P
@@ -295,7 +305,7 @@ theorem _root_.FGModuleCat.nonempty_retract_of_projective (P : FGModuleCat.{u} R
   have := isIso_of_isIso_comp
     (fun (h : 𝟙 (FGModuleCat.of R R) = 0) ↦ one_ne_zero congr(($h).hom.hom (1 : R)))
     (fun _ he ↦ idempotent_eq_zero_or_id_of_indecomposable hP he) j ρ this
-  exact ⟨Retract.ofIso (asIso j).symm⟩
+  exact ⟨(asIso j).symm⟩
 
 end PrincipalIdealRing
 

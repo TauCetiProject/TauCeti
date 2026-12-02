@@ -20,7 +20,7 @@ This file checks the statements of the Morita-Tachikawa correspondence on small 
 * The Artin hypothesis of the description of generator-cogenerators through indecomposable
   objects (`TauCeti.isGeneratorCogenerator_iff_forall_indecomposable`) is needed. In `mod ℤ` every
   indecomposable projective object is isomorphic to `ℤ`
-  (`FGModuleCat.nonempty_retract_of_projective`), and there is no nonzero injective object
+  (`FGModuleCat.nonempty_iso_of_projective`), and there is no nonzero injective object
   (`FGModuleCat.subsingleton_of_injective`, for domains that are not fields). But `ℤ` is not a
   cogenerator of `mod ℤ`.
 * The pairs `(k, k)` and `(k, k²)` are different classes for the correspondence, although both
@@ -67,8 +67,8 @@ example : (∀ P : FGModuleCat.{0} ℤ, Projective P → Indecomposable P.obj �
     (∀ I : FGModuleCat.{0} ℤ, Injective I → Indecomposable I.obj →
       Nonempty (Retract I (FGModuleCat.of ℤ ℤ))) ∧
     ¬ IsGeneratorCogenerator (FGModuleCat.of ℤ ℤ) := by
-  refine ⟨fun P _ hP ↦ FGModuleCat.nonempty_retract_of_projective P
-    ((FGModuleCat.indecomposable_obj_iff P).1 hP), fun I _ hI ↦ ?_,
+  refine ⟨fun P _ hP ↦ (FGModuleCat.nonempty_iso_of_projective P
+    ((FGModuleCat.indecomposable_obj_iff P).1 hP)).map Retract.ofIso, fun I _ hI ↦ ?_,
     fun h ↦ FGModuleCat.not_isCoseparator_int h.isCoseparator⟩
   have := FGModuleCat.subsingleton_of_injective Int.not_isField I
   exact absurd (FGModuleCat.isZero_iff_subsingleton.2 this)
@@ -116,6 +116,8 @@ example : ∃ e : FGModuleCat.{u} k ≌ FGModuleCat.{u} (Matrix (Fin 2) (Fin 2) 
   let m := moritaEquivalenceMatrix k k (0 : Fin 2)
   have := m.linear
   let e := m.eqv.finiteModulesEquivalence
+  -- `ModuleCat.toMatrixModCat` sends `M` to the column module `ι → M` by definition, so the
+  -- underlying module of the image of `k` is `k²` by `rfl`.
   refine ⟨e, inferInstance, (m.eqv.finiteModulesEquivalence_functor_obj_obj _).trans rfl,
     (FGModuleCat.isAdditiveGenerator_of_nontrivial _).isGeneratorCogenerator.of_equivalence e,
     ⟨?_⟩⟩
