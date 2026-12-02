@@ -102,12 +102,8 @@ theorem exists_coe_eq_exp_mul_cos_inner (hT : (0 : ℝ) < T) (hα : α ≤ 1) (�
     rw [heatCauchyPotential_cos_inner ξ (sub_nonneg.2 hp), ← mul_assoc, ← exp_add]
     ring_nf
   -- `v` solves the forward heat equation `∂ₜv = Δv` at every point of the closed slab.
-  have hv : ∀ q, timeDerivL v q = traceL (spatialSecondFDerivL v q) := fun q ↦ by
-    have h := congrArg (· q) (show (heatInitialDataL hα hT v).1 = 0 by
-      ext p
-      rw [heatInitialDataL_fst_apply, timeDerivL_heatCauchyPotentialL_eq_laplacian, sub_self,
-        HolderSpace.zero_apply])
-    simpa [heatInitialDataL_eq_initialDataL, sub_eq_zero] using h
+  have hv : ∀ q, timeDerivL v q = traceL (spatialSecondFDerivL v q) :=
+    timeDerivL_heatCauchyPotentialL_eq_traceL g
   refine ⟨u, hu, ?_, fun x ↦ ?_⟩
   · ext p
     simp [u, hv]
