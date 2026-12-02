@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ConleyZehnder
 public import TauCeti.Geometry.Symplectic.Lagrangian.HalfTurn
+import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry.ApplyEq
 import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder.Lagrangian
 import TauCeti.Topology.UnitInterval.Contractible
 
@@ -88,22 +90,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M]
   {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-
-/-! ### The half-turn path -/
-
-section HalfTurn
-
-variable {u : F} (hu : ‖u‖ = 1)
-
-omit [FiniteDimensional ℝ F] in
-/-- The half-turn maps `0 × F` into itself. -/
-private theorem stdRotation_pi_mem_prod_bot_top (v : F × F)
-    (hv : v ∈ (⊥ : Submodule ℝ F).prod ⊤) :
-    stdRotation hu Real.pi v ∈ (⊥ : Submodule ℝ F).prod ⊤ := by
-  rw [Submodule.mem_prod] at hv ⊢
-  simp [(Submodule.mem_bot ℝ).1 hv.1]
-
-end HalfTurn
 
 /-! ### Comparison of twisted vertical frames -/
 
@@ -187,14 +173,11 @@ private theorem frameConleyZehnderIndex_twisted_eq {F' : Type*} [NormedAddCommGr
       SmoothTwoForm.frameConleyZehnderIndex stdSymplecticForm
         (hχ'.trans_of_continuous (continuous_stdRotation_pi_mul hu')
           fun _ ↦ stdSymplecticForm_stdRotation hu' _) hΦ hΦσ := by
-  -- A linear isometry `e : F ≃ F'` with `e u = u'`: any isometry, followed by a reflection.
+  -- A linear isometry `e : F ≃ F'` with `e u = u'`.
   have hFF' : finrank ℝ F = finrank ℝ F' :=
     (finrank_eq_of_continuousLinearEquiv (χ 0)).trans
       (finrank_eq_of_continuousLinearEquiv (χ' 0)).symm
-  let e₁ : F ≃ₗᵢ[ℝ] F' :=
-    (stdOrthonormalBasis ℝ F).equiv (stdOrthonormalBasis ℝ F') (finCongr hFF')
-  let e : F ≃ₗᵢ[ℝ] F' := e₁.trans (ℝ ∙ (e₁ u - u'))ᗮ.reflection
-  have he : e u = u' := Submodule.reflection_sub (by rw [e₁.norm_map, hu, hu'])
+  obtain ⟨e, he⟩ := TauCeti.exists_linearIsometryEquiv_apply_eq hFF' (hu.trans hu'.symm)
   -- `e × e` is a linear symplectomorphism carrying `0 × F` onto `0 × F'`.
   let Λ : (F × F) ≃L[ℝ] (F' × F') :=
     e.toContinuousLinearEquiv.prodCongr e.toContinuousLinearEquiv
@@ -229,7 +212,20 @@ private theorem frameConleyZehnderIndex_twisted_eq {F' : Type*} [NormedAddCommGr
       congr 1
       exact (stdRotation_map_apply hu hu' e he _ v).symm
   -- The two indices differ only in the frame, and the frames agree by `hframe`.
-  congr 1
+  simp only [hframe]
+
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
+/-- **The correction of a frame twisted by the half-turn is periodic**: the frame
+`t ↦ χ(t) ∘ stdRotation u (π t)` takes the same value at both ends when
+`χ 1 = χ 0 ∘ stdRotation u π`. -/
+private theorem stdRotation_pi_mul_trans_apply_zero {u : F} (hu : ‖u‖ = 1)
+    {χ : ∀ t, (F × F) ≃L[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)}
+    (hχT : ∀ v, χ 1 v = χ 0 (stdRotation hu Real.pi v)) (v : F × F) :
+    ((stdRotation hu (Real.pi * ((0 : unitInterval) : ℝ))).trans (χ 0)) v =
+      ((stdRotation hu (Real.pi * ((1 : unitInterval) : ℝ))).trans (χ 1)) v := by
+  simp only [ContinuousLinearEquiv.trans_apply, Set.Icc.coe_zero, Set.Icc.coe_one, mul_zero,
+    mul_one, stdRotation_zero, ContinuousLinearEquiv.refl_apply, hχT,
+    stdRotation_pi_apply_stdRotation_pi_apply]
 
 end Comparison
 
@@ -266,36 +262,45 @@ private theorem finrank_pos_of_orientationCharacter_ne_one (hι : Fintype.card �
   rw [ContinuousLinearMap.det, LinearMap.det_eq_one_of_finrank_eq_zero (by simp [F₀, h0])]
   exact one_pos
 
-/-- Twisted vertical frames with model `ℝⁿ × ℝⁿ`, for a unit vector `u` of `ℝⁿ`, along a loop whose
-projection reverses the orientations of `TM`: the frames in which the grading is read. -/
+/-- The unit vector `(1, 0, …, 0)` of `ℝⁿ`, for `n = dim M` positive: the unit vector of the
+twisted vertical frames in which the grading is read. -/
+private def stdUnit (hn : 0 < finrank ℝ E) : EuclideanSpace ℝ (Fin (finrank ℝ E)) :=
+  EuclideanSpace.single ⟨0, hn⟩ 1
+
+omit [FiniteDimensional ℝ E] in
+private theorem norm_stdUnit (hn : 0 < finrank ℝ E) : ‖stdUnit hn‖ = 1 := by
+  simp [stdUnit]
+
+/-- Twisted vertical frames with model `ℝⁿ × ℝⁿ`, for the unit vector `(1, 0, …, 0)` of `ℝⁿ`, along
+a loop whose projection reverses the orientations of `TM`: the frames in which the grading is
+read. -/
 private theorem exists_twisted_frame_std (hι : Fintype.card ι = finrank ℝ E)
     (hγ : Continuous γ) (hγ₀₁ : γ 0 = γ 1)
     (hw : VectorBundleOrientationCover.orientationCharacter E (TangentSpace I) hι (γ 0).proj
       (FundamentalGroup.fromPath (.mk ⟨⟨fun t ↦ (γ t).proj,
         (FiberBundle.continuous_proj (E →L[ℝ] ℝ) _).comp hγ⟩, rfl,
         congrArg TotalSpace.proj hγ₀₁.symm⟩)) ≠ 1) :
-    ∃ u : EuclideanSpace ℝ (Fin (finrank ℝ E)), ∃ hu : ‖u‖ = 1,
-      ∃ χ : ∀ t, (EuclideanSpace ℝ (Fin (finrank ℝ E)) × EuclideanSpace ℝ (Fin (finrank ℝ E))) ≃L[ℝ]
-          TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t),
-        SmoothTwoForm.IsSymplecticFrame (symplecticForm I M) stdSymplecticForm γ χ ∧
-          (∀ v, χ 1 v = χ 0 (stdRotation hu Real.pi v)) ∧
-          ∀ t, ((⊥ : Submodule ℝ (EuclideanSpace ℝ (Fin (finrank ℝ E)))).prod ⊤).map
-            (χ t : EuclideanSpace ℝ (Fin (finrank ℝ E)) × EuclideanSpace ℝ (Fin (finrank ℝ E)) →ₗ[ℝ]
-              TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)) =
-            (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M)
-              (γ t)).ker := by
-  let u := EuclideanSpace.single
-    (⟨0, finrank_pos_of_orientationCharacter_ne_one hι hγ hγ₀₁ hw⟩ : Fin (finrank ℝ E)) (1 : ℝ)
-  have hu : ‖u‖ = 1 := by simp [u]
-  -- The half-turn acts on `(ℝⁿ × ℝⁿ) ⧸ (0 × ℝⁿ)` with negative determinant.
-  have h := exists_isSymplecticFrame_monodromy_map_eq_ker_mfderiv_proj_iff hι hγ hγ₀₁ (by simp)
-    (T := stdRotation hu Real.pi)
-    (SymplecticForm.isSymplectomorphism_iff.2 (stdSymplecticForm_stdRotation hu Real.pi))
-    (fun b ↦ by simp)
-  rw [det_fst_comp_stdRotation_pi_comp_inl, iff_false_intro (by norm_num : ¬ (0 : ℝ) < -1),
-    iff_false] at h
-  obtain ⟨χ, hχ, hχT, hχL⟩ := h.2 hw
-  exact ⟨u, hu, χ, hχ, hχT, hχL⟩
+    ∃ χ : ∀ t, (EuclideanSpace ℝ (Fin (finrank ℝ E)) × EuclideanSpace ℝ (Fin (finrank ℝ E))) ≃L[ℝ]
+        TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t),
+      SmoothTwoForm.IsSymplecticFrame (symplecticForm I M) stdSymplecticForm γ χ ∧
+        (∀ v, χ 1 v = χ 0 (stdRotation (norm_stdUnit
+          (finrank_pos_of_orientationCharacter_ne_one hι hγ hγ₀₁ hw)) Real.pi v)) ∧
+        ∀ t, ((⊥ : Submodule ℝ (EuclideanSpace ℝ (Fin (finrank ℝ E)))).prod ⊤).map
+          (χ t : EuclideanSpace ℝ (Fin (finrank ℝ E)) × EuclideanSpace ℝ (Fin (finrank ℝ E)) →ₗ[ℝ]
+            TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)) =
+          (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M)
+            (γ t)).ker := by
+  have hn := finrank_pos_of_orientationCharacter_ne_one hι hγ hγ₀₁ hw
+  have hu0 : stdUnit hn ≠ 0 := norm_ne_zero_iff.1 (by rw [norm_stdUnit]; exact one_ne_zero)
+  -- The half-turn is the reflection `R` in `u^⊥` on both factors, of determinant `-1`.
+  have hR : LinearMap.det ((ℝ ∙ stdUnit hn)ᗮ.reflection.toLinearEquiv :
+      EuclideanSpace ℝ (Fin (finrank ℝ E)) →ₗ[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ E))) < 0 := by
+    rw [Submodule.det_reflection,
+      Submodule.orthogonal_orthogonal, finrank_span_singleton hu0, pow_one]
+    exact neg_one_lt_zero
+  obtain ⟨χ, hχ, hχT, hχL⟩ :=
+    (exists_isSymplecticFrame_twisted_iff_orientationCharacter_ne_one hι hγ hγ₀₁ (by simp) hR).2 hw
+  exact ⟨χ, hχ, fun v ↦ by rw [hχT, stdRotation_pi_apply], hχL⟩
 
 /-- **The Conley–Zehnder index in twisted vertical frames.** Let `γ` be a continuous loop in `T*M`
 along whose projection `π ∘ γ` the orientation character of `TM` is not `1`, and let `Φ` be a
@@ -316,11 +321,10 @@ def twistedVerticalConleyZehnderIndex (hι : Fintype.card ι = finrank ℝ E) (h
       (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (CotangentBundle I M)))
     (hΦσ : ∀ t u v, (symplecticForm I M).eval₂ (γ t) (Φ t u) (Φ t v) =
       (symplecticForm I M).eval₂ (γ 0) u v) : ℝ :=
-  have h := exists_twisted_frame_std hι hγ hγ₀₁ hw
+  have hu := norm_stdUnit (finrank_pos_of_orientationCharacter_ne_one hι hγ hγ₀₁ hw)
   SmoothTwoForm.frameConleyZehnderIndex stdSymplecticForm
-    (h.choose_spec.choose_spec.choose_spec.1.trans_of_continuous
-      (continuous_stdRotation_pi_mul h.choose_spec.choose)
-      fun _ ↦ stdSymplecticForm_stdRotation _ _) hΦ hΦσ
+    ((exists_twisted_frame_std hι hγ hγ₀₁ hw).choose_spec.1.trans_of_continuous
+      (continuous_stdRotation_pi_mul hu) fun _ ↦ stdSymplecticForm_stdRotation hu _) hΦ hΦσ
 
 /-- **The Conley–Zehnder index in any twisted vertical frame.** Let `u` be a unit vector of a real
 inner product space `F`, and `χ` a symplectic frame along the loop `γ`, with model
@@ -350,8 +354,7 @@ theorem twistedVerticalConleyZehnderIndex_eq (hι : Fintype.card ι = finrank �
       SmoothTwoForm.frameConleyZehnderIndex stdSymplecticForm
         (hχ.trans_of_continuous (continuous_stdRotation_pi_mul hu)
           fun _ ↦ stdSymplecticForm_stdRotation hu _) hΦ hΦσ := by
-  obtain ⟨hχ₀, hχ₀T, hχ₀L⟩ :=
-    (exists_twisted_frame_std hι hγ hγ₀₁ hw).choose_spec.choose_spec.choose_spec
+  obtain ⟨hχ₀, hχ₀T, hχ₀L⟩ := (exists_twisted_frame_std hι hγ hγ₀₁ hw).choose_spec
   exact frameConleyZehnderIndex_twisted_eq _ hu hχ₀ hχ hχ₀T hχT hχ₀L hχL hΦ hΦσ
 
 /-- **The index in twisted vertical frames of a nondegenerate orbit is an integer.** Let `Φ` start
@@ -374,21 +377,11 @@ theorem exists_int_twistedVerticalConleyZehnderIndex_eq_and_negOnePow_eq
     (hPdet : LinearMap.det (1 - P) ≠ 0) :
     ∃ k : ℤ, twistedVerticalConleyZehnderIndex hι hγ hγ₀₁ hw hΦ hΦσ = k ∧
       (((finrank ℝ E : ℤ) - k).negOnePow : ℤ) = SignType.sign (LinearMap.det (1 - P)) := by
-  obtain ⟨hχ, hχT, -⟩ :=
-    (exists_twisted_frame_std hι hγ hγ₀₁ hw).choose_spec.choose_spec.choose_spec
-  -- The corrected frame `χ ∘ B` is periodic.
-  have hper (v : _) : ((stdRotation (exists_twisted_frame_std hι hγ hγ₀₁ hw).choose_spec.choose
-      (Real.pi * ((0 : unitInterval) : ℝ))).trans
-        ((exists_twisted_frame_std hι hγ hγ₀₁ hw).choose_spec.choose_spec.choose 0)) v =
-      ((stdRotation (exists_twisted_frame_std hι hγ hγ₀₁ hw).choose_spec.choose
-        (Real.pi * ((1 : unitInterval) : ℝ))).trans
-          ((exists_twisted_frame_std hι hγ hγ₀₁ hw).choose_spec.choose_spec.choose 1)) v := by
-    simp only [ContinuousLinearEquiv.trans_apply, Set.Icc.coe_zero, Set.Icc.coe_one, mul_zero,
-      mul_one, stdRotation_zero, ContinuousLinearEquiv.refl_apply, hχT,
-      stdRotation_pi_apply_stdRotation_pi_apply]
+  obtain ⟨hχ, hχT, -⟩ := (exists_twisted_frame_std hι hγ hγ₀₁ hw).choose_spec
   obtain ⟨k, hk, hpar⟩ := SmoothTwoForm.exists_int_frameConleyZehnderIndex_eq_and_negOnePow_eq
     (hχ.trans_of_continuous (continuous_stdRotation_pi_mul _)
-      fun _ ↦ stdSymplecticForm_stdRotation _ _) hper hΦ hΦσ hΦ₀ hP hPdet
+      fun _ ↦ stdSymplecticForm_stdRotation _ _) (stdRotation_pi_mul_trans_apply_zero _ hχT) hΦ hΦσ
+    hΦ₀ hP hPdet
   refine ⟨k, hk, ?_⟩
   rw [← hpar, Module.finrank_prod, ContinuousLinearMap.dual_finrank_eq, ← two_mul,
     Nat.mul_div_cancel_left _ two_pos]

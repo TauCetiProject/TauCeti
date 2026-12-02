@@ -149,9 +149,7 @@ theorem maslovIndex_eq_zero_of_mul_eq_mul (hL : ω.IsLagrangian L) {T : V →L[�
   have key := ω.maslovIndex_congr _ _ (ω.apply_path_mul_apply hbLω
     (ω.apply_path_trans_apply hh hh)) hconj
   rw [ω.maslovIndex_mul bL (h.trans h) hbLω (ω.apply_path_trans_apply hh hh),
-    ω.maslovIndex_trans h h hh hh,
-    show ω.maslovIndex (gL.mul bL) _ = ω.maslovIndex gL hgLω + ω.maslovIndex bL hbLω from
-      ω.maslovIndex_mul gL bL hgLω hbLω, hgL0] at key
+    ω.maslovIndex_trans h h hh hh, ω.maslovIndex_mul gL bL hgLω hbLω, hgL0] at key
   omega
 
 end TauCeti.SymplecticForm

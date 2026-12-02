@@ -9,7 +9,6 @@ public import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Geometry.Symplectic.StandardCompatible
-import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 
 /-!
 # Rotations of `(F × F, ω_std)` in the complex line of a unit vector
@@ -23,18 +22,18 @@ complex line spanned by `(u, 0)` and `(0, u)`, fixing its orthogonal complement,
 
 (`TauCeti.stdRotation`). It is a linear symplectomorphism of `(F × F, ω_std)`
 (`TauCeti.stdSymplecticForm_stdRotation`), the rotations by `θ` and `θ'` compose to the rotation by
-`θ + θ'` (`TauCeti.stdRotation_add_apply`), and they depend continuously on the angle
+`θ + θ'` (`TauCeti.stdRotation_stdRotation`), and they depend continuously on the angle
 (`TauCeti.continuous_stdRotation`).
 
 The **half-turn** `θ = π` is the reflection `R` of `F` in the hyperplane orthogonal to `u`, acting
 on both factors: `(a, b) ↦ (R a, R b)` (`TauCeti.stdRotation_pi_apply`). So
 `t ↦ stdRotation u (π t)` is a path of linear symplectomorphisms from the identity to `R × R`.
 The half-turn is an involution (`TauCeti.stdRotation_pi_apply_stdRotation_pi_apply`). It
-preserves the coordinate Lagrangian `0 × F` and acts on the quotient `(F × F) ⧸ (0 × F) ≅ F` by
-`R`, of determinant `-1` (`TauCeti.det_fst_comp_stdRotation_pi_comp_inl`), so no such path stays
-inside the stabilizer of `0 × F`. In a cotangent bundle, the vertical frames along a loop
-reversing the orientations of the base can be chosen with monodromy `R × R`, and correcting them by
-the half-turn makes them periodic.
+preserves the coordinate Lagrangian `0 × F` (`TauCeti.stdRotation_pi_mem_prod_bot_top`) and acts
+on the quotient `(F × F) ⧸ (0 × F) ≅ F` by `R`, of determinant `-1` (`Submodule.det_reflection`),
+so no such path stays inside the stabilizer of `0 × F`. In a cotangent bundle, the vertical frames
+along a loop reversing the orientations of the base can be chosen with monodromy `R × R`, and
+correcting them by the half-turn makes them periodic.
 
 Linear isometries `e : F ≃ F'` intertwine the rotations in the lines of `u` and `e u`
 (`TauCeti.stdRotation_map_apply`).
@@ -46,11 +45,10 @@ Linear isometries `e : F ≃ F'` intertwine the rotations in the lines of `u` an
 ## Main results
 
 * `TauCeti.stdSymplecticForm_stdRotation`: the rotations are symplectic.
-* `TauCeti.stdRotation_add_apply`, `TauCeti.stdRotation_zero`, `TauCeti.stdRotation_symm`: they
+* `TauCeti.stdRotation_stdRotation`, `TauCeti.stdRotation_zero`, `TauCeti.stdRotation_symm`: they
   form a one-parameter group.
 * `TauCeti.stdRotation_pi_apply`: the half-turn is the reflection in `u^⊥` on both factors, and
-  `TauCeti.det_fst_comp_stdRotation_pi_comp_inl`: it acts on `(F × F) ⧸ (0 × F)` with determinant
-  `-1`.
+  `TauCeti.stdRotation_pi_mem_prod_bot_top`: it maps `0 × F` into itself.
 * `TauCeti.continuous_stdRotation`: they depend continuously on the angle, and
   `TauCeti.continuous_stdRotation_pi_mul`: the half-turn path is continuous.
 -/
@@ -59,7 +57,7 @@ public section
 
 noncomputable section
 
-open Real Module
+open Real
 open scoped InnerProductSpace
 
 namespace TauCeti
@@ -116,7 +114,7 @@ theorem stdRotation_apply (θ : ℝ) (v : F × F) :
   stdRotationCLM_apply u θ v
 
 /-- The rotations by `θ'` and `θ` compose to the rotation by `θ' + θ`. -/
-theorem stdRotation_add_apply (θ' θ : ℝ) (v : F × F) :
+theorem stdRotation_stdRotation (θ' θ : ℝ) (v : F × F) :
     stdRotation hu θ' (stdRotation hu θ v) = stdRotation hu (θ' + θ) v :=
   stdRotationCLM_apply_stdRotationCLM_apply hu θ' θ v
 
@@ -128,7 +126,7 @@ theorem stdRotation_zero : stdRotation hu 0 = ContinuousLinearEquiv.refl ℝ (F 
 /-- The inverse of the rotation by `θ` is the rotation by `-θ`. -/
 theorem stdRotation_symm (θ : ℝ) : (stdRotation hu θ).symm = stdRotation hu (-θ) :=
   ContinuousLinearEquiv.ext <| funext fun v ↦ (stdRotation hu θ).symm_apply_eq.2 <| by
-    rw [stdRotation_add_apply, add_neg_cancel, stdRotation_zero,
+    rw [stdRotation_stdRotation, add_neg_cancel, stdRotation_zero,
       ContinuousLinearEquiv.refl_apply]
 
 /-- **The rotations are symplectic**: they preserve the standard symplectic form of `F × F`. -/
@@ -168,22 +166,14 @@ theorem stdRotation_pi_apply (v : F × F) :
 /-- The half-turn is an involution. -/
 theorem stdRotation_pi_apply_stdRotation_pi_apply (v : F × F) :
     stdRotation hu π (stdRotation hu π v) = v := by
-  rw [stdRotation_add_apply]
+  rw [stdRotation_stdRotation]
   simp
 
-/-- **The half-turn acts on `(F × F) ⧸ (0 × F) ≅ F` with determinant `-1`**: it maps `0 × F` into
-itself, and its action `a ↦ (stdRotation u π (a, 0)).1` on the quotient is the reflection in
-`u^⊥`. -/
-theorem det_fst_comp_stdRotation_pi_comp_inl [FiniteDimensional ℝ F] :
-    ((ContinuousLinearMap.fst ℝ F F).comp
-      ((stdRotation hu π : F × F →L[ℝ] F × F).comp (ContinuousLinearMap.inl ℝ F F))).det = -1 := by
-  have hu0 : u ≠ 0 := norm_ne_zero_iff.1 (by rw [hu]; exact one_ne_zero)
-  have h : (((ContinuousLinearMap.fst ℝ F F).comp
-      ((stdRotation hu π : F × F →L[ℝ] F × F).comp (ContinuousLinearMap.inl ℝ F F)) :
-        F →L[ℝ] F) : F →ₗ[ℝ] F) = (ℝ ∙ u)ᗮ.reflection.toLinearMap :=
-    LinearMap.ext fun a ↦ congrArg Prod.fst (stdRotation_pi_apply hu (a, 0))
-  rw [ContinuousLinearMap.det, h, Submodule.det_reflection, Submodule.orthogonal_orthogonal,
-    finrank_span_singleton hu0, pow_one]
+/-- **The half-turn preserves the coordinate Lagrangian `0 × F`**: it maps `0 × F` into itself. -/
+theorem stdRotation_pi_mem_prod_bot_top (v : F × F) (hv : v ∈ (⊥ : Submodule ℝ F).prod ⊤) :
+    stdRotation hu π v ∈ (⊥ : Submodule ℝ F).prod ⊤ := by
+  rw [Submodule.mem_prod] at hv ⊢
+  simp [(Submodule.mem_bot ℝ).1 hv.1]
 
 /-- **Isometries intertwine the rotations.** A linear isometry `e : F ≃ F'` carrying the unit vector
 `u` to `u'` carries the rotation by `θ` in the line of `u` to the rotation by `θ` in the line of
