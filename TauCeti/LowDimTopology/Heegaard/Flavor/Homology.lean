@@ -309,14 +309,12 @@ theorem range_infinityToPlus_eq_bot_iff :
       LinearMap.range (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹])) := by
     refine ⟨⟨Submodule.Quotient.mk (T (-1)), 0, fun h0 => ?_⟩⟩
     obtain ⟨p, hp⟩ := (Submodule.Quotient.mk_eq_zero _).mp h0
-    have := exists_toLaurent_eq_iff.mp ⟨p, by simpa [algebraMap_eq_toLaurent] using hp⟩ (-1)
-      (by norm_num)
-    simp at this
+    exact T_notMem_range_toLaurent (n := -1) (by norm_num)
+      ⟨p, by simpa [algebraMap_eq_toLaurent] using hp⟩
   rw [← not_iff_not, ← Ne, ← Submodule.nontrivial_iff_ne_bot, e.toEquiv.nontrivial_congr]
   refine ⟨fun hne hr => ?_, fun hr => Pi.nontrivial_at (⟨0, Nat.pos_of_ne_zero hr⟩ : Fin _)⟩
-  revert hne
-  rw [hr]
-  exact not_nontrivial _
+  rw [hr] at hne
+  exact not_nontrivial _ hne
 
 end Tower
 

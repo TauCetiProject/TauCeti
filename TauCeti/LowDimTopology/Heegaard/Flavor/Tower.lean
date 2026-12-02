@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Module.GradedModule.Homology
 public import TauCeti.LowDimTopology.Heegaard.Flavor.Homology
 public import TauCeti.LowDimTopology.Heegaard.Grading
-public import TauCeti.LowDimTopology.Heegaard.LensSpace.Diagram
 
 import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Tactic.Linarith
@@ -52,10 +51,8 @@ locates the bottom of the image of `HF^∞` in `HF⁺`.
 * **Zero differential.** When the minus differential vanishes, `HF⁺` is all of `CF⁺` and lies in
   the image of `HF^∞`, so the bottom is `gr(x₀) + 2` for a generator `x₀` of least grading
   (`IsMaslovGrading.towerBottom_eq_of_minusDifferential_eq_zero`). This applies to the genus-one
-  diagrams of the lens spaces `L(p, q)`, on which every function of the generators is a Maslov
-  grading (`TauCeti.HeegaardRegionSystem.isMaslovGrading_lensSpace`,
-  `TauCeti.HeegaardRegionSystem.towerBottom_lensSpace`), and in particular to the diagram of
-  `S³ = L(1, 1)` with its single generator.
+  diagrams of the lens spaces `L(p, q)`, and in particular to the diagram of `S³ = L(1, 1)` with
+  its single generator, in `TauCeti.LowDimTopology.Heegaard.LensSpace.Tower`.
 
 ## Conventions
 
@@ -102,9 +99,8 @@ normalization of the absolute grading is not part of this file. As in
   in steps of two.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.towerBottom_add_const`: shifting the grading by `c`
   shifts the bottom of the tower by `c`.
-* `TauCeti.HeegaardRegionSystem.IsMaslovGrading.towerBottom_eq_of_minusDifferential_eq_zero` and
-  `TauCeti.HeegaardRegionSystem.towerBottom_lensSpace`: the bottom of the tower when the minus
-  differential vanishes, and for the genus-one diagrams of lens spaces.
+* `TauCeti.HeegaardRegionSystem.IsMaslovGrading.towerBottom_eq_of_minusDifferential_eq_zero`: the
+  bottom of the tower when the minus differential vanishes.
 
 ## References
 
@@ -448,9 +444,8 @@ theorem towerBottom_eq_of_minusDifferential_eq_zero (h : H.IsMaslovGrading χ gr
     rw [Ne, LinearMap.homologyπ_eq_zero_iff]
     rintro ⟨w, hw⟩
     rw [hplus w, eq_comm, Submodule.Quotient.mk_eq_zero, mem_minusLattice_iff] at hw
-    obtain ⟨p, hp⟩ := hw x₀
-    have := (exists_toLaurent_eq_iff.mp ⟨p, hp⟩) (-1) (by norm_num)
-    simp at this
+    exact T_notMem_range_toLaurent (n := -1) (by norm_num)
+      (by simpa only [Finsupp.single_eq_same] using hw x₀)
   refine h.towerBottom_eq_of_isLeast ⟨⟨_, ?_, infinityToPlus_surjective_of_minusDifferential_eq_zero
     hd h₀ _, hz⟩, fun q hq => ?_⟩
   · refine h.mem_plusHomologyGrading_piece_iff.mpr ⟨z, mk_mem_plusGrading_piece ?_, rfl⟩
@@ -466,47 +461,6 @@ theorem towerBottom_eq_of_minusDifferential_eq_zero (h : H.IsMaslovGrading χ gr
 end Tower
 
 end IsMaslovGrading
-
-section LensSpace
-
-variable {p : ℕ} [NeZero p] {q : (ZMod p)ˣ} {r : ZMod p}
-
-/-- On the genus-one diagram of `L(p, q)` **every function of the generators is a Maslov
-grading**: a domain joins only a generator to itself, and is then a multiple `m Σ` of the whole
-surface, with `μ(m Σ) = 2 m = 2 n_z(m Σ)`. -/
-theorem isMaslovGrading_lensSpace (gr : (lensSpace p q r).Generator → ℚ) :
-    (lensSpace p q r).IsMaslovGrading 1 gr where
-  sub_eq {x y D} hD := by
-    obtain rfl := exists_isDomainBetween_lensSpace_iff.mp ⟨D, hD⟩
-    have hP := (isDomainBetween_self_iff_sub_smul_one_mem_periodicDomains ()).mp hD
-    rw [periodicDomains_lensSpace, AddSubgroup.mem_bot, sub_eq_zero] at hP
-    rw [hP, map_zsmul, maslovIndex_one_eq_two (by simp [ZMod.card]) x x, zsmul_eq_mul]
-    simp only [sub_self, lensSpace_basepoint, Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one,
-      Finset.univ_unique, Finset.sum_singleton]
-    ring
-
-/-- **The bottom of the tower for the genus-one diagram of a lens space** is `gr(x₀) + 2` for a
-generator `x₀` of least grading: the minus differential of this diagram vanishes. -/
-theorem towerBottom_lensSpace {gr : (lensSpace p q r).Generator → ℚ}
-    {hd : (lensSpace p q r).minusDifferential 1 ∘ₗ (lensSpace p q r).minusDifferential 1 = 0}
-    {x₀ : (lensSpace p q r).Generator} (hx₀ : ∀ x, gr x₀ ≤ gr x) :
-    (isMaslovGrading_lensSpace gr).towerBottom hd = gr x₀ + 2 :=
-  (isMaslovGrading_lensSpace gr).towerBottom_eq_of_minusDifferential_eq_zero
-    minusDifferential_lensSpace hx₀
-
-/-- **The bottom of the tower for the genus-one diagram of `S³ = L(1, 1)`** is `gr(x₀) + 2` for its
-single generator `x₀`. With `x₀` in degree `0`, the normalization of `HF̂(S³)`, this is `2`, the
-degree `0` of Ozsváth and Szabó, and shifting the grading by `c` moves it to `2 + c`
-(`IsMaslovGrading.towerBottom_add_const`). -/
-theorem towerBottom_lensSpace_one {q : (ZMod 1)ˣ} {r : ZMod 1}
-    (gr : (lensSpace 1 q r).Generator → ℚ)
-    {hd : (lensSpace 1 q r).minusDifferential 1 ∘ₗ (lensSpace 1 q r).minusDifferential 1 = 0} :
-    (isMaslovGrading_lensSpace gr).towerBottom hd = gr (lensSpaceGenerator 1 q r 0) + 2 := by
-  refine towerBottom_lensSpace fun x => ?_
-  obtain ⟨a, rfl⟩ := lensSpaceGenerator_bijective.2 x
-  rw [Subsingleton.elim a 0]
-
-end LensSpace
 
 end HeegaardRegionSystem
 
