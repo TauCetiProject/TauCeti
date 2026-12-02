@@ -417,10 +417,8 @@ theorem quantizeSchwartzValue_sharp_eq_apply_chartCutoffSection_comp_smul_comp
       hb, e.left_inv hp, e.complexCutoffPullback_apply_of_mem he _ _ hp]
     by_cases hχp : χ (e p) = 0
     · simp [hχp, ← tF.symmL_apply (R := ℂ) (hF hp)]
-    rw [hχ₂ _ (subset_tsupport _ hχp), one_smul,
-      show χ (e p) • tF.continuousLinearMapAt ℂ p (P (tE.chartCutoffSection he hE ψ u) p) =
-        (χ (e p) : ℂ) • tF.continuousLinearMapAt ℂ p (P (tE.chartCutoffSection he hE ψ u) p) from
-        (Complex.coe_smul _ _).symm, tF.symm_apply_smul (hF hp),
+    rw [hχ₂ _ (subset_tsupport _ hχp), one_smul, ← Complex.coe_smul (χ (e p)),
+      tF.symm_apply_smul (hF hp),
       ← tF.symmL_apply (R := ℂ) (hF hp), tF.symmL_continuousLinearMapAt (hF hp)]
     simp [Complex.real_smul]
   · simp [tF.chartCutoffSection_apply_of_notMem he hF _ _ hp,

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Commutator
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Composition
+import TauCeti.Analysis.Pseudodifferential.Composition.Compression
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Basic
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 
@@ -85,10 +86,10 @@ reads `⁅P, Q⁆` in the chart as `φ Op(a # b - b # a) φ` up to an operator o
 cutoff `φ` equal to `1` near `e x`
 (`TauCeti.quantizeSchwartzValue_sharp_eq_apply_chartCutoffSection_comp_smul_comp` and
 pseudolocality), and applies the Euclidean commutator formula
-`TauCeti.ClassicalSymbol.exists_inclusion_eq_sharpCommutator` to `a` and `b`. Unlike the principal
-symbol of order `m' + m`, this term depends on the frame through the subprincipal terms
-`a_{m'-1}` and `b_{m-1}`; for scalar operators it is the Poisson bracket alone
-(`TauCeti.chartClassicalPrincipalSymbol_lie`).
+`TauCeti.ClassicalSymbol.exists_inclusion_eq_sharpCommutator` to `a` and `b`. The individual
+terms, the Poisson bracket and the subprincipal commutators, depend on the chart and the frame;
+their sum, the frame reading of the symbol of `⁅P, Q⁆`, does not. For scalar operators the sum is
+the Poisson bracket alone (`TauCeti.chartClassicalPrincipalSymbol_lie`).
 
 The condition cannot be dropped. Over a manifold of positive dimension, a smooth bundle map
 `Γ(E) → Γ(F)`, an operator linear over the smooth functions, has order `-1` only when it is zero
@@ -552,9 +553,9 @@ theorem sectionClassicalPrincipalSymbol_lie_of_commute {m : ℝ}
           (smul_comp_smul_mem_sectionSmoothingPseudodifferentialOperators hQ hdisj) hP))
   obtain ⟨d, hd⟩ := exists_quantizeSchwartzValue_eq_apply_chartCutoffSection he t hE hD t hE φ φ
   -- In the chart `s = φ (c₀ # φ) + d`, so `s` and `c₀` have the same principal symbol at `e x`.
-  have hσ := coefficient_principal_eq_of_coefficient_eq_compress_add c₀ s d.toSymbol φ.contDiff
-    φ.hasCompactSupport (coefficient_eq_compress_add_of_sharpCommutator hc₀ φ.contDiff
-      φ.hasCompactSupport fun u z ↦ by
+  have hσ := c₀.coefficient_principal_eq_of_coefficient_eq_compress_add s d.toSymbol φ.contDiff
+    φ.hasCompactSupport (ClassicalSymbol.coefficient_eq_compress_add_of_sharpCommutator hc₀
+      φ.contDiff φ.hasCompactSupport fun u z ↦ by
         rw [hs, hd, smul_apply_chartCutoffSection_lie he t hE hθφ hχφ hχ₂χ ha hb]) hφy η
   have hL := coefficient_principal_apply_eq_sectionClassicalPrincipalSymbol hPQ' hE hs hx η v
   rw [hφy.self_of_nhds, mul_one, Complex.ofReal_one, one_smul] at hL
