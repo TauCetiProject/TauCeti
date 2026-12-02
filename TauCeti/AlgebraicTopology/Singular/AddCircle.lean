@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Covering.FundamentalGroupCircle
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.Naturality
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.One
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.HomologyCross
 public import TauCeti.Topology.Homotopy.Homotopic.Translation
@@ -40,7 +41,8 @@ periods this is the positively oriented parameter torus. Reversing its first cir
 (`TauCeti.singularHomologyMap_prodMap_neg_addCircleProdFundamentalClass`).
 
 The circuit class is the class of the singular `1`-simplex of the circuit
-(`AddCircle.circuitSimplex`, `AddCircle.fundamentalClass_eq_homologyπ`). The class of the
+(`AddCircle.circuitSimplex`, `AddCircle.fundamentalClass_eq_homologyπ`,
+`AddCircle.ιHomology₁_circuitSimplex`). The class of the
 parameter torus `AddCircle p × AddCircle q` is therefore the class of the shuffle product of the
 two circuit simplices (`TauCeti.addCircleProdFundamentalClass_eq_homologyπ`), the difference of
 the two singular `2`-simplices which, in the coordinates `(y₀, y₁)` of the standard `2`-simplex,
@@ -103,6 +105,19 @@ theorem fundamentalClass_eq_homologyπ
       simplexChain (circuitSimplex p) 1) :
     fundamentalClass p = ((singularChains ℤ).obj (TopCat.of (AddCircle p))).homologyπ 1 z :=
   H₁AddEquivHomology_loopClass _ z hz
+
+/-- The circuit class of `AddCircle p` is the class `SSet.ιHomology₁` of the circuit simplex, whose
+two faces are the base point. -/
+theorem ιHomology₁_circuitSimplex :
+    (SSet.ιHomology₁ (ModuleCat.of ℤ ℤ) _ (circuitSimplex p)
+        (by rw [circuitSimplex, TopCat.δ_zero_simplex₁, TopCat.δ_one_simplex₁]; simp)).hom 1 =
+      fundamentalClass p := by
+  rw [SSet.ιHomology₁_def]
+  refine (fundamentalClass_eq_homologyπ p _ ?_).symm
+  exact congr($(HomologicalComplex.liftCycles_i
+    ((TopCat.toSSet.obj (TopCat.of (AddCircle p))).chainComplex (ModuleCat.of ℤ ℤ))
+    ((TopCat.toSSet.obj (TopCat.of (AddCircle p))).ιChainComplex (circuitSimplex p)) 0
+    (by simp) _).hom 1)
 
 /-- Winding `a + b` times around a circle is homologous to winding `a` times and then `b` times:
 in the universal cover the two paths have the same endpoints. -/
