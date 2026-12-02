@@ -13,7 +13,8 @@ public import Mathlib.Topology.LocallyConstant.Basic
 For a discrete codomain, locally constant functions are exactly continuous maps:
 `LocallyConstant.equivContinuousMap`. More generally a continuous map to a `T₁` space whose range
 is finite is locally constant (`IsLocallyConstant.of_continuous_of_finite_range`), since its range
-is then a finite, hence discrete, subspace.
+is then a finite, hence discrete, subspace. A function on a subset that near each of its points
+agrees with its value there is locally constant (`IsLocallyConstant.of_eventually_subtype`).
 -/
 
 public section
@@ -67,5 +68,14 @@ theorem of_continuous_of_finite_range {X Y : Type*} [TopologicalSpace X] [Topolo
     simp
   rw [hfib]
   exact (hfin.sdiff.isClosed.preimage hf).isOpen_compl
+
+open scoped Topology in
+/-- A function on a subset `s` is locally constant when, near each point `x` of `s` in the ambient
+space, it takes the value it has at `x` at every point of `s`. -/
+theorem of_eventually_subtype {X Y : Type*} [TopologicalSpace X] {s : Set X} {g : s → Y}
+    (h : ∀ x : s, ∀ᶠ y in 𝓝 (x : X), ∀ hy : y ∈ s, g ⟨y, hy⟩ = g x) : IsLocallyConstant g :=
+  (iff_eventually_eq g).2 fun x ↦ by
+    rw [nhds_subtype]
+    exact ((h x).comap Subtype.val).mono fun y hy ↦ hy y.property
 
 end IsLocallyConstant

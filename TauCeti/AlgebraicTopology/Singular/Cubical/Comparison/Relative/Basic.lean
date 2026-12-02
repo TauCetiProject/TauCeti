@@ -1249,6 +1249,20 @@ theorem homologyMap_π_comp_singularCubicalHomologyIso_inv (P : TopPair.{u}) (n 
   -- `P.singularChainComplexπ`.
   rfl
 
+/-- An absolute singular class, read in relative singular homology, is its absolute cubical class
+read in relative cubical homology and carried back by the relative comparison. This is the
+elementwise form of `TopPair.homologyMap_π_comp_singularCubicalHomologyIso_inv`. -/
+theorem singularHomologyπ_eq_singularCubicalHomologyIso_inv_homologyMap_apply (P : TopPair.{u})
+    (n : ℕ) (c : ((singularChains k).obj P.fst).homology n) :
+    P.singularHomologyπ (ModuleCat.of k k) n c =
+      (TopPair.singularCubicalHomologyIso k P n).inv
+        (HomologicalComplex.homologyMap (cokernel.π ((normalizedCubicalChainComplex k).map P.map))
+          n ((TauCeti.singularCubicalHomologyIso k P.fst n).hom c)) := by
+  have := congrArg (fun f ↦ f.hom ((TauCeti.singularCubicalHomologyIso k P.fst n).hom c))
+    (homologyMap_π_comp_singularCubicalHomologyIso_inv k P n)
+  exact (congrArg (P.singularHomologyπ (ModuleCat.of k k) n).hom
+    (Iso.hom_inv_id_apply (TauCeti.singularCubicalHomologyIso k P.fst n) c)).symm.trans this.symm
+
 end TopPair
 
 namespace TopPair.Homotopy

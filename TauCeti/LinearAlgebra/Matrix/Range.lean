@@ -57,6 +57,8 @@ vanishing on the range is a dot product with such a `z`.
 ## Main result
 
 * `Matrix.col_mem_range_mulVecLin`: every column of `L` lies in the range of `L.mulVecLin`.
+* `Matrix.mul_eq_zero_iff_range_mulVecLin_le_ker`: `A * y = 0` iff the column range of `y` lies in
+  the kernel of `A.mulVecLin`.
 * `Matrix.range_mulVecLin_transpose_of_cons_cons`: the column range of the matrix with columns
   `u` and `v` is the span of `u` and `v`.
 * `Matrix.row_mem_range_vecMulLinear`: every row of `e` lies in the range of `e.vecMulLinear`.
@@ -82,8 +84,11 @@ vanishing on the range is a dot product with such a `z`.
   `Matrix.exists_mul_map_mul_eq_one_of_linearIndependent_col`: over a field, a matrix with
   independent columns has a left inverse, and so does its product with an invertible matrix over
   an algebra.
+* `Submodule.exists_matrix_mul_eq_one_range_mulVecLin_eq`: over a field, every subspace `L ≤ m → K`
+  admits a left-invertible basis matrix `y : Matrix m (Fin (Module.finrank K L)) K`.
 * `Matrix.mul_left_cancel_of_mulVec_injective`: cancel an injective left factor even for
   matrices with an empty output-column index type.
+* `Matrix.mulVec_injective_of_mul_eq_one`: a matrix with a left inverse has injective `mulVec`.
 * `Matrix.range_mulVecLin_eq_of_succ`: a matrix with columns in a submodule `L` of `R^(n+1)` has
   column range `L` if it reaches every vector of `L` below the top row and every vector of `L`
   supported on the top row.
@@ -115,6 +120,12 @@ theorem mul_left_cancel_of_mulVec_injective
   · let : Inhabited κ := ⟨Classical.choice hNonempty⟩
     exact (mul_right_injective_iff_mulVec_injective.mpr hL) hXY
 
+/-- If `L * M = 1`, then matrix-vector multiplication by `M` is injective. -/
+theorem mulVec_injective_of_mul_eq_one {R m n : Type*} [Semiring R] [Fintype m] [Fintype n]
+    [DecidableEq n] {L : Matrix n m R} {M : Matrix m n R} (h : L * M = 1) :
+    Function.Injective M.mulVec :=
+  Function.LeftInverse.injective (g := L.mulVec) fun v ↦ by rw [mulVec_mulVec, h, one_mulVec]
+
 end LeftCancellation
 
 variable {R m ι κ : Type*} [CommSemiring R] [Fintype ι]
@@ -124,6 +135,18 @@ theorem col_mem_range_mulVecLin (L : Matrix m ι R) (j : ι) :
     L.col j ∈ LinearMap.range L.mulVecLin := by
   classical
   exact ⟨Pi.single j 1, by rw [mulVecLin_apply, mulVec_single_one]⟩
+
+/-- The product `A * y` vanishes if and only if the column span of `y` lies in the kernel of
+`A.mulVecLin`. Adapted from `New.Filling.mul_eq_zero_of_colSpan_le_ker` in
+`src/New/Spanning/RemainingTerms/SiegelLemma.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, revision `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem mul_eq_zero_iff_range_mulVecLin_le_ker {σ : Type*} [Fintype κ]
+    {A : Matrix σ ι R} {y : Matrix ι κ R} :
+    A * y = 0 ↔ LinearMap.range y.mulVecLin ≤ LinearMap.ker A.mulVecLin := by
+  classical
+  rw [LinearMap.range_le_ker_iff, ← Matrix.mulVecLin_mul, ← Matrix.toLin'_apply',
+    LinearEquiv.map_eq_zero_iff]
 
 /-- The column range of the matrix with the two columns `u` and `v` is the span of `u` and `v`. -/
 theorem range_mulVecLin_transpose_of_cons_cons (u v : m → R) :
@@ -245,6 +268,28 @@ theorem exists_mul_map_mul_eq_one_of_linearIndependent_col {A : Type*} [CommRing
   rw [Matrix.mul_assoc, ← Matrix.mul_assoc (l.map _), ← Matrix.map_mul, hl,
     Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mul]
   exact a.inv_mul
+
+omit [Fintype n] in
+/-- For a finite index type `m`, every subspace `L` of `m → K` has a basis matrix
+`y : Matrix m (Fin (Module.finrank K L)) K` admitting a left inverse `l` (`l * y = 1`) and having
+column span `L`. Factored out of the proof of `New.Filling.exists_isKernelExtension` in
+`src/New/Spanning/RemainingTerms/SiegelLemma.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, revision `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem _root_.Submodule.exists_matrix_mul_eq_one_range_mulVecLin_eq (L : Submodule K (m → K)) :
+    ∃ (y : Matrix m (Fin (Module.finrank K L)) K) (l : Matrix (Fin (Module.finrank K L)) m K),
+      l * y = 1 ∧ LinearMap.range y.mulVecLin = L := by
+  classical
+  let b : Module.Basis (Fin (Module.finrank K L)) K L := Module.finBasis K L
+  let y : Matrix m (Fin (Module.finrank K L)) K := Matrix.of fun p j ↦ (b j : m → K) p
+  have hcol : y.col = L.subtype ∘ b := by
+    ext j p
+    simp [y]
+  obtain ⟨l, hl⟩ := exists_mul_eq_one_of_linearIndependent_col
+    (hcol ▸ b.linearIndependent.map' L.subtype (Submodule.ker_subtype L))
+  refine ⟨y, l, hl, ?_⟩
+  rw [Matrix.range_mulVecLin, hcol, Set.range_comp, Submodule.span_image, b.span_eq,
+    Submodule.map_subtype_top]
 
 end Field
 

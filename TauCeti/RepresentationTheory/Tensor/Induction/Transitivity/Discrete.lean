@@ -274,6 +274,7 @@ tensor-induced coefficients. -/
 theorem smoothTensorInducedSubgroupOf_add_self (A : SmoothDiscreteTopRep.{u, v, w} R V)
     (hA : ∀ a : A.obj.V, a + a = 0) (a : (smoothTensorInducedSubgroupOf hVU t hV A).obj.V) :
     a + a = 0 :=
-  PiTensorProduct.add_self_eq_zero a (QuotientGroup.mk 1) hA
+  (two_smul R a).symm.trans <| a.smul_eq_zero_of_forall_smul_eq_zero (QuotientGroup.mk 1)
+    fun m ↦ (two_smul R m).trans (hA m)
 
 end TauCeti

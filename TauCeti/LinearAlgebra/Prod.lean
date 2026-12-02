@@ -98,6 +98,8 @@ quadratic forms with the subgroup preserving both summands.
   Consequently the kernel of `f` is finite when the target of `g` is Noetherian
   (`LinearMap.finite_ker_of_injective_prod`), and the cokernel of `f` is zero
   (`LinearMap.subsingleton_quotient_range_of_surjective_prod`).
+* `LinearMap.injective_prod_of_finrank_ker_eq_one`: a linear form not vanishing on the
+  one-dimensional kernel of `g` completes `g` to an injective map `(l, g)`.
 * `LinearMap.surjective_coprod_neg_assoc_outer` and its converse
   `LinearMap.surjective_coprod_neg_assoc_symm_outer`: transversality of one bracketing of an
   iterated fibre product gives transversality of the outer fibre product of the other; the inner
@@ -790,6 +792,20 @@ theorem subsingleton_quotient_range_of_surjective_prod {R M₁ M₂ M₃ : Type*
     Subsingleton (M₂ ⧸ range f) :=
   -- `f` is `fst ∘ₗ f.prod g` by definition (`LinearMap.fst_prod` is proved by `rfl`).
   Submodule.Quotient.subsingleton_iff.mpr (range_eq_top.mpr (Prod.fst_surjective.comp h))
+
+/-- A linear form `l` not vanishing on a vector `v` of the one-dimensional kernel of `g` completes
+`g` to an injective map `(l, g)`. -/
+theorem injective_prod_of_finrank_ker_eq_one {K V W : Type*} [DivisionRing K] [AddCommGroup V]
+    [Module K V] [AddCommGroup W] [Module K W] {l : V →ₗ[K] K} {g : V →ₗ[K] W}
+    (hg : Module.finrank K (ker g) = 1) {v : V} (hv : v ∈ ker g) (hl : l v ≠ 0) :
+    Function.Injective (l.prod g) := by
+  refine (injective_iff_map_eq_zero _).2 fun w hw ↦ ?_
+  obtain ⟨hw₁, hw₂⟩ := Prod.mk_eq_zero.1 hw
+  have hv0 : (⟨v, hv⟩ : ker g) ≠ 0 := fun h ↦ hl (by rw [(Submodule.mk_eq_zero _ hv).1 h, map_zero])
+  obtain ⟨a, ha⟩ := (finrank_eq_one_iff_of_ne_zero' _ hv0).1 hg ⟨w, mem_ker.2 hw₂⟩
+  have hw' : w = a • v := (congrArg Subtype.val ha).symm
+  rw [hw', map_smul, smul_eq_mul] at hw₁
+  rw [hw', (mul_eq_zero.1 hw₁).resolve_right hl, zero_smul]
 
 section KerProdMap
 
