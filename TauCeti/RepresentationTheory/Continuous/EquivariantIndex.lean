@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fredholm.Adjoint
+public import TauCeti.Analysis.Fredholm.CompactPerturbation
 public import TauCeti.CategoryTheory.GrothendieckGroup.Split.HomFinrank
 public import TauCeti.RepresentationTheory.Continuous.Intertwining
 public import TauCeti.RepresentationTheory.Continuous.KernelCokernel
@@ -90,6 +91,8 @@ character, and characters detect the representation ring of a compact group
 * `ContIntertwiningMap.exists_pos_equivariantIndex_eq_of_norm_sub_lt`: **local constancy**, the
   intertwining maps close enough to an equivariant Fredholm operator in operator norm are Fredholm
   with the same equivariant index.
+* `ContIntertwiningMap.equivariantIndex_add_of_isCompactOperator`: compact equivariant
+  perturbations keep the equivariant index.
 
 ## References
 
@@ -501,6 +504,34 @@ theorem exists_pos_equivariantIndex_eq_of_norm_sub_lt [TopologicalSpace G]
     rfl
   rwa [hindex (S := A 1) (by simp [A]) _ (hball _ hT).1,
     hindex (S := A 0) (by simp [A]) _ h₀] at h
+
+/-- **Compact perturbations keep the equivariant index.** For an equivariant Fredholm operator `T`
+between unitary representations of a compact group on Hilbert spaces and a compact intertwining
+map `C`, the operator `T + C` is Fredholm with the same equivariant index: along the family
+`T + τ C`, `τ ∈ ℝ`, every operator is a compact perturbation of `T`, hence Fredholm. -/
+theorem equivariantIndex_add_of_isCompactOperator [TopologicalSpace G] [IsTopologicalGroup G]
+    [CompactSpace G]
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (hρ : ∀ w, Continuous fun g ↦ ρ g w)
+    (hπu : π.IsUnitary) (hρu : ρ.IsUnitary) {T C : π →ⁱL ρ}
+    (hT : T.toContinuousLinearMap.IsFredholm) (hC : IsCompactOperator C.toContinuousLinearMap) :
+    (T + C).equivariantIndex (hT.add_of_isCompactOperator hC) hπ hρ =
+      T.equivariantIndex hT hπ hρ := by
+  let A : ℝ → π →ⁱL ρ := fun τ ↦ T + (τ : 𝕜) • C
+  have hF : ∀ τ ∈ Set.univ, (A τ).toContinuousLinearMap.IsFredholm := fun τ _ ↦
+    hT.add_of_isCompactOperator (hC.smul (τ : 𝕜))
+  have hcont : ContinuousOn (fun τ ↦ (A τ).toContinuousLinearMap) Set.univ := by
+    simp only [A, toContinuousLinearMap_add, toContinuousLinearMap_smul]
+    fun_prop
+  have h := ContinuousOn.equivariantIndex_eq (A := A) hπ hρ hπu hρu hcont hF isPreconnected_univ
+    (Set.mem_univ 1) (Set.mem_univ 0)
+  -- The endpoints are `T + C` and `T`, and the index only depends on the operator.
+  have hindex {S S' : π →ⁱL ρ} (hSS' : S = S') (hS : S.toContinuousLinearMap.IsFredholm)
+      (hS' : S'.toContinuousLinearMap.IsFredholm) :
+      S.equivariantIndex hS hπ hρ = S'.equivariantIndex hS' hπ hρ := by
+    subst hSS'
+    rfl
+  rwa [hindex (S := A 1) (S' := T + C) (by simp [A]) _ (hT.add_of_isCompactOperator hC),
+    hindex (S := A 0) (S' := T) (by simp [A]) _ hT] at h
 
 end Homotopy
 
