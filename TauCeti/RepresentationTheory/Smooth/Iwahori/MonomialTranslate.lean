@@ -120,8 +120,8 @@ theorem IsExponent.map_apply_diagGL_apply_diagGL_mul_permutationGL
     rw [hdet, Matrix.det_of_isLowerTriangular _ hlow, map_prod]
     simp [TauCeti.valuation_diag_eq_one_of_mem_map_iwahoriOne hb_mem]
   have hfix : ρ h y = y := hy h
-    (TauCeti.mem_map_parahoricSubgroup_of_valuation 𝒪 (fun i j ↦ (hh_val i j).left)
-      (fun i j ↦ (hh_val i j).right) hdet_h)
+    ((TauCeti.mem_map_parahoricSubgroup_iff 𝒪).mpr ⟨fun i j ↦ (hh_val i j).left,
+      fun i j ↦ (hh_val i j).right, hdet_h⟩)
     fun i ↦ by simpa [hh_entry, mul_right_comm] using hbdiag (σ i)
   simpa [g₀, h, mul_assoc, map_mul] using congrArg (ρ g₀) hfix
 
