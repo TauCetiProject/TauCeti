@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.GraphPatch
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Basic
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Regularity
 import TauCeti.Algebra.Order.Ring.Abs
@@ -33,6 +34,11 @@ bounded, measurable and `c ≤ 0`. This file proves that the Dirichlet problem `
 (`TauCeti.existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq`).
 This is Gilbarg–Trudinger's Theorem 9.15 for zero boundary values. The solution is a strong
 solution: `u` has weak second derivatives in `Lᵖ(Ω)` and the equation holds almost everywhere.
+
+For the Laplacian, the same holds on a bounded open `Ω ⊆ ℝ^{n+1}` with `C^{1,1}` graph boundary
+(`Set.HasC11GraphBoundary`), whose graph patches are the boundary charts of an isometric copy of
+`Ω` in `ℝ × ℝⁿ` (in the `TauCeti` namespace,
+`exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_hasC11GraphBoundary`).
 
 ## The argument
 
@@ -413,6 +419,48 @@ theorem existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_ad
   simp only [T, AffineMap.lineMap_apply_one, ContinuousLinearMap.comp_apply,
     Submodule.subtypeL_apply, map_sub, hTv, hTu, sub_self, norm_zero, mul_zero] at h
   exact sub_eq_zero.1 (Subtype.ext_iff.1 (norm_le_zero_iff.1 h))
+
+/-- **The Laplacian is onto in `W^{2,p}` on a domain with `C^{1,1}` graph boundary.** For
+`1 < p < ∞` and a bounded open `Ω ⊆ ℝ^{n+1}` with `C^{1,1}` graph boundary
+(`Set.HasC11GraphBoundary`), every `f ∈ Lᵖ(Ω)` is `tr D²u` for some
+`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`. This is Gilbarg–Trudinger's Theorem 9.15 for the Laplacian,
+transported from an isometric copy of `Ω` in `ℝ × ℝⁿ`, whose `C^{1,1}` boundary charts are the
+graph patches of `Ω` (`Set.HasC11GraphBoundary.exists_affineIsometryEquiv_of_mem_frontier`). -/
+theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_hasC11GraphBoundary
+    {n : ℕ} (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+    (hΩ : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hbdry : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).HasC11GraphBoundary)
+    (f : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Omega)) :
+    ∃ u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Omega p 2,
+      firstOrder 1 u ∈ w1p0Submodule volume Omega p ∧
+      ∀ᵐ x ∂volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+        LinearMap.trace ℝ (EuclideanSpace ℝ (Fin (n + 1))) (iteratedGradient 1 u x) = f x := by
+  -- A linear isometry `g` from `ℝ × ℝⁿ` onto `ℝ^{n+1}`, and the copy `Ω' = g⁻¹(Ω)`.
+  set g : WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 1)) :=
+    (stdOrthonormalBasis ℝ _).equiv (stdOrthonormalBasis ℝ _) (finCongr (by simp [add_comm]))
+  set Ω' : Opens (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n))) :=
+    ⟨g ⁻¹' Omega, Omega.isOpen.preimage g.continuous⟩
+  have hΩ'b : Bornology.IsBounded (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)))) :=
+    g.antilipschitzWith.isBounded_preimage hΩ
+  have hΩΩ' : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) =
+      g.symm ⁻¹' (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin n)))) := by
+    ext x
+    simp [Ω']
+  -- Solve `Δu = f` on `Ω'` by Theorem 9.15, with the graph patches of `Ω` carried along `g`.
+  refine exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_linearIsometryEquiv
+    g.symm hΩΩ' (fun f' => ?_) f
+  obtain ⟨u', ⟨hu'0, hu'⟩, -⟩ :=
+    existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq hp hp_top
+      hΩ'b (fun x hx => exists_affineIsometryEquiv_of_mem_frontier_preimage g (fun y hy => by
+        obtain ⟨e, φ, M, h₀, r₀, hey, hh₀, hr₀, hφ0, hφ, hM, hgraph⟩ :=
+          hbdry.exists_affineIsometryEquiv_of_mem_frontier finrank_euclideanSpace_fin hy
+        exact ⟨e, φ, h₀, r₀, hey, hh₀, hr₀, hφ0, hφ, hM.locallyLipschitz, hgraph⟩) hx)
+      (A := fun _ => ContinuousLinearMap.id ℝ _) (fun _ _ => continuousWithinAt_const)
+      (fun _ _ => ⟨1, one_pos, fun ξ => by simp⟩)
+      (b := 0) (β := 0) aestronglyMeasurable_const (ae_of_all _ fun _ => by simp)
+      (c := 0) (γ := 0) aestronglyMeasurable_const (ae_of_all _ fun _ => by simp)
+      (ae_of_all _ fun _ => le_rfl) f'
+  exact ⟨u', hu'0, hu'.mono fun x hx => by simpa [traceCLM_apply] using hx⟩
 
 end TauCeti
 

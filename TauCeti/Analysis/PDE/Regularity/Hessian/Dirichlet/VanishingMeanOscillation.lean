@@ -55,7 +55,7 @@ plane (`n = 1`) it is the whole range `2 < p < ∞`.
   by compactness (`IsCompact.exists_forall_norm_le_mul_norm_apply`). The Laplacian is onto: on an
   isometric copy of `Ω` in `ℝ × ℝⁿ`, whose graph patches are the `C^{1,1}` boundary charts of
   Gilbarg–Trudinger's Theorem 9.15, that theorem solves `Δu = f`, and the trace of the Hessian is
-  invariant under the isometry back to `Ω` (in the `TauCeti.PDE` namespace,
+  invariant under the isometry back to `Ω` (in the `TauCeti` namespace,
   `exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_hasC11GraphBoundary`).
   The method of continuity
   (`IsPreconnected.surjective_iff_of_forall_norm_le`) then carries surjectivity from `Δ` to `L`.
@@ -87,44 +87,6 @@ variable {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
 local notation "E'" => EuclideanSpace ℝ (Fin n)
-
-/-- **The Laplacian is onto in `W^{2,p}` on a domain with `C^{1,1}` graph boundary.** For
-`1 < p < ∞` and a bounded open `Ω ⊆ ℝ^{n+1}` with `C^{1,1}` graph boundary
-(`Set.HasC11GraphBoundary`), every `f ∈ Lᵖ(Ω)` is `tr D²u` for some
-`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`. This is Gilbarg–Trudinger's Theorem 9.15 for the Laplacian,
-transported from an isometric copy of `Ω` in `ℝ × ℝⁿ`, whose `C^{1,1}` boundary charts are the
-graph patches of `Ω` (`Set.HasC11GraphBoundary.exists_affineIsometryEquiv_of_mem_frontier`). -/
-theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_hasC11GraphBoundary
-    (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens E}
-    (hΩ : Bornology.IsBounded (Omega : Set E)) (hbdry : (Omega : Set E).HasC11GraphBoundary)
-    (f : Lp ℝ p ((volume : Measure E).restrict Omega)) :
-    ∃ u : Wkp (volume : Measure E) Omega p 2, firstOrder 1 u ∈ w1p0Submodule volume Omega p ∧
-      ∀ᵐ x ∂volume.restrict (Omega : Set E),
-        LinearMap.trace ℝ E (iteratedGradient 1 u x) = f x := by
-  -- A linear isometry `g` from `ℝ × ℝⁿ` onto `ℝ^{n+1}`, and the copy `Ω' = g⁻¹(Ω)`.
-  set g : WithLp 2 (ℝ × E') ≃ₗᵢ[ℝ] E :=
-    (stdOrthonormalBasis ℝ _).equiv (stdOrthonormalBasis ℝ _) (finCongr (by simp [add_comm]))
-  set Ω' : Opens (WithLp 2 (ℝ × E')) := ⟨g ⁻¹' Omega, Omega.isOpen.preimage g.continuous⟩
-  have hΩ'b : Bornology.IsBounded (Ω' : Set (WithLp 2 (ℝ × E'))) :=
-    g.antilipschitzWith.isBounded_preimage hΩ
-  have hΩΩ' : (Omega : Set E) = g.symm ⁻¹' (Ω' : Set (WithLp 2 (ℝ × E'))) := by
-    ext x
-    simp [Ω']
-  -- Solve `Δu = f` on `Ω'` by Theorem 9.15, with the graph patches of `Ω` carried along `g`.
-  refine exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_linearIsometryEquiv
-    g.symm hΩΩ' (fun f' => ?_) f
-  obtain ⟨u', ⟨hu'0, hu'⟩, -⟩ :=
-    existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq hp hp_top
-      hΩ'b (fun x hx => exists_affineIsometryEquiv_of_mem_frontier_preimage g (fun y hy => by
-        obtain ⟨e, φ, M, h₀, r₀, hey, hh₀, hr₀, hφ0, hφ, hM, hgraph⟩ :=
-          hbdry.exists_affineIsometryEquiv_of_mem_frontier finrank_euclideanSpace_fin hy
-        exact ⟨e, φ, h₀, r₀, hey, hh₀, hr₀, hφ0, hφ, hM.locallyLipschitz, hgraph⟩) hx)
-      (A := fun _ => ContinuousLinearMap.id ℝ _) (fun _ _ => continuousWithinAt_const)
-      (fun _ _ => ⟨1, one_pos, fun ξ => by simp⟩)
-      (b := 0) (β := 0) aestronglyMeasurable_const (ae_of_all _ fun _ => by simp)
-      (c := 0) (γ := 0) aestronglyMeasurable_const (ae_of_all _ fun _ => by simp)
-      (ae_of_all _ fun _ => le_rfl) f'
-  exact ⟨u', hu'0, hu'.mono fun x hx => by simpa [traceCLM_apply] using hx⟩
 
 /-- The Laplacian maps `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` onto `Lᵖ(Ω)`: the form of
 `exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_ae_eq_of_hasC11GraphBoundary`
