@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Topology.ConnectedComponents
 
+import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Topology.Algebra.OpenSubgroup
 
 /-!

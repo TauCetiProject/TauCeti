@@ -140,7 +140,7 @@ homeomorphism `deformationAction g` of `D_(I,J,B)`. -/
 theorem deformationPairFunctor_map (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) (K : Set X)
     (g : (α : B) → Γ α) :
     (𝒜.deformationPairFunctor I hJB K).map (X := SingleObj.star _) (Y := SingleObj.star _) g =
-      TopPair.ofSubsetMap (TopCat.ofHom (𝒜.deformationAction I hJB g : C(_, _)))
+      TopPair.ofSubsetMap (TopCat.ofHom (𝒜.deformationAction I hJB g).toContinuousMap)
         fun p hp ↦ (deformationAction_mem_deformationSupport_iff g p).not.2 hp :=
   (rfl)
 

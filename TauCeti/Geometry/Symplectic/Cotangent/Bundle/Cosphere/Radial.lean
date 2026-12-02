@@ -289,7 +289,7 @@ theorem pos_mpullback_cosphereRadial_liouvilleForm_iff (h : M ≃ₘ⟮I, J⟯ N
           isSmoothEmbedding_coe_cosphereBundle.contMDiff (liouvilleForm J N))).val z ![v] ↔
       0 < (SmoothForm.mpullback (Subtype.val : cosphereBundle I M → CotangentBundle I M)
         isSmoothEmbedding_coe_cosphereBundle.contMDiff (liouvilleForm I M)).val z ![v] := by
-  rw [mpullback_cosphereRadial_liouvilleForm_apply, ContinuousAlternatingMap.smul_apply,
+  rw [mpullback_cosphereRadial_liouvilleForm_apply, _root_.smul_apply,
     smul_eq_mul, mul_pos_iff_of_pos_left (inv_norm_cotangent_snd_pos h z)]
 
 /-- **The radial identification preserves the coorientation of `-λ|S*`.** -/
@@ -301,7 +301,7 @@ theorem pos_mpullback_cosphereRadial_neg_liouvilleForm_iff (h : M ≃ₘ⟮I, J�
           isSmoothEmbedding_coe_cosphereBundle.contMDiff (-liouvilleForm J N))).val z ![v] ↔
       0 < (SmoothForm.mpullback (Subtype.val : cosphereBundle I M → CotangentBundle I M)
         isSmoothEmbedding_coe_cosphereBundle.contMDiff (-liouvilleForm I M)).val z ![v] := by
-  rw [mpullback_cosphereRadial_neg_liouvilleForm_apply, ContinuousAlternatingMap.smul_apply,
+  rw [mpullback_cosphereRadial_neg_liouvilleForm_apply, _root_.smul_apply,
     smul_eq_mul, mul_pos_iff_of_pos_left (inv_norm_cotangent_snd_pos h z)]
 
 end Diffeomorph

@@ -404,32 +404,32 @@ as duals of augmentation cotangent spaces. -/
 noncomputable def dualCotangentEquiv (e : A ≃ₐc[R] A') :
     Module.Dual R (Bialgebra.CotangentSpace R A') ≃ₗ[R]
       Module.Dual R (Bialgebra.CotangentSpace R A) :=
-  LinearEquiv.ofLinearMap (dualCotangentMap (e : A →ₐc[R] A'))
-    (dualCotangentMap (e.symm : A' →ₐc[R] A))
+  LinearEquiv.ofLinearMap (dualCotangentMap e.toBialgHom)
+    (dualCotangentMap e.symm.toBialgHom)
     (by rw [← dualCotangentMap_comp, BialgEquiv.symm_comp, dualCotangentMap_id])
     (by rw [← dualCotangentMap_comp, BialgEquiv.comp_symm, dualCotangentMap_id])
 
 @[simp]
 lemma dualCotangentEquiv_apply (e : A ≃ₐc[R] A')
     (y : Module.Dual R (Bialgebra.CotangentSpace R A')) :
-    dualCotangentEquiv e y = dualCotangentMap (e : A →ₐc[R] A') y :=
+    dualCotangentEquiv e y = dualCotangentMap e.toBialgHom y :=
   (rfl)
 
 @[simp]
 lemma dualCotangentEquiv_symm_apply (e : A ≃ₐc[R] A')
     (y : Module.Dual R (Bialgebra.CotangentSpace R A)) :
-    (dualCotangentEquiv e).symm y = dualCotangentMap (e.symm : A' →ₐc[R] A) y :=
+    (dualCotangentEquiv e).symm y = dualCotangentMap e.symm.toBialgHom y :=
   (rfl)
 
 lemma coe_dualCotangentEquiv (e : A ≃ₐc[R] A') :
     (dualCotangentEquiv e : Module.Dual R (Bialgebra.CotangentSpace R A') →ₗ[R]
-      Module.Dual R (Bialgebra.CotangentSpace R A)) = dualCotangentMap (e : A →ₐc[R] A') :=
+      Module.Dual R (Bialgebra.CotangentSpace R A)) = dualCotangentMap e.toBialgHom :=
   (rfl)
 
 /-- The differential of a bialgebra equivalence is bijective on cotangent duals. -/
 lemma _root_.BialgEquiv.dualCotangentMap_bijective (e : A ≃ₐc[R] A') :
-    Function.Bijective (dualCotangentMap (e : A →ₐc[R] A')) := by
-  simpa only [← coe_dualCotangentEquiv, LinearEquiv.coe_coe] using
+    Function.Bijective (dualCotangentMap e.toBialgHom) := by
+  simpa only [← coe_dualCotangentEquiv, LinearEquiv.coe_toLinearMap] using
     (dualCotangentEquiv e).bijective
 
 end Functoriality

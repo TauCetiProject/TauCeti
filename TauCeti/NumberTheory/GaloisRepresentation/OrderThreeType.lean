@@ -355,7 +355,7 @@ theorem finrank_ker_adaptedRep_r_one_sub_one (h : (1 : k) ^ 2 + 1 + 1 = 0) :
   have hker : LinearMap.ker (toLin' ((adaptedRep h (r 1) : Matrix (Fin 2) (Fin 2) k) - 1)) =
       k ∙ Pi.single 1 1 := by
     ext v
-    simp only [LinearMap.mem_ker, toLin'_apply, adaptedRep_r_one, Submodule.mem_span_singleton]
+    simp only [LinearMap.mem_ker, adaptedRep_r_one, Submodule.mem_span_singleton]
     constructor
     · intro hv
       have h0 : v 0 = 0 := by simpa [mulVec, dotProduct, Fin.sum_univ_two] using congrFun hv 1
@@ -364,7 +364,7 @@ theorem finrank_ker_adaptedRep_r_one_sub_one (h : (1 : k) ^ 2 + 1 + 1 = 0) :
       fin_cases j <;> simp [h0]
     · rintro ⟨a, rfl⟩
       ext j
-      fin_cases j <;> simp [mulVec, dotProduct, Fin.sum_univ_two]
+      fin_cases j <;> simp
   rw [hker, finrank_span_singleton (by simp)]
 
 /-- **Selecting `L₀`.** Over a field of characteristic other than two (such as a residue field of

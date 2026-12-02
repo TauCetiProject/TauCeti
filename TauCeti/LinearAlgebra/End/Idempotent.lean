@@ -173,7 +173,7 @@ theorem exists_linearEquiv_semiconjBy_of_isIdempotentElem {p q : End K V} (hp : 
   let e := bq.equiv bp (Equiv.refl _)
   have he (i) : e (bq i) = bp i := by simp [e]
   refine ⟨e, bq.ext fun i ↦ ?_⟩
-  rw [mul_apply_eq_comp, mul_apply_eq_comp, LinearEquiv.coe_coe, he]
+  rw [mul_apply_eq_comp, mul_apply_eq_comp, LinearEquiv.coe_toLinearMap, he]
   rcases i with i | i
   · rw [(LinearMap.IsIdempotentElem.mem_range_iff hq).1 (by simp [bq]), he,
       (LinearMap.IsIdempotentElem.mem_range_iff hp).1 (by simp [bp])]

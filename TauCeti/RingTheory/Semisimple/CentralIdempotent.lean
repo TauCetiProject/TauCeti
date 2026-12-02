@@ -40,8 +40,9 @@ theorem IsSemisimpleRing.isSimpleRing_of_centralIdempotents_subset {R : Type*} [
   have h01 : centralIdempotents R = {0, 1} :=
     h.antisymm (by simp [Set.insert_subset_iff, zero_mem_centralIdempotents,
       one_mem_centralIdempotents])
-  have hcard := RingEquiv.card_centralIdempotents_congr φ.toRingEquiv
+  have hcard := RingEquiv.card_centralIdempotents_congr (RingEquiv.ofClass φ)
   rw [card_centralIdempotents_pi_of_isSimpleRing, Nat.card_fin, h01, Nat.card_coe_set_eq,
     Set.ncard_pair zero_ne_one] at hcard
   obtain rfl : n = 1 := Nat.pow_right_injective le_rfl (by simpa using hcard.symm)
-  exact IsSimpleRing.of_ringEquiv (φ.toRingEquiv.trans (RingEquiv.piUnique _)).symm inferInstance
+  exact IsSimpleRing.of_ringEquiv ((RingEquiv.ofClass φ).trans (RingEquiv.piUnique _)).symm
+    inferInstance

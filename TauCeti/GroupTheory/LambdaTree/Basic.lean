@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Action.TypeTags
 public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.Topology.MetricSpace.BundledFun
 public import TauCeti.Algebra.Order.Group.IntervalIsometry
+import Mathlib.Algebra.Order.Interval.Set.Monoid
 
 /-!
 # `Λ`-metric spaces and `Λ`-trees

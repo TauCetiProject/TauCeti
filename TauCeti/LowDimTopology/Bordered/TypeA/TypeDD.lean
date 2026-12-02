@@ -247,7 +247,7 @@ theorem repr_toBoxRow_apply (φ : N.boxGenerators σ → B) (y : Y) (x : X) :
     (Algebra.TensorProduct.basis B bM).repr (N.toBoxRow σ bM φ y) x =
       if h : σ x = (N.idem y).1 then φ ⟨(x, y), h⟩ else 0 := by
   rw [← Module.Basis.equivFun_apply]
-  simp only [toBoxRow, LinearMap.pi_apply, LinearMap.coe_comp, LinearEquiv.coe_coe,
+  simp only [toBoxRow, LinearMap.pi_apply, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     Function.comp_apply, LinearEquiv.apply_symm_apply]
   split_ifs <;> simp [*]
 
@@ -255,7 +255,7 @@ theorem repr_toBoxRow_apply (φ : N.boxGenerators σ → B) (y : Y) (x : X) :
 theorem toBoxRow_apply (φ : N.boxGenerators σ → B) (y : Y) :
     N.toBoxRow σ bM φ y =
       ∑ x, (if h : σ x = (N.idem y).1 then φ ⟨(x, y), h⟩ else 0) ⊗ₜ[R] bM x := by
-  simp only [toBoxRow, LinearMap.pi_apply, LinearMap.coe_comp, LinearEquiv.coe_coe,
+  simp only [toBoxRow, LinearMap.pi_apply, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     Function.comp_apply, Module.Basis.equivFun_symm_apply,
     Algebra.TensorProduct.basis_repr_symm_apply']
   refine Finset.sum_congr rfl fun x _ => ?_

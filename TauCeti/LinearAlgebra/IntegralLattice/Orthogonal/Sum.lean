@@ -248,7 +248,7 @@ def orthogonalSumCarrierIsometry (L : IntegralLattice V) (M : IntegralLattice W)
     (L.orthogonalSum M).integralForm.IsometryEquiv (L.integralForm.prod M.integralForm) where
   toLinearEquiv := L.orthogonalSumCarrierEquiv M
   map_app' x y := by
-    simpa only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe,
+    simpa only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
       LinearMap.BilinForm.prod_apply, orthogonalSumFst_apply,
       orthogonalSumSnd_apply] using (L.integralForm_orthogonalSum M x y).symm
 

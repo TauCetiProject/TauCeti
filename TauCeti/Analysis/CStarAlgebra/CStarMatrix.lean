@@ -945,7 +945,7 @@ instance instNonUnitalContinuousFunctionalCalculusReal :
   IsSelfAdjoint.instNonUnitalContinuousFunctionalCalculus
 
 instance instNonnegSpectrumClassReal : NonnegSpectrumClass ℝ (CStarMatrix n n A) :=
-  CStarAlgebra.instNonnegSpectrumClass'
+  inferInstance
 
 /-- A matrix over a C⋆-algebra is positive exactly when all its finite quadratic forms are
 positive. -/

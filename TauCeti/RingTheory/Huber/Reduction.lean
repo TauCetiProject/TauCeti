@@ -172,7 +172,7 @@ end TopologicalAlgebra
 /-- For a nontrivially normed ultrametric field `K`, `CanonicalReduction K ≃ₐ[𝓀[K]] 𝓀[K]` as
 `𝓀[K]`-algebras. -/
 noncomputable def canonicalReductionAlgEquivResidueField : CanonicalReduction K ≃ₐ[𝓀[K]] 𝓀[K] :=
-  AlgEquiv.ofRingEquiv (f := canonicalReductionRingEquivResidueField (K := K)) fun x ↦ by
+  AlgEquiv.ofCommutes (e := canonicalReductionRingEquivResidueField (K := K)) fun x ↦ by
     obtain ⟨c, rfl⟩ := residue_surjective (R := 𝒪[K]) x
     rw [algebraMap_canonicalReduction_residue, canonicalReductionRingEquivResidueField_mk,
       Algebra.algebraMap_self, RingHom.id_apply]
@@ -182,13 +182,13 @@ noncomputable def canonicalReductionAlgEquivResidueField : CanonicalReduction K 
 theorem coe_canonicalReductionAlgEquivResidueField :
     ⇑(canonicalReductionAlgEquivResidueField (K := K)) =
       ⇑(canonicalReductionRingEquivResidueField (K := K)) :=
-  funext fun _ ↦ AlgEquiv.ofRingEquiv_apply _ _
+  funext fun _ ↦ rfl
 
 @[simp]
 theorem coe_canonicalReductionAlgEquivResidueField_symm :
     ⇑(canonicalReductionAlgEquivResidueField (K := K)).symm =
       ⇑(canonicalReductionRingEquivResidueField (K := K)).symm :=
-  funext fun _ ↦ AlgEquiv.ofRingEquiv_symm_apply _ _
+  funext fun _ ↦ rfl
 
 @[simp]
 theorem toRingEquiv_canonicalReductionAlgEquivResidueField :
@@ -200,12 +200,13 @@ theorem toRingEquiv_canonicalReductionAlgEquivResidueField :
 theorem canonicalReductionAlgEquivResidueField_mk (x : powerBoundedSubring K) :
     canonicalReductionAlgEquivResidueField (Ideal.Quotient.mk _ x) =
       residue 𝒪[K] (powerBoundedSubringEquivInteger x) :=
-  (AlgEquiv.ofRingEquiv_apply _ _).trans (canonicalReductionRingEquivResidueField_mk x)
+  (congrFun coe_canonicalReductionAlgEquivResidueField _).trans
+    (canonicalReductionRingEquivResidueField_mk x)
 
 theorem canonicalReductionAlgEquivResidueField_symm_residue (c : 𝒪[K]) :
     canonicalReductionAlgEquivResidueField.symm (residue 𝒪[K] c) =
       Ideal.Quotient.mk _ (powerBoundedSubringEquivInteger.symm c) :=
-  (AlgEquiv.ofRingEquiv_symm_apply _ _).trans
+  (congrFun coe_canonicalReductionAlgEquivResidueField_symm _).trans
     (canonicalReductionRingEquivResidueField_symm_residue c)
 
 end Algebra

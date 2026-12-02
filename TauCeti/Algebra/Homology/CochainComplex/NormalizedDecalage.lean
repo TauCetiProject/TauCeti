@@ -197,6 +197,7 @@ elements. -/
 noncomputable def normalizedDecalageMap (φ : M ⟶ N) :
     M.normalizedDecalage p hM ⟶ N.normalizedDecalage p hN :=
   CochainComplex.ofHom (normalizedDecalageMapF hM hN φ) fun n ↦ by
+    symm
     ext x
     simp only [AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply]
     rw [normalizedDecalage_d_apply, decalageD_eq_iff, normalizedDecalageMapF_apply,

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.PositiveDegrees.Basic
 public import Mathlib.Algebra.Group.Submonoid.Operations
 public import Mathlib.Order.PartialSups
+import Mathlib.Algebra.Order.Monoid.Unbundled.Pow
 
 /-!
 # Maps of positive degree data

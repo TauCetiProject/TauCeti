@@ -126,7 +126,7 @@ theorem exists_ae_eq_and_holderOnWith_add_divergence [Nonempty ι]
   set D : ℝ≥0 := max D₀.toNNReal 1
   have hD : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ∀ y ∈ (Omega : Set (EuclideanSpace ℝ ι)),
       edist x y ≤ D := fun x hx y hy => by
-    rw [edist_nndist, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nndist]
+    rw [eDist_nnDist, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnDist]
     exact (hD₀ hx hy).trans ((Real.le_coe_toNNReal D₀).trans (by simp [D]))
   set α := min α₁ α₂
   refine ⟨α, C₁ * (D : ℝ) ^ ((α₁ : ℝ) - α) + C₂ * (D : ℝ) ^ ((α₂ : ℝ) - α), lt_min hα₁ hα₂,

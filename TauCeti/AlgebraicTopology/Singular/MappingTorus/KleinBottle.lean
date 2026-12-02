@@ -144,7 +144,7 @@ conjugation fixes, read on the circle `ℝ/ℤ` as the mapping torus of the iden
 private def baseLoop : C(UnitAddCircle, MappingTorus conjCircleDiffeomorph.toHomeomorph.symm) :=
   (MappingTorus.map (Homeomorph.refl PUnit.{1}) _ (ContinuousMap.const _ 1) fun _ ↦
     (conjCircleDiffeomorph.toHomeomorph.symm_apply_eq.2 conjCircleDiffeomorph_one.symm).symm).comp
-    MappingTorus.projPUnitHomeomorph.symm
+    MappingTorus.projPUnitHomeomorph.symm.toContinuousMap
 
 /-- The loop through `1` sends `t` to `[1, t]`. -/
 private theorem baseLoop_coe (t : ℝ) :
@@ -311,7 +311,8 @@ theorem map_range_singularHomologyMap_mk_zero :
         (singularHomologyOneLinearEquiv : _ →ₗ[ℤ] ℤ × ZMod 2) =
       LinearMap.range (LinearMap.inr ℤ ℤ (ZMod 2)) := by
   ext ⟨a, b⟩
-  simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_coe, LinearMap.inr_apply]
+  simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_toLinearMap,
+      LinearMap.inr_apply]
   constructor
   · rintro ⟨_, ⟨y, rfl⟩, h⟩
     rw [singularHomologyOneLinearEquiv_singularHomologyMap_mk_zero] at h
@@ -401,10 +402,9 @@ private theorem lowerArc_apply_eq_iterate (t : unitInterval) :
 clockwise around the circle, so it is `t ↦ e^{-2πit}`. -/
 private theorem lowerArc_trans_upperArc_symm_apply (t : unitInterval) :
     lowerArc.trans upperArc.symm t = (AddCircle.zsmulLoop 1 0 (-1)).map
-      (AddCircle.homeomorphUnitSphere one_ne_zero :
-        C(UnitAddCircle, sphere (0 : ℂ) 1)).continuous t := by
+      (AddCircle.homeomorphUnitSphere one_ne_zero).toContinuousMap.continuous t := by
   rw [Path.map_coe, Function.comp_apply, AddCircle.zsmulLoop_zero_apply_eq_coe, Path.trans_apply,
-    ContinuousMap.coe_ofClass]
+    Homeomorph.coe_toContinuousMap]
   split_ifs
   · rw [lowerArc_apply]
     congr 2
@@ -425,7 +425,7 @@ private theorem isUnit_circleHomologyOneLinearEquiv_loopClass :
     ← ContinuousMap.singularHomologyMap_loopClass, AddCircle.H₁AddEquivHomology_loopClass_zsmulLoop,
     map_zsmul, map_zsmul, neg_one_zsmul, IsUnit.neg_iff]
   exact AddCircle.isUnit_apply_fundamentalClass 1 (circleHomologyOneLinearEquiv.toLinearMap ∘ₗ
-    ContinuousMap.singularHomologyMap ℤ 1 (e : C(UnitAddCircle, sphere (0 : ℂ) 1)))
+    ContinuousMap.singularHomologyMap ℤ 1 e.toContinuousMap)
     (circleHomologyOneLinearEquiv.surjective.comp
       (Function.RightInverse.surjective e.singularHomologyMap_apply_symm_apply))
 

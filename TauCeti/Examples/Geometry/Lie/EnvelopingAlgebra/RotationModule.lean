@@ -177,8 +177,8 @@ noncomputable def endAlgEquiv :
     rw [mul_apply_eq_comp, toComplex_end_apply S, mul_comm]
   map_add' S T := by
     rw [LinearMap.add_apply, map_add]
-  commutes' c := by
-    simp [Module.algebraMap_end_apply]
+  map_smul' c T := by
+    simp
 
 end RotationModule
 

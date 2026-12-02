@@ -129,7 +129,7 @@ theorem _root_.LinearMap.comp_signEquiv_eq_smul {N : Type*} [AddCommGroup N] [Mo
     (a : (α →₀ A) →ₗ[R] N) {u : ℤˣ} (ha : ∀ q, ε q ≠ u → ∀ c, a (single q c) = 0) :
     a ∘ₗ (signEquiv R ε).toLinearMap = (u : ℤ) • a := by
   refine lhom_ext fun q c ↦ ?_
-  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, signEquiv_single, LinearMap.smul_apply]
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, signEquiv_single, LinearMap.smul_apply]
   by_cases hq : ε q = u
   · rw [hq, ← smul_single, map_zsmul]
   · rw [ha q hq, ha q hq, smul_zero]

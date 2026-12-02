@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.ZMod.LocalRing
 import Mathlib.RingTheory.ZMod
+import Mathlib.Algebra.Field.ZMod
 public import Mathlib.SetTheory.Cardinal.Finite
 
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient

@@ -81,7 +81,7 @@ theorem DenseRange.pi_one_tmul (h : DenseRange fun r : R ↦ fun i ↦ algebraMa
       Ψ ∘ Pi.map fun _ : Fin n ↦ fun r : R ↦ fun i ↦ algebraMap R (A i) r := by
     funext r i
     simp only [Function.comp_apply, Pi.map_apply, Ψ, Φ, LinearMap.coe_comp,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     -- In the base-changed standard basis, `1 ⊗ₜ r` has coordinates `algebraMap R (A i) (r j)`.
     have hr : (Algebra.TensorProduct.basis (A i) (Pi.basisFun R (Fin n))).equivFun.symm
         (fun j ↦ algebraMap R (A i) (r j)) = 1 ⊗ₜ[R] r := by

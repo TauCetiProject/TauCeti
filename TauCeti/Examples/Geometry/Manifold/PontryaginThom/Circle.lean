@@ -196,7 +196,7 @@ private theorem degree_twoPointTube_false :
     pontryaginThomSphereMap_homeomorph_comp ht,
     o.degree_comp o o finrank_euclideanSpace_fin finrank_euclideanSpace_fin
       finrank_euclideanSpace_fin (map_continuous _).isProperMap (map_continuous _).isProperMap]
-  have hneg : ((Homeomorph.neg 𝕊¹).symm : C(𝕊¹, 𝕊¹)) = -ContinuousMap.id 𝕊¹ :=
+  have hneg : (Homeomorph.neg 𝕊¹).symm.toContinuousMap = -ContinuousMap.id 𝕊¹ :=
     ContinuousMap.ext fun _ ↦ by simp
   rw [hneg, o.degree_neg_id_of_inner_eq_zero _ rotate inner_rotate, mul_one]
 

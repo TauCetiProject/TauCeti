@@ -137,13 +137,16 @@ private def uliftAut :
 private theorem uliftAut_autCongr (σ : ULift.{w} E ≃ₐ[ULift.{w} K] ULift.{w} E) :
     uliftAut E ((uliftEmbedding E).equivFieldRange.autCongr σ) =
       AlgEquiv.uliftAutEquiv.symm σ := by
-  simp only [uliftAut, MonoidHom.coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom,
-    MulEquiv.symm_apply_apply]
+  change AlgEquiv.uliftAutEquiv.symm ((uliftEmbedding E).equivFieldRange.autCongr.symm
+    ((uliftEmbedding E).equivFieldRange.autCongr σ)) = _
+  rw [MulEquiv.symm_apply_apply]
 
 private theorem uliftCoeff_uliftAut (g : uliftField.{u, w} E ≃ₐ[ULift.{w} K] uliftField.{u, w} E)
     (x : E) : uliftCoeff E (uliftAut E g x) = g (uliftCoeff E x) := by
   obtain ⟨σ, rfl⟩ := (uliftEmbedding E).equivFieldRange.autCongr.surjective g
   rw [uliftAut_autCongr, uliftCoeff_apply, uliftCoeff_apply, AlgEquiv.autCongr_apply]
+  -- `simp` no longer applies `AlgEquiv.trans_apply` through the field-range instances.
+  erw [AlgEquiv.trans_apply, AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply]
   simp
 
 private theorem val_uliftCoeff (x : E) :
@@ -174,14 +177,15 @@ crossed product of `c` transported to `F`. -/
 private theorem uliftEquiv_crossedProductClass (c : TwoCocycle K E) :
     BrauerGroup.uliftEquiv.{u, w} K (BrauerGroup.crossedProductClass c) =
       BrauerGroup.crossedProductClass
-        (c.comap (uliftAut E) (uliftCoeff E) (uliftCoeff_uliftAut E)) := by
+        (c.comap (R := ULift.{w} K) (uliftAut.{u, w} E) (uliftCoeff E)
+          (uliftCoeff_uliftAut E)) := by
   rw [BrauerGroup.crossedProductClass_def, BrauerGroup.uliftEquiv_mk,
     BrauerGroup.crossedProductClass_def]
   -- `ULift K ⊗[K] A ≃ ULift A ≃ (crossed product of the lifted cocycle) ≃ (crossed product on F)`
   let A := CrossedProduct c
   let tensorEquiv : ULift.{w} K ⊗[K] A ≃ₐ[ULift.{w} K] ULift.{w} A :=
-    AlgEquiv.ofRingEquiv
-      (f := (((Algebra.TensorProduct.congr (ULift.algEquiv (R := K) (A := K)) AlgEquiv.refl).trans
+    AlgEquiv.ofCommutes
+      (e := (((Algebra.TensorProduct.congr (ULift.algEquiv (R := K) (A := K)) AlgEquiv.refl).trans
         (Algebra.TensorProduct.lid K A)).trans ULift.algEquiv.symm).toRingEquiv) fun r ↦ by
       apply ULift.down_injective
       simp [Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def,
@@ -189,7 +193,8 @@ private theorem uliftEquiv_crossedProductClass (c : TwoCocycle K E) :
   refine BrauerGroup.mk_eq_mk_of_algEquiv (tensorEquiv.trans
     ((CrossedProduct.uliftEquiv c).symm.trans (CrossedProduct.congr _ _
       (uliftEmbedding E).equivFieldRange fun σ τ ↦ ?_)))
-  rw [TwoCocycle.comap_toFun, uliftAut_autCongr, uliftAut_autCongr]
+  -- The comap and the automorphism transport match only up to instance unfolding.
+  erw [TwoCocycle.comap_toFun, uliftAut_autCongr, uliftAut_autCongr]
   ext
   simp [uliftCoeff_apply, ULift.ringEquiv]
 

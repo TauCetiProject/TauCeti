@@ -221,9 +221,10 @@ example [Fact (1 ≤ (2 : ℝ≥0∞))] (hE : finrank ℝ E = 3) (i : Fin A.n) (
   have hk : (((2 - 1 : ℕ) : ℝ≥0∞)) * 2 < finrank ℝ E := by rw [hE]; norm_num
   have hkp : (finrank ℝ E : ℝ≥0∞) < (2 : ℕ) * 2 := by rw [hE]; norm_num
   have hα : (((2 : ℕ) : ℝ≥0∞) - finrank ℝ E / 2).toNNReal = 1 / 2 := by
-    rw [hE]
-    norm_num [← NNReal.coe_inj, ENNReal.coe_toNNReal_eq_toReal, ENNReal.toReal_sub_of_le,
-      ENNReal.div_le_iff, ENNReal.toReal_div]
+    rw [hE, ← NNReal.coe_inj, ENNReal.coe_toNNReal_eq_toReal,
+      ENNReal.toReal_sub_of_le (by norm_num [ENNReal.div_le_iff]) (by norm_num),
+      ENNReal.toReal_div]
+    norm_num
   obtain ⟨C, hC⟩ := exists_forall_holderOnWith_coord_toSection_of_mul_lt_of_lt_mul (μ := μ)
     hk hkp i (isCompact_iff_compactSpace.2 ‹_›) hKi
   rw [hα] at hC
@@ -444,9 +445,10 @@ example [Fact (1 ≤ (2 : ℝ≥0∞))] (hE : finrank ℝ E = 3) :
   have hk : (((2 - 1 : ℕ) : ℝ≥0∞)) * 2 < finrank ℝ E := by rw [hE]; norm_num
   have hkp : (finrank ℝ E : ℝ≥0∞) < (2 : ℕ) * 2 := by rw [hE]; norm_num
   have hα : (((2 : ℕ) : ℝ≥0∞) - finrank ℝ E / 2).toNNReal = 1 / 2 := by
-    rw [hE]
-    norm_num [← NNReal.coe_inj, ENNReal.coe_toNNReal_eq_toReal, ENNReal.toReal_sub_of_le,
-      ENNReal.div_le_iff, ENNReal.toReal_div]
+    rw [hE, ← NNReal.coe_inj, ENNReal.coe_toNNReal_eq_toReal,
+      ENNReal.toReal_sub_of_le (by norm_num [ENNReal.div_le_iff]) (by norm_num),
+      ENNReal.toReal_div]
+    norm_num
   have hs := memHolderSection_toSection_of_mul_lt_of_lt_mul (μ := μ) (A := A) B hk hkp 0
   rw [hα] at hs
   exact ⟨toHolderSectionL B (.of_finrank_lt_mul (by norm_num) hkp) hs,
@@ -471,9 +473,10 @@ example [Fact (1 ≤ (2 : ℝ≥0∞))] (hE : finrank ℝ E = 3) :
   have hk : (((2 - 1 : ℕ) : ℝ≥0∞)) * 2 < finrank ℝ E := by rw [hE]; norm_num
   have hkp : (finrank ℝ E : ℝ≥0∞) < (2 : ℕ) * 2 := by rw [hE]; norm_num
   have hα : (((2 : ℕ) : ℝ≥0∞) - finrank ℝ E / 2).toNNReal = 1 / 2 := by
-    rw [hE]
-    norm_num [← NNReal.coe_inj, ENNReal.coe_toNNReal_eq_toReal, ENNReal.toReal_sub_of_le,
-      ENNReal.div_le_iff, ENNReal.toReal_div]
+    rw [hE, ← NNReal.coe_inj, ENNReal.coe_toNNReal_eq_toReal,
+      ENNReal.toReal_sub_of_le (by norm_num [ENNReal.div_le_iff]) (by norm_num),
+      ENNReal.toReal_div]
+    norm_num
   have hs := memHolderSection_toSection_of_mul_lt_of_lt_mul (μ := μ) (A := A) B hk hkp 1
   rw [hα] at hs
   exact ⟨toHolderSectionL B (.of_finrank_lt_mul (by norm_num) (by rw [hE]; norm_num)) hs,

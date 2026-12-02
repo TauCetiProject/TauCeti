@@ -111,7 +111,7 @@ possible because the untwisted groups `H_N(ℝPᴺ; R)` and `H_{N+1}(ℝPᴺ; R)
 def twistedHomologyTopLinearEquivOfEven (h2 : IsRightRegular (2 : R)) (hN : Even N)
     (hN0 : N ≠ 0) :
     twistedHomology
-      ((isCoveringMap_coverHom N).signLocalSystem R ((antipode N).val : C(_, _))
+      ((isCoveringMap_coverHom N).signLocalSystem R (antipode N).val.toContinuousMap
         (coverHom_comp_antipode N)) N ≃ₗ[R]
         R :=
   have hσ (x : sphere (0 : EuclideanSpace ℝ (Fin (N + 1))) 1) :
@@ -137,7 +137,7 @@ cover (`IsCoveringMap.signHomologyToCover`) and identifies the top homology of t
 @[simp]
 theorem twistedHomologyTopLinearEquivOfEven_apply (h2 : IsRightRegular (2 : R)) (hN : Even N)
     (hN0 : N ≠ 0) (g : twistedHomology
-      ((isCoveringMap_coverHom N).signLocalSystem R ((antipode N).val : C(_, _))
+      ((isCoveringMap_coverHom N).signLocalSystem R (antipode N).val.toContinuousMap
         (coverHom_comp_antipode N)) N) :
     twistedHomologyTopLinearEquivOfEven R h2 hN hN0 g =
       ((ContinuousMap.HomotopyEquiv.refl _).singularHomologySphereIso (ModuleCat.of R R)
@@ -155,7 +155,7 @@ orientation `z` at `x`. -/
 private def fiberEquiv {x : ℙ ℝ (Fin (N + 1) → ℝ)}
     (e : coverHom N ⁻¹' {(homeomorphProjectivization N).symm x})
     (z : LocalOrientation (ℙ ℝ (Fin (N + 1) → ℝ)) x N) :
-    ((isCoveringMap_coverHom N).signLocalSystem ℤ ((antipode N).val : C(_, _))
+    ((isCoveringMap_coverHom N).signLocalSystem ℤ (antipode N).val.toContinuousMap
         (coverHom_comp_antipode N)).obj
           (FundamentalGroupoid.mk ((homeomorphProjectivization N).symm x)) ≃ₗ[ℤ]
       localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
@@ -167,11 +167,11 @@ private def fiberEquiv {x : ℙ ℝ (Fin (N + 1) → ℝ)}
 private theorem fiberEquiv_apply {x : ℙ ℝ (Fin (N + 1) → ℝ)}
     (e : coverHom N ⁻¹' {(homeomorphProjectivization N).symm x})
     (z : LocalOrientation (ℙ ℝ (Fin (N + 1) → ℝ)) x N)
-    (f : ((isCoveringMap_coverHom N).signLocalSystem ℤ ((antipode N).val : C(_, _))
+    (f : ((isCoveringMap_coverHom N).signLocalSystem ℤ (antipode N).val.toContinuousMap
         (coverHom_comp_antipode N)).obj
           (FundamentalGroupoid.mk ((homeomorphProjectivization N).symm x))) :
     fiberEquiv e z f =
-      ((isCoveringMap_coverHom N).signLocalSystemObjEquiv ((antipode N).val : C(_, _))
+      ((isCoveringMap_coverHom N).signLocalSystemObjEquiv (antipode N).val.toContinuousMap
         (coverHom_comp_antipode N)
           (FundamentalGroupoid.mk ((homeomorphProjectivization N).symm x)) f :
           coverHom N ⁻¹' {(homeomorphProjectivization N).symm x} → ℤ) e • z.val :=
@@ -192,8 +192,8 @@ def signLocalSystemIsoLocalHomologySystem (hN : Even N) (hN0 : N ≠ 0)
     (z : LocalOrientation (ℙ ℝ (Fin (N + 1) → ℝ)) x N) :
     (pullback (R := ℤ) (X := TopCat.of (ℙ ℝ (Fin (N + 1) → ℝ)))
         (Y := TopCat.of (RealProjectiveSpace N))
-        ((homeomorphProjectivization N).symm : C(_, _))).obj
-      ((isCoveringMap_coverHom N).signLocalSystem ℤ ((antipode N).val : C(_, _))
+        (homeomorphProjectivization N).symm.toContinuousMap).obj
+      ((isCoveringMap_coverHom N).signLocalSystem ℤ (antipode N).val.toContinuousMap
         (coverHom_comp_antipode N)) ≅
       localHomologySystem (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
         (ℙ ℝ (Fin (N + 1) → ℝ)) (Fin N → ℝ) N :=
@@ -205,11 +205,11 @@ def signLocalSystemIsoLocalHomologySystem (hN : Even N) (hN0 : N ≠ 0)
       -- Transport along `g` multiplies a sign function by the sign character of the image loop
       -- in `ℝPᴺ`, and a local orientation by the orientation character of `g`.
       have hf := (isCoveringMap_coverHom N).signLocalSystemObjEquiv_map_asHom_apply (R := ℤ)
-        (σ := ((antipode N).val : C(_, _))) (hσ := coverHom_comp_antipode N)
+        (σ := (antipode N).val.toContinuousMap) (hσ := coverHom_comp_antipode N)
         (antipode_apply_ne N) (eq_or_eq_antipode_of_coverHom_eq N)
         (Set.finite_coe_iff.1 (finite_preimage_coverHom N _))
         (FundamentalGroup.map (X := ℙ ℝ (Fin (N + 1) → ℝ)) (Y := RealProjectiveSpace N)
-          ((homeomorphProjectivization N).symm : C(_, _)) x (FundamentalGroup.fromArrow g)) f e
+          (homeomorphProjectivization N).symm.toContinuousMap x (FundamentalGroup.fromArrow g)) f e
       have hz := coe_localOrientationTransport_eq_zsmul (Module.finrank_fin_fun ℝ)
         (FundamentalGroup.fromArrow g) z
       rw [coe_localOrientationTransport] at hz
@@ -231,12 +231,12 @@ function `f` to `f e • z`. -/
 theorem signLocalSystemIsoLocalHomologySystem_hom_app_mk_apply (hN : Even N) (hN0 : N ≠ 0)
     (x : ℙ ℝ (Fin (N + 1) → ℝ)) (e : coverHom N ⁻¹' {(homeomorphProjectivization N).symm x})
     (z : LocalOrientation (ℙ ℝ (Fin (N + 1) → ℝ)) x N)
-    (f : ((isCoveringMap_coverHom N).signLocalSystem ℤ ((antipode N).val : C(_, _))
+    (f : ((isCoveringMap_coverHom N).signLocalSystem ℤ (antipode N).val.toContinuousMap
         (coverHom_comp_antipode N)).obj
           (FundamentalGroupoid.mk ((homeomorphProjectivization N).symm x))) :
     ((signLocalSystemIsoLocalHomologySystem hN hN0 x e z).hom.app (FundamentalGroupoid.mk x)).hom
         f =
-      ((isCoveringMap_coverHom N).signLocalSystemObjEquiv ((antipode N).val : C(_, _))
+      ((isCoveringMap_coverHom N).signLocalSystemObjEquiv (antipode N).val.toContinuousMap
         (coverHom_comp_antipode N)
           (FundamentalGroupoid.mk ((homeomorphProjectivization N).symm x)) f :
           coverHom N ⁻¹' {(homeomorphProjectivization N).symm x} → ℤ) e • z.val := by
@@ -303,10 +303,10 @@ a point over `b` is nonzero, since `Sᴺ` is a compact connected manifold. -/
 theorem livesOverFundamentalClass_of_ne_zero (h2 : IsRightRegular (2 : R)) (hN : Even N)
     (hN0 : N ≠ 0)
     {α : twistedHomology
-      ((isCoveringMap_coverHom N).signLocalSystem R ((antipode N).val : C(_, _))
+      ((isCoveringMap_coverHom N).signLocalSystem R (antipode N).val.toContinuousMap
         (coverHom_comp_antipode N)) N}
     (hα : α ≠ 0) (b : RealProjectiveSpace N) :
-    ((isCoveringMap_coverHom N).signLocalSystem R ((antipode N).val : C(_, _))
+    ((isCoveringMap_coverHom N).signLocalSystem R (antipode N).val.toContinuousMap
       (coverHom_comp_antipode N)).LivesOverFundamentalClass id b α := by
   have : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin (N + 1))) = N + 1) :=
     ⟨finrank_euclideanSpace_fin⟩
@@ -356,7 +356,7 @@ theorem livesOverFundamentalClass_localHomologySystem_of_ne_zero (hN : Even N) (
   -- class.
   refine LivesOverFundamentalClass.of_twistedHomologyMap
     (TopCat.ofHom (X := ℙ ℝ (Fin (N + 1) → ℝ)) (Y := RealProjectiveSpace N)
-      (homeomorphProjectivization N).symm)
+      (homeomorphProjectivization N).symm.toContinuousMap)
     (p := id) (p' := homeomorphProjectivization N)
     (funext fun y ↦ (homeomorphProjectivization N).apply_symm_apply y) ?_
   have hpre : (homeomorphProjectivization N : RealProjectiveSpace N → _) ⁻¹' {x} =

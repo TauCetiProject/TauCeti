@@ -384,7 +384,7 @@ theorem youngPermutationModuleEquiv_Tw_smul (μ : YoungDiagram) (σ : Equiv.Perm
       (youngPermutationModuleEquiv (R := R) μ).toLinearMap
   have heq : lhs = rhs :=
     (youngPermutationModuleBasis (R := R) (1 : Rˣ) μ).ext fun t => by
-      dsimp only [lhs, rhs, smulLin, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      dsimp only [lhs, rhs, smulLin, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearMap.coe_mk, AddHom.coe_mk]
       rw [Tw_one_smul_youngPermutationModuleBasis, youngPermutationModuleEquiv_basis,
         youngPermutationModuleEquiv_basis, TauCeti.permutationModuleBasis,

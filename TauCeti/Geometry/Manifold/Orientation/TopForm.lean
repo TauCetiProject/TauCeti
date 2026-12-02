@@ -127,7 +127,7 @@ theorem topFormOrientationAt_eq_of_apply_eq_smul [IsManifold I 1 M]
     (hk : Module.finrank ℝ E = k) {φ φ' : RoughForm I M ℝ k} {x : M} {c : ℝ} (hc : 0 < c)
     (h : φ' x = c • φ x) :
     topFormOrientationAt (I := I) hk φ' x = topFormOrientationAt (I := I) hk φ x := by
-  simp only [topFormOrientationAt, h, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  simp only [topFormOrientationAt, h, smul_apply, smul_eq_mul,
     mul_pos_iff_of_pos_left hc]
 
 /-- Read in a trivialization of the tangent bundle, the orientation selected by a top form is the
@@ -245,7 +245,7 @@ theorem ofTopForm_eq_neg_of_eq_smul [IsManifold I 1 M] (hk : Module.finrank ℝ 
   let b := Module.finBasisOfFinrankEq ℝ (TangentSpace I x) hk
   have h₁ := orientation_eq_ite_orientationAt_ofTopForm hk hφ h0 b
   have h₂ := orientation_eq_ite_orientationAt_ofTopForm hk hφ' h0' b
-  rw [h, ContinuousAlternatingMap.smul_apply, smul_eq_mul] at h₂
+  rw [h, smul_apply, smul_eq_mul] at h₂
   rw [orientationAt_neg]
   rcases lt_or_gt_of_ne (((φ x).map_basis_ne_zero_iff b).mpr (h0 x)) with hb | hb
   · rw [ite_eq_right hb.not_gt] at h₁
@@ -285,7 +285,7 @@ private theorem exists_equiv_of_mpullback_eq_smul (hk : Module.finrank ℝ E = k
           φ' (f x) (b.map e.toLinearEquiv) = c * φ x b := by
   have hval (v : Fin k → TangentSpace I x) :
       φ' (f x) (fun i ↦ mfderiv I I' f x (v i)) = c * φ x v := by
-    simpa only [mpullback_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul] using
+    simpa only [mpullback_apply, smul_apply, smul_eq_mul] using
       DFunLike.congr_fun hf v
   let b := Module.finBasisOfFinrankEq ℝ (TangentSpace I x) hk
   -- The derivative carries `b` to a family on which `φ'` does not vanish, hence to a basis.

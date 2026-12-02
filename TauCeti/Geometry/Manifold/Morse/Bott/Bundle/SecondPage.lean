@@ -284,7 +284,7 @@ noncomputable def morseBundleIndexFirstPageXIso (pq : ℤ × ℤ) (k l m : ℤ) 
           mem_morseBundleChains_iff]
         refine forall_congr' fun C ↦ ?_
         simp only [restrict_rank, morseBundle_rank, LinearEquiv.piCongrRight_symm,
-          LinearEquiv.coe_coe, LinearEquiv.piCongrRight_apply,
+          LinearEquiv.coe_toLinearMap, LinearEquiv.piCongrRight_apply,
           DistribMulAction.toLinearEquiv_symm_apply]
         by_cases hC : (rank C : ℤ) = l
         · rw [restrictGrading_of_pos (p := fun C ↦ ((rank C : ℕ) : ℝ) ∈

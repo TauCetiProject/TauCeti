@@ -233,7 +233,7 @@ theorem iteratedCovariantDeriv_sub_phaseForm_mul (hu : ∀ y, ‖u y‖ = 1) (hu
       iteratedCovariantDeriv_succ_apply, ih', fderiv_fun_smul (hud y) (hT y)]
     simp only [_root_.add_apply, _root_.smul_apply,
       ContinuousLinearMap.smulRight_apply, smul_eq_mul, Pi.sub_apply,
-      ContinuousAlternatingMap.sub_apply, ofReal_sub,
+      sub_apply, ofReal_sub,
       fderiv_apply_eq_mul_I_mul_phaseForm (.of_forall hu) (m 0)]
     ring
 

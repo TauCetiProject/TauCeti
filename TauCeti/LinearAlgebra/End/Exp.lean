@@ -223,7 +223,7 @@ theorem locallyNilpotentExp_eq_exp (hnil : IsNilpotent f) :
     (locallyNilpotentExp f hnil.exists_pow_apply_eq_zero : Module.End R M) = IsNilpotent.exp f := by
   obtain ⟨k, hk⟩ := hnil
   ext x
-  rw [LinearEquiv.coe_coe,
+  rw [LinearEquiv.coe_toLinearMap,
     locallyNilpotentExp_apply_eq_sum f _ (by rw [hk, LinearMap.zero_apply]),
     IsNilpotent.exp_eq_sum hk, LinearMap.sum_apply]
   simp only [LinearMap.smul_apply]
@@ -236,8 +236,8 @@ theorem map_exp {S N F : Type*} [Semiring S] [AddCommGroup N] [Module S N] [Modu
     (hnil' : IsNilpotent f') (g : F) (hg : Function.Semiconj g f f') (x : M) :
     g (IsNilpotent.exp f x) = IsNilpotent.exp f' (g x) := by
   rw [← LinearMap.congr_fun (locallyNilpotentExp_eq_exp f hnil) x,
-    ← LinearMap.congr_fun (locallyNilpotentExp_eq_exp f' hnil') (g x), LinearEquiv.coe_coe,
-    LinearEquiv.coe_coe]
+    ← LinearMap.congr_fun (locallyNilpotentExp_eq_exp f' hnil') (g x), LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_toLinearMap]
   exact map_locallyNilpotentExp f _ _ g hg x
 
 end Module.End

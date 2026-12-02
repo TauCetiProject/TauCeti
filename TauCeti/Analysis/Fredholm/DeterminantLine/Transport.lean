@@ -268,7 +268,8 @@ theorem eventually_sameRay_detLineChartEquiv_of_eventually_sameRay
   -- transition is `c` times that one.
   have := (hsr.map ((detLineChartEquiv (T x₀) D₂' q' h₀').symm.trans
     (detLineChartEquiv (T x₀) D₂ q h₀)).toLinearMap).pos_smul_left hc
-  simpa only [LinearEquiv.coe_coe, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply, ← hcu]
+  simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
+      ← hcu]
     using this
 
 /-- **Coherence holds in every kernel chart.** If `v` is coherent within `s` at `x₀` for a

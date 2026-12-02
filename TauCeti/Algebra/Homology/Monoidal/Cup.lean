@@ -182,8 +182,9 @@ def cupCycles (p q n : ℕ) (h : p + q = n) :
       (E.linearYonedaObj k P).cycles n :=
   TauCeti.CochainComplex.moduleCatCyclesMap₂ (cupCochainHom k D μ) (d_cupCochainHom D μ) p q n h
 
+-- Not `@[simp]`: `ChainComplex.linearYonedaObj_X` rewrites a type appearing in the coercion on
+-- the left-hand side, so tagging this theorem is a `simpNF` violation.
 /-- On underlying cochains, the cup product of cocycles is the cup product of cochains. -/
-@[simp]
 lemma iCycles_cupCycles (p q n : ℕ) (h : p + q = n) (a : (A.linearYonedaObj k M).cycles p)
     (b : (B.linearYonedaObj k N).cycles q) :
     (E.linearYonedaObj k P).iCycles n (cupCycles k D μ p q n h a b) =
@@ -352,8 +353,6 @@ theorem cup_δ_eq_zsmul (hμ₁₃ : (S.f ▷ S'.X₂) ≫ μ = (S.X₁ ◁ S'.g
       ← cupCochain_whiskerRight_comp D S.g μ₃₁ _ _ _ h₂ φ iβ, ← hμ₁₃, ← hμ₃₁,
       cupCochain_whiskerLeft_comp D S'.f μ _ _ _ h₂ φ iβ,
       cupCochain_whiskerRight_comp D S.f μ _ _ _ h₁ iα ψ]
-    -- The two sides differ only in the proofs of the degree equations.
-    rfl
   -- So the classes satisfy `[α ⌣ b] + (-1)ᵖ [a ⌣ β] = 0`.
   have hkey := congrArg ((E.linearYonedaObj k P).homologyπ (p + q + 1)) key
   rw [map_add, map_zsmul, linearYonedaObj_homologyπ_toCycles_apply (p + q) (p + q + 1)

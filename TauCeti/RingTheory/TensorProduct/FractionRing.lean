@@ -368,8 +368,8 @@ noncomputable def fractionRingTensorCongr (e : A ≃ₐ[k] B) (K Q₁ Q₂ : Typ
     [Algebra (B ⊗[k] K) Q₂] [Algebra K Q₂]
     [IsScalarTower K (B ⊗[k] K) Q₂] [IsFractionRing (B ⊗[k] K) Q₂] : Q₁ ≃ₐ[K] Q₂ :=
   let congrK : A ⊗[k] K ≃ₐ[K] B ⊗[k] K :=
-    { Algebra.TensorProduct.congr e (AlgEquiv.refl : K ≃ₐ[k] K) with
-      commutes' := fun c ↦ by simp [Algebra.TensorProduct.right_algebraMap_apply] }
+    .ofCommutes (Algebra.TensorProduct.congr e (AlgEquiv.refl : K ≃ₐ[k] K)).toRingEquiv
+      fun c ↦ by simp [Algebra.TensorProduct.right_algebraMap_apply]
   IsFractionRing.algEquivOfAlgEquiv congrK
 
 section Basic

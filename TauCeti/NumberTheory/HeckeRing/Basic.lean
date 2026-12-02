@@ -323,12 +323,12 @@ end Map
 protected lemma induction {motive : HeckeCoset Δ H₁ H₂ → Prop}
     (h : ∀ g : Δ, motive (mk H₁ H₂ g)) :
     ∀ D, motive D :=
-  Quotient.ind' h
+  Quotient.ind h
 
 /-- Two-argument induction for double cosets. -/
 protected lemma induction₂ {motive : HeckeCoset Δ H₁ H₂ → HeckeCoset Δ H₁ H₂ → Prop}
     (h : ∀ g₁ g₂ : Δ, motive (mk H₁ H₂ g₁) (mk H₁ H₂ g₂)) : ∀ D₁ D₂, motive D₁ D₂ := fun D₁ D₂ ↦
-  Quotient.inductionOn₂' D₁ D₂ h
+  Quotient.inductionOn₂ D₁ D₂ h
 
 variable {H : Subgroup G}
 

@@ -132,6 +132,6 @@ theorem MonoidHom.orderOf_compAddChar {A M N : Type*} [AddMonoid A] [CommMonoid 
     {f : M →* N} (hf : Function.Injective f) (ψ : AddChar A M) :
     orderOf (f.compAddChar ψ) = orderOf ψ := by
   refine orderOf_eq_orderOf_iff.2 fun n ↦ ?_
-  simp only [AddChar.ext_iff, _root_.pow_apply, _root_.one_apply, MonoidHom.compAddChar_apply,
+  simp only [AddChar.ext_iff, _root_.pow_apply, _root_.one_apply, MonoidHom.coe_compAddChar,
     Function.comp_apply, ← map_pow]
   exact forall_congr' fun x ↦ map_eq_one_iff f hf

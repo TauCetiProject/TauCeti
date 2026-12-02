@@ -196,9 +196,10 @@ def isoMk (e : M ≃ₗ[Aᵐᵒᵖ] N) (he : ∀ q x, x ∈ M.grading q ↔ e x 
       map_d' := hd }
   inv :=
     { toLinearMap := e.symm.toLinearMap
-      map_mem' := fun {q x} hx ↦ (he q _).2 (by rwa [LinearEquiv.coe_coe, e.apply_symm_apply])
+      map_mem' := fun {q x} hx ↦ (he q _).2 (by rwa [LinearEquiv.coe_toLinearMap,
+          e.apply_symm_apply])
       map_d' := fun x ↦ e.injective (by
-        rw [LinearEquiv.coe_coe, ← hd, e.apply_symm_apply, e.apply_symm_apply]) }
+        rw [LinearEquiv.coe_toLinearMap, ← hd, e.apply_symm_apply, e.apply_symm_apply]) }
   hom_inv_id := hom_ext fun x ↦ by
     rw [comp_apply, id_apply]
     exact e.symm_apply_apply x
@@ -306,7 +307,7 @@ noncomputable def toCochainMap (φ : M ⟶ N) : M.toCochainComplex ⟶ N.toCocha
     apply (gradedCochainComplexXEquiv (p + 1)).injective
     apply Subtype.ext
     simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, gradedCochainComplexXEquiv_d,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, gradedCochainComplexXEquiv_d,
       LinearMap.codRestrict_apply, LinearMap.restrictScalars_apply, Submodule.coe_subtype]
     exact φ.map_d' _
 

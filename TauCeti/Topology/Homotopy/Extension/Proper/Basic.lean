@@ -326,12 +326,12 @@ theorem HasProperHomotopyExtensionProperty.image_of_isClosedEmbedding
     simp [eA, IsEmbedding.homeomorphImage, Homeomorph.setCongr]
   obtain ⟨K, hKp, hK₀, hK₁⟩ :=
     h (f.comp ⟨j, hj.continuous⟩) (hf.comp hj.isProperMap)
-      (H.comp ((Homeomorph.refl I).prodCongr eA))
+      (H.comp ((Homeomorph.refl I).prodCongr eA).toContinuousMap)
       (hH.comp ((Homeomorph.refl I).prodCongr eA).isProperMap)
       fun a ↦ by simpa [heA] using h0 (eA a)
   let ej : X ≃ₜ ↥(range j) := hj.isEmbedding.toHomeomorph
   obtain ⟨K', hK'p, hK'₀, hK'₁⟩ :=
-    hj' f hf (K.comp ((Homeomorph.refl I).prodCongr ej.symm))
+    hj' f hf (K.comp ((Homeomorph.refl I).prodCongr ej.symm).toContinuousMap)
       (hKp.comp ((Homeomorph.refl I).prodCongr ej.symm).isProperMap)
       fun y ↦ by
         obtain ⟨_, x, rfl⟩ := y
@@ -339,12 +339,11 @@ theorem HasProperHomotopyExtensionProperty.image_of_isClosedEmbedding
   refine ⟨K', hK'p, hK'₀, fun t b ↦ ?_⟩
   obtain ⟨_, a, ha, rfl⟩ := b
   rw [hK'₁ t ⟨j a, mem_range_self a⟩]
-  have hK_eq : (K.comp ((Homeomorph.refl I).prodCongr ej.symm : C(I × ↥(range j), I × X)))
+  have hK_eq : (K.comp ((Homeomorph.refl I).prodCongr ej.symm).toContinuousMap)
       (t, (⟨j a, mem_range_self a⟩ : ↥(range j))) = K (t, a) := by
     simp [ej]
   rw [hK_eq, hK₁ t ⟨a, ha⟩]
-  simp only [ContinuousMap.comp_apply, ContinuousMap.coe_ofClass, Homeomorph.coe_prodCongr,
-    Prod.map_apply, Homeomorph.refl_apply]
+  simp only [ContinuousMap.comp_apply]
   exact congrArg (fun z ↦ H (t, z)) (Subtype.ext (heA ⟨a, ha⟩))
 
 /-- The proper homotopy extension property transports along a homeomorphism within the same
@@ -363,7 +362,7 @@ theorem HasProperHomotopyExtensionProperty.image_of_isClosed {X' : Type u'} [Top
   obtain ⟨r, hrp, hr, hr'⟩ := h.exists_proper_retraction hA
   let E : I × X ≃ₜ I × X' := (Homeomorph.refl I).prodCongr e
   apply hasProperHomotopyExtensionProperty_of_retraction
-    (r := ((E : C(I × X, I × X')).comp r).comp E.symm)
+    (r := (E.toContinuousMap.comp r).comp E.symm.toContinuousMap)
     (E.isProperMap.comp (hrp.comp E.symm.isProperMap))
   · intro q
     rw [mem_cylinderExtensionDomain_iff]

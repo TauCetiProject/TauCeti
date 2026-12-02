@@ -657,7 +657,7 @@ oscillation of a Hölder function on a bounded space instead. -/
 theorem holderWith_zero_of_nnnorm_le {X Y : Type*} [PseudoEMetricSpace X]
     [SeminormedAddCommGroup Y] {f : X → Y} {M : ℝ≥0} (hf : ∀ x, ‖f x‖₊ ≤ M) :
     HolderWith (2 * M) 0 f := fun x y ↦ by
-  rw [NNReal.coe_zero, ENNReal.rpow_zero, mul_one, edist_nndist, ENNReal.coe_le_coe,
+  rw [NNReal.coe_zero, ENNReal.rpow_zero, mul_one, eDist_nnDist, ENNReal.coe_le_coe,
     nnDist_eq_nnNorm, two_mul]
   exact (nnNorm_sub_le _ _).trans (add_le_add (hf x) (hf y))
 
@@ -998,7 +998,7 @@ theorem eHolderNorm_mul_le {X R : Type*} [MetricSpace X] [NonUnitalSeminormedRin
     eHolderNorm r (f * g) ≤ A * eHolderNorm r g + B * eHolderNorm r f := by
   refine eHolderNorm_le_iff.2 fun x y ↦ ?_
   calc edist ((f * g) x) ((f * g) y) ≤ A * edist (g x) (g y) + B * edist (f x) (f y) := by
-        simp only [Pi.mul_apply, edist_nndist, nnDist_eq_nnNorm]
+        simp only [Pi.mul_apply, eDist_nnDist, nnDist_eq_nnNorm]
         norm_cast
         calc ‖f x * g x - f y * g y‖₊ = ‖f x * (g x - g y) + (f x - f y) * g y‖₊ := by
               congr 1

@@ -306,7 +306,7 @@ theorem existsUnique_continuousMulEquiv (hG : IsProC C G) (ι : X → G)
             map_mul' := map_mul (lift hG ι)
             continuous_toFun := map_continuous (lift hG ι)
             continuous_invFun := map_continuous ψ }, lift_of hG ι, fun e he ↦ ?_⟩
-  have hcoe : (e : freeProC C X →ₜ* G) = lift hG ι := hom_ext fun x ↦ by simp [he x]
+  have hcoe : e.toContinuousMonoidHom = lift hG ι := hom_ext fun x ↦ by simp [he x]
   exact ContinuousMulEquiv.ext fun a ↦ congrArg (fun φ : freeProC C X →ₜ* G ↦ φ a) hcoe
 
 end Uniqueness

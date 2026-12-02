@@ -349,7 +349,7 @@ private def mapAux (e : F₁ ≃+* F₂) (c : FiniteExtensionClass F₁) : Finit
       have : Module.Finite F₂ L₁ := .compHom_of_surjective e.symm.toRingHom e.symm.surjective
       have : Module.Finite F₂ L₂ := .compHom_of_surjective e.symm.toRingHom e.symm.surjective
       exact (mk_eq_mk_iff L₁ L₂).2
-        ⟨AlgEquiv.ofRingEquiv (f := eL.toRingEquiv) fun b ↦ by
+        ⟨AlgEquiv.ofCommutes (e := eL.toRingEquiv) fun b ↦ by
           simp [Algebra.compHom_algebraMap_apply, eL.commutes]⟩
 
 private theorem mapAux_mk_eq_mk_iff (e : F₁ ≃+* F₂)
@@ -371,7 +371,7 @@ private theorem mapAux_mk_eq_mk_iff (e : F₁ ≃+* F₂)
         = β (algebraMap F₂ M₁ (e a)) := by simp [Algebra.compHom_algebraMap_apply, α.commutes]
       _ = algebraMap F₂ L₂ (e a) := β.commutes (e a)
   · rintro ⟨φ, hφ⟩
-    refine ⟨AlgEquiv.ofRingEquiv (f := α.symm.toRingEquiv.trans φ) fun b ↦ ?_⟩
+    refine ⟨AlgEquiv.ofCommutes (e := α.symm.toRingEquiv.trans φ) fun b ↦ ?_⟩
     simp [Algebra.compHom_algebraMap_apply, hφ]
 
 private theorem mapAux_refl {F : Type u} [Field F] (c : FiniteExtensionClass F) :
@@ -506,7 +506,7 @@ theorem smul_mk_eq_mk_iff (τ : F ≃ₐ[R] F) {L₁ L₂ : Type*}
     τ • mk F L₁ = mk F L₂ ↔
       ∃ e : L₁ ≃ₐ[R] L₂, ∀ a : F, e (algebraMap F L₁ a) = algebraMap F L₂ (τ a) := by
   rw [smul_def, mapEquiv_mk_eq_mk_iff]
-  refine ⟨fun ⟨φ, hφ⟩ ↦ ⟨AlgEquiv.ofRingEquiv (f := φ) fun r ↦ ?_, hφ⟩,
+  refine ⟨fun ⟨φ, hφ⟩ ↦ ⟨AlgEquiv.ofCommutes (e := φ) fun r ↦ ?_, hφ⟩,
     fun ⟨e, he⟩ ↦ ⟨e.toRingEquiv, he⟩⟩
   rw [IsScalarTower.algebraMap_apply R F L₁, hφ, AlgEquiv.coe_toRingEquiv, τ.commutes,
     ← IsScalarTower.algebraMap_apply R F L₂]

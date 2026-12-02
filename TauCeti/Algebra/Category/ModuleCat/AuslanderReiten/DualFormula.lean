@@ -125,7 +125,7 @@ private theorem ext1TranslateEquivDualStableHom_naturality_aux {a₁ : K ⟶ K'}
       ∘ₗ (contravariantDefectEquivStableHom R e he X).toLinearMap =
         (χ ∘ₗ (contravariantDefectEquivStableHom R e' he' X).toLinearMap) ∘ₗ
           contravariantDefectMap R k₂ X := LinearMap.ext fun x ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Linear.rightComp_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Linear.rightComp_apply]
     rw [contravariantDefectEquivStableHom_map R e he e' he' k₂]
   rw [hχ, Function.Exact.dualContravariantDefectEquivCovariantDefect_naturality _ _ _ _ _
     e'.shortExact.moduleCat_injective_f e'.shortExact.moduleCat_surjective_g
@@ -169,7 +169,7 @@ theorem ext1TranslateEquivDualStableHom_comap (ht₀ : P'.π ∘ₗ t₀ = t.hom
       ∘ₗ (contravariantDefectEquivStableHom R e he X').toLinearMap =
         (χ ∘ₗ (contravariantDefectEquivStableHom R e he X).toLinearMap) ∘ₗ
           contravariantDefectComap R e.g.hom t.hom := LinearMap.ext fun x ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Linear.leftComp_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Linear.leftComp_apply]
     rw [contravariantDefectEquivStableHom_comap]
   rw [hχ, Function.Exact.dualContravariantDefectEquivCovariantDefect_comap P.exact P.surjective
     P'.exact P'.surjective e.shortExact.moduleCat_injective_f e.shortExact.moduleCat_surjective_g

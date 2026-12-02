@@ -280,7 +280,8 @@ example : Nontrivial ((Algebra.invert (classical ℤ) 1).obj
   have : Nontrivial ((Algebra.elements (classical ℤ)).obj
       ((Algebra.toAlmost (classical ℤ)).obj (CommAlgCat.of ℤ ℤ))) :=
     hbij.injective.nontrivial
-  exact (Algebra.invertObjAlgEquivOfIsUnit (classical ℤ) _ isUnit_one).symm.toEquiv.nontrivial
+  exact (EquivLike.toEquiv
+    (Algebra.invertObjAlgEquivOfIsUnit (classical ℤ) _ isUnit_one)).symm.nontrivial
 
 -- Any almost algebra `(V ⧸ (ϖ ^ n))^a` killed by a power of `ϖ` becomes zero after inverting `ϖ`.
 example (ϖ : V) (n : ℕ) :

@@ -210,7 +210,7 @@ theorem coe_indexClassicalComplexXIsoPi_hom_apply (q : ℤ)
           (shiftedModuleComplex.{uR, uA, uM, uP} hM q).homology (k - q)) x).hom
             ((m.indexClassicalComplexXIso hM k q).hom c)) := by
   simp only [indexClassicalComplexXIsoPi, Iso.trans_hom, ModuleCat.hom_comp, LinearMap.comp_apply,
-    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_coe,
+    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap,
     LinearEquiv.piCongrRight_apply, coe_factorEquiv_apply]
   exact congrArg
     (fun z ↦ (shiftedModuleComplexHomologyEquiv.{uR, uA, uM, uP} hM q (k - q) z : hM.Cohomology))

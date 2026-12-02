@@ -84,7 +84,7 @@ private theorem map_conjugation_tensor_eq
       (mapDomain φ (toConv f)) x).symm
     have hc := congrArg ψ h
     have hcontract := LinearMap.congr_fun (f.toLinearMap.comp_tensorComponent ψ) z
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.rTensor_def,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.rTensor_def,
       AlgHom.toLinearMap_apply] at hcontract
     rw [hcontract]
     simpa only [z, TensorProduct.map_map, LinearMap.comp_id, LinearMap.id_comp,

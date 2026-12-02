@@ -159,7 +159,7 @@ theorem localizeIsometryEquiv_toLocalize (e : L.integralForm.IsometryEquiv M.int
     L.localizeIsometryEquiv S hS M e (L.toLocalize S hS x) = M.toLocalize S hS (e x) := by
   rw [← QuadraticMap.IsometryEquiv.coe_toLinearEquiv, toLinearEquiv_localizeIsometryEquiv]
   simp only [IsLocalizedModule.mapEquiv_apply, IsLocalizedModule.map_apply,
-    LinearEquiv.coe_coe, QuadraticMap.IsometryEquiv.coe_toLinearEquiv]
+    LinearEquiv.coe_toLinearMap, QuadraticMap.IsometryEquiv.coe_toLinearEquiv]
 
 /-- Localization preserves the identity isometric equivalence. -/
 @[simp]

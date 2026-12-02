@@ -260,7 +260,7 @@ private theorem nonempty_equiv_monomialGroupRep_of_ker_le
   obtain ⟨e⟩ := IsIsotypicOfType.of_isSimpleRing (Module.End F S) S W ⊤
   let e' : W ≃ₗ[Module.End F S] S := Submodule.topEquiv.symm.trans e
   refine ⟨.mk (e'.restrictScalars F) fun g ↦ LinearMap.ext fun w ↦ ?_⟩
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.restrictScalars_apply, ← monomialGroupLift_apply_coe hb hQ ⟨ρ, hρ⟩ g, ← hψ,
     monomialGroupRep_apply]
   -- The action of `f : End S` on `W` is `ψ f`, so `e'.map_smul` is the intertwining identity.

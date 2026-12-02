@@ -299,9 +299,9 @@ theorem exists_rTensor_section {N P : Type*} [AddCommMonoid N] [Module R N]
       (TensorProduct.comm R Q N y) = TensorProduct.comm R Q P
         (AlgebraTensorModule.lTensor Q Q g y) :=
     LinearMap.rTensor_comm (g : N →ₗ[R] P) y
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, hcomm,
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hcomm,
     LinearMap.restrictScalars_apply, ← LinearMap.comp_apply, hs₀, LinearMap.id_apply,
-    LinearEquiv.coe_coe, comm_comm]
+    LinearEquiv.coe_toLinearMap, comm_comm]
 
 end FieldSections
 

@@ -19,6 +19,7 @@ import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.FieldTheory.Minpoly.IsIntegrallyClosedIn
+import Mathlib.RingTheory.MvPolynomial.Tower
 
 /-!
 # Relative algebraic closure: finiteness and extension of scalars

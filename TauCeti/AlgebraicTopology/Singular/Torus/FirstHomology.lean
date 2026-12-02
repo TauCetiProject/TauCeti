@@ -176,7 +176,7 @@ theorem torusFirstHomologyEquiv_homologyMap_smulVecHom [Fintype ι] {κ : Type} 
     torusFirstHomologyEquiv (fun _ : κ ↦ p) (fun _ ↦ hp)
         ((HomologicalComplex.homologyMap ((singularChains ℤ).map
           (TopCat.ofHom
-            (A.smulVecHom (AddCircle p) : C(ι → AddCircle p, κ → AddCircle p)))) 1).hom x) =
+            (ContinuousMap.ofClass (A.smulVecHom (AddCircle p))))) 1).hom x) =
       A *ᵥ torusFirstHomologyEquiv (fun _ : ι ↦ p) (fun _ ↦ hp) x := by
   obtain ⟨n, rfl⟩ := (torusFirstHomologyEquiv (fun _ : ι ↦ p) (fun _ ↦ hp)).symm.surjective x
   rw [torusFirstHomologyEquiv_symm_apply, homologyMap_H₁AddEquivHomology_loopClass]
@@ -185,7 +185,7 @@ theorem torusFirstHomologyEquiv_homologyMap_smulVecHom [Fintype ι] {κ : Type} 
   -- of `Path.map` is the composite (`Path.map_coe`), so its chain is that of the composite.
   have h : loopClass ℤ ((torusLoop (fun _ : ι ↦ p) n).map
       (TopCat.ofHom
-        (A.smulVecHom (AddCircle p) : C(ι → AddCircle p, κ → AddCircle p))).hom.continuous) =
+        (ContinuousMap.ofClass (A.smulVecHom (AddCircle p)))).hom.continuous) =
       loopClass ℤ (X := TopCat.of (κ → AddCircle p)) (torusLoop (fun _ ↦ p) (A *ᵥ n)) := by
     rw [loopClass_eq_iff,
       sub_eq_zero.2 (congrArg (pathChain ℤ) (smulVecHom_comp_torusLoop A p n))]
@@ -367,8 +367,9 @@ theorem circleProdFirstHomologyEquiv_torusClass (p q : ℤ) :
 theorem circleProdFirstHomologyEquiv_singularHomologyMap_torusClass {Y : Type}
     [TopologicalSpace Y] (e : Circle × Circle ≃ₜ Y) (p q : ℤ) :
     circleProdFirstHomologyEquiv e
-      (singularHomologyMap ℤ 1 (e : C(Circle × Circle, Y)) (torusClass p q)) = ![p, q] := by
-  rw [ContinuousMap.singularHomologyMap_torusClass, circleProdFirstHomologyEquiv_torusCurve]
+      (singularHomologyMap ℤ 1 e.toContinuousMap (torusClass p q)) = ![p, q] := by
+  rw [ContinuousMap.singularHomologyMap_torusClass]
+  exact circleProdFirstHomologyEquiv_torusCurve e p q
 
 /-- Torus curve classes are equal exactly when their winding numbers are. -/
 @[simp]

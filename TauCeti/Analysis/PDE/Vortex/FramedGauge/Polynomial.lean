@@ -307,7 +307,6 @@ theorem polynomialGauge_mul_eval {c : Fin m → ℂ} {z : ℂ}
   have hz0 := (ne_zero_and_norm_tail_lt_one h0).1
   have hw0 : 1 + tail c z ≠ 0 := slitPlane_ne_zero (one_add_tail_mem_slitPlane h0)
   set w := 1 + tail c z with hw
-  have hnz : (‖z‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 hz0)
   have hg : (polynomialGauge c z : ℂ) = ‖w‖ / w := by
     rw [polynomialGauge, Circle.coe_exp, polynomialPhase_eq hz, ← hw, ofReal_neg, neg_mul,
       exp_neg, exp_arg_mul_I hw0, inv_div]

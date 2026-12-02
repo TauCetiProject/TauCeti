@@ -364,10 +364,10 @@ theorem nonempty_homeomorph_circle_prod_sphere_of_unknot_longitude
     (F : DehnFilling isSolidTorusNeighborhood_unknotSolidTorus
       isSolidTorusNeighborhood_unknotSolidTorus.framedBoundaryTorus.longitude Y)
     {A : GL (Fin 2) ℤ}
-    (hA : Isotopic (F.gluing : C(Circle × Circle, Circle × Circle)) A.torusHomeomorph) :
+    (hA : Isotopic F.gluing.toContinuousMap A.torusHomeomorph.toContinuousMap) :
     Nonempty (Y ≃ₜ Circle × sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) := by
-  have hswap : Isotopic (unknotZeroDehnFilling.gluing : C(Circle × Circle, Circle × Circle))
-      (Matrix.GeneralLinearGroup.swap ℤ (0 : Fin 2) 1).torusHomeomorph := by
+  have hswap : Isotopic unknotZeroDehnFilling.gluing.toContinuousMap
+      (Matrix.GeneralLinearGroup.swap ℤ (0 : Fin 2) 1).torusHomeomorph.toContinuousMap := by
     rw [unknotZeroDehnFilling_gluing, Matrix.GeneralLinearGroup.torusHomeomorph_swap]
     exact Isotopic.refl _ (Homeomorph.prodComm Circle Circle).isEmbedding
   obtain ⟨e, -⟩ := F.exists_homeomorph_of_isotopic_torusHomeomorph unknotZeroDehnFilling hA hswap

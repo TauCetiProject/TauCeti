@@ -357,7 +357,7 @@ theorem flatDirac_add_connection (b b' : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ψ :
     flatDirac ρ (b + b') ψ x = flatDirac ρ b ψ x + flatDirac ρ b' (fun _ ↦ ψ x) x := by
   simp only [flatDirac_eq_sum ρ (stdOrthonormalBasis ℝ V), covariantDeriv_apply, fderiv_fun_const,
     Pi.zero_apply, zero_apply, zero_add, Pi.add_apply,
-    ContinuousAlternatingMap.add_apply, add_smul, map_add, Finset.sum_add_distrib, add_assoc]
+    add_apply, add_smul, map_add, Finset.sum_add_distrib, add_assoc]
 
 /-- The flat Dirac operator is additive in fields differentiable at the point. -/
 theorem flatDirac_add {ζ : V → W} (hψ : DifferentiableAt ℝ ψ x) (hζ : DifferentiableAt ℝ ζ x) :
@@ -381,7 +381,7 @@ theorem flatDirac_smul_connection_const (c : ℝ) (φ : W) :
     flatDirac ρ (c • b) (fun _ ↦ φ) x = c • flatDirac ρ b (fun _ ↦ φ) x := by
   simp only [flatDirac_eq_sum ρ (stdOrthonormalBasis ℝ V), covariantDeriv_apply, fderiv_fun_const,
     Pi.zero_apply, zero_apply, zero_add, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul, mul_smul, Finset.smul_sum,
+    smul_apply, smul_eq_mul, mul_smul, Finset.smul_sum,
     LinearMap.map_smul_of_tower]
 
 /-- **The Clifford multiplication by a connection form**: the flat Dirac operator of a constant

@@ -120,7 +120,7 @@ theorem existsUnique_hom_of_surjective_of_derivationCompLieHom_eq
   have hker : I.toIdeal ≤ RingHom.ker ρ.toAlgHom.toRingHom := fun x hx ↦
     RingHom.mem_ker.mpr ((HopfIdeal.map_eq_bot_iff I ρ).mp hImap hx)
   let φ₀ : B →ₐc[k] K := (Bialgebra.Quotient.liftBialgHom I.toIdeal ρ hker).comp
-    ((HopfIdeal.kerLiftBialgEquiv q hq).symm : B →ₐc[k] _)
+    (HopfIdeal.kerLiftBialgEquiv q hq).symm.toBialgHom
   have hφ₀q : φ₀.comp q = ρ := BialgHom.ext fun x ↦ by
     rw [BialgHom.comp_apply, BialgHom.comp_apply, BialgEquiv.coe_toBialgHom,
       HopfIdeal.kerLiftBialgEquiv_symm_apply, Bialgebra.Quotient.liftBialgHom_mk]

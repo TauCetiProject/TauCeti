@@ -109,6 +109,7 @@ theorem normalizedAbsoluteValue_algebraMap_ring_eq_inv_absNorm {a : R} (ha : a �
     TauCeti.normalizedAbsoluteValue_apply_ne_zero _ hx, hval,
     v.natCard_residueField_adicCompletion_eq_absNorm, zpow_neg, zpow_natCast, maxPowDividing,
     map_pow, Nat.cast_pow]
+  simp only [e, Ideal.count_associates_factors_eq_multiplicity]
 
 /-- **Local norm-cancellation identity**: for `a ≠ 0` in `R`, `|a|_v` times the absolute norm of
 the `v`-primary part of `(a)` is `1` in `ℚ≥0`. -/

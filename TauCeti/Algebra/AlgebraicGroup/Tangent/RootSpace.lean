@@ -115,7 +115,7 @@ noncomputable def adjointWeightSpace (π : H →ₐc[R] MonoidAlgebra R M) (α :
   letI : Comodule R H (Module.Dual R (Bialgebra.CotangentSpace R H)) :=
     adjointComodule (R := R) (H := H)
   DiagonalizableGroup.weightSpace (Module.Dual R (Bialgebra.CotangentSpace R H))
-    (π : H →ₗc[R] MonoidAlgebra R M) α
+    π.toCoalgHom α
 
 /-- The adjoint weight submodule is the weight submodule of the adjoint representation. -/
 theorem adjointWeightSpace_eq_weightSpace (π : H →ₐc[R] MonoidAlgebra R M) (α : M) :
@@ -130,7 +130,7 @@ coaction of `x` through `π` must give `x ⊗ α`. -/
 theorem mem_adjointWeightSpace {π : H →ₐc[R] MonoidAlgebra R M} {α : M}
     {x : Module.Dual R (Bialgebra.CotangentSpace R H)} :
     x ∈ adjointWeightSpace π α ↔
-      TensorProduct.map LinearMap.id (π : H →ₗc[R] MonoidAlgebra R M).toLinearMap
+      TensorProduct.map LinearMap.id π.toCoalgHom.toLinearMap
           (Comodule.coact (R := R) (C := H)
             (M := Module.Dual R (Bialgebra.CotangentSpace R H)) x) =
         x ⊗ₜ[R] MonoidAlgebra.single α (1 : R) :=
@@ -149,12 +149,12 @@ theorem adjointWeightSpace_domCongr {N : Type*} [CommGroup N] (e : M ≃* N)
   let E := MonoidAlgebra.domCongrBialgEquiv R R e
   let T := TensorProduct.congr (LinearEquiv.refl R V) E.toAlgEquiv.toLinearEquiv
   have hcomp (z : V ⊗[R] H) :
-      T (TensorProduct.map LinearMap.id (π : H →ₗc[R] MonoidAlgebra R M).toLinearMap z) =
+      T (TensorProduct.map LinearMap.id π.toCoalgHom.toLinearMap z) =
       TensorProduct.map LinearMap.id
-        (E.toBialgHom.comp π : H →ₗc[R] MonoidAlgebra R N).toLinearMap z := by
+        (E.toBialgHom.comp π).toCoalgHom.toLinearMap z := by
     -- TensorProduct.congr acts by the tensor map of the underlying linear equivalences.
     change TensorProduct.map LinearMap.id E.toAlgEquiv.toLinearMap
-      (TensorProduct.map LinearMap.id (π : H →ₗc[R] MonoidAlgebra R M).toLinearMap z) = _
+      (TensorProduct.map LinearMap.id π.toCoalgHom.toLinearMap z) = _
     rw [TensorProduct.map_map]
     rfl
   have hsingle : T (x ⊗ₜ[R] MonoidAlgebra.single α 1) =
@@ -174,7 +174,7 @@ theorem adjointWeightSpace_mapDomainBialgHom_comp {N : Type*} [CommGroup N]
     adjointWeightSpace ((MonoidAlgebra.mapDomainBialgHom R q).comp π) n =
       ⨆ m ∈ q ⁻¹' {n}, adjointWeightSpace π m := by
   simp only [adjointWeightSpace, BialgHom.comp_toCoalgHom]
-  exact DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp _ (π : H →ₗc[R] MonoidAlgebra R M)
+  exact DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp _ π.toCoalgHom
     q n
 
 /-- Membership in an adjoint weight space can be tested on the universal point of the
@@ -212,7 +212,7 @@ theorem mem_adjointWeightSpace_iff_universalPointAction
   rw [adjointPointRepresentation_action, hmapPoint] at hnatural
   have hcore :
       TensorProduct.comm R V K
-          (TensorProduct.map LinearMap.id (pi : H →ₗc[R] K).toLinearMap
+          (TensorProduct.map LinearMap.id pi.toCoalgHom.toLinearMap
             ((adjointComodule (R := R) (H := H)).coact x)) =
         (adjointAction (CommAlgCat.of R K) (toConv (pi : H →ₐ[R] K))).val
           (1 ⊗ₜ[R] x) := by
@@ -226,7 +226,7 @@ theorem mem_adjointWeightSpace_iff_universalPointAction
     -- those wrappers definitionally before proving the resulting tensor identity.
     change
       TensorProduct.comm R V K
-          (TensorProduct.map LinearMap.id (pi : H →ₗc[R] K).toLinearMap
+          (TensorProduct.map LinearMap.id pi.toCoalgHom.toLinearMap
             (TensorProduct.comm R H V
               (TensorProduct.map
                 (ULift.algEquiv (R := R) : U ≃ₐ[R] H).toLinearMap LinearMap.id z))) =
@@ -252,7 +252,7 @@ theorem isInternal_adjointWeightSpace (π : H →ₐc[R] MonoidAlgebra R M) :
   letI : Comodule R H (Module.Dual R (Bialgebra.CotangentSpace R H)) :=
     adjointComodule (R := R) (H := H)
   DiagonalizableGroup.isInternal_weightSpace (Module.Dual R (Bialgebra.CotangentSpace R H))
-    (π : H →ₗc[R] MonoidAlgebra R M)
+    π.toCoalgHom
 
 /-- The nontrivial characters of `D(M)` whose adjoint weight submodule in the Lie algebra of `G`
 is nonzero. When `π` exhibits a split maximal torus `T` in a reductive `G`, these are the roots of
@@ -335,7 +335,7 @@ theorem finite_nontrivialAdjointWeights (π : H →ₐc[R] MonoidAlgebra R M) :
     adjointComodule (R := R) (H := H)
   Set.Finite.subset
     (DiagonalizableGroup.finite_setOf_weightSpace_ne_bot
-      (Module.Dual R (Bialgebra.CotangentSpace R H)) (π : H →ₗc[R] MonoidAlgebra R M))
+      (Module.Dual R (Bialgebra.CotangentSpace R H)) π.toCoalgHom)
     fun _ hα => hα.2
 
 /-- **The Lie algebra is spanned by the trivial weight submodule together with the submodules
@@ -396,7 +396,7 @@ private theorem map_universalAdjointAction_eq_single_of_mem_adjointWeightSpace
     {x : Module.Dual R (Bialgebra.CotangentSpace R H)}
     (hx : x ∈ adjointWeightSpace π α) :
     TensorProduct.map
-        ((π : H →ₗc[R] MonoidAlgebra R M).toLinearMap ∘ₗ
+        (π.toCoalgHom.toLinearMap ∘ₗ
           (ULift.algEquiv (R := R) : ULift.{max u v} H ≃ₐ[R] H).toLinearMap)
         LinearMap.id
         ((adjointAction (CommAlgCat.of R (ULift.{max u v} H))
@@ -414,7 +414,7 @@ private theorem map_universalAdjointAction_eq_single_of_mem_adjointWeightSpace
   simp only [AlgHom.id_comp, AlgHom.id_apply, one_mul, TensorProduct.comm_comm,
     TensorProduct.map_map, LinearMap.comp_id] at h
   have hπ : (π : H →ₐ[R] MonoidAlgebra R M).toLinearMap =
-      (π : H →ₗc[R] MonoidAlgebra R M).toLinearMap := by
+      π.toCoalgHom.toLinearMap := by
     rw [CoalgHom.toLinearMap_eq_ofClass]
     exact BialgHom.toAlgHom_toLinearMap π
   rw [hπ] at h
@@ -437,11 +437,11 @@ theorem lie_mem_adjointWeightSpace_mul {π : H →ₐc[R] MonoidAlgebra R M} {α
     (π : H →ₐ[R] MonoidAlgebra R M).comp
       (ULift.algEquiv (R := R) : U ≃ₐ[R] H).toAlgHom
   have hπ : (π : H →ₐ[R] MonoidAlgebra R M).toLinearMap =
-      (π : H →ₗc[R] MonoidAlgebra R M).toLinearMap := by
+      π.toCoalgHom.toLinearMap := by
     rw [CoalgHom.toLinearMap_eq_ofClass]
     exact BialgHom.toAlgHom_toLinearMap π
   have hq : q.toLinearMap =
-      ((π : H →ₗc[R] MonoidAlgebra R M).toLinearMap ∘ₗ
+      (π.toCoalgHom.toLinearMap ∘ₗ
         (ULift.algEquiv (R := R) : U ≃ₐ[R] H).toLinearMap) := by
     rw [← hπ]
     exact AlgHom.comp_toLinearMap _ _
@@ -550,7 +550,7 @@ theorem _root_.BialgHom.map_dualCotangentMap_adjointWeightSpace_of_bijective (φ
   ext x
   obtain ⟨y, rfl⟩ := hφ.surjective x
   rw [← ofBijective_dualCotangentMap_toLinearMap φ hφ,
-    Submodule.mem_map_equiv, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+    Submodule.mem_map_equiv, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   exact (φ.dualCotangentMap_mem_adjointWeightSpace_iff_of_injective hφ.injective π α y).symm
 
 /-- A bijective differential preserves nontrivial adjoint weights, indexed by the characters
@@ -589,8 +589,8 @@ theorem _root_.BialgHom.coe_adjointWeightSpaceEquivOfBijective_apply (φ : H →
 weight space of the same character for the transported diagonalizable subgroup. -/
 theorem map_dualCotangentMap_adjointWeightSpace (e : H ≃ₐc[R] L)
     (π : L →ₐc[R] MonoidAlgebra R M) (α : M) :
-    (adjointWeightSpace π α).map (dualCotangentMap (e : H →ₐc[R] L)) =
-      adjointWeightSpace (π.comp (e : H →ₐc[R] L)) α :=
+    (adjointWeightSpace π α).map (dualCotangentMap e.toBialgHom) =
+      adjointWeightSpace (π.comp e.toBialgHom) α :=
   BialgHom.map_dualCotangentMap_adjointWeightSpace_of_bijective _
     e.dualCotangentMap_bijective π α
 
@@ -598,14 +598,14 @@ theorem map_dualCotangentMap_adjointWeightSpace (e : H ≃ₐc[R] L)
 @[simp]
 theorem nontrivialAdjointWeights_comp_bialgEquiv (e : H ≃ₐc[R] L)
     (π : L →ₐc[R] MonoidAlgebra R M) :
-    nontrivialAdjointWeights (π.comp (e : H →ₐc[R] L)) = nontrivialAdjointWeights π :=
+    nontrivialAdjointWeights (π.comp e.toBialgHom) = nontrivialAdjointWeights π :=
   BialgHom.nontrivialAdjointWeights_comp_of_bijective _
     e.dualCotangentMap_bijective π
 
 /-- The differential of a bialgebra equivalence, restricted to an adjoint weight space. -/
 noncomputable def adjointWeightSpaceEquiv (e : H ≃ₐc[R] L) (π : L →ₐc[R] MonoidAlgebra R M)
     (α : M) :
-    adjointWeightSpace π α ≃ₗ[R] adjointWeightSpace (π.comp (e : H →ₐc[R] L)) α :=
+    adjointWeightSpace π α ≃ₗ[R] adjointWeightSpace (π.comp e.toBialgHom) α :=
   BialgHom.adjointWeightSpaceEquivOfBijective _
     e.dualCotangentMap_bijective π α
 
@@ -614,7 +614,7 @@ noncomputable def adjointWeightSpaceEquiv (e : H ≃ₐc[R] L) (π : L →ₐc[R
 theorem coe_adjointWeightSpaceEquiv_apply (e : H ≃ₐc[R] L) (π : L →ₐc[R] MonoidAlgebra R M)
     (α : M) (y : adjointWeightSpace π α) :
     (adjointWeightSpaceEquiv e π α y : Module.Dual R (Bialgebra.CotangentSpace R H)) =
-      dualCotangentMap (e : H →ₐc[R] L) y := by
+      dualCotangentMap e.toBialgHom y := by
   exact BialgHom.coe_adjointWeightSpaceEquivOfBijective_apply _ _ π α y
 
 end Transport
@@ -649,9 +649,9 @@ theorem adjointWeightSpace_comp_bialgEquiv_eq_bot_iff_of_characterEquiv
     [Module.Finite R (Bialgebra.CotangentSpace R L)]
     [Module.Projective R (Bialgebra.CotangentSpace R L)]
     (eM : M ≃* N) (e : H ≃ₐc[R] L) (π : L →ₐc[R] MonoidAlgebra R M) (α : M) :
-    adjointWeightSpace (π.comp (e : H →ₐc[R] L)) α = ⊥ ↔ adjointWeightSpace π α = ⊥ := by
+    adjointWeightSpace (π.comp e.toBialgHom) α = ⊥ ↔ adjointWeightSpace π α = ⊥ := by
   rw [← adjointWeightSpace_domCongr eM π α,
-    ← adjointWeightSpace_domCongr eM (π.comp (e : H →ₐc[R] L)) α, ← BialgHom.comp_assoc,
+    ← adjointWeightSpace_domCongr eM (π.comp e.toBialgHom) α, ← BialgHom.comp_assoc,
     ← map_dualCotangentMap_adjointWeightSpace e,
     ← ofBijective_dualCotangentMap_toLinearMap _ e.dualCotangentMap_bijective]
   exact Submodule.map_eq_bot_iff

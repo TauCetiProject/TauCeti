@@ -192,7 +192,7 @@ private theorem mem_lengthGrade_iff_toAdditive {n : ℕ} {a : ComponentRing k c}
     a ∈ lengthGrade k c n ↔
       toAdditiveAlgEquiv k k (BraidOrbitMonoid c) a ∈
         AddMonoidAlgebra.gradeBy k (lengthAddHom c) n := by
-  rw [lengthGrade, Submodule.mem_comap, LinearEquiv.coe_coe, AlgEquiv.toLinearEquiv_apply]
+  rw [lengthGrade, Submodule.mem_comap, LinearEquiv.coe_toLinearMap, AlgEquiv.toLinearEquiv_apply]
 
 private theorem lengthGrade_eq_map (n : ℕ) :
     lengthGrade k c n = (AddMonoidAlgebra.gradeBy k (lengthAddHom c) n).map

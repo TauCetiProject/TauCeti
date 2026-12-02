@@ -102,7 +102,7 @@ theorem isAdTensorialForm_sub (hA : IsConnectionForm A) (hA' : IsConnectionForm 
     IsAdTensorialForm (A - A') := by
   refine isAdTensorialForm_one_iff.2 ⟨hA.sub_apply_rightFundamentalVectorField_eq_zero hA',
     fun g x v ↦ ?_⟩
-  simp only [Submodule.coe_sub, Pi.sub_apply, ContinuousAlternatingMap.sub_apply,
+  simp only [Submodule.coe_sub, Pi.sub_apply, sub_apply,
     hA.apply_mfderiv_op_smul, hA'.apply_mfderiv_op_smul]
   -- The adjoint action is read as a linear map of the model space.
   exact (map_sub (Lie.adjointContinuousLinearMap (I := IG) g⁻¹ : EG →L[ℝ] EG) _ _).symm
@@ -112,12 +112,12 @@ is tensorial of type `Ad`, then `A + η` is a connection form. -/
 theorem add_isAdTensorialForm (hA : IsConnectionForm A) (hη : IsAdTensorialForm η) :
     IsConnectionForm (A + η) where
   apply_rightFundamentalVectorField x ξ := by
-    simp only [Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+    simp only [Submodule.coe_add, Pi.add_apply, add_apply,
       hA.apply_rightFundamentalVectorField, (isAdTensorialForm_one_iff.1 hη).1]
     -- The value `ξ` is read in the model space.
     exact add_zero (ξ : EG)
   apply_mfderiv_op_smul g x v := by
-    simp only [Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+    simp only [Submodule.coe_add, Pi.add_apply, add_apply,
       hA.apply_mfderiv_op_smul, (isAdTensorialForm_one_iff.1 hη).2]
     -- The adjoint action is read as a linear map of the model space.
     exact (map_add (Lie.adjointContinuousLinearMap (I := IG) g⁻¹ : EG →L[ℝ] EG) _ _).symm

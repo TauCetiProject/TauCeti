@@ -147,7 +147,8 @@ theorem toMatrix'_dotProductContragredient (f : (ι → R) ≃ₗ[R] (κ → R))
     LinearMap.toMatrix' (f.dotProductContragredient : (ι → R) →ₗ[R] (κ → R)) =
       (LinearMap.toMatrix' (f.symm : (κ → R) →ₗ[R] (ι → R)))ᵀ := by
   ext j i
-  rw [LinearMap.toMatrix'_apply, transpose_apply, LinearMap.toMatrix'_apply, coe_coe, coe_coe,
+  rw [LinearMap.toMatrix'_apply, transpose_apply, LinearMap.toMatrix'_apply, coe_toLinearMap,
+    coe_toLinearMap,
     ← dotProduct_single_one (f.dotProductContragredient (Pi.single i 1)) j,
     dotProductContragredient_apply_dotProduct, single_one_dotProduct]
 
@@ -209,7 +210,7 @@ theorem toMatrix_eq_transpose_iff (c : Basis ι R V) (c' : Basis ι' R V') (e : 
     e'.ext fun l ↦ c.ext fun k ↦ by
       have hkl := _root_.congr_fun₂ h k l
       rw [toMatrix_apply, transpose_apply, toMatrix_apply] at hkl
-      conv_lhs => rw [comp_apply, LinearEquiv.coe_coe, ← e.sum_repr (g (e' l)), map_sum]
+      conv_lhs => rw [comp_apply, LinearEquiv.coe_toLinearMap, ← e.sum_repr (g (e' l)), map_sum]
       simp [hkl, Finsupp.single_apply]
   refine ⟨key g, fun hg ↦ ?_⟩
   -- The map with the transposed matrix satisfies the same identity, so it is `g`.

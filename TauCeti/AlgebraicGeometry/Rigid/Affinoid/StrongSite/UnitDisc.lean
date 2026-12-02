@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.Subdomain
 public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.SupSeminorm
 
 import Mathlib.RingTheory.AdjoinRoot
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.RingTheory.Affinoid.MaximumModulus
 import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Eval

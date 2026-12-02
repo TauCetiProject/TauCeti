@@ -368,11 +368,11 @@ theorem clutchingNumber_eq_of_homotopyAlong {γ : Path x y} {p : Ω^ (Fin 2) X x
     h.map_boundary t z hz
   -- The slice of the homotopy at time `τ`, a sphere based at `γ τ`, with the restricted frame.
   let ι (τ : I) : C(Fin 2 → I, I × (Fin 2 → I)) := ⟨fun z ↦ (τ, z), by fun_prop⟩
-  let slice (τ : I) : Ω^ (Fin 2) X (γ τ) := ⟨(h : C(I × (Fin 2 → I), X)).comp (ι τ), hHγ τ⟩
+  let slice (τ : I) : Ω^ (Fin 2) X (γ τ) := ⟨h.toContinuousMap.comp (ι τ), hHγ τ⟩
   have hslice (τ : I) (e : Trivialization F (π F E)) [e.IsLinear ℂ] (he : γ τ ∈ e.baseSet) :
       clutchingNumber F E (slice τ) =
         squareBoundaryDegree (fun z ↦ clutchingFunction h Θ e (τ, z)) :=
-    clutchingNumber_eq_squareBoundaryDegree_comp (f := h) hΘ (ι τ) (hHγ τ) e he
+    clutchingNumber_eq_squareBoundaryDegree_comp (f := h.toContinuousMap) hΘ (ι τ) (hHγ τ) e he
   -- The clutching number of the slice is locally constant in time: near `τ₀`, compute it in one
   -- trivialization around `γ τ₀` and move along intervals on which `γ` stays in its base set.
   have hloc : IsLocallyConstant fun τ ↦ clutchingNumber F E (slice τ) := by
@@ -389,11 +389,12 @@ theorem clutchingNumber_eq_of_homotopyAlong {γ : Path x y} {p : Ω^ (Fin 2) X x
       clutchingNumber F E r = clutchingNumber F E (slice τ) := by
     set e := trivializationAt F E z
     have hze : z ∈ e.baseSet := mem_baseSet_trivializationAt F E z
-    have hr' : r = ⟨(h : C(I × (Fin 2 → I), X)).comp (ι τ), fun w hw ↦
+    have hr' : r = ⟨h.toContinuousMap.comp (ι τ), fun w hw ↦
         (hHγ τ w hw).trans hz⟩ := GenLoop.ext _ _ fun w ↦ (hr w).symm
-    rw [hr', clutchingNumber_eq_squareBoundaryDegree_comp (f := h) hΘ (ι τ) _ e hze,
+    rw [hr', clutchingNumber_eq_squareBoundaryDegree_comp (f := h.toContinuousMap) hΘ (ι τ) _ e hze,
       hslice τ e (by rwa [hz])]
     simp only [Function.comp_def, ι, ContinuousMap.coe_mk]
+    rfl
   rw [hend 0 γ.source p h.apply_zero, hend 1 γ.target q h.apply_one]
   exact hloc.apply_eq_of_preconnectedSpace 1 0
 

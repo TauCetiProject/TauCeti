@@ -243,8 +243,7 @@ def areaTransgression :
       (TopCat.of (MappingTorus φ.toHomeomorph.symm)) →+ ℝ :=
   (fiberPeriodHom hσ hσc).comp
     (ContinuousMap.singularHomologyMap ℤ 2
-      ((homeomorphMappingTorus φ).symm : C(MappingTorus φ.toHomeomorph.symm,
-        SmoothMappingTorus φ))).toAddMonoidHom
+      (homeomorphMappingTorus φ).symm.toContinuousMap).toAddMonoidHom
 
 /-- The area transgression is the fiber period of the image in the smooth mapping torus. -/
 theorem areaTransgression_apply
@@ -252,8 +251,7 @@ theorem areaTransgression_apply
       (TopCat.of (MappingTorus φ.toHomeomorph.symm))) :
     areaTransgression hσ hσc c =
       fiberPeriodHom hσ hσc (ContinuousMap.singularHomologyMap ℤ 2
-        ((homeomorphMappingTorus φ).symm : C(MappingTorus φ.toHomeomorph.symm,
-          SmoothMappingTorus φ)) c) :=
+        (homeomorphMappingTorus φ).symm.toContinuousMap c) :=
   (rfl)
 
 /-- **The area transgression of a smooth family of seamed paths is the area it sweeps out.** Let

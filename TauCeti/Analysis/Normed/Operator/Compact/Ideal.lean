@@ -141,7 +141,7 @@ theorem compactOperatorIdeal_ne_bot [Nontrivial E] : compactOperatorIdeal 𝕜 E
 `↥(compactOperatorIdeal 𝕜 E)` is nontrivial. -/
 instance instNontrivialCompactOperatorIdeal [Nontrivial E] :
     Nontrivial ↥(compactOperatorIdeal 𝕜 E) := by
-  obtain ⟨T, hT, hT0⟩ := IsConcreteLE.exists_of_lt
+  obtain ⟨T, hT, hT0⟩ := exists_mem_notMem_of_lt
     (bot_lt_iff_ne_bot.mpr (compactOperatorIdeal_ne_bot (𝕜 := 𝕜) (E := E)))
   rw [TwoSidedIdeal.mem_bot] at hT0
   exact ⟨⟨⟨T, hT⟩, 0, Subtype.coe_ne_coe.mp hT0⟩⟩
@@ -287,7 +287,7 @@ theorem twoSidedIdeal_compactOperatorIdeal_eq_bot_or_eq_top_of_isClosed
     (hJ : IsClosed (J : Set ↥(compactOperatorIdeal 𝕜 H))) :
     J = ⊥ ∨ J = ⊤ := by
   refine or_iff_not_imp_left.mpr fun hne ↦ eq_top_iff.mpr fun K _ ↦ ?_
-  obtain ⟨T, hTJ, hT0⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hne)
+  obtain ⟨T, hTJ, hT0⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hne)
   rw [TwoSidedIdeal.mem_bot] at hT0
   obtain ⟨x, hx⟩ := DFunLike.ne_iff.mp (Subtype.coe_ne_coe.mpr hT0)
   let s : AddSubgroup (H →L[𝕜] H) :=
@@ -318,7 +318,7 @@ operators. -/
 theorem compactOperatorIdeal_le_of_isClosed_of_ne_bot {I : TwoSidedIdeal (H →L[𝕜] H)}
     (hI : IsClosed (I : Set (H →L[𝕜] H))) (hne : I ≠ ⊥) :
     compactOperatorIdeal 𝕜 H ≤ I := by
-  obtain ⟨T, hTI, hT0⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hne)
+  obtain ⟨T, hTI, hT0⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.mpr hne)
   rw [TwoSidedIdeal.mem_bot] at hT0
   exact fun K hK ↦
     mem_of_isCompactOperator_of_forall_rankOne_mem hI

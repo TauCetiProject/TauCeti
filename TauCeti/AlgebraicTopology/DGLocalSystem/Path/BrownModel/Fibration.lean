@@ -163,16 +163,15 @@ private theorem homeomorphPathsFromSingleton_fibrationComparison (M : BrownModel
     {a : B}
     (u : P →₀ cubicalChainModule (Fiber (ContinuousMap.subtypeVal {a}) b) (MooreLoopSpace B b) R) :
     cubicalChainModuleLinearMap R
-        (homeomorphPathsFromSingleton a : C(_, MoorePathFrom B a))
+        (homeomorphPathsFromSingleton a).toContinuousMap
         (M.fibrationComparison (ContinuousMap.subtypeVal {a}) u) =
       M.basepointChangeComparison a (Finsupp.mapRange.linearMap
-        (cubicalChainModuleLinearMap R (Fiber.homeomorphPathsBetween a b :
-          C(_, MoorePathBetween B a b))) u) := by
+        (cubicalChainModuleLinearMap R (Fiber.homeomorphPathsBetween a b).toContinuousMap) u) := by
   have hcomp :
-      (homeomorphPathsFromSingleton a : C(_, MoorePathFrom B a)).comp
+      (homeomorphPathsFromSingleton a).toContinuousMap.comp
         (Fiber.appendFromMap (ContinuousMap.subtypeVal {a}) b) =
       (MoorePathBetween.transFrom a b).comp
-        ((Fiber.homeomorphPathsBetween a b : C(_, MoorePathBetween B a b)).prodMap
+        ((Fiber.homeomorphPathsBetween a b).toContinuousMap.prodMap
           (.id (MoorePathFrom B b))) :=
     ContinuousMap.ext fun q ↦ by
       simp [Fiber.homeomorphPathsFromSingleton_appendFrom, Prod.map_apply']
@@ -211,25 +210,25 @@ theorem exists_coefficientDifferential_eq_and_fibrationComparison_subtypeVal_add
   -- comparison is the change of basepoint, and transport the relative boundary back.
   let e := Fiber.homeomorphPathsBetween a b
   let f : C(MooreReplacement (ContinuousMap.subtypeVal {a}), MoorePathFrom B a) :=
-    homeomorphPathsFromSingleton a
+    (homeomorphPathsFromSingleton a).toContinuousMap
   let g : C(MoorePathFrom B a, MooreReplacement (ContinuousMap.subtypeVal {a})) :=
-    (homeomorphPathsFromSingleton a).symm
+    (homeomorphPathsFromSingleton a).symm.toContinuousMap
   have hgf : g.comp f = .id _ := (homeomorphPathsFromSingleton a).symm_comp_toContinuousMap
   have hφ := M.cocycle.coefficientDifferential_mapRange_cubicalChainModuleLinearMap
-    (e : C(Fiber (ContinuousMap.subtypeVal {a}) b, MoorePathBetween B a b))
+    e.toContinuousMap
     (Fiber.homeomorphPathsBetween_op_smul (a := a) (b := b))
   have hψ := M.cocycle.coefficientDifferential_mapRange_cubicalChainModuleLinearMap
-    (e.symm : C(MoorePathBetween B a b, Fiber (ContinuousMap.subtypeVal {a}) b))
+    e.symm.toContinuousMap
     (Fiber.homeomorphPathsBetween_symm_op_smul (a := a) (b := b))
   obtain ⟨u₁, w₁, hu₁, hw₁⟩ :=
     M.exists_coefficientDifferential_eq_and_basepointChangeComparison_add_eq hab
-      (Finsupp.mapRange.linearMap (cubicalChainModuleLinearMap R (e : C(_, _))) u)
+      (Finsupp.mapRange.linearMap (cubicalChainModuleLinearMap R e.toContinuousMap) u)
       (cubicalChainModuleLinearMap R f w)
       (by rw [hφ, hu, map_zero])
       (by
         rw [cubicalChainModuleDifferential_linearMap, ← hw]
         exact (homeomorphPathsFromSingleton_fibrationComparison M u).symm)
-  refine ⟨Finsupp.mapRange.linearMap (cubicalChainModuleLinearMap R (e.symm : C(_, _))) u₁,
+  refine ⟨Finsupp.mapRange.linearMap (cubicalChainModuleLinearMap R e.symm.toContinuousMap) u₁,
     cubicalChainModuleLinearMap R g w₁, ?_, ?_⟩
   · rw [hψ, hu₁, mapRange_cubicalChainModuleLinearMap_mapRange_of_comp_eq_id
       e.symm_comp_toContinuousMap]

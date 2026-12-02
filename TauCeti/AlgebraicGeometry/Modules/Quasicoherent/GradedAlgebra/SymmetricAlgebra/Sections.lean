@@ -159,10 +159,7 @@ def gradedSymmetricAlgebraSectionsEquiv (hU : IsAffineOpen U) :
   (DirectSum.decomposeAlgEquiv
     (TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(X, U)
       ((Scheme.Modules.sectionsFunctor U).obj F.obj))).trans <|
-    AlgEquiv.ofLinearEquiv (sectionsLinearEquiv F hU)
-      (MulEquiv.map_one
-        { (sectionsLinearEquiv F hU).toEquiv with map_mul' := sectionsLinearEquiv_mul F hU })
-      (sectionsLinearEquiv_mul F hU)
+    AlgEquiv.ofLinearEquiv (sectionsLinearEquiv F hU) (sectionsLinearEquiv_mul F hU)
 
 /-- The affine comparison sends a homogeneous tensor of degree `n` to the corresponding section
 of the degree-`n` summand, via the canonical symmetric-power comparison. -/

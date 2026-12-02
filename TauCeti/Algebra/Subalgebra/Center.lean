@@ -153,7 +153,7 @@ def centerPiAlgEquiv :
     right_inv := fun _ => rfl
     map_mul' := fun _ _ => rfl
     map_add' := fun _ _ => rfl
-    commutes' := fun _ => rfl }
+    map_smul' := fun _ _ => rfl }
 
 -- This and `centerPiAlgEquiv_symm_apply_coe` are the defining equations of `centerPiAlgEquiv`:
 -- its `toFun` is literally `fun x i => ⟨x.1 i, _⟩` and its `invFun` is `fun y => ⟨fun i => (y i).1,
@@ -178,7 +178,7 @@ section Prod
 def centerProdAlgEquiv :
     Subalgebra.center R (A × B) ≃ₐ[R] Subalgebra.center R A × Subalgebra.center R B :=
   (Subalgebra.equivOfEq _ _ Subalgebra.center_prod).trans
-    (AlgEquiv.ofRingEquiv (f := Subsemiring.prodEquiv (Subalgebra.center R A).toSubsemiring
+    (AlgEquiv.ofCommutes (e := Subsemiring.prodEquiv (Subalgebra.center R A).toSubsemiring
       (Subalgebra.center R B).toSubsemiring) fun _ => rfl)
 
 -- As for `centerPiAlgEquiv`, these three lemmas are the defining equations of the unexposed

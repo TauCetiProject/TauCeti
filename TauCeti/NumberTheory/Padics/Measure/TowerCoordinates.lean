@@ -75,10 +75,10 @@ omit [CompactSpace Γ] in
 projection at level `n` forward along the transition map to `m ≤ n` gives the projection at
 level `m`. -/
 theorem mapDomain_finiteProjection_q {m n : ℕ} (h : m ≤ n) (μ : D(Γ, R)) :
-    (finiteProjection (T.q n : C(Γ, A n)) μ).mapDomain (T.t h) =
-      finiteProjection (T.q m : C(Γ, A m)) μ := by
-  have hq : (T.q m : C(Γ, A m)) =
-      (⟨T.t h, continuous_of_discreteTopology⟩ : C(A n, A m)).comp (T.q n) := by
+    (finiteProjection (T.q n).toContinuousMap μ).mapDomain (T.t h) =
+      finiteProjection (T.q m).toContinuousMap μ := by
+  have hq : (T.q m).toContinuousMap =
+      (⟨T.t h, continuous_of_discreteTopology⟩ : C(A n, A m)).comp (T.q n).toContinuousMap := by
     ext
     simp
   rw [hq, finiteProjection_comp, ContinuousMap.coe_mk]
@@ -86,7 +86,7 @@ theorem mapDomain_finiteProjection_q {m n : ℕ} (h : m ≤ n) (μ : D(Γ, R)) :
 /-- **Tower coordinates of a measure.** The linear map sending a measure on `Γ` to the
 compatible family of its finite projections along the levels of a tower. -/
 def towerCoordinates : D(Γ, R) →ₗ[R] T.compatibleFamilies R where
-  toFun μ := ⟨fun n ↦ finiteProjection (T.q n : C(Γ, A n)) μ,
+  toFun μ := ⟨fun n ↦ finiteProjection (T.q n).toContinuousMap μ,
     FiniteQuotientTower.mem_compatibleFamilies.mpr fun _ _ h ↦ mapDomain_finiteProjection_q T h μ⟩
   map_add' μ ν := by ext; simp
   map_smul' r μ := by ext; simp
@@ -96,7 +96,7 @@ omit [CompactSpace Γ] in
 `n`-th level. -/
 @[simp]
 theorem towerCoordinates_apply (μ : D(Γ, R)) (n : ℕ) :
-    (towerCoordinates T μ : ∀ n, A n →₀ R) n = finiteProjection (T.q n : C(Γ, A n)) μ :=
+    (towerCoordinates T μ : ∀ n, A n →₀ R) n = finiteProjection (T.q n).toContinuousMap μ :=
   (rfl)
 
 omit [CompactSpace Γ] in
@@ -105,11 +105,11 @@ the tower is the pushforward of its coordinates at that level. -/
 private theorem finiteProjection_quotientMk {n : ℕ} {U : OpenNormalSubgroup Γ}
     [Finite (Γ ⧸ U.toSubgroup)] [DiscreteTopology (Γ ⧸ U.toSubgroup)]
     (h : (T.ker n : Subgroup Γ) ≤ U) (μ : D(Γ, R)) :
-    finiteProjection (U.toSubgroup.quotientMkContinuousMonoidHom : C(Γ, Γ ⧸ U.toSubgroup)) μ =
-      (finiteProjection (T.q n : C(Γ, A n)) μ).mapDomain (T.toQuotient h) := by
-  have hq : (U.toSubgroup.quotientMkContinuousMonoidHom : C(Γ, Γ ⧸ U.toSubgroup)) =
+    finiteProjection U.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap μ =
+      (finiteProjection (T.q n).toContinuousMap μ).mapDomain (T.toQuotient h) := by
+  have hq : U.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap =
       (⟨T.toQuotient h, continuous_of_discreteTopology⟩ : C(A n, Γ ⧸ U.toSubgroup)).comp
-        (T.q n) := by
+        (T.q n).toContinuousMap := by
     ext
     simp
   rw [hq, finiteProjection_comp, ContinuousMap.coe_mk]
@@ -169,7 +169,7 @@ theorem towerCoordinatesEquiv_apply (μ : D(Γ, ℤ_[p])) :
 projections. -/
 @[simp]
 theorem finiteProjection_towerCoordinatesEquiv_symm (c : T.compatibleFamilies ℤ_[p]) (n : ℕ) :
-    finiteProjection (T.q n : C(Γ, A n)) ((towerCoordinatesEquiv T).symm c) =
+    finiteProjection (T.q n).toContinuousMap ((towerCoordinatesEquiv T).symm c) =
       (c : ∀ n, A n →₀ ℤ_[p]) n := by
   rw [← towerCoordinates_apply, ← towerCoordinatesEquiv_apply, LinearEquiv.apply_symm_apply]
 
@@ -184,7 +184,7 @@ tower of finite quotients of `Γ` is the family of finite projections of a uniqu
 on `Γ`. -/
 theorem existsUnique_finiteProjection_eq {c : ∀ n, A n →₀ ℤ_[p]}
     (hc : c ∈ T.compatibleFamilies ℤ_[p]) :
-    ∃! μ : D(Γ, ℤ_[p]), ∀ n, finiteProjection (T.q n : C(Γ, A n)) μ = c n := by
+    ∃! μ : D(Γ, ℤ_[p]), ∀ n, finiteProjection (T.q n).toContinuousMap μ = c n := by
   refine ⟨(towerCoordinatesEquiv T).symm ⟨c, hc⟩,
     fun n ↦ finiteProjection_towerCoordinatesEquiv_symm T ⟨c, hc⟩ n, fun μ hμ ↦ ?_⟩
   rw [LinearEquiv.eq_symm_apply]

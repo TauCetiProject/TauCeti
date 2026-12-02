@@ -85,7 +85,8 @@ theorem isGeneralizedCharacterFinite_lieSmoothVectors_iff
       ∀ v, ∃ n : ℕ, ∀ z ∈ RingHom.ker χ ^ n,
         lieSmoothVectorsBaseChangeEnvelopingAction I π z v = 0 := by
   rw [isGeneralizedCharacterFinite_iff_generalizedCharacter_eq_top, eq_top_iff]
-  simp only [IsConcreteLE.le_iff, LieSubmodule.mem_top, true_implies, mem_generalizedCharacter,
+  simp only [IsMemLE.le_iff_mem_imp_mem, LieSubmodule.mem_top, true_implies,
+      mem_generalizedCharacter,
     centralAction_apply, representation_lieSmoothVectors]
 
 end ContRepresentation

@@ -162,7 +162,7 @@ theorem map_prodAssoc_comp_wedgeTensor (p q r n : ℕ) (h : p + q + r = n) :
     LinearMap.ext fun _ ↦ by simp
   refine TensorProduct.ext_threefold fun a b c ↦ Subtype.ext ?_
   simp only [LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.id_apply,
-    LinearEquiv.coe_coe, TensorProduct.assoc_tmul, _root_.exteriorPower.coe_map,
+    LinearEquiv.coe_toLinearMap, TensorProduct.assoc_tmul, _root_.exteriorPower.coe_map,
     coe_wedgeTensor_tmul, map_mul, ← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map, h₁, h₂, h₃,
     mul_assoc]
 

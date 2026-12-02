@@ -105,7 +105,7 @@ theorem derivationComp_bracket (φ : A' →ₐc[R] A)
       (LinearMap.convMul_comp_coalgHom_distrib
         (toConv (↑e₁ : A →ₗ[R] Bialgebra.CounitAlgebra R A B))
         (toConv (↑e₂ : A →ₗ[R] Bialgebra.CounitAlgebra R A B))
-        ((φ : A' →ₐc[R] A) : A' →ₗc[R] A)) a
+        φ.toCoalgHom) a
     simp only [LinearMap.convMul_apply, LinearMap.coe_comp, Function.comp_apply] at h
     exact h
   have h1 := DFunLike.congr_fun (mul'_comp_map_derivationComp φ d₁ d₂) (comul a)

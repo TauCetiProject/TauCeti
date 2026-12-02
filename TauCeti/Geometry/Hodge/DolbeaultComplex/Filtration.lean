@@ -136,7 +136,7 @@ noncomputable def Hom.realSubcomplexMap (f : Hom X Y) (hf : ∀ n x, x ∈ P n �
     fun n ↦ by
       ext x
       simp only [realSubcomplex, CochainComplex.of_d, ModuleCat.hom_comp, ModuleCat.hom_ofHom]
-      exact Subtype.ext (f.map_d x.val).symm
+      exact Subtype.ext (f.map_d x.val)
 
 /-- In each degree, the map of real subcomplexes induced by a morphism is the morphism. -/
 @[simp]

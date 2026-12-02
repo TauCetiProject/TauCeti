@@ -233,7 +233,7 @@ private theorem matrixComplexXEquiv_d (q : ℤ) (b : (𝒦).X q) :
     (f₂ := c.vecMulLinear ∘ₗ Submodule.subtype _ ∘ₗ (matrixComplexXEquiv c hc hcc q).toLinearMap)
     fun i ↦ by
       funext y
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.subtype_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
         gradedMatrixComplex_d_basis, map_sum, map_smul, matrixComplexXEquiv_basis,
         Matrix.vecMulLinear_apply, Matrix.single_one_vecMul,
         Finset.sum_apply, Pi.smul_apply, Pi.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
@@ -645,7 +645,7 @@ private def coord (n : ℤ) (x : P) : (𝒯).X n →ₗ[R] (𝒞).X (n + ind x) 
 
 private theorem eC_coord (n : ℤ) (x : P) (f : (𝒯).X n) :
     (eC (n + ind x) (coord hM m n x f) : M) = (eT n f : P → M) x := by
-  simp only [coord, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+  simp only [coord, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   exact LinearMap.codRestrict_apply _ _ _
 
 open scoped Classical in

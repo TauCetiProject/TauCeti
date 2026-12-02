@@ -85,10 +85,11 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [ChartedSpace H M] [IsManifold I
 the Riemann sphere through `e i`, is the map `x ↦ u ⟨i, e i x⟩`. -/
 theorem comp_sigmaMk_comp_toHomeomorph (e : ∀ i, OnePoint ℂ ≃ₘ^k⟮𝓘(ℂ, ℂ), 𝓘(ℂ, ℂ)⟯ C i)
     (u : C((Σ i, C i), M)) (i : ι) :
-    (u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩).comp ((e i).toHomeomorph : C(OnePoint ℂ, C i)) =
+    (u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩).comp (e i).toHomeomorph.toContinuousMap =
       ⟨fun x ↦ u ⟨i, e i x⟩, u.continuous.comp (continuous_sigmaMk.comp (e i).continuous)⟩ :=
   ContinuousMap.ext fun _ ↦ by
-    simp only [ContinuousMap.comp_apply, Diffeomorph.coe_toHomeomorph, ContinuousMap.coe_mk]
+    simp only [ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap,
+      Diffeomorph.coe_toHomeomorph, ContinuousMap.coe_mk]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [CompactSpace M] [T2Space M]
   [Fintype ι] [∀ i, T2Space (C i)] [∀ i, IsManifold 𝓘(ℂ, ℂ) 1 (C i)] [∀ i, CompactSpace (C i)] in
@@ -135,12 +136,13 @@ private theorem map_normalizationClass_eq_smul_sum
         (TopCat.of M)).hom (normalizationClass u)) =
       ε • ∑ i, sphereIntegral φ (u ⟨i, e i OnePoint.infty⟩)
         (map ((u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩).comp
-          ((e i).toHomeomorph : C(OnePoint ℂ, C i))) rfl ⟦riemannSphereSquare⟧) := by
+          (e i).toHomeomorph.toContinuousMap) rfl ⟦riemannSphereSquare⟧) := by
   rw [normalizationClass_eq_sum, map_sum, map_sum, Finset.smul_sum]
   exact Finset.sum_congr rfl fun i _ ↦ by
     rw [← (e i).mapFundamentalClass_complexHomologicalOrientation_comp, harea]
     -- The base point of the sphere `u ∘ ι_i ∘ e i` is `u ⟨i, e i ∞⟩` by evaluation.
-    simp only [ContinuousMap.comp_apply, Diffeomorph.coe_toHomeomorph, ContinuousMap.coe_mk]
+    simp only [ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap,
+      Diffeomorph.coe_toHomeomorph, ContinuousMap.coe_mk]
 
 /-- There is a homomorphism `P` on `H₂(M; ℤ)` and a sign `ε = ±1` such that `P` is `ε` times the
 area on the class `w_*[S²]` of every sphere `w`: the integrals of `φ` over spheres factor through
@@ -170,10 +172,10 @@ theorem sum_sphereIntegral_eq_sum_sphereIntegral_of_normalizationClass_eq
     {u' : C((Σ j, C' j), M)} (h : normalizationClass u = normalizationClass u') :
     ∑ i, sphereIntegral φ (u ⟨i, e i OnePoint.infty⟩)
         (map ((u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩).comp
-          ((e i).toHomeomorph : C(OnePoint ℂ, C i))) rfl ⟦riemannSphereSquare⟧) =
+          (e i).toHomeomorph.toContinuousMap) rfl ⟦riemannSphereSquare⟧) =
       ∑ j, sphereIntegral φ (u' ⟨j, e' j OnePoint.infty⟩)
         (map ((u'.comp ⟨Sigma.mk j, continuous_sigmaMk⟩).comp
-          ((e' j).toHomeomorph : C(OnePoint ℂ, C' j))) rfl ⟦riemannSphereSquare⟧) := by
+          (e' j).toHomeomorph.toContinuousMap) rfl ⟦riemannSphereSquare⟧) := by
   obtain ⟨P, ε, hε, harea⟩ := exists_map_mapFundamentalClass_eq_smul hφ hdφ
   -- `ε = ±1` is a unit, so the sign cancels.
   refine (Int.isUnit_iff.2 hε).smul_left_cancel.1 ?_
@@ -193,7 +195,7 @@ theorem sum_sphereIntegral_eq_of_normalizationClass_eq (hφ : IsSmoothForm I 1 �
       Complex.finrank_real_complex v) :
     ∑ i, sphereIntegral φ (u ⟨i, e i OnePoint.infty⟩)
         (map ((u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩).comp
-          ((e i).toHomeomorph : C(OnePoint ℂ, C i))) rfl ⟦riemannSphereSquare⟧) =
+          (e i).toHomeomorph.toContinuousMap) rfl ⟦riemannSphereSquare⟧) =
       sphereIntegral φ (v OnePoint.infty) (map v rfl ⟦riemannSphereSquare⟧) := by
   obtain ⟨P, ε, hε, harea⟩ := exists_map_mapFundamentalClass_eq_smul hφ hdφ
   -- `ε = ±1` is a unit, so the sign cancels.

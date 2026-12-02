@@ -68,7 +68,7 @@ variable {R Γ : Type*} [Ring R] [LinearOrderedCommGroupWithZero Γ]
 /-- The canonical `ℤᵐ⁰`-valued normalization attached to a rank-one discrete valuation `v`: it sends
 an element of value `(IsRankOneDiscrete.generator v) ^ m` to `WithZero.exp (-m)`. -/
 noncomputable def discreteNormalization : Valuation R ℤᵐ⁰ :=
-  v.restrict.map (IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v)
+  v.restrict.map (.ofClass (IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v))
 
 /-- The normalized integer additive valuation attached to `v`, with value `1` on uniformizers. -/
 noncomputable def intAddVal : AddValuation R (WithTop ℤ) := v.discreteNormalization.addVal
@@ -83,7 +83,7 @@ noncomputable def normalizedRealAddVal : AddValuation R (WithTop ℝ) :=
 /-- The defining formula of `Valuation.discreteNormalization`. -/
 theorem discreteNormalization_def :
     v.discreteNormalization =
-      v.restrict.map (IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v) := (rfl)
+      v.restrict.map (.ofClass (IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v)) := (rfl)
 
 /-- Pointwise evaluation of `Valuation.discreteNormalization`. -/
 theorem discreteNormalization_apply (x : R) :

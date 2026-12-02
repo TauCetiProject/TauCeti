@@ -333,7 +333,7 @@ theorem coe_kerExternalProductBlockAdjointNegEquiv_symm_apply (A : V₀ →L[�
   simp only [kerExternalProductBlockAdjointNegEquiv, LinearEquiv.trans_symm,
     LinearEquiv.trans_apply, LinearEquiv.prodCongr_symm, LinearEquiv.prodCongr_apply,
     coe_kerExternalProductBlockEquiv_symm_apply, TensorProduct.congr_symm]
-  simp only [← LinearEquiv.coe_coe, TensorProduct.toLinearMap_congr, TensorProduct.map_map,
+  simp only [← LinearEquiv.coe_toLinearMap, TensorProduct.toLinearMap_congr, TensorProduct.map_map,
     LinearEquiv.ofEq_symm, LinearEquiv.refl_symm, LinearEquiv.refl_toLinearMap, LinearMap.comp_id,
     Submodule.subtype_comp_ofEq]
 
