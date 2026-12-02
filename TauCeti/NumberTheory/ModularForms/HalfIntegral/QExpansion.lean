@@ -131,13 +131,14 @@ theorem coeff_restrict {Γ' : Subgroup SL(2, ℤ)} (h : Γ' ≤ Γ) (f : HalfInt
 `Im z = 1`: `a(n) = e^{2πn} c_n(x ↦ f(x + i))`. -/
 theorem coeff_eq_exp_mul_fourierCoeffOn (f : HalfIntegralForm k Γ) (n : ℤ) :
     coeff f n = Real.exp (2 * π * n) *
-      fourierCoeffOn one_pos (fun x : ℝ ↦ f ⟨x + (1 : ℝ) * UpperHalfPlane.I, by simp⟩) n := by
-  rw [coeff_def, fourierCoeffOn_eq_integral, sub_zero, div_one, one_smul,
+      AddCircle.fourierCoeffOn one_pos
+        (fun x : ℝ ↦ f ⟨x + (1 : ℝ) * I, by simp⟩) n := by
+  rw [coeff_def, AddCircle.fourierCoeffOn_eq_integral, sub_zero, div_one, one_smul,
     ← intervalIntegral.integral_const_mul]
   refine intervalIntegral.integral_congr fun x _ ↦ ?_
-  have hz : (⟨x + (1 : ℝ) * UpperHalfPlane.I, by simp⟩ : ℍ) = ⟨x + I, by simp⟩ :=
+  have hz : (⟨x + (1 : ℝ) * I, by simp⟩ : ℍ) = ⟨x + I, by simp⟩ :=
     UpperHalfPlane.ext (by simp)
-  simp only [hz, fourier_coe_apply, smul_eq_mul, ofReal_exp]
+  simp only [hz, AddCircle.fourier_coe_apply, smul_eq_mul, ofReal_exp]
   rw [mul_comm, ← mul_assoc, ← exp_add]
   congr 2
   push_cast

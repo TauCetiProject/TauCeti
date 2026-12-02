@@ -103,6 +103,8 @@ for instance, `Y_φ` is path-connected when `M` is
   At a fixed point `x` of `φ`, where `[t + 1, x] = [t, x]`
   (`TauCeti.SmoothMappingTorus.mk_add_one_eq_mk_iff`), it reads `d(ι_(t + 1))_x = d(ι_t)_x ∘ dφ_x`
   (`TauCeti.SmoothMappingTorus.mfderiv_mk_add_one_of_apply_eq`).
+* `TauCeti.SmoothMappingTorus.mfderiv_mk_add_one_mfderiv_symm`: the seam identity
+  `d(ι_(t + 1))_(φ⁻¹ x) ∘ dφ⁻¹_x = d(ι_t)_x`.
 
 ## References
 
@@ -803,6 +805,16 @@ theorem mfderiv_mk_add_one_of_apply_eq (hn : n ≠ 0) {x : M} (hx : φ x = x) (t
       mfderiv I (𝓘(ℝ).prod I) (mk φ t) x (mfderiv I I φ x v) :=
   (mfderiv_mk_add_one φ hn t x v).trans
     (congrArg (fun T : E →L[ℝ] ℝ × E ↦ T _) (mfderiv_congr_point hx))
+
+/-- The seam identity `[t + 1, φ⁻¹ x] = [t, x]` for the differentials of the fibre inclusions:
+`d(ι_(t + 1))_(φ⁻¹ x) ∘ dφ⁻¹_x = d(ι_t)_x`. -/
+theorem mfderiv_mk_add_one_mfderiv_symm (hn : n ≠ 0) (t : ℝ) (x : M) (v : TangentSpace I x) :
+    mfderiv I (𝓘(ℝ).prod I) (mk φ (t + 1)) (φ.symm x) (mfderiv I I φ.symm x v) =
+      mfderiv I (𝓘(ℝ).prod I) (mk φ t) x v := by
+  have h : mk φ (t + 1) ∘ φ.symm = mk φ t := funext fun y ↦ by simp [mk_add_one]
+  rw [← h]
+  exact (mfderiv_comp_apply_of_eq x ((contMDiff_mk φ (t + 1) _).mdifferentiableAt hn)
+    (φ.symm.mdifferentiable hn x) rfl v).symm
 
 end
 

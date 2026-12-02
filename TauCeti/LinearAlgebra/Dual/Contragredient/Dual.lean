@@ -416,7 +416,6 @@ theorem toMatrix_map {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] 
 
 /-- For a matrix `A`, the matrix of `ContragredientDual.map σ (Matrix.toLin' A)` in the
 contragredient duals of the standard bases is `Aᵀ.map σ.symm`. -/
-@[simp]
 theorem toMatrix_map_toLin' {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
     (σ : S ≃+* R) (A : Matrix ι κ R) :
     LinearMap.toMatrix ((Pi.basisFun R ι).contragredientDual σ)

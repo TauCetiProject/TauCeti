@@ -122,7 +122,7 @@ theorem exists_mem_riemannRochSpace_add_ofPoint_ord_neg (hF : IsFunctionField k 
     · rw [← dim_def, ← dim_def, hBdim]
       push_cast at hdim
       omega
-  obtain ⟨z, hz, hzB⟩ := IsConcreteLE.exists_of_lt hlt
+  obtain ⟨z, hz, hzB⟩ := exists_mem_notMem_of_lt hlt
   refine ⟨z, hz, ?_⟩
   have h := ord_eq_neg_coeff_of_not_mem_sub_ofPoint hz (by rwa [add_sub_cancel_right])
   rw [h, WeilDivisor.coeff_add, WeilDivisor.coeff_ofPoint_self]

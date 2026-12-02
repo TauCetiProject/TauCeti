@@ -213,39 +213,6 @@ section Gluing
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [CompleteSpace F]
 
-/-- The gluing step shared by weak directional and Fréchet derivatives. Let `P Ω w` say that `w` is
-a derivative field on `Ω`, monotone in `Ω`, determined almost everywhere by `Ω`, insensitive to
-changes of `w` on null sets, and local on open covers indexed by types. Then fields satisfying `P`
-on the members of any open cover glue to one satisfying `P` on its union. -/
-private theorem exists_iSup_of_ae_eq {G : Type*} [Zero G] (P : Opens E → (E → G) → Prop)
-    (mono : ∀ {Ω Ω' : Opens E} {w : E → G}, P Ω w → Ω' ≤ Ω → P Ω' w)
-    (ae_eq : ∀ {Ω : Opens E} {w w' : E → G}, P Ω w → P Ω w' → w =ᵐ[μ.restrict Ω] w')
-    (congr : ∀ {Ω : Opens E} {w w' : E → G}, P Ω w → w =ᵐ[μ.restrict Ω] w' → P Ω w')
-    (iSup : ∀ {κ : Type} (V : κ → Opens E) (w : E → G), (∀ i, P (V i) w) → P (⨆ i, V i) w)
-    {ι : Type*} (V : ι → Opens E) (w : ι → E → G) (h : ∀ i, P (V i) (w i)) :
-    ∃ w' : E → G, P (⨆ i, V i) w' ∧ ∀ i, w' =ᵐ[μ.restrict (V i)] w i := by
-  classical
-  obtain ⟨T, hTc, hT⟩ := isOpen_iUnion_countable (fun i ↦ (V i : Set E))
-    (fun i ↦ (V i).isOpen)
-  have hex : ∃ w' : E → G, P (⨆ i, V i) w' := by
-    by_cases hne : T.Nonempty
-    · obtain ⟨f, hf⟩ := hTc.exists_eq_range hne
-      have hcover : (⨆ n, V (f n)) = ⨆ i, V i := by
-        apply SetLike.coe_injective
-        simpa only [Opens.coe_iSup, hf, biUnion_range] using hT
-      obtain ⟨w', hw'⟩ := exists_forall_ae_eq_restrict_of_ae_eq_restrict_inter
-        (fun n ↦ (V (f n)).isOpen.measurableSet) (a := fun n ↦ w (f n))
-        (fun k m ↦ ae_eq (mono (h (f k)) (Ω' := V (f k) ⊓ V (f m)) inf_le_left)
-          (mono (h (f m)) inf_le_right))
-      exact ⟨w', hcover ▸ iSup (fun n ↦ V (f n)) w' fun n ↦
-        congr (h (f n)) (Filter.EventuallyEq.symm (hw' n))⟩
-    · have hempty : (⨆ i, V i : Opens E) = ⨆ i : Empty, ⊥ := by
-        apply SetLike.coe_injective
-        simpa [Opens.coe_iSup, not_nonempty_iff_eq_empty.mp hne] using hT.symm
-      exact ⟨0, hempty ▸ iSup (fun _ : Empty ↦ ⊥) 0 fun i ↦ i.elim⟩
-  obtain ⟨w', hw'⟩ := hex
-  exact ⟨w', hw', fun i ↦ ae_eq (mono hw' (le_iSup V i)) (h i)⟩
-
 /-- Local weak derivatives of the same function in the same direction glue along any open cover.
 The glued derivative agrees almost everywhere with each local one; overlap compatibility follows
 from uniqueness of weak derivatives. The cover may be uncountable or empty. -/
@@ -253,7 +220,8 @@ theorem exists_hasWeakLineDerivOn_iSup {ι : Type*} (V : ι → Opens E) (w : ι
     (h : ∀ i, HasWeakLineDerivOn μ (V i) u (w i) v) :
     ∃ u' : E → F, HasWeakLineDerivOn μ (⨆ i, V i) u u' v ∧
       ∀ i, u' =ᵐ[μ.restrict (V i)] w i :=
-  exists_iSup_of_ae_eq (fun Ω w ↦ HasWeakLineDerivOn μ Ω u w v) (fun h hΩ ↦ h.mono hΩ)
+  exists_ae_eq_restrict_iSup_of_local (fun Ω w ↦ HasWeakLineDerivOn μ Ω u w v)
+    (fun h hΩ ↦ h.mono hΩ)
     (fun h h' ↦ h.ae_eq h') (fun h hw ↦ h.congr_ae_deriv hw)
     (fun V _ h ↦ (hasWeakLineDerivOn_iSup_iff V).2 h) V w h
 
@@ -264,7 +232,7 @@ theorem exists_hasWeakFDerivOn_iSup {ι : Type*} (V : ι → Opens E)
     (W : ι → E → E →L[ℝ] F) (h : ∀ i, HasWeakFDerivOn μ (V i) u (W i)) :
     ∃ U : E → E →L[ℝ] F, HasWeakFDerivOn μ (⨆ i, V i) u U ∧
       ∀ i, U =ᵐ[μ.restrict (V i)] W i :=
-  exists_iSup_of_ae_eq (fun Ω W ↦ HasWeakFDerivOn μ Ω u W) (fun h hΩ ↦ h.mono hΩ)
+  exists_ae_eq_restrict_iSup_of_local (fun Ω W ↦ HasWeakFDerivOn μ Ω u W) (fun h hΩ ↦ h.mono hΩ)
     (fun h h' ↦ h.ae_eq h') (fun h hW ↦ h.congr_ae_deriv hW)
     (fun V _ h ↦ (hasWeakFDerivOn_iSup_iff V).2 h) V W h
 

@@ -206,7 +206,7 @@ theorem exists_deformation_of_image_eq (e : X ≃ₜ Y) {A B : Set X} {A' B' : S
   have hsymm (b : e '' B) : (e.image A).symm (ContinuousMap.inclusion hBA' b) =
       ContinuousMap.inclusion hBA ((e.image B).symm b) :=
     (e.image A).symm_apply_eq.2 (Subtype.ext (by simp))
-  refine ⟨((e.image B : C(B, e '' B))).comp (r.comp ((e.image A).symm : C(e '' A, A))),
+  refine ⟨(e.image B).toContinuousMap.comp (r.comp (e.image A).symm.toContinuousMap),
     fun b => by simp [hsymm, hr], ⟨?_⟩⟩
   exact
     { toFun := fun p => e.image A (H (p.1, (e.image A).symm p.2))

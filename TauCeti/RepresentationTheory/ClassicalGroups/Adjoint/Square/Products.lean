@@ -65,7 +65,7 @@ theorem alternatingProductMap_comm_eq_neg
       -(alternatingProductMap K n).toLinearMap := by
     apply TensorProduct.ext'
     intro X Y
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.comm_tmul,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul,
       LinearMap.neg_apply, Representation.IntertwiningMap.toLinearMap_apply,
       alternatingProductMap_tmul]
     exact (lie_skew Y X).symm
@@ -105,7 +105,7 @@ theorem symmetricProductMap_comm (T : V ⊗[K] V) :
       (symmetricProductMap K n).toLinearMap := by
     apply TensorProduct.ext'
     intro X Y
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.comm_tmul,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul,
       Representation.IntertwiningMap.toLinearMap_apply, symmetricProductMap_tmul]
     exact symmetricProduct_comm Y X
   exact LinearMap.congr_fun h T
