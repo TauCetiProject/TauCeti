@@ -152,6 +152,13 @@ private theorem exists_inclusionLp_ae_eq_bilin (hp : 1 < p)
     (inclusionLp_eq_iff (Nat.cast_nonneg k)).2 (hwS.toBesselPotentialSpace_toDistr).symm]
   exact hw
 
+/-- The `Lᵖ` function of an element of `H^{k,p}(E, K)` determines it, as a real-linear map. -/
+private theorem inclusionLp_restrictScalars_injective :
+    Function.Injective ((inclusionLp (Nat.cast_nonneg k)).restrictScalars ℝ :
+      H^{k, p}(E, K) →L[ℝ] Lp K p (volume : Measure E)) := by
+  simpa only [ContinuousLinearMap.coe_restrictScalars'] using
+    inclusionLp_injective (Nat.cast_nonneg k)
+
 variable (k) in
 /-- **Multiplication in supercritical Bessel-potential spaces.** Let `1 < p` and let `k` be an
 integer with `k p > n`, where `n` is the dimension of `E`. A real bilinear map `B : F × G → K`,
@@ -163,29 +170,27 @@ def bilinOfFinrankLtL (hp : 1 < p) (hkp : (finrank ℝ E : ℝ) < k * p) (B : F 
     H^{k, p}(E, F) →L[ℝ] H^{k, p}(E, G) →L[ℝ] H^{k, p}(E, K) :=
   ContinuousLinearMap.bilinOfAeEq B ((inclusionLp (Nat.cast_nonneg k)).restrictScalars ℝ)
     ((inclusionLp (Nat.cast_nonneg k)).restrictScalars ℝ)
-    (inclusionLp_injective (Nat.cast_nonneg k)) (exists_inclusionLp_ae_eq_bilin hp hkp B)
+    inclusionLp_restrictScalars_injective (exists_inclusionLp_ae_eq_bilin hp hkp B)
 
 /-- The `Lᵖ` function of the product `bilinOfFinrankLtL k hp hkp B u v` is the pointwise
 application of `B` to the `Lᵖ` functions of `u` and `v`. -/
 theorem coeFn_inclusionLp_bilinOfFinrankLtL (hp : 1 < p) (hkp : (finrank ℝ E : ℝ) < k * p)
     (B : F →L[ℝ] G →L[ℝ] K) (u : H^{k, p}(E, F)) (v : H^{k, p}(E, G)) :
     inclusionLp (Nat.cast_nonneg k) (bilinOfFinrankLtL k hp hkp B u v) =ᵐ[volume]
-      fun x ↦ B (inclusionLp (Nat.cast_nonneg k) u x) (inclusionLp (Nat.cast_nonneg k) v x) :=
-  ContinuousLinearMap.coeFn_bilinOfAeEq (B := B)
-    (iX := (inclusionLp (Nat.cast_nonneg k)).restrictScalars ℝ)
-    (iY := (inclusionLp (Nat.cast_nonneg k)).restrictScalars ℝ)
-    (iZ := (inclusionLp (Nat.cast_nonneg k)).restrictScalars ℝ) u v
+      fun x ↦ B (inclusionLp (Nat.cast_nonneg k) u x) (inclusionLp (Nat.cast_nonneg k) v x) := by
+  simpa only [bilinOfFinrankLtL, ContinuousLinearMap.coe_restrictScalars'] using
+    ContinuousLinearMap.coeFn_bilinOfAeEq (hiZ := inclusionLp_restrictScalars_injective)
+      (h := exists_inclusionLp_ae_eq_bilin hp hkp B) u v
 
 /-- The product `bilinOfFinrankLtL k hp hkp B u v` is the unique element of `H^{k,p}(E, K)` whose
 `Lᵖ` function is the pointwise application of `B` to those of `u` and `v`. -/
 theorem eq_bilinOfFinrankLtL_iff (hp : 1 < p) (hkp : (finrank ℝ E : ℝ) < k * p)
     (B : F →L[ℝ] G →L[ℝ] K) {u : H^{k, p}(E, F)} {v : H^{k, p}(E, G)} {w : H^{k, p}(E, K)} :
     w = bilinOfFinrankLtL k hp hkp B u v ↔ inclusionLp (Nat.cast_nonneg k) w =ᵐ[volume]
-      fun x ↦ B (inclusionLp (Nat.cast_nonneg k) u x) (inclusionLp (Nat.cast_nonneg k) v x) :=
-  ContinuousLinearMap.eq_bilinOfAeEq_iff (B := B)
-    (iX := (inclusionLp (Nat.cast_nonneg k)).restrictScalars ℝ)
-    (iY := (inclusionLp (Nat.cast_nonneg k)).restrictScalars ℝ)
-    (iZ := (inclusionLp (Nat.cast_nonneg k)).restrictScalars ℝ)
+      fun x ↦ B (inclusionLp (Nat.cast_nonneg k) u x) (inclusionLp (Nat.cast_nonneg k) v x) := by
+  simpa only [bilinOfFinrankLtL, ContinuousLinearMap.coe_restrictScalars'] using
+    ContinuousLinearMap.eq_bilinOfAeEq_iff (hiZ := inclusionLp_restrictScalars_injective)
+      (h := exists_inclusionLp_ae_eq_bilin hp hkp B) (x := u) (y := v) (z := w)
 
 /-- Exchanging the factors: the product of `v` and `u` for the flipped map `B.flip` is the product
 of `u` and `v` for `B`. -/
