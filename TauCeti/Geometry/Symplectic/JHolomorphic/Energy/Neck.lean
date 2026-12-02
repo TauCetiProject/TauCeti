@@ -67,6 +67,11 @@ annulus `r₁ ≤ |z - z₀| ≤ r₂`, and `κ = 2c / (1 + M)²`.
   (`TauCeti.SymplecticForm.exists_pos_forall_norm_sub_le_annulus`). So the middle of a neck of small
   energy is mapped into a small ball; this is the step used to show that the two ends of a neck
   converge to the same node point.
+* **Small image of the whole neck.** If moreover `|z - z₀| ‖du(z)‖ ≤ η` on the neck, which
+  controls its two collars of bounded modulus, the whole annulus `a ≤ |w - z₀| ≤ b` has image of
+  diameter at most `6 (π + 1) η + 2 (1 + M) (2π + (1 + M)² / c) √(32 E / π)`
+  (`TauCeti.SymplecticForm.exists_pos_forall_norm_sub_le_annulus_of_norm_sub_mul_norm_fderiv_le`).
+  This keeps a finite-energy curve on a punctured disc in a single chart of a manifold.
 * **Collar control of a neck.** Boundary control together with the bound on boundary densities
   gives a threshold `δ > 0`, depending only on `J` and `K`, such that if the collars
   `a / 2 ≤ |z - z₀| ≤ 3a / 2` and `b / 2 ≤ |z - z₀| ≤ 3b / 2` of the two boundary circles have
@@ -666,6 +671,99 @@ theorem exists_pos_forall_norm_sub_le_annulus
   rw [one_div_div, show r₂ * (3 / (2 * b)) = 3 * r₂ / (2 * b) by ring] at h
   refine h.trans_eq ?_
   ring
+
+/-- **A neck of small energy and small scaled derivative has small image.** Let `J` be `C²` on an
+open set `W` containing a compact set `K`, with `J(x)² = -1` on `K`. There is `δ > 0`, depending
+only on `J` and `K`, with the following property. Let `u` be a `C³` solution of
+`∂ₜu = J(u) ∂ₛu` on the annulus `a ≤ |z - z₀| ≤ b`, `0 < a`, with image in `K`, uniformly tamed by
+`ω` with constant `c`, with `‖J(u)‖ ≤ M`, with energy `E` less than `δ`, and with
+`|z - z₀| ‖du(z)‖ ≤ η` on the annulus. Then any two points `w₁`, `w₂` of the whole annulus
+satisfy `‖u w₁ - u w₂‖ ≤ 6 (π + 1) η + 2 (1 + M) (2π + (1 + M)² / c) √(32 E / π)`.
+
+Unlike `TauCeti.SymplecticForm.exists_pos_forall_norm_sub_le_annulus`, which bounds the image of
+the middle of the neck by its energy alone, this bounds the image of the whole neck, up to its
+boundary circles: the collars `a ≤ |z - z₀| ≤ 2a` and `2b / 3 ≤ |z - z₀| ≤ b`, of bounded modulus,
+are controlled by the bound `η` on the scaled derivative. For a map of finite energy on a punctured
+disc both terms are small on small annuli about the puncture, which keeps the map in a single
+chart when the target is a manifold. -/
+theorem exists_pos_forall_norm_sub_le_annulus_of_norm_sub_mul_norm_fderiv_le
+    (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) {W K : Set V} (hW : IsOpen W) (hJ : ContDiffOn ℝ 2 J W)
+    (hK : IsCompact K) (hKW : K ⊆ W) (hJsq : ∀ x ∈ K, ∀ v, J x (J x v) = -v) :
+    ∃ δ > 0, ∀ ⦃u : ℂ → V⦄ ⦃z₀ : ℂ⦄ ⦃a b c M η : ℝ⦄, 0 < a → 0 < c →
+      (∀ z ∈ {z : ℂ | a ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ b}, ContDiffAt ℝ 3 u z) →
+      (∀ z ∈ {z : ℂ | a ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ b},
+        fderiv ℝ u z I = J (u z) (fderiv ℝ u z 1)) →
+      (∀ z ∈ {z : ℂ | a ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ b}, ∀ v : V,
+        c * ‖v‖ ^ 2 ≤ ω v (J (u z) v)) →
+      (∀ z ∈ {z : ℂ | a ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ b}, ‖J (u z)‖ ≤ M) →
+      (∀ z ∈ {z : ℂ | a ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ b}, u z ∈ K) →
+      (∫ z in {z : ℂ | a ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ b}, ‖fderiv ℝ u z 1‖ ^ 2) < δ →
+      (∀ z ∈ {z : ℂ | a ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ b}, ‖z - z₀‖ * ‖fderiv ℝ u z‖ ≤ η) →
+      ∀ w₁ ∈ {w : ℂ | a ≤ ‖w - z₀‖ ∧ ‖w - z₀‖ ≤ b},
+      ∀ w₂ ∈ {w : ℂ | a ≤ ‖w - z₀‖ ∧ ‖w - z₀‖ ≤ b},
+        ‖u w₁ - u w₂‖ ≤ 6 * (π + 1) * η + 2 * ((1 + M) * (2 * π + (1 + M) ^ 2 / c) *
+          √(32 * (∫ z in {z : ℂ | a ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ b}, ‖fderiv ℝ u z 1‖ ^ 2) / π)) := by
+  obtain ⟨δ, hδ, hdiam⟩ := exists_pos_forall_norm_sub_le_annulus hg hW hJ hK hKW hJsq
+  refine ⟨δ, hδ, fun u z₀ a b c M η ha hc hu hCR htame hJM huK hE hd w₁ hw₁ w₂ hw₂ ↦ ?_⟩
+  set D := (1 + M) * (2 * π + (1 + M) ^ 2 / c) *
+    √(32 * (∫ z in {z : ℂ | a ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ b}, ‖fderiv ℝ u z 1‖ ^ 2) / π)
+  have hη : 0 ≤ η := (mul_nonneg (norm_nonneg _) (norm_nonneg _)).trans (hd w₁ hw₁)
+  have hM : 0 ≤ M := (norm_nonneg _).trans (hJM w₁ hw₁)
+  have hD : 0 ≤ D := by positivity
+  have hdiff (z : ℂ) (hz₁ : a ≤ ‖z - z₀‖) (hz₂ : ‖z - z₀‖ ≤ b) : DifferentiableAt ℝ u z :=
+    (hu z ⟨hz₁, hz₂⟩).differentiableAt (by norm_num)
+  -- Two points of a collar of bounded modulus inside the neck.
+  have hcollar {r₁ r₂ : ℝ} (h₁ : a ≤ r₁) (h₂ : r₂ ≤ b) (hr : r₂ ≤ 3 * r₁) {w w' : ℂ}
+      (hw : r₁ ≤ ‖w - z₀‖ ∧ ‖w - z₀‖ ≤ r₂) (hw' : r₁ ≤ ‖w' - z₀‖ ∧ ‖w' - z₀‖ ≤ r₂) :
+      ‖u w - u w'‖ ≤ 3 * (π + 1) * η := by
+    have hr₁ : 0 < r₁ := ha.trans_le h₁
+    -- On the collar `‖du‖ ≤ η / r₁`, and the collar has modulus at most `3`.
+    refine (norm_sub_le_of_norm_fderiv_le_annulus (L := η / r₁)
+      (fun z hz₁ hz₂ ↦ hdiff z (h₁.trans hz₁) (hz₂.trans h₂)) (fun z hz₁ hz₂ ↦ ?_) hw hw').trans ?_
+    · rw [le_div_iff₀ hr₁]
+      exact (mul_le_mul_of_nonneg_left hz₁ (norm_nonneg _)).trans
+        (by linarith [hd z ⟨h₁.trans hz₁, hz₂.trans h₂⟩])
+    · rw [div_mul_eq_mul_div, div_le_iff₀ hr₁]
+      have : π * r₂ + (r₂ - r₁) ≤ 3 * (π + 1) * r₁ := by
+        nlinarith [Real.pi_pos, hw.1.trans hw.2]
+      nlinarith
+  rcases le_or_gt b (3 * a) with hab | hab
+  · -- A short neck is a single collar.
+    refine (hcollar le_rfl le_rfl hab hw₁ hw₂).trans ?_
+    nlinarith [Real.pi_pos]
+  -- Every point of the neck is within `3 (π + 1) η` of a point of its middle
+  -- `2a ≤ |z - z₀| ≤ 2b / 3`, on the same ray.
+  have hproj (w : ℂ) (hw : w ∈ {w : ℂ | a ≤ ‖w - z₀‖ ∧ ‖w - z₀‖ ≤ b}) :
+      ∃ p ∈ {w : ℂ | 2 * a ≤ ‖w - z₀‖ ∧ ‖w - z₀‖ ≤ 2 * b / 3},
+        ‖u w - u p‖ ≤ 3 * (π + 1) * η := by
+    have hcm {ρ : ℝ} (hρ : 0 ≤ ρ) : ‖circleMap z₀ ρ (arg (w - z₀)) - z₀‖ = ρ :=
+      norm_circleMap_sub_center _ hρ _
+    rcases lt_or_ge ‖w - z₀‖ (2 * a) with h₁ | h₁
+    · refine ⟨circleMap z₀ (2 * a) (arg (w - z₀)), ?_, hcollar le_rfl (by linarith)
+        (by linarith) ⟨hw.1, h₁.le⟩ ?_⟩ <;> simp only [mem_ofPred_eq, hcm (by linarith : 0 ≤ 2 * a)]
+      · exact ⟨le_rfl, by linarith⟩
+      · exact ⟨by linarith, le_rfl⟩
+    rcases le_or_gt ‖w - z₀‖ (2 * b / 3) with h₂ | h₂
+    · exact ⟨w, ⟨h₁, h₂⟩, by rw [sub_self, norm_zero]; positivity⟩
+    · refine ⟨circleMap z₀ (2 * b / 3) (arg (w - z₀)), ?_, hcollar (by linarith) le_rfl
+        (by linarith) ⟨h₂.le, hw.2⟩ ?_⟩ <;>
+        simp only [mem_ofPred_eq, hcm (by linarith : 0 ≤ 2 * b / 3)]
+      · exact ⟨by linarith, le_rfl⟩
+      · exact ⟨le_rfl, by linarith⟩
+  obtain ⟨p₁, hp₁, h₁⟩ := hproj w₁ hw₁
+  obtain ⟨p₂, hp₂, h₂⟩ := hproj w₂ hw₂
+  -- The middle of the neck has image of diameter at most `2 D`.
+  have hmid := hdiam ha hc hu hCR htame hJM huK hE le_rfl (by linarith) p₁ hp₁ p₂ hp₂
+  rw [div_self (by positivity : 2 * a ≠ 0),
+    show 3 * (2 * b / 3) / (2 * b) = 1 by field_simp [(by linarith : b ≠ 0)],
+    Real.one_rpow] at hmid
+  calc ‖u w₁ - u w₂‖ ≤ ‖u w₁ - u p₁‖ + ‖u p₁ - u p₂‖ + ‖u p₂ - u w₂‖ :=
+        (norm_sub_le_norm_sub_add_norm_sub _ (u p₂) _).trans
+          (add_le_add_left (norm_sub_le_norm_sub_add_norm_sub _ _ _) _)
+    _ ≤ 3 * (π + 1) * η + D * (1 + 1) + 3 * (π + 1) * η := by
+        rw [norm_sub_rev (u p₂)]
+        gcongr
+    _ = 6 * (π + 1) * η + 2 * D := by ring
 
 /-- **The energy of a neck is controlled by the energy of its two collars.** Let `J` be `C²` on an
 open set `W` containing a compact set `K`, with `J(x)² = -1` on `K`. There is `δ > 0`, depending

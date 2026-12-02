@@ -14,7 +14,7 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.ZMod.QuotientRing
 import Mathlib.FieldTheory.Finiteness
 import TauCeti.Algebra.Module.Torsion.Snake
-import TauCeti.RingTheory.Finiteness.Nakayama
+import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 
 /-!
 # Torsion and reduction of abelian groups

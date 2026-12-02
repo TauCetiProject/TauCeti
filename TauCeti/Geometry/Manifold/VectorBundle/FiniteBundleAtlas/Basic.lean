@@ -485,6 +485,12 @@ theorem chart_ofBaseSet (i : Fin A.n) : (A.ofBaseSet h).chart i = A.chart i :=
 theorem image_ofBaseSet (i : Fin A.n) : (A.ofBaseSet h).image i = A.image i :=
   SetLike.ext fun _ ↦ (mem_image (A := A.ofBaseSet h) (i := i)).trans (mem_image (A := A)).symm
 
+variable (A h) in
+/-- The chart images of `A`, as an atlas of another bundle, lie in those of `A`. -/
+theorem image_ofBaseSet_subset (i : Fin A.n) :
+    ((A.ofBaseSet h).image i : Set E) ⊆ A.image i :=
+  SetLike.coe_subset_coe.2 (image_ofBaseSet i).le
+
 @[simp]
 theorem overlap_ofBaseSet (i i' : Fin A.n) : (A.ofBaseSet h).overlap i i' = A.overlap i i' :=
   Set.ext fun _ ↦ (mem_overlap (A := A.ofBaseSet h) (i := i) (i' := i')).trans
@@ -849,6 +855,14 @@ theorem coord_add (i : Fin A.n) (s t : ∀ x, V x) {y : E} (hy : y ∈ A.image i
   have h := A.dom_subset_baseSet i (A.symm_mem_dom hy)
   simp only [coord, Pi.add_apply, ← (A.triv i).continuousLinearMapAt_apply_of_mem (R := ℝ) h,
     map_add]
+
+/-- On the image of chart `i`, the reading of `s - t` is the difference of the readings of `s` and
+`t`, because the bundle chart is fibrewise linear. -/
+theorem coord_sub (i : Fin A.n) (s t : ∀ x, V x) {y : E} (hy : y ∈ A.image i) :
+    A.coord i (s - t) y = A.coord i s y - A.coord i t y := by
+  have h := A.dom_subset_baseSet i (A.symm_mem_dom hy)
+  simp only [coord, Pi.sub_apply, ← (A.triv i).continuousLinearMapAt_apply_of_mem (R := ℝ) h,
+    map_sub]
 
 /-- The chart coordinates of `x ↦ φ x • s x` are those of `s` multiplied by `φ` read in the
 chart, because the bundle chart is fibrewise linear. -/
