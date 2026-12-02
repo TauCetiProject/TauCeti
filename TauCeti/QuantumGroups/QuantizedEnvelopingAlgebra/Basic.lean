@@ -557,34 +557,12 @@ section RankOne
 
 variable {D q}
 
-/-- Moving `Kᵢ` left past a divided power of `Eᵢ`. -/
-theorem quantumDividedPower_e_mul_simpleK {i : ι} (hq : q ^ D.symmetrizer i ≠ 0)
-    (m : ℕ) :
-    quantumDividedPower (q ^ D.symmetrizer i) (e D q i) m * simpleK D q i =
-      ((q ^ D.symmetrizer i) ^ (-2 : ℤ)) ^ m •
-        (simpleK D q i * quantumDividedPower (q ^ D.symmetrizer i) (e D q i) m) := by
-  have h := k_mul_quantumDividedPower_e D q (q ^ D.symmetrizer i) (D.simpleTorus i) i m
-  rw [zpow_pairing_simpleTorus, D.cartan_apply_self, ← simpleK_def] at h
-  have hexp :
-      ((q ^ D.symmetrizer i) ^ (-2 : ℤ)) ^ m * ((q ^ D.symmetrizer i) ^ (2 : ℤ)) ^ m = 1 := by
-    rw [← mul_pow, ← zpow_add₀ hq]; simp
-  linear_combination (norm := module) -(((q ^ D.symmetrizer i) ^ (-2 : ℤ)) ^ m • h) -
-    hexp • (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) m * simpleK D q i)
-
-/-- Moving `Kᵢ⁻¹` left past a divided power of `Eᵢ`. -/
-theorem quantumDividedPower_e_mul_simpleKInv {i : ι} (hq : q ^ D.symmetrizer i ≠ 0)
-    (m : ℕ) :
-    quantumDividedPower (q ^ D.symmetrizer i) (e D q i) m * simpleKInv D q i =
-      ((q ^ D.symmetrizer i) ^ (2 : ℤ)) ^ m •
-        (simpleKInv D q i * quantumDividedPower (q ^ D.symmetrizer i) (e D q i) m) := by
-  have h := k_mul_quantumDividedPower_e D q (q ^ D.symmetrizer i) (-D.simpleTorus i) i m
-  rw [map_neg, zpow_neg, zpow_pairing_simpleTorus, D.cartan_apply_self, ← zpow_neg,
-    ← simpleKInv_def] at h
-  have hexp :
-      ((q ^ D.symmetrizer i) ^ (2 : ℤ)) ^ m * ((q ^ D.symmetrizer i) ^ (-2 : ℤ)) ^ m = 1 := by
-    rw [← mul_pow, ← zpow_add₀ hq]; simp
-  linear_combination (norm := module) -(((q ^ D.symmetrizer i) ^ (2 : ℤ)) ^ m • h) -
-    hexp • (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) m * simpleKInv D q i)
+/-- Moving `K_y` left past a divided power of `Eᵢ`:
+`Eᵢ^(n) K_y = (q^(-⟨αᵢ, y⟩))^n K_y Eᵢ^(n)`. -/
+theorem quantumDividedPower_e_mul_k (q' : K) (y : Y) (i : ι) (n : ℕ) :
+    quantumDividedPower q' (e D q i) n * k D q y =
+      (q ^ (-D.pairing (D.root i) y)) ^ n • (k D q y * quantumDividedPower q' (e D q i) n) :=
+  quantumDividedPower_mul_of_mul_eq_smul_mul q' (e_mul_k D q y i) n
 
 /-- The rank-one commutator
 `Eᵢ^(m+1) Fᵢ - Fᵢ Eᵢ^(m+1) = Eᵢ^(m) (qᵢ^m Kᵢ - qᵢ^(-m) Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`. -/

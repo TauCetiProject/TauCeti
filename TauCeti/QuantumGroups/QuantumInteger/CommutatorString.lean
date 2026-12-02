@@ -23,6 +23,8 @@ of Lusztig's braid operator `Tᵢ` on `Eⱼ`.
 
 * `TauCeti.qCommString`: the string.
 * `TauCeti.mul_qCommString_sub`: `z sᵣ - q^(a + 2r) sᵣ z = [r + 1]_q sᵣ₊₁`.
+* `TauCeti.commutator_twistedComm_left`, `TauCeti.commutator_twistedComm_right`: twisted
+  Leibniz rules for commutators with a twisted commutator.
 -/
 
 public section
@@ -112,6 +114,24 @@ theorem mul_qCommString_sub {q : K} {a : ℤ} (z w : A) {r : ℕ}
     have h := qCommString_coeff hq a r t ht
     push_cast at h ⊢
     linear_combination h
+
+/-- Commutator of a twisted commutator `E x - c x E` with `F`: a twisted Leibniz rule,
+`[E x - c x E, F] = [E, F] x - c x [E, F] + (E [x, F] - c [x, F] E)`. -/
+theorem commutator_twistedComm_left (c : K) (E F x : A) :
+    (E * x - c • (x * E)) * F - F * (E * x - c • (x * E)) =
+      (E * F - F * E) * x - c • (x * (E * F - F * E)) +
+        (E * (x * F - F * x) - c • ((x * F - F * x) * E)) := by
+  simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, smul_sub, mul_assoc]
+  abel
+
+/-- Commutator of `x` with a twisted commutator `F y - c y F`: a twisted Leibniz rule,
+`[x, F y - c y F] = F [x, y] - c [x, y] F + ([x, F] y - c y [x, F])`. -/
+theorem commutator_twistedComm_right (c : K) (x F y : A) :
+    x * (F * y - c • (y * F)) - (F * y - c • (y * F)) * x =
+      F * (x * y - y * x) - c • ((x * y - y * x) * F) +
+        ((x * F - F * x) * y - c • (y * (x * F - F * x))) := by
+  simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, smul_sub, mul_assoc]
+  abel
 
 @[simp] theorem map_qCommString {B F : Type*} [Ring B] [Algebra K B] [FunLike F A B]
     [AlgHomClass F K A B] (φ : F) (q : K) (a : ℤ) (z w : A) (r : ℕ) :
