@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.FormalGroup.Logarithm.Basic
 -- Proof-only: splitting a power series into its truncation and its tail.
 import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.RingTheory.FormalGroup.Basic
+import TauCeti.RingTheory.PowerSeries.OneAddXPow
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -66,6 +67,9 @@ off the invariant differential.
   `[n]_F(F(X, Y)) = F([n]_F(X), [n]_F(Y))`.
 * `FormalGroup.nsmulSeries_𝔾ₐ` and `FormalGroup.nsmulSeries_𝔾ₘ`: `[n](T) = n T` on the additive
   formal group law and `[n](T) = (1 + T) ^ n - 1` on the multiplicative one.
+* `FormalGroup.nsmulSeries_𝔾ₘ_charP`, `FormalGroup.nsmulSeries_𝔾ₘ_charP_ne_zero`, and
+  `FormalGroup.coeff_one_nsmulSeries_charP`: in characteristic `p`, multiplication
+  by `p` on the multiplicative formal group is the nonzero series `T ^ p` with zero linear term.
 * `FormalGroup.nsmulSeries_𝔾ₐ_eq_zero`: `[n](T) = 0` on the additive formal group law when
   `n = 0` in `R`.
 * `FormalGroup.subst_nsmulSeries_invariantDifferential_mul_derivative`:
@@ -255,6 +259,25 @@ theorem nsmulSeries_𝔾ₘ (n : ℕ) :
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, ih]
     ring
 
+/-- Over a commutative ring of prime characteristic `p`, multiplication by `p` on
+the multiplicative formal group law is `T ^ p`. -/
+theorem nsmulSeries_𝔾ₘ_charP (p : ℕ) [Fact p.Prime] [CharP R p] :
+    (𝔾ₘ (R := R)).nsmulSeries p = PowerSeries.X ^ p := by
+  rw [nsmulSeries_𝔾ₘ]
+  simpa only [pow_one] using PowerSeries.one_add_X_pow_sub_one_eq_X_pow p R 1
+
+/-- In prime characteristic `p`, multiplication by `p` on the multiplicative formal group law
+does not vanish. -/
+theorem nsmulSeries_𝔾ₘ_charP_ne_zero (p : ℕ) [Fact p.Prime] [CharP R p] :
+    (𝔾ₘ (R := R)).nsmulSeries p ≠ 0 := by
+  have : Nontrivial R := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
+  rw [nsmulSeries_𝔾ₘ_charP]
+  intro h
+  have hc : PowerSeries.coeff p ((PowerSeries.X : PowerSeries R) ^ p) = 0 := by
+    rw [h, map_zero]
+  rw [PowerSeries.coeff_X_pow_self] at hc
+  exact one_ne_zero hc
+
 /-- The chain rule for `[n + 1]_F(T) = F([n]_F(T), T)`. -/
 private theorem derivative_nsmulSeries_succ (n : ℕ) :
     PowerSeries.derivative (F.nsmulSeries (n + 1)) =
@@ -322,6 +345,12 @@ theorem coeff_one_nsmulSeries (n : ℕ) :
       ← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_derivative,
       PowerSeries.coeff_derivative, ih] at h
     simpa [F.lin_coeff_X, F.lin_coeff_Y] using h
+
+/-- The linear coefficient of multiplication by `p` on the multiplicative formal group law
+vanishes over a ring of characteristic `p`. -/
+theorem coeff_one_nsmulSeries_charP (F : FormalGroup R) (p : ℕ) [CharP R p] :
+    PowerSeries.coeff 1 (F.nsmulSeries p) = 0 := by
+  rw [coeff_one_nsmulSeries, CharP.cast_eq_zero]
 
 /-- If `[n]_F = 0` then `n = 0` in `R`, as `n` is the linear coefficient of `[n]_F`. -/
 theorem natCast_eq_zero_of_nsmulSeries_eq_zero {n : ℕ} (h : F.nsmulSeries n = 0) : (n : R) = 0 := by
