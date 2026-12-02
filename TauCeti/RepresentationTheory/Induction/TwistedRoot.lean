@@ -37,13 +37,19 @@ inclusion `N^σ ⧸ H₀ ↪ N ⧸ H ≃ (N ⋊[φ] Q) ⧸ S` matches the cosets
   `S ≤ N ⋊[φ] Q` commutes with descent on the coset of `σ`, over any additive commutative monoid.
 * `MonoidHom.IsTwistedRoot.indClassFunction_eq`: the bundled form for
   `Subgroup.indClassFunction` on `TauCeti.ClassFunction k`.
+* `MonoidHom.IsTwistedRoot.descendsOnCoset_indClassFun`: the same statement through the descent
+  predicate `MonoidHom.DescendsOnCoset`: if a class function on `S` descends over the coset of `σ`
+  to `f₀`, its induction to `N ⋊[φ] Q` descends to the induction of `f₀` to `N^σ`.
 
 ## Provenance
 
 Adapted from `New.DescendsOnCoset.induce` in `src/Lib/LocalGL/Shintani/CosetRootChoice.lean` of
 https://github.com/lsernau/grh-lean (commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC); proved directly on coset sums over an arbitrary
-`AddCommMonoid` rather than through complex inner products and Frobenius reciprocity.
+`AddCommMonoid` rather than through complex inner products and Frobenius reciprocity. The
+`MonoidHom.DescendsOnCoset` form follows `New.DescendsOnCoset.induce` and
+`New.DescendsTo.induceClassFn_parabolic` in `src/Lib/LocalGL/Shintani/CosetDescent.lean` of the
+same repository and commit.
 
 ## References
 
@@ -224,5 +230,28 @@ theorem indClassFunction_eq [Finite N] (h : φ.IsTwistedRoot σ ρ)
       ((H.subgroupOf (TauCeti.fixedSubgroup (φ σ).toMonoidHom)).indClassFunction f₀).val γ := by
   rw [Subgroup.indClassFunction_apply, Subgroup.indClassFunction_apply]
   exact h.indClassFun_eq hS hρ (fun y s ↦ (ClassFunction.mem_iff.1 f.property) y s) hdesc hs hpow
+
+/-- **Induction commutes with descent.** For finite `N`, let `S ≤ N ⋊[φ] Q` be a finite-index
+subgroup consisting of the elements with left component in `H ≤ N` (so `S = H ⋊ Q`), and suppose
+`ρ` maps `H ∩ N^σ` into `H`. If a class function `f` on `S` descends over the coset of `σ` to
+`f₀` on `H ∩ N^σ`, that is `f g = f₀ γ` whenever `g` lies over `σ` and `g ^ orderOf σ = inl γ`,
+then the class function induced from `f` on `N ⋊[φ] Q` descends over the coset of `σ` to the
+class function induced from `f₀` on `N^σ`. -/
+theorem descendsOnCoset_indClassFun [Finite N] (h : φ.IsTwistedRoot σ ρ)
+    {H : Subgroup N} {S : Subgroup (N ⋊[φ] Q)} [S.FiniteIndex]
+    (hS : ∀ g : N ⋊[φ] Q, g ∈ S ↔ g.left ∈ H)
+    (hρ : ∀ γ : TauCeti.fixedSubgroup (φ σ).toMonoidHom, (γ : N) ∈ H → ρ γ ∈ H)
+    {M : Type*} [AddCommMonoid M]
+    {f : S → M} {f₀ : H.subgroupOf (TauCeti.fixedSubgroup (φ σ).toMonoidHom) → M}
+    (hf : ∀ y s : S, f (s * y * s⁻¹) = f y)
+    (hdesc : ∀ (g : S) (γ : H.subgroupOf (TauCeti.fixedSubgroup (φ σ).toMonoidHom)),
+      (g : N ⋊[φ] Q).right = σ →
+        (g : N ⋊[φ] Q) ^ orderOf σ =
+          SemidirectProduct.inl ((γ : TauCeti.fixedSubgroup (φ σ).toMonoidHom) : N) →
+          f g = f₀ γ) :
+    φ.DescendsOnCoset σ (S.indClassFun f)
+      ((H.subgroupOf (TauCeti.fixedSubgroup (φ σ).toMonoidHom)).indClassFun f₀) :=
+  descendsOnCoset_iff_forall.2 fun _ _ hs hpow ↦ h.indClassFun_eq hS hρ hf
+    (fun δ ↦ hdesc _ δ (by simp) (h.inl_mul_inr_pow_orderOf δ.val)) hs hpow
 
 end MonoidHom.IsTwistedRoot
