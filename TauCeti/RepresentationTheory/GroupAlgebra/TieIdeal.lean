@@ -71,6 +71,8 @@ the augmentation ideal.
 * `AlgHom.map_sub_one_mul_tiedNormalizerRow`: where `n` acts as `1`, the entries of
   `(γ - 1)` times the normalizer row have the images of the entries of `z γ`. That row is tied by
   `TauCeti.smul_tiedNormalizerRow_mem_tiedRows_tieIdeal`, under its coordinate hypotheses.
+* `AlgHom.map_sub_one_mul_tiedNormalizerRow_of_eq_one`: where `γ` acts trivially, the entries of
+  `(g - 1)` times the normalizer row have the images `(f g - 1) (c₁ f (z γ i) + f (z a i))`.
 
 ## Provenance
 
@@ -79,7 +81,9 @@ grh-lean (https://github.com/lsernau/grh-lean, file
 `src/New/Congruences/FirstOrder/RibetMatrices.lean`, Apache 2.0, Copyright 2026 Anthropic, PBC):
 `New.Selmer.tieIdeal`, `New.Selmer.tiedNormaliser`, `New.Selmer.normaliserRow` and the lemmas
 `New.Selmer.coordRows_tau_sub_mem_tiedRows`, `New.Selmer.sub_one_smul_normaliserRow_mem_tiedRows`
-and `New.Selmer.exists_mem_tiedRows_polyActionAtZero_eq`. Here the representations enter only
+and `New.Selmer.exists_mem_tiedRows_polyActionAtZero_eq`; the value of `(g - 1)` times the row of
+the tied normalizer on a character trivial at `γ` is the computation in the proof of
+`New.Selmer.isCharacterCocycle_of_tiedRows`. Here the representations enter only
 through their extensions to the group algebra, and coordinates are taken modulo an arbitrary left
 ideal.
 
@@ -359,5 +363,16 @@ theorem map_sub_one_mul_tiedNormalizerRow {ι : Type*} {z : G → ι → R[G]}
     rw [tiedNormalizerRow_apply, mul_add, mul_smul_comm, smul_mul_assoc, mul_assoc]
   simp only [h, map_add, map_mul, hn, f.map_one_sub_smul_single_sub_one hn, one_mul, mul_zero,
     zero_mul, add_zero]
+
+/-- Where `γ` acts trivially, the entries of `g - 1` times the row of the tied normalizer have
+the images `(f g - 1) (c₁ f (z γ i) + f (z a i))`. For a character `f` trivial on `γ`, these are
+the relations that make the functions of tied rows character cocycles
+(`TauCeti.isCharacterCocycle_of_mem_functionModule`). -/
+theorem map_sub_one_mul_tiedNormalizerRow_of_eq_one {C : Type*} [Ring C] [Algebra O C]
+    (f : R[G] →ₐ[O] C) {ι : Type*} {z : G → ι → R[G]} (hγ : f (single γ 1) = 1) (g a : G)
+    (c₁ : O) (i : ι) :
+    f ((single g 1 - 1) * tiedNormalizerRow z γ a c₁ i) =
+      (f (single g 1) - 1) * (c₁ • f (z γ i) + f (z a i)) := by
+  simp [hγ]
 
 end AlgHom

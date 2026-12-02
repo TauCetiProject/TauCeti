@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Noetherian.Defs
+public import TauCeti.Algebra.Module.FunctionModule
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
 
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
@@ -58,6 +59,9 @@ depends only on `z(g)` modulo `I ^ k M`.
   coefficients preserves Ribet cocycles, and an injective one reflects them.
 * `TauCeti.mem_cocycleSelmerModule_iff_isLocallyConstant_and_mem_ribetCocycles`: on a topological
   group, the locally constant Ribet cocycles form a Selmer module of cocycles.
+* `TauCeti.functionModule_le_ribetCocycles`: a module of relations containing the cocycle rows,
+  the rows at the points of `T` and the rows of the scalar relations of `z` has a module of
+  functions (`Submodule.functionModule`) made of Ribet cocycles.
 * `TauCeti.exists_forall_linearCombination_eq_zero_of_mem_pow_smul_top`: over a noetherian ring and
   for `z` in a finite module, there is `k` such that every map `c` obeying the scalar relations of
   `z`, with values killed by `I`, kills every combination `θ` with `∑_g θ_g • z(g) ∈ I ^ k M`.
@@ -205,6 +209,35 @@ theorem mem_cocycleSelmerModule_iff_isLocallyConstant_and_mem_ribetCocycles [Top
     SetLike.mem_coe, LinearMap.mem_ker, h]
 
 end Definition
+
+section FunctionModule
+
+variable {G : Type*} [Mul G] {O R F E M : Type*} [CommRing O] [Semiring R] [AddCommMonoid F]
+  [Module O F] [Module R F] [SMul O R] [IsScalarTower O R F] [AddCommGroup E] [Module O E]
+  [AddCommMonoid M] [Module O M]
+
+/-- **Modules of functions of cocycle relations consist of Ribet cocycles.** Let `N ⊆ F` be a
+module of relations along `Φ : E → F` and `z : G → E`, and let `χ : G → O` and `w : G → M`. If
+`N` contains the images under `Φ` of the cocycle rows `z (g h) - z g - χ g • z h`, of the `z t`
+for `t ∈ T`, and of every combination `∑_g θ_g • z g` with `∑_g θ_g • w g = 0`, then every member
+of the module of functions of `N` with values in `O ⧸ (p)` is a Ribet cocycle for `χ` relative to
+`w` that vanishes on `T`. -/
+theorem functionModule_le_ribetCocycles {N : Submodule R F} {Φ : E →ₗ[O] F} {z : G → E}
+    {χ : G → O} {w : G → M} {T : Set G}
+    (h_cocycle : ∀ g h, Φ (z (g * h) - z g - χ g • z h) ∈ N) (h_T : ∀ t ∈ T, Φ (z t) ∈ N)
+    (h_rel : ∀ θ : G →₀ O, Finsupp.linearCombination O w θ = 0 →
+      Φ (Finsupp.linearCombination O z θ) ∈ N) (p : O) :
+    N.functionModule Φ z p ≤ ribetCocycles O (O ⧸ Ideal.span {p}) w χ T := by
+  intro c hc
+  obtain ⟨Ψ, hΨ, hc⟩ := Submodule.mem_functionModule.mp hc
+  obtain rfl : Ψ ∘ z = c := funext hc
+  refine ⟨fun g h ↦ ?_, fun t ht ↦ hΨ _ (h_T t ht), fun θ hθ ↦ ?_⟩
+  · have h := hΨ _ (h_cocycle g h)
+    rwa [map_sub, map_sub, map_smul, sub_sub, sub_eq_zero] at h
+  · rw [← Finsupp.apply_linearCombination]
+    exact hΨ _ (h_rel θ hθ)
+
+end FunctionModule
 
 section ArtinRees
 
