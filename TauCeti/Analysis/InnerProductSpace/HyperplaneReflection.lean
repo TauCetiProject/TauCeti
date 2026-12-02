@@ -46,6 +46,8 @@ normal vector and an offset.
 * `TauCeti.hyperplaneReflection_hyperplaneReflection`: it is an involution.
 * `TauCeti.inner_hyperplaneReflection`: it reverses the signed height `⟪x, ν⟫ - c`.
 * `TauCeti.hyperplaneReflection_eq_self_iff`: its fixed points are the points of the hyperplane.
+* `TauCeti.hyperplaneReflection_notMem`: it maps the open half-space `{x | c < ⟪x, ν⟫}` outside
+  itself.
 * `TauCeti.mapsTo_hyperplaneReflection_ball`: it maps every ball centred on the hyperplane into
   itself.
 * `TauCeti.hyperplaneReflection_mem_ball_iff` and
@@ -248,6 +250,13 @@ theorem inner_hyperplaneReflection_lt_iff {ν : F} (hν : ν ≠ 0) (c : ℝ) {x
     ⟪hyperplaneReflection ν c x, ν⟫_ℝ < c ↔ c < ⟪x, ν⟫_ℝ := by
   rw [inner_hyperplaneReflection hν]
   constructor <;> intro h <;> linarith
+
+/-- The hyperplane reflection maps every point of the open half-space `H = {x | c < ⟪x, ν⟫}`
+outside `H`. -/
+theorem hyperplaneReflection_notMem {ν : F} (hν : ν ≠ 0) {c : ℝ} {H : Set F}
+    (hH : ∀ x, x ∈ H ↔ c < ⟪x, ν⟫_ℝ) {x : F} (hx : x ∈ H) : hyperplaneReflection ν c x ∉ H := by
+  rw [hH, not_lt]
+  exact ((inner_hyperplaneReflection_lt_iff hν c).2 ((hH x).1 hx)).le
 
 /-- **Points on one side are closer than their mirror images.** If `x` and `z` both lie in the
 closed half-space `{y | c ≤ ⟪y, ν⟫}`, then `x` is at least as close to `z` as to the reflection of
@@ -514,10 +523,6 @@ theorem eLpNorm_indicator_sub_indicator_comp_hyperplaneReflection_le (hp : 1 ≤
     (hU : Set.MapsTo (hyperplaneReflection ν c) U U) :
     eLpNorm (fun x => H.indicator f x - H.indicator g (hyperplaneReflection ν c x)) p
       (μ.restrict U) ≤ eLpNorm f p (μ.restrict (U ∩ H)) + eLpNorm g p (μ.restrict (U ∩ H)) := by
-  have hnorm (k : F → E) :
-      eLpNorm (H.indicator k) p (μ.restrict U) = eLpNorm k p (μ.restrict (U ∩ H)) := by
-    rw [eLpNorm_indicator_eq_eLpNorm_restrict hHm.nullMeasurableSet,
-      Measure.restrict_restrict hHm, Set.inter_comm]
   by_cases hg : AEStronglyMeasurable g (μ.restrict (U ∩ H))
   swap
   · simp [eLpNorm_of_not_aestronglyMeasurable hg]
@@ -531,7 +536,9 @@ theorem eLpNorm_indicator_sub_indicator_comp_hyperplaneReflection_le (hp : 1 ≤
           eLpNorm (H.indicator g ∘ hyperplaneReflection ν c) p (μ.restrict U) :=
         eLpNorm_sub_le hp
     _ = eLpNorm f p (μ.restrict (U ∩ H)) + eLpNorm g p (μ.restrict (U ∩ H)) := by
-        rw [eLpNorm_comp_measurePreserving hg' hρ, hnorm, hnorm]
+        rw [eLpNorm_comp_measurePreserving hg' hρ,
+          eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter hHm,
+          eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter hHm, Set.inter_comm]
 
 /-- **The odd reflection of a vector field.** Let `U` be a measurable set mapped into itself by
 the hyperplane reflection `ρ`, let `H` be measurable, let `1 ≤ p` and let `T` be a linear isometry

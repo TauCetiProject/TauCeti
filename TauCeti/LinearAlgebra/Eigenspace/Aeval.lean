@@ -23,8 +23,9 @@ level `k` is contained in that of `p(f)` at `p(μ)`
 `X - μ`, and the quotient evaluated at `f` commutes with `f - μ`. This is the eigenspace form of
 the spectral mapping theorem for the characteristic roots of `p(f)`.
 
-Along a divisibility `p ∣ q`, a vector killed by a power of `p(f)` is killed by the same power of
-`q(f)` (`Module.End.genEigenspace_aeval_zero_le_of_dvd`,
+Along a divisibility `p ∣ q`, a vector killed by `p(f)` is killed by `q(f)`
+(`Module.End.aeval_apply_eq_zero_of_dvd`), and one killed by a power of `p(f)` is killed by the
+same power of `q(f)` (`Module.End.genEigenspace_aeval_zero_le_of_dvd`,
 `Module.End.maxGenEigenspace_aeval_zero_le_of_dvd`). An eigenvector of `f²` for `μ` is killed by
 `f² - μ` (`Module.End.mem_maxGenEigenspace_aeval_X_sq_sub_C`). Over a field, geometric chains
 of roots `q ^ i / d` (`i < k`) cancel from `P` when adjacent roots cancel one step at a time
@@ -67,6 +68,13 @@ theorem maxGenEigenspace_le_maxGenEigenspace_aeval {R M : Type*} [CommRing R] [A
     [Module R M] (f : End R M) (p : R[X]) (μ : R) :
     f.maxGenEigenspace μ ≤ (aeval f p).maxGenEigenspace (p.eval μ) :=
   genEigenspace_le_genEigenspace_aeval f p μ ⊤
+
+/-- If `p` divides `q`, a vector killed by `p(f)` is killed by `q(f)`. -/
+theorem aeval_apply_eq_zero_of_dvd {R M : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] {f : End R M} {p q : R[X]} (hpq : p ∣ q) {v : M} (hv : aeval f p v = 0) :
+    aeval f q v = 0 := by
+  obtain ⟨r, rfl⟩ := hpq
+  rw [mul_comm, map_mul, mul_apply_eq_comp, hv, map_zero]
 
 /-- If `p` divides `q`, a vector killed by `p(f) ^ k` is killed by `q(f) ^ k`. -/
 theorem genEigenspace_aeval_zero_le_of_dvd {R M : Type*} [CommRing R] [AddCommGroup M]

@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Module.ZLattice.Complex
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Transform
 import TauCeti.Analysis.Complex.Basic
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 
 /-!
 # The Legendre relation for the quasi-periods of `ζ`

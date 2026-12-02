@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
 
 import Mathlib.Algebra.Category.Grp.AB
+import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Colim
 import Mathlib.CategoryTheory.Preadditive.Transfer
 import TauCeti.CategoryTheory.Functor.EpiMono
@@ -20,8 +21,7 @@ import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Restriction
 Let `C` be a preadditive category that is essentially small in the universe `w` of the module
 values, `EssentiallySmall.{w} C`; this is the condition under which the coend tensor product on
 `ModCat.{w}` is defined. Tensoring with a projective module then preserves monomorphisms in the
-other variable. Applied degreewise to a projective resolution, this keeps the first map of a short
-exact sequence of modules injective after tensoring.
+other variable and, since it also preserves cokernels, preserves homology.
 
 Tensoring with a representable computes evaluation (`TauCeti.ModCat.yonedaTensorIso` and
 `TauCeti.ModCat.tensorYonedaIso`), which preserves monomorphisms. The tensor product is a left
@@ -114,5 +114,15 @@ instance preservesMonomorphisms_tensor_flip_obj_of_projective (F : ModCat.{w} C)
   exact Functor.PreservesMonomorphisms.of_iso
     (F := e.op.restrictModCat.functor ⋙ tensor.flip.obj F')
     (((flipFunctor _ _ _).mapIso e.tensorRestrictIso).app F)
+
+/-- Tensoring with a projective right module preserves homology of left modules. -/
+instance preservesHomology_tensor_obj_of_projective (G : ModCat.{w} Cᵒᵖ) [Projective G] :
+    (tensor.obj G).PreservesHomology :=
+  (tensor.obj G).preservesHomology_of_preservesMonos_and_cokernels
+
+/-- Tensoring with a projective left module preserves homology of right modules. -/
+instance preservesHomology_tensor_flip_obj_of_projective (F : ModCat.{w} C) [Projective F] :
+    (tensor.flip.obj F).PreservesHomology :=
+  (tensor.flip.obj F).preservesHomology_of_preservesMonos_and_cokernels
 
 end TauCeti.ModCat
