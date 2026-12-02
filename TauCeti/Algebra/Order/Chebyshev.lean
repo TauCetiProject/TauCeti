@@ -22,8 +22,8 @@ in which every sum has many terms but at most a fixed number of them are nonzero
 
 For two functions satisfying `MonovaryOn` on a finset, the product of their weighted sums is
 bounded by the weighted sum of their pointwise products times the total weight
-(`Finset.sum_mul_sum_le_sum_mul_sum_of_monovary`). With weights summing to one this gives
-`Finset.sum_mul_sum_le_sum_mul_of_monovary`.
+(`MonovaryOn.sum_mul_sum_le_sum_mul_sum`). With weights summing to one this gives
+`MonovaryOn.sum_mul_sum_le_sum_mul_of_sum_eq_one`.
 -/
 
 public section
@@ -45,16 +45,19 @@ theorem sq_sum_le_card_filter_ne_zero_mul_sum_sq (s : Finset ι) (f : ι → α)
 
 end TauCeti
 
-namespace Finset
-
 variable {ι R : Type*} [CommSemiring R] [LinearOrder R] [IsOrderedRing R]
   [IsOrderedCancelAddMonoid R] [ExistsAddOfLE R]
+
+namespace MonovaryOn
+
+open Finset
+open scoped Finset
 
 /-- **Weighted Chebyshev inequality.** For similarly ordered functions on `s` and nonnegative
 weights, the product of the weighted sums is at most the weighted sum of the pointwise products
 times the total weight. -/
-theorem sum_mul_sum_le_sum_mul_sum_of_monovary (s : Finset ι) {w a b : ι → R}
-    (hw : ∀ i ∈ s, 0 ≤ w i) (hab : MonovaryOn a b (s : Set ι)) :
+theorem sum_mul_sum_le_sum_mul_sum {s : Finset ι} {w a b : ι → R}
+    (hab : MonovaryOn a b (s : Set ι)) (hw : ∀ i ∈ s, 0 ≤ w i) :
     (∑ i ∈ s, w i * a i) * (∑ i ∈ s, w i * b i) ≤
       (∑ i ∈ s, w i * (a i * b i)) * ∑ i ∈ s, w i := by
   have hpair (i j : ι) (hi : i ∈ s) (hj : j ∈ s) :
@@ -82,9 +85,10 @@ theorem sum_mul_sum_le_sum_mul_sum_of_monovary (s : Finset ι) {w a b : ι → R
 (Hardy–Littlewood–Pólya, *Inequalities*, Theorem 43). For similarly ordered functions on `s`
 with nonnegative weights, the product of their weighted averages is at most the weighted
 average of their pointwise products. -/
-theorem sum_mul_sum_le_sum_mul_of_monovary (s : Finset ι) {w a b : ι → R}
-    (hw : ∀ i ∈ s, 0 ≤ w i) (hsum : ∑ i ∈ s, w i = 1) (hab : MonovaryOn a b (s : Set ι)) :
+theorem sum_mul_sum_le_sum_mul_of_sum_eq_one {s : Finset ι} {w a b : ι → R}
+    (hab : MonovaryOn a b (s : Set ι)) (hw : ∀ i ∈ s, 0 ≤ w i)
+    (hsum : ∑ i ∈ s, w i = 1) :
     (∑ i ∈ s, w i * a i) * (∑ i ∈ s, w i * b i) ≤ ∑ i ∈ s, w i * (a i * b i) := by
-  simpa only [hsum, mul_one] using s.sum_mul_sum_le_sum_mul_sum_of_monovary hw hab
+  simpa only [hsum, mul_one] using hab.sum_mul_sum_le_sum_mul_sum hw
 
-end Finset
+end MonovaryOn
