@@ -92,15 +92,6 @@ namespace TauCeti
 
 variable {U : Set ℂ} {m : ℕ} {b : ℕ → ℂ → ℂ} {R : ℂ → Multiset ℂ} {ν μ : ℂ → ℂ →L⋆[ℂ] ℂ}
 
-/-- Over `U`, where `b_j(y) = e_j(R(y))`, the root polynomial `∏_{a ∈ R(y)} (w - a)` is
-`wᵐ + ∑_{j=1}^{m} (-1)ʲ b_j(y) w^(m-j)`. -/
-private theorem prod_map_sub_eq_pow_add_sum_of_mem
-    (hR : ∀ y ∈ U, Multiset.card (R y) = m ∧ ∀ j ∈ Icc 1 m, b j y = (R y).esymm j)
-    {y : ℂ} (hy : y ∈ U) (w : ℂ) :
-    ((R y).map fun a ↦ w - a).prod = w ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * b j y * w ^ (m - j) := by
-  rw [Multiset.prod_map_sub_eq_pow_add_sum_esymm (hR y hy).1]
-  exact congrArg _ (sum_congr rfl fun j hj ↦ by rw [(hR y hy).2 j hj])
-
 /-- **The `\bar∂`-equation of the root polynomial along a `J_N`-holomorphic disc.** Let
 `b₁, …, b_m` and the multisets `R(y)` of `m` points satisfy `b_j(y) = e_j(R(y))` on an open set
 `U`, and let the `b_j` be real differentiable at `y₀ = (u z).1 ∈ U` and solve there the equation
@@ -131,7 +122,7 @@ theorem conjWirtingerDeriv_prod_map_sub_apply_one_eq_of_isJHolomorphicAt (hU : I
   have hΦ : (fun t ↦ ((R (f t)).map fun a ↦ g t - a).prod) =ᶠ[𝓝 z]
       fun t ↦ g t ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * b j (f t) * g t ^ (m - j) := by
     filter_upwards [hf.continuousAt.preimage_mem_nhds (hU.mem_nhds hz)] with t ht
-    exact prod_map_sub_eq_pow_add_sum_of_mem hR ht (g t)
+    exact (pow_add_sum_eq_prod (hR _ ht).1 (hR _ ht).2 (g t)).symm
   -- The pulled-back forms `ν(f z) ∘ f'(z)`, `μ(f z) ∘ f'(z)` and the remainders, which vanish.
   set L : ℂ →L[ℂ] ℂ := fderiv ℂ f z
   have hbf (j : ℕ) (hj : j ∈ Icc 1 m) : DifferentiableAt ℝ (fun t ↦ b j (f t)) z :=
@@ -240,7 +231,7 @@ theorem zeroCharge_pos_of_isJHolomorphicOn_normalModelStructure {Y : Type*} [Top
         (ball 0 1) :=
       (hg.pow m).add (ContDiffOn.sum fun j hj ↦
         (contDiffOn_const.mul ((hb j hj).comp hfC huU)).mul (hg.pow _))
-    exact hΨ.congr fun t ht ↦ prod_map_sub_eq_pow_add_sum_of_mem hR (huU ht) _
+    exact hΨ.congr fun t ht ↦ (pow_add_sum_eq_prod (hR _ (huU ht)).1 (hR _ (huU ht)).2 _).symm
   refine ContinuousMap.zeroCharge_pos_of_norm_le h (fun z ↦ (hF z).symm) hΦC
     (M := fun z ↦ 2 * (m * ‖deriv f z‖ * (‖ν (f z)‖ + ‖μ (f z)‖))) (fun z hz ↦ ?_)
     (fun z hz ↦ ?_) hZ

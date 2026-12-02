@@ -54,7 +54,9 @@ coefficients of `P` become equations for `P` along a curve, and, at a root, for 
   when `v ∈ s`.
 * `Multiset.eq_zero_of_mem_of_forall_esymm_eq_zero`: over a reduced ring, a multiset whose
   elementary symmetric functions of positive degree vanish consists of zeros.
-* `Multiset.sum_map_prod_map_sub_erase_eq_sum_esymm`: the derivative,
+* `Multiset.eval_derivative_prod_X_sub_C_eq_sum_esymm`: the derivative of the polynomial
+  `∏_{w ∈ s} (X - w)` at `v` is `m v^(m-1) + ∑ (-1)ʲ (m - j) e_j(s) v^(m-j-1)`.
+* `Multiset.sum_map_prod_map_sub_erase_eq_sum_esymm`: the derivative in product form,
   `∑_{w ∈ s} ∏_{u ∈ s ∖ w} (v - u) = m v^(m-1) + ∑ (-1)ʲ (m - j) e_j(s) v^(m-j-1)`.
 * `Multiset.prod_map_sub_erase_eq_sum_esymm`: the derivative at a root,
   `∏_{w ∈ s ∖ v} (v - w) = m v^(m-1) + ∑ (-1)ʲ (m - j) e_j(s) v^(m-j-1)`.
@@ -201,7 +203,7 @@ theorem eq_zero_of_mem_of_forall_esymm_eq_zero [IsReduced R] (h : ∀ j, j ≠ 0
 
 /-- The derivative of `∏_{w ∈ s} (W - w)` at `W = v`, read off the coefficients
 `(-1)ʲ e_j(s)` of the product. -/
-private theorem eval_derivative_prod_X_sub_C_eq_sum_esymm (hs : card s = m) (v : R) :
+theorem eval_derivative_prod_X_sub_C_eq_sum_esymm (hs : card s = m) (v : R) :
     Polynomial.eval v (Polynomial.derivative (s.map fun a ↦ Polynomial.X - Polynomial.C a).prod) =
       m * v ^ (m - 1) +
         ∑ j ∈ Finset.Icc 1 m, (-1) ^ j * s.esymm j * ((m - j : ℕ) * v ^ (m - j - 1)) := by

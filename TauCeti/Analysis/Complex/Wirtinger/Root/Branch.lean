@@ -34,6 +34,9 @@ solutions of `D_C`. This file goes the other way: it shows that the roots themse
 where they are simple, so that away from the collisions of roots the root multigraph of `P` is a
 union of graphs of solutions of `D_C`, that is, of pseudoholomorphic sections of the normal line.
 
+* `TauCeti.pow_add_sum_eq_prod`: if `c_j = e_j(S)` for `1 ≤ j ≤ m`, the polynomial
+  `Wᵐ + ∑_{j=1}^{m} (-1)ʲ c_j W^(m-j)` is `∏_{w ∈ S} (W - w)`; with `c_j = b_j(y)` and `S` the
+  roots of `P_y`, this rewrites `P_y` as the product of its linear factors.
 * `TauCeti.conjWirtingerDeriv_pow_add_sum_eq`: for any real-differentiable `v`, the
   `\bar∂`-equation of `y ↦ P_y(v(y))`,
 
@@ -81,7 +84,7 @@ namespace TauCeti
 
 /-- If `c_j = e_j(S)` for `1 ≤ j ≤ m`, the polynomial `Wᵐ + ∑_{j=1}^{m} (-1)ʲ c_j W^(m-j)` is
 `∏_{w ∈ S} (W - w)`. -/
-private theorem pow_add_sum_eq_prod {S : Multiset ℂ} {m : ℕ} (hS : Multiset.card S = m) {c : ℕ → ℂ}
+theorem pow_add_sum_eq_prod {S : Multiset ℂ} {m : ℕ} (hS : Multiset.card S = m) {c : ℕ → ℂ}
     (hc : ∀ j ∈ Icc 1 m, c j = S.esymm j) (w : ℂ) :
     w ^ m + ∑ j ∈ Icc 1 m, (-1) ^ j * c j * w ^ (m - j) = (S.map fun u ↦ w - u).prod := by
   rw [Multiset.prod_map_sub_eq_pow_add_sum_esymm hS]
