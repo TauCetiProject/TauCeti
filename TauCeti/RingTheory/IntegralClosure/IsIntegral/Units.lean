@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 
-import Mathlib.Algebra.Polynomial.Reverse
+import TauCeti.Algebra.Polynomial.Reverse
 
 /-!
 # Annihilating polynomials of units with integral inverses
@@ -36,17 +36,7 @@ theorem IsUnit.exists_coeff_zero_eq_one_and_aeval_eq_zero {K A : Type*} [CommRin
   obtain ⟨r, hr_monic, hr⟩ := hy_int
   refine ⟨r.reverse, ?_, ?_⟩
   · rw [coeff_zero_reverse, hr_monic.leadingCoeff]
-  · have hrev : aeval y r.reverse = y ^ r.natDegree * aeval (↑hy.unit⁻¹ : A) r := by
-      rw [aeval_eq_sum_range' (lt_of_le_of_lt (reverse_natDegree_le r) (Nat.lt_succ_self _)),
-        aeval_eq_sum_range, Finset.mul_sum, ← Finset.sum_range_reflect]
-      refine Finset.sum_congr rfl fun k hk ↦ ?_
-      have hk' : k ≤ r.natDegree := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
-      have hcomm : Commute y (↑hy.unit⁻¹ : A) := by simp [Commute, SemiconjBy]
-      have hpow : y ^ r.natDegree * (↑hy.unit⁻¹ : A) ^ k = y ^ (r.natDegree - k) := by
-        calc y ^ r.natDegree * (↑hy.unit⁻¹ : A) ^ k
-            = y ^ (r.natDegree - k) * (y * ↑hy.unit⁻¹) ^ k := by
-              rw [hcomm.mul_pow, ← mul_assoc, ← pow_add, Nat.sub_add_cancel hk']
-          _ = y ^ (r.natDegree - k) := by simp
-      simp only [Nat.succ_sub_one, r.coeff_reverse, revAt_le (Nat.sub_le _ _),
-        Nat.sub_sub_self hk', mul_smul_comm, hpow]
-    rw [hrev, aeval_def, hr, mul_zero]
+  · let : Invertible (↑hy.unit⁻¹ : A) := hy.unit⁻¹.invertible
+    have hinv : ⅟(↑hy.unit⁻¹ : A) = y := by simp
+    rw [aeval_def, ← hinv, eval₂_reverse_eq_zero_iff']
+    exact hr

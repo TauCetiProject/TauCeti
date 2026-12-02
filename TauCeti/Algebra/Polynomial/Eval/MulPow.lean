@@ -94,6 +94,7 @@ theorem aeval_prod_X_sub_C_eq_zero_of_mul_pow {K Z ι : Type*} [CommRing K] [Rin
     ((hξ.map (Pi.constRingHom (Fin s.card) R)).map (tprodMonoidHom K)).pow m
   obtain ⟨p, hp0, hp⟩ := hy.exists_coeff_zero_eq_one_and_aeval_eq_zero
     (Algebra.IsIntegral.isIntegral (R := K) _)
+  -- `AdjoinRoot.liftAlgHom` needs a commutative target, so lift from `K[X] ⧸ Ideal.span {q}`.
   let ev (j : Fin s.card) : R →ₐ[K] Z × K :=
     Ideal.Quotient.liftₐ (Ideal.span {q}) (aeval (T, a (e j))) fun r hr ↦
       aeval_eq_zero_of_dvd_aeval_eq_zero (Ideal.mem_span_singleton.1 hr) <| by
@@ -103,7 +104,9 @@ theorem aeval_prod_X_sub_C_eq_zero_of_mul_pow {K Z ι : Type*} [CommRing K] [Rin
       LinearMap.mulLeft K (S, -α (e j)) ∘ₗ (ev j).toLinearMap
   have hL (j : Fin s.card) (k : ℕ) :
       L j (ξ ^ k) = S * T ^ k - algebraMap K Z (α (e j) * a (e j) ^ k) := by
-    have hev : ev j ξ = (T, a (e j)) := aeval_X (T, a (e j))
+    -- `ξ = AdjoinRoot.root q` is by definition the class of `X` in `K[X] ⧸ Ideal.span {q}`.
+    have hev : ev j ξ = (T, a (e j)) := (Ideal.Quotient.liftₐ_apply _ _ _ _).trans <|
+      (Ideal.Quotient.lift_mk _ _ _).trans (aeval_X _)
     simp [L, hev, sub_eq_add_neg]
   have h_image (k : ℕ) :
       lift (MultilinearMap.mkPiAlgebraFin K s.card Z) (PiTensorProduct.map L (y ^ k)) =
@@ -113,11 +116,12 @@ theorem aeval_prod_X_sub_C_eq_zero_of_mul_pow {K Z ι : Type*} [CommRing K] [Rin
       (Finset.prod_coe_sort s _).symm.trans (Fintype.prod_equiv e _ _ fun _ ↦ rfl).symm
     simp_rw [y, ← map_pow, hprod]
     simp [hL, ← List.prod_ofFn, map_list_prod, Function.comp_def]
+  have hk (k : ℕ) : N ≤ (k + 1) * m := by nlinarith [show N ≤ m from le_max_left N 1]
   have hzero : lift (MultilinearMap.mkPiAlgebraFin K s.card Z)
       (PiTensorProduct.map L (aeval (y ^ m) p)) = 0 := by simp [hp]
   rw [aeval_eq_sum_range (p := p) (y ^ m), sum_range_succ'] at hzero
   simp only [map_add, map_sum, map_smul, ← pow_mul, mul_comm m, h_image,
-    hN _ ((le_max_left N 1).trans (Nat.le_mul_of_pos_left m (Nat.succ_pos _))),
+    hN _ (hk _),
     smul_zero, sum_const_zero, zero_add, hp0, one_smul] at hzero
   simpa [h_image 0] using hzero
 
