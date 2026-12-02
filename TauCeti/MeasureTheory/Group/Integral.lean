@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.LIntegral
+import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.OddSymmetric
@@ -242,6 +243,23 @@ theorem integral_integral_smul_eq [NormedSpace ℝ E] (hF : Integrable F μ) :
   · simp [integral_of_not_completeSpace hE]
 
 end ActionFubini
+
+/-- Fubini for the convolution of two integrable weights, tested against an a.e. strongly
+measurable, essentially bounded function. Only the inner measure must be left invariant. -/
+theorem integral_integral_mul_comp_inv_mul_swap {G 𝕜 : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul₂ G] [MeasurableInv G] [RCLike 𝕜]
+    {μ ν : Measure G} [SFinite μ] [SFinite ν] [ν.IsMulLeftInvariant]
+    {f k F : G → 𝕜} (hf : Integrable f μ) (hk : Integrable k ν) (hF : AEStronglyMeasurable F ν)
+    {C : ℝ} (hbound : ∀ᵐ z ∂ν, ‖F z‖ ≤ C) :
+    (∫ x, ∫ z, (f x * k (x⁻¹ * z)) * F z ∂ν ∂μ) =
+      ∫ z, (∫ x, f x * k (x⁻¹ * z) ∂μ) * F z ∂ν := by
+  have hmp := measurePreserving_prod_inv_mul (μ := μ) (ν := ν)
+  have hint : Integrable (fun p : G × G ↦ (f p.1 * k (p.1⁻¹ * p.2)) * F p.2) (μ.prod ν) :=
+    (hmp.integrable_comp_of_integrable (hf.mul_prod hk)).mul_bdd
+      (hF.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd)
+      (Measure.quasiMeasurePreserving_snd.ae hbound)
+  rw [integral_integral_swap hint]
+  simp_rw [integral_mul_const]
 
 section ConvolutionKernel
 
