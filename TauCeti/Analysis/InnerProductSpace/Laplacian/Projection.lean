@@ -25,6 +25,8 @@ the Laplacian `2 ‖v‖²` of the squared linear functional `⟪v, ·⟫²`.
 * `TauCeti.laplacian_inner_sq`: `Δ ⟪v, y⟫² = 2 ‖v‖²`.
 * `TauCeti.laplacian_inner_sq_sub_inner_sq`: `Δ (⟪v, y⟫² - ⟪w, y⟫²) = 2 ‖v‖² - 2 ‖w‖²`, so this
   quadratic polynomial is harmonic when `‖v‖ = ‖w‖`.
+* `TauCeti.laplacian_inner_mul_inner`: `Δ (⟪v, y⟫ ⟪w, y⟫) = 2 ⟪v, w⟫`, so this quadratic
+  polynomial is harmonic when `v` and `w` are orthogonal.
 -/
 
 public section
@@ -101,5 +103,20 @@ theorem laplacian_inner_sq_sub_inner_sq (v w x : E) :
     Δ (fun y : E ↦ ⟪v, y⟫ ^ 2 - ⟪w, y⟫ ^ 2) x = 2 * ‖v‖ ^ 2 - 2 * ‖w‖ ^ 2 := by
   rw [← laplacian_inner_sq v x, ← laplacian_inner_sq w x]
   exact (contDiff_inner_sq v).contDiffAt.laplacian_sub (contDiff_inner_sq w).contDiffAt
+
+/-- The quadratic polynomial `⟪v, ·⟫ ⟪w, ·⟫` has the constant Laplacian `2 ⟪v, w⟫`, so it is
+harmonic when `v` and `w` are orthogonal. -/
+@[simp]
+theorem laplacian_inner_mul_inner (v w x : E) :
+    Δ (fun y : E ↦ ⟪v, y⟫ * ⟪w, y⟫) x = 2 * ⟪v, w⟫ := by
+  -- Polarization: `⟪v, y⟫ ⟪w, y⟫ = (⟪v + w, y⟫² - ⟪v - w, y⟫²) / 4`.
+  have h : (fun y : E ↦ ⟪v, y⟫ * ⟪w, y⟫) =
+      (1 / 4 : ℝ) • fun y : E ↦ ⟪v + w, y⟫ ^ 2 - ⟪v - w, y⟫ ^ 2 := by
+    funext y
+    simp only [Pi.smul_apply, smul_eq_mul, inner_add_left, inner_sub_left]
+    ring
+  rw [h, laplacian_smul _ ((contDiff_inner_sq _).sub (contDiff_inner_sq _)).contDiffAt,
+    laplacian_inner_sq_sub_inner_sq, norm_add_sq_real, norm_sub_sq_real, smul_eq_mul]
+  ring
 
 end TauCeti
