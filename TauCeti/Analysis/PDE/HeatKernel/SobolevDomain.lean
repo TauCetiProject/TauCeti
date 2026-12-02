@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.Basic
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.LpLaplacian
 import TauCeti.Analysis.PDE.Regularity.Hessian.Poisson
 import TauCeti.Analysis.Sobolev.Wkp.Laplacian
+import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # The domain of the heat generator is the Sobolev space `W^{2,p}`
@@ -17,7 +18,8 @@ import TauCeti.Analysis.Sobolev.Wkp.Laplacian
 Let `E` be a finite-dimensional real inner product space and `1 ≤ p < ∞`. The generator `A` of
 the heat semigroup `e^{tΔ}` on `Lᵖ(E)` is the Laplacian in the sense of distributions, with domain
 `{f ∈ Lᵖ : Δf ∈ Lᵖ}` (`TauCeti.generator_heatSemigroup_eq_weakLaplacianLp`). This file identifies
-that domain with a Sobolev space for real-valued functions and `1 < p < ∞`:
+that domain with a Sobolev space for `1 < p < ∞`, for real-valued functions and componentwise for
+functions with values in a finite-dimensional space:
 
 * `TauCeti.mem_domain_heatSemigroup_of_wkp`: the value of an element of `W^{2,p}(E)` lies in the
   domain of `A`, for every `1 ≤ p < ∞`;
@@ -25,6 +27,9 @@ that domain with a Sobolev space for real-valued functions and `1 < p < ∞`:
   is the value of an element of `W^{2,p}(E)`;
 * `TauCeti.mem_domain_heatSemigroup_iff_memSobolev`: equivalently, `f` lies in the Bessel
   potential space `H^{2,p}(E)`; for `p = 2` the domain is `H²(E)`;
+* `TauCeti.mem_domain_heatSemigroup_iff_forall_memSobolev`: for functions with values in a
+  finite-dimensional space, `f` lies in the domain exactly when each of its components lies in
+  `H^{2,p}(E)`;
 * `TauCeti.generator_heatSemigroup_ae_eq_trace`: if `f` in the domain of `A` is almost everywhere
   the value of `w ∈ W^{2,p}(E)`, then `A f` is almost everywhere the trace `tr D²w` of the weak
   Hessian of `w`, for every `1 ≤ p < ∞`; for `1 < p < ∞` such a `w` exists for every `f` in the
@@ -104,6 +109,23 @@ theorem mem_domain_heatSemigroup_iff_memSobolev (hp : 1 < p) (hp_top : p ≠ ∞
       MemSobolev 2 p (Lp.toTemperedDistribution (Complex.ofRealCLM.compLp f)) := by
   rw [mem_domain_heatSemigroup_iff_exists_wkp hp hp_top,
     ← Lp.memSobolev_natCast_iff_exists_wkp_value_eq hp hp_top 2 f, Nat.cast_ofNat]
+
+/-- **The domain of the heat generator on vector-valued functions.** For `1 < p < ∞` and a
+finite-dimensional `F`, a function `f ∈ Lᵖ(E; F)` lies in the domain of the generator of the heat
+semigroup on `Lᵖ(E; F)` if and only if every component `ℓ ∘ f`, `ℓ ∈ F*`, lies in `H^{2,p}(E)`. -/
+theorem mem_domain_heatSemigroup_iff_forall_memSobolev {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [FiniteDimensional ℝ F] (hp : 1 < p) (hp_top : p ≠ ∞)
+    {f : Lp F p (volume : Measure E)} :
+    f ∈ (heatSemigroup hp_top).domain ↔ ∀ ℓ : StrongDual ℝ F,
+      MemSobolev 2 p (Lp.toTemperedDistribution ((Complex.ofRealCLM ∘L ℓ).compLp f)) := by
+  rw [← Semigroups.StronglyContinuousSemigroup.generator_domain,
+    generator_heatSemigroup_eq_weakLaplacianLp,
+    mem_domain_weakLaplacianLp_iff_forall_strongDual]
+  refine forall_congr' fun ℓ ↦ ?_
+  rw [← generator_heatSemigroup_eq_weakLaplacianLp hp_top,
+    Semigroups.StronglyContinuousSemigroup.generator_domain,
+    mem_domain_heatSemigroup_iff_memSobolev hp hp_top, ContinuousLinearMap.compLpL_apply,
+    ContinuousLinearMap.compLp_compLp]
 
 /-- **The heat generator is the trace of the weak Hessian.** If `f` lies in the domain of the
 generator `A` of the heat semigroup on `Lᵖ(E)` and is the value of `w ∈ W^{2,p}(E)`, then `A f` is

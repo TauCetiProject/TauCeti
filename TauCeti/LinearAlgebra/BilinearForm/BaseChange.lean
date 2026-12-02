@@ -70,6 +70,8 @@ compared with its real extension.
   base-changes to a similitude of `B.baseChange A` with multiplier `algebraMap R A c`.
 * `LinearMap.BilinForm.baseChange_self_eq_compl₁₂_lid`: scalar extension from `R` to itself is
   the pullback along `TensorProduct.lid R M : R ⊗[R] M ≃ M`.
+* `LinearMap.BilinForm.baseChange_one_tmul_one_tmul`: scalar extension carries a form along
+  `x ↦ 1 ⊗ₜ x`, with values mapped by `algebraMap`.
 * `LinearMap.BilinForm.IsAlt.baseChange`: scalar extension preserves alternating forms, using
   `LinearMap.BilinForm.IsSymm.tmul_isAlt` with the algebra's multiplication form.
 * `LinearMap.BilinForm.liftBaseChange`: lifting a form-preserving map preserves the
@@ -282,6 +284,12 @@ theorem baseChange_self_eq_compl₁₂_lid (B : LinearMap.BilinForm R M) :
 theorem baseChange_self_apply (B : LinearMap.BilinForm R M) (x y : R ⊗[R] M) :
     B.baseChange R x y = B (TensorProduct.lid R M x) (TensorProduct.lid R M y) :=
   congr($(baseChange_self_eq_compl₁₂_lid B) x y)
+
+/-- Scalar extension carries a bilinear form along `x ↦ 1 ⊗ₜ x`: its value on `1 ⊗ₜ x` and
+`1 ⊗ₜ y` is the image of `B x y` under the structure map. -/
+theorem baseChange_one_tmul_one_tmul (B : LinearMap.BilinForm R M) (x y : M) :
+    B.baseChange A ((1 : A) ⊗ₜ x) ((1 : A) ⊗ₜ y) = algebraMap R A (B x y) := by
+  rw [baseChange_tmul, mul_one, Algebra.algebraMap_eq_smul_one]
 
 end Arithmetic
 

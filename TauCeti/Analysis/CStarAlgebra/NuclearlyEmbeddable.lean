@@ -18,8 +18,10 @@ positive contractions. The approximating maps return to `B(H)`, not to `A`; this
 difference from nuclearity, where the identity of `A` itself is approximated.
 
 Nuclear embeddability is equivalent to exactness, the tensor exactness of `A ⊗min −`, and does
-not depend on the faithful representation (Blackadar IV.3.4.16 and IV.3.4.18); neither fact is
-proved here.
+not depend on the faithful representation (Blackadar IV.3.4.16 and IV.3.4.18). Exactness of
+nuclearly embeddable C⋆-algebras is `TauCeti.CStarAlgebra.IsNuclearlyEmbeddable.isExact`, in
+`TauCeti.Analysis.CStarAlgebra.MinTensor.Exact.NuclearlyEmbeddable`; the converse and the
+independence of the representation are not proved here.
 
 ## Main declarations
 
