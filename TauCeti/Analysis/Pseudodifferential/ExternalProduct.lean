@@ -348,77 +348,167 @@ variable {X Y E F : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAdd
   [InnerProductSpace ℝ F] {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
   [NormedAddCommGroup W] [NormedSpace ℂ W] {m : ℝ}
 
+/-- If `ε² d / 2 ≤ r` and `d ε² > 0`, the small-cone cutoff `χ(r / (d ε²))` is `1`. -/
+private theorem smallConeCutoff_eq_one_of_le (χ : ConicCutoff) {r d ε : ℝ}
+    (hpos : 0 < d * ε ^ 2) (h : ε ^ 2 * d / 2 ≤ r) : χ (r / (d * ε ^ 2)) = 1 :=
+  χ.apply_eq_one_of_one_div_two_le (by rw [le_div_iff₀ hpos]; linarith)
+
+/-- For `0 < |ε| ≤ 1`, a ratio `r / d ≥ 1 / 2` stays at least `1 / 2` after division by `ε²`, so
+the small-cone cutoff `χ(r / (d ε²))` is `1` wherever `χ(r / d)` is forced to be. -/
+private theorem smallConeCutoff_eq_one (χ : ConicCutoff) {r d ε : ℝ} (hε : ε ≠ 0)
+    (hε1 : |ε| ≤ 1) (h : 1 / 2 ≤ r / d) : χ (r / (d * ε ^ 2)) = 1 := by
+  have hε2 : ε ^ 2 ≤ 1 := by
+    rw [← sq_abs]
+    exact pow_le_one₀ (abs_nonneg _) hε1
+  rw [← div_div]
+  exact χ.apply_eq_one_of_one_div_two_le
+    (h.trans (le_div_self (by linarith) (by positivity) hε2))
+
+/-- A homogeneous symbol `a` on the first factor, as a homogeneous symbol on the product cut off
+near the axis `ξ = 0` in a cone of angular size `ε`: its coefficient at `((x, y), (ξ, η))` is
+`χ(‖ξ‖² / (ρ² ε²)) • a (x, ξ)`, where `ρ² = ‖ξ‖² + ‖η‖²`. With `θ_ε(t) = χ(t / ε²)` the cutoff is
+`θ_ε(‖ξ‖² / ρ²)`. For `ε ≠ 0` it vanishes on the cone `‖ξ‖² ≤ ε² ρ² / 4` and equals `1` on the
+cone `‖ξ‖² ≥ ε² ρ² / 2`; at `ε = 1` it is `HomogeneousSymbol.conicCutoffFst`, and at `ε = 0` it
+is zero (`HomogeneousSymbol.smallConeCutoffFst_zero`). -/
+def smallConeCutoffFst (χ : ConicCutoff) (ε : ℝ) (a : HomogeneousSymbol X E V W m) :
+    HomogeneousSymbol (X × Y) (E × F) V W m where
+  coefficient p :=
+    χ (‖p.2.1‖ ^ 2 / ((‖p.2.1‖ ^ 2 + ‖p.2.2‖ ^ 2) * ε ^ 2)) • a.coefficient (p.1.1, p.2.1)
+  zero_covector _ := by simp
+  contDiffOn_coefficient := by
+    rcases eq_or_ne ε 0 with rfl | hε
+    · -- For `ε = 0` the ratio is `x / 0 = 0`, and the coefficient vanishes identically.
+      exact (contDiffOn_const (c := (0 : V →L[ℂ] W))).congr fun p _ ↦ by simp
+    exact (χ.contDiffOn_smul contDiff_fst.fst contDiff_snd.fst
+      ((((contDiff_norm_sq ℝ).comp contDiff_snd.fst).add
+        ((contDiff_norm_sq ℝ).comp contDiff_snd.snd)).mul contDiff_const)
+      a.contDiffOn_coefficient).mono fun _ hp ↦
+        mul_ne_zero (norm_sq_add_norm_sq_ne_zero hp) (pow_ne_zero 2 hε)
+  homogeneous x ξ t ht := by
+    simp only [Prod.smul_fst, Prod.smul_snd]
+    rw [← div_div, norm_smul_sq_div_add_norm_smul_sq _ _ ht.ne', div_div,
+      a.homogeneous _ _ t ht]
+    exact smul_comm _ _ _
+
+@[simp]
+theorem coefficient_smallConeCutoffFst (χ : ConicCutoff) (ε : ℝ)
+    (a : HomogeneousSymbol X E V W m) (x : X) (y : Y) (ξ : E) (η : F) :
+    (a.smallConeCutoffFst χ ε).coefficient ((x, y), (ξ, η)) =
+      χ (‖ξ‖ ^ 2 / ((‖ξ‖ ^ 2 + ‖η‖ ^ 2) * ε ^ 2)) • a.coefficient (x, ξ) :=
+  (rfl)
+
+/-- At `ε = 0` the ratio is divided by `0`, so the cutoff is `χ 0 = 0`. -/
+@[simp]
+theorem smallConeCutoffFst_zero (χ : ConicCutoff) (a : HomogeneousSymbol X E V W m) :
+    a.smallConeCutoffFst (Y := Y) (F := F) χ 0 = 0 := by
+  ext ⟨⟨x, y⟩, ξ, η⟩ : 2
+  simp
+
+/-- On the cone `‖ξ‖² ≥ ε² ρ² / 2`, with `ρ² = ‖ξ‖² + ‖η‖²` and `ε ≠ 0`, the small-cone cutoff
+equals `1`, so the cut-off symbol agrees with `a`. -/
+theorem coefficient_smallConeCutoffFst_of_le (χ : ConicCutoff) {ε : ℝ} (hε : ε ≠ 0)
+    (a : HomogeneousSymbol X E V W m) (x : X) (y : Y) {ξ : E} {η : F}
+    (h : ε ^ 2 * (‖ξ‖ ^ 2 + ‖η‖ ^ 2) / 2 ≤ ‖ξ‖ ^ 2) :
+    (a.smallConeCutoffFst χ ε).coefficient ((x, y), (ξ, η)) = a.coefficient (x, ξ) := by
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · simp
+  have hpos : 0 < (‖ξ‖ ^ 2 + ‖η‖ ^ 2) * ε ^ 2 := by positivity
+  rw [coefficient_smallConeCutoffFst, smallConeCutoff_eq_one_of_le χ hpos h, one_smul]
+
 /-- A homogeneous symbol `a` on the first factor, as a homogeneous symbol on the product cut off
 near the axis `ξ = 0`: its coefficient at `((x, y), (ξ, η))` is
 `χ(‖ξ‖² / (‖ξ‖² + ‖η‖²)) • a (x, ξ)`. The cutoff vanishes near every point with `ξ = 0` and
 `η ≠ 0`, where `a` need not be smooth, so this is smooth on all of `(ξ, η) ≠ 0`; it equals `a` on
-the cone `‖ξ‖ ≥ ‖η‖`. -/
+the cone `‖ξ‖ ≥ ‖η‖`. It is the small-cone cutoff `HomogeneousSymbol.smallConeCutoffFst` at
+`ε = 1`. -/
 def conicCutoffFst (χ : ConicCutoff) (a : HomogeneousSymbol X E V W m) :
-    HomogeneousSymbol (X × Y) (E × F) V W m where
-  coefficient p := χ (‖p.2.1‖ ^ 2 / (‖p.2.1‖ ^ 2 + ‖p.2.2‖ ^ 2)) • a.coefficient (p.1.1, p.2.1)
-  zero_covector _ := by simp
-  contDiffOn_coefficient :=
-    (χ.contDiffOn_smul contDiff_fst.fst contDiff_snd.fst
-      (((contDiff_norm_sq ℝ).comp contDiff_snd.fst).add
-        ((contDiff_norm_sq ℝ).comp contDiff_snd.snd))
-      a.contDiffOn_coefficient).mono fun _ hp ↦ norm_sq_add_norm_sq_ne_zero hp
-  homogeneous x ξ t ht := by
-    simp only [Prod.smul_fst, Prod.smul_snd, norm_smul_sq_div_add_norm_smul_sq _ _ ht.ne',
-      a.homogeneous _ _ t ht]
-    exact smul_comm _ _ _
+    HomogeneousSymbol (X × Y) (E × F) V W m :=
+  a.smallConeCutoffFst χ 1
 
 @[simp]
 theorem coefficient_conicCutoffFst (χ : ConicCutoff) (a : HomogeneousSymbol X E V W m) (x : X)
     (y : Y) (ξ : E) (η : F) :
     (a.conicCutoffFst χ).coefficient ((x, y), (ξ, η)) =
-      χ (‖ξ‖ ^ 2 / (‖ξ‖ ^ 2 + ‖η‖ ^ 2)) • a.coefficient (x, ξ) :=
-  (rfl)
+      χ (‖ξ‖ ^ 2 / (‖ξ‖ ^ 2 + ‖η‖ ^ 2)) • a.coefficient (x, ξ) := by
+  simp [conicCutoffFst]
 
 /-- On the cone `‖η‖ ≤ ‖ξ‖` the cutoff equals `1`, so the cut-off symbol agrees with `a`. -/
 theorem coefficient_conicCutoffFst_of_norm_le (χ : ConicCutoff) (a : HomogeneousSymbol X E V W m)
     (x : X) (y : Y) {ξ : E} {η : F} (h : ‖η‖ ≤ ‖ξ‖) :
     (a.conicCutoffFst χ).coefficient ((x, y), (ξ, η)) = a.coefficient (x, ξ) := by
-  rcases eq_or_ne ξ 0 with rfl | hξ
-  · simp
-  have hpos : 0 < ‖ξ‖ ^ 2 + ‖η‖ ^ 2 := by positivity
   have hle : ‖η‖ ^ 2 ≤ ‖ξ‖ ^ 2 := by gcongr
-  rw [coefficient_conicCutoffFst,
-    χ.apply_eq_one_of_one_div_two_le (by rw [le_div_iff₀ hpos]; linarith), one_smul]
+  exact coefficient_smallConeCutoffFst_of_le χ one_ne_zero a x y (by linarith)
+
+/-- A homogeneous symbol `b` on the second factor, as a homogeneous symbol on the product cut off
+near the axis `η = 0` in a cone of angular size `ε`: its coefficient at `((x, y), (ξ, η))` is
+`χ(‖η‖² / (ρ² ε²)) • b (y, η)`, where `ρ² = ‖ξ‖² + ‖η‖²`. At `ε = 1` it is
+`HomogeneousSymbol.conicCutoffSnd`, and at `ε = 0` it is zero
+(`HomogeneousSymbol.smallConeCutoffSnd_zero`). -/
+def smallConeCutoffSnd (χ : ConicCutoff) (ε : ℝ) (b : HomogeneousSymbol Y F V W m) :
+    HomogeneousSymbol (X × Y) (E × F) V W m where
+  coefficient p :=
+    χ (‖p.2.2‖ ^ 2 / ((‖p.2.1‖ ^ 2 + ‖p.2.2‖ ^ 2) * ε ^ 2)) • b.coefficient (p.1.2, p.2.2)
+  zero_covector _ := by simp
+  contDiffOn_coefficient := by
+    rcases eq_or_ne ε 0 with rfl | hε
+    · exact (contDiffOn_const (c := (0 : V →L[ℂ] W))).congr fun p _ ↦ by simp
+    exact (χ.contDiffOn_smul contDiff_fst.snd contDiff_snd.snd
+      ((((contDiff_norm_sq ℝ).comp contDiff_snd.fst).add
+        ((contDiff_norm_sq ℝ).comp contDiff_snd.snd)).mul contDiff_const)
+      b.contDiffOn_coefficient).mono fun _ hp ↦
+        mul_ne_zero (norm_sq_add_norm_sq_ne_zero hp) (pow_ne_zero 2 hε)
+  homogeneous x ξ t ht := by
+    simp only [Prod.smul_fst, Prod.smul_snd]
+    rw [← div_div, add_comm (‖t • ξ.1‖ ^ 2), norm_smul_sq_div_add_norm_smul_sq _ _ ht.ne',
+      add_comm (‖ξ.2‖ ^ 2), div_div, b.homogeneous _ _ t ht]
+    exact smul_comm _ _ _
+
+@[simp]
+theorem coefficient_smallConeCutoffSnd (χ : ConicCutoff) (ε : ℝ)
+    (b : HomogeneousSymbol Y F V W m) (x : X) (y : Y) (ξ : E) (η : F) :
+    (b.smallConeCutoffSnd χ ε).coefficient ((x, y), (ξ, η)) =
+      χ (‖η‖ ^ 2 / ((‖ξ‖ ^ 2 + ‖η‖ ^ 2) * ε ^ 2)) • b.coefficient (y, η) :=
+  (rfl)
+
+/-- At `ε = 0` the ratio is divided by `0`, so the cutoff is `χ 0 = 0`. -/
+@[simp]
+theorem smallConeCutoffSnd_zero (χ : ConicCutoff) (b : HomogeneousSymbol Y F V W m) :
+    b.smallConeCutoffSnd (X := X) (E := E) χ 0 = 0 := by
+  ext ⟨⟨x, y⟩, ξ, η⟩ : 2
+  simp
+
+/-- On the cone `‖η‖² ≥ ε² ρ² / 2`, with `ρ² = ‖ξ‖² + ‖η‖²` and `ε ≠ 0`, the small-cone cutoff
+equals `1`, so the cut-off symbol agrees with `b`. -/
+theorem coefficient_smallConeCutoffSnd_of_le (χ : ConicCutoff) {ε : ℝ} (hε : ε ≠ 0)
+    (b : HomogeneousSymbol Y F V W m) (x : X) (y : Y) {ξ : E} {η : F}
+    (h : ε ^ 2 * (‖ξ‖ ^ 2 + ‖η‖ ^ 2) / 2 ≤ ‖η‖ ^ 2) :
+    (b.smallConeCutoffSnd χ ε).coefficient ((x, y), (ξ, η)) = b.coefficient (y, η) := by
+  rcases eq_or_ne η 0 with rfl | hη
+  · simp
+  have hpos : 0 < (‖ξ‖ ^ 2 + ‖η‖ ^ 2) * ε ^ 2 := by positivity
+  rw [coefficient_smallConeCutoffSnd, smallConeCutoff_eq_one_of_le χ hpos h, one_smul]
 
 /-- A homogeneous symbol `b` on the second factor, as a homogeneous symbol on the product cut
 off near the axis `η = 0`: its coefficient at `((x, y), (ξ, η))` is
-`χ(‖η‖² / (‖ξ‖² + ‖η‖²)) • b (y, η)`. -/
+`χ(‖η‖² / (‖ξ‖² + ‖η‖²)) • b (y, η)`. It is the small-cone cutoff
+`HomogeneousSymbol.smallConeCutoffSnd` at `ε = 1`. -/
 def conicCutoffSnd (χ : ConicCutoff) (b : HomogeneousSymbol Y F V W m) :
-    HomogeneousSymbol (X × Y) (E × F) V W m where
-  coefficient p := χ (‖p.2.2‖ ^ 2 / (‖p.2.1‖ ^ 2 + ‖p.2.2‖ ^ 2)) • b.coefficient (p.1.2, p.2.2)
-  zero_covector _ := by simp
-  contDiffOn_coefficient :=
-    (χ.contDiffOn_smul contDiff_fst.snd contDiff_snd.snd
-      (((contDiff_norm_sq ℝ).comp contDiff_snd.fst).add
-        ((contDiff_norm_sq ℝ).comp contDiff_snd.snd))
-      b.contDiffOn_coefficient).mono fun _ hp ↦ norm_sq_add_norm_sq_ne_zero hp
-  homogeneous x ξ t ht := by
-    simp only [Prod.smul_fst, Prod.smul_snd, add_comm (‖t • ξ.1‖ ^ 2), add_comm (‖ξ.1‖ ^ 2),
-      norm_smul_sq_div_add_norm_smul_sq _ _ ht.ne', b.homogeneous _ _ t ht]
-    exact smul_comm _ _ _
+    HomogeneousSymbol (X × Y) (E × F) V W m :=
+  b.smallConeCutoffSnd χ 1
 
 @[simp]
 theorem coefficient_conicCutoffSnd (χ : ConicCutoff) (b : HomogeneousSymbol Y F V W m) (x : X)
     (y : Y) (ξ : E) (η : F) :
     (b.conicCutoffSnd χ).coefficient ((x, y), (ξ, η)) =
-      χ (‖η‖ ^ 2 / (‖ξ‖ ^ 2 + ‖η‖ ^ 2)) • b.coefficient (y, η) :=
-  (rfl)
+      χ (‖η‖ ^ 2 / (‖ξ‖ ^ 2 + ‖η‖ ^ 2)) • b.coefficient (y, η) := by
+  simp [conicCutoffSnd]
 
 /-- On the cone `‖ξ‖ ≤ ‖η‖` the cutoff equals `1`, so the cut-off symbol agrees with `b`. -/
 theorem coefficient_conicCutoffSnd_of_norm_le (χ : ConicCutoff) (b : HomogeneousSymbol Y F V W m)
     (x : X) (y : Y) {ξ : E} {η : F} (h : ‖ξ‖ ≤ ‖η‖) :
     (b.conicCutoffSnd χ).coefficient ((x, y), (ξ, η)) = b.coefficient (y, η) := by
-  rcases eq_or_ne η 0 with rfl | hη
-  · simp
-  have hpos : 0 < ‖ξ‖ ^ 2 + ‖η‖ ^ 2 := by positivity
   have hle : ‖ξ‖ ^ 2 ≤ ‖η‖ ^ 2 := by gcongr
-  rw [coefficient_conicCutoffSnd,
-    χ.apply_eq_one_of_one_div_two_le (by rw [le_div_iff₀ hpos]; linarith), one_smul]
+  exact coefficient_smallConeCutoffSnd_of_le χ one_ne_zero b x y (by linarith)
 
 /-- Cutting off near the axis `ξ = 0` commutes with straight lines of symbols. -/
 theorem conicCutoffFst_lineMap (χ : ConicCutoff) (a a' : HomogeneousSymbol X E V W m) (s : ℝ) :
@@ -461,6 +551,45 @@ variable {V₀ V₁ W₀ W₁ : Type*} [NormedAddCommGroup V₀] [InnerProductSp
 
 open ContinuousLinearMap
 
+/-- The small-cone cut-off external product `A_ε` of homogeneous symbols `a` on `X` and `b` on
+`Y` of the same degree, for a conic cutoff `χ` and a real `ε`: the homogeneous symbol on `X × Y`
+whose coefficient at `((x, y), (ξ, η))` is the external product block of the factors
+`χ(‖ξ‖² / (ρ² ε²)) a (x, ξ)` and `χ(‖η‖² / (ρ² ε²)) b (y, η)` cut off in cones of angular size
+`ε` around the two axes (`HomogeneousSymbol.smallConeCutoffFst`,
+`HomogeneousSymbol.smallConeCutoffSnd`), where `ρ² = ‖ξ‖² + ‖η‖²`.
+
+For small `ε` it only removes thin cones around the axes from the uncut block of `a (x, ξ)` and
+`b (y, η)` (`HomogeneousSymbol.coefficient_smallConeExternalProduct_of_le`), and is close to it
+(`HomogeneousSymbol.exists_norm_coefficient_smallConeExternalProduct_sub_le`). At `ε = 1` it is
+the cut-off external product `HomogeneousSymbol.externalProduct`. -/
+def smallConeExternalProduct (χ : ConicCutoff) (ε : ℝ) (a : HomogeneousSymbol X E V₀ V₁ m)
+    (b : HomogeneousSymbol Y F W₀ W₁ m) :
+    HomogeneousSymbol (X × Y) (E × F) (WithLp 2 ((V₀ ⊗[ℂ] W₀) × (V₁ ⊗[ℂ] W₁)))
+      (WithLp 2 ((V₁ ⊗[ℂ] W₀) × (V₀ ⊗[ℂ] W₁))) m where
+  coefficient p := externalProductBlock ((a.smallConeCutoffFst χ ε).coefficient p)
+    ((b.smallConeCutoffSnd χ ε).coefficient p)
+  zero_covector _ := by simp
+  contDiffOn_coefficient := contDiff_externalProductBlock.comp_contDiffOn
+    ((a.smallConeCutoffFst χ ε).contDiffOn_coefficient.prodMk
+      (b.smallConeCutoffSnd χ ε).contDiffOn_coefficient)
+  homogeneous x ξ t ht := by
+    rw [homogeneous _ _ _ _ ht, homogeneous _ _ _ _ ht, ← Complex.coe_smul, ← Complex.coe_smul,
+      ← RCLike.ofReal_eq_complex_ofReal]
+    -- The real action on block operators on the right side `t ^ m • _` is the restriction of the
+    -- complex one, so it is `((t ^ m : ℝ) : ℂ) • _` by definition. `Complex.coe_smul` cannot
+    -- rewrite it, because that action is reached through a different, definitionally equal
+    -- instance path.
+    exact externalProductBlock_ofReal_smul (t ^ m) _ _
+
+@[simp]
+theorem coefficient_smallConeExternalProduct (χ : ConicCutoff) (ε : ℝ)
+    (a : HomogeneousSymbol X E V₀ V₁ m) (b : HomogeneousSymbol Y F W₀ W₁ m) (x : X) (y : Y)
+    (ξ : E) (η : F) :
+    (a.smallConeExternalProduct χ ε b).coefficient ((x, y), (ξ, η)) =
+      externalProductBlock (χ (‖ξ‖ ^ 2 / ((‖ξ‖ ^ 2 + ‖η‖ ^ 2) * ε ^ 2)) • a.coefficient (x, ξ))
+        (χ (‖η‖ ^ 2 / ((‖ξ‖ ^ 2 + ‖η‖ ^ 2) * ε ^ 2)) • b.coefficient (y, η)) :=
+  (rfl)
+
 /-- The cut-off external product of homogeneous symbols `a` on `X` and `b` on `Y` of the same
 degree: the homogeneous symbol on `X × Y` whose coefficient at `((x, y), (ξ, η))` is the
 external product block
@@ -468,31 +597,21 @@ external product block
 `[[a' ⊗ 1, -(1 ⊗ b'*)], [1 ⊗ b', a'* ⊗ 1]] : (V₀ ⊗ W₀) ⊕ (V₁ ⊗ W₁) → (V₁ ⊗ W₀) ⊕ (V₀ ⊗ W₁)`
 
 of the cut-off factors `a' = χ(‖ξ‖² / ρ²) a (x, ξ)` and `b' = χ(‖η‖² / ρ²) b (y, η)`, where
-`ρ² = ‖ξ‖² + ‖η‖²`. -/
+`ρ² = ‖ξ‖² + ‖η‖²`. It is the small-cone cut-off external product
+`HomogeneousSymbol.smallConeExternalProduct` at `ε = 1`. -/
 def externalProduct (χ : ConicCutoff) (a : HomogeneousSymbol X E V₀ V₁ m)
     (b : HomogeneousSymbol Y F W₀ W₁ m) :
     HomogeneousSymbol (X × Y) (E × F) (WithLp 2 ((V₀ ⊗[ℂ] W₀) × (V₁ ⊗[ℂ] W₁)))
-      (WithLp 2 ((V₁ ⊗[ℂ] W₀) × (V₀ ⊗[ℂ] W₁))) m where
-  coefficient p :=
-    externalProductBlock ((a.conicCutoffFst χ).coefficient p) ((b.conicCutoffSnd χ).coefficient p)
-  zero_covector _ := by simp
-  contDiffOn_coefficient := contDiff_externalProductBlock.comp_contDiffOn
-    ((a.conicCutoffFst χ).contDiffOn_coefficient.prodMk (b.conicCutoffSnd χ).contDiffOn_coefficient)
-  homogeneous x ξ t ht := by
-    rw [homogeneous _ _ _ _ ht, homogeneous _ _ _ _ ht, ← Complex.coe_smul, ← Complex.coe_smul,
-      ← RCLike.ofReal_eq_complex_ofReal]
-    -- The real action on block operators is the restriction of the complex one, so the right side
-    -- `t ^ m • _` is `((t ^ m : ℝ) : ℂ) • _` by definition. `Complex.coe_smul` cannot rewrite it,
-    -- because that action is reached through a different, definitionally equal instance path.
-    exact externalProductBlock_ofReal_smul (t ^ m) _ _
+      (WithLp 2 ((V₁ ⊗[ℂ] W₀) × (V₀ ⊗[ℂ] W₁))) m :=
+  a.smallConeExternalProduct χ 1 b
 
 @[simp]
 theorem coefficient_externalProduct (χ : ConicCutoff) (a : HomogeneousSymbol X E V₀ V₁ m)
     (b : HomogeneousSymbol Y F W₀ W₁ m) (x : X) (y : Y) (ξ : E) (η : F) :
     (a.externalProduct χ b).coefficient ((x, y), (ξ, η)) =
       externalProductBlock (χ (‖ξ‖ ^ 2 / (‖ξ‖ ^ 2 + ‖η‖ ^ 2)) • a.coefficient (x, ξ))
-        (χ (‖η‖ ^ 2 / (‖ξ‖ ^ 2 + ‖η‖ ^ 2)) • b.coefficient (y, η)) :=
-  (rfl)
+        (χ (‖η‖ ^ 2 / (‖ξ‖ ^ 2 + ‖η‖ ^ 2)) • b.coefficient (y, η)) := by
+  simp [externalProduct]
 
 /-! ### The coefficient homotopy from the uncut to the cut-off external product -/
 
@@ -805,17 +924,25 @@ theorem isInvertible_externalProductBlock_smul (ha : a.IsElliptic) (hb : b.IsEll
     rw [hc₂ (by rw [le_div_iff₀ hpos]; linarith), one_smul]
     exact isInvertible_externalProductBlock_of_right (isElliptic_iff.1 hb y η hη) _
 
-/-- **The cut-off external product of elliptic symbols is elliptic**, for finite-dimensional
-fibres and with no normalization of the factors. At a nonzero covector `(ξ, η)` one of the two
-cutoffs is `1`, say the first, so that `ξ ≠ 0` and the first factor of the block is the invertible
-value `a (x, ξ)`; the block of an invertible operator with any operator is invertible
-(`ContinuousLinearMap.isInvertible_externalProductBlock_of_left`). -/
-theorem IsElliptic.externalProduct (ha : a.IsElliptic) (hb : b.IsElliptic) (χ : ConicCutoff) :
-    (a.externalProduct χ b).IsElliptic := by
+/-- **The small-cone cut-off external product of elliptic symbols is elliptic** for
+`0 < |ε| ≤ 1`, with finite-dimensional fibres and no normalization of the factors. At a nonzero
+covector `(ξ, η)` one of `‖ξ‖² / ρ²` and `‖η‖² / ρ²` is at least `1 / 2`, and dividing it by
+`ε² ≤ 1` keeps it there, so the corresponding cutoff is `1` and that factor of the block is
+invertible. -/
+theorem IsElliptic.smallConeExternalProduct (ha : a.IsElliptic) (hb : b.IsElliptic)
+    (χ : ConicCutoff) {ε : ℝ} (hε : ε ≠ 0) (hε1 : |ε| ≤ 1) :
+    (a.smallConeExternalProduct χ ε b).IsElliptic := by
   refine isElliptic_iff.2 fun ⟨x, y⟩ ⟨ξ, η⟩ hξη ↦ ?_
-  rw [coefficient_externalProduct]
-  exact isInvertible_externalProductBlock_smul ha hb hξη χ.apply_eq_one_of_one_div_two_le
-    χ.apply_eq_one_of_one_div_two_le
+  rw [coefficient_smallConeExternalProduct]
+  exact isInvertible_externalProductBlock_smul ha hb hξη (smallConeCutoff_eq_one χ hε hε1)
+    (smallConeCutoff_eq_one χ hε hε1)
+
+/-- **The cut-off external product of elliptic symbols is elliptic**, for finite-dimensional
+fibres and with no normalization of the factors. This is the case `ε = 1` of
+`HomogeneousSymbol.IsElliptic.smallConeExternalProduct`. -/
+theorem IsElliptic.externalProduct (ha : a.IsElliptic) (hb : b.IsElliptic) (χ : ConicCutoff) :
+    (a.externalProduct χ b).IsElliptic :=
+  ha.smallConeExternalProduct hb χ one_ne_zero (by simp)
 
 /-- **The coefficient homotopy from the uncut to the cut-off external product is invertible** at
 every time `t` and every nonzero covector, for elliptic factors with finite-dimensional fibres and
@@ -845,97 +972,6 @@ end Elliptic
 /-! ### The small-cone cut-off external product -/
 
 section SmallCone
-
-/-- A homogeneous symbol `a` on the first factor, as a homogeneous symbol on the product cut off
-near the axis `ξ = 0` in a cone of angular size `ε`: its coefficient at `((x, y), (ξ, η))` is
-`χ(‖ξ‖² / (ρ² ε²)) • a (x, ξ)`, where `ρ² = ‖ξ‖² + ‖η‖²`. With `θ_ε(t) = χ(t / ε²)` the cutoff is
-`θ_ε(‖ξ‖² / ρ²)`. For `ε ≠ 0` it vanishes on the cone `‖ξ‖² ≤ ε² ρ² / 4` and equals `1` on the
-cone `‖ξ‖² ≥ ε² ρ² / 2`; at `ε = 1` it is `HomogeneousSymbol.conicCutoffFst`
-(`HomogeneousSymbol.smallConeCutoffFst_one`), and at `ε = 0` it is zero. -/
-def smallConeCutoffFst (χ : ConicCutoff) (ε : ℝ) (a : HomogeneousSymbol X E V W m) :
-    HomogeneousSymbol (X × Y) (E × F) V W m where
-  coefficient p :=
-    χ (‖p.2.1‖ ^ 2 / ((‖p.2.1‖ ^ 2 + ‖p.2.2‖ ^ 2) * ε ^ 2)) • a.coefficient (p.1.1, p.2.1)
-  zero_covector _ := by simp
-  contDiffOn_coefficient := by
-    rcases eq_or_ne ε 0 with rfl | hε
-    · -- For `ε = 0` the ratio is `x / 0 = 0`, and the coefficient vanishes identically.
-      exact (contDiffOn_const (c := (0 : V →L[ℂ] W))).congr fun p _ ↦ by simp
-    exact (χ.contDiffOn_smul contDiff_fst.fst contDiff_snd.fst
-      ((((contDiff_norm_sq ℝ).comp contDiff_snd.fst).add
-        ((contDiff_norm_sq ℝ).comp contDiff_snd.snd)).mul contDiff_const)
-      a.contDiffOn_coefficient).mono fun _ hp ↦
-        mul_ne_zero (norm_sq_add_norm_sq_ne_zero hp) (pow_ne_zero 2 hε)
-  homogeneous x ξ t ht := by
-    simp only [Prod.smul_fst, Prod.smul_snd]
-    rw [← div_div, norm_smul_sq_div_add_norm_smul_sq _ _ ht.ne', div_div,
-      a.homogeneous _ _ t ht]
-    exact smul_comm _ _ _
-
-@[simp]
-theorem coefficient_smallConeCutoffFst (χ : ConicCutoff) (ε : ℝ)
-    (a : HomogeneousSymbol X E V W m) (x : X) (y : Y) (ξ : E) (η : F) :
-    (a.smallConeCutoffFst χ ε).coefficient ((x, y), (ξ, η)) =
-      χ (‖ξ‖ ^ 2 / ((‖ξ‖ ^ 2 + ‖η‖ ^ 2) * ε ^ 2)) • a.coefficient (x, ξ) :=
-  (rfl)
-
-@[simp]
-theorem smallConeCutoffFst_one (χ : ConicCutoff) (a : HomogeneousSymbol X E V W m) :
-    a.smallConeCutoffFst (Y := Y) (F := F) χ 1 = a.conicCutoffFst χ := by
-  ext ⟨⟨x, y⟩, ξ, η⟩ : 2
-  simp
-
-/-- A homogeneous symbol `b` on the second factor, as a homogeneous symbol on the product cut off
-near the axis `η = 0` in a cone of angular size `ε`: its coefficient at `((x, y), (ξ, η))` is
-`χ(‖η‖² / (ρ² ε²)) • b (y, η)`, where `ρ² = ‖ξ‖² + ‖η‖²`. At `ε = 1` it is
-`HomogeneousSymbol.conicCutoffSnd` (`HomogeneousSymbol.smallConeCutoffSnd_one`). -/
-def smallConeCutoffSnd (χ : ConicCutoff) (ε : ℝ) (b : HomogeneousSymbol Y F V W m) :
-    HomogeneousSymbol (X × Y) (E × F) V W m where
-  coefficient p :=
-    χ (‖p.2.2‖ ^ 2 / ((‖p.2.1‖ ^ 2 + ‖p.2.2‖ ^ 2) * ε ^ 2)) • b.coefficient (p.1.2, p.2.2)
-  zero_covector _ := by simp
-  contDiffOn_coefficient := by
-    rcases eq_or_ne ε 0 with rfl | hε
-    · exact (contDiffOn_const (c := (0 : V →L[ℂ] W))).congr fun p _ ↦ by simp
-    exact (χ.contDiffOn_smul contDiff_fst.snd contDiff_snd.snd
-      ((((contDiff_norm_sq ℝ).comp contDiff_snd.fst).add
-        ((contDiff_norm_sq ℝ).comp contDiff_snd.snd)).mul contDiff_const)
-      b.contDiffOn_coefficient).mono fun _ hp ↦
-        mul_ne_zero (norm_sq_add_norm_sq_ne_zero hp) (pow_ne_zero 2 hε)
-  homogeneous x ξ t ht := by
-    simp only [Prod.smul_fst, Prod.smul_snd]
-    rw [← div_div, add_comm (‖t • ξ.1‖ ^ 2), norm_smul_sq_div_add_norm_smul_sq _ _ ht.ne',
-      add_comm (‖ξ.2‖ ^ 2), div_div, b.homogeneous _ _ t ht]
-    exact smul_comm _ _ _
-
-@[simp]
-theorem coefficient_smallConeCutoffSnd (χ : ConicCutoff) (ε : ℝ)
-    (b : HomogeneousSymbol Y F V W m) (x : X) (y : Y) (ξ : E) (η : F) :
-    (b.smallConeCutoffSnd χ ε).coefficient ((x, y), (ξ, η)) =
-      χ (‖η‖ ^ 2 / ((‖ξ‖ ^ 2 + ‖η‖ ^ 2) * ε ^ 2)) • b.coefficient (y, η) :=
-  (rfl)
-
-@[simp]
-theorem smallConeCutoffSnd_one (χ : ConicCutoff) (b : HomogeneousSymbol Y F V W m) :
-    b.smallConeCutoffSnd (X := X) (E := E) χ 1 = b.conicCutoffSnd χ := by
-  ext ⟨⟨x, y⟩, ξ, η⟩ : 2
-  simp
-
-/-- If `ε² d / 2 ≤ r` and `d ε² > 0`, the small-cone cutoff `χ(r / (d ε²))` is `1`. -/
-private theorem smallConeCutoff_eq_one_of_le (χ : ConicCutoff) {r d ε : ℝ}
-    (hpos : 0 < d * ε ^ 2) (h : ε ^ 2 * d / 2 ≤ r) : χ (r / (d * ε ^ 2)) = 1 :=
-  χ.apply_eq_one_of_one_div_two_le (by rw [le_div_iff₀ hpos]; linarith)
-
-/-- For `0 < |ε| ≤ 1`, a ratio `r / d ≥ 1 / 2` stays at least `1 / 2` after division by `ε²`, so
-the small-cone cutoff `χ(r / (d ε²))` is `1` wherever `χ(r / d)` is forced to be. -/
-private theorem smallConeCutoff_eq_one (χ : ConicCutoff) {r d ε : ℝ} (hε : ε ≠ 0)
-    (hε1 : |ε| ≤ 1) (h : 1 / 2 ≤ r / d) : χ (r / (d * ε ^ 2)) = 1 := by
-  have hε2 : ε ^ 2 ≤ 1 := by
-    rw [← sq_abs]
-    exact pow_le_one₀ (abs_nonneg _) hε1
-  rw [← div_div]
-  exact χ.apply_eq_one_of_one_div_two_le
-    (h.trans (le_div_self (by linarith) (by positivity) hε2))
 
 /-- Away from the region where the small-cone cutoff `c = χ(u² / ((u² + v²) ε²))` is `1`, we have
 `u ≤ |ε| √(u² + v²)`, so an operator bounded by `C u ^ m` changes by at most
@@ -983,52 +1019,6 @@ variable {V₀ V₁ W₀ W₁ : Type*} [NormedAddCommGroup V₀] [InnerProductSp
 
 open ContinuousLinearMap
 
-/-- The small-cone cut-off external product `A_ε` of homogeneous symbols `a` on `X` and `b` on
-`Y` of the same degree, for a conic cutoff `χ` and a real `ε`: the homogeneous symbol on `X × Y`
-whose coefficient at `((x, y), (ξ, η))` is the external product block of the factors
-`χ(‖ξ‖² / (ρ² ε²)) a (x, ξ)` and `χ(‖η‖² / (ρ² ε²)) b (y, η)` cut off in cones of angular size
-`ε` around the two axes (`HomogeneousSymbol.smallConeCutoffFst`,
-`HomogeneousSymbol.smallConeCutoffSnd`), where `ρ² = ‖ξ‖² + ‖η‖²`.
-
-For small `ε` it only removes thin cones around the axes from the uncut block of `a (x, ξ)` and
-`b (y, η)` (`HomogeneousSymbol.coefficient_smallConeExternalProduct_of_le`), and is close to it
-(`HomogeneousSymbol.exists_norm_coefficient_smallConeExternalProduct_sub_le`). At `ε = 1` it is
-the cut-off external product `HomogeneousSymbol.externalProduct`
-(`HomogeneousSymbol.smallConeExternalProduct_one`). -/
-def smallConeExternalProduct (χ : ConicCutoff) (ε : ℝ) (a : HomogeneousSymbol X E V₀ V₁ m)
-    (b : HomogeneousSymbol Y F W₀ W₁ m) :
-    HomogeneousSymbol (X × Y) (E × F) (WithLp 2 ((V₀ ⊗[ℂ] W₀) × (V₁ ⊗[ℂ] W₁)))
-      (WithLp 2 ((V₁ ⊗[ℂ] W₀) × (V₀ ⊗[ℂ] W₁))) m where
-  coefficient p := externalProductBlock ((a.smallConeCutoffFst χ ε).coefficient p)
-    ((b.smallConeCutoffSnd χ ε).coefficient p)
-  zero_covector _ := by simp
-  contDiffOn_coefficient := contDiff_externalProductBlock.comp_contDiffOn
-    ((a.smallConeCutoffFst χ ε).contDiffOn_coefficient.prodMk
-      (b.smallConeCutoffSnd χ ε).contDiffOn_coefficient)
-  homogeneous x ξ t ht := by
-    rw [homogeneous _ _ _ _ ht, homogeneous _ _ _ _ ht, ← Complex.coe_smul, ← Complex.coe_smul,
-      ← RCLike.ofReal_eq_complex_ofReal]
-    -- As in `HomogeneousSymbol.externalProduct`, the real action on block operators on the right
-    -- is the restriction of the complex one, definitionally.
-    exact externalProductBlock_ofReal_smul (t ^ m) _ _
-
-@[simp]
-theorem coefficient_smallConeExternalProduct (χ : ConicCutoff) (ε : ℝ)
-    (a : HomogeneousSymbol X E V₀ V₁ m) (b : HomogeneousSymbol Y F W₀ W₁ m) (x : X) (y : Y)
-    (ξ : E) (η : F) :
-    (a.smallConeExternalProduct χ ε b).coefficient ((x, y), (ξ, η)) =
-      externalProductBlock (χ (‖ξ‖ ^ 2 / ((‖ξ‖ ^ 2 + ‖η‖ ^ 2) * ε ^ 2)) • a.coefficient (x, ξ))
-        (χ (‖η‖ ^ 2 / ((‖ξ‖ ^ 2 + ‖η‖ ^ 2) * ε ^ 2)) • b.coefficient (y, η)) :=
-  (rfl)
-
-/-- At `ε = 1` the small-cone cut-off external product is the cut-off external product. -/
-@[simp]
-theorem smallConeExternalProduct_one (χ : ConicCutoff) (a : HomogeneousSymbol X E V₀ V₁ m)
-    (b : HomogeneousSymbol Y F W₀ W₁ m) :
-    a.smallConeExternalProduct χ 1 b = a.externalProduct χ b := by
-  ext ⟨⟨x, y⟩, ξ, η⟩ : 2
-  simp
-
 /-- On the cone where `‖ξ‖² ≥ ε² ρ² / 2` and `‖η‖² ≥ ε² ρ² / 2`, with `ρ² = ‖ξ‖² + ‖η‖²`, both
 small-cone cutoffs are `1`, and the small-cone cut-off external product is the uncut external
 product block of `a (x, ξ)` and `b (y, η)`. -/
@@ -1037,14 +1027,9 @@ theorem coefficient_smallConeExternalProduct_of_le (χ : ConicCutoff) {ε : ℝ}
     {ξ : E} {η : F} (hξ : ε ^ 2 * (‖ξ‖ ^ 2 + ‖η‖ ^ 2) / 2 ≤ ‖ξ‖ ^ 2)
     (hη : ε ^ 2 * (‖ξ‖ ^ 2 + ‖η‖ ^ 2) / 2 ≤ ‖η‖ ^ 2) :
     (a.smallConeExternalProduct χ ε b).coefficient ((x, y), (ξ, η)) =
-      externalProductBlock (a.coefficient (x, ξ)) (b.coefficient (y, η)) := by
-  rcases eq_or_ne (ξ, η) 0 with h | h
-  · obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 h
-    simp
-  have hpos : 0 < (‖ξ‖ ^ 2 + ‖η‖ ^ 2) * ε ^ 2 :=
-    mul_pos ((norm_sq_add_norm_sq_ne_zero h).lt_of_le' (by positivity)) (by positivity)
-  rw [coefficient_smallConeExternalProduct, smallConeCutoff_eq_one_of_le χ hpos hξ,
-    smallConeCutoff_eq_one_of_le χ hpos hη, one_smul, one_smul]
+      externalProductBlock (a.coefficient (x, ξ)) (b.coefficient (y, η)) :=
+  congr_arg₂ externalProductBlock (coefficient_smallConeCutoffFst_of_le χ hε a x y hξ)
+    (coefficient_smallConeCutoffSnd_of_le χ hε b x y hη)
 
 /-- **The small-cone cut-off external product is close to the uncut one.** For degree `m ≥ 0`,
 proper frequency spaces and compact sets `K` and `L` of positions there is a constant `C` such
@@ -1075,8 +1060,7 @@ theorem exists_norm_coefficient_smallConeExternalProduct_sub_le [ProperSpace E] 
       externalProductBlock (a.coefficient (x, ξ)) (b.coefficient (y, η)) =
       externalProductBlock ((c₁ - 1) • a.coefficient (x, ξ))
         ((c₂ - 1) • b.coefficient (y, η)) := by
-    rw [sub_eq_iff_eq_add, ← externalProductBlock_add, sub_smul, sub_smul, one_smul, one_smul,
-      sub_add_cancel, sub_add_cancel]
+    simp only [← externalProductBlock_sub, sub_smul, one_smul]
   have h₁ := norm_smallConeCutoff_sub_one_smul_le (v := ‖η‖) χ hε hm (norm_nonneg ξ) hCa0
     (hCa x hx ξ)
   have h₂ := norm_smallConeCutoff_sub_one_smul_le (v := ‖ξ‖) χ hε hm (norm_nonneg η) hCb0
@@ -1132,8 +1116,8 @@ theorem smallConeExternalProductHomotopy_zero (χ : ConicCutoff) (ε : ℝ)
 theorem smallConeExternalProductHomotopy_one (χ : ConicCutoff) (ε : ℝ)
     (a : HomogeneousSymbol X E V₀ V₁ m) (b : HomogeneousSymbol Y F W₀ W₁ m) :
     a.smallConeExternalProductHomotopy χ ε b 1 = (a.externalProduct χ b).coefficient := by
-  funext p
-  simp [smallConeExternalProductHomotopy, externalProduct]
+  funext ⟨⟨x, y⟩, ξ, η⟩
+  simp
 
 /-- At every time the homotopy is positively homogeneous of degree `m` in the covector
 `(ξ, η)`. The real scalar `r ^ m` acts on block operators through `ℂ`. -/
@@ -1160,19 +1144,6 @@ theorem continuousOn_smallConeExternalProductHomotopy (χ : ConicCutoff) (ε : �
 variable [FiniteDimensional ℂ V₀] [FiniteDimensional ℂ V₁] [FiniteDimensional ℂ W₀]
   [FiniteDimensional ℂ W₁] {a : HomogeneousSymbol X E V₀ V₁ m}
   {b : HomogeneousSymbol Y F W₀ W₁ m}
-
-/-- **The small-cone cut-off external product of elliptic symbols is elliptic** for
-`0 < |ε| ≤ 1`, with finite-dimensional fibres and no normalization of the factors. At a nonzero
-covector `(ξ, η)` one of `‖ξ‖² / ρ²` and `‖η‖² / ρ²` is at least `1 / 2`, and dividing it by
-`ε² ≤ 1` keeps it there, so the corresponding cutoff is `1` and that factor of the block is
-invertible. -/
-theorem IsElliptic.smallConeExternalProduct (ha : a.IsElliptic) (hb : b.IsElliptic)
-    (χ : ConicCutoff) {ε : ℝ} (hε : ε ≠ 0) (hε1 : |ε| ≤ 1) :
-    (a.smallConeExternalProduct χ ε b).IsElliptic := by
-  refine isElliptic_iff.2 fun ⟨x, y⟩ ⟨ξ, η⟩ hξη ↦ ?_
-  rw [coefficient_smallConeExternalProduct]
-  exact isInvertible_externalProductBlock_smul ha hb hξη (smallConeCutoff_eq_one χ hε hε1)
-    (smallConeCutoff_eq_one χ hε hε1)
 
 /-- **The homotopy from the small-cone to the cut-off external product is invertible** at every
 time `t` and every nonzero covector, for elliptic factors with finite-dimensional fibres,

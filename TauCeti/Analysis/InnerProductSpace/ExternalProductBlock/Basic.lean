@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Basic
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Topology.Algebra.Module.FiniteDimension
@@ -168,6 +167,12 @@ theorem externalProductBlock_add (A A' : V₀ →L[𝕜] V₁) (B B' : W₀ →L
   · simp only [WithLp.ofLp_snd, snd_externalProductBlock, map_add, rTensor_add, lTensor_add,
       add_apply, WithLp.add_snd]
     abel
+
+/-- The external product block is subtractive in the pair `(A, B)`. -/
+theorem externalProductBlock_sub (A A' : V₀ →L[𝕜] V₁) (B B' : W₀ →L[𝕜] W₁) :
+    externalProductBlock (A - A') (B - B') =
+      externalProductBlock A B - externalProductBlock A' B' := by
+  rw [eq_sub_iff_add_eq, ← externalProductBlock_add, sub_add_cancel, sub_add_cancel]
 
 /-- The external product block is homogeneous in the pair `(A, B)` for real scalars, written in
 `𝕜`. It is not `𝕜`-homogeneous, since the adjoint is conjugate linear. -/
@@ -549,30 +554,19 @@ theorem norm_adjoint_externalProductBlock_apply_sq_of_eq_smul {s t : ℝ}
       RCLike.ofReal_add]) w
 
 /-- **Operators close to a scalar-normalized block are invertible.** If `A†A = AA† = s` and
-`B†B = BB† = t` for real scalars with `0 < s + t`, the external product block multiplies norms by
-`√(s + t)` and is onto, so every operator within `√(s + t)` of it in operator norm is invertible.
+`B†B = BB† = t` for real scalars with `0 < s + t`, every operator within `√(s + t)` of the
+external product block in operator norm is invertible
+(`ContinuousLinearMap.isInvertible_of_norm_sub_lt_sqrt`).
 For the external product of two principal symbols normalized at `(ξ, η)`, this is the uniform
 bound `√(‖ξ‖² + ‖η‖²)` within which perturbations of the symbol stay invertible. -/
 theorem isInvertible_of_norm_sub_externalProductBlock_lt {s t : ℝ}
     (hA : A.adjoint ∘L A = (s : 𝕜) • 1) (hA' : A ∘L A.adjoint = (s : 𝕜) • 1)
     (hB : B.adjoint ∘L B = (t : 𝕜) • 1) (hB' : B ∘L B.adjoint = (t : 𝕜) • 1) (hst : 0 < s + t)
     {S : WithLp 2 ((V₀ ⊗[𝕜] W₀) × (V₁ ⊗[𝕜] W₁)) →L[𝕜] WithLp 2 ((V₁ ⊗[𝕜] W₀) × (V₀ ⊗[𝕜] W₁))}
-    (hS : ‖S - externalProductBlock A B‖ < √(s + t)) : S.IsInvertible := by
-  have hρ : 0 < √(s + t) := Real.sqrt_pos.2 hst
-  refine isInvertible_of_mul_norm_sub_lt (L := externalProductBlock A B) (C := (√(s + t))⁻¹)
-    (fun y ↦ ?_) (fun w ↦ ?_) ?_
-  · -- The block is onto, since its product with its adjoint is the nonzero scalar `s + t`.
-    refine ⟨(externalProductBlock A B).adjoint (((s + t : ℝ) : 𝕜)⁻¹ • y), ?_⟩
-    have hc : ((s + t : ℝ) : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 hst.ne'
-    rw [map_smul, map_smul, ← comp_apply,
-      externalProductBlock_comp_adjoint_of_eq_smul hA hA' hB hB', ← RCLike.ofReal_add, smul_apply,
-      one_apply_eq_self, smul_smul, inv_mul_cancel₀ hc, one_smul]
-  · -- The block multiplies norms by `√(s + t)`.
-    have h := norm_externalProductBlock_apply_sq_of_eq_smul hA hA' hB hB' w
-    rw [← Real.sq_sqrt hst.le, ← mul_pow] at h
-    rw [(pow_left_inj₀ (norm_nonneg _) (by positivity) two_ne_zero).1 h,
-      inv_mul_cancel_left₀ hρ.ne']
-  · rwa [inv_mul_lt_iff₀ hρ, mul_one]
+    (hS : ‖S - externalProductBlock A B‖ < √(s + t)) : S.IsInvertible :=
+  isInvertible_of_norm_sub_lt_sqrt
+    (by rw [adjoint_externalProductBlock_comp_self_of_eq_smul hA hA' hB hB', RCLike.ofReal_add])
+    (by rw [externalProductBlock_comp_adjoint_of_eq_smul hA hA' hB hB', RCLike.ofReal_add]) hst hS
 
 end Adjoint
 
