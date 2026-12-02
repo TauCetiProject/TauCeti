@@ -28,8 +28,8 @@ and vanish on the curved boundary portion, in the sense that `χ u ∈ H¹₀(Ω
 compactly supported in `B(x₀, ρ)`. This file proves the `W^{1,p}` estimate up to the curved boundary
 portion, `2 < p < ∞`: if `u`, `∇u`, `G ∈ Lᵖ(Ω ∩ B(x₀, ρ))`, then
 
-`‖∇u‖_{Lᵖ(Ω ∩ B(x₀, θρ))} ≤ C (‖G‖_{Lᵖ(Ω ∩ B(x₀, ρ))} + ρ⁻¹ ‖u‖_{Lᵖ(Ω ∩ B(x₀, ρ))}`
-`  + |B(x₀, ρ)|^(1/p - 1/2) ‖∇u‖_{L²(Ω ∩ B(x₀, ρ))})`
+`‖∇u‖_{Lᵖ(Ω ∩ B(x₀, θρ))} ≤`
+`  C (‖G‖_{Lᵖ(Ω ∩ B(x₀, ρ))} + |B(x₀, ρ)|^(1/p - 1/2) ‖∇u‖_{L²(Ω ∩ B(x₀, ρ))})`
 
 (`TauCeti.PDE.exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph`), with `C`, `θ` and
 the threshold `δ` depending only on `n`, `p`, `λ`, `Λ` and `K`. It is the curved counterpart of the
@@ -38,7 +38,8 @@ estimate near a flat boundary portion
 boundary of a domain with `C¹` boundary from which, together with the interior estimate
 `TauCeti.PDE.exists_eLpNorm_gradient_ball_le_eLpNorm_value_of_setAverage_le`, a global `W^{1,p}`
 estimate for coefficients of vanishing mean oscillation can be assembled by covering the closure.
-The membership `∇u ∈ Lᵖ(Ω ∩ B(x₀, ρ))` is an a priori assumption.
+The memberships `u`, `∇u ∈ Lᵖ(Ω ∩ B(x₀, ρ))` are a priori assumptions; no norm of `u` itself
+enters the right-hand side.
 
 ## The argument
 
@@ -142,8 +143,8 @@ private theorem exists_eqOn_pullbackPrincipal_and_forall_setAverage_le (hν : �
 
 /-- **The flattened local data in `Lᵖ`.** If `v` has value `u ∘ Φ` and gradient `DΦ* (∇u ∘ Φ)` on
 `U' = Φ⁻¹(S)`, for the shear `Φ = shearAlong γ ν` with `‖Dγ‖ ≤ K`, and `u, ∇u ∈ Lᵖ(S)`, then
-`v, ∇v ∈ Lᵖ(t)` for every `t ⊆ U'`, and `‖v‖_{Lᵖ(t)} ≤ ‖u‖_{Lᵖ(S)}`. -/
-private theorem memLp_value_gradient_and_eLpNorm_le_of_shearAlong (hν : ‖ν‖ = 1)
+`v, ∇v ∈ Lᵖ(t)` for every `t ⊆ U'`. -/
+private theorem memLp_value_and_memLp_gradient_of_shearAlong (hν : ‖ν‖ = 1)
     (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
     (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω U' : Opens E} {S t : Set E} (hS : MeasurableSet S)
     (hU' : (U' : Set E) = shearAlong γ ν ⁻¹' S) (ht : t ⊆ U') {p : ℝ≥0∞} {u : W1p volume Ω 2}
@@ -153,12 +154,11 @@ private theorem memLp_value_gradient_and_eLpNorm_le_of_shearAlong (hν : ‖ν�
       (fderiv ℝ (shearAlong γ ν) y).adjoint (W1p.gradient u (shearAlong γ ν y)))
     (hvp : MemLp (W1p.value u) p (volume.restrict S))
     (hgp : MemLp (W1p.gradient u) p (volume.restrict S)) :
-    MemLp (W1p.value v) p (volume.restrict t) ∧ MemLp (W1p.gradient v) p (volume.restrict t) ∧
-      eLpNorm (W1p.value v) p (volume.restrict t) ≤
-        eLpNorm (W1p.value u) p (volume.restrict S) := by
+    MemLp (W1p.value v) p (volume.restrict t) ∧
+      MemLp (W1p.gradient v) p (volume.restrict t) := by
   have htS : t ⊆ shearAlong γ ν ⁻¹' S := hU' ▸ ht
   have htU' : volume.restrict t ≤ volume.restrict U' := Measure.restrict_mono ht le_rfl
-  obtain ⟨hvp', hvn⟩ := memLp_and_eLpNorm_restrict_le_of_ae_norm_le_comp_shearAlong
+  obtain ⟨hvp', -⟩ := memLp_and_eLpNorm_restrict_le_of_ae_norm_le_comp_shearAlong
     hγ.continuous.measurable hγν hS htS hvp
     ((Lp.aestronglyMeasurable (W1p.value v)).mono_measure htU') (c := 1)
     (by
@@ -166,7 +166,7 @@ private theorem memLp_value_gradient_and_eLpNorm_le_of_shearAlong (hν : ‖ν�
       rw [hy, one_mul])
   obtain ⟨hgp', -⟩ := memLp_gradient_and_eLpNorm_le_of_shearAlong hν.le hγ hγν hK hS ht htS hv_grad
     hgp
-  exact ⟨hvp', hgp', by simpa using hvn⟩
+  exact ⟨hvp', hgp'⟩
 
 end Shear
 
@@ -183,8 +183,8 @@ and let `Dγ` be within `δ` of `Dγ(x₀)` on `B(x₀, ρ)`. Let `u ∈ H¹(Ω)
 boundary portion: `χ u ∈ H¹₀(Ω)` for every smooth `χ` compactly supported in `B(x₀, ρ)`. If `u`,
 `∇u` and `G` lie in `Lᵖ(Ω ∩ B(x₀, ρ))`, then
 
-`‖∇u‖_{Lᵖ(Ω ∩ B(x₀, θρ))} ≤ C (‖G‖_{Lᵖ(Ω ∩ B(x₀, ρ))} + ρ⁻¹ ‖u‖_{Lᵖ(Ω ∩ B(x₀, ρ))}`
-`  + |B(x₀, ρ)|^(1/p - 1/2) ‖∇u‖_{L²(Ω ∩ B(x₀, ρ))})`.
+`‖∇u‖_{Lᵖ(Ω ∩ B(x₀, θρ))} ≤`
+`  C (‖G‖_{Lᵖ(Ω ∩ B(x₀, ρ))} + |B(x₀, ρ)|^(1/p - 1/2) ‖∇u‖_{L²(Ω ∩ B(x₀, ρ))})`.
 
 The coefficients need be neither symmetric nor continuous. Nothing is assumed about the rest of
 `∂Ω`. This is the curved counterpart of the estimate near a flat boundary portion
@@ -215,8 +215,6 @@ theorem exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph {p : ℝ
           MemLp G p (volume.restrict ((Ω : Set E) ∩ ball x₀ ρ)) →
           eLpNorm (W1p.gradient u) p (volume.restrict ((Ω : Set E) ∩ ball x₀ (θ * ρ))) ≤
             C * (eLpNorm G p (volume.restrict ((Ω : Set E) ∩ ball x₀ ρ)) +
-              ENNReal.ofReal ρ⁻¹ *
-                eLpNorm (W1p.value u) p (volume.restrict ((Ω : Set E) ∩ ball x₀ ρ)) +
               volume (ball x₀ ρ) ^ (p.toReal⁻¹ - 2⁻¹) *
                 eLpNorm (W1p.gradient u) 2 (volume.restrict ((Ω : Set E) ∩ ball x₀ ρ))) := by
   obtain ⟨C₀, δ₀, hδ₀, hflat⟩ := exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le (n := n)
@@ -256,7 +254,7 @@ theorem exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph {p : ℝ
     exists_w1p_value_gradient_and_energyFormH1_eq_of_shearAlong hν hγd hγν hK (U' := U') rfl
       (t := t) inter_subset_left hp.le (abs_nonneg Lam) ha.restrict
       (fun x _ => (hbd x).trans (le_abs_self Lam)) hu hGp
-  obtain ⟨hvp', hgp', hvn⟩ := memLp_value_gradient_and_eLpNorm_le_of_shearAlong hν hγd hγν hK
+  obtain ⟨hvp', hgp'⟩ := memLp_value_and_memLp_gradient_of_shearAlong hν hγd hγν hK
     (Ω.isOpen.measurableSet.inter measurableSet_ball) rfl inter_subset_left hv_val hv_grad hvp hgp
   -- `v` solves the flattened equation with `b`, which is the transformed coefficient on `U'`.
   have hvb (φ : 𝓓(U', ℝ)) : energyFormH1 b 0 0 v (W1p.ofTestFunctionₗ volume U' 2 φ) =
@@ -277,7 +275,8 @@ theorem exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph {p : ℝ
   have hX := eLpNorm_gradient_inter_ball_le_of_shearAlong hν hγd hγν hK (U' := U') rfl
     (s := R / 2) hθ1 (hθR.trans_eq (by rw [one_div, inv_mul_eq_div])) hv_grad p
   -- The norms carried back, with the volume factor of `B(y₀, R)`.
-  exact Internal.le_mul_add_add_mul_of_le_ball_div hc₄1 hρ x₀ y₀ hX hmain hG' hvn hgv₂
+  exact (Internal.le_mul_add_add_mul_of_le_ball_div hc₄1 hρ x₀ y₀ hX (z := 0) (z' := 0)
+    (by rwa [mul_zero, add_zero]) hG' le_rfl hgv₂).trans_eq (by rw [mul_zero, add_zero])
 
 end PDE
 

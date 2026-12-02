@@ -659,10 +659,13 @@ theorem mul_ofReal_mul_ofReal_div_sub_add_le {C A Gq X ε ε' : ℝ≥0∞} {c L
         (ENNReal.ofReal t * ENNReal.ofReal (Lam * (c / (t - s)))) * ε * X) := by ring
     _ = _ := by rw [e1, e2, hεε', mul_one]
 
+namespace Internal
+
 /-- The arithmetic of the step between concentric balls: with `L = c₀ / (t - s)` the gradient
 bound of the cutoff, the bound produced by the whole-space estimate is at most
-`C ((1 + t / (t - s)) A + t / (t - s) ε X)`. -/
-private theorem step_bound_le {CW CD : ℝ≥0} {A At X Y Gq ε ε' : ℝ≥0∞} {c₀ Lam K s t : ℝ}
+`C ((1 + t / (t - s)) A + t / (t - s) ε X)`. The same arithmetic serves the step between
+concentric half-balls at a flat boundary portion. -/
+theorem step_bound_le {CW CD : ℝ≥0} {A At X Y Gq ε ε' : ℝ≥0∞} {c₀ Lam K s t : ℝ}
     (hc₀ : 0 ≤ c₀) (hLam : 0 ≤ Lam) (hK : 0 ≤ K) (hs : 0 < s) (hst : s < t) (hAt : At ≤ A)
     (hεε' : ε * ε' = 1) (hY : Y ≤ ENNReal.ofReal (K * t) * ε * X) (hGq : Gq ≤ At * ε') :
     (CW : ℝ≥0∞) * (At + ENNReal.ofReal (Lam * (c₀ / (t - s))) * Y +
@@ -710,6 +713,8 @@ private theorem step_bound_le {CW CD : ℝ≥0} {A At X Y Gq ε ε' : ℝ≥0∞
             _ ≤ S * τ * A := by gcongr
         · gcongr
     _ = CW * S * ((1 + τ) * A + τ * ε * X) := by ring
+
+end Internal
 
 /-- The gradient of the extended cutoff `ζ (u - c)` lies in `Lᵖ`: if `g` is a.e. the indicator of
 a measurable set `V` of finite measure of the product-rule combination `ζ ∇u + (u - c) ∇ζ`, with
@@ -842,7 +847,7 @@ private theorem exists_eLpNorm_gradient_ball_le_step {p q : ℝ≥0∞} [Fact (1
   calc eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ s))
       ≤ CW * eLpNorm F p volume := hlow.trans (hW ha hbd hosc x₀ w F hw0 hweq hwp hF)
     _ ≤ _ := (mul_le_mul_right hFle _).trans
-        (step_bound_le hc₀ hLam hK hs hst (eLpNorm_mono_measure _ hle) hεε' hSP hHol)
+        (Internal.step_bound_le hc₀ hLam hK hs hst (eLpNorm_mono_measure _ hle) hεε' hSP hHol)
 
 end Step
 
