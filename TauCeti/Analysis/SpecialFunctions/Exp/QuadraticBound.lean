@@ -22,16 +22,23 @@ Mathlib records the lower bound `1 + x + x ^ 2 / 2 ≤ exp x` for `0 ≤ x`
   `exp x ≤ 1 + x + x ^ 2 / (2 * (1 - c / 3))`;
 * `Real.exp_le_one_add_add_sq_div_two_mul_exp_abs`: for every real `x`,
   `exp x ≤ 1 + x + x ^ 2 / 2 * exp |x|`;
+* `Real.sq_mul_exp_sub_one_sub_le_of_le`: if `x ≤ c` with `0 ≤ c`, then
+  `c ^ 2 * (exp x - 1 - x) ≤ x ^ 2 * (exp c - 1 - c)`, so that for `c > 0` the remainder
+  `exp x - 1 - x` is at most `x ^ 2 * (exp c - 1 - c) / c ^ 2`;
 * `Real.exp_mul_sub_le_one_add_add_mul_exp`: for `0 ≤ m ≤ B`, `0 ≤ u` and `B * |θ| ≤ 1 / 2`,
   `exp (θ * (B * u - m)) ≤ 1 + θ * (B * u - m) + 12 * B ^ 2 * θ ^ 2 * exp u`;
 * `Real.one_sub_rpow_neg_half_le_exp`: for `0 ≤ u ≤ 1 / 2`,
   `(1 - u) ^ (-1 / 2 : ℝ) ≤ exp u`.
 
+For positive arguments the bounds are read off the series
+`exp x - 1 - x = ∑ₙ x ^ (n + 2) / (n + 2)!` (`Real.hasSum_pow_add_two_div_factorial`).
+
 The Bernstein bound applied to `t X` for a centred random variable `X ≤ b` controls the
 moment-generating function by the second moment, while the two-sided remainder bound and the
 `(1 - u) ^ (-1 / 2)` bound play the corresponding roles for centred sub-exponential variables and
 Gaussian quadratic forms. For a nonnegative variable centred at its mean, the remainder bound takes
-the form `Real.exp_mul_sub_le_one_add_add_mul_exp`.
+the form `Real.exp_mul_sub_le_one_add_add_mul_exp`. The comparison of remainders
+`Real.sq_mul_exp_sub_one_sub_le_of_le` is the corresponding step of Bennett's inequality.
 
 In the other direction, the lower bound gives
 `Real.neg_mul_abs_sub_sq_div_le_mul_add_mul_exp_div`: for `V > 0`,
@@ -66,16 +73,19 @@ theorem exp_le_one_add_add_sq_div_two_of_nonpos {x : ℝ} (hx : x ≤ 0) :
     _ = 1 := hmul
     _ ≤ (1 + x + x ^ 2 / 2) * (1 + -x + (-x) ^ 2 / 2) := by nlinarith [pow_two_nonneg (x ^ 2)]
 
+/-- The second-order Taylor remainder of the exponential is the tail of its series:
+`exp x - 1 - x = ∑ₙ x ^ (n + 2) / (n + 2)!`. -/
+theorem hasSum_pow_add_two_div_factorial (x : ℝ) :
+    HasSum (fun n : ℕ ↦ x ^ (n + 2) / (n + 2)!) (exp x - 1 - x) := by
+  have hs : HasSum (fun n : ℕ ↦ x ^ n / n !) (exp x) :=
+    exp_eq_exp_ℝ ▸ NormedSpace.expSeries_div_hasSum_exp x
+  simpa [Finset.sum_range_succ, sub_sub] using (hasSum_nat_add_iff' 2).2 hs
+
 /-- For `0 ≤ x ≤ c < 3`, the remainder `exp x - 1 - x` is at most `x ^ 2 / (2 * (1 - c / 3))`. -/
 private theorem exp_le_one_add_add_sq_div_of_nonneg_of_le {x c : ℝ} (hx : 0 ≤ x) (hxc : x ≤ c)
     (hc : c < 3) : exp x ≤ 1 + x + x ^ 2 / (2 * (1 - c / 3)) := by
   have hc0 : 0 ≤ c := hx.trans hxc
-  have hs : HasSum (fun n : ℕ ↦ x ^ n / n !) (exp x) := by
-    rw [exp_eq_exp_ℝ]
-    exact NormedSpace.expSeries_div_hasSum_exp x
-  have hs2 : HasSum (fun n : ℕ ↦ x ^ (n + 2) / (n + 2)!) (exp x - 1 - x) := by
-    have := (hasSum_nat_add_iff' 2).2 hs
-    simpa [Finset.sum_range_succ, sub_sub] using this
+  have hs2 := hasSum_pow_add_two_div_factorial x
   have hg : HasSum (fun n : ℕ ↦ x ^ 2 / 2 * (c / 3) ^ n) (x ^ 2 / 2 * (1 - c / 3)⁻¹) :=
     (hasSum_geometric_of_lt_one (by positivity) (by linarith)).mul_left _
   have hterm (n : ℕ) : x ^ (n + 2) / (n + 2)! ≤ x ^ 2 / 2 * (c / 3) ^ n := by
@@ -130,8 +140,7 @@ theorem exp_le_one_add_add_sq_div_two_mul_exp_abs (x : ℝ) :
   · rw [abs_of_nonneg hx]
     have hs : HasSum (fun n : ℕ ↦ x ^ n / n !) (exp x) :=
       exp_eq_exp_ℝ ▸ NormedSpace.expSeries_div_hasSum_exp x
-    have hs2 : HasSum (fun n : ℕ ↦ x ^ (n + 2) / (n + 2)!) (exp x - 1 - x) := by
-      simpa [Finset.sum_range_succ, sub_sub] using (hasSum_nat_add_iff' 2).2 hs
+    have hs2 := hasSum_pow_add_two_div_factorial x
     have hterm (n : ℕ) : x ^ (n + 2) / (n + 2)! ≤ x ^ 2 / 2 * (x ^ n / n !) := by
       have hnat : 2 * n ! ≤ (n + 2) * ((n + 1) * n !) := by
         rw [← mul_assoc]; exact Nat.mul_le_mul_right _ (by lia)
@@ -140,6 +149,28 @@ theorem exp_le_one_add_add_sq_div_two_mul_exp_abs (x : ℝ) :
       calc x ^ n * x ^ 2 = x ^ 2 / 2 * (x ^ n / n !) * (2 * n !) := by field_simp
         _ ≤ x ^ 2 / 2 * (x ^ n / n !) * (n + 2)! := by gcongr
     linarith [hasSum_le hterm hs2 (hs.mul_left (x ^ 2 / 2))]
+
+/-- **The exponential remainder grows at least quadratically.** If `x ≤ c` with `0 ≤ c`, then
+`c ^ 2 * (exp x - 1 - x) ≤ x ^ 2 * (exp c - 1 - c)`. For `c > 0` this says that
+`exp x ≤ 1 + x + x ^ 2 * (exp c - 1 - c) / c ^ 2`, i.e. that
+`(exp x - 1 - x) / x ^ 2 ≤ (exp c - 1 - c) / c ^ 2` for `x ≠ 0`; it is the pointwise bound behind
+Bennett's inequality. -/
+theorem sq_mul_exp_sub_one_sub_le_of_le {x c : ℝ} (hxc : x ≤ c) (hc : 0 ≤ c) :
+    c ^ 2 * (exp x - 1 - x) ≤ x ^ 2 * (exp c - 1 - c) := by
+  rcases le_total x 0 with hx | hx
+  · -- `exp x - 1 - x ≤ x ^ 2 / 2 ≤ ...` for `x ≤ 0`, and `c ^ 2 / 2 ≤ exp c - 1 - c` for `c ≥ 0`.
+    have hxle := exp_le_one_add_add_sq_div_two_of_nonpos hx
+    have hcle := quadratic_le_exp_of_nonneg hc
+    calc c ^ 2 * (exp x - 1 - x) ≤ c ^ 2 * (x ^ 2 / 2) := by gcongr; linarith
+      _ = x ^ 2 * (c ^ 2 / 2) := by ring
+      _ ≤ x ^ 2 * (exp c - 1 - c) := by gcongr; linarith
+  · -- Compare the series of both sides termwise, using `x ^ n ≤ c ^ n`.
+    refine hasSum_le (fun n ↦ ?_) ((hasSum_pow_add_two_div_factorial x).mul_left (c ^ 2))
+      ((hasSum_pow_add_two_div_factorial c).mul_left (x ^ 2))
+    have hxn : x ^ n ≤ c ^ n := pow_le_pow_left₀ hx hxc n
+    calc c ^ 2 * (x ^ (n + 2) / (n + 2)!) = x ^ 2 * c ^ 2 / (n + 2)! * x ^ n := by ring
+      _ ≤ x ^ 2 * c ^ 2 / (n + 2)! * c ^ n := by gcongr
+      _ = x ^ 2 * (c ^ (n + 2) / (n + 2)!) := by ring
 
 /-- For `0 ≤ m ≤ B`, `0 ≤ u` and `B * |θ| ≤ 1 / 2`, the exponential of `θ * (B * u - m)` is at
 most its linear part plus `12 * B ^ 2 * θ ^ 2 * exp u`. With `u = Y / B` for a nonnegative variable
