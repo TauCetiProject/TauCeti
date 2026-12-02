@@ -46,6 +46,10 @@ the multiplication by `t` respectively (`Submodule.normalDilation_map_inrL2_toLp
   `h⁻¹` is `h ^ dim V`.
 * `Submodule.norm_normalDilation_apply_le`, `Submodule.norm_normalDilation_le`: the normal
   dilation by `t` stretches norms by at most `max 1 |t|`.
+* `Submodule.mul_norm_normalDilationEquiv_inv_le_one`,
+  `Submodule.norm_normalDilationEquiv_inv_symm_le_one`: for `0 < h ≤ 1`, the automorphism
+  `normalDilationEquiv V h⁻¹` stretches norms by at most `h⁻¹`, and its inverse does not increase
+  norms.
 * `Submodule.normalDilation_comap_prod`: along a product subspace `p × q` of
   `WithLp 2 (E₁ × E₂)`, the normal dilation dilates each component along its factor.
 * `Submodule.normalDilation_map_inrL2_toLp`, `Submodule.normalDilation_comap_sndₗ_toLp`: the
@@ -258,6 +262,20 @@ theorem mul_norm_normalDilation_inv_le_one {h : ℝ} (hh : 0 < h) (hh₁ : h ≤
   calc h * ‖V.normalDilation h⁻¹‖ ≤ h * h⁻¹ :=
         mul_le_mul_of_nonneg_left ((V.norm_normalDilation_le h⁻¹).trans_eq hmax) hh.le
     _ = 1 := mul_inv_cancel₀ hh.ne'
+
+/-- For `0 < h ≤ 1` the normal dilation by `h⁻¹`, as an automorphism, stretches norms by at most
+`h⁻¹`: `h ‖normalDilationEquiv V h⁻¹‖ ≤ 1`. -/
+theorem mul_norm_normalDilationEquiv_inv_le_one {h : ℝ} (hh : 0 < h) (hh₁ : h ≤ 1) :
+    h * ‖(V.normalDilationEquiv (inv_ne_zero hh.ne') : E →L[ℝ] E)‖ ≤ 1 := by
+  rw [coe_normalDilationEquiv]
+  exact V.mul_norm_normalDilation_inv_le_one hh hh₁
+
+/-- For `0 < h ≤ 1` the inverse of the normal dilation by `h⁻¹`, the normal dilation by `h`, does
+not increase norms. -/
+theorem norm_normalDilationEquiv_inv_symm_le_one {h : ℝ} (hh : 0 < h) (hh₁ : h ≤ 1) :
+    ‖((V.normalDilationEquiv (inv_ne_zero hh.ne')).symm : E →L[ℝ] E)‖ ≤ 1 := by
+  rw [normalDilationEquiv_symm, coe_normalDilationEquiv, inv_inv]
+  exact V.norm_normalDilation_le_one (by rwa [abs_of_pos hh])
 
 section Prod
 

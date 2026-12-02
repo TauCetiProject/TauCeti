@@ -634,6 +634,12 @@ section LinearChange
 
 variable {h : ℝ}
 
+/-- A rescaled connection increment read through a map `N`, `y ↦ c • b (N y)`, is `c • (b ∘ N)`. -/
+private theorem fun_smul_apply_eq_smul_comp {α M : Type*} [SMul ℝ M] (c : ℝ) (b : α → M)
+    (N : α → α) :
+    (fun y ↦ c • b (N y)) = c • (b ∘ N) := by
+  ext; simp
+
 /-- **The target norm under a linear change of variables, from above.** Let `N` be a linear
 automorphism of `V` with `h ‖N‖ ≤ 1`, such as a dilation by `h⁻¹`, in all or only some
 directions. Then `‖F ∘ N‖_(F_(r,s-1))² ≤ |det N|⁻¹ ∑_{j < s} ‖Dʲ F‖₂²`: each derivative of
@@ -667,7 +673,7 @@ theorem mul_rescaledTargetNormSq_le_rescaledTargetNormSq_comp_continuousLinearEq
   refine Finset.sum_le_sum fun j _ ↦ ?_
   rw [mul_left_comm, ← Measure.lpNorm_comp_continuousLinearEquiv_two_sq]
   refine mul_le_mul_of_nonneg_left (pow_le_pow_left₀ lpNorm_nonneg ?_ 2)
-    ((pow_mul h 2 j).symm ▸ pow_nonneg (sq_nonneg h) j)
+    ((even_two_mul j).pow_nonneg h)
   exact (N.lpNorm_iteratedFDeriv_le_pow_mul_lpNorm_iteratedFDeriv_comp_right F j).trans
     (mul_le_of_le_one_left lpNorm_nonneg (pow_le_one₀ (norm_nonneg _) hN))
 
@@ -681,7 +687,7 @@ theorem rescaledFieldNormSq_comp_continuousLinearEquiv_le (s : ℕ) (N : V ≃L[
     rescaledFieldNormSq s h (fun y ↦ h⁻¹ • b (N y)) (ζ ∘ N) ≤
       |(LinearMap.det (N : V →ₗ[ℝ] V))⁻¹| * rescaledFieldNormSq s 1 b ζ := by
   rw [rescaledFieldNormSq_eq_rescaledTargetNormSq, rescaledFieldNormSq_eq_rescaledTargetNormSq,
-    one_pow, one_mul, show (fun y ↦ h⁻¹ • b (N y)) = h⁻¹ • (b ∘ N) by ext; simp,
+    one_pow, one_mul, fun_smul_apply_eq_smul_comp,
     rescaledTargetNormSq_smul, ← mul_assoc, ← mul_pow, mul_add, mul_div_assoc']
   have h1 : (h * h⁻¹) ^ 2 ≤ 1 := by
     rcases eq_or_ne h 0 with rfl | hh0
@@ -701,7 +707,7 @@ theorem mul_rescaledFieldNormSq_le_rescaledFieldNormSq_comp_continuousLinearEqui
     |(LinearMap.det (N : V →ₗ[ℝ] V))⁻¹| * rescaledFieldNormSq s h b ζ ≤
       rescaledFieldNormSq s h (fun y ↦ h⁻¹ • b (N y)) (ζ ∘ N) := by
   rw [rescaledFieldNormSq_eq_rescaledTargetNormSq, rescaledFieldNormSq_eq_rescaledTargetNormSq,
-    show (fun y ↦ h⁻¹ • b (N y)) = h⁻¹ • (b ∘ N) by ext; simp, rescaledTargetNormSq_smul,
+    fun_smul_apply_eq_smul_comp, rescaledTargetNormSq_smul,
     ← mul_assoc, ← mul_pow, mul_add, mul_div_assoc']
   refine add_le_add ?_ (div_le_div_of_nonneg_right
     (mul_rescaledTargetNormSq_le_rescaledTargetNormSq_comp_continuousLinearEquiv _ N hN h ζ)
@@ -727,7 +733,7 @@ theorem rescaledTargetNormSq_comp_normalDilation_inv_le (s : ℕ) (hh : 0 < h) (
       h ^ finrank ℝ K * rescaledTargetNormSq s 1 F := by
   have := rescaledTargetNormSq_comp_continuousLinearEquiv_le s
     (K.normalDilationEquiv (inv_ne_zero hh.ne')) hh.le
-    (by rw [Submodule.coe_normalDilationEquiv]; exact K.mul_norm_normalDilation_inv_le_one hh hh₁) F
+    (K.mul_norm_normalDilationEquiv_inv_le_one hh hh₁) F
   rwa [K.abs_inv_det_normalDilationEquiv_inv hh, Submodule.coeFn_normalDilationEquiv] at this
 
 /-- **The target norm of a field in the rescaled normal coordinate, from below.** For a subspace
@@ -739,9 +745,7 @@ theorem pow_mul_rescaledTargetNormSq_le_rescaledTargetNormSq_comp_normalDilation
       rescaledTargetNormSq s h (F ∘ K.normalDilation h⁻¹) := by
   have := mul_rescaledTargetNormSq_le_rescaledTargetNormSq_comp_continuousLinearEquiv s
     (K.normalDilationEquiv (inv_ne_zero hh.ne'))
-    (by
-      rw [Submodule.normalDilationEquiv_symm, Submodule.coe_normalDilationEquiv, inv_inv]
-      exact K.norm_normalDilation_le_one (by rwa [abs_of_pos hh])) h F
+    (K.norm_normalDilationEquiv_inv_symm_le_one hh hh₁) h F
   rwa [K.abs_inv_det_normalDilationEquiv_inv hh, Submodule.coeFn_normalDilationEquiv] at this
 
 /-- **The rescaled norm of increments in the rescaled normal coordinate.** For a subspace `K` of
@@ -755,7 +759,7 @@ theorem rescaledFieldNormSq_comp_normalDilation_inv_le (s : ℕ) (hh : 0 < h) (h
       h ^ finrank ℝ K * rescaledFieldNormSq s 1 b ζ := by
   have := rescaledFieldNormSq_comp_continuousLinearEquiv_le s
     (K.normalDilationEquiv (inv_ne_zero hh.ne')) hh.le
-    (by rw [Submodule.coe_normalDilationEquiv]; exact K.mul_norm_normalDilation_inv_le_one hh hh₁)
+    (K.mul_norm_normalDilationEquiv_inv_le_one hh hh₁)
     b ζ
   rwa [K.abs_inv_det_normalDilationEquiv_inv hh, Submodule.coeFn_normalDilationEquiv] at this
 
@@ -769,9 +773,7 @@ theorem pow_mul_rescaledFieldNormSq_le_rescaledFieldNormSq_comp_normalDilation_i
         (ζ ∘ K.normalDilation h⁻¹) := by
   have := mul_rescaledFieldNormSq_le_rescaledFieldNormSq_comp_continuousLinearEquiv s
     (K.normalDilationEquiv (inv_ne_zero hh.ne'))
-    (by
-      rw [Submodule.normalDilationEquiv_symm, Submodule.coe_normalDilationEquiv, inv_inv]
-      exact K.norm_normalDilation_le_one (by rwa [abs_of_pos hh])) hh.le hh₁ b ζ
+    (K.norm_normalDilationEquiv_inv_symm_le_one hh hh₁) hh.le hh₁ b ζ
   rwa [K.abs_inv_det_normalDilationEquiv_inv hh, Submodule.coeFn_normalDilationEquiv] at this
 
 end LinearChange
