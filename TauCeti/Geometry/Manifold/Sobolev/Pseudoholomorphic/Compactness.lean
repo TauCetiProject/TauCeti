@@ -147,10 +147,13 @@ private theorem exists_ball_forall_exists_subseq (hp : 2 < p) (hℓ : 1 ≤ ℓ)
   have hgT : MapsTo (Prod.map c id : ℂ × V → ℂ × V) univ (φ.target ×ˢ univ) :=
     fun q _ ↦ mk_mem_prod (hcT q.1) (mem_univ q.2)
   have hopen := φ.open_target.prod (isOpen_univ (X := V))
-  obtain ⟨hJs, hJc⟩ := contDiff_tendstoLocallyUniformly_iteratedFDeriv_comp hopen
+  have hgT' (q : ℂ × V) : Prod.map c id q ∈ φ.target ×ˢ univ := hgT (mem_univ q)
+  have hJs (n : ℕ) := ((J n).contDiffOn_chartField_chartAt_refl x).comp_contDiff hg hgT'
+  have hνs (n : ℕ) := ((ν n).contDiffOn_chartTerm_chartAt_refl x).comp_contDiff hg hgT'
+  have hJc := tendstoLocallyUniformly_iteratedFDeriv_comp hopen
     (fun n ↦ (J n).contDiffOn_chartField_chartAt_refl x) (J₀.contDiffOn_chartField_chartAt_refl x)
     hg hgT (hJt x)
-  obtain ⟨hνs, hνc⟩ := contDiff_tendstoLocallyUniformly_iteratedFDeriv_comp hopen
+  have hνc := tendstoLocallyUniformly_iteratedFDeriv_comp hopen
     (fun n ↦ (ν n).contDiffOn_chartTerm_chartAt_refl x) (ν₀.contDiffOn_chartTerm_chartAt_refl x)
     hg hgT (hνt x)
   have hcid' : EqOn c id (ball z₀ r) := fun z hz ↦ hcid z (ball_subset_closedBall hz)
@@ -187,7 +190,8 @@ private theorem exists_ball_forall_exists_subseq (hp : 2 < p) (hℓ : 1 ≤ ℓ)
           (hmaps.mono_right (hN _ (hNψ n)).1)))
       (fun Q hQW _ ↦ ⟨K, hK, fun n z hz ↦ (hN _ (hNψ n)).2.1 (hmaps (hQW hz))⟩)
       fun W' _ hW'W ↦ ⟨C, fun n ↦ (hN _ (hNψ n)).2.2.imp fun _ hD ↦
-        hD.1.mono_eLpNorm_le hD.2 (subset_closure.trans hW'W)⟩
+        ⟨hD.1.mono (subset_closure.trans hW'W), (eLpNorm_mono_measure _
+          (Measure.restrict_mono (subset_closure.trans hW'W) le_rfl)).trans hD.2⟩⟩
   exact ⟨fun n ↦ N + ψ' n, fun m n hmn ↦ by simpa using hψ' hmn, w,
     (isWeakCauchyRiemannOn_comp_eqOn_id_iff (u := w) (d := id) hcid' (fun _ _ ↦ rfl)).1 hw, hconv⟩
 

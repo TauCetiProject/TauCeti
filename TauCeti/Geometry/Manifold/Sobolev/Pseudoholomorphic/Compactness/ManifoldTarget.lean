@@ -18,12 +18,13 @@ import TauCeti.Geometry.Manifold.Sobolev.LocalMap.WeakDeriv.Calculus
 # Local uniform estimates for weak pseudoholomorphic maps with manifold target
 
 Let weak pseudoholomorphic maps `u n : X → M` on exhausting open domains `U n` converge locally
-uniformly to a continuous map `v`. Near each point `x` of the source, on a common ball of the
-preferred source chart at `x` whose image lies in the preferred target chart at a point `y`, assume
-that the chart data of the almost complex structures and inhomogeneous terms converge in `C^ℓ`
+uniformly to a continuous map `v`. Near each point `x` of the source, with a preferred target
+chart at a point `y` whose source contains `v x`, assume that the chart data of the almost complex
+structures and inhomogeneous terms converge in `C^ℓ` on the product of the two chart targets
 (hypotheses `hJt` and `hνt`) and that the weak chart differentials are eventually bounded in `Lᵖ`
-(hypothesis `hGrad`). Then
-`exists_ball_forall_le_tendstoLocallyUniformlyOn_of_isWeakPseudoholomorphicOn` gives eventual
+on patches with compact closure in the source chart target (hypothesis `hGrad`). Then
+`exists_ball_forall_le_tendstoLocallyUniformlyOn_of_isWeakPseudoholomorphicOn` gives a ball of the
+source chart at `x`, mapped by `v` and the late `u n` into the target chart, with eventual
 `W^(ℓ+1,p)` bounds on subsets with compact closure in that ball, `C^ℓ` regularity of the limit,
 the limiting weak equation and locally uniform convergence of the chart derivatives through
 order `ℓ`.
@@ -194,14 +195,19 @@ theorem exists_ball_forall_le_tendstoLocallyUniformlyOn_of_isWeakPseudoholomorph
     (fun n ↦ (ν (n + N)).contDiffOn_chartTerm_chartAt x y)
     (J₀.contDiffOn_chartField_chartAt x y) (ν₀.contDiffOn_chartTerm_chartAt x y)
     (fun k hk ↦ (hJt k hk).comp_tendsto hShift) (fun k hk ↦ (hνt k hk).comp_tendsto hShift)
-    hJ2 (isCompact_closedBall _ _)
+    (isCompact_closedBall _ _)
+    (fun n ↦ (ae_restrict_mem W.isOpen.measurableSet).mono fun z hz ↦
+      hJ2 n z (hCq (ball_subset_closedBall hz)) _
+        (hT ▸ hKe ((hTail n).2.1 (ball_subset_closedBall hz)).2))
     (fun n _ hz ↦ ((hTail n).2.1 (ball_subset_closedBall hz)).2)
     (fun n ↦ (hChart n).1)
     (fun _ _ hW'W ↦ ⟨B, fun n ↦
-      ⟨_, (hChart n).2.mono_eLpNorm_le (hTail n).2.2 (subset_closure.trans hW'W)⟩⟩)
+      ⟨_, (hChart n).2.1.mono (subset_closure.trans hW'W), (eLpNorm_mono_measure _
+        (Measure.restrict_mono (subset_closure.trans hW'W) le_rfl)).trans (hTail n).2.2⟩⟩)
     ((hcv.mono ball_subset_closedBall).tendstoLocallyUniformlyOn.comp_tendsto hShift)
-    hc (fun z _ ↦ hεq (hcε z)) (fun _ hz ↦ hcId _ (ball_subset_closedBall hz))
-    hd (fun w _ ↦ hT ▸ hρT (hdρ w)) hdId
+    (hc.of_le (by exact_mod_cast le_top)) (fun z _ ↦ hεq (hcε z))
+    (fun _ hz ↦ hcId _ (ball_subset_closedBall hz))
+    (hd.of_le (by exact_mod_cast le_top)) (fun w _ ↦ hT ▸ hρT (hdρ w)) hdId
   -- Transport the tail statements back to the original sequence along `n ↦ n + N`.
   refine ⟨ε / 2, half_pos hε, hCq, K, isCompact_closedBall _ _, hKe, hvK, hUK, ?_, hreg, hsol, ?_⟩
   · intro V hVc hVW

@@ -727,11 +727,11 @@ theorem forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_tendstoL
 /-- **Full-sequence convergence for data on an open product.** This is
 `forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_tendstoLocallyUniformlyOn` for
 data `F n`, `G n` that are `C^ℓ` only on an open product `S ×ˢ T` and converge in `C^ℓ` there to
-`F₀`, `G₀`, with `F n z w` a complex structure for `z ∈ S`, `w ∈ T`. The solutions `u n` take
+`F₀`, `G₀`, with `F n z (u n z)` almost everywhere a complex structure on `Ω`. The solutions `u n` take
 values in a compact `K` over `Ω`, and on each open set with compact closure in `Ω` the weak
 derivatives of the `u n` are bounded in `Lᵖ` uniformly in `n`. Smooth maps `c : ℂ → S` and
 `d : V → T` that are the identity on `Ω` and on `K` extend the data to all of `ℂ × V` without
-changing the equations on `Ω`. The conclusions are those of the global-data version: uniform
+changing the equations on `Ω`; they only need to be `C^ℓ`. The conclusions are those of the global-data version: uniform
 `W^(ℓ+1,p)` bounds on sets with compact closure in `Ω`, `C^ℓ` regularity of `v` and the limiting
 equation on `Ω`, and locally uniform convergence on `Ω` of the derivatives through order `ℓ`. -/
 theorem forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_contDiffOn
@@ -749,30 +749,29 @@ theorem forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_contDiff
     (hGt : ∀ k : ℕ, (k : ℕ∞) ≤ ℓ → TendstoLocallyUniformlyOn
       (fun n ↦ iteratedFDeriv ℝ k fun z : ℂ × V ↦ G n z.1 z.2)
       (iteratedFDeriv ℝ k fun z : ℂ × V ↦ G₀ z.1 z.2) atTop (S ×ˢ T))
-    (hF2 : ∀ n, ∀ z ∈ S, ∀ w ∈ T, F n z w * F n z w = -1)
     {Ω : Opens ℂ} {K : Set V} (hK : IsCompact K) {u : ℕ → ℂ → V} {v : ℂ → V}
+    (hF2 : ∀ n, ∀ᵐ z ∂volume.restrict Ω, F n z (u n z) * F n z (u n z) = -1)
     (hKmaps : ∀ n, MapsTo (u n) Ω K)
     (hu : ∀ n, IsWeakCauchyRiemannOn p Ω (F n) (G n) (u n))
     (hD : ∀ W : Opens ℂ, IsCompact (closure (W : Set ℂ)) → closure (W : Set ℂ) ⊆ Ω →
       ∃ B : ℝ≥0, ∀ n, ∃ D, HasWeakFDerivOn volume W (u n) D ∧
         eLpNorm D p (volume.restrict W) ≤ B)
     (hconv : TendstoLocallyUniformlyOn u v atTop Ω)
-    {c : ℂ → ℂ} (hc : ContDiff ℝ (⊤ : ℕ∞) c) (hcS : MapsTo c univ S) (hcId : EqOn c id Ω)
-    {d : V → V} (hd : ContDiff ℝ (⊤ : ℕ∞) d) (hdT : MapsTo d univ T) (hdId : EqOn d id K) :
+    {c : ℂ → ℂ} (hc : ContDiff ℝ ℓ c) (hcS : MapsTo c univ S) (hcId : EqOn c id Ω)
+    {d : V → V} (hd : ContDiff ℝ ℓ d) (hdT : MapsTo d univ T) (hdId : EqOn d id K) :
     (∀ W : Set ℂ, IsCompact (closure W) → closure W ⊆ Ω →
       ∃ B : ℝ≥0, ∀ n, eLpNormWkp p W (ℓ + 1) (u n) ≤ B) ∧
     ContDiffOn ℝ ℓ v Ω ∧ IsWeakCauchyRiemannOn p Ω F₀ G₀ v ∧
       ∀ k : ℕ, (k : ℕ∞) ≤ ℓ → TendstoLocallyUniformlyOn
         (fun n ↦ iteratedFDeriv ℝ k (u n)) (iteratedFDeriv ℝ k v) atTop Ω := by
-  have hcd : ContDiff ℝ (⊤ : ℕ∞) (Prod.map c d) := hc.prodMap hd
+  have hcd : ContDiff ℝ ℓ (Prod.map c d) := hc.prodMap hd
   have hcdST : MapsTo (Prod.map c d) univ (S ×ˢ T) :=
     fun z _ ↦ ⟨hcS (mem_univ z.1), hdT (mem_univ z.2)⟩
-  obtain ⟨hFc, hFct⟩ :=
-    contDiff_tendstoLocallyUniformly_iteratedFDeriv_comp (hS.prod hT) hF hF₀
-      (hcd.of_le (by exact_mod_cast le_top)) hcdST hFt
-  obtain ⟨hGc, hGct⟩ :=
-    contDiff_tendstoLocallyUniformly_iteratedFDeriv_comp (hS.prod hT) hG hG₀
-      (hcd.of_le (by exact_mod_cast le_top)) hcdST hGt
+  have hcdST' (z : ℂ × V) : Prod.map c d z ∈ S ×ˢ T := hcdST (mem_univ z)
+  have hFc (n : ℕ) := (hF n).comp_contDiff hcd hcdST'
+  have hGc (n : ℕ) := (hG n).comp_contDiff hcd hcdST'
+  have hFct := tendstoLocallyUniformly_iteratedFDeriv_comp (hS.prod hT) hF hF₀ hcd hcdST hFt
+  have hGct := tendstoLocallyUniformly_iteratedFDeriv_comp (hS.prod hT) hG hG₀ hcd hcdST hGt
   have hu' (n : ℕ) : IsWeakCauchyRiemannOn p Ω (fun z w ↦ F n (c z) (d w))
       (fun z w ↦ G n (c z) (d w)) (u n) :=
     (isWeakCauchyRiemannOn_comp_eqOn_id_iff hcId fun _ hz ↦ hdId (hKmaps n hz)).2 (hu n)
@@ -784,8 +783,9 @@ theorem forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_contDiff
     (J := fun n z w ↦ F n (c z) (d w)) (η := fun n z w ↦ G n (c z) (d w))
     (J₀ := fun z w ↦ F₀ (c z) (d w)) (η₀ := fun z w ↦ G₀ (c z) (d w))
     hFc hGc hFct hGct
-    (fun n ↦ Eventually.of_forall fun z ↦
-      hF2 n (c z) (hcS (mem_univ z)) (d (u n z)) (hdT (mem_univ (u n z))))
+    (fun n ↦ by
+      filter_upwards [hF2 n, ae_restrict_mem Ω.isOpen.measurableSet] with z hz hzΩ
+      simpa only [hcId hzΩ, hdId (hKmaps n hzΩ), id] using hz)
     hu' (fun _ hQ _ ↦ ⟨K, hK, fun n ↦ (hKmaps n).mono_left hQ⟩) hD hconv
   exact ⟨hBd, hv, (isWeakCauchyRiemannOn_comp_eqOn_id_iff hcId
     fun _ hz ↦ hdId (hvK hz)).1 hvsol, ht⟩
