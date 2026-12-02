@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.ReImTopology
 
 /-!
 # Geometry of the complex slit plane
@@ -483,8 +484,7 @@ namespace Complex
 
 /-- The slit plane is dense in `ℂ`: it contains the points off the real axis. -/
 theorem dense_slitPlane : Dense slitPlane :=
-  ((dense_compl_singleton (0 : ℝ)).preimage isOpenMap_im).mono fun _ hz ↦
-    mem_slitPlane_iff.2 (Or.inr hz)
+  dense_setOf_im_ne_zero.mono fun _ hz ↦ mem_slitPlane_iff.2 (Or.inr hz)
 
 /-- A point off the slit plane is real. -/
 theorem im_eq_zero_of_notMem_slitPlane {z : ℂ} (hz : z ∉ slitPlane) : z.im = 0 :=

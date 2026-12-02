@@ -159,8 +159,10 @@ theorem regularizedHGFun_zero_singleton_ofReal_zero_re (b : ℝ) :
   rw [h, ofReal_re]
 
 /-- The recurrence `(n + 1) ∏ (bⱼ + n) cₙ₊₁ = ∏ (aᵢ + n) cₙ` of the coefficients
-`cₙ = (a)ₙ / (n! ∏ Γ(bⱼ + n))` of `regularizedHGFun a b`, for all parameters, the poles of `Γ`
-included: Mathlib's `regularizedHGFunCoeff_add_one` without its pole-avoidance hypothesis. -/
+`cₙ = (a)ₙ / (n! ∏ Γ(bⱼ + n))` of `regularizedHGFun a b`, for all parameters: the
+denominator-cleared form of Mathlib's recurrence `regularizedHGFunCoeff_add_one`. Away from the
+poles it is that recurrence; at a pole `-n ∈ b` both sides vanish, so it reduces to `0 = 0` and
+no longer determines `cₙ₊₁`. -/
 theorem add_one_mul_prod_map_add_mul_regularizedHGFunCoeff_add_one (a b : Multiset ℂ) (n : ℕ) :
     ((n : ℂ) + 1) * (b.map (· + (n : ℂ))).prod * regularizedHGFunCoeff a b (n + 1) =
       (a.map (· + (n : ℂ))).prod * regularizedHGFunCoeff a b n := by

@@ -11,7 +11,6 @@ import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
 import TauCeti.Analysis.ODE.Complex.Wronskian
 import TauCeti.Analysis.ODE.Wronskian
 import TauCeti.Analysis.Complex.SlitPlane
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
@@ -40,8 +39,8 @@ some integers `b` one of them vanishes identically). This file proves:
   (`Complex.wronskian_regularizedHGFun_singleton_cpow_mul_ne_zero_iff`);
 * for `b ∉ ℤ`, every solution on a preconnected open subset of the slit plane is
   `c₁ 𝐌(a, b, z) + c₂ z^{1−b} 𝐌(a − b + 1, 2 − b, z)`, and the coefficients of such a
-  combination are determined by its values on any set accumulating at a point of the slit plane,
-  in particular on any nonempty open set.
+  combination are determined by its values on any set accumulating at a nonzero point, in
+  particular on any nonempty open set.
 
 ## Main results
 
@@ -58,8 +57,10 @@ some integers `b` one of them vanishes identically). This file proves:
 
 ## Implementation notes
 
-Both functions are Frobenius solutions in the sense of `TauCeti.regularSingular_solution`, at the
-exponents `0` and `1 − b`, for `z w'' + (b − z) w' − a w = 0` in the normalized form
+Both functions are Frobenius series representations in the sense of
+`TauCeti.regularSingular_solution`, with the prefactors `1` and `z^(1−b)`, whose constant
+coefficients `1 / Γ(b)` and `1 / Γ(2 − b)` may vanish (so `0` and `1 − b` need not be the actual
+leading exponents), for `z w'' + (b − z) w' − a w = 0` in the normalized form
 `w'' + ((b − z) / z) w' − (a / z) w = 0`, whose coefficient series are `z · (b − z) / z = b − z`
 and `z² · (−a / z) = −a z` (the private `kummerFs b` and `kummerGs a`). The recursion of the
 Frobenius coefficients is the recursion `(n + 1)(n + b) cₙ₊₁ = (n + a) cₙ` of the coefficients
@@ -201,8 +202,8 @@ private theorem kummer_recursion_one_sub (a b : ℂ) (s : ℕ) :
   · exact kummer_recursion a b (1 - b) (fun n => by
       linear_combination regularizedHGFunCoeff_singleton_succ (a - b + 1) (2 - b) n) s hs
 
-/-- The shifted function is a Frobenius solution: on the slit plane it solves the normalized
-Kummer equation. -/
+/-- The shifted solution: on the slit plane the shifted function solves the normalized Kummer
+equation. -/
 private theorem frobenius_shifted (a b : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     deriv (deriv fun w => w ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} w) z +
         (b - z) / z * deriv (fun w => w ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} w) z +
@@ -277,10 +278,9 @@ theorem _root_.IsOpen.exists_cpow_mul_exp_neg_mul_wronskian_eq_of_kummerEquation
   have hp (z : ℂ) (hz : z ∈ U) :
       HasDerivAt (fun z => z ^ b * exp (-z)) (z ^ b * exp (-z) * (b - z) / z) z := by
     have hz0 := slitPlane_ne_zero (hUs hz)
-    refine (((hasDerivAt_id z).cpow_const (c := b) (hUs hz)).mul
-      (hasDerivAt_id z).neg.cexp).congr_deriv ?_
-    simp only [Pi.neg_apply, id_eq]
-    rw [← mul_cpow_sub_one hz0 b]
+    have h := hasDerivAt_add_cpow_mul_exp_mul b 0 (-1) (z := z) (by simpa using hUs hz)
+    simp only [add_zero, neg_one_mul] at h
+    refine h.congr_deriv ?_
     field_simp
     ring
   -- Kummer's equation times `p / z` is the Sturm–Liouville equation `(p w′)′ − (a p / z) w = 0`
@@ -398,25 +398,70 @@ theorem _root_.IsOpen.eq_and_eq_of_kummer_pair_combination_eq {a b : ℂ} {U : S
 /-- **The coefficients in the regularized pair are unique** for `b ∉ ℤ`, from an accumulation
 point: if `c₁ 𝐌(a, b, z) + c₂ z^{1−b} 𝐌(a − b + 1, 2 − b, z)` and
 `d₁ 𝐌(a, b, z) + d₂ z^{1−b} 𝐌(a − b + 1, 2 − b, z)` agree on a set `U` that accumulates at a
-point `z₀` of the slit plane, then `c₁ = d₁` and `c₂ = d₂`. -/
+point `z₀ ≠ 0`, then `c₁ = d₁` and `c₂ = d₂`. The point `z₀` may lie on the negative real axis,
+where `z^{1−b}` is discontinuous: the proof lifts both combinations along `z = exp ζ` to entire
+functions of `ζ`, which agree on the principal logarithms of the points of `U`. -/
 theorem _root_.AccPt.eq_and_eq_of_kummer_pair_combination_eq {a b z₀ : ℂ} {U : Set ℂ}
-    (hacc : AccPt z₀ (𝓟 U)) (hz₀ : z₀ ∈ slitPlane) (hb : ∀ n : ℤ, b ≠ n) {c₁ c₂ d₁ d₂ : ℂ}
+    (hacc : AccPt z₀ (𝓟 U)) (hz₀ : z₀ ≠ 0) (hb : ∀ n : ℤ, b ≠ n) {c₁ c₂ d₁ d₂ : ℂ}
     (h : ∀ z ∈ U, c₁ * regularizedHGFun {a} {b} z +
         c₂ * (z ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} z) =
       d₁ * regularizedHGFun {a} {b} z +
         d₂ * (z ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} z)) :
     c₁ = d₁ ∧ c₂ = d₂ := by
-  -- both combinations are analytic at `z₀` and agree frequently near it
-  have hu : AnalyticAt ℂ (regularizedHGFun {a} {b}) z₀ :=
-    (differentiable_regularizedHGFun_of_card_le (by simp)).analyticAt z₀
-  have hv : AnalyticAt ℂ (fun w => w ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} w) z₀ :=
-    (differentiableOn_cpow_mul_regularizedHGFun_singleton a b).analyticAt
-      (isOpen_slitPlane.mem_nhds hz₀)
-  have hL := (analyticAt_const (v := c₁)).mul hu |>.add ((analyticAt_const (v := c₂)).mul hv)
-  have hR := (analyticAt_const (v := d₁)).mul hu |>.add ((analyticAt_const (v := d₂)).mul hv)
-  -- so they agree on an open neighbourhood of `z₀`
-  obtain ⟨V, hV, hVo, hz₀V⟩ := mem_nhds_iff.1
-    ((hL.frequently_eq_iff_eventually_eq hR).1 ((accPt_iff_frequently_nhdsNE.1 hacc).mono h))
-  exact hVo.eq_and_eq_of_kummer_pair_combination_eq hb ⟨z₀, hz₀V⟩ fun z hz => hV hz
+  -- the combinations lifted along `z = exp ζ`, with `z^{1−b}` replaced by `exp (ζ (1 − b))`
+  set Λ : ℂ → ℂ → ℂ → ℂ := fun e₁ e₂ ζ => e₁ * regularizedHGFun {a} {b} (exp ζ) +
+    e₂ * (exp (ζ * (1 - b)) * regularizedHGFun {a - b + 1} {2 - b} (exp ζ)) with hΛ
+  have hlift (e₁ e₂ : ℂ) {z : ℂ} (hz : z ≠ 0) : Λ e₁ e₂ (log z) =
+      e₁ * regularizedHGFun {a} {b} z +
+        e₂ * (z ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} z) := by
+    simp only [hΛ]
+    rw [exp_log hz, cpow_def_of_ne_zero hz]
+  have han (e₁ e₂ : ℂ) : AnalyticOnNhd ℂ (Λ e₁ e₂) univ := fun ζ _ =>
+    Differentiable.analyticAt (f := Λ e₁ e₂)
+      ((((differentiable_regularizedHGFun_of_card_le (by simp)).comp differentiable_exp).const_mul
+        e₁).add (((differentiable_exp.comp (differentiable_id.mul_const _)).mul
+          ((differentiable_regularizedHGFun_of_card_le (by simp)).comp
+            differentiable_exp)).const_mul e₂)) ζ
+  -- if `log` maps the points of `U` near `z₀` to a set accumulating at some `ζ₀`, the lifts agree
+  -- by the identity theorem, hence so do the combinations on the slit plane
+  have key {S : Set ℂ} {ζ₀ : ℂ} (hS : Tendsto log (𝓝[S] z₀) (𝓝[≠] ζ₀))
+      (hU : ∃ᶠ z in 𝓝[S] z₀, z ∈ U) : c₁ = d₁ ∧ c₂ = d₂ := by
+    have hΛeq : Λ c₁ c₂ = Λ d₁ d₂ := (han c₁ c₂).eq_of_frequently_eq (han d₁ d₂) <|
+      hS.frequently <| (hU.and_eventually (eventually_nhdsWithin_of_eventually_nhds
+        (eventually_ne_nhds hz₀))).mono fun z hz => by
+          rw [hlift _ _ hz.2, hlift _ _ hz.2]
+          exact h z hz.1
+    exact isOpen_slitPlane.eq_and_eq_of_kummer_pair_combination_eq hb ⟨1, one_mem_slitPlane⟩
+      fun z hz => by
+        rw [← hlift _ _ (slitPlane_ne_zero hz), ← hlift _ _ (slitPlane_ne_zero hz), hΛeq]
+  -- where `log` is continuous within `S`, it maps `S ∖ {z₀}` near `z₀` injectively near `log z₀`
+  have hinj {S : Set ℂ} (hS : ContinuousWithinAt log S z₀) :
+      Tendsto log (𝓝[S ∩ {z₀}ᶜ] z₀) (𝓝[≠] (log z₀)) :=
+    tendsto_nhdsWithin_iff.2 ⟨(hS.mono inter_subset_left).tendsto,
+      ((eventually_nhdsWithin_of_eventually_nhds (eventually_ne_nhds hz₀)).and
+        self_mem_nhdsWithin).mono fun z hz => mem_compl_singleton_iff.2 fun hlog =>
+          mem_compl_singleton_iff.1 hz.2.2 (by rw [← exp_log hz.1, hlog, exp_log hz₀])⟩
+  by_cases hs : z₀ ∈ slitPlane
+  · refine key (hinj (S := univ) (continuousAt_clog hs).continuousWithinAt) ?_
+    rw [Set.univ_inter]
+    exact accPt_iff_frequently_nhdsNE.1 hacc
+  -- on the negative real axis, `U` accumulates at `z₀` from above or from below
+  have him : z₀.im = 0 := im_eq_zero_of_notMem_slitPlane hs
+  have hre : z₀.re < 0 := lt_of_le_of_ne (not_lt.1 fun h => hs (mem_slitPlane_iff.2 (Or.inl h)))
+    fun h => hz₀ (Complex.ext (by simpa using h) (by simpa using him))
+  have hsplit : {z₀}ᶜ ⊆ ({z : ℂ | 0 ≤ z.im} ∩ {z₀}ᶜ) ∪ {z : ℂ | z.im < 0} := fun z hz => by
+    rcases le_or_gt 0 z.im with h | h
+    · exact Or.inl ⟨h, hz⟩
+    · exact Or.inr h
+  have hfreq := (accPt_iff_frequently_nhdsNE.1 hacc).filter_mono (nhdsWithin_mono _ hsplit)
+  rw [nhdsWithin_union, frequently_sup] at hfreq
+  rcases hfreq with hU | hU
+  · exact key (hinj (continuousWithinAt_log_of_re_neg_of_im_zero hre him)) hU
+  -- from below, `log z → log ‖z₀‖ - π i`, which `log` never reaches since `arg z > -π`
+  refine key (tendsto_nhdsWithin_iff.2 ⟨tendsto_log_nhdsWithin_im_neg_of_re_neg_of_im_zero hre him,
+    .of_forall fun z => mem_compl_singleton_iff.2 fun hz => ?_⟩) hU
+  have h := neg_pi_lt_log_im z
+  rw [hz] at h
+  simp at h
 
 end Complex
