@@ -60,11 +60,7 @@ private theorem mvfderiv_inv_height (x : UpperHalfSpace E) (u : P) :
     simp
   rw [heq, mvfderiv_comp_apply x hs.differentiableAt.mdifferentiableAt
     (contMDiff_coe.mdifferentiableAt (by simp))]
-  have hcoe : mfderiv J J (coe : UpperHalfSpace E → P) x =
-      ((tangentSpaceCastModel J x).trans
-        (NormedSpace.fromTangentSpace (coe x)).symm).toContinuousLinearMap :=
-    TauCeti.Manifold.mfderiv_subtype_val (I := J) (show upperHalfSpaceOpens E from x)
-  rw [hcoe, mvfderiv_eq_fderiv, hs.fderiv]
+  rw [mfderiv_coe, mvfderiv_eq_fderiv, hs.fderiv]
   simp [constantField_apply, inv_pow]
 
 private def connectionNumerator (u v : P) : P :=
