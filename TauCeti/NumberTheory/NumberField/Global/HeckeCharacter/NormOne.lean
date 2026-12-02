@@ -36,8 +36,9 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 
 /-- Pull back a character of the CM norm-one ideles along `x ↦ x / conj x`.
 Triviality on principal norm-one ideles makes this a Hecke character. -/
-def ofNormOne (χ : cmNormOneIdeles E →ₜ* ℂˣ)
-    (hχ : ∀ x : cmNormOneIdeles E, x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → χ x = 1) :
+def ofNormOne (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ)
+    (hχ : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → χ x = 1) :
     HeckeCharacter E :=
   let φ := χ.comp ideleDivConj
   { toMonoidHom := QuotientGroup.lift _ φ.toMonoidHom fun x hx ↦ hχ (ideleDivConj x) (by
@@ -46,7 +47,7 @@ def ofNormOne (χ : cmNormOneIdeles E →ₜ* ℂˣ)
     continuous_toFun := (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr φ.continuous }
 
 /-- On an idele representative, the pullback evaluates at its quotient by its conjugate. -/
-@[simp] theorem ofNormOne_apply_mk (χ : cmNormOneIdeles E →ₜ* ℂˣ) (hχ)
+@[simp] theorem ofNormOne_apply_mk (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ)
     (x : IdeleGroup (𝓞 E) E) :
     ofNormOne χ hχ (QuotientGroup.mk x) = χ (ideleDivConj x) := (rfl)
 
@@ -54,10 +55,11 @@ def ofNormOne (χ : cmNormOneIdeles E →ₜ* ℂˣ)
 whenever its reductions at the places of `Q` are all trivial. Then its Hecke pullback is
 unramified at every place `v` for which both `v` and its conjugate are outside `Q`.
 There is no restriction on the archimedean weight. -/
-theorem conductorExponent_ofNormOne_eq_zero (χ : cmNormOneIdeles E →ₜ* ℂˣ) (hχ)
+theorem conductorExponent_ofNormOne_eq_zero
+    (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ)
     {Q : Finset (HeightOneSpectrum (𝓞 E))} {v : HeightOneSpectrum (𝓞 E)}
     (hv : v ∉ Q) (hvc : v.conjPlace ∉ Q)
-    (htame : ∀ (x : cmNormOneIdeles E) (a : integralUnits (𝓞 E) E),
+    (htame : ∀ (x : normOneIdeles (maximalRealSubfield E) E) (a : integralUnits (𝓞 E) E),
       (x : IdeleGroup (𝓞 E) E) = IdeleGroup.ofFiniteIdele (𝓞 E) E a →
       (∀ w ∈ Q, w.integralUnitsReduction a = 1) → χ x = 1) :
     (ofNormOne χ hχ).conductorExponent v = 0 := by
