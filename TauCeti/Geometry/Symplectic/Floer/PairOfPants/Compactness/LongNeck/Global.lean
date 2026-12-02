@@ -126,10 +126,8 @@ private theorem exists_eq_pairOfPantsAlmostComplex (h₀ : ω.Compatible J₀)
   have hJ'T (T : ℝ) (z : ℝ × ℝ) (hz : equivRealProdCLM.symm z ∈ truncation T) :
       J' z =
         (h₀.cappedAlmostComplex J hJ 1 T (equivRealProdCLM.symm z)).almostComplexStructureAt := by
-    have hzS := preimage_truncation_subset_thricePuncturedSphereReal T hz
-    rw [hJ' z hzS, ← h₀.cappedAlmostComplex_eq_pairOfPantsAlmostComplex J hJ le_rfl
-      (w := ⟨equivRealProdCLM.symm z, hzS⟩) fun q ↦ ((mem_truncation.1 hz).2.2 q).trans
-        (by linarith)]
+    rw [hJ' z (preimage_truncation_subset_thricePuncturedSphereReal T hz),
+      h₀.pairOfPantsAlmostComplex_eq_cappedAlmostComplex_of_mem_truncation J hJ hz]
   refine ⟨J', hJ', hJ'T,
     h₀.contDiffOn_almostComplexInChartAt_pairOfPantsAlmostComplex hJ hJp hJs hJ', fun z hz x ↦ ?_⟩
   rw [hJ' z hz]
@@ -195,6 +193,91 @@ private theorem floer_pairOfPants_interior_truncation (hω : ω.IsNondegenerate)
       (by linarith) hu
       (fun z ↦ h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _ _)
       hfl hint hcurv harea _
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- **The exhaustion data on the pair of pants.** Let `uₖ` be `C¹` solutions of the comparison
+family at `Rₖ ≥ 2`, with `Rₖ → ∞`, integrable energy densities and curvature terms and symplectic
+areas at most `A`. There is a structure `J'` on the plane chart, agreeing on `S` with the
+pair-of-pants structure, `C²` on `S` in the charts of `M`, tamed by `ω` on `S`, and uniformly tame
+over each compact subset of `S` with respect to `e` when the pair-of-pants structure is. The
+interiors `Uₖ` of the truncations `S_{Rₖ + 1}` are open subsets of `S` which eventually contain
+every compact subset of `S`, and on `Uₖ` the solutions solve the Floer equation of the
+pair-of-pants data for `J'`, with integrable energy densities of integral at most
+`A + 2 (B₀ + B₁ + B_∞)`. These are the inputs of the compactness theorems on exhausting domains. -/
+private theorem exists_exhaustion_pairOfPants (hω : ω.IsNondegenerate) (h₀ : ω.Compatible J₀)
+    (hJ : ∀ q t, ω.Tames (J q t)) (hJp : ∀ q, Periodic (J q) 1)
+    (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J q p.1).toEndomorphism p.2)))
+    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q)
+    (hJc : ∀ C, IsCompact C → ∀ hCS : C ⊆ thricePuncturedSphereReal, ∃ c > 0, ∀ z, ∀ hz : z ∈ C,
+      ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v
+        ((h₀.pairOfPantsAlmostComplex J hJ
+          ⟨equivRealProdCLM.symm z, hCS hz⟩).almostComplexStructureAt x v))
+    {R : ℕ → ℝ} {u : ℕ → ℝ × ℝ → M} {A : ℝ} (hR2 : ∀ k, 2 ≤ R k)
+    (hR : Tendsto R atTop atTop) (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (u k))
+    (hfl : ∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      ((h₀.cappedComparisonAlmostComplex J hJ (R k)
+        (equivRealProdCLM.symm z)).almostComplexStructureAt (u k z))
+      (ω.perturbedMFDeriv
+        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
+        (u k) z).toLinearMap)
+    (hint : ∀ k, Integrable (ω.floerEnergyDensity
+      (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
+      (u k)))
+    (hcurv : ∀ k, Integrable fun z ↦ ω.hamiltonianCurvature
+      (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
+      z (u k z))
+    (harea : ∀ k, ∫ z, (SmoothBundleForm.eval₂ ω (u k z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) :
+    ∃ J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x),
+      (∀ z (hz : z ∈ thricePuncturedSphereReal), J' z = (h₀.pairOfPantsAlmostComplex J hJ
+        ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt) ∧
+      (∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α J')
+        (thricePuncturedSphereReal ×ˢ (extChartAt I α).target)) ∧
+      (∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J' z x)) ∧
+      (∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → ∃ c > 0, ∀ z ∈ C, ∀ x v,
+        c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J' z x v)) ∧
+      (∀ k, IsOpen (equivRealProdCLM.symm ⁻¹' interior (truncation (R k + 1)))) ∧
+      (∀ k, equivRealProdCLM.symm ⁻¹' interior (truncation (R k + 1)) ⊆
+        thricePuncturedSphereReal) ∧
+      (∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → ∀ᶠ k in atTop,
+        C ⊆ equivRealProdCLM.symm ⁻¹' interior (truncation (R k + 1))) ∧
+      (∀ k, ∀ z ∈ equivRealProdCLM.symm ⁻¹' interior (truncation (R k + 1)),
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J' z (u k z))
+          (ω.perturbedMFDeriv (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
+            (u k) z).toLinearMap) ∧
+      (∀ k, IntegrableOn (ω.floerEnergyDensity
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u k))
+        (equivRealProdCLM.symm ⁻¹' interior (truncation (R k + 1)))) ∧
+      ∀ k, ∫ z in equivRealProdCLM.symm ⁻¹' interior (truncation (R k + 1)),
+        ω.floerEnergyDensity (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u k) z ≤
+            A + 2 * ∑ q, B q := by
+  obtain ⟨J', hJ', hJ'T, hJ'C, hJ't⟩ := exists_eq_pairOfPantsAlmostComplex h₀ hJ hJp hJs
+  -- The interiors `Uₖ` of the truncations `S_{Rₖ + 1}` exhaust `S`, and on `Uₖ` the solutions
+  -- are Floer pairs of pants.
+  have hsol (k : ℕ) := floer_pairOfPants_interior_truncation hω h₀ hJ'T hH hHs hB (hR2 k) (hu k)
+    (hfl k) (hint k) (hcurv k) (harea k)
+  refine ⟨J', hJ', hJ'C, hJ't,
+    fun C hC hCS ↦ (hJc C hC hCS).imp fun c ⟨hc, hc'⟩ ↦ ⟨hc, fun z hz x w ↦ by
+      rw [hJ' z (hCS hz)]
+      exact hc' z hz x w⟩,
+    fun k ↦ isOpen_interior.preimage equivRealProdCLM.symm.continuous,
+    fun k ↦ (preimage_mono interior_subset).trans
+      (preimage_truncation_subset_thricePuncturedSphereReal _),
+    fun _ hC hCS ↦ (eventually_subset_interior_truncation (tendsto_atTop_add_const_right _ 1 hR)
+      (hC.image equivRealProdCLM.symm.continuous) (image_subset_iff.2 hCS)).mono
+        fun _ ↦ image_subset_iff.1,
+    fun k ↦ (hsol k).1, fun k ↦ (hsol k).2.1, fun k ↦ (hsol k).2.2⟩
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **From the pair-of-pants data on the truncations to the comparison data.** Let `uₖ` be
@@ -340,30 +423,15 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete_cappedComparis
       TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop
         (thricePuncturedSphereReal \ Z) ∧
       ∀ z ∈ thricePuncturedSphereReal \ Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := by
-  obtain ⟨J', hJ', hJ'T, hJ'C, hJ't⟩ := exists_eq_pairOfPantsAlmostComplex h₀ hJ hJp hJs
-  -- The interiors `Uₖ` of the truncations `S_{Rₖ + 1}` exhaust `S`, and on `Uₖ` the solutions
-  -- are Floer pairs of pants.
-  set U : ℕ → Set (ℝ × ℝ) := fun k ↦ equivRealProdCLM.symm ⁻¹' interior (truncation (R k + 1))
-  have hU (k : ℕ) : IsOpen (U k) := isOpen_interior.preimage equivRealProdCLM.symm.continuous
-  have hsol (k : ℕ) := floer_pairOfPants_interior_truncation hω h₀ hJ'T hH
-    (fun q ↦ (hHs q).of_le (by norm_num)) hB (hR2 k) ((hu k).of_le (by norm_num)) (hfl k)
-    (hint k) (hcurv k) (harea k)
+  obtain ⟨J', -, hJ'C, hJ't, hJ'c, hU, hUS, hUC, hsfl, hsint, hsE⟩ :=
+    exists_exhaustion_pairOfPants hω h₀ hJ hJp hJs hH (fun q ↦ (hHs q).of_le (by norm_num)) hB hJc
+      hR2 hR (fun k ↦ (hu k).of_le (by norm_num)) hfl hint hcurv harea
   obtain ⟨φ, Z, v, hφ, hZS, hZC, hconc, hbd, hvc, hlim, hpt⟩ :=
     hω.exists_tendstoLocallyUniformlyOn_comp_subseq_off_discrete he he_inj
       isOpen_thricePuncturedSphereReal hJ'C
       (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hH hHs 1)
       (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hH hHs Complex.I)
-      hJ't
-      (fun C hC hCS ↦ (hJc C hC hCS).imp fun c ⟨hc, hc'⟩ ↦ ⟨hc, fun z hz x w ↦ by
-        rw [hJ' z (hCS hz)]
-        exact hc' z hz x w⟩)
-      hL hU (fun k ↦ (preimage_mono interior_subset).trans
-        (preimage_truncation_subset_thricePuncturedSphereReal _))
-      (fun _ hC hCS ↦ (eventually_subset_interior_truncation (tendsto_atTop_add_const_right _ 1 hR)
-        (hC.image equivRealProdCLM.symm.continuous) (image_subset_iff.2 hCS)).mono
-          fun _ ↦ image_subset_iff.1)
-      (fun k ↦ (hu k).contMDiffOn) (fun k ↦ (hsol k).1) (fun k ↦ (hsol k).2.1)
-      fun k ↦ (hsol k).2.2
+      hJ't hJ'c hL hU hUS hUC (fun k ↦ (hu k).contMDiffOn) hsfl hsint hsE
   obtain ⟨hconc', hbd'⟩ :=
     concentration_and_bound_cappedComparison hω h₀ hR2 hR hfl hint hφ hconc hbd
   exact ⟨φ, Z, v, hφ, hZS, hZC, hconc', hbd', hvc, hlim, hpt⟩
@@ -447,30 +515,15 @@ theorem exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_cappedCompar
         (ω.perturbedMFDeriv (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
           v y).toLinearMap := by
-  obtain ⟨J', hJ', hJ'T, hJ'C, hJ't⟩ := exists_eq_pairOfPantsAlmostComplex h₀ hJ hJp hJs
-  -- The interiors `Uₖ` of the truncations `S_{Rₖ + 1}` exhaust `S`, and on `Uₖ` the solutions
-  -- are Floer pairs of pants.
-  set U : ℕ → Set (ℝ × ℝ) := fun k ↦ equivRealProdCLM.symm ⁻¹' interior (truncation (R k + 1))
-  have hU (k : ℕ) : IsOpen (U k) := isOpen_interior.preimage equivRealProdCLM.symm.continuous
-  have hsol (k : ℕ) := floer_pairOfPants_interior_truncation hω h₀ hJ'T hH
-    (fun q ↦ (hHs q).of_le (by norm_num)) hB (hR2 k) ((hu k).of_le (by norm_cast)) (hfl k)
-    (hint k) (hcurv k) (harea k)
+  obtain ⟨J', hJ', hJ'C, hJ't, hJ'c, hU, hUS, hUC, hsfl, hsint, hsE⟩ :=
+    exists_exhaustion_pairOfPants hω h₀ hJ hJp hJs hH (fun q ↦ (hHs q).of_le (by norm_num)) hB hJc
+      hR2 hR (fun k ↦ (hu k).of_le (by norm_cast)) hfl hint hcurv harea
   obtain ⟨φ, Z, v, hφ, hZS, hZC, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl⟩ :=
     hω.exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete he he_inj
       isOpen_thricePuncturedSphereReal hJ'C
       (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hH hHs 1)
       (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hH hHs Complex.I)
-      hJ't
-      (fun C hC hCS ↦ (hJc C hC hCS).imp fun c ⟨hc, hc'⟩ ↦ ⟨hc, fun z hz x w ↦ by
-        rw [hJ' z (hCS hz)]
-        exact hc' z hz x w⟩)
-      hL hU (fun k ↦ (preimage_mono interior_subset).trans
-        (preimage_truncation_subset_thricePuncturedSphereReal _))
-      (fun _ hC hCS ↦ (eventually_subset_interior_truncation (tendsto_atTop_add_const_right _ 1 hR)
-        (hC.image equivRealProdCLM.symm.continuous) (image_subset_iff.2 hCS)).mono
-          fun _ ↦ image_subset_iff.1)
-      (fun k ↦ (hu k).contMDiffOn) (fun k ↦ (hsol k).1) (fun k ↦ (hsol k).2.1)
-      fun k ↦ (hsol k).2.2
+      hJ't hJ'c hL hU hUS hUC (fun k ↦ (hu k).contMDiffOn) hsfl hsint hsE
   obtain ⟨hconc', hbd'⟩ :=
     concentration_and_bound_cappedComparison hω h₀ hR2 hR hfl hint hφ hconc hbd
   exact ⟨φ, Z, v, hφ, hZS, hZC, hconc', hbd', hvC1, hlim, hpt, hdconv,

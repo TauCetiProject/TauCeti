@@ -373,11 +373,9 @@ theorem Compatible.contDiffOn_almostComplexInChartAt_pairOfPantsAlmostComplex
     fun q (hq : q ∈ (thricePuncturedSphereReal ×ˢ (extChartAt I α).target) ∩
       (equivRealProdCLM.symm ⁻¹' interior (truncation T)) ×ˢ univ) ↦
         ⟨mem_univ _, hq.1.2⟩).congr fun q hq ↦ ContinuousLinearMap.ext fun w ↦ ?_
-  have hqT := interior_subset hq.2.1
   rw [almostComplexInChartAt_apply, almostComplexInChartAt_apply, hJ' q.1 hq.1.1,
-    ← h₀.cappedAlmostComplex_eq_pairOfPantsAlmostComplex J hJ le_rfl
-      (w := ⟨equivRealProdCLM.symm q.1, hq.1.1⟩) fun r ↦ ((mem_truncation.1 hqT).2.2 r).trans
-        (by linarith)]
+    h₀.pairOfPantsAlmostComplex_eq_cappedAlmostComplex_of_mem_truncation J hJ
+      (w := ⟨equivRealProdCLM.symm q.1, hq.1.1⟩) (interior_subset hq.2.1)]
 
 end TauCeti.SmoothTwoForm
 
