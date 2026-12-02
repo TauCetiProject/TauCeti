@@ -46,11 +46,12 @@ open scoped ContDiff Distributions
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
 /-- A smooth bounded multiplier sends a test vector field to the specified open region,
-with a controlled norm and the divergence product rule. -/
+with pointwise value `χ x • φ x`, a controlled norm and the divergence product rule. -/
 theorem exists_divergence_smul_eq {W U : Opens E} (φ : 𝓓(W, E))
     (hφ : ∀ x, ‖φ x‖ ≤ 1) {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ)
     {c : ℝ} (hχc : ∀ x, |χ x| ≤ c) (hU : tsupport χ ∩ W ⊆ U) :
-    ∃ (ψ : 𝓓(U, E)) (η : 𝓓(U, ℝ)), (∀ x, ‖ψ x‖ ≤ c) ∧
+    ∃ (ψ : 𝓓(U, E)) (η : 𝓓(U, ℝ)), (∀ x, ψ x = χ x • φ x) ∧
+      (∀ x, ‖ψ x‖ ≤ c) ∧
       (∀ x, η x = fderiv ℝ χ x (φ x)) ∧
       ∀ x, divergenceCLM ψ x = χ x * divergenceCLM φ x + η x := by
   obtain ⟨ψ, hψ⟩ := TestFunction.exists_coe_eq_clm_apply_of_tsupport_inter_subset
@@ -62,7 +63,7 @@ theorem exists_divergence_smul_eq {W U : Opens E} (φ : 𝓓(W, E))
   have hψ' : (ψ : E → E) = fun x ↦ χ x • φ x := by
     funext x
     simp [hψ]
-  refine ⟨ψ, η, ?_, fun x ↦ congrFun hη x, fun x ↦ ?_⟩
+  refine ⟨ψ, η, fun x ↦ congrFun hψ' x, ?_, fun x ↦ congrFun hη x, fun x ↦ ?_⟩
   · intro x
     rw [hψ', norm_smul, Real.norm_eq_abs]
     exact (mul_le_of_le_one_right (abs_nonneg _) (hφ x)).trans (hχc x)
@@ -93,7 +94,7 @@ theorem totalVariationOn_mul_le {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) {c 
     totalVariationOn μ Ω' (χ * u) ≤
       ENNReal.ofReal c * totalVariationOn μ Ω u + ∫⁻ x in Ω', ‖fderiv ℝ χ x‖ₑ * ‖u x‖ₑ ∂μ := by
   refine totalVariationOn_le_iff.mpr fun φ hφ => ?_
-  obtain ⟨χφ, a, hχφ, ha, hdiv⟩ := φ.exists_divergence_smul_eq hφ hχ hχc hΩ'
+  obtain ⟨χφ, a, _, hχφ, ha, hdiv⟩ := φ.exists_divergence_smul_eq hφ hχ hχc hΩ'
   have hint (ψ : 𝓓(Ω, ℝ)) : Integrable (fun x => ψ x * u x) μ := by
     simpa using ψ.integrable_smul hu
   have hsplit : ∫ x, divergenceCLM φ x * (χ * u) x ∂μ =

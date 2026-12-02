@@ -47,9 +47,9 @@ theorem totalVariationOn_splice_le {a b χ : E → ℝ} {W Wi Wo : Opens E}
       totalVariationOn μ Wi b + totalVariationOn μ Wo a +
         ∫⁻ x in W, ‖fderiv ℝ χ x‖ₑ * ‖b x - a x‖ₑ ∂μ := by
   refine totalVariationOn_le_iff.2 fun φ hφ ↦ ?_
-  obtain ⟨ψi, ηi, hψi, hηi, hdivi⟩ := φ.exists_divergence_smul_eq hφ hχ
+  obtain ⟨ψi, ηi, _, hψi, hηi, hdivi⟩ := φ.exists_divergence_smul_eq hφ hχ
     (fun x ↦ by rw [abs_of_nonneg (hχ₀ x)]; exact hχ₁ x) hWi
-  obtain ⟨ψo, ηo, hψo, hηo, hdivo⟩ := φ.exists_divergence_smul_eq hφ
+  obtain ⟨ψo, ηo, _, hψo, hηo, hdivo⟩ := φ.exists_divergence_smul_eq hφ
     (contDiff_const.sub hχ) (fun x ↦ by
       rw [abs_of_nonneg (sub_nonneg.mpr (hχ₁ x))]
       exact sub_le_self _ (hχ₀ x)) hWo
@@ -164,7 +164,7 @@ theorem exists_perimeter_splice_le {A B : Set E} {χ : E → ℝ} {Wi Wo : Opens
   have hvar := totalVariationOn_splice_le hχ hχ₀ hχ₁ hWi hWo
     (locallyIntegrableOn_indicator_const (μ := μ) (t := A) hA.nullMeasurableSet (1 : ℝ))
     (locallyIntegrableOn_indicator_const (μ := μ) (t := B) hB.nullMeasurableSet (1 : ℝ))
-  rw [← setLIntegral_enorm_sub_indicator_mul_eq hA hB (fun x ↦ ‖fderiv ℝ χ x‖ₑ)]
+  rw [← setLIntegral_mul_enorm_indicator_sub_indicator hA hB (fun x ↦ ‖fderiv ℝ χ x‖ₑ)]
   simpa only [perimeter_def, Pi.one_def] using hvar
 
 end TauCeti
