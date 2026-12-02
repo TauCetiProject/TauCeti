@@ -27,8 +27,8 @@ summands have the form `(g i x).toReal` for almost everywhere finite `ℝ≥0∞
   `∫⁻ x, ENNReal.ofReal (∑ i ∈ s, c i * (f i x).toReal) ∂μ` for almost everywhere finite
   `f i : α → ℝ≥0∞`.
 * `TauCeti.lintegral_mul_add_mul` and `TauCeti.lintegral_mul_add_mul_finsetSum`: linear expansion
-  of `∫⁻ x, c₁ * (f x + c₂ * g x) ∂μ` and `∫⁻ x, c₁ * (f x + c₂ * ∑ i ∈ s, g i x) ∂μ` for finite
-  `c₁, c₂ : ℝ≥0∞`.
+  of `∫⁻ x, c₁ * (f x + c₂ * g x) ∂μ` for finite `c₁, c₂ : ℝ≥0∞`, and of
+  `∫⁻ x, c₁ * (f x + c₂ * ∑ i ∈ s, g i x) ∂μ` for arbitrary `c₁, c₂ : ℝ≥0∞`.
 -/
 
 public section
@@ -85,13 +85,16 @@ theorem lintegral_mul_add_mul {c₁ c₂ : ℝ≥0∞} (hc₁ : c₁ ≠ ∞) (h
     ∫⁻ x, c₁ * (f x + c₂ * g x) ∂μ = c₁ * ((∫⁻ x, f x ∂μ) + c₂ * ∫⁻ x, g x ∂μ) := by
   rw [lintegral_const_mul' _ _ hc₁, lintegral_add_left' hf, lintegral_const_mul' _ _ hc₂]
 
-/-- Linear expansion of `∫⁻ x, c₁ * (f x + c₂ * ∑ i ∈ s, g i x) ∂μ` for finite `c₁, c₂ : ℝ≥0∞`,
-almost everywhere measurable `f`, and almost everywhere measurable `g i`. -/
-theorem lintegral_mul_add_mul_finsetSum {c₁ c₂ : ℝ≥0∞} (hc₁ : c₁ ≠ ∞) (hc₂ : c₂ ≠ ∞)
+/-- Linear expansion of `∫⁻ x, c₁ * (f x + c₂ * ∑ i ∈ s, g i x) ∂μ` for arbitrary
+`c₁, c₂ : ℝ≥0∞`, almost everywhere measurable `f`, and almost everywhere measurable `g i`. -/
+theorem lintegral_mul_add_mul_finsetSum {c₁ c₂ : ℝ≥0∞}
     {f : α → ℝ≥0∞} {g : ι → α → ℝ≥0∞} (hf : AEMeasurable f μ)
     (hg : ∀ i ∈ s, AEMeasurable (g i) μ) :
     ∫⁻ x, c₁ * (f x + c₂ * ∑ i ∈ s, g i x) ∂μ =
       c₁ * ((∫⁻ x, f x ∂μ) + c₂ * ∑ i ∈ s, ∫⁻ x, g i x ∂μ) := by
-  rw [lintegral_mul_add_mul hc₁ hc₂ hf, lintegral_finsetSum' s hg]
+  have hsum : AEMeasurable (fun x ↦ ∑ i ∈ s, g i x) μ := Finset.aemeasurable_fun_sum s hg
+  have hadd : AEMeasurable (fun x ↦ f x + c₂ * ∑ i ∈ s, g i x) μ := hf.add (hsum.const_mul c₂)
+  rw [lintegral_const_mul'' c₁ hadd, lintegral_add_left' hf,
+    lintegral_const_mul'' c₂ hsum, lintegral_finsetSum' s hg]
 
 end TauCeti

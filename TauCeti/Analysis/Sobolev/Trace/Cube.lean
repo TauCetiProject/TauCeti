@@ -123,11 +123,11 @@ private theorem lmarginal_eNorm_sq_step {L D : Type*} [Fintype L] [DecidableEq D
             ENNReal.ofReal (ε ^ 2 * Fintype.card L * Λ ^ 2) *
               ∑ l : L, (∫⋯∫⁻_s, (fun z ↦ ∫⁻ t, normSq (l :: i) (update z d t) ∂μ d) ∂μ) x) := by
         simp only [lmarginal]
-        rw [← lintegral_mul_add_mul_finsetSum ofReal_ne_top ofReal_ne_top (hslice i).aemeasurable
+        rw [← lintegral_mul_add_mul_finsetSum (hslice i).aemeasurable
           (fun l _ ↦ (hslice (l :: i)).aemeasurable), hpi]
         refine setLIntegral_mono' (MeasurableSet.univ_pi fun _ ↦ measurableSet_Icc) fun y hy ↦ ?_
         refine (hstep y fun j ↦ hy j (mem_univ j)).trans_eq ?_
-        exact lintegral_mul_add_mul_finsetSum ofReal_ne_top ofReal_ne_top
+        exact lintegral_mul_add_mul_finsetSum
           ((hmeas i).comp (measurable_update _)).aemeasurable
           (fun l _ ↦ ((hmeas (l :: i)).comp (measurable_update _)).aemeasurable)
     _ ≤ ENNReal.ofReal (2 / ε) *
@@ -202,19 +202,12 @@ private theorem lintegral_eNorm_sq_le_lmarginal_ofReal_pow_mul {Ω E L D : Type*
       simpa only [normSq, hupd, add_sub_cancel_left] using h
     refine htrace.trans (setLIntegral_mono' measurableSet_Icc fun r _ ↦
       mul_le_mul_right (add_le_add_right ?_ _) _)
-    have hcs := lintegral_ofReal_finsetSum_mul_norm_sq_le (μ := σ) (s := Finset.univ)
-      (h := fun l ω ↦ f (l :: i) (update z d r) ω) (fun l _ ↦ by
-        have : Measurable fun ω : Ω ↦ f (l :: i) (update z d r) ω :=
-          (hslice_meas (l :: i)).comp (measurable_prodMk_left (x := r))
-        exact (by fun_prop :
-          Measurable fun ω : Ω ↦ ‖f (l :: i) (update z d r) ω‖ₑ ^ 2).aemeasurable) Λ
-    calc ENNReal.ofReal (ε ^ 2) *
-          ∫⁻ ω, ENNReal.ofReal ((∑ l : L, Λ * ‖f (l :: i) (update z d r) ω‖) ^ 2) ∂σ
-      _ ≤ ENNReal.ofReal (ε ^ 2) *
-          (ENNReal.ofReal (Fintype.card L * Λ ^ 2) *
-            ∑ l : L, ∫⁻ ω, ‖f (l :: i) (update z d r) ω‖ₑ ^ 2 ∂σ) := by
-          gcongr; simpa only [Finset.card_univ] using hcs
-      _ = _ := by rw [← mul_assoc, ← ofReal_mul (sq_nonneg ε), mul_assoc]
+    rw [mul_assoc (ε ^ 2), ofReal_mul (sq_nonneg ε), mul_assoc]
+    gcongr
+    simpa only [Finset.card_univ] using lintegral_ofReal_finsetSum_mul_norm_sq_le (μ := σ)
+      (s := Finset.univ) (h := fun l ω ↦ f (l :: i) (update z d r) ω) (fun l _ ↦
+        ((continuous_eNorm.measurable.comp ((hslice_meas (l :: i)).comp
+          measurable_prodMk_left)).pow_const 2).aemeasurable) Λ
 
 /-- **Pointwise `L²` Sobolev inequality on a cube.** Let `D` and `L` be finite types, `σ` an
 `SFinite` measure on `Ω`, and `E` a real seminormed space with `[OpensMeasurableSpace E]`. For
