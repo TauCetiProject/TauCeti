@@ -16,6 +16,8 @@ Removing the archimedean factor from the Riemann zeta record gives Mathlib's
 `riemannZeta` at every point. In particular the removable extension has value
 `-1 / 2` at zero, rather than the zero of the raw product. At one the pole is
 not removable and the chosen total representative is retained.
+Removing the gamma factor subtracts its meromorphic order from that of the completion, as
+stated in `TauCeti.LFunctions.meromorphicOrderAt_riemannZeta_eq_sub`.
 -/
 
 public section
@@ -51,6 +53,15 @@ theorem riemannZetaData_continuedL : riemannZetaData.continuedL = riemannZeta :=
     rw [uncompletedProduct_riemannZetaData, riemannZeta_def_of_ne_zero one_ne_zero]
   · exact AnalyticLFunctionData.continuedL_eq_of_eventuallyEq
       (analyticOn_riemannZeta s hs).continuousAt heq
+
+/-- At any point, the meromorphic order of zeta is the order of the completed zeta function
+minus the order of `Gammaℝ`. -/
+theorem meromorphicOrderAt_riemannZeta_eq_sub (s : ℂ) :
+    meromorphicOrderAt riemannZeta s =
+      meromorphicOrderAt completedRiemannZeta s - meromorphicOrderAt Gammaℝ s := by
+  rw [← riemannZetaData_continuedL, riemannZetaData.meromorphicOrderAt_continuedL
+    riemannZetaData_hasMeromorphicContinuation.meromorphic, riemannZetaData_completed,
+    funext riemannZetaData_gammaFactor]
 
 -- The cancelled pole at zero is filled with the genuine value of zeta, not zero.
 example : riemannZetaData.continuedL 0 = -1 / 2 := by

@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Smooth.Jacobian
 public import Mathlib.RingTheory.Smooth.StandardSmoothCotangent
 public import Mathlib.RingTheory.Smooth.Locus
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # Smooth coordinate charts of the nodal equation
@@ -29,9 +30,9 @@ public section
 
 noncomputable section
 
-namespace TauCeti
-
 open MvPolynomial Algebra
+
+namespace TauCeti
 
 /-- The coordinate algebra of the equation `xy = a` over `R`. -/
 def NodeAlgebra (R : Type*) [CommRing R] (a : R) :=
@@ -302,7 +303,7 @@ lemma adjoin_range_coord : Algebra.adjoin R (Set.range (coord a)) = ⊤ := by
   have h : Set.range (coord a) = mk a '' Set.range X := by
     rw [← Set.range_comp]
     exact congrArg Set.range (funext fun i ↦ (mk_X a i).symm)
-  rw [h, ← AlgHom.map_adjoin, MvPolynomial.adjoin_range_X, Algebra.map_top, AlgHom.range_eq_top]
+  rw [h, Algebra.adjoin_image_eq_range _ MvPolynomial.adjoin_range_X, AlgHom.range_eq_top]
   exact mk_surjective a
 
 /-- The presentation of `R[x, y] ⧸ (xy - a)` by its two coordinates and the single relation

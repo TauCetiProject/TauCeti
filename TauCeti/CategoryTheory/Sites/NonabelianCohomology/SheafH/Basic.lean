@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.Basic
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Map
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
+import TauCeti.Algebra.Homology.ShortComplex.Injective
 
 /-!
 # Torsor classes of an abelian sheaf and sheaf cohomology
@@ -278,10 +279,10 @@ theorem equivSheafH_map {F G : Sheaf J AddCommGrpCat.{w}} (f : F ⟶ G)
     (x : NonabelianH1 ((abelianSheafToGrpSheaf J).obj F)) :
     equivSheafH G (map ((abelianSheafToGrpSheaf J).map f) x) =
       H.map f 1 (equivSheafH F x) := by
-  let φ := TauCeti.injectiveCokernelSequenceMap f
-  have hφ : φ.τ₁ = f := TauCeti.injectiveCokernelSequenceMap_τ₁ f
   have hF := TauCeti.injectiveCokernelSequence_shortExact F
   have hG := TauCeti.injectiveCokernelSequence_shortExact G
+  let φ := hF.homOfInjective (T := TauCeti.injectiveCokernelSequence G) f
+  have hφ : φ.τ₁ = f := hF.homOfInjective_τ₁ (T := TauCeti.injectiveCokernelSequence G) f
   -- Every torsor is a torsor of lifts for the chosen injective embedding. Extend `f` to a
   -- morphism of these short exact sequences and compare their connecting maps.
   obtain ⟨q, rfl⟩ := surjective_connecting hF x

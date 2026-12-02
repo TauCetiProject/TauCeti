@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.Monomial
+import Mathlib.Algebra.BigOperators.Group.Finset.Interval
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Algebra.BigOperators.Finset.Fiber
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.Normed.Group.AddCircle
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.SineRatio
 
 /-!
 # The normalized Fejér kernel on the circle
@@ -18,6 +21,13 @@ The Fejér kernel of order `N` on `AddCircle T` is the squared norm of the sum o
 `N` Fourier monomials, divided by `N`. It is nonnegative and has integral one for normalized
 Haar measure when `N > 0`. Its Fourier coefficients are the triangular weights
 `(N - |k|) / N`, truncated to zero outside `|k| < N`.
+
+For finite samples, `half_natCast_le_fejerKernel_of_mul_norm_le` bounds the kernel below near
+zero using a minimal representative and `Real.sqrt_two_div_two_mul_abs_mul_abs_sin_le`.
+The lemma `Finset.sum_fejerKernel_le_card_add` bounds its sum by the zero mode and the norms
+of the positive modes of Mathlib's Fourier monomials.
+Together these estimates give `Finset.card_filter_norm_lt_le_sum_norm_fourier`, which bounds
+the number of sample points near zero on the unit circle.
 
 The normalization uses `AddCircle.haarAddCircle`, of total mass one, and the Fourier
 monomials of Mathlib. This is the positive kernel underlying Cesàro means of Fourier sums.
@@ -189,6 +199,129 @@ theorem sum_Icc_max_sub_abs_mul_fourier {M K : ℕ} (hMK : M ≤ K) (x : AddCirc
     · rw [Nat.sub_eq_zero_of_le (le_of_not_ge hn), Nat.cast_zero,
         max_eq_left (sub_nonpos.mpr (Nat.cast_le.mpr (le_of_not_ge hn)))]
   exact_mod_cast hcast.symm
+
+/-- For positive order `N`, the Fejér kernel is at least half its peak within distance
+`|T| / (4 * N)` of zero on `AddCircle T`. At order zero both sides vanish. -/
+theorem half_natCast_le_fejerKernel_of_mul_norm_le {N : ℕ} {x : AddCircle T}
+    (hx : (N : ℝ) * ‖x‖ ≤ |T| / 4) : (N : ℝ) / 2 ≤ fejerKernel N x := by
+  rcases Nat.eq_zero_or_pos N with rfl | hN
+  · simp
+  have hN' : 0 < (N : ℝ) := Nat.cast_pos'.mpr hN
+  obtain ⟨t, ht, hnorm⟩ := x.exists_coe_eq_and_abs_eq_norm
+  by_cases ht0 : t = 0
+  · rw [← ht, ht0, AddCircle.coe_zero, fejerKernel_apply_zero]
+    linarith
+  have hsmall : (N : ℝ) * |t| ≤ |T| / 4 := by simpa only [hnorm] using hx
+  have hT : 0 < |T| := by
+    have hpos := mul_pos hN' (abs_pos.mpr ht0)
+    linarith
+  let u := Real.pi * t / T
+  have hangle : (N : ℝ) * |u| ≤ Real.pi / 4 := by
+    -- Clear the period denominator to use the radius bound on the real representative.
+    dsimp only [u]
+    rw [abs_div, abs_mul, abs_of_pos Real.pi_pos, ← mul_div_assoc, div_le_iff₀ hT, mul_left_comm]
+    linarith [mul_le_mul_of_nonneg_left hsmall Real.pi_pos.le]
+  have hu : |u| ≤ Real.pi / 4 :=
+    (le_mul_of_one_le_left (abs_nonneg _) (by exact_mod_cast hN : (1 : ℝ) ≤ N)).trans hangle
+  have hsin : 0 < |Real.sin u| := by
+    rw [Real.abs_sin_eq_sin_abs_of_abs_le_pi (by linarith [Real.pi_pos])]
+    apply Real.sin_pos_of_pos_of_lt_pi
+    · exact abs_pos.mpr (div_ne_zero (mul_ne_zero Real.pi_pos.ne' ht0) (abs_pos.mp hT))
+    · linarith [Real.pi_pos]
+  have hratio : Real.sqrt 2 / 2 * (N : ℝ) ≤ |Real.sin ((N : ℝ) * u) / Real.sin u| := by
+    rw [abs_div, le_div_iff₀ hsin]
+    have h : |(N : ℝ) * u| ≤ Real.pi / 4 := by rwa [abs_mul, Nat.abs_cast]
+    simpa only [Nat.abs_cast] using Real.sqrt_two_div_two_mul_abs_mul_abs_sin_le h
+  have hsq := pow_le_pow_left₀ (by positivity : 0 ≤ Real.sqrt 2 / 2 * (N : ℝ)) hratio 2
+  rw [mul_pow, div_pow, Real.sq_sqrt (by positivity : (0 : ℝ) ≤ 2), sq_abs] at hsq
+  have hnum : Real.pi * (N : ℝ) * t / T = (N : ℝ) * u := by
+    dsimp only [u]
+    ring
+  rw [← ht, ← mul_le_mul_iff_of_pos_left hN',
+    natCast_mul_fejerKernel_coe N (abs_pos.mp hsin), hnum]
+  linarith
+
+/-- The sum of the Fejér kernel over a finite sample is bounded by its zero-frequency mass
+plus twice the sum of the norms of its positive-frequency exponential sums. -/
+theorem _root_.Finset.sum_fejerKernel_le_card_add {ι : Type*} (s : Finset ι)
+    (x : ι → AddCircle T) (N : ℕ) :
+    ∑ i ∈ s, fejerKernel N (x i) ≤
+      (s.card : ℝ) + 2 * ∑ k ∈ Finset.Icc (1 : ℤ) N, ‖∑ i ∈ s, fourier k (x i)‖ := by
+  rcases Nat.eq_zero_or_pos N with rfl | hN
+  · simp
+  let F : ℤ → ℂ := fun k ↦ ∑ i ∈ s, fourier k (x i)
+  let w : ℤ → ℝ := fun k ↦ max 0 ((N : ℝ) - |(k : ℝ)|)
+  let J := Finset.Icc (-(N : ℤ)) N
+  have hN' : 0 < (N : ℝ) := Nat.cast_pos'.mpr hN
+  have hexp : (∑ k ∈ J, (w k : ℂ) * F k) = ((N : ℝ) * ∑ i ∈ s, fejerKernel N (x i) : ℝ) := by
+    push_cast
+    simp only [F, Finset.mul_sum]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ ↦ sum_Icc_max_sub_abs_mul_fourier le_rfl (x i)
+  have htriangle : (N : ℝ) * ∑ i ∈ s, fejerKernel N (x i) ≤ (N : ℝ) * ∑ k ∈ J, ‖F k‖ := by
+    calc
+      _ = ‖∑ k ∈ J, (w k : ℂ) * F k‖ := by
+        rw [hexp, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg]
+        exact mul_nonneg hN'.le (Finset.sum_nonneg fun i _ ↦ fejerKernel_nonneg N (x i))
+      _ ≤ _ := by
+        rw [Finset.mul_sum]
+        refine norm_sum_le_of_le J fun k _ ↦ ?_
+        have hw0 : 0 ≤ w k := le_max_left _ _
+        have hwN : w k ≤ N := max_le hN'.le (sub_le_self _ (abs_nonneg _))
+        rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hw0]
+        gcongr
+  have heven : Function.Even (fun k ↦ ‖F k‖) := by
+    intro k
+    simp only [F, fourier_neg, ← map_sum, Complex.norm_conj]
+  have hzero : ‖F 0‖ = (s.card : ℝ) := by
+    simp only [F, fourier_zero, Finset.sum_const, nsmul_eq_mul, mul_one, Complex.norm_natCast]
+  have hsplit : ∑ k ∈ J, ‖F k‖ = (s.card : ℝ) + 2 * ∑ k ∈ Finset.Icc (1 : ℤ) N, ‖F k‖ := by
+    have hpos : ∑ k ∈ Finset.Icc (1 : ℤ) N, ‖F k‖ =
+        ∑ k ∈ Finset.range N, ‖F (1 + (k : ℤ))‖ := by
+      rw [← Finset.Ico_add_one_right_eq_Icc, add_comm (N : ℤ),
+        Finset.sum_Ico_int_add_eq_sum_range]
+    rw [hpos, Finset.sum_Icc_of_even_eq_range heven, Finset.sum_range_succ', two_nsmul]
+    simp only [Nat.cast_zero, Nat.cast_succ, add_comm (1 : ℤ), hzero]
+    ring
+  rw [← hsplit]
+  exact (mul_le_mul_iff_of_pos_left hN').mp htriangle
+
+/-- For a finite sample on the unit circle, the number of points at distance less than `δ`
+from zero is bounded by `2 / H` times the sample size plus `4 / H` times the sum of the
+norms of the Fourier modes from `1` to `H`, provided `H > 0` and `(H - 1) * δ ≤ 1 / 8`. -/
+theorem _root_.Finset.card_filter_norm_lt_le_sum_norm_fourier {ι : Type*} (s : Finset ι)
+    (x : ι → UnitAddCircle) (δ : ℝ) {H : ℕ} (hH : 0 < H)
+    (hδ : ((H : ℝ) - 1) * δ ≤ 1 / 8) :
+    ((s.filter fun i ↦ ‖x i‖ < δ).card : ℝ) ≤
+      2 / (H : ℝ) * s.card + 4 / (H : ℝ) *
+        ∑ k ∈ Finset.Icc (1 : ℤ) H, ‖∑ i ∈ s, fourier k (x i)‖ := by
+  have hH' : 0 < (H : ℝ) := Nat.cast_pos'.mpr hH
+  have hkernel (i : ι) (hi : ‖x i‖ < δ) : (H : ℝ) / 2 ≤ fejerKernel H (x i) := by
+    by_cases hOne : H = 1
+    · subst H
+      norm_num only [Nat.cast_one, fejerKernel_one, Pi.one_apply, one_div,
+        inv_le_one₀, one_le_two]
+    have hTwo : (2 : ℝ) ≤ H := by
+      norm_cast
+      omega
+    apply half_natCast_le_fejerKernel_of_mul_norm_le
+    have hδ₀ : 0 ≤ δ := (norm_nonneg _).trans hi.le
+    rw [abs_one]
+    calc
+      _ ≤ (H : ℝ) * δ := by gcongr
+      _ ≤ (2 * ((H : ℝ) - 1)) * δ :=
+        mul_le_mul_of_nonneg_right (by linarith) hδ₀
+      _ ≤ _ := by linarith
+  have hcount : ((s.filter fun i ↦ ‖x i‖ < δ).card : ℝ) * ((H : ℝ) / 2) ≤
+      ∑ i ∈ s, fejerKernel H (x i) := by
+    rw [← nsmul_eq_mul]
+    exact (Finset.card_nsmul_le_sum _ _ _ fun i hi ↦ hkernel i (Finset.mem_filter.mp hi).2).trans
+      (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun i _ _ ↦
+        fejerKernel_nonneg H (x i))
+  have hbound := hcount.trans (s.sum_fejerKernel_le_card_add x H)
+  apply (mul_le_mul_iff_of_pos_right hH').mp
+  field_simp
+  linarith
 
 variable [Fact (0 < T)]
 

@@ -27,9 +27,10 @@ preserves and reflects regular values (`Manifold.IsSubmersion.isRegularValue_com
 For maps between finite-dimensional real or complex manifolds with boundaryless source, a split
 differential and smoothness on a neighbourhood give Mathlib's submersion normal form. The complement
 can be chosen uniformly as `Fin (dim E - dim F) → 𝕜`, even when the source is empty. Consequently
-a smooth map is a submersion exactly when its differentials split, and a smooth map whose composite
-with a smooth surjection is a submersion is itself one; in particular, a submersion precomposed with
-a diffeomorphism is a submersion. No separation or countability
+a smooth map is a submersion exactly when its differentials split, a composite of submersions is a
+submersion (`Manifold.IsSubmersion.comp`), and a smooth map whose composite with a smooth surjection
+is a submersion is itself one; in particular, a submersion precomposed with a diffeomorphism is a
+submersion. No separation or countability
 hypothesis on either manifold is needed. These comparisons allow constructions using submersion
 charts to be applied to maps specified by their differentials. In particular, a map between
 finite-dimensional normed spaces that is `C¹` with surjective Fréchet derivative at a point has the
@@ -361,6 +362,20 @@ theorem _root_.Manifold.IsSubmersion.comp_diffeomorph {E' H' M' : Type*} [Normed
     (hn : 1 ≤ n) : IsSubmersion I J n (q ∘ φ) :=
   IsSubmersion.of_comp (π := φ.symm) (by simpa only [comp_def, φ.apply_symm_apply] using hq)
     φ.symm.contMDiff φ.symm.surjective (hq.contMDiff.comp φ.contMDiff) hn
+
+omit [FiniteDimensional 𝕜 F] [IsManifold J n N] in
+/-- A composite of `C^n` submersions (`1 ≤ n`) is a submersion: each differential of the composite
+is the composite of two split-surjective differentials. The source and final target are
+finite-dimensional and the source is boundaryless; the intermediate model may be any space. -/
+theorem _root_.Manifold.IsSubmersion.comp {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] [FiniteDimensional 𝕜 E'] [TopologicalSpace H']
+    {J' : ModelWithCorners 𝕜 E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
+    [IsManifold J' n M'] {g : N → M'} (hg : IsSubmersion J J' n g) (hf : IsSubmersion I J n f)
+    (hn : 1 ≤ n) : IsSubmersion I J' n (g ∘ f) := by
+  have hn0 : n ≠ 0 := ne_of_gt (zero_lt_one.trans_le hn)
+  exact (submersion_iff_split_mfderiv (hg.contMDiff.comp hf.contMDiff) hn).2 fun x ↦
+    (isDiffSubmersionAt_iff.2 (hg.hasRightInverse_mfderiv hn0 (f x))).comp
+      (isDiffSubmersionAt_iff.2 (hf.hasRightInverse_mfderiv hn0 x))
 
 end NormalForm
 

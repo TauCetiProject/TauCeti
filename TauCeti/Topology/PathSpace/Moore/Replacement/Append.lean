@@ -229,4 +229,10 @@ theorem appendFromMap_apply (q : Fiber p b × MoorePathFrom B b) :
     appendFromMap p b q = q.1.appendFrom q.2 :=
   (rfl)
 
+/-- **Appending a path from `b` is balanced over the loops at `b`**, as a map on the product:
+acting by a loop `ω` on the point of the fibre or in front of the path gives the same point. -/
+theorem appendFromMap_op_smul (ω : MooreLoopSpace B b) (x : Fiber p b) (δ : MoorePathFrom B b) :
+    appendFromMap p b (op ω • x, δ) = appendFromMap p b (x, ω • δ) := by
+  rw [appendFromMap_apply, appendFromMap_apply, op_smul_eq_act, act_appendFrom]
+
 end TauCeti.MooreReplacement.Fiber

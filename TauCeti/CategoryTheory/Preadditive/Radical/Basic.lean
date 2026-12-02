@@ -208,6 +208,15 @@ theorem mem_jacobsonRadical_iff_isIso_id_sub_comp_left {X Y : C} {f : X ⟶ Y} :
   ⟨fun hf g => (isIso_id_sub_comp_comm f g).1 (hf g),
     fun hf g => (isIso_id_sub_comp_comm f g).2 (hf g)⟩
 
+/-- A morphism in the opposite category lies in the radical exactly when its unop does. -/
+@[simp]
+theorem mem_jacobsonRadical_iff_unop {X Y : Cᵒᵖ} {f : X ⟶ Y} :
+    f ∈ jacobsonRadical X Y ↔ f.unop ∈ jacobsonRadical Y.unop X.unop := by
+  rw [mem_jacobsonRadical_iff_isIso_id_sub_comp_left,
+    mem_jacobsonRadical_iff_isIso_id_sub_comp_right]
+  exact (opEquiv Y X).forall_congr fun g ↦ by
+    simp only [opEquiv_apply, ← isIso_unop_iff, unop_sub, unop_id, unop_comp]
+
 /-! ### The radical is a two-sided ideal -/
 
 /-- **Precomposing a radical morphism keeps it radical.** -/
@@ -380,6 +389,18 @@ theorem mem_jacobsonRadical_iff_not_isIso {f : X ⟶ Y} :
     have : IsSplitEpi f := by
       simpa only [mem_jacobsonRadical_iff_not_isSplitEpi, not_not] using hrad
     exact hf (isIso_of_mono_of_isSplitEpi f)
+
+omit [IsLocalRing (End Y)] in
+/-- A split epimorphism from an object with a local endomorphism ring to a nonzero object is an
+isomorphism. -/
+theorem _root_.CategoryTheory.IsSplitEpi.isIso_of_isLocalRing_end [Nontrivial (End Y)]
+    {f : X ⟶ Y} (hf : IsSplitEpi f) : IsIso f := by
+  have : IsSplitMono f := by
+    by_contra hs
+    have hY := isZero_of_isSplitEpi_of_mem_jacobsonRadical
+      (mem_jacobsonRadical_iff_not_isSplitMono.mpr hs)
+    exact one_ne_zero (α := End Y) (End.ext ((Limits.IsZero.iff_id_eq_zero Y).mp hY))
+  exact isIso_of_mono_of_isSplitEpi f
 
 /-- **All morphisms between non-isomorphic objects with local endomorphism rings are radical.** -/
 theorem jacobsonRadical_eq_top (h : IsEmpty (X ≅ Y)) : jacobsonRadical X Y = ⊤ := by

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Character
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.OfSquarefree
+public import TauCeti.NumberTheory.LegendreSymbol.DiscriminantValue
 import Mathlib.Tactic.NormNum.LegendreSymbol
 import TauCeti.Algebra.Group.Even
 import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol
@@ -211,5 +212,21 @@ example (h12 : Int.IsFundamentalDiscr 12) :
   have h := fundamentalDiscriminantChar_natCast_eq_jacobiSym h12 (by decide : Odd 9)
   norm_num at h ⊢
   exact h
+
+/-- **The real discriminant character and the discriminant Dirichlet character.** For a
+fundamental discriminant `D ≠ 1`, the zero-extended real character `discriminantValue D` on the
+natural numbers is the discriminant character of modulus `|D|` at the class of `n`. For `D = 1`
+the two differ at `n = 0`. -/
+theorem discriminantValue_eq_fundamentalDiscriminantChar {D : ℤ} (hD : Int.IsFundamentalDiscr D)
+    (h1 : D ≠ 1) (n : ℕ) :
+    discriminantValue D n = (fundamentalDiscriminantChar D hD (n : ZMod D.natAbs) : ℤ) := by
+  have habs : D.natAbs ≠ 1 := mt hD.natAbs_eq_one_iff.1 h1
+  rw [discriminantValue_eq_kroneckerSym habs, ← fundamentalDiscriminantChar_intCast hD n,
+    Int.cast_natCast]
+
+/-- `χ_1(0) = 0`, whereas the character of modulus one is `1` at the class of `0`: fundamentality
+alone does not give the comparison. -/
+example : discriminantValue 1 0 = 0 ∧ (1 : DirichletCharacter ℤ 1) ((0 : ℕ) : ZMod 1) = 1 :=
+  ⟨discriminantValue_zero 1, MulChar.one_apply (isUnit_of_subsingleton _)⟩
 
 end TauCeti.Multiquadratic

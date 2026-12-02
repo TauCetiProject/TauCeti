@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Transcendental.EFunction.Basic
-import Mathlib.NumberTheory.Chebyshev
 import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.NumberTheory.LcmUpto
 
 /-!
 # Siegel's G-functions
@@ -364,18 +364,10 @@ theorem isGFunction_one_div_natCast : IsGFunction fun n : ℕ ↦ 1 / (n : ℂ) 
     · simp
     · simp only [one_div, Rat.cast_inv, Rat.cast_natCast, abs_inv, Nat.abs_cast]
       exact inv_le_one_of_one_le₀ (by exact_mod_cast hn)
-  · refine ⟨Real.exp (Real.log 4 + 4), Real.exp_pos _, Nat.lcmUpto, fun n ↦ ?_⟩
+  · refine ⟨4, by norm_num, Nat.lcmUpto, fun n ↦ ?_⟩
     refine ⟨Nat.succ_le_of_lt (Nat.lcmUpto_pos n), ?_, fun m hm ↦ ?_⟩
-    · calc (Nat.lcmUpto n : ℝ)
-          = Real.exp (Real.log (Nat.lcmUpto n)) :=
-            (Real.exp_log (Nat.cast_pos.mpr (Nat.lcmUpto_pos n))).symm
-        _ = Real.exp (Chebyshev.psi n) := by rw [Chebyshev.psi_eq_log_lcmUpto]
-        _ ≤ Real.exp ((Real.log 4 + 4) * n) :=
-            Real.exp_le_exp.mpr (Chebyshev.psi_le_const_mul_self (Nat.cast_nonneg n))
-        _ ≤ Real.exp ((Real.log 4 + 4) * (n + 1 : ℕ)) := by
-            gcongr
-            exact_mod_cast Nat.le_succ n
-        _ = Real.exp (Real.log 4 + 4) ^ (n + 1) := by rw [mul_comm, Real.exp_natCast_mul]
+    · exact_mod_cast (Nat.lcmUpto_le_four_pow n).trans
+        (Nat.pow_le_pow_right (by norm_num) n.le_succ)
     · rcases m.eq_zero_or_pos with rfl | hm0
       · simp [isIntegral_zero]
       · have hdvd : m ∣ Nat.lcmUpto n :=

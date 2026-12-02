@@ -100,11 +100,13 @@ theorem exists_eq_sum_filter_decompose_smul {A B M : Type*} [Semiring A] [Semiri
   have hzero : ∑ p ∈ Finset.univ.filter (fun p : G ↦ ¬ p.val.1 ≤ d),
       (decompose ℳ (c p • p.val.2) d : M) = 0 :=
     Finset.sum_eq_zero fun p hp ↦
-      decompose_smul_eq_zero_of_lt ℬ ℳ hgraded (by have := (Finset.mem_filter.mp hp).2; omega)
-        (c p) (hGmem p.val p.property)
+      decompose_map_eq_zero_of_lt ℬ ℳ ((smulAddHom B M).flip p.val.2)
+        (fun i b hb ↦ hgraded i _ b hb _ (hGmem p.val p.property))
+        (by have := (Finset.mem_filter.mp hp).2; omega) (c p)
   rw [hzero, add_zero]
   refine Finset.sum_congr rfl fun p hp ↦ ?_
-  exact decompose_smul_of_le ℬ ℳ hgraded (Finset.mem_filter.mp hp).2 (c p) (hGmem p.val p.property)
+  exact decompose_map_of_le ℬ ℳ ((smulAddHom B M).flip p.val.2)
+    (fun i b hb ↦ hgraded i _ b hb _ (hGmem p.val p.property)) (Finset.mem_filter.mp hp).2 (c p)
 
 /-- **Vanishing in sufficiently negative degrees.** A finitely generated `ℤ`-graded module over an
 `ℕ`-graded semiring vanishes in all degrees below some integer `d₀`. -/

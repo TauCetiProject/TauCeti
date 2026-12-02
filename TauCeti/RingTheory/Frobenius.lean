@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Frobenius
 
+import TauCeti.GroupTheory.GroupAction.Period
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Invariant.Basic
 
@@ -46,6 +47,11 @@ each of them, which again carries hypotheses of its own, such as those of
   elements at `Q` are exactly one coset of the inertia subgroup.
 * `IsArithFrobAt.mem_stabilizer_of_isIntegral` — when `S` is an integral extension of `R` that is a
   domain, a Frobenius element at any ideal `Q` stabilizes `Q`.
+* `IsArithFrobAt.mul_zpow_smul_eq_ite` — for an arithmetic Frobenius `σ` at `Q` and a
+  conjugation `c` whose square fixes `Q`, commuting with `σ` at `Q` suffices for even powers
+  of `c * σ` to return `Q` and odd powers to return `c • Q`, which may equal `Q`. This
+  specializes `MulAction.mul_zpow_smul_eq_ite_of_smul_eq` using Mathlib's
+  `IsArithFrobAt.mem_stabilizer`.
 * `Ideal.mem_stabilizer_of_forall_smul_sub_pow_mem` — an element raising every element to the
   `q`-th power modulo a prime ideal stabilizes it, with no integrality hypothesis.
 * `IsArithFrobAt.of_le` — a Frobenius element at `Q` is one at any larger ideal with the same
@@ -84,6 +90,10 @@ available at every prime.
   (source line 54). The transport argument of `nonempty_frobenius_fiber_equiv_of_isConj` below,
   and the statement of the `frobenius_fiber_card_eq_of_isConj` derived from it, are adapted from
   that declaration; the source states only the `Nat.card` form.
+* The signed Frobenius convention is that of `New.Data.IsMarked.exists_frobeniusCycle` in
+  `grh/src/New/UpperBound/Divisibility/MarkOperator.lean` of
+  [lsernau/grh-lean](https://github.com/lsernau/grh-lean)
+  (revision `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -93,6 +103,18 @@ open nonZeroDivisors
 open scoped Pointwise
 
 namespace IsArithFrobAt
+
+/-- Let `σ` be an arithmetic Frobenius at `Q` and let `c ^ 2` fix `Q`. If `c` and `σ` commute
+at `Q`, the even powers of `c * σ` fix `Q`, and the odd powers send it to `c • Q`, which may
+equal `Q`. -/
+theorem mul_zpow_smul_eq_ite {R S G : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [Group G] [MulSemiringAction G S] [SMulCommClass G R S] {Q : Ideal S} [Q.IsPrime]
+    {σ c : G} (hσ : IsArithFrobAt R σ Q) (hcσ : (σ * c) • Q = (c * σ) • Q)
+    (hc : c ^ 2 • Q = Q) (n : ℤ) :
+    (c * σ) ^ n • Q = if Even n then Q else c • Q := by
+  have hfix : σ • Q = Q := MulAction.mem_stabilizer_iff.mp hσ.mem_stabilizer
+  have hconj : σ • (c • Q) = c • Q := by simpa only [mul_smul, hfix] using hcσ
+  exact MulAction.mul_zpow_smul_eq_ite_of_smul_eq hfix hconj hc n
 
 variable {R S G : Type*} [CommRing R] [CommRing S] [Algebra R S] [Monoid G]
   [MulSemiringAction G S] [SMulCommClass G R S] {Q : Ideal S} {σ : G}

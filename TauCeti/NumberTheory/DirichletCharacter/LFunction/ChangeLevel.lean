@@ -38,7 +38,8 @@ in terms of the number of distinct prime divisors, rather than the size of the n
 The exact identity is Mathlib's `DirichletCharacter.LFunction_changeLevel`,
 by David Loeffler and Michael Stoll. When the levels have the same prime factors,
 `DirichletCharacter.LFunction_changeLevel_eq_of_primeFactors_eq` shows that no correction
-is needed away from the possible pole. The entire and regularized functions agree at every point.
+is needed away from the possible pole. Raising the level leaves both the entire and the
+regularized L-functions unchanged at every point.
 This comparison is used in `New.exists_regularL_eq_of_sq_eq_one` in
 `grh/src/Lib/Analytic/Primes.lean` of https://github.com/lsernau/grh-lean (rev. `72fead1`).
 

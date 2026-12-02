@@ -12,6 +12,7 @@ public import Mathlib.Data.ZMod.QuotientRing
 public import Mathlib.GroupTheory.Index
 public import Mathlib.NumberTheory.Harmonic.Defs
 
+import Mathlib.Data.Nat.Squarefree
 import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.LocalRing
@@ -55,6 +56,8 @@ number `H_{n-1}`; the residue `0` contributes `0⁻¹ = 0`.
 * `ZMod.sum_Ico_mul`: splitting an integer interval into complete residue blocks.
 * `ZMod.sum_ite_dvd_val`: summing over the representatives that are multiples of `n / m`.
 * `ZMod.card_filter_forall_natCast_val`: counting independent conditions on coprime factors.
+* `ZMod.card_filter_range_forall_mem_primeFactors`: counting residue conditions at the primes of
+  a squarefree modulus.
 * `ZMod.natCard_aeval_eq_zero_eq_prod_primeFactors`: the number of roots of an integer polynomial
   modulo `n` is multiplicative over the prime-power factorization of `n`.
 * `ZMod.natCard_aeval_eq_zero_eq_zero_of_dvd`: an integer polynomial with no roots modulo `m` has
@@ -240,6 +243,37 @@ theorem card_filter_forall_natCast_val {ι : Type*} [Fintype ι] (a : ι → ℕ
     ((prodEquivPi a hcop).toEquiv.subtypeEquiv fun x => by simp only [hval]; rfl).trans
       Equiv.subtypePiEquivPi
   simpa only [Fintype.card_subtype, Fintype.card_pi] using Fintype.card_congr e
+
+/-- **Counting local conditions modulo a squarefree number.** For squarefree `d`, the
+representatives `n < d` whose residue modulo every prime `p ∣ d` lies in a prescribed set `Ω p`
+are counted by `∏_{p ∣ d} #(Ω p)`. -/
+theorem card_filter_range_forall_mem_primeFactors {d : ℕ} (hd : Squarefree d)
+    (Ω : (p : ℕ) → Finset (ZMod p)) :
+    #{k ∈ range d | ∀ p ∈ d.primeFactors, (k : ZMod p) ∈ Ω p} = ∏ p ∈ d.primeFactors, #(Ω p) := by
+  classical
+  -- Apply the Chinese remainder count to the primes of `d`, indexed by the subtype.
+  have key : ∀ m, m = ∏ i : d.primeFactors, (i : ℕ) →
+      #{k ∈ range m | ∀ i : d.primeFactors, (k : ZMod i) ∈ Ω i} =
+        ∏ i : d.primeFactors, #(Ω i) := by
+    rintro m rfl
+    have : ∀ i : d.primeFactors, NeZero (i : ℕ) :=
+      fun i ↦ ⟨(Nat.prime_of_mem_primeFactors i.property).ne_zero⟩
+    have : NeZero (∏ i : d.primeFactors, (i : ℕ)) :=
+      ⟨prod_ne_zero_iff.2 fun i _ ↦ NeZero.ne (i : ℕ)⟩
+    have hcop : Pairwise (Nat.Coprime on fun i : d.primeFactors ↦ (i : ℕ)) := fun i j hij ↦
+      (Nat.coprime_primes (Nat.prime_of_mem_primeFactors i.property)
+        (Nat.prime_of_mem_primeFactors j.property)).2 fun h ↦ hij (Subtype.ext h)
+    have h := card_filter_forall_natCast_val (fun i : d.primeFactors ↦ (i : ℕ)) hcop
+      fun i y ↦ y ∈ Ω i
+    simp only [filter_mem_eq_inter, univ_inter] at h
+    rw [← h, card_filter, card_filter]
+    exact (sum_val_eq_sum_range fun k ↦
+      if ∀ i : d.primeFactors, (k : ZMod i) ∈ Ω i then 1 else 0).symm
+  have h := key d ((Nat.prod_primeFactors_of_squarefree hd).symm.trans
+    (prod_coe_sort d.primeFactors fun p ↦ p).symm)
+  rw [prod_coe_sort d.primeFactors fun p ↦ #(Ω p)] at h
+  rw [← h]
+  simp only [Subtype.forall]
 
 /-- **Counting roots prime power by prime power.** For `n ≠ 0`, the number of roots modulo `n` of
 an integer polynomial `P` is the product, over the primes `p ∣ n`, of its numbers of roots modulo

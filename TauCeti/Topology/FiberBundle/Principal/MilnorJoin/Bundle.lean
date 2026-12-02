@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.FiberBundle.Principal.Basic
-public import TauCeti.Topology.FiberBundle.Principal.MilnorJoin.Basic
+public import TauCeti.Topology.FiberBundle.Principal.MilnorJoin.Contractible
 public import TauCeti.Topology.PartitionOfUnity.Shrink
 import Mathlib.Topology.LocalAtTarget
 import TauCeti.Topology.Algebra.GroupAction.Quotient

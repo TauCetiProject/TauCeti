@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LinearMap.End
+public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Span.Defs
 import Mathlib.LinearAlgebra.Span.Basic
@@ -20,6 +21,12 @@ the kernel, and `c` spans a complement of the range. This is the derivative of t
 Lyapunov–Schmidt reduction at a point where the linearization has one-dimensional kernel and
 cokernel.
 
+The same data border `D` to the block map `(h, r) ↦ (D h + r • c, ℓ h)` from `M × R` to `N × R`,
+which is bijective as well. It stabilizes `D` by the line through `c` and reads the solutions of
+`D h + r • c = 0` through the coordinate `ℓ`; for an operator between Banach spaces it is a kernel
+chart of the Fredholm determinant line. Conversely, if the block map of some `T` is bijective and
+`T u = a • c` with `ℓ u = 1` and `a` a unit, then `T` itself is bijective.
+
 ## Main results
 
 * `LinearMap.injective_add_smulRight`: `D + ℓ ⊗ c` is injective when `ker D` is the line through
@@ -27,6 +34,10 @@ cokernel.
 * `LinearMap.surjective_add_smulRight`: `D + ℓ ⊗ c` is onto when `D v = 0`, `range D = ker φ`,
   `ℓ v = 1` and `φ c = 1`.
 * `LinearMap.bijective_add_smulRight`: both together.
+* `LinearMap.bijective_coprod_smulRight_prod`: the block map `(h, r) ↦ (D h + r • c, ℓ h)` is
+  bijective under the same hypotheses.
+* `LinearMap.bijective_of_bijective_coprod_smulRight_prod`: a map whose block map is bijective
+  and which sends a vector `u` with `ℓ u = 1` to a unit multiple of `c` is bijective.
 -/
 
 public section
@@ -71,5 +82,49 @@ theorem bijective_add_smulRight (hker : ker D = R ∙ v) (hrange : range D = ker
   ⟨injective_add_smulRight hker (fun y ↦ mem_ker.1 (hrange ▸ mem_range_self D y)) hℓ hc,
     surjective_add_smulRight (mem_ker.1 (hker ▸ Submodule.mem_span_singleton_self v)) hrange hℓ
       hc⟩
+
+/-- **The block bordering of a map with one-dimensional kernel and cokernel.** If the kernel of
+`D` is the line through `v`, the range of `D` is the kernel of `φ`, `ℓ v = 1` and `φ c = 1`, then
+`(h, r) ↦ (D h + r • c, ℓ h)` is bijective. -/
+theorem bijective_coprod_smulRight_prod (hker : ker D = R ∙ v) (hrange : range D = ker φ)
+    (hℓ : ℓ v = 1) (hc : φ c = 1) :
+    Bijective ((D.coprod ((LinearMap.id : R →ₗ[R] R).smulRight c)).prod (ℓ ∘ₗ fst R M R)) := by
+  have hDv : D v = 0 := mem_ker.1 (hker ▸ Submodule.mem_span_singleton_self v)
+  refine ⟨(injective_iff_map_eq_zero _).2 fun ⟨h, r⟩ hz ↦ ?_, fun ⟨z, b⟩ ↦ ?_⟩
+  · simp only [coe_prod, Function.prod_apply, coprod_apply, smulRight_apply, id_apply, comp_apply,
+      fst_apply, Prod.mk_eq_zero] at hz
+    -- `φ` kills the range of `D`, so `r = 0`; then `h` is a multiple of `v` with `ℓ h = 0`.
+    have hφD : φ (D h) = 0 := mem_ker.1 (hrange ▸ mem_range_self D h)
+    obtain rfl : r = 0 := by simpa [hφD, hc] using congrArg φ hz.1
+    have hh : h ∈ ker D := by simpa using hz.1
+    rw [hker, Submodule.mem_span_singleton] at hh
+    obtain ⟨a, rfl⟩ := hh
+    obtain rfl : a = 0 := by simpa [hℓ] using hz.2
+    simp
+  · -- `z - φ z • c` lies in the kernel of `φ`, the range of `D`.
+    obtain ⟨h₀, hh₀⟩ : z - φ z • c ∈ range D := by
+      rw [hrange, mem_ker]
+      simp [hc]
+    refine ⟨(h₀ + (b - ℓ h₀) • v, φ z), Prod.ext ?_ ?_⟩
+    · simp [hDv, hh₀]
+    · simp [hℓ]
+
+/-- **Bijectivity from the block bordering.** If `(h, r) ↦ (T h + r • c, ℓ h)` is bijective and
+`T u = a • c` for some `u` with `ℓ u = 1` and a unit `a`, then `T` is bijective. -/
+theorem bijective_of_bijective_coprod_smulRight_prod {T : M →ₗ[R] N}
+    (hT : Bijective ((T.coprod ((LinearMap.id : R →ₗ[R] R).smulRight c)).prod (ℓ ∘ₗ fst R M R)))
+    {u : M} {a : R} (hu : T u = a • c) (hℓu : ℓ u = 1) (ha : IsUnit a) : Bijective T := by
+  refine ⟨(injective_iff_map_eq_zero _).2 fun h hh ↦ ?_, fun z ↦ ?_⟩
+  · -- The block map sends both `(h, 0)` and `(ℓ h • u, -(ℓ h * a))` to `(0, ℓ h)`.
+    have h₁ := hT.1 (a₁ := (h, 0)) (a₂ := (ℓ h • u, -(ℓ h * a))) (by
+      simp only [coe_prod, Function.prod_apply, coprod_apply, smulRight_apply, id_apply,
+        comp_apply, fst_apply, map_smul, hu, hh, hℓu, smul_smul, neg_smul, add_neg_cancel,
+        zero_smul, add_zero, smul_eq_mul, mul_one])
+    have hℓh : ℓ h = 0 := ha.mul_left_eq_zero.1 (neg_eq_zero.1 (congrArg Prod.snd h₁).symm)
+    simpa [hℓh] using congrArg Prod.fst h₁
+  · obtain ⟨⟨h, r⟩, hhr⟩ := hT.2 (z, 0)
+    have hz : T h + r • c = z := by simpa using congrArg Prod.fst hhr
+    refine ⟨h + (r * ↑ha.unit⁻¹) • u, ?_⟩
+    rw [map_add, map_smul, hu, smul_smul, mul_assoc, IsUnit.val_inv_mul, mul_one, hz]
 
 end LinearMap

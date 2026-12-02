@@ -42,6 +42,9 @@ ring), and a power of that intersection lies in the ideal
 (`Ideal.exists_iInf_heightOneSpectrum_pow_le`, in any Noetherian ring).
 `Ideal.span_singleton_sup_eq` computes `(y) + I = Q` for an element `y` of order one at a prime
 `Q ⊇ I` that avoids the other primes containing the nonzero ideal `I`.
+`Ideal.eq_of_forall_count_normalizedFactors_eq` recovers a nonzero ideal from the multiplicities
+of its prime factors: two nonzero ideals with the same multiplicity at every prime factor of
+either are equal.
 
 It also collects how an isomorphism `e : R ≃+* R'` moves ideals: `Ideal.map e` preserves
 divisibility (`Ideal.map_dvd_map_iff_of_ringEquiv`, `Ideal.map_pow_dvd_map_iff_of_ringEquiv`,
@@ -237,6 +240,21 @@ theorem span_singleton_sup_eq {I Q : Ideal B} (hI : I ≠ ⊥) [hQ : Q.IsPrime]
         (((Ideal.mem_normalizedFactors_iff hy0).mp h).2 (Ideal.mem_span_singleton_self y))
     simp [this]
   · simp [Multiset.count_eq_zero.mpr hP]
+
+open UniqueFactorizationMonoid in
+/-- Two nonzero ideals of a Dedekind domain are equal as soon as every prime factor of either of
+them has the same multiplicity in both. -/
+theorem eq_of_forall_count_normalizedFactors_eq [DecidableEq (Ideal B)] {I J : Ideal B}
+    (hI : I ≠ ⊥) (hJ : J ≠ ⊥)
+    (h : ∀ P, P ∈ normalizedFactors I ∨ P ∈ normalizedFactors J →
+      (normalizedFactors I).count P = (normalizedFactors J).count P) : I = J := by
+  rw [← prod_normalizedFactors_eq_self hI, ← prod_normalizedFactors_eq_self hJ]
+  congr 1
+  ext P
+  by_cases hP : P ∈ normalizedFactors I ∨ P ∈ normalizedFactors J
+  · exact h P hP
+  · rw [not_or] at hP
+    rw [Multiset.count_eq_zero_of_notMem hP.1, Multiset.count_eq_zero_of_notMem hP.2]
 
 end NormalizedFactors
 

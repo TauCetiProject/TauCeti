@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.RingTheory.Spectrum.Prime.RingHom
+
+import Mathlib.RingTheory.LocalRing.ResidueField.Instances
 
 /-!
 # Field-valued points and residue-field data
@@ -17,9 +20,15 @@ residue field. Conversely, these data determine the algebra map. For a map to th
 `k`-algebra is `k` (`AlgHom.algebraMap_residueField_bijective`).
 The forward map from residue-field data is defined for any commutative target algebra.
 
+Over an algebraically closed field `k`, every residue field of an integral `k`-algebra is `k`
+(`Ideal.algebraMap_residueField_bijective_of_isIntegral`), so the points of such an algebra with
+values in a `k`-algebra that is a domain correspond to its primes
+(`TauCeti.algHomEquivPrimeSpectrumOfIsIntegral`).
+
 ## References
 
 * Stacks Project, Tag 04GW.
+* Stacks Project, Lemma 59.55.3 (Tag 0959), for the role of these points in finite pushforward.
 * Taylor Dupuy, Thomas Tucker, and Zhuoran Wang, pcfawd-formalization at `9a20b3f`,
   `lean/Pcf/Stacks/Abhyankar/StrictHenselizationConstruction.lean`,
   `PointedEtaleNeighborhood`.
@@ -218,3 +227,95 @@ theorem PointData.toAlgHom_comp_iff {T : Type*} [CommRing T] [Algebra R T]
   exact ⟨hprime, (Ideal.residueEmbedding_comp_map_iff _ _ _ _ _ hprime).mpr equality⟩
 
 end TauCeti.ResidueField
+
+namespace Ideal
+
+/-- The residue field of an integral algebra over an algebraically closed field at any prime is
+the base field. -/
+theorem algebraMap_residueField_bijective_of_isIntegral {k A : Type*} [Field k] [IsAlgClosed k]
+    [CommRing A] [Algebra k A] [Algebra.IsIntegral k A] (p : Ideal A) [p.IsPrime] :
+    Function.Bijective (algebraMap k p.ResidueField) := by
+  have : Algebra.IsAlgebraic k p.ResidueField :=
+    Algebra.IsAlgebraic.trans k (A ⧸ p) p.ResidueField
+  exact IsAlgClosed.algebraMap_bijective_of_isIntegral
+
+end Ideal
+
+namespace TauCeti
+
+/-- A prime `p` of an integral algebra `A` over an algebraically closed field `k` determines a
+unique point of `A` with values in any `k`-algebra `Ω` that is a domain: the residue map
+`A → κ(p)` followed by the identification `κ(p) ≃ k`
+(`Ideal.algebraMap_residueField_bijective_of_isIntegral`), that is, the point
+`TauCeti.ResidueField.PointData.toAlgHom` of this residue-field datum. The correspondence sends
+a point to its kernel. For a test field `Ω` this identifies the geometric points over the base
+used in the stalk computation for finite pushforward, Stacks Project, Lemma 59.55.3
+(Tag 0959). The construction generalizes, and is modelled on, Mathlib's
+`Algebra.IsFiniteSplit.algHomEquivPrimeSpectrum` for `k`-points of finite split algebras. -/
+noncomputable def algHomEquivPrimeSpectrumOfIsIntegral (k A Ω : Type*) [Field k] [IsAlgClosed k]
+    [CommRing A] [Algebra k A] [Algebra.IsIntegral k A] [CommRing Ω] [IsDomain Ω]
+    [Algebra k Ω] :
+    (A →ₐ[k] Ω) ≃ PrimeSpectrum A where
+  toFun f := ⟨RingHom.ker f, RingHom.ker_isPrime f⟩
+  invFun p := ResidueField.PointData.toAlgHom ⟨p, (Algebra.ofId k Ω).comp
+    (AlgEquiv.ofBijective (Algebra.ofId k _)
+      (Ideal.algebraMap_residueField_bijective_of_isIntegral p.asIdeal)).symm.toAlgHom⟩
+  left_inv f := by
+    have : (RingHom.ker f).IsPrime := RingHom.ker_isPrime f
+    refine AlgHom.ext fun a ↦ ?_
+    set e := AlgEquiv.ofBijective (Algebra.ofId k (RingHom.ker f).ResidueField)
+      (Ideal.algebraMap_residueField_bijective_of_isIntegral (RingHom.ker f))
+    set c := e.symm (algebraMap A (RingHom.ker f).ResidueField a)
+    -- `a` differs from the scalar `c` by an element of the kernel of `f`.
+    have hc : a - algebraMap k A c ∈ RingHom.ker f := by
+      rw [← Ideal.algebraMap_residueField_eq_zero, map_sub,
+        ← IsScalarTower.algebraMap_apply, sub_eq_zero]
+      exact (e.apply_symm_apply _).symm
+    rw [RingHom.mem_ker, map_sub, sub_eq_zero, AlgHom.commutes] at hc
+    simp only [ResidueField.PointData.toAlgHom_apply, AlgHom.comp_apply, Algebra.ofId_apply]
+    exact hc.symm
+  right_inv p := PrimeSpectrum.ext (Ideal.ker_residueEmbedding_comp _ _)
+
+variable {k A Ω : Type*} [Field k] [IsAlgClosed k] [CommRing A] [Algebra k A]
+  [Algebra.IsIntegral k A] [CommRing Ω] [IsDomain Ω] [Algebra k Ω]
+
+/-- The prime associated with a point of an integral algebra is its kernel. -/
+@[simp]
+theorem algHomEquivPrimeSpectrumOfIsIntegral_apply_asIdeal (f : A →ₐ[k] Ω) :
+    (algHomEquivPrimeSpectrumOfIsIntegral k A Ω f).asIdeal = RingHom.ker f :=
+  (rfl)
+
+/-- The point associated with a prime `p` is the residue map `A → κ(p)` followed by the
+identification `κ(p) ≃ k` and the structure map `k → Ω`. -/
+@[simp]
+theorem algHomEquivPrimeSpectrumOfIsIntegral_symm_apply (p : PrimeSpectrum A) (a : A) :
+    (algHomEquivPrimeSpectrumOfIsIntegral k A Ω).symm p a =
+      algebraMap k Ω ((AlgEquiv.ofBijective (Algebra.ofId k p.asIdeal.ResidueField)
+        (Ideal.algebraMap_residueField_bijective_of_isIntegral p.asIdeal)).symm
+          (algebraMap A p.asIdeal.ResidueField a)) := by
+  simp only [algHomEquivPrimeSpectrumOfIsIntegral, Equiv.coe_fn_symm_mk,
+    ResidueField.PointData.toAlgHom_apply, AlgHom.comp_apply, Algebra.ofId_apply,
+    AlgEquiv.coe_toAlgHom]
+
+/-- Precomposition of points acts on the corresponding primes by contraction. -/
+@[simp]
+theorem algHomEquivPrimeSpectrumOfIsIntegral_comp {B : Type*} [CommRing B] [Algebra k B]
+    [Algebra.IsIntegral k B] (f : A →ₐ[k] B) (b : B →ₐ[k] Ω) :
+    algHomEquivPrimeSpectrumOfIsIntegral k A Ω (b.comp f) =
+      PrimeSpectrum.comap f.toRingHom (algHomEquivPrimeSpectrumOfIsIntegral k B Ω b) := by
+  apply PrimeSpectrum.ext
+  simp only [algHomEquivPrimeSpectrumOfIsIntegral_apply_asIdeal, PrimeSpectrum.comap_asIdeal,
+    ← AlgHom.comap_ker, AlgHom.toRingHom_eq_coe, Ideal.comap_coe]
+
+/-- Changing the test algebra along a `k`-algebra map does not change the corresponding prime. -/
+@[simp]
+theorem algHomEquivPrimeSpectrumOfIsIntegral_comp_left {Ω' : Type*} [CommRing Ω'] [IsDomain Ω']
+    [Algebra k Ω'] (g : Ω →ₐ[k] Ω') (f : A →ₐ[k] Ω) :
+    algHomEquivPrimeSpectrumOfIsIntegral k A Ω' (g.comp f) =
+      algHomEquivPrimeSpectrumOfIsIntegral k A Ω f := by
+  rw [← Equiv.eq_symm_apply]
+  conv_lhs => rw [← (algHomEquivPrimeSpectrumOfIsIntegral k A Ω).symm_apply_apply f]
+  ext a
+  simp only [AlgHom.comp_apply, algHomEquivPrimeSpectrumOfIsIntegral_symm_apply, AlgHom.commutes]
+
+end TauCeti

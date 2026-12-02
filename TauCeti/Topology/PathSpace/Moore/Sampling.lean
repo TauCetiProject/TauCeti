@@ -342,6 +342,15 @@ theorem closedSample_succ (γ : MooreFreeLoopSpace X) (n : ℕ) (i : Fin (n + 1)
     γ.closedSample (n + 1) i.succ = γ.toMoorePath.sample (n + 1) (i + 1) := by
   rw [closedSample_eq_snoc, Fin.snoc_self_zero_succ]
 
+/-- The closed sampled vertices of a constant free loop are all its point, whatever its duration. -/
+@[simp]
+theorem closedSample_constOfLength_toFreeLoop (x : X) (L : ℝ≥0) (r : ℕ) :
+    (MooreLoopSpace.constOfLength x L).toFreeLoop.closedSample r = fun _ ↦ x := by
+  funext i
+  induction i using Fin.lastCases with
+  | last => simp
+  | cast j => simp
+
 /-- The vertices of a free loop vary continuously with the loop. -/
 @[fun_prop]
 theorem continuous_sample (r : ℕ) :

@@ -27,12 +27,17 @@ quadratic forms with the subgroup preserving both summands.
 
 ## Main results
 
+* `LinearEquiv.complementExchange`: exchange the two complements of a common factor
+  after taking products with the opposite splitting targets.
 * `LinearEquiv.prodAssoc_symm_apply`: the inverse of the reassociation of a triple product
   regroups `(x, y, z)` as `((x, y), z)`.
 * `LinearEquiv.prodCongr_inj`: products of linear equivalences are equal exactly when their
   factors are.
 * `LinearEquiv.exists_prodCongr_eq_iff`: an automorphism of `M₁ × M₂` is `e₁.prodCongr e₂` for
   automorphisms `e₁` of `M₁` and `e₂` of `M₂` exactly when it maps each factor into itself.
+* `LinearEquiv.equivFstOfApplyMemIff`, `LinearEquiv.equivSndOfApplyMemIff`: a linear
+  equivalence `e : M₁ × M₂ ≃ M` that maps exactly the vectors with vanishing second (resp. first)
+  coordinate into a submodule `p` restricts to an isomorphism `M₁ ≃ p` (resp. `M₂ ≃ p`).
 * `LinearEquiv.det_prodCongr`: `det (e₁.prodCongr e₂) = det e₁ * det e₂` for finite free
   modules; this is `LinearMap.det_prodMap` for linear equivalences.
 * `Module.Basis.det_prod`: changes between product bases have the product determinant.
@@ -114,7 +119,22 @@ quadratic forms with the subgroup preserving both summands.
   `(v, w) ↦ (a v + x w, b w)` of `V × W`.
 * `LinearMap.shear s`: the linear automorphism `(v, w) ↦ (v + s w, w)` of `V × W`, and
   `LinearMap.shear_blockTriangular`: the shear by `s` conjugates the block map with upper right
-  block `a ∘ s - s ∘ b + y` to the one with upper right block `y`.
+  block `a ∘ s - s ∘ b + y` to the one with upper right block `y`. The shear by `0` is the
+  identity, shears compose by adding the maps and the inverse of the shear by `s` is the shear by
+  `-s` (`LinearMap.shear_zero`, `LinearMap.shear_trans_shear`, `LinearMap.shear_symm`).
+* `LinearMap.range_comp_eq_top_and_disjoint_ker`: eliminating the first coordinate of an onto
+  map `A : K × E → C` along a linear form normalizing `A (1, 0)`, then projecting away the line of
+  `A (1, 0)`, leaves an onto map `E → C'` whose kernel meets any `W₀` on whose product with `K`
+  the map `A` is injective only in `0`.
+* `LinearMap.det_shear`, `LinearMap.det_coe_shear`: the determinant of a shear is one, read as a
+  linear equivalence or as a linear map, including when `V × W` has no finite basis.
+* `TauCeti.LinearMap.prodSubAdd`: the endomorphism `(x, y) ↦ (x - y, x + y)` of `V × V`, and
+  `TauCeti.LinearMap.det_prodSubAdd`: over a free module its determinant is `2 ^ finrank R V`,
+  whether or not two is a unit.
+* `TauCeti.LinearEquiv.prodSubAdd`: the same map as a linear equivalence when doubling is
+  invertible on `V`, with inverse `(u, w) ↦ (2⁻¹ (w + u), 2⁻¹ (w - u))`, and
+  `TauCeti.LinearEquiv.det_prodSubAdd`: over a free module, when two is also a unit of the scalars,
+  its determinant is the unit two raised to the finrank.
 
 ## References
 
@@ -324,6 +344,84 @@ theorem exists_skewProd_eq_iff {M₂ : Type*} [AddCommGroup M₂] [Module R M₂
 theorem prodAssoc_symm_apply {M₃ : Type*} [AddCommMonoid M₃] [Module R M₃] (x : M₁ × M₂ × M₃) :
     (prodAssoc R M₁ M₂ M₃).symm x = ((x.1, x.2.1), x.2.2) :=
   rfl
+
+section ApplyMemIff
+
+variable {M : Type*} [AddCommMonoid M] [Module R M]
+
+/-- The isomorphism from `M₁` onto a submodule `p` induced by `e : M₁ × M₂ ≃ M` when `e` maps
+exactly the vectors with vanishing second coordinate into `p`. -/
+def equivFstOfApplyMemIff (e : (M₁ × M₂) ≃ₗ[R] M) (p : Submodule R M)
+    (hp : ∀ x, e x ∈ p ↔ x.2 = 0) : M₁ ≃ₗ[R] p where
+  toFun a := ⟨e (a, 0), (hp (a, 0)).2 rfl⟩
+  invFun v := (e.symm v).1
+  map_add' a a' := Subtype.ext <| by
+    rw [Submodule.coe_add, ← map_add, Prod.mk_add_mk, add_zero]
+  map_smul' c a := Subtype.ext <| by
+    rw [Submodule.coe_smul, ← map_smul, Prod.smul_mk, smul_zero, RingHom.id_apply]
+  left_inv a := by simp
+  right_inv v := Subtype.ext <| by
+    have h2 : (e.symm v).2 = 0 := (hp _).1 (by simp)
+    have hx : ((e.symm v).1, (0 : M₂)) = e.symm v := Prod.ext rfl h2.symm
+    exact (congrArg e hx).trans (e.apply_symm_apply v)
+
+@[simp]
+theorem coe_equivFstOfApplyMemIff_apply (e : (M₁ × M₂) ≃ₗ[R] M) (p : Submodule R M)
+    (hp : ∀ x, e x ∈ p ↔ x.2 = 0) (a : M₁) : (e.equivFstOfApplyMemIff p hp a : M) = e (a, 0) :=
+  (rfl)
+
+@[simp]
+theorem equivFstOfApplyMemIff_symm_apply (e : (M₁ × M₂) ≃ₗ[R] M) (p : Submodule R M)
+    (hp : ∀ x, e x ∈ p ↔ x.2 = 0) (v : p) : (e.equivFstOfApplyMemIff p hp).symm v = (e.symm v).1 :=
+  (rfl)
+
+/-- The isomorphism from `M₂` onto a submodule `p` induced by `e : M₁ × M₂ ≃ M` when `e` maps
+exactly the vectors with vanishing first coordinate into `p`. -/
+def equivSndOfApplyMemIff (e : (M₁ × M₂) ≃ₗ[R] M) (p : Submodule R M)
+    (hp : ∀ x, e x ∈ p ↔ x.1 = 0) : M₂ ≃ₗ[R] p :=
+  ((prodComm R M₂ M₁).trans e).equivFstOfApplyMemIff p fun y ↦ hp (y.2, y.1)
+
+@[simp]
+theorem coe_equivSndOfApplyMemIff_apply (e : (M₁ × M₂) ≃ₗ[R] M) (p : Submodule R M)
+    (hp : ∀ x, e x ∈ p ↔ x.1 = 0) (b : M₂) : (e.equivSndOfApplyMemIff p hp b : M) = e (0, b) :=
+  (rfl)
+
+@[simp]
+theorem equivSndOfApplyMemIff_symm_apply (e : (M₁ × M₂) ≃ₗ[R] M) (p : Submodule R M)
+    (hp : ∀ x, e x ∈ p ↔ x.1 = 0) (v : p) : (e.equivSndOfApplyMemIff p hp).symm v = (e.symm v).2 :=
+  (rfl)
+
+end ApplyMemIff
+
+variable {S M N P U T : Type*} [Semiring S]
+    [AddCommMonoid M] [Module S M] [AddCommMonoid N] [Module S N]
+    [AddCommMonoid P] [Module S P] [AddCommMonoid U] [Module S U]
+    [AddCommMonoid T] [Module S T]
+
+/-- The linear exchange induced by the two splittings `eA` and `eC`: unpack the second
+summand using `eC.symm` and apply `eA` to the common summand and the original first summand. -/
+def complementExchange (eA : (M × N) ≃ₗ[S] U) (eC : (M × P) ≃ₗ[S] T) : (N × T) ≃ₗ[S] P × U :=
+  (LinearEquiv.refl S N).prodCongr eC.symm ≪≫ₗ
+    (LinearEquiv.prodAssoc S N M P).symm ≪≫ₗ
+    (LinearEquiv.prodComm S N M).prodCongr (LinearEquiv.refl S P) ≪≫ₗ
+    eA.prodCongr (LinearEquiv.refl S P) ≪≫ₗ
+    LinearEquiv.prodComm S U P
+
+/-- The forward exchange unpacks `eC.symm` and applies `eA` to the common summand. -/
+@[simp]
+theorem complementExchange_apply
+    (eA : (M × N) ≃ₗ[S] U) (eC : (M × P) ≃ₗ[S] T) (p : N × T) :
+    eA.complementExchange eC p = ((eC.symm p.2).2, eA ((eC.symm p.2).1, p.1)) := by rfl
+
+/-- Reversing the exchange swaps the roles of the two splittings. -/
+@[simp]
+theorem complementExchange_symm
+    (eA : (M × N) ≃ₗ[S] U) (eC : (M × P) ≃ₗ[S] T) :
+    (eA.complementExchange eC).symm = eC.complementExchange eA := by
+  apply LinearEquiv.ext
+  rintro ⟨c, u⟩
+  rw [symm_apply_eq]
+  simp only [complementExchange_apply, symm_apply_apply, Prod.mk.eta, apply_symm_apply]
 
 end Semiring
 
@@ -1134,6 +1232,226 @@ theorem shear_blockTriangular (a : Module.End R V) (b : Module.End R W) (s y : W
     s.shear (a.blockTriangular b (a ∘ₗ s - s ∘ₗ b + y) p) = a.blockTriangular b y (s.shear p) := by
   ext <;> simp; abel
 
+/-- The shear by `0` is the identity. -/
+@[simp]
+theorem shear_zero : (0 : W →ₗ[R] V).shear = LinearEquiv.refl R (V × W) :=
+  LinearEquiv.ext fun p ↦ by simp
+
+/-- Shears compose by adding the maps. -/
+theorem shear_trans_shear (s t : W →ₗ[R] V) : s.shear.trans t.shear = (s + t).shear :=
+  LinearEquiv.ext fun p ↦ by simp [add_assoc]
+
+/-- The inverse of the shear by `s` is the shear by `-s`. -/
+theorem shear_symm (s : W →ₗ[R] V) : s.shear.symm = (-s).shear :=
+  LinearEquiv.ext fun p ↦ by simp [sub_eq_add_neg]
+
 end Shear
 
+/-- **Eliminating the first coordinate.** Let `A : K × E → C` be onto and injective on `K × W₀`,
+`ℓ` a linear form with `ℓ (A (1, 0)) = 1`, and `Q` a surjection whose kernel is the line of
+`A (1, 0)`. Then `B v = A (-ℓ (A (0, v)), v)`, the point of the image of `A` over `v` killed by
+`ℓ`, composed with `Q` is onto, and its kernel meets `W₀` only in `0`. -/
+theorem range_comp_eq_top_and_disjoint_ker {K E C C' : Type*} [Ring K] [AddCommGroup E]
+    [Module K E] [AddCommGroup C] [Module K C] [AddCommGroup C'] [Module K C']
+    (A : K × E →ₗ[K] C) (hA : Function.Surjective A) {W₀ : Submodule K E}
+    (hinj : ∀ v ∈ (⊤ : Submodule K K).prod W₀, A v = 0 → v = 0)
+    (ℓ : C →ₗ[K] K) (hℓ : ℓ (A (1, 0)) = 1) (Q : C →ₗ[K] C') (hQ : Function.Surjective Q)
+    (hQker : ker Q = K ∙ A (1, 0)) (B : E →ₗ[K] C)
+    (hB : ∀ v, B v = A (-ℓ (A (0, v)), v)) :
+    range (Q ∘ₗ B) = ⊤ ∧ Disjoint (ker (Q ∘ₗ B)) W₀ := by
+  -- `B v = A (D v, v)` with `D v = -ℓ (A (0, v))`, which lies in the kernel of `ℓ`.
+  have hAσ (v : E) : B v = (-ℓ (A (0, v))) • A (1, 0) + A (0, v) := by
+    rw [hB, ← map_smul, ← map_add]
+    simp
+  have hℓB (v : E) : ℓ (B v) = 0 := by
+    simp [hAσ, hℓ]
+  have hQ0 : Q (A (1, 0)) = 0 := by
+    rw [← mem_ker, hQker]
+    exact Submodule.mem_span_singleton_self _
+  refine ⟨range_eq_top.2 fun c' ↦ ?_, ?_⟩
+  · obtain ⟨c, rfl⟩ := hQ c'
+    obtain ⟨w, rfl⟩ := hA c
+    -- `A w = B w.2 + (w.1 + ℓ (A (0, w.2))) • A (1, 0)`, and `Q` kills `A (1, 0)`.
+    have hw : A w = B w.2 + (w.1 + ℓ (A (0, w.2))) • A (1, 0) := by
+      rw [hB, ← map_smul, ← map_add]
+      congr 1
+      ext <;> simp
+    exact ⟨w.2, by simp [hw, hQ0]⟩
+  · rw [Submodule.disjoint_def]
+    intro v hv hvW
+    -- `Q (B v) = 0` puts `B v` on the line of `A (1, 0)`, and `ℓ (B v) = 0` makes it `0`.
+    obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.1
+      (hQker ▸ mem_ker.2 (mem_ker.1 hv) : B v ∈ K ∙ A (1, 0))
+    have ht0 : t = 0 := by simpa [← ht, hℓ] using hℓB v
+    have h0 := hinj _ (Submodule.mem_prod.2 ⟨trivial, hvW⟩)
+      ((hB v).symm.trans (by simp [← ht, ht0]))
+    exact congrArg Prod.snd h0
+
+/-- The determinant of a shear, read as a linear map, is one, including when the product has no
+finite basis. -/
+@[simp]
+theorem det_coe_shear {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+    [AddCommGroup W] [Module R W] (s : W →ₗ[R] V) :
+    LinearMap.det (s.shear : (V × W) →ₗ[R] (V × W)) = 1 := by
+  by_contra h
+  -- A determinant other than one forces `P` to be finite and free.
+  let P := V × W
+  have : Module.Free R P := free_of_det_ne_one h
+  have : Module.Finite R P := finite_of_det_ne_one h
+  let f : P →ₗ[R] P := inl R V W ∘ₗ s ∘ₗ snd R V W
+  -- Over the finite free module `P`, swapping factors makes the shear by `f` block triangular.
+  let c := LinearEquiv.prodComm R P P
+  have hc : f.shear =
+      (c.symm.trans ((LinearEquiv.refl R P).skewProd (LinearEquiv.refl R P) f)).trans c := by
+    ext p <;> simp [c, LinearEquiv.skewProd_apply]
+  have hf : f.shear.det = 1 := by simp [hc, LinearEquiv.det_skewProd]
+  -- Swapping the two W coordinates moves the shear from different copies of P to one copy.
+  let e : (P × P) ≃ₗ[R] (P × P) :=
+    { toFun := fun p ↦ ((p.1.1, p.2.2), (p.2.1, p.1.2))
+      invFun := fun p ↦ ((p.1.1, p.2.2), (p.2.1, p.1.2))
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl }
+  have he : (e.symm.trans f.shear).trans e = s.shear.prodCongr (LinearEquiv.refl R P) := by
+    ext p <;> simp [e, f, P]
+  have hd := LinearEquiv.det_conj f.shear e
+  rw [he, LinearEquiv.det_prodCongr, hf] at hd
+  exact h (by simpa using congrArg Units.val hd)
+
+/-- The determinant of a shear is one, including when the product has no finite basis. -/
+@[simp]
+theorem det_shear {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+    [AddCommGroup W] [Module R W] (s : W →ₗ[R] V) : s.shear.det = 1 :=
+  Units.ext (by simp)
+
 end LinearMap
+
+namespace TauCeti
+
+namespace LinearMap
+
+open _root_.LinearMap
+
+section SubAdd
+
+variable (R V : Type*) [Semiring R] [AddCommGroup V] [Module R V]
+
+/-- The endomorphism of `V × V` sending a pair of vectors to its difference and sum. -/
+def prodSubAdd : Module.End R (V × V) :=
+  (fst R V V - snd R V V).prod (fst R V V + snd R V V)
+
+variable {R V}
+
+/-- The first coordinate is the difference and the second is the sum. -/
+@[simp]
+theorem prodSubAdd_apply (p : V × V) : prodSubAdd R V p = (p.1 - p.2, p.1 + p.2) :=
+  (rfl)
+
+end SubAdd
+
+/-- When `V` is a free module, the determinant of the difference-and-sum map is two to the power of
+the finrank, whether or not two is a unit. When `V` has no finite basis, both sides are one. -/
+@[simp]
+theorem det_prodSubAdd {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.Free R V] :
+    LinearMap.det (prodSubAdd R V) = (2 : R) ^ Module.finrank R V := by
+  by_cases hV : Module.Finite R V
+  · -- After the shear `(a, b) ↦ (a - b, b)`, the map is `(x, y) ↦ (x, x + 2 y)`.
+    let g : Module.End R (V × V) := (fst R V V).prod (fst R V V + (2 : R) • snd R V V)
+    have h : prodSubAdd R V = g ∘ₗ (-(LinearMap.id : V →ₗ[R] V)).shear.toLinearMap := by
+      ext p <;> simp [g, two_smul]
+    -- `g` fixes the first coordinate and doubles the second block.
+    have hg1 : ∀ z, (g z).1 = z.1 := fun z ↦ by simp [g]
+    have hg : snd R V V ∘ₗ g ∘ₗ inr R V V = (2 : R) • LinearMap.id := by
+      ext v
+      simp [g]
+    have hdet : LinearMap.det g = 2 ^ Module.finrank R V := by
+      rw [det_eq_det_snd_comp_comp_inr hg1, hg]
+      simp
+    simp [h, hdet]
+  · have hprod : ¬Module.Finite R (V × V) := fun h ↦
+      hV (Module.Finite.of_surjective _ ((LinearMap.fst_surjective (R := R) (M := V) (M₂ := V))))
+    have hdim : Module.finrank R V = 0 :=
+      finrank_eq_zero_of_not_exists_basis_finset fun ⟨_, ⟨b⟩⟩ ↦
+        hV (Module.Finite.of_basis b)
+    rw [LinearMap.det_eq_one_of_not_module_finite hprod, hdim, pow_zero]
+
+end LinearMap
+
+namespace LinearEquiv
+
+open _root_.LinearEquiv
+
+section SubAdd
+
+variable {R V : Type*} [Semiring R] [AddCommGroup V] [Module R V]
+
+/-- Change a pair of vectors to its difference and sum when doubling is invertible on `V`. The
+inverse sends `(u, w)` to the halves of `w + u` and `w - u`. -/
+noncomputable def prodSubAdd (h2 : IsUnit (2 : Module.End R V)) : (V × V) ≃ₗ[R] (V × V) :=
+  -- Halving the sum and the difference of `x - y` and `x + y` recovers `x` and `y`.
+  have half : ∀ x y : V, (↑h2.unit⁻¹ : Module.End R V) ((x + y) + (x - y)) = x ∧
+      (↑h2.unit⁻¹ : Module.End R V) ((x + y) - (x - y)) = y := fun x y ↦ by
+    -- The sum and the difference are the doubles of `x` and `y`.
+    have hx : (x + y) + (x - y) = (2 : Module.End R V) x := by
+      rw [Module.End.ofNat_apply, two_nsmul]; abel
+    have hy : (x + y) - (x - y) = (2 : Module.End R V) y := by
+      rw [Module.End.ofNat_apply, two_nsmul]; abel
+    rw [hx, hy]
+    exact ⟨Module.End.isUnit_inv_apply_apply_of_isUnit h2 x,
+      Module.End.isUnit_inv_apply_apply_of_isUnit h2 y⟩
+  { toLinearMap := LinearMap.prodSubAdd R V
+    invFun p :=
+      ((↑h2.unit⁻¹ : Module.End R V) (p.2 + p.1), (↑h2.unit⁻¹ : Module.End R V) (p.2 - p.1))
+    left_inv p := by
+      ext <;> simp only [LinearMap.toFun_eq_coe, LinearMap.prodSubAdd_apply]
+      exacts [(half p.1 p.2).1, (half p.1 p.2).2]
+    right_inv p := by
+      ext <;> simp only [LinearMap.toFun_eq_coe, LinearMap.prodSubAdd_apply, ← map_sub, ← map_add]
+      exacts [(half p.2 p.1).2, (half p.2 p.1).1] }
+
+/-- The underlying linear map is the difference-and-sum map. -/
+@[simp]
+theorem prodSubAdd_toLinearMap (h2 : IsUnit (2 : Module.End R V)) :
+    (prodSubAdd h2).toLinearMap = LinearMap.prodSubAdd R V :=
+  (rfl)
+
+/-- The first coordinate is the difference and the second is the sum. -/
+@[simp]
+theorem prodSubAdd_apply (h2 : IsUnit (2 : Module.End R V)) (p : V × V) :
+    prodSubAdd h2 p = (p.1 - p.2, p.1 + p.2) :=
+  (rfl)
+
+/-- Recover the original components of `(u, w)` by halving `w + u` and `w - u`. -/
+@[simp]
+theorem prodSubAdd_symm_apply (h2 : IsUnit (2 : Module.End R V)) (p : V × V) :
+    (prodSubAdd h2).symm p =
+      ((↑h2.unit⁻¹ : Module.End R V) (p.2 + p.1), (↑h2.unit⁻¹ : Module.End R V) (p.2 - p.1)) :=
+  (rfl)
+
+/-- When two is a unit of the scalars, the inverse sends `(u, w)` to the scalar halves of `w + u`
+and `w - u`. -/
+theorem prodSubAdd_symm_apply_eq_smul (h2 : IsUnit (2 : Module.End R V)) (h2' : IsUnit (2 : R))
+    (p : V × V) :
+    (prodSubAdd h2).symm p =
+      ((↑h2'.unit⁻¹ : R) • (p.2 + p.1), (↑h2'.unit⁻¹ : R) • (p.2 - p.1)) := by
+  -- Doubling the scalar half gives back the vector, so the inverse of doubling returns the half.
+  have key (v : V) : (↑h2.unit⁻¹ : Module.End R V) v = (↑h2'.unit⁻¹ : R) • v := by
+    have h : (2 : Module.End R V) ((↑h2'.unit⁻¹ : R) • v) = v := by
+      simp [← ofNat_smul_eq_nsmul (R := R), smul_smul]
+    simpa [h] using Module.End.isUnit_inv_apply_apply_of_isUnit h2 ((↑h2'.unit⁻¹ : R) • v)
+  simp [key]
+
+end SubAdd
+
+/-- When `V` is a free module and two is also a unit of the scalars, the determinant is that unit
+raised to the finrank of `V`. -/
+@[simp]
+theorem det_prodSubAdd {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.Free R V]
+    (h2 : IsUnit (2 : Module.End R V)) (h2' : IsUnit (2 : R)) :
+    (prodSubAdd h2).det = h2'.unit ^ Module.finrank R V :=
+  Units.ext (by simp)
+
+end LinearEquiv
+
+end TauCeti

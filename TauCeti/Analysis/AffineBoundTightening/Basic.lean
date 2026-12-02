@@ -319,6 +319,39 @@ theorem zHi_of_zero {A : Matrix (Fin m) (Fin n) ℝ} {q : Raw n m} {i : Fin m} {
     (h : A i j = 0) : zHi A q i j = 0 := by
   rw [zHi_of_nonneg h.ge, h, zero_mul]
 
+/-- Copying one coefficient and its variable endpoints preserves both signed products. -/
+theorem signedProducts_congr
+    {m' : ℕ} {A : Matrix (Fin m) (Fin n) ℝ} {B : Matrix (Fin m') (Fin n) ℝ}
+    {q : Raw n m} {r : Raw n m'} {i : Fin m} {k : Fin m'} {j : Fin n}
+    (hA : B k j = A i j) (hl : r.1 (.inl j) = q.1 (.inl j))
+    (hu : r.2 (.inl j) = q.2 (.inl j)) :
+    zLo B r k j = zLo A q i j ∧ zHi B r k j = zHi A q i j := by
+  constructor
+  · simp only [zLo, hA, hl, hu]
+  · simp only [zHi, hA, hl, hu]
+
+/-- Negating one coefficient swaps and negates its signed product endpoints. -/
+theorem signedProducts_neg
+    {m' : ℕ} {A : Matrix (Fin m) (Fin n) ℝ} {B : Matrix (Fin m') (Fin n) ℝ}
+    {q : Raw n m} {r : Raw n m'} {i : Fin m} {k : Fin m'} {j : Fin n}
+    (hA : B k j = -A i j) (hl : r.1 (.inl j) = q.1 (.inl j))
+    (hu : r.2 (.inl j) = q.2 (.inl j)) :
+    zLo B r k j = -zHi A q i j ∧ zHi B r k j = -zLo A q i j := by
+  by_cases ha : 0 ≤ A i j
+  · have hb : B k j ≤ 0 := by
+      rw [hA]
+      exact neg_nonpos.mpr ha
+    constructor
+    · rw [zLo_of_nonpos hb, zHi_of_nonneg ha, hA, hu, neg_mul]
+    · rw [zHi_of_nonpos hb, zLo_of_nonneg ha, hA, hl, neg_mul]
+  · have ha' : A i j ≤ 0 := le_of_not_ge ha
+    have hb : 0 ≤ B k j := by
+      rw [hA]
+      exact neg_nonneg.mpr ha'
+    constructor
+    · rw [zLo_of_nonneg hb, zHi_of_nonpos ha', hA, hl, neg_mul]
+    · rw [zHi_of_nonneg hb, zLo_of_nonpos ha', hA, hu, neg_mul]
+
 /-- The zero matrix has zero signed lower products. -/
 @[simp]
 theorem zLo_zero (q : Raw n m) (i : Fin m) (j : Fin n) :

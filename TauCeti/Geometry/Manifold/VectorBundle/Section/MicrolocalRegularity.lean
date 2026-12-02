@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.MicrolocalRegularity
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartComponent
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalRegularity
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SmulLeft
 public import TauCeti.Topology.VectorBundle.ZeroSection
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
@@ -46,7 +47,9 @@ The nonzero covectors at which `T` does not satisfy `P` form its singular set fo
 (`TauCeti.BundleTest.microlocalSingularSet`). This is the common construction behind the wave
 front set (`TauCeti.BundleTest.waveFrontSet`) and the `H^s` wave front set
 (`TauCeti.BundleTest.sobolevWaveFrontSet`) of functionals on bundle tests, and the microlocal
-analogue of `TauCeti.BundleTest.IsLocallyAt`.
+analogue of `TauCeti.BundleTest.IsLocallyAt`: a notion of local regularity, read as one which
+ignores the covector, holds at a covector exactly when it holds near its base point
+(`TauCeti.BundleTest.isMicrolocallyAt_iff_isLocallyAt`).
 
 ## The argument
 
@@ -249,6 +252,14 @@ theorem isMicrolocallyAt_def :
       x ∈ c.source ∧ ∀ v, P _ (t.chartComponent c hc hct T v) (c x)
         ((toDual ℝ E).symm (ξ ∘L mfderiv 𝓘(ℝ, E) I c.symm (c x))) :=
   Iff.rfl
+
+/-- **Local regularity as microlocal regularity.** A notion of local regularity `P`, read as a
+notion of microlocal regularity which ignores the covector, holds at every covector `ξ` at `x`
+exactly when `T` satisfies `P` near `x`. Both sides unfold to the same chart condition, since the
+covector read in the chart is discarded. -/
+theorem isMicrolocallyAt_iff_isLocallyAt {P₀ : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → Prop} :
+    IsMicrolocallyAt (fun Ω S y _ ↦ P₀ Ω S y) T x ξ ↔ IsLocallyAt P₀ T x :=
+  isMicrolocallyAt_def.trans isLocallyAt_def.symm
 
 /-- **Microlocal regularity in any chart and frame.** Let `P` be an invariant notion of microlocal
 regularity. For a smooth chart `c` at `x` with smooth inverse and a frame `t` over its source, `T`

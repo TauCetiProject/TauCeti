@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.LinearPMap.Shift
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Basic
+import Mathlib.Tactic.Module
 
 /-!
 # Negation and scalar shifts of unbounded operators

@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.Units
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.Basic
 import TauCeti.NumberTheory.Cyclotomic.Aut
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 
 /-!
 # Reduction of cyclotomic labels of infinite places
@@ -41,8 +42,8 @@ theorem comap_equivUnitsZMod_symm_apply (w : InfinitePlace L) (hw : w.IsUnramifi
     ((w.equivUnitsZMod hw hn).symm a).comap (algebraMap F L) =
       ((w.comap (algebraMap F L)).equivUnitsZMod (hw.comap (K := F)) hm).symm
         (ZMod.unitsMap hmn a) := by
-  let : NeZero m := ⟨by rintro rfl; simp at hm⟩
-  let : NeZero n := ⟨by rintro rfl; simp at hn⟩
+  have : NeZero m := ⟨ne_zero_of_irreducible_cyclotomic hm⟩
+  have : NeZero n := ⟨ne_zero_of_irreducible_cyclotomic hn⟩
   simp only [equivUnitsZMod_symm_apply, smul_eq_comap, AlgEquiv.aut_inv, AlgEquiv.symm_symm,
     ← comap_comp]
   congr 1

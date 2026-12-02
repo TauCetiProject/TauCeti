@@ -57,6 +57,12 @@ structure of an oriented plane field on a three-manifold `Y`, stabilized to `S¹
 canonical `Spinᶜ` structure of an almost complex structure on `S¹ × Y` that sends `∂ₛ` into `Y`
 and preserves the plane field.
 
+The frame comparison of `Spinᶜ` groups (`OrthonormalBasis.realSpinCGroupHom`) carries the plane
+lift of an ordered pair for the positive-definite coordinate form to the plane lift of the reversed
+pair for `Q` (`OrthonormalBasis.realSpinGroupEquiv_spinCircle`,
+`OrthonormalBasis.realSpinCGroupHom_spinCCircle`): it sends a bivector `ι u ι w` to
+`-ι u ι w = ι w ι u`.
+
 For a unitary frame `e`, `J₀ e₀ = e₁` and `J₀ e₂ = e₃`, of an orthogonal complex structure `J₀`,
 reading the orthogonal transformations commuting with `J₀` as unitary matrices
 (`OrthonormalBasis.centralizerToUnitaryGroup`) and composing with `spinCUnitary` gives a lift
@@ -184,6 +190,51 @@ private theorem det_spinCOfPair (p : unitary ℍ[ℝ] × Circle) :
     Quaternion.coe_unitaryProdCircleToUnitaryGroup_apply, det_smul,
     Quaternion.det_toComplexMatrix, (Quaternion.mem_unitary_iff_normSq_eq_one _).mp p.1.property]
   simp
+
+/-! ### The plane lifts under the frame comparison -/
+
+namespace OrthonormalBasis
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {Q : QuadraticForm ℝ V}
+  {n : ℕ} (b : OrthonormalBasis (Fin n) ℝ V) (hQ : ∀ v, Q v = -‖v‖ ^ 2)
+  {u w : Fin (n + 0) → ℝ} (huw : (realCliffordForm n 0).IsOrtho u w)
+  (h : realCliffordForm n 0 u * realCliffordForm n 0 w = 1)
+  (huw' : Q.IsOrtho (b.negRealCliffordFormIsometryEquiv hQ w)
+    (b.negRealCliffordFormIsometryEquiv hQ u))
+  (h' : Q (b.negRealCliffordFormIsometryEquiv hQ w) *
+    Q (b.negRealCliffordFormIsometryEquiv hQ u) = 1)
+
+/-- **The frame comparison of Spin groups reverses the plane of a circle subgroup.** The Spin
+comparison along `b` carries the circle subgroup `Re y + Im y ι u ι w` of the positive-definite
+coordinate form to the circle subgroup of the reversed pair `(w, u)`, read in `V` through `b`: it
+sends the bivector `ι u ι w` to `-ι u ι w`, which is `ι w ι u` since `u` and `w` are orthogonal. -/
+theorem realSpinGroupEquiv_spinCircle (y : Circle) :
+    b.realSpinGroupEquiv hQ (spinCircle _ u w huw h y) =
+      spinCircle Q _ _ huw' h' y := by
+  set f := b.negRealCliffordFormIsometryEquiv hQ
+  have hy : spinGroupToEven _ (spinCircle _ u w huw h y) =
+      algebraMap ℝ _ (y : ℂ).re + (y : ℂ).im • (even.ι (realCliffordForm n 0)).bilin u w :=
+    Subtype.ext (by simp [coe_spinGroupToEven_apply, coe_even_ι_bilin])
+  apply Subtype.ext
+  rw [← coe_spinGroupToEven_apply, spinGroupToEven_realSpinGroupEquiv, hy, map_add, map_smul,
+    AlgEquiv.commutes, realEvenCliffordEquiv_ι, coe_spinCircle, ι_mul_ι_comm_of_isOrtho huw']
+  simp [coe_even_ι_bilin, f]
+
+/-- **The frame comparison of `Spinᶜ` groups reverses the plane of a plane lift.** The `Spinᶜ`
+comparison along `b` carries the lift `CliffordAlgebra.spinCCircle` of the rotations of the plane
+of `(u, w)`, for the positive-definite coordinate form, to the lift for the reversed pair `(w, u)`,
+read in `V` through `b`. The two lifts rotate the same oriented plane: for the positive-definite
+form the lift of `(u, w)` turns the plane by `z⁻¹` from `u` towards `w`, and for `Q v = -‖v‖²`
+the lift of `(w, u)` turns it by `z` from `w` towards `u`. -/
+theorem realSpinCGroupHom_spinCCircle
+    (hpos : realCliffordForm n 0 ≠ 0) (hQ₀ : Q ≠ 0) (z : Circle) :
+    b.realSpinCGroupHom hQ hpos hQ₀ (spinCCircle _ hpos u w huw h z) =
+      spinCCircle Q hQ₀ _ _ huw' h' z := by
+  obtain ⟨y, rfl⟩ := z.exists_pow_nat_eq two_ne_zero
+  rw [spinCCircle_sq, spinCCircle_sq, realSpinCGroupHom_mk,
+    b.realSpinGroupEquiv_spinCircle hQ huw h huw' h']
+
+end OrthonormalBasis
 
 /-! ### Complex coordinates in a frame and the lift -/
 

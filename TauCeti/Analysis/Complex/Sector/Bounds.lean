@@ -8,20 +8,23 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.Analysis.Complex.NormSq
 
 /-!
 # Norm and argument bounds in complex sectors
 
-For a complex number `s` separated in argument from the negative real axis and a nonnegative
-real `t`, the norm of the translate `s + t` is bounded below by a fixed multiple of `‖s‖ + t`:
-`√c * (‖s‖ + t) ≤ ‖s + t‖` whenever `(2c - 1) ‖s‖ ≤ re s` and `0 ≤ c ≤ 1`
-(`Complex.sqrt_mul_norm_add_le_norm_add_ofReal`), which sharpens `c * (‖s‖ + t) ≤ ‖s + t‖`
-(`Complex.mul_norm_add_le_norm_add_ofReal`). More sharply,
+For a complex number `s` and a real `t`, the norm of the translate `s + t` satisfies
+`√c * (‖s‖ + t) ≤ ‖s + t‖` whenever `(2c - 1) ‖s‖ ≤ re s` and `c ≤ 1`
+(`Complex.sqrt_mul_norm_add_le_norm_add_ofReal`). For `0 ≤ c` and `0 ≤ t` this sharpens
+`c * (‖s‖ + t) ≤ ‖s + t‖` (`Complex.mul_norm_add_le_norm_add_ofReal`). More sharply,
 `cos (arg z / 2) * (‖z‖ + t) ≤ ‖z + t‖` for every `z : ℂ` and `t : ℝ`, and on the closed sector
 `|arg z| ≤ π - δ` with `0 ≤ δ` the sharp constant is `sin (δ / 2)`
 (`Complex.sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le`), strengthening the squared
 constant `(1 - cos δ) / 2 = sin (δ / 2) ^ 2` for `t ≥ 0`
-(`Complex.mul_norm_add_le_norm_add_ofReal_of_abs_arg_le`). For `z` in the sector
+(`Complex.mul_norm_add_le_norm_add_ofReal_of_abs_arg_le`); for `0 < δ` and `t ≥ 0` this bounds the
+reciprocal, `‖z + t‖⁻¹ ≤ sin (δ / 2)⁻¹ (‖z‖ + t)⁻¹`
+(`TauCeti.inv_norm_add_ofReal_le_of_abs_arg_le`), using `0 < sin (δ / 2)`
+(`TauCeti.sin_half_pos_of_abs_arg_le`). For `z` in the sector
 `Re z ≤ c ‖z‖`, `c < 1`, around the negative real axis,
 `(1 - max c (-1)) / 2 * (t + ‖z‖) ≤ ‖t - z‖`, and in multiplicative form
 `(1 - max c (-1)) / 2 * (1 + ‖z‖ t) ≤ ‖1 - z t‖` (`Complex.mul_one_add_le_norm_one_sub_mul`).
@@ -58,22 +61,29 @@ open Complex Real
 
 namespace Complex
 
-/-- If `(2c - 1) ‖s‖ ≤ re s` with `0 ≤ c ≤ 1`, then `√c * (‖s‖ + t) ≤ ‖s + t‖` for every
-nonnegative real `t`. This sharpens `Complex.mul_norm_add_le_norm_add_ofReal`. -/
+/-- If `(2c - 1) ‖s‖ ≤ re s` with `c ≤ 1`, then `√c * (‖s‖ + t) ≤ ‖s + t‖` for every real `t`.
+For nonnegative `c` and `t` this sharpens `Complex.mul_norm_add_le_norm_add_ofReal`. -/
 theorem sqrt_mul_norm_add_le_norm_add_ofReal {s : ℂ} {c t : ℝ}
-    (hc : 0 ≤ c) (hc1 : c ≤ 1) (ht : 0 ≤ t)
-    (hs : (2 * c - 1) * ‖s‖ ≤ s.re) :
+    (hc1 : c ≤ 1) (hs : (2 * c - 1) * ‖s‖ ≤ s.re) :
     Real.sqrt c * (‖s‖ + t) ≤ ‖s + t‖ := by
-  have hsq : ‖s + t‖ ^ 2 = ‖s‖ ^ 2 + 2 * t * s.re + t ^ 2 := by
-    simp only [Complex.sq_norm, normSq_apply, add_re, ofReal_re, add_im, ofReal_im, add_zero]
-    ring
-  have h : c * (‖s‖ + t) ^ 2 ≤ ‖s + t‖ ^ 2 := by
-    nlinarith [mul_nonneg (sub_nonneg.mpr hc1) (sq_nonneg (‖s‖ - t)),
-      mul_le_mul_of_nonneg_left hs (by positivity : 0 ≤ 2 * t)]
-  have h2 : (Real.sqrt c * (‖s‖ + t)) ^ 2 ≤ ‖s + t‖ ^ 2 := by
-    rw [mul_pow, Real.sq_sqrt hc]
-    exact h
-  nlinarith [norm_nonneg (s + t), Real.sqrt_nonneg c, norm_nonneg s]
+  by_cases hc : 0 ≤ c
+  · by_cases ht : 0 ≤ t
+    · have h : c * (‖s‖ + t) ^ 2 ≤ ‖s + t‖ ^ 2 := by
+        rw [norm_add_ofReal_sq]
+        nlinarith [mul_nonneg (sub_nonneg.mpr hc1) (sq_nonneg (‖s‖ - t)),
+          mul_le_mul_of_nonneg_left hs (by positivity : 0 ≤ 2 * t)]
+      have h2 : (Real.sqrt c * (‖s‖ + t)) ^ 2 ≤ ‖s + t‖ ^ 2 := by
+        rw [mul_pow, Real.sq_sqrt hc]
+        exact h
+      nlinarith [norm_nonneg (s + t), Real.sqrt_nonneg c, norm_nonneg s]
+    · have hrev : ‖s‖ + t ≤ ‖s + t‖ := by
+        simpa only [norm_neg, norm_real, Real.norm_eq_abs, abs_of_neg (lt_of_not_ge ht),
+          sub_neg_eq_add] using norm_sub_norm_le s (-(t : ℂ))
+      calc Real.sqrt c * (‖s‖ + t) ≤ Real.sqrt c * ‖s + t‖ :=
+            mul_le_mul_of_nonneg_left hrev (Real.sqrt_nonneg c)
+        _ ≤ ‖s + t‖ := mul_le_of_le_one_left (norm_nonneg _) (Real.sqrt_le_one.mpr hc1)
+  · rw [Real.sqrt_eq_zero_of_nonpos (le_of_not_ge hc), zero_mul]
+    exact norm_nonneg _
 
 /-- If `(2c - 1) ‖s‖ ≤ re s` with `0 ≤ c ≤ 1`, then `c * (‖s‖ + t) ≤ ‖s + t‖` for every
 nonnegative real `t`. -/
@@ -81,7 +91,7 @@ theorem mul_norm_add_le_norm_add_ofReal {s : ℂ} {c t : ℝ}
     (hc : 0 ≤ c) (hc1 : c ≤ 1) (ht : 0 ≤ t)
     (hs : (2 * c - 1) * ‖s‖ ≤ s.re) :
     c * (‖s‖ + t) ≤ ‖s + t‖ := by
-  refine le_trans ?_ (sqrt_mul_norm_add_le_norm_add_ofReal hc hc1 ht hs)
+  refine le_trans ?_ (sqrt_mul_norm_add_le_norm_add_ofReal hc1 hs)
   have hle : c ≤ Real.sqrt c := by
     rw [Real.le_sqrt hc hc]
     nlinarith
@@ -161,14 +171,11 @@ theorem mul_one_add_le_norm_one_sub_mul {c : ℝ} {r : ℂ} (hr : r.re ≤ c * �
 theorem norm_add_ofReal_sq_sub_cos_half_arg_sq (z : ℂ) (t : ℝ) :
     ‖z + (t : ℂ)‖ ^ 2 - (Real.cos (z.arg / 2) * (‖z‖ + t)) ^ 2 =
       (Real.sin (z.arg / 2) * (‖z‖ - t)) ^ 2 := by
-  have hsq : ‖z + (t : ℂ)‖ ^ 2 = ‖z‖ ^ 2 + 2 * t * z.re + t ^ 2 := by
-    simp only [Complex.sq_norm, normSq_apply, add_re, ofReal_re, add_im, ofReal_im, add_zero]
-    ring
   have hre : z.re = ‖z‖ * (2 * Real.cos (z.arg / 2) ^ 2 - 1) := by
     rw [← norm_mul_cos_arg z, ← Real.cos_two_mul]
     ring_nf
   have hcs := Real.sin_sq_add_cos_sq (z.arg / 2)
-  rw [hsq, hre]
+  rw [norm_add_ofReal_sq, hre]
   linear_combination -((‖z‖ - t) ^ 2) * hcs
 
 /-- Because `arg z ∈ (-π, π]`, the half-angle cosine `cos (arg z / 2)` is always nonnegative. -/
@@ -356,6 +363,26 @@ end Complex
 namespace TauCeti
 
 open Complex Metric Set
+
+/-- A closed sector `|arg z| ≤ π - δ` with `0 < δ` has `0 < sin (δ / 2)`: the sector forces
+`δ ≤ π`. -/
+theorem sin_half_pos_of_abs_arg_le {z : ℂ} {δ : ℝ} (hδ : 0 < δ) (hs : |z.arg| ≤ Real.pi - δ) :
+    0 < Real.sin (δ / 2) :=
+  Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith [abs_nonneg z.arg, Real.pi_pos])
+
+/-- On the closed sector `|arg z| ≤ π - δ` with `0 < δ`, the reciprocal of every nonnegative real
+translate satisfies `‖z + t‖⁻¹ ≤ sin (δ / 2)⁻¹ (‖z‖ + t)⁻¹`. -/
+theorem inv_norm_add_ofReal_le_of_abs_arg_le {z : ℂ} {δ : ℝ} (hδ : 0 < δ)
+    (hs : |z.arg| ≤ Real.pi - δ) {t : ℝ} (ht : 0 ≤ t) :
+    ‖z + (t : ℂ)‖⁻¹ ≤ (Real.sin (δ / 2))⁻¹ * (‖z‖ + t)⁻¹ := by
+  rw [← mul_inv]
+  rcases (add_nonneg (norm_nonneg z) ht).eq_or_lt with h | h
+  · -- `‖z‖ + t = 0` forces `z = 0` and `t = 0`, and both sides vanish
+    have hz : z = 0 := norm_eq_zero.mp (by linarith [norm_nonneg z])
+    have ht0 : t = 0 := by linarith [norm_nonneg z]
+    simp [hz, ht0]
+  · exact inv_anti₀ (mul_pos (sin_half_pos_of_abs_arg_le hδ hs) h)
+      (sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le hδ.le hs t)
 
 /-- For `θ' < θ ≤ π`, the closed balls of radius `c ‖z‖` around the points `z` of the closed
 sector `|arg z| ≤ θ'` stay in the open sector `|arg w| < θ`, for some `0 < c ≤ 1 / 2`. -/

@@ -10,9 +10,14 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 /-!
 # Interval integrals of indicator functions
 
-For a locally finite measure `μ` on `ℝ` and a null-measurable set `s`, the indicator `1_s` is
-interval integrable (`TauCeti.intervalIntegrable_indicator_one`), and for `a ≤ b` its integral
+For a locally finite measure `μ` on `ℝ` and a null-measurable set `s`, the indicator of a
+constant on `s` is interval integrable (`TauCeti.intervalIntegrable_indicator_const`, with the
+case `1_s` as `TauCeti.intervalIntegrable_indicator_one`), and for `a ≤ b` the integral of `1_s`
 over `a..b` is the measure of `s ∩ (a, b]` (`TauCeti.intervalIntegral.integral_indicator_one`).
+For Lebesgue measure, the integral of a constant restricted to `(-∞, c)` is the difference
+of the endpoints clipped at `c`, acting on that constant by scalar multiplication.
+Restricting the integrand to `Ici p` raises the lower limit to `max a p` when both lower bounds
+are at most the upper limit and the cutoff is at or below the lower limit or has measure zero.
 -/
 
 public section
@@ -23,13 +28,20 @@ namespace TauCeti
 
 variable {μ : Measure ℝ} {s : Set ℝ}
 
+/-- The indicator of a constant on a null-measurable set is interval integrable for a locally
+finite measure. -/
+theorem intervalIntegrable_indicator_const {E : Type*} [NormedAddCommGroup E]
+    [IsLocallyFiniteMeasure μ] (hs : NullMeasurableSet s μ) (z : E) (a b : ℝ) :
+    IntervalIntegrable (s.indicator fun _ ↦ z) μ a b :=
+  (intervalIntegrable_const (c := z)).mono_fun
+    (aestronglyMeasurable_const.indicator₀ (hs.mono Measure.restrict_le_self))
+    (Filter.Eventually.of_forall fun y => by by_cases hy : y ∈ s <;> simp [hy])
+
 /-- The indicator of a null-measurable set is interval integrable for a locally finite
 measure. -/
 theorem intervalIntegrable_indicator_one [IsLocallyFiniteMeasure μ] (hs : NullMeasurableSet s μ)
     (a b : ℝ) : IntervalIntegrable (s.indicator (1 : ℝ → ℝ)) μ a b :=
-  (intervalIntegrable_const (c := (1 : ℝ))).mono_fun
-    (aestronglyMeasurable_const.indicator₀ (hs.mono Measure.restrict_le_self))
-    (Filter.Eventually.of_forall fun y => by by_cases hy : y ∈ s <;> simp [hy])
+  intervalIntegrable_indicator_const hs 1 a b
 
 namespace intervalIntegral
 
@@ -40,6 +52,40 @@ theorem integral_indicator_one (hs : NullMeasurableSet s μ) {a b : ℝ} (hab : 
   have h : NullMeasurableSet s (μ.restrict (Ioc a b)) := hs.mono Measure.restrict_le_self
   simp [_root_.intervalIntegral.integral_of_le hab, integral_indicator₀ h,
     measureReal_restrict_apply₀ h]
+
+/-- An indicator of `Ici p` raises the lower limit of an interval integral to `max a p`
+when `a` and `p` are both at most `b` and either `p ≤ a` or `μ {p} = 0`. -/
+theorem integral_indicator_Ici_eq_integral_max {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} {a b p : ℝ}
+    (hab : a ≤ b) (hpb : p ≤ b) (hp : p ≤ a ∨ μ {p} = 0) :
+    (∫ t in a..b, (Ici p).indicator f t ∂μ) = ∫ t in max a p..b, f t ∂μ := by
+  rw [_root_.intervalIntegral.integral_of_le hab, setIntegral_indicator measurableSet_Ici,
+    _root_.intervalIntegral.integral_of_le (max_le hab hpb)]
+  rcases hp with hpa | hp
+  · have hset : Ioc a b ⊆ Ici p := fun _ ht ↦ hpa.trans ht.1.le
+    rw [inter_eq_left.mpr hset, max_eq_left hpa]
+  · have hset : Ioc a b ∩ Ici p =ᵐ[μ] Ioc a b ∩ Ioi p :=
+      Filter.EventuallyEqSet.rfl.inter (Ioi_ae_eq_Ici' hp).symm
+    rw [setIntegral_congr_set hset, Ioc_inter_Ioi]
+
+open _root_.intervalIntegral in
+/-- The interval integral of a constant on `(-∞, c)` is the oriented difference of the
+endpoints clipped at `c`, times that constant. -/
+theorem integral_indicator_Iio_const {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (a b c : ℝ) (z : E) :
+    (∫ t in a..b, (Iio c).indicator (fun _ ↦ z) t) = (min b c - min a c) • z := by
+  have hint (x y : ℝ) : IntervalIntegrable ((Iio c).indicator (fun _ ↦ z)) volume x y :=
+    intervalIntegrable_indicator_const measurableSet_Iio.nullMeasurableSet z x y
+  have h (x : ℝ) : (∫ t in c..x, (Iio c).indicator (fun _ ↦ z) t) = (min x c - c) • z := by
+    rcases le_total x c with hxc | hcx
+    · rw [integral_symm, integral_congr_Ioo_of_le hxc (g := fun _ ↦ z)
+          (fun t ht ↦ indicator_of_mem ht.2 _), _root_.intervalIntegral.integral_const,
+        min_eq_left hxc, ← neg_smul, neg_sub]
+    · rw [integral_congr_Ioo_of_le hcx (g := fun _ ↦ 0)
+          (fun t ht ↦ indicator_of_notMem (not_lt_of_ge ht.1.le) _), min_eq_right hcx]
+      simp
+  rw [← integral_interval_sub_left (hint c b) (hint c a), h, h, ← sub_smul,
+    sub_sub_sub_cancel_right]
 
 end intervalIntegral
 

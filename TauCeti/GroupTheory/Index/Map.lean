@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.GroupTheory.Index.Basic
 
 /-!
@@ -35,6 +36,9 @@ for instance the local factor `[E₂(K) : φ E₁(K)] / #E₁(K)[φ]` of an isog
   finite-index subgroup has a finite-index normalizer in the ambient group.
 * `MonoidHom.index_range_mul_index_mul_card_inf_ker` and its additive form
   `AddMonoidHom.index_range_mul_index_mul_card_inf_ker`: the identity displayed above.
+* `MonoidHom.index_range_eq_and_natCard_ker_eq_of_comp_mulEquiv` and its additive form
+  `AddMonoidHom.index_range_eq_and_natCard_ker_eq_of_comp_addEquiv`: invariance of range index and
+  kernel cardinality along a commutative square with group isomorphisms.
 
 For a subgroup `H` and a surjective homomorphism `f` with proof `hf`, use
 `H.index_map_mul_relIndex_ker f hf`. The same dot notation works for additive subgroups.
@@ -112,5 +116,25 @@ theorem index_range_mul_index_mul_card_inf_ker (f : G →* G') (H : Subgroup G) 
     Subgroup.relIndex_sup_of_le_normalizer Subgroup.le_normalizer_of_normal,
     ← Subgroup.relIndex_mul_card (H := H) (K := f.ker)]
   ac_rfl
+
+/-- In a commutative square `e₂ ∘ f = f' ∘ e₁` where `e₁` and `e₂` are group isomorphisms, the
+range index and kernel cardinality of `f` equal those of `f'`. -/
+@[to_additive
+  /-- In a commutative square `e₂ ∘ f = f' ∘ e₁` where `e₁` and `e₂` are additive group
+  isomorphisms, the range index and kernel cardinality of `f` equal those of `f'`. -/]
+theorem index_range_eq_and_natCard_ker_eq_of_comp_mulEquiv
+    {G₁ G₂ G₁' G₂' : Type*} [Group G₁] [Group G₂] [Group G₁'] [Group G₂']
+    {f : G₁ →* G₂} {f' : G₁' →* G₂'} (e₁ : G₁ ≃* G₁') (e₂ : G₂ ≃* G₂')
+    (h : (e₂ : G₂ →* G₂').comp f = f'.comp (e₁ : G₁ →* G₁')) :
+    f.range.index = f'.range.index ∧ Nat.card f.ker = Nat.card f'.ker := by
+  have hrange : f.range.map (e₂ : G₂ →* G₂') = f'.range := by
+    rw [MonoidHom.map_range, h, MonoidHom.range_comp_of_surjective _ _ e₁.surjective]
+  have hker : f.ker = f'.ker.map (e₁.symm : G₁' →* G₁) := by
+    simpa only [MonoidHom.ker_mulEquiv_comp, MonoidHom.ker_comp_mulEquiv] using
+      congrArg MonoidHom.ker h
+  refine ⟨?_, ?_⟩
+  · rw [← Subgroup.index_map_equiv f.range e₂, hrange]
+  · rw [hker]
+    exact (Nat.card_congr (e₁.symm.subgroupMap f'.ker).toEquiv).symm
 
 end MonoidHom

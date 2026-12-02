@@ -343,6 +343,22 @@ theorem cochainComplex_d_succ (n : ℕ) :
     (cochainComplex R H M).d n (n + 1) = ModuleCat.ofHom (d R H M n) := by
   simp [cochainComplex]
 
+/-- The Hochschild complex is exact in degree `n + 1` if and only if every cocycle in that
+degree is the differential of a cochain in degree `n`. -/
+theorem exactAt_cochainComplex_succ_iff (n : ℕ) :
+    (cochainComplex R H M).ExactAt (n + 1) ↔
+      ∀ z : cochains R H M (n + 1), d R H M (n + 1) z = 0 →
+        ∃ w : cochains R H M n, d R H M n w = z := by
+  rw [HomologicalComplex.exactAt_iff' _ n (n + 1) (n + 2) (by simp) (by simp),
+    ShortComplex.moduleCat_exact_iff]
+  simp only [HomologicalComplex.shortComplexFunctor'_obj_f,
+    HomologicalComplex.shortComplexFunctor'_obj_g, cochainComplex_d_succ]
+  -- The applications have dependent types over the short-complex objects. Identify them
+  -- with the explicit cochains via `cochainComplex_X` before simplifying the applications.
+  change (∀ z : cochains R H M (n + 1), (ModuleCat.ofHom (d R H M (n + 1))).hom z = 0 →
+    ∃ w : cochains R H M n, (ModuleCat.ofHom (d R H M n)).hom w = z) ↔ _
+  simp only [ModuleCat.hom_ofHom]
+
 /-- The `n`-th cohomology `Hⁿ(H, M)` of the Hochschild complex of `M`. -/
 noncomputable abbrev cohomology (n : ℕ) : ModuleCat.{v} R :=
   (cochainComplex R H M).homology n

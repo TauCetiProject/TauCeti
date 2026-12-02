@@ -22,9 +22,12 @@ This file computes the elementary moments and transforms of the real-valued Bern
 
 ## Main results
 
+* `bernoulliMeasure_eq_smul_add_smul`: the law `Ber(x, y, p)` is affine in its parameter `p`;
 * `bernoulliMeasure_singleton_left_ne_zero` and `bernoulliMeasure_singleton_right_ne_zero`:
   `Ber(x, y, p)` charges `x` when `0 < p` and `y` when `p < 1`;
 * `integral_id_bernoulliMeasure` and `variance_id_bernoulliMeasure` give the mean and variance;
+* `lintegral_coe_bernoulliMeasure` gives the mean of a two-point law on `ℝ≥0` as an extended
+  nonnegative integral;
 * `integral_of_hasLaw_bernoulliMeasure` and `variance_of_hasLaw_bernoulliMeasure` give the
   corresponding random-variable statements;
 * `hasLaw_natCast_bernoulliMeasure` and `hasLaw_cast_eval_bernoulliMeasure` relate native
@@ -70,6 +73,23 @@ theorem bernoulliMeasure_singleton_zero_lt_one {α : Type*} [MeasurableSpace α]
   rw [bernoulliMeasure_apply_of_notMem_of_mem p (measurableSet_singleton 0)
     (by simpa using ha) rfl]
   exact_mod_cast sub_lt_self (1 : ℝ) hp
+
+/-- The Bernoulli law is affine in its parameter: for weights `s + t = 1`, the law with
+parameter `s p + t q` is the mixture `s • Ber(x, y, p) + t • Ber(x, y, q)`. -/
+theorem bernoulliMeasure_eq_smul_add_smul {α : Type*} [MeasurableSpace α] (x y : α)
+    {p q r : I} {s t : NNReal} (hst : s + t = 1) (hr : (r : ℝ) = s * p + t * q) :
+    bernoulliMeasure x y r = s • bernoulliMeasure x y p + t • bernoulliMeasure x y q := by
+  have hst' : (s : ℝ) + t = 1 := by exact_mod_cast hst
+  have h₁ : unitInterval.toNNReal r = s * unitInterval.toNNReal p + t * unitInterval.toNNReal q :=
+    by ext; simp [hr]
+  have h₂ : unitInterval.toNNReal (σ r) =
+      s * unitInterval.toNNReal (σ p) + t * unitInterval.toNNReal (σ q) := by
+    ext
+    simp only [unitInterval.coe_toNNReal, unitInterval.coe_symm_eq, hr, NNReal.coe_add,
+      NNReal.coe_mul]
+    linear_combination -hst'
+  simp only [bernoulliMeasure_def, h₁, h₂, add_smul, mul_smul, smul_add]
+  abel
 
 /-- The Bernoulli law `Ber(x, y, p)` gives positive mass to `x` when `0 < p`. -/
 theorem bernoulliMeasure_singleton_left_ne_zero {α : Type*} [MeasurableSpace α]
@@ -148,6 +168,15 @@ theorem iIndepFun_pi_bernoulliMeasure_indicator_eval {α : Type*} [Fintype α]
 theorem integral_id_bernoulliMeasure (p : I) :
     ∫ x, x ∂Ber((1 : ℝ), 0, p) = (p : ℝ) := by
   rw [integral_bernoulliMeasure]
+  simp
+
+/-- The mean of the two-point law `Ber(x, y, p)` on `ℝ≥0`, as an extended nonnegative integral, is
+`p x + (1 - p) y`. -/
+theorem lintegral_coe_bernoulliMeasure (x y : NNReal) (p : I) :
+    ∫⁻ t, (t : ENNReal) ∂Ber(x, y, p) = ENNReal.ofReal (p * x + (1 - p) * y) := by
+  simp_rw [← ENNReal.ofReal_coe_nnreal]
+  rw [← ofReal_integral_eq_lintegral_ofReal (integrable_bernoulliMeasure _ _ _ _)
+    (Filter.Eventually.of_forall fun t ↦ t.coe_nonneg), integral_bernoulliMeasure]
   simp
 
 /-- The variance of the real-valued Bernoulli law with success probability `p` is `p(1-p)`. -/

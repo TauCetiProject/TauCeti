@@ -589,7 +589,7 @@ theorem sum_finrank_homology_cyclicComplex_le_card
   classical
   exact sum_finrank_homology_le_card_of_homotopyEquiv
     (cyclicComplexHomotopyEquiv (hd₁ := hd₁) (hδ₁ := hδ₁) (hδδ₁ := hδδ₁) Φ Ψ K K' hΦ hΨ hK hK'
-      hΦδ hΨδ hΦΨ hΨΦ)
+      hΦδ hΨδ hΦΨ hΨΦ) Finset.univ
 
 end Finrank
 

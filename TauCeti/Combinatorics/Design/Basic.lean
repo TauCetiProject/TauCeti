@@ -44,6 +44,8 @@ equivalently `r = k`. Its incidence matrix commutes with `J` and is invertible o
 * `TauCeti.Design.IsTwoDesign.card_blocks_through_eq_replication` and
   `TauCeti.Design.IsTwoDesign.replication_mul_sub_one`: every point lies on `r = replication v k ℓ`
   blocks and `r * (k - 1) = ℓ * (v - 1)`.
+* `TauCeti.Design.IsTwoDesign.exists_not_inc_not_inc`: for `2 k < v`, some point lies on neither
+  of two given blocks.
 * `TauCeti.Design.IsTwoDesign.card_blocks_mul`: `Nat.card L * k = v * replication v k ℓ`.
 * `TauCeti.Design.IsTwoDesign.incMatrix_mul_ones` and
   `TauCeti.Design.IsTwoDesign.ones_mul_incMatrix`: row and column sums of `incMatrix`.
@@ -121,6 +123,24 @@ theorem IsTwoDesign.finite_blocks (h : IsTwoDesign inc v k ℓ) : Finite L := by
     Σ x : {pq : P × P // pq.1 ≠ pq.2}, {l // inc x.val.1 l ∧ inc x.val.2 l}))
     fun l₁ l₂ heq ↦ ?_
   exact congrArg (fun x ↦ x.snd.val) heq
+
+open Finset in
+/-- If `2 k < v`, then for any two blocks of a `2`-`(v, k, ℓ)` design some point lies on
+neither of them, since the two blocks together have at most `2 k` points. -/
+theorem IsTwoDesign.exists_not_inc_not_inc (h : IsTwoDesign inc v k ℓ) (hk : 2 * k < v)
+    (l l' : L) : ∃ p, ¬inc p l ∧ ¬inc p l' := by
+  have := h.finite_points
+  let := Fintype.ofFinite P
+  classical
+  let s (b : L) : Finset P := {p | inc p b}
+  have hs (b : L) : #(s b) = k := by
+    rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
+      h.card_points_of_block]
+  have hu : #(s l ∪ s l') < #(univ : Finset P) := by
+    refine (card_union_le _ _).trans_lt ?_
+    rwa [hs, hs, card_univ, ← Nat.card_eq_fintype_card, h.card_points, ← two_mul]
+  obtain ⟨p, -, hp⟩ := exists_mem_notMem_of_card_lt_card hu
+  exact ⟨p, by simpa only [s, mem_union, mem_filter, mem_univ, true_and, not_or] using hp⟩
 
 /-! ### Counting blocks and the replication number -/
 

@@ -64,9 +64,9 @@ variable [Finite (E →+* ℂ)]
 of `ιΦ`, which has the same reflex field. -/
 theorem conj_mem_reflexField (Φ : CMType E) {x : ℂ} (hx : x ∈ Φ.reflexField) :
     conj x ∈ Φ.reflexField := by
-  have : Φ.reflexField ≤ Φ.reflexField.comap (Complex.conjAe.restrictScalars ℚ : ℂ →ₐ[ℚ] ℂ) :=
-    reflexField_le_iff.mpr fun a ↦ by simpa using (star Φ).typeTrace_mem_reflexField a
-  exact this hx
+  rw [← Φ.reflexField_star, ← Φ.reflexField_map_conj]
+  simpa only [AlgEquiv.toAlgHom_apply, AlgEquiv.restrictScalars_apply, Complex.conjAe_coe] using
+    (Φ.reflexField.map_mem_map (Complex.conjAe.restrictScalars ℚ : ℂ →ₐ[ℚ] ℂ)).mpr hx
 
 /-- **Complex conjugation on the reflex field**, the automorphism `x ↦ conj x` of `E*`. -/
 noncomputable def reflexFieldConj (Φ : CMType E) : Gal(Φ.reflexField/ℚ) where

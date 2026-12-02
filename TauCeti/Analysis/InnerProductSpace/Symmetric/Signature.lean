@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 public import TauCeti.Analysis.InnerProductSpace.PointSpectrum
 public import TauCeti.Analysis.InnerProductSpace.Symmetric.Basic
-public import TauCeti.Analysis.Matrix.HermitianSignature.Continuity
+public import TauCeti.Analysis.Matrix.Hermitian.Signature.Continuity
 public import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!

@@ -135,16 +135,21 @@ theorem potentialForm_self_nonneg {V : Lp ℝ ∞ (riemannianVolume I M)}
   filter_upwards [hV] with x hx
   simpa [mul_assoc] using mul_nonneg hx (mul_self_nonneg (toLp w x))
 
-/-- The potential form is bounded on the diagonal by the `L²` norm:
-`P_V(w, w) ≤ ‖V‖_∞ ‖w‖²_{L²}`. -/
-theorem potentialForm_self_le (V : Lp ℝ ∞ (riemannianVolume I M)) (w : SobolevH1 I M) :
-    potentialForm V w w ≤ ‖V‖ * ‖toLp w‖ ^ 2 := by
+/-- The absolute value of the potential form is bounded on the diagonal by the `L²` norm:
+`|P_V(w, w)| ≤ ‖V‖_∞ ‖w‖²_{L²}`. -/
+theorem abs_potentialForm_self_le (V : Lp ℝ ∞ (riemannianVolume I M)) (w : SobolevH1 I M) :
+    |potentialForm V w w| ≤ ‖V‖ * ‖toLp w‖ ^ 2 := by
   have h := (ContinuousLinearMap.mul ℝ ℝ).norm_holder_apply_apply_le (r := 2) V (toLp w)
   have hmul : ‖ContinuousLinearMap.mul ℝ ℝ‖ ≤ 1 := ContinuousLinearMap.opNorm_mul_le ℝ ℝ
   rw [potentialForm_eq_inner]
-  refine (real_inner_le_norm _ _).trans ?_
+  refine (abs_real_inner_le_norm _ _).trans ?_
   have hVw := mul_nonneg (norm_nonneg V) (norm_nonneg (toLp w))
   nlinarith [mul_le_mul_of_nonneg_right hmul hVw, norm_nonneg (toLp w)]
+
+/-- The potential form is bounded above by `‖V‖_∞ ‖w‖²_{L²}`. -/
+theorem potentialForm_self_le (V : Lp ℝ ∞ (riemannianVolume I M)) (w : SobolevH1 I M) :
+    potentialForm V w w ≤ ‖V‖ * ‖toLp w‖ ^ 2 :=
+  (le_abs_self _).trans (abs_potentialForm_self_le V w)
 
 /-- The potential form of two smooth functions is `∫ V u v dV`. -/
 @[simp]

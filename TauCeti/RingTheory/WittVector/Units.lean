@@ -46,7 +46,11 @@ perfect ring, where `p ^ n 𝕎 R` consists of the Witt vectors whose first `n` 
 * `WittVector.isUnit_iff_isUnit_coeff_zero`: in characteristic `p`, `x` is a unit iff `x₀` is.
 * `WittVector.isUnit_natCast_iff`: in characteristic `p`, a natural number `n` is a unit of `𝕎 R`
   iff `p ∤ n`.
+* `RingHom.injective_comp_teichmuller`: for a field `k` of characteristic `p`, `x ↦ φ [x]` is
+  injective for every ring homomorphism `φ` from `𝕎 k` to a nontrivial ring.
 * `WittVector.p_mem_jacobson`: in characteristic `p`, `p` lies in the Jacobson radical of `𝕎 R`.
+* `WittVector.p_mem_nonZeroDivisors_of_isReduced`: over a reduced ring of characteristic `p`, `p`
+  is a nonzerodivisor of `𝕎 R`.
 * `WittVector.associated_p_pow_iff`: over a perfect ring, `x` is `p ^ n` times a unit iff
   `x₀ = ⋯ = x_{n-1} = 0` and `xₙ` is a unit.
 * `WittVector.prime_p`: over a perfect domain, `p` is a prime element of `𝕎 R`.
@@ -158,6 +162,18 @@ theorem isUnit_natCast_iff {n : ℕ} : IsUnit (n : 𝕎 R) ↔ ¬p ∣ n := by
   rw [isUnit_iff_isUnit_coeff_zero, ← constantCoeff_apply, map_natCast,
     CharP.isUnit_natCast_iff hp.out]
 
+/-- **Teichmüller representatives stay distinct under every ring homomorphism** from the Witt
+vectors of a field of characteristic `p` to a nontrivial ring: for `x ≠ y` the difference
+`[x] - [y]` has zeroth Witt coordinate `x - y ≠ 0`, so it is a unit. -/
+theorem _root_.RingHom.injective_comp_teichmuller {k K : Type*} [Field k] [CharP k p] [Ring K]
+    [Nontrivial K] (φ : 𝕎 k →+* K) : Function.Injective (φ ∘ teichmuller p) := fun x y h ↦ by
+  by_contra hxy
+  have hu : IsUnit (teichmuller p x - teichmuller p y) :=
+    isUnit_iff_isUnit_coeff_zero.mpr (by simpa [sub_coeff_zero, sub_eq_zero] using hxy)
+  -- `h` is this equation, stated with `Function.comp`
+  have h' : φ (teichmuller p x) = φ (teichmuller p y) := h
+  simpa [sub_eq_zero.mpr h'] using hu.map φ
+
 /-- In characteristic `p`, `p` lies in the Jacobson radical of `𝕎 R`: every `p y + 1` has zeroth
 Witt coordinate `1`. -/
 theorem p_mem_jacobson : (p : 𝕎 R) ∈ Ring.jacobson (𝕎 R) :=
@@ -166,6 +182,19 @@ theorem p_mem_jacobson : (p : 𝕎 R) ∈ Ring.jacobson (𝕎 R) :=
       simp only [map_add, map_mul, map_natCast, map_one, CharP.cast_eq_zero, zero_mul, zero_add]
     rw [constantCoeff_apply] at h
     exact h ▸ isUnit_one
+
+/-- Over a reduced ring of characteristic `p`, `p` is a nonzerodivisor of `𝕎 R`: `x * p` is
+`V (F x)`, whose Witt coordinates are `0, x₀ ^ p, x₁ ^ p, …`, and a vanishing `p`-th power
+vanishes. Over a perfect ring this is `WittVector.p_mem_nonZeroDivisors`, from Mathlib's
+`WittVector.eq_zero_of_p_mul_eq_zero`. -/
+theorem p_mem_nonZeroDivisors_of_isReduced [IsReduced R] : (p : 𝕎 R) ∈ nonZeroDivisors (𝕎 R) :=
+  mem_nonZeroDivisors_iff_right.mpr fun x h ↦ by
+    ext n
+    -- the `(n + 1)`-st Witt coordinate of `x * p` is `xₙ ^ p`
+    have hn := congrArg (coeff · (n + 1)) h
+    simp only [mul_charP_coeff_succ, zero_coeff] at hn
+    rw [zero_coeff]
+    exact IsReduced.eq_zero _ ⟨p, hn⟩
 
 /-- Over a perfect ring of characteristic `p`, a Witt vector is `p ^ n` times a unit exactly when
 its first `n` Witt coordinates vanish and its `n`-th Witt coordinate is a unit. -/

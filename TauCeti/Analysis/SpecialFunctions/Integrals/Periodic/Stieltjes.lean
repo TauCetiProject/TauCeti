@@ -243,9 +243,7 @@ theorem norm_integral_Ioi_fract_sub_fract_sq_div_add_pow_le_of_abs_arg_le (j : �
   · rw [integral_undef
       (mt (integrableOn_Ioi_fract_sub_fract_sq_div_add_pow_iff (z := 0) (j := j)).mp (by simp))]
     simp
-  · have hδπ : δ ≤ Real.pi := by linarith [abs_nonneg z.arg]
-    have : 0 < Real.sin (δ / 2) :=
-      Real.sin_pos_of_pos_of_lt_pi (half_pos hδ) (by linarith [Real.pi_pos])
+  · have : 0 < Real.sin (δ / 2) := sin_half_pos_of_abs_arg_le hδ hz
     have : Real.sin (δ / 2) ≤ Real.cos (z.arg / 2) :=
       sin_half_le_cos_half_arg_of_abs_arg_le hδ.le hz
     have : 0 < ‖z‖ := norm_pos_iff.mpr hz0

@@ -17,6 +17,7 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.Basis.Submodule
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import TauCeti.Algebra.Module.LocalizedModule.Basic
 public import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.NumberTheory.Padics.Basic
 import Mathlib.Algebra.Group.Equiv.TypeTags
@@ -60,6 +61,8 @@ additive isomorphism between two such modules preserves `Module.finrank`, and `�
   submodule.
 * `TauCeti.isTorsionFree_quotient_pPowerTorsion`: modulo its `p`-power torsion, a `ℤ_p`-module
   is torsion-free.
+* `TauCeti.isLocalizedModule_powers_of_nonZeroDivisors_padicInt`: a localization of
+  `ℤ_p`-modules at the nonzero divisors is one at the powers of `p`.
 * `LinearMap.padicIntCodRestrict`: a `ℚ_[p]`-valued `ℤ_[p]`-linear map with values in
   `ℤ_[p]`, as a `ℤ_[p]`-valued functional.
 * `TauCeti.instContinuousConstSMulPadicInt`, `TauCeti.instContinuousSMulPadicInt`: `ℤ_[p]` acts
@@ -277,6 +280,18 @@ noncomputable instance isTorsionFree_quotient_pPowerTorsion {A : Type*} [Ring A]
   let e := (Submodule.Quotient.restrictScalarsEquiv ℤ_[p] (pPowerTorsion p A M)).symm ≪≫ₗ
     Submodule.quotEquivOfEq _ _ restrictScalars_pPowerTorsion
   e.injective.moduleIsTorsionFree _ (map_smul e)
+
+/-- **Localizing at the nonzero divisors of `ℤ_p` is localizing at the powers of `p`.** Every
+nonzero `s ∈ ℤ_p` is a unit times a power of `p`, so a localization of a `ℤ_p`-module at the nonzero
+divisors is one at the powers of `p`: the colimit of `M →p M →p ⋯`. -/
+theorem isLocalizedModule_powers_of_nonZeroDivisors_padicInt {M' : Type*} [AddCommGroup M']
+    [Module ℤ_[p] M'] (f : M →ₗ[ℤ_[p]] M') [IsLocalizedModule (nonZeroDivisors ℤ_[p]) f] :
+    IsLocalizedModule (Submonoid.powers (p : ℤ_[p])) f :=
+  IsLocalizedModule.of_isLocalizedModule_of_le_of_exists_mul_mem _ (nonZeroDivisors ℤ_[p])
+    (powers_le_nonZeroDivisors_of_noZeroDivisors
+      (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero))
+    (fun s ↦ ⟨↑(PadicInt.unitCoeff (nonZeroDivisors.coe_ne_zero s))⁻¹, (s : ℤ_[p]).valuation,
+      by rw [eq_comm, Units.inv_mul_eq_iff_eq_mul]; exact PadicInt.unitCoeff_spec _⟩) f
 
 end TauCeti
 

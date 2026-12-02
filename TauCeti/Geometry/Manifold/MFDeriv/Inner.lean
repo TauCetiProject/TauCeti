@@ -35,8 +35,8 @@ at a zero of the map, this differential vanishes.
 
 public section
 
-open TopologicalSpace
-open scoped Manifold
+open ContinuousLinearMap Filter TopologicalSpace
+open scoped Manifold Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -92,6 +92,20 @@ theorem mvfderiv_norm_sq_comp {f : M → G} (hf : MDiffAt f p) :
     ContinuousLinearMap.comp_apply] using
     mvfderiv_comp_apply_of_differentiableAt (φ := fun z : G ↦ ‖z‖ ^ 2)
       ((contDiff_norm_sq ℝ (n := 2)).differentiable (by norm_num)).differentiableAt hf v
+
+/-- A differentiable map with locally constant norm has differential orthogonal to its value. -/
+theorem inner_mvfderiv_eq_zero_of_eventually_norm_eq
+    {f : M → G} {c : ℝ} (hf : MDiffAt f p)
+    (h_norm : ∀ᶠ y in 𝓝 p, ‖f y‖ = c) (v : TangentSpace I p) :
+    inner ℝ (f p) (mvfderiv I f p v) = 0 := by
+  have h_const : (fun y ↦ ‖f y‖ ^ 2) =ᶠ[𝓝 p] (fun _ ↦ c ^ 2) := by
+    filter_upwards [h_norm] with y hy
+    rw [hy]
+  have hd := h_const.mvfderiv_eq (I := I)
+  rw [mvfderiv_const, mvfderiv_norm_sq_comp hf] at hd
+  have hv := congrArg (fun L : TangentSpace I p →L[ℝ] ℝ ↦ L v) hd
+  simp only [smul_apply, comp_apply, innerSL_apply_apply, zero_apply] at hv
+  exact (smul_eq_zero.mp hv).resolve_left (by norm_num)
 
 /-- At a zero of a differentiable vector-valued map, its squared norm has vanishing
 differential. -/

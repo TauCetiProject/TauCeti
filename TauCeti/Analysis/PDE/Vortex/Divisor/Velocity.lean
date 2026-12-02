@@ -112,7 +112,7 @@ private theorem sectionValue_normalizedVortex (c : Fin m → ℂ) (w : ℂ) :
   rw [normalizedVortex_def, sectionValue_gaugeTransform, sectionValue_polynomialVortex, mul_assoc]
 
 /-- The normalized vortices are differentiable in the divisor coordinates at every point. -/
-private theorem differentiableAt_normalizedVortex_apply (c : Fin m → ℂ) (w : ℂ) :
+theorem differentiableAt_normalizedVortex_apply (c : Fin m → ℂ) (w : ℂ) :
     DifferentiableAt ℝ (fun c' ↦ normalizedVortex c' w) c :=
   (contDiff_normalizedVortex_uncurry.differentiable (by simp) (c, w)).hasFDerivAt_slice_fst
     |>.differentiableAt

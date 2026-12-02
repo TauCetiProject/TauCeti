@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.LSeries.DirichletContinuation
+public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 public import TauCeti.NumberTheory.LSeries.SumCoeff
 public import TauCeti.NumberTheory.DirichletCharacter.PartialSum
 import Mathlib.Analysis.Complex.Convex
+import TauCeti.Analysis.MellinTransform.UpperTail
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.Entire
+import TauCeti.NumberTheory.LSeries.Moebius
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Bounds
 import TauCeti.NumberTheory.PrimeFactors.Bounds
@@ -35,7 +38,8 @@ every character `χ` of level `N`, principal or nonprincipal.
 
 The bounds on `Re(s) > 0` above are for the native analytic continuation, not the Dirichlet
 series (which need not converge absolutely in this half-plane). No zero-free hypothesis is
-required.
+required. With the principal pole removed, the Möbius series gives a level-independent lower
+bound on `Re s > 1`.
 
 On `Re(s) ≥ 1 + 1 / A`, where the Dirichlet series converges absolutely, comparison with
 `ζ(Re s) < 1 + 1 / (Re s - 1)` gives `‖L(s, χ)‖ ≤ 1 + A`
@@ -98,61 +102,28 @@ theorem norm_LFunction_one_le_one_add_log (hχ : χ ≠ 1) :
     ‖χ.LFunction 1‖ ≤ 1 + Real.log N := by
   set f : ℝ → ℂ := fun t ↦ (∑ k ∈ Icc 1 ⌊t⌋₊, χ k) * (t : ℂ) ^ (-((1 : ℂ) + 1)) with hf
   have hN : (1 : ℝ) ≤ N := Nat.one_le_cast.mpr NeZero.one_le
+  have hN0 : (0 : ℝ) < N := zero_lt_one.trans_le hN
   have hnorm {t : ℝ} (ht : 0 < t) : ‖f t‖ = ‖∑ k ∈ Icc 1 ⌊t⌋₊, χ k‖ * t ^ (-2 : ℝ) := by
     rw [hf, norm_mul, norm_cpow_eq_rpow_re_of_pos ht]
     norm_num
   have hO : (fun n : ℕ ↦ ∑ k ∈ Icc 1 n, χ k) =O[atTop] fun n ↦ (n : ℝ) ^ (0 : ℝ) := by
     simpa only [Real.rpow_zero] using χ.isBigO_sum_Icc_one hχ
-  have hint : IntegrableOn (fun t ↦ ‖f t‖) (Set.Ioi 1) :=
-    (TauCeti.LSeries.integrableOn_sum_mul_cpow_of_isBigO _ hO (s := 1) (by simp)).norm
+  have hint : IntegrableOn f (Set.Ioi 1) :=
+    TauCeti.LSeries.integrableOn_sum_mul_cpow_of_isBigO _ hO (s := 1) (by simp)
   -- Split the integral at `N`: bound the partial sums by `t` below `N` and by `N` above it.
-  have hlow : ∫ t in Set.Ioc 1 (N : ℝ), ‖f t‖ ≤ Real.log N := by
-    have hinv : IntegrableOn (fun t : ℝ ↦ t⁻¹) (Set.Ioc 1 N) :=
-      (continuousOn_inv₀.mono fun t (ht : t ∈ Set.Icc 1 (N : ℝ)) ↦
-        (zero_lt_one.trans_le ht.1).ne').integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self
-    calc
-      _ ≤ ∫ t in Set.Ioc 1 (N : ℝ), t⁻¹ := by
-        refine setIntegral_mono_on (hint.mono_set Set.Ioc_subset_Ioi_self) hinv measurableSet_Ioc
-          fun t ht ↦ ?_
-        have ht0 : 0 < t := zero_lt_one.trans ht.1
-        -- Termwise, the partial sum up to `t` has norm at most `⌊t⌋₊ ≤ t`.
-        have hsum : ‖∑ k ∈ Icc 1 ⌊t⌋₊, χ k‖ ≤ t :=
-          calc
-            _ ≤ ∑ _k ∈ Icc 1 ⌊t⌋₊, (1 : ℝ) :=
-              (norm_sum_le _ _).trans (sum_le_sum fun k _ ↦ χ.norm_le_one k)
-            _ ≤ t := by simpa using Nat.floor_le ht0.le
-        rw [hnorm ht0]
-        calc
-          _ ≤ t * t ^ (-2 : ℝ) :=
-            mul_le_mul_of_nonneg_right hsum (Real.rpow_nonneg ht0.le _)
-          _ = t⁻¹ := by
-            rw [Real.rpow_neg ht0.le, Real.rpow_two]
-            field_simp
-      _ = Real.log N := by
-        rw [← intervalIntegral.integral_of_le hN, integral_inv_of_pos one_pos (by linarith),
-          div_one]
-  have hhigh : ∫ t in Set.Ioi (N : ℝ), ‖f t‖ ≤ 1 := by
-    have hN0 : (0 : ℝ) < N := zero_lt_one.trans_le hN
-    calc
-      _ ≤ ∫ t in Set.Ioi (N : ℝ), (N : ℝ) * t ^ (-2 : ℝ) := by
-        refine setIntegral_mono_on (hint.mono_set (Set.Ioi_subset_Ioi hN))
-          ((integrableOn_Ioi_rpow_of_lt (by norm_num) hN0).const_mul _) measurableSet_Ioi
-          fun t ht ↦ ?_
-        have ht0 : 0 < t := hN0.trans ht
-        rw [hnorm ht0]
-        exact mul_le_mul_of_nonneg_right (χ.norm_sum_Icc_le_level hχ _)
-          (Real.rpow_nonneg ht0.le _)
-      _ = 1 := by
-        rw [integral_const_mul, integral_Ioi_rpow_of_lt (by norm_num) hN0]
-        norm_num [Real.rpow_neg_one, hN0.ne']
-  rw [χ.LFunction_eq_mul_integral hχ (by simp), one_mul]
-  calc
-    _ ≤ ∫ t in Set.Ioi 1, ‖f t‖ := norm_integral_le_integral_norm _
-    _ = (∫ t in Set.Ioc 1 (N : ℝ), ‖f t‖) + ∫ t in Set.Ioi (N : ℝ), ‖f t‖ := by
-      rw [← setIntegral_union (Set.Ioc_disjoint_Ioi le_rfl) measurableSet_Ioi
-        (hint.mono_set Set.Ioc_subset_Ioi_self) (hint.mono_set (Set.Ioi_subset_Ioi hN)),
-        Set.Ioc_union_Ioi_eq_Ioi hN]
-    _ ≤ 1 + Real.log N := by linarith
+  have hlow : ‖∫ t in Set.Ioc 1 (N : ℝ), f t‖ ≤ Real.log N := by
+    refine (norm_integral_le_integral_norm _).trans ?_
+    rw [setIntegral_congr_fun measurableSet_Ioc fun t ht ↦ hnorm (zero_lt_one.trans ht.1)]
+    simpa only [one_mul] using
+      TauCeti.LSeries.setIntegral_Ioc_norm_sum_mul_rpow_le_mul_log _ (fun k _ ↦ χ.norm_le_one k) hN
+  have hhigh : ‖∫ t in Set.Ioi (N : ℝ), f t‖ ≤ 1 := by
+    have h := TauCeti.norm_integral_mul_cpow_le_of_bound hN0
+      (fun t _ ↦ χ.norm_sum_Icc_le_level hχ ⌊t⌋₊) (s := 1) (by simp)
+    simpa [hf, Real.rpow_neg_one, hN0.ne'] using h
+  rw [χ.LFunction_eq_mul_integral hχ (by simp), one_mul, ← Set.Ioc_union_Ioi_eq_Ioi hN,
+    setIntegral_union (Set.Ioc_disjoint_Ioi le_rfl) measurableSet_Ioi
+      (hint.mono_set Set.Ioc_subset_Ioi_self) (hint.mono_set (Set.Ioi_subset_Ioi hN))]
+  exact (norm_add_le _ _).trans (by linarith)
 
 /-- **A power bound for `L(1, χ)`.** For every `t > 0`, the continued L-function of a nonprincipal
 character of level `N` satisfies `‖L(1, χ)‖ ≤ (1 + t⁻¹) N ^ t`. This is the logarithmic bound
@@ -181,6 +152,31 @@ theorem norm_LFunction_le {s : ℂ} (hs : 0 < s.re) (h1 : s ≠ 1 ∨ χ ≠ 1) 
       _ = (N : ℝ) * (‖s‖ / s.re) := mul_div_assoc _ _ _
       _ ≤ (N : ℝ) * (‖s - 1‖⁻¹ + 1 + ‖s‖ / s.re) :=
           mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (by positivity)) (Nat.cast_nonneg N)
+
+/-- On `Re s > 1`, the norm of the pole-removed L-function is bounded below by
+`min 1 ‖s - 1‖ / (1 + (Re s - 1)⁻¹)`, independently of the level. -/
+theorem min_one_norm_sub_one_div_le_norm_entireLFunction {s : ℂ} (hs : 1 < s.re) :
+    min 1 ‖s - 1‖ / (1 + (s.re - 1)⁻¹) ≤ ‖χ.entireLFunction s‖ := by
+  have hζ := TauCeti.norm_riemannZeta_lt_one_add_one_div_sub_one (s := (s.re : ℂ))
+    (by simpa using hs)
+  have hL : 1 / (1 + (s.re - 1)⁻¹) ≤ ‖χ.LFunction s‖ := by
+    refine le_trans ?_ (χ.norm_riemannZeta_two_mul_re_div_le_norm_LFunction hs)
+    rw [norm_div]
+    have hden : 0 < ‖riemannZeta s.re‖ :=
+      norm_pos_iff.mpr (riemannZeta_ne_zero_of_one_lt_re (by simpa using hs))
+    have hnum := (TauCeti.one_lt_riemannZeta_re (by linarith : 1 < 2 * s.re)).le.trans
+      (re_le_norm (riemannZeta ((2 * s.re : ℝ) : ℂ)))
+    push_cast at hnum
+    exact div_le_div₀ (norm_nonneg _) hnum hden (by simpa [one_div] using hζ.le)
+  rw [div_eq_mul_one_div]
+  have hnonneg : (0 : ℝ) ≤ 1 / (1 + (s.re - 1)⁻¹) := by positivity
+  by_cases hχ : χ = 1
+  · subst χ
+    have hs₁ : s ≠ 1 := ne_of_apply_ne re (by simpa using hs.ne')
+    rw [entireLFunction_one_apply hs₁, norm_mul]
+    exact mul_le_mul (min_le_right _ _) hL hnonneg (norm_nonneg _)
+  · rw [entireLFunction_of_ne_one hχ]
+    exact (mul_le_mul_of_nonneg_right (min_le_left _ _) hnonneg).trans (by simpa using hL)
 
 omit [NeZero N] in
 /-- If `Re s ≥ 1 + 1 / A` with `A > 0`, then the Dirichlet series of `χ` has

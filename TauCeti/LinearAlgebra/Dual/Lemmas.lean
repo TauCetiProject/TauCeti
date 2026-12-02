@@ -358,6 +358,12 @@ theorem span_range_comp_eq_top_of_injective {W : Type*} [AddCommGroup W] [Module
     Submodule.map_top, LinearMap.range_eq_top]
   exact LinearMap.dualMap_surjective_of_injective hf
 
+/-- A linear form vanishing on the kernel of another linear form is a multiple of it. This is the
+case of a single form in `mem_span_of_iInf_ker_le_ker`. -/
+theorem mem_span_singleton_of_ker_le_ker {f g : Dual K V}
+    (h : LinearMap.ker f ≤ LinearMap.ker g) : g ∈ K ∙ f := by
+  simpa using mem_span_of_iInf_ker_le_ker (L := fun _ : Unit ↦ f) (by simpa using h)
+
 end Field
 
 /-- The coordinate forms span the dual of `R^ι`. -/

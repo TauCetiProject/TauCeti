@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
 public import TauCeti.RingTheory.WittVector.Primitive.Basic
+import TauCeti.RingTheory.Jacobson.Basic
 -- Proof-only: `ε ^ (1 / p) - 1` is a `p`-th root of `ε - 1`.
 import TauCeti.RingTheory.Perfect.Basic
 
@@ -231,9 +232,8 @@ theorem isDistinguished_cyclotomicXi {ε : S} (hε : ε - 1 ∈ Ring.jacobson S)
     (cyclotomicXi p ε).IsDistinguished := by
   set x := (_root_.frobeniusEquiv S p).symm ε
   -- `x - 1` is a `p`-th root of `ε - 1`, and the Jacobson radical is a radical ideal
-  have hx : x - 1 ∈ Ring.jacobson S := by
-    rw [← Ideal.jacobson_bot] at hε ⊢
-    exact Ideal.isRadical_jacobson ⊥ ⟨p, by rwa [frobeniusEquiv_symm_sub_one_pow]⟩
+  have hx : x - 1 ∈ Ring.jacobson S :=
+    Ring.isRadical_jacobson S ⟨p, by rwa [frobeniusEquiv_symm_sub_one_pow]⟩
   let q := Ideal.Quotient.mk (Ring.jacobson S)
   have : IsLocalHom q := isLocalHom_of_le_jacobson le_rfl
   have hq : map q (cyclotomicXi p ε) = p := by

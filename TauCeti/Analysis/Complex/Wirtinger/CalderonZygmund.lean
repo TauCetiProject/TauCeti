@@ -131,8 +131,8 @@ private theorem exists_eLpNorm_lineDerivOp_le (v : ℂ) {p : ℝ≥0∞} (hp : 1
   obtain ⟨C, hC⟩ := exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le (V := ℂ)
     (F := F) (N := 2) (by simp [Complex.finrank_real_complex]) hp hp_top
   refine ⟨C * A, fun u ↦ ?_⟩
-  have h := hC (contDiffOn_dbarSymbol v) hA _ (memLp_dbarSymbol v volume).coeFn_toLp
-    ((SchwartzMap.conjWirtingerDerivCLM F u).toLp 2)
+  have h := hC ((contDiffOn_dbarSymbol v).of_le (by simp)) hA _
+    (memLp_dbarSymbol v volume).coeFn_toLp ((SchwartzMap.conjWirtingerDerivCLM F u).toLp 2)
   rwa [← toLp_lineDerivOp_eq_fourierMultiplierCLM,
     eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ 2 volume),
     eLpNorm_congr_ae (SchwartzMap.coeFn_toLp _ 2 volume), ← ENNReal.coe_mul] at h

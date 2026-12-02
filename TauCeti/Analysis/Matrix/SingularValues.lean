@@ -111,6 +111,22 @@ theorem exists_unitary_mul_diagonal_mul_unitary (A : Matrix (Fin n) (Fin n) 𝕜
     mul_assoc] using
     congrArg (LinearMap.toMatrix e.toBasis e.toBasis) h
 
+/-- **The shape of the singular value decomposition, for any finite index type.** Every square
+matrix indexed by a finite type `ι` is `U * diagonal d * V` with `U` and `V` unitary. It is
+`exists_unitary_mul_diagonal_mul_unitary` transported along an enumeration of `ι`. -/
+theorem exists_unitary_mul_diagonal_mul_unitary_of_fintype (A : Matrix ι ι 𝕜) :
+    ∃ (d : ι → 𝕜) (U V : unitaryGroup ι 𝕜), A = (U : Matrix ι ι 𝕜) * diagonal d * V := by
+  let e := Fintype.equivFin ι
+  obtain ⟨d, U, V, hUV⟩ : ∃ (d : Fin (Fintype.card ι) → 𝕜)
+      (U V : unitaryGroup (Fin (Fintype.card ι)) 𝕜),
+      A.submatrix e.symm e.symm = (U : Matrix _ _ 𝕜) * diagonal d * (V : Matrix _ _ 𝕜) :=
+    ⟨_, exists_unitary_mul_diagonal_mul_unitary _⟩
+  refine ⟨d ∘ e, ⟨(U : Matrix _ _ 𝕜).submatrix e e, submatrix_equiv_mem_unitary.mpr U.property⟩,
+    ⟨(V : Matrix _ _ 𝕜).submatrix e e, submatrix_equiv_mem_unitary.mpr V.property⟩, ?_⟩
+  rw [← submatrix_diagonal_equiv, submatrix_mul_equiv, submatrix_mul_equiv, ← hUV,
+    submatrix_submatrix]
+  simp
+
 /-- In a two-sided unitary factorization with a nonnegative decreasing real diagonal,
 the diagonal entries are the singular values. -/
 theorem singularValues_toEuclideanLin_of_unitary_mul_diagonal_mul_unitary

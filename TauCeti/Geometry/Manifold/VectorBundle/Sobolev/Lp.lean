@@ -394,31 +394,44 @@ theorem norm_ofMemBesselPotential_le_iff {T : BundleTest I F V →L_c[ℝ] ℝ}
 /-! ### Componentwise maps -/
 
 /-- The componentwise application of a continuous linear map `f` between Euclidean
-Bessel-potential spaces which does not change the underlying tempered distribution, as a
-continuous linear map between the Bessel-potential spaces of `A`. -/
-private def besselPotentialMapOfToDistrEq {s' : ℝ} {p' : ℝ≥0∞} [Fact (1 ≤ p')]
-    (f : H^{s, p}(E, ℂ) →L[ℂ] H^{s', p'}(E, ℂ)) (hf : ∀ u, (f u).toDistr = u.toDistr) :
+Bessel-potential spaces which does not change the components of elements of the Bessel-potential
+space of `A` as tempered distributions, as a continuous linear map between the Bessel-potential
+spaces of `A`. It applies `f` in every component
+(`TauCeti.SquareChartPartition.besselPotentialMapOfToDistrEq_apply`) and represents the same
+functional on bundle tests
+(`TauCeti.SquareChartPartition.besselPotentialToDistribution_besselPotentialMapOfToDistrEq`). -/
+def besselPotentialMapOfToDistrEq {s' : ℝ} {p' : ℝ≥0∞} [Fact (1 ≤ p')]
+    (f : H^{s, p}(E, ℂ) →L[ℂ] H^{s', p'}(E, ℂ))
+    (hf : ∀ (u : A.besselPotentialSpace s p) k, (f (u.val k)).toDistr = (u.val k).toDistr) :
     A.besselPotentialSpace s p →L[ℝ] A.besselPotentialSpace s' p' :=
   (((ContinuousLinearMap.pi fun k : ι × Fin (Module.finrank ℝ F) ↦
       f ∘L ContinuousLinearMap.proj (R := ℂ) (φ := fun _ ↦ H^{s, p}(E, ℂ)) k).restrictScalars
       ℝ) ∘L (A.besselPotentialSpace s p).subtypeL).codRestrict (A.besselPotentialSpace s' p')
-    fun u ↦ (A.mem_besselPotentialSpace).2 fun k ↦ by simpa [hf] using u.property k
+    fun u ↦ (A.mem_besselPotentialSpace).2 fun k ↦ by simpa [hf u] using u.property k
 
-private theorem besselPotentialMapOfToDistrEq_apply {s' : ℝ} {p' : ℝ≥0∞} [Fact (1 ≤ p')]
-    (f : H^{s, p}(E, ℂ) →L[ℂ] H^{s', p'}(E, ℂ)) (hf : ∀ u, (f u).toDistr = u.toDistr)
+/-- The componentwise map applies `f` in every component. -/
+theorem besselPotentialMapOfToDistrEq_apply {s' : ℝ} {p' : ℝ≥0∞} [Fact (1 ≤ p')]
+    (f : H^{s, p}(E, ℂ) →L[ℂ] H^{s', p'}(E, ℂ))
+    (hf : ∀ (u : A.besselPotentialSpace s p) k, (f (u.val k)).toDistr = (u.val k).toDistr)
     (u : A.besselPotentialSpace s p) (k : ι × Fin (Module.finrank ℝ F)) :
     (A.besselPotentialMapOfToDistrEq f hf u).val k = f (u.val k) :=
   (rfl)
 
-private theorem besselPotentialToDistribution_besselPotentialMapOfToDistrEq {s' : ℝ}
+/-- A componentwise map which does not change the components as tempered distributions does not
+change the represented functional on bundle tests. -/
+theorem besselPotentialToDistribution_besselPotentialMapOfToDistrEq {s' : ℝ}
     {p' : ℝ≥0∞} [Fact (1 ≤ p')] (f : H^{s, p}(E, ℂ) →L[ℂ] H^{s', p'}(E, ℂ))
-    (hf : ∀ u, (f u).toDistr = u.toDistr) (u : A.besselPotentialSpace s p) :
+    (hf : ∀ (u : A.besselPotentialSpace s p) k, (f (u.val k)).toDistr = (u.val k).toDistr)
+    (u : A.besselPotentialSpace s p) :
     A.besselPotentialToDistribution s' p' (A.besselPotentialMapOfToDistrEq f hf u) =
       A.besselPotentialToDistribution s p u := by
-  simp only [besselPotentialToDistribution_apply, besselPotentialMapOfToDistrEq_apply, hf]
+  simp only [besselPotentialToDistribution_apply, besselPotentialMapOfToDistrEq_apply, hf u]
 
-private theorem besselPotentialMapOfToDistrEq_injective {s' : ℝ} {p' : ℝ≥0∞} [Fact (1 ≤ p')]
-    (f : H^{s, p}(E, ℂ) →L[ℂ] H^{s', p'}(E, ℂ)) (hf : ∀ u, (f u).toDistr = u.toDistr) :
+/-- A componentwise map which does not change the components as tempered distributions is
+injective. -/
+theorem besselPotentialMapOfToDistrEq_injective {s' : ℝ} {p' : ℝ≥0∞} [Fact (1 ≤ p')]
+    (f : H^{s, p}(E, ℂ) →L[ℂ] H^{s', p'}(E, ℂ))
+    (hf : ∀ (u : A.besselPotentialSpace s p) k, (f (u.val k)).toDistr = (u.val k).toDistr) :
     Function.Injective (A.besselPotentialMapOfToDistrEq f hf) := fun u u' huu' ↦
   A.besselPotentialToDistribution_injective <| by
     rw [← A.besselPotentialToDistribution_besselPotentialMapOfToDistrEq f hf u,
@@ -436,7 +449,7 @@ on bundle tests
 def besselPotentialInclusion (h : r ≤ s) :
     A.besselPotentialSpace s p →L[ℝ] A.besselPotentialSpace r p :=
   A.besselPotentialMapOfToDistrEq (BesselPotentialSpace.inclusion h)
-    (BesselPotentialSpace.toDistr_inclusion h)
+    fun u k ↦ BesselPotentialSpace.toDistr_inclusion h (u.val k)
 
 @[simp]
 theorem besselPotentialInclusion_apply (h : r ≤ s) (u : A.besselPotentialSpace s p)
@@ -569,7 +582,7 @@ def besselPotentialSobolevEmbedding (hδ : 0 < δ) (hp : 1 < p)
     (hpq : (q : ℝ)⁻¹ = (p : ℝ)⁻¹ - δ / Module.finrank ℝ E) :
     A.besselPotentialSpace (s + δ) p →L[ℝ] A.besselPotentialSpace s q :=
   A.besselPotentialMapOfToDistrEq (BesselPotentialSpace.sobolevEmbedding E ℂ s hδ hp hpq)
-    (BesselPotentialSpace.toDistr_sobolevEmbedding hδ hp hpq)
+    fun u k ↦ BesselPotentialSpace.toDistr_sobolevEmbedding hδ hp hpq (u.val k)
 
 @[simp]
 theorem besselPotentialSobolevEmbedding_apply (hδ : 0 < δ) (hp : 1 < p)
