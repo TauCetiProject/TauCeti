@@ -181,7 +181,9 @@ congruence subgroup for `ComplexEmbedding.conjugate ι` at the same ideal `I`. -
 theorem bianchiGamma_map_conj {I : Ideal (𝓞 F)} :
     (bianchiGamma F ι I).map (SpecialLinear.projectiveMap 2 (starRingEnd ℂ)) =
       bianchiGamma F (ComplexEmbedding.conjugate ι) I :=
-  bianchiGamma_map ι (starRingEnd ℂ)
+  by
+    rw [ComplexEmbedding.conjugate, RingHom.star_def]
+    exact bianchiGamma_map ι _
 
 end ChangeOfEmbedding
 
