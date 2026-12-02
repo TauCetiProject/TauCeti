@@ -70,6 +70,8 @@ The morphism lemmas in `AlgebraicGeometry.Scheme.Hom` are listed by their full n
 * `height_apply_of_isOpenImmersion`: an open immersion into `X` preserves the height of points.
 * `trdeg_residueField_lt_aleph0`: every residue field `κ(x)` has finite transcendence degree
   over `k`.
+* `isAlgebraic_residueField_of_isClosed`: the residue field at a closed point is algebraic over
+  `k`.
 * `trdeg_residueField_eq_add_of_over`: for a scheme `F` over a field `K` whose structure
   morphism to `Spec k` factors through `Spec K ⟶ Spec k`,
   `trdeg_k κ(z) = trdeg_k K + trdeg_K κ(z)`.
@@ -400,6 +402,17 @@ theorem trdeg_residueField_lt_aleph0 [LocallyOfFiniteType (X ↘ Spec (.of k))] 
   rw [(g.residueFieldAlgEquivOfIsOpenImmersion φ hφ y).trdeg_eq]
   have : Algebra.EssFiniteType k y.asIdeal.ResidueField := .comp k R _
   exact trdeg_lt_aleph0 k _
+
+/-- On a scheme locally of finite type over a field `k`, the residue field `κ(x)` at a closed
+point `x` is algebraic over `k`: its transcendence degree is the height of `x`, which is zero. -/
+theorem isAlgebraic_residueField_of_isClosed [LocallyOfFiniteType (X ↘ Spec (.of k))] {x : X}
+    (hx : IsClosed {x}) : Algebra.IsAlgebraic k (X.residueField x) := by
+  have hmin : IsMin x := fun y (hy : x ⤳ y) ↦ (Set.mem_singleton_iff.mp (hy.mem_closed hx rfl)).ge
+  have h0 := height_eq_toNat_trdeg_residueField k x
+  rw [Order.height_eq_zero.mpr hmin] at h0
+  refine trdeg_eq_zero_iff.mp ?_
+  rw [← Cardinal.cast_toNat_of_lt_aleph0 (trdeg_residueField_lt_aleph0 k x)]
+  exact_mod_cast h0.symm
 
 end ResidueFieldTrdeg
 

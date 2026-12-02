@@ -29,7 +29,8 @@ point-set facts of `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary`.
   trajectory and a broken one
   (`exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary`
   in `IsAdaptedPseudoGradient`), refining
-  `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceBoundary_eq_iUnion_range`.
+  `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceBoundary_eq_iUnion_range`. This first
+  break is unique (`TauCeti.IsAdaptedPseudoGradient.eq_of_morseBrokenTrajectorySpaceComp_eq`).
 * Concatenation at any point `z` whose value is not a level is an embedding
   (`TauCeti.IsAdaptedPseudoGradient.isEmbedding_morseBrokenTrajectorySpaceConcat`): restricting a
   record to the levels above and below `f z` recovers its two factors. In particular, so are the
@@ -61,8 +62,9 @@ hypotheses `hj`, `hιj`, `hU` and `hUι` of
 spaces, and `hUA` follows from the injectivity of concatenation. Of its other hypotheses, the
 charts on the unbroken trajectories hold in every index difference
 (`IsMorseSmale.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary`, in
-`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary`), and the charts on the boundary and its
-collar are understood in index difference at most two. There:
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary`), the charts on the boundary hold in
+index difference at most three, and its collar in index difference at most two. In index difference
+at most two:
 
 * the boundary is empty when `ind x ≤ ind y + 1`
   (`IsMorseSmale.morseBrokenTrajectorySpaceBoundary_eq_empty`, in
@@ -77,9 +79,12 @@ collar are understood in index difference at most two. There:
   `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar`).
 
 `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing` puts these together into
-representing chain systems in index difference at most two. In larger index differences, the
-charts and the collar of the boundary near the deeper strata come from the gluing of trajectories
-broken several times and are not proved here.
+representing chain systems in index difference at most two. In index difference three the boundary
+is still a manifold at its corners, where two faces meet, charted by the collars of the index-two
+spaces (`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`, in
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner`). The collar of the boundary there, and
+its charts beyond index difference three, come from the gluing of trajectories broken several times
+and are not proved here.
 
 ## Main results
 
@@ -87,6 +92,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary`: the
   first break of a broken trajectory.
+* `eq_of_morseBrokenTrajectorySpaceComp_eq`: the first break is unique.
 * `isEmbedding_morseBrokenTrajectorySpaceConcat`, `isEmbedding_morseBrokenTrajectorySpaceComp`:
   concatenation is an embedding.
 * `range_morseBrokenTrajectorySpaceComp_compl_prod_compl`: the concatenations of pairs of
@@ -186,6 +192,27 @@ theorem exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpa
   by_cases h : f z < c i
   · exact concatLevelRecords_of_lt _ _ _ h
   · exact concatLevelRecords_of_gt _ _ _ (lt_of_le_of_ne (not_lt.1 h) (hc i z))
+
+/-- **The first break of a broken trajectory is unique.** For levels dense between the critical
+values, if the concatenation at `z` of an unbroken trajectory `a` and a broken one `b` is the
+concatenation at `z'` of an unbroken trajectory `a'` and a broken one `b'`, then `z = z'`. -/
+theorem eq_of_morseBrokenTrajectorySpaceComp_eq
+    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+    {x z z' y : criticalPoints 𝓘(ℝ, E) f} {a : hX.morseBrokenTrajectorySpace c x z}
+    {b : hX.morseBrokenTrajectorySpace c z y} {a' : hX.morseBrokenTrajectorySpace c x z'}
+    {b' : hX.morseBrokenTrajectorySpace c z' y}
+    (ha : a ∉ hX.morseBrokenTrajectorySpaceBoundary c x z)
+    (ha' : a' ∉ hX.morseBrokenTrajectorySpaceBoundary c x z')
+    (h : hX.morseBrokenTrajectorySpaceComp hc x z y (a, b) =
+      hX.morseBrokenTrajectorySpaceComp hc x z' y (a', b')) : z = z' := by
+  by_contra hzz'
+  -- The concatenation at the critical point of smaller value starts with an unbroken trajectory,
+  -- so it misses the face of the other.
+  rcases le_or_gt (f z) (f z') with hle | hlt
+  · exact disjoint_left.1 (hX.disjoint_range_morseBrokenTrajectorySpaceComp_image_compl_prod_univ
+      hc hdense (Ne.symm hzz') hle) ⟨(a', b'), rfl⟩ ⟨(a, b), ⟨ha, mem_univ _⟩, h⟩
+  · exact disjoint_left.1 (hX.disjoint_range_morseBrokenTrajectorySpaceComp_image_compl_prod_univ
+      hc hdense hzz' hlt.le) ⟨(a, b), rfl⟩ ⟨(a', b'), ⟨ha', mem_univ _⟩, h.symm⟩
 
 /-! ### Concatenation is an embedding -/
 
@@ -391,8 +418,7 @@ theorem exists_morseBrokenTrajectorySpaceComp_eq_of_le_add_two
   have hxz := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a.property
   have hzy := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf b.property
   refine ⟨z, a, b, by omega, by omega, ha, ?_, hab⟩
-  rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty hf (mem_criticalPoints_iff_mfderiv_eq_zero.1
-    z.property) (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property) (by omega)]
+  rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf (by omega)]
   exact notMem_empty b
 
 include h hf hc hdense in

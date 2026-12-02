@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Projective.Presentation.Basic
 public import TauCeti.LinearAlgebra.Dual.FiniteProjective
-public import TauCeti.LinearAlgebra.Dual.Opposite
+public import TauCeti.LinearAlgebra.Dual.Opposite.Basic
 public import TauCeti.Algebra.Module.AuslanderReiten.Morphism
 public import Mathlib.Algebra.Exact.Basic
 

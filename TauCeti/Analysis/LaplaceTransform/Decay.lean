@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.Normed.Lp.SmoothApprox
+import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -34,11 +35,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
 
-private theorem norm_laplaceKernel_le_one {z : ℂ} (hz : 0 ≤ z.re) {s : ℝ} (hs : 0 ≤ s) :
-    ‖exp (-z * s)‖ ≤ 1 := by
-  rw [norm_exp, re_mul_ofReal, neg_re]
-  exact Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hz) hs)
-
 omit [CompleteSpace E] in
 private theorem norm_integral_Ici_smul_laplace_le {g : ℝ → E} (hg : IntegrableOn g (Ici 0))
     {z : ℂ} (hz : 0 ≤ z.re) :
@@ -46,7 +42,7 @@ private theorem norm_integral_Ici_smul_laplace_le {g : ℝ → E} (hg : Integrab
   apply norm_integral_le_of_norm_le hg.norm
   filter_upwards [ae_restrict_mem measurableSet_Ici] with s hs
   rw [norm_smul]
-  exact mul_le_of_le_one_left (norm_nonneg _) (norm_laplaceKernel_le_one hz hs)
+  exact mul_le_of_le_one_left (norm_nonneg _) (norm_exp_neg_mul_ofReal_le_one hz hs)
 
 omit [CompleteSpace E] in
 private theorem integral_Ici_smul_laplace_sub {f g : ℝ → E}
@@ -90,7 +86,7 @@ private theorem norm_intervalIntegral_laplace_le {g : ℝ → E} (hg : ContDiff 
       refine intervalIntegral.norm_integral_le_of_norm_le hT (ae_of_all _ fun s hs ↦ ?_)
         (hgd.norm.intervalIntegrable _ _)
       rw [norm_smul]
-      exact mul_le_of_le_one_left (norm_nonneg _) (norm_laplaceKernel_le_one hz hs.1.le)
+      exact mul_le_of_le_one_left (norm_nonneg _) (norm_exp_neg_mul_ofReal_le_one hz hs.1.le)
 
 private theorem tendsto_laplace_of_hasCompactSupport {g : ℝ → E} (hg : ContDiff ℝ 1 g)
     (hgc : HasCompactSupport g) :

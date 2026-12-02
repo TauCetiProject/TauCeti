@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bifunctor
 public import TauCeti.Algebra.Homology.LinearHomComplex.Basic
 public import TauCeti.Algebra.Homology.LinearHomComplex.Homotopy
+public import TauCeti.Algebra.Homology.ModuleCat.Tensor
 public import TauCeti.Algebra.Homology.Monoidal.Braiding
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.Basic
 public import Mathlib.Algebra.Homology.HomotopyCategory.KInjective
@@ -249,13 +250,12 @@ lemma δ_curry (w : Cochain (K ⊗ L) M n) (m : ℤ) : δ n m w.curry = (δ n m 
   dsimp only [linearHomComplex_X]
   rw [Cochain.add_v, zsmul_linearHomComplex_v,
     δ_v (p + n) q (by omega) _ a b hab (b - 1) (a + 1) (by omega) rfl]
-  have hd := congr(ModuleCat.Hom.hom
-    $(ιTensorObj_tensor_d' K L (rfl : p + a = p + a) rfl rfl rfl) (x ⊗ₜ y))
-  simp only [ModuleCat.hom_add, ModuleCat.hom_comp, LinearMap.add_apply, LinearMap.comp_apply,
-    Units.smul_def, ModuleCat.hom_zsmul, LinearMap.smul_apply,
-    ModuleCat.MonoidalCategory.whiskerRight_apply,
-    ModuleCat.MonoidalCategory.whiskerLeft_apply] at hd ⊢
-  rw [hd, curry_v_hom_apply_v_hom_apply _ _ _ _ _ (rfl : p + a = p + a),
+  have hd := d_ιTensorObj_tmul K L (rfl : p + a = p + a) (ComplexShape.up_mk _ _ rfl)
+    (ComplexShape.up_mk _ _ rfl) (by omega : p + 1 + a = p + a + 1)
+    (by omega : p + (a + 1) = p + a + 1) x y
+  simp only [ComplexShape.ε_up_ℤ, ModuleCat.hom_add, ModuleCat.hom_comp, LinearMap.add_apply,
+    LinearMap.comp_apply, Units.smul_def, ModuleCat.hom_zsmul, LinearMap.smul_apply] at hd ⊢
+  rw [tensor_d, hd, curry_v_hom_apply_v_hom_apply _ _ _ _ _ (rfl : p + a = p + a),
     curry_v_hom_apply_v_hom_apply _ _ _ _ _ (by omega : p + (a + 1) = p + a + 1),
     curry_v_hom_apply_v_hom_apply _ _ _ _ _ (by omega : p + 1 + a = p + a + 1),
     map_add, map_zsmul, smul_add, smul_smul, ← Units.val_mul, ← Int.negOnePow_add,
@@ -279,9 +279,7 @@ lemma curry_ofHom_whiskerRight_comp (f : K' ⟶ K) (w : Cochain (K ⊗ L) M n) :
   ext_linearHomComplex fun p q hpq x a b hab y => by
     simp only [curry_v_hom_apply_v_hom_apply _ _ _ _ _ rfl, zero_cochain_comp_v, ofHom_v,
       ModuleCat.hom_comp, LinearMap.comp_apply]
-    rw [← LinearMap.comp_apply (ModuleCat.Hom.hom ((f ▷ L).f (p + a))), ← ModuleCat.hom_comp,
-      ι_whiskerRight, ModuleCat.hom_comp, LinearMap.comp_apply,
-      ModuleCat.MonoidalCategory.whiskerRight_apply]
+    rw [whiskerRight_f_ιTensorObj_tmul]
 
 /-- Currying is natural in the second tensor factor, which becomes the source of the inner Hom
 complex. -/
@@ -294,9 +292,7 @@ lemma curry_ofHom_whiskerLeft_comp (g : L' ⟶ L) (w : Cochain (K ⊗ L) M n) :
     rw [TauCeti.linearHomComplexPrecomp_f_apply]
     simp only [curry_v_hom_apply_v_hom_apply _ _ _ _ _ rfl, zero_cochain_comp_v, ofHom_v,
       ModuleCat.hom_comp, LinearMap.comp_apply]
-    rw [← LinearMap.comp_apply (ModuleCat.Hom.hom ((K ◁ g).f (p + a))), ← ModuleCat.hom_comp,
-      ι_whiskerLeft, ModuleCat.hom_comp, LinearMap.comp_apply,
-      ModuleCat.MonoidalCategory.whiskerLeft_apply]
+    rw [whiskerLeft_f_ιTensorObj_tmul]
 
 /-- Currying is natural in the target, which becomes the target of the inner Hom complex. -/
 lemma curry_comp_ofHom (w : Cochain (K ⊗ L) M n) (h : M ⟶ M') :

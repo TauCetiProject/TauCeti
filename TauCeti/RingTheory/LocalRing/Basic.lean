@@ -48,11 +48,26 @@ characteristic two the idempotent criterion identifies the zeros of the Artin–
   noncommutative algebra to the residue field of a commutative local ring is a maximal ideal.
 * `TauCeti.IsLocalRing.algHom_residueField_eq_of_ker_eq`: two algebra maps to the residue field of
   a commutative local ring with the same kernel coincide.
+* `IsLocalRing.residue_eq_of_map_eq`: elements with equal images under a ring homomorphism to a
+  nontrivial ring have equal residues.
 * `AlgHom.ker_residue_comp_eq_comap_maximalIdeal` and `AlgHom.comap_ker_residueField`: the kernel
   of a reduced retraction and the preimage of the kernel of an algebra map to the residue field.
 -/
 
 public section
+
+namespace IsLocalRing
+
+/-- If two elements of a commutative local ring have the same image under a ring homomorphism
+to a nontrivial ring, then they have the same residue. -/
+theorem residue_eq_of_map_eq {R S : Type*} [CommRing R] [IsLocalRing R] [Ring S] [Nontrivial S]
+    {f : R →+* S} {a a' : R} (h : f a = f a') :
+    IsLocalRing.residue R a = IsLocalRing.residue R a' := by
+  rw [← sub_eq_zero, ← map_sub, IsLocalRing.residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal,
+    mem_nonunits_iff]
+  exact fun hu ↦ (hu.map f).ne_zero (by rw [map_sub, h, sub_self])
+
+end IsLocalRing
 
 /-- An idempotent of a possibly noncommutative local ring is `0` or `1`. -/
 theorem IsIdempotentElem.eq_zero_or_eq_one_of_isLocalRing {R : Type*} [Ring R] [IsLocalRing R]

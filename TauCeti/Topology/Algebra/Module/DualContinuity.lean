@@ -1,0 +1,50 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.Algebra.Monoid
+public import TauCeti.LinearAlgebra.Dual.FiniteProjective
+
+/-!
+# Continuity through the linear forms of a finite projective module
+
+Let `W` be a finite projective module over a semiring `K` with a topology, `W` carrying no
+topology. A map `v : X → W` from a topological space can still be called continuous through its
+linear forms: every composite `x ↦ f (v x)` with `f : Module.Dual K W` is continuous. Then every
+`K`-linear map `μ : W → L` into a `K`-module with a topology in which addition is continuous and
+every map `a ↦ a • b` (`b : L`) is continuous on `K` gives a continuous composite
+`x ↦ μ (v x)`. Indeed, by the dual basis lemma (`TauCeti.exists_sum_dual_smul_eq`), `μ (v x)` is
+a finite sum `∑ j, φⱼ (v x) • μ (bⱼ)` with linear forms `φⱼ` and constants `μ (bⱼ) ∈ L`.
+
+For a representation `π` of a monoid with a topology on `W`, applied to the orbit `g ↦ π g w`, this
+says that continuity of the matrix coefficients `g ↦ f (π g w)` gives continuity of the
+`L`-valued coefficients `g ↦ μ (π g w)`.
+
+## Main results
+
+* `LinearMap.continuous_comp_of_forall_dual`: a map into a finite projective module that is
+  continuous through every linear form stays continuous after any linear map into a module with
+  continuous addition and continuous scalar multiplication in the scalar.
+-/
+
+public section
+
+/-- On a finite projective `K`-module `W`, if every composite `x ↦ f (v x)` of `v : X → W` with a
+linear form `f : Module.Dual K W` is continuous, then so is `x ↦ μ (v x)` for every `K`-linear map
+`μ : W → L` into a `K`-module with continuous addition in which every map `a ↦ a • b` is
+continuous. -/
+theorem LinearMap.continuous_comp_of_forall_dual {K W L X : Type*} [Semiring K]
+    [TopologicalSpace K] [AddCommMonoid W] [Module K W] [Module.Projective K W]
+    [Module.Finite K W] [AddCommMonoid L] [Module K L] [TopologicalSpace L] [ContinuousAdd L]
+    [TopologicalSpace X] (hsmul : ∀ b : L, Continuous fun a : K => a • b) (μ : W →ₗ[K] L)
+    {v : X → W} (hv : ∀ f : Module.Dual K W, Continuous fun x => f (v x)) :
+    Continuous fun x => μ (v x) := by
+  obtain ⟨n, b, φ, hb⟩ := TauCeti.exists_sum_dual_smul_eq (R := K) (M := W)
+  have h : ∀ x, μ (v x) = ∑ j, φ j (v x) • μ (b j) := fun x => by
+    conv_lhs => rw [← hb (v x)]
+    simp only [map_sum, map_smul]
+  simp only [h]
+  exact continuous_finsetSum _ fun j _ => (hsmul (μ (b j))).comp (hv (φ j))

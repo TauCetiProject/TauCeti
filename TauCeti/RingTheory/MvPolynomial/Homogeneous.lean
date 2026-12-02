@@ -14,7 +14,7 @@ import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 -- `IsPrimitiveRoot.sum_zpow_pow_eq`, the orthogonality of the characters of `ℤ ⧸ n`.
 import TauCeti.RingTheory.RootsOfUnity.Basic
-import TauCeti.Algebra.Order.Antidiag.FinsuppEquiv
+import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
 import TauCeti.RingTheory.MvPolynomial.Initial.Weight
 import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.Algebra.MvPolynomial.Rename
@@ -341,6 +341,18 @@ variable {σ R : Type*}
 section CommSemiring
 
 variable [CommSemiring R]
+
+/-- A product of variables indexed by a finite type is homogeneous of degree the number of
+factors. -/
+theorem isHomogeneous_prod_X {ι : Type*} [Fintype ι] (c : ι → σ) :
+    (∏ i, X (c i) : MvPolynomial σ R).IsHomogeneous (Fintype.card ι) := by
+  simpa using IsHomogeneous.prod Finset.univ (fun i ↦ (X (c i) : MvPolynomial σ R)) (fun _ ↦ 1)
+    fun i _ ↦ isHomogeneous_X R (c i)
+
+/-- A product of `d` variables is homogeneous of degree `d`. -/
+theorem isHomogeneous_prod_fin_X {d : ℕ} (c : Fin d → σ) :
+    (∏ i, X (c i) : MvPolynomial σ R).IsHomogeneous d := by
+  simpa using isHomogeneous_prod_X (R := R) c
 
 /-- Changing coefficients commutes with taking a homogeneous component. -/
 theorem map_homogeneousComponent {S : Type*} [CommSemiring S] (f : R →+* S)

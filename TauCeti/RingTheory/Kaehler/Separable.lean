@@ -30,6 +30,8 @@ extensions.
 * `TauCeti.exists_transcendental_and_D_ne_zero`: choose a transcendental element detected by
   a nonzero universal derivation, without perfectness.
 * `TauCeti.D_eq_zero_of_isSeparable`: a separable algebraic element has vanishing differential.
+* `Algebra.FormallyUnramified.of_isSeparable'`: hence a separable algebra over a commutative ring
+  is formally unramified.
 * `TauCeti.transcendental_of_D_ne_zero`: over a perfect base field, an element with nonzero
   differential is transcendental.
 -/
@@ -54,6 +56,17 @@ theorem D_eq_zero_of_isSeparable {R A : Type*} [CommRing R] [CommRing A] [Algebr
   have hder := (D R A).map_aeval (minpoly R a) a
   rw [minpoly.aeval, map_zero] at hder
   exact hunit.smul_left_cancel.mp (by rw [← hder, smul_zero])
+
+/-- **A separable algebra is formally unramified.** Every element of `A` is separable over `R`,
+so its universal differential vanishes, and these differentials span `Ω[A⁄R]`. This generalises
+Mathlib's `Algebra.FormallyUnramified.of_isSeparable` from field extensions to any commutative
+algebra over a commutative ring. -/
+theorem _root_.Algebra.FormallyUnramified.of_isSeparable' (R A : Type*) [CommRing R] [CommRing A]
+    [Algebra R A] [Algebra.IsSeparable R A] : Algebra.FormallyUnramified R A := by
+  refine ⟨(Submodule.subsingleton_iff A).mp (subsingleton_iff_bot_eq_top.mp ?_)⟩
+  rw [← span_range_derivation, eq_comm, Submodule.span_eq_bot]
+  rintro _ ⟨a, rfl⟩
+  exact D_eq_zero_of_isSeparable (Algebra.IsSeparable.isSeparable R a)
 
 /-- An intermediate ring containing an element with nonzero differential makes a field
 extension formally unramified when its differential module has dimension one. -/

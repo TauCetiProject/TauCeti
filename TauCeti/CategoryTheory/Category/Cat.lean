@@ -11,7 +11,7 @@ public import Mathlib.CategoryTheory.Category.Cat
 # Isomorphisms and coherence in Cat
 
 A 2-morphism in `Cat` is invertible if all its components are invertible. The associator and
-right unitor of identity functors in the bicategory of categories are identity natural
+the left and right unitors of functors in the bicategory of categories are identity natural
 transformations. Componentwise identities also imply the modification conditions for
 unit-shaped and counit-shaped components, independently of any equivalence construction,
 as well as identity, composition, and modification coherence equations.
@@ -19,8 +19,9 @@ as well as identity, composition, and modification coherence equations.
 ## Main results
 
 * `Cat.Hom₂.isIso_of_isIso_app`: componentwise invertibility of a 2-morphism implies invertibility.
-* `Cat.associator_id_hom`, `Cat.associator_id_inv`, `Cat.rightUnitor_id_hom`, and
-  `Cat.rightUnitor_id_inv`: coherence maps of identity functors are identities.
+* `Cat.associator_hom`, `Cat.associator_inv`, `Cat.leftUnitor_hom`, `Cat.leftUnitor_inv`,
+  `Cat.rightUnitor_hom`, and `Cat.rightUnitor_inv`: the associator and the left and right
+  unitors of functors are identities.
 * `Cat.whiskerLeft_comp_rightUnitor_hom_comp_leftUnitor_inv`: a componentwise criterion
   for whiskering a counit-shaped 2-morphism across the unitors.
 * `Cat.whiskerLeft_comp_eq_rightUnitor_hom_comp_leftUnitor_inv_comp_whiskerRight`: a
@@ -52,31 +53,41 @@ lemma Hom₂.isIso_of_isIso_app {C D : Cat.{v, w}} {F G : C ⟶ D} (α : F ⟶ G
   · apply Hom₂.ext
     simp
 
-/-- The associator of three identity functors in `Cat` is the identity. -/
+/-- The associator of three composable functors in `Cat` is the identity. -/
 @[simp]
-lemma associator_id_hom (C : Type w) [Category.{v} C] :
-    (α_ (𝟙 (Cat.of C)) (𝟙 (Cat.of C)) (𝟙 (Cat.of C))).hom = 𝟙 _ := by
+lemma associator_hom {B C D E : Cat.{v, w}} (F : B ⟶ C) (G : C ⟶ D) (H : D ⟶ E) :
+    (α_ F G H).hom = 𝟙 _ := by
   ext X
   simp
 
-/-- The inverse associator of three identity functors in `Cat` is the identity. -/
+/-- The inverse associator of three composable functors in `Cat` is the identity. -/
 @[simp]
-lemma associator_id_inv (C : Type w) [Category.{v} C] :
-    (α_ (𝟙 (Cat.of C)) (𝟙 (Cat.of C)) (𝟙 (Cat.of C))).inv = 𝟙 _ := by
+lemma associator_inv {B C D E : Cat.{v, w}} (F : B ⟶ C) (G : C ⟶ D) (H : D ⟶ E) :
+    (α_ F G H).inv = 𝟙 _ := by
   ext X
   simp
 
-/-- The right unitor of the identity functor in `Cat` is the identity. -/
+/-- The left unitor of a functor in `Cat` is the identity. -/
 @[simp]
-lemma rightUnitor_id_hom (C : Type w) [Category.{v} C] :
-    (ρ_ (𝟙 (Cat.of C))).hom = 𝟙 _ := by
+lemma leftUnitor_hom {B C : Cat.{v, w}} (F : B ⟶ C) : (λ_ F).hom = 𝟙 _ := by
   ext X
   simp
 
-/-- The inverse right unitor of the identity functor in `Cat` is the identity. -/
+/-- The inverse left unitor of a functor in `Cat` is the identity. -/
 @[simp]
-lemma rightUnitor_id_inv (C : Type w) [Category.{v} C] :
-    (ρ_ (𝟙 (Cat.of C))).inv = 𝟙 _ := by
+lemma leftUnitor_inv {B C : Cat.{v, w}} (F : B ⟶ C) : (λ_ F).inv = 𝟙 _ := by
+  ext X
+  simp
+
+/-- The right unitor of a functor in `Cat` is the identity. -/
+@[simp]
+lemma rightUnitor_hom {B C : Cat.{v, w}} (F : B ⟶ C) : (ρ_ F).hom = 𝟙 _ := by
+  ext X
+  simp
+
+/-- The inverse right unitor of a functor in `Cat` is the identity. -/
+@[simp]
+lemma rightUnitor_inv {B C : Cat.{v, w}} (F : B ⟶ C) : (ρ_ F).inv = 𝟙 _ := by
   ext X
   simp
 

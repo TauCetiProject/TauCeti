@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.Units
 public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Units.Equiv
 
@@ -31,6 +32,7 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
 * `Units.val_inv_mul_mul_mul_eq_one`: if `(a : M) = z`, then `(l * a)⁻¹ * l * z = 1`.
 * `Units.val_inv_mul_mul_inv_mul_eq_one`: if `(a : M) = z` and `l ^ 2 * z = b`, then
   `(l * a)⁻¹ * l⁻¹ * b = 1`.
+* `Units.smul_mul_inv_smul`: `(c • a) * (c⁻¹ • b) = a * b` for a unit `c`.
 * `IsUnit.mul_zpow_neg_natCast_succ_mul`: negative product powers give inverse monomials.
 -/
 
@@ -84,6 +86,13 @@ theorem val_inv_mul_mul_inv_mul_eq_one {M : Type*} [Monoid M] (a l : Mˣ) {z b :
     simp [sq, mul_assoc]
   simpa only [ha, hl, Units.val_mul, Units.val_pow_eq_pow_val, Units.val_one] using
     congrArg Units.val h
+
+/-- Scaling the left factor by a unit `c` and the right factor by `c⁻¹` leaves a product
+unchanged. -/
+theorem smul_mul_inv_smul {M α : Type*} [Monoid M] [Mul α] [MulAction M α]
+    [IsScalarTower M α α] [SMulCommClass M α α] (c : Mˣ) (a b : α) :
+    (c • a) * (c⁻¹ • b) = a * b := by
+  rw [Units.smul_def, Units.smul_def, smul_mul_smul_comm, Units.mul_inv, one_smul]
 
 end Units
 

@@ -55,6 +55,7 @@ then reindexing the Gauss sum by the Frobenius gives `g(χ ^ p, ψ) = g(χ, ψ)`
 * `TauCeti.norm_gaussSum_of_mul_gaussSum_inv_eq`: `‖g(χ, ψ)‖ = √n` when
   `g(χ, ψ) g(χ⁻¹, ψ⁻¹) = n`.
 * `TauCeti.norm_gaussSum`: `‖g(χ, ψ)‖ = √#F`.
+* `MulChar.norm_gaussSum_inv`: `‖g(χ⁻¹, ψ)‖ = ‖g(χ, ψ)‖` for complex characters of a finite ring.
 * `TauCeti.gaussSum_ne_zero`: `g(χ, ψ) ≠ 0` for every `χ` when `ψ` is primitive and `#F ≠ 0` in
   the coefficients.
 * `TauCeti.sum_prod_eq_prod_gaussSum`, `TauCeti.sum_prod_neg_eq_prod_gaussSum`: a sum over `A^ι`
@@ -79,6 +80,9 @@ then reindexing the Gauss sum by the Frobenius gives `g(χ ^ p, ψ) = g(χ, ψ)`
   `𝔽_p`.
 * `MulChar.gaussSum_ringHomComp`: `g(f ∘ χ, f ∘ ψ) = f (g(χ, ψ))` for a ring homomorphism `f` of
   the coefficients.
+* `TauCeti.map_gaussSum_of_compAddChar_eq_pow`: `σ (g(χ, ψ)) = χ'⁻¹ (c) g(χ', ψ)` if a ring
+  endomorphism `σ` of the coefficients satisfies `σ ∘ χ = χ'` and `σ ∘ ψ = ψ ^ c`, and `c` is a
+  unit.
 * `MulChar.gaussSum_pow_eq_sum`: `g(χ, ψ) ^ k = ∑_{x : Fin k → R} χ (∏ xᵢ) ψ (∑ xᵢ)`.
 * `MulChar.gaussSum_pow_char_left`: `g(χ ^ p, ψ) = g(χ, ψ)` when `ψ (x ^ p) = ψ x`.
 
@@ -110,6 +114,16 @@ then `‖g(χ, ψ)‖ = √#F`. -/
 theorem norm_gaussSum {χ : MulChar F ℂ} (hχ : χ ≠ 1) {ψ : AddChar F ℂ} (hψ : ψ.IsPrimitive) :
     ‖gaussSum χ ψ‖ = √(Fintype.card F) :=
   norm_gaussSum_of_mul_gaussSum_inv_eq (gaussSum_mul_gaussSum_eq_card hχ hψ)
+
+/-- **Inverting the multiplicative character preserves the absolute value of a complex Gauss
+sum.** For characters of a finite ring with values in `ℂ`, `‖g(χ⁻¹, ψ)‖ = ‖g(χ, ψ)‖`, as
+`g(χ⁻¹, ψ) = χ (-1) · conj g(χ, ψ)` and `χ (-1) = ±1`. Mathlib's
+`DirichletCharacter.norm_gaussSum_inv` is the case of Dirichlet characters. -/
+theorem _root_.MulChar.norm_gaussSum_inv {R : Type*} [CommRing R] [Fintype R] (χ : MulChar R ℂ)
+    (ψ : AddChar R ℂ) : ‖gaussSum χ⁻¹ ψ‖ = ‖gaussSum χ ψ‖ := by
+  have h : ‖χ (-1)‖ = 1 :=
+    Complex.norm_eq_one_of_pow_eq_one (by rw [← map_pow, neg_one_sq, map_one]) two_ne_zero
+  rw [gaussSum_inv_eq_conj, norm_mul, h, one_mul, Complex.norm_conj]
 
 /-- **Gauss sums with a primitive additive character do not vanish.** Over a finite field `F`,
 if `ψ` is primitive and `#F` is nonzero in the domain `R` of values, then `g(χ, ψ) ≠ 0` for every
@@ -320,6 +334,15 @@ theorem gaussSum_ringHomComp {R R' R'' : Type*} [CommRing R] [Fintype R] [CommRi
     [CommRing R''] (χ : MulChar R R') (ψ : AddChar R R') (f : R' →+* R'') :
     gaussSum (χ.ringHomComp f) (f.toMonoidHom.compAddChar ψ) = f (gaussSum χ ψ) := by
   simp [gaussSum, MonoidHom.coe_compAddChar]
+
+/-- **The Galois action on a Gauss sum.** If a ring endomorphism `σ` of the values sends `χ` to
+`χ'` and `ψ` to `ψ ^ c`, and `c` is a unit, then `σ (g(χ, ψ)) = χ'⁻¹ (c) g(χ', ψ)`. -/
+theorem _root_.TauCeti.map_gaussSum_of_compAddChar_eq_pow {R R' : Type*} [CommRing R] [Fintype R]
+    [CommRing R'] {χ χ' : MulChar R R'} {ψ : AddChar R R'} {σ : R' →+* R'} {c : ℕ}
+    (hχ : χ.ringHomComp σ = χ') (hψ : σ.toMonoidHom.compAddChar ψ = ψ ^ c)
+    (hc : IsUnit (c : R)) : σ (gaussSum χ ψ) = χ'⁻¹ c * gaussSum χ' ψ := by
+  rw [← gaussSum_ringHomComp, hχ, hψ, AddChar.pow_mulShift, ← hc.unit_spec,
+    gaussSum_mulShift_eq]
 
 /-- The `k`-th power of a Gauss sum, expanded over `k`-tuples:
 `g(χ, ψ) ^ k = ∑_{x : Fin k → R} χ (x₁ ⋯ xₖ) ψ (x₁ + ⋯ + xₖ)`. -/

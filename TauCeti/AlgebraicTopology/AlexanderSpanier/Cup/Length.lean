@@ -42,6 +42,10 @@ input of the cup-length bound for flows with a Lyapunov function on compact spac
   positive-degree classes vanishes on a union of open sets on which its factors vanish.
 * `TauCeti.AlexanderSpanier.le_cupLength`, `TauCeti.AlexanderSpanier.cupLength_le_iff`,
   `TauCeti.AlexanderSpanier.cupLength_add_le_iff`: the defining bounds of the cup length.
+* `TauCeti.AlexanderSpanier.one_le_cupLength_of_ne_zero`: a nonzero class of positive degree
+  gives cup length at least one.
+* `TauCeti.AlexanderSpanier.cupLength_le_cupLength_of_injective`: a continuous map `Y → X` whose
+  pullback is injective in every positive degree gives `cl(X) ≤ cl(Y)`.
 
 ## References
 
@@ -95,6 +99,11 @@ positive-degree classes. -/
 theorem le_cupLength {n d : ℕ} {x : cohomology R X Λ d}
     (hx : IsPositiveDegreeCupProduct R X Λ n x) (hx0 : x ≠ 0) : (n : ℕ∞) ≤ cupLength R X Λ :=
   le_iSup₂_of_le (f := fun (n : ℕ) _ ↦ (n : ℕ∞)) n ⟨d, x, hx, hx0⟩ le_rfl
+
+/-- A space with a nonzero cohomology class of positive degree has cup length at least one. -/
+theorem one_le_cupLength_of_ne_zero {d : ℕ} (hd : d ≠ 0) {x : cohomology R X Λ d} (hx : x ≠ 0) :
+    1 ≤ cupLength R X Λ := by
+  exact_mod_cast le_cupLength (.single hd x) hx
 
 /-- The cup length is at most `m` exactly when every nonzero product of positive-degree classes has
 length at most `m`. -/
@@ -152,6 +161,34 @@ theorem IsPositiveDegreeCupProduct.exists_factors {n d : ℕ} {x : cohomology R 
     cases i using Fin.cases with
     | zero => exact subset_union_left
     | succ j => exact (subset_iUnion (fun k ↦ U k.succ) j).trans subset_union_right
+
+/-- A product of positive-degree classes has positive degree. -/
+theorem IsPositiveDegreeCupProduct.degree_ne_zero {n d : ℕ} {x : cohomology R X Λ d}
+    (hx : IsPositiveDegreeCupProduct R X Λ n x) : d ≠ 0 := by
+  cases hx with
+  | single hp a => exact hp
+  | cup hp h a _ => omega
+
+/-- The pullback of a product of `n` positive-degree classes along a continuous map is a product
+of `n` positive-degree classes, the pullbacks of the factors. -/
+theorem IsPositiveDegreeCupProduct.cohomologyMap {Y : Type u} [TopologicalSpace Y] (f : C(Y, X))
+    {n d : ℕ} {x : cohomology R X Λ d} (hx : IsPositiveDegreeCupProduct R X Λ n x) :
+    IsPositiveDegreeCupProduct R Y Λ n ((AlexanderSpanier.cohomologyMap R Λ f d).hom x) := by
+  induction hx with
+  | single hp a => exact .single hp _
+  | cup hp h a _ ih =>
+    rw [cohomologyMap_cohomologyCup]
+    exact .cup hp h _ ih
+
+/-- **Monotonicity of the cup length.** If pulling back along a continuous map `f : Y → X` is
+injective on the cohomology of `X` in every positive degree, then the cup length of `X` is at most
+that of `Y`: the pullback of a nonzero product of positive-degree classes is a nonzero product of
+the same length. -/
+theorem cupLength_le_cupLength_of_injective {Y : Type u} [TopologicalSpace Y] (f : C(Y, X))
+    (hf : ∀ d, d ≠ 0 → Function.Injective (AlexanderSpanier.cohomologyMap R Λ f d).hom) :
+    cupLength R X Λ ≤ cupLength R Y Λ :=
+  cupLength_le_iff.2 fun _ d _ hx hx0 ↦
+    le_cupLength (hx.cohomologyMap f) ((map_ne_zero_iff _ (hf d hx.degree_ne_zero)).2 hx0)
 
 end CupLength
 

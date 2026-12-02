@@ -8,7 +8,9 @@ module
 public import Mathlib.GroupTheory.Exponent
 public import Mathlib.NumberTheory.MulChar.Basic
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.Endomorphism
 
 /-!
 # Basic facts about multiplicative characters
@@ -41,9 +43,12 @@ its inverse carry the trivial character `1` and the trivial unit homomorphism `1
 (`MulChar.equivToUnitHom_one`, `MulChar.equivToUnitHom_symm_one`, `MulChar.toUnitHom_one`).
 
 Pushing a character along an injective ring homomorphism of the coefficients preserves its order
-(`MulChar.orderOf_ringHomComp`). The order of a character divides the exponent of `Mˣ`
-(`MulChar.orderOf_dvd_exponent`), with equality for a character that is injective on units
-(`MulChar.orderOf_eq_exponent_of_injective_toUnitHom`).
+(`MulChar.orderOf_ringHomComp`). If `χ ^ n = 1` and a ring endomorphism `σ` of a domain sends a
+primitive `n`-th root of unity `μ` to `μ ^ t`, then `σ ∘ χ = χ ^ t` (`MulChar.ringHomComp_eq_pow`).
+The order of a character divides the exponent of `Mˣ` (`MulChar.orderOf_dvd_exponent`), with
+equality for a character that is injective on units
+(`MulChar.orderOf_eq_exponent_of_injective_toUnitHom`). In general, the order of a character is
+the exponent of its image on units (`MulChar.orderOf_eq_exponent_range_toUnitHom`).
 
 A quadratic character takes the value `1` or `-1` at every unit
 (`MulChar.IsQuadratic.apply_eq_one_or_eq_neg_one`), so it is trivial when `2 = 0` in the
@@ -58,7 +63,8 @@ takes the product of their values (`MulChar.prod_apply_coe`). With values in a d
 a character over a finite commutative monoid `M` is the cast of `#Mˣ` for the trivial character
 and zero otherwise (`MulChar.sum_eq_ite`). A nontrivial character still sums to zero after a
 dilation (`MulChar.sum_apply_mul_eq_zero_of_ne_one`) or, on a finite ring, a translation
-(`MulChar.sum_apply_add_eq_zero_of_ne_one`) of its argument.
+(`MulChar.sum_apply_add_eq_zero_of_ne_one`) of its argument. A character of a finite field with
+`q` elements satisfies `χ ^ (q - 1) = 1` (`MulChar.pow_card_sub_one_eq_one`).
 
 With values in a commutative group with zero, an integer power of a character at a unit is the
 integer power of its value (`MulChar.zpow_apply_coe_eq_zpow`), the `ℤ`-exponent form of Mathlib's
@@ -161,6 +167,16 @@ theorem orderOf_ringHomComp {R R' R'' : Type*} [CommMonoid R] [CommRing R'] [Com
     orderOf (χ.ringHomComp f) = orderOf χ := by
   rw [← ringHomCompHom_apply, orderOf_injective _ (injective_ringHomComp hf)]
 
+/-- **The Galois action on a character.** If `χ ^ n = 1` and a ring endomorphism `σ` of a domain
+sends a primitive `n`-th root of unity `μ` to `μ ^ t`, then `σ ∘ χ = χ ^ t`: every value of `χ`
+at a unit is a power of `μ`. -/
+theorem ringHomComp_eq_pow {M R : Type*} [CommMonoid M] [CommRing R] [IsDomain R]
+    {χ : MulChar M R} {n : ℕ} [NeZero n] (hχ : χ ^ n = 1) {μ : R} (hμ : IsPrimitiveRoot μ n)
+    {σ : R →+* R} {t : ℕ} (hσ : σ μ = μ ^ t) : χ.ringHomComp σ = χ ^ t := by
+  refine MulChar.ext fun u ↦ ?_
+  rw [ringHomComp_apply, pow_apply_coe]
+  exact hμ.map_eq_pow σ hσ <| by rw [← pow_apply_coe, hχ, one_apply_coe]
+
 /-- The order of a character divides the exponent of `Mˣ`. -/
 theorem orderOf_dvd_exponent {M R : Type*} [CommMonoid M] [CommMonoidWithZero R]
     (χ : MulChar M R) : orderOf χ ∣ Monoid.exponent Mˣ :=
@@ -176,6 +192,21 @@ theorem orderOf_eq_exponent_of_injective_toUnitHom {M R : Type*} [CommMonoid M]
     (Monoid.exponent_dvd_of_forall_pow_eq_one fun u ↦ hω <| Units.ext ?_)
   rw [map_pow, map_one, Units.val_pow_eq_pow_val, coe_toUnitHom, ← pow_apply_coe,
     pow_orderOf_eq_one, one_apply_coe, Units.val_one]
+
+/-- The order of a character is the exponent of its image on units. -/
+theorem orderOf_eq_exponent_range_toUnitHom {M R : Type*} [CommMonoid M] [CommMonoidWithZero R]
+    (χ : MulChar M R) : orderOf χ = Monoid.exponent χ.toUnitHom.range := by
+  refine Nat.dvd_antisymm (orderOf_dvd_of_pow_eq_one <| MulChar.ext fun u ↦ ?_)
+    (Monoid.exponent_dvd_of_forall_pow_eq_one ?_)
+  · have h := congrArg (fun w : χ.toUnitHom.range ↦ ((w : Rˣ) : R))
+      (Monoid.pow_exponent_eq_one (⟨χ.toUnitHom u, u, rfl⟩ : χ.toUnitHom.range))
+    simp only [SubgroupClass.coe_pow, Units.val_pow_eq_pow_val, coe_toUnitHom,
+      OneMemClass.coe_one, Units.val_one] at h
+    rw [pow_apply_coe, h, one_apply_coe]
+  · rintro ⟨_, u, rfl⟩
+    refine Subtype.ext (Units.ext ?_)
+    rw [SubgroupClass.coe_pow, Units.val_pow_eq_pow_val, coe_toUnitHom, ← pow_apply_coe,
+      pow_orderOf_eq_one, one_apply_coe, OneMemClass.coe_one, Units.val_one]
 
 /-- A quadratic character takes the value `1` or `-1` at a unit. -/
 theorem IsQuadratic.apply_eq_one_or_eq_neg_one {M R : Type*} [CommMonoid M] [CommRing R]
@@ -321,6 +352,14 @@ theorem sum_mul_apply_mul_sub_eq {F R : Type*} [CommRing F] [Fintype F] [CommSem
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [← mul_sub, map_mul, map_mul, mul_apply]
   ring
+
+/-- A multiplicative character of a finite field with `q` elements satisfies `χ ^ (q - 1) = 1`,
+as the unit group has `q - 1` elements. -/
+theorem pow_card_sub_one_eq_one {F R : Type*} [Field F] [Fintype F] [CommMonoidWithZero R]
+    (χ : MulChar F R) : χ ^ (Fintype.card F - 1) = 1 := by
+  classical
+  rw [← Fintype.card_units]
+  exact χ.pow_card_eq_one
 
 section Transport
 

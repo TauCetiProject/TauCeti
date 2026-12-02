@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Integral.Marginal
-import Mathlib.Probability.HasLaw
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 
@@ -109,34 +108,16 @@ theorem integral_pi_eq_integral_integral_update {E : Type*} [NormedAddCommGroup 
     {f : (∀ i, α i) → E} (hf : Integrable f (Measure.pi μ)) :
     ∫ x, f x ∂(Measure.pi μ) =
       ∫ z, (∫ p : α a × α b, f (update (update z a p.1) b p.2) ∂(μ a).prod (μ b))
-        ∂(Measure.pi μ) := by
-  set g : ((∀ i, α i) × α a × α b) → (∀ i, α i) :=
-    fun w => update (update w.1 a w.2.1) b w.2.2
-  have hmp := measurePreserving_update_update μ hab
-  have hcomp : Integrable (fun w => f (g w)) ((Measure.pi μ).prod ((μ a).prod (μ b))) :=
-    hmp.integrable_comp_of_integrable hf
-  have hae : AEStronglyMeasurable f
-      (Measure.map g ((Measure.pi μ).prod ((μ a).prod (μ b)))) := by
-    rw [hmp.map_eq]
-    exact hf.aestronglyMeasurable
-  calc ∫ x, f x ∂(Measure.pi μ)
-      = ∫ x, f x ∂(Measure.map g ((Measure.pi μ).prod ((μ a).prod (μ b)))) := by
-        rw [hmp.map_eq]
-    _ = ∫ w, f (g w) ∂((Measure.pi μ).prod ((μ a).prod (μ b))) :=
-        integral_map hmp.measurable.aemeasurable hae
-    _ = ∫ z, (∫ p : α a × α b, f (update (update z a p.1) b p.2) ∂(μ a).prod (μ b))
-          ∂(Measure.pi μ) := integral_prod _ hcomp
+        ∂(Measure.pi μ) :=
+  ((measurePreserving_update_update μ hab).integral_integral_comp hf).symm
 
 /-- Averaging an integrable function over a freshly resampled probability coordinate preserves its
 expectation under `Measure.pi`. -/
 theorem integral_integral_update_pi {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (i : ι) [IsProbabilityMeasure (μ i)]
     {h : (∀ j, α j) → E} (hh : Integrable h (Measure.pi μ)) :
-    ∫ x, ∫ y, h (Function.update x i y) ∂μ i ∂Measure.pi μ = ∫ x, h x ∂Measure.pi μ := by
-  have hmp := measurePreserving_update_prod_pi μ i
-  have hint := hmp.integrable_comp_of_integrable hh
-  refine (integral_prod _ hint).symm.trans ?_
-  exact hmp.hasLaw.integral_comp hh.aestronglyMeasurable
+    ∫ x, ∫ y, h (Function.update x i y) ∂μ i ∂Measure.pi μ = ∫ x, h x ∂Measure.pi μ :=
+  (measurePreserving_update_prod_pi μ i).integral_integral_comp hh
 
 /-- The product formula for a `Fin n`-indexed product measure, by induction on `n`. -/
 private theorem lintegral_fin_nat_prod_eq_prod {n : ℕ} {α : Fin n → Type*}

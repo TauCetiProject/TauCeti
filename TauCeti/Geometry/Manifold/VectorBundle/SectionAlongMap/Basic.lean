@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Topology.VectorBundle.Trivialization
 
@@ -22,7 +23,11 @@ space. A section continuous into the total space has a continuous coordinate rea
 trivialization containing the image point. For a differentiable base map, differentiability of
 the total-space section at a point is equivalent to differentiability of its coordinate reading
 in any trivialization containing the image point. The corresponding equivalences within a set
-hold both for differentiability and for higher manifold regularity. A differentiable coordinate
+hold both for differentiability and for higher manifold regularity. On a boundaryless source, a
+`C^n` section read through an inverse chart is `C^n` in the ordinary sense
+(`TauCeti.Manifold.contDiffAt_sectionCoord_comp_extChartAt_symm`), and a differentiable one is
+differentiable
+(`TauCeti.Manifold.differentiableAt_sectionCoord_comp_extChartAt_symm`). A differentiable coordinate
 reading has differentiable coordinates in any basis of the model fibre
 (`TauCeti.Manifold.mdifferentiableAt_repr_sectionCoord`). On the base set, a section
 expands in the local frame of a model-fibre basis with coefficients read from its coordinate
@@ -334,5 +339,32 @@ theorem contMDiffAt_sectionCoord {n : ℕ∞ω} {x : M} {t : N} [ContMDiffVector
   rw [← contMDiffWithinAt_univ] at h ⊢
   exact (contMDiffWithinAt_sectionCoord_iff γ W
     ((Bundle.contMDiffAt_proj V).comp_contMDiffWithinAt t h) hx).2 h
+
+omit [ContMDiffVectorBundle 1 F V I] in
+/-- On a boundaryless source, a section along `γ` that is `C^n` into the total space at the
+point over `z` has a `C^n` coordinate reading at `z` when parametrized by the inverse chart at
+`p`, in any trivialization whose base set contains the image point. -/
+theorem contDiffAt_sectionCoord_comp_extChartAt_symm {n : ℕ∞ω} [ContMDiffVectorBundle n F V I]
+    [IsManifold J n N] [J.Boundaryless] {x : M} {p : N} {z : E'}
+    (hz : z ∈ (extChartAt J p).target)
+    (hW : ContMDiffAt J (I.prod 𝓘(𝕜, F)) n
+      (fun r ↦ TotalSpace.mk' F (γ r) (W r)) ((extChartAt J p).symm z))
+    (hx : γ ((extChartAt J p).symm z) ∈ (trivializationAt F V x).baseSet) :
+    ContDiffAt 𝕜 n (sectionCoord 𝕜 (F := F) γ W x ∘ (extChartAt J p).symm) z :=
+  (contMDiffAt_sectionCoord γ W hW hx).contDiffAt_comp_extChartAt_symm_of_mem_target hz
+
+/-- On a boundaryless source, a section along `γ` that is differentiable into the total space at
+the point over `z` has a differentiable coordinate reading at `z` when parametrized by the inverse
+chart at `p`, in any trivialization whose base set contains the image point. -/
+theorem differentiableAt_sectionCoord_comp_extChartAt_symm [IsManifold J 1 N] [J.Boundaryless]
+    {x : M} {p : N} {z : E'} (hz : z ∈ (extChartAt J p).target)
+    (hW : MDifferentiableAt J (I.prod 𝓘(𝕜, F))
+      (fun r ↦ TotalSpace.mk' F (γ r) (W r)) ((extChartAt J p).symm z))
+    (hx : γ ((extChartAt J p).symm z) ∈ (trivializationAt F V x).baseSet) :
+    DifferentiableAt 𝕜 (sectionCoord 𝕜 (F := F) γ W x ∘ (extChartAt J p).symm) z := by
+  have h := (mdifferentiableAt_sectionCoord γ W hW hx).comp_mdifferentiableWithinAt z
+    (mdifferentiableWithinAt_extChartAt_symm hz)
+  rw [J.range_eq_univ, mdifferentiableWithinAt_univ] at h
+  exact h.differentiableAt
 
 end TauCeti.Manifold

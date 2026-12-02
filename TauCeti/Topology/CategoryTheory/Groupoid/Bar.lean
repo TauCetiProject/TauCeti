@@ -214,10 +214,13 @@ variable [TopologicalSpace H] [IsTopologicalGroup H]
       f.toContinuousMap.pairThinClassifyingSpaceMap ≫ realizationProjection H := by
   apply thinClassifyingSpace.hom_ext
   intro n F t
-  -- The rewrite needs to unfold the nerve in the carrier of the simplex.
-  erw [TopCat.comp_app (realizationProjection G),
-    TopCat.comp_app f.toContinuousMap.pairThinClassifyingSpaceMap]
-  simp only [realizationProjection_ι, ContinuousMonoidHom.thinClassifyingSpaceMap_ι,
+  -- Type the realized simplex in the source of the composites to apply `TopCat.comp_app`.
+  let x : thinClassifyingSpace (Codiscrete G) :=
+    geometricRealization.ι (topologicalNerve (Codiscrete G)) n (F, t)
+  refine (TopCat.comp_app (realizationProjection G) f.thinClassifyingSpaceMap x).trans
+    (Eq.trans ?_ (TopCat.comp_app f.toContinuousMap.pairThinClassifyingSpaceMap
+      (realizationProjection H) x).symm)
+  simp only [x, realizationProjection_ι, ContinuousMonoidHom.thinClassifyingSpaceMap_ι,
     ContinuousMap.pairThinClassifyingSpaceMap_ι]
   exact congrArg (fun Φ : Codiscrete G ⥤ SingleObj H ↦
     geometricRealization.ι (topologicalNerve (SingleObj H)) n ((Φ.mapComposableArrows n).obj F, t))

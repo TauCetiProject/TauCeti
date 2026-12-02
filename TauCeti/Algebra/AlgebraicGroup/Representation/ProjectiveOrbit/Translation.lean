@@ -200,11 +200,10 @@ theorem projectivePointTranslation_hom (g : WithConv (H →ₐ[R] R)) :
     (projectivePointTranslation (M := M) g).hom =
       Proj.map (SymmetricAlgebra.gradedMap R (basePointsRepresentation M g).dualMap)
         (HomogeneousIdeal.irrelevant_le_map_of_surjective _ (by
-          simpa only [Function.Surjective, SymmetricAlgebra.gradedMap_apply,
-            LinearEquiv.dualMap,
+          simpa only [LinearEquiv.dualMap,
             LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
             Representation.asGroupHom_apply] using
-            SymmetricAlgebra.map_surjective R _
+            SymmetricAlgebra.gradedMap_surjective R _
               ((LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
                 (Representation.asGroupHom
                   (basePointsRepresentation M) g)).dualMap.surjective)) := by
@@ -220,11 +219,10 @@ theorem projectivePointTranslation_inv (g : WithConv (H →ₐ[R] R)) :
     (projectivePointTranslation (M := M) g).inv =
       Proj.map (SymmetricAlgebra.gradedMap R (basePointsRepresentation M g⁻¹).dualMap)
         (HomogeneousIdeal.irrelevant_le_map_of_surjective _ (by
-          simpa only [Function.Surjective, SymmetricAlgebra.gradedMap_apply,
-            LinearEquiv.dualMap,
+          simpa only [LinearEquiv.dualMap,
             LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
             Representation.asGroupHom_apply] using
-            SymmetricAlgebra.map_surjective R _
+            SymmetricAlgebra.gradedMap_surjective R _
               ((LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
                 (Representation.asGroupHom
                   (basePointsRepresentation M) g⁻¹)).dualMap.surjective)) := by

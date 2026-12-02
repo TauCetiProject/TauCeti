@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.Char
 public import TauCeti.NumberTheory.DirichletCharacter.Conductor
 import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.Data.Nat.Squarefree
-import TauCeti.NumberTheory.DirichletCharacter.Quadratic
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
 # Conductors of Jacobi characters at odd level
@@ -60,7 +60,8 @@ theorem isPrimitive_jacobiChar_of_odd_squarefree {R : Type*} [CommRing R]
     let : Nontrivial R := nontrivial_of_ne _ _ hR
     apply (isPrimitive_def _).mp (isPrimitive_of_ne_one_of_prime hp ?_)
     rw [jacobiChar_eq_ringHomComp_quadraticChar]
-    exact quadraticChar_ringHomComp_ne_one (mt neg_one_eq_one_iff.mpr hR) hp₂
+    exact quadraticChar_ringHomComp_ne_one (by rwa [ZMod.ringChar_zmod_n])
+      (mt neg_one_eq_one_iff.mpr hR)
   | mul m n ihm ihn =>
     intro _
     obtain ⟨hcop, hsm, hsn⟩ := Nat.squarefree_mul_iff.mp hs

@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
 /-!
 # Elementary bounds for the real logarithm
@@ -53,6 +55,16 @@ In the other direction, a small logarithm bounds a power from above: if `log z �
 `ζ(s)^n` of a zeta function whose logarithm is bounded by an exponentially decaying function of
 `s`.
 
+At the stretched-exponential scale `a = x · exp (x ^ ε)`, the logarithm `log (2 a)` is
+`log 2 + log x + x ^ ε`, and each term is at most `x ^ (1 + ε)` for `x ≥ 1` and `ε ≥ 0`, so
+`log (2 a) ≤ 3 x ^ (1 + ε)` (`Real.log_two_mul_mul_exp_rpow_le`).
+
+In base two, the concave function `t ↦ logb 2 (1 + t)` lies above its chord from `(0, 0)` to
+`(1, 1)` and is at least `1` for `t ≥ 1`, so `min 1 t ≤ logb 2 (1 + t)` for every `t ≥ 0`
+(`Real.min_one_le_logb_two_one_add`). Both sides agree at `t = 1`, so the bound fails for every
+base above `2`. It pays for the new edges when two fibres merge in the edge-isoperimetric
+inequality on the Boolean cube.
+
 ## Main results
 
 * `Real.one_lt_log_of_three_le`: `1 < log x` for `3 ≤ x`.
@@ -72,6 +84,14 @@ In the other direction, a small logarithm bounds a power from above: if `log z �
 * `TauCeti.pow_le_one_add_two_mul_of_log_le`: `z^n ≤ 1 + 2 ε` when `log z ≤ L`, `n L ≤ ε` and
   `0 ≤ ε ≤ 1 / 2`.
 * `Real.log_sub_one_div_le_log`: `log a - 1 / m ≤ log m` for `0 ≤ m` and `0 ≤ a ≤ m + 1`.
+* `TauCeti.pow_le_of_mul_log_le_log`: a natural power bound from a logarithmic comparison.
+* `TauCeti.log_add_sub_log_le_log_one_add`: `log (T + r) - log T ≤ log (1 + r)` for `T ≥ 1` and
+  `r ≥ 0`.
+* `TauCeti.log_add_sub_log_le_two_mul_log`: `log (T + r) - log T ≤ 2 log r` for `T ≥ 1` and
+  `log r ≥ 1`.
+* `Real.log_two_mul_mul_exp_rpow_le`: `log (2 x exp (x ^ ε)) ≤ 3 x ^ (1 + ε)` for `x ≥ 1` and
+  `ε ≥ 0`.
+* `Real.min_one_le_logb_two_one_add`: `min 1 t ≤ logb 2 (1 + t)` for `t ≥ 0`.
 -/
 
 public section
@@ -219,11 +239,65 @@ theorem log_sub_one_div_le_log {a m : ℝ} (ha : 0 ≤ a) (hm : 0 ≤ m) (h : a 
     linarith
   linarith
 
+/-- At the stretched-exponential scale `x * exp (x ^ ε)`, for `1 ≤ x` and `0 ≤ ε`, the logarithm of
+twice the scale is at most `3 * x ^ (1 + ε)`: each of `log 2`, `log x` and `x ^ ε` is at most
+`x ^ (1 + ε)`. -/
+theorem log_two_mul_mul_exp_rpow_le {ε x : ℝ} (hε : 0 ≤ ε) (hx : 1 ≤ x) :
+    log (2 * (x * exp (x ^ ε))) ≤ 3 * x ^ (1 + ε) := by
+  have hx₀ : 0 < x := zero_lt_one.trans_le hx
+  have hy := one_le_rpow hx hε
+  rw [log_mul two_ne_zero (by positivity), log_mul hx₀.ne' (exp_pos _).ne', log_exp,
+    rpow_add hx₀, rpow_one]
+  linarith only [log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2),
+    log_le_sub_one_of_pos hx₀,
+    le_mul_of_one_le_right (zero_le_one.trans hx) hy,
+    le_mul_of_one_le_left (zero_le_one.trans hy) hx,
+    one_le_mul_of_one_le_of_one_le hx hy]
+
+/-- The chord bound `min 1 t ≤ logb 2 (1 + t)` for `0 ≤ t`: on `[0, 1]` the concave function
+`t ↦ logb 2 (1 + t)` lies above its chord from `(0, 0)` to `(1, 1)`, and it is at least `1` for
+`t ≥ 1`. -/
+theorem min_one_le_logb_two_one_add {t : ℝ} (ht : 0 ≤ t) : min 1 t ≤ logb 2 (1 + t) := by
+  rcases le_total t 1 with h | h
+  · rw [min_eq_right h, logb, le_div_iff₀ (log_pos one_lt_two)]
+    have := strictConcaveOn_log_Ioi.concaveOn.2 (Set.mem_Ioi.2 one_pos) (Set.mem_Ioi.2 two_pos)
+      (sub_nonneg.2 h) ht (sub_add_cancel 1 t)
+    simp only [log_one, smul_eq_mul, mul_zero, zero_add, mul_one] at this
+    convert this using 2
+    ring
+  · rw [min_eq_left h]
+    exact (logb_self_eq_one one_lt_two).symm.le.trans
+      (logb_le_logb_of_le one_lt_two two_pos (by linarith))
+
 end Real
 
 namespace TauCeti
 
 open _root_.Real
+
+/-- Shifting by `r ≥ 0` raises the logarithm of `T ≥ 1` by at most `log (1 + r)`:
+`log (T + r) - log T ≤ log (1 + r)`, since `T + r ≤ T (1 + r)`. -/
+theorem log_add_sub_log_le_log_one_add {T r : ℝ} (hT : 1 ≤ T) (hr : 0 ≤ r) :
+    log (T + r) - log T ≤ log (1 + r) := by
+  have hT0 : 0 < T := one_pos.trans_le hT
+  rw [sub_le_iff_le_add, ← log_mul (by positivity) hT0.ne']
+  exact log_le_log (by positivity) (by nlinarith)
+
+/-- For `T ≥ 1` and `log r ≥ 1`,
+`log (T + r) - log T ≤ log (1 + |r|) ≤ log |r| + log 2 ≤ 2 log r`, as `log 2 < 1`. No sign condition
+on `r` is needed, since `log r = log |r|` and `|T + r| ≤ T + |r|`. -/
+theorem log_add_sub_log_le_two_mul_log {T r : ℝ} (hT : 1 ≤ T) (hlog : 1 ≤ log r) :
+    log (T + r) - log T ≤ 2 * log r := by
+  have h := log_one_add_le_posLog (x := |r|)
+  rw [posLog_apply, log_abs, max_eq_right (by linarith)] at h
+  have h₂ : log (T + r) ≤ log (T + |r|) := by
+    rw [← log_abs (T + r)]
+    rcases eq_or_ne (T + r) 0 with h₀ | h₀
+    · rw [h₀, abs_zero, log_zero]
+      exact log_nonneg (by linarith [abs_nonneg r])
+    · exact log_le_log (abs_pos.2 h₀) ((abs_add_le T r).trans (by rw [abs_of_pos (by linarith)]))
+  linarith [log_add_sub_log_le_log_one_add hT (abs_nonneg r),
+    log_lt_sub_one_of_pos two_pos (by norm_num)]
 
 /-- **A power with a small logarithm is at most `1 + 2 ε`.** For every real `z`, if `log z ≤ L`
 and `n L ≤ ε` with `0 ≤ ε ≤ 1 / 2`, then `z^n ≤ 1 + 2 ε`. -/
@@ -238,6 +312,15 @@ theorem pow_le_one_add_two_mul_of_log_le {z L ε : ℝ} {n : ℕ} (hzL : log z �
     _ ≤ 1 + 2 * ε := by
       rw [div_le_iff₀ (by linarith)]
       nlinarith [mul_nonneg hε0 (by linarith : (0 : ℝ) ≤ 1 - 2 * ε)]
+
+/-- If `1 < b` and `0 < m`, a lower bound `m * log b ≤ log N` implies `b ^ m ≤ N` over the
+naturals. The logarithmic bound itself forces `N` to be positive. -/
+theorem pow_le_of_mul_log_le_log {b N m : ℕ} (hb : 1 < b) (hm : 0 < m)
+    (hN : m * log b ≤ log N) : b ^ m ≤ N := by
+  have hb' : (1 : ℝ) < b := by exact_mod_cast hb
+  have hpos : 0 < (m : ℝ) * log b := mul_pos (Nat.cast_pos.mpr hm) (log_pos hb')
+  have hN' := (log_pos_iff (Nat.cast_nonneg N)).mp (hpos.trans_le hN)
+  exact_mod_cast (pow_le_iff_le_log (zero_lt_one.trans hb') (zero_lt_one.trans hN')).mpr hN
 
 /-- Explicit decimal lower bound `0.4054 < log (3 / 2)`. -/
 theorem lt_log_three_halves : (0.4054 : ℝ) < log (3 / 2) := by

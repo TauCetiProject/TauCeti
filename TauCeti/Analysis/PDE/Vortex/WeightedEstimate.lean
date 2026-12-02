@@ -117,6 +117,8 @@ All in the namespace `TauCeti.Vortex`:
   `exists_integral_exp_mul_infDist_sq_mul_norm_sq_gaugeFixedAdjoint_le_mul_integral`: the same
   estimates with weights `exp(c d_D)` centred on the zeros, with constants depending only on `m`
   and `c`, uniformly over the moduli space.
+* `integral_norm_sq_gaugeFixedOperator_fun_smul_le`: the integrated Leibniz bound
+  `∫ |L_x (w y)|² ≤ 2 ∫ w² |L_x y|² + 2 c² ∫ w² |y|²` for weights with `|dw| ≤ |c| |w|`.
 * `exists_integral_gaugeFixedGradientDensity_fun_smul_le`: the weighted Gårding inequality.
 * `exists_integral_gaugeFixedGradientDensity_exp_smul_gaugeFixedAdjoint_le` and
   `exists_integral_norm_fderiv_sq_exp_smul_gaugeFixedAdjoint_le`: the weighted covariant and
@@ -846,6 +848,33 @@ theorem exists_integral_exp_mul_infDist_sq_mul_norm_sq_gaugeFixedAdjoint_le_mul_
 
 /-! ### Weighted gradient estimates -/
 
+/-- **The integrated Leibniz bound for `L_x` under a weight.** For a continuous `x`, a `C¹`
+weight `w` with `|dw| ≤ |c| |w|` and a compactly supported `C¹` variation `y`,
+
+`∫ |L_x (w y)|² ≤ 2 ∫ w² |L_x y|² + 2 c² ∫ w² |y|²`. -/
+theorem integral_norm_sq_gaugeFixedOperator_fun_smul_le (hx : Continuous x) {c : ℝ}
+    (hw : ContDiff ℝ 1 w) (hdw : ∀ z, ‖fderiv ℝ w z‖ ^ 2 ≤ c ^ 2 * w z ^ 2)
+    {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : ContDiff ℝ 1 y) (hyc : HasCompactSupport y) :
+    ∫ z, ‖gaugeFixedOperator x (fun t ↦ w t • y t) z‖ ^ 2 ∂μ ≤
+      2 * ∫ z, w z ^ 2 * ‖gaugeFixedOperator x y z‖ ^ 2 ∂μ +
+        2 * c ^ 2 * ∫ z, w z ^ 2 * ‖y z‖ ^ 2 ∂μ := by
+  have hwy := hw.continuous.integrable_sq_mul_norm_sq_of_hasCompactSupport (μ := μ)
+    hy.continuous hyc
+  have hwL := hw.continuous.integrable_sq_mul_norm_sq_of_hasCompactSupport (μ := μ)
+    (continuous_gaugeFixedOperator hx hy)
+    (hasCompactSupport_gaugeFixedOperator hyc)
+  rw [← integral_const_mul, ← integral_const_mul, ← integral_add (hwL.const_mul _)
+    (hwy.const_mul _)]
+  refine integral_mono ((continuous_gaugeFixedOperator hx
+    (hw.smul hy)).integrable_norm_sq_of_hasCompactSupport
+      (hasCompactSupport_gaugeFixedOperator (hyc.smul_left (f := w))))
+    ((hwL.const_mul _).add (hwy.const_mul _)) fun z ↦ ?_
+  -- Pointwise, `|L_x (w y)|² ≤ 2 w² |L_x y|² + 2 c² w² |y|²` by the Leibniz rule.
+  refine (norm_sq_gaugeFixedOperator_fun_smul_le x (hw.differentiable (by norm_num) z)
+    (hy.differentiable (by norm_num) z)).trans ?_
+  have := mul_le_mul_of_nonneg_right (hdw z) (sq_nonneg ‖y z‖)
+  nlinarith
+
 /-- **The weighted Gårding inequality at a plane vortex.** Let `x` be a `C¹` solution of the
 vortex equation with `|α| → 1` and `∇₁ α → 0` at infinity. There is a constant `K ≥ 0`,
 depending only on the vortex, such that for every `C²` weight `w` with `|dw| ≤ |c| |w|` and every
@@ -871,30 +900,12 @@ theorem exists_integral_gaugeFixedGradientDensity_fun_smul_le
   set v : ℂ → EuclideanSpace ℝ (Fin 4) := fun t ↦ w t • y t
   have hv : ContDiff ℝ 2 v := hw.smul hy
   have hvc : HasCompactSupport v := hyc.smul_left (f := w)
-  have hLy : Continuous (gaugeFixedOperator x y) :=
-    continuous_gaugeFixedOperator hx.continuous (hy.of_le (by norm_num))
-  have hLyc : HasCompactSupport (gaugeFixedOperator x y) := hasCompactSupport_gaugeFixedOperator hyc
   have hnv (z : ℂ) : ‖v z‖ ^ 2 = w z ^ 2 * ‖y z‖ ^ 2 := by
     simp [v, norm_smul, mul_pow]
-  -- Pointwise, `|L_x (w y)|² ≤ 2 w² |L_x y|² + 2 c² w² |y|²` by the Leibniz rule.
-  have hpt (z : ℂ) : ‖gaugeFixedOperator x v z‖ ^ 2 ≤
-      2 * (w z ^ 2 * ‖gaugeFixedOperator x y z‖ ^ 2) + 2 * c ^ 2 * (w z ^ 2 * ‖y z‖ ^ 2) := by
-    refine (norm_sq_gaugeFixedOperator_fun_smul_le x (hw.differentiable (by norm_num) z)
-      (hy.differentiable (by norm_num) z)).trans ?_
-    have := mul_le_mul_of_nonneg_right (hdw z) (sq_nonneg ‖y z‖)
-    nlinarith
   have hwy := hw.continuous.integrable_sq_mul_norm_sq_of_hasCompactSupport (μ := μ)
     hy.continuous hyc
-  have hwL := hw.continuous.integrable_sq_mul_norm_sq_of_hasCompactSupport (μ := μ) hLy hLyc
-  have hL : ∫ z, ‖gaugeFixedOperator x v z‖ ^ 2 ∂μ ≤
-      2 * ∫ z, w z ^ 2 * ‖gaugeFixedOperator x y z‖ ^ 2 ∂μ +
-        2 * c ^ 2 * ∫ z, w z ^ 2 * ‖y z‖ ^ 2 ∂μ := by
-    rw [← integral_const_mul, ← integral_const_mul, ← integral_add (hwL.const_mul _)
-      (hwy.const_mul _)]
-    refine integral_mono ?_ ((hwL.const_mul _).add (hwy.const_mul _)) hpt
-    exact (continuous_gaugeFixedOperator hx.continuous
-      (hv.of_le (by norm_num))).integrable_norm_sq_of_hasCompactSupport
-        (hasCompactSupport_gaugeFixedOperator hvc)
+  have hL := integral_norm_sq_gaugeFixedOperator_fun_smul_le (μ := μ) hx.continuous
+    (hw.of_le (by norm_num)) hdw (hy.of_le (by norm_num)) hyc
   -- The mass of `w y` on the disc is at most its total mass.
   have hB : K * ∫ z in Metric.closedBall 0 R, ‖v z‖ ^ 2 ∂μ ≤
       max K 0 * ∫ z, w z ^ 2 * ‖y z‖ ^ 2 ∂μ := by

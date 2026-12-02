@@ -159,6 +159,21 @@ theorem mem_dual_of_mem_orthogonal_span {L : Submodule ℤ E} {x : E}
   mem_dual.mpr fun _ hy ↦ ⟨0, by
     rw [Submodule.inner_left_of_mem_orthogonal (subset_span hy) hx, Int.cast_zero]⟩
 
+/-- If the real span admits orthogonal projection and the norms of nonzero dual vectors have a
+positive lower bound, then the lattice spans: otherwise the orthogonal complement gives
+arbitrarily short nonzero dual vectors. -/
+theorem span_eq_top_of_forall_mem_dual_le_norm {L : Submodule ℤ E}
+    [(span ℝ (L : Set E)).HasOrthogonalProjection] {r : ℝ} (hr : 0 < r)
+    (h : ∀ x ∈ dual L, x ≠ 0 → r ≤ ‖x‖) : span ℝ (L : Set E) = ⊤ := by
+  rw [← Submodule.orthogonal_eq_bot_iff]
+  by_contra hne
+  have : Nontrivial (span ℝ (L : Set E))ᗮ := Submodule.nontrivial_iff_ne_bot.mpr hne
+  obtain ⟨x, hx⟩ := exists_norm_eq (span ℝ (L : Set E))ᗮ (half_pos hr).le
+  have hx₀ : (x : E) ≠ 0 := norm_pos_iff.mp (hx.symm ▸ half_pos hr)
+  have hle := h x (mem_dual_of_mem_orthogonal_span x.property) hx₀
+  rw [Submodule.norm_coe, hx] at hle
+  exact (half_lt_self hr).not_ge hle
+
 /-- The dual of the `ℤ`-span of an `ℝ`-basis is the `ℤ`-span of the dual basis for the inner
 product. -/
 theorem dual_span_basis {ι : Type*} [Finite ι] [DecidableEq ι] (b : Basis ι ℝ E) :

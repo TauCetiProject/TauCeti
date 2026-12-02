@@ -123,9 +123,7 @@ variable {X} {Y : SpectralObject C EInt}
 morphism of spectral objects. -/
 @[reassoc]
 lemma EInftyIsoGr_hom_naturality (φ : X ⟶ Y) (n p : ℤ) :
-    EMap φ (homOfLE (bot_le : (⊥ : EInt) ≤ (n - p : ℤ)))
-        (homOfLE (coe_le_coe_add_one (n - p))) (homOfLE le_top)
-        (n - 1) n (n + 1) (sub_add_cancel n 1) rfl ≫ (Y.EInftyIsoGr n p).hom =
+    EInftyMap φ (n - p) n ≫ (Y.EInftyIsoGr n p).hom =
       (X.EInftyIsoGr n p).hom ≫ (FilteredObject.gr p).map ((filteredAbutmentFunctor n).map φ) := by
   rw [← cancel_epi (X.opcyclesToE (homOfLE (bot_le : (⊥ : EInt) ≤ (n - p : ℤ)))
     (homOfLE (coe_le_coe_add_one (n - p))) (homOfLE le_top) (homOfLE bot_le)

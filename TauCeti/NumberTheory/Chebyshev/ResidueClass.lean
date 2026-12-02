@@ -48,6 +48,8 @@ from the exponential sum `∑_{n ≤ x} Λ(n) e(an/q)` to `ψ(x; q, b)` for unit
 
 * `Chebyshev.sum_psiAP`, `Chebyshev.sum_thetaAP`, `Chebyshev.sum_primeCountAP`: summing over all
   residue classes modulo `q ≠ 0` recovers `ψ`, `θ` and `π`.
+* `Chebyshev.sum_primeCountAP_le_of_castHom_eq`: the counts in distinct classes modulo `M` that
+  reduce to `a` modulo `m ∣ M` add up to at most `π(x; m, a)`.
 * `Chebyshev.sum_psiAP_smul`: `∑_a ψ(x; q, a) • f(a) = ∑_{n ≤ x} Λ(n) • f(n)`.
 * `Chebyshev.psiAP_zero_of_prime`, `Chebyshev.thetaAP_zero_of_prime`,
   `Chebyshev.primeCountAP_zero_of_prime`: the zero class modulo a prime `p`.
@@ -91,6 +93,13 @@ theorem thetaAP_def (q : ℕ) (a : ZMod q) (x : ℝ) :
 
 theorem primeCountAP_def (q : ℕ) (a : ZMod q) (x : ℝ) :
     primeCountAP q a x = #{p ∈ Nat.primesLE ⌊x⌋₊ | ((p : ℕ) : ZMod q) = a} := (rfl)
+
+/-- For the residue class of a natural number `a`, `π(x; q, a)` counts the primes `p ≤ x` with
+`p ≡ a (mod q)`. -/
+theorem primeCountAP_natCast (q a : ℕ) (x : ℝ) :
+    primeCountAP q (a : ZMod q) x = #{p ∈ Nat.primesLE ⌊x⌋₊ | p ≡ a [MOD q]} := by
+  rw [primeCountAP_def]
+  exact congrArg card (filter_congr fun p _ ↦ ZMod.natCast_eq_natCast_iff p a q)
 
 /-! ### Basic properties -/
 
@@ -244,6 +253,20 @@ theorem sum_thetaAP [NeZero q] (x : ℝ) : ∑ a : ZMod q, thetaAP q a x = θ x 
 theorem sum_primeCountAP [NeZero q] (x : ℝ) : ∑ a : ZMod q, primeCountAP q a x = π ⌊x⌋₊ := by
   simp_rw [primeCountAP, card_eq_sum_ones]
   rw [sum_fiberwise, ← card_eq_sum_ones, Nat.primesLE_card_eq_primeCounting]
+
+/-- Counts in any collection of distinct finer classes reducing to `a` add up to at most the
+count in `a`. This allows restriction to reduced finer classes even if the coarse count
+includes primes dividing the finer modulus. -/
+theorem sum_primeCountAP_le_of_castHom_eq {m M : ℕ} (hmM : m ∣ M) {a : ZMod m}
+    {S : Finset (ZMod M)} (hS : ∀ b ∈ S, ZMod.castHom hmM (ZMod m) b = a) (x : ℝ) :
+    (∑ b ∈ S, primeCountAP M b x) ≤ primeCountAP m a x := by
+  rw [primeCountAP_def m a x]
+  simp_rw [primeCountAP_def M]
+  rw [sum_card_fiberwise_eq_card_filter]
+  apply card_le_card
+  intro p hp
+  obtain ⟨hp, hpS⟩ := mem_filter.mp hp
+  exact mem_filter.mpr ⟨hp, by simpa only [map_natCast] using hS (p : ZMod M) hpS⟩
 
 /-! ### The zero class modulo a prime -/
 

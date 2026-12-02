@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Boundary.Invariance
-public import TauCeti.Geometry.Manifold.IsManifold.InteriorChart
+public import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
+public import TauCeti.Geometry.Manifold.IsManifold.Interior.Connected
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import Mathlib.Topology.LocalAtTarget
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
@@ -63,6 +64,9 @@ For a manifold `M` that is already boundaryless as a `C¹` manifold,
   `C^n` manifold modelled on `E`.
 * `ModelWithCorners.contMDiff_subtypeVal_interior`: its inclusion into `M` is `C^n`.
 * `ModelWithCorners.range_subtypeVal_interior`: the interior is the complement of the boundary.
+* `ModelWithCorners.isPreconnected_interior_of_finiteDimensional`: the interior of a preconnected
+  `M` is preconnected, with no smoothness assumption, by the topological invariance of the
+  boundary.
 * `ModelWithCorners.hasMFDerivWithinAt_subtypeVal_comp_iff`,
   `ModelWithCorners.hasMFDerivAt_subtypeVal_comp_iff`: a map into the interior has the same
   derivatives as a map into `M`, since the charts of the interior are those of `M`.
@@ -267,6 +271,14 @@ omit [FiniteDimensional 𝕜 E] in
 theorem range_subtypeVal_interior :
     range (Subtype.val : I.interior M → M) = (range (Subtype.val : I.boundary M → M))ᶜ := by
   rw [Subtype.range_coe, Subtype.range_coe, compl_boundary]
+
+/-- **The interior of a preconnected topological manifold with corners is preconnected.** On a
+charted space modelled with corners on a finite-dimensional space, no smoothness is needed: every
+chart detects interior points, by the topological invariance of the boundary. -/
+theorem isPreconnected_interior_of_finiteDimensional [PreconnectedSpace M] :
+    IsPreconnected (I.interior M) :=
+  isPreconnected_interior_of_chart fun _ _ ↦
+    I.mem_interior_iff_extChartAt_mem_interior_range_of_finiteDimensional
 
 /-! ### Derivatives of maps into the interior -/
 

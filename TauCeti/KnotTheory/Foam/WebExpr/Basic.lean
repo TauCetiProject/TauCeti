@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.KnotTheory.Foam.WebBoundary
 public import Mathlib.Logic.Equiv.Defs
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 import Mathlib.Tactic.CongrExclamation
@@ -43,9 +44,6 @@ public section
 namespace TauCeti
 
 universe u v w
-
-/-- An ordered word of strand labels and directions; `true` means upward. -/
-abbrev WebBoundary (Λ : Type u) := List (Λ × Bool)
 
 namespace WebBoundary
 

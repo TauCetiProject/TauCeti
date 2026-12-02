@@ -222,6 +222,9 @@ namespace ContinuousMap
 
 open CategoryTheory.SimplicialObject
 
+private theorem codiscreteFunctorOfFun_obj {A B : Type*} (f : A → B) (x : Codiscrete A) :
+    (Codiscrete.functorOfFun f).obj x = ⟨f x.as⟩ := (rfl)
+
 variable {M N P : Type u} [TopologicalSpace M] [TopologicalSpace N] [TopologicalSpace P]
 
 /-- The map of thin classifying spaces of pair groupoids induced by a continuous map. -/
@@ -230,7 +233,7 @@ def pairThinClassifyingSpaceMap (f : C(M, N)) : TauCeti.thinClassifyingSpace (Co
   TauCeti.thinClassifyingSpaceMap (Codiscrete.functorOfFun f) (by
     apply (TauCeti.PairGroupoid.continuous_mapTotal_iff N _).mpr
     simpa only [Function.comp_def, TauCeti.PairGroupoid.arrowHomeomorph_apply,
-      Functor.toPrefunctor_obj, Codiscrete.functorOfFun, Codiscrete.functor] using
+      Functor.toPrefunctor_obj, codiscreteFunctorOfFun_obj] using
       (f.continuous.comp
         (continuous_fst.comp (TauCeti.PairGroupoid.arrowHomeomorph M).continuous)).prodMk
         (f.continuous.comp
@@ -249,9 +252,8 @@ def pairThinClassifyingSpaceMap (f : C(M, N)) : TauCeti.thinClassifyingSpace (Co
     f.pairThinClassifyingSpaceMap (TauCeti.PairGroupoid.thinClassifyingSpaceVertex a) =
       TauCeti.PairGroupoid.thinClassifyingSpaceVertex (f a) := by
   rw [TauCeti.PairGroupoid.thinClassifyingSpaceVertex_eq, pairThinClassifyingSpaceMap_ι,
-    TauCeti.PairGroupoid.thinClassifyingSpaceVertex_eq]
-  apply congrArg (geometricRealization.ι (TauCeti.topologicalNerve (Codiscrete N)) 0)
-  exact Prod.ext (ComposableArrows.ext₀ rfl) rfl
+    TauCeti.PairGroupoid.thinClassifyingSpaceVertex_eq, Functor.mapComposableArrows_obj_mk₀,
+    codiscreteFunctorOfFun_obj]
 
 @[simp] theorem pairThinClassifyingSpaceMap_id :
     (ContinuousMap.id M).pairThinClassifyingSpaceMap =

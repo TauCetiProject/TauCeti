@@ -31,6 +31,8 @@ Named compatibility proofs describe subgroup inclusions and composition of scala
 for pullbacks of cochains; composition uses Mathlib's semiconjugacy API.
 `Subgroup.fixedPoints_subtype_quotientMk_smul` records compatibility of the quotient map with the
 inclusion of additive fixed points, without a continuity assumption on the action.
+Values of a continuous homomorphism from a compact monoid to a discrete left-cancellative monoid
+have finite order, so such a homomorphism into a torsion-free target is trivial.
 A homomorphism, multiplicative or additive, from a group with continuous left translations and open
 kernel is continuous for every topology on the target; for a multiplicative homomorphism into a
 discrete target, continuity is equivalent to openness of the kernel. The projections of a product of
@@ -54,6 +56,23 @@ namespace TauCeti
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
+/-- **Values of a continuous homomorphism from a compact monoid to a discrete left-cancellative
+monoid have finite order.** The powers of `f a` lie in the image of the compact monoid, which is
+finite. -/
+@[to_additive /-- **Values of a continuous additive homomorphism from a compact additive monoid to
+a discrete left-cancellative additive monoid have finite additive order.** The multiples of `f a`
+lie in the image of the compact additive monoid, which is finite. -/]
+theorem _root_.ContinuousMonoidHom.isOfFinOrder_apply_of_compactSpace
+    {A B : Type*} [Monoid A] [TopologicalSpace A] [CompactSpace A]
+    [LeftCancelMonoid B] [TopologicalSpace B] [DiscreteTopology B]
+    (f : A →ₜ* B) (a : A) : IsOfFinOrder (f a) := by
+  have hfin : (Set.range fun k : ℕ ↦ f a ^ k).Finite :=
+    (isCompact_range f.continuous).finite_of_discrete.subset <| by
+      rintro _ ⟨k, rfl⟩
+      exact ⟨a ^ k, map_pow f a k⟩
+  by_contra h
+  exact Set.infinite_range_of_injective (injective_pow_iff_not_isOfFinOrder.2 h) hfin
+
 /-- A continuous homomorphism from a compact monoid to a discrete torsion-free left-cancellative
 monoid is trivial:
 its image is finite, hence consists of finite-order elements. -/
@@ -65,12 +84,7 @@ theorem _root_.ContinuousMonoidHom.eq_one_of_isMulTorsionFree
     (f : A →ₜ* B) : f = 1 := by
   ext a
   by_contra ha
-  have hfin : (Set.range fun k : ℕ ↦ f a ^ k).Finite :=
-    (isCompact_range f.continuous).finite_of_discrete.subset <| by
-      rintro _ ⟨k, rfl⟩
-      exact ⟨a ^ k, map_pow f a k⟩
-  exact (Set.infinite_range_of_injective
-    (injective_pow_iff_not_isOfFinOrder.2 (not_isOfFinOrder_of_isMulTorsionFree ha))) hfin
+  exact not_isOfFinOrder_of_isMulTorsionFree ha (f.isOfFinOrder_apply_of_compactSpace a)
 
 /-- Forgetting continuity preserves and reflects finite order when continuous homomorphisms
 carry their pointwise monoid structure. -/

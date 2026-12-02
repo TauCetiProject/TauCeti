@@ -16,9 +16,11 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 High-frequency oscillations average out over every interval: the integral of `cos (k * x + c)`
 over `[a, b]` is at most `2 / k` in absolute value (`TauCeti.abs_integral_cos_mul_add_le`).
 Consequently the integral of `sin (k * x + c) ^ 2` over `[a, b]` is at least `(b - a) / 2 - 1 / k`
-(`TauCeti.integral_sin_mul_add_sq_ge`), and two oscillations of frequencies `m` and `n` are
-asymptotically orthogonal on any nondegenerate interval: for `n` large compared with `m`, the
-integral of `(sin (m * x + c) - sin (n * x + c)) ^ 2` over `[a, b]` is at least `(b - a) / 4`
+(`TauCeti.integral_sin_mul_add_sq_ge`). Its closed form is `TauCeti.integral_sin_mul_add_sq`, and
+it tends to `(b - a) / 2` as `k → ∞` (`TauCeti.tendsto_integral_sin_mul_add_sq_atTop`). Two
+oscillations of frequencies `m` and `n` are asymptotically orthogonal on any nondegenerate
+interval: for `n` large compared with `m`, the integral of
+`(sin (m * x + c) - sin (n * x + c)) ^ 2` over `[a, b]` is at least `(b - a) / 4`
 (`TauCeti.eventually_integral_sin_sub_sin_sq_ge`).
 
 Over a quarter period the two squares balance exactly: with `k = π / (2 (b - a))`, both
@@ -33,7 +35,7 @@ parts.
 public section
 
 open Filter MeasureTheory Real
-open scoped Interval
+open scoped Interval Topology
 
 namespace TauCeti
 
@@ -76,6 +78,35 @@ private theorem sub_cos_add_cos_le_sin_sub_sin_sq (m n c x : ℝ) :
     show (n - m) * x + 0 = (n * x + c) - (m * x + c) by ring,
     show (n + m) * x + 2 * c = (n * x + c) + (m * x + c) by ring]
   nlinarith [sq_nonneg (sin (m * x + c)), two_mul_sin_mul_sin (n * x + c) (m * x + c)]
+
+/-- The closed form of the integral of `sin (k * x + c) ^ 2` over `[a, b]`, for `k ≠ 0`. -/
+theorem integral_sin_mul_add_sq {k : ℝ} (hk : k ≠ 0) (a b c : ℝ) :
+    ∫ x in a..b, sin (k * x + c) ^ 2 = (b - a) / 2 +
+      (sin (k * a + c) * cos (k * a + c) - sin (k * b + c) * cos (k * b + c)) / (2 * k) := by
+  rw [intervalIntegral.integral_comp_mul_add (fun x ↦ sin x ^ 2) hk, integral_sin_sq, smul_eq_mul]
+  field_simp
+  ring
+
+/-- The integral of `sin (k * x + c) ^ 2` over `[a, b]` tends to `(b - a) / 2`, half the length of
+the interval, as the frequency `k` tends to infinity. -/
+theorem tendsto_integral_sin_mul_add_sq_atTop (a b c : ℝ) :
+    Tendsto (fun k : ℝ ↦ ∫ x in a..b, sin (k * x + c) ^ 2) atTop (𝓝 ((b - a) / 2)) := by
+  -- The boundary terms of the closed form are bounded, as `2 |sin y cos y| ≤ 1`.
+  have hle (y : ℝ) : 2 * (sin y * cos y) ≤ 1 := by
+    nlinarith [sq_nonneg (sin y - cos y), sin_sq_add_cos_sq y]
+  have hge (y : ℝ) : -1 ≤ 2 * (sin y * cos y) := by
+    nlinarith [sq_nonneg (sin y + cos y), sin_sq_add_cos_sq y]
+  have hrem : Tendsto (fun k : ℝ ↦ (sin (k * a + c) * cos (k * a + c) -
+      sin (k * b + c) * cos (k * b + c)) / (2 * k)) atTop (𝓝 0) :=
+    tendsto_bdd_div_atTop_nhds_zero (b := -1) (B := 1)
+      (.of_forall fun k ↦ by linarith [hge (k * a + c), hle (k * b + c)])
+      (.of_forall fun k ↦ by linarith [hle (k * a + c), hge (k * b + c)])
+      (tendsto_id.const_mul_atTop two_pos)
+  have hlim := hrem.const_add ((b - a) / 2)
+  rw [add_zero] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with k hk
+  rw [integral_sin_mul_add_sq hk]
 
 /-- Two oscillations `sin (m * x + c)` and `sin (n * x + c)` stay a definite `L²` distance apart
 on a nondegenerate interval `[a, b]`: for all sufficiently large `n`, the integral of the square

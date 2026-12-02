@@ -9,8 +9,8 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Process.Indistinguishable
 public import TauCeti.Probability.BrownianMotion.Filtered
 public import TauCeti.Probability.BrownianMotion.Integral.Integrable
-public import TauCeti.Probability.Finance.SimpleStrategy.Basic
 public import TauCeti.Probability.Process.TimeMeasure
+public import TauCeti.Probability.StochasticIntegral.Elementary
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
@@ -18,6 +18,7 @@ import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.Probability.BrownianMotion.Integral.Energy.Bound
 import TauCeti.Probability.Finance.SimpleStrategy.Refinement
 import TauCeti.Probability.Process.ContinuousAE
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Itô integrals against Brownian motion: specification, algebra, and uniqueness
@@ -29,7 +30,9 @@ repeated dates), with heights known at the left endpoints of their intervals, ap
 `(0,t]` in square energy in probability, while their elementary integrals at `t` converge in
 probability to `I t`. Square energy is a lower Lebesgue integral, so an infinite energy is never
 read as the default value zero of a divergent Bochner integral. The heights need not be bounded;
-bounded approximants are a special case.
+bounded approximants are a special case, and under `[IsFiniteMeasure P]` clipping yields
+bounded `TauCeti.ElementaryIntegrand` witnesses (`IsItoIntegral.exists_elementaryIntegrand_approx`
+and `isItoIntegral_iff_exists_elementaryIntegrand_approx`).
 
 Against a pre-Brownian motion relative to the filtration, the elementary integrals of any simple
 holdings on nondecreasing deterministic grids (allowing repeated dates) with left-measurable heights
@@ -54,7 +57,8 @@ time (`TauCeti.Probability.IsItoIntegral.aestronglyMeasurable`).
 
 The elementary integral of a simple holding on a nondecreasing grid with left-measurable heights
 is its Itô integral against every process with almost surely continuous paths
-(`TauCeti.Probability.isItoIntegral_simpleGains`). This file also establishes linearity,
+(`TauCeti.Probability.isItoIntegral_simpleGains`, and bundled as
+`TauCeti.ElementaryIntegrand.isItoIntegral`). This file also establishes linearity,
 bounded initial and post-`u` multipliers, `(dt × P)`-a.e. integrand congruence for an `SFinite`
 measure `P` (`TauCeti.Probability.IsItoIntegral.congr_integrand`), and gains convergence in measure
 for arbitrary approximating sequences against a filtered pre-Brownian motion. Against a filtered
@@ -251,6 +255,117 @@ theorem isItoIntegral_simpleGains {τ : ℕ → ℝ≥0} {n : ℕ} {a : ℕ → 
     exact Finance.continuous_simpleGains hω
   exists_approx t := ⟨fun _ ↦ n, fun _ ↦ τ, fun _ ↦ a, fun _ ↦ hτ, fun _ ↦ ha,
     fun ε hε ↦ by simp [hε.ne'], fun ε hε ↦ by simp [hε.ne']⟩
+
+/-- The elementary integral of a bundled `ElementaryIntegrand` is its Itô integral against every
+process with almost surely continuous paths. -/
+theorem _root_.TauCeti.ElementaryIntegrand.isItoIntegral (K : ElementaryIntegrand ℱ)
+    (hW : ∀ᵐ ω ∂P, Continuous fun t ↦ W t ω) :
+    IsItoIntegral ℱ P W K.toProcess (K.integral W) := by
+  rw [K.toProcess_eq_simpleHolding, K.integral_eq_simpleGains]
+  exact isItoIntegral_simpleGains hW (K.monotone_dates.monotoneOn _) K.measurable_positions
+
+/-- Clip finitely many left-measurable heights at levels with small tail mass so the clipped
+heights are uniformly bounded and agree with the original heights outside bad events of
+vanishing measure. -/
+private theorem exists_clipped_heights [IsFiniteMeasure P]
+    {n : ℕ → ℕ} {τ : ℕ → ℕ → ℝ≥0} {a : ℕ → ℕ → Ω → ℝ}
+    (ha : ∀ k j, j < n k → StronglyMeasurable[ℱ (τ k j)] (a k j)) :
+    ∃ (a' : ℕ → ℕ → Ω → ℝ) (B : ℕ → Set Ω),
+      (∀ k j, j < n k → StronglyMeasurable[ℱ (τ k j)] (a' k j)) ∧
+      (∀ k j, j < n k → ∃ C : ℝ, ∀ ω, |a' k j ω| ≤ C) ∧
+      Tendsto (fun k ↦ P (B k)) atTop (𝓝 0) ∧
+      (∀ k ω, ω ∉ B k → ∀ j < n k, a' k j ω = a k j ω) := by
+  have hR_ex (k j : ℕ) (hj : j < n k) : ∃ R : ℝ, 0 ≤ R ∧
+      P {ω | R ≤ |a k j ω|} < ((k : ℝ≥0∞) + 1)⁻¹ / ((n k : ℝ≥0∞) + 1) := by
+    have hδ : (0 : ℝ≥0∞) < ((k : ℝ≥0∞) + 1)⁻¹ / ((n k : ℝ≥0∞) + 1) :=
+      ENNReal.div_pos (ENNReal.inv_ne_zero.mpr (by finiteness)) (by finiteness)
+    have htend : Tendsto (fun r : ℝ ↦ P {ω | r ≤ |a k j ω|}) atTop (𝓝 0) := by
+      simpa only [Real.dist_eq, sub_zero] using
+        MeasureTheory.tendsto_measure_dist_ge_atTop
+          ((ha k j hj).mono (ℱ.le _)).aestronglyMeasurable 0
+    exact ((eventually_ge_atTop 0).and (htend.eventually (gt_mem_nhds hδ))).exists
+  choose R hR_nonneg hR_meas using hR_ex
+  let a' (k j : ℕ) (ω : Ω) : ℝ :=
+    if hj : j < n k then if |a k j ω| ≤ R k j hj then a k j ω else 0 else 0
+  let B (k : ℕ) : Set Ω := ⋃ j : Fin (n k), {ω | R k j.val j.isLt ≤ |a k j.val ω|}
+  refine ⟨a', B, fun k j hj ↦ ?_, fun k j hj ↦ ?_, ?_, fun k ω hω j hj ↦ ?_⟩
+  · simp only [a', hj, ↓reduceDIte]
+    have hset : MeasurableSet[ℱ (τ k j)] {ω | |a k j ω| ≤ R k j hj} := by
+      simpa only [Real.norm_eq_abs] using
+        measurableSet_le (ha k j hj).norm.measurable measurable_const
+    exact (ha k j hj).ite hset stronglyMeasurable_const
+  · refine ⟨R k j hj, fun ω ↦ ?_⟩
+    simp only [a', hj, ↓reduceDIte]
+    split_ifs with h
+    · exact h
+    · simpa only [abs_zero] using hR_nonneg k j hj
+  · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (ENNReal.tendsto_inv_natCast_add_nhds_zero 1) (fun _ ↦ zero_le) fun k ↦ ?_
+    calc
+      P (B k) ≤ ∑' j : Fin (n k), P {ω | R k j.val j.isLt ≤ |a k j.val ω|} := measure_iUnion_le _
+      _ = ∑ j : Fin (n k), P {ω | R k j.val j.isLt ≤ |a k j.val ω|} := tsum_fintype _
+      _ ≤ ∑ _j : Fin (n k), ((k : ℝ≥0∞) + 1)⁻¹ / ((n k : ℝ≥0∞) + 1) :=
+          sum_le_sum fun j _ ↦ (hR_meas k j.val j.isLt).le
+      _ = (n k : ℝ≥0∞) * (((k : ℝ≥0∞) + 1)⁻¹ / ((n k : ℝ≥0∞) + 1)) := by
+          simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin]
+      _ ≤ ((n k : ℝ≥0∞) + 1) * (((k : ℝ≥0∞) + 1)⁻¹ / ((n k : ℝ≥0∞) + 1)) := by
+          gcongr
+          exact le_self_add
+      _ ≤ ((k : ℝ≥0∞) + 1)⁻¹ := ENNReal.mul_div_le
+  · have hlt : |a k j ω| < R k j hj :=
+      not_le.mp fun hle ↦ hω (mem_iUnion.mpr ⟨⟨j, hj⟩, hle⟩)
+    simp only [a', hj, ↓reduceDIte, hlt.le, ↓reduceIte]
+
+/-- Under a finite measure `P`, every Itô integral can be approximated at each horizon `t` by
+bounded `ElementaryIntegrand`s, obtained by clipping the heights of an approximating simple strategy
+on events whose complements have vanishing measure. -/
+theorem IsItoIntegral.exists_elementaryIntegrand_approx [IsFiniteMeasure P]
+    (hI : IsItoIntegral ℱ P W H I) (t : ℝ≥0) :
+    ∃ K : ℕ → ElementaryIntegrand ℱ,
+      (∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun k ↦ P {ω | ε ≤
+        ∫⁻ s, ‖(K k).toProcess s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t}) atTop (𝓝 0)) ∧
+      TendstoInMeasure P (fun k ↦ (K k).integral W t) atTop (I t) := by
+  obtain ⟨n, τ, a, hτ, ha, hE, hG⟩ := hI.exists_approx t
+  -- Clip the heights at levels whose exceedance events `B k` have vanishing measure.
+  obtain ⟨a', B, ha', hb', hB, ha_eq⟩ := exists_clipped_heights (P := P) ha
+  let K (k : ℕ) : ElementaryIntegrand ℱ :=
+    ElementaryIntegrand.ofTotal (n k) (τ k) (a' k) (hτ k) (ha' k) (hb' k)
+  -- Outside `B k`, `K k` has the same holding and integral as the original strategy.
+  have hhold_eq {k : ℕ} {ω : Ω} (hω : ω ∉ B k) (s : ℝ≥0) :
+      (K k).toProcess s ω = Finance.simpleHolding (τ k) (n k) (a k) s ω := by
+    rw [ElementaryIntegrand.toProcess_ofTotal]
+    exact Finance.simpleHolding_congr (fun _ _ ↦ rfl) (fun j hj ↦ ha_eq k ω hω j hj) s
+  have hgain_eq {k : ℕ} {ω : Ω} (hω : ω ∉ B k) :
+      (K k).integral W t ω = Finance.simpleGains (τ k) (n k) (a k) W t ω := by
+    rw [ElementaryIntegrand.integral_ofTotal]
+    exact Finance.simpleGains_congr (fun _ _ ↦ rfl) (fun j hj ↦ ha_eq k ω hω j hj) W t
+  -- Transfer energy and gains convergence via `tendsto_measure_ge_of_eventually_le`.
+  refine ⟨K, fun ε hε ↦ MeasureTheory.tendsto_measure_ge_of_eventually_le
+      (.of_forall fun _ ↦ le_rfl) hB (hE ε hε) (.of_forall fun k ω hω ↦ ?_),
+    fun ε hε ↦ MeasureTheory.tendsto_measure_ge_of_eventually_le
+      (.of_forall fun _ ↦ le_rfl) hB (hG ε hε) (.of_forall fun k ω hω ↦ ?_)⟩
+  · simp only [hhold_eq hω, le_rfl]
+  · simp only [hgain_eq hω, le_rfl]
+
+/-- Under a finite measure `P`, `I` is an Itô integral of `H` against `W` if and only if `H` is
+strongly predictable, `I` has almost surely continuous paths, and at every horizon `t` a sequence of
+bounded `ElementaryIntegrand`s approximates `H` in square energy in probability while its elementary
+integrals at `t` converge in probability to `I t`. -/
+theorem isItoIntegral_iff_exists_elementaryIntegrand_approx [IsFiniteMeasure P] :
+    IsItoIntegral ℱ P W H I ↔
+      IsStronglyPredictable ℱ H ∧ (∀ᵐ ω ∂P, Continuous fun t ↦ I t ω) ∧
+        ∀ t : ℝ≥0, ∃ K : ℕ → ElementaryIntegrand ℱ,
+          (∀ ε : ℝ≥0∞, 0 < ε → Tendsto (fun k ↦ P {ω | ε ≤
+            ∫⁻ s, ‖(K k).toProcess s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t}) atTop (𝓝 0)) ∧
+          TendstoInMeasure P (fun k ↦ (K k).integral W t) atTop (I t) := by
+  refine ⟨fun hI ↦ ⟨hI.isStronglyPredictable, hI.ae_continuous,
+      fun t ↦ hI.exists_elementaryIntegrand_approx t⟩,
+    fun ⟨hH, hIcont, hK⟩ ↦ ⟨hH, hIcont, fun t ↦ ?_⟩⟩
+  obtain ⟨K, hE, hG⟩ := hK t
+  exact ⟨fun k ↦ (K k).n, fun k ↦ (K k).dates, fun k ↦ (K k).positions,
+    fun k ↦ (K k).monotone_dates.monotoneOn _, fun k ↦ (K k).measurable_positions,
+    by simpa only [ElementaryIntegrand.toProcess_eq_simpleHolding] using hE,
+    by simpa only [ElementaryIntegrand.integral_eq_simpleGains] using hG⟩
 
 namespace IsItoIntegral
 

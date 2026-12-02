@@ -36,8 +36,8 @@ bounds.
 
 * `MeasureTheory.Lp.normLp`: the pointwise norm `x ↦ ‖f x‖` bundled as an element of `Lp ℝ p μ`.
 * `MeasureTheory.Lp.norm_le_add_of_ae_norm_le`: an `Lᵖ` norm bound from pointwise domination by a
-  two-term linear combination; `MeasureTheory.Lp.norm_le_add_add_of_ae_norm_le` is the three-term
-  form.
+  two-term linear combination; `MeasureTheory.Lp.norm_le_add_add_of_ae_norm_le` and
+  `MeasureTheory.Lp.norm_le_add_add_add_of_ae_norm_le` are the three- and four-term forms.
 * `MeasureTheory.Lp.ofReal_norm_add_mul_norm` and `MeasureTheory.memLp_of_eLpNorm_add_mul_ne_top`:
   the cost `‖g‖ + t ‖h‖` of a pair of `Lᵖ` functions in terms of `eLpNorm`, and a pair of
   functions of finite cost `‖f₀‖_{p₀} + t ‖f₁‖_{p₁}`, `t > 0`, lies in `L^{p₀} × L^{p₁}`.
@@ -58,6 +58,9 @@ bounds.
 * `MeasureTheory.MemLp.norm_toLp_sq`: the same for the class of a square-integrable function.
 * `MeasureTheory.integral_norm_sq_eq_toReal_eLpNorm_sq`: the integral of the squared pointwise
   norm of any a.e. strongly measurable function is its squared `L²` seminorm, as a real number.
+* `MeasureTheory.integral_norm_sq_eq_toReal_lintegral_enorm` and
+  `MeasureTheory.integral_sq_eq_toReal_lintegral_enorm`: the integral of `‖f‖²` (and `f²` for
+  real-valued `f`) is the real part of `∫⁻ ‖f‖ₑ²` for any a.e. strongly measurable function.
 * `MeasureTheory.MemLp.eLpNorm_two_eq_ofReal_sqrt_integral`: the `L²` seminorm of a
   square-integrable function is the square root of the integral of its squared norm.
 * `MeasureTheory.tendsto_integral_norm_sq_of_tendsto_eLpNorm_sub`: L² convergence implies
@@ -118,6 +121,8 @@ bounds.
 * `TauCeti.Lp.isBounded_range_of_ae_bound` and `TauCeti.isBounded_range_toLp_of_ae_bound`: on a
   finite measure space, a family in `Lᵖ` (`1 ≤ p`) with a uniform almost-everywhere pointwise norm
   bound has bounded range.
+* `MeasureTheory.setIntegral_norm_indicator_pow`: `∫_t ‖1_s g‖ᵖ = ∫_{t ∩ s} ‖g‖ᵖ` for a
+  measurable set `s` and `p ≠ 0`.
 * `MeasureTheory.MemLp.norm_toLp_le_measureReal_rpow_mul`: on a set `s` of finite measure, a
   function bounded by `M` has `Lᵖ(s)` norm at most `μ(s)^{1/p} M`, `1 ≤ p < ∞`.
 * `MeasureTheory.memLp_and_eLpNorm_le_of_norm_le_add`: a function vanishing off a measurable set
@@ -128,6 +133,8 @@ bounds.
   sum of their norms.
 * `MeasureTheory.Lp.norm_le_mul_norm_of_ae_eq_smul`: multiplying an `Lᵖ` class by a function
   bounded by `C` multiplies its norm by at most `C`.
+* `MeasureTheory.eLpNorm_smul_const`: the `Lᵖ` seminorm of `t ↦ f t • x`, for a scalar function `f`
+  and a fixed vector `x`, is `‖f‖_p ‖x‖`.
 * `MeasureTheory.Lp.eLpNorm_smul_add_le` and `MeasureTheory.Lp.eLpNorm_smul_neg`: for any weight
   `w`, the weighted seminorm `‖w g‖_p` of `g ∈ Lᵖ` is subadditive for `1 ≤ p` and invariant under
   negation.
@@ -300,6 +307,29 @@ theorem Lp.norm_le_add_add_of_ae_norm_le {alpha E F G H : Type*} [MeasurableSpac
     _ = a * ‖g‖ + b * ‖h‖ + c * ‖k‖ := by
         simp only [norm_smul, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb,
           Real.norm_of_nonneg hc, Lp.norm_normLp]
+
+/-- The norm of an `Lᵖ` function dominated pointwise by a four-term combination of four other
+`Lᵖ` functions obeys the same bound in norm. -/
+theorem Lp.norm_le_add_add_add_of_ae_norm_le {alpha E F G H I : Type*} [MeasurableSpace alpha]
+    [NormedAddCommGroup E] [NormedAddCommGroup F] [NormedAddCommGroup G] [NormedAddCommGroup H]
+    [NormedAddCommGroup I] {m : Measure alpha} {q : ℝ≥0∞} [Fact (1 ≤ q)] {f : Lp E q m}
+    {g : Lp F q m} {h : Lp G q m} {k : Lp H q m} {l : Lp I q m} {a b c d : ℝ} (ha : 0 ≤ a)
+    (hb : 0 ≤ b) (hc : 0 ≤ c) (hd : 0 ≤ d)
+    (hle : ∀ᵐ z ∂m, ‖f z‖ ≤ a * ‖g z‖ + b * ‖h z‖ + c * ‖k z‖ + d * ‖l z‖) :
+    ‖f‖ ≤ a * ‖g‖ + b * ‖h‖ + c * ‖k‖ + d * ‖l‖ := by
+  -- The last two terms are the norm of the single function `c ‖k‖ + d ‖l‖`.
+  have key := Lp.norm_le_add_add_of_ae_norm_le (f := f) (g := g) (h := h)
+    (k := c • Lp.normLp k + d • Lp.normLp l) ha hb zero_le_one (by
+      filter_upwards [hle, Lp.coeFn_normLp k, Lp.coeFn_normLp l,
+        Lp.coeFn_add (c • Lp.normLp k) (d • Lp.normLp l), Lp.coeFn_smul c (Lp.normLp k),
+        Lp.coeFn_smul d (Lp.normLp l)] with z hz hk hl hadd hsk hsl
+      rw [hadd, Pi.add_apply, hsk, hsl, Pi.smul_apply, Pi.smul_apply, hk, hl, smul_eq_mul,
+        smul_eq_mul, Real.norm_of_nonneg (by positivity), one_mul, ← add_assoc]
+      exact hz)
+  have hcd : ‖c • Lp.normLp k + d • Lp.normLp l‖ ≤ c * ‖k‖ + d * ‖l‖ := by
+    refine (norm_add_le _ _).trans_eq ?_
+    simp only [norm_smul, Real.norm_of_nonneg hc, Real.norm_of_nonneg hd, Lp.norm_normLp]
+  linarith
 
 /-- The norm of an `Lᵖ` function dominated pointwise by a two-term combination of two other
 `Lᵖ` functions obeys the same bound in norm. -/
@@ -552,6 +582,21 @@ theorem integral_norm_sq_eq_toReal_eLpNorm_sq {alpha F : Type*} [MeasurableSpace
   refine lintegral_congr fun x ↦ ?_
   rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
 
+/-- The integral of the squared pointwise norm of an a.e. strongly measurable function is the
+real part of the lower integral of its squared extended norm. -/
+theorem integral_norm_sq_eq_toReal_lintegral_enorm {alpha F : Type*} [MeasurableSpace alpha]
+    {m : Measure alpha} [SeminormedAddGroup F] {f : alpha → F} (hf : AEStronglyMeasurable f m) :
+    ∫ x, ‖f x‖ ^ 2 ∂m = (∫⁻ x, ‖f x‖ₑ ^ 2 ∂m).toReal := by
+  rw [integral_norm_sq_eq_toReal_eLpNorm_sq hf, ← ENNReal.toReal_pow,
+    TauCeti.eLpNorm_two_sq_eq_lintegral hf]
+
+/-- The integral of the square of an a.e. strongly measurable real-valued function is the real
+part of the lower integral of its squared extended norm. -/
+theorem integral_sq_eq_toReal_lintegral_enorm {alpha : Type*} [MeasurableSpace alpha]
+    {m : Measure alpha} {f : alpha → ℝ} (hf : AEStronglyMeasurable f m) :
+    ∫ x, f x ^ 2 ∂m = (∫⁻ x, ‖f x‖ₑ ^ 2 ∂m).toReal := by
+  simpa only [Real.norm_eq_abs, sq_abs] using integral_norm_sq_eq_toReal_lintegral_enorm hf
+
 /-- L² convergence implies convergence of the integral of the squared norm, for any measure
 and any normed additive group of values. -/
 theorem tendsto_integral_norm_sq_of_tendsto_eLpNorm_sub {α F ι : Type*}
@@ -766,6 +811,15 @@ theorem MemLp.monotoneOn_setIntegral_ball_inter_norm_sq [PseudoMetricSpace X] {U
     (ae_of_all _ fun _ => by positivity)
     (Set.inter_subset_inter_left _ (Metric.ball_subset_ball hst)).eventuallySubset
 
+/-- The integral over `t` of a positive power of the norm of `1_s g` is the integral of the
+same power of `‖g‖` over `t ∩ s`. -/
+theorem setIntegral_norm_indicator_pow (hs : MeasurableSet s) (g : X → F) {p : ℕ} (hp : p ≠ 0) :
+    ∫ x in t, ‖s.indicator g x‖ ^ p ∂μ = ∫ x in t ∩ s, ‖g x‖ ^ p ∂μ := by
+  rw [← setIntegral_indicator hs]
+  congr 1
+  ext x
+  by_cases hx : x ∈ s <;> simp [hx, hp]
+
 /-- On a set `s` of finite measure, a function in `Lᵖ(s)`, `1 ≤ p < ∞`, bounded almost
 everywhere on `s` by `M` has `Lᵖ(s)` norm at most `μ(s)^{1/p} M`. Unlike
 `MeasureTheory.Lp.norm_le_of_ae_bound`, no sign condition on `M` is needed. -/
@@ -849,6 +903,20 @@ theorem Lp.norm_le_mul_norm_of_ae_eq_smul {𝕜 : Type*} [SeminormedAddGroup �
   filter_upwards [hv, hC] with x hx hCx
   rw [hx]
   exact (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_right hCx (norm_nonneg _))
+
+/-- The `Lᵖ` seminorm of `t ↦ f t • x`, for a scalar function `f` and a fixed vector `x`, is the
+`Lᵖ` seminorm of `f` times `‖x‖`. -/
+theorem eLpNorm_smul_const {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [NormedSpace 𝕜 F] (f : X → 𝕜) (x : F) (p : ℝ≥0∞) (μ : Measure X) :
+    eLpNorm (fun t ↦ f t • x) p μ = eLpNorm f p μ * ‖x‖ₑ := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  by_cases hf : AEStronglyMeasurable f μ
+  · rw [eLpNorm_congr_norm_ae (g := ‖x‖ • fun t ↦ ‖f t‖) (hf.smul_const x)
+      (hf.norm.const_smul ‖x‖) (.of_forall fun t ↦ by simp [norm_smul, mul_comm]),
+      eLpNorm_const_smul, eLpNorm_norm f hf, eNorm_norm, mul_comm]
+  · rw [eLpNorm_of_not_aestronglyMeasurable hf, eLpNorm_of_not_aestronglyMeasurable
+      (mt (aestronglyMeasurable_smul_const_iff hx).1 hf), ENNReal.top_mul (eNorm_ne_zero.2 hx)]
 
 /-- **Weighted seminorms are subadditive on `Lᵖ`.** For any weight `w` and `1 ≤ p`, the classes
 `g, h ∈ Lᵖ` satisfy `‖w (g + h)‖_p ≤ ‖w g‖_p + ‖w h‖_p`, where either side may be infinite. -/

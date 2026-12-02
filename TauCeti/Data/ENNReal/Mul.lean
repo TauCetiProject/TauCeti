@@ -27,8 +27,9 @@ This is the shape of estimates such as `‖B(f, g)‖ ≤ C ‖B‖ ‖f‖ ‖g
 * `ENNReal.eq_zero_of_forall_le_mul`: a quantity bounded by a fixed finite multiple of every
   positive `ε` vanishes.
 * `ENNReal.add_le_coe_mul`, `ENNReal.coe_mul_le_coe_mul`, `ENNReal.le_coe_mul_of_le_mul_mul`,
-  `ENNReal.sum_natCast_mul_le_coe_mul`: bookkeeping for linear bounds `x ≤ c A` with coefficients
-  in `ℝ≥0`.
+  `ENNReal.le_coe_mul_add_of_le_mul_add_mul`, `ENNReal.coe_mul_le_coe_add_mul_add_mul`,
+  `ENNReal.sum_natCast_mul_le_coe_mul`:
+  bookkeeping for linear bounds `x ≤ c A` with coefficients in `ℝ≥0`.
 * `ENNReal.le_ofReal_mul_add_ofReal_mul_of_toReal_le`: a real linear bound between finite
   extended reals, read in `ℝ≥0∞` with coefficients `ENNReal.ofReal c`.
 * `ENNReal.mul_ofReal_mul_add_ofReal_mul_le_ofReal`: conversely, a real upper bound for a finite
@@ -116,6 +117,28 @@ theorem le_coe_mul_of_le_mul_mul {x a b A : ℝ≥0∞} {C M c : ℝ≥0} (h : x
   refine h.trans ?_
   rw [show (↑(C * M * c) : ℝ≥0∞) * A = C * M * (c * A) by push_cast; ring]
   gcongr
+
+/-- Absorbing a finite weight `W` into a linear bound: `x ≤ C (a' + W b')` with `a' ≤ a` and
+`b' ≤ b` gives `x ≤ (C max 1 W) (a + b)`, with coefficient in `ℝ≥0`. -/
+theorem le_coe_mul_add_of_le_mul_add_mul {x a a' b b' W : ℝ≥0∞} {C : ℝ≥0} (hW : W ≠ ∞)
+    (hx : x ≤ C * (a' + W * b')) (ha : a' ≤ a) (hb : b' ≤ b) :
+    x ≤ ↑(C * (max 1 W).toNNReal) * (a + b) := by
+  rw [ENNReal.coe_mul, coe_toNNReal (max_ne_top one_ne_top hW)]
+  calc x ≤ C * (a' + W * b') := hx
+    _ ≤ C * (max 1 W * a + max 1 W * b) := by
+        gcongr
+        · exact ha.trans (le_mul_of_one_le_left' (le_max_left _ _))
+        · exact le_max_right _ _
+    _ = C * max 1 W * (a + b) := by ring
+
+/-- A coefficient `C = A x + B y z` is at most `(A + B) (x + y z)`, so
+`C N ≤ (A + B) (x + y z) N`, with coefficients in `ℝ≥0`. -/
+theorem coe_mul_le_coe_add_mul_add_mul {A B C x y z : ℝ≥0} (h : C = A * x + B * (y * z))
+    (N : ℝ≥0∞) : (C : ℝ≥0∞) * N ≤ ((A + B : ℝ≥0) : ℝ≥0∞) * (x + y * z) * N := by
+  gcongr
+  norm_cast
+  rw [h, add_mul, mul_add, mul_add]
+  exact add_le_add (le_add_of_nonneg_right zero_le) (le_add_of_nonneg_left zero_le)
 
 /-- Adding up termwise bounds `xᵢ ≤ (Aᵢ Mᵃⁱ Bᵢ Mᵇⁱ) A₀` whose exponents satisfy `aᵢ + bᵢ = N`,
 with multiplicities `Cᵢ ∈ ℕ`, into the linear bound `∑ᵢ Cᵢ xᵢ ≤ ((∑ᵢ Cᵢ Aᵢ Bᵢ) Mᴺ) A₀` with

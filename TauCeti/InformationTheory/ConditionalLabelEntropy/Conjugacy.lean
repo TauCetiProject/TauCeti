@@ -8,7 +8,6 @@ module
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import TauCeti.InformationTheory.ConditionalLabelEntropy
 import Mathlib.MeasureTheory.Integral.Lebesgue.Map
-import TauCeti.Probability.Kernel.Sub
 
 /-!
 # Conjugacy invariance of the conditional entropy of labels
@@ -49,9 +48,7 @@ theorem conditionalLabelEntropy_comp_of_measurePreserving {μ' : Measure X'} [Is
       (condDistrib_map hb ha hφ.aemeasurable),
     conditionalLabelEntropy_def, lintegral_map' _ hφ.aemeasurable]
   · rfl
-  · simpa only [Kernel.comap_apply, Function.comp_def] using (measurable_atomInformation.comp
-      (((condDistrib a b (μ'.map φ)).comap Prod.fst measurable_fst).measurable_apply_singleton
-        measurable_snd)).comp_aemeasurable (hb.prodMk ha)
+  · exact aemeasurable_atomInformation_condDistrib ha hb
 
 /-- **The inverse formula.** For a measure-preserving measurable equivalence `s` of `(X, μ)`, the
 conditional entropy of the translated label `a ∘ s⁻¹` given `a` equals that of `a` given

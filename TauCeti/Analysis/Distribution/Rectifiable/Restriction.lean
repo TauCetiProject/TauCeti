@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.Mass.Extension
 public import TauCeti.Analysis.Distribution.Rectifiable.Mass
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
 # The mass measure and Borel restrictions of the current of an oriented set
@@ -72,6 +73,69 @@ theorem massMeasure_frameCurrent (hθ : LocallyIntegrableOn θ Ω μHE[k]) (hτ 
     fun U hU ↦ ?_).symm
   rw [hemb.comap_preimage, withDensity_apply _ (hU.measurableSet.inter hemb.measurableSet_range),
     localMass_frameCurrent hθ hτ hτo hU, Subtype.range_val_subtype, SetLike.setOfPred_mem_eq]
+
+/-- The mass measure of an integer-multiplicity frame current has density the natural
+absolute multiplicity, pulled back to the open domain. -/
+theorem massMeasure_frameCurrent_intCast {θ : V → ℤ} {τ : V → Fin k → V}
+    (hθ : LocallyIntegrableOn (fun x ↦ (θ x : ℝ)) Ω μHE[k]) (hτ : Measurable τ)
+    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) :
+    massMeasure (frameCurrent (fun x ↦ (θ x : ℝ)) τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) =
+      (μHE[k].withDensity fun x ↦ ((θ x).natAbs : ℝ≥0∞)).comap ((↑) : Ω → V) := by
+  rw [massMeasure_frameCurrent hθ hτ (fun x hx ↦ hτo x (by exact_mod_cast hx))]
+  simp only [Real.eNorm_eq_ofReal_abs, ← Int.cast_abs, ← Int.natCast_natAbs, Int.cast_natCast,
+    ENNReal.ofReal_natCast]
+
+/-- The mass of a frame current is concentrated on its nonzero multiplicity. -/
+theorem ae_ne_zero_massMeasure_frameCurrent (hθm : Measurable θ)
+    (hθ : LocallyIntegrableOn θ Ω μHE[k]) (hτ : Measurable τ)
+    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) :
+    ∀ᵐ x : Ω ∂massMeasure
+      (frameCurrent θ τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ), θ x ≠ 0 := by
+  rw [massMeasure_frameCurrent hθ hτ hτo, ae_iff]
+  simp only [not_ne_iff]
+  -- Express the subtype zero set as an ambient preimage to apply the comap inequality.
+  change ((μHE[k].withDensity _).comap ((↑) : Ω → V)) ((↑) ⁻¹' {x | θ x = 0}) = 0
+  refine le_antisymm ((Measure.comap_preimage_le measurable_subtypeVal _ _).trans_eq ?_) bot_le
+  apply (withDensity_apply_eq_zero hθm.eNorm).2
+  have hd : {x : V | ‖θ x‖ₑ ≠ 0} ∩ {x | θ x = 0} = ∅ := by
+    ext x
+    simp
+  rw [hd, measure_empty]
+
+/-- The mass of an integer-multiplicity frame current is concentrated on its nonzero
+multiplicity. -/
+theorem ae_ne_zero_massMeasure_frameCurrent_intCast {θ : V → ℤ}
+    (hθm : Measurable θ) (hθ : LocallyIntegrableOn (fun x ↦ (θ x : ℝ)) Ω μHE[k])
+    (hτ : Measurable τ) (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) :
+    ∀ᵐ x : Ω ∂massMeasure
+      (frameCurrent (fun x ↦ (θ x : ℝ)) τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ),
+      θ x ≠ 0 := by
+  simpa only [Int.cast_ne_zero] using
+    ae_ne_zero_massMeasure_frameCurrent (θ := fun x ↦ (θ x : ℝ))
+      (measurable_from_top.comp hθm) hθ hτ (fun x hx ↦ hτo x (by exact_mod_cast hx))
+
+/-- The ambient position map sends frame-current mass absolutely continuously to Hausdorff
+measure. -/
+theorem quasiMeasurePreserving_massMeasure_frameCurrent
+    (hθ : LocallyIntegrableOn θ Ω μHE[k]) (hτ : Measurable τ)
+    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) :
+    QuasiMeasurePreserving ((↑) : Ω → V)
+      (massMeasure (frameCurrent θ τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ)) μHE[k] := by
+  refine ⟨measurable_subtypeVal.aemeasurable, ?_⟩
+  rw [massMeasure_frameCurrent hθ hτ hτo]
+  have hmap : ((μHE[k].withDensity fun x ↦ ‖θ x‖ₑ).comap ((↑) : Ω → V)).map
+      ((↑) : Ω → V) = (μHE[k].withDensity fun x ↦ ‖θ x‖ₑ).restrict Ω :=
+    map_comap_subtypeVal Ω.isOpen.measurableSet _
+  rw [hmap]
+  exact Measure.absolutelyContinuous_restrict.trans (withDensity_absolutelyContinuous _ _)
+
+/-- The representing frame is orthonormal almost everywhere for the mass of its current. -/
+theorem ae_orthonormal_massMeasure_frameCurrent (hθm : Measurable θ)
+    (hθ : LocallyIntegrableOn θ Ω μHE[k]) (hτ : Measurable τ)
+    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) :
+    ∀ᵐ x : Ω ∂massMeasure
+      (frameCurrent θ τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ), Orthonormal ℝ (τ x) :=
+  (ae_ne_zero_massMeasure_frameCurrent hθm hθ hτ hτo).mono fun x hx ↦ hτo x hx
 
 omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
 private theorem orthonormal_of_indicator_ne_zero (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x))

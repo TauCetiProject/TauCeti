@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # Almost everywhere finite strong measurability and sigma-finite support
@@ -18,14 +19,44 @@ independently under maps of the target.
 The pointwise criterion is Mathlib's
 `finStronglyMeasurable_iff_stronglyMeasurable_and_exists_set_sigmaFinite`.
 
+Almost everywhere finite strong measurability implies almost everywhere strong measurability
+(`MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable`), and the converse holds for a
+σ-finite measure (`MeasureTheory.AEStronglyMeasurable.aefinStronglyMeasurable`).
+
 Both notions pass to smaller measures (`MeasureTheory.FinStronglyMeasurable.mono_measure`,
 `MeasureTheory.AEFinStronglyMeasurable.mono_measure`), in particular to restrictions: the same
 approximating simple functions work, and their supports keep finite measure.
+
+Consequently an almost everywhere finitely strongly measurable function vanishes almost everywhere
+on a purely infinite measurable set, one all of whose measurable subsets have measure zero or
+infinity:
+`MeasureTheory.AEFinStronglyMeasurable.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top`.
+
+Covering the spanning sets of the σ-finite part of a measure space shows that an a.e. finitely
+strongly measurable function, such as a function in `Lᵖ` with `0 < p < ∞`, lives on countably
+many sets of any family that covers every set of finite measure, up to a null set, by countably
+many of its members
+(`MeasureTheory.AEFinStronglyMeasurable.exists_countable_ae_mem_biUnion_of_ne_zero`).
 -/
 
 public section
 
-open MeasureTheory Set
+open MeasureTheory Set Filter
+open scoped ENNReal
+
+/-- An almost everywhere finitely strongly measurable function is almost everywhere strongly
+measurable. No σ-finiteness is needed. -/
+theorem MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable {α β : Type*}
+    {_ : MeasurableSpace α} {μ : Measure α} [TopologicalSpace β] [Zero β] {f : α → β}
+    (hf : AEFinStronglyMeasurable f μ) : AEStronglyMeasurable f μ :=
+  ⟨hf.mk f, hf.finStronglyMeasurable_mk.stronglyMeasurable, hf.ae_eq_mk⟩
+
+/-- For a σ-finite measure, an almost everywhere strongly measurable function is almost everywhere
+finitely strongly measurable. -/
+theorem MeasureTheory.AEStronglyMeasurable.aefinStronglyMeasurable {α β : Type*}
+    {_ : MeasurableSpace α} {μ : Measure α} [SigmaFinite μ] [TopologicalSpace β] [Zero β]
+    {f : α → β} (hf : AEStronglyMeasurable f μ) : AEFinStronglyMeasurable f μ :=
+  ⟨hf.mk f, hf.stronglyMeasurable_mk.finStronglyMeasurable μ, hf.ae_eq_mk⟩
 
 namespace TauCeti
 
@@ -36,8 +67,7 @@ theorem aefinStronglyMeasurable_iff_aestronglyMeasurable_and_exists_set_sigmaFin
     {μ : Measure α} {f : α → E} :
     AEFinStronglyMeasurable f μ ↔ AEStronglyMeasurable f μ ∧
       ∃ s, MeasurableSet s ∧ f =ᵐ[μ.restrict sᶜ] 0 ∧ SigmaFinite (μ.restrict s) := by
-  refine ⟨fun hf ↦ ⟨?_, hf.exists_set_sigmaFinite⟩, ?_⟩
-  · exact ⟨hf.mk f, hf.finStronglyMeasurable_mk.stronglyMeasurable, hf.ae_eq_mk⟩
+  refine ⟨fun hf ↦ ⟨hf.aestronglyMeasurable, hf.exists_set_sigmaFinite⟩, ?_⟩
   rintro ⟨hf, s, hs, hzero, hσ⟩
   refine ⟨s.indicator (hf.mk f),
     (hf.stronglyMeasurable_mk.indicator hs).finStronglyMeasurable_of_set_sigmaFinite hs
@@ -69,4 +99,53 @@ theorem AEFinStronglyMeasurable.restrict (hf : AEFinStronglyMeasurable f μ) (s 
     AEFinStronglyMeasurable f (μ.restrict s) :=
   hf.mono_measure Measure.restrict_le_self
 
+
+/-- **An a.e. finitely strongly measurable function lives on countably many sets of a cover.** If
+every set of finite measure is covered, up to a null set, by countably many of the sets `Aᵢ`, then
+so is the set where an a.e. finitely strongly measurable function `f` does not vanish. -/
+theorem AEFinStronglyMeasurable.exists_countable_ae_mem_biUnion_of_ne_zero {ι : Type*}
+    [T2Space β] (hf : AEFinStronglyMeasurable f μ)
+    {A : ι → Set α} (hcov : ∀ s, MeasurableSet s → μ s ≠ ∞ → ∃ J : Set ι, J.Countable ∧
+      μ (s \ ⋃ i ∈ J, A i) = 0) :
+    ∃ J : Set ι, J.Countable ∧ ∀ᵐ x ∂μ, f x ≠ 0 → x ∈ ⋃ i ∈ J, A i := by
+  -- `f` vanishes outside a σ-finite set `t`, a countable union of sets of finite measure.
+  set t := hf.sigmaFiniteSet
+  set s : ℕ → Set α := fun n ↦ spanningSets (μ.restrict t) n ∩ t
+  choose J hJ hJ0 using fun n ↦
+    hcov (s n) ((measurableSet_spanningSets _ n).inter hf.measurableSet) (by
+      rw [← Measure.restrict_apply (measurableSet_spanningSets _ n)]
+      exact (measure_spanningSets_lt_top _ n).ne)
+  refine ⟨⋃ n, J n, countable_iUnion hJ, ?_⟩
+  have h₁ : ∀ᵐ x ∂μ, x ∉ t → f x = 0 :=
+    (ae_restrict_iff' hf.measurableSet.compl).1 hf.ae_eq_zero_compl
+  have h₂ : ∀ᵐ x ∂μ, ∀ n, x ∈ s n → x ∈ ⋃ i ∈ J n, A i :=
+    ae_all_iff.2 fun n ↦ (measure_eq_zero_iff_ae_notMem.1 (hJ0 n)).mono fun x hx hxs ↦
+      by_contra fun h ↦ hx ⟨hxs, h⟩
+  filter_upwards [h₁, h₂] with x hx₁ hx₂ hfx
+  have hxt : x ∈ t := by_contra fun h ↦ hfx (hx₁ h)
+  obtain ⟨n, hn⟩ := mem_iUnion.1 ((iUnion_spanningSets (μ.restrict t)).symm ▸ mem_univ x)
+  obtain ⟨i, hi, hxi⟩ := mem_iUnion₂.1 (hx₂ n ⟨hn, hxt⟩)
+  exact mem_iUnion₂.2 ⟨i, mem_iUnion.2 ⟨n, hi⟩, hxi⟩
+
 end MeasureTheory
+
+namespace MeasureTheory.AEFinStronglyMeasurable
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
+
+/-- An almost everywhere finitely strongly measurable function vanishes almost everywhere on a
+measurable set all of whose measurable subsets have measure zero or infinity. -/
+theorem ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top
+    {β : Type*} [TopologicalSpace β] [Zero β] [T2Space β] {f : X → β}
+    (hf : AEFinStronglyMeasurable f μ) {S₀ : Set X} (hS₀ : MeasurableSet S₀)
+    (h₀ : ∀ t ⊆ S₀, MeasurableSet t → μ t = 0 ∨ μ t = ∞) :
+    f =ᵐ[μ.restrict S₀] 0 := by
+  obtain ⟨t, ht, hft, htμ⟩ := hf.exists_set_sigmaFinite
+  have h0 : μ (S₀ ∩ t) = 0 :=
+    TauCeti.measure_inter_eq_zero_of_forall_measure_eq_zero_or_top hS₀ h₀
+  rw [EventuallyEq, ae_restrict_iff' ht.compl] at hft
+  rw [EventuallyEq, ae_restrict_iff' hS₀]
+  filter_upwards [hft, measure_eq_zero_iff_ae_notMem.1 h0] with x hxt hx hxS
+  exact hxt fun hxt' ↦ hx ⟨hxS, hxt'⟩
+
+end MeasureTheory.AEFinStronglyMeasurable

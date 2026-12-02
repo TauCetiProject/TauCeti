@@ -12,6 +12,7 @@ public import TauCeti.Analysis.PDE.Spectrum.Mixed.ZeroEnergy
 public import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
 import TauCeti.Algebra.Group.Indicator
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.Sobolev.W1p.LocalCompactness
 import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.LocallyConstant.ConnectedComponents
 
@@ -27,6 +28,11 @@ connected, and the Neumann eigenvalue `0` of this `Ω` has multiplicity `2`.
 The second Neumann eigenvalue is therefore `0` as well. The function `1_{(0,1)} - 1_{(2,3)}` has
 mean zero and vanishing gradient, so the least Rayleigh quotient `‖∇u‖² / ‖u‖²` over the nonzero
 `u ∈ H¹(Ω)` of mean zero is `0`, not a positive eigenvalue as on a connected domain.
+
+The multiplicity of `0` is exactly `2`. The Neumann Laplacian `-Δ_∅` has a kernel of dimension
+`2`, and `Ω` has the Rellich property, being the union of two intervals that each have it
+(`TauCeti.W1p.isCompactOperator_valueL_sup`), so in the min–max sequence
+`λ₀ = λ₁ = 0 < λ₂`.
 
 ## Main declarations
 
@@ -47,6 +53,14 @@ mean zero and vanishing gradient, so the least Rayleigh quotient `‖∇u‖² /
   the min–max values `λ₀` and `λ₁` of `-Δ` with `Γ = ∅` both vanish, since the functions of
   vanishing gradient lie in `H¹_∅(Ω)`
   (`ker_gradientL_le_w1pVanishingOnSubmodule_empty_twoIntervals`, in the same namespace).
+* `TauCeti.Examples.NeumannTwoIntervals.finrank_ker_mixedOperator_laplacian_empty_twoIntervals`:
+  the kernel of the Neumann Laplacian `-Δ_∅` on `Ω` has dimension `2`.
+* `TauCeti.Examples.NeumannTwoIntervals.isCompactOperator_valueL_twoIntervals`: the value map
+  `W^{1,p}(Ω) → Lᵖ(Ω)` is compact.
+* `TauCeti.Examples.NeumannTwoIntervals.mixedEigenvalue_laplacian_empty_twoIntervals_eq_zero_iff`:
+  `λₖ(∅) = 0` exactly when `k < 2`.
+* `TauCeti.Examples.NeumannTwoIntervals.mixedEigenvalue_laplacian_empty_twoIntervals_pos`:
+  `λₖ(∅) > 0` for `k ≥ 2`.
 -/
 
 public section
@@ -269,10 +283,25 @@ theorem ker_gradientL_le_w1pVanishingOnSubmodule_empty_twoIntervals :
       unitBump_eq_one (by constructor <;> linarith [h.1, h.2])]
     ring
 
+/-- **On `(0, 1) ∪ (2, 3)` with `Γ = ∅` the Neumann Laplacian has a kernel of dimension `2`.**
+The kernel of the mixed operator `-Δ_∅` consists of the values of the functions in `H¹_∅(Ω)` with
+vanishing gradient (`TauCeti.PDE.ker_mixedOperator_laplacian_eq_map`), which are all the functions
+of vanishing gradient, the combinations `a 1_{(0,1)} + b 1_{(2,3)}`. So `0` is an eigenvalue of
+`-Δ_∅` of multiplicity `2`, the number of connected components of `Ω`. -/
+theorem finrank_ker_mixedOperator_laplacian_empty_twoIntervals :
+    finrank ℝ (PDE.mixedOperator (PDE.memLp_energyIntegrand_const_zero_zero (mu := volume)
+      (Omega := twoIntervals) (1 : Matrix (Fin 1) (Fin 1) ℝ)) ∅).ker = 2 := by
+  rw [PDE.ker_mixedOperator_laplacian_eq_map (empty_disjoint _),
+    ← (Submodule.equivMapOfInjective _ W1pVanishingOn.valueL_injective _).finrank_eq,
+    (Submodule.comapSubtypeEquivOfLe
+      ker_gradientL_le_w1pVanishingOnSubmodule_empty_twoIntervals).finrank_eq,
+    finrank_ker_gradientL_twoIntervals]
+
 /-- **On `(0, 1) ∪ (2, 3)` with `Γ = ∅` the first two mixed eigenvalues of `-Δ` vanish:**
-`λ₀ = λ₁ = 0`, so `0` occurs at least twice in the min–max sequence; that `λ₂ > 0` would need the
-Rellich property on `Ω`. On a nonempty connected domain of finite measure with the Rellich property,
-`λ₁(∅) > 0` (`TauCeti.PDE.mixedEigenvalue_laplacian_one_pos`). -/
+`λ₀ = λ₁ = 0`, so `0` occurs at least twice in the min–max sequence, and exactly twice by
+`TauCeti.Examples.NeumannTwoIntervals.mixedEigenvalue_laplacian_empty_twoIntervals_pos`. On a
+nonempty connected domain of finite measure with the Rellich property, `λ₁(∅) > 0`
+(`TauCeti.PDE.mixedEigenvalue_laplacian_one_pos`). -/
 theorem mixedEigenvalue_laplacian_empty_twoIntervals_eq_zero {k : ℕ} (hk : k ≤ 1) :
     PDE.mixedEigenvalue volume twoIntervals ∅ (fun _ => 1) 0 0 k = 0 := by
   let G := (W1p.gradientL : W1p volume twoIntervals 2 →L[ℝ] Lp (EuclideanSpace ℝ (Fin 1)) 2
@@ -286,5 +315,31 @@ theorem mixedEigenvalue_laplacian_empty_twoIntervals_eq_zero {k : ℕ} (hk : k �
         ker_gradientL_le_w1pVanishingOnSubmodule_empty_twoIntervals).finrank_eq,
       finrank_ker_gradientL_twoIntervals]
     omega
+
+/-! ### The Rellich property and the multiplicity of `0` -/
+
+/-- **Rellich compactness on `(0, 1) ∪ (2, 3)`.** For `1 ≤ p ≤ ∞` the value map
+`W^{1,p}(Ω) → Lᵖ(Ω)` is compact, since it is compact on each of the two intervals. -/
+theorem isCompactOperator_valueL_twoIntervals {p : ℝ≥0∞} [Fact (1 ≤ p)] :
+    IsCompactOperator (W1p.valueL (mu := volume) (Omega := twoIntervals) (p := p)) :=
+  W1p.isCompactOperator_valueL_sup PDE.isCompactOperator_valueL_intervalDomain
+    PDE.isCompactOperator_valueL_intervalDomain
+
+/-- **On `(0, 1) ∪ (2, 3)` with `Γ = ∅` the mixed eigenvalues of `-Δ` from `λ₂` on are
+positive:** `Ω` has two connected components, so the functions of vanishing gradient span only
+two dimensions of `H¹(Ω)`. -/
+theorem mixedEigenvalue_laplacian_empty_twoIntervals_pos {k : ℕ} (hk : 2 ≤ k) :
+    0 < PDE.mixedEigenvalue volume twoIntervals ∅ (fun _ => 1) 0 0 k :=
+  PDE.mixedEigenvalue_laplacian_pos_of_card_le (empty_disjoint _)
+    isCompactOperator_valueL_twoIntervals
+    ⟨_, intervalDomain_zero_one_subset half_mem_intervalDomain⟩
+    (card_connectedComponents_twoIntervals.trans_le hk)
+
+/-- **On `(0, 1) ∪ (2, 3)` the Neumann eigenvalue `0` has multiplicity two in the min–max
+sequence:** `λₖ(∅) = 0` exactly for `k < 2`, the number of connected components of `Ω`. -/
+theorem mixedEigenvalue_laplacian_empty_twoIntervals_eq_zero_iff (k : ℕ) :
+    PDE.mixedEigenvalue volume twoIntervals ∅ (fun _ => 1) 0 0 k = 0 ↔ k < 2 :=
+  ⟨fun h => not_le.1 fun hk => (mixedEigenvalue_laplacian_empty_twoIntervals_pos hk).ne' h,
+    fun hk => mixedEigenvalue_laplacian_empty_twoIntervals_eq_zero (Nat.lt_succ_iff.1 hk)⟩
 
 end TauCeti.Examples.NeumannTwoIntervals

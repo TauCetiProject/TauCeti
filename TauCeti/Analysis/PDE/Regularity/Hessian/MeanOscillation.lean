@@ -75,8 +75,10 @@ direction
 comparison with the frozen problem for divergence-form equations with `L²` data
 (`TauCeti.PDE.setIntegral_ball_norm_gradient_sub_setAverage_sq_le_add_of_forall_energyFormH1_eq`)
 then bounds the square mean oscillation of `∇(∂ₖu)`, which is the column `D²u eₖ` of the Hessian
-by the symmetry of weak second derivatives. Summing over `k`, the operator norm is controlled by
-the columns: `‖T‖² ≤ (n + 1) ∑ₖ ‖T eₖ‖²` and `‖T eₖ‖ ≤ ‖T‖`.
+by the symmetry of weak second derivatives; along any direction `τ`, the column `D²u τ` satisfies
+the same estimate, with no equation for `u` assumed
+(`TauCeti.PDE.setIntegral_ball_norm_iteratedGradient_apply_sub_setAverage_sq_le`). Summing over
+`k`, the operator norm is controlled by the columns: `‖T‖² ≤ (n + 1) ∑ₖ ‖T eₖ‖²` and `‖T eₖ‖ ≤ ‖T‖`.
 
 ## References
 
@@ -230,22 +232,6 @@ theorem exists_gradient_ae_eq_iteratedGradient_apply_and_energyFormH1_eq
     gradient_ae_eq_iteratedGradient_apply_and_energyFormH1_eq_of_hasWeakLineDerivOn u (hD k).1
   exact ⟨D, fun k => (h k).1, fun A k => (h k).2 A⟩
 
-/-- The square mean oscillation over a ball in `Ω` of the gradient of `D ∈ H¹(Ω)`, when that
-gradient is the `k`-th column of the Hessian of `u`, is that of the column. -/
-private theorem setIntegral_ball_norm_gradient_sub_setAverage_sq_eq
-    (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Omega 2 2)
-    {D : W1p volume Omega 2} (k : Fin (n + 1))
-    (hcol : (W1p.gradient D : EuclideanSpace ℝ (Fin (n + 1)) →
-      EuclideanSpace ℝ (Fin (n + 1))) =ᵐ[volume.restrict Omega]
-        fun x => Wkp.iteratedGradient 1 u x (EuclideanSpace.single k 1))
-    {t : ℝ} (ht : ball x₀ t ⊆ Omega) :
-    ∫ x in ball x₀ t, ‖W1p.gradient D x - ⨍ y in ball x₀ t, W1p.gradient D y‖ ^ 2 =
-      ∫ x in ball x₀ t, ‖(Wkp.iteratedGradient 1 u x -
-        ⨍ y in ball x₀ t, Wkp.iteratedGradient 1 u y) (EuclideanSpace.single k 1)‖ ^ 2 := by
-  have hct := ae_restrict_of_ae_restrict_of_subset ht hcol
-  rw [average_congr hct, integral_congr_ae (hct.mono fun x hx => by rw [hx])]
-  simp only [sub_apply, setAverage_ball_iteratedGradient_apply u ht]
-
 /-- The square mean oscillation of the Hessian over a ball in `Ω` is controlled by the sum of
 those of its columns, with the factor `n + 1`. -/
 private theorem setIntegral_ball_norm_iteratedGradient_sub_setAverage_sq_le_sum
@@ -270,6 +256,59 @@ private theorem setIntegral_ball_norm_iteratedGradient_sub_setAverage_sq_le_sum
       ContinuousLinearMap.opNorm_sq_le_card_mul_sum_norm_apply_sq_orthonormalBasis _
         (EuclideanSpace.basisFun (Fin (n + 1)) ℝ)
 
+/-- **The interior estimate for one column of the Hessian.** Let `u ∈ W^{2,2}(Ω)` and let `A` be a
+constant matrix, uniformly elliptic on `B(x₀, r) ⊆ Ω` with constants `λ, Λ`. For every direction
+`τ` and `0 < ρ ≤ r`, the square mean oscillation of the column `D²u τ` decays from `B(x₀, r)` to
+`B(x₀, ρ)` like that of a solution of the homogeneous equation, up to the `L²` norm of
+`g = ∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu`: with `D = 2^(3n + 13) (n + 2)² (Λ / λ)^((n + 3) / 2)`,
+
+`∫_{B_ρ} ‖D²u τ - (D²u τ)_{B_ρ}‖² ≤ 4 D (ρ / r)^(n + 3) ∫_{B_r} ‖D²u τ - (D²u τ)_{B_r}‖²`
+`  + ((4 D + 2) / λ²) ‖τ‖² ∫_{B_r} g²`.
+
+No equation for `u` is assumed: the derivative `∂_τ u ∈ H¹(Ω)` solves `-div(A ∇(∂_τ u)) = -div(g τ)`
+and its gradient is `D²u τ`. -/
+theorem setIntegral_ball_norm_iteratedGradient_apply_sub_setAverage_sq_le
+    {lam Lam : ℝ} (hA : UniformlyEllipticOn (ball x₀ r) (fun _ => A) lam Lam)
+    (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Omega 2 2)
+    (hball : ball x₀ r ⊆ Omega) (hρ : 0 < ρ) (hρr : ρ ≤ r) (τ : EuclideanSpace ℝ (Fin (n + 1))) :
+    ∫ x in ball x₀ ρ, ‖Wkp.iteratedGradient 1 u x τ -
+        ⨍ y in ball x₀ ρ, Wkp.iteratedGradient 1 u y τ‖ ^ 2 ≤
+      4 * (2 ^ (3 * n + 13) * (n + 2) ^ 2 * √(Lam / lam) ^ (n + 3)) * (ρ / r) ^ (n + 3) *
+          (∫ x in ball x₀ r, ‖Wkp.iteratedGradient 1 u x τ -
+            ⨍ y in ball x₀ r, Wkp.iteratedGradient 1 u y τ‖ ^ 2) +
+        (4 * (2 ^ (3 * n + 13) * (n + 2) ^ 2 * √(Lam / lam) ^ (n + 3)) + 2) / lam ^ 2 *
+          ‖τ‖ ^ 2 * ∫ x in ball x₀ r, Matrix.contraction A (Wkp.iteratedGradient 1 u x) ^ 2 := by
+  -- The derivative `d = ∂_τ u ∈ H¹(Ω)` solves `-div(A ∇d) = -div(g τ)`, and `∇d = D²u τ`.
+  obtain ⟨d, hd, -⟩ := Wkp.exists_hasWeakLineDerivOn_value_and_inner_gradient_ae_eq u τ
+  obtain ⟨hcol, hdeq⟩ :=
+    gradient_ae_eq_iteratedGradient_apply_and_energyFormH1_eq_of_hasWeakLineDerivOn u hd
+  have hGc : MemLp (fun x => (∑ i, ∑ j, A i j * ⟪Wkp.iteratedGradient 1 u x
+      (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ) • τ - 0) 2
+      (volume.restrict (ball x₀ r)) := by
+    simpa only [sub_zero, Function.comp_def, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.toSpanSingleton_apply, Matrix.contraction_apply] using
+      (((ContinuousLinearMap.toSpanSingleton ℝ τ).comp (Matrix.contraction A)).comp_memLp'
+        (memLp_iteratedGradient_one u)).mono_measure (Measure.restrict_mono hball le_rfl)
+  have h := setIntegral_ball_norm_gradient_sub_setAverage_sq_le_add_of_forall_energyFormH1_eq hA
+    (hdeq A) hball hGc hρ hρr
+  -- Replace `∇d` by the column `D²u τ` on the balls.
+  have hosc (s : ℝ) (hs : s ≤ r) :
+      ∫ x in ball x₀ s, ‖W1p.gradient d x - ⨍ y in ball x₀ s, W1p.gradient d y‖ ^ 2 =
+        ∫ x in ball x₀ s, ‖Wkp.iteratedGradient 1 u x τ -
+          ⨍ y in ball x₀ s, Wkp.iteratedGradient 1 u y τ‖ ^ 2 := by
+    have hcs := ae_restrict_of_ae_restrict_of_subset ((ball_subset_ball hs).trans hball) hcol
+    rw [average_congr hcs]
+    exact integral_congr_ae (hcs.mono fun x hx => by simp only [hx])
+  rw [hosc ρ hρr, hosc r le_rfl] at h
+  refine h.trans_eq ?_
+  have hG (x : EuclideanSpace ℝ (Fin (n + 1))) : ‖(∑ i, ∑ j, A i j * ⟪Wkp.iteratedGradient 1 u x
+      (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ) • τ - 0‖ ^ 2 =
+        ‖τ‖ ^ 2 * Matrix.contraction A (Wkp.iteratedGradient 1 u x) ^ 2 := by
+    rw [sub_zero, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, Matrix.contraction_apply,
+      mul_comm]
+  simp only [hG, integral_const_mul]
+  ring
+
 /-- The comparison estimate for one column of the Hessian of a strong solution on all of `Ω`. -/
 private theorem setIntegral_ball_norm_column_sub_setAverage_sq_le_aux
     {lam Lam : ℝ} (hA : UniformlyEllipticOn (ball x₀ r) (fun _ => A) lam Lam)
@@ -286,52 +325,27 @@ private theorem setIntegral_ball_norm_column_sub_setAverage_sq_le_aux
             ‖Wkp.iteratedGradient 1 u x - ⨍ y in ball x₀ r, Wkp.iteratedGradient 1 u y‖ ^ 2) +
         (4 * (2 ^ (3 * n + 13) * (n + 2) ^ 2 * √(Lam / lam) ^ (n + 3)) + 2) / lam ^ 2 *
           ∫ x in ball x₀ r, f x ^ 2 := by
-  obtain ⟨K₁, hK₁⟩ : ∃ K₁ : ℝ, K₁ = 4 * (2 ^ (3 * n + 13) * (n + 2) ^ 2 * √(Lam / lam) ^ (n + 3)) *
-      (ρ / r) ^ (n + 3) := ⟨_, rfl⟩
-  obtain ⟨K₂, hK₂⟩ : ∃ K₂ : ℝ,
-      K₂ = (4 * (2 ^ (3 * n + 13) * (n + 2) ^ 2 * √(Lam / lam) ^ (n + 3)) + 2) / lam ^ 2 :=
-    ⟨_, rfl⟩
-  rw [← hK₁, ← hK₂]
-  have hr : 0 < r := hρ.trans_le hρr
-  have hK₁0 : 0 ≤ K₁ := hK₁ ▸ by positivity
   have hρΩ : ball x₀ ρ ⊆ Omega := (ball_subset_ball hρr).trans hball
-  set e : Fin (n + 1) → EuclideanSpace ℝ (Fin (n + 1)) := fun k => EuclideanSpace.single k 1
-    with he
-  have hH := memLp_iteratedGradient_one u
-  -- `f` agrees with a contraction of the Hessian, so it is square integrable.
-  have hf : MemLp f 2 (volume.restrict (ball x₀ r)) := by
-    refine (((Matrix.contraction A).comp_memLp' hH).ae_eq ?_).mono_measure
-      (Measure.restrict_mono hball le_rfl)
-    filter_upwards [heq] with x hx
-    rw [Function.comp_apply, Matrix.contraction_apply, hx]
-  -- The first derivative `∂ₖu ∈ H¹(Ω)` solves `-div(A ∇(∂ₖu)) = -div(f eₖ)`, and its gradient
-  -- is the `k`-th column of the Hessian.
-  obtain ⟨D, hcol, hDeq⟩ := exists_gradient_ae_eq_iteratedGradient_apply_and_energyFormH1_eq u
-  have hDf : ∀ φ : 𝓓(Omega, ℝ),
-      energyFormH1 (fun _ => A) 0 0 (D k) (W1p.ofTestFunctionₗ volume Omega 2 φ) =
-        ∫ x in Omega, ⟪f x • e k, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ := fun φ => by
-    rw [hDeq A k φ]
+  have h := setIntegral_ball_norm_iteratedGradient_apply_sub_setAverage_sq_le hA u hball hρ hρr
+    (EuclideanSpace.single k (1 : ℝ))
+  -- On `B_r ⊆ Ω` the contraction `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu` is `f`, and `‖eₖ‖ = 1`.
+  have hcf : ∫ x in ball x₀ r, Matrix.contraction A (Wkp.iteratedGradient 1 u x) ^ 2 =
+      ∫ x in ball x₀ r, f x ^ 2 := by
     refine integral_congr_ae ?_
-    filter_upwards [heq] with x hx
-    rw [hx]
-  have hGc : MemLp (fun x => f x • e k - 0) 2 (volume.restrict (ball x₀ r)) := by
-    simpa only [sub_zero, Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
-      (ContinuousLinearMap.toSpanSingleton ℝ (e k)).comp_memLp' hf
-  have h := setIntegral_ball_norm_gradient_sub_setAverage_sq_le_add_of_forall_energyFormH1_eq
-    hA hDf hball hGc hρ hρr
-  rw [setIntegral_ball_norm_gradient_sub_setAverage_sq_eq u k (hcol k) hρΩ,
-    setIntegral_ball_norm_gradient_sub_setAverage_sq_eq u k (hcol k) hball, ← hK₁, ← hK₂] at h
-  have hfe : ∫ x in ball x₀ r, ‖f x • e k - 0‖ ^ 2 = ∫ x in ball x₀ r, f x ^ 2 := by
-    simp [he, norm_smul]
-  rw [hfe] at h
-  refine h.trans (add_le_add_left (mul_le_mul_of_nonneg_left ?_ hK₁0) _)
-  have hHk := memLp_iteratedGradient_one_apply u (e k)
+    filter_upwards [ae_restrict_of_ae_restrict_of_subset hball heq] with x hx
+    rw [Matrix.contraction_apply, hx]
+  rw [hcf, PiLp.norm_single, norm_one, one_pow, mul_one] at h
+  simp only [sub_apply, setAverage_ball_iteratedGradient_apply u hρΩ]
+  -- The oscillation of the column is at most that of the whole Hessian.
+  refine h.trans (add_le_add_left (mul_le_mul_of_nonneg_left ?_
+    (mul_nonneg (by positivity) (pow_nonneg (div_nonneg hρ.le (hρ.trans_le hρr).le) _))) _)
   refine setIntegral_mono_on ?_ ?_ measurableSet_ball fun x _ => ?_
-  · simpa only [sub_apply, setAverage_ball_iteratedGradient_apply u hball] using
-      hHk.integrableOn_norm_sub_sq_of_subset hball measure_ball_lt_top.ne _
-  · exact hH.integrableOn_norm_sub_sq_of_subset hball measure_ball_lt_top.ne _
-  · refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2
-    exact (ContinuousLinearMap.le_opNorm _ _).trans (by simp)
+  · exact (memLp_iteratedGradient_one_apply u _).integrableOn_norm_sub_sq_of_subset hball
+      measure_ball_lt_top.ne _
+  · exact (memLp_iteratedGradient_one u).integrableOn_norm_sub_sq_of_subset hball
+      measure_ball_lt_top.ne _
+  · rw [← setAverage_ball_iteratedGradient_apply u hball, ← sub_apply]
+    exact pow_le_pow_left₀ (norm_nonneg _) ((ContinuousLinearMap.le_opNorm _ _).trans (by simp)) 2
 
 /-- The core estimate, for a strong solution on all of `Ω`. -/
 private theorem setIntegral_ball_norm_iteratedGradient_sub_setAverage_sq_le_aux

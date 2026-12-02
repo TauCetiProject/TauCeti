@@ -338,11 +338,8 @@ theorem pi_mul_sq_le_integralTopForm_mpullback [FiniteDimensional ℂ E] [T2Spac
   have : MulAction.IsPretransitive (GL (Fin 2) ℂ) (OnePoint ℂ) :=
     MulAction.isPretransitive_of_is_two_pretransitive
   obtain ⟨g, hg⟩ := MulAction.exists_smul_eq (GL (Fin 2) ℂ) (OnePoint.infty : OnePoint ℂ) y
-  have hgs : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (fun z : OnePoint ℂ ↦ g • z) := by
-    -- The Möbius action is holomorphic, hence smooth for the underlying real structure.
-    have := ContMDiffConstSMul.restrictScalars ℝ
-      (inferInstance : ContMDiffConstSMul 𝓘(ℂ) ∞ (GL (Fin 2) ℂ) (OnePoint ℂ))
-    exact contMDiff_const_smul g
+  have hgs : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (fun z : OnePoint ℂ ↦ g • z) :=
+    contMDiff_const_smul g
   have hgd : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun z : OnePoint ℂ ↦ g • z) :=
     (contMDiff_const_smul (I := 𝓘(ℂ)) (n := ∞) g).mdifferentiable (by simp)
   -- The centre is reached from a finite point after the rotation.

@@ -467,7 +467,7 @@ def lyapunovPerronMap (ξ : X) (γ : ℝ≥0 →ᵇ X) : ℝ≥0 →ᵇ X :=
       ⟨Real.toNNReal, continuous_real_toNNReal⟩).continuous
   have hgM (s : ℝ) : ‖N (γ s.toNNReal)‖ ≤ ‖N 0‖ + ε * ‖γ‖ :=
     ((γ.comp N hN).norm_coe_le_norm s.toNNReal).trans
-      (TauCeti.norm_boundedContinuousFunction_comp_le hN γ)
+      (BoundedContinuousFunction.norm_comp_le hN γ)
   BoundedContinuousFunction.ofNormedAddCommGroup
     (fun t : ℝ≥0 ↦ exp ((t : ℝ) • A) (P ξ) +
       lyapunovPerronIntegral A P (fun s ↦ N (γ s.toNNReal)) t)
@@ -503,7 +503,7 @@ theorem dist_lyapunovPerronMap_le (ξ : X) (γ η : ℝ≥0 →ᵇ X) :
       ⟨Real.toNNReal, continuous_real_toNNReal⟩).continuous
   have hbound (ζ : ℝ≥0 →ᵇ X) (s : ℝ) : ‖N (ζ s.toNNReal)‖ ≤ ‖N 0‖ + ε * ‖ζ‖ :=
     ((ζ.comp N hN).norm_coe_le_norm s.toNNReal).trans
-      (TauCeti.norm_boundedContinuousFunction_comp_le hN ζ)
+      (BoundedContinuousFunction.norm_comp_le hN ζ)
   refine (BoundedContinuousFunction.dist_le (by positivity)).2 fun t ↦ ?_
   have hdiff (s : ℝ) : ‖(fun s ↦ N (γ s.toNNReal)) s - (fun s ↦ N (η s.toNNReal)) s‖ ≤
       ε * dist γ η := by
@@ -600,7 +600,7 @@ theorem isIntegralCurveOn_lyapunovPerronSolution (ξ : X) :
   have hg_bound (s : ℝ) : ‖g s‖ ≤ ‖N 0‖ + ε * ‖γ‖ := by
     dsimp only [g]
     exact ((γ.comp N hN).norm_coe_le_norm s.toNNReal).trans
-      (TauCeti.norm_boundedContinuousFunction_comp_le hN γ)
+      (BoundedContinuousFunction.norm_comp_le hN γ)
   have hφ := ((hasDerivAt_exp_smul_const' A t).clm_apply (hasDerivAt_const t (P ξ))).add
     (hasDerivAt_lyapunovPerronIntegral hu hα hg_continuous hg_bound t)
   have heq (u : ℝ) (hu' : u ∈ Ici (0 : ℝ)) :
@@ -672,7 +672,7 @@ theorem eqOn_lyapunovPerronSolution_of_isIntegralCurveOn (hP : IsIdempotentElem 
     ((γ.comp N hN).compContinuous ⟨Real.toNNReal, continuous_real_toNNReal⟩).continuous
   have hgM (s : ℝ) : ‖g s‖ ≤ ‖N 0‖ + ε * ‖γ‖ :=
     ((γ.comp N hN).norm_coe_le_norm s.toNNReal).trans
-      (TauCeti.norm_boundedContinuousFunction_comp_le hN γ)
+      (BoundedContinuousFunction.norm_comp_le hN γ)
   -- `w` is the right-hand side of the Lyapunov--Perron equation along `y`; the difference
   -- `z = y - w` solves the linear equation `z' = A z` on `[0, ∞)`.
   set w : ℝ → X := fun t ↦ exp (t • A) (P (y 0)) + lyapunovPerronIntegral A P g t
@@ -761,7 +761,7 @@ theorem norm_lyapunovPerronMap_sub_le_mul_exp {β : ℝ} (hβ : 0 ≤ β) (hβα
     ((θ.comp N hN).compContinuous ⟨Real.toNNReal, continuous_real_toNNReal⟩).continuous
   have hbound (θ : ℝ≥0 →ᵇ X) (s : ℝ) : ‖N (θ s.toNNReal)‖ ≤ ‖N 0‖ + ε * ‖θ‖ :=
     ((θ.comp N hN).norm_coe_le_norm s.toNNReal).trans
-      (TauCeti.norm_boundedContinuousFunction_comp_le hN θ)
+      (BoundedContinuousFunction.norm_comp_le hN θ)
   have hdiff (s : ℝ) (hs0 : 0 ≤ s) :
       ‖((fun s : ℝ ↦ N (γ s.toNNReal)) - fun s : ℝ ↦ N (η s.toNNReal)) s‖ ≤
         ε * R * Real.exp (-β * s) := by
