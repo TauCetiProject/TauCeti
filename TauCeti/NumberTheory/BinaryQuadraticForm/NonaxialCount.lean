@@ -296,7 +296,8 @@ private theorem sum_sub_eval_add_le (hqa : 0 < q.a) {d : ℕ} (hd : 0 < d)
   have ha : (0 : ℝ) < q.a := by exact_mod_cast hqa
   have hdR : (d : ℝ) = 4 * q.a * q.c - q.b ^ 2 := by
     have h : (q.b ^ 2 - 4 * q.a * q.c : ℝ) = -d := by
-      exact_mod_cast (show q.b ^ 2 - 4 * q.a * q.c = -(d : ℤ) by rw [← hdiscr, discrim_def]; rfl)
+      exact_mod_cast (show q.b ^ 2 - 4 * q.a * q.c = -(d : ℤ) by
+        rw [← hdiscr, discrim_def, discrim])
     linarith
   set a : ℝ := (q.a : ℝ)
   set κ : ℝ := d / (4 * a) with hκ_def
