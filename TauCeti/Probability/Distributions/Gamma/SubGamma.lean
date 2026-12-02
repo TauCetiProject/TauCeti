@@ -15,8 +15,9 @@ import TauCeti.Probability.Moments.Basic
 
 A centred gamma variable with positive shape `a` and positive rate `r` is sub-gamma on the right
 with variance factor `a / r ^ 2` and scale parameter `1 / r`
-(`TauCeti.Probability.hasSubgammaMGF_gammaMeasure`), and its scale parameter cannot be reduced
-below `1 / r` (`TauCeti.Probability.not_hasSubgammaMGF_gammaMeasure_of_lt`).
+(`TauCeti.Probability.hasSubgammaMGF_gammaMeasure`), and for any constant shift `m`, its scale
+parameter cannot be reduced below `1 / r`
+(`TauCeti.Probability.not_hasSubgammaMGF_gammaMeasure_of_lt`).
 
 ## References
 
@@ -62,11 +63,12 @@ theorem hasSubgammaMGF_gammaMeasure {a r : ℝ} (ha : 0 < a) (hr : 0 < r) :
     _ ≤ a * ((t / r) ^ 2 / (2 * (1 - t / r))) := by gcongr
     _ = a / r ^ 2 * t ^ 2 / (2 * (1 - r⁻¹ * t)) := by field_simp
 
-/-- Sanity check of `TauCeti.HasSubgammaMGF`: the scale parameter of a gamma law cannot be lowered
-below `1 / r`, whatever the variance factor, because `exp (r * X)` is not integrable. -/
-theorem not_hasSubgammaMGF_gammaMeasure_of_lt {a r : ℝ} (ha : 0 < a) (v : ℝ≥0)
+/-- Sanity check of `TauCeti.HasSubgammaMGF`: for any constant shift `m`, the scale parameter of
+a gamma law cannot be lowered below `1 / r`, whatever the variance factor, because `exp (r * X)`
+is not integrable. -/
+theorem not_hasSubgammaMGF_gammaMeasure_of_lt {a r : ℝ} (ha : 0 < a) (m : ℝ) (v : ℝ≥0)
     {c : ℝ≥0} (hc : (c : ℝ) < r⁻¹) :
-    ¬ TauCeti.HasSubgammaMGF (fun x ↦ x - a / r) v c (gammaMeasure a r) := by
+    ¬ TauCeti.HasSubgammaMGF (fun x ↦ x - m) v c (gammaMeasure a r) := by
   have hr_inv : 0 < r⁻¹ := lt_of_le_of_lt c.coe_nonneg hc
   have hr : 0 < r := inv_pos.1 hr_inv
   intro h

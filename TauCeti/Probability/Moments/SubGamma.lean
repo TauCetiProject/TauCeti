@@ -255,27 +255,27 @@ theorem sum_of_iIndepFun {ι : Type*} {X : ι → Ω → ℝ} (h_indep : iIndepF
   simpa only [← Finset.sum_div, ← Finset.sum_mul, NNReal.coe_sum] using
     h_indep.mgf_sum_le_exp_sum hmeas hbound
 
-private theorem integral_sup'_le_div_add [IsProbabilityMeasure μ] {ι : Type*} [Fintype ι]
-    [Nonempty ι] {Z : ι → Ω → ℝ} {v c : ℝ≥0} (h : ∀ i, HasSubgammaMGF (Z i) v c μ)
+private theorem integral_sup'_le_div_add [IsProbabilityMeasure μ] {ι : Type*} {s : Finset ι}
+    (hs : s.Nonempty) {Z : ι → Ω → ℝ} {v c : ℝ≥0} (h : ∀ i ∈ s, HasSubgammaMGF (Z i) v c μ)
     {t : ℝ} (ht : 0 < t) (hct : (c : ℝ) * t < 1) :
-    ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ Z i ω) ∂μ ≤
-      Real.log (Fintype.card ι) / t + v * t / (2 * (1 - c * t)) := by
-  let M : Ω → ℝ := fun ω ↦ Finset.univ.sup' Finset.univ_nonempty (fun i ↦ Z i ω)
+    ∫ ω, s.sup' hs (fun i ↦ Z i ω) ∂μ ≤
+      Real.log s.card / t + v * t / (2 * (1 - c * t)) := by
+  let M : Ω → ℝ := fun ω ↦ s.sup' hs (fun i ↦ Z i ω)
   by_cases hM : Integrable M μ
   swap
   · rw [integral_undef hM]
-    have hcard : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos
-    have : 0 ≤ Real.log (Fintype.card ι) := Real.log_nonneg hcard
+    have hcard : (1 : ℝ) ≤ s.card := by exact_mod_cast hs.card_pos
+    have : 0 ≤ Real.log s.card := Real.log_nonneg hcard
     have : 0 < 1 - (c : ℝ) * t := sub_pos.2 hct
     positivity
-  have hpt (ω : Ω) : Real.exp (t * M ω) ≤ ∑ i : ι, Real.exp (t * Z i ω) := by
-    obtain ⟨i₀, _, hi₀⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty (fun i ↦ Z i ω)
+  have hpt (ω : Ω) : Real.exp (t * M ω) ≤ ∑ i ∈ s, Real.exp (t * Z i ω) := by
+    obtain ⟨i₀, hi₀s, hi₀⟩ := Finset.exists_mem_eq_sup' hs (fun i ↦ Z i ω)
     dsimp only [M]
     rw [hi₀]
     exact Finset.single_le_sum (f := fun i ↦ Real.exp (t * Z i ω))
-      (fun i _ ↦ (Real.exp_pos _).le) (Finset.mem_univ i₀)
-  have hsum_int : Integrable (fun ω ↦ ∑ i : ι, Real.exp (t * Z i ω)) μ :=
-    integrable_finsetSum _ fun i _ ↦ (h i).integrable_exp_mul ht.le hct
+      (fun i _ ↦ (Real.exp_pos _).le) hi₀s
+  have hsum_int : Integrable (fun ω ↦ ∑ i ∈ s, Real.exp (t * Z i ω)) μ :=
+    integrable_finsetSum _ fun i hi ↦ (h i hi).integrable_exp_mul ht.le hct
   have hexp_int : Integrable (fun ω ↦ Real.exp (t * M ω)) μ :=
     hsum_int.mono' (Real.measurable_exp.comp_aemeasurable
       (hM.aemeasurable.const_mul t)).aestronglyMeasurable
@@ -284,25 +284,25 @@ private theorem integral_sup'_le_div_add [IsProbabilityMeasure μ] {ι : Type*} 
     simpa [integral_const_mul] using convexOn_exp.map_integral_le continuousOn_exp isClosed_univ
       (ae_of_all _ fun _ ↦ Set.mem_univ _) (hM.const_mul t) hexp_int
   have hint_le : ∫ ω, Real.exp (t * M ω) ∂μ ≤
-      (Fintype.card ι : ℝ) * Real.exp (v * t ^ 2 / (2 * (1 - c * t))) := by
+      (s.card : ℝ) * Real.exp (v * t ^ 2 / (2 * (1 - c * t))) := by
     calc ∫ ω, Real.exp (t * M ω) ∂μ
-        ≤ ∫ ω, ∑ i : ι, Real.exp (t * Z i ω) ∂μ := integral_mono hexp_int hsum_int hpt
-      _ = ∑ i : ι, mgf (Z i) μ t :=
-          integral_finsetSum _ fun i _ ↦ (h i).integrable_exp_mul ht.le hct
-      _ ≤ ∑ _i : ι, Real.exp (v * t ^ 2 / (2 * (1 - c * t))) :=
-          Finset.sum_le_sum fun i _ ↦ (h i).mgf_le ht.le hct
-      _ = (Fintype.card ι : ℝ) * Real.exp (v * t ^ 2 / (2 * (1 - c * t))) := by simp
-  have hlog : t * ∫ ω, M ω ∂μ ≤ Real.log (Fintype.card ι) + v * t ^ 2 / (2 * (1 - c * t)) := by
-    simpa [Real.log_mul (Nat.cast_ne_zero.2 Fintype.card_ne_zero) (exp_pos _).ne'] using
+        ≤ ∫ ω, ∑ i ∈ s, Real.exp (t * Z i ω) ∂μ := integral_mono hexp_int hsum_int hpt
+      _ = ∑ i ∈ s, mgf (Z i) μ t :=
+          integral_finsetSum _ fun i hi ↦ (h i hi).integrable_exp_mul ht.le hct
+      _ ≤ ∑ _i ∈ s, Real.exp (v * t ^ 2 / (2 * (1 - c * t))) :=
+          Finset.sum_le_sum fun i hi ↦ (h i hi).mgf_le ht.le hct
+      _ = (s.card : ℝ) * Real.exp (v * t ^ 2 / (2 * (1 - c * t))) := by simp
+  have hlog : t * ∫ ω, M ω ∂μ ≤ Real.log s.card + v * t ^ 2 / (2 * (1 - c * t)) := by
+    simpa [Real.log_mul (Nat.cast_ne_zero.2 hs.card_pos.ne') (exp_pos _).ne'] using
       Real.log_le_log (exp_pos _) (hjensen.trans hint_le)
   rw [← le_div_iff₀' ht] at hlog
   refine hlog.trans_eq ?_
   field_simp
 
-private theorem integral_sup'_le_of_log_eq_zero [IsProbabilityMeasure μ] {ι : Type*} [Fintype ι]
-    [Nonempty ι] {Z : ι → Ω → ℝ} {v c : ℝ≥0} (h : ∀ i, HasSubgammaMGF (Z i) v c μ)
-    (hlog : Real.log (Fintype.card ι) = 0) :
-    ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ Z i ω) ∂μ ≤ 0 := by
+private theorem integral_sup'_le_of_log_eq_zero [IsProbabilityMeasure μ] {ι : Type*}
+    {s : Finset ι} (hs : s.Nonempty) {Z : ι → Ω → ℝ} {v c : ℝ≥0}
+    (h : ∀ i ∈ s, HasSubgammaMGF (Z i) v c μ) (hlog : Real.log s.card = 0) :
+    ∫ ω, s.sup' hs (fun i ↦ Z i ω) ∂μ ≤ 0 := by
   have hlim : Tendsto (fun t : ℝ ↦ (v : ℝ) * t / (2 * (1 - c * t))) (𝓝[>] 0) (𝓝 0) := by
     have hc : ContinuousAt (fun t : ℝ ↦ (v : ℝ) * t / (2 * (1 - c * t))) 0 := by
       apply ContinuousAt.div <;> [fun_prop; fun_prop; norm_num]
@@ -315,55 +315,54 @@ private theorem integral_sup'_le_of_log_eq_zero [IsProbabilityMeasure μ] {ι : 
     have h2 : (c : ℝ) * (1 + (c : ℝ))⁻¹ < 1 := by
       rw [← div_eq_mul_inv, div_lt_one (by linarith [c.coe_nonneg])]; linarith
     exact h1.trans_lt h2
-  simpa [hlog] using integral_sup'_le_div_add h ht0 hct
+  simpa [hlog] using integral_sup'_le_div_add hs h ht0 hct
 
-private theorem integral_sup'_le_v_zero [IsProbabilityMeasure μ] {ι : Type*} [Fintype ι]
-    [Nonempty ι] {Z : ι → Ω → ℝ} {c : ℝ≥0} (h : ∀ i, HasSubgammaMGF (Z i) 0 c μ) :
-    ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ Z i ω) ∂μ ≤
-      c * Real.log (Fintype.card ι) := by
+private theorem integral_sup'_le_v_zero [IsProbabilityMeasure μ] {ι : Type*} {s : Finset ι}
+    (hs : s.Nonempty) {Z : ι → Ω → ℝ} {c : ℝ≥0} (h : ∀ i ∈ s, HasSubgammaMGF (Z i) 0 c μ) :
+    ∫ ω, s.sup' hs (fun i ↦ Z i ω) ∂μ ≤ c * Real.log s.card := by
   by_cases hc : c = 0
   · subst hc
     simp only [NNReal.coe_zero, zero_mul]
-    have hlim : Tendsto (fun t : ℝ ↦ Real.log (Fintype.card ι) / t) atTop (𝓝 0) :=
+    have hlim : Tendsto (fun t : ℝ ↦ Real.log s.card / t) atTop (𝓝 0) :=
       tendsto_const_nhds.div_atTop tendsto_id
     refine ge_of_tendsto hlim (eventually_atTop.2 ⟨1, fun t ht ↦ ?_⟩)
-    simpa using integral_sup'_le_div_add h (by linarith) (by simp)
+    simpa using integral_sup'_le_div_add hs h (by linarith) (by simp)
   · have hcpos : 0 < (c : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hc)
-    have hlim : Tendsto (fun t : ℝ ↦ Real.log (Fintype.card ι) / t)
-        (𝓝[<] (c : ℝ)⁻¹) (𝓝 (c * Real.log (Fintype.card ι))) := by
-      have hc' : ContinuousAt (fun t : ℝ ↦ Real.log (Fintype.card ι) / t) (c : ℝ)⁻¹ :=
+    have hlim : Tendsto (fun t : ℝ ↦ Real.log s.card / t)
+        (𝓝[<] (c : ℝ)⁻¹) (𝓝 (c * Real.log s.card)) := by
+      have hc' : ContinuousAt (fun t : ℝ ↦ Real.log s.card / t) (c : ℝ)⁻¹ :=
         continuousAt_const.div continuousAt_id (inv_ne_zero hcpos.ne')
       simpa [div_inv_eq_mul, mul_comm] using hc'.continuousWithinAt.tendsto
     refine ge_of_tendsto hlim (eventually_nhdsWithin_iff.2 ?_)
     filter_upwards [eventually_gt_nhds (by positivity : (0 : ℝ) < (c : ℝ)⁻¹)] with t ht0 ht1
     have hct : (c : ℝ) * t < 1 := by rwa [← lt_div_iff₀' hcpos, one_div]
-    simpa using integral_sup'_le_div_add h ht0 hct
+    simpa using integral_sup'_le_div_add hs h ht0 hct
 
 /-- The expected maximum of finitely many sub-gamma variables, with no independence assumed. -/
-theorem integral_sup'_le [IsProbabilityMeasure μ] {ι : Type*} [Fintype ι] [Nonempty ι]
-    {Z : ι → Ω → ℝ} {v c : ℝ≥0} (h : ∀ i, HasSubgammaMGF (Z i) v c μ) :
-    ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ Z i ω) ∂μ ≤
-      Real.sqrt (2 * v * Real.log (Fintype.card ι)) + c * Real.log (Fintype.card ι) := by
-  have hcard : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos
-  have hlog0 : 0 ≤ Real.log (Fintype.card ι) := Real.log_nonneg hcard
+theorem integral_sup'_le [IsProbabilityMeasure μ] {ι : Type*} {s : Finset ι} (hs : s.Nonempty)
+    {Z : ι → Ω → ℝ} {v c : ℝ≥0} (h : ∀ i ∈ s, HasSubgammaMGF (Z i) v c μ) :
+    ∫ ω, s.sup' hs (fun i ↦ Z i ω) ∂μ ≤
+      Real.sqrt (2 * v * Real.log s.card) + c * Real.log s.card := by
+  have hcard : (1 : ℝ) ≤ s.card := by exact_mod_cast hs.card_pos
+  have hlog0 : 0 ≤ Real.log s.card := Real.log_nonneg hcard
   rcases hlog0.eq_or_lt with hlog | hlog
-  · simpa [← hlog] using integral_sup'_le_of_log_eq_zero h hlog.symm
+  · simpa [← hlog] using integral_sup'_le_of_log_eq_zero hs h hlog.symm
   rcases eq_or_ne v 0 with rfl | hv
-  · simpa using integral_sup'_le_v_zero h
+  · simpa using integral_sup'_le_v_zero hs h
   have hvpos : 0 < (v : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
-  set u : ℝ := Real.sqrt (2 * Real.log (Fintype.card ι) / v)
+  set u : ℝ := Real.sqrt (2 * Real.log s.card / v)
   have hu : 0 < u := Real.sqrt_pos.2 (by positivity)
   set t : ℝ := u / (1 + c * u)
   have ht : 0 < t := by positivity
   have hct : (c : ℝ) * t < 1 := by rw [mul_div_assoc', div_lt_one (by positivity)]; linarith
-  have hu2 : u ^ 2 = 2 * Real.log (Fintype.card ι) / v := Real.sq_sqrt (by positivity)
-  refine (integral_sup'_le_div_add h ht hct).trans_eq ?_
+  have hu2 : u ^ 2 = 2 * Real.log s.card / v := Real.sq_sqrt (by positivity)
+  refine (integral_sup'_le_div_add hs h ht hct).trans_eq ?_
   have h1ct : 1 - (c : ℝ) * t = 1 / (1 + c * u) := by simp only [t]; field_simp; ring
-  have hsq : Real.sqrt (2 * v * Real.log (Fintype.card ι)) = v * u := by
-    calc Real.sqrt (2 * v * Real.log (Fintype.card ι))
+  have hsq : Real.sqrt (2 * v * Real.log s.card) = v * u := by
+    calc Real.sqrt (2 * v * Real.log s.card)
         = Real.sqrt ((v : ℝ) ^ 2 * u ^ 2) := by rw [hu2]; congr 1; field_simp
       _ = v * u := by rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hvpos.le, Real.sqrt_sq hu.le]
-  have hlog_eq : Real.log (Fintype.card ι) = v * u ^ 2 / 2 := by rw [hu2]; field_simp
+  have hlog_eq : Real.log s.card = v * u ^ 2 / 2 := by rw [hu2]; field_simp
   rw [h1ct, hsq, hlog_eq]
   simp only [t]
   field_simp
