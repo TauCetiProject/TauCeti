@@ -528,17 +528,9 @@ theorem norm_eq_one_of_norm_sub_lt_norm_sub_one {R : Type*} [SeminormedRing R] [
     [IsUltrametricDist R] {a b : R} (ha : ‖a‖ = 1) (hab : ‖a - b‖ < ‖b - 1‖) : ‖b‖ = 1 := by
   have hab_lt : ‖a - b‖ < max ‖b‖ 1 :=
     hab.trans_le (by simpa [sub_eq_add_neg] using IsUltrametricDist.norm_add_le_max b (-1))
-  rcases le_total ‖b‖ 1 with hb | hb
-  · have hlt : ‖b - a‖ < ‖a‖ := by
-      rw [norm_sub_rev]
-      simpa [ha, max_eq_right hb] using hab_lt
-    have heq := IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hlt.ne
-    rw [sub_add_cancel, max_eq_right hlt.le, ha] at heq
-    exact heq
-  · have hlt : ‖a - b‖ < ‖b‖ := by simpa [max_eq_left hb] using hab_lt
-    have heq := IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hlt.ne
-    rw [sub_add_cancel, max_eq_right hlt.le, ha] at heq
-    exact heq.symm
+  simpa [norm_neg, ha] using
+    (IsUltrametricDist.norm_eq_of_add_norm_lt_max (x := a) (y := -b)
+      (by simpa [sub_eq_add_neg, ha, max_comm] using hab_lt)).symm
 
 /-- In an ultrametric seminormed ring, if `‖a‖ ≤ 1` and both `‖a - b‖` and `‖c - 1‖` are strictly
 smaller than `‖b - 1‖`, then `‖1 - a * c‖ = ‖b - 1‖`. -/
