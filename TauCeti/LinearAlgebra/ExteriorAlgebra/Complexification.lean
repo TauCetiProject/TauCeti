@@ -124,11 +124,11 @@ theorem sesqExteriorAlgebra_sesqComplexification_baseChangeEquiv (B : BilinForm 
     rw [LinearMap.eq_sesqExteriorAlgebra_iff]
     refine ⟨fun n u v ↦ ?_, fun hpq u v ↦ ?_⟩
     · simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, e,
-        ← TauCeti.exteriorPower.subtype_baseChange_equivBaseChange,
+        ← TauCeti.exteriorPower.subtype_baseChange_baseChangeEquiv_symm,
         sesqComplexification_sesqExteriorAlgebra_subtype_baseChange,
-        sesqComplexification_sesqExteriorPower_equivBaseChange]
+        sesqComplexification_sesqExteriorPower_baseChangeEquiv_symm]
     · simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, e,
-        ← TauCeti.exteriorPower.subtype_baseChange_equivBaseChange]
+        ← TauCeti.exteriorPower.subtype_baseChange_baseChangeEquiv_symm]
       exact B.sesqComplexification_sesqExteriorAlgebra_subtype_baseChange_eq_zero_of_ne hpq _ _
   simpa [e] using
     (LinearMap.congr_fun₂ h (ExteriorAlgebra.baseChangeEquiv ℝ V ℂ x)
