@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.DoubleDual
-public import TauCeti.MeasureTheory.Function.Lp.ScalarEvaluation
+public import TauCeti.MeasureTheory.Integral.Dunford.Lp
 public import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
-import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # Pettis integrals against essentially bounded multipliers
@@ -87,12 +86,12 @@ variable {S 𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace �
 
 /-- The bidual functionals `x' ↦ ∫ s, g s * x' (f s) ∂μ`, for `g ∈ L∞(μ)`, of a function `f` with
 integrable scalar tests. The functional of `g` is the transpose of the scalar-evaluation operator
-`x' ↦ [x' ∘ f]` into `L¹(μ)`, applied to the integration functional `h ↦ ∫ g h` of `g`. -/
+`x' ↦ [x' ∘ f]` into `L¹(μ)`, applied to the integration functional `h ↦ ∫ g h` of `g`.
+This is `TauCeti.dunfordLpCLM` at `p = 1`, `q = ∞`, with the scalar-test hypothesis stated as
+integrability. -/
 def dunfordLinftyCLM (f : S → X) (hf : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ) :
     Lp 𝕜 ∞ μ →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 X) :=
-  ContinuousLinearMap.precomp 𝕜
-      (scalarEvalLp f (.id 𝕜 _) fun x' ↦ memLp_one_iff_integrable.2 (hf x')) ∘L
-    (ContinuousLinearMap.mul 𝕜 𝕜).lpPairing μ ∞ 1
+  dunfordLpCLM f (fun x' ↦ memLp_one_iff_integrable.2 (hf x'))
 
 variable {hf : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ}
 
@@ -100,12 +99,7 @@ variable {hf : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ}
 @[simp]
 theorem dunfordLinftyCLM_apply (g : Lp 𝕜 ∞ μ) (x' : StrongDual 𝕜 X) :
     dunfordLinftyCLM f hf g x' = ∫ s, g s * x' (f s) ∂μ := by
-  rw [dunfordLinftyCLM, ContinuousLinearMap.comp_apply, ContinuousLinearMap.precomp_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.lpPairing_eq_integral]
-  refine integral_congr_ae ?_
-  filter_upwards [coeFn_scalarEvalLp (ι := .id 𝕜 (StrongDual 𝕜 X))
-    (hf := fun x' ↦ memLp_one_iff_integrable.2 (hf x')) x'] with s hs
-  rw [ContinuousLinearMap.mul_apply', hs, ContinuousLinearMap.id_apply]
+  rw [dunfordLinftyCLM, dunfordLpCLM_apply]
 
 /-- The functional of the class of an essentially bounded `g` is `x' ↦ ∫ g * x' ∘ f`, computed
 with `g` itself. -/
@@ -134,16 +128,8 @@ theorem norm_dunfordLinftyCLM_apply_le (g : Lp 𝕜 ∞ μ) :
     ‖dunfordLinftyCLM f hf g‖ ≤
       ‖scalarEvalLp f (.id 𝕜 (StrongDual 𝕜 X)) fun x' ↦ memLp_one_iff_integrable.2 (hf x')‖ *
         ‖g‖ := by
-  set T := scalarEvalLp f (.id 𝕜 (StrongDual 𝕜 X)) fun x' ↦ memLp_one_iff_integrable.2 (hf x')
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x' ↦ ?_
-  rw [dunfordLinftyCLM, ContinuousLinearMap.comp_apply, ContinuousLinearMap.precomp_apply,
-    ContinuousLinearMap.comp_apply]
-  calc _ ≤ ‖ContinuousLinearMap.mul 𝕜 𝕜‖ * ‖g‖ * ‖T x'‖ :=
-        (ContinuousLinearMap.mul 𝕜 𝕜).norm_lpPairing_apply_apply_le g (T x')
-    _ ≤ 1 * ‖g‖ * (‖T‖ * ‖x'‖) := by
-      gcongr
-      exacts [ContinuousLinearMap.opNorm_mul_le 𝕜 𝕜, T.le_opNorm x']
-    _ = ‖T‖ * ‖g‖ * ‖x'‖ := by ring
+  rw [dunfordLinftyCLM]
+  exact norm_dunfordLpCLM_apply_le f (fun x' ↦ memLp_one_iff_integrable.2 (hf x')) g
 
 /-- If every measurable set integral of `f` is represented by a vector of `X`, so is the
 functional of every `g ∈ L∞(μ)`. -/
