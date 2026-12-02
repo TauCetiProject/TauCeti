@@ -150,7 +150,7 @@ theorem signCharacter_map_homeomorphProjectivization_symm_eq_orientationCharacte
     (γ : FundamentalGroup (ℙ ℝ (Fin (N + 1) → ℝ)) x) :
     (isCoveringMap_coverHom N).signCharacter
         (Set.finite_coe_iff.1 (finite_preimage_coverHom N _))
-        (FundamentalGroup.map ((homeomorphProjectivization N).symm : C(_, _)) x γ) =
+        (FundamentalGroup.map ((homeomorphProjectivization N).symm).toContinuousMap x γ) =
       orientationCharacter (Module.finrank_fin_fun ℝ (n := N)) x γ := by
   rcases eq_or_ne γ 1 with rfl | hγ
   · simp only [map_one]
@@ -160,6 +160,7 @@ theorem signCharacter_map_homeomorphProjectivization_symm_eq_orientationCharacte
   apply hγ
   apply (FundamentalGroup.homeomorphMulEquiv (homeomorphProjectivization N).symm x).injective
   rw [FundamentalGroup.homeomorphMulEquiv_apply, FundamentalGroup.mapOfEq_rfl, h, map_one]
+  rfl
 
 /-- **Even-dimensional real projective space is not smoothly orientable.** For `N` even and
 positive, `ℝℙᴺ` with its standard affine charts admits no smooth orientation, since a smooth

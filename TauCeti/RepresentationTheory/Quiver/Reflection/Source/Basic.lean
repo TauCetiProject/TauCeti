@@ -408,9 +408,9 @@ private theorem sourceReflectRepMap_id (M : QuiverRep.{u, v, w, max v w x} k Q)
   by_cases hj : j = i
   · subst j
     rw [sourceReflectRepMapApp_self, outgoingQuotMap_id, ModuleCat.ofHom_id]
-    exact eqToHom_conjugate_eq_id _ _ rfl
+    exact (eqToHom_conjugate_eq_id_iff _ _).mpr rfl
   · rw [sourceReflectRepMapApp_of_ne _ _ hj]
-    exact eqToHom_conjugate_eq_id _ _ rfl
+    exact (eqToHom_conjugate_eq_id_iff _ _).mpr rfl
 
 private theorem sourceReflectRepMap_comp
     {M N P : QuiverRep.{u, v, w, max v w x} k Q} (η : M ⟶ N) (θ : N ⟶ P)
@@ -426,10 +426,10 @@ private theorem sourceReflectRepMap_comp
   · subst j
     rw [sourceReflectRepMapApp_self, sourceReflectRepMapApp_self,
       sourceReflectRepMapApp_self, outgoingQuotMap_comp, ModuleCat.ofHom_comp]
-    exact eqToHom_conjugate_eq_comp _ _ (sourceReflectRep_obj_self _ hi) _ _ _ rfl
+    exact (eqToHom_conjugate_eq_comp_iff _ _ (sourceReflectRep_obj_self _ hi) _ _ _).mpr rfl
   · rw [sourceReflectRepMapApp_of_ne _ _ hj, sourceReflectRepMapApp_of_ne _ _ hj,
       sourceReflectRepMapApp_of_ne _ _ hj]
-    exact eqToHom_conjugate_eq_comp _ _ (sourceReflectRep_obj_of_ne _ hi hj) _ _ _ rfl
+    exact (eqToHom_conjugate_eq_comp_iff _ _ (sourceReflectRep_obj_of_ne _ hi hj) _ _ _).mpr rfl
 
 /-- **The BGP reflection functor at a source.** It uses the quotient map induced by each morphism
 at the reflected vertex and leaves all other components unchanged. -/
@@ -487,10 +487,10 @@ instance sourceReflectionFunctor_additive (i : Q) (hi : IsSource i) :
     · subst j
       rw [sourceReflectRepMapApp_self, sourceReflectRepMapApp_self,
         sourceReflectRepMapApp_self, outgoingQuotMap_add, ModuleCat.ofHom_add]
-      exact eqToHom_conjugate_add _ _ rfl
+      exact (eqToHom_conjugate_add_iff _ _).mpr rfl
     · rw [sourceReflectRepMapApp_of_ne _ _ hj, sourceReflectRepMapApp_of_ne _ _ hj,
         sourceReflectRepMapApp_of_ne _ _ hj]
-      exact eqToHom_conjugate_add _ _ rfl
+      exact (eqToHom_conjugate_add_iff _ _).mpr rfl
 
 private theorem sourceReflectionFunctor_map_app_self
     {M N : QuiverRep.{u, v, w, max v w x} k Q} (η : M ⟶ N) {i : Q} (hi : IsSource i) :

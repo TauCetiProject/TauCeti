@@ -241,7 +241,7 @@ theorem IsSymm.apply_self_mul_apply_self_eq_sq_of_finrank_eq_two_of_apply_eq_zer
     refine Submodule.lt_top_of_finrank_lt_finrank ?_
     rw [hW, finrank_span_singleton hz]
     norm_num
-  obtain ⟨e, -, he⟩ := IsConcreteLE.exists_of_lt hlt
+  obtain ⟨e, -, he⟩ := exists_mem_notMem_of_lt hlt
   have hli : LinearIndependent K ![e, z] := by
     refine linearIndependent_fin2.2 ⟨hz, fun a hae ↦ he ?_⟩
     simp only [Matrix.cons_val_one, Matrix.cons_val_zero] at hae

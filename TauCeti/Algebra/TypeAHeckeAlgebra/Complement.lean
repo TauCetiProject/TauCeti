@@ -111,7 +111,7 @@ def stageComplementEquiv (n : ℕ) : stage R q n ≃ₐ[R] stage R q n where
   right_inv x := Subtype.ext (complementEquiv_complementEquiv q x)
   map_mul' x y := Subtype.ext (map_mul (complementEquiv q) (x : InfiniteTypeAHeckeAlgebra R q) y)
   map_add' x y := Subtype.ext (map_add (complementEquiv q) (x : InfiniteTypeAHeckeAlgebra R q) y)
-  commutes' r := Subtype.ext ((complementEquiv q).commutes r)
+  map_smul' r x := Subtype.ext (map_smul (complementEquiv q) r (x : InfiniteTypeAHeckeAlgebra R q))
 
 /-- Restriction to a stage agrees with the ambient complement symmetry. -/
 @[simp]

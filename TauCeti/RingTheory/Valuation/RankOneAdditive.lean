@@ -32,7 +32,7 @@ variable {R Γ₀ : Type*} [Ring R] [LinearOrderedCommGroupWithZero Γ₀]
 /-- The real additive valuation given by the negative logarithm of the chosen rank-at-most-one
 norm, with value `⊤` at elements of norm zero. -/
 noncomputable def normAddValuation : AddValuation R (WithTop ℝ) :=
-  let f : ℝ≥0 →*₀o ℝᵐ⁰ := Real.expOrderMonoidIsoWithZero.symm
+  let f : ℝ≥0 →*₀o ℝᵐ⁰ := .ofClass Real.expOrderMonoidIsoWithZero.symm
   let g : v.ValueGroup₀ →*₀o NNReal :=
     { RankLeOne.hom' v with monotone' := (RankLeOne.strictMono' (v := v)).monotone }
   (v.restrict.map (f.comp g)).addVal
@@ -44,7 +44,7 @@ theorem normAddValuation_apply (x : R) :
     v.normAddValuation x =
       WithZero.negLog (Real.expOrderMonoidIsoWithZero.symm (RankLeOne.hom' v (v.restrict x))) := by
   simp only [normAddValuation, addVal_apply, map_apply, OrderMonoidWithZeroHom.comp_apply,
-    OrderMonoidWithZeroHom.coe_toOrderMonoidWithZeroHom, OrderMonoidWithZeroHom.coe_mk]
+    OrderMonoidWithZeroHom.coe_ofClass, OrderMonoidWithZeroHom.coe_mk]
 
 variable {v} in
 /-- The real additive valuation is infinite exactly on the support of the valuation. -/

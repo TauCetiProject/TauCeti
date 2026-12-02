@@ -102,8 +102,8 @@ local instance diffContOnClFourierCoeffTwoPiPos : Fact (0 < 2 * π) := ⟨Real.t
 negative Fourier coefficients on the unit circle, read as a function on `AddCircle (2 * π)`. -/
 theorem DiffContOnCl.fourierCoeff_comp_toCircle_eq_zero {f : ℂ → E}
     (hf : DiffContOnCl ℂ f (ball 0 1)) {n : ℤ} (hn : n < 0) :
-    fourierCoeff (fun x : AddCircle (2 * π) ↦ f (AddCircle.toCircle x)) n = 0 := by
-  rw [fourierCoeff_eq_intervalIntegral (T := 2 * π) _ n 0, zero_add]
+    AddCircle.fourierCoeff (fun x : AddCircle (2 * π) ↦ f (AddCircle.toCircle x)) n = 0 := by
+  rw [AddCircle.fourierCoeff_eq_intervalIntegral (T := 2 * π) _ n 0, zero_add]
   have := hf.intervalIntegral_circleMap_zpow_smul_eq_zero one_pos (m := -n) (by omega)
   simp only [TauCeti.fourier_apply_eq_coe_toCircle_zpow, TauCeti.coe_toCircle_coe_eq_circleMap]
   simpa [zpow_neg] using this
@@ -114,8 +114,9 @@ namespace TauCeti
 coefficient of `θ ↦ F(e^{iθ})` on `[0, 2π]`. -/
 theorem intervalIntegral_circleMap_zpow_mul (F : ℂ → ℂ) (m : ℤ) :
     ∫ θ in 0..2 * π, circleMap 0 1 θ ^ m * F (circleMap 0 1 θ) =
-      2 * π * fourierCoeffOn Real.two_pi_pos (fun θ ↦ F (circleMap 0 1 θ)) (-m) := by
-  rw [← fourierCoeff_comp_toCircle, fourierCoeff_eq_intervalIntegral (T := 2 * π) _ (-m) 0,
+      2 * π * AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ F (circleMap 0 1 θ)) (-m) := by
+  rw [← fourierCoeff_comp_toCircle,
+      AddCircle.fourierCoeff_eq_intervalIntegral (T := 2 * π) _ (-m) 0,
     zero_add]
   simp only [fourier_apply_eq_coe_toCircle_zpow, coe_toCircle_coe_eq_circleMap, neg_neg,
     smul_eq_mul, real_smul]
@@ -126,7 +127,7 @@ theorem intervalIntegral_circleMap_zpow_mul (F : ℂ → ℂ) (m : ℤ) :
 Fourier coefficient of `θ ↦ F(e^{iθ})` on `[0, 2π]`. -/
 theorem circleIntegral_pow_mul (F : ℂ → ℂ) (j : ℕ) :
     (∮ z in C(0, 1), z ^ j * F z) =
-      I * (2 * π * fourierCoeffOn Real.two_pi_pos (fun θ ↦ F (circleMap 0 1 θ))
+      I * (2 * π * AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ F (circleMap 0 1 θ))
         (-((j : ℤ) + 1))) := by
   have h := circleIntegral_sub_zpow_sub_one_smul F 0 one_ne_zero ((j : ℤ) + 1)
   simp only [sub_zero, add_sub_cancel_right, zpow_natCast, smul_eq_mul] at h
@@ -136,9 +137,9 @@ theorem circleIntegral_pow_mul (F : ℂ → ℂ) (j : ℕ) :
 coefficients of `θ ↦ F(e^{iθ})` on `[0, 2π]`. -/
 theorem coeff_cauchyPowerSeries_zero_one (F : ℂ → E) (n : ℕ) :
     (cauchyPowerSeries F 0 1).coeff n =
-      fourierCoeffOn Real.two_pi_pos (fun θ ↦ F (circleMap 0 1 θ)) n := by
+      AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ F (circleMap 0 1 θ)) n := by
   rw [coeff_cauchyPowerSeries F 0 one_ne_zero, ← fourierCoeff_comp_toCircle,
-    fourierCoeff_eq_intervalIntegral (T := 2 * π) _ n 0, zero_add]
+    AddCircle.fourierCoeff_eq_intervalIntegral (T := 2 * π) _ n 0, zero_add]
   simp only [fourier_apply_eq_coe_toCircle_zpow, coe_toCircle_coe_eq_circleMap, one_div,
     ← ofReal_ofNat, ← ofReal_mul, ← ofReal_inv]
   exact Complex.coe_smul _ _
@@ -148,7 +149,8 @@ the Cauchy integral `(2 π i)⁻¹ ∮_{|w| = 1} φ(w) / (w - z) dw` is the powe
 open unit disc, where `cₙ` is the `n`-th Fourier coefficient of `θ ↦ φ(e^{iθ})` on `[0, 2π]`. -/
 theorem hasSum_pow_smul_fourierCoeffOn_two_pi_I_inv_smul_circleIntegral_sub_inv_smul
     {φ : ℂ → E} (hφ : CircleIntegrable φ 0 1) {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
-    HasSum (fun n : ℕ ↦ z ^ n • fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1 θ)) n)
+    HasSum (fun n : ℕ ↦ z ^ n • AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ φ (circleMap 0 1
+        θ)) n)
       ((2 * π * I)⁻¹ • ∮ w in C(0, 1), (w - z)⁻¹ • φ w) := by
   have h := (hasFPowerSeriesOn_cauchy_integral (R := 1) (by simpa using hφ) one_pos).hasSum
     (y := z) (by rw [Metric.eball_coe, NNReal.coe_one]; exact hz)
@@ -165,7 +167,7 @@ theorem DiffContOnCl.fourierCoeffOn_circleMap_eq_of_hasSum [CompleteSpace E] {H 
     {a : ℕ → E}
     (hH : DiffContOnCl ℂ H (ball 0 1))
     (ha : ∀ z ∈ ball (0 : ℂ) 1, HasSum (fun n ↦ z ^ n • a n) (H z)) (n : ℕ) :
-    fourierCoeffOn Real.two_pi_pos (fun θ ↦ H (circleMap 0 1 θ)) n = a n := by
+    AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ H (circleMap 0 1 θ)) n = a n := by
   let p : FormalMultilinearSeries ℂ ℂ E := fun n ↦ ContinuousMultilinearMap.mkPiRing ℂ (Fin n) (a n)
   have hp (n : ℕ) (y : ℂ) : p n (fun _ ↦ y) = y ^ n • a n := by
     simp only [p, ContinuousMultilinearMap.mkPiRing_apply, Finset.prod_const, Finset.card_univ,
@@ -206,22 +208,22 @@ function `T` continuous on the unit circle are `conj (a (k - n)) - a n`, where `
 coefficients of `θ ↦ T(e^{iθ})` on `[0, 2π]`. -/
 theorem fourierCoeffOn_circleMap_zpow_mul_conj_sub {T : ℂ → ℂ}
     (hT : ContinuousOn T (sphere (0 : ℂ) 1)) (k n : ℤ) :
-    fourierCoeffOn Real.two_pi_pos
+    AddCircle.fourierCoeffOn Real.two_pi_pos
       (fun θ ↦ circleMap 0 1 θ ^ k * conj (T (circleMap 0 1 θ)) - T (circleMap 0 1 θ)) n =
-      conj (fourierCoeffOn Real.two_pi_pos (fun θ ↦ T (circleMap 0 1 θ)) (k - n)) -
-        fourierCoeffOn Real.two_pi_pos (fun θ ↦ T (circleMap 0 1 θ)) n := by
+      conj (AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ T (circleMap 0 1 θ)) (k - n)) -
+        AddCircle.fourierCoeffOn Real.two_pi_pos (fun θ ↦ T (circleMap 0 1 θ)) n := by
   have hTc : Continuous fun x : AddCircle (2 * π) ↦ T (AddCircle.toCircle x) :=
     continuous_comp_toCircle
       (hT.comp_continuous (continuous_circleMap 0 1) (circleMap_mem_sphere 0 zero_le_one))
   have hTc' : Continuous fun x : AddCircle (2 * π) ↦
-      fourier k x * conj (T (AddCircle.toCircle x)) :=
-    (map_continuous (fourier k)).mul (continuous_conj.comp hTc)
+      AddCircle.fourier k x * conj (T (AddCircle.toCircle x)) :=
+    (map_continuous (AddCircle.fourier k)).mul (continuous_conj.comp hTc)
   have hi {g : AddCircle (2 * π) → ℂ} (hg : Continuous g) :
       MeasureTheory.Integrable g AddCircle.haarAddCircle :=
     hg.integrable_of_hasCompactSupport (.of_compactSpace _)
   have hfun : (fun x : AddCircle (2 * π) ↦ (AddCircle.toCircle x : ℂ) ^ k *
       conj (T (AddCircle.toCircle x)) - T (AddCircle.toCircle x)) =
-      fun x ↦ fourier k x * conj (T (AddCircle.toCircle x)) - T (AddCircle.toCircle x) :=
+      fun x ↦ AddCircle.fourier k x * conj (T (AddCircle.toCircle x)) - T (AddCircle.toCircle x) :=
     funext fun x ↦ by rw [fourier_apply_eq_coe_toCircle_zpow]
   rw [← fourierCoeff_comp_toCircle (fun w ↦ w ^ k * conj (T w) - T w), hfun,
     fourierCoeff_sub (hi hTc') (hi hTc), fourierCoeff_fourier_mul_conj, fourierCoeff_comp_toCircle,

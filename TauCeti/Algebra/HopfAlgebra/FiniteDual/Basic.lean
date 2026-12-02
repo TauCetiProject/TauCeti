@@ -339,10 +339,6 @@ The dual `ConvolutionDual k H` of a finite projective algebra `H` is a coalgebra
 equivalence sends `x` to evaluation at `x`. Only the algebra structure of `H` is used. -/
 noncomputable def evalAlgEquiv : H ≃ₐ[k] ConvolutionDual k (ConvolutionDual k H) :=
   AlgEquiv.ofLinearEquiv (evalLinearEquiv k H)
-    (by
-      apply WithConv.ofConv_injective
-      ext phi
-      simp [evalLinearEquiv_apply_apply, counit_apply])
     (fun x y ↦ by
       apply WithConv.ofConv_injective
       ext phi

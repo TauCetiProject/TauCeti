@@ -290,7 +290,7 @@ noncomputable def ofFullMatrix (s : I → ℤ) (M : Matrix I I ℚ) (h : IsFullM
     have hq : ((s f * (M f (row k)).num : ℤ) : ℚ) / s (row k) = -n := by
       rw [Int.cast_mul, h.num_col, h.weight_mul, hn, neg_div, mul_div_cancel_left₀ _ hs]
     exact (Rat.den_div_intCast_eq_one_iff _ _ (h.weight_pos _).ne').1 (by
-      rw [of_apply, hq, Rat.den_neg_eq_den, Rat.den_intCast])
+      rw [of_apply, hq, Rat.neg_den, Rat.den_intCast])
 
 section ofFullMatrix
 

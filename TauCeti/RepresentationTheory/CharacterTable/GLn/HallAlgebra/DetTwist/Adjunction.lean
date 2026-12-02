@@ -62,10 +62,11 @@ block upper triangular matrices. -/
 theorem blockAverage_detTwist (χ : MulChar k ℂ) (F : HallAlgebra k) (a : SimilarityClass k) :
     blockAverage (χ.detTwist F) a = χ.detChar a • χ.detTwist (blockAverage F a) := by
   ext b
-  rw [← ofEnd_rep a, ← ofEnd_rep b, ← Matrix.toLin'_toMatrix' a.rep,
-    ← Matrix.toLin'_toMatrix' b.rep]
-  simp only [smul_apply, MulChar.detTwist_apply, blockAverage_toLin', MulChar.detChar_ofEnd,
-    LinearMap.det_toLin', Matrix.det_fromBlocks_zero₂₁, map_mul, mul_assoc, Finset.mul_expect]
+  rw [← ofEnd_rep a, ← ofEnd_rep b, ← LinearMap.mulVecLin_toMatrix' a.rep,
+    ← LinearMap.mulVecLin_toMatrix' b.rep, ← Matrix.toLin'_apply', ← Matrix.toLin'_apply',
+    smul_apply, MulChar.detTwist_apply, blockAverage_toLin', blockAverage_toLin']
+  simp only [MulChar.detTwist_apply, MulChar.detChar_ofEnd, Matrix.toLin'_apply',
+    Matrix.det_mulVecLin, Matrix.det_fromBlocks_zero₂₁, map_mul, mul_assoc, Finset.mul_expect]
 
 /-- The block average of `χ.detChar` at `a` is `χ.detChar a • χ.detChar`. -/
 @[simp]
@@ -93,8 +94,8 @@ theorem rankInner_detTwist_left (n : ℕ) (χ : MulChar k ℂ) (F H : HallAlgebr
     rankInner n (χ.detTwist F) H = rankInner n F (χ⁻¹.detTwist H) := by
   simp only [rankInner_def]
   refine Finset.expect_congr rfl fun g _ ↦ ?_
-  simp only [MulChar.detTwist_apply, MulChar.detChar_ofEnd, LinearMap.det_toLin', map_mul,
-    ← Complex.star_def, MulChar.star_apply']
+  simp only [MulChar.detTwist_apply, MulChar.detChar_ofEnd, Matrix.toLin'_apply',
+    Matrix.det_mulVecLin, map_mul, ← Complex.star_def, MulChar.star_apply']
   ring
 
 /-- Moving a determinant twist from the right to the left argument of `rankInner` replaces `χ` by
@@ -110,7 +111,8 @@ theorem rankInner_detTwist (n : ℕ) (χ : MulChar k ℂ) (F H : HallAlgebra k) 
   rw [rankInner_detTwist_left, ← MulChar.detTwist_mul, inv_mul_cancel]
   simp only [rankInner_def]
   refine Finset.expect_congr rfl fun g _ ↦ ?_
-  simp only [MulChar.detTwist_apply, MulChar.detChar_ofEnd, LinearMap.det_toLin',
+  simp only [MulChar.detTwist_apply, MulChar.detChar_ofEnd, Matrix.toLin'_apply',
+    Matrix.det_mulVecLin,
     MulChar.one_apply (Matrix.GeneralLinearGroup.val_det_apply g ▸ g.det.isUnit), one_mul]
 
 /-- The multiplication adjoint `mulAdjoint` is equivariant under simultaneous determinant twisting

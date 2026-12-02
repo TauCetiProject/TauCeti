@@ -65,7 +65,7 @@ private theorem apply_comm_of_apply_algebraMap_puiseuxField {τ : K⸨X⸩ ≃�
     ρ.symm_apply_eq.mpr (by rw [hρ, τ.apply_symm_apply])
   -- The conjugate `c = ρ σ ρ⁻¹` fixes `K⸨X⸩`, so it is a Galois automorphism.
   let c : Gal(puiseuxField K/K⸨X⸩) :=
-    AlgEquiv.ofRingEquiv (f := (ρ.symm.trans ((σ.restrictScalars K).trans ρ)).toRingEquiv)
+    AlgEquiv.ofCommutes (e := (ρ.symm.trans ((σ.restrictScalars K).trans ρ)).toRingEquiv)
       fun f ↦ by simp [hρ', hρ]
   have hc (y : puiseuxField K) : c y = ρ (σ (ρ.symm y)) := rfl
   suffices hcσ : c = σ by
@@ -107,8 +107,14 @@ theorem apply_comm_of_apply_algebraMap {τ : K⸨X⸩ ≃ₐ[K] K⸨X⸩}
       algebraMap K⸨X⸩ (puiseuxField K) (τ f) := by
     simp [hρ]
   let ρ' : puiseuxField K ≃ₐ[K] puiseuxField K :=
-    AlgEquiv.ofRingEquiv (f := e.toRingEquiv.trans (ρ.trans e.symm.toRingEquiv)) fun k ↦ by
-      simpa [IsScalarTower.algebraMap_apply K K⸨X⸩ (puiseuxField K)] using hρ' (algebraMap K _ k)
+    AlgEquiv.ofCommutes (e := e.toRingEquiv.trans (ρ.trans e.symm.toRingEquiv)) fun k ↦ by
+      -- `τ` is linear for the coefficientwise `K`-action on `K⸨X⸩`, so it fixes `C k = k • 1`.
+      have hτk : τ (algebraMap K K⸨X⸩ k) = algebraMap K K⸨X⸩ k := by
+        rw [LaurentSeries.algebraMap_apply, ← mul_one (HahnSeries.C k), HahnSeries.C_mul_eq_smul,
+          map_smul, map_one]
+      have h := hρ' (algebraMap K _ k)
+      rw [hτk] at h
+      simpa [IsScalarTower.algebraMap_apply K K⸨X⸩ (puiseuxField K)] using h
   have h := apply_comm_of_apply_algebraMap_puiseuxField hτ (ρ := ρ') hρ' (e.symm.autCongr σ)
     (e.symm x)
   simpa [ρ', AlgEquiv.autCongr_apply] using h

@@ -76,28 +76,6 @@ variable {δ₀ δ₁ r₀ r₁ : ℝ} {X₀ X₁ : (x : AddCircle (2 * π)) →
   (𝔬₀ : MorseOrientation (circleCosTwo δ₀ r₀) X₀) (𝔬₁ : MorseOrientation (circleCosTwo δ₁ r₁) X₁)
   (Φ : AddCircle (2 * π) ≃ₘ^∞⟮𝓘(ℝ), 𝓘(ℝ)⟯ AddCircle (2 * π))
 
-/-- The rotation of the maximum `p_i(r₀)` by `r₁ - r₀ - n π` is a maximum of `f₁`. -/
-private theorem exists_circleCosTwoMax_eq_add (n : ℤ) (i : Fin 2) :
-    ∃ k, circleCosTwoMax r₁ k =
-      circleCosTwoMax r₀ i + ((r₁ - r₀ - n * π : ℝ) : AddCircle (2 * π)) := by
-  obtain ⟨k, hk⟩ := exists_circleCosTwoMax_eq r₁ ((i : ℕ) - n)
-  refine ⟨k, ?_⟩
-  rw [hk, circleCosTwoMax_def, ← AddCircle.coe_add]
-  congr 1
-  push_cast
-  ring
-
-/-- The rotation of the minimum `q_i(r₀)` by `r₁ - r₀ - n π` is a minimum of `f₁`. -/
-private theorem exists_circleCosTwoMin_eq_add (n : ℤ) (i : Fin 2) :
-    ∃ k, circleCosTwoMin r₁ k =
-      circleCosTwoMin r₀ i + ((r₁ - r₀ - n * π : ℝ) : AddCircle (2 * π)) := by
-  obtain ⟨k, hk⟩ := exists_circleCosTwoMin_eq r₁ ((i : ℕ) - n)
-  refine ⟨k, ?_⟩
-  rw [hk, circleCosTwoMin_def, ← AddCircle.coe_add]
-  congr 1
-  push_cast
-  ring
-
 open scoped Classical in
 /-- **The integral continuation coefficients between maxima.** Let `n` be an integer, and let the
 inverse of `Φ` move the maximum `p_j(r₁)` of `f₁` to `p_j(r₁) - c - e`, where
@@ -220,14 +198,14 @@ theorem signedContinuationCoeff_circleCosTwo (hδ₀ : 0 < δ₀) (hδ₁ : 0 < 
     rw [signedContinuationCoeff_eq_zero_of_morseIndex_ne 𝔬₀ 𝔬₁ (by
       rw [manifoldMorseIndex_circleCosTwoMaxCrit hδ₀, manifoldMorseIndex_circleCosTwoMinCrit hδ₁]
       exact one_ne_zero), eq_comm, ite_eq_right_iff]
-    obtain ⟨k, hk⟩ := exists_circleCosTwoMax_eq_add (r₀ := r₀) (r₁ := r₁) n i
+    obtain ⟨k, hk⟩ := exists_circleCosTwoMax_eq_add r₀ r₁ n i
     rw [coe_circleCosTwoMinCrit, coe_circleCosTwoMaxCrit, ← hk]
     exact fun h ↦ absurd h (circleCosTwoMin_ne_circleCosTwoMax r₁ j k)
   · -- A minimum and a maximum: the rotation by `c` carries the minimum to a minimum.
     rw [signedContinuationCoeff_eq_zero_of_morseIndex_ne 𝔬₀ 𝔬₁ (by
       rw [manifoldMorseIndex_circleCosTwoMinCrit hδ₀, manifoldMorseIndex_circleCosTwoMaxCrit hδ₁]
       exact zero_ne_one), eq_comm, ite_eq_right_iff]
-    obtain ⟨k, hk⟩ := exists_circleCosTwoMin_eq_add (r₀ := r₀) (r₁ := r₁) n i
+    obtain ⟨k, hk⟩ := exists_circleCosTwoMin_eq_add r₀ r₁ n i
     rw [coe_circleCosTwoMinCrit, coe_circleCosTwoMaxCrit, ← hk]
     exact fun h ↦ absurd h (circleCosTwoMax_ne_circleCosTwoMin r₁ j k)
   · -- Two minima, whose fundamental signs vanish.

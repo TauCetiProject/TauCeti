@@ -202,7 +202,8 @@ private theorem sum_measure_levelSet_mul_le (μ : Measure Ω) (φ : 𝓓^{n}(Ω,
 containing that level set where `‖φ‖ < (j + 2) * ε`, cover the support of `φ`. The cover is open
 when `W` and every `G j` are open. -/
 private theorem tsupport_subset_iUnion_levelSetCover (φ : 𝓓^{n}(Ω, F)) {W : Set E}
-    (hφW : tsupport φ ⊆ W) {ε : ℝ} (hε : 0 < ε) {N : ℕ} (hN : ⌈‖(φ : E →ᵇ F)‖ / ε⌉₊ ≤ N)
+    (hφW : tsupport φ ⊆ W) {ε : ℝ} (hε : 0 < ε) {N : ℕ} (hN : ⌈‖φ.toBoundedContinuousFunction‖ /
+        ε⌉₊ ≤ N)
     {G : Fin N → Set Ω} (hEG : ∀ j : Fin N, levelSet φ ε j ⊆ G j) :
     tsupport φ ⊆ ⋃ i : Option (Fin N), i.elim (W ∩ {y | ‖φ y‖ < ε})
       fun j => (↑) '' G j ∩ W ∩ {y | ‖φ y‖ < (j + 2) * ε} := by
@@ -212,7 +213,7 @@ private theorem tsupport_subset_iUnion_levelSetCover (φ : 𝓓^{n}(Ω, F)) {W :
   -- Otherwise `y` lies in the level set of index `⌈‖φ y‖ / ε⌉₊ - 1`.
   have hpos : 0 < ⌈‖φ y‖ / ε⌉₊ := Nat.ceil_pos.2 (div_pos (hε.trans_le (not_lt.1 hyε)) hε)
   have hN' : ⌈‖φ y‖ / ε⌉₊ ≤ N := hN.trans' <| Nat.ceil_mono <| div_le_div_of_nonneg_right
-    (BoundedContinuousFunction.norm_coe_le_norm (φ : E →ᵇ F) y) hε.le
+    (BoundedContinuousFunction.norm_coe_le_norm φ.toBoundedContinuousFunction y) hε.le
   let j : Fin N := ⟨⌈‖φ y‖ / ε⌉₊ - 1, by omega⟩
   have hx : (⟨y, φ.tsupport_subset hy⟩ : Ω) ∈ levelSet φ ε j :=
     ⟨hy, (Nat.sub_add_cancel hpos).symm⟩
@@ -330,7 +331,7 @@ private theorem enorm_apply_le_lintegral_add_mul (hT : HasLocallyFiniteMass T)
   set μ := massMeasure T
   set M := μ ((↑) ⁻¹' W)
   set I := ∫⁻ x, ‖φ x‖ₑ ∂μ
-  set N := ⌈‖(φ : E →ᵇ F)‖ / ε⌉₊
+  set N := ⌈‖φ.toBoundedContinuousFunction‖ / ε⌉₊
   set c : ℕ → ℝ≥0∞ := fun j => ENNReal.ofReal ((j + 2) * ε)
   -- Cover each level set by an open set of almost the same measure.
   obtain ⟨δ, hδ, hδS⟩ := ENNReal.exists_nnreal_pos_mul_lt (a := ∑ j : Fin N, c j)

@@ -107,7 +107,7 @@ theorem detChar_ofEnd_eq_mul (χ : MulChar k ℂ) {V : Type*} [AddCommGroup V] [
 theorem toClassFunction_detChar (χ : MulChar k ℂ) {n : Type*} [Fintype n] [DecidableEq n]
     (g : Matrix.GeneralLinearGroup n k) :
     (χ.detChar.toClassFunction n).val g = χ (g : Matrix n n k).det := by
-  simp only [toClassFunction_apply, detChar_ofEnd, LinearMap.det_toLin']
+  simp only [toClassFunction_apply, detChar_ofEnd, Matrix.toLin'_apply', Matrix.det_mulVecLin]
 
 end Field
 
