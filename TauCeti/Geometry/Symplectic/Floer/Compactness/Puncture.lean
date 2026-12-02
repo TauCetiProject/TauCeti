@@ -114,8 +114,11 @@ derivative `o(1)` in the angle through `e`. In a vector space the corresponding 
 the decay of the energy and the continuous extension across the puncture. In a closed manifold the
 continuous extension across a puncture is proved from these estimates in
 `TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity`
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuousOn_update_of_finite_energy`); the removal
-of the singularity at infinity of a bubble is not proved here.
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuousOn_update_of_finite_energy`), together
+with the smoothness of the filling
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_contMDiffOn_update_of_finite_energy`) and the
+removal of the singularity at infinity of a bubble
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`).
 
 ## References
 
