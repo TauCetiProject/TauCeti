@@ -57,13 +57,14 @@ theorem jacobiTheta_eq_tprod {τ : ℂ} (hτ : 0 < τ.im) :
     jacobiTheta τ =
       (∏' n : ℕ, (1 + cexp (π * I * τ) ^ (2 * n + 1))) ^ 2 *
         ∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1)) := by
-  rw [jacobiTheta_eq_tsum_zpow_sq, tsum_zpow_sq (UpperHalfPlane.norm_exp_pi_I_lt_one hτ),
+  rw [jacobiTheta_eq_tsum_zpow_sq,
+    tsum_zpow_sq (UpperHalfPlane.norm_exp_pi_I_mul_lt_one_iff.mpr hτ),
     ← UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq]
 
 /-- The Jacobi theta function `jacobiTheta` does not vanish on the upper half-plane. -/
 theorem jacobiTheta_ne_zero {τ : ℂ} (hτ : 0 < τ.im) : jacobiTheta τ ≠ 0 := by
   rw [jacobiTheta_eq_tsum_zpow_sq]
-  exact tsum_zpow_sq_ne_zero (UpperHalfPlane.norm_exp_pi_I_lt_one hτ)
+  exact tsum_zpow_sq_ne_zero (UpperHalfPlane.norm_exp_pi_I_mul_lt_one_iff.mpr hτ)
 
 /-- `jacobiTheta (2 * z)` does not vanish for `z` in the upper half-plane. -/
 @[simp]

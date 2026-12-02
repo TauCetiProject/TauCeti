@@ -47,12 +47,12 @@ private theorem tendsto_siegelFunction_product {r : Fin 2 → ℝ}
         cexp (2 * π * I * (r 0 * (τ : ℂ) + r 1)))) *
       ∏' n : ℕ, (1 - cexp (2 * π * I * (τ : ℂ)) ^ (n + 1) *
         cexp (-(2 * π * I * (r 0 * (τ : ℂ) + r 1))))) atImInfty (𝓝 1) := by
-  have hq := UpperHalfPlane.tendsto_exp_two_pi_I_mul_add (by norm_num : (0 : ℝ) < 1) 0
-  simp only [ofReal_one, one_mul, ofReal_zero, add_zero] at hq
+  have hq := (UpperHalfPlane.tendsto_exp_two_pi_I_mul_add_iff (x := 1) 0).mpr one_pos
+  simp only [ofReal_one, one_mul, add_zero] at hq
   have hplus : Tendsto (fun τ : ℍ ↦ cexp (2 * π * I * (τ : ℂ)) *
       cexp (2 * π * I * (r 0 * (τ : ℂ) + r 1))) atImInfty (𝓝 0) := by
-    convert UpperHalfPlane.tendsto_exp_two_pi_I_mul_add
-      (by linarith : 0 < 1 + r 0) (r 1) using 1
+    convert (UpperHalfPlane.tendsto_exp_two_pi_I_mul_add_iff (r 1)).mpr
+      (by linarith : 0 < 1 + r 0) using 1
     funext τ
     rw [← Complex.exp_add]
     congr 1
@@ -60,8 +60,8 @@ private theorem tendsto_siegelFunction_product {r : Fin 2 → ℝ}
     ring
   have hminus : Tendsto (fun τ : ℍ ↦ cexp (2 * π * I * (τ : ℂ)) *
       cexp (-(2 * π * I * (r 0 * (τ : ℂ) + r 1)))) atImInfty (𝓝 0) := by
-    convert UpperHalfPlane.tendsto_exp_two_pi_I_mul_add
-      (by linarith : 0 < 1 - r 0) (-r 1) using 1
+    convert (UpperHalfPlane.tendsto_exp_two_pi_I_mul_add_iff (-r 1 : ℂ)).mpr
+      (by linarith : 0 < 1 - r 0) using 1
     funext τ
     rw [← Complex.exp_add]
     congr 1
@@ -83,7 +83,8 @@ theorem tendsto_siegelFunction_mul_exp_neg {r : Fin 2 → ℝ}
     by_cases hzero : r 0 = 0
     · simp [hzero]
     · simpa [hzero] using tendsto_const_nhds.sub
-        (UpperHalfPlane.tendsto_exp_two_pi_I_mul_add (lt_of_le_of_ne hlo (Ne.symm hzero)) (r 1))
+        ((UpperHalfPlane.tendsto_exp_two_pi_I_mul_add_iff (r 1)).mpr
+          (lt_of_le_of_ne hlo (Ne.symm hzero)))
   have h := (hfirst.mul (tendsto_siegelFunction_product (by linarith) hhi)).const_mul
     (-cexp (π * I * r 1 * (r 0 - 1)))
   simp only [mul_one] at h

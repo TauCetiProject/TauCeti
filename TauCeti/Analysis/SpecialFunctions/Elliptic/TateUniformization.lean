@@ -38,7 +38,7 @@ to `2 ζ(2) - 8 π² s₁(q)` (Mathlib's `EisensteinSeries.hasSum_e2Summand_symm
 With `g₂ = (2π i)⁴ E₄ / 12`, `g₃ = -(2π i)⁶ E₆ / 216`, `E₄ = 1 + 240 s₃(q)` and
 `E₆ = 1 - 504 s₅(q)`, the Weierstrass equation `℘'² = 4 ℘³ - g₂ ℘ - g₃` becomes the Tate equation
 `Y² + X Y = X³ - 5 s₃(q) X - (5 s₃(q) + 7 s₅(q)) / 12`. Every unit `q` of `ℂ` with `‖q‖ < 1` is
-`e^(2π i z)` for some `z ∈ ℍ` (`TauCeti.UpperHalfPlane.exists_cexp_two_pi_I_mul_eq`), and every
+`e^(2π i z)` for some `z ∈ ℍ` (`TauCeti.UpperHalfPlane.exists_cexp_two_pi_I_mul_eq_iff`), and every
 unit `t ∉ q^ℤ` is `e^(2π i x)` for some `x ∉ ℤ z + ℤ`
 (`UpperHalfPlane.mem_zpowers_iff_mem_lattice_periodPair`),
 so the Tate coordinates satisfy the Tate equation over `ℂ` at every `t ∉ q^ℤ`: the archimedean
@@ -213,7 +213,7 @@ theorem tateUniformizationY_sq_add_mul_eq_of_notMem_zpowers (q t : ℂˣ) (hq : 
     tateUniformizationY q t ^ 2 + tateUniformizationX q t * tateUniformizationY q t =
       tateUniformizationX q t ^ 3 - 5 * divisorSumAt 3 (q : ℂ) * tateUniformizationX q t -
         (5 * divisorSumAt 3 (q : ℂ) + 7 * divisorSumAt 5 (q : ℂ)) / 12 := by
-  obtain ⟨z, hqz⟩ := TauCeti.UpperHalfPlane.exists_cexp_two_pi_I_mul_eq q.ne_zero hq
+  obtain ⟨z, hqz⟩ := TauCeti.UpperHalfPlane.exists_cexp_two_pi_I_mul_eq_iff.mpr ⟨q.ne_zero, hq⟩
   rw [eq_comm] at hqz
   set x := Function.Periodic.invQParam 1 t
   have htx : (t : ℂ) = cexp (2 * π * Complex.I * x) := by
@@ -415,7 +415,7 @@ open WeierstrassCurve
 the Weierstrass curve of a lattice. -/
 theorem isElliptic_complexTateCurve {q : ℂ} (hq₀ : q ≠ 0) (hq : ‖q‖ < 1) :
     (complexTateCurve q).IsElliptic := by
-  obtain ⟨z, hz⟩ := UpperHalfPlane.exists_cexp_two_pi_I_mul_eq hq₀ hq
+  obtain ⟨z, hz⟩ := UpperHalfPlane.exists_cexp_two_pi_I_mul_eq_iff.mpr ⟨hq₀, hq⟩
   rw [← _root_.UpperHalfPlane.complexTateVariableChange_smul_weierstrassCurve z hz.symm]
   infer_instance
 

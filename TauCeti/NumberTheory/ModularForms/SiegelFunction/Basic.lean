@@ -194,9 +194,10 @@ theorem siegelFunction_ne_zero {r : Fin 2 → ℝ} (hr : ∀ s : Fin 2 → ℤ, 
   refine mul_ne_zero (by simp [exp_ne_zero]) (qTheta_ne_zero hq fun k hk ↦ ?_)
   have h : cexp (2 * π * I * τ) ^ (-k) * cexp (2 * π * I * (r 0 * τ + r 1)) = 1 := by
     rw [hk, ← zpow_add₀ (exp_ne_zero _), neg_add_cancel, zpow_zero]
-  rw [UpperHalfPlane.exp_two_pi_I_zpow_mul_exp] at h
-  refine UpperHalfPlane.one_sub_exp_two_pi_I_ne_zero hτ (fun j h0 h1 ↦ hr ![k, j] ?_)
-    (sub_eq_zero.mpr h.symm)
+  rw [UpperHalfPlane.exp_two_pi_I_zpow_mul_exp, ← ofReal_intCast, ← ofReal_add] at h
+  obtain ⟨h0, j, h1⟩ :=
+    (UpperHalfPlane.one_sub_exp_two_pi_I_mul_add_eq_zero_iff hτ.ne').mp (sub_eq_zero.mpr h.symm)
+  refine hr ![k, j] ?_
   ext i
   fin_cases i
   · push_cast at h0
@@ -421,7 +422,7 @@ theorem siegelFunction_half_zero {τ : ℂ} (hτ : 0 < τ.im) :
   rw [siegelFunction_eq_qTheta]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
   rw [UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq τ, hw, hB,
-    qTheta_sq_self (UpperHalfPlane.norm_exp_pi_I_lt_one hτ)]
+    qTheta_sq_self (UpperHalfPlane.norm_exp_pi_I_mul_lt_one_iff.mpr hτ)]
   simp
 
 /-- `g_{(1/2, 1/2)}(τ) = -e^{-π i / 4} e^{-π i τ / 12} (∏_{n ≥ 0} (1 + s^{2n+1}))²` on the upper
@@ -432,7 +433,7 @@ theorem siegelFunction_half_half {τ : ℂ} (hτ : 0 < τ.im) :
         (∏' n : ℕ, (1 + cexp (π * I * τ) ^ (2 * n + 1))) ^ 2 := by
   have hs : ‖-cexp (π * I * τ)‖ < 1 := by
     rw [norm_neg]
-    exact UpperHalfPlane.norm_exp_pi_I_lt_one hτ
+    exact UpperHalfPlane.norm_exp_pi_I_mul_lt_one_iff.mpr hτ
   have hq : cexp (2 * π * I * τ) = (-cexp (π * I * τ)) ^ 2 := by
     rw [neg_sq, UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq]
   have hw : cexp (2 * π * I * (((1 / 2 : ℝ) : ℂ) * τ + ((1 / 2 : ℝ) : ℂ))) =
@@ -466,7 +467,8 @@ theorem siegelFunction_zero_half_mul_half_zero_mul_half_half {τ : ℂ} (hτ : 0
   -- products in `s`: `E O O⁺ = 1` with `E = ∏ (1 + qⁿ)` and `O, O⁺ = ∏ (1 ∓ s^{2n+1})`.
   have heuler := tprod_one_add_pow_mul_tprod_one_sub_pow_odd (norm_exp_two_pi_I_lt_one ⟨τ, hτ⟩)
   rw [UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq τ,
-    ← tprod_one_sub_pow_odd_mul_tprod_one_add_pow_odd (UpperHalfPlane.norm_exp_pi_I_lt_one hτ),
+    ← tprod_one_sub_pow_odd_mul_tprod_one_add_pow_odd
+      (UpperHalfPlane.norm_exp_pi_I_mul_lt_one_iff.mpr hτ),
     ← mul_assoc] at heuler
   -- The exponential prefactors multiply to `2 ζ₈`.
   have hexp : 2 * I * cexp (π * I * τ / 6) * cexp (-(π * I * τ / 12)) * cexp (-(π * I / 4)) *
