@@ -51,9 +51,8 @@ private theorem exists_path_normalSegment
     (hr : 0 ≤ r) (hre : r < ε) (x : M) :
     JoinedIn c.target (c (x, -r)) (c (x, r)) := by
   have hs : MapsTo (Prod.mk x) (Icc (-r) r) c.source := by
-    intro t ht
-    rw [← c.toOpenPartialHomeomorph_source, hc]
-    exact ⟨mem_univ _, Icc_subset_Ioo (neg_lt_neg hre) hre ht⟩
+    rw [← c.toOpenPartialHomeomorph_source]
+    exact fun t ht ↦ band_subset_source hc (neg_lt_neg hre) hre ⟨mem_univ _, ht⟩
   have hcont : ContinuousOn (fun t ↦ c (x, t)) (Icc (-r) r) :=
     c.contMDiffOn.continuousOn.comp (continuous_const.prodMk continuous_id).continuousOn hs
   exact ((JoinedIn.of_segment_subset (segment_eq_Icc (by linarith)).subset).map hcont).mono

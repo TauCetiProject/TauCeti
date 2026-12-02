@@ -77,9 +77,8 @@ private theorem pushOffBand_eq_self (hr : 0 ≤ r) (hy : y ∈ c.target)
   exact c.right_inv hy
 
 private theorem clampCollar_mem_source (hc : c.source = univ ×ˢ Ioo (-ε) ε) (hre : r < ε)
-    (hy : y ∈ c.target) : ((c.symm y).1, clampDepth r (coordinate c y)) ∈ c.source := by
-  rw [hc]
-  exact ⟨mem_univ _, clampDepth_mem hre (coordinate_mem_Ioo hc hy)⟩
+    (hy : y ∈ c.target) : ((c.symm y).1, clampDepth r (coordinate c y)) ∈ c.source :=
+  (mem_source_iff hc).2 (clampDepth_mem hre (coordinate_mem_Ioo hc hy))
 
 /-- The clamping map is locally the collar formula or the identity, with agreement off the band. -/
 private theorem continuousOn_pushOffBand
@@ -132,12 +131,9 @@ private theorem exists_pushOffBand [CompactSpace M] [T2Space N]
   have hFB : range f ⊆ B := by
     rintro _ ⟨x, rfl⟩
     exact ⟨(x, 0), ⟨mem_univ _, neg_nonpos.mpr hr.le, hr.le⟩, hc0 x⟩
-  have hf : Continuous f := by
-    rw [← continuousOn_univ]
-    exact (c.continuousOn.comp (continuous_id.prodMk continuous_const).continuousOn
-      (fun x _ ↦ Hsub ⟨mem_univ _, neg_nonpos.mpr hr.le, hr.le⟩)).congr
-      (fun x _ ↦ (hc0 x).symm)
-  have hD : IsOpen (range f)ᶜ := (isCompact_range hf).isClosed.isOpen_compl
+  have hD : IsOpen (range f)ᶜ := by
+    rw [range_eq_image hc0, ← Icc_self]
+    exact (isClosed_image_band hc (by linarith) (by linarith)).isOpen_compl
   have hsr : (univ : Set M) ×ˢ Icc (-s) s ⊆ univ ×ˢ Icc (-r) r :=
     prod_mono_right (Icc_subset_Icc (neg_le_neg hs.le) hs.le)
   refine ⟨pushOffBand c r, continuousOn_pushOffBand hc hr.le hre hc0 hD hB hBT hFB, ?_,
