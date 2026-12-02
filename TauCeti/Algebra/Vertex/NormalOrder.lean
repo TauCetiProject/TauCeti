@@ -167,13 +167,15 @@ theorem normalOrder_idField (F : VertexOperator R V) : normalOrder F idField = F
   · have hzero : ∀ i : ℕ, n + (i : ℤ) ≠ -1 := by intro i; omega
     simp only [hzero, ite_false, LinearMap.zero_apply, map_zero, finsum_zero, zero_add]
     rw [finsum_eq_single _ n.toNat (fun i hi ↦ by
-      simp [show n - (i : ℤ) - 1 ≠ -1 by omega])]
+      have hidx : n - (i : ℤ) - 1 ≠ -1 := by omega
+      simp [hidx])]
     simp [Int.toNat_of_nonneg hn]
   · have hzero : ∀ i : ℕ, n - (i : ℤ) - 1 ≠ -1 := by intro i; omega
     simp only [hzero, ite_false, LinearMap.zero_apply, finsum_zero, add_zero]
     have hi : ((-n - 1).toNat : ℤ) = -n - 1 := Int.toNat_of_nonneg (by omega)
     rw [finsum_eq_single _ (-n - 1).toNat (fun i hne ↦ by
-      simp [show n + (i : ℤ) ≠ -1 by omega])]
+      have hidx : n + (i : ℤ) ≠ -1 := by omega
+      simp [hidx])]
     have hidx : -((-n - 1).toNat : ℤ) - 1 = n := by omega
     rw [ite_eq_left (by omega), hidx, one_apply_eq_self]
 

@@ -29,20 +29,43 @@ namespace TauCeti.FormalVertexAxioms.WeakModule
 
 open scoped VertexOperator
 
+-- The two Jacobi boundary specializations have the same binomial support reduction.
+private theorem finsum_choose_zero_mul_smul {X : Type*} [AddCommGroup X]
+    (c : ℕ → ℤ) (f : ℕ → X) :
+    (∑ᶠ i : ℕ, (c i * Ring.choose (0 : ℤ) i) • f i) = c 0 • f 0 := by
+  rw [finsum_eq_single _ 0 (fun i hi ↦ by
+    simp [Ring.choose_zero_pos ℤ (Nat.pos_of_ne_zero hi)])]
+  simp
+
 variable {R V M : Type*} [CommRing R] [AddCommGroup V] [Module R V]
   [AddCommGroup M] [Module R M] {A : TauCeti.FormalVertexAxioms R V}
 
 /-- The difference of two mode compositions is the binomial sum of state-product modes. -/
-theorem ncoeff_field_comp_sub_eq_finsum (B : A.WeakModule M) (a b : V) (x : M) (m n : ℤ) :
+theorem ncoeff_field_comp_apply_sub_eq_finsum (B : A.WeakModule M)
+    (a b : V) (x : M) (m n : ℤ) :
     ((B.field a)[[m]]) (((B.field b)[[n]]) x) -
       ((B.field b)[[n]]) (((B.field a)[[m]]) x) =
       ∑ᶠ i : ℕ, Ring.choose m i •
         ((B.field (((A.field a)[[(i : ℤ)]]) b))[[m + n - i]]) x := by
   have h := B.jacobi a b x m 0 n
   conv_rhs at h =>
-    rw [finsum_eq_single _ 0 (fun i hi ↦ by
-      simp [Ring.choose_zero_pos ℤ (Nat.pos_of_ne_zero hi)])]
+    rw [finsum_choose_zero_mul_smul]
   simpa using h.symm
+
+/-- The module mode commutator is a finite sum of state-product modes, for any state cutoff. -/
+theorem lie_ncoeff_field_eq_sum (B : A.WeakModule M) (a b : V) (m n : ℤ) {N : ℕ}
+    (hN : ∀ i : ℕ, N ≤ i → ((A.field a)[[(i : ℤ)]]) b = 0) :
+    ⁅(B.field a)[[m]], (B.field b)[[n]]⁆ =
+      ∑ i ∈ Finset.range N, Ring.choose m i •
+        (B.field (((A.field a)[[(i : ℤ)]]) b))[[m + n - i]] := by
+  apply LinearMap.ext
+  intro x
+  rw [Ring.lie_def]
+  simp only [Module.End.mul_apply, LinearMap.sub_apply, LinearMap.sum_apply,
+    LinearMap.smul_apply]
+  rw [ncoeff_field_comp_apply_sub_eq_finsum]
+  exact TauCeti.finsum_eq_sum_range_of_forall_eq_zero (K := N) (fun i hi ↦ by
+    simp [hN i hi])
 
 /-- A state-product mode is the alternating binomial sum of module-mode compositions. -/
 theorem ncoeff_field_ncoeff_apply_apply_eq_finsum (B : A.WeakModule M)
@@ -52,8 +75,11 @@ theorem ncoeff_field_ncoeff_apply_apply_eq_finsum (B : A.WeakModule M)
         (((B.field a)[[n - i]]) (((B.field b)[[r + i]]) x) -
           (n.negOnePow : ℤ) • ((B.field b)[[n + r - i]]) (((B.field a)[[(i : ℤ)]]) x)) := by
   have h := B.jacobi a b x 0 n r
-  rw [finsum_eq_single _ 0 (fun i hi ↦ by
-    simp [Ring.choose_zero_pos ℤ (Nat.pos_of_ne_zero hi)])] at h
+  have hz := finsum_choose_zero_mul_smul (fun _ ↦ 1)
+    (fun i : ℕ ↦ ((B.field (((A.field a)[[n + i]]) b))[[r - i]]) x)
+  simp only [one_mul, one_smul] at hz
+  simp only [zero_add] at h
+  rw [hz] at h
   simpa using h
 
 /-- The action of a state product is the corresponding product of its action fields. -/
@@ -79,13 +105,15 @@ theorem ncoeff_field_translation (B : A.WeakModule M) (a : V) (n : ℤ) :
   rw [field_translation, VertexOperator.ncoeff_derivative]
 
 /-- At m=1 the general module commutator has exactly two terms. -/
-theorem ncoeff_field_one_comp_sub_eq_add (B : A.WeakModule M)
-    (a b : V) (x : M) (n : ℤ) :
-    ((B.field a)[[1]]) (((B.field b)[[n]]) x) -
-      ((B.field b)[[n]]) (((B.field a)[[1]]) x) =
-      ((B.field (((A.field a)[[0]]) b))[[1 + n]]) x +
-        ((B.field (((A.field a)[[1]]) b))[[n]]) x := by
-  rw [ncoeff_field_comp_sub_eq_finsum B a b x 1 n,
+theorem lie_ncoeff_one_field (B : A.WeakModule M) (a b : V) (n : ℤ) :
+    ⁅(B.field a)[[1]], (B.field b)[[n]]⁆ =
+      (B.field (((A.field a)[[0]]) b))[[1 + n]] +
+        (B.field (((A.field a)[[1]]) b))[[n]] := by
+  apply LinearMap.ext
+  intro x
+  rw [Ring.lie_def]
+  simp only [Module.End.mul_apply, LinearMap.sub_apply, LinearMap.add_apply]
+  rw [ncoeff_field_comp_apply_sub_eq_finsum B a b x 1 n,
     finsum_eq_sum_of_support_subset _ (s := ({0, 1} : Finset ℕ)) (by
       intro i hi
       have hi' : i = 0 ∨ i = 1 := by

@@ -146,8 +146,8 @@ theorem nthProduct_neg_natCast_sub_one_idField (F : VertexOperator R V) (k : ℕ
 @[simp]
 theorem nthProduct_neg_two_idField (F : VertexOperator R V) :
     nthProduct (-2) F idField = derivative F := by
-  rw [show (-2 : ℤ) = -((1 : ℕ) : ℤ) - 1 by norm_num,
-    nthProduct_neg_natCast_sub_one_idField, hasseDeriv_one]
+  have hidx : -((1 : ℕ) : ℤ) - 1 = -2 := by norm_num
+  simpa only [hidx, hasseDeriv_one] using nthProduct_neg_natCast_sub_one_idField F 1
 
 namespace IsLocalOfOrder
 
