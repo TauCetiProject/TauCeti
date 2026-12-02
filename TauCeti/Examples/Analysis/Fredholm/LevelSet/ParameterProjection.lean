@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Fredholm.LevelSet.GlobalParametric
 public import TauCeti.Analysis.Fredholm.LevelSet.Parametric
 
+import Mathlib.Topology.Baire.CompleteMetrizable
+
 /-!
 # Checks for universal zero sets and the parameter projection
 

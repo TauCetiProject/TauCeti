@@ -56,7 +56,7 @@ theorem Submodule.le_annihilator_quotient_iff {R M : Type*} [Ring R] [AddCommGro
     {I : Ideal R} {N : Submodule R M} :
     I ≤ Module.annihilator R (M ⧸ N) ↔ I • (⊤ : Submodule R M) ≤ N := by
   rw [Submodule.annihilator_quotient, Submodule.smul_le]
-  simp only [IsConcreteLE.le_iff, Submodule.mem_colon, Submodule.mem_top, Set.mem_univ,
+  simp only [IsMemLE.le_iff_mem_imp_mem, Submodule.mem_colon, Submodule.mem_top, Set.mem_univ,
     forall_true_left]
 
 variable {R S M : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] [AddCommMonoid M]

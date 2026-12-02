@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import TauCeti.Analysis.Distribution.WaveFrontSet.LineDeriv
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Distribution.Gluing
 import TauCeti.Analysis.Distribution.TestFunction.Compact
 import TauCeti.Analysis.Normed.Module.Seminorm.WeightedSup
 
@@ -48,6 +50,9 @@ convergence in `𝓓'(Ω)` with eventual boundedness in every seminorm suffices)
 composites with all the seminorms are continuous. For `Γ ⊆ Γ'` the inclusion
 `𝓓'_Γ(Ω) → 𝓓'_Γ'(Ω)` is continuous, and multiplication by a smooth real-valued function,
 differentiation and restriction to an open subset are continuous linear maps of these spaces.
+Continuity into `𝓓'_Γ(Ω)` is local: a map is continuous when its restrictions to the members of
+an open cover of `Ω` are, since a seminorm `‖T‖_{φ,V,N}` is bounded by the seminorms
+`‖T|_{U i}‖_{χ i φ,V,N}` for a partition of unity `χ i` subordinate to the cover.
 
 ## Main declarations
 
@@ -64,6 +69,8 @@ differentiation and restriction to an open subset are continuous linear maps of 
 * `TauCeti.WaveFrontSpace.continuous_linearMap_of_forall_isCompact_le`: a linear map into
   `𝓓'_Γ(Ω)` is continuous when its values on compact sets of test functions and its decay
   estimates are bounded by continuous seminorms.
+* `TauCeti.WaveFrontSpace.continuous_of_forall_restrictCLM`: continuity into `𝓓'_Γ(Ω)` is local,
+  checked on the restrictions to the members of an open cover of `Ω`.
 * `TauCeti.WaveFrontSpace.exists_continuous_seminorm_norm_complexPairing_le`: on a compact set of
   test functions, the values of the members of `𝓓'_Γ(Ω)` are bounded by a continuous seminorm.
 * `TauCeti.WaveFrontSpace.inclusionCLM`, `TauCeti.WaveFrontSpace.smulLeftCLM`,
@@ -790,6 +797,53 @@ theorem seminorm_restrictCLM (hΓ : Γ ∩ (Ω' : Set E) ×ˢ univ ⊆ Γ')
   seminorm_eq_of_localFourier_eq rfl rfl fun η _ ↦ by
     rw [toDistribution_restrictCLM, localFourier_restrictCLM,
       WaveFrontSeminormIndex.restrict_cutoff]
+
+/-- **Continuity into `𝓓'_Γ(Ω)` is local.** Let the open sets `U i` cover `Ω`. A map into
+`𝓓'_Γ(Ω)` is continuous when its restrictions to all the `U i`, with wave front sets in the parts
+of `Γ` over the `U i`, are. For the seminorm `‖·‖_{φ,V,N}`, write `φ = ∑ i, χ i φ` with smooth
+cutoffs `χ i` supported in `U i`: then `‖T‖_{φ,V,N} ≤ ∑ i, ‖T|_{U i}‖_{χ i φ,V,N}`. -/
+theorem continuous_of_forall_restrictCLM {X : Type*} [TopologicalSpace X] {ι : Type*}
+    {U : ι → Opens E} (hU : ⨆ i, U i = Ω) {f : X → WaveFrontSpace Ω Γ}
+    (hf : ∀ i, Continuous fun x ↦
+      restrictCLM (Ω' := U i) (Γ' := Γ ∩ (U i : Set E) ×ˢ univ) subset_rfl (f x)) :
+    Continuous f := by
+  have hUΩ (i : ι) : U i ≤ Ω := hU ▸ le_iSup U i
+  refine continuous_of_le (Distribution.continuous_of_forall_restrictCLM hU fun i ↦ ?_)
+    fun j ↦ ?_
+  · exact (continuous_toDistribution.comp (hf i)).congr fun x ↦ toDistribution_restrictCLM _ _
+  -- Cutoffs subordinate to the cover summing to one on the support of the cutoff of `j`.
+  obtain ⟨s, χ, hχ, -, -, hsum⟩ :=
+    j.cutoff.hasCompactSupport.isCompact.exists_contDiff_tsupport_subset_finset_sum_eq_one
+      (fun i ↦ (U i).isOpen) (by rw [← Opens.coe_iSup, hU]; exact j.cutoff.tsupport_subset)
+  have hχU (i : ι) : tsupport (χ i) ∩ Ω ⊆ U i := inter_subset_left.trans (hχ i).2.2
+  let φ (i : ι) : 𝓓(U i, ℂ) := TestFunction.cutoffCLM (hχ i).1 (hχU i) j.cutoff
+  let k (i : ι) : WaveFrontSeminormIndex (U i) (Γ ∩ (U i : Set E) ×ˢ univ) :=
+    { cutoff := φ i
+      cone := j.cone
+      order := j.order
+      isClosed_cone := j.isClosed_cone
+      smul_mem_cone := j.smul_mem_cone
+      disjoint := j.disjoint.mono (prod_mono ((TestFunction.tsupport_cutoffCLM_subset _ _ _).trans
+        inter_subset_right) subset_rfl) inter_subset_left }
+  have hφ : ∑ i ∈ s, TestFunction.monoCLM ℝ (φ i) = j.cutoff := by
+    ext x
+    by_cases hx : x ∈ tsupport j.cutoff
+    · simp [φ, hUΩ, ← Finset.sum_mul, ← Complex.ofReal_sum, hsum x hx]
+    · simp [φ, hUΩ, image_eq_zero_of_notMem_tsupport hx]
+  refine ⟨fun x ↦ ∑ i ∈ s, WaveFrontSpace.seminorm (k i) (restrictCLM subset_rfl (f x)),
+    continuous_finsetSum _ fun i _ ↦ (continuous_seminorm _).comp (hf i), fun x ↦
+      seminorm_le_bound _ _ (Finset.sum_nonneg fun _ _ ↦ apply_nonneg _ _) fun η hη ↦ ?_⟩
+  rw [← hφ, localFourier_sum_cutoff]
+  calc (1 + ‖η‖) ^ j.order *
+        ‖∑ i ∈ s, (f x).toDistribution.localFourier (TestFunction.monoCLM ℝ (φ i)) η‖
+      ≤ ∑ i ∈ s, (1 + ‖η‖) ^ j.order *
+          ‖(f x).toDistribution.localFourier (TestFunction.monoCLM ℝ (φ i)) η‖ :=
+        (mul_le_mul_of_nonneg_left (norm_sum_le _ _) (by positivity)).trans_eq
+          (Finset.mul_sum _ _ _)
+    _ ≤ ∑ i ∈ s, WaveFrontSpace.seminorm (k i) (restrictCLM subset_rfl (f x)) :=
+        Finset.sum_le_sum fun i _ ↦ by
+          simpa [k, localFourier_restrictCLM] using
+            le_seminorm (k i) (restrictCLM subset_rfl (f x)) (η := η) hη
 
 end Restriction
 

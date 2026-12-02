@@ -104,7 +104,7 @@ theorem invariantPart_apply (τ : X → X) (φ : RoughForm I X F k) (x : X) :
       (2 : ℝ)⁻¹ • (φ x + (φ (τ x)).compContinuousLinearMap (mfderiv I I τ x)) := by
   ext v
   simp only [invariantPart, Pi.smul_apply, Pi.add_apply, mpullback_apply,
-    ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply,
+    add_apply, smul_apply,
     ContinuousAlternatingMap.compContinuousLinearMap_apply]
   congr 2
 
@@ -115,7 +115,7 @@ theorem antiInvariantPart_apply (τ : X → X) (φ : RoughForm I X F k) (x : X) 
       (2 : ℝ)⁻¹ • (φ x - (φ (τ x)).compContinuousLinearMap (mfderiv I I τ x)) := by
   ext v
   simp only [antiInvariantPart, Pi.smul_apply, Pi.sub_apply, mpullback_apply,
-    ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.smul_apply,
+    sub_apply, smul_apply,
     ContinuousAlternatingMap.compContinuousLinearMap_apply]
   congr 2
 

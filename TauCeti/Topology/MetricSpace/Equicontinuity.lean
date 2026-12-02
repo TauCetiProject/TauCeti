@@ -46,6 +46,8 @@ family on a totally bounded set upgrades pointwise convergence on that set to un
   equicontinuous.
 * `HolderOnWith.uniformEquicontinuousOn`: maps sharing a Hölder constant and a positive exponent on
   a set are uniformly equicontinuous on it.
+* `Metric.uniformEquicontinuous_of_dist_le_mul_rpow`: so are maps that satisfy a common Hölder
+  bound at all sufficiently small distances.
 * `TauCeti.tendsto_of_mem_closure_of_lipschitzWith`: pointwise convergence on a subset extends to
   a closure point where the pointwise limit has a within-set limit, for an eventually `K`-Lipschitz
   family.
@@ -190,6 +192,22 @@ theorem HolderOnWith.uniformEquicontinuousOn {ι X Y : Type*} [PseudoEMetricSpac
     ENNReal.tendsto_const_mul_rpow_nhds_zero_of_pos ENNReal.coe_ne_top hr
   obtain ⟨δ, hδ, H⟩ := ENNReal.nhds_zero_basis.mem_iff.1 (hC (gt_mem_nhds hε))
   exact ⟨δ, hδ, fun x y hxy i ↦ ((h i).edist_le hxy.2.1 hxy.2.2).trans_lt (H hxy.1)⟩
+
+/-- Maps satisfying `dist (F i x) (F i y) ≤ C * dist x y ^ r` for all `x` and `y` at distance less
+than `δ > 0`, with the same `C`, `δ` and `r > 0`, form a uniformly equicontinuous family. Compare
+`HolderOnWith.uniformEquicontinuousOn`. -/
+theorem Metric.uniformEquicontinuous_of_dist_le_mul_rpow {ι X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {F : ι → X → Y} {C δ r : ℝ} (hδ : 0 < δ) (hr : 0 < r)
+    (h : ∀ i x y, dist x y < δ → dist (F i x) (F i y) ≤ C * dist x y ^ r) :
+    UniformEquicontinuous F := by
+  refine Metric.uniformEquicontinuous_iff.2 fun ε hε ↦ ?_
+  have hlim : Tendsto (fun d : ℝ ↦ C * d ^ r) (𝓝 0) (𝓝 0) := by
+    simpa [Real.zero_rpow hr.ne'] using
+      ((Real.continuousAt_rpow_const 0 r (.inr hr.le)).tendsto.const_mul C)
+  obtain ⟨η, hη, H⟩ := Metric.eventually_nhds_iff.1 (hlim.eventually (gt_mem_nhds hε))
+  refine ⟨min δ η, by positivity, fun x y hxy i ↦
+    (h i x y (hxy.trans_le (min_le_left _ _))).trans_lt (H ?_)⟩
+  simpa using hxy.trans_le (min_le_right _ _)
 
 namespace TauCeti
 

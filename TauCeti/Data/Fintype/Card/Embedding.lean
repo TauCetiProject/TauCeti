@@ -15,6 +15,7 @@ import Mathlib.Data.Finset.Pairwise
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Logic.Equiv.Fintype
+import Mathlib.Logic.Equiv.Embedding
 
 /-! # Counting embeddings
 
