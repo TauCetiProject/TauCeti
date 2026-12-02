@@ -717,11 +717,6 @@ section Coinvariants
 
 variable (S : Subgroup G) [S.Normal] (X : Type u) [AddCommGroup X] [Module k X]
 
-/-- An element of `S` acts trivially on a representation of `G ⧸ S` restricted to `G`. -/
-private theorem res_mk'_ρ_apply_of_mem {B : Rep k (G ⧸ S)} {g : G} (hg : g ∈ S) (b : B) :
-    (res (QuotientGroup.mk' S) B).ρ g b = b := by
-  simp [(QuotientGroup.eq_one_iff g).2 hg]
-
 /-- The `G`-equivariant map `⟦g ⊗ₜ x⟧ ↦ ⟦g S ⊗ₜ x⟧` from `Ind_⊥^G X` to `Ind_⊥^{G ⧸ S} X`. -/
 private def indBotToIndBotQuotient :
     indBot k G X ⟶ res (QuotientGroup.mk' S) (indBot k (G ⧸ S) X) :=
@@ -762,7 +757,8 @@ def quotientToCoinvariantsIndBotIso :
     { toLinearMap := Coinvariants.lift _ (indBotToIndBotQuotient S X).hom.toLinearMap
         fun s => LinearMap.ext fun a =>
           (hom_comm_apply (indBotToIndBotQuotient S X) (s : G) a).trans
-            (res_mk'_ρ_apply_of_mem S s.property _)
+            (by simp only [MonoidHom.coe_comp, QuotientGroup.coe_mk', Function.comp_apply,
+              (QuotientGroup.eq_one_iff (s : G)).2 s.property, map_one, one_apply_eq_self]; rfl)
       isIntertwining' := fun q => by
         induction q using QuotientGroup.induction_on with | H g => ?_
         exact Coinvariants.hom_ext (LinearMap.ext fun a =>

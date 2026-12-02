@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriality
 public import TauCeti.RepresentationTheory.Induction.DimensionShift
 import Mathlib.RepresentationTheory.Homological.GroupHomology.LongExactSequence
+import TauCeti.RepresentationTheory.Homological.GroupHomology.DimensionShift
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced
 import TauCeti.RepresentationTheory.Homological.GroupHomology.LongExactSequence
 import TauCeti.RepresentationTheory.Homological.GroupHomology.LowDegree
@@ -27,14 +28,14 @@ In degree `0` both sides are the `G`-coinvariants of `A`, with no hypothesis. In
 statement is Mathlib's exactness of `H₁(S, A) ⟶ H₁(G, A) ⟶ H₁(G ⧸ S, A_S)` and surjectivity of
 coinflation. Higher degrees follow by dimension shifting along
 `0 ⟶ K ⟶ Ind_⊥^G A ⟶ A ⟶ 0` (`Rep.dimensionShiftDownSES`). The kernel `K` inherits the vanishing
-hypothesis one degree lower, and the hypothesis `H₁(S, A) = 0` keeps the sequence exact after
-taking `S`-coinvariants (`TauCeti.groupHomology.shortExact_map_quotientToCoinvariantsFunctor`).
-The induced module is acyclic over `G`, and so are its `S`-coinvariants over `G ⧸ S`, since they
-are induced from the trivial subgroup of `G ⧸ S`
-(`TauCeti.groupHomology.isZero_quotientToCoinvariants_indBot_succ`). The connecting maps over `G`
-and over `G ⧸ S` therefore identify coinflation for `A` with coinflation for `K` one degree lower,
-using the naturality of the connecting map along the change of group
-(`TauCeti.groupHomology.δ_naturality`).
+hypothesis one degree lower (`TauCeti.groupHomology.isZero_res_dimensionShiftDown_iff`), and the
+hypothesis `H₁(S, A) = 0` keeps the sequence exact after taking `S`-coinvariants
+(`TauCeti.groupHomology.shortExact_map_quotientToCoinvariantsFunctor`). The induced module is
+acyclic over `G`, and so are its `S`-coinvariants over `G ⧸ S`, since they are induced from the
+trivial subgroup of `G ⧸ S` (`TauCeti.groupHomology.isZero_quotientToCoinvariants_indBot_succ`).
+The connecting maps over `G` and over `G ⧸ S` therefore identify coinflation for `A` with
+coinflation for `K` one degree lower, using the naturality of the connecting map along the change
+of group (`TauCeti.groupHomology.δ_naturality`).
 
 ## Main statements
 
@@ -109,15 +110,6 @@ theorem isIso_coinfNatTrans_app_one (S : Subgroup G) [S.Normal] (A : Rep k G)
   have : Mono (H1CoresCoinf A S).g := (H1CoresCoinf_exact A S).mono_g (hA.eq_of_src _ _)
   exact isIso_of_mono_of_epi (H1CoresCoinf A S).g
 
-/-- Positive-degree homology over `S` of the kernel of `Ind_⊥^G A ⟶ A` vanishes when that of `A`
-does: the induced module has no positive-degree homology over any subgroup. -/
-private theorem isZero_res_dimensionShiftDown_succ (S : Subgroup G) (A : Rep k G) (n : ℕ)
-    (hA : IsZero (groupHomology (res S.subtype A) (n + 2))) :
-    IsZero (groupHomology (res S.subtype (dimensionShiftDown A)) (n + 1)) :=
-  (mapShortComplex₁_exact (dimensionShiftDownSES_res_shortExact A S.subtype) (i := n + 2)
-    (j := n + 1) rfl).isZero_X₂ (hA.eq_of_src _ _)
-    ((isZero_res_indBot_succ S A.V n).eq_of_tgt _ _)
-
 /-- Coinflation `Hₙ₊₁(G, A) ⟶ Hₙ₊₁(G ⧸ S, A_S)` is an isomorphism when `Hᵢ(S, A) = 0` for
 `0 < i ≤ n + 1`. -/
 theorem isIso_coinfNatTrans_app_succ (S : Subgroup G) [S.Normal] (A : Rep k G) (n : ℕ)
@@ -134,7 +126,7 @@ theorem isIso_coinfNatTrans_app_succ (S : Subgroup G) [S.Normal] (A : Rep k G) (
     have hY : (X.map (quotientToCoinvariantsFunctor k S)).ShortExact :=
       shortExact_map_quotientToCoinvariantsFunctor S hX (hA 0 n.succ.zero_le)
     have hK : IsIso ((coinfNatTrans k S (n + 1)).app X.X₁) := ih _ fun i hi =>
-      isZero_res_dimensionShiftDown_succ S A i (hA (i + 1) (by omega))
+      (isZero_res_dimensionShiftDown_iff A S i).2 (hA (i + 1) (by omega))
     let Φ : X ⟶ (X.map (quotientToCoinvariantsFunctor k S)).map
         (resFunctor (QuotientGroup.mk' S)) :=
       { τ₁ := Rep.toCoinvariantsMkQ X.X₁ S
