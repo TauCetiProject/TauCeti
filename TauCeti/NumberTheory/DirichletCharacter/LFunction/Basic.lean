@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.NumberTheory.LSeries.Injectivity
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 import TauCeti.Analysis.Meromorphic.Order
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 
 /-!
 # Regularity, meromorphy, and poles of continued Dirichlet `L`-functions
@@ -23,6 +24,8 @@ nonprincipal character `χ ≠ 1` and differentiable away from `s = 1` for the p
 This file packages the basic regularity and meromorphic-order API for the uncompleted continued
 function `χ.LFunction`, without going through completed `L`-functions or Gamma factors:
 
+* `DirichletCharacter.LFunction_eq_of_changeLevel_eq`: equal levels with compatible `changeLevel`
+  give equal continued `L`-functions.
 * `TauCeti.not_differentiableAt_LFunctionTrivChar_one` and
   `DirichletCharacter.differentiableAt_LFunction_iff`: `χ.LFunction` is differentiable at `s` if
   and only if `s ≠ 1` or `χ ≠ 1`.
@@ -40,11 +43,13 @@ function `χ.LFunction`, without going through completed `L`-functions or Gamma 
   `DirichletCharacter.LFunctionTrivChar₁_one_apply_one`, and
   `DirichletCharacter.analyticOrderAt_LFunctionTrivChar₁_one`: the values of the pole-removed
   function `LFunctionTrivChar₁ N`, which is `(s - 1) L(s)` away from `s = 1` and, for `N = 1`,
-  `(s - 1) ζ(s)` away from `1` and `1` at `1`; it is nonzero wherever `ζ` is, and away from `1`
-  its analytic orders agree with `ζ`.
+  `(s - 1) ζ(s)` away from `1` and `1` at `1`; it is nonzero wherever `ζ` is, and its analytic
+  orders agree with those of `ζ` everywhere.
 * `DirichletCharacter.entireLFunction`, with `DirichletCharacter.entireLFunction_one` and
   `DirichletCharacter.entireLFunction_of_ne_one`: the entire function `E_χ`, which is `χ.LFunction`
   for `χ ≠ 1` and `LFunctionTrivChar₁ N` for `χ = 1`.
+* `DirichletCharacter.LFunctionTrivChar₁_eq_of_primeFactors_eq`: the pole-removed principal
+  functions agree at levels with the same prime factors, including at `s = 1`.
 * `DirichletCharacter.meromorphicOrderAt_LFunction_ne_top`,
   `DirichletCharacter.analyticOrderAt_LFunction_ne_top`,
   `DirichletCharacter.meromorphicOrderAt_LFunction_eq_analyticOrderNatAt`,
@@ -71,6 +76,10 @@ The order lemmas are adapted, with the hypothesis `χ ≠ 1` weakened, from chri
 file `LFunction/Order.lean` in
 https://github.com/TauCetiProject/TauCeti/pull/45143
 (feat: prove Layer 6 zero-free regions over Q).
+
+The equal-prime-factor comparison for the pole-removed principal function is used in
+`New.exists_regularL_eq_of_sq_eq_one` in `grh/src/Lib/Analytic/Primes.lean` of
+https://github.com/lsernau/grh-lean (rev. `72fead1`).
 -/
 
 public section
@@ -84,6 +93,15 @@ namespace DirichletCharacter
 theorem LFunctionTrivChar₁_apply_of_ne_one (N : ℕ) [NeZero N] {s : ℂ} (hs : s ≠ 1) :
     LFunctionTrivChar₁ N s = (s - 1) * LFunctionTrivChar N s :=
   Function.update_of_ne hs ..
+
+/-- The entire pole-cleared L-functions of principal characters agree at levels with the same
+prime factors, including their residue values at `1`. -/
+theorem LFunctionTrivChar₁_eq_of_primeFactors_eq {M N : ℕ} [NeZero M] [NeZero N]
+    (h : N.primeFactors = M.primeFactors) : LFunctionTrivChar₁ N = LFunctionTrivChar₁ M := by
+  funext s
+  rcases eq_or_ne s 1 with rfl | hs
+  · simp only [LFunctionTrivChar₁, Function.update_self, h]
+  · simp only [LFunctionTrivChar₁_apply_of_ne_one _ hs, LFunctionTrivChar_eq_mul_riemannZeta hs, h]
 
 /-- Away from `s = 1`, Mathlib's pole-removed zeta function is `(s - 1) ζ(s)`. -/
 theorem LFunctionTrivChar₁_one_apply_of_ne_one {s : ℂ} (hs : s ≠ 1) :
@@ -103,15 +121,21 @@ theorem LFunctionTrivChar₁_one_ne_zero {s : ℂ} (hζ : riemannZeta s ≠ 0) :
 theorem LFunctionTrivChar₁_one_apply_one : LFunctionTrivChar₁ 1 1 = 1 := by
   simp [LFunctionTrivChar₁]
 
-/-- Away from `s = 1`, the analytic orders of `(s - 1) ζ(s)` and `ζ(s)` agree. -/
-theorem analyticOrderAt_LFunctionTrivChar₁_one {ρ : ℂ} (hρ : ρ ≠ 1) :
+/-- The analytic orders of `LFunctionTrivChar₁ 1` (the entire extension of `(s - 1) ζ(s)`) and of
+`ζ` agree everywhere; at `s = 1` both are `0`, since `LFunctionTrivChar₁ 1 1 = 1` and `ζ` is not
+analytic at `1`. -/
+theorem analyticOrderAt_LFunctionTrivChar₁_one {ρ : ℂ} :
     analyticOrderAt (LFunctionTrivChar₁ 1) ρ = analyticOrderAt riemannZeta ρ := by
-  have hev : LFunctionTrivChar₁ 1 =ᶠ[𝓝 ρ] (fun z ↦ z - 1) * riemannZeta :=
-    Filter.mem_of_superset (isOpen_ne.mem_nhds hρ) fun z hz ↦
-      LFunctionTrivChar₁_one_apply_of_ne_one hz
-  have hlin : AnalyticAt ℂ (fun z : ℂ ↦ z - 1) ρ := by fun_prop
-  rw [analyticOrderAt_congr hev, analyticOrderAt_mul hlin (analyticOn_riemannZeta ρ hρ),
-    hlin.analyticOrderAt_eq_zero.mpr (sub_ne_zero.mpr hρ), zero_add]
+  rcases eq_or_ne ρ 1 with rfl | hρ
+  · rw [analyticOrderAt_of_not_analyticAt TauCeti.not_analyticAt_riemannZeta_one,
+      ((differentiable_LFunctionTrivChar₁ 1).analyticAt 1).analyticOrderAt_eq_zero.mpr
+        (by simp)]
+  · have hev : LFunctionTrivChar₁ 1 =ᶠ[𝓝 ρ] (fun z ↦ z - 1) * riemannZeta :=
+      Filter.mem_of_superset (isOpen_ne.mem_nhds hρ) fun z hz ↦
+        LFunctionTrivChar₁_one_apply_of_ne_one hz
+    have hlin : AnalyticAt ℂ (fun z : ℂ ↦ z - 1) ρ := by fun_prop
+    rw [analyticOrderAt_congr hev, analyticOrderAt_mul hlin (analyticOn_riemannZeta ρ hρ),
+      hlin.analyticOrderAt_eq_zero.mpr (sub_ne_zero.mpr hρ), zero_add]
 
 /-- The **entire `L`-function** `E_χ` of a Dirichlet character `χ`: its `L`-function if `χ` is
 not principal, and the entire continuation `DirichletCharacter.LFunctionTrivChar₁ N` of
@@ -158,6 +182,16 @@ theorem meromorphic_LFunction : Meromorphic χ.LFunction := by
       field_simp [sub_ne_zero.mpr hs]
     · exact (χ.analyticAt_LFunction (.inr hχ)).meromorphicAt
   · exact (χ.analyticAt_LFunction (.inl hz)).meromorphicAt
+
+/-- Equal levels with compatible `changeLevel` give equal continued `L`-functions. -/
+theorem LFunction_eq_of_changeLevel_eq {M : ℕ} [NeZero M]
+    {ψ : DirichletCharacter ℂ M} {χ : DirichletCharacter ℂ N}
+    (hMN : M = N) (h : changeLevel (dvd_of_eq hMN) ψ = χ) :
+    ψ.LFunction = χ.LFunction := by
+  subst hMN
+  rw [changeLevel_self] at h
+  subst h
+  rfl
 
 end DirichletCharacter
 
@@ -274,6 +308,15 @@ theorem meromorphicOrderAt_LFunction_eq_natCast_iff {s : ℂ} {n : ℕ} (hn : n 
 theorem re_lt_one_of_LFunction_eq_zero {s : ℂ} (h1 : s ≠ 1 ∨ χ ≠ 1) (h : χ.LFunction s = 0) :
     s.re < 1 :=
   not_le.mp fun hs ↦ χ.LFunction_ne_zero_of_one_le_re h1.symm hs h
+
+/-- The natural analytic order of a Dirichlet L-function vanishes throughout `1 ≤ re s`,
+including at the principal character's pole, which is not counted as a zero. -/
+@[simp] theorem analyticOrderNatAt_LFunction_eq_zero_of_one_le_re {s : ℂ} (hs : 1 ≤ s.re) :
+    analyticOrderNatAt χ.LFunction s = 0 := by
+  apply Nat.eq_zero_of_not_pos
+  intro h
+  obtain ⟨hz, hg⟩ := χ.one_le_analyticOrderNatAt_LFunction_iff.mp h
+  exact (χ.re_lt_one_of_LFunction_eq_zero hg hz).not_ge hs
 
 /-- **A Dirichlet character is determined by its `L`-function.** Two Dirichlet characters of the
 same level whose `L`-functions agree on `Re s > 1` are equal, since a Dirichlet series determines

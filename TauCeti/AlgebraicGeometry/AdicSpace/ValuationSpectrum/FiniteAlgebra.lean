@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.FieldTheory.Minpoly.Basic
 import Mathlib.RingTheory.Spectrum.Prime.Noetherian
-import TauCeti.RingTheory.Valuation.Polynomial
+import TauCeti.RingTheory.Valuation.Polynomial.Basic
 
 /-!
 # Fibres of the valuation spectrum of a finite algebra over a field
@@ -176,10 +176,9 @@ private theorem exists_valuation_le_one_lt (v : Spv K) {w₁ w₂ : Spv L}
   refine hne (ext' fun a b ↦ ?_)
   rw [← valuation_le_iff, ← valuation_le_iff]
   by_cases hb : b ∈ w₁.supp
-  · have hb₂ : b ∈ w₂.supp := hsupp ▸ hb
-    rw [supp_eq_valuation_supp, Valuation.mem_supp_iff] at hb hb₂
-    rw [hb, hb₂, nonpos_iff_eq_zero, nonpos_iff_eq_zero, ← Valuation.mem_supp_iff,
-      ← Valuation.mem_supp_iff, ← supp_eq_valuation_supp, ← supp_eq_valuation_supp, hsupp]
+  · rw [mem_supp_iff_valuation_eq_zero] at hb
+    rw [hb, (valuation_eq_zero_iff_of_supp_eq hsupp b).mp hb, nonpos_iff_eq_zero,
+      nonpos_iff_eq_zero, valuation_eq_zero_iff_of_supp_eq hsupp]
   · obtain ⟨y, hy⟩ := exists_valuation_mul_eq_one hq hb
     have key : ∀ w : Spv L, w.supp = w₁.supp →
         (w.valuation a ≤ w.valuation b ↔ w.valuation (a * y) ≤ 1) := fun w hw ↦ by

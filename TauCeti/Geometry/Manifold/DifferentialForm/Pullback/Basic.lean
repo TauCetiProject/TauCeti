@@ -22,7 +22,8 @@ value at `x` and the germ within the set, and when the derivative of `f` at `x`
 is surjective it determines the form at `f x`. Pullback along a constant map sends every form
 of positive degree to zero (`TauCeti.mpullback_const`). On a normed space, the pullback along a
 translate `w ↦ u (w + c)` is the pullback along `u` at the translated point
-(`TauCeti.mpullback_comp_add_right`).
+(`TauCeti.mpullback_comp_add_right`), and on the plane `ℝ × ℝ` exchanging the coordinates changes
+the sign of a two-form on the standard frame (`TauCeti.mpullback_comp_prod_swap_apply`).
 
 This construction follows Lee, *Introduction to Smooth Manifolds*, second edition,
 Chapter 14. The proofs reuse Mathlib's manifold chain rule and alternating-map composition.
@@ -575,6 +576,26 @@ theorem mpullback_comp_add_right {u : E' → M} {c y : E'}
   -- Precomposing with the identity of `E'` changes nothing; the tangent spaces of `E'` are `E'`
   -- itself, but indexed by the point, so this is not a rewrite with a precomposition lemma.
   exact ContinuousAlternatingMap.ext fun v ↦ rfl
+
+/-- **Exchanging the coordinates of the plane.** The pullback of a two-form along `u ∘ Prod.swap`
+on the standard frame of `ℝ × ℝ` is minus the pullback along `u` at the swapped point. -/
+theorem mpullback_comp_prod_swap_apply {u : ℝ × ℝ → M} {z : ℝ × ℝ}
+    (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z.swap) (ω : RoughForm I M F 2) :
+    mpullback 𝓘(ℝ, ℝ × ℝ) I (u ∘ Prod.swap) ω z ![(1, 0), (0, 1)] =
+      -mpullback 𝓘(ℝ, ℝ × ℝ) I u ω z.swap ![(1, 0), (0, 1)] := by
+  have hL : HasFDerivAt (Prod.swap : ℝ × ℝ → ℝ × ℝ)
+      ((ContinuousLinearMap.snd ℝ ℝ ℝ).prod (ContinuousLinearMap.fst ℝ ℝ ℝ)) z :=
+    ((ContinuousLinearMap.snd ℝ ℝ ℝ).prod (ContinuousLinearMap.fst ℝ ℝ ℝ)).hasFDerivAt
+  rw [mpullback_comp_apply_of_hasFDerivAt hL hu]
+  -- The derivative of the swap exchanges the two vectors of the standard frame, which changes the
+  -- sign of the two-form.
+  have hv : (fun i ↦ (ContinuousLinearMap.snd ℝ ℝ ℝ).prod (ContinuousLinearMap.fst ℝ ℝ ℝ)
+      (![((1 : ℝ), (0 : ℝ)), (0, 1)] i)) = ![((1 : ℝ), (0 : ℝ)), (0, 1)] ∘ Equiv.swap 0 1 := by
+    ext i : 1
+    fin_cases i <;> simp
+  exact (congrArg (mpullback 𝓘(ℝ, ℝ × ℝ) I u ω z.swap) hv).trans
+    ((mpullback 𝓘(ℝ, ℝ × ℝ) I u ω z.swap).toAlternatingMap.map_swap
+      (v := ![((1 : ℝ), (0 : ℝ)), (0, 1)]) (by decide))
 
 /-- The pullback of a form along `γ ∘ P`, for a continuous linear map `P` of normed spaces,
 vanishes on every family of vectors one of which lies in the kernel of `P`. -/

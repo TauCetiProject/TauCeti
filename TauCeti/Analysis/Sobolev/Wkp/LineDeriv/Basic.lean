@@ -12,6 +12,7 @@ import TauCeti.Analysis.Sobolev.W1p.Symmetry
 import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
 import TauCeti.Analysis.Sobolev.WeakDeriv.NormalTangential
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
+import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -48,6 +49,8 @@ No boundedness or boundary regularity of `Ω` is assumed.
   bundled bilinearly in the direction and function as `TauCeti.Wkp.lineDerivBilinL`.
 * `TauCeti.Wkp.exists_value_eq_of_forall_hasWeakLineDerivOn`: if the weak derivatives of
   `u ∈ Lᵖ(Ω)` along an orthonormal basis lie in `W^{k,p}(Ω)`, then `u ∈ W^{k+1,p}(Ω)`.
+* `TauCeti.Wkp.exists_value_eq_and_lineDerivL_eq_of_forall_hasWeakLineDerivOn`: the same with
+  given derivatives `d i ∈ W^{k,p}(Ω)`, identifying `Wkp.lineDerivL (b i) k` of the result as `d i`.
 * `TauCeti.Wkp.exists_value_eq_iff_forall_exists_hasWeakLineDerivOn`: the two combined.
 * `TauCeti.Wkp.exists_value_ae_eq_of_forall_hasWeakLineDerivOn`: the reverse direction for a
   function representative, with weak derivatives in every direction.
@@ -57,6 +60,10 @@ No boundedness or boundary regularity of `Ω` is assumed.
 * `TauCeti.W1p.exists_lowerOrder_eq_of_gradient_eq_of_hasWeakLineDerivOn`: the same on an open
   subdomain `V ≤ Ω`, for any `u ∈ W^{1,p}(V)` whose weak gradient agrees on `V` with that of a
   function on `Ω` whose gradient components are weakly differentiable.
+* `TauCeti.W1p.exists_lowerOrder_eq_and_iteratedGradient_ae_eq_of_forall_hasWeakLineDerivOn`: if
+  `u ∈ W^{1,p}(Ω)` has weak derivatives in `W^{1,p}(Ω)` along an orthonormal basis, then it is the
+  first-order part of an element of `W^{2,p}(Ω)` whose weak Hessian along the basis is given by
+  their gradients.
 * `TauCeti.Wkp.norm_iteratedGradient_one_le_sum`: the `Lᵖ` norm of the weak Hessian is at most
   the sum of the `Lᵖ` norms of the derivatives `∂ᵢ ⟪∇u, eⱼ⟫`.
 * `TauCeti.Wkp.inner_iteratedGradient_one_apply_ae_eq`: the weak Hessian is symmetric.
@@ -81,6 +88,9 @@ No boundedness or boundary regularity of `Ω` is assumed.
   `TauCeti.Wkp.norm_lineDerivL_le_of_exponent_two`, `TauCeti.Wkp.norm_lineDerivL_le`, and
   `TauCeti.Wkp.norm_lineDerivBilinL_le`: sharp componentwise (`1`) and Sobolev graph-norm (`1` at
   `k = 0` or `p = 2`, `√2` in general) bounds for `lineDerivL` and `lineDerivBilinL`.
+* `TauCeti.Wkp.value_lineDerivL_lineDerivL_ae_eq` and
+  `TauCeti.Wkp.ae_inner_gradient_firstOrder_lineDerivL_eq`: every second derivative of `U` from
+  the purely normal one `∂_e ∂_e U` and the derivatives of the tangential derivatives of `U`.
 
 ## References
 
@@ -538,6 +548,20 @@ theorem Wkp.exists_value_eq_of_forall_hasWeakLineDerivOn (b : OrthonormalBasis �
       obtain ⟨w, hw, -⟩ := Wkp.exists_wkp_succ_of_forall b u k d hd
       exact ⟨w, hw⟩
 
+/-- **Sobolev functions with prescribed directional derivatives.** If, along every vector `b i` of
+an orthonormal basis, `u ∈ Lᵖ(Ω)` has the value of `d i ∈ W^{k,p}(Ω)` as a weak derivative, then
+`u` is the value of an element of `W^{k+1,p}(Ω)` whose directional derivatives
+`TauCeti.Wkp.lineDerivL` along the `b i` are the given `d i`. -/
+theorem Wkp.exists_value_eq_and_lineDerivL_eq_of_forall_hasWeakLineDerivOn
+    (b : OrthonormalBasis ι ℝ E) (u : Lp ℝ p (mu.restrict Omega)) (k : ℕ)
+    (d : ι → Wkp mu Omega p k)
+    (hd : ∀ i, HasWeakLineDerivOn mu Omega u (Wkp.value k (d i)) (b i)) :
+    ∃ w : Wkp mu Omega p (k + 1), Wkp.value (k + 1) w = u ∧
+      ∀ i, Wkp.lineDerivL (b i) k w = d i := by
+  obtain ⟨w, hw⟩ :=
+    Wkp.exists_value_eq_of_forall_hasWeakLineDerivOn b u k fun i => ⟨d i, hd i⟩
+  exact ⟨w, hw, fun i => Wkp.lineDerivL_eq_of_hasWeakLineDerivOn (by rw [hw]; exact hd i)⟩
+
 end Assembly
 
 /-- **The Sobolev scale by first derivatives.** A function `u ∈ Lᵖ(Ω)` is the value of an element
@@ -650,12 +674,9 @@ theorem Wkp.norm_iteratedGradient_one_le_sum {ι : Type*} [Fintype ι] (U : Wkp 
       ‖Wkp.iteratedGradient 1 U x‖ ≤ ‖∑ i, ∑ j, ‖g i j x‖‖ := by
     filter_upwards [ae_all_iff.2 fun i => ae_all_iff.2 fun j => hent i j] with x hx
     rw [Real.norm_of_nonneg (by positivity)]
-    refine ((Wkp.iteratedGradient 1 U x).opNorm_le_sum_norm_apply_orthonormalBasis b).trans
-      (Finset.sum_le_sum fun i _ => ?_)
-    rw [← innerSL_apply_norm ℝ]
-    refine ((innerSL ℝ (Wkp.iteratedGradient 1 U x (b i))).opNorm_le_sum_norm_apply_orthonormalBasis
-      b).trans_eq (Finset.sum_congr rfl fun j _ => ?_)
-    rw [innerSL_apply_apply, hx i j]
+    refine ((Wkp.iteratedGradient 1 U x).opNorm_le_sum_sum_norm_inner_orthonormalBasis b b).trans_eq
+      (Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_)
+    rw [← hx i j, real_inner_comm]
   -- Integrate, using the triangle inequality in `Lᵖ` for the finite sums.
   have hsum : eLpNorm (fun x => ∑ i, ∑ j, ‖g i j x‖) p (mu.restrict Omega) ≤
       ∑ i, ∑ j, eLpNorm (g i j) p (mu.restrict Omega) := by
@@ -761,6 +782,23 @@ theorem Wkp.iteratedGradient_lineDerivL_ae (v : E) (j : ℕ) (u : Wkp mu Omega p
   filter_upwards [(ContinuousLinearMap.apply ℝ (IteratedGradient E j) v).coeFn_compLp
     (Wkp.iteratedGradient (j + 1) u)] with x hx
   rw [hx, ContinuousLinearMap.apply_apply]
+
+/-- **Second order from weak derivatives in `W^{1,p}`.** Let `b` be an orthonormal basis. If
+`v ∈ W^{1,p}(Ω)` has, along each `b i`, a weak derivative `d i ∈ W^{1,p}(Ω)`, then `v` is the
+first-order part of an element of `W^{2,p}(Ω)` whose weak Hessian in the direction `b i` is the
+weak gradient of `d i`. This is the second-order case of
+`TauCeti.Wkp.exists_value_eq_and_lineDerivL_eq_of_forall_hasWeakLineDerivOn`. -/
+theorem W1p.exists_lowerOrder_eq_and_iteratedGradient_ae_eq_of_forall_hasWeakLineDerivOn
+    {ι : Type*} [Fintype ι] (v : W1p mu Omega p) (b : OrthonormalBasis ι ℝ E)
+    (d : ι → W1p mu Omega p)
+    (hd : ∀ i, HasWeakLineDerivOn mu Omega (W1p.value v) (W1p.value (d i)) (b i)) :
+    ∃ V : Wkp mu Omega p 2, Wkp.lowerOrder 1 V = v ∧ ∀ i, ∀ᵐ x ∂mu.restrict Omega,
+      Wkp.iteratedGradient 1 V x (b i) = W1p.gradient (d i) x := by
+  obtain ⟨V, hV, hlin⟩ := Wkp.exists_value_eq_and_lineDerivL_eq_of_forall_hasWeakLineDerivOn b
+    (W1p.value v) 1 d fun i => by rw [Wkp.value_one (d i)]; exact hd i
+  refine ⟨V, W1p.ext_value ((Wkp.value_lowerOrder_one V).trans hV), fun i => ?_⟩
+  filter_upwards [Wkp.iteratedGradient_lineDerivL_ae (b i) 0 V] with x h1
+  rw [← h1, Wkp.iteratedGradient_zero, hlin i]
 
 /-! ### Symmetry of the weak Hessian -/
 
@@ -968,5 +1006,70 @@ theorem Wkp.norm_lineDerivBilinL_le (k : ℕ) :
   ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg 2) fun v => by
     rw [Wkp.lineDerivBilinL_apply]
     exact Wkp.norm_lineDerivL_le v k
+
+/-! ### Second derivatives from the normal and the tangential ones -/
+
+/-- **Second derivatives from the normal one and the tangential ones.** Let `e` be a unit vector,
+`P` the orthogonal projection onto the hyperplane orthogonal to `e`, and `U ∈ W^{k+2,p}(Ω)` with
+weak derivatives `T τ ∈ W^{k+2,p}(Ω)` along every `τ` orthogonal to `e`. Then the second weak
+derivative `∂_w ∂_y U` is `⟪e, y⟫ (⟪e, w⟫ ∂_e ∂_e U + ∂_e T (P w)) + ∂_w T (P y)`. -/
+theorem Wkp.value_lineDerivL_lineDerivL_ae_eq {e : E} (he : ‖e‖ = 1) {k : ℕ}
+    {U : Wkp mu Omega p (k + 2)} {T : E → Wkp mu Omega p (k + 2)}
+    (hT : ∀ τ, ⟪τ, e⟫_ℝ = 0 →
+      HasWeakLineDerivOn mu Omega (Wkp.value (k + 2) U) (Wkp.value (k + 2) (T τ)) τ)
+    (w y : E) :
+    (Wkp.value k (Wkp.lineDerivL w k (Wkp.lineDerivL y (k + 1) U)) : E → ℝ)
+      =ᵐ[mu.restrict Omega] fun x =>
+        ⟪e, y⟫_ℝ * (⟪e, w⟫_ℝ *
+            Wkp.value k (Wkp.lineDerivL e k (Wkp.lineDerivL e (k + 1) U)) x +
+          Wkp.value (k + 1) (Wkp.lineDerivL e (k + 1) (T ((ℝ ∙ e)ᗮ.starProjection w))) x) +
+        Wkp.value (k + 1) (Wkp.lineDerivL w (k + 1) (T ((ℝ ∙ e)ᗮ.starProjection y))) x := by
+  set P := (ℝ ∙ e)ᗮ.starProjection
+  have hP : ∀ z, ⟪P z, e⟫_ℝ = 0 := inner_starProjection_orthogonal_singleton_eq_zero ℝ e
+  have hLp : ∀ (c : ℝ) (X Y : Lp ℝ p (mu.restrict Omega)),
+      (⇑(c • X + Y) : E → ℝ) =ᵐ[mu.restrict Omega] c • ⇑X + ⇑Y := fun c X Y => by
+    filter_upwards [Lp.coeFn_add (c • X) Y, Lp.coeFn_smul c X] with x h₁ h₂
+    rw [h₁, Pi.add_apply, h₂, Pi.add_apply]
+  have hDe := Wkp.hasWeakLineDerivOn_lineDerivL e (k + 1) U
+  -- `∂_y U = ⟪e, y⟫ ∂_e U + T (P y)`.
+  have h₁ := (Wkp.hasWeakLineDerivOn_lineDerivL y (k + 1) U).ae_eq
+    (hDe.smul_add_of_normal_tangential he (hT _ (hP y)))
+  -- `∂_w ∂_e U = ⟪e, w⟫ ∂_e ∂_e U + ∂_e T (P w)`, since `∂_{P w} ∂_e U = ∂_e ∂_{P w} U`.
+  have hDew := (Wkp.hasWeakLineDerivOn_lineDerivL e k
+    (Wkp.lineDerivL e (k + 1) U)).smul_add_of_normal_tangential he
+    ((hT _ (hP w)).comm (Wkp.hasWeakLineDerivOn_lineDerivL e (k + 1) (T (P w))) hDe)
+  have h₂ := ((hDew.const_smul ⟪e, y⟫_ℝ).add
+    (Wkp.hasWeakLineDerivOn_lineDerivL w (k + 1) (T (P y)))).congr_ae (h₁.trans (hLp _ _ _)).symm
+  filter_upwards [(Wkp.hasWeakLineDerivOn_lineDerivL w k (Wkp.lineDerivL y (k + 1) U)).ae_eq h₂,
+    hLp ⟪e, w⟫_ℝ (Wkp.value k (Wkp.lineDerivL e k (Wkp.lineDerivL e (k + 1) U)))
+      (Wkp.value (k + 1) (Wkp.lineDerivL e (k + 1) (T (P w))))] with x hx hx'
+  rw [hx, Pi.add_apply, Pi.smul_apply, hx', Pi.add_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul]
+
+/-- **Second derivatives through the weak gradient.** Under the hypotheses of
+`TauCeti.Wkp.value_lineDerivL_lineDerivL_ae_eq`, the component along `w` of the weak gradient of
+the first derivative `∂_y U ∈ W^{1,p}(Ω)` is
+`⟪e, w⟫ ⟪e, y⟫ ∂_e ∂_e U + ⟪e, y⟫ ∂_e T (P w) + ∂_w T (P y)`. -/
+theorem Wkp.ae_inner_gradient_firstOrder_lineDerivL_eq {e : E} (he : ‖e‖ = 1) {k : ℕ}
+    {U : Wkp mu Omega p (k + 2)} {T : E → Wkp mu Omega p (k + 2)}
+    (hT : ∀ τ, ⟪τ, e⟫_ℝ = 0 →
+      HasWeakLineDerivOn mu Omega (Wkp.value (k + 2) U) (Wkp.value (k + 2) (T τ)) τ)
+    (w y : E) :
+    ∀ᵐ x ∂mu.restrict Omega,
+      ⟪W1p.gradient (Wkp.firstOrder k (Wkp.lineDerivL y (k + 1) U)) x, w⟫_ℝ =
+        ⟪e, w⟫_ℝ * ⟪e, y⟫_ℝ * Wkp.value k (Wkp.lineDerivL e k (Wkp.lineDerivL e (k + 1) U)) x +
+          Wkp.value (k + 1) (⟪e, y⟫_ℝ • Wkp.lineDerivL e (k + 1) (T ((ℝ ∙ e)ᗮ.starProjection w)) +
+            Wkp.lineDerivL w (k + 1) (T ((ℝ ∙ e)ᗮ.starProjection y))) x := by
+  have h :=
+    (W1p.hasWeakFDerivOn (Wkp.firstOrder k (Wkp.lineDerivL y (k + 1) U))).hasWeakLineDerivOn w
+  rw [Wkp.value_firstOrder] at h
+  filter_upwards [h.ae_eq (Wkp.hasWeakLineDerivOn_lineDerivL w k (Wkp.lineDerivL y (k + 1) U)),
+    Wkp.value_lineDerivL_lineDerivL_ae_eq he hT w y,
+    Wkp.value_add_ae (k + 1)
+      (⟪e, y⟫_ℝ • Wkp.lineDerivL e (k + 1) (T ((ℝ ∙ e)ᗮ.starProjection w)))
+      (Wkp.lineDerivL w (k + 1) (T ((ℝ ∙ e)ᗮ.starProjection y))),
+    Wkp.value_smul_ae (k + 1) ⟪e, y⟫_ℝ
+      (Wkp.lineDerivL e (k + 1) (T ((ℝ ∙ e)ᗮ.starProjection w)))] with x h₁ h₂ h₃ h₄
+  rw [← innerSL_apply_apply, h₁, h₂, h₃, Pi.add_apply, h₄, Pi.smul_apply, smul_eq_mul]
+  ring
 
 end TauCeti

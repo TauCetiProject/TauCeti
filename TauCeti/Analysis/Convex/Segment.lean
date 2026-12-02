@@ -39,7 +39,9 @@ The clamped affine segment `Set.convexSegment` joins two points of any convex se
 topology or norm required. It agrees with the affine line map on `[0, 1]` and is constant outside
 that interval. Its smoothness in convex open subsets is developed in
 `TauCeti/Geometry/Manifold/ContMDiff/Subtype.lean`, and its Riemannian length in
-`TauCeti/Geometry/Manifold/Riemannian/Convex.lean`.
+`TauCeti/Geometry/Manifold/Riemannian/Convex.lean`. With the same clamped parameter, the point
+`x + projIcc 0 1 t • (y - x)` lies on the segment between `x` and `y` for every `t`; this keeps the
+members of a segment of maps, reparametrized over all of `ℝ`, on the pointwise segments.
 
 In a linear ordered field, Mathlib identifies the segment between `a` and `b` with the unordered
 interval `[[a, b]]` (`segment_eq_uIcc`) and places the affine line map at times in `[0, 1]` on that
@@ -55,6 +57,8 @@ an affine parametrization with a segment whose terminal endpoint is removed.
 ## Main results
 
 * `Set.convexSegment` — an affine segment in a convex set, clamped to `[0, 1]`.
+* `Set.add_projIcc_smul_sub_mem_segment` — `x + projIcc 0 1 t • (y - x)` lies on the segment
+  between `x` and `y`.
 * `Set.sub_mul_add_mem_uIcc` — `(b - a) * t + a ∈ [[a, b]]` for `t ∈ [0, 1]`, in a linear
   ordered field.
 * `Set.image_comp_lineMap_uIcc_zero_one` — reparametrizing a function on `[a, b]` by `lineMap a b`
@@ -70,6 +74,8 @@ an affine parametrization with a segment whose terminal endpoint is removed.
 * `TauCeti.eq_of_mem_segment_zero_left_of_norm_eq` — the norm separates the points of `[0, w]`.
 * `TauCeti.norm_mem_Icc_of_mem_segment` — a chord of length at most `r` between two vectors of
   norm `r` stays in the annulus `r / 2 ≤ ‖z‖ ≤ r`.
+* `TauCeti.norm_lineMap_le_of_norm_le` — the segment between two points of the closed ball of
+  radius `r` about the origin stays in that ball.
 * `TauCeti.mem_segment_zero_left_iff_real_inner_eq_norm_mul_and_norm_le` and
   `TauCeti.zero_mem_segment_iff_real_inner_eq_neg_norm_mul` — the two criteria in a real inner
   product space.
@@ -81,6 +87,8 @@ an affine parametrization with a segment whose terminal endpoint is removed.
   where `d` takes exactly the values in `Ico 0 D` has the half-open segment as its image.
 * `TauCeti.ne_neg_of_zero_notMem_segment_smul` — if the segment from `x` to `c • y` with `c > 0`
   misses the origin, then `x ≠ -y`.
+* `TauCeti.zero_notMem_segment_smul` — the segment from a nonzero vector `v` to a positive
+  multiple `c • v` misses the origin.
 * `TauCeti.mem_segment_lineMap_of_one_le` — a point `x` lies on the segment from `a` to any point
   `lineMap a x T` with `1 ≤ T`, at or beyond `x` on the ray from `a` through `x`.
 * `TauCeti.exists_lineMap_endpoint` — the overlap of `[0, 1]` with its image under an affine map
@@ -146,6 +154,13 @@ theorem convexSegment_one (hs : Convex 𝕜 s) (x y : s) :
     convexSegment s hs x y 1 = y := by
   apply Subtype.ext
   simp
+
+/-- The point `x + c(t) (y - x)`, with the parameter clamped to `[0, 1]` by `c = projIcc 0 1`,
+lies on the segment between `x` and `y`. -/
+theorem add_projIcc_smul_sub_mem_segment (x y : E) (t : 𝕜) :
+    x + (projIcc 0 1 zero_le_one t : 𝕜) • (y - x) ∈ segment 𝕜 x y :=
+  (convex_segment x y).add_smul_sub_mem (left_mem_segment 𝕜 x y) (right_mem_segment 𝕜 x y)
+    (projIcc 0 1 zero_le_one t).prop
 
 end ClampedSegment
 
@@ -258,6 +273,13 @@ theorem norm_mem_Icc_of_mem_segment {r : ℝ} {p q z : E} (hp : ‖p‖ = r) (hq
   refine ⟨by linarith [norm_sub_norm_le p z, norm_sub_norm_le q z, norm_sub_rev z q], ?_⟩
   exact mem_closedBall_zero_iff.1 ((convex_closedBall (0 : E) r).segment_subset
     (mem_closedBall_zero_iff.2 hp.le) (mem_closedBall_zero_iff.2 hq.le) hz)
+
+/-- **Segments stay in a centred closed ball.** If `‖x‖ ≤ r` and `‖y‖ ≤ r`, then every point
+`AffineMap.lineMap x y t` with `t ∈ [0, 1]` has norm at most `r`, since closed balls are convex. -/
+theorem norm_lineMap_le_of_norm_le {x y : E} {r t : ℝ} (hx : ‖x‖ ≤ r) (hy : ‖y‖ ≤ r)
+    (ht : t ∈ Icc (0 : ℝ) 1) : ‖AffineMap.lineMap x y t‖ ≤ r :=
+  mem_closedBall_zero_iff.1 ((convex_closedBall (0 : E) r).lineMap_mem
+    (mem_closedBall_zero_iff.2 hx) (mem_closedBall_zero_iff.2 hy) ht)
 
 /-- The segment from a point `T` of the open ball of radius `μ ‖c‖` about `μ • c`, for some
 `μ > 0`, to `c` avoids the origin: such points lie in the open cone of positive multiples of the
@@ -457,6 +479,18 @@ theorem ne_neg_of_zero_notMem_segment_smul (hc : 0 < c) (h : (0 : E) ∉ [x -[�
   · field_simp
     ring
   · rw [smul_neg, smul_smul, div_mul_eq_mul_div, one_mul, neg_add_cancel]
+
+/-- The segment from a nonzero vector `v` to a positive multiple `c • v` misses the origin: every
+point of it is a positive multiple of `v`. -/
+theorem zero_notMem_segment_smul {V : Type*} [AddCommMonoid V] [Module 𝕜 V] {v : V} (hv : v ≠ 0)
+    (hc : 0 < c) : (0 : V) ∉ [v -[𝕜] c • v] := by
+  rintro ⟨a, d, ha, hd, had, h0⟩
+  rw [smul_smul, ← add_smul] at h0
+  have hpos : 0 < a + d * c := by
+    rcases hd.eq_or_lt with rfl | hd
+    · linarith
+    · exact add_pos_of_nonneg_of_pos ha (mul_pos hd hc)
+  exact (smul_eq_zero.1 h0).elim hpos.ne' hv
 
 end Antipode
 

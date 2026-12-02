@@ -20,6 +20,8 @@ regularized-incomplete-beta convention of the beta API.
 ## Main results
 
 * `cdf_fisherSnedecorMeasure_eq` — the closed-form cumulative distribution function.
+* `measureReal_le_of_hasLaw_fisherSnedecorMeasure` — the corresponding event probability for a
+  random variable with the Fisher--Snedecor law.
 
 ## References
 
@@ -84,6 +86,18 @@ theorem cdf_fisherSnedecorMeasure_eq (hm : 0 < m) (hn : 0 < n) (x : ℝ) :
     rw [← cdf_eq_real]
     simpa only [fisherSnedecorMapInv_def] using
       cdf_betaMeasure_eq (by linarith) (by linarith) _
+
+/-- A random variable with positive Fisher--Snedecor degrees of freedom has the
+regularized-incomplete-beta cumulative distribution function. -/
+theorem measureReal_le_of_hasLaw_fisherSnedecorMeasure {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {X : Ω → ℝ} (hm : 0 < m) (hn : 0 < n)
+    (hX : HasLaw X (fisherSnedecorMeasure m n) P) (x : ℝ) :
+    P.real {ω | X ω ≤ x} =
+      if x ≤ 0 then 0 else
+        regularizedIncompleteBeta (m / 2) (n / 2) (m * x / (n + m * x)) := by
+  let _ := isProbabilityMeasure_fisherSnedecorMeasure hm hn
+  rw [hX.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Set.Iic_def,
+    ← cdf_eq_real, cdf_fisherSnedecorMeasure_eq hm hn]
 
 end Probability
 

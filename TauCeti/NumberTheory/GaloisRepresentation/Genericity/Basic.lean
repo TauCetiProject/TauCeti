@@ -73,6 +73,8 @@ This file sets up these conditions at three levels.
 * `Matrix.isGenericAt_diagonal_iff`: a diagonal matrix is generic exactly when its diagonal is.
 * `MonoidHom.isGenericAt_iff_of_inv_mul_mem`: independence of the Frobenius lift.
 * `MonoidHom.isGenericAt_inv_iff`: arithmetic and geometric Frobenius give the same condition.
+* `MonoidHom.isStronglyGenericAt_conj_source`: simultaneously conjugating inertia and Frobenius
+  in the source preserves strong genericity.
 
 ## References
 
@@ -259,10 +261,6 @@ theorem isGenericEigenvalues_inv_iff :
   · simp [isGenericEigenvalues_iff]
   -- For `q ≠ 0`, inverting two eigenvalues reverses their ratio.
   have key (a b : R) : a⁻¹ = q * b⁻¹ ↔ b = q * a := by
-    rcases eq_or_ne a 0 with rfl | ha
-    · simp [hq, eq_comm]
-    rcases eq_or_ne b 0 with rfl | -
-    · simp [ha, hq]
     rw [inv_eq_iff_eq_inv, mul_inv, inv_inv, eq_inv_mul_iff_mul_eq₀ hq, eq_comm]
   simp only [isGenericEigenvalues_iff, Pi.inv_apply, ne_eq, key]
   exact ⟨fun h i j hij ↦ h j i (Ne.symm hij), fun h i j hij ↦ h j i (Ne.symm hij)⟩
@@ -578,6 +576,22 @@ theorem isStronglyGenericAt_iff_of_inv_mul_mem (h : frob⁻¹ * frob' ∈ I) :
     ρ.IsStronglyGenericAt I frob q ↔ ρ.IsStronglyGenericAt I frob' q := by
   simp only [isStronglyGenericAt_iff_and, isGenericAt_iff_of_inv_mul_mem h]
 
+/-- Genericity is unchanged when two Frobenius lifts differ on the left by an
+element of `I`. -/
+theorem isGenericAt_iff_of_mul_inv_mem (h : frob * frob'⁻¹ ∈ I) :
+    ρ.IsGenericAt I frob q ↔ ρ.IsGenericAt I frob' q := by
+  rw [isGenericAt_iff, isGenericAt_iff]
+  refine and_congr_right fun hI ↦ ?_
+  have heq : ρ frob = ρ frob' :=
+    (div_mem_ker_iff ρ).mp (by simpa only [div_eq_mul_inv] using hI h)
+  rw [heq]
+
+/-- Strong genericity is unchanged when two Frobenius lifts differ on the left by an
+element of `I`. -/
+theorem isStronglyGenericAt_iff_of_mul_inv_mem (h : frob * frob'⁻¹ ∈ I) :
+    ρ.IsStronglyGenericAt I frob q ↔ ρ.IsStronglyGenericAt I frob' q := by
+  simp only [isStronglyGenericAt_iff_and, isGenericAt_iff_of_mul_inv_mem h]
+
 /-- **Arithmetic and geometric Frobenius give the same condition**: genericity at `frob⁻¹` is
 genericity at `frob`. -/
 @[simp]
@@ -622,6 +636,27 @@ theorem isStronglyGenericAt_conj (P : GL n K) :
     ((MulAut.conj P : GL n K →* GL n K).comp ρ).IsStronglyGenericAt I frob q ↔
       ρ.IsStronglyGenericAt I frob q := by
   simp only [isStronglyGenericAt_iff_and, isGenericAt_conj]
+
+/-- Conjugating both the subgroup and the Frobenius lift in the source preserves and reflects
+genericity. -/
+theorem isGenericAt_conj_source (γ : G) :
+    ρ.IsGenericAt (I.map (MulAut.conj γ)) (γ * frob * γ⁻¹) q ↔
+      ρ.IsGenericAt I frob q := by
+  rw [isGenericAt_iff, isGenericAt_iff]
+  apply and_congr
+  · simpa only [Subgroup.Normal.map_conj_eq] using
+      (Subgroup.map_le_map_iff_of_injective (f := (MulAut.conj γ : G →* G))
+        (MulAut.conj γ).injective (H := I) (K := ρ.ker))
+  · simpa only [_root_.map_mul, _root_.map_inv, Matrix.GeneralLinearGroup.coe_mul,
+      Matrix.GeneralLinearGroup.coe_inv] using
+      (Matrix.isGenericAt_units_conj (A := (ρ frob : Matrix n n K)) (q := q) (ρ γ))
+
+/-- Conjugating both the subgroup and the Frobenius lift in the source preserves and reflects
+strong genericity. -/
+theorem isStronglyGenericAt_conj_source (γ : G) :
+    ρ.IsStronglyGenericAt (I.map (MulAut.conj γ)) (γ * frob * γ⁻¹) q ↔
+      ρ.IsStronglyGenericAt I frob q := by
+  simp only [isStronglyGenericAt_iff_and, isGenericAt_conj_source γ]
 
 /-- When `ρ frob` is diagonal, genericity is the triviality of `I` together with genericity of
 the diagonal entries. -/

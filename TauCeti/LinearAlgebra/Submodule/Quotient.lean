@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Finiteness.Defs
-import Mathlib.LinearAlgebra.Isomorphisms
+public import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
 # Quotients of submodules
@@ -31,6 +31,8 @@ the case `φ = p.subtype`.
 
 Two surjective linear maps with the same kernel identify their codomains, by the first
 isomorphism theorem; `LinearMap.equivOfSurjectiveOfKerEq` packages this equivalence.
+Descending a surjective linear map along another surjection preserves surjectivity
+(`LinearMap.liftOfSurjective_surjective`).
 
 For linear maps `f : M₁ → M₂` and `g : M₂ → M₃` with `g ∘ f = 0`, the homology of
 `M₁ → M₂ → M₃` can be described either as `ker g` modulo the image of `f`, or as the image of
@@ -43,7 +45,11 @@ packages this as an additive equivalence. For `I = Ring.jacobson R` it applies t
 
 The images of a set `S` span `M ⧸ p` exactly when `p ⊔ span S = ⊤`
 (`Submodule.span_image_mkQ_eq_top_iff`). When the quotient is finitely generated, finitely many
-vectors of `S` already suffice (`Submodule.exists_finset_subset_sup_span_eq_top`).
+vectors of `S` already suffice (`Submodule.exists_finset_subset_sup_span_eq_top`). For the range
+of a linear map `f`, this says that finitely many vectors `vᵢ` of `S` make
+`(x, c) ↦ f x + ∑ cᵢ vᵢ` onto (`LinearMap.exists_surjective_coprod_fintypeLinearCombination`),
+the form in which transversality arguments enlarge an operator with finite cokernel by finitely
+many parameter directions.
 
 If an `R`-submodule `P` of an `S`-module `M` equals the scalar restriction `Q.restrictScalars R`
 of an `S`-submodule `Q`, composing `Submodule.quotEquivOfEq` with
@@ -193,6 +199,14 @@ variable {R M N N' : Type*} [Ring R] [AddCommGroup M] [AddCommGroup N] [AddCommG
   [Module R M] [Module R N] [Module R N'] (g : M →ₗ[R] N) (h : M →ₗ[R] N')
   (hg : Function.Surjective g) (hh : Function.Surjective h) (hk : ker g = ker h)
 
+/-- Descending a surjective linear map along a surjection preserves surjectivity. -/
+theorem liftOfSurjective_surjective (f : M →ₗ[R] N) (hf : Function.Surjective f)
+    (g : M →ₗ[R] N') (hfg : ker f ≤ ker g) (hg : Function.Surjective g) :
+    Function.Surjective (f.liftOfSurjective hf ⟨g, hfg⟩) := by
+  intro y
+  obtain ⟨x, rfl⟩ := hg y
+  exact ⟨f x, equivOfSurjective_apply hf hfg⟩
+
 /-- Two surjective linear maps with the same kernel identify their codomains, by the first
 isomorphism theorem. -/
 noncomputable def equivOfSurjectiveOfKerEq : N ≃ₗ[R] N' :=
@@ -238,6 +252,21 @@ theorem coe_mapMkQKerEquiv_mk (f : M₁ →ₗ[R] M₂) (g : M₂ →ₗ[R] M₃
   simp [mapMkQKerEquiv]
 
 end MapMkQKer
+
+/-- **Finitely many vectors make a map with finitely generated cokernel onto.** If the cokernel
+`N ⧸ range f` of `f : P → N` is finitely generated and `range f` and the span of `S` together
+span `N`, then finitely many vectors `v₁, …, vₙ` of `S` make `(x, c) ↦ f x + ∑ cᵢ vᵢ` onto. -/
+theorem exists_surjective_coprod_fintypeLinearCombination {P : Type*} [AddCommMonoid P]
+    [Module R P] {f : P →ₗ[R] N}
+    [Module.Finite R (N ⧸ range f)] {S : Set N} (hS : range f ⊔ Submodule.span R S = ⊤) :
+    ∃ (n : ℕ) (v : Fin n → N), (∀ i, v i ∈ S) ∧
+      Function.Surjective (f.coprod (Fintype.linearCombination R v)) := by
+  classical
+  obtain ⟨t, htS, htop⟩ := Submodule.exists_finset_subset_sup_span_eq_top hS
+  refine ⟨t.card, fun i ↦ t.equivFin.symm i, fun i ↦ htS (t.equivFin.symm i).property, ?_⟩
+  rw [← range_eq_top, range_coprod, Fintype.range_linearCombination, ← htop]
+  congr
+  exact (EquivLike.range_comp (Subtype.val : t → N) t.equivFin.symm).trans Subtype.range_coe
 
 end LinearMap
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Localization.Defs
 public import TauCeti.RingTheory.AdicCompletion.Finite
 
 /-!
@@ -21,6 +22,11 @@ module need not be finite.
 This is the completeness step in the comparison of sections on a punctured spectrum with
 formal sections: the image of the original finite module is finite, and its cokernel is the
 first local cohomology module.
+
+The same holds for an injective map from a complete module whose range contains `I ^ k • M`.
+For a ring, this applies to localizations at nonzerodivisors which all divide a fixed `a`: such a
+localization `S` satisfies `a • S ⊆ R`, so it is `a`-adically complete whenever `R` is. This is
+how localizations of complete valuation rings at primes containing `a` stay complete.
 
 ## References
 
@@ -97,3 +103,35 @@ theorem LinearMap.isAdicComplete_of_finite_of_pow_smul_top_le_range
     (hk : I ^ k • (⊤ : Submodule R M) ≤ LinearMap.range f) : IsAdicComplete I M := by
   have : IsAdicComplete I (LinearMap.range f) := IsAdicComplete.of_finite I _
   exact Submodule.isAdicComplete_of_pow_smul_top_le (LinearMap.range f) hk
+
+/-- An `R`-module containing an injective image of an `I`-adically complete module, with quotient
+annihilated by a power of `I`, is `I`-adically complete. -/
+theorem LinearMap.isAdicComplete_of_injective_of_pow_smul_top_le_range {N : Type*}
+    [AddCommGroup N] [Module R N] [IsAdicComplete I N] (f : N →ₗ[R] M)
+    (hf : Function.Injective f) {k : ℕ}
+    (hk : I ^ k • (⊤ : Submodule R M) ≤ LinearMap.range f) : IsAdicComplete I M := by
+  have : IsAdicComplete I (LinearMap.range f) :=
+    { toIsHausdorff := .of_injective I (LinearEquiv.ofInjective f hf).symm.toLinearMap
+        (LinearEquiv.ofInjective f hf).symm.injective
+      toIsPrecomplete := .of_surjective I f.rangeRestrict f.surjective_rangeRestrict }
+  exact Submodule.isAdicComplete_of_pow_smul_top_le (LinearMap.range f) hk
+
+/-- Let `S` be the localization of `R` at a submonoid `T` of nonzerodivisors each of which divides
+`a`. If `R` is `a`-adically complete, then so is `S`: multiplication by `a` maps `S` into `R`. -/
+theorem IsLocalization.isAdicComplete_of_forall_dvd {T : Submonoid R} (hT : T ≤ nonZeroDivisors R)
+    {a : R} (ha : ∀ t ∈ T, t ∣ a) (S : Type*) [CommRing S] [Algebra R S] [IsLocalization T S]
+    [IsAdicComplete (Ideal.span {a}) R] : IsAdicComplete (Ideal.span {algebraMap R S a}) S := by
+  have hk : Ideal.span {a} ^ 1 • (⊤ : Submodule R S) ≤ LinearMap.range (Algebra.linearMap R S) := by
+    rw [pow_one, Submodule.smul_le]
+    intro r hr x _
+    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp hr
+    obtain ⟨⟨y, m⟩, hy : x * algebraMap R S m = algebraMap R S y⟩ := IsLocalization.surj T x
+    obtain ⟨t, ht⟩ := ha m m.property
+    -- `a = m * t`, so `a * x = t * (x * m) = t * y`.
+    refine ⟨c * t * y, ?_⟩
+    simp only [Algebra.linearMap_apply, Algebra.smul_def, ht, map_mul]
+    linear_combination -(algebraMap R S c * algebraMap R S t) * hy
+  have := (Algebra.linearMap R S).isAdicComplete_of_injective_of_pow_smul_top_le_range
+    (IsLocalization.injective S hT) hk
+  rw [← Set.image_singleton, ← Ideal.map_span]
+  exact (IsAdicComplete.map_algebraMap_iff _ _).mpr this

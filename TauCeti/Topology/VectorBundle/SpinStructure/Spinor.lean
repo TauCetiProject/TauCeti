@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 public import TauCeti.LinearAlgebra.Determinant.Basic
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.SpinC.Basic
 public import TauCeti.Topology.VectorBundle.Associated.Bilinear
+public import TauCeti.Topology.VectorBundle.Associated.Equiv
 public import TauCeti.Topology.VectorBundle.Associated.Metric
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
 import Mathlib.Topology.Algebra.Module.Star
@@ -68,6 +69,20 @@ isomorphism `⋀² W^ε_x ≃ L_x` (`TauCeti.SpinCStructure.exteriorPowerHalfSpi
 positively oriented for `o`, `det W⁺ ≃ L ≃ det W⁻` on every fibre, the determinant line of the
 half-spinors being the square of the twisting circle.
 
+**Equivalences of `Spinᶜ` structures.** An equivalence `φ : s ≃ t` of `Spinᶜ` structures on the
+same bundle `E` (`TauCeti.OrthonormalFrameLift.Equiv`) induces the isomorphisms `[p, ψ] ↦ [φ p, ψ]`
+of all associated bundles (`TauCeti.PrincipalBundle.Equiv.associatedContinuousLinearEquiv`),
+unitary on the half-spinors and on the determinant line
+(`TauCeti.PrincipalBundle.Equiv.inner_associatedContinuousLinearEquiv`). Since `φ` keeps the frames
+of `E`, it keeps the vector frames, `κ_{φ p} = κ_p`
+(`TauCeti.OrthonormalFrameLift.Equiv.vectorFrame_toEquiv`). Hence the isomorphism of half-spinor
+bundles intertwines Clifford multiplication, `c(v) (φ ψ) = φ (c(v) ψ)`
+(`TauCeti.OrthonormalFrameLift.Equiv.cliffordMul_associatedContinuousLinearEquiv`), and the
+isomorphisms of half-spinors and of determinant lines carry the determinant pairing and the
+isomorphism `⋀² W^ε_x ≃ L_x` of `s` to those of `t`. So equivalent `Spinᶜ` structures have
+isomorphic half-spinor bundles and determinant lines, compatibly with Clifford multiplication and
+with the determinant pairing.
+
 ## Main definitions
 
 * `Orientation.HalfSpinModel o hQ b ρ hρ ε`: the eigenspace `S^ε` with its action of `Spinᶜ(4)`.
@@ -92,7 +107,8 @@ half-spinors being the square of the twisting circle.
   `conj (det (χ g) w) = det g (conj w)`.
 * `Orientation.HalfSpinModel.conjEquiv_smul`, `Orientation.HalfSpinModel.cliffordMul_conjEquiv`:
   `j (g • ψ) = χ(g) • j ψ` and `c(v) (j ψ) = j (c(v) ψ)` on the model half-spinors.
-* `Orientation.HalfSpinModel.conjEquiv_conjEquiv`: if `j² = -1`, so is its restriction.
+* `Orientation.HalfSpinModel.conjEquiv_conjEquiv`: if `j' ∘ j = -1` (for instance `j² = -1`), so
+  is the composite of their restrictions.
 * `TauCeti.SpinCStructure.finrank_determinantLine`: `L` is a line bundle.
 * `TauCeti.SpinCStructure.mk_ofCircle_smul_determinantLine`,
   `TauCeti.SpinCStructure.mk_ofCircle_smul_halfSpinorBundle`: the central circle acts with weight
@@ -103,6 +119,11 @@ half-spinors being the square of the twisting circle.
 * `TauCeti.SpinCStructure.norm_cliffordMul`: `‖c(v) ψ‖ = ‖v‖ ‖ψ‖`.
 * `TauCeti.SpinCStructure.exteriorPowerHalfSpinorEquiv_ιMulti`: the isomorphism `⋀² W^ε_x ≃ L_x`
   on decomposable elements.
+* `TauCeti.OrthonormalFrameLift.Equiv.cliffordMul_associatedContinuousLinearEquiv`: equivalences
+  of `Spinᶜ` structures intertwine Clifford multiplication.
+* `OrthonormalFrameLift.Equiv.halfSpinorDetAlternatingMap_comp_associatedContinuousLinearEquiv`,
+  `OrthonormalFrameLift.Equiv.exteriorPowerHalfSpinorEquiv_map_associatedContinuousLinearEquiv`, in
+  `TauCeti`: equivalences of `Spinᶜ` structures preserve the determinant of the half-spinors.
 
 ## References
 
@@ -185,6 +206,12 @@ theorem ofCircle_smul (z : Circle) (ψ : HalfSpinModel o hQ b ρ hρ ε) :
 
 instance instSMulCommClass : SMulCommClass SpinC ℂ (HalfSpinModel o hQ b ρ hρ ε) where
   smul_comm x c ψ := (realSpinCHalfSpinSmoothHom o hQ b ρ ε x).map_smul c (toEigenspace ψ)
+
+/-- The half-spin action commutes with real scalars, so the half-spinor bundles are real vector
+bundles. -/
+instance instSMulCommClassReal : SMulCommClass SpinC ℝ (HalfSpinModel o hQ b ρ hρ ε) where
+  smul_comm x c ψ := by
+    rw [← Complex.coe_smul, ← Complex.coe_smul, smul_comm]
 
 instance instContinuousSMul : ContinuousSMul SpinC (HalfSpinModel o hQ b ρ hρ ε) :=
   ⟨(contMDiff_realSpinCHalfSpinSmoothHom_apply o hQ b ρ ε).continuous⟩
@@ -356,12 +383,15 @@ theorem cliffordMul_conjEquiv (j : W ≃ₗᵢ⋆[ℂ] W') (hj : ∀ v w, j (ρ 
   apply Subtype.ext
   simp [hj]
 
-/-- If `j : W ≃ W` is a quaternionic structure, `j (j w) = -w`, then so is its restriction to the
-model half-spinors `S^ε` for a real eigenvalue `ε`. -/
-theorem conjEquiv_conjEquiv (j : W ≃ₗᵢ⋆[ℂ] W) (hj : ∀ v w, j (ρ (ι Q v) w) = ρ (ι Q v) (j w))
-    (hε : starRingEnd ℂ ε = ε) (hj₂ : ∀ w, j (j w) = -w) (ψ : HalfSpinModel o hQ b ρ hρ ε) :
-    conjEquiv hρ hρ j hj hε (conjEquiv hρ hρ j hj hε ψ) = -ψ :=
-  toEigenspace.injective <| Subtype.ext <| by simp [hj₂]
+/-- If `j : W ≃ W'` and `j' : W' ≃ W` compose to `-1`, `j' (j w) = -w`, then so do their
+restrictions to the model half-spinors `S^ε ≃ S'^ε' ≃ S^ε`. For a quaternionic structure `j' = j`
+and `j² = -1`, with `ε` real. -/
+theorem conjEquiv_conjEquiv (j : W ≃ₗᵢ⋆[ℂ] W') (hj : ∀ v w, j (ρ (ι Q v) w) = ρ' (ι Q v) (j w))
+    (hε : starRingEnd ℂ ε = ε') (j' : W' ≃ₗᵢ⋆[ℂ] W)
+    (hj' : ∀ v w, j' (ρ' (ι Q v) w) = ρ (ι Q v) (j' w)) (hε' : starRingEnd ℂ ε' = ε)
+    (hjj : ∀ w, j' (j w) = -w) (ψ : HalfSpinModel o hQ b ρ hρ ε) :
+    conjEquiv hρ' hρ j' hj' hε' (conjEquiv hρ hρ' j hj hε ψ) = -ψ :=
+  toEigenspace.injective <| Subtype.ext <| by simp [hjj]
 
 end ChargeConjugation
 
@@ -486,6 +516,11 @@ theorem finrank_determinantLine (s : SpinCStructure F E n) (x : X) :
     finrank ℂ (s.determinantLine x) = 1 := by
   rw [AssociatedBundle.finrank_eq ℂ SpinCn, DeterminantModel.finrank_eq_one]
 
+/-- Each fibre of the determinant line is finite-dimensional. -/
+instance finiteDimensional_determinantLine (s : SpinCStructure F E n) (x : X) :
+    FiniteDimensional ℂ (s.determinantLine x) :=
+  AssociatedBundle.finiteDimensional ℂ SpinCn (Classical.choice (s.nonempty_P x))
+
 /-- **The central circle acts with weight two on the determinant line**: `[p • [1, z], w]` is
 `[p, z² w]`. -/
 theorem mk_ofCircle_smul_determinantLine (s : SpinCStructure F E n) {x : X} (p : s.P x)
@@ -529,6 +564,11 @@ theorem finrank_halfSpinorBundle (s : SpinCStructure F E 4) (x : X) :
       finrank ℂ (eigenspace (ρ (chirality Q o)) ε) := by
   rw [AssociatedBundle.finrank_eq ℂ SpinC, Orientation.HalfSpinModel.toEigenspace.finrank_eq]
 
+/-- Each fibre of the half-spinor bundle is finite-dimensional. -/
+instance finiteDimensional_halfSpinorBundle (s : SpinCStructure F E 4) (x : X) :
+    FiniteDimensional ℂ (s.halfSpinorBundle o hQ b ρ hρ ε x) :=
+  AssociatedBundle.finiteDimensional ℂ SpinC (Classical.choice (s.nonempty_P x))
+
 /-- **The central circle acts with weight one on the half-spinors**: `[p • [1, z], ψ]` is
 `[p, z ψ]`. -/
 theorem mk_ofCircle_smul_halfSpinorBundle (s : SpinCStructure F E 4) {x : X} (p : s.P x)
@@ -548,6 +588,13 @@ coordinates of the orthonormal basis `b`. -/
 def vectorFrame (s : SpinCStructure F E 4) (b : OrthonormalBasis (Fin 4) ℝ V) {x : X}
     (p : s.P x) : E x ≃ₗᵢ[ℝ] V :=
   (s.frameAt p).symm.trans b.repr.symm
+
+omit [Fact (finrank ℝ V = 4)] in
+/-- `κ_p⁻¹` sends `v` to the frame of `E x` at `p` applied to the coordinates of `v` in `b`. -/
+@[simp]
+theorem vectorFrame_symm_apply (s : SpinCStructure F E 4) (b : OrthonormalBasis (Fin 4) ℝ V)
+    {x : X} (p : s.P x) (v : V) : (s.vectorFrame b p).symm v = s.frameAt p (b.repr v) :=
+  (rfl)
 
 omit [Fact (finrank ℝ V = 4)] in
 /-- `κ_p` is `b.repr.symm` applied to the coordinates of `v` in the frame `p`. -/
@@ -731,6 +778,33 @@ theorem halfSpinorDetAlternatingMap_mk (h₂ : finrank ℂ (eigenspace (ρ (chir
   ext i
   fin_cases i <;> simp
 
+/-- **The determinant pairing of two classes in a common frame**: `([p, v], [p, φ]) ↦ [p, ω(v, φ)]`
+for every point `p` of the principal bundle over `x`. -/
+@[simp]
+theorem halfSpinorDetAlternatingMap_mk_mk
+    (h₂ : finrank ℂ (eigenspace (ρ (chirality Q o)) ε) = 2) (s : SpinCStructure F E 4)
+    (ω : o.HalfSpinModel hQ b ρ hρ ε [⋀^Fin 2]→ₗ[ℂ] ℂ) {x : X} (p : s.P x)
+    (v φ : o.HalfSpinModel hQ b ρ hρ ε) :
+    s.halfSpinorDetAlternatingMap h₂ ω x
+        ![AssociatedBundle.mk SpinC p v, AssociatedBundle.mk SpinC p φ] =
+      AssociatedBundle.mk SpinC p (DeterminantModel.toComplex.symm (ω ![v, φ])) := by
+  rw [← halfSpinorDetAlternatingMap_mk h₂]
+  congr 1
+  ext i
+  fin_cases i <;> simp
+
+/-- The fibrewise descent of the model determinant pairing (`TauCeti.AssociatedBundle.bilinearMap`)
+applied to `(v, ψ)` is the alternating map `TauCeti.SpinCStructure.halfSpinorDetAlternatingMap`
+evaluated on the pair `![v, ψ]`. -/
+theorem bilinearMap_halfSpinorDetPairing_apply
+    (h₂ : finrank ℂ (eigenspace (ρ (chirality Q o)) ε) = 2) (s : SpinCStructure F E 4)
+    (ω : o.HalfSpinModel hQ b ρ hρ ε [⋀^Fin 2]→ₗ[ℂ] ℂ) {x : X}
+    (v ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
+    AssociatedBundle.bilinearMap (P := s.P) (halfSpinorDetPairing ω)
+        (halfSpinorDetPairing_smul_smul h₂ ω) x v ψ =
+      s.halfSpinorDetAlternatingMap h₂ ω x ![v, ψ] := by
+  simp [halfSpinorDetAlternatingMap]
+
 /-- For a nonzero `ω` and `S^ε` of complex dimension two, the linear map `⋀² W^ε_x → L_x` induced
 by the determinant pairing is bijective: it is onto the line `L_x`, and both sides are lines. -/
 theorem bijective_alternatingMapLinearEquiv_halfSpinorDetAlternatingMap
@@ -739,9 +813,6 @@ theorem bijective_alternatingMapLinearEquiv_halfSpinorDetAlternatingMap
     Function.Bijective
       (exteriorPower.alternatingMapLinearEquiv (s.halfSpinorDetAlternatingMap h₂ ω x)) := by
   obtain ⟨p⟩ := s.nonempty_P x
-  have : FiniteDimensional ℂ (s.halfSpinorBundle o hQ b ρ hρ ε x) :=
-    AssociatedBundle.finiteDimensional ℂ SpinC p
-  have : FiniteDimensional ℂ (s.determinantLine x) := AssociatedBundle.finiteDimensional ℂ SpinC p
   -- Every `[p, w]` is a multiple of the image of `[p, ψ₁] ∧ [p, ψ₂]`, for `ω(ψ₁, ψ₂) ≠ 0`.
   have hsurj : Function.Surjective
       (exteriorPower.alternatingMapLinearEquiv (s.halfSpinorDetAlternatingMap h₂ ω x)) := by
@@ -784,5 +855,91 @@ theorem exteriorPowerHalfSpinorEquiv_ιMulti
 end HalfSpinor
 
 end SpinCStructure
+
+/-! ### Equivalences of `Spinᶜ` structures on the spinor bundles -/
+
+namespace OrthonormalFrameLift.Equiv
+
+variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
+  [TopologicalSpace (TotalSpace F E)]
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
+  {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [Fact (finrank ℝ V = 4)] {Q : QuadraticForm ℝ V}
+  {o : Orientation ℝ V (Fin 4)} {hQ : ∀ v, Q v = -‖v‖ ^ 2}
+  {b : OrthonormalBasis (Fin 4) ℝ V}
+  {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
+  {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
+  {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)} {ε : ℂ}
+  {s t : SpinCStructure F E 4}
+
+omit [Fact (finrank ℝ V = 4)] in
+/-- An equivalence of `Spinᶜ` structures keeps the vector frames: `κ_{φ p} = κ_p`. -/
+@[simp]
+theorem vectorFrame_toEquiv (φ : s.Equiv t) {x : X} (p : s.P x) :
+    t.vectorFrame b (φ.toEquiv x p) = s.vectorFrame b p :=
+  SpinCStructure.vectorFrame_eq_of_frameAt_eq (φ.frameAt_toEquiv p)
+
+/-- **Equivalences of `Spinᶜ` structures intertwine Clifford multiplication.** The isomorphism
+`[p, ψ] ↦ [φ p, ψ]` of half-spinor bundles induced by an equivalence `φ : s ≃ t`
+(`TauCeti.PrincipalBundle.Equiv.associatedContinuousLinearEquiv`) satisfies
+`c(v) (φ ψ) = φ (c(v) ψ)` for every `v ∈ E x`. -/
+@[simp]
+theorem cliffordMul_associatedContinuousLinearEquiv (φ : s.Equiv t) {ε' : ℂ} (hε : ε' = -ε)
+    {x : X} (v : E x) (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
+    t.cliffordMul o hQ b ρ hρ hε x v
+        (φ.associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQ b ρ hρ ε) x ψ) =
+      φ.associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQ b ρ hρ ε') x
+        (s.cliffordMul o hQ b ρ hρ hε x v ψ) := by
+  obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
+  rw [PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk, SpinCStructure.cliffordMul_mk,
+    SpinCStructure.cliffordMul_mk, PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk,
+    vectorFrame_toEquiv]
+
+/-- **Equivalences of `Spinᶜ` structures preserve the determinant pairing of the half-spinors**:
+the isomorphisms `[p, ψ] ↦ [φ p, ψ]` of half-spinor bundles and of determinant lines induced by
+`φ : s ≃ t` carry the determinant pairing `W^ε_x × W^ε_x → L_x` of `s`
+(`TauCeti.SpinCStructure.halfSpinorDetAlternatingMap`) to that of `t`. -/
+theorem halfSpinorDetAlternatingMap_comp_associatedContinuousLinearEquiv (φ : s.Equiv t)
+    (h₂ : finrank ℂ (eigenspace (ρ (chirality Q o)) ε) = 2)
+    (ω : o.HalfSpinModel hQ b ρ hρ ε [⋀^Fin 2]→ₗ[ℂ] ℂ) {x : X}
+    (ψ : Fin 2 → s.halfSpinorBundle o hQ b ρ hρ ε x) :
+    t.halfSpinorDetAlternatingMap h₂ ω x
+        (φ.associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQ b ρ hρ ε) x ∘ ψ) =
+      φ.associatedContinuousLinearEquiv ℂ (SpinCStructure.DeterminantModel 4) x
+        (s.halfSpinorDetAlternatingMap h₂ ω x ψ) := by
+  obtain ⟨p⟩ := s.nonempty_P x
+  -- Read the two half-spinors in the common frame `p`.
+  choose ψ' hψ' using fun i ↦ (AssociatedBundle.mk_bijective
+    (F := o.HalfSpinModel hQ b ρ hρ ε) p).2 (ψ i)
+  obtain rfl : (fun i ↦ AssociatedBundle.mk _ p (ψ' i)) = ψ := funext hψ'
+  simp only [Function.comp_def, PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk,
+    SpinCStructure.halfSpinorDetAlternatingMap_mk]
+
+/-- **Equivalences of `Spinᶜ` structures preserve the determinant of the half-spinors**: the
+isomorphisms `⋀² W^ε_x ≃ L_x` of `s` and `t` (`TauCeti.SpinCStructure.exteriorPowerHalfSpinorEquiv`)
+correspond under the isomorphisms induced by `φ : s ≃ t` on `⋀² W^ε_x` and on `L_x`. -/
+theorem exteriorPowerHalfSpinorEquiv_map_associatedContinuousLinearEquiv (φ : s.Equiv t)
+    (h₂ : finrank ℂ (eigenspace (ρ (chirality Q o)) ε) = 2)
+    {ω : o.HalfSpinModel hQ b ρ hρ ε [⋀^Fin 2]→ₗ[ℂ] ℂ} (hω : ω ≠ 0) {x : X}
+    (ξ : ⋀[ℂ]^2 (s.halfSpinorBundle o hQ b ρ hρ ε x)) :
+    t.exteriorPowerHalfSpinorEquiv h₂ hω x (exteriorPower.map 2
+        (φ.associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQ b ρ hρ ε) x :
+          s.halfSpinorBundle o hQ b ρ hρ ε x →ₗ[ℂ] t.halfSpinorBundle o hQ b ρ hρ ε x) ξ) =
+      φ.associatedContinuousLinearEquiv ℂ (SpinCStructure.DeterminantModel 4) x
+        (s.exteriorPowerHalfSpinorEquiv h₂ hω x ξ) := by
+  -- Both sides are linear in `ξ`, and agree on the products `ψ₁ ∧ ψ₂`.
+  refine LinearMap.congr_fun (f := (t.exteriorPowerHalfSpinorEquiv h₂ hω x).toLinearMap ∘ₗ
+    exteriorPower.map 2 (φ.associatedContinuousLinearEquiv ℂ (o.HalfSpinModel hQ b ρ hρ ε) x :
+      s.halfSpinorBundle o hQ b ρ hρ ε x →ₗ[ℂ] t.halfSpinorBundle o hQ b ρ hρ ε x))
+    (g := (φ.associatedContinuousLinearEquiv ℂ (SpinCStructure.DeterminantModel 4) x :
+      s.determinantLine x →ₗ[ℂ] t.determinantLine x) ∘ₗ
+        (s.exteriorPowerHalfSpinorEquiv h₂ hω x).toLinearMap)
+    (exteriorPower.linearMap_ext (AlternatingMap.ext fun ψ ↦ ?_)) ξ
+  simp only [LinearMap.compAlternatingMap_apply, LinearMap.comp_apply,
+    exteriorPower.map_apply_ιMulti, LinearEquiv.coe_coe,
+    SpinCStructure.exteriorPowerHalfSpinorEquiv_ιMulti]
+  exact halfSpinorDetAlternatingMap_comp_associatedContinuousLinearEquiv φ h₂ ω ψ
+
+end OrthonormalFrameLift.Equiv
 
 end TauCeti

@@ -378,7 +378,7 @@ theorem cone_comp_monoCLM {U : Opens E} {T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) 
       by_contra hx'
       obtain ⟨s, hs, hso, hxs⟩ := (notMem_dsupport_iff x).1 hx'
       have hvan : IsVanishingOn T (s ∩ U) := fun φ hφ ↦ by
-        obtain ⟨ψ, rfl⟩ := exists_monoCLM_eq_of_tsupport_subset hUΩ (hφ.trans inter_subset_right)
+        obtain ⟨ψ, rfl⟩ := exists_monoCLM_eq_of_tsupport_subset ℝ hUΩ (hφ.trans inter_subset_right)
         simpa using hs ψ (by simpa [hUΩ] using hφ.trans inter_subset_left)
       exact (hvan.disjoint_dsupport (hso.inter U.isOpen)).le_bot ⟨⟨hxs, hTU hx⟩, hx⟩
     by_cases hT : IsCompact (dsupport T)

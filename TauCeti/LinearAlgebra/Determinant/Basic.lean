@@ -47,6 +47,10 @@ basis of a block-diagonal family, and of a family that becomes block diagonal af
 and Cramer's rule for an endomorphism of a free module of finite rank. On a free module of rank
 one, every endomorphism is multiplication by its determinant.
 
+Over a field in which `-1` is not a square, such as `ℝ`, a vector space carrying an endomorphism
+`J` with `J * J = -1`, a complex structure, has even dimension, by comparing `det J ^ 2` with
+`det (-1)`.
+
 Finally, it records the Weinstein–Aronszajn identity `det (1 + X ∘ₗ Y) = det (1 + Y ∘ₗ X)` for
 linear maps `X` and `Y` between two free modules of finite rank, possibly of different ranks.
 
@@ -82,6 +86,8 @@ linear maps `X` and `Y` between two free modules of finite rank, possibly of dif
   `c` has determinant `c ^ finrank R V`.
 * `LinearEquiv.det_ker_eq_bot_of_finrank_le_one`: the determinant kernel is trivial in
   dimension at most one.
+* `Module.End.even_finrank_of_mul_self_eq_neg_one`: a vector space over a field in which `-1` is
+  not a square, with an endomorphism squaring to `-1`, has even dimension.
 * `Module.Basis.det_comp_eq_mul`: `b'.det (f ∘ v) = b'.det (f ∘ b) * b.det v` for a linear map
   `f` between two modules with bases `b` and `b'`.
 * `Module.Basis.prod_det_sumElim`: the determinant in a product basis of a family split between
@@ -109,6 +115,8 @@ linear maps `X` and `Y` between two free modules of finite rank, possibly of dif
   rank whose determinant is a non-zero-divisor is injective.
 * `LinearMap.apply_eq_det_smul_of_finrank_eq_one`: on a free module of rank one, an endomorphism
   is multiplication by its determinant.
+* `LinearMap.det_conj'`: the conjugate `e.conj f` by a linear equivalence has the determinant of
+  `f`.
 * `LinearMap.det_eq_of_comp_eq`: endomorphisms intertwined by a linear equivalence have the same
   determinant.
 
@@ -435,6 +443,13 @@ theorem apply_eq_det_smul_of_finrank_eq_one [Module.Free R M] (hM : Module.finra
   obtain ⟨c, rfl, -⟩ := f.existsUnique_eq_smul_id_of_finrank_eq_one hM
   rw [det_smul, det_id, mul_one, hM, pow_one, LinearMap.smul_apply, id_apply]
 
+/-- **Conjugation by a linear isomorphism.** The conjugate `e.conj f` of an endomorphism `f` by a
+linear isomorphism `e : M ≃ N` has the same determinant as `f`. This is Mathlib's
+`LinearMap.det_conj` for `LinearEquiv.conj`, matching `LinearMap.trace_conj'`. -/
+@[simp]
+theorem det_conj' (f : M →ₗ[R] M) (e : M ≃ₗ[R] N) : LinearMap.det (e.conj f) = LinearMap.det f := by
+  rw [LinearEquiv.conj_apply, comp_assoc, det_conj]
+
 /-- **Intertwined endomorphisms have the same determinant.** If a linear equivalence `e`
 intertwines endomorphisms `f` and `g`, that is `e ∘ₗ f = g ∘ₗ e`, then `det f = det g`. This is
 Mathlib's `LinearMap.det_conj` with the conjugation written as a commuting square. -/
@@ -472,6 +487,27 @@ theorem det_ker_eq_bot_of_finrank_le_one {R V : Type*} [CommRing R] [AddCommGrou
     exact congrArg Subtype.val (Subsingleton.elim (⟨g, hg⟩ : SpecialLinearGroup R V) 1)
 
 end LinearEquiv
+
+namespace Module.End
+
+/-- **A complex structure forces even dimension.** If `-1` is not a square in the field `K`, such
+as an ordered field, a `K`-vector space with an endomorphism `J` such that `J * J = -1` has even
+dimension, since `det J ^ 2 = det (-1) = (-1) ^ finrank K V`. (An infinite-dimensional space has
+`finrank` zero.) -/
+theorem even_finrank_of_mul_self_eq_neg_one {K V : Type*} [Field K] [AddCommGroup V]
+    [Module K V] (hK : ¬IsSquare (-1 : K)) {J : Module.End K V} (hJ : J * J = -1) :
+    Even (finrank K V) := by
+  by_cases hV : FiniteDimensional K V
+  · by_contra hodd
+    have hdet : LinearMap.det (-1 : Module.End K V) = (-1) ^ finrank K V := by
+      simpa using LinearMap.det_smul (-1 : K) (1 : Module.End K V)
+    have h : LinearMap.det J * LinearMap.det J = (-1) ^ finrank K V := by
+      rw [← map_mul, hJ, hdet]
+    exact hK ⟨LinearMap.det J, by rw [h, (Nat.not_even_iff_odd.1 hodd).neg_one_pow]⟩
+  · rw [finrank_of_not_finite hV]
+    exact Even.zero
+
+end Module.End
 
 namespace Matrix
 

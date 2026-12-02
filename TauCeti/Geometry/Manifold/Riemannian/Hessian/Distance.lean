@@ -69,6 +69,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 namespace IsNormalDomain
 
+/-- The distance Hessian is symmetric away from the centre of a metric normal ball. -/
+theorem hessian_dist_symm (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U)
+    (hq : q ∈ Metric.ball p r) (hne : q ≠ p) (v w : TangentSpace I q) :
+    hessian I (fun x ↦ dist p x) q v w = hessian I (fun x ↦ dist p x) q w v :=
+  hessian_symm q ((h.contMDiffAt_dist hU hq hne).of_le (by simp)) v w
+
 /-- The radial direction, the gradient of the distance from the centre, lies in the kernel of the
 Hessian of the distance on a metric normal ball. -/
 theorem hessian_dist_mgradient_eq_zero (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U)

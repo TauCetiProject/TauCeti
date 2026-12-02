@@ -45,7 +45,7 @@ sum.
 
 The regrouping is an instance of Mathlib's `HasSum.tsum_fiberwise` along the absolute norm
 `fun I ↦ Ideal.absNorm (I : Ideal (𝓞 K))`, whose fibres are the finite sets
-`TauCeti.normFiber K n`. Absolute convergence of the ideal-indexed series is expressed as plain
+`Ideal.absNormFiber (𝓞 K) n`. Absolute convergence of the ideal-indexed series is expressed as plain
 `Summable`, which for a complex-valued family is unconditional convergence and hence absolute
 convergence; no rearrangement hypothesis is therefore needed for the transfer.
 
@@ -159,24 +159,24 @@ theorem summable_log_absNorm_mul_norm_idealTerm_of_re_lt_re
 
 /-- The `n`-th term of the regrouped `LSeries` is the finite sum of the ideal terms over the
 absolute-norm fibre of `n`. -/
-theorem term_normCoeff_eq_sum_normFiber (f : IdealArithmeticFunction K) (s : ℂ) (n : ℕ) :
-    LSeries.term (normCoeff K f) s n = ∑ I ∈ normFiber K n, idealTerm K f s I := by
+theorem term_normCoeff_eq_sum_absNormFiber (f : IdealArithmeticFunction K) (s : ℂ) (n : ℕ) :
+    LSeries.term (normCoeff K f) s n = ∑ I ∈ Ideal.absNormFiber (𝓞 K) n, idealTerm K f s I := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
-  rw [LSeries.term_of_ne_zero hn, normCoeff_eq_sum_normFiber, Finset.sum_div]
+  rw [LSeries.term_of_ne_zero hn, normCoeff_eq_sum_absNormFiber, Finset.sum_div]
   refine Finset.sum_congr rfl fun I hI ↦ ?_
-  rw [idealTerm_def, (mem_normFiber K).mp hI]
+  rw [idealTerm_def, Ideal.mem_absNormFiber.mp hI]
 
 /-- The regrouped `LSeries` terms as the fibrewise sums of the ideal terms along the absolute
-norm. This is the form consumed by `HasSum.tsum_fiberwise`; `term_normCoeff_eq_sum_normFiber` is
+norm. This is the form consumed by `HasSum.tsum_fiberwise`; `term_normCoeff_eq_sum_absNormFiber` is
 the usable finite-fibre formula. -/
 private theorem term_normCoeff (f : IdealArithmeticFunction K) (s : ℂ) :
     LSeries.term (normCoeff K f) s = fun n ↦
       ∑' I : (fun I : (Ideal (𝓞 K))⁰ ↦ Ideal.absNorm (I : Ideal (𝓞 K))) ⁻¹' {n},
         idealTerm K f s I := by
   funext n
-  rw [← coe_normFiber, Finset.tsum_subtype' (normFiber K n) (idealTerm K f s)]
-  exact term_normCoeff_eq_sum_normFiber K f s n
+  rw [← Ideal.coe_absNormFiber, Finset.tsum_subtype' (Ideal.absNormFiber (𝓞 K) n) (idealTerm K f s)]
+  exact term_normCoeff_eq_sum_absNormFiber K f s n
 
 /-- **Regrouping by absolute norm.** If the Dirichlet series indexed by the nonzero integral ideals
 converges absolutely at `s` with sum `L`, then the Mathlib `LSeries` of the regrouped coefficients
@@ -273,16 +273,17 @@ theorem idealTerm_nonneg {f : IdealArithmeticFunction K} {I : (Ideal (𝓞 K))�
 absolute values of the ideal terms at a real `x` is the absolute value of the corresponding
 `LSeries` term. This is the step of the converse regrouping that cancellation destroys. -/
 private theorem tsum_norm_idealTerm_fiber (f : IdealArithmeticFunction K)
-    (hf : ∀ n, ‖normCoeff K f n‖ = ∑ I ∈ normFiber K n, ‖f I‖) (x : ℝ) (n : ℕ) :
+    (hf : ∀ n, ‖normCoeff K f n‖ = ∑ I ∈ Ideal.absNormFiber (𝓞 K) n, ‖f I‖) (x : ℝ) (n : ℕ) :
     ∑' I : (fun I : (Ideal (𝓞 K))⁰ ↦ Ideal.absNorm (I : Ideal (𝓞 K))) ⁻¹' {n},
         ‖idealTerm K f x I‖ = ‖LSeries.term (normCoeff K f) x n‖ := by
-  rw [← coe_normFiber, Finset.tsum_subtype' (normFiber K n) fun I ↦ ‖idealTerm K f x I‖]
+  rw [← Ideal.coe_absNormFiber,
+    Finset.tsum_subtype' (Ideal.absNormFiber (𝓞 K) n) fun I ↦ ‖idealTerm K f x I‖]
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   rw [LSeries.term_of_ne_zero hn, norm_div,
     Complex.norm_natCast_cpow_of_pos (Nat.pos_of_ne_zero hn), hf n, Finset.sum_div]
   refine Finset.sum_congr rfl fun I hI ↦ ?_
-  rw [norm_idealTerm, (mem_normFiber K).mp hI]
+  rw [norm_idealTerm, Ideal.mem_absNormFiber.mp hI]
 
 /-- **The converse regrouping, in the absence of cancellation inside norm fibres.** If the
 absolute value of every grouped coefficient is the sum of the absolute values of `f` over the
@@ -295,7 +296,7 @@ generally, whenever the values of `f` over each fibre share a common phase. Nonn
 *grouped* coefficients `TauCeti.normCoeff f` does not suffice; see
 `TauCeti.exists_forall_normCoeff_nonneg_not_forall_nonneg`. -/
 theorem summable_idealTerm_of_norm_normCoeff_eq_sum_norm (f : IdealArithmeticFunction K)
-    (hf : ∀ n, ‖normCoeff K f n‖ = ∑ I ∈ normFiber K n, ‖f I‖) {s : ℂ}
+    (hf : ∀ n, ‖normCoeff K f n‖ = ∑ I ∈ Ideal.absNormFiber (𝓞 K) n, ‖f I‖) {s : ℂ}
     (h : LSeriesSummable (normCoeff K f) s) : Summable (idealTerm K f s) := by
   rw [summable_idealTerm_iff_of_re_eq_re K (s' := (s.re : ℂ)) (by simp)]
   replace h : LSeriesSummable (normCoeff K f) (s.re : ℂ) := h.of_re_le_re (by simp)
@@ -305,7 +306,7 @@ theorem summable_idealTerm_of_norm_normCoeff_eq_sum_norm (f : IdealArithmeticFun
     fun I ↦ ⟨Ideal.absNorm (I : Ideal (𝓞 K)), rfl, fun _ hn ↦ hn.symm⟩]
   refine ⟨fun n ↦ ?_, ?_⟩
   · have : Finite ((fun I : (Ideal (𝓞 K))⁰ ↦ Ideal.absNorm (I : Ideal (𝓞 K))) ⁻¹' {n}) :=
-      (finite_normFiber K n).to_subtype
+      (Ideal.finite_absNormFiber (𝓞 K) n).to_subtype
     exact Summable.of_finite
   · exact (summable_norm_iff.mpr h).congr fun n ↦
       (tsum_norm_idealTerm_fiber K f hf s.re n).symm

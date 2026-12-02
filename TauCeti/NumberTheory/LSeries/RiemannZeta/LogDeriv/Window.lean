@@ -29,6 +29,7 @@ by their analytic order `m(ρ)`.
 
 * `TauCeti.exists_finsum_analyticOrderAt_riemannZeta_le`: the zeros of `ζ` in a closed disc of
   fixed radius centred on a vertical line, counted with order, number `O(log(|Im s₀| + 2))`.
+  `TauCeti.exists_sum_analyticOrderAt_riemannZetaZerosClosedBall_le` gives the `Finset` bound.
 * `TauCeti.riemannZetaZerosClosedBall`: the zeros of `ζ` in a closed disc, as a `Finset`, and
   `TauCeti.finsum_window_eq_sum_filter`, which turns a sum over the zeros of a window into a
   `Finset` sum over any finite set containing them, such as the disc of radius `4` about
@@ -39,8 +40,9 @@ by their analytic order `m(ρ)`.
 
 ## Implementation notes
 
-The zero count is Jensen's bound `AnalyticOnNhd.sum_divisor_le_log_div_log` for the entire
-function `(s - 1) ζ(s)` on a disc centred on the line `Re s = 2`, with the relative growth bound
+The zero count is Jensen's bound
+`AnalyticOnNhd.sum_divisor_le_log_div_log_of_closedBall_subset` for the entire function
+`(s - 1) ζ(s)` on a disc centred on the line `Re s = 2`, with the relative growth bound
 `TauCeti.exists_norm_LFunctionTrivChar₁_one_le_rpow_mul`. The window form applies the local
 expansion `TauCeti.riemannZeta_local_logDeriv` with centre `s₀ = 2 + i Im s` and radii `3 < 4`.
 Every zero of the window lies in the disc of radius `4`. Every other zero of `ζ` is at distance at
@@ -111,16 +113,15 @@ theorem exists_finsum_analyticOrderAt_riemannZeta_le (σ₀ r : ℝ) :
   have hF := (differentiable_LFunctionTrivChar₁ 1).differentiableOn.analyticOnNhd isOpen_univ
   have hFc : LFunctionTrivChar₁ 1 c ≠ 0 :=
     LFunctionTrivChar₁_one_ne_zero (riemannZeta_ne_zero_of_one_lt_re (by simp [hc]))
-  have hJ := (hF.mono (subset_univ _)).sum_divisor_le_log_div_log hR (lt_add_one R) hFc
-    fun w hw ↦ hD c w hc (by rw [mem_sphere, dist_eq_norm] at hw; exact hw.le)
+  have hsub : closedBall s₀ r ⊆ closedBall c R := closedBall_subset_closedBall' <| by
+    rw [dist_eq_norm, hcdef, norm_sub_two_add_im_mul_I, hs₀]
+    linarith [le_abs_self r]
+  have hJ := (hF.mono (subset_univ _)).sum_divisor_le_log_div_log_of_closedBall_subset hR
+    (lt_add_one R) hFc (fun w hw ↦ hD c w hc (by rw [mem_sphere, dist_eq_norm] at hw; exact hw.le))
+    hsub
   rw [Real.log_rpow (by rwa [hcim]), hcim] at hJ
-  have hsub (z : ℂ) (hz : ‖z - s₀‖ ≤ r) : ‖z - c‖ ≤ R := by
-    have hsc : ‖s₀ - c‖ = |σ₀ - 2| := by rw [hcdef, norm_sub_two_add_im_mul_I, hs₀]
-    calc ‖z - c‖ = ‖(z - s₀) + (s₀ - c)‖ := by rw [sub_add_sub_cancel]
-      _ ≤ ‖z - s₀‖ + ‖s₀ - c‖ := norm_add_le _ _
-      _ ≤ R := by rw [hsc]; linarith [le_abs_self r]
-  have hdiv : ∑ᶠ ρ, MeromorphicOn.divisor (LFunctionTrivChar₁ 1) (closedBall c R) ρ =
-      ∑ z ∈ riemannZetaZerosClosedBall c R, ((analyticOrderAt riemannZeta z).toNat : ℤ) := by
+  have hdiv : ∑ᶠ ρ, MeromorphicOn.divisor (LFunctionTrivChar₁ 1) (closedBall s₀ r) ρ =
+      ∑ z ∈ riemannZetaZerosClosedBall s₀ r, ((analyticOrderAt riemannZeta z).toNat : ℤ) := by
     refine (finsum_eq_sum_of_support_subset _ fun z hz ↦ ?_).trans
       (Finset.sum_congr rfl fun z hz ↦ ?_)
     · rw [Function.mem_support, divisor_LFunctionTrivChar₁_one_closedBall_apply] at hz
@@ -128,12 +129,23 @@ theorem exists_finsum_analyticOrderAt_riemannZeta_le (σ₀ r : ℝ) :
     · rw [divisor_LFunctionTrivChar₁_one_closedBall_apply,
         ite_eq_left (mem_riemannZetaZerosClosedBall.mp hz)]
   rw [finsum_subtype_riemannZeta_eq_sum s₀ r fun z ↦ ((analyticOrderAt riemannZeta z).toNat : ℝ)]
-  calc _ ≤ ∑ z ∈ riemannZetaZerosClosedBall c R, ((analyticOrderAt riemannZeta z).toNat : ℝ) :=
-        Finset.sum_le_sum_of_subset_of_nonneg (fun z hz ↦ by
-          rw [mem_riemannZetaZerosClosedBall] at hz ⊢
-          exact ⟨hsub z hz.1, hz.2⟩) fun _ _ _ ↦ by positivity
-    _ ≤ D * Real.log (|s₀.im| + 2) / Real.log ((R + 1) / R) := by exact_mod_cast hdiv ▸ hJ
+  calc _ ≤ D * Real.log (|s₀.im| + 2) / Real.log ((R + 1) / R) := by exact_mod_cast hdiv ▸ hJ
     _ = _ := by ring
+
+/-- The zeros in the closed disc of fixed radius `r` about `σ₀ + i t`, counted with analytic
+order as a `Finset` sum, number at most `C log(|t| + 2)` uniformly in `t`. -/
+theorem exists_sum_analyticOrderAt_riemannZetaZerosClosedBall_le (σ₀ r : ℝ) :
+    ∃ C > (0 : ℝ), ∀ t : ℝ,
+      ∑ z ∈ riemannZetaZerosClosedBall (σ₀ + t * I) r,
+        ((analyticOrderAt riemannZeta z).toNat : ℝ) ≤ C * Real.log (|t| + 2) := by
+  obtain ⟨C, hC⟩ := exists_finsum_analyticOrderAt_riemannZeta_le σ₀ r
+  refine ⟨max C 1, zero_lt_one.trans_le (le_max_right _ _), fun t ↦ ?_⟩
+  have hcount := hC (σ₀ + t * I) (by simp)
+  have him : (σ₀ + t * I).im = t := by simp
+  rw [finsum_subtype_riemannZeta_eq_sum _ _
+    (fun z ↦ ((analyticOrderAt riemannZeta z).toNat : ℝ)), him] at hcount
+  exact hcount.trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
+    (Real.log_nonneg (by linarith [abs_nonneg t])))
 
 /-- A zero `ρ` of `ζ` outside the window `0 < Re ρ < 1`, `|Im ρ - Im s| ≤ 1` is at distance at
 least `1` from any `s` with `-1 ≤ Re s`. -/
@@ -219,8 +231,8 @@ theorem riemannZeta_logDeriv_window :
         C * Real.log (|s.im| + 2) := by
   classical
   obtain ⟨C₁, hC₁⟩ := riemannZeta_local_logDeriv (σ₀ := 2) (r := 3) (r' := 4) one_lt_two
-    (by norm_num) (by norm_num)
-  obtain ⟨C₂, hC₂⟩ := exists_finsum_analyticOrderAt_riemannZeta_le 2 4
+    (by norm_num)
+  obtain ⟨C₂, _, hC₂⟩ := exists_sum_analyticOrderAt_riemannZetaZerosClosedBall_le 2 4
   refine ⟨C₁ + C₂, fun s hs₁ hs₂ hs1 hζ ↦ ?_⟩
   set s₀ : ℂ := 2 + s.im * I with hs₀def
   have hs₀ : s₀.re = 2 := by simp [s₀]
@@ -239,11 +251,8 @@ theorem riemannZeta_logDeriv_window :
     exact ⟨fun h ↦ ⟨h.1, h.2.1, h.2.2.1⟩,
       fun h ↦ ⟨h.1, h.2.1, h.2.2, (mem_riemannZetaZerosClosedBall.mp hz).2⟩⟩
   -- the zeros of the disc outside the window contribute at most their count
-  have hrest : ‖∑ z ∈ Z with ¬W z, f z‖ ≤ C₂ * Real.log (|s.im| + 2) := by
-    have hcount := hC₂ s₀ hs₀
-    rw [hs₀im, finsum_subtype_riemannZeta_eq_sum s₀ 4
-      fun z ↦ ((analyticOrderAt riemannZeta z).toNat : ℝ)] at hcount
-    exact (norm_sum_filter_not_window_le hs₁ Z).trans hcount
+  have hrest : ‖∑ z ∈ Z with ¬W z, f z‖ ≤ C₂ * Real.log (|s.im| + 2) :=
+    (norm_sum_filter_not_window_le hs₁ Z).trans (hC₂ s.im)
   have hsplit := Finset.sum_filter_add_sum_filter_not Z W f
   have hloc := hC₁ s₀ s hs₀ hss₀ hs1 hζ
   rw [hs₀im] at hloc
@@ -336,26 +345,15 @@ private theorem riemannZeta_ne_zero_and_norm_logDeriv_le {C : ℝ}
   exact (norm_sub_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add
     (hC s hs₁ hs₂ hs1' hζ) (norm_finsum_window_le hδ hZ hsep))) hpole)
 
-/-- If `C` bounds the zero count of `exists_finsum_analyticOrderAt_riemannZeta_le` for centres on
-the line `Re s₀ = 2` and radius `4`, then the zeros of `ζ` in the discs of radius `4` about
-`2 ± i T`, counted with order, number at most `2 |C| log (|T| + 2)`. -/
+/-- If each disc of radius `4` about `2 + i t` has at most `C log (|t| + 2)` zeros counted
+with order, the union of the discs about `2 ± i T` has at most `2 C log (|T| + 2)`. -/
 private theorem sum_toNat_analyticOrderAt_union_le {C : ℝ}
-    (hC : ∀ s₀ : ℂ, s₀.re = 2 →
-      ∑ᶠ ρ : {z : ℂ // ‖z - s₀‖ ≤ 4 ∧ riemannZeta z = 0},
-          ((analyticOrderAt riemannZeta ρ.val).toNat : ℝ) ≤ C * Real.log (|s₀.im| + 2))
-    (T : ℝ) :
+    (hdisc : ∀ t : ℝ, ∑ z ∈ riemannZetaZerosClosedBall (2 + t * I) 4,
+      ((analyticOrderAt riemannZeta z).toNat : ℝ) ≤ C * Real.log (|t| + 2)) (T : ℝ) :
     ∑ z ∈ riemannZetaZerosClosedBall (2 + T * I) 4 ∪
         riemannZetaZerosClosedBall (2 + ((-T : ℝ) : ℂ) * I) 4,
-        ((analyticOrderAt riemannZeta z).toNat : ℝ) ≤ 2 * |C| * Real.log (|T| + 2) := by
+        ((analyticOrderAt riemannZeta z).toNat : ℝ) ≤ 2 * C * Real.log (|T| + 2) := by
   classical
-  have hdisc (t : ℝ) : ∑ z ∈ riemannZetaZerosClosedBall (2 + t * I) 4,
-      ((analyticOrderAt riemannZeta z).toNat : ℝ) ≤ |C| * Real.log (|t| + 2) := by
-    have him : (2 + t * I).im = t := by simp
-    have := hC (2 + t * I) (by simp)
-    rw [finsum_subtype_riemannZeta_eq_sum _ 4
-      fun z ↦ ((analyticOrderAt riemannZeta z).toNat : ℝ), him] at this
-    exact this.trans (mul_le_mul_of_nonneg_right (le_abs_self C)
-      (Real.log_nonneg (by linarith [abs_nonneg t])))
   have h := Finset.sum_union_inter (s₁ := riemannZetaZerosClosedBall (2 + T * I) 4)
     (s₂ := riemannZetaZerosClosedBall (2 + ((-T : ℝ) : ℂ) * I) 4)
     (f := fun z ↦ ((analyticOrderAt riemannZeta z).toNat : ℝ))
@@ -399,7 +397,7 @@ theorem riemannZeta_safe_height :
           ‖deriv riemannZeta s / riemannZeta s‖ ≤ C * Real.log (T + 2) ^ 2 := by
   classical
   obtain ⟨Cw, hCw⟩ := riemannZeta_logDeriv_window
-  obtain ⟨Cc, hCc⟩ := exists_finsum_analyticOrderAt_riemannZeta_le 2 4
+  obtain ⟨Cc, hCc₀, hCc⟩ := exists_sum_analyticOrderAt_riemannZetaZerosClosedBall_le 2 4
   refine ⟨2 * |Cw| + 8 * Cc ^ 2 + 4 * |Cc| + 1, fun T hT ↦ ?_⟩
   -- the zeros of `ζ` in the discs of radius `4` about `2 ± i T`; their ordinates are avoided
   set Z := riemannZetaZerosClosedBall (2 + T * I) 4 ∪
@@ -434,9 +432,11 @@ theorem riemannZeta_safe_height :
     rw [div_div_eq_mul_div, div_one]
     ring
   rw [hKδ]
+  have hT₀ : 0 ≤ T := by linarith
   exact mul_add_two_mul_mul_add_one_le
     ((Real.le_log_iff_exp_le (by linarith)).2 (by linarith [Real.exp_one_lt_d9]))
     (Real.log_nonneg (by linarith [abs_nonneg s.im])) hlog hK0
-    (abs_of_nonneg (by linarith : (0 : ℝ) ≤ T) ▸ sum_toNat_analyticOrderAt_union_le hCc T)
+    (by simpa only [abs_of_pos hCc₀, abs_of_nonneg hT₀] using
+      sum_toNat_analyticOrderAt_union_le hCc T)
 
 end TauCeti

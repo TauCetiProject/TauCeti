@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.ConvexHull
 import TauCeti.Analysis.Convex.ConnectedFiber
 
 /-!
-# Convexity of moment maps of groups of dimension at most two
+# Convexity of moment images in dimension two: rank-two groups and planar projections
 
 Let a compact Lie group `G` whose Lie algebra `𝔤` has dimension at most two act smoothly on a
 compact connected boundaryless manifold `M`, preserving a nondegenerate two-form `σ`, with moment
@@ -22,9 +22,13 @@ or trivial), the image is the convex hull of the images of the fixed points
 which are finitely many values (`TauCeti.SmoothTwoForm.IsMomentMap.finite_image_fixedPoints`), so
 the image is a convex polygon. This is the convexity half of the theorem of Atiyah and
 Guillemin–Sternberg for two-dimensional tori; the connectedness of the fibres of `μ` is not proved
-here. For a circle, the image and the fibres were already treated in
-`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree`
-(`TauCeti.SmoothTwoForm.IsMomentMap.range_eq_convexHull_image_fixedPoints_of_finrank_eq_one`).
+here. For a symplectic form, that is a closed one, the image and the fibres are treated for tori
+of every dimension in `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity`
+(`TauCeti.SmoothTwoForm.IsMomentMap.range_eq_convexHull_image_fixedPoints`,
+`TauCeti.SmoothTwoForm.IsMomentMap.isPreconnected_preimage_singleton`).
+For a compact group `G` of any dimension, the file also proves that the projection of the image of
+`μ` to a plane of `𝔤*` is convex
+(`TauCeti.SmoothTwoForm.IsMomentMap.convex_range_domRestrict_of_finrank_le_two`).
 
 The argument is Atiyah's. In dimension two every affine line of `𝔤*` is a level set
 `{ν | ν ξ = c}` for some `ξ ∈ 𝔤`, and its intersection with the image of `μ` is the image of the
@@ -33,8 +37,18 @@ level set `{x | ⟨μ x, ξ⟩ = c}` of the component `μ^ξ`. These level sets 
 (`TauCeti.SmoothTwoForm.IsMomentMap.isPreconnected_setOf_apply_eq`), so the image of `μ` meets
 every line in an interval, hence is convex
 (`TauCeti.convex_range_of_isPreconnected_setOf_apply_eq`). Unlike the local-to-global argument of
-`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree`, this needs no local normal form at
-points whose isotropy algebra is neither `0` nor `𝔤`, which exist for actions of `T²`.
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity`, this needs no local normal form at
+points whose isotropy algebra is neither `0` nor `𝔤`, which exist for actions of `T²`, and no
+closedness of `σ`.
+
+The same argument applies to the projection of `μ` to a plane of `𝔤*`, for a group of any
+dimension, commutative or not. For a subspace `s ⊆ 𝔤` of dimension at most two, the components of
+`x ↦ (μ x)|_s` are the components `μ^ξ` with `ξ ∈ s`, whose level sets are connected, so the image
+of this projection is convex
+(`TauCeti.SmoothTwoForm.IsMomentMap.convex_range_domRestrict_of_finrank_le_two`). For the coadjoint
+orbit of a compact connected group, with the orbit map as moment map, this gives the convexity of
+the projections of the orbit to the duals `s*` of all planes `s ⊆ 𝔤`, including planes not contained
+in the Lie algebra of a torus (`Module.Dual.convex_range_domRestrict_coadjointRepresentation`).
 
 ## Main results
 
@@ -42,6 +56,8 @@ points whose isotropy algebra is neither `0` nor `𝔤`, which exist for actions
   a compact group of dimension at most two is convex.
 * `TauCeti.SmoothTwoForm.IsMomentMap.range_eq_convexHull_image_fixedPoints_of_finrank_le_two`: for
   a torus of dimension at most two, the image is the convex hull of the fixed-point images.
+* `TauCeti.SmoothTwoForm.IsMomentMap.convex_range_domRestrict_of_finrank_le_two`: for a compact
+  group of any dimension, the projection of the image to a plane of `𝔤*` is convex.
 
 ## References
 
@@ -104,5 +120,23 @@ theorem range_eq_convexHull_image_fixedPoints_of_finrank_le_two [IsMulCommutativ
     range μ = convexHull ℝ (μ '' MulAction.fixedPoints G M) :=
   (h.range_subset_convexHull_image_fixedPoints hσ).antisymm
     (convexHull_min (image_subset_range μ _) (h.convex_range_of_finrank_le_two hσ hσG hE))
+
+/-- **Planar projections of a moment image are convex.** Let a compact Lie group `G` act smoothly
+on a compact connected boundaryless finite-dimensional manifold `M`, preserving a nondegenerate
+two-form `σ`, with moment map `μ`, and let `s` be a subspace of the Lie algebra `𝔤` of dimension at
+most two. Then the image of the projection `x ↦ (μ x)|_s` of `μ` to `s*` is convex. No assumption
+is made on the dimension of `G` or on its commutativity. -/
+theorem convex_range_domRestrict_of_finrank_le_two
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsNondegenerate)
+    (hσG : ∀ (a : G) (x : M) (u v : TangentSpace 𝓘(ℝ, E') x),
+      σ.eval₂ (a • x) (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') (a • ·) x u)
+        (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') (a • ·) x v) = σ.eval₂ x u v)
+    {s : Submodule ℝ (GroupLieAlgebra I G)} (hs : Module.finrank ℝ s ≤ 2) :
+    Convex ℝ (range fun x ↦ (μ x).domRestrict s) :=
+  have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
+  -- The components of the projection are the components `μ^ξ` with `ξ ∈ s`.
+  convex_range_of_isPreconnected_setOf_apply_eq hs (fun ξ ↦ (h.contMDiff ξ).continuous)
+    fun ξ ↦ h.isPreconnected_setOf_apply_eq hσ hσG ξ
 
 end TauCeti.SmoothTwoForm.IsMomentMap

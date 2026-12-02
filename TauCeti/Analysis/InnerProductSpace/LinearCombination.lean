@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 
 /-!
 # Comparing linear combinations by their Gram kernels
@@ -16,6 +17,10 @@ pairwise inner products, hence of the same norm, when supplied with the same fin
 coefficients. This comparison applies in seminormed inner product spaces and is useful for
 comparing realizations of a positive-definite kernel before constructing an isometry between
 their closed spans.
+
+In a real inner product space, the squared norm of a linear combination `g = ∑ sᵢ aᵢ` is
+`∑ sᵢ ⟪g, aᵢ⟫` (`Finset.norm_sum_smul_sq`). So for nonnegative coefficients, `g` vanishes as soon
+as `∑ sᵢ ⟪g, aᵢ⟫² = 0` (`Finset.sum_smul_eq_zero_of_sum_mul_inner_sq_eq_zero`).
 -/
 
 public section
@@ -46,3 +51,26 @@ theorem norm_linearCombination_eq_of_inner_eq (f : α →₀ 𝕜) {φ : α → 
     inner_linearCombination_eq_of_inner_eq f f h]
 
 end Finsupp
+
+namespace Finset
+
+variable {ι E : Type*}
+
+/-- The squared norm of a real linear combination `g = ∑ sᵢ aᵢ` is `∑ sᵢ ⟪g, aᵢ⟫`. -/
+theorem norm_sum_smul_sq [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] (T : Finset ι)
+    (a : ι → E) (s : ι → ℝ) :
+    ‖∑ i ∈ T, s i • a i‖ ^ 2 = ∑ i ∈ T, s i * ⟪∑ j ∈ T, s j • a j, a i⟫_ℝ := by
+  rw [← real_inner_self_eq_norm_sq, inner_sum]
+  simp only [inner_smul_right]
+
+/-- A real linear combination `g = ∑ sᵢ aᵢ` with nonnegative coefficients vanishes as soon as
+`∑ sᵢ ⟪g, aᵢ⟫² = 0`. -/
+theorem sum_smul_eq_zero_of_sum_mul_inner_sq_eq_zero [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {T : Finset ι} {a : ι → E} {s : ι → ℝ} (hs : ∀ i ∈ T, 0 ≤ s i)
+    (h : ∑ i ∈ T, s i * ⟪∑ j ∈ T, s j • a j, a i⟫_ℝ ^ 2 = 0) : ∑ i ∈ T, s i • a i = 0 := by
+  have : ‖∑ i ∈ T, s i • a i‖ ^ 2 = 0 := by
+    rw [norm_sum_smul_sq]
+    exact sum_eq_zero (mul_eq_zero_of_sum_mul_sq_eq_zero hs h)
+  simpa using this
+
+end Finset
