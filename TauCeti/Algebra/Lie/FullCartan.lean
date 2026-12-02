@@ -12,16 +12,18 @@ import Mathlib.LinearAlgebra.BilinearMap
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Module
 
+set_option doc.verso true
+
 /-!
 # The generic full-Cartan Lie carrier
 
-Both `Matrix.FullShellLieAlgebra` and `RootPairing.ChevalleyLieAlgebra` realize a
-`ℤ`-Lie algebra on `Y × (Φ →₀ ℤ)` for an abelian Cartan group `Y`
-(retaining central directions and torsion with no chosen splitting) and root index type `Φ`.
-This file factors out `TauCeti.FullCartan Y Φ`, `cartan`, `root`,
-`linearMap_ext`, `bracketBilin`, and generator-reduction Lie axioms
-(`bracketBilin_skew`, `bracketBilin_self`, `bracketBilin_jacobi`,
-`bracketBilin_leibniz`).
+Both {lit}`Matrix.FullShellLieAlgebra` and {lit}`RootPairing.ChevalleyLieAlgebra` realize a
+$`\mathbb{Z}`-Lie algebra on $`Y \times (\Phi \to_0 \mathbb{Z})` for an abelian Cartan group $`Y`
+(retaining central directions and torsion with no chosen splitting) and root index type $`\Phi`.
+This file factors out {lit}`TauCeti.FullCartan Y Φ`, {lit}`cartan`, {lit}`root`,
+{lit}`linearMap_ext`, {lit}`bracketBilin`, and generator-reduction Lie axioms
+({lit}`bracketBilin_skew`, {lit}`bracketBilin_self`, {lit}`bracketBilin_jacobi`,
+{lit}`bracketBilin_leibniz`).
 
 ## References
 
@@ -32,8 +34,8 @@ public section
 
 namespace TauCeti
 
-/-- **Generic full-Cartan Lie carrier** `Y × (Φ →₀ ℤ)` combining an abelian Cartan group
-`Y` with one free `ℤ`-line for each root index in `Φ`. -/
+/-- *Generic full-Cartan Lie carrier* {lean}`Y × (Φ →₀ ℤ)` combining an abelian Cartan group
+{lean}`Y` with one free {lean}`ℤ`-line for each root index in {lean}`Φ`. -/
 @[expose] def FullCartan (Y Φ : Type*) : Type _ := Y × (Φ →₀ ℤ)
 
 namespace FullCartan
@@ -43,17 +45,17 @@ variable (Y Φ : Type*) [AddCommGroup Y]
 noncomputable instance instAddCommGroup : AddCommGroup (FullCartan Y Φ) :=
   inferInstanceAs (AddCommGroup (Y × (Φ →₀ ℤ)))
 
-/-- Identification of `FullCartan Y Φ` with its underlying product `Y × (Φ →₀ ℤ)`. -/
+/-- Identification of {lean}`FullCartan Y Φ` with its underlying product {lean}`Y × (Φ →₀ ℤ)`. -/
 noncomputable def equivProd : FullCartan Y Φ ≃ₗ[ℤ] Y × (Φ →₀ ℤ) := LinearEquiv.refl ℤ _
 
 /--
-The `ℤ`-linear embedding of `Y` into `FullCartan Y Φ` sending `y ∈ Y` to its
-Cartan generator `H_y`, represented by `(y, 0)`.
+The {lean}`ℤ`-linear embedding of {lean}`Y` into {lean}`FullCartan Y Φ` sending $`y \in Y` to its
+Cartan generator $`H_y`, represented by $`(y, 0)`.
 -/
 noncomputable def cartan : Y →ₗ[ℤ] FullCartan Y Φ :=
   (equivProd Y Φ).symm.toLinearMap ∘ₗ LinearMap.inl ℤ Y (Φ →₀ ℤ)
 
-/-- The root generator `e_a` attached to `a ∈ Φ`. -/
+/-- The root generator $`e_a` attached to $`a \in \Phi`. -/
 noncomputable def root (a : Φ) : FullCartan Y Φ := (equivProd Y Φ).symm (0, Finsupp.single a 1)
 
 variable {Y Φ}
@@ -63,16 +65,16 @@ variable {Y Φ}
 @[simp] theorem equivProd_root (a : Φ) : equivProd Y Φ (root Y Φ a) = (0, Finsupp.single a 1) := by
   simp [root]
 
-/-- The Cartan embedding `cartan Y Φ` is injective. -/
+/-- The Cartan embedding {lean}`cartan Y Φ` is injective. -/
 theorem cartan_injective : Function.Injective (cartan Y Φ) := fun _ _ h ↦ by
   simpa using congrArg (fun u ↦ (equivProd Y Φ u).1) h
 
-/-- Every root generator `root Y Φ a` is nonzero. -/
+/-- Every root generator {lean}`root Y Φ a` is nonzero. -/
 theorem root_ne_zero (a : Φ) : root Y Φ a ≠ 0 := fun h ↦ by
   simpa using congrArg (fun u ↦ (equivProd Y Φ u).2 a) h
 
 /--
-Two `ℤ`-linear maps out of `FullCartan Y Φ` agree once they agree on all Cartan and
+Two {lean}`ℤ`-linear maps out of {lean}`FullCartan Y Φ` agree once they agree on all Cartan and
 root generators.
 -/
 theorem linearMap_ext {N : Type*} [AddCommGroup N] {f g : FullCartan Y Φ →ₗ[ℤ] N}
@@ -91,10 +93,10 @@ private noncomputable def rootPart (rb : Φ → Φ → FullCartan Y Φ) :
   Finsupp.linearCombination ℤ fun a ↦ Finsupp.linearCombination ℤ fun b ↦ rb a b
 
 /--
-**The `ℤ`-bilinear bracket on `FullCartan Y Φ`** determined by root weights
-`w : Φ → Y →ₗ[ℤ] ℤ` and a root-generator bracket `rb : Φ → Φ → FullCartan Y Φ`:
-`⁅H_y, H_z⁆ = 0`, `⁅H_y, e_b⁆ = w b y • e_b`,
-`⁅e_a, H_z⁆ = -(w a z • e_a)`, and `⁅e_a, e_b⁆ = rb a b`.
+*The {lean}`ℤ`-bilinear bracket on {lean}`FullCartan Y Φ`* determined by root weights
+{lean}`w : Φ → Y →ₗ[ℤ] ℤ` and a root-generator bracket {lean}`rb : Φ → Φ → FullCartan Y Φ`:
+$$`[H_y, H_z] = 0, \quad [H_y, e_b] = w_b(y)\, e_b, \quad [e_a, H_z] = -w_a(z)\, e_a, \quad
+[e_a, e_b] = \mathrm{rb}(a, b).`
 -/
 noncomputable def bracketBilin (w : Φ → Y →ₗ[ℤ] ℤ) (rb : Φ → Φ → FullCartan Y Φ) :
     FullCartan Y Φ →ₗ[ℤ] FullCartan Y Φ →ₗ[ℤ] FullCartan Y Φ :=
@@ -122,7 +124,7 @@ attribute [irreducible] bracketBilin
 variable {w : Φ → Y →ₗ[ℤ] ℤ} {rb : Φ → Φ → FullCartan Y Φ}
 
 /--
-Antisymmetry of `bracketBilin w rb` once `rb` is antisymmetric on root generators.
+Antisymmetry of {lean}`bracketBilin w rb` once {lean}`rb` is antisymmetric on root generators.
 -/
 theorem bracketBilin_skew (hswap : ∀ a b, rb b a = -rb a b) (x y : FullCartan Y Φ) :
     bracketBilin w rb y x = -bracketBilin w rb x y := by
@@ -132,8 +134,8 @@ theorem bracketBilin_skew (hswap : ∀ a b, rb b a = -rb a b) (x y : FullCartan 
   simpa using congr($key x y)
 
 /--
-Alternation `bracketBilin w rb x x = 0` once `rb` is antisymmetric and vanishes on
-repeated root generators (allowing `2`-torsion in `Y`).
+Alternation {lean}`bracketBilin w rb x x = 0` once {lean}`rb` is antisymmetric and vanishes on
+repeated root generators (allowing $`2`-torsion in {lean}`Y`).
 -/
 theorem bracketBilin_self (hswap : ∀ a b, rb b a = -rb a b) (hself : ∀ a, rb a a = 0)
     (x : FullCartan Y Φ) : bracketBilin w rb x x = 0 := by
@@ -176,9 +178,9 @@ private theorem jacobi_gen_gen (u v : Y ⊕ Φ) (z : FullCartan Y Φ) :
   simpa using congr($key z)
 
 /--
-**Generator reduction for the Jacobi identity on `FullCartan Y Φ`.** The bracket
-`bracketBilin w rb` satisfies the Jacobi identity once `rb` is antisymmetric, each
-`rb a b` has weight `w a + w b` under every Cartan generator, and the Jacobi identity
+*Generator reduction for the Jacobi identity on {lean}`FullCartan Y Φ`.* The bracket
+{lean}`bracketBilin w rb` satisfies the Jacobi identity once {lean}`rb` is antisymmetric, each
+$`\mathrm{rb}(a, b)` has weight $`w_a + w_b` under every Cartan generator, and the Jacobi identity
 holds on every triple of root generators.
 -/
 theorem bracketBilin_jacobi (x y z : FullCartan Y Φ) :
@@ -203,8 +205,8 @@ theorem bracketBilin_jacobi (x y z : FullCartan Y Φ) :
   simpa [add_rotate] using congr($key x)
 
 /--
-The Leibniz form of the Jacobi identity for `bracketBilin w rb`, under the same
-antisymmetry, weight and root-triple hypotheses as `bracketBilin_jacobi`.
+The Leibniz form of the Jacobi identity for {lean}`bracketBilin w rb`, under the same
+antisymmetry, weight and root-triple hypotheses as {name}`bracketBilin_jacobi`.
 -/
 theorem bracketBilin_leibniz (x y z : FullCartan Y Φ) :
     bracketBilin w rb x (bracketBilin w rb y z) =
