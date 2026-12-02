@@ -67,11 +67,11 @@ theorem padicAlgClLogCyclotomicCharacter_apply (σ : PadicAlgCl p ≃ₐ[K] Padi
       padicUnitLog p (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv) := by
   simp [padicAlgClLogCyclotomicCharacter]
 
-/-- **`log χ` is not trivial on `G_K`** for `K` finite over `ℚ_p`. Otherwise every `χ(σ)` is a
-root of unity, so `χ(σ) ^ n = 1` for a fixed `n > 0`, and `1` would be a nonzero invariant of the
-Tate twist `ℂ_p(n)`. -/
+/-- **`log χ` is not trivial on `G_K`** for `K` finite over `ℚ_p`. -/
 theorem padicAlgClLogCyclotomicCharacter_ne_one [FiniteDimensional ℚ_[p] K] :
     padicAlgClLogCyclotomicCharacter p K ≠ 1 := by
+  -- Otherwise every `χ(σ)` is a root of unity, so `χ(σ) ^ n = 1` for a fixed `n > 0`, and `1`
+  -- would be a nonzero invariant of the Tate twist `ℂ_p(n)`.
   intro h
   set n := (p ^ padicUnitsDepth p).totient
   have hn : (n : ℤ) ≠ 0 :=

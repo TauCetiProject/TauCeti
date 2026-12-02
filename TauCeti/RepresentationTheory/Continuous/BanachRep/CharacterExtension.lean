@@ -105,19 +105,20 @@ noncomputable abbrev characterExtensionShortComplex : ShortComplex (BanachRep.{u
 
 /-- **`0 → 𝕜 → E(ψ) → 𝕜 → 0` is a conflation** of the strict exact structure. -/
 theorem characterExtensionShortComplex_conflation :
-    exactStructure.Conflation (characterExtensionShortComplex ψ) :=
-  (exactStructure_conflation_iff _).mpr
-    ⟨fun _ _ h => (Prod.mk.inj h).1, fun y => ⟨(0, y), rfl⟩,
-      Function.Exact.inl_snd (R := 𝕜) (M := 𝕜) (N := 𝕜)⟩
+    exactStructure.Conflation (characterExtensionShortComplex ψ) := by
+  rw [exactStructure_conflation_iff, characterExtensionι_hom, characterExtensionπ_hom,
+    ← ContinuousLinearMap.coe_coe, ← ContinuousLinearMap.coe_coe (ContinuousLinearMap.snd 𝕜 𝕜 𝕜),
+    ContinuousLinearMap.coe_inl, ContinuousLinearMap.coe_snd]
+  exact ⟨LinearMap.inl_injective, LinearMap.snd_surjective, Function.Exact.inl_snd⟩
 
-/-- **The projection of `E(ψ)` has an equivariant section exactly when `ψ` is trivial.** For a
-section `s`, `s 1 = (a, 1)` and `g • (a, 1) = (a + ψ(g), 1)`, so `ψ(g) = 0`. -/
+/-- **The projection of `E(ψ)` has an equivariant section exactly when `ψ` is trivial.** -/
 theorem exists_comp_characterExtensionπ_eq_id_iff :
     (∃ s, s ≫ characterExtensionπ ψ = 𝟙 _) ↔ ψ = 1 := by
   constructor
   · rintro ⟨s, hs⟩
     ext g
-    have h2 : (s.hom 1).2 = 1 := congr(($hs).hom 1)
+    have h2 : (s.hom 1).2 = 1 := by
+      simpa [hom_comp] using congr(($hs).hom 1)
     have h := congrArg Prod.fst (s.hom_comm_apply g 1)
     simp only [ContinuousRep.trivial_apply, ContinuousRep.characterExtension_apply, h2, mul_one,
       left_eq_add] at h
