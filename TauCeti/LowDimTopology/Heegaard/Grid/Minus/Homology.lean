@@ -102,28 +102,8 @@ unblocked grid differential. -/
 theorem domLCongr_symm_mem_ker_unblockedDifferential
     {z : G.heegaardRegionSystem.Generator →₀ A}
     (hz : z ∈ LinearMap.ker (G.heegaardRegionSystem.aevalFullDifferential 1 g₀)) :
-    (ι).symm z ∈ LinearMap.ker (G.unblockedDifferential 𝔽) := by
-  have h := LinearMap.congr_fun G.aevalFullDifferential_sumElim_X_zero_comp_domLCongr ((ι).symm z)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] at h
-  rw [LinearMap.mem_ker] at hz ⊢
-  apply (ι).injective
-  rw [← h, hz, map_zero]
-
-/-- The identification of the homology with `X = 0` with `GH⁻` sends the class of a cycle `z` to
-the class of its chain of grid states. -/
-@[simp]
-theorem aevalFullDifferentialHomologyEquivUnblockedHomology_mk
-    (z : LinearMap.ker (G.heegaardRegionSystem.aevalFullDifferential 1 g₀)) :
-    G.aevalFullDifferentialHomologyEquivUnblockedHomology (Submodule.Quotient.mk z) =
-      G.unblockedHomologyClass 𝔽
-        ⟨(ι).symm z, G.domLCongr_symm_mem_ker_unblockedDifferential z.property⟩ := by
-  apply (G.unblockedHomologyIso 𝔽).toLinearEquiv.injective
-  rw [aevalFullDifferentialHomologyEquivUnblockedHomology, LinearEquiv.trans_apply,
-    ← Iso.toLinearEquiv_symm, LinearEquiv.apply_symm_apply, Iso.toLinearEquiv_apply,
-    unblockedHomologyIso_hom_unblockedHomologyClass, LinearEquiv.symm_apply_eq,
-    LinearMap.homologyπ_apply, LinearEquiv.homologyEquiv_mk]
-  congr 1
-  exact Subtype.ext ((ι).apply_symm_apply _).symm
+    (ι).symm z ∈ LinearMap.ker (G.unblockedDifferential 𝔽) :=
+  LinearMap.map_mem_ker_of_comp_eq _ G.domLCongr_symm_comp_aevalFullDifferential_sumElim_X_zero hz
 
 /-- The inverse identification sends the class in `GH⁻` of a cycle `z` of `∂⁻` to the class of
 its chain of generators. -/
@@ -133,9 +113,22 @@ theorem aevalFullDifferentialHomologyEquivUnblockedHomology_symm_unblockedHomolo
     G.aevalFullDifferentialHomologyEquivUnblockedHomology.symm (G.unblockedHomologyClass 𝔽 z) =
       Submodule.Quotient.mk ⟨ι z, LinearMap.map_mem_ker_of_comp_eq _
         G.aevalFullDifferential_sumElim_X_zero_comp_domLCongr.symm z.property⟩ := by
-  rw [LinearEquiv.symm_apply_eq, aevalFullDifferentialHomologyEquivUnblockedHomology_mk]
-  congr 2
-  exact Subtype.ext ((ι).symm_apply_apply _).symm
+  simp only [aevalFullDifferentialHomologyEquivUnblockedHomology, LinearEquiv.symm_trans_apply,
+    ← Iso.toLinearEquiv_symm, LinearEquiv.symm_symm]
+  rw [Iso.toLinearEquiv_apply, unblockedHomologyIso_hom_unblockedHomologyClass]
+  simp
+
+/-- The identification of the homology with `X = 0` with `GH⁻` sends the class of a cycle `z` to
+the class of its chain of grid states. -/
+@[simp]
+theorem aevalFullDifferentialHomologyEquivUnblockedHomology_mk
+    (z : LinearMap.ker (G.heegaardRegionSystem.aevalFullDifferential 1 g₀)) :
+    G.aevalFullDifferentialHomologyEquivUnblockedHomology (Submodule.Quotient.mk z) =
+      G.unblockedHomologyClass 𝔽
+        ⟨(ι).symm z, G.domLCongr_symm_mem_ker_unblockedDifferential z.property⟩ := by
+  rw [← LinearEquiv.eq_symm_apply,
+    aevalFullDifferentialHomologyEquivUnblockedHomology_symm_unblockedHomologyClass]
+  simp only [LinearEquiv.apply_symm_apply]
 
 /-- **Variables of the same link component act identically on the homology with `X = 0`.** On the
 homology of the full differential of the Heegaard diagram of a grid diagram with `X = 0`, the

@@ -358,6 +358,14 @@ theorem aevalFullDifferential_sumElim_X_zero_comp_domLCongr :
   obtain ⟨y, rfl⟩ := G.gridStateEquivGenerator.surjective g
   simp [Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply]
 
+/-- The inverse identification of chains of generators with chains of grid states intertwines the
+full differential with `X = 0` and the unblocked grid differential `∂⁻`. -/
+theorem domLCongr_symm_comp_aevalFullDifferential_sumElim_X_zero :
+    (ι).symm.toLinearMap ∘ₗ G.heegaardRegionSystem.aevalFullDifferential 1 g₀ =
+      G.unblockedDifferential 𝔽 ∘ₗ (ι).symm.toLinearMap := by
+  rw [LinearEquiv.toLinearMap_symm_comp_eq, ← LinearMap.comp_assoc,
+    LinearEquiv.eq_comp_toLinearMap_symm, G.aevalFullDifferential_sumElim_X_zero_comp_domLCongr]
+
 /-- **The filtered grid differential is the full differential with `X = 1`.** Under the
 identification of grid states with generators, the full differential of the Heegaard diagram of a
 grid diagram, with the variable of each `O`-marking kept and those of the `X`-markings set to `1`,
