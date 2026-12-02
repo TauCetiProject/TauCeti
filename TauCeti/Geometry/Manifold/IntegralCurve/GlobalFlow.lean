@@ -10,10 +10,8 @@ public import TauCeti.Geometry.Manifold.Flow.Complete
 public import Mathlib.Dynamics.Flow
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Diffeomorphism.Group
-import TauCeti.Geometry.Manifold.Flow.Diffeomorph
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.VectorField.Chart.Basic
 
 /-!
 # The flow of a complete vector field
@@ -53,9 +51,6 @@ use is a compact invariant region of a field that blows up elsewhere, such as th
   maximal integral curves through `K` are defined for all time and stay in `K`;
   `TauCeti.coe_globalFlowOn_apply`: it is the maximal integral curve, read in `K`;
   `TauCeti.globalFlowOn_eq_restrict`: for a complete field it is the restriction of `globalFlow`.
-* `TauCeti.eventually_exists_flowOf_one_eq` uses `bumpChartField` to move to nearby points;
-  `TauCeti.exists_flowOf_one_eq` uses local diffeomorphisms to extend this to a preconnected
-  manifold.
 
 ## References
 
@@ -351,108 +346,5 @@ theorem globalFlowOn_eq_restrict (hcomplete : IsCompleteVectorField v)
     globalFlowOn v hv K hK hKv = (globalFlow v hv hcomplete).restrict hinv :=
   Flow.ext fun t x ↦ Subtype.ext <| by
     rw [coe_globalFlowOn_apply, Flow.coe_restrict_apply, globalFlow_apply]
-
-end TauCeti
-
-namespace TauCeti
-
-open Filter Metric
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
-  [BoundarylessManifold I M] [IsManifold I ∞ M]
-
-/-- Points near `x` in a neighborhood `V` are reached at time one by a smooth vector field
-supported in a compact subset of `V`, using a `bumpChartField` in a chart at `x`. -/
-theorem eventually_exists_flowOf_one_eq [FiniteDimensional ℝ E] {V : Set M}
-    {x : M} (hV : V ∈ 𝓝 x) :
-    ∀ᶠ y in 𝓝 x, ∃ v : (p : M) → TangentSpace I p,
-      ContMDiff I I.tangent ∞ (fun p ↦ (⟨p, v p⟩ : TangentBundle I M)) ∧
-        (∃ K ⊆ V, IsCompact K ∧ ∀ z ∉ K, v z = 0) ∧ flowOf v 1 x = y := by
-  let : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  let e := extChartAt I x
-  have htarget : interior e.target ∩ e.symm ⁻¹' V ∈ 𝓝 (e x) :=
-    Filter.inter_mem (isOpen_interior.mem_nhds
-      ((I.isInteriorPoint_iff).1 BoundarylessManifold.isInteriorPoint))
-      ((continuousAt_extChartAt_symm x).preimage_mem_nhds
-        (by rw [extChartAt_to_inv]; exact hV))
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 htarget
-  let ρ : ContDiffBump (e x) := ⟨r / 4, r / 2, by positivity, by linarith⟩
-  have hρball : closedBall (e x) ρ.rOut ⊆ ball (e x) r :=
-    closedBall_subset_ball (by dsimp [ρ]; linarith)
-  have hρ : closedBall (e x) ρ.rOut ⊆ e.target :=
-    fun p hp ↦ interior_subset (hball (hρball hp)).1
-  have hKV : e.symm '' closedBall (e x) ρ.rOut ⊆ V := by
-    rintro _ ⟨p, hp, rfl⟩
-    exact (hball (hρball hp)).2
-  have hnear : e.source ∩ e ⁻¹' ball (e x) ρ.rIn ∈ 𝓝 x :=
-    (isOpen_extChartAt_preimage' x isOpen_ball).mem_nhds
-      ⟨mem_extChartAt_source x, mem_ball_self ρ.rIn_pos⟩
-  filter_upwards [hnear] with y hy
-  let d := e y - e x
-  let v := bumpChartField x ρ d
-  have hv : ContMDiff I I.tangent ∞ (fun p ↦ (⟨p, v p⟩ : TangentBundle I M)) :=
-    contMDiff_bumpChartField d (n := ∞) (by simp) hρ
-  have hK : IsCompact (e.symm '' closedBall (e x) ρ.rOut) :=
-    (isCompact_closedBall _ _).image_of_continuousOn ((continuousOn_extChartAt_symm x).mono hρ)
-  have hd : ‖e x - e x‖ + |(1 : ℝ)| * ‖d‖ < ρ.rIn := by
-    simpa only [sub_self, norm_zero, abs_one, one_mul, zero_add] using (mem_ball_iff_norm.1 hy.2)
-  have hflow := maximalIntegralCurve_bumpChartField_extChartAt_symm d
-    (m := ⊤) (n := ∞) (by simp) (by simp) hρ hd
-  refine ⟨v, hv, ⟨_, hKV, hK, fun _ hp ↦ bumpChartField_eq_zero d hp⟩, ?_⟩
-  rw [e.left_inv (mem_extChartAt_source x), one_smul, add_sub_cancel, e.left_inv hy.1] at hflow
-  simpa only [flowOf_apply, v] using hflow
-
-/-- On a preconnected Hausdorff boundaryless smooth manifold of finite dimension, any point
-`y` is reached from `x` by the time-one flow of a compactly supported smooth vector field.
-Such a vector field is complete by `isCompleteVectorField_of_isCompact_of_eq_zero_off`. -/
-theorem exists_flowOf_one_eq [FiniteDimensional ℝ E] [PreconnectedSpace M] (x y : M) :
-    ∃ v : (p : M) → TangentSpace I p,
-      ContMDiff I I.tangent ∞ (fun p ↦ (⟨p, v p⟩ : TangentBundle I M)) ∧
-        (∃ K : Set M, IsCompact K ∧ ∀ z ∉ K, v z = 0) ∧ flowOf v 1 x = y := by
-  let : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  let R : Set M := {z | ∃ v : (p : M) → TangentSpace I p,
-    ContMDiff I I.tangent ∞ (fun p ↦ (⟨p, v p⟩ : TangentBundle I M)) ∧
-      (∃ K : Set M, IsCompact K ∧ ∀ p ∉ K, v p = 0) ∧ flowOf v 1 x = z}
-  have hnear : R ∈ 𝓝 x :=
-    (eventually_exists_flowOf_one_eq (I := I) univ_mem).mono fun _ hz ↦ by
-      obtain ⟨v, hv, ⟨K, _, hK, hvK⟩, h⟩ := hz
-      exact ⟨v, hv, ⟨K, hK, hvK⟩, h⟩
-  -- Diffeomorphisms fixing the initial point preserve reachability by pullback.
-  -- Near any other point, a local flow supported away from the initial point moves it.
-  have hloc (z : M) : ∀ᶠ p in 𝓝 z, p ∈ R ↔ z ∈ R := by
-    by_cases hz : z = x
-    · subst z
-      exact Filter.mem_of_superset hnear fun _ hp ↦ iff_of_true hp (mem_of_mem_nhds hnear)
-    have hzV : z ∈ ({x} : Set M)ᶜ := hz
-    filter_upwards [eventually_exists_flowOf_one_eq (I := I)
-      (isClosed_singleton.isOpen_compl.mem_nhds hzV)] with p hp
-    obtain ⟨v, hv, ⟨K, hKV, hK, hvK⟩, hmove⟩ := hp
-    have hv₁ : ContMDiff I I.tangent 1 (fun q ↦ (⟨q, v q⟩ : TangentBundle I M)) :=
-      hv.of_le (by simp)
-    have hc : IsCompleteVectorField v :=
-      isCompleteVectorField_of_isCompact_of_eq_zero_off hv₁ hK hvK
-    let e := globalFlowDiffeomorph hc (by simp) hv 1
-    have hvx : v x = 0 := hvK x (fun h ↦ (hKV h) (mem_singleton x))
-    have he : e x = x := by
-      simpa only [e, globalFlowDiffeomorph_apply] using
-        (forall_globalFlow_eq_self_iff hv₁ hc x).2 hvx 1
-    have hep : e z = p := by
-      simpa only [e, globalFlowDiffeomorph_apply, ← flowOf_eq_globalFlow] using hmove
-    have hback : e.symm p = z := by rw [← hep, e.symm_apply_apply]
-    have hfix : e.symm x = x := (congrArg e.symm he).symm.trans (e.symm_apply_apply x)
-    constructor
-    · intro hp
-      simpa only [R, mem_ofPred_eq, hfix, hback] using
-        e.transport_flowOf_one_eq (x := x) (z := p) hp
-    · intro hz
-      simpa only [R, mem_ofPred_eq, Diffeomorph.symm_symm, he, hep] using
-        e.symm.transport_flowOf_one_eq (x := x) (z := z) hz
-  have hopen : IsOpen R := isOpen_iff_mem_nhds.2 fun z hz ↦ (hloc z).mono fun _ hp ↦ hp.2 hz
-  have hclosed : IsClosed R :=
-    isOpen_compl_iff.1 (isOpen_iff_mem_nhds.2 fun z hz ↦ (hloc z).mono fun _ hp h ↦ hz (hp.1 h))
-  have hR : IsClopen R := ⟨hclosed, hopen⟩
-  exact Set.eq_univ_iff_forall.1 (hR.eq_univ ⟨x, mem_of_mem_nhds hnear⟩) y
 
 end TauCeti
