@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.TopCell
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Basic
 public import TauCeti.AlgebraicTopology.Singular.Fibration.TopCell
-public import TauCeti.AlgebraicTopology.Singular.Homotopy.FiberHomotopyEquiv
 
 /-!
 # Classes living over the fundamental class, read on Brown's twisted complex
