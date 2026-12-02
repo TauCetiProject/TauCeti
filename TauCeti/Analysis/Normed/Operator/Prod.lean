@@ -18,7 +18,7 @@ operator norm at most `‖f‖ + ‖g‖` (`ContinuousLinearMap.opNorm_coprod_le
 `ContinuousLinearMap.opNorm_le_opNorm_coprod_right`). The upper bound bounds solution
 operators assembled from separate operators for each component of the data, for instance the
 forcing and the initial datum of an evolution equation. Changing the first component from `f'`
-to `f` moves the map by at most `‖f - f'‖` (`ContinuousLinearMap.norm_coprod_sub_coprod_le`), as
+to `f` moves the map by at most `‖f - f'‖` (`ContinuousLinearMap.opNorm_coprod_sub_coprod_le`), as
 when a stabilized operator `(x, σ) ↦ T x + B σ` is perturbed through `T`. A continuous linear map
 out of `𝕜 × 𝕜` is determined by its values on the coordinate vectors
 (`ContinuousLinearMap.apply_mk_eq_smul_add_smul`), so it vanishes once it vanishes on them
@@ -56,7 +56,7 @@ theorem opNorm_coprod_le (f : E →L[𝕜] G) (g : F →L[𝕜] G) : ‖f.coprod
 
 /-- Two coproducts with the same second component are within the operator norm of the difference
 of their first components. -/
-theorem norm_coprod_sub_coprod_le (f f' : E →L[𝕜] G) (g : F →L[𝕜] G) :
+theorem opNorm_coprod_sub_coprod_le (f f' : E →L[𝕜] G) (g : F →L[𝕜] G) :
     ‖f.coprod g - f'.coprod g‖ ≤ ‖f - f'‖ := by
   rw [← coprod_sub, sub_self, coprod_zero_right]
   exact (opNorm_comp_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) (norm_fst_le _ _ _))

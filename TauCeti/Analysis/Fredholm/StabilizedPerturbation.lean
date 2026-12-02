@@ -78,7 +78,7 @@ theorem _root_.ContinuousLinearMap.IsFredholm.isFredholm_and_index_eq_of_norm_su
   have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
   -- The stabilizations differ by `T' - T` on the first factor.
   have hδ : ‖T'.coprod B - T.coprod B‖ ≤ ‖T' - T‖ :=
-    ContinuousLinearMap.norm_coprod_sub_coprod_le T' T B
+    ContinuousLinearMap.opNorm_coprod_sub_coprod_le T' T B
   have hθ : ‖Q‖ * ‖T'.coprod B - T.coprod B‖ < 1 / 2 := by
     rw [mul_comm]
     exact (mul_le_mul_of_nonneg_right hδ (norm_nonneg _)).trans_lt h

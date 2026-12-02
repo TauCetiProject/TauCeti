@@ -784,7 +784,7 @@ theorem eventually_exists_rightInverse_coprod_floerSobolevOperator_preglue
   -- a Neumann series corrects `Q`.
   obtain ⟨Q', hQ', hQ'n⟩ := exists_rightInverse_of_norm_sub_mul_le_half hQ _ (by
     calc _ ≤ 1 / (8 * (K + 1)) * (4 * K) :=
-          mul_le_mul ((norm_coprod_sub_coprod_le _ _ _).trans hS) hQn (opNorm_nonneg _)
+          mul_le_mul ((opNorm_coprod_sub_coprod_le _ _ _).trans hS) hQn (opNorm_nonneg _)
             (by positivity)
       _ ≤ 1 / 2 := by
         rw [div_mul_eq_mul_div, one_mul, div_le_iff₀ (by positivity)]
@@ -994,7 +994,7 @@ theorem eventually_forall_projKerOfRightInverse_gluingKerMap_bijective_preglue
     (q := 2) hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx hMu hMv
     (by positivity : 0 < 1 / (2 * (|C| + 1)))] with R hR hS Q hQ Q' hQ' hQn hQ'n
   have hδ := (norm_sub_rev (E := H1 V × (S₁ × S₂) →L[ℝ] Lp V 2 stripMeasure) _ _).trans_le
-    ((norm_coprod_sub_coprod_le _ _ (gluedStabilizer ι₁ ι₂ R)).trans hS)
+    ((opNorm_coprod_sub_coprod_le _ _ (gluedStabilizer ι₁ ι₂ R)).trans hS)
   have hsmall {c δ : ℝ} (hc : c ≤ C) (hδ0 : 0 ≤ δ) (hδC : δ ≤ 1 / (2 * (|C| + 1))) :
       c * δ < 1 :=
     (mul_le_mul (hc.trans (le_abs_self C)) hδC hδ0 (abs_nonneg C)).trans_lt (by
