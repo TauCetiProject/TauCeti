@@ -20,6 +20,7 @@ import TauCeti.Analysis.Sobolev.GraphStep.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # First-order weak Sobolev spaces
@@ -1034,6 +1035,12 @@ theorem W1p.ext_value {u v : W1p mu Omega p} (hvalue : W1p.value u = W1p.value v
     simpa only [hvalue] using W1p.hasWeakFDerivOn v
   filter_upwards [hderiv] with x hx
   exact innerSL_inj.mp hx
+
+/-- On the whole space, two Sobolev functions are equal when their values agree almost everywhere
+for the ambient measure. -/
+theorem W1p.ext_value_ae_top {u v : W1p mu (⊤ : Opens E) p}
+    (hvalue : W1p.value u =ᵐ[mu] W1p.value v) : u = v :=
+  W1p.ext_value (Lp.ext (by rwa [Measure.ae_restrict_coe_opens_top]))
 
 /-- The `Lᵖ` value projection of `W^{1,p}(Ω)` is injective. -/
 theorem W1p.valueL_injective :
