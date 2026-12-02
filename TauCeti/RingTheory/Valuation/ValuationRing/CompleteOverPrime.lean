@@ -243,11 +243,9 @@ theorem exists_isPrecomplete_of_preValuationRing {U : Type u} [CommRing U] [PreV
       have hιu : IsUnit (ι u) := hu.map ι
       have htop : span {ι u} = ⊤ := Ideal.span_singleton_eq_top.mpr hιu
       exact ⟨V, inferInstance, inferInstance, inferInstance, ι,
-        htop ▸ ⟨fun _ _ ↦ ⟨0, fun _ ↦ by simp [SModEq.sub_mem, Ideal.top_pow]⟩⟩, hιu.isRegular,
-        hV_loc⟩
+        htop ▸ IsPrecomplete.top V, hιu.isRegular, hV_loc⟩
     · have : Subsingleton U := not_nontrivial_iff_subsingleton.mp hnt
-      exact ⟨U, inferInstance, inferInstance, ⟨fun _ _ _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩,
-        RingHom.id U, ⟨fun _ _ ↦ ⟨0, fun _ ↦ by simp [Subsingleton.elim _ (0 : U)]⟩⟩,
+      exact ⟨U, inferInstance, inferInstance, .of_subsingleton, RingHom.id U, inferInstance,
         hu_reg, inferInstance⟩
   · obtain ⟨W, _, _, _, _, φ, hcomp, hne, hloc⟩ :=
       exists_isAdicComplete_of_preValuationRing hu_reg hu
