@@ -219,7 +219,7 @@ theorem IsIrreducible.exists_mulVec_eq_smul (hA : A.IsIrreducible) :
 
 /-- An irreducible real matrix with a strictly positive eigenvector for `r` has a strictly positive
 left eigenvector for the same `r`. -/
-private theorem IsIrreducible.exists_vecMul_eq_smul [Nonempty n] (hA : A.IsIrreducible)
+theorem IsIrreducible.exists_vecMul_eq_smul [Nonempty n] (hA : A.IsIrreducible)
     (hv : ∀ i, 0 < v i) (hAv : A *ᵥ v = r • v) :
     ∃ u : n → ℝ, (∀ i, 0 < u i) ∧ u ᵥ* A = r • u := by
   obtain ⟨s, -, u, hu, hAu⟩ := hA.transpose.exists_mulVec_eq_smul
