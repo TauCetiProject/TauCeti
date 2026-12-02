@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.Closed
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Shift
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -102,18 +103,6 @@ open TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
 open scoped Manifold
 open TauCeti.Complex (realChart equivRealProdCLM_symm_realChart realChart_injective
   det_fderiv_realChart_nonneg)
-
-namespace TauCeti.ThricePuncturedSphere.Puncture
-
-/-- A point of positive signed longitudinal coordinate on the end `q`, translated along `q` by
-`ℓ ≥ 0`, lies in the pair of pants `S` in real coordinates. -/
-theorem realChart_endShift_mem_thricePuncturedSphereReal (q : Puncture) {ℓ : ℝ} (hℓ : 0 ≤ ℓ)
-    {w : ℝ × ℝ} (hw : 0 < q.endSign * (q.endCoord (equivRealProdCLM.symm w)).re) :
-    realChart (q.endShift ℓ) w ∈ Floer.thricePuncturedSphereReal := by
-  rw [Floer.mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart]
-  exact q.endShift_ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos hℓ hw
-
-end TauCeti.ThricePuncturedSphere.Puncture
 
 namespace TauCeti.Floer
 

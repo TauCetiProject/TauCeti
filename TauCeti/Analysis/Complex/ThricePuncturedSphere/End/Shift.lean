@@ -183,11 +183,11 @@ open TauCeti.Complex (equivRealProdCLM_symm_realChart)
 
 /-- **Translated windows beyond the truncation are disjoint.** Let `Ω` lie in the truncation
 `S_T`, and for each end `q` let `Ω'_q` consist of points whose signed longitudinal coordinate on
-`q` is at least `2`, translated along `q` by `ℓ_q ≥ 0` with `T < ℓ_q + 2`. Then `Ω` and the
+`q` is at least `2`, translated along `q` by `ℓ_q > -2` with `T < ℓ_q + 2`. Then `Ω` and the
 translated windows are pairwise disjoint: the translated window of the end `q` lies on the part
 `±s ≥ ℓ_q + 2 > T` of that end, and on the part `±s ≤ 0` of every other end. -/
 theorem pairwise_disjoint_elim_image_realChart_endShift {T : ℝ} {ℓ : Puncture → ℝ}
-    (hℓ : ∀ q, 0 ≤ ℓ q) (hTℓ : ∀ q, T < ℓ q + 2) {Ω : Set (ℝ × ℝ)}
+    (hℓ : ∀ q, 0 < ℓ q + 2) (hTℓ : ∀ q, T < ℓ q + 2) {Ω : Set (ℝ × ℝ)}
     (hΩT : Ω ⊆ equivRealProdCLM.symm ⁻¹' truncation T) {Ω' : Puncture → Set (ℝ × ℝ)}
     (hΩ' : ∀ q, ∀ w ∈ Ω' q, 2 ≤ q.endSign * (q.endCoord (equivRealProdCLM.symm w)).re) :
     Pairwise (Function.onFun Disjoint fun i : Option Puncture ↦ i.elim Ω fun q ↦

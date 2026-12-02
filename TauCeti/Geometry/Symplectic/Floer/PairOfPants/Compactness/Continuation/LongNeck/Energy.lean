@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Regularity
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Shift
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -163,7 +164,7 @@ theorem setIntegral_floerEnergyDensity_add_sum_setIntegral_comp_endShift_le_pant
         (two_pos.trans_le (hΩ'q q w hw))
   have hsplit := integral_iUnion_fintype hUm
     (pairwise_disjoint_elim_image_realChart_endShift (ℓ := fun q ↦ L q - c)
-      (fun q ↦ sub_nonneg.2 (hLc q)) (fun q ↦ by linarith [hTc q]) hΩT hΩ'q)
+      (fun q ↦ by linarith [hLc q]) (fun q ↦ by linarith [hTc q]) hΩT hΩ'q)
     fun i ↦ hint.mono_set (hUS i)
   rw [Fintype.sum_option] at hsplit
   -- On `Ω` the energy density is that of the datum with continuation necks, and the energy of
