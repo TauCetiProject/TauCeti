@@ -37,7 +37,7 @@ theorem mem_cosupport_iff (I : X.IdealSheafData) (d : ℕ) (x : X) :
   Iff.rfl
 
 /-- Increasing the mark can only shrink the cosupport of an ideal sheaf. -/
-theorem antitone_cosupport (I : X.IdealSheafData) : Antitone I.cosupport := by
+theorem cosupport_antitone (I : X.IdealSheafData) : Antitone I.cosupport := by
   intro d e hde x hx
   have hdeENat : (d : ℕ∞) ≤ e := by exact_mod_cast hde
   exact (I.mem_cosupport_iff d x).2 (hdeENat.trans ((I.mem_cosupport_iff e x).1 hx))
