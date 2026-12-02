@@ -267,6 +267,11 @@ theorem adjointContinuousLinearMap_prod
     [LieGroup J 1 K] (g : G) (k : K) :
     adjointContinuousLinearMap (I := I.prod J) (g, k) =
       (adjointContinuousLinearMap (I := I) g).prodMap (adjointContinuousLinearMap (I := J) k) := by
+  -- The Lie algebra `GroupLieAlgebra (I.prod J) (G × K)` is the product of those of the factors
+  -- only by unfolding `TangentSpace`, so neither `rw` nor `simp` can rewrite the projections in `h`
+  -- into the components `.1`, `.2` of the goal (the rewritten terms are not type correct at
+  -- reducible transparency). After the rewrite, `h` is the goal up to unfolding `prodMap` and the
+  -- linear projections, which `rwa` closes by definitional unfolding.
   refine ContinuousLinearMap.ext fun ξ ↦ Prod.ext ?_ ?_
   · have h := (MonoidHom.fst G K).groupLieAlgebraMap_adjointContinuousLinearMap (I := I)
       (J := I.prod J) (g, k) ξ

@@ -226,12 +226,11 @@ theorem fiberProd (hA : IsConnectionForm A) (hA' : IsConnectionForm A') :
   refine ⟨fun z ξ ↦ ?_, fun g z v ↦ ?_⟩
   · rw [connectionForm_apply,
       hA.mpullback_apply_rightFundamentalVectorField _ contMDiff_totalSpaceFst hfst h₁,
-      hA'.mpullback_apply_rightFundamentalVectorField _ contMDiff_totalSpaceSnd hsnd h₂,
-      MonoidHom.groupLieAlgebraMap_fst, MonoidHom.groupLieAlgebraMap_snd]
-    -- The Lie algebra `GroupLieAlgebra (IG.prod IH) (G × H)` is the product `EG × EH` of the model
-    -- spaces by definition, and `(ξ.1, ξ.2) = ξ` there; `simp` does not see through that
-    -- identification of types.
-    rfl
+      hA'.mpullback_apply_rightFundamentalVectorField _ contMDiff_totalSpaceSnd hsnd h₂]
+    -- The pair lies in the fibre `EG × EH` of the trivial bundle rather than in the Lie algebra
+    -- `GroupLieAlgebra (IG.prod IH) (G × H)`; the two types agree only by definition, so `exact`,
+    -- not `rw`, applies the eta lemma for the Lie algebra of a product.
+    exact MonoidHom.prodMk_groupLieAlgebraMap_fst_groupLieAlgebraMap_snd ξ
   · -- Write `g⁻¹` as the pair of its components, so that `Ad g⁻¹` splits as the `prodMap` of the
     -- two adjoint actions, and write the inverses `(fst g)⁻¹`, `(snd g)⁻¹` as components of `g⁻¹`.
     rw [connectionForm_apply, connectionForm_apply,
@@ -239,11 +238,14 @@ theorem fiberProd (hA : IsConnectionForm A) (hA' : IsConnectionForm A') :
       hA'.mpullback_apply_mfderiv_op_smul _ contMDiff_totalSpaceSnd hsnd,
       ← Prod.mk.eta (p := g⁻¹), Lie.adjointContinuousLinearMap_prod, MonoidHom.coe_fst,
       MonoidHom.coe_snd, ← Prod.fst_inv, ← Prod.snd_inv]
-    -- Both sides now use `Ad (g⁻¹.1)` and `Ad (g⁻¹.2)`. The right side applies their `prodMap`,
-    -- whose coercion is `Prod.map` by definition (`ContinuousLinearMap.coe_prodMap'`), to a pair in
-    -- the Lie algebra `GroupLieAlgebra (IG.prod IH) (G × H)`, which is `EG × EH` by definition; as
-    -- above, `simp` does not see through that identification of types.
-    rfl
+    -- Both sides now use `Ad (g⁻¹.1)` and `Ad (g⁻¹.2)`, and the right side applies their `prodMap`
+    -- to a pair. That pair lies in the fibre `EG × EH` of the trivial bundle, which is the domain
+    -- `GroupLieAlgebra IG G × GroupLieAlgebra IH H` of `prodMap` only by definition, so `rw` cannot
+    -- unfold the coercion; `exact` applies `ContinuousLinearMap.coe_prodMap'` up to that
+    -- identification, and `Prod.map` of a pair computes to the pair of values.
+    exact (congrFun (ContinuousLinearMap.coe_prodMap'
+      (Lie.adjointContinuousLinearMap (I := IG) g⁻¹.1)
+      (Lie.adjointContinuousLinearMap (I := IH) g⁻¹.2)) (_, _)).symm
 
 end IsConnectionForm
 
