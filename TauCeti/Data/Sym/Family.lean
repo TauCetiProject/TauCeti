@@ -40,6 +40,8 @@ cast.
   family with exactly `m i` of their points in `U i`.
 * `Sym.sumSubtype_ofFn`: the concatenation read on ordered tuples, along a bijection
   `(Σ i, Fin (m i)) ≃ Fin n`, which exists by `TauCeti.nonempty_sigmaFinEquiv`.
+* `Sym.filter_mem_ofFn`: the points of an ordered tuple lying in `U i`, when each point lies in a
+  prescribed member of the family.
 -/
 
 public section
@@ -205,5 +207,18 @@ theorem mem_range_sumSubtype [∀ i, DecidablePred (· ∈ U i)]
   refine ⟨?_, fun hw => exists_sumSubtype_eq hn hw.1 hw.2⟩
   rintro ⟨p, rfl⟩
   exact ⟨fun a ha => exists_mem_of_mem_sumSubtype ha, card_filter_mem_sumSubtype h hn p⟩
+
+omit [Fintype ι] in
+/-- Filtering the points of an ordered tuple `w` on membership in `U i`, for a pairwise disjoint
+family `U` and points `w j ∈ U (b j)`, keeps exactly the points `w j` with `b j = i`. -/
+theorem filter_mem_ofFn [DecidableEq ι] [∀ i, DecidablePred (· ∈ U i)]
+    (h : Pairwise (Function.onFun Disjoint U)) {b : Fin n → ι} {w : Fin n → α}
+    (hw : ∀ j, w j ∈ U (b j)) (i : ι) :
+    Multiset.filter (· ∈ U i) (ofFn w : Multiset α) = (Finset.univ.filter (b · = i)).val.map w := by
+  rw [coe_ofFn, ← Fin.univ_val_map, Multiset.filter_map, Finset.filter_val]
+  congr 1
+  refine Multiset.filter_congr fun j _ => ⟨fun hj => ?_, fun hj => hj ▸ hw j⟩
+  by_contra hne
+  exact Set.disjoint_left.1 (h hne) (hw j) hj
 
 end Sym
