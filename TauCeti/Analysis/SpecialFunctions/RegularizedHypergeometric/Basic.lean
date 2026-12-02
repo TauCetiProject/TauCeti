@@ -65,6 +65,8 @@ with no condition on the lower parameters.
   termwise differentiated series.
 * `Complex.hasDerivAt_regularizedHGFun_zero_singleton` — the derivative of `₀F₁(; b; z)` is
   `₀F₁(; b + 1; z)`, the `a = 0`, `b = {b}` case of Mathlib's `Complex.hasDerivAt_regularizedHGFun`.
+* `Complex.hasDerivAt_regularizedHGFun_zero_singleton_mul_sq` — the derivative of
+  `z ↦ ₀F₁(; b; A z²)` is `2 A z ₀F₁(; b + 1; A z²)`.
 * `Complex.regularizedHGFun_of_zero_mem` — when `0 ∈ a`, `regularizedHGFun a b` is constant and
   equals `(b.map Gamma).prod⁻¹`.
 * `Complex.hasSum_regularizedHGFun_of_card_eq_add_one`,
@@ -291,6 +293,14 @@ theorem regularizedHGFunCoeff_one_left (b : Multiset ℂ) (n : ℕ) :
     regularizedHGFunCoeff {1} b n = ((b.map (Gamma <| · + n)).prod)⁻¹ := by
   simpa [regularizedHGFunCoeff, ascPochhammer_eval_one] using
     div_mul_cancel_left₀ (Nat.cast_ne_zero.2 n.factorial_ne_zero) (b.map (Gamma <| · + n)).prod
+
+/-- The derivative of `z ↦ ₀F₁(; b; A z²)` is `2 A z ₀F₁(; b + 1; A z²)`, for all complex `b`
+and `A`. -/
+theorem hasDerivAt_regularizedHGFun_zero_singleton_mul_sq (b A z : ℂ) :
+    HasDerivAt (fun w : ℂ ↦ regularizedHGFun 0 {b} (A * w ^ 2))
+      (2 * A * z * regularizedHGFun 0 {b + 1} (A * z ^ 2)) z :=
+  ((hasDerivAt_regularizedHGFun_zero_singleton b (A * z ^ 2)).comp z
+    (((hasDerivAt_id z).pow 2).const_mul A)).congr_deriv (by simp only [id]; ring)
 
 /-- The coefficients of the Kummer function `𝐌(1, b, z) = ₁F₁(1; b; z) / Γ(b)` are
 `1 / Γ(b + n)`. -/
