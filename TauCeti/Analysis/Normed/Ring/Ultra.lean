@@ -98,6 +98,12 @@ In an ultrametric ring with multiplicative seminorm, if `‖x + y‖ ≤ 1` and 
   (`0 ≤ B ≤ 1`) or strictly within `ε` of `1` (`0 < ε ≤ 1`) satisfy the same bound.
 * `TauCeti.norm_add_add_mul_le`: the group law `a + b + a b` keeps the closed ball of radius
   `ε ≤ 1` about `0`.
+* `TauCeti.norm_zpow_sub_one_le_of_norm_eq_one` and `TauCeti.norm_one_sub_mul_eq`: integer powers
+  of a unit-norm element satisfy `‖a ^ k - 1‖ ≤ ‖a - 1‖`, and `‖1 - a * c‖ = ‖b - 1‖` whenever
+  `‖a‖ ≤ 1` and `‖a - b‖, ‖c - 1‖ < ‖b - 1‖` (adapted from
+  `New.Selmer.ellVal_sub_one_le_ellVal_zpow_sub_one` and `New.Selmer.ellVal_one_sub_mul_eq` in
+  `src/New/Congruences/Selmer/StickelbergerLine.lean` of https://github.com/lsernau/grh-lean,
+  commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 * `TauCeti.norm_inv_sub_one_eq`: inversion preserves distance less than one from `1`.
 * `TauCeti.norm_pow_sub_one_le_norm_sub_one`: a power of an element `x` of norm at most one is
   no farther from `1` than `x`.
@@ -503,6 +509,34 @@ theorem norm_pow_sub_one_le_norm_sub_one {R : Type*} [SeminormedRing R] [IsUltra
       _ ≤ max ‖x * (x ^ n - 1)‖ ‖x - 1‖ := IsUltrametricDist.norm_add_le_max _ _
       _ ≤ ‖x - 1‖ := max_le ((norm_mul_le _ _).trans
         ((mul_le_of_le_one_left (norm_nonneg _) hx).trans ih)) le_rfl
+
+/-- In an ultrametric normed division ring, `‖a‖ = 1` implies `‖a ^ k - 1‖ ≤ ‖a - 1‖` for every
+`k : ℤ`. -/
+theorem norm_zpow_sub_one_le_of_norm_eq_one {K : Type*} [NormedDivisionRing K]
+    [IsUltrametricDist K] {a : K} (ha : ‖a‖ = 1) (k : ℤ) :
+    ‖a ^ k - 1‖ ≤ ‖a - 1‖ := by
+  obtain ⟨n, rfl | rfl⟩ := k.eq_nat_or_neg
+  · simpa using norm_pow_sub_one_le_norm_sub_one ha.le n
+  · have han : ‖a ^ n‖ = 1 := by simp [ha]
+    have han0 : a ^ n ≠ 0 := norm_ne_zero_iff.1 (by simp [han])
+    have hinv : ‖(a ^ n)⁻¹ - 1‖ = ‖a ^ n - 1‖ := by
+      calc ‖(a ^ n)⁻¹ - 1‖ = ‖(a ^ n)⁻¹ * (1 - a ^ n)‖ := by
+            rw [mul_sub, mul_one, inv_mul_cancel₀ han0]
+        _ = ‖a ^ n - 1‖ := by simp [han, norm_sub_rev]
+    simpa [zpow_neg, zpow_natCast, hinv] using norm_pow_sub_one_le_norm_sub_one ha.le n
+
+/-- In an ultrametric seminormed ring, if `‖a‖ ≤ 1` and both `‖a - b‖` and `‖c - 1‖` are strictly
+smaller than `‖b - 1‖`, then `‖1 - a * c‖ = ‖b - 1‖`. -/
+theorem norm_one_sub_mul_eq {R : Type*} [SeminormedRing R] [IsUltrametricDist R] {a b c : R}
+    (ha : ‖a‖ ≤ 1) (hab : ‖a - b‖ < ‖b - 1‖) (hc : ‖c - 1‖ < ‖b - 1‖) :
+    ‖1 - a * c‖ = ‖b - 1‖ := by
+  have herr : ‖a * (c - 1) + (a - b)‖ < ‖b - 1‖ := by
+    refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt ?_ hab)
+    exact (norm_mul_le _ _).trans_lt ((mul_le_of_le_one_left (norm_nonneg _) ha).trans_lt hc)
+  have hsplit : a * c - 1 = (a * (c - 1) + (a - b)) + (b - 1) := by
+    rw [mul_sub, mul_one, add_assoc, sub_add_sub_cancel, sub_add_sub_cancel]
+  rw [norm_sub_rev, hsplit]
+  exact (IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm herr.ne).trans (max_eq_right herr.le)
 
 /-- In an ultrametric seminormed commutative ring, a finite product of elements within `B ≤ 1` of
 `1` is again within `B` of `1` (for `0 ≤ B`). -/
