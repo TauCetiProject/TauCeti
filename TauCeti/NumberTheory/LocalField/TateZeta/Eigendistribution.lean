@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.TateZeta.FunctionalEquation
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
+public import TauCeti.RepresentationTheory.Smooth.CompactSupport.Dirac
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport.Units
 import TauCeti.RepresentationTheory.Dual
 
@@ -60,9 +61,11 @@ nonarchimedean local field.
   sequence `0 → S′(ω)₀ → S′(ω) → C_c^∞(G₀ˣ)′(ω)`.
 * `TauCeti.TateZeta.evalₗ_zero_mem_eigendistributions_one`: `δ₀ ∈ S′(1)`;
   `TauCeti.TateZeta.evalₗ_zero_mem_eigendistributions_iff`: when `δ₀ ≠ 0`, `δ₀ ∈ S′(ω)` exactly
-  for `ω = 1`.
+  for `ω = 1`, and `TauCeti.TateZeta.evalₗ_zero_mem_eigendistributions_iff_of_totallyDisconnected`:
+  the same with no hypothesis when `G₀` is an l-space.
 * `TauCeti.TateZeta.eigendistributionsSupportedAtZero_one`: `S′(1)₀ = ℂ δ₀`;
-  `TauCeti.TateZeta.eigendistributionsSupportedAtZero_eq_bot`: `S′(ω)₀ = 0` for `ω ≠ 1`.
+  `TauCeti.TateZeta.eigendistributionsSupportedAtZero_eq_bot`: `S′(ω)₀ = 0` for `ω ≠ 1`, so
+  restriction to `G₀ˣ` is injective on `S′(ω)` (`TauCeti.TateZeta.ker_restrictUnits_of_ne_one`).
 * `TauCeti.TateZeta.localZetaFunctional_mem_eigendistributions`: `z(s, ω) ∈ S′(ω ω_s)`, where
   `ω_s = |·| ^ s`; `TauCeti.TateZeta.localZetaFunctional_ne_zero`: `z(s, ω) ≠ 0`.
 
@@ -123,6 +126,15 @@ theorem evalₗ_zero_mem_eigendistributions_iff (h : compactlySupported.evalₗ 
   have := mem_eigendistributions_iff.1 hω a f
   simp only [compactlySupported.evalₗ_apply, compactlySupportedRep_apply_coe, smul_zero] at this
   simpa using mul_right_cancel₀ hf (this.symm.trans (one_mul _).symm)
+
+/-- **`δ₀ ∈ S′(ω)` exactly for the trivial character**, when `G₀` is an l-space: there `δ₀` is
+surjective, hence nonzero. -/
+theorem evalₗ_zero_mem_eigendistributions_iff_of_totallyDisconnected [T2Space G₀]
+    [WeaklyLocallyCompactSpace G₀] [TotallyDisconnectedSpace G₀] {ω : G₀ˣ →* ℂˣ} :
+    compactlySupported.evalₗ ℂ ℂ (0 : G₀) ∈ eigendistributions ω ↔ ω = 1 := by
+  rw [eigendistributions, evalₗ_mem_charEigenspace_dual_compactlySupportedRep_iff
+    fun a => smul_zero a]
+  exact inv_eq_one (a := ω)
 
 variable [IsOpenUnits G₀] [T2Space G₀]
 
@@ -202,6 +214,12 @@ theorem eigendistributionsSupportedAtZero_eq_bot {ω : G₀ˣ →* ℂˣ} (hω :
   have := Submodule.smul_mem _ c⁻¹ hTω
   rw [smul_smul, inv_mul_cancel₀ hc, one_smul, evalₗ_zero_mem_eigendistributions_iff h0] at this
   exact absurd this hω
+
+/-- **Restriction to `G₀ˣ` is injective on `S′(ω)` for `ω ≠ 1`**, as `S′(ω)₀ = 0`. -/
+theorem ker_restrictUnits_of_ne_one {ω : G₀ˣ →* ℂˣ} (hω : ω ≠ 1) :
+    LinearMap.ker (restrictUnits ω) = ⊥ := by
+  rw [ker_restrictUnits, eigendistributionsSupportedAtZero_eq_bot hω, Submodule.comap_bot,
+    Submodule.ker_subtype]
 
 end Eigendistribution
 
