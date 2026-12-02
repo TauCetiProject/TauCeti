@@ -46,8 +46,8 @@ namespace TauCeti.GlobalNumberFields
 
 /-- The ideles of relative norm one over the maximal real subfield. For a CM field this is the
 subgroup of adelic points of its norm-one torus. -/
-noncomputable def cmNormOneIdeles (E : Type) [Field E] [NumberField E] :
-    Subgroup (IdeleGroup (𝓞 E) E) := (ideleNormMap (maximalRealSubfield E) E).toMonoidHom.ker
+noncomputable abbrev cmNormOneIdeles (E : Type) [Field E] [NumberField E] :
+    Subgroup (IdeleGroup (𝓞 E) E) := normOneIdeles (maximalRealSubfield E) E
 
 variable {E : Type} [Field E] [NumberField E]
 

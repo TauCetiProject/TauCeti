@@ -500,8 +500,8 @@ theorem adicOrd_toFiniteIdele_smul (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L)
     ⟨σ⁻¹ • w, hv ▸ inferInstance⟩
   have h := valued_ideleFiniteCoord_smul σ x ⟨w, inferInstance⟩ w' (by
     simp [w', ← asIdeal_smul, smul_inv_smul])
-  simpa only [FiniteAdeleRing.adicOrd_def, IdeleGroup.coe_toFiniteIdele, coe_ideleFiniteCoord] using
-    congrArg (fun a ↦ -WithZero.log a) h
+  rw [IdeleGroup.adicOrd_toFiniteIdele, IdeleGroup.adicOrd_toFiniteIdele]
+  exact congrArg (fun a ↦ -WithZero.log a) h
 
 open IsDedekindDomain.FiniteAdeleRing in
 /-- An idele with opposite orders at Galois-translated places is a quotient by a Galois
@@ -518,7 +518,7 @@ theorem exists_div_smul_div_mem_sIdeles_empty (σ : L ≃ₐ[K] L) (x : IdeleGro
       adicOrd_toFiniteIdele_smul, hy]
     have := hx w
     omega
-  simpa only [adicOrd_eq_zero_iff, IdeleGroup.coe_toFiniteIdele, coe_ideleFiniteCoord] using hz
+  exact (IdeleGroup.adicOrd_toFiniteIdele_eq_zero_iff _ w).mp hz
 
 /-- **The `S`-ideles are stable under the Galois action.** Since `S` is a set of places of `K`,
 the places of `L` not above `S` are permuted by `Aut(L/K)`. -/

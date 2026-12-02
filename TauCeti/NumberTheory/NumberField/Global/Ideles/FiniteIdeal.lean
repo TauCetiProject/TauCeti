@@ -51,6 +51,25 @@ open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum
   IsDedekindDomain.FiniteAdeleRing NumberField NumberField.InfinitePlace
 open scoped NumberField
 
+namespace NumberField.IdeleGroup
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R]
+variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+
+/-- The additive finite order is minus the logarithm of the coordinate valuation. -/
+theorem adicOrd_toFiniteIdele (x : IdeleGroup R K) (w : HeightOneSpectrum R) :
+    adicOrd (toFiniteIdele R K x) w =
+      -WithZero.log (Valued.v (w.ideleFiniteCoord x : w.adicCompletion K)) := by
+  rw [adicOrd_def, coe_toFiniteIdele, coe_ideleFiniteCoord]
+
+/-- The finite order is zero exactly when the coordinate has valuation one. -/
+theorem adicOrd_toFiniteIdele_eq_zero_iff (x : IdeleGroup R K) (w : HeightOneSpectrum R) :
+    adicOrd (toFiniteIdele R K x) w = 0 ↔
+      Valued.v (w.ideleFiniteCoord x : w.adicCompletion K) = 1 := by
+  rw [adicOrd_eq_zero_iff, coe_toFiniteIdele, coe_ideleFiniteCoord]
+
+end NumberField.IdeleGroup
+
 namespace TauCeti.GlobalNumberFields
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
@@ -62,8 +81,7 @@ unit at every finite place. -/
 theorem toFractionalIdeal_toFiniteIdele_eq_one_iff {x : IdeleGroup R K} :
     toFractionalIdeal (IdeleGroup.toFiniteIdele R K x) = 1 ↔
       ∀ v : HeightOneSpectrum R, Valued.v (v.ideleFiniteCoord x : v.adicCompletion K) = 1 := by
-  simp only [toFractionalIdeal_eq_one_iff, adicOrd_eq_zero_iff, IdeleGroup.coe_toFiniteIdele,
-    HeightOneSpectrum.coe_ideleFiniteCoord]
+  simp only [toFractionalIdeal_eq_one_iff, IdeleGroup.adicOrd_toFiniteIdele_eq_zero_iff]
 
 end TauCeti.GlobalNumberFields
 
@@ -104,11 +122,10 @@ theorem exists_adicOrd_toFiniteIdele_eq_max (x : IdeleGroup R K) :
   by_cases hw : w ∈ S
   · rw [ite_eq_left (hS.mem_toFinset.mpr hw)] at h
     rw [max_eq_left (le_of_lt hw)]
-    simpa only [adicOrd_def, coe_toFiniteIdele, coe_ideleFiniteCoord] using
-      congrArg (fun u : (w.adicCompletion K)ˣ ↦ -WithZero.log (Valued.v (u : w.adicCompletion K))) h
+    rw [adicOrd_toFiniteIdele, adicOrd_toFiniteIdele, h]
   · rw [ite_eq_right (fun h ↦ hw (hS.mem_toFinset.mp h))] at h
-    rw [max_eq_right (le_of_not_gt hw), adicOrd_eq_zero_iff, coe_toFiniteIdele,
-      ← coe_ideleFiniteCoord, h, Units.val_one, map_one]
+    rw [max_eq_right (le_of_not_gt hw), adicOrd_toFiniteIdele_eq_zero_iff,
+      h, Units.val_one, map_one]
 
 end NumberField.IdeleGroup
 

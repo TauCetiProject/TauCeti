@@ -36,7 +36,7 @@ variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Alge
 
 local notation "I" => IdeleGroup (𝓞 L) L
 local notation "U" => sIdeles L (∅ : Set (HeightOneSpectrum (𝓞 K)))
-local notation "N" => MonoidHom.ker (MonoidHom.ofClass (ideleNormMap K L) : I →* IdeleGroup (𝓞 K) K)
+local notation "N" => normOneIdeles K L
 local notation "P" => IdeleGroup.principalSubgroup (𝓞 L) L
 local notation "classOfIdele" =>
   MonoidHom.comp (toClassGroup (𝓞 L) L) (IdeleGroup.toFiniteIdele (𝓞 L) L)
@@ -131,7 +131,8 @@ theorem normOneClassGroupHom_surjective [Algebra.IsQuadraticExtension K L]
   apply QuotientGroup.eq.mpr
   apply mem_normOneClassSubgroup_of_mem_sIdeles
   rw [Subgroup.coe_mul, Subgroup.coe_inv, coe_normOneIdeleDivSmul_apply]
-  simpa only [div_eq_mul_inv, mul_comm] using hy
+  rw [mul_comm]
+  simpa only [div_eq_mul_inv] using hy
 
 /-- The unramified norm-one class group of a quadratic extension is finite. -/
 instance [Algebra.IsQuadraticExtension K L] : Finite (N ⧸ normOneClassSubgroup K L) := by
