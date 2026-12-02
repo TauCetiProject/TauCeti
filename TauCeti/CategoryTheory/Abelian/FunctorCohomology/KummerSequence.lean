@@ -32,7 +32,7 @@ to `G`. Its objectwise kernel is the rational Tate module functor
 ## Main results
 
 * `CategoryTheory.ratTateFunctor_hasFlatValues`: `ratTateFunctor G` always has flat values over `ℤ`.
-* `CategoryTheory.ratTateFunctor_apply_inv_nsmul`: for `χ ∈ (ratTateFunctor G).obj c` and `n ≠ 0`,
+* `CategoryTheory.ratTateFunctor_apply_inv_nsmul`: for `χ ∈ (ratTateFunctor G).obj c` and `n : ℕ`,
   `n • χ (n : ℚ)⁻¹ = 0`.
 * `CategoryTheory.ratTateShortComplex_shortExact_iff`: `ratTateShortComplex G` is short exact if
   and only if multiplication by every nonzero `n : ℕ` is surjective on every `G.obj c`.
@@ -123,13 +123,15 @@ instance ratTateFunctor_hasFlatValues (G : C ⥤ AddCommGrpCat.{w}) :
     let φ : (ℚ →+ G.obj c) →+ G.obj c := AddMonoidHom.eval 1
     exact inferInstanceAs (Module.Flat ℤ φ.ker)
 
-/-- Evaluating an element `χ` of `(ratTateFunctor G).obj c` at `1 / n` produces an `n`-torsion
-element of `G.obj c`. -/
+/-- Evaluating an element `χ` of `(ratTateFunctor G).obj c` at `(n : ℚ)⁻¹` produces an
+`n`-torsion element of `G.obj c`. -/
 theorem ratTateFunctor_apply_inv_nsmul (G : C ⥤ AddCommGrpCat.{w}) {c : C}
-    (χ : (ratTateFunctor G).obj c) {n : ℕ} (hn : n ≠ 0) :
+    (χ : (ratTateFunctor G).obj c) (n : ℕ) :
     n • χ.val (n : ℚ)⁻¹ = 0 := by
-  rw [← map_nsmul, nsmul_eq_mul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hn)]
-  exact AddMonoidHom.mem_ker.mp χ.property
+  by_cases hn : n = 0
+  · simp [hn]
+  · rw [← map_nsmul, nsmul_eq_mul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hn)]
+    exact AddMonoidHom.mem_ker.mp χ.property
 
 /-- The rational Tate short complex `0 → ratTateFunctor G → homRatFunctor G → G → 0` is short exact
 if and only if every value `G.obj c` is `ℕ`-divisible. -/
