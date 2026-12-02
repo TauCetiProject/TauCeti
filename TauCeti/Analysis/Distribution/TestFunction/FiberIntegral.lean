@@ -44,7 +44,9 @@ Since the defining identity determines `f_♯ φ`, fibre integration only depend
 `f_♯ ((g ∘ f) φ) = g f_♯ φ` for `g` smooth on `Ω'`
 (`TestFunction.fiberIntegralCLM_smulLeftCLMOfContDiffOn`), and it is multiplicative on products:
 the fibre integral of `φ ⊗ ψ` along `k₁ × k₂` is `k₁_♯ φ ⊗ k₂_♯ ψ`
-(`TestFunction.fiberIntegralCLM_prodMap_prodSMulCLM`).
+(`TestFunction.fiberIntegralCLM_prodMap_prodSMulCLM`). Along the projection `(x, y) ↦ x` of a
+product, with the product measure, it is the partial integral `x ↦ ∫ φ (x, y) dy`
+(`TestFunction.fiberIntegralCLM_fst_apply`).
 
 ## Construction
 
@@ -656,5 +658,35 @@ theorem TestFunction.fiberIntegralCLM_prodMap_prodSMulCLM
   congr 1
   funext y₂
   ring
+
+/-- **Fibre integrals along a projection.** Integrating a test function `φ` on `V ⊆ E × D` over the
+fibres of the projection `(x, y) ↦ x`, with the product measure `μ.prod ν` on `E × D` and `μ` on
+`E`, gives the partial integral `x ↦ ∫ φ (x, y) dν(y)`. -/
+@[simp]
+theorem TestFunction.fiberIntegralCLM_fst_apply (μ : Measure E) [μ.IsAddHaarMeasure]
+    (ν : Measure D) [ν.IsAddHaarMeasure] {hf : ContDiffOn ℝ ∞ (Prod.fst : E × D → E) V}
+    {hfΩ : MapsTo Prod.fst (V : Set (E × D)) (Ω : Set E)}
+    {hsurj : ∀ p ∈ V, Surjective (fderiv ℝ (Prod.fst : E × D → E) p)}
+    (φ : 𝓓(V, ℝ)) (x : E) :
+    fiberIntegralCLM (μ.prod ν) μ Prod.fst hf hfΩ hsurj φ x = ∫ y, φ (x, y) ∂ν := by
+  set h : E → ℝ := fun x ↦ ∫ y, φ (x, y) ∂ν
+  have hh : Continuous h :=
+    continuous_integral_of_hasCompactSupport_uncurry (f := fun x y ↦ φ (x, y)) φ.continuous
+      φ.hasCompactSupport
+  set ψ := fiberIntegralCLM (μ.prod ν) μ Prod.fst hf hfΩ hsurj φ
+  suffices hψ : (ψ : E → ℝ) = h from congrFun hψ x
+  refine (Continuous.ae_eq_iff_eq μ ψ.continuous hh).1 ?_
+  refine ae_eq_of_integral_contDiff_smul_eq ψ.continuous.locallyIntegrable hh.locallyIntegrable
+    fun g hg _ ↦ ?_
+  -- Both sides are the integral of `φ p * g p.1` over `E × D`, by Fubini's theorem.
+  have hint : Integrable (fun p : E × D ↦ φ p * g p.1) (μ.prod ν) :=
+    (φ.continuous.mul (hg.continuous.comp continuous_fst)).integrable_of_hasCompactSupport
+      φ.hasCompactSupport.mul_right
+  calc ∫ x, g x • ψ x ∂μ = ∫ p, φ p * g p.1 ∂(μ.prod ν) := by
+        simpa only [ψ, smul_eq_mul, mul_comm] using integral_fiberIntegralCLM_smul (μ.prod ν) μ
+          hf hfΩ hsurj φ hg.continuous.continuousOn
+    _ = ∫ x, ∫ y, φ (x, y) * g x ∂ν ∂μ := integral_prod _ hint
+    _ = ∫ x, g x • h x ∂μ := by
+        simp only [h, smul_eq_mul, mul_comm, integral_const_mul]
 
 end Prod

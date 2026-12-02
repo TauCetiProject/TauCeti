@@ -34,6 +34,14 @@ converges to its asymptotic orbit and the natural coordinates are those of the e
 `φ(z) = exp (2π ε z)` (`TauCeti.Floer.PSSPlane.cylindricalEndLift`), in which the end is a
 half-cylinder `ε s > a` and the datum is `H(t) dt` from `ε s = 2` on.
 
+* **The Floer operator in end coordinates.** On the part `ε s ≥ 2` of the end, where the Floer
+  data are structures `J_e(t)` and the perturbation of the plane, the Floer operator of the
+  cylindrical data `(J_e, 0, H(t) dt)` along `w ∘ φ` is `a F(w) - b J_e F(w)` at `φ(s, t)`
+  (`TauCeti.SymplecticForm.floerOperator_comp_realChart_cylindricalEndLift`), so solutions of the
+  Floer equation on the plane solve the end equation, and inverting `a - b J_e`, the Jacobian
+  `det (dφ)` times `‖F(w)‖²` is at most `((1 + ‖J_e‖) ‖F'‖)²` for the Floer operator `F'` read in
+  end coordinates
+  (`TauCeti.SymplecticForm.det_mul_norm_floerOperator_sq_le_comp_realChart_cylindricalEndLift`).
 * **The operator in end coordinates.** On the part `ε s ≥ 2` of the end, the linearized operator
   along `u ∘ φ` in the direction `ξ ∘ φ`, for the cylindrical datum `K_s = 0`, `K_t = H(t)` and the
   structures `J(φ(·), ·)`, is `a D_u ξ - b J D_u ξ` at `φ(s, t)`, where `a + i b` is the complex
@@ -65,10 +73,12 @@ half-cylinder `ε s > a` and the datum is `H(t) dt` from `ε s = 2` on.
 * **The formal adjoint.** A covector field `η` is read in end coordinates as the `(0, 1)`-form
   `η' = η (φ ·) ∘ (a + b J)` (`TauCeti.Floer.covectorPullback`); for a `C¹` field with compact
   support in the end, `η'` has integrable `W^{1,2}` energy density over the cylinder
-  (`TauCeti.Floer.PSSPlane.integrableOn_sobolevDensity_covectorPullback`). On the part `ε s ≥ 2`
-  of the end, the formal adjoint of the cylindrical end data on `η'` is `det (dφ)` times `D_u^* η`
-  (`TauCeti.SymplecticForm.floerLinearizationAdjoint_covectorPullback_of_chart`). On the
-  positive plane, whose end lies at `s → ∞` in end coordinates, the estimate of the adjoint of a
+  (`TauCeti.Floer.PSSPlane.integrableOn_sobolevDensity_covectorPullback`), and for any `C¹` field
+  with compact support it has integrable density beyond every height of the end of the positive
+  plane (`TauCeti.Floer.PSSPlane.integrableOn_sobolevDensity_covectorPullback_positive`). On the
+  part `ε s ≥ 2` of the end, the formal adjoint of the cylindrical end data on `η'` is `det (dφ)`
+  times `D_u^* η` (`TauCeti.SymplecticForm.floerLinearizationAdjoint_covectorPullback_of_chart`). On
+  the positive plane, whose end lies at `s → ∞` in end coordinates, the estimate of the adjoint of a
   half-cylinder at a nondegenerate orbit then bounds the `W^{1,2}` energy of `η'` by
   `∫ ‖w‖² ‖D_u^* η‖²` over the plane, by
   `exists_forall_setIntegral_covectorPullback_le_mul_integral_floerLinearizationAdjoint_positive`.
@@ -225,6 +235,112 @@ theorem norm_floerLinearization_comp_realChart_cylindricalEndLift_sq_le (ω : Sy
     u ξ (realChart p.cylindricalEndLift ζ)
   have h := ContinuousLinearMap.norm_smul_add_smul_apply_sq_le _ hB a (-b) D
   rwa [neg_sq, neg_smul, ← sub_eq_add_neg, mul_assoc] at h
+
+/-- **The Floer operator of a PSS plane on its end.** Let `ζ = (s, t)` with `ε s ≥ 2`, where `φ`
+is the end lift of the PSS plane `p` and `ε = p.endSign`, and let the Floer data `(J, K_s, K_t)` at
+`φ(ζ)` be the structures `J_e(t)` and the components of the perturbation of `p` for a jointly `C²`
+Hamiltonian `H` of period one. Read in the end coordinates, the Floer operator of the cylindrical
+data `(J_e, 0, H(t) dt)` along `w ∘ φ` at `ζ` is `a F(w) - b J_e F(w)`, where `F(w)` is the Floer
+operator in the coordinate of `ℂ` at `φ(ζ)` and `(a, b) = dφ (1, 0)`. -/
+theorem floerOperator_comp_realChart_cylindricalEndLift (ω : SymplecticForm V) {p : PSSPlane}
+    {H : ℝ → V → ℝ} (hH : Periodic H 1) (hHs : ContDiff ℝ 2 (uncurry H))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V} {ζ : ℝ × ℝ} (hζ : 2 ≤ p.endSign * ζ.1)
+    (hJ : J (realChart p.cylindricalEndLift ζ) = Je ζ.2)
+    (hKs : Ks (realChart p.cylindricalEndLift ζ) = fun y ↦ p.perturbation H
+      (Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)) y 1)
+    (hKt : Kt (realChart p.cylindricalEndLift ζ) = fun y ↦ p.perturbation H
+      (Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)) y Complex.I)
+    (hw : DifferentiableAt ℝ w (realChart p.cylindricalEndLift ζ)) :
+    ω.floerOperator (fun q y ↦ (Je q.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun q ↦ H q.2) (w ∘ realChart p.cylindricalEndLift) ζ =
+      (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).1 •
+          ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w
+            (realChart p.cylindricalEndLift ζ) -
+        (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).2 •
+          Je ζ.2 (w (realChart p.cylindricalEndLift ζ))
+            (ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w
+              (realChart p.cylindricalEndLift ζ)) := by
+  -- The pullback at `ζ` sees `Ks` and `Kt` only at `φ ζ`, where they are the components of the
+  -- perturbation of the plane.
+  have hpb (e : ℝ × ℝ) : perturbationPullback (realChart p.cylindricalEndLift) Ks Kt e ζ =
+      perturbationPullback (realChart p.cylindricalEndLift)
+        (fun z y ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) y Complex.I) e ζ := by
+    funext y
+    simp only [perturbationPullback_apply, hKs, hKt]
+  have h := ω.floerOperator_comp_of_chart hHs
+    ((contDiff_realChart p.contDiff_cylindricalEndLift (n := 1)).differentiable one_ne_zero ζ)
+    (isComplexLinearMap_fderiv_realChart (p.hasDerivAt_cylindricalEndLift _))
+    (TauCeti.Complex.fderiv_realChart_ne_zero (p.hasDerivAt_cylindricalEndLift _)
+      (mul_ne_zero (by simp [Real.pi_ne_zero, p.endSign_ne_zero])
+        (p.cylindricalEndLift_ne_zero _)))
+    hJ (by rw [hpb, perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal]; rfl)
+    (by
+      rw [hpb, perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag p hH]
+      funext y
+      simp [Real.smoothTransition.one_of_one_le (show 1 ≤ p.endSign * ζ.1 - 1 by linarith)])
+    hw
+  rwa [hJ] at h
+
+/-- **Solutions of the Floer equation of a PSS plane solve the end equation.** Under the
+hypotheses of `floerOperator_comp_realChart_cylindricalEndLift`, if the Floer operator of `w`
+vanishes at `φ(ζ)`, then so does the Floer operator of the cylindrical data along `w ∘ φ` at
+`ζ`. -/
+theorem floerOperator_comp_realChart_cylindricalEndLift_eq_zero (ω : SymplecticForm V)
+    {p : PSSPlane} {H : ℝ → V → ℝ} (hH : Periodic H 1) (hHs : ContDiff ℝ 2 (uncurry H))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V} {ζ : ℝ × ℝ} (hζ : 2 ≤ p.endSign * ζ.1)
+    (hJ : J (realChart p.cylindricalEndLift ζ) = Je ζ.2)
+    (hKs : Ks (realChart p.cylindricalEndLift ζ) = fun y ↦ p.perturbation H
+      (Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)) y 1)
+    (hKt : Kt (realChart p.cylindricalEndLift ζ) = fun y ↦ p.perturbation H
+      (Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)) y Complex.I)
+    (hw : DifferentiableAt ℝ w (realChart p.cylindricalEndLift ζ))
+    (hF : ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w
+      (realChart p.cylindricalEndLift ζ) = 0) :
+    ω.floerOperator (fun q y ↦ (Je q.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+      (fun q ↦ H q.2) (w ∘ realChart p.cylindricalEndLift) ζ = 0 := by
+  rw [ω.floerOperator_comp_realChart_cylindricalEndLift hH hHs hζ hJ hKs hKt hw, hF, smul_zero,
+    map_zero, smul_zero, sub_zero]
+
+/-- **Inverting the end law of the Floer operator of a PSS plane.** Under the hypotheses of
+`floerOperator_comp_realChart_cylindricalEndLift`, the Jacobian of the end lift `φ` at `ζ` times
+`‖F(w)‖²` at `φ(ζ)` is at most `((1 + ‖J_e‖) ‖F'‖)²` for the Floer operator `F'` of the cylindrical
+data along `w ∘ φ` at `ζ`: the Jacobian is `a² + b²` for `(a, b) = dφ (1, 0)`, and
+`F' = a F(w) - b J_e F(w)` is inverted by
+`TauCeti.AlmostComplexStructure.mul_norm_le_mul_norm_smul_sub_smul`. -/
+theorem det_mul_norm_floerOperator_sq_le_comp_realChart_cylindricalEndLift (ω : SymplecticForm V)
+    {p : PSSPlane} {H : ℝ → V → ℝ} (hH : Periodic H 1) (hHs : ContDiff ℝ 2 (uncurry H))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V} {ζ : ℝ × ℝ} (hζ : 2 ≤ p.endSign * ζ.1)
+    (hJ : J (realChart p.cylindricalEndLift ζ) = Je ζ.2)
+    (hKs : Ks (realChart p.cylindricalEndLift ζ) = fun y ↦ p.perturbation H
+      (Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)) y 1)
+    (hKt : Kt (realChart p.cylindricalEndLift ζ) = fun y ↦ p.perturbation H
+      (Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)) y Complex.I)
+    (hw : DifferentiableAt ℝ w (realChart p.cylindricalEndLift ζ)) :
+    (fderiv ℝ (realChart p.cylindricalEndLift) ζ).det *
+        ‖ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w
+          (realChart p.cylindricalEndLift ζ)‖ ^ 2 ≤
+      ((1 + ‖LinearMap.toContinuousLinearMap
+          (Je ζ.2 (w (realChart p.cylindricalEndLift ζ))).toLinearMap‖) *
+        ‖ω.floerOperator (fun q y ↦ (Je q.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          (fun q ↦ H q.2) (w ∘ realChart p.cylindricalEndLift) ζ‖) ^ 2 := by
+  have hD := p.det_fderiv_realChart_cylindricalEndLift_pos ζ
+  have hab := TauCeti.Complex.sq_add_sq_fderiv_realChart (w := ζ)
+    (p.hasDerivAt_cylindricalEndLift _)
+  rw [← stdComplexLineReal_eq, ← Real.sq_sqrt hD.le] at hab
+  have h := AlmostComplexStructure.mul_norm_le_mul_norm_smul_sub_smul
+    (Je ζ.2 (w (realChart p.cylindricalEndLift ζ))) hab (Real.sqrt_pos.2 hD)
+    (ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w
+      (realChart p.cylindricalEndLift ζ))
+  rw [← ω.floerOperator_comp_realChart_cylindricalEndLift hH hHs hζ hJ hKs hKt hw] at h
+  calc _ = (√(fderiv ℝ (realChart p.cylindricalEndLift) ζ).det *
+        ‖ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w
+          (realChart p.cylindricalEndLift ζ)‖) ^ 2 := by
+        rw [mul_pow, Real.sq_sqrt hD.le]
+    _ ≤ _ := pow_le_pow_left₀ (by positivity) h 2
 
 /-- The linearized operator of a PSS plane applied to a `C¹` section `ξ` with compact support in a
 set `Ω`, along a map `u` which is `C¹` on `Ω` with `J` also `C¹` along `u` there, is continuous
@@ -853,5 +969,21 @@ theorem integrableOn_sobolevDensity_covectorPullback (p : PSSPlane)
     have h' : η (φ ζ') = 0 := by simpa only [Function.comp_apply, Pi.zero_apply] using h
     exact covectorPullback_eq_zero_of_apply_eq_zero φ J u h'
   rw [sobolevDensity_congr_of_eventuallyEq h0, sobolevDensity_zero]
+
+/-- If `J` is `C¹` along `u` and `u` is `C¹`, a `C¹` covector field `η` with compact support, read
+in the end lift of the positive plane as the pulled-back form, has integrable `W^{1,2}` energy
+density on every half-cylinder `s > R`, `0 ≤ t ≤ 1`: far out on the end it vanishes. -/
+theorem integrableOn_sobolevDensity_covectorPullback_positive {J : ℝ × ℝ → V → V →L[ℝ] V}
+    {u : ℝ × ℝ → V} (hJ : ∀ z, ContDiffAt ℝ 1 (uncurry J) (z, u z)) (hu : ContDiff ℝ 1 u)
+    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η) (R : ℝ) :
+    IntegrableOn (sobolevDensity (covectorPullback (realChart positive.cylindricalEndLift) J u η))
+      (Ioi R ×ˢ Icc (0 : ℝ) 1) := by
+  obtain ⟨N, hN⟩ := positive.exists_eventuallyEq_zero_comp_realChart_cylindricalEndLift hηc
+  exact integrableOn_sobolevDensity_of_eventuallyEq_zero
+    (continuous_sobolevDensity (contDiff_covectorPullback (n := 1)
+      (contDiff_realChart positive.contDiff_cylindricalEndLift) (fun z _ ↦ hJ z)
+      (fun z _ ↦ hu.contDiffAt) hη (subset_univ _)))
+    (N := N) (fun ζ hζ ↦ (hN ζ (by rwa [endSign_positive, one_mul])).mono fun _ h ↦
+      covectorPullback_eq_zero_of_apply_eq_zero _ _ _ h) R
 
 end TauCeti.Floer.PSSPlane

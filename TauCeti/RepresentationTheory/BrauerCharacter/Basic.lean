@@ -47,6 +47,8 @@ follows from the tensor product of eigenbases.
 
 * `TauCeti.sum_map_rootsOfUnityLift_nthRoots_one`: the lifts of the `d`-th roots of unity of `k`
   sum to `1` if `d = 1` and to `0` otherwise, for `d ∣ m`.
+* `TauCeti.sum_map_rootsOfUnityLift_roots_charpoly_eq_zero_of_conj_smul`: a finite-order operator
+  conjugate to `ζ • f` for an `m`-th root of unity `ζ ≠ 1` has lifted characteristic-root sum `0`.
 * `Representation.brauerCharacter_one`: the value at `1` is the dimension.
 * `Representation.Equiv.brauerCharacter_eq`, `Representation.brauerCharacter_conj`: invariance
   under isomorphism and conjugation.
@@ -167,6 +169,40 @@ theorem sum_map_rootsOfUnityLift_nthRoots_one [HasEnoughRootsOfUnity k m] {d : �
     simp
   · exact hη.geom_sum_eq_zero (lt_of_le_of_ne (NeZero.one_le) (Ne.symm h1))
 
+/-- **A finite-order operator conjugate to a nontrivial root-of-unity multiple of itself has
+lifted characteristic-root sum `0`.** If `f ^ m = 1` and some linear equivalence `e` conjugates
+`f` to `ζ • f` with `ζ` an `m`-th root of unity other than `1`, then the lifts along `τ` of the
+characteristic roots of `f` sum to `0`. -/
+theorem sum_map_rootsOfUnityLift_roots_charpoly_eq_zero_of_conj_smul {V : Type*}
+    [AddCommGroup V] [Module k V] [FiniteDimensional k V] [HasEnoughRootsOfUnity k m]
+    (f : Module.End k V) (hpow : f ^ m = 1) (ζ : rootsOfUnity m k) (hζ : ζ ≠ 1) (e : V ≃ₗ[k] V)
+    (he : e.conj f = (((ζ : kˣ) : k) • f)) :
+    (f.charpoly.roots.map (rootsOfUnityLift τ)).sum = 0 := by
+  classical
+  obtain ⟨z, hz⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot k m
+  obtain ⟨b, d, hb, hd⟩ := Module.End.exists_basis_apply_eq_smul_of_pow_eq_one hz hpow
+  let c : k := ((ζ : kˣ) : k)
+  have hc : c ^ m = 1 := by
+    dsimp only [c]
+    rw [← Units.val_pow_eq_pow_val, (mem_rootsOfUnity m _).mp ζ.property, Units.val_one]
+  have hchar : (c • f).charpoly = f.charpoly := by
+    rw [← he, LinearEquiv.charpoly_conj]
+  have hbd (i : Fin (finrank k V)) : (c • f) (b i) = (c * d i) • b i := by
+    rw [LinearMap.smul_apply, hb, smul_smul]
+  have hsum' := LinearMap.sum_map_roots_charpoly_of_apply_eq_smul b hbd (rootsOfUnityLift τ)
+  simp only [hchar, LinearMap.sum_map_roots_charpoly_of_apply_eq_smul b hb,
+    rootsOfUnityLift_mul τ hc (hd _), ← Finset.mul_sum] at hsum'
+  have hlift : rootsOfUnityLift τ c ≠ 1 := by
+    dsimp only [c]
+    rw [rootsOfUnityLift_coe]
+    exact fun h ↦ hζ (τ.injective (Subtype.ext (Units.ext (by simpa using h))))
+  -- By `hsum'`, scaling by the lift of `c` fixes the root sum, so `1 - lift c` annihilates it;
+  -- since `hlift` makes that factor nonzero, the root sum vanishes.
+  have hprod : (1 - rootsOfUnityLift τ c) * ∑ i, rootsOfUnityLift τ (d i) = 0 := by
+    rw [sub_mul, one_mul, ← hsum', sub_self]
+  rw [LinearMap.sum_map_roots_charpoly_of_apply_eq_smul b hb]
+  exact (mul_eq_zero.mp hprod).resolve_left (sub_ne_zero.mpr hlift.symm)
+
 end TauCeti
 
 namespace Representation
@@ -266,8 +302,7 @@ theorem brauerCharacter_eq_sum_of_apply_eq_smul {ι : Type*} [Fintype ι] {g : G
     (hg : p.Coprime (orderOf g)) (b : Basis ι k V) {d : ι → k}
     (hb : ∀ i, ρ g (b i) = d i • b i) :
     ρ.brauerCharacter p τ g = ∑ i, rootsOfUnityLift τ (d i) := by
-  rw [brauerCharacter_of_coprime p τ ρ hg, LinearMap.roots_charpoly_of_apply_eq_smul b hb,
-    Multiset.map_map, Function.comp_def, Finset.sum_map_val]
+  rw [brauerCharacter_of_coprime p τ ρ hg, LinearMap.sum_map_roots_charpoly_of_apply_eq_smul b hb]
 
 variable {ρ} in
 /-- If the order of `g` divides `m` and `k` contains a primitive `m`-th root of unity, then `ρ g`
