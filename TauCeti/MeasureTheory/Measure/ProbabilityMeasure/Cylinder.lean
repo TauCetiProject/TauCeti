@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Portmanteau
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Basic
 
 /-!
 # The weak topology on a closed set of configurations
@@ -97,11 +98,8 @@ variable [Countable I] [Countable S]
 continuous function of the probability measure `μ` on `X`. -/
 theorem continuous_measure_preimage_cylinder (s : Finset I) (t : Set (s → S)) :
     Continuous fun μ : ProbabilityMeasure X =>
-      (μ : Measure X) ((↑) ⁻¹' cylinder (α := fun _ : I => S) s t) := by
-  simp_rw [← ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure]
-  exact ENNReal.continuous_coe.comp <| continuous_iff_continuousAt.2 fun _ =>
-    ProbabilityMeasure.tendsto_measure_of_isClopen_of_tendsto tendsto_id
-      (isClopen_preimage_cylinder s t)
+      (μ : Measure X) ((↑) ⁻¹' cylinder (α := fun _ : I => S) s t) :=
+  ProbabilityMeasure.continuous_measure_of_isClopen (isClopen_preimage_cylinder s t)
 
 /-- **Weak convergence from cylinder sets.** If the masses of the traces of all cylinder sets
 `{x : x = η on s}` converge, then the probability measures converge weakly. -/
