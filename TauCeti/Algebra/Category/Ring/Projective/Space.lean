@@ -11,8 +11,9 @@ public import Mathlib.CategoryTheory.Subfunctor.Basic
 public import Mathlib.Data.SubtypeNeLift
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.LocalRing.Basic
+public import TauCeti.LinearAlgebra.Unimodular
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
-import TauCeti.LinearAlgebra.Unimodular
+import TauCeti.Data.SubtypeNeLift
 
 /-!
 # The functor of unimodular rows modulo units and its standard affine charts
@@ -52,13 +53,6 @@ universe u v
 
 namespace TauCeti
 
-/-- Applying a ring homomorphism preserves unimodularity of a family of elements. -/
-theorem projSpace.span_range_comp_eq_top {ι : Type v} {R S : Type*}
-    [Semiring R] [Semiring S] (f : R →+* S) {v : ι → R}
-    (hv : Ideal.span (Set.range v) = ⊤) :
-    Ideal.span (Set.range (f ∘ v)) = ⊤ := by
-  rw [Set.range_comp, ← Ideal.map_span, hv, Ideal.map_top]
-
 /-- The functor `CommRingCat.{u} ⥤ Type (max u v)` of unimodular rows indexed by `ι` modulo units,
 sending `A` to vectors `v : ι → A` with `Ideal.span (Set.range v) = ⊤` modulo `Aˣ`. For finite `ι`,
 this gives exactly the projective-space points whose quotient line bundle is trivial, which
@@ -67,7 +61,7 @@ def projSpace (ι : Type v) : CommRingCat.{u} ⥤ Type (max u v) where
   obj A := Quotient <| (MulAction.orbitRel Aˣ (ι → A)).comap
     (Subtype.val : {v : ι → A // Ideal.span (Set.range v) = ⊤} → ι → A)
   map {A B} f := TypeCat.ofHom <| Quotient.map
-    (fun v ↦ ⟨f.hom ∘ v.val, projSpace.span_range_comp_eq_top f.hom v.property⟩)
+    (fun v ↦ ⟨f.hom ∘ v.val, Ideal.span_range_comp_eq_top f.hom v.property⟩)
     fun v w ⟨u, hu⟩ ↦ ⟨Units.map f.hom.toMonoidHom u, funext fun i ↦ by
       simpa [Units.smul_def] using congrArg (fun g : ι → A ↦ f.hom (g i)) hu⟩
   map_id _ := by ext p; induction p using Quotient.inductionOn with | h _ => rfl
@@ -111,7 +105,7 @@ theorem liftOn_mk {A : CommRingCat.{u}} {β : Sort*}
 @[simp]
 theorem map_mk {A B : CommRingCat.{u}} (f : A ⟶ B) (v : ι → A) (hv : Ideal.span (Set.range v) = ⊤) :
     (projSpace ι).map f (mk v hv) =
-      mk (f.hom ∘ v) (span_range_comp_eq_top f.hom hv) := by rfl
+      mk (f.hom ∘ v) (Ideal.span_range_comp_eq_top f.hom hv) := by rfl
 
 /-- Two unimodular vectors define the same point iff one is a unit multiple of the other. -/
 theorem mk_eq_mk_iff_exists_units {A : CommRingCat.{u}} {v w : ι → A}
@@ -188,37 +182,18 @@ theorem exists_mem_stdChart_of_isLocalRing {A : CommRingCat.{u}} [IsLocalRing A]
         h ⟨i, mk_mem_stdChart_iff.mpr hi⟩
   exact (IsLocalRing.maximalIdeal.isMaximal A).ne_top (eq_top_mono hle hv)
 
-/-- Extending a family by `1` at `i` produces a unimodular family. -/
-theorem span_range_subtypeNeLift_one [DecidableEq ι] {R : Type*} [Semiring R] (i : ι)
-    (x : {j : ι // j ≠ i} → R) :
-    Ideal.span (Set.range (Function.subtypeNeLift i x (1 : R))) = ⊤ :=
-  Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span ⟨i, by simp⟩) isUnit_one
-
-private theorem comp_subtypeNeLift [DecidableEq ι] {α β : Type*} (f : α → β) (i : ι)
-    (x : {j : ι // j ≠ i} → α) (a : α) :
-    f ∘ Function.subtypeNeLift i x a = Function.subtypeNeLift i (f ∘ x) (f a) := by
-  ext j
-  by_cases h : j = i
-  · subst h; simp
-  · simp [Function.subtypeNeLift_of_neq _ _ _ _ h]
-
-private theorem smul_subtypeNeLift [DecidableEq ι] {M α : Type*} [SMul M α] (c : M) (i : ι)
-    (x : {j : ι // j ≠ i} → α) (a : α) :
-    c • Function.subtypeNeLift i x a = Function.subtypeNeLift i (c • x) (c • a) :=
-  comp_subtypeNeLift (c • ·) i x a
-
 /-- The point of `projSpace ι` with coordinate `1` at `i` and `x j` at `j ≠ i`. -/
 noncomputable def affinePoint {A : CommRingCat.{u}} (i : ι)
     (x : {j : ι // j ≠ i} → A) : (projSpace ι).obj A :=
   letI := Classical.decEq ι
-  mk (Function.subtypeNeLift i x (1 : A)) (span_range_subtypeNeLift_one i x)
+  mk (Function.subtypeNeLift i x (1 : A)) (Ideal.span_range_subtypeNeLift_one i x)
 
 /-- Characterizing equation for `affinePoint i x` as the `mk` representative extending `x` by `1`
 at `i`. -/
 theorem affinePoint_eq_mk [DecidableEq ι] {A : CommRingCat.{u}} (i : ι)
     (x : {j : ι // j ≠ i} → A) :
     affinePoint i x =
-      mk (Function.subtypeNeLift i x (1 : A)) (span_range_subtypeNeLift_one i x) := by
+      mk (Function.subtypeNeLift i x (1 : A)) (Ideal.span_range_subtypeNeLift_one i x) := by
   unfold affinePoint
   congr
   exact Subsingleton.elim _ _
@@ -230,7 +205,7 @@ theorem map_affinePoint {A B : CommRingCat.{u}} (f : A ⟶ B) (i : ι)
     (projSpace ι).map f (affinePoint i x) = affinePoint i (f.hom ∘ x) := by
   classical
   rw [affinePoint_eq_mk, affinePoint_eq_mk, map_mk]
-  simp only [comp_subtypeNeLift, map_one]
+  simp only [Function.comp_subtypeNeLift, map_one]
 
 /-- Every affine point `affinePoint i x` lies in the `i`-th standard chart `stdChart i`. -/
 @[simp]
@@ -260,7 +235,7 @@ theorem mem_stdChart_iff_exists_affinePoint {A : CommRingCat.{u}} (i : ι)
   refine ⟨fun j ↦ (hvi.unit⁻¹ : Aˣ).val * v j.val, ?_⟩
   rw [affinePoint_eq_mk, mk_eq_mk_iff_exists_units]
   refine ⟨hvi.unit, ?_⟩
-  rw [smul_subtypeNeLift]
+  rw [Function.smul_subtypeNeLift]
   have hx : hvi.unit • (fun j : {j : ι // j ≠ i} ↦ (hvi.unit⁻¹ : Aˣ).val * v j.val) =
       fun j : {j : ι // j ≠ i} ↦ v j.val := by
     ext j; simp [Units.smul_def, ← mul_assoc]
