@@ -21,7 +21,9 @@ even index `0, 2, …, 2n` and none of odd index
 contractible `1`-periodic orbits of the autonomous Hamiltonian `ε f` are the constant orbits at
 these `n + 1` critical points, and the orbit at a critical point of index `j`, capped by the
 constant disc, has grading `j - n`
-(`TauCeti.Floer.CappedOrbit.exists_pos_forall_encard_grading_const_eq_criticalCount`). So `ε f` has
+(`TauCeti.Floer.CappedOrbit.exists_pos_forall_grading_const_eq_manifoldMorseIndex_sub`). Counting
+these orbits by grading
+(`TauCeti.Floer.CappedOrbit.exists_pos_forall_encard_grading_const_eq_criticalCount`), `ε f` has
 exactly one constant capped orbit in each of the gradings `-n, -n + 2, …, n`, and none in the
 other gradings (`TauCeti.Floer.exists_pos_forall_encard_grading_const_momentFunction`).
 
@@ -89,8 +91,7 @@ theorem exists_pos_forall_encard_grading_const_momentFunction (hw : Injective w)
     isSymplectic_fubiniStudyForm hc (isMorse_momentFunction hw)
   refine ⟨ε₀, hε₀, fun ε hε hεle X hX Ham hXH hHam hHamε j ↦ ?_⟩
   have hn : finrank ℝ (Fin n → ℂ) / 2 = n := by
-    rw [finrank_pi_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      Complex.finrank_real_complex, smul_eq_mul, Nat.mul_div_cancel _ two_pos]
+    simp [finrank_pi_fintype, Complex.finrank_real_complex]
   have hj := h ε hε hεle hX hXH hHam hHamε j
   rw [hn, criticalCount_momentFunction_eq_ite hw] at hj
   exact hj

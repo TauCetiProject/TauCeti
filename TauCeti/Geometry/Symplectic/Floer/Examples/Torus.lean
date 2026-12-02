@@ -19,8 +19,10 @@ Morse index `j` (`TauCeti.criticalCount_torusCos`). For small `ε > 0` the contr
 `1`-periodic orbits of the autonomous Hamiltonian `ε f` are the constant orbits at the critical
 points of `f`, and the orbit at a critical point of index `j`, capped by the constant disc, has
 grading `j - m`
-(`TauCeti.Floer.CappedOrbit.exists_pos_forall_encard_grading_const_eq_criticalCount`). So `ε f`
-has exactly `(2 m choose j)` constant capped orbits of grading `j - m`
+(`TauCeti.Floer.CappedOrbit.exists_pos_forall_grading_const_eq_manifoldMorseIndex_sub`). Counting
+these orbits by grading
+(`TauCeti.Floer.CappedOrbit.exists_pos_forall_encard_grading_const_eq_criticalCount`), `ε f` has
+exactly `(2 m choose j)` constant capped orbits of grading `j - m`
 (`TauCeti.Floer.exists_pos_forall_encard_grading_const_torusCos`), the Betti number `b_j(T)`: the
 generators of grading `k` of the Floer complex of `ε f` are as many as the rank of `H_(k + m)(T)`,
 the rank that the isomorphism `FH_k(ε f) ≅ H_(k + m)(T)` gives to its homology.
@@ -88,8 +90,8 @@ theorem exists_pos_forall_encard_grading_const_torusCos :
     (isSymplectic_torusSymplecticForm p) hc (isMorse_torusCos p)
   refine ⟨ε₀, hε₀, fun ε hε hεle X hX Ham hXH hHam hHamε j ↦ ?_⟩
   have hn : finrank ℝ (ι ⊕ ι → ℝ) / 2 = Fintype.card ι := by
-    rw [finrank_fintype_fun_eq_card, Fintype.card_sum, ← two_mul,
-      Nat.mul_div_cancel_left _ two_pos]
+    simp
+    omega
   have hj := h ε hε hεle hX hXH hHam hHamε j
   rw [hn, criticalCount_torusCos] at hj
   exact hj

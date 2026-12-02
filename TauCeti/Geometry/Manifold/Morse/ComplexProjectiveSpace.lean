@@ -148,36 +148,16 @@ projectivization: the homeomorphism between the two models matches their critica
 preserves the Morse index. -/
 theorem criticalCount_momentFunction (w : Fin (n + 1) → ℝ) (j : ℕ) :
     criticalCount 𝓘(ℝ, Fin n → ℂ) (momentFunction w) j =
-      criticalCount 𝓘(ℝ, Fin n → ℂ) (projectiveMomentFunction ℂ w) j := by
-  have hset : {x ∈ criticalPoints 𝓘(ℝ, Fin n → ℂ) (momentFunction w) |
-      manifoldMorseIndex 𝓘(ℝ, Fin n → ℂ) (momentFunction w) x = j} =
-      homeomorphProjectivization n ⁻¹' {y ∈ criticalPoints 𝓘(ℝ, Fin n → ℂ)
-        (projectiveMomentFunction ℂ w) |
-          manifoldMorseIndex 𝓘(ℝ, Fin n → ℂ) (projectiveMomentFunction ℂ w) y = j} := by
-    ext x
-    refine ⟨fun ⟨hx, hj⟩ ↦ ⟨?_, ?_⟩, fun ⟨hx, hj⟩ ↦ ⟨?_, ?_⟩⟩
-    · rwa [criticalPoints_momentFunction_eq_preimage] at hx
-    · rwa [← manifoldMorseIndex_momentFunction hx]
-    · rwa [criticalPoints_momentFunction_eq_preimage]
-    · rwa [manifoldMorseIndex_momentFunction (by rwa [criticalPoints_momentFunction_eq_preimage])]
-  rw [criticalCount_def, criticalCount_def, hset,
-    encard_preimage_of_bijective (homeomorphProjectivization n).bijective]
+      criticalCount 𝓘(ℝ, Fin n → ℂ) (projectiveMomentFunction ℂ w) j :=
+  (isLocalDiffeomorph_homeomorphProjectivization n ∞).criticalCount_comp
+    (homeomorphProjectivization n).bijective (by simp) (contMDiff_projectiveMomentFunction w) j
 
 /-- **The critical counts of the moment function on `CPⁿ`.** For pairwise distinct weights, the
 moment function on `CPⁿ` has one critical point of each even index `0, 2, …, 2n` and none of any
 other index. -/
 theorem criticalCount_momentFunction_eq_ite (hw : Injective w) (j : ℕ) :
     criticalCount 𝓘(ℝ, Fin n → ℂ) (momentFunction w) j = if Even j ∧ j ≤ 2 * n then 1 else 0 := by
-  rw [criticalCount_momentFunction]
-  obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' j
-  · have h := criticalCount_projectiveMomentFunction_mul (𝕜 := ℂ) hw m
-    rw [Complex.finrank_real_complex] at h
-    rw [h]
-    simp
-  · rw [criticalCount_projectiveMomentFunction_eq_zero hw fun i _ ↦ by
-      rw [Complex.finrank_real_complex]
-      omega]
-    simp
+  rw [criticalCount_momentFunction, criticalCount_projectiveMomentFunction_complex hw]
 
 /-- **The Morse index of the moment function on `CPⁿ` at `[eₖ]`** is twice the number of weights
 below `w k`. -/
