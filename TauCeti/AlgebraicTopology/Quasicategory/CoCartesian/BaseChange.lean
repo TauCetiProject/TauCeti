@@ -55,14 +55,13 @@ noncomputable def baseChange {s r : S' _⦋0⦌} {e : Edge s r}
   ι₀_homotopy := by
     apply sq.hom_ext
     · simp
-    · rw [Category.assoc, sq.lift_snd, ι₀_snd_assoc, const_comp,
+    · simp only [Category.assoc, sq.lift_snd, ι₀_snd_assoc, const_comp,
         Edge.yonedaEquiv_symm_edge_app_zero, fiber.ι_comp]
   ι₁_homotopy := by
     apply sq.hom_ext
     · simp
-    · rw [Category.assoc, sq.lift_snd, ι₁_snd_assoc, const_comp,
-        Edge.yonedaEquiv_symm_edge_app_one]
-      simp
+    · simp only [Category.assoc, sq.lift_snd, ι₁_snd_assoc, const_comp,
+        Edge.yonedaEquiv_symm_edge_app_one, comp_const, fiber.ι_comp]
   homotopy_comp := by simp
   isCoCartesian x := by
     apply Edge.IsCoCartesian.of_isPullback sq
@@ -119,21 +118,6 @@ lemma baseChange_paste_horiz {X'' S'' : SSet.{u}} {t' : X'' ⟶ X'} {p'' : X'' �
     · simp only [Category.assoc, sq'.w, homotopy_comp_assoc]
   · simp
 
-/-- The map to the product of target fibres defined by a family of chosen transports with
-a common source, whenever that product exists. -/
-noncomputable def piFunctor {ι : Type v} {s : S _⦋0⦌} {r : ι → S _⦋0⦌}
-    {e : ∀ i, Edge s (r i)} (T : ∀ i, CoCartesianTransport p (e i))
-    [HasProduct fun i ↦ (fiber p (r i) : SSet)] :
-    (fiber p s : SSet) ⟶ ∏ᶜ fun i ↦ (fiber p (r i) : SSet) :=
-  Pi.lift fun i ↦ (T i).functor
-
-@[reassoc (attr := simp)]
-lemma piFunctor_π {ι : Type v} {s : S _⦋0⦌} {r : ι → S _⦋0⦌}
-    {e : ∀ i, Edge s (r i)} (T : ∀ i, CoCartesianTransport p (e i))
-    [HasProduct fun i ↦ (fiber p (r i) : SSet)] (i : ι) :
-    piFunctor T ≫ Pi.π _ i = (T i).functor := by
-  simp [piFunctor]
-
 /-- The product of the pulled-back transports agrees with the original product map under
 the source and target fibre comparisons. -/
 @[reassoc (attr := simp)]
@@ -168,7 +152,7 @@ lemma isCategoricalEquivalence_piFunctor_baseChange_iff [InnerFibration p]
     (T : ∀ i, CoCartesianTransport p ((e i).map b)) (sq : IsPullback t p' p b)
     [HasProduct fun i ↦ (fiber p' (r i) : SSet)]
     [HasProduct fun i ↦ (fiber p (b.app _ (r i)) : SSet)] :
-    letI : InnerFibration p' := ⟨innerFibrations.of_isPullback sq (mem_innerFibrations p)⟩
+    letI : InnerFibration p' := InnerFibration.of_isPullback sq
     QCat.IsCategoricalEquivalence
         (X := ⟨fiber p' s, inferInstance⟩)
         (Y := ⟨∏ᶜ fun i ↦ (fiber p' (r i) : SSet), inferInstance⟩)
@@ -177,7 +161,7 @@ lemma isCategoricalEquivalence_piFunctor_baseChange_iff [InnerFibration p]
         (X := ⟨fiber p (b.app _ s), inferInstance⟩)
         (Y := ⟨∏ᶜ fun i ↦ (fiber p (b.app _ (r i)) : SSet), inferInstance⟩)
         (ObjectProperty.homMk (piFunctor T)) := by
-  let : InnerFibration p' := ⟨innerFibrations.of_isPullback sq (mem_innerFibrations p)⟩
+  let : InnerFibration p' := InnerFibration.of_isPullback sq
   let a : (⟨fiber p' s, inferInstance⟩ : QCat) ≅ ⟨fiber p (b.app _ s), inferInstance⟩ :=
     ObjectProperty.isoMk _ (fiber.isoOfIsPullback sq s)
   let c : (⟨∏ᶜ fun i ↦ (fiber p' (r i) : SSet), inferInstance⟩ : QCat) ≅
@@ -210,7 +194,7 @@ theorem exists_isCategoricalEquivalence_piFunctor_of_isPullback [InnerFibration 
       (X := ⟨fiber p (b.app _ s), inferInstance⟩)
       (Y := ⟨∏ᶜ fun i ↦ (fiber p (b.app _ (r i)) : SSet), inferInstance⟩)
       (ObjectProperty.homMk (piFunctor T))) :
-    letI : InnerFibration p' := ⟨innerFibrations.of_isPullback sq (mem_innerFibrations p)⟩
+    letI : InnerFibration p' := InnerFibration.of_isPullback sq
     ∃ U : ∀ i, CoCartesianTransport p' (e' i),
       QCat.IsCategoricalEquivalence
         (X := ⟨fiber p' s, inferInstance⟩)

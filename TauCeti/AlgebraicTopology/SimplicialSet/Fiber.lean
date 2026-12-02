@@ -246,15 +246,15 @@ noncomputable def fiber.isoOfIsPullback {X' Y' : SSet.{u}} {t : X' ⟶ X} {q' : 
 @[reassoc (attr := simp)]
 lemma fiber.isoOfIsPullback_hom_ι {X' Y' : SSet.{u}} {t : X' ⟶ X} {q' : X' ⟶ Y'}
     {q : X ⟶ Y} {b : Y' ⟶ Y} (sq : IsPullback t q' q b) (y : Y' _⦋0⦌) :
-    (fiber.isoOfIsPullback sq y).hom ≫ (fiber q (b.app _ y)).ι = (fiber q' y).ι ≫ t :=
-  (rfl)
+    (fiber.isoOfIsPullback sq y).hom ≫ (fiber q (b.app _ y)).ι = (fiber q' y).ι ≫ t := by
+  simp only [fiber.isoOfIsPullback, fiber.lift_ι]
 
 @[reassoc (attr := simp)]
 lemma fiber.isoOfIsPullback_inv_ι {X' Y' : SSet.{u}} {t : X' ⟶ X} {q' : X' ⟶ Y'}
     {q : X ⟶ Y} {b : Y' ⟶ Y} (sq : IsPullback t q' q b) (y : Y' _⦋0⦌) :
     (fiber.isoOfIsPullback sq y).inv ≫ (fiber q' y).ι =
-      sq.lift (fiber q (b.app _ y)).ι (const y) (by simp) :=
-  (rfl)
+      sq.lift (fiber q (b.app _ y)).ι (const y) (by simp) := by
+  simp only [fiber.isoOfIsPullback, fiber.lift_ι]
 
 /-- The fibre comparison for an identity square is the identity isomorphism. -/
 @[simp]

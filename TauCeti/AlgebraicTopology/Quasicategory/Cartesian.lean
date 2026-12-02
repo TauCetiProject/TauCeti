@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.Quasicategory.InnerFibration
 public import Mathlib.AlgebraicTopology.SimplicialSet.CompStruct
+public import TauCeti.AlgebraicTopology.Quasicategory.InnerFibration
 public import TauCeti.AlgebraicTopology.SimplicialSet.Slice
 
 /-!
@@ -148,7 +148,7 @@ when `p` is. A Cartesian lift of an edge `e` of `S'` is assembled from `e` and a
 its image in `S`. -/
 lemma of_isPullback {X' S' : SSet.{u}} {t : X' ⟶ X} {p' : X' ⟶ S'} {p : X ⟶ S} {b : S' ⟶ S}
     (sq : IsPullback t p' p b) [CartesianFibration p] : CartesianFibration p' where
-  mem := innerFibrations.of_isPullback sq (mem_innerFibrations p)
+  toInnerFibration := InnerFibration.of_isPullback sq
   exists_isCartesian_lift {y' s'} e' := by
     have hy : b.app _ (p'.app _ y') = p.app _ (t.app _ y') := by
       simpa using (ConcreteCategory.congr_hom (NatTrans.congr_app sq.w _) y').symm

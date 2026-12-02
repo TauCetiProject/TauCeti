@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.SymmetricMonoidal
+public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.BaseChange
+public import TauCeti.AlgebraicTopology.Quasicategory.InfinityOperad
 public import TauCeti.CategoryTheory.CategoryOfOperators.LM
 
 /-!
@@ -38,6 +39,7 @@ lemma Assoc.edgeMk_ρ_map_toFinPointed (a : Assoc.{u}) (i : Fin a.len) :
   rw [nerve.edgeMk_map_nerveMap]
   ext
   simp [Assoc.toFinPointed_map]
+  -- `Edge.ofEq` retains the same underlying simplex when reindexing endpoints.
   rfl
 
 /-- The left-module operator projection maps to the designated finite pointed projection. -/
@@ -48,10 +50,13 @@ lemma LM.edgeMk_ρ_map_toFinPointed (a : LM.{u}) (i : Fin a.len) :
   rw [nerve.edgeMk_map_nerveMap]
   ext
   simp [LM.toFinPointed_map]
+  -- `Edge.ofEq` retains the same underlying simplex when reindexing endpoints.
   rfl
 
 variable {X X' : SSet.{u}} {p : X ⟶ nerve FinPointed.{u}} {t : X' ⟶ X}
 
+-- Instance search cannot recover the nerve base when matching `fiber.quasicategory`.
+-- Supply `p'` explicitly, including for each component of the product.
 /-- A Segal family over finite pointed sets restricts to a family over the designated
 projections of `Assoc`, still giving a categorical equivalence to the product of the fibres. -/
 theorem Assoc.exists_isCategoricalEquivalence_piFunctor_of_isPullback
@@ -63,7 +68,7 @@ theorem Assoc.exists_isCategoricalEquivalence_piFunctor_of_isPullback
       (X := ⟨fiber p (FinPointed.mk a.len).vertex, inferInstance⟩)
       (Y := ⟨∏ᶜ fun _ : Fin a.len ↦ (fiber p (FinPointed.mk 1).vertex : SSet), inferInstance⟩)
       (ObjectProperty.homMk (CoCartesianTransport.piFunctor T))) :
-    letI : InnerFibration p' := ⟨innerFibrations.of_isPullback sq (mem_innerFibrations p)⟩
+    letI : InnerFibration p' := InnerFibration.of_isPullback sq
     ∃ U : ∀ i : Fin a.len, CoCartesianTransport p' (nerve.edgeMk (Assoc.ρ i)),
       QCat.IsCategoricalEquivalence
         (X := ⟨fiber p' (nerveEquiv.symm a),
@@ -78,6 +83,8 @@ theorem Assoc.exists_isCategoricalEquivalence_piFunctor_of_isPullback
     (fun i ↦ nerve.edgeMk (Assoc.ρ i)) (Assoc.edgeMk_ρ_map_toFinPointed a) T sq
     hT
 
+-- Instance search cannot recover the nerve base when matching `fiber.quasicategory`.
+-- Supply `p'` explicitly, including for each component of the product.
 /-- A Segal family over finite pointed sets restricts to the projections of `LM`, giving a
 categorical equivalence to the product of the fibres over the individual output colors. -/
 theorem LM.exists_isCategoricalEquivalence_piFunctor_of_isPullback
@@ -89,7 +96,7 @@ theorem LM.exists_isCategoricalEquivalence_piFunctor_of_isPullback
       (X := ⟨fiber p (FinPointed.mk a.len).vertex, inferInstance⟩)
       (Y := ⟨∏ᶜ fun _ : Fin a.len ↦ (fiber p (FinPointed.mk 1).vertex : SSet), inferInstance⟩)
       (ObjectProperty.homMk (CoCartesianTransport.piFunctor T))) :
-    letI : InnerFibration p' := ⟨innerFibrations.of_isPullback sq (mem_innerFibrations p)⟩
+    letI : InnerFibration p' := InnerFibration.of_isPullback sq
     ∃ U : ∀ i : Fin a.len, CoCartesianTransport p' (nerve.edgeMk (LM.ρ i)),
       QCat.IsCategoricalEquivalence
         (X := ⟨fiber p' (nerveEquiv.symm a),

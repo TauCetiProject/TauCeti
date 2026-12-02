@@ -38,6 +38,8 @@ homotopy `X_s × Δ[1] ⟶ X` over `e`, starting at the inclusion of `X_s`, whos
 * `SSet.Edge.IsCoCartesian f p`: the edge `f` is `p`-coCartesian.
 * `SSet.CoCartesianFibration p`: the inner fibration `p` admits coCartesian lifts of all edges
   with specified source.
+* `SSet.CoCartesianTransport.piFunctor`: the map to the product of target fibres of a family
+  of transports with a common source.
 * `SSet.CoCartesianTransport p e`: a functor `X_s ⟶ X_t` of fibers associated to the edge
   `e : s ⟶ t`, with a coCartesian homotopy exhibiting it.
 
@@ -61,7 +63,7 @@ public section
 
 open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory Simplicial
 
-universe u
+universe u v
 
 namespace SSet
 
@@ -132,7 +134,7 @@ fibration when `p` is. A coCartesian lift of an edge `e` of `S'` is assembled fr
 coCartesian lift of its image in `S`. -/
 lemma of_isPullback {X' S' : SSet.{u}} {t : X' ⟶ X} {p' : X' ⟶ S'} {p : X ⟶ S} {b : S' ⟶ S}
     (sq : IsPullback t p' p b) [CoCartesianFibration p] : CoCartesianFibration p' where
-  mem := innerFibrations.of_isPullback sq (mem_innerFibrations p)
+  toInnerFibration := InnerFibration.of_isPullback sq
   exists_isCoCartesian_lift {x' t'} e' := by
     have hx : b.app _ (p'.app _ x') = p.app _ (t.app _ x') := by
       simpa using (ConcreteCategory.congr_hom (NatTrans.congr_app sq.w _) x').symm
@@ -237,6 +239,21 @@ lemma ofEdgeEq_ofEdgeEq {p : X ⟶ S} {s t : S _⦋0⦌} {e e' e'' : Edge s t}
     (T : CoCartesianTransport p e) (h : e = e') (k : e' = e'') :
     (T.ofEdgeEq h).ofEdgeEq k = T.ofEdgeEq (h.trans k) :=
   ext rfl
+
+/-- The map to the product of target fibres defined by a family of chosen transports with
+a common source, whenever that product exists. -/
+noncomputable def piFunctor {ι : Type v} {s : S _⦋0⦌} {r : ι → S _⦋0⦌}
+    {e : ∀ i, Edge s (r i)} (T : ∀ i, CoCartesianTransport p (e i))
+    [HasProduct fun i ↦ (fiber p (r i) : SSet)] :
+    (fiber p s : SSet) ⟶ ∏ᶜ fun i ↦ (fiber p (r i) : SSet) :=
+  Pi.lift fun i ↦ (T i).functor
+
+@[reassoc (attr := simp)]
+lemma piFunctor_π {ι : Type v} {s : S _⦋0⦌} {r : ι → S _⦋0⦌}
+    {e : ∀ i, Edge s (r i)} (T : ∀ i, CoCartesianTransport p (e i))
+    [HasProduct fun i ↦ (fiber p (r i) : SSet)] (i : ι) :
+    piFunctor T ≫ Pi.π _ i = (T i).functor := by
+  simp [piFunctor]
 
 /-- Along an isomorphism `p`, every edge `e` of the base has a coCartesian transport: the
 fibers are terminal, and the homotopy is `e` lifted along the inverse of `p`. -/
