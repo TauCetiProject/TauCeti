@@ -7,14 +7,17 @@ module
 
 public import TauCeti.Analysis.PDE.Spectrum.DomainMonotonicity
 public import TauCeti.Analysis.PDE.Spectrum.Interval
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 
 /-!
 # Domain monotonicity of the Dirichlet eigenvalues on intervals, and the empty domain
 
 Shrinking a domain raises its Dirichlet eigenvalues: for open `U ⊆ Ω` with `U` nonempty,
-`λₖ(Ω) ≤ λₖ(U)` (`TauCeti.PDE.dirichletEigenvalue_laplacian_le_of_domain_le`). This file checks the
-statement on the intervals `(0, π / 2) ⊆ (0, π)`, where both sides are explicit, and shows that the
-nonemptiness of `U` cannot be dropped, because of the empty domain.
+`λₖ(Ω) ≤ λₖ(U)` (`TauCeti.PDE.dirichletEigenvalue_laplacian_le_of_domain_le`), and the first
+Dirichlet eigenvalue of `Ω` is at most that of `U`
+(`TauCeti.PDE.firstDirichletEigenvalue_le_of_domain_le`). This file checks the statement on the
+intervals `(0, π / 2) ⊆ (0, π)`, where both sides are explicit, and shows, for the first
+eigenvalue, that the nonemptiness of `U` cannot be dropped, because of the empty domain.
 
 * **Two intervals.** By the min–max eigenvalues of an interval
   (`TauCeti.PDE.dirichletEigenvalue_laplacian_intervalDomain`), the `k`-th Dirichlet eigenvalue of
@@ -26,7 +29,8 @@ nonemptiness of `U` cannot be dropped, because of the empty domain.
   Dirichlet eigenvalue, takes the value `0`
   (`TauCeti.PDE.firstDirichletEigenvalue_eq_zero_of_eq_empty`). So a statement asserting
   a positive first Dirichlet eigenvalue on every bounded open set is false, and so is domain
-  monotonicity for `U = ∅ ⊆ (0, π)`: `λ₀(0, π) = 1 > 0`.
+  monotonicity of the first eigenvalue (`TauCeti.PDE.firstDirichletEigenvalue_le_of_domain_le`)
+  for `U = ∅ ⊆ (0, π)`: the first Dirichlet eigenvalue of `(0, π)` is `1 > 0`.
 
 ## Main declarations
 
@@ -41,7 +45,7 @@ nonemptiness of `U` cannot be dropped, because of the empty domain.
   empty domain has no Dirichlet eigenvalue and an empty eigenbasis, and its first Dirichlet
   eigenvalue is not positive.
 * `TauCeti.Examples.DirichletDomainMonotonicity.firstDirichletEigenvalue_bot_lt`: domain
-  monotonicity fails for `∅ ⊆ (0, π)`.
+  monotonicity of the first eigenvalue fails for `∅ ⊆ (0, π)`.
 
 ## References
 
@@ -118,11 +122,8 @@ the zero space. In particular the Dirichlet eigenbasis of
 theorem isEmpty_of_hilbertBasis_bot {κ : Type*}
     (B : HilbertBasis κ ℝ
       (Lp ℝ 2 (mu.restrict ((⊥ : Opens (EuclideanSpace ℝ ι)) : Set (EuclideanSpace ℝ ι))))) :
-    IsEmpty κ := by
-  have : Subsingleton
-      (Lp ℝ 2 (mu.restrict ((⊥ : Opens (EuclideanSpace ℝ ι)) : Set (EuclideanSpace ℝ ι)))) :=
-    ⟨fun _ _ ↦ Lp.ext (ae_iff.2 (by simp))⟩
-  exact ⟨fun i ↦ B.orthonormal.ne_zero i (Subsingleton.elim _ _)⟩
+    IsEmpty κ :=
+  B.subsingleton_iff_isEmpty.1 (subsingleton_Lp_restrict_of_measure_eq_zero (by simp))
 
 end Empty
 

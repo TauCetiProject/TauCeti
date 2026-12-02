@@ -209,10 +209,8 @@ theorem W1p.isCompactOperator_valueL_ball {F : Type*} [NormedAddCommGroup F]
       (p := p)) := by
   rcases le_or_gt r 0 with hr | hr
   · -- The ball is empty, so the target `Lᵖ` space is trivial.
-    have hzero : (volume : Measure F).restrict (Metric.ball c r) = 0 := by
-      rw [Metric.ball_eq_empty.2 hr, Measure.restrict_empty]
-    have : Subsingleton (Lp ℝ p ((volume : Measure F).restrict (Metric.ball c r))) :=
-      ⟨fun x y => Lp.ext (ae_iff.2 (by simp [hzero]))⟩
+    have := subsingleton_Lp_restrict_of_measure_eq_zero (F := ℝ) (p := p)
+      (μ := (volume : Measure F)) (s := Metric.ball c r) (by simp [Metric.ball_eq_empty.2 hr])
     exact ⟨univ, isCompact_univ, by simp⟩
   -- A linear isometry onto `ℝ × (ℝ ∙ ν)ᗮ` for a unit vector `ν` carries the ball onto a ball,
   -- which is a bounded Lipschitz domain.

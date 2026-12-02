@@ -33,6 +33,8 @@ against `μ`, hence against every restriction of `μ`.
 
 ## Main declarations
 
+* `TauCeti.subsingleton_Lp_restrict_of_measure_eq_zero`: `Lᵖ` on a null set, such as `∅`, is the
+  zero space.
 * `TauCeti.extendByZeroLpₗᵢ`: extension by zero as a linear isometry.
 * `TauCeti.coeFn_extendByZeroLpₗᵢ` and `TauCeti.coeFn_extendByZeroLpₗᵢ_restrict`: the values of
   the extension, on `t` and back on `s`.
@@ -80,6 +82,12 @@ open scoped ENNReal
 
 variable {α : Type*} [MeasurableSpace α] {F : Type*} [NormedAddCommGroup F] (𝕜 : Type*)
   [NormedRing 𝕜] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] {p : ℝ≥0∞} {μ : Measure α} {s t : Set α}
+
+/-- `Lᵖ(μ.restrict s)` is the zero space when `s` is `μ`-null, for instance when `s = ∅`: the
+restricted measure is `0` (`MeasureTheory.Lp.instUniqueZero`). -/
+theorem subsingleton_Lp_restrict_of_measure_eq_zero (hs : μ s = 0) :
+    Subsingleton (Lp F p (μ.restrict s)) :=
+  Measure.restrict_eq_zero.2 hs ▸ inferInstance
 
 /-- The indicator of `s` applied to an `Lᵖ(s)` function is in `Lᵖ(t)`, for every set `t`. -/
 private theorem memLp_indicator_coeFn (hs : NullMeasurableSet s μ) (f : Lp F p (μ.restrict s)) :

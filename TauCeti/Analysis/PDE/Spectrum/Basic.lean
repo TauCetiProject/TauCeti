@@ -225,8 +225,8 @@ theorem dirichletSolutionOperator_eq_zero_of_eq_empty
     (hcoercive : IsCoercive (energyFormH1L0 hcoeff))
     (hOmega : (Omega : Set (EuclideanSpace ℝ ι)) = ∅) :
     dirichletSolutionOperator hcoeff hcoercive = 0 := by
-  have : Subsingleton (Lp ℝ 2 (mu.restrict Omega)) :=
-    ⟨fun _ _ ↦ Lp.ext (ae_iff.2 (by simp [hOmega]))⟩
+  have := subsingleton_Lp_restrict_of_measure_eq_zero (F := ℝ) (p := 2) (μ := mu)
+    (s := Omega) (by simp [hOmega])
   exact Subsingleton.elim _ _
 
 /-! ### Dirichlet eigenvalues -/
