@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 public import TauCeti.Geometry.Manifold.FiberBundle.Basic
 public import TauCeti.Topology.FiberBundle.Principal.Basic
 import TauCeti.Geometry.Manifold.Algebra.SMul
+import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
 # Smooth principal bundles
@@ -25,6 +26,9 @@ Since the coordinate changes of a principal bundle are left multiplications,
 on its `G`-valued transition functions `b ↦ e.coordChange e' b 1`: when multiplication of `G` is
 `C^n`, the bundle is a `C^n` fibre bundle exactly when these functions are `C^n` on the overlaps
 of the base sets (`TauCeti.PrincipalBundle.contMDiffFiberBundle_iff`).
+
+Two points of the total space over the same base point differ by the right action
+(`TauCeti.PrincipalBundle.exists_op_smul_eq_of_proj_eq`).
 
 For the charts through the fibre, the right action and the division map are smooth. The action
 is `C^n` when multiplication of `G` is (`ContMDiff.totalSpaceMk_smul`), and the division map
@@ -49,7 +53,13 @@ Over the base set of the trivialization of the atlas at `b₀`, the fibre coordi
 multiplication, `g_e(x · g) = g_e(x) g` (`TauCeti.PrincipalBundle.fiberCoord_op_smul`), also on
 tangent vectors (`TauCeti.PrincipalBundle.mfderiv_fiberCoord_mfderiv_op_smul`). The same holds on
 tangent vectors for every map to the group with this property near a point
-(`TauCeti.PrincipalBundle.mfderiv_mfderiv_op_smul_of_eventually_apply_op_smul`).
+(`TauCeti.PrincipalBundle.mfderiv_mfderiv_op_smul_of_eventually_apply_op_smul`). The point over `y`
+with coordinate `1` in that trivialization is the preferred local section
+`TauCeti.PrincipalBundle.preferredSection G P b₀`, which is `C^n` at `b₀` for every `n`
+(`TauCeti.PrincipalBundle.contMDiffAt_preferredSection`), and `C^n` over the whole base set of that
+trivialization when `P` is a `C^n` bundle (`TauCeti.PrincipalBundle.contMDiffOn_preferredSection`);
+near `b₀` every local section `s` is the preferred section acted on by the fibre coordinate of `s`
+(`TauCeti.PrincipalBundle.eventuallyEq_op_smul_preferredSection`).
 
 The vertical tangent space at a point `p` of the total space, the kernel of the derivative of the
 projection, is the image of the derivative at the identity of the orbit map `g ↦ p • g`
@@ -179,6 +189,17 @@ theorem ContMDiff.totalSpaceMk_smul [ContMDiffMul IG n G]
 
 namespace TauCeti.PrincipalBundle
 
+/-- Points of the charted total space of a principal bundle over the same base point differ by the
+right action of an element of the structure group. -/
+theorem exists_op_smul_eq_of_proj_eq {x y : ManifoldTotalSpace G P}
+    (h : ManifoldTotalSpace.proj G P x = ManifoldTotalSpace.proj G P y) :
+    ∃ g : G, op g • x = y := by
+  obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
+  obtain ⟨⟨b', q⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective y
+  simp only [ManifoldTotalSpace.proj_homeomorph] at h
+  subst h
+  exact ⟨division G p q, by rw [ManifoldTotalSpace.smul_homeomorph, smul_division]⟩
+
 section SmoothAction
 
 variable [ContMDiffMul IG n G]
@@ -275,6 +296,86 @@ theorem mfderiv_fiberCoord_mfderiv_op_smul [ContMDiffMul IG 1 G]
     ((eventually_mem_baseSet_trivializationAt hx).mono fun y hy ↦ fiberCoord_op_smul hy g) v
 
 end FiberCoord
+
+/-! ### The preferred local section -/
+
+section PreferredSection
+
+variable (G P) in
+/-- The **preferred local section** of `P` at `x`: the point over `y` with coordinate `1` in the
+preferred trivialization of `P` at `x`, as a map into the charted total space. It is a section over
+the base set of that trivialization. -/
+noncomputable def preferredSection (x y : B) : ManifoldTotalSpace G P :=
+  letI := fun b ↦ nonempty_fiber_of_nonempty G P b
+  ManifoldTotalSpace.homeomorph G P ⟨y, (trivializationAt G P x).symm y 1⟩
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- The preferred section at `x` takes `y` to the point with coordinate `1` in the preferred
+trivialization of `P` at `x`. -/
+theorem preferredSection_def [∀ b, Nonempty (P b)] (x : B) :
+    preferredSection G P x =
+      fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, (trivializationAt G P x).symm y 1⟩ :=
+  (rfl)
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- Over the base set of the preferred trivialization at `x`, the preferred section at `x` is the
+inverse of that trivialization at `(y, 1)`. -/
+theorem homeomorph_symm_preferredSection {x y : B} (hy : y ∈ (trivializationAt G P x).baseSet) :
+    (ManifoldTotalSpace.homeomorph G P).symm (preferredSection G P x y) =
+      (trivializationAt G P x).toOpenPartialHomeomorph.symm (y, 1) := by
+  have := fun b ↦ nonempty_fiber_of_nonempty G P b
+  rw [preferredSection, Homeomorph.symm_apply_apply]
+  exact (trivializationAt G P x).mk_symm hy 1
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- Over the base set of the preferred trivialization at `x`, the preferred section at `x` has
+coordinates `(y, 1)` in that trivialization. -/
+@[simp]
+theorem trivializationAt_homeomorph_symm_preferredSection {x y : B}
+    (hy : y ∈ (trivializationAt G P x).baseSet) :
+    trivializationAt G P x ((ManifoldTotalSpace.homeomorph G P).symm (preferredSection G P x y)) =
+      (y, 1) := by
+  rw [homeomorph_symm_preferredSection hy]
+  exact (trivializationAt G P x).apply_symm_apply' hy
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- The preferred section at `x` is `C^n` at `x`, for every `n`. -/
+theorem contMDiffAt_preferredSection (x : B) :
+    ContMDiffAt IB (IB.prod IG) n (preferredSection G P x) x :=
+  letI := fun b ↦ nonempty_fiber_of_nonempty G P b
+  ManifoldTotalSpace.contMDiffAt_totalSpaceMk_trivializationAt_symm x (1 : G)
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- The preferred section at `x` is differentiable at `x`. -/
+theorem mdifferentiableAt_preferredSection (x : B) :
+    MDifferentiableAt IB (IB.prod IG) (preferredSection G P x) x :=
+  (contMDiffAt_preferredSection (n := 1) x).mdifferentiableAt one_ne_zero
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- The preferred section at `x` is `C^n` on the base set of the preferred trivialization at `x`,
+for a `C^n` principal bundle. -/
+theorem contMDiffOn_preferredSection [ContMDiffFiberBundle n G P IB IG] (x : B) :
+    ContMDiffOn IB (IB.prod IG) n (preferredSection G P x) (trivializationAt G P x).baseSet := by
+  have := fun b ↦ nonempty_fiber_of_nonempty G P b
+  refine ((ManifoldTotalSpace.contMDiffOn_trivialization_symm (trivializationAt G P x)).comp
+    (contMDiffOn_id.prodMk (contMDiffOn_const (c := (1 : G)))) fun y hy ↦
+      (trivializationAt G P x).mem_target.2 hy).congr fun y hy ↦ ?_
+  rw [Function.comp_apply, id, ← homeomorph_symm_preferredSection hy, Homeomorph.apply_symm_apply]
+
+/-- Near `x`, a local section `s` of `P` is the preferred section at `x` acted on by the coordinate
+of `s` in the preferred trivialization at `x`. -/
+theorem eventuallyEq_op_smul_preferredSection (s : ∀ y, P y) (x : B) :
+    (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) =ᶠ[𝓝 x]
+      fun y ↦ op (trivializationAt G P x ⟨y, s y⟩).2 • preferredSection G P x y := by
+  have := fun b ↦ nonempty_fiber_of_nonempty G P b
+  filter_upwards [(trivializationAt G P x).open_baseSet.mem_nhds
+    (mem_baseSet_trivializationAt G P x)] with y hy
+  rw [preferredSection, ManifoldTotalSpace.smul_homeomorph]
+  congr 2
+  rw [← (trivializationAt G P x).symm_apply_mul hy, one_mul,
+    (trivializationAt G P x).symm_apply_apply_mk hy]
+
+end PreferredSection
 
 end TauCeti.PrincipalBundle
 

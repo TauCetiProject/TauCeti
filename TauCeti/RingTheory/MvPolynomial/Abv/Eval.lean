@@ -45,6 +45,9 @@ These are the local estimates behind height bounds for values of polynomials.
   for a single term `c_s ∏ i, x_i ^ s_i` of `P(x)`.
 * `AbsoluteValue.apply_eval_le`, `IsNonarchimedean.apply_eval_le`: the bounds for a polynomial
   over `R` with coefficients of absolute value at most `B`.
+* `AbsoluteValue.apply_eval_le_card_support_mul`,
+  `IsNonarchimedean.apply_eval_le_of_forall_mem_support`: the bounds from a bound `M` on every
+  term `v(c_s) ∏ i, v(x_i) ^ s_i`, which may depend on the exponent `s`.
 * `AbsoluteValue.apply_aeval_le`: `v(P(x)) ≤ ℓ(P) ∏ i, max(v(x_i), 1) ^ L i`.
 * `IsNonarchimedean.apply_aeval_le`: `v(P(x)) ≤ ∏ i, max(v(x_i), 1) ^ L i` for nonarchimedean `v`.
 * `IsNonarchimedean.eval_mvPolynomial_le_iSup_coeff_mul_pow`: over a commutative semiring,
@@ -142,11 +145,35 @@ theorem apply_eval_le (v : AbsoluteValue R ℝ) {P : MvPolynomial ι R} {L : ι 
   rw [v.map_mul]
   exact mul_le_mul (hB s) (v.apply_prod_pow_le (hle s hs) x) (v.nonneg _) hB0
 
+/-- **The termwise bound for the value of a polynomial.** If every term of `P` satisfies
+`v(c_s) ∏ i, v(x_i) ^ s_i ≤ M`, then `v(P(x)) ≤ #P.support · M`. Unlike
+`AbsoluteValue.apply_eval_le`, the bound on a term may depend on its exponent `s`. -/
+theorem apply_eval_le_card_support_mul (v : AbsoluteValue R ℝ) {P : MvPolynomial ι R}
+    {x : ι → R} {M : ℝ} (hM : ∀ s ∈ P.support, v (P.coeff s) * ∏ i, v (x i) ^ s i ≤ M) :
+    v (eval x P) ≤ #P.support * M := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · simp [Subsingleton.elim P 0]
+  rw [eval_eq', ← nsmul_eq_mul]
+  refine (v.sum_le _ _).trans (sum_le_card_nsmul _ _ _ fun s hs ↦ ?_)
+  simpa only [v.map_mul, map_prod, v.map_pow] using hM s hs
+
 end AbsoluteValue
 
 namespace IsNonarchimedean
 
 variable {R : Type*} [CommRing R]
+
+/-- **The termwise bound at a nonarchimedean absolute value.** If every term of `P` satisfies
+`v(c_s) ∏ i, v(x_i) ^ s_i ≤ M` with `0 ≤ M`, then `v(P(x)) ≤ M`. -/
+theorem apply_eval_le_of_forall_mem_support {v : AbsoluteValue R ℝ} (hv : IsNonarchimedean v)
+    {P : MvPolynomial ι R} {x : ι → R} {M : ℝ} (hM₀ : 0 ≤ M)
+    (hM : ∀ s ∈ P.support, v (P.coeff s) * ∏ i, v (x i) ^ s i ≤ M) : v (eval x P) ≤ M := by
+  rcases P.support.eq_empty_or_nonempty with hP | hP
+  · rwa [support_eq_empty.mp hP, map_zero, v.map_zero]
+  have : Nontrivial R := let ⟨s, hs⟩ := hP; nontrivial_of_ne _ _ (mem_support_iff.mp hs)
+  rw [eval_eq']
+  refine (hv.apply_sum_le_sup hP).trans <| sup'_le _ _ fun s hs ↦ ?_
+  simpa only [v.map_mul, map_prod, v.map_pow] using hM s hs
 
 /-- **The trivial bound at a nonarchimedean absolute value.** If `P` has partial degrees
 `degreeOf i P ≤ L i` and coefficients of absolute value at most `B`, then
@@ -155,14 +182,11 @@ theorem apply_eval_le {v : AbsoluteValue R ℝ} (hv : IsNonarchimedean v) {P : M
     {L : ι → ℕ} (hL : ∀ i, P.degreeOf i ≤ L i) {B : ℝ} (hB : ∀ s, v (P.coeff s) ≤ B)
     (x : ι → R) : v (eval x P) ≤ B * ∏ i, max (v (x i)) 1 ^ L i := by
   have hB0 : 0 ≤ B := (v.nonneg _).trans (hB 0)
-  rcases P.support.eq_empty_or_nonempty with hP | hP
-  · rw [support_eq_empty.mp hP, map_zero, v.map_zero]
-    positivity
-  rw [eval_eq']
-  refine (hv.apply_sum_le_sup hP).trans <| sup'_le _ _ fun s hs ↦ ?_
-  rw [v.map_mul]
-  exact mul_le_mul (hB s) (v.apply_prod_pow_le (fun i ↦ (monomial_le_degreeOf i hs).trans (hL i))
-    x) (v.nonneg _) hB0
+  refine hv.apply_eval_le_of_forall_mem_support (by positivity) fun s hs ↦ mul_le_mul (hB s) ?_
+    (by positivity) hB0
+  have : Nontrivial R := nontrivial_of_ne _ _ (mem_support_iff.mp hs)
+  simpa only [map_prod, v.map_pow] using
+    v.apply_prod_pow_le (fun i ↦ (monomial_le_degreeOf i hs).trans (hL i)) x
 
 /-- At a nonarchimedean absolute value the value of an integer polynomial `P` with partial
 degrees `degreeOf i P ≤ L i` at a point `x` has absolute value at most

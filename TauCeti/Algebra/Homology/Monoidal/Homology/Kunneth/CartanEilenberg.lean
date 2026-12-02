@@ -279,26 +279,6 @@ lemma kunnethBicomplex_row_d_comp_whiskerLeft_rowπ_f (n : ℕ) :
   -- the row differential is by definition the degree `n` component of the bicomplex differential
   exact this
 
-/-- In degree `n`, the augmentation of the Künneth bicomplex, followed by the identification of
-the degree `n` part of the single complex on `K ⊗ L`, is the augmentation of the row `n`. -/
-private lemma map_eval_toSingle₀Equiv_symm_kunnethBicomplexε (n : ℕ) :
-    ((HomologicalComplex.eval _ _ n).mapHomologicalComplex _).map
-        ((ChainComplex.toSingle₀Equiv (kunnethBicomplex K L) (K ⊗ L)).symm
-          ⟨kunnethBicomplexε K L, kunnethBicomplex_d_comp_ε K L⟩) ≫
-      (singleMapHomologicalComplex (HomologicalComplex.eval _ _ n) _ 0).hom.app (K ⊗ L) =
-    (ChainComplex.toSingle₀Equiv _ ((K ⊗ kernels L 0).X n)).symm
-      ⟨(K ◁ rowπ L 0).f n, kunnethBicomplex_row_d_comp_whiskerLeft_rowπ_f K L n⟩ := by
-  apply HomologicalComplex.to_single_hom_ext
-  simp only [Functor.mapHomologicalComplex_obj_X, eval_obj, single₀_obj_zero,
-    Functor.comp_obj, comp_f, Functor.mapHomologicalComplex_map_f,
-    singleMapHomologicalComplex_hom_app_self, single₀ObjXSelf, Iso.refl_hom, eval_map, id_f,
-    Iso.refl_inv, Category.comp_id, Functor.mapHomologicalComplex_obj_d]
-  rw [ChainComplex.toSingle₀Equiv_symm_apply_f_zero, kunnethBicomplexε_def,
-    cartanEilenbergResolutionπ_eq]
-  exact (ChainComplex.toSingle₀Equiv_symm_apply_f_zero
-    (C := ((HomologicalComplex.eval _ _ n).mapHomologicalComplex _).obj (kunnethBicomplex K L))
-    ((K ◁ rowπ L 0).f n) _).symm
-
 variable [∀ p, Module.Flat R (K.X p)]
 
 /-- The row `n` of the Künneth bicomplex is spliced from the degree `n` parts of the short exact
@@ -307,8 +287,9 @@ to `(K ⊗ L).X n` is a quasi-isomorphism. -/
 lemma quasiIso_kunnethBicomplex_row (n : ℕ) :
     QuasiIso ((ChainComplex.toSingle₀Equiv
       (((HomologicalComplex.eval _ _ n).mapHomologicalComplex _).obj (kunnethBicomplex K L))
-      ((K ⊗ kernels L 0).X n)).symm ⟨(K ◁ rowπ L 0).f n,
-        kunnethBicomplex_row_d_comp_whiskerLeft_rowπ_f K L n⟩) := by
+      ((K ⊗ L).X n)).symm ⟨(kunnethBicomplexε K L).f n,
+        HomologicalComplex₂.row_d_comp_f_eq_zero _ _ (kunnethBicomplex_d_comp_ε K L) n⟩) := by
+  simp only [kunnethBicomplexε_def, cartanEilenbergResolutionπ_eq]
   let X := ((HomologicalComplex.eval _ _ n).mapHomologicalComplex _).obj (kunnethBicomplex K L)
   let S (p : ℕ) :=
     HomologicalComplex.tensorLeftShortComplex K (ShortComplex.mk _ _ (rowι_rowπ L p))
@@ -333,16 +314,8 @@ lemma quasiIso_kunnethBicomplex_row (n : ℕ) :
 /-- **The Künneth bicomplex computes `K ⊗ L`.** If every term of `K` is flat, the augmentation
 of the total complex of the Künneth bicomplex to `K ⊗ L` is a quasi-isomorphism. -/
 theorem quasiIso_kunnethBicomplexAugmentation : QuasiIso (kunnethBicomplexAugmentation K L) := by
-  let φ := (ChainComplex.toSingle₀Equiv (kunnethBicomplex K L) (K ⊗ L)).symm
-    ⟨kunnethBicomplexε K L, kunnethBicomplex_d_comp_ε K L⟩
-  have hφ (n : ℕ) : QuasiIso (((HomologicalComplex.eval _ _ n).mapHomologicalComplex _).map φ) := by
-    rw [← quasiIso_iff_comp_right _
-      ((singleMapHomologicalComplex (HomologicalComplex.eval _ _ n) _ 0).hom.app (K ⊗ L)),
-      map_eval_toSingle₀Equiv_symm_kunnethBicomplexε]
-    exact quasiIso_kunnethBicomplex_row K L n
-  have := HomologicalComplex₂.quasiIso_totalAugmentation_of_rows φ hφ
   rw [kunnethBicomplexAugmentation_def]
-  convert this using 2
-  simp [φ]
+  exact HomologicalComplex₂.quasiIso_totalAugmentation_of_quasiIso_rows _ _ _
+    (quasiIso_kunnethBicomplex_row K L)
 
 end HomologicalComplex

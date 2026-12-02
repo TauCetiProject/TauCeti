@@ -34,6 +34,11 @@ The Jacobian factor comes from the linear change of variables
 integral, so no integrability hypothesis is necessary. They apply to functions with values in any
 complex normed space, including Schwartz functions by coercion.
 
+For Mathlib's transform `VectorFourier.fourierIntegral e μ L` with an arbitrary character `e` and
+pairing `L`, rescaling the measure by `c` rescales the transform by `c`, and so the double
+transform by `c ^ 2`. Over `ℝ`, replacing the pairing by `(x, y) ↦ L (A x) y` for a linear
+automorphism `A` multiplies the transform by `|det A|⁻¹`.
+
 ## Main results
 
 * `ContinuousLinearEquiv.fourier_comp`: change of variables for the Fourier transform.
@@ -64,6 +69,15 @@ complex normed space, including Schwartz functions by coercion.
   `v` at `-x`.
 * `TauCeti.exp_inner_mul_I_eq_fourierChar`: the exponential `exp(i ⟪y, ξ⟫)` is the Fourier
   character at the frequency `ξ / 2π`.
+* `VectorFourier.fourierIntegral_smul_measure`,
+  `VectorFourier.fourierIntegral_fourierIntegral_smul_measure`: rescaling the measures by `c`
+  multiplies the transform by `c` and the double transform by `c ^ 2`.
+* `VectorFourier.fourierIntegral_comp_of_map_eq_smul`: change of variables under a measurable
+  embedding that scales the measure, at frequencies related by the pairing.
+* `VectorFourier.fourierIntegral_comp_linearEquiv`: the transform for the pairing
+  `(x, y) ↦ L (A x) y` is `|det A|⁻¹` times the transform of `f ∘ A⁻¹` for `L`.
+* `VectorFourier.fourierIntegral_eq_fourierIntegral_flip`: if `L (τ x) y = L y x`, the transform
+  for `L` at `z` is the transform for `L.flip` at `τ z`.
 -/
 
 public section
@@ -273,3 +287,87 @@ theorem exp_inner_mul_I_eq_fourierChar (y ξ : E) :
   field_simp
 
 end TauCeti
+
+/-! ### Rescaling the measure and changing the pairing -/
+
+namespace VectorFourier
+
+open scoped NNReal
+
+section General
+
+variable {𝕜 : Type*} [CommRing 𝕜] {V W U : Type*} [AddCommGroup V] [Module 𝕜 V]
+  [MeasurableSpace V] [AddCommGroup W] [Module 𝕜 W] [AddCommGroup U] [Module 𝕜 U]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- Rescaling the measure by `c` rescales the transform by `c`. -/
+theorem fourierIntegral_smul_measure (e : AddChar 𝕜 Circle) (μ : Measure V)
+    (L : V →ₗ[𝕜] W →ₗ[𝕜] 𝕜) (c : ℝ≥0) (f : V → E) :
+    fourierIntegral e ((c : ℝ≥0∞) • μ) L f = (c : ℂ) • fourierIntegral e μ L f := by
+  ext w
+  rw [Pi.smul_apply, fourierIntegral, integral_smul_measure, ENNReal.coe_toReal, fourierIntegral,
+    ← Complex.coe_smul]
+
+/-- **Rescaling the measures by `c` multiplies the double transform by `c ^ 2`.** -/
+theorem fourierIntegral_fourierIntegral_smul_measure [MeasurableSpace W] (e : AddChar 𝕜 Circle)
+    (μ : Measure V) (ν : Measure W) (L : V →ₗ[𝕜] W →ₗ[𝕜] 𝕜) (L' : W →ₗ[𝕜] U →ₗ[𝕜] 𝕜)
+    (c : ℝ≥0) (f : V → E) :
+    fourierIntegral e ((c : ℝ≥0∞) • ν) L' (fourierIntegral e ((c : ℝ≥0∞) • μ) L f) =
+      ((c : ℂ) ^ 2) • fourierIntegral e ν L' (fourierIntegral e μ L f) := by
+  rw [fourierIntegral_smul_measure, fourierIntegral_smul_measure, fourierIntegral_const_smul,
+    smul_smul, sq]
+
+/-- For `c ≠ 0`, the transform for `c • μ` is integrable for `c • ν` exactly when the transform
+for `μ` is integrable for `ν`. -/
+theorem integrable_fourierIntegral_smul_measure_iff [MeasurableSpace W] (e : AddChar 𝕜 Circle)
+    (μ : Measure V) (ν : Measure W) (L : V →ₗ[𝕜] W →ₗ[𝕜] 𝕜) {c : ℝ≥0} (hc : c ≠ 0) (f : V → E) :
+    Integrable (fourierIntegral e ((c : ℝ≥0∞) • μ) L f) ((c : ℝ≥0∞) • ν) ↔
+      Integrable (fourierIntegral e μ L f) ν := by
+  rw [fourierIntegral_smul_measure, integrable_smul_measure (by simpa using hc) ENNReal.coe_ne_top,
+    integrable_smul_iff (by exact_mod_cast hc)]
+
+/-- Precomposing by a measurable embedding `g` with `μ.map g = c • μ` multiplies the
+Fourier integral by `c.toReal` and changes frequency from `y` to `z` if `L (g x) z = L x y`
+for all `x`. No integrability assumption is needed. -/
+theorem fourierIntegral_comp_of_map_eq_smul (e : AddChar 𝕜 Circle) (μ : Measure V)
+    (L : V →ₗ[𝕜] W →ₗ[𝕜] 𝕜) (f : V → E) {g : V → V} (hg : MeasurableEmbedding g)
+    {c : ℝ≥0∞} (hμ : μ.map g = c • μ) {y z : W} (hL : ∀ x, L (g x) z = L x y) :
+    fourierIntegral e μ L (f ∘ g) y = c.toReal • fourierIntegral e μ L f z := by
+  unfold fourierIntegral
+  rw [← integral_smul_measure, ← hμ, hg.integral_map]
+  simp only [Function.comp_apply, hL]
+
+omit [MeasurableSpace V] in
+/-- The transposed pairing of `(x, y) ↦ L (A x) y` evaluates the transform for `L.flip` at
+`A z`. -/
+theorem fourierIntegral_flip_comp [MeasurableSpace W] (e : AddChar 𝕜 Circle) (ν : Measure W)
+    (L : V →ₗ[𝕜] W →ₗ[𝕜] 𝕜) (A : U →ₗ[𝕜] V) (g : W → E) (z : U) :
+    fourierIntegral e ν (L ∘ₗ A).flip g z = fourierIntegral e ν L.flip g (A z) := by
+  simp [fourierIntegral]
+
+/-- If `L (τ x) y = L y x`, the transform for `L` at `z` is the transform for `L.flip` at
+`τ z`. -/
+theorem fourierIntegral_eq_fourierIntegral_flip (e : AddChar 𝕜 Circle) (μ : Measure V)
+    {L : V →ₗ[𝕜] V →ₗ[𝕜] 𝕜} {τ : V → V} (hτ : ∀ x y, L (τ x) y = L y x) (g : V → E) (z : V) :
+    fourierIntegral e μ L g z = fourierIntegral e μ L.flip g (τ z) := by
+  simp [fourierIntegral, hτ]
+
+end General
+
+variable {V W E : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V] [AddCommGroup W] [Module ℝ W] [NormedAddCommGroup E]
+  [NormedSpace ℂ E]
+
+/-- **Changing the pairing.** For a linear automorphism `A` of a finite-dimensional real vector
+space and an additive Haar measure, the transform for the pairing `(x, y) ↦ L (A x) y` is
+`|det A|⁻¹` times the transform of `f ∘ A⁻¹` for `L`. -/
+theorem fourierIntegral_comp_linearEquiv (e : AddChar ℝ Circle) (μ : Measure V)
+    [μ.IsAddHaarMeasure] (L : V →ₗ[ℝ] W →ₗ[ℝ] ℝ) (A : V ≃ₗ[ℝ] V) (f : V → E) :
+    fourierIntegral e μ (L ∘ₗ (A : V →ₗ[ℝ] V)) f =
+      |LinearMap.det (A : V →ₗ[ℝ] V)|⁻¹ • fourierIntegral e μ L (f ∘ A.symm) := by
+  ext w
+  have h := Measure.integral_comp_linearMap μ (fun x ↦ e (-L x w) • f (A.symm x))
+    (A : V →ₗ[ℝ] V)
+  simpa [fourierIntegral] using h
+
+end VectorFourier

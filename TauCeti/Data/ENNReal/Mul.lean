@@ -19,6 +19,7 @@ This is the shape of estimates such as `‖B(f, g)‖ ≤ C ‖B‖ ‖f‖ ‖g
 
 ## Main declarations
 
+* `ENNReal.lt_two_mul_of_le`: `a < 2 p` whenever `a ≤ p` with `p` finite and nonzero.
 * `ENNReal.le_mul_of_ne_top_imp_le`: the reduction of `L ≤ a * b` to finite `a` and `b`.
 * `ENNReal.le_mul_mul_of_ne_top_imp_le`: the reduction of `L ≤ c * a * b` to finite `c`, `a`
   and `b`.
@@ -27,7 +28,9 @@ This is the shape of estimates such as `‖B(f, g)‖ ≤ C ‖B‖ ‖f‖ ‖g
 * `ENNReal.eq_zero_of_forall_le_mul`: a quantity bounded by a fixed finite multiple of every
   positive `ε` vanishes.
 * `ENNReal.add_le_coe_mul`, `ENNReal.coe_mul_le_coe_mul`, `ENNReal.le_coe_mul_of_le_mul_mul`,
-  `ENNReal.le_coe_mul_add_of_le_mul_add_mul`, `ENNReal.sum_natCast_mul_le_coe_mul`:
+  `ENNReal.le_coe_mul_add_of_le_mul_add_mul`,
+  `ENNReal.le_coe_mul_add_add_of_le_mul_add_mul_add_mul`,
+  `ENNReal.coe_mul_le_coe_add_mul_add_mul`, `ENNReal.sum_natCast_mul_le_coe_mul`:
   bookkeeping for linear bounds `x ≤ c A` with coefficients in `ℝ≥0`.
 * `ENNReal.le_ofReal_mul_add_ofReal_mul_of_toReal_le`: a real linear bound between finite
   extended reals, read in `ℝ≥0∞` with coefficients `ENNReal.ofReal c`.
@@ -45,6 +48,12 @@ public section
 open scoped ENNReal NNReal
 
 namespace ENNReal
+
+/-- A finite nonzero `p` is less than `2 p`, and so is everything up to `p`. -/
+theorem lt_two_mul_of_le {a p : ℝ≥0∞} (hp0 : p ≠ 0) (hp_top : p ≠ ∞) (h : a ≤ p) : a < 2 * p :=
+  h.trans_lt (by
+    rw [two_mul]
+    exact lt_add_right hp_top hp0)
 
 /-- To bound `L` by `a * b`, it suffices to treat finite `a` and `b`, provided `L` vanishes when
 `a` or `b` does: otherwise the right side is infinite. -/
@@ -129,6 +138,30 @@ theorem le_coe_mul_add_of_le_mul_add_mul {x a a' b b' W : ℝ≥0∞} {C : ℝ�
         · exact ha.trans (le_mul_of_one_le_left' (le_max_left _ _))
         · exact le_max_right _ _
     _ = C * max 1 W * (a + b) := by ring
+
+/-- Absorbing two finite weights `V` and `W` into a linear bound: `x ≤ C (a' + V b' + W c')` with
+`a' ≤ a`, `b' ≤ b` and `c' ≤ c` gives `x ≤ (C max 1 (max V W)) (a + b + c)`, with coefficient in
+`ℝ≥0`. -/
+theorem le_coe_mul_add_add_of_le_mul_add_mul_add_mul {x a a' b b' c c' V W : ℝ≥0∞} {C : ℝ≥0}
+    (hV : V ≠ ∞) (hW : W ≠ ∞) (hx : x ≤ C * (a' + V * b' + W * c')) (ha : a' ≤ a) (hb : b' ≤ b)
+    (hc : c' ≤ c) : x ≤ ↑(C * (max 1 (max V W)).toNNReal) * (a + b + c) := by
+  rw [ENNReal.coe_mul, coe_toNNReal (max_ne_top one_ne_top (max_ne_top hV hW))]
+  calc x ≤ C * (a' + V * b' + W * c') := hx
+    _ ≤ C * (max 1 (max V W) * a + max 1 (max V W) * b + max 1 (max V W) * c) := by
+        gcongr
+        · exact ha.trans (le_mul_of_one_le_left' (le_max_left _ _))
+        · exact (le_max_left _ _).trans (le_max_right _ _)
+        · exact (le_max_right _ _).trans (le_max_right _ _)
+    _ = C * max 1 (max V W) * (a + b + c) := by ring
+
+/-- A coefficient `C = A x + B y z` is at most `(A + B) (x + y z)`, so
+`C N ≤ (A + B) (x + y z) N`, with coefficients in `ℝ≥0`. -/
+theorem coe_mul_le_coe_add_mul_add_mul {A B C x y z : ℝ≥0} (h : C = A * x + B * (y * z))
+    (N : ℝ≥0∞) : (C : ℝ≥0∞) * N ≤ ((A + B : ℝ≥0) : ℝ≥0∞) * (x + y * z) * N := by
+  gcongr
+  norm_cast
+  rw [h, add_mul, mul_add, mul_add]
+  exact add_le_add (le_add_of_nonneg_right zero_le) (le_add_of_nonneg_left zero_le)
 
 /-- Adding up termwise bounds `xᵢ ≤ (Aᵢ Mᵃⁱ Bᵢ Mᵇⁱ) A₀` whose exponents satisfy `aᵢ + bᵢ = N`,
 with multiplicities `Cᵢ ∈ ℕ`, into the linear bound `∑ᵢ Cᵢ xᵢ ≤ ((∑ᵢ Cᵢ Aᵢ Bᵢ) Mᴺ) A₀` with

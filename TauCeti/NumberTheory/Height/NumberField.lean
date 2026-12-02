@@ -53,6 +53,9 @@ contribute more than one.
 * `NumberField.mulHeight_le_prod_of_forall_le_one`: the height of a nonzero tuple with absolute
   value at most `1` at every finite place outside a finite set `S₀` is at most the product of its
   local sup norms over the infinite places and `S₀`.
+* `NumberField.one_le_mulHeight_mul_prod_of_apply_le`: the product formula for a nonzero `a`
+  bounded at every place by a multiple of the sup norm of a tuple `x`, the multiple being `1`
+  outside the infinite places and a finite set `S₀`.
 
 ## References
 
@@ -137,6 +140,54 @@ theorem mulHeight_le_prod_of_forall_le_one {x : ι → K} (S₀ : Finset (Finite
   · exact Finset.finprod_le_prod_of_le_one₀ S₀ (FinitePlace.hasFiniteMulSupport_iSup hx)
       (fun v ↦ Real.iSup_nonneg fun i ↦ apply_nonneg _ _)
       fun v hv ↦ Real.iSup_le (hxS₀ v hv) zero_le_one
+
+/-- **The product formula against a tuple.** Let `a ≠ 0` and let `x` be a tuple. If `a` is at
+most `B v` times the sup norm of `x` at every infinite place and at every place of a finite set
+`S₀` of finite places, and at most the sup norm of `x` at every other finite place, then
+`1 ≤ H(x) · ∏_w B w ^ mult w · ∏_{v ∈ S₀} B v`. -/
+theorem one_le_mulHeight_mul_prod_of_apply_le {x : ι → K} {a : K} (ha : a ≠ 0)
+    (S₀ : Finset (FinitePlace K)) (B : AbsoluteValue K ℝ → ℝ)
+    (hinf : ∀ v : InfinitePlace K, v a ≤ B v.val * ⨆ i, v (x i))
+    (hfin : ∀ v ∈ S₀, v a ≤ B v.val * ⨆ i, v (x i))
+    (hout : ∀ v : FinitePlace K, v ∉ S₀ → v a ≤ ⨆ i, v (x i)) :
+    1 ≤ mulHeight x * ((∏ v : InfinitePlace K, B v.val ^ v.mult) * ∏ v ∈ S₀, B v.val) := by
+  classical
+  -- A zero tuple has sup norm `0`, which the bound at an infinite place excludes.
+  have hx : x ≠ 0 := by
+    rintro rfl
+    obtain ⟨w⟩ : Nonempty (InfinitePlace K) := inferInstance
+    have h := hinf w
+    simp only [Pi.zero_apply, map_zero, Real.iSup_const_zero, mul_zero] at h
+    exact (h.trans_lt (w.pos_iff.2 ha)).false
+  set B' : FinitePlace K → ℝ := fun v ↦ if v ∈ S₀ then B v.val else 1 with hB'_def
+  have hsupp : Function.mulSupport B' ⊆ S₀ := fun v hv ↦ by
+    by_contra h
+    exact hv (ite_eq_right h)
+  have hB' : B'.HasFiniteMulSupport := S₀.finite_toSet.subset hsupp
+  have hX := FinitePlace.hasFiniteMulSupport_iSup hx
+  have hfin' : ∏ᶠ v : FinitePlace K, v a ≤
+      (∏ v ∈ S₀, B v.val) * ∏ᶠ v : FinitePlace K, ⨆ i, v (x i) := by
+    rw [← Finset.prod_congr rfl fun v hv ↦ ite_eq_left hv, ← finprod_eq_prod_of_mulSupport_subset B'
+      hsupp, ← finprod_mul_distrib hB' hX]
+    refine finprod_le_finprod₀ (FinitePlace.hasFiniteMulSupport ha) (fun v ↦ apply_nonneg _ _)
+      (hB'.mul hX) fun v ↦ ?_
+    by_cases hv : v ∈ S₀
+    · simpa only [hB'_def, ite_eq_left hv] using hfin v hv
+    · simpa only [hB'_def, ite_eq_right hv, one_mul] using hout v hv
+  have hinf' : ∏ v : InfinitePlace K, v a ^ v.mult ≤
+      (∏ v : InfinitePlace K, B v.val ^ v.mult) *
+        ∏ v : InfinitePlace K, (⨆ i, v (x i)) ^ v.mult := by
+    rw [← Finset.prod_mul_distrib]
+    exact Finset.prod_le_prod₀ (fun v _ ↦ pow_nonneg (apply_nonneg _ _) _) fun v _ ↦
+      (mul_pow (B v.val) _ v.mult).symm ▸ pow_le_pow_left₀ (apply_nonneg _ _) (hinf v) _
+  rw [mulHeight_eq hx, ← prod_abs_eq_one ha]
+  calc (∏ v : InfinitePlace K, v a ^ v.mult) * ∏ᶠ v : FinitePlace K, v a
+      ≤ ((∏ v : InfinitePlace K, B v.val ^ v.mult) *
+          ∏ v : InfinitePlace K, (⨆ i, v (x i)) ^ v.mult) *
+        ((∏ v ∈ S₀, B v.val) * ∏ᶠ v : FinitePlace K, ⨆ i, v (x i)) :=
+        mul_le_mul hinf' hfin' (finprod_nonneg fun v ↦ apply_nonneg _ _)
+          ((Finset.prod_nonneg fun v _ ↦ pow_nonneg (apply_nonneg _ _) _).trans hinf')
+    _ = _ := by ring
 
 /-- The degree formula for a tuple of algebraic integers. -/
 private theorem mulHeight_algebraMap_coe (y : ι → 𝓞 K) :

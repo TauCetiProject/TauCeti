@@ -58,7 +58,7 @@ noncomputable section
 open CategoryTheory AlgebraicGeometry IsLocalRing Order Matrix
 open TauCeti TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.Scheme.Modules
 open AlgebraicGeometry.Scheme.IdealSheafData (vanishingIdeal
-  isEffectiveCartier_vanishingIdeal_closure_singleton_of_isRegular)
+  isEffectiveCartier_vanishingIdeal_closure_singleton)
 open LineBundleClass (intersectionNumber)
 
 universe u
@@ -83,13 +83,11 @@ local notation "hbase" =>
 
 /-- Vertical combinations of special-fibre components map onto `(𝒯).principalDivisors`. -/
 theorem map_specialFiberMultidegree_range_verticalLineBundleLinear :
-    letI := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
     (LinearMap.range (toBase.verticalLineBundleLinear hη)).map
         (toBase.specialFiberMultidegree hX hη
           toBase.specialFiberCohomologyFiniteDimensional_zero
           hC.finiteDimensional_one).toIntLinearMap =
       (𝒯).principalDivisors := by
-  let := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
   rw [← LinearMap.range_comp,
     toBase.toIntLinearMap_specialFiberMultidegree_comp_verticalLineBundleLinear,
     ← toBase.specialFiberNumericalType_principalDivisors hX hη hC hπ hreg hconn]
@@ -101,14 +99,12 @@ This is the total-space counterpart of
 [Stacks, Lemma 55.13.2 (Tag 0CAC)](https://stacks.math.columbia.edu/tag/0CAC), which characterizes
 the kernel of `Pic(C) → Pic(T)` on the generic fibre. -/
 theorem ker_totalSpecialFiberPicSpecialization :
-    letI := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
     LinearMap.ker
         (toBase.totalSpecialFiberPicSpecialization hX hη hC hπ hreg hconn).toIntLinearMap =
       LinearMap.ker (toBase.specialFiberMultidegree hX hη
           toBase.specialFiberCohomologyFiniteDimensional_zero
           hC.finiteDimensional_one).toIntLinearMap ⊔
         LinearMap.range (toBase.verticalLineBundleLinear hη) := by
-  let := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
   have hcomp :
       (toBase.totalSpecialFiberPicSpecialization hX hη hC hπ hreg hconn).toIntLinearMap =
         (𝒯).principalDivisors.mkQ ∘ₗ (toBase.specialFiberMultidegree hX hη
@@ -124,7 +120,6 @@ theorem ker_totalSpecialFiberPicSpecialization :
 
 /-- Every vertical combination of special-fibre components maps to `0` in `(𝒯).Pic`. -/
 @[simp] theorem totalSpecialFiberPicSpecialization_comp_verticalLineBundleLinear :
-    letI := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
     (toBase.totalSpecialFiberPicSpecialization hX hη hC hπ hreg hconn).toIntLinearMap ∘ₗ
         toBase.verticalLineBundleLinear hη = 0 :=
   LinearMap.range_le_ker_iff.mp <|
@@ -133,7 +128,6 @@ theorem ker_totalSpecialFiberPicSpecialization :
 /-- Pointwise form of `totalSpecialFiberPicSpecialization_comp_verticalLineBundleLinear`. -/
 @[simp high] lemma totalSpecialFiberPicSpecialization_verticalLineBundleLinear
     (v : (𝒯).Component → ℤ) :
-    letI := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
     toBase.totalSpecialFiberPicSpecialization hX hη hC hπ hreg hconn
         (toBase.verticalLineBundleLinear hη v) = 0 :=
   LinearMap.congr_fun
@@ -151,20 +145,19 @@ theorem totalSpecialFiberPicSpecialization_ofMul_eq_zero_iff (a : LineBundleClas
           intersectionNumber (ResidueField R)
             (vanishingIdeal ⟨closure {(j.val : X)}, isClosed_closure⟩).subschemeι
             (a * ∏ i : (𝒯).Component,
-              (LineBundleClass.mk (isEffectiveCartier_vanishingIdeal_closure_singleton_of_isRegular
-                hX i.val.property).toInvertibleSheaf)⁻¹ ^ v i)) = 0 := by
-  let := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
+              (LineBundleClass.mk (isEffectiveCartier_vanishingIdeal_closure_singleton
+                i.val.property).toInvertibleSheaf)⁻¹ ^ v i)) = 0 := by
   have hprod (w : (𝒯).Component → ℤ) :
       (toBase.verticalLineBundleLinear hη w).toMul =
         ∏ i : (𝒯).Component,
-          (LineBundleClass.mk (isEffectiveCartier_vanishingIdeal_closure_singleton_of_isRegular
-            hX i.val.property).toInvertibleSheaf)⁻¹ ^ w i :=
+          (LineBundleClass.mk (isEffectiveCartier_vanishingIdeal_closure_singleton
+            i.val.property).toInvertibleSheaf)⁻¹ ^ w i :=
     toBase.toMul_verticalLineBundleLinear_apply hη w
   have hbmul (w : (𝒯).Component → ℤ) :
       (Additive.ofMul a + toBase.verticalLineBundleLinear hη w).toMul =
         a * ∏ i : (𝒯).Component,
-          (LineBundleClass.mk (isEffectiveCartier_vanishingIdeal_closure_singleton_of_isRegular
-            hX i.val.property).toInvertibleSheaf)⁻¹ ^ w i := by
+          (LineBundleClass.mk (isEffectiveCartier_vanishingIdeal_closure_singleton
+            i.val.property).toInvertibleSheaf)⁻¹ ^ w i := by
     rw [toMul_add, toMul_ofMul, hprod]
   rw [← AddMonoidHom.coe_toIntLinearMap, ← LinearMap.mem_ker,
     ker_totalSpecialFiberPicSpecialization, Submodule.mem_sup]
@@ -192,10 +185,8 @@ theorem totalSpecialFiberPicSpecialization_ofMul_eq_zero_iff (a : LineBundleClas
 /-- Every vertical divisor linearly equivalent to zero on `X` lies in
 `ker T.intersection.vecMulLinear`. -/
 theorem ker_verticalLineBundleLinear_le_ker_vecMulLinear_intersection :
-    letI := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
     LinearMap.ker (toBase.verticalLineBundleLinear hη) ≤
       LinearMap.ker (𝒯).intersection.vecMulLinear := by
-  let := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
   intro v hv
   rw [LinearMap.mem_ker] at hv
   have h1 : (𝒯).weightScaling (toBase.specialFiberMultidegree hX hη
@@ -211,9 +202,7 @@ theorem ker_verticalLineBundleLinear_le_ker_vecMulLinear_intersection :
 
 /-- Any `v ∈ ker verticalLineBundleLinear` satisfies `mⱼ vᵢ = mᵢ vⱼ` for all `i, j`. -/
 theorem multiplicity_mul_eq_of_mem_ker_verticalLineBundleLinear {v : (𝒯).Component → ℤ}
-    (hv : letI := fun x ↦
-        TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
-      v ∈ LinearMap.ker (toBase.verticalLineBundleLinear hη))
+    (hv : v ∈ LinearMap.ker (toBase.verticalLineBundleLinear hη))
     (i j : (𝒯).Component) :
     ((𝒯).multiplicity j : ℤ) * v i = ((𝒯).multiplicity i : ℤ) * v j := by
   have hker : (𝒯).intersection.vecMulLinear v = 0 :=
@@ -221,12 +210,10 @@ theorem multiplicity_mul_eq_of_mem_ker_verticalLineBundleLinear {v : (𝒯).Comp
   rw [Matrix.vecMulLinear_apply, NumericalType.vecMul_intersection_eq_zero_iff] at hker
   exact hker i j
 
-include hC hπ hreg hconn in
+include hX hC hπ hreg hconn in
 /-- The kernel of `verticalLineBundleLinear` has `ℤ`-rank `1`. -/
 theorem finrank_ker_verticalLineBundleLinear :
-    letI := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
     Module.finrank ℤ (LinearMap.ker (toBase.verticalLineBundleLinear hη)) = 1 := by
-  let := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
   let i₀ : (𝒯).Component := Classical.choice (𝒯).componentNonempty
   have : Module.Finite ℤ (LinearMap.ker (𝒯).intersection.vecMulLinear) :=
     .of_fg ((𝒯).ker_vecMulLinear_intersection_eq_span ▸ Submodule.fg_span (Set.finite_singleton _))
@@ -245,10 +232,8 @@ theorem finrank_ker_verticalLineBundleLinear :
 spanned over `ℤ` by the multiplicity vector `i ↦ mᵢ`. -/
 theorem ker_verticalLineBundleLinear_eq_span_of_gcd_eq_one
     (hgcd : Finset.univ.gcd (fun i : (𝒯).Component ↦ ((𝒯).multiplicity i : ℕ)) = 1) :
-    letI := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
     LinearMap.ker (toBase.verticalLineBundleLinear hη) =
       Submodule.span ℤ {fun i ↦ ((𝒯).multiplicity i : ℤ)} := by
-  let := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
   exact le_antisymm
     ((toBase.ker_verticalLineBundleLinear_le_ker_vecMulLinear_intersection
       hX hη hC hπ hreg hconn).trans_eq
@@ -260,7 +245,6 @@ theorem ker_verticalLineBundleLinear_eq_span_of_gcd_eq_one
 `ℤ` by the multiplicity vector `i ↦ mᵢ`. -/
 theorem ker_verticalLineBundleLinear_eq_span_of_multiplicity_eq_one
     {i₀ : (𝒯).Component} (hi₀ : (𝒯).multiplicity i₀ = 1) :
-    letI := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
     LinearMap.ker (toBase.verticalLineBundleLinear hη) =
       Submodule.span ℤ {fun i ↦ ((𝒯).multiplicity i : ℤ)} :=
   toBase.ker_verticalLineBundleLinear_eq_span_of_gcd_eq_one hX hη hC hπ hreg hconn <|
@@ -271,10 +255,8 @@ theorem ker_verticalLineBundleLinear_eq_span_of_multiplicity_eq_one
 /-- When `X_s` is reduced, `v ∈ ker verticalLineBundleLinear` iff `v` is constant. -/
 theorem mem_ker_verticalLineBundleLinear_iff_of_isReduced [IsReduced (specialFiber R toBase).left]
     (v : (𝒯).Component → ℤ) :
-    letI := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
     v ∈ LinearMap.ker (toBase.verticalLineBundleLinear hη) ↔
       ∃ c : ℤ, v = fun _ ↦ c := by
-  let := fun x ↦ TauCeti.AlgebraicGeometry.IsRegular.uniqueFactorizationMonoid_stalk x (hX x)
   have hm : ∀ i : (𝒯).Component, (𝒯).multiplicity i = 1 :=
     (toBase.isReduced_specialFiber_iff_multiplicity_eq_one hX hη hC hπ hreg hconn).mp
       inferInstance

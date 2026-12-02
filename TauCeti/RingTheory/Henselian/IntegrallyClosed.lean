@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.RingTheory.Henselian.Strict
+public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
 import Mathlib.Algebra.Polynomial.Lifts
 import Mathlib.RingTheory.Valuation.Integral
@@ -29,6 +30,7 @@ The main application is to valuation rings: a valuation ring with separably clos
 is strictly henselian, and a valuation ring with algebraically closed fraction field is strictly
 henselian with algebraically closed residue field. The same local statement shows that the local
 rings of a normal integral scheme with separably closed function field are strictly henselian.
+Similarly, any absolutely integrally closed local ring is henselian.
 
 ## Main results
 
@@ -41,6 +43,8 @@ rings of a normal integral scheme with separably closed function field are stric
   closed, so is the residue field.
 * `TauCeti.ValuationRing.isStrictlyHenselianLocalRing`,
   `TauCeti.ValuationRing.isAlgClosed_residueField`: the specialisations to valuation rings.
+* `TauCeti.IsAbsolutelyIntegrallyClosed.henselianLocalRing`: an absolutely integrally closed local
+  ring is henselian.
 
 ## References
 
@@ -115,6 +119,18 @@ theorem HenselianLocalRing.of_isIntegrallyClosed_of_isSepClosed [IsSepClosed K] 
       rw [← hn, hg.natDegree_mul hq]; omega
     obtain ⟨a, ha, ha₀⟩ := ih _ hlt q hq hq₁ hq₂ rfl
     exact ⟨a, by rw [IsRoot, eval_mul, ha.eq_zero, mul_zero], ha₀⟩
+
+/-- An absolutely integrally closed local ring is Henselian: every monic polynomial splits into
+linear factors over the ring, so any root modulo the maximal ideal lifts to an actual root. -/
+instance IsAbsolutelyIntegrallyClosed.henselianLocalRing {A : Type*} [CommRing A]
+    [IsLocalRing A] [IsAbsolutelyIntegrallyClosed A] : HenselianLocalRing A where
+  is_henselian f hf a₀ hfa₀ _ := by
+    have h0 : f.eval₂ (residue A) (residue A a₀) = 0 := by
+      rw [eval₂_at_apply, residue_eq_zero_iff]
+      exact hfa₀
+    obtain ⟨r, hr, hres⟩ :=
+      IsAbsolutelyIntegrallyClosed.exists_isRoot_of_eval₂_eq_zero (residue A) hf h0
+    exact ⟨r, hr, by rw [← residue_eq_zero_iff, map_sub, hres, sub_self]⟩
 
 /-- The residue field of an integrally closed local domain with separably closed fraction field is
 separably closed: a monic lift of an irreducible separable polynomial over the residue field is

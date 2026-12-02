@@ -202,6 +202,22 @@ theorem toHomeomorph_scalarRegularSublevelBoundaryDiffeomorph (k : ℕ∞ω) :
   let := regularLevelChartedSpace (fun _ _ ↦ hf.contMDiffAt) hreg (finrank_sub_finrank_real_eq hn)
   exact Homeomorph.toHomeomorph_toDiffeomorphOfChartAt _ _ _ k
 
+/-- The inverse of `TauCeti.scalarRegularSublevelBoundaryDiffeomorph` is the identity on underlying
+points. -/
+@[simp]
+theorem coe_scalarRegularSublevelBoundaryDiffeomorph_symm_apply (k : ℕ∞ω)
+    (y : {x : M // f x = a}) :
+    letI := scalarRegularSublevelChartedSpace hf hreg hn
+    haveI := isManifold_scalarRegularSublevel hreg hn le_rfl hf
+    letI := regularLevelChartedSpace (fun _ _ ↦ hf.contMDiffAt) hreg
+      (finrank_sub_finrank_real_eq hn)
+    ((scalarRegularSublevelBoundaryDiffeomorph hf hreg hn k).symm y).val.val = y.val := by
+  let := scalarRegularSublevelChartedSpace hf hreg hn
+  have := isManifold_scalarRegularSublevel hreg hn le_rfl hf
+  let := regularLevelChartedSpace (fun _ _ ↦ hf.contMDiffAt) hreg (finrank_sub_finrank_real_eq hn)
+  rw [← Diffeomorph.coe_toHomeomorph_symm, toHomeomorph_scalarRegularSublevelBoundaryDiffeomorph,
+    coe_scalarRegularSublevelBoundaryHomeomorph_symm_apply]
+
 end Sublevel
 
 section Band

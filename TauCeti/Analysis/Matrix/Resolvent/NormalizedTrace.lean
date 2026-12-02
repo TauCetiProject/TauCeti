@@ -60,6 +60,15 @@ theorem normalizedResolventTrace_sum {m n 𝕜 : Type*} [Fintype m] [Fintype n]
       (Fintype.card m + Fintype.card n : 𝕜)⁻¹ * (A - z • 1)⁻¹.trace := by
   rw [normalizedResolventTrace_def, Fintype.card_sum, Nat.cast_add]
 
+/-- Reindexing rows and columns by the same equivalence does not change the normalized
+resolvent trace. -/
+@[simp]
+theorem normalizedResolventTrace_submatrix_equiv_self {m n 𝕜 : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] [Field 𝕜] (A : Matrix n n 𝕜) (e : m ≃ n) (z : 𝕜) :
+    (A.submatrix e e).normalizedResolventTrace z = A.normalizedResolventTrace z := by
+  rw [normalizedResolventTrace_def, normalizedResolventTrace_def,
+    trace_inv_submatrix_equiv_self_sub_smul_one, Fintype.card_congr e]
+
 end Matrix
 
 /-- At a fixed parameter, the normalized resolvent trace of a continuous matrix family

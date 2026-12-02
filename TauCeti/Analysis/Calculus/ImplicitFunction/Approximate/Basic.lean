@@ -35,7 +35,7 @@ The profile is built one order at a time. If the profile of order `N` has residu
 `h^(N+1) y` with `Λ y = -c` cancels that coefficient: since `F` is `C²`, the residual changes by
 `h^(N+1) Λ y` up to a remainder bounded by the size `O(h)` of the profile's displacement times the
 size `O(h^(N+1))` of the correction (`TauCeti.isBigO_sub_sub_pow_smul_fderiv`, from the uniform
-quadratic remainder `IsCompact.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul`).
+quadratic remainder `ContDiffAt.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul`).
 
 **The slow-first recursion.** In Taubes's construction of approximate Seiberg–Witten solutions near
 a pseudoholomorphic curve, the unknown splits into a slow variable `σ` (a divisor of vortex
@@ -100,10 +100,7 @@ theorem isBigO_sub_sub_pow_smul_fderiv {F : ℝ × E → G} {x₀ : E}
     (fun h ↦ F (h, X h + h ^ (j + 1) • y) - F (h, X h) -
       h ^ (j + 1) • fderiv ℝ (fun x ↦ F (0, x)) x₀ y) =O[𝓝 0] fun h ↦ h ^ (j + 2) := by
   -- The quadratic remainder of `F` at `(0, x₀)`, uniformly near that point.
-  obtain ⟨δ, hδ, L, hL⟩ :=
-    (isCompact_singleton (x := (0 : ℝ))).exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul
-      (F := fun _ : ℝ ↦ F) (x := fun _ ↦ ((0 : ℝ), x₀))
-      (fun p _ ↦ hF.comp (p, ((0 : ℝ), x₀)) contDiffAt_snd) continuousOn_const
+  obtain ⟨δ, hδ, L, hL⟩ := hF.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul
   -- The displacements of the corrected and uncorrected profiles from `(0, x₀)` are `O(h)`.
   set a : ℝ → ℝ × E := fun h ↦ (h, X h + h ^ (j + 1) • y - x₀)
   set b : ℝ → ℝ × E := fun h ↦ (h, X h - x₀)
@@ -122,7 +119,7 @@ theorem isBigO_sub_sub_pow_smul_fderiv {F : ℝ × E → G} {x₀ : E}
     (ha.norm_left.add hb.norm_left).mul (isBigO_refl _ _).norm_left
   refine (IsBigO.of_bound (|L| * ‖y‖) ?_).trans (hab.congr_right fun h ↦ by ring)
   filter_upwards [hsmall] with h ⟨hah, hbh⟩
-  have hrem := hL 0 rfl (a h) (b h) hah hbh
+  have hrem := hL (a h) (b h) hah hbh
   have hpa : ((0 : ℝ), x₀) + a h = (h, X h + h ^ (j + 1) • y) := by simp [a]
   have hpb : ((0 : ℝ), x₀) + b h = (h, X h) := by simp [b]
   have hab' : a h - b h = (0, h ^ (j + 1) • y) := by

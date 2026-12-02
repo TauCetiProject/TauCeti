@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Products.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
 
 /-!
 # Units of the endomorphism monoid of a functor
@@ -22,6 +23,8 @@ actions (`CategoryTheory.Functor.comp_mapAut`). The monoid homomorphism `Functor
 injective, respectively bijective, exactly when the functor is injective, respectively bijective,
 on `X ⟶ X` (`CategoryTheory.Functor.mapEnd_injective_iff`,
 `CategoryTheory.Functor.mapEnd_bijective_iff`).
+
+An object with more than one endomorphism is nonzero (`TauCeti.not_isZero_of_nontrivial_end`).
 -/
 
 public section
@@ -101,4 +104,21 @@ theorem mapEnd_bijective_iff (F : C ⥤ D) (X : C) :
   (End.homEquiv.symm.comp_bijective (F.map ∘ End.homEquiv)).trans
     (End.homEquiv.bijective_comp F.map)
 
+/-- The fully faithful automorphism equivalence acts by the functor on automorphisms. -/
+@[simp]
+theorem FullyFaithful.autMulEquivOfFullyFaithful_apply {G : C ⥤ D} (hG : G.FullyFaithful)
+    (x : C) (a : Aut x) : hG.autMulEquivOfFullyFaithful x a = G.mapAut x a :=
+  (rfl)
+
 end CategoryTheory.Functor
+
+namespace TauCeti
+
+open CategoryTheory CategoryTheory.Limits
+
+/-- An object with more than one endomorphism is nonzero. -/
+theorem not_isZero_of_nontrivial_end {C : Type*} [Category* C] {X : C} [Nontrivial (End X)] :
+    ¬ IsZero X :=
+  fun hX ↦ not_subsingleton (End X) ⟨fun f g ↦ End.ext (hX.eq_of_src f.asHom g.asHom)⟩
+
+end TauCeti

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.Circle.Nemytskii
 import TauCeti.Analysis.Complex.ContinuousLog.Basic
-import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 
 /-!
@@ -67,17 +66,8 @@ theorem exists_toContinuousMap_eq_of_forall_exp_eq {u : CircleSobolev s ℂ}
     ∃ F : CircleSobolev s ℂ, toContinuousMap T hs.out F = L := by
   -- The trigonometric polynomials are uniformly dense, so `L` is within `π` of the continuous
   -- representative of some `r ∈ H^s`.
-  have hdense : DenseRange (toContinuousMap T hs.out : CircleSobolev s ℂ →L[ℂ] _) := by
-    have hle : Submodule.span ℂ (range (fourier (T := T))) ≤
-        LinearMap.range ((toContinuousMap T hs.out : CircleSobolev s ℂ →L[ℂ] C(AddCircle T, ℂ)) :
-          CircleSobolev s ℂ →ₗ[ℂ] C(AddCircle T, ℂ)) :=
-      Submodule.span_le.2 <| by
-        rintro _ ⟨n, rfl⟩
-        exact ⟨single n 1, by ext; simp⟩
-    have := Submodule.topologicalClosure_mono hle
-    rw [span_fourier_closure_eq_top, top_le_iff] at this
-    exact Submodule.dense_iff_topologicalClosure_eq_top.2 this
-  obtain ⟨r, hr⟩ := Metric.denseRange_iff.1 hdense L π Real.pi_pos
+  obtain ⟨r, hr⟩ :=
+    Metric.denseRange_iff.1 (denseRange_toContinuousMap (E := ℂ) T hs.out) L π Real.pi_pos
   set w : C(AddCircle T, ℂ) := L - toContinuousMap T hs.out r
   have hw (x : AddCircle T) : |(w x).im| < π :=
     calc |(w x).im| ≤ ‖w x‖ := abs_im_le_norm _

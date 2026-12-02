@@ -96,4 +96,16 @@ theorem eqOn_zero_of_upperHalfPlaneBoundaryFun_eq_zero {F : ℂ → ℂ} {S : �
     EqOn F 0 upperHalfPlaneSet :=
   eqOn_const_of_upperHalfPlaneBoundaryFun_eq hF hS hA hFA
 
+/-- The boundary function of a bounded holomorphic function that is nonzero somewhere on the
+upper half-plane is nonzero almost everywhere. -/
+theorem ae_upperHalfPlaneBoundaryFun_ne_zero {F : ℂ → ℂ} {S : ℝ}
+    (hF : DifferentiableOn ℂ F upperHalfPlaneSet) (hS : ∀ z ∈ upperHalfPlaneSet, ‖F z‖ ≤ S)
+    (h₀ : ∃ z ∈ upperHalfPlaneSet, F z ≠ 0) : ∀ᵐ x : ℝ, upperHalfPlaneBoundaryFun F x ≠ 0 := by
+  rw [ae_iff]
+  by_contra h
+  have he := eqOn_zero_of_upperHalfPlaneBoundaryFun_eq_zero hF hS h
+    (Eventually.of_forall fun x hx ↦ by simpa only [mem_ofPred_eq, not_not] using hx)
+  obtain ⟨z, hz, hn⟩ := h₀
+  exact hn (he hz)
+
 end TauCeti

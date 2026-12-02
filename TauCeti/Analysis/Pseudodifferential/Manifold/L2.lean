@@ -15,6 +15,7 @@ import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain
 import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 import TauCeti.Analysis.Pseudodifferential.Manifold.Elliptic.Estimate
 import TauCeti.Analysis.Pseudodifferential.Manifold.Adjoint
+import TauCeti.Analysis.Pseudodifferential.Manifold.Fredholm
 import TauCeti.Analysis.Pseudodifferential.Manifold.Parametrix
 
 /-!
@@ -38,6 +39,14 @@ evaluate with `TauCeti.chartSobolevRealization_apply`. On smooth functions it is
 (`TauCeti.chartSobolevRealization_toLp`), and its domain is dense
 (`TauCeti.dense_domain_chartSobolevRealization`).
 
+* **Compositions.** If `P` and `Q` are classical pseudodifferential operators of orders
+  `m, m' ≥ 0`, every `f` in the domain `H^{m' + m}(M)` of the realization of `Q ∘ P` lies in the
+  domain of that of `P`, `P f` lies in the domain of that of `Q`, and `Q (P f) = (Q ∘ P) f`
+  (`TauCeti.chartSobolevRealization_comp_apply`). When `P` is elliptic, these two conditions
+  characterize the domain of the realization of `Q ∘ P`
+  (`TauCeti.IsClassicalElliptic.mem_domain_chartSobolevRealization_comp_iff`), by elliptic
+  regularity. The realization of the identity, with domain `H⁰(M)`, is the identity
+  (`TauCeti.chartSobolevRealization_one`).
 * **Formal adjoints.** If `Q` is a classical pseudodifferential operator of order `m` and a formal
   adjoint of `P` for `μ`, `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ` for smooth `u` and `v`, then the
   realizations of `P` and `Q` are formal adjoints of each other in `L²`
@@ -72,6 +81,9 @@ evaluate with `TauCeti.chartSobolevRealization_apply`. On smooth functions it is
 
 * `TauCeti.chartSobolevRealization_toLp`: on smooth functions the realization is `P`.
 * `TauCeti.dense_domain_chartSobolevRealization`: its domain is dense.
+* `TauCeti.chartSobolevRealization_comp_apply`,
+  `TauCeti.IsClassicalElliptic.mem_domain_chartSobolevRealization_comp_iff`: the realization of a
+  composition, and its domain when the first factor is elliptic.
 * `TauCeti.isFormalAdjoint_chartSobolevRealization`, `TauCeti.chartSobolevRealization_le_adjoint`:
   formal adjoints give formally adjoint realizations.
 * `TauCeti.IsClassicalElliptic.isClosed_chartSobolevRealization`: the realization of an elliptic
@@ -269,6 +281,103 @@ theorem IsClassicalElliptic.isClosed_chartSobolevRealization
           chartSobolevExtension hc ψ hc ψ P m 0) x‖) := by
         rw [chartSobolevToLp_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
         ring
+
+/-! ### Compositions -/
+
+/-- **The realization of the identity.** With domain `H⁰(M) = L²(M, μ)`, the realization of the
+identity operator is the identity of `L²(M, μ)`. -/
+@[simp]
+theorem chartSobolevRealization_one :
+    chartSobolevRealization hμ hc ψ hψ 1 le_rfl =
+      (LinearMap.id : Lp ℂ 2 μ →ₗ[ℂ] Lp ℂ 2 μ).toPMap ⊤ := by
+  set J₀ := chartSobolevSpaceZeroEquivLp μ hc ψ hμ hψ
+  have hext : chartSobolevExtension hc ψ hc ψ 1 0 0 = 1 :=
+    LinearMap.rangeClosureExtension_eq _ fun u ↦ by simp
+  have hJ₀ (f : Lp ℂ 2 μ) : chartSobolevToLp μ hc ψ hμ hψ le_rfl (J₀.symm f) = f := by
+    simp [J₀]
+  refine LinearPMap.ext (top_unique fun f _ ↦ ?_) fun f hf _ ↦ ?_
+  · exact (mem_domain_chartSobolevRealization_iff hμ hc ψ hψ 1 le_rfl).2 ⟨_, hJ₀ f⟩
+  · rw [chartSobolevRealization_apply hμ hc ψ hψ 1 le_rfl (y := ⟨f, hf⟩) (hJ₀ f), hext]
+    simp [J₀]
+
+section Comp
+
+variable {P} {Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+    C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {m' r : ℝ} (hm' : 0 ≤ m') (hr : 0 ≤ r)
+
+/-- **The realization of a composition.** Let `P` and `Q` be classical pseudodifferential operators
+of orders `m, m' ≥ 0`, and `r = m' + m`. Every `f` in the domain `H^r(M)` of the realization of
+`Q ∘ P` lies in the domain `H^m(M)` of the realization of `P`, its image `P f` lies in the domain
+`H^{m'}(M)` of the realization of `Q`, and `Q (P f) = (Q ∘ P) f`. -/
+theorem chartSobolevRealization_comp_apply (hP : P ∈ classicalPseudodifferentialOperators m)
+    (hQ : Q ∈ classicalPseudodifferentialOperators m') (hmr : m' + m = r)
+    (f : (chartSobolevRealization hμ hc ψ hψ (Q ∘ₗ P) hr).domain) :
+    ∃ (hf : (f : Lp ℂ 2 μ) ∈ (chartSobolevRealization hμ hc ψ hψ P hm).domain)
+      (hPf : chartSobolevRealization hμ hc ψ hψ P hm ⟨f, hf⟩ ∈
+        (chartSobolevRealization hμ hc ψ hψ Q hm').domain),
+      chartSobolevRealization hμ hc ψ hψ Q hm' ⟨_, hPf⟩ =
+        chartSobolevRealization hμ hc ψ hψ (Q ∘ₗ P) hr f := by
+  obtain ⟨x, hx⟩ := (mem_domain_chartSobolevRealization_iff hμ hc ψ hψ _ hr).1 f.property
+  have hmr' : m ≤ r := by linarith
+  -- `f` is the image of `x ∈ H^r(M) ⊆ H^m(M)`, and `P f` that of `P x ∈ H^{m'}(M)`.
+  have hxm : chartSobolevToLp μ hc ψ hμ hψ hm (chartSobolevInclusion hc ψ hmr' x) = f := by
+    rw [chartSobolevToLp_chartSobolevInclusion, hx]
+  have hf : (f : Lp ℂ 2 μ) ∈ (chartSobolevRealization hμ hc ψ hψ P hm).domain := by
+    rw [← hxm]
+    exact chartSobolevToLp_mem_domain_chartSobolevRealization hμ hc ψ hψ P hm _
+  have hPx : chartSobolevToLp μ hc ψ hμ hψ hm' (chartSobolevExtension hc ψ hc ψ P r m' x) =
+      chartSobolevRealization hμ hc ψ hψ P hm ⟨f, hf⟩ := by
+    rw [chartSobolevRealization_apply hμ hc ψ hψ P hm (y := ⟨f, hf⟩) hxm, chartSobolevToLp_apply,
+      ← ContinuousLinearMap.comp_apply,
+      ← chartSobolevExtension_comp_chartSobolevInclusion_eq_chartSobolevInclusion_comp_of_mem hP hψ
+        hmr' hm' (by simp) (by linarith), ContinuousLinearMap.comp_apply]
+  have hPf : chartSobolevRealization hμ hc ψ hψ P hm ⟨f, hf⟩ ∈
+      (chartSobolevRealization hμ hc ψ hψ Q hm').domain := by
+    rw [← hPx]
+    exact chartSobolevToLp_mem_domain_chartSobolevRealization hμ hc ψ hψ Q hm' _
+  refine ⟨hf, hPf, ?_⟩
+  rw [chartSobolevRealization_apply hμ hc ψ hψ Q hm' (y := ⟨_, hPf⟩) hPx,
+    chartSobolevRealization_apply hμ hc ψ hψ _ hr (y := f) hx, ← ContinuousLinearMap.comp_apply,
+    chartSobolevExtension_comp_of_mem hQ hP hψ hψ (by linarith) (by simp)]
+
+/-- **The domain of the realization of a composition with an elliptic operator.** Let `P` be an
+elliptic classical pseudodifferential operator of order `m ≥ 0`, `Q` a classical pseudodifferential
+operator of order `m' ≥ 0`, and `r = m' + m`. An element `f` of `L²(M, μ)` lies in the domain
+`H^r(M)` of the realization of `Q ∘ P` exactly when it lies in the domain `H^m(M)` of the
+realization of `P` and `P f` lies in the domain `H^{m'}(M)` of the realization of `Q`. The forward
+direction holds without ellipticity (`TauCeti.chartSobolevRealization_comp_apply`); the converse is
+elliptic regularity. -/
+theorem IsClassicalElliptic.mem_domain_chartSobolevRealization_comp_iff
+    (hPe : IsClassicalElliptic m P) (hQ : Q ∈ classicalPseudodifferentialOperators m')
+    (hmr : m' + m = r) {f : Lp ℂ 2 μ} :
+    f ∈ (chartSobolevRealization hμ hc ψ hψ (Q ∘ₗ P) hr).domain ↔
+      ∃ hf : f ∈ (chartSobolevRealization hμ hc ψ hψ P hm).domain,
+        chartSobolevRealization hμ hc ψ hψ P hm ⟨f, hf⟩ ∈
+          (chartSobolevRealization hμ hc ψ hψ Q hm').domain := by
+  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
+  refine ⟨fun hf ↦ ?_, fun ⟨hf, hPf⟩ ↦ ?_⟩
+  · obtain ⟨hf, hPf, -⟩ :=
+      chartSobolevRealization_comp_apply hμ hc ψ hψ hm hm' hr hP hQ hmr ⟨f, hf⟩
+    exact ⟨hf, hPf⟩
+  -- `f` is the image of `x ∈ H^m(M)`, and `P x ∈ H⁰(M)` that of `y ∈ H^{m'}(M)`.
+  obtain ⟨x, hx⟩ := (mem_domain_chartSobolevRealization_iff hμ hc ψ hψ P hm).1 hf
+  obtain ⟨y, hy⟩ := (mem_domain_chartSobolevRealization_iff hμ hc ψ hψ Q hm').1 hPf
+  rw [chartSobolevRealization_apply hμ hc ψ hψ P hm (y := ⟨f, hf⟩) hx, chartSobolevToLp_apply]
+    at hy
+  replace hy := (chartSobolevSpaceZeroEquivLp μ hc ψ hμ hψ).injective hy
+  obtain rfl : m' = r - m := by linarith
+  -- By elliptic regularity, `x` lies in `H^r(M)`.
+  have h₀ : (0 : ℝ) ≤ m - m := by simp
+  obtain ⟨x', rfl⟩ := hPe.exists_chartSobolevInclusion_eq hP hψ hψ (by linarith : m ≤ r) (x := x)
+    (y := y) <| chartSobolevInclusion_injective hc ψ h₀ <| by
+      rw [chartSobolevInclusion_chartSobolevInclusion_apply, hy, ← ContinuousLinearMap.comp_apply,
+        ← chartSobolevExtension_comp_chartSobolevInclusion_eq_chartSobolevInclusion_comp_of_mem hP
+          hψ le_rfl h₀ (by simp) le_rfl,
+        chartSobolevInclusion_self, ContinuousLinearMap.one_def, ContinuousLinearMap.comp_id]
+  rw [← hx, chartSobolevToLp_chartSobolevInclusion]
+  exact chartSobolevToLp_mem_domain_chartSobolevRealization hμ hc ψ hψ _ hr x'
+
+end Comp
 
 /-! ### Self-adjointness -/
 

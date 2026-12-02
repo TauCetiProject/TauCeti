@@ -93,6 +93,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `morseYSign_eq_one_or_eq_neg_one_of_bijective`, `intCast_signedMorseYCount`: the signs are
   `±1` where the comparison map is an isomorphism, and the signed count of a finite transversal
   Y-slice reduces modulo two to its number of points.
+* `manifoldMorseIndex_eq_add_of_bijective_morseYComparison`: the comparison map is an isomorphism
+  only if `ind p = ind q + ind r`.
 * `exists_morseYSign_eq_and_map_eq`, `morseYSign_eq_of_map_eq`: where the comparison map is an
   isomorphism, the sign is the unit by which it scales the product orientation.
 * `morseYSign_neg_root`, `morseYSign_neg_firstLeaf`, `morseYSign_neg_secondLeaf`: reversing an
@@ -243,6 +245,17 @@ theorem morseYSign_of_not_bijective {y : M}
     (h : ¬Bijective (hX₀.morseYComparison hX₁ hX₂ φp φq φr y)) :
     hX₀.morseYSign hX₁ hX₂ φp φq φr o₀ o₁ o₂ hpqr y = 0 :=
   Orientation.linearMapSign_of_not_bijective h
+
+/-- **A comparison map between spaces of the wrong dimensions is not an isomorphism.** If the
+comparison map at a point of a Y-slice from `p` to `q` and `r` is an isomorphism, then
+`ind p = ind q + ind r`. -/
+theorem manifoldMorseIndex_eq_add_of_bijective_morseYComparison {y : M}
+    (h : Bijective (hX₀.morseYComparison hX₁ hX₂ φp φq φr y)) :
+    manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
+      manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r := by
+  rw [← φp.finrank_negativeWeight_fun, ← φq.finrank_negativeWeight_fun,
+    ← φr.finrank_negativeWeight_fun, ← Module.finrank_prod]
+  exact (LinearEquiv.ofBijective (hX₀.morseYComparison hX₁ hX₂ φp φq φr y).toLinearMap h).finrank_eq
 
 /-- **The sign of a point is `±1`** wherever the comparison map is an isomorphism. -/
 theorem morseYSign_eq_one_or_eq_neg_one_of_bijective {y : M}

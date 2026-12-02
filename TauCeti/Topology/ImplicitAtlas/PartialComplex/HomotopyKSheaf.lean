@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.HomotopyKSheaf
 public import TauCeti.CategoryTheory.Limits.Shapes.SingleObj
 public import TauCeti.Topology.ImplicitAtlas.PartialComplex.Basic
 public import TauCeti.Topology.Sheaves.KSheaf.Retract
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The partial virtual complexes are homotopy K-sheaves
@@ -151,8 +152,8 @@ def invariantChainsRetract (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) (n : 
   let ext := (ComplexShape.embeddingUpIntLE n).extendFunctor (ModuleCat.{u} k)
   -- the order of `Γ_B = ∏_(α ∈ B) Γ_α` is a unit, as the orders of the `Γ_α` are
   have hB : IsUnit (Fintype.card ((α : B) → Γ α) : k) := by
-    rw [← Nat.card_eq_fintype_card, Nat.card_pi, Nat.cast_prod]
-    exact IsUnit.prod_univ_iff.2 fun α ↦ hΓ α
+    rw [← Nat.card_eq_fintype_card]
+    exact isUnit_natCard_pi_iff.2 fun α ↦ hΓ α
   let r := SingleObj.limRetract (C := ChainComplex (ModuleCat.{u} k) ℕ) hB
   -- the source is `(Φ ⋙ lim) ⋙ ext` by the definition of `invariantChainsFunctor`
   ((r.map ((Functor.whiskeringLeft _ _ _).obj Φ)).map

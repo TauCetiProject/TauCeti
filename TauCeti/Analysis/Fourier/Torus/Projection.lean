@@ -11,7 +11,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.IntegerPoints
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.UnitCube
-import TauCeti.MeasureTheory.Constructions.EuclideanSpace
+import TauCeti.Analysis.Normed.Lp.MeasurableSpace
 
 /-!
 # The projection from Euclidean space onto the torus
@@ -162,7 +162,7 @@ theorem _root_.UnitAddTorus.measurePreserving_toEuclideanSpaceIoc [Fintype d] :
     MeasurePreserving (toEuclideanSpaceIoc (d := d)) volume
       (volume.restrict {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Icc (0 : ℝ) 1}) := by
   have h := (PiLp.volume_preserving_toLp d).restrict_preimage
-    (EuclideanSpace.measurableSet_setOf_forall_mem fun _ ↦
+    (PiLp.measurableSet_setOf_forall_mem fun _ ↦
       measurableSet_Icc (a := (0 : ℝ)) (b := 1))
   have hpre : (WithLp.toLp 2 : (d → ℝ) → EuclideanSpace ℝ d) ⁻¹'
       {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Icc (0 : ℝ) 1} = univ.pi fun _ ↦ Icc (0 : ℝ) 1 := by

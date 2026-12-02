@@ -45,6 +45,8 @@ surjective: `SU(1)` is trivial, while the unit sphere of `𝕜` is not a point.
 * `TauCeti.specialUnitarySphereMap_mem_serreFibrations`: `SU(1 + n) → S` is a Serre fibration.
 * `TauCeti.isPathConnected_specialUnitarySphereMap_preimage_singleton`: the fibre through each
   point of `SU(1 + n)` is path connected whenever `SU(n)` is.
+* `TauCeti.isPathConnected_specialUnitarySphereMap_preimage_singleton'`: for `n ≥ 1`, the fibre
+  over each point of the sphere is path connected whenever `SU(n)` is.
 
 ## References
 
@@ -190,6 +192,15 @@ theorem isPathConnected_specialUnitarySphereMap_preimage_singleton
   · rintro ⟨C, hC, rfl⟩
     rw [eq_comm, specialUnitarySphereMap_eq_specialUnitarySphereMap_iff, inv_mul_cancel_left]
     simpa using specialUnitarySphereMap_eq_specialUnitarySphereMap_iff.1 hC.symm
+
+/-- For `n ≥ 1`, the fibre of `A ↦ A e₀` over every unit vector `p` is path connected whenever
+`SU(n)` is, for instance over `ℂ`: it is the fibre through any preimage of `p`. -/
+theorem isPathConnected_specialUnitarySphereMap_preimage_singleton' [NeZero n]
+    [PathConnectedSpace (specialUnitaryGroup (Fin n) 𝕜)]
+    (p : sphere (0 : EuclideanSpace 𝕜 (Fin (1 + n))) 1) :
+    IsPathConnected (specialUnitarySphereMap n ⁻¹' {p}) := by
+  obtain ⟨A, rfl⟩ := surjective_specialUnitarySphereMap (𝕜 := 𝕜) p
+  exact isPathConnected_specialUnitarySphereMap_preimage_singleton A
 
 /-! ### Local triviality -/
 

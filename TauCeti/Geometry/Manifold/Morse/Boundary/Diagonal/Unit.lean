@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Augmentation
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.LeafExchange
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedAugmentation
+import Mathlib.Data.Set.Card.Arithmetic
 import TauCeti.LinearAlgebra.DirectSum.Finsupp
 
 /-!
-# The augmentation is a unit for the integral Morse diagonal
+# The augmentation is a unit for the Morse diagonal
 
 Let `f₀`, `f₁` and `f₂` be Morse functions on a compact boundaryless manifold `M`, with
 pseudo-gradients `X₀`, `X₁` and `X₂` adapted to them and orientation data `𝔬₀`, `𝔬₁` and `𝔬₂`
@@ -49,12 +51,32 @@ Counting with signs,
 map of `(X₀, X₂)` (`lid_comp_rTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap`), and
 symmetrically `(1 ⊗ ε) ∘ Δ` is the signed pair map of `(X₀, X₁)`
 (`rid_comp_lTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap`), both in the namespace
-`TauCeti.IsAdaptedPseudoGradient`.
+`TauCeti.IsAdaptedPseudoGradient`. Dually, for the integral Morse cup product
+`a ∪ b = μ ∘ (a ⊗ b) ∘ Δ` of cochains, `ε ∪ b = b ∘ P₀₂` and `a ∪ ε = a ∘ P₀₁` for the signed pair
+maps `P₀₂` of `(X₀, X₂)` and `P₀₁` of `(X₀, X₁)`
+(`signedMorseCupProduct_signedMorseAugmentation_left_eq_comp_signedPairMap` and
+`signedMorseCupProduct_signedMorseAugmentation_right_eq_comp_signedPairMap`).
 When the root and the other leaf follow the same Morse–Smale pseudo-gradient with the same
 orientation data, the signed pair map is the identity, so `ε` is a unit on the nose
 (`IsMorseSmale.lid_comp_rTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap_self` and
 `IsMorseSmale.rid_comp_lTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap_self`, in the
-namespace `TauCeti.IsAdaptedPseudoGradient`).
+namespace `TauCeti.IsAdaptedPseudoGradient`). Dually, `ε` is then a two-sided unit for the integral
+Morse cup product
+(`IsMorseSmale.signedMorseCupProduct_signedMorseAugmentation_left` and
+`IsMorseSmale.signedMorseCupProduct_signedMorseAugmentation_right`).
+
+**Modulo two.** The same splitting along the stable manifolds of the minima applies to the mod-two
+Morse diagonal `TauCeti.morseDiagonalMap` of the Y-slices and the mod-two augmentation
+`TauCeti.morseAugmentation`, without signs: the coefficients of `m ⊗ r` at `p`, over the critical
+points `m` of `f₁` of index `0`, add up to the number of points of `W^u_{X₀}(p) ∩ W^s_{X₂}(r)`
+modulo two (`finsum_morseAugmentation_single_mul_morseDiagonalCoeff`). For a single Morse–Smale
+pseudo-gradient `X₀` that intersection is the critical point `p` when `p = r` and empty otherwise,
+so when the root and the other leaf follow `X₀` the augmentation is a unit on the nose
+(`IsMorseSmale.lid_comp_rTensor_morseAugmentation_comp_morseDiagonalMap_self`,
+`IsMorseSmale.rid_comp_lTensor_morseAugmentation_comp_morseDiagonalMap_self`). Dually, it is a unit
+for the mod-two Morse cup product `TauCeti.morseCupProduct` of linear forms on the Morse chains of
+`f₀` (`IsMorseSmale.morseCupProduct_morseAugmentation_left`,
+`IsMorseSmale.morseCupProduct_morseAugmentation_right`).
 
 ## Main results
 
@@ -71,6 +93,21 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmale.lid_comp_rTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap_self`,
   `IsMorseSmale.rid_comp_lTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap_self`: the
   unit laws on the nose.
+* `signedMorseCupProduct_signedMorseAugmentation_left_eq_comp_signedPairMap`,
+  `signedMorseCupProduct_signedMorseAugmentation_right_eq_comp_signedPairMap`: the augmentation is
+  a unit for the cup product up to the signed pair maps.
+* `IsMorseSmale.signedMorseCupProduct_signedMorseAugmentation_left`,
+  `IsMorseSmale.signedMorseCupProduct_signedMorseAugmentation_right`: the augmentation is a
+  two-sided unit for the cup product.
+* `finsum_morseAugmentation_single_mul_morseDiagonalCoeff`,
+  `finsum_morseAugmentation_single_mul_morseDiagonalCoeff_right`: the mod-two augmentation of the
+  diagonal coefficients is the number of points of the pair intersection modulo two.
+* `IsMorseSmale.lid_comp_rTensor_morseAugmentation_comp_morseDiagonalMap_self`,
+  `IsMorseSmale.rid_comp_lTensor_morseAugmentation_comp_morseDiagonalMap_self`: the mod-two unit
+  laws.
+* `IsMorseSmale.morseCupProduct_morseAugmentation_left`,
+  `IsMorseSmale.morseCupProduct_morseAugmentation_right`: the augmentation is a unit for the
+  mod-two cup product.
 
 ## References
 
@@ -180,7 +217,7 @@ private theorem finsum_mem_eq_finsum_mem_inter_stableSet {f : M → ℝ}
     {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} (hX : IsAdaptedPseudoGradient f X)
     (hf : IsMorse 𝓘(ℝ, E) f) {P : Set M} (hP : P.Finite)
     (hempty : ∀ c : criticalPoints 𝓘(ℝ, E) f, manifoldMorseIndex 𝓘(ℝ, E) f c ≠ 0 →
-      P ∩ hX.flow.stableSet c = ∅) (F : M → ℤ) :
+      P ∩ hX.flow.stableSet c = ∅) {N : Type*} [AddCommMonoid N] (F : M → N) :
     ∑ᶠ y ∈ P, F y = ∑ᶠ m ∈ {m : criticalPoints 𝓘(ℝ, E) f | manifoldMorseIndex 𝓘(ℝ, E) f m = 0},
       ∑ᶠ y ∈ P ∩ hX.flow.stableSet m, F y := by
   have := hf.finite_criticalPoints.to_subtype
@@ -400,7 +437,263 @@ theorem IsMorseSmale.rid_comp_lTensor_signedMorseAugmentation_comp_signedMorseDi
         h₀ h₀ hf₀ hf₀ hpq.le) hempty,
     h₀.signedPairMap_self hf₀]
 
+/-- **The augmentation is a left unit for the cup product, up to the signed pair map.** Under the
+hypotheses of `lid_comp_rTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap`,
+`ε₁ ∪ b = b ∘ P` for every cochain `b` of `f₂`, where `P` is the signed pair map of `(X₀, X₂)`.
+This is the dual of that unit law. -/
+theorem signedMorseCupProduct_signedMorseAugmentation_left_eq_comp_signedPairMap
+    (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
+    (hfin : ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₂),
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₂ r →
+        (hX₀.flow.unstableSet p ∩ hX₂.flow.stableSet r).Finite)
+    (hempty : ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E) f₂),
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₂ r →
+        ∀ c : criticalPoints 𝓘(ℝ, E) f₁, manifoldMorseIndex 𝓘(ℝ, E) f₁ c ≠ 0 →
+          hX₀.morseYSlice hX₁ hX₂ p c r = ∅)
+    (b : (criticalPoints 𝓘(ℝ, E) f₂ →₀ R) →ₗ[R] R) :
+    hX₀.signedMorseCupProduct hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R (𝔬₁.signedMorseAugmentation R) b =
+      b ∘ₗ hX₀.signedPairMap hX₂ 𝔬₀ 𝔬₂ hf₂ R := by
+  rw [signedMorseCupProduct_apply, ← LinearMap.cupProduct_apply,
+    LinearMap.cupProduct_apply_eq_comp_lid_rTensor,
+    lid_comp_rTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap hf₁ hf₂ hfin hempty]
+
+/-- **The augmentation is a right unit for the cup product, up to the signed pair map.** Under the
+hypotheses of `rid_comp_lTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap`,
+`a ∪ ε₂ = a ∘ P` for every cochain `a` of `f₁`, where `P` is the signed pair map of `(X₀, X₁)`.
+This is the dual of that unit law. -/
+theorem signedMorseCupProduct_signedMorseAugmentation_right_eq_comp_signedPairMap
+    (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
+    (hfin : ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (q : criticalPoints 𝓘(ℝ, E) f₁),
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q →
+        (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet q).Finite)
+    (hempty : ∀ (p : criticalPoints 𝓘(ℝ, E) f₀) (q : criticalPoints 𝓘(ℝ, E) f₁),
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q →
+        ∀ c : criticalPoints 𝓘(ℝ, E) f₂, manifoldMorseIndex 𝓘(ℝ, E) f₂ c ≠ 0 →
+          hX₀.morseYSlice hX₁ hX₂ p q c = ∅)
+    (a : (criticalPoints 𝓘(ℝ, E) f₁ →₀ R) →ₗ[R] R) :
+    hX₀.signedMorseCupProduct hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R a (𝔬₂.signedMorseAugmentation R) =
+      a ∘ₗ hX₀.signedPairMap hX₁ 𝔬₀ 𝔬₁ hf₁ R := by
+  rw [signedMorseCupProduct_apply, ← LinearMap.cupProduct_apply,
+    LinearMap.cupProduct_apply_eq_comp_rid_lTensor,
+    rid_comp_lTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap hf₁ hf₂ hfin hempty]
+
+/-- **The augmentation is a left unit for the cup product** when the root and the second leaf
+follow the same Morse–Smale pseudo-gradient `X₀` with the same orientation data: if the Y-slices
+from `p` to `c` and `r`, for `ind p = ind r`, are empty at the critical points `c` of `f₁` of
+positive index, then `ε₁ ∪ b = b` for every cochain `b` of `f₀`. This is the dual of
+`IsMorseSmale.lid_comp_rTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap_self`. -/
+theorem IsMorseSmale.signedMorseCupProduct_signedMorseAugmentation_left
+    (h₀ : hX₀.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
+    (hempty : ∀ p r : criticalPoints 𝓘(ℝ, E) f₀,
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ r →
+        ∀ c : criticalPoints 𝓘(ℝ, E) f₁, manifoldMorseIndex 𝓘(ℝ, E) f₁ c ≠ 0 →
+          hX₀.morseYSlice hX₁ hX₀ p c r = ∅)
+    (b : (criticalPoints 𝓘(ℝ, E) f₀ →₀ R) →ₗ[R] R) :
+    hX₀.signedMorseCupProduct hX₁ hX₀ 𝔬₀ 𝔬₁ 𝔬₀ hf₁ hf₀ R (𝔬₁.signedMorseAugmentation R) b = b := by
+  rw [signedMorseCupProduct_apply, ← LinearMap.cupProduct_apply,
+    LinearMap.cupProduct_apply_eq_comp_lid_rTensor,
+    h₀.lid_comp_rTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap_self hf₀ hf₁ hempty,
+    LinearMap.comp_id]
+
+/-- **The augmentation is a right unit for the cup product** when the root and the first leaf
+follow the same Morse–Smale pseudo-gradient `X₀` with the same orientation data: if the Y-slices
+from `p` to `q` and `c`, for `ind p = ind q`, are empty at the critical points `c` of `f₂` of
+positive index, then `a ∪ ε₂ = a` for every cochain `a` of `f₀`. This is the dual of
+`IsMorseSmale.rid_comp_lTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap_self`. -/
+theorem IsMorseSmale.signedMorseCupProduct_signedMorseAugmentation_right
+    (h₀ : hX₀.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
+    (hempty : ∀ p q : criticalPoints 𝓘(ℝ, E) f₀,
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ q →
+        ∀ c : criticalPoints 𝓘(ℝ, E) f₂, manifoldMorseIndex 𝓘(ℝ, E) f₂ c ≠ 0 →
+          hX₀.morseYSlice hX₀ hX₂ p q c = ∅)
+    (a : (criticalPoints 𝓘(ℝ, E) f₀ →₀ R) →ₗ[R] R) :
+    hX₀.signedMorseCupProduct hX₀ hX₂ 𝔬₀ 𝔬₀ 𝔬₂ hf₀ hf₂ R a (𝔬₂.signedMorseAugmentation R) = a := by
+  rw [signedMorseCupProduct_apply, ← LinearMap.cupProduct_apply,
+    LinearMap.cupProduct_apply_eq_comp_rid_lTensor,
+    h₀.rid_comp_lTensor_signedMorseAugmentation_comp_signedMorseDiagonalMap_self hf₀ hf₂ hempty,
+    LinearMap.comp_id]
+
 end Unit
+
+/-! ### The mod-two unit laws -/
+
+section ModTwo
+
+variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+  {hX₂ : IsAdaptedPseudoGradient f₂ X₂}
+
+/-- **The augmentation of the mod-two diagonal coefficients at the first leaf.** Let `p` and `r`
+be critical points of `f₀` and `f₂` with `ind p = ind r`. Suppose that `W^u_{X₀}(p) ∩ W^s_{X₂}(r)`
+is finite and that the Y-slices from `p` to `c` and `r` are empty at the critical points `c` of
+`f₁` of positive index. Then the coefficients of `m ⊗ r` in the mod-two Morse diagonal of `p`,
+weighted by the augmentation of the critical points `m` of `f₁`, add up to the number of points of
+`W^u_{X₀}(p) ∩ W^s_{X₂}(r)` modulo two. -/
+theorem finsum_morseAugmentation_single_mul_morseDiagonalCoeff (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
+    {p : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E) f₂}
+    (hpr : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₂ r)
+    (hfin : (hX₀.flow.unstableSet p ∩ hX₂.flow.stableSet r).Finite)
+    (hempty : ∀ c : criticalPoints 𝓘(ℝ, E) f₁, manifoldMorseIndex 𝓘(ℝ, E) f₁ c ≠ 0 →
+      hX₀.morseYSlice hX₁ hX₂ p c r = ∅) :
+    ∑ᶠ m, morseAugmentation f₁ (Finsupp.single m 1) *
+        morseDiagonalCoeff f₀ f₁ f₂ (hX₀.morseYSlice hX₁ hX₂) p m r =
+      ((hX₀.flow.unstableSet p ∩ hX₂.flow.stableSet r).ncard : ZMod 2) := by
+  have := hf₁.finite_criticalPoints.to_subtype
+  -- The Y-slice at `c` is the part of `W^u_{X₀}(p) ∩ W^s_{X₂}(r)` flowing along `X₁` to `c`.
+  have hslice : ∀ c : M, hX₀.morseYSlice hX₁ hX₂ p c r =
+      hX₀.flow.unstableSet p ∩ hX₂.flow.stableSet r ∩ hX₁.flow.stableSet c := fun c ↦
+    Set.ext fun y ↦ by simp only [mem_morseYSlice, mem_inter_iff]; tauto
+  -- Only the critical points of index `0` have a nonzero augmentation.
+  have hsupp : support (fun m ↦ morseAugmentation f₁ (Finsupp.single m 1) *
+      morseDiagonalCoeff f₀ f₁ f₂ (hX₀.morseYSlice hX₁ hX₂) p m r) ⊆
+      {m | manifoldMorseIndex 𝓘(ℝ, E) f₁ m = 0} := fun m hm ↦ by_contra fun h ↦
+    hm (by rw [mem_ofPred_eq] at h; simp [h])
+  have hsplit := finsum_mem_eq_finsum_mem_inter_stableSet hX₁ hf₁ hfin
+    (fun c hc ↦ by rw [← hempty c hc, hslice]) fun _ ↦ 1
+  simp only [finsum_one] at hsplit
+  rw [← finsum_mem_univ, finsum_mem_inter_support_eq' _ _ _ fun m hm ↦
+      iff_of_true (mem_univ m) (hsupp hm), hsplit, Nat.cast_finsum_mem (toFinite _)]
+  refine finsum_mem_congr rfl fun m (hm : manifoldMorseIndex 𝓘(ℝ, E) f₁ m = 0) ↦ ?_
+  rw [morseAugmentation_single, morseDiagonalCoeff_eq_ncard (by rw [hm, zero_add, hpr]), hslice]
+  simp [hm]
+
+/-- **The augmentation of the mod-two diagonal coefficients at the second leaf.** Let `p` and `q`
+be critical points of `f₀` and `f₁` with `ind p = ind q`. Suppose that `W^u_{X₀}(p) ∩ W^s_{X₁}(q)`
+is finite and that the Y-slices from `p` to `q` and `c` are empty at the critical points `c` of
+`f₂` of positive index. Then the coefficients of `q ⊗ m` in the mod-two Morse diagonal of `p`,
+weighted by the augmentation of the critical points `m` of `f₂`, add up to the number of points of
+`W^u_{X₀}(p) ∩ W^s_{X₁}(q)` modulo two. -/
+theorem finsum_morseAugmentation_single_mul_morseDiagonalCoeff_right (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
+    {p : criticalPoints 𝓘(ℝ, E) f₀} {q : criticalPoints 𝓘(ℝ, E) f₁}
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q)
+    (hfin : (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet q).Finite)
+    (hempty : ∀ c : criticalPoints 𝓘(ℝ, E) f₂, manifoldMorseIndex 𝓘(ℝ, E) f₂ c ≠ 0 →
+      hX₀.morseYSlice hX₁ hX₂ p q c = ∅) :
+    ∑ᶠ m, morseAugmentation f₂ (Finsupp.single m 1) *
+        morseDiagonalCoeff f₀ f₁ f₂ (hX₀.morseYSlice hX₁ hX₂) p q m =
+      ((hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet q).ncard : ZMod 2) := by
+  -- Exchanging the two leaves reduces this to the first leaf.
+  rw [← finsum_morseAugmentation_single_mul_morseDiagonalCoeff (hX₁ := hX₂) (hX₂ := hX₁) hf₂ hpq
+    hfin fun c hc ↦ by rw [morseYSlice_comm, hempty c hc], ← morseYSlice_swap hX₀ hX₁ hX₂]
+  simp_rw [morseDiagonalCoeff_swap]
+
+open scoped Classical in
+/-- The coefficient of `r` in the augmentation at the first leaf of the mod-two Morse diagonal of
+`p`, when the root and the second leaf follow the same Morse–Smale pseudo-gradient: `1` if `p = r`
+and `0` otherwise. -/
+private theorem IsMorseSmale.finsum_morseAugmentation_single_mul_morseDiagonalCoeff_self
+    (h₀ : hX₀.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
+    (p r : criticalPoints 𝓘(ℝ, E) f₀)
+    (hempty : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ r →
+      ∀ c : criticalPoints 𝓘(ℝ, E) f₁, manifoldMorseIndex 𝓘(ℝ, E) f₁ c ≠ 0 →
+        hX₀.morseYSlice hX₁ hX₀ p c r = ∅) :
+    ∑ᶠ m, morseAugmentation f₁ (Finsupp.single m 1) *
+        morseDiagonalCoeff f₀ f₁ f₀ (hX₀.morseYSlice hX₁ hX₀) p m r = if p = r then 1 else 0 := by
+  by_cases hpr : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ r
+  · rw [finsum_morseAugmentation_single_mul_morseDiagonalCoeff hf₁ hpr
+      (((isMorseSmalePair_self_iff hX₀).2 h₀).finite_unstableSet_inter_stableSet h₀ h₀ hf₀ hf₀
+        hpr.le) (hempty hpr)]
+    split_ifs with hpr'
+    · rw [hpr', hX₀.unstableSet_inter_stableSet_self (mem_criticalPoints_iff_mfderiv_eq_zero.1
+        r.property), ncard_singleton, Nat.cast_one]
+    · rw [h₀.unstableSet_inter_stableSet_eq_empty hf₀ (Subtype.coe_injective.ne hpr') hpr.le,
+        ncard_empty, Nat.cast_zero]
+  · have hne : p ≠ r := fun h ↦ hpr (by rw [h])
+    simp only [hne, ↓reduceIte]
+    refine finsum_eq_zero_of_forall_eq_zero fun m ↦ ?_
+    by_cases hm : manifoldMorseIndex 𝓘(ℝ, E) f₁ m = 0
+    · rw [morseDiagonalCoeff_eq_zero_of_manifoldMorseIndex_ne (by rwa [hm, zero_add]), mul_zero]
+    · simp [hm]
+
+/-- **The augmentation is a left unit for the mod-two Morse diagonal** when the root and the second
+leaf follow the same Morse–Smale pseudo-gradient `X₀`: if the Y-slices from `p` to `c` and `r`,
+for `ind p = ind r`, are empty at the critical points `c` of `f₁` of positive index, then
+`(ε₁ ⊗ 1) ∘ Δ` is the identity of the mod-two Morse chains of `f₀`. -/
+theorem IsMorseSmale.lid_comp_rTensor_morseAugmentation_comp_morseDiagonalMap_self
+    (h₀ : hX₀.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
+    (hempty : ∀ p r : criticalPoints 𝓘(ℝ, E) f₀,
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ r →
+        ∀ c : criticalPoints 𝓘(ℝ, E) f₁, manifoldMorseIndex 𝓘(ℝ, E) f₁ c ≠ 0 →
+          hX₀.morseYSlice hX₁ hX₀ p c r = ∅) :
+    (TensorProduct.lid (ZMod 2) (criticalPoints 𝓘(ℝ, E) f₀ →₀ ZMod 2)).toLinearMap ∘ₗ
+        (morseAugmentation f₁).rTensor _ ∘ₗ morseDiagonalMap f₀ hf₁ hf₀ (hX₀.morseYSlice hX₁ hX₀) =
+      LinearMap.id := by
+  classical
+  have := hf₁.finite_criticalPoints.to_subtype
+  have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₁)
+  refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun r ↦ ?_
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    finsuppTensorFinsupp'_lid_rTensor_apply, LinearMap.id_apply, Finsupp.single_apply]
+  simp_rw [finsuppTensorFinsupp'_morseDiagonalMap_single_apply, mul_assoc, ← Finset.mul_sum]
+  rw [← finsum_eq_sum_of_fintype]
+  simp_rw [mul_comm (morseDiagonalCoeff _ _ _ _ _ _ _)]
+  rw [h₀.finsum_morseAugmentation_single_mul_morseDiagonalCoeff_self hf₀ hf₁ p r (hempty p r)]
+  split_ifs <;> simp
+
+/-- **The augmentation is a right unit for the mod-two Morse diagonal** when the root and the first
+leaf follow the same Morse–Smale pseudo-gradient `X₀`: if the Y-slices from `p` to `q` and `c`,
+for `ind p = ind q`, are empty at the critical points `c` of `f₂` of positive index, then
+`(1 ⊗ ε₂) ∘ Δ` is the identity of the mod-two Morse chains of `f₀`. -/
+theorem IsMorseSmale.rid_comp_lTensor_morseAugmentation_comp_morseDiagonalMap_self
+    (h₀ : hX₀.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
+    (hempty : ∀ p q : criticalPoints 𝓘(ℝ, E) f₀,
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ q →
+        ∀ c : criticalPoints 𝓘(ℝ, E) f₂, manifoldMorseIndex 𝓘(ℝ, E) f₂ c ≠ 0 →
+          hX₀.morseYSlice hX₀ hX₂ p q c = ∅) :
+    (TensorProduct.rid (ZMod 2) (criticalPoints 𝓘(ℝ, E) f₀ →₀ ZMod 2)).toLinearMap ∘ₗ
+        (morseAugmentation f₂).lTensor _ ∘ₗ morseDiagonalMap f₀ hf₀ hf₂ (hX₀.morseYSlice hX₀ hX₂) =
+      LinearMap.id := by
+  classical
+  have := hf₂.finite_criticalPoints.to_subtype
+  have := Fintype.ofFinite (criticalPoints 𝓘(ℝ, E) f₂)
+  refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ ?_
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    finsuppTensorFinsupp'_rid_lTensor_apply, LinearMap.id_apply, Finsupp.single_apply]
+  simp_rw [finsuppTensorFinsupp'_morseDiagonalMap_single_apply, mul_assoc, ← Finset.mul_sum]
+  rw [← finsum_eq_sum_of_fintype]
+  -- Exchanging the two leaves reduces this to the left unit law.
+  have hswap : ∀ m, morseDiagonalCoeff f₀ f₀ f₂ (hX₀.morseYSlice hX₀ hX₂) p q m *
+      morseAugmentation f₂ (Finsupp.single m 1) = morseAugmentation f₂ (Finsupp.single m 1) *
+        morseDiagonalCoeff f₀ f₂ f₀ (hX₀.morseYSlice hX₂ hX₀) p m q := fun m ↦ by
+    rw [mul_comm, ← morseYSlice_swap hX₀ hX₀ hX₂, morseDiagonalCoeff_swap]
+  rw [finsum_congr hswap, h₀.finsum_morseAugmentation_single_mul_morseDiagonalCoeff_self
+    (hX₁ := hX₂) hf₀ hf₂ p q fun hpq c hc ↦ by rw [morseYSlice_comm, hempty p q hpq c hc]]
+  split_ifs <;> simp
+
+/-- **The augmentation is a left unit for the mod-two Morse cup product** when the root and the
+second leaf follow the same Morse–Smale pseudo-gradient `X₀`: under the emptiness hypothesis of
+`IsMorseSmale.lid_comp_rTensor_morseAugmentation_comp_morseDiagonalMap_self`, `ε₁ ∪ b = b` for every
+linear form `b` on the mod-two Morse chains of `f₀`. -/
+theorem IsMorseSmale.morseCupProduct_morseAugmentation_left (h₀ : hX₀.IsMorseSmale)
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
+    (hempty : ∀ p r : criticalPoints 𝓘(ℝ, E) f₀,
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ r →
+        ∀ c : criticalPoints 𝓘(ℝ, E) f₁, manifoldMorseIndex 𝓘(ℝ, E) f₁ c ≠ 0 →
+          hX₀.morseYSlice hX₁ hX₀ p c r = ∅)
+    (b : (criticalPoints 𝓘(ℝ, E) f₀ →₀ ZMod 2) →ₗ[ZMod 2] ZMod 2) :
+    morseCupProduct f₀ hf₁ hf₀ (hX₀.morseYSlice hX₁ hX₀) (morseAugmentation f₁) b = b := by
+  rw [morseCupProduct_apply, ← LinearMap.cupProduct_apply,
+    LinearMap.cupProduct_apply_eq_comp_lid_rTensor,
+    h₀.lid_comp_rTensor_morseAugmentation_comp_morseDiagonalMap_self hf₀ hf₁ hempty,
+    LinearMap.comp_id]
+
+/-- **The augmentation is a right unit for the mod-two Morse cup product** when the root and the
+first leaf follow the same Morse–Smale pseudo-gradient `X₀`: under the emptiness hypothesis of
+`IsMorseSmale.rid_comp_lTensor_morseAugmentation_comp_morseDiagonalMap_self`, `a ∪ ε₂ = a` for every
+linear form `a` on the mod-two Morse chains of `f₀`. -/
+theorem IsMorseSmale.morseCupProduct_morseAugmentation_right (h₀ : hX₀.IsMorseSmale)
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
+    (hempty : ∀ p q : criticalPoints 𝓘(ℝ, E) f₀,
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ q →
+        ∀ c : criticalPoints 𝓘(ℝ, E) f₂, manifoldMorseIndex 𝓘(ℝ, E) f₂ c ≠ 0 →
+          hX₀.morseYSlice hX₀ hX₂ p q c = ∅)
+    (a : (criticalPoints 𝓘(ℝ, E) f₀ →₀ ZMod 2) →ₗ[ZMod 2] ZMod 2) :
+    morseCupProduct f₀ hf₀ hf₂ (hX₀.morseYSlice hX₀ hX₂) a (morseAugmentation f₂) = a := by
+  rw [morseCupProduct_apply, ← LinearMap.cupProduct_apply,
+    LinearMap.cupProduct_apply_eq_comp_rid_lTensor,
+    h₀.rid_comp_lTensor_morseAugmentation_comp_morseDiagonalMap_self hf₀ hf₂ hempty,
+    LinearMap.comp_id]
+
+end ModTwo
 
 end IsAdaptedPseudoGradient
 

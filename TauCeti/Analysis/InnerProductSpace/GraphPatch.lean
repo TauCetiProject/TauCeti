@@ -12,6 +12,7 @@ public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import Mathlib.Topology.MetricSpace.Thickening
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import TauCeti.Topology.Order.OrderClosed
+import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
@@ -31,7 +32,9 @@ which is how a domain with `C^k` boundary is described near a boundary point. In
 * if `γ` is continuous on `U`, the closure of `Ω` is the closed region `{z | γ z ≤ ⟪z, ν⟫}`
   (`TauCeti.inter_closure_eq_inter_setOf_le_inner`), and the frontier of `Ω` is the graph
   `{z | ⟪z, ν⟫ = γ z}` (`TauCeti.inter_frontier_eq_inter_setOf_inner_eq`); `Ω` need not be open,
-  since the patch makes `U ∩ Ω` open;
+  since the patch makes `U ∩ Ω` open. So a frontier point `x ∈ U` satisfies `γ x = ⟪x, ν⟫`
+  (`TauCeti.apply_eq_inner_of_mem_frontier`), while a point `y ∈ U` lies in `Ω` exactly when
+  `γ y < ⟪y, ν⟫` (`TauCeti.mem_iff_lt_inner_of_inter_eq`, with no hypothesis on `γ`);
 * if `‖ν‖ = 1` and `γ` is `G`-Lipschitz, every segment from a point `x` on or above the graph to a
   point `x + ε ν + e` with `(1 + G) ‖e‖ ≤ ε` that stays in `U` lies in the closure of `Ω`
   (`TauCeti.segment_add_smul_add_subset_closure`): the graph rises by at most `G t ‖e‖` along
@@ -60,9 +63,16 @@ of it with all segments from `x` to the closed ball of radius `θ ε` about `p` 
 to reach a point of the boundary from inside the domain.
 
 A set `Ω` has *`C¹` graph boundary* (`Set.HasC1GraphBoundary`) if it has such a patch, on a ball
-and with `‖ν‖ = 1` and `γ` a `C¹` function with bounded derivative, at every frontier point. These
-are the domains of the global `W^{1,p}` estimate in
+and with `‖ν‖ = 1` and `γ` a `C¹` function with bounded derivative, at every frontier point. Such a
+set has Lipschitz graph boundary (`Set.HasC1GraphBoundary.hasLipschitzGraphBoundary`). These
+are the domains of global `W^{1,p}` regularity in
 `TauCeti/Analysis/PDE/Regularity/Boundary/GraphGradientLp.lean`.
+
+A set `Ω` has *`C^{1,1}` graph boundary* (`Set.HasC11GraphBoundary`) if it has such a patch, on a
+ball and with `‖ν‖ = 1` and `γ` differentiable with bounded, Lipschitz derivative, at every
+frontier point. Such a set has Lipschitz graph boundary
+(`Set.HasC11GraphBoundary.hasLipschitzGraphBoundary`) and `C¹` graph boundary
+(`Set.HasC11GraphBoundary.hasC1GraphBoundary`).
 -/
 
 public section
@@ -137,6 +147,21 @@ theorem inter_frontier_eq_inter_setOf_inner_eq (hU : IsOpen U) (hν : ν ≠ 0)
     refine ⟨hy, ((hcl y).2 ⟨hy, heq.ge⟩).2, fun hyΩ => ?_⟩
     -- A point of `U ∩ Ω` lies strictly above the graph.
     exact (((Set.ext_iff.1 hΩ y).1 ⟨hy, interior_subset hyΩ⟩).2 : γ y < ⟪y, ν⟫_ℝ).ne heq.symm
+
+/-- Inside a graph patch `U ∩ Ω = U ∩ {z | γ z < ⟪z, ν⟫}` on an open set `U`, with `γ` continuous
+on `U` and invariant along `ν ≠ 0`, a frontier point `x ∈ U` of `Ω` lies on the graph of `γ`. -/
+theorem apply_eq_inner_of_mem_frontier (hU : IsOpen U) (hν : ν ≠ 0)
+    (hγ : ContinuousOn γ U) (hγν : ∀ z (t : ℝ), γ (z + t • ν) = γ z)
+    (hΩ : U ∩ Ω = U ∩ {z | γ z < ⟪z, ν⟫_ℝ}) {x : E} (hxU : x ∈ U) (hx : x ∈ frontier Ω) :
+    γ x = ⟪x, ν⟫_ℝ :=
+  ((Set.ext_iff.1 (inter_frontier_eq_inter_setOf_inner_eq hU hν hγ hγν hΩ) x).1
+    ⟨hxU, hx⟩).2.symm
+
+/-- Inside a graph patch `U ∩ Ω = U ∩ {z | γ z < ⟪z, ν⟫}`, a point `y ∈ U` lies in `Ω` exactly
+when it lies strictly above the graph of `γ`. -/
+theorem mem_iff_lt_inner_of_inter_eq (hΩ : U ∩ Ω = U ∩ {z | γ z < ⟪z, ν⟫_ℝ}) {y : E}
+    (hy : y ∈ U) : y ∈ Ω ↔ γ y < ⟪y, ν⟫_ℝ := by
+  simpa [hy] using Set.ext_iff.1 hΩ y
 
 /-- **A ball above a point of a Lipschitz graph patch.** Let `U ∩ Ω = U ∩ {z | γ z < ⟪z, ν⟫}`
 with `‖ν‖ = 1` and `γ` `G`-Lipschitz and invariant along `ν`. If `z` lies on or above the graph and
@@ -380,6 +405,50 @@ theorem hasC1GraphBoundary_iff {Ω : Set E} :
       ‖ν‖ = 1 ∧ ContDiff ℝ 1 γ ∧ (∀ z (t : ℝ), γ (z + t • ν) = γ z) ∧
       (∀ z, ‖fderiv ℝ γ z‖ ≤ G) ∧ 0 < r ∧ ball x r ∩ Ω = ball x r ∩ {z | γ z < ⟪z, ν⟫_ℝ} :=
   Iff.rfl
+
+open Metric in
+/-- A set `Ω` has **`C^{1,1}` graph boundary** if near every point `x` of its frontier, in some
+ball `B(x, r)`, it is the region `{z | γ z < ⟪z, ν⟫}` above the graph of a `C^{1,1}` function over
+the hyperplane `ν^⊥`: `ν` is a unit vector and `γ` is a differentiable function invariant along
+`ν` whose derivative is bounded by `G` and `M`-Lipschitz. -/
+def HasC11GraphBoundary (Ω : Set E) : Prop :=
+  ∀ x ∈ frontier Ω, ∃ (ν : E) (γ : E → ℝ) (G M : ℝ≥0) (r : ℝ), ‖ν‖ = 1 ∧ Differentiable ℝ γ ∧
+    (∀ z (t : ℝ), γ (z + t • ν) = γ z) ∧ (∀ z, ‖fderiv ℝ γ z‖ ≤ G) ∧
+    LipschitzWith M (fderiv ℝ γ) ∧ 0 < r ∧ ball x r ∩ Ω = ball x r ∩ {z | γ z < ⟪z, ν⟫_ℝ}
+
+open Metric in
+/-- A set has `C^{1,1}` graph boundary exactly when every frontier point has a ball in which the
+set is the region above the graph of a differentiable function with bounded, Lipschitz
+derivative. -/
+theorem hasC11GraphBoundary_iff {Ω : Set E} :
+    Ω.HasC11GraphBoundary ↔ ∀ x ∈ frontier Ω, ∃ (ν : E) (γ : E → ℝ) (G M : ℝ≥0) (r : ℝ),
+      ‖ν‖ = 1 ∧ Differentiable ℝ γ ∧ (∀ z (t : ℝ), γ (z + t • ν) = γ z) ∧
+      (∀ z, ‖fderiv ℝ γ z‖ ≤ G) ∧ LipschitzWith M (fderiv ℝ γ) ∧ 0 < r ∧
+      ball x r ∩ Ω = ball x r ∩ {z | γ z < ⟪z, ν⟫_ℝ} :=
+  Iff.rfl
+
+/-- A set with `C^{1,1}` graph boundary has `C¹` graph boundary: a differentiable height function
+with Lipschitz, hence continuous, derivative is `C¹`. -/
+theorem HasC11GraphBoundary.hasC1GraphBoundary {Ω : Set E} (h : Ω.HasC11GraphBoundary) :
+    Ω.HasC1GraphBoundary := by
+  refine hasC1GraphBoundary_iff.2 fun x hx => ?_
+  obtain ⟨ν, γ, G, M, r, hν, hγ, hγν, hG, hM, hr, hΩr⟩ := hasC11GraphBoundary_iff.1 h x hx
+  exact ⟨ν, γ, G, r, hν, contDiff_one_iff_fderiv.2 ⟨hγ, hM.continuous⟩, hγν, hG, hr, hΩr⟩
+
+/-- A set with `C¹` graph boundary has Lipschitz graph boundary: near each frontier point it is
+the region above the graph of a function with `‖Dγ‖ ≤ G`, which is `G`-Lipschitz. -/
+theorem HasC1GraphBoundary.hasLipschitzGraphBoundary {Ω : Set E} (h : Ω.HasC1GraphBoundary) :
+    Ω.HasLipschitzGraphBoundary := by
+  refine hasLipschitzGraphBoundary_iff.2 fun x hx => ?_
+  obtain ⟨ν, γ, G, r, hν, hγ, hγν, hG, hr, hpatch⟩ := hasC1GraphBoundary_iff.1 h x hx
+  exact ⟨ν, γ, G, r, hν, lipschitzWith_of_nnNorm_fderiv_le (hγ.differentiable one_ne_zero)
+    fun z => hG z, hγν, hr, hpatch⟩
+
+/-- A set with `C^{1,1}` graph boundary has Lipschitz graph boundary, since it has `C¹` graph
+boundary. -/
+theorem HasC11GraphBoundary.hasLipschitzGraphBoundary {Ω : Set E} (h : Ω.HasC11GraphBoundary) :
+    Ω.HasLipschitzGraphBoundary :=
+  h.hasC1GraphBoundary.hasLipschitzGraphBoundary
 
 end Set
 

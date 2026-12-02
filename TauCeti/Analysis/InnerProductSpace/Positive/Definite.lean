@@ -52,6 +52,10 @@ half-space.
 * `ContinuousLinearMap.posDef_toMatrix_symmPart`: over the reals, the matrix of the symmetric part
   of a positive-definite operator in an orthonormal basis is positive definite, and
   `ContinuousLinearMap.det_two_inv_smul_add_adjoint_pos`: so its determinant is positive.
+* `ContinuousLinearMap.pow_finrank_le_det_two_inv_smul_add_adjoint`: if `λ ‖ξ‖² ≤ ⟪A ξ, ξ⟫`, the
+  determinant of the symmetric part is at least `λ ^ n`.
+* `ContinuousLinearMap.min_one_mul_norm_sq_le_inner_one_sub_smul_id_add_smul_apply`: if
+  `λ ‖ξ‖² ≤ ⟪a ξ, ξ⟫`, then `(1 - t) I + t a` is elliptic with constant `min 1 λ` for `t ∈ [0, 1]`.
 * `ContinuousLinearMap.norm_conj_symmPart_sub_id_le`: over the reals, after the change of
   variables `e` with `e e† = (A + A†) / 2` and `‖e⁻¹‖ ≤ λ^{-1/2}`, the symmetric part of `a` becomes
   `e⁻¹ ((a + a†) / 2) e⁻†`, within `‖a - A‖ / λ` of the identity;
@@ -266,6 +270,45 @@ theorem det_two_inv_smul_add_adjoint_pos {V : Type*} [NormedAddCommGroup V]
     (hA : ∀ ξ, ξ ≠ 0 → 0 < ⟪A ξ, ξ⟫_ℝ) : 0 < ((2⁻¹ : ℝ) • (A + A.adjoint)).det := by
   rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix (stdOrthonormalBasis ℝ V).toBasis]
   exact (posDef_toMatrix_symmPart hA _).det_pos
+
+/-- If `A` is elliptic with constant `λ ≥ 0`, that is `λ ‖ξ‖² ≤ ⟪A ξ, ξ⟫` for every `ξ`, then the
+determinant of its symmetric part `(A + A†) / 2` is at least `λ ^ n`, where `n` is the dimension:
+every eigenvalue of the symmetric part is at least `λ`. -/
+theorem pow_finrank_le_det_two_inv_smul_add_adjoint {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {A : V →L[ℝ] V} {lam : ℝ} (hlam : 0 ≤ lam)
+    (hA : ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A ξ, ξ⟫_ℝ) :
+    lam ^ Module.finrank ℝ V ≤ ((2⁻¹ : ℝ) • (A + A.adjoint)).det := by
+  have hS := A.isSymmetric_two_inv_smul_add_adjoint
+  rw [ContinuousLinearMap.det, hS.det_eq_prod_eigenvalues rfl]
+  -- At a unit eigenvector `v`, the eigenvalue is `⟪S v, v⟫ = ⟪A v, v⟫ ≥ λ`.
+  have hμ (i : Fin (Module.finrank ℝ V)) : lam ≤ hS.eigenvalues rfl i := by
+    have hSv := hS.apply_eigenvectorBasis rfl i
+    rw [ContinuousLinearMap.coe_coe] at hSv
+    set v := hS.eigenvectorBasis rfl i
+    have hv : ‖v‖ = 1 := (hS.eigenvectorBasis rfl).orthonormal.1 i
+    have h := A.re_inner_two_inv_smul_add_adjoint_apply v
+    rw [hSv, RCLike.re_to_real, RCLike.re_to_real, real_inner_smul_left,
+      real_inner_self_eq_norm_sq, hv] at h
+    have hAv := hA v
+    simp only [RCLike.ofReal_real_eq_id, id, hv, one_pow, mul_one] at h hAv
+    linarith
+  calc lam ^ Module.finrank ℝ V = ∏ _i : Fin (Module.finrank ℝ V), lam := by simp
+    _ ≤ ∏ i, hS.eigenvalues rfl i := Finset.prod_le_prod₀ (fun _ _ => hlam) fun i _ => hμ i
+
+/-- **Ellipticity along the segment from the identity.** If `λ ‖ξ‖² ≤ ⟪a ξ, ξ⟫` for every `ξ`, then
+for `t ∈ [0, 1]` the operator `(1 - t) I + t a` is elliptic with constant `min 1 λ`. -/
+theorem min_one_mul_norm_sq_le_inner_one_sub_smul_id_add_smul_apply {V : Type*}
+    [NormedAddCommGroup V] [InnerProductSpace ℝ V] {a : V →L[ℝ] V} {lam : ℝ}
+    (ha : ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪a ξ, ξ⟫_ℝ) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) (ξ : V) :
+    min 1 lam * ‖ξ‖ ^ 2 ≤ ⟪((1 - t) • ContinuousLinearMap.id ℝ V + t • a) ξ, ξ⟫_ℝ := by
+  have hm₁ : min 1 lam * ‖ξ‖ ^ 2 ≤ ‖ξ‖ ^ 2 :=
+    mul_le_of_le_one_left (sq_nonneg _) (min_le_left _ _)
+  have hm₂ : min 1 lam * ‖ξ‖ ^ 2 ≤ ⟪a ξ, ξ⟫_ℝ :=
+    (mul_le_mul_of_nonneg_right (min_le_right _ _) (sq_nonneg _)).trans (ha ξ)
+  simp only [add_apply, smul_apply, id_apply, inner_add_left, real_inner_smul_left,
+    real_inner_self_eq_norm_sq]
+  nlinarith [mul_le_mul_of_nonneg_left hm₁ (sub_nonneg.2 ht.2),
+    mul_le_mul_of_nonneg_left hm₂ ht.1]
 
 section ConjSymmPart
 

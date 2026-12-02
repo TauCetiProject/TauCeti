@@ -39,7 +39,8 @@ half-plane (`Complex.re_one_sub_conj_mul_nonneg`; strictly inside it for `z` in 
 
 For `a`, `b`, `c` in the closed unit disc, the quantities `1 - re (a * conj b)` are nonnegative
 (`Complex.one_sub_re_mul_conj_nonneg`, which only needs `‖a‖ ‖b‖ ≤ 1`), they vanish exactly when
-`a = b` has modulus `1` (`Complex.re_mul_conj_eq_one_iff`), and their square roots satisfy the
+`a = b` has modulus `1` (`Complex.re_mul_conj_eq_one_iff`; so `Re (a * conj b) < 1` for `a ≠ b`,
+`Complex.re_mul_conj_lt_one`), and their square roots satisfy the
 triangle inequality `√(1 - re (a * conj c)) ≤ √(1 - re (a * conj b)) + √(1 - re (b * conj c))`
 (`Complex.sqrt_one_sub_re_mul_conj_le`, with the squared form
 `Complex.one_sub_re_mul_conj_le`): indeed `2 (1 - re (a * conj b))` is
@@ -48,8 +49,16 @@ triangle inequality `√(1 - re (a * conj c)) ≤ √(1 - re (a * conj b)) + √
 pointwise inequalities behind the triangle inequalities for the pretentious distance between
 multiplicative functions.
 
+For distinct points `x ≠ y` of the unit circle and real `t > 0`, `|t - 1| < ‖t x - y‖`
+(`Complex.abs_sub_one_lt_norm_ofReal_mul_sub`), so `t x - y ≠ 0`
+(`Complex.ofReal_mul_sub_ne_zero`), and for every real `t`, `‖x - t y‖ = ‖t x - y‖`
+(`Complex.norm_sub_ofReal_mul_eq_norm_ofReal_mul_sub`, which only needs `‖x‖ = ‖y‖`). These
+estimates describe the hyperbolic automorphisms of the unit disc fixing `x` and `y`.
+
 As a continuous real-linear equivalence, conjugation is its own inverse (`Complex.conjCLE_symm`,
-the counterpart of Mathlib's `Complex.conjLIE_symm`).
+the counterpart of Mathlib's `Complex.conjLIE_symm`). Composing conjugation with negation gives
+the real-linear isometry `Complex.negConjLIE`, the reflection `z ↦ -conj z` across the imaginary
+axis.
 
 If `c * a = conj c * b` for every complex `c`, then `a = b = 0`
 (`Complex.eq_zero_of_forall_mul_eq_conj_mul`).
@@ -59,9 +68,11 @@ part of de Moivre's formula.
 
 Inversion preserves both the open and closed right half-planes: `z⁻¹` has positive
 (respectively nonnegative) real part exactly when `z` does (`Complex.inv_re_pos`,
-`Complex.inv_re_nonneg`). Under a reflection symmetry `f (a - z) = c * conj (f (conj z))`, a
-one-sided upper bound `Re ρ ≤ B` on all zeros of `f` confines every zero to the bounded vertical
-strip `|Re ρ| ≤ max B |Re a - B|` (`TauCeti.abs_re_le_max_of_re_le_of_sub_conj`).
+`Complex.inv_re_nonneg`). An upper bound for `|z.re|` gives an upper bound for `|z⁻¹.re|`
+after dividing by `‖z‖ ^ 2` (`Complex.abs_inv_re_le_div_norm_sq`). Under a reflection symmetry
+`f (a - z) = c * conj (f (conj z))`, a one-sided upper bound `Re ρ ≤ B` on all zeros of `f`
+confines every zero to the vertical strip `|Re ρ| ≤ max B |Re a - B|`
+(`TauCeti.abs_re_le_max_of_re_le_of_sub_conj`).
 
 The map `y ↦ r² / y` (inversion in the circle of radius `r` followed by conjugation) satisfies
 `‖conj x - r² / y‖ ≤ 3 ‖x - y‖` for `‖x‖ ≤ r ≤ ‖y‖` (`Complex.norm_conj_sub_sq_div_le`).
@@ -117,6 +128,11 @@ and an open disc `ball c R` with `θ + R ≤ c.re`, lie in the open half-plane `
 
 On the closed right half-plane `0 ≤ z.re`, `1 + z` has real part and norm at least `1`
 (`Complex.one_le_re_one_add`, `Complex.one_le_norm_one_add`).
+
+For `t ∈ [0, 1]`, `‖t y‖ ≤ ‖y‖` (`Complex.norm_ofReal_mul_le`); hence for real `x` with
+`‖y‖ < x` the segment `x + t y`, `t ∈ [0, 1]`, from `x` to `x + y` lies in the open right
+half-plane and in the slit plane (`Complex.re_ofReal_add_mul_pos`,
+`Complex.ofReal_add_mul_mem_slitPlane`).
 
 At height `1 ≤ |Im s|`, a point `s` is at distance at least `1` from `1`
 (`Complex.one_le_norm_sub_one`), so `s ≠ 1` (`Complex.ne_one_of_one_le_abs_im`) and
@@ -177,6 +193,12 @@ theorem Complex.inv_re_nonneg {z : ℂ} : 0 ≤ z⁻¹.re ↔ 0 ≤ z.re := by
     · simp
     · simp [inv_re, hz]
   simpa only [le_iff_eq_or_lt, eq_comm (a := (0 : ℝ))] using or_congr hzero Complex.inv_re_pos
+
+/-- Inversion divides an upper bound on the absolute real part by the square of the norm. -/
+theorem Complex.abs_inv_re_le_div_norm_sq {z : ℂ} {B : ℝ} (h : |z.re| ≤ B) :
+    |z⁻¹.re| ≤ B / ‖z‖ ^ 2 := by
+  rw [Complex.inv_re, abs_div, abs_of_nonneg (Complex.normSq_nonneg z), Complex.normSq_eq_norm_sq]
+  exact div_le_div_of_nonneg_right h (sq_nonneg ‖z‖)
 
 /-- The scalar Cayley expression has unit norm at real `r`, including when `z = r`
 under the totalized inverse convention. -/
@@ -426,6 +448,18 @@ theorem re_exp_ofReal_mul_I_pow (θ : ℝ) (j : ℕ) : (exp (θ * I) ^ j).re = R
 theorem conjCLE_symm : conjCLE.symm = conjCLE := by
   rw [← conjLIE_toCLE, ← LinearIsometryEquiv.toContinuousLinearEquiv_symm, conjLIE_symm]
 
+/-- The real-linear isometry that reflects the complex plane across the imaginary axis. -/
+noncomputable def negConjLIE : ℂ ≃ₗᵢ[ℝ] ℂ :=
+  conjLIE.trans (LinearIsometryEquiv.neg ℝ (E := ℂ))
+
+@[simp]
+theorem negConjLIE_apply (z : ℂ) : negConjLIE z = -starRingEnd ℂ z := by
+  simp [negConjLIE]
+
+@[simp]
+theorem negConjLIE_symm_apply (z : ℂ) : negConjLIE.symm z = -starRingEnd ℂ z := by
+  simp [LinearIsometryEquiv.symm_apply_eq]
+
 /-- If `c * a = conj c * b` for every complex `c`, then `a = 0` and `b = 0`: the cases `c = 1` and
 `c = I` separate the two numbers. -/
 theorem eq_zero_of_forall_mul_eq_conj_mul {a b : ℂ} (h : ∀ c : ℂ, c * a = conj c * b) :
@@ -496,6 +530,36 @@ theorem re_mul_conj_eq_one_iff {a b : ℂ} (ha : ‖a‖ ≤ 1) (hb : ‖b‖ �
     exact ⟨rfl, (pow_eq_one_iff_of_nonneg (norm_nonneg a) two_ne_zero).1 h⟩
   · rintro ⟨rfl, h1⟩
     rw [mul_conj, ofReal_re, normSq_eq_norm_sq, h1, one_pow]
+
+/-- For distinct points `a ≠ b` of the closed unit disc, `Re (a * conj b) < 1`. -/
+theorem re_mul_conj_lt_one {a b : ℂ} (ha : ‖a‖ ≤ 1) (hb : ‖b‖ ≤ 1) (hab : a ≠ b) :
+    (a * conj b).re < 1 :=
+  (sub_nonneg.1 (one_sub_re_mul_conj_nonneg_of_norm_le_one ha hb)).lt_of_ne
+    fun h ↦ hab ((re_mul_conj_eq_one_iff ha hb).1 h).1
+
+/-- For distinct points `x ≠ y` of the unit circle and real `t > 0`, `|t - 1| < ‖t x - y‖`. -/
+theorem abs_sub_one_lt_norm_ofReal_mul_sub {x y : ℂ} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
+    (hxy : x ≠ y) {t : ℝ} (ht : 0 < t) : |t - 1| < ‖(t : ℂ) * x - y‖ := by
+  refine abs_lt_of_sq_lt_sq ?_ (norm_nonneg _)
+  have hx' : normSq x = 1 := by simp [normSq_eq_norm_sq, hx]
+  have hy' : normSq y = 1 := by simp [normSq_eq_norm_sq, hy]
+  simp only [Complex.sq_norm, normSq_sub, normSq_mul, normSq_ofReal, hx', hy', mul_assoc,
+    re_ofReal_mul]
+  nlinarith [re_mul_conj_lt_one hx.le hy.le hxy]
+
+/-- For distinct points `x ≠ y` of the unit circle and real `t > 0`, `t x - y ≠ 0`. -/
+theorem ofReal_mul_sub_ne_zero {x y : ℂ} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1) (hxy : x ≠ y) {t : ℝ}
+    (ht : 0 < t) : (t : ℂ) * x - y ≠ 0 :=
+  norm_pos_iff.1 <| (abs_nonneg _).trans_lt (abs_sub_one_lt_norm_ofReal_mul_sub hx hy hxy ht)
+
+/-- For points `x`, `y` of equal norm and real `t`, `‖x - t y‖ = ‖t x - y‖`. -/
+theorem norm_sub_ofReal_mul_eq_norm_ofReal_mul_sub {x y : ℂ} (hxy : ‖x‖ = ‖y‖) (t : ℝ) :
+    ‖x - (t : ℂ) * y‖ = ‖(t : ℂ) * x - y‖ := by
+  have hxy' : normSq x = normSq y := by simp [normSq_eq_norm_sq, hxy]
+  refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+  simp only [Complex.sq_norm, normSq_sub, normSq_ofReal, hxy', map_mul, conj_ofReal,
+    mul_left_comm _ (t : ℂ), mul_assoc (t : ℂ), re_ofReal_mul]
+  ring
 
 /-- **Three-point inequality in the unit disc.** For `a`, `b`, `c` in the closed unit disc,
 `1 - Re (a conj c) ≤ (√(1 - Re (a conj b)) + √(1 - Re (b conj c)))²`, with the square on the
@@ -881,6 +945,25 @@ theorem exists_ball_re_add_ne_neg_natCast_and_lt_iff (w₀ : ℂ) {σ : ℝ}
   have h := (hav w hw).2 (-(k : ℝ) - σ) ⟨k, by ring⟩
   simp only [sub_re, neg_re, natCast_re]
   exact ⟨fun _ => by linarith [h.1 (by linarith)], fun _ => by linarith [h.2 (by linarith)]⟩
+
+/-- For `t ∈ [0, 1]`, `‖t y‖ ≤ ‖y‖`. -/
+theorem norm_ofReal_mul_le {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) (y : ℂ) :
+    ‖(t : ℂ) * y‖ ≤ ‖y‖ := by
+  rw [norm_mul, norm_real, Real.norm_of_nonneg ht.1]
+  exact mul_le_of_le_one_left (norm_nonneg y) ht.2
+
+/-- For real `x` and `‖y‖ < x`, the segment from `x` to `x + y` lies in the open right half
+plane: `0 < Re (x + t y)` for `t ∈ [0, 1]`. -/
+theorem re_ofReal_add_mul_pos {x : ℝ} {y : ℂ} (hy : ‖y‖ < x) {t : ℝ}
+    (ht : t ∈ Set.Icc (0 : ℝ) 1) : 0 < ((x : ℂ) + t * y).re := by
+  rw [add_re, ofReal_re]
+  linarith [(abs_le.mp (abs_re_le_norm ((t : ℂ) * y))).1, norm_ofReal_mul_le ht y]
+
+/-- For real `x` and `‖y‖ < x`, the segment from `x` to `x + y` lies in the slit plane:
+`x + t y ∈ slitPlane` for `t ∈ [0, 1]`. -/
+theorem ofReal_add_mul_mem_slitPlane {x : ℝ} {y : ℂ} (hy : ‖y‖ < x) {t : ℝ}
+    (ht : t ∈ Set.Icc (0 : ℝ) 1) : (x : ℂ) + t * y ∈ slitPlane :=
+  mem_slitPlane_iff.mpr (Or.inl (re_ofReal_add_mul_pos hy ht))
 
 end Complex
 

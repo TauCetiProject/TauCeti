@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.MappingTorus
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.RingTheory.NovikovSeries.OrbitZeta.Basic
-import TauCeti.Dynamics.PeriodicPts.PeriodicPair
+import TauCeti.RingTheory.NovikovSeries.OrbitZeta.FixedPoint
 
 /-!
 # The orbit zeta function of a mapping torus as a sum over fixed points
@@ -48,8 +48,9 @@ is `k [γ_(x i)]`
 (`TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_const_mul`,
 `TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_apply_iterate`), its sign is that of
 `x i` (`TauCeti.det_id_sub_fixedPointDerivative_apply_iterate`), and the `d i` points of the orbit
-together contribute `d i / (d i * k) = 1 / k`
-(`TauCeti.NovikovSeries.hasSum_orbitLog_sigma_fin`). Exponentiating,
+together contribute `d i / (d i * k) = 1 / k`; this is the fixed-point form of the orbit logarithm
+for any orbit-compatible labelling (`TauCeti.NovikovSeries.hasSum_single_div_orbitLog`).
+Exponentiating,
 
 `orbitZeta = exp (∑_{n, y} sgn det (1 - d(φ^[n])_y) / n · e^[γ_(y, n)])`
 
@@ -129,28 +130,21 @@ theorem hasSum_single_sign_det_div_orbitLog :
           fixedPointDerivative I (⇑φ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩)))) := by
   have hx : Injective x :=
     injective_of_existsUnique_iterate (fun i ↦ mk_mem_periodicPts (hd i) (hxd i)) hrep
-  have key := hasSum_orbitLog_sigma_fin (K := K)
+  refine hasSum_single_div_orbitLog K hmin hd hrep
     (fun i ↦ timePeriodHom_closedOrbitHomologyClass_pos (hxd i) (hd i))
-    (tendsto_timePeriodHom_closedOrbitHomologyClass hfin hx hxd hd)
-    (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
-      fixedPointDerivative I (⇑φ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩)))
-    (fun i ↦ (hd i).ne')
-  rw [← (periodicPairEquiv hmin hd hrep).hasSum_iff]
-  convert key using 2 with q
-  obtain ⟨⟨i, k⟩, j⟩ := q
-  -- The pair `(n, y)` is `(d i * (k + 1), φ^[j] (x i))`. The closed orbit through `y` of period
-  -- `n` has class `(k + 1) • [γ_(x i)]` and the sign of `x i`.
-  have hq := coe_periodicPairEquiv_apply hmin hd hrep ⟨(i, k), j⟩
-  have hn := congrArg Prod.fst hq
-  have hy := congrArg Prod.snd hq
-  dsimp only [Function.comp_apply]
-  congr 1
-  · simp only [hn, hy, Nat.mul_comm (d i)]
-    rw [closedOrbitHomologyClass_apply_iterate ((hxd i).const_mul (k + 1)) j,
-      closedOrbitHomologyClass_const_mul]
-  · rw [det_id_sub_fixedPointDerivative_congr _ (((hxd i).mul_const (k + 1)).apply_iterate j).eq
-      (congrArg _ hn) hy, det_id_sub_fixedPointDerivative_apply_iterate
-      ((hxd i).mul_const (k + 1)) (fun _ ↦ φ.contMDiff.mdifferentiable (by simp) _) j, hn]
+    (tendsto_timePeriodHom_closedOrbitHomologyClass hfin hx hxd hd) _ _ _ (fun i k j h ↦ ?_)
+    fun i k j h ↦ ?_
+  · -- The closed orbit through `φ^[j] (x i)` of period `d i * (k + 1)` has class
+    -- `(k + 1) • [γ_(x i)]`.
+    have key (n : ℕ) (hn : n = (k + 1) * d i) (h' : IsPeriodicPt φ n ((⇑φ)^[j] (x i))) :
+        closedOrbitHomologyClass h' = (k + 1) • closedOrbitHomologyClass (hxd i) := by
+      subst hn
+      rw [closedOrbitHomologyClass_apply_iterate ((hxd i).const_mul (k + 1)) j,
+        closedOrbitHomologyClass_const_mul]
+    exact key _ (Nat.mul_comm _ _) h.2
+  · -- Its sign is that of `x i`.
+    rw [det_id_sub_fixedPointDerivative_apply_iterate ((hxd i).mul_const (k + 1))
+      (fun _ ↦ φ.contMDiff.mdifferentiable (by simp) _) j]
 
 include hfin hxd hd hmin hrep in
 /-- **The orbit zeta function as a sum over fixed points.** Under the hypotheses of

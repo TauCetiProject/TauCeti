@@ -326,7 +326,7 @@ theorem coe_leftCornerGL_mul_transvectionUnit_mul_rightCornerGL_last_zero (a : G
         Matrix (Fin (n + 1)) (Fin (n + 1)) A) (Fin.last n) 0 = t := by
   rw [Units.val_mul, Units.val_mul, coe_mul_rightCornerGL_apply_zero,
     coe_leftCornerGL_mul_apply_last]
-  simp [coe_transvectionUnit_eq_one_add_single, hn]
+  simp
 
 /-! ## Change of rings -/
 

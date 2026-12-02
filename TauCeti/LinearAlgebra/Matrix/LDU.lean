@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Block
 -- `TauCeti.unitDiagonalMatrixOfEntries` is a source of block unitriangular matrices.
 public import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Block `LDU` factorization
@@ -44,7 +45,8 @@ how membership in the big cell is read off a Bruhat normal form.
 ## Main definitions
 
 * `Matrix.BlockUnitriangular`: block triangular with identity diagonal blocks, characterized by
-  `Matrix.blockUnitriangular_iff`.
+  `Matrix.blockUnitriangular_iff`, and for a linear order of the blocks by
+  `Matrix.blockUnitriangular_iff_forall_le`.
 
 ## Main results
 
@@ -53,12 +55,18 @@ how membership in the big cell is read off a Bruhat normal form.
   closed under products and inverses.
 * `TauCeti.blockUnitriangular_unitDiagonalMatrixOfEntries`: the unit diagonal matrix with
   prescribed entries above the diagonal blocks is block unitriangular.
+* `Matrix.submatrix_mul_of_apply_eq_one_apply`: if the columns `f b` of `A` agree with the
+  identity matrix outside the rows `f a` with `a < b`, the columns `f` of `B * A` only involve the
+  block of `A` on `f`.
 * `Matrix.BlockUnitriangular.mul_apply_of_covBy`: one step above the diagonal blocks, a product
   of block unitriangular matrices has the sum of the entries of its factors.
 * `Matrix.mul_eq_of_blockUnitriangular_toDual`: a block diagonal matrix multiplied on the left by
   a block lower unitriangular matrix is unchanged once the product is block upper triangular.
 * `Matrix.det_toSquareBlockProp_blockLDU`: the leading block minors of `L * D * U` are those of
   `D`.
+* `Matrix.IsHermitian.exists_blockLDU`: a Hermitian matrix whose leading block minors are units
+  admits a symmetric block `LDU` factorization `G = Uᴴ * D * U` with `D` Hermitian block diagonal
+  and `U` block upper unitriangular.
 * `Matrix.det_submatrix_castLE_mul_mul`: for `Fin n`-indexed matrices, the leading principal
   minors of `L * M * U` are those of `M` for lower unitriangular `L` and upper unitriangular `U`.
 * `Matrix.exists_blockUnitriangular_mul_blockTriangular`: block row reduction.
@@ -124,12 +132,34 @@ theorem blockUnitriangular_of_apply_eq_one_apply_of_not_lt {α : Type*} [Preorde
   rw [h r s (not_lt_of_gt hsr), one_apply_ne]
   exact fun hrs => (ne_of_lt hsr) (congrArg b hrs.symm)
 
+/-- For a linear order of the blocks, a matrix is block unitriangular exactly when it agrees with
+the identity matrix at every entry whose column block does not come after its row block. -/
+theorem blockUnitriangular_iff_forall_le {α : Type*} [LinearOrder α] {b : m → α} :
+    M.BlockUnitriangular b ↔ ∀ i j, b j ≤ b i → M i j = (1 : Matrix m m R) i j := by
+  refine ⟨fun h i j hji => ?_, fun h => blockUnitriangular_of_apply_eq_one_apply_of_not_lt
+    fun r s hrs => h r s (not_lt.mp hrs)⟩
+  rcases hji.lt_or_eq with hlt | heq
+  · rw [h.1 hlt, one_apply_ne fun hij => hlt.ne (congrArg b hij.symm)]
+  · exact h.2 heq.symm
+
 /-- Restricting a block unitriangular matrix along an injective map of indices keeps it block
 unitriangular for the restricted ranking. -/
 theorem BlockUnitriangular.submatrix {n : Type*} [DecidableEq n] (h : M.BlockUnitriangular b)
     {f : n → m} (hf : Function.Injective f) : (M.submatrix f f).BlockUnitriangular (b ∘ f) :=
   ⟨h.1.submatrix, fun i j hij => by
     rw [submatrix_apply, h.2 hij, ← submatrix_one f hf, submatrix_apply]⟩
+
+/-- Let `f` pick out some indices, ordered by a linear order on its domain. If each column `f b` of
+`A` agrees with the identity matrix outside the rows `f a` with `a < b`, then the block of `A` on
+the rows and columns `f` is unitriangular. -/
+theorem blockUnitriangular_submatrix_of_apply_eq_one_apply {ι : Type*} [LinearOrder ι]
+    (A : Matrix m m R) {f : ι → m} (hf : Function.Injective f)
+    (hA : ∀ k b, (∀ a, f a = k → b ≤ a) → A k (f b) = (1 : Matrix m m R) k (f b)) :
+    (A.submatrix f f).BlockUnitriangular id :=
+  blockUnitriangular_of_apply_eq_one_apply_of_not_lt fun a b hab => by
+    have hba : b ≤ a := not_lt.mp hab
+    rw [submatrix_apply, hA (f a) b fun a' h => hba.trans (hf h).ge, ← submatrix_one f hf,
+      submatrix_apply]
 
 /-- A square block of a block unitriangular matrix is block unitriangular for the restricted
 ranking. -/
@@ -182,6 +212,17 @@ end Star
 section Mul
 
 variable [Fintype m] [NonAssocSemiring R] [LinearOrder α] {A B : Matrix m m R} {b : m → α}
+
+/-- Let `f` pick out some indices, ordered by a linear order on its domain. If each column `f b` of
+`A` agrees with the identity matrix outside the rows `f a` with `a < b`, then the columns `f` of a
+product `B * A` are computed through the block of `A` on the rows and columns `f`. -/
+theorem submatrix_mul_of_apply_eq_one_apply {l n ι : Type*} [Fintype ι] [LinearOrder ι]
+    (B : Matrix l m R) (A : Matrix m m R) (g : n → l) {f : ι → m} (hf : Function.Injective f)
+    (hA : ∀ k b, (∀ a, f a = k → b ≤ a) → A k (f b) = (1 : Matrix m m R) k (f b)) :
+    (B * A).submatrix g f = B.submatrix g f * A.submatrix f f :=
+  -- The column `f b` of `A` vanishes outside the range of `f`.
+  submatrix_mul_of_injective_right B A g f f hf fun k b hk ↦ by_contra fun hk' ↦ hk <|
+    (hA k b fun a h ↦ (hk' ⟨a, h⟩).elim).trans (one_apply_ne fun h ↦ hk' ⟨b, h.symm⟩)
 
 /-- On a diagonal block, multiplying a block triangular matrix on the left by a block
 unitriangular one leaves its entries unchanged. -/
@@ -449,6 +490,26 @@ theorem exists_blockLDU_iff (M : Matrix m m R) :
     have hp : ∀ ⦃j k⦄, b k ≤ b j → b j ≤ b i → b k ≤ b i := fun _ _ h₁ h₂ => h₁.trans h₂
     rw [det_toSquareBlockProp_blockLDU hL hU hp]
     exact hD.isUnit_det_toSquareBlockProp hDdet hp
+
+/-- **Hermitian block `LDU` factorization.** A Hermitian matrix whose leading block minors are
+units admits a symmetric block `LDU` factorization `G = Uᴴ * D * U` with `D` Hermitian block
+diagonal (with unit determinant) and `U` block upper unitriangular. -/
+theorem IsHermitian.exists_blockLDU [StarRing R] {G : Matrix m m R} (hG : G.IsHermitian)
+    (hminors : ∀ i, IsUnit (G.toSquareBlockProp fun j ↦ b j ≤ b i).det) :
+    ∃ D U : Matrix m m R, D.BlockTriangular b ∧ D.BlockTriangular (toDual ∘ b) ∧
+      D.IsHermitian ∧ IsUnit D.det ∧ U.BlockUnitriangular b ∧ G = Uᴴ * D * U := by
+  obtain ⟨L, D, U, hL, hD, hD', hU, hDdet, hG_eq⟩ := (exists_blockLDU_iff G).mp hminors
+  have hL_conj : Lᴴ.BlockUnitriangular b := hL.conjTranspose
+  have hU_conj : Uᴴ.BlockUnitriangular (toDual ∘ b) := hU.conjTranspose
+  have hD_conj : Dᴴ.BlockTriangular b := hD'.conjTranspose_of_toDual
+  have hD'_conj : Dᴴ.BlockTriangular (toDual ∘ b) := hD.conjTranspose
+  have hconj_eq : L * D * U = Uᴴ * Dᴴ * Lᴴ := by
+    calc L * D * U = G := hG_eq.symm
+      _ = Gᴴ := hG.eq.symm
+      _ = Uᴴ * Dᴴ * Lᴴ := by rw [hG_eq, conjTranspose_mul, conjTranspose_mul, Matrix.mul_assoc]
+  obtain ⟨hLU, hDD, _⟩ :=
+    eq_of_blockLDU_eq hL hD hD' hU hU_conj hD_conj hD'_conj hL_conj hDdet hconj_eq
+  exact ⟨D, U, hD, hD', hDD.symm, hDdet, hU, by rw [hG_eq, hLU]⟩
 
 end CommRing
 

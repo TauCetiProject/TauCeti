@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Tactic.IntervalCases
 
 /-!
 # Comparison of powers of `π` with factorials
 
-`Real.pi_pow_le_factorial_of_eq_zero_or_seven_le` establishes `π ^ n ≤ n!` at `n = 0`
-and for `n ≥ 7`. The inequality fails for `1 ≤ n ≤ 6`. This module extends
-`Mathlib.Analysis.Real.Pi.Bounds`.
+`Real.pi_pow_le_factorial_iff` characterizes `π ^ n ≤ n!`: it holds exactly at `n = 0`
+and for `n ≥ 7`. This module extends `Mathlib.Analysis.Real.Pi.Bounds`.
 -/
 
 public section
@@ -35,5 +35,14 @@ theorem pi_pow_le_factorial_of_eq_zero_or_seven_le {n : ℕ} (hn : n = 0 ∨ 7 �
       _ ≤ (n.factorial : ℝ) * ((n : ℝ) + 1) := mul_le_mul ih hπ pi_pos.le (by positivity)
       _ = ((n + 1).factorial : ℝ) := by
         rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ, mul_comm]
+
+/-- The factorial dominates the corresponding power of `π` exactly at zero and from seven on. -/
+theorem pi_pow_le_factorial_iff {n : ℕ} : π ^ n ≤ (n.factorial : ℝ) ↔ n = 0 ∨ 7 ≤ n := by
+  refine ⟨fun h ↦ ?_, pi_pow_le_factorial_of_eq_zero_or_seven_le⟩
+  by_contra! hn
+  have hlo : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr hn.1
+  have hhi : n ≤ 6 := by omega
+  have h₃ := (pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 3) pi_gt_three.le n).trans h
+  interval_cases n <;> norm_num [Nat.factorial] at h₃
 
 end Real

@@ -13,7 +13,7 @@ import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
-import TauCeti.MeasureTheory.Function.LpSeminorm.Support
+import TauCeti.Analysis.Sobolev.Strip.Basic
 
 /-!
 # Pre-gluing Floer cylinders broken at an orbit
@@ -74,9 +74,11 @@ which needs the error `F(w_R)` to be small. This file proves that it is.
 * **The error in `Lᵖ`.** Since the error of two solutions is supported in the neck, which has
   area `2`, its `Lᵖ` norm on `ℝ × [0, 1]` is also `O(e^{-κ R})`, uniformly in `1 ≤ p ≤ ∞`
   (`TauCeti.SymplecticForm.`
-  `exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero`). This is the
-  form of the error that the Newton iteration in `W^{1,p}` consumes. The error is measurable
-  because the Floer operator of a continuous map is
+  `exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero`); in particular
+  the error lies in `Lᵖ` (`TauCeti.SymplecticForm.`
+  `exists_eventually_memLp_and_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero`).
+  This is the form of the error that the Newton iteration in `W^{1,p}` consumes. The error is
+  measurable because the Floer operator of a continuous map is
   (`TauCeti.SymplecticForm.aestronglyMeasurable_floerOperator`).
 
 Estimates are stated on the fundamental domain `t ∈ [0, 1]` of the cylinder, so they assume no
@@ -757,30 +759,53 @@ theorem exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_z
     · rw [indicator_of_notMem hzN]
       exact ω.floerOperator_preglue_eq_zero J H x R (fun _ ↦ huF _ (by simpa [S] using hz))
         (fun _ ↦ hvF _ (by simpa [S] using hz)) fun h ↦ hzN ⟨h, hz.2⟩
-  have hvol : volume.restrict S N = 2 := by
-    rw [Measure.restrict_apply hN, inter_eq_left.2 (prod_mono (subset_univ _) le_rfl),
-      Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, Real.volume_Icc]
-    norm_num
   have hpos : 0 ≤ C' * Real.exp (-(κ * R)) :=
     (norm_nonneg _).trans (hR (0, 0) ⟨⟨by norm_num, by norm_num⟩, by norm_num, by norm_num⟩)
-  -- The exponent `1 / p` is at most `1`, so `2 ^ (1 / p) ≤ 2`.
-  have hexp : p.toReal⁻¹ ≤ 1 := by
-    rcases eq_or_ne p ⊤ with rfl | hpt
-    · simp
-    exact inv_le_one_of_one_le₀ (by simpa using ENNReal.toReal_mono hpt hp)
   rw [eLpNorm_congr_ae hFN]
-  calc eLpNorm (N.indicator F) p (volume.restrict S) ≤
-        volume.restrict S N ^ p.toReal⁻¹ * ENNReal.ofReal (C' * Real.exp (-(κ * R))) := by
-        refine eLpNorm_le_of_ae_bound_of_support_subset (hFm.indicator hN)
-          support_indicator_subset (Eventually.of_forall fun z ↦ ?_)
-        rw [norm_indicator_eq_indicator_norm]
-        exact indicator_le' hR (fun _ _ ↦ hpos) z
-    _ ≤ 2 * ENNReal.ofReal (C' * Real.exp (-(κ * R))) := by
-        rw [hvol]
-        gcongr
-        simpa using ENNReal.rpow_le_rpow_of_exponent_le (x := 2) (by norm_num) hexp
-    _ = ENNReal.ofReal (2 * C' * Real.exp (-(κ * R))) := by
-        conv_rhs => rw [mul_assoc, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
+  refine (StripSobolev.eLpNorm_le_of_ae_bound_of_ae_eq_zero_off_window (a := 0)
+    (c := C' * Real.exp (-(κ * R))) hp (hFm.indicator hN) ?_ (.of_forall fun z ↦ ?_)).trans_eq ?_
+  · rw [zero_sub, zero_add]
+    exact .of_forall fun _ hz ↦ indicator_of_notMem hz _
+  · rw [norm_indicator_eq_indicator_norm]
+    exact indicator_le' hR (fun _ _ ↦ hpos) z
+  · conv_rhs => rw [mul_assoc, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
+
+/-- **The pre-gluing error lies in `Lᵖ`.** Under the hypotheses of `TauCeti.SymplecticForm.`
+`exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero`, for every large
+gluing parameter `R` and every `1 ≤ p ≤ ∞` the Floer operator of the pre-glued map `w_R` lies in
+`Lᵖ` of the strip `ℝ × [0, 1]`, with `‖F(w_R)‖_{Lᵖ} ≤ C' e^{-κ R}`. -/
+theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero
+    (ω : SymplecticForm V)
+    {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {x : ℝ → V} {u v : ℝ × ℝ → V} {C κ : ℝ}
+    (hH : ContDiff ℝ 2 (uncurry H)) (hJ : Continuous (uncurry J))
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hκ : 0 < κ)
+    (huc : Continuous u) (hvc : Continuous v)
+    (hud : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, DifferentiableAt ℝ u (s, t))
+    (hu : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdu : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ u (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (-(κ * s)))
+    (hvd : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, DifferentiableAt ℝ v (s, t))
+    (hv : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdv : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (κ * s))
+    (huF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1,
+      ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u z = 0)
+    (hvF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1,
+      ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v z = 0) :
+    ∃ C', ∀ᶠ R in atTop, ∀ p : ℝ≥0∞, 1 ≤ p →
+      MemLp (ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x u v R)) p
+          (volume.restrict (univ ×ˢ Icc (0 : ℝ) 1)) ∧
+        (eLpNorm (ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
+          (preglue x u v R)) p (volume.restrict (univ ×ˢ Icc (0 : ℝ) 1))).toReal ≤
+        C' * Real.exp (-(κ * R)) := by
+  obtain ⟨C', hC'⟩ := ω.exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero
+    hH hJ hx hκ huc hvc hud hu hdu hvd hv hdv huF hvF
+  refine ⟨max C' 0, hC'.mono fun R hR p hp ↦ ?_⟩
+  have hle := (hR p hp).trans (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right
+    (le_max_left C' 0) (Real.exp_pos _).le))
+  exact ⟨hle.trans_lt ENNReal.ofReal_lt_top, ENNReal.toReal_le_of_le_ofReal (by positivity) hle⟩
 
 end SymplecticForm
 

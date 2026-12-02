@@ -55,6 +55,10 @@ maps valued in an arbitrary module.
   on every submodule.
 * `LinearMap.BilinForm.inf_eq_bot_of_forall_apply_self_eq_zero`: a subspace on which the diagonal
   has no nonzero zeros meets every subspace of isotropic vectors trivially.
+* `LinearMap.BilinForm.compLeft_eq_comp`, `LinearMap.BilinForm.flip_eq_linearMap_flip`:
+  `B.compLeft f` and `B.flip` as the corresponding operations on bilinear maps.
+* `LinearMap.BilinForm.exists_transpose`: a nondegenerate form on a finite-dimensional space has
+  a linear automorphism `τ` with `B (τ x) y = B y x`.
 * `IsSMulRegular.isSymm_smul_iff`: rescaling by a scalar acting injectively on `R`
   preserves and reflects symmetry.
 * `LinearMap.BilinForm.exists_smul_eq_of_forall_dvd`: a form all of whose values are divisible
@@ -231,6 +235,27 @@ theorem inf_eq_bot_of_forall_apply_self_eq_zero {R M : Type*} [CommSemiring R] [
     (hN : ∀ x ∈ N, x ≠ 0 → B x x ≠ 0) (hW : ∀ x ∈ W, B x x = 0) : N ⊓ W = ⊥ :=
   (Submodule.eq_bot_iff _).2 fun x hx ↦ by_contra fun hx0 ↦
     hN x (Submodule.mem_inf.1 hx).1 hx0 (hW x (Submodule.mem_inf.1 hx).2)
+
+/-- `B.compLeft f` is the composition `B ∘ₗ f` of linear maps. -/
+theorem compLeft_eq_comp {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    (B : LinearMap.BilinForm R M) (f : M →ₗ[R] M) : B.compLeft f = B ∘ₗ f := by
+  ext x y
+  simp [compLeft_apply]
+
+/-- The transpose `B.flip` of a bilinear form is the transpose `LinearMap.flip B` of the
+underlying bilinear map. -/
+theorem flip_eq_linearMap_flip {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    (B : LinearMap.BilinForm R M) : B.flip = LinearMap.flip B := by
+  ext x y
+  simp
+
+/-- For a nondegenerate bilinear form `B` on a finite-dimensional vector space there is a linear
+automorphism `τ` with `B (τ x) y = B y x`: the composite of `B.flip.toDual` with the inverse of
+`B.toDual`. -/
+theorem exists_transpose {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] {B : LinearMap.BilinForm K V} (hB : B.Nondegenerate) :
+    ∃ τ : V ≃ₗ[K] V, ∀ x y, B (τ x) y = B y x :=
+  ⟨B.flip.toDual hB.flip ≪≫ₗ (B.toDual hB).symm, fun x y ↦ by simp [toDual_def]⟩
 
 end LinearMap.BilinForm
 

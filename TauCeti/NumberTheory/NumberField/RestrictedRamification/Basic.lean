@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Infinite
 public import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Basic
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Hermite
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.GaloisClosure
 import TauCeti.NumberTheory.NumberField.Unramified.Subextension
 
@@ -58,6 +59,8 @@ subextensions of bounded degree are unramified outside `S`.
   `Ω / K` is normal.
 * `TauCeti.RestrictedRamification.finite_unramifiedOutside_of_finrank_le`: Hermite's theorem, for
   finite `S` there are finitely many subextensions of bounded degree unramified outside `S`.
+* `TauCeti.RestrictedRamification.notMem_maxUnramifiedOutside_of_not_isUnramifiedIn`: over `ℚ`, if
+  a rational prime `p` with no place of `S` above it ramifies in `ℚ(x)`, then `x ∉ ℚ_S`.
 
 ## References
 
@@ -220,5 +223,28 @@ theorem finite_unramifiedOutside_of_finrank_le (S : Set (HeightOneSpectrum (𝓞
   rw [Set.Finite.mem_toFinset]
   by_contra hvS
   exact TauCeti.NumberField.notMem_ramifiedSupport_of_isUnramifiedIn (hL v hvS) hv
+
+/-- **A prime ramified in `ℚ(x)` keeps `x` out of `ℚ_S`.** If the rational prime `p` ramifies in
+`ℚ(x)` and no place of `S` lies above `p`, then `x` does not lie in `ℚ_S`. -/
+theorem notMem_maxUnramifiedOutside_of_not_isUnramifiedIn {Ω : Type*} [Field Ω] [Algebra ℚ Ω]
+    {S : Set (HeightOneSpectrum (𝓞 ℚ))} {x : Ω} {p : ℕ} (hp : p.Prime)
+    (hS : ∀ v ∈ S, (p : 𝓞 ℚ) ∉ v.asIdeal)
+    (hram : ¬ Algebra.IsUnramifiedIn (𝓞 ℚ⟮x⟯) (Ideal.span {(p : ℤ)})) :
+    x ∉ maxUnramifiedOutside ℚ Ω S := by
+  intro h
+  obtain ⟨E, hxE, hE, -⟩ := mem_maxUnramifiedOutside_iff.1 h
+  let : Algebra ℚ E := E.algebra'
+  have := adjoin.finiteDimensional (isIntegral_iff.1 (IsIntegral.of_finite ℚ (⟨x, hxE⟩ : E)))
+  have hur := le_maxUnramifiedOutside_iff.1 (adjoin_simple_le_iff.2 h)
+  -- Use the intermediate-field algebra, in which `K_S` is stated, for the algebra `𝓞 ℚ → 𝓞 ℚ(x)`.
+  let : Algebra ℚ ℚ⟮x⟯ := ℚ⟮x⟯.algebra'
+  refine hram fun P hP hPl ↦ ?_
+  -- `P` lies over the prime `v` of `𝓞 ℚ` above `p`, which is not in `S`.
+  obtain ⟨v, hvp⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
+  have : P.LiesOver (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)}) := by rwa [hvp]
+  have hvS : v ∉ S := fun hvS ↦ hS v hvS <|
+    (Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd v).2 (hvp ▸ dvd_rfl)
+  have := hur v hvS P hP (Rat.HeightOneSpectrum.liesOver_of_liesOver_span_absNorm v P)
+  exact Algebra.FormallyUnramified.comp ℤ (𝓞 ℚ) (Localization.AtPrime P)
 
 end TauCeti.RestrictedRamification

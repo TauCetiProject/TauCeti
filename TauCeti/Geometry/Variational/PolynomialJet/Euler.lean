@@ -33,14 +33,31 @@ total derivative. Top-degree horizontal forms `L dⁿx` are modelled by jet expr
 the image of the horizontal differential in top degree by the total divergences
 `∑ᵢ Dᵢ Θⁱ` (`PolynomialJet.totalDivergence`).
 
+The linearization of a jet expression `g` sends a characteristic `Q` to `pr Q (g)`. Its formal
+transpose `PolynomialJet.linearizationTranspose g` sends `F` to the family
+
+`ℓ_gᵗ(F)_a = ∑_J (-D)_J ((∂g/∂uᵃ_J) F)`,
+
+with the coefficients inside the total derivatives. It is the transpose for the pairing modulo
+total divergences, taken with respect to the coordinate density `dⁿx`:
+`F · pr Q (g) = ∑ₐ Qᵃ ℓ_gᵗ(F)_a + ∑ᵢ Dᵢ Θⁱ` for a current `Θ` (Green's identity). The Euler
+operator is its value at `F = 1`: `E_a(g) = ℓ_gᵗ(1)_a` (`PolynomialJet.linearizationTranspose_one`).
+
 ## Main results
 
+* `exists_mul_evolutionaryDeriv_eq_finsum_mul_linearizationTranspose_add_totalDivergence`:
+  Green's identity for the linearization of `g` and its transpose.
+* `PolynomialJet.linearizationTranspose_totalDeriv`: `ℓ_(Dᵢ g)ᵗ(F) = -ℓ_gᵗ(Dᵢ F)`.
+* `PolynomialJet.linearizationTranspose_mul`: the product rule
+  `ℓ_(g h)ᵗ(F) = ℓ_gᵗ(h F) + ℓ_hᵗ(g F)`; for `F = 1` it gives
+  `E_a(g h) = ℓ_gᵗ(h)_a + ℓ_hᵗ(g)_a` (`PolynomialJet.euler_mul`).
 * `PolynomialJet.euler_totalDeriv`: the Euler operator annihilates total derivatives,
   `E_a(Dᵢ f) = 0`; hence it annihilates total divergences (`euler_totalDivergence`).
 * `PolynomialJet.mul_iteratedTotalDeriv_sub_mem_range_totalDivergence`: integration by parts,
   `g · D_I h ≡ (-1)^|I| (D_I g) · h` modulo total divergences.
 * `PolynomialJet.exists_evolutionaryDeriv_eq_finsum_mul_euler_add_totalDivergence`: the first
-  variation formula `pr Q (L) = ∑ₐ Qᵃ E_a(L) + ∑ᵢ Dᵢ Θⁱ` for some boundary family `Θ`.
+  variation formula `pr Q (L) = ∑ₐ Qᵃ E_a(L) + ∑ᵢ Dᵢ Θⁱ` for some boundary family `Θ`, the case
+  `F = 1` of Green's identity.
 * `PolynomialJet.euler_mem_stage`: the Euler expression of an order-`r` expression has order at
   most `2r`.
 * `PolynomialJet.euler_of_mem_stage_zero`: for an expression of jet order zero, such as a
@@ -53,8 +70,12 @@ jet bundle, integral, or fundamental lemma of the calculus of variations is invo
 
 * P. J. Olver, *Applications of Lie Groups to Differential Equations*, 2nd ed. (1993), §4.1 (the
   Euler operator, integration by parts and the vanishing of Euler expressions of total
-  divergences) and §5.1 (evolutionary vector fields).
+  divergences), §5.1 (evolutionary vector fields) and Chapter 5 (Fréchet derivatives of
+  differential functions, their adjoints and the product rule `E(P · Q) = D_P^*(Q) + D_Q^*(P)`).
 * I. M. Anderson, *The Variational Bicomplex* (1989), Chapters 1 and 2.
+* G. Barnich, R. Fulp, T. Lada, J. Stasheff, *The sh Lie structure of Poisson brackets in field
+  theory*, arXiv:hep-th/9702176v1, §3.2, equations (25)–(26), for the transpose of a differential
+  operator by integration by parts.
 -/
 
 public section
@@ -137,7 +158,9 @@ theorem pderiv_totalDeriv (i : ι) (a : α) (I : ι →₀ ℕ) (f : PolynomialJ
   rw [← sub_eq_iff_eq_add', this]
   split <;> simp
 
-private theorem injective_field (a : α) :
+/-- For a fixed field component `a`, distinct multi-indices give distinct field coordinates
+`uᵃ_I`. -/
+theorem injective_field (a : α) :
     Function.Injective fun I : ι →₀ ℕ ↦ (Sum.inr (a, I) : ι ⊕ (α × (ι →₀ ℕ))) :=
   fun I J h ↦ by simpa using h
 
@@ -304,91 +327,6 @@ theorem evolutionaryDeriv_apply (Q : α → PolynomialJet R ι α) (p : Polynomi
     · exact (hfin (X v)).subset fun aI h ↦ by simpa [mul_assoc] using right_ne_zero_of_mul h
     · exact (hfin p).subset fun aI h ↦ by simpa [mul_assoc] using right_ne_zero_of_mul h
 
-private theorem hasFiniteSupport_euler (a : α) (f : PolynomialJet R ι α) :
-    Function.HasFiniteSupport fun I ↦
-      (-1 : R) ^ I.degree • iteratedTotalDeriv I (pderiv (Sum.inr (a, I)) f) :=
-  hasFiniteSupport_pderiv (injective_field a) f
-    (fun I x ↦ (-1 : R) ^ I.degree • iteratedTotalDeriv I x) (by simp)
-
-/-- The Euler operator `E_a(f) = ∑_I (-D)_I (∂f/∂uᵃ_I)` of the field component `a`. -/
-def euler (a : α) : PolynomialJet R ι α →ₗ[R] PolynomialJet R ι α where
-  toFun f := ∑ᶠ I, (-1 : R) ^ I.degree • iteratedTotalDeriv I (pderiv (Sum.inr (a, I)) f)
-  map_add' f g := by
-    simp only [map_add, smul_add]
-    exact finsum_add_distrib (hasFiniteSupport_euler a f) (hasFiniteSupport_euler a g)
-  map_smul' c f := by
-    rw [RingHom.id_apply, smul_finsum' c (hasFiniteSupport_euler a f)]
-    refine finsum_congr fun I ↦ ?_
-    rw [Derivation.map_smul, LinearMap.map_smul, smul_comm]
-
-theorem euler_apply (a : α) (f : PolynomialJet R ι α) :
-    euler a f =
-      ∑ᶠ I, (-1 : R) ^ I.degree • iteratedTotalDeriv I (pderiv (Sum.inr (a, I)) f) :=
-  (rfl)
-
-/-- The Euler operator is the finite sum over any set of multi-indices outside which the
-partial derivatives vanish. -/
-theorem euler_eq_sum (a : α) (f : PolynomialJet R ι α) (s : Finset (ι →₀ ℕ))
-    (hs : ∀ I ∉ s, pderiv (Sum.inr (a, I)) f = 0) :
-    euler a f =
-      ∑ I ∈ s, (-1 : R) ^ I.degree • iteratedTotalDeriv I (pderiv (Sum.inr (a, I)) f) := by
-  refine finsum_eq_sum_of_support_subset _ fun I hI ↦ ?_
-  by_contra h
-  exact hI (by simp [hs I h])
-
-@[simp]
-theorem euler_C (a : α) (c : R) : euler (ι := ι) a (C c) = 0 := by
-  simp [euler_apply]
-
-@[simp]
-theorem euler_X_base (a : α) (j : ι) : euler (R := R) a (X (Sum.inl j)) = 0 := by
-  simp [euler_apply]
-
-open Classical in
-@[simp]
-theorem euler_X_field (a b : α) (J : ι →₀ ℕ) :
-    euler (R := R) a (X (Sum.inr (b, J))) = if a = b ∧ J = 0 then 1 else 0 := by
-  rw [euler_eq_sum a _ {J} fun I hI ↦ pderiv_X_of_ne fun h ↦ by
-    simp only [Sum.inr.injEq, Prod.mk.injEq] at h
-    exact hI (Finset.mem_singleton.2 h.2.symm)]
-  by_cases hab : a = b
-  · subst hab
-    by_cases hJ : J = 0 <;> simp [hJ]
-  · simp [hab, Ne.symm hab]
-
-/-- **The Euler operator annihilates total derivatives**: `E_a(Dᵢ f) = 0`. -/
-@[simp]
-theorem euler_totalDeriv (a : α) (i : ι) (f : PolynomialJet R ι α) :
-    euler a (totalDeriv i f) = 0 := by
-  classical
-  -- `T` collects the multi-indices of the component `a` occurring in `f`
-  set T : Finset (ι →₀ ℕ) := f.vars.preimage _ (injective_field a).injOn
-  have hT : ∀ I ∉ T, pderiv (Sum.inr (a, I)) f = 0 := fun I hI ↦
-    pderiv_eq_zero_of_notMem_vars (by simpa [T] using hI)
-  -- the correction terms `∂f/∂uᵃ_(I-eᵢ)` live on the shifted index set `T + eᵢ`
-  have hshift : ∀ I ∉ T.image (· + Finsupp.single i 1),
-      (if I i = 0 then 0 else pderiv (Sum.inr (a, I - Finsupp.single i 1)) f) = 0 := by
-    intro I hI
-    split_ifs with h
-    · rfl
-    · exact hT _ fun hmem ↦ hI (Finset.mem_image.2 ⟨_, hmem, Finsupp.sub_add_single_one_cancel h⟩)
-  rw [euler_eq_sum a _ (T ∪ T.image (· + Finsupp.single i 1)) fun I hI ↦ by
-    rw [Finset.mem_union, not_or] at hI
-    rw [pderiv_totalDeriv, hT I hI.1, hshift I hI.2, map_zero, add_zero]]
-  simp only [pderiv_totalDeriv, map_add, smul_add, Finset.sum_add_distrib]
-  -- after shifting the correction sum back to `T`, the two sums cancel termwise
-  rw [← Finset.sum_subset Finset.subset_union_left fun I _ hI ↦ by simp [hT I hI],
-    ← Finset.sum_subset Finset.subset_union_right fun I _ hI ↦ by simp [hshift I hI],
-    Finset.sum_image fun _ _ _ _ h ↦ add_right_cancel h, ← Finset.sum_add_distrib]
-  refine Finset.sum_eq_zero fun I _ ↦ ?_
-  simp [iteratedTotalDeriv_add_single_one, totalDeriv_iteratedTotalDeriv_comm, pow_succ]
-
-/-- The Euler operator annihilates total divergences. -/
-@[simp]
-theorem euler_totalDivergence (a : α) (Θ : ι →₀ PolynomialJet R ι α) :
-    euler a (totalDivergence R ι α Θ) = 0 := by
-  simp [totalDivergence_apply, Finsupp.sum]
-
 /-- **Integration by parts** modulo total divergences:
 `g · D_I h ≡ (-1)^|I| (D_I g) · h`. -/
 theorem mul_iteratedTotalDeriv_sub_mem_range_totalDivergence (I : ι →₀ ℕ)
@@ -412,29 +350,269 @@ theorem mul_iteratedTotalDeriv_sub_mem_range_totalDivergence (I : ι →₀ ℕ)
     rw [key]
     exact sub_mem (totalDeriv_mem_range_totalDivergence i _) (ih _)
 
+/-! ### The transpose of a linearization -/
+
+/-- Only finitely many terms of the sum defining `linearizationTranspose g a F` are nonzero. -/
+theorem hasFiniteSupport_linearizationTranspose (g : PolynomialJet R ι α) (a : α)
+    (F : PolynomialJet R ι α) :
+    Function.HasFiniteSupport fun J : ι →₀ ℕ ↦
+      (-1 : R) ^ J.degree • iteratedTotalDeriv J (pderiv (Sum.inr (a, J)) g * F) :=
+  hasFiniteSupport_pderiv (injective_field a) g
+    (fun J x ↦ (-1 : R) ^ J.degree • iteratedTotalDeriv J (x * F)) (by simp)
+
+/-- The formal transpose of the linearization `Q ↦ pr Q (g)` of a jet expression `g`, for the
+pairing modulo total divergences: its component `a` sends `F` to
+`ℓ_gᵗ(F)_a = ∑_J (-D)_J ((∂g/∂uᵃ_J) F)`. -/
+def linearizationTranspose (g : PolynomialJet R ι α) (a : α) :
+    PolynomialJet R ι α →ₗ[R] PolynomialJet R ι α where
+  toFun F := ∑ᶠ J, (-1 : R) ^ J.degree • iteratedTotalDeriv J (pderiv (Sum.inr (a, J)) g * F)
+  map_add' F G := by
+    simp only [mul_add, map_add, smul_add]
+    exact finsum_add_distrib (hasFiniteSupport_linearizationTranspose g a F)
+      (hasFiniteSupport_linearizationTranspose g a G)
+  map_smul' c F := by
+    rw [RingHom.id_apply, smul_finsum' c (hasFiniteSupport_linearizationTranspose g a F)]
+    refine finsum_congr fun J ↦ ?_
+    rw [mul_smul_comm, LinearMap.map_smul, smul_comm]
+
+theorem linearizationTranspose_apply (g : PolynomialJet R ι α) (a : α)
+    (F : PolynomialJet R ι α) :
+    linearizationTranspose g a F =
+      ∑ᶠ J, (-1 : R) ^ J.degree • iteratedTotalDeriv J (pderiv (Sum.inr (a, J)) g * F) :=
+  (rfl)
+
+/-- The transpose of a linearization is the finite sum over any set of multi-indices outside
+which the partial derivatives vanish. -/
+theorem linearizationTranspose_eq_sum (g : PolynomialJet R ι α) (a : α)
+    (F : PolynomialJet R ι α) (s : Finset (ι →₀ ℕ))
+    (hs : ∀ J ∉ s, pderiv (Sum.inr (a, J)) g = 0) :
+    linearizationTranspose g a F =
+      ∑ J ∈ s, (-1 : R) ^ J.degree • iteratedTotalDeriv J (pderiv (Sum.inr (a, J)) g * F) := by
+  refine finsum_eq_sum_of_support_subset _ fun J hJ ↦ ?_
+  by_contra h
+  exact hJ (by simp [hs J h])
+
+@[simp]
+theorem linearizationTranspose_C (c : R) (a : α) :
+    linearizationTranspose (C c : PolynomialJet R ι α) a = 0 := by
+  ext F
+  simp [linearizationTranspose_apply]
+
+@[simp]
+theorem linearizationTranspose_zero (a : α) :
+    linearizationTranspose (0 : PolynomialJet R ι α) a = 0 := by
+  simpa using linearizationTranspose_C (ι := ι) (0 : R) a
+
+@[simp]
+theorem linearizationTranspose_X_base (j : ι) (a : α) :
+    linearizationTranspose (X (Sum.inl j) : PolynomialJet R ι α) a = 0 := by
+  ext F
+  simp [linearizationTranspose_apply]
+
+@[simp]
+theorem linearizationTranspose_add (g h : PolynomialJet R ι α) (a : α) :
+    linearizationTranspose (g + h) a = linearizationTranspose g a + linearizationTranspose h a := by
+  refine LinearMap.ext fun F ↦ ?_
+  simp only [linearizationTranspose_apply, LinearMap.add_apply, map_add, add_mul, smul_add]
+  exact finsum_add_distrib (hasFiniteSupport_linearizationTranspose g a F)
+    (hasFiniteSupport_linearizationTranspose h a F)
+
+@[simp]
+theorem linearizationTranspose_neg (g : PolynomialJet R ι α) (a : α) :
+    linearizationTranspose (-g) a = -linearizationTranspose g a :=
+  eq_neg_of_add_eq_zero_left (by
+    rw [← linearizationTranspose_add, neg_add_cancel, linearizationTranspose_zero])
+
+@[simp]
+theorem linearizationTranspose_sub (g h : PolynomialJet R ι α) (a : α) :
+    linearizationTranspose (g - h) a = linearizationTranspose g a - linearizationTranspose h a := by
+  rw [sub_eq_add_neg, linearizationTranspose_add, linearizationTranspose_neg, ← sub_eq_add_neg]
+
+@[simp]
+theorem linearizationTranspose_smul (c : R) (g : PolynomialJet R ι α) (a : α) :
+    linearizationTranspose (c • g) a = c • linearizationTranspose g a := by
+  refine LinearMap.ext fun F ↦ ?_
+  rw [LinearMap.smul_apply, linearizationTranspose_apply, linearizationTranspose_apply,
+    smul_finsum' c (hasFiniteSupport_linearizationTranspose g a F)]
+  refine finsum_congr fun J ↦ ?_
+  rw [Derivation.map_smul, smul_mul_assoc, LinearMap.map_smul, smul_comm]
+
+/-- **The product rule** for transposes of linearizations: `ℓ_(g h)ᵗ(F) = ℓ_gᵗ(h F) + ℓ_hᵗ(g F)`. -/
+theorem linearizationTranspose_mul (g h : PolynomialJet R ι α) (a : α) (F : PolynomialJet R ι α) :
+    linearizationTranspose (g * h) a F =
+      linearizationTranspose g a (h * F) + linearizationTranspose h a (g * F) := by
+  rw [linearizationTranspose_apply, linearizationTranspose_apply, linearizationTranspose_apply,
+    ← finsum_add_distrib (hasFiniteSupport_linearizationTranspose g a _)
+      (hasFiniteSupport_linearizationTranspose h a _)]
+  refine finsum_congr fun J ↦ ?_
+  rw [← smul_add, ← map_add, Derivation.leibniz, smul_eq_mul, smul_eq_mul]
+  -- the arguments of `D_J` agree by a ring identity
+  congr 2
+  ring
+
+open Classical in
+/-- The linearization of a field coordinate `uᵇ_K` is `D_K` on the component `b`, and its
+transpose is `(-D)_K`. -/
+@[simp]
+theorem linearizationTranspose_X_field (a b : α) (K : ι →₀ ℕ) (F : PolynomialJet R ι α) :
+    linearizationTranspose (X (Sum.inr (b, K))) a F =
+      if a = b then (-1 : R) ^ K.degree • iteratedTotalDeriv K F else 0 := by
+  rw [linearizationTranspose_eq_sum _ a F {K} fun J hJ ↦ pderiv_X_of_ne fun h ↦ by
+    simp only [Sum.inr.injEq, Prod.mk.injEq] at h
+    exact hJ (Finset.mem_singleton.2 h.2.symm)]
+  by_cases hab : a = b
+  · subst hab
+    simp
+  · simp [hab]
+
+/-- **Moving a total derivative across the transpose**: `ℓ_(Dᵢ g)ᵗ(F) = -ℓ_gᵗ(Dᵢ F)`. For `F = 1`
+this is the vanishing of Euler expressions of total derivatives, `euler_totalDeriv`. -/
+theorem linearizationTranspose_totalDeriv (g : PolynomialJet R ι α) (a : α) (i : ι)
+    (F : PolynomialJet R ι α) :
+    linearizationTranspose (totalDeriv i g) a F =
+      -linearizationTranspose g a (totalDeriv i F) := by
+  classical
+  -- `T` collects the multi-indices of the component `a` occurring in `g`
+  set T : Finset (ι →₀ ℕ) := g.vars.preimage _ (injective_field a).injOn
+  have hT : ∀ I ∉ T, pderiv (Sum.inr (a, I)) g = 0 := fun I hI ↦
+    pderiv_eq_zero_of_notMem_vars (by simpa [T] using hI)
+  -- the correction terms `∂g/∂uᵃ_(I-eᵢ)` live on the shifted index set `T + eᵢ`
+  have hshift : ∀ I ∉ T.image (· + Finsupp.single i 1),
+      (if I i = 0 then 0 else pderiv (Sum.inr (a, I - Finsupp.single i 1)) g) = 0 := by
+    intro I hI
+    split_ifs with h
+    · rfl
+    · exact hT _ fun hmem ↦ hI (Finset.mem_image.2 ⟨_, hmem, Finsupp.sub_add_single_one_cancel h⟩)
+  rw [linearizationTranspose_eq_sum _ a F (T ∪ T.image (· + Finsupp.single i 1)) fun I hI ↦ by
+      rw [Finset.mem_union, not_or] at hI
+      rw [pderiv_totalDeriv, hT I hI.1, hshift I hI.2, map_zero, add_zero],
+    linearizationTranspose_eq_sum g a _ T hT]
+  simp only [pderiv_totalDeriv, add_mul, map_add, smul_add, Finset.sum_add_distrib]
+  -- after shifting the correction sum back to `T`, the sums combine termwise
+  rw [← Finset.sum_subset Finset.subset_union_left fun I _ hI ↦ by simp [hT I hI],
+    ← Finset.sum_subset Finset.subset_union_right fun I _ hI ↦ by simp [hshift I hI],
+    Finset.sum_image fun _ _ _ _ h ↦ add_right_cancel h, ← Finset.sum_add_distrib,
+    ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun I _ ↦ ?_
+  simp [iteratedTotalDeriv_add_single_one, totalDeriv_iteratedTotalDeriv_comm, pow_succ,
+    Derivation.leibniz, mul_comm F]
+
+/-- Moving an iterated total derivative across the transpose:
+`ℓ_(D_K g)ᵗ(F) = (-1)^|K| ℓ_gᵗ(D_K F)`. -/
+theorem linearizationTranspose_iteratedTotalDeriv (g : PolynomialJet R ι α) (a : α)
+    (K : ι →₀ ℕ) (F : PolynomialJet R ι α) :
+    linearizationTranspose (iteratedTotalDeriv K g) a F =
+      (-1 : R) ^ K.degree • linearizationTranspose g a (iteratedTotalDeriv K F) := by
+  induction K using Finsupp.induction_add_single_one generalizing F with
+  | zero => simp
+  | add_single_one i K ih =>
+    rw [iteratedTotalDeriv_add_single_one, linearizationTranspose_totalDeriv, ih,
+      ← totalDeriv_iteratedTotalDeriv_comm, ← iteratedTotalDeriv_add_single_one]
+    simp [pow_succ]
+
+/-- **Green's identity** for the linearization of `g`: for every characteristic `Q` and every
+`F` there is a current `Θ` with `F · pr Q (g) = ∑ₐ Qᵃ ℓ_gᵗ(F)_a + ∑ᵢ Dᵢ Θⁱ`. For `F = 1` this is
+the first variation formula. -/
+theorem exists_mul_evolutionaryDeriv_eq_finsum_mul_linearizationTranspose_add_totalDivergence
+    (Q : α → PolynomialJet R ι α) (g F : PolynomialJet R ι α) :
+    ∃ Θ : ι →₀ PolynomialJet R ι α,
+      F * evolutionaryDeriv Q g =
+        ∑ᶠ a, Q a * linearizationTranspose g a F + totalDivergence R ι α Θ := by
+  have hfin₀ := hasFiniteSupport_pderiv Sum.inr_injective g
+    (fun aI x ↦ x * iteratedTotalDeriv aI.2 (Q aI.1)) (by simp)
+  have hfin₁ := hasFiniteSupport_pderiv Sum.inr_injective g
+    (fun aI x ↦ F * (x * iteratedTotalDeriv aI.2 (Q aI.1))) (by simp)
+  have hfin₂ := hasFiniteSupport_pderiv Sum.inr_injective g
+    (fun aI x ↦ Q aI.1 * ((-1 : R) ^ aI.2.degree • iteratedTotalDeriv aI.2 (x * F))) (by simp)
+  have hT : ∑ᶠ a, Q a * linearizationTranspose g a F = ∑ᶠ aI : α × (ι →₀ ℕ),
+      Q aI.1 * ((-1 : R) ^ aI.2.degree •
+        iteratedTotalDeriv aI.2 (pderiv (Sum.inr aI) g * F)) := by
+    rw [finsum_curry _ hfin₂]
+    exact finsum_congr fun a ↦ mul_finsum' _ _ (hasFiniteSupport_linearizationTranspose g a F)
+  suffices F * evolutionaryDeriv Q g - ∑ᶠ a, Q a * linearizationTranspose g a F ∈
+      LinearMap.range (totalDivergence R ι α) by
+    obtain ⟨Θ, hΘ⟩ := this
+    exact ⟨Θ, by rw [hΘ, add_sub_cancel]⟩
+  -- integrate each term `F · (∂g/∂uᵃ_I) · D_I Qᵃ` by parts
+  rw [evolutionaryDeriv_apply, mul_finsum' _ _ hfin₀, hT, ← finsum_sub_distrib hfin₁ hfin₂]
+  refine finsum_induction _ (zero_mem _) (fun _ _ ↦ add_mem) fun aI ↦ ?_
+  convert mul_iteratedTotalDeriv_sub_mem_range_totalDivergence aI.2
+    (pderiv (Sum.inr aI) g * F) (Q aI.1) using 2
+  · ring
+  · rw [mul_smul_comm, mul_comm]
+
+/-! ### The Euler operator -/
+
+/-- The Euler operator `E_a(f) = ∑_I (-D)_I (∂f/∂uᵃ_I)` of the field component `a`
+(`euler_apply`): the transpose of the linearization of `f` applied to `1`. -/
+def euler (a : α) : PolynomialJet R ι α →ₗ[R] PolynomialJet R ι α where
+  toFun f := linearizationTranspose f a 1
+  map_add' f g := by rw [linearizationTranspose_add, LinearMap.add_apply]
+  map_smul' c f := by rw [linearizationTranspose_smul, LinearMap.smul_apply, RingHom.id_apply]
+
+/-- The Euler expression is the transpose of the linearization applied to `1`:
+`E_a(g) = ℓ_gᵗ(1)_a`. -/
+@[simp]
+theorem linearizationTranspose_one (g : PolynomialJet R ι α) (a : α) :
+    linearizationTranspose g a 1 = euler a g :=
+  (rfl)
+
+theorem euler_apply (a : α) (f : PolynomialJet R ι α) :
+    euler a f =
+      ∑ᶠ I, (-1 : R) ^ I.degree • iteratedTotalDeriv I (pderiv (Sum.inr (a, I)) f) := by
+  rw [← linearizationTranspose_one, linearizationTranspose_apply]
+  simp only [mul_one]
+
+/-- The Euler operator is the finite sum over any set of multi-indices outside which the
+partial derivatives vanish. -/
+theorem euler_eq_sum (a : α) (f : PolynomialJet R ι α) (s : Finset (ι →₀ ℕ))
+    (hs : ∀ I ∉ s, pderiv (Sum.inr (a, I)) f = 0) :
+    euler a f =
+      ∑ I ∈ s, (-1 : R) ^ I.degree • iteratedTotalDeriv I (pderiv (Sum.inr (a, I)) f) := by
+  rw [← linearizationTranspose_one, linearizationTranspose_eq_sum f a 1 s hs]
+  simp only [mul_one]
+
+@[simp]
+theorem euler_C (a : α) (c : R) : euler (ι := ι) a (C c) = 0 := by
+  rw [← linearizationTranspose_one, linearizationTranspose_C, LinearMap.zero_apply]
+
+@[simp]
+theorem euler_X_base (a : α) (j : ι) : euler (R := R) a (X (Sum.inl j)) = 0 := by
+  rw [← linearizationTranspose_one, linearizationTranspose_X_base, LinearMap.zero_apply]
+
+open Classical in
+@[simp]
+theorem euler_X_field (a b : α) (J : ι →₀ ℕ) :
+    euler (R := R) a (X (Sum.inr (b, J))) = if a = b ∧ J = 0 then 1 else 0 := by
+  rw [← linearizationTranspose_one, linearizationTranspose_X_field]
+  by_cases hab : a = b <;> by_cases hJ : J = 0 <;> simp [hab, hJ]
+
+/-- The Euler expression of a product: `E_a(g h) = ℓ_gᵗ(h)_a + ℓ_hᵗ(g)_a`. -/
+theorem euler_mul (g h : PolynomialJet R ι α) (a : α) :
+    euler a (g * h) = linearizationTranspose g a h + linearizationTranspose h a g := by
+  simpa using linearizationTranspose_mul g h a 1
+
+/-- **The Euler operator annihilates total derivatives**: `E_a(Dᵢ f) = 0`. -/
+@[simp]
+theorem euler_totalDeriv (a : α) (i : ι) (f : PolynomialJet R ι α) :
+    euler a (totalDeriv i f) = 0 := by
+  rw [← linearizationTranspose_one, linearizationTranspose_totalDeriv,
+    Derivation.map_one_eq_zero, map_zero, neg_zero]
+
+/-- The Euler operator annihilates total divergences. -/
+@[simp]
+theorem euler_totalDivergence (a : α) (Θ : ι →₀ PolynomialJet R ι α) :
+    euler a (totalDivergence R ι α Θ) = 0 := by
+  simp [totalDivergence_apply, Finsupp.sum]
+
 /-- **The first variation formula**: for every characteristic `Q` there is a boundary family
-`Θ` with `pr Q (L) = ∑ₐ Qᵃ E_a(L) + ∑ᵢ Dᵢ Θⁱ`. -/
+`Θ` with `pr Q (L) = ∑ₐ Qᵃ E_a(L) + ∑ᵢ Dᵢ Θⁱ`. It is Green's identity for `F = 1`. -/
 theorem exists_evolutionaryDeriv_eq_finsum_mul_euler_add_totalDivergence
     (Q : α → PolynomialJet R ι α) (L : PolynomialJet R ι α) :
     ∃ Θ : ι →₀ PolynomialJet R ι α,
       evolutionaryDeriv Q L = ∑ᶠ a, Q a * euler a L + totalDivergence R ι α Θ := by
-  have hfin₁ := hasFiniteSupport_pderiv Sum.inr_injective L
-    (fun aI x ↦ x * iteratedTotalDeriv aI.2 (Q aI.1)) (by simp)
-  have hfin₂ := hasFiniteSupport_pderiv Sum.inr_injective L
-    (fun aI x ↦ Q aI.1 * ((-1 : R) ^ aI.2.degree • iteratedTotalDeriv aI.2 x)) (by simp)
-  have hE : ∑ᶠ a, Q a * euler a L = ∑ᶠ aI : α × (ι →₀ ℕ),
-      Q aI.1 * ((-1 : R) ^ aI.2.degree • iteratedTotalDeriv aI.2 (pderiv (Sum.inr aI) L)) := by
-    rw [finsum_curry _ hfin₂]
-    exact finsum_congr fun a ↦ mul_finsum' _ _ (hasFiniteSupport_euler a L)
-  suffices evolutionaryDeriv Q L - ∑ᶠ a, Q a * euler a L ∈
-      LinearMap.range (totalDivergence R ι α) by
-    obtain ⟨Θ, hΘ⟩ := this
-    exact ⟨Θ, by rw [hΘ, add_sub_cancel]⟩
-  -- integrate each term `(∂L/∂uᵃ_I) · D_I Qᵃ` by parts
-  rw [evolutionaryDeriv_apply, hE, ← finsum_sub_distrib hfin₁ hfin₂]
-  refine finsum_induction _ (zero_mem _) (fun _ _ ↦ add_mem) fun aI ↦ ?_
-  rw [mul_smul_comm, mul_comm (Q aI.1)]
-  exact mul_iteratedTotalDeriv_sub_mem_range_totalDivergence _ _ _
+  simpa using
+    exists_mul_evolutionaryDeriv_eq_finsum_mul_linearizationTranspose_add_totalDivergence Q L 1
 
 /-- The Euler expression of an expression of field-jet order at most `r` has order at most
 `2 r`. -/

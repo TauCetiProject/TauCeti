@@ -505,7 +505,8 @@ private theorem height_add_ringKrullDim_quotient_of_isDomain {A : Type*} [CommRi
     rcases eq_or_ne p ⊥ with rfl | hp
     · simp [ringKrullDim_eq_of_ringEquiv (RingEquiv.quotientBot A)]
     have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
-    obtain ⟨P, hPp, _, hP1⟩ := p.exists_le_isPrime_height_eq_one hp
+    obtain ⟨P, hPp, _, hP1⟩ := p.exists_le_isPrime_height_eq_one
+      (Ideal.height_eq_zero_iff_eq_bot.not.mpr hp)
     have hdimP := ringKrullDim_quotient_eq_of_height_eq_one k P hP1 hn
     have : (p.map (Ideal.Quotient.mk P)).IsPrime := Ideal.isPrime_map_quotientMk_of_isPrime hPp
     have hIH := ih (p.map (Ideal.Quotient.mk P)) hdimP

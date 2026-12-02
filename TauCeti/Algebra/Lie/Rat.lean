@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Basic
 public import Mathlib.Algebra.Module.Rat
+public import Mathlib.Algebra.Module.LinearMap.Rat
 
 /-!
 # Rational scalars in a Lie ring and its modules
@@ -21,6 +22,8 @@ commutative ring whose additive group happens to be a `ℚ`-module.
 
 * `TauCeti.rat_smul_lie`: `⁅q • x, m⁆ = q • ⁅x, m⁆`.
 * `TauCeti.lie_rat_smul`: `⁅x, q • m⁆ = q • ⁅x, m⁆`.
+* `LieHom.toRatLieHom`: rational linearity of Lie homomorphisms via
+  `AddMonoidHom.toRatLinearMap`.
 -/
 
 public section
@@ -41,3 +44,20 @@ theorem lie_rat_smul [Module ℚ M] (q : ℚ) (x : L) (m : M) : ⁅x, q • m⁆
   map_rat_smul (AddMonoidHom.mk' (fun z : M => ⁅x, z⁆) fun a b => lie_add x a b) q m
 
 end TauCeti
+
+namespace LieHom
+
+variable {S L M : Type*} [CommRing S] [LieRing L] [LieRing M]
+  [LieAlgebra S L] [LieAlgebra S M] [LieAlgebra ℚ L] [LieAlgebra ℚ M]
+
+/-- A Lie homomorphism is linear over `ℚ` whenever its source and target are
+rational Lie algebras, since every additive map between rational modules is `ℚ`-linear. -/
+def toRatLieHom (f : L →ₗ⁅S⁆ M) : L →ₗ⁅ℚ⁆ M where
+  toLinearMap := f.toLinearMap.toAddMonoidHom.toRatLinearMap
+  map_lie' := f.map_lie _ _
+
+/-- Passing to a rational Lie homomorphism leaves its values unchanged. -/
+@[simp]
+theorem toRatLieHom_apply (f : L →ₗ⁅S⁆ M) (x : L) : f.toRatLieHom x = f x := (rfl)
+
+end LieHom

@@ -20,7 +20,8 @@ unweighted trajectory operator of the path of shifts `s ↦ B - w'(s) ι`, the o
 here; the conjugation itself is carried out in finite dimensions in
 `TauCeti.Analysis.ODE.EnergyEstimate.Weighted`. When the slope `w'` tends to `c₋` at `-∞` and to
 `c₊` at `∞`, with `B - c₋ ι` and `B - c₊ ι` invertible, the trajectory operator of the path of
-shifts is Fredholm, and this file computes its index:
+shifts is Fredholm (`TauCeti.WeakDerivStep.isFredholm_familyDomainTrajectoryOperator_sub_smul`),
+and this file computes its index:
 
 `ind = N(c₊, c₋) - N(c₋, c₊)`,
 
@@ -52,6 +53,8 @@ those between two slopes are.
 
 In the namespace `TauCeti.WeakDerivStep`:
 
+* `isFredholm_familyDomainTrajectoryOperator_sub_smul`: the trajectory operator of the path of
+  shifts `B - λ(s) ι` is Fredholm.
 * `index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum`: the index of the
   trajectory operator of the path of shifts `B - λ(s) ι` is the signed number of eigenvalues
   between the limits of `λ`.
@@ -103,6 +106,34 @@ private theorem eventually_forall_mem_uIcc_isInvertible_sub_smul {l : Filter ℝ
   exact abs_sub_left_of_mem_uIcc (uIcc_comm (lam s) c ▸ hc')
 
 variable [CompleteSpace H]
+
+/-- **The path of shifts of a symmetric operator is Fredholm.** Let `ι : D → H` be a compact
+operator from a Banach space into a real Hilbert space and `B : D → H` an operator symmetric
+through `ι`. Let `λ` be a continuous real function with limits `c₋` at `-∞` and `c₊` at `∞`, at
+which the shifts `B - c₋ • ι` and `B - c₊ • ι` are invertible. Then
+`u ↦ (ι ∘ u)' + (B - λ(s) • ι) u` from `L²(ℝ, D) ∩ W^{1,2}(ℝ, H)` to `L²(ℝ, H)` is Fredholm. -/
+theorem isFredholm_familyDomainTrajectoryOperator_sub_smul (hι : IsCompactOperator ι)
+    (hSymm : ∀ x y, ⟪B x, ι y⟫_ℝ = ⟪ι x, B y⟫_ℝ) {lam : ℝ → ℝ} (hlam : Continuous lam)
+    {cbot ctop : ℝ} (hbot : Tendsto lam atBot (𝓝 cbot)) (htop : Tendsto lam atTop (𝓝 ctop))
+    (hBbot : (B - cbot • ι).IsInvertible) (hBtop : (B - ctop • ι).IsInvertible)
+    {AL : Lp (D →L[ℝ] H) ∞ μ₀} (hAL : AL =ᵐ[μ₀] fun s ↦ B - lam s • ι) :
+    (familyDomainTrajectoryOperator (p := 2) ι AL).IsFredholm := by
+  refine isFredholm_familyDomainTrajectoryOperator_of_forall_symm hι (fun s x y ↦ ?_) hBbot hBtop
+    hAL (tendsto_const_nhds.sub (hbot.smul_const ι)) (tendsto_const_nhds.sub (htop.smul_const ι))
+    fun T ↦ ?_
+  · simp [inner_sub_left, inner_sub_right, inner_smul_left, inner_smul_right, hSymm]
+  -- On a bounded interval the shifts differ from `B - c₊ • ι` by a bounded multiple of `ι`.
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc (-T) T) hlam.continuousOn
+  refine ⟨C + |ctop|, .of_forall fun s hs x ↦ ?_⟩
+  have hdiff : ((B - lam s • ι) - (B - ctop • ι)) x = (ctop - lam s) • ι x := by
+    simp [sub_smul]
+  rw [hdiff, norm_smul, Real.norm_eq_abs]
+  gcongr
+  calc |ctop - lam s| ≤ |ctop| + |lam s| := abs_sub _ _
+    _ ≤ C + |ctop| := by
+      rw [add_comm]
+      gcongr
+      exact Real.norm_eq_abs _ ▸ hC s (Ioo_subset_Icc_self hs)
 
 /-- **The index of the trajectory operator of a path of shifts.** Let `ι : D → H` be a compact
 operator from a Banach space into a real Hilbert space and `B : D → H` an operator symmetric

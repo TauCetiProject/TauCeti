@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Order.Ring.Units
 public import TauCeti.GroupTheory.Index.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
+public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
@@ -53,7 +54,13 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
   `𝓞 K` contains a nonzero totally positive integer.
 * `NumberField.norm_nonneg_of_isTotallyPositive`: the field norm of a totally positive element is
   nonnegative, and `NumberField.norm_pos_of_isTotallyPositive`: for a nonzero such element it is
-  strictly positive.
+  strictly positive. Over a totally complex field,
+  `NumberField.RingOfIntegers.norm_nonneg_of_isTotallyComplex` is the unconditional form for the
+  norm from `𝓞 K` to `ℤ`, and
+  `NumberField.RingOfIntegers.natCast_absNorm_span_singleton_of_isTotallyComplex` identifies it with
+  the absolute norm of the principal ideal.
+* `Units.norm_eq_one_of_isTotallyPositive`: a totally positive unit of `𝓞 K` has norm `1`; over a
+  totally complex field this holds for every unit.
 * `NumberField.finiteIndex_totallyPositiveUnits`: `totallyPositiveUnits` has finite index
   (via `Units.instFiniteIndexPosSubgroup` and the general `Subgroup.instFiniteIndexComap`), and
   so does its preimage `totallyPositiveIntegerUnits` in `(𝓞 K)ˣ`
@@ -330,6 +337,34 @@ theorem norm_pos_of_isTotallyPositive {x : K} (hx : x ≠ 0) (hpos : IsTotallyPo
     0 < Algebra.norm ℚ x :=
   lt_of_le_of_ne (norm_nonneg_of_isTotallyPositive hpos)
     (Ne.symm ((Algebra.norm_ne_zero_iff_of_basis (Module.finBasis ℚ K)).mpr hx))
+
+/-- **The integral norm over a totally complex field is nonnegative.** Every element of a totally
+complex field is totally positive, so `norm_nonneg_of_isTotallyPositive` applies to the norm from
+`𝓞 K` to `ℤ`. -/
+theorem RingOfIntegers.norm_nonneg_of_isTotallyComplex [IsTotallyComplex K] (x : 𝓞 K) :
+    0 ≤ Algebra.norm ℤ x := by
+  have h := norm_nonneg_of_isTotallyPositive (x := (x : K)) (by simp [isTotallyPositive_iff])
+  exact_mod_cast Algebra.coe_norm_int x ▸ h
+
+/-- **Over a totally complex field, a principal ideal has the integral norm of its generator as its
+absolute norm.** The integral norm is nonnegative by `norm_nonneg_of_isTotallyComplex`, so the
+absolute value in `Ideal.absNorm_span_singleton` can be dropped. -/
+theorem RingOfIntegers.natCast_absNorm_span_singleton_of_isTotallyComplex [IsTotallyComplex K]
+    (x : 𝓞 K) : (Ideal.absNorm (Ideal.span {x}) : ℤ) = Algebra.norm ℤ x := by
+  rw [Ideal.absNorm_span_singleton, Int.natAbs_of_nonneg (norm_nonneg_of_isTotallyComplex x)]
+
+/-- **A totally positive unit of `𝓞 K` has norm `1`.** The norm of a unit is `±1`, and it is
+positive by `norm_pos_of_isTotallyPositive`.
+
+Over a totally complex field the hypothesis is vacuous (`not_isReal_of_isTotallyComplex`), so
+there every unit of `𝓞 K` has norm `1`. -/
+theorem _root_.Units.norm_eq_one_of_isTotallyPositive (u : (𝓞 K)ˣ)
+    (hu : IsTotallyPositive ((u : 𝓞 K) : K)) : Algebra.norm ℤ (u : 𝓞 K) = 1 := by
+  rcases Int.isUnit_iff.mp (u.isUnit.map (Algebra.norm ℤ)) with h | h
+  · exact h
+  · have hpos := norm_pos_of_isTotallyPositive (by simp) hu
+    rw [← Algebra.coe_norm_int, h] at hpos
+    norm_num at hpos
 
 /-- `totallyPositiveUnits` has **finite index** in `Kˣ`: it is a finite intersection, over the real
 infinite places, of the finite-index preimages of the positive units of `ℝ` (via the general

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import TauCeti.Topology.Instances.AddCircle.Lift
 
 import Mathlib.MeasureTheory.Function.Jacobian
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Algebra.Group.ZMultiples
 import TauCeti.MeasureTheory.Function.Jacobian
@@ -78,6 +79,8 @@ domain for `θℤ`, so `θℤ` has covolume `θ`, and unfolding over `[t, t + θ
   is nonnegative over a period and has integral zero over a period vanishes inside that period.
 * `Function.Periodic.intervalIntegral_neg_div_two_eq`: the integral of a `T`-periodic function
   over `[-T/2, T/2]` is its integral over `[0, T]`.
+* `Function.Periodic.setLIntegral_Ioc_comp_int_mul`: for a nonzero integer `n`, the lower integral
+  of `x ↦ f (n x)` over a period of a `T`-periodic function `f` is the lower integral of `f`.
 * `Function.Periodic.intervalIntegral_comp_neg`: a `T`-periodic function and its reflection
   `x ↦ f (-x)` have the same integral over `[0, T]`.
 * `Function.Periodic.intervalIntegrable_of_even`: an even `T`-periodic function (`T ≠ 0`) which is
@@ -383,6 +386,29 @@ theorem Function.Periodic.intervalIntegral_neg_div_two_eq {E : Type*} [NormedAdd
   have h := hf.intervalIntegral_add_eq (-T / 2) 0
   rwa [zero_add, show -T / 2 + T = T / 2 by ring] at h
 
+/-- **Integer dilations preserve integrals over a period.** For a measurable `T`-periodic function
+`f : ℝ → [0, ∞]` and a nonzero integer `n`, the function `x ↦ f (n x)` has the same integral over
+any period `(t, t + T]` as `f`. -/
+theorem Function.Periodic.setLIntegral_Ioc_comp_int_mul {f : ℝ → ℝ≥0∞} {T : ℝ} (hT : 0 < T)
+    (hf : Periodic f T) (hfm : Measurable f) {n : ℤ} (hn : n ≠ 0) (t : ℝ) :
+    ∫⁻ x in Ioc t (t + T), f (n * x) = ∫⁻ x in Ioc t (t + T), f x := by
+  -- The dilation `x ↦ n x` descends to the map `y ↦ n • y` of the circle `ℝ / Tℤ`, which
+  -- preserves its Haar measure.
+  have : Fact (0 < T) := ⟨hT⟩
+  have hg : Measurable hf.lift :=
+    measurable_from_quotient.2 (by rwa [show hf.lift ∘ Quotient.mk'' = f from funext hf.lift_coe])
+  have h₁ : ∀ x : ℝ, f (n * x) = hf.lift (n • (x : AddCircle T)) := fun x ↦ by
+    rw [← AddCircle.coe_zsmul, zsmul_eq_mul, Periodic.lift_coe]
+  calc ∫⁻ x in Ioc t (t + T), f (n * x)
+      = ∫⁻ x in Ioc t (t + T), hf.lift (n • (x : AddCircle T)) := by simp_rw [h₁]
+    _ = ∫⁻ y : AddCircle T, hf.lift (n • y) :=
+      AddCircle.lintegral_preimage T t (fun y ↦ hf.lift (n • y))
+    _ = ∫⁻ y : AddCircle T, hf.lift y :=
+      (Measure.measurePreserving_zsmul (volume : Measure (AddCircle T)) hn).lintegral_comp hg
+    _ = ∫⁻ x in Ioc t (t + T), f x := by
+      rw [← AddCircle.lintegral_preimage T t]
+      simp only [Periodic.lift_coe]
+
 namespace Function.Periodic
 
 variable {E : Type*} [NormedAddCommGroup E] {f : ℝ → E} {T : ℝ}
@@ -428,7 +454,7 @@ theorem intervalIntegral_add_zsmul_eq' (hper : Periodic f T) (n : ℤ) (t : ℝ)
 theorem intervalIntegral_eq_two_smul_of_even (hper : Periodic f T) (heven : Function.Even f) :
     ∫ x in (0 : ℝ)..T, f x = (2 : ℝ) • ∫ x in (0 : ℝ)..T / 2, f x := by
   rw [← hper.intervalIntegral_neg_div_two_eq, neg_div,
-    intervalIntegral.integral_eq_two_smul_of_even heven]
+    intervalIntegral.integral_eq_two_smul_of_even (.of_forall heven)]
 
 /-- An even `T`-periodic function integrates over `n` periods, from `t` to `t + n T`, to `2 n` times
 its integral from `0` to `T / 2`; no integrability hypothesis is needed. -/

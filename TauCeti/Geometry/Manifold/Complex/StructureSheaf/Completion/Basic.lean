@@ -15,7 +15,7 @@ public import TauCeti.RingTheory.AdicCompletion.MvPowerSeries
 import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Noetherian
 import TauCeti.RingTheory.AdicCompletion.Flat.Basic
 import TauCeti.Data.Finsupp.Interval
-import TauCeti.RingTheory.MvPowerSeries.Ideal
+import TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder
 
 /-!
 # The completion of a holomorphic stalk is a formal power series ring

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Data.Nat.Choose.Basic
+import Mathlib.Data.Nat.ModEq
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 
@@ -46,6 +47,8 @@ exactly when `x ^ d ≠ 1` for each of its indices `d`.
 * `TauCeti.geom_sum_range_mul`: `[m n]_x = [m]_x [n]_{x ^ m}` in any semiring.
 * `TauCeti.sq_geom_sum_dvd_geom_sum_range_mul_sub`: `[m]_x ^ 2` divides `[m n]_x - n [m]_x` in
   any commutative ring.
+* `TauCeti.geom_sum_dvd_geom_sum_pow_of_coprime`: `[n]_x` divides `[n]_{x ^ c}` for `c` coprime
+  to `n`, in any commutative ring.
 -/
 
 public section
@@ -182,5 +185,27 @@ theorem sq_geom_sum_dvd_geom_sum_range_mul_sub {R : Type*} [CommRing R] (x : R) 
     (∑ i ∈ range m, x ^ i) ^ 2 ∣ ∑ i ∈ range (m * n), x ^ i - n * ∑ i ∈ range m, x ^ i := by
   rw [geom_sum_range_mul, sq, mul_comm (n : R), ← mul_sub]
   exact mul_dvd_mul_left _ (geom_sum_dvd_geom_sum_pow_sub x m n)
+
+/-- For `c` coprime to `n`, the `x`-integer `[n]_x` divides `[n]_{x ^ c}`, in any commutative ring:
+`x ^ n ≡ 1` modulo `[n]_x`, and multiplication by `c` permutes the residues modulo `n`. -/
+theorem geom_sum_dvd_geom_sum_pow_of_coprime {R : Type*} [CommRing R] (x : R) {n c : ℕ}
+    (h : c.Coprime n) : ∑ i ∈ range n, x ^ i ∣ ∑ i ∈ range n, (x ^ c) ^ i := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  have hmaps : Set.MapsTo (fun i ↦ c * i % n) (range n : Set ℕ) (range n : Set ℕ) :=
+    fun i _ ↦ mem_range.mpr (Nat.mod_lt _ hn)
+  have hinj : Set.InjOn (fun i ↦ c * i % n) (range n : Set ℕ) := fun i hi j hj hij ↦
+    (Nat.ModEq.cancel_left_of_coprime h.symm hij).eq_of_lt_of_lt (mem_range.mp hi)
+      (mem_range.mp hj)
+  have hperm : ∑ i ∈ range n, x ^ (c * i % n) = ∑ i ∈ range n, x ^ i :=
+    sum_nbij _ hmaps hinj (surjOn_of_injOn_of_card_le _ hmaps hinj le_rfl) fun _ _ ↦ rfl
+  -- Each `x ^ (c i)` differs from `x ^ (c i % n)` by a multiple of `x ^ n - 1 = [n]_x (x - 1)`.
+  have hdiff : ∑ i ∈ range n, x ^ i ∣ ∑ i ∈ range n, ((x ^ c) ^ i - x ^ (c * i % n)) := by
+    refine dvd_sum fun i _ ↦ ?_
+    have hi : (x ^ c) ^ i - x ^ (c * i % n) = x ^ (c * i % n) * ((x ^ n) ^ (c * i / n) - 1) := by
+      rw [mul_sub, mul_one, ← pow_mul, ← pow_mul, ← pow_add, Nat.mod_add_div]
+    rw [hi]
+    exact ((Dvd.intro _ (geom_sum_mul x n)).trans (sub_one_dvd_pow_sub_one _ _)).mul_left _
+  simpa [hperm] using dvd_add hdiff (dvd_refl (∑ i ∈ range n, x ^ i))
 
 end TauCeti

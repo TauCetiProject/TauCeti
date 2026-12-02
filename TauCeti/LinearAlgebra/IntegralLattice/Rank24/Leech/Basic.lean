@@ -224,7 +224,7 @@ group of order four. -/
 theorem isLagrangian_leechShiftSubgroup :
     (constructionBLattice.discriminantQuadraticModule
       isEven_constructionBLattice).IsLagrangian leechShiftSubgroup :=
-  FiniteQuadraticModule.IsIsotropic.isLagrangian_of_card_sq_eq _ isIsotropic_leechShiftSubgroup
+  FiniteQuadraticModule.IsIsotropic.isLagrangian_of_card_sq_eq isIsotropic_leechShiftSubgroup
     (constructionBLattice.isNondegenerate_discriminantQuadraticModule
       isEven_constructionBLattice)
     (by

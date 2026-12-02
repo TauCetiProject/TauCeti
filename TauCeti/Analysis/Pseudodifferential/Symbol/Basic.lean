@@ -448,6 +448,8 @@ def inclusion (h : m ≤ m') : Symbol n V W m →ₗ[ℂ] Symbol n V W m' where
 theorem coefficient_inclusion (h : m ≤ m') (a : Symbol n V W m) :
     (inclusion h a).coefficient = a.coefficient := (rfl)
 
+@[simp] theorem inclusion_self (a : Symbol n V W m) : inclusion le_rfl a = a := (rfl)
+
 theorem inclusion_injective (h : m ≤ m') :
     Function.Injective (inclusion (n := n) (V := V) (W := W) h) :=
   fun _ _ hab => Symbol.ext (by simpa using congrArg Symbol.coefficient hab)
@@ -459,11 +461,6 @@ theorem IsUniform.inclusion {a : Symbol n V W m} (ha : a.IsUniform) (h : m ≤ m
   refine ⟨C, hC, fun x ξ => (hCa x ξ).trans ?_⟩
   exact mul_le_mul_of_nonneg_left (rpow_weight_le_rpow_weight ξ (by linarith)) hC
 
-theorem HasCompactSpatialSupport.inclusion {a : Symbol n V W m} (ha : a.HasCompactSpatialSupport)
-    (h : m ≤ m') : (inclusion h a).HasCompactSpatialSupport := by
-  obtain ⟨K, hK, hKa⟩ := ha
-  exact ⟨K, hK, fun x hx ξ => by rw [coefficient_inclusion, hKa x hx ξ]⟩
-
 /-- A symbol whose coefficient is that of a symbol with compact spatial support, possibly of a
 different order, has compact spatial support. -/
 theorem HasCompactSpatialSupport.of_coefficient_eq {a : Symbol n V W m} {b : Symbol n V W m'}
@@ -471,6 +468,9 @@ theorem HasCompactSpatialSupport.of_coefficient_eq {a : Symbol n V W m} {b : Sym
     b.HasCompactSpatialSupport := by
   obtain ⟨K, hK, hKa⟩ := ha
   exact ⟨K, hK, fun x hx ξ => by rw [h, hKa x hx ξ]⟩
+
+theorem HasCompactSpatialSupport.inclusion {a : Symbol n V W m} (ha : a.HasCompactSpatialSupport)
+    (h : m ≤ m') : (inclusion h a).HasCompactSpatialSupport := ha.of_coefficient_eq rfl
 
 end Inclusion
 

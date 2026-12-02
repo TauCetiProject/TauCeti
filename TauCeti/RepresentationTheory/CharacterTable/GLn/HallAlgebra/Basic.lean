@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.Basic.Complex.Basic
 public import TauCeti.LinearAlgebra.Matrix.SimilarityClass
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction
 import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.Charpoly.Degree
 import TauCeti.LinearAlgebra.Charpoly.Quotient
@@ -55,6 +57,11 @@ subgroups is not proved here.
 * `TauCeti.HallAlgebra.eigenvalueSum_ofEnd_eq_add`,
   `TauCeti.HallAlgebra.eigenvalueSum_ofEnd_prodMap`: `β_η` is additive along an invariant subspace
   and its quotient, and on block diagonal maps.
+* `TauCeti.HallAlgebra.eigenvalueSum_comp_algHom`, `TauCeti.HallAlgebra.greenCuspidal_comp_algHom`,
+  `TauCeti.HallAlgebra.eigenvalueSum_comp_pow_card_pow`,
+  `TauCeti.HallAlgebra.greenCuspidal_comp_pow_card_pow`: precomposing `η` with any `k`-algebra
+  endomorphism of `K` (in particular a power of the `|k|`-Frobenius map) leaves `β_η` and `C_η`
+  unchanged.
 
 ## References
 
@@ -151,6 +158,12 @@ def constOne : HallAlgebra k :=
 @[simp]
 theorem constOne_apply (c : SimilarityClass k) : (constOne : HallAlgebra k) c = 1 :=
   (rfl)
+
+/-- The constant function `𝟙` is nonzero. -/
+@[simp]
+theorem constOne_ne_zero : (constOne : HallAlgebra k) ≠ 0 := fun h ↦ by
+  have h0 := congrArg (fun F : HallAlgebra k ↦ F (ofEnd (0 : Module.End k (Fin 0 → k)))) h
+  simp [constOne_apply, zero_apply] at h0
 
 /-- The rank-`n` part `A|_n` of `A` as a `ℂ`-linear projection: equal to `A` on the classes of
 size `n` and to `0` on the others. -/
@@ -677,6 +690,46 @@ theorem greenCuspidal_ofEnd [Finite k] (η : K → ℂ) {V : Type*} [AddCommGrou
         moebius (ofEnd (g.invtRestrict W.prop)) := by
   simp [greenCuspidal_eq_mul_constOne K η (F := fun c ↦ eigenvalueSum K η c * moebius c)
     fun _ ↦ rfl, mul_ofEnd, constOne_apply]
+
+/-- Precomposing `η : K → ℂ` with any `k`-algebra endomorphism `σ : K →ₐ[k] K` leaves
+`eigenvalueSum K η` unchanged. -/
+theorem eigenvalueSum_comp_algHom (σ : K →ₐ[k] K) (η : K → ℂ) :
+    eigenvalueSum (k := k) K (η ∘ σ) = eigenvalueSum K η := by
+  ext c
+  have h_map : (c.charpoly.map (algebraMap k K)).map σ.toRingHom =
+      c.charpoly.map (algebraMap k K) := by
+    rw [Polynomial.map_map, AlgHom.toRingHom_eq_coe, σ.comp_algebraMap]
+  -- The injective `σ` maps the roots of the charpoly into themselves, with multiplicity.
+  have h_le := Polynomial.map_roots_le_of_injective (c.charpoly.map (algebraMap k K))
+    σ.toRingHom.injective
+  rw [h_map] at h_le
+  have h_roots : (c.charpoly.aroots K).map σ = c.charpoly.aroots K :=
+    Multiset.eq_of_le_of_card_le h_le (Multiset.card_map _ _).ge
+  simpa [eigenvalueSum, Multiset.map_map] using congrArg (fun s ↦ (s.map η).sum) h_roots
+
+/-- Precomposing `η : K → ℂ` with any `k`-algebra endomorphism `σ : K →ₐ[k] K` leaves
+`greenCuspidal K η` unchanged. -/
+theorem greenCuspidal_comp_algHom [Finite k] (σ : K →ₐ[k] K) (η : K → ℂ) :
+    greenCuspidal (k := k) K (η ∘ σ) = greenCuspidal K η := by
+  have h_eig (c : SimilarityClass k) : eigenvalueSum K (η ∘ σ) c = eigenvalueSum K η c :=
+    congrFun (eigenvalueSum_comp_algHom K σ η) c
+  simp_rw [greenCuspidal, h_eig]
+
+/-- For a finite field `k`, precomposing `η : K → ℂ` with the `i`-th power of the `|k|`-Frobenius
+map leaves `eigenvalueSum K η` unchanged. -/
+theorem eigenvalueSum_comp_pow_card_pow [Finite k] (η : K → ℂ) (i : ℕ) :
+    eigenvalueSum (k := k) K (fun z : K ↦ η (z ^ Nat.card k ^ i)) = eigenvalueSum K η := by
+  have := Fintype.ofFinite k
+  simpa [Function.comp_def, _root_.FiniteField.coe_frobeniusAlgHom, Nat.card_eq_fintype_card]
+    using eigenvalueSum_comp_algHom K (_root_.FiniteField.frobeniusAlgHom k K ^ i) η
+
+/-- For a finite field `k`, precomposing `η : K → ℂ` with the `i`-th power of the `|k|`-Frobenius
+map leaves `greenCuspidal K η` unchanged. -/
+theorem greenCuspidal_comp_pow_card_pow [Finite k] (η : K → ℂ) (i : ℕ) :
+    greenCuspidal (k := k) K (fun z : K ↦ η (z ^ Nat.card k ^ i)) = greenCuspidal K η := by
+  have := Fintype.ofFinite k
+  simpa [Function.comp_def, _root_.FiniteField.coe_frobeniusAlgHom, Nat.card_eq_fintype_card]
+    using greenCuspidal_comp_algHom K (_root_.FiniteField.frobeniusAlgHom k K ^ i) η
 
 end Green
 

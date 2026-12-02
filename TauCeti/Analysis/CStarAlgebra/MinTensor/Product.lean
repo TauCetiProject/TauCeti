@@ -47,6 +47,8 @@ every star homomorphism of C*-algebras, and dense.
 
 * `TauCeti.minCStarTensorNorm A B`: the minimal norm as a C*-norm.
 * `TauCeti.MinTensorProduct A B`: the completion of `A ⊗[ℂ] B` in it, a C*-algebra.
+* `TauCeti.MinTensorProduct.tmulCLM A B`: the continuous bilinear map `(a, b) ↦ a ⊗ b`, of norm
+  at most `1`.
 * `TauCeti.MinTensorProduct.spatialTensorHom`: the spatial realization, isometric for faithful
   representations.
 * `NonUnitalStarSubalgebra.minTensorProductEquiv`: `A ⊗min B ≃ A ⊗_min B` for closed concrete
@@ -122,6 +124,24 @@ variable {A B}
 theorem norm_of_tmul (a : A) (b : B) :
     ‖of (minCStarTensorNorm A B) (a ⊗ₜ b)‖ = ‖a‖ * ‖b‖ := by
   rw [norm_of, minCStarTensorNorm_apply, minTensorNorm_tmul]
+
+variable (A B) in
+/-- The continuous bilinear map `(a, b) ↦ a ⊗ b` into `MinTensorProduct A B`, of norm at most
+`1`. -/
+def tmulCLM : A →L[ℂ] B →L[ℂ] MinTensorProduct A B :=
+  LinearMap.mkContinuous₂
+    ((TensorProduct.mk ℂ A B).compr₂ (of (minCStarTensorNorm A B) : A ⊗[ℂ] B →ₗ[ℂ] _)) 1
+    fun a b ↦ by simp
+
+@[simp]
+theorem tmulCLM_apply (a : A) (b : B) :
+    tmulCLM A B a b = of (minCStarTensorNorm A B) (a ⊗ₜ b) := by
+  simp [tmulCLM]
+
+/-- `(a, b) ↦ a ⊗ b` is continuous into `MinTensorProduct A B`. -/
+theorem continuous_of_tmul :
+    Continuous fun p : A × B ↦ of (minCStarTensorNorm A B) (p.1 ⊗ₜ p.2) :=
+  (tmulCLM A B).continuous₂.congr fun p ↦ tmulCLM_apply p.1 p.2
 
 /-! ### The spatial realization -/
 

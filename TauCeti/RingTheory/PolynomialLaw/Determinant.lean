@@ -582,6 +582,24 @@ theorem charpoly_eq_sum (x : R) :
   rw [Algebra.TensorProduct.rid_tmul, smul_eq_C_mul, C_mul, C_pow, C_neg, C_1]
   ring
 
+/-- Evaluating the characteristic polynomial at a scalar `s` computes the law at
+`s ⊗ 1 - 1 ⊗ x` over that scalar algebra. -/
+theorem aeval_charpoly {S : Type*} [CommRing S] [Algebra A S] (x : R) (s : S) :
+    aeval s (D.charpoly x) =
+      Algebra.TensorProduct.rid A A S (D.toLaw.toFun S (s ⊗ₜ 1 - 1 ⊗ₜ x)) := by
+  rw [charpoly_def, PolynomialLaw.toFun'_eq_toFun, (aeval s).apply_tensorProduct_rid,
+    PolynomialLaw.isCompat_apply]
+  simp only [map_sub, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, aeval_X, _root_.map_one]
+
+/-- Over the base ring, evaluating the characteristic polynomial at `s` gives the
+determinant of `s • 1 - x`. -/
+theorem eval_charpoly {R : Type*} [Ring R] [Algebra A R] (D : Determinant A R d) (x : R)
+    (s : A) : (D.charpoly x).eval s = D (algebraMap A R s - x) := by
+  have hs : s ⊗ₜ[A] (1 : R) = 1 ⊗ₜ[A] algebraMap A R s :=
+    Algebra.TensorProduct.algebraMap_apply' s
+  rw [← Polynomial.coe_aeval_eq_eval, D.aeval_charpoly, hs, ← tmul_sub,
+    D.toLaw.rid_toFun_one_tmul, ground_toLaw, Algebra.algebraMap_self_apply]
+
 /-- Over a commutative ring, the characteristic polynomial of a product is invariant under
 exchanging its two factors, extending `Matrix.charpoly_mul_comm` to determinants. This is the
 characteristic-polynomial form of [Chenevier, Lemma 1.12(i)](https://arxiv.org/abs/0809.0415). -/

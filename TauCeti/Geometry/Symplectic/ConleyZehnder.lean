@@ -53,9 +53,14 @@ identity to `1`, compositions to products and inverses, or left inverses, to inv
 * **The index.** `TauCeti.SymplecticForm.conleyZehnderIndex ω Ψ hΨ` is the index of the matrices of
   `Ψ` in a symplectic basis indexed by `Fin m ⊕ Fin m`, which exists by
   `LinearMap.BilinForm.IsAlt.exists_basis_toMatrix_eq_J`. It equals the index of the matrices of
-  `Ψ` in *every* such basis (`TauCeti.SymplecticForm.conleyZehnderIndex_eq`), since `2 m` is the
-  dimension of `V`: a quantity that does not depend on the symplectic basis for a fixed index type
-  does not depend on it at all (`TauCeti.SymplecticForm.eq_of_basis_invariant`).
+  `Ψ` in *every* symplectic basis, indexed by `ι ⊕ ι` for any finite type `ι`
+  (`TauCeti.SymplecticForm.conleyZehnderIndex_eq`). Among the bases indexed by `Fin m ⊕ Fin m`
+  this holds since `2 m` is the dimension of `V`: a quantity that does not depend on the
+  symplectic basis for a fixed index type does not depend on it at all
+  (`TauCeti.SymplecticForm.eq_of_basis_invariant`). A basis indexed by `ι ⊕ ι` is reindexed by an
+  equivalence `ι ≃ Fin m` (`TauCeti.SymplecticForm.toMatrix_reindex_eq_J`), which reindexes its
+  matrices (`TauCeti.SymplecticForm.coe_toGLSymplectic_reindex`), and the index of matrices is
+  natural under reindexing (`TauCeti.GLSymplectic.conleyZehnderIndex_eq_of_coe_eq_submatrix`).
 * **Naturality.** A linear symplectomorphism `e : (V, ω) ≃ (W, ω')` carries a path `Ψ` to the path
   `e ∘ Ψ ∘ e⁻¹` of the same index (`TauCeti.SymplecticForm.conleyZehnderIndex_map_conj`): it
   carries symplectic bases to symplectic bases without changing matrices. This is the invariance
@@ -243,6 +248,30 @@ theorem toGLSymplectic_eq_basisChange_mul {b b' : Basis (ι ⊕ ι) ℝ V}
     coe_toGLSymplectic]
   exact (basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix b' b b' b _).symm
 
+/-- **Reindexing a symplectic basis.** Reindexing a symplectic basis `b` of `(V, ω)`, indexed by
+`ι ⊕ ι`, along an equivalence `e : κ ≃ ι` acting on both summands gives a symplectic basis indexed
+by `κ ⊕ κ`. -/
+theorem toMatrix_reindex_eq_J {κ : Type*} [Fintype κ] [DecidableEq κ] {b : Basis (ι ⊕ ι) ℝ V}
+    (hb : LinearMap.BilinForm.toMatrix b ω.toBilinForm = J ι ℝ) (e : κ ≃ ι) :
+    LinearMap.BilinForm.toMatrix (b.reindex (e.sumCongr e).symm) ω.toBilinForm = J κ ℝ := by
+  ext i j
+  have h := congrFun (congrFun hb ((e.sumCongr e) i)) ((e.sumCongr e) j)
+  rw [LinearMap.BilinForm.toMatrix_apply] at h ⊢
+  rw [Basis.reindex_apply, Basis.reindex_apply, Equiv.symm_symm, h]
+  exact congrFun (congrFun (Matrix.reindex_sumCongr_J ℝ e.symm) i) j
+
+/-- In a reindexed symplectic basis, the matrix of a linear symplectic map is the reindexed
+matrix. -/
+theorem coe_toGLSymplectic_reindex {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {b : Basis (ι ⊕ ι) ℝ V} (hb : LinearMap.BilinForm.toMatrix b ω.toBilinForm = J ι ℝ)
+    (e : κ ≃ ι) (A : V →ₗ[ℝ] V) (hA : ∀ u v, ω (A u) (A v) = ω u v) :
+    ((ω.toGLSymplectic (ω.toMatrix_reindex_eq_J hb e) A hA : GL (κ ⊕ κ) ℝ) :
+        Matrix (κ ⊕ κ) (κ ⊕ κ) ℝ) =
+      ((ω.toGLSymplectic hb A hA : GL (ι ⊕ ι) ℝ) : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ).submatrix
+        (e.sumCongr e) (e.sumCongr e) := by
+  ext i j
+  simp [LinearMap.toMatrix_apply]
+
 /-- **Matrices of infinitesimally symplectic maps.** In a symplectic basis `b` of `(V, ω)`, the
 matrix of a linear map `L` with `ω(L w, u) = Q(w, u)` for a symmetric bilinear form `Q` is `J S`,
 for the matrix `S` of `Q`. -/
@@ -391,14 +420,22 @@ def conleyZehnderIndex {A B : V →L[ℝ] V} (Ψ : Path A B)
       Ψ hΨ)
 
 /-- **The index in any symplectic basis.** The Conley–Zehnder index of a path of linear symplectic
-maps is the Conley–Zehnder index of its matrices in any symplectic basis indexed by
-`Fin m ⊕ Fin m`. -/
-theorem conleyZehnderIndex_eq {m : ℕ} {b : Basis (Fin m ⊕ Fin m) ℝ V}
-    (hb : LinearMap.BilinForm.toMatrix b ω.toBilinForm = J (Fin m) ℝ) {A B : V →L[ℝ] V}
+maps is the Conley–Zehnder index of its matrices in any symplectic basis, indexed by `ι ⊕ ι` for
+any finite type `ι`. -/
+theorem conleyZehnderIndex_eq {b : Basis (ι ⊕ ι) ℝ V}
+    (hb : LinearMap.BilinForm.toMatrix b ω.toBilinForm = J ι ℝ) {A B : V →L[ℝ] V}
     (Ψ : Path A B) (hΨ : ∀ t u v, ω (Ψ t u) (Ψ t v) = ω u v) :
-    ω.conleyZehnderIndex Ψ hΨ = GLSymplectic.conleyZehnderIndex (ω.matrixPath hb Ψ hΨ) :=
-  ω.eq_of_basis_invariant (fun _ _ hc ↦ GLSymplectic.conleyZehnderIndex (ω.matrixPath hc Ψ hΨ))
-    (fun _ _ _ hc hc' ↦ ω.conleyZehnderIndex_matrixPath_eq hc' hc Ψ hΨ) _ hb
+    ω.conleyZehnderIndex Ψ hΨ = GLSymplectic.conleyZehnderIndex (ω.matrixPath hb Ψ hΨ) := by
+  -- Read the index in the basis reindexed by `Fin (card ι)`, where it does not depend on the
+  -- basis, and compare the two paths of matrices by naturality under reindexing.
+  let e := (Fintype.equivFin ι).symm
+  have hc := ω.toMatrix_reindex_eq_J hb e
+  exact (ω.eq_of_basis_invariant
+    (fun _ _ hc ↦ GLSymplectic.conleyZehnderIndex (ω.matrixPath hc Ψ hΨ))
+    (fun _ _ _ hc hc' ↦ ω.conleyZehnderIndex_matrixPath_eq hc' hc Ψ hΨ) _ hc).trans
+    (GLSymplectic.conleyZehnderIndex_eq_of_coe_eq_submatrix _ _ e fun t ↦ by
+      rw [matrixPath_apply, matrixPath_apply]
+      exact ω.coe_toGLSymplectic_reindex hb e _ (hΨ t))
 
 /-- The Conley–Zehnder index of a path of linear symplectic maps only depends on the path as a
 function of time, not on the way its endpoints are written. -/

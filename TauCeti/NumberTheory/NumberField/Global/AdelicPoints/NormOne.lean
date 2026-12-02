@@ -152,18 +152,10 @@ theorem normOne_laurentPolynomial :
   ext x
   rw [mem_normOne_iff, Subgroup.mem_comap, MonoidHom.mem_ker]
   -- The value of the coordinate character `T` is the idele attached to `x`.
-  have hT : (MultiplicativeGroup.groupLikeT K).characterValue _ x =
-      MultiplicativeGroup.pointsMulEquiv x :=
-    Units.ext <| by simp
-  refine ⟨fun h ↦ hT ▸ h _, fun h χ ↦ ?_⟩
-  -- Every other rational character is a monomial `T n`, with value the `n`-th power.
-  obtain ⟨n, hn⟩ :=
-    LaurentPolynomial.isGroupLikeElem_iff_mem_range_T.1 χ.isGroupLikeElem_val
-  have hχ : χ.characterValue _ x = MultiplicativeGroup.pointsMulEquiv x ^ n :=
-    Units.ext <| by
-      rw [GroupLike.val_characterValue, ← hn]
-      exact AlgHom.apply_laurentPolynomial_T_of_apply_T_one (by simp) n
-  rw [hχ, map_zpow]
+  refine ⟨fun h ↦ by simpa using h (MultiplicativeGroup.groupLikeT K), fun h χ ↦ ?_⟩
+  -- Every other rational character is a power `T ^ n`, with value the `n`-th power.
+  obtain ⟨n, rfl⟩ := MultiplicativeGroup.exists_eq_groupLikeT_zpow χ
+  rw [GroupLike.characterValue_zpow, MultiplicativeGroup.characterValue_groupLikeT, map_zpow]
   exact (congrArg (· ^ n) h).trans (one_zpow n)
 
 end TauCeti.AdelicPoints
