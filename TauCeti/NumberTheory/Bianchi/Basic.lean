@@ -67,20 +67,9 @@ noncomputable def gaussianEmbedding : GaussianField →+* ℂ :=
 noncomputable def gaussianI : 𝓞 GaussianField :=
   (IsCyclotomicExtension.zeta_spec 4 ℚ GaussianField).toInteger
 
-/-- The image of `gaussianI` in `GaussianField` is the chosen cyclotomic generator. -/
-@[simp] theorem coe_gaussianI :
-    (gaussianI : GaussianField) = IsCyclotomicExtension.zeta 4 ℚ GaussianField := by
-  rw [gaussianI, IsPrimitiveRoot.coe_toInteger]
-
-/-- The distinguished Gaussian integer is a primitive fourth root of unity. -/
-theorem isPrimitiveRoot_gaussianI : IsPrimitiveRoot gaussianI 4 := by
-  rw [← IsPrimitiveRoot.map_iff_of_injective RingOfIntegers.coe_injective,
-    ← RingOfIntegers.coe_eq_algebraMap, coe_gaussianI]
-  exact IsCyclotomicExtension.zeta_spec 4 ℚ GaussianField
-
 /-- The Gaussian integer `gaussianI` squares to `-1`. -/
-@[simp] theorem gaussianI_sq : gaussianI ^ 2 = -1 := by
-  exact isPrimitiveRoot_gaussianI.sq_eq_neg_one
+@[simp] theorem gaussianI_sq : gaussianI ^ 2 = -1 :=
+  (IsCyclotomicExtension.zeta_spec 4 ℚ GaussianField).toInteger_isPrimitiveRoot.sq_eq_neg_one
 
 /-- The Eisenstein field `ℚ(ω)`, modeled as the third cyclotomic field over `ℚ`. -/
 abbrev EisensteinField := CyclotomicField 3 ℚ
@@ -103,22 +92,12 @@ noncomputable def eisensteinEmbedding : EisensteinField →+* ℂ :=
 noncomputable def eisensteinOmega : 𝓞 EisensteinField :=
   (IsCyclotomicExtension.zeta_spec 3 ℚ EisensteinField).toInteger
 
-/-- The image of `eisensteinOmega` in `EisensteinField` is the chosen cyclotomic generator. -/
-@[simp] theorem coe_eisensteinOmega :
-    (eisensteinOmega : EisensteinField) = IsCyclotomicExtension.zeta 3 ℚ EisensteinField := by
-  rw [eisensteinOmega, IsPrimitiveRoot.coe_toInteger]
-
-/-- The distinguished Eisenstein integer is a primitive third root of unity. -/
-theorem isPrimitiveRoot_eisensteinOmega : IsPrimitiveRoot eisensteinOmega 3 := by
-  rw [← IsPrimitiveRoot.map_iff_of_injective RingOfIntegers.coe_injective,
-    ← RingOfIntegers.coe_eq_algebraMap, coe_eisensteinOmega]
-  exact IsCyclotomicExtension.zeta_spec 3 ℚ EisensteinField
-
 /-- The Eisenstein integer `eisensteinOmega` is a root of `X ^ 2 + X + 1`. -/
 @[simp] theorem eisensteinOmega_sq_add_self_add_one :
     eisensteinOmega ^ 2 + eisensteinOmega + 1 = 0 := calc
   _ = 1 + eisensteinOmega + eisensteinOmega ^ 2 := by ac_rfl
-  _ = 0 := isPrimitiveRoot_eisensteinOmega.one_add_add_sq
+  _ = 0 :=
+    (IsCyclotomicExtension.zeta_spec 3 ℚ EisensteinField).toInteger_isPrimitiveRoot.one_add_add_sq
 
 variable (F : Type*) [Field F] (ι : F →+* ℂ)
 
