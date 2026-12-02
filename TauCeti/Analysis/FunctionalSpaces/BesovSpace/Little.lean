@@ -82,6 +82,9 @@ particular, across the full range `1 ≤ p ≤ ∞`:
   `BesselPotentialSpace.toBesovSpace_mem_littleBesov`, and
   `TauCeti.BesovSpace.littleBesov_eq_closure_range_inclusionOfLT`: characterizations by blocks,
   dyadic partial sums, Sobolev embeddings, and higher-regularity Besov closures.
+* `TauCeti.BesovSpace.le_norm_sub_of_frequently_le`: if the weighted blocks of `u` are at least
+  `c` infinitely often, `u` is at distance at least `c` from every element whose weighted blocks
+  vanish at high frequency, in particular from `b^s_{p,∞}`.
 * `TauCeti.BesovSpace.mem_littleBesov_of_toDistr_eq`: an `Lᵖ` limit of Schwartz functions whose
   blocks vanish from some index on lies in `b^s_{p,∞}`.
 * `TauCeti.BesovSpace.block_mem_closure_of_mem_closure_range_toBesovSpaceCLM` and
@@ -197,6 +200,18 @@ theorem tendsto_rpow_mul_norm_block_of_mem_littleBesov {u : BesovSpace F φ s p 
   rintro _ ⟨f, rfl⟩
   simpa only [Set.mem_ofPred_eq, block_toBesovSpaceCLM] using
     tendsto_rpow_mul_norm_block ENNReal.one_ne_top (SchwartzMap.toBesovSpaceCLM F φ s p 1 f)
+
+/-- **Weighted blocks that do not vanish keep a fixed distance from those that do.** If the
+weighted blocks `2^{js} ‖Δⱼ v‖_p` of `v ∈ B^s_{p,q}` vanish at high frequency and those of `u` are
+at least `c` for infinitely many `j`, then `‖u - v‖ ≥ c`. In `B^s_{p,∞}` this bounds from below the
+distance from `u` to the little Besov space `b^s_{p,∞}`
+(`TauCeti.BesovSpace.tendsto_rpow_mul_norm_block_of_mem_littleBesov`). -/
+theorem le_norm_sub_of_frequently_le {q : ℝ≥0∞} [Fact (1 ≤ q)] {u v : BesovSpace F φ s p q}
+    {c : ℝ} (hu : ∃ᶠ j : ℕ in atTop, c ≤ 2 ^ (s * j) * ‖u.block j‖)
+    (hv : Tendsto (fun j : ℕ ↦ 2 ^ (s * j) * ‖v.block j‖) atTop (𝓝 0)) : c ≤ ‖u - v‖ := by
+  refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
+  obtain ⟨j, hcj, hvj⟩ := (hu.and_eventually (hv.eventually (gt_mem_nhds hε))).exists
+  linarith [rpow_mul_norm_block_le_norm_sub_add u v j]
 
 /-- **The blocks of a limit of Schwartz functions in `B^s_{p,q}` are limits of Schwartz functions
 in `Lᵖ`.** -/
