@@ -14,7 +14,7 @@ import Mathlib.RingTheory.Complex
 import TauCeti.Analysis.ExteriorPower.Nonarchimedean
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Pi
-import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.Ideal
 

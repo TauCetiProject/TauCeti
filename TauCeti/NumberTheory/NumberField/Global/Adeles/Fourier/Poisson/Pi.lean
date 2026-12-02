@@ -11,7 +11,7 @@ import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Pi
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.TraceDual
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Poisson
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Poisson.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CosetExpansion
 import TauCeti.Topology.Algebra.Support
 

@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBru
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.ZLattice
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
-import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Basic
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.TraceDual
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic

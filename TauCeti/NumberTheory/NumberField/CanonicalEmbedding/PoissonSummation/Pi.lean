@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
-public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation
+public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Basic
 
 import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.ModuleCovolume
