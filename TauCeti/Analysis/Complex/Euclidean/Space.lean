@@ -103,4 +103,10 @@ theorem ofLp_complexToRealEuclidean (z : ι → ℂ) :
 theorem complexToRealPi_symm_apply (a : ι ⊕ ι → ℝ) (i : ι) :
     (complexToRealPi ι).symm a i = (a (Sum.inl i) : ℂ) + (a (Sum.inr i) : ℂ) * Complex.I := (rfl)
 
+/-- The real dot product of split coordinates is the real part of the complex Hermitian
+pairing. -/
+theorem complexToRealPi_dotProduct_complexToRealPi (z w : ι → ℂ) :
+    complexToRealPi ι z ⬝ᵥ complexToRealPi ι w = (star z ⬝ᵥ w).re := by
+  simp [dotProduct, Fintype.sum_sum_type, Complex.mul_re, Finset.sum_add_distrib]
+
 end TauCeti

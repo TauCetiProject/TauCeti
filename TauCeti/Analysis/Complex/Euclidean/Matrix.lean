@@ -13,7 +13,9 @@ public import TauCeti.LinearAlgebra.Matrix.Realify
 
 Splitting real and imaginary coordinates intertwines a complex matrix map with the
 Euclidean linear map of its realification. This identity transports complex linear
-images to real coordinates, including rectangular maps.
+images to real coordinates, including rectangular maps. In the same coordinates,
+multiplication by `i` is the standard complex structure `Matrix.J`, and the symplectic
+form `Im ⟪·, ·⟫` of `ℂⁿ` is the form of `Matrix.J`.
 -/
 
 public section
@@ -43,5 +45,18 @@ theorem complexToRealPi_mulVec (L : Matrix κ ι ℂ) (z : ι → ℂ) :
   classical
   simpa [ofLp_complexToRealEuclidean] using
     congrArg WithLp.ofLp (complexToRealEuclidean_mulVec L z)
+
+/-- In real coordinates, multiplication by `i` is the standard complex structure `J`. -/
+theorem complexToRealPi_I_smul (z : ι → ℂ) :
+    complexToRealPi ι (Complex.I • z) = Matrix.J ι ℝ *ᵥ complexToRealPi ι z := by
+  ext (i | i) <;> simp [Matrix.J, Matrix.fromBlocks_mulVec, Matrix.neg_mulVec]
+
+/-- The standard symplectic form `Im ⟪z, w⟫` of `ℂⁿ` is `J a ⬝ᵥ b` in the real coordinates
+`a`, `b` of `z`, `w`. -/
+theorem im_star_dotProduct_eq_J_mulVec_dotProduct (z w : ι → ℂ) :
+    (star z ⬝ᵥ w).im = Matrix.J ι ℝ *ᵥ complexToRealPi ι z ⬝ᵥ complexToRealPi ι w := by
+  rw [← complexToRealPi_I_smul, complexToRealPi_dotProduct_complexToRealPi, star_smul,
+    smul_dotProduct]
+  simp
 
 end TauCeti

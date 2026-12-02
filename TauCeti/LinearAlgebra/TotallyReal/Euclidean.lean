@@ -218,6 +218,51 @@ theorem isMaximalTotallyReal_realImage_iff {M : Matrix n n ℂ} :
   obtain ⟨x, hx⟩ := hle (h.sup_eq_top ▸ Submodule.mem_top : WithLp.toLp 2 w ∈ _)
   exact ⟨x.ofLp, by simpa using congrArg WithLp.ofLp hx⟩
 
+/-- **A Lagrangian frame is invertible.** If the columns of `M` are pairwise orthogonal for the
+symplectic form `Im ⟪·, ·⟫`, so that `M ℝⁿ` is isotropic, and linearly independent over `ℝ`, then
+`M` is invertible: `M ℝⁿ` is then Lagrangian, hence totally real. -/
+theorem det_ne_zero_of_map_im_conjTranspose_mul_self_eq_zero {M : Matrix n n ℂ}
+    (hM : (Mᴴ * M).map Complex.im = 0)
+    (hinj : ∀ x : n → ℝ, M *ᵥ (fun k ↦ (x k : ℂ)) = 0 → x = 0) : M.det ≠ 0 := by
+  intro hdet
+  obtain ⟨v, hv0, hv⟩ := exists_mulVec_eq_zero_iff.2 hdet
+  -- Write `v = x + i y` with `x`, `y` real, and `a = M x`, `b = M y`, so that `a = -i b`.
+  set x : n → ℝ := fun k ↦ (v k).re
+  set y : n → ℝ := fun k ↦ (v k).im
+  set a := M *ᵥ fun k ↦ (x k : ℂ)
+  set b := M *ᵥ fun k ↦ (y k : ℂ)
+  have hab : a = -(Complex.I • b) := by
+    have hv' : v = (fun k ↦ (x k : ℂ)) + Complex.I • fun k ↦ (y k : ℂ) := by
+      ext k; apply Complex.ext <;> simp [x, y]
+    rw [hv', mulVec_add, mulVec_smul] at hv
+    exact eq_neg_of_add_eq_zero_left hv
+  -- `⟪a, b⟫` is real, since `Mᴴ M` is; but it is `i ‖b‖²`, so `b = 0`.
+  have hR : Mᴴ * M = ((Mᴴ * M).map Complex.re).map ((↑) : ℝ → ℂ) := by
+    ext i j
+    apply Complex.ext
+    · simp
+    · simpa using congrFun (congrFun hM i) j
+  have him : (star a ⬝ᵥ b).im = 0 := by
+    have : star a ⬝ᵥ b = ((x ⬝ᵥ (Mᴴ * M).map Complex.re *ᵥ y : ℝ) : ℂ) := by
+      simp only [a, b, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec]
+      conv_lhs => rw [hR, map_ofReal_mulVec]
+      simp [dotProduct]
+    rw [this, Complex.ofReal_im]
+  have hb : b = 0 := by
+    rw [hab, star_neg, neg_dotProduct, Complex.neg_im, star_smul, smul_dotProduct] at him
+    have hsum : ∑ k, ‖b k‖ ^ 2 = 0 := by
+      simpa [dotProduct, Complex.conj_mul', ← Complex.ofReal_pow] using him
+    ext k
+    simpa using (Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ sq_nonneg ‖b k‖).1 hsum k
+      (Finset.mem_univ k)
+  have hx := hinj x (by simp [a, hab, hb])
+  have hy := hinj y hb
+  exact hv0 (by
+    ext k
+    apply Complex.ext
+    · simpa [x] using congrFun hx k
+    · simpa [y] using congrFun hy k)
+
 /-- A real matrix maps `ℝⁿ` into itself. -/
 theorem realImage_map_ofReal_le (N : Matrix n n ℝ) :
     (N.map ((↑) : ℝ → ℂ)).realImage ≤ realSubspace n := by
