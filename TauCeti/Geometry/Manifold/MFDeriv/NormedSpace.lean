@@ -38,6 +38,8 @@ with `F`. The canonical identification relates their vanishing, injectivity and 
 * `ContinuousLinearMap.mvfderiv_comp_apply`: the chain rule when the outer map is continuous
   linear. For a continuous linear equivalence, `ContinuousLinearEquiv.mvfderiv_comp_apply`
   requires no differentiability hypothesis.
+* `ContinuousLinearMap.mfderiv_iterate`, `ContinuousLinearMap.mfderiv_iterate_apply`: the
+  derivative of the `n`-th iterate of a continuous linear map `A` is `A ^ n` at every point.
 * `MDifferentiableAt.mvfderiv_prod_eq_add_apply`: the vector-valued derivative on a product
   is the sum of its partial derivatives.
 * `MDifferentiableAt.mvfderiv_prod_eq_apply_of_snd_eq_zero`,
@@ -274,6 +276,20 @@ theorem _root_.ContinuousLinearEquiv.mvfderiv_comp_apply (L : F ≃L[𝕜] F') (
       L.symm.toContinuousLinearMap.mdifferentiableAt.comp x hLg)
   simp only [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt hLg,
     mfderiv_zero_of_not_mdifferentiableAt hg, ContinuousLinearMap.comp_zero, zero_apply, map_zero]
+
+/-- The derivative of an iterate of a continuous linear map is the corresponding power. -/
+theorem _root_.ContinuousLinearMap.mfderiv_iterate (A : E →L[𝕜] E) (n : ℕ) (x : E) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (⇑A)^[n] x = A ^ n := by
+  rw [← FunLike.coe_pow_eq_iterate]
+  exact (A ^ n).mfderiv_eq
+
+/-- The derivative of an iterate of a continuous linear map, applied to a tangent vector, is the
+iterate applied to that vector. -/
+theorem _root_.ContinuousLinearMap.mfderiv_iterate_apply (A : E →L[𝕜] E) (n : ℕ) (x : E)
+    (v : TangentSpace 𝓘(𝕜, E) x) :
+    mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) (⇑A)^[n] x v = (⇑A)^[n] v := by
+  rw [ContinuousLinearMap.mfderiv_iterate]
+  exact congrFun (FunLike.coe_pow_eq_iterate A n) v
 
 /-- The derivative of a pair map `z ↦ (f z, g z)` into a product of normed spaces is the pair of
 the derivatives of its components. -/
