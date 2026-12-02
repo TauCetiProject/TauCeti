@@ -39,7 +39,8 @@ This file defines `Complex.struveH` and `Complex.struveL` and proves:
 * the behaviour at the origin: `(z/2)^{−ν−1} 𝐇_ν(z)` is the entire function
   `𝐅₁₂(3/2, ν + 3/2; −(z/2)²)` for `z ≠ 0` (`Complex.struveH_div_cpow`), with limit
   `(Γ(3/2) Γ(ν + 3/2))⁻¹` at `0` (`Complex.tendsto_struveH_div_cpow`), and `𝐇_ν(0) = 0` for
-  `ν ≠ −1` (`Complex.struveH_zero_right`), and the same for `𝐋_ν`;
+  `ν ≠ −1` by the convention `0 ^ s = 0` (`Complex.struveH_zero_right`; a genuine limit only for
+  `Re ν > −1`), and the same for `𝐋_ν`;
 * the rotation `𝐋_ν(z) = −i e^{−iνπ/2} 𝐇_ν(iz)` where `ph(iz) = ph z + π/2`
   (`Complex.struveL_eq_mul_struveH_I_mul`), and the reality of
   `𝐇_ν(x)` and `𝐋_ν(x)` for real `ν` and `x > 0`;
@@ -412,25 +413,33 @@ theorem struveL_div_cpow (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
     struveL ν z / (z / 2) ^ (ν + 1) = regularizedHGFun {1} {3 / 2, ν + 3 / 2} ((z / 2) ^ 2) := by
   rw [struveL_eq_struveAux, struveAux_div_cpow _ ν hz, one_mul]
 
-/-- Near the origin `𝐇_ν(z) ∼ (z/2)^{ν+1} / (Γ(3/2) Γ(ν + 3/2))`: the leading term of the series. -/
+/-- The ratio `𝐇_ν(z) / (z/2)^{ν+1}` tends to `(Γ(3/2) Γ(ν + 3/2))⁻¹` as `z → 0`, the leading
+coefficient of the series. When `ν + 3/2` is not a pole of `Γ` this limit is nonzero, so that
+`𝐇_ν(z) ∼ (z/2)^{ν+1} / (Γ(3/2) Γ(ν + 3/2))`; at the poles it is `0`. -/
 theorem tendsto_struveH_div_cpow (ν : ℂ) :
     Filter.Tendsto (fun z => struveH ν z / (z / 2) ^ (ν + 1)) (𝓝[≠] 0)
       (𝓝 (Gamma (3 / 2) * Gamma (ν + 3 / 2))⁻¹) := by
   rw [struveH_eq_struveAux]
   exact tendsto_struveAux_div_cpow _ ν
 
-/-- Near the origin `𝐋_ν(z) ∼ (z/2)^{ν+1} / (Γ(3/2) Γ(ν + 3/2))`: the leading term of the series. -/
+/-- The ratio `𝐋_ν(z) / (z/2)^{ν+1}` tends to `(Γ(3/2) Γ(ν + 3/2))⁻¹` as `z → 0`, the leading
+coefficient of the series. When `ν + 3/2` is not a pole of `Γ` this limit is nonzero, so that
+`𝐋_ν(z) ∼ (z/2)^{ν+1} / (Γ(3/2) Γ(ν + 3/2))`; at the poles it is `0`. -/
 theorem tendsto_struveL_div_cpow (ν : ℂ) :
     Filter.Tendsto (fun z => struveL ν z / (z / 2) ^ (ν + 1)) (𝓝[≠] 0)
       (𝓝 (Gamma (3 / 2) * Gamma (ν + 3 / 2))⁻¹) := by
   rw [struveL_eq_struveAux]
   exact tendsto_struveAux_div_cpow _ ν
 
-/-- The Struve function vanishes at the origin for `ν ≠ −1`. -/
+/-- For `ν ≠ −1`, the value `𝐇_ν(0)` is `0`, by the convention `0 ^ s = 0` for the factor
+`(z/2)^{ν+1}`. This value is the limit of `𝐇_ν(z)` as `z → 0` only for `Re ν > −1`: for
+`Re ν < −1` the function is in general unbounded near `0`, and for `Re ν = −1` it has no limit. -/
 theorem struveH_zero_right {ν : ℂ} (hν : ν + 1 ≠ 0) : struveH ν 0 = 0 := by
   rw [struveH_def, zero_div, zero_cpow hν, zero_mul]
 
-/-- The modified Struve function vanishes at the origin for `ν ≠ −1`. -/
+/-- For `ν ≠ −1`, the value `𝐋_ν(0)` is `0`, by the convention `0 ^ s = 0` for the factor
+`(z/2)^{ν+1}`. This value is the limit of `𝐋_ν(z)` as `z → 0` only for `Re ν > −1`: for
+`Re ν < −1` the function is in general unbounded near `0`, and for `Re ν = −1` it has no limit. -/
 theorem struveL_zero_right {ν : ℂ} (hν : ν + 1 ≠ 0) : struveL ν 0 = 0 := by
   rw [struveL_def, zero_div, zero_cpow hν, zero_mul]
 
