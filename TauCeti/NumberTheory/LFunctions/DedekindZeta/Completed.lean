@@ -617,7 +617,7 @@ theorem tendsto_sub_one_mul_dedekindZetaC :
 
 /-- The complex residue of `dedekindZetaC K` at `1` is the real class number
 formula constant `NumberField.dedekindZeta_residue K`, viewed in `ℂ`. -/
-theorem residue_dedekindZetaC :
+@[simp] theorem residue_dedekindZetaC :
     Contour.residue (dedekindZetaC K) 1 = (dedekindZeta_residue K : ℂ) := by
   have hζ : MeromorphicAt (dedekindZetaC K) 1 := meromorphic_dedekindZetaC K 1
   exact Contour.residue_eq_of_tendsto_sub_mul hζ (tendsto_sub_one_mul_dedekindZetaC K)
