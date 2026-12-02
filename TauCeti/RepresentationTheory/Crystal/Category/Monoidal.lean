@@ -16,10 +16,9 @@ The tensor product of normal crystals (`TauCeti.NormalCrystal.tensor`, with Kash
 convention) makes `TauCeti.NormalCrystalCat P b` a monoidal category. The tensor product of
 morphisms is `TauCeti.NormalCrystal.StrictHom.tensor`, the associator is
 `TauCeti.NormalCrystal.tensorAssoc`, and the unit is the one-element crystal of weight `0`,
-`TauCeti.NormalCrystal.central 0`, whose unitors are the projections. Functoriality and the
-inverse laws of the associator are the universe-polymorphic lemmas
-`TauCeti.NormalCrystal.StrictHom.tensor_id`, `TauCeti.NormalCrystal.StrictHom.tensor_comp` and
-`TauCeti.NormalCrystal.tensorAssoc_comp_tensorAssocInv`.
+`TauCeti.NormalCrystal.central 0`, whose unitors are the projections.
+`TauCeti.NormalCrystalCat.hom_tensorHom`, `TauCeti.NormalCrystalCat.hom_hom_associator` and their
+companions identify this structure with the tensor API of `TauCeti.NormalCrystal`.
 
 ## Main definitions
 

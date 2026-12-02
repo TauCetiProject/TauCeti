@@ -49,7 +49,8 @@ abbrev sigmaCofan : Cofan F :=
   Cofan.mk (of (sigma fun k ↦ (F k).crystal)) fun k ↦
     ofHom (StrictHom.sigmaMk (fun k ↦ (F k).crystal) k)
 
-/-- The strict morphism out of the direct sum induced by a cofan. -/
+/-- The morphism out of the direct sum induced by a cofan; its underlying strict morphism is
+`TauCeti.NormalCrystal.StrictHom.sigmaElim`. -/
 abbrev sigmaDesc (s : Cofan F) : (sigmaCofan F).pt ⟶ s.pt :=
   ofHom (d := s.pt) (StrictHom.sigmaElim (c := fun k ↦ (F k).crystal) fun k ↦ (s.inj k).hom)
 
