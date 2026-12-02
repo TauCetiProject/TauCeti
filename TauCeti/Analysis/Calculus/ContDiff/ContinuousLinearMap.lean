@@ -74,7 +74,7 @@ theorem IsCompact.exists_forall_norm_fderiv_clm_apply_sub_le {Y : Type*} [Normed
       DifferentiableAt 𝕜 γ x →
       ‖fderiv 𝕜 (fun y ↦ F (σ y) (γ y)) x d - F (σ x) (fderiv 𝕜 γ x d)‖ ≤
         C * ‖fderiv 𝕜 σ x d‖ * ‖γ x‖ := by
-  obtain ⟨C, hC⟩ := hS.exists_forall_norm_le_and_norm_fderiv_le hn hF
+  obtain ⟨C, hC⟩ := hS.exists_norm_fderiv_le hn hF
   refine ⟨C, fun σ γ x d hσS hσ hγ ↦ ?_⟩
   have hFd := ((hF _ hσS).differentiableAt (zero_lt_one.trans_le hn).ne').hasFDerivAt
   have h : HasFDerivAt (fun y ↦ F (σ y) (γ y)) _ x :=
@@ -89,4 +89,4 @@ theorem IsCompact.exists_forall_norm_fderiv_clm_apply_sub_le {Y : Type*} [Normed
         exact ContinuousLinearMap.le_opNorm _ _
     _ ≤ C * ‖fderiv 𝕜 σ x d‖ * ‖γ x‖ := by
         gcongr
-        exact (hC _ hσS).2
+        exact hC _ hσS

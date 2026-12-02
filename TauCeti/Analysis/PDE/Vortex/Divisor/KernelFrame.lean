@@ -31,7 +31,7 @@ kernels move smoothly with the divisor: the map
 (`TauCeti.Vortex.normalizedVortexKernelFrame`), sending divisor coordinates to the `L²` class of
 the kernel field, is smooth in operator norm
 (`TauCeti.Vortex.contDiff_normalizedVortexKernelFrame`). Each frame is injective
-(`TauCeti.Vortex.injective_normalizedVortexKernelFrame`) with range the weak `L²` kernel at `y_c`
+(`TauCeti.Vortex.normalizedVortexKernelFrame_injective`) with range the weak `L²` kernel at `y_c`
 (`TauCeti.Vortex.range_normalizedVortexKernelFrame`), so these are smooth bundle charts of the
 moving kernel bundle over the divisor space, in its symmetric coordinates. These are the charts in
 which Taubes's slow variables, sections of the kernel bundle along a curve, are written in divisor
@@ -366,7 +366,7 @@ theorem normalizedVortexKernelFrame_apply (c v : Fin m → ℂ) :
   (rfl)
 
 /-- The kernel frame at `y_c` is injective. -/
-theorem injective_normalizedVortexKernelFrame (c : Fin m → ℂ) :
+theorem normalizedVortexKernelFrame_injective (c : Fin m → ℂ) :
     Function.Injective (normalizedVortexKernelFrame hm c) :=
   (gaugeFixedKernelToLp_injective _).comp (normalizedVortexKernelEquiv hm c).symm.injective
 
