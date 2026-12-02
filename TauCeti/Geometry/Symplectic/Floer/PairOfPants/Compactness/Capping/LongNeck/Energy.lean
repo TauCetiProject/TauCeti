@@ -42,8 +42,9 @@ On each piece the solutions read on the window solve a Floer equation whose data
 `TauCeti.SmoothTwoForm.IsNondegenerate`, of
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LongNeck`). So the energy
 densities converge locally uniformly off the bubbling points, by the `C¹` convergence
-(`TauCeti.SmoothTwoForm.tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo`), and the general
-accounting of masses for nonnegative densities applies
+(`tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt`, in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`), and the general accounting of masses for nonnegative
+densities applies
 (`TauCeti.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_concentration`).
 Finite energy of a limit off its bubbling points is what the removal of its punctures and the
 convergence of its ends to periodic orbits require, and the masses bound the energy of the bubbles.
@@ -172,64 +173,6 @@ theorem setIntegral_floerEnergyDensity_add_setIntegral_comp_realChart_plumbingMa
   rw [← hwz, TauCeti.Complex.equivRealProdCLM_symm_realChart]
 
 namespace IsNondegenerate
-
-/-- On an open subset `S` of the pair of pants, the energy densities for the pair-of-pants datum of
-maps converging in `C¹` converge locally uniformly:
-`TauCeti.SmoothTwoForm.tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo`, with the
-Hamiltonian vector fields of the datum continuous in every chart. -/
-private theorem tendstoLocallyUniformlyOn_floerEnergyDensity_pairOfPantsPerturbation
-    (hω : ω.IsNondegenerate) (hHb : ∀ r, Periodic (Hb r) 1)
-    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (Hb r)))
-    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {S : Set (ℝ × ℝ)}
-    (hS : IsOpen S) (hST : S ⊆ thricePuncturedSphereReal) {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
-    (hu : ∀ n, MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I (u n) S) (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v S)
-    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop S)
-    (hdconv : ∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
-      (fderiv ℝ (extChartAt I α ∘ v)) atTop (S ∩ v ⁻¹' (extChartAt I α).source)) :
-    TendstoLocallyUniformlyOn
-      (fun n ↦ ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I) (u n))
-      (ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I) v)
-      atTop S := by
-  have hX (w : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 1)
-    (fun z (hz : z ∈ thricePuncturedSphereReal) x ↦
-      (contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs hz x w).of_le (by norm_num)) α
-  exact tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo isCompact_univ
-    (fun α _ ↦ (hX 1 α).continuousOn) (fun α _ ↦ (hX Complex.I α).continuousOn)
-    (fun x _ ↦ (he x).continuousAt.continuousWithinAt) he_inj.injOn hS hST hu
-    (fun _ ↦ mapsTo_univ _ _) hv (mapsTo_univ _ _) hconv fun α _ ↦ hdconv α
-
-/-- On an open subset `S` of the plane, the energy densities for the negative plane datum of `H` of
-maps converging in `C¹` converge locally uniformly:
-`TauCeti.SmoothTwoForm.tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo`, with the
-Hamiltonian vector fields of the datum continuous in every chart, the pole included. -/
-private theorem tendstoLocallyUniformlyOn_floerEnergyDensity_negativePlanePerturbation
-    (hω : ω.IsNondegenerate) {H : ℝ → M → ℝ} (hH : Periodic H 1)
-    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
-    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {S : Set (ℝ × ℝ)}
-    (hS : IsOpen S) {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
-    (hu : ∀ n, MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I (u n) S) (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v S)
-    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop S)
-    (hdconv : ∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
-      (fderiv ℝ (extChartAt I α ∘ v)) atTop (S ∩ v ⁻¹' (extChartAt I α).source)) :
-    TendstoLocallyUniformlyOn
-      (fun n ↦ ω.floerEnergyDensity
-        (fun z x ↦ negativePlanePerturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ negativePlanePerturbation H (equivRealProdCLM.symm z) x Complex.I) (u n))
-      (ω.floerEnergyDensity
-        (fun z x ↦ negativePlanePerturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ negativePlanePerturbation H (equivRealProdCLM.symm z) x Complex.I) v)
-      atTop S := by
-  have hX (w : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 1)
-    (U := univ) (fun _ _ _ ↦ (contMDiff_negativePlanePerturbation_apply hH
-      (hHs.of_le (by norm_num)) w).contMDiffAt) α
-  exact tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo isCompact_univ
-    (fun α _ ↦ (hX 1 α).continuousOn) (fun α _ ↦ (hX Complex.I α).continuousOn)
-    (fun x _ ↦ (he x).continuousAt.continuousWithinAt) he_inj.injOn hS (subset_univ _) hu
-    (fun _ ↦ mapsTo_univ _ _) hv (mapsTo_univ _ _) hconv fun α _ ↦ hdconv α
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- On a measurable subset `Ω` of a compact window `D` of the truncation `S_R`, with `L ≥ R + 2`,
@@ -430,8 +373,12 @@ theorem exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset
     (fun r ↦ (hHbs r).of_le (by norm_num)) (hLR k) hD hDT hΩ.measurableSet hΩD hJt
     ((hu k).of_le (by norm_num)) (hfl k) (hJΩ k) (hE k)
   -- The energy densities converge off the bubbling points.
-  have hdens := tendstoLocallyUniformlyOn_floerEnergyDensity_pairOfPantsPerturbation hω hHb hHbs
-    he he_inj (hΩ.sdiff Z.finite_toSet.isClosed) (sdiff_subset.trans hΩS)
+  have hdens := hω.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt
+    (fun z hz x ↦ (contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs hz x 1).of_le (by simp))
+    (fun z hz x ↦
+      (contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs hz x Complex.I).of_le (by simp))
+    (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt) he_inj
+    (hΩ.sdiff Z.finite_toSet.isClosed) (sdiff_subset.trans hΩS)
     (fun n ↦ ((hu (φ n)).mono fun z (hz : z ∈ Ω \ ↑Z) ↦ Or.inr (hΩS hz.1)).mdifferentiableOn
       (by simp)) hv hconv hdconv
   -- The energy densities are nonnegative, since the structures are tamed, so the masses account
@@ -552,8 +499,13 @@ theorem exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset
     ((hu k).of_le (by norm_num)) (hfl k) (hJΩ' k) (hE k)
   -- The plane datum is smooth on the whole plane, including the pole, so the energy densities
   -- converge off the bubbling points.
-  have hdens := tendstoLocallyUniformlyOn_floerEnergyDensity_negativePlanePerturbation hω (hHb q)
-    (hHbs q) he he_inj (hΩ'.sdiff Z'.finite_toSet.isClosed)
+  have hdens := hω.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt (U := univ)
+    (fun _ _ _ ↦ (contMDiff_negativePlanePerturbation_apply (hHb q) (hHbs q) 1).contMDiffAt.of_le
+      (by simp))
+    (fun _ _ _ ↦ (contMDiff_negativePlanePerturbation_apply (hHb q) (hHbs q)
+      Complex.I).contMDiffAt.of_le (by simp))
+    (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt) he_inj
+    (hΩ'.sdiff Z'.finite_toSet.isClosed) (subset_univ _)
     (fun n ↦ ((hu (φ n)).comp (contDiff_realChart_plumbingMap q (L (φ n))).contMDiff.contMDiffOn
       fun w (hw : w ∈ Ω' \ ↑Z') ↦ hψP (φ n) (hΩ'D hw.1)).mdifferentiableOn (by simp))
     hv' hconv hdconv
@@ -582,8 +534,8 @@ compact window `D'` of the inserted plane inside the disc `‖w‖ ≤ 2 exp (2�
   `Ω' \ Z'`, solves the Floer equation of the negative plane datum of `Hb q` there for `J'` and has
   integrable energy density there, and every `z ∈ Z'` carries a mass `m' z ≥ δ`;
 * the energies of `v` off `Z` and of `v'` off `Z'`, together with all the masses, are at most `E`:
-  `∫_{Ω \ Z} ρ(v) + ∑_{z ∈ Z} m z + ∫_{Ω' \ Z'} ρ'(v') + ∑_{z ∈ Z'} m' z ≤ E`, for the energy
-  densities `ρ` of the pair-of-pants datum and `ρ'` of the negative plane datum.
+  `∫_{Ω \ Z} f + ∑_{z ∈ Z} m z + ∫_{Ω' \ Z'} f' + ∑_{z ∈ Z'} m' z ≤ E`, where `f` is the energy
+  density of `v` for the pair-of-pants datum and `f'` that of `v'` for the negative plane datum.
 
 The convergence is locally uniform after applying `e`, pointwise in `M` and in `C¹` in every chart
 of `M`, and for every small `ε > 0` the energy over the disc `B_ε(z)` about a bubbling point
@@ -723,6 +675,7 @@ theorem exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset
   have hΩS : Ω ⊆ thricePuncturedSphereReal := fun z hz ↦ truncation_subset R (hDT (hΩD hz))
   have hHbs1 (r : Puncture) : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r)) :=
     (hHbs r).of_le (by norm_num)
+  have he_cont : Continuous e := continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt
   -- `ψₖ` carries the window `D'` into the capped cylinder.
   have hψP (k : ℕ) {w : ℝ × ℝ} (hw : w ∈ D') :=
     equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or hq (by linarith [hL4 k])
@@ -765,13 +718,19 @@ theorem exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset
             hΩ'.measurableSet (fun w hw ↦ hD'ρ w (hΩ'D hw)) ((hu _).of_le (by norm_num)) (hE _))
       (by
         rintro (_ | _)
-        · exact tendstoLocallyUniformlyOn_floerEnergyDensity_negativePlanePerturbation hω (hHb q)
-            (hHbs q) he he_inj (hΩ'.sdiff Z'.finite_toSet.isClosed)
+        · exact hω.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt (U := univ)
+            (fun _ _ _ ↦
+              (contMDiff_negativePlanePerturbation_apply (hHb q) (hHbs1 q) 1).contMDiffAt)
+            (fun _ _ _ ↦ (contMDiff_negativePlanePerturbation_apply (hHb q) (hHbs1 q)
+              Complex.I).contMDiffAt) he_cont he_inj (hΩ'.sdiff Z'.finite_toSet.isClosed)
+            (subset_univ _)
             (fun n ↦ ((hu _).comp (contDiff_realChart_plumbingMap q _).contMDiff.contMDiffOn
               fun w (hw : w ∈ Ω' \ ↑Z') ↦ hψP _ (hΩ'D hw.1)).mdifferentiableOn (by simp))
             hv' hlim' hdconv'
-        · exact tendstoLocallyUniformlyOn_floerEnergyDensity_pairOfPantsPerturbation hω hHb hHbs he
-            he_inj (hΩ.sdiff Z.finite_toSet.isClosed) (sdiff_subset.trans hΩS)
+        · exact hω.tendstoLocallyUniformlyOn_floerEnergyDensity_of_contMDiffAt
+            (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs1 hz x 1)
+            (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs1 hz x Complex.I)
+            he_cont he_inj (hΩ.sdiff Z.finite_toSet.isClosed) (sdiff_subset.trans hΩS)
             (fun n ↦ ((hu _).mono fun z (hz : z ∈ Ω \ ↑Z) ↦ Or.inr (hΩS hz.1)).mdifferentiableOn
               (by simp)) hv (hlim.comp_tendsto hφ't) fun α ↦ (hdconv α).comp_tendsto hφ't)
       (by
