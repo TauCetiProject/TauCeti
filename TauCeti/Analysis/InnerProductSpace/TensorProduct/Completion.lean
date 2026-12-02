@@ -51,8 +51,9 @@ space, whether or not `E` and `F` are complete. This file develops the operators
   When `E` is complete, `f ↦ f ⊗ 1` is therefore a unital star algebra homomorphism
   `B(E) →⋆ₐ[𝕜] B(E ⊗̂ F)` (`ContinuousLinearMap.rTensorCompletionStarAlgHom`), injective and
   isometric when `F ≠ 0`. When `F = 0` the completed tensor product is `0`, so every amplification
-  is `0`. Amplification preserves self-adjointness (`IsSelfAdjoint.rTensorCompletion`) and
-  isometries (`ContinuousLinearMap.norm_rTensorCompletion_apply_of_adjoint_comp_self`).
+  is `0`. Amplification preserves isometries
+  (`ContinuousLinearMap.norm_rTensorCompletion_apply_of_adjoint_comp_self`,
+  `ContinuousLinearMap.norm_lTensorCompletion_apply_of_adjoint_comp_self`).
   Composing with this homomorphism amplifies a representation `π : A → B(E)` to
   `a ↦ π a ⊗ 1` (`NonUnitalStarAlgHom.rTensorCompletion`), and symmetrically `b ↦ 1 ⊗ ρ b`
   (`NonUnitalStarAlgHom.lTensorCompletion`); the two amplifications commute.
@@ -554,9 +555,8 @@ theorem adjoint_rTensorCompletion [CompleteSpace E] [CompleteSpace E'] (f : E �
 /-- The amplification `f ⊗ 1` of an isometry `f`, that is `f† f = 1`, preserves norms. -/
 theorem norm_rTensorCompletion_apply_of_adjoint_comp_self [CompleteSpace E] [CompleteSpace E']
     {f : E →L[𝕜] E'} (hf : adjoint f ∘L f = 1) (u : Completion (E ⊗[𝕜] F)) :
-    ‖f.rTensorCompletion F u‖ = ‖u‖ := by
-  refine (norm_map_iff_adjoint_comp_self _).2 ?_ u
-  rw [adjoint_rTensorCompletion, ← rTensorCompletion_comp, hf, rTensorCompletion_one]
+    ‖f.rTensorCompletion F u‖ = ‖u‖ :=
+  (norm_map_iff_adjoint_comp_self _).2 (by simp [← rTensorCompletion_comp, hf]) u
 
 end rTensor
 
@@ -671,6 +671,12 @@ theorem adjoint_lTensorCompletion [CompleteSpace F] [CompleteSpace F'] (g : F �
   rw [lTensorCompletion_eq_mapLCompletion, lTensorCompletion_eq_mapLCompletion]
   exact adjoint_completion <|
     inner_mapL_left (fun _ _ ↦ rfl) fun x y ↦ (g.adjoint_inner_right x y).symm
+
+/-- The amplification `1 ⊗ g` of an isometry `g`, that is `g† g = 1`, preserves norms. -/
+theorem norm_lTensorCompletion_apply_of_adjoint_comp_self [CompleteSpace F] [CompleteSpace F']
+    {g : F →L[𝕜] F'} (hg : adjoint g ∘L g = 1) (u : Completion (E ⊗[𝕜] F)) :
+    ‖g.lTensorCompletion E u‖ = ‖u‖ :=
+  (norm_map_iff_adjoint_comp_self _).2 (by simp [← lTensorCompletion_comp, hg]) u
 
 end lTensor
 
@@ -816,11 +822,6 @@ theorem lTensorCompletion_inj [Nontrivial E] {g₁ g₂ : F →L[𝕜] F'} :
 theorem star_rTensorCompletion [CompleteSpace E] (f : E →L[𝕜] E) :
     star (f.rTensorCompletion F) = (star f).rTensorCompletion F := by
   simp only [star_eq_adjoint, adjoint_rTensorCompletion]
-
-/-- The amplification `f ⊗ 1` of a self-adjoint operator `f` is self-adjoint. -/
-theorem _root_.IsSelfAdjoint.rTensorCompletion [CompleteSpace E] {f : E →L[𝕜] E}
-    (hf : IsSelfAdjoint f) : IsSelfAdjoint (f.rTensorCompletion F) := by
-  rw [IsSelfAdjoint, star_rTensorCompletion, hf.star_eq]
 
 @[simp]
 theorem star_lTensorCompletion [CompleteSpace F] (g : F →L[𝕜] F) :

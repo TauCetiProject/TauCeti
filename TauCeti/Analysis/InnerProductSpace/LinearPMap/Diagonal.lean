@@ -347,8 +347,8 @@ theorem inner_eq_inner_of_mem_graph_diagonalPMap (e e' : ι → ℝ) {u v a β a
   rw [mem_graph_diagonalPMap_iff] at ha hβ ha' hβ'
   rw [← b.tsum_inner_mul_inner a β', ← b.tsum_inner_mul_inner β a']
   refine tsum_congr fun i ↦ ?_
-  rw [← inner_conj_symm, ha, ← inner_conj_symm β, hβ, hβ', ha', map_mul, map_mul,
-    RCLike.conj_ofReal, RCLike.conj_ofReal]
+  rw [← inner_conj_symm, ha, ← inner_conj_symm β, hβ, hβ', ha']
+  simp only [map_mul, RCLike.conj_ofReal]
   ring
 
 /-- A diagonal operator is closed: its graph is cut out by the closed conditions
