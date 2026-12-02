@@ -8,7 +8,7 @@ module
 public import Mathlib.Dynamics.SymbolicDynamics.Basic
 public import TauCeti.Dynamics.SymbolicDynamics.Language
 public import TauCeti.LinearAlgebra.Matrix.PathWeight
-public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 import Mathlib.Data.Fintype.Pigeonhole
 
 /-!
@@ -123,17 +123,23 @@ theorem mem_sftOneSided {A : α → α → Bool} {x : ℕ → α} :
     x ∈ sftOneSided A ↔ ∀ k, A (x k) (x (k + 1)) :=
   Iff.rfl
 
+/-- Configurations over a countable alphabet, indexed by a countable type, whose consecutive
+symbols are all related form a measurable set. -/
+theorem measurableSet_setOf_forall_rel_add_one {ι : Type*} [Countable ι] [Add ι] [One ι]
+    [MeasurableSpace α] [MeasurableSingletonClass α] [Countable α] (A : α → α → Bool) :
+    MeasurableSet {x : ι → α | ∀ k, A (x k) (x (k + 1))} := by
+  have h : {x : ι → α | ∀ k, A (x k) (x (k + 1))} =
+      ⋂ k, (fun x : ι → α ↦ (x k, x (k + 1))) ⁻¹' {ab | A ab.1 ab.2} := by
+    ext x
+    simp only [mem_ofPred_eq, mem_iInter, mem_preimage]
+  rw [h]
+  exact MeasurableSet.iInter fun k ↦ (Set.to_countable _).measurableSet.preimage
+    ((measurable_pi_apply k).prodMk (measurable_pi_apply (k + 1)))
+
 /-- The configurations admitted by the one-sided relation form a measurable set. -/
 theorem measurableSet_sftOneSided [MeasurableSpace α] [MeasurableSingletonClass α] [Countable α]
-    {A : α → α → Bool} : MeasurableSet (sftOneSided A) := by
-  let C : Set (α × α) := {ab | A ab.1 ab.2}
-  have hC : MeasurableSet C := (Set.to_countable _).measurableSet
-  have h : sftOneSided A = ⋂ n : ℕ, (fun x : ℕ → α ↦ (x n, x (n + 1))) ⁻¹' C := by
-    ext x
-    simp only [mem_sftOneSided, mem_iInter, mem_preimage, C, mem_ofPred_eq]
-  rw [h]
-  exact MeasurableSet.iInter fun n ↦
-    hC.preimage ((measurable_pi_apply n).prodMk (measurable_pi_apply (n + 1)))
+    {A : α → α → Bool} : MeasurableSet (sftOneSided A) :=
+  measurableSet_setOf_forall_rel_add_one A
 
 /-- The relation that is always true defines the full shift. -/
 @[simp]

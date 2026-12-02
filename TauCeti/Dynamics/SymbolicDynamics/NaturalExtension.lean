@@ -7,24 +7,26 @@ module
 
 public import TauCeti.Dynamics.Ergodic.NaturalExtension.Space
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.TwoSided
-public import TauCeti.Probability.Process.PathLaw.Basic
 
 /-!
 # Two-sided shifts are histories of one-sided shifts
 
 At history coordinate `n`, the one-sided sequence starts at index `-n` of the two-sided
 configuration. Compatibility of the histories guarantees that all such readings agree.
+
+The measurable equivalence `TauCeti.shiftHistoryEquiv` identifies two-sided configurations
+`ℤ → α` with the natural-extension space of the one-sided shift on `ℕ → α`. Its inverse
+semiconjugates the forward map of the natural extension to the two-sided shift
+(`TauCeti.semiconj_shiftHistoryEquiv_symm`), and a history of admissible one-sided configurations
+reconstructs a point of the two-sided subshift of finite type
+(`TauCeti.shiftHistoryConfig_mem_sftTwoSided`). Together these identify the two-sided shift with
+the natural extension of the one-sided shift, so that invariant measures and their entropy can be
+moved from one to the other.
 -/
 
 public section
 
 open Set SymbolicDynamics.FullShift
-
-/-- The one-step symbolic shift on one-sided sequences is the shift on process paths. -/
-theorem SymbolicDynamics.FullShift.shift_one_eq_probabilityShift {α : Type*} :
-    (shift (1 : ℕ) : (ℕ → α) → ℕ → α) = TauCeti.Probability.shift α := by
-  funext x k
-  simp only [shift_apply, TauCeti.Probability.shift_apply, Nat.add_comm 1 k]
 
 namespace TauCeti
 

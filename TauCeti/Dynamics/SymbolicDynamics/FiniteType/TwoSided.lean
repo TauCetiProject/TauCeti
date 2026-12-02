@@ -70,14 +70,8 @@ theorem mem_sftTwoSided {A : α → α → Bool} {x : ℤ → α} :
 /-- The configurations admitted by the two-sided relation form a measurable set. -/
 theorem measurableSet_sftTwoSided [MeasurableSpace α] [MeasurableSingletonClass α] [Countable α]
     {A : α → α → Bool} : MeasurableSet (sftTwoSided A) := by
-  let C : Set (α × α) := {ab | A ab.1 ab.2}
-  have hC : MeasurableSet C := (Set.to_countable _).measurableSet
-  have h : sftTwoSided A = ⋂ n : ℤ, (fun x : ℤ → α ↦ (x n, x (n + 1))) ⁻¹' C := by
-    ext x
-    simp only [mem_sftTwoSided, mem_iInter, mem_preimage, C, mem_ofPred_eq]
-  rw [h]
-  exact MeasurableSet.iInter fun n ↦
-    hC.preimage ((measurable_pi_apply n).prodMk (measurable_pi_apply (n + 1)))
+  rw [show sftTwoSided A = {x | ∀ k, A (x k) (x (k + 1))} from Set.ext fun _ ↦ mem_sftTwoSided]
+  exact measurableSet_setOf_forall_rel_add_one A
 
 /-- The relation that is always true defines the two-sided full shift. -/
 @[simp]

@@ -22,6 +22,13 @@ On the subshift its measure entropy attains the topological entropy, the logarit
 of the spectral radius. Every nonempty irreducible finite-type shift therefore has
 its Parry probability as a measure of maximal entropy.
 
+The one-sided process gives an admissible word `w 0, …, w n` the cylinder mass
+`left (w 0) * right (w n) / (root ^ n * normalization)`
+(`TauCeti.ParryData.oneSidedLaw_setOf_forall_eq_of_forall`), and the two-sided process restricts
+to it at the nonnegative times (`TauCeti.ParryData.map_twoSidedLaw_natCast`). For an irreducible
+relation the Parry probability does not depend on the scaling of the Perron eigenvectors
+(`TauCeti.ParryData.probabilityMeasure_eq_of_isIrreducible`).
+
 ## References
 
 * W. Parry, *Intrinsic Markov chains*, Trans. Amer. Math. Soc. 112 (1964), 55–66.
@@ -54,24 +61,36 @@ instance : IsProbabilityMeasure P.oneSidedLaw := by
   infer_instance
 
 /-- The symbolic shift preserves the one-sided Parry process. -/
-theorem measurePreserving_oneSidedLaw :
+theorem measurePreserving_shift_oneSidedLaw :
     MeasurePreserving (SymbolicDynamics.FullShift.shift (1 : ℕ)) P.oneSidedLaw P.oneSidedLaw := by
   rw [shift_one_eq_probabilityShift, oneSidedLaw]
   exact P.invariant_toMeasure_pmf.measurePreserving_shift_markovChainLaw
 
-omit [Nonempty α] in
-private theorem kernel_measure_forbidden (i : α) :
-    P.kernel i {j | ¬ A i j} = 0 := by
-  classical
-  rw [← Measure.tsum_indicator_apply_singleton _ _ (Set.to_countable _).measurableSet]
-  rw [tsum_fintype]
-  apply Finset.sum_eq_zero
-  intro j _
-  by_cases h : A i j
-  · exact indicator_of_notMem (show j ∉ {k | ¬ A i k} from not_not_intro h) _
-  · rw [indicator_of_mem (show j ∈ {k | ¬ A i k} from h), P.kernel_apply_singleton,
-      P.transition_eq_zero h]
-    exact ENNReal.ofReal_zero
+/-- **Cylinder masses of the one-sided Parry process.** The probability of seeing the word `w`
+at the first `n + 1` times is the Parry mass of its first letter times its transition
+probabilities. -/
+theorem oneSidedLaw_setOf_forall_eq (n : ℕ) (w : Fin (n + 1) → α) :
+    P.oneSidedLaw {x | ∀ i : Fin (n + 1), x i = w i} =
+      ENNReal.ofReal (P.mass (w 0) * ∏ i : Fin n, P.transition (w i.castSucc) (w i.succ)) := by
+  have hg : Measurable fun (x : ℕ → α) (i : Fin (n + 1)) ↦ x i := by fun_prop
+  have hset : {x : ℕ → α | ∀ i : Fin (n + 1), x i = w i} =
+      (fun (x : ℕ → α) (i : Fin (n + 1)) ↦ x i) ⁻¹' {w} := by
+    ext x
+    simp only [mem_ofPred_eq, mem_preimage, mem_singleton_iff, funext_iff]
+  rw [hset, ← Measure.map_apply hg (measurableSet_singleton w), oneSidedLaw,
+    markovChainLaw_map_prefix_apply_singleton, toMeasure_pmf_singleton]
+  simp_rw [kernel_apply_singleton]
+  rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦ P.transition_nonneg _ _,
+    ← ENNReal.ofReal_mul (P.mass_pos _).le]
+
+/-- **Cylinder masses of admissible words.** The one-sided Parry process gives an admissible
+word `w` of length `n + 1` the mass `left (w 0) * right (w n) / (root ^ n * normalization)`. -/
+theorem oneSidedLaw_setOf_forall_eq_of_forall {n : ℕ} {w : Fin (n + 1) → α}
+    (hw : ∀ i : Fin n, A (w i.castSucc) (w i.succ)) :
+    P.oneSidedLaw {x | ∀ i : Fin (n + 1), x i = w i} =
+      ENNReal.ofReal
+        (P.left (w 0) * P.right (w (Fin.last n)) / (P.root ^ n * P.normalization)) := by
+  rw [oneSidedLaw_setOf_forall_eq, P.mass_mul_prod_transition hw]
 
 /-- Almost every sequence in the one-sided Parry process uses only allowed transitions. -/
 theorem ae_mem_sftOneSided : ∀ᵐ x ∂P.oneSidedLaw, x ∈ sftOneSided A := by
@@ -84,7 +103,7 @@ theorem ae_mem_sftOneSided : ∀ᵐ x ∂P.oneSidedLaw, x ∈ sftOneSided A := b
   have hbad : P.oneSidedLaw.map f bad = 0 := by
     rw [oneSidedLaw, markovChainLaw_map_pair_succ, Measure.compProd_apply hb]
     simp_rw [show ∀ i : α, Prod.mk i ⁻¹' bad = {j | ¬ A i j} from fun _ ↦ rfl,
-      P.kernel_measure_forbidden]
+      P.kernel_apply_setOf_not_eq_zero]
     exact lintegral_zero
   exact (ae_map_iff hf.aemeasurable (Set.to_countable _).measurableSet).1
     (ae_iff.2 hbad)
@@ -92,10 +111,10 @@ theorem ae_mem_sftOneSided : ∀ᵐ x ∂P.oneSidedLaw, x ∈ sftOneSided A := b
 /-- The stationary two-sided Parry process, obtained from the natural extension of the
 one-sided process. -/
 noncomputable def twoSidedLaw : Measure (ℤ → α) :=
-  (naturalExtensionHistoryLaw P.measurePreserving_oneSidedLaw).map shiftHistoryEquiv.symm
+  (naturalExtensionHistoryLaw P.measurePreserving_shift_oneSidedLaw).map shiftHistoryEquiv.symm
 
 theorem twoSidedLaw_def :
-    P.twoSidedLaw = (naturalExtensionHistoryLaw P.measurePreserving_oneSidedLaw).map
+    P.twoSidedLaw = (naturalExtensionHistoryLaw P.measurePreserving_shift_oneSidedLaw).map
       shiftHistoryEquiv.symm := by
   unfold twoSidedLaw
   rfl
@@ -108,14 +127,14 @@ instance : IsProbabilityMeasure P.twoSidedLaw := by
 /-- Reconstructing two-sided sequences from their history preserves the process measure. -/
 theorem measurePreserving_shiftHistoryEquiv_symm :
     MeasurePreserving (shiftHistoryEquiv (α := α)).symm
-      (naturalExtensionHistoryLaw P.measurePreserving_oneSidedLaw) P.twoSidedLaw :=
+      (naturalExtensionHistoryLaw P.measurePreserving_shift_oneSidedLaw) P.twoSidedLaw :=
   ⟨shiftHistoryEquiv.symm.measurable, by unfold twoSidedLaw; rfl⟩
 
 /-- The two-sided shift preserves the two-sided Parry process. -/
-theorem measurePreserving_twoSidedLaw :
+theorem measurePreserving_shift_twoSidedLaw :
     MeasurePreserving (SymbolicDynamics.FullShift.shift (1 : ℤ)) P.twoSidedLaw P.twoSidedLaw := by
   let e := shiftHistoryEquiv (α := α)
-  have hF := measurePreserving_naturalExtensionForward P.measurePreserving_oneSidedLaw
+  have hF := measurePreserving_naturalExtensionForward P.measurePreserving_shift_oneSidedLaw
   have hshift : Measurable (SymbolicDynamics.FullShift.shift (1 : ℤ) : (ℤ → α) → ℤ → α) :=
     measurable_pi_iff.2 fun k ↦ measurable_pi_apply (1 + k)
   refine ⟨hshift, ?_⟩
@@ -128,9 +147,9 @@ theorem ae_mem_sftTwoSided : ∀ᵐ x ∂P.twoSidedLaw, x ∈ sftTwoSided A := b
   unfold twoSidedLaw
   apply (ae_map_iff shiftHistoryEquiv.symm.measurable.aemeasurable
     (measurableSet_sftTwoSided (A := A))).2
-  have he (n : ℕ) : ∀ᵐ x ∂naturalExtensionHistoryLaw P.measurePreserving_oneSidedLaw,
+  have he (n : ℕ) : ∀ᵐ x ∂naturalExtensionHistoryLaw P.measurePreserving_shift_oneSidedLaw,
       x.val n ∈ sftOneSided A := by
-    have hc := measurePreserving_naturalExtensionCoordinate P.measurePreserving_oneSidedLaw n
+    have hc := measurePreserving_naturalExtensionCoordinate P.measurePreserving_shift_oneSidedLaw n
     have h := hc.quasiMeasurePreserving.ae P.ae_mem_sftOneSided
     simpa only [naturalExtensionCoordinate_eq_eval] using h
   filter_upwards [ae_all_iff.2 he] with x hx
@@ -143,10 +162,24 @@ theorem measureEntropy_twoSidedLaw :
       ENNReal.ofReal (Real.log P.root) := by
   rw [← measureEntropy_eq_of_measurableEquiv shiftHistoryEquiv.symm
     P.measurePreserving_shiftHistoryEquiv_symm semiconj_shiftHistoryEquiv_symm
-    (measurePreserving_naturalExtensionForward P.measurePreserving_oneSidedLaw)]
-  have h := measureEntropy_naturalExtension P.measurePreserving_oneSidedLaw
+    (measurePreserving_naturalExtensionForward P.measurePreserving_shift_oneSidedLaw)]
+  have h := measureEntropy_naturalExtension P.measurePreserving_shift_oneSidedLaw
   rw [coe_naturalExtensionEquiv] at h
   rw [h, shift_one_eq_probabilityShift, oneSidedLaw, P.measureEntropy_markovChainLaw]
+
+/-- The two-sided Parry process restricts at the nonnegative times to the one-sided process, so
+its cylinder masses there are given by `oneSidedLaw_setOf_forall_eq`. -/
+theorem map_twoSidedLaw_natCast :
+    P.twoSidedLaw.map (fun (x : ℤ → α) (k : ℕ) ↦ x k) = P.oneSidedLaw := by
+  have hr : Measurable fun (x : ℤ → α) (k : ℕ) ↦ x k := by fun_prop
+  have h : (fun (x : ℤ → α) (k : ℕ) ↦ x k) ∘ shiftHistoryEquiv.symm =
+      naturalExtensionCoordinate (T := SymbolicDynamics.FullShift.shift (1 : ℕ)) 0 := by
+    funext y k
+    simp only [comp_apply, shiftHistoryEquiv_symm_apply, shiftHistoryConfig_natCast,
+      naturalExtensionCoordinate_eq_eval]
+  rw [twoSidedLaw, Measure.map_map hr shiftHistoryEquiv.symm.measurable, h]
+  exact (measurePreserving_naturalExtensionCoordinate P.measurePreserving_shift_oneSidedLaw
+    0).map_eq
 
 /-- The two-sided Parry probability on the subtype of admissible configurations. -/
 noncomputable def probabilityMeasure : ProbabilityMeasure (sftTwoSided A) :=
@@ -160,6 +193,32 @@ theorem coe_probabilityMeasure :
   unfold probabilityMeasure
   rfl
 
+/-- For an irreducible relation, the Parry probability does not depend on the choice of Parry
+data, that is, on the scaling of the Perron eigenvectors. -/
+theorem probabilityMeasure_eq_of_isIrreducible (hA : (sftTransitionMatrix ℝ A).IsIrreducible)
+    (Q : ParryData A) : P.probabilityMeasure = Q.probabilityMeasure := by
+  have h₁ : P.oneSidedLaw = Q.oneSidedLaw := by
+    simp only [oneSidedLaw_def, P.pmf_eq_of_isIrreducible hA Q, P.kernel_eq_of_isIrreducible hA Q]
+  have key : ∀ (μ ν : Measure (ℕ → α)) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+      (hμ : MeasurePreserving (SymbolicDynamics.FullShift.shift (1 : ℕ)) μ μ)
+      (hν : MeasurePreserving (SymbolicDynamics.FullShift.shift (1 : ℕ)) ν ν),
+      μ = ν → naturalExtensionHistoryLaw hμ = naturalExtensionHistoryLaw hν := by
+    rintro μ _ _ _ hμ hν rfl
+    rfl
+  apply ProbabilityMeasure.toMeasure_injective
+  rw [coe_probabilityMeasure, coe_probabilityMeasure, twoSidedLaw, twoSidedLaw, key _ _ _ _ h₁]
+
+omit [MeasurableSpace α] [MeasurableSingletonClass α] in
+/-- The topological entropy of the two-sided finite-type shift is the logarithm of the Perron
+root. -/
+theorem coverEntropy_restrict_shift_sftTwoSided [UniformSpace α] [DiscreteUniformity α] :
+    Dynamics.coverEntropy ((mapsTo_shift_sftTwoSided A 1).restrict
+      (SymbolicDynamics.FullShift.shift (1 : ℤ)) (sftTwoSided A) (sftTwoSided A)) univ =
+      (ENNReal.ofReal (Real.log P.root) : EReal) := by
+  rw [Dynamics.coverEntropy_restrict, coverEntropy_shift_sftTwoSided,
+    ← P.ofReal_root_eq_spectralRadius, ENNReal.log_ofReal_of_pos P.root_pos,
+    EReal.coe_ennreal_ofReal, max_eq_left (by exact_mod_cast P.log_root_nonneg)]
+
 /-- The Parry probability attains the topological entropy of the two-sided finite-type shift. -/
 theorem isMeasureOfMaximalEntropy [UniformSpace α] [DiscreteUniformity α] :
     IsMeasureOfMaximalEntropy
@@ -171,18 +230,16 @@ theorem isMeasureOfMaximalEntropy [UniformSpace α] [DiscreteUniformity α] :
   apply IsMeasureOfMaximalEntropy.of_mem_invariantProbabilities
   · apply mem_invariantProbabilities.2
     rw [P.coe_probabilityMeasure]
-    exact measurePreserving_restrict_of_ae_mem P.measurePreserving_twoSidedLaw hs
+    exact measurePreserving_restrict_of_ae_mem P.measurePreserving_shift_twoSidedLaw hs
       P.ae_mem_sftTwoSided hMaps
   · rw [P.coe_probabilityMeasure,
-      measureEntropy_restrict_of_ae_mem P.measurePreserving_twoSidedLaw hs
-      P.ae_mem_sftTwoSided hMaps, P.measureEntropy_twoSidedLaw, Dynamics.coverEntropy_restrict,
-      coverEntropy_shift_sftTwoSided, ← P.ofReal_root_eq_spectralRadius,
-      ENNReal.log_ofReal_of_pos P.root_pos, EReal.coe_ennreal_ofReal,
-      max_eq_left (by exact_mod_cast P.log_root_nonneg)]
+      measureEntropy_restrict_of_ae_mem P.measurePreserving_shift_twoSidedLaw hs
+      P.ae_mem_sftTwoSided hMaps, P.measureEntropy_twoSidedLaw,
+      P.coverEntropy_restrict_shift_sftTwoSided]
 
 /-- Every nonempty irreducible finite-type shift admits its Parry probability as a measure of
 maximal entropy. -/
-theorem exists_isMeasureOfMaximalEntropy_of_irreducible
+theorem exists_isMeasureOfMaximalEntropy_of_isIrreducible
     [UniformSpace α] [DiscreteUniformity α] (hA : Matrix.IsIrreducible (sftTransitionMatrix ℝ A)) :
     ∃ P : ParryData A, IsMeasureOfMaximalEntropy
       ((mapsTo_shift_sftTwoSided A 1).restrict (SymbolicDynamics.FullShift.shift (1 : ℤ))

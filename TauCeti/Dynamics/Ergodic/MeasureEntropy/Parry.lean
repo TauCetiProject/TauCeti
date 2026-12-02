@@ -12,7 +12,6 @@ public import TauCeti.Dynamics.SymbolicDynamics.FiniteType
 public import TauCeti.Probability.Kernel.PMF
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Probability.Kernel.Invariance
-import Mathlib.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Nonnegative
 
@@ -24,6 +23,11 @@ Products of corresponding left and right eigenvector entries, normalized to sum 
 give the invariant initial distribution of the resulting Markov kernel.
 The stationary mean of the transition entropy and the measure entropy of the
 one-sided stationary chain both equal the logarithm of the Perron root.
+The Parry weight of an admissible word telescopes to the left Perron entry of its first letter
+times the right Perron entry of its last letter (`TauCeti.ParryData.mass_mul_prod_transition`).
+For an irreducible relation the Perron vectors are unique up to positive scaling, so the
+transition probabilities and state masses do not depend on the chosen Parry data
+(`TauCeti.ParryData.transition_eq_of_isIrreducible`, `TauCeti.ParryData.mass_eq_of_isIrreducible`).
 
 ## References
 
@@ -212,6 +216,73 @@ theorem log_root_nonneg : 0 ≤ Real.log P.root := by
   exact Finset.sum_nonneg fun i _ ↦ mul_nonneg (P.mass_pos i).le
     (Finset.sum_nonneg fun j _ ↦ P.negMulLog_transition_nonneg i j)
 
+omit [Nonempty α] in
+/-- The Parry weight of an admissible word telescopes: it is the left Perron entry of its first
+letter times the right Perron entry of its last letter, divided by `root ^ n` times the
+normalization. -/
+theorem mass_mul_prod_transition {n : ℕ} {w : Fin (n + 1) → α}
+    (hw : ∀ i : Fin n, A (w i.castSucc) (w i.succ)) :
+    P.mass (w 0) * ∏ i : Fin n, P.transition (w i.castSucc) (w i.succ) =
+      P.left (w 0) * P.right (w (Fin.last n)) / (P.root ^ n * P.normalization) := by
+  induction n with
+  | zero => simp [mass_def]
+  | succ n ih =>
+    have h := ih (w := Fin.init w) fun i ↦ by
+      simpa only [Fin.init, Fin.succ_castSucc] using hw i.castSucc
+    simp only [Fin.init, Fin.castSucc_zero] at h
+    rw [Fin.prod_univ_castSucc, ← mul_assoc]
+    simp only [Fin.succ_castSucc]
+    rw [h, transition_def, sftTransitionMatrix_apply, ite_eq_left (hw (Fin.last n)), Fin.succ_last,
+      pow_succ]
+    have := P.right_pos (w (Fin.last n).castSucc)
+    field_simp [P.root_pos.ne']
+
+/-- The right Perron vector is nonzero on a nonempty alphabet. -/
+theorem right_ne_zero : P.right ≠ 0 := fun h ↦
+  (P.right_pos (Classical.arbitrary α)).ne' (congrFun h _)
+
+/-- The left Perron vector is nonzero on a nonempty alphabet. -/
+theorem left_ne_zero : P.left ≠ 0 := fun h ↦
+  (P.left_pos (Classical.arbitrary α)).ne' (congrFun h _)
+
+section Uniqueness
+
+variable (hA : (sftTransitionMatrix ℝ A).IsIrreducible) (Q : ParryData A)
+include hA
+
+/-- For an irreducible relation, any two Parry data have the same Perron root. -/
+theorem root_eq_of_isIrreducible : P.root = Q.root :=
+  (hA.eq_of_mulVec_eq_smul_of_nonneg Q.right_pos Q.right_eigen (fun i ↦ (P.right_pos i).le)
+    P.right_ne_zero P.right_eigen)
+
+/-- For an irreducible relation, the Parry transition probabilities do not depend on the scaling
+of the Perron eigenvectors. -/
+theorem transition_eq_of_isIrreducible : P.transition = Q.transition := by
+  obtain ⟨c, hc, hQ⟩ := hA.exists_pos_eq_smul_of_mulVec_eq_smul P.right_pos P.right_eigen
+    (fun i ↦ (Q.right_pos i).le) Q.right_ne_zero Q.right_eigen
+  funext i j
+  have := P.right_pos i
+  simp only [transition_def, hQ, P.root_eq_of_isIrreducible hA Q, Pi.smul_apply, smul_eq_mul]
+  have := Q.root_pos
+  field_simp
+
+/-- For an irreducible relation, the Parry state masses do not depend on the scaling of the
+Perron eigenvectors. -/
+theorem mass_eq_of_isIrreducible : P.mass = Q.mass := by
+  obtain ⟨c, hc, hQ⟩ := hA.exists_pos_eq_smul_of_mulVec_eq_smul P.right_pos P.right_eigen
+    (fun i ↦ (Q.right_pos i).le) Q.right_ne_zero Q.right_eigen
+  obtain ⟨d, hd, hQ'⟩ := hA.transpose.exists_pos_eq_smul_of_mulVec_eq_smul P.left_pos
+    P.left_eigen (fun i ↦ (Q.left_pos i).le) Q.left_ne_zero Q.left_eigen
+  have hmul (i : α) : Q.left i * Q.right i = (d * c) * (P.left i * P.right i) := by
+    rw [hQ, hQ', Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul]
+    ring
+  funext i
+  rw [mass_def, mass_def, normalization_def, normalization_def, hmul]
+  simp_rw [hmul]
+  rw [← Finset.mul_sum, mul_div_mul_left _ _ (mul_pos hd hc).ne']
+
+end Uniqueness
+
 /-- The normalized product of the two eigenvectors as a probability distribution. -/
 noncomputable def pmf : PMF α :=
   PMF.ofFintype (fun i ↦ ENNReal.ofReal (P.mass i)) <| by
@@ -222,8 +293,15 @@ noncomputable def pmf : PMF α :=
 theorem pmf_apply (i : α) : P.pmf i = ENNReal.ofReal (P.mass i) := by
   rw [pmf, PMF.ofFintype_apply]
 
+/-- For an irreducible relation, the initial Parry distribution does not depend on the scaling of
+the Perron eigenvectors. -/
+theorem pmf_eq_of_isIrreducible (hA : (sftTransitionMatrix ℝ A).IsIrreducible) (Q : ParryData A) :
+    P.pmf = Q.pmf :=
+  PMF.ext fun i ↦ by rw [pmf_apply, pmf_apply, P.mass_eq_of_isIrreducible hA Q]
+
 variable [MeasurableSpace α] [MeasurableSingletonClass α]
 
+-- Not a simp lemma: `PMF.toMeasure_apply_fintype` rewrites the left-hand side first.
 theorem toMeasure_pmf_singleton (i : α) : P.pmf.toMeasure {i} = ENNReal.ofReal (P.mass i) := by
   rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _), P.pmf_apply]
 
@@ -243,6 +321,22 @@ omit [Nonempty α] in
 theorem kernel_apply_singleton (i j : α) :
     P.kernel i {j} = ENNReal.ofReal (P.transition i j) := by
   rw [kernel, Kernel.ofPMF_apply_singleton, PMF.ofFintype_apply]
+
+omit [Nonempty α] in
+/-- The Parry kernel gives no mass to forbidden transitions. -/
+theorem kernel_apply_setOf_not_eq_zero (i : α) : P.kernel i {j | ¬ A i j} = 0 := by
+  rw [kernel, Kernel.ofPMF_apply,
+    PMF.toMeasure_apply_eq_zero_iff _ (Set.to_countable _).measurableSet]
+  refine Set.disjoint_left.2 fun j hj hj' ↦ ?_
+  rw [PMF.mem_support_iff, PMF.ofFintype_apply, P.transition_eq_zero hj', ENNReal.ofReal_zero] at hj
+  exact hj rfl
+
+/-- For an irreducible relation, the Parry kernel does not depend on the scaling of the Perron
+eigenvectors. -/
+theorem kernel_eq_of_isIrreducible (hA : (sftTransitionMatrix ℝ A).IsIrreducible)
+    (Q : ParryData A) : P.kernel = Q.kernel :=
+  Kernel.ext fun i ↦ Measure.ext_iff_singleton.2 fun j ↦ by
+    rw [kernel_apply_singleton, kernel_apply_singleton, P.transition_eq_of_isIrreducible hA Q]
 
 /-- The initial Parry distribution is invariant under the Parry kernel. -/
 theorem invariant_toMeasure_pmf : P.kernel.Invariant P.pmf.toMeasure := by
