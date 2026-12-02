@@ -30,6 +30,8 @@ It also shows that nested rational intervals span nested intervals of every orde
   interval.
 * `NonemptyInterval.length_lowerHalf`, `NonemptyInterval.length_upperHalf`: each half has half
   the length of the interval.
+* `NonemptyInterval.abs_fst_add_snd_div_two_le_of_le`: the midpoint of an interval inside
+  `[a, b]` has absolute value at most `|a| + |b|`.
 * `NonemptyInterval.Icc_ratCast_subset_Icc_ratCast`: nested rational intervals span nested
   intervals of every ordered field.
 -/
@@ -90,5 +92,14 @@ theorem length_lowerHalf : I.lowerHalf.length = I.length / 2 := by
 theorem length_upperHalf : I.upperHalf.length = I.length / 2 := by
   simp only [length, upperHalf_fst, upperHalf_snd]
   ring
+
+/-- The midpoint of an interval contained in `[a, b]` has absolute value at most `|a| + |b|`. -/
+theorem abs_fst_add_snd_div_two_le_of_le {J : NonemptyInterval K} (h : I ≤ J) :
+    |(I.fst + I.snd) / 2| ≤ |J.fst| + |J.snd| := by
+  obtain ⟨h₁, h₂⟩ := NonemptyInterval.le_def.mp h
+  have := I.fst_le_snd
+  rw [abs_le]
+  constructor <;> linarith [neg_abs_le J.fst, le_abs_self J.snd, abs_nonneg J.fst,
+    abs_nonneg J.snd]
 
 end NonemptyInterval

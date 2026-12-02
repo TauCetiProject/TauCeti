@@ -44,6 +44,8 @@ and Siegel functions on the upper half-plane, the exact zero-set characterizatio
   `∏ i ∈ s, (1 - u i)`.
 * `Finset.norm_prod_one_add_le_prod_one_add_norm`: `‖∏ i ∈ s, (1 + u i)‖ ≤ ∏ i ∈ s, (1 + ‖u i‖)`
   under `NormOneClass`.
+* `Finset.norm_prod_le_exp_sum_mul`: factor bounds `‖x i‖ ≤ exp (K i t)` give
+  `‖∏ i ∈ s, x i‖ ≤ exp ((∑ i ∈ s, K i) t)` under `NormOneClass`.
 * `TauCeti.norm_pow_sub_one_le`: the power case `‖xⁿ - 1‖ ≤ (1 + ‖x - 1‖)ⁿ - 1`, in any
   seminormed ring.
 * `TauCeti.norm_one_add_pow_sub_one_le_mul_exp`: `‖(1 + z)ⁿ - 1‖ ≤ n ‖z‖ exp (n ‖z‖)`, in any
@@ -114,6 +116,15 @@ theorem norm_prod_one_add_le_prod_one_add_norm [NormOneClass R] (s : Finset ι) 
   have h1 := norm_le_norm_sub_add (∏ i ∈ s, (1 + u i)) 1
   rw [norm_one] at h1
   linarith
+
+/-- Exponential bounds `‖x i‖ ≤ exp (K i * t)` multiply over a finite product, adding the
+constants. -/
+theorem norm_prod_le_exp_sum_mul [NormOneClass R] (s : Finset ι) {x : ι → R} {K : ι → ℝ} {t : ℝ}
+    (h : ∀ i ∈ s, ‖x i‖ ≤ Real.exp (K i * t)) :
+    ‖∏ i ∈ s, x i‖ ≤ Real.exp ((∑ i ∈ s, K i) * t) := by
+  rw [sum_mul, Real.exp_sum]
+  exact (le_prod_of_submultiplicative_of_nonneg (norm : R → ℝ) norm_nonneg norm_one.le
+    norm_mul_le s x).trans (prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) h)
 
 end SeminormedCommRing
 

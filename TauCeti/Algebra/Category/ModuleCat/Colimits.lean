@@ -48,6 +48,9 @@ the homology of a space exhausted by subspaces whose successive relative homolog
   span its point.
 * `TauCeti.ModuleCat.colimit_linearMap_ext`: two linear maps out of a colimit of modules agree as
   soon as they agree on the image of every member of the diagram.
+* `TauCeti.ModuleCat.hom_ext_of_isColimit_cofan`: morphisms into a coproduct of modules are
+  detected by a family of maps out of it that is injective on one summand and vanishes on the
+  others.
 * `TauCeti.ModuleCat.finite_coproduct_of_finite_support`: a coproduct of finite modules is finite if
   only finitely many summands are nonzero.
 * `TauCeti.ModuleCat.isIso_of_isIso_app_self`: a natural transformation between
@@ -113,6 +116,41 @@ theorem colimit_linearMap_ext {J : Type*} [Category* J] {F : J ⥤ ModuleCat.{v}
       simpa only [_root_.ModuleCat.hom_comp, _root_.ModuleCat.hom_ofHom, LinearMap.comp_apply]
         using h j y)
   simpa only [_root_.ModuleCat.hom_ofHom] using congrArg _root_.ModuleCat.Hom.hom hφψ
+
+/-- **Morphisms into a coproduct of modules are detected by a diagonal family.** Let `c` be a
+coproduct cofan of a family `X` of modules, and let `φ i : c.pt ⟶ Y i` be morphisms such that
+`φ i` vanishes on the summand `k` for every `k ≠ i` and is injective on the summand `i`. Then two
+morphisms into `c.pt` are equal as soon as they agree after every `φ i`. Every element of `c.pt` is
+a finite sum of elements of the summands, and `φ i` reads off the component in the summand `i`. -/
+theorem hom_ext_of_isColimit_cofan {ι : Type*} {X : ι → ModuleCat.{v} R} {c : Cofan X}
+    (hc : IsColimit c) {Y : ι → ModuleCat.{v} R} (φ : ∀ i, c.pt ⟶ Y i)
+    (hφ : ∀ i k, k ≠ i → c.inj k ≫ φ i = 0) (hinj : ∀ i, Function.Injective (c.inj i ≫ φ i).hom)
+    {M : ModuleCat.{v} R} {f g : M ⟶ c.pt} (h : ∀ i, f ≫ φ i = g ≫ φ i) : f = g := by
+  classical
+  -- An element on which every `φ i` vanishes is zero.
+  suffices key : ∀ y : c.pt, (∀ i, (φ i).hom y = 0) → y = 0 by
+    ext m
+    rw [← sub_eq_zero]
+    refine key _ fun i ↦ ?_
+    rw [map_sub, sub_eq_zero]
+    exact ConcreteCategory.congr_hom (h i) m
+  intro y hy
+  have hy' : y ∈ ⨆ j, LinearMap.range (Hom.hom (B := c.pt) (c.ι.app j)) := by
+    rw [iSup_range_eq_top_of_isColimit hc]
+    exact Submodule.mem_top
+  obtain ⟨s, hs⟩ := Submodule.mem_iSup_iff_exists_finset.1 hy'
+  obtain ⟨μ, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum _ _).1 hs
+  refine Finset.sum_eq_zero fun j hj ↦ ?_
+  obtain ⟨z, hz⟩ := (μ j).property
+  have hj' := hy j.as
+  rw [map_sum, Finset.sum_eq_single j (fun k _ hk ↦ ?_) (fun h ↦ absurd hj h), ← hz] at hj'
+  · -- `c.inj j.as` is the leg `c.ι.app j`, and the composite is evaluated factor by factor.
+    have hz0 : z = 0 := hinj j.as ((show (c.inj j.as ≫ φ j.as).hom z = 0 from hj').trans
+      (map_zero _).symm)
+    rw [← hz, hz0, map_zero]
+  · obtain ⟨w, hw⟩ := (μ k).property
+    rw [← hw]
+    exact ConcreteCategory.congr_hom (hφ j.as k.as fun e ↦ hk (Discrete.ext e)) w
 
 /-- A natural transformation between colimit-preserving functors out of `ModuleCat R` is an
 isomorphism as soon as its component at `R` is. -/
