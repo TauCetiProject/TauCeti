@@ -131,9 +131,10 @@ product of bordered Heegaard Floer homology; see `TauCeti.LowDimTopology.Bordere
   upper-triangular matrices, paths from `X` to `Y` see the off-diagonal block exactly once.
 * `TauCeti.UngradedAInfinityRightModule.matrixAct_prod_apply`: the matrix module of `Y × X` is
   the matrix module over `X` of the matrix module of `Y`.
-* `TauCeti.UngradedAInfinityRightModule.twistedDifferential_prod_apply` and
+* `TauCeti.UngradedAInfinityRightModule.twistedDifferential_prod_apply`,
+  `TauCeti.UngradedAInfinityRightModule.twistedDifferential_matrix_matrix_apply` and
   `TauCeti.UngradedAInfinityRightModule.twistedDifferential_reindex_apply`: twisted differentials
-  of matrix modules over a product and along a bijection of the indices.
+  of matrix modules over a product, in both directions, and along a bijection of the indices.
 * `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.act_one_act`: a unit acting on the output
   of an operation multiplies its last input.
 * `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.act_one_twistedDifferential` and
@@ -1093,6 +1094,22 @@ theorem twistedDifferential_prod_apply (Γ : Matrix (Y × X) (Y × X) A) (φ : Y
   rw [(Mm.matrix (Y × X)).twistedDifferential_eq_arrowCongr _ e hact,
     LinearEquiv.arrowCongr_apply, ← he, LinearEquiv.symm_apply_apply, he]
 
+/-- **Twisted differentials of iterated matrix modules.** The differential of the matrix module
+over `X` of the matrix module of `Y`, twisted by a matrix `Γ` on `X` with entries matrices on `Y`,
+is the differential of the matrix module of `Y × X` twisted by `Γ` read as a matrix on `Y × X`.
+This is `twistedDifferential_prod_apply` read backwards. -/
+theorem twistedDifferential_matrix_matrix_apply (Γ : Matrix X X (Matrix Y Y A)) (φ : X → Y → M)
+    (z : X) (y : Y) :
+    ((Mm.matrix Y).matrix X).twistedDifferential Γ φ z y =
+      (Mm.matrix (Y × X)).twistedDifferential (Matrix.of fun p q => Γ p.2 q.2 p.1 q.1)
+        (fun p => φ p.2 p.1) (y, z) := by
+  -- Re-currying the uncurried matrix returns `Γ`; the row vector returns `φ` by eta.
+  have hΓ : (Matrix.of fun x x' => (Matrix.of fun (p q : Y × X) => Γ p.2 q.2 p.1 q.1).submatrix
+      (·, x) (·, x')) = Γ := by
+    ext x x' a b
+    simp
+  rw [twistedDifferential_prod_apply, hΓ]
+
 /-- **Twisted differentials of matrix modules along a bijection of the indices.** Relabelling the
 indices of the matrix module by a bijection `e : X ≃ X'` carries the differential twisted by `Γ`
 to the differential twisted by the relabelled matrix: a path in `X'` is the image of a path in
@@ -1112,7 +1129,7 @@ theorem twistedDifferential_reindex_apply {X' : Type*} [Fintype X'] [DecidableEq
       matrix_act, Mm.matrixAct_apply_of_injective e.injective _ (fun _ => Γ) (fun _ a b => by
         simp) (fun _ a _ ha => absurd (e.surjective a) ha)]
     simp only [f, LinearEquiv.funCongrLeft_symm, Equiv.symm_symm, LinearEquiv.funCongrLeft_apply]
-    congr 1
+    rw [show LinearMap.funLeft R M e ψ = ψ ∘ e from funext fun _ => LinearMap.funLeft_apply ..]
   rw [(Mm.matrix X).twistedDifferential_eq_arrowCongr _ f hact, LinearEquiv.arrowCongr_apply,
     ← hf, LinearEquiv.symm_apply_apply, hf, Function.comp_apply, e.symm_apply_apply]
 

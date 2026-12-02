@@ -23,8 +23,8 @@ finite sum; nothing is asked of `U`.
 component at `n` of the differential of the matrix module of `M ⊠ Q` over `W × {0, …, n}`, twisted
 by the block matrix of `U` on `d₁, …, dₙ`
 (`TauCeti.TypeDAStructure.typeABoxAct_apply_eq_twistedDifferential` and
-`TauCeti.UngradedAInfinityRightModule.twistedDifferential_prod_apply`). The associativity of
-`TauCeti.LowDimTopology.Bordered.TypeA.Associativity` holds for any twisting matrix, not only for
+`TauCeti.UngradedAInfinityRightModule.twistedDifferential_matrix_matrix_apply`). The associativity
+of `TauCeti.LowDimTopology.Bordered.TypeA.Associativity` holds for any twisting matrix, not only for
 the coefficient matrix of a type `D` structure
 (`TauCeti.TypeDAStructure.twistedDifferential_matrix_typeABoxModule_apply`), so this twisted
 differential is that of the matrix module of `M` over `Z × W × {0, …, n}`, twisted by the
@@ -233,27 +233,10 @@ theorem typeABoxAct_typeABoxModule_apply (hdA : IsUngradedDGAlgebra dA)
   -- Both operations are twisted differentials of matrix modules over products with `0, …, n`.
   rw [U.typeABoxAct_apply_eq_twistedDifferential _ hK',
     (Q.boxTypeDA U hdA ⟨L, hL⟩).typeABoxAct_apply_eq_twistedDifferential Mm hK]
-  have h₁ : (((Q.typeABoxModule Mm hM).matrix W).matrix (Fin (n + 1))).twistedDifferential
-      (U.blockMatrix d) (Pi.single 0 φ) (Fin.last n) w' =
-      ((Q.typeABoxModule Mm hM).matrix (W × Fin (n + 1))).twistedDifferential
-        (Matrix.of fun (p q : W × Fin (n + 1)) => U.blockMatrix d p.2 q.2 p.1 q.1)
-        (fun p => Pi.single (M := fun _ => W → Z → M) 0 φ p.2 p.1) (w', Fin.last n) := by
-    rw [UngradedAInfinityRightModule.twistedDifferential_prod_apply]
-    -- Re-currying the uncurried matrix and row vector returns `U.blockMatrix d` and
-    -- `Pi.single 0 φ`: both sides agree entrywise by unfolding `Matrix.of` and `submatrix`.
-    congr 2
-  have h₂ : ((Mm.matrix (Z × W)).matrix (Fin (n + 1))).twistedDifferential
-      ((Q.boxTypeDA U hdA ⟨L, hL⟩).blockMatrix d) (Pi.single 0 fun p => φ p.2 p.1) (Fin.last n)
-      (z', w') =
-      (Mm.matrix ((Z × W) × Fin (n + 1))).twistedDifferential
-        (Matrix.of fun (p q : (Z × W) × Fin (n + 1)) =>
-          (Q.boxTypeDA U hdA ⟨L, hL⟩).blockMatrix d p.2 q.2 p.1 q.1)
-        (fun p => Pi.single (M := fun _ => Z × W → M) 0 (fun p => φ p.2 p.1) p.2 p.1)
-        ((z', w'), Fin.last n) := by
-    rw [UngradedAInfinityRightModule.twistedDifferential_prod_apply]
-    -- As for `h₁`, re-currying returns the block matrix of `Q ⊠ U` and the row vector.
-    congr 2
-  rw [h₁, h₂, Q.twistedDifferential_matrix_typeABoxModule_apply _ Mm hM
+  -- Uncurry the iterated matrix modules into matrix modules over products of the indices.
+  rw [UngradedAInfinityRightModule.twistedDifferential_matrix_matrix_apply,
+    UngradedAInfinityRightModule.twistedDifferential_matrix_matrix_apply,
+    Q.twistedDifferential_matrix_typeABoxModule_apply _ Mm hM
     (J := L) fun len hlen => Q.pathCoeff_eq_zero _ (hL len hlen),
     ← UngradedAInfinityRightModule.twistedDifferential_reindex_apply _
       (Equiv.prodAssoc Z W (Fin (n + 1)))]
