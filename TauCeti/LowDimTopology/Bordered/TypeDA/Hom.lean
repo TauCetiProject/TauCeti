@@ -515,30 +515,14 @@ theorem boxMorphism_mul_idem (p : Y × X) (q : Y' × X) :
   rw [boxMorphism_eq_boxMatrix]
   exact boxMatrix_mul_idem f.coeff N (ι' := fun y => ιB (P'.idem y)) f.coeff_mul_idem p q
 
-/-- Combining boundedness hypotheses of box tensor products: if `N` is bounded or `q₁` holds from
-some length on, and likewise for `q₂`, and `q₁ k` and `q₂ k` together give `q k`, then `N` is
-bounded or `q` holds from some length on. -/
-private theorem isBounded_or_of_forall {q₁ q₂ q : ℕ → Prop}
-    (h₁ : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → q₁ k) (h₂ : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → q₂ k)
-    (h : ∀ k, q₁ k → q₂ k → q k) : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → q k := by
-  rcases h₁ with hN | ⟨K₁, h₁⟩
-  · exact Or.inl hN
-  rcases h₂ with hN | ⟨K₂, h₂⟩
-  · exact Or.inl hN
-  exact Or.inr ⟨max K₁ K₂, fun k hk =>
-    h k (h₁ k (le_of_max_le_left hk)) (h₂ k (le_of_max_le_right hk))⟩
-
 /-- The mapping cone is bounded in the sense of the box tensor product when `P`, `P'` and `f`
 are. -/
 private theorem cone_bound (hP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (hP' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0)
     (hf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0) :
     N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.cone.coeff k = 0 :=
-  isBounded_or_of_forall N hP
-    (isBounded_or_of_forall N hP' hf (q := fun k => P'.coeff k = 0 ∧ f.coeff k = 0) fun _ => .intro)
-    fun k h₁ h₂₃ => MultilinearMap.ext fun a => by
-      rw [cone_coeff_apply, h₁, h₂₃.1, h₂₃.2]
-      simp
+  hP.elim Or.inl fun hP => hP'.elim Or.inl fun hP' =>
+    hf.imp_right (f.exists_forall_ge_cone_coeff_eq_zero hP hP')
 
 variable [CharP R 2]
 
