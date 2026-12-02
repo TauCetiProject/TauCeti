@@ -12,8 +12,6 @@ public import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
 import TauCeti.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
-import TauCeti.Topology.Homotopy.GenLoop.Contractible
-import TauCeti.Topology.Homotopy.GenLoop.Homeomorph
 import TauCeti.Topology.Homotopy.Path
 import TauCeti.Topology.Path.Extend.Basic
 import TauCeti.Topology.Path.Map
@@ -97,7 +95,8 @@ in a simply connected space.
 * `Path.conjLoopContraction p`: the contraction of `p⁻¹ ⬝ refl ⬝ p` to the constant loop at `y`.
 * `Path.loopSpaceTransport p`: the conjugation transport on fundamental groups of loop spaces.
 * `Path.conjLoopReflPath ℓ`: the reparametrization of a loop `ℓ` into its conjugate by the
-  constant path.
+  constant path, through the reparametrizations of `I` between the identity and
+  `Path.conjReparam` (`Path.conjLoopReflPath_apply`).
 * `ContinuousMap.HomotopyWith.basepointPath F`, `ContinuousMap.HomotopyWith.conjLoopPath F`,
   `ContinuousMap.HomotopyWith.conjLoopHom F`: the seam of a free homotopy of loops `F`, the path
   of loops obtained by conjugating `F` along its seam, and the class of the based homotopy of
@@ -229,7 +228,7 @@ theorem map_comp_conjLoopContraction (p : Path x y)
 /-! ### Conjugation by a constant path -/
 
 /-- The reparametrization of `I` by which conjugation with a constant path rescales a loop. -/
-private def conjReparam : Path (0 : I) 1 :=
+def conjReparam : Path (0 : I) 1 :=
   (refl 0).symm.trans ((⟨ContinuousMap.id I, rfl, rfl⟩ : Path (0 : I) 1).trans (refl 1))
 
 /-- Surrounding a path by constant paths reparametrizes it, by `conjReparam`. -/
@@ -266,7 +265,9 @@ of `Ω X x` to conjugation by the constant path. -/
 def conjLoopReflPath (ℓ : Ω X x) : Path ℓ ((Path.refl x).conjLoop ℓ) :=
   (conjLoopReflHomotopy x).evalAt ℓ
 
-private theorem conjLoopReflPath_apply (ℓ : Ω X x) (s t : I) :
+/-- At time `s`, the reparametrization `Path.conjLoopReflPath ℓ` runs along `ℓ` reparametrized by
+the straight line from the identity of `I` to `Path.conjReparam`. -/
+theorem conjLoopReflPath_apply (ℓ : Ω X x) (s t : I) :
     conjLoopReflPath ℓ s t = ℓ.extend (σ s * t + s * conjReparam t) := by
   -- `conjLoopReflPath ℓ` is `evalAt` of a homotopy from the identity, whose type states its
   -- source as `ContinuousMap.id _ ℓ`, so `evalAt_apply` is used through its statement
@@ -753,8 +754,6 @@ private theorem mk_conjLoopTransPath_comp_map_conjLoopContraction_aux (f : C(ℝ
   obtain rfl : x = f 0 := by simpa using (congrFun hp 0).symm
   obtain rfl : y = f (1 / 2) := by simpa using (congrFun hp 1).symm
   obtain rfl : z = f 1 := by simpa using (congrFun hq 1).symm
-  have : ContractibleSpace (Ω ℝ (1 : ℝ)) :=
-    (GenLoop.homeomorphOfUnique (Fin 1)).symm.contractibleSpace
   have hpq : f ∘ halfPathL.trans halfPathR = p.trans q := comp_trans_eq_trans_iff.2 ⟨hp, hq⟩
   have hr : ∀ a : ℝ, f ∘ refl a = refl (f a) := fun _ => rfl
   set L := f.loopMap (rfl : f 1 = f 1)
@@ -881,10 +880,6 @@ private theorem continuous_conjSeg_family {Y : Type*} [TopologicalSpace Y] {c d 
     (hc : Continuous c) (hd : Continuous d) : Continuous ↿fun y => conjSeg (c y) (d y) :=
   continuous_twistSeg_family hc hd _ (segment_continuous_family (by fun_prop) (by fun_prop))
 
-/-- The path in the space of paths traced by a continuous family of paths. -/
-private def ofFamily {a b : X} (f : I → Path a b) (hf : Continuous f) : Path (f 0) (f 1) :=
-  ⟨⟨f, hf⟩, rfl, rfl⟩
-
 private theorem segment_trans_segment_half (h : ℝ) :
     (Path.segment ((0, h) : ℝ × ℝ) (1 / 2, h)).trans (Path.segment (1 / 2, h) (1, h)) =
       Path.segment (0, h) (1, h) := by
@@ -951,38 +946,52 @@ private abbrev reflReparamHomotopy :=
     conjReparam.continuous conjReparam.source conjReparam.target
 
 /-- The lifts of the loops of the concatenation conjugated along its seam. -/
-private def liftConj : Path (conjSeg ((0 : I) : ℝ) 1) (conjSeg ((1 : I) : ℝ) 1) :=
-  ofFamily (fun a : I => conjSeg a 1) <| continuous_uncurry_iff.1 <|
+private def liftConj : Path (conjSeg ((0 : I) : ℝ) 1) (conjSeg ((1 : I) : ℝ) 1) where
+  toFun a := conjSeg a 1
+  continuous_toFun := continuous_uncurry_iff.1 <|
     continuous_conjSeg_family continuous_subtypeVal continuous_const
+  source' := rfl
+  target' := rfl
 
 /-- The lift of the comparison of the conjugations by the concatenated seam and by its halves. -/
-private def liftTrans : Path (transReparamHomotopy.eval 0) (transReparamHomotopy.eval 1) :=
-  ofFamily (fun s : I => transReparamHomotopy.eval s) <|
-    continuous_uncurry_iff.1 transReparamHomotopy.continuous
+private def liftTrans : Path (transReparamHomotopy.eval 0) (transReparamHomotopy.eval 1) where
+  toFun s := transReparamHomotopy.eval s
+  continuous_toFun := continuous_uncurry_iff.1 transReparamHomotopy.continuous
+  source' := rfl
+  target' := rfl
 
 /-- The lifts of the loops of the first homotopy conjugated along its seam, then by the second
 seam. -/
 private def liftConjLeft :
     Path (twistSeg (1 / 2) 1 (conjSeg (((0 : I) : ℝ) / 2) (1 / 2)))
-      (twistSeg (1 / 2) 1 (conjSeg (((1 : I) : ℝ) / 2) (1 / 2))) :=
-  ofFamily (fun a : I => twistSeg (1 / 2) 1 (conjSeg ((a : ℝ) / 2) (1 / 2))) <|
-    continuous_uncurry_iff.1 <| continuous_twistSeg_family continuous_const continuous_const _
+      (twistSeg (1 / 2) 1 (conjSeg (((1 : I) : ℝ) / 2) (1 / 2))) where
+  toFun a := twistSeg (1 / 2) 1 (conjSeg ((a : ℝ) / 2) (1 / 2))
+  continuous_toFun := continuous_uncurry_iff.1 <|
+    continuous_twistSeg_family continuous_const continuous_const _
       (continuous_conjSeg_family (by fun_prop) continuous_const)
+  source' := rfl
+  target' := rfl
 
 /-- The lift of the reversed reparametrization of the loop at the junction, conjugated by the
 second seam. -/
 private def liftRefl :
     Path (twistSeg (1 / 2) 1 (reflReparamHomotopy.eval (σ 0)))
-      (twistSeg (1 / 2) 1 (reflReparamHomotopy.eval (σ 1))) :=
-  ofFamily (fun a : I => twistSeg (1 / 2) 1 (reflReparamHomotopy.eval (σ a))) <|
-    continuous_uncurry_iff.1 <| continuous_twistSeg_family continuous_const continuous_const _
+      (twistSeg (1 / 2) 1 (reflReparamHomotopy.eval (σ 1))) where
+  toFun a := twistSeg (1 / 2) 1 (reflReparamHomotopy.eval (σ a))
+  continuous_toFun := continuous_uncurry_iff.1 <|
+    continuous_twistSeg_family continuous_const continuous_const _
       (reflReparamHomotopy.continuous.comp (by fun_prop))
+  source' := rfl
+  target' := rfl
 
 /-- The lifts of the loops of the second homotopy conjugated along its seam. -/
 private def liftConjRight :
-    Path (conjSeg ((1 + ((0 : I) : ℝ)) / 2) 1) (conjSeg ((1 + ((1 : I) : ℝ)) / 2) 1) :=
-  ofFamily (fun a : I => conjSeg ((1 + (a : ℝ)) / 2) 1) <| continuous_uncurry_iff.1 <|
+    Path (conjSeg ((1 + ((0 : I) : ℝ)) / 2) 1) (conjSeg ((1 + ((1 : I) : ℝ)) / 2) 1) where
+  toFun a := conjSeg ((1 + (a : ℝ)) / 2) 1
+  continuous_toFun := continuous_uncurry_iff.1 <|
     continuous_conjSeg_family (by fun_prop) continuous_const
+  source' := rfl
+  target' := rfl
 
 private theorem liftConj_source : conjSeg ((0 : I) : ℝ) 1 = transReparamHomotopy.eval 0 := by
   rw [Homotopy.eval_zero, Set.Icc.coe_zero]
@@ -1236,10 +1245,19 @@ private theorem fromPath_conjLoopPath_trans_heq :
   have h₁ : z = Path.planeMap K (1, 1) :=
     (γ₂.target.symm.trans ((F.trans G).apply_one 1).symm).trans (Path.planeMap_coe K 1 1).symm
   set L := Path.planeLoopMap K h₀ h₁
+  -- the class of a path of loops which is the image under `L` of a lifted path is the path class
+  -- inside the image of `L`, and its end points are the images of those of the lift
+  have hlift : ∀ {r r' : Path ((1, 0) : ℝ × ℝ) (1, 1)} {a b : Ω X z} (Γ : Path r r')
+      (P : Path a b), (∀ t, P t = L (Γ t)) →
+      FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk P) ≍ L.pathClass r r' ∧
+        FundamentalGroupoid.mk a = .mk (L r) ∧ FundamentalGroupoid.mk b = .mk (L r') :=
+    fun Γ P hP => ⟨L.fromPath_heq_pathClass Γ P hP,
+      congrArg _ (P.source.symm.trans ((hP 0).trans (congrArg L Γ.source))),
+      congrArg _ (P.target.symm.trans ((hP 1).trans (congrArg L Γ.target)))⟩
   -- the five paths of loops are the images under `L` of the lifted paths
-  obtain ⟨p₁, -⟩ := L.fromPath_heq_pathClass_and_mk_eq Path.liftConj _
+  obtain ⟨p₁, -⟩ := hlift Path.liftConj _
     fun a => Path.ext (planeMap_comp_conjSeg F G a).symm
-  obtain ⟨p₂, o₂⟩ := L.fromPath_heq_pathClass_and_mk_eq Path.liftTrans
+  obtain ⟨p₂, o₂⟩ := hlift Path.liftTrans
     (Path.conjLoopTransPath F.basepointPath G.basepointPath γ₀)
     fun s => Path.ext <| funext fun t => by
       rw [Path.conjLoopTransPath_apply]
@@ -1247,13 +1265,13 @@ private theorem fromPath_conjLoopPath_trans_heq :
         (congrArg (Path.planeMap K) (Path.Homotopy.reparam_apply (Path.conjSeg 0 1)
           Path.conjTransReparam.continuous Path.conjTransReparam.source
           Path.conjTransReparam.target (s, t)).symm)
-  obtain ⟨p₃, o₃⟩ := L.fromPath_heq_pathClass_and_mk_eq Path.liftConjLeft
+  obtain ⟨p₃, o₃⟩ := hlift Path.liftConjLeft
     (F.conjLoopPath.map G.basepointPath.conjLoop.continuous)
     fun a => Path.ext (planeMap_comp_twistSeg_conjSeg F G a).symm
-  obtain ⟨p₄, o₄⟩ := L.fromPath_heq_pathClass_and_mk_eq Path.liftRefl
+  obtain ⟨p₄, o₄⟩ := hlift Path.liftRefl
     ((Path.conjLoopReflPath γ₁).map G.basepointPath.conjLoop.continuous).symm
     fun a => Path.ext (planeMap_comp_twistSeg_reparam F G (σ a)).symm
-  obtain ⟨p₅, o₅⟩ := L.fromPath_heq_pathClass_and_mk_eq Path.liftConjRight G.conjLoopPath
+  obtain ⟨p₅, o₅⟩ := hlift Path.liftConjRight G.conjLoopPath
     fun a => Path.ext (planeMap_comp_conjSeg_right F G a).symm
   -- consecutive lifted paths share their end points, so the classes compose
   have c₄₅ := L.comp_heq_pathClass

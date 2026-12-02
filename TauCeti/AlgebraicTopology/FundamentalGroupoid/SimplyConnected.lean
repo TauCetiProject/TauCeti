@@ -26,8 +26,7 @@ traced inside the image of `f`. For a singular simplex or cube it is the transpo
 simplex or cube used to define chains with local coefficients. The heterogeneous equalities
 `ContinuousMap.pathClass_heq`, `ContinuousMap.fromPath_heq_pathClass` and
 `ContinuousMap.comp_heq_pathClass` identify such path classes when their end points are only
-propositionally equal, as happens for the vertices of faces and of swept cubes;
-`ContinuousMap.fromPath_heq_pathClass_and_mk_eq` also records those end points.
+propositionally equal, as happens for the vertices of faces and of swept cubes.
 -/
 
 public section
@@ -129,17 +128,6 @@ theorem fromPath_heq_pathClass (f : C(X, Y)) {x y : X} (q : Path x y) {a b : Y} 
   rw [f.pathClass_eq_mk q]
   have hpq : p = q.map f.continuous := Path.ext (funext hp)
   rw [hpq]
-
-/-- The class of a path which runs inside the image of `f`, along the image of a path from `x` to
-`y`, is the path class inside the image of `f` from `x` to `y`, and its end points are the images
-of `x` and `y` as objects of the fundamental groupoid. -/
-theorem fromPath_heq_pathClass_and_mk_eq (f : C(X, Y)) {x y : X} (q : Path x y) {a b : Y}
-    (p : Path a b) (hp : ∀ t, p t = f (q t)) :
-    FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk p) ≍ f.pathClass x y ∧
-      FundamentalGroupoid.mk a = .mk (f x) ∧ FundamentalGroupoid.mk b = .mk (f y) :=
-  ⟨f.fromPath_heq_pathClass q p hp,
-    congrArg _ (p.source.symm.trans ((hp 0).trans (congrArg f q.source))),
-    congrArg _ (p.target.symm.trans ((hp 1).trans (congrArg f q.target)))⟩
 
 /-- A composite of two morphisms which agree with consecutive path classes inside the image of
 `f` agrees with the path class inside the image of `f` between the outer points. -/
