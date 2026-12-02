@@ -117,16 +117,18 @@ theorem isEllipticAbove_decaySymbol (R : ℝ) : (decaySymbol n).IsEllipticAbove 
   obtain ⟨M, hM⟩ := hK.isBounded.exists_norm_le
   refine ⟨1 + M ^ 2, fun x hx ξ _ ↦ ?_⟩
   have hpos : 0 < (1 + ‖x‖ ^ 2) ^ (-1 : ℝ) := Real.rpow_pos_of_pos (by positivity) _
-  rw [coefficient_decaySymbol, decayWeight]
-  refine ⟨ContinuousLinearMap.isInvertible_smul_id_iff.2
-    (Complex.ofReal_ne_zero.2 hpos.ne'), ?_⟩
   -- The inverse of multiplication by `(1 + ‖x‖²)⁻¹` has norm `1 + ‖x‖²`.
-  have hinv : ‖((((1 + ‖x‖ ^ 2) ^ (-1 : ℝ) : ℝ) : ℂ))⁻¹‖ = 1 + ‖x‖ ^ 2 := by
-    rw [norm_inv, Complex.norm_real, Real.norm_of_nonneg hpos.le, Real.rpow_neg_one, inv_inv]
-  rw [ContinuousLinearMap.inverse_smul, ContinuousLinearMap.inverse_id, norm_smul, hinv,
-    ContinuousLinearMap.norm_id, mul_one, neg_zero, zero_div, Real.rpow_zero, mul_one]
-  gcongr
-  exact hM x hx
+  have hnorm : ‖(decayWeight n x).inverse‖ = 1 + ‖x‖ ^ 2 := by
+    simpa [decayWeight, ContinuousLinearMap.inverse_smul, norm_smul, Real.rpow_neg_one] using
+      Complex.norm_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + ‖x‖ ^ 2)
+  have hbound : 1 + ‖x‖ ^ 2 ≤ 1 + M ^ 2 := by
+    gcongr
+    exact hM x hx
+  rw [coefficient_decaySymbol]
+  -- At order `0` the frequency factor `(1 + ‖ξ‖²)^(-0 / 2)` is `1`.
+  refine ⟨?_, by simpa [hnorm] using hbound⟩
+  rw [decayWeight]
+  exact ContinuousLinearMap.isInvertible_smul_id_iff.2 (Complex.ofReal_ne_zero.2 hpos.ne')
 
 /-- The quantization of `decaySymbol n` is multiplication by the weight `(1 + ‖x‖²)⁻¹`. -/
 theorem quantizeUniformCLM_decaySymbol_apply (u : 𝓢(CoordinateSpace n, ℂ))
@@ -186,10 +188,10 @@ private theorem exists_norm_toBesselPotentialSpaceCLM_testFamily_le (r : ℝ)
       C * (1 + t ^ 2) ^ (r / 2) := by
   obtain ⟨C, -, hC⟩ :=
     (bumpTest n).exists_norm_toBesselPotentialSpaceCLM_fourierAtomMulSchwartzMap_le (-r)
+  rw [neg_neg] at hC
   refine ⟨C, fun t ↦ ?_⟩
-  have h := hC (t • e)
-  rw [neg_neg, norm_smul, he, mul_one, Real.norm_eq_abs, sq_abs] at h
-  rwa [testFamily, SchwartzMap.norm_toBesselPotentialSpaceCLM_compSubConstCLM]
+  simpa [testFamily, SchwartzMap.norm_toBesselPotentialSpaceCLM_compSubConstCLM, norm_smul,
+    he] using hC (t • e)
 
 /-- The modulated translate by `(t + 2) e` vanishes where `‖x‖ ≤ t`, so multiplication by the
 weight `(1 + ‖x‖²)⁻¹` shrinks its `L²` norm by the factor `(1 + t²)⁻¹`. -/
