@@ -252,6 +252,7 @@ theorem eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero (hp_top : p �
   exact eq_zero_of_traceCLM_comp_iteratedGradient_add_mul_eq_zero_of_continuousOn
     (e.toLinearEquiv.finrank_eq ▸ Module.finrank_pos) hpn hb hA hc hcont huū hfr heq
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- **Uniqueness for the Dirichlet problem with strong solutions on a Euclidean Lipschitz domain.**
 Let `Ω` be a bounded Lipschitz domain in a nontrivial finite-dimensional real inner product space
 `F` of dimension `n`, modelled on `E` (`Set.IsLipschitzDomain`), and let `n ≤ p < ∞`. Let `A(x)` be

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Morrey
-public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Frontier
+public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Embedding
 import TauCeti.Data.ENNReal.Inv
 
@@ -186,6 +186,7 @@ section Intrinsic
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   [MeasurableSpace F] [BorelSpace F] [Nontrivial F] {U : Opens F}
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- **Continuous representatives with zero boundary values on a Euclidean Lipschitz domain.** Let
 `U` be a bounded Lipschitz domain in a nontrivial finite-dimensional real inner product space `F`
 of dimension `n`, modelled on `E`, and let `n < 2 p` and `p < ∞`. Every `u ∈ W^{2,p}(U)` whose
@@ -218,21 +219,8 @@ theorem Wkp.exists_continuousOn_closure_ae_eq_and_eqOn_frontier_of_isLipschitzDo
     (by exact_mod_cast hpn) hU hb (Wkp.firstOrder 0 (T u))
   rw [Wkp.value_firstOrder] at hTū
   have huū : Wkp.value 2 u =ᵐ[volume.restrict (U : Set F)] ū := (hT u).symm.trans hTū
-  refine ⟨ū, hcont, huū, ?_⟩
-  rcases (frontier (U : Set F)).eq_empty_or_nonempty with hfr | hfr
-  · rw [hfr]
-    exact eqOn_empty _ _
-  -- Carry `U` by an affine isometry `g` onto a Lipschitz domain of the model space.
-  obtain ⟨g, L, hL⟩ := hU.exists_isLipschitzDomainWith_image hb hfr
-  let V : Opens (WithLp 2 (ℝ × E)) := ⟨g '' U, g.toHomeomorph.isOpenMap _ U.isOpen⟩
-  have hVU : (V : Set (WithLp 2 (ℝ × E))) = g.symm ⁻¹' U := g.toEquiv.image_eq_preimage_symm _
-  have hVb : IsBounded (V : Set (WithLp 2 (ℝ × E))) :=
-    g.lipschitzWith.isBounded_image hb
-  exact (W1p.sub_mem_w1p0Submodule_iff_eqOn_frontier_of_affineIsometryEquiv (p := p)
-    (Ω := V) ENNReal.coe_ne_top hL hVb g hVU (v := 0) (f₂ := 0) hcont continuousOn_const
-    (by rw [Wkp.value_firstOrder]; exact huū) (by
-      rw [W1p.value_zero]
-      exact Lp.coeFn_zero _ _ _)).1 (by rwa [sub_zero])
+  exact ⟨ū, hcont, huū, (W1p.mem_w1p0Submodule_iff_eqOn_frontier_of_isLipschitzDomain
+    ENNReal.coe_ne_top hU hb hcont (by rw [Wkp.value_firstOrder]; exact huū)).1 hu0⟩
 
 end Intrinsic
 

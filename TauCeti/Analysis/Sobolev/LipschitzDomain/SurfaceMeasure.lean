@@ -49,8 +49,7 @@ almost-everywhere boundary statements about continuous functions into pointwise 
 * `Set.IsLipschitzDomain.euclideanHausdorffMeasure_frontier_inter_lt_top` and
   `Set.IsLipschitzDomain.euclideanHausdorffMeasure_frontier_lt_top`: the frontier of a Lipschitz
   domain has finite surface measure on compact sets, and in total when the domain is bounded.
-* `Set.IsLipschitzDomain.eqOn_frontier_of_ae_eq` and its model-space form
-  `Set.IsLipschitzDomainWith.eqOn_frontier_of_ae_eq`: on a Lipschitz domain, functions continuous
+* `Set.IsLipschitzDomain.eqOn_frontier_of_ae_eq`: on a Lipschitz domain, functions continuous
   on the frontier that agree almost everywhere for surface measure agree at every frontier point.
 
 ## References
@@ -379,8 +378,7 @@ theorem euclideanHausdorffMeasure_frontier_inter_ne_zero (hΩ : Omega.IsLipschit
 /-- **Surface-almost-everywhere equality of continuous functions is equality on the frontier.**
 On a Lipschitz domain of a finite-dimensional real inner product space of dimension `n`, two
 functions continuous on the frontier that agree almost everywhere for normalized
-`(n - 1)`-dimensional Hausdorff measure on the frontier agree at every frontier point. This is the
-intrinsic form of `Set.IsLipschitzDomainWith.eqOn_frontier_of_ae_eq`. -/
+`(n - 1)`-dimensional Hausdorff measure on the frontier agree at every frontier point. -/
 theorem eqOn_frontier_of_ae_eq (hΩ : Omega.IsLipschitzDomain E) {Y : Type*}
     [TopologicalSpace Y] [T2Space Y] {f g : F → Y} (hf : ContinuousOn f (frontier Omega))
     (hg : ContinuousOn g (frontier Omega))
@@ -398,21 +396,3 @@ theorem eqOn_frontier_of_ae_eq (hΩ : Omega.IsLipschitzDomain E) {Y : Type*}
   exact hUs ⟨hyU, hyF⟩ (hy hyF)
 
 end Set.IsLipschitzDomain
-
-namespace Set.IsLipschitzDomainWith
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {Omega : Set (WithLp 2 (ℝ × E))} {L : ℝ≥0}
-
-/-- **Surface-almost-everywhere equality of continuous functions is equality on the frontier.**
-On a Lipschitz domain, two functions continuous on the frontier that agree almost everywhere for
-normalized surface measure on the frontier agree at every frontier point. -/
-theorem eqOn_frontier_of_ae_eq (hΩ : Omega.IsLipschitzDomainWith L) {Y : Type*}
-    [TopologicalSpace Y] [T2Space Y] {f g : WithLp 2 (ℝ × E) → Y}
-    (hf : ContinuousOn f (frontier Omega)) (hg : ContinuousOn g (frontier Omega))
-    (hfg : f =ᵐ[(μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict (frontier Omega)] g) :
-    EqOn f g (frontier Omega) := by
-  refine hΩ.isLipschitzDomain.eqOn_frontier_of_ae_eq hf hg ?_
-  rwa [← (LinearIsometryEquiv.refl ℝ (WithLp 2 (ℝ × E))).finrank_snd]
-
-end Set.IsLipschitzDomainWith

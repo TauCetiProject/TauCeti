@@ -374,8 +374,7 @@ finite-dimensional real inner product space, let `μ` be an additive Haar measur
 `1 ≤ p < ∞`. If `u, v ∈ W^{1,p}(Ω)` agree almost everywhere on `Ω` with functions `f` and `g`
 continuous on `closure Ω`, then `u - v` lies in `W^{1,p}_0(Ω)` exactly when `f = g` at every point
 of the frontier. So for functions continuous up to the boundary the Sobolev boundary condition is
-the classical one. This is the intrinsic form of
-`TauCeti.W1p.sub_mem_w1p0Submodule_iff_eqOn_frontier`. -/
+the classical one. -/
 theorem W1p.sub_mem_w1p0Submodule_iff_eqOn_frontier_of_isLipschitzDomain (hp : p ≠ ⊤)
     (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F)) {u v : W1p mu Ω p}
     {f g : F → ℝ} (hf : ContinuousOn f (closure (Ω : Set F)))
