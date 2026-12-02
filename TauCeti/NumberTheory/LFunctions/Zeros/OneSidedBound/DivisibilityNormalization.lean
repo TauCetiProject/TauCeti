@@ -56,32 +56,29 @@ theorem primeGain_def (p : Nat.Primes) :
 /-- Split primes and primes at or above the second cutoff give no gain. -/
 theorem primeGain_eq_zero_of_notMem_smallNonsplitPrimes {p : Nat.Primes}
     (hp : p ∉ smallNonsplitPrimes P.d D.x₁) : D.primeGain p = 0 := by
-  rw [mem_smallNonsplitPrimes, not_and_or, not_lt, not_ne_iff] at hp
   rw [D.primeGain_def]
-  rcases hp with hp | hp
-  · have hxx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
-    have hdiv : D.x₁ ∣ x * D.b :=
-      ((dvd_mul_left D.x₁ (P.q₁ (22 * D.e))).trans D.order_mul_dvd_b).mul_left x
-    have hcast : ((x * D.b / D.x₁ : ℕ) : ℝ) = (x : ℝ) * D.b / D.x₁ := by
-      rw [Nat.cast_div_charZero hdiv, Nat.cast_mul]
-    have hlo : (x : ℝ) * D.b / D.x₁ ≤ D.b := by
-      apply (div_le_iff₀ (Nat.cast_pos.mpr D.x₁_pos)).2
-      calc
-        (x : ℝ) * D.b ≤ (D.x₁ : ℝ) * D.b := by gcongr
-        _ = _ := mul_comm _ _
-    have hhi : (D.b : ℝ) ≤ (x : ℝ) * D.b :=
-      le_mul_of_one_le_left (Nat.cast_nonneg _) (Nat.one_le_cast.mpr D.x_pos)
-    apply chainPrimeGain_eq_zero_of_le P.d (Nat.cast_le.mpr hp) (Nat.cast_pos.mpr D.x₁_pos)
-      (mul_nonneg (Nat.cast_nonneg x) (Nat.cast_nonneg D.b))
-    · intro τ
-      split_ifs
-      · exact hlo
-      · exact hcast.ge
-    · intro τ
-      split_ifs
-      · exact hhi
-      · exact hcast.le.trans (hlo.trans hhi)
-  · exact chainPrimeGain_eq_zero_of_legendreSym_eq_one P.d hp
+  have hxx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
+  have hdiv : D.x₁ ∣ x * D.b :=
+    ((dvd_mul_left D.x₁ (P.q₁ (22 * D.e))).trans D.order_mul_dvd_b).mul_left x
+  have hcast : ((x * D.b / D.x₁ : ℕ) : ℝ) = (x : ℝ) * D.b / D.x₁ := by
+    rw [Nat.cast_div_charZero hdiv, Nat.cast_mul]
+  have hlo : (x : ℝ) * D.b / D.x₁ ≤ D.b := by
+    apply (div_le_iff₀ (Nat.cast_pos.mpr D.x₁_pos)).2
+    calc
+      (x : ℝ) * D.b ≤ (D.x₁ : ℝ) * D.b := by gcongr
+      _ = _ := mul_comm _ _
+  have hhi : (D.b : ℝ) ≤ (x : ℝ) * D.b :=
+    le_mul_of_one_le_left (Nat.cast_nonneg _) (Nat.one_le_cast.mpr D.x_pos)
+  apply chainPrimeGain_eq_zero_of_notMem_smallNonsplitPrimes P.d hp D.x₁_pos
+    (mul_nonneg (Nat.cast_nonneg x) (Nat.cast_nonneg D.b))
+  · intro τ
+    split_ifs
+    · exact hlo
+    · exact hcast.ge
+  · intro τ
+    split_ifs
+    · exact hhi
+    · exact hcast.le.trans (hlo.trans hhi)
 
 /-- The rational scalar removing the rounded net gain, allowing loss at the level prime
 as well as below the second cutoff. -/
