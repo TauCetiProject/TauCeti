@@ -45,14 +45,21 @@ end StepDirection
 
 namespace Multisegment
 
+/-- A point lies in an interval exactly when, after the image shift, both it and its preimage
+under the step lie in the right-extended interval. -/
+private theorem mem_iff_imageShift_mem_extendRight (J : IntInterval) (d : StepDirection)
+    (x : ℤ) :
+    x ∈ J ↔ x + d.imageShift ∈ J.extendRight ∧ x + d.imageShift - d.step ∈ J.extendRight := by
+  simp only [NonemptyInterval.mem_def, IntInterval.fst_extendRight, IntInterval.snd_extendRight]
+  cases d <;> simp only [StepDirection.step_up, StepDirection.step_down,
+    StepDirection.imageShift_up, StepDirection.imageShift_down] <;> omega
+
 private noncomputable def imageIndex (m : Multisegment) (d : StepDirection) :
     StandardIndex (rightTruncate m) ↪ StandardIndex m where
   toFun x := StandardIndex.mk (truncationOccurrenceEquiv m x.1).val
     (x.2 + d.imageShift) (by
-      rw [occurrenceInterval_truncationOccurrenceEquiv, NonemptyInterval.mem_def]
-      have hx := NonemptyInterval.mem_def.mp x.mem_occurrenceInterval
-      simp only [IntInterval.fst_extendRight, IntInterval.snd_extendRight]
-      cases d <;> simp only [StepDirection.imageShift_up, StepDirection.imageShift_down] <;> omega)
+      rw [occurrenceInterval_truncationOccurrenceEquiv]
+      exact ((mem_iff_imageShift_mem_extendRight _ d _).mp x.mem_occurrenceInterval).1)
   inj' := by
     intro x y h
     have hi := congrArg Sigma.fst h
@@ -153,30 +160,26 @@ theorem standardImageEmbed_operator (m : Multisegment) (d : StepDirection)
     intro x
     simp only [LinearMap.comp_apply, standardPair_operator_standardBasis,
       standardImageEmbed_basis, fst_imageIndex, degree_imageIndex]
-    have hx := NonemptyInterval.mem_def.mp x.mem_occurrenceInterval
     by_cases hn : (x.2 : ℤ) + d.step ∈ occurrenceInterval (rightTruncate m) x.1
     · rw [standardImageEmbed_standardVector m d hn]
       congr 1
       ring
     · rw [standardVector_of_notMem hn, map_zero, eq_comm, standardVector_eq_zero_iff,
-        occurrenceInterval_truncationOccurrenceEquiv, NonemptyInterval.mem_def]
-      rw [NonemptyInterval.mem_def] at hn
-      simp only [IntInterval.fst_extendRight, IntInterval.snd_extendRight]
-      cases d <;> simp only [StepDirection.step_up, StepDirection.step_down,
-        StepDirection.imageShift_up, StepDirection.imageShift_down] at hn ⊢ <;> omega
+        occurrenceInterval_truncationOccurrenceEquiv]
+      intro h
+      refine hn ((mem_iff_imageShift_mem_extendRight _ d _).mpr ⟨by rwa [add_right_comm], ?_⟩)
+      rw [add_right_comm, add_sub_cancel_right]
+      exact ((mem_iff_imageShift_mem_extendRight _ d _).mp x.mem_occurrenceInterval).1
   exact LinearMap.congr_fun h v
 
 private theorem range_standardImageEmbed_le (m : Multisegment) (d : StepDirection) :
     LinearMap.range (standardImageEmbed m d) ≤ LinearMap.range (standardPair m d).operator := by
   rw [standardImageEmbed, Basis.constr_range, Submodule.span_le]
   rintro _ ⟨x, rfl⟩
-  have hx := NonemptyInterval.mem_def.mp x.mem_occurrenceInterval
   have hp : (x.2 : ℤ) + d.imageShift - d.step ∈
       occurrenceInterval m (truncationOccurrenceEquiv m x.1).val := by
-    rw [occurrenceInterval_truncationOccurrenceEquiv, NonemptyInterval.mem_def]
-    simp only [IntInterval.fst_extendRight, IntInterval.snd_extendRight]
-    cases d <;> simp only [StepDirection.step_up, StepDirection.step_down,
-      StepDirection.imageShift_up, StepDirection.imageShift_down] <;> omega
+    rw [occurrenceInterval_truncationOccurrenceEquiv]
+    exact ((mem_iff_imageShift_mem_extendRight _ d _).mp x.mem_occurrenceInterval).2
   refine ⟨standardVector m (truncationOccurrenceEquiv m x.1).val
     (x.2 + d.imageShift - d.step), ?_⟩
   simp only [standardPair_operator_standardVector d hp, standardBasis_eq_standardVector,
@@ -197,10 +200,8 @@ private theorem range_operator_le_standardImageEmbed (m : Multisegment) (d : Ste
     have he : occurrenceInterval m x.1 = (occurrenceInterval (rightTruncate m) j).extendRight := by
       rw [← hi, occurrenceInterval_truncationOccurrenceEquiv]
     have hb : (x.2 : ℤ) + d.step - d.imageShift ∈ occurrenceInterval (rightTruncate m) j := by
-      simp only [he, IntInterval.fst_extendRight, IntInterval.snd_extendRight] at hx hn'
-      rw [NonemptyInterval.mem_def]
-      cases d <;> simp only [StepDirection.step_up, StepDirection.step_down,
-        StepDirection.imageShift_up, StepDirection.imageShift_down] at hn' ⊢ <;> omega
+      rw [mem_iff_imageShift_mem_extendRight _ d, sub_add_cancel, add_sub_cancel_right, ← he]
+      exact ⟨hn, x.mem_occurrenceInterval⟩
     refine ⟨standardVector (rightTruncate m) j (x.2 + d.step - d.imageShift), ?_⟩
     rw [standardImageEmbed_standardVector m d hb, hi, sub_add_cancel]
   · rw [standardVector_of_notMem hn]
