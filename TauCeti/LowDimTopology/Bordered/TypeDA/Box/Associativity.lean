@@ -86,76 +86,6 @@ variable {R A B C : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra
 
 section Paths
 
-variable {W : Type*} [AddCommGroup W] [Module R W]
-
-omit [DecidableEq Z] in
-/-- A path from `i` to `i'` along the block matrix of `c` with a decreasing step contributes
-nothing to a multilinear map of its entries. -/
-private theorem apply_blockMatrix_eq_zero_of_not_monotone {n k : ℕ} (c : Fin n → C)
-    (g : MultilinearMap (RingHom.id R) (fun _ : Fin k => Matrix Z Z A) W)
-    {x : Fin (k + 1) → Fin (n + 1)} (hx : ¬ Monotone x) :
-    g (fun t => Q.blockMatrix c (x t.castSucc) (x t.succ)) = 0 := by
-  obtain ⟨t, ht⟩ : ∃ t : Fin k, x t.succ < x t.castSucc := by
-    by_contra! h
-    exact hx (Fin.monotone_iff_le_succ.mpr h)
-  exact g.map_coord_zero t (Q.blockMatrix_apply_of_lt c ht)
-
-omit [DecidableEq Z] in
-/-- **Paths along the block matrix are cuts of a block.** Summing a multilinear map `g` over the
-paths `i = x₀ → x₁ → ⋯ → x_k = i'` along the block matrix of `c₁, …, cₙ`, for `i ≤ i'`, is
-summing it over the cuts of the block `c_{i+1}, …, c_{i'}` into `k` consecutive, possibly empty,
-blocks: a path with a decreasing step contributes nothing, and a nondecreasing path stays between
-`i` and `i'`, where the block matrix of `c` is that of the block. -/
-private theorem sum_blockMatrix_path {n k : ℕ} (c : Fin n → C)
-    (g : MultilinearMap (RingHom.id R) (fun _ : Fin k => Matrix Z Z A) W) {i i' : Fin (n + 1)}
-    (h : (i : ℕ) ≤ i') :
-    ∑ x : Fin (k + 1) → Fin (n + 1), (if x 0 = i ∧ x (Fin.last k) = i' then
-      g (fun t => Q.blockMatrix c (x t.castSucc) (x t.succ)) else 0) =
-    ∑ x : Fin (k + 1) → Fin ((i' : ℕ) - i + 1), if x 0 = 0 ∧ x (Fin.last k) = Fin.last _ then
-      g (fun t => Q.blockMatrix (fun l : Fin ((i' : ℕ) - i) => c ⟨i + l, by omega⟩)
-        (x t.castSucc) (x t.succ)) else 0 := by
-  symm
-  refine Fintype.sum_of_injective
-    (fun (x : Fin (k + 1) → Fin ((i' : ℕ) - i + 1)) t => (⟨i + x t, by omega⟩ : Fin (n + 1)))
-    (fun x x' hxx => funext fun t =>
-      Fin.ext (Nat.add_left_cancel (congrArg Fin.val (congrFun hxx t))))
-    _ _ (fun x hx => ?_) fun x => ?_
-  · split_ifs with hxi
-    swap
-    · rfl
-    refine Q.apply_blockMatrix_eq_zero_of_not_monotone c g fun hm => hx ?_
-    -- A nondecreasing path from `i` to `i'` stays between `i` and `i'`.
-    have hbound (t : Fin (k + 1)) : (i : ℕ) ≤ x t ∧ (x t : ℕ) ≤ i' := by
-      have h0 := Fin.le_def.mp (hm (Fin.zero_le t))
-      have hl := Fin.le_def.mp (hm (Fin.le_last t))
-      rw [hxi.1] at h0
-      rw [hxi.2] at hl
-      exact ⟨h0, hl⟩
-    exact ⟨fun t => ⟨x t - i, by have := hbound t; omega⟩,
-      funext fun t => Fin.ext (by have := hbound t; simp only; omega)⟩
-  · have hc : ((⟨i + x 0, by omega⟩ : Fin (n + 1)) = i ∧
-        (⟨i + x (Fin.last k), by omega⟩ : Fin (n + 1)) = i') ↔
-          (x 0 = 0 ∧ x (Fin.last k) = Fin.last _) := by
-      simp only [Fin.ext_iff, Fin.val_zero, Fin.val_last]
-      constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> omega
-    refine (if_congr hc.symm (congrArg g (funext fun t => ?_)) rfl).trans rfl
-    exact Q.blockMatrix_comp_add c (by omega) _ _
-
-omit [DecidableEq Z] in
-/-- There is no nonzero contribution of a path along the block matrix from `i` to `i' < i`. -/
-private theorem sum_blockMatrix_path_of_lt {n k : ℕ} (c : Fin n → C)
-    (g : MultilinearMap (RingHom.id R) (fun _ : Fin k => Matrix Z Z A) W) {i i' : Fin (n + 1)}
-    (h : i' < i) :
-    ∑ x : Fin (k + 1) → Fin (n + 1), (if x 0 = i ∧ x (Fin.last k) = i' then
-      g (fun t => Q.blockMatrix c (x t.castSucc) (x t.succ)) else 0) = 0 := by
-  refine Finset.sum_eq_zero fun x _ => ?_
-  split_ifs with hx
-  · refine Q.apply_blockMatrix_eq_zero_of_not_monotone c g fun hm => ?_
-    have := hm (Fin.zero_le (Fin.last k))
-    rw [hx.1, hx.2] at this
-    exact absurd h (not_lt.mpr this)
-  · rfl
-
 variable [CharP R 2]
 
 /-- **The block matrix of `P ⊠ Q` along the paths of pairs.** The entry of the block matrix of
@@ -321,9 +251,7 @@ variable {D : Type*} [Ring D] [Algebra R D] {dD : D →ₗ[R] D} {U : Type*} {ι
 /-- **Associativity `(P ⊠ Q) ⊠ W = P ⊠ (Q ⊠ W)` of type `DA` bimodules.** For type `DA` bimodules
 `^B P_A`, `^A Q_C` and `^C W_D`, the operations of `P` and `Q` vanishing from some arity on, the
 coefficient matrix `δ_n(d₁, …, dₙ)` of `(P ⊠ Q) ⊠ W` from `(y ⊗ z) ⊗ v` to `(y' ⊗ z') ⊗ v'` is
-that of `P ⊠ (Q ⊠ W)` from `y ⊗ (z ⊗ v)` to `y' ⊗ (z' ⊗ v')`. Both are read on the unit rows of
-the type `A` modules `(B ⊠ (P ⊠ Q)) ⊠ W` and `(B ⊠ P) ⊠ (Q ⊠ W)`, and
-`B ⊠ (P ⊠ Q) = (B ⊠ P) ⊠ Q`. -/
+that of `P ⊠ (Q ⊠ W)` from `y ⊗ (z ⊗ v)` to `y' ⊗ (z' ⊗ v')`. -/
 theorem boxTypeDACoeff_boxTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngradedDGAlgebra dB)
     (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hQ : ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) (n : ℕ)
     (d : Fin n → D) (y y' : Y) (z z' : Z) (v v' : V) :
@@ -335,18 +263,25 @@ theorem boxTypeDACoeff_boxTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngrade
   -- The identification of the row vectors of `(B ⊠ P) ⊠ Q` with those of `B ⊠ (P ⊠ Q)`.
   let e : (Z → Y → B) ≃ₗ[R] Y × Z → B :=
     (LinearEquiv.curry R B Z Y).symm.trans (LinearEquiv.funCongrLeft R B (Equiv.prodComm Y Z))
-  have he (ψ : Z → Y → B) : e ψ = fun p => ψ p.2 p.1 := rfl
+  have he (ψ : Z → Y → B) : e ψ = fun p => ψ p.2 p.1 := by
+    ext ⟨y₀, z₀⟩
+    simp [e, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft]
+  -- Both sides are read on the unit rows of the type `A` modules `(B ⊠ (P ⊠ Q)) ⊠ W` and
+  -- `(B ⊠ P) ⊠ (Q ⊠ W)`.
   rw [boxTypeDACoeff_apply, boxTypeDACoeff_apply]
   -- Pass from `B ⊠ (P ⊠ Q)` to `(B ⊠ P) ⊠ Q`.
   have hrow : (fun v₀ (p : Y × Z) =>
       Pi.single (M := fun _ : (Y × Z) × V => B) ((y, z), v) 1 (p, v₀)) =
         fun v₀ => e fun z₀ y₀ => Pi.single (M := fun _ : (Y × Z) × V => B) ((y, z), v) 1
-          ((y₀, z₀), v₀) := rfl
+          ((y₀, z₀), v₀) := by
+    funext v₀ ⟨y₀, z₀⟩
+    rw [he]
   rw [hrow, W.typeABoxAct_map _ ((P.boxTypeDA Q hdB hP).boxModule hB) e
     (fun m b ψ => by
-      funext p
-      rw [he, ← P.typeABoxModule_boxModule_act_apply Q hdB hB hP]
-      rfl) hK, he]
+      funext ⟨y₀, z₀⟩
+      rw [he, he]
+      beta_reduce
+      rw [P.typeABoxModule_boxModule_act_apply Q hdB hB hP]) hK, he]
   beta_reduce
   rw [Q.typeABoxAct_typeABoxModule_apply W (P.boxModule hB) hdA hBP hQ]
   -- The two unit rows agree once the generators are regrouped.

@@ -295,11 +295,8 @@ private noncomputable def cutTerm {k n : ℕ} (φ : X → Y → M) (z : X) (y' :
 /-- A cut of the inputs with a decreasing step contributes nothing. -/
 private theorem cutTerm_eq_zero {k n : ℕ} (φ : X → Y → M) (z : X) (y' : Y)
     {c : Fin (k + 1) → Fin (n + 1)} (hc : ¬ Monotone c) : P.cutTerm Γ Mm φ z y' c = 0 := by
-  obtain ⟨t, ht⟩ : ∃ t : Fin k, c t.succ < c t.castSucc := by
-    by_contra! h
-    exact hc (Fin.monotone_iff_le_succ.mpr h)
   refine Finset.sum_eq_zero fun x _ => ?_
-  rw [((Mm.matrix Y).act k).map_coord_zero t (P.blockMatrix_apply_of_lt _ ht),
+  rw [P.apply_blockMatrix_eq_zero_of_not_monotone _ ((Mm.matrix Y).act k) hc,
     LinearMap.zero_apply, Pi.zero_apply]
 
 /-- The contribution of the cut at the partial sums of `j` is the operation of the matrix module
@@ -446,9 +443,10 @@ differential of the matrix module over `X` of the type `A` module `M ⊠ P`, twi
 differential of the matrix module of `M` over the generators `y ⊗ x`, twisted by the matrix whose
 entry from `(y, x)` to `(y', x')` sums, over the lengths `k < K` and the paths
 `x = r₀ → ⋯ → r_k = x'`, the `(y, y')` entry of `δ¹_{k+1}` on the entries of `Γ` along the path.
-No structure equation is asked of `Γ`: for the coefficients of a type `D` structure `N` this is
-`TauCeti.TypeDAStructure.typeABoxDifferential_typeABoxModule_apply`, and the block matrices of
-type `DA` bimodules give the associativity of box tensor products of two type `DA` bimodules. -/
+No structure equation is asked of `Γ`: with `Γ` the coefficients of a type `D` structure `N` it
+recovers the case of `TauCeti.TypeDAStructure.typeABoxDifferential_typeABoxModule_apply` with `P`
+bounded, and the block matrices of type `DA` bimodules give the associativity of box tensor
+products of two type `DA` bimodules. -/
 theorem twistedDifferential_matrix_typeABoxModule_apply (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
     {K : ℕ} (hK : ∀ k, K ≤ k → P.coeff k = 0) (φ : X → Y → M) (z : X) (y' : Y) :
     ((P.typeABoxModule Mm hM).matrix X).twistedDifferential Γ φ z y' =

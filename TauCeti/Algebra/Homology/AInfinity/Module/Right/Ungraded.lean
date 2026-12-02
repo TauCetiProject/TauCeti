@@ -118,6 +118,8 @@ product of bordered Heegaard Floer homology; see `TauCeti.LowDimTopology.Bordere
   square of the twisted differential inserts the curvature once.
 * `TauCeti.UngradedAInfinityRightModule.twistedDifferential_twistedDifferential`: the twisted
   differential of a Maurer–Cartan element squares to zero.
+* `TauCeti.UngradedAInfinityRightModule.twistedDifferential_eq_arrowCongr`: a linear equivalence
+  carrying the operations of one module to those of another carries their twisted differentials.
 * `TauCeti.UngradedAInfinityRightModule.matrixAct_apply`: the components of the matrix operations
   are sums over paths.
 * `TauCeti.UngradedAInfinityRightModule.matrixAct_eq_zero_of_act_eq_zero` and
@@ -392,6 +394,17 @@ noncomputable def twistedDifferential (β : A) : M →ₗ[R] M :=
 theorem twistedDifferential_def (β : A) :
     Mm.twistedDifferential β = ∑ᶠ n, Mm.act n fun _ => β :=
   (rfl)
+
+/-- **Transporting twisted differentials along a linear equivalence.** If `e : M ≃ M'` carries
+the operations `m_{n+1}(·, β, …, β)` of `M` to the operations `m_{n+1}(·, β', …, β')` of `M'`,
+it carries the twisted differential of `M` along `β` to that of `M'` along `β'`. -/
+theorem twistedDifferential_eq_arrowCongr {A' M' : Type*} [Ring A'] [Algebra R A']
+    [AddCommGroup M'] [Module R M'] {d' : A' →ₗ[R] A'} (Mm' : UngradedAInfinityRightModule d' M')
+    (e : M ≃ₗ[R] M') {β : A} {β' : A'}
+    (h : ∀ n, (Mm'.act n fun _ => β') = LinearEquiv.arrowCongr e e (Mm.act n fun _ => β)) :
+    Mm'.twistedDifferential β' = LinearEquiv.arrowCongr e e (Mm.twistedDifferential β) := by
+  simp only [twistedDifferential_def, h]
+  exact ((LinearEquiv.arrowCongr e e).toAddEquiv.map_finsum _).symm
 
 /-- When `m_{n+1}(·, β, …, β)` vanishes for `n ≥ K`, the twisted differential is the sum of the
 first `K` operations. -/
@@ -956,19 +969,18 @@ theorem twistedDifferential_matrix_reindex_apply {X' : Type*} [Fintype X'] [Deci
       (Mm.matrix X).twistedDifferential F φ x := by
   -- The identification of the row vectors, `φ ↦ φ ∘ e.symm`.
   let eL : (X → M) ≃ₗ[R] X' → M := LinearEquiv.funCongrLeft R M e.symm
-  have heL (φ : X → M) : eL φ = φ ∘ e.symm := rfl
-  have hact (n : ℕ) : (Mm.matrix X').act n (fun _ => Matrix.reindex e e F) =
-      LinearEquiv.arrowCongr eL eL ((Mm.matrix X).act n fun _ => F) := by
-    refine LinearMap.ext fun Φ => funext fun x' => ?_
-    obtain ⟨x, rfl⟩ := e.surjective x'
-    rw [LinearEquiv.arrowCongr_apply, heL, Function.comp_apply, e.symm_apply_apply, matrix_act,
-      matrix_act, Mm.matrixAct_apply_of_injective e.injective _ (fun _ => F)
-        (fun _ a b => by simp) fun _ a _ ha => (ha (e.surjective a)).elim]
-    rfl
+  have heL (φ : X → M) : eL φ = φ ∘ e.symm := by
+    simp [eL, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft]
+  have heL' (Φ : X' → M) : eL.symm Φ = Φ ∘ e :=
+    eL.symm_apply_eq.mpr (by rw [heL, Function.comp_assoc, e.self_comp_symm, Function.comp_id])
   have key : (Mm.matrix X').twistedDifferential (Matrix.reindex e e F) =
       LinearEquiv.arrowCongr eL eL ((Mm.matrix X).twistedDifferential F) := by
-    simp only [twistedDifferential_def, hact]
-    exact ((LinearEquiv.arrowCongr eL eL).toAddEquiv.map_finsum _).symm
+    refine (Mm.matrix X).twistedDifferential_eq_arrowCongr (Mm.matrix X') eL fun n => ?_
+    refine LinearMap.ext fun Φ => funext fun x' => ?_
+    obtain ⟨x, rfl⟩ := e.surjective x'
+    rw [LinearEquiv.arrowCongr_apply, heL, Function.comp_apply, e.symm_apply_apply, heL',
+      matrix_act, matrix_act, Mm.matrixAct_apply_of_injective e.injective _ (fun _ => F)
+        (fun _ a b => by simp) fun _ a _ ha => (ha (e.surjective a)).elim]
   rw [key, LinearEquiv.arrowCongr_apply, heL, Function.comp_apply, e.symm_apply_apply,
     eL.symm_apply_eq.mpr (heL φ).symm]
 
@@ -1096,22 +1108,21 @@ theorem twistedDifferential_matrix_prod_apply (F : Matrix (Y × X) (Y × X) A) (
   -- The identification of the row vectors, `φ ↦ fun x y => φ (y, x)`.
   let e : (Y × X → M) ≃ₗ[R] X → Y → M :=
     (LinearEquiv.funCongrLeft R M (Equiv.prodComm X Y)).trans (LinearEquiv.curry R M X Y)
-  have he (φ : Y × X → M) : e φ = fun x y => φ (y, x) := rfl
-  have hact (n : ℕ) : ((Mm.matrix Y).matrix X).act n
-      (fun _ => Matrix.of fun x x' => F.submatrix (·, x) (·, x')) =
-        LinearEquiv.arrowCongr e e ((Mm.matrix (Y × X)).act n fun _ => F) := by
-    refine LinearMap.ext fun Φ => funext fun x => funext fun y => ?_
-    rw [LinearEquiv.arrowCongr_apply, he, matrix_act, matrix_act]
-    beta_reduce
-    rw [matrixAct_prod_apply]
-    rfl
+  have he (φ : Y × X → M) : e φ = fun x y => φ (y, x) := by
+    ext x y
+    simp [e, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft]
+  have he' (Φ : X → Y → M) : e.symm Φ = fun p => Φ p.2 p.1 :=
+    e.symm_apply_eq.mpr (by rw [he])
   have key : ((Mm.matrix Y).matrix X).twistedDifferential
       (Matrix.of fun x x' => F.submatrix (·, x) (·, x')) =
         LinearEquiv.arrowCongr e e ((Mm.matrix (Y × X)).twistedDifferential F) := by
-    simp only [twistedDifferential_def, hact]
-    exact ((LinearEquiv.arrowCongr e e).toAddEquiv.map_finsum _).symm
-  rw [key, LinearEquiv.arrowCongr_apply, he]
-  rfl
+    refine (Mm.matrix (Y × X)).twistedDifferential_eq_arrowCongr ((Mm.matrix Y).matrix X) e
+      fun n => ?_
+    refine LinearMap.ext fun Φ => funext fun x => funext fun y => ?_
+    rw [LinearEquiv.arrowCongr_apply, he, he', matrix_act, matrix_act]
+    beta_reduce
+    rw [matrixAct_prod_apply]
+  rw [key, LinearEquiv.arrowCongr_apply, e.symm_apply_eq.mpr (he φ).symm, he]
 
 end Block
 

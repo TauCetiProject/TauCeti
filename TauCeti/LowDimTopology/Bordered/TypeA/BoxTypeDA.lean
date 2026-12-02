@@ -77,6 +77,8 @@ at the last input `aₙ` only sees its summand `aₙ * ιA (idemA y')`
   vanish from some arity on when those of `M` and `P` do, so that `M ⊠ P` can be paired again.
 * `TauCeti.TypeDAStructure.blockMatrix_comp_add`: the block matrix of a block of the inputs is a
   part of the block matrix of all of them.
+* `TauCeti.TypeDAStructure.sum_blockMatrix_path`: the paths along the block matrix between two
+  points are the cuts of the block of inputs between them.
 * `TauCeti.TypeDAStructure.blockMatrix_mul_blockMatrix_apply_of_le`: products of block matrices
   are the composite terms of the structure relations of `P`.
 * `TauCeti.TypeDAStructure.blockMatrix_self_apply_eq_zero` and
@@ -187,6 +189,71 @@ theorem exists_blockMatrix_eq_zero_of_mul_lt {L : ℕ} (hL : ∀ l, L ≤ l → 
   have hlast := hbound (Fin.last k)
   rw [hxl, Fin.val_last, Fin.val_last] at hlast
   omega
+
+/-- A path from `i` to `i'` along the block matrix of `a` with a decreasing step contributes
+nothing to a multilinear map of its entries. -/
+theorem apply_blockMatrix_eq_zero_of_not_monotone {W : Type*} [AddCommGroup W] [Module R W]
+    {n k : ℕ} (a : Fin n → A) (g : MultilinearMap (RingHom.id R) (fun _ : Fin k => Matrix Y Y B) W)
+    {x : Fin (k + 1) → Fin (n + 1)} (hx : ¬ Monotone x) :
+    g (fun t => P.blockMatrix a (x t.castSucc) (x t.succ)) = 0 := by
+  obtain ⟨t, ht⟩ : ∃ t : Fin k, x t.succ < x t.castSucc := by
+    by_contra! h
+    exact hx (Fin.monotone_iff_le_succ.mpr h)
+  exact g.map_coord_zero t (P.blockMatrix_apply_of_lt a ht)
+
+/-- **Paths along the block matrix are cuts of a block.** Summing a multilinear map `g` over the
+paths `i = x₀ → x₁ → ⋯ → x_k = i'` along the block matrix of `a₁, …, aₙ`, for `i ≤ i'`, is
+summing it over the cuts of the block `a_{i+1}, …, a_{i'}` into `k` consecutive, possibly empty,
+blocks: a path with a decreasing step contributes nothing, and a nondecreasing path stays between
+`i` and `i'`, where the block matrix of `a` is that of the block. -/
+theorem sum_blockMatrix_path {W : Type*} [AddCommGroup W] [Module R W] {n k : ℕ} (a : Fin n → A)
+    (g : MultilinearMap (RingHom.id R) (fun _ : Fin k => Matrix Y Y B) W) {i i' : Fin (n + 1)}
+    (h : (i : ℕ) ≤ i') :
+    ∑ x : Fin (k + 1) → Fin (n + 1), (if x 0 = i ∧ x (Fin.last k) = i' then
+      g (fun t => P.blockMatrix a (x t.castSucc) (x t.succ)) else 0) =
+    ∑ x : Fin (k + 1) → Fin ((i' : ℕ) - i + 1), if x 0 = 0 ∧ x (Fin.last k) = Fin.last _ then
+      g (fun t => P.blockMatrix (fun l : Fin ((i' : ℕ) - i) => a ⟨i + l, by omega⟩)
+        (x t.castSucc) (x t.succ)) else 0 := by
+  symm
+  refine Fintype.sum_of_injective
+    (fun (x : Fin (k + 1) → Fin ((i' : ℕ) - i + 1)) t => (⟨i + x t, by omega⟩ : Fin (n + 1)))
+    (fun x x' hxx => funext fun t =>
+      Fin.ext (Nat.add_left_cancel (congrArg Fin.val (congrFun hxx t))))
+    _ _ (fun x hx => ?_) fun x => ?_
+  · split_ifs with hxi
+    swap
+    · rfl
+    refine P.apply_blockMatrix_eq_zero_of_not_monotone a g fun hm => hx ?_
+    -- A nondecreasing path from `i` to `i'` stays between `i` and `i'`.
+    have hbound (t : Fin (k + 1)) : (i : ℕ) ≤ x t ∧ (x t : ℕ) ≤ i' := by
+      have h0 := Fin.le_def.mp (hm (Fin.zero_le t))
+      have hl := Fin.le_def.mp (hm (Fin.le_last t))
+      rw [hxi.1] at h0
+      rw [hxi.2] at hl
+      exact ⟨h0, hl⟩
+    exact ⟨fun t => ⟨x t - i, by have := hbound t; omega⟩,
+      funext fun t => Fin.ext (by have := hbound t; simp only; omega)⟩
+  · have hc : ((⟨i + x 0, by omega⟩ : Fin (n + 1)) = i ∧
+        (⟨i + x (Fin.last k), by omega⟩ : Fin (n + 1)) = i') ↔
+          (x 0 = 0 ∧ x (Fin.last k) = Fin.last _) := by
+      simp only [Fin.ext_iff, Fin.val_zero, Fin.val_last]
+      constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> omega
+    refine (if_congr hc.symm (congrArg g (funext fun t => ?_)) rfl).trans rfl
+    exact P.blockMatrix_comp_add a (by omega) _ _
+
+/-- There is no nonzero contribution of a path along the block matrix from `i` to `i' < i`. -/
+theorem sum_blockMatrix_path_of_lt {W : Type*} [AddCommGroup W] [Module R W] {n k : ℕ}
+    (a : Fin n → A) (g : MultilinearMap (RingHom.id R) (fun _ : Fin k => Matrix Y Y B) W)
+    {i i' : Fin (n + 1)} (h : i' < i) :
+    ∑ x : Fin (k + 1) → Fin (n + 1), (if x 0 = i ∧ x (Fin.last k) = i' then
+      g (fun t => P.blockMatrix a (x t.castSucc) (x t.succ)) else 0) = 0 := by
+  refine Finset.sum_eq_zero fun x _ => ?_
+  split_ifs with hx
+  · refine P.apply_blockMatrix_eq_zero_of_not_monotone a g fun hm => ?_
+    have := hm (Fin.zero_le (Fin.last k))
+    rw [hx.1, hx.2] at this
+    exact absurd h (not_lt.mpr this)
+  · rfl
 
 /-- Changing an input outside the block from `x` to `x'` does not change the entry. -/
 theorem blockMatrix_update_of_not_le_lt {n : ℕ} (a : Fin n → A) {i : Fin n} (u : A)
