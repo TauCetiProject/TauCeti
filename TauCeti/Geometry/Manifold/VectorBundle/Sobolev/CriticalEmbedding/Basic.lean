@@ -21,7 +21,8 @@ dimension `n`, let `V → M` be a real vector bundle with finite-dimensional mod
 Sobolev sections `W^{k,p}(V)` (`TauCeti.SobolevSection`) into continuous sections: for `k ≥ n`
 every element `w` of `W^{k,1}(V)` has a unique continuous representative, a continuous section of
 `V` whose chart expressions agree almost everywhere with the chart data of `w`
-(`TauCeti.SobolevSection.existsUnique_continuous_ae_eq_coord_of_finrank_le`). For
+(`TauCeti.SobolevSection.HasContinuousRepresentatives.of_finrank_le`, with uniqueness from
+`TauCeti.SobolevSection.existsUnique_continuous_ae_eq_coord`). For
 `w ∈ W^{n+j,1}(V)` the chart expressions of this representative are moreover `Cʲ` on the chart
 images (`TauCeti.SobolevSection.exists_continuous_contDiffOn_coord_ae_eq_of_finrank_le`).
 
@@ -49,11 +50,13 @@ holds because two continuous sections whose chart expressions agree almost every
 * `TauCeti.SobolevSection.exists_continuous_contDiffOn_coord_ae_eq_of_finrank_le`: for `k ≥ n`,
   an element of `W^{k+j,1}(V)` is represented by a continuous section whose chart expressions are
   `Cʲ`.
-* `TauCeti.SobolevSection.existsUnique_continuous_ae_eq_coord_of_finrank_le`: for `k ≥ n`, an
-  element of `W^{k,1}(V)` has exactly one continuous representative.
-* `TauCeti.SobolevSection.HasContinuousRepresentatives.of_finrank_le` and
-  `TauCeti.SobolevSection.contDiffOn_coord_toSection_of_finrank_le`: the same for the continuous
-  representative `TauCeti.SobolevSection.toSection` of Morrey's embedding.
+* `TauCeti.SobolevSection.HasContinuousRepresentatives.of_finrank_le`: for `k ≥ n`, every
+  element of `W^{k,1}(V)` has a continuous representative, unique by
+  `TauCeti.SobolevSection.existsUnique_continuous_ae_eq_coord`; it is the value of
+  `TauCeti.SobolevSection.toSection`.
+* `TauCeti.SobolevSection.contDiffOn_coord_toSection_of_finrank_le`: for `k ≥ n`, the chart
+  expressions of the continuous representative `TauCeti.SobolevSection.toSection` of an element of
+  `W^{k+j,1}(V)` are `Cʲ`.
 
 ## References
 
@@ -146,18 +149,6 @@ theorem exists_continuous_contDiffOn_coord_ae_eq_of_finrank_le (hk : finrank ℝ
   exists_continuous_contDiffOn_coord_ae_eq_of_forall_zeroAtInfty ENNReal.one_ne_top
     (fun w ↦ ⟨Wkp.toZeroAtInftyOne hk w, Wkp.value_ae_eq_toZeroAtInftyOne hk w⟩) j w
 
-/-- **The critical Sobolev embedding for Sobolev sections.** Let `M` have dimension `n ≤ k`. Every
-element `w` of `W^{k,1}(V)` has exactly one continuous representative: there is a unique continuous
-section `s` of `V` whose chart expression `A.coord i s` agrees, for every chart `i`, almost
-everywhere on `A.image i` with the chart-`i` data of `w`. -/
-theorem existsUnique_continuous_ae_eq_coord_of_finrank_le (hk : finrank ℝ E ≤ k)
-    (w : SobolevSection A volume 1 k) :
-    ∃! s : ∀ x, V x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) ∧
-      ∀ i, A.sectionChartData.chartValueL volume 1 k i w
-        =ᵐ[volume.restrict (A.image i)] A.coord i s :=
-  existsUnique_continuous_ae_eq_coord_of_forall_zeroAtInfty ENNReal.one_ne_top
-    (fun w ↦ ⟨Wkp.toZeroAtInftyOne hk w, Wkp.value_ae_eq_toZeroAtInftyOne hk w⟩) w
-
 /-- **Continuous representatives at the critical exponent.** If `M` has dimension `n ≤ k`, every
 element of `W^{k,1}(V)` has a continuous representative, so that
 `TauCeti.SobolevSection.toSection` is the continuous linear map of continuous representatives
@@ -165,7 +156,8 @@ element of `W^{k,1}(V)` has a continuous representative, so that
 theorem HasContinuousRepresentatives.of_finrank_le (hk : finrank ℝ E ≤ k) :
     HasContinuousRepresentatives A volume 1 k :=
   hasContinuousRepresentatives_iff.2 fun w ↦
-    (existsUnique_continuous_ae_eq_coord_of_finrank_le hk w).exists
+    (existsUnique_continuous_ae_eq_coord_of_forall_zeroAtInfty ENNReal.one_ne_top
+      (fun w ↦ ⟨Wkp.toZeroAtInftyOne hk w, Wkp.value_ae_eq_toZeroAtInftyOne hk w⟩) w).exists
 
 /-- **The chart expressions of the critical continuous representative.** If `M` has dimension
 `n ≤ k`, the chart expressions of the continuous representative of an element of `W^{k+j,1}(V)`

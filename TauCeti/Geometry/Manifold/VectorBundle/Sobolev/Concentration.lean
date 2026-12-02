@@ -20,7 +20,7 @@ Let `M` be a manifold without boundary modelled on a real inner product space `E
 `n ≥ 1`, let `V → M` be a real vector bundle with nonzero finite-dimensional model fibre `F`, and
 let `A` be a finite bundle atlas, so that `M` is compact. In the critical case `k = n`, `p = 1` of
 the Sobolev embedding, every element of `W^{n,1}(V)` has a continuous representative
-(`TauCeti.SobolevSection.existsUnique_continuous_ae_eq_coord_of_finrank_le`), while for `k > n`
+(`TauCeti.SobolevSection.HasContinuousRepresentatives.of_finrank_le`), while for `k > n`
 the embedding of `W^{k,1}(V)` into continuous sections is compact by the Rellich–Kondrachov
 theorem (Adams–Fournier, Theorem 6.3). This file shows that
 compactness fails in the critical case: the unit ball of `W^{n,1}(V)` is not relatively compact for

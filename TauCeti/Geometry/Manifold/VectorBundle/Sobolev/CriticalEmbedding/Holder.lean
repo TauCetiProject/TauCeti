@@ -47,9 +47,9 @@ norm, since the oscillation is at most twice the supremum norm.
   compact for a nonempty manifold of positive dimension and a nonzero fibre, assuming extension by
   zero from one chart at order `n + l`
   (`TauCeti.SobolevSection.not_isCompactOperator_toHolderSectionL_of_hasExtensionByZero`), which
-  holds over surfaces
-  (`TauCeti.SobolevSection.not_isCompactOperator_toHolderSectionL_of_finrank_eq_two`). The
-  concentrating bumps of `TauCeti.SobolevSection.exists_seq_norm_le_and_le_norm_iteratedFDeriv_sub`
+  holds over surfaces (`TauCeti.SobolevSection.not_isCompactOperator_toHolderSectionL`). The
+  concentrating bumps of
+  `TauCeti.SobolevSection.exists_seq_norm_le_and_le_norm_iteratedFDeriv_sub_of_hasExtensionByZero`
   form a bounded sequence in `W^{n+l,1}(V)` whose chart readings have pairwise uniformly separated
   `l`-th derivatives, and the `C^{l,0}` norm in the charts of `A` controls these derivatives; the
   norms of two atlases are equivalent (`TauCeti.HolderSection.atlasEquiv`).
@@ -61,8 +61,8 @@ norm, since the oscillation is at most twice the supremum norm.
 * `TauCeti.SobolevSection.isCompactOperator_toHolderSectionL_of_finrank_add_lt`: the operator
   `W^{k,1}(V) → C^{l,0}(V)` is compact for `n + l < k`.
 * `TauCeti.SobolevSection.not_isCompactOperator_toHolderSectionL_of_hasExtensionByZero` and
-  `TauCeti.SobolevSection.not_isCompactOperator_toHolderSectionL_of_finrank_eq_two`: the critical
-  operator `W^{n+l,1}(V) → C^{l,0}(V)` is not compact.
+  `TauCeti.SobolevSection.not_isCompactOperator_toHolderSectionL`: the critical
+  operator `W^{n+l,1}(V) → C^{l,0}(V)` is not compact, under extension by zero and over surfaces.
 
 ## References
 
@@ -191,7 +191,7 @@ namespace SobolevSection
 /-- **The critical Sobolev embedding into `Cˡ` sections over a surface is not compact.** Over a
 nonempty compact smooth surface and for a nonzero model fibre, the operator
 `W^{2+l,1}(V) → C^{l,0}(V)` taking continuous representatives is not compact. -/
-theorem not_isCompactOperator_toHolderSectionL_of_finrank_eq_two
+theorem not_isCompactOperator_toHolderSectionL
     (h : HasContinuousRepresentatives A volume 1 (finrank ℝ ℂ + l))
     (hs : ∀ w : SobolevSection A volume 1 (finrank ℝ ℂ + l),
       B.MemHolderSection l 0 (toSection w)) :
@@ -216,7 +216,7 @@ example [T2Space M] : (∃ T : SobolevSection A volume 1 2 →L[ℝ] HolderSecti
     toHolderSectionL B (hcr 3 (by norm_num)) (hmem 3 (by norm_num)),
     isCompactOperator_toHolderSectionL_of_finrank_add_lt B (by rw [h2]; norm_num) _ _,
     toSection_toHolderSectionL B _ _⟩
-  have := not_isCompactOperator_toHolderSectionL_of_finrank_eq_two (A := A) (l := 0) B
+  have := not_isCompactOperator_toHolderSectionL (A := A) (l := 0) B
   rw [h2] at this
   exact this _ _
 

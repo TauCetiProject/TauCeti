@@ -276,8 +276,8 @@ theorem memHolderSection_of_forall_contDiffOn [ProperSpace E] (hn : (k : WithTop
   -- `C^{k,0}`.
   let U : Opens E := ⟨Metric.ball (A.chart i x) (r / 2), Metric.isOpen_ball⟩
   exact ⟨i, hi, U, Metric.mem_ball_self (half_pos hr),
-    CkHolderSpaceOn.exists_apply_eq_of_contDiffOn_of_isCompact_zero (A.image i).isOpen (h i)
-      (isCompact_closedBall _ _) ((Metric.closedBall_subset_ball (half_lt_self hr)).trans hri)
+    CkHolderSpaceOn.exists_exponent_zero_apply_eq_of_contDiffOn_of_isCompact (A.image i).isOpen
+      (h i) (isCompact_closedBall _ _) ((Metric.closedBall_subset_ball (half_lt_self hr)).trans hri)
       Metric.ball_subset_closedBall⟩
 
 variable (B) in

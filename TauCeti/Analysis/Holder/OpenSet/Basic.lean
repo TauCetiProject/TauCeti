@@ -65,8 +65,9 @@ domain `Ω`, shared with `TauCeti.CkHolderSpace`.
 * `TauCeti.CkHolderSpaceOn.instCompleteSpace`: completeness when the codomain is complete.
 * `TauCeti.CkHolderSpaceOn.exists_apply_eq_of_contDiffOn_of_isCompact`: for `α ≤ 1`, a function
   that is `C^{k+1}` on a neighbourhood of a compact set containing `Ω` defines an element of
-  `C^{k,α}(Ω)`, and `TauCeti.CkHolderSpaceOn.exists_apply_eq_of_contDiffOn_of_isCompact_zero`: a
-  function that is only `Cᵏ` there defines an element of `C^{k,0}(Ω)`.
+  `C^{k,α}(Ω)`, and
+  `TauCeti.CkHolderSpaceOn.exists_exponent_zero_apply_eq_of_contDiffOn_of_isCompact`: a function
+  that is only `Cᵏ` there defines an element of `C^{k,0}(Ω)`.
   `TauCeti.CkHolderSpaceOn.exists_apply_eq_of_differentiableOn_of_holderOnWith`:
   for `α > 0` and bounded `Ω`, a bounded function that is differentiable on `Ω` with an `α`-Hölder
   derivative on `Ω` defines an element of `C^{1,α}(Ω)`.
@@ -1115,7 +1116,7 @@ theorem exists_apply_eq_of_contDiffOn_of_isCompact {g : E → F} {U K : Set E} (
 `U` containing a compact set `K` defines an element of `C^{k,0}(Ω)` for every open `Ω ⊆ K`: its
 derivatives through order `k` are bounded on `K`, and a bound `C` on the `k`-th derivative bounds
 its oscillation, its Hölder seminorm of exponent `0`, by `2 C`. -/
-theorem exists_apply_eq_of_contDiffOn_of_isCompact_zero {g : E → F} {U K : Set E}
+theorem exists_exponent_zero_apply_eq_of_contDiffOn_of_isCompact {g : E → F} {U K : Set E}
     (hU : IsOpen U) (hg : ContDiffOn ℝ k g U) (hK : IsCompact K) (hKU : K ⊆ U)
     (hΩK : (Ω : Set E) ⊆ K) : ∃ f : CkHolderSpaceOn k 0 Ω F, ∀ x : Ω, f x = g x := by
   have hbdd := forall_exists_norm_iteratedFDeriv_le_of_contDiffOn_of_isCompact hU hg hK hKU hΩK
