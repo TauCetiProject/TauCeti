@@ -72,8 +72,6 @@ theorem HasWeakDivergenceOn.integral_inner_apply_add_integral_inner_apply
       -∫ x, g x * ⟪v x, w x⟫_ℝ ∂μ := by
   -- Hölder exponents: `1/4 + 1/2 = 1/r`, so that `r = 4/3` is conjugate to `4`.
   let r : ℝ≥0∞ := (4⁻¹ + 2⁻¹)⁻¹
-  have : ENNReal.HolderTriple 4 2 r := ENNReal.HolderTriple.of 4 2
-  have : r.HolderConjugate 4 := ENNReal.holderConjugate_inv_four_add_inv_two
   have h24 : (2 : ℝ≥0∞)⁻¹ + 4⁻¹ ≤ 1 := by
     rw [← ENNReal.inv_two_add_inv_two]
     gcongr

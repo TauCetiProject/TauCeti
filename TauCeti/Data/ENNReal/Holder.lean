@@ -29,6 +29,8 @@ Leibniz expansion of order `k` form a Hölder triple with `p`.
 * `ENNReal.HolderTriple.exists_le_of_inv_add_inv_le`: for `1/p + 1/q ≤ 1/r`, a triple
   `(p, q', r)` with `q' ≤ q`.
 * `ENNReal.HolderTriple.instFourFourTwo`: the triple `(4, 4, 2)`, as an instance.
+* `ENNReal.HolderTriple.instFourTwoInvFourAddInvTwo`: the triple `(4, 2, s)` for
+  `1/s = 1/4 + 1/2`, as an instance.
 * `ENNReal.HolderTriple.ne_top_of_self`: in a triple `(p, p, r)` with `r < ∞`, also `p < ∞`.
 * `ENNReal.HolderTriple.natCast_mul_inv_div`: for `i ≤ k`, the triple
   `((i / (k p))⁻¹, ((k - i) / (k p))⁻¹, p)`.
@@ -46,8 +48,8 @@ Leibniz expansion of order `k` form a Hölder triple with `p`.
   for `p > 1` it is finite, for `p ≥ 1` it satisfies `1/p' = 1 - 1/p`, and it decreases as `p`
   increases.
 * `ENNReal.two_le_conjExponent`: the conjugate exponent of `p ≤ 2` is at least `2`.
-* `ENNReal.holderConjugate_inv_four_add_inv_two`: the exponent `s` with `1/s = 1/4 + 1/2` is
-  conjugate to `4`.
+* `ENNReal.holderConjugate_inv_four_add_inv_two`, `ENNReal.fact_one_le_inv_four_add_inv_two`: the
+  exponent `s` with `1/s = 1/4 + 1/2` is conjugate to `4` and at least `1`, as instances.
 * `ENNReal.HolderConjugate.lt_two`: the conjugate of an exponent `p > 2` is less than `2`.
 * `ENNReal.HolderConjugate.le_two`: the conjugate of an exponent `p ≥ 2` is at most `2`.
 * `ENNReal.HolderConjugate.two_lt`: the conjugate of an exponent `p < 2` is greater than `2`.
@@ -108,6 +110,9 @@ theorem exists_le_of_inv_add_inv_le {p q r : ℝ≥0∞} (hpqr : p⁻¹ + q⁻¹
 /-- The product of two `L⁴` functions lies in `L²`: `1/4 + 1/4 = 1/2`. -/
 instance instFourFourTwo : HolderTriple 4 4 2 :=
   ⟨by rw [inv_four_add_inv_four]⟩
+
+/-- The product of an `L⁴` function and an `L²` function lies in `L^s` for `1/s = 1/4 + 1/2`. -/
+instance instFourTwoInvFourAddInvTwo : HolderTriple 4 2 (4⁻¹ + 2⁻¹)⁻¹ := .of 4 2
 
 /-- If `1/p + 1/p = 1/r` and `r` is finite, then `p` is finite. For a triple `(p, q, r)` with
 `q ≠ p` this fails: `(∞, r, r)` is a Hölder triple. -/
@@ -191,8 +196,13 @@ theorem inv_add_inv_lt_one_of_two_lt (hp : 2 < p) : p⁻¹ + p⁻¹ < 1 := by
 
 /-- The exponent `s` with `1/s = 1/4 + 1/2` is conjugate to `4`. It is the exponent of a product of
 an `L⁴` function and an `L²` function. -/
-theorem holderConjugate_inv_four_add_inv_two : HolderConjugate (4⁻¹ + 2⁻¹)⁻¹ 4 :=
+instance holderConjugate_inv_four_add_inv_two : HolderConjugate (4⁻¹ + 2⁻¹)⁻¹ 4 :=
   ⟨by rw [inv_inv, inv_one, add_right_comm, inv_four_add_inv_four, inv_two_add_inv_two]⟩
+
+/-- The exponent `s` with `1/s = 1/4 + 1/2` is at least `1`, recorded as a `Fact` for use with `Lp`
+spaces. -/
+instance fact_one_le_inv_four_add_inv_two : Fact (1 ≤ (4⁻¹ + 2⁻¹ : ℝ≥0∞)⁻¹) :=
+  ⟨HolderConjugate.one_le _ 4⟩
 
 end ENNReal
 

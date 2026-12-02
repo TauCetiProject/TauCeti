@@ -97,17 +97,6 @@ private theorem weakFDerivVolumeL_apply_apply (v : WeakDerivStep volume ⊤ 2
     LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
     coeFn_castLpₗᵢ, WeakDerivStep.weakFDerivL_apply]
 
-/-! The product of an `L⁴` function and an `L²` function lies in `L^s` for `1/s = 1/4 + 1/2`. The
-following instances record the Hölder relations of this exponent, which the convective form and its
-defining formula share. -/
-
-private instance : ENNReal.HolderTriple 4 2 (4⁻¹ + 2⁻¹)⁻¹ := .of 4 2
-
-private instance : ENNReal.HolderConjugate (4⁻¹ + 2⁻¹)⁻¹ 4 :=
-  ENNReal.holderConjugate_inv_four_add_inv_two
-
-private instance : Fact (1 ≤ (4⁻¹ + 2⁻¹ : ℝ≥0∞)⁻¹) := ⟨ENNReal.HolderConjugate.one_le _ 4⟩
-
 variable (F) in
 /-- **The convective form** `b(u, v, w) = ∫ ⟪(u · ∇) v, w⟫ = ∫ ⟪∇v(x) (u(x)), w(x)⟫` on
 `H¹(E, E) × H¹(E, F) × H¹(E, F)`, as a continuous trilinear form, in dimension `d ∈ {2, 3, 4}`. -/
