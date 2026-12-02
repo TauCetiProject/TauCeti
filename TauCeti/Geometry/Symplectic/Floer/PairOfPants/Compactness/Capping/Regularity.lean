@@ -60,8 +60,9 @@ on the whole capped plane
 (`integrableOn_and_setIntegral_floerEnergyDensity_capping_le`, in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.Global`).
 
-The bubbles at the points of `Z`, the Floer cylinders breaking off along the two ends and the
-long-neck end `L → ∞` are not treated here.
+The bubbles at the points of `Z` are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.Bubble`; the Floer cylinders
+breaking off along the two ends and the long-neck end `L → ∞` are not treated here.
 
 ## Main results
 
@@ -102,7 +103,7 @@ omit [I.Boundaryless] [CompactSpace M] in
 /-- Each component `(L, z) ↦ K_L(z)(w)` of the capping family is `C³` jointly in the neck length
 `L > 4`, the point `z` of the capped plane `S₀ = ℂ ∖ {0}` and the target point, so its Hamiltonian
 vector field is `C²` in every chart of `M`. -/
-private theorem contDiffOn_hamiltonianVectorFieldInChartAt_capping (hω : ω.IsNondegenerate)
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_capping (hω : ω.IsNondegenerate)
     (hHb : ∀ r, Periodic (Hb r) 1)
     (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (Hb r))) (w : ℂ) (α : M) :
     ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
