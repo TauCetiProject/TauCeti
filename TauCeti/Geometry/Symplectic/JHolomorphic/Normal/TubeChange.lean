@@ -46,12 +46,16 @@ zero set of a Seiberg–Witten section, is asymptotically the same in both tubes
 
 * `TauCeti.normalDilationMap_normalDilationMap`, `TauCeti.normalDilationMap_comp`: the dilations
   form an action of the multiplicative monoid, and conjugation respects composition for `a ≠ 0`.
+* `TauCeti.eventually_exists_isOpen_contDiffOn_normalDilationMap`: if `g` is `Cⁿ` on an open set
+  `Ω`, then for every compact set `K` over the zero section in `Ω`, once `a` is small the
+  dilations are `Cⁿ` on an open set containing `K`.
 * `TauCeti.tendstoUniformlyOn_iteratedFDeriv_normalDilationMap_of_isOpen`: if `g` is `C^(i+1)`
   on an open set `Ω` and maps the zero section into itself, the `i`-th derivatives of the
   dilations converge to those of `g_N`, uniformly on compact sets over the zero section in `Ω`.
 * `TauCeti.tendstoUniformlyOn_iteratedFDeriv_normalDilationMap_of_isOpen_of_firstJet_eq_id`: for
   a first-jet identical change of tube they converge to the identity in `Cⁱ`; with `i = 1`, this is
-  rescaled `C¹` convergence to the identity.
+  rescaled `C¹` convergence to the identity. The uniform convergence of the dilations themselves
+  is `TauCeti.tendstoUniformlyOn_normalDilationMap_of_isOpen_of_firstJet_eq_id`.
 * `IsCompact.exists_pos_forall_norm_sub_le_mul_norm_sq`: a change of tube that is `C²` and first-jet
   identical over a compact set of base points satisfies `‖g(z, ξ) - (z, ξ)‖ ≤ C ‖ξ‖²` there.
 * `IsCompact.exists_pos_forall_abs_norm_snd_sub_norm_le_mul`,
@@ -143,6 +147,26 @@ theorem normalLinearizationMap_eq_self {g : E × N → E × N} {p : E × N}
     (h₀ : g (p.1, 0) = (p.1, 0)) (h₁ : ∀ ξ, fderiv ℝ g (p.1, 0) (0, ξ) = (0, ξ)) :
     normalLinearizationMap g p = p := by
   simp [h₀, h₁]
+
+/-- **The normal dilations are smooth near a compact set.** If `g` is `Cⁿ` on an open set `Ω`
+containing `(z, 0)` for every `(z, W)` in a compact set `K`, then for small `a` the normal dilation
+`δ_a⁻¹ ∘ g ∘ δ_a` is `Cⁿ` on an open set containing `K`. -/
+theorem eventually_exists_isOpen_contDiffOn_normalDilationMap {g : E × N → E × N}
+    {Ω K : Set (E × N)} {n : WithTop ℕ∞} (hΩ : IsOpen Ω) (hg : ContDiffOn ℝ n g Ω)
+    (hK : IsCompact K) (hKΩ : ∀ p ∈ K, (p.1, 0) ∈ Ω) :
+    ∀ᶠ a in 𝓝 (0 : ℝ), ∃ U, IsOpen U ∧ K ⊆ U ∧ ContDiffOn ℝ n (normalDilationMap g a) U := by
+  have hc : Continuous fun q : ℝ × (E × N) ↦ (q.2.1, q.1 • q.2.2) := by fun_prop
+  -- For small `a` the dilated points `(z, a W)` of `K` stay in `Ω`.
+  have hev := hK.eventually_forall_of_forall_eventually (x₀ := (0 : ℝ))
+    (P := fun a p ↦ (p.1, a • p.2) ∈ Ω) fun p hp ↦
+      hc.continuousAt.preimage_mem_nhds (hΩ.mem_nhds (by simpa using hKΩ p hp))
+  filter_upwards [hev] with a ha
+  have hlin : ContDiff ℝ n fun p : E × N ↦ (p.1, a • p.2) := by fun_prop
+  have hcomp : ContDiffOn ℝ n (fun p : E × N ↦ g (p.1, a • p.2))
+      ((fun p : E × N ↦ (p.1, a • p.2)) ⁻¹' Ω) :=
+    hg.comp hlin.contDiffOn fun _ hp ↦ hp
+  exact ⟨_, hΩ.preimage (by fun_prop), ha, (hcomp.fst.prodMk (hcomp.snd.const_smul a⁻¹)).congr
+    fun p _ ↦ normalDilationMap_apply g a p⟩
 
 /-! ### Convergence of the normal dilations -/
 
@@ -248,6 +272,19 @@ theorem tendstoUniformlyOn_iteratedFDeriv_normalDilationMap_of_isOpen_of_firstJe
   filter_upwards [(by fun_prop : Continuous fun q : E × N ↦ (q.1, (0 : N))).continuousAt
     |>.preimage_mem_nhds (hΩ.mem_nhds (hKΩ p hp))] with q hq
   exact normalLinearizationMap_eq_self (hg₀ q.1 hq) (hg₁ q.1 hq)
+
+/-- **First-jet identical tubes: the normal dilations converge to the identity.** Let `g` be `C¹`
+on an open set `Ω`, with `g(z, 0) = (z, 0)` and `dg(z, 0) (0, ξ) = (0, ξ)` where `(z, 0)` lies in
+`Ω`. Then `δ_a⁻¹ ∘ g ∘ δ_a → id` uniformly on every compact set `K` with `(z, 0) ∈ Ω` for
+`(z, W) ∈ K`, as `a → 0`, `a ≠ 0`. -/
+theorem tendstoUniformlyOn_normalDilationMap_of_isOpen_of_firstJet_eq_id {Ω K : Set (E × N)}
+    (hΩ : IsOpen Ω) (hg : ContDiffOn ℝ 1 g Ω) (hg₀ : ∀ z, (z, 0) ∈ Ω → g (z, 0) = (z, 0))
+    (hg₁ : ∀ z, (z, 0) ∈ Ω → ∀ ξ, fderiv ℝ g (z, 0) (0, ξ) = (0, ξ)) (hK : IsCompact K)
+    (hKΩ : ∀ p ∈ K, (p.1, 0) ∈ Ω) :
+    TendstoUniformlyOn (normalDilationMap g) id (𝓝[≠] 0) K :=
+  (tendstoUniformlyOn_normalDilationMap_of_isOpen hΩ hg (fun z hz ↦ by simp [hg₀ z hz]) hK
+    hKΩ).congr_right fun p hp ↦
+      normalLinearizationMap_eq_self (hg₀ p.1 (hKΩ p hp)) (hg₁ p.1 (hKΩ p hp))
 
 end TauCeti
 
