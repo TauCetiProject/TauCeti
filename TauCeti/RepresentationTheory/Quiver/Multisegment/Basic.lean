@@ -184,6 +184,14 @@ theorem add_mem_shift_iff (s : IntInterval) (a c : ℤ) : a + c ∈ s.shift c �
 theorem mem_shift_iff (s : IntInterval) (a c : ℤ) : a ∈ s.shift c ↔ a - c ∈ s := by
   simpa using add_mem_shift_iff s (a - c) c
 
+/-- An interval contains `a` or `a + 1` if and only if it starts at most at `a + 1` and ends at
+least at `a`. -/
+theorem mem_or_add_one_mem_iff (s : IntInterval) (a : ℤ) :
+    a ∈ s ∨ a + 1 ∈ s ↔ s.fst ≤ a + 1 ∧ a ≤ s.snd := by
+  have := s.fst_le_snd
+  simp only [NonemptyInterval.mem_def]
+  omega
+
 /-- Translation preserves and reflects interval inclusion. -/
 @[simp]
 theorem shift_le_shift_iff {s t : IntInterval} {c : ℤ} : s.shift c ≤ t.shift c ↔ s ≤ t := by
