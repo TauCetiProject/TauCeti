@@ -28,9 +28,16 @@ of an eigenvector under `A` and `A⁻¹` has constant norm.
 These are partial linear instances of the criterion that a fixed point `p` of a diffeomorphism `f`
 is hyperbolic exactly when `Df_p` has no eigenvalue of modulus `1`: the first produces a
 hyperbolic set from an invariant splitting with exponential bounds, the second rules out
-hyperbolicity for a real eigenvalue `±1`. Non-real eigenvalues of modulus `1` and the spectral form
-of the criterion are not covered here. The diagonal maps `diag(2, 1/2)` and `diag(2, 1)` of `ℝ²`
-are worked out in `TauCeti/Examples/Dynamics/HyperbolicSet/Linear.lean`.
+hyperbolicity for a real eigenvalue `±1`. More generally, a vector `v ≠ 0` with bounded
+two-sided orbit rules out hyperbolicity
+(`ContinuousLinearEquiv.not_isHyperbolicSet_toContDiffDiffeomorph_of_forall_norm_iterate_le`), so
+a linear isometry of a nonzero space has no nonempty hyperbolic set
+(`ContinuousLinearEquiv.not_isHyperbolicSet_toContDiffDiffeomorph_of_norm_map`); this covers the
+non-real eigenvalues of modulus `1` of isometries, such as those of rotations. Non-real
+eigenvalues of modulus `1` of other maps and the spectral form of the criterion are not covered
+here. The diagonal maps `diag(2, 1/2)` and `diag(2, 1)` of `ℝ²` are worked out in
+`TauCeti/Examples/Dynamics/HyperbolicSet/Linear.lean`, the rotations of the plane in
+`TauCeti/Examples/Dynamics/HyperbolicSet/Rotation.lean`.
 
 ## References
 
@@ -92,14 +99,28 @@ theorem isHyperbolicSet_singleton_zero_toContDiffDiffeomorph (A : F ≃L[ℝ] F)
           norm_tangentSpace_vectorSpace, NormedSpace.fromTangentSpace_apply]
         exact hu n v hv }
 
+/-- **A bounded two-sided orbit prevents hyperbolicity.** If some `v ≠ 0` has
+`‖Aⁿ v‖ ≤ B` and `‖A⁻ⁿ v‖ ≤ B` for every `n`, then no nonempty set is a hyperbolic set of `A`: at
+every point the derivative orbit of `v` is bounded in both directions. -/
+theorem not_isHyperbolicSet_toContDiffDiffeomorph_of_forall_norm_iterate_le (A : F ≃L[ℝ] F)
+    {Λ : Set F} (hΛ : Λ.Nonempty) {v : F} (hv : v ≠ 0) {B : ℝ}
+    (hfwd : ∀ n : ℕ, ‖(⇑A)^[n] v‖ ≤ B) (hbwd : ∀ n : ℕ, ‖(⇑A.symm)^[n] v‖ ≤ B) :
+    ¬ IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) Λ := by
+  intro h
+  obtain ⟨x, hx⟩ := hΛ
+  refine hv (h.eq_zero_of_forall_norm_mfderiv_iterate_le hx (v := v) (B := B)
+    (fun n ↦ ?_) (fun n ↦ ?_))
+  · rw [coe_toContDiffDiffeomorph, norm_mfderiv_iterate_apply A n x v]
+    exact hfwd n
+  · rw [coe_toContDiffDiffeomorph_symm, norm_mfderiv_iterate_apply A.symm n x v]
+    exact hbwd n
+
 /-- **A real eigenvalue `±1` prevents hyperbolicity.** If `A v = c v` for some `v ≠ 0` and
 `|c| = 1`, then no nonempty set is a hyperbolic set of `A`: at every point the derivative orbit of
 `v` under `A` and `A⁻¹` has constant norm. -/
 theorem not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_smul (A : F ≃L[ℝ] F)
     {Λ : Set F} (hΛ : Λ.Nonempty) {v : F} (hv : v ≠ 0) {c : ℝ} (hc : |c| = 1) (hAv : A v = c • v) :
     ¬ IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) Λ := by
-  intro h
-  obtain ⟨x, hx⟩ := hΛ
   have hc0 : c ≠ 0 := by rintro rfl; simp at hc
   have hA : Module.End.HasEigenvector (A : F →ₗ[ℝ] F) c v :=
     Module.End.hasEigenvector_iff.2 ⟨Module.End.mem_eigenspace_iff.2 hAv, hv⟩
@@ -110,11 +131,27 @@ theorem not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_smul (A : F ≃L[�
     simpa [FunLike.coe_pow_eq_iterate] using hA.pow_apply n
   have hbwd (n : ℕ) : (⇑A.symm)^[n] v = c⁻¹ ^ n • v := by
     simpa [FunLike.coe_pow_eq_iterate] using hA'.pow_apply n
-  refine hv (h.eq_zero_of_forall_norm_mfderiv_iterate_le hx (v := v) (B := ‖v‖)
-    (fun n ↦ ?_) (fun n ↦ ?_))
-  · rw [coe_toContDiffDiffeomorph, norm_mfderiv_iterate_apply A n x v, hfwd]
+  refine A.not_isHyperbolicSet_toContDiffDiffeomorph_of_forall_norm_iterate_le hΛ hv (B := ‖v‖)
+    (fun n ↦ ?_) (fun n ↦ ?_)
+  · rw [hfwd]
     simp [norm_smul, hc]
-  · rw [coe_toContDiffDiffeomorph_symm, norm_mfderiv_iterate_apply A.symm n x v, hbwd]
+  · rw [hbwd]
     simp [norm_smul, hc]
+
+/-- **Linear isometries have no hyperbolic sets.** If `A` preserves norms and `F ≠ 0`, then no
+nonempty set is a hyperbolic set of `A`: every orbit of `A` and of `A⁻¹` has constant norm. This
+covers the eigenvalues of modulus `1` that are not real, such as those of a rotation of the
+plane. -/
+theorem not_isHyperbolicSet_toContDiffDiffeomorph_of_norm_map [Nontrivial F] (A : F ≃L[ℝ] F)
+    (hA : ∀ v, ‖A v‖ = ‖v‖) {Λ : Set F} (hΛ : Λ.Nonempty) :
+    ¬ IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) Λ := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : F)
+  have hA' (w : F) : ‖A.symm w‖ = ‖w‖ := by rw [← hA, apply_symm_apply]
+  have hiter {g : F → F} (hg : ∀ w, ‖g w‖ = ‖w‖) (n : ℕ) : ‖g^[n] v‖ = ‖v‖ := by
+    induction n with
+    | zero => rfl
+    | succ n ih => rw [iterate_succ_apply', hg, ih]
+  exact A.not_isHyperbolicSet_toContDiffDiffeomorph_of_forall_norm_iterate_le hΛ hv
+    (fun n ↦ (hiter hA n).le) (fun n ↦ (hiter hA' n).le)
 
 end ContinuousLinearEquiv
