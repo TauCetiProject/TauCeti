@@ -71,6 +71,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `apply_flow_le_of_chain`: the orbit of the end of a broken half-trajectory stays below its chain.
 * `value_fst_le_of_mem_morseBrokenUnstableRecords`: the end of a broken half-trajectory lies below
   its start.
+* `value_snd_apply_eq_max_of_mem_morseBrokenUnstableRecords`: its recorded points lie on the
+  levels `max (f y) (c i)`.
 * `tendsto_upperLevelPoint_of_tendsto_broken`: broken convergence gives convergence of the records.
 * `IsMorseSmale.closure_morseUnstableRecords`: the compactified unstable manifold is the space of
   broken half-trajectories.
@@ -273,6 +275,14 @@ half-trajectory leaving `p`, on any levels, then `f y ≤ f p`. -/
 theorem value_fst_le_of_mem_morseBrokenUnstableRecords {p : M} {c : ι → ℝ} {yw : M × (ι → M)}
     (hyw : yw ∈ hX.morseBrokenUnstableRecords p c) : f yw.1 ≤ f p := by
   simpa only [Flow.map_zero_apply] using hX.apply_flow_le_of_mem_morseBrokenUnstableRecords hyw 0
+
+/-- The recorded points of a broken half-trajectory ending at `y` lie on the levels
+`max (f y) (c i)`. -/
+theorem value_snd_apply_eq_max_of_mem_morseBrokenUnstableRecords {p : M} {c : ι → ℝ}
+    {yw : M × (ι → M)} (hyw : yw ∈ hX.morseBrokenUnstableRecords p c) (i : ι) :
+    f (yw.2 i) = max (f yw.1) (c i) := by
+  obtain ⟨_, _, _, -, -, -, -, -, hrec⟩ := hX.mem_morseBrokenUnstableRecords.1 hyw
+  exact (hrec i).1
 
 /-- **Broken convergence gives convergence of the records.** Let `(y, w)` record a broken
 half-trajectory from `p`, with chain `x` and components `z j`, on levels `c i < f p` containing no
