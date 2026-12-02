@@ -397,8 +397,8 @@ open scoped Classical in private theorem exists_nat_lp_inner_ampliation_eq {ι :
   obtain ⟨e, he⟩ := Countable.exists_injective_nat S
   let ξf : ℕ → E := Function.extend e (fun p : S ↦ ξ p.val.1 p.val.2) 0
   let ηf : ℕ → F := Function.extend e (fun p : S ↦ η p.val.1 p.val.2) 0
-  let ξ' : ℓ²(ℕ, E) := ⟨ξf, ((lp.memℓp_prod ξ).comp_injective Subtype.val_injective).extend_zero he⟩
-  let η' : ℓ²(ℕ, F) := ⟨ηf, ((lp.memℓp_prod η).comp_injective Subtype.val_injective).extend_zero he⟩
+  let ξ' : ℓ²(ℕ, E) := ⟨ξf, ((lp.memℓp_prod ξ).comp_injective Subtype.val_injective).extend_zero⟩
+  let η' : ℓ²(ℕ, F) := ⟨ηf, ((lp.memℓp_prod η).comp_injective Subtype.val_injective).extend_zero⟩
   refine ⟨ξ', η', fun T ↦ ?_⟩
   have hsupp : Function.support (fun p : ℕ × ι ↦ ⟪η p.1 p.2, T (ξ p.1 p.2)⟫_𝕜) ⊆ S :=
     fun p hp ↦ Set.mem_iUnion.2 ⟨p.1, ⟨p.2, fun h0 ↦ hp (by simp [h0]), rfl⟩⟩
