@@ -52,8 +52,8 @@ The passage divides the whole native identity by `δ = [±Γ : Γ]`, which is `1
 
 ## Main results
 
-* `TauCeti.ModularForm.weightedOrderOfVanishingOnSubgroupOrbit_eq_relIndex_mul_div`: the native
-  interior weight is `[±Γ : Γ] · ord_P f / e_P`.
+* `TauCeti.ModularForm.weightedOrderOfVanishingOnSubgroupOrbit_eq_relIndex_mul_div` (in
+  `Order/SubgroupOrbits.lean`): the native interior weight is `[±Γ : Γ] · ord_P f / e_P`.
 * `cuspTranslationOrbitWidth_dvd_two_mul_cuspTranslationOrbitWidth_adjoinNegOne` (in
   `TauCeti.ModularForm`): a cusp translation orbit of `Γ` has width dividing twice the width of the
   cusp below it.
@@ -86,30 +86,6 @@ namespace ModularForm
 
 variable {Γ : Subgroup SL(2, ℤ)} {k : ℤ} {F : Type*} [FunLike F ℍ ℂ]
 
-/-! ### Interior weights -/
-
-/-- **The native interior weight is `[±Γ : Γ] / e_P`**: the weight `2 · ord_P f / |Stab_Γ P|` of
-the general-level valence formula is `[±Γ : Γ] · ord_P f / e_P`. -/
-theorem weightedOrderOfVanishingOnSubgroupOrbit_eq_relIndex_mul_div
-    [SlashInvariantFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) k] (f : F)
-    (o : orbitRel.Quotient (Γ : Subgroup (GL (Fin 2) ℝ)) ℍ) :
-    weightedOrderOfVanishingOnSubgroupOrbit f o =
-      Γ.relIndex Γ.adjoinNegOne * (orderOfVanishingOnSubgroupOrbit f o : ℚ) /
-        ModularGroup.ellipticOrderOnSubgroupOrbit o := by
-  have he : (ModularGroup.ellipticOrderOnSubgroupOrbit o : ℚ) ≠ 0 := by
-    exact_mod_cast (ModularGroup.ellipticOrderOnSubgroupOrbit_pos o).ne'
-  have hc : (Nat.card ((Subgroup.center SL(2, ℤ)).subgroupOf Γ) : ℚ) *
-      Γ.relIndex Γ.adjoinNegOne = 2 := by
-    exact_mod_cast Γ.card_center_subgroupOf_mul_relIndex_adjoinNegOne
-  have hc0 : (Nat.card ((Subgroup.center SL(2, ℤ)).subgroupOf Γ) : ℚ) ≠ 0 := by
-    rintro h
-    norm_num [h] at hc
-  rw [weightedOrderOfVanishingOnSubgroupOrbit_def,
-    ModularGroup.cardStabilizerOnOrbit_eq_card_center_mul_ellipticOrderOnSubgroupOrbit,
-    Nat.cast_mul, div_eq_div_iff (mul_ne_zero hc0 he) he]
-  linear_combination -(orderOfVanishingOnSubgroupOrbit f o : ℚ) *
-    (ModularGroup.ellipticOrderOnSubgroupOrbit o : ℚ) * hc
-
 /-! ### Geometric orders at the cusps -/
 
 /-- **The geometric order of `f` at a cusp of `Γ`.** The cusps of `Γ` are indexed by the cusp
@@ -130,6 +106,22 @@ theorem geometricOrderAtCusp_nonneg [SlashInvariantFormClass F (Γ : Subgroup (G
     (f : F) (c : CuspTranslationOrbit (Γ.adjoinNegOne : Subgroup (GL (Fin 2) ℝ))) :
     0 ≤ geometricOrderAtCusp f c :=
   orderAtCusp_nonneg _ _
+
+/-- The zero form has geometric order `0` at every cusp translation orbit of `±Γ`. -/
+@[simp] theorem geometricOrderAtCusp_zero
+    [SlashInvariantFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) k] [Zero F] [IsZeroApply F]
+    (c : CuspTranslationOrbit (Γ.adjoinNegOne : Subgroup (GL (Fin 2) ℝ))) :
+    geometricOrderAtCusp (0 : F) c = 0 := by
+  rw [geometricOrderAtCusp, _root_.SlashInvariantForm.quotientFunc_mk, FunLike.coe_zero,
+    SlashAction.zero_slash, orderAtCusp_def]
+  simp
+
+/-- The geometric order at every cusp translation orbit of `±Γ` is a half-integer `m / 2`. -/
+theorem exists_geometricOrderAtCusp_eq_natCast_div_two
+    [SlashInvariantFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) k] (f : F)
+    (c : CuspTranslationOrbit (Γ.adjoinNegOne : Subgroup (GL (Fin 2) ℝ))) :
+    ∃ m : ℕ, geometricOrderAtCusp f c = (m : ℚ) / 2 :=
+  exists_orderAtCusp_eq_natCast_div_two _ _
 
 /-- **The width of a cusp translation orbit of `Γ` divides twice the width of the cusp translation
 orbit of `±Γ` below it**: if `x⁻¹ T ^ h x = ±γ` with `γ ∈ Γ`, then `x⁻¹ T ^ (2h) x = γ²`. -/

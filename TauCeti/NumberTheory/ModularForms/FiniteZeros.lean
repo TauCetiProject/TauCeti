@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Modular
-public import TauCeti.NumberTheory.ModularForms.Order.AtCusp
+public import TauCeti.NumberTheory.ModularForms.Order.Cusp.Basic
 public import TauCeti.NumberTheory.ModularForms.Order.OfVanishing
 
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Order.AtCusp
+public import TauCeti.NumberTheory.ModularForms.Order.Cusp.Basic
 public import TauCeti.NumberTheory.ModularForms.Order.OrbitReduction
 import TauCeti.NumberTheory.ModularForms.LevelOne.FundamentalDomainBoundary.ValencePV
 

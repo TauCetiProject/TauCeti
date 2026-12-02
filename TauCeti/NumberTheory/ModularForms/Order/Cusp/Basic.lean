@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ENat.BigOperators
+public import TauCeti.NumberTheory.ModularForms.Basic
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
@@ -32,7 +33,9 @@ weight.
 * `TauCeti.qExpansionOrderAtCusp_eq_analyticOrderAt`: the analytic-order dictionary.
 * `TauCeti.qExpansionOrderAtCusp_nat_mul`: linear rescaling in the width.
 * `TauCeti.orderAtCusp`: the `ℚ`-valued cusp order — the doubled-width exponent halved,
-  the conventional half-integral order at irregular cusps.
+  the conventional half-integral order at irregular cusps (with
+  `TauCeti.exists_orderAtCusp_eq_natCast_div_two`).
+* `TauCeti.qExpansionOrderAtCusp_smul`, `TauCeti.orderAtCusp_smul`: scalar invariance.
 * `TauCeti.ModularForm.qExpansionOrderAtCusp_eq_zero_iff`: for a nonzero modular form, order zero
   is a nonzero constant term (the class-level interface lives in `TauCeti.ModularForm`).
 * `TauCeti.qExpansionOrderAtCusp_mul`: additivity on products (with `qExpansionOrderAtCusp_pow` and
@@ -306,6 +309,17 @@ lemma qExpansionOrderAtCusp_pos_iff (hg : AnalyticAt ℂ (cuspFunction h g) 0)
   rw [(qExpansionOrderAtCusp_nonneg h g).lt_iff_ne, ne_comm,
     ← not_not (a := cuspFunction h g 0 = 0)]
   exact not_congr (qExpansionOrderAtCusp_eq_zero_iff hg hg')
+
+/-- Multiplying by a nonzero complex scalar leaves the rational cusp order unchanged. -/
+lemma orderAtCusp_smul (hg : AnalyticAt ℂ (cuspFunction (2 * h) g) 0) {c : ℂ} (hc : c ≠ 0) :
+    orderAtCusp h (c • g) = orderAtCusp h g := by
+  rw [orderAtCusp_def, orderAtCusp_def, qExpansionOrderAtCusp_smul hc hg]
+
+/-- The rational cusp order is always a half-integer `m / 2` for some `m : ℕ`. -/
+lemma exists_orderAtCusp_eq_natCast_div_two (h : ℝ) (f : ℍ → ℂ) :
+    ∃ m : ℕ, orderAtCusp h f = (m : ℚ) / 2 := by
+  rw [orderAtCusp_def, qExpansionOrderAtCusp_def]
+  exact ⟨(qExpansion (2 * h) f).order.toNat, by simp⟩
 
 namespace ModularForm
 

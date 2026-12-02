@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ModularForms.Cusps.TranslationOrbit.Basic
 public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Order
-public import TauCeti.NumberTheory.ModularForms.Norm.Cusps
-import TauCeti.NumberTheory.ModularForms.Cusps.Basic
-import TauCeti.NumberTheory.Modular.ConjugateTranslation
-import TauCeti.NumberTheory.ModularForms.QExpansion.BigO
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
+import TauCeti.NumberTheory.Modular.ConjugateTranslation
+import TauCeti.NumberTheory.ModularForms.ArithmeticSubgroups
+import TauCeti.NumberTheory.ModularForms.Norm.Trace
+import TauCeti.NumberTheory.ModularForms.QExpansion.BigO
 
 /-!
 # Constant terms at the cusps
@@ -162,6 +163,22 @@ theorem constantTermAtCuspTranslationOrbit_eq_qExpansion_coeff_zero (f : F)
     (TauCeti.SlashInvariantForm.isBoundedAtImInfty_quotientFunc f c.out)
   rw [qExpansion_coeff_zero hw hana hper, constantTermAtCuspTranslationOrbit_def]
 
+/-- Each translated coset factor tends to its constant term at infinity. -/
+lemma tendsto_quotientFunc_valueAtInfty (f : F) (q : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ) :
+    Tendsto (quotientFunc (k := k) f q) atImInfty
+      (𝓝 (valueAtInfty (quotientFunc (k := k) f q))) := by
+  have hw : 0 < minimalPeriod (TSL • ·) q := Nat.pos_of_neZero _
+  have hw' : (0 : ℝ) < minimalPeriod (TSL • ·) q := by exact_mod_cast hw
+  have hper := periodic_quotientFunc (k := k) f q
+  have hhol := TauCeti.SlashInvariantForm.mdifferentiable_quotientFunc
+    (𝒢 := 𝒢) (ℋ := 𝒮ℒ) (k := k) f q
+  have hbdd := TauCeti.SlashInvariantForm.isBoundedAtImInfty_quotientFunc
+    (𝒢 := 𝒢) (ℋ := 𝒮ℒ) (k := k) f q
+  have hana := analyticAt_cuspFunction_zero hw' hper hhol hbdd
+  exact TauCeti.UpperHalfPlane.tendsto_valueAtInfty
+    (h := (minimalPeriod (TSL • ·) q : ℝ))
+    (f := quotientFunc (𝒢 := 𝒢) (ℋ := 𝒮ℒ) (k := k) f q) hw' hper hana
+
 end TauCeti.ModularForm
 
 end CuspTranslationOrbits
@@ -169,12 +186,6 @@ end CuspTranslationOrbits
 namespace ModularForm
 
 variable {Γ : Subgroup (GL (Fin 2) ℝ)} {k : ℤ}
-
-private local instance isArithmeticConjMapGL [Γ.IsArithmetic] (γ : SL(2, ℤ)) :
-    (ConjAct.toConjAct (mapGL ℝ γ)⁻¹ • Γ).IsArithmetic := by
-  simpa [← (Rat.castHom ℝ).algebraMap_toAlgebra, map_inv, map_mapGL]
-    using Subgroup.IsArithmetic.conj Γ (mapGL ℚ γ)⁻¹
-
 variable [Γ.HasDetOne] [Γ.IsArithmetic]
 
 /-- The `q`-expansion of `f` at the cusp represented by `γ ∈ SL₂(ℤ)`, as a linear map.
@@ -235,17 +246,8 @@ theorem qExpansionAt_SL2Z (γ : SL(2, ℤ)) (f : ModularForm 𝒮ℒ k) :
 theorem qExpansionAt_neg (γ : SL(2, ℤ)) (f : ModularForm Γ k) :
     qExpansionAt (-γ) f = (-1 : ℂ) ^ k • qExpansionAt γ f := by
   let Γγ := ConjAct.toConjAct (mapGL ℝ γ)⁻¹ • Γ
-  have hneg : mapGL ℝ (-γ) = mapGL ℝ γ * (-1) := by
-    rw [← mapGL_neg_one (R := ℤ), ← map_mul, mul_neg_one]
-  have hΓ : ConjAct.toConjAct (-1 : GL (Fin 2) ℝ)⁻¹ • ConjAct.toConjAct (mapGL ℝ γ)⁻¹ • Γ =
-      Γγ :=
-    Subgroup.conjAct_pointwise_smul_eq_self (Subgroup.mem_normalizer_iff.mpr fun x ↦ by simp)
-  simp only [qExpansionAt_apply, coe_translate, hneg, SlashAction.slash_mul,
-    ModularForm.slash_neg_one]
-  have hΓneg : ConjAct.toConjAct (mapGL ℝ γ * (-1))⁻¹ • Γ = Γγ := by
-    rw [_root_.mul_inv_rev, ConjAct.toConjAct_mul, mul_smul]
-    exact hΓ
-  rw [hΓneg]
+  simp only [qExpansionAt_apply, coe_translate, mapGL_neg, inv_neg, Subgroup.toConjAct_neg_smul]
+  rw [← mul_neg_one (mapGL ℝ γ), SlashAction.slash_mul, ModularForm.slash_neg_one]
   -- The translate wrapper coerces to this slash action. Expose it so the public
   -- `qExpansion_smul` lemma applies without unfolding the cusp-function construction.
   change qExpansion Γγ.strictWidthInfty
