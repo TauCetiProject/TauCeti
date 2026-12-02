@@ -25,11 +25,11 @@ satisfies `m ∣ n / s`, so `X ^ q ^ m - X` divides `X ^ q ^ (n / s) - X`, and c
 
 ## Main definitions
 
-* `TauCeti.Computational.RabinCriterion`: Rabin's conditions on a polynomial over a finite field.
+* `Polynomial.RabinCriterion`: Rabin's conditions on a polynomial over a finite field.
 
 ## Main results
 
-* `TauCeti.Computational.rabin_iff_irreducible`: a monic polynomial over a finite field satisfies
+* `Polynomial.rabin_iff_irreducible`: a monic polynomial over a finite field satisfies
   Rabin's conditions exactly when it is irreducible.
 
 The file ends with computed checks: `X ^ 2 + X + 1` over `ZMod 2` passes, every `X - C a` passes,
@@ -43,9 +43,7 @@ and `X ^ 2 + 1` over `ZMod 5` fails because it divides `X ^ 5 - X`.
 
 public section
 
-namespace TauCeti.Computational
-
-open Polynomial
+namespace Polynomial
 
 /-- Rabin's irreducibility conditions: `f` is monic of positive degree `n`, divides
 `X ^ q ^ n - X`, and is coprime to `X ^ q ^ (n / s) - X` for every prime `s ∣ n`. -/
@@ -110,4 +108,4 @@ example : ¬ RabinCriterion (X ^ 2 + 1 : (ZMod 5)[X]) := by
   have hu := hcop.symm.isUnit_of_dvd ⟨X ^ 3 - X, by ring⟩
   simpa [hdeg] using natDegree_eq_zero_of_isUnit hu
 
-end TauCeti.Computational
+end Polynomial
