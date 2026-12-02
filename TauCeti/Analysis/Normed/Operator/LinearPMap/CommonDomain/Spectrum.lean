@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain
+public import TauCeti.LinearAlgebra.LinearPMap.Shift
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
@@ -40,7 +41,8 @@ eigenvalues away from `0` transfer to the shifts:
 Neither injectivity of `ι` nor completeness of `H` is assumed. When `ι` is injective and `H` is
 complete these are statements about the partial operator
 `LinearMap.domainOperator ι A hι` with domain `range ι`: its spectrum meets every bounded
-set in finitely many points (`ContinuousLinearMap.finite_inter_spectrum_domainOperator`). An
+set in finitely many points (`ContinuousLinearMap.finite_inter_spectrum_domainOperator`), and it
+consists of eigenvalues (`ContinuousLinearMap.mem_spectrum_domainOperator_iff`). An
 injective shift makes `ι` injective on the kernel of `A`, where the shift agrees with `c • ι`
 (`ContinuousLinearMap.injective_comp_subtype_ker_of_injective_smul_sub`).
 
@@ -78,6 +80,7 @@ from one point to another
   dimensional.
 * `ContinuousLinearMap.finite_inter_spectrum_domainOperator`: the spectrum of the partial operator
   meets every bounded set in a finite set.
+* `ContinuousLinearMap.mem_spectrum_domainOperator_iff`: its spectrum consists of its eigenvalues.
 * `ContinuousLinearMap.exists_mem_Ioo_isInvertible_ofReal_smul_sub`: every open interval contains
   an admissible real shift.
 * `ContinuousLinearMap.exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub`: uniformly
@@ -249,6 +252,34 @@ theorem finite_inter_spectrum_domainOperator [CompleteSpace D] [CompleteSpace H]
   refine (finite_inter_setOf_not_isInvertible_smul_sub hcpt
     (mem_resolventSet_domainOperator_iff.1 hc₀) hs).subset fun c ⟨hcs, hc⟩ ↦ ⟨hcs, fun h ↦ ?_⟩
   exact (LinearPMap.mem_spectrum_iff _ c).1 hc (mem_resolventSet_domainOperator_iff.2 h)
+
+/-- **The spectrum of an operator on a compactly embedded domain consists of eigenvalues.** If `ι`
+is compact and injective and `LinearMap.domainOperator ι A hι` has a resolvent point, then `c` lies
+in its spectrum exactly when it is an eigenvalue: the kernel of the shift by `c` is nonzero. -/
+theorem mem_spectrum_domainOperator_iff [CompleteSpace D] [CompleteSpace H]
+    (hcpt : IsCompactOperator ι) {hι : Injective ι}
+    (h₀ : (ι.toLinearMap.domainOperator A.toLinearMap hι).resolventSet.Nonempty) :
+    c ∈ (ι.toLinearMap.domainOperator A.toLinearMap hι).spectrum ↔
+      ((ι.toLinearMap.domainOperator A.toLinearMap hι).subScalar c).ker ≠ ⊥ := by
+  obtain ⟨c₀, hc₀⟩ := h₀
+  rw [LinearPMap.mem_spectrum_iff, mem_resolventSet_domainOperator_iff,
+    isInvertible_smul_sub_iff_injective hcpt (mem_resolventSet_domainOperator_iff.1 hc₀)]
+  refine not_congr ⟨fun hinj ↦ (Submodule.eq_bot_iff _).2 fun y hy ↦ ?_, fun hker ↦ ?_⟩
+  · -- An eigenvector `ι x` gives `(c • ι - A) x = 0`, so `x = 0`.
+    obtain ⟨hy, hAy⟩ := LinearPMap.mem_ker_subScalar_iff.1 hy
+    obtain ⟨x, rfl⟩ := (LinearMap.mem_domain_domainOperator_iff _ _ hι).1 hy
+    rw [LinearMap.domainOperator_apply_mk] at hAy
+    have hAx : A x = c • ι x := by simpa using hAy
+    have hx : x = 0 := hinj (by rw [map_zero, sub_apply, smul_apply, hAx, sub_self])
+    simp [hx]
+  · -- If `(c • ι - A) x = 0`, then `ι x` is an eigenvector, hence `0`.
+    refine (injective_iff_map_eq_zero _).2 fun x hx ↦ hι ?_
+    have hmem : ι x ∈ ((ι.toLinearMap.domainOperator A.toLinearMap hι).subScalar c).ker :=
+      LinearPMap.mem_ker_subScalar_iff.2 ⟨LinearMap.apply_mem_domain_domainOperator _ _ hι x,
+        (LinearMap.domainOperator_apply_mk _ _ hι x _).trans
+          (by simpa using (sub_eq_zero.1 hx).symm)⟩
+    rw [hker, Submodule.mem_bot] at hmem
+    rw [hmem, map_zero]
 
 end Field
 
