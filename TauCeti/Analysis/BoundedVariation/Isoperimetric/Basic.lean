@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-public import TauCeti.Analysis.BoundedVariation.Perimeter
+public import TauCeti.Analysis.BoundedVariation.Perimeter.Basic
 import TauCeti.Analysis.BoundedVariation.Calibration
 import TauCeti.Analysis.BoundedVariation.SmoothApproximation
 import TauCeti.Analysis.Calculus.ContDiff.LevelSet
