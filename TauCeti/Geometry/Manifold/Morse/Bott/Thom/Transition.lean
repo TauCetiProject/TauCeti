@@ -72,6 +72,8 @@ In the namespace `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`:
 
 * `exists_homotopy_negativeDiscCharacteristicMap_verticalLinearization`: for all small `ε > 0`
   the characteristic maps of `Θ₁` and of `Θ₀ ∘ L` are homotopic as maps of pairs.
+* `continuous_negativeBlockContinuousLinearEquiv_verticalLinearization_symm_comp`: the negative
+  block of `L` is continuous on the total space of `ν⁻`.
 * `exists_singularHomologyMap_negativeDiscCharacteristicMap_eq_negativeBlock`: for all small
   `ε > 0` the characteristic maps of `Θ₁` and `Θ₀` differ on homology by the map of Thom pairs of
   the negative block of `L`.
@@ -180,6 +182,47 @@ theorem exists_homotopy_negativeDiscCharacteristicMap_verticalLinearization [T2S
     hΘ₁c hΘ₁f' hΘLc hΘLf (fun v hv ↦ (hδW (h.negativeDiscBundle_mono hn P g.toRiemannianMetric
       hεδ hv)).1) H hH₀ hH₁ hHf
 
+/-- **The negative block of the transition between two Morse–Bott normal forms is continuous.**
+Let `i : S → M` be a nondegenerate critical submanifold of `f`, with `f` smooth along it, and let
+`g` be a smooth fibre metric on its normal bundle. Let `Θ₀` and `Θ₁` be `C^k` partial
+diffeomorphisms (`k ≥ 1`) from the total space of the normal bundle to `M`, each defined on a
+neighbourhood of the zero section and sending `0_s` to `i s`, which put `f` in the Morse–Bott normal
+form `f (Θ v) = c + ½ Hessₛ (v, v)`. Then the negative block `v ↦ P⁻ (L v)` of the vertical
+linearization `L` of `Θ₀⁻¹ ∘ Θ₁` (`negativeBlockContinuousLinearEquiv`) is continuous on the total
+space of the negative normal bundle, for any model fibre `F'` labelling the negative normal spaces.
+-/
+theorem continuous_negativeBlockContinuousLinearEquiv_verticalLinearization_symm_comp
+    (h : i.IsNondegenerateCriticalSubmanifold f) (hf : ∀ s, ContMDiffAt I 𝓘(ℝ) ∞ f (i s))
+    {c : ℝ} (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E')
+    (g : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn) (hk : 1 ≤ k)
+    (Θ₀ Θ₁ : letI := i.normalSpaceFiberBundle hn hdim
+      PartialDiffeomorph (J.prod 𝓘(ℝ, P)) I
+        (TotalSpace P fun s ↦ i.isImmersion.NormalSpace s hn) M k)
+    (hΘ₀z : ∀ s, zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s ∈ Θ₀.source)
+    (hΘ₁z : ∀ s, zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s ∈ Θ₁.source)
+    (hΘ₀i : ∀ s, Θ₀ (zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s) = i s)
+    (hΘ₁i : ∀ s, Θ₁ (zeroSection P (fun s ↦ i.isImmersion.NormalSpace s hn) s) = i s)
+    (hΘ₀f : ∀ x ∈ Θ₀.source, f (Θ₀ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
+    (hΘ₁f : ∀ x ∈ Θ₁.source, f (Θ₁ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
+    (F' : Type*) :
+    letI := i.normalSpaceFiberBundle hn hdim
+    letI := i.normalSpaceVectorBundle hn hdim
+    letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g.toRiemannianMetric)
+    Continuous fun v : TotalSpace F' (fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) ↦
+      TotalSpace.mk' F' (E := fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) v.proj
+        (h.negativeBlockContinuousLinearEquiv hn g.toRiemannianMetric
+          (fun s v hv hv0 ↦ (h.normalHessian_verticalLinearization hn hdim hk Θ₀ Θ₁
+            hΘ₀z hΘ₁z hΘ₀i hΘ₁i hΘ₀f hΘ₁f s v).trans_lt
+              (h.normalHessian_apply_self_neg_of_mem_negativeNormalSpace hn _ hv hv0))
+          v.proj v.snd) := by
+  let := i.normalSpaceFiberBundle hn hdim
+  let := i.normalSpaceVectorBundle hn hdim
+  exact h.continuous_negativeBlockContinuousLinearEquiv hn hf hdim g
+    (continuous_verticalLinearization_symm_comp hk Θ₀ Θ₁ hΘ₀z hΘ₁z
+      fun s ↦ (hΘ₁i s).trans (hΘ₀i s).symm) _ F'
+
 /-- **The characteristic maps of two Morse–Bott normal forms differ on homology by the negative
 block of their transition.** Let `i : S → M` be a nondegenerate critical submanifold of a smooth
 function `f` on a boundaryless manifold, with `S` compact and Hausdorff, and let `g` be a smooth
@@ -248,12 +291,8 @@ theorem exists_singularHomologyMap_negativeDiscCharacteristicMap_eq_negativeBloc
             R n =
           TopPair.singularHomologyMap (gaugeDiscSpherePairMap hρ) R n ≫
             TopPair.singularHomologyMap (thomPairMapOfFiberwise (g := ContinuousMap.id S)
-              (h.continuous_negativeBlockContinuousLinearEquiv hn (fun s ↦ hfs (i s)) hdim g
-                (continuous_verticalLinearization_symm_comp hk Θ₀ Θ₁ hΘ₀z hΘ₁z
-                  fun s ↦ (hΘ₁i s).trans (hΘ₀i s).symm)
-                (fun s v hv hv0 ↦ (h.normalHessian_verticalLinearization hn hdim hk Θ₀ Θ₁
-                  hΘ₀z hΘ₁z hΘ₀i hΘ₁i hΘ₀f hΘ₁f s v).trans_lt
-                    (h.normalHessian_apply_self_neg_of_mem_negativeNormalSpace hn _ hv hv0))
+              (h.continuous_negativeBlockContinuousLinearEquiv_verticalLinearization_symm_comp hn
+                (fun s ↦ hfs (i s)) hdim g hk Θ₀ Θ₁ hΘ₀z hΘ₁z hΘ₀i hΘ₁i hΘ₀f hΘ₁f
                 (Fin r → ℝ))) R n ≫
               inv (TopPair.singularHomologyMap (gaugeDiscSpherePairMap hρ) R n) ≫
                 TopPair.singularHomologyMap
@@ -343,27 +382,23 @@ theorem exists_singularCohomologyMap_negativeDiscCharacteristicMap_eq_negativeBl
             inv (TopPair.singularCohomologyMap (R := R) (k := K) (M := N)
               (gaugeDiscSpherePairMap hρ) n) ≫
               TopPair.singularCohomologyMap (thomPairMapOfFiberwise (g := ContinuousMap.id S)
-                (h.continuous_negativeBlockContinuousLinearEquiv hn (fun s ↦ hfs (i s)) hdim g
-                  (continuous_verticalLinearization_symm_comp hk Θ₀ Θ₁ hΘ₀z hΘ₁z
-                    fun s ↦ (hΘ₁i s).trans (hΘ₀i s).symm)
-                  (fun s v hv hv0 ↦ (h.normalHessian_verticalLinearization hn hdim hk Θ₀ Θ₁
-                    hΘ₀z hΘ₁z hΘ₀i hΘ₁i hΘ₀f hΘ₁f s v).trans_lt
-                      (h.normalHessian_apply_self_neg_of_mem_negativeNormalSpace hn _ hv hv0))
+                (h.continuous_negativeBlockContinuousLinearEquiv_verticalLinearization_symm_comp hn
+                  (fun s ↦ hfs (i s)) hdim g hk Θ₀ Θ₁ hΘ₀z hΘ₁z hΘ₀i hΘ₁i hΘ₀f hΘ₁f
                   (Fin r → ℝ))) n ≫
                 TopPair.singularCohomologyMap (gaugeDiscSpherePairMap hρ) n := by
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
   let := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
-  have hLc := continuous_verticalLinearization_symm_comp hk Θ₀ Θ₁ hΘ₀z hΘ₁z
-    fun s ↦ (hΘ₁i s).trans (hΘ₀i s).symm
-  have hLH := h.normalHessian_verticalLinearization hn hdim hk Θ₀ Θ₁ hΘ₀z hΘ₁z hΘ₀i hΘ₁i hΘ₀f hΘ₁f
   -- `Θ₀ ∘ L` attaches `D_ε` as `Θ₀` does, up to the negative block of `L` on the Thom pair.
   obtain ⟨δ₀, hδ₀, hδ₀Θ, hL⟩ :=
     h.exists_singularCohomologyMap_eq_comp_negativeDiscCharacteristicMap hn hfs hdim g hV
-      Θ₀.open_source hΘ₀z Θ₀.contMDiffOn.continuousOn hΘ₀f _ hLc (fun s v _ ↦ (hLH s v).le)
-      (h.continuous_negativeBlockContinuousLinearEquiv hn (fun s ↦ hfs (i s)) hdim g hLc
-        (fun s v hv hv0 ↦ (hLH s v).trans_lt
-          (h.normalHessian_apply_self_neg_of_mem_negativeNormalSpace hn _ hv hv0)) (Fin r → ℝ))
+      Θ₀.open_source hΘ₀z Θ₀.contMDiffOn.continuousOn hΘ₀f _
+      (continuous_verticalLinearization_symm_comp hk Θ₀ Θ₁ hΘ₀z hΘ₁z
+        fun s ↦ (hΘ₁i s).trans (hΘ₀i s).symm)
+      (fun s v _ ↦ (h.normalHessian_verticalLinearization hn hdim hk Θ₀ Θ₁ hΘ₀z hΘ₁z hΘ₀i hΘ₁i
+        hΘ₀f hΘ₁f s v).le)
+      (h.continuous_negativeBlockContinuousLinearEquiv_verticalLinearization_symm_comp hn
+        (fun s ↦ hfs (i s)) hdim g hk Θ₀ Θ₁ hΘ₀z hΘ₁z hΘ₀i hΘ₁i hΘ₀f hΘ₁f (Fin r → ℝ))
       fun s v ↦ coe_negativeBlockContinuousLinearEquiv_apply hn _ s v
   -- `Θ₁` attaches `D_ε` through a map of pairs homotopic to that of `Θ₀ ∘ L`.
   obtain ⟨δ₁, hδ₁, hδ₁Θ, hΘLc, hΘLf, hH⟩ :=
