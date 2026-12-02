@@ -439,15 +439,16 @@ instance finiteDimensional_fixedPoints {Γ K Ω : Type*} [Group Γ] [Topological
       (FixedPoints.intermediateField (F := K) U.toSubgroup : IntermediateField K Ω) :=
   U.toSubgroup.finiteDimensional_fixedPoints_of_finiteIndex
 
-/-- The fixed field of an open subgroup of `Gal(Ω/K)` is finite over `K`. -/
+/-- For a Galois extension `Ω / K`, the fixed field of an open subgroup of `Gal(Ω/K)` is finite
+over `K`. -/
 instance finiteDimensional_fixedField {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω]
     [IsGalois K Ω] (U : OpenSubgroup (Ω ≃ₐ[K] Ω)) :
     FiniteDimensional K (IntermediateField.fixedField U.toSubgroup) := by
   rw [IntermediateField.fixedField_eq_fixedPoints]
   exact U.finiteDimensional_fixedPoints
 
-/-- The fixed field of an open subgroup of `Gal(Ω/K)` has degree `U.toSubgroup.index` over
-`K`. -/
+/-- For a Galois extension `Ω / K`, the fixed field of an open subgroup of `Gal(Ω/K)` has degree
+`U.toSubgroup.index` over `K`. -/
 theorem finrank_fixedField {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] [IsGalois K Ω]
     (U : OpenSubgroup (Ω ≃ₐ[K] Ω)) :
     Module.finrank K (IntermediateField.fixedField U.toSubgroup) = U.toSubgroup.index := by

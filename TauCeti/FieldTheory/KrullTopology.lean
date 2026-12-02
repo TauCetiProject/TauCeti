@@ -20,7 +20,9 @@ import Mathlib.Topology.Algebra.OpenSubgroup
 underlying element is integral over `K` has an open stabilizer. Both results apply to arbitrary
 field extensions `L/K`, including transcendental extensions. An isomorphism of extensions
 `L ≃ₐ[K] L'` conjugates `Gal(L/K)` onto `Gal(L'/K)` continuously, so Galois groups of isomorphic
-extensions are isomorphic as topological groups.
+extensions are isomorphic as topological groups. Any action by `K`-algebra automorphisms with
+open stabilizers at integral elements likewise induces a continuous homomorphism `Γ →* Gal(L/K)`
+(`MulSemiringAction.continuous_toAlgAut`).
 
 Through Mathlib's `continuousSMul_iff_stabilizer_isOpen` this is what makes the units of an
 algebraic extension a *discrete module* over the Galois group, in the sense continuous cohomology
@@ -51,6 +53,9 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
   has open kernel.
 * `TauCeti.continuousSMul_forcedDiscrete`: for an algebraic extension `L/K`, `ForcedDiscrete L` is
   a discrete `Gal(L/K)`-module.
+* `MulSemiringAction.continuous_toAlgAut`: for a group `Γ` with continuous left multiplication
+  acting by `K`-algebra automorphisms with open stabilizers at integral elements, `Γ →* Gal(L/K)`
+  is continuous for the Krull topology.
 -/
 
 public section
@@ -188,6 +193,40 @@ theorem AlgEquiv.autCongrContinuousMulEquiv_apply {L' : Type*} [Field L'] [Algeb
 theorem AlgEquiv.autCongrContinuousMulEquiv_symm {L' : Type*} [Field L'] [Algebra K L']
     (e : L ≃ₐ[K] L') : e.autCongrContinuousMulEquiv.symm = e.symm.autCongrContinuousMulEquiv :=
   (rfl)
+
+/-- For a group `Γ` with continuous left multiplication acting on `Ω` by `K`-algebra automorphisms
+(commuting with `K`), the canonical homomorphism `Γ →* Gal(Ω/K)` is continuous for the Krull
+topology whenever every `K`-integral element of `Ω` has an open stabilizer in `Γ`. -/
+theorem MulSemiringAction.continuous_toAlgAut {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ]
+    [ContinuousConstSMul Γ Γ] [Field K] [Field Ω] [Algebra K Ω] [MulSemiringAction Γ Ω]
+    [SMulCommClass Γ K Ω]
+    (hx : ∀ x : Ω, IsIntegral K x → IsOpen (MulAction.stabilizer Γ x : Set Γ)) :
+    Continuous (MulSemiringAction.toAlgAut Γ K Ω) := by
+  rw [continuous_iff_continuousAt]
+  intro g₀
+  rw [continuousAt_def]
+  intro s hs
+  have hs₁ : (MulSemiringAction.toAlgAut Γ K Ω g₀ * ·) ⁻¹' s ∈ nhds (1 : Gal(Ω/K)) :=
+    (continuous_const_smul (MulSemiringAction.toAlgAut Γ K Ω g₀)).continuousAt.preimage_mem_nhds
+      (by simpa only [smul_eq_mul, mul_one] using hs)
+  rw [krullTopology_mem_nhds_one_iff] at hs₁
+  obtain ⟨E, _, hE⟩ := hs₁
+  obtain ⟨t, ht⟩ := Module.Finite.fg_top (R := K) (M := E)
+  have hopen : IsOpen (⋂ a ∈ t, (MulAction.stabilizer Γ (a : Ω) : Set Γ)) :=
+    t.finite_toSet.isOpen_biInter fun a _ ↦ hx a ((Algebra.IsIntegral.isIntegral a).map E.val)
+  have hnhds : (g₀⁻¹ * ·) ⁻¹' (⋂ a ∈ t, (MulAction.stabilizer Γ (a : Ω) : Set Γ)) ∈ nhds g₀ :=
+    (continuous_const_smul g₀⁻¹).continuousAt.preimage_mem_nhds
+      (by simpa only [smul_eq_mul, inv_mul_cancel] using
+        hopen.mem_nhds (Set.mem_iInter₂.mpr fun _ _ ↦ one_mem _))
+  refine Filter.mem_of_superset hnhds fun g hg ↦ ?_
+  have h_comp : (MulSemiringAction.toAlgAut Γ K Ω (g₀⁻¹ * g)).toAlgHom.comp E.val = E.val := by
+    refine AlgHom.toLinearMap_injective (LinearMap.ext_on ht fun a ha ↦ ?_)
+    have hstab : g₀⁻¹ * g ∈ MulAction.stabilizer Γ (a : Ω) := Set.mem_iInter₂.mp hg a ha
+    simpa [MulSemiringAction.toAlgAut_apply, MulSemiringAction.toAlgEquiv_apply] using
+      MulAction.mem_stabilizer_iff.mp hstab
+  have hmem : MulSemiringAction.toAlgAut Γ K Ω (g₀⁻¹ * g) ∈ E.fixingSubgroup :=
+    fun y ↦ DFunLike.congr_fun h_comp y
+  simpa [Set.mem_preimage, map_mul, map_inv, mul_inv_cancel_left] using hE hmem
 
 namespace TauCeti
 

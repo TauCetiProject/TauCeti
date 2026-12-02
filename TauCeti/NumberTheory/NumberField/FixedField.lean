@@ -156,8 +156,8 @@ instance numberField_fixedPoints {Γ K Ω : Type*} [Group Γ] [TopologicalSpace 
     NumberField (FixedPoints.intermediateField (F := K) U.toSubgroup : IntermediateField K Ω) :=
   .of_module_finite K _
 
-/-- The fixed field of an open subgroup of `Gal(Ω/K)` over a number field `K` is a number
-field. -/
+/-- For a Galois extension `Ω / K` of a number field `K`, the fixed field of an open subgroup of
+`Gal(Ω/K)` is a number field. -/
 instance numberField_fixedField {K Ω : Type*} [Field K] [NumberField K] [Field Ω] [Algebra K Ω]
     [IsGalois K Ω] (U : OpenSubgroup (Ω ≃ₐ[K] Ω)) :
     NumberField (fixedField U.toSubgroup) := by
