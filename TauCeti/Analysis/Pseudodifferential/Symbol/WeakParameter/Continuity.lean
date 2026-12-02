@@ -26,7 +26,8 @@ Two consequences are recorded here.
 * `TauCeti.WeakParameterSymbol.continuousOn_inclusion_eval`: for `m < m'`, the values
   `a(·, ·, r)` (`TauCeti.WeakParameterSymbol.eval`), viewed as symbols of order `m'`, depend
   continuously on `r ∈ R` in the topology of `S^{m'}`. At large frequencies the order gap
-  `m < m'` makes the difference small, and at bounded frequencies the Lipschitz estimate does.
+  `m < m'` makes the difference small (`TauCeti.Symbol.tendsto_inclusion_of_eventually_bound`),
+  and at bounded frequencies the Lipschitz estimate does.
   This is the counterpart of `TauCeti.ParameterSymbol.continuousOn_inclusion_toSymbol` for the
   strongly parameter-dependent class. With `TauCeti.Symbol.continuous_quantizeSobolev` it makes
   the quantizations `Op(a(r)) : H^s → H^{s - m'}` continuous in `r` in operator norm, which is
@@ -135,37 +136,6 @@ theorem exists_norm_mixedDeriv_eval_sub_le (a : WeakParameterSymbol n R V W d m)
     simp only [← Symbol.mixedDeriv_spatialDeriv, ← eval_spatialDeriv]
     exact hC x hx ξ r₀ r hseg
 
-omit [CompleteSpace W] in
-/-- **Large frequencies.** For `m < m'`, beyond some radius the derivatives
-`∂ₓ^α ∂_ξ^β a(x, ξ, r)` at any two parameters differ by at most `ε ⟨ξ⟩ ^ (m' - |β|)`, since each
-is at most `C ⟨ξ⟩ ^ (m - |β|)`. -/
-private theorem exists_norm_mixedDeriv_eval_sub_le_of_le_norm (a : WeakParameterSymbol n R V W d m)
-    (h : m < m') {K : Set (CoordinateSpace n)} (hK : IsCompact K) (α β : List (Fin n)) {ε : ℝ}
-    (hε : 0 < ε) :
-    ∃ ρ : ℝ, ∀ r₀ r : ℂ, ∀ x ∈ K, ∀ ξ : CoordinateSpace n, ρ ≤ ‖ξ‖ →
-      ‖mixedDeriv α β (a.eval r).coefficient x ξ - mixedDeriv α β (a.eval r₀).coefficient x ξ‖ ≤
-        ε * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := by
-  obtain ⟨C, -, hC⟩ := a.exists_bound_eval hK α β
-  -- The factor `2 C ⟨ξ⟩ ^ (m - m')` tends to `0`.
-  have ht : Tendsto (fun ρ : ℝ ↦ 2 * C * (1 + ρ ^ 2) ^ ((m - m') / 2)) atTop (𝓝 0) := by
-    have h1 : Tendsto (fun ρ : ℝ ↦ 1 + ρ ^ 2) atTop atTop :=
-      tendsto_atTop_add_const_left _ _ (tendsto_pow_atTop two_ne_zero)
-    have h2 := (tendsto_rpow_neg_atTop (y := (m' - m) / 2) (by linarith)).comp h1
-    simpa [Function.comp_def, show -((m' - m) / 2) = (m - m') / 2 by ring] using
-      h2.const_mul (2 * C)
-  obtain ⟨ρ, hρ⟩ := eventually_atTop.1 (ht.eventually (ge_mem_nhds hε))
-  refine ⟨ρ, fun r₀ r x hx ξ hξ ↦ ?_⟩
-  have hB : 0 < 1 + ‖ξ‖ ^ 2 := by positivity
-  calc _ ≤ ‖mixedDeriv α β (a.eval r).coefficient x ξ‖ +
-        ‖mixedDeriv α β (a.eval r₀).coefficient x ξ‖ := norm_sub_le _ _
-    _ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) + C * (1 + ‖ξ‖ ^ 2) ^ ((m - β.length) / 2) :=
-      add_le_add (hC r x hx ξ) (hC r₀ x hx ξ)
-    _ = 2 * C * (1 + ‖ξ‖ ^ 2) ^ ((m - m') / 2) * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) := by
-      rw [mul_assoc (2 * C), ← Real.rpow_add hB]
-      ring_nf
-    _ ≤ ε * (1 + ‖ξ‖ ^ 2) ^ ((m' - β.length) / 2) :=
-      mul_le_mul_of_nonneg_right (hρ ‖ξ‖ hξ) (by positivity)
-
 /-- **Bounded frequencies.** Near a parameter `r₀ ∈ R`, the derivatives `∂ₓ^α ∂_ξ^β a(x, ξ, r)` and
 `∂ₓ^α ∂_ξ^β a(x, ξ, r₀)` differ by at most `ε ⟨ξ⟩ ^ (m' - |β|)` at the positions of a compact set
 and the frequencies of a ball, by the Lipschitz estimate. -/
@@ -218,24 +188,11 @@ continuously on `r ∈ R` in the topology of `S^{m'}`. -/
 theorem continuousOn_inclusion_eval (a : WeakParameterSymbol n R V W d m) (h : m < m') :
     ContinuousOn (fun r ↦ Symbol.inclusion h.le (a.eval r)) R := by
   intro r₀ hr₀
-  refine ContinuousAt.continuousWithinAt ?_
-  rw [ContinuousAt, Symbol.withSeminorms.tendsto_nhds]
-  rintro ⟨K, α, β⟩ ε hε
-  rw [Symbol.seminormFamily_apply]
-  -- Split the frequencies at a radius `ρ` beyond which the order gap makes both terms small.
-  obtain ⟨ρ, hρ⟩ :=
-    a.exists_norm_mixedDeriv_eval_sub_le_of_le_norm h K.isCompact α β (half_pos hε)
-  filter_upwards [a.eventually_norm_mixedDeriv_eval_sub_le_of_norm_le K.isCompact α β hr₀
-    (half_pos hε) ρ] with r hr
-  refine (Symbol.seminorm_le_bound K α β _ (half_pos hε).le fun x hx ξ ↦ ?_).trans_lt
-    (half_lt_self hε)
-  have hneg : ContDiff ℝ ∞ (-(Symbol.inclusion h.le (a.eval r₀)).coefficient) :=
-    (Symbol.contDiff_coefficient _).neg
-  rw [Symbol.coefficient_sub, sub_eq_add_neg, mixedDeriv_add (Symbol.contDiff_coefficient _) hneg,
-    mixedDeriv_neg, ← sub_eq_add_neg, Symbol.coefficient_inclusion, Symbol.coefficient_inclusion]
-  rcases le_or_gt ρ ‖ξ‖ with hξ | hξ
-  · exact hρ r₀ r x hx ξ hξ
-  · exact hr x hx ξ hξ.le
+  refine ContinuousAt.continuousWithinAt (Symbol.tendsto_inclusion_of_eventually_bound h
+    (fun K α β ↦ ?_) fun K α β ρ ε hε ↦
+      a.eventually_norm_mixedDeriv_eval_sub_le_of_norm_le K.isCompact α β hr₀ hε ρ)
+  obtain ⟨C, -, hC⟩ := a.exists_bound_eval K.isCompact α β
+  exact ⟨C, .of_forall fun r ↦ hC r⟩
 
 end WeakParameterSymbol
 
