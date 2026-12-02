@@ -43,7 +43,7 @@ multiplies it pointwise, `φ_{u • σ}(p) = u(p) • φ_σ(p)`
 `f ↦ ρ(u) f = (Φ_{u⁻¹})^* f` on associated sections of Kolář–Michor–Slovák and Freed. It is the
 action matching the left action `u · A = (Φ_{u⁻¹})^* A` on connection forms, for which the induced
 covariant derivatives are covariant
-(`TauCeti.AssociatedBundle.covariantDerivative_gaugeGroup_smul`, in
+(`TauCeti.AssociatedBundle.covariantDerivative_mpullback_gaugeMap_gaugeGroup_smul`, in
 `TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge`).
 
 **Linear representations.** If `G` acts linearly on a normed space `F`, each gauge function acts

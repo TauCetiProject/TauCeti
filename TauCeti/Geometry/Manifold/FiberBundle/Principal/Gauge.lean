@@ -148,6 +148,16 @@ theorem gaugeMap_comp_gaugeMap {u : ManifoldTotalSpace G P → G}
   simp only [comp_apply, gaugeMap_apply, hu, smul_smul, ← op_mul, Pi.mul_apply]
   group
 
+/-- **Moving a local section.** Read in the charted total space, the local section
+`y ↦ s(y) · u(s(y))` of `P` is the composite `Φ_u ∘ s` of the local section `s` with the map
+`x ↦ x · u(x)`. -/
+theorem homeomorph_op_smul_eq_gaugeMap_comp (u : ManifoldTotalSpace G P → G) (s : ∀ y, P y) :
+    (fun y ↦ ManifoldTotalSpace.homeomorph G P
+        ⟨y, op (u (ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩)) • s y⟩) =
+      gaugeMap u ∘ fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩ := by
+  funext y
+  rw [comp_apply, gaugeMap_apply, ManifoldTotalSpace.smul_homeomorph]
+
 end GaugeMap
 
 variable [TopologicalSpace B] [TopologicalSpace G] [∀ b, TopologicalSpace (P b)] [FiberBundle G P]
@@ -228,6 +238,19 @@ theorem contMDiff_gaugeMap {n : ℕ∞ω} [ContMDiffMul IG n G] {u : ManifoldTot
     (hu : ContMDiff (IB.prod IG) IG n u) :
     ContMDiff (IB.prod IG) (IB.prod IG) n (gaugeMap u) :=
   contMDiff_op_smul.comp (contMDiff_id.prodMk hu)
+
+/-- **Moved local sections are differentiable.** If a local section `s` of `P` is differentiable at
+`x` and `u` is `C^n` for some `n ≠ 0`, the moved local section `Φ_u ∘ s : y ↦ s(y) · u(s(y))` is
+differentiable at `x`. -/
+theorem mdifferentiableAt_homeomorph_op_smul {n : ℕ∞ω} [ContMDiffMul IG n G]
+    {u : ManifoldTotalSpace G P → G} (hu : ContMDiff (IB.prod IG) IG n u) (hn : n ≠ 0)
+    {s : ∀ y, P y} {x : B}
+    (hs : MDifferentiableAt IB (IB.prod IG)
+      (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) x) :
+    MDifferentiableAt IB (IB.prod IG) (fun y ↦ ManifoldTotalSpace.homeomorph G P
+      ⟨y, op (u (ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩)) • s y⟩) x := by
+  rw [homeomorph_op_smul_eq_gaugeMap_comp]
+  exact ((contMDiff_gaugeMap hu).mdifferentiableAt hn).comp x hs
 
 variable [LieGroup IG ∞ G]
 
