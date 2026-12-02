@@ -525,14 +525,8 @@ private theorem sub_le_mul_exp_of_laplacian_eq_exp_sub_one {ℓ₁ ℓ₂ : E �
     (hbd : ∀ x, ‖x‖ = R → ℓ₁ x - ℓ₂ x ≤ M) {x : E} (hx : R ≤ ‖x‖) :
     ℓ₁ x - ℓ₂ x ≤ M * Real.exp (-(c * (‖x‖ - R))) := by
   -- `Δ (ℓ₁ - ℓ₂) = V (ℓ₁ - ℓ₂)` for the difference quotient `V ≥ c²` of `κ exp`.
-  have hV (w : E) : ∃ V, R < ‖w‖ → c ^ 2 ≤ V ∧
-      V * (ℓ₁ w - ℓ₂ w) = κ * (Real.exp (ℓ₁ w) - Real.exp (ℓ₂ w)) := by
-    by_cases hw : R < ‖w‖
-    · obtain ⟨V, hV⟩ :=
-        exists_le_and_mul_sub_eq_mul_exp_sub_exp (hc₁ w hw.le) (hc₂ w hw.le)
-      exact ⟨V, fun _ ↦ hV⟩
-    · exact ⟨0, fun h ↦ (hw h).elim⟩
-  choose V hV using hV
+  obtain ⟨V, hV⟩ := exists_forall_le_and_mul_sub_eq_mul_exp_sub_exp (S := {w : E | R < ‖w‖})
+    (fun w hw ↦ hc₁ w (le_of_lt hw)) (fun w hw ↦ hc₂ w (le_of_lt hw))
   have hsub (w : E) (hw : R < ‖w‖) : V w * (ℓ₁ - ℓ₂) w ≤ Δ (ℓ₁ - ℓ₂) w := by
     rw [laplacian_sub_eq_of_laplacian_eq_exp_sub_one (h₁ w hw.le) (h₂ w hw.le) (hΔ₁ w hw.le)
       (hΔ₂ w hw.le), Pi.sub_apply, (hV w hw).2]

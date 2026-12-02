@@ -323,7 +323,7 @@ private theorem flatVortex_on_ball_of_add_hodgeStar_eq (hr : 0 ≤ r) {U : Set V
       (r / 4) • J.kahlerForm -
         (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (α y • u₀)) : ⋀[ℝ]^2 V))
     {z : V} {R : ℝ} (hzU : ball z R ⊆ U) :
-    Nontrivial V ∧ (∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) ∧ (∀ y ∈ ball z R, ContDiffAt ℝ 2 α y) ∧
+    (∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) ∧ (∀ y ∈ ball z R, ContDiffAt ℝ 2 α y) ∧
       (∀ y ∈ ball z R, covariantDBar J b α y = 0) ∧
       ∀ y ∈ ball z R, ∑ i, extDeriv b y ![e i, J (e i)] = r / 2 * (‖α y‖ ^ 2 - 1) := by
   have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃
@@ -332,8 +332,7 @@ private theorem flatVortex_on_ball_of_add_hodgeStar_eq (hr : 0 ≤ r) {U : Set V
       rintro rfl
       simp at hu₀₁
     simpa using hu
-  exact ⟨Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ V = 4), hJ,
-    fun y hy ↦ hα.contDiffAt (hU.mem_nhds (hzU hy)),
+  exact ⟨hJ, fun y hy ↦ hα.contDiffAt (hU.mem_nhds (hzU hy)),
     fun y hy ↦ (sum_covariantDeriv_smul_ι_apply_eq_zero_iff hQ hJ hu₀ hu₀' b α y).1 (hD y (hzU hy)),
     fun y hy ↦ sum_extDeriv_apply_eq_of_add_hodgeStar_eq_sub_quadraticTwoForm hkl he h₀ h₂₃ hQ
       h₂ hρ hu₀ hu₀₁ e hr (hF y (hzU hy))⟩
@@ -359,7 +358,8 @@ theorem norm_covariantPhaseForm_le_mul_exp_of_add_hodgeStar_eq (hr : 0 ≤ r) {U
     (hM : ∀ y ∈ ball z R, ‖covariantDeriv b α y‖ ≤ M) :
     ‖covariantPhaseForm b α z‖ ≤
       2 * M / √θ * Real.exp (-(k * (R - 4 * c / (c ^ 2 - k ^ 2)))) := by
-  obtain ⟨_, hJ, hα', hdbar, hF'⟩ := flatVortex_on_ball_of_add_hodgeStar_eq hQ hkl he h₀ h₂₃ h₂
+  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ V = 4)
+  obtain ⟨hJ, hα', hdbar, hF'⟩ := flatVortex_on_ball_of_add_hodgeStar_eq hQ hkl he h₀ h₂₃ h₂
     hρ hu₀ hu₀₁ hr hU hα hD hF hzU
   have h := norm_covariantPhaseForm_le_mul_exp hJ e hR hθ hk hkc hcθ hα' hdbar hF' hθα hM
   rw [Fact.out (p := finrank ℝ V = 4)] at h
@@ -382,7 +382,8 @@ theorem norm_covariantDeriv_le_mul_exp_of_add_hodgeStar_eq (hr : 0 ≤ r) {U : S
     (hM : ∀ y ∈ ball z R, ‖covariantDeriv b α y‖ ≤ M) :
     ‖covariantDeriv b α z‖ ≤
       4 * M / √θ * ‖α z‖ * Real.exp (-(k * (R - 4 * c / (c ^ 2 - k ^ 2)))) := by
-  obtain ⟨_, hJ, hα', hdbar, hF'⟩ := flatVortex_on_ball_of_add_hodgeStar_eq hQ hkl he h₀ h₂₃ h₂
+  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ V = 4)
+  obtain ⟨hJ, hα', hdbar, hF'⟩ := flatVortex_on_ball_of_add_hodgeStar_eq hQ hkl he h₀ h₂₃ h₂
     hρ hu₀ hu₀₁ hr hU hα hD hF hzU
   have h := norm_covariantDeriv_le_mul_exp hJ e hR hθ hk hkc hcθ hα' hdbar hF' hθα hM
   rw [Fact.out (p := finrank ℝ V = 4)] at h

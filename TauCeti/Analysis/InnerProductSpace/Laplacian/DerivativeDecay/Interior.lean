@@ -25,10 +25,10 @@ of `ℓ` on the ball is used.
 
 **Two solutions.** The difference `u = ℓ₁ - ℓ₂` of two solutions solves `Δ u = V u`, where `V` is
 the difference quotient of `κ exp` between the values of `ℓ₁` and `ℓ₂`
-(`TauCeti.exists_le_and_mul_sub_eq_mul_exp_sub_exp`). It lies between the values of `κ exp ℓᵢ`, so
-`V ≥ c²`, and `u` and `-u` are subsolutions of `-Δ + V`. The interior decay estimate for such
-subsolutions (`TauCeti.le_two_mul_mul_exp_of_mul_le_laplacian`) bounds `|u|` at the centre by
-twice its supremum on the boundary sphere times `exp (-k (R - n c / (c² - k²)))`
+(`TauCeti.exists_forall_le_and_mul_sub_eq_mul_exp_sub_exp`). It lies between the values of
+`κ exp ℓᵢ`, so `V ≥ c²`, and `u` and `-u` are subsolutions of `-Δ + V`. The interior decay
+estimate for such subsolutions (`TauCeti.le_two_mul_mul_exp_of_mul_le_laplacian`) bounds `|u|` at
+the centre by twice its supremum on the boundary sphere times `exp (-k (R - n c / (c² - k²)))`
 (`TauCeti.abs_sub_le_two_mul_mul_exp_of_laplacian_eq_exp_sub_one`). This is the interior
 counterpart of the comparison outside a ball,
 `TauCeti.abs_sub_le_mul_exp_of_laplacian_eq_exp_sub_one`.
@@ -81,13 +81,7 @@ private theorem sub_le_two_mul_mul_exp_of_laplacian_eq_exp_sub_one {ℓ₁ ℓ�
     ℓ₁ z - ℓ₂ z ≤
       2 * M * Real.exp (-(k * (R - Module.finrank ℝ E * c / (c ^ 2 - k ^ 2)))) := by
   -- `Δ (ℓ₁ - ℓ₂) = V (ℓ₁ - ℓ₂)` for the difference quotient `V ≥ c²` of `κ exp`.
-  have hV (x : E) : ∃ V, x ∈ ball z R → c ^ 2 ≤ V ∧
-      V * (ℓ₁ x - ℓ₂ x) = κ * (Real.exp (ℓ₁ x) - Real.exp (ℓ₂ x)) := by
-    by_cases hx : x ∈ ball z R
-    · obtain ⟨V, hV⟩ := exists_le_and_mul_sub_eq_mul_exp_sub_exp (hc₁ x hx) (hc₂ x hx)
-      exact ⟨V, fun _ ↦ hV⟩
-    · exact ⟨0, fun h ↦ (hx h).elim⟩
-  choose V hV using hV
+  obtain ⟨V, hV⟩ := exists_forall_le_and_mul_sub_eq_mul_exp_sub_exp hc₁ hc₂
   refine le_two_mul_mul_exp_of_mul_le_laplacian (u := ℓ₁ - ℓ₂) (V := V) hR hk hkc hM
     (hcont₁.sub hcont₂) (fun x hx ↦ (h₁ x hx).sub (h₂ x hx)) (fun x hx ↦ (hV x hx).1)
     (fun x hx ↦ ?_) hbd
