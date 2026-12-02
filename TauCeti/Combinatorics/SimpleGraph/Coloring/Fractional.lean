@@ -30,7 +30,9 @@ total weights `∑ s, w s` of the fractional colourings.
 * `SimpleGraph.Hom.isIndepSet_preimage`: a homomorphism pulls cocliques back to cocliques.
 * `SimpleGraph.isFractionalColoring_sum_fiber_of_cover`: a nonnegatively weighted family of
   cocliques, indexed by any finite type, that gives every vertex weight at least `1` yields the
-  fractional colouring `s ↦ ∑_{i, S i = s} c i` of the same total weight.
+  fractional colouring `s ↦ ∑_{i, S i = s} c i`;
+  `SimpleGraph.exists_isFractionalColoring_sum_eq_of_cover` records that its total weight is
+  `∑ i, c i`.
 * `SimpleGraph.Hom.exists_isFractionalColoring_sum_eq`: a homomorphism `G →g H` pulls a
   fractional colouring of `H` back to one of `G` of the same total weight.
 * `SimpleGraph.fractionalChromaticNumber_le_sum`, `SimpleGraph.le_fractionalChromaticNumber_iff`,
