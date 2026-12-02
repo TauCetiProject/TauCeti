@@ -33,7 +33,7 @@ for instance a line in `ℂℙ²`.
   `TauCeti.Examples.CriticalValuePreimage.mfderiv_cubicSphere_one_ne_zero`). Near `1` the map is
   a local biholomorphism, but its branch there meets the branch at `0`, where `u` is not
   immersed.
-* Composing with an embedded line `ι` changes neither set
+* Composing with an embedded line `ι` leaves `B` unchanged, and `1` remains noncritical
   (`TauCeti.Examples.CriticalValuePreimage.criticalValuePreimage_comp_cubicSphere`,
   `TauCeti.Examples.CriticalValuePreimage.mfderiv_comp_cubicSphere_one_ne_zero`).
 
@@ -174,21 +174,14 @@ theorem criticalValuePreimage_comp_cubicSphere (hι : Injective ι)
     criticalValuePreimage I (ι ∘ cubicSphere) =
       {∞, ((0 : ℂ) : OnePoint ℂ), ((1 : ℂ) : OnePoint ℂ), ((2 / 3 : ℂ) : OnePoint ℂ),
         ((-1 / 3 : ℂ) : OnePoint ℂ)} := by
-  -- A differential injective on `ℂ` is nonzero, so `ι` is differentiable.
-  have hιd (y : OnePoint ℂ) : MDifferentiableAt 𝓘(ℝ, ℂ) I ι y :=
-    not_not.1 fun h ↦ mfderiv_ne_zero_of_injective (hι' y) (mfderiv_zero_of_not_mdifferentiableAt h)
-  rw [criticalValuePreimage_comp hι.injOn (fun _ ↦ hιd _) (fun _ ↦ hι' _)
-    mdifferentiable_cubicSphere, criticalValuePreimage_cubicSphere]
+  rw [criticalValuePreimage_comp hι.injOn (fun _ ↦ hι' _) mdifferentiable_cubicSphere,
+    criticalValuePreimage_cubicSphere]
 
 /-- For an immersion `ι` of the Riemann sphere, the point `1` is not a critical point of `ι ∘ u`,
 for `u` the map `z ↦ z² (z - 1)`, although it lies in the preimage of its critical values. -/
 theorem mfderiv_comp_cubicSphere_one_ne_zero (hι' : ∀ y, Injective (mfderiv 𝓘(ℝ, ℂ) I ι y)) :
-    mfderiv 𝓘(ℝ, ℂ) I (ι ∘ cubicSphere) ((1 : ℂ) : OnePoint ℂ) ≠ 0 := by
-  -- A differential injective on `ℂ` is nonzero, so `ι` is differentiable.
-  have hιd : MDifferentiableAt 𝓘(ℝ, ℂ) I ι (cubicSphere ((1 : ℂ) : OnePoint ℂ)) :=
-    not_not.1 fun h ↦ mfderiv_ne_zero_of_injective (hι' _) (mfderiv_zero_of_not_mdifferentiableAt h)
-  rw [mfderiv_comp _ hιd (mdifferentiable_cubicSphere _)]
-  refine fun h ↦ mfderiv_cubicSphere_one_ne_zero (ContinuousLinearMap.ext fun v ↦ hι' _ ?_)
-  simpa using congr($h v)
+    mfderiv 𝓘(ℝ, ℂ) I (ι ∘ cubicSphere) ((1 : ℂ) : OnePoint ℂ) ≠ 0 :=
+  (mfderiv_comp_eq_zero_iff_of_injective (hι' _) (mdifferentiable_cubicSphere _)).not.2
+    mfderiv_cubicSphere_one_ne_zero
 
 end TauCeti.Examples.CriticalValuePreimage
