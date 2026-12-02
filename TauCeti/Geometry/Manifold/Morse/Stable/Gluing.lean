@@ -60,6 +60,8 @@ In the namespace `TauCeti.MorseChart`:
 * `eq_of_splitQuadraticFlow_eq`: a model orbit meets a level of `f` at most once.
 * `exists_mem_nhds_eq_of_splitQuadraticFlow_eq`: the parameter of a point of a parametrized level
   cut is determined by the model orbit through it.
+* `continuousAt_splitQuadraticFlow_splitEntryTime`, `continuousAt_splitQuadraticFlow_splitExitTime`:
+  the entrance and exit points of the model orbit through a point depend continuously on it.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
@@ -170,6 +172,44 @@ theorem exists_mem_nhds_eq_of_splitQuadraticFlow_eq (φ : MorseChart E f x) {F :
     hUι.and (hιS.and (hWι.and hφι)), fun z hz ↦ ⟨hz.1, hz.2.1⟩,
     fun z hz z' hz' t t' h ↦ hinj hz.2.2.1 hz'.2.2.1 (φ.eq_of_splitQuadraticFlow_eq hz.2.2.2
       hz'.2.2.2 (hz.2.1.2.trans hz'.2.1.2.symm) h)⟩
+
+omit [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- The entrance point into the box of radius `ε` of the model orbit through the split coordinates
+of a point of a Morse chart depends continuously on the point, where the contracting coordinate
+does not vanish. -/
+theorem continuousAt_splitQuadraticFlow_splitEntryTime (φ : MorseChart E f x) {ε : ℝ}
+    (hε : 0 < ε) {w : M} (hw : w ∈ φ.toChart.source)
+    (hu : (φ.splitCoord (φ.coord (φ.toChart w))).fst ≠ 0) :
+    ContinuousAt (fun w ↦ splitQuadraticFlow
+      (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart w))))
+        (φ.splitCoord (φ.coord (φ.toChart w))))
+      w := by
+  have hΦ := φ.continuousAt_splitCoord_coord_toChart hw
+  have ht : ContinuousAt (fun w ↦ splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart w)))) w := by
+    simp only [splitEntryTime_def]
+    exact (((WithLp.continuous_fst 2 _ _).norm.continuousAt.comp hΦ).div_const ε).log
+      (div_pos (norm_pos_iff.2 hu) hε).ne'
+  exact ContinuousAt.comp (g := Function.uncurry splitQuadraticFlow)
+    splitQuadraticFlow.cont'.continuousAt (ht.prodMk hΦ)
+
+omit [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- The exit point from the box of radius `ε` of the model orbit through the split coordinates of
+a point of a Morse chart depends continuously on the point, where the expanding coordinate does
+not vanish. -/
+theorem continuousAt_splitQuadraticFlow_splitExitTime (φ : MorseChart E f x) {ε : ℝ}
+    (hε : 0 < ε) {w : M} (hw : w ∈ φ.toChart.source)
+    (hv : (φ.splitCoord (φ.coord (φ.toChart w))).snd ≠ 0) :
+    ContinuousAt (fun w ↦ splitQuadraticFlow
+      (splitExitTime ε (φ.splitCoord (φ.coord (φ.toChart w))))
+        (φ.splitCoord (φ.coord (φ.toChart w))))
+      w := by
+  have hΦ := φ.continuousAt_splitCoord_coord_toChart hw
+  have ht : ContinuousAt (fun w ↦ splitExitTime ε (φ.splitCoord (φ.coord (φ.toChart w)))) w := by
+    simp only [splitExitTime_def]
+    exact (continuousAt_const.div ((WithLp.continuous_snd 2 _ _).norm.continuousAt.comp hΦ)
+      (norm_pos_iff.2 hv).ne').log (div_pos hε (norm_pos_iff.2 hv)).ne'
+  exact ContinuousAt.comp (g := Function.uncurry splitQuadraticFlow)
+    splitQuadraticFlow.cont'.continuousAt (ht.prodMk hΦ)
 
 end MorseChart
 

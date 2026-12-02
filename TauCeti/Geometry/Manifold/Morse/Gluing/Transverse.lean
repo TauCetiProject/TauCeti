@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Gluing.Broken
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.Calculus.Morse.Gluing.Centre
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Data.Set.Function
@@ -108,15 +109,12 @@ private theorem exists_pos_forall_mul_sq_lt_sq {n ε r₀ : ℝ} (hn : 0 ≤ n) 
     ∃ r₁, 0 < r₁ ∧ r₁ ≤ r₀ ∧ r₁ ≤ 1 ∧ ∀ u, 0 ≤ u → u ≤ r₁ * ε → n * u ^ 2 < ε ^ 2 := by
   set r₁ := min r₀ (1 / (n + 1))
   have hr₁ : 0 < r₁ := lt_min hr₀ (by positivity)
-  have hr₁n : n * (r₁ * ε) ^ 2 < ε ^ 2 := by
-    have h₁ : r₁ * (n + 1) ≤ 1 := (le_div_iff₀ (by positivity)).1 (min_le_right _ _)
-    have h₂ : 0 < r₁ * ε := mul_pos hr₁ hε
-    have h₃ : r₁ * ε * (n + 1) ≤ ε := by nlinarith
-    have h₄ : (r₁ * ε * (n + 1)) ^ 2 ≤ ε ^ 2 := pow_le_pow_left₀ (by positivity) h₃ 2
-    nlinarith [mul_pos h₂ h₂]
+  have h₁ : r₁ * (n + 1) ≤ 1 := (le_div_iff₀ (by positivity)).1 (min_le_right _ _)
   exact ⟨r₁, hr₁, min_le_left _ _, (min_le_right _ _).trans
     ((div_le_one (by positivity)).2 (by linarith)), fun u hu hu' ↦
-    lt_of_le_of_lt (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hu hu' 2) hn) hr₁n⟩
+    mul_sq_lt_sq_of_mul_add_one_le hn hu hε (by
+      nlinarith [mul_le_mul_of_nonneg_right hu' (by linarith : (0 : ℝ) ≤ n + 1),
+        mul_le_mul_of_nonneg_left h₁ hε.le])⟩
 
 omit [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- **The box near the centre lies below a level.** Let `φ` be a Morse chart at `q`, where `f` is

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.Collar.HalfBall
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Interior
-import TauCeti.Data.Fin.Basic
 import TauCeti.Geometry.Manifold.Morse.Gluing.BoxCrossing
 import TauCeti.Geometry.Manifold.Morse.Gluing.Broken
 import TauCeti.Geometry.Manifold.Morse.Stable.Gluing
@@ -92,170 +91,92 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 variable {hX : IsAdaptedPseudoGradient f X}
 
-/-! ### Points of a broken trajectory on a level -/
-
-section LevelPoint
-
-variable (hf : IsMorse 𝓘(ℝ, E) f) {p r : M} {c : ι → ℝ} {w w' : ι → M}
-  (hdense : Ioo (f r) (f p) ⊆ closure (range c))
-include hf hdense
-
-/-- The point on a level of a recorded broken trajectory is a critical point of its chain or a
-point of one of its orbits. -/
-private theorem exists_morseLevelPoint_eq {k : ℕ} {x : Fin (k + 1) → M} {z : Fin k → M}
-    (hx0 : x 0 = p) (hxk : x (Fin.last k) = r) (hxc : ∀ j, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f (x j) = 0)
-    (hxne : ∀ j : Fin k, x j.castSucc ≠ x j.succ)
-    (hz : ∀ j : Fin k, z j ∈ hX.flow.unstableSet (x j.castSucc) ∩ hX.flow.stableSet (x j.succ))
-    (hw : ∀ i, f (w i) = c i ∧ ∃ j t, hX.flow t (z j) = w i) {a : ℝ} (ha : a ∈ Icc (f r) (f p)) :
-    (∃ l, x l = hX.morseLevelPoint p r c w a) ∨
-      ∃ j t, hX.flow t (z j) = hX.morseLevelPoint p r c w a := by
-  by_cases hcrit : ∃ l, f (x l) = a
-  · obtain ⟨l, rfl⟩ := hcrit
-    exact Or.inl ⟨l, (hX.morseLevelPoint_eq hf hdense hx0 hxk hxc hxne hz hw
-      (Or.inl ⟨l, rfl⟩)).symm⟩
-  push Not at hcrit
-  obtain ⟨j, hj₁, hj₂⟩ := Fin.exists_succ_lt_lt_castSucc (g := fun l ↦ f (x l)) hcrit
-    (lt_of_le_of_ne (by rw [hx0]; exact ha.2) (hcrit 0).symm)
-    (lt_of_le_of_ne (by rw [hxk]; exact ha.1) (hcrit _))
-  obtain ⟨t, ht⟩ :=
-    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet (hz j) hj₁ hj₂).exists
-  refine Or.inr ⟨j, t, ?_⟩
-  rw [← ht, hX.morseLevelPoint_eq hf hdense hx0 hxk hxc hxne hz hw (Or.inr ⟨j, t, rfl⟩)]
-
-/-- **A broken trajectory contains the whole orbit of each of its regular points.** If the point
-of a recorded broken trajectory on the level `a` is not a critical point, then for every time `t`
-the point of the broken trajectory on the level of its image under the flow at time `t` is that
-image. -/
-private theorem morseLevelPoint_apply_flow (hw : w ∈ hX.morseBrokenTrajectoryRecords p r c)
-    {a : ℝ} (ha : a ∈ Icc (f r) (f p))
-    (hreg : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f (hX.morseLevelPoint p r c w a) ≠ 0) (t : ℝ) :
-    hX.morseLevelPoint p r c w (f (hX.flow t (hX.morseLevelPoint p r c w a))) =
-      hX.flow t (hX.morseLevelPoint p r c w a) := by
-  obtain ⟨k, x, z, hx0, hxk, hxc, hxne, hz, hrec⟩ := hX.mem_morseBrokenTrajectoryRecords.1 hw
-  rcases exists_morseLevelPoint_eq hf hdense hx0 hxk hxc hxne hz hrec ha with ⟨l, hl⟩ |
-    ⟨j, s, hs⟩
-  · exact absurd (hl ▸ hxc l) hreg
-  · rw [← hs, ← Flow.map_add]
-    exact hX.morseLevelPoint_eq hf hdense hx0 hxk hxc hxne hz hrec (Or.inr ⟨j, t + s, rfl⟩)
-
-/-- Two recorded broken trajectories with the same point `m` on a level, where `m` lies on a
-trajectory from `q₁` to `q₂`, have the same points on every level between `f q₂` and `f q₁`. -/
-private theorem morseLevelPoint_eq_of_morseLevelPoint_eq
-    (hw : w ∈ hX.morseBrokenTrajectoryRecords p r c)
-    (hw' : w' ∈ hX.morseBrokenTrajectoryRecords p r c) {a : ℝ} (ha : a ∈ Icc (f r) (f p))
-    (heq : hX.morseLevelPoint p r c w a = hX.morseLevelPoint p r c w' a) {q₁ q₂ : M}
-    (hq : q₁ ≠ q₂)
-    (hm : hX.morseLevelPoint p r c w a ∈ hX.flow.unstableSet q₁ ∩ hX.flow.stableSet q₂) {b : ℝ}
-    (hb : b ∈ Ioo (f q₂) (f q₁)) :
-    hX.morseLevelPoint p r c w b = hX.morseLevelPoint p r c w' b := by
-  have hreg := hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hq hm
-  obtain ⟨t, rfl⟩ := (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hm hb.1
-    hb.2).exists
-  rw [morseLevelPoint_apply_flow hf hdense hw ha hreg, heq,
-    morseLevelPoint_apply_flow hf hdense hw' ha (heq ▸ hreg)]
-
-/-- On the record of an unbroken trajectory from `p` to `r`, the point on each level strictly
-between `f r` and `f p` lies on a trajectory from `p` to `r`. -/
-private theorem morseLevelPoint_mem_of_mem_morseTrajectoryRecords
-    (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) (hr : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f r = 0) (hpr : p ≠ r)
-    (hw : w ∈ hX.morseTrajectoryRecords p r c) {a : ℝ} (ha : a ∈ Ioo (f r) (f p)) :
-    hX.morseLevelPoint p r c w a ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r := by
-  obtain ⟨y, hy, hwy⟩ := hX.mem_morseTrajectoryRecords.1 hw
-  obtain ⟨t, rfl⟩ :=
-    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hy ha.1 ha.2).exists
-  rw [hX.morseLevelPoint_eq_of_orbit hf hdense hp hr hpr hy hwy (Or.inr (Or.inr ⟨t, rfl⟩))]
-  exact hX.flow.isInvariant_unstableSet_inter_stableSet p r t hy
-
-end LevelPoint
-
-/-! ### Entrance and exit points in a Morse box -/
+/-! ### Crossing the Morse box -/
 
 section Box
 
 variable {x : M} (φ : MorseChart E f x) {ε : ℝ}
 
-omit [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- The entrance point into the box of radius `ε` of the model orbit through the split coordinates
-of a point of a Morse chart depends continuously on the point, where the contracting coordinate
-does not vanish. -/
-private theorem continuousAt_splitQuadraticFlow_splitEntryTime (hε : 0 < ε) {m : M}
-    (hm : m ∈ φ.toChart.source) (hu : (φ.splitCoord (φ.coord (φ.toChart m))).fst ≠ 0) :
-    ContinuousAt (fun m ↦ splitQuadraticFlow
-      (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart m))))
-        (φ.splitCoord (φ.coord (φ.toChart m))))
-      m := by
-  have hΦ := φ.continuousAt_splitCoord_coord_toChart hm
-  have ht : ContinuousAt (fun m ↦ splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart m)))) m := by
-    simp only [splitEntryTime_def]
-    exact (((WithLp.continuous_fst 2 _ _).norm.continuousAt.comp hΦ).div_const ε).log
-      (div_pos (norm_pos_iff.2 hu) hε).ne'
-  exact ContinuousAt.comp (g := Function.uncurry splitQuadraticFlow)
-    splitQuadraticFlow.cont'.continuousAt (ht.prodMk hΦ)
-
-omit [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- The exit point from the box of radius `ε` of the model orbit through the split coordinates of
-a point of a Morse chart depends continuously on the point, where the expanding coordinate does
-not vanish. -/
-private theorem continuousAt_splitQuadraticFlow_splitExitTime (hε : 0 < ε) {m : M}
-    (hm : m ∈ φ.toChart.source) (hv : (φ.splitCoord (φ.coord (φ.toChart m))).snd ≠ 0) :
-    ContinuousAt (fun m ↦ splitQuadraticFlow
-      (splitExitTime ε (φ.splitCoord (φ.coord (φ.toChart m))))
-        (φ.splitCoord (φ.coord (φ.toChart m))))
-      m := by
-  have hΦ := φ.continuousAt_splitCoord_coord_toChart hm
-  have ht : ContinuousAt (fun m ↦ splitExitTime ε (φ.splitCoord (φ.coord (φ.toChart m)))) m := by
-    simp only [splitExitTime_def]
-    exact (continuousAt_const.div ((WithLp.continuous_snd 2 _ _).norm.continuousAt.comp hΦ)
-      (norm_pos_iff.2 hv).ne').log (div_pos hε (norm_pos_iff.2 hv)).ne'
-  exact ContinuousAt.comp (g := Function.uncurry splitQuadraticFlow)
-    splitQuadraticFlow.cont'.continuousAt (ht.prodMk hΦ)
-
-/-- Below `ε / (n + 1)`, a nonnegative number `s` satisfies `s ≤ ε` and `n s² < ε²`. -/
-private theorem le_and_mul_sq_lt_sq {n s : ℝ} (hn : 0 ≤ n) (hs : 0 ≤ s)
-    (hsε : s < ε / (n + 1)) : s ≤ ε ∧ n * s ^ 2 < ε ^ 2 := by
-  have h1 : s * (n + 1) < ε := (lt_div_iff₀ (by linarith)).1 hsε
-  refine ⟨by nlinarith, ?_⟩
-  have h2 : n * s ^ 2 ≤ (s * (n + 1)) ^ 2 := by nlinarith
-  have h3 : (s * (n + 1)) ^ 2 < ε ^ 2 := pow_lt_pow_left₀ h1 (by positivity) two_ne_zero
-  linarith
-
-/-- **The passage map along a trajectory near a broken one.** Let `φ` be a Morse chart at `x` in
-which `X` is linear and which contains the cube of radius `2 ε`. If a point `m₁` of a trajectory
-from `p` to `r` lies near the entrance face of the box of radius `ε` and off the stable set of `x`,
-and its image `m₂` under the flow lies near the exit face and off the unstable set of `x`, then
-the entrance point of the model orbit through `m₁` lies off the stable plane, and the passage map
-sends it to the exit point of the model orbit through `m₂`. -/
-private theorem splitPassage_eq_of_mem_unstableSet_inter_stableSet
+/-- **An unbroken trajectory near a once-broken one crosses the Morse box once.** Let `φ` be a
+Morse chart at `x` in which `X` is linear and which contains the cube of radius `2 ε`. Let the
+point `m₁` on a level `a₁` of a recorded broken trajectory from `p` to `r` lie on a trajectory from
+`p` to `r`, near the entrance face of the box of radius `ε`, and let its point `m₂` on a level `a₂`
+lie near the exit face, both with model orbits passing close to `x`. Then `m₂` lies in the stable
+set of `r`, the entrance point of the model orbit through `m₁` lies off the stable plane, and the
+passage map sends it to the exit point of the model orbit through `m₂`. -/
+private theorem splitPassage_eq_of_morseLevelPoint_eq (hf : IsMorse 𝓘(ℝ, E) f) {p r : M}
+    {c : ι → ℝ} {w : ι → M} (hdense : Ioo (f r) (f p) ⊆ closure (range c))
+    (hw : w ∈ hX.morseBrokenTrajectoryRecords p r c) (hpx : p ≠ x) (hxr : x ≠ r) {a₁ a₂ : ℝ}
+    (ha₁ : a₁ ∈ Icc (f r) (f p)) (ha₂ : a₂ ∈ Ioo (f r) (f p)) {m₁ m₂ : M}
+    (h₁ : hX.morseLevelPoint p r c w a₁ = m₁) (h₂ : hX.morseLevelPoint p r c w a₂ = m₂)
+    (hm₁ : m₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r)
     (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
       fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
-    (hε : 0 < ε) (hε₂ : ∀ z, ‖z‖ ≤ 2 * ε → φ.coord.symm z ∈ φ.toChart.target) {p r m₁ m₂ : M}
-    (hpr : p ≠ r) (hm₁ : m₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r) {t : ℝ}
-    (ht : hX.flow t m₁ = m₂)
-    (h₁ : m₁ ∈ φ.toChart.source ∧ 0 < ‖(φ.splitCoord (φ.coord (φ.toChart m₁))).fst‖ ∧
+    (hε : 0 < ε) (hε₂ : ∀ z, ‖z‖ ≤ 2 * ε → φ.coord.symm z ∈ φ.toChart.target)
+    (hP₁ : m₁ ∈ φ.toChart.source ∧ 0 < ‖(φ.splitCoord (φ.coord (φ.toChart m₁))).fst‖ ∧
       ‖(φ.splitCoord (φ.coord (φ.toChart m₁))).fst‖ < 2 * ε ∧
-      ‖(φ.splitCoord (φ.coord (φ.toChart m₁))).snd‖ < ε)
-    (hv₁ : (φ.splitCoord (φ.coord (φ.toChart m₁))).snd ≠ 0)
+      ‖(φ.splitCoord (φ.coord (φ.toChart m₁))).snd‖ < ε ∧
+      (m₁ ∈ hX.flow.stableSet x ↔ (φ.splitCoord (φ.coord (φ.toChart m₁))).snd = 0))
     (hκ₁ : ‖(φ.splitCoord (φ.coord (φ.toChart m₁))).fst‖ *
       ‖(φ.splitCoord (φ.coord (φ.toChart m₁))).snd‖ / ε < ε / (Module.finrank ℝ E + 1))
-    (h₂ : m₂ ∈ φ.toChart.source ∧ 0 < ‖(φ.splitCoord (φ.coord (φ.toChart m₂))).snd‖ ∧
+    (hP₂ : m₂ ∈ φ.toChart.source ∧ 0 < ‖(φ.splitCoord (φ.coord (φ.toChart m₂))).snd‖ ∧
       ‖(φ.splitCoord (φ.coord (φ.toChart m₂))).snd‖ < 2 * ε ∧
-      ‖(φ.splitCoord (φ.coord (φ.toChart m₂))).fst‖ < ε)
-    (hu₂ : (φ.splitCoord (φ.coord (φ.toChart m₂))).fst ≠ 0)
+      ‖(φ.splitCoord (φ.coord (φ.toChart m₂))).fst‖ < ε ∧
+      (m₂ ∈ hX.flow.unstableSet x ↔ (φ.splitCoord (φ.coord (φ.toChart m₂))).fst = 0))
     (hκ₂ : ‖(φ.splitCoord (φ.coord (φ.toChart m₂))).fst‖ *
       ‖(φ.splitCoord (φ.coord (φ.toChart m₂))).snd‖ / ε < ε / (Module.finrank ℝ E + 1)) :
-    (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart m₁))))
+    m₂ ∈ hX.flow.stableSet r ∧
+      (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart m₁))))
         (φ.splitCoord (φ.coord (φ.toChart m₁)))).snd ≠ 0 ∧
       splitPassage ε (splitQuadraticFlow (splitEntryTime ε (φ.splitCoord (φ.coord (φ.toChart m₁))))
         (φ.splitCoord (φ.coord (φ.toChart m₁)))) =
       splitQuadraticFlow (splitExitTime ε (φ.splitCoord (φ.coord (φ.toChart m₂))))
         (φ.splitCoord (φ.coord (φ.toChart m₂))) := by
-  have hn : (0 : ℝ) ≤ Module.finrank ℝ E := Nat.cast_nonneg _
-  obtain ⟨hκ₁', hn₁⟩ := le_and_mul_sq_lt_sq hn (by positivity) hκ₁
-  obtain ⟨hκ₂', hn₂⟩ := le_and_mul_sq_lt_sq hn (by positivity) hκ₂
-  obtain ⟨hE, hEQ⟩ := hX.splitPassage_splitEntryTime_eq_splitExitTime φ hφ hε hε₂ h₁.1
-    (norm_pos_iff.1 h₁.2.1) h₁.2.2.1 hv₁ h₁.2.2.2 h₂.1 (norm_pos_iff.1 h₂.2.1) h₂.2.2.1 hu₂
-    h₂.2.2.2 hκ₁' hn₁ hκ₂' hn₂ (hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hpr hm₁) ht
-  exact ⟨(mem_splitPassage_source.1 hE).2.1, hEQ⟩
+  subst h₁ h₂
+  have hpr : p ≠ r := fun h ↦ (ha₂.1.trans ha₂.2).ne (congrArg f h.symm)
+  -- The point on the level `a₂` is the image of the point on the level `a₁` under the flow.
+  obtain ⟨t, ht⟩ :=
+    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hm₁ ha₂.1 ha₂.2).exists
+  have hm₂ : hX.flow t (hX.morseLevelPoint p r c w a₁) = hX.morseLevelPoint p r c w a₂ := by
+    have := hX.morseLevelPoint_apply_flow hf hdense hw ha₁
+      (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hpr hm₁) t
+    rw [ht] at this
+    exact this.symm
+  -- The points lie off the stable and unstable sets of `x`.
+  have hv₁ : (φ.splitCoord (φ.coord (φ.toChart (hX.morseLevelPoint p r c w a₁)))).snd ≠ 0 :=
+    fun h0 ↦ (Flow.disjoint_stableSet hxr).ne_of_mem (hP₁.2.2.2.2.2 h0) hm₁.2 rfl
+  have hu₂ : (φ.splitCoord (φ.coord (φ.toChart (hX.morseLevelPoint p r c w a₂)))).fst ≠ 0 :=
+    fun h0 ↦ (Flow.disjoint_unstableSet hpx).ne_of_mem
+      (hm₂ ▸ (Flow.apply_mem_unstableSet_iff _ _).2 hm₁.1) (hP₂.2.2.2.2.2 h0) rfl
+  obtain ⟨hE, hpass⟩ := hX.splitPassage_splitEntryTime_eq_splitExitTime_of_lt_div φ hφ hε hε₂
+    hP₁.1 (norm_pos_iff.1 hP₁.2.1) hP₁.2.2.1 hv₁ hP₁.2.2.2.1 hP₂.1 (norm_pos_iff.1 hP₂.2.1)
+    hP₂.2.2.1 hu₂ hP₂.2.2.2.1 hκ₁ hκ₂
+    (hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hpr hm₁) hm₂
+  exact ⟨hm₂ ▸ (Flow.apply_mem_stableSet_iff _ _).2 hm₁.2, (mem_splitPassage_source.1 hE).2.1,
+    hpass⟩
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- **A cluster point on a level, with the model orbit of a point on that level, is that point.**
+Let points `u a` of a Morse chart `φ` eventually lie in a closed set `U` of the chart, on which the
+point `splitQuadraticFlow (T z) z` of the model orbit through the split coordinates `z` of a point
+depends continuously on it, and let these points of the model orbits through the `u a` converge to
+the one through `m₀`. Then a cluster point of the `u a` on the level of `m₀` is `m₀`. -/
+private theorem eq_of_mapClusterPt_of_tendsto_splitQuadraticFlow {α : Type*} {l : Filter α}
+    {u : α → M} {m m₀ : M} {U : Set M}
+    (T : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ)) → ℝ)
+    (hUc : IsClosed U) (hU : ∀ m ∈ U, m ∈ φ.toChart.source ∧
+      ContinuousAt (fun m ↦ splitQuadraticFlow (T (φ.splitCoord (φ.coord (φ.toChart m))))
+        (φ.splitCoord (φ.coord (φ.toChart m)))) m)
+    (hm : MapClusterPt m l u) (huU : ∀ᶠ a in l, u a ∈ U) (hm₀ : m₀ ∈ φ.toChart.source)
+    (hfm : f m = f m₀)
+    (ht : Tendsto (fun a ↦ splitQuadraticFlow (T (φ.splitCoord (φ.coord (φ.toChart (u a)))))
+      (φ.splitCoord (φ.coord (φ.toChart (u a))))) l
+      (𝓝 (splitQuadraticFlow (T (φ.splitCoord (φ.coord (φ.toChart m₀))))
+        (φ.splitCoord (φ.coord (φ.toChart m₀)))))) :
+    m = m₀ := by
+  have hmU : m ∈ U := hUc.closure_subset (ClusterPt.mem_closure_of_mem hm U (mem_map.2 huU))
+  have hc := hm.continuousAt_comp (hU m hmU).2
+  exact φ.eq_of_splitQuadraticFlow_eq (hU m hmU).1 hm₀ hfm (eq_of_nhds_neBot (ClusterPt.mono hc ht))
 
 end Box
 
@@ -300,12 +221,12 @@ private theorem eq_of_morseLevelPoint_eq {w w' : hX.morseBrokenTrajectorySpace c
   rw [← hX.morseLevelPoint_apply_level hf hd hwr i, ← hX.morseLevelPoint_apply_level hf hd hwr' i]
   have hi : (c ⁻¹' Ioo (f r) (f p)).domRestrict c i ∈ Ioo (f r) (f p) := i.property
   rcases hw with hm | ⟨hm₁, hm₂⟩
-  · exact morseLevelPoint_eq_of_morseLevelPoint_eq hf hd hwr hwr' hIcc₁ h₁
+  · exact hX.morseLevelPoint_eq_of_morseLevelPoint_eq hf hd hwr hwr' hIcc₁ h₁
       (fun h ↦ (hi.1.trans hi.2).ne (congrArg f h.symm)) hm hi
   · rcases lt_trichotomy ((c ⁻¹' Ioo (f r) (f p)).domRestrict c i) (f x) with hlt | heq | hgt
-    · exact morseLevelPoint_eq_of_morseLevelPoint_eq hf hd hwr hwr' hIcc₂ h₂ hxr hm₂ ⟨hi.1, hlt⟩
+    · exact hX.morseLevelPoint_eq_of_morseLevelPoint_eq hf hd hwr hwr' hIcc₂ h₂ hxr hm₂ ⟨hi.1, hlt⟩
     · exact absurd heq (hc i x)
-    · exact morseLevelPoint_eq_of_morseLevelPoint_eq hf hd hwr hwr' hIcc₁ h₁ hpx hm₁ ⟨hgt, hi.2⟩
+    · exact hX.morseLevelPoint_eq_of_morseLevelPoint_eq hf hd hwr hwr' hIcc₁ h₁ hpx hm₁ ⟨hgt, hi.2⟩
 
 include hf hdense in
 /-- On a trajectory broken at `x` into unbroken pieces, the points on the levels between `f x` and
@@ -322,8 +243,6 @@ private theorem morseLevelPoint_morseBrokenTrajectorySpaceComp_mem
       hX.morseLevelPoint p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c)
         (hX.morseBrokenTrajectorySpaceComp hc p x r (a, b)) a₂ ∈
         hX.flow.unstableSet x ∩ hX.flow.stableSet r := by
-  have hcrit (y : criticalPoints 𝓘(ℝ, E) f) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 :=
-    mvfderiv_eq_zero_iff.1 (mem_criticalPoints.1 y.property)
   have hd := subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense p r)
   have hd₁ := subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense p x)
   have hd₂ := subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense x r)
@@ -332,38 +251,16 @@ private theorem morseLevelPoint_morseBrokenTrajectorySpaceComp_mem
   rw [coe_morseBrokenTrajectorySpaceComp_apply,
     hX.morseLevelPoint_concatLevelRecords_of_le (fun i ↦ hc i x) har hbr hf hd hd₁ ha₁.1.le,
     hX.morseLevelPoint_concatLevelRecords_of_ge (fun i ↦ hc i x) har hbr hf hd hd₂ ha₂.2.le]
-  exact ⟨morseLevelPoint_mem_of_mem_morseTrajectoryRecords hf hd₁ (hcrit p) (hcrit x)
+  exact ⟨hX.morseLevelPoint_mem_of_mem_morseTrajectoryRecords hf hd₁
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property)
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
       (mem_morseBrokenTrajectorySpace.1 a.property).1
-      (notMem_morseBrokenTrajectorySpaceBoundary.1 ha)
-      ha₁,
-    morseLevelPoint_mem_of_mem_morseTrajectoryRecords hf hd₂ (hcrit x) (hcrit r)
+      (notMem_morseBrokenTrajectorySpaceBoundary.1 ha) ha₁,
+    hX.morseLevelPoint_mem_of_mem_morseTrajectoryRecords hf hd₂
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property)
       (mem_morseBrokenTrajectorySpace.1 b.property).1
-      (notMem_morseBrokenTrajectorySpaceBoundary.1 hb)
-      ha₂⟩
-
-include hf hdense in
-/-- **The record of a trajectory.** Every point `y` of a trajectory from `p` to `r` lies on an
-unbroken trajectory of `L(p, r)`, whose point on the level of each point of the orbit of `y` is that
-point. -/
-private theorem exists_notMem_morseBrokenTrajectorySpaceBoundary {y : M}
-    (hy : y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r) (hpr : (p : M) ≠ r) :
-    ∃ w : hX.morseBrokenTrajectorySpace c p r, w ∉ hX.morseBrokenTrajectorySpaceBoundary c p r ∧
-      ∀ t, hX.morseLevelPoint p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c) w
-        (f (hX.flow t y)) = hX.flow t y := by
-  have hcrit (z : criticalPoints 𝓘(ℝ, E) f) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z = 0 :=
-    mvfderiv_eq_zero_iff.1 (mem_criticalPoints.1 z.property)
-  -- The points of the orbit of `y` on the levels.
-  choose τ hτ using fun i : c ⁻¹' Ioo (f r) (f p) ↦
-    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hy i.property.1
-      i.property.2).exists
-  have hrec : (fun i ↦ hX.flow (τ i) y) ∈
-      hX.morseTrajectoryRecords p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c) :=
-    hX.mem_morseTrajectoryRecords.2 ⟨y, hy, fun i ↦ ⟨hτ i, τ i, rfl⟩⟩
-  refine ⟨⟨_, mem_morseBrokenTrajectorySpace.2 ⟨hpr,
-    hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords (hcrit p) (hcrit r) hpr _ hrec⟩⟩,
-    notMem_morseBrokenTrajectorySpaceBoundary.2 hrec, fun t ↦ ?_⟩
-  exact hX.morseLevelPoint_eq_of_orbit hf (subset_closure_range_domRestrict_preimage isOpen_Ioo
-    (hdense p r)) (hcrit p) (hcrit r) hpr hy (fun i ↦ ⟨hτ i, τ i, rfl⟩) (Or.inr (Or.inr ⟨t, rfl⟩))
+      (notMem_morseBrokenTrajectorySpaceBoundary.1 hb) ha₂⟩
 
 include hf hdense in
 /-- **A Morse box at a once-broken trajectory.** At a trajectory of `L(p, r)` broken at `x` into
@@ -393,8 +290,6 @@ private theorem exists_morseBox_morseBrokenTrajectorySpaceComp (h : hX.IsMorseSm
         (hX.morseBrokenTrajectorySpaceComp hc p x r (a, b)) (f y₁) = y₁ ∧
       hX.morseLevelPoint p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c)
         (hX.morseBrokenTrajectorySpaceComp hc p x r (a, b)) (f y₂) = y₂ := by
-  have hcrit (z : criticalPoints 𝓘(ℝ, E) f) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z = 0 :=
-    mvfderiv_eq_zero_iff.1 (mem_criticalPoints.1 z.property)
   have hpx := (mem_morseBrokenTrajectorySpace.1 a.property).1
   have hxr := (mem_morseBrokenTrajectorySpace.1 b.property).1
   obtain ⟨za, hza, hzaw⟩ := hX.mem_morseTrajectoryRecords.1
@@ -402,10 +297,12 @@ private theorem exists_morseBox_morseBrokenTrajectorySpaceComp (h : hX.IsMorseSm
   obtain ⟨zb, hzb, hzbw⟩ := hX.mem_morseTrajectoryRecords.1
     (notMem_morseBrokenTrajectorySpaceBoundary.1 hb)
   -- The stable manifold of `r` is flattened near `zb`, and transverse there to `W^u(x)`.
-  obtain ⟨φr, -, hφr, -, -, -⟩ := hX.exists_morseChart_box hf (hcrit r)
+  obtain ⟨φr, -, hφr, -, -, -⟩ :=
+    hX.exists_morseChart_box hf (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property)
   obtain ⟨q, hzbq, hq, hqs⟩ := hX.exists_stableSet_chart φr hφr hzb.2
   have hzbx : zb ≠ x := fun h' ↦
-    hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hxr hzb (h' ▸ hcrit x)
+    hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hxr hzb
+      (h' ▸ mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
   obtain ⟨-, φ, ε, ρ, T₁, T₂, y₁, y₂, -, -, hφ, hε, hερ, hε₂, hloc, rfl, rfl, hy₁φ, hy₂φ, hy₁s,
     hy₁ε, hy₂u, hy₂ε, hy₁, -⟩ := hX.exists_morseBox_of_broken_of_isSliceChart hf hpx hza hzb.1
       hzbx hq (isSliceChart_iff.2 hqs) hzbq hzb.2
@@ -421,13 +318,15 @@ private theorem exists_morseBox_morseBrokenTrajectorySpaceComp (h : hX.IsMorseSm
   · rw [coe_morseBrokenTrajectorySpaceComp_apply,
       hX.morseLevelPoint_concatLevelRecords_of_le (fun i ↦ hc i x) har hbr hf hd hd₁
         (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpx hy₁).1.le]
-    exact hX.morseLevelPoint_eq_of_orbit hf hd₁ (hcrit p) (hcrit x) hpx hza hzaw
-      (Or.inr (Or.inr ⟨T₁, rfl⟩))
+    exact hX.morseLevelPoint_eq_of_orbit hf hd₁
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property)
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property) hpx hza hzaw (Or.inr (Or.inr ⟨T₁, rfl⟩))
   · rw [coe_morseBrokenTrajectorySpaceComp_apply,
       hX.morseLevelPoint_concatLevelRecords_of_ge (fun i ↦ hc i x) har hbr hf hd hd₂
         (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hxr hy₂).2.le]
-    exact hX.morseLevelPoint_eq_of_orbit hf hd₂ (hcrit x) (hcrit r) hxr hzb hzbw
-      (Or.inr (Or.inr ⟨T₂, rfl⟩))
+    exact hX.morseLevelPoint_eq_of_orbit hf hd₂
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property) hxr hzb hzbw (Or.inr (Or.inr ⟨T₂, rfl⟩))
 
 include hf hc hdense in
 /-- **Near a trajectory broken once at `x`, every trajectory is unbroken or broken exactly at
@@ -451,8 +350,6 @@ private theorem exists_isOpen_forall_morseLevelPoint_mem (h : hX.IsMorseSmale) [
             hX.flow.unstableSet p ∩ hX.flow.stableSet x ∧
           hX.morseLevelPoint p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c) w a₂ ∈
             hX.flow.unstableSet x ∩ hX.flow.stableSet r) := by
-  have hcrit (z : criticalPoints 𝓘(ℝ, E) f) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z = 0 :=
-    mvfderiv_eq_zero_iff.1 (mem_criticalPoints.1 z.property)
   -- The interior of the face of `x` is open in the boundary: it is cut out by an open set `G`.
   obtain ⟨G, hG, hGeq⟩ := isOpen_induced_iff.1
     (h.isOpenEmbedding_morseBrokenTrajectorySpaceComp_compl_prod_compl hc hf hdense p x
@@ -477,8 +374,10 @@ private theorem exists_isOpen_forall_morseLevelPoint_mem (h : hX.IsMorseSmale) [
       congrArg Subtype.val hab'
     exact Or.inr ⟨hw', morseLevelPoint_morseBrokenTrajectorySpaceComp_mem hf hc hdense
       a'.property b'.property ha₁ ha₂⟩
-  · exact Or.inl ⟨hw', morseLevelPoint_mem_of_mem_morseTrajectoryRecords hf
-      (subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense p r)) (hcrit p) (hcrit r) hpr
+  · exact Or.inl ⟨hw', hX.morseLevelPoint_mem_of_mem_morseTrajectoryRecords hf
+      (subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense p r))
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property)
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property) hpr
       (notMem_morseBrokenTrajectorySpaceBoundary.1 hw') ⟨ha₂.1.trans (ha₂.2.trans ha₁.1), ha₁.2⟩⟩
 
 include hf hc hdense in
@@ -581,32 +480,18 @@ private theorem exists_reading (h : hX.IsMorseSmale) [Countable ι] {m₁ m₂ :
     obtain ⟨⟨hP₁, hκw₁⟩, hP₂, hκw₂⟩ := hO₁P hw
     have hm₁ : (Θ w).1 ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r :=
       (hcls w hw.1).elim (·.2) fun h' ↦ absurd h'.1 hwb
-    obtain ⟨t, ht⟩ := (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hm₁ hfy₂.1
-      (hfy₂.2.trans (hfy₁.1.trans hfy₁.2))).exists
-    have hm₂ : hX.flow t (Θ w).1 = (Θ w).2 := by
-      have := morseLevelPoint_apply_flow hf hd (mem_morseBrokenTrajectorySpace.1 w.property).2
-        ⟨(hfy₂.1.trans (hfy₂.2.trans hfy₁.1)).le, hfy₁.2.le⟩
-        (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hpr hm₁) t
-      rw [ht] at this
-      exact this.symm
-    have hv₁ : (Φ (Θ w).1).snd ≠ 0 := fun h0 ↦
-      (Flow.disjoint_stableSet (fun h' : (x : M) = r ↦ hxr' h')).ne_of_mem (hP₁.2.2.2.2.2 h0)
-        hm₁.2 rfl
-    have hu₂ : (Φ (Θ w).2).fst ≠ 0 := fun h0 ↦
-      (Flow.disjoint_unstableSet hpx').ne_of_mem
-        (hm₂ ▸ (Flow.apply_mem_unstableSet_iff _ _).2 hm₁.1) (hP₂.2.2.2.2.2 h0) rfl
-    obtain ⟨hsnd, hpass⟩ := splitPassage_eq_of_mem_unstableSet_inter_stableSet φ hφ hε hε₂ hpr
-      hm₁ hm₂ ⟨hP₁.1, hP₁.2.1, hP₁.2.2.1, hP₁.2.2.2.1⟩ hv₁ hκw₁
-      ⟨hP₂.1, hP₂.2.1, hP₂.2.2.1, hP₂.2.2.2.1⟩ hu₂ hκw₂
-    obtain ⟨q, hq, hmem⟩ := hWsub hw.2.2 hm₁.1 (hΘf w).1
-      (hm₂ ▸ (Flow.apply_mem_stableSet_iff _ _).2 hm₁.2) (hΘf w).2 hsnd hpass
+    obtain ⟨hm₂, hsnd, hpass⟩ := splitPassage_eq_of_morseLevelPoint_eq φ hf hd
+      (mem_morseBrokenTrajectorySpace.1 w.property).2 hpx' hxr'
+      ⟨(hfy₂.1.trans (hfy₂.2.trans hfy₁.1)).le, hfy₁.2.le⟩
+      ⟨hfy₂.1, hfy₂.2.trans (hfy₁.1.trans hfy₁.2)⟩ rfl rfl hm₁ hφ hε hε₂ hP₁ hκw₁ hP₂ hκw₂
+    obtain ⟨q, hq, hmem⟩ := hWsub hw.2.2 hm₁.1 (hΘf w).1 hm₂ (hΘf w).2 hsnd hpass
     exact mem_iUnion₂.2 ⟨q, hq, hmem⟩
   have hΨc : ContinuousOn Ψ O₁ := fun w hw ↦ by
     obtain ⟨⟨hP₁, -⟩, hP₂, -⟩ := hO₁P hw
-    exact (((continuousAt_splitQuadraticFlow_splitEntryTime φ hε hP₁.1
+    exact (((φ.continuousAt_splitQuadraticFlow_splitEntryTime hε hP₁.1
       (norm_pos_iff.1 hP₁.2.1)).comp (f := fun w ↦ (Θ w).1)
         (continuous_fst.comp hΘ).continuousAt).prodMk
-      ((continuousAt_splitQuadraticFlow_splitExitTime φ hε hP₂.1
+      ((φ.continuousAt_splitQuadraticFlow_splitExitTime hε hP₂.1
         (norm_pos_iff.1 hP₂.2.1)).comp (f := fun w ↦ (Θ w).2)
           (continuous_snd.comp hΘ).continuousAt)).continuousWithinAt
   -- The readings of the trajectories of `O₁` lie in the closure of the gluing pairs, as limits of
@@ -662,7 +547,9 @@ private theorem exists_reading (h : hX.IsMorseSmale) [Countable ι] {m₁ m₂ :
       rw [Flow.map_add, Flow.map_add, hfl₁, hfl₃, ← hfl₂, Flow.map_neg_apply_map]⟩
     have hm₁r : m₁ ∈ hX.flow.stableSet r := (Flow.apply_mem_stableSet_iff _ τ).1 (hτ ▸ hm₂s)
     obtain ⟨w, -, hwℓ⟩ :=
-      exists_notMem_morseBrokenTrajectorySpaceBoundary hf hdense ⟨hm₁u, hm₁r⟩ hpr
+      hX.exists_notMem_morseBrokenTrajectorySpaceBoundary hf (hdense p r)
+        (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property)
+        (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property) hpr ⟨hm₁u, hm₁r⟩
     have hΘ₁ : (Θ w).1 = m₁ := by
       have := hwℓ 0
       rwa [Flow.map_zero_apply, hm₁f] at this
@@ -730,30 +617,25 @@ private theorem exists_reading (h : hX.IsMorseSmale) [Countable ι] {m₁ m₂ :
         (Θ (Λ q)).2 ∈ V := hSev.mono fun q hq ↦ by
       rw [hΛ hq, show ê q = (e ⟨q, hq.1⟩).val from dite_eq_left hq.1]
       exact hR ⟨q, hq.1⟩ hq.2
+    -- Its points on the levels of `y₁` and `y₂` are those of `a ⋆ b`.
+    have hΨ₀ : Ψ w₀ = (En y₁, Ex y₂) := by simp only [Ψ, hΘw₀]
+    rw [hΨ₀] at hê
     have hc₁ := hy.continuousAt_comp (continuous_fst.comp hΘ).continuousAt
     have hc₂ := hy.continuousAt_comp (continuous_snd.comp hΘ).continuousAt
-    have hU' : (Θ y).1 ∈ U := hUc.closure_subset
-      (ClusterPt.mem_closure_of_mem hc₁ U (mem_map.2 (hev'.mono fun _ h ↦ h.2.1)))
-    have hV' : (Θ y).2 ∈ V := hVc.closure_subset
-      (ClusterPt.mem_closure_of_mem hc₂ V (mem_map.2 (hev'.mono fun _ h ↦ h.2.2)))
-    have h₁ : (Θ y).1 = y₁ := by
-      have hc := hc₁.continuousAt_comp (continuousAt_splitQuadraticFlow_splitEntryTime φ hε
-        (hUP hU').1.1 (norm_pos_iff.1 (hUP hU').1.2.1))
-      have ht : Tendsto (fun q ↦ En (Θ (Λ q)).1) (𝓝[{q | 0 < q.1}] 0) (𝓝 (Ψ w₀).1) :=
-        ((continuous_fst.tendsto _).comp hê).congr'
-          (hev'.mono fun _ h ↦ (congrArg Prod.fst h.1).symm)
-      have heq : En (Θ y).1 = En (Θ w₀).1 := eq_of_nhds_neBot (ClusterPt.mono hc ht)
-      rw [hΘw₀] at heq
-      exact φ.eq_of_splitQuadraticFlow_eq (hUP hU').1.1 hy₁φ (hΘf y).1 heq
-    have h₂ : (Θ y).2 = y₂ := by
-      have hc := hc₂.continuousAt_comp (continuousAt_splitQuadraticFlow_splitExitTime φ hε
-        (hVP hV').1.1 (norm_pos_iff.1 (hVP hV').1.2.1))
-      have ht : Tendsto (fun q ↦ Ex (Θ (Λ q)).2) (𝓝[{q | 0 < q.1}] 0) (𝓝 (Ψ w₀).2) :=
-        ((continuous_snd.tendsto _).comp hê).congr'
-          (hev'.mono fun _ h ↦ (congrArg Prod.snd h.1).symm)
-      have heq : Ex (Θ y).2 = Ex (Θ w₀).2 := eq_of_nhds_neBot (ClusterPt.mono hc ht)
-      rw [hΘw₀] at heq
-      exact φ.eq_of_splitQuadraticFlow_eq (hVP hV').1.1 hy₂φ (hΘf y).2 heq
+    have h₁ : (Θ y).1 = y₁ := eq_of_mapClusterPt_of_tendsto_splitQuadraticFlow φ
+      (splitEntryTime ε) hUc (fun m hm ↦ ⟨(hUP hm).1.1,
+        φ.continuousAt_splitQuadraticFlow_splitEntryTime hε (hUP hm).1.1
+          (norm_pos_iff.1 (hUP hm).1.2.1)⟩)
+      hc₁ (hev'.mono fun _ h ↦ h.2.1) hy₁φ (hΘf y).1
+      (((continuous_fst.tendsto _).comp hê).congr'
+        (hev'.mono fun _ h ↦ (congrArg Prod.fst h.1).symm))
+    have h₂ : (Θ y).2 = y₂ := eq_of_mapClusterPt_of_tendsto_splitQuadraticFlow φ
+      (splitExitTime ε) hVc (fun m hm ↦ ⟨(hVP hm).1.1,
+        φ.continuousAt_splitQuadraticFlow_splitExitTime hε (hVP hm).1.1
+          (norm_pos_iff.1 (hVP hm).1.2.1)⟩)
+      hc₂ (hev'.mono fun _ h ↦ h.2.2) hy₂φ (hΘf y).2
+      (((continuous_snd.tendsto _).comp hê).congr'
+        (hev'.mono fun _ h ↦ (congrArg Prod.snd h.1).symm))
     exact (eq_of_morseLevelPoint_eq hf hc hdense hfy₁ hfy₂ (hw₁.trans h₁.symm) (hw₂.trans h₂.symm)
       (Or.inr ⟨by rw [hw₁]; exact hy₁, by rw [hw₂]; exact hy₂⟩)).symm
   · -- On `O₁`, the gluing coordinate vanishes exactly on the broken trajectories.
@@ -777,8 +659,9 @@ that avoid the critical values and are dense between them. Let `a ⋆ b` be a tr
 `r`, where `ind p = ind x + m₁ + 1` and `ind x = ind r + m₂ + 1`. Then an open neighbourhood of
 `a ⋆ b` in `L(p, r)` is homeomorphic to a half-ball `[0, δ) × B(0, δ)` of `ℝ × ℝ^m₁ × ℝ^m₂`, by a
 homeomorphism carrying the broken trajectories of the neighbourhood onto the face
-`{0} × B(0, δ)`. The first coordinate is the gluing parameter at `x`, and the ball parametrizes
-the nearby trajectories from `p` to `x` and from `x` to `r`. -/
+`{0} × B(0, δ)`. In the construction, the first coordinate is the gluing parameter at `x`, and the
+ball parametrizes the nearby trajectories from `p` to `x` and from `x` to `r`; the statement only
+records that the first coordinate vanishes exactly on the broken trajectories. -/
 theorem exists_homeomorph_Ico_prod_ball_morseBrokenTrajectorySpace (h : hX.IsMorseSmale)
     [Countable ι] {m₁ m₂ : ℕ}
     (hpx : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f x + m₁ + 1)
