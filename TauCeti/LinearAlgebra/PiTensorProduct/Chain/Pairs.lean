@@ -57,9 +57,8 @@ theorem lift_finSnocPair (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)
   | tmul s s' =>
     -- `2 * (p + 1)` is definitionally `(2 * p + 1) + 1`.
     simp only [TauCeti.PiTensorProduct.finSnocPair_tmul, liftInPairs_tmul, LinearMap.comp_apply]
-    exact (lift_finSnoc b x (2 * p + 1) s'
-        (PiTensorProduct.finSnoc R (fun k : Fin (2 * p + 1) ↦ S k) s r)).trans
-      (congrArg (b (2 * p + 1) s') (lift_finSnoc b x (2 * p) s r))
+    change lift b x (2 * p + 1 + 1) _ = _
+    rw [lift_finSnoc, lift_finSnoc]
   | add τ₁ τ₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
 
 /-- Evaluating `lift b x (2 * p)` after flattening along `ofPairsMap R S p` equals lifting the

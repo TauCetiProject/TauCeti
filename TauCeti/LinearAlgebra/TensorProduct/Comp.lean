@@ -86,13 +86,12 @@ theorem linearMapCompUpTo_liftInPairs_tmul (b : ∀ j : ℕ, S j →ₗ[R] M j �
   induction p with
   | zero =>
     -- `2 * 0` is definitionally `0`.
-    exact (LinearMap.compUpTo_zero_apply (M := fun i ↦ M (2 * i)) _ x).trans
-      (LinearMap.compUpTo_zero_apply (fun j ↦ b j (f j)) x).symm
+    change _ = LinearMap.compUpTo (fun j ↦ b j (f j)) 0 x
+    simp only [LinearMap.compUpTo_zero_apply]
   | succ p ih =>
     -- `2 * (p + 1)` is definitionally `(2 * p + 1) + 1`.
-    rw [LinearMap.compUpTo_succ_apply, ih, liftInPairs_tmul, LinearMap.comp_apply]
-    exact (congrArg (b (2 * p + 1) (f (2 * p + 1)))
-      (LinearMap.compUpTo_succ_apply (fun j ↦ b j (f j)) (2 * p) x).symm).trans
-      (LinearMap.compUpTo_succ_apply (fun j ↦ b j (f j)) (2 * p + 1) x).symm
+    change _ = LinearMap.compUpTo (fun j ↦ b j (f j)) (2 * p + 1 + 1) x
+    rw [LinearMap.compUpTo_succ_apply, ih]
+    simp only [LinearMap.compUpTo_succ_apply, liftInPairs_tmul, LinearMap.comp_apply]
 
 end TauCeti.TensorChain
