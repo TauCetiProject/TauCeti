@@ -132,17 +132,10 @@ lemma fiberBundleCoreOfGroupCocycle_coordChange (i j : ι) (b : B) (v : F) :
     (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).coordChange i j b v =
       c i j b • v := (rfl)
 
-/-- A chart reads the stored fibre coordinate if the transition from the chosen chart to it
-is the identity at the point. -/
-lemma fiberBundleCoreOfGroupCocycle_localTriv_snd_of_eq_one (i : ι) (b : B) (v : F)
-    (hi : c (indexAt b) i b = 1) :
-    ((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).localTriv i
-      ⟨b, v⟩).2 = v := by
-  have hv : (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).coordChange
-      (indexAt b) i b v = v := by
-    rw [fiberBundleCoreOfGroupCocycle_coordChange, hi, one_smul]
-  rw [FiberBundleCore.localTriv_apply, fiberBundleCoreOfGroupCocycle_indexAt]
-  exact hv
+/-- A chart reads the stored fibre coordinate after applying the overlap cocycle. -/
+lemma fiberBundleCoreOfGroupCocycle_localTriv_apply (i : ι) (b : B) (v : F) :
+    (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).localTriv i
+      ⟨b, v⟩ = (b, c (indexAt b) i b • v) := (rfl)
 
 /-- The joint forward coordinate change fixes the base and acts by the overlap cocycle. -/
 lemma fiberBundleCoreOfGroupCocycle_trivChange_apply (i j : ι) (p : B × F) :
