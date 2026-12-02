@@ -25,6 +25,8 @@ intertwining two homeomorphisms also intertwines all of their integer powers.
   identity and the product as composition.
 * `Homeomorph.coe_pow`: the underlying function of a natural power of a homeomorphism is the
   corresponding iterate.
+* `Homeomorph.coe_pow_symm`: the underlying function of the inverse of a natural power of a
+  homeomorphism is the corresponding iterate of its inverse.
 * `Homeomorph.coe_zpow`: the underlying function of a power of a homeomorphism is the underlying
   function of the corresponding power of its underlying equivalence.
 * `Function.Semiconj.homeomorph_zpow_right`: semiconjugacy of homeomorphisms is preserved by
@@ -45,6 +47,12 @@ instance : IsMulApplyEqComp (X ≃ₜ X) where
 @[simp]
 theorem coe_pow (f : X ≃ₜ X) (n : ℕ) : ⇑(f ^ n) = f^[n] :=
   FunLike.coe_pow_eq_iterate f n
+
+/-- The underlying function of the inverse of the `n`-th power of a homeomorphism is the `n`-th
+iterate of its inverse. -/
+@[simp]
+theorem coe_pow_symm (f : X ≃ₜ X) (n : ℕ) : ⇑(f ^ n).symm = f.symm^[n] := by
+  rw [← inv_def, ← inv_pow, inv_def, coe_pow]
 
 /-- The underlying function of an integer power of a homeomorphism is the underlying function of
 the corresponding power of its underlying equivalence. -/
