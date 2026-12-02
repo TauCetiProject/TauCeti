@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Pointwise.Finset.Basic
 public import TauCeti.Combinatorics.Additive.Fourier.CharSum
 
 /-!
