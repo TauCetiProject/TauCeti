@@ -111,8 +111,9 @@ theorem contDiff_add_continuousValue_of_ae_eq_zero (hp : 2 < p) (hpt : p ≠ ∞
   have hA2' : ∀ᵐ z ∂(volume : Measure (ℝ × ℝ)), A z (u z) * A z (u z) = -1 :=
     ae_of_ae_stripMeasure_of_periodic (fun s t ↦ by simp only [huper, hAper]) hA2
   -- Interior elliptic bootstrapping on the whole plane.
-  have hreg := contDiffOn_of_hasWeakFDerivOn_of_ae_add_eq_zero hp (Ω := ⊤) hA.contDiffOn
-    hG.contDiffOn huc.continuousOn hDu hDuloc (by simpa using hA2') (by simpa using hae)
+  have hreg := contDiffOn_of_hasWeakFDerivOn_of_ae_add_eq_zero hp (Ω := ⊤) isOpen_univ
+    hA.contDiffOn hG.contDiffOn huc.continuousOn (fun _ _ ↦ mem_univ _) hDu hDuloc
+    (by simpa using hA2') (by simpa using hae)
   exact contDiffOn_univ.1 (by simpa using hreg)
 
 end TauCeti.CylinderSobolev

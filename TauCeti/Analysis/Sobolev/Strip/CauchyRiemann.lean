@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap.RealCoordinates
 public import TauCeti.Analysis.Sobolev.Strip.WeakDeriv
+import TauCeti.MeasureTheory.Measure.Haar.Prod
 
 /-!
 # Interior regularity of `W^{1,p}` solutions of Cauchy–Riemann equations on the strip
@@ -81,9 +82,6 @@ theorem contDiffOn_add_continuousValueIccExtend_of_ae_eq_zero (hp : 2 < p) (hpt 
   · exact contDiffOn_zero.2
       (hw.continuousOn.add (continuousValueIccExtend F₀ F₁ p x).continuous.continuousOn)
   have : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
-  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := by
-    rw [Measure.volume_eq_prod]
-    infer_instance
   set Ω : TopologicalSpace.Opens (ℝ × ℝ) := ⟨univ ×ˢ Ioo 0 1, isOpen_univ.prod isOpen_Ioo⟩
   set ξ := continuousValueIccExtend F₀ F₁ p x
   set y : Lp (V × V × V) p stripMeasure := x.val
@@ -102,11 +100,10 @@ theorem contDiffOn_add_continuousValueIccExtend_of_ae_eq_zero (hp : 2 < p) (hpt 
     (hw1.continuousOn_fderiv_of_isOpen Ω.isOpen le_rfl).memLpLoc.add
       ((memW1pLoc_continuousValueIccExtend hp hpt x).memLpLoc_of_hasWeakFDerivOn hD)
   -- The open strip carries the strip measure, so both equations hold almost everywhere on it.
-  have hΩ {P : ℝ × ℝ → Prop} (hP : ∀ᵐ z ∂stripMeasure, P z) :
-      ∀ᵐ z ∂volume.restrict (Ω : Set (ℝ × ℝ)), P z :=
-    ae_restrict_of_ae_restrict_of_subset (prod_mono subset_rfl Ioo_subset_Icc_self) hP
-  refine contDiffOn_of_hasWeakFDerivOn_of_ae_add_eq_zero hp hA hG huc hDu hDuloc (hΩ hA2) ?_
-  filter_upwards [hΩ h] with z hz
+  refine contDiffOn_of_hasWeakFDerivOn_of_ae_add_eq_zero hp
+    (isOpen_univ.prod isOpen_Ioo |>.prod isOpen_univ) hA hG huc (fun _ hz ↦ ⟨hz, mem_univ _⟩)
+    hDu hDuloc (ae_restrict_openStrip_of_ae_stripMeasure hA2) ?_
+  filter_upwards [ae_restrict_openStrip_of_ae_stripMeasure h] with z hz
   rw [← hz]
   simp [Du, D, u, ξ, y, add_assoc]
 

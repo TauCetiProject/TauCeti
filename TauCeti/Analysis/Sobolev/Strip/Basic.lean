@@ -49,7 +49,9 @@ of `Lᵖ` of the strip from `TauCeti.Analysis.Sobolev.Strip.Jet`.
   jets of a space of sections to their closure in every `Lᵖ`
   (`TauCeti.StripSobolev.integral_smul_add_eq_zero_of_mem_jetClosure`). So for every `1 ≤ p` the
   derivative components of an `Lᵖ` jet in that closure are the weak derivatives of its value on
-  the open strip (`TauCeti.StripSobolev.hasWeakLineDerivOn_of_mem_jetClosure`;
+  the open strip (`TauCeti.StripSobolev.hasWeakLineDerivOn_of_mem_jetClosure`; for `ξ_s` and
+  `ξ_t`, `TauCeti.StripSobolev.hasWeakLineDerivOn_snd_fst_of_mem_jetClosure` and
+  `TauCeti.StripSobolev.hasWeakLineDerivOn_snd_snd_of_mem_jetClosure`;
   `TauCeti.StripSobolev.hasWeakLineDerivOn_derivSL`,
   `TauCeti.StripSobolev.hasWeakLineDerivOn_derivTL` for `H1`). They vanish where the value does
   (`TauCeti.HasWeakLineDerivOn.ae_eq_zero_of_isOpen`), so the value map is injective in every
@@ -396,6 +398,13 @@ theorem ae_mem_openStrip : ∀ᵐ z ∂stripMeasure, z ∈ (univ : Set ℝ) ×ˢ
   · simp [← h0]
   · simp [h1]
 
+/-- An almost-everywhere property on the strip holds almost everywhere on the open strip
+`ℝ × (0, 1)` for Lebesgue measure. -/
+theorem ae_restrict_openStrip_of_ae_stripMeasure {P : ℝ × ℝ → Prop}
+    (h : ∀ᵐ z ∂stripMeasure, P z) :
+    ∀ᵐ z ∂(volume : Measure (ℝ × ℝ)).restrict ((univ : Set ℝ) ×ˢ Ioo (0 : ℝ) 1), P z :=
+  ae_restrict_of_ae_restrict_of_subset (prod_mono subset_rfl Ioo_subset_Icc_self) h
+
 /-- **Integration by parts on the strip.** Let `φ` be a `C¹` function and `ξ` a `C¹` section
 vanishing for `|s|` large, such that `φ ξ` takes the same values on the two boundary lines `t = 0`
 and `t = 1`: for instance `φ` vanishes near them, or `φ` and `ξ` have period one in `t`. Then the
@@ -534,14 +543,34 @@ theorem hasWeakLineDerivOn_of_mem_jetClosure {p : ℝ≥0∞} [Fact (1 ≤ p)]
     image_eq_zero_of_notMem_tsupport fun h ↦ (φ.tsupport_subset h).2.2.false
   simp [h₀, h₁]
 
+/-- **The weak `s`-derivative on the open strip.** On the open strip `ℝ × (0, 1)`, for `1 ≤ p` and
+an `Lᵖ` jet `x = (ξ, ξ_s, ξ_t)` in the closure of the jets of test sections, `ξ_s` is the weak
+derivative of `ξ` in the direction `(1, 0)`. -/
+theorem hasWeakLineDerivOn_snd_fst_of_mem_jetClosure {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {x : Lp (V × V × V) p stripMeasure} (hx : x ∈ jetClosure p (testSection F₀ F₁)) :
+    HasWeakLineDerivOn stripMeasure ⟨univ ×ˢ Ioo 0 1, isOpen_univ.prod isOpen_Ioo⟩
+      (fun z ↦ (x z).1) (fun z ↦ (x z).2.1) (1, 0) :=
+  hasWeakLineDerivOn_of_mem_jetClosure hx (Or.inl rfl)
+    (P := (ContinuousLinearMap.fst ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V)))
+    fun _ _ ↦ by simp [jet_apply]
+
+/-- **The weak `t`-derivative on the open strip.** On the open strip `ℝ × (0, 1)`, for `1 ≤ p` and
+an `Lᵖ` jet `x = (ξ, ξ_s, ξ_t)` in the closure of the jets of test sections, `ξ_t` is the weak
+derivative of `ξ` in the direction `(0, 1)`. -/
+theorem hasWeakLineDerivOn_snd_snd_of_mem_jetClosure {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {x : Lp (V × V × V) p stripMeasure} (hx : x ∈ jetClosure p (testSection F₀ F₁)) :
+    HasWeakLineDerivOn stripMeasure ⟨univ ×ˢ Ioo 0 1, isOpen_univ.prod isOpen_Ioo⟩
+      (fun z ↦ (x z).1) (fun z ↦ (x z).2.2) (0, 1) :=
+  hasWeakLineDerivOn_of_mem_jetClosure hx (Or.inr rfl)
+    (P := (ContinuousLinearMap.snd ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V)))
+    fun _ _ ↦ by simp [jet_apply]
+
 /-- On the open strip `ℝ × (0, 1)`, the `s`-derivative of an element of `H1` is the weak
 derivative of its value in the direction `(1, 0)`. -/
 theorem hasWeakLineDerivOn_derivSL (x : H1 F₀ F₁) :
     HasWeakLineDerivOn stripMeasure ⟨univ ×ˢ Ioo 0 1, isOpen_univ.prod isOpen_Ioo⟩
       (valueL F₀ F₁ 2 x) (derivSL F₀ F₁ x) (1, 0) :=
-  ((hasWeakLineDerivOn_of_mem_jetClosure x.property (Or.inl rfl)
-    (P := (ContinuousLinearMap.fst ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V)))
-      fun ξ z ↦ by rw [jet_apply]; rfl).congr_ae
+  ((hasWeakLineDerivOn_snd_fst_of_mem_jetClosure x.property).congr_ae
       (ae_restrict_of_ae (coeFn_valueL x).symm)).congr_ae_deriv
     (ae_restrict_of_ae (coeFn_derivSL x).symm)
 
@@ -550,9 +579,7 @@ derivative of its value in the direction `(0, 1)`. -/
 theorem hasWeakLineDerivOn_derivTL (x : H1 F₀ F₁) :
     HasWeakLineDerivOn stripMeasure ⟨univ ×ˢ Ioo 0 1, isOpen_univ.prod isOpen_Ioo⟩
       (valueL F₀ F₁ 2 x) (derivTL F₀ F₁ x) (0, 1) :=
-  ((hasWeakLineDerivOn_of_mem_jetClosure x.property (Or.inr rfl)
-    (P := (ContinuousLinearMap.snd ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V)))
-      fun ξ z ↦ by rw [jet_apply]; rfl).congr_ae
+  ((hasWeakLineDerivOn_snd_snd_of_mem_jetClosure x.property).congr_ae
       (ae_restrict_of_ae (coeFn_valueL x).symm)).congr_ae_deriv
     (ae_restrict_of_ae (coeFn_derivTL x).symm)
 
@@ -578,12 +605,8 @@ theorem valueL_injective {p : ℝ≥0∞} [Fact (1 ≤ p)] : Function.Injective 
     have h' := h.ae_eq_zero_of_isOpen isOpen_univ (ae_restrict_of_ae (hv.mono fun z hz _ ↦ hz))
     simp only [TopologicalSpace.Opens.coe_mk, hΩ] at h'
     exact h'.mono fun z hz ↦ hz (mem_univ z)
-  have hs := hderiv (hasWeakLineDerivOn_of_mem_jetClosure x.property (Or.inl rfl)
-    (P := (ContinuousLinearMap.fst ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V)))
-      fun ξ z ↦ by rw [jet_apply]; rfl)
-  have ht := hderiv (hasWeakLineDerivOn_of_mem_jetClosure x.property (Or.inr rfl)
-    (P := (ContinuousLinearMap.snd ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V)))
-      fun ξ z ↦ by rw [jet_apply]; rfl)
+  have hs := hderiv (hasWeakLineDerivOn_snd_fst_of_mem_jetClosure x.property)
+  have ht := hderiv (hasWeakLineDerivOn_snd_snd_of_mem_jetClosure x.property)
   refine Subtype.ext ((Lp.eq_zero_iff_ae_eq_zero).2 ?_)
   filter_upwards [hv, hs, ht] with z h₁ h₂ h₃
   exact Prod.ext h₁ (Prod.ext h₂ h₃)

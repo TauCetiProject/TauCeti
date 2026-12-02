@@ -95,12 +95,10 @@ theorem hasWeakFDerivOn_of_mem_W1p (x : W1p F₀ F₁ p) :
             ((x : Lp (V × V × V) p stripMeasure) z).2.2) := by
   have hS : MeasurableSet ((univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1) :=
     MeasurableSet.univ.prod measurableSet_Icc
-  have hs := (hasWeakLineDerivOn_of_mem_jetClosure x.property (Or.inl rfl)
-    (P := (ContinuousLinearMap.fst ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V)))
-      fun ξ z ↦ by rw [jet_apply]; rfl).of_restrict hS openStrip_subset
-  have ht := (hasWeakLineDerivOn_of_mem_jetClosure x.property (Or.inr rfl)
-    (P := (ContinuousLinearMap.snd ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V)))
-      fun ξ z ↦ by rw [jet_apply]; rfl).of_restrict hS openStrip_subset
+  have hs := (hasWeakLineDerivOn_snd_fst_of_mem_jetClosure x.property).of_restrict hS
+    openStrip_subset
+  have ht := (hasWeakLineDerivOn_snd_snd_of_mem_jetClosure x.property).of_restrict hS
+    openStrip_subset
   refine (Module.Basis.finTwoProd ℝ).hasWeakFDerivOn_of_forall hs.locallyIntegrableOn fun i ↦ ?_
   fin_cases i
   · simpa using hs
@@ -130,8 +128,8 @@ theorem hasWeakFDerivOn_continuousValueIccExtend (hp : 2 < p) (hpt : p ≠ ∞) 
         (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight ((x : Lp (V × V × V) p stripMeasure) z).2.1 +
           (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
             ((x : Lp (V × V × V) p stripMeasure) z).2.2) :=
-  (hasWeakFDerivOn_of_mem_W1p x).congr_ae <| ae_restrict_of_ae_restrict_of_subset openStrip_subset
-    (fst_ae_eq_continuousValueIccExtend hp hpt x)
+  (hasWeakFDerivOn_of_mem_W1p x).congr_ae <|
+    ae_restrict_openStrip_of_ae_stripMeasure (fst_ae_eq_continuousValueIccExtend hp hpt x)
 
 /-- **The continuous representative lies in `W^{1,p}_loc` of the open strip.** For `2 < p < ∞`,
 the continuous representative `TauCeti.StripSobolev.continuousValueIccExtend F₀ F₁ p x` of the
