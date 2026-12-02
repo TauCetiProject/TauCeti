@@ -47,6 +47,8 @@ The `Spinᶜ(3)` lift of these rotations is `TauCeti.axisSpinCLift`, in
   `TauCeti.contDiff_axisRotate`: the maps `axisRotate w` compose by multiplying the complex
   numbers, preserve the norm when `‖w‖ = 1`, fix exactly the points whose `x₁ + i x₂` is fixed by
   `w`, and depend smoothly on `(w, x)`.
+* `TauCeti.axisRotation_apply_eq_axisRotate`: a rotation about the first axis is `axisRotate` by
+  its angle.
 -/
 
 public section
@@ -372,5 +374,15 @@ theorem contDiff_axisRotate {n : WithTop ℕ∞} :
   · simpa using hx 0
   · simpa using (hre.mul (hx 1)).sub (him.mul (hx 2))
   · simpa using (him.mul (hx 1)).add (hre.mul (hx 2))
+
+/-- **A rotation about the first axis is the rotation by its angle**: `g v = axisRotate z v` for
+the angle `z = axisRotationAngle g`. -/
+theorem axisRotation_apply_eq_axisRotate (g : axisRotationGroup) (v : ℝ³) :
+    (g : ℝ³ →L[ℝ] ℝ³) v = axisRotate (axisRotationAngle g) v := by
+  ext i
+  fin_cases i
+  · simp
+  · simp [axisRotation_apply_one]
+  · simp [axisRotation_apply_two]
 
 end TauCeti
