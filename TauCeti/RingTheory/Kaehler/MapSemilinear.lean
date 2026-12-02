@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Kaehler.Basic
+public import TauCeti.Algebra.Ring.Hom
 
 /-!
 # Semilinear functoriality of Kähler differentials along algebra homomorphisms
@@ -31,6 +32,11 @@ outside the `letI` scope.
 * `KaehlerDifferential.mapSemilinear f : Ω[A⁄R] →ₛₗ[f.toRingHom] Ω[B⁄R]`
 * `KaehlerDifferential.mapSemilinearEquiv e : Ω[A⁄R] ≃ₛₗ[e] Ω[B⁄R]`: the semilinear
   equivalence along an algebra isomorphism `e`.
+* `KaehlerDifferential.mapSemilinearOfRingEquiv eR eA h : Ω[A⁄R] →ₛₗ[(eA : A →+* A')] Ω[A'⁄R']`:
+  semilinear map of Kähler differentials along commuting ring isomorphisms `eR : R ≃+* R'` and
+  `eA : A ≃+* A'`.
+* `KaehlerDifferential.mapSemilinearEquivOfRingEquiv eR eA h`: the corresponding semilinear
+  equivalence.
 
 ## Main results
 
@@ -47,6 +53,11 @@ outside the `letI` scope.
   composition.
 * `KaehlerDifferential.mapSemilinear_apply_symm_apply`, `mapSemilinear_symm_apply_apply`: along
   an algebra isomorphism the maps for `e` and `e.symm` are mutually inverse.
+* `KaehlerDifferential.mapSemilinearOfRingEquiv_id`, `mapSemilinearOfRingEquiv_comp`,
+  `mapSemilinearEquivOfRingEquiv_apply`, `mapSemilinearEquivOfRingEquiv_symm_apply`,
+  `mapSemilinearEquivOfRingEquiv_refl`, `mapSemilinearEquivOfRingEquiv_trans`: identity,
+  composition, inverse, and compatibility laws for the ring-equivalence Kähler maps and
+  equivalences.
 * `KaehlerDifferential.span_singleton_mapSemilinear_eq_top_iff`: a generating differential
   transfers along an algebra isomorphism.
 * `KaehlerDifferential.nonempty_linearEquiv_pi_of_algEquiv`: freeness of the Kähler
@@ -71,6 +82,75 @@ variable {R A B C : Type*} [CommRing R] [CommRing A] [CommRing B] [CommRing C]
 
 public section
 
+private noncomputable def mapSemilinearOfRingHomImpl {R' A' : Type*} [CommRing R'] [CommRing A']
+    [Algebra R' A'] (φR : R →+* R') (φA : A →+* A')
+    (h : ∀ r : R, algebraMap R' A' (φR r) = φA (algebraMap R A r)) :
+    { f : Ω[A⁄R] →ₛₗ[φA] Ω[A'⁄R'] // ∀ x, f (D R A x) = D R' A' (φA x) } :=
+  letI : Algebra R R' := φR.toAlgebra
+  letI : Algebra A A' := φA.toAlgebra
+  letI : Algebra R A' := (φA.comp (algebraMap R A)).toAlgebra
+  letI : IsScalarTower R A A' := IsScalarTower.of_algebraMap_eq' rfl
+  letI : IsScalarTower R R' A' := IsScalarTower.of_algebraMap_eq fun r ↦ by
+    simp only [RingHom.algebraMap_toAlgebra, RingHom.coe_comp, Function.comp_apply]
+    exact (h r).symm
+  ⟨{ toFun := KaehlerDifferential.map R R' A A'
+     map_add' := map_add _
+     map_smul' := fun a ω ↦ by
+       rw [LinearMap.map_smul]
+       exact (IsScalarTower.algebraMap_smul A' a (KaehlerDifferential.map R R' A A' ω)).symm },
+   fun x ↦ KaehlerDifferential.map_D R R' A A' x⟩
+
+private noncomputable def mapSemilinearOfRingHom {R' A' : Type*} [CommRing R'] [CommRing A']
+    [Algebra R' A'] (φR : R →+* R') (φA : A →+* A')
+    (h : ∀ r : R, algebraMap R' A' (φR r) = φA (algebraMap R A r)) :
+    Ω[A⁄R] →ₛₗ[φA] Ω[A'⁄R'] :=
+  (mapSemilinearOfRingHomImpl φR φA h).val
+
+private theorem mapSemilinearOfRingHom_D {R' A' : Type*} [CommRing R'] [CommRing A']
+    [Algebra R' A'] (φR : R →+* R') (φA : A →+* A')
+    (h : ∀ r : R, algebraMap R' A' (φR r) = φA (algebraMap R A r)) (x : A) :
+    mapSemilinearOfRingHom φR φA h (D R A x) = D R' A' (φA x) :=
+  (mapSemilinearOfRingHomImpl φR φA h).property x
+
+private theorem mapSemilinearOfRingHom_id
+    (h : ∀ r : R, algebraMap R A (RingHom.id R r) = RingHom.id A (algebraMap R A r)) :
+    (mapSemilinearOfRingHom (RingHom.id R) (RingHom.id A) h : Ω[A⁄R] →ₗ[A] Ω[A⁄R]) =
+      LinearMap.id :=
+  LinearMap.ext_on_range (span_range_derivation R A) fun x ↦
+    mapSemilinearOfRingHom_D _ _ h x
+
+private theorem mapSemilinearOfRingHom_comp {R' A' R'' A'' : Type*}
+    [CommRing R'] [CommRing A'] [Algebra R' A']
+    [CommRing R''] [CommRing A''] [Algebra R'' A'']
+    {φR₁ : R →+* R'} {φA₁ : A →+* A'}
+    (h₁ : ∀ r : R, algebraMap R' A' (φR₁ r) = φA₁ (algebraMap R A r))
+    {φR₂ : R' →+* R''} {φA₂ : A' →+* A''}
+    (h₂ : ∀ r' : R', algebraMap R'' A'' (φR₂ r') = φA₂ (algebraMap R' A' r'))
+    {φR₁₂ : R →+* R''} {φA₁₂ : A →+* A''}
+    (h₁₂ : ∀ r : R, algebraMap R'' A'' (φR₁₂ r) = φA₁₂ (algebraMap R A r))
+    (hA : ∀ x : A, φA₂ (φA₁ x) = φA₁₂ x)
+    [RingHomCompTriple φA₁ φA₂ φA₁₂] :
+    (mapSemilinearOfRingHom φR₂ φA₂ h₂).comp (mapSemilinearOfRingHom φR₁ φA₁ h₁) =
+      mapSemilinearOfRingHom φR₁₂ φA₁₂ h₁₂ :=
+  LinearMap.ext_on_range (span_range_derivation R A) fun x ↦ by
+    simp only [LinearMap.comp_apply, mapSemilinearOfRingHom_D, hA]
+
+private theorem mapSemilinearOfRingHom_comp_eq_id {R₁ A₁ R₂ A₂ : Type*}
+    [CommRing R₁] [CommRing A₁] [Algebra R₁ A₁]
+    [CommRing R₂] [CommRing A₂] [Algebra R₂ A₂]
+    {φR₁ : R₁ →+* R₂} {φA₁ : A₁ →+* A₂}
+    (h₁ : ∀ r : R₁, algebraMap R₂ A₂ (φR₁ r) = φA₁ (algebraMap R₁ A₁ r))
+    {φR₂ : R₂ →+* R₁} {φA₂ : A₂ →+* A₁}
+    (h₂ : ∀ r' : R₂, algebraMap R₁ A₁ (φR₂ r') = φA₂ (algebraMap R₂ A₂ r'))
+    (hA : ∀ x : A₁, φA₂ (φA₁ x) = x) :
+    letI : RingHomCompTriple φA₁ φA₂ (RingHom.id A₁) := ⟨RingHom.ext hA⟩
+    (mapSemilinearOfRingHom (R := R₂) (A := A₂) φR₂ φA₂ h₂).comp
+        (mapSemilinearOfRingHom (R := R₁) (A := A₁) φR₁ φA₁ h₁) =
+      LinearMap.id :=
+  letI : RingHomCompTriple φA₁ φA₂ (RingHom.id A₁) := ⟨RingHom.ext hA⟩
+  (mapSemilinearOfRingHom_comp (R := R₁) (A := A₁) h₁ h₂ (fun _ ↦ rfl) hA).trans
+    (mapSemilinearOfRingHom_id (R := R₁) (A := A₁) _)
+
 /-- **The map of Kähler differentials along an `R`-algebra homomorphism** `f : A →ₐ[R] B`,
 characterised by `mapSemilinear f (D x) = D (f x)`. It is `f`-semilinear:
 `mapSemilinear f (a • ω) = f a • mapSemilinear f ω` (`mapSemilinear_smul`).
@@ -78,21 +158,12 @@ characterised by `mapSemilinear f (D x) = D (f x)`. It is `f`-semilinear:
 This is `KaehlerDifferential.map` under the local `Algebra A B` structure induced by `f`,
 repackaged semilinearly so that the statement survives outside that instance's scope. -/
 noncomputable def mapSemilinear (f : A →ₐ[R] B) : Ω[A⁄R] →ₛₗ[f.toRingHom] Ω[B⁄R] :=
-  letI : Algebra A B := f.toRingHom.toAlgebra
-  letI : IsScalarTower R A B := IsScalarTower.of_algebraMap_eq' f.comp_algebraMap.symm
-  { toFun := KaehlerDifferential.map R R A B
-    map_add' := map_add _
-    map_smul' := fun a ω => by
-      -- The `A`-action induced by `f` on the target unfolds to acting through `f`.
-      rw [LinearMap.map_smul]
-      exact (IsScalarTower.algebraMap_smul B a (KaehlerDifferential.map R R A B ω)).symm }
+  mapSemilinearOfRingHom (RingHom.id R) f.toRingHom fun r ↦ (f.commutes r).symm
 
 /-- `mapSemilinear f` sends `D x` to `D (f x)`. -/
 @[simp]
 theorem mapSemilinear_D (f : A →ₐ[R] B) (x : A) : mapSemilinear f (D R A x) = D R B (f x) :=
-  letI : Algebra A B := f.toRingHom.toAlgebra
-  letI : IsScalarTower R A B := IsScalarTower.of_algebraMap_eq' f.comp_algebraMap.symm
-  KaehlerDifferential.map_D R R A B x
+  mapSemilinearOfRingHom_D (RingHom.id R) f.toRingHom (fun r ↦ (f.commutes r).symm) x
 
 /-- The semilinearity law of `mapSemilinear`, stated with `f` applied rather than
 `f.toRingHom`.
@@ -108,8 +179,7 @@ theorem mapSemilinear_smul (f : A →ₐ[R] B) (a : A) (ω : Ω[A⁄R]) :
 /-- The map along the identity is the identity, as (plainly linear) maps. -/
 theorem mapSemilinear_id :
     (mapSemilinear (AlgHom.id R A) : Ω[A⁄R] →ₗ[A] Ω[A⁄R]) = LinearMap.id :=
-  LinearMap.ext_on (span_range_derivation R A) <| by
-    rintro _ ⟨x, rfl⟩; exact mapSemilinear_D _ x
+  mapSemilinearOfRingHom_id fun _ ↦ rfl
 
 /-- The map along the identity fixes every differential. -/
 @[simp]
@@ -119,9 +189,8 @@ theorem mapSemilinear_id_apply (ω : Ω[A⁄R]) : mapSemilinear (AlgHom.id R A) 
 /-- Functoriality of `mapSemilinear`, at map level. -/
 theorem mapSemilinear_comp (f : B →ₐ[R] C) (g : A →ₐ[R] B) :
     mapSemilinear (f.comp g) = (mapSemilinear f).comp (mapSemilinear g) :=
-  LinearMap.ext_on (span_range_derivation R A) <| by
-    rintro _ ⟨x, rfl⟩
-    rw [mapSemilinear_D, LinearMap.comp_apply, mapSemilinear_D, mapSemilinear_D, AlgHom.comp_apply]
+  (mapSemilinearOfRingHom_comp (fun r ↦ (g.commutes r).symm) (fun r ↦ (f.commutes r).symm)
+    (fun r ↦ ((f.comp g).commutes r).symm) fun _ ↦ rfl).symm
 
 /-- `mapSemilinear` is functorial: mapping along `f.comp g` is mapping along `g`, then along
 `f`. -/
@@ -165,11 +234,10 @@ attribute [local instance] RingHomInvPair.of_ringEquiv in
 `e : A ≃ₐ[R] B`: `mapSemilinear e` and `mapSemilinear e.symm` are mutually inverse, so they form an
 `e`-semilinear equivalence. -/
 noncomputable def mapSemilinearEquiv (e : A ≃ₐ[R] B) :
-    Ω[A⁄R] ≃ₛₗ[(e.toRingEquiv : A →+* B)] Ω[B⁄R] where
-  __ := mapSemilinear e.toAlgHom
-  invFun := mapSemilinear e.symm.toAlgHom
-  left_inv := mapSemilinear_symm_apply_apply e
-  right_inv := mapSemilinear_apply_symm_apply e
+    Ω[A⁄R] ≃ₛₗ[(e.toRingEquiv : A →+* B)] Ω[B⁄R] :=
+  LinearEquiv.ofLinearMap (mapSemilinear e.toAlgHom) (mapSemilinear e.symm.toAlgHom)
+    (mapSemilinearOfRingHom_comp_eq_id _ _ (fun x ↦ e.apply_symm_apply x))
+    (mapSemilinearOfRingHom_comp_eq_id _ _ (fun x ↦ e.symm_apply_apply x))
 
 attribute [local instance] RingHomInvPair.of_ringEquiv in
 /-- `mapSemilinearEquiv e` is `mapSemilinear e`. -/
@@ -220,6 +288,164 @@ theorem mapSemilinear_toAlgHom_apply [Algebra A B] [IsScalarTower R A B] (ω : �
   | smul a ω _ ih =>
     rw [mapSemilinear_smul, LinearMap.map_smul, ih]
     exact IsScalarTower.algebraMap_smul B a _
+
+section RingEquiv
+
+variable {R' A' : Type*} [CommRing R'] [CommRing A'] [Algebra R' A']
+
+/-- **The semilinear map on Kähler differentials along commuting ring isomorphisms**
+`eR : R ≃+* R'` and `eA : A ≃+* A'`, characterised by sending `D R A x` to `D R' A' (eA x)`.
+
+This is `KaehlerDifferential.map R R' A A'` under the local `Algebra` and `IsScalarTower`
+instances induced by `eR` and `eA`, repackaged semilinearly so that the statement survives
+outside those instances' scope. -/
+noncomputable def mapSemilinearOfRingEquiv (eR : R ≃+* R') (eA : A ≃+* A')
+    (h : ∀ r : R, algebraMap R' A' (eR r) = eA (algebraMap R A r)) :
+    Ω[A⁄R] →ₛₗ[(eA : A →+* A')] Ω[A'⁄R'] :=
+  mapSemilinearOfRingHom eR.toRingHom eA.toRingHom h
+
+/-- `mapSemilinearOfRingEquiv` sends `D R A x` to `D R' A' (eA x)`. -/
+@[simp]
+theorem mapSemilinearOfRingEquiv_D (eR : R ≃+* R') (eA : A ≃+* A')
+    (h : ∀ r : R, algebraMap R' A' (eR r) = eA (algebraMap R A r)) (x : A) :
+    mapSemilinearOfRingEquiv eR eA h (D R A x) = D R' A' (eA x) :=
+  mapSemilinearOfRingHom_D eR.toRingHom eA.toRingHom h x
+
+/-- Mapping along the identity ring equivalences is the identity map on `Ω[A⁄R]`. -/
+theorem mapSemilinearOfRingEquiv_id
+    (h : ∀ r : R, algebraMap R A (RingEquiv.refl R r) = RingEquiv.refl A (algebraMap R A r)) :
+    (mapSemilinearOfRingEquiv (RingEquiv.refl R) (RingEquiv.refl A) h :
+      Ω[A⁄R] →ₗ[A] Ω[A⁄R]) = LinearMap.id :=
+  mapSemilinearOfRingHom_id h
+
+/-- Mapping along the identity ring equivalences fixes every differential. -/
+@[simp]
+theorem mapSemilinearOfRingEquiv_id_apply
+    (h : ∀ r : R, algebraMap R A (RingEquiv.refl R r) = RingEquiv.refl A (algebraMap R A r))
+    (ω : Ω[A⁄R]) :
+    mapSemilinearOfRingEquiv (RingEquiv.refl R) (RingEquiv.refl A) h ω = ω :=
+  DFunLike.congr_fun (mapSemilinearOfRingEquiv_id h) ω
+
+section Comp
+
+variable {R'' A'' : Type*} [CommRing R''] [CommRing A''] [Algebra R'' A'']
+
+/-- Composition of `mapSemilinearOfRingEquiv` along two commuting squares of ring equivalences. -/
+theorem mapSemilinearOfRingEquiv_comp (eR₁ : R ≃+* R') (eA₁ : A ≃+* A')
+    (h₁ : ∀ r : R, algebraMap R' A' (eR₁ r) = eA₁ (algebraMap R A r))
+    (eR₂ : R' ≃+* R'') (eA₂ : A' ≃+* A'')
+    (h₂ : ∀ r' : R', algebraMap R'' A'' (eR₂ r') = eA₂ (algebraMap R' A' r')) :
+    letI : RingHomCompTriple (eA₁ : A →+* A') (eA₂ : A' →+* A'')
+      ((eA₁.trans eA₂ : A ≃+* A'') : A →+* A'') := ⟨(RingEquiv.toRingHom_trans eA₁ eA₂).symm⟩
+    (mapSemilinearOfRingEquiv eR₂ eA₂ h₂).comp (mapSemilinearOfRingEquiv eR₁ eA₁ h₁) =
+      mapSemilinearOfRingEquiv (eR₁.trans eR₂) (eA₁.trans eA₂)
+        (fun r ↦ by rw [RingEquiv.trans_apply, RingEquiv.trans_apply, h₂, h₁]) :=
+  letI : RingHomCompTriple (eA₁ : A →+* A') (eA₂ : A' →+* A'')
+    ((eA₁.trans eA₂ : A ≃+* A'') : A →+* A'') := ⟨(RingEquiv.toRingHom_trans eA₁ eA₂).symm⟩
+  mapSemilinearOfRingHom_comp h₁ h₂
+    (fun r ↦ (h₂ (eR₁ r)).trans (congrArg eA₂ (h₁ r))) fun _ ↦ rfl
+
+/-- Applied composition of `mapSemilinearOfRingEquiv`, normalizing toward a single transport. -/
+@[simp]
+theorem mapSemilinearOfRingEquiv_comp_apply (eR₁ : R ≃+* R') (eA₁ : A ≃+* A')
+    (h₁ : ∀ r : R, algebraMap R' A' (eR₁ r) = eA₁ (algebraMap R A r))
+    (eR₂ : R' ≃+* R'') (eA₂ : A' ≃+* A'')
+    (h₂ : ∀ r' : R', algebraMap R'' A'' (eR₂ r') = eA₂ (algebraMap R' A' r'))
+    (ω : Ω[A⁄R]) :
+    mapSemilinearOfRingEquiv eR₂ eA₂ h₂ (mapSemilinearOfRingEquiv eR₁ eA₁ h₁ ω) =
+      mapSemilinearOfRingEquiv (eR₁.trans eR₂) (eA₁.trans eA₂)
+        (fun r ↦ by rw [RingEquiv.trans_apply, RingEquiv.trans_apply, h₂, h₁]) ω :=
+  letI : RingHomCompTriple (eA₁ : A →+* A') (eA₂ : A' →+* A'')
+    ((eA₁.trans eA₂ : A ≃+* A'') : A →+* A'') := ⟨(RingEquiv.toRingHom_trans eA₁ eA₂).symm⟩
+  DFunLike.congr_fun (mapSemilinearOfRingEquiv_comp eR₁ eA₁ h₁ eR₂ eA₂ h₂) ω
+
+end Comp
+
+/-- When the base ring is fixed, `mapSemilinearOfRingEquiv` along `RingEquiv.refl R` and an
+`R`-algebra equivalence `e : A ≃ₐ[R] B` agrees with `mapSemilinear e.toAlgHom`. -/
+theorem mapSemilinearOfRingEquiv_refl_eq_mapSemilinear_apply (e : A ≃ₐ[R] B)
+    (h : ∀ r : R, algebraMap R B (RingEquiv.refl R r) = e.toRingEquiv (algebraMap R A r))
+    (ω : Ω[A⁄R]) :
+    mapSemilinearOfRingEquiv (RingEquiv.refl R) e.toRingEquiv h ω = mapSemilinear e.toAlgHom ω := by
+  induction (span_range_derivation R A ▸ Submodule.mem_top :
+      ω ∈ Submodule.span A (Set.range (D R A))) using Submodule.span_induction with
+  | mem ω hω =>
+    obtain ⟨x, rfl⟩ := hω
+    rw [mapSemilinearOfRingEquiv_D, mapSemilinear_D, AlgEquiv.coe_toRingEquiv,
+      AlgEquiv.toAlgHom_apply]
+  | zero => rw [map_zero, map_zero]
+  | add ω₁ ω₂ _ _ ih₁ ih₂ => rw [map_add, map_add, ih₁, ih₂]
+  | smul a ω _ ih =>
+    rw [LinearMap.map_smulₛₗ, mapSemilinear_smul, ih, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv,
+      AlgEquiv.toAlgHom_apply]
+
+attribute [local instance] RingHomInvPair.of_ringEquiv in
+/-- **The semilinear isomorphism of Kähler differentials along commuting ring isomorphisms**
+`eR : R ≃+* R'` and `eA : A ≃+* A'`. -/
+noncomputable def mapSemilinearEquivOfRingEquiv (eR : R ≃+* R') (eA : A ≃+* A')
+    (h : ∀ r : R, algebraMap R' A' (eR r) = eA (algebraMap R A r)) :
+    Ω[A⁄R] ≃ₛₗ[(eA : A →+* A')] Ω[A'⁄R'] :=
+  LinearEquiv.ofLinearMap (mapSemilinearOfRingEquiv eR eA h)
+    (mapSemilinearOfRingEquiv eR.symm eA.symm
+      (RingEquiv.apply_symm_of_comm eR eA (algebraMap R A) (algebraMap R' A') h))
+    (mapSemilinearOfRingHom_comp_eq_id _ h fun x ↦ eA.apply_symm_apply x)
+    (mapSemilinearOfRingHom_comp_eq_id h _ fun x ↦ eA.symm_apply_apply x)
+
+attribute [local instance] RingHomInvPair.of_ringEquiv in
+/-- `mapSemilinearEquivOfRingEquiv` acts as `mapSemilinearOfRingEquiv`. -/
+@[simp]
+theorem mapSemilinearEquivOfRingEquiv_apply (eR : R ≃+* R') (eA : A ≃+* A')
+    (h : ∀ r : R, algebraMap R' A' (eR r) = eA (algebraMap R A r)) (ω : Ω[A⁄R]) :
+    mapSemilinearEquivOfRingEquiv eR eA h ω = mapSemilinearOfRingEquiv eR eA h ω :=
+  (rfl)
+
+attribute [local instance] RingHomInvPair.of_ringEquiv in
+/-- The inverse of `mapSemilinearEquivOfRingEquiv` acts as `mapSemilinearOfRingEquiv` along the
+inverse equivalences. -/
+@[simp]
+theorem mapSemilinearEquivOfRingEquiv_symm_apply (eR : R ≃+* R') (eA : A ≃+* A')
+    (h : ∀ r : R, algebraMap R' A' (eR r) = eA (algebraMap R A r)) (ω' : Ω[A'⁄R']) :
+    (mapSemilinearEquivOfRingEquiv eR eA h).symm ω' =
+      mapSemilinearOfRingEquiv eR.symm eA.symm
+        (RingEquiv.apply_symm_of_comm eR eA (algebraMap R A) (algebraMap R' A') h) ω' :=
+  (rfl)
+
+attribute [local instance] RingHomInvPair.of_ringEquiv in
+/-- `mapSemilinearEquivOfRingEquiv` along the identity equivalences is `LinearEquiv.refl`. -/
+theorem mapSemilinearEquivOfRingEquiv_refl
+    (h : ∀ r : R, algebraMap R A (RingEquiv.refl R r) = RingEquiv.refl A (algebraMap R A r)) :
+    (mapSemilinearEquivOfRingEquiv (RingEquiv.refl R) (RingEquiv.refl A) h :
+      Ω[A⁄R] ≃ₗ[A] Ω[A⁄R]) = LinearEquiv.refl A Ω[A⁄R] :=
+  LinearEquiv.toLinearMap_injective (mapSemilinearOfRingEquiv_id h)
+
+section EquivComp
+
+variable {R'' A'' : Type*} [CommRing R''] [CommRing A''] [Algebra R'' A'']
+
+attribute [local instance] RingHomInvPair.of_ringEquiv in
+/-- `mapSemilinearEquivOfRingEquiv` is compatible with composition of commuting squares. -/
+theorem mapSemilinearEquivOfRingEquiv_trans (eR₁ : R ≃+* R') (eA₁ : A ≃+* A')
+    (h₁ : ∀ r : R, algebraMap R' A' (eR₁ r) = eA₁ (algebraMap R A r))
+    (eR₂ : R' ≃+* R'') (eA₂ : A' ≃+* A'')
+    (h₂ : ∀ r' : R', algebraMap R'' A'' (eR₂ r') = eA₂ (algebraMap R' A' r')) :
+    letI : RingHomCompTriple (eA₁ : A →+* A') (eA₂ : A' →+* A'')
+      ((eA₁.trans eA₂ : A ≃+* A'') : A →+* A'') := ⟨(RingEquiv.toRingHom_trans eA₁ eA₂).symm⟩
+    letI : RingHomCompTriple (eA₂.symm : A'' →+* A') (eA₁.symm : A' →+* A)
+      ((eA₁.trans eA₂ : A ≃+* A'').symm : A'' →+* A) :=
+      ⟨by rw [RingEquiv.symm_trans, RingEquiv.toRingHom_trans]⟩
+    (mapSemilinearEquivOfRingEquiv eR₁ eA₁ h₁).trans (mapSemilinearEquivOfRingEquiv eR₂ eA₂ h₂) =
+      mapSemilinearEquivOfRingEquiv (eR₁.trans eR₂) (eA₁.trans eA₂)
+        (fun r ↦ by rw [RingEquiv.trans_apply, RingEquiv.trans_apply, h₂, h₁]) :=
+  letI : RingHomCompTriple (eA₁ : A →+* A') (eA₂ : A' →+* A'')
+    ((eA₁.trans eA₂ : A ≃+* A'') : A →+* A'') := ⟨(RingEquiv.toRingHom_trans eA₁ eA₂).symm⟩
+  letI : RingHomCompTriple (eA₂.symm : A'' →+* A') (eA₁.symm : A' →+* A)
+    ((eA₁.trans eA₂ : A ≃+* A'').symm : A'' →+* A) :=
+    ⟨by rw [RingEquiv.symm_trans, RingEquiv.toRingHom_trans]⟩
+  LinearEquiv.toLinearMap_injective (mapSemilinearOfRingEquiv_comp eR₁ eA₁ h₁ eR₂ eA₂ h₂)
+
+end EquivComp
+
+end RingEquiv
 
 end
 

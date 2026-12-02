@@ -248,6 +248,17 @@ theorem IsFunctionField.isAlgebraic_of_isFunctionField {E : Type w} [Field E] [A
       rw [zero_add, add_comm, h]
   simpa using hz
 
+/-- **An algebraic function field is finite-dimensional over every algebraic function field below
+it**: if `E / k` and `F / k` are algebraic function fields and `F` is an `E`-algebra compatibly
+with `k`, then `F / E` is finite-dimensional. -/
+theorem IsFunctionField.finiteDimensional_of_isFunctionField {E : Type w} [Field E] [Algebra k E]
+    [Algebra E F] [IsScalarTower k E F] (hE : IsFunctionField k E) (hF : IsFunctionField k F) :
+    FiniteDimensional E F := by
+  have := hE.isAlgebraic_of_isFunctionField hF
+  have := hF.essFiniteType
+  have : Algebra.EssFiniteType E F := Algebra.EssFiniteType.of_comp k E F
+  exact Algebra.finite_of_essFiniteType_of_isAlgebraic
+
 /-! ### Change of base field -/
 
 section BaseChange

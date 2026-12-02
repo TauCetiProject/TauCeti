@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
+public import Mathlib.FieldTheory.Separable
 import TauCeti.Topology.Sober
 
 /-!
@@ -92,6 +93,8 @@ the generic point, and a dominant one by its pullback of rational functions.
   agree.
 * `AlgebraicGeometry.Scheme.Hom.isIso_functionFieldMap_of_isOpenImmersion`: along a dominant open
   immersion of irreducible schemes, `functionFieldMap` is an isomorphism.
+* `AlgebraicGeometry.Scheme.Hom.isSeparable_functionFieldMap`: transport separability from a
+  typeclass `Algebra Y.functionField X.functionField` to `f.functionFieldMap.hom.toAlgebra`.
 
 ## References
 
@@ -300,6 +303,20 @@ theorem functionFieldMap_algebraMap_stalk (f : X ⟶ Y) [IsDominant f] (x : X)
   simp [RingHom.algebraMap_toAlgebra, functionFieldMap,
     f.stalkSpecializes_stalkMap_apply _ _ ((genericPoint_spec X).specializes trivial)]
 
+/-- Pulling back sections along `f.appLE U V e` and taking the germ in `K(X)` agrees with taking
+the germ in `K(Y)` and applying `f.functionFieldMap`. -/
+@[reassoc]
+theorem appLE_germToFunctionField (f : X ⟶ Y) [IsDominant f]
+    (U : Y.Opens) (V : X.Opens) [Nonempty V] (e : V ≤ f ⁻¹ᵁ U) :
+    haveI : Nonempty U := ⟨⟨_, e (Classical.arbitrary V).property⟩⟩
+    f.appLE U V e ≫ X.germToFunctionField V = Y.germToFunctionField U ≫ f.functionFieldMap := by
+  have : Nonempty U := ⟨⟨_, e (Classical.arbitrary V).property⟩⟩
+  have : Nonempty (f ⁻¹ᵁ U) := ⟨⟨_, e (Classical.arbitrary V).property⟩⟩
+  have hle : X.presheaf.map (homOfLE e).op ≫ X.germToFunctionField V =
+      X.germToFunctionField (f ⁻¹ᵁ U) := by
+    simp [Scheme.germToFunctionField]
+  rw [Scheme.Hom.appLE, Category.assoc, hle, ← germToFunctionField_functionFieldMap]
+
 omit [IrreducibleSpace Y] in
 /-- For a dominant morphism `f : X ⟶ Y` from an irreducible scheme to an integral scheme, the
 pullback of sections `f.appLE U V e : Γ(Y, U) ⟶ Γ(X, V)` is injective as soon as `V` is nonempty:
@@ -309,11 +326,9 @@ theorem appLE_injective_of_isDominant [IsIntegral Y] (f : X ⟶ Y) [IsDominant f
     (U : Y.Opens) (V : X.Opens) [Nonempty V] (e : V ≤ f ⁻¹ᵁ U) :
     Function.Injective (f.appLE U V e) := by
   have : Nonempty U := ⟨⟨_, e (Classical.arbitrary V).property⟩⟩
-  have h : f.appLE U V e ≫ X.germToFunctionField V =
-      Y.germToFunctionField U ≫ f.functionFieldMap := by
-    simp [Scheme.germToFunctionField, Scheme.Hom.appLE]
   refine .of_comp (f := X.germToFunctionField V) ?_
-  rw [← RingHom.coe_comp, ← CommRingCat.hom_comp, h, CommRingCat.hom_comp, RingHom.coe_comp]
+  rw [← RingHom.coe_comp, ← CommRingCat.hom_comp, f.appLE_germToFunctionField U V e,
+    CommRingCat.hom_comp, RingHom.coe_comp]
   exact f.functionFieldMap.hom.injective.comp (Y.germToFunctionField_injective U)
 
 /-- The pullback of rational functions along the identity is the identity. -/
@@ -429,6 +444,18 @@ instance isIso_functionFieldMap_of_isOpenImmersion (f : X ⟶ Y) [IsOpenImmersio
   have : IsIso (Y.presheaf.stalkSpecializes
       (specializes_of_eq f.genericPoint_eq_of_isDominant)) :=
     (Y.presheaf.stalkCongr (Inseparable.of_eq f.genericPoint_eq_of_isDominant.symm)).isIso_hom
+  infer_instance
+
+/-- Transport separability from a typeclass `Algebra Y.functionField X.functionField` to the
+algebra structure induced by `f.functionFieldMap` when the two maps agree pointwise. -/
+theorem isSeparable_functionFieldMap [IsIntegral X] [IsIntegral Y] (f : X ⟶ Y) [IsDominant f]
+    [Algebra Y.functionField X.functionField] [Algebra.IsSeparable Y.functionField X.functionField]
+    (hmap : ∀ z : Y.functionField,
+      algebraMap Y.functionField X.functionField z = f.functionFieldMap z) :
+    @Algebra.IsSeparable Y.functionField X.functionField _ _ f.functionFieldMap.hom.toAlgebra := by
+  have halg : f.functionFieldMap.hom.toAlgebra = ‹Algebra Y.functionField X.functionField› :=
+    Algebra.algebra_ext _ _ fun z ↦ by rw [RingHom.algebraMap_toAlgebra, hmap]
+  rw [halg]
   infer_instance
 
 end Scheme.Hom

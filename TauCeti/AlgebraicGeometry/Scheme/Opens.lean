@@ -87,10 +87,12 @@ This file records general-purpose facts about open subsets of schemes.
   intersections of affine opens are affine.
 * `AlgebraicGeometry.Scheme.OpenCover.dense_of_forall_dense_subset`: a subset of a scheme is dense
   if its preimage in every chart of an open cover contains a dense subset.
-* `AlgebraicGeometry.Scheme.Hom.top_le_preimage` and
+* `AlgebraicGeometry.Scheme.Hom.top_le_preimage`,
+  `AlgebraicGeometry.Scheme.Hom.nonempty_of_le_preimage`, and
   `AlgebraicGeometry.Scheme.Hom.basicOpen_appLE_eq_bot`: if a morphism `f` maps every point to `x`,
-  every open neighbourhood of `x` pulls back to the whole source, and a section whose basic open
-  misses `x` pulls back to a global section with empty basic open.
+  every open neighbourhood of `x` pulls back to the whole source, a nonempty open inside `f⁻¹ U`
+  forces `U` nonempty, and a section whose basic open misses `x` pulls back to a global section
+  with empty basic open.
 * `AlgebraicGeometry.Scheme.notMem_closure_basicOpen_of_isNilpotent_germ`: a section with
   nilpotent germ at `y` has basic open whose closure misses `y`.
 -/
@@ -538,6 +540,12 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.top_le_preimage {Y : Scheme.{u}} (f 
     (hf : ∀ y, f y = x) (hxU : x ∈ U) : ⊤ ≤ f ⁻¹ᵁ U :=
   fun y _ ↦ f.mem_preimage.mpr (hf y ▸ hxU)
 
+/-- If a nonempty open subset `V` of `Y` is contained in the preimage `f ⁻¹ᵁ U`, then `U` is
+nonempty. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.nonempty_of_le_preimage {Y : Scheme.{u}} (f : Y ⟶ X)
+    {U : X.Opens} {V : Y.Opens} [Nonempty V] (hVU : V ≤ f ⁻¹ᵁ U) : Nonempty U :=
+  ⟨⟨f (Classical.arbitrary V).val, hVU (Classical.arbitrary V).property⟩⟩
+
 /-- If `f` maps every point to `x` and the basic open of `s` misses `x`, the pullback of `s` to
 the global sections of `Y` has empty basic open. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.basicOpen_appLE_eq_bot {Y : Scheme.{u}} (f : Y ⟶ X)
@@ -627,6 +635,15 @@ theorem Scheme.Hom.congr_appLE {g : X ⟶ Y} (e : f = g) (U : Y.Opens) (V : X.Op
     f.appLE U V hf = g.appLE U V hg := by
   subst e
   rfl
+
+/-- Pulling back sections along `f.appLE V U hUV` and taking the germ at `x ∈ U` agrees with
+taking the germ at `f x ∈ V` and applying `f.stalkMap x`. -/
+@[reassoc]
+theorem Scheme.Hom.appLE_germ {Y : Scheme.{u}} (f : X ⟶ Y) (x : X)
+    {V : Y.Opens} {U : X.Opens} (hxV : f x ∈ V) (hxU : x ∈ U) (hUV : U ≤ f ⁻¹ᵁ V) :
+    f.appLE V U hUV ≫ X.presheaf.germ U x hxU = Y.presheaf.germ V (f x) hxV ≫ f.stalkMap x := by
+  rw [Scheme.Hom.germ_stalkMap, Scheme.Hom.app_eq_appLE,
+    ← X.presheaf.germ_res (homOfLE hUV) x hxU, Scheme.Hom.appLE_map_assoc]
 
 end AlgebraicGeometry
 
