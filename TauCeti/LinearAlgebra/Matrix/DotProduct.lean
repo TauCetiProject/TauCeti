@@ -194,7 +194,7 @@ theorem zero_notMem_signedCoordinateVectors : (0 : ι → ℤ) ∉ signedCoordin
 
 /-- The coordinate vectors `eₐ` and the negated coordinate vectors `-e_b`, the two halves of the
 signed coordinate vectors, are disjoint. -/
-theorem disjoint_image_single_image_neg_single :
+private theorem disjoint_image_single_image_neg_single :
     Disjoint (univ.image (Pi.single · 1) : Finset (ι → ℤ)) (univ.image (-Pi.single · 1)) := by
   simp only [disjoint_left, mem_image, mem_univ, true_and]
   rintro _ ⟨a, rfl⟩ ⟨b, hb⟩
