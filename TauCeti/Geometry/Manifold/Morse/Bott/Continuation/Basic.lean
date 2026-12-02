@@ -535,6 +535,17 @@ theorem refl_pushforward_apply (C D : ι) (x : M C) :
       ((B.rank C : ℤ) + B.dim C * (B.rank C + 1)).negOnePow • Pi.single C x D :=
   (rfl)
 
+/-- The constant continuation trajectories from `C` to `C` form a copy of `C` with the sign
+`(-1)^(λ_C + dim C (λ_C + 1))`. -/
+theorem refl_pushforward_self (C : ι) :
+    (refl B).pushforward C C =
+      ((B.rank C : ℤ) + B.dim C * (B.rank C + 1)).negOnePow • LinearMap.id :=
+  LinearMap.ext fun x ↦ by simp
+
+/-- The pushforwards of the identity continuation between distinct components vanish. -/
+theorem refl_pushforward_of_ne {C D : ι} (h : C ≠ D) : (refl B).pushforward C D = 0 :=
+  LinearMap.ext fun x ↦ by simp [Pi.single_eq_of_ne' h]
+
 /-- **The identity continuation induces the identity**: its continuation map is the identity of
 the chains of `B`. -/
 @[simp]
