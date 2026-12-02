@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.ExtChartAt
-public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Function.Jacobian
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+public import TauCeti.Geometry.Manifold.ExtChartAt
+public import TauCeti.Geometry.Manifold.ExtChartAt.Measure
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Det
+import TauCeti.Geometry.Manifold.ModelWithCorners.Measure
+import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
-# Set integrals over coordinate images of chart pieces
+# Set integrals and Jacobian change of variables for extended charts
 
 A finite family of chart-measurable sets is disjointed into pieces. An integral over the coordinate
 image of a chart-measurable subset of a chart source splits along these pieces
@@ -36,6 +38,15 @@ A nonnegative function that is integrable and continuous on a chart target and p
 target point—including boundary points—has positive integral there
 (`TauCeti.setIntegral_pos_of_nonneg_of_pos_at_extChartAt_target`). This is the positivity step for
 integrals of top forms and of densities.
+
+For an arbitrary extended chart `e.extend I`, `OpenPartialHomeomorph.setIntegral_localChartMeasure`
+reduces a Bochner set integral against `e.localChartMeasure` to a coordinate integral. When **both**
+underlying charts belong to the `C¹` maximal atlas (`IsManifold.maximalAtlas I 1 M`),
+`ModelWithCorners.setLIntegral_image_extendCoordChange` gives the coordinate change-of-variables
+formula for lower integrals against an additive Haar measure, yielding overlap pushforward and
+Jacobian density identities (`OpenPartialHomeomorph.map_restrict_localChartMeasure_apply`,
+`OpenPartialHomeomorph.map_restrict_extend_apply_of_subset_extendCoordChange_source`, and
+`ModelWithCorners.eqOn_abs_det_mul_of_map_restrict_eq`).
 -/
 
 public section
@@ -367,3 +378,213 @@ theorem setIntegral_pos_of_nonneg_of_pos_at_extChartAt_target
   exact ⟨(ne_of_gt hy.2 : g y ≠ 0), interior_subset hy.1⟩
 
 end TauCeti
+
+section JacobianChangeOfVariables
+
+open scoped ENNReal Topology
+
+noncomputable section
+
+/-- Bochner integration against `e.localChartMeasure I ν g` over a measurable set reduces to a
+coordinate Bochner integral over `e.extend I '' (s ∩ e.source)`, without measurability or
+integrability of `φ`. -/
+theorem OpenPartialHomeomorph.setIntegral_localChartMeasure
+    {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [MeasurableSpace E] [BorelSpace E] [TopologicalSpace H]
+    [TopologicalSpace M] [MeasurableSpace M] [BorelSpace M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (e : OpenPartialHomeomorph M H) (I : ModelWithCorners 𝕜 E H) (ν : Measure E) {g : E → ℝ≥0∞}
+    {s : Set M} (hs : MeasurableSet s)
+    (hg : AEMeasurable g (ν.restrict (e.extend I '' (s ∩ e.source))))
+    (hg_top : ∀ᵐ y ∂ν.restrict (e.extend I '' (s ∩ e.source)), g y < ∞) (φ : M → F) :
+    ∫ x in s, φ x ∂e.localChartMeasure I ν g =
+      ∫ y in e.extend I '' (s ∩ e.source), (g y).toReal • φ ((e.extend I).symm y) ∂ν := by
+  have hsrc : MeasurableSet e.source := e.open_source.measurableSet
+  have hR := e.measurableEmbedding_extend_restrict I
+  have hval : MeasurableEmbedding (Subtype.val : e.source → M) := .subtypeVal hsrc
+  have him : e.source.domRestrict (e.extend I) ⁻¹' (e.extend I '' (s ∩ e.source)) =
+      Subtype.val ⁻¹' s := by
+    rw [← image_domRestrict, hR.injective.preimage_image]
+  have hA : MeasurableSet (e.extend I '' (s ∩ e.source)) :=
+    e.measurableSet_image_extend I (hs.inter hsrc) inter_subset_right
+  have hAT : e.extend I '' (s ∩ e.source) ⊆ (e.extend I).target :=
+    e.extend_image_subset_target I inter_subset_right
+  set μ₀ := e.localChartMeasure I ν g
+  have hres : μ₀.restrict e.source = μ₀ := e.restrict_source_localChartMeasure I ν g
+  have hcomap : (μ₀.comap (Subtype.val : e.source → M)).map Subtype.val = μ₀ := by
+    rw [hval.map_comap, Subtype.range_coe, hres]
+  have hμ₀ : (μ₀.comap Subtype.val).map (e.source.domRestrict (e.extend I)) =
+      (ν.restrict (e.extend I).target).withDensity g := by
+    rw [← Measure.map_restrict_eq_map_comap_subtypeVal hsrc μ₀
+        (e.aemeasurable_extend_restrict I μ₀),
+      hres, e.map_localChartMeasure_extend]
+  have hφ : ∀ z : e.source,
+      φ z = φ ((e.extend I).symm (e.source.domRestrict (e.extend I) z)) := fun z ↦ by
+    rw [Set.domRestrict_apply, e.extend_left_inv z.property]
+  conv_lhs =>
+    rw [← hcomap, Measure.restrict_map hval.measurable hs, hval.integral_map]
+  simp_rw [hφ]
+  rw [← hR.integral_map (fun y ↦ φ ((e.extend I).symm y)), ← him,
+    ← Measure.restrict_map hR.measurable hA, hμ₀,
+    ← restrict_withDensity (e.measurableSet_extend_target I),
+    Measure.restrict_restrict hA, inter_eq_left.2 hAT]
+  exact setIntegral_withDensity_eq_setIntegral_toReal_smul₀ hg hg_top _ hA
+
+namespace ModelWithCorners
+
+/-- Change of variables between two charts of the `C¹` maximal atlas for a weighted Haar
+integral. -/
+theorem setLIntegral_image_extendCoordChange {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+    (ν : Measure E) [ν.IsAddHaarMeasure]
+    {e e' : OpenPartialHomeomorph M H}
+    (he : e ∈ IsManifold.maximalAtlas I 1 M) (he' : e' ∈ IsManifold.maximalAtlas I 1 M)
+    {A : Set E} (hA : MeasurableSet A) (hAsub : A ⊆ (I.extendCoordChange e e').source)
+    (g : E → ℝ≥0∞) :
+    ∫⁻ z in I.extendCoordChange e e' '' A, g z ∂ν =
+      ∫⁻ y in A,
+        ENNReal.ofReal |(fderivWithin ℝ (I.extendCoordChange e e') (range I) y).det| *
+          g (I.extendCoordChange e e' y) ∂ν := by
+  have hArange : A ⊆ range I :=
+    hAsub.trans (by rw [I.extendCoordChange_source]; exact image_subset_range _ _)
+  have hderiv : ∀ y ∈ A,
+      HasFDerivWithinAt (I.extendCoordChange e e')
+        (fderivWithin ℝ (I.extendCoordChange e e') (range I) y) A y := fun y hy ↦
+    ((I.contDiffWithinAt_extendCoordChange he he' (hAsub hy)).differentiableWithinAt
+      one_ne_zero).hasFDerivWithinAt.mono hArange
+  exact lintegral_image_eq_lintegral_abs_det_fderiv_mul ν hA hderiv
+    ((I.extendCoordChange e e').injOn.mono hAsub) g
+
+end ModelWithCorners
+
+open Classical in
+/-- Pushing `e₁.localChartMeasure I ν g` restricted to `e₀.source` forward along `e₀.extend I`,
+when both underlying charts `e₀` and `e₁` belong to `IsManifold.maximalAtlas I 1 M`, yields a
+weighted Haar integral whose density weights `g (I.extendCoordChange e₀ e₁ y)` by
+`ENNReal.ofReal |det D(e₁ ∘ e₀⁻¹)|` on `(I.extendCoordChange e₀ e₁).source` and vanishes off the
+overlap. -/
+theorem OpenPartialHomeomorph.map_restrict_localChartMeasure_apply
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E]
+    {H : Type*} [TopologicalSpace H]
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [MeasurableSpace M] [BorelSpace M]
+    (e₀ e₁ : OpenPartialHomeomorph M H) (I : ModelWithCorners ℝ E H)
+    (he₀ : e₀ ∈ IsManifold.maximalAtlas I 1 M) (he₁ : e₁ ∈ IsManifold.maximalAtlas I 1 M)
+    (ν : Measure E) [ν.IsAddHaarMeasure] (g : E → ℝ≥0∞) {A : Set E} (hA : MeasurableSet A) :
+    (((e₁.localChartMeasure I ν g).restrict e₀.source).map (e₀.extend I)) A =
+      ∫⁻ y in A ∩ (e₀.extend I).target,
+        (I.extendCoordChange e₀ e₁).source.indicator
+          (fun y ↦ ENNReal.ofReal
+            |(fderivWithin ℝ (I.extendCoordChange e₀ e₁) (range I) y).det| *
+              g (I.extendCoordChange e₀ e₁ y)) y ∂ν := by
+  set Φ := I.extendCoordChange e₀ e₁
+  have hΦ_meas := I.measurableSet_extendCoordChange_source e₀ e₁
+  have hs_meas : MeasurableSet (e₀.extend I ⁻¹' A ∩ e₀.source) :=
+    e₀.measurableSet_preimage_extend_inter I hA
+  rw [e₀.map_restrict_extend_apply I _ hA, e₁.localChartMeasure_apply I ν g hs_meas,
+    e₀.image_extend_preimage_inter e₁ I A,
+    I.setLIntegral_image_extendCoordChange ν he₀ he₁ (hA.inter hΦ_meas) inter_subset_right,
+    setLIntegral_indicator hΦ_meas, inter_comm A (e₀.extend I).target, ← inter_assoc,
+    inter_eq_left.2 (I.extendCoordChange_source_subset_extend_target e₀ e₁), inter_comm Φ.source A]
+
+/-- On a measurable subset `A ⊆ (I.extendCoordChange e e').source` of a chart overlap between two
+charts `e` and `e'` belonging to `IsManifold.maximalAtlas I 1 M`, the pushforward measure
+`((μ.restrict e.source).map (e.extend I)) A` equals the Haar integral of `ENNReal.ofReal` applied to
+the Jacobian-weight product `|det D(e' ∘ e⁻¹)| * w' (e' ∘ e⁻¹)` for any chart weight `w'`
+presenting `(μ.restrict e'.source).map (e'.extend I)` against `ν`. -/
+theorem OpenPartialHomeomorph.map_restrict_extend_apply_of_subset_extendCoordChange_source
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E]
+    {H : Type*} [TopologicalSpace H]
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [MeasurableSpace M] [BorelSpace M]
+    (e e' : OpenPartialHomeomorph M H) (I : ModelWithCorners ℝ E H)
+    {μ : Measure M} {ν : Measure E} [ν.IsAddHaarMeasure]
+    (he : e ∈ IsManifold.maximalAtlas I 1 M) (he' : e' ∈ IsManifold.maximalAtlas I 1 M)
+    {w' : E → ℝ}
+    (hmap' : (μ.restrict e'.source).map (e'.extend I) =
+      (ν.restrict (e'.extend I).target).withDensity fun y ↦ ENNReal.ofReal (w' y))
+    {A : Set E} (hA : MeasurableSet A) (hAsub : A ⊆ (I.extendCoordChange e e').source) :
+    ((μ.restrict e.source).map (e.extend I)) A =
+      ∫⁻ y in A,
+        ENNReal.ofReal (|(fderivWithin ℝ (I.extendCoordChange e e') (range I) y).det| *
+          w' (I.extendCoordChange e e' y)) ∂ν := by
+  have hse' : e.extend I ⁻¹' A ∩ e.source ⊆ e'.source := fun x ⟨hxA, hxe⟩ ↦ by
+    have hmem : (e.extend I).symm (e.extend I x) ∈ e'.source :=
+      I.extend_symm_mem_source_right_of_mem_extendCoordChange_source (hAsub hxA)
+    rwa [e.extend_left_inv hxe] at hmem
+  have hμ' : μ.restrict e'.source =
+      e'.localChartMeasure I ν (fun y ↦ ENNReal.ofReal (w' y)) :=
+    (e'.map_restrict_extend_eq_withDensity_iff I μ ν _).1 hmap'
+  have hres : ((μ.restrict e.source).map (e.extend I)) A =
+      (((μ.restrict e'.source).restrict e.source).map (e.extend I)) A := by
+    rw [e.map_restrict_extend_apply I μ hA, e.map_restrict_extend_apply I _ hA,
+      Measure.restrict_apply' e'.open_source.measurableSet, inter_eq_left.2 hse']
+  rw [hres, hμ', e.map_restrict_localChartMeasure_apply e' I he he' ν _ hA,
+    inter_eq_left.2 (hAsub.trans (I.extendCoordChange_source_subset_extend_target e e'))]
+  refine setLIntegral_congr_fun hA fun y hy ↦ ?_
+  rw [indicator_of_mem (hAsub hy), ENNReal.ofReal_mul (abs_nonneg _)]
+
+namespace ModelWithCorners
+
+section OverlapJacobian
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [MeasurableSpace M] [BorelSpace M]
+
+/-- Shared Jacobian transformation identity on the overlap `(I.extendCoordChange e e').source` for
+two continuous nonnegative chart weights representing the same manifold measure `μ` in their
+respective full charts `e` and `e'` of the `C¹` maximal atlas. -/
+theorem eqOn_abs_det_mul_of_map_restrict_eq
+    {μ : Measure M} {ν : Measure E} [ν.IsAddHaarMeasure]
+    {e e' : OpenPartialHomeomorph M H}
+    (he : e ∈ IsManifold.maximalAtlas I 1 M) (he' : e' ∈ IsManifold.maximalAtlas I 1 M)
+    {w w' : E → ℝ}
+    (hw : ContinuousOn w (e.extend I).target) (hw' : ContinuousOn w' (e'.extend I).target)
+    (hw0 : ∀ y ∈ (e.extend I).target, 0 ≤ w y) (hw'0 : ∀ y ∈ (e'.extend I).target, 0 ≤ w' y)
+    (hmap : (μ.restrict e.source).map (e.extend I) =
+      (ν.restrict (e.extend I).target).withDensity fun y ↦ ENNReal.ofReal (w y))
+    (hmap' : (μ.restrict e'.source).map (e'.extend I) =
+      (ν.restrict (e'.extend I).target).withDensity fun y ↦ ENNReal.ofReal (w' y)) :
+    EqOn w (fun y ↦ |(fderivWithin ℝ (I.extendCoordChange e e') (range I) y).det| *
+      w' (I.extendCoordChange e e' y)) (I.extendCoordChange e e').source := by
+  set Φ := I.extendCoordChange e e'
+  have hΦ_src : Φ.source = I.symm ⁻¹' (e.symm ≫ₕ e').source ∩ range I := by
+    rw [I.extendCoordChange_source, I.image_eq]
+  have hΦ_meas : MeasurableSet Φ.source := I.measurableSet_extendCoordChange_source e e'
+  have hsubT : Φ.source ⊆ (e.extend I).target :=
+    I.extendCoordChange_source_subset_extend_target e e'
+  have hmeq :
+      (ν.restrict Φ.source).withDensity (fun y ↦ ENNReal.ofReal (w y)) =
+        (ν.restrict Φ.source).withDensity fun y ↦
+          ENNReal.ofReal (|(fderivWithin ℝ Φ (range I) y).det| * w' (Φ y)) := by
+    ext A hA
+    have h1 := withDensity_apply (fun y ↦ ENNReal.ofReal (w y)) (hA.inter hΦ_meas)
+      (μ := ν.restrict (e.extend I).target)
+    rw [Measure.restrict_restrict (hA.inter hΦ_meas),
+      inter_eq_left.2 (inter_subset_right.trans hsubT), ← hmap,
+      e.map_restrict_extend_apply_of_subset_extendCoordChange_source e' I he he' hmap'
+        (hA.inter hΦ_meas) inter_subset_right] at h1
+    rw [withDensity_apply _ hA, withDensity_apply _ hA, Measure.restrict_restrict hA, h1]
+  have hcont_rhs : ContinuousOn
+      (fun y ↦ |(fderivWithin ℝ Φ (range I) y).det| * w' (Φ y)) Φ.source :=
+    (I.continuousOn_abs_det_fderivWithin_extendCoordChange he he').mul
+      (hw'.comp (I.contDiffOn_extendCoordChange he he').continuousOn fun _ hy ↦
+        I.extendCoordChange_mem_extend_target hy)
+  rw [hΦ_src] at hmeq hcont_rhs ⊢
+  exact I.eqOn_of_withDensity_ofReal_eq (e.symm ≫ₕ e').open_source
+    (hw.mono (hΦ_src ▸ hsubT)) hcont_rhs
+    (fun y hy ↦ hw0 y (hsubT (hΦ_src.symm ▸ hy)))
+    (fun y hy ↦ mul_nonneg (abs_nonneg _)
+      (hw'0 _ (I.extendCoordChange_mem_extend_target (hΦ_src.symm ▸ hy)))) hmeq
+
+end OverlapJacobian
+
+end ModelWithCorners
+
+end
+
+end JacobianChangeOfVariables
