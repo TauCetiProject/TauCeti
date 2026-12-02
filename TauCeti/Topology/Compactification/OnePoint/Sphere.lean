@@ -26,7 +26,8 @@ compactification, becomes a homeomorphism of `S^k` fixing the basepoint
 * `TauCeti.onePointHomeomorphSphere`: `OnePoint (Fin k → ℝ) ≃ₜ S^k` sending `∞` to a basepoint.
 * `TauCeti.onePointHomeomorphSphere_infty`: it sends `∞` to the prescribed basepoint.
 * `TauCeti.onePointSphereChart`: the chart `ℝ^k → S^k` of the complement of the basepoint, an
-  open embedding (`TauCeti.isOpenEmbedding_onePointSphereChart`).
+  open embedding (`TauCeti.isOpenEmbedding_onePointSphereChart`) onto the complement of the
+  basepoint (`TauCeti.range_onePointSphereChart`).
 * `ContinuousLinearEquiv.onePointSphereHomeomorph A s₀`: the homeomorphism of `S^k` induced by a
   linear automorphism `A` of `ℝ^k` through `OnePoint (Fin k → ℝ) ≃ₜ S^k`.
 -/
@@ -84,6 +85,21 @@ theorem isOpenEmbedding_onePointSphereChart
     (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :
     Topology.IsOpenEmbedding (onePointSphereChart k s₀) :=
   (onePointHomeomorphSphere k s₀).isOpenEmbedding.comp isOpenEmbedding_coe
+
+/-- The chart `ℝ^k → S^k` of the complement of the basepoint `s₀` has range exactly the
+complement of `s₀`. -/
+@[simp]
+theorem range_onePointSphereChart (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :
+    Set.range (onePointSphereChart k s₀) = {s₀}ᶜ := by
+  conv_rhs => rw [← onePointHomeomorphSphere_infty k s₀]
+  rw [← Set.image_singleton, ← (onePointHomeomorphSphere k s₀).image_compl, compl_infty,
+    ← Set.range_comp]
+  rfl
+
+/-- The chart `ℝ^k → S^k` of the complement of the basepoint `s₀` never takes the value `s₀`. -/
+theorem onePointSphereChart_ne (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1)
+    (v : Fin k → ℝ) : onePointSphereChart k s₀ v ≠ s₀ := by
+  simpa using Set.mem_range_self (f := onePointSphereChart k s₀) v
 
 end TauCeti
 

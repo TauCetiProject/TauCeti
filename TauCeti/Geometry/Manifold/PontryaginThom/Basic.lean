@@ -217,7 +217,9 @@ def framing (h : IsFramedTube f τ) (s : S) : C(V, M) :=
 theorem framing_apply (h : IsFramedTube f τ) (s : S) (v : V) : h.framing s v = τ (s, v) :=
   (rfl)
 
-/-- The framing at `s` sends the origin to the point `f s` of the core. -/
+/-- The framing at `s` sends the origin to the point `f s` of the core. It takes priority over
+`TauCeti.IsFramedTube.framing_apply`, so that `simp` normalizes the base point to `f s`. -/
+@[simp high]
 theorem framing_zero (h : IsFramedTube f τ) (s : S) : h.framing s 0 = f s :=
   h.apply_zero s
 
