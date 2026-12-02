@@ -5,13 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finset.Card
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.Ideal.Defs
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 
 /-!
 # The dimension of a finite product
@@ -148,16 +144,9 @@ theorem Submodule.exists_finrank_le_card_filter_ne_zero {F X : Type*} [DivisionR
     { toFun := fun g x => g.val x.val
       map_add' := fun _ _ => rfl
       map_smul' := fun _ _ => rfl }
-  have hker_pos : 0 < Module.finrank F (LinearMap.ker res) := by
-    have hsum := res.finrank_range_add_finrank_ker
-    have hrng : Module.finrank F (LinearMap.range res) ≤ S.card :=
-      (Submodule.finrank_le _).trans_eq
-        (by rw [Module.finrank_fintype_fun_eq_card, Fintype.card_coe])
-    have hlt' : S.card < Module.finrank F U := hlt
-    omega
-  obtain ⟨⟨g, hgU⟩, hgk, hgne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-    (Submodule.nontrivial_iff_ne_bot.mp
-      (Module.finrank_pos_iff (M := LinearMap.ker res).mp hker_pos))
+  obtain ⟨⟨g, hgU⟩, hgk, hgne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot <|
+    LinearMap.ker_ne_bot_of_finrank_lt (f := res)
+      (by simpa [Module.finrank_fintype_fun_eq_card] using hlt)
   obtain ⟨x₀, hx₀⟩ := Function.ne_iff.mp fun h => hgne (Subtype.ext h)
   have hgres : ∀ x ∈ S, g x = 0 := fun x hx => congr_fun (LinearMap.mem_ker.mp hgk) ⟨x, hx⟩
   have hx₀_not : x₀ ∉ S := fun h => hx₀ (hgres x₀ h)

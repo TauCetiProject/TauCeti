@@ -5,11 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Degrees
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Combinatorics.Additive.AP.Three.Defs
-public import Mathlib.Data.Finset.Card
-public import Mathlib.Data.ZMod.Defs
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Algebra.MvPolynomial.Monomial.Count
 import TauCeti.Algebra.MvPolynomial.Degrees
@@ -60,10 +56,10 @@ namespace TauCeti
 section CrootLevPach
 
 private lemma redVec_mem {q n d : ℕ} (hq : 2 ≤ q) {g : Fin n → ℕ} (hg : ∑ i, g i ≤ d / 2) :
-    (fun i => (⟨redDeg q (g i), redDeg_lt hq (g i)⟩ : Fin q)) ∈
+    (fun i => (⟨reducedExponent q (g i), reducedExponent_lt hq (g i)⟩ : Fin q)) ∈
       univ.filter fun m : Fin n → Fin q => ((∑ i, (m i : ℕ) : ℕ) : ℝ) ≤ (d : ℝ) / 2 := by
-  have hle : ((∑ i : Fin n, redDeg q (g i) : ℕ) : ℝ) ≤ ((d / 2 : ℕ) : ℝ) := by
-    exact_mod_cast (sum_le_sum fun i _ => redDeg_le _ _).trans hg
+  have hle : ((∑ i : Fin n, reducedExponent q (g i) : ℕ) : ℝ) ≤ ((d / 2 : ℕ) : ℝ) := by
+    exact_mod_cast (sum_le_sum fun i _ => reducedExponent_le _ _).trans hg
   have hdiv : ((d / 2 : ℕ) : ℝ) * 2 ≤ d := by exact_mod_cast Nat.div_mul_le_self d 2
   exact mem_filter.mpr ⟨mem_univ _, hle.trans (by linarith)⟩
 
@@ -87,7 +83,7 @@ private lemma exists_matrix_eval_eq_sum_vecMulVec {F : Type*} [Field F] [Finite 
   let M : Finset (Fin n → Fin (Nat.card F)) :=
     univ.filter fun m => ((∑ i, (m i : ℕ) : ℕ) : ℝ) ≤ (d : ℝ) / 2
   let redVec (g : Fin n → ℕ) : Fin n → Fin (Nat.card F) :=
-    fun i => ⟨redDeg (Nat.card F) (g i), redDeg_lt hq (g i)⟩
+    fun i => ⟨reducedExponent (Nat.card F) (g i), reducedExponent_lt hq (g i)⟩
   refine ⟨fun m a => ∏ i, a.val i ^ (m i : ℕ),
     fun m b => ∑ e ∈ S₁ with redVec (fun i => e (Sum.inl i)) = m,
       Q.coeff e * ∏ i, b.val i ^ e (Sum.inr i),
@@ -217,7 +213,7 @@ theorem _root_.Finset.card_le_three_mul_monomialCount {F : Type*} [Field F] [Fin
   · have hsub : (A : Set (Fin n → F)).Subsingleton := fun a ha b hb => by
       have hαβ : α + β = 0 := by linear_combination hsum - hγ
       have h0 : α • b + β • b + γ • a = 0 := by
-        rw [← add_smul, hαβ, zero_smul, hγ, zero_smul, add_zero]
+        simp [← add_smul, hαβ, hγ]
       exact (hA b hb b hb a ha h0).2.symm
     have hA1 : #A ≤ 1 := Finset.card_le_one.mpr hsub
     have hm1 : 1 ≤ monomialCount (Nat.card F) n (((Nat.card F : ℝ) - 1) * n / 3) :=
@@ -259,7 +255,7 @@ theorem _root_.Finset.card_le_of_threeAPFree {F : Type*} [Field F] [Finite F] {n
   have h12 : a₁ + a₂ = a₃ + a₃ := by
     have h2 : (-2 : F) • a₃ = -(a₃ + a₃) := by
       rw [neg_smul, ← one_add_one_eq_two, add_smul, one_smul]
-    rw [one_smul, one_smul, h2, ← sub_eq_add_neg] at h0
+    simp only [one_smul, h2, ← sub_eq_add_neg] at h0
     exact eq_of_sub_eq_zero h0
   have h13 : a₁ = a₃ := hA ha₁ ha₃ ha₂ h12
   have h23 : a₂ = a₃ := by rw [h13] at h12; exact add_left_cancel h12

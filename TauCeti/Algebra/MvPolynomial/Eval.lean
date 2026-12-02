@@ -324,8 +324,7 @@ theorem eval_sumElim {σ τ R : Type*} [CommSemiring R] [Fintype σ] [Fintype τ
     eval (Sum.elim a b) q =
       ∑ e ∈ q.support, q.coeff e *
         ((∏ i, a i ^ e (Sum.inl i)) * ∏ j, b j ^ e (Sum.inr j)) := by
-  conv_lhs => rw [q.as_sum, eval_sum]
-  simp only [eval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-    Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr]
+  rw [eval_eq']
+  simp only [Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr]
 
 end MvPolynomial

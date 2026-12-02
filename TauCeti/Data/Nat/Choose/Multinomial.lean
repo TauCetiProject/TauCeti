@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.Data.Nat.Log
-import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Nat.Choose.Factorization
 
 /-!
@@ -110,12 +109,11 @@ private lemma card_fiber_count_cons_fiber {ι α : Type*} [DecidableEq ι] [Deci
         (t.filter fun i => ∃ hi : i ∈ t, e ⟨i, hi⟩ = a) = A} =
       #((Fintype.piFinset fun _ : ↥(t \ A) => s).filter
         (fun e' => ∀ j ∈ s, #{x : ↥(t \ A) | e' x = j} = k j)) := by
-  classical
   have hAt : A ⊆ t := (mem_powersetCard.mp hA).1
   have hAc : #A = k a := (mem_powersetCard.mp hA).2
   refine card_bij (fun e _ x => e ⟨x.val, (mem_sdiff.mp x.property).1⟩) ?_ ?_ fun _ he' => by
     obtain ⟨e, he, h⟩ := card_fiber_count_cons_fiber_ext ha t k hAt hAc he'
-    exact ⟨e, by convert he, h⟩
+    exact ⟨e, he, h⟩
   · intro e he
     rcases mem_filter.mp he with ⟨heE, hfA⟩
     rcases mem_filter.mp heE with ⟨hpi, hk⟩
