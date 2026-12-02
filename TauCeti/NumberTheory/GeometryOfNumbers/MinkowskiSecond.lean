@@ -587,11 +587,10 @@ theorem prod_mul_measure_le_two_pow_mul_covolume [FiniteDimensional ℝ E] (L : 
     simp [Finset.prod_eq_zero (Finset.mem_univ i) hi]
   push Not at hgz
   have hKint : μ (interior K) = μ K := measure_interior_of_null_frontier (hK.addHaar_frontier μ)
-  rcases (interior K).eq_empty_or_nonempty with hempty | ⟨x₀, hx₀⟩
+  rcases (interior K).eq_empty_or_nonempty with hempty | hne
   · simp [← hKint, hempty]
   -- Otherwise `K` is a neighbourhood of `0`, being convex and symmetric.
-  have h0 : (0 : E) ∈ interior K :=
-    (hK.zero_mem_interior_iff_interior_nonempty hKs).2 ⟨x₀, hx₀⟩
+  have h0 : (0 : E) ∈ interior K := (hK.zero_mem_interior_iff_interior_nonempty hKs).2 hne
   -- The gap condition at index `0` makes `0` isolated in `L`, so `L` is discrete.
   have : DiscreteTopology L := by
     rcases Nat.eq_zero_or_pos n with rfl | hnpos

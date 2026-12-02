@@ -118,25 +118,24 @@ theorem Convex.interior_add {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [Is
         hopen.interior_eq]
 
 /-- A convex set symmetric about the origin has the origin in its interior if and only if its
-interior is nonempty. Only continuity of addition is needed: if `x ∈ interior s`, then every `v`
-near `0` is the midpoint of `-x ∈ s` and of `v + v + x ∈ s`. -/
+interior is nonempty. Only continuity of addition on `E` is assumed: neither negation nor scalar
+multiplication need be continuous. -/
 theorem Convex.zero_mem_interior_iff_interior_nonempty {𝕜 E : Type*} [DivisionSemiring 𝕜]
     [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
     [ContinuousAdd E] {s : Set E} (hs : Convex 𝕜 s) (hsymm : ∀ x ∈ s, -x ∈ s) :
     (0 : E) ∈ interior s ↔ (interior s).Nonempty := by
   refine ⟨fun h ↦ ⟨0, h⟩, fun ⟨x, hx⟩ ↦ ?_⟩
+  -- Every `v` near `0` has `v + v + x ∈ s`, and is the midpoint of `-x ∈ s` and `v + v + x`.
   have hU : (fun v : E ↦ v + v + x) ⁻¹' interior s ∈ 𝓝 (0 : E) :=
     (by fun_prop : Continuous fun v : E ↦ v + v + x).continuousAt.preimage_mem_nhds
       (by simpa using isOpen_interior.mem_nhds hx)
   rw [mem_interior_iff_mem_nhds]
   refine Filter.mem_of_superset hU fun v hv ↦ ?_
-  have h2 : (0 : 𝕜) ≤ 2⁻¹ := inv_nonneg.2 zero_le_two
-  -- `v` is the midpoint of `-x` and `v + v + x`.
-  have hv' : (2⁻¹ : 𝕜) • -x + (2⁻¹ : 𝕜) • (v + v + x) = v := by
-    rw [← smul_add, neg_add_eq_sub, add_sub_cancel_right, ← two_smul 𝕜, smul_smul,
-      inv_mul_cancel₀ two_ne_zero, one_smul]
-  exact hv' ▸ hs (hsymm x (interior_subset hx)) (interior_subset hv) h2 h2
-    (by rw [← two_mul, mul_inv_cancel₀ two_ne_zero])
+  have h2 : (0 : 𝕜) ≤ 1 / 2 := by positivity
+  have hv' : (1 / 2 : 𝕜) • -x + (1 / 2 : 𝕜) • (v + v + x) = v := by
+    rw [← smul_add, neg_add_cancel_comm_assoc]
+    simp [← two_smul 𝕜]
+  exact hv' ▸ hs (hsymm x (interior_subset hx)) (interior_subset hv) h2 h2 (add_halves 1)
 
 namespace TauCeti
 
