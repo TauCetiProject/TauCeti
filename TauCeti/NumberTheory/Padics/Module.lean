@@ -353,6 +353,13 @@ theorem padicInt_pow_smul_eq_padic_pow_smul (n : ℕ) (v : V) :
   simp
 
 omit [TopologicalSpace V] in
+/-- Multiplication by the `p`-adic integer `pⁿ` is bijective on a `ℚ_[p]`-module. -/
+theorem bijective_padicInt_pow_smul (n : ℕ) :
+    Function.Bijective fun v : V ↦ (p : ℤ_[p]) ^ n • v := by
+  simp only [padicInt_pow_smul_eq_padic_pow_smul]
+  exact MulAction.bijective (β := V) (Units.mk0 ((p : ℚ_[p]) ^ n) (pow_ne_zero _ (NeZero.ne _)))
+
+omit [TopologicalSpace V] in
 /-- For a `ℤ_[p]`-submodule `T` of a `ℚ_[p]`-module `V`, a vector `t` of `T` lies in `pⁿT` exactly
 when `p⁻ⁿ • t` lies in `T`. -/
 theorem mem_padicInt_pow_smul_top_iff {T : Submodule ℤ_[p] V} {n : ℕ} {t : T} :

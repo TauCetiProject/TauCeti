@@ -219,6 +219,12 @@ theorem mem_powTorsionBy {X : SmoothDiscreteTopRep.{v, u, w} R G} {a : R} {n : �
     {x : X.obj.V} : x ∈ powTorsionBy X a n ↔ a ^ n • x = 0 :=
   Representation.mem_torsionBySubrepresentation
 
+/-- The `aⁿ`-torsion subrepresentation has underlying submodule `X[aⁿ]`. -/
+@[simp]
+theorem toSubmodule_powTorsionBy (X : SmoothDiscreteTopRep.{v, u, w} R G) (a : R) (n : ℕ) :
+    (powTorsionBy X a n).toSubmodule = Submodule.torsionBy R X.obj.V (a ^ n) :=
+  Representation.toSubmodule_torsionBySubrepresentation _ _
+
 /-- **Continuous cohomology of an `a`-primary torsion representation.** For a compact group `G` and
 a smooth discrete representation `X` in which every vector is killed by a power of `a`, in every
 degree `n` the coefficient maps of the inclusions exhibit `Hⁿ(G, X)` as the colimit of the

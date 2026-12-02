@@ -96,28 +96,14 @@ noncomputable def isColimitContinuousCohomologyQuotientPowTorsionBy [ContinuousS
 
 /-! ### The isomorphism `T/pⁿT ≅ (V/T)[pⁿ]` -/
 
-omit [TopologicalSpace G] in
-/-- Multiplication by `pⁿ` is bijective on the `ℚ_[p]`-module `V`. -/
-private theorem bijective_pow_smul (n : ℕ) :
-    Function.Bijective fun v : X.V ↦ (p : ℤ_[p]) ^ n • v := by
-  simp only [padicInt_pow_smul_eq_padic_pow_smul]
-  exact MulAction.bijective (β := X.V) (Units.mk0 ((p : ℚ_[p]) ^ n) (pow_ne_zero _ (NeZero.ne _)))
-
-omit [Module ℚ_[p] X.V] [IsScalarTower ℤ_[p] ℚ_[p] X.V] in
-/-- The `pⁿ`-torsion subrepresentation of `V/T` has underlying submodule `(V/T)[pⁿ]`. -/
-private theorem torsionBy_eq_powTorsionBy (n : ℕ) :
-    Submodule.torsionBy ℤ_[p] (X.V ⧸ T) ((p : ℤ_[p]) ^ n) =
-      (powTorsionBy (quotientSmoothDiscrete X T hT hTo hρ) (p : ℤ_[p]) n).toSubmodule :=
-  Submodule.ext fun _ ↦ (Submodule.mem_torsionBy_iff _ _).trans
-    (mem_powTorsionBy (X := quotientSmoothDiscrete X T hT hTo hρ)).symm
-
 /-- The linear equivalence `T/pⁿT ≃ (V/T)[pⁿ]`: the inverse of the connecting isomorphism
 `TauCeti.torsionByδEquiv` of `0 → T → V → V/T → 0`, as `pⁿ` acts bijectively on `V`. -/
 private noncomputable def quotientPowSMulTopLinearEquiv (n : ℕ) :
     (quotientPowSMulTop X T hT n).V ≃ₗ[ℤ_[p]]
       (powTorsionBy (quotientSmoothDiscrete X T hT hTo hρ) (p : ℤ_[p]) n).toSubmodule :=
   (torsionByδEquiv _ (LinearMap.exact_subtype_mkQ T) T.injective_subtype T.mkQ_surjective
-    (bijective_pow_smul X n)).symm.trans (.ofEq _ _ (torsionBy_eq_powTorsionBy X T hT hTo hρ n))
+    (bijective_padicInt_pow_smul n)).symm.trans (.ofEq _ _
+      (toSubmodule_powTorsionBy (quotientSmoothDiscrete X T hT hTo hρ) (p : ℤ_[p]) n).symm)
 
 private theorem coe_quotientPowSMulTopLinearEquiv_mk (n : ℕ) (t : T) :
     (quotientPowSMulTopLinearEquiv X T hT hTo hρ n (Submodule.Quotient.mk t) : X.V ⧸ T) =
@@ -156,7 +142,7 @@ private theorem coe_quotientPowSMulTopLinearEquiv_ρ_apply (n : ℕ) (g : G)
   refine (congrArg Subtype.val ((LinearEquiv.symm_apply_eq _).2 ?_ :
     _ = torsionByMap _ ((quotient X T hT).ρ g).toLinearMap _)).trans (coe_torsionByMap_apply _ _ _)
   rw [torsionByδEquiv_apply, ← LinearMap.comp_apply, h, LinearMap.comp_apply,
-    ← torsionByδEquiv_apply (hr := bijective_pow_smul X n), LinearEquiv.apply_symm_apply]
+    ← torsionByδEquiv_apply (hr := bijective_padicInt_pow_smul n), LinearEquiv.apply_symm_apply]
   obtain ⟨t, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   exact ContRepresentation.quotient_apply_mk ..
 
