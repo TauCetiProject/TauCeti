@@ -54,6 +54,8 @@ so `eulerianNumber 0 0 = 1` and `eulerianNumber 0 (q + 1) = 0`; for `1 ≤ n ≤
 * `TauCeti.add_one_pow_eq_sum_eulerianNumber_mul_choose` — Worpitzky's identity
   `(q + 1) ^ n = ∑ j ∈ Finset.range (q + 1), A(n, j) * Nat.choose (n + q - j) n`.
 * `TauCeti.eulerianNumber_one_right` — `A(n, 1) = 2 ^ n - n - 1`.
+* `TauCeti.seven_mul_two_pow_le_eight_mul_eulerianNumber_one_right` —
+  `7 * 2 ^ n ≤ 8 * A(n, 1)` for `n ≥ 6`.
 * `TauCeti.eulerianNumber_le_succ_of_two_mul_le`, `TauCeti.eulerianNumber_le_of_le_of_two_mul_le`,
   `TauCeti.eulerianNumber_le_of_le_of_le_two_mul_add_two` — unimodality of each Eulerian row
   (rising and falling halves).
@@ -638,6 +640,20 @@ theorem eulerianNumber_one_right (n : ℕ) : eulerianNumber n 1 = 2 ^ n - n - 1 
     Nat.choose_succ_self_right, Nat.choose_self, Nat.mul_one] at hw
   have h1 : eulerianNumber n 1 = 2 ^ n - (n + 1) := Nat.eq_sub_of_add_eq' hw.symm
   rw [h1, Nat.sub_sub]
+
+/-- `8 (n + 1) ≤ 2ⁿ` for `n ≥ 6`. -/
+private theorem eight_mul_add_one_le_two_pow {n : ℕ} (hn : 6 ≤ n) : 8 * (n + 1) ≤ 2 ^ n := by
+  induction n, hn using Nat.le_induction with
+  | base => norm_num
+  | succ m _ ih => rw [pow_succ]; omega
+
+/-- `7 · 2ⁿ ≤ 8 A(n, 1)` for `n ≥ 6`: `A(n, 1)` is at least `7 / 8` of `2ⁿ`. -/
+theorem seven_mul_two_pow_le_eight_mul_eulerianNumber_one_right {n : ℕ} (hn : 6 ≤ n) :
+    7 * 2 ^ n ≤ 8 * eulerianNumber n 1 := by
+  have h8 := eight_mul_add_one_le_two_pow hn
+  have := Nat.lt_two_pow_self (n := n)
+  rw [eulerianNumber_one_right]
+  omega
 
 /-- An Eulerian number `A(n, q)` is positive if and only if `q ≤ n - 1`. -/
 @[simp]

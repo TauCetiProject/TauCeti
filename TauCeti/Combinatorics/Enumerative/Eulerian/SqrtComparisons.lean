@@ -29,8 +29,10 @@ of occupancy ratios by expressions in `A₁, A₃, A₄, A₅` and `n!` and comp
 * `6 ≤ n ≤ 21`: `2 A₁ + √(2 n!) + 1 + 2 (√(2 n!) + 1)² / A₁² + √(96 A₅ / (11 A₁)) + 1 < A₂`.
 
 All quotients and square roots are taken in `ℝ`, and each range is sharp. The source uses the
-second and third items for `5 ≤ n ≤ 10`, the fourth for `n = 5` and for `5 ≤ n ≤ 10`
-respectively, and the last for `6 ≤ n ≤ 19`.
+comparison for `n ≥ 11` for all `n ≥ 11`, to reduce its bound on five occupancy ratios
+(Lemmas B.15–B.18) to `5 ≤ n ≤ 10`; the two comparisons for `n ≥ 4` and the comparison
+`√(2 A₄) + 1 ≤ …` for `5 ≤ n ≤ 10`; the comparison `2 A₁ + 3 + … < A₂` for `n = 5`; and the
+comparison with `√(2 n!)` for `6 ≤ n ≤ 19`.
 
 ## Main results
 
@@ -92,20 +94,6 @@ private theorem getD_eulerianRow (n q : ℕ) : (eulerianRow n).getD q 0 = euleri
       rfl
 
 /-! ### The comparison for `n ≥ 11` -/
-
-/-- `8 (n + 1) ≤ 2ⁿ` for `n ≥ 6`. -/
-private theorem eight_mul_add_one_le_two_pow {n : ℕ} (hn : 6 ≤ n) : 8 * (n + 1) ≤ 2 ^ n := by
-  induction n, hn using Nat.le_induction with
-  | base => norm_num
-  | succ m _ ih => rw [pow_succ]; omega
-
-/-- `7 · 2ⁿ ≤ 8 A(n, 1)` for `n ≥ 6`. -/
-private theorem seven_mul_two_pow_le_eight_mul_eulerianNumber_one_right {n : ℕ} (hn : 6 ≤ n) :
-    7 * 2 ^ n ≤ 8 * eulerianNumber n 1 := by
-  have h8 := eight_mul_add_one_le_two_pow hn
-  have := Nat.lt_two_pow_self (n := n)
-  rw [eulerianNumber_one_right]
-  omega
 
 /-- The comparison for `n ≥ 11` with the Eulerian numbers replaced by real bounds on them: here
 `X = 2ⁿ` and `Y = 3ⁿ`. -/
