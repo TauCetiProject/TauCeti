@@ -72,7 +72,8 @@ numbers, which is the group-theoretic half of the statement that the permutation
   the same cardinality.
 * `TauCeti.mem_orbit_iff_inv_mem_doubleCoset`: `(yH, K)` lies in the orbit of `(H, gK)` exactly
   when `y⁻¹ ∈ H g K`; `TauCeti.mk_mem_orbit_iff_inv_mul_mem_doubleCoset` is the same for a general
-  pair `(xH, yK)`, with `x⁻¹ y` in place of `y⁻¹`.
+  pair `(xH, yK)`, with `x⁻¹ y` in place of `y⁻¹`, and
+  `TauCeti.mk_one_mem_orbit_iff_mem_doubleCoset` specialises it to `(H, yK)` and `y ∈ H g K`.
 * `TauCeti.doubleCoset_eq_iUnion_op_out_inv_smul`: the inverses `t.out⁻¹` of representatives of
   the left cosets `t` with `t.out⁻¹ ∈ H g K` represent the right cosets of `H` in `H g K`, without
   repetition by `QuotientGroup.op_out_inv_smul_injective`.
@@ -187,6 +188,12 @@ theorem mk_mem_orbit_iff_inv_mul_mem_doubleCoset (g x y : G) :
     simp [Prod.smul_mk, Quotient.smul_mk, smul_eq_mul]
   rw [hxy, ← orbit_eq_iff, orbit_smul, orbit_eq_iff, mem_orbit_iff_inv_mem_doubleCoset,
     mul_inv_rev, inv_inv]
+
+/-- `(H, yK)` lies in the orbit of `(H, gK)` exactly when `y ∈ H g K`. -/
+theorem mk_one_mem_orbit_iff_mem_doubleCoset (g y : G) :
+    (((1 : G) : G ⧸ H), (y : G ⧸ K)) ∈ orbit G (((1 : G) : G ⧸ H), (g : G ⧸ K)) ↔
+      y ∈ DoubleCoset.doubleCoset g (H : Set G) K := by
+  rw [mk_mem_orbit_iff_inv_mul_mem_doubleCoset, inv_one, one_mul]
 
 variable (H K)
 

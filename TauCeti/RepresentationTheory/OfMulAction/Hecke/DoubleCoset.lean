@@ -104,8 +104,8 @@ private theorem finite_support_coeff (h : HeckeAlgebraLevel G U A) :
     Quotient.mk _ (((1 : G) : G ⧸ U), ((D.rep : G) : G ⧸ U))
   have hf : Function.Injective f := fun D D' hDD' ↦ by
     have := orbitRel_apply.mp (Quotient.exact hDD')
-    rw [mk_mem_orbit_iff_inv_mul_mem_doubleCoset, inv_one, one_mul,
-      HeckeCoset.rep_mem_doubleCoset_iff, HeckeCoset.mk_rep] at this
+    rw [mk_one_mem_orbit_iff_mem_doubleCoset, HeckeCoset.rep_mem_doubleCoset_iff,
+      HeckeCoset.mk_rep] at this
     exact this.symm
   exact ((PermutationHecke.mem_iff.1 h.property).2.preimage hf.injOn).subset fun D hD ↦ ⟨_, hD, rfl⟩
 
@@ -189,14 +189,14 @@ theorem indicator_orbit_mul_indicator_orbit_apply (g₁ g₂ ξ : G) :
   let e : {i : DecompQuotient U U g₁ | ((i.out : G) * g₁)⁻¹ * ξ ∈ doubleCoset g₂ (U : Set G) U} ≃
       S := by
     refine Equiv.ofBijective (fun i ↦ ⟨(((i.val.out : G) * g₁ : G) : G ⧸ U), ?_, ?_⟩) ⟨?_, ?_⟩
-    · rw [mk_mem_orbit_iff_inv_mul_mem_doubleCoset, inv_one, one_mul]
+    · rw [mk_one_mem_orbit_iff_mem_doubleCoset]
       exact hsys.mem_doubleCoset i.val
     · rw [mk_mem_orbit_iff_inv_mul_mem_doubleCoset]
       exact i.property
     · exact fun i j hij ↦ Subtype.ext (hsys.injective (congrArg Subtype.val hij))
     · rintro ⟨y, hy₁, hy₂⟩
       induction y using QuotientGroup.induction_on with | H k => ?_
-      rw [mk_mem_orbit_iff_inv_mul_mem_doubleCoset, inv_one, one_mul] at hy₁
+      rw [mk_one_mem_orbit_iff_mem_doubleCoset] at hy₁
       obtain ⟨i, hi⟩ : (k : G ⧸ U) ∈ Set.range fun i : DecompQuotient U U g₁ ↦
           (((i.out : G) * g₁ : G) : G ⧸ U) := by
         rw [(Subgroup.isCosetSystem_iff_injective_and_range_eq.mp hsys).2]
@@ -274,9 +274,7 @@ theorem toHeckeRingAlgEquiv_apply_mk (h : HeckeAlgebraLevel G U A) (g : G) :
     toHeckeRingAlgEquiv G U A h (HeckeCoset.mk U U ⟨g, Submonoid.mem_top g⟩) =
       (h : (G ⧸ U) × (G ⧸ U) → A) (((1 : G) : G ⧸ U), (g : G ⧸ U)) := by
   rw [toHeckeRingAlgEquiv_apply]
-  refine (apply_mk_mk_of_inv_mul_mem_doubleCoset h (x := 1) ?_).symm
-  rw [inv_one, one_mul]
-  exact HeckeCoset.mem_doubleCoset_rep_mk _
+  exact (apply_mk_mk_of_inv_mul_mem_doubleCoset h (x := 1) (by simp)).symm
 
 /-- The basis element `[UgU]` of `H(G, U; A)`, the indicator of the diagonal orbit of `(U, gU)`,
 corresponds to the double coset of `g`. -/
