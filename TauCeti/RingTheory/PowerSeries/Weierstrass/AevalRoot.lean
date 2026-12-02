@@ -40,6 +40,7 @@ polynomial, which is distinguished at the maximal ideal of `O`.
 * `Polynomial.IsDistinguishedAt.aevalRoot_coe`: on polynomials it is `Polynomial.aeval s`.
 * `Polynomial.IsDistinguishedAt.eq_aevalRoot`: it is the only `A`-algebra homomorphism
   `A⟦X⟧ →ₐ[A] B` sending `X` to a root of `g`.
+* `Polynomial.IsDistinguishedAt.map_aevalRoot`: algebra homomorphisms commute with it.
 * `Polynomial.IsDistinguishedAt.aevalRoot_subst`: evaluating `φ(ψ)` at `s` is evaluating `φ` at
   the value of `ψ` at `s`, when that value is again a root of `g`.
 * `Polynomial.IsDistinguishedAt.exists_aevalRoot_eq_aeval`: every value is a polynomial in `s`.
@@ -117,6 +118,14 @@ theorem exists_aevalRoot_eq_aeval (φ : A⟦X⟧) : ∃ p : A[X], H.aevalRoot hs
 that root. -/
 theorem eq_aevalRoot {φ : A⟦X⟧ →ₐ[A] B} (hφX : φ PowerSeries.X = s) : φ = H.aevalRoot hs :=
   H.algHom_ext (by rw [PowerSeries.algHom_coe_eq_aeval, hφX, hs]) (by rw [hφX, aevalRoot_X])
+
+/-- An `A`-algebra homomorphism `ψ : B →ₐ[A] C` commutes with evaluation at a root of `g`: the
+image of the value of `φ` at `s` is the value of `φ` at the root `ψ s`. -/
+theorem map_aevalRoot {C : Type*} [CommRing C] [Algebra A C] (ψ : B →ₐ[A] C)
+    (hs' : aeval (ψ s) g = 0) (φ : A⟦X⟧) : ψ (H.aevalRoot hs φ) = H.aevalRoot hs' φ := by
+  have h := H.eq_aevalRoot hs' (φ := ψ.comp (H.aevalRoot hs))
+    (by rw [AlgHom.comp_apply, aevalRoot_X])
+  exact DFunLike.congr_fun h φ
 
 /-- Polynomial evaluation at a value of `aevalRoot` is the value of the substituted series. -/
 theorem aeval_aevalRoot (p : A[X]) {ψ : A⟦X⟧} (hψ : HasSubst ψ) :
