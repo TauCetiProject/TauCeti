@@ -37,7 +37,9 @@ how regularity properties of `f T` are read off from those of `T` chart by chart
 
 * `TauCeti.BundleTest.smulLeftCLM`: multiplication of bundle tests by a smooth function, and
   `TauCeti.BundleTest.sum_smulLeftCLM_eq_self`: a test is the sum of its products with finitely
-  many functions whose sum is one on its support.
+  many functions whose sum is one on its support, and
+  `TauCeti.BundleTest.smulLeftCLM_eq_self_of_forall_ne_zero`: a function equal to one wherever a
+  test does not vanish fixes it.
 * `TauCeti.BundleTest.smulLeftDualCLM`: the product `f T` of a functional on bundle tests with a
   smooth function, and `TauCeti.BundleTest.smulLeftDualCLM_delta`: `f δ_x ℓ = f(x) δ_x ℓ`.
 * `Bundle.Trivialization.smulLeftCLM_chartTestCLM`,
@@ -114,6 +116,15 @@ theorem smulLeftCLM_smulLeftCLM (f g : C^∞⟮I, M; ℝ⟯) (s : BundleTest I F
     smulLeftCLM f (smulLeftCLM g s) = smulLeftCLM (f * g) s := by
   ext x
   simp [smul_smul]
+
+/-- Multiplying a bundle test by a function equal to `1` wherever the test does not vanish does
+nothing. -/
+theorem smulLeftCLM_eq_self_of_forall_ne_zero {f : C^∞⟮I, M; ℝ⟯} {s : BundleTest I F V}
+    (hs : ∀ x, s x ≠ 0 → f x = 1) : smulLeftCLM f s = s := by
+  ext x
+  by_cases hx : s x = 0
+  · simp [hx]
+  · simp [hs x hx]
 
 /-- Multiplication by a sum of functions is the sum of the multiplications. -/
 theorem smulLeftCLM_add (f g : C^∞⟮I, M; ℝ⟯) :

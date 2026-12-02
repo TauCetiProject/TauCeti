@@ -173,12 +173,8 @@ theorem sectionPseudodifferentialKernel_add {m' m'' : ℝ}
     (hPQ : P + Q ∈ sectionClassicalPseudodifferentialOperators m'') :
     sectionPseudodifferentialKernel hPQ =
       sectionPseudodifferentialKernel hP + sectionPseudodifferentialKernel hQ := by
-  have h : sectionPseudodifferentialCLM (P + Q) hPQ =
-      sectionPseudodifferentialCLM P hP + sectionPseudodifferentialCLM Q hQ := by
-    ext
-    simp
-  simp only [sectionPseudodifferentialKernel_eq_sectionSchwartzKernel, h,
-    ContinuousLinearMap.sectionSchwartzKernel_add]
+  simp only [sectionPseudodifferentialKernel_eq_sectionSchwartzKernel,
+    sectionPseudodifferentialCLM_add hP hQ hPQ, ContinuousLinearMap.sectionSchwartzKernel_add]
 
 /-- The Schwartz kernel of the zero operator is zero. -/
 @[simp]
@@ -186,10 +182,7 @@ theorem sectionPseudodifferentialKernel_zero
     (h : (0 : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) ∈
       sectionClassicalPseudodifferentialOperators m := zero_mem _) :
     sectionPseudodifferentialKernel h = 0 := by
-  have h0 : sectionPseudodifferentialCLM 0 h = 0 := by
-    ext
-    simp
-  rw [sectionPseudodifferentialKernel_eq_sectionSchwartzKernel, h0,
+  rw [sectionPseudodifferentialKernel_eq_sectionSchwartzKernel, sectionPseudodifferentialCLM_zero,
     ContinuousLinearMap.sectionSchwartzKernel_zero]
 
 /-- The Schwartz kernel is homogeneous in the operator, for real scalars, at any orders. -/
@@ -197,36 +190,11 @@ theorem sectionPseudodifferentialKernel_ofReal_smul (c : ℝ) {m' : ℝ}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hcP : (c : ℂ) • P ∈ sectionClassicalPseudodifferentialOperators m') :
     sectionPseudodifferentialKernel hcP = c • sectionPseudodifferentialKernel hP := by
-  have hc :
-      sectionPseudodifferentialCLM ((c : ℂ) • P) hcP = c • sectionPseudodifferentialCLM P hP :=
-    ContinuousLinearMap.ext fun s ↦ BundleTest.ext fun x ↦ by
-      rw [_root_.smul_apply, BundleTest.smul_apply, sectionPseudodifferentialCLM_apply,
-        sectionPseudodifferentialCLM_apply, LinearMap.smul_apply]
-      -- Constant complex scalars act on sections pointwise.
-      exact (RCLike.real_smul_eq_coe_smul (K := ℂ) c _).symm
-  simp only [sectionPseudodifferentialKernel_eq_sectionSchwartzKernel, hc,
+  simp only [sectionPseudodifferentialKernel_eq_sectionSchwartzKernel,
+    sectionPseudodifferentialCLM_ofReal_smul c hP hcP,
     ContinuousLinearMap.sectionSchwartzKernel_smul]
 
 /-! ### The diagonal -/
-
-omit [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℝ (E x)] in
-/-- Cutting off `P` by `f₁` and `g₁` cuts off its action on bundle tests by `f₁` and `g₁`. -/
-private theorem sectionPseudodifferentialCLM_smul_comp_smul
-    {f₁ g₁ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {m' : ℝ}
-    (hQ : ContMDiffMap.ofReal f₁ • (P ∘ₗ (ContMDiffMap.ofReal g₁ • LinearMap.id)) ∈
-      sectionClassicalPseudodifferentialOperators m') :
-    sectionPseudodifferentialCLM _ hQ =
-      smulLeftCLM f₁ ∘L sectionPseudodifferentialCLM P hP ∘L smulLeftCLM g₁ := by
-  ext s x
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, smulLeftCLM_apply,
-    sectionPseudodifferentialCLM_apply, sectionPseudodifferentialCLM_apply, LinearMap.smul_apply,
-    smul_apply_of_normedAlgebra, LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply,
-    ContMDiffMap.ofReal_apply, RCLike.real_smul_eq_coe_smul (K := ℂ) (f₁ x)]
-  congr 3
-  refine ContMDiffSection.ext fun z ↦ ?_
-  rw [smul_apply_of_normedAlgebra, ContMDiffMap.ofReal_apply]
-  simp [RCLike.real_smul_eq_coe_smul (K := ℂ)]
 
 /-- **The kernel off the diagonal.** Every pair `(x, y)` with `x ≠ y` has a neighbourhood `U` on
 which the Schwartz kernel of `P` is the kernel of an operator `Q` of order `-∞`: `K_P Φ = K_Q Φ`

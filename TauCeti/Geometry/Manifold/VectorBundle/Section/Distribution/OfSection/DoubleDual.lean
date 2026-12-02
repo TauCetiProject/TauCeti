@@ -23,7 +23,9 @@ reading is continuous and linear in `φ`, and the second in `u`: for fixed `φ`,
 continuous linear functional `TauCeti.BundleTest.ofSectionApplyCLM φ` on the bundle tests. So the
 pairing is continuous in each variable, the separate continuity that the Schwartz kernel theorem
 asks of a bilinear map on bundle tests
-(`LinearMap.existsUnique_schwartzKernel_externalTensor_of_continuous`).
+(`LinearMap.existsUnique_schwartzKernel_externalTensor_of_continuous`). Its additivity and
+homogeneity in `u` are `TauCeti.BundleDistribution.ofSection_coe_add` and
+`TauCeti.BundleDistribution.ofSection_coe_smul`.
 -/
 
 public section
@@ -39,10 +41,32 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [MeasurableSpace E] [BorelSpace E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   [I.Boundaryless] [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
   [SigmaCompactSpace M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
   [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+
+/-! ### Linearity in the bundle test -/
+
+/-- The distributional section of a sum of bundle tests is the sum of their distributional
+sections. -/
+@[simp]
+theorem BundleDistribution.ofSection_coe_add (u v : BundleTest I F V) :
+    BundleDistribution.ofSection I F (⇑u + ⇑v) =
+      BundleDistribution.ofSection I F ⇑u + BundleDistribution.ofSection I F ⇑v :=
+  BundleDistribution.ofSection_add (u.contMDiff.continuous.locallyIntegrableSection I)
+    (v.contMDiff.continuous.locallyIntegrableSection I)
+
+/-- The distributional section of a multiple of a bundle test is the multiple of its
+distributional section. -/
+@[simp]
+theorem BundleDistribution.ofSection_coe_smul (a : ℝ) (u : BundleTest I F V) :
+    BundleDistribution.ofSection I F (a • ⇑u) = a • BundleDistribution.ofSection I F ⇑u :=
+  BundleDistribution.ofSection_smul _ a
+
+/-! ### The pairing as a functional on bundle tests -/
+
+variable [FiniteDimensional ℝ F]
 
 /-- **Two readings of the pairing `∫ φ (u)`.** The distributional section of a bundle test `u`
 evaluated on a dual-density test `φ` is the distributional section of `φ`, as a section of

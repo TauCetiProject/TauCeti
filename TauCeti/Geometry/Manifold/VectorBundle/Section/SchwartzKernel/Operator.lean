@@ -71,26 +71,6 @@ open scoped ContDiff Manifold
 
 namespace ContinuousLinearMap
 
-section SmulLeft
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
-  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
-  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
-
-/-- Multiplying by `g₁` does not change a test supported where `g₁ = 1`. -/
-private theorem smulLeftCLM_smulLeftCLM_of_eq_one {g g₁ : C^∞⟮I, M; ℝ⟯}
-    (hgg₁ : ∀ z ∈ tsupport g, g₁ z = 1) (s : BundleTest I F V) :
-    smulLeftCLM g₁ (smulLeftCLM g s) = smulLeftCLM g s :=
-  BundleTest.ext fun z ↦ by
-    by_cases hz : g z = 0
-    · simp [hz]
-    · simp [hgg₁ z (subset_tsupport _ hz)]
-
-end SmulLeft
-
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   [I.Boundaryless] {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
@@ -114,11 +94,8 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 private def sectionSchwartzKernelPairing (A : BundleTest J F' W →L[ℝ] BundleTest I F V) :
     DualDensityTest I M F V →ₗ[ℝ] BundleTest J F' W →ₗ[ℝ] ℝ :=
   LinearMap.mk₂ ℝ (fun φ t ↦ BundleDistribution.ofSection I F (⇑(A t)) φ)
-    (fun _ _ _ ↦ map_add _ _ _) (fun _ _ _ ↦ map_smul _ _ _)
-    (fun φ t t' ↦ by
-      rw [← ofSectionApplyCLM_apply, map_add, map_add, ofSectionApplyCLM_apply,
-        ofSectionApplyCLM_apply])
-    (fun a φ t ↦ by rw [← ofSectionApplyCLM_apply, map_smul, map_smul, ofSectionApplyCLM_apply])
+    (fun _ _ _ ↦ map_add _ _ _) (fun _ _ _ ↦ map_smul _ _ _) (fun _ _ _ ↦ by simp)
+    (fun _ _ _ ↦ by simp)
 
 /-- The pairing `∫ φ (A t)` has a kernel. -/
 private theorem existsUnique_sectionSchwartzKernel
@@ -170,26 +147,18 @@ theorem eq_sectionSchwartzKernel_iff {A : BundleTest J F' W →L[ℝ] BundleTest
 /-- The Schwartz kernel is additive in the operator. -/
 theorem sectionSchwartzKernel_add (A B : BundleTest J F' W →L[ℝ] BundleTest I F V) :
     (A + B).sectionSchwartzKernel = A.sectionSchwartzKernel + B.sectionSchwartzKernel :=
-  (eq_sectionSchwartzKernel_iff.2 fun φ t ↦ by
-    rw [_root_.add_apply, sectionSchwartzKernel_externalTensor,
-      sectionSchwartzKernel_externalTensor, ← ofSectionApplyCLM_apply φ ((A + B) t),
-      _root_.add_apply, map_add, ofSectionApplyCLM_apply, ofSectionApplyCLM_apply]).symm
-
-/-- The Schwartz kernel of the zero operator is zero. -/
-@[simp]
-theorem sectionSchwartzKernel_zero :
-    (0 : BundleTest J F' W →L[ℝ] BundleTest I F V).sectionSchwartzKernel = 0 :=
-  (eq_sectionSchwartzKernel_iff.2 fun φ t ↦ by
-    rw [_root_.zero_apply, ← ofSectionApplyCLM_apply φ ((0 : _ →L[ℝ] _) t),
-      _root_.zero_apply, map_zero]).symm
+  (eq_sectionSchwartzKernel_iff.2 fun _ _ ↦ by simp).symm
 
 /-- The Schwartz kernel is homogeneous in the operator. -/
 theorem sectionSchwartzKernel_smul (c : ℝ) (A : BundleTest J F' W →L[ℝ] BundleTest I F V) :
     (c • A).sectionSchwartzKernel = c • A.sectionSchwartzKernel :=
-  (eq_sectionSchwartzKernel_iff.2 fun φ t ↦ by
-    rw [_root_.smul_apply, sectionSchwartzKernel_externalTensor,
-      ← ofSectionApplyCLM_apply φ ((c • A) t), _root_.smul_apply, map_smul,
-      ofSectionApplyCLM_apply]).symm
+  (eq_sectionSchwartzKernel_iff.2 fun _ _ ↦ by simp).symm
+
+/-- The Schwartz kernel of the zero operator is zero. -/
+@[simp]
+theorem sectionSchwartzKernel_zero :
+    (0 : BundleTest J F' W →L[ℝ] BundleTest I F V).sectionSchwartzKernel = 0 := by
+  simpa using sectionSchwartzKernel_smul 0 (0 : BundleTest J F' W →L[ℝ] BundleTest I F V)
 
 /-! ### Localization and the diagonal -/
 
@@ -205,10 +174,13 @@ theorem sectionSchwartzKernel_comp_smulLeftCLM_mulProd
         smulLeftCLM (F := ProjectiveTensor ℝ (F →L[ℝ] ℝ) F')
           (V := ExternalTensor ℝ (fun x ↦ V x →L[ℝ] DensityBundle I M x) W) (f.mulProd g) := by
   refine ext_externalTensor fun φ t ↦ ?_
+  -- Multiplying by `g₁` does not change `g t`, which is supported where `g₁ = 1`.
+  have hgt : smulLeftCLM g₁ (smulLeftCLM g t) = smulLeftCLM g t :=
+    smulLeftCLM_eq_self_of_forall_ne_zero fun z hz ↦
+      hgg₁ z (subset_tsupport _ (left_ne_zero_of_smul (smulLeftCLM_apply g t z ▸ hz)))
   rw [comp_apply, comp_apply, smulLeftCLM_mulProd_externalTensor,
     sectionSchwartzKernel_externalTensor_eq_integralDensity,
-    sectionSchwartzKernel_externalTensor_eq_integralDensity, comp_apply, comp_apply,
-    smulLeftCLM_smulLeftCLM_of_eq_one hgg₁]
+    sectionSchwartzKernel_externalTensor_eq_integralDensity, comp_apply, comp_apply, hgt]
   congr 1
   funext z
   by_cases hz : f z = 0
@@ -242,10 +214,9 @@ theorem exists_sectionSchwartzKernel_eq_of_ne (A : BundleTest I F' W →L[ℝ] B
   refine ⟨f₁, g₁, hO.mono hf₁ hg₁, {p | f p.1 = 1 ∧ g p.2 = 1}, prod_mem_nhds hf hg,
     fun Φ hΦ ↦ ?_⟩
   -- On tests supported where `f ⊗ g = 1`, multiplication by `f ⊗ g` is the identity.
-  have hΦ' : smulLeftCLM (f.mulProd g) Φ = Φ := BundleTest.ext fun p ↦ by
-    by_cases hp : Φ p = 0
-    · simp [hp]
-    · obtain ⟨h₁, h₂⟩ := hΦ (subset_closure hp)
+  have hΦ' : smulLeftCLM (f.mulProd g) Φ = Φ :=
+    smulLeftCLM_eq_self_of_forall_ne_zero fun p hp ↦ by
+      obtain ⟨h₁, h₂⟩ := hΦ (subset_closure hp)
       simp [h₁, h₂]
   rw [← hΦ', ← comp_apply, sectionSchwartzKernel_comp_smulLeftCLM_mulProd A hff₁ hgg₁,
     comp_apply]
