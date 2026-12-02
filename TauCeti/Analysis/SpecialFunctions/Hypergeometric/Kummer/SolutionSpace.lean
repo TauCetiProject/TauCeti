@@ -11,8 +11,6 @@ import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
 import TauCeti.Analysis.ODE.Complex.Wronskian
 import TauCeti.Analysis.ODE.Wronskian
 import TauCeti.Analysis.Complex.SlitPlane
-import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -26,19 +24,20 @@ Kummer's equation `z w'' + (b − z) w' − a w = 0` (DLMF 13.2.1) has a singula
 ordinary point. With Olver's regularized function `𝐌(a, b, z) = Complex.regularizedHGFun {a} {b} z`,
 this file studies the regularized pair `𝐌(a, b, z)` and `z^{1−b} 𝐌(a − b + 1, 2 − b, z)`, the
 latter on the slit plane. Both functions solve Kummer's equation for all `a` and `b`; for
-`b ∉ ℤ` they form a Frobenius basis at `0`, while at an integer `b` they may degenerate (at
-`b = 1` they coincide, and for some integers `b` one of them vanishes identically). This file
-proves:
+`b ∉ ℤ` they form a Frobenius basis at `0`, while for every integer `b` their Wronskian vanishes
+and they are linearly dependent on the slit plane (for example, at `b = 1` they coincide, and for
+some integers `b` one of them vanishes identically). This file proves:
 
-* the shifted function `z^{1−b} 𝐌(a − b + 1, 2 − b, z)` solves Kummer's equation on the slit
-  plane, for all `a` and `b`;
+* the shifted function `z^{1−b} 𝐌(a − b + 1, 2 − b, z)` is holomorphic on the slit plane and
+  solves Kummer's equation there, for all `a` and `b`;
 * a solution on a preconnected open set is determined by its value and derivative at one nonzero
   point of the set, given the equation near that point;
 * for any two solutions on a preconnected open subset of the slit plane,
   `z^b e^{−z} 𝒲{f, g}(z)` is constant (Abel's identity);
 * the Wronskian of the regularized pair (DLMF 13.2.33)
   `𝒲{𝐌(a, b, z), z^{1−b} 𝐌(a − b + 1, 2 − b, z)} = sin(πb) z^{−b} e^z / π` on the slit plane,
-  for all `a` and `b`; it vanishes exactly at integer `b`;
+  for all `a` and `b`; it vanishes exactly at integer `b`
+  (`Complex.wronskian_regularizedHGFun_singleton_cpow_mul_ne_zero_iff`);
 * for `b ∉ ℤ`, every solution on a preconnected open subset of the slit plane is
   `c₁ 𝐌(a, b, z) + c₂ z^{1−b} 𝐌(a − b + 1, 2 − b, z)`, and the coefficients of such a
   combination are determined by its values on any set accumulating at a point of the slit plane,
@@ -46,21 +45,26 @@ proves:
 
 ## Main results
 
-* `Complex.cpow_mul_regularizedHGFun_singleton_ode`: the shifted solution.
+* `Complex.differentiableOn_cpow_mul_regularizedHGFun_singleton`,
+  `Complex.cpow_mul_regularizedHGFun_singleton_ode`: the shifted solution.
 * `IsOpen.eqOn_of_kummerEquation`: uniqueness from the value and derivative at a point.
 * `IsOpen.exists_cpow_mul_exp_neg_mul_wronskian_eq_of_kummerEquation`: Abel's identity.
-* `Complex.wronskian_regularizedHGFun_singleton_cpow_mul`: the Wronskian (DLMF 13.2.33).
+* `Complex.wronskian_regularizedHGFun_singleton_cpow_mul`: the Wronskian (DLMF 13.2.33), and
+  `Complex.wronskian_regularizedHGFun_singleton_cpow_mul_ne_zero_iff`: it is nonzero exactly for
+  `b ∉ ℤ`.
 * `IsOpen.exists_eq_mul_add_mul_of_kummerEquation`: the pair spans the solutions for `b ∉ ℤ`,
-  and `AccPt.eq_and_eq_of_mul_add_mul_eq_of_kummerEquation`,
-  `IsOpen.eq_and_eq_of_mul_add_mul_eq_of_kummerEquation`: the coefficients are unique.
+  and `AccPt.eq_and_eq_of_kummer_pair_combination_eq`,
+  `IsOpen.eq_and_eq_of_kummer_pair_combination_eq`: the coefficients are unique.
 
 ## Implementation notes
 
 Both functions are Frobenius solutions in the sense of `TauCeti.regularSingular_solution`, at the
 exponents `0` and `1 − b`, for `z w'' + (b − z) w' − a w = 0` in the normalized form
 `w'' + ((b − z) / z) w' − (a / z) w = 0`, whose coefficient series are `z · (b − z) / z = b − z`
-and `z² · (−a / z) = −a z`. The recursion of the Frobenius coefficients is the recursion
-`(n + 1)(n + b) cₙ₊₁ = (n + a) cₙ` of the coefficients `cₙ = (a)ₙ / (n! Γ(b + n))` of `𝐌(a, b, ·)`.
+and `z² · (−a / z) = −a z` (the private `kummerFs b` and `kummerGs a`). The recursion of the
+Frobenius coefficients is the recursion `(n + 1)(n + b) cₙ₊₁ = (n + a) cₙ` of the coefficients
+`cₙ = (a)ₙ / (n! Γ(b + n))` of `𝐌(a, b, ·)`, the singleton case of
+`Complex.add_one_mul_prod_map_add_mul_regularizedHGFunCoeff_add_one`.
 The Wronskian is then `TauCeti.regularSingular_wronskian`:
 `(1 − b) z^{−b} e^z / (Γ(b) Γ(2 − b))`, and `(1 − b) / (Γ(b) Γ(2 − b)) = 1 / (Γ(b) Γ(1 − b)) =
 sin(πb) / π` by the recurrence and the reflection formula of `Γ`
@@ -95,25 +99,33 @@ namespace Complex
 
 /-! ### Kummer's equation as a Frobenius problem at `0` -/
 
-/-- The coefficient series `z · (b − z) / z = b − z` of the first-derivative term of Kummer's
-equation in normalized form. -/
+/-- The coefficients `b, −1, 0, 0, …` of the series `z · (b − z) / z = b − z` of the
+first-derivative term of Kummer's equation in normalized form. -/
+private def kummerFs (b : ℂ) (s : ℕ) : ℂ :=
+  if s = 0 then b else if s = 1 then -1 else 0
+
+/-- The coefficients `0, −a, 0, 0, …` of the series `z² · (−a / z) = −a z` of the zeroth-order
+term of Kummer's equation in normalized form. -/
+private def kummerGs (a : ℂ) (s : ℕ) : ℂ :=
+  if s = 1 then -a else 0
+
+/-- The series `z · (b − z) / z = b − z`. -/
 private theorem hasSum_kummer_fs (b : ℂ) {z : ℂ} (hz : 0 < ‖z - 0‖) :
-    HasSum (fun s : ℕ => (if s = 0 then b else if s = 1 then -1 else 0) * (z - 0) ^ s)
-      ((z - 0) * ((b - z) / z)) := by
+    HasSum (fun s : ℕ => kummerFs b s * (z - 0) ^ s) ((z - 0) * ((b - z) / z)) := by
   have hz0 : z ≠ 0 := by simpa using hz
   convert (hasSum_ite_eq 0 b).add (hasSum_ite_eq 1 (-z)) using 1
   · ext s
-    rcases s with _ | _ | s <;> simp
+    rcases s with _ | _ | s <;> simp [kummerFs]
   · field_simp
     ring
 
-/-- The coefficient series `z² · (−a / z) = −a z` of the zeroth-order term of Kummer's equation
-in normalized form (at `z = 0` both sides are `0`). -/
+/-- The series `z² · (−a / z) = −a z` (at `z = 0` both sides are `0`). -/
 private theorem hasSum_kummer_gs (a z : ℂ) :
-    HasSum (fun s : ℕ => (if s = 1 then -a else 0) * (z - 0) ^ s) ((z - 0) ^ 2 * (-a / z)) := by
+    HasSum (fun s : ℕ => kummerGs a s * (z - 0) ^ s) ((z - 0) ^ 2 * (-a / z)) := by
   simp only [sub_zero]
   convert hasSum_ite_eq 1 (-a * z) using 1
   · ext s
+    simp only [kummerGs]
     split_ifs with h
     · rw [h, pow_one]
     · rw [zero_mul]
@@ -126,20 +138,27 @@ private theorem hasSum_kummer_gs (a z : ℂ) :
 private theorem kummer_recursion (a b ρ : ℂ) {c : ℕ → ℂ}
     (hc : ∀ n : ℕ, (ρ + n + 1) * (ρ + n + b) * c (n + 1) = (ρ + n + a) * c n) (s : ℕ)
     (hs : 1 ≤ s) :
-    ((ρ + s) * (ρ + s - 1) + (if (0 : ℕ) = 0 then b else if (0 : ℕ) = 1 then -1 else 0) *
-        (ρ + s) + (if (0 : ℕ) = 1 then -a else 0)) * c s =
-      -∑ k ∈ range s, ((ρ + k) * (if s - k = 0 then b else if s - k = 1 then -1 else 0) +
-        (if s - k = 1 then -a else 0)) * c k := by
+    ((ρ + s) * (ρ + s - 1) + kummerFs b 0 * (ρ + s) + kummerGs a 0) * c s =
+      -∑ k ∈ range s, ((ρ + k) * kummerFs b (s - k) + kummerGs a (s - k)) * c k := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hs
   -- only the last term `k = n` of the sum is nonzero
   rw [sum_range_succ, sum_eq_zero fun k hk => ?_]
-  · simp only [↓reduceIte, zero_ne_one, Nat.add_sub_cancel_left, one_ne_zero]
+  · simp only [kummerFs, kummerGs, ↓reduceIte, zero_ne_one, Nat.add_sub_cancel_left,
+      one_ne_zero]
     push_cast
     linear_combination hc n
   · have hkn : k < n := mem_range.1 hk
     have h₀ : n + 1 - k ≠ 0 := by omega
     have h₁ : n + 1 - k ≠ 1 := by omega
-    simp [h₀, h₁]
+    simp [kummerFs, kummerGs, h₀, h₁]
+
+/-- The coefficients `cₙ` of `𝐌(a, b, ·)` satisfy `(n + 1)(n + b) cₙ₊₁ = (n + a) cₙ`. -/
+private theorem regularizedHGFunCoeff_singleton_succ (a b : ℂ) (n : ℕ) :
+    (n + 1) * (n + b) * regularizedHGFunCoeff {a} {b} (n + 1) =
+      (n + a) * regularizedHGFunCoeff {a} {b} n := by
+  have h := add_one_mul_prod_map_add_mul_regularizedHGFunCoeff_add_one {a} {b} n
+  simp only [Multiset.map_singleton, Multiset.prod_singleton] at h
+  linear_combination h
 
 /-- `𝐌(a, b, ·)` as a Frobenius series at the exponent `0`. -/
 private theorem regularizedHGFun_singleton_eq_frobenius (a b : ℂ) :
@@ -159,48 +178,49 @@ private theorem cpow_mul_regularizedHGFun_singleton_eq_frobenius (a b : ℂ) :
 /-- The Frobenius recursion for the coefficients of `𝐌(a, b, ·)` at the exponent `0` (for `s = 0`
 it is the indicial equation). -/
 private theorem kummer_recursion_zero (a b : ℂ) (s : ℕ) :
-    ((0 + s) * (0 + s - 1) + (if (0 : ℕ) = 0 then b else if (0 : ℕ) = 1 then -1 else 0) *
-        (0 + s) + (if (0 : ℕ) = 1 then -a else 0)) * regularizedHGFunCoeff {a} {b} s =
-      -∑ k ∈ range s, ((0 + k) * (if s - k = 0 then b else if s - k = 1 then -1 else 0) +
-        (if s - k = 1 then -a else 0)) * regularizedHGFunCoeff {a} {b} k := by
+    ((0 + s) * (0 + s - 1) + kummerFs b 0 * (0 + s) + kummerGs a 0) *
+        regularizedHGFunCoeff {a} {b} s =
+      -∑ k ∈ range s, ((0 + k) * kummerFs b (s - k) + kummerGs a (s - k)) *
+        regularizedHGFunCoeff {a} {b} k := by
   rcases s.eq_zero_or_pos with rfl | hs
-  · simp
+  · simp [kummerGs]
   · exact kummer_recursion a b 0 (fun n => by
       linear_combination regularizedHGFunCoeff_singleton_succ a b n) s hs
 
 /-- The Frobenius recursion for the coefficients of the shifted function at the exponent
 `1 − b` (for `s = 0` it is the indicial equation). -/
 private theorem kummer_recursion_one_sub (a b : ℂ) (s : ℕ) :
-    ((1 - b + s) * (1 - b + s - 1) +
-        (if (0 : ℕ) = 0 then b else if (0 : ℕ) = 1 then -1 else 0) * (1 - b + s) +
-        (if (0 : ℕ) = 1 then -a else 0)) * regularizedHGFunCoeff {a - b + 1} {2 - b} s =
-      -∑ k ∈ range s, ((1 - b + k) * (if s - k = 0 then b else if s - k = 1 then -1 else 0) +
-        (if s - k = 1 then -a else 0)) * regularizedHGFunCoeff {a - b + 1} {2 - b} k := by
+    ((1 - b + s) * (1 - b + s - 1) + kummerFs b 0 * (1 - b + s) + kummerGs a 0) *
+        regularizedHGFunCoeff {a - b + 1} {2 - b} s =
+      -∑ k ∈ range s, ((1 - b + k) * kummerFs b (s - k) + kummerGs a (s - k)) *
+        regularizedHGFunCoeff {a - b + 1} {2 - b} k := by
   rcases s.eq_zero_or_pos with rfl | hs
-  · simp only [CharP.cast_eq_zero, add_zero, ↓reduceIte, zero_ne_one, range_zero, sum_empty,
-      neg_zero]
+  · simp only [kummerFs, kummerGs, CharP.cast_eq_zero, add_zero, ↓reduceIte, zero_ne_one,
+      range_zero, sum_empty, neg_zero]
     ring
   · exact kummer_recursion a b (1 - b) (fun n => by
       linear_combination regularizedHGFunCoeff_singleton_succ (a - b + 1) (2 - b) n) s hs
 
-/-- The shifted function is a Frobenius solution: on the slit plane it is holomorphic near `z`
-and solves the normalized Kummer equation at `z`. -/
+/-- The shifted function is a Frobenius solution: on the slit plane it solves the normalized
+Kummer equation. -/
 private theorem frobenius_shifted (a b : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
-    DifferentiableAt ℂ (fun w => w ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} w) z ∧
-      deriv (deriv fun w => w ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} w) z +
-          (b - z) / z * deriv (fun w => w ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} w) z +
-        -a / z * (z ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} z) = 0 := by
-  obtain ⟨-, hd, he⟩ := TauCeti.regularSingular_solution (z₀ := 0) (r := ‖z‖ + 1)
-    (f := fun z => (b - z) / z) (g := fun z => -a / z) (fun _ hz _ => hasSum_kummer_fs b hz)
-    (fun _ _ _ => hasSum_kummer_gs a _) (by simp; ring) (fun s _ => kummer_recursion_one_sub a b s)
-    (cpow_mul_regularizedHGFun_singleton_eq_frobenius a b)
-  have hmem : {y : ℂ | y - 0 ∈ slitPlane ∧ ‖y - 0‖ < ‖z‖ + 1} ∈ 𝓝 z := by
-    simp only [sub_zero]
-    exact (isOpen_slitPlane.inter (isOpen_lt continuous_norm continuous_const)).mem_nhds
-      ⟨hz, lt_add_one _⟩
-  exact ⟨hd.differentiableAt hmem, he z (by simpa using hz) (by simp)⟩
+    deriv (deriv fun w => w ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} w) z +
+        (b - z) / z * deriv (fun w => w ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} w) z +
+      -a / z * (z ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} z) = 0 :=
+  (TauCeti.regularSingular_solution (z₀ := 0) (r := ‖z‖ + 1) (f := fun z => (b - z) / z)
+    (g := fun z => -a / z) (fun _ hz _ => hasSum_kummer_fs b hz)
+    (fun _ _ _ => hasSum_kummer_gs a _) (by simp [kummerFs, kummerGs]; ring)
+    (fun s _ => kummer_recursion_one_sub a b s)
+    (cpow_mul_regularizedHGFun_singleton_eq_frobenius a b)).2.2 z (by simpa using hz) (by simp)
 
 /-! ### The shifted solution and uniqueness -/
+
+/-- The shifted function `z^{1−b} 𝐌(a − b + 1, 2 − b, z)` is holomorphic on the slit plane. -/
+theorem differentiableOn_cpow_mul_regularizedHGFun_singleton (a b : ℂ) :
+    DifferentiableOn ℂ (fun w => w ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} w)
+      slitPlane :=
+  (differentiableOn_id.cpow_const fun _ hz => hz).mul
+    (differentiable_regularizedHGFun_of_card_le (by simp)).differentiableOn
 
 /-- The shifted solution: `w = z^{1−b} 𝐌(a − b + 1, 2 − b, z)` satisfies Kummer's equation
 `z w'' + (b − z) w' − a w = 0` on the slit plane, for all `a` and `b` (DLMF 13.2.1). -/
@@ -208,7 +228,7 @@ theorem cpow_mul_regularizedHGFun_singleton_ode (a b : ℂ) {z : ℂ} (hz : z �
     z * deriv^[2] (fun w => w ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} w) z +
         (b - z) * deriv (fun w => w ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} w) z -
       a * (z ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} z) = 0 := by
-  have h := (frobenius_shifted a b hz).2
+  have h := frobenius_shifted a b hz
   have hz0 := slitPlane_ne_zero hz
   rw [Function.iterate_succ_apply, Function.iterate_one]
   field_simp at h
@@ -287,35 +307,36 @@ theorem wronskian_regularizedHGFun_singleton_cpow_mul (a b : ℂ) {z : ℂ} (hz 
       sin (π * b) * z ^ (-b) * exp z / π := by
   have h := TauCeti.regularSingular_wronskian (z₀ := 0) (α₁ := 0) (α₂ := 1 - b) (r := ‖z‖ + 1)
     (f := fun z => (b - z) / z) (g := fun z => -a / z) (fun _ hz _ => hasSum_kummer_fs b hz)
-    (fun _ _ _ => hasSum_kummer_gs a _) (fun α => by simp; ring)
+    (fun _ _ _ => hasSum_kummer_gs a _) (fun α => by simp [kummerFs, kummerGs]; ring)
     (fun s _ => kummer_recursion_zero a b s) (fun s _ => kummer_recursion_one_sub a b s)
     (regularizedHGFun_singleton_eq_frobenius a b)
     (cpow_mul_regularizedHGFun_singleton_eq_frobenius a b) (by simpa using hz) (by simp)
   -- the exponential factor: only the first coefficient `−1` of `b − z` beyond the constant term
-  have hexp : ∑' s : ℕ, (if s + 1 = 0 then b else if s + 1 = 1 then -1 else 0) / (s + 1) *
-      (z - 0) ^ (s + 1) = -z := by
-    rw [tsum_eq_single 0 fun s hs => by simp [hs]]
-    simp
+  have hexp : ∑' s : ℕ, kummerFs b (s + 1) / (s + 1) * (z - 0) ^ (s + 1) = -z := by
+    rw [tsum_eq_single 0 fun s hs => by simp [kummerFs, hs]]
+    simp [kummerFs]
   rw [hexp] at h
-  simp only [neg_neg, sub_zero, regularizedHGFunCoeff_singleton_zero, ↓reduceIte,
+  simp only [kummerFs, neg_neg, sub_zero, regularizedHGFunCoeff_singleton_zero, ↓reduceIte,
     one_sub_mul_inv_Gamma_mul_inv_Gamma_two_sub] at h
   rw [h]
   ring
 
 /-! ### The solution space -/
 
-/-- For `b ∉ ℤ` the Wronskian of the regularized pair does not vanish on the slit plane. -/
-private theorem wronskian_regularizedHGFun_singleton_cpow_mul_ne_zero (a : ℂ) {b : ℂ}
-    (hb : ∀ n : ℤ, b ≠ n) {z : ℂ} (hz : z ∈ slitPlane) :
+/-- The Wronskian of the regularized pair does not vanish at a point of the slit plane exactly when
+`b ∉ ℤ`. -/
+theorem wronskian_regularizedHGFun_singleton_cpow_mul_ne_zero_iff (a : ℂ) {b z : ℂ}
+    (hz : z ∈ slitPlane) :
     regularizedHGFun {a} {b} z *
           deriv (fun w => w ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} w) z -
         deriv (regularizedHGFun {a} {b}) z *
-          (z ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} z) ≠ 0 := by
-  rw [wronskian_regularizedHGFun_singleton_cpow_mul a b hz]
-  exact div_ne_zero (mul_ne_zero (mul_ne_zero
-    (sin_pi_mul_ne_zero (not_exists.mpr fun n hn => hb n hn.symm))
-    (cpow_ne_zero_iff.2 (Or.inl (slitPlane_ne_zero hz)))) (exp_ne_zero _))
-    (ofReal_ne_zero.2 Real.pi_ne_zero)
+          (z ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} z) ≠ 0 ↔ ∀ n : ℤ, b ≠ n := by
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  rw [wronskian_regularizedHGFun_singleton_cpow_mul a b hz, Ne, div_eq_zero_iff, mul_eq_zero,
+    mul_eq_zero, sin_eq_zero_iff]
+  simp only [cpow_eq_zero_iff, slitPlane_ne_zero hz, false_and, exp_ne_zero, hπ, or_false,
+    not_exists]
+  exact forall_congr' fun n => not_congr (by rw [mul_comm, mul_left_inj' hπ])
 
 /-- **The regularized pair spans the solutions of Kummer's equation** for `b ∉ ℤ`: on a
 preconnected open subset `U` of the slit plane, every holomorphic solution of
@@ -332,17 +353,17 @@ theorem _root_.IsOpen.exists_eq_mul_add_mul_of_kummerEquation {a b : ℂ} {U : S
   exact hU.exists_eq_mul_add_mul_of_secondOrderLinearEquation hUc dense_univ (P := fun z => z)
     (Q := fun z => b - z) (R := fun _ => -a) (fun z hz => slitPlane_ne_zero (hUs hz.1))
     (differentiable_regularizedHGFun_of_card_le (by simp)).differentiableOn
-    (fun z hz => (frobenius_shifted a b (hUs hz)).1.differentiableWithinAt) hw
+    ((differentiableOn_cpow_mul_regularizedHGFun_singleton a b).mono hUs) hw
     (kummer_secondOrder fun z _ => regularizedHGFun_singleton_ode a b z)
     (kummer_secondOrder fun z hz => cpow_mul_regularizedHGFun_singleton_ode a b (hUs hz))
     (kummer_secondOrder hwe) hz₀
-    (wronskian_regularizedHGFun_singleton_cpow_mul_ne_zero a hb (hUs hz₀))
+    ((wronskian_regularizedHGFun_singleton_cpow_mul_ne_zero_iff a (hUs hz₀)).2 hb)
 
 /-- **The coefficients in the regularized pair are unique** for `b ∉ ℤ`: on a nonempty open
 set `U`, if `c₁ 𝐌(a, b, z) + c₂ z^{1−b} 𝐌(a − b + 1, 2 − b, z)` and
 `d₁ 𝐌(a, b, z) + d₂ z^{1−b} 𝐌(a − b + 1, 2 − b, z)` agree on `U`, then `c₁ = d₁` and
 `c₂ = d₂`. -/
-theorem _root_.IsOpen.eq_and_eq_of_mul_add_mul_eq_of_kummerEquation {a b : ℂ} {U : Set ℂ}
+theorem _root_.IsOpen.eq_and_eq_of_kummer_pair_combination_eq {a b : ℂ} {U : Set ℂ}
     (hU : IsOpen U) (hb : ∀ n : ℤ, b ≠ n) (hne : U.Nonempty) {c₁ c₂ d₁ d₂ : ℂ}
     (h : ∀ z ∈ U, c₁ * regularizedHGFun {a} {b} z +
         c₂ * (z ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} z) =
@@ -353,7 +374,7 @@ theorem _root_.IsOpen.eq_and_eq_of_mul_add_mul_eq_of_kummerEquation {a b : ℂ} 
   set u := regularizedHGFun {a} {b}
   set v := fun w : ℂ => w ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} w
   have hW : u z₀ * deriv v z₀ - deriv u z₀ * v z₀ ≠ 0 :=
-    wronskian_regularizedHGFun_singleton_cpow_mul_ne_zero a hb hz₀s
+    (wronskian_regularizedHGFun_singleton_cpow_mul_ne_zero_iff a hz₀s).2 hb
   -- `(c₁ - d₁) u + (c₂ - d₂) v` vanishes near `z₀`, and so does its derivative
   have hzero : (fun z => (c₁ - d₁) * u z + (c₂ - d₂) * v z) =ᶠ[𝓝 z₀] fun _ => 0 :=
     eventually_of_mem (hU.mem_nhds hz₀) fun z hz => by
@@ -361,7 +382,8 @@ theorem _root_.IsOpen.eq_and_eq_of_mul_add_mul_eq_of_kummerEquation {a b : ℂ} 
   have hD : HasDerivAt (fun z => (c₁ - d₁) * u z + (c₂ - d₂) * v z)
       ((c₁ - d₁) * deriv u z₀ + (c₂ - d₂) * deriv v z₀) z₀ :=
     ((differentiable_regularizedHGFun_of_card_le (by simp) z₀).hasDerivAt.const_mul _).add
-      ((frobenius_shifted a b hz₀s).1.hasDerivAt.const_mul _)
+      (((differentiableOn_cpow_mul_regularizedHGFun_singleton a b).differentiableAt
+        (isOpen_slitPlane.mem_nhds hz₀s)).hasDerivAt.const_mul _)
   have hd : (c₁ - d₁) * deriv u z₀ + (c₂ - d₂) * deriv v z₀ = 0 := by
     rw [← hD.deriv, hzero.deriv_eq, deriv_const]
   have h0 : (c₁ - d₁) * u z₀ + (c₂ - d₂) * v z₀ = 0 := hzero.eq_of_nhds
@@ -377,29 +399,24 @@ theorem _root_.IsOpen.eq_and_eq_of_mul_add_mul_eq_of_kummerEquation {a b : ℂ} 
 point: if `c₁ 𝐌(a, b, z) + c₂ z^{1−b} 𝐌(a − b + 1, 2 − b, z)` and
 `d₁ 𝐌(a, b, z) + d₂ z^{1−b} 𝐌(a − b + 1, 2 − b, z)` agree on a set `U` that accumulates at a
 point `z₀` of the slit plane, then `c₁ = d₁` and `c₂ = d₂`. -/
-theorem _root_.AccPt.eq_and_eq_of_mul_add_mul_eq_of_kummerEquation {a b z₀ : ℂ} {U : Set ℂ}
+theorem _root_.AccPt.eq_and_eq_of_kummer_pair_combination_eq {a b z₀ : ℂ} {U : Set ℂ}
     (hacc : AccPt z₀ (𝓟 U)) (hz₀ : z₀ ∈ slitPlane) (hb : ∀ n : ℤ, b ≠ n) {c₁ c₂ d₁ d₂ : ℂ}
     (h : ∀ z ∈ U, c₁ * regularizedHGFun {a} {b} z +
         c₂ * (z ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} z) =
       d₁ * regularizedHGFun {a} {b} z +
         d₂ * (z ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} z)) :
     c₁ = d₁ ∧ c₂ = d₂ := by
-  -- the difference of the two combinations is analytic at `z₀` and vanishes frequently near it
+  -- both combinations are analytic at `z₀` and agree frequently near it
   have hu : AnalyticAt ℂ (regularizedHGFun {a} {b}) z₀ :=
     (differentiable_regularizedHGFun_of_card_le (by simp)).analyticAt z₀
   have hv : AnalyticAt ℂ (fun w => w ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} w) z₀ :=
-    DifferentiableOn.analyticAt (fun z hz => (frobenius_shifted a b hz).1.differentiableWithinAt)
+    (differentiableOn_cpow_mul_regularizedHGFun_singleton a b).analyticAt
       (isOpen_slitPlane.mem_nhds hz₀)
-  have hF : AnalyticAt ℂ (fun z => (c₁ * regularizedHGFun {a} {b} z +
-      c₂ * (z ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} z)) -
-      (d₁ * regularizedHGFun {a} {b} z +
-        d₂ * (z ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} z))) z₀ :=
-    ((analyticAt_const.mul hu).add (analyticAt_const.mul hv)).sub
-      ((analyticAt_const.mul hu).add (analyticAt_const.mul hv))
-  have hfr := (accPt_iff_frequently_nhdsNE.1 hacc).mono fun z hz => sub_eq_zero.2 (h z hz)
-  -- so the combinations agree on an open neighbourhood of `z₀`
-  obtain ⟨V, hV, hVo, hz₀V⟩ := mem_nhds_iff.1 (hF.frequently_zero_iff_eventually_zero.1 hfr)
-  exact hVo.eq_and_eq_of_mul_add_mul_eq_of_kummerEquation hb ⟨z₀, hz₀V⟩ fun z hz =>
-    sub_eq_zero.1 (hV hz)
+  have hL := (analyticAt_const (v := c₁)).mul hu |>.add ((analyticAt_const (v := c₂)).mul hv)
+  have hR := (analyticAt_const (v := d₁)).mul hu |>.add ((analyticAt_const (v := d₂)).mul hv)
+  -- so they agree on an open neighbourhood of `z₀`
+  obtain ⟨V, hV, hVo, hz₀V⟩ := mem_nhds_iff.1
+    ((hL.frequently_eq_iff_eventually_eq hR).1 ((accPt_iff_frequently_nhdsNE.1 hacc).mono h))
+  exact hVo.eq_and_eq_of_kummer_pair_combination_eq hb ⟨z₀, hz₀V⟩ fun z hz => hV hz
 
 end Complex
