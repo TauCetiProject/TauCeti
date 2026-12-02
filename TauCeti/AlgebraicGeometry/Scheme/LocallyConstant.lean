@@ -1,0 +1,100 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.Limits
+public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant
+
+/-!
+# Affine covers from locally constant labels
+
+The fibres of a locally constant function on an affine scheme are affine clopen subschemes.
+Any small injective family of labels containing its image gives a coproduct of fibre spectra
+isomorphic to the original affine scheme. Labels with empty fibres give empty summands.
+This construction applies
+before choosing modules or quotients on the components.
+
+## References
+
+* The Stacks Project, Tag 00EE, for clopen decompositions and idempotents.
+-/
+
+public section
+
+universe u v w
+
+open CategoryTheory CategoryTheory.Limits AlgebraicGeometry PrimeSpectrum
+
+namespace LocallyConstant
+
+variable {A : Type u} [CommRing A] {α : Type v}
+  (f : LocallyConstant (PrimeSpectrum A) α)
+
+/-- The canonical inclusion of a labelled fibre spectrum is an open immersion. -/
+noncomputable instance isOpenImmersion_specMap_fiberRing (a : α) :
+    IsOpenImmersion (Spec.map (CommRingCat.ofHom (algebraMap A (f.fiberRing a)))) :=
+  IsOpenImmersion.of_isLocalization (fiberIdempotent f.isLocallyConstant a)
+
+/-- The range of a labelled fibre spectrum inclusion is exactly that labelled fibre. -/
+theorem range_specMap_fiberRing (a : α) :
+    Set.range (Spec.map (CommRingCat.ofHom (algebraMap A (f.fiberRing a)))) = f ⁻¹' {a} := by
+  calc
+    _ = Set.range (PrimeSpectrum.comap (algebraMap A (f.fiberRing a))) :=
+      congrArg Set.range
+        (funext (Spec.map_apply (CommRingCat.ofHom (algebraMap A (f.fiberRing a)))))
+    _ = _ := f.range_comap_fiberRing a
+
+/-- The open range of the labelled fibre inclusion is its fibre-idempotent basic open. -/
+@[simp]
+theorem opensRange_specMap_fiberRing (a : α) :
+    -- Give the immersion instance explicitly for the quotient-map simp normal form.
+    @Scheme.Hom.opensRange _ _
+      (Spec.map (CommRingCat.ofHom
+        (Ideal.Quotient.mk (Ideal.span {1 - fiberIdempotent f.isLocallyConstant a}))))
+      (f.isOpenImmersion_specMap_fiberRing a) =
+        basicOpen (fiberIdempotent f.isLocallyConstant a) := by
+  apply TopologicalSpace.Opens.ext
+  rw [Scheme.Hom.coe_opensRange, f.range_specMap_fiberRing]
+  exact (coe_basicOpen_fiberIdempotent f.isLocallyConstant a).symm
+
+variable {ι : Type w} [Small.{u} ι] (e : ι ↪ α)
+
+/-- The canonical morphism from the coproduct of fibre spectra to the original spectrum. -/
+noncomputable def specCover :
+    (∐ fun i : ι ↦ Spec (.of (f.fiberRing (e i)))) ⟶ Spec (.of A) :=
+  Sigma.desc fun i : ι ↦ Spec.map (CommRingCat.ofHom (algebraMap A (f.fiberRing (e i))))
+
+/-- Restricting the fibre cover to a summand gives its coefficient map. -/
+@[reassoc (attr := simp)]
+theorem ι_specCover (i : ι) :
+    Sigma.ι _ i ≫ f.specCover e =
+      Spec.map (CommRingCat.ofHom (algebraMap A (f.fiberRing (e i)))) :=
+  Sigma.ι_comp_desc _ _
+
+/-- A small injective family containing every label gives an isomorphism from the coproduct
+of fibre spectra onto the original spectrum. -/
+theorem isIso_specCover (hs : Set.range f ⊆ Set.range e) : IsIso (f.specCover e) := by
+  apply (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc
+    (Cofan.mk (Spec (.of A)) (fun i : ι ↦
+      Spec.map (CommRingCat.ofHom (algebraMap A (f.fiberRing (e i))))))).mp
+  apply nonempty_isColimit_cofanMk_of
+    (fun i : ι ↦ Spec.map (CommRingCat.ofHom (algebraMap A (f.fiberRing (e i)))))
+  · rw [eq_top_iff]
+    intro p _
+    obtain ⟨i, hi⟩ := hs ⟨p, rfl⟩
+    apply TopologicalSpace.Opens.mem_iSup.mpr
+    refine ⟨i, ?_⟩
+    rw [← SetLike.mem_coe, Scheme.Hom.coe_opensRange, f.range_specMap_fiberRing]
+    exact hi.symm
+  · intro i j hij
+    apply TopologicalSpace.Opens.coe_disjoint.mp
+    rw [Scheme.Hom.coe_opensRange, Scheme.Hom.coe_opensRange,
+      f.range_specMap_fiberRing, f.range_specMap_fiberRing]
+    apply Set.disjoint_left.mpr
+    intro p hi hj
+    exact hij (e.injective (hi.symm.trans hj))
+
+end LocallyConstant
