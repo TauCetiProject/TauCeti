@@ -15,14 +15,15 @@ Let `K : Cᵒᵖ ⥤ Arrow AddCommGrpCat` be a presheaf of two-term complexes `d
 groups on a site `(C, J)`. Deligne's stack `h¹/h⁰(K) = [E¹/E⁰]` is the stackification of the
 prestack `Pseudofunctor.quotientGroupoid K` of quotient groupoids
 (`CategoryTheory.Pseudofunctor.quotientGroupoidStack`). A morphism `φ : K ⟶ K'` induces a strong
-transformation between these stacks, `TauCeti.Stack.stackificationMap J (quotientGroupoidMap φ)`,
-and a chain homotopy induces an invertible modification between two such transformations, by
-applying `TauCeti.Stack.stackificationMapFunctor` to
-`Pseudofunctor.quotientGroupoidMapIsoOfHomotopy`.
+transformation between these stacks, the stackification of `quotientGroupoidMap φ`
+(`CategoryTheory.Pseudofunctor.quotientGroupoidStackMap`), and a chain homotopy induces an
+invertible modification between two such transformations, the stackification of
+`Pseudofunctor.quotientGroupoidMapIsoOfHomotopy`
+(`CategoryTheory.Pseudofunctor.quotientGroupoidStackMapIsoOfHomotopy`).
 
 This file proves that a quasi-isomorphism of complexes of sheaves induces an equivalence of the
 stacks `h¹/h⁰`
-(`TauCeti.TwoTermComplex.IsLocalQuasiIso.isEquivalence_stackificationMap_quotientGroupoidMap_app`).
+(`TauCeti.TwoTermComplex.IsLocalQuasiIso.isEquivalence_quotientGroupoidStackMap_app`).
 Quasi-isomorphisms of complexes of sheaves are tested locally: `φ` is a *local quasi-isomorphism*
 (`TauCeti.TwoTermComplex.IsLocalQuasiIso`) when
 
@@ -76,6 +77,31 @@ for instance on the big fppf and étale sites of a scheme; `quotientGroupoid K` 
 abbrev quotientGroupoidStack (K : Cᵒᵖ ⥤ Arrow AddCommGrpCat.{w}) (J : GrothendieckTopology C)
     [HasPullbacks C] [(quotientGroupoid K).IsPrestack J] :=
   TauCeti.Stack.stackification.{v} J (quotientGroupoid K)
+
+open scoped StrongTrans in
+/-- The strong transformation `h¹/h⁰(K) ⟶ h¹/h⁰(K')` induced by a morphism `φ : K ⟶ K'` of
+presheaves of two-term complexes: the stackification of `quotientGroupoidMap φ`. -/
+abbrev quotientGroupoidStackMap {K K' : Cᵒᵖ ⥤ Arrow AddCommGrpCat.{w}} (φ : K ⟶ K')
+    (J : GrothendieckTopology C) [HasPullbacks C] [(quotientGroupoid K).IsPrestack J]
+    [(quotientGroupoid K').IsPrestack J] :
+    quotientGroupoidStack K J ⟶ quotientGroupoidStack K' J :=
+  TauCeti.Stack.stackificationMap.{v} J (quotientGroupoidMap φ)
+
+open scoped StrongTrans in
+/-- A chain homotopy `s` between morphisms `φ ψ : K ⟶ K'` of presheaves of two-term complexes
+induces an invertible modification `quotientGroupoidStackMap φ J ≅ quotientGroupoidStackMap ψ J`
+between the induced strong transformations of the stacks `h¹/h⁰`: the stackification of
+`quotientGroupoidMapIsoOfHomotopy s h₀ h₁`. -/
+abbrev quotientGroupoidStackMapIsoOfHomotopy {K K' : Cᵒᵖ ⥤ Arrow AddCommGrpCat.{w}}
+    (J : GrothendieckTopology C) [HasPullbacks C] [(quotientGroupoid K).IsPrestack J]
+    [(quotientGroupoid K').IsPrestack J] {φ ψ : K ⟶ K'}
+    (s : K ⋙ Arrow.rightFunc ⟶ K' ⋙ Arrow.leftFunc)
+    (h₀ : ∀ U, (φ.app U).left.hom - (ψ.app U).left.hom = (s.app U).hom.comp (K.obj U).hom.hom)
+    (h₁ : ∀ U, (φ.app U).right.hom - (ψ.app U).right.hom = (K'.obj U).hom.hom.comp (s.app U).hom) :
+    Iso (C := quotientGroupoidStack K J ⟶ quotientGroupoidStack K' J)
+      (quotientGroupoidStackMap φ J) (quotientGroupoidStackMap ψ J) :=
+  (TauCeti.Stack.stackificationMapFunctor.{v} J _ _).mapIso
+    (quotientGroupoidMapIsoOfHomotopy s h₀ h₁)
 
 end CategoryTheory.Pseudofunctor
 
@@ -216,11 +242,10 @@ theorem isLocallyEssSurj_quotientGroupoidMap (hφ : IsLocalQuasiIso J φ) :
 presheaves of two-term complexes induces an equivalence between the fibres of the stacks
 `h¹/h⁰(K)` and `h¹/h⁰(K')` over every object, provided `quotientGroupoid K` and
 `quotientGroupoid K'` are prestacks and the stackification of the former is a stack. -/
-theorem isEquivalence_stackificationMap_quotientGroupoidMap_app [HasPullbacks C]
+theorem isEquivalence_quotientGroupoidStackMap_app [HasPullbacks C]
     [(quotientGroupoid K).IsPrestack J] [(quotientGroupoid K').IsPrestack J]
     [(quotientGroupoidStack K J).IsStack J] (hφ : IsLocalQuasiIso J φ) (U : C) :
-    ((TauCeti.Stack.stackificationMap.{v} J (quotientGroupoidMap φ)).app
-      (.mk (op U))).toFunctor.IsEquivalence :=
+    ((quotientGroupoidStackMap φ J).app (.mk (op U))).toFunctor.IsEquivalence :=
   have := hφ.isLocallyEssSurj_quotientGroupoidMap
   TauCeti.Stack.isEquivalence_stackificationMap_app J _ hφ.fullyFaithfulQuotientGroupoidMapApp U
 
