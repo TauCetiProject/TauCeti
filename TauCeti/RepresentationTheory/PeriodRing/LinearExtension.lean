@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 import Mathlib.Algebra.Polynomial.Eval.Coeff
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Linear extensions of operators on Fontaine's period invariants
@@ -40,8 +41,6 @@ open scoped TensorProduct
 namespace Representation
 
 universe uB uV
-
-section LinearExt
 
 variable {F G : Type*} (B : Type uB) (E : Type*) {V : Type uV} [Field F] [CommRing B] [Algebra F B]
   [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
@@ -127,28 +126,7 @@ theorem tensorMap_mem_periodInvariants (φ : B →ₐ[F] B) (f : Module.End F V)
     | add _ _ hy₁ hy₂ => simp [hy₁, hy₂]
   rw [hcomm x, hx g']
 
-end LinearExt
-
-/-- If an `F`-algebra endomorphism `φ : B →ₐ[F] B` fixes `E` pointwise, then `φ ⊗ f` is
-`E`-linear on `B ⊗[F] V`. -/
-theorem tensorMap_smul {F B E V V' : Type*} [CommSemiring F] [CommSemiring B] [Algebra F B]
-    [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [AddCommMonoid V] [Module F V]
-    [AddCommMonoid V'] [Module F V'] (φ : B →ₐ[F] B) (f : V →ₗ[F] V')
-    (hφE : ∀ e : E, φ (algebraMap E B e) = algebraMap E B e) (e : E) (x : B ⊗[F] V) :
-    TensorProduct.map φ.toLinearMap f (e • x) = e • TensorProduct.map φ.toLinearMap f x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul b v =>
-    rw [← algebraMap_smul B e, ← algebraMap_smul B e, smul_tmul', TensorProduct.map_tmul]
-    simp [smul_tmul', Algebra.smul_def, hφE]
-  | add _ _ hx₁ hx₂ => simp [smul_add, hx₁, hx₂]
-
-section InvariantsEnd
-
-variable {F G : Type*} (B : Type uB) (E : Type*) {V : Type uV} [Field F] [CommRing B] [Algebra F B]
-  [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
-  [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
-  (ρ : Representation F G V)
-
+variable (B E) in
 /-- The `E`-linear endomorphism of `D_B(V)` obtained by restricting `φ ⊗ f`, where `φ : B →ₐ[F] B`
 fixes `E` pointwise and `φ ⊗ f` preserves `D_B(V)`. -/
 def periodInvariantsEnd (φ : B →ₐ[F] B) (f : Module.End F V)
@@ -159,10 +137,10 @@ def periodInvariantsEnd (φ : B →ₐ[F] B) (f : Module.End F V)
   LinearMap.restrict
     { toFun := TensorProduct.map φ.toLinearMap f
       map_add' := map_add _
-      map_smul' := tensorMap_smul φ f hφE }
+      map_smul' := fun e x ↦ by
+        rw [RingHom.id_apply, ← algebraMap_smul B e, ← algebraMap_smul B e,
+          φ.tensorProduct_map_smul, hφE] }
     hmem
-
-variable {B E}
 
 /-- Evaluation of `periodInvariantsEnd` on a period invariant. -/
 @[simp] theorem periodInvariantsEnd_apply_coe (φ : B →ₐ[F] B) (f : Module.End F V)
@@ -187,7 +165,5 @@ theorem periodLinearExt_periodInvariantsEnd_id
   induction (x : B ⊗[F] V) using TensorProduct.inductionOn with
   | tmul b v => simp
   | add _ _ hx₁ hx₂ => simp [hx₁, hx₂]
-
-end InvariantsEnd
 
 end Representation
