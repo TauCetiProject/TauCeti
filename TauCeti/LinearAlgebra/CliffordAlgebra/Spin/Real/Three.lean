@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.RealForm.Three
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.EvenUnitary
 import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.ReflectionPair
 import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.LowRank.Hamilton
+import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 
 /-!
 # The compact three-dimensional Spin group
@@ -253,14 +254,18 @@ theorem coe_realSpinThreeEquivQuaternionUnitary_symm_apply (q : unitary ℍ[ℝ]
         CliffordAlgebra.coe_spinGroupToEvenUnitary_apply] using h
 
 private noncomputable def realThreeToWeightedSumSquaresOne :
-    (realCliffordForm 3 0).IsometryEquiv (weightedSumSquares ℝ ![(1 : ℝ), 1, 1]) where
-  __ := LinearEquiv.refl ℝ (Fin 3 → ℝ)
-  map_app' v := congrArg (fun Q : QuadraticForm ℝ (Fin 3 → ℝ) => Q v)
-    (realCliffordForm_zero_eq_weightedSumSquares_one 3).symm
+    (realCliffordForm 3 0).IsometryEquiv (weightedSumSquares ℝ ![(1 : ℝ), 1, 1]) :=
+  (realCliffordFormZeroIsometryWeightedSumSquares 3).trans
+    (_root_.QuadraticForm.weightedSumSquaresCongr <| by
+      ext i
+      fin_cases i <;> rfl)
 
 @[simp]
 private theorem realThreeToWeightedSumSquaresOne_apply (v : Fin 3 → ℝ) :
-    realThreeToWeightedSumSquaresOne v = v := rfl
+    realThreeToWeightedSumSquaresOne v = v := by
+  rw [realThreeToWeightedSumSquaresOne, QuadraticMap.IsometryEquiv.trans_apply,
+    _root_.QuadraticForm.weightedSumSquaresCongr_apply,
+    realCliffordFormZeroIsometryWeightedSumSquares_apply]
 
 private noncomputable def realThreeTransportedEvenEquiv :
     CliffordAlgebra.even (realCliffordForm 3 0) ≃ₐ[ℝ] ℍ[ℝ] :=
@@ -281,8 +286,8 @@ private theorem realThreeTransportedEvenEquiv_eq :
     realCliffordThreeZeroEvenEquivQuaternion
       ((CliffordAlgebra.even.ι (realCliffordForm 3 0)).bilin x y)
   rw [realThreeTransportedEvenEquiv, AlgEquiv.trans_apply,
-    CliffordAlgebra.evenEquivOfIsometry_ι, realThreeToWeightedSumSquaresOne_apply]
-  rw [CliffordAlgebra.evenHamiltonEquivWeightedSumSquaresOne_ι,
+    CliffordAlgebra.evenEquivOfIsometry_ι,
+    CliffordAlgebra.evenHamiltonEquivWeightedSumSquaresOne_ι,
     realCliffordThreeZeroEvenEquivQuaternion_ι]
   ext <;> simp [QuaternionAlgebra.mk_mul_mk] <;> ring
 
@@ -291,6 +296,21 @@ private noncomputable def realThreeTransportedSpinEquiv :
   realThreeToWeightedSumSquaresOne.spinGroupEquiv.trans
     CliffordAlgebra.spinGroupEquivHamiltonUnitaryWeightedSumSquaresOne
 
+private theorem realThree_evenUnitaryGroupEvenPart_spinGroupToEvenUnitary_spinGroupEquiv
+    (s : spinGroup (realCliffordForm 3 0)) :
+    CliffordAlgebra.evenUnitaryGroupEvenPart _
+        (CliffordAlgebra.spinGroupToEvenUnitary _
+          (realThreeToWeightedSumSquaresOne.spinGroupEquiv s)) =
+      CliffordAlgebra.evenEquivOfIsometry realThreeToWeightedSumSquaresOne
+        (CliffordAlgebra.evenUnitaryGroupEvenPart _
+          (CliffordAlgebra.spinGroupToEvenUnitary _ s)) := by
+  apply Subtype.ext
+  rw [CliffordAlgebra.evenUnitaryGroupEvenPart_spinGroupToEvenUnitary_apply,
+    CliffordAlgebra.evenUnitaryGroupEvenPart_spinGroupToEvenUnitary_apply,
+    CliffordAlgebra.coe_evenEquivOfIsometry_apply, CliffordAlgebra.coe_spinGroupToEven_apply,
+    CliffordAlgebra.coe_spinGroupToEven_apply, QuadraticMap.IsometryEquiv.spinGroupEquiv_apply,
+    QuadraticMap.Isometry.coe_spinGroupMap_apply, CliffordAlgebra.equivOfIsometry_apply]
+
 private theorem realThreeTransportedSpinEquiv_eq :
     realThreeTransportedSpinEquiv = realSpinThreeEquivQuaternionUnitary := by
   apply MulEquiv.ext
@@ -298,27 +318,9 @@ private theorem realThreeTransportedSpinEquiv_eq :
   apply Subtype.ext
   rw [realThreeTransportedSpinEquiv, MulEquiv.trans_apply,
     CliffordAlgebra.coe_spinGroupEquivHamiltonUnitaryWeightedSumSquaresOne_apply,
-    coe_realSpinThreeEquivQuaternionUnitary_apply]
-  rw [← realThreeTransportedEvenEquiv_eq]
-  rw [show CliffordAlgebra.evenUnitaryGroupEvenPart _
-        (CliffordAlgebra.spinGroupToEvenUnitary _
-          (realThreeToWeightedSumSquaresOne.spinGroupEquiv s)) =
-      CliffordAlgebra.evenEquivOfIsometry realThreeToWeightedSumSquaresOne
-        (CliffordAlgebra.evenUnitaryGroupEvenPart _
-          (CliffordAlgebra.spinGroupToEvenUnitary _ s)) by
-    apply Subtype.ext
-    simp only [CliffordAlgebra.coe_evenUnitaryGroupEvenPart,
-      CliffordAlgebra.coe_spinGroupToEvenUnitary_apply,
-      CliffordAlgebra.coe_evenEquivOfIsometry_apply]
-    -- The coercion lemmas reduce both even-unitary values to Clifford elements; expose the
-    -- remaining bundled Spin-equivalence coercion before applying its named application lemma.
-    change (realThreeToWeightedSumSquaresOne.spinGroupEquiv s : CliffordAlgebra _) =
-      CliffordAlgebra.equivOfIsometry realThreeToWeightedSumSquaresOne
-        (s : CliffordAlgebra _)
-    rw [QuadraticMap.IsometryEquiv.spinGroupEquiv_apply,
-      QuadraticMap.Isometry.coe_spinGroupMap_apply,
-      CliffordAlgebra.equivOfIsometry_apply]]
-  rfl
+    coe_realSpinThreeEquivQuaternionUnitary_apply, ← realThreeTransportedEvenEquiv_eq,
+    realThree_evenUnitaryGroupEvenPart_spinGroupToEvenUnitary_spinGroupEquiv,
+    realThreeTransportedEvenEquiv, AlgEquiv.trans_apply]
 
 /-- Under the compact real three-dimensional Spin equivalence and the oriented pure-quaternion
 isometry, the Spin action is conjugation by the corresponding unit quaternion. -/
@@ -334,11 +336,8 @@ theorem realSpinThreeEquivQuaternionUnitary_action
     rw [CliffordAlgebra.spinGroup_smul_apply, CliffordAlgebra.spinGroup_smul_apply]
     have hmap := QuadraticMap.Isometry.spinGroupMap_spinVectorAction
       realThreeToWeightedSumSquaresOne.toIsometry s v
-    -- Naturality is stated for `spinGroupMap`, whereas the local term uses the bundled
-    -- `spinGroupEquiv`; expose the common `spinVectorAction` equation before rewriting that bridge.
-    change CliffordAlgebra.spinVectorAction _
-        (realThreeToWeightedSumSquaresOne.toIsometry.spinGroupMap s) v =
-      CliffordAlgebra.spinVectorAction _ s v at hmap
+    simp only [QuadraticMap.IsometryEquiv.toIsometry_apply,
+      realThreeToWeightedSumSquaresOne_apply] at hmap
     simpa only [QuadraticMap.IsometryEquiv.spinGroupEquiv_apply] using hmap
   rw [ha] at h
   rw [← realThreeTransportedSpinEquiv_eq]

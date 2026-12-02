@@ -23,6 +23,9 @@ of squares.
 
 * `QuadraticMap.weightedSumSquares_eq_of_smul_one_eq`: a diagonal form depends on its weights only
   through their action on `1`.
+* `QuadraticForm.weightedSumSquaresCongr_apply` and
+  `QuadraticForm.weightedSumSquaresCongr_symm_apply`: pointwise evaluation of congruence
+  isometries between weighted sums of squares with equal weights.
 * `QuadraticForm.isometryEquivWeightedSumSquaresReindex` and
   `QuadraticForm.equivalent_weightedSumSquares_of_comp_eq`: reindexing the weights along an
   equivalence of index types gives an isometric diagonal form.
@@ -192,6 +195,23 @@ theorem _root_.QuadraticMap.weightedSumSquares_eq_of_smul_one_eq {T : Type*} [Mo
   simp only [weightedSumSquares_apply]
   refine Fintype.sum_congr _ _ fun i ↦ ?_
   rw [← mul_smul_one, h, mul_smul_one]
+
+/-- `QuadraticForm.weightedSumSquaresCongr` acts as the identity on vectors. -/
+@[simp]
+theorem _root_.QuadraticForm.weightedSumSquaresCongr_apply {T : Type*} [Monoid T]
+    [DistribMulAction T R] [SMulCommClass T R R] {w w' : ι → T}
+    (h : w = w') (x : ι → R) :
+    QuadraticForm.weightedSumSquaresCongr h x = x :=
+  (rfl)
+
+/-- The inverse of `QuadraticForm.weightedSumSquaresCongr` acts as the identity on vectors. -/
+@[simp]
+theorem _root_.QuadraticForm.weightedSumSquaresCongr_symm_apply {T : Type*} [Monoid T]
+    [DistribMulAction T R] [SMulCommClass T R R] {w w' : ι → T}
+    (h : w = w') (x : ι → R) :
+    (QuadraticForm.weightedSumSquaresCongr h).symm x = x :=
+  (QuadraticForm.weightedSumSquaresCongr h).symm_apply_eq.mpr
+    (QuadraticForm.weightedSumSquaresCongr_apply h x).symm
 
 /-- Reindexing the weights of a weighted sum of squares along an equivalence of the index types
 gives an isometric quadratic form.  The isometry is precomposition with the equivalence. -/
