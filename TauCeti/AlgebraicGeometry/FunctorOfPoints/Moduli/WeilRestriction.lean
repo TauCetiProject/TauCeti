@@ -148,16 +148,9 @@ noncomputable def weilRestrictionRepresentableByOfHomEquiv {C : CommAlgCat.{u} B
       e T' (h.hom.comp g) = (Algebra.TensorProduct.map (AlgHom.id B B) h.hom).comp (e T g)) :
     (weilRestriction A B (yoneda.obj (op C))).RepresentableBy (op (CommAlgCat.of A R)) where
   homEquiv {T} :=
-    { toFun g := (CommAlgCat.ofHom (e T.unop g.unop.hom)).op
-      invFun f := (CommAlgCat.ofHom ((e T.unop).symm f.unop.hom)).op
-      left_inv g := by
-        apply Quiver.Hom.unop_inj
-        ext : 1
-        exact (e T.unop).symm_apply_apply g.unop.hom
-      right_inv f := by
-        apply Quiver.Hom.unop_inj
-        ext : 1
-        exact (e T.unop).apply_symm_apply f.unop.hom }
+    ((opEquiv T (op (CommAlgCat.of A R))).trans ConcreteCategory.homEquiv).trans <|
+      (e T.unop).trans <| ConcreteCategory.homEquiv.symm.trans
+        (opEquiv (op ((CommAlgCat.extendScalars.{u, u, u} A B).obj T.unop)) (op C)).symm
   homEquiv_comp {T T'} f g := by
     apply Quiver.Hom.unop_inj
     ext : 1
@@ -200,6 +193,26 @@ noncomputable def weilRestrictionRepresentableBy (C : CommAlgCat.{u} B) :
       (op (CommAlgCat.of A (WeilRestriction A B C))) :=
   weilRestrictionRepresentableByOfHomEquiv (fun T => WeilRestriction.homEquiv A B C T)
     fun g h => WeilRestriction.homEquiv_comp g h.hom
+
+open TauCeti.Algebra in
+/-- The point of the Weil restriction of `h_C` attached to `g : WeilRestriction A B C ⟶ T` is
+`WeilRestriction.homEquiv g`. -/
+@[simp]
+lemma weilRestrictionRepresentableBy_homEquiv_apply (C : CommAlgCat.{u} B)
+    {T : (CommAlgCat.{u} A)ᵒᵖ} (g : T ⟶ op (CommAlgCat.of A (WeilRestriction A B C))) :
+    ((weilRestrictionRepresentableBy A B C).homEquiv g).unop.hom =
+      WeilRestriction.homEquiv A B C T.unop g.unop.hom :=
+  (rfl)
+
+open TauCeti.Algebra in
+/-- The map out of `WeilRestriction A B C` attached to a point `f` of the Weil restriction of
+`h_C` is `(WeilRestriction.homEquiv A B C T).symm f`. -/
+@[simp]
+lemma weilRestrictionRepresentableBy_homEquiv_symm_apply (C : CommAlgCat.{u} B)
+    {T : (CommAlgCat.{u} A)ᵒᵖ} (f : (weilRestriction A B (yoneda.obj (op C))).obj (op T)) :
+    ((weilRestrictionRepresentableBy A B C).homEquiv.symm f).unop.hom =
+      (WeilRestriction.homEquiv A B C T.unop).symm f.unop.hom :=
+  (rfl)
 
 /-- For `B` finite projective over `A`, the Weil restriction of `h_C` is isomorphic to the
 representable presheaf of the algebraic Weil restriction `WeilRestriction A B C`. -/
@@ -270,6 +283,8 @@ lemma dualNumberAffineLineHomEquiv_symm_apply_X_zero (T : Type*) [CommRing T] [A
       (TauCeti.dualNumberAlgebraTensorAlgEquiv A A T
         (Algebra.TensorProduct.comm A A[ε] T (f Polynomial.X))).fst := by
   simp [dualNumberAffineLineHomEquiv]
+  -- the remaining goal identifies a projection of `T × T` with the matching projection of
+  -- `T[ε] = TrivSqZeroExt T T`, whose underlying type is `T × T`; it holds by definition
   rfl
 
 /-- Conversely, the second coordinate `t₁` of the pair attached to a point `f` of the Weil
@@ -281,6 +296,8 @@ lemma dualNumberAffineLineHomEquiv_symm_apply_X_one (T : Type*) [CommRing T] [Al
       (TauCeti.dualNumberAlgebraTensorAlgEquiv A A T
         (Algebra.TensorProduct.comm A A[ε] T (f Polynomial.X))).snd := by
   simp [dualNumberAffineLineHomEquiv]
+  -- the remaining goal identifies a projection of `T × T` with the matching projection of
+  -- `T[ε] = TrivSqZeroExt T T`, whose underlying type is `T × T`; it holds by definition
   rfl
 
 variable {A} in
