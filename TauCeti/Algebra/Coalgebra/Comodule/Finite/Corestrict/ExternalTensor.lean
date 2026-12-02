@@ -202,8 +202,8 @@ theorem tensorCoaction_coalgHom : ρ.coalgHom.tensorCoaction = ρ := by
   let : Comodule k (B ⊗[k] C) (M ⊗[k] N) := Comodule.externalTensor
   rw [ρ.coact_tmul, CoalgHom.tensorCoaction_comodule, Comodule.corestrict_coact_apply,
     Comodule.externalTensor_coact, Comodule.externalCoact_tmul,
-    AlgebraTensorModule.tensorTensorTensorComm_eq, ← coalgHom_toLinearMap]
-  rfl
+    AlgebraTensorModule.tensorTensorTensorComm_eq, ← coalgHom_toLinearMap,
+    CoalgHom.toLinearMap_eq_ofClass]
 
 /-- Each supplied coaction is the corestriction of the external tensor product along the
 recovered coalgebra map. -/
@@ -311,8 +311,15 @@ noncomputable def bifunctorIso (h : ρ.coalgHom = f) :
     fun g => by
       apply ObjectProperty.hom_ext
       apply Comodule.Hom.toLinearMap_injective
-      -- Both composites are the tensor product of the linear maps, up to identity composites.
-      exact (Comodule.Hom.externalTensorMap_toLinearMap g.1.hom g.2.hom).symm
+      rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+        ComoduleCat.toLinearMap_comp, ComoduleCat.toLinearMap_comp, bifunctor_map_toLinearMap,
+        Functor.comp_map, FGComoduleCat.corestrict_map_toLinearMap,
+        FGComoduleCat.externalTensorBifunctor_map]
+      -- The components are `isoOfLinearEquiv` of the identity equivalence, so their underlying
+      -- linear maps are identities by definition.
+      exact (LinearMap.id_comp _).trans
+        ((Comodule.Hom.externalTensorMap_toLinearMap g.1.hom g.2.hom).symm.trans
+          (LinearMap.comp_id _).symm)
 
 /-- The comparison of bifunctors is the identity on each tensor space. -/
 @[simp]
