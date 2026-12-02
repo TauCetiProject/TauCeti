@@ -50,14 +50,24 @@ private def pullbackMulHom : 𝕜ˣ →* (meromorphicGerms 𝕜 0 →ₐ[𝕜] m
 def rescale : 𝕜ˣ →* (meromorphicGerms 𝕜 0 ≃ₐ[𝕜] meromorphicGerms 𝕜 0) :=
   (AlgEquiv.algHomUnitsEquiv 𝕜 _).toMonoidHom.comp pullbackMulHom.toHomUnits
 
+/-- Rescaling composes the underlying punctured germ with multiplication by the unit. -/
+@[simp]
+theorem coe_rescale (q : 𝕜ˣ) (φ : meromorphicGerms 𝕜 0) :
+    (rescale q φ : Germ (𝓝[≠] (0 : 𝕜)) 𝕜) =
+      (φ : Germ (𝓝[≠] (0 : 𝕜)) 𝕜).compTendsto (fun z ↦ (q : 𝕜) * z)
+        (by simpa [Filter.Tendsto, Homeomorph.coe_mulLeft₀] using
+          ((Homeomorph.mulLeft₀ (q : 𝕜) q.ne_zero).map_punctured_nhds_eq 0).le) := by
+  rw [rescale, AlgEquiv.algHomUnitsEquiv_comp_toHomUnits_apply]
+  simp [pullbackMulHom, pullbackMul]
+
 /-- On representatives, rescaling is precomposition with multiplication by the unit. -/
 @[simp]
 theorem rescale_mk (q : 𝕜ˣ) (f : 𝕜 → 𝕜) (hf : MeromorphicAt f 0) :
     rescale q (mk f hf) = mk (fun z ↦ f (q * z))
       (MeromorphicAt.comp_analyticAt (f := f) (g := fun z : 𝕜 ↦ (q : 𝕜) * z)
         (by simpa using hf) (by fun_prop)) := by
-  rw [rescale, AlgEquiv.algHomUnitsEquiv_comp_toHomUnits_apply]
-  apply pullback_mk
+  apply Subtype.ext
+  simp only [coe_rescale, coe_mk, Germ.coe_compTendsto, Function.comp_def]
 
 /-- Rescaling multiplies the local coordinate by `q`. -/
 @[simp]
@@ -75,9 +85,8 @@ theorem laurentSeries_rescale (q : 𝕜ˣ) (φ : meromorphicGerms 𝕜 0) :
   have hhq : AnalyticAt 𝕜 (fun z : 𝕜 ↦ h (q * z)) 0 := hc.comp (by fun_prop)
   have hp : (rescale q φ : Germ (𝓝[≠] (0 : 𝕜)) 𝕜) =
       (fun z ↦ ((z - 0) ^ N)⁻¹ * (((q : 𝕜) ^ N)⁻¹ * h (q * z)) : 𝕜 → 𝕜) := by
-    rw [rescale, AlgEquiv.algHomUnitsEquiv_comp_toHomUnits_apply]
-    simp [pullbackMulHom, pullbackMul, hrep, Germ.coe_compTendsto, Function.comp_def,
-      mul_pow, mul_assoc]
+    rw [coe_rescale, hrep, Germ.coe_compTendsto]
+    simp [Function.comp_def, mul_pow, mul_assoc]
   rw [laurentSeries_eq (analyticAt_const.mul hhq) hp, laurentSeries_eq hh hrep,
     taylorSeries_mul analyticAt_const hhq, taylorSeries_comp_mul_left hc]
   simp [-single_zero_mul_eq_smul, ← mul_assoc, single_mul_single]
