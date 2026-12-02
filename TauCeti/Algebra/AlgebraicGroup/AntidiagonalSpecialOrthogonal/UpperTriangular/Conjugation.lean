@@ -131,9 +131,7 @@ variable {Q : Type v} [CommRing Q] [HopfAlgebra k Q]
 
 /-- **Correcting the determinant.** Let `2` be invertible in `k`. If conjugation by a rational
 point `P₀` of `O_l^J` takes a `Q`-valued matrix `x` into the upper triangular subgroup of
-`SO_l^J`, so does conjugation by some rational point of `SO_l^J`. The determinant of `P₀` is
-`±1`; if it is `-1`, replace `P₀` by `-P₀` for odd `l`, and compose it with the swap of the two
-middle basis vectors for even `l`. -/
+`SO_l^J`, so does conjugation by some rational point of `SO_l^J`. -/
 theorem exists_map_inv_mul_mul_map_mem_pointsSubgroup_of_mem_constantForm [Invertible (2 : k)]
     {A : Type*} [CommRing A] [Algebra k A] {P₀ : GL (Fin l) k}
     (hP₀ : P₀ ∈ ConstantForm.pointsSubgroup (formMatrix k l)) {x : GL (Fin l) A}
