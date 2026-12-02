@@ -165,6 +165,7 @@ theorem Flat.flat_and_flat_fiber_iff_flat_base_and_flat {C : Type*} [CommRing C]
     have hJ : ((maximalIdeal R).map (algebraMap R B)).map (algebraMap B C) ≤
         Ring.jacobson C :=
       (Ideal.map_mono (map_maximalIdeal_le (algebraMap R B))).trans hBC
+    -- The flatness and fibre arguments from `rintro` supply the instances for the criterion.
     have hBM : Flat B M := Flat.of_flat_quotient_map (T := C) hJ
     have hFaithful : FaithfullyFlat B M :=
       FaithfullyFlat.of_flat_of_map_maximalIdeal_le_jacobson hBC
