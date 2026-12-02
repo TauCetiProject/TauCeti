@@ -185,10 +185,10 @@ private lemma isMonHom_of_forall_pullback_eq (I : X.IdealSheafData)
           (hf n) (IsMonHom.one_hom (ψ n).hom.hom.hom)
   mul_hom :=
     hom_ext_of_isFiniteLocallyFree I (ObjectProperty.prop_tensor hB hB) hA fun n ↦
-      Functor.map_comp_eq_of_eqToHom_conjugate_tensor (Modules.pullback (toScheme X I n))
+      (Functor.map_comp_eq_iff_of_eqToHom_conjugate_tensor (Modules.pullback (toScheme X I n))
         (QuasicoherentAlgebra.pullback_obj_mul (toScheme X I n) B)
         (QuasicoherentAlgebra.pullback_obj_mul (toScheme X I n) A)
-        (hf n) (hf n) (hf n) (IsMonHom.mul_hom (ψ n).hom.hom.hom)
+        (hf n) (hf n) (hf n)).mpr (IsMonHom.mul_hom (ψ n).hom.hom.hom)
 
 /-- Given a compatible family `ψ n` of algebra homomorphisms between the formal reductions of two
 finite locally free quasi-coherent `𝒪_X`-algebras `B` and `A`, transport them along
