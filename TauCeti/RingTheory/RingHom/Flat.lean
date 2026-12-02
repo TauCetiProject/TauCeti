@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Flat.EquationalCriterion
 public import Mathlib.RingTheory.RingHom.Flat
 
+import Mathlib.Algebra.DirectSum.Module
+
 /-!
 # Flat ring homomorphisms
 
@@ -25,6 +27,8 @@ as Frobenius, where `B = A` already carries its own `A`-module structure. It is 
 Since a relation involves only finitely many elements, the equational criterion also shows that
 flatness of `f : A →+* B` is detected on subrings `A' ⊆ A` and `B' ⊆ B` with `f(A') ⊆ B'`
 containing any prescribed finite sets (`RingHom.Flat.of_forall_finite_exists_restrict`).
+
+A map into a finite product is flat iff each of its components is (`RingHom.flat_pi_iff`).
 
 ## References
 
@@ -90,5 +94,20 @@ theorem Flat.of_forall_finite_exists_restrict {A B σA σB : Type*} [CommRing A]
   refine ⟨k, fun i j ↦ c i j, fun j ↦ y j, fun i ↦ ?_, fun j ↦ ?_⟩
   · simpa [Algebra.smul_def, RingHom.algebraMap_toAlgebra, x'] using congrArg Subtype.val (hxy i)
   · simpa [a'] using congrArg Subtype.val (hc j)
+
+/-- A map into a finite product is flat iff each of its components is. The finiteness of `ι`
+cannot be dropped: over a non-coherent ring an infinite product of flat modules need not be
+flat. -/
+theorem flat_pi_iff {ι : Type*} [_root_.Finite ι] {A : Type*} {B : ι → Type*} [CommRing A]
+    [∀ i, CommRing (B i)] (f : ∀ i, A →+* B i) :
+    (RingHom.pi f).Flat ↔ ∀ i, (f i).Flat := by
+  classical
+  cases nonempty_fintype ι
+  let _ (i : ι) : Algebra A (B i) := (f i).toAlgebra
+  -- The algebra structure induced by `RingHom.pi f` is the product of the structures induced by
+  -- the `f i`, so `RingHom.Flat` of `RingHom.pi f` unfolds to `Module.Flat` of the product.
+  change Module.Flat A (∀ i, B i) ↔ ∀ i, Module.Flat A (B i)
+  rw [← Module.Flat.directSum_iff]
+  exact Module.Flat.equiv_iff (DirectSum.linearEquivFunOnFintype A ι B).symm
 
 end RingHom

@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
+public import Mathlib.CategoryTheory.IsConnected
+
+import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 
 /-!
 # Basic facts about commutative algebras
@@ -24,6 +27,8 @@ only algebras in the universe of `k`.
 * `CommAlgCat.isScalarTower_toAlgebra_of_comp`: the scalar tower `R → S → T`.
 * `CommAlgCat.reflectsIsomorphisms_forget₂CommRingCat`: the forgetful functor to commutative rings
   reflects isomorphisms.
+* `CommAlgCat.preservesColimitsOfShape_forget₂CommRingCat_of_isConnected`: the forgetful functor
+  to commutative rings preserves connected colimits, in particular pushouts.
 -/
 
 public section
@@ -58,5 +63,14 @@ instance reflectsIsomorphisms_forget₂CommRingCat :
   reflects f _ :=
     let i := asIso ((forget CommRingCat.{v}).map ((forget₂ (CommAlgCat.{v} k) _).map f))
     (isoMk { f.hom, i.toEquiv with }).isIso_hom
+
+/-- The forgetful functor from commutative `k`-algebras to commutative rings preserves connected
+colimits, in particular pushouts: it is the forgetful functor of the equivalent category of rings
+under `k`. -/
+instance preservesColimitsOfShape_forget₂CommRingCat_of_isConnected {J : Type*} [Category* J]
+    [IsConnected J] :
+    Limits.PreservesColimitsOfShape J (forget₂ (CommAlgCat.{u} k) CommRingCat.{u}) :=
+  inferInstanceAs (Limits.PreservesColimitsOfShape J
+    ((commAlgCatEquivUnder (CommRingCat.of k)).functor ⋙ Under.forget _))
 
 end CommAlgCat

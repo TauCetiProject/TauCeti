@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.RingHom.Flat
+import Mathlib.RingTheory.Spectrum.Prime.RingHom
 import TauCeti.RingTheory.Flat.Pi
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.RingHom.Flat
@@ -39,6 +40,8 @@ faithful flatness of its finite-type stages.
 * `RingHom.FaithfullyFlat.comp`: composition preserves faithful flatness across universes.
 * `RingHom.FaithfullyFlat.lTensor`: scalar extension preserves faithful flatness.
 * `RingHom.FaithfullyFlat.pi_of_exists_map_ne_top`: the criterion above.
+* `RingHom.faithfullyFlat_pi_iff`: a map into a finite product is faithfully flat iff its
+  components are flat and every prime lies under a prime of some factor.
 * `RingHom.FaithfullyFlat.pi_algebraMap_localizationAway`: in particular, the product of the
   localizations away from finitely many elements generating the unit ideal is faithfully flat.
 * `RingHom.FaithfullyFlat.of_flat_of_forall_isMaximal_mem_range_comap`: a flat ring homomorphism
@@ -191,5 +194,22 @@ theorem of_forall_finite_exists_restrict {A B σA σB : Type*} [CommRing A] [Com
     h1 ▸ Ideal.sum_mem _ fun i _ ↦ Ideal.mul_mem_left _ _ (hmem i)
 
 end RingHom.FaithfullyFlat
+
+namespace RingHom
+
+/-- **Faithful flatness of a map into a finite product.** `A → ∏ Bᵢ` is faithfully flat iff every
+component `A → Bᵢ` is flat and every prime of `A` lies under a prime of some `Bᵢ`. The finiteness
+of `ι` cannot be dropped: the primes of an infinite product are not all pulled back from the
+factors (`PrimeSpectrum.sigmaToPi_not_surjective_of_infinite`). -/
+theorem faithfullyFlat_pi_iff {ι : Type*} [_root_.Finite ι] {A : Type*} {B : ι → Type*}
+    [CommRing A] [∀ i, CommRing (B i)] (f : ∀ i, A →+* B i) :
+    (RingHom.pi f).FaithfullyFlat ↔ (∀ i, (f i).Flat) ∧
+      ∀ p : PrimeSpectrum A, ∃ i, ∃ q : PrimeSpectrum (B i), q.comap (f i) = p := by
+  have hcomp (i : ι) : (Pi.evalRingHom B i).comp (RingHom.pi f) = f i := RingHom.ext fun _ ↦ rfl
+  rw [FaithfullyFlat.iff_flat_and_comap_surjective, flat_pi_iff, ← Set.range_eq_univ,
+    ← PrimeSpectrum.iUnion_range_comap_comp_evalRingHom]
+  simp only [hcomp, Set.eq_univ_iff_forall, Set.mem_iUnion, Set.mem_range]
+
+end RingHom
 
 end
