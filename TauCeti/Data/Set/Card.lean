@@ -517,6 +517,7 @@ theorem encard_setOf_sigma_fst_eq {α : Type*} (Y : α → Type*) (x : α) :
 
 /-- For a map injective on `s`, the fibre of `s` over `y` has one element if `y` is a value of the
 map on `s` and none otherwise. -/
+@[simp]
 theorem InjOn.encard_inter_preimage_singleton {α β : Type*} {f : α → β} {s : Set α}
     (hf : InjOn f s) (y : β) : (s ∩ f ⁻¹' {y}).encard = (f '' s).indicator 1 y := by
   rw [← (hf.mono inter_subset_left).encard_image, image_inter_preimage]
