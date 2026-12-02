@@ -50,6 +50,21 @@ noncomputable section
 
 namespace LinearMap
 
+section GraphRestrictScalars
+
+variable (R : Type*) {S M N : Type*} [Semiring R] [Semiring S] [SMul R S]
+  [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
+  [AddCommMonoid N] [Module R N] [Module S N] [IsScalarTower R S N]
+
+/-- The graph of the underlying `R`-linear map is the original graph with scalars restricted. -/
+@[simp]
+theorem graph_restrictScalars (f : M →ₗ[S] N) :
+    (f.restrictScalars R).graph = f.graph.restrictScalars R := by
+  ext p
+  simp only [Submodule.restrictScalars_mem, mem_graph_iff, restrictScalars_apply]
+
+end GraphRestrictScalars
+
 section Ker
 
 variable (R : Type*) {S M N : Type*} [Semiring R] [Semiring S] [SMul R S]

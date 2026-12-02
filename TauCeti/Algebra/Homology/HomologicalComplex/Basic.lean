@@ -38,7 +38,9 @@ degree `i`, and are epimorphisms in degrees where the complex is exact; conseque
 complexes which is an epimorphism in degree `i` induces an epimorphism on cycles in degree `j` when
 its target is exact at `j` (`HomologicalComplex.epi_cyclesMap_of_exactAt`). In a degree with no
 nonzero differential into it, the identification of the homology with the cycles is natural
-(`HomologicalComplex.isoHomologyπ_inv_naturality`). The sequence
+(`HomologicalComplex.isoHomologyπ_inv_naturality`). A morphism out of `K.X j` killing the
+boundaries from degree `c.prev j` descends to the homology in degree `j`
+(`HomologicalComplex.descHomology`, `HomologicalComplex.homologyπ_descHomology`). The sequence
 `Zᵢ ⟶ Kᵢ ⟶ Zⱼ` of cycles is exact when `j = c.next i`
 (`HomologicalComplex.cyclesShortComplex_exact`). For adjacent degrees `i` and `j`, the cycles of a
 complex exact in degree `j` fit into a short exact sequence `0 ⟶ Zᵢ ⟶ Kᵢ ⟶ Zⱼ ⟶ 0`
@@ -193,6 +195,19 @@ lemma cyclesShortComplex_g (i j : ι) [K.HasHomology i] [K.HasHomology j] :
     (K.cyclesShortComplex i j).g = eqToHom (K.cyclesShortComplex_X₂ i j) ≫ K.toCycles i j ≫
       eqToHom (K.cyclesShortComplex_X₃ i j).symm :=
   (Category.comp_id _).symm.trans (Category.id_comp _).symm
+
+/-- A morphism out of `K.X j` that kills the boundaries from degree `i = c.prev j` descends to the
+homology in degree `j`. This is the analogue for complexes of `ShortComplex.descHomology`. -/
+noncomputable def descHomology {M : C} {j : ι} [K.HasHomology j] (f : K.X j ⟶ M) (i : ι)
+    (hi : c.prev j = i) (hf : K.d i j ≫ f = 0) : K.homology j ⟶ M :=
+  K.homologyι j ≫ K.descOpcycles f i hi hf
+
+/-- The morphism induced on homology by `f` sends the class of a cycle to its image under `f`. -/
+@[reassoc (attr := simp)]
+lemma homologyπ_descHomology {M : C} {j : ι} [K.HasHomology j] (f : K.X j ⟶ M) (i : ι)
+    (hi : c.prev j = i) (hf : K.d i j ≫ f = 0) :
+    K.homologyπ j ≫ K.descHomology f i hi hf = K.iCycles j ≫ f := by
+  simp [descHomology]
 
 variable {K}
 

@@ -49,11 +49,8 @@ the adic spectra of the Tate algebras `K⟨X₁, …, Xₙ⟩`.
   `‖u‖ * c ≤ 1` and `‖b‖ ≤ c`, then `φ u * b` is power-bounded.
 * `TauCeti.Huber.isPowerBounded_iff_norm_le_one`: in a normed division ring an element is
   power-bounded exactly when its norm is at most one.
-* `TauCeti.Huber.setOf_forall_isPowerBounded_eq_closedBall`,
-  `TauCeti.Huber.isClosed_setOf_forall_isPowerBounded`, and
-  `TauCeti.Huber.completeSpace_subtype_forall_isPowerBounded`: power-bounded families form a closed
-  subset (the closed unit ball for finite index types) and hence a complete subspace when the ring
-  is complete.
+* `TauCeti.Huber.setOf_forall_isPowerBounded_eq_closedBall`: finite tuples of power-bounded
+  elements form the closed unit ball.
 * `TauCeti.Huber.IsUniform.of_normedDivisionRing`: normed division rings are uniform.
 * `TauCeti.Huber.isPowerBounded_algebraMap_of_norm_le_one`: in a topological algebra over a
   nontrivially normed field, scalars of norm at most one are power-bounded.
@@ -68,9 +65,12 @@ the adic spectra of the Tate algebras `K⟨X₁, …, Xₙ⟩`.
   than one is a pseudouniformiser.
 * `TauCeti.Huber.isPseudoUniformizer_iff_norm_lt_one`: in a normed division ring the
   pseudouniformisers are the nonzero elements of norm less than one.
-* `TauCeti.Huber.coe_powerBoundedSubring_eq_closedBall` and
+* `TauCeti.Huber.coe_powerBoundedSubring_eq_closedBall`,
+  `TauCeti.Huber.isClosed_powerBoundedSubring`,
+  `TauCeti.Huber.completeSpace_powerBoundedSubring`, and
   `TauCeti.Huber.powerBoundedSubring_eq_integer`: in an ultrametric normed field `K°` is the
-  closed unit ball, equal as a subring to `𝒪[K]`.
+  closed unit ball (hence closed, and complete when `K` is complete), equal as a subring to
+  `𝒪[K]`.
 * `TauCeti.Huber.powerBoundedSubring.dvd_iff_norm_le` and
   `TauCeti.Huber.powerBoundedSubring.isUnit_iff_norm_eq_one`: in an ultrametric normed field
   divisibility in `K°` is comparison of norms and units of `K°` are the elements of norm one.
@@ -84,6 +84,7 @@ the adic spectra of the Tate algebras `K⟨X₁, …, Xₙ⟩`.
   with a unit of norm less than one is a Tate ring.
 * `TauCeti.Huber.IsTateRing.of_nontriviallyNormedField`: a nontrivially normed field with an
   ultrametric norm is a Tate ring; for instance `ℚ_[p]`.
+* `TauCeti.Huber.IsHuberRing.of_normedField`: every ultrametric normed field is a Huber ring.
 * `TauCeti.Huber.IsTateRing.of_normedAlgebra`: an ultrametric seminormed algebra over a
   nontrivially normed field is Tate, without requiring its norm at one to equal one.
 * `TauCeti.Huber.exists_subring_ball_subset_forall_norm_le`: in such an algebra, finitely many
@@ -258,23 +259,6 @@ theorem setOf_forall_isPowerBounded_eq_closedBall {ι : Type*} [Fintype ι] :
   ext a
   simp [Metric.mem_closedBall, pi_norm_le_iff_of_nonneg zero_le_one]
 
-/-- In a normed division ring `K`, the families of power-bounded elements form a closed subset of
-`ι → K`. -/
-theorem isClosed_setOf_forall_isPowerBounded {ι : Type*} :
-    IsClosed {a : ι → K | ∀ i, IsPowerBounded (a i)} := by
-  have h : {a : ι → K | ∀ i, IsPowerBounded (a i)} =
-      ⋂ i : ι, (fun a : ι → K ↦ a i) ⁻¹' Metric.closedBall (0 : K) 1 := by
-    ext a
-    simp
-  rw [h]
-  exact isClosed_iInter fun i ↦ Metric.isClosed_closedBall.preimage (continuous_apply i)
-
-/-- **Completeness of families of power-bounded elements.** Over a complete normed division ring
-`K`, the subtype of power-bounded families `ι → K` is a complete uniform space. -/
-theorem completeSpace_subtype_forall_isPowerBounded {ι : Type*} [CompleteSpace K] :
-    CompleteSpace {a : ι → K // ∀ i, IsPowerBounded (a i)} :=
-  (isClosed_setOf_forall_isPowerBounded (ι := ι) (K := K)).completeSpace_coe
-
 end NormedDivisionRing
 
 section UltrametricDvd
@@ -408,6 +392,16 @@ theorem coe_powerBoundedSubring_eq_closedBall :
   ext x
   simp
 
+/-- The power-bounded subring `K°` of an ultrametric normed field is closed in `K`. -/
+theorem isClosed_powerBoundedSubring :
+    IsClosed (powerBoundedSubring K : Set K) :=
+  (coe_powerBoundedSubring_eq_closedBall K).symm ▸ Metric.isClosed_closedBall
+
+/-- The power-bounded subring `K°` of a complete ultrametric normed field is complete. -/
+instance completeSpace_powerBoundedSubring [CompleteSpace K] :
+    CompleteSpace (powerBoundedSubring K) :=
+  (isClosed_powerBoundedSubring K).completeSpace_coe
+
 end Ultrametric
 
 /-- **An ultrametric seminormed ring has an open bounded subring**: the elements
@@ -450,6 +444,13 @@ instance IsTateRing.of_nontriviallyNormedField (K : Type*) [NontriviallyNormedFi
     [IsUltrametricDist K] : IsTateRing K := by
   obtain ⟨ϖ, h0, h1⟩ := NormedField.exists_norm_lt_one K
   exact IsTateRing.of_isUnit_norm_lt_one (isUnit_iff_ne_zero.mpr (norm_pos_iff.mp h0)) h1
+
+/-- **Every ultrametric normed field is a Huber ring.** -/
+theorem IsHuberRing.of_normedField (K : Type*) [NormedField K]
+    [IsUltrametricDist K] : IsHuberRing K := by
+  rcases NormedField.discreteTopology_or_nontriviallyNormedField K with _ | ⟨_, rfl⟩
+  · exact IsHuberRing.of_discreteTopology K
+  · exact (IsTateRing.of_nontriviallyNormedField K).toIsHuberRing
 
 /-- An ultrametric seminormed algebra over a nontrivially normed field is a Tate ring.
 No normalisation of the algebra norm at one is required. -/

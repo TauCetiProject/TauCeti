@@ -84,6 +84,8 @@ none of the further theory built on it.
   reading coefficients of an uncurried nested monoid algebra element.
 * `MonoidAlgebra.coeff_mul_eq_sum`: the coefficients of a product in the group algebra of a finite
   group, as a convolution.
+* `MonoidAlgebra.single_one_add_single_eq_single_inv_add_single_one_iff`: in a group ring, for
+  `t² ≠ 1`, `a + t b = t⁻¹ a + b` holds only for `a = b = 0`.
 
 ## References
 
@@ -536,6 +538,24 @@ theorem coeff_mul_eq_sum {k G : Type*} [Semiring k] [Group G] [Fintype G]
     (x y : MonoidAlgebra k G) (g : G) :
     (x * y).coeff g = ∑ h, x.coeff h * y.coeff (h⁻¹ * g) := by
   rw [coeff_mul_apply_left, Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _]
+
+/-- In the group ring `R[G]`, `a + t b = t⁻¹ a + b` forces `a = b = 0` when `t² ≠ 1`: compare the
+coefficients of `t⁻¹` and of `t`, using that `1`, `t` and `t⁻¹` are then distinct. -/
+theorem single_one_add_single_eq_single_inv_add_single_one_iff {R G : Type*} [Semiring R]
+    [Group G] {t : G} (ht : t ^ 2 ≠ 1) (a b : R) :
+    single 1 a + single t b = single t⁻¹ a + single 1 b ↔ a = 0 ∧ b = 0 := by
+  have h1 : t ≠ 1 := fun h ↦ ht (by rw [h, one_pow])
+  have h1' : t⁻¹ ≠ 1 := inv_ne_one.2 h1
+  have hinv : t ≠ t⁻¹ := fun h ↦ ht (by rw [pow_two, ← mul_inv_cancel t, ← h])
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨ha, hb⟩ ↦ by simp only [ha, hb, single_zero]⟩
+  · have h' := congrArg (fun z : MonoidAlgebra R G ↦ z.coeff t⁻¹) h
+    simp only [coeff_add, coeff_single, Finsupp.add_apply, Finsupp.single_eq_same,
+      Finsupp.single_eq_of_ne h1', Finsupp.single_eq_of_ne hinv.symm, add_zero] at h'
+    exact h'.symm
+  · have h' := congrArg (fun z : MonoidAlgebra R G ↦ z.coeff t) h
+    simp only [coeff_add, coeff_single, Finsupp.add_apply, Finsupp.single_eq_same,
+      Finsupp.single_eq_of_ne h1, Finsupp.single_eq_of_ne hinv, zero_add, add_zero] at h'
+    exact h'
 
 /-- The basis monomials `of ℤ M m` generate the integral monoid algebra `ℤ[M]` as an additive
 group. -/

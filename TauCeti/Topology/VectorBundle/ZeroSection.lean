@@ -19,6 +19,10 @@ is used for these.
 The nonzero vectors form the complement of the zero section (`TauCeti.zeroSectionCompl`,
 `TauCeti.zeroSectionCompl_eq_compl_range`). In a real topological vector bundle they form an open
 set (`TauCeti.isOpen_zeroSectionCompl`). The base and the fibres may lie in different universes.
+
+A fibrewise linear equivalence carrying one section to another, over an equivalence of subsets
+containing all zeros of both sections, identifies their zero sets
+(`TauCeti.sectionZeroEquivOfEquiv`, via `TauCeti.sectionZero_iff_of_fiberEquiv`).
 -/
 
 public section
@@ -99,5 +103,46 @@ theorem isOpen_zeroSectionCompl : IsOpen (zeroSectionCompl F E) := by
     e.continuousOn.isOpen_inter_preimage e.open_source (isOpen_univ.prod isOpen_compl_singleton),
     FiberBundle.mem_trivializationAt_proj_source,
     mem_univ _, (key v FiberBundle.mem_trivializationAt_proj_source).2 (mem_zeroSectionCompl.1 hv)⟩
+
+section SectionZeros
+
+variable {M N : Type*} {E : M → Type*} {W : N → Type*}
+  {U : Set M} {V : Set N} {s : ∀ x, E x} {t : ∀ x, W x}
+
+/-- If a fibrewise linear equivalence carries one section to the other, corresponding points
+are zeros of the two sections simultaneously. -/
+theorem sectionZero_iff_of_fiberEquiv {R : Type*} [Semiring R]
+    [∀ x, AddCommMonoid (E x)] [∀ x, Module R (E x)]
+    [∀ x, AddCommMonoid (W x)] [∀ x, Module R (W x)] (e : U ≃ V)
+    (A : ∀ x : U, E x.val ≃ₗ[R] W (e x).val)
+    (h : ∀ x : U, A x (s x.val) = t (e x).val) (x : U) :
+    t (e x).val = 0 ↔ s x.val = 0 := by
+  rw [← h x]
+  exact (A x).map_eq_zero_iff
+
+variable [∀ x, Zero (E x)] [∀ x, Zero (W x)]
+  (e : U ≃ V) (hst : ∀ x : U, t (e x).val = 0 ↔ s x.val = 0)
+  (hU : ∀ x, s x = 0 → x ∈ U) (hV : ∀ x, t x = 0 → x ∈ V)
+
+/-- An equivalence between sets containing the zeros gives an equivalence of the actual zero
+sets when it preserves the zero predicate. -/
+def sectionZeroEquivOfEquiv : {x | s x = 0} ≃ {x | t x = 0} :=
+  (Equiv.subtypeSubtypeEquivSubtype (p := (· ∈ U)) (fun hx ↦ hU _ hx)).symm.trans
+    ((e.subtypeEquiv fun x ↦ (hst x).symm).trans
+      (Equiv.subtypeSubtypeEquivSubtype (p := (· ∈ V)) (fun hy ↦ hV _ hy)))
+
+/-- The forward map on the zero sets has the same base value as the underlying equivalence. -/
+@[simp]
+theorem sectionZeroEquivOfEquiv_apply_coe (x : {x | s x = 0}) :
+    (sectionZeroEquivOfEquiv e hst hU hV x : N) = (e ⟨x, hU x x.property⟩ : N) :=
+  (rfl)
+
+/-- The inverse map on the zero sets has the same base value as the inverse equivalence. -/
+@[simp]
+theorem sectionZeroEquivOfEquiv_symm_apply_coe (y : {x | t x = 0}) :
+    ((sectionZeroEquivOfEquiv e hst hU hV).symm y : M) = (e.symm ⟨y, hV y y.property⟩ : M) :=
+  (rfl)
+
+end SectionZeros
 
 end TauCeti
