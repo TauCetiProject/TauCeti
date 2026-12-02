@@ -99,7 +99,7 @@ instance initial_toStructuredArrow : (toStructuredArrow Y).Initial := by
     have key (x y : Y.obj i ⟶ h.right) (hxy : Y.map a ≫ x = Y.map b ≫ y) :
         Y.map (IsCofiltered.eqHom a b ≫ a) ≫ x = Y.map (IsCofiltered.eqHom a b ≫ a) ≫ y := by
       rw [Functor.map_comp_assoc, hxy, ← Functor.map_comp_assoc, ← IsCofiltered.eq_condition]
-    -- The right components of `toStructuredArrow Y` are `Y.obj` and `Y.map` by definition.
+    simp only [StructuredArrow.comp_right, toStructuredArrow_map_right]
     exact key _ _ hab
 
 end ToStructuredArrow
