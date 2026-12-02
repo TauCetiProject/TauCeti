@@ -22,6 +22,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Fiber
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Interior
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Section
 import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.AbsolutelyContinuous
@@ -241,39 +242,6 @@ private theorem mfderiv_angleMap_inr {U : Set (StrongDual ℝ E)} (hU : IsOpen U
 
 /-! ### The symplectic form in the coordinates of the angle map -/
 
-omit [I.Boundaryless] [T2Space G] in
-/-- **The pairing of the angle and action directions.** If `s` is a section of the moment map
-over an open set `U`, then `σ(ξ_M, d(g •) (ds c)) = c ξ` at `g • s y` for `y ∈ U`: the moment map is
-invariant and `μ ∘ s` is the identity near `y`. -/
-private theorem eval₂_fundamentalVectorField_mfderiv_smul_section (h : σ.HamiltonianTorusData μ)
-    {U : Set (StrongDual ℝ E)} (hU : IsOpen U)
-    (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, E') ∞ s U)
-    (hμs : ∀ y ∈ U, (LinearMap.toContinuousLinearMap (μ (s y)) : StrongDual ℝ E) = y)
-    {y : StrongDual ℝ E} (hy : y ∈ U) (g : G) (ξ : GroupLieAlgebra I G) (c : StrongDual ℝ E) :
-    SmoothBundleForm.eval₂ σ (g • s y) (fundamentalVectorField 𝓘(ℝ, E') ξ (g • s y))
-      (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') (fun x : M ↦ g • x) (s y)
-        (mfderiv 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, E') s y c)) = c ξ := by
-  set f : M → ℝ := fun x ↦ μ x ξ
-  have hf : ContMDiff 𝓘(ℝ, E') 𝓘(ℝ) ∞ f := h.contMDiff ξ
-  have hsy : MDifferentiableAt 𝓘(ℝ, StrongDual ℝ E) 𝓘(ℝ, E') s y :=
-    (hs.contMDiffAt (hU.mem_nhds hy)).mdifferentiableAt (by simp)
-  have hg : MDifferentiableAt 𝓘(ℝ, E') 𝓘(ℝ, E') (fun x : M ↦ g • x) (s y) :=
-    (ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) g).mdifferentiableAt (by simp)
-  have hinv : f ∘ (fun x : M ↦ g • x) = f := funext fun x ↦ by simp [f, h.apply_smul_eq]
-  -- Near `y`, the component `μ_ξ ∘ s` is the evaluation `y' ↦ y' ξ`.
-  have hloc : f ∘ s =ᶠ[nhds y] fun y' : StrongDual ℝ E ↦ y' ξ :=
-    Filter.eventually_of_mem (hU.mem_nhds hy) fun y' hy' ↦
-      congrArg (fun L : StrongDual ℝ E ↦ L ξ) (hμs y' hy')
-  rw [← InfinitesimalAction.fundamental_apply (I := I) (G := G) (I' := 𝓘(ℝ, E')) (M := M) ξ]
-  refine ((isHamiltonianVectorField_iff.1 (h.isHamiltonianVectorField ξ)) (g • s y) _).trans ?_
-  rw [← mvfderiv_comp_apply (s y) (hf.mdifferentiableAt (by simp)) hg, hinv]
-  refine (mvfderiv_comp_apply y (hf.mdifferentiableAt (by simp)) hsy c).symm.trans ?_
-  rw [hloc.mvfderiv_eq]
-  refine (mvfderiv_eq_fderiv_apply _ y c).trans ?_
-  -- `ξ` lives in `𝔤 = T₁G`, read as a vector of the model space `E` to evaluate covectors.
-  have hev := (ContinuousLinearMap.apply ℝ ℝ (show E from ξ)).hasFDerivAt (x := y)
-  exact congrArg (fun L : StrongDual ℝ E →L[ℝ] ℝ ↦ L c) hev.fderiv
-
 /-- The standard frame `(e₁, f₁, …, eₙ, fₙ)` of `ℝⁿ × ℝⁿ`, indexed by pairs: `(i, 0) ↦ (eᵢ, 0)` and
 `(i, 1) ↦ (0, eᵢ)`. -/
 private def stdFrame (p : Fin n × Fin 2) : (Fin n → ℝ) × (Fin n → ℝ) :=
@@ -323,7 +291,7 @@ private theorem volumeForm_angleMap (h : σ.HamiltonianTorusData μ) {U : Set (S
       exact eval₂_fundamentalVectorField_fundamentalVectorField h _ _ _)
     (fun i j ↦ by
       rw [← SmoothBundleForm.eval₂_apply, hb0, hb1, ← hRD]
-      exact eval₂_fundamentalVectorField_mfderiv_smul_section h hU hs hμs hw _ _ _)
+      exact h.eval₂_fundamentalVectorField_mfderiv_smul_section hU hs hμs hw _ _ _)
   rw [SmoothTwoForm.volumeForm_apply, ContinuousAlternatingMap.smul_apply, hval, smul_eq_mul,
     inv_mul_cancel₀ (by positivity)]
 
