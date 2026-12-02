@@ -27,6 +27,15 @@ Kapovich, Weidmann and Myasnikov, Proposition 4.15, given there for a folding ma
 and `g = 1`; the generalisation applies to the auxiliary moves A0 and A2 as well, which change only
 the vertex groups and the labels.
 
+In the other direction, the vertex groups `B_z` may be enlarged without changing `L(B, u₀)` by
+elements of `A_[z]` read along closed `𝔹`-paths at `z`, as a fold does at the vertex where it closes
+a cycle.
+
+## Main definitions
+
+* `TauCeti.GraphOfGroups.AGraph.loopSubgroup`: the subgroup of `A_[z]` read along the closed
+  `𝔹`-paths at a vertex `z`.
+
 ## Main statements
 
 * `TauCeti.GraphOfGroups.AGraph.subgroup_map_conj_le_mk`: the inclusion
@@ -38,6 +47,8 @@ the vertex groups and the labels.
   `L(B, u₀) ≤ L(B', u₀')` when `g_{u₀}` normalizes `L(B', u₀')`.
 * `TauCeti.GraphOfGroups.AGraph.subgroup_le_of_serreGraphHom_of_mem_grp_base`: the inclusion
   `L(B, u₀) ≤ L(B', u₀')` when `g_{u₀}` lies in the vertex group `B'_{u₀'}` at the base vertex.
+* `TauCeti.GraphOfGroups.AGraph.subgroup_mk_eq_of_le`: enlarging the vertex groups of `B` within
+  the subgroups `AGraph.loopSubgroup` does not change `L(B, u₀)`.
 
 ## Implementation notes
 
@@ -218,6 +229,95 @@ theorem subgroup_map_conj_le_mk :
     MulAut.conj_apply]
 
 end relabel
+
+/-! ### Enlarging the vertex groups by elements read along closed paths -/
+
+section loopSubgroup
+
+variable (B : AGraph.{u, v, w, x, u', v'} 𝔸 v₀)
+
+/-- The elements of the vertex group `A_[z]` read, up to homotopy, along the closed `𝔹`-paths at a
+vertex `z`. It contains the vertex group `B_z` (`AGraph.grp_le_loopSubgroup`), and the vertex groups
+of `B` may be enlarged up to it without changing the represented subgroup
+(`AGraph.subgroup_mk_eq_of_le`). -/
+def loopSubgroup (z : B.graph.V) : Subgroup (𝔸.vertexGroup (B.typ.mapV z)) where
+  carrier := {c | ∃ q : B.toGraphOfGroups.Path ⟨z⟩ ⟨z⟩,
+    (B.toHom.mapPath q).Homotopic (Path.ofVertex c)}
+  mul_mem' := by
+    rintro c₁ c₂ ⟨q₁, h₁⟩ ⟨q₂, h₂⟩
+    refine ⟨q₁.comp q₂, ?_⟩
+    rw [Hom.mapPath_comp]
+    refine (h₁.comp h₂).trans ?_
+    rw [Path.comp_ofVertex, Path.ofVertex_eq_nil_cons c₁, Path.ofVertex_eq_nil_cons (c₁ * c₂)]
+    exact .mul _ _ _
+  one_mem' := ⟨.nil, by rw [Hom.mapPath_nil]; exact Path.Homotopic.ofVertex_one.symm⟩
+  inv_mem' := by
+    rintro c ⟨q, h⟩
+    refine ⟨q.reverse, ?_⟩
+    rw [Hom.mapPath_reverse, ← Path.reverse_ofVertex]
+    exact h.reverse
+
+variable {B} in
+/-- An element of `A_[z]` lies in `AGraph.loopSubgroup B z` exactly when some closed `𝔹`-path at `z`
+reads it up to homotopy. -/
+theorem mem_loopSubgroup {z : B.graph.V} {c : 𝔸.vertexGroup (B.typ.mapV z)} :
+    c ∈ B.loopSubgroup z ↔ ∃ q : B.toGraphOfGroups.Path ⟨z⟩ ⟨z⟩,
+      (B.toHom.mapPath q).Homotopic (Path.ofVertex c) :=
+  Iff.rfl
+
+/-- Every element of the vertex group `B_z` is read along the closed `𝔹`-path of length one at `z`
+given by that element. -/
+theorem grp_le_loopSubgroup (z : B.graph.V) : B.grp z ≤ B.loopSubgroup z := fun c hc =>
+  ⟨Path.ofVertex ⟨c, hc⟩, by rw [Hom.mapPath_ofVertex]; exact .refl _⟩
+
+variable {B} {grp : ∀ z : B.graph.V, Subgroup (𝔸.vertexGroup (B.typ.mapV z))}
+
+/-- When every element of the new vertex groups `grp z` is read along a closed `𝔹`-path at `z`,
+every path of `B` with the vertex groups `grp` from the base vertex lifts to a `𝔹`-path reading
+the same `𝔸`-path up to homotopy. -/
+private theorem exists_path_of_le_loopSubgroup (hgrp : ∀ z, grp z ≤ B.loopSubgroup z)
+    {y : (B.relabel grp B.labelα).toGraphOfGroups.LetterVertex}
+    (p : (B.relabel grp B.labelα).toGraphOfGroups.Path ⟨B.base⟩ y) :
+    ∃ p₁ : B.toGraphOfGroups.Path ⟨B.base⟩ ⟨y.as⟩,
+      (B.toHom.mapPath p₁).Homotopic ((B.relabel grp B.labelα).toHom.mapPath p) := by
+  induction p with
+  | nil => exact ⟨.nil, by rw [Hom.mapPath_nil, Hom.mapPath_nil]; exact .refl _⟩
+  | cons p l ih =>
+    obtain ⟨p₁, h⟩ := ih
+    cases l with
+    | vertex b =>
+      obtain ⟨q, hq⟩ := hgrp _ b.property
+      refine ⟨p₁.comp q, ?_⟩
+      rw [Hom.mapPath_comp, Hom.mapPath_cons, Hom.mapLetter_vertex]
+      exact h.comp hq
+    | dart f =>
+      obtain ⟨e, rfl, rfl⟩ := f
+      rw [(Subtype.ext (B.graph.dart_val e).symm :
+        (⟨e, rfl, rfl⟩ : B.graph.src e ⟶ B.graph.tgt e) = B.graph.dart e)]
+      refine ⟨p₁.cons (Letter.dart (B.graph.dart e)), ?_⟩
+      rw [Hom.mapPath_cons, Hom.mapPath_cons, toHom_mapLetter_dart, toHom_mapLetter_dart,
+        labelω_def, labelω_def]
+      -- A dart is read along its label, which is the same in `B` and after changing the vertex
+      -- groups.
+      exact h.comp_right _
+
+/-- Enlarging the vertex groups of an `𝔸`-graph by elements read along closed `𝔹`-paths does not
+change the represented subgroup: if `B_z ≤ B'_z ≤` `AGraph.loopSubgroup B z` for every vertex `z`,
+then the `𝔸`-graph `B'` with the underlying graph, the type map, the base vertex and the labels of
+`B`, and with the vertex groups `B'_z`, represents `L(B, u₀)`. -/
+theorem subgroup_mk_eq_of_le (hle : ∀ z, B.grp z ≤ grp z) (hgrp : ∀ z, grp z ≤ B.loopSubgroup z) :
+    (⟨B.graph, B.typ, B.base, B.typ_base, grp, B.labelα⟩ :
+      AGraph.{u, v, w, x, u', v'} 𝔸 v₀).subgroup = B.subgroup := by
+  refine le_antisymm (fun g hg => ?_) ((le_of_eq ?_).trans (subgroup_map_conj_le_mk
+    (lab := B.labelα) 1 (fun z => ?_) fun f => ⟨1, one_mem _, ?_⟩))
+  · obtain ⟨p, rfl⟩ := (mem_subgroup_iff _).1 hg
+    obtain ⟨p₁, h⟩ := exists_path_of_le_loopSubgroup hgrp p
+    exact (mem_subgroup_iff B).2 ⟨p₁, by rw [π₁.mk_eq_mk_iff.2 h]⟩
+  · simp [MulAut.one_def, -MulEquiv.cast_apply]
+  · simpa [MulAut.one_def] using hle z
+  · simp only [Pi.one_apply, map_one, inv_one, one_mul]
+
+end loopSubgroup
 
 /-! ### Pulling an `𝔸`-graph back along a graph morphism -/
 
