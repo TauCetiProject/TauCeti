@@ -47,12 +47,8 @@ variable (A M : Type*) [Ring A] [AddCommGroup M] [Module A M]
 /-- A left `A`-module `M` is flat if, for every finitely generated right ideal `I` of `A`, the map
 `I ⊗_A M → A ⊗_A M` induced by the inclusion `I → A` is injective. -/
 class BalancedFlat : Prop where
-  injective_map_subtype ⦃I : Submodule Aᵐᵒᵖ A⦄ (hI : I.FG) :
-    Function.Injective (map (k := ℤ) (A := A) (N := M) I.subtype.toAddMonoidHom.toIntLinearMap
-      LinearMap.id (fun b x ↦ by
-        rw [AddMonoidHom.coe_toIntLinearMap, LinearMap.toAddMonoidHom_coe]
-        exact map_smul I.subtype (op b) x)
-      (fun _ _ ↦ by rw [LinearMap.id_apply, LinearMap.id_apply]))
+  injective_rTensor_subtype ⦃I : Submodule Aᵐᵒᵖ A⦄ (hI : I.FG) :
+    Function.Injective (rTensor ℤ M I.subtype)
 
 variable {A M}
 
@@ -168,24 +164,14 @@ private theorem relationTensorMap_tmul_gen (k : Fin n) (y : M) :
   · ext j
     rcases eq_or_ne j k with rfl | hj <;> simp [*]
 
-/-- In `A ⊗_A M`, the sum `∑ j, a j ⊗ x j` is `1 ⊗ ∑ j, a j • x j`. -/
-private theorem sum_tmul_eq_one_tmul (x : Fin n → M) :
-    ∑ j, tmul ℤ A (a j) (x j) = tmul ℤ A (1 : A) (∑ j, a j • x j) := by
-  rw [← mk_apply, map_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [mk_apply, ← balance, op_smul_eq_mul, one_mul]
-
 /-- The inclusion `I → A` sends `∑ j, a j ⊗ x j` to `1 ⊗ ∑ j, a j • x j`. -/
-private theorem map_sum_tmul_gen (x : Fin n → M) :
-    map (k := ℤ) (A := A) (N := M) (rowIdeal a).subtype.toAddMonoidHom.toIntLinearMap
-        LinearMap.id (fun b x ↦ by
-          rw [AddMonoidHom.coe_toIntLinearMap, LinearMap.toAddMonoidHom_coe]
-          exact map_smul (rowIdeal a).subtype (op b) x)
-        (fun _ _ ↦ by rw [LinearMap.id_apply, LinearMap.id_apply])
-        (∑ j, tmul ℤ A (gen a j) (x j)) = tmul ℤ A (1 : A) (∑ j, a j • x j) := by
-  rw [map_sum]
-  simp only [map_tmul]
-  exact sum_tmul_eq_one_tmul a x
+private theorem rTensor_sum_tmul_gen (x : Fin n → M) :
+    rTensor ℤ M (rowIdeal a).subtype (∑ j, tmul ℤ A (gen a j) (x j)) =
+      tmul ℤ A (1 : A) (∑ j, a j • x j) := by
+  rw [map_sum, ← mk_apply, map_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [rTensor_tmul, mk_apply]
+  exact tmul_eq_one_tmul ℤ A (a j) (x j)
 
 end BalancedFlat
 
@@ -200,8 +186,8 @@ theorem balancedFlat_iff_equational_criterion :
   open BalancedFlat in
   refine ⟨fun h n a x hx ↦ exists_of_mem_trivialRelations a ?_, fun H ↦ ⟨fun I hI ↦ ?_⟩⟩
   · have hz : ∑ j, tmul ℤ A (gen a j) (x j) = 0 := by
-      refine h.injective_map_subtype (Submodule.fg_span (Set.finite_range a)) ?_
-      rw [map_sum_tmul_gen, hx, tmul_zero, map_zero]
+      refine h.injective_rTensor_subtype (Submodule.fg_span (Set.finite_range a)) ?_
+      rw [rTensor_sum_tmul_gen, hx, tmul_zero, map_zero]
     have := congrArg (relationTensorMap M a) hz
     simp only [map_sum, relationTensorMap_tmul_gen, map_zero] at this
     rw [← map_sum, Finset.univ_sum_single] at this
@@ -212,7 +198,7 @@ theorem balancedFlat_iff_equational_criterion :
     obtain ⟨x, rfl⟩ := exists_eq_sum_tmul_gen a z
     have hx : ∑ j, a j • x j = 0 := by
       have := congrArg (lid ℤ A M) hz
-      rwa [map_sum_tmul_gen, lid_tmul, one_smul, map_zero] at this
+      rwa [rTensor_sum_tmul_gen, lid_tmul, one_smul, map_zero] at this
     obtain ⟨m, b, z, hxz, hb⟩ := H hx
     have hgen (i : Fin m) : ∑ j, op (b j i) • gen a j = 0 :=
       Subtype.ext (by simpa [gen, op_smul_eq_mul] using hb i)
