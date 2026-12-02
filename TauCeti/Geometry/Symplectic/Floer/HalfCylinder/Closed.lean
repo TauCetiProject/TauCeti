@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.LowEnergyNeck.Manifold
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
+import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 
 /-!
@@ -44,6 +45,10 @@ The results are in the namespace `TauCeti.SmoothTwoForm`.
   the loops `t ↦ u(s, t)` converge as `s → ∞` to a single `1`-periodic orbit, uniformly after
   applying `e` and pointwise in `M`
   (`IsNondegenerate.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_cylindrical`).
+  It is enough that every `1`-periodic orbit is isolated at `t = 0` among the `1`-periodic orbits,
+  as for the orbits of a nondegenerate Hamiltonian read with reversed time
+  (`exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_cylindrical_of_isolated`, in
+  `IsNondegenerate`).
   The convergence theorem for finite-energy half-cylinders in a manifold
   (`IsNondegenerate.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer`) assumes a bound
   on the derivative of `e ∘ u`; for cylindrical data on a closed manifold the bound above supplies
@@ -176,6 +181,60 @@ theorem exists_forall_norm_fderiv_comp_le_of_floer (hω : ω.IsNondegenerate)
     ((norm_mvfderiv_hamiltonianVectorField_zero_le_zero ω e (u z)).trans (le_max_right B 0))
     ((hB z.2 (u z)).trans (le_max_left _ _)) (hfl z hzU) (hA z hz)
 
+/-- **Convergence of a finite-energy Floer half-cylinder in a closed manifold to an isolated orbit,
+for cylindrical data.** Let `ω` be a nondegenerate two-form on a compact boundaryless manifold `M`,
+`H` a `C¹` Hamiltonian, `1`-periodic in time, every `1`-periodic orbit `x` of which is isolated at
+`t = 0` among the `1`-periodic orbits, and `J_t` almost complex structures, with `J_t` and the
+Hamiltonian vector fields `X_{H_t}` `C²` in the charts of `M`. Let `e : M → F` be a `C¹` injective
+map with injective differential into a finite-dimensional normed space, such as a Whitney
+embedding, with the structures uniformly tame with respect to `e`, `c ‖d e v‖² ≤ ω(v, J_t v)` with
+`c > 0`.
+
+Let `u` be `C³` on the half-cylinder `(a, ∞) × ℝ`, of period one in `t`, solving the Floer equation
+`∂_s u + J_t(u) (∂_t u - X_{H_t}(u)) = 0` there, with finite energy over `(a, ∞) × [0, 1]`. Then
+the loops `t ↦ u(s, t)` converge, as `s → ∞`, to a single `1`-periodic orbit `x`, pointwise in `M`
+and uniformly after applying `e`. No bound on the derivative of `u` is assumed. -/
+theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_cylindrical_of_isolated
+    [FiniteDimensional ℝ F] (hω : ω.IsNondegenerate)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
+      (univ ×ˢ (extChartAt I α).target))
+    (hX : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
+      (univ ×ˢ (extChartAt I α).target))
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
+    (hde : ∀ p, Injective (mvfderiv I e p)) {c : ℝ} (hc : 0 < c)
+    (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v))
+    (hiso : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+        x' 0 = y → x' = x)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (Ioi a ×ˢ univ))
+    (hper : ∀ s, a < s → Periodic (fun t ↦ u (s, t)) 1)
+    (hfl : ∀ z ∈ Ioi a ×ˢ univ, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J z.2 (u z)) (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap)
+    (hE : ∫⁻ z in Ioi a ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) ≠ ⊤) :
+    ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      TendstoUniformly (fun s t ↦ e (u (s, t))) (e ∘ x) atTop ∧
+      ∀ t, Tendsto (fun s ↦ u (s, t)) atTop (𝓝 (x t)) := by
+  -- The derivative of `e ∘ u` is bounded on `[a + 1, ∞) × ℝ`, which is the missing hypothesis of
+  -- the convergence theorem for finite-energy half-cylinders.
+  obtain ⟨C, hC⟩ := hω.exists_forall_norm_fderiv_comp_le_of_floer hH hHper hJ hX he he_inj hde hc
+    hJc hu hper hfl hE (lt_add_one a)
+  have hsub : Ioi (a + 1) ⊆ Ioi a := Ioi_subset_Ioi (lt_add_one a).le
+  obtain ⟨x, hx, -, h⟩ :=
+    hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_isolated hH hHper he
+      isCompact_univ he_inj.injOn (fun p _ ↦ hde p)
+    ((hu.of_le (by norm_num)).mono (prod_mono hsub subset_rfl)) (fun s hs ↦ hper s (hsub hs))
+    (fun _ _ _ ↦ mem_univ _) (fun z ↦ J z.2 (u z)) hc (fun z _ v ↦ hJc z.2 (u z) v)
+    (fun z hz ↦ by
+      have h := (ω.isComplexLinearMap_perturbedMFDeriv_iff (fun _ _ ↦ 0) (fun w ↦ H w.2) u z
+        (J z.2 (u z))).1 (hfl z ⟨hsub hz.1, mem_univ _⟩)
+      simpa only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] using h)
+    ((lintegral_mono_set (prod_mono hsub subset_rfl)).trans_lt hE.lt_top).ne
+    (fun z hz ↦ hC z (mem_Ioi.1 hz.1).le)
+    fun x hx _ ↦ (hiso x hx).mono fun _ hy x' hx' _ ↦ hy x' hx'
+  exact ⟨x, hx, h⟩
+
 /-- **Convergence of a finite-energy Floer half-cylinder in a closed manifold to a nondegenerate
 orbit, for cylindrical data.** Let `ω` be a nondegenerate two-form on a compact boundaryless
 manifold `M`, `H` a `C²` Hamiltonian, `1`-periodic in time, all of whose `1`-periodic orbits are
@@ -210,19 +269,12 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_cylindri
     ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       TendstoUniformly (fun s t ↦ e (u (s, t))) (e ∘ x) atTop ∧
       ∀ t, Tendsto (fun s ↦ u (s, t)) atTop (𝓝 (x t)) := by
-  -- The derivative of `e ∘ u` is bounded on `[a + 1, ∞) × ℝ`, which is the missing hypothesis of
-  -- the convergence theorem for finite-energy half-cylinders.
-  obtain ⟨C, hC⟩ := hω.exists_forall_norm_fderiv_comp_le_of_floer (hH.of_le one_le_two) hHper hJ
-    hX he he_inj hde hc hJc hu hper hfl hE (lt_add_one a)
-  have hsub : Ioi (a + 1) ⊆ Ioi a := Ioi_subset_Ioi (lt_add_one a).le
+  -- Nondegenerate orbits are isolated.
   have : T2Space M := .of_injective_continuous he_inj he.continuous
-  refine hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer hH hHper he he_inj hde
-    ((hu.of_le (by norm_num)).mono (prod_mono hsub subset_rfl)) (fun s hs ↦ hper s (hsub hs))
-    (fun z ↦ J z.2 (u z)) hc (fun z _ v ↦ hJc z.2 (u z) v) (fun z hz ↦ ?_)
-    ((lintegral_mono_set (prod_mono hsub subset_rfl)).trans_lt hE.lt_top).ne
-    (fun z hz ↦ hC z (mem_Ioi.1 hz.1).le) hnd
-  have h := (ω.isComplexLinearMap_perturbedMFDeriv_iff (fun _ _ ↦ 0) (fun w ↦ H w.2) u z
-    (J z.2 (u z))).1 (hfl z ⟨hsub hz.1, mem_univ _⟩)
-  simpa only [hamiltonianVectorField_const, Pi.zero_apply, sub_zero] using h
+  exact hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_cylindrical_of_isolated
+    (hH.of_le one_le_two) hHper hJ hX he he_inj hde hc hJc
+    (fun x hx ↦
+      hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq hH hx (hnd x hx))
+    hu hper hfl hE
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
