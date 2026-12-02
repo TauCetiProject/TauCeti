@@ -294,7 +294,8 @@ theorem morseBrokenTrajectorySpace_eq_closure [Countable ι] {x y : M} (hxy : x 
       closure (hX.morseTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c)) := by
   ext w
   rw [mem_morseBrokenTrajectorySpace, h.closure_morseTrajectoryRecords hf hxy
-    (mfderiv_ne_zero_of_eq_domRestrict hc (Ioo (f y) (f x))) fun i ↦ i.property,
+    (c := (c ⁻¹' Ioo (f y) (f x)).domRestrict c)
+    (mfderiv_ne_zero_of_apply_eq fun i ↦ hc i.val) fun i ↦ i.property,
     and_iff_right hxy]
 
 /-- **The spaces of broken trajectories are closed** in the space of all records on their levels,
@@ -306,7 +307,7 @@ theorem isClosed_morseBrokenTrajectorySpace [Countable ι] (x y : M) :
     Set.ext fun _ ↦ mem_morseBrokenTrajectorySpace
   rw [hS]
   exact isClosed_const.inter <| h.isClosed_morseBrokenTrajectoryRecords hf
-    (mfderiv_ne_zero_of_eq_domRestrict hc _) fun i ↦ i.property
+    (mfderiv_ne_zero_of_apply_eq fun i ↦ hc i.val) fun i ↦ i.property
 
 /-- **The spaces of broken trajectories are compact**, for countably many levels none of which is a
 critical value. -/

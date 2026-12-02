@@ -173,7 +173,7 @@ private theorem exists_isProlongation (hc : ∀ i (q : criticalPoints 𝓘(ℝ, 
   have hrc : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f r = 0 := hxc' _
   -- Record the broken trajectory as a half-trajectory ending at its last point `r`.
   obtain ⟨W, hW⟩ := hX.exists_forall_apply_eq_max_of_chain
-    (c := (c ⁻¹' Ioo (f r) (f x)).domRestrict c) (mfderiv_ne_zero_of_eq_domRestrict hc _)
+    (c := (c ⁻¹' Ioo (f r) (f x)).domRestrict c) (mfderiv_ne_zero_of_apply_eq fun i ↦ hc i.val)
     (fun i ↦ i.property.2) hx0' hxc' hz' (hX.mem_unstableSet_inter_stableSet_self hrc).1
   have hWrec : ∀ i, f (W i) = (c ⁻¹' Ioo (f r) (f x)).domRestrict c i ∧
       ∃ j t, hX.flow t (z' j) = W i := fun i ↦ by
@@ -402,7 +402,7 @@ theorem continuousOn_morseLatourLevelPoint [Countable ι] (h : hX.IsMorseSmale) 
   -- records form a closed set.
   obtain ⟨W, -, hW⟩ := isCompact_iff_ultrafilter_le_nhds.1 isCompact_univ (U.map Wf) (by simp)
   have hWmem := (h.isClosed_morseBrokenTrajectoryRecords hf
-    (mfderiv_ne_zero_of_eq_domRestrict hc (Ioo (f r) (f x))) fun i ↦ i.property).mem_of_tendsto hW
+    (mfderiv_ne_zero_of_apply_eq fun i ↦ hc i.val) fun i ↦ i.property).mem_of_tendsto hW
     (hWf.mono fun q hq ↦ hq.1)
   exact tendsto_nhds_unique hU (tendsto_morseLatourLevelPoint_of_isProlongation hf hdense
     (q := id) (tendsto_id'.2 (hUl.trans nhdsWithin_le_nhds)) hq₀.1
