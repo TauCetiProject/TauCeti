@@ -19,9 +19,10 @@ ways: as the distributional section of `u` (`TauCeti.BundleDistribution.ofSectio
 the dual-density test of `Hom(V, |Λ|)` that corresponds to `u` under
 `TauCeti.DualDensityTest.doubleDualEquiv`
 (`TauCeti.BundleDistribution.ofSection_apply_eq_ofSection_doubleDualEquiv_symm`). The first
-reading is continuous in `φ` and the second in `u`, so the pairing is continuous in each variable
-(`TauCeti.BundleTest.continuous_ofSection_apply`). This is the separate continuity that the
-Schwartz kernel theorem asks of a bilinear map on bundle tests
+reading is continuous and linear in `φ`, and the second in `u`: for fixed `φ`, the pairing is the
+continuous linear functional `TauCeti.BundleTest.ofSectionApplyCLM φ` on the bundle tests. So the
+pairing is continuous in each variable, the separate continuity that the Schwartz kernel theorem
+asks of a bilinear map on bundle tests
 (`LinearMap.existsUnique_schwartzKernel_externalTensor_of_continuous`).
 -/
 
@@ -55,12 +56,19 @@ theorem BundleDistribution.ofSection_apply_eq_ofSection_doubleDualEquiv_symm
     BundleDistribution.ofSection_apply (φ.contMDiff.continuous.locallyIntegrableSection I)]
   simp only [DualDensityTest.doubleDualEquiv_symm_apply_apply]
 
-/-- **The pairing `∫ φ (u)` is continuous in the bundle test `u`**, for a fixed dual-density
-test `φ`. -/
-theorem BundleTest.continuous_ofSection_apply (φ : DualDensityTest I M F V) :
-    Continuous fun u : BundleTest I F V ↦ BundleDistribution.ofSection I F (⇑u) φ := by
-  refine ((map_continuous (BundleDistribution.ofSection I (F →L[ℝ] ℝ) (⇑φ))).comp
-    DualDensityTest.doubleDualEquiv.symm.continuous).congr fun u ↦ ?_
-  exact (BundleDistribution.ofSection_apply_eq_ofSection_doubleDualEquiv_symm u φ).symm
+/-- **The pairing `u ↦ ∫ φ (u)` with a fixed dual-density test `φ`**, as a continuous linear
+functional on the bundle tests: the distributional section of `φ`, a section of `Hom(V, |Λ|)`,
+evaluated on the dual-density test of `Hom(V, |Λ|)` corresponding to `u`. Its value on `u` is the
+distributional section of `u` evaluated on `φ` (`TauCeti.BundleTest.ofSectionApplyCLM_apply`). -/
+def BundleTest.ofSectionApplyCLM (φ : DualDensityTest I M F V) : BundleTest I F V →L[ℝ] ℝ :=
+  BundleDistribution.ofSection I (F →L[ℝ] ℝ) (⇑φ) ∘L
+    (DualDensityTest.doubleDualEquiv.symm : BundleTest I F V ≃L[ℝ] _).toContinuousLinearMap
+
+/-- The pairing of `φ` with a bundle test `u` is the distributional section of `u` evaluated on
+`φ`. -/
+@[simp]
+theorem BundleTest.ofSectionApplyCLM_apply (φ : DualDensityTest I M F V) (u : BundleTest I F V) :
+    BundleTest.ofSectionApplyCLM φ u = BundleDistribution.ofSection I F (⇑u) φ :=
+  (BundleDistribution.ofSection_apply_eq_ofSection_doubleDualEquiv_symm u φ).symm
 
 end TauCeti
