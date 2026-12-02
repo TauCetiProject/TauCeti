@@ -256,8 +256,13 @@ end Inverse
 is surjective with controlled preimages: every vector `y` is `T† z` for some `z` with
 `‖z‖ ≤ M * ‖y‖`. Here `T` is an isomorphism `e` onto its closed range, and `z = (e⁻¹)† y`. -/
 theorem exists_adjoint_apply_eq_and_norm_le [CompleteSpace E] [CompleteSpace F] {T : E →L[𝕜] F}
-    {M : ℝ} (hM : 0 ≤ M) (h : ∀ x, ‖x‖ ≤ M * ‖T x‖) (y : E) :
+    {M : ℝ} (h : ∀ x, ‖x‖ ≤ M * ‖T x‖) (y : E) :
     ∃ z, adjoint T z = y ∧ ‖z‖ ≤ M * ‖y‖ := by
+  obtain hM | hM := lt_or_ge M 0
+  · -- A negative bound forces every vector, in particular `y`, to vanish.
+    have hy : y = 0 := norm_le_zero_iff.1 <|
+      (h y).trans (mul_nonpos_of_nonpos_of_nonneg hM.le (norm_nonneg _))
+    exact ⟨0, by simp [hy], by simp [hy]⟩
   have hanti : AntilipschitzWith (Real.toNNReal M) T :=
     AddMonoidHomClass.antilipschitz_of_bound T fun x ↦ by
       simpa [Real.coe_toNNReal _ hM] using h x
@@ -472,11 +477,15 @@ variable [CompleteSpace E] {T : E →L[𝕜] E}
 namespace IsStarNormal
 
 /-- A normal operator bounded below by `c` on the orthogonal complement of its kernel is bounded
-below at every scalar `r` with `‖r‖ ≤ c`, with constant `min (c - ‖r‖) ‖r‖`: write a vector as the
-sum of its components in the kernel and in its orthogonal complement. -/
+below at every scalar `r`, with constant `min (c - ‖r‖) ‖r‖`: write a vector as the sum of its
+components in the kernel and in its orthogonal complement. The constant is positive exactly when
+`0 < ‖r‖ < c`. -/
 private theorem min_mul_norm_le_norm_sub (hT : IsStarNormal T) {c : ℝ}
-    (hc : ∀ x ∈ T.kerᗮ, c * ‖x‖ ≤ ‖T x‖) {r : 𝕜} (hrc : ‖r‖ ≤ c) (x : E) :
+    (hc : ∀ x ∈ T.kerᗮ, c * ‖x‖ ≤ ‖T x‖) (r : 𝕜) (x : E) :
     min (c - ‖r‖) ‖r‖ * ‖x‖ ≤ ‖T x - r • x‖ := by
+  set m := min (c - ‖r‖) ‖r‖
+  obtain hm | hm := lt_or_ge m 0
+  · exact (mul_nonpos_of_nonpos_of_nonneg hm.le (norm_nonneg x)).trans (norm_nonneg _)
   set K := T.ker
   set x₀ := K.starProjection x
   set x₁ := Kᗮ.starProjection x
@@ -495,7 +504,6 @@ private theorem min_mul_norm_le_norm_sub (hT : IsStarNormal T) {c : ℝ}
   have hu : u ∈ Kᗮ := Kᗮ.sub_mem hTx₁ (Kᗮ.smul_mem _ hx₁)
   have hw : w ∈ K := K.neg_mem (K.smul_mem _ (K.starProjection_apply_mem x))
   -- Each component is bounded below.
-  set m := min (c - ‖r‖) ‖r‖
   have hu' : m * ‖x₁‖ ≤ ‖u‖ := by
     have h₁ := hc x₁ hx₁
     have h₂ : ‖T x₁‖ ≤ ‖u‖ + ‖r‖ * ‖x₁‖ := by
@@ -533,7 +541,7 @@ theorem exists_pos_spectrum_inter_ball_subset_of_isClosed_range (hT : IsStarNorm
   by_contra hr0
   rw [mem_ball_zero_iff] at hrc
   exact hT.notMem_spectrum_of_forall_mul_norm_le (lt_min (sub_pos.2 hrc) (norm_pos_iff.2 hr0))
-    (min_mul_norm_le_norm_sub hT hbound hrc.le) hr
+    (min_mul_norm_le_norm_sub hT hbound r) hr
 
 end IsStarNormal
 

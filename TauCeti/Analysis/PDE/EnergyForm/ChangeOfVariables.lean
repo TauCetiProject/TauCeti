@@ -395,12 +395,12 @@ private theorem mul_norm_sq_le_toQuadraticForm'_pullbackPrincipal
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam c : ℝ} {x : EuclideanSpace ℝ ι}
     (ha : ∀ ζ : EuclideanSpace ℝ ι, lam * ‖ζ‖ ^ 2 ≤ (a (Φ x)).toQuadraticForm' ζ) (hlam : 0 ≤ lam)
     (hL0 : 0 < L) (hL : ‖fderiv ℝ Φ x‖ ≤ L) (hL' : ∀ v, ‖v‖ ≤ L' * ‖fderiv ℝ Φ x v‖)
-    (hL'0 : 0 ≤ L') (hc : 0 < c) (hdet : c ≤ |(fderiv ℝ Φ x).det|) (ξ : EuclideanSpace ℝ ι) :
+    (hc : 0 < c) (hdet : c ≤ |(fderiv ℝ Φ x).det|) (ξ : EuclideanSpace ℝ ι) :
     c * lam / L ^ 2 * ‖ξ‖ ^ 2 ≤ (pullbackPrincipal Φ a x).toQuadraticForm' ξ := by
   have hdet0 : (fderiv ℝ Φ x).det ≠ 0 := abs_pos.1 (hc.trans_le hdet)
   -- Write `ξ = DΦ(x)* ζ`; then `ξᵀ a' ξ = J ζᵀ a ζ ≥ c λ ‖ζ‖²` and `‖ξ‖ ≤ L ‖ζ‖`.
   obtain ⟨ζ, rfl, -⟩ :=
-    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hL'0 hL' ξ
+    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hL' ξ
   have hζ : ‖(fderiv ℝ Φ x).adjoint ζ‖ ≤ L * ‖ζ‖ := by
     refine ((fderiv ℝ Φ x).adjoint.le_opNorm ζ).trans ?_
     rw [LinearIsometryEquiv.norm_map]
@@ -427,9 +427,9 @@ private theorem abs_matrixBilinearForm_pullbackPrincipal_le
   -- Write `η = DΦ(x)* ζ'` and `ξ = DΦ(x)* ζ`, with `‖ζ'‖ ≤ L' ‖η‖` and `‖ζ‖ ≤ L' ‖ξ‖`, and
   -- bound `|det DΦ(x)| ≤ ‖DΦ(x)‖ⁿ ≤ Lⁿ`.
   obtain ⟨ζ', rfl, hζ'⟩ :=
-    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hL'0 hL' η
+    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hL' η
   obtain ⟨ζ, rfl, hζ⟩ :=
-    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hL'0 hL' ξ
+    (fderiv ℝ Φ x).exists_adjoint_apply_eq_and_norm_le hL' ξ
   have hdetle : |(fderiv ℝ Φ x).det| ≤ L ^ Fintype.card ι := by
     refine ((fderiv ℝ Φ x).abs_det_le_opNorm_pow).trans ?_
     rw [finrank_euclideanSpace]
@@ -479,7 +479,7 @@ theorem UniformlyEllipticOn.pullbackPrincipal [Nonempty ι] {s t : Set (Euclidea
       _ ≤ L ^ Fintype.card ι * lam * L' ^ 2 := by gcongr
       _ ≤ L ^ Fintype.card ι * L' ^ 2 * Lam := by linarith
   · exact mul_norm_sq_le_toQuadraticForm'_pullbackPrincipal (ha (hmaps hx)).1 hlam.le hL0
-      (hL x hx) (hL' x hx) hL'0 hc (hdet x hx) ξ
+      (hL x hx) (hL' x hx) hc (hdet x hx) ξ
   · rw [← matrixBilinearForm_apply]
     refine abs_matrixBilinearForm_pullbackPrincipal_le (fun η ξ => ?_)
       (hlam.le.trans hlamLam) (hL x hx) (hL' x hx) hL'0 (abs_pos.1 (hc.trans_le (hdet x hx))) η ξ
