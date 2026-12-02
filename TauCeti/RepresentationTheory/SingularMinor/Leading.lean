@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.SingularMinor
+import TauCeti.Algebra.Order.BigOperators.Sum.Union
 
 /-!
 # Mass bounds for vanishing leading minors
@@ -68,8 +69,9 @@ private theorem pow_mul_sqrt_pow_le_of_rank_budget {q b : ℝ} {r l k : ℕ}
     (hq₀ : 0 ≤ q) (hb : 1 ≤ b) (hq : q ≤ b ^ 11) (hr : 11 * (2 * l + r) ≤ 12 * k) :
     q ^ l * √(q ^ r) ≤ b ^ (6 * k) := by
   refine (sq_le_sq₀ (by positivity) (by positivity)).mp ?_
+  have hexp : 6 * k * 2 = 12 * k := by omega
   rw [mul_pow, Real.sq_sqrt (pow_nonneg hq₀ _), ← pow_mul, ← pow_add, ← pow_mul]
-  rw [mul_comm l 2, show 6 * k * 2 = 12 * k by omega]
+  rw [mul_comm l 2, hexp]
   calc
     q ^ (2 * l + r) ≤ (b ^ 11) ^ (2 * l + r) := pow_le_pow_left₀ hq₀ hq _
     _ = b ^ (11 * (2 * l + r)) := (pow_mul _ _ _).symm
@@ -134,20 +136,12 @@ theorem sum_exists_leadingMinor_eq_zero_le {G F H : Type*} [Group G] [Fintype G]
   simpa only [bad, Z, Finset.mem_filter, Finset.mem_univ, true_and] using (calc
     ∑ s ∈ univ.filter (fun s : G ↦ ∃ l : Fin n, s ∈ bad l), Θ s
         ≤ ∑ l : Fin n, ∑ s ∈ bad l, Θ s := by
-          have hsum (l : Fin n) : ∑ s ∈ bad l, Θ s = ∑ s, if s ∈ bad l then Θ s else 0 :=
-            (sum_ite_mem_eq (bad l) Θ).symm
-          simp only [hsum, sum_filter]
-          rw [Finset.sum_comm]
-          refine sum_le_sum fun s _ ↦ ?_
-          by_cases h : ∃ l : Fin n, s ∈ bad l
-          · obtain ⟨l, hl⟩ := h
-            have hsingle : (if s ∈ bad l then Θ s else 0) ≤
-                ∑ j : Fin n, if s ∈ bad j then Θ s else 0 :=
-              single_le_sum (f := fun j ↦ if s ∈ bad j then Θ s else 0)
-                (fun j _ ↦ by split <;> simp [hΘ]) (mem_univ l)
-            simpa only [ite_eq_left hl, ite_eq_left (⟨l, hl⟩ : ∃ j, s ∈ bad j)] using hsingle
-          · rw [ite_eq_right h]
-            exact sum_nonneg fun j _ ↦ by split <;> simp [hΘ]
+          have hbad : univ.filter (fun s : G ↦ ∃ l : Fin n, s ∈ bad l) = univ.sup bad := by
+            ext s
+            simp
+          rw [hbad]
+          exact Finset.apply_sup_le_sum (f := fun t : Finset G ↦ ∑ s ∈ t, Θ s) sum_empty
+            (fun {_ _} ↦ Finset.sum_union_le fun s _ ↦ hΘ s) univ
     _ ≤ ∑ _l : Fin n, (3 / b ^ 10) * ∑ s, Θ s := by
           refine sum_le_sum fun l _ ↦ sum_leadingMinor_eq_zero_le π A B l.isLt.le ?_
             h₁ hq₁ hq₂ hΘ hu hcol hrow
