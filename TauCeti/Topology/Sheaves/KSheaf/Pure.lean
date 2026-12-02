@@ -174,6 +174,21 @@ private theorem eq_zero_of_forall_map_inf_eq_zero (G : KPresheaf (ModuleCat.{w} 
 
 variable [WeaklyLocallyCompactSpace X]
 
+/-- If `G(K')` is the colimit of `G` over the compact neighbourhoods of `K'` and is subsingleton,
+then a class on a compact neighbourhood `L` of `K'` vanishes on a smaller compact neighbourhood
+of `K'`. -/
+private theorem exists_le_map_eq_zero {G : KPresheaf (ModuleCat.{w} R) X} {K' L : Compacts X}
+    (hc : IsColimit (G.coconeOfCompacts K')) (hz : Subsingleton (G.obj (op K')))
+    (hL : L ∈ K'.compactNhds) (y : G.obj (op L)) :
+    ∃ M ∈ K'.compactNhds, ∃ hM : M ≤ L, (G.map (opHomOfLE hM)).hom y = 0 := by
+  obtain ⟨⟨M, hM⟩, f, _, hfg⟩ := Concrete.isColimit_exists_of_rep_eq _ hc
+    (i := op ⟨L, hL⟩) (j := op ⟨L, hL⟩) y 0 (hz.elim _ _)
+  -- The diagram of `coconeOfCompacts K'` sends `f` to the restriction from `L` to `M`, so `hfg`
+  -- says that `y` restricts to zero on `M`.
+  refine ⟨M, hM, leOfHom f.unop, ?_⟩
+  rw [mono_coe_functor_op_comp_map] at hfg
+  simpa using hfg
+
 /-- A K-presheaf of modules vanishes on the compact subsets of `W` if it vanishes at `∅`, its
 values are colimits over compact neighbourhoods, its stalks at the points of `W` vanish, and
 restrictions to two compact sets form a pullback square on their union inside `W`. -/
@@ -183,10 +198,7 @@ private theorem isZero_obj_of_forall_isZero_singleton_aux (G : KPresheaf (Module
     (hcolim : ∀ K : Compacts X, Nonempty (IsColimit (G.coconeOfCompacts K)))
     (hstalk : ∀ x ∈ W, IsZero (G.obj (op {x}))) (K : Compacts X) (hKW : (K : Set X) ⊆ W) :
     IsZero (G.obj (op K)) := by
-  suffices h : ∀ x : G.obj (op K), x = 0 by
-    have : Subsingleton (G.obj (op K)) := ⟨fun x y ↦ (h x).trans (h y).symm⟩
-    exact ModuleCat.isZero_of_subsingleton _
-  intro x
+  refine ModuleCat.isZero_iff_subsingleton.2 (subsingleton_of_forall_eq 0 fun x ↦ ?_)
   -- `x` is the restriction of a class `y` on a compact neighbourhood `L` of `K`
   obtain ⟨hc⟩ := hcolim K
   obtain ⟨⟨L, hL⟩, y, rfl⟩ := Concrete.isColimit_exists_rep _ hc x
@@ -195,20 +207,12 @@ private theorem isZero_obj_of_forall_isZero_singleton_aux (G : KPresheaf (Module
   have hloc : ∀ p ∈ K, ∃ M : Compacts X, (M : Set X) ∈ 𝓝 p ∧
       ∃ hM : M ≤ L, (G.map (opHomOfLE hM)).hom y = 0 := by
     intro p hp
-    obtain ⟨hcp⟩ := hcolim {p}
     have hLp : L ∈ ({p} : Compacts X).compactNhds := by
       intro q
       rw [(Compacts.mem_singleton _ _).1 q.property]
       exact hL ⟨p, hp⟩
-    obtain ⟨⟨M, hMp⟩, f, _, hfg⟩ := Concrete.isColimit_exists_of_rep_eq _ hcp
-      (i := op ⟨L, hLp⟩) (j := op ⟨L, hLp⟩) y 0
-      ((ModuleCat.subsingleton_of_isZero (hstalk p (hKW hp))).elim _ _)
-    -- The diagram of `coconeOfCompacts {p}` sends `f` to the restriction from `L` to `M`, so
-    -- `hfg` says that `y` restricts to zero on `M`.
-    have hML : M ≤ L := leOfHom f.unop
-    have hy : (G.map (opHomOfLE hML)).hom y = 0 := by
-      rw [mono_coe_functor_op_comp_map] at hfg
-      simpa using hfg
+    obtain ⟨M, hMp, hML, hy⟩ := exists_le_map_eq_zero (hcolim {p}).some
+      (ModuleCat.subsingleton_of_isZero (hstalk p (hKW hp))) hLp y
     exact ⟨M, hMp ⟨p, (Compacts.mem_singleton _ _).2 rfl⟩, hML, hy⟩
   choose! M hM hML hMy using hloc
   obtain ⟨t, ht, hKt⟩ := K.isCompact.elim_nhds_subcover (fun p ↦ M p) hM
@@ -293,25 +297,16 @@ theorem IsHomotopyKSheaf.exactAt_of_forall_subset_or_disjoint
   have hsub (K : Compacts X) (hK : (K : Set X) ⊆ Z ∨ Disjoint (K : Set X) Z) :
       Subsingleton (G.obj (op K)) :=
     ModuleCat.subsingleton_of_isZero ((exactAt_iff_isZero_homology _ _).1 (h K hK i hi))
-  rw [exactAt_iff_isZero_homology]
-  suffices hx : ∀ x : G.obj (op K), x = 0 by
-    have : Subsingleton (G.obj (op K)) := ⟨fun x y ↦ (hx x).trans (hx y).symm⟩
-    exact ModuleCat.isZero_of_subsingleton (G.obj (op K))
-  intro x
+  rw [exactAt_iff_isZero_homology, ModuleCat.isZero_iff_subsingleton]
+  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
   -- `x` is the restriction of a class `y` on a compact neighbourhood `L` of `K`
   obtain ⟨⟨L, hL⟩, y, rfl⟩ := Concrete.isColimit_exists_rep _ (hcolim K).some x
   rw [coconeOfCompacts_ι_app]
   -- `L` is also a compact neighbourhood of the compact part `K ∩ Z` of `K` in `Z`, where the
   -- cohomology vanishes, so `y` vanishes on a smaller compact neighbourhood `M` of `K ∩ Z`
   let KZ : Compacts X := ⟨K ∩ Z, K.isCompact.inter_right hZ⟩
-  have hLZ : L ∈ KZ.compactNhds := fun p ↦ hL ⟨p.val, p.property.1⟩
-  obtain ⟨⟨M, hM⟩, f, _, hfg⟩ := Concrete.isColimit_exists_of_rep_eq _ (hcolim KZ).some
-    (i := op ⟨L, hLZ⟩) (j := op ⟨L, hLZ⟩) y 0
-    ((hsub KZ (Or.inl Set.inter_subset_right)).elim _ _)
-  have hML : M ≤ L := leOfHom f.unop
-  have hy : (G.map (opHomOfLE hML)).hom y = 0 := by
-    rw [mono_coe_functor_op_comp_map] at hfg
-    simpa using hfg
+  obtain ⟨M, hM, hML, hy⟩ := exists_le_map_eq_zero (hcolim KZ).some
+    (hsub KZ (Or.inl Set.inter_subset_right)) (fun p ↦ hL ⟨p.val, p.property.1⟩) y
   -- `K` is the union of `K ∩ M` and of the part `B` of `K` outside the interior of `M`, which is
   -- disjoint from `Z`
   let B : Compacts X := ⟨K \ interior M, K.isCompact.diff isOpen_interior⟩
