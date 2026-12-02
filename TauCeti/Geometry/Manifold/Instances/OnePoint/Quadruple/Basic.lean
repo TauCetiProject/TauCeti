@@ -345,6 +345,8 @@ noncomputable def crossRatioHomeomorph :
     induction q using Quotient.inductionOn' with | h x =>
     refine (Quotient.sound' (MulAction.orbitRel_apply.2
       (MulAction.mem_orbit_iff.2 ⟨(distinctQuadruplesHomeomorph x).1, ?_⟩))).symm
+    rw [← distinctQuadruplesHomeomorph_symm_apply, Quotient.mk''_eq_mk, Quotient.lift_mk,
+      Prod.mk.eta]
     exact distinctQuadruplesHomeomorph.symm_apply_apply x
   right_inv z := by
     simpa using congrArg Prod.snd (distinctQuadruplesHomeomorph.apply_symm_apply (1, z))
