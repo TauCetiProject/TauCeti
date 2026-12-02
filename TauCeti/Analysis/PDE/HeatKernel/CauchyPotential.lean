@@ -494,21 +494,11 @@ theorem exists_norm_laplacian_heatCauchyPotential_le :
     ∃ C ≥ 0, ∀ {g : E → F} {M : ℝ} {H : ℝ≥0}, (∀ᵐ y, ‖g y‖ ≤ M) →
       HolderWith H α g → ∀ {t : ℝ}, 0 < t → ∀ x : E,
         ‖Δ (heatCauchyPotential g t) x‖ ≤ C * H * t ^ ((α : ℝ) / 2 - 1) := by
-  obtain ⟨C₂, hC₂₀, hC₂⟩ :=
-    exists_integral_norm_iteratedFDeriv_heatKernel_mul_rpow_le (E := E) 2 α.coe_nonneg
-  set n : ℝ := (Module.finrank ℝ E : ℝ)
-  have hn : 0 ≤ n := Nat.cast_nonneg _
-  refine ⟨n * C₂, by positivity, fun {g M H} hM hH {t} ht x => ?_⟩
-  have h2 := norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith ht hM hH two_ne_zero x
-  have h3 := mul_le_mul_of_nonneg_left (hC₂ t ht) H.coe_nonneg
-  have hexp : ((α : ℝ) - (2 : ℕ)) / 2 = α / 2 - 1 := by push_cast; ring
-  rw [hexp] at h3
+  obtain ⟨C, hC₀, hC⟩ := exists_norm_laplacian_heatKernel_convolution_le (E := E) (F := F) (α := α)
+  refine ⟨C, hC₀, fun {g M H} hM hH {t} ht x => ?_⟩
   rw [heatCauchyPotential_eq_convolution_fun g ht]
-  refine (norm_laplacian_le_norm_iteratedFDeriv_two _ x).trans ?_
-  calc n * ‖iteratedFDeriv ℝ 2 (heatKernel t ⋆ g) x‖ ≤
-        n * (H * (C₂ * t ^ ((α : ℝ) / 2 - 1))) :=
-        mul_le_mul_of_nonneg_left (h2.trans h3) hn
-    _ = n * C₂ * H * t ^ ((α : ℝ) / 2 - 1) := by ring
+  convert hC hM hH ht x using 3
+  ring
 
 /-- **The time-Lipschitz bound of the Cauchy potential at positive times.** If `g` is essentially
 bounded, `0 ≤ β ≤ 1` and the norm of the Laplacian of `u(r, ·)` at `x` is at most `D r^(β - 1)`
