@@ -10,10 +10,10 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.InfinityTyp
 /-!
 # Hecke characters on principal finite ideles
 
-A Hecke character is trivial on the full diagonal idele. Thus its value on the finite part of
-that idele is the inverse of the product of its archimedean components. This compares the
-principal values of a finite idele character with its infinity type. The proof is extracted
-from `HeckeCharacter.idealCharacter_apply_toPrincipalIdeal_eq_prod_inv_mul_prod_inv`.
+A Hecke character is trivial on a diagonal idele, so its value on the finite part of that idele
+is the inverse of the product of its archimedean components evaluated at the generator.
+This identity is used to compute the ideal character on principal ideals and to derive
+unit compatibility from triviality on the finite part.
 -/
 
 public section
@@ -24,8 +24,8 @@ open scoped NumberField
 namespace TauCeti.GlobalNumberFields.HeckeCharacter
 
 /-- The value of a Hecke character on the finite part of the diagonal idele of `x` is the inverse
-of the product of its infinite components at `x`. This does not require `x` to be a global unit
-or to satisfy a congruence condition. -/
+of the product of its infinite components at `x`. This does not require `x` to be a unit of
+`𝓞 K` or to satisfy a congruence condition. -/
 theorem apply_ofFiniteIdele_unitEmbedding {K : Type*} [Field K] [NumberField K]
     (χ : HeckeCharacter K) (x : Kˣ) :
     χ (IdeleGroup.ofFiniteIdele (𝓞 K) K (FiniteAdeleRing.unitEmbedding (𝓞 K) K x)) =
