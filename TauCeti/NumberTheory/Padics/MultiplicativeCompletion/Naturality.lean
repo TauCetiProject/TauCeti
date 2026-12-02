@@ -89,10 +89,10 @@ theorem kummerH1LimitRes_apply (x : kummerH1Limit p K) (m : ℕ) :
 
 /-- The limit Kummer map intertwines completed inclusion and restriction. -/
 @[simp]
-theorem kummerH1LimitRes_padicKummerMap (hp : IsUnit (p : K))
+theorem kummerH1LimitRes_padicKummerMap (hp : (p : K) ≠ 0)
     (x : Additive ↑(padicCompletionUnits p K)) :
-    kummerH1LimitRes p K L σ (padicKummerMap p K hp x) =
-      padicKummerMap p L (hp.natCast_map (algebraMap K L))
+    kummerH1LimitRes p K L σ (padicKummerMap p K (isUnit_iff_ne_zero.mpr hp) x) =
+      padicKummerMap p L (by simpa using (isUnit_iff_ne_zero.mpr hp).map (algebraMap K L))
         (Additive.ofMul (padicCompletionUnitsMap p ((algebraMap K L) : K →* L) x.toMul)) := by
   symm
   ext m
@@ -104,8 +104,8 @@ theorem kummerH1LimitRes_padicKummerMap (hp : IsUnit (p : K))
     padicCompletionUnitsMap_apply_of_eq p ((algebraMap K L) : K →* L) ha.symm
   rw [padicKummerMap_apply_of_eq _ (x := Additive.ofMul
       (padicCompletionUnitsMap p ((algebraMap K L) : K →* L) x.toMul)) hi,
-    kummerH1LimitRes_apply, padicKummerMap_apply_of_eq hp ha.symm, ofAdd_toAdd,
-    kummerRes_kummerMap]
+    kummerH1LimitRes_apply, padicKummerMap_apply_of_eq (isUnit_iff_ne_zero.mpr hp) ha.symm,
+    ofAdd_toAdd, kummerRes_kummerMap]
   simp only [RingHom.toMonoidHom_eq_coe]
 
 section PadicRestriction
@@ -131,15 +131,13 @@ theorem kummerH1LimitResLinear_apply (x : kummerH1Limit p K) :
 
 /-- The inverse limit Kummer isomorphism carries restriction to completed inclusion. -/
 @[simp]
-theorem padicKummerEquiv_symm_res (hp : IsUnit (p : L)) (y : kummerH1Limit p K) :
-    (padicKummerEquiv p L hp).symm
+theorem padicKummerEquiv_symm_kummerH1LimitRes (hp : (p : K) ≠ 0) (y : kummerH1Limit p K) :
+    (padicKummerEquiv p L (by simpa using (isUnit_iff_ne_zero.mpr hp).map (algebraMap K L))).symm
         (kummerH1LimitRes p K L σ y) =
       padicCompletionUnitsMapLinear p ((algebraMap K L) : K →* L)
-        ((padicKummerEquiv p K
-          (isUnit_natCast_of_isUnit_natCast (algebraMap K L) hp)).symm y) := by
+        ((padicKummerEquiv p K (isUnit_iff_ne_zero.mpr hp)).symm y) := by
   rw [LinearEquiv.symm_apply_eq, padicKummerEquiv_apply,
-    padicCompletionUnitsMapLinear_apply, ← kummerH1LimitRes_padicKummerMap p K L σ
-      (isUnit_natCast_of_isUnit_natCast (algebraMap K L) hp),
+    padicCompletionUnitsMapLinear_apply, ← kummerH1LimitRes_padicKummerMap p K L σ hp,
     ← padicKummerEquiv_apply, LinearEquiv.apply_symm_apply]
 
 end PadicRestriction
@@ -194,11 +192,11 @@ variable [Fact p.Prime]
 
 /-- The limit Kummer map intertwines the completed norm and corestriction. -/
 @[simp]
-theorem kummerH1LimitCor_padicKummerMap (hp : IsUnit (p : L))
+theorem kummerH1LimitCor_padicKummerMap (hp : (p : K) ≠ 0)
     (x : Additive ↑(padicCompletionUnits p L)) :
     kummerH1LimitCor p K L σ
-        (padicKummerMap p L hp x) =
-      padicKummerMap p K (isUnit_natCast_of_isUnit_natCast (algebraMap K L) hp)
+        (padicKummerMap p L (by simpa using (isUnit_iff_ne_zero.mpr hp).map (algebraMap K L)) x) =
+      padicKummerMap p K (isUnit_iff_ne_zero.mpr hp)
         (padicCompletionUnitsNorm p K L x) := by
   symm
   ext m
@@ -207,8 +205,7 @@ theorem kummerH1LimitCor_padicKummerMap (hp : IsUnit (p : L))
   have hn : (padicCompletionUnitsNorm p K L x).toMul.val m = Algebra.normUnits K a := by
     rw [padicCompletionUnitsNorm_apply, ← ha, QuotientGroup.mk'_apply,
       padicCompletionPowerClassNorm_mk]
-  rw [padicKummerMap_apply_of_eq
-      (isUnit_natCast_of_isUnit_natCast (algebraMap K L) hp) hn, kummerH1LimitCor_apply,
+  rw [padicKummerMap_apply_of_eq (isUnit_iff_ne_zero.mpr hp) hn, kummerH1LimitCor_apply,
     padicKummerMap_apply_of_eq _ ha.symm, ofAdd_toAdd, kummerCor_kummerMap]
 
 /-- Corestriction on the Kummer cohomology limit is p-adic linear. -/
@@ -230,21 +227,23 @@ theorem kummerH1LimitCorLinear_apply (x : kummerH1Limit p L) :
 
 /-- The inverse limit Kummer isomorphism carries corestriction to the completed norm. -/
 @[simp]
-theorem padicKummerEquiv_symm_cor (hp : IsUnit (p : K)) (y : kummerH1Limit p L) :
-    (padicKummerEquiv p K hp).symm (kummerH1LimitCor p K L σ y) =
+theorem padicKummerEquiv_symm_kummerH1LimitCor (hp : (p : K) ≠ 0) (y : kummerH1Limit p L) :
+    (padicKummerEquiv p K (isUnit_iff_ne_zero.mpr hp)).symm (kummerH1LimitCor p K L σ y) =
       padicCompletionUnitsNorm p K L
-        ((padicKummerEquiv p L (hp.natCast_map (algebraMap K L))).symm y) := by
+        ((padicKummerEquiv p L
+          (by simpa using (isUnit_iff_ne_zero.mpr hp).map (algebraMap K L))).symm y) := by
   rw [LinearEquiv.symm_apply_eq, padicKummerEquiv_apply,
-    ← kummerH1LimitCor_padicKummerMap p K L σ (hp.natCast_map (algebraMap K L)),
+    ← kummerH1LimitCor_padicKummerMap p K L σ hp,
     ← padicKummerEquiv_apply, LinearEquiv.apply_symm_apply]
 
 /-- Corestriction after restriction on the Kummer limit is multiplication by the degree. -/
 @[simp]
-theorem kummerH1LimitCor_res (hp : (p : K) ≠ 0) (y : kummerH1Limit p K) :
+theorem kummerH1LimitCor_kummerH1LimitRes (hp : (p : K) ≠ 0) (y : kummerH1Limit p K) :
     kummerH1LimitCor p K L σ (kummerH1LimitRes p K L σ y) =
       Module.finrank K L • y := by
   obtain ⟨x, rfl⟩ := padicKummerMap_surjective (isUnit_iff_ne_zero.mpr hp) y
-  rw [kummerH1LimitRes_padicKummerMap, kummerH1LimitCor_padicKummerMap,
+  rw [kummerH1LimitRes_padicKummerMap p K L σ hp,
+    kummerH1LimitCor_padicKummerMap p K L σ hp,
     padicCompletionUnitsNorm_map_algebraMap, map_nsmul]
 
 end Finite
