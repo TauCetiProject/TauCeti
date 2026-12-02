@@ -56,8 +56,7 @@ theorem TauCeti.exists_surjective_hom_zmod_of_prime_dvd_card {A : Type*} [CommGr
   have : Fact p.Prime := ⟨hp⟩
   obtain ⟨H, hH_idx, _⟩ := Group.IsNilpotent.exists_normal_index_eq_of_dvd_card (G := A) hp_dvd
   have hcard : Nat.card (A ⧸ H) = p := by rwa [← H.index_eq_card]
-  have : IsCyclic (A ⧸ H) := isCyclic_of_prime_card hcard
-  let e : (A ⧸ H) ≃* Multiplicative (ZMod p) := mulEquivOfCyclicCardEq (by simp [hcard])
+  let e : (A ⧸ H) ≃* Multiplicative (ZMod p) := mulEquivOfPrimeCardEq hcard (by simp)
   exact ⟨e.toMonoidHom.comp (QuotientGroup.mk' H),
     e.surjective.comp (QuotientGroup.mk'_surjective H)⟩
 
