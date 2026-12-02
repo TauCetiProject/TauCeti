@@ -592,7 +592,6 @@ theorem quantumDividedPower_e_succ_mul_f_sub (i : ι) (m : ℕ)
     have hq : qi - qi⁻¹ ≠ 0 := sub_inv_ne_zero_of_quantumFactorial_ne_zero one_ne_zero hm
     simp [quantumDividedPower_one hq, e_mul_f_sub_f_mul_e_self, simpleK_def, simpleKInv_def, qi]
   | succ m ih =>
-    have hq : qi ≠ 0 := ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero _) hm
     have h2 : quantumInteger qi ((m + 1 : ℕ) + 1) ≠ 0 := by
       exact quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hm
     have hE := mul_quantumDividedPower_self (e D q i) hm
@@ -607,8 +606,8 @@ theorem quantumDividedPower_e_succ_mul_f_sub (i : ι) (m : ℕ)
       rw [simpleKInv_def, k_mul_quantumDividedPower_e, map_neg, zpow_neg,
         zpow_pairing_simpleTorus, D.cartan_apply_self, ← zpow_neg]
     have hq1 := sub_inv_ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero _) hm
-    have hc1 := quantumInteger_succ_mul_zpow hq hq1 m
-    have hc2 := quantumInteger_succ_mul_zpow_neg hq hq1 m
+    have hc1 := quantumInteger_succ_mul_zpow hq1 m
+    have hc2 := quantumInteger_succ_mul_zpow_neg hq1 m
     have hcomm : ∀ x y z : QuantizedEnvelopingAlgebra D q,
         (x * y) * z - z * (x * y) = x * (y * z - z * y) + (x * z - z * x) * y := fun x y z => by
       simp only [mul_sub, sub_mul, mul_assoc]; abel
