@@ -159,7 +159,8 @@ private theorem smul_mem_closure_setOf_contMDiff_of_subset_chart [SigmaCompactSp
       (continuous_comp_manifoldWeakWhitney.comp (continuous_id.prodMk continuous_const))
   have hΛ_apply (g : C^N⟮𝓘(ℝ, E), E; 𝓘(ℝ, F), F⟯) : ⇑(Λ g) = fun y ↦ ψ y • g (κ y) := by
     ext y
-    exact clmApplyLinearMap_apply A (g.comp κ) y
+    rw [clmApplyLinearMap_apply, comp_apply]
+    simp only [A, coeFn_mk, _root_.smul_apply, ContinuousLinearMap.id_apply]
   have hΛH₀ : Λ H₀ = ψ • f := by
     ext y
     simp only [hΛ_apply, coe_smul', Pi.smul_apply']
@@ -194,7 +195,7 @@ theorem smul_mem_closure_setOf_contMDiff [SigmaCompactSpace M] (f : C^N⟮I, M; 
     ⟨fun y ↦ ρ j y * ψ y, ((ρ j).contMDiff.mul hψ).of_le (WithTop.coe_le_coe.2 le_top)⟩
   have hφ (j : tsupport ψ) (y : M) : (φ j • f) y = (ρ j y * ψ y) • f y := by
     rw [coe_smul', Pi.smul_apply']
-    rfl
+    simp only [φ, coeFn_mk]
   have hf : ψ • f = ∑ j ∈ hfin.toFinset, φ j • f := by
     ext y
     rw [coe_sum, Finset.sum_apply, coe_smul', Pi.smul_apply']
