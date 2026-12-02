@@ -138,10 +138,12 @@ measurable. -/
 theorem MeasurableSet.setOf_not_isMeagre_inter_prodMk_left {s : Set (X × Y)} (hs : MeasurableSet s)
     {U : Set Y} (hU : MeasurableSet U) : MeasurableSet {x | ¬ IsMeagre (U ∩ (x, ·) ⁻¹' s)} := by
   -- `U ∩ (x, ·) ⁻¹' s` is the section of `s ∩ univ ×ˢ U` at `x`.
-  convert (hs.inter (MeasurableSet.univ.prod hU)).setOf_not_isMeagre_inter_prodMk_left_of_isOpen
-    isOpen_univ using 5 with x
-  ext y
-  simp [and_comm]
+  have hsec (x : X) : U ∩ (x, ·) ⁻¹' s = univ ∩ (x, ·) ⁻¹' (s ∩ univ ×ˢ U) := by
+    ext y
+    simp [and_comm]
+  simpa only [hsec] using
+    (hs.inter (MeasurableSet.univ.prod hU)).setOf_not_isMeagre_inter_prodMk_left_of_isOpen
+      isOpen_univ
 
 /-- For a measurable set `s ⊆ X × Y`, with `Y` second countable and Borel, the set of `x` whose
 section `(x, ·) ⁻¹' s` is meagre is measurable. -/

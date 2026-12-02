@@ -112,8 +112,10 @@ then `g • x ∉ A` for non-meagrely many `g ∈ U` exactly when, for some non-
 `V ⊆ U`, `g • x ∈ A` for only meagrely many `g ∈ V`. -/
 theorem vaughtTransform_compl_left (hA : ∀ x : X, BaireMeasurableSet ((· • x : G → X) ⁻¹' A))
     (hU : IsOpen U) {b : Set (Set G)} (hb : IsTopologicalBasis b) (hbc : b.Countable) :
-    Aᶜ.vaughtTransform U = ⋃ V ∈ {V ∈ b | V ⊆ U ∧ ¬ IsMeagre V}, (A.vaughtTransform V)ᶜ :=
-  TauCeti.setOf_not_isMeagre_inter_compl_eq_biUnion hA hU hb hbc
+    Aᶜ.vaughtTransform U = ⋃ V ∈ {V ∈ b | V ⊆ U ∧ ¬ IsMeagre V}, (A.vaughtTransform V)ᶜ := by
+  -- Unfold the transforms; the section of `Aᶜ` at `x` is the complement of the section of `A`.
+  simp only [vaughtTransform, preimage_compl]
+  exact TauCeti.setOf_not_isMeagre_inter_compl_eq_biUnion hA hU hb hbc
 
 /-- **The Vaught transform of a Borel set over a Borel set is Borel**, for a jointly measurable
 action of a second countable group with its Borel σ-algebra. -/
@@ -129,7 +131,7 @@ end SMul
 
 section Group
 
-variable [Group G] [MulAction G X] [ContinuousMul G] {A : Set X} {U : Set G}
+variable [Group G] [MulAction G X] [SeparatelyContinuousMul G] {A : Set X} {U : Set G}
 
 /-- **Translating the point**: `h • x` lies in the Vaught transform of `A` over `U` exactly when
 `x` lies in the Vaught transform over the right translate `U * {h}`. -/
@@ -164,7 +166,7 @@ theorem vaughtTransform_smul_set_left (g : G) (A : Set X) (U : Set G) :
     simp [mem_smul_set_iff_inv_smul_mem, mul_smul]
   rw [mem_vaughtTransform, mem_vaughtTransform, this, Homeomorph.isMeagre_preimage]
 
-omit [ContinuousMul G] in
+omit [SeparatelyContinuousMul G] in
 /-- In a Baire group the Vaught transform over the whole group fixes every invariant set. -/
 theorem vaughtTransform_univ_eq_self [BaireSpace G] (hA : MulAction.IsInvariantBlock G A) :
     A.vaughtTransform (univ : Set G) = A := by
