@@ -151,13 +151,10 @@ theorem pfaffian_succ_row {n : ℕ} (A : Matrix (Fin (n + 2)) (Fin (n + 2)) R) :
     A.pfaffian = ∑ j : Fin (n + 1), (-1) ^ (j : ℕ) * A 0 j.succ *
       (A.submatrix (fun i ↦ (j.succAbove i).succ) fun i ↦ (j.succAbove i).succ).pfaffian := by
   rw [pfaffian_eq_sum_mul_pfaffian_submatrix A (a := 0) fun x ↦ Fin.zero_le x]
-  let e : Fin (n + 1) ≃ {b : Fin (n + 2) // b ≠ 0} :=
-    Equiv.ofBijective (fun j ↦ ⟨j.succ, j.succ_ne_zero⟩)
-      ⟨fun i j h ↦ Fin.succ_injective _ (congrArg Subtype.val h),
-        fun b ↦ ⟨b.val.pred b.property, Subtype.ext (Fin.succ_pred _ b.property)⟩⟩
+  let e := finSuccAboveEquiv (0 : Fin (n + 2))
   refine (Fintype.sum_equiv e _ _ fun j ↦ ?_).symm
-  have he : ((e j : {b : Fin (n + 2) // b ≠ 0}) : Fin (n + 2)) = j.succ :=
-    congrArg Subtype.val (Equiv.ofBijective_apply _ _ j)
+  have he : ((e j : {b : Fin (n + 2) // b ≠ 0}) : Fin (n + 2)) = j.succ := by
+    simp [e, finSuccAboveEquiv_apply]
   -- The remaining indices are `Fin n`, listed in increasing order by `i ↦ (j.succAbove i).succ`.
   let f : Fin n ≃o {x : Fin (n + 2) // x ≠ 0 ∧ x ≠ e j} :=
     StrictMono.orderIsoOfSurjective
