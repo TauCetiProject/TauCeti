@@ -369,15 +369,11 @@ theorem frameMinor_inv_mul_mul {l : ℕ} {s s' : unitaryGroupOf (splitGram ϱ T)
   -- Gram matrix `Pᴴ J (M P)`, to which `Matrix.det_submatrix_castLE_frame_mul_mul` applies.
   set P : Matrix (BesselIndex ϱ κ) (Fin j) R :=
     (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id f
-  have hP (N : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) : N * P = N.submatrix id f := by
-    ext k b
-    simp only [P, Matrix.mul_apply, submatrix_apply, id, Matrix.one_apply, mul_ite, mul_one,
-      mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  have hP (N : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) : N * P = N.submatrix id f :=
+    mul_submatrix_one (Equiv.refl _) f N
   have hP' (N : Matrix (BesselIndex ϱ κ) (Fin j) R) : Pᴴ * N = N.submatrix f id := by
-    ext a k
-    simp only [P, conjTranspose_submatrix, conjTranspose_one, Matrix.mul_apply, submatrix_apply,
-      id, Matrix.one_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
-      ite_true]
+    rw [conjTranspose_submatrix, conjTranspose_one]
+    exact one_submatrix_mul f (Equiv.refl _) N
   have h_minor (M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) : frameMinor T M j =
       ((Pᴴ * splitGram ϱ T * (M * P)).submatrix (Fin.castLE le_rfl) (Fin.castLE le_rfl)).det := by
     have h_gram : Pᴴ * splitGram ϱ T * (M * P) = (splitGram ϱ T * M).submatrix f f :=

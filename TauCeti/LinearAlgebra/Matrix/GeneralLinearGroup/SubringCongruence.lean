@@ -13,9 +13,10 @@ public import TauCeti.Data.Matrix.Basic
 # Congruence subgroups of `GL_n` attached to a subring and a unit
 
 Let `R` be a commutative ring, `𝒪 ⊆ R` a subring and `g` a unit of `R`. The invertible matrices
-`γ ∈ GL_n(R)` that are integral over `𝒪`, in the sense that `γ` and `γ⁻¹` lie in the matrix
-subring `𝒪.matrix` (so `γ` lies in the units `(𝒪.matrix).toSubmonoid.units` of that subring), and
-that are congruent to `1` modulo `g`, in the sense that `g⁻¹ (γ - 1)` lies in `𝒪.matrix`, form a
+`γ ∈ GL_n(R)` that are invertible over `𝒪`, in the sense that every entry of `γ` and of `γ⁻¹` lies
+in `𝒪` (so `γ` lies in the units `(𝒪.matrix).toSubmonoid.units` of the matrix subring
+`𝒪.matrix`), and that are congruent to `1` modulo `g`, in the sense that every entry of
+`g⁻¹ (γ - 1)` lies in `𝒪`, form a
 subgroup `TauCeti.subringCongruenceSubgroup n 𝒪 g` of `GL_n(R)`. The unit `g` need not lie in `𝒪`.
 For the finite adeles `R` of a number field, the integral finite adeles `𝒪` and a finite idele `g`
 that is integral (lies in `𝒪`), these are the principal congruence subgroups of `GL_n` of level
