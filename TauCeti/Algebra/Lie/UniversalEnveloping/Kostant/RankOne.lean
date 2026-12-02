@@ -230,7 +230,8 @@ theorem rankOneKostantRationalBasis_apply (b : Basis (Fin (r + 2)) ℚ L)
   simp [rankOneExponents, hmid, ← mul_assoc]
 
 /-- The full-toral rank-one Kostant form is the integral span of its rational PBW basis. -/
-theorem rankOneKostantForm_closure (b : Basis (Fin (r + 2)) ℚ L)
+theorem toAddSubgroup_kostantForm_eq_closure_range_rankOneKostantRationalBasis
+    (b : Basis (Fin (r + 2)) ℚ L)
     (h₀ : L) (w : Fin r → ℤ)
     (hcomm : ∀ i j : Fin r, ⁅b i.castSucc.succ, b j.castSucc.succ⁆ = 0)
     (hh₀ : h₀ ∈ Submodule.span ℤ (Set.range fun j : Fin r => b j.castSucc.succ))
@@ -262,7 +263,8 @@ noncomputable def rankOneKostantFormBasis (b : Basis (Fin (r + 2)) ℚ L)
     Basis ((ℕ × (Fin r → ℕ)) × ℕ) ℤ
       (kostantForm ![b (Fin.last (r + 1)), b 0] (fun j : Fin r => b j.castSucc.succ)) :=
   b.rankOneKostantRationalBasis.addSubgroupOfClosure _
-    (rankOneKostantForm_closure b h₀ w hcomm hh₀ hef hhe hhf hwe hwf)
+    (toAddSubgroup_kostantForm_eq_closure_range_rankOneKostantRationalBasis b h₀ w hcomm hh₀
+      hef hhe hhf hwe hwf)
 
 /-- The integral basis has precisely the expected ordered monomial values. -/
 @[simp]

@@ -141,7 +141,8 @@ theorem coe_rankOneKostantBasis (bY : Basis (Fin r) ℤ Y) (s : Fin 2 ≃ ι)
 
 /-- Membership in the full-toral rank-one Kostant form is equivalent to a unique finite
 integer expansion in the ordered monomials. -/
-theorem mem_rankOneKostantForm_iff_existsUnique (bY : Basis (Fin r) ℤ Y) (s : Fin 2 ≃ ι)
+theorem mem_kostantForm_iff_existsUnique_rankOneKostantMonomial
+    (bY : Basis (Fin r) ℤ Y) (s : Fin 2 ≃ ι)
     (hs : s 0 = P.reflectionPerm (s 1) (s 1))
     (x : _root_.UniversalEnvelopingAlgebra ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c)) :
     x ∈ kostantForm (fun i => (1 : ℚ) ⊗ₜ[ℤ] root c i)
@@ -150,7 +151,8 @@ theorem mem_rankOneKostantForm_iff_existsUnique (bY : Basis (Fin r) ℤ Y) (s : 
         a.sum (fun p z => z • rankOneKostantMonomial
           (fun j => (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j))
           (1 ⊗ₜ[ℤ] root c (s 1)) (1 ⊗ₜ[ℤ] root c (s 0)) p.1.1 p.1.2 p.2) = x := by
-  have h := (rankOneLieBasis c bY s).rankOneKostantForm_closure
+  have h :=
+    (rankOneLieBasis c bY s).toAddSubgroup_kostantForm_eq_closure_range_rankOneKostantRationalBasis
     ((1 : ℚ) ⊗ₜ[ℤ] cartan c (P.coroot (s 1)))
     (fun j => P.toLinearMap (P.root (s 1)) (bY j))
     (by simpa only [rankOneLieBasis_middle] using

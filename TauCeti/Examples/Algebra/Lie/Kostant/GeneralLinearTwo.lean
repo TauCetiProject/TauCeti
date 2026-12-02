@@ -49,7 +49,7 @@ private noncomputable def glTwoCocharacters :
   (Pi.basisFun ℤ (ULift (Fin 2))).reindex Equiv.ulift
 
 /-- The GL₂ integral basis has two toral exponents and two root exponents. -/
-theorem nonempty_glTwoKostantBasis
+theorem nonempty_basis_kostantForm_glTwo
     (c : (GeneralLinear.diagonalRootDatum 2).ChevalleyConstants) :
     Nonempty (Basis ((ℕ × (Fin 2 → ℕ)) × ℕ) ℤ
       (kostantForm (fun i => (1 : ℚ) ⊗ₜ[ℤ] root c i)
