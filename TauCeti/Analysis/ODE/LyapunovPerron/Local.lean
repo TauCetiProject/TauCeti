@@ -81,7 +81,8 @@ the derivative of `N` does, and it is `C^n` near the equilibrium when `N` is uni
   over the closed ball of radius `ρ` in the range of `P`, for every `ρ` small enough.
 * `ContinuousLinearMap.exists_setOf_exists_isIntegralCurveOn_mapsTo_closedBall_eq_image`: such a
   `ρ` exists as soon as the ball of confinement has positive radius, by the radius choice of
-  `TauCeti.exists_pos_lyapunovPerronBound_mul_le`.
+  `TauCeti.exists_pos_lyapunovPerronBound_mul_le`; the bound itself is nonnegative
+  (`TauCeti.lyapunovPerronBound_nonneg`).
 * `ContinuousLinearMap.localUnstableGraphMap`, with
   `ContinuousLinearMap.lipschitzWith_localUnstableGraphMap` and
   `ContinuousLinearMap.norm_localUnstableGraphMap_le`,
@@ -128,6 +129,15 @@ theorem exists_pos_lyapunovPerronBound_mul_le (K α ε : ℝ≥0) {r : ℝ} (hr0
   let ⟨ρ, hρ0, hρ⟩ := exists_pos_mul_lt hr0 ((K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α))
   ⟨ρ, hρ0, hρ.le⟩
 
+/-- Under the smallness hypothesis `2 K (2 ε) < α`, the constant `K / (1 - 2 K (2 ε) / α)`
+bounding a Lyapunov--Perron solution in terms of its input parameter is nonnegative. -/
+theorem lyapunovPerronBound_nonneg {K α ε : ℝ≥0} (hsmall : 2 * K * (ε * 2) < α) :
+    0 ≤ (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) := by
+  have hαR : (0 : ℝ) < α := NNReal.coe_pos.2 (lt_of_le_of_lt zero_le hsmall)
+  have hsmallR : 2 * (K : ℝ) * ((ε : ℝ) * 2) < α := by exact_mod_cast hsmall
+  have := (div_lt_one hαR).2 hsmallR
+  exact div_nonneg K.coe_nonneg (by linarith)
+
 end TauCeti
 
 namespace ContinuousLinearMap
@@ -139,15 +149,6 @@ variable {K α ε : ℝ≥0} {N : X → X} {r : ℝ}
 the decay rate `α` to be positive. -/
 private theorem pos_of_two_mul_mul_lt (hsmall : 2 * K * (ε * 2) < α) : 0 < α :=
   lt_of_le_of_lt zero_le hsmall
-
-/-- The constant `K / (1 - 2 K (2 ε) / α)` bounding a Lyapunov--Perron solution in terms of its
-input parameter is nonnegative. -/
-private theorem lyapunovPerronBound_nonneg (hsmall : 2 * K * (ε * 2) < α) :
-    0 ≤ (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) := by
-  have hαR : (0 : ℝ) < α := pos_of_two_mul_mul_lt hsmall
-  have hsmallR : 2 * (K : ℝ) * ((ε : ℝ) * 2) < α := by exact_mod_cast hsmall
-  have := (div_lt_one hαR).2 hsmallR
-  exact div_nonneg K.coe_nonneg (by linarith)
 
 variable (A P : X →L[ℝ] X) (N : X → X) (r : ℝ)
   (hs : ∀ t : ℝ, 0 ≤ t → ∀ v : X, ‖exp (t • A) (P v)‖ ≤ K * Real.exp (-α * t) * ‖v‖)
@@ -248,7 +249,8 @@ theorem ball_lyapunovPerronSolution_comp_radialRetraction_subset (hα : 0 < α)
   rw [dist_zero_right]
   have hb := norm_lyapunovPerronSolution_le_mul_norm hs hu hα
     (hN.comp_radialRetraction hr) hsmall (by simp [hN0]) ξ t
-  have hbound := hb.trans (mul_le_mul_of_nonneg_left hξ (lyapunovPerronBound_nonneg hsmall))
+  have hbound :=
+    hb.trans (mul_le_mul_of_nonneg_left hξ (TauCeti.lyapunovPerronBound_nonneg hsmall))
   simp only [NNReal.coe_mul, NNReal.coe_ofNat] at hbound
   linarith only [hbound]
 
@@ -410,7 +412,7 @@ theorem setOf_exists_isIntegralCurveOn_mapsTo_closedBall_eq_image {ρ : ℝ}
       rw [mem_closedBall_zero_iff]
       calc ‖γ t.toNNReal‖ ≤ (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ‖P w‖ := hbound _ _
         _ ≤ (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ρ :=
-            mul_le_mul_of_nonneg_left hv (lyapunovPerronBound_nonneg hsmall)
+            mul_le_mul_of_nonneg_left hv (TauCeti.lyapunovPerronBound_nonneg hsmall)
         _ ≤ r := hρ
     refine ⟨⟨fun t : ℝ ↦ γ t.toNNReal, ?_, by simpa using hγ0, hmaps⟩, ?_⟩
     · exact (isIntegralCurveOn_comp_radialRetraction_iff hmaps).2 fun t ht ↦

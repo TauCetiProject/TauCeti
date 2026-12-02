@@ -297,10 +297,10 @@ theorem HasStrictFDerivAt.exists_mem_nhds_eventually_lipschitzOnWith_prodMk_of_n
     rw [this]
     abel
   have hH := hHs.dist_le_mul (c, z) (hut ⟨hc, hz⟩) (c, z') (hut ⟨hc, hz'⟩)
-  rw [Prod.dist_eq, dist_self, max_eq_right dist_nonneg, NNReal.coe_sub hK.le, coe_nnNorm] at hH
-  rw [dist_eq_norm, hsplit, dist_eq_norm z z']
-  calc _ ≤ (K - ‖L‖) * ‖z - z'‖ + ‖L‖ * ‖z - z'‖ :=
-        norm_add_le_of_le (by rwa [← dist_eq_norm, ← dist_eq_norm]) (L.le_opNorm _)
+  simp only [dist_eq_norm, Prod.mk_sub_mk, sub_self, Prod.norm_mk, norm_zero, norm_nonneg,
+    sup_of_le_right, NNReal.coe_sub hK.le, coe_nnNorm] at hH
+  simp only [dist_eq_norm, hsplit]
+  calc _ ≤ (K - ‖L‖) * ‖z - z'‖ + ‖L‖ * ‖z - z'‖ := norm_add_le_of_le hH (L.le_opNorm _)
     _ = K * ‖z - z'‖ := by ring
 
 end PartialLipschitz
