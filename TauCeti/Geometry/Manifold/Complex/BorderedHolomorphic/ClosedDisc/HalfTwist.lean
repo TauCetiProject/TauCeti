@@ -10,7 +10,7 @@ public import TauCeti.Topology.Algebra.Module.Equiv.SMul
 public import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.ClosedDisc
 public import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.DoubledBundle.MaslovIndex
 public import TauCeti.Topology.VectorBundle.FiniteRank.LocalFrames
-import TauCeti.Analysis.Complex.UnitDisc.RotatingLine.Boundary
+import TauCeti.Analysis.Complex.FixedLine
 
 /-!
 # The half-twisted bundle pairs over the closed disc

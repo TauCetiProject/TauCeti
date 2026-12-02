@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Polynomial.ConjReciprocal
 public import TauCeti.Algebra.Polynomial.Eval.OnSet
 public import TauCeti.Analysis.Complex.PowerSeries.FourierCoeff
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Holomorphic functions on the disc with boundary values on a rotating line
@@ -23,7 +22,8 @@ Fix an integer `k`. This file solves the Riemann–Hilbert problem on the closed
 
 The boundary condition says that `u(w)` lies on the real line `w^{k/2} ℝ`, which is well defined
 since `-ℝ = ℝ`. It is stated without square roots as `u w = w ^ k * conj (u w)` for `‖w‖ = 1`;
-the two forms agree by `TauCeti.eq_zpow_mul_conj_iff_exists_cpow_mul_ofReal`.
+the two forms agree by `TauCeti.eq_zpow_mul_conj_iff_exists_cpow_mul_ofReal`
+(in `TauCeti.Analysis.Complex.FixedLine`).
 The loop of real lines `θ ↦ e^{ikθ/2} ℝ` in `ℂ` has Maslov index `k`, and this problem is the
 one-dimensional model to which McDuff and Salamon reduce the Riemann–Roch theorem for
 Cauchy–Riemann operators on the disc with totally real boundary conditions: there, the index of
@@ -75,10 +75,6 @@ coefficients with Fourier coefficients of boundary values in
 
 ## Main results
 
-* `TauCeti.eq_mul_mul_conj_iff_exists_mul_ofReal`,
-  `TauCeti.eq_zpow_mul_conj_iff_exists_cpow_mul_ofReal`: for `‖r‖ = 1` the solutions of
-  `v = r * r * conj v` are the real multiples of `r`; on the circle, the boundary condition says
-  that `u w` lies on the real line through `w ^ (k / 2)`.
 * `DiffContOnCl.exists_mem_conjReciprocalPolynomials_eqOn`: a function `u : ℂ → ℂ` solving the
   problem agrees on the closed disc with a conjugate-reciprocal polynomial of degree at most `k`.
 * `TauCeti.mem_unitDiscCauchyRiemannKernel_iff_exists_eval`: the solutions on the closed disc are
@@ -117,38 +113,6 @@ namespace TauCeti
 
 open Complex Metric Module Polynomial Set
 open scoped ComplexConjugate Nat Real
-
-/-- For `‖r‖ = 1`, the fixed vectors of conjugation followed by multiplication by `r * r` form
-the real line through `r`. -/
-theorem eq_mul_mul_conj_iff_exists_mul_ofReal {r v : ℂ} (hr : ‖r‖ = 1) :
-    v = r * r * conj v ↔ ∃ a : ℝ, v = r * (a : ℂ) := by
-  have hr₀ : r ≠ 0 := norm_ne_zero_iff.1 (hr.trans_ne one_ne_zero)
-  have hconj : conj r = r⁻¹ := (inv_eq_conj hr).symm
-  constructor
-  · intro h
-    have hc : conj (r⁻¹ * v) = r⁻¹ * v := by
-      rw [map_mul, map_inv₀, hconj, inv_inv]
-      field_simp
-      linear_combination -h
-    obtain ⟨a, ha⟩ := conj_eq_iff_real.1 hc
-    exact ⟨a, by rw [← ha]; field_simp⟩
-  · rintro ⟨a, rfl⟩
-    rw [map_mul, hconj, conj_ofReal]
-    field_simp
-
-/-- On the unit circle, the fixed vectors of conjugation followed by multiplication by
-`w ^ k` form the real line through the complex power `w ^ (k / 2)`. -/
-theorem eq_zpow_mul_conj_iff_exists_cpow_mul_ofReal {w v : ℂ}
-    (hw : ‖w‖ = 1) (k : ℤ) :
-    v = w ^ k * conj v ↔ ∃ a : ℝ, v = w ^ ((k : ℂ) / 2) * (a : ℂ) := by
-  have hw₀ : w ≠ 0 := norm_ne_zero_iff.1 (hw.trans_ne one_ne_zero)
-  have hr : ‖w ^ ((k : ℂ) / 2)‖ = 1 := by
-    rw [norm_cpow_of_ne_zero hw₀, hw]
-    simp
-  have hr₂ : w ^ ((k : ℂ) / 2) * w ^ ((k : ℂ) / 2) = w ^ k := by
-    rw [← pow_two, ← cpow_ofNat_mul,
-      show (2 : ℂ) * ((k : ℂ) / 2) = (k : ℂ) by ring, cpow_intCast]
-  rw [← eq_mul_mul_conj_iff_exists_mul_ofReal hr, hr₂]
 
 /-! ### Boundary values of conjugate-reciprocal polynomials -/
 

@@ -15,9 +15,10 @@ import TauCeti.Geometry.Manifold.Complex.Analytic
 
 The bordered disc with Cayley charts has its ordinary holomorphic structure on the interior.
 For the scalar boundary line of half-twist `k`, holomorphic functions smooth up to the boundary
-are exactly the conjugate-reciprocal polynomials given by the Fourier classification. The
-equivalence is evaluation in the original complex coordinate, and the real dimension is
-`(k + 1).toNat`.
+are exactly the conjugate-reciprocal polynomials given by the Fourier classification
+(`TauCeti.mem_smoothUnitClosedDiscCauchyRiemannKernel_iff_exists_eval`). The equivalence
+`TauCeti.conjReciprocalPolynomialsEquivSmoothUnitClosedDiscCauchyRiemannKernel` is evaluation in
+the original complex coordinate, and the real dimension is `(k + 1).toNat`.
 -/
 
 public noncomputable section
@@ -122,7 +123,9 @@ private theorem mem_unitDiscCauchyRiemannKernel_of_smooth {k : ℤ} {g : 𝕔�
     rw [hq] at h
     exact (hu z).trans (h.trans (congrArg (fun v ↦ w ^ k * conj v) (hu z).symm))
 
-private theorem polynomial_mem_smoothUnitClosedDiscCauchyRiemannKernel {k : ℤ} {p : Polynomial ℂ}
+/-- Evaluation of a conjugate-reciprocal polynomial of degree at most `k` is a smooth solution
+on the bordered disc. -/
+theorem polynomial_mem_smoothUnitClosedDiscCauchyRiemannKernel {k : ℤ} {p : Polynomial ℂ}
     (hp : p ∈ conjReciprocalPolynomials k) :
     (fun z : 𝕔𝔻 ↦ p.eval (z : ℂ)) ∈ smoothUnitClosedDiscCauchyRiemannKernel k := by
   refine mem_smoothUnitClosedDiscCauchyRiemannKernel_iff.2
@@ -186,6 +189,26 @@ theorem conjReciprocalPolynomialsEquivSmoothUnitClosedDiscCauchyRiemannKernel_ap
     LinearEquiv.trans_apply,
     smoothUnitClosedDiscCauchyRiemannKernelEquivUnitDiscCauchyRiemannKernel_symm_apply,
     conjReciprocalPolynomialsEquivUnitDiscCauchyRiemannKernel_apply, coe_homeomorphClosedBall]
+
+@[simp]
+theorem eval_conjReciprocalPolynomialsEquivSmoothUnitClosedDiscCauchyRiemannKernel_symm_apply
+    {k : ℤ} (g : smoothUnitClosedDiscCauchyRiemannKernel k) (z : 𝕔𝔻) :
+    (((conjReciprocalPolynomialsEquivSmoothUnitClosedDiscCauchyRiemannKernel k).symm g :
+      conjReciprocalPolynomials k) : Polynomial ℂ).eval (z : ℂ) = (g : 𝕔𝔻 → ℂ) z := by
+  rw [← conjReciprocalPolynomialsEquivSmoothUnitClosedDiscCauchyRiemannKernel_apply,
+    LinearEquiv.apply_symm_apply]
+
+/-- The smooth solutions on the bordered disc are exactly the evaluations of
+conjugate-reciprocal polynomials of degree at most `k`. -/
+theorem mem_smoothUnitClosedDiscCauchyRiemannKernel_iff_exists_eval {k : ℤ} {g : 𝕔𝔻 → ℂ} :
+    g ∈ smoothUnitClosedDiscCauchyRiemannKernel k ↔
+      ∃ p ∈ conjReciprocalPolynomials k, (fun z : 𝕔𝔻 ↦ p.eval (z : ℂ)) = g := by
+  refine ⟨fun hg ↦ ?_, ?_⟩
+  · let p := (conjReciprocalPolynomialsEquivSmoothUnitClosedDiscCauchyRiemannKernel k).symm ⟨g, hg⟩
+    exact ⟨p, p.property, funext fun z ↦
+      eval_conjReciprocalPolynomialsEquivSmoothUnitClosedDiscCauchyRiemannKernel_symm_apply _ z⟩
+  · rintro ⟨p, hp, rfl⟩
+    exact polynomial_mem_smoothUnitClosedDiscCauchyRiemannKernel hp
 
 instance finiteDimensional_smoothUnitClosedDiscCauchyRiemannKernel (k : ℤ) :
     FiniteDimensional ℝ (smoothUnitClosedDiscCauchyRiemannKernel k) :=
