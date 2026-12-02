@@ -23,8 +23,10 @@ of `ℂ`, so no second metric or auxiliary identification is introduced.
 
 Open the scope `TauCeti.RoundCircle` to use this metric with its sphere chart and continuity
 instances.
-`Circle.roundMetricCircle_inner` computes the metric in ambient coordinates, and
-`TauCeti.norm_curveVelocity_circleExp` gives unit speed by specializing
+`Circle.roundMetricCircle_inner` computes the metric in ambient coordinates;
+`TauCeti.roundMetricCircleSmooth` is the same metric as a smooth Riemannian metric, for
+constructions such as descent to quotients. `TauCeti.norm_curveVelocity_circleExp` gives unit
+speed by specializing
 `TauCeti.norm_curveVelocity_sphereGreatCircle`. The radius-scaled round metric gives the
 angular velocity squared norm `r²`.
 -/
@@ -32,7 +34,7 @@ angular velocity squared norm `r²`.
 public section
 
 open Bundle
-open scoped InnerProductSpace Manifold
+open scoped ContDiff InnerProductSpace Manifold
 
 namespace TauCeti
 
@@ -115,3 +117,23 @@ theorem roundMetricCircle_inner (x : Circle) (v w : TangentSpace (𝓡 1) x) :
   exact TauCeti.inner_tangentSpace_sphere (E := ℂ) (n := 1) x v w
 
 end Circle
+
+namespace TauCeti
+
+/-- The round metric of the unit circle, as a smooth Riemannian metric
+(`TauCeti.roundMetricCircleSmooth_inner`). -/
+noncomputable def roundMetricCircleSmooth :
+    ContMDiffRiemannianMetric (𝓡 1) ∞ (EuclideanSpace ℝ (Fin 1))
+      (fun x : Circle ↦ TangentSpace (𝓡 1) x) :=
+  (sphereRoundMetric (E := ℂ) (n := 1)).ofLE le_top
+
+/-- The smooth round metric has the inner products of `TauCeti.roundMetricCircle`. -/
+@[simp]
+theorem roundMetricCircleSmooth_inner (x : Circle) (v w : TangentSpace (𝓡 1) x) :
+    roundMetricCircleSmooth.inner x v w = ⟪v, w⟫_ℝ := by
+  rw [Circle.roundMetricCircle_inner, ← mvfderiv_apply_eq_mfderiv_apply,
+    ← mvfderiv_apply_eq_mfderiv_apply, roundMetricCircleSmooth,
+    ContMDiffRiemannianMetric.ofLE_inner]
+  exact sphereRoundMetric_inner (E := ℂ) (n := 1) x v w
+
+end TauCeti

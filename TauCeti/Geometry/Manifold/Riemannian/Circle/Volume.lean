@@ -16,7 +16,8 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.OneDimensional
 
 `TauCeti.riemannianVolume_circle_eq_circleArcLength` rewrites round-circle volume integrals
 as arclength integrals, so the existing arclength API applies directly.
-`TauCeti.riemannianVolume_circle_univ` gives the total mass `2 * π`.
+`TauCeti.riemannianVolume_circle_univ` gives the total mass `2 * π`, and
+`TauCeti.norm_const_one_circle_sq` the squared `L²` norm `2 * π` of the constant function `1`.
 
 The comparison uses `Diffeomorph.map_withDensity_enorm_curveVelocity_addCircle` for Riemannian
 volume and `TauCeti.measurePreserving_circleExp_restrict_Ioc` for arclength. The latter uses
@@ -53,5 +54,19 @@ theorem riemannianVolume_circle_eq_circleArcLength :
 theorem riemannianVolume_circle_univ :
     riemannianVolume (𝓡 1) Circle univ = ENNReal.ofReal (2 * π) := by
   rw [riemannianVolume_circle_eq_circleArcLength, circleArcLength_univ]
+
+/-- The real volume of the round unit circle is `2 * π`. -/
+theorem measureReal_circle_univ : (riemannianVolume (𝓡 1) Circle).real univ = 2 * π := by
+  rw [measureReal_def, riemannianVolume_circle_univ, ENNReal.toReal_ofReal two_pi_pos.le]
+
+/-- The Riemannian volume measure of the round unit circle is nonzero. -/
+instance : NeZero (riemannianVolume (𝓡 1) Circle) :=
+  ⟨Measure.measure_univ_ne_zero.1 (by simp [pi_pos])⟩
+
+/-- The constant function `1` on the round unit circle has squared `L²` norm `2π`. -/
+theorem norm_const_one_circle_sq :
+    ‖Lp.const 2 (riemannianVolume (𝓡 1) Circle) (1 : ℂ)‖ ^ 2 = 2 * π := by
+  rw [Lp.norm_const _ _ _ two_ne_zero, measureReal_circle_univ]
+  norm_num [← Real.sqrt_eq_rpow, mul_pow, pi_pos.le]
 
 end TauCeti
