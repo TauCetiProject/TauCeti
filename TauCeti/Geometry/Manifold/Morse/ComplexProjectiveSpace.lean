@@ -32,7 +32,9 @@ pairwise distinct weights `w` it is a Morse function
 point is that of the moment function of the projectivization at the corresponding line
 (`TauCeti.ComplexProjectiveSpace.manifoldMorseIndex_momentFunction`), twice the number of weights
 below `w k` at `[eₖ]`
-(`TauCeti.ComplexProjectiveSpace.manifoldMorseIndex_momentFunction_mk_single`). These indices are
+(`TauCeti.ComplexProjectiveSpace.manifoldMorseIndex_momentFunction_mk_single`), so it has one
+critical point of each even index `0, 2, …, 2n` and none of odd index
+(`TauCeti.ComplexProjectiveSpace.criticalCount_momentFunction_eq_ite`). These indices are
 all even, so the function is a perfect Morse function for every division ring of coefficients
 (`TauCeti.ComplexProjectiveSpace.isPerfectMorse_momentFunction`), and the Betti numbers of `CPⁿ`
 with coefficients in any division ring add up to its number `n + 1` of critical points
@@ -49,6 +51,8 @@ with coefficients in any division ring add up to its number `n + 1` of critical 
   function.
 * `TauCeti.ComplexProjectiveSpace.criticalPoints_momentFunction`: its critical points are the
   classes `[eₖ]`.
+* `TauCeti.ComplexProjectiveSpace.criticalCount_momentFunction_eq_ite`: it has one critical point
+  of each even index up to `2n`, and none of any other index.
 * `TauCeti.ComplexProjectiveSpace.isPerfectMorse_momentFunction`: it is a perfect Morse function.
 * `TauCeti.ComplexProjectiveSpace.sum_bettiNumber`: the Betti numbers of `CPⁿ` add up to `n + 1`.
 
@@ -138,6 +142,42 @@ theorem manifoldMorseIndex_momentFunction {x : ComplexProjectiveSpace n}
   rw [criticalPoints_momentFunction_eq_preimage] at hx
   exact (isLocalDiffeomorph_homeomorphProjectivization n ∞ x).manifoldMorseIndex_comp (by simp)
     (contMDiff_projectiveMomentFunction w).contMDiffAt hx
+
+/-- **The critical counts of the moment function on `CPⁿ`** are those of the moment function of the
+projectivization: the homeomorphism between the two models matches their critical points and
+preserves the Morse index. -/
+theorem criticalCount_momentFunction (w : Fin (n + 1) → ℝ) (j : ℕ) :
+    criticalCount 𝓘(ℝ, Fin n → ℂ) (momentFunction w) j =
+      criticalCount 𝓘(ℝ, Fin n → ℂ) (projectiveMomentFunction ℂ w) j := by
+  have hset : {x ∈ criticalPoints 𝓘(ℝ, Fin n → ℂ) (momentFunction w) |
+      manifoldMorseIndex 𝓘(ℝ, Fin n → ℂ) (momentFunction w) x = j} =
+      homeomorphProjectivization n ⁻¹' {y ∈ criticalPoints 𝓘(ℝ, Fin n → ℂ)
+        (projectiveMomentFunction ℂ w) |
+          manifoldMorseIndex 𝓘(ℝ, Fin n → ℂ) (projectiveMomentFunction ℂ w) y = j} := by
+    ext x
+    refine ⟨fun ⟨hx, hj⟩ ↦ ⟨?_, ?_⟩, fun ⟨hx, hj⟩ ↦ ⟨?_, ?_⟩⟩
+    · rwa [criticalPoints_momentFunction_eq_preimage] at hx
+    · rwa [← manifoldMorseIndex_momentFunction hx]
+    · rwa [criticalPoints_momentFunction_eq_preimage]
+    · rwa [manifoldMorseIndex_momentFunction (by rwa [criticalPoints_momentFunction_eq_preimage])]
+  rw [criticalCount_def, criticalCount_def, hset,
+    encard_preimage_of_bijective (homeomorphProjectivization n).bijective]
+
+/-- **The critical counts of the moment function on `CPⁿ`.** For pairwise distinct weights, the
+moment function on `CPⁿ` has one critical point of each even index `0, 2, …, 2n` and none of any
+other index. -/
+theorem criticalCount_momentFunction_eq_ite (hw : Injective w) (j : ℕ) :
+    criticalCount 𝓘(ℝ, Fin n → ℂ) (momentFunction w) j = if Even j ∧ j ≤ 2 * n then 1 else 0 := by
+  rw [criticalCount_momentFunction]
+  obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' j
+  · have h := criticalCount_projectiveMomentFunction_mul (𝕜 := ℂ) hw m
+    rw [Complex.finrank_real_complex] at h
+    rw [h]
+    simp
+  · rw [criticalCount_projectiveMomentFunction_eq_zero hw fun i _ ↦ by
+      rw [Complex.finrank_real_complex]
+      omega]
+    simp
 
 /-- **The Morse index of the moment function on `CPⁿ` at `[eₖ]`** is twice the number of weights
 below `w k`. -/
