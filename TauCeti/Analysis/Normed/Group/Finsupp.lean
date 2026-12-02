@@ -58,6 +58,17 @@ theorem sum_norm_add_le (f g : α →₀ E) :
     sum_norm_eq_sum_of_support_subset g Finset.subset_union_right, ← Finset.sum_add_distrib]
   exact Finset.sum_le_sum fun a _ ↦ norm_add_le (f a) (g a)
 
+/-- The `ℓ¹`-sum of norms of a finite sum is bounded by the sum of the individual
+`ℓ¹`-sums. -/
+theorem _root_.Finset.finsupp_sum_norm_sum_le (s : Finset β) (f : β → α →₀ E) :
+    ((∑ i ∈ s, f i).sum fun _ a ↦ ‖a‖) ≤ ∑ i ∈ s, (f i).sum fun _ a ↦ ‖a‖ := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    simp only [Finset.sum_insert hi]
+    exact (sum_norm_add_le _ _).trans (add_le_add_right ih _)
+
 /-- The `ℓ¹`-sum of norms is invariant under negation. -/
 @[simp]
 theorem sum_norm_neg (f : α →₀ E) : ((-f).sum fun _ a ↦ ‖a‖) = f.sum fun _ a ↦ ‖a‖ := by
