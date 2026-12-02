@@ -93,15 +93,26 @@ private theorem intervalModuleObjEquiv_apply (ht : t ∈ I) (x : (intervalModule
   -- built in `intervalModuleObjEquiv`
   rfl
 
+/-- Out of a point of the interval, a structure map of an interval module evaluates a function
+on `{_u : Unit // s ∈ I}` at its unique point. -/
+private theorem intervalModule_map_hom_apply_of_mem (f : s ⟶ t) (hs : s ∈ I)
+    (x : (intervalModule R I hI).obj s) (u : {_u : Unit // t ∈ I}) :
+    (((intervalModule R I hI).map f).hom x : {_u : Unit // t ∈ I} → R) u =
+      (x : {_u : Unit // s ∈ I} → R) ⟨(), hs⟩ := by
+  simp only [intervalModule, hs, dite_true, ModuleCat.hom_ofHom]
+  -- the map is `LinearMap.pi` of a projection, on `ModuleCat.of R ({_u : Unit // s ∈ I} → R)`;
+  -- `simp` cannot use `LinearMap.pi_apply` here because the map is typed over the carrier of
+  -- `ModuleCat.of`, which is the function type only after unfolding, so it is applied directly
+  exact LinearMap.pi_apply _ _ _
+
 /-- Inside the interval, the structure maps of an interval module are the identity of `R`. -/
 @[simp]
 theorem intervalModuleObjEquiv_map_hom_apply (f : s ⟶ t) (hs : s ∈ I) (ht : t ∈ I)
     (x : (intervalModule R I hI).obj s) :
     intervalModuleObjEquiv ht (((intervalModule R I hI).map f).hom x) =
       intervalModuleObjEquiv hs x := by
-  rw [intervalModuleObjEquiv_apply, intervalModuleObjEquiv_apply]
-  simp only [intervalModule, hs, dite_true, ModuleCat.hom_ofHom]
-  exact LinearMap.pi_apply _ _ _
+  rw [intervalModuleObjEquiv_apply, intervalModuleObjEquiv_apply,
+    intervalModule_map_hom_apply_of_mem f hs]
 
 /-- Outside the interval, the space of an interval module is zero. -/
 theorem subsingleton_intervalModule_obj (ht : t ∉ I) :

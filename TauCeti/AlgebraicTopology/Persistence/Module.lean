@@ -14,7 +14,10 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Dimension.LinearMap
 public import Mathlib.SetTheory.Cardinal.ENat
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+import TauCeti.Algebra.Category.ModuleCat.Products
+import TauCeti.CategoryTheory.Limits.FunctorCategory.Shapes.Products
 import TauCeti.LinearAlgebra.Dimension.DirectSum
+import TauCeti.LinearAlgebra.Dimension.LinearMap
 
 /-!
 # Persistence modules, rank invariants and `q`-tameness
@@ -179,15 +182,6 @@ generated persistence module is `q`-tame. -/
 theorem IsPFD.isQTame [StrongRankCondition R] (hV : IsPFD V) : IsQTame V :=
   fun s t _ => hV.rankInv_lt_top s t
 
-/-- Conjugating a linear map by isomorphisms of modules does not change its rank. -/
-private theorem rank_hom_inv_comp_comp_hom {A A' B B' : ModuleCat.{0} R} (e₁ : A ≅ A')
-    (e₂ : B ≅ B') (f : A ⟶ B) : (e₁.inv ≫ f ≫ e₂.hom).hom.rank = f.hom.rank := by
-  rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.rank, LinearMap.rank,
-    LinearMap.range_comp_of_range_eq_top _
-      (LinearMap.range_eq_top_of_surjective _ fun x ↦ ⟨e₁.hom x, by simp⟩),
-    LinearMap.range_comp]
-  exact e₂.toLinearEquiv.rank_map_eq _
-
 section Coproduct
 
 variable {ι : Type}
@@ -201,21 +195,15 @@ private theorem rank_map_sigma (F : ι → PersistenceModule R) (h : s ≤ t) :
   classical
   let e : ∀ u : ℝ, (∐ F).obj u ≅ ModuleCat.of R (⨁ j, (F j).obj u) := fun u ↦
     sigmaObjIso F u ≪≫ ModuleCat.coprodIsoDirectSum fun j ↦ (F j).obj u
-  have key : (e s).inv ≫ (∐ F).map (homOfLE h) ≫ (e t).hom =
-      ModuleCat.ofHom (lmap fun j ↦ ((F j).map (homOfLE h)).hom) := by
-    ext1
-    refine linearMap_ext R fun j ↦ ?_
-    have hj : ModuleCat.ofHom (lof R ι (fun j ↦ (F j).obj s) j) ≫ (e s).inv ≫
-        (∐ F).map (homOfLE h) ≫ (e t).hom =
-        (F j).map (homOfLE h) ≫ ModuleCat.ofHom (lof R ι (fun j ↦ (F j).obj t) j) := by
-      simp only [e, Iso.trans_inv, Iso.trans_hom, Category.assoc]
-      rw [reassoc_of% ModuleCat.lof_coprodIsoDirectSum_inv, reassoc_of% ι_comp_sigmaObjIso_inv,
-        ← NatTrans.naturality_assoc, reassoc_of% ι_comp_sigmaObjIso_hom,
-        ModuleCat.ι_coprodIsoDirectSum_hom]
-    refine LinearMap.ext fun x ↦ ?_
-    simpa using congr(($hj).hom x)
-  rw [← ModuleCat.hom_ofHom (lmap fun j ↦ ((F j).map (homOfLE h)).hom), ← key,
-    rank_hom_inv_comp_comp_hom]
+  -- the identifications `e u` are natural in `u`, so they conjugate one map to the other
+  have key : ModuleCat.ofHom (lmap fun j ↦ ((F j).map (homOfLE h)).hom) =
+      (e s).inv ≫ (∐ F).map (homOfLE h) ≫ (e t).hom := by
+    rw [Iso.eq_inv_comp]
+    simp only [e, Iso.trans_hom, Category.assoc, sigmaObjIso_hom_naturality_assoc,
+      ModuleCat.coprodIsoDirectSum_hom_naturality]
+  rw [← ModuleCat.hom_ofHom (lmap fun j ↦ ((F j).map (homOfLE h)).hom), key,
+    ModuleCat.hom_comp, ModuleCat.hom_comp]
+  exact (LinearMap.rank_equiv_comp_comp (e s).symm.toLinearEquiv (e t).toLinearEquiv _).symm
 
 /-- **Ranks are additive over coproducts.** The rank invariant of a coproduct of persistence
 modules is the sum of the ranks of the structure maps of the summands, when each of these maps has
@@ -241,8 +229,8 @@ theorem rankInv_congr (e : V ≅ W) (s t : ℝ) : rankInv V s t = rankInv W s t 
   rw [rankInv_def, rankInv_def]
   split_ifs with h
   · -- each structure map of `W` is a structure map of `V` conjugated by isomorphisms
-    rw [← rank_hom_inv_comp_comp_hom (e.app s) (e.app t) (V.map (homOfLE h))]
-    simp
+    rw [← LinearMap.rank_equiv_comp_comp (e.app s).symm.toLinearEquiv (e.app t).toLinearEquiv]
+    simp [← ModuleCat.hom_comp]
   · rfl
 
 /-- Pointwise finite generation (`IsPFD`) is invariant under isomorphism. -/
