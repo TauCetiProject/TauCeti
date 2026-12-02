@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
+import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
@@ -33,7 +34,10 @@ converges at every nonzero point of a disk about the origin has radius at least 
 in particular a scalar series whose sum has no zero in such a disk converges on it, because the
 sum is `0` wherever the series diverges. Correspondingly, a series in powers of `z - z₀` that
 converges on the punctured disc `0 < ‖z - z₀‖ < r` has radius at least `r`
-(`TauCeti.le_radius_ofScalars_of_summable_sub`).
+(`TauCeti.le_radius_ofScalars_of_summable_sub`). A scalar series with bounded coefficients has
+positive radius (`FormalMultilinearSeries.ofScalars_radius_pos_of_bound`), and two scalar series
+of positive radius whose sums agree near `0` have the same coefficients
+(`FormalMultilinearSeries.ofScalars_coeff_eq_of_sum_eventuallyEq`).
 
 In any normed `𝕜`-algebra `A` with summable geometric series (not necessarily commutative), the
 higher geometric series `∑ₙ C(n + k, k) xⁿ` has convergence radius at least `1`
@@ -336,6 +340,24 @@ theorem le_radius_ofScalars_of_ofScalarsSum_ne_zero {𝕜 : Type*} [DenselyNorme
   by_contra h
   refine hne z hz ?_
   simpa only [ofScalarsSum_eq_tsum, smul_eq_mul] using tsum_eq_zero_of_not_summable h
+
+/-- A scalar power series with bounded coefficients has positive radius of convergence. -/
+theorem ofScalars_radius_pos_of_bound {𝕜 : Type*} [NontriviallyNormedField 𝕜] {c : ℕ → 𝕜}
+    (C : ℝ) (h : ∀ n, ‖c n‖ ≤ C) : 0 < (ofScalars 𝕜 c).radius :=
+  lt_of_lt_of_le (by simp) ((ofScalars 𝕜 c).le_radius_of_bound C (r := 1) fun n ↦ by
+    simpa [ofScalars_norm] using h n)
+
+open scoped Topology in
+/-- **Uniqueness of scalar power series coefficients.** Two scalar power series with positive
+radii of convergence whose sums agree near `0` have the same coefficients. -/
+theorem ofScalars_coeff_eq_of_sum_eventuallyEq {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] {c c' : ℕ → 𝕜} (hc : 0 < (ofScalars 𝕜 c).radius)
+    (hc' : 0 < (ofScalars 𝕜 c').radius) (h : (ofScalars 𝕜 c).sum =ᶠ[𝓝 0] (ofScalars 𝕜 c').sum) :
+    c = c' :=
+  ofScalars_series_injective 𝕜 𝕜 <|
+    HasFPowerSeriesAt.eq_formalMultilinearSeries_of_eventually
+      ((ofScalars 𝕜 c).hasFPowerSeriesOnBall hc).hasFPowerSeriesAt
+      ((ofScalars 𝕜 c').hasFPowerSeriesOnBall hc').hasFPowerSeriesAt h
 
 end FormalMultilinearSeries
 
