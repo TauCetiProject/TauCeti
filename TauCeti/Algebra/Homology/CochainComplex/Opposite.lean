@@ -9,14 +9,41 @@ public import Mathlib.Algebra.Homology.CochainComplexOpposite
 public import Mathlib.Algebra.Homology.Single
 
 /-!
-# Quasi-isomorphisms and single complexes under opposition
+# Quasi-isomorphisms, single complexes, and negation embedding under opposition
 
 Mathlib's `CochainComplex.opEquivalence` reverses the degrees. It preserves and reflects
 quasi-isomorphisms and sends a complex supported in one degree to the corresponding complex
 supported in the negative degree.
+
+Mathlib's `ComplexShape.embeddingDownIntUpInt` embeds `ComplexShape.down ℤ` into
+`ComplexShape.up ℤ` via `n ↦ -n` (`Mathlib.Algebra.Homology.CochainComplexOpposite`). Since
+negation is an involution, `ComplexShape.embeddingDownIntUpInt.f` is surjective and satisfies
+`embeddingDownIntUpInt.f i + i = 0`.
+
+## Main results
+
+* `CochainComplex.quasiIsoAt_opEquivalence_map_iff`,
+  `CochainComplex.quasiIso_opEquivalence_map_iff`,
+  `CochainComplex.op_quasiIso_eq_inverseImage`, `CochainComplex.opEquivalenceSingleIso`:
+  quasi-isomorphism and single-complex compatibility with `CochainComplex.opEquivalence`.
+* `ComplexShape.surjective_embeddingDownIntUpInt_f`: surjectivity of `n ↦ -n` as the map
+  `ComplexShape.embeddingDownIntUpInt.f`.
+* `ComplexShape.embeddingDownIntUpInt_f_add_self`: the sum `embeddingDownIntUpInt.f i + i = 0`.
 -/
 
 public section
+
+namespace ComplexShape
+
+/-- Surjectivity of `ComplexShape.embeddingDownIntUpInt.f` (`n ↦ -n`). -/
+lemma surjective_embeddingDownIntUpInt_f : Function.Surjective embeddingDownIntUpInt.f :=
+  neg_surjective
+
+/-- The index of `K⁻ᵢ = K⁻ⁱ` and the degree `i` add up to zero. -/
+lemma embeddingDownIntUpInt_f_add_self (i : ℤ) : embeddingDownIntUpInt.f i + i = 0 := by
+  simp
+
+end ComplexShape
 
 open CategoryTheory Opposite Limits HomologicalComplex
 
