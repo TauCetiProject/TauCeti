@@ -47,10 +47,13 @@ with `F ∈ Lᵖ(Ω; ℝ^{n+1})`, which need not be square integrable.
   every solution in the second class obeys the estimate
   (`exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_contDiff_graph`, in the
   `TauCeti.PDE` namespace).
-* **Well-posedness.** For every `F ∈ Lᵖ(Ω; ℝ^{n+1})` the solution in the second class is unique
+* **Well-posedness.** Two solutions in the second class with the same datum `F` are equal
+  (`TauCeti.PDE.eq_of_forall_energyFormIntegral_eq_divergence_of_contDiff_graph`): their
+  difference solves the problem with datum `0`, so its gradient vanishes by the estimate, and it
+  vanishes by the Poincaré inequality. So for every `F ∈ Lᵖ(Ω; ℝ^{n+1})` the problem has exactly
+  one solution in the second class
   (`existsUnique_forall_energyFormIntegral_eq_divergence_of_contDiff_graph`, in the
-  `TauCeti.PDE` namespace): the difference of two solutions solves the problem with datum `0`, so
-  its gradient vanishes by the estimate, and it vanishes by the Poincaré inequality.
+  `TauCeti.PDE` namespace).
 
 Together with global `W^{1,p}` regularity for `2 < p < ∞`
 (`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_graph`), this
@@ -298,6 +301,39 @@ theorem exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_contDiff_g
     (hbdry.hasLipschitzGraphBoundary.isLipschitzDomain (n := n) (by simp)) hΩ hq hq_top a F _).1
       hu)⟩
 
+/-- **Uniqueness for the Dirichlet problem on a bounded `C¹` domain with divergence data,
+`1 < p ≤ 2`.** Let `1 < p ≤ 2` with conjugate exponent `q`, and let `Ω ⊆ ℝ^{n+1}` be a bounded open
+set with `C¹` graph boundary (`Set.HasC1GraphBoundary`). Let `a` be measurable on `Ω`, uniformly
+elliptic on `closure Ω`, not necessarily symmetric, and continuous within `Ω` at every point of
+`closure Ω`. If `u₁, u₂ ∈ W^{1,p}_0(Ω)` both solve `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in the sense that
+`a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)`, then `u₁ = u₂`. -/
+theorem eq_of_forall_energyFormIntegral_eq_divergence_of_contDiff_graph
+    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q] (hp : 1 < p) (hp2 : p ≤ 2)
+    {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E)) (hbdry : (Ω : Set E).HasC1GraphBoundary)
+    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (ha : AEStronglyMeasurable a (volume.restrict Ω))
+    (hcont : ∀ x ∈ closure (Ω : Set E), ContinuousWithinAt a Ω x)
+    {lam Lam : ℝ} (hell : UniformlyEllipticOn (closure (Ω : Set E)) a lam Lam) {F : E → E}
+    {u₁ u₂ : W1p0 volume Ω p}
+    (hu₁ : ∀ v : W1p0 volume Ω q, energyFormIntegral (volume.restrict Ω) a 0 0
+        (jetField (u₁ : W1p volume Ω p)) (jetField (v : W1p volume Ω q)) =
+      -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p volume Ω q) x⟫_ℝ)
+    (hu₂ : ∀ v : W1p0 volume Ω q, energyFormIntegral (volume.restrict Ω) a 0 0
+        (jetField (u₂ : W1p volume Ω p)) (jetField (v : W1p volume Ω q)) =
+      -∫ x in Ω, ⟪F x, W1p.gradient (v : W1p volume Ω q) x⟫_ℝ) :
+    u₁ = u₂ := by
+  -- The difference `u₁ - u₂` solves the problem with datum `0`, so its gradient vanishes.
+  obtain ⟨C, hC⟩ :=
+    exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_contDiff_graph (q := q) hp hp2 hΩ
+      hbdry ha hcont hell
+  have h0 := hC (u₁ - u₂) 0 fun v => by
+    rw [Submodule.coe_sub, (hell.mono_set subset_closure).energyFormIntegral_jetField_sub_left ha,
+      hu₁ v, hu₂ v, sub_self]
+    simp
+  rw [eLpNorm_zero, mul_zero, nonpos_iff_eq_zero] at h0
+  -- The Poincaré inequality on `W^{1,p}_0(Ω)` then gives `u₁ - u₂ = 0`.
+  exact sub_eq_zero.1 (W1p0.eq_zero_of_eLpNorm_gradient_eq_zero
+    (ne_top_of_le_ne_top ENNReal.ofNat_ne_top hp2) hΩ.measure_lt_top.ne h0)
+
 /-- **Well-posedness of the Dirichlet problem on a bounded `C¹` domain with `Lᵖ` divergence data,
 `1 < p ≤ 2`.** Let `1 < p ≤ 2` with conjugate exponent `q`, and let `Ω ⊆ ℝ^{n+1}` be a bounded
 open set with `C¹` graph boundary (`Set.HasC1GraphBoundary`). Let `a` be measurable on `Ω`,
@@ -321,19 +357,9 @@ theorem existsUnique_forall_energyFormIntegral_eq_divergence_of_contDiff_graph
     exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_gradient_le_of_contDiff_graph
       (q := q) hp hp2 hΩ hbdry ha hcont hell
   obtain ⟨u, hu, -⟩ := hex F hF
-  refine ⟨u, hu, fun w hw => ?_⟩
-  -- The difference `w - u` solves the problem with datum `0`, so its gradient vanishes.
-  obtain ⟨C, hC⟩ :=
-    exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_contDiff_graph (q := q) hp hp2 hΩ
-      hbdry ha hcont hell
-  have h0 := hC (w - u) 0 fun v => by
-    rw [Submodule.coe_sub, (hell.mono_set subset_closure).energyFormIntegral_jetField_sub_left ha,
-      hw v, hu v, sub_self]
-    simp
-  rw [eLpNorm_zero, mul_zero, nonpos_iff_eq_zero] at h0
-  -- The Poincaré inequality on `W^{1,p}_0(Ω)` then gives `w - u = 0`.
-  exact sub_eq_zero.1 (W1p0.eq_zero_of_eLpNorm_gradient_eq_zero
-    (ne_top_of_le_ne_top ENNReal.ofNat_ne_top hp2) hΩ.measure_lt_top.ne h0)
+  exact ⟨u, hu, fun w hw =>
+    eq_of_forall_energyFormIntegral_eq_divergence_of_contDiff_graph hp hp2 hΩ hbdry ha hcont hell
+      hw hu⟩
 
 end PDE
 
