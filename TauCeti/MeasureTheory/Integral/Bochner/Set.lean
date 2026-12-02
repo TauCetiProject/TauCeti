@@ -92,8 +92,8 @@ their `L¹` distance.
 * `MeasureTheory.integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le`: a function nonnegative
   on `Ω ⊆ S` whose Lebesgue integral over `S` is at most `ENNReal.ofReal E` is integrable on `Ω`
   with Bochner integral at most `E`.
-* `MeasureTheory.integrableOn_and_setIntegral_le_of_continuousOn_of_setLIntegral_ofReal_le`: the
-  same for a function continuous on an open `S` and nonnegative on an arbitrary `Ω ⊆ S`.
+* `MeasureTheory.integrableOn_and_setIntegral_le_of_nonneg_of_setLIntegral_ofReal_le`: the
+  same with pointwise nonnegativity on an arbitrary `Ω ⊆ S`.
 * `Continuous.eq_zero_of_integral_conj_mul_self_eq_zero`: a continuous square-integrable function
   `h` with `∫ conj (h x) * h x = 0` vanishes.
 * `MeasureTheory.norm_setIntegral_le_add_of_disjoint`: the integral over `S` is bounded by the
@@ -526,26 +526,18 @@ theorem integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le {α : Type*}
     (E := E.toNNReal) ((lintegral_mono_set hΩS).trans hE)
   exact ⟨h.1, h.2.trans_eq (Real.coe_toNNReal _ hE0)⟩
 
-/-- Let `f` be continuous on an open set `S` and nonnegative on `Ω ⊆ S`, where `Ω` need not be
-measurable. If the Lebesgue integral of `ENNReal.ofReal ∘ f` over `S` is at most `ENNReal.ofReal E`
-with `E ≥ 0`, then `f` is integrable on `Ω` and its Bochner integral over `Ω` is at most `E`. -/
-theorem integrableOn_and_setIntegral_le_of_continuousOn_of_setLIntegral_ofReal_le {α : Type*}
-    [MeasurableSpace α] [TopologicalSpace α] [OpensMeasurableSpace α] {ν : Measure α}
-    {S Ω : Set α} {f : α → ℝ} (hS : IsOpen S) (hf : ContinuousOn f S) (hΩS : Ω ⊆ S)
-    (hf0 : ∀ x ∈ Ω, 0 ≤ f x) {E : ℝ} (hE0 : 0 ≤ E)
-    (hE : ∫⁻ x in S, ENNReal.ofReal (f x) ∂ν ≤ ENNReal.ofReal E) :
-    IntegrableOn f Ω ν ∧ ∫ x in Ω, f x ∂ν ≤ E := by
-  -- `Ω` lies in the measurable set `S` minus the open set where `f` is negative
-  have hT : IsOpen (S ∩ f ⁻¹' Iio 0) := hf.isOpen_inter_preimage hS isOpen_Iio
-  have hΩ : Ω ⊆ S \ (S ∩ f ⁻¹' Iio 0) := fun x hx ↦
-    ⟨hΩS hx, fun h ↦ (not_lt.2 (hf0 x hx)) h.2⟩
-  have hnonneg : 0 ≤ᵐ[ν.restrict Ω] f :=
-    ae_restrict_of_ae_restrict_of_subset hΩ
-      ((ae_restrict_mem (hS.measurableSet.diff hT.measurableSet)).mono fun x hx ↦
-        not_lt.1 fun h ↦ hx.2 ⟨hx.1, h⟩)
-  exact integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le
-    ((hf.aestronglyMeasurable hS.measurableSet).mono_measure (Measure.restrict_mono_set _ hΩS))
-    hnonneg hΩS hE0 hE
+/-- Let `f` be almost everywhere strongly measurable and nonnegative on `Ω ⊆ S`, where `Ω`
+need not be measurable. If the Lebesgue integral of `ENNReal.ofReal ∘ f` over `S` is at most
+`ENNReal.ofReal E` with `E ≥ 0`, then `f` is integrable on `Ω` and its Bochner integral over `Ω`
+is at most `E`. -/
+theorem integrableOn_and_setIntegral_le_of_nonneg_of_setLIntegral_ofReal_le {α : Type*}
+    [MeasurableSpace α] {ν : Measure α} {S Ω : Set α} {f : α → ℝ}
+    (hf : AEStronglyMeasurable f (ν.restrict Ω)) (hf0 : ∀ x ∈ Ω, 0 ≤ f x) (hΩS : Ω ⊆ S)
+    {E : ℝ} (hE0 : 0 ≤ E) (hE : ∫⁻ x in S, ENNReal.ofReal (f x) ∂ν ≤ ENNReal.ofReal E) :
+    IntegrableOn f Ω ν ∧ ∫ x in Ω, f x ∂ν ≤ E :=
+  integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le hf
+    ((ae_restrict_iff₀ (aestronglyMeasurable_const.nullMeasurableSet_le hf)).2
+      (ae_of_all _ hf0)) hΩS hE0 hE
 
 variable {α : Type*} {m : MeasurableSpace α} {μ : Measure α} {E : Type*} [NormedAddCommGroup E]
   [NormedSpace ℝ E]

@@ -1409,7 +1409,8 @@ theorem integrableOn_and_setIntegral_floerEnergyDensity_le (ω : SymplecticForm 
     (hE : ∫⁻ z in S, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) ≤ ENNReal.ofReal E) :
     IntegrableOn (ω.floerEnergyDensity Ks Kt u) Ω ∧
       ∫ z in Ω, ω.floerEnergyDensity Ks Kt u z ≤ E := by
-  exact integrableOn_and_setIntegral_le_of_continuousOn_of_setLIntegral_ofReal_le hS
-    (ω.continuousOn_floerEnergyDensity hS hu hKs hKt) hΩS hf0 hE0 hE
+  exact integrableOn_and_setIntegral_le_of_nonneg_of_setLIntegral_ofReal_le
+    (((ω.continuousOn_floerEnergyDensity hS hu hKs hKt).aestronglyMeasurable
+      hS.measurableSet).mono_measure (Measure.restrict_mono_set _ hΩS)) hf0 hΩS hE0 hE
 
 end TauCeti.SymplecticForm

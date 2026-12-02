@@ -598,8 +598,9 @@ theorem integrableOn_and_setIntegral_floerEnergyDensity_le (ω : SmoothTwoForm I
     (hE : ∫⁻ z in S, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) ≤ ENNReal.ofReal E) :
     IntegrableOn (ω.floerEnergyDensity Ks Kt u) Ω ∧
       ∫ z in Ω, ω.floerEnergyDensity Ks Kt u z ≤ E :=
-  integrableOn_and_setIntegral_le_of_continuousOn_of_setLIntegral_ofReal_le hS
-    (ω.continuousOn_floerEnergyDensity hS hu hXs hXt) hΩS hf0 hE0 hE
+  integrableOn_and_setIntegral_le_of_nonneg_of_setLIntegral_ofReal_le
+    (((ω.continuousOn_floerEnergyDensity hS hu hXs hXt).aestronglyMeasurable
+      hS.measurableSet).mono_measure (Measure.restrict_mono_set _ hΩS)) hf0 hΩS hE0 hE
 
 end SmoothTwoForm
 
