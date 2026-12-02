@@ -43,8 +43,12 @@ the chart data of chart `i` on an open set is a compact operator
 (`TauCeti.SobolevSection.not_isCompactOperator_of_ae_eq_chartValueL_of_hasExtensionByZero`).
 
 Both statements assume that extension by zero from one chart is available at the order in question
-(`TauCeti.SobolevSection.HasExtensionByZero`). Over surfaces it is, for bundles and manifolds of
-class `C^{2+l}` (`TauCeti.SobolevSection.hasExtensionByZero`), so on a compact surface the critical
+(`TauCeti.SobolevSection.HasExtensionByZero`). For smooth bundles over smooth manifolds it is, in
+every dimension (`TauCeti.SobolevSection.hasExtensionByZero`), so for a smooth bundle with nonzero
+fibre over a compact smooth manifold of positive dimension the critical embedding
+`W^{n,1}(V) → C⁰` is not compact. Over surfaces
+it is also available for bundles and manifolds of class `C^{2+l}`
+(`TauCeti.SobolevSection.hasExtensionByZero_of_le`), so on a compact `C²` surface the critical
 embedding `W^{2,1}(V) → C⁰` is not compact
 (`TauCeti.SobolevSection.exists_seq_norm_le_and_le_norm_iteratedFDeriv_sub`,
 `TauCeti.SobolevSection.not_isCompactOperator_of_ae_eq_chartValueL`).
@@ -207,7 +211,7 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M]
 /-- Over a `C^{2+l}` surface, extension by zero from one chart holds at the order `2 + l`. -/
 private theorem hasExtensionByZero_finrank_add {l : ℕ} (hn : 2 + (l : WithTop ℕ∞) ≤ n) :
     HasExtensionByZero A volume 1 (finrank ℝ ℂ + l) :=
-  hasExtensionByZero (zero_lt_two.trans_le (le_self_add.trans hn)).ne'
+  hasExtensionByZero_of_le (zero_lt_two.trans_le (le_self_add.trans hn)).ne'
     (by rw [Complex.finrank_real_complex]; exact_mod_cast hn)
 
 /-- **Concentrating bumps in Sobolev sections over a surface.** For a `C^{2+l}` bundle with nonzero

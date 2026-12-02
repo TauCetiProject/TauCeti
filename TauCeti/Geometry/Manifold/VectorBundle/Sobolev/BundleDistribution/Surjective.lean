@@ -242,6 +242,6 @@ theorem memSobolev_zero_iff_exists_toBundleDistribution_eq {κ : Type*} [Fintype
     B.MemSobolev 0 T ↔
       ∃ w : SobolevSection A volume 2 0, toBundleDistribution A volume 2 0 w = T :=
   memSobolev_zero_iff_exists_toBundleDistribution_eq_of_hasExtensionByZero A
-    (hasExtensionByZero (n := ∞) (by simp) (by simp)) B T
+    (hasExtensionByZero_of_le (n := ∞) (by simp) (by simp)) B T
 
 end TauCeti.SobolevSection
