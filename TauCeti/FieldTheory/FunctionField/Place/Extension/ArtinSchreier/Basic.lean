@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.CharP.ArtinSchreier
+public import TauCeti.FieldTheory.FunctionField.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
 public import TauCeti.RingTheory.Valuation.Discrete.PowerSubSelf
 
 import Mathlib.Data.Nat.Prime.Int
+import TauCeti.FieldTheory.ArtinSchreier.Basic
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
 
 /-!
 # Total ramification at a prime-to-characteristic Artin–Schreier pole
@@ -271,3 +274,36 @@ theorem dvd_ramificationIdx_of_exists_reduced_artinSchreier_pole
       ((Nat.prime_iff_prime_int.mp (Fact.out : p.Prime)).coprime_iff_not_dvd.mpr hwdvd))
 
 end TauCeti.Place
+
+namespace TauCeti.ArtinSchreier
+
+variable {k F : Type*} [Field k] [Field F] [Algebra k F]
+
+/-- If `u` has a pole of order coprime to `q > 1`, then `Y ^ q - Y - u` is irreducible over
+the function field. The exponent and the characteristic may be chosen independently. -/
+theorem irreducible_X_pow_sub_X_sub_C_of_coprime_pole (hF : IsFunctionField k F)
+    (P : Place k F) {q : ℕ} (hq : 1 < q) {u : F} (hu : P.ord u < 0)
+    (hcop : Int.gcd q (P.ord u) = 1) : Irreducible (X ^ q - X - C u : F[X]) := by
+  classical
+  have hdeg : (X ^ q - X - C u : F[X]).natDegree = q := by
+    rw [natDegree_sub_C, natDegree_X_pow_sub_X hq]
+  have hne : (X ^ q - X - C u : F[X]) ≠ 0 :=
+    ne_zero_of_natDegree_gt (hdeg ▸ (by omega : 0 < q))
+  have hnu : ¬ IsUnit (X ^ q - X - C u : F[X]) := by
+    rw [isUnit_iff_degree_eq_zero, degree_eq_natDegree hne, hdeg, Nat.cast_eq_zero]
+    omega
+  -- A place over the pole bounds the degree of any irreducible factor from below.
+  obtain ⟨g, hg, hdvd⟩ := WfDvdMonoid.exists_irreducible_factor hnu hne
+  let : Fact (Irreducible g) := ⟨hg⟩
+  let : FiniteDimensional F (AdjoinRoot g) := (AdjoinRoot.powerBasis hg.ne_zero).finite
+  obtain ⟨Q, hQ : Q.restrict k F = P⟩ := Place.restrict_surjective_of_finiteDimensional
+    (k' := k) (F' := AdjoinRoot g) hF hF.finite_extension P
+  have hdiv := Place.dvd_ramificationIdx_of_pow_sub_self_eq_of_gcd_ord_eq_one k F (P' := Q)
+    hq (root_pow_sub_root_of_dvd hdvd) (hQ ▸ hu) (hQ ▸ hcop)
+  have hle := Nat.le_of_dvd (Place.ramificationIdx_pos F Q) hdiv
+  have hdeg' := Place.ramificationIdx_le_finrank F Q
+  rw [(AdjoinRoot.powerBasis hg.ne_zero).finrank, AdjoinRoot.powerBasis_dim] at hdeg'
+  have hassoc := associated_of_dvd_of_natDegree_le hdvd hne (hdeg.le.trans (hle.trans hdeg'))
+  exact hassoc.irreducible hg
+
+end TauCeti.ArtinSchreier
