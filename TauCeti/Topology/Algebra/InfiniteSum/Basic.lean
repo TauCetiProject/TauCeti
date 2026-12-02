@@ -33,8 +33,9 @@ the defining predicates.
   the factors (summands).
 * `hasProd_union_leftCoset`, `hasSum_union_leftAddCoset`: a product (sum) over the union of a
   subgroup `s` and a left coset `g • s` (`g +ᵥ s`) with `g ∉ s`, computed coset by coset.
-* `Finset.tprod_preimage`, `Finset.tsum_preimage`: decomposition of an infinite product (sum) over
-  `χ ⁻¹' F` for `F : Finset α` into the finite product (sum) over fibers `a ∈ F`.
+* `Finset.tprod_preimage_fiberwise`, `Finset.tsum_preimage_fiberwise`: decomposition of an
+  infinite product (sum) over `χ ⁻¹' F` for `F : Finset α` into the finite product (sum) over
+  fibers `a ∈ F`.
 -/
 
 public section
