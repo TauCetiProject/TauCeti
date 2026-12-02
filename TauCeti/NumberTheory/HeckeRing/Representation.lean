@@ -7,7 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Coset
 public import TauCeti.NumberTheory.HeckeRing.Basic
-public import Mathlib.RepresentationTheory.Invariants
+public import TauCeti.RepresentationTheory.Invariants
+public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 import TauCeti.GroupTheory.DoubleCoset.Normalizer
 import TauCeti.RepresentationTheory.HeckeOperator
@@ -75,7 +76,7 @@ restricts to a map from `Γ₂`-invariants to `Γ₁`-invariants, sending `v` to
 * `HeckeCoset.invariantsHecke_apply` and `HeckeCoset.invariantsHecke_eq_sum_of_isCosetSystem`:
   the sum formulas on invariants using canonical or arbitrary left coset representatives.
 * `HeckeCoset.invariantsHecke_map`: equivariance of `invariantsHecke` under the maps induced by
-  representation morphisms on subgroup invariants, using Mathlib’s `Rep.invariantsFunctor`.
+  intertwining maps on subgroup invariants via `Representation.IntertwiningMap.invariantsMap`.
 
 ## References
 
@@ -97,7 +98,7 @@ namespace HeckeCoset
 
 section Invariants
 
-open Representation CategoryTheory
+open Representation
 
 variable {R G V : Type*} [CommRing R] [Group G] [AddCommGroup V] [Module R V]
   {Δ : Submonoid G} {Γ₁ Γ₂ : Subgroup G}
@@ -154,21 +155,26 @@ theorem invariantsHecke_apply [Fintype (DecompQuotient Γ₁ Γ₂ (D.rep : G))]
       ∑ i : DecompQuotient Γ₁ Γ₂ (D.rep : G), ρ ((i.out : G) * D.rep) (v : V) :=
   D.invariantsHecke_eq_sum_of_isCosetSystem ρ (Subgroup.isCosetSystem_out_mul Γ₁ Γ₂ _) v
 
-/-- A morphism `f` of representations induces maps on the invariants for `Γ₂` and `Γ₁`
+variable {ρ}
+
+/-- An intertwining map `φ` induces maps on the invariants for `Γ₂` and `Γ₁`
 that commute with `invariantsHecke` for a double coset of finite left coset index. -/
 theorem invariantsHecke_map [Finite (DecompQuotient Γ₁ Γ₂ (D.rep : G))]
-    {A B : Rep R G} (f : A ⟶ B) :
-    ((Rep.invariantsFunctor R Γ₁).map ((Rep.resFunctor Γ₁.subtype).map f)).hom ∘ₗ
-        D.invariantsHecke A.ρ =
-      D.invariantsHecke B.ρ ∘ₗ
-        ((Rep.invariantsFunctor R Γ₂).map ((Rep.resFunctor Γ₂.subtype).map f)).hom := by
+    {W : Type*} [AddCommGroup W] [Module R W] {σ : Representation R G W}
+    (φ : ρ.IntertwiningMap σ) :
+    (φ.res Γ₁.subtype).invariantsMap ∘ₗ D.invariantsHecke ρ =
+      D.invariantsHecke σ ∘ₗ (φ.res Γ₂.subtype).invariantsMap := by
   apply LinearMap.ext
   intro v
   apply Subtype.ext
   have hfin : (Function.support fun q : G ⧸ Γ₂ ↦
       (doubleCoset (D.rep : G) Γ₁ Γ₂).indicator (1 : G → R) q.out).Finite :=
     (Subgroup.isCosetSystem_out_mul Γ₁ Γ₂ (D.rep : G)).finite_support_indicator 1
-  exact heckeOperator_apply_map hfin f.hom.toLinearMap (fun g _ ↦ Rep.hom_comm_apply f g) (v : A)
+  simp only [LinearMap.comp_apply, IntertwiningMap.coe_invariantsMap_apply,
+    IntertwiningMap.coe_res, invariantsHecke, LinearMap.codRestrict_apply, Submodule.subtype_apply]
+  simpa only [IntertwiningMap.toLinearMap_apply] using
+    heckeOperator_apply_map hfin φ.toLinearMap
+      (fun g _ ↦ IntertwiningMap.isIntertwining ρ σ φ g) (v : V)
 
 end Invariants
 
