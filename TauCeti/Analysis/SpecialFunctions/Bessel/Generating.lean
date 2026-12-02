@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.J
-import TauCeti.Data.Nat.Difference
+import TauCeti.Data.Int.SubNatNatFiber
 
 /-!
 # The generating function of the Bessel functions and the Jacobi–Anger expansions
@@ -41,7 +41,7 @@ for all complex `z` and `θ`. At `θ = 0` the first gives `1 = J₀(z) + 2 ∑_{
 ## Implementation notes
 
 The generating function is the Cauchy product of the exponential series of `zt/2` and `−z/(2t)`,
-regrouped by the difference of the two indices (`Int.natSubFiberEquiv`); each diagonal is `tⁿ`
+regrouped by the difference of the two indices (`Int.subNatNatFiberEquiv`); each diagonal is `tⁿ`
 times the power series of `J_n(z)` (`Complex.hasSum_besselJ_natCast`), and the negative orders come
 from the same diagonal sum at `−t⁻¹` with `J_{−n} = (−1)ⁿ J_n` (`Complex.besselJ_neg_int`). The
 cosine and sine series fold a bilateral series with even or odd coefficients by one argument for
@@ -67,12 +67,6 @@ noncomputable section
 open scoped Nat Real
 
 namespace Complex
-
-/-- `J_{−n}(z) = (−1)ⁿ J_n(z)` (Mathlib's `Complex.besselJ_neg_int`), with the orders cast
-`ℕ → ℤ → ℂ` as in the bilateral series `∑_{m ∈ ℤ} c_m J_m(z)`. -/
-private theorem besselJ_intCast_neg_natCast (n : ℕ) (z : ℂ) :
-    besselJ ((-(n : ℤ) : ℤ) : ℂ) z = (-1) ^ n * besselJ ((n : ℤ) : ℂ) z := by
-  rw [Int.cast_neg, besselJ_neg_int, zpow_natCast]
 
 /-- A diagonal of the product of the exponential series of `zt/2` and `−z/(2t)` is `tⁿ J_n(z)`. -/
 private theorem hasSum_diagonal (z : ℂ) {t : ℂ} (ht : t ≠ 0) (n : ℕ) :
@@ -102,22 +96,20 @@ theorem hasSum_besselJ_generating (z : ℂ) {t : ℂ} (ht : t ≠ 0) :
   have hxy : x + y = z / 2 * (t - t⁻¹) := by ring
   rw [← exp_add, hxy] at hf
   refine hf.congr_fun fun m => ?_
-  rw [← (Int.natSubFiberEquiv m).tsum_eq]
+  rw [← (Int.subNatNatFiberEquiv m).tsum_eq]
   obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg m
-  · simp only [Int.natSubFiberEquiv_apply, Int.toNat_natCast, Int.toNat_neg_natCast, add_zero]
+  · simp only [Int.subNatNatFiberEquiv_apply, Int.toNat_natCast, Int.toNat_neg_natCast, add_zero]
     rw [(hasSum_diagonal z ht n).tsum_eq, Int.cast_natCast, zpow_natCast]
-  · -- The diagonal `p.2 − p.1 = n` is the diagonal `n` at `−t⁻¹`, which exchanges `x` and `y`.
-    have h := hasSum_diagonal z (neg_ne_zero.2 (inv_ne_zero ht)) n
-    have hx' : -(z / 2) * -t = x := by ring
-    have hy' : z / 2 * -t⁻¹ = y := by ring
-    rw [inv_neg, inv_inv, hx', hy'] at h
-    simp only [Int.natSubFiberEquiv_apply, Int.toNat_natCast, Int.toNat_neg_natCast, neg_neg,
+  · -- The diagonal `p.2 − p.1 = n` is the diagonal `n` at `(−z, t⁻¹)`, which exchanges `x` and
+    -- `y`; `J_n(−z) = J_{−n}(z)` (`Complex.besselJ_neg_comm`) moves the sign to the order.
+    have h := hasSum_diagonal (-z) (inv_ne_zero ht) n
+    have hx' : -(-z / 2) * t⁻¹⁻¹ = x := by rw [inv_inv]; ring
+    have hy' : -z / 2 * t⁻¹ = y := by ring
+    rw [hx', hy'] at h
+    simp only [Int.subNatNatFiberEquiv_apply, Int.toNat_natCast, Int.toNat_neg_natCast, neg_neg,
       add_zero]
     simp_rw [mul_comm (x ^ _ / _)]
-    -- `t^{−n} = (t⁻¹)ⁿ` and `J_{−n}(z) = (−1)ⁿ J_n(z)`: the right side is `(−t⁻¹)ⁿ J_n(z)`.
-    have ht : t ^ (-(n : ℤ)) = t⁻¹ ^ n := by rw [zpow_neg, zpow_natCast, inv_pow]
-    rw [h.tsum_eq, ht, besselJ_intCast_neg_natCast, Int.cast_natCast]
-    ring
+    rw [h.tsum_eq, ← inv_zpow', zpow_natCast, Int.cast_neg, besselJ_neg_comm, Int.cast_natCast]
 
 /-- The Bessel functions of integer order are absolutely summable: `∑_{m ∈ ℤ} ‖J_m(z)‖ < ∞`. -/
 theorem summable_norm_besselJ_int (z : ℂ) : Summable fun m : ℤ => ‖besselJ m z‖ :=
@@ -128,9 +120,9 @@ theorem summable_norm_besselJ_int (z : ℂ) : Summable fun m : ℤ => ‖besselJ
 theorem hasSum_exp_mul_I_mul_besselJ (z θ : ℂ) :
     HasSum (fun m : ℤ => exp (m * θ * I) * besselJ m z) (exp (z * sin θ * I)) := by
   have h := hasSum_besselJ_generating z (exp_ne_zero (θ * I))
-  -- Euler: `e^{iθ} - e^{-iθ} = 2i sin θ`.
+  -- `e^{iθ} - e^{-iθ} = 2 sinh(iθ) = 2i sin θ`.
   have harg : z / 2 * (exp (θ * I) - exp (-(θ * I))) = z * sin θ * I := by
-    rw [← neg_mul, ← cos_add_sin_I, ← cos_sub_sin_I]
+    rw [← two_sinh, sinh_mul_I]
     ring
   rw [← exp_neg, harg] at h
   refine h.congr_fun fun m => ?_
@@ -141,10 +133,10 @@ theorem hasSum_exp_mul_I_mul_besselJ (z θ : ℂ) :
 theorem hasSum_I_zpow_mul_exp_mul_I_mul_besselJ (z θ : ℂ) :
     HasSum (fun m : ℤ => I ^ m * exp (m * θ * I) * besselJ m z) (exp (z * cos θ * I)) := by
   have h := hasSum_besselJ_generating z (mul_ne_zero I_ne_zero (exp_ne_zero (θ * I)))
-  -- Euler: `i e^{iθ} + i e^{-iθ} = 2i cos θ`.
+  -- `i e^{iθ} + i e^{-iθ} = 2i cos θ`.
   have harg : z / 2 * (I * exp (θ * I) - -I * exp (-(θ * I))) = z * cos θ * I := by
-    rw [← neg_mul, ← cos_add_sin_I, ← cos_sub_sin_I]
-    ring
+    rw [← neg_mul]
+    linear_combination -(z / 2 * I) * two_cos θ
   rw [mul_inv, inv_I, ← exp_neg, harg] at h
   refine h.congr_fun fun m => ?_
   rw [mul_zpow, ← exp_intCast_mul, mul_assoc (m : ℂ)]
@@ -154,26 +146,32 @@ private theorem hasSum_cos_mul_besselJ_int (z θ : ℂ) :
     HasSum (fun m : ℤ => cos (m * θ) * besselJ m z) (cos (z * sin θ)) := by
   have h := ((hasSum_exp_mul_I_mul_besselJ z θ).add
     (hasSum_exp_mul_I_mul_besselJ z (-θ))).div_const 2
-  rw [sin_neg] at h
+  -- `2 cos x = e^{ix} + e^{-ix}` for the summands (`x = mθ`) and the sum (`x = z sin θ`).
+  simp only [sin_neg, mul_neg, neg_mul] at h
   convert h using 1
   · funext m
-    rw [mul_neg, ← cos_sub_sin_I, ← cos_add_sin_I]
-    ring
-  · rw [mul_neg, ← cos_sub_sin_I, ← cos_add_sin_I]
-    ring
+    have hc := two_cos (m * θ)
+    rw [neg_mul] at hc
+    linear_combination besselJ m z / 2 * hc
+  · have hc := two_cos (z * sin θ)
+    rw [neg_mul] at hc
+    linear_combination hc / 2
 
 /-- The bilateral sine series `∑_{m ∈ ℤ} sin mθ J_m(z) = sin(z sin θ)`. -/
 private theorem hasSum_sin_mul_besselJ_int (z θ : ℂ) :
     HasSum (fun m : ℤ => sin (m * θ) * besselJ m z) (sin (z * sin θ)) := by
   have h := ((hasSum_exp_mul_I_mul_besselJ z θ).sub
     (hasSum_exp_mul_I_mul_besselJ z (-θ))).mul_left (-I / 2)
-  rw [sin_neg] at h
+  -- `2 sin x = (e^{-ix} - e^{ix}) i` for the summands (`x = mθ`) and the sum (`x = z sin θ`).
+  simp only [sin_neg, mul_neg, neg_mul] at h
   convert h using 1
   · funext m
-    rw [mul_neg, ← cos_sub_sin_I, ← cos_add_sin_I]
-    linear_combination sin (m * θ) * besselJ m z * I_sq
-  · rw [mul_neg, ← cos_sub_sin_I, ← cos_add_sin_I]
-    linear_combination sin (z * sin θ) * I_sq
+    have hs := two_sin (m * θ)
+    rw [neg_mul] at hs
+    linear_combination besselJ m z / 2 * hs
+  · have hs := two_sin (z * sin θ)
+    rw [neg_mul] at hs
+    linear_combination hs / 2
 
 /-- A bilateral series `∑_{m ∈ ℤ} c_m J_m(z) = s` whose coefficients have the parity of `r < 2`,
 `c_{−m} = (−1)ʳ c_m`, folds to `∑_{k ≥ 0} 2 c_{2k+r} J_{2k+r}(z) = s + c₀ J₀(z)`: the terms at `n`
@@ -186,7 +184,7 @@ private theorem hasSum_two_mul_besselJ_of_int {z s : ℂ} {c : ℤ → ℂ} {r :
   -- `s + c₀ J₀(z)`; here the orders are cast `ℕ → ℤ → ℂ`, as in `fun m : ℤ => c m * besselJ m z`.
   have hpair (n : ℕ) : (1 + (-1) ^ (n + r)) * (c n * besselJ ((n : ℤ) : ℂ) z) =
       c n * besselJ ((n : ℤ) : ℂ) z + c (-n) * besselJ ((-n : ℤ) : ℂ) z := by
-    rw [hc, besselJ_intCast_neg_natCast, pow_add]
+    rw [hc, Int.cast_neg, besselJ_neg_int, zpow_natCast, pow_add]
     ring
   have h₁ : HasSum (fun n : ℕ => (1 + (-1) ^ (n + r)) * (c n * besselJ ((n : ℤ) : ℂ) z))
       (s + c 0 * besselJ ((0 : ℤ) : ℂ) z) :=
@@ -194,11 +192,15 @@ private theorem hasSum_two_mul_besselJ_of_int {z s : ℂ} {c : ℤ → ℂ} {r :
   have hzero : ∀ n ∉ Set.range (fun k : ℕ => 2 * k + r),
       (1 + (-1 : ℂ) ^ (n + r)) * (c n * besselJ ((n : ℤ) : ℂ) z) = 0 := by
     intro n hn
-    obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' n <;> interval_cases r
-    · exact absurd ⟨m, rfl⟩ hn
-    · rw [Odd.neg_one_pow ⟨m, rfl⟩]; ring
-    · rw [add_zero, Odd.neg_one_pow ⟨m, rfl⟩]; ring
-    · exact absurd ⟨m, rfl⟩ hn
+    obtain rfl | rfl : r = 0 ∨ r = 1 := by omega
+    · -- `n` is odd, so `(−1)ⁿ = −1`.
+      simp only [add_zero, range_two_mul, Set.mem_ofPred_eq, Nat.not_even_iff_odd] at hn
+      rw [add_zero, hn.neg_one_pow]
+      ring
+    · -- `n` is even, so `(−1)ⁿ⁺¹ = −1`.
+      simp only [range_two_mul_add_one, Set.mem_ofPred_eq, Nat.not_odd_iff_even] at hn
+      rw [hn.add_one.neg_one_pow]
+      ring
   have hinj : Function.Injective (fun k : ℕ => 2 * k + r) :=
     (add_left_injective r).comp (mul_right_injective₀ (two_ne_zero' ℕ))
   convert (hinj.hasSum_iff hzero).2 h₁ using 2 with k
@@ -215,9 +217,10 @@ private theorem hasSum_besselJ_even_of_int {z s : ℂ} {c : ℤ → ℂ} (hc : �
   -- Drop the term `k = 0`, which is `2 c₀ J₀(z)`.
   convert (hasSum_nat_add_iff' 1).2 h₀ using 1
   · funext k
-    push_cast
-    ring_nf
-  · simp
+    -- The order of the term `k + 1` is `2k + 2`.
+    have hk : ((2 * (k + 1) + 0 : ℕ) : ℤ) = 2 * k + 2 := by push_cast; ring
+    rw [hk, Int.cast_add, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast]
+  · simp only [Finset.sum_range_one, mul_zero, add_zero, Nat.cast_zero, Int.cast_zero]
     ring
 
 /-- A bilateral series `∑_{m ∈ ℤ} c_m J_m(z) = s` with odd coefficients `c_{−m} = −c_m` folds to
@@ -229,8 +232,9 @@ private theorem hasSum_besselJ_odd_of_int {z s : ℂ} {c : ℤ → ℂ} (hc : Fu
     (fun m => by rw [pow_one, neg_one_mul]; exact hc m) h
   rw [hc.map_zero, zero_mul, add_zero] at h₁
   convert h₁ using 3 with k
-  push_cast
-  rfl
+  -- The order of the term `k` is `2k + 1`.
+  have hk : ((2 * k + 1 : ℕ) : ℤ) = 2 * k + 1 := by push_cast; ring
+  rw [hk, Int.cast_add, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast, Int.cast_one]
 
 /-- The Jacobi–Anger cosine series in `sin θ` (DLMF 10.12.2):
 `cos(z sin θ) = J₀(z) + 2 ∑_{k ≥ 1} cos 2kθ J_{2k}(z)`. At `θ = 0` it is DLMF 10.12.4,

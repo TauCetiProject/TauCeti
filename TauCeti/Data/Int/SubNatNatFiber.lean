@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Data.Set.Operations
 import Mathlib.Data.Set.Insert
 public import Mathlib.Logic.Equiv.Defs
-public import Mathlib.Order.Defs.LinearOrder
 
 /-!
 # Pairs of natural numbers with a given integer difference
@@ -21,7 +19,7 @@ indices, as in the Cauchy product of a Laurent series.
 
 ## Main definitions
 
-* `Int.natSubFiberEquiv n`: the equivalence between `ℕ` and the pairs `(a, b)` with `a - b = n`.
+* `Int.subNatNatFiberEquiv n`: the equivalence between `ℕ` and the pairs `(a, b)` with `a - b = n`.
 -/
 
 public section
@@ -30,28 +28,29 @@ namespace Int
 
 /-- The pairs `(a, b)` of natural numbers with integer difference `a - b = n` are the pairs
 `(k + n.toNat, k + (-n).toNat)`, indexed by `k = min a b`. -/
-def natSubFiberEquiv (n : ℤ) : ℕ ≃ ((fun p : ℕ × ℕ => (p.1 : ℤ) - p.2) ⁻¹' {n}) where
+def subNatNatFiberEquiv (n : ℤ) : ℕ ≃ ((fun p : ℕ × ℕ => (p.1 : ℤ) - p.2) ⁻¹' {n}) where
   toFun k := ⟨(k + n.toNat, k + (-n).toNat), by
     rw [Set.mem_preimage, Set.mem_singleton_iff]
     omega⟩
   invFun p := min p.val.1 p.val.2
   left_inv k := by dsimp; omega
   right_inv p := by
-    have hp : (p.val.1 : ℤ) - p.val.2 = n := p.property
+    have hp : (p.val.1 : ℤ) - p.val.2 = n := by
+      simpa only [Set.mem_preimage, Set.mem_singleton_iff] using p.property
     apply Subtype.ext
     apply Prod.ext <;> dsimp <;> omega
 
 /-- The `k`-th pair with integer difference `n` is `(k + n.toNat, k + (-n).toNat)`. -/
 @[simp]
-theorem natSubFiberEquiv_apply (n : ℤ) (k : ℕ) :
-    (natSubFiberEquiv n k : ℕ × ℕ) = (k + n.toNat, k + (-n).toNat) :=
+theorem subNatNatFiberEquiv_apply (n : ℤ) (k : ℕ) :
+    (subNatNatFiberEquiv n k : ℕ × ℕ) = (k + n.toNat, k + (-n).toNat) :=
   (rfl)
 
 /-- The index of a pair with integer difference `n` is the smaller of its two entries. -/
 @[simp]
-theorem natSubFiberEquiv_symm_apply (n : ℤ)
+theorem subNatNatFiberEquiv_symm_apply (n : ℤ)
     (p : ((fun p : ℕ × ℕ => (p.1 : ℤ) - p.2) ⁻¹' {n})) :
-    (natSubFiberEquiv n).symm p = min p.val.1 p.val.2 :=
+    (subNatNatFiberEquiv n).symm p = min p.val.1 p.val.2 :=
   (rfl)
 
 end Int
