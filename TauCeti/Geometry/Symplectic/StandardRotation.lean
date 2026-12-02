@@ -35,7 +35,7 @@ so no such path stays inside the stabilizer of `0 × F`. In a cotangent bundle, 
 along a loop reversing the orientations of the base can be chosen with monodromy `R × R`, and
 correcting them by the half-turn makes them periodic.
 
-Linear isometries `e : F ≃ F'` intertwine the rotations in the lines of `u` and `e u`
+Linear isometries `e : F → F'` intertwine the rotations in the lines of `u` and `e u`
 (`TauCeti.stdRotation_map_apply`).
 
 ## Main definitions
@@ -184,13 +184,13 @@ theorem stdRotation_pi_mem_prod_bot_top (v : F × F) (hv : v ∈ (⊥ : Submodul
   rw [Submodule.mem_prod] at hv ⊢
   simp [stdRotation_apply, (Submodule.mem_bot ℝ).1 hv.1]
 
-/-- **Isometries intertwine the rotations.** A linear isometry `e : F ≃ F'` carrying the unit vector
+/-- **Isometries intertwine the rotations.** A linear isometry `e : F → F'` carrying the unit vector
 `u` to `u'` carries the rotation by `θ` in the line of `u` to the rotation by `θ` in the line of
 `u'`. -/
 theorem stdRotation_map_apply {F' : Type*} [NormedAddCommGroup F'] [InnerProductSpace ℝ F']
-    {u' : F'} (hu' : ‖u'‖ = 1) (e : F ≃ₗᵢ[ℝ] F') (he : e u = u') (θ : ℝ) (v : F × F) :
+    {u' : F'} (hu' : ‖u'‖ = 1) (e : F →ₗᵢ[ℝ] F') (he : e u = u') (θ : ℝ) (v : F × F) :
     stdRotation hu' θ (e v.1, e v.2) = (e (stdRotation hu θ v).1, e (stdRotation hu θ v).2) := by
   subst he
-  simp [stdRotation_apply, LinearIsometryEquiv.inner_map_map]
+  simp [stdRotation_apply, LinearIsometry.inner_map_map]
 
 end TauCeti

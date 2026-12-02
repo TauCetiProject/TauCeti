@@ -188,7 +188,7 @@ private theorem frameConleyZehnderIndex_twisted_eq {F' : Type*} [NormedAddCommGr
   have hχ₁T (v : F × F) : (Λ.trans (χ' 1)) v = (Λ.trans (χ' 0)) (stdRotation hu Real.pi v) := by
     simp only [ContinuousLinearEquiv.trans_apply, hχ'T]
     congr 1
-    exact stdRotation_map_apply hu hu' e he _ v
+    exact stdRotation_map_apply hu hu' e.toLinearIsometry he _ v
   have hχ₁L (t : unitInterval) : ((⊥ : Submodule ℝ F).prod ⊤).map
       ((Λ.trans (χ' t) : (F × F) ≃L[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)) :
         F × F →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)) =
@@ -210,7 +210,7 @@ private theorem frameConleyZehnderIndex_twisted_eq {F' : Type*} [NormedAddCommGr
     funext fun t ↦ ContinuousLinearEquiv.ext <| funext fun v ↦ by
       simp only [ContinuousLinearEquiv.trans_apply]
       congr 1
-      exact (stdRotation_map_apply hu hu' e he _ v).symm
+      exact (stdRotation_map_apply hu hu' e.toLinearIsometry he _ v).symm
   -- The two indices differ only in the frame, and the frames agree by `hframe`.
   simp only [hframe]
 
