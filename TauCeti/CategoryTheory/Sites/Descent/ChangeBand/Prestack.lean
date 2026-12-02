@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.Descent.ChangeBand.Restriction
+public import TauCeti.CategoryTheory.Sites.Descent.EssSurj
+
+import TauCeti.CategoryTheory.Limits.Shapes.IsTerminal
 
 /-!
 # The change-of-band prestack of a banded gerbe
@@ -42,6 +45,9 @@ In the namespace `CategoryTheory.Pseudofunctor.AbelianBanding`:
   `ChangeBandFiber.pullbackComp`.
 * `ChangeBandFiber.sectionEquiv`: local sections of the extended Hom sheaf as arrows between
   pullbacks, with `ChangeBandFiber.sectionEquiv_mk`.
+* `changeBandEssSurjExtension`: the fibres and pullback functors as an extension of `F` along
+  essentially surjective functors (`CategoryTheory.Pseudofunctor.EssSurjExtension`), from which the
+  pseudofunctor and the comparison from `F` are obtained.
 * `changeBandPrestack`: the pseudofunctor, with `changeBandPrestackPresheafHomIso` and
   `isPrestack_changeBandPrestack`.
 * `toChangeBandPrestack`: the strong transformation from `F`.
@@ -53,8 +59,8 @@ In the namespace `CategoryTheory.Pseudofunctor.AbelianBanding`:
 
 * Martin Olsson, *Stacks* (lecture notes), Lemma 31.3 and Theorem 31.7.
 * J. Giraud, *Cohomologie non abélienne*, Chapitre III, §1.3, for extension of the structure group.
-* The pseudofunctor and the comparison from `F` follow the construction of the Hom-sheafification
-  in `TauCeti.CategoryTheory.Sites.Descent.Stackification.Prestackification`.
+* The pullback functors and their unit and composition isomorphisms follow the construction of the
+  Hom-sheafification in `TauCeti.CategoryTheory.Sites.Descent.Stackification.Prestackification`.
 -/
 
 public noncomputable section
@@ -335,13 +341,9 @@ of those of `F`. -/
 def pullbackId : pullback b φ (𝟙 U) ≅ 𝟭 (b.ChangeBandFiber φ U) :=
   NatIso.ofComponents (fun x ↦ (b.toChangeBandFiber φ).mapIso
       ((Cat.Hom.toNatIso (F.mapId' (𝟙 U).op.toLoc (by simp))).app x.obj)) fun {x y} s ↦ by
-    have hs : ((b.changeBandHomFunctor φ U).obj (op x.obj, y.obj)).sheaf.obj.map
-        (Over.mkIdTerminal.from (Over.mk (𝟙 U))).op (homEquiv b φ x y s) = homEquiv b φ x y s := by
-      have hterm : Over.mkIdTerminal.from (Over.mk (𝟙 U)) = 𝟙 _ := Over.mkIdTerminal.hom_ext _ _
-      rw [hterm]
-      exact Functor.map_id_apply ((b.changeBandHomFunctor φ U).obj (op x.obj, y.obj)).sheaf.obj _ _
     have h := (pullbackHom_eq_sectionEquiv b φ (𝟙 U) s).trans
-      ((congrArg _ hs).trans (sectionEquiv_id b φ s))
+      ((congrArg _ (Over.mkIdTerminal.map_from_self_op_apply _ _)).trans
+        (sectionEquiv_id b φ s))
     exact (Iso.eq_comp_inv _).1 (h.trans (Category.assoc _ _ _).symm)
 
 @[simp]
@@ -365,15 +367,10 @@ def pullbackComp (f : V ⟶ U) (g : W ⟶ V) (gf : W ⟶ U) (h : g ≫ f = gf) :
       ((Cat.Hom.toNatIso (F.mapComp' f.op.toLoc g.op.toLoc gf.op.toLoc
         (by rw [← h]; rfl))).app x.obj)) fun {x y} s ↦ by
     let E := ((b.changeBandHomFunctor φ U).obj (op x.obj, y.obj)).sheaf.obj
-    have ht : E.map (Over.homMk g h : Over.mk gf ⟶ Over.mk f).op
-          (E.map (Over.mkIdTerminal.from (Over.mk f)).op (homEquiv b φ x y s)) =
-        E.map (Over.mkIdTerminal.from (Over.mk gf)).op (homEquiv b φ x y s) :=
-      (Functor.map_comp_apply E _ _ _).symm.trans
-        (congrArg (fun k ↦ E.map k (homEquiv b φ x y s))
-          (Quiver.Hom.unop_inj (Over.mkIdTerminal.hom_ext _ _)))
     have hK := toChangeBandFiber_map_comp_pullbackHom_sectionEquiv_comp b φ x.obj y.obj f g gf h
       (E.map (Over.mkIdTerminal.from (Over.mk f)).op (homEquiv b φ x y s))
-    rw [ht, ← pullbackHom_eq_sectionEquiv, ← pullbackHom_eq_sectionEquiv] at hK
+    rw [Over.mkIdTerminal.map_op_map_from_op_apply,
+      ← pullbackHom_eq_sectionEquiv, ← pullbackHom_eq_sectionEquiv] at hK
     exact (Iso.eq_comp_inv _).1 (hK.symm.trans (Category.assoc _ _ _).symm)
 
 @[simp]
@@ -401,41 +398,33 @@ open ChangeBandFiber
 variable [∀ U : C, HasWeakSheafify (J.over U) (Type v')]
   [∀ U : C, (J.over U).WEqualsLocallyBijective (Type v')]
 
+/-- The changed-band fibres of `F`, with their pullback functors and the comparison functors
+`toChangeBandFiber`, as an extension of `F` along essentially surjective functors. The unit and
+composition isomorphisms are the images under `toChangeBandFiber` of those of `F`. -/
+-- The body is exposed so that the fibres and pullback functors are definitionally
+-- `ChangeBandFiber` and `ChangeBandFiber.pullback`, as needed to state the component formulas.
+@[expose] def changeBandEssSurjExtension : F.EssSurjExtension where
+  obj U := Cat.of (b.ChangeBandFiber φ U.unop)
+  toObj U := b.toChangeBandFiber φ (U := U.unop)
+  essSurj_toObj _ := b.essSurj_toChangeBandFiber φ
+  map f := pullback b φ f.unop
+  mapId U := pullbackId b φ U.unop
+  mapComp f g fg h := pullbackComp b φ f.unop g.unop fg.unop (by rw [← h]; rfl)
+  toObjIso f := b.toChangeBandFiberNatIso φ f.unop
+  toObjIso_hom_app_comp_mapId_hom_app _ _ := by exact Category.id_comp _
+  toObjIso_hom_app_comp_mapComp_hom_app _ g _ _ _ := by
+    -- The isomorphisms `toObjIso` are identities.
+    exact (Category.id_comp _).trans ((Category.comp_id _).symm.trans (congrArg (_ ≫ ·)
+      ((Category.id_comp _).trans ((pullback b φ g.unop).map_id _)).symm))
+
 /-- The change of band, before stackification, of an `A`-banded gerbe `F` along `φ : A ⟶ B`. Its
 objects and its pullbacks of objects are those of `F`. Its arrows over `U` are the sections over
 `U` of the Isom torsors of `F` extended along `φ` (`ChangeBandFiber`), pulled back by
 `ChangeBandFiber.pullbackHom`, and its unit and composition isomorphisms are the images of those of
 `F`. It is a prestack in groupoids (`isPrestack_changeBandPrestack`) with a `B`-banding
 (`changeBandPrestackBanding`); in general it is not a stack. -/
--- The body is exposed so that the fibres and pullback functors are definitionally
--- `ChangeBandFiber` and `ChangeBandFiber.pullback`, as needed to state the component formulas.
 @[expose] def changeBandPrestack : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'} :=
-  LocallyDiscrete.mkCatPseudofunctor (obj := fun U ↦ Cat.of (b.ChangeBandFiber φ U.unop))
-    (fun f ↦ pullback b φ f.unop) (fun U ↦ pullbackId b φ U.unop)
-    (fun f g fg h ↦ pullbackComp b φ f.unop g.unop fg.unop (by rw [← h]; rfl))
-    -- The coherence conditions are the images under `toChangeBandFiber` of those of `F`, through
-    -- `pullbackHom_toChangeBandFiber_map`.
-    (fun f g h fg gh fgh hfg hgh hfgh hfgh' x ↦ by
-      rw [pullbackComp_hom_app, pullbackComp_hom_app, pullbackComp_hom_app, pullbackComp_hom_app]
-      exact ((congrArg (_ ≫ ·) (pullbackHom_toChangeBandFiber_map h.unop _)).trans
-        ((b.toChangeBandFiber φ).map_comp _ _).symm).trans
-          ((congrArg (b.toChangeBandFiber φ).map (mapComp'_hom_app_comp_map_mapComp'_hom_app F
-            f.unop.op.toLoc g.unop.op.toLoc h.unop.op.toLoc fg.unop.op.toLoc gh.unop.op.toLoc
-              fgh.unop.op.toLoc (by rw [← hfg]; rfl) (by rw [← hgh]; rfl) (by rw [← hfgh]; rfl)
-                (by rw [← hfgh']; rfl) x.obj)).trans ((b.toChangeBandFiber φ).map_comp _ _)))
-    (fun f hf x ↦ by
-      rw [pullbackComp_hom_app, pullbackId_hom_app]
-      exact ((congrArg (_ ≫ ·) (pullbackHom_toChangeBandFiber_map f.unop _)).trans
-        ((b.toChangeBandFiber φ).map_comp _ _).symm).trans
-          ((congrArg (b.toChangeBandFiber φ).map (mapComp'_hom_app_comp_map_mapId'_hom_app F
-            (𝟙 _) rfl f.unop.op.toLoc (by simp) x.obj)).trans
-              ((b.toChangeBandFiber φ).map_id _)))
-    (fun f hf x ↦ by
-      rw [pullbackComp_hom_app, pullbackId_hom_app]
-      exact ((b.toChangeBandFiber φ).map_comp _ _).symm.trans
-          ((congrArg (b.toChangeBandFiber φ).map (mapComp'_hom_app_comp_mapId'_hom_app F
-            (𝟙 _) rfl f.unop.op.toLoc (by simp) x.obj)).trans
-              ((b.toChangeBandFiber φ).map_id _)))
+  (b.changeBandEssSurjExtension φ).pseudofunctor
 
 /-- The fibre of the change-of-band prestack over `U` is the changed-band groupoid. -/
 @[simp]
@@ -468,11 +457,8 @@ of `F`. -/
 lemma changeBandPrestack_mapComp'_hom_toNatTrans_app {U V W : LocallyDiscrete Cᵒᵖ} (f : U ⟶ V)
     (g : V ⟶ W) (fg : U ⟶ W) (h : f ≫ g = fg) (x : b.ChangeBandFiber φ U.as.unop) :
     ((b.changeBandPrestack φ).mapComp' f g fg h).hom.toNatTrans.app x =
-      (b.toChangeBandFiber φ).map ((F.mapComp' f g fg h).hom.toNatTrans.app x.obj) := by
-  subst h
-  rw [mapComp'_eq_mapComp]
-  -- The morphisms `f.as.unop.op.toLoc` and `f` agree by definition.
-  exact pullbackComp_hom_app b φ _ _ _ rfl x
+      (b.toChangeBandFiber φ).map ((F.mapComp' f g fg h).hom.toNatTrans.app x.obj) :=
+  (b.changeBandEssSurjExtension φ).pseudofunctor_mapComp'_hom_toNatTrans_app f g fg h x
 
 /-- The inverse comparison isomorphisms `mapComp'` of the change-of-band prestack are the images of
 those of `F`. -/
@@ -480,36 +466,13 @@ those of `F`. -/
 lemma changeBandPrestack_mapComp'_inv_toNatTrans_app {U V W : LocallyDiscrete Cᵒᵖ} (f : U ⟶ V)
     (g : V ⟶ W) (fg : U ⟶ W) (h : f ≫ g = fg) (x : b.ChangeBandFiber φ U.as.unop) :
     ((b.changeBandPrestack φ).mapComp' f g fg h).inv.toNatTrans.app x =
-      (b.toChangeBandFiber φ).map ((F.mapComp' f g fg h).inv.toNatTrans.app x.obj) := by
-  subst h
-  rw [mapComp'_eq_mapComp]
-  -- The morphisms `f.as.unop.op.toLoc` and `f` agree by definition.
-  exact pullbackComp_inv_app b φ _ _ _ rfl x
+      (b.toChangeBandFiber φ).map ((F.mapComp' f g fg h).inv.toNatTrans.app x.obj) :=
+  (b.changeBandEssSurjExtension φ).pseudofunctor_mapComp'_inv_toNatTrans_app f g fg h x
 
 /-- The fibres of the change-of-band prestack are groupoids. -/
 instance isGroupoid_changeBandPrestack_obj (U : LocallyDiscrete Cᵒᵖ) :
     IsGroupoid ((b.changeBandPrestack φ).obj U) :=
   inferInstanceAs (IsGroupoid (b.ChangeBandFiber φ U.as.unop))
-
-/-- The pullback `pullHom` in the change-of-band prestack of an arrow `ψ : t^* x ⟶ s^* y` along `g`
-is its pullback along `g`, composed with the images of the composition isomorphisms of `F`. -/
-lemma changeBandPrestack_pullHom {U U' T V : C} {x : F.obj (.mk (op U))} {y : F.obj (.mk (op U'))}
-    {t : T ⟶ U} {s : T ⟶ U'}
-    (ψ : (⟨(F.map t.op.toLoc).toFunctor.obj x⟩ : b.ChangeBandFiber φ T) ⟶
-      ⟨(F.map s.op.toLoc).toFunctor.obj y⟩)
-    (g : V ⟶ T) (gt : V ⟶ U) (gs : V ⟶ U') (hgt : g ≫ t = gt) (hgs : g ≫ s = gs) :
-    pullHom (F := b.changeBandPrestack φ) (M₁ := (⟨x⟩ : b.ChangeBandFiber φ U))
-      (M₂ := (⟨y⟩ : b.ChangeBandFiber φ U')) (f₁ := t) (f₂ := s) ψ g gt gs hgt hgs =
-      (b.toChangeBandFiber φ).map ((F.mapComp' t.op.toLoc g.op.toLoc gt.op.toLoc
-          (by rw [← hgt]; rfl)).hom.toNatTrans.app x) ≫ pullbackHom g ψ ≫
-        (b.toChangeBandFiber φ).map ((F.mapComp' s.op.toLoc g.op.toLoc gs.op.toLoc
-          (by rw [← hgs]; rfl)).inv.toNatTrans.app y) := by
-  simp only [pullHom]
-  -- The objects of the fibres of the two pseudofunctors agree only up to unfolding the structure
-  -- `ChangeBandFiber`.
-  erw [changeBandPrestack_mapComp'_hom_toNatTrans_app,
-    changeBandPrestack_mapComp'_inv_toNatTrans_app]
-  rfl
 
 /-- The presheaves of morphisms of the change-of-band prestack are the extended Hom sheaves
 `changeBandHomFunctor`. -/
@@ -517,11 +480,9 @@ def changeBandPrestackPresheafHomIso {U : C} (x y : F.obj (.mk (op U))) :
     ((b.changeBandHomFunctor φ U).obj (op x, y)).sheaf.obj ≅
       (b.changeBandPrestack φ).presheafHom (S := U) (⟨x⟩ : b.ChangeBandFiber φ U)
         (⟨y⟩ : b.ChangeBandFiber φ U) :=
-  NatIso.ofComponents (fun T ↦ (sectionEquiv b φ x y T.unop.hom).toIso) fun {T T'} p ↦ by
-    refine ConcreteCategory.hom_ext _ _ fun t ↦
-      (toChangeBandFiber_map_comp_pullbackHom_sectionEquiv_comp b φ x y T.unop.hom p.unop.left
-        T'.unop.hom (Over.w p.unop) t).symm.trans ?_
-    exact (b.changeBandPrestack_pullHom φ _ _ _ _ (Over.w p.unop) (Over.w p.unop)).symm
+  (b.changeBandEssSurjExtension φ).presheafHomIso _ _ _ (fun T ↦ sectionEquiv b φ x y T.hom)
+    fun {T T'} p ↦ toChangeBandFiber_map_comp_pullbackHom_sectionEquiv_comp b φ x y T.hom p.left
+      T'.hom (Over.w p)
 
 /-- The components of `changeBandPrestackPresheafHomIso` are the bijections `sectionEquiv`. -/
 @[simp]
@@ -541,41 +502,15 @@ lemma changeBandPrestackPresheafHomIso_inv_app_apply {U : C} (x y : F.obj (.mk (
 
 /-- The change-of-band prestack is a prestack: its presheaves of morphisms are the extended Hom
 sheaves. -/
-instance isPrestack_changeBandPrestack : (b.changeBandPrestack φ).IsPrestack J where
-  isSheaf {U} x y := (Presheaf.isSheaf_of_iso_iff
-    (b.changeBandPrestackPresheafHomIso φ (ChangeBandFiber.obj (φ := φ) x)
-      (ChangeBandFiber.obj (φ := φ) y))).1
-      ((b.changeBandHomFunctor φ U).obj (_, _)).sheaf.property
+instance isPrestack_changeBandPrestack : (b.changeBandPrestack φ).IsPrestack J :=
+  (b.changeBandEssSurjExtension φ).isPrestack J fun x y ↦
+    (Presheaf.isSheaf_of_iso_iff (b.changeBandPrestackPresheafHomIso φ x y)).1
+      ((b.changeBandHomFunctor φ _).obj (_, _)).sheaf.property
 
 /-- The strong transformation from `F` to its change-of-band prestack, with components the
 comparison functors `toChangeBandFiber` and identity naturality isomorphisms. -/
--- The body is exposed so that the components are definitionally `toChangeBandFiber` and the
--- naturality isomorphisms `toChangeBandFiberNatIso`.
-@[expose] def toChangeBandPrestack : StrongTrans F (b.changeBandPrestack φ) where
-  app a := (b.toChangeBandFiber φ (U := a.as.unop)).toCatHom
-  naturality f := Cat.Hom.isoMk (b.toChangeBandFiberNatIso φ f.as.unop)
-  naturality_naturality η :=
-    Pseudofunctor.naturality_naturality_of_locallyDiscrete F (b.changeBandPrestack φ)
-      (fun a ↦ (b.toChangeBandFiber φ (U := a.as.unop)).toCatHom)
-      (fun f ↦ Cat.Hom.isoMk (b.toChangeBandFiberNatIso φ f.as.unop)) η
-  naturality_id a :=
-    Cat.comp_whiskerLeft_eq_whiskerRight_comp_leftUnitor_hom_comp_rightUnitor_inv _ _ _
-      fun x ↦ by
-        -- The naturality isomorphism is the identity, and the unit isomorphism of the
-        -- change-of-band prestack is the image of that of `F`.
-        rw [← F.mapId'_eq_mapId a]
-        exact Category.id_comp _
-  naturality_comp f g :=
-    Cat.comp_whiskerLeft_eq_whiskerRight_comp_associators _ _ _ _ _ fun x ↦ by
-      have h := b.changeBandPrestack_mapComp'_hom_toNatTrans_app φ f g (f ≫ g) rfl
-        ((b.toChangeBandFiber φ).obj x)
-      rw [mapComp'_eq_mapComp, mapComp'_eq_mapComp] at h
-      -- The naturality isomorphisms are identities, and the composition isomorphisms of the
-      -- change-of-band prestack are the images of those of `F` (`h`); the identities are only
-      -- definitionally the components of `Cat.Hom.isoMk`, so the steps are chained by `exact`.
-      exact (Category.id_comp _).trans (h.trans ((Category.comp_id _).symm.trans
-        (congrArg (_ ≫ ·) ((Category.id_comp _).trans
-          (((b.changeBandPrestack φ).map g).toFunctor.map_id _)).symm)))
+@[expose] def toChangeBandPrestack : StrongTrans F (b.changeBandPrestack φ) :=
+  (b.changeBandEssSurjExtension φ).strongTrans
 
 /-- The component of `toChangeBandPrestack` at `U` is the comparison functor
 `toChangeBandFiber`. -/
