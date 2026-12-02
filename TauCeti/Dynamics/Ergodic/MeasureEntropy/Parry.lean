@@ -277,8 +277,7 @@ theorem mass_eq_of_isIrreducible : P.mass = Q.mass := by
     rw [hQ, hQ', Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul]
     ring
   funext i
-  rw [mass_def, mass_def, normalization_def, normalization_def, hmul]
-  simp_rw [hmul]
+  simp_rw [mass_def, normalization_def, hmul]
   rw [← Finset.mul_sum, mul_div_mul_left _ _ (mul_pos hd hc).ne']
 
 end Uniqueness

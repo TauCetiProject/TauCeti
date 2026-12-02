@@ -172,12 +172,9 @@ forward. -/
 theorem semiconj_shiftHistoryEquiv_symm [MeasurableSpace α] :
     Function.Semiconj (shiftHistoryEquiv (α := α)).symm naturalExtensionForward
       (shift (1 : ℤ)) := by
-  intro x
-  let e := shiftHistoryEquiv (α := α)
-  apply e.injective
-  rw [e.apply_symm_apply]
-  have h : e (shift (1 : ℤ) (e.symm x)) = naturalExtensionForward (e (e.symm x)) := by
-    simpa only [e, shiftHistoryEquiv_apply] using semiconj_shiftHistory (e.symm x)
-  rw [h, e.apply_symm_apply]
+  have h : Function.Semiconj (shiftHistoryEquiv (α := α)) (shift (1 : ℤ))
+      naturalExtensionForward := fun x ↦ by
+    simpa only [shiftHistoryEquiv_apply] using semiconj_shiftHistory x
+  exact h.inverse_left shiftHistoryEquiv.symm_apply_apply shiftHistoryEquiv.apply_symm_apply
 
 end TauCeti
