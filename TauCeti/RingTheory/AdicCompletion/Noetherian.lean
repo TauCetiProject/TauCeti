@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.AdicCompletion.LocalRing
 public import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 public import Mathlib.RingTheory.Polynomial.Quotient
 public import Mathlib.Topology.Algebra.Monoid.Defs
+public import TauCeti.RingTheory.AdicRing.Basic
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous
 
 /-!
@@ -31,6 +32,8 @@ rings and to finitely generated ideals with Noetherian quotient.
 * `Ideal.isNoetherianRing_adicCompletion_of_fg`: the completion along a finitely generated ideal
   `I` is Noetherian when `R ⧸ I` is.
 * `Ideal.isNoetherianRing_adicCompletion`: the adic completion of a Noetherian ring is Noetherian.
+* `TauCeti.IsAdicRing.adicCompletion`: the completion along a finitely generated ideal is an adic
+  ring for the topology of the extended ideal, using `AdicCompletion.isAdicComplete_self`.
 * `IsLocalRing.isNoetherianRing_adicCompletion_of_fg`: the completion of a local ring with
   finitely generated maximal ideal is Noetherian.
 * `Ideal.isNoetherianRing_of_isAdicComplete_of_denseRange`: an `I`-adically complete ring with
@@ -221,6 +224,21 @@ theorem isNoetherianRing_adicCompletion_of_fg (hI : I.FG) [IsNoetherianRing (R �
 instance isNoetherianRing_adicCompletion [IsNoetherianRing R] :
     IsNoetherianRing (AdicCompletion I R) :=
   isNoetherianRing_adicCompletion_of_fg I (IsNoetherian.noetherian I)
+
+variable {I} in
+/-- The completion at a finitely generated ideal `I`, with the adic topology of the extended
+ideal, is an `IsAdicRing`. For Noetherian `R`, the completion is also Noetherian by
+`Ideal.isNoetherianRing_adicCompletion`; see EGA I, Ch. 0, §§7.2.12 and 7.3.1. -/
+theorem _root_.TauCeti.IsAdicRing.adicCompletion (hI : I.FG) :
+    @TauCeti.IsAdicRing (AdicCompletion I R) _
+      (I.map (algebraMap R (AdicCompletion I R))).adicTopology
+      (I.map (algebraMap R (AdicCompletion I R))).nonarchimedean.toIsTopologicalRing := by
+  have hComplete :
+      IsAdicComplete (I.map (algebraMap R (AdicCompletion I R))) (AdicCompletion I R) :=
+    AdicCompletion.isAdicComplete_self I hI
+  let : TopologicalSpace (AdicCompletion I R) :=
+    (I.map (algebraMap R (AdicCompletion I R))).adicTopology
+  exact ⟨_, hI.map _, rfl, hComplete⟩
 
 variable {I} in
 /-- **Noetherianity of complete rings with a dense Noetherian subsemiring.** A ring with separately
